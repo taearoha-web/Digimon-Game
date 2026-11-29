@@ -577,9 +577,12 @@ static var _name_hash := {}
 
 
 ## World minutes of the sessions of world day `day` between world times lo and hi.
-static func _day_minutes(i: int, day: int, lo: float, hi: float) -> float:
+static func _day_minutes(i: int, day: int, lo: float, hi: float, keep := true) -> float:
 	var total := 0.0
-	for sess in sessions_on(i, day):
+	var list: Variant = sessions_on(i, day) if keep else _sessions.get(day * 65536 + i)
+	if list == null:
+		list = _make_sessions(i, day)
+	for sess in list:
 		var a := maxf(float(sess[0]), lo)
 		var b := minf(float(sess[1]), hi)
 		if b > a:
@@ -592,7 +595,9 @@ static var _cum := {}
 
 
 ## Real minutes player i has played between joining the world and real time t.
-static func played_minutes(i: int, t: float) -> float:
+## `keep` false: a one-off read (the Santa boxes' week ends, SantaBox.ai_plan) that leaves
+## the caches as they are, so it never pushes out what the world reads over and over.
+static func played_minutes(i: int, t: float, keep := true) -> float:
 	var origin := world_time(joined_at(i))
 	var w := world_time(t)
 	if w <= origin:
@@ -603,7 +608,7 @@ static func played_minutes(i: int, t: float) -> float:
 	var hit: Variant = _minutes_cache.get(key)
 	if hit != null and float(hit[0]) == t:
 		return float(hit[1])
-	if _minutes_cache.size() > _cache_cap(6000, 8):
+	if keep and _minutes_cache.size() > _cache_cap(6000, 8):
 		_minutes_cache.clear()
 	# A session can run past midnight (never past the next one), so the two latest days
 	# are cut at w and every earlier day counts whole.
@@ -616,10 +621,72 @@ static func played_minutes(i: int, t: float) -> float:
 	var total := cum[maxi(0, today - 1 - first)]
 	for d in [today - 1, today]:
 		if d >= first:
-			total += _day_minutes(i, d, origin, w)
+			total += _day_minutes(i, d, origin, w, keep)
 	total /= SPEED
-	_minutes_cache[key] = [t, total]
+	if keep:
+		_minutes_cache[key] = [t, total]
 	return total
+
+
+## The real time (unix seconds) from `lo` on at which player i's played minutes
+## (played_minutes) reach `p`: walked day by day over its sessions (in a world day the
+## minutes grow by the sessions of that day and the day before, as played_minutes counts
+## them), so a few reads, not a search; checked against played_minutes, with a search
+## to fall back on. `lo` itself when they are there already.
+static func real_of_played(i: int, p: float, lo: float) -> float:
+	if played_minutes(i, lo) >= p:
+		return lo
+	var origin := world_time(joined_at(i))
+	var w := world_time(lo)
+	var d := day_of(w)
+	for k in 400:
+		var we := float(d + 1) * DAY - TZ
+		var at_end := played_minutes(i, real_time(we))
+		if at_end >= p:
+			var ws := maxf(w, float(d) * DAY - TZ)
+			var need := (p - played_minutes(i, real_time(ws))) * SPEED * 60.0
+			# The sessions counted in day d (its own and the day before's), from ws on.
+			var marks: Array = []
+			for dd in [d - 1, d]:
+				for sess in sessions_on(i, dd):
+					var a := maxf(maxf(float(sess[0]), origin), ws)
+					var b := minf(float(sess[1]), we)
+					if b > a:
+						marks.append([a, 1])
+						marks.append([b, -1])
+			marks.sort_custom(func(x, y): return float(x[0]) < float(y[0]))
+			var at := ws
+			var on := 0
+			var got := -1.0
+			for m in marks:
+				var gain := float(on) * (float(m[0]) - at)
+				if on > 0 and gain >= need:
+					got = at + need / float(on)
+					break
+				need -= gain
+				at = float(m[0])
+				on += int(m[1])
+			if got >= 0.0:
+				var t := real_time(got)
+				if absf(played_minutes(i, t) - p) < 1e-4:
+					return t
+			break
+		d += 1
+		w = we
+	# The walk did not land (it never should): search for it.
+	var hi := lo + 7.0 * DAY
+	var guard := 0
+	while played_minutes(i, hi) < p and guard < 60:
+		lo = hi
+		hi += 7.0 * DAY
+		guard += 1
+	while hi - lo > 1.0:
+		var mid: float = floor((lo + hi) * 0.5)
+		if played_minutes(i, mid) >= p:
+			hi = mid
+		else:
+			lo = mid
+	return hi
 
 
 ## The session player i is in at real time t as [start, end] in real unix seconds, or [] offline.
@@ -806,14 +873,60 @@ static func rank_point(i: int, t: float) -> float:
 ## Player i's progress at real time t (progress_for: level, stars, frac, divine, ...),
 ## without the rest of state() (where it is, its party): for picking the strongest.
 static func progress_at(i: int, t: float) -> Dictionary:
-	return progress_for(own_minutes(i, t), efficiency(i), bonus_work(i) + head_work(i) + halloween_work(i, t) + festival3_work(i, t) + party_work(i, t))
+	return progress_for(own_minutes(i, t), efficiency(i), bonus_work(i) + head_work(i) + halloween_work(i, t) + festival3_work(i, t) + santa_work(i, t) + party_work(i, t))
 
 
 ## Player i's work at real time t: the probe minutes progress_for reads (its own minutes
 ## times its efficiency, plus its party EXP, head start and potions). It only grows, and
 ## everything it has (its level, stars, the gear it forged: WorldGear) follows it.
 static func work_at(i: int, t: float) -> float:
-	return own_minutes(i, t) * efficiency(i) + maxf(0.0, bonus_work(i) + head_work(i) + halloween_work(i, t) + festival3_work(i, t) + party_work(i, t))
+	return own_minutes(i, t) * efficiency(i) + maxf(0.0, bonus_work(i) + head_work(i) + halloween_work(i, t) + festival3_work(i, t) + santa_work(i, t) + party_work(i, t))
+
+
+## Player i's work (work_at) at the moment its played minutes reach `p` (on its schedule,
+## so with the party EXP and pauses as they are now), worked out from the minutes alone,
+## no search for that moment: its Santa boxes' hours as work (WorldGear.santa_shares).
+## `upto_week`: the last week whose Santa boxes may count by then.
+static func work_at_minute(i: int, p: float, upto_week: int) -> float:
+	_load_bonus()
+	var key := String(entry(i).name)
+	var upto := minf(p, float(paused[key])) if paused.has(key) else p
+	var own := maxf(0.0, upto - float(skipped.get(key, 0.0)))
+	var eff := efficiency(i)
+	var ev := _event_minutes(i)
+	var hw := maxf(0.0, minf(upto, float(ev[1])) - float(ev[0]) - float(hw_skipped.get(key, 0.0))) * eff * halloween_share(i) * HALLOWEEN_EXTRA
+	var f3 := 0.0
+	if WorldEvents.festival_enabled:
+		f3 = maxf(0.0, minf(upto, float(ev[3])) - float(ev[2]) - float(f3_skipped.get(key, 0.0))) * eff * (1.0 + WorldParties.taste(i) * WorldParties.EXP_BONUS) * (WorldEvents.FESTIVAL3_EXP - 1.0)
+	var sb := 0.0
+	var boxes := SantaBox.ai_exp_boxes(i, upto_week)
+	if not boxes.is_empty() and upto > float(boxes[0][0]):
+		sb = SantaBox.ai_exp_minutes(boxes, upto, float(ev[2]) if WorldEvents.festival_enabled else INF, float(ev[3]) if WorldEvents.festival_enabled else INF) * eff * (1.0 + WorldParties.taste(i) * WorldParties.EXP_BONUS)
+	var party := own * eff * WorldParties.taste(i) * WorldParties.EXP_BONUS
+	return own * eff + maxf(0.0, bonus_work(i) + head_work(i) + hw + f3 + sb + party)
+
+
+## What player i's work is read with besides its schedule (the party EXP, the minutes
+## skipped and paused in the hero's party, its event minutes there), as one key.
+static func work_stamp(i: int) -> PackedFloat64Array:
+	_load_bonus()
+	var key := String(entry(i).name)
+	return PackedFloat64Array([float(bonus.get(key, 0.0)), float(skipped.get(key, 0.0)), float(paused.get(key, -1.0)), float(hw_skipped.get(key, 0.0)), float(f3_skipped.get(key, 0.0))])
+
+
+## Player i's played minutes at the Halloween event's and the third festival's start and
+## end ([hw from, hw last, f3 from, f3 last]), kept per player.
+static func _event_minutes(i: int) -> Array:
+	var hit: Variant = _ev_minutes.get(i)
+	if hit != null:
+		return hit
+	var out := [played_minutes(i, float(WorldEvents.HALLOWEEN_START)), played_minutes(i, float(WorldEvents.HALLOWEEN_END)),
+		played_minutes(i, float(WorldEvents.FESTIVAL3_START)), played_minutes(i, float(WorldEvents.FESTIVAL3_END))]
+	_ev_minutes[i] = out
+	return out
+
+
+static var _ev_minutes := {}
 
 
 ## The work behind a member sheet (level, stars, frac, divine_frac, after): what
@@ -964,6 +1077,54 @@ static var _f3_cache := {}
 ## Festival minutes (schedule minutes inside the third festival) each player spent in the
 ## hero's party, by name.
 static var f3_skipped := {}
+
+
+# --- The Santa box (SantaBox) -----------------------------------------------------------
+
+## Probe minutes player i's own Santa boxes' EXP boosts (SantaBox.ai_plan: the boxes it
+## exchanges from its weekly pieces, an hour of its play each) have added by real time t:
+## (N-1) times its normal progress (its own and its parties' share, as festival3_work) for
+## the boosted minutes it played, FESTIVAL3_EXP times that inside the third festival (the
+## multipliers multiply, as the hero's); frozen while it is in the hero's party. Read off
+## the clock and the roster alone, so the same on every device.
+static func santa_work(i: int, t: float) -> float:
+	if not WeeklyCollect.on(t) or t <= joined_at(i):
+		return 0.0
+	var boxes := SantaBox.ai_exp_boxes(i, WeeklyCollect.week_of(t))
+	if boxes.is_empty():
+		return 0.0
+	_load_bonus()
+	var upto := 0.0
+	if paused.is_empty():
+		upto = played_minutes(i, t)
+	else:
+		var key := String(entry(i).name)
+		upto = float(paused[key]) if paused.has(key) else played_minutes(i, t)
+	if upto <= float(boxes[0][0]):
+		return 0.0
+	# The festival's played minutes (fixed by the schedule) and, past the last box read, all
+	# the boxes' extra minutes: kept per player.
+	var fkey := i * 2 + (1 if WorldEvents.festival_enabled else 0)
+	var fest: Variant = _sb_fest.get(fkey)
+	if fest == null:
+		fest = [INF, INF, -1, 0.0]
+		if WorldEvents.festival_enabled:
+			fest = [played_minutes(i, float(WorldEvents.FESTIVAL3_START)), played_minutes(i, float(WorldEvents.FESTIVAL3_END)), -1, 0.0]
+		_sb_fest[fkey] = fest
+	var extra := 0.0
+	var last: Array = boxes[boxes.size() - 1]
+	if upto >= float(last[1]) and int(fest[2]) == boxes.size():
+		extra = float(fest[3])
+	else:
+		extra = SantaBox.ai_exp_minutes(boxes, upto, float(fest[0]), float(fest[1]))
+		if upto >= float(last[1]):
+			fest[2] = boxes.size()
+			fest[3] = extra
+	return extra * efficiency(i) * (1.0 + WorldParties.taste(i) * WorldParties.EXP_BONUS)
+
+
+## Per player: its played minutes at the third festival's start and end (santa_work).
+static var _sb_fest := {}
 
 
 ## Whether a skill of player i's class unlocks between real times a and b.
@@ -1734,6 +1895,25 @@ static func _trial_pass(i: int, w: float) -> float:
 			c["odds"] = {}
 			return at
 	return INF
+
+
+## Looks at player i's trial tries up to work w a try at a time (_trial_pass, the very
+## same tries and sheets) until Time.get_ticks_usec() reaches `until`: true once they are
+## all looked at (a read is then a look-up), false to be carried on later. For the
+## frame-budgeted loops (MazeWar's slots), so a long run of tries is never read in one frame.
+static func trial_prewarm(i: int, w: float, until: int) -> bool:
+	if i < 0 or w < trial_work(i, 0):
+		return true
+	while true:
+		var c: Dictionary = _trial.get(i, {})
+		var k := int(c.get("k", 0))
+		if (not c.is_empty() and float(c.pass) < INF) or trial_work(i, k) > w:
+			return true
+		_trial_pass(i, trial_work(i, k))
+		if Time.get_ticks_usec() >= until:
+			c = _trial.get(i, {})
+			return float(c.pass) < INF or trial_work(i, int(c.k)) > w
+	return true
 
 
 ## Whether player i has passed the trial by work w (its sheet's work, work_of / work_at).

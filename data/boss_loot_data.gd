@@ -88,7 +88,8 @@ static func roll_chases(boss_id: StringName, pity: Dictionary, gear_level: int, 
 	for chase in TABLES[boss_id].chase:
 		var key := pity_key(boss_id, chase)
 		var misses := int(pity.get(key, 0))
-		if rng.randf() < chance(chase, misses):
+		# A Santa item boost (SantaBox.gear) raises the chance; a sure one stays sure.
+		if rng.randf() < SantaBox.gear(chance(chase, misses)):
 			pity[key] = 0
 			won.append(chase_item(boss_id, chase, gear_level, class_id, rng, won.size()))
 		else:

@@ -1721,11 +1721,13 @@ func _on_world_boss_died(mob: Mob) -> void:
 	var zone_name := String(data.get("name", ""))
 	banner_requested.emit("ปราบบอสโลกที่ %s แล้ว! +%d เหรียญ" % [zone_name, gold])
 	Game.say("ปราบบอสโลกที่ %s แล้ว! ได้รับ %d เหรียญ" % [zone_name, gold], &"info")
-	var item := ItemData.generate(int(Game.profile.level), ItemData.drop_class(Game.class_id(), rng), rng, WorldEvents.BOSS_DROP_RARITY)
-	if Game.add_item(item):
-		Game.say("บอสโลกทิ้ง %s%s" % [String(item.get("name", "")), _tag_text(item)], &"info")
-	else:
-		_spawn_loot(item, 0, mob.global_position)
+	# A Santa item boost (SantaBox.copies) may add copies of the sure piece.
+	for c in SantaBox.copies(rng):
+		var item := ItemData.generate(int(Game.profile.level), ItemData.drop_class(Game.class_id(), rng), rng, WorldEvents.BOSS_DROP_RARITY)
+		if Game.add_item(item):
+			Game.say("บอสโลกทิ้ง %s%s" % [String(item.get("name", "")), _tag_text(item)], &"info")
+		else:
+			_spawn_loot(item, 0, mob.global_position)
 	# The bounty also pays a big special gem and drills (gem_bonus_drops).
 	for extra in gem_bonus_drops(&"world_boss", _drop_fortune(), rng):
 		if Game.add_item(extra):
@@ -1796,7 +1798,7 @@ func _on_naga_died(mob: Mob) -> void:
 	var from := mob.global_position
 	var gold := WorldEvents.BOSS_GOLD_PER_10 * 2 * maxi(1, int(Game.profile.level) / 10)
 	_spawn_loot({}, gold, from)
-	var drops := LoyKrathong.naga_drops(_loyk_rng)
+	var drops := LoyKrathong.naga_drops(_loyk_rng, true)
 	for item in drops.items:
 		_spawn_loot(item, 0, from)
 	LoyKrathong.add_points(LoyKrathong.NAGA_POINTS)
@@ -1909,11 +1911,12 @@ func _on_golden_died(mob: Mob) -> void:
 
 ## The golden monster's items (its gold aside): a purple and a pink jewel always, a chaos
 ## jewel at GOLDEN_CHAOS, a stat gem at GOLDEN_GEM.
+## A Santa jewel boost (SantaBox) raises the sure jewels' count and the two chances.
 static func golden_drops(level: int, star_field: bool, roll: RandomNumberGenerator) -> Array:
-	var out: Array = [ItemData.jewel("purple"), ItemData.jewel("pink")]
-	if roll.randf() < WorldEvents.GOLDEN_CHAOS:
+	var out: Array = [ItemData.jewel("purple", SantaBox.jewel_n(1)), ItemData.jewel("pink", SantaBox.jewel_n(1))]
+	if roll.randf() < SantaBox.jewel(WorldEvents.GOLDEN_CHAOS):
 		out.append(ItemData.jewel("chaos"))
-	if roll.randf() < WorldEvents.GOLDEN_GEM:
+	if roll.randf() < SantaBox.jewel(WorldEvents.GOLDEN_GEM):
 		out.append(random_stat_gem(level, 1, star_field, roll))
 	return out
 
@@ -2102,36 +2105,38 @@ func _drop_loot(mob: Mob) -> void:
 			if i < 2:
 				rarity = maxi(rarity, best)
 			var slot := BossLootData.slot_for(mob.monster_id, i) if table else ""
-			_spawn_loot(ItemData.generate(_gear_level(mob, loot), ItemData.drop_class(class_id, rng), rng, rarity, slot), 0, from)
+			# A Santa item boost may add copies of each sure piece (SantaBox.copies).
+			for c in SantaBox.copies(rng):
+				_spawn_loot(ItemData.generate(_gear_level(mob, loot), ItemData.drop_class(class_id, rng), rng, rarity, slot), 0, from)
 		if table:
 			_boss_chase(mob, from, class_id, loot)
 		if int(mob.level) >= ItemData.WING_DROP_LEVEL and rng.randf() < SantaBox.gear(float(loot.get("boss_wing", WING_DROP_RATE)) * luck):
 			_spawn_loot(ItemData.wings(rng, String(ItemData.drop_class(class_id, rng))), 0, from)
 			Game.say("ปีกเทพตกจากบอส!", &"quest")
 		if int(loot.get("boss_shards", 0)) > 0:
-			var n := rng.randi_range(int(loot.boss_shards) / 2, int(loot.boss_shards))
+			var n := SantaBox.jewel_n(rng.randi_range(int(loot.boss_shards) / 2, int(loot.boss_shards)))
 			Game.tower_add_shards(n)
 			Game.say("ผลึกห้วงวิบัติ +%d" % n, &"quest")
 		var top := mob.level >= 100
-		_spawn_loot(ItemData.potion("hp_xl" if top else "hp_m", 3), 0, from)
-		_spawn_loot(ItemData.potion("mp_xl" if top else "mp_m", 2), 0, from)
+		_spawn_loot(ItemData.potion("hp_xl" if top else "hp_m", SantaBox.gear_n(3)), 0, from)
+		_spawn_loot(ItemData.potion("mp_xl" if top else "mp_m", SantaBox.gear_n(2)), 0, from)
 		for i in (4 if loot.has("boss_items") else 2):
 			var gem := _random_gem(mob.level, 1)
 			if table:
 				gem = ItemData.gem(BossLootData.gem_kind(mob.monster_id, rng), int(String(gem.id).split("_")[1]))
-			_spawn_loot(gem, 0, from)
+			_spawn_loot(SantaBox.stack(gem, "jewel"), 0, from)
 		return
 	if rng.randf() < SantaBox.jewel(float(loot.get("gem", DROP_RATE_GEM)) * luck):
 		_spawn_loot(_random_gem(mob.level, 1 if loot.has("gem") else 0), 0, from)
 	if rng.randf() < SantaBox.gear(float(loot.get("gear", DROP_RATE_GEAR)) * luck):
 		var item := ItemData.generate(_gear_level(mob, loot), ItemData.drop_class(class_id, rng), rng, ItemData.roll_rarity(rng, boost) if boost > 0.0 else -1)
 		_spawn_loot(item, 0, from)
-	if rng.randf() < float(loot.get("potion", DROP_RATE_POTION)) * luck:
+	if rng.randf() < SantaBox.gear(float(loot.get("potion", DROP_RATE_POTION)) * luck):
 		var tier := "s" if mob.level < 9 else ("m" if mob.level < 22 else "l")
 		if mob.level >= 100:
 			tier = "xl" if rng.randf() < 0.7 else "xxl"
 		_spawn_loot(ItemData.potion(("hp_" if rng.randf() < 0.6 else "mp_") + tier, 1), 0, from)
-	if float(loot.get("shard", 0.0)) > 0.0 and rng.randf() < float(loot.shard) * luck:
+	if float(loot.get("shard", 0.0)) > 0.0 and rng.randf() < SantaBox.jewel(float(loot.shard) * luck):
 		Game.tower_add_shards(1)
 		BattleVfx.floating_text(self, from + Vector3(0, 1.6, 0), "ผลึกห้วงวิบัติ +1", Color("c58aff"), 0.9)
 	if float(loot.get("wing", 0.0)) > 0.0 and rng.randf() < SantaBox.gear(float(loot.wing) * luck):
@@ -2164,7 +2169,7 @@ func _drop_jewels(from: Vector3) -> void:
 		Game.say("%sตกแล้ว! เอาไปสร้าง/อัปเลเวล%sที่เมนู สัตว์ขี่" % [ItemData.name_of(item), String(MountData.info(mount).name)], &"quest")
 	# Halloween: every monster may drop a Halloween potion. Its own RNG, so the
 	# event leaves the zone's seeded rolls as they are.
-	if WorldEvents.halloween_on(WorldPresence.clock()) and _event_rng.randf() < WorldEvents.HALLOWEEN_DROP:
+	if WorldEvents.halloween_on(WorldPresence.clock()) and _event_rng.randf() < SantaBox.gear(WorldEvents.HALLOWEEN_DROP):
 		_spawn_loot(ItemData.potion("halloween"), 0, from)
 
 
@@ -2315,13 +2320,15 @@ func _star_loot(mob: Mob, from: Vector3) -> void:
 		pieces = 3
 	elif rng.randf() < SantaBox.gear((STAR_GEAR_ELITE if elite else STAR_GEAR_NORMAL) * (1.0 + _drop_fortune())):
 		pieces = 1
+	# A boss's three are sure pieces: a Santa item boost may add copies of each (SantaBox.copies).
 	for i in pieces:
-		_spawn_loot(StarProgression.random_item(ItemData.drop_class(Game.class_id(), rng),stars,rng),0,from)
+		for c in (SantaBox.copies(rng) if mob.is_boss else 1):
+			_spawn_loot(StarProgression.random_item(ItemData.drop_class(Game.class_id(), rng),stars,rng),0,from)
 	if pieces > 0 and mob.is_boss:
 		Game.say("บอสมอบอุปกรณ์ดาว %d %d ชิ้น!" % [stars, pieces],&"quest")
-	if rng.randf()<0.35 or mob.is_boss:
-		_spawn_loot(ItemData.potion("hp_xl" if rng.randf()<0.55 else "mp_xl",3 if mob.is_boss else 1),0,from)
-	if mob.is_boss: _spawn_loot(_random_gem(100,1),0,from)
+	if rng.randf() < SantaBox.gear(0.35) or mob.is_boss:
+		_spawn_loot(ItemData.potion("hp_xl" if rng.randf()<0.55 else "mp_xl",SantaBox.gear_n(3) if mob.is_boss else 1),0,from)
+	if mob.is_boss: _spawn_loot(SantaBox.stack(_random_gem(100,1), "jewel"),0,from)
 	_star_wing_drop(mob, from)
 
 
@@ -2386,7 +2393,7 @@ func _drop_fortune() -> float:
 static func mount_mat_drops(fortune: float, roll: RandomNumberGenerator) -> Array:
 	var out: Array = []
 	for id in MountData.ORDER:
-		if roll.randf() < float(MountData.info(id).drop) * (1.0 + fortune):
+		if roll.randf() < SantaBox.jewel(float(MountData.info(id).drop) * (1.0 + fortune)):
 			out.append(ItemData.jewel(MountData.mat_of(id)))
 	return out
 
@@ -2411,8 +2418,8 @@ static func gem_bonus_drops(source: StringName, fortune: float, roll: RandomNumb
 			if roll.randf() < SantaBox.jewel(DRILL_BOSS * luck):
 				out.append(ItemData.jewel("drill"))
 		&"world_boss":
-			out.append(ItemData.gem(specials[roll.randi() % specials.size()], roll.randi_range(2, 3)))
-			out.append(ItemData.jewel("drill", roll.randi_range(1, 2)))
+			out.append(ItemData.gem(specials[roll.randi() % specials.size()], roll.randi_range(2, 3), SantaBox.jewel_n(1)))
+			out.append(ItemData.jewel("drill", SantaBox.jewel_n(roll.randi_range(1, 2))))
 	return out
 
 

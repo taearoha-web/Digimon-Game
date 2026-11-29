@@ -419,6 +419,8 @@ const ISLE := ["{inisle}ฟาร์ม%isle อยู่ ลุ้น%isleweapo
 const ISLE_SHARE := 0.35
 ## Lines about the weekly rare collection (WeeklyCollect.chat_line) while it runs.
 const WEEKLY_SHARE := 0.1
+## Lines about a player's own running Santa box (SantaBox.chat_line).
+const SANTA_SHARE := 0.15
 ## Stall keepers: players taking a break in the village, selling what they found.
 ## %gear / %potion / %jewel name a lot this stall really has (StallStock.lot_name); a line
 ## naming goods the stall does not have is never said. Potions are under the merchant's
@@ -472,6 +474,12 @@ static func line_for(s: Dictionary, seed_value: int, t := -1.0) -> String:
 		var weekly := WeeklyCollect.chat_line(s, seed_value, t)
 		if weekly != "":
 			return weekly
+	# A player whose own Santa box runs (SantaBox.chat_line: its kind, N and the minutes
+	# left, read off SantaBox.ai_plan) now and then says so. Its own roll, too.
+	if float(hash(seed_value * 7451 + 53) % 1000) < SANTA_SHARE * 1000.0:
+		var santa := SantaBox.chat_line(s, seed_value, t)
+		if santa != "":
+			return santa
 	# During the Loy Krathong festival (LoyKrathong.chat_line) a player now and then makes a
 	# wish, talks of the pier, the moon, the night and the Naga. Its own roll, too.
 	if float(hash(seed_value * 4637 + 41) % 1000) < LoyKrathong.CHAT_SHARE * 1000.0:

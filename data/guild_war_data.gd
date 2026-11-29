@@ -556,6 +556,9 @@ static func warm_sides(budget: int) -> bool:
 			_ahead["all"] = WorldPlayers.members(g)
 		var all: Array[int] = _ahead.all
 		while int(_ahead.c) < all.size():
+			# Its Santa boxes first (SantaBox.prewarm: a long history a week at a time).
+			if not SantaBox.prewarm(all[int(_ahead.c)], float(at), until):
+				return false
 			WorldPlayers.level_at(all[int(_ahead.c)], float(at))
 			_ahead.c = int(_ahead.c) + 1
 			if Time.get_ticks_usec() >= until:

@@ -179,23 +179,23 @@ static func kill_drops(cls: StringName, boss: bool, elite: bool, fortune: float,
 				_star500_items.append(piece)
 	if ItemData.JEWELS.has(SET_CORE):
 		if boss:
-			out.append(ItemData.jewel(SET_CORE, SET_CORE_BOSS))
-		elif elite and roll.randf() < SET_CORE_ELITE * luck:
+			out.append(ItemData.jewel(SET_CORE, SantaBox.jewel_n(SET_CORE_BOSS)))
+		elif elite and roll.randf() < SantaBox.jewel(SET_CORE_ELITE * luck):
 			out.append(ItemData.jewel(SET_CORE))
-	var scales := SCALE_BOSS if boss else (1 if roll.randf() < (SCALE_ELITE if elite else SCALE_NORMAL) * luck else 0)
+	var scales := SantaBox.jewel_n(SCALE_BOSS) if boss else (1 if roll.randf() < SantaBox.jewel((SCALE_ELITE if elite else SCALE_NORMAL) * luck) else 0)
 	if scales > 0 and ItemData.JEWELS.has(EndgameFields.SCALE):
 		out.append(ItemData.jewel(EndgameFields.SCALE, scales))
 	if boss:
 		for i in GEM_BOSS:
-			out.append(Zone.random_stat_gem(200, 1, true, roll))
-		out.append(ItemData.potion("hp_god", POTION_BOSS))
-		out.append(ItemData.potion("mp_xxl", 4))
+			out.append(SantaBox.stack(Zone.random_stat_gem(200, 1, true, roll), "jewel"))
+		out.append(ItemData.potion("hp_god", SantaBox.gear_n(POTION_BOSS)))
+		out.append(ItemData.potion("mp_xxl", SantaBox.gear_n(4)))
 	else:
 		if roll.randf() < SantaBox.jewel((GEM_ELITE if elite else GEM_NORMAL) * luck):
 			out.append(Zone.random_stat_gem(200, 1, true, roll))
-		if roll.randf() < (POTION_ELITE if elite else POTION_NORMAL) * luck:
+		if roll.randf() < SantaBox.gear((POTION_ELITE if elite else POTION_NORMAL) * luck):
 			out.append(ItemData.potion("hp_god", 1))
-		elif roll.randf() < 0.06 * luck:
+		elif roll.randf() < SantaBox.gear(0.06 * luck):
 			out.append(ItemData.potion("mp_xxl", 1))
 	if roll.randf() < SantaBox.gear((WING_BOSS if boss else WING_NORMAL) * luck):
 		out.append(ItemData.wings(roll, String(ItemData.drop_class(cls, roll))))

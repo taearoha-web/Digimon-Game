@@ -324,7 +324,8 @@ static func detail_lines(item: Dictionary) -> Array[String]:
 ## แก่นเทวาลัย (CORE_CHANCE one, a boss BOSS_CORE_CHANCE BOSS_CORES).
 static func drop(rng: RandomNumberGenerator, cls: StringName, from_boss: bool) -> Dictionary:
 	var own := _class(cls)
-	if rng.randf() < (BOSS_PIECE_CHANCE if from_boss else PIECE_CHANCE):
+	# A Santa box (SantaBox): the piece under the item boost, the cores under the jewel one.
+	if rng.randf() < SantaBox.gear(BOSS_PIECE_CHANCE if from_boss else PIECE_CHANCE):
 		var for_class := own
 		if from_boss:
 			if rng.randf() >= BOSS_OWN_CLASS:
@@ -332,8 +333,8 @@ static func drop(rng: RandomNumberGenerator, cls: StringName, from_boss: bool) -
 		else:
 			for_class = _class(ItemData.drop_class(StringName(own), rng))
 		return item(for_class, roll_slot(rng))
-	if rng.randf() < (BOSS_CORE_CHANCE if from_boss else CORE_CHANCE):
-		return ItemData.jewel(CORE, rng.randi_range(int(BOSS_CORES[0]), int(BOSS_CORES[1])) if from_boss else 1)
+	if rng.randf() < SantaBox.jewel(BOSS_CORE_CHANCE if from_boss else CORE_CHANCE):
+		return ItemData.jewel(CORE, SantaBox.jewel_n(rng.randi_range(int(BOSS_CORES[0]), int(BOSS_CORES[1]))) if from_boss else 1)
 	return {}
 
 

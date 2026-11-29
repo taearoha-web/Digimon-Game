@@ -8,7 +8,15 @@ extends Node3D
 ##   loads back with the hero;
 ## - the effect: EXP x N in Game.add_exp, and the equipment / gem / forge jewel drop
 ##   chances x N in the zone's real kill drop path (Zone._drop_loot, _drop_jewels), capped;
-## - the bag's help line, the icon, the HUD line.
+## - the bag's help line, the icon, the HUD line;
+## - every other drop path (cover): the ★500 gear and its cores, Lotus Scales, the sky
+##   isle's chests / eggs / fragments, the golden monster, mount materials, the weekly
+##   pieces and the Christmas boxes, a boss's sure counts x N and the extra copies of a
+##   sure piece;
+## - the world players (ai): they exchange Santa boxes from their weekly pieces at the
+##   cost and the limit, open them one at a time in their own play hours, and the boost
+##   really moves their EXP, their weekly pieces and their gear simulation, the same
+##   every time.
 ##   XDG_DATA_HOME=$(mktemp -d) godot --headless --path . res://tests/integration/santa_box_test.tscn
 var checks := 0
 var failures := 0
@@ -60,6 +68,8 @@ func _ready() -> void:
 	_save()
 	_exp()
 	_drops()
+	_cover()
+	_ai()
 	WorldPresence.clock_offset = 0.0
 	print("SANTA BOX: %s | %d checks, %d failures" % ["PASS" if failures == 0 else "FAILED", checks, failures])
 	get_tree().quit(1 if failures > 0 else 0)
@@ -299,3 +309,346 @@ func _drops() -> void:
 	_boost("gear", 5)
 	check(is_equal_approx(SantaBox.gear(0.5), SantaBox.CHANCE_CAP) and is_equal_approx(SantaBox.gear(0.98), 0.98) and is_equal_approx(SantaBox.gear(0.01), 0.05) and SantaBox.jewel(0.01) == 0.01, "x5 of 50% is capped at 95%, 98% stays, 1% -> 5%; jewels untouched")
 	Game.profile.flags.erase(SantaBox.UNTIL)
+
+
+## Share of `tries` rolls of `f` (a Callable returning true for a hit).
+func _rate(tries: int, f: Callable) -> float:
+	var hits := 0
+	for k in tries:
+		if f.call():
+			hits += 1
+	return float(hits) / float(tries)
+
+
+func _count_of(items: Array, id: String) -> int:
+	var n := 0
+	for it in items:
+		if String((it as Dictionary).get("id", "")) == id:
+			n += int((it as Dictionary).get("count", 1))
+	return n
+
+
+## Every other drop path the boost covers (Task: "ครอบคลุมทั้งหมด").
+func _cover() -> void:
+	var t := thai(2026, 11, 26, 16)
+	pin(t)
+	_hero(40)
+	Game.profile.flags.erase(SantaBox.UNTIL)
+	var r := RandomNumberGenerator.new()
+	var help := SantaBox.help(SantaBox.ID)
+	check(help.contains("ครอบคลุมทุกการดรอป") and help.contains("500 ดาว") and help.contains("เกล็ดบัวดารา") and help.contains("ของอีเว้น") and help.contains("x3/x5"), "the help says every drop is covered: " + help)
+	# Copies of a sure piece: 1 without a boost (no roll drawn), 1..N and about 1+(N-1)/2 with one.
+	r.seed = 5
+	var st := r.state
+	check(SantaBox.copies(r) == 1 and r.state == st, "no boost: one piece, no roll")
+	for n in SantaBox.MULTS:
+		_boost("gear", n)
+		var total := 0
+		var lo := 99
+		var hi := 0
+		for k in 4000:
+			var c := SantaBox.copies(r)
+			total += c
+			lo = mini(lo, c)
+			hi = maxi(hi, c)
+		var mean := float(total) / 4000.0
+		check(lo == 1 and hi == n and absf(mean - (1.0 + float(n - 1) * SantaBox.COPY_CHANCE)) < 0.08, "x%d: a sure piece drops 1-%d copies, %.2f on average" % [n, n, mean])
+		_boost("jewel", n)
+		check(SantaBox.copies(r) == 1, "x%d jewel boost adds no copies" % n)
+	for n in SantaBox.MULTS:
+		# ★500 gear (Star500Gear.drop): the piece under the item boost, the cores under the jewel one.
+		Game.profile.flags.erase(SantaBox.UNTIL)
+		r.seed = 11
+		var piece := func() -> bool: return Star500Gear.is_item(Star500Gear.drop(r, &"warrior", false))
+		var core := func() -> bool: return String(Star500Gear.drop(r, &"warrior", false).get("id", "")) == Star500Gear.CORE
+		var p0 := _rate(60000, piece)
+		var c0 := _rate(60000, core)
+		_boost("gear", n)
+		var p1 := _rate(60000, piece)
+		_boost("jewel", n)
+		var c1 := _rate(60000, core)
+		check(p1 > p0 * n * 0.75 and p1 < p0 * n * 1.3 + 0.001, "x%d: ★500 piece %.4f -> %.4f" % [n, p0, p1])
+		check(c1 > c0 * n * 0.8 and c1 < c0 * n * 1.2, "x%d: แก่นเทวาลัย %.4f -> %.4f" % [n, c0, c1])
+		Game.profile.flags.erase(SantaBox.UNTIL)
+		var boss_cores := 0
+		for k in 400:
+			var d := Star500Gear.drop(r, &"warrior", true)
+			if String(d.get("id", "")) == Star500Gear.CORE:
+				boss_cores = maxi(boss_cores, int(d.count))
+		_boost("jewel", n)
+		var boss_cores_n := 0
+		for k in 400:
+			var d := Star500Gear.drop(r, &"warrior", true)
+			if String(d.get("id", "")) == Star500Gear.CORE:
+				boss_cores_n = maxi(boss_cores_n, int(d.count))
+		check(boss_cores == int(Star500Gear.BOSS_CORES[1]) and boss_cores_n == int(Star500Gear.BOSS_CORES[1]) * n, "x%d: a boss's cores %d -> %d at most" % [n, boss_cores, boss_cores_n])
+		# Lotus Scales: the jewel boost (a chance; a boss's sure count x N).
+		Game.profile.flags.erase(SantaBox.UNTIL)
+		var sc := func() -> bool: return EndgameFields.scale_count(false, false, 0.0, r) > 0
+		var s0 := _rate(60000, sc)
+		_boost("jewel", n)
+		var s1 := _rate(60000, sc)
+		check(s1 > s0 * n * 0.8 and s1 < s0 * n * 1.2 and EndgameFields.scale_count(true, false, 0.0, r) == EndgameFields.SCALE_BOSS * n, "x%d: Lotus Scales %.4f -> %.4f, a boss's %d" % [n, s0, s1, EndgameFields.scale_count(true, false, 0.0, r)])
+		_boost("gear", n)
+		check(EndgameFields.scale_count(true, false, 0.0, r) == EndgameFields.SCALE_BOSS, "x%d item boost leaves the scales alone" % n)
+		# The sky isle: fragments (a material: jewel), chests and eggs (items: gear); a boss's sure ones x N.
+		var isle := {}
+		for k in ["off", "gear", "jewel"]:
+			if k == "off":
+				Game.profile.flags.erase(SantaBox.UNTIL)
+			else:
+				_boost(k, n)
+			r.seed = 21
+			var got := {SkyIsleLoot.FRAGMENT: 0, SkyIsleLoot.CHEST: 0, SkyIsleLoot.EGG: 0}
+			for m in 40000:
+				var items := SkyIsleLoot.kill_drops(&"warrior", false, false, 0.0, r)
+				for id in got:
+					got[id] = int(got[id]) + _count_of(items, String(id))
+			isle[k] = got
+			var boss := SkyIsleLoot.kill_drops(&"warrior", true, false, 0.0, r)
+			isle[k + "_boss"] = [_count_of(boss, SkyIsleLoot.CHEST), _count_of(boss, SkyIsleLoot.FRAGMENT)]
+		var off: Dictionary = isle.off
+		var ratio := func(k: String, id: String) -> float: return float((isle[k] as Dictionary)[id]) / maxf(1.0, float(off[id]))
+		check(ratio.call("jewel", SkyIsleLoot.FRAGMENT) > n * 0.7 and ratio.call("jewel", SkyIsleLoot.FRAGMENT) < n * 1.35 and ratio.call("gear", SkyIsleLoot.FRAGMENT) < 1.4, "x%d: isle fragments under the jewel boost (%s)" % [n, isle])
+		check(ratio.call("gear", SkyIsleLoot.CHEST) > n * 0.8 and ratio.call("gear", SkyIsleLoot.CHEST) < n * 1.2 and ratio.call("jewel", SkyIsleLoot.CHEST) < 1.2, "x%d: isle chests under the item boost" % n)
+		check(ratio.call("gear", SkyIsleLoot.EGG) > n * 0.6 and ratio.call("gear", SkyIsleLoot.EGG) < n * 1.5, "x%d: dragon eggs under the item boost" % n)
+		check(int(isle.gear_boss[0]) >= SkyIsleLoot.CHEST_BOSS * n and int(isle.jewel_boss[1]) >= SkyIsleLoot.BOSS_FRAGMENTS * n and int(isle.off_boss[0]) < SkyIsleLoot.CHEST_BOSS * n, "x%d: the isle boss's sure chests and fragments x N (%s)" % [n, [isle.off_boss, isle.gear_boss, isle.jewel_boss]])
+		# The golden monster: its sure jewels x N, its chances raised (jewel boost).
+		Game.profile.flags.erase(SantaBox.UNTIL)
+		var gold0 := Zone.golden_drops(40, false, r)
+		_boost("jewel", n)
+		var gold1 := Zone.golden_drops(40, false, r)
+		var chaos := _rate(20000, func() -> bool: return _count_of(Zone.golden_drops(40, false, r), "chaos") > 0)
+		check(_count_of(gold0, "purple") == 1 and _count_of(gold1, "purple") == n and _count_of(gold1, "pink") == n and absf(chaos - minf(SantaBox.CHANCE_CAP, WorldEvents.GOLDEN_CHAOS * n)) < 0.03, "x%d: the golden monster's jewels x N, chaos %.2f" % [n, chaos])
+		# Mount materials: the jewel boost.
+		Game.profile.flags.erase(SantaBox.UNTIL)
+		var wolf := MountData.mat_of(MountData.ORDER[0])
+		var m0 := _rate(40000, func() -> bool: return _count_of(Zone.mount_mat_drops(0.0, r), wolf) > 0)
+		_boost("jewel", n)
+		var m1 := _rate(40000, func() -> bool: return _count_of(Zone.mount_mat_drops(0.0, r), wolf) > 0)
+		check(m1 > m0 * n * 0.8 and m1 < m0 * n * 1.2, "x%d: mount materials %.4f -> %.4f" % [n, m0, m1])
+		# The weekly pieces and the Christmas boxes: event items under the item boost.
+		var field := ZoneData.get_zone(&"volcano")
+		var wt := WeeklyCollect.week_start(WeeklyCollect.week_of(t)) + 3600.0
+		Game.profile.flags.erase(SantaBox.UNTIL)
+		var w0 := _rate(30000, func() -> bool: return not WeeklyCollect.kill_drops(field, "", 0.0, wt, r).is_empty())
+		_boost("gear", n)
+		var w1 := _rate(30000, func() -> bool: return not WeeklyCollect.kill_drops(field, "", 0.0, wt, r).is_empty())
+		check(w1 > w0 * n * 0.75 and w1 < w0 * n * 1.25, "x%d: weekly pieces %.4f -> %.4f" % [n, w0, w1])
+		var xt := float(Christmas.START) + 3600.0
+		Game.profile.flags.erase(SantaBox.UNTIL)
+		var x0 := _rate(30000, func() -> bool: return not Christmas.kill_drops(field, false, xt, r).is_empty())
+		var xb0 := _count_of(Christmas.kill_drops(field, true, xt, r), Christmas.GIFT)
+		_boost("gear", n)
+		var x1 := _rate(30000, func() -> bool: return not Christmas.kill_drops(field, false, xt, r).is_empty())
+		var xb1 := _count_of(Christmas.kill_drops(field, true, xt, r), Christmas.GIFT)
+		check(x1 > x0 * n * 0.75 and x1 < x0 * n * 1.25 and xb1 == xb0 * n, "x%d: Christmas boxes %.4f -> %.4f, a boss's %d -> %d" % [n, x0, x1, xb0, xb1])
+		# ดินแดนเทวาลัย's boss: its sure set core and scales x N (jewel), its sure potions x N (item).
+		Game.profile.flags.erase(SantaBox.UNTIL)
+		var h0 := HeavenRealmData.kill_drops(&"warrior", true, false, 0.0, r)
+		_boost("jewel", n)
+		var h1 := HeavenRealmData.kill_drops(&"warrior", true, false, 0.0, r)
+		_boost("gear", n)
+		var h2 := HeavenRealmData.kill_drops(&"warrior", true, false, 0.0, r)
+		check(_count_of(h1, HeavenRealmData.SET_CORE) == _count_of(h0, HeavenRealmData.SET_CORE) * n and _count_of(h1, EndgameFields.SCALE) == HeavenRealmData.SCALE_BOSS * n and _count_of(h2, "hp_god") == _count_of(h0, "hp_god") * n and _count_of(h2, EndgameFields.SCALE) == HeavenRealmData.SCALE_BOSS, "x%d: the heavenly boss's sure drops x N by kind" % n)
+		# A boss's sure 200★ jewellery: further copies under the item boost.
+		var rings := 0
+		for k in 2000:
+			rings += EndgameFields.jewelry(&"warrior", true, false, r).size()
+		check(absf(float(rings) / 2000.0 - (1.0 + float(n - 1) * SantaBox.COPY_CHANCE)) < 0.12, "x%d: a boss's sure ring / amulet %.2f copies" % [n, float(rings) / 2000.0])
+	Game.profile.flags.erase(SantaBox.UNTIL)
+
+
+func players_first() -> int:
+	return _ai_players(1)[0]
+
+
+## Hardcore roster players (they play every day: they get their boxes).
+func _ai_players(count: int) -> Array[int]:
+	var out: Array[int] = []
+	for i in WorldPlayers.ROSTER.size():
+		if String(WorldPlayers.entry(i).style) == "hardcore" and not WorldPlayers.entry(i).has("join"):
+			out.append(i)
+		if out.size() >= count:
+			break
+	return out
+
+
+func _plain(plan: Array) -> String:
+	var rows: Array = []
+	for b in plan:
+		rows.append([b.n, b.x, b.p0, b.p1, b.k, b.m, b.w])
+	return JSON.stringify(rows)
+
+
+## The world players' Santa boxes (SantaBox.ai_plan and what reads it).
+func _ai() -> void:
+	WorldPlayers.clear_bonus()
+	WorldPlayers.reset_roster()
+	SantaBox.ai_reset()
+	SantaBox.ai_on = true
+	var now := thai(2026, 12, 19, 12)
+	pin(now)
+	var need: Array = WeeklyCollect.option(WeeklyCollect.SANTA).need
+	var limit := int(WeeklyCollect.option(WeeklyCollect.SANTA).limit)
+	var players := _ai_players(40)
+	var weeks := [1, 2, 3]
+	check(SantaBox.ai_plan(players_first(), 0).is_empty(), "no world player had a box before it came into the game")
+	var boxes := 0
+	var full := 0
+	var kinds := {}
+	var mults := {}
+	var cost_ok := true
+	var asap_ok := true
+	var order_ok := true
+	var play_ok := true
+	var spent_ok := true
+	var cost_bad := ""
+	for i in players:
+		var last_p1 := -INF
+		for w in weeks:
+			var plan := SantaBox.ai_plan(i, w)
+			check(plan.size() <= limit, "%s week %d: %d boxes, at most %d" % [WorldPlayers.entry(i).name, w, plan.size(), limit])
+			if plan.size() == limit:
+				full += 1
+			var t_end := WeeklyCollect.week_end(w) - 1.0
+			check(SantaBox.ai_exchanged(i, t_end) == plan.size(), "the week's exchanges are its plan")
+			for b in plan:
+				boxes += 1
+				kinds[int(b.k)] = true
+				mults[int(b.m)] = true
+				var n := int(b.n)
+				var tx := SantaBox.real_of_minute(i, float(b.x), WeeklyCollect.week_start(w))
+				var at := WeeklyCollect.ai_counts(i, tx)
+				var before := WeeklyCollect.ai_counts(i, tx - 5.0)
+				var had := true
+				var had_before := true
+				for k in WeeklyCollect.PIECES:
+					had = had and int(at[k]) >= int(need[k]) * n
+					had_before = had_before and int(before[k]) >= int(need[k]) * n
+				if not had:
+					cost_ok = false
+					cost_bad = "%s w%d box %d: %s at %.0f" % [WorldPlayers.entry(i).name, w, n, at, tx]
+				# As soon as it could: the pieces were not all in just before (or the box had only
+				# just come into the game).
+				if had_before and tx - 5.0 > float(SantaBox.AI_FROM) and float(b.x) - WorldPlayers.played_minutes(i, tx - 5.0) > 0.01:
+					asap_ok = false
+				if tx < float(SantaBox.AI_FROM):
+					cost_ok = false
+				if tx < WeeklyCollect.week_start(w) or tx >= WeeklyCollect.week_end(w):
+					cost_ok = false
+				# One at a time, in its own play: an hour of played minutes, opened when got or
+				# when the one before ran out.
+				order_ok = order_ok and float(b.p0) >= float(b.x) - 1e-6 and float(b.p0) >= last_p1 - 1e-6 and is_equal_approx(float(b.p1) - float(b.p0), SantaBox.AI_MINUTES)
+				order_ok = order_ok and (is_equal_approx(float(b.p0), float(b.x)) or is_equal_approx(float(b.p0), last_p1))
+				last_p1 = float(b.p1)
+				SantaBox.ai_times(i, b)
+				var mid := SantaBox.real_of_minute(i, float(b.p0) + 30.0, float(b.t0))
+				play_ok = play_ok and absf(WorldPlayers.played_minutes(i, float(b.t0)) - float(b.p0)) < 1e-3 and absf(WorldPlayers.played_minutes(i, float(b.t1)) - float(b.p1)) < 1e-3
+				play_ok = play_ok and not WorldPlayers.session_at(i, mid).is_empty() and not SantaBox.ai_running(i, mid).is_empty()
+			var spent := WeeklyCollect.ai_spent(i, t_end)
+			var counts := WeeklyCollect.ai_counts(i, t_end)
+			for k in WeeklyCollect.PIECES:
+				spent_ok = spent_ok and int(spent[k]) <= int(counts[k])
+	print("world players: %d players x %d weeks: %d boxes, %d weeks at the limit, kinds %s, N %s" % [players.size(), weeks.size(), boxes, full, kinds.keys(), mults.keys()])
+	check(boxes > 40 and full > 10, "world players get their boxes (%d boxes, %d full weeks)" % [boxes, full])
+	check(cost_ok, "every box was paid for with the week's pieces (2 common, 1 rare, 1 precious a box) " + cost_bad)
+	check(asap_ok, "each is taken as soon as the pieces are in")
+	check(order_ok, "one at a time, an hour each, opened when got or when the last ran out")
+	check(play_ok, "every boosted hour is an hour of its own play (online, the box running)")
+	check(spent_ok, "it never spends pieces it has not found")
+	check(kinds.size() == 3 and mults.size() == 2, "every kind and both N come up (%s, %s)" % [kinds.keys(), mults.keys()])
+	# Deterministic: worked out again from nothing, the very same.
+	var saved := {}
+	for i in players.slice(0, 10):
+		for w in weeks:
+			saved["%d|%d" % [i, w]] = _plain(SantaBox.ai_plan(i, w))
+	SantaBox.ai_reset()
+	WeeklyCollect._week_minutes.clear()
+	var same := true
+	for i in players.slice(0, 10):
+		for w in [3, 1, 2]:
+			same = same and _plain(SantaBox.ai_plan(i, w)) == String(saved["%d|%d" % [i, w]])
+	check(same, "the same boxes when worked out again, in any order")
+	# The boosts really move its progress, by the right factor.
+	var exp_box := {}
+	var gear_box := {}
+	var jewel_box := {}
+	var who := {}
+	for i in players:
+		for w in weeks:
+			for b in SantaBox.ai_plan(i, w):
+				var k := int(b.k)
+				var slot: Dictionary = [exp_box, gear_box, jewel_box][k]
+				if slot.is_empty() and float(SantaBox.ai_times(i, b).t1) < now:
+					slot.merge(b)
+					who[k] = i
+	check(not exp_box.is_empty() and not gear_box.is_empty() and not jewel_box.is_empty(), "boxes of every kind to look at")
+	if not exp_box.is_empty():
+		var i := int(who[0])
+		var a := float(exp_box.t0)
+		var z := float(exp_box.t1)
+		var boosted := WorldPlayers.work_at(i, z) - WorldPlayers.work_at(i, a)
+		var level_on := WorldPlayers.progress_at(i, z)
+		SantaBox.ai_on = false
+		SantaBox.ai_reset()
+		var plain_gain := WorldPlayers.work_at(i, z) - WorldPlayers.work_at(i, a)
+		var level_off := WorldPlayers.progress_at(i, z)
+		SantaBox.ai_on = true
+		SantaBox.ai_reset()
+		var ratio := boosted / maxf(0.001, plain_gain)
+		print("EXP x%d hour of %s: %.1f probe minutes vs %.1f without (x%.3f)" % [int(exp_box.m), WorldPlayers.entry(i).name, boosted, plain_gain, ratio])
+		check(absf(ratio - float(exp_box.m)) < 0.05 * float(exp_box.m), "an EXP x%d hour: its progress x%.2f (%.1f vs %.1f probe minutes)" % [int(exp_box.m), ratio, boosted, plain_gain])
+		check(WorldPlayers.santa_work(i, a - 1.0) <= WorldPlayers.santa_work(i, a) and WorldPlayers.santa_work(i, z + 3600.0) >= WorldPlayers.santa_work(i, z) - 1e-6, "its Santa EXP only ever grows")
+		check(int(level_on.level) * 1000 + int(level_on.stars) >= int(level_off.level) * 1000 + int(level_off.stars), "and its level is never behind a world without boxes")
+		# The gear simulation reads a 1/N share of the kills for that boosted work.
+		var sim := WorldGear._new_sim(i)
+		var sh := WorldGear.santa_shares(i, sim, WorldPlayers.work_at(i, a), WorldPlayers.work_at(i, z))
+		check(absf(float(sh[0]) - 1.0 / float(exp_box.m)) < 0.02 and is_equal_approx(float(sh[1]), 1.0) and is_equal_approx(float(sh[2]), 1.0), "the forge sim: the EXP hour's kills as many as ever (share %s)" % [sh])
+	if not gear_box.is_empty():
+		var i := int(who[1])
+		var a := float(gear_box.t0)
+		var z := float(gear_box.t1)
+		var w := int(gear_box.w)
+		var gained := SantaBox.ai_hunt_minutes(i, w, float(gear_box.p1)) - SantaBox.ai_hunt_minutes(i, w, float(gear_box.p0))
+		check(absf(gained - SantaBox.AI_MINUTES * float(gear_box.m)) < 0.01, "an item x%d hour hunts its weekly pieces N times (%.1f minutes' worth)" % [int(gear_box.m), gained])
+		var sim := WorldGear._new_sim(i)
+		var wa := WorldPlayers.work_at(i, a)
+		var wz := WorldPlayers.work_at(i, z)
+		var sh := WorldGear.santa_shares(i, sim, wa, wz)
+		check(absf(float(sh[1]) - float(gear_box.m)) < 0.02 and is_equal_approx(float(sh[0]), 1.0) and is_equal_approx(float(sh[2]), 1.0), "the forge sim: its item finds x N in that hour (%s)" % [sh])
+		var half := WorldGear.santa_shares(i, sim, wa - (wz - wa), wz)
+		check(absf(float(half[1]) - (1.0 + (float(gear_box.m) - 1.0) * 0.5)) < 0.05, "half a stretch boosted: half the extra (%s)" % [half])
+		var before := WorldGear.santa_shares(i, sim, wa - 50.0, wa - 1.0)
+		check(before == [1.0, 1.0, 1.0] or float(before[1]) == 1.0, "before the hour nothing is boosted (%s)" % [before])
+	if not jewel_box.is_empty():
+		var i := int(who[2])
+		var sim := WorldGear._new_sim(i)
+		var sh := WorldGear.santa_shares(i, sim, WorldPlayers.work_at(i, float(jewel_box.t0)), WorldPlayers.work_at(i, float(jewel_box.t1)))
+		check(absf(float(sh[2]) - float(jewel_box.m)) < 0.02 and is_equal_approx(float(sh[1]), 1.0), "the forge sim: its jewels and materials x N in that hour (%s)" % [sh])
+	# The world gear is the same however it is read, with the boxes in it.
+	var i0 := int(who.get(2, players[0]))
+	WorldGear.clear()
+	var g1 := JSON.stringify(WorldGear.events(i0, float(WorldPlayers.START_UNIX), now))
+	WorldGear.clear()
+	SantaBox.ai_reset()
+	WorldGear.gear(i0, now - 3.0 * 86400.0)
+	var g2 := JSON.stringify(WorldGear.events(i0, float(WorldPlayers.START_UNIX), now))
+	check(g1 == g2, "the gear simulation with the boxes is the same read in one go or in steps")
+	# The chat: a player whose box runs says so, truly; one without says nothing of it.
+	var said := 0
+	var quiet := true
+	for i in players:
+		for w in weeks:
+			for b in SantaBox.ai_plan(i, w):
+				SantaBox.ai_times(i, b)
+				var mid := (float(b.t0) + float(b.t1)) * 0.5
+				if WorldPlayers.session_at(i, mid).is_empty():
+					continue
+				var line := SantaBox.chat_line({"index": i}, 3, mid)
+				if line != "" and (line.contains(SantaBox.KIND_NAMES[int(b.k)]) or line.contains(SantaBox.NAME)):
+					said += 1
+				quiet = quiet and (SantaBox.chat_line({"index": i}, 3, float(b.t1) + 1.0) == "" or not SantaBox.ai_running(i, float(b.t1) + 1.0).is_empty())
+	print("santa chat lines: %d" % said)
+	check(said > 20 and quiet, "the chat tells of a running box only (%d lines)" % said)
+	WorldGear.clear()

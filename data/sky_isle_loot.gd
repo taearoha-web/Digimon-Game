@@ -75,9 +75,7 @@ const OPEN_ALL_MAX := 100
 static func poseidon_drops(cls: StringName, boss: bool, elite: bool, fortune: float, roll: RandomNumberGenerator) -> Array:
 	var out: Array = []
 	out.append_array(DivineGearData.drops(ItemData.drop_class(cls, roll), boss, elite, roll))
-	if boss or roll.randf() < SantaBox.gear(EndgameFields.JEWELRY_ELITE if elite else EndgameFields.JEWELRY_NORMAL):
-		var slot := "ring" if roll.randf() < 0.5 else "amulet"
-		out.append(StarProgression.item(ItemData.drop_class(cls, roll), 200, slot, roll))
+	out.append_array(EndgameFields.jewelry(cls, boss, elite, roll))
 	var scales := EndgameFields.scale_count(boss, elite, fortune, roll)
 	if scales > 0 and ItemData.JEWELS.has(EndgameFields.SCALE):
 		out.append(ItemData.jewel(EndgameFields.SCALE, scales))
@@ -94,21 +92,23 @@ static func kill_drops(cls: StringName, boss: bool, elite: bool, fortune: float,
 		out.append(DragonGearData.weapon(ItemData.drop_class(cls, roll), roll))
 	if roll.randf() < SantaBox.gear(WING_DROP):
 		out.append(DragonGearData.wings(ItemData.drop_class(cls, roll), roll))
-	if roll.randf() < FRAGMENT_DROP:
+	# A Santa box (SantaBox): the fragments are a material (the jewel boost), the egg and
+	# the chests are items (the item boost); a boss's sure ones have their count ×N.
+	if roll.randf() < SantaBox.jewel(FRAGMENT_DROP):
 		out.append(ItemData.jewel(FRAGMENT))
-	if roll.randf() < EGG_DROP:
+	if roll.randf() < SantaBox.gear(EGG_DROP):
 		out.append(ItemData.jewel(EGG))
 	# Treasure chests, and the boss's extras.
 	if boss:
-		out.append(ItemData.jewel(CHEST, CHEST_BOSS))
-		out.append(ItemData.jewel(FRAGMENT, BOSS_FRAGMENTS))
-		if roll.randf() < BOSS_WEAPON_BONUS:
+		out.append(ItemData.jewel(CHEST, SantaBox.gear_n(CHEST_BOSS)))
+		out.append(ItemData.jewel(FRAGMENT, SantaBox.jewel_n(BOSS_FRAGMENTS)))
+		if roll.randf() < SantaBox.gear(BOSS_WEAPON_BONUS):
 			out.append(DragonGearData.weapon(ItemData.drop_class(cls, roll), roll))
-		if roll.randf() < BOSS_WING_BONUS:
+		if roll.randf() < SantaBox.gear(BOSS_WING_BONUS):
 			out.append(DragonGearData.wings(ItemData.drop_class(cls, roll), roll))
-		if roll.randf() < BOSS_EGG_BONUS:
+		if roll.randf() < SantaBox.gear(BOSS_EGG_BONUS):
 			out.append(ItemData.jewel(EGG))
-	elif roll.randf() < (CHEST_ELITE if elite else CHEST_NORMAL):
+	elif roll.randf() < SantaBox.gear(CHEST_ELITE if elite else CHEST_NORMAL):
 		out.append(ItemData.jewel(CHEST))
 	out.append_array(poseidon_drops(cls, boss, elite, fortune, roll))
 	return out
@@ -119,19 +119,20 @@ static func kill_drops(cls: StringName, boss: bool, elite: bool, fortune: float,
 ## weapon and the wings.
 static func rare_drops(cls: StringName, roll: RandomNumberGenerator) -> Array:
 	var out: Array = []
-	out.append(ItemData.jewel(CHEST, RARE_CHESTS))
-	out.append(ItemData.jewel(FRAGMENT, roll.randi_range(RARE_FRAGMENTS_MIN, RARE_FRAGMENTS_MAX)))
-	if roll.randf() < RARE_WEAPON:
+	# A Santa box (SantaBox) as for kill_drops: the sure counts ×N, the chances raised.
+	out.append(ItemData.jewel(CHEST, SantaBox.gear_n(RARE_CHESTS)))
+	out.append(ItemData.jewel(FRAGMENT, SantaBox.jewel_n(roll.randi_range(RARE_FRAGMENTS_MIN, RARE_FRAGMENTS_MAX))))
+	if roll.randf() < SantaBox.gear(RARE_WEAPON):
 		out.append(DragonGearData.weapon(ItemData.drop_class(cls, roll), roll))
-	if roll.randf() < RARE_WING:
+	if roll.randf() < SantaBox.gear(RARE_WING):
 		out.append(DragonGearData.wings(ItemData.drop_class(cls, roll), roll))
-	if roll.randf() < RARE_EGG:
+	if roll.randf() < SantaBox.gear(RARE_EGG):
 		out.append(ItemData.jewel(EGG))
 	if ItemData.JEWELS.has(EndgameFields.SET_CORE):
-		out.append(ItemData.jewel(EndgameFields.SET_CORE))
+		out.append(ItemData.jewel(EndgameFields.SET_CORE, SantaBox.jewel_n(1)))
 	for i in RARE_GEMS:
-		out.append(Zone.random_stat_gem(200, 1, true, roll))
-	out.append(ItemData.potion("hp_god", 5))
+		out.append(SantaBox.stack(Zone.random_stat_gem(200, 1, true, roll), "jewel"))
+	out.append(ItemData.potion("hp_god", SantaBox.gear_n(5)))
 	out.append_array(DivineGearData.drops(ItemData.drop_class(cls, roll), true, false, roll))
 	return out
 

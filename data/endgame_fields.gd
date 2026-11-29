@@ -81,8 +81,8 @@ static func camp_levels(i: int, n: int) -> Array:
 ## Lotus Scales one kill drops (0, 1 or SCALE_BOSS).
 static func scale_count(boss: bool, elite: bool, fortune: float, roll: RandomNumberGenerator) -> int:
 	if boss:
-		return SCALE_BOSS
-	return 1 if roll.randf() < (SCALE_ELITE if elite else SCALE_NORMAL) * (1.0 + maxf(fortune, 0.0)) else 0
+		return SantaBox.jewel_n(SCALE_BOSS)
+	return 1 if roll.randf() < SantaBox.jewel((SCALE_ELITE if elite else SCALE_NORMAL) * (1.0 + maxf(fortune, 0.0))) else 0
 
 
 ## Gems and potions of a kill (the drowned abyss's table before the merge).
@@ -91,15 +91,15 @@ static func supply_drops(boss: bool, elite: bool, fortune: float, roll: RandomNu
 	var luck := 1.0 + maxf(fortune, 0.0)
 	if boss:
 		for i in GEM_BOSS:
-			out.append(Zone.random_stat_gem(200, 1, true, roll))
-		out.append(ItemData.potion("hp_god", POTION_BOSS))
-		out.append(ItemData.potion("mp_xxl", 3))
+			out.append(SantaBox.stack(Zone.random_stat_gem(200, 1, true, roll), "jewel"))
+		out.append(ItemData.potion("hp_god", SantaBox.gear_n(POTION_BOSS)))
+		out.append(ItemData.potion("mp_xxl", SantaBox.gear_n(3)))
 		return out
 	if roll.randf() < SantaBox.jewel((GEM_ELITE if elite else GEM_NORMAL) * luck):
 		out.append(Zone.random_stat_gem(200, 1, true, roll))
-	if roll.randf() < (POTION_ELITE if elite else POTION_NORMAL) * luck:
+	if roll.randf() < SantaBox.gear((POTION_ELITE if elite else POTION_NORMAL) * luck):
 		out.append(ItemData.potion("hp_god", 1))
-	elif roll.randf() < 0.05 * luck:
+	elif roll.randf() < SantaBox.gear(0.05 * luck):
 		out.append(ItemData.potion("mp_xxl", 1))
 	return out
 
@@ -110,15 +110,24 @@ static func supply_drops(boss: bool, elite: bool, fortune: float, roll: RandomNu
 static func kill_drops(cls: StringName, boss: bool, elite: bool, fortune: float, roll: RandomNumberGenerator) -> Array:
 	var out: Array = []
 	out.append_array(DivineGearData.drops(ItemData.drop_class(cls, roll), boss, elite, roll))
-	if boss or roll.randf() < SantaBox.gear(JEWELRY_ELITE if elite else JEWELRY_NORMAL):
-		var slot := "ring" if roll.randf() < 0.5 else "amulet"
-		out.append(StarProgression.item(ItemData.drop_class(cls, roll), 200, slot, roll))
+	out.append_array(jewelry(cls, boss, elite, roll))
 	var scales := scale_count(boss, elite, fortune, roll)
 	if scales > 0 and ItemData.JEWELS.has(SCALE):
 		out.append(ItemData.jewel(SCALE, scales))
 	out.append_array(supply_drops(boss, elite, fortune, roll))
 	if roll.randf() < SantaBox.gear((WING_BOSS if boss else WING_NORMAL) * (1.0 + maxf(fortune, 0.0))):
 		out.append(ItemData.wings(roll, String(ItemData.drop_class(cls, roll))))
+	return out
+
+
+## The 200★ ring / amulet of a kill: a boss's sure one (a Santa item boost may add copies,
+## SantaBox.copies), else JEWELRY_* (raised by the boost).
+static func jewelry(cls: StringName, boss: bool, elite: bool, roll: RandomNumberGenerator) -> Array:
+	var out: Array = []
+	if boss or roll.randf() < SantaBox.gear(JEWELRY_ELITE if elite else JEWELRY_NORMAL):
+		for c in (SantaBox.copies(roll) if boss else 1):
+			var slot := "ring" if roll.randf() < 0.5 else "amulet"
+			out.append(StarProgression.item(ItemData.drop_class(cls, roll), 200, slot, roll))
 	return out
 
 

@@ -66,6 +66,12 @@ extends RefCounted
 ##   is keener from then on, at Lv.100: MazeWar.JEWEL_DRIVE times the jewels and feathers,
 ##   MazeWar.GEM_DRIVE times the gems kept and the fuses it gets round to.
 ##
+## * Its Santa boxes (SantaBox.ai_plan, from the weekly pieces it finds: an hour of its play
+##   each, one at a time; santa_shares): an EXP boost's work came N times as fast on the
+##   same kills (1/N of the kills for that work, as the festival's); an item boost's kills
+##   drop N times the divine pieces, Lv.100 wings and Dragon God gear; a jewel boost's N
+##   times the forge jewels, set cores, Lotus Scales, feathers, mount materials and gems.
+##
 ## Every step is an event ({at, kind, slot, from, to, item}) the chats can quote; gear(i, t)
 ## is the state after the events up to t. A player's simulation is kept and only ever
 ## extended (snapshots every SNAP events make a read at any t a short replay), and the
@@ -220,12 +226,16 @@ static func warm(t: float, budget: int) -> bool:
 	# A few players a call (their work read is not free either), round the world.
 	for k in mini(n, WARM_PLAYERS):
 		var i := (_warm_next + k) % n
+		# Its Santa boxes week by week first (SantaBox.prewarm), within the budget.
+		if not SantaBox.prewarm(i, t, start + budget):
+			_warm_next = i
+			return false
 		var w := WorldPlayers.work_at(i, t)
 		var sim: Sim = _sims.get(i)
 		if sim == null:
 			sim = _new_sim(i)
 			_sims[i] = sim
-		sim.fest = []
+		_extend(i, sim)
 		while _edge(sim.chunks) <= w:
 			_run_chunk(i, sim, sim.chunks)
 			sim.chunks += 1
@@ -249,7 +259,7 @@ static func advance(i: int, w: float, until: int) -> bool:
 		_sims[i] = sim
 	if _edge(sim.chunks) > w:
 		return true
-	sim.fest = []
+	_extend(i, sim)
 	while _edge(sim.chunks) <= w:
 		_run_chunk(i, sim, sim.chunks)
 		sim.chunks += 1
@@ -327,51 +337,134 @@ static func forge_window(i: int, k: int) -> Array:
 
 
 ## The trips are laid out on the player's pace (forge_pace: its work as if the third
-## festival's x3 were not in it), so they come every ERRAND_EVERY real minutes of play and
-## last their real minutes inside the festival too (where its work runs three times as
-## fast): the pace of work w, and the work of pace u.
+## festival's x3 and its own Santa boxes' EXP xN were not in it), so they come every
+## ERRAND_EVERY real minutes of play and last their real minutes inside those too (where
+## its work runs that many times as fast): the pace of work w, and the work of pace u.
 static func forge_pace(i: int, w: float) -> float:
-	var span := _fest_span(i)
-	if span.is_empty() or w <= float(span[0]):
+	var pt := _pace(i, w, -INF)
+	var ws: PackedFloat64Array = pt.w
+	if ws.is_empty() or w <= ws[0]:
 		return w
-	var a := float(span[0])
-	var b := float(span[1])
-	var x := WorldEvents.FESTIVAL3_EXP
-	if w < b:
-		return a + (w - a) / x
-	return a + (b - a) / x + (w - b)
+	var k := ws.bsearch(w, false) - 1
+	return float(pt.u[k]) + (w - ws[k]) / float(pt.m[k])
 
 
 static func _work_of_pace(i: int, u: float) -> float:
-	var span := _fest_span(i)
-	if span.is_empty() or u <= float(span[0]):
+	var pt := _pace(i, -INF, u)
+	var us: PackedFloat64Array = pt.u
+	if us.is_empty() or u <= us[0]:
 		return u
-	var a := float(span[0])
-	var b := float(span[1])
-	var x := WorldEvents.FESTIVAL3_EXP
-	var ub := a + (b - a) / x
-	if u < ub:
-		return a + (u - a) * x
-	return b + (u - ub)
+	var k := us.bsearch(u, false) - 1
+	return float(pt.w[k]) + (u - us[k]) * float(pt.m[k])
 
 
-## Player i's work at the third festival's start and end on its own schedule alone (the
-## same on every device; [] with the festival off).
-static func _fest_span(i: int) -> Array:
-	if not WorldEvents.festival_enabled:
-		return []
-	var hit: Variant = _fest.get(i)
-	if hit != null:
-		return hit
-	var rate := WorldPlayers.efficiency(i) * (1.0 + WorldParties.taste(i) * WorldParties.EXP_BONUS)
-	var p0 := WorldPlayers.played_minutes(i, float(WorldEvents.FESTIVAL3_START))
-	var p1 := WorldPlayers.played_minutes(i, float(WorldEvents.FESTIVAL3_END))
-	var a := p0 * rate + WorldPlayers.head_work(i)
-	var span := [a, a + (p1 - p0) * rate * WorldEvents.FESTIVAL3_EXP]
-	_fest[i] = span
-	return span
+## Player i's pace table, read as far as work `w` / pace `u` needs: the stretches where its
+## work runs faster than its play, in its played minutes on its own schedule alone (the
+## same on every device): the third festival (FESTIVAL3_EXP; none with the festival off)
+## and its Santa boxes' EXP hours (SantaBox.ai_plan, N), times each other where they meet,
+## worked out at its plain rate from its head start (as the festival's always was).
+## {p (breakpoints), w (the work at each), u (the pace at each), m (the speed from each to
+## the next; 1 after the last), spans, week (the next week of boxes to read), cover
+## (played minutes the boxes are read up to)}.
+static func _pace(i: int, w: float, u: float) -> Dictionary:
+	var pt: Variant = _fest.get(i)
+	if pt == null or bool(pt.fest_on) != WorldEvents.festival_enabled:
+		pt = {"p": PackedFloat64Array(), "w": PackedFloat64Array(), "u": PackedFloat64Array(), "m": PackedFloat64Array(),
+			"spans": [], "fest": [], "fest_on": WorldEvents.festival_enabled, "cover": -INF, "cover_w": -INF, "cover_u": -INF,
+			"week": WeeklyCollect.week_of(maxf(float(WeeklyCollect.START), WorldPlayers.joined_at(i))),
+			"rate": WorldPlayers.efficiency(i) * (1.0 + WorldParties.taste(i) * WorldParties.EXP_BONUS), "head": WorldPlayers.head_work(i)}
+		if WorldEvents.festival_enabled:
+			pt.fest = [WorldPlayers.played_minutes(i, float(WorldEvents.FESTIVAL3_START)), WorldPlayers.played_minutes(i, float(WorldEvents.FESTIVAL3_END)), WorldEvents.FESTIVAL3_EXP]
+		_pace_build(pt)
+		_fest[i] = pt
+	# Its boxes week by week while the moment asked for lies past what was read (a week's
+	# boxes start after the week before's end on its played minutes).
+	if float(pt.cover_w) >= w and float(pt.cover_u) >= u:
+		return pt
+	var last := WeeklyCollect.week_of(WorldPresence.clock()) + SANTA_WEEKS_AHEAD
+	var added := false
+	while int(pt.week) >= 0 and int(pt.week) <= last and (_pace_at(pt, float(pt.cover), true) < w or _pace_at(pt, float(pt.cover), false) < u):
+		for b in SantaBox.ai_plan(i, int(pt.week)):
+			if int(b.k) == 0:
+				pt.spans.append([float(b.p0), float(b.p1), float(b.m)])
+				added = true
+		pt.cover = WorldPlayers.played_minutes(i, WeeklyCollect.week_end(int(pt.week)), false)
+		pt.week = int(pt.week) + 1
+		# The table is built again once the weeks are read (or one more could change it).
+		if added and _pace_at(pt, float(pt.cover), true) >= w and _pace_at(pt, float(pt.cover), false) >= u:
+			_pace_build(pt)
+			added = false
+	if added:
+		_pace_build(pt)
+	# Read far enough for the work / pace up to here (or for as far as it can be read).
+	if int(pt.week) >= 0 and int(pt.week) <= last:
+		pt.cover_w = _pace_at(pt, float(pt.cover), true)
+		pt.cover_u = _pace_at(pt, float(pt.cover), false)
+	return pt
 
 
+## The work (or the pace) of pace table `pt` at played minute `p`.
+static func _pace_at(pt: Dictionary, p: float, work: bool) -> float:
+	var rate := float(pt.rate)
+	var ps: PackedFloat64Array = pt.p
+	if p == -INF:
+		return -INF
+	if ps.is_empty() or p <= ps[0]:
+		return float(pt.head) + rate * p
+	var k := ps.bsearch(p, false) - 1
+	if work:
+		return float(pt.w[k]) + rate * (p - ps[k]) * float(pt.m[k])
+	return float(pt.u[k]) + rate * (p - ps[k])
+
+
+## Builds pace table `pt`'s breakpoints from its festival and its EXP hours (which never
+## overlap one another: one box at a time), in one sweep.
+static func _pace_build(pt: Dictionary) -> void:
+	var boxes: Array = pt.spans
+	var fest: Array = pt.fest
+	var cuts := PackedFloat64Array()
+	if not fest.is_empty():
+		cuts.append(float(fest[0]))
+		cuts.append(float(fest[1]))
+	for sp in boxes:
+		cuts.append(float(sp[0]))
+		cuts.append(float(sp[1]))
+	cuts.sort()
+	var ps := PackedFloat64Array()
+	for c in cuts:
+		if ps.is_empty() or c != ps[ps.size() - 1]:
+			ps.append(c)
+	var ws := PackedFloat64Array()
+	var us := PackedFloat64Array()
+	var ms := PackedFloat64Array()
+	var rate := float(pt.rate)
+	var head := float(pt.head)
+	var j := 0
+	for k in ps.size():
+		if k == 0:
+			ws.append(head + rate * ps[0])
+			us.append(head + rate * ps[0])
+		else:
+			var d := rate * (ps[k] - ps[k - 1])
+			ws.append(ws[k - 1] + d * ms[k - 1])
+			us.append(us[k - 1] + d)
+		var m := 1.0
+		if k + 1 < ps.size():
+			var mid := (ps[k] + ps[k + 1]) * 0.5
+			if not fest.is_empty() and mid >= float(fest[0]) and mid < float(fest[1]):
+				m *= float(fest[2])
+			while j < boxes.size() and float(boxes[j][1]) <= mid:
+				j += 1
+			if j < boxes.size() and mid >= float(boxes[j][0]):
+				m *= float(boxes[j][2])
+		ms.append(m)
+	pt.p = ps
+	pt.w = ws
+	pt.u = us
+	pt.m = ms
+
+
+## Per player: its pace table (_pace).
 static var _fest := {}
 
 
@@ -788,6 +881,18 @@ class Sim:
 	## extension running now ([] until read: festival_kill_share).
 	var items := {}
 	var fest: Array = []
+	## Its Santa boxes' hours (SantaBox.ai_plan) as work, [[w0, w1, kind index, N]] in order,
+	## read week by week as the stretches need them (santa_shares; read again once the party
+	## EXP or pauses change): the next week to read and the work read up to.
+	var sb: Array = []
+	var sb_week := -2
+	var sb_cover := -INF
+	## The played minute the last box read ends at, and what the work was read with.
+	var last_t1 := -INF
+	var sb_stamp := PackedFloat64Array()
+	## The first of them not yet passed by (santa_shares) and the stretch it was looked for.
+	var sb_i := 0
+	var sb_w0 := -INF
 	## เกาะลอยฟ้าเทพมังกร: the Dragon God's drops on their own rolls, its isle kills so far
 	## and the pieces of its class they dropped (worn or spare).
 	var drng := RandomNumberGenerator.new()
@@ -825,11 +930,27 @@ static func _sim(i: int, w: float) -> Sim:
 		sim = _new_sim(i)
 		_sims[i] = sim
 	if _edge(sim.chunks) <= w:
-		sim.fest = []
+		_extend(i, sim)
 		while _edge(sim.chunks) <= w:
 			_run_chunk(i, sim, sim.chunks)
 			sim.chunks += 1
 	return sim
+
+
+## An extension of player i's simulation starts: the festival's bounds are read afresh,
+## and its Santa hours as work too once the party EXP or pauses they were read with
+## changed (they only move the work, not the hours).
+static func _extend(i: int, sim: Sim) -> void:
+	sim.fest = []
+	var stamp := WorldPlayers.work_stamp(i)
+	if stamp != sim.sb_stamp:
+		sim.sb_stamp = stamp
+		sim.sb = []
+		sim.sb_week = -2
+		sim.sb_cover = -INF
+		sim.last_t1 = -INF
+		sim.sb_i = 0
+		sim.sb_w0 = -INF
 
 
 static func _new_sim(i: int) -> Sim:
@@ -1070,9 +1191,14 @@ static func _run_chunk(i: int, sim: Sim, c: int) -> void:
 	# x3 (festival_kill_share).
 	var rng := sim.rng
 	var share: Array = festival_kill_share(i, w0, w1, sim)
+	# Its Santa boxes (santa_shares): an EXP boost's work took 1/N of the kills, an item
+	# boost's kills drop their items N times, a jewel boost's their jewels and materials.
+	var santa := santa_shares(i, sim, w0, w1)
 	var all_kills := (w1 - w0) * kills_per_minute(level, stars)
-	var kills := all_kills * float(share[0])
-	var jewel_kills := all_kills * float(share[1])
+	var kills := all_kills * float(share[0]) * float(santa[0])
+	var gm := float(santa[1])
+	var jm := float(santa[2])
+	var jewel_kills := all_kills * float(share[1]) * float(santa[0]) * jm
 	var top := level >= Game.MAX_LEVEL
 	var endgame := top and stars >= ENDGAME_STARS
 	# The maze race (MazeWar): a player in it buys and trades for more jewels to forge up.
@@ -1082,8 +1208,8 @@ static func _run_chunk(i: int, sim: Sim, c: int) -> void:
 		sim.purple += _count(rng, jewel_kills * float(EndgameFields.JEWEL_DROP.purple) * diligence)
 		sim.pink += _count(rng, jewel_kills * float(EndgameFields.JEWEL_DROP.pink) * diligence)
 		sim.chaos += _count(rng, jewel_kills * float(EndgameFields.JEWEL_DROP.chaos) * diligence)
-		sim.core += _count(rng, kills * EndgameFields.SET_CORE_DROP * ZEAL)
-		sim.scales += _count(rng, kills * SCALE_DROP * ZEAL)
+		sim.core += _count(rng, kills * jm * EndgameFields.SET_CORE_DROP * ZEAL)
+		sim.scales += _count(rng, kills * jm * SCALE_DROP * ZEAL)
 	else:
 		sim.purple += _count(rng, jewel_kills * float(ItemData.JEWEL_DROP.purple) * diligence)
 		sim.pink += _count(rng, jewel_kills * float(ItemData.JEWEL_DROP.pink) * diligence)
@@ -1094,12 +1220,12 @@ static func _run_chunk(i: int, sim: Sim, c: int) -> void:
 			for k in StarProgression.REGIONS.size():
 				if stars >= int(StarProgression.ENTRY[k]):
 					field_star = int(StarProgression.ENTRY[k])
-		sim.feather += _count(rng, kills * ItemData.feather_chance(field_star) * diligence)
+		sim.feather += _count(rng, kills * jm * ItemData.feather_chance(field_star) * diligence)
 	if _mount_drops.is_empty():
 		for id in MountData.ORDER:
 			_mount_drops.append(float(MountData.info(id).drop))
 	for k in _mount_drops.size():
-		sim.mats[k] += _count(rng, kills * _mount_drops[k])
+		sim.mats[k] += _count(rng, kills * jm * _mount_drops[k])
 	sim.fresh = true
 	# The stretch in the order of its work. A stretch without a trip saves its tries for
 	# the next one (credit), so the forge's pace stays as it was.
@@ -1135,7 +1261,7 @@ static func _run_chunk(i: int, sim: Sim, c: int) -> void:
 			dropped = true
 			at = maxf(at, drop_at)
 			var d0 := sim.events.size()
-			_drops(sim, at, w0, w1, kills, float(share[0]), top, endgame, stars)
+			_drops(sim, at, w0, w1, kills, float(share[0]) * float(santa[0]), top, endgame, stars, gm)
 			if sim.events.size() > d0:
 				sim.fresh = true
 			# Spread up to whatever comes next in the stretch.
@@ -1164,7 +1290,7 @@ static func _run_chunk(i: int, sim: Sim, c: int) -> void:
 					if e1 > e0:
 						at = _stamp_part(sim, e0, e1, maxf(float(win[0]), at), float(win[1]), FORGE_MARGIN)
 	var g0 := sim.events.size()
-	_gems(i, sim, at, level, stars, kills, ZEAL * (MazeWar.GEM_DRIVE if driven else 1.0), MazeWar.GEM_DRIVE if driven else 1.0)
+	_gems(i, sim, at, level, stars, kills * jm, ZEAL * (MazeWar.GEM_DRIVE if driven else 1.0), MazeWar.GEM_DRIVE if driven else 1.0)
 	_stamp(sim, g0, at, maxf(w1, at), at)
 	if not sim.works.is_empty():
 		sim.last_w = sim.works[sim.works.size() - 1]
@@ -1205,14 +1331,14 @@ static func _stamp_part(sim: Sim, e0: int, e1: int, a: float, b: float, margin: 
 
 ## The drops of a stretch's kills: more divine pieces of its own class once the set's
 ## hours are done, Lv.100 wings in the star fields, the Dragon God's on the isle.
-static func _drops(sim: Sim, at: float, w0: float, w1: float, kills: float, kill_share: float, top: bool, endgame: bool, stars: int) -> void:
+static func _drops(sim: Sim, at: float, w0: float, w1: float, kills: float, kill_share: float, top: bool, endgame: bool, stars: int, gm := 1.0) -> void:
 	var rng := sim.rng
 	var live: Dictionary = sim.live
 	var worn: Dictionary = live.worn
 	# More divine pieces of its own class once the set's hours are done (a forged one
 	# is made good this way): DIVINE_DROP a kill, its own class's at OWN_CLASS_DROP.
 	if endgame and w0 >= sim.divine_done:
-		for n in _count(rng, kills * DIVINE_DROP * ItemData.OWN_CLASS_DROP * ZEAL):
+		for n in _count(rng, kills * gm * DIVINE_DROP * ItemData.OWN_CLASS_DROP * ZEAL):
 			var slot: String = DivineGearData.SLOTS[rng.randi() % DivineGearData.SLOTS.size()]
 			var wear := not worn.has(slot) or String(worn[slot][0]) not in ["set", "divine", DRAGON]
 			at += 0.0001
@@ -1230,7 +1356,7 @@ static func _drops(sim: Sim, at: float, w0: float, w1: float, kills: float, kill
 		sim.isle_carry = 0.0
 	if top and stars >= 1 and int(live.wtier) < 2:
 		var field_kills := kills - maxf(0.0, w1 - maxf(w0, isle_work())) * KILLS_ISLE * isle_share() * kill_share
-		for n in _count(rng, maxf(0.0, field_kills) * WING_DROP * ItemData.OWN_CLASS_DROP):
+		for n in _count(rng, maxf(0.0, field_kills) * gm * WING_DROP * ItemData.OWN_CLASS_DROP):
 			var r := rng.randf()
 			var rarity := 4 if r < 0.03 else (3 if r < 0.12 else (2 if r < 0.30 else (1 if r < 0.60 else 0)))
 			var have_r := int(sim.wing_rarity.get(String(worn.wings[0]), -1)) if worn.has("wings") else -1
@@ -1244,7 +1370,7 @@ static func _drops(sim: Sim, at: float, w0: float, w1: float, kills: float, kill
 				else:
 					_emit(sim, at, "wings_up", "wings", 0, 1, "", {"key": key})
 	if isle_kills > 0.0 and w0 >= isle_work():
-		_isle_drops(sim, at, isle_kills)
+		_isle_drops(sim, at, isle_kills, gm)
 
 
 ## The third festival (WorldEvents.FESTIVAL3_*) in the stretch of work w0..w1 of player
@@ -1274,16 +1400,81 @@ static func festival_kill_share(i: int, w0: float, w1: float, sim: Sim = null) -
 	return [1.0 - inside * (1.0 - real), 1.0 - inside * (1.0 - real * WorldEvents.FESTIVAL3_JEWEL)]
 
 
+## Player i's Santa boxes (SantaBox.ai_plan) in the stretch of work w0..w1: [the share of
+## the stretch's kills it really made (an EXP boost runs its work N times as fast on the
+## same kills: 1/N of them for that work), the item drops' multiplier (1 + the share under
+## an item boost times N-1), the jewels' and materials' (the same for a jewel boost)].
+## [1, 1, 1] without one. The hours are read as work (WorldPlayers.work_at at their real
+## start and end) once an extension, week by week as far as the stretch needs.
+static func santa_shares(i: int, sim: Sim, w0: float, w1: float) -> Array:
+	if w1 <= w0 or not WeeklyCollect.on(maxf(float(WeeklyCollect.START), WorldPlayers.joined_at(i))):
+		return [1.0, 1.0, 1.0]
+	if sim.sb_week == -2:
+		sim.sb_week = WeeklyCollect.week_of(maxf(float(WeeklyCollect.START), WorldPlayers.joined_at(i)))
+	# Read the weeks whose boxes can reach this stretch (a week's boxes start inside it).
+	var last := WeeklyCollect.week_of(WorldPresence.clock()) + SANTA_WEEKS_AHEAD
+	while sim.sb_cover < w1 and sim.sb_week >= 0 and sim.sb_week <= last:
+		var plan := SantaBox.ai_plan(i, sim.sb_week)
+		for b in plan:
+			# The work at its hour's played minutes (WorldPlayers.work_at_minute: no search
+			# for the moments), kept with the box while the party EXP stays as it was; a box
+			# queued behind the one before starts at its end.
+			var wk: Variant = b.get("wk")
+			if not (wk is Array and (wk as Array)[0] == sim.sb_stamp):
+				var a := float(sim.sb[-1][1]) if not sim.sb.is_empty() and float(b.p0) == float(sim.last_t1) else WorldPlayers.work_at_minute(i, float(b.p0), int(b.w))
+				wk = [sim.sb_stamp, a, WorldPlayers.work_at_minute(i, float(b.p1), int(b.w))]
+				b["wk"] = wk
+			sim.sb.append([float(wk[1]), float(wk[2]), int(b.k), float(b.m)])
+			sim.last_t1 = float(b.p1)
+		# The next week's boxes start after this week's end and after its last box's end
+		# (one at a time): the work read so far covers up to there.
+		sim.sb_cover = float(sim.sb[-1][1]) if not plan.is_empty() else WorldPlayers.work_at_minute(i, WorldPlayers.played_minutes(i, WeeklyCollect.week_end(sim.sb_week), false), sim.sb_week)
+		sim.sb_week += 1
+	var kill := 1.0
+	var gm := 1.0
+	var jm := 1.0
+	var span := w1 - w0
+	# The stretches come in order: the hours that ended before this one are passed by.
+	if w0 < sim.sb_w0:
+		sim.sb_i = 0
+	sim.sb_w0 = w0
+	while sim.sb_i < sim.sb.size() and float(sim.sb[sim.sb_i][1]) <= w0:
+		sim.sb_i += 1
+	for j in range(sim.sb_i, sim.sb.size()):
+		var b: Array = sim.sb[j]
+		if float(b[0]) >= w1:
+			break
+		var ov := minf(w1, float(b[1])) - maxf(w0, float(b[0]))
+		if ov <= 0.0:
+			continue
+		var part := ov / span
+		var n := float(b[3])
+		match int(b[2]):
+			0:
+				kill -= part * (1.0 - 1.0 / n)
+			1:
+				gm += part * (n - 1.0)
+			2:
+				jm += part * (n - 1.0)
+	return [kill, gm, jm]
+
+
+## Weeks past the clock's whose Santa boxes santa_shares and _pace read at most: the
+## world is read at the clock (a stretch reaches a little past it); a read further ahead
+## (tests) sees no boxes there in the forge, as it does not know them yet.
+const SANTA_WEEKS_AHEAD := 1
+
+
 ## What `isle_kills` kills on เกาะลอยฟ้าเทพมังกร drop of the Dragon God's gear (see the
 ## class notes), on the dragon rolls: a piece of its own class is put on at once ("drop",
 ## +0) unless it wears one already ("spare": kept, changes nothing worn). Returns the
 ## work of its last event.
-static func _isle_drops(sim: Sim, at: float, isle_kills: float) -> float:
+static func _isle_drops(sim: Sim, at: float, isle_kills: float, gm := 1.0) -> float:
 	var live: Dictionary = sim.live
 	var worn: Dictionary = live.worn
 	var rng := sim.drng
 	sim.isle_kills += isle_kills
-	for n in _count(rng, isle_kills * DRAGON_WEAPON_DROP):
+	for n in _count(rng, isle_kills * gm * DRAGON_WEAPON_DROP):
 		sim.dragon_weapons += 1
 		var had: Array = worn.get("weapon", ["", 0])
 		at += 0.0001
@@ -1295,7 +1486,7 @@ static func _isle_drops(sim: Sim, at: float, isle_kills: float) -> float:
 		if String(had[0]) != "set" and SetGearData.THEMES.has(sim.job):
 			set_n = mini(set_n + 1, SetGearData.SLOTS.size())
 		_emit(sim, at, "drop", "weapon", int(had[1]), 0, "", {"key": DRAGON, "set": set_n})
-	for n in _count(rng, isle_kills * DRAGON_WING_DROP):
+	for n in _count(rng, isle_kills * gm * DRAGON_WING_DROP):
 		sim.dragon_wings += 1
 		var had: Array = worn.get("wings", ["", 0])
 		at += 0.0001

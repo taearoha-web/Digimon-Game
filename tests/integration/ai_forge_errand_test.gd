@@ -198,8 +198,12 @@ func _chat() -> void:
 
 ## The gear's pace by work (the trips only move when the forging happens) and by real days.
 func _pace() -> void:
-	# As the reference was read: the world as it runs (the third festival in it).
+	# As the reference was read: the world as it runs (the third festival in it), before
+	# the world players had Santa boxes (their boosts move the pace by design: an EXP hour
+	# is more work on the same kills; santa_box_test checks them).
 	WorldEvents.festival_enabled = true
+	SantaBox.ai_on = false
+	SantaBox.ai_reset()
 	WorldGear.clear()
 	WorldPlayers.ensure_until(_t(20.0))
 	var ps: Array[int] = []
@@ -236,6 +240,8 @@ func _pace() -> void:
 		# between two trips is forged on the next stretch's.)
 		if float(want[1]) > 0.5:
 			check(absf(sets - float(want[1])) <= 1.5 * REL * float(want[1]), "the set pieces on day %.0f stay near what they were (%.2f, was %.2f)" % [d, sets, want[1]])
+	SantaBox.ai_on = true
+	SantaBox.ai_reset()
 	WorldEvents.festival_enabled = false
 	WorldGear.clear()
 

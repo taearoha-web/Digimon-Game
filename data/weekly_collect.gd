@@ -161,7 +161,7 @@ static func help(id: String) -> String:
 		return ""
 	var now_th := theme_index(week_of(WorldPresence.clock())) if week_of(WorldPresence.clock()) >= 0 else -1
 	var when := "สัปดาห์นี้เป็นธีมนี้ แลกได้เลย" if now_th == th else "ธีมนี้วนกลับมาทุก %d สัปดาห์ เก็บไว้แลกตอนนั้นได้ (ไม่มีวันหมดอายุ)" % THEMES.size()
-	return "ของสะสม%s ธีม \"%s\" ระดับ%s (ชิ้นที่ %d จาก %d): นำไปแลกของรางวัลที่เมนู \"%s\" เช่น ครบ 5 ชิ้นแลกหีบสมบัตินักสะสม (ทอง เพชรชมพู เพชรชาออส อัญมณี ฯลฯ ตามระดับตัวละคร) หรือธรรมดา 2 หายาก 1 ล้ำค่า 1 แลกกล่องซานต้า (สุ่ม EXP/ดรอปไอเท็ม/ดรอปเพชร x3 หรือ x5 นาน 1 ชั่วโมง) · %s · ชิ้นละ %d แต้มจัดอันดับนักสะสมประจำสัปดาห์ · ขาย เทรด ตั้งร้าน ฝากคลังได้" % [TITLE, String(THEMES[th].name), RANKS[k], k + 1, PIECES, NAME, when, POINTS[k]]
+	return "ของสะสม%s ธีม \"%s\" ระดับ%s (ชิ้นที่ %d จาก %d): นำไปแลกของรางวัลที่เมนู \"%s\" เช่น ครบ 5 ชิ้นแลกหีบสมบัตินักสะสม (ทอง เพชรชมพู เพชรชาออส อัญมณี ฯลฯ ตามระดับตัวละคร) หรือธรรมดา 2 หายาก 1 ล้ำค่า 1 แลกกล่องซานต้า (สุ่ม EXP/ดรอปไอเท็มทุกชนิด/ดรอปเพชรทุกชนิด x3 หรือ x5 นาน 1 ชั่วโมง) · %s · ชิ้นละ %d แต้มจัดอันดับนักสะสมประจำสัปดาห์ · ขาย เทรด ตั้งร้าน ฝากคลังได้" % [TITLE, String(THEMES[th].name), RANKS[k], k + 1, PIECES, NAME, when, POINTS[k]]
 
 
 ## The id of piece k of theme `th`.
@@ -281,8 +281,9 @@ static func kill_drops(zone: Dictionary, kind: String, fortune: float, t: float,
 		return out
 	var th := theme_index(week_of(t))
 	var mult := mult_of(kind)
+	# A Santa item boost (SantaBox.gear) raises each roll (to SantaBox.CHANCE_CAP at most).
 	for k in PIECES:
-		if roll.randf() < chance(k, zone, mult, fortune):
+		if roll.randf() < SantaBox.gear(chance(k, zone, mult, fortune)):
 			out.append(piece(th, k))
 	return out
 
@@ -606,13 +607,21 @@ static func repair(profile: Dictionary) -> void:
 
 ## A well-mixed 0..1 for `key`, the same on every device.
 static func _u(key: String) -> float:
-	return float(WorldEvents.roll(key) % 1000003) / 1000003.0
+	# WorldEvents.roll's draw on one kept rng (the same numbers, no rng made a call).
+	_u_rng.seed = hash(key)
+	_u_rng.randi()
+	return float(_u_rng.randi() % 1000003) / 1000003.0
+
+
+static var _u_rng := RandomNumberGenerator.new()
 
 
 ## Pieces AI player i picked up this week by t, [c0..c4] (zeros outside the event): its
 ## real minutes played since the week began (WorldPlayers.played_minutes) times the share
 ## that hunts (AI_HUNT, AI_STALL_HUNT for a stall keeper; its luck AI_LUCK) at the pace-free hourly rate,
-## rounded by a roll of its name and the week, so it only ever grows.
+## rounded by a roll of its name and the week, so it only ever grows. The minutes it played
+## under its own Santa box's item boost (SantaBox.ai_plan) count N times, as the hero's
+## rolls do under one (SantaBox.ai_hunt_minutes).
 static func ai_counts(i: int, t: float) -> Array:
 	var out := [0, 0, 0, 0, 0]
 	if not on(t):
@@ -621,22 +630,58 @@ static func ai_counts(i: int, t: float) -> Array:
 	var from := maxf(week_start(w), WorldPlayers.joined_at(i))
 	if t <= from:
 		return out
-	var name := String(WorldPlayers.entry(i).name)
-	var key := "%s|%d" % [name, w]
-	var base: Variant = _week_minutes.get(key)
-	if base == null:
-		if _week_minutes.size() > 4000:
-			_week_minutes.clear()
-		base = WorldPlayers.played_minutes(i, from)
-		_week_minutes[key] = base
-	var minutes := maxf(0.0, WorldPlayers.played_minutes(i, t) - float(base))
-	# Its luck and zeal this week (AI_LUCK): some players chase the pieces harder.
-	var luck := AI_LUCK.x + (AI_LUCK.y - AI_LUCK.x) * _u("wluck|%s" % key)
-	var hunt := minutes * AI_HUNT * luck * (AI_STALL_HUNT if WorldPlayers.in_town_style(i) else 1.0)
+	var week := ai_week(i, w)
+	var minutes := SantaBox.ai_hunt_minutes(i, w, WorldPlayers.played_minutes(i, t))
+	var hunt := minutes * float(week.rate)
 	for k in PIECES:
 		var expect := hunt * REF_PACE / float(RATE[k])
-		out[k] = int(floor(expect + _u("wcol|%s|%d" % [key, k])))
+		out[k] = int(floor(expect + float(week.u[k])))
 	return out
+
+
+## The pieces AI player i has spent on its exchanges this week by t ([c0..c4]): only the
+## Santa box is exchanged by the world players (SantaBox.ai_plan), its cost a box.
+static func ai_spent(i: int, t: float) -> Array:
+	var out := [0, 0, 0, 0, 0]
+	if not on(t):
+		return out
+	var n := SantaBox.ai_exchanged(i, t)
+	var need: Array = option(SANTA).need
+	for k in PIECES:
+		out[k] = int(need[k]) * n
+	return out
+
+
+## What ai_counts reads of AI player i's week w: {from (the real time it starts counting),
+## base (its played minutes then), rate (pieces' hunting share a played minute: AI_HUNT,
+## its luck, AI_STALL_HUNT), u (the five rounding rolls), key}. Kept per name and week
+## (by name, then week).
+static func ai_week(i: int, w: int) -> Dictionary:
+	var name := String(WorldPlayers.entry(i).name)
+	var mine: Variant = _week_minutes.get(name)
+	if mine is Dictionary:
+		var hit: Variant = (mine as Dictionary).get(w)
+		if hit is Dictionary:
+			return hit
+	else:
+		if _week_minutes.size() > 6000:
+			_week_minutes.clear()
+		mine = {}
+		_week_minutes[name] = mine
+	var key := "%s|%d" % [name, w]
+	var from := maxf(week_start(w), WorldPlayers.joined_at(i))
+	# Its luck and zeal this week (AI_LUCK): some players chase the pieces harder.
+	var luck := AI_LUCK.x + (AI_LUCK.y - AI_LUCK.x) * _u("wluck|%s" % key)
+	var u: Array = []
+	for k in PIECES:
+		u.append(_u("wcol|%s|%d" % [key, k]))
+	# Its played minutes as the week begins: the week before's end when that was read.
+	var before: Variant = (mine as Dictionary).get(w - 1)
+	var base := float(before.end) if before is Dictionary and before.has("end") and from == week_end(w - 1) else WorldPlayers.played_minutes(i, from, false)
+	var d := {"from": from, "base": base, "key": key, "u": u,
+		"rate": AI_HUNT * luck * (AI_STALL_HUNT if WorldPlayers.in_town_style(i) else 1.0)}
+	(mine as Dictionary)[w] = d
+	return d
 
 
 static func points_of(counts: Array) -> int:
@@ -758,16 +803,17 @@ static func _alt(i: int) -> Dictionary:
 
 
 ## A stall keeper's lot of spare pieces in the window starting at `at` ({} for none):
-## only pieces it found itself this week (ai_counts), keeping one of each for its own
-## set; `key` seeds the pick (the keeper and the window).
+## only pieces it found itself this week (ai_counts) and has not spent on its Santa boxes
+## (ai_spent), keeping one of each for its own set; `key` seeds the pick (the keeper and the window).
 static func stall_lot(i: int, at: float, key: String) -> Dictionary:
 	if not on(at):
 		return {}
 	var counts := ai_counts(i, at)
+	var spent := ai_spent(i, at)
 	var spare: Array = []
 	var total := 0
 	for k in PIECES:
-		var s := maxi(0, int(counts[k]) - 1)
+		var s := maxi(0, int(counts[k]) - int(spent[k]) - 1)
 		spare.append(s)
 		total += s
 	if total <= 0 or _u("wstall|%s" % key) >= STALL_SHARE:

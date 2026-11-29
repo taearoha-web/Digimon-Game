@@ -199,9 +199,10 @@ static func kill_drops(zone: Dictionary, boss: bool, t: float, roll: RandomNumbe
 	var out: Array = []
 	if not on(t) or not WeeklyCollect.zone_ok(zone):
 		return out
+	# A Santa item boost (SantaBox): a boss's boxes ×N, the chance of the others raised.
 	if boss:
-		out.append(gift(GIFT_BOSS))
-	elif roll.randf() < GIFT_DROP:
+		out.append(gift(SantaBox.gear_n(GIFT_BOSS)))
+	elif roll.randf() < SantaBox.gear(GIFT_DROP):
 		out.append(gift())
 	return out
 

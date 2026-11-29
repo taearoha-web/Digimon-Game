@@ -134,7 +134,11 @@ func _festival3() -> void:
 	WorldEvents.festival_enabled = false
 	check(not WorldEvents.festival3_on(mid) and WorldEvents.exp_multiplier(mid) == 1.0 and WorldEvents.jewel_multiplier(mid) == 1.0 and WorldEvents.festival_text(mid) == "" and not WorldEvents.current(mid).any(func(e): return String(e.id) == "festival3"), "festival_enabled = false switches it off")
 	WorldEvents.festival_enabled = true
-	# The world players: x3 for the festival minutes they play, nothing before it.
+	# The world players: x3 for the festival minutes they play, nothing before it. (Their
+	# Santa boxes, which also run in the festival's last days, are left out here: the
+	# festival on its own; santa_box_test has the boxes, festival included.)
+	SantaBox.ai_on = false
+	SantaBox.ai_reset()
 	WorldPlayers.clear_bonus()
 	var end := after + 86400.0
 	var tried := 0
@@ -188,6 +192,8 @@ func _festival3() -> void:
 	with_it.sort()
 	without.sort()
 	print("  festival week, everyone's Lv+★ gained (median / 90th pct): with x3 %d / %d, without %d / %d" % [with_it[with_it.size() / 2], with_it[with_it.size() * 9 / 10], without[without.size() / 2], without[without.size() * 9 / 10]])
+	SantaBox.ai_on = true
+	SantaBox.ai_reset()
 	# Pausing in the hero's party: its festival minutes there do not count twice.
 	for i in WorldPlayers.size():
 		if WorldPlayers.ROSTER[i].has("vet") or WorldPlayers.festival3_minutes(i, end) < 600.0:

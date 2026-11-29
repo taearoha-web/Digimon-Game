@@ -259,8 +259,9 @@ static func kill_drops(zone: Dictionary, kind: String, fortune: float, t: float,
 	if not on(t) or not WeeklyCollect.zone_ok(zone):
 		return out
 	var mult := WeeklyCollect.mult_of(kind)
+	# A Santa item boost (SantaBox.gear) raises each roll (event items).
 	for k in MATS.size():
-		if roll.randf() < chance(k, zone, mult, fortune):
+		if roll.randf() < SantaBox.gear(chance(k, zone, mult, fortune)):
 			out.append(mat(k))
 	return out
 
@@ -777,13 +778,18 @@ static func naga_done(window: int) -> bool:
 
 ## The Naga's items for the hero's side: เกล็ดพญานาค 2-3, festival pieces 2, chaos 2, and a
 ## roll: 2% the sky dragon egg, 6% three sky isle fragments (both told to the server).
-static func naga_drops(roll: RandomNumberGenerator) -> Dictionary:
-	var items: Array = [mat(3, 2 + roll.randi() % 2), ItemData.jewel(PIECE, 2), ItemData.jewel("chaos", 2)]
+## `santa`: the hero's own kill, under its Santa box (SantaBox: the event items' counts
+## and the egg under the item boost, the chaos jewels and the fragments under the jewel one).
+static func naga_drops(roll: RandomNumberGenerator, santa := false) -> Dictionary:
+	var gm := SantaBox.gear_n(1) if santa else 1
+	var jm := SantaBox.jewel_n(1) if santa else 1
+	var items: Array = [mat(3, (2 + roll.randi() % 2) * gm), ItemData.jewel(PIECE, 2 * gm), ItemData.jewel("chaos", 2 * jm)]
 	var r := roll.randf()
 	var jackpot := {}
-	if r < 0.02:
+	var egg := SantaBox.gear(0.02) if santa else 0.02
+	if r < egg:
 		jackpot = ItemData.jewel(SkyIsleLoot.EGG)
-	elif r < 0.08:
+	elif r < egg + (SantaBox.jewel(0.06) if santa else 0.06):
 		jackpot = ItemData.jewel(SkyIsleLoot.FRAGMENT, 3)
 	if not jackpot.is_empty():
 		items.append(jackpot)

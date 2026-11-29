@@ -420,6 +420,10 @@ static func _prepare(k: int, until: int) -> bool:
 	if int(_prep.cand) >= 0:
 		var c := int(_prep.cand)
 		while c < cands.size():
+			# Its Santa boxes first (SantaBox.prewarm: a long history a week at a time).
+			if not SantaBox.prewarm(cands[c], mid, until):
+				_prep.cand = c
+				return false
 			if in_maze(cands[c], mid):
 				people.append(cands[c])
 			c += 1
@@ -434,7 +438,12 @@ static func _prepare(k: int, until: int) -> bool:
 		while n < people.size():
 			var i := people[n]
 			if not per.has(i):
-				if not WorldGear.advance(i, WorldPlayers.work_of(_power_sheet(i, day), i), until):
+				var ws := WorldPlayers.work_of(_power_sheet(i, day), i)
+				if not WorldGear.advance(i, ws, until):
+					_prep.next = n
+					return false
+				# Its trial tries up to there (the Ascension read power makes), a few a call.
+				if not WorldPlayers.trial_prewarm(i, ws, until):
 					_prep.next = n
 					return false
 				power(i, mid)
