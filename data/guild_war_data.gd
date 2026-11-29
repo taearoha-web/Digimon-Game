@@ -356,6 +356,11 @@ static func best_members(guild: int, t: float, count: int) -> Array[int]:
 	var point := {}
 	for i in ids:
 		point[i] = WorldPlayers.rank_point(i, t)
+	return _best_of(ids, point, count)
+
+
+## The `count` best of `ids` by their rank points `point` (best_members' order).
+static func _best_of(ids: Array[int], point: Dictionary, count: int) -> Array[int]:
 	ids.sort_custom(func(a, b): return float(point[a]) > float(point[b]) or (float(point[a]) == float(point[b]) and a < b))
 	ids.resize(mini(ids.size(), count))
 	return ids
@@ -555,15 +560,27 @@ static func warm_sides(budget: int) -> bool:
 		if int(_ahead.c) == 0:
 			_ahead["all"] = WorldPlayers.members(g)
 		var all: Array[int] = _ahead.all
+		if int(_ahead.c) == 0:
+			_ahead["in"] = [] as Array[int]
+			_ahead["pt"] = {}
+		var side_in: Array[int] = _ahead["in"]
+		var pts: Dictionary = _ahead["pt"]
 		while int(_ahead.c) < all.size():
+			var i := all[int(_ahead.c)]
 			# Its Santa boxes first (SantaBox.prewarm: a long history a week at a time).
-			if not SantaBox.prewarm(all[int(_ahead.c)], float(at), until):
+			if not SantaBox.prewarm(i, float(at), until):
 				return false
-			WorldPlayers.level_at(all[int(_ahead.c)], float(at))
+			# Who is in the guild at the war and its rank point, a member a step (what
+			# best_members reads, one read of its progress for both).
+			if float(at) >= WorldPlayers.joined_at(i):
+				var p := WorldPlayers.progress_at(i, float(at))
+				if int(p.level) >= Game.GUILD_LEVEL:
+					side_in.append(i)
+					pts[i] = WorldPlayers.rank_point_of(p)
 			_ahead.c = int(_ahead.c) + 1
 			if Time.get_ticks_usec() >= until:
 				return false
-		(_ahead.ids as Array).append_array(best_members(g, float(at), GUILD_SIDE))
+		(_ahead.ids as Array).append_array(_best_of(side_in, pts, GUILD_SIDE))
 		_ahead.g = int(_ahead.g) + 1
 		_ahead.c = 0
 		return false

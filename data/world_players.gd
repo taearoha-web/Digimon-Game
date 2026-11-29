@@ -560,7 +560,7 @@ static func _extend_cum(i: int, cum: PackedFloat64Array, upto: int, first: int, 
 					rng.randf()
 					total += length * rng.randf_range(lo, hi)
 		else:
-			total += _day_minutes(i, d, origin, INF)
+			total += _day_minutes(i, d, origin, INF, false)
 		cum.append(total)
 
 
@@ -864,7 +864,11 @@ static func level_at(i: int, t: float) -> int:
 ## guild war's line-up): Lv.1-100, then the stars, the part of the next step done, the
 ## divine set gathered (up to 1) and its enhancing after (up to 1 at +10). It only goes up.
 static func rank_point(i: int, t: float) -> float:
-	var p := progress_at(i, t)
+	return rank_point_of(progress_at(i, t))
+
+
+## rank_point of a progress already read (progress_at).
+static func rank_point_of(p: Dictionary) -> float:
 	var stars := int(p.stars)
 	var frac := float(p.frac) * 0.99 if stars < Game.PARAGON_MAX else 0.0
 	return float(int(p.level) + stars) + frac + float(p.divine_frac) + minf(float(p.after) / (DIVINE_PLUS_HOURS * 10.0), 1.0)
