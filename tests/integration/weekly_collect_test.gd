@@ -229,7 +229,11 @@ func _exchange() -> void:
 			for item in r.items:
 				check(Game._valid_item(item), "%s reward %s is a valid item" % [e.id, JSON.stringify(item)])
 				worth += ItemData.sell_price(item)
-			check(worth > last, "%s at band %d is worth more than the band below (%d)" % [e.id, tier, worth])
+			# The Santa box is the same at every band (one box); the rest grow.
+			if String(e.id) == WeeklyCollect.SANTA:
+				check(worth == ItemData.sell_price(SantaBox.item()) and int(r.gold) == 0 and (r.items as Array).size() == 1, "santa gives one Santa box at band %d" % tier)
+			else:
+				check(worth > last, "%s at band %d is worth more than the band below (%d)" % [e.id, tier, worth])
 			last = worth
 	var set_r := WeeklyCollect.rewards("set", 5, "warrior")
 	check((set_r.items as Array).any(func(i): return String(i.id) == "dragon_fragment") and (set_r.items as Array).any(func(i): return String(i.id) == "chaos") and (set_r.items as Array).any(func(i): return String(i.id) == "set_core"),

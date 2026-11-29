@@ -2105,7 +2105,7 @@ func _drop_loot(mob: Mob) -> void:
 			_spawn_loot(ItemData.generate(_gear_level(mob, loot), ItemData.drop_class(class_id, rng), rng, rarity, slot), 0, from)
 		if table:
 			_boss_chase(mob, from, class_id, loot)
-		if int(mob.level) >= ItemData.WING_DROP_LEVEL and rng.randf() < float(loot.get("boss_wing", WING_DROP_RATE)) * luck:
+		if int(mob.level) >= ItemData.WING_DROP_LEVEL and rng.randf() < SantaBox.gear(float(loot.get("boss_wing", WING_DROP_RATE)) * luck):
 			_spawn_loot(ItemData.wings(rng, String(ItemData.drop_class(class_id, rng))), 0, from)
 			Game.say("ปีกเทพตกจากบอส!", &"quest")
 		if int(loot.get("boss_shards", 0)) > 0:
@@ -2121,9 +2121,9 @@ func _drop_loot(mob: Mob) -> void:
 				gem = ItemData.gem(BossLootData.gem_kind(mob.monster_id, rng), int(String(gem.id).split("_")[1]))
 			_spawn_loot(gem, 0, from)
 		return
-	if rng.randf() < float(loot.get("gem", DROP_RATE_GEM)) * luck:
+	if rng.randf() < SantaBox.jewel(float(loot.get("gem", DROP_RATE_GEM)) * luck):
 		_spawn_loot(_random_gem(mob.level, 1 if loot.has("gem") else 0), 0, from)
-	if rng.randf() < float(loot.get("gear", DROP_RATE_GEAR)) * luck:
+	if rng.randf() < SantaBox.gear(float(loot.get("gear", DROP_RATE_GEAR)) * luck):
 		var item := ItemData.generate(_gear_level(mob, loot), ItemData.drop_class(class_id, rng), rng, ItemData.roll_rarity(rng, boost) if boost > 0.0 else -1)
 		_spawn_loot(item, 0, from)
 	if rng.randf() < float(loot.get("potion", DROP_RATE_POTION)) * luck:
@@ -2134,7 +2134,7 @@ func _drop_loot(mob: Mob) -> void:
 	if float(loot.get("shard", 0.0)) > 0.0 and rng.randf() < float(loot.shard) * luck:
 		Game.tower_add_shards(1)
 		BattleVfx.floating_text(self, from + Vector3(0, 1.6, 0), "ผลึกห้วงวิบัติ +1", Color("c58aff"), 0.9)
-	if float(loot.get("wing", 0.0)) > 0.0 and rng.randf() < float(loot.wing) * luck:
+	if float(loot.get("wing", 0.0)) > 0.0 and rng.randf() < SantaBox.gear(float(loot.wing) * luck):
 		_spawn_loot(ItemData.wings(rng, String(ItemData.drop_class(class_id, rng))), 0, from)
 		Game.say("ปีกเทพตกจากมอนสเตอร์!", &"quest")
 
@@ -2153,7 +2153,7 @@ func _drop_jewels(from: Vector3) -> void:
 		_spawn_loot(item, 0, from)
 		if String(item.id) == DrownedAbyssData.SET_CORE:
 			Game.say("%sตกแล้ว! วัตถุดิบหายากสำหรับผสมชุดเซตที่ช่างตีเหล็ก" % ItemData.name_of(item), &"quest")
-	if rng.randf() < ItemData.feather_chance(int(data.get("star", 0))) * luck:
+	if rng.randf() < SantaBox.jewel(ItemData.feather_chance(int(data.get("star", 0))) * luck):
 		_spawn_loot(ItemData.jewel("feather"), 0, from)
 		Game.say("ขนนกตกแล้ว! เอาไปตีปีก 100 ดาวที่ช่างตีเหล็ก", &"quest")
 	# Mount materials (MountData: drop per kill, each mount its own), on _event_rng
@@ -2206,7 +2206,7 @@ static func jewel_drops(zone: Dictionary, fortune: float, rush: float, roll: Ran
 	var luck := 1.0 + fortune
 	var rates: Dictionary = zone.get("jewel_drop", ItemData.JEWEL_DROP)
 	for id in rates:
-		if roll.randf() < float(rates[id]) * luck * rush:
+		if roll.randf() < SantaBox.jewel(float(rates[id]) * luck * rush):
 			out.append(ItemData.jewel(String(id)))
 	if set_core_roll(zone, fortune, roll) and ItemData.JEWELS.has(DrownedAbyssData.SET_CORE):
 		out.append(ItemData.jewel(DrownedAbyssData.SET_CORE))
@@ -2219,7 +2219,7 @@ static func set_core_roll(zone: Dictionary, fortune: float, roll: RandomNumberGe
 	var chance := float(zone.get("set_core_drop", 0.0))
 	if chance <= 0.0:
 		return false
-	return roll.randf() < chance * (1.0 + fortune) * WorldEvents.core_multiplier(WorldPresence.clock())
+	return roll.randf() < SantaBox.jewel(chance * (1.0 + fortune) * WorldEvents.core_multiplier(WorldPresence.clock()))
 
 
 ## Chase pieces of a field boss; every miss raises the next kill's chance.
@@ -2313,7 +2313,7 @@ func _star_loot(mob: Mob, from: Vector3) -> void:
 	var pieces := 0
 	if mob.is_boss:
 		pieces = 3
-	elif rng.randf() < (STAR_GEAR_ELITE if elite else STAR_GEAR_NORMAL) * (1.0 + _drop_fortune()):
+	elif rng.randf() < SantaBox.gear((STAR_GEAR_ELITE if elite else STAR_GEAR_NORMAL) * (1.0 + _drop_fortune())):
 		pieces = 1
 	for i in pieces:
 		_spawn_loot(StarProgression.random_item(ItemData.drop_class(Game.class_id(), rng),stars,rng),0,from)
@@ -2332,7 +2332,7 @@ const STAR_WING_BOSS := 0.6
 
 
 func _star_wing_drop(mob: Mob, from: Vector3) -> void:
-	var chance := (STAR_WING_BOSS if mob.is_boss else STAR_WING_DROP) * (1.0 + _drop_fortune())
+	var chance := SantaBox.gear((STAR_WING_BOSS if mob.is_boss else STAR_WING_DROP) * (1.0 + _drop_fortune()))
 	if rng.randf() < chance:
 		_spawn_loot(ItemData.wings(rng, String(ItemData.drop_class(Game.class_id(), rng))), 0, from)
 		Game.say("ปีกเทพตกจากบอส!" if mob.is_boss else "ปีกเทพตกจากมอนสเตอร์!", &"quest")
@@ -2401,14 +2401,14 @@ static func gem_bonus_drops(source: StringName, fortune: float, roll: RandomNumb
 	var specials := ItemData.SPECIAL_GEMS
 	match source:
 		&"star":
-			if roll.randf() < SPECIAL_GEM_STAR * luck:
+			if roll.randf() < SantaBox.jewel(SPECIAL_GEM_STAR * luck):
 				out.append(ItemData.gem(specials[roll.randi() % specials.size()], roll.randi_range(0, 1)))
-			if roll.randf() < DRILL_STAR * luck:
+			if roll.randf() < SantaBox.jewel(DRILL_STAR * luck):
 				out.append(ItemData.jewel("drill"))
 		&"field_boss":
-			if roll.randf() < SPECIAL_GEM_BOSS * luck:
+			if roll.randf() < SantaBox.jewel(SPECIAL_GEM_BOSS * luck):
 				out.append(ItemData.gem(specials[roll.randi() % specials.size()], roll.randi_range(1, 2)))
-			if roll.randf() < DRILL_BOSS * luck:
+			if roll.randf() < SantaBox.jewel(DRILL_BOSS * luck):
 				out.append(ItemData.jewel("drill"))
 		&"world_boss":
 			out.append(ItemData.gem(specials[roll.randi() % specials.size()], roll.randi_range(2, 3)))

@@ -75,7 +75,7 @@ const OPEN_ALL_MAX := 100
 static func poseidon_drops(cls: StringName, boss: bool, elite: bool, fortune: float, roll: RandomNumberGenerator) -> Array:
 	var out: Array = []
 	out.append_array(DivineGearData.drops(ItemData.drop_class(cls, roll), boss, elite, roll))
-	if boss or roll.randf() < (EndgameFields.JEWELRY_ELITE if elite else EndgameFields.JEWELRY_NORMAL):
+	if boss or roll.randf() < SantaBox.gear(EndgameFields.JEWELRY_ELITE if elite else EndgameFields.JEWELRY_NORMAL):
 		var slot := "ring" if roll.randf() < 0.5 else "amulet"
 		out.append(StarProgression.item(ItemData.drop_class(cls, roll), 200, slot, roll))
 	var scales := EndgameFields.scale_count(boss, elite, fortune, roll)
@@ -90,9 +90,9 @@ static func poseidon_drops(cls: StringName, boss: bool, elite: bool, fortune: fl
 ## reaches the Poseidon part (as it does there).
 static func kill_drops(cls: StringName, boss: bool, elite: bool, fortune: float, roll: RandomNumberGenerator) -> Array:
 	var out: Array = []
-	if roll.randf() < WEAPON_DROP:
+	if roll.randf() < SantaBox.gear(WEAPON_DROP):
 		out.append(DragonGearData.weapon(ItemData.drop_class(cls, roll), roll))
-	if roll.randf() < WING_DROP:
+	if roll.randf() < SantaBox.gear(WING_DROP):
 		out.append(DragonGearData.wings(ItemData.drop_class(cls, roll), roll))
 	if roll.randf() < FRAGMENT_DROP:
 		out.append(ItemData.jewel(FRAGMENT))

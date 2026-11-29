@@ -206,6 +206,9 @@ const JEWELS := {
 	# (opened from the bag) and the Santa costume's piece (xm_piece).
 	"xm_gift": {"name": "กล่องของขวัญ", "color": Color("ff4a5a"), "price": 500},
 	"xm_piece": {"name": "ชิ้นส่วนชุดซานต้า", "color": Color("f4f4ff"), "price": 10000},
+	# The Santa box (SantaBox): from the weekly collection's exchange; opened from the bag it
+	# rolls an hour of EXP / item drop / jewel drop x3 or x5.
+	"santa_box": {"name": "กล่องซานต้า", "color": Color("e3263a"), "price": 5000},
 }
 ## Drop chance per kill in every levelling field.
 const JEWEL_DROP := {"purple": 0.01, "pink": 0.005, "chaos": 0.01}

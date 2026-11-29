@@ -1108,6 +1108,7 @@ func _refresh_detail() -> void:
 			else SkyIsleLoot.help(String(item.get("id", ""))) if SkyIsleLoot.help(String(item.get("id", ""))) != ""
 			else Christmas.help(String(item.get("id", ""))) if Christmas.help(String(item.get("id", ""))) != ""
 			else WeeklyCollect.help(String(item.get("id", ""))) if WeeklyCollect.help(String(item.get("id", ""))) != ""
+			else SantaBox.help(String(item.get("id", ""))) if SantaBox.help(String(item.get("id", ""))) != ""
 			else Star500Gear.core_help(String(item.get("id", ""))) if Star500Gear.core_help(String(item.get("id", ""))) != ""
 			else ("วัตถุดิบสัตว์ขี่ของ%s: ใช้สร้าง/อัปเลเวลที่เมนู สัตว์ขี่ (เลเวล n ใช้ n ชิ้น + เพชรชาออส %d×n เม็ด โอกาสสำเร็จ %s ถ้าพลาดวัตถุดิบกับเพชรจะหายไป)" % [String(MountData.info(for_mount).name), int(MountData.info(for_mount).get("chaos", 0)), MountData.chance_text(for_mount)]) if for_mount != ""
 			else ("ใช้ตีปีกที่ช่างตีเหล็ก: ปีกเลเวล 100 + เพชรชาออส 1 เม็ด + ขนนก 1 ขน ได้ปีก 100 ดาวประจำอาชีพ (โอกาส %d%%)" % int(StarWingData.CRAFT_CHANCE * 100.0)) if craft
@@ -1257,6 +1258,15 @@ func _build_isle_actions(item: Dictionary, target: Control) -> void:
 			all.disabled = count < 2
 			all.pressed.connect(func(): _open_gifts(Christmas.OPEN_ALL_MAX))
 			pair.add_child(all)
+		SantaBox.ID:
+			# The Santa box: opens one, a boost for an hour (SantaBox.open).
+			var open := UIUtil.button("เปิดกล่องซานต้า", &"PrimaryButton", Vector2(0, 58))
+			open.name = "SantaBoxOpen"
+			open.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+			if SantaBox.left() > 0.0:
+				open.tooltip_text = SantaBox.text()
+			open.pressed.connect(_open_santa_box)
+			target.add_child(open)
 		Christmas.PIECE:
 			# The Santa costume's pieces: exchanged in the reward shop while the festival runs.
 			var problem := RewardShop.problem("costume", Christmas.COSTUME)
@@ -1297,6 +1307,23 @@ func _open_chests(count: int) -> void:
 	for i in Game.profile.inv.size():
 		var it: Dictionary = Game.profile.inv[i]
 		if it.get("kind", "") == "jewel" and String(it.get("id", "")) == SkyIsleLoot.CHEST:
+			_selected_index = i
+	_rebuild()
+
+
+## Opens one Santa box (SantaBox.open): a flash and the boost read out, or why not (a
+## boost still running); the box stack stays selected while boxes are left.
+func _open_santa_box() -> void:
+	var result := SantaBox.open()
+	if bool(result.ok):
+		AudioManager.play_sfx(&"coin")
+		Game.screen_flash.emit(Color("ff4a5a"), 0.14)
+		Game.say(String(result.text), &"success")
+	else:
+		Game.say(String(result.text), &"warning")
+	_selected_index = -1
+	for i in Game.profile.inv.size():
+		if SantaBox.is_box(Game.profile.inv[i]):
 			_selected_index = i
 	_rebuild()
 

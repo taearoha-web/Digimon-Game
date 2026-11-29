@@ -160,7 +160,7 @@ static func _option_card(e: Dictionary, th: int, tier: int, refresh: Callable) -
 	head.add_theme_color_override("font_color", WeeklyCollect.COLOR.lightened(0.35) if id == "set" else Color("e6ecff"))
 	head.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	text.add_child(head)
-	var gives := UIUtil.label("ได้รับ: %s%s" % [WeeklyCollect.reward_text(r), " · ตำแหน่ง \"นักสะสมของแรร์\" ครั้งแรก" if id == "set" else ""], &"SmallLabel")
+	var gives := UIUtil.label("ได้รับ: %s%s" % [WeeklyCollect.reward_text(r), " · ตำแหน่ง \"นักสะสมของแรร์\" ครั้งแรก" if id == "set" else (" (เปิดจากกระเป๋า สุ่ม EXP / ดรอปไอเท็ม / ดรอปเพชร x3 หรือ x5 นาน 1 ชั่วโมง)" if id == WeeklyCollect.SANTA else "")], &"SmallLabel")
 	gives.name = "WeeklyGives_%s" % id
 	gives.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	text.add_child(gives)

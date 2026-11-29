@@ -93,7 +93,11 @@ const OPTIONS: Array[Dictionary] = [
 	{"id": "p2", "name": "กล่องอัญมณีล้ำค่า", "need": [0, 0, 1, 0, 0], "limit": 6},
 	{"id": "p1", "name": "ถุงเพชรหายาก", "need": [0, 2, 0, 0, 0], "limit": 8},
 	{"id": "p0", "name": "ถุงเพชรนักสะสม", "need": [3, 0, 0, 0, 0], "limit": 10},
+	# The Santa box (SantaBox): one box, the same at every band.
+	{"id": "santa", "name": "กล่องซานต้า", "need": [2, 1, 1, 0, 0], "limit": 3},
 ]
+## The option whose reward is one Santa box (SantaBox), the same at every band.
+const SANTA := "santa"
 ## The six progress bands (tier_of) and their names.
 const TIER_NAMES: Array[String] = ["มือใหม่ (ต่ำกว่า Lv.40)", "Lv.40-99", "Lv.100 ★0-99", "★100-199", "★200-299", "★300"]
 
@@ -157,7 +161,7 @@ static func help(id: String) -> String:
 		return ""
 	var now_th := theme_index(week_of(WorldPresence.clock())) if week_of(WorldPresence.clock()) >= 0 else -1
 	var when := "สัปดาห์นี้เป็นธีมนี้ แลกได้เลย" if now_th == th else "ธีมนี้วนกลับมาทุก %d สัปดาห์ เก็บไว้แลกตอนนั้นได้ (ไม่มีวันหมดอายุ)" % THEMES.size()
-	return "ของสะสม%s ธีม \"%s\" ระดับ%s (ชิ้นที่ %d จาก %d): นำไปแลกของรางวัลที่เมนู \"%s\" เช่น ครบ 5 ชิ้นแลกหีบสมบัตินักสะสม (ทอง เพชรชมพู เพชรชาออส อัญมณี ฯลฯ ตามระดับตัวละคร) · %s · ชิ้นละ %d แต้มจัดอันดับนักสะสมประจำสัปดาห์ · ขาย เทรด ตั้งร้าน ฝากคลังได้" % [TITLE, String(THEMES[th].name), RANKS[k], k + 1, PIECES, NAME, when, POINTS[k]]
+	return "ของสะสม%s ธีม \"%s\" ระดับ%s (ชิ้นที่ %d จาก %d): นำไปแลกของรางวัลที่เมนู \"%s\" เช่น ครบ 5 ชิ้นแลกหีบสมบัตินักสะสม (ทอง เพชรชมพู เพชรชาออส อัญมณี ฯลฯ ตามระดับตัวละคร) หรือธรรมดา 2 หายาก 1 ล้ำค่า 1 แลกกล่องซานต้า (สุ่ม EXP/ดรอปไอเท็ม/ดรอปเพชร x3 หรือ x5 นาน 1 ชั่วโมง) · %s · ชิ้นละ %d แต้มจัดอันดับนักสะสมประจำสัปดาห์ · ขาย เทรด ตั้งร้าน ฝากคลังได้" % [TITLE, String(THEMES[th].name), RANKS[k], k + 1, PIECES, NAME, when, POINTS[k]]
 
 
 ## The id of piece k of theme `th`.
@@ -437,6 +441,8 @@ static func rewards(id: String, tier: int, cls: String) -> Dictionary:
 			gold = [2000, 8000, 30000, 80000, 200000, 400000][tier]
 			items.append(ItemData.jewel("purple", [3, 4, 6, 8, 10, 12][tier]))
 			items.append(ItemData.jewel("pink", [1, 1, 2, 2, 3, 4][tier]))
+		SANTA:
+			items.append(SantaBox.item(1))
 	return {"gold": gold, "items": items}
 
 

@@ -1915,10 +1915,10 @@ func add_exp(amount: int) -> void:
 	if amount <= 0 or not has_profile:
 		return
 	# The evening EXP x2 event (WorldEvents) doubles every EXP the hero earns; a
-	# Halloween potion multiplies on top of it.
+	# Halloween potion multiplies on top of it, and so does a Santa box's EXP boost (SantaBox).
 	# The guild league Castle King's (ราชันปราสาท) members earn GuildLeague.EXP_BONUS more for a week,
 	# and the guild hall's blessing (GuildHallData) adds its share for half an hour after a rest.
-	amount = int(round(float(amount) * WorldEvents.exp_multiplier(WorldPresence.clock()) * exp_boost_mult() * GuildLeague.exp_mult() * GuildHallData.exp_mult()))
+	amount = int(round(float(amount) * WorldEvents.exp_multiplier(WorldPresence.clock()) * exp_boost_mult() * SantaBox.exp_mult() * GuildLeague.exp_mult() * GuildHallData.exp_mult()))
 	if profile["level"] >= MAX_LEVEL:
 		_add_paragon_exp(amount)
 		return

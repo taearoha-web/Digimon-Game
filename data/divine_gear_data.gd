@@ -99,6 +99,6 @@ static func drop_chance(elite: bool, boss := false) -> float:
 static func drops(cls: StringName, boss: bool, elite: bool, rng: RandomNumberGenerator) -> Array[Dictionary]:
 	var out: Array[Dictionary] = []
 	if not THEMES.has(String(cls)): return out
-	if rng.randf() >= drop_chance(elite, boss): return out
+	if rng.randf() >= SantaBox.gear(drop_chance(elite, boss)): return out
 	out.append(item(cls, SLOTS[rng.randi() % SLOTS.size()], rng))
 	return out

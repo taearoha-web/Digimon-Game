@@ -400,7 +400,7 @@ func _update_event_box(t: float) -> void:
 			var dot := " ●" if e[0] == &"hunt" and Game.has_profile and DragonHunt.claimable() > 0 else ""
 			button.text = text + dot + "  ›"
 	var page_lines := [LoyKrathong.chip_text(t), DragonHunt.chip_text(t), WeeklyCollect.chip_text(t), Christmas.chip_text(t)]
-	for line in [Game.exp_boost_text(), GuildLeague.chip_text(t), GuildHallData.chip_text(t), boss_line] + WorldEvents.chip_lines(t):
+	for line in [Game.exp_boost_text(), SantaBox.text(), GuildLeague.chip_text(t), GuildHallData.chip_text(t), boss_line] + WorldEvents.chip_lines(t):
 		if line != "" and not line in page_lines:
 			lines.append(line)
 	_event_label.text = "\n".join(lines)

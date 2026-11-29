@@ -95,7 +95,7 @@ static func supply_drops(boss: bool, elite: bool, fortune: float, roll: RandomNu
 		out.append(ItemData.potion("hp_god", POTION_BOSS))
 		out.append(ItemData.potion("mp_xxl", 3))
 		return out
-	if roll.randf() < (GEM_ELITE if elite else GEM_NORMAL) * luck:
+	if roll.randf() < SantaBox.jewel((GEM_ELITE if elite else GEM_NORMAL) * luck):
 		out.append(Zone.random_stat_gem(200, 1, true, roll))
 	if roll.randf() < (POTION_ELITE if elite else POTION_NORMAL) * luck:
 		out.append(ItemData.potion("hp_god", 1))
@@ -110,14 +110,14 @@ static func supply_drops(boss: bool, elite: bool, fortune: float, roll: RandomNu
 static func kill_drops(cls: StringName, boss: bool, elite: bool, fortune: float, roll: RandomNumberGenerator) -> Array:
 	var out: Array = []
 	out.append_array(DivineGearData.drops(ItemData.drop_class(cls, roll), boss, elite, roll))
-	if boss or roll.randf() < (JEWELRY_ELITE if elite else JEWELRY_NORMAL):
+	if boss or roll.randf() < SantaBox.gear(JEWELRY_ELITE if elite else JEWELRY_NORMAL):
 		var slot := "ring" if roll.randf() < 0.5 else "amulet"
 		out.append(StarProgression.item(ItemData.drop_class(cls, roll), 200, slot, roll))
 	var scales := scale_count(boss, elite, fortune, roll)
 	if scales > 0 and ItemData.JEWELS.has(SCALE):
 		out.append(ItemData.jewel(SCALE, scales))
 	out.append_array(supply_drops(boss, elite, fortune, roll))
-	if roll.randf() < (WING_BOSS if boss else WING_NORMAL) * (1.0 + maxf(fortune, 0.0)):
+	if roll.randf() < SantaBox.gear((WING_BOSS if boss else WING_NORMAL) * (1.0 + maxf(fortune, 0.0))):
 		out.append(ItemData.wings(roll, String(ItemData.drop_class(cls, roll))))
 	return out
 
