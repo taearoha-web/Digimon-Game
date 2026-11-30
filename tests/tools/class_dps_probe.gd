@@ -7,16 +7,31 @@ extends Node
 ## zone's first monster: one (boss-like single target), then a pack of six, each kept
 ## alive for a fixed stretch of game time, so every class meets the same targets.
 ## Counts the health it takes off them (summons included), so attack speed, crits,
-## skills, cooldowns, area reach and the auto-caster all show.
-##   godot --headless --path . res://tests/tools/class_dps_probe.tscn -- [SECONDS] [ZONE] [class,class...] [LEVEL]
+## skills, cooldowns, area reach and the auto-caster all show. Each dummy keeps its
+## monster's DEF but gets a pool of POOL HP (refilled every physics frame), so every
+## point of every blow counts in full: no hit is cut at the monster's own HP
+## (DPS_OWN_HP=1 in the environment restores the old capped dummy, for comparison).
+##   godot --headless --path . res://tests/tools/class_dps_probe.tscn -- [SECONDS] [ZONE] [class,class...] [LEVEL] [PET] [STARS]
 ## LEVEL below 100 builds that level's hero instead: no stars, rare +5 gear of the
-## level (as balance_probe dresses it) and the skills unlocked by then.
+## level (as balance_probe dresses it) and the skills unlocked by then. It needs a ZONE
+## that level may enter (ZoneData.access_reason; e.g. swamp for Lv.60): a refused zone
+## sends the hero to town, which has no camps.
 ## A class written as class:skill+skill runs with only those skills on its bar
 ## (class: alone = basic attacks only), to see what each skill adds.
 ## Prints single-target and pack DPS per class, each relative to its median.
 ## A fifth argument PET (fire / water / earth, PetData) brings that pet along: its
-## damage counts with the hero's, to see what a pet adds.
+## damage counts with the hero's, to see what a pet adds ("" for none).
+## A sixth argument STARS (Lv.100 only; default 200) sets the stars: from ★250 the
+## hero wears its class's 250★ set (boost --gear set250); ★300 also takes the God step
+## and the Dragon God weapon and wings; ★500 is the Ascension (adv 6): the ★500 set
+## (Star500Gear, all seven pieces), the ★301+ special pool at 40 a stat, and a bar with
+## every star skill plus the Ascension ultimate and buff (the last slot: best_bar's pick).
+## All gear is at +15 (boost's MAX_PLUS), no gems. Global randf() and Game.rng are
+## seeded per class (crits, rolls); cast locks still run on the wall clock, so a run
+## is close to, not bit-for-bit, repeatable.
 const Boost := preload("res://tools/boost_character.gd")
+## The dummies' HP pool: deep enough that no single blow (or frame of blows) can reach it.
+const POOL := 1000000000000000
 
 var main: Node
 var _last_hp := {}
@@ -24,6 +39,7 @@ var _dealt := 0.0
 var _dummies: Array[Mob] = []
 var _level := 100
 var _pet := ""
+var _stars := 200
 
 
 func _ready() -> void:
@@ -33,6 +49,7 @@ func _ready() -> void:
 	var classes: Array = Array(args[2].split(",")) if args.size() > 2 and args[2] != "" else ClassData.IDS.map(func(c): return String(c))
 	_level = int(args[3]) if args.size() > 3 else 100
 	_pet = String(args[4]) if args.size() > 4 and PetData.exists(String(args[4])) else ""
+	_stars = clampi(int(args[5]), 0, Game.PARAGON_MAX) if args.size() > 5 and String(args[5]).is_valid_int() else 200
 	InputSetup.ensure_defaults()
 	GameSettings.load_settings()
 	main = (load("res://scenes/main.tscn") as PackedScene).instantiate()
@@ -57,6 +74,7 @@ func _ready() -> void:
 		values.sort()
 		var half := values.size() / 2
 		medians[key] = float(values[half]) if values.size() % 2 == 1 else (float(values[half - 1]) + float(values[half])) * 0.5
+	print("PROBE Lv.%d%s seconds %.0f zone %s pool %s" % [_level, " ★%d" % _stars if _level >= 100 else "", seconds, zone_id, "own HP (capped)" if OS.get_environment("DPS_OWN_HP") != "" else str(POOL)])
 	for r in rows:
 		print("DPS %-9s single %7.0f /s x%.2f | pack of 6 %7.0f /s x%.2f | atk %d crit %.0f%% haste %.0f%% dodge %.0f%% hp %d def %d" % [r.cls,
 			r.single, float(r.single) / maxf(medians.single, 1.0), r.pack, float(r.pack) / maxf(medians.pack, 1.0),
@@ -96,6 +114,11 @@ func _fill(zone: Node, hero: Hero, camp: Dictionary, count: int) -> void:
 		mob.setup(StringName(camp.monsters[0]), level, spot, hero)
 		mob.position = spot + Vector3(0, 0.3, 0)
 		zone.add_child(mob)
+		# The monster's own DEF, a bottomless pool (see POOL). DPS_OWN_HP=1 in the
+		# environment keeps the monster's own HP instead (the old, capped measurement).
+		if OS.get_environment("DPS_OWN_HP") == "":
+			mob.max_hp = POOL
+			mob.hp = POOL
 		_dummies.append(mob)
 
 
@@ -155,13 +178,60 @@ static func best_bar(cls: StringName, mode := "pack") -> Array:
 	return bar
 
 
+## The Ascended bar: every star skill the hero has (the five star skills, the Ascension
+## ultimate and buff), the slots left filled in best_bar's order.
+static func ascended_bar(cls: StringName, mode := "pack") -> Array:
+	var tier := Game.class_tier()
+	var stars := int(Game.paragon().level)
+	var bar := []
+	for skill in ClassData.kit(cls, int(Game.profile.level), tier):
+		if skill.has("star") and int(skill.star) <= stars and ClassData.skill_tier(skill) <= tier and bar.size() < ClassData.SLOTS:
+			bar.append(ClassData.rank_id(skill))
+	for id in best_bar(cls, mode):
+		if String(id) != "" and not bar.has(id) and bar.size() < ClassData.SLOTS:
+			bar.append(id)
+	while bar.size() < ClassData.SLOTS:
+		bar.append("")
+	return bar
+
+
+func _bar_for(cls: StringName, mode: String) -> Array:
+	return ascended_bar(cls, mode) if Game.is_ascended() else best_bar(cls, mode)
+
+
+## Stars past ★200 (STARS): the gear, the Ascension and the special pool of that stage.
+func _star_build(cls: StringName) -> void:
+	var p := Game.profile
+	var rng := RandomNumberGenerator.new()
+	rng.seed = hash(String(cls) + "-dps")
+	if _stars >= Star500Gear.STARS:
+		p.adv = JobData.ASCEND_ADV
+		for slot in Star500Gear.SLOTS:
+			var piece := Star500Gear.item(String(cls), slot)
+			piece.plus = ItemData.MAX_PLUS
+			p.equip[slot] = piece
+		var spec := {}
+		for key in HeroStats.SPECIAL_STATS:
+			spec[key] = int(HeroStats.SPECIAL_STATS[key][2])
+		p.paragon["special"] = spec
+		Game.repair_special(p.paragon)
+	elif _stars >= JobData.GOD_STARS:
+		var weapon := DragonGearData.weapon(cls, rng)
+		weapon.plus = ItemData.MAX_PLUS
+		p.equip["weapon"] = weapon
+		var wings := DragonGearData.wings(cls, rng)
+		wings.plus = ItemData.MAX_PLUS
+		p.equip["wings"] = wings
+
+
 func _measure(cls: StringName, zone_id: StringName, seconds: float, only: Variant = null) -> Dictionary:
 	Game.new_profile(cls, "DPS", FaceKit.default_look())
 	if _level >= 100:
 		var bundle := {"slots": {"1": Game.profile.duplicate(true)}, "selectedSlot": 1}
-		var result := Boost.boost_bundle(bundle, "DPS", String(cls))
+		var result := Boost.boost_bundle(bundle, "DPS", String(cls), false, ItemData.MAX_PLUS, _stars, "", MountData.MAX_LEVEL, "set250" if _stars >= SetGearData.STARS else "divine")
 		assert(not result.has("error"), str(result))
 		Game.profile = bundle.slots["1"]
+		_star_build(cls)
 	else:
 		var rng := RandomNumberGenerator.new()
 		rng.seed = 4242
@@ -181,7 +251,8 @@ func _measure(cls: StringName, zone_id: StringName, seconds: float, only: Varian
 	p.points = 0
 	var para := Game.paragon()
 	var spend := int(para.points)
-	for key in ["atk", "hp", "def", "crit"]:
+	# Past ★240 the rest goes to haste (the five caps add up to ★300's points).
+	for key in ["atk", "hp", "def", "crit", "haste"]:
 		var put := mini(spend / 2 if key == "atk" else spend, int(Game.PARAGON_STATS[key][2]))
 		para.alloc[key] = put
 		spend -= put
@@ -196,7 +267,9 @@ func _measure(cls: StringName, zone_id: StringName, seconds: float, only: Varian
 		fixed = only + []
 		while fixed.size() < ClassData.SLOTS:
 			fixed.append("")
-	p.loadout = fixed if only is Array else best_bar(cls, "single")
+	p.loadout = fixed if only is Array else _bar_for(cls, "single")
+	seed(hash(String(cls) + "-dps"))
+	Game.rng.seed = hash(String(cls) + "-dps")
 	await main.go(zone_id, true)
 	await get_tree().create_timer(0.5).timeout
 	var zone: Node = main.zone
@@ -216,7 +289,7 @@ func _measure(cls: StringName, zone_id: StringName, seconds: float, only: Varian
 	var stats := HeroStats.compute(Game.profile)
 	var single: float = await _run(zone, hero, ground, 1, seconds)
 	var single_bar := ",".join(Game.profile.loadout)
-	Game.profile.loadout = fixed if only is Array else best_bar(cls, "pack")
+	Game.profile.loadout = fixed if only is Array else _bar_for(cls, "pack")
 	var pack: float = await _run(zone, hero, ground, 6, seconds)
 	return {"cls": String(cls), "bar": single_bar + " / " + ",".join(Game.profile.loadout), "single": single, "pack": pack, "atk": int(stats.atk), "crit": float(stats.crit), "haste": float(stats.haste),
 		"dodge": float(stats.dodge), "hp": int(stats.max_hp), "def": int(stats.def)}
