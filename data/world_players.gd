@@ -1872,7 +1872,7 @@ static func trial_sheet(i: int, w: float) -> Dictionary:
 ## roll per try.
 static func _try_roll(i: int, k: int) -> float:
 	var rng := RandomNumberGenerator.new()
-	rng.seed = hash("trial|" + String(entry(i).name)) ^ (k * 0x9E3779B97F4A7C15)
+	rng.seed = hash("trial|" + String(entry(i).name)) ^ (k * -0x61C8864680B583EB)
 	return rng.randf()
 
 
