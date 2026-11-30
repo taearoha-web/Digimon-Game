@@ -18,6 +18,14 @@ extends RefCounted
 const STAR := 500
 ## The ultimate's TOTAL multiplier over its class's god skill (tuned as the god one).
 const ULT_POWER := 1.45
+## Per class, the ultimate's power over ULT_POWER (ult_power; 1.0 when not listed): the
+## ★500 step's own lever (30 Nov 2026 balance, class_dps_probe ★500). The mage, the lancer
+## and the archer stood lowest at ★500 (0.58-0.77 M on one target): their ultimates hit a
+## quarter harder. It only goes up: ascension_test keeps every ultimate above 1.4x its god
+## skill, so an ultimate is lowered through the god skill (StarSkillData.GOD_MULT).
+const ULT_TUNE := {
+	&"mage": 1.25, &"lancer": 1.25, &"archer": 1.25,
+}
 const ULT_MP := 420
 const ULT_CD := 90.0
 const BUFF_MP := 320
@@ -174,7 +182,7 @@ static func pool(cls: StringName) -> Array:
 	# The ultimate: the god skill's body, the Ascension's power.
 	var ult := god.duplicate(true)
 	ult.merge({"id": IDS[cls][0], "name": NAMES[cls][0], "desc": DESCS[cls][0], "star": STAR, "ascend": true,
-		"mp": ULT_MP, "cd": ULT_CD, "mult": float(god.mult) * ULT_POWER, "radius": maxf(float(god.get("radius", 9.0)), 10.0),
+		"mp": ULT_MP, "cd": ULT_CD, "mult": float(god.mult) * ult_power(cls), "radius": maxf(float(god.get("radius", 9.0)), 10.0),
 		"range": maxf(float(god.get("range", 12.0)), 13.0), "art": GOD_OF[cls], "icon": "star", "color": Color(COLORS[IDS[cls][0]][0])}, true)
 	# "own_fx": an ultimate with mechanics of its own (AscendUlt) keeps only its own effects.
 	var own_fx := bool(ULT_FX[cls].get("own_fx", false))
@@ -197,6 +205,12 @@ static func pool(cls: StringName) -> Array:
 	out.append(buff)
 	_pools[cls] = out
 	return out
+
+
+## The ultimate's TOTAL multiplier over its class's god skill: ULT_POWER times the
+## class's ULT_TUNE.
+static func ult_power(cls: StringName) -> float:
+	return ULT_POWER * float(ULT_TUNE.get(cls, 1.0))
 
 
 ## One of the Ascension's skills (ultimate or buff).

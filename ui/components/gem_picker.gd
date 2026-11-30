@@ -302,7 +302,7 @@ func _type_row(row: Dictionary) -> Control:
 		var have := int(s.count) > 0
 		tile.icon = ItemLook.icon(ItemData.gem(String(row.type), int(s.size)))
 		tile.text = "%s ×%d\n%s" % [ItemData.GEM_SIZES[s.size], int(s.count), ItemData.gem_value_text(info)] if have else "%s\n—" % ItemData.GEM_SIZES[s.size]
-		tile.tooltip_text = "%s: %s" % [info.name, ItemData.gem_effect_text(info)]
+		tile.tooltip_text = ItemData.gem_tooltip(info)
 		tile.add_theme_color_override("font_color", UIPalette.TEXT)
 		tile.add_theme_color_override("font_disabled_color", UIPalette.TEXT_DIM if have else UIPalette.TEXT_MUTED)
 		_style_tile(tile, color, 0.14 if have else 0.0, 2 if have else 1)

@@ -14,16 +14,17 @@ extends Node
 ## built (MuayThai.finisher, combo_power) like the old god skill's last beat.
 ##
 ## Damage (per target in reach, the same TOTAL as the old five-beat god skill): the skill's
-## multiplier M (56.7, x star rank) is split into PUNCH_SHARE for the punches, divided over
+## multiplier M (21.0 since the 30 Nov 2026 balance, was 56.7; x star rank) is split into PUNCH_SHARE for the punches, divided over
 ## the punches the fighter can throw in SECS at its attack speed when the form begins
 ## ([member planned]), and FINISH_SHARE for the finisher (which grows by the spent combo,
 ## x1.4 at the full 20 stacks the punches always reach). Punches the fighter never threw
 ## (no foe in reach, walking away) are not lost: their share joins the finisher. Each punch
 ## burns for PUNCH_BURN seconds at the skill's own burn, so the burn runs through the form
 ## and the finisher's 6 s after it; the shares are set so the hits plus that longer burn
-## come to the old skill's hits plus its 6 s burn (thotsakan_form_test measures it):
-##   old  0.4 M x ~1.08 (its combo_power at ~10 stacks) x 1.1 (combo +1%/stack) + 0.45 ATK x 6 s
-##   new  0.4 M x (0.42 + 0.3 x 1.4) x 1.2 (the form holds the combo at 20) + 0.45 ATK x (8 + 6) s
+## come to the old skill's hits plus its 6 s burn (thotsakan_form_test measures it; the
+## burn B, 0.45 ATK/s at M 56.7, is 0.17 at M 21, scaled with M to keep these shares):
+##   old  0.4 M x ~1.08 (its combo_power at ~10 stacks) x 1.1 (combo +1%/stack) + B ATK x 6 s
+##   new  0.4 M x (0.42 + 0.3 x 1.4) x 1.2 (the form holds the combo at 20) + B ATK x (8 + 6) s
 ## so one foe takes about what it took before (x1.0-1.1), and a pack in reach takes it
 ## each, as the old area did; the fighter's own normal hit on its target lands as always.
 ##

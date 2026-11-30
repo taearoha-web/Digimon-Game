@@ -109,6 +109,12 @@ var casts := {}
 func setup_rival(info: Dictionary, p_home: Vector3, p_hero: Node3D, title: String) -> void:
 	member = info.member
 	_profile = info.profile
+	# A magic class's sheet fights with sapphires, never rubies (ItemData.magic_rubies_to_sapphires):
+	# a sheet from before the attack split is fought as its migrated save would be.
+	var magic := HeroStats.magic_class(StringName(member["class"]), int(_profile.get("adv", 0)))
+	if magic and JSON.stringify(_profile.get("equip", {})).contains("\"ruby_"):
+		_profile = _profile.duplicate(true)
+		ItemData.magic_rubies_to_sapphires(_profile, true)
 	_equip = _profile.equip
 	_look = info.look
 	difficulty = float(info.difficulty)

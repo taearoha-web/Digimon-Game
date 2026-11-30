@@ -95,19 +95,56 @@ static func attributes(profile: Dictionary) -> Dictionary:
 	return result
 
 
+## Physical and magic attack are kept apart (the owner's rule): a magic class (its
+## main stat INT: mage, priest, summoner, bard) fights with magic attack only, every
+## other class with physical attack only, so nothing counts twice.
+static func magic_class(cls: StringName, adv := 0) -> bool:
+	return String(JobData.resolve(cls, adv).main) == "int"
+
+
+## Whether the profile's hero is a magic class (false without a class).
+static func is_magic(profile: Dictionary) -> bool:
+	return profile.has("class") and magic_class(StringName(profile["class"]), int(profile.get("adv", 0)))
+
+
+## Which attack an item's attack line gives its wearer: "atk" / "matk", "" for none.
+## A physical class takes the atk line only (a matk line does nothing for it). A magic
+## class takes the matk line; an item with no matk line (generic gear every class wears:
+## weapons, rings, ★ pieces, boss loot) gives it its atk as magic attack, while on an
+## item with both lines (the Legendary Guild Wings) the atk line does nothing for it.
+static func offence_key(stats: Dictionary, key: String, magic: bool) -> String:
+	if key == "matk":
+		return "matk" if magic else ""
+	if key == "atk" and magic:
+		return "" if stats.has("matk") else "matk"
+	return key
+
+
+## The gem stats that work for the wearer: ruby (atk) for physical classes only,
+## sapphire (matk) raises a magic class's attack (and everyone's MP, in compute).
+static func gem_works(stat: String, magic: bool) -> bool:
+	return not (stat == "atk" and magic)
+
+
 static func gear_bonus(profile: Dictionary) -> Dictionary:
 	var total := {"atk": 0.0, "def": 0.0, "hp": 0.0, "mp": 0.0, "crit": 0.0, "matk": 0.0}
+	var magic := is_magic(profile)
 	var gems := {}
 	var gem_count := {}
 	var sets := {}
 	for slot in profile["equip"]:
 		var item: Dictionary = profile["equip"][slot]
 		var boost := 1.0 + PLUS_BONUS * float(item.get("plus", 0))
-		for key in item.get("stats", {}):
-			total[key] = total.get(key, 0.0) + float(item.stats[key]) * (boost if key != "crit" else (1.0 + 0.04 * float(item.get("plus", 0))) * GEAR_CRIT_SCALE)
+		var item_stats: Dictionary = item.get("stats", {})
+		for key in item_stats:
+			var into := offence_key(item_stats, String(key), magic)
+			if into != "":
+				total[into] = total.get(into, 0.0) + float(item_stats[key]) * (boost if key != "crit" else (1.0 + 0.04 * float(item.get("plus", 0))) * GEAR_CRIT_SCALE)
 		var ring := 1.0 + ItemData.GEM_RESONANCE if ItemData.resonates(item) else 1.0
 		for gem_id in item.get("gems", []):
 			var info := ItemData.gem_info({"id": gem_id})
+			if not gem_works(String(info.stat), magic):
+				continue
 			gems[info.stat] = float(gems.get(info.stat, 0.0)) + float(info.value) * ring
 			gem_count[info.type] = int(gem_count.get(info.type, 0)) + 1
 		var set_id := str(item.get("set", ""))
@@ -122,7 +159,7 @@ static func gear_bonus(profile: Dictionary) -> Dictionary:
 		if count >= 2:
 			total.hp += 15.0 * level
 		if count >= 3:
-			total.atk += 3.0 * level
+			total["matk" if magic else "atk"] += 3.0 * level
 		if count >= 4:
 			total.def += 2.0 * level
 			total.crit += 0.03
@@ -135,6 +172,9 @@ static func gear_bonus(profile: Dictionary) -> Dictionary:
 	total["gems"] = gems
 	var gem_set := ""
 	for type in ItemData.STAT_GEMS:
+		# Rubies give a magic class nothing, their set included.
+		if type == "ruby" and magic:
+			continue
 		if int(gem_count.get(type, 0)) >= ItemData.GEM_SET_COUNT:
 			gem_set = type
 	total["gem_set"] = gem_set
@@ -221,10 +261,12 @@ static func compute(profile: Dictionary, buffs := {}) -> Dictionary:
 	var main_stat: int = attrs[data.main]
 	var sub_stat: float = float(attrs[data.sub]) * 0.5 if data.has("sub") else 0.0
 	var gems: Dictionary = gear.get("gems", {})
-	var caster := String(data.main) == "int"
-	# Ruby raises every class's attack; sapphire a caster's (magic) attack and everyone's MP.
-	var gem_atk := 1.0 + float(gems.get("atk", 0.0)) + (float(gems.get("matk", 0.0)) if caster else 0.0)
-	var atk := (float(main_stat) * 1.0 + sub_stat + level * 1.5 + float(gear.atk) + (float(gear.matk) if caster else 0.0)) * (1.0 + float(buffs.get("atk", 0.0))) * float(data.get("atk_mult", 1.0)) * (1.0 + float(passive.atk)) * (1.0 + 0.003 * float(para.get("atk", 0))) * gem_atk
+	var magic := String(data.main) == "int"
+	# Physical and magic attack apart (magic_class): a physical class's attack is its
+	# gear atk times its rubies, a magic class's its gear matk times its sapphires (the
+	# sapphire also raises everyone's MP, below). Before the split a caster added both.
+	var gem_atk := 1.0 + float(gems.get("matk" if magic else "atk", 0.0))
+	var atk := (float(main_stat) * 1.0 + sub_stat + level * 1.5 + float(gear.matk if magic else gear.atk)) * (1.0 + float(buffs.get("atk", 0.0))) * float(data.get("atk_mult", 1.0)) * (1.0 + float(passive.atk)) * (1.0 + 0.003 * float(para.get("atk", 0))) * gem_atk
 	var def := (float(attrs.vit) * 0.9 + level * 1.0 + float(gear.def)) * (1.0 + float(buffs.get("def", 0.0))) * float(data.get("def_mult", 1.0)) * (1.0 + float(passive.def)) * (1.0 + 0.005 * float(para.get("def", 0))) * (1.0 + float(gems.get("def", 0.0)))
 	var gem_set := String(gear.get("gem_set", ""))
 	# The active mount's bonus (MountData.bonus) counts ridden or not.

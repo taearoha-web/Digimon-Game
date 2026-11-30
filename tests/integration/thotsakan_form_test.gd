@@ -135,7 +135,9 @@ func _catalogue() -> void:
 	var s := god()
 	check(not s.is_empty() and StarSkillData.is_god(s) and String(s.shape) == "burst", "the god skill is still a god-tier burst")
 	check(int(s.mp) == 300 and is_equal_approx(float(s.cd), 60.0), "MP 300, cooldown 60 s (mp %d cd %.0f)" % [int(s.mp), float(s.cd)])
-	check(absf(float(s.mult) - 56.7) < 0.05, "its total multiplier stays 56.7 (%.2f)" % float(s.mult))
+	# The 30 Nov 2026 balance: GOD_MULT 40 x the Muay Thai star area pair (was 56.7).
+	var want := float(StarSkillData.GOD_MULT[&"muaythai"]) * ClassData.skill_tune(&"muaythai", 100, true, "burst")
+	check(absf(float(s.mult) - want) < 0.05 and absf(want - 21.0) < 0.05, "its total multiplier is 21.0 (%.2f)" % float(s.mult))
 	check(String(s.desc).contains("แปลงร่างเป็นทศกัณฐ์") and String(s.desc).contains("20 วิ") and String(s.desc).contains("หมัดยักษ์") and String(s.desc).contains("ติดไฟ"), "the Thai description tells the form")
 	check(s.fx.has("combo_power") and s.fx.has("stun") and s.fx.has("burn"), "finisher keeps stun, burn and combo_power")
 	check(ThotsakanForm.handles(s) and not ThotsakanForm.handles(ClassData.find_skill(MT, "heavenly_master_fist")), "the form is three_realms_fist's own (not the ★500 ult built from it)")

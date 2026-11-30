@@ -4,17 +4,22 @@ extends RefCounted
 ## Skill rank never changes the promised ten swords or six Heartseeker contacts.
 ## The fifth skill of each class is its god-tier skill, unlocked at GOD_STAR stars.
 const GOD_STAR := 300
-## Base TOTAL multiplier of the god-tier skills before ClassData.skill_tune. 50 is the
-## 50/100/150/200 curve (15, 23, 25, 38) carried on (+32% over 38); the mage and the bard
-## carry a low area tune, so theirs is raised until the god skill tops the class's
-## strongest skill (Judgment Ray, Heartbreak Sonata) and stays its strongest. The Dark
-## Lord's band-2 tune is single 1.5 / area 0.75 (skill lines), so its god skill is
-## raised to stay above Raven Sovereign (27 single at that band). The Muay Thai
-## single-target tune sits far above its area share, so Three Realms Fist is raised
-## until it tops Solar Knee Barrage even against one target.
+## Base TOTAL multiplier of the god-tier skills before ClassData.skill_tune (the class's
+## star-skill pair, TUNE's fourth). 50 is the 50/100/150/200 curve (15, 23, 25, 38)
+## carried on (+32% over 38). Each class's number is the lever of its ★300 step (and of
+## its ★500 ultimate, AscendSkillData.ult_power x this): set with
+## tests/tools/class_dps_probe.tscn at ★300 / ★500 (30 Nov 2026) toward the role bands
+## (see ClassData.TUNE), and never below what keeps the god skill the strongest
+## multiplier of its class (star300_skills_test): the warrior's 39 stays over Celestial
+## Swordfall, the mage's 95 over Judgment Ray, the priest's 47 over Divine Judgment, the
+## defender's 75 over Judgment Shield, the Dark Lord's 80 over Raven Sovereign, the
+## Muay Thai's 40 over Solar Knee Barrage. Before: warrior 50, lancer 50, mage 62,
+## priest 50 (x its 3.4 band: 2-3x every other class per cast), summoner 50, defender 50,
+## assassin 50, Dark Lord 92, bard 78, Muay Thai 90 (its Thotsakan form hit 5.7M per cast
+## on the probe's dummy, 3-5x the other god skills).
 const GOD_MULT := {
-	&"warrior": 50.0, &"archer": 50.0, &"lancer": 50.0, &"mage": 62.0, &"priest": 50.0,
-	&"summoner": 50.0, &"defender": 50.0, &"assassin": 50.0, &"darklord": 92.0, &"bard": 78.0, &"muaythai": 90.0,
+	&"warrior": 39.0, &"archer": 50.0, &"lancer": 40.0, &"mage": 95.0, &"priest": 47.0,
+	&"summoner": 45.0, &"defender": 75.0, &"assassin": 45.0, &"darklord": 80.0, &"bard": 80.0, &"muaythai": 40.0,
 }
 ## Contact beats of a god-tier cast (StarSkillSequence): four waves and the finale.
 const GOD_BEATS := [0.0, 0.32, 0.64, 0.96, 1.5]
@@ -120,6 +125,9 @@ static func pool(cls: StringName) -> Array:
 			"vow_of_the_ring": s.merge({"shape":"self", "mult":0.0, "gesture":"resolve", "radius":8.0, "anim":"Cheer", "fx":{"buff":{"atk":0.9, "crit":0.2, "speed":0.15, "guard":0.2, "hit_heal":0.08, "secs":60.0, "self_only":true}}}, true)
 			"heaven_ring_cataclysm": s.merge({"shape":"blast", "requires_wings":true, "hit_delay":1.4, "radius":7.5, "mult":38.0, "gesture":"raise", "fx":{"stun":1.5, "kick":4.0}, "companion":{"kind":"hanuman", "secs":20.0}}, true)
 			"eclipse_sovereign": s.merge({"shape":"summon","gesture":"channel","mult":22.0,"summon":{"kind":"poseidon","count":1,"secs":120.0}},true)
+			# Three Realms Fist's burn is the old 0.45 ATK/s scaled with its multiplier (56.7 ->
+			# 21: GOD_MULT 90 -> 40 and the Muay Thai star pair), so ThotsakanForm's 14 s of
+			# burn keeps the same share of the form beside its blows (thotsakan_form_test).
 			# God-tier (GOD_STAR): each an area finale of five contacts (GOD_BEATS) and the
 			# strongest skill of its class; the Bard's is an attack, never a song.
 			"divine_edict": s.merge({"shape":"blast", "range":13.0, "radius":9.0, "gesture":"raise", "fx":{"stun":1.5, "shred":[0.25,8.0]}}, true)
@@ -131,7 +139,7 @@ static func pool(cls: StringName) -> Array:
 			"pantheon_bastion": s.merge({"shape":"burst", "range":5.0, "radius":10.0, "gesture":"ground_slam", "fx":{"stun":2.0, "taunt":4.0}}, true)
 			"death_gods_eclipse": s.merge({"shape":"burst", "range":5.0, "radius":9.0, "gesture":"raise", "fx":{"burn":[0.45,6.0]}}, true)
 			"abyssal_throne": s.merge({"shape":"blast", "range":13.0, "radius":9.0, "gesture":"raise", "fx":{"stun":1.5, "burn":[0.4,5.0]}}, true)
-			"three_realms_fist": s.merge({"shape":"burst", "range":5.0, "radius":9.0, "gesture":"ground_slam", "fx":{"stun":1.5, "burn":[0.45,6.0], "combo_power":0.02}}, true)
+			"three_realms_fist": s.merge({"shape":"burst", "range":5.0, "radius":9.0, "gesture":"ground_slam", "fx":{"stun":1.5, "burn":[0.17,6.0], "combo_power":0.02}}, true)
 			"divine_symphony": s.merge({"shape":"blast", "range":13.0, "radius":9.0, "gesture":"crescendo", "fx":{"stun":1.5, "weaken":[0.2,8.0]}}, true)
 		s["mult"] = float(s.mult) * ClassData.skill_tune(cls, 100, true, String(s.shape))
 		out.append(s)

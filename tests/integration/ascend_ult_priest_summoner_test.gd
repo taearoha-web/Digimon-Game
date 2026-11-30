@@ -162,7 +162,7 @@ func _data() -> void:
 		check(not ult.is_empty() and AscendUlt.handles(ult), "%s plays by its own script" % pair[1])
 		check(String(ult.name) == pair[2] and String(ult.desc).begins_with("สกิลเทวาลัย • "), "%s: its new Thai name and description (%s)" % [pair[1], ult.name])
 		var god: Dictionary = StarSkillData.pool(pair[0])[4]
-		check(absf(float(ult.mult) - float(god.mult) * AscendSkillData.ULT_POWER) < 0.001, "%s keeps the Ascension's total multiplier" % pair[1])
+		check(absf(float(ult.mult) - float(god.mult) * AscendSkillData.ult_power(pair[0])) < 0.001, "%s keeps the Ascension's total multiplier" % pair[1])
 	var priest := ClassData.find_skill(&"priest", PRIEST)
 	check(String(priest.desc).contains("60%") and String(priest.desc).contains("30%") and String(priest.desc).contains("10 วิ") and String(priest.desc).contains("20%"), "the priest's text names its numbers")
 	var summ := ClassData.find_skill(&"summoner", SUMMONER)

@@ -10,7 +10,19 @@ extends RefCounted
 ## at Lv.1-35 / Lv.36-75 / Lv.76-100 (and the star skills). Measured with
 ## tests/tools/class_dps_probe.tscn at Lv.26 (snow), Lv.70 (storm) and Lv.100 ★200
 ## (lotus_sanctum) so the class's DPS stayed where it was before the rework.
-const TUNE := [[1.8, 1.6], [1.27, 1.31], [3.4, 3.4]]
+## Retuned 30 Nov 2026 to its role band (support 0.65-0.75 of M, ClassData.TUNE); the
+## fourth pair tunes the star skills (★50-★300, the ★500 ultimate) apart from the
+## Lv.76-100 kit. Uncapped class_dps_probe (single-target bursts on the bar, the lone
+## dummy pinned), single/pack x M, before -> after:
+##   Lv.60 0.48/0.60 -> 0.56/0.68
+##   ★200 0.60/1.03 -> 0.43/0.71
+##   ★300 0.76/0.86 -> 0.51/0.65
+##   ★500 0.79/1.36 -> 0.45/0.79
+## Before: [[1.8, 1.6], [1.27, 1.31], [3.4, 3.4]].
+## Single stays below its band (0.43-0.56): its kit strikes areas and chains, and a
+## stronger Divine Judgment / Judgement (the single stages) made it the per-cast outlier
+## again (balance_probe: 146-310% of a normal monster in one cast at storm / abyss).
+const TUNE := [[1.8, 1.6], [1.7, 1.6], [4.0, 4.3], [2.0, 1.5]]
 
 ## The 8 lines in bar order, each its stage ids, first stage first. A line's id is
 ## its first stage's id: the bar slot and the skill's star rank are kept under it.

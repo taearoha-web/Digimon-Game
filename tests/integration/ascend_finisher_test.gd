@@ -70,7 +70,7 @@ func _data() -> void:
 	check(float(ult.hit_delay) >= 1.8 and float(ult.hit_delay) <= 2.2 and float(ult.hit_delay) > float(god.hit_delay), "a heavier, slower wind-up (%.2f s)" % float(ult.hit_delay))
 	check(String(ult.shape) == "blast" and float(ult.radius) >= 10.0 and float(ult.get("dash", 0.0)) > 0.0, "lands on the aimed point, wide, with a dash")
 	var base_god: Dictionary = StarSkillData.pool(&"muaythai")[4]
-	check(absf(float(ult.mult) - float(base_god.mult) * AscendSkillData.ULT_POWER) < 0.001, "the same total multiplier as before (%.2f)" % float(ult.mult))
+	check(absf(float(ult.mult) - float(base_god.mult) * AscendSkillData.ult_power(&"muaythai")) < 0.001, "the same total multiplier as before (%.2f)" % float(ult.mult))
 	check(float(ult.fx.stun) == 2.0 and ult.fx.burn == [0.5, 6.0] and float(ult.fx.combo_power) == 0.025, "stun 2 s, burn 6 s, combo power kept")
 	check(not AscendSkillData.is_finisher(god) and not god.has("dash"), "the ★300 god skill is no finisher")
 	for cls in ClassData.IDS:

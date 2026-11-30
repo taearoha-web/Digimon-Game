@@ -224,7 +224,7 @@ func new_profile(class_id: StringName, hero_name: String, look := {}) -> void:
 		"attrs": {"str": 0, "int": 0, "dex": 0, "vit": 0},
 		"skills": {}, "loadout": ["", "", "", "", "", "", "", ""], "gold": 150, "equip": {}, "inv": [],
 		"hp": 1, "mp": 1, "zone": "town", "quests": {}, "kills": 0, "deaths": 0, "play_time": 0.0,
-		"flags": {GUILD4_FLAG: 1}, "boss_kills": {}, "boss_pity": {}, "pvp": {}, "paragon": {}, "tower": {}, "storage": [], "bag_slots": BASE_BAG, "adv": 0,
+		"flags": {GUILD4_FLAG: 1, GEM_SPLIT_FLAG: 1}, "boss_kills": {}, "boss_pity": {}, "pvp": {}, "paragon": {}, "tower": {}, "storage": [], "bag_slots": BASE_BAG, "adv": 0,
 		# The party is made of world players who join for a session (party_invite), not saved.
 		"party": [],
 		"mounts": {}, "mount": "",
@@ -1022,6 +1022,44 @@ func _migrate_costume_items() -> void:
 	RewardShop.migrate_items()
 	if JSON.stringify(profile.get("flags", {})) != before:
 		save()
+	_announce_gem_split()
+
+
+## Set once a save has been through the physical / magic attack split (migrate_gem_split).
+const GEM_SPLIT_FLAG := "gem_split"
+## How many rubies the split turned into sapphires, kept until the player is told.
+const GEM_SPLIT_NOTE := "gem_split_note"
+
+
+## Physical and magic attack apart (HeroStats.magic_class): a ruby gives a magic class
+## nothing now, so once per save every ruby socketed in its worn gear becomes a sapphire
+## of the same size (ItemData.magic_rubies_to_sapphires; loose rubies stay). The count is
+## kept in the flags for _announce_gem_split. Returns how many were changed.
+static func migrate_gem_split(data: Dictionary) -> int:
+	if not data.get("flags") is Dictionary:
+		data["flags"] = {}
+	var flags: Dictionary = data.flags
+	if int(flags.get(GEM_SPLIT_FLAG, 0)) > 0:
+		return 0
+	flags[GEM_SPLIT_FLAG] = 1
+	var changed := ItemData.magic_rubies_to_sapphires(data)
+	if changed > 0:
+		flags[GEM_SPLIT_NOTE] = changed
+	return changed
+
+
+## Tells the player once what migrate_gem_split changed, and saves that it was told.
+func _announce_gem_split() -> void:
+	if not has_profile or not profile.get("flags") is Dictionary or not profile.flags.has(GEM_SPLIT_NOTE):
+		return
+	var changed := int(profile.flags[GEM_SPLIT_NOTE])
+	profile.flags.erase(GEM_SPLIT_NOTE)
+	save()
+	var text := "สายเวทย์ใช้พลังโจมตีเวทย์แยกจากโจมตีกายภาพแล้ว: ทับทิม %d เม็ดที่ใส่ในอุปกรณ์ถูกเปลี่ยนเป็นไพลินขนาดเดียวกัน (ทับทิมไม่มีผลกับสายเวทย์)" % changed
+	if is_inside_tree():
+		get_tree().create_timer(2.0).timeout.connect(say.bind(text, &"info"))
+	else:
+		say(text)
 
 
 func delete_save(for_slot := -1) -> void:
@@ -1783,6 +1821,8 @@ func _repair(data: Dictionary) -> Dictionary:
 	# The God step needs Lv.100 and ★300: anything less falls back to the legend step.
 	if int(data["adv"]) >= JobData.GOD_ADV and (int(data.level) < MAX_LEVEL or int(data.paragon.get("level", 0)) < JobData.GOD_STARS):
 		data["adv"] = JobData.LEGEND_ADV
+	# Physical and magic attack apart: a magic class's socketed rubies become sapphires once.
+	migrate_gem_split(data)
 	# Milestone skill points used to be claimed in the retired Star Path menu.
 	StarProgression.grant_milestones(data)
 	# The hired AI companion retired: the party is made of world players now (party_invite).

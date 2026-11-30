@@ -22,7 +22,9 @@ extends Node
 ##   bardps WHO SECONDS       the whole best single-target bar on that dummy, deep pool and
 ##                            the dummy's own HP (class_dps_probe's setting)
 ##   sheet refit              searches the weapon / cape seed and passive ranks again (FIT)
-## WHO = priest | six. PROBE_BAR=a,b,c overrides the hero's bar in duel / bardps.
+## WHO = priest | six, or probe_<class> for class_dps_probe's ★500 build of that class (dummy
+## and bardps; SKILL list "stars" = every striking star skill and the ★500 ultimate).
+## PROBE_BAR=a,b,c overrides the hero's bar in duel / bardps.
 const ClassDps := preload("res://tests/tools/class_dps_probe.gd")
 
 ## The log's numbers (INSPECT lines).
@@ -64,6 +66,9 @@ static func priest_profile(seed_w: int) -> Dictionary:
 	p["mounts"] = {"griffin": 1}
 	p["mount"] = "griffin"
 	_ranks(p, &"priest")
+	# Physical and magic attack apart: the save's socketed rubies are sapphires once it
+	# loads (Game.migrate_gem_split), so the sheet fights with those.
+	ItemData.magic_rubies_to_sapphires(p)
 	return p
 
 
@@ -156,6 +161,9 @@ static func best_seed(who: String) -> int:
 
 
 static func build(who: String) -> Dictionary:
+	# probe_<class>: class_dps_probe's ★500 Ascended build of that class (STARS=500 there).
+	if who.begins_with("probe_") and ClassData.IDS.has(StringName(who.trim_prefix("probe_"))):
+		return ClassDps.build(StringName(who.trim_prefix("probe_")), 100, 500).duplicate(true)
 	var s := best_seed(who)
 	var p := priest_profile(s) if who == "priest" else six_profile(s)
 	return p.duplicate(true)
@@ -522,7 +530,12 @@ func _dummy(who: String, seconds: float, only: Array) -> void:
 	Game.slot = 2
 	Game.profile = build(who)
 	var list: Array = []
-	if only.is_empty():
+	if only == ["stars"]:
+		# Every star skill that strikes (the five, the ★500 ultimate): the per-cast table.
+		for skill in Game.skill_pool():
+			if Game.skill_unlocked(skill) and skill.has("star") and float(skill.get("mult", 0.0)) > 0.0:
+				list.append(String(skill.id))
+	elif only.is_empty():
 		for skill in Game.skill_pool():
 			if Game.skill_unlocked(skill):
 				list.append(String(skill.id))

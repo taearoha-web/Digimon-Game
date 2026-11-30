@@ -8,7 +8,16 @@ extends RefCounted
 ## at Lv.1-35 / Lv.36-75 / Lv.76-100 (and the star skills). Measured with
 ## tests/tools/class_dps_probe.tscn at Lv.26 (snow), Lv.70 (storm) and Lv.100 ★200
 ## (lotus_sanctum) so the class's DPS stayed where it was before the rework.
-const TUNE := [[0.82, 0.847], [0.85, 2.1], [0.848, 0.874]]
+## Retuned 30 Nov 2026 to its role band (damage 0.85-1.15 of M, ClassData.TUNE); the
+## fourth pair tunes the star skills (★50-★300, the ★500 ultimate) apart from the
+## Lv.76-100 kit. Uncapped class_dps_probe (single-target bursts on the bar, the lone
+## dummy pinned), single/pack x M, before -> after:
+##   Lv.60 0.70/0.82 -> 0.90/1.01
+##   ★200 0.99/0.82 -> 1.11/0.89
+##   ★300 1.00/0.83 -> 1.05/1.06
+##   ★500 0.90/0.89 -> 0.96/1.01
+## Before: [[0.82, 0.847], [0.85, 2.1], [0.848, 0.874]].
+const TUNE := [[1.0, 0.847], [1.3, 2.9], [0.6, 1.25], [0.6, 1.25]]
 
 ## The 8 lines in bar order, each its stage ids, first stage first. A line's id is
 ## its first stage's id: the bar slot and the skill's star rank are kept under it.

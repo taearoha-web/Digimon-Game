@@ -138,7 +138,7 @@ const GEM_RESONANCE := 0.2
 ## Twelve or more of one stat gem worn give its set ability (HeroStats.gem_set).
 const GEM_SET_COUNT := 12
 const GEM_SETS := {
-	"ruby": {"name": "เลือดเดือด", "desc": "HP ต่ำกว่า 30%: พลังโจมตี +25%"},
+	"ruby": {"name": "เลือดเดือด", "desc": "HP ต่ำกว่า 30%: พลังโจมตี +25% (สายกายภาพเท่านั้น)"},
 	"amethyst": {"name": "ป้อมปราการ", "desc": "HP ต่ำกว่า 50%: พลังป้องกัน +20%"},
 	"emerald": {"name": "ชีวิตอมตะ", "desc": "ฟื้น HP 2% ทุก 5 วินาที"},
 	"sapphire": {"name": "สายน้ำมนตรา", "desc": "ฟื้น MP 2% ทุก 3 วินาที"},
@@ -407,6 +407,30 @@ static func gem_effect_text(info: Dictionary, scale := 1.0) -> String:
 	return "%s +%s%%" % [STAT_LABELS.get(info.stat, info.stat), String.num(float(info.value) * scale * 100.0, 1).trim_suffix(".0")]
 
 
+## Who a stat gem works for (HeroStats.gem_works): physical attack and magic attack are
+## apart, so a ruby gives a magic class nothing and a sapphire's attack is a magic
+## class's only (its MP share counts for everyone). "" for the other gems.
+const GEM_CLASS_NOTES := {
+	"atk": "สายกายภาพเท่านั้น · ไม่มีผลกับสายเวทย์",
+	"matk": "โจมตีเวทย์ใช้กับสายเวทย์เท่านั้น · MP เพิ่มเท่ากันทุกอาชีพ",
+}
+
+
+static func gem_class_note(info: Dictionary) -> String:
+	return String(GEM_CLASS_NOTES.get(String(info.get("stat", "")), ""))
+
+
+## A gem's tooltip: its effect and, for ruby and sapphire, who it works for.
+static func gem_tooltip(info: Dictionary, scale := 1.0) -> String:
+	var note := gem_class_note(info)
+	return "%s: %s%s" % [info.name, gem_effect_text(info, scale), "" if note == "" else " (%s)" % note]
+
+
+## Whether the hero being played is a magic class (HeroStats.is_magic; false with none).
+static func viewer_magic() -> bool:
+	return Game.has_profile and HeroStats.is_magic(Game.profile)
+
+
 ## How many sockets a piece can have (MAX_SOCKETS, one more at +15).
 static func max_sockets(item: Dictionary) -> int:
 	return MAX_SOCKETS + (1 if int(item.get("plus", 0)) >= 15 else 0)
@@ -621,6 +645,28 @@ static func wings(rng: RandomNumberGenerator, class_id := "", rarity := -1) -> D
 
 ## Old (pre-class) wings become the class wings of [param class_id] with a fresh
 ## roll at the same rarity; plus and gems carry over.
+## Physical and magic attack apart (HeroStats.gem_works): a ruby gives a magic class
+## nothing, so every ruby socketed in a magic class's worn gear becomes a sapphire of the
+## same size (Game.migrate_gem_split once per save; Rival for the sheets it fights with).
+## Loose rubies in the bag stay as they are. Returns how many were changed.
+## [param magic]: whether the wearer is a magic class (null: read from the profile).
+static func magic_rubies_to_sapphires(profile: Dictionary, magic: Variant = null) -> int:
+	if not (HeroStats.is_magic(profile) if magic == null else bool(magic)) or not profile.get("equip") is Dictionary:
+		return 0
+	var changed := 0
+	for slot in profile.equip:
+		var item: Variant = profile.equip[slot]
+		if not item is Dictionary or not (item as Dictionary).get("gems") is Array:
+			continue
+		var gems: Array = item.gems
+		for i in gems.size():
+			var bits := String(gems[i]).split("_")
+			if bits.size() == 2 and bits[0] == "ruby":
+				gems[i] = "sapphire_" + bits[1]
+				changed += 1
+	return changed
+
+
 static func migrate_wings(item: Dictionary, class_id: String) -> void:
 	if item.get("slot", "") != "wings" or WING_INFO.has(String(item.get("wing", ""))):
 		return
@@ -726,16 +772,22 @@ static func stat_lines(item: Dictionary) -> Array[String]:
 	if item.get("kind", "") == "gem":
 		var info := gem_info(item)
 		lines.append("ใส่ช่องอัญมณี: " + gem_effect_text(info))
+		if gem_class_note(info) != "":
+			lines.append(gem_class_note(info))
 		if info.size < GEM_MAX_SIZE:
 			lines.append("รวม 3 เม็ดเป็น%s ที่ช่างตีเหล็ก (สำเร็จ %d%%)" % [GEM_SIZES[info.size + 1], int(GEM_FUSE_CHANCE[info.size] * 100.0)])
 		if GEM_SETS.has(info.type):
 			lines.append("ใส่ครบ %d เม็ดทั้งตัว: %s (%s)" % [GEM_SET_COUNT, GEM_SETS[info.type].name, GEM_SETS[info.type].desc])
 		return lines
 	var stats: Dictionary = item.get("stats", {})
-	if stats.has("atk"): lines.append("พลังโจมตี +%d" % int(stats.atk))
+	# Physical and magic attack apart (HeroStats.offence_key): an item with both lines
+	# gives a magic class its matk only; an atk-only item gives it its atk as magic attack.
+	if stats.has("atk"):
+		var note := " (สายกายภาพ · ไม่มีผลกับสายเวทย์)" if stats.has("matk") else (" (สายเวทย์ได้เป็นพลังโจมตีเวทย์)" if viewer_magic() else "")
+		lines.append("พลังโจมตี +%d%s" % [int(stats.atk), note])
 	if stats.has("def"): lines.append("พลังป้องกัน +%d" % int(stats.def))
 	if stats.has("hp"): lines.append("HP +%d" % int(stats.hp))
-	if stats.has("matk"): lines.append("พลังโจมตีเวทย์ +%d (ใช้กับสายเวทย์/นักบวช/นักดนตรี)" % int(stats.matk))
+	if stats.has("matk"): lines.append("พลังโจมตีเวทย์ +%d (ใช้กับสายเวทย์เท่านั้น: จอมเวทย์ นักบวช ผู้อัญเชิญ นักดนตรี)" % int(stats.matk))
 	if stats.has("mp"): lines.append("MP +%d" % int(stats.mp))
 	if stats.has("crit"): lines.append("คริติคอล +%.1f%%" % (float(stats.crit) * HeroStats.GEAR_CRIT_SCALE * 100.0))
 	return lines
@@ -779,7 +831,8 @@ static func detail_lines(item: Dictionary) -> Array[String]:
 	for i in sockets:
 		if i < gems.size():
 			var info := gem_info({"id": gems[i]})
-			lines.append("ใส่แล้ว %s: %s" % [info.name, gem_effect_text(info, ring)])
+			var note := gem_class_note(info)
+			lines.append("ใส่แล้ว %s: %s%s" % [info.name, gem_effect_text(info, ring), "" if note == "" else " (%s)" % note])
 		else:
 			lines.append("ช่องอัญมณีว่าง")
 	if ring > 1.0:

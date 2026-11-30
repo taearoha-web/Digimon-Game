@@ -689,10 +689,17 @@ static func default_loadout(class_id: StringName, level: int, current: Array = [
 const SINGLE_EDGE := 1.15
 const AREA_SHARE := 0.7
 ## Per-class damage tuning, measured with tests/tools/class_dps_probe.tscn
-## (real-time fights against one target and a pack of six at Lv.26, Lv.70 and
-## Lv.100 ★200, each class with its strongest bar): [single-target, area]
-## factors for skills unlocked at Lv.1-35, Lv.36-75 and Lv.76-100 / star skills,
-## so no class stands out in either fight at any stage.
+## (real-time fights against one target and a pack of six, each class with its
+## strongest bar): [single-target, area] factors for skills unlocked at Lv.1-35,
+## Lv.36-75 and Lv.76-100, and (a fourth pair, the skill lines' TUNE) the star skills.
+## The role bands (the owner's call, 30 Nov 2026), at Lv.60, ★200, ★300 and ★500, each
+## against M, the median of the eight damage classes (warrior, archer, mage, lancer,
+## assassin, Muay Thai, Dark Lord, summoner), single and pack apart: a damage class
+## 0.85-1.15 M (the single-target ones a little higher on one target, the area ones on
+## a pack), the supports (priest, bard) 0.65-0.75 M, the tank (defender) 0.70-0.80 M.
+## Each band is the lever of its stage: Lv.1-35 / Lv.36-75 pairs for Lv.60, the Lv.76-100
+## and star pairs for ★200, StarSkillData.GOD_MULT for ★300, AscendSkillData.ULT_TUNE for
+## ★500.
 const TUNE := {
 }
 const AREA_SHAPES := ["burst", "blast", "fan", "chain"]
@@ -700,10 +707,13 @@ const AREA_SHAPES := ["burst", "blast", "fan", "chain"]
 
 ## The tuning factor of a class's skill: its band (by unlock level; star
 ## skills belong to the last band) and whether it strikes one target or an area.
+## A class whose TUNE has a fourth pair tunes its star skills (★50-★300, and the ★500
+## ultimate built on the god skill) by that pair instead of the Lv.76-100 one, so the
+## star skills' power per cast is set apart from the regular kit's sustained damage.
 static func skill_tune(cls: StringName, level: int, star: bool, shape: String) -> float:
 	var area := shape in AREA_SHAPES
-	var band := 2 if star or level > 75 else (1 if level > 35 else 0)
 	var table: Array = _lines_of(cls).TUNE if has_lines(cls) else TUNE.get(cls, [[1.0, 1.0], [1.0, 1.0], [1.0, 1.0]])
+	var band := (3 if table.size() > 3 else 2) if star else (2 if level > 75 else (1 if level > 35 else 0))
 	return float(table[band][1 if area else 0]) * (AREA_SHARE if area else SINGLE_EDGE)
 
 

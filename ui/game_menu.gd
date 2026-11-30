@@ -382,7 +382,8 @@ func _build_character() -> void:
 	right.add_child(UIUtil.label("ค่าพลัง", &"SubHeaderLabel"))
 	for line in [
 		["HP", "%d / %d" % [p.hp, stats.max_hp]], ["MP", "%d / %d" % [p.mp, stats.max_mp]],
-		["พลังโจมตี", "%d" % int(stats.atk)], ["พลังป้องกัน", "%d" % int(stats.def)],
+		# Physical and magic attack apart (HeroStats.magic_class): a magic class's attack is magic.
+		["พลังโจมตีเวทย์ (สายเวทย์)" if HeroStats.is_magic(p) else "พลังโจมตี (กายภาพ)", "%d" % int(stats.atk)], ["พลังป้องกัน", "%d" % int(stats.def)],
 		["คริติคอล", "%.1f%%" % (float(stats.crit) * 100.0)], ["หลบหลีก", "%.1f%%" % (float(stats.dodge) * 100.0)], ["ความเร็วสกิล", "+%.1f%%" % (float(stats.haste) * 100.0)],
 		["EXP", _exp_text()], ["สังหารมอนสเตอร์", "%d ตัว" % int(p.kills)],
 		["เวลาเล่น", UIUtil.format_play_time(float(p.play_time))],
@@ -970,8 +971,11 @@ func _build_compare(item: Dictionary) -> void:
 	var slot := String(item.slot)
 	var worn: Variant = Game.profile.equip.get(slot)
 	_detail.add_child(UIUtil.label("เทียบกับที่ใส่อยู่", &"SubHeaderLabel"))
-	var now := HeroStats.gear_bonus({"equip": {slot: worn}} if worn != null else {"equip": {}})
-	var then := HeroStats.gear_bonus({"equip": {slot: item}})
+	# The hero's class and step: a magic class reads attack lines as magic attack
+	# (HeroStats.offence_key), so the comparison shows what it really gets.
+	var who := {"class": Game.profile.get("class", "warrior"), "adv": Game.profile.get("adv", 0)}
+	var now := HeroStats.gear_bonus(who.merged({"equip": {slot: worn}} if worn != null else {"equip": {}}))
+	var then := HeroStats.gear_bonus(who.merged({"equip": {slot: item}}))
 	var labels := {"atk": "พลังโจมตี", "matk": "โจมตีเวทย์", "def": "พลังป้องกัน", "hp": "HP", "mp": "MP", "crit": "คริติคอล"}
 	var any := false
 	for key in ["atk", "matk", "def", "hp", "mp", "crit"]:
@@ -1875,7 +1879,7 @@ func _build_gem_sockets(item: Dictionary, spot: Control) -> void:
 			var info := ItemData.gem_info({"id": gems[k]})
 			sb.bg_color = UIPalette.CARD.lerp(info.color, 0.22)
 			sb.border_color = info.color
-			chip.tooltip_text = "%s: %s" % [info.name, ItemData.gem_effect_text(info)]
+			chip.tooltip_text = ItemData.gem_tooltip(info)
 			chip.add_child(UIUtil.texture_rect(ItemLook.icon(ItemData.gem(info.type, info.size)), Vector2(32, 32)))
 		else:
 			sb.bg_color = Color(UIPalette.CARD, 0.5)

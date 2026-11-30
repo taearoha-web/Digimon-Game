@@ -11,6 +11,8 @@ extends Node
 ## monster's DEF but gets a pool of POOL HP (refilled every physics frame), so every
 ## point of every blow counts in full: no hit is cut at the monster's own HP
 ## (DPS_OWN_HP=1 in the environment restores the old capped dummy, for comparison).
+## The lone dummy is pinned to its spot like a training post (no knock-back, no walking
+## home); the pack of six moves as monsters do.
 ##   godot --headless --path . res://tests/tools/class_dps_probe.tscn -- [SECONDS] [ZONE] [class,class...] [LEVEL] [PET] [STARS]
 ## LEVEL below 100 builds that level's hero instead: no stars, rare +5 gear of the
 ## level (as balance_probe dresses it) and the skills unlocked by then. It needs a ZONE
@@ -93,6 +95,15 @@ func _physics_process(_delta: float) -> void:
 			_dealt += float(int(_last_hp[id]) - mob.hp)
 		if not mob.is_dead():
 			mob.hp = mob.max_hp
+			# The lone dummy is a training post: it stays on its spot (a kick or knock-back
+			# never sends it out of reach, which left the Muay Thai single fight at a third of
+			# its DPS in about half the runs) and never walks home to reset (duel_probe's
+			# dummy). The pack moves as monsters do.
+			if _dummies.size() == 1:
+				var spot: Vector3 = mob.get_meta("post", mob.global_position)
+				mob.global_position = spot
+				mob.home = spot
+				mob._returning = false
 		_last_hp[id] = mob.hp
 
 
@@ -113,6 +124,7 @@ func _fill(zone: Node, hero: Hero, camp: Dictionary, count: int) -> void:
 		var mob := Mob.new()
 		mob.setup(StringName(camp.monsters[0]), level, spot, hero)
 		mob.position = spot + Vector3(0, 0.3, 0)
+		mob.set_meta("post", mob.position)
 		zone.add_child(mob)
 		# The monster's own DEF, a bottomless pool (see POOL). DPS_OWN_HP=1 in the
 		# environment keeps the monster's own HP instead (the old, capped measurement).
@@ -139,7 +151,8 @@ func _run(zone: Node, hero: Hero, camp: Dictionary, count: int, seconds: float) 
 
 ## The bar a player runs for the fight at hand: against one target ("single")
 ## the six attacks with the most damage per second of cooldown that reach a lone
-## enemy (blasts, fans and chains hit it once; bursts are not cast on one target),
+## enemy (blasts, fans, chains and bursts hit it once: the hero's auto casts a burst
+## at a lone foe in reach),
 ## against a pack ("pack") the six with the most over six enemies; plus the two
 ## self buffs with the most attack. Summons count in both.
 static func best_bar(cls: StringName, mode := "pack") -> Array:
@@ -154,10 +167,7 @@ static func best_bar(cls: StringName, mode := "pack") -> Array:
 		var shape := String(skill.shape)
 		if float(skill.mult) > 0.0:
 			var targets := 1.0
-			if mode == "single":
-				if shape == "burst":
-					continue
-			else:
+			if mode != "single":
 				match shape:
 					"burst", "blast": targets = 6.0
 					"fan": targets = minf(float(skill.get("hits", 1)), 6.0)
@@ -200,11 +210,11 @@ func _bar_for(cls: StringName, mode: String) -> Array:
 
 
 ## Stars past ★200 (STARS): the gear, the Ascension and the special pool of that stage.
-func _star_build(cls: StringName) -> void:
+static func _star_build(cls: StringName, stars: int) -> void:
 	var p := Game.profile
 	var rng := RandomNumberGenerator.new()
 	rng.seed = hash(String(cls) + "-dps")
-	if _stars >= Star500Gear.STARS:
+	if stars >= Star500Gear.STARS:
 		p.adv = JobData.ASCEND_ADV
 		for slot in Star500Gear.SLOTS:
 			var piece := Star500Gear.item(String(cls), slot)
@@ -215,7 +225,7 @@ func _star_build(cls: StringName) -> void:
 			spec[key] = int(HeroStats.SPECIAL_STATS[key][2])
 		p.paragon["special"] = spec
 		Game.repair_special(p.paragon)
-	elif _stars >= JobData.GOD_STARS:
+	elif stars >= JobData.GOD_STARS:
 		var weapon := DragonGearData.weapon(cls, rng)
 		weapon.plus = ItemData.MAX_PLUS
 		p.equip["weapon"] = weapon
@@ -224,23 +234,26 @@ func _star_build(cls: StringName) -> void:
 		p.equip["wings"] = wings
 
 
-func _measure(cls: StringName, zone_id: StringName, seconds: float, only: Variant = null) -> Dictionary:
+## The probe's build of [param cls] at [param level] (and [param stars] at Lv.100) in
+## Game.profile, as the header says: gear, stat and star points, every skill at rank 5.
+## Static, so other tools (duel_probe's dummy mode) build the very same heroes.
+static func build(cls: StringName, level := 100, stars := 200, pet := "") -> Dictionary:
 	Game.new_profile(cls, "DPS", FaceKit.default_look())
-	if _level >= 100:
+	if level >= 100:
 		var bundle := {"slots": {"1": Game.profile.duplicate(true)}, "selectedSlot": 1}
-		var result := Boost.boost_bundle(bundle, "DPS", String(cls), false, ItemData.MAX_PLUS, _stars, "", MountData.MAX_LEVEL, "set250" if _stars >= SetGearData.STARS else "divine")
+		var result := Boost.boost_bundle(bundle, "DPS", String(cls), false, ItemData.MAX_PLUS, stars, "", MountData.MAX_LEVEL, "set250" if stars >= SetGearData.STARS else "divine")
 		assert(not result.has("error"), str(result))
 		Game.profile = bundle.slots["1"]
-		_star_build(cls)
+		_star_build(cls, stars)
 	else:
 		var rng := RandomNumberGenerator.new()
 		rng.seed = 4242
-		Game.profile.level = _level
-		Game.profile.adv = JobData.adv_for_level(_level)
-		Game.profile.points = Game.STAT_POINTS_PER_LEVEL * (_level - 1)
+		Game.profile.level = level
+		Game.profile.adv = JobData.adv_for_level(level)
+		Game.profile.points = Game.STAT_POINTS_PER_LEVEL * (level - 1)
 		Game.profile.equip = {}
 		for slot in ItemData.SLOTS:
-			var item := ItemData.generate(_level, cls, rng, 2, slot)
+			var item := ItemData.generate(level, cls, rng, 2, slot)
 			item.plus = 5
 			Game.profile.equip[slot] = item
 	var p := Game.profile
@@ -261,7 +274,12 @@ func _measure(cls: StringName, zone_id: StringName, seconds: float, only: Varian
 		if int(skill.level) <= int(p.level):
 			p.skills[ClassData.rank_id(skill)] = SkillRank.MAX
 	p.party = []
-	p["pet"] = _pet
+	p["pet"] = pet
+	return p
+
+
+func _measure(cls: StringName, zone_id: StringName, seconds: float, only: Variant = null) -> Dictionary:
+	var p := build(cls, _level, _stars, _pet)
 	var fixed: Array = []
 	if only is Array:
 		fixed = only + []
