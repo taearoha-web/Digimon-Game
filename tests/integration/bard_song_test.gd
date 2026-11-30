@@ -578,7 +578,10 @@ func _hero_auto() -> void:
 	mob.apply_weaken(0.24, 8.0)
 	_bar(["slumber_lullaby"])
 	hero._auto_cast(1.0)
-	check(hero._pending.is_empty(), "but not on a lone monster already sapped")
+	# A lone foe in its ring is worth a burst (Hero._auto_cast, one rule for every area round
+	# the hero); with its marks already up it is a fallback like any marking skill, and with
+	# nothing else on the bar it still fires.
+	check(String(hero._pending.get("id", "")) == "thunder_crescendo", "on a lone monster already sapped it waits as a fallback and fires when nothing else can (%s)" % hero._pending.get("id", ""))
 	mob._tick_status(9.0)
 	_bar([])
 	hero._buffs.clear()

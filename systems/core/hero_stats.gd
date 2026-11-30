@@ -16,6 +16,8 @@ const CRIT_PER_DEX := 0.00025
 ## Socketed topaz gems count in full.
 const GEAR_CRIT_SCALE := 0.2
 const CRIT_DAMAGE := 1.6
+## Dodge from DEX, passives and buffs stops here (the hero's and a faithful AI's alike).
+const MAX_DODGE := 0.35
 ## Skill damage relative to the authored multipliers. Measured with
 ## tests/tools/balance_probe.tscn: at 1.0 the strongest skill one-shot a
 ## normal monster on every field (100-230% of its HP); at 0.4 it takes 2-3
@@ -259,7 +261,7 @@ static func compute(profile: Dictionary, buffs := {}) -> Dictionary:
 		"def": def,
 		"crit": clampf((float(data.get("base_crit", BASE_CRIT)) + attrs.dex * CRIT_PER_DEX + float(gear.crit) + float(gems.get("crit", 0.0)) + (GEM_SET_HAWK if gem_set == "topaz" else 0.0) + float(buffs.get("crit", 0.0)) + float(data.get("crit_bonus", 0.0)) + float(passive.crit) + 0.001 * float(para.get("crit", 0)) + float(ride.get("crit", 0.0)) + float(set_bonus.get("crit", 0.0))) * aura, 0.0, MAX_CRIT),
 		"speed": MOVE_SPEED * (1.0 + float(buffs.get("speed", 0.0)) + float(data.get("speed_bonus", 0.0)) + float(passive.speed)),
-		"dodge": clampf(attrs.dex * 0.0012 + float(passive.dodge) + float(buffs.get("dodge",0.0)), 0.0, 0.35),
+		"dodge": clampf(attrs.dex * 0.0012 + float(passive.dodge) + float(buffs.get("dodge",0.0)), 0.0, MAX_DODGE),
 		"haste": clampf(MAX_HASTE * float(attrs.dex) / (float(attrs.dex) + HASTE_HALF_DEX) + 0.001 * float(para.get("haste", 0)), 0.0, MAX_HASTE),
 	}
 	# The Dragon God weapon's own line for the class (DragonGearData.SIGNATURE), then the

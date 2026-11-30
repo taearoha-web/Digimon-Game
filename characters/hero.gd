@@ -674,8 +674,10 @@ func _auto_cast(hp_rate: float) -> void:
 				if _summons_alive(skill.id) > 0:
 					continue
 			"burst":
-				# A marking burst also opens on a lone monster that is still unmarked.
-				if crowd < 2 and not (marks and mobs_in_range(float(_ranked(skill).radius)).size() >= 1 and Mob.lacks_mark(target, fx, 2.0)):
+				# An area round the hero goes out once a foe stands inside it (the ring it
+				# strikes, _resolve_now: radius + 0.6), a lone boss or duel rival too, and
+				# never on empty air; the AI fighters keep the same rule (Rival._shape_score).
+				if mobs_in_range(float(_ranked(skill).radius) + 0.6).is_empty():
 					continue
 		# (Star skills are nukes first: their marks never hold them back.)
 		if marks and crowd < 3 and not skill.has("star") and not Mob.lacks_mark(target, fx, 2.0):

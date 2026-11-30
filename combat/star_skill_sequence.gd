@@ -213,6 +213,27 @@ func _launch(h: Hero, index: int, flight: float) -> void:
 	elif h._valid_target(target): point=target.hit_point()
 	StarSkillArt.launch(h,skill,point,flight)
 
+## The Priest's star skills heal the team on every beat (sanctified_chain only when it struck).
+const CASTER_HEALS := {"sanctified_chain": 0.12, "dawn_salvation": 0.10, "seraphic_judgment": 0.08}
+
+
+## What one cast of `skill` heals its caster in all (CASTER_HEALS x its beats): an AI
+## fighter casting the same skill heals the same (Rival._resolve, faithful).
+static func caster_heal(skill: Dictionary) -> float:
+	var per := float(CASTER_HEALS.get(String(skill.get("id", "")), 0.0))
+	if per <= 0.0:
+		return 0.0
+	var seq := StarSkillSequence.new()
+	seq.skill = skill
+	seq._plan()
+	var beats := 0
+	for e in seq.events:
+		if e.has("count"):
+			beats += 1
+	seq.free()
+	return per * float(beats)
+
+
 func _team_heal(h: Hero, fraction: float) -> void:
 	h._heal(fraction,false)
 	var bonus := 1.2 if StarProgression.has_full_set(Game.profile,"priest") else 1.0
@@ -316,6 +337,5 @@ func _hit(h: Hero, index: int, count: int) -> void:
 		h._deal(mob,damage,skill.color,skill.vfx,false,skill)
 	if area_hit: SkillFeel.area_done()
 	SkillFeel.beat_done()
-	if id=="sanctified_chain" and not victims.is_empty(): _team_heal(h,0.12)
-	if id=="dawn_salvation": _team_heal(h,0.10)
-	if id=="seraphic_judgment": _team_heal(h,0.08)
+	var heal:=float(CASTER_HEALS.get(id,0.0))
+	if heal>0.0 and (id!="sanctified_chain" or not victims.is_empty()): _team_heal(h,heal)

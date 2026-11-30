@@ -199,7 +199,10 @@ func setup_fighter(info: Dictionary, p_team: int, p_hero: Node3D, p_spawn: Vecto
 	war_scale = GuildWarData.damage_scale
 	announce_skills = false
 	_potions = 3
-	_dodge = clampf(float(rstats.get("dodge", 0.0)), 0.0, 0.18)
+	# Its sheet's dodge: a faithful fighter's (the player's own character) under the hero's
+	# cap (Rival.setup_rival); every other fighter's under 18%, the war's balance of world
+	# players against the hero (their generated sheets were tuned to that ceiling).
+	_dodge = clampf(float(rstats.get("dodge", 0.0)), 0.0, HeroStats.MAX_DODGE if faithful else 0.18)
 
 
 func _ready() -> void:
@@ -743,7 +746,7 @@ func take_hit(amount: int, crit: bool, _color := Color.WHITE, attacker: Node = n
 	if _dead or _frozen or under_guard():
 		dbg.guard += 1
 		return false
-	if randf() < _dodge:
+	if randf() < dodge_now():
 		dbg.dodged += 1
 		BattleVfx.floating_text(get_parent(), top_point(), "หลบ!", Color("9fe8ff"), 0.9)
 		return false
@@ -756,7 +759,7 @@ func take_hit(amount: int, crit: bool, _color := Color.WHITE, attacker: Node = n
 func take_damage(raw: float, attacker: Node = null) -> void:
 	if _dead or _frozen or under_guard():
 		return
-	if randf() < _dodge:
+	if randf() < dodge_now():
 		dbg.dodged += 1
 		BattleVfx.floating_text(get_parent(), top_point(), "หลบ!", Color("9fe8ff"), 0.9)
 		return
@@ -768,6 +771,7 @@ func take_damage(raw: float, attacker: Node = null) -> void:
 
 func _receive(amount: int, crit: bool, attacker: Node) -> bool:
 	var now := GameClock.msec() * 0.001
+	_since_hurt = 0.0
 	# Vulnerable (Mob.apply_vulnerable: the Bard's ★500 dance) before the guards.
 	amount = int(ceil(float(amount) * taken_mult()))
 	# กำแพงเหล็ก: a Defender in its party takes the edge off every blow.
@@ -1045,7 +1049,7 @@ func _cast(skill: Dictionary, target: Node3D) -> void:
 	var shape := String(skill.shape)
 	if shape in ["burst", "blast"] and is_instance_valid(target):
 		var at := target.global_position if shape == "blast" else global_position
-		var wait := maxf(float(skill.hit_delay) * (1.0 - haste()), lerpf(1.25, 0.65, difficulty))
+		var wait := area_wait(_ranked(skill))
 		_dangers.append({"center": Vector3(at.x, 0.0, at.z), "radius": float(skill.radius), "until": GameClock.msec() + int(wait * 1000.0) + 250, "team": team})
 		if _dangers.size() > 40:
 			_dangers = _dangers.filter(func(d): return GameClock.msec() <= int(d.until))

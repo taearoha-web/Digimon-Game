@@ -86,6 +86,20 @@ var faithful := false
 static var faithful_on := true
 ## Faithful: crit chance its running buffs add (BuffBook.stack of their "crit").
 var _buff_crit := 0.0
+## Faithful: dodge its running buffs add (BuffBook.stack of their "dodge"), on top of its
+## sheet's dodge and under the hero's cap (HeroStats.MAX_DODGE).
+var _buff_dodge := 0.0
+## Faithful: the classes whose full ★ armour set it wears (StarProgression.has_full_set),
+## so its set bonuses work as the hero's do (Hero._deal / _heal / take_damage / mp_cost).
+var _star_sets := {}
+## Faithful: seconds since it was last hurt (an attack or cast keeps it at most 1 s, as
+## the hero's _since_hurt): its regen and the emerald set read it.
+var _since_hurt := 0.0
+var _regen_hp := 0.0
+var _gem_regen_time := 0.0
+## Faithful archer's full set: every sixth blow on the same target hits harder (Hero._deal).
+var _combo_target := 0
+var _combo_count := 0
 ## What this fighter has dealt to players (HP taken off fighters and the hero) and cast, by skill id: the
 ## results and the measurements (tests/tools/alt_war_probe.gd).
 var dealt := 0
@@ -132,7 +146,18 @@ func setup_rival(info: Dictionary, p_home: Vector3, p_hero: Node3D, title: Strin
 	_speed = float(rstats.speed) * 0.6
 	_base_speed = _speed
 	mp = float(rstats.max_mp)
-	_dodge = lerpf(0.0, 0.18, difficulty)
+	# A faithful fighter dodges by its own sheet (DEX, passives), under the hero's cap, as
+	# the player does (Hero.take_damage reads stats.dodge). An ordinary duel rival's dodge
+	# is its rank's difficulty knob (none at the bottom ranks, 18% at the top), not a sheet:
+	# its generated profile was never balanced around DEX dodge.
+	if faithful:
+		_dodge = clampf(float(rstats.get("dodge", 0.0)), 0.0, HeroStats.MAX_DODGE)
+		_star_sets = {}
+		for cls in ["warrior", "archer", "assassin", "mage", "priest", "bard"]:
+			if StarProgression.has_full_set(_profile, cls):
+				_star_sets[cls] = true
+	else:
+		_dodge = lerpf(0.0, 0.18, difficulty)
 	_potions = int(round(lerpf(0.0, 3.0, difficulty)))
 	_strafe = 1.0 if randf() < 0.5 else -1.0
 	_usable_built = false
@@ -213,7 +238,36 @@ func _ranked(skill: Dictionary) -> Dictionary:
 ## A skill's MP cost and cooldown: by its star rank, haste and cooldown gems for a
 ## faithful fighter (Hero.mp_cost / cooldown_of), else as authored with the AI's slack.
 func skill_mp(skill: Dictionary) -> float:
-	return float(SkillRank.mp(skill, skill_rank(skill))) if faithful else float(skill.mp)
+	if not faithful:
+		return float(skill.mp)
+	if _full_set("mage"):
+		# The Mage's full star set: 12% off every cost (Hero.mp_cost).
+		return ceilf(float(skill.get("mp", 0)) * SkillRank.mp_scale(skill_rank(skill)) * 0.88)
+	return float(SkillRank.mp(skill, skill_rank(skill)))
+
+
+## Faithful: whether it wears the full ★ armour set of `cls` (its bonus works as the hero's).
+func _full_set(cls: String) -> bool:
+	return faithful and _star_sets.has(cls)
+
+
+## The dodge chance now: a faithful fighter's sheet plus its dodge buffs (hero's cap);
+## an ordinary AI's fixed value.
+func dodge_now() -> float:
+	return minf(_dodge + _buff_dodge, HeroStats.MAX_DODGE) if faithful else _dodge
+
+
+## A heal skill's strength: a faithful fighter heals in full, as the player's heals do;
+## an ordinary AI Priest at ClassData.ai_heal_mult (half, so a guild with healers stays beatable).
+func _heal_power() -> float:
+	return 1.0 if faithful else ClassData.ai_heal_mult(StringName(member["class"]))
+
+
+## The wind-up of an area skill (burst, blast): a faithful fighter's is its own (hit
+## delay less haste, as the hero's); an ordinary AI warns for longer the lower its rank.
+func area_wait(skill: Dictionary) -> float:
+	var delay := float(skill.hit_delay) * (1.0 - haste())
+	return delay if faithful else maxf(delay, lerpf(1.25, 0.65, difficulty))
 
 
 func skill_cd(skill: Dictionary) -> float:
@@ -231,7 +285,7 @@ func has_wings() -> bool:
 ## strongest whole and a quarter of the rest), not only the strongest one.
 func _restack_buffs() -> void:
 	var now := Time.get_ticks_msec()
-	var vals := {"atk": [], "def": [], "crit": []}
+	var vals := {"atk": [], "def": [], "crit": [], "dodge": []}
 	for entry in _buff_art.buffs:
 		if int(entry.get("until", 0)) > now:
 			for key in vals:
@@ -239,6 +293,7 @@ func _restack_buffs() -> void:
 	_atk_boost = 1.0 + BuffBook.stack(vals.atk)
 	_def_boost = 1.0 + BuffBook.stack(vals.def)
 	_buff_crit = BuffBook.stack(vals.crit)
+	_buff_dodge = BuffBook.stack(vals.dodge)
 	_sync_def()
 
 
@@ -349,7 +404,21 @@ func _weaken_now() -> float:
 ## The only place stats.def is written: base x its own buff x an armour crack.
 func _sync_def() -> void:
 	var cracked := _rshred if GameClock.msec() * 0.001 < _rshred_until else 0.0
-	stats["def"] = _base_def * _def_boost * (1.0 - cracked)
+	stats["def"] = _base_def * _def_boost * (1.0 - cracked) * _gem_def_mult()
+
+
+## Faithful: the gem sets that switch with HP, as the hero's (Hero.gem_atk_mult /
+## gem_def_mult): ruby ATK under Hero.FURY_HP, amethyst DEF under Hero.BULWARK_HP.
+func _gem_atk_mult() -> float:
+	if faithful and String(rstats.get("gem_set", "")) == "ruby" and hp > 0 and float(hp) / float(maxi(max_hp, 1)) < Hero.FURY_HP:
+		return 1.0 + HeroStats.GEM_SET_FURY
+	return 1.0
+
+
+func _gem_def_mult() -> float:
+	if faithful and String(rstats.get("gem_set", "")) == "amethyst" and hp > 0 and float(hp) / float(maxi(max_hp, 1)) < Hero.BULWARK_HP:
+		return 1.0 + HeroStats.GEM_SET_BULWARK
+	return 1.0
 
 
 ## Ends the marks once their time is up (and gives the DEF and the tag colour back).
@@ -382,13 +451,21 @@ func _clear_marks() -> void:
 func take_hit(amount: int, crit: bool, color := Color.WHITE, attacker: Node = null) -> bool:
 	if _dead or _frozen:
 		return false
-	if randf() < _dodge:
+	if randf() < dodge_now():
 		BattleVfx.floating_text(get_parent(), top_point(), "หลบ!", Color("9fe8ff"), 0.9)
 		return false
+	_since_hurt = 0.0
 	var amount_in := ClassRoles.guard(self, int(ceil(float(amount) * war_scale)))
-	# Its own ★301+ guard (rstats "guard", BuffBook.absorb's cap).
-	if float(rstats.get("guard", 0.0)) > 0.0:
-		amount_in = maxi(1, BuffBook.absorb([], amount_in, float(rstats.guard)))
+	# Its own ★301+ guard (rstats "guard", BuffBook.absorb's cap); a faithful fighter's
+	# shield and guard buffs too, as the hero's (Hero.take_damage: BuffBook.absorb of its
+	# buffs), and the Warrior's full star set's tenth off.
+	var own_guard := float(rstats.get("guard", 0.0))
+	if faithful:
+		amount_in = maxi(1, BuffBook.absorb(_buff_art.buffs, amount_in, own_guard))
+		if _full_set("warrior"):
+			amount_in = int(ceil(float(amount_in) * 0.9))
+	elif own_guard > 0.0:
+		amount_in = maxi(1, BuffBook.absorb([], amount_in, own_guard))
 	return super.take_hit(amount_in, crit, color, attacker)
 
 
@@ -498,7 +575,10 @@ func _tick(delta: float) -> void:
 	AscendBuffs.tick(self, delta)
 	_attack_timer = maxf(0.0, _attack_timer - delta)
 	_potion_cd = maxf(0.0, _potion_cd - delta)
-	mp = minf(float(rstats.max_mp), mp + float(rstats.max_mp) * 0.025 * delta)
+	if faithful:
+		_own_regen(delta)
+	else:
+		mp = minf(float(rstats.max_mp), mp + float(rstats.max_mp) * 0.025 * delta)
 	# The party roles' regen (it carries fractions, so a few steps a second give the same
 	# HP and MP) and the Bard's cooldown speed are looked up a few times a second.
 	_role_wait -= delta
@@ -534,6 +614,43 @@ func _flush_cooldowns() -> void:
 			cooldowns[id] = maxf(0.0, left - step)
 
 
+## Faithful: MP and HP come back as the hero's do (Hero._tick_timers). In the ranked duel
+## neither side may drink, so its regen is the hero's: MP 0.8%/s in a fight, 2%/s and HP
+## 0.6%/s once 4 s pass with no blow taken or swung. Elsewhere (the guild war) the hero
+## drinks MP potions from its bag and a fighter has none, so it keeps the AI's 2.5%/s.
+## Its emerald (HP) and sapphire (MP) gem sets tick on the hero's periods everywhere.
+func _own_regen(delta: float) -> void:
+	_since_hurt += delta
+	var max_mp := float(rstats.max_mp)
+	var calm := _since_hurt > 4.0
+	if Game.in_duel():
+		mp = minf(max_mp, mp + max_mp * (0.02 if calm else 0.008) * delta)
+		if calm and hp < max_hp and not _dead:
+			_regen_hp += float(max_hp) * 0.006 * delta
+			if _regen_hp >= 1.0:
+				hp = mini(max_hp, hp + int(_regen_hp))
+				_regen_hp -= float(int(_regen_hp))
+				if _bar:
+					_bar.set_ratio(float(hp) / float(max_hp))
+	else:
+		mp = minf(max_mp, mp + max_mp * 0.025 * delta)
+	var gem_set := String(rstats.get("gem_set", ""))
+	var period := Hero.EMERALD_PERIOD if gem_set == "emerald" else (Hero.SAPPHIRE_PERIOD if gem_set == "sapphire" else 0.0)
+	if period <= 0.0 or (gem_set == "emerald" and calm) or _dead:
+		_gem_regen_time = 0.0
+		return
+	_gem_regen_time += delta
+	if _gem_regen_time < period:
+		return
+	_gem_regen_time -= period
+	if gem_set == "emerald":
+		hp = mini(max_hp, hp + maxi(1, int(float(max_hp) * Hero.GEM_REGEN_SHARE)))
+		if _bar:
+			_bar.set_ratio(float(hp) / float(max_hp))
+	else:
+		mp = minf(max_mp, mp + float(maxi(1, int(max_mp * Hero.GEM_REGEN_SHARE))))
+
+
 ## AI players drink a potion once HP falls under half.
 const POTION_AT := 0.5
 
@@ -551,7 +668,9 @@ func _try_potion() -> bool:
 
 func _heal(fraction: float) -> void:
 	var before := hp
-	hp = mini(max_hp, hp + int(float(max_hp) * fraction))
+	# The Priest's full star set: its own heals give a fifth more (Hero._heal).
+	var own := fraction * (1.2 if _full_set("priest") else 1.0)
+	hp = mini(max_hp, hp + int(float(max_hp) * own))
 	_bar.set_ratio(float(hp) / float(max_hp))
 	if hp > before:
 		VfxKit.heal(get_parent(), global_position)
@@ -621,13 +740,18 @@ func _shape_score(skill: Dictionary, shape: String, distance: float, hp_ratio: f
 			return 9.0 + float(skill.get("mult", 1.0)) * 0.2
 		"self":
 			if fx.has("heal"):
-				return 10.0 if hp_ratio < 0.5 else 0.0
+				# A faithful fighter heals where the hero's auto does (Hero._auto_cast: under
+				# 55% HP, 75% for a heal that also buffs); an ordinary AI under half.
+				var heal_at := (0.75 if fx.has("buff") else 0.55) if faithful else 0.5
+				return 10.0 if hp_ratio < heal_at else 0.0
 			if fx.has("buff"):
 				if _buff_until > 0.0 or distance >= 16.0:
 					return 0.0
 				return _song_score(skill) if BuffBook.is_song_skill(skill) else 6.0
 			return 0.0
 		"burst":
+			# The hero's rule (Hero._auto_cast): an area round itself goes out once its foe
+			# stands inside the ring it strikes (radius + 0.6), never on empty air.
 			return 5.0 + float(skill.mult) if distance < float(skill.radius) + 0.6 else 0.0
 		"blast":
 			return 4.5 + float(skill.mult) if distance <= float(skill.get("range", 11.0)) else 0.0
@@ -643,13 +767,15 @@ func _cast(skill: Dictionary, target: Node3D) -> void:
 		cooldowns[skill.id] = skill_cd(skill)
 		casts[String(skill.id)] = int(casts.get(String(skill.id), 0)) + 1
 		AscendBuffs.roll_echo(self, skill, target)
+	_since_hurt = minf(_since_hurt, 1.0)
 	skill = _ranked(skill)
 	var shape := String(skill.shape)
 	var color: Color = skill.color
 	var delay := float(skill.hit_delay) * (1.0 - haste())
-	# Area attacks warn the target first; sharper rivals warn for less time.
+	# Area attacks warn the target first; sharper rivals warn for less time (a faithful
+	# fighter's wind-up is its own, as the hero's: area_wait).
 	if shape in ["burst", "blast"]:
-		delay = maxf(delay, lerpf(1.25, 0.65, difficulty))
+		delay = area_wait(skill)
 	var aim := target.global_position
 	aim.y = 0.0
 	if shape == "blast" and not skill.has("companion"):
@@ -717,12 +843,24 @@ func _resolve(skill: Dictionary, target: Node3D, aim: Vector3) -> void:
 	var landing_sound := SkillSound.landing(skill)
 	if landing_sound != &"":
 		AudioManager.play_sfx_at(center, landing_sound, -8.0)
+	# A Priest's star skills heal their caster as the hero's do (StarSkillSequence.CASTER_HEALS
+	# on every beat; Sanctified Chain only when it strikes).
+	if faithful and skill.has("star") and (alive or String(skill.id) != "sanctified_chain"):
+		var star_heal := StarSkillSequence.caster_heal(skill)
+		if star_heal > 0.0:
+			_heal(star_heal)
 	match shape:
 		"self":
 			if fx.has("heal"):
-				_heal(float(fx.heal) * ClassData.ai_heal_mult(StringName(member["class"])))
+				_heal(float(fx.heal) * _heal_power())
 			if fx.has("buff"):
 				var buff: Dictionary = fx.buff
+				if faithful:
+					# As the hero's cast (Hero._apply_self_fx): เบ่งเลือด grows with the INT its
+					# save spent, and the Bard's full star set rings its songs stronger.
+					buff = SkillRank.with_int_hp(skill, buff, int((_profile.get("attrs", {}) as Dictionary).get("int", 0)))
+					if BuffBook.is_song(buff) and _full_set("bard"):
+						buff = BuffBook.boost_song(buff, Hero.SONG_SET_BOOST)
 				## ★500 buffs (AscendBuffsB): a song under aria_of_eternity, aegis_of_eternity's guardian.
 				buff = AscendBuffsB.cast_buff(self, _buff_art.buffs, buff)
 				# A second buff adds to the first (the strongest of each counts), it does not
@@ -741,10 +879,12 @@ func _resolve(skill: Dictionary, target: Node3D, aim: Vector3) -> void:
 				AscendBuffsB.after_cast(self, display_buff)
 		"burst":
 			VfxKit.shockwave(field, global_position + Vector3(0, 0.15, 0), color, float(skill.radius) * 1.15)
+			# A faithful fighter's burst heal is in full, as the hero's (Hero._resolve_now).
 			if fx.has("heal"):
-				_heal(float(fx.heal) * 0.6 * ClassData.ai_heal_mult(StringName(member["class"])))
+				_heal(float(fx.heal) * (1.0 if faithful else 0.6) * _heal_power())
+			# Everyone within the ring, as the hero's burst (Hero: mobs_in_range(radius + 0.6)).
 			for victim in _victims():
-				if _flat_distance(victim.global_position) <= float(skill.radius) + 0.6 + 0.4:
+				if _flat_distance(victim.global_position) <= float(skill.radius) + 0.6:
 					_hit(victim, mult, color, fx)
 		"blast":
 			var spot := Vector3(aim.x, 0.0, aim.z)
@@ -752,20 +892,89 @@ func _resolve(skill: Dictionary, target: Node3D, aim: Vector3) -> void:
 			for victim in _victims():
 				if _flat_distance_from(victim.global_position, spot) <= float(skill.radius) + 0.4:
 					_hit(victim, mult, color, fx)
+		# Fan, chain and single resolve as the hero's do (Hero._resolve_now): the same
+		# victims, each hit at the hero's multiplier, so a lone target takes one fan shot or
+		# one chain link (not the AI's old hits x 0.55 / x 0.8 piled on it), and a crowd in
+		# reach is spread over like the hero spreads it.
+		"fan":
+			if alive:
+				_fan(skill, target, mult, color, fx)
+		"chain":
+			if alive:
+				_chain(skill, target, mult, color, fx)
 		_:
 			if not alive:
 				return
-			var total := mult
-			if shape == "fan":
-				total = mult * float(mini(int(skill.get("hits", 3)), 4)) * 0.55
-			elif shape == "chain":
-				total = mult * float(mini(int(skill.get("hits", 3)), 3)) * 0.8
-			if bool(skill.get("projectile", false)) or shape in ["fan", "chain"]:
-				_shoot_at(target, total, color, skill.vfx, fx)
+			if bool(skill.get("projectile", false)):
+				_shoot_at(target, mult, color, skill.vfx, fx)
 			else:
 				VfxKit.slash_arc(field, global_position + Vector3(sin(_yaw), 0, cos(_yaw)) * 1.2 + Vector3(0, 1.0, 0), _yaw, color, 3.0, -0.4)
 				if _flat_distance(target.global_position) <= float(skill.get("range", 3.0)) + 1.4:
-					_hit(target, total, color, fx)
+					_hit(target, mult, color, fx)
+					# A thrust runs on through the foes lined up behind (Pierce, as the hero's).
+					if skill.has("pierce"):
+						var spec: Dictionary = skill.pierce
+						for extra in Pierce.line_victims(_victims(), global_position, target.global_position, spec, target):
+							_hit(extra, mult * float(spec.get("k", 0.7)), color, fx)
+
+
+## A fan as the hero's (Hero._resolve_now "fan"): one shot at each foe within the skill's
+## range, the target first, up to its hits; a converging fan (the Dark Lord's ravens) sends
+## the shots left over to the target. Every shot at the full multiplier.
+func _fan(skill: Dictionary, target: Node3D, mult: float, color: Color, fx: Dictionary) -> void:
+	var reach := float(skill.get("range", 9.0))
+	var list: Array[Node3D] = []
+	for v in _victims():
+		if v != target and _alive(v) and _flat_distance(v.global_position) <= reach:
+			list.append(v)
+	list.sort_custom(func(a: Node3D, b: Node3D) -> bool: return _flat_distance(a.global_position) < _flat_distance(b.global_position))
+	list.push_front(target)
+	var count := int(skill.get("hits", 3))
+	var shots := count if bool(skill.get("converge", false)) else mini(count, list.size())
+	for i in shots:
+		_shoot_at(list[i] if i < list.size() else target, mult, color, skill.vfx, fx)
+
+
+## A chain as the hero's (Hero._resolve_now "chain"): the target, then the nearest foe not
+## yet struck within 7 m of the last one, up to its hits, each link 15% weaker than the one before.
+func _chain(skill: Dictionary, target: Node3D, mult: float, color: Color, fx: Dictionary) -> void:
+	var field := get_parent()
+	var from := global_position + Vector3(0, 1.3, 0)
+	var foes := _victims()
+	if skill.has("star"):
+		# A star chain (Sanctified Chain) lands as the hero's star sequence does
+		# (StarSkillSequence._hit): every foe within its radius of the target, nearest
+		# first, five at most, each at the full multiplier.
+		var spot := target.global_position
+		var radius := float(skill.get("radius", 3.0))
+		var near: Array[Node3D] = []
+		for v in foes:
+			if v != null and _alive(v) and _flat_distance_from(v.global_position, spot) <= radius + (float(v.body_radius()) if v.has_method("body_radius") else 0.5):
+				near.append(v)
+		near.sort_custom(func(a: Node3D, b: Node3D) -> bool: return a.global_position.distance_squared_to(spot) < b.global_position.distance_squared_to(spot))
+		for v in near.slice(0, 5):
+			SkillTableau.link(field, skill, from, v.global_position + Vector3(0, 1.1, 0))
+			_hit(v, mult, color, fx)
+		return
+	var struck: Array[Node3D] = []
+	var current: Node3D = target
+	for i in int(skill.get("hits", 3)):
+		if current == null or not _alive(current):
+			break
+		var at := current.global_position + Vector3(0, 1.1, 0)
+		SkillTableau.link(field, skill, from, at)
+		_hit(current, mult * pow(0.85, i), color, fx)
+		struck.append(current)
+		from = at
+		var next: Node3D = null
+		var best := 7.0
+		for other in foes:
+			if other != null and _alive(other) and not struck.has(other):
+				var d := (other.global_position - current.global_position).length()
+				if d < best:
+					best = d
+					next = other
+		current = next
 
 
 ## The hero, plus any of its summons.
@@ -782,10 +991,23 @@ func _hit(victim: Node3D, mult: float, color: Color, fx := {}) -> void:
 	# The party's roles (ClassRoles); ทะลวงเกราะ is applied where the victim takes the blow.
 	raw *= ClassRoles.outgoing(self, victim)
 	raw *= MuayThai.finisher(self, fx)
+	if faithful:
+		# Its save's ruby set and Archer star set, as the hero's (Hero.gem_atk_mult, Hero._deal).
+		raw *= _gem_atk_mult()
+		if _full_set("archer"):
+			if _combo_target != victim.get_instance_id():
+				_combo_target = victim.get_instance_id()
+				_combo_count = 0
+			_combo_count += 1
+			if _combo_count >= 6:
+				raw *= 1.25
+				_combo_count = 0
 	## ★500 buffs: zenith_hawkeye's readied shot / veil_of_eternity's hunt — a sure crit (AscendBuffs).
 	var sure := AscendBuffs.take_sure_crit(self, victim)
 	if sure >= 0.0 or randf() < float(rstats.crit) + ClassRoles.crit_bonus(self) + _buff_crit:
 		raw *= HeroStats.CRIT_DAMAGE + (float(rstats.get("crit_dmg", 0.0)) if faithful else 0.0) + maxf(sure, 0.0)
+		if _full_set("assassin"):
+			raw *= 1.1
 	VfxKit.impact(get_parent(), victim.global_position + Vector3(0, 1.1, 0), color if color != Color.WHITE else Color("fff0c0"), 0.9)
 	# With the war scale on, the hero is protected like every fighter: no single hit or combo
 	# takes more than BurstGuard allows, however many enemies strike at once.
@@ -799,6 +1021,8 @@ func _hit(victim: Node3D, mult: float, color: Color, fx := {}) -> void:
 	Mob.strike(victim, raw, self)
 	if victim is Rival or victim is Hero:
 		dealt += maxi(0, hp_before - _hp_of(victim))
+	if faithful:
+		_leech(hp_before - _hp_of(victim))
 	ClassRoles.after_hit(self, victim, hp_before - _hp_of(victim))
 	## ★500 buff: crown_of_dual_realms — the hit sets dark fire (AscendBuffsB).
 	AscendBuffsB.after_hit(self, _buff_art.buffs, victim, float(rstats.atk) * _atk_boost)
@@ -824,6 +1048,24 @@ func _hit(victim: Node3D, mult: float, color: Color, fx := {}) -> void:
 			victim.call("apply_" + key, float(fx[key][0]), float(fx[key][1]))
 
 
+## Faithful: its pearl gems heal it by their share of the HP its blows take (Hero._leech).
+var _leech_left := 0.0
+
+
+func _leech(taken: int) -> void:
+	var share := float(rstats.get("lifesteal", 0.0))
+	if share <= 0.0 or taken <= 0 or _dead:
+		return
+	_leech_left += float(taken) * share
+	if _leech_left < 1.0:
+		return
+	var gain := int(_leech_left)
+	_leech_left -= float(gain)
+	hp = mini(max_hp, hp + gain)
+	if _bar:
+		_bar.set_ratio(float(hp) / float(max_hp))
+
+
 func _shoot_at(victim: Node3D, mult: float, color: Color, vfx: StringName, fx := {}) -> void:
 	var field := get_parent()
 	var from := global_position + Vector3(0, 1.3, 0) + Vector3(sin(_yaw), 0, cos(_yaw)) * 0.6
@@ -845,6 +1087,7 @@ func _basic_attack(target: Node3D) -> void:
 	var attack: Dictionary = class_data.attack
 	## ★500 buff: aria_of_eternity — attack speed (AscendBuffsB.attack_rate).
 	_attack_timer = float(attack.interval) * ((1.0 - haste()) if faithful else lerpf(1.6, 1.0, difficulty)) / AscendBuffsB.attack_rate(_buff_art.buffs)
+	_since_hurt = minf(_since_hurt, 1.0)
 	var anims: Array = attack.anims
 	var clip: String = anims[_combo % anims.size()]
 	_combo += 1

@@ -30,3 +30,33 @@ static func victims(tree: SceneTree, from: Vector3, through: Vector3, spec: Dict
 			break
 		out.append(entry[1])
 	return out
+
+
+## The same line for an AI fighter's thrust (Rival): the extra foes among [param candidates]
+## (the hero, fighters, summons) on the line, nearest first, by the same rule as [method victims].
+static func line_victims(candidates: Array, from: Vector3, through: Vector3, spec: Dictionary, exclude: Node) -> Array[Node3D]:
+	var out: Array[Node3D] = []
+	var line := Vector3(through.x - from.x, 0.0, through.z - from.z)
+	if line.length() < 0.05:
+		return out
+	var dir := line.normalized()
+	var reach := float(spec.get("len", 6.0))
+	var width := float(spec.get("w", 1.3))
+	var found: Array = []
+	for node in candidates:
+		var foe := node as Node3D
+		if foe == null or foe == exclude or not is_instance_valid(foe) or (foe.has_method("is_dead") and foe.is_dead()):
+			continue
+		var rel := Vector3(foe.global_position.x - from.x, 0.0, foe.global_position.z - from.z)
+		var along := rel.dot(dir)
+		if along <= 0.0 or along > reach:
+			continue
+		var body := float(foe.body_radius()) if foe.has_method("body_radius") else 0.5
+		if absf(rel.cross(dir).y) <= width + body:
+			found.append([along, foe])
+	found.sort_custom(func(a, b): return a[0] < b[0])
+	for entry in found:
+		if out.size() >= int(spec.get("n", 2)):
+			break
+		out.append(entry[1])
+	return out
