@@ -1865,9 +1865,15 @@ static func trial_sheet(i: int, w: float) -> Dictionary:
 	return _profile(m, false)
 
 
-## The seeded roll of player i's try k (0..1): its name and the try's number alone.
+## The seeded roll of player i's try k (0..1): its name and the try's number alone. The
+## string hash of "trial|name|k" barely moved with k (one player rolled 0.656 at tries
+## 0-9 and 0.659 at 10-80, so a 5-14% chance never passed): the name's hash and k now
+## seed a RandomNumberGenerator (PCG mixes its seed), one independent, evenly spread
+## roll per try.
 static func _try_roll(i: int, k: int) -> float:
-	return float(hash("trial|%s|%d" % [entry(i).name, k]) % 1000000) / 1000000.0
+	var rng := RandomNumberGenerator.new()
+	rng.seed = hash("trial|" + String(entry(i).name)) ^ (k * 0x9E3779B97F4A7C15)
+	return rng.randf()
 
 
 ## Looks at player i's tries up to work w (each once): the work of its win, INF none yet.

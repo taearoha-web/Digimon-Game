@@ -10,7 +10,7 @@ extends Node
 ## MODE:
 ##   sheet                    both sheets against the log
 ##   skills                   both kits (shape, mult, cd, fx) as the hero has them
-##   duel HERO SEEDS [LIMIT]  HERO = priest | six: that one is the Hero on auto (the bar
+##   duel HERO SEEDS [LIMIT] [RIVAL]  HERO = priest | six (or probe_<class>): that one is the Hero on auto (the bar
 ##                            class_dps_probe.best_bar picks, see _bar), the other a faithful Rival
 ##                            (Game.alt_war_fighter's info), in the ranked arena (zone pvp,
 ##                            Rival.war_scale = GuildWarData.damage_scale), LIMIT s (90)
@@ -189,7 +189,7 @@ func _ready() -> void:
 		_:
 			await _boot()
 			if mode == "duel":
-				await _duels(args[1] if args.size() > 1 else "priest", int(args[2]) if args.size() > 2 else 5, float(args[3]) if args.size() > 3 else 90.0)
+				await _duels(args[1] if args.size() > 1 else "priest", int(args[2]) if args.size() > 2 else 5, float(args[3]) if args.size() > 3 else 90.0, args[4] if args.size() > 4 else "")
 			elif mode == "bardps":
 				await _bardps(args[1] if args.size() > 1 else "priest", float(args[2]) if args.size() > 2 else 60.0)
 			elif mode == "dummy":
@@ -347,8 +347,8 @@ static func colors_of(cls: StringName) -> Dictionary:
 
 
 
-func _duels(hero_who: String, seeds: int, limit: float) -> void:
-	var rival_who := "six" if hero_who == "priest" else "priest"
+func _duels(hero_who: String, seeds: int, limit: float, rival := "") -> void:
+	var rival_who := rival if rival != "" else ("six" if hero_who == "priest" else "priest")
 	var rows: Array = []
 	for i in seeds:
 		rows.append(await _duel(hero_who, rival_who, 1000 + i, limit))

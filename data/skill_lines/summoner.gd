@@ -12,12 +12,14 @@ extends RefCounted
 ## fourth pair tunes the star skills (★50-★300, the ★500 ultimate) apart from the
 ## Lv.76-100 kit. Uncapped class_dps_probe (single-target bursts on the bar, the lone
 ## dummy pinned), single/pack x M, before -> after:
-##   Lv.60 0.81/0.73 -> 0.95/0.86
-##   ★200 0.85/0.65 -> 0.87/1.16
-##   ★300 0.96/0.66 -> 0.97/1.13
-##   ★500 1.62/1.59 -> 1.52/2.17
+##   Lv.60 0.81/0.73 -> 0.90/0.83
+##   ★200 0.85/0.65 -> 0.80/0.99
+##   ★300 0.96/0.66 -> 0.91/0.94
+##   ★500 1.62/1.59 -> 1.11/1.44
 ## Before: [[3.0, 0.62], [1.0, 2.3], [1.1, 1.28]].
-const TUNE := [[3.0, 1.2], [1.5, 2.5], [1.6, 1.85], [0.95, 1.6]]
+## Lv.1-35 area 0.62 -> 1.05 for its Lv.60 pack: Lv.26 (snow) stands high on a pack for it
+## (1.10 / 1.47 x M, measured 30 Nov 2026), the cost of the Lv.60 band.
+const TUNE := [[3.0, 1.05], [1.5, 2.5], [1.6, 1.85], [0.85, 1.3]]
 
 ## The 8 lines in bar order, each its stage ids, first stage first. A line's id is
 ## its first stage's id: the bar slot and the skill's star rank are kept under it.

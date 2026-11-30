@@ -1530,6 +1530,13 @@ func _apply_self_fx(skill: Dictionary) -> void:
 
 # --- The Dark Lord's raven and Summon -----------------------------------------
 
+## The share of a player's DEF an "ignore_def" hit ignores (the Assassin's ★500 execute;
+## a monster's it ignores whole). Players live on DEF (a ★500 hero's ~60k lets about
+## 0.2% of a blow through, the war scale x6 on top): ignoring all of it landed the execute
+## at 220k+ from full HP, a one-shot even at a tenth of its multiplier (duel_probe,
+## probe_assassin vs the Muay Thai, 30 Nov 2026). 90% keeps it the heaviest blow of a duel.
+const EXECUTE_PVP_IGNORE := 0.9
+
 ## One raven strike: a share of the Lord's attack (the star set makes it hit harder).
 const RAVEN_MULT := 0.8
 ## Single mode strikes harder; a group strike lands this share on each of the pack.
@@ -1749,8 +1756,11 @@ func _deal_now(mob: Mob, mult: float, color: Color, vfx: StringName, melee: bool
 		if StarProgression.has_full_set(Game.profile,"assassin"):
 			raw *= 1.1
 	# ARMOUR PEN 100%: a hit marked "ignore_def" (the Assassin ★500 ประหารเลือดพร่อง,
-	# combat/ascend_ult/timeless_night_execution.gd) takes no mitigation from the mob's DEF.
-	var armour := 0.0 if bool(skill.get("ignore_def", false)) else ClassRoles.pierced(self, float(mob.stats.def))
+	# combat/ascend_ult/timeless_night_execution.gd) takes no mitigation from a monster's DEF;
+	# on a player (a Rival) it ignores EXECUTE_PVP_IGNORE of it.
+	var armour := ClassRoles.pierced(self, float(mob.stats.def))
+	if bool(skill.get("ignore_def", false)):
+		armour = armour * (1.0 - EXECUTE_PVP_IGNORE) if mob is Rival else 0.0
 	var amount := maxi(1, int(round(HeroStats.mitigate(raw, armour))))
 	if skill.has("star"):
 		pass # StarSkillSequence owns exactly one authored impact per contact beat.

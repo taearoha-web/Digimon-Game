@@ -12,13 +12,11 @@ extends RefCounted
 ## fourth pair tunes the star skills (★50-★300, the ★500 ultimate) apart from the
 ## Lv.76-100 kit. Uncapped class_dps_probe (single-target bursts on the bar, the lone
 ## dummy pinned), single/pack x M, before -> after:
-##   Lv.60 0.68/0.98 -> 0.71/0.82
-##   ★200 0.61/1.10 -> 0.73/0.78
-##   ★300 0.61/0.87 -> 0.81/0.61
-##   ★500 0.57/0.80 -> 0.52/0.58
+##   Lv.60 0.68/0.98 -> 0.76/0.81
+##   ★200 0.61/1.10 -> 0.73/0.83
+##   ★300 0.61/0.87 -> 0.82/0.69
+##   ★500 0.57/0.80 -> 0.85/0.75
 ## Before: [[1.64, 1.82], [2.0, 2.2], [2.9, 1.45]].
-## Pack at ★300 / ★500 stays low (0.58-0.61): its god skill is kept near the others per
-## cast (75 x 0.9 area) and its ★500 buff guards rather than strikes.
 const TUNE := [[2.0, 1.82], [2.4, 1.55], [3.0, 1.25], [2.9, 0.9]]
 
 ## The 8 lines in bar order, each its stage ids, first stage first. A line's id is

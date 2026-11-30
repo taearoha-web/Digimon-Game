@@ -49,7 +49,9 @@ const META_LIFE := &"ascend_life"
 const META_BASE_HP := &"ascend_base_hp"
 const TITAN_KIND := "titan"
 ## The Titan's skill multiplier (the summoner's ★300 legends are 16; it is a ★500 summon).
-const TITAN_MULT := 20.0
+## 20 -> 3 (30 Nov 2026 ★500 balance): the summoner stood at 1.52 / 2.17 x the damage
+## classes' median at ★500 (class_dps_probe), its Titan and summon boost a fifth of it.
+const TITAN_MULT := 3.0
 ## The Titan swings this often (s) and its slam strikes everything this close to its target.
 const TITAN_INTERVAL := 1.5
 const TITAN_SPLASH := 3.2

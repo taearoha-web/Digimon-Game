@@ -14,7 +14,8 @@ extends Node
 ## slash): x1 at full HP rising smoothly to x3 at LOW (30%) and below,
 ##     s = clamp((1 - hp) / (1 - LOW), 0, 1),  scale = 1 + 2 x s^2 (3 - 2 s)
 ## (x1.31 at 85%, x2 at 65%, x2.69 at 45%, x3 at 30% and under).
-## The slash ignores 100% of the foe's DEF: the hero's goes through Hero._deal with the
+## The slash ignores 100% of a monster's DEF and Hero.EXECUTE_PVP_IGNORE (90%) of a
+## player's (the hero, a Rival or guild fighter): the hero's goes through Hero._deal with the
 ## skill's "ignore_def" mark (no mitigation); an AI's raises its blow by exactly what the
 ## victim's own DEF would take off ((100 + DEF after pierce) / 100, HeroStats.mitigate), so
 ## it lands as if unarmoured too. Its effects (bleed, armour crack) follow the slash.
@@ -324,7 +325,11 @@ static func pierce_through(rival: Node, victim: Node) -> float:
 		defence = float(victim.call("effective_def"))
 	elif victim.get("stats") is Dictionary:
 		defence = float((victim.get("stats") as Dictionary).get("def", 0.0))
-	return (100.0 + maxf(ClassRoles.pierced(rival, defence), 0.0)) / 100.0
+	var armour := maxf(ClassRoles.pierced(rival, defence), 0.0)
+	# A player (the hero, another fighter) keeps 1 - Hero.EXECUTE_PVP_IGNORE of its DEF.
+	if victim is Hero or victim is Rival:
+		return (100.0 + armour) / (100.0 + armour * (1.0 - Hero.EXECUTE_PVP_IGNORE))
+	return (100.0 + armour) / 100.0
 
 
 static func _hp_share(node: Node3D) -> float:

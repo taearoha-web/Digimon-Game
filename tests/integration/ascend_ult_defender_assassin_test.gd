@@ -435,7 +435,9 @@ func _ai() -> void:
 	whole = float(skill.mult) * HeroStats.SKILL_POWER * SkillRank.power(rival.skill_rank(skill))
 	var through := Cut.pierce_through(rival, hero)
 	print("  AI cut: hero DEF %.0f, after the AI's pierce %.0f" % [hero.effective_def(), ClassRoles.pierced(rival, hero.effective_def())])
-	check(is_equal_approx(through, (100.0 + ClassRoles.pierced(rival, hero.effective_def())) / 100.0) and through > 1.5, "the AI's slash is raised past the hero's DEF (x%.2f)" % through)
+	# On a player the slash ignores Hero.EXECUTE_PVP_IGNORE (90%) of the DEF, not all of it.
+	var kept := ClassRoles.pierced(rival, hero.effective_def())
+	check(is_equal_approx(through, (100.0 + kept) / (100.0 + kept * (1.0 - Hero.EXECUTE_PVP_IGNORE))) and through > 1.5, "the AI's slash is raised past 90%% of the hero's DEF (x%.2f)" % through)
 	check(AscendUlt.rival_cast(rival, skill, hero.global_position, hero), "an AI fighter's cast plays the execution")
 	await _until_done(field, CUT)
 	check(rival.log.size() == 1 and rival.log[0].victim == hero, "one slash, on the hero only (%d)" % rival.log.size())

@@ -19,12 +19,14 @@ extends RefCounted
 ## fourth pair tunes the star skills (★50-★300, the ★500 ultimate) apart from the
 ## Lv.76-100 kit. Uncapped class_dps_probe (single-target bursts on the bar, the lone
 ## dummy pinned), single/pack x M, before -> after:
-##   Lv.60 1.26/1.14 -> 1.11/1.02
-##   ★200 0.39/1.29 -> 1.16/1.00
-##   ★300 0.43/1.49 -> 1.19/0.95
-##   ★500 1.42/2.52 -> 1.30/1.25
+##   Lv.60 1.26/1.14 -> 1.08/0.97
+##   ★200 0.39/1.29 -> 1.12/1.14
+##   ★300 0.43/1.49 -> 1.13/0.88
+##   ★500 1.42/2.52 -> 1.15/1.06
 ## Before: [[1.0, 1.15], [1.05, 0.82], [1.75, 0.9]].
-const TUNE := [[1.0, 1.15], [0.9, 0.76], [0.9, 1.55], [0.65, 0.75]]
+## Its Lv.76-100 area went 1.55 -> 1.3 after the ★200 run above (Muay King must stay under
+## Thunder Elbow per multiplier, flow_test): a pack a little lower than measured there.
+const TUNE := [[1.0, 1.15], [0.9, 0.76], [0.75, 1.3], [0.65, 0.75]]
 
 ## The 8 lines in bar order, each its stage ids, first stage first.
 const LINES := [

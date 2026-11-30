@@ -11,15 +11,15 @@ const GOD_STAR := 300
 ## tests/tools/class_dps_probe.tscn at ★300 / ★500 (30 Nov 2026) toward the role bands
 ## (see ClassData.TUNE), and never below what keeps the god skill the strongest
 ## multiplier of its class (star300_skills_test): the warrior's 39 stays over Celestial
-## Swordfall, the mage's 95 over Judgment Ray, the priest's 47 over Divine Judgment, the
-## defender's 75 over Judgment Shield, the Dark Lord's 80 over Raven Sovereign, the
+## Swordfall, the mage's 95 over Judgment Ray, the priest's 51 over Divine Judgment, the
+## defender's 115 over Judgment Shield, the Dark Lord's 80 over Raven Sovereign, the
 ## Muay Thai's 40 over Solar Knee Barrage. Before: warrior 50, lancer 50, mage 62,
 ## priest 50 (x its 3.4 band: 2-3x every other class per cast), summoner 50, defender 50,
 ## assassin 50, Dark Lord 92, bard 78, Muay Thai 90 (its Thotsakan form hit 5.7M per cast
 ## on the probe's dummy, 3-5x the other god skills).
 const GOD_MULT := {
-	&"warrior": 39.0, &"archer": 50.0, &"lancer": 40.0, &"mage": 95.0, &"priest": 47.0,
-	&"summoner": 45.0, &"defender": 75.0, &"assassin": 45.0, &"darklord": 80.0, &"bard": 80.0, &"muaythai": 40.0,
+	&"warrior": 39.0, &"archer": 50.0, &"lancer": 40.0, &"mage": 95.0, &"priest": 51.0,
+	&"summoner": 37.0, &"defender": 115.0, &"assassin": 45.0, &"darklord": 80.0, &"bard": 80.0, &"muaythai": 40.0,
 }
 ## Contact beats of a god-tier cast (StarSkillSequence): four waves and the finale.
 const GOD_BEATS := [0.0, 0.32, 0.64, 0.96, 1.5]

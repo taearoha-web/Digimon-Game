@@ -16,12 +16,12 @@ extends RefCounted
 ## fourth pair tunes the star skills (★50-★300, the ★500 ultimate) apart from the
 ## Lv.76-100 kit. Uncapped class_dps_probe (single-target bursts on the bar, the lone
 ## dummy pinned), single/pack x M, before -> after:
-##   Lv.60 0.57/0.69 -> 0.69/0.75
-##   ★200 0.50/0.46 -> 0.71/0.72
-##   ★300 0.45/0.29 -> 0.66/0.67
-##   ★500 0.50/0.51 -> 0.79/0.99
+##   Lv.60 0.57/0.69 -> 0.73/0.70
+##   ★200 0.50/0.46 -> 0.71/0.69
+##   ★300 0.45/0.29 -> 0.66/0.70
+##   ★500 0.50/0.51 -> 0.74/0.73
 ## Before: [[0.914, 0.632], [0.49, 0.82], [0.49, 0.413]].
-const TUNE := [[0.914, 0.632], [1.4, 0.78], [0.96, 0.78], [0.9, 0.78]]
+const TUNE := [[0.914, 0.632], [1.4, 0.78], [0.96, 0.78], [0.9, 0.7]]
 
 ## The 8 lines in bar order, each its stage ids, first stage first. A line's id is
 ## its first stage's id: the bar slot and the skill's star rank are kept under it.

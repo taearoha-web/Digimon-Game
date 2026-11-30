@@ -3,12 +3,12 @@ extends Node3D
 ## (AscendBuffsB), cast for real by the hero (StarSkillSequence) and on its party, and on
 ## the AI (a party companion, guild war fighters: Rival._resolve / _hit / _tick_status):
 ##   priest   แสงฟื้นต่อเนื่อง   party: 3% max HP every second, statuses cleansed every 5 s
-##   summoner พันธสัญญาไททัน    a Titan for 60 s (meta ascend_titan); every summon +40% ATK /
+##   summoner พันธสัญญาไททัน    a Titan for 60 s (meta ascend_titan); every summon +10% ATK /
 ##                              DEF / HP / speed; summons last 1.5x (old ones stretched)
 ##   defender ผู้พิทักษ์ทีม      party: the Defender takes 50% of a member's damage (its own
 ##                              DEF), party DEF +40%; the Defender regenerates 3% a second
-##   darklord เพลิงมืดเผาผลาญ   every hit: dark fire 5 s (burn + 15% more damage from all)
-##   bard     เสียงสะท้อน        its songs +50% and 2x as long; party attack / run speed +20%
+##   darklord เพลิงมืดเผาผลาญ   every hit: dark fire 5 s (burn + 5% more damage from all)
+##   bard     เสียงสะท้อน        its songs +10% and 2x as long; party attack / run speed +20%
 ##   godot --headless --path . res://tests/integration/ascend_buffs_b_test.tscn
 var failures := 0
 var checks := 0
@@ -38,17 +38,25 @@ func _ready() -> void:
 	get_tree().quit(0 if failures == 0 else 1)
 
 
+## A ★500 buff's mechanic number (AscendSkillData.BUFFS), so the mechanics are checked
+## against whatever the balance sets.
+static func _num(cls: StringName, key: String) -> float:
+	return float(AscendSkillData.BUFFS[cls][key])
+
+
 static func buff_skill(cls: StringName) -> Dictionary:
 	return ClassData.find_skill(cls, String(AscendSkillData.IDS[cls][1]))
 
 
 func _data() -> void:
+	# 30 Nov 2026 ★500 balance: summon boost 40% -> 10%, the Defender +55% ATK for itself,
+	# dark fire +15% -> +5% damage taken, the aria's songs +50% -> +10%.
 	var want := {
 		&"priest": ["แสงฟื้นต่อเนื่อง", {"regen": 0.03, "cleanse": 5.0}, ["3%", "ทุกวินาที", "ทุก 5 วิ"], true],
-		&"summoner": ["พันธสัญญาไททัน", {"titan": true, "summon_boost": 0.4, "summon_life": 1.5}, ["ไททัน", "+40%", "1.5 เท่า"], false],
-		&"defender": ["ผู้พิทักษ์ทีม", {"def": 0.4, "aegis": 0.5, "regen": 0.03}, ["50%", "+40%", "3%"], true],
-		&"darklord": ["เพลิงมืดเผาผลาญ", {"dark_fire": 5.0, "dark_fire_dps": 0.1, "dark_fire_vuln": 0.15}, ["5 วิ", "10%", "+15%"], false],
-		&"bard": ["เสียงสะท้อน", {"aspd": 0.2, "speed": 0.2, "song_boost": 0.5, "song_time": 2.0}, ["50%", "2 เท่า", "+20%"], true],
+		&"summoner": ["พันธสัญญาไททัน", {"titan": true, "summon_boost": 0.1, "summon_life": 1.5}, ["ไททัน", "+10%", "1.5 เท่า"], false],
+		&"defender": ["ผู้พิทักษ์ทีม", {"def": 0.4, "aegis": 0.5, "regen": 0.03, "atk": 0.55}, ["50%", "+40%", "3%", "+55%"], true],
+		&"darklord": ["เพลิงมืดเผาผลาญ", {"dark_fire": 5.0, "dark_fire_dps": 0.1, "dark_fire_vuln": 0.05}, ["5 วิ", "10%", "+5%"], false],
+		&"bard": ["เสียงสะท้อน", {"aspd": 0.2, "speed": 0.2, "song_boost": 0.1, "song_time": 2.0}, ["10%", "2 เท่า", "+20%"], true],
 	}
 	for cls in want:
 		var skill := buff_skill(cls)
@@ -314,9 +322,9 @@ func _summoner() -> void:
 	check(old.life > 120.0 + 60.0 - 3.0 and old.has_meta(AscendBuffsB.META_LIFE), "summoner: the summon out at the cast lasts 1.5x (%.1f s left)" % old.life)
 	var life_after := old.life
 	await _wait(0.4)
-	check(is_equal_approx(old.ascend_boost, 0.4), "summoner: the old summon is boosted +40%")
-	check(old.max_hp == int(round(old_max * 1.4)), "summoner: its max HP +40%% (%d -> %d)" % [old_max, old.max_hp])
-	check(absf(old._basic_raw() / old_raw - 1.4) < 0.01, "summoner: its ATK +40%")
+	check(is_equal_approx(old.ascend_boost, 0.1), "summoner: the old summon is boosted +10%")
+	check(old.max_hp == int(round(old_max * 1.1)), "summoner: its max HP +10%% (%d -> %d)" % [old_max, old.max_hp])
+	check(absf(old._basic_raw() / old_raw - 1.1) < 0.01, "summoner: its ATK +10%")
 	# Casting again stretches nobody twice.
 	hero._cast_until = 0
 	hero.cooldowns.clear()
@@ -345,7 +353,7 @@ func _summoner() -> void:
 	check(et is SummonMob and et.has_meta(AscendBuffsB.TITAN_META) and (et as SummonMob).visual is TitanVisual, "summoner AI: an enemy fighter calls a Titan (SummonMob)")
 	check(foe_pet.life > 120.0 + 60.0 - 3.0, "summoner AI: the enemy's summon lasts 1.5x (%.1f)" % foe_pet.life)
 	AscendBuffsB.sync_summon(foe_pet, enemy)
-	check(is_equal_approx(float(foe_pet.stats.def), pet_def * 1.4) and is_equal_approx(foe_pet._atk_scale, 1.4), "summoner AI: the enemy's summon gets +40% ATK / DEF")
+	check(is_equal_approx(float(foe_pet.stats.def), pet_def * (1.0 + _num(&"summoner", "summon_boost"))) and is_equal_approx(foe_pet._atk_scale, 1.0 + _num(&"summoner", "summon_boost")), "summoner AI: the enemy's summon gets the summon boost on ATK / DEF")
 	await _clear(field)
 
 
@@ -365,17 +373,17 @@ func _darklord() -> void:
 	hero._deal(mob, 1.0, Color.WHITE, &"slash", false)
 	check(absf(mob.dark_fire_left - 5.0) < 0.01, "darklord: a hit sets dark fire for 5 s")
 	check(mob.get_node_or_null("DarkFire") is AscendBuffsB.DarkFlame, "darklord: a dark-purple flame burns on it")
-	check(is_equal_approx(mob.taken_mult(), 1.15), "darklord: it takes +15% damage")
+	check(is_equal_approx(mob.taken_mult(), (1.0 + _num(&"darklord", "dark_fire_vuln"))), "darklord: it takes the dark fire's extra damage")
 	var hp0 := mob.hp
 	mob.take_hit(1000, false, Color.WHITE, null)
-	check(hp0 - mob.hp == 1150, "darklord: a hit from anyone else lands 15%% harder (%d)" % (hp0 - mob.hp))
+	check(absi(hp0 - mob.hp - int(round(1000.0 * (1.0 + _num(&"darklord", "dark_fire_vuln"))))) <= 1, "darklord: a hit from anyone else lands harder (%d)" % (hp0 - mob.hp))
 	mob.apply_vulnerable(0.2, 5.0)
-	check(is_equal_approx(mob.taken_mult(), 1.35), "darklord: dark fire adds to the dance's vulnerability (one multiplier)")
+	check(is_equal_approx(mob.taken_mult(), (1.0 + _num(&"darklord", "dark_fire_vuln")) + 0.2), "darklord: dark fire adds to the dance's vulnerability (one multiplier)")
 	mob._vuln = 0.0
 	hp0 = mob.hp
 	mob._tick_status(0.5)
 	var dps := HeroStats.burn_dps(float(hero.stats.atk), 0.1, float(mob.stats.def))
-	check(hp0 - mob.hp == maxi(1, int(dps * 0.5 * 1.15)), "darklord: dark fire burns 10%% ATK a second (%d a half-second)" % (hp0 - mob.hp))
+	check(hp0 - mob.hp == maxi(1, int(dps * 0.5 * (1.0 + _num(&"darklord", "dark_fire_vuln")))), "darklord: dark fire burns 10%% ATK a second (%d a half-second)" % (hp0 - mob.hp))
 	mob._tick_status(4.6)
 	check(mob.dark_fire_left == 0.0 and is_equal_approx(mob.taken_mult(), 1.0), "darklord: it ends after 5 s")
 	await get_tree().process_frame
@@ -395,11 +403,11 @@ func _darklord() -> void:
 	hero.refresh_stats()
 	hero.stats["dodge"] = 0.0
 	foe._hit(hero, 0.1, Color.WHITE)
-	check(is_equal_approx(AscendBuffsB.taken_mult(hero), 1.15) and hero.get_node_or_null("DarkFire") != null, "darklord AI: its hit sets dark fire on the hero (+15% taken, the flame)")
+	check(is_equal_approx(AscendBuffsB.taken_mult(hero), (1.0 + _num(&"darklord", "dark_fire_vuln"))) and hero.get_node_or_null("DarkFire") != null, "darklord AI: its hit sets dark fire on the hero (+15% taken, the flame)")
 	var mate := _fighter(field, &"warrior", GuildFighter.TEAM_ALLY, hero.global_position + Vector3(-2, 0, 0), hero, 42)
 	await get_tree().process_frame
 	foe._hit(mate, 0.1, Color.WHITE)
-	check(mate.dark_fire_left > 4.9 and mate.taken_mult() > 1.14, "darklord AI: and on an enemy fighter")
+	check(mate.dark_fire_left > 4.9 and mate.taken_mult() > (1.0 + _num(&"darklord", "dark_fire_vuln")) - 0.01, "darklord AI: and on an enemy fighter")
 	await _clear(field)
 
 
@@ -421,10 +429,10 @@ func _bard() -> void:
 	hero._apply_self_fx(hero._ranked(song))
 	var sung := _entry(hero._buffs, "valor_march")
 	var base := SkillRank.buff_value(song.fx.buff, "atk", Game.effective_rank(song))
-	check(is_equal_approx(float(sung.get("atk", 0.0)), base * 1.5), "bard: its song is 50%% stronger (ATK %.3f)" % float(sung.get("atk", 0.0)))
+	check(is_equal_approx(float(sung.get("atk", 0.0)), base * (1.0 + _num(&"bard", "song_boost"))), "bard: its song is stronger by the song boost (ATK %.3f)" % float(sung.get("atk", 0.0)))
 	check(is_equal_approx(float(sung.get("total", 0.0)), 120.0), "bard: and lasts twice as long (%.0f s)" % float(sung.get("total", 0.0)))
 	var heard := _entry(buddy._book.buffs, "valor_march")
-	check(is_equal_approx(float(heard.get("atk", 0.0)), base * 1.5) and is_equal_approx(float(heard.get("total", 0.0)), 120.0), "bard: the party hears the stronger, longer song")
+	check(is_equal_approx(float(heard.get("atk", 0.0)), base * (1.0 + _num(&"bard", "song_boost"))) and is_equal_approx(float(heard.get("total", 0.0)), 120.0), "bard: the party hears the stronger, longer song")
 	# The aria itself is no song: songs keep their slots.
 	check(BuffBook.songs_of(hero._buffs).size() == 1, "bard: the aria takes no song slot")
 	# The AI: a guild war Bard sings under its aria too; its mates swing and run faster.
@@ -435,9 +443,9 @@ func _bard() -> void:
 	check(is_equal_approx(AscendBuffsB.attack_rate(mate._buff_art.buffs), 1.2) and is_equal_approx(AscendBuffsB.run_rate(mate), 1.2), "bard AI: its mate swings and runs 20% faster")
 	caster._resolve(song, null, Vector3.ZERO)
 	var ai_song := _entry(caster._buff_art.buffs, "valor_march")
-	check(is_equal_approx(float(ai_song.get("atk", 0.0)), float(song.fx.buff.atk) * 1.5), "bard AI: its song is 50% stronger")
+	check(is_equal_approx(float(ai_song.get("atk", 0.0)), float(song.fx.buff.atk) * (1.0 + _num(&"bard", "song_boost"))), "bard AI: its song is stronger by the song boost")
 	var mate_song := _entry(mate._buff_art.buffs, "valor_march")
-	check(is_equal_approx(float(mate_song.get("atk", 0.0)), float(song.fx.buff.atk) * 1.5), "bard AI: its mate hears the stronger song")
+	check(is_equal_approx(float(mate_song.get("atk", 0.0)), float(song.fx.buff.atk) * (1.0 + _num(&"bard", "song_boost"))), "bard AI: its mate hears the stronger song")
 	# A swing's interval.
 	var attack: Dictionary = mate.class_data.attack
 	mate._basic_attack(caster)

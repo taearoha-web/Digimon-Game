@@ -174,9 +174,15 @@ func _skills() -> void:
 			check(String(s.name).length() > 0 and String(s.desc).contains("สกิลเทวาลัย"), "Thai name and description " + String(s.id))
 		# The ultimate: above the god skill in power, cost and cooldown, god-tier art.
 		check(StarSkillData.is_god(ult) and String(ult.shape) in ["blast", "burst"] and float(ult.radius) >= 10.0, "%s ultimate: a wide god-tier area" % cls)
-		check(float(ult.mult) > float(god_in_pool.mult) * 1.4, "%s ultimate %.1f above its god skill %.1f" % [cls, float(ult.mult), float(god_in_pool.mult)])
+		# Its multiplier is the god skill's x ult_power (ULT_POWER x the class's ULT_TUNE, the ★500
+		# balance lever: 1.0-2.3x the god skill since 30 Nov 2026, was "above 1.4x"), and it
+		# still tops the god skill and every other skill of the class (below).
+		# The assassin's execute ignores all DEF (AscendSkillData.ULT_TUNE): it alone may carry
+		# a smaller multiplier than its god skill.
+		var unarmoured := cls == &"assassin"
+		check(absf(float(ult.mult) - float(god_in_pool.mult) * AscendSkillData.ult_power(cls)) < 0.001 and (unarmoured or float(ult.mult) > float(god_in_pool.mult)), "%s ultimate %.1f above its god skill %.1f" % [cls, float(ult.mult), float(god_in_pool.mult)])
 		for skill in ClassData.pool(cls):
-			if skill.id != ult.id:
+			if skill.id != ult.id and not unarmoured:
 				check(float(ult.mult) > float(skill.mult), "%s ultimate stronger than %s" % [cls, skill.id])
 		check(int(ult.mp) > int(god.mp) and float(ult.cd) > float(god.cd), "%s ultimate costs more and waits longer" % cls)
 		check(GodSkillArt.handles(ult) and GodSkillArt.signature(String(ult.id)) != null and GodSkillArt.owns(ult), "%s ultimate has its god art" % cls)

@@ -62,11 +62,13 @@ static func buff_skill(cls: StringName) -> Dictionary:
 
 
 func _data() -> void:
+	# 30 Nov 2026 ★500 balance: the lancer +25% ATK beside its armour pierce, the mage 60% echo and +60% magic ATK,
+	# the archer's still shot +70% crit damage.
 	var want := {
 		&"warrior": [{"atk": 1.0, "drain": 0.03}, "โลหิตราชันเดือด", ["+100%", "3%", "HP 1"]],
-		&"archer": [{"still_shot": 0.5, "speed": 0.3}, "ลมหายใจนักล่า", ["1 วิ", "+50%", "+30%"]],
-		&"lancer": [{"armor_pen": 0.4}, "หอกทะลวงเกราะ", ["40%"]],
-		&"mage": [{"echo": 0.25}, "ร่ายซ้ำ", ["25%"]],
+		&"archer": [{"still_shot": 0.7, "speed": 0.3}, "ลมหายใจนักล่า", ["1 วิ", "+70%", "+30%"]],
+		&"lancer": [{"armor_pen": 0.4, "atk": 0.25}, "หอกทะลวงเกราะ", ["40%", "+25%"]],
+		&"mage": [{"echo": 0.6, "atk": 0.6}, "ร่ายซ้ำ", ["60%", "+60%"]],
 		&"assassin": [{"hunt": 10.0}, "ล่าต่อเนื่อง", ["10 เมตร", "0.3 วิ"]],
 	}
 	for cls in want:
@@ -240,9 +242,9 @@ func _archer() -> void:
 	hero._deal(mob, 1.0, Color.WHITE, &"slash", false)
 	hero._deal(mob, 1.0, Color.WHITE, &"slash", false)
 	check(mob.hits.size() == 2 and bool(mob.hits[0][1]) and not bool(mob.hits[1][1]), "archer hero: the readied hit crits, the next does not")
-	var want := hero.crit_mult() + 0.5
+	var want := hero.crit_mult() + float(AscendSkillData.BUFFS[&"archer"].still_shot)
 	var r := float(mob.hits[0][0]) / maxf(1.0, float(mob.hits[1][0]))
-	check(r > want * 0.82 and r < want * 1.2, "archer hero: crit damage +50%% (x%.2f, want ~x%.2f)" % [r, want])
+	check(r > want * 0.82 and r < want * 1.2, "archer hero: crit damage + the still shot (x%.2f, want ~x%.2f)" % [r, want])
 	await get_tree().process_frame
 	check(cue == null or not is_instance_valid(cue) or not cue.visible, "archer hero: the cue goes once fired")
 	_still(hero, 1.0)
