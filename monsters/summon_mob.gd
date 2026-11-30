@@ -104,7 +104,8 @@ func _ready() -> void:
 	var glow := ShaderMaterial.new()
 	glow.shader = Summon.SPIRIT_SHADER
 	glow.set_shader_parameter("color", (_kind.color as Color).lightened(0.15))
-	for node in visual.find_children("*", "MeshInstance3D", true, false):
+	## ★500 buff: covenant_of_beasts — the Titan's jade runes are its glow (no overlay).
+	for node in visual.find_children("*", "MeshInstance3D", true, false) if not (visual is TitanVisual) else []:
 		(node as MeshInstance3D).material_overlay = glow
 	SummonAura.attach(visual, _kind_id, _kind, rank)
 	get_tree().create_timer(0.45).timeout.connect(func():
@@ -324,5 +325,9 @@ func _expire() -> void:
 
 func _vanish() -> void:
 	var tween := create_tween()
-	tween.tween_property(visual, "scale", Vector3.ONE * 0.05, 0.35)
+	## ★500 buff: covenant_of_beasts — the Titan crumbles into the ground instead of shrinking.
+	if visual is TitanVisual:
+		tween.tween_interval((visual as TitanVisual).crumble())
+	else:
+		tween.tween_property(visual, "scale", Vector3.ONE * 0.05, 0.35)
 	tween.tween_callback(queue_free)

@@ -42,7 +42,7 @@ const KINDS := {
 	"elder_dragon": {"model": "flying/Dragon_Evolved", "height": 2.15, "hover": 0.8, "tint": Color(1.7, 1.4, 0.5), "ranged": true, "speed": 6.0, "range": 9.5, "color": Color("ffd84a")},
 	## ★500 buff: covenant_of_beasts — the Titan (AscendBuffsB.call_titan): a giant sculpted in code
 	## (TitanVisual), the summoner's for the buff's minute; it slams an area (AscendBuffsB.titan_slam).
-	"titan": {"legend": true, "titan": true, "model": "", "height": 4.6, "hover": 0.0, "tint": Color.WHITE, "ranged": false, "speed": 5.8, "range": 3.6, "color": Color("8af05a"), "name": "ไททันพันธสัญญา", "hp_share": 2.5},
+	"titan": {"legend": true, "titan": true, "model": "", "height": 6.4, "hover": 0.0, "tint": Color.WHITE, "ranged": false, "speed": 5.8, "range": 3.6, "color": Color("8af05a"), "name": "ไททันพันธสัญญา", "hp_share": 2.5},
 	"sword": {"proc": true, "real_sword": true, "hover": 1.7, "ranged": false, "speed": 9.0, "range": 1.6, "color": Color("e6f4ff")},
 }
 ## Health as a share of the summoner's: legends stand longer, but no summon outlasts a swarm.
@@ -203,6 +203,10 @@ func _spiritify() -> void:
 	for node in find_children("*", "MeshInstance3D", true, false):
 		if _blade and _blade.is_ancestor_of(node) and bool(_kind.get("real_sword", false)):
 			continue
+		## ★500 buff: covenant_of_beasts — the Titan's jade runes are its spirit glow (no
+		## overlay: a second draw of every mesh, and it washed out the stone).
+		if _visual is TitanVisual:
+			break
 		(node as MeshInstance3D).material_overlay = glow
 	SummonAura.attach(self, _kind_id, _kind, rank)
 	if is_fairy():
@@ -559,7 +563,12 @@ func _vanish() -> void:
 	BurstGuard.forget(get_instance_id())
 	VfxArt.motes(get_parent(), global_position + Vector3(0, 0.8, 0), _kind.color.lightened(0.3), "star", 10, 0.8, 1.6, 0.9)
 	var tween := create_tween()
-	tween.tween_property(self, "scale", Vector3.ONE * 0.05, 0.35)
+	## ★500 buff: covenant_of_beasts — the Titan crumbles into the ground instead of shrinking.
+	if _visual is TitanVisual:
+		_bar.visible = false
+		tween.tween_interval((_visual as TitanVisual).crumble())
+	else:
+		tween.tween_property(self, "scale", Vector3.ONE * 0.05, 0.35)
 	tween.tween_callback(queue_free)
 
 
