@@ -152,6 +152,24 @@ static func into(b: Dictionary, metal: Color, accent: Color, gem: Color, g: int)
 		StarGearArt._part(b, part[0], part[1], (part[2] as Vector3) * SIZE, (part[3] as Vector3) * SIZE, part[4], float(part[5]) > 0.0)
 
 
+## Sits a built pistol's grip in the fist of the hand holding it: [param hand] the hand bone's
+## root in the grip space (HeroVisual._hand_in_grip, written for a right hand), as the knuckle
+## dusters are fitted (HandWraps.fit): the grip moves to the closed fist's centre. The
+## barrel keeps its way (+X).
+static func fit(item: Node3D, hand: Vector3, left: bool, kaykit := false) -> void:
+	if hand == Vector3.ZERO:
+		return
+	var k := clampf(hand.length() / HandWraps.REF_HAND, 0.5, 3.0) * (HandWraps.KAYKIT_SIZE if kaykit else 1.0)
+	var fist := hand + (HandWraps.KAYKIT_FIST if kaykit else HandWraps.CHIBI_FIST) * k
+	# The left slot already sits in its fist along the barrel's axis (measured on every body):
+	# only its height and depth move.
+	if left:
+		fist.x = 0.0
+	# Every piece moves (merging leaves the mesh beside the emptied build node).
+	for child in item.get_children():
+		(child as Node3D).position = fist
+
+
 ## Every look of the ten tiers (icons, previews).
 static func all_looks() -> Array[String]:
 	var out: Array[String] = []

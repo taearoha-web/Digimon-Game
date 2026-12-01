@@ -490,13 +490,14 @@ static func _gun_hold(skeleton: Skeleton3D, local: Array[Transform3D], rig: Dict
 			target = shoulder + body * Vector3(out * 0.92, -0.12, 0.2) * arm_length
 			barrel = body * Vector3(out, -0.05, 0.25)
 		elif aims:
-			target = shoulder + body * Vector3(-out * 0.03, -0.14 + 0.08 * kick, 1.0 - 0.12 * kick) * arm_length
-			barrel = body * Vector3(-out * 0.04, 0.35 * kick, 1.0)
+			# At chest height, the arm out before its own shoulder (never across the face).
+			target = shoulder + body * Vector3(out * 0.06, -0.34 + 0.06 * kick, 0.92 - 0.1 * kick) * arm_length
+			barrel = body * Vector3(0.0, 0.3 * kick, 1.0)
 		else:
 			# The ready: low before the hips, a light bounce with the step.
-			target = shoulder + body * Vector3(out * 0.06, -0.62, 0.42) * arm_length
+			target = shoulder + body * Vector3(out * 0.04, -0.6, 0.5) * arm_length
 			target.y += sway * out * arm_length * (0.035 if moving else 0.01)
-			barrel = body * Vector3(out * 0.18, -0.3, 1.0)
+			barrel = body * Vector3(out * 0.06, -0.08, 1.0)
 		var x := barrel.normalized()
 		var z := x.cross(body * Vector3.UP).normalized()
 		var y := z.cross(x).normalized()

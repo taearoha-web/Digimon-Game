@@ -96,8 +96,16 @@ func _ready() -> void:
 			await get_tree().process_frame
 		if int(VfxBudget.counters().particles) > VfxBudget.particle_limit() - 120:
 			await get_tree().create_timer(3.5).timeout
-	# Anticipation: motes, a gathering ring, a charge light.
+	# Anticipation: motes, a gathering ring, a charge light. (The last casts' delayed rings
+	# land first, so they do not count as this wind-up's.)
+	await get_tree().create_timer(2.5).timeout
+	# (A skill without signature art of its own: a signature owns its whole wind-up.)
 	var sample := ClassData.find_skill(&"mage", "meteo")
+	if SkillSignature.owns(sample):
+		for s in ClassData.pool(&"mage"):
+			if not s.has("star") and not GodSkillArt.owns(s):
+				sample = s
+				break
 	SkillLayers.reset_crowd()
 	SkillLayers.anticipate(field, sample, Vector3.ZERO, 0.9, Vector3(3, 0, 0))
 	check(SkillLayers.last.emitters >= 2 and SkillLayers.last.rings == 1, "the wind-up gathers motes and a ring of light (%s)" % SkillLayers.last)

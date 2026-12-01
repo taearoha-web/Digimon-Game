@@ -132,7 +132,8 @@ func _guild_war() -> void:
 	if bare != null:
 		check(ClassRoles.guard(bare, 1000) == 1000, "war: a party without one takes it all")
 	# The hero is a Warrior: its party hits +8%, a fallen Warrior gives nothing.
-	check(is_equal_approx(ClassRoles.outgoing(hero, fighters[0]), 1.0 + 0.08 + (0.12 if ClassRoles.has(hero, &"assassin") and ClassRoles.hp_ratio(fighters[0]) < 0.35 else 0.0)), "war: the Warrior hero's party hits harder")
+	check(is_equal_approx(ClassRoles.outgoing(hero, fighters[0]), 1.0 + 0.08 + (0.12 if ClassRoles.has(hero, &"assassin") and ClassRoles.hp_ratio(fighters[0]) < 0.35 else 0.0)
+		+ (0.10 if ClassRoles.has(hero, &"gunslinger") and ClassRoles.hp_ratio(fighters[0]) > 0.8 else 0.0)), "war: the Warrior hero's party hits harder")
 	zone.queue_free()
 	await _frames(3)
 	ClassRoles.invalidate()

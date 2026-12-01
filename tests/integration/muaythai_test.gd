@@ -327,7 +327,7 @@ func _guild_war() -> void:
 			MuayThai.skill_fx(hero, lead, skill.fx)
 		else:
 			# An AI Muay Thai fighter of our guild throws it (body_throw: the stun lasts).
-			var ally: GuildFighter = m.allies[0]
+			var ally: GuildFighter = m.allies.filter(func(f): return f != m.ally_leader)[0]
 			ally.member["class"] = "muaythai"
 			ally.global_position = SiegeArena.ALTAR + Vector3(0, 0.3, 2.5)
 			ally._hit(lead, 0.01, Color.WHITE, ClassData.find_skill(MT, "body_throw").fx)

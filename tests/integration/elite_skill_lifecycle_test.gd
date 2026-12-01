@@ -21,7 +21,8 @@ func _ready() -> void:
 		for skill in ClassData.pool(family):
 			if skill.has("star"):
 				continue
-			if int(skill.level)>=80:
+			# The gunslinger's skills are all drawn by its own art (GunslingerSkillArt).
+			if int(skill.level)>=80 and not GunslingerSkillArt.owns(skill):
 				late+=1
 			if EliteSkillArt.handles(skill):
 				catalogue.append(skill)

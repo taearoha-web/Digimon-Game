@@ -44,6 +44,7 @@ const PALETTE_ELEMENT := {
 	"steel": "steel", "bloom": "petal", "fairy": "petal", "grove": "leaf", "earth": "earth",
 	"shadow": "shadow", "darkforce": "shadow", "nightblood": "shadow", "venom": "shadow",
 	"melody": "music", "dissonance": "music", "lament": "music",
+	"runeshot": "arcane", "muzzle": "spark", "chrono": "arcane",
 }
 ## Element -> the particle kinds of each layer (secondary: main, trailing).
 const ELEMENTS := {

@@ -24,6 +24,9 @@ func _ready() -> void:
 	var cam := Camera3D.new(); add_child(cam)
 	cam.fov = 34
 	cam.position = Vector3(0, 1.4, 4.6); cam.rotation_degrees = Vector3(-6, 0, 0)
+	# CLOSE (a fourth argument "close"): the hands and pistols up close.
+	if args.size() > 3 and args[3] == "close":
+		cam.position = Vector3(0, 1.1, 2.2)
 	var look := FaceKit.default_look(); look["gender"] = gender; look["body"] = body
 	for tier in [0, 3, 6, 9]:
 		var h := HeroVisual.new(); add_child(h); h.setup(cls, "", true, {"weapon": ItemData.generate(tier * 10 + 5, cls, rng, 2, "weapon")}, look)

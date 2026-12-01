@@ -1247,6 +1247,9 @@ func _hold(look: String, bone: String, plus := 0, offhand := false) -> void:
 	if kind == HandWraps.KIND:
 		# The dusters sit on this body's own fist: mirrored on the left, sized to the hand.
 		HandWraps.fit(item, _hand_in_grip(bone, pivot), bone.ends_with(".l"), not chibi)
+	elif kind == TwinPistols.KIND:
+		# The pistol's grip in this body's own fist (TwinPistols.fit).
+		TwinPistols.fit(item, _hand_in_grip(bone, pivot), bone.ends_with(".l"), not chibi)
 	if kind not in ["shield","book","tome"] and not offhand:
 		_emission_grip = pivot
 		_emission_bone = _skeleton.find_bone(bone)

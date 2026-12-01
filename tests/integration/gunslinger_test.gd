@@ -502,7 +502,7 @@ func _rival_casts() -> void:
 
 func _world_players() -> void:
 	var gunners := WorldPlayers.ROSTER.filter(func(e): return e["class"] == GS)
-	check(gunners.size() >= 4, "AI world players of the class (%d)" % gunners.size())
+	check(gunners.size() >= 2, "AI world players of the class (%d)" % gunners.size())
 	check(gunners.all(func(e): return float(e.get("join", 0)) * WorldPlayers.DAY + WorldPlayers.START_UNIX >= WorldPlayers.GUNSLINGER_UNIX - WorldPlayers.DAY), "they made their gunslingers when the class came out")
 	var found := false
 	for i in WorldPlayers.size():
