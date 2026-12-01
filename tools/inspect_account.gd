@@ -82,6 +82,23 @@ func _run() -> int:
 			JSON.stringify(para), int((profile.get("paragon", {}) as Dictionary).get("points", 0)), int(gb.get("set_gear", 0)),
 			String(profile.get("mount", "")), int((profile.get("mounts", {}) as Dictionary).get(String(profile.get("mount", "")), 0)) if profile.get("mounts") is Dictionary else 0,
 			" | ".join(names)])
+		# The Legendary Guild Wings: the slot's record of every season's holder, and the pairs it carries.
+		var lw: Variant = raw.get(LegendWings.KEY) if raw is Dictionary else null
+		var carried := PackedStringArray()
+		for list in [(profile.get("equip", {}) as Dictionary).values(), profile.get("inv", []), profile.get("storage", [])]:
+			if list is Array:
+				for piece in list:
+					if LegendWings.is_item(piece):
+						carried.append("week %d guild %s" % [int(piece.legend_week), GuildLeague.name_of(int(piece.legend_guild))])
+		var holds := PackedStringArray()
+		if lw is Dictionary and lw.get("hold") is Dictionary:
+			var weeks: Array = (lw.hold as Dictionary).keys()
+			weeks.sort_custom(func(a, b): return int(String(a)) < int(String(b)))
+			for wk in weeks:
+				var h: Variant = lw.hold[wk]
+				if h is Dictionary:
+					holds.append("week %s: guild %s -> %s (streak %d)" % [String(wk), GuildLeague.name_of(int(h.get("g", 0))), String(h.get("n", "")) if String(h.get("n", "")) != "" else "THIS SLOT", int(h.get("s", 1))])
+		print("LEGEND|slot %s|%s|carries %s|record %s" % [key, String(profile.get("name", "")), ", ".join(carried) if not carried.is_empty() else "-", " ; ".join(holds) if not holds.is_empty() else "-"])
 		# The maze (MazeWar.KEY): the character's own weekly kills and the champions its game saved.
 		var mz: Variant = raw.get(MazeWar.KEY) if raw is Dictionary else null
 		if mz is Dictionary:
