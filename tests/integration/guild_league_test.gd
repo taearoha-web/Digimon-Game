@@ -99,6 +99,16 @@ func _real_war(w: int, t: float) -> void:
 	var expected := 40 + 2 * GuildLeague.CAPTURE + GuildLeague.HOLD + 30 / GuildLeague.KILLS_PER_POINT
 	check(pts == expected and int(result.league) == expected, "a real round won with two captures and the castle: %d points (%d)" % [expected, pts])
 	check(GuildLeague.real_wars(w).size() == 1, "the round is kept in the season's record")
+	# The winner holding the castle: 10,000,000 gold, 20 pink and 20 chaos jewels; a win on
+	# points with no castle held: 10 pink and no chaos.
+	var pk := Game.jewel_count("pink")
+	var ch := Game.jewel_count("chaos")
+	var paid := Game.guildwar_finish(true, 3, 1, 0, 0, "Alpha", "Neverdie", [], true)
+	check(int(paid.gold) == 10000000 and Game.jewel_count("pink") == pk + 20 and Game.jewel_count("chaos") == ch + 20, "a castle-holding win pays 10,000,000 gold, 20 pink and 20 chaos jewels (%s)" % [paid.jewels])
+	pk = Game.jewel_count("pink")
+	ch = Game.jewel_count("chaos")
+	paid = Game.guildwar_finish(true, 3, 1, 0, 0, "Alpha", "Neverdie")
+	check(Game.jewel_count("pink") == pk + 10 and Game.jewel_count("chaos") == ch, "a win with no castle pays 10 pink and no chaos (%s)" % [paid.jewels])
 	var after := GuildLeague.table(w, GuildLeague.real_wars(w), t)
 	var gain := func(g: int) -> int:
 		var a := 0

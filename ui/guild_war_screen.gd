@@ -183,7 +183,7 @@ func _build_lobby() -> void:
 	left_scroll.add_child(left)
 	_schedule_panel(left, t)
 	_last_war(left)
-	var rules := UIUtil.label("• ลีกมี 4 กิลด์: Alpha · Neverdie · Titan · 3DLnw สงครามเปิดตามเวลาจริง วันละ 3 รอบ %s (เวลาไทย) รอบละ %d นาที ทุกรอบทั้ง 4 กิลด์ลงสนามเดียวกัน ชิงปราสาทพร้อมกัน แต้มตามอันดับ (1: 40 · 2: 25 · 3: 15 · 4: 10) + ครองปราสาท + ยึด + ล้ม รวมเป็นตารางรายสัปดาห์\n• แต่ละกิลด์ส่งสมาชิกที่เก่งที่สุด %d คน (เลเวล ดาว ชุดเทพและการตีบวก) ลงด้วยตัวละครจริงของแต่ละคน\n• สมัครรอบถัดไปได้จนถึง %d นาทีก่อนเริ่ม ถ้าอันดับในกิลด์ติด %d อันดับได้ลงสนามเป็นตัวจริง ไม่ติดก็กดชมการแข่งขันได้ เลือกเพื่อนเข้าปาร์ตี้ได้เฉพาะคนที่ติดตัวจริง\n• ไม่สมัครหรือมาไม่ทัน สงครามก็เริ่มตรงเวลา แพ้ชนะตามกำลังจริงของสองกิลด์ (ผลเหมือนกันทุกเครื่อง) — มาสายแต่สมัครไว้ยังเข้าได้จนจบรอบ\n• หลุดกลางสงคราม (แอปปิด เน็ตหลุด) กลับเข้ามาต่อได้ภายใน %d นาที ที่ปุ่มต่อสงครามเดิม\n• แต่ละกิลด์เริ่มที่ค่ายของตัวเองนอกปราสาท (4 ค่ายห่างจากทางขึ้นปราสาทเท่ากัน) ข้ามสะพานไปตีประตูปราสาท 3 ชั้น ชั้น 1 และ 2 มีประตูซ้ายและขวา พังบานไหนก็ผ่านได้ (ประตูที่พังแล้วไม่ต้องตีใหม่)\n• ปราสาทเป็นของกิลด์ที่ครองไว้ตอนจบรอบก่อน จนกว่าจะมีกิลด์อื่นยึดได้: ผู้ครองเริ่มในปราสาท เดินผ่านประตูของตัวเองได้ ตีประตูตัวเองไม่ได้ ออกมาป้องกันประตูและแท่น\n• แท่นยึดอยู่ชิดผนังท้ายห้องบัลลังก์ ประตูพังหมดแล้วบุกเข้าไปยึดได้เลย ไม่มีสวิตช์หรือบาเรียกั้น ฝ่ายป้องกันต้องล้มหรือไล่หัวหน้ากิลด์ที่ยืนบนแท่นลงมาเท่านั้น หัวหน้ากิลด์ AI บุกพร้อมทัพ ตามหลังแนวหน้าที่นำบุก\n• ยึดแท่นได้เฉพาะหัวหน้ากิลด์ (กิลด์เรา: %s) ยืนในวงสีเหลืองบนแท่นให้ครบ %d วินาที เวลาที่โหลดไว้ไม่หาย ล้มหรือโดนขัดแล้วกลับขึ้นแท่นนับต่อจากเดิม (ยึดได้แล้วเริ่มนับใหม่) · ยึดได้เมื่อไหร่ ทุกกิลด์อื่นถูกส่งกลับค่ายเริ่มใหม่ทั้งหมด กิลด์ที่ยึดได้อยู่ในปราสาทต่อ · กิลด์ที่ครองปราสาทตอนหมดเวลาได้อันดับ 1 ที่เหลือเรียงตามแต้ม (ล้ม / 5 + ยึด × 5 · ไม่มีใครครอง: ตามแต้ม เสมอ = ต่อเวลา)\n• ถูกล้มแล้วเกิดใหม่ที่ค่ายใน %d วินาที (ผู้ครองปราสาทเกิดในปราสาทหน้าประตูชั้น 3 จนกว่าประตูชั้น 3 จะแตก แล้วจึงเกิดที่ค่ายนอกปราสาท) · ดาเมจจริงตามพลังโจมตีและพลังป้องกัน ไม่มีเพดานต่อการโดน\n• เสบียง: ยาเลือดสงครามฟื้น HP 5,000 ครบ %d ขวดทุกครั้งที่เข้าสนาม (เหลือแล้วคืนกิลด์)\n• รางวัล: ชนะ เหรียญ 10,000,000 + เพชรชมพู 10 เม็ด + ขนนก 2 ขน + EXP · แพ้ เหรียญ 500,000 · ซ้อมรบกับกิลด์รับจ้างได้รางวัลเหมือนกันแต่ไม่นับคะแนนลีก" % [
+	var rules := UIUtil.label("• ลีกมี 4 กิลด์: Alpha · Neverdie · Titan · 3DLnw สงครามเปิดตามเวลาจริง วันละ 3 รอบ %s (เวลาไทย) รอบละ %d นาที ทุกรอบทั้ง 4 กิลด์ลงสนามเดียวกัน ชิงปราสาทพร้อมกัน แต้มตามอันดับ (1: 40 · 2: 25 · 3: 15 · 4: 10) + ครองปราสาท + ยึด + ล้ม รวมเป็นตารางรายสัปดาห์\n• แต่ละกิลด์ส่งสมาชิกที่เก่งที่สุด %d คน (เลเวล ดาว ชุดเทพและการตีบวก) ลงด้วยตัวละครจริงของแต่ละคน\n• สมัครรอบถัดไปได้จนถึง %d นาทีก่อนเริ่ม ถ้าอันดับในกิลด์ติด %d อันดับได้ลงสนามเป็นตัวจริง ไม่ติดก็กดชมการแข่งขันได้ เลือกเพื่อนเข้าปาร์ตี้ได้เฉพาะคนที่ติดตัวจริง\n• ไม่สมัครหรือมาไม่ทัน สงครามก็เริ่มตรงเวลา แพ้ชนะตามกำลังจริงของสองกิลด์ (ผลเหมือนกันทุกเครื่อง) — มาสายแต่สมัครไว้ยังเข้าได้จนจบรอบ\n• หลุดกลางสงคราม (แอปปิด เน็ตหลุด) กลับเข้ามาต่อได้ภายใน %d นาที ที่ปุ่มต่อสงครามเดิม\n• แต่ละกิลด์เริ่มที่ค่ายของตัวเองนอกปราสาท (4 ค่ายห่างจากทางขึ้นปราสาทเท่ากัน) ข้ามสะพานไปตีประตูปราสาท 3 ชั้น ชั้น 1 และ 2 มีประตูซ้ายและขวา พังบานไหนก็ผ่านได้ (ประตูที่พังแล้วไม่ต้องตีใหม่)\n• ปราสาทเป็นของกิลด์ที่ครองไว้ตอนจบรอบก่อน จนกว่าจะมีกิลด์อื่นยึดได้: ผู้ครองเริ่มในปราสาท เดินผ่านประตูของตัวเองได้ ตีประตูตัวเองไม่ได้ ออกมาป้องกันประตูและแท่น\n• แท่นยึดอยู่ชิดผนังท้ายห้องบัลลังก์ ประตูพังหมดแล้วบุกเข้าไปยึดได้เลย ไม่มีสวิตช์หรือบาเรียกั้น ฝ่ายป้องกันต้องล้มหรือไล่หัวหน้ากิลด์ที่ยืนบนแท่นลงมาเท่านั้น หัวหน้ากิลด์ AI บุกพร้อมทัพ ตามหลังแนวหน้าที่นำบุก\n• ยึดแท่นได้เฉพาะหัวหน้ากิลด์ (กิลด์เรา: %s) ยืนในวงสีเหลืองบนแท่นให้ครบ %d วินาที เวลาที่โหลดไว้ไม่หาย ล้มหรือโดนขัดแล้วกลับขึ้นแท่นนับต่อจากเดิม (ยึดได้แล้วเริ่มนับใหม่) · ยึดได้เมื่อไหร่ ทุกกิลด์อื่นถูกส่งกลับค่ายเริ่มใหม่ทั้งหมด กิลด์ที่ยึดได้อยู่ในปราสาทต่อ · กิลด์ที่ครองปราสาทตอนหมดเวลาได้อันดับ 1 ที่เหลือเรียงตามแต้ม (ล้ม / 5 + ยึด × 5 · ไม่มีใครครอง: ตามแต้ม เสมอ = ต่อเวลา)\n• ถูกล้มแล้วเกิดใหม่ที่ค่ายใน %d วินาที (ผู้ครองปราสาทเกิดในปราสาทหน้าประตูชั้น 3 จนกว่าประตูชั้น 3 จะแตก แล้วจึงเกิดที่ค่ายนอกปราสาท) · ดาเมจจริงตามพลังโจมตีและพลังป้องกัน ไม่มีเพดานต่อการโดน\n• เสบียง: ยาเลือดสงครามฟื้น HP 5,000 ครบ %d ขวดทุกครั้งที่เข้าสนาม (เหลือแล้วคืนกิลด์)\n• รางวัล: ชนะและครองปราสาท เหรียญ 10,000,000 + เพชรชมพู 20 เม็ด + เพชรชาออส 20 เม็ด + ขนนก 2 ขน + EXP · ชนะโดยไม่มีใครครองปราสาท (ตัดสินตามแต้ม) เหรียญ 10,000,000 + เพชรชมพู 10 เม็ด + ขนนก 2 ขน + EXP · แพ้ เหรียญ 500,000 · ซ้อมรบกับกิลด์รับจ้างได้รางวัลเหมือนกันแต่ไม่นับคะแนนลีก" % [
 		_slot_list(), int(GuildWarData.DURATION / 60.0), GuildWarData.GUILD_SIDE, GuildLeague.REGISTER_CLOSE / 60, GuildWarData.GUILD_SIDE, Game.GW_CKPT_LIFETIME / 60,
 		_our_leader_text(mine), int(GuildWarMatch.CAPTURE_TIME), int(GuildWarData.RESPAWN), GuildWarData.SUPPLY_COUNT], &"SmallLabel")
 	rules.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
@@ -466,18 +466,7 @@ func _build_result(result: Dictionary) -> void:
 	var rows: Array = result.get("rows", [])
 	var team_names: Array = result.get("team_names", [String(result.our_guild), String(result.their_guild)])
 	for team in team_names.size():
-		list.add_child(UIUtil.label(String(team_names[team]), &"BoldLabel"))
-		for r in rows:
-			if int(r.team) != team:
-				continue
-			var line := UIUtil.hbox(10)
-			var shown := "ตัวละครของคุณ" if int(r.grade) < 0 else (String(r.get("tag", "")) if String(r.get("tag", "")) != "" else GuildWarData.grade_label(int(r.grade)))
-			var name_label := UIUtil.label("%s  ·  %s" % [r.name, shown], &"SmallLabel")
-			name_label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-			name_label.add_theme_color_override("font_color", _side_color(String(team_names[team]), team))
-			line.add_child(name_label)
-			line.add_child(UIUtil.label("ล้ม %d   ถูกล้ม %d   ช่วย %d" % [int(r.kills), int(r.deaths), int(r.assists)], &"SmallLabel"))
-			list.add_child(line)
+		_result_team(list, String(team_names[team]), team, rows)
 	var buttons := UIUtil.hbox(16)
 	buttons.alignment = BoxContainer.ALIGNMENT_CENTER
 	column.add_child(buttons)
@@ -921,6 +910,66 @@ static func _our_leader_text(mine: int) -> String:
 
 ## A side's colour in the war's lists: its guild's own (Alpha gold, Neverdie rose, Titan
 ## blue, 3DLnw green) when `guild_name` names one of the four, else ally blue / enemy rose.
+## One guild's block of the result: a header in the guild's colour with the column titles,
+## then a striped row a fighter, most kills first: the name with a small grey note after it
+## (Lv / ★ or whose character), kills and deaths in their own columns. The hero's own row is lit gold.
+const RESULT_NUM_W := 150.0
+
+func _result_team(list: VBoxContainer, guild_name: String, team: int, rows: Array) -> void:
+	var color := _side_color(guild_name, team)
+	var mine: Array = rows.filter(func(r): return int(r.team) == team)
+	mine.sort_custom(func(a, b): return int(a.kills) > int(b.kills) or (int(a.kills) == int(b.kills) and int(a.deaths) < int(b.deaths)))
+	var head := UIUtil.hbox(0)
+	var title := UIUtil.label(guild_name, &"HeaderLabel")
+	title.add_theme_color_override("font_color", color)
+	title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	head.add_child(title)
+	head.add_child(_result_cell("ฆ่าได้", Color("c3cddc"), &"SmallLabel"))
+	head.add_child(_result_cell("ตาย", Color("c3cddc"), &"SmallLabel"))
+	list.add_child(head)
+	for n in mine.size():
+		var r: Dictionary = mine[n]
+		var me := int(r.grade) < 0
+		var row := PanelContainer.new()
+		var box := StyleBoxFlat.new()
+		box.bg_color = Color(1, 0.84, 0.3, 0.16) if me else (Color(1, 1, 1, 0.06) if n % 2 == 0 else Color(1, 1, 1, 0.0))
+		box.set_corner_radius_all(10)
+		box.content_margin_left = 14
+		box.content_margin_right = 4
+		box.content_margin_top = 4
+		box.content_margin_bottom = 4
+		row.add_theme_stylebox_override("panel", box)
+		var line := UIUtil.hbox(0)
+		row.add_child(line)
+		var names := UIUtil.hbox(12)
+		names.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		var name_label := UIUtil.label("คุณ" if me else String(r.name), &"BoldLabel")
+		name_label.add_theme_color_override("font_color", Color("ffd84a") if me else color.lerp(Color.WHITE, 0.35))
+		names.add_child(name_label)
+		var tag := String(r.get("tag", ""))
+		var sub := "ตัวละครของคุณ" if me else (tag if tag != "" and not String(r.name).contains(tag) else GuildWarData.grade_label(int(r.grade)))
+		if sub != "":
+			var sub_label := UIUtil.label(sub, &"SmallLabel")
+			sub_label.add_theme_color_override("font_color", Color("8d98aa"))
+			sub_label.add_theme_font_size_override("font_size", 18)
+			sub_label.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+			names.add_child(sub_label)
+		line.add_child(names)
+		line.add_child(_result_cell(str(int(r.kills)), Color("ffe08a") if int(r.kills) > 0 else Color("7d8798")))
+		line.add_child(_result_cell(str(int(r.deaths)), Color("ff9a8a") if int(r.deaths) > 0 else Color("7d8798")))
+		list.add_child(row)
+	list.add_child(UIUtil.spacer(false))
+
+
+static func _result_cell(text: String, color: Color, variation: StringName = &"BoldLabel") -> Label:
+	var cell := UIUtil.label(text, variation, HORIZONTAL_ALIGNMENT_CENTER)
+	cell.custom_minimum_size.x = RESULT_NUM_W
+	cell.add_theme_color_override("font_color", color)
+	if variation == &"BoldLabel":
+		cell.add_theme_font_size_override("font_size", 26)
+	return cell
+
+
 static func _side_color(guild_name: String, team: int) -> Color:
 	for g in WorldPlayers.GUILD_NAMES:
 		if String(WorldPlayers.GUILD_NAMES[g]) == guild_name.strip_edges():

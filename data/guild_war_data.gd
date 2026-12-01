@@ -518,6 +518,13 @@ static func gold_reward(won: bool) -> int:
 
 ## A win also pays forge jewels: 10 pink jewels and 2 feathers. A loss pays gold only.
 const WIN_JEWELS := {"pink": 10, "feather": 2}
+## The winner that holds the castle at the end is paid more: 20 pink and 20 chaos jewels
+## (and the feathers). A win with no castle held (decided on points) pays WIN_JEWELS.
+const CASTLE_JEWELS := {"pink": 20, "chaos": 20, "feather": 2}
+static func win_jewels(won: bool, castle_ours: bool) -> Dictionary:
+	if not won:
+		return {}
+	return CASTLE_JEWELS if castle_ours else WIN_JEWELS
 
 
 ## War rations: the hero starts every war with this many war potions (+5,000 HP each),

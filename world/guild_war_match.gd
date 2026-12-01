@@ -2508,7 +2508,7 @@ func _end() -> void:
 	for t in range(1, team_count()):
 		rivals.append(team_name(t))
 		best_rival = maxi(best_rival, score[t])
-	_result = Game.guildwar_finish(won, score[0], best_rival if team_count() > 2 else score[1], hero_kills, hero_deaths, ally_name, " / ".join(rivals), rows)
+	_result = Game.guildwar_finish(won, score[0], best_rival if team_count() > 2 else score[1], hero_kills, hero_deaths, ally_name, " / ".join(rivals), rows, castle_owner == GuildFighter.TEAM_ALLY)
 	_result["rows"] = rows
 	_result["overtime"] = overtime
 	_result["castle"] = team_name(castle_owner) if castle_owner >= 0 else ""
@@ -2689,7 +2689,7 @@ func _mirror_end(d: Dictionary) -> void:
 	for f in all_fighters():
 		if is_instance_valid(f):
 			rows.append({"name": f.rival_name, "class": String(f.member["class"]), "team": f.team, "kills": f.kills, "deaths": f.deaths, "assists": f.assists, "grade": f.grade, "tag": f.tag})
-	_result = Game.guildwar_finish(won, score[0], score[1], hero_kills, hero_deaths, ally_name, enemy_name, rows)
+	_result = Game.guildwar_finish(won, score[0], score[1], hero_kills, hero_deaths, ally_name, enemy_name, rows, bool(d.get("ours", false)))
 	_result["rows"] = rows
 	_result["overtime"] = overtime
 	_result["castle"] = String(d.get("castle", ""))

@@ -5069,10 +5069,11 @@ func guildwar_clear_checkpoint() -> void:
 	mark_dirty()
 
 
-## Ends a guild war: gold (and on a win EXP, pink jewels and feathers), the record in
+## Ends a guild war: gold (and on a win EXP, pink jewels and feathers; holding the castle
+## also chaos jewels and more pink: GuildWarData.win_jewels), the record in
 ## the flags, and the last war's scoreboard (`rows`: name, class, team, kills, deaths)
 ## in profile.gw_last for the war desk.
-func guildwar_finish(won: bool, score_us: int, score_them: int, kills: int, deaths: int, our_guild: String, their_guild: String, rows: Array = []) -> Dictionary:
+func guildwar_finish(won: bool, score_us: int, score_them: int, kills: int, deaths: int, our_guild: String, their_guild: String, rows: Array = [], castle_ours := false) -> Dictionary:
 	guildwar_clear_checkpoint()
 	guildwar_return_supply()
 	var level := int(profile.level)
@@ -5080,7 +5081,7 @@ func guildwar_finish(won: bool, score_us: int, score_them: int, kills: int, deat
 	var exp_gain := GuildWarData.exp_reward(level, won)
 	add_gold(gold)
 	add_exp(exp_gain)
-	var jewels: Dictionary = GuildWarData.WIN_JEWELS if won else {}
+	var jewels: Dictionary = GuildWarData.win_jewels(won, castle_ours)
 	for id in jewels:
 		give_or_store(ItemData.jewel(id, int(jewels[id])))
 	var board: Array = []
