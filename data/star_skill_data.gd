@@ -20,7 +20,7 @@ const GOD_STAR := 300
 const GOD_MULT := {
 	&"warrior": 39.0, &"archer": 50.0, &"lancer": 40.0, &"mage": 95.0, &"priest": 51.0,
 	&"summoner": 37.0, &"defender": 115.0, &"assassin": 45.0, &"darklord": 80.0, &"bard": 80.0, &"muaythai": 40.0,
-	&"gunslinger": 60.0,
+	&"gunslinger": 56.0,
 }
 ## Contact beats of a god-tier cast (StarSkillSequence): four waves and the finale.
 const GOD_BEATS := [0.0, 0.32, 0.64, 0.96, 1.5]
@@ -132,9 +132,9 @@ static func pool(cls: StringName) -> Array:
 			# The gunslinger: rune meteors on the target, six rounds on one foe (spending the
 			# chamber), the overdrive (fills the chamber), the aerial waltz and the god volley.
 			"rune_meteor_salvo": s.merge({"shape":"blast", "range":12.0, "radius":6.5, "mult":14.0, "gesture":"skyshot", "fx":{"slow":2.0}}, true)
-			"hexa_execution": s.merge({"shape":"single", "range":12.0, "mult":27.0, "gesture":"volley", "fx":{"shred":[0.2,6.0], "rune":0.05}}, true)
+			"hexa_execution": s.merge({"shape":"single", "range":12.0, "mult":20.0, "gesture":"volley", "fx":{"shred":[0.2,6.0], "rune":0.04}}, true)
 			"chamber_overdrive": s.merge({"shape":"self", "mult":0.0, "gesture":"weave", "radius":8.0, "anim":"Cheer", "fx":{"load":6, "buff":{"atk":0.45, "crit":0.12, "speed":0.1, "secs":60.0}}}, true)
-			"sky_gun_waltz": s.merge({"shape":"blast", "requires_wings":true, "hit_delay":1.4, "radius":7.5, "mult":36.0, "gesture":"raise", "fx":{"stun":1.5}}, true)
+			"sky_gun_waltz": s.merge({"shape":"blast", "requires_wings":true, "hit_delay":1.4, "radius":7.5, "mult":30.0, "gesture":"raise", "fx":{"stun":1.5}}, true)
 			"eclipse_sovereign": s.merge({"shape":"summon","gesture":"channel","mult":22.0,"summon":{"kind":"poseidon","count":1,"secs":120.0}},true)
 			# Three Realms Fist's burn is the old 0.45 ATK/s scaled with its multiplier (56.7 ->
 			# 21: GOD_MULT 90 -> 40 and the Muay Thai star pair), so ThotsakanForm's 14 s of

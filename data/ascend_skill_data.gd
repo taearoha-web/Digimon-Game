@@ -32,7 +32,7 @@ const ULT_POWER := 1.45
 ## ★500 hero from full HP).
 const ULT_TUNE := {
 	&"mage": 0.85, &"lancer": 1.0, &"archer": 1.3, &"warrior": 1.3, &"summoner": 0.7, &"muaythai": 0.8, &"darklord": 0.7,
-	&"priest": 0.7, &"bard": 0.7, &"defender": 0.75, &"assassin": 0.26, &"gunslinger": 1.0,
+	&"priest": 0.7, &"bard": 0.7, &"defender": 0.75, &"assassin": 0.26, &"gunslinger": 0.7,
 }
 const ULT_MP := 420
 const ULT_CD := 90.0
@@ -114,7 +114,7 @@ const ULT_FX := {
 	&"darklord": {"own_fx": true, "blood_price": 0.2, "pact_leech": [0.2, 10.0]},
 	&"bard": {"own_fx": true, "stun": 3.0, "dance_taken": 0.2},
 	&"muaythai": {"stun": 2.0, "burn": [0.5, 6.0], "combo_power": 0.025},
-	&"gunslinger": {"own_fx": true, "stun": 2.0, "shred": [0.25, 8.0], "rune": 0.04},
+	&"gunslinger": {"own_fx": true, "stun": 2.0, "shred": [0.25, 8.0], "rune": 0.02},
 }
 ## Ultimates that land as ONE blow at the end instead of their god skill's four waves and
 ## finale (GOD_BEATS): the whole multiplier (the waves' and the finale's shares together,
@@ -169,7 +169,7 @@ const BUFFS := {
 	&"bard": {"aspd": 0.2, "speed": 0.2, "song_boost": 0.1, "song_time": 2.0, "party": ["aspd", "speed"], "grow": {"song_boost": 0.0, "song_time": 0.0}},
 	&"muaythai": {"atk": 0.5, "crit": 0.25, "speed": 0.2, "guard": 0.22, "hit_heal": 0.1, "self_only": true},
 	## ★500 buff: eternal_chamber — the Rune Chamber never runs dry, basic shots fire twin (RuneChamber).
-	&"gunslinger": {"rune_eternal": 1.0, "twin_shot": 0.5, "atk": 0.3, "speed": 0.15, "self_only": true, "grow": {"rune_eternal": 0.0, "twin_shot": 0.0}},
+	&"gunslinger": {"rune_eternal": 1.0, "twin_shot": 0.1, "atk": 0.0, "speed": 0.15, "self_only": true, "grow": {"rune_eternal": 0.0, "twin_shot": 0.0}},
 }
 ## The buff's wind-up gesture and clip, per class (the star buffs' own).
 const BUFF_LOOK := {

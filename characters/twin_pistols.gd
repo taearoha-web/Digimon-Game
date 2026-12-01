@@ -77,12 +77,53 @@ static func grade(look: String) -> int:
 	return 0 if tier < 3 else (1 if tier < 6 else (2 if tier < 9 else 3))
 
 
-static func _p(root: Node3D, mesh: Mesh, color: Color, pos: Vector3, size: Vector3, rot := Vector3.ZERO, glow := 0.0) -> void:
-	var opts := {}
-	if glow > 0.0:
-		opts["emission"] = glow
-	var mi := MeshKit.part(root, mesh, MeshKit.toon(color, opts), pos, size, rot)
-	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+static func _add(out: Array, mesh: Mesh, color: Color, pos: Vector3, size: Vector3, rot := Vector3.ZERO, light := 0.0) -> void:
+	out.append([mesh, color, pos, size, rot, light])
+
+
+## The pieces of one pistol: [mesh, colour, position, size, rotation (degrees), glow]
+## (pre-scale, real pistol size), for [param g] its grade (0 plain .. 3 the top weapons).
+static func parts(metal: Color, accent: Color, gem: Color, glow: float, g: int) -> Array:
+	var out := []
+	var dark := metal.darkened(0.45)
+	# Grip: a curved handle down and a little back from the frame, capped at its butt.
+	_add(out, MeshKit.box(), accent, Vector3(-0.012, -0.012, 0.0), Vector3(0.05, 0.15, 0.042), Vector3(0, 0, -14))
+	_add(out, MeshKit.box(), accent.darkened(0.25), Vector3(-0.004, -0.012, 0.0), Vector3(0.036, 0.13, 0.046), Vector3(0, 0, -14))
+	_add(out, MeshKit.sphere_low(), metal, Vector3(-0.03, -0.09, 0.0), Vector3(0.06, 0.03, 0.05))
+	# Frame over the hand, hammer at its back, trigger and guard in front of the grip.
+	_add(out, MeshKit.box(), metal, Vector3(0.03, 0.085, 0.0), Vector3(0.16, 0.055, 0.04))
+	_add(out, MeshKit.box(), dark, Vector3(-0.045, 0.11, 0.0), Vector3(0.025, 0.05, 0.02), Vector3(0, 0, 25))
+	_add(out, MeshKit.torus(), metal, Vector3(0.045, 0.035, 0.0), Vector3(0.08, 0.06, 0.08), Vector3(90, 0, 0))
+	_add(out, MeshKit.box(), dark, Vector3(0.04, 0.045, 0.0), Vector3(0.008, 0.03, 0.01), Vector3(0, 0, -10))
+	# The six-chamber cylinder (along the barrel, X), its chambers lit with rune light.
+	_add(out, MeshKit.cylinder(), metal.lightened(0.08), Vector3(0.07, 0.1, 0.0), Vector3(0.085, 0.075, 0.085), Vector3(0, 0, 90))
+	for k in 6:
+		var a := TAU * float(k) / 6.0
+		_add(out, MeshKit.sphere_low(), gem, Vector3(0.11, 0.1 + cos(a) * 0.026, sin(a) * 0.026), Vector3(0.016, 0.016, 0.016), Vector3.ZERO, 1.2 + glow)
+	# The barrel: long and octagonal-ish (a cylinder of 14 sides), a rib and the front sight.
+	var length := 0.24 + 0.012 * float(g)
+	_add(out, MeshKit.cylinder(), metal, Vector3(0.12 + length * 0.5, 0.1, 0.0), Vector3(0.042, length, 0.042), Vector3(0, 0, 90))
+	_add(out, MeshKit.box(), metal.darkened(0.15), Vector3(0.12 + length * 0.5, 0.124, 0.0), Vector3(length, 0.012, 0.016))
+	_add(out, MeshKit.box(), gem if g >= 1 else dark, Vector3(0.11 + length, 0.132, 0.0), Vector3(0.014, 0.018, 0.008), Vector3.ZERO, glow if g >= 1 else 0.0)
+	# The muzzle crown.
+	_add(out, MeshKit.cylinder(), accent if g >= 2 else metal.lightened(0.15), Vector3(0.12 + length, 0.1, 0.0), Vector3(0.056, 0.022, 0.056), Vector3(0, 0, 90))
+	_add(out, MeshKit.cylinder(), Color(0.05, 0.06, 0.08), Vector3(0.125 + length, 0.1, 0.0), Vector3(0.026, 0.012, 0.026), Vector3(0, 0, 90))
+	if g >= 1:
+		# A rune gem set in the frame.
+		_add(out, MeshKit.sphere_low(), gem, Vector3(0.0, 0.085, 0.022), Vector3(0.03, 0.03, 0.016), Vector3.ZERO, 1.2 + glow)
+		_add(out, MeshKit.sphere_low(), gem, Vector3(0.0, 0.085, -0.022), Vector3(0.03, 0.03, 0.016), Vector3.ZERO, 1.2 + glow)
+	if g >= 2:
+		# Glowing rune inlays down both sides of the barrel.
+		for side in [1.0, -1.0]:
+			_add(out, MeshKit.box(), gem, Vector3(0.12 + length * 0.5, 0.1, side * 0.022), Vector3(length * 0.8, 0.008, 0.004), Vector3.ZERO, 1.4 + glow)
+		_add(out, MeshKit.torus(), accent, Vector3(0.02, -0.04, 0.0), Vector3(0.05, 0.05, 0.05), Vector3(0, 0, 90))
+	if g >= 3:
+		# The top weapons: a glyph ring round the barrel and a winged muzzle crown.
+		_add(out, MeshKit.torus(), gem, Vector3(0.12 + length * 0.62, 0.1, 0.0), Vector3(0.1, 0.1, 0.1), Vector3(0, 0, 90), 1.6 + glow)
+		for side in [1.0, -1.0]:
+			_add(out, MeshKit.prism(), accent, Vector3(0.1 + length, 0.12, side * 0.03), Vector3(0.05, 0.07, 0.008), Vector3(side * 25.0, 0, -60))
+		_add(out, MeshKit.sphere_low(), gem, Vector3(-0.03, -0.1, 0.0), Vector3(0.03, 0.03, 0.03), Vector3.ZERO, 1.6 + glow)
+	return out
 
 
 ## One pistol of [param look] (the same look in both hands).
@@ -94,51 +135,21 @@ static func build(look: String) -> Node3D:
 	root.scale = Vector3.ONE * SIZE
 	top.add_child(root)
 	var p := palette(look)
-	var metal: Color = p[0]
-	var accent: Color = p[1]
-	var gem: Color = p[2]
-	var glow: float = p[3]
-	var g := grade(look)
-	var dark := metal.darkened(0.45)
-	# Grip: a curved handle down and a little back from the frame, capped at its butt.
-	_p(root, MeshKit.box(), accent, Vector3(-0.012, -0.012, 0.0), Vector3(0.05, 0.15, 0.042), Vector3(0, 0, -14))
-	_p(root, MeshKit.box(), accent.darkened(0.25), Vector3(-0.004, -0.012, 0.0), Vector3(0.036, 0.13, 0.046), Vector3(0, 0, -14))
-	_p(root, MeshKit.sphere_low(), metal, Vector3(-0.03, -0.09, 0.0), Vector3(0.06, 0.03, 0.05))
-	# Frame over the hand, hammer at its back, trigger and guard in front of the grip.
-	_p(root, MeshKit.box(), metal, Vector3(0.03, 0.085, 0.0), Vector3(0.16, 0.055, 0.04))
-	_p(root, MeshKit.box(), dark, Vector3(-0.045, 0.11, 0.0), Vector3(0.025, 0.05, 0.02), Vector3(0, 0, 25))
-	_p(root, MeshKit.torus(), metal, Vector3(0.045, 0.035, 0.0), Vector3(0.08, 0.06, 0.08), Vector3(90, 0, 0))
-	_p(root, MeshKit.box(), dark, Vector3(0.04, 0.045, 0.0), Vector3(0.008, 0.03, 0.01), Vector3(0, 0, -10))
-	# The six-chamber cylinder (along the barrel, X), its chambers lit with rune light.
-	_p(root, MeshKit.cylinder(), metal.lightened(0.08), Vector3(0.07, 0.1, 0.0), Vector3(0.085, 0.075, 0.085), Vector3(0, 0, 90))
-	for k in 6:
-		var a := TAU * float(k) / 6.0
-		_p(root, MeshKit.sphere_low(), gem, Vector3(0.11, 0.1 + cos(a) * 0.026, sin(a) * 0.026), Vector3(0.016, 0.016, 0.016), Vector3.ZERO, 1.2 + glow)
-	# The barrel: long and octagonal-ish (a cylinder of 14 sides), a rib and the front sight.
-	var length := 0.24 + 0.012 * float(g)
-	_p(root, MeshKit.cylinder(), metal, Vector3(0.12 + length * 0.5, 0.1, 0.0), Vector3(0.042, length, 0.042), Vector3(0, 0, 90))
-	_p(root, MeshKit.box(), metal.darkened(0.15), Vector3(0.12 + length * 0.5, 0.124, 0.0), Vector3(length, 0.012, 0.016))
-	_p(root, MeshKit.box(), gem if g >= 1 else dark, Vector3(0.11 + length, 0.132, 0.0), Vector3(0.014, 0.018, 0.008), Vector3.ZERO, glow if g >= 1 else 0.0)
-	# The muzzle crown.
-	_p(root, MeshKit.cylinder(), accent if g >= 2 else metal.lightened(0.15), Vector3(0.12 + length, 0.1, 0.0), Vector3(0.056, 0.022, 0.056), Vector3(0, 0, 90))
-	_p(root, MeshKit.cylinder(), Color(0.05, 0.06, 0.08), Vector3(0.125 + length, 0.1, 0.0), Vector3(0.026, 0.012, 0.026), Vector3(0, 0, 90))
-	if g >= 1:
-		# A rune gem set in the frame.
-		_p(root, MeshKit.sphere_low(), gem, Vector3(0.0, 0.085, 0.022), Vector3(0.03, 0.03, 0.016), Vector3.ZERO, 1.2 + glow)
-		_p(root, MeshKit.sphere_low(), gem, Vector3(0.0, 0.085, -0.022), Vector3(0.03, 0.03, 0.016), Vector3.ZERO, 1.2 + glow)
-	if g >= 2:
-		# Glowing rune inlays down both sides of the barrel.
-		for side in [1.0, -1.0]:
-			_p(root, MeshKit.box(), gem, Vector3(0.12 + length * 0.5, 0.1, side * 0.022), Vector3(length * 0.8, 0.008, 0.004), Vector3.ZERO, 1.4 + glow)
-		_p(root, MeshKit.torus(), accent, Vector3(0.02, -0.04, 0.0), Vector3(0.05, 0.05, 0.05), Vector3(0, 0, 90))
-	if g >= 3:
-		# The top weapons: a glyph ring round the barrel and a winged muzzle crown.
-		_p(root, MeshKit.torus(), gem, Vector3(0.12 + length * 0.62, 0.1, 0.0), Vector3(0.1, 0.1, 0.1), Vector3(0, 0, 90), 1.6 + glow)
-		for side in [1.0, -1.0]:
-			_p(root, MeshKit.prism(), accent, Vector3(0.1 + length, 0.12, side * 0.03), Vector3(0.05, 0.07, 0.008), Vector3(side * 25.0, 0, -60))
-		_p(root, MeshKit.sphere_low(), gem, Vector3(-0.03, -0.1, 0.0), Vector3(0.03, 0.03, 0.03), Vector3.ZERO, 1.6 + glow)
+	for part in parts(p[0], p[1], p[2], p[3], grade(look)):
+		var opts := {}
+		if float(part[5]) > 0.0:
+			opts["emission"] = float(part[5])
+		var mi := MeshKit.part(root, part[0], MeshKit.toon(part[1], opts), part[2], part[3], part[4])
+		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	MeshMerge.merge(top, "pistol|" + look)
 	return top
+
+
+## The pistol's pieces into a StarGearArt builder (its solid and glow surfaces), at the held
+## size: the Dragon God's pistols (DragonGearArt) coil their dragon round them.
+static func into(b: Dictionary, metal: Color, accent: Color, gem: Color, g: int) -> void:
+	for part in parts(metal, accent, gem, 1.0, g):
+		StarGearArt._part(b, part[0], part[1], (part[2] as Vector3) * SIZE, (part[3] as Vector3) * SIZE, part[4], float(part[5]) > 0.0)
 
 
 ## Every look of the ten tiers (icons, previews).

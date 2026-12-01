@@ -1137,7 +1137,9 @@ func _basic_attack() -> void:
 	var mob_ref: WeakRef = weakref(target)
 	var delay := float(attack.hit_delay)
 	var color: Color = attack.get("color", Color.WHITE)
-	AudioManager.play_sfx(&"hit_physical" if not bool(attack.projectile) else &"hit_special", -6.0)
+	# The gunslinger's pistol crack plays as the shot leaves (SkillSound.gun_shot).
+	if Game.class_id() != RuneChamber.CLASS:
+		AudioManager.play_sfx(&"hit_physical" if not bool(attack.projectile) else &"hit_special", -6.0)
 	if bool(attack.projectile):
 		get_tree().create_timer(delay).timeout.connect(func():
 			var mob: Mob = mob_ref.get_ref() as Mob
@@ -1151,7 +1153,9 @@ func _basic_attack() -> void:
 				VfxKit.arrow(field, color, from, to, flight)
 			elif Game.class_id() == RuneChamber.CLASS:
 				# The gunslinger: left and right pistols in turn, a rune round loaded each shot.
-				flight = GunslingerSkillArt.basic_shot(field, self, global_position, _facing, to, RuneChamber.next_side(self), RuneChamber.basic_mult(self) > 1.0)
+				var side := RuneChamber.next_side(self)
+				flight = GunslingerSkillArt.basic_shot(field, self, global_position, _facing, to, side, RuneChamber.basic_mult(self) > 1.0)
+				SkillSound.gun_shot(self, side, true)
 				RuneChamber.on_basic(self)
 				basic *= RuneChamber.basic_mult(self)
 			else:

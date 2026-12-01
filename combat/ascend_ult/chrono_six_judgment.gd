@@ -85,7 +85,8 @@ func _begin(who: Node3D, data: Dictionary, aim: Vector3, target: Node3D, hero_si
 		(who as Hero)._face(Kit.flat(_marks[0].global_position - who.global_position), 1.0, 60.0)
 	if shown:
 		Kit.with_room(by_hero, _draw_marks)
-	Kit.sound(by_hero, who.global_position, SkillSound.star_beat(0), -3.0)
+	# Time stops: the clock ticks (the bullet-time sound's first beats).
+	Kit.sound(by_hero, who.global_position, &"gun_reload", -6.0)
 	if by_hero:
 		BattleVfx.floating_text(_field, who.global_position + Vector3.UP * 3.2, String(data.get("name", "")), TIME.c_mid, 1.0)
 
@@ -158,11 +159,13 @@ func _shot(index: int) -> void:
 	if shown:
 		Kit.with_room(by_hero, func(): _draw_shot(from, at, live, foe, index))
 	# The first round carries bullet time's freeze to every mark.
+	# Every round its own crack, the pistols alternating (SkillSound.gun_shot).
+	SkillSound.gun_shot(caster, 1.0 if index % 2 == 0 else -1.0, by_hero)
 	_blow(foe, SHOT, {"stun": STUN} if index == 0 else {})
 	for other in live:
 		if other != foe and Kit.valid(caster, by_hero, other):
 			_blow(other, RICOCHET, {"stun": STUN} if index == 0 else {})
-	Kit.sound(by_hero, foe.global_position, SkillSound.star_beat(1), -8.0)
+	Kit.sound(by_hero, foe.global_position, &"gun_ricochet" if live.size() > 1 else &"", -10.0)
 
 
 func _finale() -> void:
@@ -172,7 +175,7 @@ func _finale() -> void:
 	for foe in live:
 		if Kit.valid(caster, by_hero, foe):
 			_blow(foe, FINALE, {"shred": SHRED})
-	Kit.sound(by_hero, caster.global_position, SkillSound.star_beat(0), -3.0)
+	Kit.sound(by_hero, caster.global_position, &"gun_execute", -3.0)
 
 
 func _end() -> void:

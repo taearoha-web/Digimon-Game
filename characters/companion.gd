@@ -767,7 +767,9 @@ func _shoot(mob: Mob, mult: float, color: Color, vfx: StringName, skill: Variant
 	elif String(member["class"]) == "archer":
 		VfxKit.arrow(field, color, from, to, flight)
 	elif StringName(member["class"]) == RuneChamber.CLASS:
-		flight = GunslingerSkillArt.basic_shot(field, self, global_position, _facing, to, RuneChamber.next_side(self), RuneChamber.basic_mult(self) > 1.0)
+		var side := RuneChamber.next_side(self)
+		flight = GunslingerSkillArt.basic_shot(field, self, global_position, _facing, to, side, RuneChamber.basic_mult(self) > 1.0)
+		SkillSound.gun_shot(self, side, false)
 	else:
 		VfxKit.projectile(field, color, from, to, flight, 0.35, VfxKit.variant_for(vfx))
 	var mob_ref: WeakRef = weakref(mob)

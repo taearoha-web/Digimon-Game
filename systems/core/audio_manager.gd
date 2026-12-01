@@ -154,8 +154,10 @@ func play_ambient(ambient_id: StringName, volume_db := -12.0) -> void:
 	_ambient.play()
 
 
-func play_sfx(sfx_id: StringName, volume_db := 0.0, pitch_variation := 0.06) -> void:
-	_play_from_pool(_sfx_pool, SFX_DIR, sfx_id, volume_db, pitch_variation)
+## [param pitch]: the voice's base pitch (the gunslinger's left and right pistols sit a
+## little apart), the random variation on top of it.
+func play_sfx(sfx_id: StringName, volume_db := 0.0, pitch_variation := 0.06, pitch := 1.0) -> void:
+	_play_from_pool(_sfx_pool, SFX_DIR, sfx_id, volume_db, pitch_variation, pitch)
 
 
 ## A sound from somewhere on the field (an AI fighter's skill or potion): softer with
@@ -170,7 +172,7 @@ var _near_last := {}
 var near_skipped := 0
 
 
-func play_sfx_at(position: Vector3, sfx_id: StringName, volume_db := 0.0) -> void:
+func play_sfx_at(position: Vector3, sfx_id: StringName, volume_db := 0.0, pitch := 1.0) -> void:
 	if sfx_id == &"":
 		return
 	var camera := get_viewport().get_camera_3d() if is_inside_tree() else null
@@ -180,7 +182,7 @@ func play_sfx_at(position: Vector3, sfx_id: StringName, volume_db := 0.0) -> voi
 		near_skipped += 1
 		return
 	_near_last[sfx_id] = now
-	play_sfx(sfx_id, volume_db - HEAR_FADE_DB * distance / HEAR_RADIUS)
+	play_sfx(sfx_id, volume_db - HEAR_FADE_DB * distance / HEAR_RADIUS, 0.06, pitch)
 
 
 func play_ui(sfx_id: StringName, volume_db := 0.0) -> void:
@@ -191,7 +193,7 @@ func has_sound(sfx_id: StringName) -> bool:
 	return _get_stream(SFX_DIR, sfx_id) != null
 
 
-func _play_from_pool(pool: Array[AudioStreamPlayer], dir: String, sfx_id: StringName, volume_db: float, pitch_variation: float) -> void:
+func _play_from_pool(pool: Array[AudioStreamPlayer], dir: String, sfx_id: StringName, volume_db: float, pitch_variation: float, pitch := 1.0) -> void:
 	if sfx_id == &"":
 		return
 	if mixer_stalled():
@@ -208,7 +210,7 @@ func _play_from_pool(pool: Array[AudioStreamPlayer], dir: String, sfx_id: String
 		player = pool[0] # Steal the oldest voice.
 	player.stream = stream
 	player.volume_db = volume_db
-	player.pitch_scale = 1.0 + randf_range(-pitch_variation, pitch_variation)
+	player.pitch_scale = pitch + randf_range(-pitch_variation, pitch_variation)
 	sound_play_requests += 1
 	player.play()
 

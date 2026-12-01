@@ -463,12 +463,12 @@ func _visuals() -> void:
 			var held := hero.find_children("Held_dragon_*", "", true, false)
 			# (The Assassin's twin dagger shares the main one's node name: counted once here.
 			# The Muay Thai fighter's knuckle dusters are worn on both fists, the left one "_l".)
-			var want_held := 2 if c in ["warrior", "priest", "summoner", "muaythai"] else 1
+			var want_held := 2 if c in ["warrior", "priest", "summoner", "muaythai", "gunslinger"] else 1
 			check(held.size() == want_held, "q%d %s holds the dragon weapon%s (%d)" % [quality, c, " and its off-hand" if want_held == 2 else "", held.size()])
 			var aura := hero.find_child("SetAura", true, false)
 			check(quality == 0 or (aura != null and String(aura.get_meta("set_aura", "")) == c), "q%d %s: the set aura stays with the dragon weapon in place" % [quality, c])
 			var breaths := hero.find_children("DragonBreath", "", true, false).size()
-			check(breaths == (0 if quality == 0 else (2 if c in ["assassin", "muaythai"] else 1)), "q%d %s: breath shells in the hand: %d" % [quality, c, breaths])
+			check(breaths == (0 if quality == 0 else (2 if c in ["assassin", "muaythai", "gunslinger"] else 1)), "q%d %s: breath shells in the hand: %d" % [quality, c, breaths])
 			var wing := hero.find_child("Wings_dragon_" + c, true, false) as DragonWingArt
 			check(wing != null, "q%d %s wears the dragon wings" % [quality, c])
 			if wing != null:
@@ -498,7 +498,7 @@ func _visuals() -> void:
 				else:
 					var mat := right.get_surface_override_material(0) as ShaderMaterial if right != null else null
 					check(mat != null and mat.shader == DragonWingArt.SHADER and is_equal_approx(float(mat.get_shader_parameter("motion")), 0.0 if quality == 0 else 1.0), "q%d %s: the wing shader %s" % [quality, c, "holds still" if quality == 0 else "sways"])
-					check((wing.find_child("DragonCape", true, false) != null) == (c == "darklord"), "q%d %s: %s" % [quality, c, "the Dragon Emperor's cape" if c == "darklord" else "wings, no cape"])
+					check((wing.find_child("DragonCape", true, false) != null) == (c in ["darklord", "gunslinger"]), "q%d %s: %s" % [quality, c, "the Dragon Emperor's cape" if c in ["darklord", "gunslinger"] else "wings, no cape"])
 					# The poses HeroVisual asks for.
 					var open: Transform3D = right.transform
 					hero.set_wing_mode(HeroVisual.WING_FOLD, true)

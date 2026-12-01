@@ -121,6 +121,13 @@ func _registration() -> void:
 	check(ClassData.find_skill(GS, "ricochet_shot").fx.has("rune_bounce") and ClassData.find_skill(GS, "quick_draw").fx.load == 6, "the ricochet spends rounds as bounces, the draw fills the chamber")
 	check(ClassData.find_skill(GS, "bullet_time_execution").fx.execute == [0.35, 0.8], "the execution's bonus on a weakened foe")
 	check(not BuffBook.reaches_party(ClassData.find_skill(GS, "gunslinger_soul").fx.buff), "its buffs stay its own (party-buff rule)")
+	# Gunshots: every firing skill has a gun sound fitting it, the basic shot its crack.
+	for id in ["rune_shot", "rune_railshot", "astral_railgun", "ricochet_shot", "twin_spin", "barrage_waltz", "cyclone_requiem", "glyph_rain", "triple_glyph", "gun_kata", "phantom_kata", "time_mark", "bullet_time_execution", "six_rune_judgment", "revolver_apocalypse", "hexa_execution", "rune_meteor_salvo", "sky_gun_waltz", "heavens_barrel_judgment", "chrono_six_judgment"]:
+		var sound := SkillSound.landing(ClassData.find_skill(GS, id))
+		check(String(sound).begins_with("gun_") and AudioManager.has_sound(sound), "%s fires with a gunshot (%s)" % [id, sound])
+	check(SkillSound.landing(ClassData.find_skill(GS, "astral_railgun")) == &"gun_rail" and SkillSound.landing(ClassData.find_skill(GS, "bullet_time_execution")) == &"gun_execute"
+		and SkillSound.landing(ClassData.find_skill(GS, "cyclone_requiem")) == &"gun_burst", "a heavy boom for the rail and the execute, a burst for the barrage")
+	check(AudioManager.has_sound(&"gun_shot") and SkillSound.GUN_SIDE_PITCH[1] != SkillSound.GUN_SIDE_PITCH[-1], "the basic shot's crack, the two pistols pitched apart")
 	check(ClassRoles.trait_of(GS).value == 0.1 and float(ClassRoles.TRAITS[GS].above) == 0.8, "นัดเปิดฉาก: +10% on a foe above 80% HP")
 
 
@@ -265,7 +272,7 @@ func _chamber() -> void:
 	check(RuneChamber.eternal(hero) and RuneChamber.count(hero) == 6, "the eternal chamber counts six")
 	RuneChamber.prime(hero, shot)
 	check(RuneChamber.count(hero) == 6, "and keeps them through a cast")
-	check(is_equal_approx(RuneChamber.basic_mult(hero), 1.5), "basic shots fire a twin round (x%.2f)" % RuneChamber.basic_mult(hero))
+	check(is_equal_approx(RuneChamber.basic_mult(hero), 1.0 + float(buff.twin_shot)), "basic shots fire a twin round (x%.2f)" % RuneChamber.basic_mult(hero))
 	hero._buffs.clear()
 	# The full ★ set loads two rounds a shot.
 	for slot in ["weapon", "armor", "helm", "boots"]:

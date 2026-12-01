@@ -16,8 +16,13 @@ extends RefCounted
 ## at Lv.1-35 / Lv.36-75 / Lv.76-100 (and the star skills: the fourth pair). Set with
 ## tests/tools/class_dps_probe.tscn (probe_gunslinger) to the damage band (0.85-1.15 of
 ## M, the median of the eight damage classes, ClassData.TUNE) at Lv.60, ★200, ★300 and
-## ★500, single and pack.
-const TUNE := [[0.8, 0.5], [1.5, 0.45], [1.45, 0.75], [1.2, 1.0]]
+## ★500, single and pack. Measured 1 Dec 2026 (60 s a stage; M from the same runs: Lv.60
+## swamp 5867 / 11678, ★200 91135 / 186743, ★300 210951 / 557434, ★500 429961 / 1298801),
+## gunslinger single / pack x M:
+##   Lv.60 1.04 / 0.95   ★200 1.05 / 0.94   ★300 1.10 / 0.94   ★500 1.14 / 1.00
+## (the god skill's StarSkillData.GOD_MULT 56, the ultimate's AscendSkillData.ULT_TUNE 0.7: its
+## floor, and the ★500 buff's twin round 0.1 are the ★300 / ★500 levers).
+const TUNE := [[0.6, 0.75], [0.5, 0.75], [0.95, 0.62], [1.05, 1.12]]
 
 ## The 8 lines in bar order, each its stage ids, first stage first.
 const LINES := [

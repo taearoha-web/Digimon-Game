@@ -47,6 +47,10 @@ const LAYOUT := {
 		"head": Vector3(0.04, 0.3, 0.17), "nose": Vector3(1, -0.2, 0.1), "crown": Vector3(0, 0.25, 1), "size": 0.2, "breath": [Vector3(0, -0.35, 0.1), Vector3(0.7, 0.85, 0.3)]},
 	"tome": {"ring": [Vector3(0, 0.08, 0.13), 0.2], "rx": 0.016, "rz": 0.012, "turns": 5.0, "thick": 0.03,
 		"head": Vector3(0.04, 0.3, 0.17), "nose": Vector3(1, -0.2, 0.1), "crown": Vector3(0, 0.25, 1), "size": 0.2, "breath": [Vector3(0, -0.35, 0.1), Vector3(0.7, 0.85, 0.3)]},
+	# The gunslinger's pistol (TwinPistols, held size: barrel along +X at y 0.16): the dragon
+	# coils along the barrel and rears its head over the muzzle.
+	"pistol": {"path": [Vector3(0.18, 0.16, 0), Vector3(0.6, 0.16, 0)], "rx": 0.075, "rz": 0.075, "turns": 2.0, "thick": 0.028,
+		"head": Vector3(0.64, 0.27, 0.05), "nose": Vector3(1, 0.2, 0.1), "crown": Vector3(0, 0, 1), "size": 0.18, "breath": [Vector3(0.4, 0.05, 0), Vector3(0.6, 0.45, 0.4)]},
 	# The Muay Thai fighter's knuckle dusters (HandWraps' grip space: the hand along X,
 	# forearm to -X, back of the hand +Z): the dragon coils from the wrist round the hand
 	# and rears its head over the knuckle bar, looking where the punch goes; its breath
@@ -84,8 +88,9 @@ static func build(look: String) -> Node3D:
 	# kind; the dragon's are built here, as a dragon weapon (_wraps).
 	if HandWraps.is_look(look) and not look.begins_with("dragon_"):
 		return HandWraps.build(look)
-	# The gunslinger's twin pistols are drawn by TwinPistols for every look kind (the dragon's too).
-	if TwinPistols.is_look(look):
+	# The gunslinger's twin pistols are drawn by TwinPistols for every other look kind; the
+	# dragon's are built here from its pieces (TwinPistols.into), as a dragon weapon.
+	if TwinPistols.is_look(look) and not look.begins_with("dragon_"):
 		return TwinPistols.build(look)
 	var bits := _bits(look)
 	var kind := bits[0]
@@ -109,6 +114,7 @@ static func build(look: String) -> Node3D:
 			"lute": StarGearArt._lute(b, p, 2)
 			"book", "tome": StarGearArt._book(b, p, 3)
 			"wraps": _wraps(b, p)
+			"pistol": TwinPistols.into(b, DragonGearData.GOLD, DragonGearData.JADE_DEEP, p.glow, 3)
 		_dragon(b, p, kind)
 		_extras(b, p, kind)
 		StarGearArt._store(key, b)

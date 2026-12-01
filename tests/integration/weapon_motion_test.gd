@@ -100,6 +100,10 @@ func grip(item: Node3D, kind: String) -> Vector3:
 	# unchanged source GLB, then use the actual held model's current bone pose.
 	# field_efficiency_test separately checks every triangle/material survives merging.
 	var look := String(item.name).trim_prefix("Held_")
+	if kind == TwinPistols.KIND:
+		# The gunslinger's pistols (TwinPistols) are built in code with their grip at the
+		# model's origin: no source model.
+		return posed_transform(item.get_child(0).get_child(0) as Node3D).origin
 	if kind == "wraps":
 		# The Muay Thai fighter's knuckle dusters (HandWraps) are mounted at the grip (the
 		# Grip pivot's origin) and fitted from there onto the hand (knuckles_off_hand): no

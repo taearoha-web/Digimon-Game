@@ -1209,7 +1209,7 @@ func _hold(look: String, bone: String, plus := 0, offhand := false) -> void:
 		# The Dragon God's knuckle dusters breathe round both fists.
 		if look.begins_with("dragon_"):
 			DragonGearArt.breath(item, decor_light)
-	elif kind == TwinPistols.KIND:
+	elif kind == TwinPistols.KIND and not look.begins_with("dragon_"):
 		item = TwinPistols.build(look)
 	elif look.begins_with("divine_"):
 		item = DivineGearArt.build(look)
@@ -1222,7 +1222,7 @@ func _hold(look: String, bone: String, plus := 0, offhand := false) -> void:
 	elif look.begins_with("dragon_"):
 		item = DragonGearArt.build(look)
 		# The dragon's breath round the weapon in the hand (never in a crowd's light dress).
-		if not offhand or kind == "dagger":
+		if not offhand or kind in ["dagger", TwinPistols.KIND]:
 			DragonGearArt.breath(item, decor_light)
 	elif look.begins_with("shield"):
 		item = WeaponKit.shield(look)

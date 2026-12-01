@@ -13,6 +13,15 @@ generate_placeholder_audio.py). Each file is a short 22 kHz mono WAV under 40 KB
   shadow_dark   deep reversed swell + boom (night arts)
   lute_strum    bright A-major lute strum (notes)      song_rise     strum + rising sung pad (songs)
   song_discord  tritone pluck + beating saws (discord) drum_boom     war-drum flam + deep kick (drums)
+  The gunslinger's rune pistols (SkillSound.gun_shot / FAMILIES):
+  gun_shot      a pistol crack, a low thump and a rune ping (basic shots, single shots)
+  gun_burst     a rapid burst of six twin-pistol shots (the spin barrage, the gun kata)
+  gun_ricochet  a shot and two whining ricochet pings (ricochet)
+  gun_rail      a rising charge whine and one heavy boom with a rolling tail (the rails)
+  gun_execute   a ticking clock, a stopped breath and a crushing boom (bullet time, the ult)
+  gun_rain      a scatter of distant shots raining down (glyph rain, the sky waltz)
+  gun_volley    a converging volley of many guns and a deep boom (the god skill)
+  gun_reload    a cylinder spin and the hammer cocked (the draw buffs)
 
 Usage: python3 tools/generate_skill_sfx.py    (writes audio/sfx/<name>.wav)
 """
@@ -215,6 +224,77 @@ def drum_boom(b):
     noise_burst(b, R, 0.1, 0.48, 0.16, decay=5.5, lowpass=0.05)
 
 
+def _crack(b, start, vol, body=140.0, bright=0.95, ping=1.0):
+    """One pistol shot: a bright noise crack, a short thumping body that drops in pitch and
+    a faint glassy rune ping after it."""
+    noise_burst(b, R, start, 0.09, vol, decay=48, lowpass=bright)
+    noise_burst(b, R, start, 0.16, vol * 0.55, decay=22, lowpass=0.18)
+    tone(b, R, start, 0.12, body, "sine", vol * 0.8, body * 0.4, a=0.001, d=0.04, s=0.3, r=0.06)
+    if ping > 0.0:
+        tone(b, R, start + 0.012, 0.16, 2350 * ping, "sine", vol * 0.12, 2100 * ping, a=0.002, d=0.04, s=0.4, r=0.08)
+
+
+def gun_shot(b):
+    _crack(b, 0.0, 0.8)
+
+
+def gun_burst(b):
+    for k in range(6):
+        _crack(b, 0.058 * k, 0.62 if k % 2 == 0 else 0.55, body=150 if k % 2 == 0 else 135, ping=1.0 + 0.04 * (k % 3))
+
+
+def gun_ricochet(b):
+    _crack(b, 0.0, 0.7)
+    for k, (f0, f1) in enumerate(((3200, 1500), (2700, 1200))):
+        start = 0.09 + 0.13 * k
+        tone(b, R, start, 0.2, f0, "sine", 0.2 - 0.05 * k, f1, a=0.002, d=0.05, s=0.6, r=0.1)
+        noise_burst(b, R, start, 0.05, 0.25, decay=60, lowpass=0.95)
+
+
+def gun_rail(b):
+    tone(b, R, 0.0, 0.22, 380, "saw", 0.08, 1500, a=0.05, d=0.05, s=0.9, r=0.02)
+    tone(b, R, 0.0, 0.22, 760, "sine", 0.06, 3000, a=0.05, d=0.05, s=0.9, r=0.02)
+    _crack(b, 0.22, 0.95, body=90, bright=0.98, ping=0.8)
+    tone(b, R, 0.22, 0.45, 60, "sine", 0.6, 32, a=0.001, d=0.15, s=0.5, r=0.25)
+    noise_burst(b, R, 0.24, 0.55, 0.35, decay=6, lowpass=0.06)
+
+
+def gun_execute(b):
+    for k in range(3):
+        noise_burst(b, R, 0.07 * k, 0.02, 0.22, decay=120, lowpass=0.95)
+        tone(b, R, 0.07 * k, 0.03, 1800, "sine", 0.1, 1700, a=0.001, d=0.01, s=0.3, r=0.01)
+    _crack(b, 0.26, 1.0, body=75, bright=0.97, ping=0.7)
+    tone(b, R, 0.26, 0.55, 48, "sine", 0.7, 28, a=0.001, d=0.2, s=0.5, r=0.3)
+    noise_burst(b, R, 0.28, 0.6, 0.32, decay=5, lowpass=0.05)
+
+
+def gun_rain(b):
+    random.seed(77)
+    for k in range(11):
+        t = 0.04 * k + random.uniform(0.0, 0.03)
+        _crack(b, t, 0.32 + 0.12 * random.random(), body=170, bright=0.8, ping=0.0)
+    noise_burst(b, R, 0.0, 0.6, 0.12, decay=4, lowpass=0.08)
+
+
+def gun_volley(b):
+    random.seed(99)
+    for k in range(14):
+        t = 0.025 * k + random.uniform(0.0, 0.02)
+        _crack(b, t, 0.28 + 0.08 * random.random(), body=160, bright=0.85, ping=0.0)
+    _crack(b, 0.4, 0.9, body=70, bright=0.97, ping=0.6)
+    tone(b, R, 0.4, 0.5, 52, "sine", 0.55, 30, a=0.001, d=0.18, s=0.5, r=0.25)
+    noise_burst(b, R, 0.42, 0.5, 0.3, decay=5, lowpass=0.05)
+
+
+def gun_reload(b):
+    for k in range(6):
+        noise_burst(b, R, 0.035 * k, 0.012, 0.3, decay=200, lowpass=0.9)
+        metal(b, 0.035 * k, 2600 + 80 * k, 0.05, decay=0.05)
+    noise_burst(b, R, 0.28, 0.03, 0.55, decay=90, lowpass=0.9)
+    metal(b, 0.28, 1700, 0.18, decay=0.12)
+    tone(b, R, 0.3, 0.3, 1200, "sine", 0.08, 1400, a=0.01, d=0.05, s=0.5, r=0.2)
+
+
 SOUNDS = {
     "shield_bash": shield_bash, "shield_quake": shield_quake, "shield_taunt": shield_taunt,
     "shield_throw": shield_throw, "shield_holy": shield_holy, "fairy_heal": fairy_heal,
@@ -222,6 +302,8 @@ SOUNDS = {
     "blade_swish": blade_swish, "blade_throw": blade_throw, "shadow_vanish": shadow_vanish, "venom_hiss": venom_hiss,
     "shadow_dark": shadow_dark,
     "lute_strum": lute_strum, "song_rise": song_rise, "song_discord": song_discord, "drum_boom": drum_boom,
+    "gun_shot": gun_shot, "gun_burst": gun_burst, "gun_ricochet": gun_ricochet, "gun_rail": gun_rail,
+    "gun_execute": gun_execute, "gun_rain": gun_rain, "gun_volley": gun_volley, "gun_reload": gun_reload,
 }
 
 
