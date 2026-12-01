@@ -4,7 +4,8 @@ extends Node3D
 ## double aim, each caught at the shot.
 ##   xvfb-run godot --rendering-driver opengl3 --path . res://tests/tools/gunslinger_preview.tscn -- OUT_DIR [GENDER] [BODY] [close|wings]
 ## "wings": each wing tier worn (Lv.100, ★100, the Dragon God's, ★500), from behind and
-## from a three-quarter view behind: OUT_DIR/gunslinger_wings_<tier>_<view>.png.
+## from a three-quarter view behind, and from the side, above and the front (to look for
+## holes): OUT_DIR/gunslinger_wings_<tier>_<view>.png.
 ## Writes OUT_DIR/gunslinger_idle_<tier>.png and OUT_DIR/gunslinger_<clip>.png.
 const CLIPS := ["Spellcast_Shoot", "1H_Melee_Attack_Stab", "2H_Melee_Attack_Spin", "Spellcast_Long"]
 
@@ -34,11 +35,15 @@ func _ready() -> void:
 		var tiers := {"lv100": ItemData.wings(rng, "gunslinger", 3), "star100": StarWingData.item("gunslinger", rng, 4),
 			"dragon": DragonGearData.wings(cls, rng), "heaven": Star500Gear.item("gunslinger", "wings")}
 		for t in tiers:
-			for view in ["back", "threequarter"]:
+			# back and three-quarter for the sheet; side, top and front to look for holes.
+			var views := {"back": 180.0, "threequarter": 145.0, "side": 90.0, "top": 180.0, "front": 0.0}
+			for view in views:
 				var h := HeroVisual.new(); add_child(h)
 				h.setup(cls, "", true, {"weapon": ItemData.generate(75, cls, rng, 2, "weapon"), "wings": tiers[t]}, look)
-				h.rotation_degrees.y = 180.0 if view == "back" else 145.0
+				h.rotation_degrees.y = views[view]
 				cam.position = Vector3(0, 1.6, 5.2); cam.rotation_degrees = Vector3(-6, 0, 0)
+				if view == "top":
+					cam.position = Vector3(0, 6.2, 1.6); cam.rotation_degrees = Vector3(-74, 0, 0)
 				await get_tree().create_timer(0.9).timeout
 				await RenderingServer.frame_post_draw
 				get_viewport().get_texture().get_image().save_png("%s/gunslinger_wings_%s_%s.png" % [out_dir, t, view])

@@ -167,10 +167,23 @@ func _gear() -> void:
 			check(lc.v > 0.8 and rc.v < 0.2, "%s: the left wing white, the right black" % t)
 			check(left.mesh.get_surface_count() == 2 and w.find_children("*", "Light3D", true, false).is_empty(), "%s: a body and a rune glow, no lights" % t)
 			meshes[left.mesh] = true
+		# Gap-free: one sheet per panel sharing its seams on the bones, a shallow scalloped
+		# trailing edge (no notches), and a harness where the wings leave the back.
+		check(w.find_child("Harness", true, false) != null, "%s: a harness joins the wings to the back" % t)
 		var player := w.get_node_or_null("AnimationPlayer") as AnimationPlayer
 		check(player != null and player.has_animation("Flap") and player.has_animation("Idle") and player.has_animation("Fold"), "%s: the wing clips" % t)
 		w.free()
 	check(meshes.size() == 4, "every tier its own wing")
+	check(GunslingerWingArt.SCALLOP <= 0.12, "the membrane's trailing edge only scallops, never notches")
+	# Every panel meets its neighbour on the bone: the far edge of one is the near edge of the next.
+	var tips: Array = GunslingerWingArt._tips("star100")
+	var seam_ok := true
+	for i in tips.size() - 1:
+		for u in [0.25, 0.5, 1.0]:
+			var a := GunslingerWingArt._panel(tips[i], tips[i + 1], true, true, u, 1.0)
+			var b := GunslingerWingArt._panel(tips[i + 1], tips[(i + 2) % tips.size()], true, true, u, 0.0)
+			seam_ok = seam_ok and a.distance_to(b) < 0.001
+	check(seam_ok, "the membrane panels share their seams (no gaps between them)")
 
 
 func _ai_tables() -> void:
