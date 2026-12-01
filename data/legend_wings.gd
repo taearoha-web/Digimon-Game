@@ -494,7 +494,21 @@ static func settle_holders() -> bool:
 	var changed := false
 	for key in hold:
 		var h: Variant = hold[key]
-		if not h is Dictionary or not where.has(int(String(key))):
+		if not h is Dictionary:
+			continue
+		if not where.has(int(String(key))):
+			# Named for another character that holds no such pair: it handed the week's
+			# pair on as its guild's leader (hand_to), written only in its own record. The
+			# world player it named holds it for the whole account, so it wears it whichever
+			# character is played.
+			var alt := alt_slot_of(String(h.get("n", "")))
+			if alt > 0 and alt != Game.slot:
+				var theirs: Variant = (Game._read_slot(alt).get(KEY, {}) as Dictionary).get("hold", {})
+				var th: Variant = (theirs as Dictionary).get(key) if theirs is Dictionary else null
+				var who := String(th.get("n", "")) if th is Dictionary else ""
+				if who != "" and alt_slot_of(who) == 0 and int(th.get("g", -1)) == int(h.get("g", -2)):
+					h["n"] = who
+					changed = true
 			continue
 		var at := int(where[int(String(key))])
 		var want := "" if at == Game.slot else Game.alt_pick(at)

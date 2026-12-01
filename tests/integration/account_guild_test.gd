@@ -48,6 +48,7 @@ func _ready() -> void:
 	_back_to_leader()
 	await _take_leadership()
 	_old_saves()
+	_handed_on_by_alt()
 	WorldPresence.clock_offset = 0.0
 	Game.has_profile = false
 	print("ACCOUNT GUILD: %s | %d checks, %d failures" % ["PASS" if failures == 0 else "FAIL", checks, failures])
@@ -260,3 +261,21 @@ func _old_saves() -> void:
 	check(String(lead.kind) == "alt" and int(lead.get("slot", 0)) == A, "settled: A leads Alpha while B (Neverdie) is played (%s)" % [lead])
 	check(Game.hero_leads_guild(never), "and B leads its own Neverdie")
 	check(Game.load_game(A) and Game.hero_leads_guild(alpha) and LegendWings.is_item(Game.profile.equip.get("wings")), "A, played, leads Alpha and wears its pair")
+
+
+## A handed a streak week's pair on to a world player as its guild's leader (hand_to): only
+## A's record names that player, B's still names A. Loading B takes the player's name from
+## A's record, so the world player wears the pair whichever character is played.
+func _handed_on_by_alt() -> void:
+	var alpha := WorldPlayers.ALPHA
+	var w := W0 + 3
+	var ai := String(WorldPlayers.entry(0).name)
+	check(Game.load_game(A), "A loaded")
+	(LegendWings.record().hold as Dictionary)[str(w)] = {"g": alpha, "n": ai, "s": 2}
+	check(Game.save(), "A saved with the pair handed to " + ai)
+	check(Game.load_game(B), "B loaded")
+	(LegendWings.record().hold as Dictionary)[str(w)] = {"g": alpha, "n": Game.alt_pick(A), "s": 2}
+	check(Game.save() and Game.load_game(B), "B saved naming A and reloaded")
+	check(String(LegendWings.hold_of(w).get("n", "")) == ai, "B's record names the world player A handed it to (%s)" % [LegendWings.hold_of(w)])
+	check(LegendWings.ai_holds(0) and int(LegendWings.ai_item(0).legend_week) == w, "%s wears that pair while B is played" % ai)
+	check(Game.load_game(A) and String(LegendWings.hold_of(w).get("n", "")) == ai and LegendWings.ai_holds(0), "and while A is played")
