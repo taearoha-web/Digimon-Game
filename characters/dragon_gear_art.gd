@@ -14,7 +14,7 @@ extends RefCounted
 
 const GLOW_SHADER := preload("res://shaders/dragon_glow.gdshader")
 const BREATH_SHADER := preload("res://shaders/dragon_breath.gdshader")
-const HELD := ["sword", "spear", "bow", "staff", "wand", "lantern", "greatshield", "shield", "dagger", "scepter", "lute", "book", "tome", "wraps"]
+const HELD := ["sword", "spear", "bow", "staff", "wand", "lantern", "greatshield", "shield", "dagger", "scepter", "lute", "book", "tome", "wraps", "pistol"]
 
 ## How the dragon lies on each kind (held units, before the kind's scale): the line its
 ## body follows ("path"), the coil's half-widths across and in depth ("rx", "rz"), its
@@ -84,6 +84,9 @@ static func build(look: String) -> Node3D:
 	# kind; the dragon's are built here, as a dragon weapon (_wraps).
 	if HandWraps.is_look(look) and not look.begins_with("dragon_"):
 		return HandWraps.build(look)
+	# The gunslinger's twin pistols are drawn by TwinPistols for every look kind (the dragon's too).
+	if TwinPistols.is_look(look):
+		return TwinPistols.build(look)
 	var bits := _bits(look)
 	var kind := bits[0]
 	var cls := bits[1]
@@ -210,6 +213,8 @@ static func build_icon_node(look: String) -> Node3D:
 	root.rotation_degrees.z = -27.0 if kind not in ["bow", "shield", "greatshield", "book", "tome"] else -12.0
 	if kind == HandWraps.KIND:
 		root.rotation_degrees = HandWraps.ICON_ROTATION
+	elif kind == TwinPistols.KIND:
+		root.rotation_degrees = TwinPistols.ICON_ROTATION
 	return root
 
 

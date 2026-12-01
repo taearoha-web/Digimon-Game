@@ -15,6 +15,7 @@ const PALETTES := {
 	"lancer": {"body":Color("9e4754"), "pants":Color("4c3440"), "gloves":Color("6b4945"), "boots":Color("4e3d43"), "metal":Color("d1a07b"), "gem":Color("eab297")},
 	"mage": {"body":Color("414c81"), "pants":Color("34354f"), "gloves":Color("736480"), "boots":Color("42445d"), "metal":Color("b3bdd4"), "gem":Color("bba5e4")},
 	"priest": {"body":Color("eee9db"), "pants":Color("709891"), "gloves":Color("b5c4b9"), "boots":Color("72938d"), "metal":Color("d7c491"), "gem":Color("8fd9cf")},
+	"gunslinger": {"body":Color("1e3a5a"), "pants":Color("16202e"), "gloves":Color("3a2a1e"), "boots":Color("2a2018"), "metal":Color("e8c060"), "gem":Color("5ae8f0")},
 	"summoner": {"body":Color("795576"), "pants":Color("3e4f5b"), "gloves":Color("6a8690"), "boots":Color("425b63"), "metal":Color("d1abaf"), "gem":Color("83c8c9")},
 }
 

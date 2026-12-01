@@ -18,13 +18,13 @@ const SKY := 9.0
 ## The emblem each class raises over its Ascension (StarGeometry kinds).
 const EMBLEM := {
 	&"warrior": "lion", &"archer": "constellation", &"lancer": "drill", &"mage": "planets", &"priest": "seraph_plumes",
-	&"summoner": "court", &"defender": "titan_shield", &"assassin": "moon", &"darklord": "crown", &"bard": "lyre", &"muaythai": "sunrise",
+	&"summoner": "court", &"defender": "titan_shield", &"assassin": "moon", &"darklord": "crown", &"bard": "lyre", &"muaythai": "sunrise", &"gunslinger": "reticle",
 }
 ## The support star art each buff plays under its crown ("" none: its own layers only).
 const BUFF_BASE := {
 	&"warrior": "royal_vanguard", &"archer": "sylph_step", &"lancer": "aegis_formation", &"mage": "", &"priest": "seraph_aegis",
 	&"summoner": "spirit_court", &"defender": "eternal_aegis", &"assassin": "veil_of_night", &"darklord": "lords_dominion",
-	&"bard": "celestial_stage", &"muaythai": "",
+	&"bard": "celestial_stage", &"muaythai": "", &"gunslinger": "",
 }
 
 

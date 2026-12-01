@@ -120,6 +120,7 @@ func setup(p_class: StringName, p_model := "", armed := true, p_equip := {}, p_l
 	for child in get_children():
 		child.queue_free()
 	_sync_rings()
+	_sync_rune_pips()
 	var data := ClassData.get_class_data(class_id)
 	model_name = p_model if p_model != "" else String(data.model)
 	chibi = p_model == "" and look.has("gender")
@@ -170,6 +171,21 @@ func _sync_rings() -> void:
 		rings = MantraRings.new()
 		add_child(rings)
 		rings.setup(self, MuayThai.ring_count(mantra_level))
+
+
+## The gunslinger's Rune Chamber (RuneChamberPips): its loaded rune rounds over the head
+## while the class is gunslinger (RuneChamber.sync sets the count).
+var rune_pips: RuneChamberPips
+
+
+func _sync_rune_pips() -> void:
+	if is_instance_valid(rune_pips) and not rune_pips.is_queued_for_deletion() and class_id == RuneChamber.CLASS:
+		return
+	rune_pips = null
+	if class_id == RuneChamber.CLASS:
+		rune_pips = RuneChamberPips.new()
+		add_child(rune_pips)
+		rune_pips.setup(self)
 
 
 var _armed := true
@@ -1121,6 +1137,10 @@ func _hold_gear() -> void:
 		# The knuckle dusters are worn on both fists (every look: tier, star, set, divine, dragon).
 		_hold(weapon_look, "handslot.l", plus, true)
 		return
+	if String(data.weapon_kind) == TwinPistols.KIND:
+		# The twin pistols: the same pistol in the left hand (every look kind).
+		_hold(weapon_look, "handslot.l", plus, true)
+		return
 	if DivineGearData.is_item(equip.get("weapon")):
 		var offhand: String = {&"warrior":"shield",&"priest":"book",&"summoner":"tome",&"assassin":"dagger"}.get(class_id, "")
 		if offhand != "": _hold("divine_%s_%s_200" % [offhand, class_id], "handslot.l", plus if offhand == "dagger" else 0, true)
@@ -1189,6 +1209,8 @@ func _hold(look: String, bone: String, plus := 0, offhand := false) -> void:
 		# The Dragon God's knuckle dusters breathe round both fists.
 		if look.begins_with("dragon_"):
 			DragonGearArt.breath(item, decor_light)
+	elif kind == TwinPistols.KIND:
+		item = TwinPistols.build(look)
 	elif look.begins_with("divine_"):
 		item = DivineGearArt.build(look)
 	elif look.begins_with("star_"):
@@ -1209,7 +1231,7 @@ func _hold(look: String, bone: String, plus := 0, offhand := false) -> void:
 	else:
 		item = WeaponKit.build(look)
 	var attach := BoneAttachment3D.new()
-	attach.name = "Held_" + look + ("_l" if offhand and kind == HandWraps.KIND else "")
+	attach.name = "Held_" + look + ("_l" if offhand and kind in [HandWraps.KIND, TwinPistols.KIND] else "")
 	attach.bone_name = bone
 	attach.set_meta(&"held", true)
 	attach.visible = not held_stowed
@@ -1238,7 +1260,7 @@ func _hold(look: String, bone: String, plus := 0, offhand := false) -> void:
 			first = false
 		# Arrows leave the bow's grip, songs and notes the lute's rosette (the sound hole of
 		# every lute look: tier models, star and divine), spells the weapon's head.
-		_emission_point = Vector3.ZERO if kind == "bow" else (WeaponKit.LUTE_ROSETTE if kind == "lute" else Vector3(bounds.get_center().x, bounds.end.y * 0.94, bounds.get_center().z))
+		_emission_point = Vector3.ZERO if kind == "bow" else (WeaponKit.LUTE_ROSETTE if kind == "lute" else (TwinPistols.MUZZLE if kind == TwinPistols.KIND else Vector3(bounds.get_center().x, bounds.end.y * 0.94, bounds.get_center().z)))
 	if plus > 0:
 		EnhanceFx.on_item(item, plus, decor_light)
 	_hold_nodes.append(attach)

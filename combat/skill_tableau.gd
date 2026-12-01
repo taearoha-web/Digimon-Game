@@ -26,6 +26,10 @@ static func link(parent: Node3D, skill: Dictionary, from: Vector3, to: Vector3) 
 		# The fighter's ring snaps along the chain (MuayThaiArt), no lance of light.
 		MuayThaiArt.link(parent, skill, from, to)
 		return
+	if GunslingerSkillArt.owns(skill):
+		# The gunslinger's rune round ricochets (GunslingerSkillArt).
+		GunslingerSkillArt.link(parent, skill, from, to)
+		return
 	var look := SkillShow.profile_for(skill)
 	if String(look.signature) == "lightning":
 		VfxKit.lightning(parent, from, to, look.primary)
@@ -54,6 +58,9 @@ static func flight(parent: Node3D, skill: Dictionary, from: Vector3, to: Vector3
 	if MuayThaiArt.owns(skill):
 		# The fighter's rings fly as painted ประเจียด rings (their essential body included).
 		return MuayThaiArt.flight(parent, skill, from, to, seconds, size)
+	if GunslingerSkillArt.owns(skill):
+		# A rune round: its muzzle glyph and tracer (GunslingerSkillArt).
+		return GunslingerSkillArt.flight(parent, skill, from, to, seconds, size)
 	ClassSignature.flight(parent, skill, from, to, seconds, size)  # class signature hook (Archer / Assassin / Dark Lord)
 	if MartialSkillArt.handles(skill):
 		var martial := MartialSkillArt.flight(parent,skill,from,to,seconds,size)
@@ -195,6 +202,9 @@ static func contact(parent: Node3D, skill: Dictionary, at: Vector3, crit := fals
 	LordSkillArt.contact(parent, skill, at)
 	BardSkillArt.contact(parent, skill, at)
 	MuayThaiArt.contact(parent, skill, at)
+	if GunslingerSkillArt.owns(skill):
+		GunslingerSkillArt.contact(parent, skill, at)
+		return
 	if MartialSkillArt.handles(skill):
 		MartialSkillArt.contact(parent,skill,at)
 		return

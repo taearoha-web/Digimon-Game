@@ -31,6 +31,10 @@ const PALETTES := {
 	"melody": [Color("ff8fcf"), Color("fff0f8"), Color("6a1a4a")],
 	"dissonance": [Color("b07aff"), Color("f2e6ff"), Color("2a1040")],
 	"lament": [Color("8fb8ff"), Color("f0f6ff"), Color("3a2a7a")],
+	# Gunslinger: cyan rune rounds, gold muzzle fire, violet bullet time.
+	"runeshot": [Color("5ae8f0"), Color("f2ffff"), Color("1a4a8a")],
+	"muzzle": [Color("ffd25a"), Color("fffbe6"), Color("8a4a1a")],
+	"chrono": [Color("a88bff"), Color("fbf6ff"), Color("3a1a8a")],
 }
 
 const RECIPES := {
@@ -321,6 +325,29 @@ const RECIPES := {
 	"iron_prajiad": ["guard", "flame", 6, 0.35, 0.95],
 	"thousand_ring_fist": ["sun", "copper", 6, -0.20, 0.70],
 	"muay_king": ["sun", "flame", 9, 0.80, 1.15],
+	# Gunslinger: rune rails, ricochets in muzzle gold, the spinning barrage, glyph rain,
+	# the violet gun kata and bullet time, the draw in gold, the six rounds.
+	"rune_shot": ["arrow", "runeshot", 2, 0.10, 0.30],
+	"rune_railshot": ["lance", "runeshot", 4, 0.00, 0.42],
+	"astral_railgun": ["lance", "steel", 6, 0.00, 0.55],
+	"ricochet_shot": ["bolt", "muzzle", 3, 0.45, 0.40],
+	"ricochet_storm": ["bolt", "muzzle", 5, 0.55, 0.48],
+	"infinite_ricochet": ["bolt", "muzzle", 7, 0.65, 0.60],
+	"twin_spin": ["sweep", "runeshot", 3, 0.40, 0.48],
+	"barrage_waltz": ["sweep", "runeshot", 5, 0.55, 0.60],
+	"cyclone_requiem": ["sweep", "runeshot", 8, 0.70, 0.85],
+	"glyph_rain": ["sigil", "runeshot", 3, 0.35, 0.60],
+	"glyph_downpour": ["sigil", "runeshot", 6, 0.45, 0.80],
+	"triple_glyph": ["sigil", "steel", 8, 0.55, 0.95],
+	"gun_kata": ["gale", "chrono", 4, 0.50, 0.50],
+	"phantom_kata": ["gale", "chrono", 7, 0.65, 0.70],
+	"quick_draw": ["crown", "muzzle", 4, 0.35, 0.80],
+	"deadeye_focus": ["crown", "muzzle", 5, 0.45, 0.90],
+	"gunslinger_soul": ["wings", "muzzle", 7, 0.50, 1.00],
+	"time_mark": ["sigil", "chrono", 3, 0.20, 0.50],
+	"bullet_time_execution": ["lance", "chrono", 6, 0.00, 0.65],
+	"six_rune_judgment": ["sun", "runeshot", 6, 0.30, 0.75],
+	"revolver_apocalypse": ["sun", "steel", 9, 0.80, 1.15],
 }
 
 

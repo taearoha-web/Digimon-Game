@@ -29,6 +29,8 @@ const COLORS := {
 	"celestial_stage":["ffc24a","fff2cc","5a2a40"], "cosmic_encore":["c79bff","fff4ff","2a1050"],
 	"naga_coil_fist":["ff7a1a","ffe6a0","5a1a0a"], "solar_knee_barrage":["ffb020","fff4c0","6a2a08"],
 	"vow_of_the_ring":["ffc24a","fff6d0","6a3010"], "heaven_ring_cataclysm":["ff9a2a","fff0c0","4a1a30"],
+	"rune_meteor_salvo":["5ae8f0","f0ffff","10306a"], "hexa_execution":["ffd25a","fff8e0","1a3a6a"],
+	"chamber_overdrive":["ffc23a","fff6d0","0e3a4a"], "sky_gun_waltz":["3ad8ff","effcff","1a1a5a"],
 	# God-tier (300 stars, GodSkillArt): ten hues round the wheel, one per class.
 	# The accent carries most of each mesh, so it is a saturated tint, never white.
 	"divine_edict":["ff7a1f","ffc070","7a1010"], "sunfall_volley":["9ef03a","d8ff80","1a5a3a"],
@@ -36,7 +38,7 @@ const COLORS := {
 	"seraphic_judgment":["f7b734","ffd877","8a3a66"], "celestial_dragon_emperor":["1ff0a0","90ffd8","0a4a4a"],
 	"pantheon_bastion":["3a7cff","9cc4ff","0e2060"], "death_gods_eclipse":["ff2a5a","ff8aa8","1a0420"],
 	"abyssal_throne":["9a30ff","c890ff","1a0630"], "divine_symphony":["ff4ad0","ff9ce8","3a0a4a"],
-	"three_realms_fist":["ff8a1a","ffc870","5a1a08"]
+	"three_realms_fist":["ff8a1a","ffc870","5a1a08"], "heavens_barrel_judgment":["3ae8e0","a8fff8","0a2a4a"]
 }
 const MOTIFS := {
 	"lionfang_cleave":"lion", "crown_breaker":"crown", "royal_vanguard":"banners", "celestial_swordfall":"celestial",
@@ -50,10 +52,11 @@ const MOTIFS := {
 	"chaos_inferno":"worldroot", "raven_sovereign":"moon", "lords_dominion":"banners", "imperial_cataclysm":"crown",
 	"starlight_overture":"constellation", "heartbreak_sonata":"heart", "celestial_stage":"lyre", "cosmic_encore":"planets",
 	"naga_coil_fist":"lion", "solar_knee_barrage":"crown", "vow_of_the_ring":"shield_ring", "heaven_ring_cataclysm":"celestial",
+	"rune_meteor_salvo":"constellation", "hexa_execution":"reticle", "chamber_overdrive":"shield_ring", "sky_gun_waltz":"celestial",
 	"divine_edict":"god_halo", "sunfall_volley":"god_halo", "heavenrend_spear":"god_halo", "astral_apocalypse":"god_halo",
 	"seraphic_judgment":"god_halo", "celestial_dragon_emperor":"god_halo", "pantheon_bastion":"god_halo",
 	"death_gods_eclipse":"god_halo", "abyssal_throne":"god_halo", "divine_symphony":"god_halo",
-	"three_realms_fist":"god_halo",
+	"three_realms_fist":"god_halo", "heavens_barrel_judgment":"god_halo",
 	# The Ascension (★500, AscendSkillData; drawn by combat/god_art and combat/star_art through
 	# AscendSkillArt in AscendSkillData.COLORS): each skill's own sign, [ultimate, buff] per class.
 	"emperor_heavensword":"celestial", "sovereign_awakening":"lion",
@@ -65,6 +68,7 @@ const MOTIFS := {
 	"eternal_bastion_fall":"titan_shield", "aegis_of_eternity":"shield_ring",
 	"timeless_night_execution":"moon", "veil_of_eternity":"fang",
 	"heaven_hell_sovereign":"sovereign", "crown_of_dual_realms":"crown",
+	"chrono_six_judgment":"reticle", "eternal_chamber":"shield_ring",
 	"universe_hymn":"god_note", "aria_of_eternity":"lyre",
 	"heavenly_master_fist":"pantheon", "sacred_ring_vow":"rosary"
 }
@@ -73,6 +77,8 @@ const DEFENDER := ["titan_shieldbreak", "judgment_rebound", "eternal_aegis", "he
 const ASSASSIN := ["umbral_lacerate", "shadow_execution", "veil_of_night", "eclipse_requiem"]
 const DARKLORD := ["chaos_inferno", "raven_sovereign", "lords_dominion", "imperial_cataclysm"]
 const BARD := ["starlight_overture", "heartbreak_sonata", "celestial_stage", "cosmic_encore"]
+## The gunslinger's lower star skills: their beats are drawn by GunslingerSkillArt.star_<id>.
+const GUNSLINGER := ["rune_meteor_salvo", "hexa_execution", "chamber_overdrive", "sky_gun_waltz"]
 ## The Defender's captured great shield from the latest telegraph/launch, so contacts (which have no caster) can drop the real shield.
 static var _recent_shield: Mesh
 ## The Assassin's captured dagger from the latest telegraph: the shadow daggers of its contacts.
@@ -364,6 +370,7 @@ static func strike(parent: Node3D, skill: Dictionary, point: Vector3, index := 0
 	if String(skill.id) in DARKLORD: LordSkillArt.star(parent, skill, point, index, source)
 	ClassSignature.star_beat.call_deferred(parent, skill, point, index, source)
 	if String(skill.id) in BARD: BardSkillArt.star(parent, skill, point, index, source)
+	if String(skill.id) in GUNSLINGER: GunslingerSkillArt.star(parent, skill, point, index, source)
 	CasterArt.star(parent, skill, point, index, source)
 	MeleeArt.star(parent, skill, point, index, source)
 	var id := String(skill.id)

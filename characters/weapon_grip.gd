@@ -19,6 +19,9 @@ static func mount(kind: String) -> Basis:
 		"wraps":
 			# A fist in knuckle dusters (HandWraps): the knuckle bar faces forward on either hand.
 			return Basis.IDENTITY
+		"pistol":
+			# A twin pistol (TwinPistols): the barrel points where the knuckles face.
+			return Basis.IDENTITY
 	return Basis(Vector3.UP, PI)
 
 

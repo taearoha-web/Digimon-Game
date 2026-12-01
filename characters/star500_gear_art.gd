@@ -44,6 +44,9 @@ static func build(look: String) -> Node3D:
 	# The Muay Thai fighter's knuckle dusters are drawn by HandWraps for every look kind.
 	if HandWraps.is_look(look):
 		return HandWraps.build(look)
+	# The gunslinger's twin pistols are drawn by TwinPistols for every look kind.
+	if TwinPistols.is_look(look):
+		return TwinPistols.build(look)
 	var bits := look.split("_")
 	var kind := String(bits[1]) if bits.size() >= 3 else "sword"
 	var cls := String(bits[2]) if bits.size() >= 3 else "warrior"
@@ -134,6 +137,8 @@ static func build_icon_node(look: String) -> Node3D:
 		root.rotation_degrees.z = -27.0 if kind not in ["bow", "shield", "greatshield", "book", "tome"] else -12.0
 		if kind == HandWraps.KIND:
 			root.rotation_degrees = HandWraps.ICON_ROTATION
+		elif kind == TwinPistols.KIND:
+			root.rotation_degrees = TwinPistols.ICON_ROTATION
 		return root
 	if kind == "armor":
 		root.add_child(armor_piece("chest", cls))

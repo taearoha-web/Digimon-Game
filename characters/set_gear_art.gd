@@ -18,7 +18,7 @@ const HEADS := {
 	"scepter": [Vector3(0, 0.86, 0.0), 0.42], "lute": [Vector3(0, -0.33, -0.05), 0.3], "book": [Vector3(0, 0.06, 0.0), 0.5],
 	"tome": [Vector3(0, 0.06, 0.0), 0.5],
 }
-const HELD := ["sword", "spear", "bow", "staff", "wand", "lantern", "greatshield", "shield", "dagger", "scepter", "lute", "book", "tome", "wraps"]
+const HELD := ["sword", "spear", "bow", "staff", "wand", "lantern", "greatshield", "shield", "dagger", "scepter", "lute", "book", "tome", "wraps", "pistol"]
 
 
 static func cloth(cls: String) -> Color:
@@ -34,6 +34,9 @@ static func build(look: String) -> Node3D:
 	# The Muay Thai fighter's knuckle dusters are drawn by HandWraps for every look kind.
 	if HandWraps.is_look(look):
 		return HandWraps.build(look)
+	# The gunslinger's twin pistols are drawn by TwinPistols for every look kind.
+	if TwinPistols.is_look(look):
+		return TwinPistols.build(look)
 	var bits := look.split("_")
 	var kind := String(bits[1]) if bits.size() >= 3 else "sword"
 	var cls := String(bits[2]) if bits.size() >= 3 else "warrior"
@@ -113,6 +116,8 @@ static func build_icon_node(look: String) -> Node3D:
 		root.rotation_degrees.z = -27.0 if kind not in ["bow", "shield", "greatshield"] else -12.0
 		if kind == HandWraps.KIND:
 			root.rotation_degrees = HandWraps.ICON_ROTATION
+		elif kind == TwinPistols.KIND:
+			root.rotation_degrees = TwinPistols.ICON_ROTATION
 		return root
 	if kind == "armor":
 		root.add_child(armor_piece("chest", cls))
@@ -219,6 +224,14 @@ static func _sigil(b: Dictionary, p: Dictionary, cls: String, c: Vector3, s: flo
 				StarGearArt._feather(b, c + Vector3(side * s * 0.3, s * 0.6, s * 0.02), s * 1.1, s * 0.34, side * -0.35, p.glow, true)
 			StarGearArt._shape(b, [Vector2(-s * 0.5, 0), Vector2(0, s * 0.26), Vector2(s * 0.5, 0), Vector2(0, -s * 0.26)], c + Vector3(0, 0, s * 0.05), s * 0.1, p.gem, true)
 			StarGearArt._part(b, MeshKit.sphere_low(), p.dark, c + Vector3(0, 0, s * 0.1), Vector3(s * 0.16, s * 0.24, s * 0.08))
+		"gunslinger":  # a revolver cylinder of six rune chambers over two crossed barrels
+			for side in [-1.0, 1.0]:
+				StarGearArt._line(b, [c + Vector3(-side * s * 1.05, -s * 0.85, -s * 0.04), c + Vector3(side * s * 1.05, s * 0.85, -s * 0.04)], s * 0.12, p.metal)
+			StarGearArt._ring_at(b, c, s * 0.62, s * 0.1, p.glow, Vector3(90, 0, 0), true)
+			for k in 6:
+				var a := TAU * k / 6.0
+				StarGearArt._part(b, MeshKit.sphere_low(), p.gem, c + Vector3(sin(a), cos(a), 0.0) * s * 0.42 + Vector3(0, 0, s * 0.05), Vector3.ONE * s * 0.2, Vector3.ZERO, true)
+			StarGearArt._part(b, MeshKit.sphere_low(), p.edge, c + Vector3(0, 0, s * 0.06), Vector3.ONE * s * 0.16, Vector3.ZERO, true)
 		"muaythai":  # two blazing mantra rings crossed over a fist
 			for side in [-1.0, 1.0]:
 				StarGearArt._ring_at(b, c, s * 0.95, s * 0.11, p.glow if side > 0 else p.gem, Vector3(90, side * 30, 0), true)
@@ -291,7 +304,7 @@ static func _belt_extras(b: Dictionary, p: Dictionary, cls: String) -> void:
 	StarGearArt._ring_at(b, Vector3(0, 0.07, -0.005), 0.148, 0.007, p.glow, Vector3.ZERO, true)
 	for side in [-1.0, 1.0]:
 		StarGearArt._gem(b, Vector3(side * 0.07, 0.085, 0.13), Vector3(0.02, 0.028, 0.008), p)
-	if cls in ["mage", "priest", "summoner", "bard"]:
+	if cls in ["mage", "priest", "summoner", "bard", "gunslinger"]:
 		StarGearArt._line(b, [Vector3(0, 0.06, 0.14), Vector3(0, -0.12, 0.13)], 0.004, p.glow, true)
 
 

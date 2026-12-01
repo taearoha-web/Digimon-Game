@@ -30,7 +30,7 @@ static func launch(hero: Hero, data: Dictionary, target: Mob, aim: Vector3) -> f
 	seq.center=Vector3(aim.x,0,aim.z)
 	seq.origin=hero.global_position
 	seq.forward=Vector3(sin(hero._facing),0,cos(hero._facing))
-	seq.aerial=String(data.id) in ["celestial_swordfall","heavens_bulwark","eclipse_requiem","imperial_cataclysm","cosmic_encore"]
+	seq.aerial=String(data.id) in ["celestial_swordfall","heavens_bulwark","eclipse_requiem","imperial_cataclysm","cosmic_encore","sky_gun_waltz"]
 	seq._plan()
 	hero.add_child(seq)
 	return minf(seq.end,2.4) if String(data.id)=="sacred_sanctuary" else seq.end
@@ -65,6 +65,9 @@ func _plan() -> void:
 		"heartbreak_sonata": beats=[0.0,0.14,0.28,0.42,0.56,0.94]
 		"cosmic_encore": beats=[0.0,0.32,0.64,0.96,1.36]
 		"naga_coil_fist": beats=[0.0,0.28]
+		"rune_meteor_salvo": beats=[0.0,0.30,0.60]
+		"hexa_execution": beats=[0.0,0.14,0.28,0.42,0.56,0.94]
+		"sky_gun_waltz": beats=[0.0,0.32,0.64,0.96,1.36]
 		"solar_knee_barrage": beats=[0.0,0.12,0.24,0.36,0.48,0.86]
 		# A companion (หนุมาน, HanumanAvatar) is called at the release and deals its own blows.
 		"heaven_ring_cataclysm":
@@ -92,11 +95,11 @@ func _plan() -> void:
 				events.append({"at":release+i*0.24+0.42,"index":i,"count":10})
 			end=release+9*0.24+0.42+0.8
 			return
-	var carriers := id in ["judgment_rebound","moonpiercer","hunters_verdict","arcane_prism","sanctified_chain","spiral_impaler","leviathan_surge","celestial_hunt","starlight_overture","heartbreak_sonata"]
+	var carriers := id in ["judgment_rebound","moonpiercer","hunters_verdict","arcane_prism","sanctified_chain","spiral_impaler","leviathan_surge","celestial_hunt","starlight_overture","heartbreak_sonata","hexa_execution"]
 	var flight := 0.28 if carriers else 0.0
 	for i in beats.size():
 		var at := release+float(beats[i])
-		if i>0 and id in ["heartseeker","hunters_verdict","crown_breaker","spiral_impaler","shadow_execution","raven_sovereign","heartbreak_sonata"]:
+		if i>0 and id in ["heartseeker","hunters_verdict","crown_breaker","spiral_impaler","shadow_execution","raven_sovereign","heartbreak_sonata","hexa_execution"]:
 			var windup := 0.13 if id in ["heartseeker","shadow_execution"] and i<5 else 0.24
 			events.append({"at":at-windup,"motion":true,"windup":windup})
 		if carriers: events.append({"at":at,"launch":true,"index":i,"flight":flight})
@@ -308,7 +311,7 @@ func _hit(h: Hero, index: int, count: int) -> void:
 	elif String(skill.shape)=="single":
 		if h._valid_target(target) and h._flat(target.global_position-h.global_position).length()<=float(skill.range)+3.0:
 			victims.append(target);point=target.global_position
-		if id in ["heartseeker","shadow_execution","raven_sovereign"]: share=0.10 if index<5 else 0.50
+		if id in ["heartseeker","shadow_execution","raven_sovereign","hexa_execution"]: share=0.10 if index<5 else 0.50
 		elif id=="crown_breaker": share=0.32 if index==0 else 0.68
 		elif id=="hunters_verdict": share=0.25 if index<2 else 0.5
 	elif id=="sanctified_chain":

@@ -23,6 +23,9 @@ static func build(look: String) -> Node3D:
 	# The Muay Thai fighter's knuckle dusters are drawn by HandWraps for every look kind.
 	if HandWraps.is_look(look):
 		return HandWraps.build(look)
+	# The gunslinger's twin pistols are drawn by TwinPistols for every look kind.
+	if TwinPistols.is_look(look):
+		return TwinPistols.build(look)
 	var kind := StarGearData.kind_from_look(look)
 	var stars := StarGearData.stars_from_look(look)
 	if kind == "wings":
@@ -87,11 +90,13 @@ static func build_icon_node(look: String) -> Node3D:
 	var bits := look.split("_")
 	var cls := String(bits[2]) if bits.size() > 3 else "warrior"
 	var root := Node3D.new()
-	if kind in ["sword", "spear", "bow", "staff", "wand", "lantern", "shield", "book", "tome", "greatshield", "dagger", "scepter", "lute", "wraps"]:
+	if kind in ["sword", "spear", "bow", "staff", "wand", "lantern", "shield", "book", "tome", "greatshield", "dagger", "scepter", "lute", "wraps", "pistol"]:
 		root.add_child(build(look))
 		root.rotation_degrees.z = -27.0 if kind not in ["bow", "shield", "greatshield"] else -12.0
 		if kind == HandWraps.KIND:
 			root.rotation_degrees = HandWraps.ICON_ROTATION
+		elif kind == TwinPistols.KIND:
+			root.rotation_degrees = TwinPistols.ICON_ROTATION
 		return root
 	if kind == "wings":
 		root.add_child(wings(stars, cls))
@@ -590,7 +595,7 @@ static func _chest(b: Dictionary, p: Dictionary, t: int, cls: String) -> void:
 	_gem(b, Vector3(0, 0.035, 0.12), Vector3(0.028, 0.044, 0.012), p)
 	# The rear cape is split, leaving a clear central wing-root channel.
 	for side in [-1.0, 1.0]:
-		var length := 0.26 if cls in ["mage", "priest", "summoner", "bard"] else 0.2
+		var length := 0.26 if cls in ["mage", "priest", "summoner", "bard", "gunslinger"] else 0.2
 		_shape(b, [Vector2(-0.047, 0.07), Vector2(0.047, 0.07), Vector2(0.058, -length), Vector2(0, -length + 0.032), Vector2(-0.055, -length)], Vector3(side * 0.062, 0, -0.105), 0.006, p.cloth)
 		_line(b, [Vector3(side * 0.1, 0.055, -0.114), Vector3(side * 0.116, -length + 0.02, -0.114)], 0.004, p.metal)
 	if cls == "mage":
@@ -656,7 +661,7 @@ static func _belt(b: Dictionary, p: Dictionary, t: int, cls: String) -> void:
 	_ring_at(b, Vector3(0, 0.09, -0.005), 0.145, 0.035, p.dark, Vector3.ZERO)
 	_gem(b, Vector3(0, 0.087, 0.136), Vector3(0.042, 0.044, 0.01), p)
 	for side in [-1.0, 1.0]:
-		var length := 0.15 if cls in ["mage", "priest", "summoner", "bard"] else 0.09
+		var length := 0.15 if cls in ["mage", "priest", "summoner", "bard", "gunslinger"] else 0.09
 		_feather(b, Vector3(side * 0.09, 0.01, 0.106), length + t * 0.01, 0.075, side * -0.12, p.metal if cls in ["warrior", "lancer", "defender"] else p.cloth)
 		_line(b, [Vector3(side * 0.115, 0.065, 0.115), Vector3(side * 0.117, -length * 0.35, 0.115)], 0.0035, p.edge)
 
@@ -771,6 +776,12 @@ static func _class_badge(b: Dictionary, center: Vector3, s: float, cls: String, 
 			for side in [-1.0, 1.0]:
 				_feather(b, center + Vector3(side * s * 0.5, s * 0.2, 0), s * 1.8, s * 0.5, side * -1.0, p.edge)
 			_part(b, MeshKit.sphere_low(), p.gem, center, Vector3(s * 0.6, s * 0.9, s * 0.4), Vector3.ZERO, true)
+		"gunslinger":
+			# A revolver cylinder of six rune chambers.
+			_ring_at(b, center, s * 0.9, s * 0.13, p.metal, Vector3(90, 0, 0), true)
+			for k in 6:
+				var a := TAU * k / 6.0
+				_part(b, MeshKit.sphere_low(), p.gem, center + Vector3(sin(a), cos(a), 0.0) * s * 0.55, Vector3.ONE * s * 0.3, Vector3.ZERO, true)
 		"muaythai":
 			# Two mantra rings crossing over a fist.
 			for side in [-1.0, 1.0]:

@@ -9,6 +9,14 @@ const DIRECTORY := "res://assets/animations/weapon_poses/"
 ## The Bard's clips (besides the stance, Spellcasting) in which only the left hand is
 ## posed, holding the lute's neck below the chin.
 const BARD_LEFT_CLIPS := ["Cheer", "Spellcast_Shoot", "Spellcast_Raise", "Spellcast_Long", "1H_Melee_Attack_Chop", "Martial_GroundSlam"]
+## The gunslinger's clips in which its twin pistols are aimed (besides the carry clips):
+## [right hand aims, left hand aims, arms out to the sides] for each (_gun_hold). Its basic
+## shots alternate Spellcast_Shoot (the right pistol) and 1H_Melee_Attack_Stab (the left).
+const GUN_CLIPS := {
+	"Spellcast_Shoot": [true, false, false], "1H_Melee_Attack_Stab": [false, true, false],
+	"Spellcast_Long": [true, true, false], "Dualwield_Melee_Attack_Chop": [true, true, false],
+	"2H_Melee_Attack_Spin": [false, false, true],
+}
 ## Set only by tools/bake_weapon_poses.gd. Shipping builds load small baked
 ## arm tracks; creating a hero never performs animation sampling or IK.
 static var authoring := false
@@ -77,7 +85,8 @@ static func _bake(original: AnimationLibrary, skeleton: Skeleton3D, family: Stri
 		# arm keeps its conducting, casting or chopping motion).
 		var bard_song := family == &"bard" and String(name) == "Spellcasting"
 		var bard_left := family == &"bard" and String(name) in BARD_LEFT_CLIPS
-		if carry or bow_shot or spear or bard_song or bard_left:
+		var gun := family == &"gunslinger" and GUN_CLIPS.has(String(name))
+		if carry or bow_shot or spear or bard_song or bard_left or gun:
 			library.add_animation(name, _build(source, original, skeleton, family, rig, String(name), carry, bow_shot, spear, bard_song, bard_left))
 	return library
 
@@ -458,6 +467,42 @@ static func _bard_hold(skeleton: Skeleton3D, local: Array[Transform3D], rig: Dic
 	_hold(skeleton, local, rig.r, grip + strum, right_item, "sword")
 
 
+## The gunslinger's twin pistols for one frame (TwinPistols: barrel along the item's +X,
+## grip along +Y): at the ready (both low before the hips, barrels forward and a little
+## out and down), aimed (the arm out before the shoulder, the barrel straight ahead, a
+## recoil kick at the clip's release) or out to the sides (the spin). Placed in the chest's
+## frame (+X the hero's left, +Y up, +Z forward), so the guns turn with the body.
+static func _gun_hold(skeleton: Skeleton3D, local: Array[Transform3D], rig: Dictionary, body: Basis, name: String, phase: float, sway: float, moving: bool, carry: bool) -> void:
+	var global := _globals(skeleton, local)
+	var arm_length: float = rig.r.length
+	var plan: Array = GUN_CLIPS.get(name, [false, false, false])
+	# The recoil: a quick kick up and back at the release (about 40% into the clip).
+	var kick := exp(-pow((phase - 0.42) / 0.07, 2.0)) if not carry else 0.0
+	for side in ["r", "l"]:
+		var arm: Dictionary = rig[side]
+		var out := -1.0 if side == "r" else 1.0
+		var shoulder: Vector3 = global[arm.upper].origin
+		var aims := bool(plan[0]) if side == "r" else bool(plan[1])
+		var target: Vector3
+		var barrel: Vector3
+		if bool(plan[2]):
+			# The spin: both arms out to the sides, the barrels pointing outward.
+			target = shoulder + body * Vector3(out * 0.92, -0.12, 0.2) * arm_length
+			barrel = body * Vector3(out, -0.05, 0.25)
+		elif aims:
+			target = shoulder + body * Vector3(-out * 0.03, -0.14 + 0.08 * kick, 1.0 - 0.12 * kick) * arm_length
+			barrel = body * Vector3(-out * 0.04, 0.35 * kick, 1.0)
+		else:
+			# The ready: low before the hips, a light bounce with the step.
+			target = shoulder + body * Vector3(out * 0.06, -0.62, 0.42) * arm_length
+			target.y += sway * out * arm_length * (0.035 if moving else 0.01)
+			barrel = body * Vector3(out * 0.18, -0.3, 1.0)
+		var x := barrel.normalized()
+		var z := x.cross(body * Vector3.UP).normalized()
+		var y := z.cross(x).normalized()
+		_hold(skeleton, local, arm, target, Basis(x, y, z), "pistol")
+
+
 static func _build(source: Animation, library: AnimationLibrary, skeleton: Skeleton3D, family: StringName, rig: Dictionary, name: String, carry: bool, bow_shot: bool, spear: bool, bard_song := false, bard_left := false) -> Animation:
 	var result := Animation.new()
 	result.length = source.length
@@ -547,6 +592,8 @@ static func _build(source: Animation, library: AnimationLibrary, skeleton: Skele
 				target.y += sway * out * arm_length * (0.04 if moving else 0.012)
 				var blade_basis := _along(Vector3(out * 0.32, -0.18, 1.0), Vector3.UP)
 				_hold(skeleton, local, arm, target, blade_basis, "dagger")
+		if family == &"gunslinger" and (carry or GUN_CLIPS.has(name)):
+			_gun_hold(skeleton, local, rig, body, name, phase, sway, moving, carry)
 		if family == &"muaythai" and carry:
 			# The Muay Thai guard: both fists (in knuckle dusters) up before the chin, elbows in,
 			# knuckles forward, bouncing lightly with the step (nothing is held: the dusters

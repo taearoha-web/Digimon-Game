@@ -13,7 +13,7 @@ static var _spiral_meshes: Dictionary = {}
 ## With a `slicer` (the SceneTree) the work yields a frame every few items, so the first
 ## zone of a session does not stall the page in one go.
 static func warm_up(slicer: SceneTree = null) -> void:
-	for kind in ["rune", "star", "leaf", "snow", "diamond", "heart", "petal", "flame", "spark", "smoke", "flare", "crest_vagabond", "crest_warrior", "crest_archer", "crest_mage", "crest_priest", "crest_summoner", "crest_lancer", "crest_defender", "crest_assassin", "crest_darklord", "crest_bard", "crest_muaythai", "note"]:
+	for kind in ["rune", "star", "leaf", "snow", "diamond", "heart", "petal", "flame", "spark", "smoke", "flare", "crest_vagabond", "crest_warrior", "crest_archer", "crest_mage", "crest_priest", "crest_summoner", "crest_lancer", "crest_defender", "crest_assassin", "crest_darklord", "crest_bard", "crest_muaythai", "crest_gunslinger", "note"]:
 		texture(kind)
 		await FrameSlicer.pace(slicer)
 	for recipe in SkillArtDirection.RECIPES.values():
@@ -202,6 +202,14 @@ static func _crest_alpha(p: Vector2, family: String) -> float:
 	var line := 0.06
 	var fine := 0.05
 	match family:
+		"gunslinger":
+			# A revolver cylinder: a ring of six rune chambers round a hub, two barrels crossed behind.
+			a = maxf(a, _band(r, 0.36, 0.03))
+			for k in 6:
+				a = maxf(a, smoothstep(0.1, 0.06, p.distance_to(ang_point(0.36, float(k) * 60.0 - 90.0))))
+			a = maxf(a, smoothstep(0.09, 0.05, r))
+			for side in [-1.0, 1.0]:
+				a = maxf(a, smoothstep(line, line * 0.4, _seg_dist(p, Vector2(side * -0.62, -0.46), Vector2(side * 0.62, 0.46))) * 0.7)
 		"muaythai":
 			# Two mantra rings crossing round a wrapped fist (a rounded block with knuckle lines).
 			a = maxf(a, smoothstep(line, line * 0.4, absf(Vector2(p.x / 0.62, p.y / 0.3).length() - 1.0) * 0.3))

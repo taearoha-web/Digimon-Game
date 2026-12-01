@@ -82,6 +82,12 @@ const RECIPES := {
 	"ring_guard": ["shield", "ffb347", "fff2d0", 6, 1.06, 0.7, 0.35],
 	"iron_prajiad": ["citadel", "ff8a2a", "fff0c8", 6, 1.1, 0.95, 0.3],
 	"vow_of_the_ring": ["hex", "ffc24a", "fff6d0", 6, 1.16, 1.15, 0.25],
+	# Gunslinger: the draw is a ring of watching eyes (the shooter's aim), the soul and the
+	# overdrive glyph runes and a hex of chambers in rune cyan and muzzle gold.
+	"quick_draw": ["eye", "ffd25a", "fff8e0", 3, 0.95, 1.2, 0.2],
+	"deadeye_focus": ["eye", "ffc23a", "fffbe6", 5, 1.05, 1.5, -0.2],
+	"gunslinger_soul": ["rune", "3ae0d8", "f0ffff", 8, 1.12, 1.6, 0.3],
+	"chamber_overdrive": ["hex", "5ae8f0", "f2ffff", 7, 1.1, 1.3, -0.3],
 	# The Ascension's buffs (★500, AscendSkillData): the widest, fullest rings of the game, in
 	# the Ascension's own palette (AscendSkillData.COLORS), one sign per class.
 	# Warrior: a ring of eight awakened emperor swords; Archer: the hawk's eyes round the horizon;
@@ -103,6 +109,8 @@ const RECIPES := {
 	# Muay Thai's is painted (BuffAura's ink: dark outline, flame body, gold highlight) so it
 	# keeps its fire on a bright field: กนก flames round the feet, the มงคล of fire overhead.
 	"sacred_ring_vow": ["kanok", "ff7a1a", "ffd23c", 8, 1.16, 1.05, 0.4],
+	# Gunslinger's: six rune chambers of the eternal cylinder round the shooter.
+	"eternal_chamber": ["rune", "3ae0d8", "f0fffe", 6, 1.22, 1.1, -0.4],
 }
 static var _meshes: Dictionary = {}
 static var _names: Dictionary = {}

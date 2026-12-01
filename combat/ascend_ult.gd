@@ -26,6 +26,7 @@ const SCRIPTS := {
 	"timeless_night_execution": "res://combat/ascend_ult/timeless_night_execution.gd",
 	"heaven_hell_sovereign": "res://combat/ascend_ult/heaven_hell_sovereign.gd",
 	"universe_hymn": "res://combat/ascend_ult/universe_hymn.gd",
+	"chrono_six_judgment": "res://combat/ascend_ult/chrono_six_judgment.gd",
 }
 static var _cache := {}
 
