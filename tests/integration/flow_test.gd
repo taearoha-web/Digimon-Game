@@ -855,6 +855,11 @@ func _wings() -> void:
 			var cape := GearKit.wings(cls)
 			check(cape is CapeArt and cape.get_node_or_null("AnimationPlayer") != null, "%s cape has a model" % cls)
 			cape.free()
+		elif cls == "gunslinger":
+			# The gunslinger's devil wings are built in code (GunslingerWingArt).
+			var pair := GearKit.wings(cls)
+			check(pair is GunslingerWingArt and pair.get_node_or_null("AnimationPlayer") != null, "%s wings have a model" % cls)
+			pair.free()
 		else:
 			check(ResourceLoader.exists(GearKit.WING_MODEL % cls), "%s wings have a model" % cls)
 		for i in 60:
