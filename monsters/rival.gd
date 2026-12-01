@@ -159,7 +159,7 @@ func setup_rival(info: Dictionary, p_home: Vector3, p_hero: Node3D, title: Strin
 	if faithful:
 		_dodge = clampf(float(rstats.get("dodge", 0.0)), 0.0, HeroStats.MAX_DODGE)
 		_star_sets = {}
-		for cls in ["warrior", "archer", "assassin", "mage", "priest", "bard"]:
+		for cls in ["warrior", "archer", "assassin", "mage", "priest", "bard", "gunslinger"]:
 			if StarProgression.has_full_set(_profile, cls):
 				_star_sets[cls] = true
 	else:
@@ -775,6 +775,8 @@ func _cast(skill: Dictionary, target: Node3D) -> void:
 		AscendBuffs.roll_echo(self, skill, target)
 	_since_hurt = minf(_since_hurt, 1.0)
 	skill = _ranked(skill)
+	# The gunslinger's Rune Chamber: a rune skill spends the loaded rounds (RuneChamber).
+	skill = RuneChamber.prime(self, skill)
 	var shape := String(skill.shape)
 	var color: Color = skill.color
 	var delay := float(skill.hit_delay) * (1.0 - haste())
@@ -997,6 +999,8 @@ func _hit(victim: Node3D, mult: float, color: Color, fx := {}) -> void:
 	# The party's roles (ClassRoles); ทะลวงเกราะ is applied where the victim takes the blow.
 	raw *= ClassRoles.outgoing(self, victim)
 	raw *= MuayThai.finisher(self, fx)
+	# The gunslinger's bullet-time execute on a weakened target (RuneChamber).
+	raw *= RuneChamber.hit_mult(self, victim, fx)
 	if faithful:
 		# Its save's ruby set and Archer star set, as the hero's (Hero.gem_atk_mult, Hero._deal).
 		raw *= _gem_atk_mult()
@@ -1079,6 +1083,8 @@ func _shoot_at(victim: Node3D, mult: float, color: Color, vfx: StringName, fx :=
 	var flight := clampf(from.distance_to(to) / 22.0, 0.1, 0.5)
 	if String(member["class"]) == "archer":
 		VfxKit.arrow(field, color, from, to, flight)
+	elif StringName(member["class"]) == RuneChamber.CLASS:
+		flight = GunslingerSkillArt.basic_shot(field, self, global_position, _yaw, to, RuneChamber.next_side(self), RuneChamber.basic_mult(self) > 1.0)
 	else:
 		VfxKit.projectile(field, color, from, to, flight, 0.35, VfxKit.variant_for(vfx))
 	var victim_ref: WeakRef = weakref(victim)
@@ -1108,7 +1114,10 @@ func _basic_attack(target: Node3D) -> void:
 		if not is_instance_valid(self) or _dead or duel_over or victim == null:
 			return
 		if bool(attack.projectile):
-			_shoot_at(victim, mult, color, attack.vfx)
+			# The gunslinger loads a rune round with every shot (RuneChamber), as the hero does.
+			var basic := mult * RuneChamber.basic_mult(self)
+			RuneChamber.on_basic(self)
+			_shoot_at(victim, basic, color, attack.vfx)
 		elif _flat_distance(victim.global_position) <= float(attack.range) + 1.4:
 			# ทศกัณฐ์'s form (★300 three_realms_fist): the blow hits x3 (ThotsakanForm.basic_mult)
 			# and the punch strikes every foe round it too.

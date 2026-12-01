@@ -744,7 +744,10 @@ func _basic_attack() -> void:
 		if mob == null or mob.is_dead() or not is_instance_valid(self):
 			return
 		if bool(attack.projectile):
-			_shoot(mob, float(attack.mult), color, attack.vfx, null)
+			# The gunslinger loads a rune round with every shot (RuneChamber), the same rule as the hero's.
+			var basic := float(attack.mult) * RuneChamber.basic_mult(self)
+			RuneChamber.on_basic(self)
+			_shoot(mob, basic, color, attack.vfx, null)
 		else:
 			_deal(mob, float(attack.mult), color, attack.vfx, true, null)
 	, CONNECT_ONE_SHOT)
@@ -763,6 +766,8 @@ func _shoot(mob: Mob, mult: float, color: Color, vfx: StringName, skill: Variant
 		SkillTableau.flight(field, skill, from, to, flight, 0.85)
 	elif String(member["class"]) == "archer":
 		VfxKit.arrow(field, color, from, to, flight)
+	elif StringName(member["class"]) == RuneChamber.CLASS:
+		flight = GunslingerSkillArt.basic_shot(field, self, global_position, _facing, to, RuneChamber.next_side(self), RuneChamber.basic_mult(self) > 1.0)
 	else:
 		VfxKit.projectile(field, color, from, to, flight, 0.35, VfxKit.variant_for(vfx))
 	var mob_ref: WeakRef = weakref(mob)
@@ -778,6 +783,7 @@ func _deal(mob: Mob, mult: float, color: Color, _vfx: StringName, melee: bool, s
 	if skill is Dictionary and not skill.is_empty():
 		raw *= HeroStats.SKILL_POWER
 		raw *= MuayThai.finisher(self, skill.get("fx", {}))
+		raw *= RuneChamber.hit_mult(self, mob, skill.get("fx", {}))
 	raw *= ClassRoles.outgoing(self, mob)
 	## ★500 buffs: zenith_hawkeye's readied shot / veil_of_eternity's hunt — a sure crit (AscendBuffs).
 	var sure := AscendBuffs.take_sure_crit(self, mob)
@@ -1058,6 +1064,8 @@ func _cast(skill: Dictionary) -> void:
 		mp -= float(skill.mp)
 		cooldowns[skill.id] = float(skill.cd) * 1.15
 		AscendBuffs.roll_echo(self, skill)
+	# The gunslinger's Rune Chamber: a rune skill spends the loaded rounds (RuneChamber).
+	skill = RuneChamber.prime(self, skill)
 	var delay := float(skill.hit_delay)
 	visual.skill_action(skill, delay)
 	_cast_until = Time.get_ticks_msec() + int(delay * 1000.0) + 90

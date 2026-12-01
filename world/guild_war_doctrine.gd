@@ -35,7 +35,7 @@ extends RefCounted
 ##   the TARGETS (focus_extra): the guild leading on points or holding the castle, a
 ##     fighter busy with a third guild (third-party), the killable;
 ##   the SQUADS (assign_squads): every member in one squad by its class and the moment:
-##     vanguard (tanks), breakers (melee), support (priest, bard), ranged (archer, mage,
+##     vanguard (tanks), breakers (melee), support (priest, bard), ranged (archer, mage, gunslinger,
 ##     summoner), hunters (assassins) and the leader's
 ##     guard (its bodyguard), each with a squad leader (its strongest standing) and an
 ##     objective; the members follow their squad: the hurt fall back to the support squad

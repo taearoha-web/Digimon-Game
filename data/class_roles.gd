@@ -10,7 +10,8 @@ extends RefCounted
 ## GuildWarMatch.buff_reaches); a fighter or rival outside a war is a party of one.
 ##
 ## The hooks (the hero, companions, rivals and guild fighters call them):
-##   outgoing(attacker, target)   damage multiplier of a hit (Warrior, Mage mark, Assassin)
+##   outgoing(attacker, target)   damage multiplier of a hit (Warrior, Mage mark, Assassin,
+##                                Gunslinger)
 ##   crit_bonus(attacker)         added crit chance (Archer)
 ##   pierce(attacker)             share of the target's DEF ignored (Lancer)
 ##   taken(victim)                damage taken multiplier (Defender)
@@ -42,6 +43,8 @@ const TRAITS := {
 		"text": "ทั้งปาร์ตี้คูลดาวน์สกิลสั้นลง 10%"},
 	&"muaythai": {"name": "หมัดปลุกใจ", "value": 0.003, "every": 0.5,
 		"text": "ทั้งปาร์ตี้ตีโดนแล้วฟื้น HP 0.3% ของ HP สูงสุด (ไม่เกิน 2 ครั้ง/วิ)"},
+	&"gunslinger": {"name": "นัดเปิดฉาก", "value": 0.10, "above": 0.8,
+		"text": "ทั้งปาร์ตี้ตีศัตรูที่ HP มากกว่า 80% แรงขึ้น 10%"},
 }
 
 ## The Mage's mark on a target: meta {party key: until (ms)}.
@@ -286,7 +289,8 @@ static func hp_ratio(unit: Variant) -> float:
 
 
 ## Damage multiplier of a hit by [param attacker] on [param target]: แนวหน้า (Warrior),
-## ตราเวท (a Mage of the party marked the target), จุดตาย (target under 35% HP).
+## ตราเวท (a Mage of the party marked the target), จุดตาย (target under 35% HP), นัดเปิดฉาก
+## (the Gunslinger's: target above 80% HP).
 static func outgoing(attacker: Variant, target: Variant) -> float:
 	# The Muay Thai fighter's own combo (MuayThai) counts with or without a party.
 	var combo := MuayThai.damage_mult(attacker)
@@ -300,6 +304,8 @@ static func outgoing(attacker: Variant, target: Variant) -> float:
 		mult += value(&"mage")
 	if classes.has(&"assassin") and hp_ratio(target) < float(TRAITS[&"assassin"].below):
 		mult += value(&"assassin")
+	if classes.has(&"gunslinger") and hp_ratio(target) > float(TRAITS[&"gunslinger"].above):
+		mult += value(&"gunslinger")
 	mult += raven_bonus(attacker, target)
 	return mult
 

@@ -20,6 +20,7 @@ const GOD_STAR := 300
 const GOD_MULT := {
 	&"warrior": 39.0, &"archer": 50.0, &"lancer": 40.0, &"mage": 95.0, &"priest": 51.0,
 	&"summoner": 37.0, &"defender": 115.0, &"assassin": 45.0, &"darklord": 80.0, &"bard": 80.0, &"muaythai": 40.0,
+	&"gunslinger": 60.0,
 }
 ## Contact beats of a god-tier cast (StarSkillSequence): four waves and the finale.
 const GOD_BEATS := [0.0, 0.32, 0.64, 0.96, 1.5]
@@ -35,6 +36,7 @@ const IDS := {
 	&"darklord": ["chaos_inferno", "raven_sovereign", "lords_dominion", "imperial_cataclysm", "abyssal_throne"],
 	&"bard": ["starlight_overture", "heartbreak_sonata", "celestial_stage", "cosmic_encore", "divine_symphony"],
 	&"muaythai": ["naga_coil_fist", "solar_knee_barrage", "vow_of_the_ring", "heaven_ring_cataclysm", "three_realms_fist"],
+	&"gunslinger": ["rune_meteor_salvo", "hexa_execution", "chamber_overdrive", "sky_gun_waltz", "heavens_barrel_judgment"],
 }
 const NAMES := {
 	&"warrior": ["Lionfang Cleave", "Crown Breaker", "Royal Vanguard", "Celestial Swordfall", "ดาบเทพประกาศิต"],
@@ -48,6 +50,7 @@ const NAMES := {
 	&"darklord": ["Chaos Inferno", "Raven Sovereign", "Lord's Dominion", "Imperial Cataclysm", "บัลลังก์จักรพรรดิอเวจี"],
 	&"bard": ["Starlight Overture", "Heartbreak Sonata", "Celestial Stage", "Cosmic Encore", "ซิมโฟนีแห่งทวยเทพ"],
 	&"muaythai": ["นาคาพันหมัด", "เข่าสุริยะพันครั้ง", "ปฏิญาณวงประเจียด", "หนุมานแผลงฤทธิ์", "สิบเศียรสิบกรสะท้านสามภพ"],
+	&"gunslinger": ["ดาวตกกระสุนรูน", "หกนัดประหาร", "ลูกโม่เกินพิกัด", "วอลทซ์ปืนเหนือเมฆา", "พิพากษาลำกล้องสวรรค์"],
 }
 const DESCS := {
 	&"warrior": ["คมเขี้ยวราชสีห์ • ฟันรูปพัดด้านหน้า 2 จังหวะ", "ดาบทำลายราชัน • 2 ฮิตเดี่ยว ลดเกราะ 20% นาน 6 วิ", "แนวหน้าราชัน • รับความเสียหายลด 22% ป้องกัน +60% นาน 1 นาที (เฉพาะตัว)", "ฝนดาบราชันสวรรค์ • ต้องสวมปีก บินสูง 5 เมตร เรียกดาบที่ถือ 10 เล่มโจมตีพื้นที่", "สกิลเทพ • ดาบเทพยักษ์ลอยเหนือวงเทพ ห่าดาบฟันพื้นที่ 4 ระลอก ปิดด้วยดาบเทพปักกลางสนาม มึน 1.5 วิ เกราะแตก 25% นาน 8 วิ"],
@@ -61,6 +64,7 @@ const DESCS := {
 	&"darklord": ["นรกโกลาหล • คทาปักพื้น เพลิงมืดปะทุเป็นวงรอบตัว 2 จังหวะ ศัตรูติดไฟ 5 วิ", "ราชันอีกา • อีกาเงายักษ์โฉบเป้าหมายเดียว 6 ครั้ง ครั้งสุดท้ายแรงสุด ลดเกราะ 20% นาน 6 วิ", "อาณาจักรแห่งลอร์ด • โจมตี +45% ป้องกัน +35% คริติคอล +10% นาน 1 นาที (เฉพาะตัว)", "มหาวิบัติจักรพรรดิ • ต้องสวมผ้าคลุม ลอยขึ้นกลางฟ้า ฟาดสายฟ้าและเพลิงมืดลงพื้นที่ 5 ระลอก ศัตรูมึน 1.5 วิ", "สกิลเทพ • บัลลังก์อเวจีผุดขึ้น สายฟ้าและเพลิงมืด 4 ระลอก ปิดด้วยมงกุฎจักรพรรดิถล่มสนาม มึน 1.5 วิ ศัตรูติดไฟ 5 วิ"],
 	&"bard": ["โหมโรงแสงดาว • โน้ตดาวตกถล่มพื้นที่เป้าหมาย 3 จังหวะ ศัตรูอ่อนแรง 15% นาน 6 วิ", "โซนาตาสลายใจ • ยิงโน้ตใส่เป้าหมายเดียวต่อเนื่อง 6 จังหวะ จังหวะสุดท้ายแรงสุด เกราะแตก 25% นาน 8 วิ", "เวทีสรวงสวรรค์ • ไม่ใช่เพลง ใช้คู่กับเพลงได้ ทีมในระยะโจมตี +45% ป้องกัน +35% คริ +10% ลดดาเมจ 8% นาน 1 นาที", "อังกอร์แห่งจักรวาล • ต้องสวมปีก บินขึ้นบรรเลงกลางฟ้า ห่าดาวโน้ต 5 ระลอกถล่มพื้นที่ มึน 1.5 วิ ศัตรูอ่อนแรง 20% นาน 8 วิ", "สกิลเทพ • ไม่ใช่เพลง ใช้คู่กับเพลงได้ วงดุริยางค์ทวยเทพบรรเลงเหนือสนาม คลื่นเสียง 5 ระลอก มึน 1.5 วิ ศัตรูอ่อนแรง 20% นาน 8 วิ"],
 	&"muaythai": ["นาคาพันหมัด • หมัดเพลิงพันรอบตัว 2 จังหวะ ศัตรูติดไฟ 5 วิ", "เข่าสุริยะพันครั้ง • เข่าและศอกใส่เป้าหมายเดียวต่อเนื่อง 6 ฮิต ฮิตสุดท้ายแรงสุด มึน 1.5 วิ", "ปฏิญาณวงประเจียด • ATK +90% คริ +20% วิ่งเร็ว +15% ลดความเสียหาย 20% ตีแล้วฟื้นเลือดเพิ่ม 8% ของดาเมจ นาน 1 นาที (เฉพาะตัว)", "หนุมานแผลงฤทธิ์ • ต้องสวมผ้าคลุม อัญเชิญหนุมานตัวจริงมาสู้ข้างตัว 20 วิ เหาะไล่ตีศัตรูรอบตัวทีละตัวด้วยตรีเพชรและแม่ไม้มวยไทย หาวเป็นดาวเป็นเดือน ปิดท้ายด้วยตรีเพชรทุบพื้น มึน 1.5 วิ ศัตรูกระเด็น 4 เมตร", "สิบเศียรสิบกรสะท้านสามภพ • แปลงร่างเป็นทศกัณฐ์ 20 วิ ตัวใหญ่ขึ้น ทุกหมัดธรรมดาแรงขึ้น 3 เท่า โดนศัตรูรอบตัว 5 เมตรและติดไฟ ครบเวลาปิดท้ายด้วยหมัดยักษ์ทุบพื้นรอบตัว มึน 1.5 วิ ศัตรูติดไฟ 6 วิ ใช้คอมโบทั้งหมดเพิ่มพลัง"],
+	&"gunslinger": ["ดาวตกกระสุนรูน • ยิงกระสุนรูนขึ้นฟ้าแตกเป็นดาวตกถล่มพื้นที่เป้าหมาย 3 จังหวะ ศัตรูช้าลง 2 วิ", "หกนัดประหาร • รัวปืนคู่ใส่เป้าหมายเดียว 6 นัด นัดสุดท้ายแรงสุด เกราะแตก 20% นาน 6 วิ (ใช้กระสุนรูนในลูกโม่ +5% ต่อนัด)", "ลูกโม่เกินพิกัด • บรรจุกระสุนรูนเต็มลูกโม่ โจมตี +45% คริ +12% วิ่งเร็ว +10% นาน 1 นาที (เฉพาะตัว)", "วอลทซ์ปืนเหนือเมฆา • ต้องสวมผ้าคลุม ลอยขึ้นกลางฟ้าหมุนตัวยิงห่ากระสุนรูนลงพื้นที่ 5 ระลอก ศัตรูมึน 1.5 วิ", "สกิลเทพ • ปืนวิญญาณนับร้อยกระบอกลอยเต็มฟ้าเหนือวงเวทลำกล้อง ยิงระดมเข้าหาจุดเดียว 4 ระลอก ปิดด้วยลำกล้องสวรรค์ยักษ์ยิงพิพากษาลงกลางสนาม มึน 1.5 วิ เกราะแตก 25% นาน 8 วิ"],
 }
 
 static func pool(cls: StringName) -> Array:
@@ -68,12 +72,13 @@ static func pool(cls: StringName) -> Array:
 	if not IDS.has(cls): return out
 	for i in IDS[cls].size():
 		var melee := cls in [&"warrior", &"lancer", &"defender", &"assassin", &"darklord", &"muaythai"]
+		var gun := cls == &"gunslinger"
 		var s := {"id": IDS[cls][i], "name": NAMES[cls][i], "desc": DESCS[cls][i], "class": cls,
 			"level": 100, "star": (i + 1) * 50 if i < 4 else GOD_STAR, "mp": [100, 140, 170, 240, 300][i], "cd": [14.0, 19.0, 32.0, 48.0, 60.0][i],
 			"shape": "blast", "range": 12.0, "radius": 6.5 + i * 0.6, "mult": [15.0, 23.0, 25.0, 38.0, float(GOD_MULT[cls])][i],
-			"hit_delay": [0.48, 0.62, 0.8, 1.2, 1.5][i], "anim": "2H_Melee_Attack_Stab" if cls == &"lancer" else "Block_Attack" if cls == &"defender" else "Dualwield_Melee_Attack_Chop" if cls == &"assassin" else "Spellcast_Raise" if cls == &"darklord" else "Spellcast_Raise" if cls == &"bard" else "Unarmed_Melee_Attack_Punch_A" if cls == &"muaythai" else "1H_Melee_Attack_Chop" if melee else "2H_Ranged_Shoot" if cls == &"archer" else "Spellcast_Raise",
-			"vfx": &"light", "color": Color("ffd36b") if cls == &"warrior" else Color("a8d0ff") if cls == &"defender" else Color("b58cff") if cls == &"assassin" else Color("e8b64a") if cls == &"darklord" else Color("ff9ad2") if cls == &"bard" else Color("ffa040") if cls == &"muaythai" else Color("86e4ff") if cls in [&"archer", &"lancer"] else Color("c4a1ff") if cls == &"mage" else Color("fff0b0") if cls == &"priest" else Color("79dfce"),
-			"icon": "star", "gesture": "thrust" if cls == &"lancer" else "cleave" if melee else "aim" if cls == &"archer" else "raise"}
+			"hit_delay": [0.48, 0.62, 0.8, 1.2, 1.5][i], "anim": "2H_Melee_Attack_Stab" if cls == &"lancer" else "Block_Attack" if cls == &"defender" else "Dualwield_Melee_Attack_Chop" if cls == &"assassin" else "Spellcast_Raise" if cls == &"darklord" else "Spellcast_Raise" if cls == &"bard" else "Unarmed_Melee_Attack_Punch_A" if cls == &"muaythai" else "Spellcast_Shoot" if gun else "1H_Melee_Attack_Chop" if melee else "2H_Ranged_Shoot" if cls == &"archer" else "Spellcast_Raise",
+			"vfx": &"light", "color": Color("ffd36b") if cls == &"warrior" else Color("a8d0ff") if cls == &"defender" else Color("b58cff") if cls == &"assassin" else Color("e8b64a") if cls == &"darklord" else Color("ff9ad2") if cls == &"bard" else Color("ffa040") if cls == &"muaythai" else Color("5ae8f0") if gun else Color("86e4ff") if cls in [&"archer", &"lancer"] else Color("c4a1ff") if cls == &"mage" else Color("fff0b0") if cls == &"priest" else Color("79dfce"),
+			"icon": "star", "gesture": "thrust" if cls == &"lancer" else "cleave" if melee else "aim" if cls in [&"archer", &"gunslinger"] else "raise"}
 		match String(s.id):
 			"lionfang_cleave": s.merge({"shape":"burst", "range":5.0, "radius":7.0, "gesture":"cross_cut"}, true)
 			"crown_breaker": s.merge({"shape":"single", "range":3.5, "mult":27.0, "gesture":"execution", "fx":{"shred": [0.2,6.0]}}, true)
@@ -124,6 +129,12 @@ static func pool(cls: StringName) -> Array:
 			"solar_knee_barrage": s.merge({"shape":"single", "range":3.6, "mult":27.0, "gesture":"dual_chop", "fx":{"stun":1.5, "combo":6}}, true)
 			"vow_of_the_ring": s.merge({"shape":"self", "mult":0.0, "gesture":"resolve", "radius":8.0, "anim":"Cheer", "fx":{"buff":{"atk":0.9, "crit":0.2, "speed":0.15, "guard":0.2, "hit_heal":0.08, "secs":60.0, "self_only":true}}}, true)
 			"heaven_ring_cataclysm": s.merge({"shape":"blast", "requires_wings":true, "hit_delay":1.4, "radius":7.5, "mult":38.0, "gesture":"raise", "fx":{"stun":1.5, "kick":4.0}, "companion":{"kind":"hanuman", "secs":20.0}}, true)
+			# The gunslinger: rune meteors on the target, six rounds on one foe (spending the
+			# chamber), the overdrive (fills the chamber), the aerial waltz and the god volley.
+			"rune_meteor_salvo": s.merge({"shape":"blast", "range":12.0, "radius":6.5, "mult":14.0, "gesture":"skyshot", "fx":{"slow":2.0}}, true)
+			"hexa_execution": s.merge({"shape":"single", "range":12.0, "mult":27.0, "gesture":"volley", "fx":{"shred":[0.2,6.0], "rune":0.05}}, true)
+			"chamber_overdrive": s.merge({"shape":"self", "mult":0.0, "gesture":"weave", "radius":8.0, "anim":"Cheer", "fx":{"load":6, "buff":{"atk":0.45, "crit":0.12, "speed":0.1, "secs":60.0}}}, true)
+			"sky_gun_waltz": s.merge({"shape":"blast", "requires_wings":true, "hit_delay":1.4, "radius":7.5, "mult":36.0, "gesture":"raise", "fx":{"stun":1.5}}, true)
 			"eclipse_sovereign": s.merge({"shape":"summon","gesture":"channel","mult":22.0,"summon":{"kind":"poseidon","count":1,"secs":120.0}},true)
 			# Three Realms Fist's burn is the old 0.45 ATK/s scaled with its multiplier (56.7 ->
 			# 21: GOD_MULT 90 -> 40 and the Muay Thai star pair), so ThotsakanForm's 14 s of
@@ -140,6 +151,7 @@ static func pool(cls: StringName) -> Array:
 			"death_gods_eclipse": s.merge({"shape":"burst", "range":5.0, "radius":9.0, "gesture":"raise", "fx":{"burn":[0.45,6.0]}}, true)
 			"abyssal_throne": s.merge({"shape":"blast", "range":13.0, "radius":9.0, "gesture":"raise", "fx":{"stun":1.5, "burn":[0.4,5.0]}}, true)
 			"three_realms_fist": s.merge({"shape":"burst", "range":5.0, "radius":9.0, "gesture":"ground_slam", "fx":{"stun":1.5, "burn":[0.17,6.0], "combo_power":0.02}}, true)
+			"heavens_barrel_judgment": s.merge({"shape":"blast", "range":13.0, "radius":9.0, "gesture":"skyshot", "fx":{"stun":1.5, "shred":[0.25,8.0], "rune":0.03}}, true)
 			"divine_symphony": s.merge({"shape":"blast", "range":13.0, "radius":9.0, "gesture":"crescendo", "fx":{"stun":1.5, "weaken":[0.2,8.0]}}, true)
 		s["mult"] = float(s.mult) * ClassData.skill_tune(cls, 100, true, String(s.shape))
 		out.append(s)

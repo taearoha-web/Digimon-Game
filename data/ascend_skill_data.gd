@@ -32,7 +32,7 @@ const ULT_POWER := 1.45
 ## ★500 hero from full HP).
 const ULT_TUNE := {
 	&"mage": 0.85, &"lancer": 1.0, &"archer": 1.3, &"warrior": 1.3, &"summoner": 0.7, &"muaythai": 0.8, &"darklord": 0.7,
-	&"priest": 0.7, &"bard": 0.7, &"defender": 0.75, &"assassin": 0.26,
+	&"priest": 0.7, &"bard": 0.7, &"defender": 0.75, &"assassin": 0.26, &"gunslinger": 1.0,
 }
 const ULT_MP := 420
 const ULT_CD := 90.0
@@ -44,6 +44,7 @@ const GOD_OF := {
 	&"warrior": "divine_edict", &"archer": "sunfall_volley", &"lancer": "heavenrend_spear", &"mage": "astral_apocalypse",
 	&"priest": "seraphic_judgment", &"summoner": "celestial_dragon_emperor", &"defender": "pantheon_bastion",
 	&"assassin": "death_gods_eclipse", &"darklord": "abyssal_throne", &"bard": "divine_symphony", &"muaythai": "three_realms_fist",
+	&"gunslinger": "heavens_barrel_judgment",
 }
 ## [ultimate, buff] per class.
 const IDS := {
@@ -58,6 +59,7 @@ const IDS := {
 	&"darklord": ["heaven_hell_sovereign", "crown_of_dual_realms"],
 	&"bard": ["universe_hymn", "aria_of_eternity"],
 	&"muaythai": ["heavenly_master_fist", "sacred_ring_vow"],
+	&"gunslinger": ["chrono_six_judgment", "eternal_chamber"],
 }
 const NAMES := {
 	&"warrior": ["ดาบเหินฟ้า", "โลหิตราชันเดือด"],
@@ -71,6 +73,7 @@ const NAMES := {
 	&"darklord": ["สัญญาโลหิต", "เพลิงมืดเผาผลาญ"],
 	&"bard": ["ระบำสะกดใจ", "เสียงสะท้อน"],
 	&"muaythai": ["หมัดบรมครูเทวะ", "สัจจะวงประเจียดเทวา"],
+	&"gunslinger": ["หกนัดหยุดกาล", "ลูกโม่นิรันดร์"],
 }
 const DESCS := {
 	&"warrior": ["สกิลเทวาลัย • ฟันเสยขึ้นฟ้า ศัตรูทุกตัวในระยะ 10 เมตรรอบตัวปลิวลอยกลางอากาศ ทำอะไรไม่ได้ 1.5 วิ แล้วกระโดดตามขึ้นไปฟันกลางอากาศ 4 ดาบ ก่อนดิ่งลงกระแทกทุกตัวจมพื้นพร้อมคลื่นกระแทก (ฟันเสย 20% ฟันกลางอากาศ 4×10% กระแทก 40% ของพลังทั้งหมด) มึน 2 วิ เกราะแตก 30% นาน 10 วิ บอสที่ปลิวไม่ได้โดนครบทุกดาบและมึนสั้นๆ",
@@ -95,6 +98,8 @@ const DESCS := {
 		"สกิลเทวาลัย • ไม่ใช่เพลง ใช้คู่กับเพลงได้ เพลงที่ผู้ร่ายร้องระหว่างนี้แรงขึ้น 10% และนานขึ้น 2 เท่า ทีมในระยะความเร็วโจมตี +20% วิ่งเร็ว +20% นาน 1 นาที"],
 	&"muaythai": ["สกิลเทวาลัย • บรมครูเทวะลงมาไหว้ครูกลางเทวาลัย แล้วพุ่งเข้าใส่เป้าหมายพร้อมบรมครู ปล่อยหมัดเทวะหมัดเดียวระเบิดวงใหญ่ (หนักแต่ช้า) มึน 2 วิ ศัตรูติดไฟ 6 วิ ใช้คอมโบทั้งหมดเพิ่มพลัง",
 		"สกิลเทวาลัย • ATK +50% คริ +25% วิ่งเร็ว +20% ลดความเสียหาย 22% ตีแล้วฟื้นเลือด 10% ของดาเมจ นาน 1 นาที (เฉพาะตัว)"],
+	&"gunslinger": ["สกิลเทวาลัย • หยุดกาลเวลา ประทับตราศัตรูสูงสุด 6 ตัวในระยะ 13 เมตร ทุกตัวที่ถูกตราหยุดนิ่ง แล้วชักปืนยิงกระสุนรูน 6 นัด นัดละตัววนไป (นัดละ 12% ของพลังสกิล) กระสุนสะท้อนไปโดนทุกตัวที่ถูกตรา 6% ก่อนกาลเวลาแตกสลาย ระเบิดใส่ทุกตัวที่ถูกตรา 28% เป้าเดียวรับเต็ม 100% (ใช้กระสุนรูน +4% ต่อนัด)",
+		"สกิลเทวาลัย • ลูกโม่นิรันดร์ ทุกสกิลยิงด้วยกระสุนรูนเต็ม 6 นัดโดยไม่สิ้นเปลือง ยิงธรรมดาเป็นกระสุนคู่ (แรงขึ้น 50%) โจมตี +30% วิ่งเร็ว +15% นาน 1 นาที (เฉพาะตัว)"],
 }
 ## Each ultimate's own effects (on top of its god skill's shape).
 const ULT_FX := {
@@ -109,6 +114,7 @@ const ULT_FX := {
 	&"darklord": {"own_fx": true, "blood_price": 0.2, "pact_leech": [0.2, 10.0]},
 	&"bard": {"own_fx": true, "stun": 3.0, "dance_taken": 0.2},
 	&"muaythai": {"stun": 2.0, "burn": [0.5, 6.0], "combo_power": 0.025},
+	&"gunslinger": {"own_fx": true, "stun": 2.0, "shred": [0.25, 8.0], "rune": 0.04},
 }
 ## Ultimates that land as ONE blow at the end instead of their god skill's four waves and
 ## finale (GOD_BEATS): the whole multiplier (the waves' and the finale's shares together,
@@ -127,6 +133,8 @@ const ULT_BODY := {
 	"dragon_emperor_lance": {"gesture": "spear_throw"},
 	# สัญญาโลหิต: the blood bursts round the dark lord itself (combat/ascend_ult/heaven_hell_sovereign.gd).
 	"heaven_hell_sovereign": {"shape": "burst"},
+	# หกนัดหยุดกาล: six marked foes, a quick-draw volley (combat/ascend_ult/chrono_six_judgment.gd).
+	"chrono_six_judgment": {"gesture": "volley"},
 }
 ## The finisher's single beat (seconds after the release).
 const FINISHER_BEATS := [0.0]
@@ -160,13 +168,15 @@ const BUFFS := {
 	&"darklord": {"dark_fire": 5.0, "dark_fire_dps": 0.1, "dark_fire_vuln": 0.05, "grow": {"dark_fire": 0.0, "dark_fire_vuln": 0.0}},
 	&"bard": {"aspd": 0.2, "speed": 0.2, "song_boost": 0.1, "song_time": 2.0, "party": ["aspd", "speed"], "grow": {"song_boost": 0.0, "song_time": 0.0}},
 	&"muaythai": {"atk": 0.5, "crit": 0.25, "speed": 0.2, "guard": 0.22, "hit_heal": 0.1, "self_only": true},
+	## ★500 buff: eternal_chamber — the Rune Chamber never runs dry, basic shots fire twin (RuneChamber).
+	&"gunslinger": {"rune_eternal": 1.0, "twin_shot": 0.5, "atk": 0.3, "speed": 0.15, "self_only": true, "grow": {"rune_eternal": 0.0, "twin_shot": 0.0}},
 }
 ## The buff's wind-up gesture and clip, per class (the star buffs' own).
 const BUFF_LOOK := {
 	&"warrior": ["ward", "Cheer"], &"archer": ["weave", "Dodge_Backward"], &"lancer": ["ward", "Cheer"],
 	&"mage": ["channel", "Spellcast_Raise"], &"priest": ["prayer", "Spellcasting"], &"summoner": ["invoke", "Cheer"],
 	&"defender": ["ward", "Cheer"], &"assassin": ["weave", "Dodge_Backward"], &"darklord": ["invoke", "Cheer"],
-	&"bard": ["serenade", "Cheer"], &"muaythai": ["resolve", "Cheer"],
+	&"bard": ["serenade", "Cheer"], &"muaythai": ["resolve", "Cheer"], &"gunslinger": ["weave", "Cheer"],
 }
 ## The Ascension's palette per class: [primary, bright core, deep shade] (StarSkillArt.look).
 ## Every ultimate wears white-gold heavens over its class hue; every buff its class hue.
@@ -182,6 +192,7 @@ const COLORS := {
 	"heaven_hell_sovereign": ["e0203a", "ffb0a8", "2a0410"], "crown_of_dual_realms": ["f0c050", "fff6d8", "3a1060"],
 	"universe_hymn": ["ff5aa8", "ffe9a0", "3a0a3a"], "aria_of_eternity": ["ffb0e8", "fff8fc", "5a2a6a"],
 	"heavenly_master_fist": ["ffa030", "fff4d0", "5a1a08"], "sacred_ring_vow": ["ff7a1a", "ffd23c", "4a1206"],
+	"chrono_six_judgment": ["5ae8f0", "fff4c8", "0a1e3a"], "eternal_chamber": ["3ae0d8", "f0fffe", "08303a"],
 }
 
 static var _pools := {}

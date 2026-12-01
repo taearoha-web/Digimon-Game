@@ -8,8 +8,8 @@ const SLOTS: Array[String] = ["weapon", "armor", "helm", "boots"]
 const PREMIUM := 1.4
 ## Mythic gear carries four bonus lines (spread over hp, mp, crit, atk, def).
 const MYTHIC_LINES := 4.0
-const THEMES := {"warrior":"พันดาบเทวะ", "archer":"พฤกษาเทพ", "lancer":"มังกรเทพเพลิง", "mage":"นภาจักรวาล", "priest":"เซราฟิม", "summoner":"ราชินีผีเสื้อ", "defender":"ดาราจักรนิรันดร์", "assassin":"ราตรีสุริยคราส", "darklord":"จักรพรรดิอีกาทมิฬ", "bard":"คีตาสวรรค์", "muaythai":"มวยเทพอัคนี"}
-const PREFIXES := {"warrior":"ดาบ", "archer":"ธนู", "lancer":"หอก", "mage":"คทา", "priest":"คทา", "summoner":"โคม", "defender":"โล่", "assassin":"มีดคู่", "darklord":"คทา", "bard":"พิณ", "muaythai":"สนับมือ"}
+const THEMES := {"warrior":"พันดาบเทวะ", "archer":"พฤกษาเทพ", "lancer":"มังกรเทพเพลิง", "mage":"นภาจักรวาล", "priest":"เซราฟิม", "summoner":"ราชินีผีเสื้อ", "defender":"ดาราจักรนิรันดร์", "assassin":"ราตรีสุริยคราส", "darklord":"จักรพรรดิอีกาทมิฬ", "bard":"คีตาสวรรค์", "muaythai":"มวยเทพอัคนี", "gunslinger":"ลำกล้องเทวะ"}
+const PREFIXES := {"warrior":"ดาบ", "archer":"ธนู", "lancer":"หอก", "mage":"คทา", "priest":"คทา", "summoner":"โคม", "defender":"โล่", "assassin":"มีดคู่", "darklord":"คทา", "bard":"พิณ", "muaythai":"สนับมือ", "gunslinger":"ปืนคู่"}
 
 static func is_item(value: Variant) -> bool:
 	return value is Dictionary and value.get("collection", "") == COLLECTION
@@ -45,7 +45,7 @@ static func stats_for(cls: StringName, slot: String, roll: float) -> Dictionary:
 	# piece can reach (mythic Lv.300 with every bonus line on it) by 15%.
 	var main := "atk" if slot == "weapon" else "def"
 	stats[main] = maxi(int(stats.get(main, 0)), int(ceil(best_other_roll(slot) * 1.15)))
-	if cls in [&"mage", &"priest", &"summoner", &"bard"] and stats.has("atk"):
+	if SetGearData.caster(String(cls)) and stats.has("atk"):
 		stats["matk"] = stats.atk
 		stats.erase("atk")
 	if slot == "armor":
@@ -61,6 +61,7 @@ static func stats_for(cls: StringName, slot: String, roll: float) -> Dictionary:
 			&"summoner": stats["matk"] = int(stats.get("matk", 0)) + 200; stats.hp += 800
 			&"bard": stats["matk"] = int(stats.get("matk", 0)) + 200; stats.hp += 700
 			&"muaythai": stats["atk"] = int(stats.get("atk", 0)) + 180; stats.hp += 900
+			&"gunslinger": stats["matk"] = int(stats.get("matk", 0)) + 220; stats["crit"] = float(stats.get("crit", 0)) + 0.03
 	return stats
 
 static func item(cls: StringName, slot: String, rng: RandomNumberGenerator) -> Dictionary:

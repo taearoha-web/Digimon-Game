@@ -1,7 +1,7 @@
 class_name ClassData
 extends RefCounted
 ## Hero classes, chosen when the hero is made (sword, bow, mage, priest, summoner,
-## spear, great shield, twin daggers, scepter and raven, lute, wrapped fists). Each class has a pool of active skills modelled on
+## spear, great shield, twin daggers, scepter and raven, lute, wrapped fists, twin pistols). Each class has a pool of active skills modelled on
 ## Priston Tale 1 that unlock by level; four of them go on the skill bar.
 ##
 ## Skill fields:
@@ -23,7 +23,7 @@ const LEGACY: StringName = &"vagabond"
 const DEFAULT: StringName = &"warrior"
 const SLOTS := 8
 ## The playable classes, chosen on the create screen (also the AI companion classes).
-const IDS: Array[StringName] = [&"warrior", &"archer", &"mage", &"priest", &"summoner", &"lancer", &"defender", &"assassin", &"darklord", &"bard", &"muaythai"]
+const IDS: Array[StringName] = [&"warrior", &"archer", &"mage", &"priest", &"summoner", &"lancer", &"defender", &"assassin", &"darklord", &"bard", &"muaythai", &"gunslinger"]
 
 const CLASSES := {
 	&"vagabond": {
@@ -278,6 +278,27 @@ const CLASSES := {
 			"anims": ["Unarmed_Melee_Attack_Punch_A", "1H_Melee_Attack_Stab", "Unarmed_Melee_Attack_Punch_A"],
 		},
 	},
+	&"gunslinger": {
+		"name": "นักแม่นปืน",
+		"title": "มือปืนมนตรา",
+		"badge": "G",
+		"desc": "นักแม่นปืน — ถือปืนคู่ยิงกระสุนมนตรา ดาเมจเป็นพลังเวท ยิงธรรมดาสลับปืนซ้ายขวาและบรรจุกระสุนรูนเข้าลูกโม่ (สูงสุด 6 นัด) สกิลจะดึงกระสุนรูนที่บรรจุไว้ไปใช้ ยิ่งบรรจุมากยิ่งแรง กระสุนสะท้อนยิ่งกระโดดไกล ยิงกระสุนสะท้อนข้ามฝูงศัตรู หมุนตัวกระหน่ำยิงรอบทิศ ร่ายวงเวทฝนกระสุน ยิงรางมนตราทะลุแนว และหยุดเวลาประหารเป้าหมาย (INT ตีแรง DEX เสริมเป็นรอง)",
+		"model": "Rogue",
+		"weapon": "pistol",
+		"offhand": "pistol",
+		"weapon_kind": "pistol",
+		"color": Color("3ae0d8"),
+		"main": "int",
+		"sub": "dex",
+		"base": {"str": 4, "int": 13, "dex": 9, "vit": 8},
+		"gain": {"str": 0, "int": 3, "dex": 1, "vit": 2},
+		"hp_mult": 1.0,
+		"mp_mult": 1.2,
+		"attack": {
+			"range": 9.5, "interval": 0.7, "mult": 0.8, "hit_delay": 0.18, "projectile": true, "vfx": &"impact",
+			"color": Color("8ff4ff"), "anims": ["Spellcast_Shoot", "1H_Melee_Attack_Stab"],
+		},
+	},
 }
 
 
@@ -314,6 +335,7 @@ const LINE_FILES := {
 	&"lancer": "res://data/skill_lines/lancer.gd",
 	&"defender": "res://data/skill_lines/defender.gd",
 	&"muaythai": "res://data/skill_lines/muaythai.gd",
+	&"gunslinger": "res://data/skill_lines/gunslinger.gd",
 }
 static var _line_scripts := {}
 ## Per converted class: {stage id: line id}.
@@ -694,7 +716,8 @@ const AREA_SHARE := 0.7
 ## Lv.36-75 and Lv.76-100, and (a fourth pair, the skill lines' TUNE) the star skills.
 ## The role bands (the owner's call, 30 Nov 2026), at Lv.60, ★200, ★300 and ★500, each
 ## against M, the median of the eight damage classes (warrior, archer, mage, lancer,
-## assassin, Muay Thai, Dark Lord, summoner), single and pack apart: a damage class
+## assassin, Muay Thai, Dark Lord, summoner; the gunslinger is a ninth damage class, measured
+## against the same M), single and pack apart: a damage class
 ## 0.85-1.15 M (the single-target ones a little higher on one target, the area ones on
 ## a pack), the supports (priest, bard) 0.65-0.75 M, the tank (defender) 0.70-0.80 M.
 ## Each band is the lever of its stage: Lv.1-35 / Lv.36-75 pairs for Lv.60, the Lv.76-100
@@ -727,7 +750,7 @@ static func damage_curve(level: int) -> float:
 static func _sk(cls: StringName, id: String, name: String, desc: String, level: int, mp: int, cd: float, shape: String, mult: float, extra := {}) -> Dictionary:
 	mult *= damage_curve(level) * skill_tune(cls, level, false, shape)
 	var melee := cls == &"vagabond" or cls == &"warrior" or cls == &"lancer" or cls == &"defender" or cls == &"assassin" or cls == &"darklord" or cls == &"muaythai"
-	var caster := cls == &"mage" or cls == &"priest" or cls == &"summoner" or cls == &"bard"
+	var caster := cls == &"mage" or cls == &"priest" or cls == &"summoner" or cls == &"bard" or cls == &"gunslinger"
 	var skill := {"id": id, "name": name, "desc": desc, "level": level, "mp": mp, "cd": cd, "shape": shape, "mult": mult}
 	match shape:
 		"single":

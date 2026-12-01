@@ -1146,12 +1146,18 @@ func _basic_attack() -> void:
 			var from := global_position + Vector3(0, 1.3, 0) + Vector3(sin(_facing), 0, cos(_facing)) * 0.6
 			var to := mob.hit_point()
 			var flight := clampf(from.distance_to(to) / 22.0, 0.1, 0.5)
+			var basic := float(attack.mult)
 			if Game.class_id() == &"archer":
 				VfxKit.arrow(field, color, from, to, flight)
+			elif Game.class_id() == RuneChamber.CLASS:
+				# The gunslinger: left and right pistols in turn, a rune round loaded each shot.
+				flight = GunslingerSkillArt.basic_shot(field, self, global_position, _facing, to, RuneChamber.next_side(self), RuneChamber.basic_mult(self) > 1.0)
+				RuneChamber.on_basic(self)
+				basic *= RuneChamber.basic_mult(self)
 			else:
 				VfxKit.projectile(field, color, from, to, flight, 0.3, VfxKit.variant_for(attack.vfx))
 			get_tree().create_timer(flight).timeout.connect(func():
-				_deal(mob_ref.get_ref() as Mob, float(attack.mult), color, attack.vfx, false)
+				_deal(mob_ref.get_ref() as Mob, basic, color, attack.vfx, false)
 			, CONNECT_ONE_SHOT)
 		, CONNECT_ONE_SHOT)
 	else:
@@ -1253,6 +1259,8 @@ func _cast_now(skill: Dictionary) -> void:
 		skill_fired.emit(Game.class_data().skills.find(skill))
 		AscendBuffs.roll_echo(self, skill)
 	skill = _ranked(skill)
+	# The gunslinger's Rune Chamber: a rune skill spends the loaded rounds (RuneChamber).
+	skill = RuneChamber.prime(self, skill)
 	if skill.has("star"):
 		if _valid_target(target): _face(_flat(target.global_position-global_position), 1.0, 60.0)
 		var star_aim := target.global_position if _valid_target(target) else global_position
@@ -1739,6 +1747,8 @@ func _deal_now(mob: Mob, mult: float, color: Color, vfx: StringName, melee: bool
 		raw *= HeroStats.SKILL_POWER
 		# A Muay Thai ultimate grows with the combo it spends (MuayThai.finisher).
 		raw *= MuayThai.finisher(self, skill.get("fx", {}))
+		# The gunslinger's bullet-time execute on a weakened target (RuneChamber).
+		raw *= RuneChamber.hit_mult(self, mob, skill.get("fx", {}))
 	if _star_retaliation and not skill.is_empty() and StarProgression.has_full_set(Game.profile,"warrior"):
 		raw *= 1.2
 		_star_retaliation = false

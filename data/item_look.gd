@@ -195,6 +195,8 @@ static func build_icon_node(id: String) -> Node3D:
 			w.rotation_degrees = Vector3(90, 0, 0)
 		elif kind == HandWraps.KIND:
 			holder.rotation_degrees = HandWraps.ICON_ROTATION
+		elif kind == TwinPistols.KIND:
+			holder.rotation_degrees = TwinPistols.ICON_ROTATION
 		else:
 			holder.rotation_degrees = Vector3(0, 0, -38)
 		if (kind == "staff" or kind == "spear") and not WeaponKit.has_model(kind):

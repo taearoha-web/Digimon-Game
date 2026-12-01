@@ -166,6 +166,12 @@ const ROSTER: Array[Dictionary] = [
 	{"name": "Golem_Daddy", "class": &"summoner", "gender": 0, "body": 1, "style": "hardcore", "voice": "daytime", "join": 11},
 	{"name": "Jett_Dagger", "class": &"assassin", "gender": 0, "body": 3, "style": "hardcore", "join": 18},
 	{"name": "Mellow_Fern", "class": &"bard", "gender": 1, "body": 1, "style": "hardcore", "voice": "student", "join": 30},
+	# The gunslinger (นักแม่นปืน) came out on 2 Dec 2026 (GUNSLINGER_UNIX): these made one then.
+	{"name": "ปืนคู่ไร้เงา", "class": &"gunslinger", "gender": 0, "body": 2, "style": "hardcore", "voice": "student", "join": 10},
+	{"name": "RuneShot_Mew", "class": &"gunslinger", "gender": 1, "body": 0, "style": "hardcore", "voice": "night_owl", "join": 10},
+	{"name": "นายพรานลูกโม่", "class": &"gunslinger", "gender": 0, "body": 1, "style": "hardcore", "voice": "regular", "join": 11},
+	{"name": "Dead_Eye_Pang", "class": &"gunslinger", "gender": 1, "body": 2, "style": "hardcore", "voice": "weekend", "join": 13},
+	{"name": "ร้านปืนคู่ลุงหมึก", "class": &"gunslinger", "gender": 0, "body": 3, "style": "afk", "join": 10},
 ]
 
 ## Sessions as [start hour, hours] on weekdays and at weekends (Saturday, Sunday). Each day
@@ -363,12 +369,19 @@ static func _add_day(k: int) -> void:
 		_gen_count += 1
 
 
+## When the gunslinger came out (2 Dec 2026, 00:00 Thai time): newcomers before it chose
+## among the eleven older classes (their rounds stay as they were), later ones among all.
+const GUNSLINGER_UNIX := 1796144400
+
+
 ## Newcomer number n (from 0), logging in at real time `at`.
 static func _newcomer(n: int, rng: RandomNumberGenerator, at: float) -> Dictionary:
 	# Classes in shuffled rounds of every class, so they spread evenly.
 	var bag: Array[StringName] = ClassData.IDS.duplicate()
+	if at < float(GUNSLINGER_UNIX):
+		bag.erase(&"gunslinger")
 	var shuffle := RandomNumberGenerator.new()
-	shuffle.seed = hash("newcomer_bag|%d" % (n / bag.size()))
+	shuffle.seed = hash("newcomer_bag|%d" % (n / bag.size()) if bag.size() == 11 else "newcomer_bag12|%d" % (n / bag.size()))
 	for k in range(bag.size() - 1, 0, -1):
 		var j := shuffle.randi_range(0, k)
 		var tmp := bag[k]
