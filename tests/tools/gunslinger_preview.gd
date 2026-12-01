@@ -2,7 +2,9 @@ extends Node3D
 ## The gunslinger (นักแม่นปืน) in its gear and stances: twin pistols of four tiers at
 ## idle, then its basic-shot clips (the right pistol, the left one), the spin and the
 ## double aim, each caught at the shot.
-##   xvfb-run godot --rendering-driver opengl3 --path . res://tests/tools/gunslinger_preview.tscn -- OUT_DIR [GENDER] [BODY]
+##   xvfb-run godot --rendering-driver opengl3 --path . res://tests/tools/gunslinger_preview.tscn -- OUT_DIR [GENDER] [BODY] [close|wings]
+## "wings": each wing tier worn (Lv.100, ★100, the Dragon God's, ★500), from behind and
+## from a three-quarter view behind: OUT_DIR/gunslinger_wings_<tier>_<view>.png.
 ## Writes OUT_DIR/gunslinger_idle_<tier>.png and OUT_DIR/gunslinger_<clip>.png.
 const CLIPS := ["Spellcast_Shoot", "1H_Melee_Attack_Stab", "2H_Melee_Attack_Spin", "Spellcast_Long"]
 
@@ -28,6 +30,22 @@ func _ready() -> void:
 	if args.size() > 3 and args[3] == "close":
 		cam.position = Vector3(0, 1.1, 2.2)
 	var look := FaceKit.default_look(); look["gender"] = gender; look["body"] = body
+	if args.size() > 3 and args[3] == "wings":
+		var tiers := {"lv100": ItemData.wings(rng, "gunslinger", 3), "star100": StarWingData.item("gunslinger", rng, 4),
+			"dragon": DragonGearData.wings(cls, rng), "heaven": Star500Gear.item("gunslinger", "wings")}
+		for t in tiers:
+			for view in ["back", "threequarter"]:
+				var h := HeroVisual.new(); add_child(h)
+				h.setup(cls, "", true, {"weapon": ItemData.generate(75, cls, rng, 2, "weapon"), "wings": tiers[t]}, look)
+				h.rotation_degrees.y = 180.0 if view == "back" else 145.0
+				cam.position = Vector3(0, 1.6, 5.2); cam.rotation_degrees = Vector3(-6, 0, 0)
+				await get_tree().create_timer(0.9).timeout
+				await RenderingServer.frame_post_draw
+				get_viewport().get_texture().get_image().save_png("%s/gunslinger_wings_%s_%s.png" % [out_dir, t, view])
+				h.queue_free()
+				await get_tree().process_frame
+		get_tree().quit()
+		return
 	for tier in [0, 3, 6, 9]:
 		var h := HeroVisual.new(); add_child(h); h.setup(cls, "", true, {"weapon": ItemData.generate(tier * 10 + 5, cls, rng, 2, "weapon")}, look)
 		h.rotation_degrees.y = 25

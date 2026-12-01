@@ -141,10 +141,10 @@ func _gear() -> void:
 	var star_weapons := StarGearData.catalogue().filter(func(i): return String(i.class) == "gunslinger" and String(i.slot) == "weapon")
 	check(star_weapons.size() == 4 and star_weapons.all(func(i): return String(i.name).begins_with("ปืนคู่")), "four star pistols")
 	check(SetGearData.THEMES.has("gunslinger") and SetGearData.PALETTES.has("gunslinger") and SetGearData.caster("gunslinger"), "its 250-star set (a caster's)")
-	check(Star500Gear.THEMES.has("gunslinger") and Star500Gear.item_name("gunslinger", "wings").begins_with("ผ้าคลุม"), "its ★500 set and cape")
+	check(Star500Gear.THEMES.has("gunslinger") and Star500Gear.item_name("gunslinger", "wings").begins_with("ปีก"), "its ★500 set and wings")
 	check(DivineGearData.THEMES.has("gunslinger") and DivineGearData.item(GS, "weapon", rng).stats.has("matk"), "the divine pistols hit with magic attack")
-	check(DragonGearData.SIGNATURE.has("gunslinger") and DragonGearData.EPITHETS.has("gunslinger") and DragonGearData.wing_name("gunslinger").begins_with("ผ้าคลุม"), "its Dragon God gear and cape")
-	check(StarWingData.INFO.has("gunslinger") and ItemData.WING_INFO.gunslinger.stat == "matk" and CapeArt.wears_cape("gunslinger"), "its capes in the wing slot (magic attack)")
+	check(DragonGearData.SIGNATURE.has("gunslinger") and DragonGearData.EPITHETS.has("gunslinger") and DragonGearData.wing_name("gunslinger").begins_with("ปีก"), "its Dragon God gear and wings")
+	check(StarWingData.INFO.has("gunslinger") and ItemData.WING_INFO.gunslinger.stat == "matk" and not CapeArt.wears_cape("gunslinger"), "real wings in the wing slot (magic attack), no cape")
 	check(StarProgression.set_bonus_text("gunslinger") != "", "its star set bonus")
 	for look in ["pistol_0", "pistol_9", "star_pistol_200", "set_pistol_gunslinger", "divine_pistol_gunslinger_200", "dragon_pistol_gunslinger", "heaven_pistol_gunslinger"]:
 		var node := WeaponKit.build(look) if not look.begins_with("star_") else StarGearArt.build(look)
@@ -153,10 +153,24 @@ func _gear() -> void:
 		node.free()
 	for id in ["wings_gunslinger", "star_wings_gunslinger_100", "dragon_wings_gunslinger"]:
 		check(ItemLook.icon_for_id(id) != null, "%s has its icon" % id)
-	for star in [false, true]:
-		var cape := CapeArt.build(star, "gunslinger") as CapeArt
-		check(cape.cls == "gunslinger" and cape.find_children("*", "MeshInstance3D", true, false).size() >= 3, "the %s duster is a cape" % ("star" if star else "Lv.100"))
-		cape.free()
+	# Every tier a pair of devil wings: the left white, the right black, rune-lit, flapping.
+	var pairs := {"lv100": GearKit.wings("gunslinger"), "star100": StarWingData.build("gunslinger"), "dragon": DragonWingArt.build("gunslinger"), "heaven": Star500WingArt.build("gunslinger")}
+	var meshes := {}
+	for t in pairs:
+		var w: Node3D = pairs[t]
+		var left := w.find_child("WingL", true, false) as MeshInstance3D
+		var right := w.find_child("WingR", true, false) as MeshInstance3D
+		check(w is GunslingerWingArt and left != null and right != null and w.find_children("*", "CapeArt", true, false).is_empty(), "%s: a pair of wings, no cape" % t)
+		if left and right:
+			var lc: Color = left.mesh.surface_get_arrays(0)[Mesh.ARRAY_COLOR][0]
+			var rc: Color = right.mesh.surface_get_arrays(0)[Mesh.ARRAY_COLOR][0]
+			check(lc.v > 0.8 and rc.v < 0.2, "%s: the left wing white, the right black" % t)
+			check(left.mesh.get_surface_count() == 2 and w.find_children("*", "Light3D", true, false).is_empty(), "%s: a body and a rune glow, no lights" % t)
+			meshes[left.mesh] = true
+		var player := w.get_node_or_null("AnimationPlayer") as AnimationPlayer
+		check(player != null and player.has_animation("Flap") and player.has_animation("Idle") and player.has_animation("Fold"), "%s: the wing clips" % t)
+		w.free()
+	check(meshes.size() == 4, "every tier its own wing")
 
 
 func _ai_tables() -> void:

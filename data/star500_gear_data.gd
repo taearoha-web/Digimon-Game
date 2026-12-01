@@ -132,8 +132,6 @@ static func item_name(cls: String, slot: String) -> String:
 				return "ผ้าคลุม" + theme
 			if cls == "muaythai":
 				return "ผ้าคลุมนักมวย" + theme
-			if cls == "gunslinger":
-				return "ผ้าคลุมนักแม่นปืน" + theme
 	return String(PIECE_PREFIX.get(slot, "")) + theme
 
 

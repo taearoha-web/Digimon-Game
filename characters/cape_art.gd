@@ -37,13 +37,6 @@ extends Node3D
 ##                                          a gold dragon coiled round the mongkhon, embers
 ##                                          and mantra ring in the same fire
 ##
-## The gunslinger's rune dusters (build(.., "gunslinger")) re-cut the Dark Lord's cloth as
-## a long gunfighter's coat with a short shoulder cape, no crest:
-##   Lv.100 (ผ้าคลุมนักแม่นปืน)              night-blue wool, a gold trim, a teal lining and
-##                                          glowing cyan rune light in its pleats
-##   100 stars (ผ้าคลุมลำกล้องดารา)          the star cloth in deep sea blue and teal, a gold
-##                                          trim and a cyan glow
-##
 ## Model space is the chibi's (x side, y up, z front), like the wing GLBs.
 
 const SHADER := preload("res://shaders/cape.gdshader")
@@ -54,7 +47,7 @@ const STAR_LENGTH := 0.9
 ## Authored size to the chibi's (its model is small: the wings' root sits at y 0.51).
 const FIT := 0.66
 ## Classes that wear a cape in the wing slot.
-const CLASSES: Array[String] = ["darklord", "muaythai", "gunslinger"]
+const CLASSES: Array[String] = ["darklord", "muaythai"]
 const BOXER_LENGTH := 0.56
 const BOXER_STAR_LENGTH := 0.62
 
@@ -70,7 +63,7 @@ const BOXER_STAR_LENGTH := 0.62
 		_push("fold", value)
 
 var star := false
-## Whose design: "darklord", "muaythai" or "gunslinger" (the Dark Lord's cut, no crest).
+## Whose design: "darklord" or "muaythai".
 var cls := "darklord"
 ## Colour overrides of the star design (build_tinted): the cape shader's palette keys, plus
 ## "capelet_color" / "capelet_deep" for the feather capelet and "gem" for the clasps; on a
@@ -119,30 +112,21 @@ func _make() -> void:
 	elif star:
 		var palette := {"outer_color": Color("4a2a9a"), "outer_deep": Color("0e0824"), "lining_color": Color("5a1430"),
 			"trim_color": Color("ffd36b"), "glow_color": Color("ff9ae6"), "style": 1.0}
-		if cls == "gunslinger":
-			palette = {"outer_color": Color("1a4a7a"), "outer_deep": Color("06101e"), "lining_color": Color("0e4a5a"),
-				"trim_color": Color("ffd25a"), "glow_color": Color("5ae8f0"), "style": 1.0}
 		for key in ["outer_color", "outer_deep", "lining_color", "trim_color", "glow_color"]:
 			if tint.has(key):
 				palette[key] = tint[key]
-		var crest := 0.0 if cls == "gunslinger" else 1.0
 		_layer(palette.merged({"kind": 0.0, "top_width": 0.3, "hem_width": 0.74, "cape_length": STAR_LENGTH,
-			"hem_curve": 0.1, "wrap": 0.2, "fold_depth": 0.06, "folds": 5.5, "crest": crest, "feather_len": 0.17}, true), 52, 34)
-		var capelet := Color("1a3050") if cls == "gunslinger" else Color("3a2378")
-		_layer(palette.merged({"kind": 1.0, "outer_color": tint.get("capelet_color", capelet), "outer_deep": tint.get("capelet_deep", Color("0c0620")), "behind": 0.05,
+			"hem_curve": 0.1, "wrap": 0.2, "fold_depth": 0.06, "folds": 5.5, "crest": 1.0, "feather_len": 0.17}, true), 52, 34)
+		_layer(palette.merged({"kind": 1.0, "outer_color": tint.get("capelet_color", Color("3a2378")), "outer_deep": tint.get("capelet_deep", Color("0c0620")), "behind": 0.05,
 			"top_width": 0.34, "hem_width": 0.66, "cape_length": 0.24, "hem_curve": 0.32, "wrap": 0.26, "fold_depth": 0.014,
 			"folds": 4.0, "crest": 0.0, "scallop": 11.0, "phase": 0.6, "stiff": 0.3}, true), 22, 12)
 		_layer(palette.merged({"kind": 2.0, "top_width": 0.1, "hem_width": 0.17, "cape_length": 0.075, "crest": 0.0}, true), 18, 6)
 	else:
-		var gun := cls == "gunslinger"
 		var palette := {"outer_color": Color("a01e30"), "outer_deep": Color("4e0a16"), "lining_color": Color("150d12"),
 			"trim_color": Color("f0c058"), "glow_color": Color("ffd88a"), "style": 0.0}
-		if gun:
-			palette = {"outer_color": Color("22304e"), "outer_deep": Color("0c1222"), "lining_color": Color("0e3a44"),
-				"trim_color": Color("e8c060"), "glow_color": Color("5ae8f0"), "style": 0.0}
 		_layer(palette.merged({"kind": 0.0, "top_width": 0.3, "hem_width": 0.66, "cape_length": LENGTH,
-			"hem_curve": 0.06, "wrap": 0.2, "fold_depth": 0.055, "folds": 5.0, "crest": 0.0 if gun else 1.0}, true), 48, 32)
-		_layer(palette.merged({"kind": 1.0, "outer_color": Color("2a3a52") if gun else Color("2a1d26"), "outer_deep": Color("101828") if gun else Color("120c12"), "behind": 0.05,
+			"hem_curve": 0.06, "wrap": 0.2, "fold_depth": 0.055, "folds": 5.0, "crest": 1.0}, true), 48, 32)
+		_layer(palette.merged({"kind": 1.0, "outer_color": Color("2a1d26"), "outer_deep": Color("120c12"), "behind": 0.05,
 			"top_width": 0.33, "hem_width": 0.62, "cape_length": 0.21, "hem_curve": 0.32, "wrap": 0.26, "fold_depth": 0.012,
 			"folds": 4.0, "crest": 0.0, "scallop": 11.0, "phase": 0.6, "stiff": 0.3}, true), 22, 12)
 		_layer(palette.merged({"kind": 2.0, "outer_deep": Color("5a0c1a"), "lining_color": Color("1a1016"),

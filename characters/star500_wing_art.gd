@@ -55,7 +55,6 @@ const TINT := {
 	"assassin": [Color("4a2468"), Color("120818"), Color("ff2f62")],
 	"darklord": [Color("4a3a7c"), Color("1c1432"), Color("9aff6a")],
 	"bard": [Color("ff8cc8"), Color("c23c86"), Color("8afff0")],
-	"gunslinger": [Color("2a8aa8"), Color("0e2a44"), Color("8ff4ff")],
 }
 
 @export var beat := 0.0:
@@ -81,6 +80,9 @@ static var _glow_mats := {}
 
 ## The pair as worn by class [param p_cls]. [param light]: a crowd's light dress (no motes).
 static func build(p_cls: String, light := false) -> Node3D:
+	# The gunslinger's ★500 pair: its white-and-black devil wings, the grandest (GunslingerWingArt).
+	if p_cls == "gunslinger":
+		return GunslingerWingArt.build("heaven", light)
 	var art := Star500WingArt.new()
 	art.cls = p_cls if Star500Gear.THEMES.has(p_cls) else "warrior"
 	art.name = "Wings_star500_" + art.cls
@@ -89,13 +91,15 @@ static func build(p_cls: String, light := false) -> Node3D:
 
 
 static func build_icon_node(p_cls: String) -> Node3D:
+	if p_cls == "gunslinger":
+		return GunslingerWingArt.build_icon_node("heaven")
 	var holder := Node3D.new()
 	var wings := build(p_cls, true)
 	wings.rotation_degrees = Vector3(0, 180, 0)
 	holder.add_child(wings)
 	if p_cls == "muaythai":
 		holder.set_meta("frame", Vector3(0.0, 0.44, 0.95))
-	elif p_cls in ["darklord", "gunslinger"]:
+	elif p_cls == "darklord":
 		holder.set_meta("frame", Vector3(0.0, 0.42, 1.16))
 	else:
 		# The pairs differ in reach (the lancer's tall, the bard's wide): framed by their
@@ -114,9 +118,9 @@ func _make(light: bool) -> void:
 	if cls == "muaythai":
 		_cape = CapeArt.build_tinted("HeavenCape", {"outer_color": Color("fbf1d8"), "outer_deep": Color("c79a45"), "lining_color": Color("1d5a4c"),
 			"trim_color": Star500Gear.GOLD, "glow_color": p.glow, "boxer": 2.0}, cls)
-	elif cls in ["darklord", "gunslinger"]:
-		_cape = CapeArt.build_tinted("HeavenCape", {"outer_color": Color("f4eedc"), "outer_deep": Color("9c8a5a"), "lining_color": Color("164a40") if cls == "darklord" else Color("0e4a5a"),
-			"trim_color": Star500Gear.GOLD, "glow_color": p.glow, "capelet_color": Color("fff6dc"), "capelet_deep": Color("b8934a"), "gem": p.gem}, cls)
+	elif cls == "darklord":
+		_cape = CapeArt.build_tinted("HeavenCape", {"outer_color": Color("f4eedc"), "outer_deep": Color("9c8a5a"), "lining_color": Color("164a40"),
+			"trim_color": Star500Gear.GOLD, "glow_color": p.glow, "capelet_color": Color("fff6dc"), "capelet_deep": Color("b8934a"), "gem": p.gem})
 	if _cape != null:
 		# This node's clips drive the cape: its own player would fight them.
 		var own_player := _cape.get_node_or_null("AnimationPlayer")
@@ -131,7 +135,7 @@ func _make(light: bool) -> void:
 			StarGearArt._attach(holder, _wing_key())
 			_fit.add_child(holder)
 			_wings.append(holder)
-	if cls not in ["darklord", "gunslinger"]:
+	if cls != "darklord":
 		_halo = Node3D.new()
 		_halo.name = "Halo"
 		_halo.position = HALO_AT if cls != "muaythai" else Vector3(0.0, 0.62, -0.3)
@@ -196,7 +200,7 @@ func _wing_key() -> String:
 		"defender": _bastion(b, p, t)
 		"assassin": _night(b, p, t)
 		"bard": _lyre(b, p, t)
-		"darklord", "gunslinger": _eclipse(b, p, t)
+		"darklord": _eclipse(b, p, t)
 		_: _solar(b, p, t)
 	StarGearArt._store(key, b)
 	return key
@@ -796,7 +800,7 @@ func _place() -> void:
 		_halo.scale = Vector3.ONE * lerpf(1.0, 0.6, fold)
 	if _fit == null or _wings.size() < 2:
 		return
-	var small := cls in ["darklord", "gunslinger"]
+	var small := cls == "darklord"
 	var size := (SMALL if small else GREAT) * lerpf(1.0, 0.5, fold)
 	var open := Basis.from_euler(Vector3(deg_to_rad(-6.0 + 6.0 * fold), deg_to_rad(26.0 + 30.0 * fold), deg_to_rad(beat * 15.0 - 8.0 - 96.0 * fold + (14.0 if small else 0.0))))
 	open = open.scaled(Vector3.ONE * size)

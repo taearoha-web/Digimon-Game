@@ -130,6 +130,9 @@ static func armor_flourish(tier: int) -> Node3D:
 static func wings(kind: String) -> Node3D:
 	if not ItemData.WING_INFO.has(kind):
 		kind = "warrior"
+	# The gunslinger's white-and-black devil wings are built in code (GunslingerWingArt).
+	if kind == "gunslinger":
+		return GunslingerWingArt.build("lv100")
 	# The Dark Lord and the Muay Thai fighter wear a cape instead of wings (it floats
 	# them the same way).
 	if CapeArt.wears_cape(kind):

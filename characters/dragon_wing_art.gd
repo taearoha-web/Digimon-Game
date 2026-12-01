@@ -87,6 +87,9 @@ static var _library: AnimationLibrary
 ## The pair as worn by class [param p_cls]. [param light]: a crowd's light dress (the
 ## shader holds still).
 static func build(p_cls: String, light := false) -> Node3D:
+	# The gunslinger's Dragon God pair: its white-and-black devil wings (GunslingerWingArt).
+	if p_cls == "gunslinger":
+		return GunslingerWingArt.build("dragon", light)
 	var art := DragonWingArt.new()
 	art.cls = p_cls if SetGearData.THEMES.has(p_cls) else "warrior"
 	art.name = "Wings_dragon_" + art.cls
@@ -138,10 +141,10 @@ func _make(still: bool) -> void:
 			own_player.free()
 		add_child(_cape)
 		_cape._fit.add_child(_clasps())
-	elif cls in ["darklord", "gunslinger"]:
+	elif cls == "darklord":
 		var own := SetGearData.palette(cls)
-		_cape = CapeArt.build_tinted("DragonCape", {"outer_color": Color("14725c"), "outer_deep": Color("05221d"), "lining_color": Color("2c1548") if cls == "darklord" else Color("0e3a44"),
-			"trim_color": DragonGearData.GOLD, "glow_color": own.glow, "capelet_color": Color("1f9a78"), "capelet_deep": Color("0a3a30"), "gem": own.gem}, cls)
+		_cape = CapeArt.build_tinted("DragonCape", {"outer_color": Color("14725c"), "outer_deep": Color("05221d"), "lining_color": Color("2c1548"),
+			"trim_color": DragonGearData.GOLD, "glow_color": own.glow, "capelet_color": Color("1f9a78"), "capelet_deep": Color("0a3a30"), "gem": own.gem})
 		# This node's clips drive the cape: its own player would fight them.
 		var own_player := _cape.get_node_or_null("AnimationPlayer")
 		if own_player != null:
@@ -160,7 +163,7 @@ func _make(still: bool) -> void:
 		mi.custom_aabb = AABB(Vector3(-0.3, -1.2, -0.9), Vector3(3.2, 3.4, 1.8))
 		_fit.add_child(mi)
 		_wings.append(mi)
-		if cls not in ["darklord", "gunslinger"]:
+		if cls != "darklord":
 			var sigil := _sigil()
 			sigil.position = Vector3(WRIST.x, WRIST.y, 0.0)
 			mi.add_child(sigil)
@@ -218,7 +221,7 @@ func _place() -> void:
 		_cape.fold = fold
 	if _fit == null or _wings.size() < 2:
 		return
-	var small := cls in ["darklord", "gunslinger"]
+	var small := cls == "darklord"
 	var size := (SMALL if small else GREAT) * lerpf(1.0, 0.5, fold)
 	# Folding rolls the wings down along the back and draws them in.
 	var open := Basis.from_euler(Vector3(deg_to_rad(-6.0 + 6.0 * fold), deg_to_rad(24.0 + 30.0 * fold), deg_to_rad(beat * 15.0 - 6.0 - 96.0 * fold + (14.0 if small else 0.0))))
@@ -255,6 +258,8 @@ static func _clip(length: float, beat_keys: Array, fold_keys: Array, air_keys: A
 
 ## The inventory icon model (ItemLook.build_icon_node).
 static func build_icon_node(p_cls: String) -> Node3D:
+	if p_cls == "gunslinger":
+		return GunslingerWingArt.build_icon_node("dragon")
 	var holder := Node3D.new()
 	var wings := build(p_cls, true)
 	wings.rotation_degrees = Vector3(0, 180, 0)
@@ -262,7 +267,7 @@ static func build_icon_node(p_cls: String) -> Node3D:
 	if p_cls == "muaythai":
 		# The robe and its mantra ring alone (no wings): framed closer.
 		holder.set_meta("frame", Vector3(0.0, 0.42, 0.92))
-	elif p_cls in ["darklord", "gunslinger"]:
+	elif p_cls == "darklord":
 		holder.set_meta("frame", Vector3(0.0, 0.4, 1.16))
 	else:
 		holder.set_meta("frame", Vector3(0.0, 0.8, 1.72))

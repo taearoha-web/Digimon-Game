@@ -163,15 +163,11 @@ const ROSTER: Array[Dictionary] = [
 	{"name": "ร้านสนับมือมือสอง", "class": &"muaythai", "gender": 0, "body": 1, "style": "afk"},
 	# Newcomers: they log in for the first time some real days after the opening (join).
 	{"name": "Ukulele_Ice", "class": &"bard", "gender": 0, "body": 0, "style": "hardcore", "voice": "weekend", "join": 6},
-	{"name": "Golem_Daddy", "class": &"summoner", "gender": 0, "body": 1, "style": "hardcore", "voice": "daytime", "join": 11},
+	# The two newcomers yet to log in when the gunslinger came out (2 Dec 2026, GUNSLINGER_UNIX)
+	# made gunslingers instead.
+	{"name": "Golem_Daddy", "class": &"gunslinger", "gender": 0, "body": 1, "style": "hardcore", "voice": "daytime", "join": 11},
 	{"name": "Jett_Dagger", "class": &"assassin", "gender": 0, "body": 3, "style": "hardcore", "join": 18},
-	{"name": "Mellow_Fern", "class": &"bard", "gender": 1, "body": 1, "style": "hardcore", "voice": "student", "join": 30},
-	# The gunslinger (นักแม่นปืน) came out on 2 Dec 2026 (GUNSLINGER_UNIX): these made one then.
-	{"name": "ปืนคู่ไร้เงา", "class": &"gunslinger", "gender": 0, "body": 2, "style": "hardcore", "voice": "student", "join": 10},
-	{"name": "RuneShot_Mew", "class": &"gunslinger", "gender": 1, "body": 0, "style": "hardcore", "voice": "night_owl", "join": 10},
-	{"name": "นายพรานลูกโม่", "class": &"gunslinger", "gender": 0, "body": 1, "style": "hardcore", "voice": "regular", "join": 11},
-	{"name": "Dead_Eye_Pang", "class": &"gunslinger", "gender": 1, "body": 2, "style": "hardcore", "voice": "weekend", "join": 13},
-	{"name": "ร้านปืนคู่ลุงหมึก", "class": &"gunslinger", "gender": 0, "body": 3, "style": "afk", "join": 10},
+	{"name": "Mellow_Fern", "class": &"gunslinger", "gender": 1, "body": 1, "style": "hardcore", "voice": "student", "join": 30},
 ]
 
 ## Sessions as [start hour, hours] on weekdays and at weekends (Saturday, Sunday). Each day

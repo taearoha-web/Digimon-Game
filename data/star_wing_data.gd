@@ -18,7 +18,7 @@ const INFO := {
 	"summoner": {"name":"ปีกราชินีผีเสื้อวิญญาณ", "stats":{"matk":[550,670],"hp":[1850,2350],"def":[175,225],"mp":[900,1150],"crit":[0.065,0.08]}},
 	"bard": {"name":"ปีกซิมโฟนีดารา", "stats":{"matk":[540,650],"hp":[1800,2300],"def":[180,225],"mp":[820,1050],"crit":[0.07,0.085]}},
 	"muaythai": {"name":"ผ้าคลุมมนตราดารา", "stats":{"atk":[530,640],"hp":[2000,2500],"def":[200,240],"mp":[600,800],"crit":[0.06,0.075]}},
-	"gunslinger": {"name":"ผ้าคลุมลำกล้องดารา", "stats":{"matk":[550,660],"hp":[1700,2150],"def":[170,215],"mp":[780,1000],"crit":[0.075,0.09]}},
+	"gunslinger": {"name":"ปีกลำกล้องดารา", "stats":{"matk":[550,660],"hp":[1700,2150],"def":[170,215],"mp":[780,1000],"crit":[0.075,0.09]}},
 }
 
 static func is_wing(item: Dictionary) -> bool:
@@ -71,6 +71,8 @@ static func build(cls: String) -> Node3D:
 	# The cape wearers' star "wings" are capes, built in code (the Dark Lord's imperial
 	# cape, the Muay Thai fighter's star robe).
 	if CapeArt.wears_cape(cls): return CapeArt.build(true,cls)
+	# The gunslinger's star pair: its white-and-black devil wings (GunslingerWingArt).
+	if cls=="gunslinger": return GunslingerWingArt.build("star100")
 	var root:Node3D=(load(MODEL % cls) as PackedScene).instantiate()
 	root.name="Wings_star_"+cls
 	for mesh in root.find_children("*","MeshInstance3D",true,false):

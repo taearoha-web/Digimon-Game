@@ -36,8 +36,8 @@ const WING_INFO := {
 	"bard": {"name": "ปีกโน้ตสวรรค์", "stat": "matk", "base": 205, "bonus": ["crit", "mp", "hp", "def"], "color": Color("ff8fcf")},
 	# The Muay Thai fighter wears a ring robe instead of wings (CapeArt): satin red and gold.
 	"muaythai": {"name": "ผ้าคลุมนักมวย", "stat": "atk", "base": 205, "bonus": ["hp", "crit", "def", "mp"], "color": Color("ff8a2a")},
-	# The gunslinger wears a long rune duster instead of wings (CapeArt): night blue, cyan runes, gold buckles.
-	"gunslinger": {"name": "ผ้าคลุมนักแม่นปืน", "stat": "matk", "base": 210, "bonus": ["crit", "mp", "hp", "def"], "color": Color("3ae0d8")},
+	# The gunslinger's devil wings: the left white, the right black (GunslingerWingArt).
+	"gunslinger": {"name": "ปีกเทพอสูรนักแม่นปืน", "stat": "matk", "base": 210, "bonus": ["crit", "mp", "hp", "def"], "color": Color("3ae0d8")},
 }
 ## Old names of the Muay Thai fighter's wings, shown as their robes' names (name_of).
 const RENAMED_WINGS := {"ปีกเพลิงประเจียด": "ผ้าคลุมนักมวย", "ปีกเพลิงมนตราดารา": "ผ้าคลุมมนตราดารา"}
