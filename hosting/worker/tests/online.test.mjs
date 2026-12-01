@@ -705,6 +705,10 @@ test('announce: a jackpot or a rare-dragon kill goes to everyone as fields only,
   pass(clock, Math.max(ANNOUNCE_RARE_GAP_MS, 60_000), a, b, c);
   a.send({t: 'announce', kind: 'jackpot', what: 'weapon', cls: 'muaythai', zone: isle});
   assert.deepEqual(b.last('announce'), {...want, cls: 'muaythai'}, 'the muaythai class passes');
+  // And the gunslinger (the twelfth class).
+  pass(clock, Math.max(ANNOUNCE_RARE_GAP_MS, 60_000), a, b, c);
+  a.send({t: 'announce', kind: 'jackpot', what: 'weapon', cls: 'gunslinger', zone: isle});
+  assert.deepEqual(b.last('announce'), {...want, cls: 'gunslinger'}, 'the gunslinger class passes');
   // Dropped silently: unknown or malformed kinds and words, the wrong zone, a zone without such news, too few stars.
   clearAll(a, b, c);
   for (const bad of [
