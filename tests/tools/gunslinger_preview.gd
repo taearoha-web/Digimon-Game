@@ -41,7 +41,7 @@ func _ready() -> void:
 				var h := HeroVisual.new(); add_child(h)
 				h.setup(cls, "", true, {"weapon": ItemData.generate(75, cls, rng, 2, "weapon"), "wings": tiers[t]}, look)
 				h.rotation_degrees.y = views[view]
-				cam.position = Vector3(0, 1.6, 5.2); cam.rotation_degrees = Vector3(-6, 0, 0)
+				cam.position = Vector3(0, 1.85, 7.0); cam.rotation_degrees = Vector3(-6, 0, 0)
 				if view == "top":
 					cam.position = Vector3(0, 6.2, 1.6); cam.rotation_degrees = Vector3(-74, 0, 0)
 				await get_tree().create_timer(0.9).timeout
