@@ -330,6 +330,24 @@ OBJECTS["prajiad"] = (ellipse(0, 0, 70, 70, "none", "url(#gold)", 12) + ellipse(
 OBJECTS["knee"] = (path("M-60 70 L-30 -10 Q-22 -40 8 -44 L52 -40 L48 -14 L6 -14 L-18 76Z", "url(#light)")
                    + line("M-28 -6 L10 -28", "url(#main)", 5) + ellipse(6, -30, 14, 12, "url(#gold)"))
 
+# The gunslinger: a rune revolver (barrel to the right, grip down-left), its six-chamber
+# cylinder seen end-on, and a glyph circle.
+OBJECTS["pistol"] = (path("M-62 -20 L58 -20 L64 -12 L64 4 L-30 4 L-38 14 L-34 62 L-58 70 L-66 18 L-66 -12Z", "url(#metal)")
+                     + path("M-20 -26 L64 -26 L64 -14 L-20 -14Z", "url(#gold)")
+                     + ellipse(-22, -8, 18, 16, "url(#gold)") + ellipse(-22, -8, 9, 8, "url(#orb)")
+                     + path("M-56 18 L-38 16 L-36 56 L-54 62Z", "url(#rock)")
+                     + path("M-30 4 Q-22 30 -6 20 Q-14 14 -14 4Z", "none", "url(#gold)", 3)
+                     + line("M-60 -14 L56 -14", "#ffffff", 2.5) + ellipse(66, -6, 5, 7, "url(#light)", "none"))
+OBJECTS["cylinder"] = (ellipse(0, 0, 66, 66, "url(#gold)") + ellipse(0, 0, 52, 52, "url(#metal)")
+                       + "".join(ellipse(round(34 * cos(i * pi / 3), 1), round(34 * sin(i * pi / 3), 1), 13, fill="url(#orb)") for i in range(6))
+                       + ellipse(0, 0, 10, fill="url(#gold)"))
+OBJECTS["glyph"] = (ellipse(0, 0, 76, 76, "none", "url(#light)", 4) + ellipse(0, 0, 62, 62, "none", "url(#main)", 3)
+                    + path("M0 -60 L52 30 L-52 30Z M0 60 L-52 -30 L52 -30Z", "none", "url(#light)", 3)
+                    + "".join(group(line("M0 -76 L0 -66", "url(#light)", 4), rotate=i * 30) for i in range(12)))
+OBJECTS["clock"] = (ellipse(0, 0, 66, 66, "url(#main)") + ellipse(0, 0, 56, 56, "#1a1440", "url(#light)", 3)
+                    + "".join(group(line("M0 -54 L0 -44", "url(#light)", 4), rotate=i * 30) for i in range(12))
+                    + line("M0 0 L0 -40 M0 0 L28 14", "url(#gold)", 6) + ellipse(0, 0, 7, fill="url(#gold)"))
+
 
 def o(name, x=0, y=0, s=1, a=0, opacity=1):
     return group(OBJECTS[name], x, y, s, a, opacity)
@@ -686,6 +704,30 @@ add("muaythai", [
     ("muay_king", "god_holy", rays(16) + o("crown", 0, -62, .4) + o("fist", 0, 6, .7) + o("prajiad", 0, 6, 1.0, 0, .7)),
 ])
 
+add("gunslinger", [
+    ("rune_shot", "frost", o("pistol", -10, 10, .9, -10) + o("ray", 46, -30, .5, 40) + o("glyph", 56, -40, .3)),
+    ("rune_railshot", "steel", o("glyph", -40, 0, .5) + o("glyph", -6, 0, .62) + o("ray", 40, 0, .9, 90) + o("pistol", -30, 46, .5)),
+    ("astral_railgun", "storm", rays(10) + o("glyph", -50, 0, .44) + o("glyph", -20, 0, .58) + o("glyph", 14, 0, .72) + o("ray", 50, 0, .9, 90) + star(56, -44, 16)),
+    ("ricochet_shot", "gold", chain() + o("pistol", -40, 40, .5, -20) + star(50, -40, 14)),
+    ("ricochet_storm", "gold", chain() + o("pistol", -44, 44, .46, -20) + o("pistol", 44, 44, .46, 200) + star(0, -54, 16)),
+    ("infinite_ricochet", "god_cyan", chain() + ring(1.0, 0) + o("cylinder", 0, 0, .44) + star(-56, -50, 14) + star(56, 50, 14)),
+    ("twin_spin", "frost", ring(1.0, 20) + o("pistol", -36, 0, .62, 200) + o("pistol", 36, 0, .62, -20)),
+    ("barrage_waltz", "frost", o("vortex", s=.9, opacity=.6) + o("pistol", -40, -10, .55, 220) + o("pistol", 40, 10, .55, 40) + star(0, -60, 14)),
+    ("cyclone_requiem", "god_cyan", ring(1.05, 20) + o("vortex", s=.8, opacity=.5) + o("cylinder", 0, -6, .5) + "".join(o("pistol", round(64 * cos(i * pi / 2), 1), round(48 * sin(i * pi / 2), 1), .3, i * 90) for i in range(4))),
+    ("glyph_rain", "frost", o("glyph", 0, -46, .62) + rain("ray", 3, .42) + o("ground", y=62, s=.8)),
+    ("glyph_downpour", "storm", o("glyph", 0, -54, .7) + o("glyph", 0, -40, .44) + rain("ray", 4, .4) + o("ground", y=62, s=.86)),
+    ("triple_glyph", "god_cyan", o("glyph", 0, -64, .66) + o("glyph", 0, -48, .5) + o("glyph", 0, -34, .36) + rain("ray", 5, .36) + o("crack", 0, 56, .5)),
+    ("gun_kata", "arcane", wind() + o("pistol", -24, 10, .6, -30) + o("pistol", 34, -18, .5, 160) + star(54, 44, 12)),
+    ("phantom_kata", "night", wind() + o("pistol", -40, 20, .46, -30, .6) + o("pistol", 0, 0, .52, -10) + o("pistol", 40, -20, .46, 10, .6) + o("mask", 0, -56, .3)),
+    ("quick_draw", "gold", rays(10) + o("pistol", -26, 8, .6, -60) + o("pistol", 26, 8, .6, 240) + o("bolt", 0, -50, .36)),
+    ("deadeye_focus", "gold", ring(.9, 0) + o("eye", 0, -6, .78) + o("pistol", 0, 54, .4)),
+    ("gunslinger_soul", "god_holy", rays(14) + o("wings", 0, -6, .9, 0, .5) + o("cylinder", 0, 0, .52) + o("crown", 0, -60, .32)),
+    ("time_mark", "arcane", o("clock", 0, -4, .8) + o("crack", 30, 40, .4) + o("ray", -44, 40, .4, -40)),
+    ("bullet_time_execution", "night", o("clock", 0, -20, .62) + o("ray", 0, 30, .7, 0) + o("skull", 0, 50, .32)),
+    ("six_rune_judgment", "frost", o("cylinder", 0, -4, .74) + rays(6) + star(0, 60, 14)),
+    ("revolver_apocalypse", "god_cyan", o("ground", y=62, s=.9) + o("cylinder", 0, -46, .56) + rain("ray", 6, .34) + rays(12)),
+])
+
 # Character skins for the hand-drawn Ramakien portraits (Hanuman's white fur,
 # Thotsakan's green skin, open mouths and ruby gems). document() appends them to
 # <defs> only for pictures that reference them, so every other medallion is unchanged.
@@ -916,6 +958,10 @@ STAR_RECIPES = {
     "solar_knee_barrage": ("god_holy", rays(12) + o("knee", 0, 6, .8) + star(-46, -46, 14) + star(46, 40, 12)),
     "vow_of_the_ring": ("gold", o("wings", 0, -6, .9, 0, .5) + o("prajiad", 0, 0, .8) + o("prayer", 0, 6, .5)),
     "heaven_ring_cataclysm": ("ember", HANUMAN_ART),
+    "rune_meteor_salvo": ("frost", o("glyph", 0, -50, .6) + o("meteor", -30, 10, .4, 30) + o("meteor", 26, 24, .36, 30) + o("ground", y=64, s=.8)),
+    "hexa_execution": ("gold", o("cylinder", 0, -10, .6) + o("pistol", -36, 50, .44, -20) + o("pistol", 36, 50, .44, 200) + star(0, -66, 14)),
+    "chamber_overdrive": ("god_holy", o("wings", 0, -10, .9, 0, .5) + o("cylinder", 0, 0, .66) + rays(8)),
+    "sky_gun_waltz": ("storm", o("cloud", 0, -56, .7) + o("pistol", -30, -10, .46, 120) + o("pistol", 30, -10, .46, 60) + rain("ray", 4, .36) + o("ground", y=62, s=.8)),
     "cosmic_encore": ("dissonance", ring(.9, 40) + o("orb", -46, -46, .3) + o("orb", 52, 38, .22) + o("wings", 0, -6, .95) + o("lute", 0, -2, .58, -20)),
 }
 
@@ -931,6 +977,7 @@ GOD_RECIPES = {
     "death_gods_eclipse": ("god_blood", rays(12) + o("orb", 6, -30, .56) + o("moon", -4, -30, .62) + o("twin", 0, 34, .72)),
     "abyssal_throne": ("god_abyss", o("flame", 0, 44, .62) + o("crown", 0, -50, .62) + o("scepter", -44, 14, .6, -16) + o("bolt", 46, 12, .5, 10)),
     "three_realms_fist": ("god_ember", THOTSAKAN_ART),
+    "heavens_barrel_judgment": ("god_cyan", o("glyph", 0, 44, .7) + "".join(o("pistol", round(70 * cos(pi + i * pi / 4), 1), round(-30 + 26 * sin(pi + i * pi / 4), 1), .3, 45 * i - 135) for i in range(5)) + o("ray", 0, 4, .9, 0) + o("crown", 0, -74, .28)),
     "divine_symphony": ("god_rose", rays(16) + o("lyre", 0, 4, .8) + o("crown", 0, -70, .3) + o("note", -54, -36, .34, -15) + o("note", 54, -36, .34, 15)),
 }
 

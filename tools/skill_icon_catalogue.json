@@ -1762,5 +1762,306 @@
     "family": "bard",
     "palette": "melody",
     "art_sha256": "f8f540a71099cc6fd39f09d72109a5018172be2d0a3d47c02422cdd4885fbd3a"
+  },
+  {
+    "id": "jab_cross",
+    "name": "\u0e2b\u0e21\u0e31\u0e14\u0e15\u0e23\u0e07",
+    "family": "muaythai",
+    "palette": "ember",
+    "art_sha256": "acf3d9a630743df6d2d8dc961741e78ffa4c05ea496e86878ed50fa0f83af596"
+  },
+  {
+    "id": "flame_hook",
+    "name": "\u0e2b\u0e21\u0e31\u0e14\u0e40\u0e2b\u0e27\u0e35\u0e48\u0e22\u0e07\u0e40\u0e1e\u0e25\u0e34\u0e07",
+    "family": "muaythai",
+    "palette": "ember",
+    "art_sha256": "fa0213a720191b4051a21d153527a1886e3c79594555b66f16a6589b71223c07"
+  },
+  {
+    "id": "sun_fist",
+    "name": "\u0e2b\u0e21\u0e31\u0e14\u0e2a\u0e38\u0e23\u0e34\u0e22\u0e31\u0e19",
+    "family": "muaythai",
+    "palette": "god_holy",
+    "art_sha256": "bfdcbbe933c9a37666b013412cd612ffb86f120b5c97a9f30b581f20b8596baf"
+  },
+  {
+    "id": "back_elbow",
+    "name": "\u0e28\u0e2d\u0e01\u0e01\u0e25\u0e31\u0e1a",
+    "family": "muaythai",
+    "palette": "gold",
+    "art_sha256": "b5622ad0fdd184f5411dd8b4ab3e6c1a356ae9a0efbb6f7678e2aea9c5d9f3e0"
+  },
+  {
+    "id": "flying_knee",
+    "name": "\u0e40\u0e02\u0e48\u0e32\u0e25\u0e2d\u0e22",
+    "family": "muaythai",
+    "palette": "ember",
+    "art_sha256": "5474d21db019b1e423ea0c7a59052719d9cf38bd31dc47faf1c7380fedf3fc12"
+  },
+  {
+    "id": "thunder_elbow",
+    "name": "\u0e28\u0e2d\u0e01\u0e1f\u0e49\u0e32\u0e1c\u0e48\u0e32",
+    "family": "muaythai",
+    "palette": "storm",
+    "art_sha256": "74a29dc625492a62b6dd25fcec993025e82c119e048786f46125acdc7330c7ad"
+  },
+  {
+    "id": "ring_throw",
+    "name": "\u0e02\u0e27\u0e49\u0e32\u0e07\u0e1b\u0e23\u0e30\u0e40\u0e08\u0e35\u0e22\u0e14",
+    "family": "muaythai",
+    "palette": "gold",
+    "art_sha256": "086ecf3db5d6ba1de8d67e76b8cc49fc7afe43cb191c54cd7c1c75d4de5b0f20"
+  },
+  {
+    "id": "twin_rings",
+    "name": "\u0e27\u0e07\u0e1b\u0e23\u0e30\u0e40\u0e08\u0e35\u0e22\u0e14\u0e04\u0e39\u0e48",
+    "family": "muaythai",
+    "palette": "ember",
+    "art_sha256": "0bb609fdde113ca740436f7d44f8148d3ff728af3025e617c093eca682ed270e"
+  },
+  {
+    "id": "mantra_storm",
+    "name": "\u0e1e\u0e32\u0e22\u0e38\u0e27\u0e07\u0e21\u0e19\u0e15\u0e23\u0e32",
+    "family": "muaythai",
+    "palette": "god_ember",
+    "art_sha256": "6426f0453aa59d57e4716084e5cd0b398616e9201d653f1901472acd4d70d6f9"
+  },
+  {
+    "id": "push_kick",
+    "name": "\u0e16\u0e35\u0e1a",
+    "family": "muaythai",
+    "palette": "gold",
+    "art_sha256": "0f124903d13492fef5165322b6f7ae1445d3db43190c239803a2a0a4994033b6"
+  },
+  {
+    "id": "body_throw",
+    "name": "\u0e08\u0e31\u0e1a\u0e17\u0e38\u0e48\u0e21",
+    "family": "muaythai",
+    "palette": "earth",
+    "art_sha256": "a2fc3bd5bbd3e9a3bfb138af726b2d8d13f4e835643a7f3505bda0ca6c1bd15f"
+  },
+  {
+    "id": "earth_kick",
+    "name": "\u0e16\u0e35\u0e1a\u0e1e\u0e2a\u0e38\u0e18\u0e32",
+    "family": "muaythai",
+    "palette": "earth",
+    "art_sha256": "efaf255306fece00ba8d36f71d0a4db16c62c6b3d1e69a71fbfcfe7f74fdd7cc"
+  },
+  {
+    "id": "sweep_kick",
+    "name": "\u0e40\u0e15\u0e30\u0e01\u0e27\u0e32\u0e14",
+    "family": "muaythai",
+    "palette": "gold",
+    "art_sha256": "c027134353e604480b6a473e6dbeece0f32fac50091a0927763558bc5598dff0"
+  },
+  {
+    "id": "flame_ring_spin",
+    "name": "\u0e27\u0e07\u0e2b\u0e21\u0e38\u0e19\u0e40\u0e1e\u0e25\u0e34\u0e07",
+    "family": "muaythai",
+    "palette": "ember",
+    "art_sha256": "b6b4235e48492c6ff5454e7c0f17d694ad3d6cd45420234f49147f77829d2052"
+  },
+  {
+    "id": "fire_dragon_circle",
+    "name": "\u0e27\u0e07\u0e25\u0e49\u0e2d\u0e21\u0e21\u0e31\u0e07\u0e01\u0e23\u0e44\u0e1f",
+    "family": "muaythai",
+    "palette": "god_ember",
+    "art_sha256": "97c5112d1ccfb2cdb18148f0d81a31d2df606b64bf139e7204248ef36acb0397"
+  },
+  {
+    "id": "wai_khru",
+    "name": "\u0e44\u0e2b\u0e27\u0e49\u0e04\u0e23\u0e39",
+    "family": "muaythai",
+    "palette": "gold",
+    "art_sha256": "a7addf0c7b207a7fddcd3bc42c4d0f584999ae8d3c1a3c0a25a53beaea6b0154"
+  },
+  {
+    "id": "ram_muay",
+    "name": "\u0e23\u0e33\u0e21\u0e27\u0e22\u0e1a\u0e39\u0e0a\u0e32\u0e04\u0e23\u0e39",
+    "family": "muaythai",
+    "palette": "ember",
+    "art_sha256": "cb6187373c4e91f074695515f0bcf39fa6a3e3e3c3cfd87f4a4e1f3311faf21f"
+  },
+  {
+    "id": "sacred_mongkhon",
+    "name": "\u0e21\u0e07\u0e04\u0e25\u0e28\u0e31\u0e01\u0e14\u0e34\u0e4c\u0e2a\u0e34\u0e17\u0e18\u0e34\u0e4c",
+    "family": "muaythai",
+    "palette": "god_holy",
+    "art_sha256": "fbb5af611728fb8f991f5a3ffe463110bb25a6f3bb438c076a07904458740d56"
+  },
+  {
+    "id": "ring_guard",
+    "name": "\u0e27\u0e07\u0e04\u0e38\u0e49\u0e21\u0e01\u0e32\u0e22",
+    "family": "muaythai",
+    "palette": "gold",
+    "art_sha256": "31b158fc3db04ff9a94414da447c7d8eff16396f1c689fda4b14a290027e2ac9"
+  },
+  {
+    "id": "iron_prajiad",
+    "name": "\u0e1b\u0e23\u0e30\u0e40\u0e08\u0e35\u0e22\u0e14\u0e40\u0e2b\u0e25\u0e47\u0e01",
+    "family": "muaythai",
+    "palette": "steel",
+    "art_sha256": "ee52b1c34291afab21fa5f743429fc07dddc21e847b5bd38c1fb0ea2537ffcc8"
+  },
+  {
+    "id": "thousand_ring_fist",
+    "name": "\u0e2b\u0e21\u0e31\u0e14\u0e1e\u0e31\u0e19\u0e27\u0e07",
+    "family": "muaythai",
+    "palette": "ember",
+    "art_sha256": "9632f6b8d9191bfdb35f8a3a6dd565f438dda0a387b6dba5a0e9483e4b4d6438"
+  },
+  {
+    "id": "muay_king",
+    "name": "\u0e23\u0e32\u0e0a\u0e31\u0e19\u0e21\u0e27\u0e22\u0e44\u0e17\u0e22",
+    "family": "muaythai",
+    "palette": "god_holy",
+    "art_sha256": "5f9621c6975258a34f98250afd631e816f2b7358ac75841efd17d9dcd2702140"
+  },
+  {
+    "id": "rune_shot",
+    "name": "\u0e01\u0e23\u0e30\u0e2a\u0e38\u0e19\u0e21\u0e19\u0e15\u0e23\u0e32",
+    "family": "gunslinger",
+    "palette": "frost",
+    "art_sha256": "12e26b8bf884e6594ecc351dddf7a7eb67b5c1aefa2d00821b81467833ef2632"
+  },
+  {
+    "id": "rune_railshot",
+    "name": "\u0e01\u0e23\u0e30\u0e2a\u0e38\u0e19\u0e23\u0e32\u0e07\u0e21\u0e19\u0e15\u0e23\u0e32",
+    "family": "gunslinger",
+    "palette": "steel",
+    "art_sha256": "eaa41cbabb8e9d6110e09646ccbecaac95dd53c9f3c3f69884cb70837bec530b"
+  },
+  {
+    "id": "astral_railgun",
+    "name": "\u0e1b\u0e37\u0e19\u0e23\u0e32\u0e07\u0e14\u0e32\u0e23\u0e32",
+    "family": "gunslinger",
+    "palette": "storm",
+    "art_sha256": "330e4787b1a8c79f5fb7e40f12756aa26d9a8a533a5d8966d4b399c22c9c3c42"
+  },
+  {
+    "id": "ricochet_shot",
+    "name": "\u0e01\u0e23\u0e30\u0e2a\u0e38\u0e19\u0e2a\u0e30\u0e17\u0e49\u0e2d\u0e19",
+    "family": "gunslinger",
+    "palette": "gold",
+    "art_sha256": "efec6d4771f381480780e1545957dcad6f72ae1c52932c7d9ab697258d8b332e"
+  },
+  {
+    "id": "ricochet_storm",
+    "name": "\u0e1e\u0e32\u0e22\u0e38\u0e01\u0e23\u0e30\u0e2a\u0e38\u0e19\u0e2a\u0e30\u0e17\u0e49\u0e2d\u0e19",
+    "family": "gunslinger",
+    "palette": "gold",
+    "art_sha256": "9fd9d77f18079463bb16ce6556c68968005fb9dc142a37c8a2b5f69fce7e07bf"
+  },
+  {
+    "id": "infinite_ricochet",
+    "name": "\u0e01\u0e23\u0e30\u0e2a\u0e38\u0e19\u0e2a\u0e30\u0e17\u0e49\u0e2d\u0e19\u0e44\u0e23\u0e49\u0e2a\u0e34\u0e49\u0e19\u0e2a\u0e38\u0e14",
+    "family": "gunslinger",
+    "palette": "god_cyan",
+    "art_sha256": "5fb95e3ae703fc6ac3d4a618579de5259545a06bf279d9cbcb47a3864901bf85"
+  },
+  {
+    "id": "twin_spin",
+    "name": "\u0e23\u0e30\u0e1a\u0e33\u0e1b\u0e37\u0e19\u0e04\u0e39\u0e48",
+    "family": "gunslinger",
+    "palette": "frost",
+    "art_sha256": "a0c2d15225b0bba89f737070e10c746b30205c580a0d754a6830ec65c4b93c75"
+  },
+  {
+    "id": "barrage_waltz",
+    "name": "\u0e27\u0e2d\u0e25\u0e17\u0e0b\u0e4c\u0e2b\u0e48\u0e32\u0e01\u0e23\u0e30\u0e2a\u0e38\u0e19",
+    "family": "gunslinger",
+    "palette": "frost",
+    "art_sha256": "3b6ce08606e47d6e8abf1d8bbf26eb0e7c50a0275fadbd6934cc842cb84bf34b"
+  },
+  {
+    "id": "cyclone_requiem",
+    "name": "\u0e40\u0e23\u0e40\u0e04\u0e27\u0e35\u0e22\u0e21\u0e1e\u0e32\u0e22\u0e38\u0e25\u0e39\u0e01\u0e42\u0e21\u0e48",
+    "family": "gunslinger",
+    "palette": "god_cyan",
+    "art_sha256": "a39d429dd342b6b78e9abe6201ed168d82911c666259201e43f4a932d0288043"
+  },
+  {
+    "id": "glyph_rain",
+    "name": "\u0e1d\u0e19\u0e01\u0e23\u0e30\u0e2a\u0e38\u0e19\u0e27\u0e07\u0e40\u0e27\u0e17",
+    "family": "gunslinger",
+    "palette": "frost",
+    "art_sha256": "b8c139d4bd18752a7e1468ff24e771c08544d44b532e2b63c4c4cf26e6e810e9"
+  },
+  {
+    "id": "glyph_downpour",
+    "name": "\u0e27\u0e07\u0e40\u0e27\u0e17\u0e2b\u0e48\u0e32\u0e01\u0e23\u0e30\u0e2a\u0e38\u0e19",
+    "family": "gunslinger",
+    "palette": "storm",
+    "art_sha256": "54d9bd5f97ae20ab6d4685626aa6f4164a3e52a6122046fde3a6e44e32731ab1"
+  },
+  {
+    "id": "triple_glyph",
+    "name": "\u0e2a\u0e32\u0e21\u0e27\u0e07\u0e40\u0e27\u0e17\u0e16\u0e25\u0e48\u0e21",
+    "family": "gunslinger",
+    "palette": "god_cyan",
+    "art_sha256": "f73dec7c30efa2e319617e4679276d8f7e29d1c6afd60a5d24d2c3edc39da28c"
+  },
+  {
+    "id": "gun_kata",
+    "name": "\u0e1b\u0e37\u0e19\u0e01\u0e32\u0e15\u0e30",
+    "family": "gunslinger",
+    "palette": "arcane",
+    "art_sha256": "9385c2757f002988b00f8b0e889fc06274e47168f2978fdf16878188df7d27c1"
+  },
+  {
+    "id": "phantom_kata",
+    "name": "\u0e01\u0e32\u0e15\u0e30\u0e40\u0e07\u0e32\u0e21\u0e19\u0e15\u0e23\u0e32",
+    "family": "gunslinger",
+    "palette": "night",
+    "art_sha256": "9dbea08cfd32a7a9393e9106e779719ce1426eddbbe033fd479a851ffc6f2dd3"
+  },
+  {
+    "id": "quick_draw",
+    "name": "\u0e0a\u0e31\u0e01\u0e1b\u0e37\u0e19\u0e44\u0e27",
+    "family": "gunslinger",
+    "palette": "gold",
+    "art_sha256": "c85caa3b57794b7fe98cb3bba038c2dedfb5adfc2d1e1959cbd56d2eb6c2ddb1"
+  },
+  {
+    "id": "deadeye_focus",
+    "name": "\u0e2a\u0e21\u0e32\u0e18\u0e34\u0e15\u0e32\u0e40\u0e2b\u0e22\u0e35\u0e48\u0e22\u0e27",
+    "family": "gunslinger",
+    "palette": "gold",
+    "art_sha256": "e2e296c97bc0dde92e3430b17b9a9cba65ed3d2b7037846b0e6843208c2cd3c4"
+  },
+  {
+    "id": "gunslinger_soul",
+    "name": "\u0e27\u0e34\u0e0d\u0e0d\u0e32\u0e13\u0e19\u0e31\u0e01\u0e41\u0e21\u0e48\u0e19\u0e1b\u0e37\u0e19",
+    "family": "gunslinger",
+    "palette": "god_holy",
+    "art_sha256": "e984afbfef2c08bfe87ca13f64ac63cfb2ea19f3379ebc474428db14a5d8280b"
+  },
+  {
+    "id": "time_mark",
+    "name": "\u0e15\u0e23\u0e32\u0e2b\u0e22\u0e38\u0e14\u0e40\u0e27\u0e25\u0e32",
+    "family": "gunslinger",
+    "palette": "arcane",
+    "art_sha256": "2a357bf8a61845299d0e172c398ab122487e3c905ddcdb94d6872570689c5244"
+  },
+  {
+    "id": "bullet_time_execution",
+    "name": "\u0e1b\u0e23\u0e30\u0e2b\u0e32\u0e23\u0e01\u0e32\u0e25\u0e40\u0e27\u0e25\u0e32",
+    "family": "gunslinger",
+    "palette": "night",
+    "art_sha256": "e0402c9899adb0866566e2211436b32ed06c8bacb627883eaffa02955c2a5491"
+  },
+  {
+    "id": "six_rune_judgment",
+    "name": "\u0e1e\u0e34\u0e1e\u0e32\u0e01\u0e29\u0e32\u0e2b\u0e01\u0e19\u0e31\u0e14",
+    "family": "gunslinger",
+    "palette": "frost",
+    "art_sha256": "5ebca2f3c7040f4cde44ab4729ca904b2480b2bc162dbc60051476a51aa2d49b"
+  },
+  {
+    "id": "revolver_apocalypse",
+    "name": "\u0e25\u0e39\u0e01\u0e42\u0e21\u0e48\u0e27\u0e31\u0e19\u0e2a\u0e34\u0e49\u0e19\u0e42\u0e25\u0e01",
+    "family": "gunslinger",
+    "palette": "god_cyan",
+    "art_sha256": "d2b5f62b418d4f4b09dbc1c29cbaecd617ebcff608167e2eb5eb5e9a788e2604"
   }
 ]

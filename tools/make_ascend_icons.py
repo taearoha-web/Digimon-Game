@@ -23,6 +23,7 @@ m.PALETTES.update({
     "asc_dual": ("1a0630", "6a2ab0", "c06aff", "ffe8a0"),
     "asc_hymn": ("2a0a3a", "a02a9a", "ff6ae0", "fff0fb"),
     "asc_fist": ("3a1208", "b8501a", "ffa030", "fff4d0"),
+    "asc_gun": ("0a1e3a", "1f7a9a", "5ae8f0", "fff4c8"),
 })
 
 CROWN = o("crown", 0, -72, .32)
@@ -38,6 +39,7 @@ RECIPES = {
     "timeless_night_execution": ("asc_night", rays(12) + o("moon", 0, -34, .7) + o("hourglass", 0, 10, .4) + o("twin", 0, 40, .72) + CROWN),
     "heaven_hell_sovereign": ("asc_dual", o("flame", -40, 40, .55) + o("wings", 0, -10, 1.0, 0, .55) + o("crown", 0, -30, .7) + o("scepter", 40, 20, .56, 16) + o("bolt", -40, -20, .4)),
     "universe_hymn": ("asc_hymn", rays(18) + group(ring(.95), rotate=20) + o("lyre", 0, 4, .74) + o("notes", -50, -40, .4) + o("treble", 52, -36, .36) + CROWN),
+    "chrono_six_judgment": ("asc_gun", rays(16) + o("clock", 0, -30, .56) + o("cylinder", 0, 30, .5) + o("pistol", -54, 40, .36, -20) + o("pistol", 54, 40, .36, 200) + CROWN),
     "heavenly_master_fist": ("asc_fist", rays(16) + o("prajiad", 0, -40, .6) + o("fist", 0, 14, .9) + o("flame", -52, 44, .36) + o("flame", 52, 44, .36) + CROWN),
     # Buffs: the class's emblem crowned, inside the white ring.
     "sovereign_awakening": ("asc_sword", o("wings", 0, -6, .95, 0, .5) + o("sword", 0, 8, .9, 180) + o("crown", 0, -40, .52)),
@@ -50,6 +52,7 @@ RECIPES = {
     "veil_of_eternity": ("asc_night", o("smoke", 0, 30, 1.0) + o("mask", 0, -2, .6) + o("hourglass", 46, -40, .3) + o("moon", -40, -44, .4)),
     "crown_of_dual_realms": ("asc_dual", o("crown", 0, -8, 1.0) + o("flame", -48, 40, .36) + o("orb", 48, 40, .3) + rays(10)),
     "aria_of_eternity": ("asc_hymn", o("wings", 0, -6, .95, 0, .5) + o("treble", 0, 0, .7) + o("note", -46, 30, .34) + o("note", 46, 30, .34) + o("crown", 0, -66, .3)),
+    "eternal_chamber": ("asc_gun", o("wings", 0, -6, .95, 0, .5) + o("cylinder", 0, 6, .74) + o("glyph", 0, 6, 1.0, 0, .6) + o("crown", 0, -70, .3)),
     "sacred_ring_vow": ("asc_fist", o("prajiad", 0, -10, .9) + o("prayer", 0, 20, .52) + o("wings", 0, -6, .95, 0, .45) + o("crown", 0, -70, .3)),
 }
 
@@ -66,7 +69,7 @@ def document(palette, picture):
 
 def main(out=m.OUT):
     ids = re.findall(r'"([a-z_]+)"', (m.ROOT / 'data/ascend_skill_data.gd').read_text().split('const IDS := {')[1].split('}')[0])
-    ids = [i for i in ids if i not in ("warrior", "archer", "lancer", "mage", "priest", "summoner", "defender", "assassin", "darklord", "bard", "muaythai")]
+    ids = [i for i in ids if i not in ("warrior", "archer", "lancer", "mage", "priest", "summoner", "defender", "assassin", "darklord", "bard", "muaythai", "gunslinger")]
     missing = set(ids) - set(RECIPES)
     assert not missing, missing
     for skill, (palette, picture) in RECIPES.items():
