@@ -64,6 +64,14 @@ func _ready() -> void:
 				elif SkillSignature.owns(skill):
 					# A regular skill with its own set piece (combat/skill_art) draws on its own roots.
 					check(fx.find_children("*", "Node3D", true, false).size() > 0, "skill signature drew its set piece: " + String(skill.id))
+				elif GunslingerSkillArt.owns(skill):
+					# The gunslinger's own rune gunnery (combat/gunslinger_skill_art.gd): its wind-up
+					# glyph and its release roots, every piece a real mesh.
+					var roots := fx.get_children().filter(func(n): return String(n.name).begins_with("Gunslinger_"))
+					check(roots.size() >= 2 and GunslingerSkillArt.has_art("art_" + String(skill.id)), "gunslinger composition exists: " + String(skill.id))
+					for root in roots:
+						for mesh in (root as Node).find_children("*", "GeometryInstance3D", true, false):
+							check((mesh is MeshInstance3D and (mesh as MeshInstance3D).mesh != null) or (mesh is MultiMeshInstance3D and (mesh as MultiMeshInstance3D).multimesh != null), "valid gunslinger geometry: " + String(skill.id))
 				elif MuayThaiArt.owns(skill):
 					# The Muay Thai fighter's own layered composition (combat/muay_thai_art.gd).
 					var art := fx.get_node_or_null("MuayArt_" + String(skill.id)) as MuayThaiArt

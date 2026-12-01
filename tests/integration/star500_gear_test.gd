@@ -58,7 +58,7 @@ func _full(cls: String) -> Dictionary:
 
 
 func _items() -> void:
-	check(Star500Gear.SLOTS.size() == 7 and StarGearData.CLASSES.size() == 11 and Star500Gear.catalogue().size() == 77, "seven pieces for each of the eleven classes")
+	check(Star500Gear.SLOTS.size() == 7 and StarGearData.CLASSES.size() == 12 and Star500Gear.catalogue().size() == 84, "seven pieces for each of the twelve classes")
 	var names := {}
 	for cls in StarGearData.CLASSES:
 		check(Star500Gear.set_label(cls).begins_with("ชุดเทวาลัย"), "%s: the set is ชุดเทวาลัย... (%s)" % [cls, Star500Gear.set_label(cls)])
@@ -246,7 +246,7 @@ func _drops() -> void:
 	var boss_rate := float(boss_pieces) / boss_n
 	check(boss_rate > 0.085 and boss_rate < 0.115, "a boss drops a piece about 10%% (%.3f)" % boss_rate)
 	check(float(boss_own) / boss_pieces > 0.58 and float(boss_own) / boss_pieces < 0.72, "a boss's piece is the own class about 65%% (%.2f)" % (float(boss_own) / boss_pieces))
-	check(classes.size() == 11, "pieces of every class drop")
+	check(classes.size() == 12, "pieces of every class drop")
 	check(float(boss_cores) / boss_n > 0.48, "a boss drops cores often (%.2f)" % (float(boss_cores) / boss_n))
 	for slot in Star500Gear.SLOTS:
 		check(slots.has(slot), "%s drops" % slot)

@@ -1,6 +1,6 @@
 extends Node
 ## บททดสอบเทวาลัย, the ★500 job change (AscensionData, AscendSkillData, JobData adv 6):
-## the Ascension's names and bonuses for all 11 classes, the 22 skills (power, cost, buff
+## the Ascension's names and bonuses for all 12 classes, the 24 skills (power, cost, buff
 ## rules, icons, art), the gate (★500 and the trial, never the Job Master), the sage's
 ## dialog and the three steps through the real Main (hunt, tokens, the trial stage with its
 ## guardian's moves, phases and enrage), a failed try and a retry, the promotion with its
@@ -145,7 +145,7 @@ func _jobs() -> void:
 		check(float(data.atk_mult) > float(JobData.resolve(cls, 5).atk_mult) and float(data.hp_mult) > float(JobData.resolve(cls, 5).hp_mult), "%s adv 6 hits and lasts harder than the God" % cls)
 		check(JobData.tier_name(cls, JobData.ASCEND_TIER) == String(asc.name), "%s tier name" % cls)
 		check(int(JobData.attr_bonus(cls, 6).values().reduce(func(a, b): return a + b)) > int(JobData.attr_bonus(cls, 5).values().reduce(func(a, b): return a + b)), "%s adv 6 attributes stack" % cls)
-	check(names.size() == 11, "eleven Ascension names")
+	check(names.size() == 12, "twelve Ascension names")
 	check(ClassData.tier_of(&"mage", 6) == JobData.ASCEND_TIER and ClassData.tier_of(&"mage", 5) == 5, "adv 6 opens its own tier, the God keeps 5")
 	print("Ascension names: ", ", ".join(ClassData.IDS.map(func(c): return "%s=%s" % [c, JobData.ascend_step(c).name])))
 
@@ -193,7 +193,7 @@ func _skills() -> void:
 		check(bool(buff.fx.buff.get("team", false)) == (cls in [&"priest", &"bard", &"defender"]), "%s buff reaches the party only for priest / bard / defender (ผู้พิทักษ์ทีม)" % cls)
 		check(float(buff.fx.buff.secs) == 60.0 and not BuffBook.is_song_skill(buff), "%s buff lasts a minute, not a song" % cls)
 		print("  %s: %s (%s) x%.1f mp %d cd %.0f | %s (%s) %s" % [cls, ult.name, ult.id, float(ult.mult), int(ult.mp), float(ult.cd), buff.name, buff.id, JSON.stringify(buff.fx.buff)])
-	check(seen.size() == 22, "22 Ascension skills (%d)" % seen.size())
+	check(seen.size() == 24, "24 Ascension skills (%d)" % seen.size())
 	check(BuffBook.own_limit(&"defender") == 4, "the Defender keeps four own buffs")
 
 

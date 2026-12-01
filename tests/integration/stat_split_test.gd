@@ -54,7 +54,7 @@ func _ready() -> void:
 		if HeroStats.magic_class(cls):
 			magic.append(String(cls))
 	magic.sort()
-	check(magic == ["bard", "mage", "priest", "summoner"], "the magic classes are the INT classes (%s)" % [magic])
+	check(magic == ["bard", "gunslinger", "mage", "priest", "summoner"], "the magic classes are the INT classes (%s)" % [magic])
 
 	# Gear lines.
 	for cls in [&"warrior", &"mage"]:

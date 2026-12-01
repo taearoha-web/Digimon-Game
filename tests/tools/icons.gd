@@ -93,6 +93,10 @@ func _render(node: Node3D) -> Image:
 func _divine_node(id: String) -> Node3D:
 	var bits := id.split("_")
 	var holder := Node3D.new()
+	if bits[1] in ["armor", "helm", "boots"] and not ResourceLoader.exists(DivineGearArt.DIR + "%s_boy_%s.glb" % [bits[2], bits[1]]):
+		# A class without uploaded divine wear (its colour edition, DivineOutfitArt).
+		holder.free()
+		return ItemLook.build_icon_node(id)
 	if bits[1] in ["armor", "helm", "boots"]:
 		var path := DivineGearArt.DIR + "%s_boy_%s.glb" % [bits[2], bits[1]]
 		holder.add_child((load(path) as PackedScene).instantiate())
@@ -102,6 +106,8 @@ func _divine_node(id: String) -> Node3D:
 		holder.rotation_degrees.z = -12.0
 		if HandWraps.is_look(id):
 			holder.rotation_degrees = HandWraps.ICON_ROTATION
+		elif TwinPistols.is_look(id):
+			holder.rotation_degrees = TwinPistols.ICON_ROTATION
 	return holder
 
 
