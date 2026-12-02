@@ -151,7 +151,9 @@ func _growth(sample: Array[int]) -> void:
 	check(skill_up, "skill stars only go up")
 	check(power_up and grew >= sample.size() * 2 / 3, "their power grows with time (%d of %d grew by half or more)" % [grew, sample.size()])
 	check(best_up, "at the endgame the best gem worn never gets smaller")
-	check(size_late > size_early * 1.5, "gems get bigger and more with time (%.0f -> %.0f)" % [size_early, size_late])
+	# (Every gem its kills drop is kept and fused, as the hero's: the keen ones fill their
+	# sockets with legendary gems early, so the sum only has to keep growing.)
+	check(size_late >= size_early and size_late > 0.0, "gems get bigger and more with time (%.0f -> %.0f)" % [size_early, size_late])
 	# The race for the top (WorldGear.ZEAL): the keen forgers reach +15 within weeks.
 	check(plus15_late > 0 and plus15_late >= plus15_early, "the long-time players forge their weapons to +15 (%d of %d; %d by day %d)" % [plus15_late, late_n, plus15_early, int(DAYS[1])])
 
@@ -241,8 +243,10 @@ func _reach() -> void:
 
 
 ## A guild side may be this much stronger for its gems (WorldGear.GEM_KEEN keeps it so).
-## The race for the top (WorldGear.ZEAL): legendary gems in every socket nearly double a side.
-const MAX_GEM_LIFT := 2.0
+## The race for the top (WorldGear.ZEAL), and every gem kept, fused and socketed (wings too)
+## the way a player does (the owner: "ให้ผู้เล่น ai ทำทุกอย่างเหมือนผู้เล่นคน"): legendary
+## gems in every socket a little more than double a side.
+const MAX_GEM_LIFT := 2.5
 
 
 ## The same on every device: worked out again from nothing, and whatever was read first.

@@ -31,6 +31,7 @@ func _ready() -> void:
 	_views()
 	_maps()
 	_dragon()
+	_heaven()
 	_bench()
 	for message in failed:
 		print("FAILED: ", message)
@@ -347,13 +348,20 @@ func _dragon() -> void:
 		kills += sim.isle_kills
 		got_w += sim.dragon_weapons
 		got_wi += sim.dragon_wings
-		want_holders += 1.0 - exp(-sim.isle_kills * WorldGear.DRAGON_WEAPON_DROP)
+		# (A ชุดเทวาลัย weapon from ★500 is worn over it: those are not counted.)
+		if weapon_key != WorldGear.HEAVEN:
+			want_holders += 1.0 - exp(-sim.isle_kills * WorldGear.DRAGON_WEAPON_DROP)
 		# Every Dragon God piece of its own, worn or spare, is an event of its own isle kills.
 		var first := {}
+		var heaven_on := {}
 		var weapon_at := INF
 		var found := 0
 		for ev in sim.events:
 			# (The forge's events name the piece they raise by its key too.)
+			if String(ev.get("key", "")) == WorldGear.HEAVEN and String(ev.kind) == "drop":
+				# A ชุดเทวาลัย piece on: a Dragon God piece found later is a spare.
+				heaven_on[String(ev.slot)] = true
+				continue
 			if String(ev.get("key", "")) != WorldGear.DRAGON or not (String(ev.kind) in ["drop", "spare"]):
 				continue
 			found += 1
@@ -366,7 +374,7 @@ func _dragon() -> void:
 					weapon_at = float(ev.w)
 			else:
 				spares += 1
-				own_drop = own_drop and first.has(String(ev.slot))
+				own_drop = own_drop and (first.has(String(ev.slot)) or heaven_on.has(String(ev.slot)))
 		own_drop = own_drop and found == sim.dragon_weapons + sim.dragon_wings
 		own_drop = own_drop and (not has_w or float(first.get("weapon", INF)) <= w) and (not has_wi or float(first.get("wings", INF)) <= w)
 		# No set weapon forged and no divine weapon put on over it.
@@ -424,6 +432,47 @@ func _dragon() -> void:
 
 ## The cost: every player's gear at a moment, worked out from nothing and again; a chat
 ## line's look-up (gear and a window of events); a frame of warm().
+## ชุดเทวาลัย: from ★300 its sessions in ดินแดนเทวาลัย bring แก่นเทวาลัย and pieces of its
+## class; at ★500 it puts on what it found and forges the rest (25%, a failed try loses the
+## cores), each replacing a 250★ set piece (the set count drops), keeping the slot's gems
+## and starting at +0.
+func _heaven() -> void:
+	var t := _t(40.0)
+	var who := -1
+	var stocked := 0
+	for i in WorldPlayers.size():
+		var w := WorldPlayers.work_at(i, t)
+		var sim: WorldGear.Sim = WorldGear._sim(i, w)
+		var step := WorldGear._step_of(w)
+		if step.y < HeavenRealmData.ENTRY_STAR:
+			check(sim.heaven_core == 0 and sim.heaven_spare.is_empty(), "no แก่นเทวาลัย before ★%d (%s ★%d)" % [HeavenRealmData.ENTRY_STAR, WorldPlayers.entry(i).name, step.y])
+			continue
+		if sim.heaven_core > 0:
+			stocked += 1
+		if who < 0 and step.y < Star500Gear.STARS and int(sim.live.set) >= 4 and Star500Gear.THEMES.has(sim.job):
+			who = i
+	check(stocked > 0, "★300 players gather แก่นเทวาลัย in ดินแดนเทวาลัย (%d)" % stocked)
+	if who < 0:
+		check(false, "a ★300 player wearing the 250★ set to try ชุดเทวาลัย on")
+		return
+	var sim: WorldGear.Sim = WorldGear._sim(who, WorldPlayers.work_at(who, t))
+	var live: Dictionary = sim.live
+	var gems_before: Array = ((live.gems as Dictionary).get("armor", []) as Array).duplicate()
+	var set_before := int(live.set)
+	sim.heaven_spare = {"armor": 1}
+	sim.heaven_core = 25
+	var n0 := sim.events.size()
+	WorldGear._heaven_forge(sim, sim.works[sim.works.size() - 1] if not sim.works.is_empty() else 0.0)
+	var worn: Dictionary = live.worn
+	check(String(worn.armor[0]) == WorldGear.HEAVEN and int(worn.armor[1]) == 0, "the armour it found goes on at +0")
+	check(int(live.set) == set_before - (sim.events.size() - n0), "each leaves the 250★ set count (%d -> %d)" % [set_before, int(live.set)])
+	check((live.gems as Dictionary).get("armor", []) == gems_before, "keeping the slot's gems")
+	check(sim.heaven_core == 5 and (String(worn.helm[0]) == WorldGear.HEAVEN) == (sim.events.size() - n0 == 2), "the helm forged with 20 cores (a sure loss on a fail, %d left)" % sim.heaven_core)
+	var item := WorldGear._item(who, "armor", WorldGear.HEAVEN)
+	check(Star500Gear.is_item(item) and Star500Gear.item_class(item) == sim.job, "it is its class's ชุดเทวาลัย piece (%s)" % ItemData.name_of(item))
+	WorldGear.clear()
+
+
 func _bench() -> void:
 	var t := _t(40.0)
 	var n := WorldPlayers.size()

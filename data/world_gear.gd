@@ -124,6 +124,16 @@ const DRAGON_WING_DROP := SkyIsleLoot.WING_DROP * ItemData.OWN_CLASS_DROP
 ## The find key of the Dragon God weapon / wings (DragonGearData) and the wings' tier.
 const DRAGON := "dragon"
 const WTIER_DRAGON := 4
+## ชุดเทวาลัย (Star500Gear), as a player gets it: from ★300 its sessions in ดินแดนเทวาลัย
+## (WorldPlayers.HEAVEN_SHARE of those off the isle, at the endgame maps' pace) drop
+## แก่นเทวาลัย (CORE_CHANCE a kill, ZEAL times as the set cores) and now and then a piece
+## of its own class (PIECE_CHANCE, ItemData.OWN_CLASS_DROP); from ★500 (when it may wear
+## them) it puts on every piece it has and forges the rest at the forge (CRAFT_CORES,
+## CRAFT_CHANCE, a failed try loses the cores), in HEAVEN_ORDER. The find key and the
+## wings' tier.
+const HEAVEN := "heaven"
+const WTIER_HEAVEN := 5
+const HEAVEN_ORDER: Array[String] = ["armor", "helm", "boots", "ring", "amulet", "wings", "weapon"]
 ## The divine piece's + a set piece asks for (SetGearData.recipe's divine_plus).
 const SET_DIVINE_PLUS := SetGearData.DIVINE_PLUS
 ## Events between two snapshots of the state.
@@ -131,7 +141,7 @@ const SNAP := 24
 const ENHANCE_SLOTS: Array[String] = ["weapon", "armor", "helm", "boots", "wings"]
 const KINDS: Array[String] = ["enhance_ok", "enhance_fail", "set_piece", "set_fail", "divine_piece", "wings_up", "wings_fail", "mount_up", "mount_fail", "drop", "spare", "gems"]
 ## The slots that hold gems, the best gems first.
-const GEM_SLOTS: Array[String] = ["weapon", "ring", "amulet", "helm", "boots", "armor"]
+const GEM_SLOTS: Array[String] = ["weapon", "ring", "amulet", "helm", "boots", "armor", "wings"]
 ## The share of the gems its kills drop that a world player keeps and puts to use (the
 ## rest it sells with its other loot, as it sells the gear it does not wear): a few in a
 ## thousand of the levelling fields' many small gems, more of the endgame fields', and
@@ -139,15 +149,15 @@ const GEM_SLOTS: Array[String] = ["weapon", "ring", "amulet", "helm", "boots", "
 ## size GEM_FUSE_TOP: every step, the perfect and legendary ones at 70% and 40% too
 ## (FUSES_PER_CHUNK a stretch, more in the maze race). Together they keep a guild war
 ## side's gain from its gems within the hero's reach (world_growth_test: MAX_GEM_LIFT).
-const GEM_KEEN := 0.3
-const GEM_KEEN_FIELD := 0.002
-const GEM_KEEN_ENDGAME := 0.015
+const GEM_KEEN := 1.0
+const GEM_KEEN_FIELD := 1.0
+const GEM_KEEN_ENDGAME := 1.0
 const GEM_FUSE_TOP := ItemData.GEM_MAX_SIZE
 ## The gem a class builds on, and the special gem it likes (one, in the ring).
 const GEM_MAIN := {"defender": "amethyst"}
 const GEM_SPECIAL := {"defender": "pearl", "priest": "opal", "bard": "opal", "muaythai": "pearl"}
 ## Fuses a player gets round to in one stretch of play.
-const FUSES_PER_CHUNK := 40
+const FUSES_PER_CHUNK := 4000
 
 ## Gem fuses tried and made so far by everyone, by the size fused from (tests: the odds).
 static var fuse_tries := [0, 0, 0, 0]
@@ -174,7 +184,8 @@ static func clear() -> void:
 ## What player i wears at real time t (see the class notes): weapon / armor / helm / boots
 ## / ring / amulet {name, grade (item level), plus, rarity, kind (level / star / divine /
 ## set / dragon), key}, wings {tier (0 none, 1 Lv.100 wings, 2 the 100★ wings, 3 the
-## Legendary Guild Wings, WTIER_DRAGON the 300★ Dragon God wings), name, plus}, set_pieces
+## Legendary Guild Wings, WTIER_DRAGON the 300★ Dragon God wings, WTIER_HEAVEN ชุดเทวาลัย's),
+## name, plus}, heaven_pieces (ชุดเทวาลัย pieces worn, 0-7), set_pieces
 ## (the 250★ class set's pieces worn, 0-6, the Dragon God weapon standing in for its
 ## weapon), set_name, divine_pieces (0-4: the slots it has a divine piece for; one forged into a
 ## set piece is gone), divine_plus (the lowest + among the divine pieces
@@ -569,6 +580,10 @@ static func gear_at_work(i: int, w: float) -> Dictionary:
 	if not legend.is_empty():
 		out["wings"] = {"tier": 3, "name": String(legend.name), "plus": 0}
 	out["set_pieces"] = int(st.set)
+	var heaven := 0
+	for slot in st.worn:
+		heaven += 1 if String((st.worn[slot] as Array)[0]) == HEAVEN else 0
+	out["heaven_pieces"] = heaven
 	out["set_name"] = SetGearData.set_label(String(cls))
 	out["divine_pieces"] = int(st.divine)
 	out["divine_plus"] = divine_plus_of(st)
@@ -773,6 +788,8 @@ static func _kind_of(key: String) -> String:
 		return "set"
 	if key == DRAGON:
 		return "dragon"
+	if key == HEAVEN:
+		return "heaven"
 	if key == "divine":
 		return "divine"
 	if key.begins_with("s"):
@@ -821,6 +838,8 @@ static func _make_item(i: int, slot: String, key: String) -> Dictionary:
 		item = DivineGearData.item(job, slot, rng)
 	elif key == DRAGON:
 		item = DragonGearData.weapon(job, rng) if slot == "weapon" else DragonGearData.wings(job, rng)
+	elif key == HEAVEN:
+		item = Star500Gear.item(String(job), slot)
 	elif key == "sw":
 		item = StarWingData.item(String(job), rng)
 	elif key.begins_with("w"):
@@ -901,6 +920,11 @@ class Sim:
 	var isle_carry := 0.0
 	var dragon_weapons := 0
 	var dragon_wings := 0
+	## ชุดเทวาลัย (HEAVEN): its own rolls, the แก่นเทวาลัย it has and the pieces of its
+	## class it found and has not put on yet (slot -> count).
+	var hrng := RandomNumberGenerator.new()
+	var heaven_core := 0
+	var heaven_spare := {}
 	## The forge trips (forge_window): the stretches' worth of forge tries not used yet, and
 	## the work of the latest event (the next one never comes before it).
 	var credit := 0.0
@@ -960,6 +984,7 @@ static func _new_sim(i: int) -> Sim:
 	sim.rng.seed = hash("wgear_sim|%s" % name)
 	sim.grng.seed = hash("wgear_gems|%s" % name)
 	sim.drng.seed = hash("wgear_dragon|%s" % name)
+	sim.hrng.seed = hash("wgear_heaven|%s" % name)
 	sim.eff = WorldPlayers.efficiency(i)
 	sim.job = String(e["class"])
 	sim.live = {"worn": {}, "prev": {}, "dv": {}, "wtier": 0, "set": 0, "divine": 0, "mounts": {}, "mount": "", "gems": {}, "drill": {}}
@@ -1162,7 +1187,7 @@ static func _worn_worth(sim: Sim, slot: String) -> float:
 	if worn == null:
 		return -1.0
 	var key := String(worn[0])
-	if key == "set" or key == "divine" or key == DRAGON:
+	if key == "set" or key == "divine" or key == DRAGON or key == HEAVEN:
 		return INF
 	var score := 0.0
 	if key.begins_with("s"):
@@ -1226,6 +1251,8 @@ static func _run_chunk(i: int, sim: Sim, c: int) -> void:
 			_mount_drops.append(float(MountData.info(id).drop))
 	for k in _mount_drops.size():
 		sim.mats[k] += _count(rng, kills * jm * _mount_drops[k])
+	if top and stars >= HeavenRealmData.ENTRY_STAR:
+		_heaven_drops(sim, (w1 - w0) * heaven_share() * KILLS_ENDGAME * float(share[0]) * float(santa[0]), gm, jm)
 	sim.fresh = true
 	# The stretch in the order of its work. A stretch without a trip saves its tries for
 	# the next one (credit), so the forge's pace stays as it was.
@@ -1251,7 +1278,7 @@ static func _run_chunk(i: int, sim: Sim, c: int) -> void:
 			var key := String(f[2])
 			at = maxf(at, fw)
 			if key == "divine":
-				var wear := not worn.has(slot) or String(worn[slot][0]) not in ["set", "divine", DRAGON]
+				var wear := not worn.has(slot) or String(worn[slot][0]) not in ["set", "divine", DRAGON, HEAVEN]
 				_emit(sim, at, "divine_piece", slot, int(live.divine), 0, "", {"wear": wear, "key": "divine"})
 				sim.events[-1].to = int(live.divine)
 			elif float(f[3]) > _worn_worth(sim, slot):
@@ -1340,7 +1367,7 @@ static func _drops(sim: Sim, at: float, w0: float, w1: float, kills: float, kill
 	if endgame and w0 >= sim.divine_done:
 		for n in _count(rng, kills * gm * DIVINE_DROP * ItemData.OWN_CLASS_DROP * ZEAL):
 			var slot: String = DivineGearData.SLOTS[rng.randi() % DivineGearData.SLOTS.size()]
-			var wear := not worn.has(slot) or String(worn[slot][0]) not in ["set", "divine", DRAGON]
+			var wear := not worn.has(slot) or String(worn[slot][0]) not in ["set", "divine", DRAGON, HEAVEN]
 			at += 0.0001
 			_emit(sim, at, "divine_piece", slot, int(live.divine), 0, "", {"wear": wear, "key": "divine"})
 			sim.events[-1].to = int(live.divine)
@@ -1478,7 +1505,7 @@ static func _isle_drops(sim: Sim, at: float, isle_kills: float, gm := 1.0) -> fl
 		sim.dragon_weapons += 1
 		var had: Array = worn.get("weapon", ["", 0])
 		at += 0.0001
-		if String(had[0]) == DRAGON:
+		if String(had[0]) == DRAGON or String(had[0]) == HEAVEN:
 			_emit(sim, at, "spare", "weapon", 0, 0, "", {"key": DRAGON})
 			continue
 		# It stands in for the set's weapon: a set weapon it wore leaves the count as it was.
@@ -1490,10 +1517,62 @@ static func _isle_drops(sim: Sim, at: float, isle_kills: float, gm := 1.0) -> fl
 		sim.dragon_wings += 1
 		var had: Array = worn.get("wings", ["", 0])
 		at += 0.0001
-		if String(had[0]) == DRAGON:
+		if String(had[0]) == DRAGON or String(had[0]) == HEAVEN:
 			_emit(sim, at, "spare", "wings", 0, 0, "", {"key": DRAGON})
 			continue
 		_emit(sim, at, "drop", "wings", int(had[1]), 0, "", {"key": DRAGON, "wtier": WTIER_DRAGON})
+	return at
+
+
+## The share of a ★300+ player's play spent in ดินแดนเทวาลัย (WorldPlayers.session_zone:
+## HEAVEN_SHARE of the sessions off the isle).
+static func heaven_share() -> float:
+	return (1.0 - isle_share()) * float(WorldPlayers.HEAVEN_SHARE) / 100.0
+
+
+## What `heaven_kills` kills in ดินแดนเทวาลัย drop of ชุดเทวาลัย (Star500Gear.drop's odds,
+## on the heaven rolls): แก่นเทวาลัย (ZEAL times, as the set cores it hunts and trades
+## for) and pieces of its own class, kept until it may wear them.
+static func _heaven_drops(sim: Sim, heaven_kills: float, gm: float, jm: float) -> void:
+	if heaven_kills <= 0.0:
+		return
+	var rng := sim.hrng
+	sim.heaven_core += _count(rng, heaven_kills * jm * Star500Gear.CORE_CHANCE * ZEAL)
+	for n in _count(rng, heaven_kills * gm * Star500Gear.PIECE_CHANCE * ItemData.OWN_CLASS_DROP * ZEAL):
+		var slot := Star500Gear.roll_slot(rng)
+		sim.heaven_spare[slot] = int(sim.heaven_spare.get(slot, 0)) + 1
+
+
+## From ★500, at the forge: every ชุดเทวาลัย piece it has goes on, and the slots still
+## without one are forged in HEAVEN_ORDER as long as its แก่นเทวาลัย last (a failed try
+## loses them, as the hero's). A piece put on starts at +0 (the forge takes it up from
+## there) and keeps the slot's gems; a 250★ set piece it replaces leaves the set count.
+## Returns the work of its last event.
+static func _heaven_forge(sim: Sim, at: float) -> float:
+	var worn: Dictionary = sim.live.worn
+	var cls := sim.job
+	if not Star500Gear.THEMES.has(cls):
+		return at
+	for slot in HEAVEN_ORDER:
+		if String((worn.get(slot, [""]) as Array)[0]) == HEAVEN:
+			continue
+		var got := int(sim.heaven_spare.get(slot, 0)) > 0
+		if got:
+			sim.heaven_spare[slot] = int(sim.heaven_spare[slot]) - 1
+		else:
+			while not got and sim.heaven_core >= int(Star500Gear.CRAFT_CORES[slot]):
+				sim.heaven_core -= int(Star500Gear.CRAFT_CORES[slot])
+				got = sim.hrng.randf() < Star500Gear.CRAFT_CHANCE
+		if not got:
+			continue
+		var had: Array = worn.get(slot, ["", 0])
+		var extra := {"key": HEAVEN}
+		if String(had[0]) == "set" or (slot == "weapon" and String(had[0]) == DRAGON and SetGearData.THEMES.has(cls)):
+			extra["set"] = maxi(0, int(sim.live.set) - 1)
+		if slot == "wings":
+			extra["wtier"] = WTIER_HEAVEN
+		at += 0.0001
+		_emit(sim, at, "drop", slot, int(had[1]) if not had.is_empty() else 0, 0, "", extra)
 	return at
 
 
@@ -1535,7 +1614,7 @@ static func _gems(i: int, sim: Sim, at: float, level: int, stars: int, kills: fl
 	for slot in GEM_SLOTS:
 		if sim.drills <= 0:
 			break
-		if not worn.has(slot) or not (String(worn[slot][0]) in ["set", "divine", "s200", DRAGON]):
+		if not worn.has(slot) or not (String(worn[slot][0]) in ["set", "divine", "s200", DRAGON, HEAVEN, "sw"]):
 			continue
 		var item := _item(i, slot, String(worn[slot][0]))
 		if not EnhanceFx.can_enhance(item):
@@ -1568,24 +1647,34 @@ static func _gems(i: int, sim: Sim, at: float, level: int, stars: int, kills: fl
 		want[special] = 1
 		want[gem_for_slot(cls, "ring")] = int(want[gem_for_slot(cls, "ring")]) - 1
 	# Fusing: three of a size into the next, while the sockets stay full.
+	# A size's tries are rolled together (a player fuses every gem it can, as the hero does):
+	# a success turns three into one, a failure loses one; it stops while that would leave
+	# its sockets short.
 	var fuses := 0
+	var fuse_cap := int(FUSES_PER_CHUNK * fuse_drive)
 	for kind in pool:
 		var sizes: Array = pool[kind]
 		for s in mini(GEM_FUSE_TOP, ItemData.GEM_MAX_SIZE):
-			while sizes[s] >= 3 and fuses < int(FUSES_PER_CHUNK * fuse_drive):
-				var total := 0
-				for n in sizes:
-					total += n
-				if total - 2 < int(want.get(kind, 0)):
-					break
-				fuses += 1
-				fuse_tries[s] += 1
-				if g.randf() < float(ItemData.GEM_FUSE_CHANCE[s]):
-					fuse_made[s] += 1
-					sizes[s] -= 3
-					sizes[s + 1] += 1
-				else:
-					sizes[s] -= 1
+			if sizes[s] < 3 or fuses >= fuse_cap:
+				continue
+			var total := 0
+			for n in sizes:
+				total += n
+			var slack := total - int(want.get(kind, 0))
+			if slack < 2:
+				break
+			var p := float(ItemData.GEM_FUSE_CHANCE[s])
+			var tries := mini(fuse_cap - fuses, int(minf(float(sizes[s] - 2) / (3.0 * p + 1.0 - p), float(slack - 1) / (2.0 * p + 1.0 - p))))
+			tries = maxi(tries, 1)
+			var made := mini(_count(g, float(tries) * p), (sizes[s]) / 3)
+			var lost := tries - made
+			lost = mini(lost, sizes[s] - 3 * made)
+			tries = made + lost
+			fuses += tries
+			fuse_tries[s] += tries
+			fuse_made[s] += made
+			sizes[s] -= 3 * made + lost
+			sizes[s + 1] += made
 	# Its best gems into the sockets, the weapon's first.
 	var e := 0
 	for slot in GEM_SLOTS:
@@ -1680,7 +1769,7 @@ static func _set_slot(sim: Sim, level: int, stars: int) -> String:
 	var worn: Dictionary = sim.live.worn
 	for slot in SetGearData.SLOTS:
 		var key := String((worn.get(slot, [""]) as Array)[0])
-		if key != "set" and not (slot == "weapon" and key == DRAGON):
+		if key != "set" and key != HEAVEN and not (slot == "weapon" and key == DRAGON):
 			return slot
 	return ""
 
@@ -1696,6 +1785,8 @@ static func _forge(sim: Sim, at: float, level: int, stars: int, credit := 1.0) -
 	var e0 := sim.events.size()
 	var cls := sim.job
 	var worn: Dictionary = sim.live.worn
+	if level >= Game.MAX_LEVEL and stars >= Star500Gear.STARS:
+		at = _heaven_forge(sim, at)
 	var ts := _set_slot(sim, level, stars)
 	var need := SetGearData.recipe(cls, ts) if ts != "" else {}
 	var jewels: Dictionary = need.get("jewels", {})

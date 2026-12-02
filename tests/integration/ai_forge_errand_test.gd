@@ -230,7 +230,7 @@ func _pace() -> void:
 			var g := WorldGear.gear(i, _t(d))
 			for slot in WorldGear.ENHANCE_SLOTS:
 				plus += float(int((g[slot] as Dictionary).get("plus", 0)))
-			sets += float(g.set_pieces)
+			sets += float(mini(int(g.set_pieces) + int(g.heaven_pieces), SetGearData.SLOTS.size()))
 		plus /= float(hard.size())
 		sets /= float(hard.size())
 		var want: Array = BY_DAY[d]
@@ -252,10 +252,11 @@ static func _work_sample(ps: Array[int], w: float) -> Array:
 		var g := WorldGear.gear_at_work(i, w)
 		for slot in WorldGear.ENHANCE_SLOTS:
 			out[0] += float(int((g[slot] as Dictionary).get("plus", 0)))
-		out[1] += float(g.set_pieces)
+		# A ชุดเทวาลัย piece (from ★500) takes a 250★ set slot over: the slot counts as filled.
+		out[1] += float(mini(int(g.set_pieces) + int(g.heaven_pieces), SetGearData.SLOTS.size()))
 		if not (g.mount as Dictionary).is_empty():
 			out[2] += float(MountData.ORDER.find(String(g.mount.id)) * 10 + int(g.mount.level))
-		out[3] += float(g.wings.tier)
+		out[3] += float(mini(int(g.wings.tier), WorldGear.WTIER_DRAGON))
 	for k in 4:
 		out[k] /= float(ps.size())
 	return out

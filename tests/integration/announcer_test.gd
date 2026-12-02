@@ -436,9 +436,10 @@ func _luck() -> void:
 		real += 1
 		var gear := WorldGear.gear(int(j.index), float(j.at) + 60.0)
 		if String(j.what) == "weapon":
-			wears = wears and String(gear.weapon.kind) == "dragon" and String(gear.weapon.name) == ItemData.name_of(j.item)
+			# (Over a ชุดเทวาลัย weapon from ★500 it is kept as a spare.)
+			wears = wears and ((String(gear.weapon.kind) == "dragon" and String(gear.weapon.name) == ItemData.name_of(j.item)) or String(gear.weapon.kind) == "heaven")
 		else:
-			wears = wears and int(gear.wings.tier) in [WorldGear.WTIER_DRAGON, 3]
+			wears = wears and int(gear.wings.tier) in [WorldGear.WTIER_DRAGON, 3, WorldGear.WTIER_HEAVEN]
 	check(wears, "each Dragon God jackpot is worn by its winner (%d)" % real)
 	IsleLuck.cold = false
 
