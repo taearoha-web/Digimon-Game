@@ -1470,7 +1470,7 @@ func is_riding() -> bool:
 
 ## Gets on its mount (nothing without one, or while down). The mount sits under the
 ## turning model (RivalVisual), so it is drawn, culled and turned with the rider.
-func ride() -> bool:
+func ride(_quiet := false) -> bool:
 	if mount != null:
 		return true
 	if ride_id == "" or _dead or _rv == null or not is_instance_valid(_rv.hero_visual):
@@ -1549,25 +1549,32 @@ func _animate(horizontal: Vector3, delta: float, chase: Node3D) -> void:
 # Team play: heals and buffs reach the allies like the hero's do
 # ---------------------------------------------------------------------------
 
+## HP this fighter's heals gave back, itself and its allies (a war's measure for tools).
+var healed := 0
+
 func _heal(fraction: float) -> void:
+	var before := hp
 	super._heal(fraction)
+	healed += maxi(0, hp - before)
 	for ally in _teammates():
 		if _flat_distance(ally.global_position) < 9.0:
 			if ally is GuildFighter:
-				(ally as GuildFighter).heal_fraction(fraction * 0.6)
+				healed += (ally as GuildFighter).heal_fraction(fraction * 0.6)
 			elif ally.has_method("receive_heal"):
 				ally.receive_heal(fraction * 0.6)
 
 
-func heal_fraction(fraction: float) -> void:
+## Heals a share of the max HP; returns the HP given back.
+func heal_fraction(fraction: float) -> int:
 	if _dead:
-		return
+		return 0
 	var before := hp
 	hp = mini(max_hp, hp + int(float(max_hp) * fraction))
 	_bar.set_ratio(float(hp) / float(max_hp))
 	if hp > before:
 		VfxKit.heal(get_parent(), global_position)
 		BattleVfx.floating_text(get_parent(), top_point(), "+%d" % (hp - before), Color("6dff9a"), 0.9)
+	return hp - before
 
 
 func receive_heal(fraction: float) -> void:

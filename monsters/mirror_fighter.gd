@@ -142,8 +142,8 @@ func take_damage(_raw: float, _attacker: Node = null) -> void:
 	pass
 
 
-func heal_fraction(_fraction: float) -> void:
-	pass
+func heal_fraction(_fraction: float) -> int:
+	return 0
 
 
 func _fx(key: String, value: Variant) -> void:

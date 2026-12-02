@@ -1,0 +1,65 @@
+name: Account guild-war probe (owner only, read-only)
+
+# Manual only, and only for people with write access to this repository.
+# Fetches one game account's online save (read-only), writes its characters to save slots on
+# the runner as the account is, and fights real four-guild league rounds of the guild war
+# (each guild's real strongest members, the account's characters as "your character · AI"
+# by the hero's own rules). Prints the watched character's power sheet and, per war, its
+# damage, healing, kills, deaths and casts against every fighter. Nothing is written anywhere.
+on:
+  workflow_dispatch:
+    inputs:
+      username:
+        description: Game ID (account)
+        required: true
+      slot:
+        description: Save slot of the character to watch (1-9)
+        required: true
+      seeds:
+        description: War seeds, comma separated (one war each)
+        required: false
+        default: '1,2,3'
+
+permissions:
+  contents: read
+
+jobs:
+  probe:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    env:
+      CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+      CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+      DB_NAME: ${{ vars.D1_DATABASE_NAME || 'toon-tale-accounts' }}
+      TARGET_USER: ${{ inputs.username }}
+      WATCH_SLOT: ${{ inputs.slot }}
+      WAR_SEEDS: ${{ inputs.seeds }}
+      XDG_DATA_HOME: /tmp/toon-war-data
+    steps:
+      - name: Check the request
+        run: |
+          echo "$TARGET_USER" | grep -Eq '^[a-z0-9_]{3,24}$' || { echo "::error::Invalid game ID."; exit 1; }
+          echo "$WATCH_SLOT" | grep -Eq '^[1-9]$' || { echo "::error::Invalid slot."; exit 1; }
+          echo "$WAR_SEEDS" | grep -Eq '^[0-9]{1,6}(,[0-9]{1,6}){0,5}$' || { echo "::error::Invalid seeds."; exit 1; }
+          echo "$DB_NAME" | grep -Eq '^[A-Za-z0-9_-]{1,64}$' || { echo "::error::Invalid database name."; exit 1; }
+          test -n "$CLOUDFLARE_API_TOKEN" -a -n "$CLOUDFLARE_ACCOUNT_ID" || { echo "::error::Cloudflare secrets are missing."; exit 1; }
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Install Godot 4.3
+        run: |
+          curl --fail --location --retry 3 https://github.com/godotengine/godot/releases/download/4.3-stable/Godot_v4.3-stable_linux.x86_64.zip -o /tmp/godot.zip
+          unzip -q /tmp/godot.zip -d /tmp/godot
+          echo /tmp/godot >> "$GITHUB_PATH"
+      - name: Import assets
+        run: Godot_v4.3-stable_linux.x86_64 --headless --editor --import --path . > /tmp/import.log 2>&1 || { tail -50 /tmp/import.log; exit 1; }
+      - name: Fetch the online save (read-only)
+        run: |
+          mkdir -p /tmp/war
+          node hosting/worker/boost-character.mjs fetch "$TARGET_USER" /tmp/war
+      - name: Fight the guild wars
+        run: |
+          Godot_v4.3-stable_linux.x86_64 --headless --audio-driver Dummy --fixed-fps 15 --path . res://tools/account_war_probe.tscn -- --in /tmp/war/bundle.json --watch "$WATCH_SLOT" --seeds "$WAR_SEEDS" 2>&1 | tee /tmp/war/log.txt
+          grep -E '^(SHEET|WAR)' /tmp/war/log.txt >> "$GITHUB_STEP_SUMMARY" || true
+          grep -q '^WAR ' /tmp/war/log.txt
