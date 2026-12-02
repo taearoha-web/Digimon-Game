@@ -90,7 +90,7 @@ static func skills() -> Array:
 		ClassData._sk(c, "iron_prajiad", "ประเจียดเหล็ก", "ประเจียดแกร่งดั่งเหล็ก ลดความเสียหาย 20% DEF +40% สะท้อนความเสียหาย 20% กลับใส่ผู้โจมตี ฟื้น HP 20% นาน 1 นาที (เฉพาะตัว)", 70, 70, 40.0, "self", 0.0, {"fx": {"heal": 0.2, "buff": {"guard": 0.2, "def": 0.4, "reflect": 0.2, "secs": 60.0, "self_only": true}}, "anim": "Blocking", "color": ember, "icon": "shield"}),
 		# 8 ultimate, grows with the combo: หมัดพันวง (50) -> ราชันมวยไทย (100)
 		ClassData._sk(c, "thousand_ring_fist", "หมัดพันวง", "วงประเจียดทุกวงรวมเป็นหมัดเดียวใส่ศัตรูตัวเดียว ยิ่งคอมโบสูงยิ่งแรง (+3% ต่อคอมโบ ใช้คอมโบหมด)", 50, 50, 12.0, "single", 9.0, _x(punch, {"range": 3.2, "rings": true, "fx": {"combo_power": 0.03}, "vfx": &"fire", "color": ember, "icon": "fist"})),
-		ClassData._sk(c, "muay_king", "ราชันมวยไทย", "วงประเจียดทั้งหมดถล่มลงที่เป้าหมาย ศัตรูรอบๆ กระเด็นออก 4 เมตร มึนงง 1 วินาที ยิ่งคอมโบสูงยิ่งแรง (+3% ต่อคอมโบ ใช้คอมโบหมด)", 100, 130, 14.0, "blast", 18.0, {"range": 7.0, "radius": 5.5, "rings": true, "fx": {"combo_power": 0.03, "kick": 4.0, "stun": 1.0}, "anim": "Jump_Full_Short", "hit_delay": 0.5, "vfx": &"fire", "color": sun, "icon": "meteor"}),
+		ClassData._sk(c, "muay_king", "ราชันมวยไทย", "วงประเจียดทั้งหมดถล่มลงที่เป้าหมาย ศัตรูรอบๆ มึนงง 1 วินาที ยิ่งคอมโบสูงยิ่งแรง (+3% ต่อคอมโบ ใช้คอมโบหมด)", 100, 130, 14.0, "blast", 18.0, {"range": 7.0, "radius": 5.5, "rings": true, "fx": {"combo_power": 0.03, "stun": 1.0}, "anim": "Jump_Full_Short", "hit_delay": 0.5, "vfx": &"fire", "color": sun, "icon": "meteor"}),
 	]
 
 
