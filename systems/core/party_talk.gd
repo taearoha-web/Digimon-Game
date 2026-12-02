@@ -93,6 +93,26 @@ const FORGE_BYE_LINES := ["ตีบวกเสร็จแล้ว ขอแ�
 
 ## Player i's line about its forge trip ("go", "back" or "bye"), picked by its name and the
 ## trip (the same on every device): its bubble while it stands here, and the party chat.
+## A member's word as it goes to its guild's war (the call at the commander) and as it
+## comes back after the bell (Game._war_leave / _forge_return).
+const WAR_GO_LINES := ["ได้เวลารวมพลกิลด์วอแล้ว ขอไปก่อนนะ เดี๋ยวจบแล้วกลับมา", "กิลด์เรียกรวมพลที่ผู้บัญชาการแล้ว ไปลงวอแป๊บนะ", "อีกไม่กี่นาทีวอเริ่ม ขอไปรวมพลกับกิลด์ก่อนนะ"]
+const WAR_BACK_LINES := ["วอจบแล้ว กลับมาแล้วจ้า ไปต่อกัน", "กลับมาจากกิลด์วอแล้ว เหนื่อยแต่สนุก ไปล่าต่อ", "จบวอแล้ว มาเก็บเลเวลต่อกัน"]
+
+
+static func war_line(i: int, what: String) -> String:
+	var pool: Array = WAR_GO_LINES if what == "go" else WAR_BACK_LINES
+	var name := String(WorldPlayers.entry(i).name)
+	var text := String(pool[hash("war_line|%s|%s|%d" % [what, name, GuildLeague.next_slot(WorldPresence.clock())]) % pool.size()])
+	if current != null and is_instance_valid(current) and is_instance_valid(current.zone):
+		var p := current.zone.party_body(i) as FieldPlayer
+		if p != null:
+			p.bubble(text)
+		current.spoken.append([name, text])
+	var g := WorldPlayers.guild_at(i, WorldPlayers.level_at(i, WorldPresence.clock()))
+	Game.post_chat("party", name, text, WorldPlayers.GUILD_COLORS.get(g, CHAT_COLOR))
+	return text
+
+
 static func forge_line(i: int, what: String, trip: int) -> String:
 	var pool: Array = FORGE_GO_LINES if what == "go" else (FORGE_BACK_LINES if what == "back" else FORGE_BYE_LINES)
 	var name := String(WorldPlayers.entry(i).name)

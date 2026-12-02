@@ -335,7 +335,7 @@ const AI_NOTICES: Array[String] = [
 	"%s ปราสาทตอนนี้%s — รอบ %s เราจะไปเอาคืน ใครยังไม่ครบ 200 ดาวไปเก็บต่อก่อน แล้วมารวมพลที่โถง",
 	"ขอบคุณทุกคนที่ลงสนามสัปดาห์นี้ %s จะต้องเป็น%s ให้ได้ อย่าลืมมารับพรแห่งโถงก่อนออกล่าทุกครั้ง",
 	"ใครเจอมือใหม่เข้า %s ช่วยพาเก็บดาวหน่อย ปาร์ตี้ 3 คนแบ่ง EXP กันคุ้มกว่า ส่วนตัวจริงสงคราม ซ้อมกับหุ่นในโถงได้ตลอด",
-	"นัดรวมพล: รอบ %s เวลาไทย เจอกันหน้าผู้บัญชาการสงครามกิลด์ก่อนปิดรับสมัคร 5 นาที %s สู้ ๆ!",
+	"นัดรวมพล: รอบ %s เวลาไทย ตัวจริงเจอกันหน้าผู้บัญชาการสงครามกิลด์ 10 นาทีก่อนเริ่ม %s สู้ ๆ!",
 	"หัวหน้าฝากไว้: อันดับลีกตอนนี้ %d พรแห่งโถงยังให้ EXP ดีอยู่ ใครกำลังปั้นดาวมานั่งพักก่อนออกไปล่าทุกครั้ง",
 	"%s ไม่ทิ้งกัน ใครโดนรุมในสนามให้ถอยมาที่ป้อมของเรา ผู้พิทักษ์ยืนหน้า นักบวชตามหลัง แล้วค่อยบุกยึดแท่นด้วยกัน",
 ]
@@ -429,6 +429,9 @@ static func chatter(i: int, g: int, t := -1.0) -> String:
 	var rng := RandomNumberGenerator.new()
 	rng.seed = hash("hall_chat|%d|%d|%d" % [i, g, int(t / 60.0)])
 	var k := rng.randi() % CHATTER.size()
+	# "Who is in the line-up" only while a round is called (GuildLeague.call_slot).
+	if k == 1 and GuildLeague.call_slot(t) < 0:
+		k = 3
 	var w := GuildLeague.week_of(t)
 	var holder := GuildLeague.holder(w, GuildLeague.real_wars(w) if Game.has_profile else [])
 	var castle := "เป็นของ %s" % WorldPlayers.guild_name(holder) if holder > 0 and holder != g else ("เป็นของเราอยู่" if holder == g else "ยังว่าง")

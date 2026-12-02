@@ -2289,7 +2289,10 @@ func _complete_capture() -> void:
 	if who is GuildFighter and is_instance_valid(who):
 		(who as GuildFighter).capturing = false
 	capture = {}
-	banked[team] = 0.0
+	# A new holder: every guild's count starts over from 0 (none keeps time banked
+	# against the castle as it stood before).
+	for t in banked.size():
+		banked[t] = 0.0
 	var lost := castle_owner
 	castle_owner = team
 	captures[team] += 1
@@ -2659,6 +2662,8 @@ func mirror_sync(ev: String, d: Dictionary) -> void:
 	var holder := clampi(int(d.get("oa", d.get("o", castle_owner))), -1, team_count() - 1)
 	if holder != castle_owner:
 		castle_owner = holder
+		for t in banked.size():
+			banked[t] = 0.0
 		_color_crystal()
 		if holder >= 0:
 			zone.banner_requested.emit("กิลด์ %s ยึดปราสาทได้!" % team_name(holder))

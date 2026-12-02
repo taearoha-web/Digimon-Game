@@ -864,6 +864,58 @@ static func _side_errand(i: int, s0: float, s1: float, t: float) -> Dictionary:
 	return {"kind": kind, "from": from, "until": until}
 
 
+## The league's guild wars (GuildLeague): a player in its guild's line-up for a round (the
+## GuildWarData.GUILD_SIDE strongest at the round's start, GuildWarData.best_members) and
+## online drops what it does for it, as people do: from GuildLeague.CALL_AHEAD before the
+## start it gathers at the war commander in the village ("gather": errand "guildwar", till
+## the start) and while the round runs it is in the war ("war": place "guildwar"). A forge
+## trip still comes first (its + rises only at the blacksmith). "" otherwise.
+static func war_duty(i: int, t: float) -> String:
+	var round := _duty_round(t)
+	if int(round[0]) < 0:
+		return ""
+	var line: Dictionary = _lineup(int(round[0]))
+	if not line.has(i):
+		return ""
+	return String(round[1])
+
+
+## [the round's start, "gather" / "war"] at t, [-1, ""] outside both (per minute: the
+## rounds start on the minute).
+static func _duty_round(t: float) -> Array:
+	var minute := int(floor(t / 60.0))
+	if minute == _duty_minute:
+		return _duty_cache
+	_duty_minute = minute
+	var at := GuildLeague.live_slot(t)
+	if at >= GuildLeague.LEAGUE_START:
+		_duty_cache = [at, "war"]
+	else:
+		at = GuildLeague.call_slot(t)
+		_duty_cache = [at, "gather"] if at >= GuildLeague.LEAGUE_START else [-1, ""]
+	return _duty_cache
+
+
+static var _duty_minute := -1
+static var _duty_cache: Array = [-1, ""]
+static var _lineups := {}
+
+
+## Every guild's line-up for the round starting `at` ({index: guild}).
+static func _lineup(at: int) -> Dictionary:
+	var hit: Variant = _lineups.get(at)
+	if hit != null:
+		return hit
+	if _lineups.size() > 8:
+		_lineups.clear()
+	var out := {}
+	for g in GUILD_NAMES:
+		for i in GuildWarData.best_members(int(g), float(at), GuildWarData.GUILD_SIDE):
+			out[i] = int(g)
+	_lineups[at] = out
+	return out
+
+
 ## The level player i has reached at real time t.
 static func level_at(i: int, t: float) -> int:
 	return int(progress_at(i, t).level)
@@ -1342,8 +1394,16 @@ static func add_exp(i: int, amount: float, level: int, stars: int) -> void:
 	# to its next forge trip's start and the rest is held until the trip is behind it (the
 	# hero's party lets it go there: Game.party_refresh), so no + of the trip comes early.
 	var gain := amount / maxf(1.0, rate(level, stars)) + float(held.get(key, 0.0))
-	var w := work_at(i, WorldPresence.clock())
-	var room := maxf(0.0, WorldGear.forge_hold(i, w) - w)
+	var t := WorldPresence.clock()
+	var w := work_at(i, t)
+	var hold := WorldGear.forge_hold(i, w)
+	# In the hero's party its forge trips keep their real spacing: the party's quick EXP
+	# would bring the next one due within minutes of joining (or of coming back from the
+	# last one), so it stops just short of the trip until PARTY_FORGE_EVERY real minutes of
+	# play in the party have passed (the EXP meanwhile is held, not lost).
+	if paused.has(key) and w < hold and party_minutes(i, t) < PARTY_FORGE_EVERY:
+		hold = maxf(w, hold - PARTY_FORGE_GAP)
+	var room := maxf(0.0, hold - w)
 	var take := minf(gain, room)
 	bonus[key] = float(bonus.get(key, 0.0)) + take
 	if gain - take > 0.0:
@@ -1351,6 +1411,22 @@ static func add_exp(i: int, amount: float, level: int, stars: int) -> void:
 	else:
 		held.erase(key)
 	_bonus_dirty = true
+
+
+## Real minutes of play in the hero's party (since it joined, or came back from a trip)
+## before its next forge trip may come due (add_exp): its usual cadence, ERRAND_EVERY.
+const PARTY_FORGE_EVERY := ERRAND_EVERY
+## Work kept between a party member and its next trip's start while that waits.
+const PARTY_FORGE_GAP := 0.001
+
+
+## Real minutes of play player i has had in the hero's party since it last joined (or came
+## back from a forge trip): 0 when it is not in it.
+static func party_minutes(i: int, t: float) -> float:
+	var key := String(entry(i).name)
+	if not paused.has(key):
+		return 0.0
+	return maxf(0.0, played_minutes(i, t) - float(paused[key]))
 
 
 ## Probe minutes of party EXP player i has waiting for its forge trip (add_exp).
@@ -1437,9 +1513,18 @@ static func state(i: int, t: float = -1.0) -> Dictionary:
 		# A forge trip (WorldGear.forge_window) takes it to the blacksmith from anywhere: a
 		# field, the maze or its stall.
 		errand = forge_errand(i, float(s[0]), float(s[1]), t)
+		var duty := war_duty(i, t) if errand.is_empty() else ""
 		if not errand.is_empty():
 			place = "town"
 			doing = "errand"
+		elif duty == "war":
+			place = "guildwar"
+			doing = "war"
+		elif duty == "gather":
+			place = "town"
+			doing = "errand"
+			var at := int(_duty_round(t)[0])
+			errand = {"kind": "guildwar", "from": float(at - GuildLeague.CALL_AHEAD), "until": float(at)}
 		elif town_time(i, float(s[0]), float(s[1]), t):
 			place = "town"
 			doing = "stall"
@@ -2409,7 +2494,7 @@ static func level_text(s: Dictionary) -> String:
 	return "Lv.%d%s" % [int(s.level), " ★%d" % int(s.stars) if int(s.stars) > 0 else ""]
 
 
-const ERRAND_TEXT := {"quest": " · ส่งเควส", "enhance": " · ตีบวก", "skill": " · เรียนสกิล"}
+const ERRAND_TEXT := {"quest": " · ส่งเควส", "enhance": " · ตีบวก", "skill": " · เรียนสกิล", "guildwar": " · รวมพลสงครามกิลด์"}
 
 
 ## Where a player is, for the guild roster.
@@ -2426,6 +2511,8 @@ static func where_text(s: Dictionary, t: float = -1.0) -> String:
 				return "ออนไลน์ · ตั้งร้านใน%s" % where
 			"errand":
 				return "ออนไลน์ · แวะ%s%s" % [where, ERRAND_TEXT.get(String(s.get("errand", "")), "")]
+			"war":
+				return "ออนไลน์ · ลงสงครามกิลด์ชิงปราสาท"
 			"boss":
 				return "ออนไลน์ · ล่าบอสที่ %s" % where
 			"help":

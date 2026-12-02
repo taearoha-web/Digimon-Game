@@ -2181,6 +2181,9 @@ func party_refresh(t: float) -> void:
 		if String(s.doing) == "errand" and String(s.errand) == "enhance":
 			_forge_leave(i, t, s)
 			continue
+		if _on_war_duty(s):
+			_war_leave(i, t, s)
+			continue
 		var m: Dictionary = _party_members[i]
 		var up := int(s.level) > int(m.level) or int(s.stars) > int(m.get("stars", 0))
 		WorldPlayers.sync_member(m, s)
@@ -2205,6 +2208,30 @@ func _forge_leave(i: int, t: float, s: Dictionary) -> void:
 	party_roster_changed.emit()
 
 
+## A member in its guild's line-up for a league round (WorldPlayers.war_duty): it goes to
+## the war's call at the commander and into the war, still in the party (its card dimmed
+## away from it), and comes back when the round is over (_forge_return).
+static func _on_war_duty(s: Dictionary) -> bool:
+	return String(s.get("doing", "")) == "war" or (String(s.get("doing", "")) == "errand" and String(s.get("errand", "")) == "guildwar")
+
+
+func _war_leave(i: int, t: float, s: Dictionary) -> void:
+	var name := String(WorldPlayers.entry(i).name)
+	party_forge[i] = {"trip": -1, "back": true, "left": WorldPresence.clock(), "place": String(s.get("place", "town")), "why": "war"}
+	WorldPlayers.resume_schedule(i, t)
+	PartyTalk.war_line(i, "go")
+	say("%s ไปรวมพลสงครามกิลด์ของกิลด์ตัวเอง (ยังอยู่ในปาร์ตี้)" % name, &"info")
+	party_changed.emit()
+	party_roster_changed.emit()
+
+
+## Why member i is away: "war" (its guild's war) or "forge" (the blacksmith); "" when here.
+func party_away_why(i: int) -> String:
+	if not party_away(i):
+		return ""
+	return String(party_forge[i].get("why", "forge"))
+
+
 ## Those done at the blacksmith: back with the hero (it says so) when it comes back,
 ## otherwise a goodbye and it leaves the party. One logged off meanwhile is gone
 ## (party_refresh).
@@ -2221,6 +2248,17 @@ func _forge_return(t: float) -> void:
 			continue
 		var s := WorldPlayers.state(i, t)
 		if not bool(s.online):
+			continue
+		if String(info.get("why", "forge")) == "war":
+			if _on_war_duty(s):
+				continue
+			party_forge.erase(i)
+			WorldPlayers.pause_schedule(i, t)
+			WorldPlayers.sync_member(_party_members[i], s)
+			PartyTalk.war_line(i, "back")
+			say("%s กลับจากสงครามกิลด์ มาร่วมปาร์ตี้แล้ว!" % String(s.name), &"success")
+			party_changed.emit()
+			party_roster_changed.emit()
 			continue
 		if String(s.doing) == "errand" and String(s.errand) == "enhance":
 			continue

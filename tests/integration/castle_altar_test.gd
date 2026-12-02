@@ -173,7 +173,8 @@ func _altar_open() -> void:
 		m._tick_capture(1.0)
 		ticks += 1
 	check(m.castle_owner == GuildFighter.TEAM_ENEMY and ticks < int(GuildWarMatch.CAPTURE_TIME), "the castle is theirs after only %d more s (%d in all)" % [ticks, int(GuildWarMatch.CAPTURE_TIME)])
-	check(is_equal_approx(m.banked_capture(GuildFighter.TEAM_ENEMY), 0.0) and is_equal_approx(m.banked_capture(GuildFighter.TEAM_ALLY), 8.0), "taking it clears the taker's count; ours stays")
+	check(range(m.team_count()).all(func(t): return is_equal_approx(m.banked_capture(t), 0.0)), "taking it starts every guild's count over from 0 (%s)" % [m._banked_now()])
+	check(range(m.team_count()).all(func(t): return is_equal_approx(float(m._banked_now()[t]), 0.0)), "and the checkpoint keeps no old count")
 	# An older leader's online status (switch codes, a fourth capture field) reads fine.
 
 	m.mirror_sync("gw", {"st": "fight", "tl": 500.0, "s": [1, 2], "o": -1, "cp": [0, 12.0, false, true], "sw": [0, 3], "swa": [[0, -1], [1, 0]]})

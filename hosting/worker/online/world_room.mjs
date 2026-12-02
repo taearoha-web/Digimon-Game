@@ -26,6 +26,7 @@ export const ALARM_MS = 10_000;
 export const PARTIES_KEY = 'parties';
 export const BOSSES_KEY = 'bosses';
 export const MAZE_KEY = 'maze';
+export const AI_STALLS_KEY = 'ai_stalls';
 // serializeAttachment holds at most 2,048 bytes.
 const ATTACHMENT_BYTES = 2000;
 const ENCODER = new TextEncoder();
@@ -70,6 +71,9 @@ export class WorldRoom {
         let maze = null;
         try {maze = await ctx.storage.get(MAZE_KEY);} catch {}
         this.room.importMaze(maze);
+        let sold = null;
+        try {sold = await ctx.storage.get(AI_STALLS_KEY);} catch {}
+        this.room.importAiSold(sold);
         this.wake();
       });
     } else {
@@ -184,6 +188,10 @@ export class WorldRoom {
     if (this.room.bossesChanged) {
       this.room.bossesChanged = false;
       try {this.ctx.storage?.put?.(BOSSES_KEY, this.room.exportBosses())?.catch?.(() => {});} catch {}
+    }
+    if (this.room.aiSoldChanged) {
+      this.room.aiSoldChanged = false;
+      try {this.ctx.storage?.put?.(AI_STALLS_KEY, this.room.exportAiSold())?.catch?.(() => {});} catch {}
     }
     if (this.room.mazeChanged) {
       this.room.mazeChanged = false;

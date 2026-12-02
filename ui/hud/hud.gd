@@ -380,6 +380,23 @@ func _process(delta: float) -> void:
 		_update_event_box(t)
 
 
+## The round told as called (GuildLeague.call_slot): once per round a session.
+static var _called := -1
+
+
+## The war's call (GuildLeague.CALL_AHEAD before a round): told once, a toast and the
+## world chat, so whoever sees it can come and get ready at the war commander.
+func _call_to_war(t: float) -> void:
+	var at := GuildLeague.call_slot(t)
+	if at < 0 or at == _called:
+		return
+	_called = at
+	var left := maxi(1, int(ceil((float(at) - t) / 60.0)))
+	var line := "สงครามกิลด์รอบ %s จะเริ่มในอีก %d นาที — รวมพลที่ผู้บัญชาการสงครามกิลด์ จัดปาร์ตี้ให้พร้อม" % [GuildLeague.clock_text(at), left]
+	Game.say(line, &"quest")
+	Game.post_chat("world", "ประกาศสงครามกิลด์", line, GuildLeague.CROWN_COLOR)
+
+
 ## The event box under the minimap at time t: the events with a page as buttons, the
 ## rest as lines; hidden when empty, in the guild war and in the maze.
 func _update_event_box(t: float) -> void:
@@ -400,7 +417,8 @@ func _update_event_box(t: float) -> void:
 			var dot := " ●" if e[0] == &"hunt" and Game.has_profile and DragonHunt.claimable() > 0 else ""
 			button.text = text + dot + "  ›"
 	var page_lines := [LoyKrathong.chip_text(t), DragonHunt.chip_text(t), WeeklyCollect.chip_text(t), Christmas.chip_text(t)]
-	for line in [Game.exp_boost_text(), SantaBox.text(), GuildLeague.chip_text(t), GuildHallData.chip_text(t), boss_line] + WorldEvents.chip_lines(t):
+	_call_to_war(t)
+	for line in [GuildLeague.call_text(t), Game.exp_boost_text(), SantaBox.text(), GuildLeague.chip_text(t), GuildHallData.chip_text(t), boss_line] + WorldEvents.chip_lines(t):
 		if line != "" and not line in page_lines:
 			lines.append(line)
 	_event_label.text = "\n".join(lines)
@@ -1464,7 +1482,8 @@ func _update_party() -> void:
 		entry["name_text"] = "%s  %s" % [member.name, level_text]
 		(entry.title as Label).text = entry.name_text
 		(entry.stance as Label).visible = true
-		(entry.stance as Label).text = ("ไปตีบวก · ไม่ได้ EXP" if dim else "ตีบวกในหมู่บ้าน") if Game.party_away(wi) else Game.STANCE_NAMES[String(member.get("stance", "follow"))]
+		var away_war := Game.party_away_why(wi) == "war"
+		(entry.stance as Label).text = ((("ไปกิลด์วอ" if away_war else "ไปตีบวก") + " · ไม่ได้ EXP") if dim else ("รวมพลกิลด์วอ" if away_war else "ตีบวกในหมู่บ้าน")) if Game.party_away(wi) else Game.STANCE_NAMES[String(member.get("stance", "follow"))]
 		var bar := entry.bar as ProgressBar
 		var buddy: Companion = zone.party_body(wi) if zone != null else null
 		if buddy:

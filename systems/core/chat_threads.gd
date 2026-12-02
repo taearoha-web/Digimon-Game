@@ -119,9 +119,9 @@ const TOPICS := {
 		"back": ["ขอบคุณ ๆ", "บินไปล่าต่อละ"],
 	},
 	"war": {
-		"open": ["{guild}กิลด์วอรอบหน้า %wartime %guild ลงชื่อด้วยนะ", "{guild}%rival รอบนี้ไม่รอดแน่", "{guild}ใครว่างไปกิลด์วอบ้าง", "กิลด์วอสนุกมาก ชิงปราสาทกันทั้ง 4 กิลด์"],
-		"reply": ["ไปแน่นอน!", "{guild}%guild สู้ ๆ", "{guild}%rival เก่งนะ ระวังด้วย", "ฉันขอดูอยู่ข้างสนาม 555", "เตรียมยาไว้เยอะ ๆ", "ลงชื่อได้ถึง %regmin นาทีก่อนเริ่มนะ"],
-		"back": ["เจอกันที่สนาม", "จัดไป!", "ขอบใจทุกคน"],
+		"open": ["{lineup}อีก %warin นาทีกิลด์วอรอบ %wartime แล้ว ตัวจริงมารวมพลหน้าผู้บัญชาการกันนะ", "{lineup}ใครติดตัวจริงรอบ %wartime มาจัดปาร์ตี้หน้าผู้บัญชาการกัน", "{lineup}%rival รอบนี้ไม่รอดแน่", "{guild}กิลด์วอรอบ %wartime อีก %warin นาที ชิงปราสาทกันทั้ง 4 กิลด์"],
+		"reply": ["{lineup}ไปแน่นอน! กำลังไปรวมพล", "{guild}%guild สู้ ๆ", "{guild}%rival เก่งนะ ระวังด้วย", "{notlineup}ฉันไม่ติดตัวจริงรอบนี้ ขอดูอยู่ข้างสนาม 555", "เตรียมยาไว้เยอะ ๆ", "{regopen}ยังลงชื่อได้อีก %regleft นาทีนะ"],
+		"back": ["{lineup}เจอกันที่สนาม", "จัดไป!", "ขอบใจทุกคน"],
 	},
 	"joke": {
 		"open": ["ต้นซากุระกลางหมู่บ้านสวยจัง", "สไลม์ชมพูน่ารักจนไม่อยากตี 555", "ใครเคยลืมใส่อาวุธออกไปล่าบ้าง 555", "ใครเห็นไก่ป่าวิ่งไล่คนบ้าง", "สัตว์เลี้ยงในคอกหมู่บ้านน่ารักจัง", "ใครเคยกดวาร์ปกลับเมืองกลางบอสบ้าง 555"],
@@ -171,7 +171,7 @@ const TOPICS := {
 const PLAIN_LINES := {"open": ["สวัสดีทุกคน~"], "reply": ["555 จริง", "เห็นด้วย ๆ", "โอเค ๆ %to"], "back": ["ขอบใจ %to", "555 โอเค"]}
 ## Topics a guild or party chat may open (the world chat may open any).
 const CHANNEL_TOPICS := {
-	"guild": ["war", "boss", "help", "god_done", "god_soon", "abyss", "isle", "set", "enhance_ok", "enhance_fail", "greet", "drop", "mount", "wings"],
+	"guild": ["help", "war", "boss", "god_done", "god_soon", "abyss", "isle", "set", "enhance_ok", "enhance_fail", "greet", "drop", "mount", "wings"],
 	"party": ["next", "drop", "joke", "boss", "mount", "enhance_ok", "enhance_fail", "wings"],
 }
 ## Words a play style ends some lines with (voice).
@@ -367,6 +367,8 @@ static func _rule_vars(t: float, abyss_mobs: Array) -> Dictionary:
 		"%exptime": "%02d:00-%02d:00" % [WorldEvents.EXP_START / 3600, WorldEvents.EXP_END / 3600],
 		"%wartime": GuildLeague.clock_text(GuildLeague.next_slot(t)),
 		"%regmin": str(GuildLeague.REGISTER_CLOSE / 60),
+		"%warin": str(maxi(1, int(ceil((float(GuildLeague.call_slot(t)) - t) / 60.0)))),
+		"%regleft": str(maxi(1, int(ceil((float(GuildLeague.call_slot(t) - GuildLeague.REGISTER_CLOSE) - t) / 60.0)))),
 		"%setstars": str(SetGearData.STARS),
 		"%setmax": str(SetGearData.SLOTS.size()),
 		"%setbonus": str(int(round(float(SetGearData.BONUS[4].atk) * 100.0))),
@@ -429,13 +431,16 @@ static func topic_for(channel: String, s: Dictionary, rng: RandomNumberGenerator
 		weights["isle"] = 0.4
 	if stars >= 200 or int(g.get("set_pieces", 0)) > 0:
 		weights["set"] = 0.8 + (0.4 if not (n.get("set_piece", {}) as Dictionary).is_empty() else 0.0)
-	if guild > 0:
+	# The guild war's talk (recruiting, the call) only in the CALL_AHEAD minutes before a
+	# round (GuildLeague.call_slot): never for a round that is over or hours away.
+	var called := GuildLeague.call_slot(WorldPresence.clock()) >= 0
+	if guild > 0 and called:
 		weights["war"] = 0.9
 	if not (n.get("maze", {}) as Dictionary).is_empty():
 		weights["maze"] = 1.0 + (0.6 if String(s.get("place", "")) == String(MazeWar.ID) else 0.0)
 	if channel == "guild":
 		weights["help"] = 1.0
-		if guild > 0:
+		if guild > 0 and called:
 			weights["war"] = 1.8
 	if channel == "party":
 		weights["next"] = 1.6
@@ -665,6 +670,13 @@ static func cond_ok(cond: String, me: Dictionary, mine: Dictionary) -> bool:
 			return level < NEWBIE_LEVEL
 		"guild":
 			return int(me.get("guild", 0)) > 0
+		"lineup":
+			return _in_lineup(me)
+		"notlineup":
+			return int(me.get("guild", 0)) > 0 and not _in_lineup(me)
+		"regopen":
+			var at := GuildLeague.call_slot(WorldPresence.clock())
+			return at >= 0 and WorldPresence.clock() < float(at - GuildLeague.REGISTER_CLOSE)
 		"set0":
 			return not g.is_empty() and int(g.get("set_pieces", 0)) == 0
 		"setnear":
@@ -680,6 +692,13 @@ static func cond_ok(cond: String, me: Dictionary, mine: Dictionary) -> bool:
 		"inmaze":
 			return place == String(MazeWar.ID) and (mine.get("maze", {}) as Dictionary).has("%mzrank")
 	return false
+
+
+## Whether the speaker is in its guild's line-up for the round called or being fought
+## (WorldPlayers.war_duty: it gathers at the commander or fights).
+static func _in_lineup(me: Dictionary) -> bool:
+	var doing := String(me.get("doing", ""))
+	return doing == "war" or (doing == "errand" and String(me.get("errand", "")) == "guildwar")
 
 
 ## A play style's own touch at the end of some lines (a newcomer is polite and humble).

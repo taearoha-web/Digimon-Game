@@ -340,6 +340,9 @@ static func festival(t: float) -> String:
 static func guild_war(t: float, g: int, results := false) -> String:
 	var next := GuildLeague.next_slot(t)
 	var out := "กิลด์วอรอบหน้า %s" % GuildLeague.clock_text(next)
+	var live := GuildLeague.live_slot(t)
+	if live >= 0:
+		out = "กิลด์วอรอบ %s กำลังรบอยู่ รอบหน้า %s" % [GuildLeague.clock_text(live), GuildLeague.clock_text(next)]
 	if g > 0:
 		var rivals := GuildLeague.next_rivals(g, t)
 		if not rivals.is_empty():

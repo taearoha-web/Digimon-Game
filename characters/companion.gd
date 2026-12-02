@@ -1069,7 +1069,9 @@ func _cast(skill: Dictionary) -> void:
 	## ★500 buff: arcane_singularity — an echo (AscendBuffs) costs no MP or cooldown.
 	if not AscendBuffs.echoing(self):
 		mp -= float(skill.mp)
-		cooldowns[skill.id] = float(skill.cd) * 1.15
+		var cd := float(skill.cd) * 1.15
+		# No star skill waits longer than ClassData.SKILL_CD_MAX (the owner's rule).
+		cooldowns[skill.id] = cd if skill.has("star") else minf(cd, ClassData.SKILL_CD_MAX)
 		AscendBuffs.roll_echo(self, skill)
 	# The gunslinger's Rune Chamber: a rune skill spends the loaded rounds (RuneChamber).
 	skill = RuneChamber.prime(self, skill)

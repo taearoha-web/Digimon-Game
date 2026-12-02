@@ -796,6 +796,10 @@ static func _sk(cls: StringName, id: String, name: String, desc: String, level: 
 	return skill
 
 
+## The longest cooldown of a skill that is no star skill (_build_pools).
+const SKILL_CD_MAX := 5.0
+
+
 static func _build_pools() -> void:
 	# The old starter's skills: only old data and the skill art still look them up.
 	var v := &"vagabond"
@@ -811,6 +815,13 @@ static func _build_pools() -> void:
 		_pools[star_class].append_array(StarSkillData.pool(star_class))
 		# The Ascension's ultimate and buff (adv 6, ★500): after the god skill.
 		_pools[star_class].append_array(AscendSkillData.pool(star_class))
+	# The owner's rule: a skill that is no star skill (no "star": the class's own lines, its
+	# ultimates, Summon...) cools down in SKILL_CD_MAX seconds at most, to be used one after
+	# another; star skills (★ and the Ascension's) keep theirs.
+	for cls in _pools:
+		for skill in _pools[cls]:
+			if not skill.has("star") and float(skill.get("cd", 0.0)) > SKILL_CD_MAX:
+				skill["cd"] = SKILL_CD_MAX
 	# The party-buff rule (BuffBook.reaches_party): only these buffs reach the party.
 	for cls in _pools:
 		for skill in _pools[cls]:

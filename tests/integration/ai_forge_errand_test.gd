@@ -338,6 +338,19 @@ func _party() -> void:
 	# rest is held), and no + comes of it in the party.
 	var t := WorldPresence.clock()
 	var before := {}
+	# Just joined: however much the party's kills give, its trip waits for its real spacing
+	# (WorldPlayers.PARTY_FORGE_EVERY minutes of play in the party), it keeps hunting with us.
+	for i in [back_i, bye_i]:
+		var s0 := WorldPlayers.state(i, t)
+		for k in 60:
+			WorldPlayers.add_exp(i, 50000.0, int(s0.level), int(s0.stars))
+		check(not WorldPlayers.on_forge_trip(i, t) and WorldPlayers.held_work(i) > 0.0, "%s, just in the party, does not go forging minutes after joining (EXP held %.1f)" % [WorldPlayers.entry(i).name, WorldPlayers.held_work(i)])
+	Game.party_refresh(t)
+	check(not Game.party_forge.has(back_i) and not Game.party_forge.has(bye_i), "both stay hunting with the hero")
+	# Its usual cadence of play in the party later: the trip comes due.
+	for i in [back_i, bye_i]:
+		var key := String(WorldPlayers.entry(i).name)
+		WorldPlayers.paused[key] = float(WorldPlayers.paused[key]) - WorldPlayers.PARTY_FORGE_EVERY
 	for i in [back_i, bye_i]:
 		before[i] = WorldPlayers.gear_signature(WorldPlayers.member(i, t))
 		var s := WorldPlayers.state(i, t)

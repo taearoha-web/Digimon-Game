@@ -54,6 +54,13 @@ export const BOSS_GAP_MS = 30_000;          // the shortest respawn is a minute
 export const BOSS_KEEP_MS = 60 * 60_000;    // older kills are forgotten (respawns are minutes)
 export const BOSS_ZONES_MAX = 64;
 
+// ai_stall_buy: the lots bought from the world players' market stalls (StallStock in the
+// game: the same goods on every game), "keeper|window|lot", so a lot one player bought is
+// gone for everyone until the keeper restocks (a window is 2 hours).
+export const AI_STALL_KEY = /^[^|\n]{1,24}\|\d{1,9}\|\d{1,3}$/;
+export const AI_STALL_KEEP_MS = 3 * 60 * 60_000;
+export const AI_STALL_MAX = 4000;
+
 // เขาวงกตหนึ่งในใต้หล้า (MazeWar in the game): the free-for-all zone and its weekly board of
 // the real players' kills (the world players' are worked out by every game alike).
 export const MAZE_ZONE = 'maze_war';
@@ -150,6 +157,8 @@ export class Room {
     this.lastTick = 0;
     this.bosses = new Map();     // zone -> {at, name}: the last kill of its field boss (BossWorld)
     this.bossesChanged = false;  // the wrapper stores the bosses when set
+    this.aiSold = new Map();     // "keeper|window|lot" -> when it was bought (ms)
+    this.aiSoldChanged = false;  // the wrapper stores them when set
     // The maze's week: {week, board: Map name -> {kills, at}, champs: [{week, name, kills}]}.
     this.maze = {week: mazeWeek(this.now()), board: new Map(), champs: []};
     this.mazeChanged = false;    // the wrapper stores the maze's board when set
@@ -200,6 +209,7 @@ export class Room {
     this.dirty.add(key);
     this.send(session, {t: 'welcome', you: {id, user: session.user}, players: this.playerList(id), party: this.partyView(session.partyId)});
     if (this.bosses.size) this.send(session, {t: 'boss_state', bosses: this.bossList()});
+    if (this.aiSold.size) this.send(session, {t: 'ai_stall_state', keys: [...this.aiSold.keys()]});
     this.mazeRoll();
     if (this.maze.board.size) this.send(session, this.mazeBoard());
     this.syncWhost();
@@ -636,6 +646,23 @@ export class Room {
     for (const [zone, boss] of this.bosses) {
       if (now - boss.at > BOSS_KEEP_MS) {this.bosses.delete(zone); this.bossesChanged = true;}
     }
+    for (const [key, at] of this.aiSold) {
+      if (now - at > AI_STALL_KEEP_MS) {this.aiSold.delete(key); this.aiSoldChanged = true;}
+    }
+  }
+
+  /** The lots bought from the world players' stalls, for storage. */
+  exportAiSold() {
+    return [...this.aiSold].map(([key, at]) => ({key, at}));
+  }
+
+  importAiSold(list) {
+    if (!Array.isArray(list)) return;
+    const now = this.now();
+    for (const e of list.slice(0, AI_STALL_MAX)) {
+      if (!dict(e) || typeof e.key !== 'string' || !AI_STALL_KEY.test(e.key) || !finite(e.at) || now - e.at > AI_STALL_KEEP_MS) continue;
+      this.aiSold.set(e.key, Math.min(e.at, now));
+    }
   }
 
   /** The field bosses' last kills as the clients get them: how long ago, not when (the
@@ -996,6 +1023,18 @@ const HANDLERS = {
    * in BOSS_GAP_MS a zone. The name is the server's: the sender's, a real player standing
    * in that zone (`by`, an id) or a world player of the host's game (`ai`, a short name,
    * like the AI world chat's speakers). Everyone online hears it. */
+  /** The sender bought a lot of a world player's stall: it is gone for everyone online
+   * (and for those who come online before the keeper restocks). */
+  ai_stall_buy(s, msg) {
+    const key = typeof msg.key === 'string' ? msg.key : '';
+    if (!AI_STALL_KEY.test(key) || this.aiSold.has(key)) return;
+    if (this.aiSold.size >= AI_STALL_MAX) this.prune(this.now());
+    if (this.aiSold.size >= AI_STALL_MAX) return;
+    this.aiSold.set(key, this.now());
+    this.aiSoldChanged = true;
+    this.broadcast({t: 'ai_stall_sold', key}, s.id);
+  },
+
   boss_kill(s, msg) {
     const p = s.player;
     const zone = typeof msg.zone === 'string' ? msg.zone : '';

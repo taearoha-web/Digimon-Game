@@ -5,7 +5,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {Room, CLOSE_ELSEWHERE, CLOSE_IDLE, PARTY_GRACE_MS, INSTANCED_ZONES, PET_SKILLS, PET_ACTS_PER_SECOND, PETS,
   ANNOUNCE_KINDS, ANNOUNCE_ZONES, ANNOUNCE_STARS, ANNOUNCE_CLASSES, ANNOUNCE_PER_MINUTE, ANNOUNCE_GAP_MS, ANNOUNCE_RARE_GAP_MS,
-  BOSS_GAP_MS, BOSS_KEEP_MS, MAZE_CREDIT_GAP_MS, MAZE_REKILL_MS, MAZE_HITS_PER_SECOND, MAZE_OPEN_MS, mazeWeek} from '../online/room.mjs';
+  BOSS_GAP_MS, BOSS_KEEP_MS, AI_STALL_KEEP_MS, MAZE_CREDIT_GAP_MS, MAZE_REKILL_MS, MAZE_HITS_PER_SECOND, MAZE_OPEN_MS, mazeWeek} from '../online/room.mjs';
 import {readFileSync} from 'node:fs';
 import {WorldRoom, fitAttachment} from '../online/world_room.mjs';
 import worker from '../worker.mjs';
@@ -1254,6 +1254,32 @@ test('boss_kill in an instanced zone is refused; nothing is sent while the book 
   a.send({t: 'boss_kill', zone: 'raid'});
   assert.equal(b.frames('boss_kill').length, 0);
   assert.equal(connect('3').frames('boss_state').length, 0);
+});
+
+// ------------------------------------------------------------------ world players' stalls (StallStock)
+
+test('ai_stall_buy: a lot bought is gone for everyone, newcomers get the list, restocked lots are forgotten', () => {
+  const {connect, clock, room} = world();
+  const a = connect('1').hello({name: 'Alice'});
+  const b = connect('2').hello({name: 'Bob'});
+  clearAll(a, b);
+  a.send({t: 'ai_stall_buy', key: 'ร้านป้าแมว|123456|3'});
+  assert.deepEqual(b.last('ai_stall_sold'), {t: 'ai_stall_sold', key: 'ร้านป้าแมว|123456|3'}, 'everyone else hears it');
+  assert.equal(a.frames('ai_stall_sold').length, 0, 'not back to the buyer');
+  a.send({t: 'ai_stall_buy', key: 'ร้านป้าแมว|123456|3'});
+  assert.equal(b.frames('ai_stall_sold').length, 1, 'a lot is sold once');
+  for (const bad of ['', 'no-bars', 'a|b|c', 'x|1|1234', 'name|1|2|3', 'n'.repeat(25) + '|1|1']) a.send({t: 'ai_stall_buy', key: bad});
+  assert.equal(b.frames('ai_stall_sold').length, 1, 'a bad key is refused');
+  const c = connect('3');
+  assert.deepEqual(c.last('ai_stall_state'), {t: 'ai_stall_state', keys: ['ร้านป้าแมว|123456|3']}, 'a newcomer gets the lots sold');
+  // Kept through a restart (export / import), dropped once the keeper has restocked.
+  const saved = room.exportAiSold();
+  const other = world();
+  other.room.importAiSold(saved);
+  assert.equal(other.connect('9').last('ai_stall_state').keys.length, 1);
+  clock.t += AI_STALL_KEEP_MS + 1;
+  room.tick();
+  assert.equal(connect('4').frames('ai_stall_state').length, 0, 'old sales are forgotten');
 });
 
 // ------------------------------------------------------------------ the maze (MazeWar)

@@ -1,7 +1,7 @@
 extends Node
 ## Trading with the stall keepers (StallStock): a stall's stock is the same for the same
 ## keeper and restock window, gear of the keeper's own level a grade above the merchant's
-## at a higher price (weapons mostly for the hero's class),
+## at a higher price (weapons of every class, not laid out for the viewer's),
 ## potions a little cheaper; buying spends the gold, puts the lot in the bag and takes it
 ## off the stall until the restock; the stall pays more than the merchant for the bag's
 ## things; the bought-lot flags of older windows are dropped when a stall opens; the shop
@@ -82,6 +82,7 @@ func _stock(i: int, t: float) -> void:
 	var rarities := {}
 	var weapons := 0
 	var for_hero := 0
+	var classes := {}
 	for n in WorldPlayers.size():
 		if not WorldPlayers.in_town_style(n):
 			continue
@@ -98,6 +99,7 @@ func _stock(i: int, t: float) -> void:
 					if String(item.slot) == "weapon":
 						weapons += 1
 						for_hero += 1 if StringName(item["class"]) == Game.class_id() else 0
+						classes[StringName(item["class"])] = true
 						check(ClassData.IDS.has(StringName(item["class"])), "%s: a weapon of a real class" % item.name)
 				"potion":
 					var npc_price := ItemData.buy_price(item) * int(item.count)
@@ -105,7 +107,7 @@ func _stock(i: int, t: float) -> void:
 				_:
 					check(int(e.price) > 0, "%s: has a price" % ItemData.name_of(item))
 	print("stall_trade_test: gear by rarity across the stalls %s, %d of %d weapons for the hero's class" % [rarities, for_hero, weapons])
-	check(weapons > 0 and for_hero * 2 > weapons, "weapons are mostly for the hero's class (%d of %d)" % [for_hero, weapons])
+	check(weapons > 0 and for_hero * 2 <= weapons and classes.size() >= 3, "weapons of many classes, not laid out for the viewer's (%d of %d for its class, %d classes)" % [for_hero, weapons, classes.size()])
 	# Keepers bring their good finds: legendary and mythic most of the time, mythic the rarer.
 	check(int(rarities.get(3, 0)) + int(rarities.get(4, 0)) > int(rarities.get(2, 0)) and int(rarities.get(3, 0)) > int(rarities.get(4, 0)) and int(rarities.get(4, 0)) > 0, "legendary and mythic most, mythic rarer than legendary (%s)" % [rarities])
 
@@ -136,6 +138,14 @@ func _buy(i: int, t: float) -> void:
 	var key := "stall|%s|%d|%d" % [WorldPlayers.entry(i).name, StallStock.window(i, t), k]
 	check(Game.profile.flags.get(key) is int and int(Game.profile.flags[key]) == 1, "the sale is kept in the flags (%s)" % key)
 	check(Game._valid_profile(Game.profile.duplicate(true)), "a save with bought lots is valid")
+	# Real time across characters: another character (another class) finds the lot gone too,
+	# and its stall shows the same goods (not laid out for the viewer's class).
+	var keep_profile: Dictionary = Game.profile.duplicate(true)
+	check(StallSold.has(StallStock.sold_key(i, StallStock.window(i, t), k)), "the sale is known to the whole device (StallSold)")
+	Game.new_profile(&"priest" if Game.class_id() != &"priest" else &"archer", "Other QA")
+	check(not StallStock.stock(i, t).any(func(e): return int(e.k) == k), "another character finds the lot sold")
+	check(StallStock.stock(i, t).size() == lots.size() - 1, "and the same other goods")
+	Game.profile = keep_profile
 	check(StallStock.stock(i, StallStock.restock_at(i, t) + 60.0).size() == StallStock.full_stock(i, StallStock.restock_at(i, t) + 60.0).size(), "the restock brings a full stall again")
 	# A potion lot stacks onto the bag's bottles.
 	for e in StallStock.stock(i, t):

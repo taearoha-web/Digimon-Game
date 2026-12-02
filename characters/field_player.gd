@@ -79,7 +79,7 @@ var errand_at := Vector3.INF
 var errand_face := Vector3.FORWARD
 var errand_exit := Vector3.INF
 var errand_until := 0.0
-const ERRAND_TAGS := {"quest": "ส่งเควส", "enhance": "ตีบวก", "skill": "เรียนสกิล"}
+const ERRAND_TAGS := {"quest": "ส่งเควส", "enhance": "ตีบวก", "skill": "เรียนสกิล", "guildwar": "รวมพลกิลด์วอ"}
 ## Seconds before an errand ends that it walks back to the warp stone.
 const ERRAND_LEAVE := 20.0
 var _bubble: Label3D

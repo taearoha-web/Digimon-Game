@@ -273,6 +273,9 @@ func _dispatch(msg: Dictionary) -> void:
 		"announce":
 			# Another player's jackpot or rare-dragon kill: fields only, the text is ours.
 			Announcer.receive(msg)
+		"ai_stall_state", "ai_stall_sold":
+			# A lot of a world player's stall bought by someone (the server's book).
+			StallSold.receive(msg)
 		"boss_kill", "boss_state":
 			# A field boss a real player brought down (the server's book of the last kills).
 			BossWorld.receive(msg)

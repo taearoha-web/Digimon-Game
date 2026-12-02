@@ -152,6 +152,11 @@ static func specialty(i: int) -> String:
 	return kinds[hash("stall_kind|%s" % name) % kinds.size()]
 
 
+## Lot k of keeper i's window w as everyone books it (StallSold): "keeper|window|k".
+static func sold_key(i: int, w: int, k: int) -> String:
+	return "%s|%d|%d" % [WorldPlayers.entry(i).name, w, k]
+
+
 static func _flag_key(i: int, w: int, k: int) -> String:
 	return "%s%s|%d|%d" % [FLAG, WorldPlayers.entry(i).name, w, k]
 
@@ -267,12 +272,14 @@ static func gem_cap(level: int, stars: int) -> int:
 
 
 ## Every lot stall keeper i lays out in the window of time t, sold or not: what the keeper
-## itself found by its own level and stars (seller), weapons mostly for the hero's class:
+## itself found by its own level and stars (seller), gear of any class (the same for every
+## hero and player):
 ## [{item, price, k}], price for the whole lot.
 static func full_stock(i: int, t: float = -1.0) -> Array[Dictionary]:
 	t = _now(t)
 	var who := seller(i, t)
-	var lots := lots_for("%s|%d" % [WorldPlayers.entry(i).name, window(i, t)], specialty(i), int(who.level), int(who.stars), Game.class_id())
+	# The same goods for every hero and player, whatever class looks (no class of the hero's).
+	var lots := lots_for("%s|%d" % [WorldPlayers.entry(i).name, window(i, t)], specialty(i), int(who.level), int(who.stars), &"")
 	# Finds for sale are its spare pieces, never what it wears itself (WorldGear).
 	var equip := WorldGear.equip_at_work(i, WorldPlayers.work_at(i, t))
 	var worn := {}
@@ -379,9 +386,9 @@ static func _make_lots(key: String, spec: String, level: int, stars: int, cls: S
 		elif spec == "armor":
 			slot = ["armor", "helm", "boots", "ring", "amulet"][n % 5]
 		var rarity := _rarity_by(rng, odds)
-		# Gear mostly for the hero's class, now and then another class's find.
+		# Gear of any class: what the keeper found (`cls` given: mostly that class, tests).
 		var for_class: StringName = cls if ClassData.IDS.has(cls) else ClassData.IDS[rng.randi() % ClassData.IDS.size()]
-		if rng.randf() < OTHER_CLASS:
+		if ClassData.IDS.has(cls) and rng.randf() < OTHER_CLASS:
 			for_class = ClassData.IDS[rng.randi() % ClassData.IDS.size()]
 		var item := find(rng, level, stars, slot, rarity, for_class, spec)
 		# A 250★ set piece leaves the forge at +0 and is sold near it; the rest at the band.
@@ -414,8 +421,8 @@ static func _make_lots(key: String, spec: String, level: int, stars: int, cls: S
 			var id: String = jewels[rng.randi() % jewels.size()]
 			item = ItemData.jewel(id, bulk_count(id, level, stars, rng))
 		else:
-			# Mostly the gems the hero's class builds on (WorldGear.gem_plan).
-			var plan := WorldGear.gem_plan(String(cls) if ClassData.IDS.has(cls) else "warrior")
+			# Mostly the gems a class builds on (WorldGear.gem_plan): one class's plan a lot.
+			var plan := WorldGear.gem_plan(String(cls) if ClassData.IDS.has(cls) else String(ClassData.IDS[rng.randi() % ClassData.IDS.size()]))
 			var wanted := [String(plan.main), String(plan.main), String(plan.body), String(plan.special)]
 			var gem_id: String = String(wanted[rng.randi() % wanted.size()]) if rng.randf() < 0.65 else String(ItemData.GEMS.keys()[rng.randi() % ItemData.GEMS.size()])
 			var size := clampi(biggest - (0 if rng.randf() < TOP_GEM_SHARE else 1), 0, biggest)
@@ -549,7 +556,7 @@ static func _socket(item: Dictionary, rng: RandomNumberGenerator, level: int, st
 		return
 	var owner := ItemData.gear_class(item)
 	if not ClassData.IDS.has(StringName(owner)):
-		owner = String(cls) if ClassData.IDS.has(cls) else "warrior"
+		owner = String(cls) if ClassData.IDS.has(cls) else String(ClassData.IDS[rng.randi() % ClassData.IDS.size()])
 	var slot := String(item.get("slot", "weapon"))
 	var main := WorldGear.gem_for_slot(owner, "weapon" if slot == "wings" else slot)
 	var biggest := gem_cap(level, stars)
@@ -662,7 +669,7 @@ static func stock(i: int, t: float = -1.0) -> Array[Dictionary]:
 	var flags: Dictionary = Game.profile.get("flags", {})
 	var out: Array[Dictionary] = []
 	for e in full_stock(i, t):
-		if int(flags.get(_flag_key(i, w, int(e.k)), 0)) != 0:
+		if int(flags.get(_flag_key(i, w, int(e.k)), 0)) != 0 or StallSold.has(sold_key(i, w, int(e.k))):
 			continue
 		var off := discount(i, int(e.k), t)
 		if off > 0:
@@ -745,6 +752,8 @@ static func buy(i: int, k: int, t: float = -1.0) -> bool:
 		if not Game.give_or_store(item):
 			return false
 		Game.profile.flags[_flag_key(i, window(i, t), k)] = 1
+		# Gone for every character and, online, for every player (StallSold).
+		StallSold.mark(sold_key(i, window(i, t), k))
 		Game.spend_gold(price)
 		Game.mark_dirty()
 		return true

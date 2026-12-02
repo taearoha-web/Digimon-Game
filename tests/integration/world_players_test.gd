@@ -168,7 +168,10 @@ func _progress() -> void:
 			# scheduled player on a short errand are in the village (a stall keeper's only
 			# errand is its forge trip to the blacksmith: WorldGear.forge_window).
 			var endgame := bool(s.divine) and int(s.stars) >= JobData.GOD_STARS
-			if place == "town" and not ((String(s.doing) == "stall" and (WorldPlayers.in_town_style(i) or endgame)) \
+			# (And anyone in its guild's line-up called to the commander before a league
+			# round: WorldPlayers.war_duty.)
+			var gathering := String(s.doing) == "errand" and String(s.errand) == "guildwar" and WorldPlayers.war_duty(i, t) == "gather"
+			if place == "town" and not gathering and not ((String(s.doing) == "stall" and (WorldPlayers.in_town_style(i) or endgame)) \
 					or (String(s.doing) == "errand" and (not WorldPlayers.in_town_style(i) or String(s.errand) == "enhance") and String(s.errand) in WorldPlayers.ERRAND_KINDS)):
 				levels_online = false
 			# From ★200 to ★300 it keeps hunting in the ★200 fields (the drowned abyss or the

@@ -306,10 +306,21 @@ func _threads() -> void:
 	lines = ChatThreads.make("world", [god, hunter], rng, {"topic": "god_done"})
 	check((lines[0].options as Array).any(func(x): return String(x).contains(JobData.god_name(&"darklord"))), "a ★300 player talks of being %s (%s)" % [JobData.god_name(&"darklord"), lines[0].options])
 	var picked := {}
+	# Away from a round's 10-minute call (GuildLeague.call_slot): nobody talks of the war.
+	var keep_offset := WorldPresence.clock_offset
+	var war_at := GuildLeague.slot_start(WorldEvents.day_of(float(WorldPlayers.START_UNIX) + 20.0 * 86400.0), 0)
+	WorldPresence.clock_offset = float(war_at) - 3.0 * 3600.0 - WorldPlayers.now()
 	for n in 300:
 		picked[ChatThreads.topic_for("world", god, rng)] = true
 		check(ChatThreads.topic_for("world", hunter, rng) not in ["god_done", "abyss", "set", "drop", "enhance_ok", "enhance_fail", "wings"], "a Lv.30 player with no news does not talk of the endgame, finds or the forge")
-	check(picked.has("god_done") and picked.has("abyss") and picked.has("set") and picked.has("war"), "a ★300 guild member talks of its God step, the abyss, the set and the war (%s)" % [picked.keys()])
+	check(picked.has("god_done") and picked.has("abyss") and picked.has("set") and not picked.has("war"), "a ★300 guild member talks of its God step, the abyss and the set; not of the war hours before it (%s)" % [picked.keys()])
+	# In the 10 minutes before the round: the war comes up.
+	WorldPresence.clock_offset = float(war_at) - 300.0 - WorldPlayers.now()
+	var called := {}
+	for n in 300:
+		called[ChatThreads.topic_for("world", god, rng)] = true
+	check(called.has("war"), "in the 10-minute call the guild member talks of the war (%s)" % [called.keys()])
+	WorldPresence.clock_offset = keep_offset
 	lines = ChatThreads.make("world", [hunter, god], rng, {"topic": "party"})
 	check((lines[1].options as Array).any(func(x): return String(x).contains("QA_Hunter")), "an answer names who it answers (%s)" % [lines[1].options])
 

@@ -1464,6 +1464,37 @@ static func room_round(room: Variant) -> Dictionary:
 	return {"at": at, "guild": g}
 
 
+## The call to arms: the next round is told this long before it starts (the HUD's
+## countdown, call_text) and its line-ups gather at the war commander in the village
+## (WorldPlayers.war_duty); the waiting room opens later (LOBBY_OPEN).
+const CALL_AHEAD := 600
+
+
+## The round starting within CALL_AHEAD of t (not yet begun), else -1.
+static func call_slot(t := -1.0) -> int:
+	if t < 0.0:
+		t = now()
+	if live_slot(t) >= 0:
+		return -1
+	var nxt := next_slot(t)
+	return nxt if t >= float(nxt - CALL_AHEAD) and nxt >= LEAGUE_START else -1
+
+
+## The HUD's countdown line while a round is called (call_slot), "" otherwise.
+static func call_text(t := -1.0) -> String:
+	if t < 0.0:
+		t = now()
+	var at := call_slot(t)
+	if at < 0:
+		return ""
+	var line := "⚔ สงครามกิลด์รอบ %s เริ่มใน %s" % [clock_text(at), until_text(at, t)]
+	if t >= float(at - LOBBY_OPEN):
+		line += " · เปิดห้องรอแล้ว"
+	else:
+		line += " · เปิดห้องรอใน %s" % until_text(at - LOBBY_OPEN, t)
+	return line + "\nรวมพลที่ผู้บัญชาการสงครามกิลด์ (หน้าโถงกิลด์)"
+
+
 ## The round whose waiting room is open at t (from LOBBY_OPEN seconds before its start,
 ## when registration closes, until it starts; GuildWarMatch.lobby_until), else -1.
 static func lobby_slot(t := -1.0) -> int:

@@ -113,6 +113,14 @@ func _desk(at: int) -> void:
 	await _frames(1)
 
 
+func _buff_left(hero: Hero, id: String) -> float:
+	var name := String(ClassData.find_skill(Game.class_id(), id).get("name", ""))
+	for e in hero.timer_status():
+		if String(e.name) == name or String(e.id).contains(id):
+			return float(e.left)
+	return 0.0
+
+
 func _zone() -> Zone:
 	Game.current_zone = &"guildwar"
 	Game.guildwar_league = GuildLeague.enter_match()
@@ -167,6 +175,23 @@ func _arena(at: int) -> void:
 	hero.global_position = home + Vector3(5.0, 0.3, 0.0)
 	await _frames(2)
 	check(_flat(hero.global_position, home) < 6.0, "inside the bound the hero walks freely")
+	# A buff cast while waiting counts down (its timer chip with it) and the บัฟทีม rest too.
+	var bid := ""
+	for sk in Game.skill_pool():
+		if String(sk.get("shape", "")) == "self" and sk.get("fx", {}).has("buff"):
+			bid = String(sk.id)
+			break
+	(Game.loadout() as Array)[0] = bid
+	Game.profile.mp = 99999
+	check(bid != "" and hero.use_skill(0) == "", "a buff can be cast in the waiting room (%s)" % bid)
+	check(m.team_buff() > 0, "the party's บัฟทีม works in the waiting room")
+	await get_tree().create_timer(0.8).timeout  # the cast lands
+	var left0 := _buff_left(hero, bid)
+	var rest0 := m.team_buff_left
+	await get_tree().create_timer(1.2).timeout
+	var left1 := _buff_left(hero, bid)
+	check(left0 > 0.0 and left1 < left0 - 0.8, "the buff's time runs while waiting (%.2f -> %.2f)" % [left0, left1])
+	check(m.team_buff_left < rest0 - 0.8, "the บัฟทีม rest runs while waiting (%.2f -> %.2f)" % [rest0, m.team_buff_left])
 	# The banner.
 	var banner := m.find_child("LobbyBanner", true, false) as Label
 	check(banner != null and banner.text.begins_with("สงครามเริ่มใน 1:") or (banner != null and banner.text == "สงครามเริ่มใน 2:00"), "the banner counts down (%s)" % (banner.text if banner else ""))

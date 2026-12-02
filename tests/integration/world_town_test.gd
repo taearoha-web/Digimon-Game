@@ -105,7 +105,10 @@ func _busy(from_day: float, days: float) -> void:
 				wrong.append("%s (%s) keeps a stall" % [s.name, s.style])
 			# (A stall keeper leaves its stall only for its forge trips to the blacksmith,
 			# WorldGear.forge_window: its enhancing is done there.)
-			if WorldPlayers.in_town_style(i) and String(s.doing) != "stall" and not (String(s.doing) == "errand" and String(s.errand) == "enhance"):
+			# (Nor for its guild's war: called to the commander 10 minutes before a league
+			# round it is in the line-up of, then in the war, WorldPlayers.war_duty.)
+			var on_duty := WorldPlayers.war_duty(i, t) != ""
+			if WorldPlayers.in_town_style(i) and String(s.doing) != "stall" and not on_duty and not (String(s.doing) == "errand" and String(s.errand) == "enhance"):
 				wrong.append("%s (stall keeper) away from its stall" % s.name)
 			keepers += 1 if String(s.doing) == "stall" else 0
 		stalls_full += 1 if keepers >= JapanVillage.STALLS.size() else 0
@@ -216,10 +219,11 @@ func _errands() -> void:
 					if float(e.until) > float(sess[1]) - 60.0 and not cut:
 						bad.append("%s: an errand runs into the session's end" % name)
 					var s := WorldPlayers.state(i, t)
-					if String(s.place) != "town" or String(s.doing) != "errand" or String(s.errand) != kind or not is_equal_approx(float(s.errand_until), float(e.until)):
+					# (The guild's war call goes first: a side errand gives way to it.)
+					if WorldPlayers.war_duty(i, t) == "" and (String(s.place) != "town" or String(s.doing) != "errand" or String(s.errand) != kind or not is_equal_approx(float(s.errand_until), float(e.until))):
 						bad.append("%s: state %s/%s/%s on its errand" % [name, s.place, s.doing, s.errand])
 					var after := WorldPlayers.state(i, float(e.until) + 30.0)
-					if bool(after.online) and String(after.place) == "town" and not bool(after.divine):
+					if bool(after.online) and String(after.place) == "town" and not bool(after.divine) and WorldPlayers.war_duty(i, float(e.until) + 30.0) == "":
 						bad.append("%s: still in the village after its errand" % name)
 					if kind == "skill" and WorldPlayers._unlocks_between(i, float(sess[0]) + floor((float(e.from) - float(sess[0])) / 60.0 / WorldPlayers.ERRAND_EVERY) * WorldPlayers.ERRAND_EVERY * 60.0, float(e.from)):
 						skill_unlock += 1
