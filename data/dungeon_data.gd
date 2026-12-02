@@ -114,7 +114,7 @@ static func online_members() -> int:
 
 ## The hero, the world players in the party and the real online party members.
 static func party_size() -> int:
-	return 1 + Game.world_party.size() + online_members()
+	return 1 + Game.party_here().size() + online_members()
 
 
 ## Entries left today (resets when the Thai day changes).
@@ -209,7 +209,7 @@ static func recruit(t: float = -1.0) -> int:
 static func has_class(cls: StringName) -> bool:
 	if Game.has_profile and Game.class_id() == cls:
 		return true
-	for m in Game.party():
+	for m in Game.party_here_members():
 		if StringName(m.get("class", "")) == cls:
 			return true
 	return false

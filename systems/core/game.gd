@@ -2040,8 +2040,11 @@ var world_party: Array[int] = []
 var _party_members := {}
 ## Members gone to the village's blacksmith on a forge trip (WorldGear.forge_window): their
 ## enhancing is done there and only there, so one whose trip comes due says so in the party
-## chat and goes (party_refresh); after it, by a roll of its own (FORGE_BACK of a hundred), it
-## comes back to keep levelling or says goodbye. Index -> {trip, back, left (when it went)}.
+## chat and goes (party_refresh), staying in the party while away (its card dimmed while it
+## is not in the hero's map, no share of the party's EXP until it is back: share_party_exp);
+## after it, by a roll of its own (FORGE_BACK of a hundred), it comes back to keep levelling
+## or says goodbye and leaves the party. Index -> {trip, back, left (when it went), place
+## (where it is now)}.
 var party_forge := {}
 const FORGE_BACK := 60
 
@@ -2056,6 +2059,38 @@ func party() -> Array:
 
 func in_party(i: int) -> bool:
 	return world_party.has(i)
+
+
+## Member i is away on its forge trip (in the party all the same).
+func party_away(i: int) -> bool:
+	return world_party.has(i) and party_forge.has(i)
+
+
+## Member i walks with the hero now (in the party and not away).
+func party_with_hero(i: int) -> bool:
+	return world_party.has(i) and not party_forge.has(i)
+
+
+## The members walking with the hero now (world player indices, party order).
+func party_here() -> Array[int]:
+	var out: Array[int] = []
+	for i in world_party:
+		if not party_forge.has(i):
+			out.append(int(i))
+	return out
+
+
+## The members walking with the hero now, as companion sheets.
+func party_here_members() -> Array:
+	var out := []
+	for i in party_here():
+		out.append(_party_members[i])
+	return out
+
+
+## An away member's card is dimmed while it is not in the hero's map.
+func party_dimmed(i: int) -> bool:
+	return party_away(i) and StringName(party_forge[i].get("place", "")) != current_zone
 
 
 ## Asks world player i to join. Returns "" when it joins, otherwise why not (offline,
@@ -2110,6 +2145,7 @@ func party_kick(i: int, why := "") -> void:
 		return
 	world_party.erase(i)
 	_party_members.erase(i)
+	party_forge.erase(i)
 	WorldPlayers.resume_schedule(i, WorldPresence.clock())
 	if why != "":
 		say(why, &"info")
@@ -2135,10 +2171,15 @@ func party_refresh(t: float) -> void:
 			continue
 		var s := WorldPlayers.state(i, t)
 		if not bool(s.online):
+			party_forge.erase(i)
 			party_kick(i, "%s ออกจากเกม — ออกจากปาร์ตี้" % s.name)
 			continue
+		if party_forge.has(i):
+			# Away at the blacksmith: where it is now (its card), nothing else till it is back.
+			party_forge[i]["place"] = String(s.get("place", ""))
+			continue
 		if String(s.doing) == "errand" and String(s.errand) == "enhance":
-			_forge_leave(i, t)
+			_forge_leave(i, t, s)
 			continue
 		var m: Dictionary = _party_members[i]
 		var up := int(s.level) > int(m.level) or int(s.stars) > int(m.get("stars", 0))
@@ -2152,21 +2193,26 @@ func party_refresh(t: float) -> void:
 ## Member i's forge trip came due (its party EXP held at the trip's start: WorldPlayers.
 ## add_exp): it says so and goes to the village (Zone._spawn_party: out of a field in a flash,
 ## in the village it walks to the blacksmith), its own schedule carrying it through the trip.
-func _forge_leave(i: int, t: float) -> void:
+## It stays in the party (its card dimmed away from the hero's map, no party EXP meanwhile).
+func _forge_leave(i: int, t: float, s: Dictionary) -> void:
 	var trip := int(WorldGear.forge_trip_at(i, WorldPlayers.work_at(i, t))[0])
 	var name := String(WorldPlayers.entry(i).name)
-	party_forge[i] = {"trip": trip, "back": hash("forge_back|%s|%d" % [name, trip]) % 100 < FORGE_BACK, "left": WorldPresence.clock()}
+	party_forge[i] = {"trip": trip, "back": hash("forge_back|%s|%d" % [name, trip]) % 100 < FORGE_BACK, "left": WorldPresence.clock(), "place": String(s.get("place", "town"))}
+	WorldPlayers.resume_schedule(i, t)
 	PartyTalk.forge_line(i, "go", trip)
-	party_kick(i, "%s กลับหมู่บ้านไปตีบวกที่ช่างตีเหล็ก" % name)
+	say("%s กลับหมู่บ้านไปตีบวกที่ช่างตีเหล็ก (ยังอยู่ในปาร์ตี้)" % name, &"info")
+	party_changed.emit()
+	party_roster_changed.emit()
 
 
-## Those done at the blacksmith: back into the party (it says so) when it comes back and
-## there is room, otherwise a goodbye. One logged off meanwhile is gone.
+## Those done at the blacksmith: back with the hero (it says so) when it comes back,
+## otherwise a goodbye and it leaves the party. One logged off meanwhile is gone
+## (party_refresh).
 func _forge_return(t: float) -> void:
 	for i in party_forge.keys():
 		if not party_forge.has(i):
 			continue
-		if world_party.has(i):
+		if not world_party.has(i):
 			party_forge.erase(i)
 			continue
 		# Read from when it left at the earliest (its schedule resumed then).
@@ -2175,16 +2221,23 @@ func _forge_return(t: float) -> void:
 			continue
 		var s := WorldPlayers.state(i, t)
 		if not bool(s.online):
-			party_forge.erase(i)
 			continue
 		if String(s.doing) == "errand" and String(s.errand) == "enhance":
 			continue
-		party_forge.erase(i)
 		var trip := int(info.trip)
-		if bool(info.back) and has_profile and world_party.size() < PARTY_MAX and party_invite(i, true) == "":
+		if bool(info.back) and has_profile:
+			party_forge.erase(i)
+			WorldPlayers.pause_schedule(i, t)
+			var m: Dictionary = _party_members[i]
+			WorldPlayers.sync_member(m, s)
 			PartyTalk.forge_line(i, "back", trip)
+			say("%s กลับมาร่วมปาร์ตี้แล้ว!" % String(s.name), &"success")
+			party_changed.emit()
+			party_roster_changed.emit()
 		else:
+			party_forge.erase(i)
 			PartyTalk.forge_line(i, "bye", trip)
+			party_kick(i, "%s ไม่กลับมาตี้ต่อ — ออกจากปาร์ตี้" % String(s.name))
 
 
 ## How much of a monster's EXP a character of `level` gets (less for monsters far below).
@@ -2197,9 +2250,11 @@ static func exp_gap_scale(level: int, mob_level: int) -> float:
 ## (PARTY_EXP_BONUS more per member), each scaled by its own level against the monster's.
 ## The members' parts go to them (WorldPlayers.add_exp); returns the hero's.
 func share_party_exp(base: float, mob_level: int) -> int:
-	var n := 1 + world_party.size()
+	# Those away on a forge trip get none and take no part (party_forge).
+	var here := party_here()
+	var n := 1 + here.size()
 	var each := base * (1.0 + PARTY_EXP_BONUS * float(n - 1)) / float(n)
-	for i in world_party:
+	for i in here:
 		var m: Dictionary = _party_members[i]
 		# A member under its own Halloween potion (WorldPlayers.halloween_mult) earns its part x2 / x3.
 		var potion := float(WorldPlayers.halloween_mult(i, WorldPresence.clock()))

@@ -375,10 +375,10 @@ func _members(alive_only := true) -> Array:
 
 
 func _member_at(k: int) -> FieldPlayer:
-	if k < 0 or k >= zone.companions.size():
+	if k < 0 or k >= Game.world_party.size():
 		return null
-	var p := zone.companions[k] as FieldPlayer
-	return p if p != null and is_instance_valid(p) and p.party_mode else null
+	var p := zone.party_body(Game.world_party[k]) as FieldPlayer
+	return p if p != null and p.party_mode else null
 
 
 func _hero_hp() -> float:

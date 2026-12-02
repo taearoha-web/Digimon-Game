@@ -353,11 +353,20 @@ func _party() -> void:
 	for i in [back_i, bye_i]:
 		var name := String(WorldPlayers.entry(i).name)
 		var s := WorldPlayers.state(i, t)
-		check(not Game.in_party(i) and Game.party_forge.has(i), "%s leaves the party for its forge trip" % name)
+		check(Game.in_party(i) and Game.party_away(i) and Game.party_forge.has(i), "%s goes on its forge trip and stays in the party" % name)
+		check(Game.party_dimmed(i), "%s's party card is dimmed while it is not in the hero's map" % name)
 		check(_said(name, PartyTalk.FORGE_GO_LINES), "%s says in the party chat it goes to forge (%s)" % [name, _party_lines])
 		check(String(s.doing) == "errand" and String(s.errand) == "enhance" and String(s.place) == "town", "%s is on its way to the blacksmith (%s %s)" % [name, s.doing, s.errand])
 		check(_companion(zone, i) == null and not _shown(i), "%s is gone from the field" % name)
-	check(Game.party_invite(back_i) != "", "asked again while at the blacksmith it says it is forging")
+	check(Game.party_invite(back_i) != "", "asked again while at the blacksmith it is in the party already")
+	# The party's kills while they are away: no part of the EXP for them.
+	var w_away := {}
+	for i in [back_i, bye_i]:
+		w_away[i] = WorldPlayers.work_at(i, t)
+	var alone := Game.share_party_exp(1000.0, 30)
+	check(alone == int(round(1000.0 * Game.exp_gap_scale(30, 30))), "the hero alone takes the whole kill while they are away (%d)" % alone)
+	for i in [back_i, bye_i]:
+		check(is_equal_approx(WorldPlayers.work_at(i, t), float(w_away[i])), "%s gets no party EXP while away" % WorldPlayers.entry(i).name)
 	# The village while they forge: each stands at the blacksmith.
 	var run_a := WorldPlayers.errand_at(back_i, float(WorldPlayers.session_at(back_i, t)[0]), float(WorldPlayers.session_at(back_i, t)[1]), t)
 	var run_b := WorldPlayers.errand_at(bye_i, float(WorldPlayers.session_at(bye_i, t)[0]), float(WorldPlayers.session_at(bye_i, t)[1]), t)
@@ -376,6 +385,7 @@ func _party() -> void:
 	for i in [back_i, bye_i]:
 		var p := _runner(i)
 		var name := String(WorldPlayers.entry(i).name)
+		check(Game.in_party(i) and not Game.party_dimmed(i), "%s's card is not dimmed in the village it is in" % name)
 		check(p != null and p.on_errand() and p.errand == "enhance", "%s is seen in the village on its forge errand" % name)
 		if p != null:
 			var d := Vector2(p.global_position.x - forge_at.x, p.global_position.z - forge_at.z).length()
@@ -397,6 +407,7 @@ func _party() -> void:
 	check(Game.in_party(back_i) and _said(back_name, PartyTalk.FORGE_BACK_LINES), "%s comes back to the party and says so (%s)" % [back_name, _party_lines])
 	check(not Game.in_party(bye_i) and _said(bye_name, PartyTalk.FORGE_BYE_LINES), "%s says goodbye and goes its own way (%s)" % [bye_name, _party_lines])
 	check(Game.party_forge.is_empty(), "nobody is left waiting on a forge trip")
+	check(_companion(main.zone, back_i) != null and not _shown(back_i), "%s walks with the hero again (%s)" % [back_name, _companion(main.zone, back_i)])
 	var held := WorldPlayers.held_work(back_i)
 	var w_back := WorldPlayers.work_at(back_i, done)
 	check(held > 0.0, "the EXP held for the trip waits for the next kills (%.1f)" % held)

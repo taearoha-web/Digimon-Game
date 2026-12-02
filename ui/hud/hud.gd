@@ -1422,6 +1422,10 @@ func _war() -> GuildWarMatch:
 	return zone.gw_match
 
 
+## A party member away on its forge trip, not in the hero's map (Game.party_dimmed).
+const PARTY_AWAY_TINT := Color(0.55, 0.55, 0.6, 0.85)
+
+
 func _update_party() -> void:
 	_update_online_party()
 	var war := _war()
@@ -1436,7 +1440,10 @@ func _update_party() -> void:
 		card.visible = i < party.size() and (zone != null) and i < Game.PARTY_MAX - _online_shown
 		if not card.visible:
 			continue
-		card.modulate = Color.WHITE
+		var wi: int = Game.world_party[i]
+		# Away on its forge trip and not in this map: dimmed dark, no party EXP till it is back.
+		var dim := Game.party_dimmed(wi)
+		card.modulate = PARTY_AWAY_TINT if dim else Color.WHITE
 		(entry.kick as Control).visible = true
 		(entry.exp as Control).visible = true
 		var member: Dictionary = party[i]
@@ -1457,9 +1464,9 @@ func _update_party() -> void:
 		entry["name_text"] = "%s  %s" % [member.name, level_text]
 		(entry.title as Label).text = entry.name_text
 		(entry.stance as Label).visible = true
-		(entry.stance as Label).text = Game.STANCE_NAMES[String(member.get("stance", "follow"))]
+		(entry.stance as Label).text = ("ไปตีบวก · ไม่ได้ EXP" if dim else "ตีบวกในหมู่บ้าน") if Game.party_away(wi) else Game.STANCE_NAMES[String(member.get("stance", "follow"))]
 		var bar := entry.bar as ProgressBar
-		var buddy: Companion = zone.companions[i] if zone != null and i < zone.companions.size() and is_instance_valid(zone.companions[i]) else null
+		var buddy: Companion = zone.party_body(wi) if zone != null else null
 		if buddy:
 			UIUtil.set_bar(bar, buddy.hp, buddy.max_hp)
 			UIUtil.tint_hp_bar(bar, float(buddy.hp) / float(maxi(1, buddy.max_hp)))

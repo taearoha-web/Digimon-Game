@@ -140,7 +140,7 @@ func _lobby(list: VBoxContainer, column: VBoxContainer, note: String) -> void:
 	var first := "เคลียร์แรกของสัปดาห์ (%s): เกล็ดมังกรโบราณ x%d + ขนนก" % ["ยังไม่ได้รับ" if DungeonData.first_of_week_ready() else "รับแล้วสัปดาห์นี้", DungeonData.FIRST_WEEK_SCALES]
 	list.add_child(_card("รางวัล", "%s\nทุกรอบ: เหรียญ %d · EXP %d · เกล็ดมังกรโบราณ x%d-%d (บอสดรอปเสมอ) · เพชรม่วง/ชมพู/ชาออส\nเกล็ดมังกรแลกของเฉพาะดันเจี้ยนได้ที่แท็บ \"แลกเกล็ดมังกร\" · เวลาที่ดีที่สุดของสัปดาห์ติดอันดับ" % [first, int(preview.gold), int(preview.exp), DungeonData.SCALE_MIN, DungeonData.SCALE_MAX]))
 	var names: PackedStringArray = ["คุณ · %s Lv.%d%s" % [String(ClassData.get_class_data(Game.class_id()).get("name", "")), int(Game.profile.level), (" ★%d" % stars) if stars > 0 else ""]]
-	for m in Game.party():
+	for m in Game.party_here_members():
 		var ms := Game.party_stars(m)
 		names.append("%s · %s Lv.%d%s" % [String(m.name), String(ClassData.get_class_data(StringName(m["class"])).get("name", String(m["class"]))), int(m.level), (" ★%d" % ms) if ms > 0 else ""])
 	var online := DungeonData.online_members()

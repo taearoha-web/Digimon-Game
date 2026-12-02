@@ -107,7 +107,7 @@ func _build_lobby(note := "") -> void:
 	list.add_child(_card("รางวัล", reward_text))
 	# The party.
 	var names: PackedStringArray = ["คุณ (Lv.%d%s)" % [int(Game.profile.level), (" ★%d" % stars) if stars > 0 else ""]]
-	for m in Game.party():
+	for m in Game.party_here_members():
 		var ms := Game.party_stars(m)
 		names.append("%s %s Lv.%d%s" % [String(m.name), String(ClassData.get_class_data(StringName(m["class"])).get("name", String(m["class"]))), int(m.level), (" ★%d" % ms) if ms > 0 else ""])
 	list.add_child(_card("ปาร์ตี้ของคุณ (%d/%d คน)" % [RaidData.party_size(), RaidData.MIN_PARTY], "\n".join(names)))

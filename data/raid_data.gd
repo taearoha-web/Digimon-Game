@@ -85,7 +85,7 @@ static func zone() -> Dictionary:
 
 ## The hero and the world players in the party.
 static func party_size() -> int:
-	return 1 + Game.world_party.size()
+	return 1 + Game.party_here().size()
 
 
 ## Entries left today (resets when the Thai day changes).

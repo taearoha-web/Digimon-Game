@@ -270,6 +270,12 @@ var _sweep_i := -1
 var _sweep_t := 0.0
 
 
+## A change of the hero's party: the world players read again over the next frames
+## (not all in one frame as sync does).
+func sweep_soon() -> void:
+	_begin_sweep()
+
+
 func _begin_sweep() -> void:
 	if zone == null or not is_instance_valid(zone.hero):
 		return
@@ -319,7 +325,7 @@ func _apply(states: Array[Dictionary], t: float, initial: bool) -> void:
 			if puppet != null and is_instance_valid(puppet):
 				(puppet as FieldPlayer).sync_progress(s)
 			continue
-		if bool(s.online) and StringName(s.place) == zone.zone_id and not Game.in_party(i):
+		if bool(s.online) and StringName(s.place) == zone.zone_id and not Game.party_with_hero(i) and not zone.party_parked(i):
 			# The village is the stall keepers' and the errand runners' (the scheduled
 			# players otherwise are out levelling).
 			if zone.is_town and String(s.doing) not in ["stall", "errand"]:
@@ -1160,7 +1166,7 @@ func _on_wp_snap(msg: Dictionary) -> void:
 		var i := Online.num(row[0], -1)
 		var x := Online.num_f(row[1], INF)
 		var z := Online.num_f(row[2], INF)
-		if i < 0 or i >= WorldPlayers.size() or absf(x) > Online.WORLD_LIMIT or absf(z) > Online.WORLD_LIMIT or Game.in_party(i):
+		if i < 0 or i >= WorldPlayers.size() or absf(x) > Online.WORLD_LIMIT or absf(z) > Online.WORLD_LIMIT or Game.party_with_hero(i):
 			continue
 		_snap_seen[i] = true
 		var yaw := Online.num_f(row[3], 0.0)

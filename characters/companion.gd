@@ -102,8 +102,13 @@ func _ready() -> void:
 	refresh()
 	hp = max_hp
 	mp = float(stats.max_mp)
-	Game.party_changed.connect(refresh)
+	Game.party_changed.connect(_on_party_changed)
 	_sync_raven()
+
+
+## The hero's party changed (stances, members' sheets): re-read its stats.
+func _on_party_changed() -> void:
+	refresh()
 
 
 ## Whether it is in a fight right now (its name label fades then).

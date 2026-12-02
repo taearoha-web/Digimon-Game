@@ -1023,16 +1023,25 @@ func _petals() -> void:
 
 ## The hero's party: the world players who joined (Game.party_invite) walk with the hero.
 ## One standing here joins where it stands; one let go while still online goes back to
-## its own hunting (WorldPresence.release), one who logged off leaves.
+## its own hunting (WorldPresence.release), one who logged off leaves. One away on its
+## forge trip (Game.party_away) is not here: in the map it is in (the village) it walks
+## to the blacksmith as everyone does, elsewhere its body waits hidden (_parked) and comes
+## back as it was, no new body built (no stall when it rejoins).
+var _parked := {}
+
+
 func _spawn_party() -> void:
-	var members := Game.party()
+	var here := Game.party_here()
+	var members := Game.party_here_members()
 	var kept: Array[Companion] = []
 	for k in members.size():
-		var i: int = Game.world_party[k]
+		var i: int = here[k]
 		var buddy: FieldPlayer = null
 		for old in companions:
 			if is_instance_valid(old) and old is FieldPlayer and (old as FieldPlayer).world_index == i:
 				buddy = old
+		if buddy == null and _parked.has(i):
+			buddy = _unpark(i)
 		if buddy == null and presence != null:
 			buddy = presence.adopt(i)
 			if buddy != null:
@@ -1050,24 +1059,98 @@ func _spawn_party() -> void:
 		if not is_instance_valid(old) or kept.has(old):
 			continue
 		var gone := old as FieldPlayer
-		if gone != null and presence != null and bool(WorldPlayers.state(gone.world_index, WorldPresence.clock()).online):
+		if gone != null and Game.party_away(gone.world_index) and not _away_shown_here(gone.world_index):
+			_park(gone)
+		elif gone != null and presence != null and bool(WorldPlayers.state(gone.world_index, WorldPresence.clock()).online):
 			presence.release(gone)
 		elif gone != null:
 			gone.leave()
 		else:
 			old.queue_free()
+	for i in _parked.keys():
+		if not Game.in_party(int(i)):
+			var p: Variant = _parked[i]
+			_parked.erase(i)
+			if is_instance_valid(p):
+				(p as Node).queue_free()
 	companions = kept
 	if presence != null:
-		presence.sync(false)
+		if _party_spawned:
+			# A change of roster: the world players read again over the next frames (a
+			# full read of them all in one frame stalled the game on a phone).
+			presence.sweep_soon()
+		else:
+			presence.sync(false)
+	_party_spawned = true
 	if not Game.party_leveled.is_connected(_on_party_leveled):
 		Game.party_leveled.connect(_on_party_leveled)
 	if not Game.party_roster_changed.is_connected(_spawn_party):
 		Game.party_roster_changed.connect(_spawn_party)
 
 
-func _on_party_leveled(i: int, _level: int) -> void:
-	if i < companions.size() and is_instance_valid(companions[i]):
-		companions[i].level_up_fx()
+var _party_spawned := false
+
+
+## Whether world players are shown in this map and an away member is in it (the village):
+## it walks to the blacksmith there (WorldPresence) instead of hiding.
+func _away_shown_here(i: int) -> bool:
+	return presence != null and StringName(WorldPlayers.state(i, WorldPresence.clock()).get("place", "")) == zone_id
+
+
+## An away member leaves the field in a flash; its body waits hidden for its return.
+func _park(p: FieldPlayer) -> void:
+	if p.visible:
+		VfxKit.flash(self, p.global_position + Vector3(0, 1.0, 0), Color("bfe8ff"), 1.2)
+	p.remove_from_group("companions")
+	p.target = null
+	p.visible = false
+	p.process_mode = Node.PROCESS_MODE_DISABLED
+	p.set_meta(&"parked_layer", p.collision_layer)
+	p.collision_layer = 0
+	_parked[p.world_index] = p
+
+
+func _unpark(i: int) -> FieldPlayer:
+	var p: Variant = _parked[i]
+	_parked.erase(i)
+	if not is_instance_valid(p) or (p as Node).is_queued_for_deletion():
+		return null
+	var buddy := p as FieldPlayer
+	# Shown meanwhile as a world player of this map (back from the village on its own
+	# schedule before the party took it back): that picture goes, the party body comes.
+	if presence != null:
+		var twin := presence.adopt(i)
+		if twin != null:
+			twin.queue_free()
+	buddy.add_to_group("companions")
+	buddy.collision_layer = int(buddy.get_meta(&"parked_layer", buddy.collision_layer))
+	buddy.process_mode = Node.PROCESS_MODE_INHERIT
+	buddy.visible = true
+	buddy.global_position = hero.global_position + Vector3(2.0, 0.3, -1.0)
+	buddy.refresh()
+	VfxKit.flash(self, buddy.global_position + Vector3(0, 1.0, 0), Color("bfe8ff"), 1.4)
+	return buddy
+
+
+## Whether away member i's body waits hidden here (_park).
+func party_parked(i: int) -> bool:
+	return _parked.has(i)
+
+
+## The body of party member (world player) i walking with the hero, or null.
+func party_body(i: int) -> Companion:
+	for c in companions:
+		if is_instance_valid(c) and c is FieldPlayer and (c as FieldPlayer).world_index == i:
+			return c
+	return null
+
+
+func _on_party_leveled(k: int, _level: int) -> void:
+	if k < 0 or k >= Game.world_party.size():
+		return
+	var c := party_body(Game.world_party[k])
+	if c != null:
+		c.level_up_fx()
 
 
 func _exit_tree() -> void:

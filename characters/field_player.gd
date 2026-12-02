@@ -210,6 +210,13 @@ func _signature() -> String:
 	return WorldPlayers.gear_signature(member)
 
 
+## Only a party member follows the hero's party sheets; a world player of the field
+## follows its own schedule (sync_progress), so a party change never re-reads them all.
+func _on_party_changed() -> void:
+	if party_mode and visible:
+		refresh()
+
+
 func refresh() -> void:
 	var before := _equip_sig
 	super.refresh()
