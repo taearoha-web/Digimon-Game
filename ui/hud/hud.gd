@@ -106,6 +106,12 @@ var _portrait: HeroPortrait
 var _badge_panel: PanelContainer
 var _target_panel: PanelContainer
 var _boss_panel: PanelContainer
+## The guild war's 10-minute call (GuildLeague.call_text) at the top centre of the screen.
+var _call_panel: PanelContainer
+var _call_title: Label
+var _call_sub: Label
+## How far the call pushes the target / boss bars down while it shows.
+var _call_drop := 0.0
 var _timers: TimerBars
 var _tracker: Label
 ## The zone / countdown banner's top (logical px) when no guild war board is up.
@@ -397,6 +403,46 @@ func _call_to_war(t: float) -> void:
 	Game.post_chat("world", "ประกาศสงครามกิลด์", line, GuildLeague.CROWN_COLOR)
 
 
+## The war's call at the top centre: the round and its countdown big, where to gather
+## smaller; hidden outside GuildLeague.call_slot, in the guild war and in the maze.
+func _update_call(t: float) -> void:
+	var text := GuildLeague.call_text(t)
+	var show := text != "" and _war() == null and maze_hud == null
+	_call_panel.visible = show
+	_call_drop = (_call_panel.size.y + 6.0) if show else 0.0
+	if not show:
+		return
+	var lines := text.split("\n")
+	var first := String(lines[0]).split(" · ", true, 1)
+	_call_title.text = String(first[0])
+	_call_sub.text = " · ".join(PackedStringArray(([String(first[1])] if first.size() > 1 else []) + (Array(lines.slice(1)))))
+
+
+func _build_call(frame: Control) -> void:
+	_call_panel = UIUtil.panel(&"HudPanel")
+	_call_panel.name = "WarCall"
+	_call_panel.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_call_panel.anchor_left = 0.5
+	_call_panel.anchor_right = 0.5
+	_call_panel.offset_left = -260
+	_call_panel.offset_right = 260
+	_call_panel.offset_top = 8
+	_call_panel.grow_horizontal = Control.GROW_DIRECTION_BOTH
+	_call_panel.visible = false
+	frame.add_child(_call_panel)
+	var col := UIUtil.vbox(2)
+	col.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_call_panel.add_child(col)
+	_call_title = UIUtil.label("", &"HudLabel", HORIZONTAL_ALIGNMENT_CENTER)
+	_call_title.add_theme_font_size_override("font_size", 22)
+	_call_title.add_theme_color_override("font_color", Color("ffd84a"))
+	col.add_child(_call_title)
+	_call_sub = UIUtil.label("", &"SmallLabel", HORIZONTAL_ALIGNMENT_CENTER)
+	_call_sub.add_theme_font_size_override("font_size", 15)
+	_call_sub.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	col.add_child(_call_sub)
+
+
 ## The event box under the minimap at time t: the events with a page as buttons, the
 ## rest as lines; hidden when empty, in the guild war and in the maze.
 func _update_event_box(t: float) -> void:
@@ -418,7 +464,8 @@ func _update_event_box(t: float) -> void:
 			button.text = text + dot + "  ›"
 	var page_lines := [LoyKrathong.chip_text(t), DragonHunt.chip_text(t), WeeklyCollect.chip_text(t), Christmas.chip_text(t)]
 	_call_to_war(t)
-	for line in [GuildLeague.call_text(t), Game.exp_boost_text(), SantaBox.text(), GuildLeague.chip_text(t), GuildHallData.chip_text(t), boss_line] + WorldEvents.chip_lines(t):
+	_update_call(t)
+	for line in [Game.exp_boost_text(), SantaBox.text(), GuildLeague.chip_text(t), GuildHallData.chip_text(t), boss_line] + WorldEvents.chip_lines(t):
 		if line != "" and not line in page_lines:
 			lines.append(line)
 	_event_label.text = "\n".join(lines)
@@ -444,7 +491,7 @@ func _place_top_center() -> void:
 	if width < 120.0:
 		return
 	var from := roundf((left + right - width) * 0.5)
-	for panel in [_target_panel, _boss_panel]:
+	for panel in [_target_panel, _boss_panel, _call_panel]:
 		var c := panel as Control
 		if c.anchor_left != 0.0 or c.anchor_right != 0.0 or not is_equal_approx(c.offset_left, from) or not is_equal_approx(c.offset_right, from + width):
 			c.anchor_left = 0.0
@@ -555,9 +602,10 @@ func _update_boss_bar() -> void:
 	if boss != null and hero.target == boss:
 		_target_panel.hide()
 	elif boss != null:
-		_target_panel.offset_top = 92.0
+		_target_panel.offset_top = 92.0 + _call_drop
 	else:
-		_target_panel.offset_top = 8.0
+		_target_panel.offset_top = 8.0 + _call_drop
+	_boss_panel.offset_top = 8.0 + _call_drop
 	if boss == null:
 		return
 	var phase_text: String = ["", "  (เรียกพวก)", "  (คลั่ง!)"][clampi(boss.phase, 0, 2)]
@@ -1829,6 +1877,7 @@ func _small_button(icon_path: String, accent: Color, center_rel: Vector2) -> Tou
 
 func _build_banner(frame: Control) -> void:
 	_build_boss_bar(frame)
+	_build_call(frame)
 	_banner = UIUtil.label("", &"TitleLabel", HORIZONTAL_ALIGNMENT_CENTER)
 	_banner.add_theme_font_size_override("font_size", 28)
 	_banner.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
