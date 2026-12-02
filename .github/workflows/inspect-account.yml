@@ -10,6 +10,14 @@ on:
       username:
         description: Game ID (account)
         required: true
+      war_slot:
+        description: Also fight guild wars with this slot's character (1-9, empty = no war)
+        required: false
+        default: ''
+      war_seeds:
+        description: War seeds, comma separated (one war each)
+        required: false
+        default: '1,2,3'
 
 permissions:
   contents: read
@@ -17,17 +25,21 @@ permissions:
 jobs:
   inspect:
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    timeout-minutes: 90
     env:
       CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
       CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
       DB_NAME: ${{ vars.D1_DATABASE_NAME || 'toon-tale-accounts' }}
       TARGET_USER: ${{ inputs.username }}
+      WAR_SLOT: ${{ inputs.war_slot }}
+      WAR_SEEDS: ${{ inputs.war_seeds }}
       XDG_DATA_HOME: /tmp/toon-inspect-data
     steps:
       - name: Check the request
         run: |
           echo "$TARGET_USER" | grep -Eq '^[a-z0-9_]{3,24}$' || { echo "::error::Invalid game ID."; exit 1; }
+          test -z "$WAR_SLOT" || echo "$WAR_SLOT" | grep -Eq '^[1-9]$' || { echo "::error::Invalid war slot."; exit 1; }
+          echo "$WAR_SEEDS" | grep -Eq '^[0-9]{1,6}(,[0-9]{1,6}){0,5}$' || { echo "::error::Invalid war seeds."; exit 1; }
           echo "$DB_NAME" | grep -Eq '^[A-Za-z0-9_-]{1,64}$' || { echo "::error::Invalid database name."; exit 1; }
           test -n "$CLOUDFLARE_API_TOKEN" -a -n "$CLOUDFLARE_ACCOUNT_ID" || { echo "::error::Cloudflare secrets are missing."; exit 1; }
       - uses: actions/checkout@v4
@@ -50,3 +62,12 @@ jobs:
           Godot_v4.3-stable_linux.x86_64 --headless --path . res://tools/inspect_account.tscn -- --in /tmp/inspect/bundle.json 2>&1 | tee /tmp/inspect/log.txt
           grep '^INSPECT|' /tmp/inspect/log.txt | sed 's/^INSPECT|//' | tr '|' '\t' >> "$GITHUB_STEP_SUMMARY" || true
           grep -q '^INSPECT|' /tmp/inspect/log.txt
+      # Optional: real four-guild league rounds of the guild war with the account's characters
+      # written to slots on this runner (tools/account_war_probe.gd); the watched slot's power
+      # sheet, damage, healing, kills and deaths. Read-only like the rest.
+      - name: Fight guild wars with one character
+        if: ${{ inputs.war_slot != '' }}
+        run: |
+          Godot_v4.3-stable_linux.x86_64 --headless --audio-driver Dummy --fixed-fps 15 --path . res://tools/account_war_probe.tscn -- --in /tmp/inspect/bundle.json --watch "$WAR_SLOT" --seeds "$WAR_SEEDS" 2>&1 | tee /tmp/inspect/war.txt
+          grep -E '^(SHEET|WAR)' /tmp/inspect/war.txt >> "$GITHUB_STEP_SUMMARY" || true
+          grep -q '^WAR ' /tmp/inspect/war.txt

@@ -1,5 +1,5 @@
 extends Node
-## Owner tool used by .github/workflows/account-war-probe.yml (read-only): every character of
+## Owner tool used by .github/workflows/inspect-account.yml (its optional war_slot input, read-only): every character of
 ## a fetched account bundle is written to its own save slot, as the account really is, and a
 ## real league round of the four guilds is fought (GuildWarData.roll_guild_war: each guild's
 ## real strongest members, the account's own characters among its guild as "your character ·
