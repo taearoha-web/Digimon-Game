@@ -12,12 +12,13 @@ func _ready() -> void:
 	e.background_mode = Environment.BG_COLOR
 	e.background_color = Color("bfe3ff")
 	e.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
-	e.ambient_light_color = Color(0.75, 0.78, 0.85)
+	e.ambient_light_color = Color(0.5, 0.52, 0.58)
 	env.environment = e
 	add_child(env)
 	var sun := DirectionalLight3D.new()
 	sun.rotation_degrees = Vector3(-50, 35, 0)
 	sun.shadow_enabled = true
+	sun.light_energy = 0.8
 	add_child(sun)
 	var ground := MeshInstance3D.new()
 	var plane := PlaneMesh.new()
@@ -36,12 +37,18 @@ func _ready() -> void:
 		var mount := MountVisual.new()
 		add_child(mount)
 		mount.build(String(id))
-		mount.rotation.y = deg_to_rad(-35)
+		mount.rotation.y = deg_to_rad(30)
+		if args.size() > 2:
+			var rider := HeroVisual.new()
+			add_child(rider)
+			rider.setup(StringName(args[2]), "", true, {}, FaceKit.default_look())
+			rider.rotation.y = mount.rotation.y
+			MountVisual.carry(mount, rider, 0.0, 5.0, 6.0, Hero.RIDE_UPPER)
 		print("SHOT built ", id)
 		await get_tree().create_timer(0.6).timeout
-		for view in [["side", Vector3(3.6, 2.4, 2.6)], ["front", Vector3(1.4, 2.2, 4.0)]]:
+		for view in [["side", Vector3(3.9, 2.2, 0.2), Vector3(-0.3, 1.5, -0.6)], ["front", Vector3(1.9, 2.3, 4.2), Vector3(0.2, 1.6, 0.3)], ["face", Vector3(1.75, 2.3, 2.9), Vector3(0.75, 1.95, 1.3)], ["back", Vector3(-1.5, 3.0, -5.2), Vector3(0, 1.5, -0.5)]]:
 			cam.position = view[1]
-			cam.look_at(Vector3(0, 1.1, -0.2))
+			cam.look_at(view[2])
 			await get_tree().create_timer(0.2).timeout
 			await RenderingServer.frame_post_draw
 			get_viewport().get_texture().get_image().save_png("%s/mount_%s_%s.png" % [out_dir, id, view[0]])

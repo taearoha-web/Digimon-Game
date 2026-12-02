@@ -42,8 +42,10 @@ const PALETTES := {
 	# flame-red crest and mane, gold crown and fins, amber eyes alight.
 	"naga": {"back": Color("1f9a6a"), "back_dk": Color("0a4a3a"), "belly": Color("ffe08a"), "belly_dk": Color("d89a2a"), "horn": Color("ffcf3a"), "horn_dk": Color("b87818"),
 		"mane": Color("ff5a2a"), "mane_tip": Color("ffe08a"), "fin": Color("ffb03a"), "eye": Color("ffe85a"), "rim": Color("bfffe0"), "shade": Color(0.4, 0.52, 0.64)},
-	"mount": {"back": Color("12a07c"), "back_dk": Color("08584a"), "belly": Color("fff4cf"), "belly_dk": Color("efc46a"), "horn": Color("ffcf3a"), "horn_dk": Color("c98418"),
-		"mane": Color("fffaf0"), "mane_tip": Color("a8ffe0"), "fin": Color("ffc72e"), "eye": Color("fffbd0"), "rim": Color("d6fff0"), "shade": Color(0.44, 0.54, 0.72)},
+	# The sky dragon mount: a young jade dragon, spring green running to teal at the tail,
+	# a cream belly, a white mane tipped mint, gold antlers.
+	"mount": {"back": Color("36d49a"), "back_dk": Color("0fa59a"), "belly": Color("fff8de"), "belly_dk": Color("ffe2a0"), "horn": Color("ffd655"), "horn_dk": Color("e89a22"),
+		"mane": Color("f6fffb"), "mane_tip": Color("58dcc4"), "fin": Color("ffd24a"), "eye": Color("1fc49a"), "rim": Color("eafff6"), "shade": Color(0.52, 0.66, 0.78)},
 }
 
 ## The kinds. length: the body in mesh metres (the god skill's dragon is 26); thick: the
@@ -66,7 +68,8 @@ const KINDS := {
 	"wyrmling": {"palette": "wyrmling", "length": 11.0, "thick": 1.5, "head": 1.4, "horns": "horns", "mane": 9, "mane_len": 0.6, "beard": true, "whiskers": false, "crown": 0, "pose": "wyrm", "move": "spin", "wave": [0.12, 6.0, 2.0], "legs": true},
 	"wyvern": {"palette": "wyvern", "length": 13.0, "thick": 1.25, "head": 1.25, "horns": "horns", "mane": 0, "beard": false, "whiskers": false, "crown": 0, "pose": "wyvern", "move": "swoop", "wave": [0.3, 6.5, 2.2], "legs": false, "wings": true},
 	"naga": {"palette": "naga", "length": 24.0, "thick": 1.55, "head": 1.3, "horns": "crest", "mane": 11, "mane_len": 0.85, "beard": false, "whiskers": false, "crown": 7, "pose": "naga", "move": "rear", "wave": [0.2, 8.0, 1.5], "legs": false, "rise_k": 0.6, "room": 0.4},
-	"mount": {"palette": "mount", "length": 20.0, "thick": 1.35, "head": 1.2, "horns": "antlers", "mane": 9, "mane_len": 0.75, "mane_drop": 0.7, "beard": true, "whiskers": true, "whisker_len": 0.5, "crown": 0, "pose": "ride", "move": "lunge", "wave": [0.16, 6.5, 1.6], "legs": true},
+	# cute: the young dragon's own head and trim (_cute); seat_z: where the saddle sits in the pose.
+	"mount": {"palette": "mount", "length": 16.5, "thick": 1.85, "head": 1.5, "cute": true, "scales": 0.55, "rim": 0.3, "horns": "antlers", "crown": 0, "pose": "glide", "seat_z": -2.3, "move": "lunge", "wave": [0.13, 5.5, 1.6], "legs": true},
 }
 
 static var _meshes := {}
@@ -106,7 +109,8 @@ static func material(kind: String) -> ShaderMaterial:
 		m.set_shader_parameter("wave_len", wave[1])
 		m.set_shader_parameter("wave_speed", wave[2])
 		m.set_shader_parameter("rim_color", pal.rim)
-		m.set_shader_parameter("rim", 0.5)
+		m.set_shader_parameter("rim", float(spec.get("rim", 0.5)))
+		m.set_shader_parameter("scales", float(spec.get("scales", 1.0)))
 		m.set_shader_parameter("shadow_tint", pal.shade)
 		m.set_shader_parameter("prism", float(spec.get("prism", 0.0)))
 		m.set_shader_parameter("flap", 0.22 if spec.get("wings", false) else 0.0)
@@ -185,6 +189,11 @@ static func _control(name: String) -> Array:
 			# the tail curled up.
 			return [Vector3(0.0, 4.6, -11.2), Vector3(0.0, 3.6, -11.6), Vector3(0.2, 2.4, -10.8), Vector3(-0.2, 1.8, -9.2), Vector3(0.2, 2.6, -7.8), Vector3(0.0, 3.2, -6.2), Vector3(0.0, 2.4, -4.6),
 				Vector3(0.0, 2.2, -3.0), Vector3(0.0, 2.2, -1.4), Vector3(0.0, 2.4, 0.2), Vector3(0.0, 3.2, 1.3), Vector3(0.0, 4.4, 1.95), Vector3(0.0, 5.3, 2.7), Vector3(0.0, 5.65, 3.8), Vector3(0.0, 5.4, 5.1)]
+		"glide":
+			# The young mount: level under the saddle, a short proud neck in front, one soft
+			# roll of the back behind and the tail curled up like a ribbon.
+			return [Vector3(0.3, 4.9, -8.6), Vector3(0.1, 4.6, -9.9), Vector3(-0.2, 3.4, -10.5), Vector3(-0.3, 2.1, -9.8), Vector3(0.1, 1.5, -8.4), Vector3(0.35, 1.9, -6.9), Vector3(0.1, 2.5, -5.6), Vector3(-0.1, 2.25, -4.2), Vector3(0.0, 2.0, -3.0),
+				Vector3(0.0, 1.95, -1.6), Vector3(0.0, 2.0, -0.3), Vector3(0.0, 2.5, 0.75), Vector3(0.0, 3.3, 1.4), Vector3(0.0, 3.85, 2.2), Vector3(0.0, 3.85, 3.2), Vector3(0.0, 3.6, 4.1)]
 	return [Vector3(0, 1, -6), Vector3(0, 1, 0), Vector3(0, 2, 3)]
 
 
@@ -233,15 +242,16 @@ static func pose(kind: String) -> Dictionary:
 		box = box.expand(shoulder + Vector3(3.6, 1.8, 0)).expand(shoulder + Vector3(-3.6, 1.8, 0))
 	var out := {"pts": pts, "count": count, "spacing": spacing, "head": head, "box": box, "nose": nose, "crown": crown,
 		"skull": skull, "chest": at.call(head - minf(4.5, length * 0.3)), "length": length}
-	if String(spec.pose) == "ride":
-		# The saddle sits on the level back just behind the neck (z = -2.8 in the pose).
+	if spec.has("seat_z") or String(spec.pose) == "ride":
+		# The saddle sits on the level back just behind the neck (z = -2.8 in the "ride" pose).
+		var seat_z := float(spec.get("seat_z", -2.8))
 		var seat_s := 0.0
 		var best := 1e9
 		var d := 0.0
 		while d < length:
 			var q: Vector3 = at.call(head - d)
-			if absf(q.z + 2.8) < best:
-				best = absf(q.z + 2.8)
+			if absf(q.z - seat_z) < best and d > 2.0:
+				best = absf(q.z - seat_z)
 				seat_s = d
 			d += 0.1
 		var seat: Vector3 = at.call(head - seat_s)
@@ -288,9 +298,12 @@ static func _build(spec: Dictionary, lite: bool) -> ArrayMesh:
 		var f := (s - 1.6) / (length - 1.6)
 		path.append(Vector3(0, 0, s))
 		radii.append(_girth(s, length) * thick)
-		cols.append([back.lerp(back_dk, 0.5 * f), belly.lerp(belly_dk, 0.5 * f)])
+		cols.append([back.lerp(back_dk, (0.75 if spec.get("cute", false) else 0.5) * f), belly.lerp(belly_dk, 0.5 * f)])
 		s += 0.5 if not lite else 0.7
 	b.tube(path, radii, sides, cols)
+	if spec.get("cute", false):
+		_cute(b, spec, p, lite)
+		return b.mesh()
 	# Head: a long snout swelling into the skull, an open lower jaw.
 	b.weight = 0.6
 	b.xf = Transform3D(Basis.IDENTITY.scaled(Vector3(1.32, 1.32, 1.18) * hs), Vector3.ZERO)
@@ -401,6 +414,184 @@ static func _build(spec: Dictionary, lite: bool) -> ArrayMesh:
 	if spec.get("wings", false):
 		_wings(b, length * 0.24, back_dk, back, horn, lite)
 	return b.mesh()
+
+
+## The young mount's head and trim: a big round head with a short muzzle and a smile,
+## large gem eyes with highlights, rosy cheeks, round-tipped gold antlers, leaf ears, a
+## pearl on the brow, a full soft mane, long gold whiskers; a gold collar with a bell,
+## soft tufts down the back (none under the saddle), a plume of a tail, short legs with
+## round paws.
+static func _cute(b: K.Builder, spec: Dictionary, p: Dictionary, lite: bool) -> void:
+	var back: Color = p.back
+	var back_dk: Color = p.back_dk
+	var belly: Color = p.belly
+	var horn: Color = p.horn
+	var horn_dk: Color = p.horn_dk
+	var mane: Color = p.mane
+	var mane_tip: Color = p.mane_tip
+	var length := float(spec.length)
+	var thick := float(spec.thick)
+	var hs := float(spec.head)
+	var lon := 8 if lite else 14
+	var lat := 5 if lite else 9
+	var light := back.lerp(Color.WHITE, 0.06)
+	b.weight = 0.0
+	b.xf = Transform3D(Basis.IDENTITY.scaled(Vector3(1.3, 1.3, 1.2) * hs), Vector3.ZERO)
+	# Skull and muzzle: green above, cream below.
+	var skull := Vector3(0, 0.22, 1.15)
+	b.ball(skull, Vector3(0.62, 0.56, 0.66), light, back.lerp(belly, 0.2), lon, lat)
+	var snout := Vector3(0, 0.08, 0.52)
+	var snout_r := Vector3(0.36, 0.27, 0.46)
+	b.ball(snout, snout_r, light, belly.lerp(back, 0.15), lon, lat)
+	var ink := Color("0a4a40")
+	# The smile: a thin line round the front of the muzzle, its corners turned up.
+	var smile := []
+	for k in 9:
+		var t := lerpf(-1.0, 1.0, float(k) / 8.0)
+		var x := 0.27 * t
+		var y := -0.02 - 0.085 * (1.0 - t * t) + 0.03 * t * t
+		var in_r := maxf(0.0, 1.0 - pow(x / snout_r.x, 2.0) - pow((y - snout.y) / snout_r.y, 2.0))
+		smile.append(Vector3(x, y, snout.z - snout_r.z * sqrt(in_r) - 0.012))
+	b.emit = 1.0
+	b.tube(smile, [0.008, 0.02, 0.022, 0.022, 0.022, 0.022, 0.022, 0.02, 0.008], 4, [ink])
+	b.emit = 0.0
+	for side in [-1.0, 1.0]:
+		b.ball(Vector3(side * 0.1, 0.23, 0.14), Vector3(0.03, 0.022, 0.03), ink, ink, 5, 3)
+		# The eye: a deep gem, dark above and green below, two highlights.
+		var eye := Vector3(side * 0.37, 0.3, 0.7)
+		b.emit = 1.0
+		b.ball(eye + Vector3(-side * 0.012, 0.0, 0.03), Vector3(0.185, 0.235, 0.15), Color.WHITE, Color("e8fff6"), lon, lat)
+		b.emit = 0.85
+		b.ball(eye, Vector3(0.165, 0.215, 0.15), Color("0a3a33"), p.eye, lon, lat)
+		b.emit = 1.0
+		b.ball(eye + Vector3(side * 0.075, 0.1, -0.095), Vector3.ONE * 0.06, Color.WHITE, Color.WHITE, 6, 4)
+		b.ball(eye + Vector3(side * 0.02, -0.1, -0.125), Vector3.ONE * 0.03, Color.WHITE, Color.WHITE, 5, 3)
+		# The rosy cheek under it.
+		b.emit = 0.8
+		b.ball(Vector3(side * 0.47, 0.04, 0.72), Vector3(0.09, 0.065, 0.1), Color("ffa0b8"), Color("ff8fae"), 7, 4)
+		b.emit = 0.0
+		# Antlers: a main beam sweeping up and back, two round-tipped tines.
+		var a0 := Vector3(side * 0.26, 0.66, 1.2)
+		var a1 := Vector3(side * 0.4, 1.0, 1.45)
+		var a2 := Vector3(side * 0.47, 1.3, 1.85)
+		b.emit = 0.25
+		b.tube(_arc(a0, a1 + Vector3(side * 0.03, 0.05, -0.05), a2, 6), [0.105, 0.1, 0.09, 0.08, 0.072, 0.065], 7, [[horn, horn_dk]])
+		b.ball(a2, Vector3.ONE * 0.075, horn.lerp(Color.WHITE, 0.4), horn, 6, 4)
+		for tine in [[a1, Vector3(side * 0.66, 1.2, 1.4), 0.06], [a0.lerp(a1, 0.45), Vector3(side * 0.3, 1.02, 1.02), 0.05]]:
+			var from: Vector3 = tine[0]
+			var to: Vector3 = tine[1]
+			b.tube([from, from.lerp(to, 0.55) + Vector3(0, 0.05, 0), to], [float(tine[2]) + 0.015, float(tine[2]), float(tine[2]) - 0.01], 6, [[horn, horn_dk]])
+			b.ball(to, Vector3.ONE * float(tine[2]), horn.lerp(Color.WHITE, 0.4), horn, 6, 4)
+		b.emit = 0.0
+		# A leaf ear, pink inside.
+		var e0 := Vector3(side * 0.5, 0.42, 1.3)
+		var e2 := Vector3(side * 1.0, 0.74, 1.8)
+		b.tube(_arc(e0, e0.lerp(e2, 0.5) + Vector3(0, 0.12, 0), e2, 6), [Vector2(0.08, 0.05), Vector2(0.14, 0.06), Vector2(0.17, 0.06), Vector2(0.15, 0.05), Vector2(0.09, 0.04), Vector2(0.02, 0.02)], 7, [[back.lerp(Color.WHITE, 0.1), back]])
+		b.emit = 0.6
+		b.tube([e0.lerp(e2, 0.2) + Vector3(0, 0.0, -0.035), e0.lerp(e2, 0.55) + Vector3(0, 0.06, -0.05), e0.lerp(e2, 0.85) + Vector3(0, 0.02, -0.02)], [Vector2(0.04, 0.02), Vector2(0.1, 0.03), Vector2(0.02, 0.01)], 5, [Color("ffb4c8")])
+		# A long gold whisker, drifting out and back in a wave.
+		b.emit = 0.5
+		var whisker := []
+		var thin := []
+		for k in 10:
+			var u := float(k) / 9.0
+			whisker.append(Vector3(side * (0.34 + 0.95 * sin(u * 1.6)), -0.1 + 0.18 * sin(u * 5.0) * u - 0.04 * u, 0.42 + u * u * 0.85))
+			thin.append(lerpf(0.032, 0.008, u))
+		b.tube(whisker, thin, 5, [horn])
+		b.emit = 0.0
+	# The pearl on the brow, in a gold setting.
+	b.tube([Vector3(0, 0.56, 0.66), Vector3(0, 0.62, 0.69)], [0.115, 0.1], 8, [horn])
+	b.emit = 1.0
+	b.ball(Vector3(0, 0.64, 0.69), Vector3.ONE * 0.085, Color.WHITE, Color("8dffe6"), 8, 5)
+	# The mane: a full ruff of soft locks round the back of the head, a shorter row
+	# inside it, and a curl standing between the antlers.
+	b.emit = 0.3
+	var locks := 7 if lite else 11
+	for row in (1 if lite else 2):
+		for k in locks:
+			var a := lerpf(-0.3, PI + 0.3, (float(k) + 0.5 * row) / float(locks - 1 + row))
+			var out := Vector3(cos(a), sin(a), 0)
+			var long := (0.85 + 0.28 * float(k % 3)) * (1.0 - 0.35 * row)
+			var root := Vector3(out.x * 0.47, 0.22 + out.y * 0.43, 1.38 + 0.12 * row)
+			var tip := Vector3(out.x * (0.7 - 0.16 * row), 0.22 + out.y * (0.55 - 0.1 * row) - 0.22, 1.45 + long)
+			var mid := root.lerp(tip, 0.5) + Vector3(out.x * 0.26, out.y * 0.26 + 0.06, 0)
+			_lock(b, root, mid, tip, 0.2 - 0.03 * row, mane, mane_tip)
+	_lock(b, Vector3(0, 0.66, 0.98), Vector3(0, 1.18, 0.86), Vector3(0, 1.06, 1.5), 0.16, mane, mane_tip)
+	# A puff of beard under the chin.
+	_lock(b, Vector3(0, -0.18, 0.62), Vector3(0, -0.46, 0.8), Vector3(0, -0.42, 1.16), 0.12, mane, mane_tip)
+	b.emit = 0.0
+	b.xf = Transform3D.IDENTITY
+	# The collar and its bell.
+	var neck := 1.6 * hs * 0.85 + 0.75
+	var neck_r := _girth(neck, length) * thick
+	b.emit = 0.25
+	b.tube([Vector3(0, 0, neck - 0.17), Vector3(0, 0, neck), Vector3(0, 0, neck + 0.17)], [neck_r * 1.04, neck_r * 1.1, neck_r * 1.04], 12, [[horn, horn_dk]], Vector3.UP, false)
+	b.ball(Vector3(0, -neck_r * 1.1 - 0.16, neck), Vector3.ONE * 0.27, horn.lerp(Color.WHITE, 0.45), horn_dk, 8, 5)
+	b.emit = 1.0
+	b.ball(Vector3(0, -neck_r * 1.1 - 0.4, neck), Vector3(0.1, 0.05, 0.05), Color("7a4a10"), Color("7a4a10"), 5, 3)
+	b.emit = 0.0
+	# Soft tufts down the back, none where the saddle sits.
+	var seat_s := float(pose("mount").get("seat_s", length * 0.5)) if spec.has("seat_z") else -10.0
+	var s := neck + 0.7
+	var n := 0
+	while s < length - 1.3:
+		if s < seat_s - 1.15 or s > seat_s + 1.25:
+			var f := s / length
+			var base := _girth(s, length) * thick * 0.88
+			var high := (0.5 - 0.25 * f) * thick * (1.0 if n % 2 == 0 else 0.78)
+			b.emit = 0.3
+			_lock(b, Vector3(0, base - 0.15, s - 0.1), Vector3(0, base + high * 1.2, s + 0.05), Vector3(0, base + high * 0.8, s + 0.75), 0.21, mane, mane_tip)
+			b.emit = 0.0
+		n += 1
+		s += 0.62 if not lite else 0.95
+	# The tail: a plume of long soft locks.
+	b.emit = 0.3
+	var plume := 5 if lite else 9
+	for k in plume:
+		var a := lerpf(-1.15, 1.15, float(k) / float(plume - 1))
+		var side_x := 0.34 * sin(float(k) * 2.4)
+		var root := Vector3(side_x * 0.3, sin(a) * 0.08, length - 0.75)
+		var tip := Vector3(side_x, sin(a) * 1.35, length - 0.75 + 0.9 + cos(a) * 1.75)
+		var mid := root.lerp(tip, 0.45) + Vector3(side_x * 0.5, sin(a) * 0.42, 0)
+		_lock(b, root, mid, tip, 0.3, mane, horn.lerp(Color.WHITE, 0.25) if k % 2 == 1 else mane_tip)
+	b.emit = 0.0
+	# Short legs with round paws and gold toes.
+	if spec.get("legs", false):
+		for at in ([seat_s - 2.0, seat_s + 2.5] if seat_s > 0.0 else [length * 0.28, length * 0.56]):
+			var r := maxf(_girth(at, length), 0.52) * thick * 0.8
+			for side in [-1.0, 1.0]:
+				var foot := Vector3(side * 1.0 * r, -1.42 * r, at - 0.42)
+				b.weight = 0.6
+				b.tube([Vector3(side * 0.45 * r, -0.3 * r, at), Vector3(side * 0.92 * r, -0.85 * r, at - 0.1), foot + Vector3(0, 0.12, 0.1)], [0.44 * r, 0.38 * r, 0.31 * r], 8, [[back, back_dk]])
+				b.weight = 0.0
+				b.ball(foot, Vector3(0.33, 0.25, 0.4) * r, back.lerp(Color.WHITE, 0.15), belly, 8, 5)
+				b.emit = 0.3
+				for k in 3:
+					b.ball(foot + Vector3(side * 0.02 + 0.17 * (k - 1), -0.07, -0.33) * r, Vector3.ONE * 0.085 * r, horn.lerp(Color.WHITE, 0.4), horn, 5, 3)
+				b.emit = 0.0
+
+
+## Points along the curve from [param a] to [param c] bowed through [param m].
+static func _arc(a: Vector3, m: Vector3, c: Vector3, n: int) -> Array:
+	var out := []
+	for i in n:
+		var u := float(i) / float(n - 1)
+		out.append(a.lerp(m, u).lerp(m.lerp(c, u), u))
+	return out
+
+
+## A soft lock of mane: a rounded teardrop along a curve, never a point.
+static func _lock(b: K.Builder, root: Vector3, mid: Vector3, tip: Vector3, radius: float, col: Color, col_tip: Color) -> void:
+	var path := _arc(root, mid, tip, 7)
+	var radii := []
+	var cols := []
+	for i in 7:
+		var u := float(i) / 6.0
+		radii.append(radius * (0.55 + 0.45 * sin(PI * minf(u * 1.6, 1.0))) * (1.0 - 0.72 * smoothstep(0.45, 1.0, u)))
+		var tone := col.lerp(col_tip, smoothstep(0.15, 1.0, u))
+		cols.append([tone, tone.lerp(col_tip, 0.35)])
+	b.tube(path, radii, 8, cols)
+	b.ball(tip, Vector3.ONE * float(radii[6]), col_tip, col_tip, 6, 4)
 
 
 static func _horns(b: K.Builder, style: String, side: float, horn: Color, horn_dk: Color, lite: bool, soft := false) -> void:

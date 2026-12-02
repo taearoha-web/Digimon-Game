@@ -403,9 +403,10 @@ func _ride() -> void:
 		add_child(mount)
 		mount.build(SkyIsleLoot.MOUNT)
 		check(mount.id == SkyIsleLoot.MOUNT and mount.seat != null and mount.head != null, "the sky dragon builds its body, head and saddle (merged %s)" % merged)
-		# A chubby baby sky dragon of its own (no longer the god skill's long body), floating
-		# on its clouds: its head above the fire drake's.
-		check(mount._dragon == null and mount.head.position.y > drake.head.position.y + 0.4, "the chibi sky dragon, its head %.1f m up (drake %.1f)" % [mount.head.position.y, drake.head.position.y])
+		# A young jade dragon on the isle dragons' long body (its own shader material, kept
+		# out of the merged meshes), gliding over its clouds: its head above the fire drake's.
+		check(mount._dragon != null and mount.head.position.y > drake.head.position.y + 0.2, "the young sky dragon, its head %.1f m up (drake %.1f)" % [mount.head.position.y, drake.head.position.y])
+		check(CelestialDragon.KINDS.mount.get("cute", false) and (mount.body.get_node("DragonBody") as MeshInstance3D).mesh == CelestialDragon.mesh("mount"), "it wears the mount's own cute mesh")
 		check(mount.seat_height() > drake.seat_height(), "its saddle sits higher than the drake's")
 		for cls in [&"darklord", &"mage", &"archer", &"defender", &"bard"]:
 			var rider := HeroVisual.new()
@@ -415,9 +416,9 @@ func _ride() -> void:
 			check(rider.seated and is_equal_approx(y, mount.seat_height() - MountVisual.RIDE_HIP), "%s sits in the saddle" % cls)
 			rider.queue_free()
 		await settle()
-		var tail_y := mount.tail.rotation.y
+		var clock := float(mount._dragon.get_shader_parameter("clock"))
 		await get_tree().create_timer(0.3).timeout
-		check(not is_equal_approx(mount.tail.rotation.y, tail_y), "its tail sways")
+		check(float(mount._dragon.get_shader_parameter("clock")) > clock, "its body ripples")
 		var near := mount.drawn_parts()
 		mount.set_far(true)
 		check(mount.drawn_parts() < near, "far away the small parts hide (%d < %d)" % [mount.drawn_parts(), near])
