@@ -254,8 +254,13 @@ static func _work_sample(ps: Array[int], w: float) -> Array:
 			out[0] += float(int((g[slot] as Dictionary).get("plus", 0)))
 		# A ชุดเทวาลัย piece (from ★500) takes a 250★ set slot over: the slot counts as filled.
 		out[1] += float(mini(int(g.set_pieces) + int(g.heaven_pieces), SetGearData.SLOTS.size()))
-		if not (g.mount as Dictionary).is_empty():
-			out[2] += float(MountData.ORDER.find(String(g.mount.id)) * 10 + int(g.mount.level))
+		# (The field mounts' craft: the best of MountData.ORDER it has, whichever it rides;
+		# มังกรฟ้าเทพ's egg comes from the isle alone.)
+		var owned: Dictionary = WorldGear.state_at_work(i, w).get("mounts", {})
+		for m in range(MountData.ORDER.size() - 1, -1, -1):
+			if int(owned.get(MountData.ORDER[m], 0)) > 0:
+				out[2] += float(m * 10 + int(owned[MountData.ORDER[m]]))
+				break
 		out[3] += float(mini(int(g.wings.tier), WorldGear.WTIER_DRAGON))
 	for k in 4:
 		out[k] /= float(ps.size())

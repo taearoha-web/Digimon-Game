@@ -705,34 +705,83 @@ func _build_drake() -> void:
 
 
 # ---------------------------------------------------------------------------
-# มังกรฟ้าเทพ: a long eastern sky dragon, jade scales, gold mane and antlers, a pale
-# belly, riding on clouds (เกาะลอยฟ้าเทพมังกร only, SkyIsleLoot.MOUNT)
+# มังกรฟ้าเทพ: a chubby baby sky dragon in the toon style, jade scales and a mint belly,
+# a big round head with sparkly eyes and rosy cheeks, little gold antlers, a fluffy gold
+# mane and tail tuft, riding on clouds (เกาะลอยฟ้าเทพมังกร only, SkyIsleLoot.MOUNT)
 # ---------------------------------------------------------------------------
 
-## The whole dragon is this many world metres to a mesh metre of CelestialDragon "mount".
-const SKY_SCALE := 0.4
 ## How far the dragon floats over its clouds (world metres).
-const SKY_FLOAT := 0.7
+const SKY_FLOAT := 0.35
 
 
-## The isle's eastern dragon (CelestialDragon "mount", the same body as the Summoner's
-## god skill and the isle's dragons): one mesh laid on its riding pose by the shader,
-## level under the saddle (the wave stills there), the neck up in front, the tail
-## curling behind. [member head] marks the nose. The clouds it rides do not bob.
 func _build_sky_dragon() -> void:
-	var dragon := CelestialDragon.body("mount")
-	dragon.scale = Vector3.ONE * SKY_SCALE
-	dragon.position.y = SKY_FLOAT
-	dragon.set_meta("unmerged", true)
-	body.add_child(dragon)
-	_dragon = dragon.material_override as ShaderMaterial
-	var pose := CelestialDragon.pose("mount")
-	var seat_at: Vector3 = (pose.seat as Vector3) * SKY_SCALE + Vector3.UP * SKY_FLOAT
-	head = MeshKit.pivot(body, "Head", (pose.nose as Vector3) * SKY_SCALE + Vector3.UP * SKY_FLOAT)
-	_saddle(seat_at + Vector3(0, -0.02, 0), Color("0c5448"), Color("f4ead0"), Color("ffc72e"), 0.62)
+	var jade := _mat(Color("2fc4a2"))
+	var jade_dark := _mat(Color("1a9a7e"))
+	var belly := _mat(Color("e6fff2"))
+	var plate := _mat(Color("bff3da"))
+	var gold := _mat(Color("ffd84a"))
+	var gold_soft := _mat(Color("ffe9a0"))
+	var cheek := _mat(Color("ff9fb8"))
+	var nose := _mat(Color("1d7d68"))
+	var pearl := _mat(Color("fff6d0"), 1.4)
+	var f := SKY_FLOAT
+	# A round, plump body with a mint belly and soft belly plates.
+	MeshKit.part(body, MeshKit.sphere(), jade, Vector3(0, 0.95 + f, -0.1), Vector3(1.12, 0.98, 1.58))
+	MeshKit.part(body, MeshKit.sphere(), belly, Vector3(0, 0.84 + f, 0.18), Vector3(0.9, 0.78, 1.12))
+	for k in 3:
+		MeshKit.part(body, MeshKit.torus(), plate, Vector3(0, 0.6 + f + k * 0.14, 0.5 + k * 0.08), Vector3(0.54 - k * 0.05, 0.3, 0.24), Vector3(70 - k * 12.0, 0, 0))
+	# Soft gold tufts down the back instead of spikes.
+	for k in 4:
+		MeshKit.part(body, MeshKit.sphere(), gold if k % 2 == 0 else gold_soft, Vector3(0, 1.42 + f - k * 0.06, -0.48 - k * 0.24), Vector3(0.22 - k * 0.02, 0.2 - k * 0.015, 0.22))
+	# A short neck up to the big head.
+	MeshKit.part(body, MeshKit.capsule(), jade, Vector3(0, 1.45 + f, 0.62), Vector3(0.46, 0.36, 0.44), Vector3(34, 0, 0))
+	MeshKit.part(body, MeshKit.capsule(), belly, Vector3(0, 1.38 + f, 0.74), Vector3(0.3, 0.26, 0.28), Vector3(34, 0, 0))
+	_saddle(Vector3(0, 1.5 + f, -0.12), Color("0c5448"), Color("f4ead0"), Color("ffc72e"), 0.8)
+	# The head: big and round, a soft snout, sparkly eyes, rosy cheeks, gold antlers and mane.
+	head = MeshKit.pivot(body, "Head", Vector3(0, 1.98 + f, 0.98))
+	MeshKit.part(head, MeshKit.sphere(), jade, Vector3.ZERO, Vector3(0.98, 0.88, 0.9))
+	MeshKit.part(head, MeshKit.sphere(), belly, Vector3(0, -0.16, 0.38), Vector3(0.62, 0.42, 0.5))
+	MeshKit.part(head, MeshKit.sphere(), jade, Vector3(0, -0.02, 0.36), Vector3(0.58, 0.34, 0.46))
+	MeshKit.part(head, MeshKit.sphere_low(), _mat(Color("ff7a93")), Vector3(0, -0.27, 0.56), Vector3(0.16, 0.05, 0.06))
+	MeshKit.part(head, MeshKit.sphere_low(), pearl, Vector3(0, 0.34, 0.36), Vector3.ONE * 0.11)
+	for side in [-1.0, 1.0]:
+		_eye(head, Vector3(side * 0.25, 0.08, 0.34), 0.22, Color("0f3b34"), side)
+		MeshKit.part(head, MeshKit.sphere_low(), nose, Vector3(side * 0.1, -0.04, 0.62), Vector3(0.06, 0.04, 0.03))
+		MeshKit.part(head, MeshKit.sphere_low(), cheek, Vector3(side * 0.34, -0.12, 0.3), Vector3(0.14, 0.07, 0.06))
+		# Little antlers: a stub and a round-tipped branch.
+		MeshKit.part(head, MeshKit.capsule(), gold, Vector3(side * 0.2, 0.46, -0.12), Vector3(0.08, 0.2, 0.08), Vector3(-20, 0, -side * 18.0))
+		MeshKit.part(head, MeshKit.capsule(), gold, Vector3(side * 0.31, 0.56, -0.16), Vector3(0.06, 0.12, 0.06), Vector3(-10, 0, -side * 60.0))
+		MeshKit.part(head, MeshKit.sphere_low(), gold_soft, Vector3(side * 0.24, 0.64, -0.17), Vector3.ONE * 0.1)
+		MeshKit.part(head, MeshKit.sphere_low(), gold_soft, Vector3(side * 0.38, 0.6, -0.16), Vector3.ONE * 0.08)
+		# Round ears and curled whiskers.
+		MeshKit.part(head, MeshKit.sphere(), jade_dark, Vector3(side * 0.44, 0.22, -0.12), Vector3(0.12, 0.2, 0.08), Vector3(0, 0, -side * 35.0))
+		MeshKit.part(head, MeshKit.capsule(), gold, Vector3(side * 0.32, -0.16, 0.52), Vector3(0.03, 0.18, 0.03), Vector3(0, 0, -side * 70.0))
+		MeshKit.part(head, MeshKit.sphere_low(), gold, Vector3(side * 0.5, -0.12, 0.5), Vector3.ONE * 0.05)
+	# The fluffy gold mane behind the head.
+	for m in [[Vector3(0, 0.3, -0.36), 0.34], [Vector3(0.26, 0.12, -0.34), 0.26], [Vector3(-0.26, 0.12, -0.34), 0.26], [Vector3(0.18, -0.12, -0.38), 0.22], [Vector3(-0.18, -0.12, -0.38), 0.22], [Vector3(0, 0.02, -0.46), 0.3]]:
+		MeshKit.part(head, MeshKit.sphere(), gold if (m[1] as float) > 0.25 else gold_soft, m[0], Vector3.ONE * float(m[1]))
+	# Short chubby legs with gold claws, dangling over the clouds.
+	for spec in [[Vector3(0.36, 0.72 + f, 0.48), 0.0], [Vector3(-0.36, 0.72 + f, 0.48), 0.5], [Vector3(0.38, 0.74 + f, -0.56), PI], [Vector3(-0.38, 0.74 + f, -0.56), PI + 0.5]]:
+		var leg := _leg(spec[0], spec[1], 0.55)
+		if (spec[0] as Vector3).z < 0.0:
+			MeshKit.part(leg, MeshKit.sphere(), jade, Vector3(0, -0.02, 0), Vector3(0.42, 0.52, 0.56))
+		MeshKit.part(leg, MeshKit.capsule(), jade, Vector3(0, -0.28, 0), Vector3(0.28, 0.22, 0.28))
+		MeshKit.part(leg, MeshKit.sphere(), belly, Vector3(0, -0.5, 0.06), Vector3(0.32, 0.18, 0.36))
+		MeshKit.part(leg, MeshKit.sphere(), gold_soft, Vector3(0, -0.42, -0.08), Vector3(0.18, 0.12, 0.14))
+		for t in 3:
+			MeshKit.part(leg, MeshKit.sphere_low(), gold, Vector3((t - 1) * 0.09, -0.52, 0.22), Vector3(0.07, 0.07, 0.08))
+	# A short tail curling up into a fluffy gold tuft.
+	tail = MeshKit.pivot(body, "Tail", Vector3(0, 0.95 + f, -0.88))
+	MeshKit.part(tail, MeshKit.sphere(), jade, Vector3(0, -0.04, -0.2), Vector3(0.46, 0.44, 0.58), Vector3(10, 0, 0))
+	MeshKit.part(tail, MeshKit.sphere(), jade, Vector3(0, 0.02, -0.55), Vector3(0.32, 0.32, 0.46), Vector3(-15, 0, 0))
+	MeshKit.part(tail, MeshKit.sphere(), jade_dark, Vector3(0, 0.18, -0.82), Vector3(0.22, 0.24, 0.32), Vector3(-40, 0, 0))
+	for k in 4:
+		var a := k * 1.6
+		MeshKit.part(tail, MeshKit.sphere(), gold if k % 2 == 0 else gold_soft, Vector3(cos(a) * 0.12, 0.38 + sin(a) * 0.06, -0.96 + sin(a) * 0.08), Vector3.ONE * (0.24 - k * 0.02))
+	# The clouds it rides (they do not bob).
 	var cloud := _mat(Color("eef5ff"), 0.2)
 	var cloud_shade := _mat(Color("c4dcf2"))
-	for puff in [[Vector3(0, 0.3, 1.2), 0.9], [Vector3(0.1, 0.28, -0.1), 1.15], [Vector3(-0.1, 0.3, -1.4), 1.05], [Vector3(0.05, 0.26, -2.7), 0.9], [Vector3(-0.05, 0.24, -3.9), 0.7]]:
+	for puff in [[Vector3(0, 0.2, 0.7), 0.8], [Vector3(0.1, 0.18, -0.3), 1.0], [Vector3(-0.1, 0.2, -1.2), 0.85]]:
 		var at: Vector3 = puff[0]
 		var size: float = puff[1]
 		for bit in [[Vector3.ZERO, Vector3(1.1, 0.42, 0.9), cloud], [Vector3(0.42, -0.04, 0.2), Vector3(0.7, 0.34, 0.6), cloud], [Vector3(-0.4, -0.08, -0.16), Vector3(0.74, 0.3, 0.64), cloud_shade]]:
