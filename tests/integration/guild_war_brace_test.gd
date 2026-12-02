@@ -30,12 +30,22 @@ func _ready() -> void:
 		var kit := ClassData.ai_buff_kit(&"defender", 100, who)
 		check(kit.size() == ClassData.AI_BUFF_SKILLS and kit.has("brace"), "AI Defender %s brings เบ่งเลือด plus two buffs: %s" % [who, kit])
 	Game.current_zone = &"guildwar"
-	Game.guildwar_save_checkpoint(4242, GuildWarData.DURATION, false, [0, 0], 0, 0, 0, {"gates": [0, 0, 0, 0, 0], "owner": -1})
-	Game.guildwar_resuming = true
-	var zone := Zone.new()
-	zone.zone_id = &"guildwar"
-	add_child(zone)
-	var m: GuildWarMatch = zone.gw_match
+	# A hired war's line-ups are random classes: the first seed whose war has a Defender
+	# (the class list grows, so no one seed is promised one).
+	var zone: Zone = null
+	var m: GuildWarMatch = null
+	for war_seed in range(4242, 4302):
+		Game.current_zone = &"guildwar"
+		Game.guildwar_save_checkpoint(war_seed, GuildWarData.DURATION, false, [0, 0], 0, 0, 0, {"gates": [0, 0, 0, 0, 0], "owner": -1})
+		Game.guildwar_resuming = true
+		zone = Zone.new()
+		zone.zone_id = &"guildwar"
+		add_child(zone)
+		m = zone.gw_match
+		if (m.allies + m.enemies).any(func(f): return f.fighter_class() == &"defender"):
+			break
+		zone.queue_free()
+		await get_tree().process_frame
 	m._timer = 0.05
 	for i in 6:
 		await get_tree().process_frame

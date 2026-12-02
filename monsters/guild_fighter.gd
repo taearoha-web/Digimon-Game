@@ -74,6 +74,15 @@ signal fell(fighter: GuildFighter, killer: Node)
 signal slew_hero(fighter: GuildFighter)
 
 var team := TEAM_ENEMY
+## Its brain's rate (GuildWarMatch._cull_far): 1 every physics frame; off the screen it
+## thinks, fights and moves every think_step frames instead, on the time those frames add up
+## to (its moves as far, its cooldowns and timers as long), so a war of 120 costs less
+## where nobody is looking. Spread over the frames by instance (no frame takes them all).
+var think_step := 1
+var _step_n := 0
+var _step_dt := 0.0
+## The step the move is made on (move_and_slide moves by the physics frame's delta).
+var _move_scale := 1.0
 var spawn_point := Vector3.ZERO
 ## The war it fights in, the gate to break (null once all are down), where to stand
 ## between fights, and whether it is the one sent onto the altar (capture_role) or
@@ -905,7 +914,15 @@ func pull_in(center: Vector3, radius: float) -> void:
 	WarPush.pull(null, self, center, radius)
 
 
-func _physics_process(delta: float) -> void:
+func _physics_process(frame_delta: float) -> void:
+	_step_dt += frame_delta
+	_step_n += 1
+	if _step_n < think_step and (get_instance_id() + Engine.get_physics_frames()) % think_step != 0:
+		return
+	var delta := _step_dt
+	_step_dt = 0.0
+	_step_n = 0
+	_move_scale = delta / maxf(frame_delta, 0.0001)
 	_view()
 	if _dead:
 		respawn_left = maxf(0.0, respawn_left - delta)
@@ -932,7 +949,14 @@ func _physics_process(delta: float) -> void:
 func _move() -> void:
 	if velocity.x == 0.0 and velocity.z == 0.0 and is_on_floor() and global_position == _rest_at:
 		return
-	move_and_slide()
+	if _move_scale != 1.0:
+		# A step for several frames (think_step): it goes as far as those frames would have.
+		var v := velocity
+		velocity = v * _move_scale
+		move_and_slide()
+		velocity = velocity / _move_scale
+	else:
+		move_and_slide()
 	_rest_at = global_position
 
 

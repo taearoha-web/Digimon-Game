@@ -235,6 +235,15 @@ func _waves(m: GuildWarMatch, d1: GuildWarDoctrine, c1: GuildWarCommander, lead1
 	for f in m.enemies:
 		if f != lead1 and walkers.size() < 5:
 			walkers.append(f)
+	# The last one (the one still on its way) is no healer or bard: those keep by the
+	# leader in the assault whatever the waves say (GuildWarCommander._apply_tactic), and
+	# which class stands fifth depends on the seeded line-up.
+	var support := func(f: GuildFighter) -> bool: return c1._role(f, lead1) in [GuildWarCommander.ROLE_HEALER, GuildWarCommander.ROLE_BARD]
+	if support.call(walkers[4]):
+		for f in m.enemies:
+			if f != lead1 and not walkers.has(f) and not support.call(f):
+				walkers[4] = f
+				break
 	# The other guild's front at the altar (four of its own there).
 	var k := 0
 	for f in m.allies:

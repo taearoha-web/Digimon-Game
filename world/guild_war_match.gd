@@ -34,11 +34,17 @@ signal feed(text: String, team: int)
 signal hero_down(seconds: float)
 signal hero_back()
 
-## Each guild lines up in rows of ten at its camp facing the castle (ours behind the hero's
-## spot), this far apart sideways and front to back, so 120 fighters (GuildWarData.GUILD_SIDE
-## a guild) never overlap and three rows stay inside the camp (SiegeArena.CAMP_RADIUS).
-const ROW_SLOTS := 10
-const ROW_GAP := 2.6
+## Each guild lines up in rows of six at its camp facing the castle (ours behind the hero's
+## spot), this far apart sideways and front to back, so no two fighters overlap.
+const ROW_SLOTS := 6
+const ROW_GAP := 3.2
+## A side of more than BIG_SIDE (a league war's GuildWarData.GUILD_SIDE) lines up in rows
+## of ROW_SLOTS_BIG, ROW_GAP_BIG apart, ours ALLY_SETBACK_BIG behind the hero: three rows
+## of ten stay inside the camp (SiegeArena.CAMP_RADIUS).
+const BIG_SIDE := 20
+const ROW_SLOTS_BIG := 10
+const ROW_GAP_BIG := 2.7
+const ALLY_SETBACK_BIG := 2.8
 const ROW_DEPTH := 3.4
 ## Our rows stand this much behind the hero's spot, the hero at the front and centre.
 const ALLY_SETBACK := 2.4
@@ -838,15 +844,16 @@ func _apply_late(elapsed: float, rng: RandomNumberGenerator) -> void:
 ## camp (ours behind the hero's spot at the camp's middle). `inside`: the castle holder's
 ## camp in the throne room (SiegeArena.KEEP_CAMP, rows of KEEP_ROW facing the door).
 static func spawn_slot(team: int, index: int, count: int, inside := false) -> Vector3:
-	var per_row := SiegeArena.KEEP_ROW if inside else ROW_SLOTS
+	var big := count > BIG_SIDE
+	var per_row := SiegeArena.KEEP_ROW if inside else (ROW_SLOTS_BIG if big else ROW_SLOTS)
 	var row := index / per_row
 	var col := index % per_row
 	var in_row := mini(per_row, count - row * per_row)
 	var fwd := Vector3(0, 0, 1) if inside else SiegeArena.camp_forward(team)
 	var across := Vector3(-fwd.z, 0, fwd.x)
 	var center := SiegeArena.KEEP_CAMP if inside else SiegeArena.camp(team)
-	var lateral := (float(col) - (float(in_row) - 1.0) * 0.5) * ROW_GAP
-	var depth := float(row) * ROW_DEPTH + (ALLY_SETBACK if team == GuildFighter.TEAM_ALLY else 0.0)
+	var lateral := (float(col) - (float(in_row) - 1.0) * 0.5) * (ROW_GAP_BIG if big and not inside else ROW_GAP)
+	var depth := float(row) * ROW_DEPTH + ((ALLY_SETBACK_BIG if big else ALLY_SETBACK) if team == GuildFighter.TEAM_ALLY else 0.0)
 	var p := center + across * lateral - fwd * depth
 	return SiegeArena.on_floor(p, 0.3)
 
@@ -1426,6 +1433,9 @@ func _cull_far() -> void:
 			step = OFF_SCREEN_STEP
 		elif far:
 			step = 3 if d2 > POSE_FAR * POSE_FAR else 2
+		# Its brain: every frame on the screen and in the hero's party, else every other
+		# (every third far off: GuildFighter.think_step).
+		f.think_step = 1 if shown or party else (THINK_FAR_STEP if d2 > THINK_FAR * THINK_FAR else 2)
 		var model := f.model()
 		if model != null:
 			model.set_anim_lod(step)
@@ -1444,6 +1454,9 @@ const SCREEN_MARGIN := 4.0
 ## An off-screen fighter (not drawn) is posed every this many frames: it stays in step
 ## for when it comes into view.
 const OFF_SCREEN_STEP := 6
+## Off the screen and past this many metres a fighter thinks every THINK_FAR_STEP frames.
+const THINK_FAR := 50.0
+const THINK_FAR_STEP := 3
 ## Watching, the camera is dragged about faster than a hero walks: the view is culled
 ## this often (seconds) so nobody pops in late at the edge.
 const CULL_WATCHING := 0.1
