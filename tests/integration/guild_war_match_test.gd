@@ -149,7 +149,7 @@ func _war(staged: bool) -> void:
 		var keep := {}
 		for f in [caller] + mates:
 			keep[f] = f.global_position
-		caller.global_position = caller.spawn_point + Vector3(-signf(caller.spawn_point.x) * 40.0, 0.0, 0.0)
+		caller.global_position = caller.spawn_point + ((SiegeArena.ALTAR - caller.spawn_point) * Vector3(1, 0, 1)).normalized() * 40.0
 		for f in mates:
 			f.global_position = caller.global_position + Vector3(1.5, 0.0, 0.0)
 		check(not caller.rally_needed(), "%s: with its party around, a fighter does not Summon" % label)
@@ -157,6 +157,30 @@ func _war(staged: bool) -> void:
 		check(caller.rally_needed(), "%s: a damage dealer back at the base is pulled in by Summon" % label)
 		caller._recall_party()
 		check(dealer.global_position.distance_to(caller.global_position) < 4.0, "%s: Summon brings the party to the caller (%.1f m)" % [label, dealer.global_position.distance_to(caller.global_position)])
+		# Back from a fall at its camp while its party holds the altar: no Summon pulls them
+		# out of the castle to it (it walks back in itself).
+		var guard := {}
+		for f in mates:
+			f.global_position = SiegeArena.ALTAR + Vector3(randf_range(-6.0, 6.0), 0.3, randf_range(2.0, 6.0))
+			guard[f] = f.global_position
+		dealer.global_position = SiegeArena.ALTAR + Vector3(0, 0.3, 0)
+		guard[dealer] = dealer.global_position
+		check(not caller.rally_needed(), "%s: a Dark Lord back at its camp does not Summon its party off the altar" % label)
+		caller._recall_party()
+		var moved := 0
+		for f in guard:
+			moved += 1 if f.global_position.distance_to(guard[f]) > 0.5 else 0
+		check(moved == 0, "%s: a Summon from behind moves nobody away from the altar (%d moved)" % [label, moved])
+		# One of them left behind at the base while the Dark Lord is at the altar: pulled in.
+		caller.global_position = SiegeArena.ALTAR + Vector3(0, 0.3, 8.0)
+		dealer.global_position = dealer.spawn_point
+		check(caller.rally_needed(), "%s: a Dark Lord at the altar Summons a mate back at the base" % label)
+		caller._recall_party()
+		check(dealer.global_position.distance_to(caller.global_position) < 4.0, "%s: the mate from the base is brought to the altar (%.1f m)" % [label, dealer.global_position.distance_to(caller.global_position)])
+		var stayed := 0
+		for f in guard:
+			stayed += 1 if f == dealer or f.global_position.distance_to(guard[f]) < 0.5 else 0
+		check(stayed == guard.size(), "%s: the mates already at the altar stay where they are" % label)
 		for f in keep:
 			f.global_position = keep[f]
 	# Damage rules: the war scale applies; no cap on a hit or a combo (real damage).
@@ -764,11 +788,17 @@ func _team_buff(m: GuildWarMatch, zone: Zone, hero: Hero, label: String) -> void
 	if not members.is_empty():
 		var mate: GuildFighter = members[0]
 		var was := hero.global_position
-		mate.global_position = mate.spawn_point + Vector3(0, 0.3, 40.0)
-		hero.global_position = mate.global_position + Vector3(GuildFighter.RALLY_FAR + 6.0, 0.0, 0.0)
-		check(mate.rally_needed(), "%s: a war mate away from base wants a rally with the hero far off" % label)
+		var ahead := (SiegeArena.ALTAR - mate.spawn_point) * Vector3(1, 0, 1)
+		mate.global_position = mate.spawn_point + ahead.normalized() * 40.0 + Vector3(0, 0.3, 0)
+		hero.global_position = mate.spawn_point + Vector3(0, 0.3, 0)
+		check(mate.rally_needed(), "%s: a war mate away from base wants a rally with the hero far off behind it" % label)
 		mate._recall_party()
 		check(hero.global_position.distance_to(mate.global_position) < 4.0, "%s: the rally pulls the hero to the Dark Lord (%.1f m)" % [label, hero.global_position.distance_to(mate.global_position)])
+		# The hero nearer the castle's altar than the Dark Lord (or on it): never pulled back.
+		hero.global_position = SiegeArena.ALTAR + Vector3(0, 0.3, 0)
+		check(not mate.rally_needed(), "%s: with the hero on the altar the Dark Lord behind it does not rally" % label)
+		mate._recall_party()
+		check(SiegeArena.on_altar(hero.global_position), "%s: a Summon from behind leaves the hero on the altar" % label)
 		hero.global_position = was
 		mate.global_position = keep.get(mate, mate.global_position)
 	# The rally button (รวมพล) is for a Dark Lord of the hero's war party.

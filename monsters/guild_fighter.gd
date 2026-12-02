@@ -1083,9 +1083,14 @@ func _cast(skill: Dictionary, target: Node3D) -> void:
 ## A Dark Lord's Summon (recall) with a purpose: away from its own base (at the front,
 ## in the castle), it calls its party to it when a damage dealer has just come back
 ## at the base (no long run back in) or when two or more are far off (a rally
-## before an assault). Never as a reflex, and never to move the hero.
+## before an assault). Never as a reflex. It only ever brings a mate (or the hero)
+## nearer the castle's altar, the war's goal: one already as near as the caster or
+## nearer (RALLY_AHEAD), on the altar, or holding the castle inside it stays where it
+## is (a Dark Lord back from a fall at its camp outside never pulls the castle's
+## defenders out to it: it walks back in itself).
 const RALLY_FROM_BASE := 25.0
 const RALLY_FAR := 15.0
+const RALLY_AHEAD := 8.0
 ## The next Summon is the rally button's (รวมพล): the hero's war party to the hero.
 var _summon_to_hero := false
 
@@ -1119,7 +1124,24 @@ func order_summon() -> String:
 
 ## The hero, when it is in this fighter's party, alive and far off: a rally takes it too.
 func _rally_hero() -> bool:
-	return in_hero_party() and _alive(hero) and _flat_distance(hero.global_position) >= RALLY_FAR
+	return in_hero_party() and _alive(hero) and _flat_distance(hero.global_position) >= RALLY_FAR and rally_moves(hero.global_position)
+
+
+## Whether Summon may move one standing at `p`: only towards the castle's altar (from
+## farther than the caster by RALLY_AHEAD), never off the altar, never one of the
+## castle's holder out of the castle (the throne room hall) while the caster is outside.
+func rally_moves(p: Vector3) -> bool:
+	if siege == null or not is_instance_valid(siege):
+		return true
+	if SiegeArena.on_altar(p):
+		return false
+	if team == siege.castle_owner and SiegeArena.hall_rect().has_point(Vector2(p.x, p.z)) and not SiegeArena.hall_rect().has_point(Vector2(global_position.x, global_position.z)):
+		return false
+	return _altar_flat(p) > _altar_flat(global_position) + RALLY_AHEAD
+
+
+static func _altar_flat(p: Vector3) -> float:
+	return Vector2(p.x - SiegeArena.ALTAR.x, p.z - SiegeArena.ALTAR.z).length()
 
 
 ## Its party in the war (its whole team outside one), the hero never counted.
@@ -1138,7 +1160,7 @@ func rally_needed() -> bool:
 	if _rally_hero():
 		return true
 	for ally in _recall_targets():
-		if _flat_distance(ally.global_position) < RALLY_FAR or ally.capturing:
+		if _flat_distance(ally.global_position) < RALLY_FAR or ally.capturing or not rally_moves(ally.global_position):
 			continue
 		# Anyone far off: one back at the base (no long run in) or out of the fight.
 		return true
@@ -1149,7 +1171,7 @@ func rally_needed() -> bool:
 func _recall_party() -> void:
 	var k := 0
 	for ally in _recall_targets():
-		if ally.capturing:
+		if ally.capturing or not rally_moves(ally.global_position):
 			continue
 		var angle := _yaw + PI + (float(k) - 1.5) * 0.7
 		var spot := global_position + Vector3(sin(angle), 0, cos(angle)) * 2.2
