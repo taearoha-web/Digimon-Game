@@ -54,7 +54,7 @@ const HOT_PREMIUM := 1.25
 ## Gear at this + or more is a showpiece (ของเด่น).
 const HOT_PLUS := 13
 ## The rare goods that are showpieces too.
-const HOT_GOODS: Array[String] = ["set_core", "dragon_fragment", "sky_dragon_egg"]
+const HOT_GOODS: Array[String] = ["set_core", "heaven_core", "dragon_fragment", "sky_dragon_egg"]
 ## A lot never costs less than this many times what a stall pays for it (and its gems)
 ## on consignment: bought here, haggled 20% off and consigned back, it still loses gold.
 const RESALE_FLOOR := 1.6
@@ -69,6 +69,8 @@ const OTHER_CLASS := 0.25
 ## stall) or the divine piece of its slot (from ★200) at these shares; a star piece is of
 ## the tier below the seller's this often; a mythic star piece is the best of MYTHIC_TRIES.
 const SET_SHARE := 0.008
+## A ชุดเทวาลัย piece (Star500Gear) from a keeper of HeavenRealmData.GEAR_STAR: rarer still.
+const HEAVEN_SHARE := 0.004
 const WING_SHARE := 0.13
 const DIVINE_SHARE := 0.3
 const LOWER_TIER := 0.2
@@ -82,11 +84,13 @@ const TOP_GEM_SHARE := 0.55
 ## Materials a lot holds: [fewest, most for a ★300 keeper] (bulk_count).
 const BULK := {"purple": [3, 40], "pink": [2, 30], "chaos": [2, 25], "feather": [1, 3], "drill": [1, 3],
 	"wolf_fang": [1, 4], "stag_antler": [1, 4], "griffin_plume": [1, 3], "drake_scale": [1, 3],
-	"lotus_scale": [1, 5], "dragon_scale": [1, 3], "set_core": [1, 1],
+	"lotus_scale": [1, 5], "dragon_scale": [1, 3], "set_core": [1, 1], "heaven_core": [1, 2], "xm_gift": [2, 30], "xm_piece": [1, 3],
 	"dragon_chest": [1, 3], "dragon_fragment": [1, 2], "sky_dragon_egg": [1, 1]}
 ## The sky isle's goods (SkyIsleLoot): only a keeper of ISLE_STARS lays them out, a jewel
 ## lot ISLE_SHARE of the time, [id, share] (the chest most, the egg very rarely).
 const ISLE_STARS := 300
+## How often a jewel lot is Christmas's goods while the festival runs.
+const FESTIVE_SHARE := 0.15
 const ISLE_SHARE := 0.08
 const ISLE_GOODS := [["dragon_chest", 0.7], ["dragon_fragment", 0.25], ["sky_dragon_egg", 0.05]]
 const FLAG := "stall|"
@@ -133,6 +137,13 @@ static var _lots := {}
 static func window(i: int, t: float) -> int:
 	var offset := float(hash("restock|%s" % WorldPlayers.entry(i).name) % 1000) / 1000.0 * RESTOCK
 	return int(floor((t + offset) / RESTOCK))
+
+
+## The real time (about: within one RESTOCK) of a stall key "name|window" (lots_for): 0
+## for any other key.
+static func _window_at(key: String) -> float:
+	var w := key.get_slice("|", key.get_slice_count("|") - 1)
+	return float(int(w)) * RESTOCK if w.is_valid_int() else 0.0
 
 
 ## Real time the stall restocks next after t.
@@ -233,7 +244,8 @@ static func rarity_odds(level: int, stars: int) -> Array:
 ## mount materials as their mounts come within reach, chaos and drills at Lv.100, the
 ## ancient dragon's scales from ★20 (the mechanics dungeon, DungeonData.MIN_STARS),
 ## feathers from ★50, the drake's scale from ★100 and the set core and the Lotus Scale
-## from ★200 (both drop only in the two ★200-300 fields, EndgameFields). The sky isle's
+## from ★200 (both drop only in the two ★200-300 fields, EndgameFields), แก่นเทวาลัย from
+## ★300 (ดินแดนเทวาลัย only). The sky isle's
 ## goods are not here: only a ★300 keeper has them, rarely (ISLE_GOODS).
 static func jewels_for(level: int, stars: int) -> Array[String]:
 	var out: Array[String] = ["purple", "purple", "purple"]
@@ -254,6 +266,9 @@ static func jewels_for(level: int, stars: int) -> Array[String]:
 		if stars >= DrownedAbyssData.ENTRY_STAR:
 			out.append("set_core")
 			out.append_array([EndgameFields.SCALE, EndgameFields.SCALE])
+		# แก่นเทวาลัย drops only in ดินแดนเทวาลัย (★300 and up): a keeper who hunts there.
+		if stars >= HeavenRealmData.ENTRY_STAR:
+			out.append(Star500Gear.CORE)
 	return out
 
 
@@ -406,6 +421,7 @@ static func _make_lots(key: String, spec: String, level: int, stars: int, cls: S
 		out.append({"item": item, "price": maxi(1, int(round(float(ItemData.POTIONS[id].price) * POTION_DISCOUNT * count)))})
 	var jewels := jewels_for(level, stars)
 	var biggest := gem_cap(level, stars)
+	var festive := Christmas.START <= int(_window_at(key)) and int(_window_at(key)) < Christmas.END
 	for n in int(kind.jewels):
 		var item := {}
 		if stars >= ISLE_STARS and rng.randf() < ISLE_SHARE:
@@ -416,6 +432,11 @@ static func _make_lots(key: String, spec: String, level: int, stars: int, cls: S
 				if r < 0.0:
 					id = String(pair[0])
 					break
+			item = ItemData.jewel(id, bulk_count(id, level, stars, rng))
+		elif festive and rng.randf() < FESTIVE_SHARE:
+			# Christmas's gift boxes / Santa costume pieces drop on every hunting ground
+			# while the festival runs (Christmas.GIFT_DROP): a keeper has spares.
+			var id := Christmas.GIFT if rng.randf() < 0.75 else Christmas.PIECE
 			item = ItemData.jewel(id, bulk_count(id, level, stars, rng))
 		elif rng.randf() < 0.6:
 			var id: String = jewels[rng.randi() % jewels.size()]
@@ -464,14 +485,17 @@ static func find(rng: RandomNumberGenerator, level: int, stars: int, slot: Strin
 	if level >= Game.MAX_LEVEL:
 		var roll := rng.randf()
 		var cls := String(for_class)
-		if stars >= SetGearData.STARS and roll < SET_SHARE:
+		if stars >= HeavenRealmData.GEAR_STAR and Star500Gear.SLOTS.has(slot) and roll < HEAVEN_SHARE:
+			# ชุดเทวาลัย: a spare piece a keeper who hunts ดินแดนเทวาลัย found (★350 on).
+			item = Star500Gear.item(cls, slot)
+		elif stars >= SetGearData.STARS and roll < HEAVEN_SHARE + SET_SHARE:
 			item = SetGearData.item(cls, slot)
-		elif spec != "armor" and roll < SET_SHARE + WING_SHARE:
+		elif spec != "armor" and roll < HEAVEN_SHARE + SET_SHARE + WING_SHARE:
 			if stars >= StarWingData.REQUIRED_STARS:
 				item = _best(func(): return StarWingData.item(cls, rng, 4 if rarity >= 4 else 3), 2)
 			else:
 				item = ItemData.wings(rng, cls, rarity)
-		elif stars >= DivineGearData.STARS and DivineGearData.SLOTS.has(slot) and roll < SET_SHARE + WING_SHARE + DIVINE_SHARE:
+		elif stars >= DivineGearData.STARS and DivineGearData.SLOTS.has(slot) and roll < HEAVEN_SHARE + SET_SHARE + WING_SHARE + DIVINE_SHARE:
 			item = _best(func(): return DivineGearData.item(for_class, slot, rng), 3)
 		elif stars >= int(StarProgression.TIERS[0]):
 			var tiers: Array = StarProgression.TIERS.filter(func(x): return stars >= int(x))
