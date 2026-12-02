@@ -874,7 +874,8 @@ class Sim:
 	var core := 0
 	var scales := 0
 	## Mount materials by MountData.ORDER.
-	var mats := PackedInt32Array([0, 0, 0, 0])
+	# The mounts' materials in MountData.ALL order: the four field ones, then the isle's egg.
+	var mats := PackedInt32Array([0, 0, 0, 0, 0])
 	## Precomputed finds sorted by work: [w, slot, key, score].
 	var finds: Array = []
 	var find_info := {}
@@ -938,6 +939,8 @@ class Sim:
 ## later: CHUNK_GROWTH of the work so far, CHUNK_MIN..CHUNK_MAX probe minutes).
 static var _edges := PackedFloat64Array([0.0])
 static var _mount_drops := PackedFloat64Array()
+## Sim.mats' slot of มังกรฟ้าเทพ's egg (MountData.ALL's last).
+const EGG_SLOT := 4
 
 
 static func _edge(c: int) -> float:
@@ -1153,7 +1156,7 @@ static func _apply(st: Dictionary, ev: Dictionary) -> void:
 		"mount_up":
 			st.mounts[String(ev.id)] = int(ev.to)
 			var best := ""
-			for m in MountData.ORDER:
+			for m in MountData.ALL:
 				if int((st.mounts as Dictionary).get(m, 0)) > 0:
 					best = m
 			st.mount = best
@@ -1501,6 +1504,11 @@ static func _isle_drops(sim: Sim, at: float, isle_kills: float, gm := 1.0) -> fl
 	var worn: Dictionary = live.worn
 	var rng := sim.drng
 	sim.isle_kills += isle_kills
+	# มังกรฟ้าเทพ's egg (SkyIsleLoot.EGG_DROP a kill, the isle only), as a player finds it;
+	# its own roll, so the isle's other drops come as they always did.
+	var egg_rng := RandomNumberGenerator.new()
+	egg_rng.seed = hash("sky_egg|%d|%.4f" % [sim.drng.seed, sim.isle_kills])
+	sim.mats[EGG_SLOT] += _count(egg_rng, isle_kills * SkyIsleLoot.EGG_DROP)
 	for n in _count(rng, isle_kills * gm * DRAGON_WEAPON_DROP):
 		sim.dragon_weapons += 1
 		var had: Array = worn.get("weapon", ["", 0])
@@ -1901,6 +1909,21 @@ static func _forge(sim: Sim, at: float, level: int, stars: int, credit := 1.0) -
 		if pass_n == 0:
 			# The mount: the newest one levelled to the top, then the next one crafted.
 			if sim.rides and level >= sim.ride_from:
+				# มังกรฟ้าเทพ first whenever it has an egg (the egg is the gate): each egg a try.
+				var sky := MountData.ALL[EGG_SLOT]
+				while int((sim.live.mounts as Dictionary).get(sky, 0)) < MountData.MAX_LEVEL:
+					var slv := int((sim.live.mounts as Dictionary).get(sky, 0))
+					var sstep := MountData.cost(sky, slv + 1)
+					if sim.mats[EGG_SLOT] < int(sstep.mat) or sim.chaos - keep_c < int(sstep.chaos):
+						break
+					sim.mats[EGG_SLOT] -= int(sstep.mat)
+					sim.chaos -= int(sstep.chaos)
+					at += 0.0001
+					var sname := String(MountData.info(sky).name)
+					if rng.randf() < MountData.chance(sky):
+						_emit(sim, at, "mount_up", "mount", slv, slv + 1, sname, {"id": sky})
+					else:
+						_emit(sim, at, "mount_fail", "mount", slv, slv, sname, {"id": sky})
 				while tries < try_cap * (pass_n + 1) + mount_cap:
 					tries += 1
 					var k := -1
