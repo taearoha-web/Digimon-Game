@@ -14,7 +14,7 @@ extends RefCounted
 const TEAM_SIZE := 8
 ## A league war: each guild sends its GUILD_SIDE strongest members (the hero counted
 ## when it ranks among them).
-const GUILD_SIDE := 20
+const GUILD_SIDE := 30
 ## 20 minutes: short enough to finish before a phone closes the page (a war cut off
 ## can be rejoined for Game.GW_CKPT_LIFETIME).
 const DURATION := 1200.0

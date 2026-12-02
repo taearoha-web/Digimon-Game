@@ -3,7 +3,7 @@ extends Node
 ## SiegeArena's four camps and doubled gates, GuildWarCommander's leaders, GuildLeague's
 ## placement and the castle's holder carried from round to round):
 ##   - four camps far apart outside the castle, as far from the approach, a clear way in;
-##   - 80 fighters (the hero one of ours), each hostile to the other guilds only;
+##   - 4 x GuildWarData.GUILD_SIDE fighters (the hero one of ours), each hostile to the other guilds only;
 ##   - the castle's holder starts inside, walks through its own gates both ways (the others
 ##     are blocked), its blows do its gates no harm, its AI comes out to guard both gates;
 ##     a capture hands the gates (and the keep) to the new holder;
@@ -183,7 +183,8 @@ func _hero_war() -> void:
 	var sizes := []
 	for t in 4:
 		sizes.append(m.side(t).size())
-	check(sizes == [19, 20, 20, 20] and m.all_fighters().size() + 1 == 80, "80 fighters: the hero and 19 of ours, 20 of each other guild (%s)" % [sizes])
+	var n := GuildWarData.GUILD_SIDE
+	check(sizes == [n - 1, n, n, n] and m.all_fighters().size() + 1 == 4 * n, "%d fighters: the hero and %d of ours, %d of each other guild (%s)" % [4 * n, n - 1, n, sizes])
 	check(m.all_fighters().all(func(f): return f is SiegeFighter), "every fighter knows four guilds (SiegeFighter)")
 	var colors := {}
 	for t in 4:
@@ -201,7 +202,7 @@ func _hero_war() -> void:
 	for t in range(1, 4):
 		for f in m.side(t):
 			mobs += 1 if f.is_in_group("mobs") else 0
-	check(mobs == 60, "the three other guilds are all the hero's enemies (%d)" % mobs)
+	check(mobs == 3 * GuildWarData.GUILD_SIDE, "the three other guilds are all the hero's enemies (%d)" % mobs)
 	# Who is whose enemy.
 	m._timer = 0.05
 	while m.state != "fight":
@@ -481,7 +482,7 @@ func _spectate() -> void:
 	GuildWarSpectate._pending = info
 	var zone := _zone()
 	var m: GuildWarMatch = zone.gw_match
-	check(m != null and m.spectating() and m.team_count() == 4 and m.all_fighters().size() == 80, "watching: four guilds of twenty")
+	check(m != null and m.spectating() and m.team_count() == 4 and m.all_fighters().size() == 4 * GuildWarData.GUILD_SIDE, "watching: four guilds of %d" % GuildWarData.GUILD_SIDE)
 	var spec := m.spectator
 	await _frames(3)
 	spec._update_board()

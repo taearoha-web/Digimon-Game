@@ -129,7 +129,7 @@ func _guilds() -> void:
 	for i in range(WorldPlayers.ROSTER.size(), WorldPlayers.size()):
 		ok = ok and int(WorldPlayers.entry(i).guild) == WorldPlayers.pick_guild(String(WorldPlayers.entry(i).name))
 	check(ok, "daily newcomers pick their guild by name")
-	check(GuildWarData.GUILD_SIDE == 20, "twenty a side")
+	check(GuildWarData.GUILD_SIDE == 30, "thirty a side")
 
 
 func _schedule() -> void:

@@ -34,10 +34,11 @@ signal feed(text: String, team: int)
 signal hero_down(seconds: float)
 signal hero_back()
 
-## Each guild lines up in rows of six at its camp facing the castle (ours behind the hero's
-## spot), this far apart sideways and front to back, so eighty fighters never overlap.
-const ROW_SLOTS := 6
-const ROW_GAP := 3.2
+## Each guild lines up in rows of ten at its camp facing the castle (ours behind the hero's
+## spot), this far apart sideways and front to back, so 120 fighters (GuildWarData.GUILD_SIDE
+## a guild) never overlap and three rows stay inside the camp (SiegeArena.CAMP_RADIUS).
+const ROW_SLOTS := 10
+const ROW_GAP := 2.6
 const ROW_DEPTH := 3.4
 ## Our rows stand this much behind the hero's spot, the hero at the front and centre.
 const ALLY_SETBACK := 2.4

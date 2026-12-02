@@ -27,6 +27,9 @@ const REST := Vector3(-11.5, 0, 12.0)
 const DUMMY := Vector3(11.5, 0, 10.0)
 const TROPHY_X := -HALF_W + 0.35
 const BOARD_X := HALF_W - 0.35
+## The roster board's columns of ten (GuildWarData.GUILD_SIDE names) and their spacing (m).
+const ROSTER_COLS := 3
+const ROSTER_COL_STEP := 4.0
 ## The stroll spots of the guild mates (HallMate): around the room, off the hero's way in.
 const SPOTS: Array[Vector3] = [
 	Vector3(-6.0, 0, -12.0), Vector3(6.0, 0, -12.0), Vector3(-13.0, 0, -6.0), Vector3(13.0, 0, -6.0),
@@ -336,20 +339,26 @@ static func _labels(root: Node3D, g: int, color: Color, t: float, crowned: bool)
 	# The roster board reads from the room (facing -x).
 	_label(root, "ตัวจริงสงครามกิลด์ · %d คนที่แกร่งที่สุด" % GuildWarData.GUILD_SIDE, Vector3(BOARD_X - 0.75, 5.75, -8.0), -PI * 0.5, 40, JapanKit.GOLD, 30.0)
 	var rows := GuildHallData.roster(g, t)
-	# Two columns of ten (an Array of Strings each: a PackedStringArray in an Array is copied on read).
-	var cols: Array = [[], []]
+	# Columns of ten, side by side on the board (an Array of Strings each: a PackedStringArray
+	# in an Array is copied on read).
+	var n_cols := ROSTER_COLS
+	var cols: Array = []
+	for k in n_cols:
+		cols.append([])
 	for k in rows.size():
 		var r: Dictionary = rows[k]
-		(cols[mini(k / 10, 1)] as Array).append("%2d. %s%s  %s  พลัง %s" % [k + 1, "★ " if bool(r.hero) else "", String(r.name), String(r.tag), GuildHallData.power_text(float(r.power))])
+		(cols[mini(k / 10, n_cols - 1)] as Array).append("%2d. %s%s  %s  พลัง %s" % [k + 1, "★ " if bool(r.hero) else "", String(r.name), String(r.tag), GuildHallData.power_text(float(r.power))])
 	if rows.is_empty():
 		(cols[0] as Array).append("ยังไม่มีสมาชิกถึงเลเวล %d" % Game.GUILD_LEVEL)
-	for k in 2:
+	for k in n_cols:
 		var text := "\n".join(PackedStringArray(cols[k]))
 		if text == "":
 			continue
-		var board := _label(root, text, Vector3(BOARD_X - 0.75, 3.4, -8.0 + (3.0 if k == 0 else -3.0)), -PI * 0.5, 26, Color("fff2c0"), 22.0)
+		# Across the board's 12 m, left column first as read from the room.
+		var z := -8.0 - ROSTER_COL_STEP * (float(n_cols - 1) * 0.5 - float(k))
+		var board := _label(root, text, Vector3(BOARD_X - 0.75, 3.4, z), -PI * 0.5, 20, Color("fff2c0"), 22.0)
 		board.name = "RosterText%d" % k
-		board.width = 1150.0
+		board.width = ROSTER_COL_STEP * 0.97 / 0.0075
 		board.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	_label(root, "ลานพักกิลด์ · นั่งพักรับ%s" % GuildHallData.BUFF_NAME, REST + Vector3(0, 2.9, -3.6), 0.0, 34, Color("c8f0c8"), 24.0)
 	_label(root, "ลานฝึกซ้อม · ตีหุ่นวัดดาเมจ", DUMMY + Vector3(0, 3.4, -3.4), 0.0, 34, Color("ffd8a0"), 24.0)
