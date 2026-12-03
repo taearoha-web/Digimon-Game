@@ -4,7 +4,8 @@ extends RefCounted
 ## as the active mount. Each mount has its own material (a stackable "jewel" item,
 ## ItemData.JEWELS) that every monster of the hunting fields may drop (its "drop" chance per kill,
 ## Zone.mount_mat_drops). Lv.1 is crafted and Lv.2-MAX_LEVEL are upgrades: level n
-## takes n materials and n x "chaos" chaos jewels, always succeeds.
+## takes n materials and n x "chaos" chaos jewels and succeeds at the mount's "chance"
+## (a miss uses them up and keeps the level, Game.craft_mount).
 ## While a mount is the active one its HP / ATK / DEF / crit bonus (BONUS x level) is
 ## part of the hero's stats (HeroStats.compute), ridden or not; riding only adds speed.
 ## Riding: the hero moves faster and fights from the saddle (attacks, skills, auto
@@ -37,8 +38,7 @@ const MOUNTS := {
 		"mat": "drake_scale", "drop": 0.001, "chaos": 15, "chance": 0.10, "bonus": {"hp": 0.05, "atk": 0.02, "crit": 0.01},
 		"desc": "มังกรน้อยขี้เล่น หางมีเปลวไฟลุกโชน"},
 	# เกาะลอยฟ้าเทพมังกร only: its egg (SkyIsleLoot.EGG) drops there alone (drop 0 here: not
-	# part of the every-field material roll, Zone.mount_mat_drops). The egg is the gate,
-	# so every step succeeds.
+	# part of the every-field material roll, Zone.mount_mat_drops).
 	"sky_dragon": {"name": "มังกรฟ้าเทพ", "speed": 0.65, "color": Color("3fd6b4"),
 		"mat": "sky_dragon_egg", "drop": 0.0, "chaos": 20, "chance": 0.05, "bonus": {"hp": 0.08, "atk": 0.04, "def": 0.02, "crit": 0.02},
 		"desc": "มังกรฟ้าเกล็ดหยกแผงคอทอง เหินเมฆพาทะยาน (ไข่จากเกาะลอยฟ้าเทพมังกร)"},
