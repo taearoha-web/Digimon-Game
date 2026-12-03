@@ -173,6 +173,8 @@ static func item_source(key: String, t: float) -> String:
 			var p: Dictionary = ItemData.POTIONS.get(id, {})
 			if id == "halloween":
 				return "%sดรอปเฉพาะช่วงอีเวนต์ฮาโลวีน ร้านไม่ขาย" % name
+			if id == Candy.ID:
+				return "%sมอนทุกตัวทุกแมพดรอป %s%% ร้านไม่ขาย กินแล้ว EXP x%d ดรอป x%s นาน 1 ชั่วโมง" % [name, pct(Candy.DROP_CHANCE), int(Candy.EXP), String.num(Candy.DROP, 1)]
 			if id == "hp_god":
 				return ChatTrade.hint({"kind": "potion", "ids": [id]})
 			return "%sร้านค้าในหมู่บ้านขาย %s ทอง ร้านผู้เล่นมักถูกกว่า" % [name, thousands(int(p.get("price", 0)))]

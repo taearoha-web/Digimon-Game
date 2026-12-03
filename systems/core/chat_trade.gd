@@ -84,7 +84,7 @@ static func _table() -> Array:
 		return _words
 	var out: Array = WORDS.duplicate(true)
 	for id in ItemData.POTIONS:
-		if id == "halloween" or id == "town_scroll":
+		if id == "halloween" or id == "town_scroll" or id == Candy.ID:
 			continue
 		out.append([[String(ItemData.POTIONS[id].name), String(id)], {"label": String(ItemData.POTIONS[id].name), "kind": "potion", "ids": [String(id)]}])
 	for id in ItemData.JEWELS:

@@ -331,7 +331,7 @@ static func reset_roster() -> void:
 	_index.clear()
 	_gen_day = -1
 	_gen_count = 0
-	for cache in [_at, _cum, _minutes_cache, _sessions, _eff, _hw_share, _hw_cache, _name_hash, _trial]:
+	for cache in [_at, _cum, _minutes_cache, _sessions, _eff, _hw_share, _hw_cache, _cd_from, _name_hash, _trial]:
 		(cache as Dictionary).clear()
 	WorldGear.clear()
 	WorldParties.clear_cache()
@@ -938,14 +938,14 @@ static func rank_point_of(p: Dictionary) -> float:
 ## Player i's progress at real time t (progress_for: level, stars, frac, divine, ...),
 ## without the rest of state() (where it is, its party): for picking the strongest.
 static func progress_at(i: int, t: float) -> Dictionary:
-	return progress_for(own_minutes(i, t), efficiency(i), bonus_work(i) + head_work(i) + halloween_work(i, t) + festival3_work(i, t) + santa_work(i, t) + party_work(i, t))
+	return progress_for(own_minutes(i, t), efficiency(i), bonus_work(i) + head_work(i) + halloween_work(i, t) + festival3_work(i, t) + santa_work(i, t) + candy_work(i, t) + party_work(i, t))
 
 
 ## Player i's work at real time t: the probe minutes progress_for reads (its own minutes
 ## times its efficiency, plus its party EXP, head start and potions). It only grows, and
 ## everything it has (its level, stars, the gear it forged: WorldGear) follows it.
 static func work_at(i: int, t: float) -> float:
-	return own_minutes(i, t) * efficiency(i) + maxf(0.0, bonus_work(i) + head_work(i) + halloween_work(i, t) + festival3_work(i, t) + santa_work(i, t) + party_work(i, t))
+	return own_minutes(i, t) * efficiency(i) + maxf(0.0, bonus_work(i) + head_work(i) + halloween_work(i, t) + festival3_work(i, t) + santa_work(i, t) + candy_work(i, t) + party_work(i, t))
 
 
 ## Player i's work (work_at) at the moment its played minutes reach `p` (on its schedule,
@@ -968,7 +968,8 @@ static func work_at_minute(i: int, p: float, upto_week: int) -> float:
 	if not boxes.is_empty() and upto > float(boxes[0][0]):
 		sb = SantaBox.ai_exp_minutes(boxes, upto, float(ev[2]) if WorldEvents.festival_enabled else INF, float(ev[3]) if WorldEvents.festival_enabled else INF) * eff * (1.0 + WorldParties.taste(i) * WorldParties.EXP_BONUS)
 	var party := own * eff * WorldParties.taste(i) * WorldParties.EXP_BONUS
-	return own * eff + maxf(0.0, bonus_work(i) + head_work(i) + hw + f3 + sb + party)
+	var cd := 0.0 if not Candy.ai_on else maxf(0.0, upto - _candy_from(i)) * eff * (1.0 + WorldParties.taste(i) * WorldParties.EXP_BONUS) * (Candy.EXP - 1.0)
+	return own * eff + maxf(0.0, bonus_work(i) + head_work(i) + hw + f3 + sb + cd + party)
 
 
 ## What player i's work is read with besides its schedule (the party EXP, the minutes
@@ -1142,6 +1143,33 @@ static var _f3_cache := {}
 ## Festival minutes (schedule minutes inside the third festival) each player spent in the
 ## hero's party, by name.
 static var f3_skipped := {}
+
+
+## Probe minutes the candies (Candy) have added to player i by real time t: from
+## Candy.FROM every minute it plays is under one (it finds more than it eats), EXP
+## x Candy.EXP, its parties' share included as in its own work.
+static func candy_work(i: int, t: float) -> float:
+	if t <= float(Candy.FROM) or not Candy.ai_on:
+		return 0.0
+	_load_bonus()
+	var key := String(entry(i).name)
+	var upto := float(paused[key]) if paused.has(key) else played_minutes(i, t)
+	var from := _candy_from(i)
+	if upto <= from:
+		return 0.0
+	return (upto - from) * efficiency(i) * (1.0 + WorldParties.taste(i) * WorldParties.EXP_BONUS) * (Candy.EXP - 1.0)
+
+
+## Player i's played minutes at Candy.FROM, kept per player.
+static func _candy_from(i: int) -> float:
+	var hit: Variant = _cd_from.get(i)
+	if hit == null:
+		hit = played_minutes(i, float(Candy.FROM))
+		_cd_from[i] = hit
+	return float(hit)
+
+
+static var _cd_from := {}
 
 
 # --- The Santa box (SantaBox) -----------------------------------------------------------

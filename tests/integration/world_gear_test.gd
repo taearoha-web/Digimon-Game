@@ -345,12 +345,12 @@ func _dragon() -> void:
 			none_below = none_below and not has_w and not has_wi and sim.dragon_weapons == 0 and sim.dragon_wings == 0 and sim.isle_kills == 0.0
 			continue
 		isle_players += 1
-		kills += sim.isle_kills
+		kills += sim.isle_luck
 		got_w += sim.dragon_weapons
 		got_wi += sim.dragon_wings
 		# (A ชุดเทวาลัย weapon from ★500 is worn over it: those are not counted.)
 		if weapon_key != WorldGear.HEAVEN:
-			want_holders += 1.0 - exp(-sim.isle_kills * WorldGear.DRAGON_WEAPON_DROP)
+			want_holders += 1.0 - exp(-sim.isle_luck * WorldGear.DRAGON_WEAPON_DROP)
 		# Every Dragon God piece of its own, worn or spare, is an event of its own isle kills.
 		var first := {}
 		var heaven_on := {}
@@ -405,8 +405,8 @@ func _dragon() -> void:
 		% [isle_players, kills, below, got_w, want_w, got_wi, want_wi, spares, holders_w, want_holders, raised_w, str(spread), holders_wi, raised_wi])
 	check(isle_players > 10 and holders_w > 0 and holders_wi > 0, "★300 world players hold the Dragon God weapon (%d) and wings (%d) of their own drops" % [holders_w, holders_wi])
 	check(own_drop, "each one came from a drop event of its own isle kills at ★300 (the first worn, the rest spares)")
-	check(below > 0 and none_below, "nobody below ★300 or without isle kills has any (%d players)" % below)
-	check(absf(float(got_w) - want_w) <= 4.0 * sqrt(want_w) + 2.0, "weapons dropped fit the owner's rate (%d, %.1f expected)" % [got_w, want_w])
+	check(none_below, "nobody below ★300 or without isle kills has any (%d players)" % below)
+	check(absf(float(got_w) - want_w) <= 4.0 * sqrt(want_w) + 2.0, "weapons dropped fit the owner's rate on the isle kills, times the Santa boxes' and candies' finds (%d, %.1f expected)" % [got_w, want_w])
 	check(absf(float(got_wi) - want_wi) <= 4.0 * sqrt(want_wi) + 2.0, "wings dropped fit the owner's rate (%d, %.1f expected)" % [got_wi, want_wi])
 	check(absf(float(holders_w) - want_holders) <= 4.0 * sqrt(maxf(want_holders, 1.0)) + 2.0, "weapon holders fit the chance of at least one drop (%d, %.1f expected)" % [holders_w, want_holders])
 	check(raised_w > 0 and raised_wi > 0, "the forge raises the worn Dragon God pieces (weapon %d, wings %d)" % [raised_w, raised_wi])

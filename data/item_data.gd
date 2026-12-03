@@ -102,6 +102,8 @@ const POTIONS := {
 	"mp_l": {"name": "ยามานาใหญ่", "desc": "ฟื้นฟู MP 450", "mp": 450, "price": 180, "color": Color("2050e0")},
 	"town_scroll": {"name": "ใบวาร์ปกลับเมือง", "desc": "วาร์ปกลับหมู่บ้านทันที", "town": true, "price": 120, "color": Color("c9ffb0")},
 	# Halloween event drop only (WorldEvents.HALLOWEEN_DROP), never sold in shops.
+	# Every map's monsters drop it (Candy.DROP_CHANCE), never sold in shops.
+	"candy": {"name": "ลูกกวาด", "desc": "EXP x2 + โอกาสดรอปไอเท็มและเพชรทุกชนิด x1.5 นาน 1 ชั่วโมง (นับเวลาจริง ออกจากเกมเวลาก็ยังเดิน · กินได้ทีละเม็ด · ใช้ร่วมกับกล่องซานต้าได้ คูณกัน) · มอนทุกตัวทุกแมพดรอป 1%", "candy": true, "price": 200, "color": Color("ff5f9e")},
 	"halloween": {"name": "น้ำยาฮาโลวีน", "desc": "สุ่ม EXP x2 หรือ x3 + โจมตี 10% + ดรอป 10% นาน 1 ชั่วโมง (นับเวลาจริง ออกจากเกมเวลาก็ยังเดิน)", "exp_boost": true, "price": 500, "color": Color("ff8a1f")},
 }
 ## The Halloween potion: EXP x2 or x3 (an even roll) for EXP_BOOST_TIME seconds.

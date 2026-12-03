@@ -113,12 +113,12 @@ static func scaled(c: float, n: float) -> float:
 
 ## An equipment / wing drop chance of the hero's own kill.
 static func gear(c: float) -> float:
-	return scaled(c, mult_of("gear"))
+	return scaled(c, mult_of("gear") * Candy.drop_mult())
 
 
 ## A forge jewel / gem / material drop chance of the hero's own kill.
 static func jewel(c: float) -> float:
-	return scaled(c, mult_of("jewel"))
+	return scaled(c, mult_of("jewel") * Candy.drop_mult())
 
 
 ## A guaranteed count of stackable drops under a boost of kind `k` ("gear": items such as

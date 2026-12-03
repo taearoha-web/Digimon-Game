@@ -176,8 +176,11 @@ func _progress() -> void:
 				levels_online = false
 			# From ★200 to ★300 it keeps hunting in the ★200 fields (the drowned abyss or the
 			# lotus sanctum, a session each; gathering the divine set on the way), never the
-			# endgame's boss hunts, help or stall breaks.
-			if bool(s.online) and not WorldPlayers.in_town_style(i) and int(s.stars) >= WorldPlayers.DIVINE_STARS and int(s.stars) < JobData.GOD_STARS \
+			# endgame's boss hunts, help or stall breaks. (A session's field is picked by its
+			# stars when it starts: one that crosses ★200 midway ends where it began.)
+			var ses := WorldPlayers.session_at(i, t)
+			var s0_stars := int(WorldPlayers.progress_at(i, float(ses[0])).stars) if ses.size() >= 2 else int(s.stars)
+			if bool(s.online) and not WorldPlayers.in_town_style(i) and s0_stars >= WorldPlayers.DIVINE_STARS and int(s.stars) < JobData.GOD_STARS \
 					and not (String(s.doing) == "errand" or (String(s.doing) == "hunt" and StringName(place) in [DrownedAbyssData.ID, DivineRegionData.ID])):
 				climbs = false
 			t += day * 0.73

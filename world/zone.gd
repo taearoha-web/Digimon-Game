@@ -2254,6 +2254,9 @@ func _drop_jewels(from: Vector3) -> void:
 	# event leaves the zone's seeded rolls as they are.
 	if WorldEvents.halloween_on(WorldPresence.clock()) and _event_rng.randf() < SantaBox.gear(WorldEvents.HALLOWEEN_DROP):
 		_spawn_loot(ItemData.potion("halloween"), 0, from)
+	# ลูกกวาด (Candy): every monster of every map, its own roll on _event_rng.
+	if _event_rng.randf() < SantaBox.gear(Candy.DROP_CHANCE):
+		_spawn_loot(Candy.item(), 0, from)
 
 
 ## The weekly rare collection (WeeklyCollect): the week's pieces, rolled on their own RNG

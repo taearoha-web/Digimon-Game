@@ -136,6 +136,8 @@ static func icon(item: Dictionary) -> Texture2D:
 		var pid := String(item.id)
 		if pid == "halloween":
 			return load("res://assets/icons/ui/halloween_potion.svg") as Texture2D
+		if pid == Candy.ID:
+			return load("res://assets/icons/ui/candy.svg") as Texture2D
 		var path := "res://assets/icons/ui/heart_potion.svg" if pid.begins_with("hp") else ("res://assets/icons/ui/mana_potion.svg" if pid.begins_with("mp") else "res://assets/icons/ui/quest.svg")
 		return load(path) as Texture2D
 	var id := look_of(item)

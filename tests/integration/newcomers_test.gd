@@ -86,8 +86,10 @@ func _daily() -> void:
 ## Lv.1 on the day it joins, then a hardcore player's pace: no ★200 in four days, ★200
 ## within eight, ★300 with the divine set within sixteen; in its guild from Lv.100.
 func _pace() -> void:
-	# The pace of a plain week (the festivals' EXP would speed it up).
+	# The pace of a plain week (the festivals' EXP and the candies' would speed it up).
 	WorldEvents.festival_enabled = false
+	Candy.ai_on = false
+	WorldPlayers.reset_roster()
 	var start := _start()
 	var tested := 0
 	for i in _late():
@@ -121,6 +123,8 @@ func _pace() -> void:
 	check(tested >= 3, "late joiners checked for pace (%d)" % tested)
 	check(start > 0.0, "the opening is set")
 	WorldEvents.festival_enabled = true
+	Candy.ai_on = true
+	WorldPlayers.reset_roster()
 
 
 ## The world chat welcomes a newcomer once, the first time this game sees it log in, at

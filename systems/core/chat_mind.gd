@@ -488,7 +488,7 @@ static func price_text(key: String, name: String, t: float) -> String:
 			if int(lot.item.get("count", 1)) > 1:
 				what += " ×%d" % int(lot.item.count)
 			return "ตอนนี้ร้าน%s ขาย%s ถูกสุด %s ทอง" % [String(o.name), what, ChatFacts.thousands(int(lot.price))]
-		if kind == "potion" and ItemData.POTIONS.has(String(it.id)) and String(it.id) not in ["halloween", "hp_god"]:
+		if kind == "potion" and ItemData.POTIONS.has(String(it.id)) and String(it.id) not in ["halloween", "hp_god", Candy.ID]:
 			return "%s ร้านค้าในหมู่บ้านขาย %s ทอง ร้านผู้เล่นตอนนี้ไม่มี" % [name, ChatFacts.thousands(int(ItemData.POTIONS[String(it.id)].price))]
 	return "ตอนนี้ไม่เห็นร้านไหนขาย%sเลย ลองถามในแชทโลกดู" % name
 

@@ -91,6 +91,9 @@ const BULK := {"purple": [3, 40], "pink": [2, 30], "chaos": [2, 25], "feather": 
 const ISLE_STARS := 300
 ## How often a jewel lot is Christmas's goods while the festival runs.
 const FESTIVE_SHARE := 0.15
+## The potion stalls with a lot of their spare candies (Candy) and its sizes.
+const CANDY_SHARE := 0.6
+const CANDY_COUNTS: Array[int] = [3, 5, 10, 20]
 const ISLE_SHARE := 0.08
 const ISLE_GOODS := [["dragon_chest", 0.7], ["dragon_fragment", 0.25], ["sky_dragon_egg", 0.05]]
 const FLAG := "stall|"
@@ -419,6 +422,16 @@ static func _make_lots(key: String, spec: String, level: int, stars: int, cls: S
 		var count: int = [10, 20, 30, 50][rng.randi() % 4]
 		var item := ItemData.potion(id, count)
 		out.append({"item": item, "price": maxi(1, int(round(float(ItemData.POTIONS[id].price) * POTION_DISCOUNT * count)))})
+	# ลูกกวาด (Candy): every map drops it and a keeper finds more than it eats, so from
+	# Candy.FROM a share of the stalls sell their spares (a roll of its own, so the other
+	# lots stay as they were).
+	# It takes the place of the stall's last potion lot (a stall keeps its six lots).
+	if int(_window_at(key)) >= Candy.FROM and int(kind.potions) > 0:
+		var crng := RandomNumberGenerator.new()
+		crng.seed = hash("candy|%s" % key)
+		if crng.randf() < CANDY_SHARE:
+			var count: int = CANDY_COUNTS[crng.randi() % CANDY_COUNTS.size()]
+			out[out.size() - 1] = {"item": Candy.item(count), "price": maxi(1, int(round(float(ItemData.POTIONS[Candy.ID].price) * POTION_DISCOUNT * count)))}
 	var jewels := jewels_for(level, stars)
 	var biggest := gem_cap(level, stars)
 	var festive := Christmas.START <= int(_window_at(key)) and int(_window_at(key)) < Christmas.END

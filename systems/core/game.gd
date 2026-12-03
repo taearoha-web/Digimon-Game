@@ -1962,7 +1962,7 @@ func add_exp(amount: int) -> void:
 	# Halloween potion multiplies on top of it, and so does a Santa box's EXP boost (SantaBox).
 	# The guild league Castle King's (ราชันปราสาท) members earn GuildLeague.EXP_BONUS more for a week,
 	# and the guild hall's blessing (GuildHallData) adds its share for half an hour after a rest.
-	amount = int(round(float(amount) * WorldEvents.exp_multiplier(WorldPresence.clock()) * exp_boost_mult() * SantaBox.exp_mult() * GuildLeague.exp_mult() * GuildHallData.exp_mult()))
+	amount = int(round(float(amount) * WorldEvents.exp_multiplier(WorldPresence.clock()) * exp_boost_mult() * SantaBox.exp_mult() * Candy.exp_mult() * GuildLeague.exp_mult() * GuildHallData.exp_mult()))
 	if profile["level"] >= MAX_LEVEL:
 		_add_paragon_exp(amount)
 		return
@@ -3622,6 +3622,8 @@ func use_potion_at(index: int) -> String:
 		return ""
 	var def: Dictionary = ItemData.POTIONS[item.id]
 	if def.has("exp_boost") and drink_exp_potion() == 0:
+		return ""
+	if def.has("candy") and not Candy.eat():
 		return ""
 	var stats := stats_now()
 	if def.has("hp"):

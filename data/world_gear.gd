@@ -906,6 +906,8 @@ class Sim:
 	## EXP or pauses change): the next week to read and the work read up to.
 	var sb: Array = []
 	var sb_week := -2
+	## The work at Candy.FROM (read once; -1: not yet).
+	var cd_work := -1.0
 	var sb_cover := -INF
 	## The played minute the last box read ends at, and what the work was read with.
 	var last_t1 := -INF
@@ -917,6 +919,9 @@ class Sim:
 	## and the pieces of its class they dropped (worn or spare).
 	var drng := RandomNumberGenerator.new()
 	var isle_kills := 0.0
+	## The isle kills weighed by the item finds' multiplier they were made under (Santa
+	## boxes, candies): what the Dragon God's drop rates apply to.
+	var isle_luck := 0.0
 	## Isle kills of the stretch it reached ★300 in, rolled with the next stretch.
 	var isle_carry := 0.0
 	var dragon_weapons := 0
@@ -978,6 +983,7 @@ static func _extend(i: int, sim: Sim) -> void:
 		sim.last_t1 = -INF
 		sim.sb_i = 0
 		sim.sb_w0 = -INF
+		sim.cd_work = -1.0
 
 
 static func _new_sim(i: int) -> Sim:
@@ -1435,10 +1441,25 @@ static func festival_kill_share(i: int, w0: float, w1: float, sim: Sim = null) -
 ## same kills: 1/N of them for that work), the item drops' multiplier (1 + the share under
 ## an item boost times N-1), the jewels' and materials' (the same for a jewel boost)].
 ## [1, 1, 1] without one. The hours are read as work (WorldPlayers.work_at at their real
-## start and end) once an extension, week by week as far as the stretch needs.
+## start and end) once an extension, week by week as far as the stretch needs. The
+## candies (Candy) multiply on top from their start.
 static func santa_shares(i: int, sim: Sim, w0: float, w1: float) -> Array:
-	if w1 <= w0 or not WeeklyCollect.on(maxf(float(WeeklyCollect.START), WorldPlayers.joined_at(i))):
+	if w1 <= w0:
 		return [1.0, 1.0, 1.0]
+	var out := _box_shares(i, sim, w0, w1) if WeeklyCollect.on(maxf(float(WeeklyCollect.START), WorldPlayers.joined_at(i))) else [1.0, 1.0, 1.0]
+	# The candies (Candy): from their start every minute played runs under one, EXP x2 on
+	# the same kills (half the kills for that work) and every find x Candy.DROP.
+	if sim.cd_work < 0.0:
+		sim.cd_work = WorldPlayers.work_at(i, float(Candy.FROM))
+	var cf := clampf((w1 - maxf(w0, sim.cd_work)) / (w1 - w0), 0.0, 1.0) if Candy.ai_on else 0.0
+	if cf > 0.0:
+		out[0] = float(out[0]) * (1.0 - cf * (1.0 - 1.0 / Candy.EXP))
+		out[1] = float(out[1]) * (1.0 + cf * (Candy.DROP - 1.0))
+		out[2] = float(out[2]) * (1.0 + cf * (Candy.DROP - 1.0))
+	return out
+
+
+static func _box_shares(i: int, sim: Sim, w0: float, w1: float) -> Array:
 	if sim.sb_week == -2:
 		sim.sb_week = WeeklyCollect.week_of(maxf(float(WeeklyCollect.START), WorldPlayers.joined_at(i)))
 	# Read the weeks whose boxes can reach this stretch (a week's boxes start inside it).
@@ -1503,11 +1524,12 @@ static func _isle_drops(sim: Sim, at: float, isle_kills: float, gm := 1.0) -> fl
 	var worn: Dictionary = live.worn
 	var rng := sim.drng
 	sim.isle_kills += isle_kills
+	sim.isle_luck += isle_kills * gm
 	# มังกรฟ้าเทพ's egg (SkyIsleLoot.EGG_DROP a kill, the isle only), as a player finds it;
 	# its own roll, so the isle's other drops come as they always did.
 	var egg_rng := RandomNumberGenerator.new()
 	egg_rng.seed = hash("sky_egg|%d|%.4f" % [sim.drng.seed, sim.isle_kills])
-	sim.mats[EGG_SLOT] += _count(egg_rng, isle_kills * SkyIsleLoot.EGG_DROP)
+	sim.mats[EGG_SLOT] += _count(egg_rng, isle_kills * gm * SkyIsleLoot.EGG_DROP)
 	for n in _count(rng, isle_kills * gm * DRAGON_WEAPON_DROP):
 		sim.dragon_weapons += 1
 		var had: Array = worn.get("weapon", ["", 0])
