@@ -29,18 +29,18 @@ const MOUNTS := {
 		"mat": "wolf_fang", "drop": 0.01, "chaos": 5, "chance": 1.0, "bonus": {"hp": 0.01},
 		"desc": "หมาป่าขนฟูลายสายฟ้า วิ่งไวดุจสายลม"},
 	"glow_stag": {"name": "กวางเรืองแสง", "speed": 0.35, "color": Color("7fe7d8"),
-		"mat": "stag_antler", "drop": 0.0075, "chaos": 8, "chance": 0.60, "bonus": {"hp": 0.02, "def": 0.01},
+		"mat": "stag_antler", "drop": 0.0075, "chaos": 8, "chance": 0.75, "bonus": {"hp": 0.02, "def": 0.01},
 		"desc": "กวางขาวนวล เขาเรืองแสงสีฟ้าในยามค่ำคืน"},
 	"griffin": {"name": "กริฟฟิน", "speed": 0.40, "color": Color("e8b24a"),
-		"mat": "griffin_plume", "drop": 0.005, "chaos": 10, "chance": 0.35, "bonus": {"hp": 0.03, "atk": 0.01},
+		"mat": "griffin_plume", "drop": 0.005, "chaos": 10, "chance": 0.50, "bonus": {"hp": 0.03, "atk": 0.01},
 		"desc": "ครึ่งพญาอินทรีครึ่งสิงโต กระพือปีกพาทะยาน"},
 	"fire_drake": {"name": "มังกรน้อยเพลิง", "speed": 0.50, "color": Color("ff6a3d"),
-		"mat": "drake_scale", "drop": 0.001, "chaos": 15, "chance": 0.10, "bonus": {"hp": 0.05, "atk": 0.02, "crit": 0.01},
+		"mat": "drake_scale", "drop": 0.005, "chaos": 15, "chance": 0.30, "bonus": {"hp": 0.05, "atk": 0.02, "crit": 0.01},
 		"desc": "มังกรน้อยขี้เล่น หางมีเปลวไฟลุกโชน"},
 	# เกาะลอยฟ้าเทพมังกร only: its egg (SkyIsleLoot.EGG) drops there alone (drop 0 here: not
 	# part of the every-field material roll, Zone.mount_mat_drops).
 	"sky_dragon": {"name": "มังกรฟ้าเทพ", "speed": 0.65, "color": Color("3fd6b4"),
-		"mat": "sky_dragon_egg", "drop": 0.0, "chaos": 20, "chance": 0.05, "bonus": {"hp": 0.08, "atk": 0.04, "def": 0.02, "crit": 0.02},
+		"mat": "sky_dragon_egg", "drop": 0.0, "chaos": 20, "chance": 0.20, "bonus": {"hp": 0.08, "atk": 0.04, "def": 0.02, "crit": 0.02},
 		"desc": "มังกรฟ้าเกล็ดหยกแผงคอทอง เหินเมฆพาทะยาน (ไข่จากเกาะลอยฟ้าเทพมังกร)"},
 }
 ## The mounts whose material every hunting field drops (Zone.mount_mat_drops), easiest

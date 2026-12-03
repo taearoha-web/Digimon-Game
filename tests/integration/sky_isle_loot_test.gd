@@ -1,6 +1,6 @@
 extends Node3D
 ## เกาะลอยฟ้าเทพมังกร's collectibles (SkyIsleLoot): the owner's four rates per kill of any
-## monster (weapon 0.5%, 300★ wings 0.1%, costume fragment 0.1%, egg 0.1%) measured over
+## monster (weapon 0.5%, 300★ wings 0.1%, costume fragment 0.1%, egg 0.5%) measured over
 ## many seeded kills, the same for elites, with any fortune and with the festival on or
 ## off; never a Lv.100 pair of wings; everything else of the Poseidon table still drops;
 ## treasure chests (their drop, their published odds, opening one or a stack, a full bag
@@ -112,7 +112,7 @@ func _near(count: int, n: int, chance: float) -> bool:
 
 func _items() -> void:
 	check(is_equal_approx(SkyIsleLoot.WEAPON_DROP, 0.005) and is_equal_approx(SkyIsleLoot.WING_DROP, 0.001)
-		and is_equal_approx(SkyIsleLoot.FRAGMENT_DROP, 0.001) and is_equal_approx(SkyIsleLoot.EGG_DROP, 0.001), "the owner's four rates: 0.5% / 0.1% / 0.1% / 0.1%")
+		and is_equal_approx(SkyIsleLoot.FRAGMENT_DROP, 0.001) and is_equal_approx(SkyIsleLoot.EGG_DROP, 0.005), "the owner's four rates: 0.5% / 0.1% / 0.1% / 0.5%")
 	check(SkyIsleLoot.COSTUME_FRAGMENTS == 50, "50 fragments make the costume")
 	for id in [SkyIsleLoot.CHEST, SkyIsleLoot.FRAGMENT, SkyIsleLoot.EGG]:
 		var item := ItemData.jewel(id)
@@ -136,7 +136,7 @@ func _rates() -> void:
 	check(_near(c.weapon, KILLS, SkyIsleLoot.WEAPON_DROP), "weapon 0.5%% a kill (%d of %d)" % [c.weapon, KILLS])
 	check(_near(c.wings, KILLS, SkyIsleLoot.WING_DROP), "300★ wings 0.1%% a kill (%d)" % c.wings)
 	check(_near(c.fragment, KILLS, SkyIsleLoot.FRAGMENT_DROP), "fragment 0.1%% a kill (%d)" % c.fragment)
-	check(_near(c.egg, KILLS, SkyIsleLoot.EGG_DROP), "egg 0.1%% a kill (%d)" % c.egg)
+	check(_near(c.egg, KILLS, SkyIsleLoot.EGG_DROP), "egg 0.5%% a kill (%d)" % c.egg)
 	check(c.other_wings == 0, "no Lv.100 wings ever (%d)" % c.other_wings)
 	check(_near(c.chest, KILLS, SkyIsleLoot.CHEST_NORMAL), "a treasure chest 1%% a kill (%d)" % c.chest)
 	# The Poseidon table is still there at its own rates.
@@ -375,12 +375,12 @@ func _egg_and_mount() -> void:
 	give(SkyIsleLoot.EGG, 1)
 	give("chaos", int(info.chaos))
 	check(MountData.cost(SkyIsleLoot.MOUNT, 1) == {"mat": 1, "chaos": int(info.chaos)}, "Lv.1 takes one egg")
-	check(is_equal_approx(MountData.chance(SkyIsleLoot.MOUNT), 0.05), "every craft and level-up step succeeds 5%")
-	check(Game.craft_mount(SkyIsleLoot.MOUNT, 0.05) == "fail" and Game.mount_level(SkyIsleLoot.MOUNT) == 0, "a roll of 5% or more fails")
+	check(is_equal_approx(MountData.chance(SkyIsleLoot.MOUNT), 0.20), "every craft and level-up step succeeds 20%")
+	check(Game.craft_mount(SkyIsleLoot.MOUNT, 0.20) == "fail" and Game.mount_level(SkyIsleLoot.MOUNT) == 0, "a roll of 20% or more fails")
 	check(Game.jewel_count(SkyIsleLoot.EGG) == 0, "a failed hatch uses the egg up")
 	give(SkyIsleLoot.EGG, 1)
 	give("chaos", int(info.chaos))
-	check(Game.craft_mount(SkyIsleLoot.MOUNT, 0.049) == "ok", "a roll under 5% hatches the dragon")
+	check(Game.craft_mount(SkyIsleLoot.MOUNT, 0.199) == "ok", "a roll under 20% hatches the dragon")
 	check(Game.mount_level(SkyIsleLoot.MOUNT) == 1 and Game.active_mount() == SkyIsleLoot.MOUNT, "มังกรฟ้าเทพ Lv.1, the active mount")
 	check(Game.jewel_count(SkyIsleLoot.EGG) == 0 and Game.jewel_count("chaos") == 0, "the egg and the chaos jewels are used up")
 	check(Game.owned_mounts() == [SkyIsleLoot.MOUNT], "it is among the owned mounts")
@@ -560,7 +560,7 @@ func _menu() -> void:
 		check(title != null and title.text.contains("มังกรฟ้าเทพ") and title.text.contains("Lv.0/5"), "its card names it (%s)" % (title.text if title else ""))
 		check((card.find_child("MatIcon", true, false) as TextureRect).texture == ItemLook.icon(ItemData.jewel(SkyIsleLoot.EGG)), "with the egg's icon")
 		var cost := card.find_child("Cost", true, false) as Label
-		check(cost != null and cost.text.contains("ไข่มังกรฟ้าเทพ ") and cost.text.contains("/1 ·") and cost.text.contains("5%"), "and what the hatch takes, at 5% (%s)" % (cost.text if cost else ""))
+		check(cost != null and cost.text.contains("ไข่มังกรฟ้าเทพ ") and cost.text.contains("/1 ·") and cost.text.contains("20%"), "and what the hatch takes, at 20%% (%s)" % (cost.text if cost else ""))
 	# The reward shop lists it under costumes, paid in fragments.
 	menu.queue_free()
 	await settle()

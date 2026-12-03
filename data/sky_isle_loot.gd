@@ -19,7 +19,7 @@ extends RefCounted
 const WEAPON_DROP := 0.005
 const WING_DROP := 0.001
 const FRAGMENT_DROP := 0.001
-const EGG_DROP := 0.001
+const EGG_DROP := 0.005
 ## ItemData.JEWELS ids of the isle's stackable drops.
 const FRAGMENT := "dragon_fragment"
 const EGG := "sky_dragon_egg"

@@ -57,7 +57,7 @@ func clear(id: String) -> void:
 
 
 const MATS := {"thunder_wolf": "wolf_fang", "glow_stag": "stag_antler", "griffin": "griffin_plume", "fire_drake": "drake_scale"}
-const DROPS := {"thunder_wolf": 0.01, "glow_stag": 0.0075, "griffin": 0.005, "fire_drake": 0.001}
+const DROPS := {"thunder_wolf": 0.01, "glow_stag": 0.0075, "griffin": 0.005, "fire_drake": 0.005}
 const CHAOS := {"thunder_wolf": 5, "glow_stag": 8, "griffin": 10, "fire_drake": 15}
 
 
@@ -176,10 +176,10 @@ func _craft() -> void:
 	_odds()
 
 
-const CHANCE := {"thunder_wolf": 1.0, "glow_stag": 0.60, "griffin": 0.35, "fire_drake": 0.10}
+const CHANCE := {"thunder_wolf": 1.0, "glow_stag": 0.75, "griffin": 0.50, "fire_drake": 0.30}
 
 
-## Success chances: the wolf always, the stag 60%, the griffin 35%, the drake 10%, for
+## Success chances: the wolf always, the stag 75%, the griffin 50%, the drake 30%, for
 ## the craft and every level-up; a miss uses up the step's costs and keeps the level.
 func _odds() -> void:
 	for id in MountData.ORDER:
@@ -201,13 +201,13 @@ func _odds() -> void:
 	clear("chaos")
 	give("drake_scale", 1)
 	give("chaos", 15)
-	check(Game.craft_mount("fire_drake", 0.10) == "fail", "a roll of 0.10 misses the drake's 10%")
+	check(Game.craft_mount("fire_drake", 0.30) == "fail", "a roll of 0.30 misses the drake's 30%")
 	check(Game.mount_level("fire_drake") == 0 and not Game.owns_mount("fire_drake"), "a failed craft gives no drake")
 	check(Game.mount_mats("fire_drake") == 0 and Game.jewel_count("chaos") == 0, "a failed craft uses up the scale and 15 chaos")
 	check(Game.active_mount() == "thunder_wolf", "a failed craft keeps the active mount")
 	give("drake_scale", 1)
 	give("chaos", 15)
-	check(Game.craft_mount("fire_drake", 0.099) == "ok" and Game.mount_level("fire_drake") == 1, "a roll under 0.10 crafts the drake")
+	check(Game.craft_mount("fire_drake", 0.299) == "ok" and Game.mount_level("fire_drake") == 1, "a roll under 0.30 crafts the drake")
 	# A failed level-up keeps the level and spends that level's costs.
 	give("drake_scale", 2)
 	give("chaos", 30)
@@ -217,16 +217,16 @@ func _odds() -> void:
 	# Stag and griffin edges.
 	give("stag_antler", 1)
 	give("chaos", 8)
-	check(Game.craft_mount("glow_stag", 0.60) == "fail" and Game.mount_level("glow_stag") == 0, "the stag misses at 0.60")
+	check(Game.craft_mount("glow_stag", 0.75) == "fail" and Game.mount_level("glow_stag") == 0, "the stag misses at 0.75")
 	give("stag_antler", 1)
 	give("chaos", 8)
-	check(Game.craft_mount("glow_stag", 0.59) == "ok" and Game.mount_level("glow_stag") == 1, "the stag succeeds under 0.60")
+	check(Game.craft_mount("glow_stag", 0.74) == "ok" and Game.mount_level("glow_stag") == 1, "the stag succeeds under 0.75")
 	give("griffin_plume", 1)
 	give("chaos", 10)
-	check(Game.craft_mount("griffin", 0.35) == "fail" and Game.mount_level("griffin") == 0, "the griffin misses at 0.35")
+	check(Game.craft_mount("griffin", 0.50) == "fail" and Game.mount_level("griffin") == 0, "the griffin misses at 0.50")
 	give("griffin_plume", 1)
 	give("chaos", 10)
-	check(Game.craft_mount("griffin", 0.34) == "ok" and Game.mount_level("griffin") == 1, "the griffin succeeds under 0.35")
+	check(Game.craft_mount("griffin", 0.49) == "ok" and Game.mount_level("griffin") == 1, "the griffin succeeds under 0.50")
 	# Real rolls: the drake's rate sits near 10% over many tries.
 	var wins := 0
 	var tries := 2000
@@ -237,7 +237,7 @@ func _odds() -> void:
 		give("chaos", 15)
 		if Game.craft_mount("fire_drake") == "ok":
 			wins += 1
-	check(absf(float(wins) / tries - 0.10) < 0.03, "the drake's real rate is about 10%% (%d / %d)" % [wins, tries])
+	check(absf(float(wins) / tries - 0.30) < 0.04, "the drake's real rate is about 30%% (%d / %d)" % [wins, tries])
 	Game.rng.randomize()
 	clear("drake_scale")
 	clear("chaos")
@@ -612,7 +612,7 @@ func _menu() -> void:
 	menu._rebuild()
 	await settle()
 	var drake_btn := _card(menu, "fire_drake").find_child("Craft", true, false) as Button
-	check(drake_btn != null and not drake_btn.disabled and drake_btn.text == "สร้าง (10%)", "the drake craft is open, 10%")
+	check(drake_btn != null and not drake_btn.disabled and drake_btn.text == "สร้าง (30%)", "the drake craft is open, 30%")
 	drake_btn.pressed.emit()
 	await settle()
 	check(Game.mount_level("fire_drake") == 0 and Game.mount_mats("fire_drake") == 0, "the failed menu craft used the scale, no drake")
@@ -623,7 +623,7 @@ func _menu() -> void:
 	Game.rng.seed = 1
 	while true:
 		var probe := Game.rng.seed
-		if Game.rng.randf() < 0.60:
+		if Game.rng.randf() < 0.75:
 			Game.rng.seed = probe
 			break
 		Game.rng.seed = probe + 1
