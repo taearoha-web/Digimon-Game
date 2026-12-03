@@ -2,7 +2,7 @@ extends Node3D
 ## กล่องซานต้า (SantaBox), headless:
 ## - the exchange: the weekly collection's "santa" option takes 2 common, 1 rare and 1
 ##   precious piece of this week's theme for one Santa box (the same at every band), 3 a week;
-## - opening: one of EXP / item drop / jewel drop (1/3 each) x3 or x5 (50/50) over many
+## - opening: all three of EXP / item drop / jewel drop at once, x3 or x5 (50/50) over many
 ##   rolls, every pair seen through the real open(); a second box while one runs is
 ##   refused (kept) with the time left; one hour of real time, then gone; it saves and
 ##   loads back with the hero;
@@ -64,6 +64,7 @@ func _ready() -> void:
 	_item()
 	_exchange()
 	_rolls()
+	_refund()
 	_open()
 	_save()
 	_exp()
@@ -83,7 +84,7 @@ func _item() -> void:
 	check(ItemLook.icon(box) != null, "it has its own icon")
 	check(ItemData.sell_price(SantaBox.item()) > 0, "it sells")
 	var help := SantaBox.help(SantaBox.ID)
-	check(help.contains("x3") and help.contains("x5") and help.contains("1 ชั่วโมง") and help.contains("1 ใน 3 อย่าง") and help.contains("95%"), "the bag's help states the rules: " + help)
+	check(help.contains("x3") and help.contains("x5") and help.contains("1 ชั่วโมง") and help.contains("ครบทั้ง 3 อย่าง") and help.contains("x10 โอกาส 10%") and help.contains("95%"), "the bag's help states the rules: " + help)
 	check(SantaBox.help("xm_gift") == "", "no help for other items")
 	Game.add_item(SantaBox.item(1))
 	Game.add_item(SantaBox.item(1))
@@ -122,27 +123,51 @@ func _exchange() -> void:
 	check(WeeklyCollect.help(WeeklyCollect.piece_id(th, 0)).contains("กล่องซานต้า"), "the pieces' help names the box")
 
 
+## Boxes opened when a box gave one boost come back once: the week's exchanged boxes less
+## those held (bag and storage), at least the one running (that old boost ends); a new
+## hero gets nothing, and it never runs twice.
+func _refund() -> void:
+	_hero(60)
+	check(SantaBox.refund_old() == 0 and Game.jewel_count(SantaBox.ID) == 0, "a new hero has nothing given back")
+	Game.profile.flags.erase(SantaBox.REFUND_FLAG)
+	Game.profile[WeeklyCollect.KEY] = {"week": SantaBox.REFUND_WEEK, "pts": 0, "got": [0, 0, 0, 0, 0], "ex": {WeeklyCollect.SANTA: 3}}
+	Game.add_item(SantaBox.item(1))
+	Game.profile.flags[SantaBox.UNTIL] = int(WorldPresence.clock()) + 1200
+	Game.profile.flags[SantaBox.KIND] = 1
+	Game.profile.flags[SantaBox.MULT] = 5
+	check(SantaBox.refund_old() == 2 and Game.jewel_count(SantaBox.ID) == 3, "3 exchanged, 1 still held: 2 given back (%d in the bag)" % Game.jewel_count(SantaBox.ID))
+	check(SantaBox.kind() == "" and SantaBox.left() == 0.0, "the old one-kind boost is ended")
+	check(SantaBox.refund_old() == 0 and Game.jewel_count(SantaBox.ID) == 3, "and only once")
+	Game.profile.flags.erase(SantaBox.REFUND_FLAG)
+	Game.profile[WeeklyCollect.KEY] = {"week": SantaBox.REFUND_WEEK + 1, "pts": 0, "got": [0, 0, 0, 0, 0], "ex": {}}
+	Game.profile.flags[SantaBox.UNTIL] = int(WorldPresence.clock()) - 60
+	Game.profile.flags[SantaBox.KIND] = 0
+	Game.profile.flags[SantaBox.MULT] = 3
+	check(SantaBox.refund_old() == 1 and Game.jewel_count(SantaBox.ID) == 4, "an old box opened, its week gone: that one comes back")
+	var r := SantaBox.open()
+	check(bool(r.ok) and String(r.kind) == "all" and SantaBox.exp_mult() > 1.0 and SantaBox.mult_of("gear") > 1.0 and SantaBox.mult_of("jewel") > 1.0, "opened again: all three boosts (%s)" % r.text)
+	Game.profile.flags.erase(SantaBox.UNTIL)
+
+
 func _rolls() -> void:
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 2412
-	var kinds := [0, 0, 0]
-	var mults := {3: 0, 5: 0}
+	var all := 0
+	var mults := {3: 0, 5: 0, 10: 0}
 	var n := 30000
 	for i in n:
 		var r := SantaBox.roll(rng)
-		kinds[int(r[0])] += 1
+		all += 1 if int(r[0]) == SantaBox.ALL else 0
 		mults[int(r[1])] += 1
-	for k in 3:
-		var share := float(kinds[k]) / n
-		check(absf(share - 1.0 / 3.0) < 0.015, "%s about 1/3 (%.3f)" % [SantaBox.KINDS[k], share])
-	check(mults.size() == 2 and absf(float(mults[3]) / n - 0.5) < 0.015, "x3 / x5 half and half (%d / %d)" % [mults[3], mults[5]])
+	check(all == n, "every box gives all three boosts, EXP, items and jewels (%d of %d)" % [all, n])
+	check(mults.size() == 3 and absf(float(mults[10]) / n - 0.10) < 0.01 and absf(float(mults[3]) / n - 0.45) < 0.015 and absf(float(mults[5]) / n - 0.45) < 0.015, "x3 45%%, x5 45%%, x10 10%% (%d / %d / %d)" % [mults[3], mults[5], mults[10]])
 
 
 func _open() -> void:
 	var t := thai(2026, 11, 26, 13)
 	pin(t)
 	_hero(60)
-	# The real open(), many times (each an hour apart): every kind and N turns up.
+	# The real open(), many times (each an hour apart): all three boosts every time, every N turns up.
 	var seen := {}
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 99
@@ -155,9 +180,8 @@ func _open() -> void:
 		seen["%s%d" % [r.kind, int(r.mult)]] = true
 		counts[String(r.kind)] = int(counts.get(String(r.kind), 0)) + 1
 		pin(t + float(i + 1) * 3601.0)
-	check(seen.size() == 6, "every kind x3 and x5 seen (%s)" % str(seen.keys()))
-	for k in counts:
-		check(int(counts[k]) > 160 and int(counts[k]) < 240, "%s about a third of 600 opens (%d)" % [k, int(counts[k])])
+	check(seen.size() == 3 and seen.has("all3") and seen.has("all5") and seen.has("all10"), "every box all three boosts, x3, x5 and x10 seen (%s)" % str(seen.keys()))
+	check(int(counts.get("all", 0)) == 600, "all 600 opens give all three (%d)" % int(counts.get("all", 0)))
 	check(Game.jewel_count(SantaBox.ID) == 0, "each open takes one box")
 	# Refused while one runs.
 	t = thai(2026, 11, 27, 20)
@@ -171,6 +195,8 @@ func _open() -> void:
 	var first := SantaBox.open()
 	check(bool(first.ok) and String(first.text).begins_with("เปิดกล่องซานต้า ได้ ") and String(first.text).ends_with("นาน 1 ชั่วโมง!"), "the opening message: " + String(first.text))
 	check(SantaBox.kind() == String(first.kind) and SantaBox.mult() == int(first.mult) and Game.jewel_count(SantaBox.ID) == 1, "the boost runs, one box used")
+	check(SantaBox.kind() == "all" and SantaBox.exp_mult() == float(first.mult) and SantaBox.mult_of("gear") == float(first.mult) and SantaBox.mult_of("jewel") == float(first.mult), "one box: EXP, item drops and jewel drops all x%d" % int(first.mult))
+	check(String(first.text).contains(SantaBox.ALL_NAME), "its line names all three (%s)" % first.text)
 	check(SantaBox.text().begins_with("กล่องซานต้า: %s x%d เหลือ 60 นาที" % [SantaBox.kind_name(SantaBox.kind()), SantaBox.mult()]), "HUD line: " + SantaBox.text())
 	pin(t + 18 * 60)
 	var second := SantaBox.open()
@@ -557,7 +583,7 @@ func _ai() -> void:
 	check(order_ok, "one at a time, an hour each, opened when got or when the last ran out")
 	check(play_ok, "every boosted hour is an hour of its own play (online, the box running)")
 	check(spent_ok, "it never spends pieces it has not found")
-	check(kinds.size() == 3 and mults.size() == 2, "every kind and both N come up (%s, %s)" % [kinds.keys(), mults.keys()])
+	check(kinds.keys() == [SantaBox.ALL] and mults.size() == 3, "every box all three boosts, x3, x5 and x10 come up (%s, %s)" % [kinds.keys(), mults.keys()])
 	# Deterministic: worked out again from nothing, the very same.
 	var saved := {}
 	for i in players.slice(0, 10):
@@ -578,11 +604,11 @@ func _ai() -> void:
 	for i in players:
 		for w in weeks:
 			for b in SantaBox.ai_plan(i, w):
-				var k := int(b.k)
-				var slot: Dictionary = [exp_box, gear_box, jewel_box][k]
-				if slot.is_empty() and float(SantaBox.ai_times(i, b).t1) < now:
-					slot.merge(b)
-					who[k] = i
+				for k in 3:
+					var slot: Dictionary = [exp_box, gear_box, jewel_box][k]
+					if SantaBox.covers(int(b.k), k) and slot.is_empty() and float(SantaBox.ai_times(i, b).t1) < now:
+						slot.merge(b)
+						who[k] = i
 	check(not exp_box.is_empty() and not gear_box.is_empty() and not jewel_box.is_empty(), "boxes of every kind to look at")
 	if not exp_box.is_empty():
 		var i := int(who[0])
@@ -604,7 +630,7 @@ func _ai() -> void:
 		# The gear simulation reads a 1/N share of the kills for that boosted work.
 		var sim := WorldGear._new_sim(i)
 		var sh := WorldGear.santa_shares(i, sim, WorldPlayers.work_at(i, a), WorldPlayers.work_at(i, z))
-		check(absf(float(sh[0]) - 1.0 / float(exp_box.m)) < 0.02 and is_equal_approx(float(sh[1]), 1.0) and is_equal_approx(float(sh[2]), 1.0), "the forge sim: the EXP hour's kills as many as ever (share %s)" % [sh])
+		check(absf(float(sh[0]) - 1.0 / float(exp_box.m)) < 0.02 and absf(float(sh[1]) - float(exp_box.m)) < 0.02 and absf(float(sh[2]) - float(exp_box.m)) < 0.02, "the forge sim: the hour's kills as many as ever (share 1/N), its items and jewels x N (%s)" % [sh])
 	if not gear_box.is_empty():
 		var i := int(who[1])
 		var a := float(gear_box.t0)
@@ -616,7 +642,7 @@ func _ai() -> void:
 		var wa := WorldPlayers.work_at(i, a)
 		var wz := WorldPlayers.work_at(i, z)
 		var sh := WorldGear.santa_shares(i, sim, wa, wz)
-		check(absf(float(sh[1]) - float(gear_box.m)) < 0.02 and is_equal_approx(float(sh[0]), 1.0) and is_equal_approx(float(sh[2]), 1.0), "the forge sim: its item finds x N in that hour (%s)" % [sh])
+		check(absf(float(sh[1]) - float(gear_box.m)) < 0.02, "the forge sim: its item finds x N in that hour (%s)" % [sh])
 		var half := WorldGear.santa_shares(i, sim, wa - (wz - wa), wz)
 		check(absf(float(half[1]) - (1.0 + (float(gear_box.m) - 1.0) * 0.5)) < 0.05, "half a stretch boosted: half the extra (%s)" % [half])
 		var before := WorldGear.santa_shares(i, sim, wa - 50.0, wa - 1.0)
@@ -625,7 +651,7 @@ func _ai() -> void:
 		var i := int(who[2])
 		var sim := WorldGear._new_sim(i)
 		var sh := WorldGear.santa_shares(i, sim, WorldPlayers.work_at(i, float(jewel_box.t0)), WorldPlayers.work_at(i, float(jewel_box.t1)))
-		check(absf(float(sh[2]) - float(jewel_box.m)) < 0.02 and is_equal_approx(float(sh[1]), 1.0), "the forge sim: its jewels and materials x N in that hour (%s)" % [sh])
+		check(absf(float(sh[2]) - float(jewel_box.m)) < 0.02, "the forge sim: its jewels and materials x N in that hour (%s)" % [sh])
 	# The world gear is the same however it is read, with the boxes in it.
 	var i0 := int(who.get(2, players[0]))
 	WorldGear.clear()
@@ -646,7 +672,7 @@ func _ai() -> void:
 				if WorldPlayers.session_at(i, mid).is_empty():
 					continue
 				var line := SantaBox.chat_line({"index": i}, 3, mid)
-				if line != "" and (line.contains(SantaBox.KIND_NAMES[int(b.k)]) or line.contains(SantaBox.NAME)):
+				if line != "" and (line.contains(SantaBox.kind_name(SantaBox._kind_of(int(b.k)))) or line.contains(SantaBox.NAME)):
 					said += 1
 				quiet = quiet and (SantaBox.chat_line({"index": i}, 3, float(b.t1) + 1.0) == "" or not SantaBox.ai_running(i, float(b.t1) + 1.0).is_empty())
 	print("santa chat lines: %d" % said)

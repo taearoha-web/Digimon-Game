@@ -396,7 +396,7 @@ static func _pace(i: int, w: float, u: float) -> Dictionary:
 	var added := false
 	while int(pt.week) >= 0 and int(pt.week) <= last and (_pace_at(pt, float(pt.cover), true) < w or _pace_at(pt, float(pt.cover), false) < u):
 		for b in SantaBox.ai_plan(i, int(pt.week)):
-			if int(b.k) == 0:
+			if SantaBox.covers(int(b.k), 0):
 				pt.spans.append([float(b.p0), float(b.p1), float(b.m)])
 				added = true
 		pt.cover = WorldPlayers.played_minutes(i, WeeklyCollect.week_end(int(pt.week)), false)
@@ -901,7 +901,7 @@ class Sim:
 	## extension running now ([] until read: festival_kill_share).
 	var items := {}
 	var fest: Array = []
-	## Its Santa boxes' hours (SantaBox.ai_plan) as work, [[w0, w1, kind index, N]] in order,
+	## Its Santa boxes' hours (SantaBox.ai_plan) as work, [[w0, w1, kind index (SantaBox.ALL: all three), N]] in order,
 	## read week by week as the stretches need them (santa_shares; read again once the party
 	## EXP or pauses change): the next week to read and the work read up to.
 	var sb: Array = []
@@ -1479,13 +1479,12 @@ static func santa_shares(i: int, sim: Sim, w0: float, w1: float) -> Array:
 			continue
 		var part := ov / span
 		var n := float(b[3])
-		match int(b[2]):
-			0:
-				kill -= part * (1.0 - 1.0 / n)
-			1:
-				gm += part * (n - 1.0)
-			2:
-				jm += part * (n - 1.0)
+		if SantaBox.covers(int(b[2]), 0):
+			kill -= part * (1.0 - 1.0 / n)
+		if SantaBox.covers(int(b[2]), 1):
+			gm += part * (n - 1.0)
+		if SantaBox.covers(int(b[2]), 2):
+			jm += part * (n - 1.0)
 	return [kill, gm, jm]
 
 

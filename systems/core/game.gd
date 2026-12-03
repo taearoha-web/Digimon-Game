@@ -239,6 +239,8 @@ func new_profile(class_id: StringName, hero_name: String, look := {}) -> void:
 	if not look.is_empty():
 		profile["look"] = FaceKit.hero_look(look)
 	has_profile = true
+	# A new hero has no old Santa boxes to be given back (SantaBox.refund_old).
+	(profile["flags"] as Dictionary)[SantaBox.REFUND_FLAG] = 1
 	var starter := ItemData.generate(1, class_id, rng, 0, "weapon")
 	starter["name"] = "%s ของมือใหม่" % ItemData.NAMES[starter.base][0]
 	profile["equip"]["weapon"] = starter
@@ -981,6 +983,8 @@ func load_game(from_slot := -1) -> bool:
 	slot = target
 	profile = _repair(raw)
 	has_profile = true
+	# Santa boxes opened when a box gave one boost are given back once (SantaBox.refund_old).
+	SantaBox.refund_old()
 	WorldPlayers.resume_all(WorldPresence.clock())
 	world_party.clear()
 	_party_members.clear()

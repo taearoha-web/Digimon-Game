@@ -2,8 +2,8 @@ class_name SantaBox
 extends RefCounted
 ## กล่องซานต้า (the Santa box): a stackable bag item (a jewel stack, ID) got from the weekly
 ## rare collection's exchange (WeeklyCollect option "santa"). Opened from the bag (open),
-## it rolls one boost for TIME seconds of REAL time (it keeps running while the game is
-## closed, like the Halloween potion): its kind is one of KINDS, each 1/3 —
+## it gives ALL THREE boosts of KINDS at once for TIME seconds of REAL time (it keeps
+## running while the game is closed, like the Halloween potion) —
 ##   "exp"   EXP gained ×N (Game.add_exp, with the other multipliers),
 ##   "gear"  every ITEM drop of the hero's own kills ×N (gear): equipment of every table
 ##           (fields, ★ regions, the endgame maps, the sky isle, ดินแดนเทวาลัย's ★500 gear,
@@ -13,7 +13,7 @@ extends RefCounted
 ##   "jewel" every JEWEL / MATERIAL drop ×N (jewel): forge jewels, stat and special gems,
 ##           drills, feathers, set cores, แก่นเทวาลัย, Lotus Scales, the Dragon God
 ##           fragments, mount materials and the tower's shards
-## and N is ×3 or ×5 (MULTS, an even roll). A boosted chance never goes above CHANCE_CAP
+## all at the same N, ×3, ×5 or ×10 (MULTS at MULT_ODDS: the only roll of a box). A boosted chance never goes above CHANCE_CAP
 ## (and a chance already above it stays as it was). Drops that are sure (a boss's, the
 ## golden monster's, the world boss's guaranteed counts) cannot be raised by a chance, so
 ## a stackable sure drop has its COUNT ×N (count / stack: items under the item boost,
@@ -25,15 +25,21 @@ extends RefCounted
 ##
 ## The world players open theirs too (ai_plan: see "The world players" below).
 ##
-## The boost lives in Game.profile.flags (UNTIL: the unix time it ends, KIND: the index
-## into KINDS, MULT: N), so it saves with the hero and survives a reload.
+## The boost lives in Game.profile.flags (UNTIL: the unix time it ends, KIND: ALL (an
+## index into KINDS: a box opened before the boxes gave all three), MULT: N), so it saves
+## with the hero and survives a reload.
 
 const ID := "santa_box"
 const NAME := "กล่องซานต้า"
 const TIME := 3600
 const KINDS: Array[String] = ["exp", "gear", "jewel"]
 const KIND_NAMES: Array[String] = ["EXP", "ดรอปไอเท็ม", "ดรอปเพชร/อัญมณี"]
-const MULTS: Array[int] = [3, 5]
+const MULTS: Array[int] = [3, 5, 10]
+## The odds of each of MULTS (×10 one box in ten, ×3 and ×5 the rest half and half).
+const MULT_ODDS: Array[float] = [0.45, 0.45, 0.10]
+## The KIND of a box: every kind of KINDS at once.
+const ALL := 3
+const ALL_NAME := "EXP + ดรอปไอเท็ม + ดรอปเพชร/อัญมณี"
 ## A boosted drop chance never goes past this.
 const CHANCE_CAP := 0.95
 ## Each extra copy of a guaranteed equipment piece under an item boost (copies).
@@ -60,12 +66,23 @@ static func left() -> float:
 	return maxf(0.0, float((Game.profile.get("flags", {}) as Dictionary).get(UNTIL, 0)) - WorldPresence.clock())
 
 
-## The running boost's kind ("exp", "gear", "jewel"), "" when none runs.
+## The running boost's kind ("all", or "exp" / "gear" / "jewel" of an old box), "" when
+## none runs.
 static func kind() -> String:
 	if left() <= 0.0:
 		return ""
-	var k := int((Game.profile.flags as Dictionary).get(KIND, -1))
+	return _kind_of(int((Game.profile.flags as Dictionary).get(KIND, -1)))
+
+
+static func _kind_of(k: int) -> String:
+	if k == ALL:
+		return "all"
 	return KINDS[k] if k >= 0 and k < KINDS.size() else ""
+
+
+## Whether a box of kind index `k` (ALL or a KINDS index) boosts KINDS index `of`.
+static func covers(k: int, of: int) -> bool:
+	return k == ALL or k == of
 
 
 ## The running boost's N (1 when none runs).
@@ -78,7 +95,8 @@ static func mult() -> int:
 
 ## The multiplier of boost kind `k` now: N while a boost of that kind runs, else 1.
 static func mult_of(k: String) -> float:
-	return float(mult()) if kind() == k else 1.0
+	var now := kind()
+	return float(mult()) if now != "" and (now == "all" or now == k) else 1.0
 
 
 ## EXP gained ×N under an EXP boost (Game.add_exp).
@@ -140,6 +158,8 @@ static func copies(r: RandomNumberGenerator) -> int:
 
 
 static func kind_name(k: String) -> String:
+	if k == "all":
+		return ALL_NAME
 	var i := KINDS.find(k)
 	return KIND_NAMES[i] if i >= 0 else ""
 
@@ -159,9 +179,56 @@ static func text() -> String:
 
 # --- Opening a box -----------------------------------------------------------------------
 
-## One roll of a box: [kind index (1/3 each), N (×3 or ×5, 50/50)].
+## One roll of a box: [ALL (every kind, no roll), N (MULTS at MULT_ODDS)]. The first
+## draw (the kind's, when a box gave one) is still drawn, so the dice stay in step.
 static func roll(r: RandomNumberGenerator) -> Array:
-	return [r.randi() % KINDS.size(), MULTS[r.randi() % MULTS.size()]]
+	r.randi()
+	var f := r.randf()
+	for j in MULTS.size():
+		f -= MULT_ODDS[j]
+		if f < 0.0:
+			return [ALL, MULTS[j]]
+	return [ALL, MULTS[0]]
+
+
+## Boxes opened before a box gave all three boosts (one kind each, ×3 / ×5) are given
+## back once, to be opened again: the boxes this hero exchanged in the week they were
+## (WeeklyCollect's record of that week, REFUND_WEEK) less those still in the bag and
+## the storage, and
+## at least the one whose boost is on the hero (that old boost is ended). Kept from
+## running twice by REFUND_FLAG. Returns the boxes given back.
+const REFUND_FLAG := "sb_refund_all3"
+const REFUND_WEEK := 1
+
+
+static func refund_old() -> int:
+	if not Game.has_profile:
+		return 0
+	var flags: Dictionary = Game.profile.flags
+	if flags.has(REFUND_FLAG):
+		return 0
+	flags[REFUND_FLAG] = 1
+	var n := 0
+	var rec: Variant = Game.profile.get(WeeklyCollect.KEY)
+	if rec is Dictionary and int((rec as Dictionary).get("week", -2)) == REFUND_WEEK and (rec as Dictionary).get("ex") is Dictionary:
+		var held := Game.jewel_count(ID)
+		var store: Variant = Game.profile.get("storage")
+		if store is Array:
+			for it in store:
+				if it is Dictionary and is_box(it):
+					held += int((it as Dictionary).get("count", 1))
+		n = maxi(0, int((rec.ex as Dictionary).get(WeeklyCollect.SANTA, 0)) - held)
+	var k := int(flags.get(KIND, -1))
+	if flags.has(UNTIL) and k >= 0 and k < KINDS.size():
+		n = maxi(n, 1)
+		flags.erase(UNTIL)
+		flags.erase(KIND)
+		flags.erase(MULT)
+	if n > 0:
+		Game.add_item(item(n))
+		Game.inventory_changed.emit()
+	Game.mark_dirty()
+	return n
 
 
 ## Opens one Santa box from the bag: {ok, kind, mult, text}. Refused (the box kept) without
@@ -183,9 +250,9 @@ static func open(r: RandomNumberGenerator = null) -> Dictionary:
 	Game.profile.flags[KIND] = int(got[0])
 	Game.profile.flags[MULT] = int(got[1])
 	out.ok = true
-	out.kind = KINDS[int(got[0])]
+	out.kind = _kind_of(int(got[0]))
 	out.mult = int(got[1])
-	out.text = "เปิด%s ได้ %s x%d นาน 1 ชั่วโมง!" % [NAME, KIND_NAMES[int(got[0])], int(got[1])]
+	out.text = "เปิด%s ได้ %s x%d นาน 1 ชั่วโมง!" % [NAME, kind_name(out.kind), int(got[1])]
 	Game.inventory_changed.emit()
 	Game.mark_dirty()
 	return out
@@ -195,7 +262,7 @@ static func open(r: RandomNumberGenerator = null) -> Dictionary:
 static func help(id: String) -> String:
 	if id != ID:
 		return ""
-	var line := "เปิดแล้วสุ่มบัฟ 1 อย่าง นาน 1 ชั่วโมง นับเวลาจริง (ออกจากเกมเวลาก็ยังเดิน) · สุ่มได้ 1 ใน 3 อย่างเท่า ๆ กัน: EXP ที่ได้รับ, ดรอปไอเท็มทุกชนิด (อุปกรณ์ทุกแบบรวมอุปกรณ์ 500 ดาว ปีก ยา หีบสมบัติ ไข่มังกร และของอีเว้นทั้งหมด เช่น ของสะสมประจำสัปดาห์ กล่องของขวัญคริสต์มาส) หรือดรอปเพชร/อัญมณีทุกชนิด (เพชรตีบวก อัญมณี สว่านเจาะ ขนนก แก่นเทพ เกล็ดบัวดารา ชิ้นส่วนชุดเทพมังกร วัตถุดิบสัตว์ขี่) · ครอบคลุมทุกการดรอปจากมอนสเตอร์ที่เราล้มเอง รวมบอส มอนทองคำ และบอสโลก · คูณ x3 หรือ x5 อย่างละครึ่ง · โอกาสดรอปที่คูณแล้วไม่เกิน %d%% · ของที่บอสดรอปแน่นอนได้จำนวนคูณ x3/x5 ส่วนอุปกรณ์ชิ้นที่ได้แน่นอนสุ่มได้เพิ่มอีกสูงสุด 2/4 ชิ้น (ชิ้นละ %d%%) · มีบัฟกล่องซานต้าได้ทีละอัน เปิดกล่องใหม่ระหว่างบัฟยังไม่หมดไม่ได้ (กล่องไม่หาย) · ได้จากการแลกที่เมนู \"%s\"" % [int(round(CHANCE_CAP * 100.0)), int(round(COPY_CHANCE * 100.0)), WeeklyCollect.NAME]
+	var line := "เปิดแล้วได้บัฟครบทั้ง 3 อย่างพร้อมกัน นาน 1 ชั่วโมง นับเวลาจริง (ออกจากเกมเวลาก็ยังเดิน): EXP ที่ได้รับ, ดรอปไอเท็มทุกชนิด (อุปกรณ์ทุกแบบรวมอุปกรณ์ 500 ดาว ปีก ยา หีบสมบัติ ไข่มังกร และของอีเว้นทั้งหมด เช่น ของสะสมประจำสัปดาห์ กล่องของขวัญคริสต์มาส) และดรอปเพชร/อัญมณีทุกชนิด (เพชรตีบวก อัญมณี สว่านเจาะ ขนนก แก่นเทพ เกล็ดบัวดารา ชิ้นส่วนชุดเทพมังกร วัตถุดิบสัตว์ขี่) · ครอบคลุมทุกการดรอปจากมอนสเตอร์ที่เราล้มเอง รวมบอส มอนทองคำ และบอสโลก · ที่สุ่มคือตัวคูณ: x3 โอกาส 45%%, x5 โอกาส 45%%, x10 โอกาส 10%% (ทั้ง 3 อย่างคูณเท่ากัน) · โอกาสดรอปที่คูณแล้วไม่เกิน %d%% · ของที่บอสดรอปแน่นอนได้จำนวนคูณ x3/x5/x10 ส่วนอุปกรณ์ชิ้นที่ได้แน่นอนสุ่มได้เพิ่มอีกสูงสุด 2/4/9 ชิ้น (ชิ้นละ %d%%) · มีบัฟกล่องซานต้าได้ทีละอัน เปิดกล่องใหม่ระหว่างบัฟยังไม่หมดไม่ได้ (กล่องไม่หาย) · ได้จากการแลกที่เมนู \"%s\"" % [int(round(CHANCE_CAP * 100.0)), int(round(COPY_CHANCE * 100.0)), WeeklyCollect.NAME]
 	if left() > 0.0:
 		line += " · ตอนนี้: %s" % text()
 	return line
@@ -281,7 +348,7 @@ static func ai_plan(i: int, w: int) -> Array:
 		var last: Dictionary = prev[prev.size() - 1]
 		free = maxf(free, float(last.p1))
 		for b in prev:
-			if int(b.k) == 1 and float(b.p1) > base:
+			if covers(int(b.k), 1) and float(b.p1) > base:
 				boosts.append([maxf(base, float(b.p0)), float(b.p1), float(b.m)])
 	if _need.is_empty():
 		var opt := WeeklyCollect.option(WeeklyCollect.SANTA)
@@ -313,7 +380,7 @@ static func ai_plan(i: int, w: int) -> Array:
 			box["after"] = lastbox
 		out.append(box)
 		free = float(box.p1)
-		if int(box.k) == 1:
+		if covers(int(box.k), 1):
 			boosts.append([p0, float(box.p1), float(box.m)])
 	_keep(name, w, out)
 	return out
@@ -412,10 +479,10 @@ static func ai_hunt_minutes(i: int, w: int, p: float) -> float:
 	var boosts: Array = []
 	if w > 0:
 		for b in ai_plan(i, w - 1):
-			if int(b.k) == 1 and float(b.p1) > base:
+			if covers(int(b.k), 1) and float(b.p1) > base:
 				boosts.append([float(b.p0), float(b.p1), float(b.m)])
 	for b in ai_plan(i, w):
-		if int(b.k) == 1:
+		if covers(int(b.k), 1):
 			boosts.append([float(b.p0), float(b.p1), float(b.m)])
 	return _hunt_of(base, boosts, p)
 
@@ -519,7 +586,7 @@ static func ai_exp_boxes(i: int, upto_week: int) -> Array:
 		return d.list
 	while int(d.next) <= upto_week:
 		for b in ai_plan(i, int(d.next)):
-			if int(b.k) == 0:
+			if covers(int(b.k), 0):
 				(d.list as Array).append([float(b.p0), float(b.p1), float(b.m)])
 		d.next = int(d.next) + 1
 	return d.list
@@ -537,7 +604,7 @@ static func chat_line(s: Dictionary, seed_value: int, t: float) -> String:
 	var b := ai_running(int(s.index), t)
 	if b.is_empty():
 		return ""
-	var what := kind_name(KINDS[int(b.k)])
+	var what := kind_name(_kind_of(int(b.k)))
 	var mins := maxi(1, int(ceil(float(b.p1) - WorldPlayers.played_minutes(int(s.index), t))))
 	var lines := [
 		"เปิด%sได้%s x%d ฟาร์มยาว ๆ เลย" % [NAME, what, int(b.m)],
