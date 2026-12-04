@@ -116,7 +116,7 @@ static func valid_item(value: Variant) -> bool:
 
 
 static func name_of(value: Dictionary) -> String:
-	return "ตำรา" + String(stage(String(value.get("id", ""))).get("name", "ที่หายไป"))
+	return "ตำรา " + String(stage(String(value.get("id", ""))).get("name", "ที่หายไป"))
 
 
 ## "ตำราสายดาบ Lv.60 · ต้องอัพ STR 54" for the bag and the shops.
