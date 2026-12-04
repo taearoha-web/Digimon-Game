@@ -1770,7 +1770,7 @@ static func _profile(m: Dictionary, ascended: bool) -> Dictionary:
 	var style := style_of(m)
 	var p := {"class": m["class"], "level": level, "attrs": {}, "equip": equip(m), "adv": JobData.adv_for(level, stars, ascended),
 		"paragon": {"level": stars}.merged(StarTree.auto_all(stars, style, m["class"]))}
-	p["attrs"] = StatBuild.ai_attrs(Game.STAT_POINTS_PER_LEVEL * (level - 1), m["class"], int(p.adv), p.equip, style)
+	p["attrs"] = StatBuild.ai_attrs(StatBuild.points_for(level, stars), m["class"], int(p.adv), p.equip, style)
 	p["skills"] = skill_ranks(StringName(m["class"]), level, stars, ascended)
 	# Its mount (mount_of): the stats count like the hero's (HeroStats.mount_bonus).
 	var ride := mount_of(m)

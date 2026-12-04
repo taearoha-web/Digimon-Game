@@ -2364,7 +2364,7 @@ func party_profile(member: Dictionary) -> Dictionary:
 	# StarTree): what its gear needs first.
 	var style := StatBuild.style_for_class(member["class"])
 	return {"class": member["class"], "level": level, "adv": adv, "equip": equip,
-		"attrs": StatBuild.ai_attrs(STAT_POINTS_PER_LEVEL * (level - 1), member["class"], adv, equip, style),
+		"attrs": StatBuild.ai_attrs(StatBuild.points_for(level, stars), member["class"], adv, equip, style),
 		"paragon": {"level": stars}.merged(StarTree.auto_all(stars, style, member["class"]))}
 
 
@@ -2658,6 +2658,8 @@ func _add_paragon_exp(amount: int) -> void:
 		# p.points: the old pools' count (kept in saves; the star tree counts the stars: StarTree.earned).
 		if int(p.level) <= PARAGON_BASE_MAX:
 			p["points"] = int(p.points) + 1
+		# Every star is also a stat point (StatBuild.points_for).
+		profile["points"] = int(profile.get("points", 0)) + StatBuild.STAR_POINTS
 		gained += 1
 		flag_max("paragon_level", int(p.level))
 		if int(p.level) % 25 == 0:
@@ -2669,7 +2671,7 @@ func _add_paragon_exp(amount: int) -> void:
 	if gained > 0:
 		fill_loadout()
 		if StarProgression.grant_milestones(profile) > 0:
-			say("ถึงดาว %d! ปลดล็อกสกิลดาวใหม่ (ดูที่เมนูสกิล) และได้แต้มสกิล +2" % int(p.level), &"success")
+			say("ถึงดาว %d! ปลดล็อกสกิลดาวใหม่ (ดูที่เมนูสกิล)" % int(p.level), &"success")
 		paragon_leveled.emit(int(p.level))
 		profile_changed.emit()
 		check_achievements()

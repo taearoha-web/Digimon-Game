@@ -15,9 +15,9 @@ extends RefCounted
 const STRENGTH_MAX := 20
 const MASTERY_MAX := 20
 const OPEN_AT := 10
-const STRENGTH_PER := 0.025
-const MASTERY_CD_PER := 0.015
-const MASTER_BONUS := 0.2
+const STRENGTH_PER := 0.015
+const MASTERY_CD_PER := 0.01
+const MASTER_BONUS := 0.12
 ## The awakened colour: a skill's own hue pushed toward gold and brightened.
 const AWAKEN_COLOR := Color("ffd84a")
 const AWAKEN_BLEND := 0.55

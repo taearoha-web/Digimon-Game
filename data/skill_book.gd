@@ -27,9 +27,9 @@ const SELL_SHARE := 0.25
 ## a damage move asks the class's main stat; a fast move (fan, chain, three hits or more)
 ## of a STR class asks DEX; a support move asks INT (heals and other buffs) or VIT (guard
 ## buffs).
-const NEED_MAIN := 0.9
-const NEED_FAST := 0.5
-const NEED_SUPPORT := 0.6
+const NEED_MAIN := 0.6
+const NEED_FAST := 0.35
+const NEED_SUPPORT := 0.4
 const GUARD_KEYS := ["def", "guard", "shield", "hp", "reflect", "dodge"]
 ## Uses needed for ★1..★5 (index = rank) and worthy uses among them.
 const USES := [0, 0, 150, 500, 1200, 2500]

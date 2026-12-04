@@ -41,31 +41,31 @@ func _ready() -> void:
 
 
 func _soft() -> void:
-	check(is_equal_approx(StatBuild.effective(80), 80.0) and is_equal_approx(StatBuild.effective(150), 130.0) and is_equal_approx(StatBuild.effective(297), 189.1), "diminishing returns: 80 -> 80, 150 -> 130, 297 -> 189.1 (%.1f)" % StatBuild.effective(297))
+	check(is_equal_approx(StatBuild.effective(80), 80.0) and is_equal_approx(StatBuild.effective(150), 140.0) and is_equal_approx(StatBuild.effective(297), 238.2), "diminishing returns: 80 -> 80, 150 -> 140, 297 -> 238.2 (%.1f)" % StatBuild.effective(297))
 	var p := {"class": "warrior", "attrs": {"str": 99, "int": 0, "dex": 0, "vit": 0}}
 	check(StatBuild.unlocked(p).is_empty() and not StatBuild.bonus(p).has("pierce"), "no ability at 99")
 	p.attrs.str = 100
 	check(StatBuild.unlocked(p).size() == 1 and is_equal_approx(float(StatBuild.bonus(p).pierce), 0.08), "STR 100: แรงปะทะ, pierce 8%")
 	p.attrs.str = 200
 	var b := StatBuild.bonus(p)
-	check(StatBuild.unlocked(p).size() == 2 and is_equal_approx(float(b.cdmg), 0.2 + 0.001 * 160.0), "STR 200: both, crit damage 20%% plus the points' (%.3f)" % float(b.cdmg))
+	check(StatBuild.unlocked(p).size() == 2 and is_equal_approx(float(b.cdmg), 0.2 + 0.001 * StatBuild.effective(200)), "STR 200: both, crit damage 20%% plus the points' (%.3f)" % float(b.cdmg))
 	p.attrs = {"str": 100, "int": 100, "dex": 97, "vit": 0}
 	check(StatBuild.unlocked(p).size() == 2, "297 points reach two abilities at most (100 + 100 + 97)")
 
 
 func _needs() -> void:
 	var w := {"kind": "equip", "slot": "weapon", "level": 100, "rarity": 4, "plus": 15}
-	check(StatBuild.need(w, "warrior") == {"stat": "str", "points": 110}, "a Lv.100 mythic +15 weapon asks STR 110 of a warrior (%s)" % [StatBuild.need(w, "warrior")])
+	check(StatBuild.need(w, "warrior") == {"stat": "str", "points": 73}, "a Lv.100 mythic +15 weapon asks STR 73 of a warrior (%s)" % [StatBuild.need(w, "warrior")])
 	check(String(StatBuild.need(w, "mage").stat) == "int" and String(StatBuild.need(w, "archer").stat) == "dex", "the weapon asks the class's main stat")
 	var a := {"kind": "equip", "slot": "armor", "level": 100, "rarity": 4, "plus": 15}
-	check(StatBuild.need(a, "mage") == {"stat": "vit", "points": 59}, "the armour asks VIT (%s)" % [StatBuild.need(a, "mage")])
+	check(StatBuild.need(a, "mage") == {"stat": "vit", "points": 38}, "the armour asks VIT (%s)" % [StatBuild.need(a, "mage")])
 	var r := {"kind": "equip", "slot": "ring", "level": 100, "rarity": 4, "plus": 0}
 	check(String(StatBuild.need(r, "darklord").stat) == "int" and String(StatBuild.need(r, "warrior").stat) == "dex" and String(StatBuild.need(r, "archer").stat) == "vit", "the jewels ask the second stat (DEX without one, VIT for a DEX class)")
 	check(StatBuild.need({"kind": "equip", "slot": "wings", "level": 100, "rarity": 4}, "warrior").is_empty(), "the wings ask nothing")
 	var common := {"kind": "equip", "slot": "weapon", "level": 1, "rarity": 0, "plus": 0}
 	check(int(StatBuild.need(common, "warrior").points) == 0, "a Lv.1 common weapon asks nothing")
 	var star := {"kind": "equip", "slot": "weapon", "level": 600, "rarity": 4, "plus": 15}
-	check(int(StatBuild.need(star, "warrior").points) == int(floor(120.0 * 0.8 + 30.0)), "a ★500 piece counts as Lv.120 (%d)" % int(StatBuild.need(star, "warrior").points))
+	check(int(StatBuild.need(star, "warrior").points) == int(floor(120.0 * 0.55 + 18.0)), "a ★500 piece counts as Lv.120 (%d)" % int(StatBuild.need(star, "warrior").points))
 	# The heaviest full outfit a hero can wear leaves points to choose.
 	var worst := 0
 	for slot in ["weapon", "armor", "ring"]:
@@ -123,7 +123,7 @@ func _tree() -> void:
 	var stats := HeroStats.compute(Game.profile)
 	para["tree"] = StarTree.clean({})
 	var plain := HeroStats.compute(Game.profile)
-	check(absf(float(stats.max_hp) / float(plain.max_hp) - 1.10) < 0.01, "d1 10 points: HP +10%% (%.3f)" % (float(stats.max_hp) / float(plain.max_hp)))
+	check(absf(float(stats.max_hp) / float(plain.max_hp) - (1.0 + 10.0 * float(StarTree.NODES.d1[4]))) < 0.01, "d1 10 points: HP up by its share (%.3f)" % (float(stats.max_hp) / float(plain.max_hp)))
 	check(StarTree.repair({"a1": 5, "a2": 40}, 500) == StarTree.clean({"a1": 5}), "repair: a closed node loses its points")
 	check(StarTree.spent_of(StarTree.repair({"a1": 40, "d1": 40}, 50)) == 50, "repair: no more than earned")
 	var bad: Dictionary = Game.profile.duplicate(true)
@@ -151,7 +151,7 @@ func _ai() -> void:
 		var m := WorldPlayers.member(i)
 		var p := WorldPlayers.profile(m)
 		styles[WorldPlayers.style_of(m)] = true
-		ok_points = ok_points and StatBuild.total_spent(p) == Game.STAT_POINTS_PER_LEVEL * (int(p.level) - 1)
+		ok_points = ok_points and StatBuild.total_spent(p) == StatBuild.points_for(int(p.level), Game.party_stars(m))
 		if int(p.level) >= 100:
 			lv100 += 1
 			ok_gear = ok_gear and StatBuild.missing_for(p).is_empty()
@@ -162,7 +162,7 @@ func _ai() -> void:
 	rng.seed = 3
 	for grade in GuildWarData.GRADES:
 		var f := GuildWarData.make_fighter(&"mage", grade, "ทดสอบ", rng)
-		check(StatBuild.missing_for(f.profile).is_empty() and StatBuild.total_spent(f.profile) == 297, "a hired grade-%d fighter meets its gear's needs" % grade)
+		check(StatBuild.missing_for(f.profile).is_empty() and StatBuild.total_spent(f.profile) == StatBuild.points_for(100, GuildWarData.STARS), "a hired grade-%d fighter meets its gear's needs" % grade)
 		var tank := GuildWarData.tank_build(f)
 		check(StatBuild.missing_for(tank.profile).is_empty() and int(tank.profile.attrs.vit) > int(f.profile.attrs.vit) or WorldPlayers.style_of({"name": "ทดสอบ"}) == "ถึก", "the leader's build holds (more VIT)")
 	var member := {"class": "defender", "name": "ทดสอบ", "level": 60, "stars": 0}
@@ -181,11 +181,11 @@ func _skill_path() -> void:
 	var skill := ClassData.find_skill(&"warrior", line)
 	check(not Game.skill_path_spend(line, true, 1), "mastery closed before strength %d" % SkillPath.OPEN_AT)
 	check(Game.skill_path_spend(line, false, 99) and para.skills[line] == [20, 0] and Game.tree_points() == 80, "strength stops at 20, from the star points")
-	check(is_equal_approx(SkillPath.mult(Game.profile, skill), 1.5) and is_equal_approx(SkillPath.mult(Game.profile, ClassData.find_skill(&"warrior", String(lines[1]))), 1.0), "+50%% damage to that skill only")
-	check(Game.skill_path_spend(line, true, 19) and is_equal_approx(SkillPath.cd(Game.profile, skill), 1.0 - 0.015 * 19.0) and not SkillPath.awakened(Game.profile, skill), "mastery 19: cooldown -28.5%%, not yet awakened")
+	check(is_equal_approx(SkillPath.mult(Game.profile, skill), 1.0 + 20.0 * SkillPath.STRENGTH_PER) and is_equal_approx(SkillPath.mult(Game.profile, ClassData.find_skill(&"warrior", String(lines[1]))), 1.0), "+%d%%%% damage to that skill only" % int(round(2000.0 * SkillPath.STRENGTH_PER)))
+	check(Game.skill_path_spend(line, true, 19) and is_equal_approx(SkillPath.cd(Game.profile, skill), 1.0 - SkillPath.MASTERY_CD_PER * 19.0) and not SkillPath.awakened(Game.profile, skill), "mastery 19: cooldown down, not yet awakened")
 	var hero_skill: Dictionary = {}
 	Game.profile.loadout = [line]
-	check(Game.skill_path_spend(line, true, 1) and SkillPath.awakened(Game.profile, skill) and is_equal_approx(SkillPath.mult(Game.profile, skill), 1.7), "mastery 20: awakened, +20%% more damage")
+	check(Game.skill_path_spend(line, true, 1) and SkillPath.awakened(Game.profile, skill) and is_equal_approx(SkillPath.mult(Game.profile, skill), 1.0 + 20.0 * SkillPath.STRENGTH_PER + SkillPath.MASTER_BONUS), "mastery 20: awakened, its bonus damage on top")
 	hero_skill = Game.loadout_skills()[0]
 	check(bool(hero_skill.get("awakened", false)) and Color(hero_skill.color) != Color(skill.color), "the bar casts it in its awakened colour")
 	var bad: Dictionary = Game.profile.duplicate(true)
@@ -227,7 +227,7 @@ func _balance() -> void:
 			for style in StatBuild.STYLE_ORDER:
 				var p: Dictionary = base.profile.duplicate(true)
 				p["paragon"] = {"level": int(tier[0])}.merged(StarTree.auto_all(int(tier[0]), style, cls))
-				p["attrs"] = StatBuild.ai_attrs(297, cls, int(p.adv), p.equip, style)
+				p["attrs"] = StatBuild.ai_attrs(StatBuild.points_for(100, int(tier[0])), cls, int(p.adv), p.equip, style)
 				powers[style] = power(HeroStats.compute(p), p)
 			var hi: float = powers.values().max()
 			var lo: float = powers.values().min()

@@ -1,7 +1,7 @@
 class_name StatBuild
 extends RefCounted
 ## What the stat points a player spends (profile "attrs": STR / INT / DEX / VIT, three a
-## level, 297 at Lv.100) do beyond the base formulas (HeroStats.compute), and what the
+## level and one a star past Lv.100 (points_for): 297 at Lv.100, 797 at ★500) do beyond the base formulas (HeroStats.compute), and what the
 ## gear asks of them (the owner's MU-style rule: "ใช้การอัพค่าเพื่อใส่ของ").
 ##
 ## Only the points the player spent count here, not the class's automatic growth per
@@ -11,8 +11,9 @@ extends RefCounted
 ## 1. Every point gives a share (EFFECTS) on top of the flat stats it already gave, with
 ##    diminishing returns (effective): full up to 100 points, 60% from 100 to 200, 30%
 ##    past 200, so spreading points pays as well as piling them into one stat.
-## 2. At 100 and 200 points spent in one stat it unlocks that stat's ability (BREAKS).
-##    297 points reach two of the eight at most: 200 in one stat, or 100 in two.
+## 2. At 100, 200 and 300 points spent in one stat it unlocks that stat's ability (BREAKS).
+##    Lv.100's 297 points reach 200 in one stat at most; ★500's 797 reach 300 in two
+##    stats, or 200 in all four, never every ability: where they go is the build.
 ## 3. A piece of gear needs points spent (need): the weapon in the class's main stat,
 ##    the armour, helm and boots in VIT, the ring and amulet in the class's second stat.
 ##    More for a rarer piece, a higher level and every + of enhancement. A piece whose need
@@ -20,19 +21,26 @@ extends RefCounted
 ##    reset) gives nothing until they are back (HeroStats.gear_bonus).
 
 const KEYS: Array[String] = ["str", "int", "dex", "vit"]
+## Stat points: three a level (Game.STAT_POINTS_PER_LEVEL) and STAR_POINTS a star.
+const STAR_POINTS := 1
+
+
+## The stat points a hero of `level` and ★`stars` has earned.
+static func points_for(level: int, stars: int) -> int:
+	return Game.STAT_POINTS_PER_LEVEL * maxi(0, level - 1) + STAR_POINTS * clampi(stars, 0, Game.PARAGON_MAX)
 const NAMES := {"str": "STR", "int": "INT", "dex": "DEX", "vit": "VIT"}
 
 ## Diminishing returns: [points from, share of each point past it].
-const SOFT := [[0, 1.0], [100, 0.6], [200, 0.3]]
+const SOFT := [[0, 1.0], [100, 0.8], [200, 0.6]]
 
 ## Per effective point: stat -> {share key: amount}. The share keys are the ones
 ## HeroStats.compute adds up (bonus): atk, def, hp, mp, crit, haste, dodge, cdmg,
 ## pierce, guard, leech, cdr.
 const EFFECTS := {
-	"str": {"atk": 0.0006, "cdmg": 0.001},
-	"int": {"cdr": 0.0003, "haste": 0.0003, "mp": 0.003},
+	"str": {"atk": 0.0008, "cdmg": 0.001},
+	"int": {"cdr": 0.0006, "haste": 0.0006, "mp": 0.003},
 	"dex": {"crit": 0.0003},
-	"vit": {"hp": 0.001, "guard": 0.0001},
+	"vit": {"hp": 0.0007, "guard": 0.0001},
 }
 const EFFECT_TEXT := {
 	"str": "พลังโจมตี +0.06%% และดาเมจคริติคอล +0.1%% ต่อแต้ม",
@@ -43,17 +51,19 @@ const EFFECT_TEXT := {
 
 ## The abilities: stat -> [[points, name, {share: amount}, Thai line], ...].
 const BREAKS := {
-	"str": [[100, "แรงปะทะ", {"pierce": 0.08}, "เจาะเกราะ 8%%"], [200, "พลังทำลายล้าง", {"cdmg": 0.2}, "ดาเมจคริติคอล +20%%"]],
-	"int": [[100, "สมาธิ", {"cdr": 0.05}, "ลดคูลดาวน์ 5%%"], [200, "จิตตื่นรู้", {"atk": 0.08}, "พลังโจมตี +8%%"]],
-	"dex": [[100, "ตาเหยี่ยว", {"crit": 0.05}, "คริติคอล +5%%"], [200, "ไร้เงา", {"haste": 0.06}, "ความเร็วสกิล +6%%"]],
-	"vit": [[100, "หนังเหนียว", {"guard": 0.04}, "ลดความเสียหาย 4%%"], [200, "เลือดอมตะ", {"leech": 0.02}, "ดูดเลือด 2%% ของดาเมจที่ทำ"]],
+	"str": [[100, "แรงปะทะ", {"pierce": 0.08}, "เจาะเกราะ 8%%"], [200, "พลังทำลายล้าง", {"cdmg": 0.2}, "ดาเมจคริติคอล +20%%"], [300, "ราชันย์พลัง", {"atk": 0.08}, "พลังโจมตี +8%%"]],
+	"int": [[100, "สมาธิ", {"cdr": 0.05}, "ลดคูลดาวน์ 5%%"], [200, "จิตตื่นรู้", {"atk": 0.08}, "พลังโจมตี +8%%"], [300, "ปัญญาไร้ขอบ", {"cdr": 0.05, "haste": 0.03}, "ลดคูลดาวน์ 5%% และความเร็วสกิล +3%%"]],
+	"dex": [[100, "ตาเหยี่ยว", {"crit": 0.05}, "คริติคอล +5%%"], [200, "ไร้เงา", {"haste": 0.06}, "ความเร็วสกิล +6%%"], [300, "เงาสายฟ้า", {"crit": 0.05, "cdmg": 0.1}, "คริติคอล +5%% และดาเมจคริติคอล +10%%"]],
+	"vit": [[100, "หนังเหนียว", {"guard": 0.04}, "ลดความเสียหาย 4%%"], [200, "เลือดอมตะ", {"leech": 0.02}, "ดูดเลือด 2%% ของดาเมจที่ทำ"], [300, "กายาเหล็กไหล", {"hp": 0.12, "guard": 0.03}, "HP สูงสุด +12%% และลดความเสียหาย 3%%"]],
 }
 
 ## Gear needs, per point of the piece's level (counted as need_level) and rarity
 ## (0 ธรรมดา .. 4 เทพนิยาย): [base, per rarity, per +].
-const NEED_WEAPON := [0.2, 0.15, 2.0]
-const NEED_ARMOR := [0.05, 0.08, 1.5]
-const NEED_JEWEL := [0.03, 0.04, 1.0]
+## Tuned so Lv.100's best (เทพนิยาย +15) asks 73 + 38 + 23 = 134 of its 297 points:
+## the rest is the player's own choice.
+const NEED_WEAPON := [0.15, 0.1, 1.2]
+const NEED_ARMOR := [0.03, 0.05, 1.0]
+const NEED_JEWEL := [0.02, 0.03, 0.6]
 const ARMOR_SLOTS: Array[String] = ["armor", "helm", "boots"]
 const JEWEL_SLOTS: Array[String] = ["ring", "amulet"]
 ## A piece past Lv.100 (the stars' gear) counts as Lv.100 plus this share of the stars.
@@ -253,6 +263,7 @@ const STYLES := {
 	"ชำนาญ": {"main": 0.4, "int": 0.34, "vit": 0.26},
 }
 const STYLE_ORDER: Array[String] = ["บุก", "ถึก", "คริ", "ชำนาญ"]
+const STYLE_PARTNER := {"dex": "str", "int": "dex"}
 
 
 ## A style from a name (the same name always the same style).
@@ -294,6 +305,10 @@ static func ai_attrs(points: int, cls: Variant, adv: int, equip: Dictionary, sty
 	var shares := {}
 	for key in weights:
 		var stat := main if key == "main" else String(key)
+		# A style's own stat that is the class's main already (a DEX class's คริ, an INT
+		# class's ชำนาญ) goes to its partner instead: STR's crit damage, DEX's crit.
+		if key != "main" and stat == main and STYLE_PARTNER.has(stat):
+			stat = String(STYLE_PARTNER[stat])
 		shares[stat] = float(shares.get(stat, 0.0)) + float(weights[key])
 	# Each stat gets its share of the whole points (gear needs counted in), never less
 	# than what the gear already took; what the rounding leaves goes to the main stat.

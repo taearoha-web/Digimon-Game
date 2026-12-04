@@ -71,7 +71,7 @@ func _god(cls: StringName, stars: int) -> void:
 			Game.profile.equip[slot] = piece
 	# Every stat point spent (60% main stat, 40% vitality), what the ring and amulet need
 	# (StatBuild.need: the class's second stat) taken out of the main stat's share.
-	var points := Game.STAT_POINTS_PER_LEVEL * 99
+	var points := StatBuild.points_for(100, stars)
 	var main_stat := String(JobData.resolve(cls, JobData.GOD_ADV).main)
 	Game.profile.attrs = {"str": 0, "int": 0, "dex": 0, "vit": int(points * 0.4)}
 	Game.profile.attrs[main_stat] = int(Game.profile.attrs.get(main_stat, 0)) + int(points * 0.6)

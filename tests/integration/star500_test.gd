@@ -59,12 +59,13 @@ func _cap() -> void:
 		check(StarTree.SHARE_NAMES.has(String(node[3])), "%s's share %s is one HeroStats adds up" % [id, node[3]])
 		room += int(node[5])
 	check(room == StarTree.TOTAL_ROOM and room > StarTree.earned(Game.PARAGON_MAX) * 1.5, "the tree holds %d, far more than ★500 earns" % room)
-	# The special shares at a full node: what the old pool's 40 points gave, or more.
+	# The special shares at a full node: 60% of what the old pool's 40 points gave (the
+	# stars also give stat points now, StatBuild.points_for, so the tree gives less).
 	var full := {"a4": ["cdmg", 0.24], "m5": ["cdmg", 0.24], "a5": ["pierce", 0.20], "d4": ["guard", 0.06], "d8": ["guard", 0.04],
 		"d5": ["leech", 0.02], "m7": ["leech", 0.02], "m1": ["cdr", 0.08], "m4": ["cdr", 0.06], "m8": ["cdr", 0.06]}
 	for id in full:
 		var node: Array = StarTree.NODES[id]
-		check(String(node[3]) == String(full[id][0]) and is_equal_approx(float(node[4]) * float(node[5]), float(full[id][1])), "%s full gives %s %.2f" % [id, full[id][0], float(full[id][1])])
+		check(String(node[3]) == String(full[id][0]) and is_equal_approx(float(node[4]) * float(node[5]), 0.6 * float(full[id][1])), "%s full gives %s %.2f" % [id, full[id][0], float(full[id][1])])
 	check(StarTree.node_text("a1").contains("ต่อแต้ม") and StarTree.node_text("a1").contains("18%"), "a node's line (%s)" % StarTree.node_text("a1"))
 
 

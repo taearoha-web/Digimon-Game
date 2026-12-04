@@ -86,7 +86,7 @@ static func make_fighter(class_id: StringName, grade: int, name: String, rng: Ra
 	# the same way (StarTree.auto).
 	var style := StatBuild.style_for_name(name)
 	var adv := JobData.adv_for_level(LEVEL)
-	var attrs := StatBuild.ai_attrs(Game.STAT_POINTS_PER_LEVEL * (LEVEL - 1), class_id, adv, equip, style)
+	var attrs := StatBuild.ai_attrs(StatBuild.points_for(LEVEL, STARS), class_id, adv, equip, style)
 	var profile := {"class": String(class_id), "level": LEVEL, "attrs": attrs, "equip": equip, "adv": adv,
 			"paragon": {"level": STARS}.merged(StarTree.auto_all(STARS, style, class_id))}
 	var ride := hired_mount(class_id, grade)
