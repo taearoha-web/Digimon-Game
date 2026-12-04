@@ -209,7 +209,8 @@ func _bar_for(cls: StringName, mode: String) -> Array:
 	return ascended_bar(cls, mode) if Game.is_ascended() else best_bar(cls, mode)
 
 
-## Stars past ★200 (STARS): the gear, the Ascension and the special pool of that stage.
+## Stars past ★200 (STARS): the gear and the Ascension of that stage (the star points go
+## to the star tree in build()).
 static func _star_build(cls: StringName, stars: int) -> void:
 	var p := Game.profile
 	var rng := RandomNumberGenerator.new()
@@ -220,11 +221,6 @@ static func _star_build(cls: StringName, stars: int) -> void:
 			var piece := Star500Gear.item(String(cls), slot)
 			piece.plus = ItemData.MAX_PLUS
 			p.equip[slot] = piece
-		var spec := {}
-		for key in HeroStats.SPECIAL_STATS:
-			spec[key] = int(HeroStats.SPECIAL_STATS[key][2])
-		p.paragon["special"] = spec
-		Game.repair_special(p.paragon)
 	elif stars >= JobData.GOD_STARS:
 		var weapon := DragonGearData.weapon(cls, rng)
 		weapon.plus = ItemData.MAX_PLUS
@@ -257,19 +253,15 @@ static func build(cls: StringName, level := 100, stars := 200, pet := "") -> Dic
 			item.plus = 5
 			Game.profile.equip[slot] = item
 	var p := Game.profile
-	var main_stat := String(JobData.resolve(cls, int(p.adv)).main)
-	var points := int(p.points)
-	p.attrs[main_stat] = int(p.attrs.get(main_stat, 0)) + points * 2 / 3
-	p.attrs["vit"] = int(p.attrs.get("vit", 0)) + points - points * 2 / 3
+	# Every stat point of its level spent like an attacking player's (StatBuild.ai_attrs
+	# "บุก"): the worn gear's needs first, then mostly the main stat.
+	p.attrs = StatBuild.ai_attrs(Game.STAT_POINTS_PER_LEVEL * (int(p.level) - 1), cls, int(p.adv), p.equip, "บุก")
 	p.points = 0
+	# Every star point down the attacking style's tree (StarTree.auto "บุก").
 	var para := Game.paragon()
-	var spend := int(para.points)
-	# Past ★240 the rest goes to haste (the five caps add up to ★300's points).
-	for key in ["atk", "hp", "def", "crit", "haste"]:
-		var put := mini(spend / 2 if key == "atk" else spend, int(Game.PARAGON_STATS[key][2]))
-		para.alloc[key] = put
-		spend -= put
-	para.points = spend
+	para.tree = StarTree.auto(int(para.level), "บุก")
+	para.erase("alloc")
+	para.erase("special")
 	for skill in ClassData.pool(cls) + ClassData.passives(cls):
 		if int(skill.level) <= int(p.level):
 			p.skills[ClassData.rank_id(skill)] = SkillRank.MAX

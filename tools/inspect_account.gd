@@ -76,10 +76,17 @@ func _run() -> int:
 			if it is Dictionary:
 				names.append("%s=%s%s [%s]" % [slot, ItemData.name_of(it), " +%d" % int(it.get("plus", 0)), ",".join(PackedStringArray((it.get("gems", []) as Array).map(func(g): return String(g))))])
 		var gb := HeroStats.gear_bonus(profile)
-		var para: Dictionary = (profile.get("paragon", {}) as Dictionary).get("alloc", {}) if profile.get("paragon") is Dictionary else {}
-		print("DETAIL|slot %s|%s|adv %d|attrs %s|free points %d|star alloc %s|star free %d|set250 %d|mount %s Lv.%d|%s" % [
-			key, String(profile.get("name", "")), int(profile.get("adv", 0)), JSON.stringify(HeroStats.attributes(profile)), int(profile.get("points", 0)),
-			JSON.stringify(para), int((profile.get("paragon", {}) as Dictionary).get("points", 0)), int(gb.get("set_gear", 0)),
+		# The star tree's spent nodes (StarTree) and the star points left (tree and skill path).
+		var tree := StarTree.tree_of(profile)
+		var spent_nodes := {}
+		for id in tree:
+			if int(tree[id]) > 0:
+				spent_nodes[id] = int(tree[id])
+		var star_level := int((profile.get("paragon", {}) as Dictionary).get("level", 0)) if profile.get("paragon") is Dictionary else 0
+		var path_spent := SkillPath.spent_of(SkillPath.of(profile))
+		print("DETAIL|slot %s|%s|adv %d|attrs %s|spent attrs %s|free points %d|star tree %s|skill path %d|star free %d|set250 %d|mount %s Lv.%d|%s" % [
+			key, String(profile.get("name", "")), int(profile.get("adv", 0)), JSON.stringify(HeroStats.attributes(profile)), JSON.stringify(StatBuild.spent(profile)), int(profile.get("points", 0)),
+			JSON.stringify(spent_nodes), path_spent, maxi(0, StarTree.earned(star_level) - StarTree.spent_of(tree) - path_spent), int(gb.get("set_gear", 0)),
 			String(profile.get("mount", "")), int((profile.get("mounts", {}) as Dictionary).get(String(profile.get("mount", "")), 0)) if profile.get("mounts") is Dictionary else 0,
 			" | ".join(names)])
 		# The Legendary Guild Wings: the slot's record of every season's holder, and the pairs it carries.

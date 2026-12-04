@@ -65,7 +65,8 @@ static func make_six1nine(slot: int, g: int) -> Dictionary:
 	var p: Dictionary = Game.profile
 	p.level = 100
 	p.adv = 5
-	p["paragon"] = {"level": 300, "exp": 0, "points": 0, "spent": 300, "alloc": {"atk": 60, "crit": 60, "def": 60, "haste": 60, "hp": 60}}
+	# ★300's points on the star tree its role would pick (StatBuild.style_for_class: บุก).
+	p["paragon"] = {"level": 300, "exp": 0, "points": 0, "spent": 0}.merged(StarTree.auto_all(300, StatBuild.style_for_class("muaythai"), "muaythai"))
 	p["attrs"] = {"str": 484, "int": 0, "dex": 143, "vit": 574}
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 619

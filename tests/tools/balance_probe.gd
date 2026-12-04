@@ -86,19 +86,10 @@ func _hero(cls: StringName, level: int, stars: int, gear: Variant) -> Dictionary
 	var p := Game.profile
 	p.level = level
 	p.adv = JobData.adv_for_level(level)
-	var main := String(JobData.resolve(cls, int(p.adv)).main)
-	# A reasonable build: two thirds of the points into the main stat, the rest into VIT.
-	var points := Game.STAT_POINTS_PER_LEVEL * (level - 1)
-	p.attrs = {"str": 0, "int": 0, "dex": 0, "vit": 0}
-	p.attrs[main] = int(points * 2 / 3)
-	p.attrs["vit"] = points - int(points * 2 / 3)
 	var para := Game.paragon()
 	para.level = stars
-	var spend := stars
-	for key in ["atk", "hp", "def", "crit"]:
-		var put := mini(spend / 2 if key == "atk" else spend, int(Game.PARAGON_STATS[key][2]))
-		para.alloc[key] = put
-		spend -= put
+	# Its star points down the attacking style's tree (StarTree.auto "บุก": attack first).
+	para.tree = StarTree.auto(stars, "บุก")
 	p.equip = {}
 	for slot in ItemData.SLOTS:
 		var item: Dictionary
@@ -119,6 +110,9 @@ func _hero(cls: StringName, level: int, stars: int, gear: Variant) -> Dictionary
 		var wings := StarWingData.item(String(cls), rng, 4)
 		wings.plus = ItemData.MAX_PLUS
 		p.equip["wings"] = wings
+	# A reasonable build (StatBuild.ai_attrs "บุก"): every point of its level, the worn
+	# gear's needs first, then mostly the main stat, the rest VIT.
+	p.attrs = StatBuild.ai_attrs(Game.STAT_POINTS_PER_LEVEL * (level - 1), cls, int(p.adv), p.equip, "บุก")
 	return HeroStats.compute(p)
 
 

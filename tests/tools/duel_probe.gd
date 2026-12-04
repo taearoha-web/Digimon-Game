@@ -50,7 +50,9 @@ static func priest_profile(seed_w: int) -> Dictionary:
 	p.level = 100
 	p.adv = 6
 	p.points = 0
-	p["paragon"] = {"level": 500, "exp": 0, "points": 0, "spent": 300, "alloc": {"atk": 60, "crit": 60, "def": 60, "haste": 60, "hp": 60}}
+	# ★500's points (not in the log) on the star tree and skill path the class's role
+	# would pick (StarTree.auto_all by StatBuild.style_for_class).
+	p["paragon"] = {"level": 500, "exp": 0, "points": 0, "spent": 0}.merged(StarTree.auto_all(500, StatBuild.style_for_class(p["class"]), p["class"]))
 	p["attrs"] = {"str": 4, "int": 639, "dex": 159, "vit": 652}
 	var rng := RandomNumberGenerator.new()
 	rng.seed = seed_w
@@ -79,7 +81,9 @@ static func six_profile(seed_w: int) -> Dictionary:
 	p.level = 100
 	p.adv = 6
 	p.points = 0
-	p["paragon"] = {"level": 500, "exp": 0, "points": 0, "spent": 300, "alloc": {"atk": 60, "crit": 60, "def": 60, "haste": 60, "hp": 60}}
+	# ★500's points (not in the log) on the star tree and skill path the class's role
+	# would pick (StarTree.auto_all by StatBuild.style_for_class).
+	p["paragon"] = {"level": 500, "exp": 0, "points": 0, "spent": 0}.merged(StarTree.auto_all(500, StatBuild.style_for_class(p["class"]), p["class"]))
 	p["attrs"] = {"str": 560, "int": 3, "dex": 162, "vit": 624}
 	var rng := RandomNumberGenerator.new()
 	rng.seed = seed_w
@@ -112,11 +116,6 @@ static func _ranks(p: Dictionary, cls: StringName) -> void:
 		ranks[String(passive.id)] = int(picks[i]) if i < picks.size() else SkillRank.MAX
 		i += 1
 	p["skills"] = ranks
-	# The ★301-★500 pool (not in the log): all 200 points, 40 in each stat.
-	var spec := {}
-	for key in HeroStats.SPECIAL_STATS:
-		spec[key] = 40
-	p.paragon["special"] = spec
 	p["pet"] = ""
 	p["party"] = []
 

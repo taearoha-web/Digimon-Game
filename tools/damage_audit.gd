@@ -52,11 +52,6 @@ func _zone_monster(level: int) -> Dictionary:
 func _profile(c: StringName, level: int, gear: String) -> Dictionary:
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 11
-	var data := ClassData.get_class_data(c)
-	var points := (level - 1) * 3
-	var attrs := {"str": 0, "int": 0, "dex": 0, "vit": 0}
-	attrs[data.main] = int(points * 0.65)
-	attrs["vit"] = int(points * 0.35)
 	var rarity := {"fresh": 0, "farmed": 2, "maxed": 4}[gear] as int
 	var plus := {"fresh": 0, "farmed": 5, "maxed": 10}[gear] as int
 	var gem := {"fresh": "", "farmed": "ruby_1", "maxed": "ruby_2"}[gear] as String
@@ -80,10 +75,15 @@ func _profile(c: StringName, level: int, gear: String) -> Dictionary:
 		skills[skill.id] = stars
 	for passive in ClassData.passives(c):
 		skills[passive.id] = stars
-	var paragon := {"level": 0, "alloc": {}}
+	var paragon := {"level": 0, "tree": {}}
 	if gear == "maxed" and level == 100:
-		paragon = {"level": 200, "alloc": {"atk": 60, "crit": 50}}
-	return {"class": String(c), "level": level, "attrs": attrs, "equip": equip, "adv": JobData.adv_for_level(level),
+		# ★200's points down the attacking style's tree (StarTree.auto "บุก": attack first).
+		paragon = {"level": 200, "tree": StarTree.auto(200, "บุก")}
+	# Every stat point of the level spent like an attacking player's (StatBuild.ai_attrs
+	# "บุก"): the gear's needs first, then mostly the main stat, the rest VIT.
+	var adv := JobData.adv_for_level(level)
+	var attrs := StatBuild.ai_attrs(Game.STAT_POINTS_PER_LEVEL * (level - 1), c, adv, equip, "บุก")
+	return {"class": String(c), "level": level, "attrs": attrs, "equip": equip, "adv": adv,
 		"skills": skills, "paragon": paragon}
 
 

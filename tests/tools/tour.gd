@@ -199,10 +199,8 @@ func _paragon_check() -> void:
 	Game.dismiss_party()
 	_level(100)
 	Game.paragon()["level"] = 37
-	Game.paragon()["points"] = 12
-	Game.paragon()["spent"] = 25
-	Game.paragon()["alloc"]["atk"] = 15
-	Game.paragon()["alloc"]["hp"] = 10
+	# 25 of its 37 star tree points spent (attack and HP), 12 left.
+	Game.paragon()["tree"] = StarTree.clean({"a1": 15, "d1": 10})
 	Game.profile_changed.emit()
 	await _wait(0.4)
 	await _shot("paragon_hud")

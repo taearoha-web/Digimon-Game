@@ -29,11 +29,13 @@ func _ready() -> void:
 	main.title_screen = null
 	Game.profile.level = 100
 	Game.profile.adv = 4
-	Game.profile.paragon = {"level":200,"exp":0,"points":0,"spent":200,"alloc":{"atk":60,"hp":60,"def":60,"haste":20}}
-	Game.profile.attrs = {"str":400,"int":0,"dex":150,"vit":150}
+	Game.profile.paragon = {"level":200,"exp":0,"points":0,"spent":0,"tree":StarTree.auto(200, "บุก")}
 	for slot in DivineGearData.SLOTS: Game.profile.equip[slot] = DivineGearData.item(&"warrior", slot, Game.rng)
 	Game.profile.equip.wings = StarWingData.item("warrior", Game.rng, 4)
 	for slot in ["ring","amulet"]: Game.profile.equip[slot] = StarProgression.item(&"warrior", 200, slot, Game.rng)
+	# Lv.100's stat points spent like an attacking player's: the gear's needs first (StatBuild.ai_attrs).
+	Game.profile.points = 0
+	Game.profile.attrs = StatBuild.ai_attrs(Game.STAT_POINTS_PER_LEVEL * 99, &"warrior", 4, Game.profile.equip, "บุก")
 	Game.fill_loadout()
 	Game.profile.loadout = ["lionfang_cleave","crown_breaker","royal_vanguard","celestial_swordfall"]
 	Game.fill_loadout()

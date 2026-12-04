@@ -208,14 +208,15 @@ func _leader_build_rules() -> void:
 	var main := String(JobData.resolve(&"defender", int(tank.profile.adv)).main)
 	check(sum <= total and sum >= total - 2, "the leader's build spends exactly the points of its level (%d of %d), no extra" % [sum, total])
 	check(int(tank.profile.attrs.vit) >= sum * 0.7 and int(tank.profile.attrs.vit) > int(tank.profile.attrs[main]), "and spends them VIT-heavy (vit %d, %s %d)" % [int(tank.profile.attrs.vit), main, int(tank.profile.attrs[main])])
-	var stars := 0
-	var plain_stars := 0
-	for key in tank.profile.paragon.alloc:
-		stars += int(tank.profile.paragon.alloc[key])
-	for key in plain.profile.paragon.alloc:
-		plain_stars += int(plain.profile.paragon.alloc[key])
-	check(stars == plain_stars and stars <= int(tank.profile.paragon.level), "its star points add up the same (%d = %d)" % [stars, plain_stars])
-	check(int(tank.profile.paragon.alloc.hp) >= int(plain.profile.paragon.alloc.hp) and int(tank.profile.paragon.alloc.def) >= int(plain.profile.paragon.alloc.def), "health and defence first")
+	# Its star points (StarTree, and SkillPath for the skill style) down the guardian's path.
+	var tp: Dictionary = tank.profile.paragon
+	var pp: Dictionary = plain.profile.paragon
+	var stars := StarTree.spent_of(tp.tree) + SkillPath.spent_of(tp.get("skills", {}))
+	var plain_stars := StarTree.spent_of(pp.tree) + SkillPath.spent_of(pp.get("skills", {}))
+	check(stars == plain_stars and stars <= StarTree.earned(int(tp.level)) and not tp.has("alloc") and not tp.has("special"), "its star points add up the same (%d = %d)" % [stars, plain_stars])
+	var tank_share := StarTree.bonus_of(tp.tree)
+	var plain_share := StarTree.bonus_of(pp.tree)
+	check(tp.tree == StarTree.auto_all(int(tp.level), "ถึก", "defender").tree and float(tank_share.get("hp", 0.0)) >= float(plain_share.get("hp", 0.0)) and float(tank_share.get("def", 0.0)) >= float(plain_share.get("def", 0.0)), "health and defence first")
 	var a := HeroStats.compute(plain.profile)
 	var b := HeroStats.compute(tank.profile)
 	check(int(b.max_hp) > int(a.max_hp) and float(b.atk) < float(a.atk), "it trades attack for HP (hp %d -> %d, atk %.0f -> %.0f)" % [int(a.max_hp), int(b.max_hp), float(a.atk), float(b.atk)])
