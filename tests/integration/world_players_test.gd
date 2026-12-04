@@ -122,10 +122,14 @@ func _roster() -> void:
 	var classes := {}
 	var bodies := {}
 	var sizes := []
+	# The roster's hundred alone are 23-27 a guild; the daily newcomers fill every guild
+	# past GUILD_SIDE within the first week (read so whatever the real clock: the world
+	# reopened on 5 Dec 2026, and before that size() holds the roster alone).
+	WorldPlayers.ensure_until(float(WorldPlayers.START_UNIX) + 7.0 * 86400.0)
 	for g in WorldPlayers.GUILDS:
 		var members := WorldPlayers.members(g)
 		sizes.append(members.size())
-		check(members.size() >= GuildWarData.GUILD_SIDE, "%s has %d members" % [WorldPlayers.guild_name(g), members.size()])
+		check(members.size() >= GuildWarData.GUILD_SIDE, "%s has %d members in the first week" % [WorldPlayers.guild_name(g), members.size()])
 		var support := false
 		for i in members:
 			support = support or GuildWarData.is_support(StringName(WorldPlayers.entry(i)["class"]))
@@ -225,7 +229,12 @@ func _progress() -> void:
 		var path := SkillPath.spent_of(top.paragon.get("skills", {}))
 		var spent := StarTree.spent_of(top.paragon.tree)
 		check(int(top.paragon.level) == Game.PARAGON_MAX and spent + path == StarTree.earned(Game.PARAGON_MAX) and StarTree.repair(top.paragon.tree, Game.PARAGON_MAX, path) == StarTree.clean(top.paragon.tree), "%s: all its ★500 star points are spent, legally (%d tree + %d skill path)" % [e.name, spent, path])
-		var early := WorldPlayers.state(i, start + 0.25 * day)
+		# The pace checks read the plain designed pace: the candies (Candy, x2 EXP from the
+		# world players' first minute since the 5 Dec reopening) are left out (Candy.ai_on),
+		# read off progress_at so no forge or party cache is worked out without them.
+		Candy.ai_on = false
+		var early := WorldPlayers.progress_at(i, start + 0.25 * day)
+		Candy.ai_on = true
 		check(vet or int(early.level) < 100, "%s: no Lv.100 in the first six hours (%d)" % [e.name, int(early.level)])
 		# Hours a week: world_town_test checks every style, stall keepers and newcomers too.
 		# Everyone with a schedule is hardcore: about 13 hours a day, resting the rest.
@@ -235,10 +244,16 @@ func _progress() -> void:
 		if String(e.style) == "hardcore" and not e.has("join"):
 			# A hardcore player: ★200 in about five to seven days, then the steeper climb
 			# (HeroStats.star_need, 4% more a star) to ★300 about a week later.
-			var d4 := WorldPlayers.state(i, start + 4.0 * day)
-			var d8 := WorldPlayers.state(i, start + 8.0 * day)
-			var d11 := WorldPlayers.state(i, start + 11.0 * day)
-			var d16 := WorldPlayers.state(i, start + 16.0 * day)
+			# (Without the candies, as above.) ★200 is read on the eighth day's afternoon
+			# (+8.25 days, 14:00 Thai): from the Saturday 08:00 reopening of 5 Dec a few
+			# players finish ★200 in that morning's sessions (day 8.03-8.20; from the old
+			# Sunday 06:00 opening everyone was there at +8 days).
+			Candy.ai_on = false
+			var d4 := WorldPlayers.progress_at(i, start + 4.0 * day)
+			var d8 := WorldPlayers.progress_at(i, start + 8.25 * day)
+			var d11 := WorldPlayers.progress_at(i, start + 11.0 * day)
+			var d16 := WorldPlayers.progress_at(i, start + 16.0 * day)
+			Candy.ai_on = true
 			check(int(d4.stars) < 200, "%s: a hardcore player is not at ★200 in four days (★%d)" % [e.name, int(d4.stars)])
 			check(int(d8.stars) >= 200 and int(d8.stars) < JobData.GOD_STARS, "%s: a hardcore player reaches ★200 within eight days and climbs on (★%d)" % [e.name, int(d8.stars)])
 			# (★245: the opening's hour of day moves each player's first sessions; from the
@@ -427,7 +442,7 @@ func _field() -> void:
 		var bot := node as FieldPlayer
 		check(bot != null and not bot.is_in_group("companions"), "a world player is not the hero's companion")
 		var s := WorldPlayers.state(bot.world_index, WorldPresence.clock())
-		check(String(s.place) == String(zone.zone_id) and int(bot.member.level) == int(s.level), "%s is here at its scheduled level" % bot.member.name)
+		check(String(s.place) == String(zone.zone_id) and int(bot.member.level) == int(s.level), "%s is here at its scheduled level (%s Lv.%d, shown in %s at Lv.%d)" % [bot.member.name, s.place, int(s.level), zone.zone_id, int(bot.member.level)])
 		var tag := ("[%s] %s" % [WorldPlayers.guild_name(int(s.guild)), s.name]) if int(s.guild) > 0 else "%s Lv." % s.name
 		check(String(bot._label.text).begins_with(tag), "the name tag shows the name, and the guild from Lv.100 (%s)" % bot._label.text)
 		if int(bot.world_index) == int(moment[1]):
@@ -983,14 +998,17 @@ func _guild() -> void:
 			var want := int(WorldPlayers.entry(i).guild) if int(s.level) >= Game.GUILD_LEVEL else 0
 			joins_at_100 = joins_at_100 and int(s.guild) == want and int(s.joins) == int(WorldPlayers.entry(i).guild)
 	check(joins_at_100, "a world player is in its guild from Lv.100 on, in none before")
-	# Everyone starts at Lv.1, so in the first hours nobody is in a guild and there is no war.
+	# Everyone starts at Lv.1, so in the first hours nobody is in a guild and there is no war
+	# (at the plain designed pace: the candies' x2 from the first minute, Candy.ai_on, left out).
 	var opening := start + 0.25 * day
 	var nobody := true
+	Candy.ai_on = false
 	for g in WorldPlayers.GUILDS:
 		nobody = nobody and WorldPlayers.members_at(g, opening).is_empty()
 	check(nobody, "in the first six hours nobody is in a guild yet")
 	var none_rng := RandomNumberGenerator.new()
 	check(GuildWarData.roll_guild_match(none_rng, WorldPlayers.ALPHA, WorldPlayers.NEVERDIE, opening, -1.0, false).is_empty() and GuildWarData.guild_war_blocked(WorldPlayers.ALPHA, WorldPlayers.NEVERDIE, opening) != "", "no rival members, no war")
+	Candy.ai_on = true
 	# Early on the guilds are small: everyone at Lv.100 fights.
 	var early := start + day
 	while WorldPlayers.members_at(WorldPlayers.NEVERDIE, early).size() < 2 or WorldPlayers.members_at(WorldPlayers.ALPHA, early).is_empty():

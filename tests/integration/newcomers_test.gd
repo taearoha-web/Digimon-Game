@@ -241,6 +241,9 @@ func _staggered() -> void:
 ## stronger ones by power too.
 func _guild_war() -> void:
 	var t := _start() + 30.0 * DAY + 5.0 * 3600.0
+	# Day 30's world, its newcomers in it (size() only reaches the real clock's day, and the
+	# roster alone, 23-27 a guild, fields no full side).
+	WorldPlayers.ensure_until(t)
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 5
 	var t0 := Time.get_ticks_usec()

@@ -310,7 +310,7 @@ static func forge_window(i: int, k: int) -> Array:
 
 
 ## The trips are laid out on the player's pace (forge_pace: its work as if the third
-## festival's x3 and its own Santa boxes' EXP xN were not in it), so they come every
+## festival's x3, its own Santa boxes' EXP xN and the candies' x2 were not in it), so they come every
 ## ERRAND_EVERY real minutes of play and last their real minutes inside those too (where
 ## its work runs that many times as fast): the pace of work w, and the work of pace u.
 static func forge_pace(i: int, w: float) -> float:
@@ -333,17 +333,20 @@ static func _work_of_pace(i: int, u: float) -> float:
 
 ## Player i's pace table, read as far as work `w` / pace `u` needs: the stretches where its
 ## work runs faster than its play, in its played minutes on its own schedule alone (the
-## same on every device): the third festival (FESTIVAL3_EXP; none with the festival off)
-## and its Santa boxes' EXP hours (SantaBox.ai_plan, N), times each other where they meet,
+## same on every device): the third festival (FESTIVAL3_EXP; none with the festival off),
+## its Santa boxes' EXP hours (SantaBox.ai_plan, N) and from the candies' start every
+## minute (Candy.EXP; WorldPlayers.candy_work), times each other where they meet,
 ## worked out at its plain rate from its head start (as the festival's always was).
 ## {p (breakpoints), w (the work at each), u (the pace at each), m (the speed from each to
-## the next; 1 after the last), spans, week (the next week of boxes to read), cover
-## (played minutes the boxes are read up to)}.
+## the next; after the last 1, or Candy.EXP under the candies), spans, week (the next week
+## of boxes to read), cover (played minutes the boxes are read up to), cd (the candies'
+## start in played minutes, INF without them)}.
 static func _pace(i: int, w: float, u: float) -> Dictionary:
 	var pt: Variant = _fest.get(i)
-	if pt == null or bool(pt.fest_on) != WorldEvents.festival_enabled:
+	if pt == null or bool(pt.fest_on) != WorldEvents.festival_enabled or bool(pt.cd_on) != Candy.ai_on:
 		pt = {"p": PackedFloat64Array(), "w": PackedFloat64Array(), "u": PackedFloat64Array(), "m": PackedFloat64Array(),
 			"spans": [], "fest": [], "fest_on": WorldEvents.festival_enabled, "cover": -INF, "cover_w": -INF, "cover_u": -INF,
+			"cd_on": Candy.ai_on, "cd": WorldPlayers._candy_from(i) if Candy.ai_on else INF,
 			"week": WeeklyCollect.week_of(maxf(float(WeeklyCollect.START), WorldPlayers.joined_at(i))),
 			"rate": WorldPlayers.efficiency(i) * (1.0 + WorldParties.taste(i) * WorldParties.EXP_BONUS), "head": WorldPlayers.head_work(i)}
 		if WorldEvents.festival_enabled:
@@ -396,6 +399,9 @@ static func _pace_build(pt: Dictionary) -> void:
 	var boxes: Array = pt.spans
 	var fest: Array = pt.fest
 	var cuts := PackedFloat64Array()
+	var cd := float(pt.cd)
+	if cd < INF:
+		cuts.append(cd)
 	if not fest.is_empty():
 		cuts.append(float(fest[0]))
 		cuts.append(float(fest[1]))
@@ -421,7 +427,8 @@ static func _pace_build(pt: Dictionary) -> void:
 			var d := rate * (ps[k] - ps[k - 1])
 			ws.append(ws[k - 1] + d * ms[k - 1])
 			us.append(us[k - 1] + d)
-		var m := 1.0
+		# (The candies run on past the last breakpoint: their start is one.)
+		var m := Candy.EXP if ps[k] >= cd else 1.0
 		if k + 1 < ps.size():
 			var mid := (ps[k] + ps[k + 1]) * 0.5
 			if not fest.is_empty() and mid >= float(fest[0]) and mid < float(fest[1]):

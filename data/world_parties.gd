@@ -112,7 +112,8 @@ static func hunter(i: int, t: float) -> Dictionary:
 
 
 ## The probe minutes player i's schedule alone has added by real time t on top of its
-## play (a veteran's head start, the Halloween potions, partying), the same on every device.
+## play (a veteran's head start, the Halloween potions, partying, the candies), the same on
+## every device.
 static func schedule_extra(i: int, t: float) -> float:
 	var extra := WorldPlayers.head_work(i)
 	var played := WorldPlayers.played_minutes(i, t)
@@ -122,6 +123,10 @@ static func schedule_extra(i: int, t: float) -> float:
 		var last := WorldPlayers.played_minutes(i, float(WorldEvents.HALLOWEEN_END))
 		extra += maxf(0.0, minf(played, last) - from) * eff * WorldPlayers.halloween_share(i) * WorldPlayers.HALLOWEEN_EXTRA
 	extra += played * eff * taste(i) * EXP_BONUS
+	# The candies (WorldPlayers.candy_work, from Candy.FROM every minute it plays): left out,
+	# a ★230 player read at ★150 was put in a party of a ★150 field.
+	if Candy.ai_on and t > float(Candy.FROM):
+		extra += maxf(0.0, played - WorldPlayers._candy_from(i)) * eff * (1.0 + taste(i) * EXP_BONUS) * (Candy.EXP - 1.0)
 	return extra
 
 

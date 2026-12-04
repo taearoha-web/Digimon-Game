@@ -179,6 +179,10 @@ func _veterans() -> void:
 ## (always skills when one unlocked), and hunt the rest of the session.
 func _errands() -> void:
 	var start := float(WorldPlayers.START_UNIX) + 86400.0
+	# The three days' newcomers in the world (size() only reaches the real clock's day: before
+	# the 5 Dec 2026 reopening the roster alone): they are the ones levelling through new
+	# skills then (the roster's hardcore players are at Lv.100 by the second day).
+	WorldPlayers.ensure_until(start + 3.0 * 86400.0)
 	var kinds := {}
 	var count := 0
 	var town_minutes := 0.0
@@ -258,7 +262,12 @@ func _guild_war() -> void:
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 7
 	var t := float(WorldPlayers.START_UNIX) + 0.25 * 86400.0
+	# (At the plain designed pace: the candies' x2 from the first minute, Candy.ai_on, left out.)
+	Candy.ai_on = false
 	check(GuildWarData.roll_guild_match(rng, WorldPlayers.ALPHA, WorldPlayers.NEVERDIE, t, -1.0, false).is_empty(), "a fresh world has no guild war in its first six hours")
+	Candy.ai_on = true
+	# Day 60's world, its newcomers in it (the roster alone is 23-27 a guild).
+	WorldPlayers.ensure_until(float(WorldPlayers.START_UNIX) + 60.0 * 86400.0)
 	t = float(WorldPlayers.START_UNIX) + 20.0 * 86400.0
 	var match := GuildWarData.roll_guild_match(rng, WorldPlayers.ALPHA, WorldPlayers.NEVERDIE, t, -1.0, false)
 	check(not match.is_empty(), "a guild war three weeks on")

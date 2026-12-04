@@ -968,7 +968,7 @@ static func work_at_minute(i: int, p: float, upto_week: int) -> float:
 	if not boxes.is_empty() and upto > float(boxes[0][0]):
 		sb = (SantaBox.ai_exp_minutes(boxes, upto, float(ev[2]) if WorldEvents.festival_enabled else INF, float(ev[3]) if WorldEvents.festival_enabled else INF) + _candy_box_minutes(i, boxes, upto)) * eff * (1.0 + WorldParties.taste(i) * WorldParties.EXP_BONUS)
 	var party := own * eff * WorldParties.taste(i) * WorldParties.EXP_BONUS
-	var cd := 0.0 if not Candy.ai_on else maxf(0.0, upto - _candy_from(i)) * eff * (1.0 + WorldParties.taste(i) * WorldParties.EXP_BONUS) * (Candy.EXP - 1.0)
+	var cd := 0.0 if not Candy.ai_on else maxf(0.0, upto - _candy_from(i) - float(skipped.get(key, 0.0))) * eff * (1.0 + WorldParties.taste(i) * WorldParties.EXP_BONUS) * (Candy.EXP - 1.0)
 	return own * eff + maxf(0.0, bonus_work(i) + head_work(i) + hw + f3 + sb + cd + party)
 
 
@@ -1155,9 +1155,13 @@ static func candy_work(i: int, t: float) -> float:
 	var key := String(entry(i).name)
 	var upto := float(paused[key]) if paused.has(key) else played_minutes(i, t)
 	var from := _candy_from(i)
-	if upto <= from:
+	# Less the minutes it spent in the hero's party (skipped: the party's EXP counted there,
+	# own_minutes), as the festival's f3_skipped: leaving a party must not pay its time again.
+	# (All of them come after Candy.FROM: the world opened, START_UNIX, after it.)
+	var played := upto - from - float(skipped.get(key, 0.0))
+	if played <= 0.0:
 		return 0.0
-	return (upto - from) * efficiency(i) * (1.0 + WorldParties.taste(i) * WorldParties.EXP_BONUS) * (Candy.EXP - 1.0)
+	return played * efficiency(i) * (1.0 + WorldParties.taste(i) * WorldParties.EXP_BONUS) * (Candy.EXP - 1.0)
 
 
 ## Player i's played minutes at Candy.FROM, kept per player.
