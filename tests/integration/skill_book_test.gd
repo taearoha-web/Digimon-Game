@@ -174,7 +174,7 @@ func _item() -> void:
 	]:
 		check(not Game._valid_item(bad), "refused: %s" % JSON.stringify(bad))
 	check(ItemData.is_stackable(b) and ItemData.tile_text(b) == "×2", "a book stacks and its tile reads ×2")
-	check(ItemData.name_of(b) == "ตำรา" + String(ClassData.find_skill(&"warrior", "brutal_swing").name), "its name (%s)" % ItemData.name_of(b))
+	check(ItemData.name_of(b) == "ตำรา " + String(ClassData.find_skill(&"warrior", "brutal_swing").name), "its name (%s)" % ItemData.name_of(b))
 	check(ItemData.color_of(b) == ItemData.BOOK_COLOR, "its colour")
 	var lines := ItemData.detail_lines(b)
 	check(lines.size() == 1 and String(lines[0]).contains("Lv.10") and String(lines[0]).contains("STR"), "its detail line tells the level and stat (%s)" % ", ".join(lines))
