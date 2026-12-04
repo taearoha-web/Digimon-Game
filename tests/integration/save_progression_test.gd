@@ -55,11 +55,11 @@ func _test_invalid_backups() -> void:
 		malformed.append(broken)
 	for bad_item in [
 		{"kind": "potion", "id": "missing", "count": 1},
-		{"kind": "gem", "id": "ruby_broken", "count": 1},
-		{"kind": "gem", "id": "ruby_0", "count": -1},
+		{"kind": "gem", "id": "ruby_0", "count": 1},
+		{"kind": "jewel", "id": "purple", "count": -1},
 		{"kind": "potion", "id": "hp_s", "count": 1, "stats": {"atk": []}},
 		{"kind": "potion", "id": "hp_s", "count": 1, "level": []},
-		{"kind": "gem", "id": "ruby_0", "count": 1, "price": {}},
+		{"kind": "jewel", "id": "purple", "count": 1, "price": {}},
 	]:
 		var broken := original.duplicate(true)
 		broken.inv = [bad_item]

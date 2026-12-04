@@ -28,7 +28,7 @@ extends Node
 ## and the Dragon God weapon and wings; ★500 is the Ascension (adv 6): the ★500 set
 ## (Star500Gear, all seven pieces), the ★301+ special pool at 40 a stat, and a bar with
 ## every star skill plus the Ascension ultimate and buff (the last slot: best_bar's pick).
-## All gear is at +15 (boost's MAX_PLUS), no gems. Global randf() and Game.rng are
+## All gear is at +15 (boost's MAX_PLUS). Global randf() and Game.rng are
 ## seeded per class (crits, rolls); cast locks still run on the wall clock, so a run
 ## is close to, not bit-for-bit, repeatable.
 const Boost := preload("res://tools/boost_character.gd")

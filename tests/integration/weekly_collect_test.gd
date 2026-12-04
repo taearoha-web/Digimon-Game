@@ -121,7 +121,7 @@ func _pieces() -> void:
 	for bad in ["wk8_0", "wk0_5", "wk00_0", "wkx_1"]:
 		check(not WeeklyCollect.is_piece(ItemData.jewel(bad)) and not Game._valid_item(ItemData.jewel(bad)), "%s is no piece and no valid item" % bad)
 	check(not Game._valid_item({"kind": "jewel", "id": "wk0_0", "count": 0}) and not Game._valid_item({"kind": "jewel", "id": "wk0_0", "count": 1, "level": 3}), "a piece stack is checked like any jewel")
-	check(not WeeklyCollect.is_piece(ItemData.jewel("purple")) and WeeklyCollect.rank_of(ItemData.gem("ruby", 1)) == -1, "forge jewels are no pieces")
+	check(not WeeklyCollect.is_piece(ItemData.jewel("purple")) and WeeklyCollect.rank_of(ItemData.jewel("purple")) == -1, "forge jewels are no pieces")
 
 
 # --- Drops -------------------------------------------------------------------------------
@@ -238,7 +238,7 @@ func _exchange() -> void:
 	var set_r := WeeklyCollect.rewards("set", 5, "warrior")
 	check((set_r.items as Array).any(func(i): return String(i.id) == "dragon_fragment") and (set_r.items as Array).any(func(i): return String(i.id) == "chaos") and (set_r.items as Array).any(func(i): return String(i.id) == "set_core"),
 		"the ★300 chest holds chaos jewels, set cores and costume fragments")
-	check((WeeklyCollect.rewards("set", 0, "mage").items as Array).any(func(i): return String(i.kind) == "gem" and String(i.id).begins_with(String(WorldGear.gem_plan("mage").main))), "the chest's gem is the class's own")
+	check(not (WeeklyCollect.rewards("set", 0, "mage").items as Array).any(func(i): return String(i.kind) == "gem"), "the chest holds no gems (the gem system is gone)")
 	var th := WeeklyCollect.theme_index(WeeklyCollect.week_of(t))
 	var other := posmod(th + 1, WeeklyCollect.THEMES.size())
 	check(WeeklyCollect.problem("set") != "", "no pieces: no exchange (%s)" % WeeklyCollect.problem("set"))

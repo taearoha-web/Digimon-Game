@@ -332,7 +332,6 @@ func _save() -> void:
 	for slot in SetGearData.SLOTS:
 		Game.profile.equip[slot] = SetGearData.item("bard", slot)
 	Game.profile.equip.weapon["plus"] = 7
-	Game.profile.equip.weapon["gems"] = ["ruby_2"]
 	Game.add_item(SetGearData.item("bard", "ring"))
 	# An old save's own storage (before the shared one) still carries set pieces.
 	Game.profile.storage.append(SetGearData.item("bard", "boots"))
@@ -344,7 +343,7 @@ func _save() -> void:
 	if parsed is Dictionary:
 		var back := Game._repair(parsed)
 		check(int(back.equip.weapon.level) == SetGearData.LEVEL and back.equip.weapon.level is int, "the repair keeps Lv.350 (250★) on set pieces")
-		check(int(back.equip.weapon.plus) == 7 and back.equip.weapon.gems == ["ruby_2"] and back.equip.weapon.stats == saved.equip.weapon.stats, "plus, gems and stats survive")
+		check(int(back.equip.weapon.plus) == 7 and back.equip.weapon.stats == saved.equip.weapon.stats, "plus and stats survive")
 		check(SetGearData.worn_count(back.equip, "bard") == 6 and _set_pieces(back.inv).size() == 1 and _set_pieces(back.storage).size() == 1, "worn, bag and storage pieces survive")
 		var cores: Array = back.inv.filter(func(item): return item.get("id", "") == "set_core")
 		check(cores.size() == 1 and int(cores[0].count) == 4, "the set cores survive")

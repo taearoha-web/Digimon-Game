@@ -1,7 +1,7 @@
 extends Node
 ## The account's Priest (Lnw_Atena) against its Muay Thai fighter (Six1Nine), as the
 ## inspect-account workflow read them on 29 Nov 2026 (level, stars and their points, job
-## advancement 6 = Ascension, stat points, every worn piece with its +, gems, wings, mount).
+## advancement 6 = Ascension, stat points, every worn piece with its +, wings, mount).
 ## What the log does not show is assumed: every active skill at ★5 (SkillRank.MAX), the
 ## ★301-★500 special pool at 40 in each stat, no pet; the three passives' ranks and the
 ## Dragon God weapon's / cape's random rolls (DragonGearData) are fitted (FIT) so the
@@ -36,10 +36,8 @@ const LOG := {
 var main: Node
 
 
-static func _piece(item: Dictionary, plus: int, gems: Array) -> Dictionary:
+static func _piece(item: Dictionary, plus: int) -> Dictionary:
 	item["plus"] = plus
-	item["gems"] = gems.duplicate()
-	item["sockets"] = maxi(int(item.get("sockets", 0)), gems.size())
 	return item
 
 
@@ -57,20 +55,17 @@ static func priest_profile(seed_w: int) -> Dictionary:
 	var rng := RandomNumberGenerator.new()
 	rng.seed = seed_w
 	var e := {}
-	e["weapon"] = _piece(DragonGearData.weapon(&"priest", rng), 15, ["ruby_3", "ruby_3", "ruby_2"])
-	e["armor"] = _piece(SetGearData.item("priest", "armor"), 15, ["sapphire_3", "sapphire_3", "amethyst_3"])
-	e["helm"] = _piece(SetGearData.item("priest", "helm"), 15, ["sapphire_4", "sapphire_4", "sapphire_4"])
-	e["boots"] = _piece(Star500Gear.item("priest", "boots"), 15, ["sapphire_4", "sapphire_3", "sapphire_3"])
-	e["ring"] = _piece(SetGearData.item("priest", "ring"), 0, ["sapphire_4", "sapphire_4", "sapphire_4"])
-	e["amulet"] = _piece(SetGearData.item("priest", "amulet"), 0, ["sapphire_4", "sapphire_4", "sapphire_3"])
-	e["wings"] = _piece(LegendWings.item(LegendWings.FROM_WEEK, WorldPlayers.ALPHA), 15, ["ruby_4", "ruby_4", "ruby_4", "onyx_3"])
+	e["weapon"] = _piece(DragonGearData.weapon(&"priest", rng), 15)
+	e["armor"] = _piece(SetGearData.item("priest", "armor"), 15)
+	e["helm"] = _piece(SetGearData.item("priest", "helm"), 15)
+	e["boots"] = _piece(Star500Gear.item("priest", "boots"), 15)
+	e["ring"] = _piece(SetGearData.item("priest", "ring"), 0)
+	e["amulet"] = _piece(SetGearData.item("priest", "amulet"), 0)
+	e["wings"] = _piece(LegendWings.item(LegendWings.FROM_WEEK, WorldPlayers.ALPHA), 15)
 	p["equip"] = e
 	p["mounts"] = {"griffin": 1}
 	p["mount"] = "griffin"
 	_ranks(p, &"priest")
-	# Physical and magic attack apart: the save's socketed rubies are sapphires once it
-	# loads (Game.migrate_gem_split), so the sheet fights with those.
-	ItemData.magic_rubies_to_sapphires(p)
 	return p
 
 
@@ -88,13 +83,12 @@ static func six_profile(seed_w: int) -> Dictionary:
 	var rng := RandomNumberGenerator.new()
 	rng.seed = seed_w
 	var e := {}
-	var r4 := ["ruby_4", "ruby_4", "ruby_4", "ruby_4"]
-	e["weapon"] = _piece(DragonGearData.weapon(&"muaythai", rng), 15, r4)
+	e["weapon"] = _piece(DragonGearData.weapon(&"muaythai", rng), 15)
 	for s in ["armor", "helm", "boots"]:
-		e[s] = _piece(Star500Gear.item("muaythai", s), 15, r4)
+		e[s] = _piece(Star500Gear.item("muaythai", s), 15)
 	for s in ["ring", "amulet"]:
-		e[s] = _piece(SetGearData.item("muaythai", s), 0, ["amethyst_4", "amethyst_4", "amethyst_4"])
-	e["wings"] = _piece(DragonGearData.wings(&"muaythai", rng), 14, ["ruby_4", "ruby_4", "ruby_4"])
+		e[s] = _piece(SetGearData.item("muaythai", s), 0)
+	e["wings"] = _piece(DragonGearData.wings(&"muaythai", rng), 14)
 	p["equip"] = e
 	p["mounts"] = {"fire_drake": 1}
 	p["mount"] = "fire_drake"

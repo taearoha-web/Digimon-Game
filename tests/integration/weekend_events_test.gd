@@ -159,7 +159,7 @@ func _schedule() -> void:
 	for id in StarProgression.REGIONS:
 		check(WorldEvents.golden_field(ZoneData.get_zone(id)), "the ★ region %s has it" % id)
 	check(WorldEvents.golden_tier(ZoneData.get_zone(&"meadow")) == 1 and WorldEvents.golden_tier(ZoneData.get_zone(&"abyss")) == 10, "field tiers: meadow 1, abyss 10")
-	# Its items: always a purple and a pink jewel, chaos 25%, a stat gem now and then.
+	# Its items: always a purple and a pink jewel, chaos 25%, never a gem (the gem system is gone).
 	var roll := RandomNumberGenerator.new()
 	roll.seed = 5
 	var chaos := 0
@@ -172,7 +172,7 @@ func _schedule() -> void:
 		gems += items.filter(func(it): return it.get("kind", "") == "gem").size()
 	check(both, "a purple and a pink jewel every time")
 	check(chaos > 850 and chaos < 1150, "chaos about 25%% (%d / 4000)" % chaos)
-	check(gems > 300 and gems < 500, "a stat gem about 10%% (%d / 4000)" % gems)
+	check(gems == 0, "never a gem (%d / 4000)" % gems)
 
 
 func _golden() -> void:

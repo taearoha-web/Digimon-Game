@@ -179,16 +179,12 @@ func _effects() -> void:
 	old.paragon["alloc"] = {"atk": 60, "def": 60, "hp": 60, "crit": 60, "haste": 60}
 	old.paragon["special"] = {"cdmg": 40, "pierce": 40, "guard": 40, "leech": 40, "cdr": 40}
 	check(HeroStats.compute(old) == full, "an old save's alloc and special pools give nothing")
-	# On top of the gems' capped parts: onyx / pearl / opal past their caps.
-	var gems := _sheet(OPENERS.merged({"a4": 40, "d5": 40, "m4": 40}))
-	var gem_ids: Array = []
-	for i in 4:
-		gem_ids.append_array([ItemData.gem("onyx", 4).id, ItemData.gem("pearl", 4).id, ItemData.gem("opal", 4).id])
-	gems.equip = {"weapon": {"id": "w", "slot": "weapon", "level": 100, "stats": {"atk": 10}, "gems": gem_ids}}
-	var capped := HeroStats.compute(gems)
-	check(is_equal_approx(float(capped.crit_dmg), HeroStats.MAX_CRIT_DMG + _full("a4")), "crit damage: gems' cap + %s (%.3f)" % [_pct(_full("a4")), float(capped.crit_dmg)])
-	check(is_equal_approx(float(capped.lifesteal), HeroStats.MAX_LIFESTEAL + _full("d5")), "lifesteal: gems' cap + %s (%.3f)" % [_pct(_full("d5")), float(capped.lifesteal)])
-	check(is_equal_approx(float(capped.cdr), HeroStats.MAX_CDR + _full("m4") + _full("m1", 10)), "cdr: gems' cap + %s (%.3f)" % [_pct(_full("m4") + _full("m1", 10)), float(capped.cdr)])
+	# Gems are gone: a piece that still lists some (an old look) adds nothing.
+	var plain := _sheet(OPENERS.merged({"a4": 40, "d5": 40, "m4": 40}))
+	plain.equip = {"weapon": {"id": "w", "slot": "weapon", "level": 100, "stats": {"atk": 10}}}
+	var gemmed: Dictionary = plain.duplicate(true)
+	gemmed.equip.weapon["gems"] = ["onyx_4", "pearl_4", "opal_4"]
+	check(HeroStats.compute(gemmed) == HeroStats.compute(plain), "gems listed on a piece add nothing (the gem system is gone)")
 	# Guard: a separate cut with the buffs', never past 45% in all.
 	var far := Time.get_ticks_msec() + 60000
 	check(BuffBook.absorb([], 1000, 0.06) == 940, "6% guard alone: 1000 -> 940")

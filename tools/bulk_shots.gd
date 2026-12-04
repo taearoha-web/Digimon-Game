@@ -1,5 +1,5 @@
 extends Node
-## Screenshots of the bulk-action UI (count chooser, gear multi-select, fuse summary,
+## Screenshots of the bulk-action UI (count chooser, gear multi-select,
 ## shop and storage bulk buttons) into the directory in the BULK_SHOTS env var.
 ##   xvfb-run -a godot --rendering-driver opengl3 --path . res://tools/bulk_shots.tscn
 
@@ -17,7 +17,7 @@ func _ready() -> void:
 	Game.profile.bag_slots = Game.MAX_BAG
 	Game.profile.inv.clear()
 	Game.add_item(ItemData.potion("hp_s", 1240))
-	Game.add_item(ItemData.gem("ruby", 2, 172))
+	Game.add_item(ItemData.jewel("purple", 172))
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 7
 	for i in 14:
@@ -59,21 +59,6 @@ func _ready() -> void:
 	_shot("2_sell_quantity")
 	(picker.find_child("QtyCancel", true, false) as Button).pressed.emit()
 	await _frames(2)
-	# 3. fuse many: the chooser, then the summary.
-	menu._selected_index = 1
-	menu._rebuild()
-	await _frames(3)
-	_shot("3_gem_detail")
-	(menu.find_child("FuseTimes", true, false) as Button).pressed.emit()
-	await _frames(3)
-	picker = menu.find_child("QtyPicker", true, false) as QtyPicker
-	(picker.find_child("QtyAll", true, false) as Button).pressed.emit()
-	await _frames(12)
-	_shot("4_fuse_chooser")
-	Game.rng.seed = 11
-	(picker.find_child("QtyConfirm", true, false) as Button).pressed.emit()
-	await _frames(14)
-	_shot("5_fuse_result")
 	for dialog in menu.find_children("*", "ModalDialog", true, false):
 		dialog.queue_free()
 	menu.close_menu()

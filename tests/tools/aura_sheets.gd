@@ -236,12 +236,6 @@ func _other_cells() -> Array:
 		var title := "ออร่าเกียร์ระดับ %d" % t[1] + (" + วงรัศมี" if t[1] >= 8 else "")
 		out.append(_cell(title, "ชิ้นสูงสุด (อาวุธ/เกราะ/หมวก/รองเท้า) Lv.%d-%d%s" % [t[1] * 10 + 1, t[1] * 10 + 10,
 			" · หมวกต้องไม่ใช่ของดาว/เซต" if t[1] >= 8 else ""], "warrior", _gear("warrior", lv, 2)))
-	var gem_equip := _gear("warrior", 45, 2)
-	gem_equip.weapon["gems"] = ["ruby_4"]
-	gem_equip.armor["gems"] = ["sapphire_4"]
-	gem_equip.helm["gems"] = ["emerald_4"]
-	gem_equip.boots["gems"] = ["topaz_4"]
-	out.append(_cell("ประกายอัญมณีตำนาน", "ใส่อัญมณีขนาด \"ตำนาน\" (ขั้น 5) ในชิ้นนั้น · สีตามอัญมณี", "warrior", gem_equip, "near"))
 	out.append(_cell("รัศมีดาวเงา", "จบเนื้อเรื่องบทที่ 2 (flag ch2_aura)", "warrior", _gear("warrior", 45, 2), "full", {"story": true}))
 	for plus in [0, 10, 15]:
 		var e := _gear("warrior", 45, 2)

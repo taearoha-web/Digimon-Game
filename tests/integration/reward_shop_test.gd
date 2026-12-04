@@ -232,15 +232,15 @@ func _buying(w: int) -> void:
 	check(RewardShop.bought("purple5") == 1, "counted this week")
 	check(RewardShop.buy("stone", "purple5") == "ok" and RewardShop.buy("stone", "purple5") == "ok", "up to the limit")
 	check(RewardShop.buy("stone", "purple5").begins_with("แลกครบ") and Game.jewel_count("purple") == purple + 15, "the fourth is refused")
-	check(RewardShop.buy("stone", "ruby2") == "ok", "a large ruby for points")
-	var rubies: Array = Game.profile.inv.filter(func(it): return it.get("kind") == "gem" and String(it.id) == "ruby_2")
-	check(rubies.size() == 1 and int(rubies[0].count) == 1, "the ruby is in the bag")
-	check(RewardShop.buy("stone", "ruby2") != "ok", "one ruby a week")
+	var chaos := Game.jewel_count("chaos")
+	check(RewardShop.buy("stone", "chaos2") == "ok" and Game.jewel_count("chaos") == chaos + 2, "two chaos jewels")
+	check(RewardShop.buy("stone", "chaos2") == "ok" and RewardShop.buy("stone", "chaos2") != "ok", "two lots of chaos jewels a week")
+	check(not RewardShop.STONES.any(func(e): return String(e.kind) != "jewel"), "every stone is a forge jewel (no gems)")
 	pin(GuildLeague.week_start(w + 1) + 3.0 * DAY)
 	check(RewardShop.bought("purple5") == 0 and RewardShop.problem("stone", "purple5") == "", "a new week resets the limits")
-	check(RewardShop.buy("stone", "purple5") == "ok" and RewardShop.bought("purple5") == 1 and RewardShop.bought("ruby2") == 0, "the new week's counts start over")
-	# Nothing from the shop can be sold: gems and jewels in the bag are the forge's.
-	check(ItemData.sell_price(ItemData.gem("ruby", 2)) >= 0 and not RewardShop.COSTUMES.has("sell"), "cosmetics are not items at all")
+	check(RewardShop.buy("stone", "purple5") == "ok" and RewardShop.bought("purple5") == 1 and RewardShop.bought("chaos2") == 0, "the new week's counts start over")
+	# Nothing from the shop can be sold: jewels in the bag are the forge's.
+	check(ItemData.sell_price(ItemData.jewel("chaos", 2)) >= 0 and not RewardShop.COSTUMES.has("sell"), "cosmetics are not items at all")
 	check(Game._valid_profile(Game.profile), "the profile after buying stays valid")
 
 

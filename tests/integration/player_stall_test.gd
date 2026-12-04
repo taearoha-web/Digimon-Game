@@ -275,11 +275,9 @@ func _save_round_trip() -> void:
 	_fresh()
 	var a := ItemData.generate(80, &"mage", rng, 3, "weapon")
 	a["plus"] = 4
-	a["gems"] = ["ruby_1"]
-	a["sockets"] = maxi(1, int(a.sockets))
-	var gem := ItemData.gem("emerald", 2, 3)
+	var stack := ItemData.jewel("chaos", 3)
 	var lot_a := PlayerStall.list_item(_bag(a), PlayerStall.fair_price(a), 0, t0)
-	PlayerStall.list_item(_bag(gem), PlayerStall.fair_price(gem) * 2, 0, t0 + 30.0)
+	PlayerStall.list_item(_bag(stack), PlayerStall.fair_price(stack) * 2, 0, t0 + 30.0)
 	var c := ItemData.potion("mp_l", 4)
 	PlayerStall.sell(PlayerStall.list_item(_bag(c), PlayerStall.fair_price(c), 0, t0), "Tor_Warrior")
 	var before := JSON.stringify(Game.profile.stall)

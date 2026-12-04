@@ -3,7 +3,7 @@ extends Node
 ## and prints every character's power, read-only (nothing is written). One line a slot:
 ## name, class, level, stars, the guild-war power (GuildWarData.power_of of HeroStats.compute,
 ## the very number the world players are ranked by), atk / matk / hp / def, every worn
-## piece's +, the gems, the wings and the mount; then where it would stand among the
+## piece's +, the wings and the mount; then where it would stand among the
 ## world players right now.
 ##
 ##   godot --headless --path . res://tools/inspect_account.tscn -- --in bundle.json
@@ -47,34 +47,27 @@ func _run() -> int:
 		var st := HeroStats.compute(profile)
 		var power := GuildWarData.power_of(st)
 		var gear := PackedStringArray()
-		var gems := 0
-		var gem_best := -1
 		for slot in SLOTS:
 			var item: Variant = (profile.get("equip", {}) as Dictionary).get(slot)
 			if not item is Dictionary:
 				continue
 			gear.append("%s+%d" % [slot, int(item.get("plus", 0))])
-			for id in item.get("gems", []):
-				gems += 1
-				var bits := String(id).split("_")
-				if bits.size() == 2:
-					gem_best = maxi(gem_best, int(bits[1]))
 		var wings: Variant = (profile.get("equip", {}) as Dictionary).get("wings")
 		var place := 1
 		for r in ai:
 			if float(r.power) > power:
 				place += 1
-		print("INSPECT|slot %s|%s|%s|Lv.%d|★%d|power %d|atk %d|matk %d|hp %d|def %d|%s|gems %d best %s|wings %s|among %d world players: #%d (their #1 %s %d)" % [
+		print("INSPECT|slot %s|%s|%s|Lv.%d|★%d|power %d|atk %d|matk %d|hp %d|def %d|%s|wings %s|among %d world players: #%d (their #1 %s %d)" % [
 			key, String(profile.get("name", "")), String(profile.get("class", "")), int(profile.get("level", 1)),
 			int((profile.get("paragon", {}) as Dictionary).get("level", 0)), int(power), int(st.atk), int(st.get("matk", 0)), int(st.max_hp), int(st.def),
-			" ".join(gear), gems, ItemData.GEM_SIZES[gem_best] if gem_best >= 0 else "-",
+			" ".join(gear),
 			ItemData.name_of(wings) if wings is Dictionary else "-", ai.size(), place, String(ai[0].name), int(ai[0].power)])
 		# What makes the number: the pieces, the 250★ set count, the points, the mount, the job.
 		var names := PackedStringArray()
 		for slot in SLOTS:
 			var it: Variant = (profile.get("equip", {}) as Dictionary).get(slot)
 			if it is Dictionary:
-				names.append("%s=%s%s [%s]" % [slot, ItemData.name_of(it), " +%d" % int(it.get("plus", 0)), ",".join(PackedStringArray((it.get("gems", []) as Array).map(func(g): return String(g))))])
+				names.append("%s=%s%s" % [slot, ItemData.name_of(it), " +%d" % int(it.get("plus", 0))])
 		var gb := HeroStats.gear_bonus(profile)
 		# The star tree's spent nodes (StarTree) and the star points left (tree and skill path).
 		var tree := StarTree.tree_of(profile)

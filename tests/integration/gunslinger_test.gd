@@ -188,7 +188,6 @@ func _gear() -> void:
 
 func _ai_tables() -> void:
 	check(GuildWarCommander.role_of(GS, true) == GuildWarCommander.ROLE_RANGED, "the guild war holds it in the second line")
-	check(WorldGear.gem_plan("gunslinger").main == "sapphire", "AI players socket sapphires in it")
 	check(MazeWar.CLASS_KEEN.has("gunslinger"), "the maze war knows its keenness")
 	check(GuildScreen.CLASS_ORDER.has(GS), "the guild screen lists it")
 	check(StarGearData.palette(200, "gunslinger") != StarGearData.palette(200, "warrior"), "its star accent")
@@ -208,9 +207,9 @@ func _server_lists() -> void:
 
 func _caster_stats() -> void:
 	check(HeroStats.magic_class(GS), "a magic class (INT)")
-	check(HeroStats.offence_key({"atk": 100}, "atk", true) == "matk" and not HeroStats.gem_works("atk", true) and HeroStats.gem_works("matk", true), "atk lines become magic attack, rubies do nothing, sapphires work")
+	check(HeroStats.offence_key({"atk": 100}, "atk", true) == "matk", "atk lines become magic attack")
 	_profile(60, 3, 0)
-	var pistol := {"kind": "equip", "slot": "weapon", "base": "pistol", "level": 60, "class": "gunslinger", "stats": {"atk": 500}, "gems": [], "sockets": 0, "plus": 0}
+	var pistol := {"kind": "equip", "slot": "weapon", "base": "pistol", "level": 60, "class": "gunslinger", "stats": {"atk": 500}, "plus": 0}
 	# Its level's stat points spent the way a player would, the pistol's need first (StatBuild.need).
 	Game.profile.attrs = StatBuild.ai_attrs(StatBuild.points_for(int(Game.profile.level), int(Game.paragon().level)), GS, 3, {"weapon": pistol}, "บุก")
 	var bare := HeroStats.compute(Game.profile)
@@ -536,11 +535,8 @@ func _world_players() -> void:
 	check(gunners.all(func(e): return float(e.get("join", 0)) * WorldPlayers.DAY + WorldPlayers.START_UNIX >= WorldPlayers.GUNSLINGER_UNIX - WorldPlayers.DAY), "they made their gunslingers when the class came out")
 	var found := false
 	for i in WorldPlayers.size():
-		var e := WorldPlayers.entry(i)
-		if e["class"] == GS:
+		if WorldPlayers.entry(i)["class"] == GS:
 			found = true
-			var plan := WorldGear.gem_plan(String(e["class"]))
-			check(plan.main == "sapphire", "%s builds on sapphires" % e.name)
 			break
 	check(found, "the world has gunslingers")
 	var member := {"class": "gunslinger", "level": 100, "adv": 4}

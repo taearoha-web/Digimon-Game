@@ -83,7 +83,6 @@ func _parse() -> void:
 		["ใครมีเกล็ดบัวบ้าง", "jewel", ["lotus_scale"]],
 		["อยากได้ของทำมอนท์", "jewel", ["wolf_fang", "stag_antler", "griffin_plume", "drake_scale"]],
 		["ใครขายยามานาบ้าง", "potion", ["mp_s", "mp_m", "mp_l", "mp_xl", "mp_xxl"]],
-		["หาซื้อทับทิม", "gem", ["ruby"]],
 	]
 	for c in cases:
 		var req := ChatTrade.parse(String(c[0]))
@@ -107,12 +106,13 @@ func _parse() -> void:
 	rng.seed = 3
 	var blade := ItemData.generate(100, &"warrior", rng, 3, "weapon")
 	var low_blade := ItemData.generate(40, &"warrior", rng, 3, "weapon")
+	check(String(ChatTrade.parse("หาซื้อทับทิม").get("kind", "")) != "gem", "no gem requests (the gem system is gone)")
 	check(ChatTrade.matches(sword, blade) and not ChatTrade.matches(sword, low_blade) and not ChatTrade.matches(bow, blade), "a sword near Lv.100 matches, a Lv.40 one or a bow request does not")
 
 
 func _stock_by_level() -> void:
 	# Pure stock rule: a low-level keeper never lays out high-tier goods.
-	var high_jewels := ["chaos", "feather", "set_core", "drake_scale", "drill", "griffin_plume"]
+	var high_jewels := ["chaos", "feather", "set_core", "drake_scale", "griffin_plume"]
 	for spec in StallStock.KINDS:
 		for n in 60:
 			var key := "Low|%s|%d" % [spec, n]
@@ -128,7 +128,7 @@ func _stock_by_level() -> void:
 					"jewel":
 						check(not high_jewels.has(String(item.id)), "Lv.8 keeper: no high-tier jewel (%s)" % item.id)
 					"gem":
-						check(ItemData.gem_info(item).size == 0, "Lv.8 keeper: small gems only (%s)" % item.id)
+						check(false, "Lv.8 keeper: no gems at all (%s)" % item.id)
 			var mid := StallStock.lots_for(key, spec, 50, 0, &"warrior")
 			for e in mid:
 				var item: Dictionary = e.item

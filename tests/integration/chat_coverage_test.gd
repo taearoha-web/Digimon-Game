@@ -42,7 +42,7 @@ const CORPUS := [
 	# About the player.
 	"เลเวลเท่าไหร่", "กี่เวลแล้ว", "lv?", "what level are you", "กี่ดาวแล้ว", "อาชีพอะไร", "เล่นสายไหน", "อยู่ไหน", "where are you",
 	"อยู่แมพไหน", "ใส่อะไรอยู่", "ตีบวกได้เท่าไหร่แล้ว", "อาวุธบวกเท่าไหร่", "มีปีกไหม", "ขี่อะไรอยู่", "มีกริฟฟินไหม", "มีมังกรน้อยเพลิงยัง",
-	"ฝังอัญมณีอะไร", "ชุดเซตได้กี่ชิ้น", "อยู่กิลด์ไหน", "มีสัตว์เลี้ยงไหม", "เล่นมากี่วันแล้ว", "เล่นมานานยัง", "มีฉายาไหม", "เป็นเทพเจ้ายัง",
+	"ชุดเซตได้กี่ชิ้น", "อยู่กิลด์ไหน", "มีสัตว์เลี้ยงไหม", "เล่นมากี่วันแล้ว", "เล่นมานานยัง", "มีฉายาไหม", "เป็นเทพเจ้ายัง",
 	"ขายอะไรบ้าง", "มีอะไรขาย", "ร้านมีอะไร", "อีเว้นสัปดาห์นี้เก็บได้กี่แบบ", "ลอยกระทงไปยัง",
 	# About the hero.
 	"ชุดฉันสวยไหม", "ฉันเก่งไหม", "ผมเลเวลเท่าไหร่", "ดูอาวุธผมหน่อย", "ฉันอยู่กิลด์อะไร", "ฉันเล่นอาชีพอะไร", "เราเก่งกว่าไหม",
@@ -285,7 +285,10 @@ func _named(s: Dictionary, t: float, online: int) -> void:
 	_remember(fu, "hero", "ราชาเห็ดยักษ์อยู่ไหน")
 	_remember(fu, "player", String(a.reply), {"topic": a.get("topic", ""), "slot": a.get("slot", {})})
 	var loot := String(_ask(s, "ดรอปอะไร", fu, t, online).reply)
-	check(loot.contains(String(ItemData.GEMS[String(BossLootData.TABLES[&"mush_king"].gem)].name)), "a follow-up reads the last answer's boss (%s)" % loot)
+	var mush_slots: PackedStringArray = []
+	for s_id in BossLootData.TABLES[&"mush_king"].slots:
+		mush_slots.append(String(ItemData.SLOT_NAMES.get(String(s_id), s_id)))
+	check(loot.contains("/".join(mush_slots)), "a follow-up reads the last answer's boss (%s)" % loot)
 
 
 ## The unprompted lines: what players say on their own and the stalls' shouts.

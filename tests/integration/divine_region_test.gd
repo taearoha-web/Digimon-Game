@@ -93,7 +93,6 @@ func _ready() -> void:
 		check(not StarProgression.has_full_set(Game.profile, String(cls)), "mixing crafted set does not complete new collection")
 		Game.profile.equip.boots = uploaded_boots
 		Game.profile.equip.weapon.plus = 7
-		Game.profile.equip.weapon.gems = ["ruby_0"]
 		Game.profile.inv.append(ItemData.wings(rng, String(cls), 3))
 		Game.profile.inv.append(StarWingData.item(String(cls), rng, 3))
 		Game.profile.storage.append(DivineGearData.item(cls, "armor", rng))
@@ -101,7 +100,7 @@ func _ready() -> void:
 		var before := Game.profile.duplicate(true)
 		check(Game.save_code_roundtrip(), "save transfer validates class collection")
 		var repaired := Game._repair(JSON.parse_string(JSON.stringify(before)))
-		check(repaired.equip.weapon.collection == DivineGearData.COLLECTION and repaired.equip.weapon.plus == 7 and repaired.equip.weapon.gems == ["ruby_0"], "reload retains collection and investment")
+		check(repaired.equip.weapon.collection == DivineGearData.COLLECTION and repaired.equip.weapon.plus == 7, "reload retains collection and investment")
 		check(repaired.storage[-1].collection == DivineGearData.COLLECTION and repaired.zone == String(DivineRegionData.ID), "storage and destination survive reload")
 		check(int(repaired.inv[0].level) == 100 and int(repaired.inv[1].level) == 200, "both wing generations survive")
 		var zone := RecordingZone.new()

@@ -1,7 +1,7 @@
 extends Node
 ## Writes real game-generated character saves for the account backend's tests.
 ## Every class the game ships, built the way a player gets there (made in its class
-## on the create screen, levels, hires a companion, wears gear, gems,
+## on the create screen, levels, hires a companion, wears gear,
 ## wings, star gear, spends ★ points, plays dailies, duels, the tower, a guild
 ## war...), then saved by Game.save() and read back exactly as
 ## Game.build_cloud_bundle() would send it to the account server.
@@ -162,7 +162,7 @@ func _build_line(cls: StringName) -> void:
 			for i in int(ceil(float(SkillBook.USES[2]) / float(SkillBook.weight(skill)))):
 				Game.note_skill_use(skill, false)
 	Game.expand_bag()
-	# Gear of the class in every slot, worn, with gems and a few enhancement tries.
+	# Gear of the class in every slot, worn, with a few enhancement tries.
 	for slot in ["weapon", "armor", "helm", "boots", "ring", "amulet"]:
 		var piece := ItemData.generate(int(Game.profile.level), cls, rng, 3, slot)
 		if Game.add_item(piece):
@@ -171,8 +171,6 @@ func _build_line(cls: StringName) -> void:
 	wings["level"] = mini(int(wings.level), int(Game.profile.level))
 	if Game.add_item(wings):
 		Game.equip_from_bag(Game.profile.inv.find(wings))
-	Game.add_item(ItemData.gem("ruby", 1))
-	Game.socket_gem(Game.profile.equip.weapon, Game.profile.inv.size() - 1)
 	Game.add_item(ItemData.jewel("purple", 8))
 	Game.add_item(ItemData.jewel("pink", 2))
 	for i in 6:
@@ -181,7 +179,6 @@ func _build_line(cls: StringName) -> void:
 	for i in 12:
 		Game.add_item(ItemData.generate(rng.randi_range(5, 23), cls if i % 2 == 0 else ClassData.IDS[rng.randi() % ClassData.IDS.size()], rng))
 	Game.add_item(ItemData.potion("hp_m", 20))
-	Game.add_item(ItemData.gem("sapphire", 0, 3))
 	Game.deposit_item(Game.profile.inv.size() - 1)
 	Game.deposit_item(3)
 	Game.set_quest("slimes", "done", 8)
@@ -254,8 +251,6 @@ func _build_line(cls: StringName) -> void:
 	# The Dragon God's drops of เกาะลอยฟ้าเทพมังกร, kept in the bag (worn from ★300).
 	Game.add_item(DragonGearData.weapon(cls, rng))
 	Game.add_item(DragonGearData.wings(cls, rng))
-	Game.add_item(ItemData.gem("emerald", 2))
-	Game.socket_gem(Game.profile.equip.ring, Game.profile.inv.size() - 1)
 	Game.add_item(ItemData.jewel("purple", 12))
 	Game.add_item(ItemData.jewel("pink", 12))
 	Game.add_item(ItemData.jewel("chaos", 2))
@@ -278,7 +273,6 @@ func _build_line(cls: StringName) -> void:
 	Game.profile.guild_leaders[str(WorldPlayers.NEVERDIE)] = Game.alt_pick(3)
 	Game.tower_floor_cleared(60)
 	Game.tower_buy("gear")
-	Game.tower_buy("gem")
 	# The hero's stall (PlayerStall): another class's drop and a few potions set out,
 	# one more lot already sold to a world player.
 	var other: StringName = ClassData.IDS[(ClassData.IDS.find(cls) + 1) % ClassData.IDS.size()]

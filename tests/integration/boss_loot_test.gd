@@ -23,7 +23,7 @@ func _ready() -> void:
 	for id in bosses:
 		var table: Dictionary = BossLootData.TABLES[id]
 		check(table.slots.size() >= 2 and table.slots.all(func(s): return ItemData.SLOTS.has(s)), "%s slots are valid" % id)
-		check(ItemData.GEMS.has(table.gem), "%s favourite gem exists" % id)
+		check(not table.has("gem"), "%s has no favourite gem (the gem system is gone)" % id)
 		for chase in table.chase:
 			var hard := int(chase.hard)
 			# Chance never falls as misses pile up, and the hard pity is certain.
@@ -55,13 +55,8 @@ func _ready() -> void:
 		check(wins > 0 and worst <= int(first.hard), "%s: at most %d kills between pieces (worst %d, %d wins)" % [id, first.hard, worst, wins])
 		for key in pity:
 			check(int(pity[key]) >= 0 and int(pity[key]) < 100, "%s counter %s stays in range" % [id, key])
-	# Guaranteed pieces cycle through the boss's slots; gems prefer the favourite.
+	# Guaranteed pieces cycle through the boss's slots.
 	check(BossLootData.slot_for(&"fire_dragon", 0) == "weapon" and BossLootData.slot_for(&"fire_dragon", 1) == "ring" and BossLootData.slot_for(&"fire_dragon", 2) == "weapon", "slots cycle")
-	var fav := 0
-	for i in 400:
-		if BossLootData.gem_kind(&"fire_dragon", rng) == "ruby":
-			fav += 1
-	check(fav > 220 and fav < 340, "ruby is the favourite gem of the fire dragon (%d/400)" % fav)
 	# Mythic chase exists only on the last three bosses.
 	for id in bosses:
 		var n: int = BossLootData.TABLES[id].chase.size()

@@ -591,7 +591,7 @@ test('trade: cancel relays and ends, a drop cancels, refusing works, a stale ans
   assert.deepEqual(a.last('trade_cancel'), {t: 'trade_cancel', from: '2'});
   a.send({t: 'trade_req', to: '3'});
   c.send({t: 'trade_answer', from: '1', ok: true});
-  c.send({t: 'trade_offer', items: [{id: 'gem'}], gold: 0});
+  c.send({t: 'trade_offer', items: [{id: 'hp_s'}], gold: 0});
   a.close();
   assert.deepEqual(c.last('trade_cancel'), {t: 'trade_cancel', from: '1'});
   c.send({t: 'trade_lock'});

@@ -250,6 +250,11 @@ function validateProfile(profile) {
   // The player's item lock (ItemData.LOCK_KEY in the game): only ever true where it is set.
   if ([...(profile.inv ?? []), ...(profile.storage ?? []), ...Object.values(profile.equip ?? {})]
       .some(item => 'lock' in item && item.lock !== true)) fail(400, 'invalid_save', 'An item lock is invalid.');
+  // The gem system is gone from the game: no gem item and no gear with gems or sockets,
+  // in the bag, an old storage, worn or on the stall (Game._valid_item refuses them too).
+  if ([...(profile.inv ?? []), ...(profile.storage ?? []), ...Object.values(profile.equip ?? {}),
+       ...(Array.isArray(profile.stall?.lots) ? profile.stall.lots.map(lot => lot?.item) : [])]
+      .some(gemItem)) fail(400, 'invalid_save', 'Gems and gem sockets are no longer part of the game.');
   // Reward-shop costumes are items (RewardShop.costume_item in the game): in the bag or an
   // old storage, never worn as gear (the worn one is rshop.cos) and never on a stall.
   if ([...(profile.inv ?? []), ...(profile.storage ?? [])].some(item => costumeItem(item) && !validCostumeItem(item))
@@ -342,7 +347,7 @@ function validDragonGear(item) {
   if (item.dragon !== 1 || item.kind !== 'equip' || item.level !== DRAGON_LEVEL || item.rarity !== 4) return false;
   if (typeof item.class !== 'string' || !(item.class in DRAGON_WEAPONS) || !Object.hasOwn(DRAGON_WEAPONS, item.class)) return false;
   if (['star_tier', 'star_class', 'set_gear', 'collection', 'legend_week', 'legend_guild'].some(key => key in item)) return false;
-  if (!integer(item.plus ?? 0, 0, 15) || !integer(item.sockets ?? 0, 0, 4)) return false;
+  if (!integer(item.plus ?? 0, 0, 15)) return false;
   if (item.slot === 'weapon') {
     if (item.base !== DRAGON_WEAPONS[item.class]) return false;
   } else if (item.slot !== 'wings' || item.base !== 'wings' || item.wing !== item.class) return false;
@@ -362,7 +367,7 @@ function validStar500Gear(item) {
   if (item.star500 !== 1 || item.kind !== 'equip' || item.level !== STAR500_LEVEL || item.rarity !== 4) return false;
   if (typeof item.class !== 'string' || !Object.hasOwn(DRAGON_WEAPONS, item.class)) return false;
   if (['star_tier', 'star_class', 'set_gear', 'collection', 'dragon', 'legend_week', 'legend_guild'].some(key => key in item)) return false;
-  if (!integer(item.plus ?? 0, 0, 15) || !integer(item.sockets ?? 0, 0, 4) || !STAR500_SLOTS.has(item.slot)) return false;
+  if (!integer(item.plus ?? 0, 0, 15) || !STAR500_SLOTS.has(item.slot)) return false;
   if (item.slot === 'weapon') {
     if (item.base !== DRAGON_WEAPONS[item.class]) return false;
   } else if (item.slot === 'wings') {
@@ -508,6 +513,8 @@ const MAZE_MAX_LIFE = 15 * 86_400;
 const MAZE_MAX_WEEK = 100_000;
 const mazeEnd = value => integer(value, MAZE_EXPIRES_MIN, MAZE_EXPIRES_MAX) && value <= Date.now() / 1000 + MAZE_MAX_LIFE;
 const costumeItem = item => dictionary(item) && item.kind === 'costume';
+// A gem, or gear carrying gems or sockets: the game removed the gem system (refused).
+const gemItem = item => dictionary(item) && (item.kind === 'gem' || 'gems' in item || 'sockets' in item);
 function validCostumeItem(item) {
   return Object.keys(item).every(key => COSTUME_KEYS.has(key)) && rshopId(item.id) && chars(item.id) > 0
     && integer(item.rarity ?? 1, 0, 4)
@@ -612,6 +619,7 @@ function validateSharedStorage(bundle) {
     fail(400, 'invalid_save', `The shared storage must be a list of at most ${MAX_SHARED_STORAGE} items.`);
   }
   if ((bundle.storage ?? []).some(item => costumeItem(item) && !validCostumeItem(item))) fail(400, 'invalid_save', 'A costume item in the shared storage is invalid.');
+  if ((bundle.storage ?? []).some(gemItem)) fail(400, 'invalid_save', 'Gems and gem sockets are no longer part of the game.');
   if ((bundle.storage ?? []).some(item => dragonGear(item) && !validDragonGear(item))) fail(400, 'invalid_save', 'A Dragon God item in the shared storage is invalid.');
   if ((bundle.storage ?? []).some(item => star500Gear(item) && !validStar500Gear(item))) fail(400, 'invalid_save', 'A 500-star set item in the shared storage is invalid.');
   if ((bundle.storage ?? []).some(item => weeklyPiece(item) && !validWeeklyPiece(item))) fail(400, 'invalid_save', 'A weekly collection piece in the shared storage is invalid.');

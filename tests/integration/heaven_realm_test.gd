@@ -134,7 +134,7 @@ func _drops() -> void:
 	rng.seed = 7
 	var boss := HeavenRealmData.kill_drops(&"warrior", true, false, 0.0, rng)
 	check(boss.any(func(it): return String(it.get("id", "")) == HeavenRealmData.SET_CORE), "the boss always drops a set core")
-	check(boss.filter(func(it): return String(it.get("kind", "")) == "gem").size() == HeavenRealmData.GEM_BOSS, "the boss drops its gems")
+	check(boss.filter(func(it): return String(it.get("kind", "")) == "gem").is_empty(), "the boss drops no gems (the gem system is gone)")
 	check(boss.any(func(it): return String(it.get("id", "")) == EndgameFields.SCALE and int(it.get("count", 1)) == HeavenRealmData.SCALE_BOSS), "the boss drops Lotus Scales")
 	var gems := 0
 	var cores := 0
@@ -143,7 +143,7 @@ func _drops() -> void:
 			if String(it.get("kind", "")) == "gem": gems += 1
 		for it in HeavenRealmData.kill_drops(&"mage", false, true, 0.0, rng):
 			if String(it.get("id", "")) == HeavenRealmData.SET_CORE: cores += 1
-	check(gems > 4000 * HeavenRealmData.GEM_NORMAL * 0.7 and gems < 4000 * HeavenRealmData.GEM_NORMAL * 1.3, "normal gems about %.0f%% (%d)" % [HeavenRealmData.GEM_NORMAL * 100.0, gems])
+	check(gems == 0, "normal kills drop no gems (%d)" % gems)
 	check(cores > 20 and cores < 110, "elites drop extra set cores now and then (%d of 4000)" % cores)
 	check(HeavenRealmData.STAR500_NORMAL < HeavenRealmData.STAR500_ELITE and HeavenRealmData.STAR500_ELITE < HeavenRealmData.STAR500_BOSS, "★500 gear: rare from monsters, better from elites and the boss")
 

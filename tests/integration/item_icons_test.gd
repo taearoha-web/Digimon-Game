@@ -1,7 +1,7 @@
 extends Node
 ## Every item the game hands out has an icon and a sensible bag tile (ItemLook.icon,
 ## ItemData.tile_text): every forge jewel and material (ItemData.JEWELS: the dragon tomb's
-## เกล็ดมังกรโบราณ too), every gem of every size, every potion, every reward-shop costume
+## เกล็ดมังกรโบราณ too), every potion, every reward-shop costume
 ## item, the Legendary Guild Wings of every guild, and what every shop sells (the
 ## merchant at every level, the tomb keeper, the guild quest shop, the league's secret
 ## shop, the reward shop's stones, the AI stalls of every kind and level) plus the reward
@@ -49,9 +49,6 @@ func _ready() -> void:
 	check(ResourceLoader.exists("res://assets/icons/ui/jewel_dragon_scale.svg"), "the dragon tomb's scale has its own icon")
 	for id in ItemData.POTIONS:
 		_item("potion", ItemData.potion(id, 3))
-	for g in ItemData.GEMS:
-		for size in ItemData.GEM_MAX_SIZE + 1:
-			_item("gem", ItemData.gem(g, size, 2))
 	# Reward-shop costumes are items with their own icon (one per costume).
 	var costume_icons := {}
 	for id in RewardShop.COSTUMES:

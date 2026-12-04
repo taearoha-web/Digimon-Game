@@ -231,7 +231,7 @@ test('the shared storage is saved with the characters, validated, and never drop
   const {register, call} = harness(t);
   const account = await register();
   const potion = {kind: 'potion', id: 'hp_s', count: 5};
-  const sword = {kind: 'equip', uid: 'u1', slot: 'weapon', base: 'sword', class: 'warrior', level: 40, rarity: 2, stats: {atk: 120}, gems: []};
+  const sword = {kind: 'equip', uid: 'u1', slot: 'weapon', base: 'sword', class: 'warrior', level: 40, rarity: 2, stats: {atk: 120}};
   const shared = (items = [potion, sword], record = {'u:u1': 1}) => ({...bundle(), storage: items, storageMigrated: record});
   // An account saved by a game from before the shared storage takes the first shared save.
   assert.equal((await call('save', {method: 'POST', cookie: account.cookie, body: {expectedRevision: 0, bundle: bundle()}})).status, 200);
@@ -394,7 +394,7 @@ test('the dragon tomb\'s material, its gear and the tomb flags are accepted', as
   const account = await register();
   const scale = {kind: 'jewel', id: 'dragon_scale', count: 5};
   const charm = {kind: 'equip', uid: 'd1', slot: 'amulet', base: 'amulet', name: 'เครื่องรางมังกร', rarity: 4, level: 120, class: '',
-    stats: {hp: 1900, mp: 1600, atk: 120, def: 110, crit: 0.05}, price: 60000, sockets: 3, gems: [], plus: 0, dungeon: 'dragon_tomb'};
+    stats: {hp: 1900, mp: 1600, atk: 120, def: 110, crit: 0.05}, price: 60000, plus: 0, dungeon: 'dragon_tomb'};
   const ring = {...charm, uid: 'd2', slot: 'ring', base: 'ring', name: 'แหวนเขี้ยวมังกร', price: 50000};
   const profile = {...sample(100), inv: [charm, scale], storage: [ring], equip: {amulet: {...charm, uid: 'd3'}}, paragon: {level: 60, exp: 0},
     flags: {tomb_day: '2026-03-02', tomb_runs: 1, tomb_open: '2026-03-02#1', tomb_week: 2966, tomb_clears: 3, tomb_best: 250, tomb_fast: 1, tomb_shop: 1},
@@ -468,7 +468,7 @@ test('the league emperor bonus season (emp_claimed) is accepted and checked like
 });
 
 const legendPair = (week = 2967, guild = 1, extra = {}) => ({kind: 'equip', uid: `lw${week}`, slot: 'wings', base: 'wings', wing: 'priest',
-  plus: 0, sockets: 3, gems: [], set: '', name: 'ปีกตำนานแห่งกิลด์ Alpha', rarity: 4, level: 1, class: '',
+  plus: 0, set: '', name: 'ปีกตำนานแห่งกิลด์ Alpha', rarity: 4, level: 1, class: '',
   stats: {atk: 1414, matk: 1456, hp: 5822, def: 624, mp: 2391, crit: 0.2}, price: 0, legend_week: week, legend_guild: guild, look: 'legend_wings', ...extra});
 
 test('the legendary guild wings are checked: fixed fields and stats, one pair a season an account', async t => {
@@ -510,15 +510,15 @@ test('the legendary guild wings are checked: fixed fields and stats, one pair a 
   }
 });
 
-const dragonWeapon = (extra = {}) => ({kind: 'equip', uid: 'dg1', slot: 'weapon', base: 'staff', plus: 0, sockets: 3, gems: [], set: '',
+const dragonWeapon = (extra = {}) => ({kind: 'equip', uid: 'dg1', slot: 'weapon', base: 'staff', plus: 0, set: '',
   name: 'คทาเทพมังกรดารา', rarity: 4, level: 400, class: 'mage', dragon: 1, stats: {matk: 2100, hp: 900, mp: 500, crit: 0.07, def: 90}, price: 900000, ...extra});
-const dragonWings = (extra = {}) => ({kind: 'equip', uid: 'dg2', slot: 'wings', base: 'wings', wing: 'mage', plus: 0, sockets: 3, gems: [], set: '',
+const dragonWings = (extra = {}) => ({kind: 'equip', uid: 'dg2', slot: 'wings', base: 'wings', wing: 'mage', plus: 0, set: '',
   name: 'ปีกเทพมังกรดารา', rarity: 4, level: 400, class: 'mage', dragon: 1, stats: {matk: 1080, hp: 2850, def: 293, mp: 1700, crit: 0.125}, price: 900000, ...extra});
 
 test('the Dragon God weapon and 300-star wings are checked: fixed fields, class weapon kind, never another tier', async t => {
   const {register, call} = harness(t);
   const account = await register();
-  const hero = {...sample(100), paragon: {level: 300}, equip: {weapon: dragonWeapon({plus: 15, sockets: 4}), wings: dragonWings({plus: 7})},
+  const hero = {...sample(100), paragon: {level: 300}, equip: {weapon: dragonWeapon({plus: 15}), wings: dragonWings({plus: 7})},
     inv: [dragonWeapon({class: 'warrior', base: 'sword', uid: 'dg3'})], stall: {lots: [{lot: 1, price: 5000000, item: dragonWings({uid: 'dg4'})}], log: []}};
   const saved = await call('save', {method: 'POST', cookie: account.cookie, body: {expectedRevision: 0, bundle: {slots: {'1': hero}, selectedSlot: 1, storageEpoch: WORLD_EPOCH, storage: [dragonWings({class: 'darklord', wing: 'darklord', uid: 'dg5'})]}}});
   assert.equal(saved.status, 200, JSON.stringify(saved.body));
@@ -535,7 +535,7 @@ test('the Dragon God weapon and 300-star wings are checked: fixed fields, class 
   // A look sent between players carries no stats: the fixed fields alone are enough.
   assert.doesNotThrow(() => validateBundle(bundle({...sample(), inv: [dragonWeapon({stats: undefined})]})));
   for (const bad of [{dragon: 2}, {dragon: true}, {level: 300}, {level: 401}, {rarity: 3}, {class: ''}, {class: 'vagabond'}, {base: 'sword'}, {plus: 16},
-      {star_tier: 200}, {set_gear: 'mage'}, {collection: 'lotus_200'}, {legend_week: 2967}, {slot: 'armor', base: 'armor'}, {kind: 'gem'},
+      {star_tier: 200}, {set_gear: 'mage'}, {collection: 'lotus_200'}, {legend_week: 2967}, {slot: 'armor', base: 'armor'}, {kind: 'jewel'},
       {stats: {atk: -1}}, {stats: {speed: 5}}, {stats: {matk: 1e9}}, {stats: []}]) {
     assert.throws(() => validateBundle(bundle({...sample(), inv: [dragonWeapon(bad)]})), /Dragon God item is invalid/, JSON.stringify(bad));
   }
@@ -572,8 +572,23 @@ test('the reward exchange record (rshop) is accepted and checked', async t => {
   const serverTexts = server.match(/const RSHOP_TEXTS = new Set\(\[([^\]]*)\]\)/)[1].split(',').map(s => s.trim().replace(/'/g, '')).sort();
   assert.deepEqual(serverInts, [...ints].sort());
   assert.deepEqual(serverTexts, [...texts].sort());
-  // Stones from the shop are ordinary gems and jewels in the bag.
-  assert.doesNotThrow(() => validateBundle(bundle({...sample(), inv: [{kind: 'gem', id: 'ruby_2', count: 1}, {kind: 'jewel', id: 'purple', count: 5}]})));
+  // Stones from the shop are ordinary jewels in the bag.
+  assert.doesNotThrow(() => validateBundle(bundle({...sample(), inv: [{kind: 'jewel', id: 'purple', count: 5}]})));
+});
+
+// The game removed the gem system: a gem item, or gear with gems or sockets, is refused
+// wherever items go (the bag, an old storage, worn, the stall and the shared storage).
+test('gems and gem sockets are refused everywhere', () => {
+  const sword = {kind: 'equip', uid: 'g1', slot: 'weapon', base: 'sword', class: 'warrior', level: 40, rarity: 2, stats: {atk: 120}, plus: 0};
+  assert.doesNotThrow(() => validateBundle(bundle({...sample(), inv: [sword], equip: {weapon: {...sword, uid: 'g2'}}})));
+  for (const bad of [{kind: 'gem', id: 'ruby_2', count: 1}, {...sword, gems: []}, {...sword, gems: ['ruby_2']}, {...sword, sockets: 3}]) {
+    const label = JSON.stringify(bad);
+    assert.throws(() => validateBundle(bundle({...sample(), inv: [bad]})), /no longer part of the game/, label);
+    assert.throws(() => validateBundle(bundle({...sample(), storage: [bad]})), /no longer part of the game/, label);
+    if (bad.kind === 'equip') assert.throws(() => validateBundle(bundle({...sample(), equip: {weapon: bad}})), /no longer part of the game/, label);
+    assert.throws(() => validateBundle(bundle({...sample(), stall: {lots: [{lot: 1, price: 9, item: bad}], log: []}})), /no longer part of the game/, label);
+    assert.throws(() => validateBundle({...bundle(), storage: [bad]}), /no longer part of the game/, label);
+  }
 });
 
 test('the weekly rare collection: its pieces (wk<theme>_<rank> jewel stacks) and its record (wcol) are accepted and checked', async t => {
@@ -804,7 +819,7 @@ test('every class the game ships (data/class_data.gd) can be saved online', asyn
 });
 
 // Saves written by the game itself (Game.save) for every class at Lv.1, Lv.23
-// after the class change and Lv.100 with stars, companion, gear, gems, wings,
+// after the class change and Lv.100 with stars, companion, gear, wings,
 // dailies, duels, tower and guild war progress. Regenerate after a save format
 // change with: XDG_DATA_HOME=$(mktemp -d) godot --headless --path . res://tests/tools/save_fixtures.tscn
 // (TOON_SAVE_FIXTURES points the test at a freshly generated file instead.)

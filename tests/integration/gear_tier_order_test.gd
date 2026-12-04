@@ -67,7 +67,7 @@ func _ready() -> void:
 			total += 1
 			if int(piece.rarity) == ItemData.RARITY_NAMES.size() - 1:
 				mythic += 1
-				check(int(piece.sockets) == ItemData.sockets_for(4), "mythic star piece has three sockets")
+				check(not piece.has("sockets") and not piece.has("gems"), "mythic star piece has no sockets (gems are gone)")
 			else:
 				check(int(piece.rarity) == 3, "other star pieces stay legendary")
 	var share := float(mythic) / float(total)

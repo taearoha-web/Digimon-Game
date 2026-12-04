@@ -79,11 +79,6 @@ static func make_six1nine(slot: int, g: int) -> Dictionary:
 	for s in ["boots", "ring", "amulet"]:
 		equip[s] = StarProgression.item(&"muaythai", 200, s, rng)
 		equip[s]["plus"] = 10 if s == "boots" else 0
-	for s in equip:
-		var item: Dictionary = equip[s]
-		item["sockets"] = maxi(3, int(item.get("sockets", 0)))
-		var gem := "ruby_3" if s in ["weapon", "ring", "amulet"] else "amethyst_3"
-		item["gems"] = [gem, gem, gem]
 	p["equip"] = equip
 	p["mounts"] = {"fire_drake": 3}
 	p["mount"] = "fire_drake"

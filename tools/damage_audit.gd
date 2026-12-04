@@ -54,17 +54,11 @@ func _profile(c: StringName, level: int, gear: String) -> Dictionary:
 	rng.seed = 11
 	var rarity := {"fresh": 0, "farmed": 2, "maxed": 4}[gear] as int
 	var plus := {"fresh": 0, "farmed": 5, "maxed": 10}[gear] as int
-	var gem := {"fresh": "", "farmed": "ruby_1", "maxed": "ruby_2"}[gear] as String
 	var gear_level := level + (20 if gear == "maxed" and level == 100 else 0)
 	var equip := {}
 	for slot in ItemData.SLOTS:
 		var item := ItemData.generate(gear_level, c, rng, rarity, slot)
 		item["plus"] = plus if not (slot in EnhanceFx.FIXED_SLOTS) else 0
-		if gem != "":
-			var g: Array = []
-			for i in int(item.sockets):
-				g.append(gem)
-			item["gems"] = g
 		equip[slot] = item
 	if gear == "maxed" and level == 100:
 		equip["wings"] = ItemData.wings(rng, String(c), 4)

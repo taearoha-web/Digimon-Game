@@ -572,7 +572,7 @@ func _menus() -> void:
 		var item := ItemData.generate(30, class_id, rng, 3 if slot == "weapon" else 2, slot)
 		item["plus"] = 7 if slot == "weapon" else 2
 		Game.profile.equip[slot] = item
-	Game.profile["inv"].append(ItemData.gem("ruby", 1, 3))
+	Game.profile["inv"].append(ItemData.jewel("purple", 3))
 	Game.profile["inv"].append(ItemData.generate(28, class_id, rng, 2, "armor"))
 	await main.go(&"town", true)
 	main.menu.forge_mode = true

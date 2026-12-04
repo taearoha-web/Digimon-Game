@@ -2,7 +2,7 @@ name: Inspect a game account (owner only, read-only)
 
 # Manual only, and only for people with write access to this repository.
 # Prints every character of one game account: level, stars, the guild-war power (the number
-# the world players are ranked by), stats, each worn piece's +, gems and wings, and where it
+# the world players are ranked by), stats, each worn piece's + and wings, and where it
 # would stand among the world players right now. Nothing is written anywhere.
 on:
   workflow_dispatch:

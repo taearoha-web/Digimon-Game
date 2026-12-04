@@ -434,8 +434,7 @@ func _dragon() -> void:
 ## line's look-up (gear and a window of events); a frame of warm().
 ## ชุดเทวาลัย: from ★300 its sessions in ดินแดนเทวาลัย bring แก่นเทวาลัย and pieces of its
 ## class; at ★500 it puts on what it found and forges the rest (25%, a failed try loses the
-## cores), each replacing a 250★ set piece (the set count drops), keeping the slot's gems
-## and starting at +0.
+## cores), each replacing a 250★ set piece (the set count drops) and starting at +0.
 func _heaven() -> void:
 	var t := _t(40.0)
 	var who := -1
@@ -457,7 +456,6 @@ func _heaven() -> void:
 		return
 	var sim: WorldGear.Sim = WorldGear._sim(who, WorldPlayers.work_at(who, t))
 	var live: Dictionary = sim.live
-	var gems_before: Array = ((live.gems as Dictionary).get("armor", []) as Array).duplicate()
 	var set_before := int(live.set)
 	sim.heaven_spare = {"armor": 1}
 	sim.heaven_core = 25
@@ -466,7 +464,7 @@ func _heaven() -> void:
 	var worn: Dictionary = live.worn
 	check(String(worn.armor[0]) == WorldGear.HEAVEN and int(worn.armor[1]) == 0, "the armour it found goes on at +0")
 	check(int(live.set) == set_before - (sim.events.size() - n0), "each leaves the 250★ set count (%d -> %d)" % [set_before, int(live.set)])
-	check((live.gems as Dictionary).get("armor", []) == gems_before, "keeping the slot's gems")
+	check(not live.has("gems") and not live.has("drill"), "no gems or drilled sockets in its state (the gem system is gone)")
 	check(sim.heaven_core == 5 and (String(worn.helm[0]) == WorldGear.HEAVEN) == (sim.events.size() - n0 == 2), "the helm forged with 20 cores (a sure loss on a fail, %d left)" % sim.heaven_core)
 	var item := WorldGear._item(who, "armor", WorldGear.HEAVEN)
 	check(Star500Gear.is_item(item) and Star500Gear.item_class(item) == sim.job, "it is its class's ชุดเทวาลัย piece (%s)" % ItemData.name_of(item))
