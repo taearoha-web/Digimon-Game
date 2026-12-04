@@ -8,6 +8,7 @@ extends Node
 ## and a class not converted yet working as before.
 ## To screenshot the skill menu and the Skill Master (a window, not --headless):
 ##   godot --path . res://tests/integration/skill_lines_test.tscn -- /abs/folder
+const TestHero := preload("res://tests/integration/test_hero.gd")
 var failures := 0
 var checks := 0
 
@@ -192,6 +193,8 @@ func _check_hero(cls: StringName) -> void:
 	for level in [1, 5, 10, 15, 20, 30, 40, 50, 59, 60, 70, 80, 90, 96, 100]:
 		Game.profile.level = level
 		Game.profile.adv = JobData.adv_for_level(level)
+		# The books its level reaches read, their and its gear's stat needs met (SkillBook).
+		TestHero.ready_skills()
 		Game.fill_loadout()
 		var bar := Game.loadout()
 		var skills := Game.loadout_skills()

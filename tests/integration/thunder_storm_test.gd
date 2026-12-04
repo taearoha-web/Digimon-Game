@@ -4,6 +4,7 @@ class Dummy extends Mob:
 	func take_hit(amount: int, crit: bool, color := Color.WHITE, attacker: Node = null) -> bool:
 		hits += 1
 		return super.take_hit(amount, crit, color, attacker)
+const TestHero := preload("res://tests/integration/test_hero.gd")
 var checks := 0
 var failures := 0
 func check(ok: bool, message: String) -> void:
@@ -21,6 +22,8 @@ func _ready() -> void:
 	Game.profile.adv = 4
 	Game.profile.hp = 100000
 	Game.profile.mp = 100000
+	# The books its level reaches read, their and its gear's stat needs met (SkillBook).
+	TestHero.ready_skills()
 	var skill := ClassData.find_skill(&"mage", "thunder_storm")
 	var ice := ClassData.find_skill(&"mage", "ice_storm")
 	check(skill.shape == "blast" and skill.radius == ice.radius, "storm is area skill with Ice Storm radius")

@@ -210,7 +210,8 @@ static func stats_for(id: StringName, level: int) -> Dictionary:
 	# Past Lv.50 the stat curve climbs at 60% speed so Lv.100 stays playable.
 	var eff := float(level) if level <= 50 else 50.0 + float(level - 50) * 0.55
 	# The gems' share given back (GEM_SHARE): heroes hit and last less without them.
-	var gem := gem_share(level)
+	# The trial guardian keeps its own strength: it is a gate meant to stop some heroes.
+	var gem := Vector2.ONE if AscensionData.has_monster(id) else gem_share(level)
 	return {
 		"hp": maxi(1, int(round((38.0 + eff * eff * 3.0 + eff * 26.0) * float(m.hp) * 1.3 * hp_tune / gem.x))),
 		"atk": maxi(1, int(round((5.0 + eff * 3.1) * float(m.atk) * 1.45 * atk_tune / gem.y))),
