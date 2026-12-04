@@ -5,10 +5,10 @@ extends Node
 ## - the tiers by progress: star tiers from ★50, 100★ wings from ★100, divine pieces and
 ##   200★ jewellery from ★200, a very rare 250★ set piece from ★250, the sky isle's goods
 ##   only from ★300 (the egg rarer than the fragment, rarer than the chest); legendary and
-##   mythic more often than not, sockets filled with the gems the class builds on;
+##   mythic more often than not, never a gem or a socketed piece;
 ## - never the Dragon God's gear, a costume or the guild's legend wings; every lot passes
 ##   the save checks and may be traded;
-## - prices: the forge jewels of the + and the gems are in the price, buying to consign
+## - prices: the forge jewels of the + are in the price, buying to consign
 ##   back never pays (even haggled), bulk jewels at the stall's markup; best lots first;
 ## - the same stock on every call (and for every device: a seed of the keeper and the
 ##   window); six lots a stall at most; the town is not flooded with +15s;
@@ -60,7 +60,7 @@ func _prices_of_plus() -> void:
 ## 240 windows of every speciality for a seller of `level` and `stars`: what it lays out.
 func _bracket(label: String, level: int, stars: int) -> Dictionary:
 	var s := {"gear": 0, "plus": {}, "hot": 0, "rarity": {}, "star": 0, "wings": 0, "star_wings": 0, "divine": 0, "jewelry200": 0,
-		"set": 0, "isle": {}, "jewels": {}, "gems": {}, "socketed": 0, "filled_ok": 0, "legacy": 0, "lots": 0, "examples": []}
+		"set": 0, "isle": {}, "jewels": {}, "gems": 0, "legacy": 0, "lots": 0, "examples": []}
 	var cap := StallStock.gear_cap(level, stars)
 	var band := StallStock.plus_band(level, stars)
 	var top_plus := int(band.hi)
@@ -100,18 +100,15 @@ func _bracket(label: String, level: int, stars: int) -> Dictionary:
 					check(int(e.price) == want, "%s: %s ×%d at the stall's markup (%d, want %d)" % [label, ItemData.name_of(item), int(item.count), int(e.price), want])
 					check(int(item.count) >= 1 and int(item.count) <= int(StallStock.BULK.get(String(item.id), [1, 1])[1]), "%s: a bulk lot of %s ×%d" % [label, item.id, int(item.count)])
 				"gem":
-					var size := int(ItemData.gem_info(item).size)
-					s.gems[size] = int(s.gems.get(size, 0)) + 1
-					check(size <= StallStock.gem_cap(level, stars), "%s: gems up to its size (%s)" % [label, item.id])
-					check(float(e.price) * 0.8 > float(StallStock.consign_price(item) * int(item.count)), "%s: a gem lot haggled down still costs more than it consigns for" % label)
+					s.gems += 1
 				"potion":
 					check(int(e.price) < ItemData.buy_price(item) * int(item.count), "%s: potions under the merchant's price" % label)
 	var p := s.plus as Dictionary
 	var keys := p.keys()
 	keys.sort()
-	print("stall_goods_test: %s: %d gear lots, + %s, hot %d, rarity %s, star %d, wings %d (100★ %d), divine %d, 200★ jewellery %d, set %d, legacy %d, socketed %d, isle %s, gems %s" % [
+	print("stall_goods_test: %s: %d gear lots, + %s, hot %d, rarity %s, star %d, wings %d (100★ %d), divine %d, 200★ jewellery %d, set %d, legacy %d, isle %s, gems %d" % [
 		label, int(s.gear), keys.map(func(k): return "+%d:%d" % [k, p[k]]), int(s.hot), s.rarity, int(s.star), int(s.wings), int(s.star_wings), int(s.divine),
-		int(s.jewelry200), int(s.set), int(s.legacy), int(s.socketed), s.isle, s.gems])
+		int(s.jewelry200), int(s.set), int(s.legacy), s.isle, int(s.gems)])
 	for line in s.examples:
 		print("stall_goods_test:   %s" % line)
 	return s
@@ -130,20 +127,7 @@ func _gear(label: String, level: int, stars: int, cap: int, top_plus: int, e: Di
 	check(plus <= (StallStock.SET_PLUS_MAX if SetGearData.is_item(item) else top_plus), "%s: %s +%d within its band (+%d)" % [label, item.name, plus, top_plus])
 	check(level >= Game.MAX_LEVEL or plus <= 9, "%s: below Lv.100 never +10 or more (+%d)" % [label, plus])
 	check(int(item.rarity) >= 2, "%s: above the merchant's grade" % label)
-	var gems: Array = item.get("gems", [])
-	check(gems.size() <= int(item.sockets) and int(item.sockets) <= ItemData.max_sockets(item), "%s: gems in its sockets (%d of %d)" % [label, gems.size(), int(item.sockets)])
-	if not gems.is_empty():
-		s.socketed += 1
-		var owner := ItemData.gear_class(item)
-		owner = owner if ClassData.IDS.has(StringName(owner)) else "warrior"
-		var slot := String(item.slot)
-		var want := WorldGear.gem_for_slot(owner, "weapon" if slot == "wings" else slot)
-		var ok := true
-		for k in gems.size():
-			var kind := String(gems[k]).split("_")[0]
-			ok = ok and (kind == want or (slot == "ring" and k == 0 and kind == String(WorldGear.gem_plan(owner).special)))
-			ok = ok and int(String(gems[k]).split("_")[1]) <= StallStock.gem_cap(level, stars)
-		check(ok, "%s: %s carries the gems its class builds on (%s)" % [label, item.name, gems])
+	check(not item.has("gems") and not item.has("sockets"), "%s: %s has no gems or sockets (the gem system is gone)" % [label, item.name])
 	if SetGearData.is_item(item):
 		s.set += 1
 		check(stars >= SetGearData.STARS, "%s: a set piece only from ★250" % label)
@@ -165,18 +149,16 @@ func _gear(label: String, level: int, stars: int, cap: int, top_plus: int, e: Di
 	else:
 		s.legacy += 1
 		check(level < Game.MAX_LEVEL or stars < int(StarProgression.TIERS[0]) or String(item.slot) != "", "%s: older gear" % label)
-	# Price: the jewels of the + and the gems are in it, haggled 20% off it still costs
-	# more than the stall pays back for it (and its gems) on consignment.
+	# Price: the jewels of the + are in it, haggled 20% off it still costs more than the
+	# stall pays back for it on consignment.
 	var resale := StallStock.consign_price(item)
-	for g in gems:
-		resale += StallStock.consign_price(ItemData.gem(String(g).split("_")[0], int(String(g).split("_")[1])))
 	check(float(e.price) * 0.8 > float(resale), "%s: %s +%d haggled still dearer than its consignment (%d vs %d)" % [label, item.name, plus, int(e.price), resale])
 	check(int(e.price) >= int(float(StallStock.enhance_value(plus)) * StallStock.ENHANCE_MARGIN), "%s: the + is paid for (+%d, %d)" % [label, plus, int(e.price)])
 	check(int(e.price) > ItemData.buy_price(item) and int(e.price) > StallStock.sell_price(item), "%s: dearer than the merchant and what a stall pays" % label)
 	var showcase := SetGearData.is_item(item) or plus >= 14 or (DivineGearData.is_item(item) and plus >= 12)
 	if ((s.examples as Array).size() < 3 and (plus >= 10 or (s.examples as Array).is_empty())) or (showcase and (s.examples as Array).size() < 7):
-		s.examples.append("%s%s (%s %s, %d gems) %s" % ["[ของเด่น] " if bool(e.hot) else "", ItemData.name_of(item), ItemData.RARITY_NAMES[int(item.rarity)],
-			ItemData.level_text(int(item.level)), gems.size(), PlayerStall.thousands(int(e.price))])
+		s.examples.append("%s%s (%s %s) %s" % ["[ของเด่น] " if bool(e.hot) else "", ItemData.name_of(item), ItemData.RARITY_NAMES[int(item.rarity)],
+			ItemData.level_text(int(item.level)), PlayerStall.thousands(int(e.price))])
 
 
 func _share(s: Dictionary, lo: int, hi: int) -> float:
@@ -204,7 +186,6 @@ func _compare(st: Dictionary) -> void:
 		check(int(s.divine) > 0 and int(s.jewelry200) > 0 and int(s.star_wings) > 0, "%s: divine pieces, 200★ jewellery and 100★ wings (%d, %d, %d)" % [label, int(s.divine), int(s.jewelry200), int(s.star_wings)])
 		var legend := int(s.rarity.get(3, 0)) + int(s.rarity.get(4, 0))
 		check(float(legend) / float(s.gear) > 0.75 and int(s.rarity.get(4, 0)) > 0, "%s: legendary and mythic most of the time (%s)" % [label, s.rarity])
-		check(float(s.socketed) / float(s.gear) > 0.6, "%s: most pieces come socketed (%d of %d)" % [label, int(s.socketed), int(s.gear)])
 		check(int(s.legacy) == 0, "%s: no old Lv.100-120 gear (%d)" % [label, int(s.legacy)])
 	check(int(st["★220"].set) == 0 and int(st["★270"].set) + int(vet.set) > 0, "set pieces only from ★250, and they do appear (%d, %d)" % [int(st["★270"].set), int(vet.set)])
 	check(float(int(st["★270"].set) + int(vet.set)) / float(int(st["★270"].gear) + int(vet.gear)) < 0.05, "a set piece is very rare")
@@ -219,7 +200,8 @@ func _compare(st: Dictionary) -> void:
 		check(int(s.wings) + int(s.star) + int(s.divine) + int(s.set) == 0, "%s: no endgame gear" % label)
 		check(float(int(s.rarity.get(3, 0)) + int(s.rarity.get(4, 0))) / float(s.gear) > 0.4, "%s: still good pieces, legendary often (%s)" % [label, s.rarity])
 	check((vet.jewels as Dictionary).has("chaos") and (vet.jewels as Dictionary).has("feather") and (vet.jewels as Dictionary).has("lotus_scale") and (vet.jewels as Dictionary).has("set_core") and (vet.jewels as Dictionary).has("dragon_scale"), "a veteran sells chaos jewels, feathers, Lotus Scales, set cores and dragon scales (%s)" % [vet.jewels])
-	check(int((vet.gems as Dictionary).get(ItemData.GEM_MAX_SIZE, 0)) > 0 and int((vet.gems as Dictionary).get(3, 0)) > 0, "and perfect and legendary gems (%s)" % [vet.gems])
+	for label in st:
+		check(int(st[label].gems) == 0, "%s: no gem lots (the gem system is gone: %d)" % [label, int(st[label].gems)])
 
 
 ## The town now: every keeper's stall, the + and the hot lots across it.
@@ -354,5 +336,5 @@ func _screen() -> void:
 
 
 static func _summary(lots: Array[Dictionary]) -> Array:
-	return lots.map(func(e): return "%d|%s|%s|%s|%d|%d|%d" % [int(e.k), ItemData.name_of(e.item), JSON.stringify(e.item.get("stats", {})), JSON.stringify(e.item.get("gems", [])),
+	return lots.map(func(e): return "%d|%s|%s|%s|%d|%d|%d" % [int(e.k), ItemData.name_of(e.item), JSON.stringify(e.item.get("stats", {})), String(e.item.get("kind", "")),
 		int(e.item.get("count", 1)), int(e.item.get("plus", 0)), int(e.price)])

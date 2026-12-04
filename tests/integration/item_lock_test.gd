@@ -2,7 +2,7 @@ extends Node
 ## The item lock ("ล็อก", ItemData.LOCK_KEY): a locked bag / storage item is never sold
 ## (one, a count, multi-select and its quick picks, the merchant's bulk buttons, auto-sell,
 ## a stall keeper), set on the hero's stall, offered in a trade, or used up as a material
-## (forging jewels, gem fuses and sockets, set crafting's divine piece); it keeps its lock
+## (forging jewels, set crafting's divine piece); it keeps its lock
 ## through storage moves (a locked stack's pile stays locked), save / load and the cloud
 ## validator; the bag tile shows a padlock and the detail panel "ล็อก / ปลดล็อก".
 ##   godot --headless --path . res://tests/integration/item_lock_test.tscn
@@ -24,7 +24,6 @@ func _gear(rarity: int, seed_text: String, slot := "armor") -> Dictionary:
 	var item := ItemData.generate(40, &"warrior", rng, rarity, slot)
 	item["set"] = ""
 	item["plus"] = 0
-	item["gems"] = []
 	return item
 
 
@@ -74,7 +73,7 @@ func _toggle() -> void:
 	check(not ItemData.is_locked(sword) and ItemData.can_lock(sword), "a new piece is unlocked and can be locked")
 	check(Game.toggle_item_lock(sword) and sword.get("lock") == true, "ล็อก sets lock: true")
 	check(not Game.toggle_item_lock(sword) and not sword.has("lock"), "ปลดล็อก removes the field")
-	check(ItemData.can_lock(ItemData.potion("hp_s", 3)) and ItemData.can_lock(ItemData.gem("ruby", 1, 2)) and ItemData.can_lock(ItemData.jewel("chaos", 1)), "stackables can be locked too")
+	check(ItemData.can_lock(ItemData.potion("hp_s", 3)) and ItemData.can_lock(ItemData.jewel("chaos", 1)), "stackables can be locked too")
 	check(not ItemData.can_lock({"kind": "costume", "id": "x", "rarity": 1}), "a costume (never sold) has no lock")
 	check(not Game._valid_item(_with(sword, false)), "a lock that is not true is refused on load")
 	check(Game._valid_item(_with(sword, true)), "lock: true loads")
@@ -127,10 +126,10 @@ func _stall_and_trade() -> void:
 	var price := PlayerStall.clamp_price(piece, PlayerStall.fair_price(piece))
 	check(PlayerStall.list_item(0, price) == -1 and _has(piece) and PlayerStall.state().lots.size() == lots, "a locked piece is not set on the stall")
 	check(not OnlineTrade.tradable(piece), "nor traded")
-	var gems := ItemData.gem("ruby", 1, 5)
-	ItemData.set_locked(gems, true)
-	Game.profile.inv.append(gems)
-	check(OnlineTrade._bag_count(gems) == 0, "a trade never takes from a locked stack")
+	var stack := ItemData.jewel("pink", 5)
+	ItemData.set_locked(stack, true)
+	Game.profile.inv.append(stack)
+	check(OnlineTrade._bag_count(stack) == 0, "a trade never takes from a locked stack")
 	ItemData.set_locked(piece, false)
 	check(OnlineTrade.tradable(piece) and PlayerStall.list_item(0, price) > 0 and not _has(piece), "unlocked, it lists")
 
@@ -144,23 +143,8 @@ func _materials() -> void:
 	check(Game.jewel_count("chaos") == 0, "a locked jewel stack counts as none for crafting")
 	Game._spend_jewels("chaos", 3)
 	check(int(chaos.count) == 5 and _has(chaos), "and is never spent")
-	var rubies := ItemData.gem("ruby", 0, 9)
-	ItemData.set_locked(rubies, true)
-	Game.profile.inv.append(rubies)
-	check(Game.gem_total("ruby_0") == 0 and Game.fuse_gem_max_tries("ruby_0") == 0, "locked gems are not fused")
-	check(Game.fuse_gem("ruby_0") != "ok" and int(rubies.count) == 9, "a single fuse refuses them")
-	var many := Game.fuse_gems_many("ruby_0", -1)
-	check(int(many.tries) == 0 and int(rubies.count) == 9, "fuse many leaves them")
-	var helm := _gear(1, "socket", "helm")
-	helm["sockets"] = 2
-	Game.profile.inv.append(helm)
-	check(not Game.socket_gem(helm, Game.profile.inv.find(rubies)) and (helm.gems as Array).is_empty() and int(rubies.count) == 9, "a locked gem is not set in a socket")
-	check(GemPicker.rows(Game.profile.inv).is_empty() and not GemPicker.put(helm, "ruby_0"), "the gem picker does not offer it")
-	ItemData.set_locked(rubies, false)
-	var total := Game.gem_total("ruby_0")
-	var at: int = Game.profile.inv.find(rubies)
-	# (The first socketing's achievement may hand a gem back: the socket is what counts.)
-	check(total == 9 and Game.socket_gem(helm, at) and (helm.gems as Array) == ["ruby_0"], "unlocked, it sockets (have %d)" % total)
+	ItemData.set_locked(chaos, false)
+	check(Game.jewel_count("chaos") == 5, "unlocked, it counts again")
 
 
 func _set_craft() -> void:

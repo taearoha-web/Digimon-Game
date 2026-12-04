@@ -19,7 +19,7 @@ func setup(cls:StringName,stars:=100)->void:
 	Game.profile.equip={}
 func retired(cls:String,tier:int)->Dictionary:
 	var result:=ItemData.wings(Game.rng,cls,3)
-	result.merge({"star_tier":tier,"star_class":cls,"class":"","level":100+tier,"look":"star_wings_%d"%tier,"star_set":"old_set","plus":7,"gems":["ruby_0"],"sockets":3},true)
+	result.merge({"star_tier":tier,"star_class":cls,"class":"","level":100+tier,"look":"star_wings_%d"%tier,"star_set":"old_set","plus":7},true)
 	return result
 func _ready()->void:
 	Game.set_process(false)
@@ -45,11 +45,11 @@ func _ready()->void:
 		Game.profile["class"]=String(ClassData.IDS[(ClassData.IDS.find(cls)+1)%6]);check(not Game.equip_problem(wing).is_empty(),"other class blocked")
 		Game.profile["class"]=String(cls)
 		Game.profile.inv.append(wing);check(Game.equip_from_bag(0),"equip unlocked wing")
-		wing["plus"]=9;wing["sockets"]=3;wing["gems"]=["ruby_0"]
+		wing["plus"]=9
 		var uid:String=wing.uid
 		Game.tower()["shards"]=10000
 		check(Game.tower_reroll_wings(wing)=="ok","reroll new collection")
-		check(int(wing.level)==200 and int(wing.star_tier)==100 and wing.uid==uid and wing.plus==9 and wing.gems==["ruby_0"],"reroll preserves gate uid plus gems")
+		check(int(wing.level)==200 and int(wing.star_tier)==100 and wing.uid==uid and wing.plus==9,"reroll preserves gate uid plus")
 		check(String(wing.name).begins_with(StarWingData.item_name(String(cls))),"reroll keeps uploaded wing name")
 		for tier in [50,100,150,200]:
 			var old:=retired(String(cls),tier)
@@ -59,7 +59,7 @@ func _ready()->void:
 			StarWingData.migrate_profile(Game.profile)
 			check(int(old.level)==200 and int(old.star_tier)==100 and old["class"]==String(cls),"retired bag wing becomes own class 100-star")
 			check(int(bank.level)==200 and int(bank.star_tier)==100,"retired storage wing migrated")
-			check(old.uid==old_uid and old.plus==7 and old.gems==["ruby_0"] and old.sockets==3,"migration preserves investment")
+			check(old.uid==old_uid and old.plus==7,"migration preserves investment")
 			check(Game._valid_item(old),"migrated item accepted")
 		var unchanged:=Game.profile.duplicate(true);StarWingData.migrate_profile(Game.profile)
 		check(unchanged==Game.profile,"migration idempotent")
@@ -76,7 +76,7 @@ func _ready()->void:
 		for i in Game.LEGACY_STORAGE_SIZE:Game.profile.storage.append(ItemData.potion("mp_s",1))
 		StarWingData.migrate_profile(Game.profile)
 		var worn:Dictionary=Game.profile.equip.wings
-		check(int(worn.level)==100 and not worn.has("star_tier") and worn.uid==worn_uid and worn.plus==7 and worn.gems==["ruby_0"],"locked equipped migration safe when all bags full")
+		check(int(worn.level)==100 and not worn.has("star_tier") and worn.uid==worn_uid and worn.plus==7,"locked equipped migration safe when all bags full")
 		check(Game.equip_problem(worn).is_empty() and Game.save_code_roundtrip(),"migrated below-100 profile remains playable and saveable")
 	setup(&"mage")
 	for region in StarProgression.REGIONS:
@@ -98,7 +98,7 @@ func _ready()->void:
 	check(ItemData.feather_chance(1)==0.0 and is_equal_approx(ItemData.feather_chance(50),0.001) and is_equal_approx(ItemData.feather_chance(100),0.002) and is_equal_approx(ItemData.feather_chance(150),0.003) and is_equal_approx(ItemData.feather_chance(200),0.004),"feather chance climbs 0.1% per field")
 	# The forge crafts them: Lv.100 wings + a chaos jewel + a feather, 30%.
 	var lv100:=ItemData.wings(Game.rng,"mage",2)
-	lv100["plus"]=4;lv100["gems"]=["ruby_0"]
+	lv100["plus"]=4
 	check(StarWingData.can_craft(lv100) and not StarWingData.can_craft(StarWingData.item("mage",rng)),"only Lv.100 wings can be crafted")
 	Game.profile.inv=[lv100]
 	check(Game.craft_star_wings(lv100).begins_with("เพชรไม่พอ"),"crafting needs a chaos jewel and a feather")
@@ -106,14 +106,14 @@ func _ready()->void:
 	var tries:=400
 	for i in tries:
 		var pair:=ItemData.wings(Game.rng,"warrior",1)
-		pair["plus"]=4;pair["gems"]=["ruby_0"]
+		pair["plus"]=4
 		var uid:String=pair.uid
 		Game.profile.inv=[pair,ItemData.jewel("chaos"),ItemData.jewel("feather")]
 		var result:=Game.craft_star_wings(pair)
 		check(Game.jewel_count("chaos")==0 and Game.jewel_count("feather")==0,"a try uses one chaos jewel and one feather")
 		if result=="ok":
 			made+=1
-			check(StarWingData.is_wing(pair) and pair["class"]=="mage" and int(pair.level)==200 and pair.uid==uid and int(pair.plus)==4 and pair.gems==["ruby_0"],"crafted wings are the class's 100-star wings and keep plus and gems")
+			check(StarWingData.is_wing(pair) and pair["class"]=="mage" and int(pair.level)==200 and pair.uid==uid and int(pair.plus)==4,"crafted wings are the class's 100-star wings and keep plus")
 		else:
 			check(result=="fail" and not StarWingData.is_wing(pair) and Game.profile.inv.size()==1,"a failed try keeps the Lv.100 wings")
 	check(made>int(tries*0.22) and made<int(tries*0.38),"about 30%% of tries succeed (%d/%d)"%[made,tries])

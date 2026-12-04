@@ -28,7 +28,6 @@ const POOL: Array[Dictionary] = [
 const SHOP: Array[Dictionary] = [
 	{"id": "chaos", "kind": "jewel", "item": "chaos", "count": 1, "price": 45},
 	{"id": "feather", "kind": "jewel", "item": "feather", "count": 1, "price": 170},
-	{"id": "drill", "kind": "jewel", "item": "drill", "count": 1, "price": 100},
 	{"id": "pink5", "kind": "jewel", "item": "pink", "count": 5, "price": 50},
 	{"id": "hp_god10", "kind": "potion", "item": "hp_god", "count": 10, "price": 30},
 ]

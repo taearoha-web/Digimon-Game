@@ -6,7 +6,7 @@ extends Node3D
 ##   rolls, every pair seen through the real open(); a second box while one runs is
 ##   refused (kept) with the time left; one hour of real time, then gone; it saves and
 ##   loads back with the hero;
-## - the effect: EXP x N in Game.add_exp, and the equipment / gem / forge jewel drop
+## - the effect: EXP x N in Game.add_exp, and the equipment / forge jewel drop
 ##   chances x N in the zone's real kill drop path (Zone._drop_loot, _drop_jewels), capped;
 ## - the bag's help line, the icon, the HUD line;
 ## - every other drop path (cover): the ★500 gear and its cores, Lotus Scales, the sky
@@ -280,7 +280,7 @@ func _boost(k: String, n: int) -> void:
 	Game.profile.flags[SantaBox.MULT] = n
 
 
-## The kill path: equipment and gems from Zone._drop_loot, forge jewels from _drop_jewels.
+## The kill path: equipment from Zone._drop_loot, forge jewels from _drop_jewels (never a gem).
 func _run(kills: int) -> Dictionary:
 	var zone := RecordingZone.new()
 	zone.zone_id = &"volcano"
@@ -315,20 +315,19 @@ func _drops() -> void:
 	Game.profile.flags["loot_mask"] = 31
 	var loot: Dictionary = ZoneData.get_zone(&"volcano").get("loot", {})
 	var gear_rate := float(loot.get("gear", Zone.DROP_RATE_GEAR))
-	var gem_rate := float(loot.get("gem", Zone.DROP_RATE_GEM))
 	var kills := 6000
 	var base := _run(kills)
 	check(absf(float(base.gear) / kills - gear_rate) < 0.02, "plain gear drops at %.2f (%d)" % [gear_rate, base.gear])
+	check(int(base.gem) == 0, "a kill never drops a gem (the gem system is gone)")
 	for n in SantaBox.MULTS:
 		_boost("gear", n)
 		var g := _run(kills)
 		var want_gear := minf(SantaBox.CHANCE_CAP, gear_rate * n)
 		check(absf(float(g.gear) / kills - want_gear) < 0.03, "item drop x%d: gear chance %.3f -> %.3f (want %.3f)" % [n, gear_rate, float(g.gear) / kills, want_gear])
-		check(absf(float(g.gem) / kills - gem_rate) < 0.02 and absf(float(g.forge) - float(base.forge)) < float(base.forge) * 0.35 + 10.0, "item drop x%d leaves gems and jewels alone (%d gems, %d jewels)" % [n, g.gem, g.forge])
+		check(absf(float(g.forge) - float(base.forge)) < float(base.forge) * 0.35 + 10.0, "item drop x%d leaves jewels alone (%d jewels)" % [n, g.forge])
 		_boost("jewel", n)
 		var j := _run(kills)
-		var want_gem := minf(SantaBox.CHANCE_CAP, gem_rate * n)
-		check(absf(float(j.gem) / kills - want_gem) < 0.03, "jewel drop x%d: gem chance %.3f -> %.3f (want %.3f)" % [n, gem_rate, float(j.gem) / kills, want_gem])
+		check(int(j.gem) == 0, "jewel drop x%d: still no gems" % n)
 		check(float(j.forge) > float(base.forge) * n * 0.75 and float(j.forge) < float(base.forge) * n * 1.25, "jewel drop x%d: forge jewels %d -> %d" % [n, base.forge, j.forge])
 		check(absf(float(j.gear) / kills - gear_rate) < 0.02, "jewel drop x%d leaves gear alone (%d)" % [n, j.gear])
 	# The cap: a big chance never passes 95%, and never drops.

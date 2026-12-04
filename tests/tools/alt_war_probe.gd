@@ -1,8 +1,8 @@
 extends Node
 ## How the player's other character fights the guild war as the AI (Game.alt_war_fighter):
 ## a Six1Nine-like save (muaythai Lv.100 ★300, job adv 5, dragon god fist +13, divine
-## Muay Thai armour and crown +10, the 200★ eclipse boots +10, ring and amulet, every piece
-## ruby_3 / amethyst_3, STR 484 VIT 574 DEX 143, 60 stars each in atk/crit/def/haste/hp,
+## Muay Thai armour and crown +10, the 200★ eclipse boots +10, ring and amulet,
+## STR 484 VIT 574 DEX 143, 60 stars each in atk/crit/def/haste/hp,
 ## a fire drake, every skill at ★5, no wings) is written to save slot 3 in Alpha; the one
 ## played is a warrior in Alpha who leaves the field once the war starts (out of it, like a
 ## spectator), so the war is AI only. Prints the alt's sheet as the war builds it against

@@ -1,7 +1,7 @@
 extends RefCounted
 ## Gunslinger (นักแม่นปืน, "มือปืนมนตรา"): its 8 skill lines (see "Skill lines" in
-## data/class_data.gd). A magic damage class (main stat INT: it fights with magic attack
-## and sapphires, HeroStats.magic_class) who fires rune rounds from twin pistols. Apart
+## data/class_data.gd). A magic damage class (main stat INT: it fights with magic attack,
+## HeroStats.magic_class) who fires rune rounds from twin pistols. Apart
 ## from the archer (physical arrows, crit) and the mage (great elemental areas), its kit
 ## turns on the Rune Chamber (combat/rune_chamber.gd), which reads these fx keys:
 ##   rune         every loaded rune round the cast spends adds this share to its

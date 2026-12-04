@@ -304,25 +304,20 @@ func _drive() -> void:
 		if keen.size() >= 8:
 			break
 	var plus_on := 0
-	var gems_on := 0
 	MazeWar.drive_on = true
 	WorldGear.clear()
 	for i in keen:
 		plus_on += _plus_sum(i, t)
-		gems_on += int(WorldGear.gem_summary(i, WorldGear.state_at_work(i, WorldPlayers.work_at(i, t))).count)
 	MazeWar.drive_on = false
 	WorldGear.clear()
 	var plus_off := 0
-	var gems_off := 0
 	for i in keen:
 		plus_off += _plus_sum(i, t)
-		gems_off += int(WorldGear.gem_summary(i, WorldGear.state_at_work(i, WorldPlayers.work_at(i, t))).count)
 	MazeWar.drive_on = true
 	WorldGear.clear()
 	check(keen.size() >= 4, "keen world players at Lv.100 days before (%d)" % keen.size())
 	# Keen forgers (WorldGear.ZEAL) may already be at the top either way: never lower.
 	check(plus_on >= plus_off and plus_on > 0, "the maze race makes them forge at least as hard: their + adds up as high (%d >= %d)" % [plus_on, plus_off])
-	check(gems_on >= gems_off, "and they keep and socket at least as many gems (%d >= %d)" % [gems_on, gems_off])
 	var calm := -1
 	for i in WorldPlayers.size():
 		if not MazeWar.interested(i) and not WorldPlayers.in_town_style(i):

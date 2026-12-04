@@ -5,8 +5,7 @@ extends Node3D
 ## nothing else fits and only once confirmed), a ring / amulet needs Lotus Scales
 ## (เกล็ดบัวดารา). A failed try loses the core and jewels but keeps the divine
 ## piece and the scales. Covers the recipe data, the refusals (+9, other class,
-## other slot, no scales), what a success uses up, the +0 result and gems coming
-## back, the pick order and the worn-piece confirmation, the forge's ผสมชุดเซต
+## other slot, no scales), what a success uses up, the +0 result, the pick order and the worn-piece confirmation, the forge's ผสมชุดเซต
 ## requirement lines, the shared drop table of the two ★200-300 fields (scales
 ## drop there and nowhere else) and save validation of the new jewel.
 ##   godot --headless --path . res://tests/integration/set_recipe_test.tscn
@@ -81,10 +80,9 @@ func core_and_jewels(times := 1) -> void:
 		give(id, int(SetGearData.CRAFT_COST[id]) * times)
 
 
-func divine(cls: StringName, slot: String, plus: int, gems: Array = []) -> Dictionary:
+func divine(cls: StringName, slot: String, plus: int) -> Dictionary:
 	var piece := DivineGearData.item(cls, slot, rng)
 	piece["plus"] = plus
-	piece["gems"] = gems.duplicate()
 	return piece
 
 
@@ -139,16 +137,14 @@ func _refusals() -> void:
 func _consumes() -> void:
 	_hero(&"mage")
 	core_and_jewels(2)
-	var staff := divine(&"mage", "weapon", 13, ["ruby_2", "sapphire_1"])
+	var staff := divine(&"mage", "weapon", 13)
 	Game.profile.inv.append(staff)
 	check(Game.craft_set_piece("weapon", 0.0) == "ok", "a +13 divine staff forges the set staff")
 	var made := _set_pieces(Game.profile.inv)
 	check(made.size() == 1 and made[0].slot == "weapon" and SetGearData.item_class(made[0]) == "mage", "the set staff is in the bag")
-	check(made.size() == 1 and int(made[0].plus) == 0 and (made[0].gems as Array).is_empty(), "it comes out at +0 with no gems (the +13 does not carry over)")
+	check(made.size() == 1 and int(made[0].plus) == 0 and not made[0].has("gems") and not made[0].has("sockets"), "it comes out at +0 with no sockets (the +13 does not carry over)")
 	check(not _in(Game.profile.inv, staff) and not Game.profile.inv.any(func(it): return DivineGearData.is_item(it)), "the divine staff is used up")
 	check(Game.jewel_count("set_core") == 1 and Game.jewel_count("purple") == 20 and Game.jewel_count("chaos") == 20, "one core and 20 of each jewel spent")
-	var gem_ids: Array = Game.profile.inv.filter(func(it): return it.get("kind", "") == "gem").map(func(it): return String(it.id))
-	check(gem_ids.has("ruby_2") and gem_ids.has("sapphire_1"), "the staff's gems come back to the bag (%s)" % [gem_ids])
 	give("lotus_scale", 7)
 	check(Game.craft_set_piece("amulet", 0.0) == "ok" and Game.jewel_count("lotus_scale") == 2 and Game.jewel_count("set_core") == 0, "an amulet uses five scales and a core")
 	# From storage: the hero is saved with the new piece, the storage loses the old one.

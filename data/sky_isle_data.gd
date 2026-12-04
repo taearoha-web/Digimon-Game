@@ -109,7 +109,7 @@ static func zone() -> Dictionary:
 		elif i == 4: ids = [NORMALS[i], NORMALS[i], NORMALS[i], &"emerald_elder"]
 		camps.append({"name": CAMP_NAMES[i], "monsters": ids, "levels": camp_levels(i, 6), "pos": positions[i], "radius": 9.0, "count": 9})
 	# "divine_region": ★-field rules as in the sanctuary and the abyss (world boss on
-	# weekends, perfect gems); the abyss's jewel and set core rolls; its own loot table.
+	# weekends); the abyss's jewel and set core rolls; its own loot table.
 	return {"name": TITLE, "scene": "field", "theme": ID,
 		"level": [100, 100], "music": ID, "ambience": &"wind", "weather": &"windstream",
 		"sky": SkyIsleArt.SKY, "fog": SkyIsleArt.HAZE, "ambient": Color("ffe9cf"), "sun": Color("ffd9a0"), "ground": SkyIsleArt.GRASS,

@@ -486,8 +486,8 @@ func _physics_process(_delta: float) -> void:
 			mob.home = _pin
 			mob._returning = false
 		_last_hp[id] = mob.hp
-	# Heal: the hero is held at 31% HP (auto stays on above 25%, a ruby set's fury starts
-	# under 30%, heals are cast under 55-75%); every rise above it is healing (a heal
+	# Heal: the hero is held at 31% HP (auto stays on above 25%,
+	# heals are cast under 55-75%); every rise above it is healing (a heal
 	# shows at most 69% of max HP).
 	if _heal_on and is_instance_valid(_hero_ref):
 		var low := int(ceil(float(_hero_ref.stats.max_hp) * 0.31))

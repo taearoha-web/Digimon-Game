@@ -4,7 +4,7 @@ extends Node3D
 ## the Dragon Emperor's cape). Items and their rolls, the ★299 / ★300 gate, the weapon
 ## against the 250★ set weapon at every +, the wings against the 100★ pair at +7 and the
 ## Legendary Guild Wings, the set bonus with the dragon weapon standing in for the set
-## weapon, the class line, +15 and sockets, selling / loot / trade rules, the save on
+## weapon, the class line, +15, selling / loot / trade rules, the save on
 ## the client (JSON round trip, repair, a wire look, forged pieces), the icons, and the
 ## models: held weapon, breath, wings, clips, budget and a clean free at quality 0 and 2.
 ##   godot --headless --path . res://tests/integration/dragon_gear_test.tscn
@@ -108,7 +108,7 @@ func _items() -> void:
 		check(String(weapon.base) == String(ClassData.get_class_data(cls).weapon_kind) and String(weapon["class"]) == c, "%s: the weapon is the class's own kind (%s)" % [c, weapon.base])
 		check(String(wings.base) == "wings" and String(wings.wing) == c and String(wings["class"]) == c, "%s: the wings are the class's pair" % c)
 		for item in [weapon, wings]:
-			check(int(item.level) == 400 and int(item.rarity) == 4 and int(item.plus) == 0 and int(item.sockets) == 3 and (item.gems as Array).is_empty(), "%s %s: Lv.400 (★300), mythic grade, +0, three sockets" % [c, item.slot])
+			check(int(item.level) == 400 and int(item.rarity) == 4 and int(item.plus) == 0 and not item.has("sockets") and not item.has("gems"), "%s %s: Lv.400 (★300), mythic grade, +0, no sockets" % [c, item.slot])
 			check(not item.has("set_gear") and not item.has("star_tier") and not item.has("collection") and String(item.set) == "", "%s %s: no other tier's keys" % [c, item.slot])
 			check(DragonGearData.valid(item) and Game._valid_item(item), "%s %s: a valid save item" % [c, item.slot])
 			check(ItemData.color_of(item) == DragonGearData.COLOR, "%s %s: the เทพมังกร colour" % [c, item.slot])
@@ -305,12 +305,6 @@ func _forge() -> void:
 		check(int(item.plus) == ItemData.MAX_PLUS, "the %s goes to +15 (%d tries)" % [slot, tries])
 		check(item.stats == before and DragonGearData.valid(item) and Game._valid_item(item), "the %s at +15 keeps its rolled stats and is a valid save" % slot)
 		check(Game.enhance_item(item) == "บวกสูงสุดแล้ว", "+15 is the top")
-		Game.add_item(ItemData.jewel("drill", 1))
-		check(Game.drill_socket(item) == "ok" and int(item.sockets) == 4, "the %s at +15 opens a fourth socket" % slot)
-		for i in 4:
-			Game.add_item(ItemData.gem("ruby", 2))
-			check(Game.socket_gem(item, Game.profile.inv.size() - 1), "gem %d goes into the %s" % [i + 1, slot])
-		check((item.gems as Array).size() == 4 and ItemData.resonates(item) and Game._valid_item(item), "four rubies resonate in the %s; still a valid save" % slot)
 	_spend()
 	var worn := HeroStats.compute(Game.profile)
 	check(float(worn.atk) > 0.0 and int(worn.set_gear) == 1, "the stats compute with both worn at +15")
@@ -363,7 +357,6 @@ func _save() -> void:
 	Game.profile.equip = _set_equip("bard")
 	var weapon := DragonGearData.weapon(&"bard", rng)
 	weapon["plus"] = 9
-	weapon["gems"] = ["ruby_2", "topaz_1"]
 	Game.profile.equip["weapon"] = weapon
 	Game.profile.equip["wings"] = DragonGearData.wings(&"bard", rng)
 	_spend()
@@ -378,7 +371,7 @@ func _save() -> void:
 		var back := Game._repair(parsed)
 		check(int(back.equip.weapon.level) == 400 and back.equip.weapon.level is int and back.equip.weapon.dragon is int and int(back.equip.weapon.dragon) == 1, "the repair keeps Lv.400 and the mark as ints")
 		check(int(back.equip.wings.level) == 400 and DragonGearData.is_wings(back.equip.wings), "and on the wings")
-		check(int(back.equip.weapon.plus) == 9 and back.equip.weapon.gems == ["ruby_2", "topaz_1"] and back.equip.weapon.stats == saved.equip.weapon.stats, "plus, gems and stats survive")
+		check(int(back.equip.weapon.plus) == 9 and back.equip.weapon.stats == saved.equip.weapon.stats, "plus and stats survive")
 		check(SetGearData.worn_count(back.equip, "bard") == 6, "the set still counts six after the round trip")
 		check(back.inv.filter(DragonGearData.is_item).size() == 2 and back.storage.filter(DragonGearData.is_item).size() == 1, "bag and storage pieces survive")
 	# A look on the wire carries no stats (PlayerLook.WIRE_DROP) and still dresses.

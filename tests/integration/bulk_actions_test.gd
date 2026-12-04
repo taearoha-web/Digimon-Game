@@ -1,8 +1,7 @@
 extends Node
 ## Bulk actions: selling a stack of 1000 potions in one sale, the gear multi-select
-## (Game.bulk_sell_lock / bulk_sell_pick / sell_many) never taking enhanced, socketed or
-## special pieces, "รวมหลายครั้ง" / "ผสมต่อจนสุด" (Game.fuse_gems_many / fuse_gems_chain)
-## consuming exactly what single fuses would with the real odds (seeded), the storage's
+## (Game.bulk_sell_lock / bulk_sell_pick / sell_many) never taking enhanced, locked or
+## special pieces, the storage's
 ## "ฝากทั้งหมด" / "เบิกทั้งหมด" in one write, the mount's "ทำหลายครั้ง", and the count
 ## chooser (QtyPicker) itself.
 ##   godot --headless --path . res://tests/integration/bulk_actions_test.tscn
@@ -24,7 +23,6 @@ func _gear(rarity: int, seed_text: String) -> Dictionary:
 	var item := ItemData.generate(40, &"warrior", rng, rarity, "armor")
 	item["set"] = ""
 	item["plus"] = 0
-	item["gems"] = []
 	return item
 
 
@@ -52,7 +50,6 @@ func _ready() -> void:
 	Game.profile.bag_slots = Game.MAX_BAG
 	_sell_potions()
 	_gear_multi_select()
-	_fuse_many()
 	_storage_moves()
 	_mount_many()
 	await _picker()
@@ -94,9 +91,8 @@ func _gear_multi_select() -> void:
 	var legend := _gear(3, "d")
 	var enhanced := _gear(0, "e")
 	enhanced["plus"] = 3
-	var socketed := _gear(1, "f")
-	socketed["sockets"] = 1
-	socketed["gems"] = ["ruby_0"]
+	var locked_piece := _gear(1, "f")
+	ItemData.set_locked(locked_piece, true)
 	var set_piece := _gear(1, "g")
 	set_piece["set"] = "wolf"
 	var star := _gear(0, "h")
@@ -106,10 +102,10 @@ func _gear_multi_select() -> void:
 	wings["slot"] = "wings"
 	var worn := _gear(0, "worn")
 	Game.profile.equip["armor"] = worn
-	for it in [plain0, plain1, plain2, legend, enhanced, socketed, set_piece, star, dragon, wings, ItemData.potion("hp_s", 5)]:
+	for it in [plain0, plain1, plain2, legend, enhanced, locked_piece, set_piece, star, dragon, wings, ItemData.potion("hp_s", 5)]:
 		Game.profile.inv.append(it)
 	check(Game.bulk_sell_lock(plain0) == "" and Game.bulk_sell_lock(legend) == "", "plain gear can be picked")
-	for it in [enhanced, socketed, set_piece, star, dragon, wings]:
+	for it in [enhanced, locked_piece, set_piece, star, dragon, wings]:
 		check(Game.bulk_sell_lock(it) != "", "never picked: %s (%s)" % [ItemData.name_of(it), Game.bulk_sell_lock(it)])
 	check(_same(Game.bulk_sell_pick(0), [0]), "≤ ธรรมดา picks the plain common piece only")
 	check(_same(Game.bulk_sell_pick(1), [0, 1]), "≤ ดี picks common and good")
@@ -119,75 +115,21 @@ func _gear_multi_select() -> void:
 	# Every index offered: the locked pieces stay, so does the worn piece (never in the bag).
 	var r := Game.sell_many(range(Game.profile.inv.size()).filter(func(i): return Game.profile.inv[i].get("kind", "") == "equip"))
 	check(int(r.count) == 4 and int(Game.profile.gold) == before + want + ItemData.sell_price(legend), "multi-select sells the four plain pieces (%d)" % int(r.count))
-	for it in [enhanced, socketed, set_piece, star, dragon, wings]:
+	for it in [enhanced, locked_piece, set_piece, star, dragon, wings]:
 		check(Game.profile.inv.has(it), "kept: %s" % ItemData.name_of(it))
 	check(Game.profile.equip.get("armor") == worn, "the worn piece is untouched")
 	check(_count("potion", "hp_s") == 5, "the potions were not part of the gear sale")
 	Game.profile.equip.erase("armor")
 
 
-func _fuse_many() -> void:
-	Game.profile.inv.clear()
-	# A sure size (small -> medium): 30 gems -> 10 tries, 10 medium, 2000 gold.
-	Game.add_item(ItemData.gem("ruby", 0, 31))
-	Game.profile.gold = 100000
-	check(Game.fuse_gem_max_tries("ruby_0") == 10, "max tries of a sure size: gems / 3")
-	var r := Game.fuse_gems_many("ruby_0", -1)
-	check(int(r.tries) == 10 and int(r.ok) == 10 and int(r.used) == 30, "ผสมทั้งหมด: 10 tries, 10 made, 30 used")
-	check(_count("gem", "ruby_0") == 1 and _count("gem", "ruby_1") == 10, "1 small left, 10 medium made")
-	check(int(Game.profile.gold) == 100000 - 10 * int(ItemData.GEM_FUSE_GOLD[0]), "gold spent = 10 tries")
-	# A risky size (large -> perfect, 70%), seeded: the same dice as single fuses.
-	Game.profile.inv.clear()
-	Game.add_item(ItemData.gem("emerald", 2, 300))
-	Game.profile.gold = 100000000
-	Game.rng.seed = 4242
-	var expect_ok := 0
-	var expect_fail := 0
-	var have := 300
-	var dice := RandomNumberGenerator.new()
-	dice.seed = 4242
-	while have >= 3:
-		if dice.randf() < float(ItemData.GEM_FUSE_CHANCE[2]):
-			expect_ok += 1
-			have -= 3
-		else:
-			expect_fail += 1
-			have -= 1
-	var gold0 := int(Game.profile.gold)
-	var many := Game.fuse_gems_many("emerald_2", -1)
-	check(int(many.ok) == expect_ok and int(many.fail) == expect_fail, "seeded: %d ok / %d fail as single fuses would roll" % [int(many.ok), int(many.fail)])
-	check(_count("gem", "emerald_2") == have and _count("gem", "emerald_3") == expect_ok, "left %d large, made %d perfect" % [_count("gem", "emerald_2"), _count("gem", "emerald_3")])
-	check(int(many.used) == 3 * expect_ok + expect_fail and int(many.used) == 300 - have, "used = 3 per hit + 1 per miss")
-	check(gold0 - int(Game.profile.gold) == int(many.tries) * int(ItemData.GEM_FUSE_GOLD[2]), "gold = tries × the fee")
-	var rate := float(many.ok) / float(many.tries)
-	check(absf(rate - 0.7) < 0.12, "success rate near 70%% (%.2f over %d)" % [rate, int(many.tries)])
-	# A fixed count stops there; gold limits too.
-	Game.profile.inv.clear()
-	Game.add_item(ItemData.gem("topaz", 1, 60))
-	Game.profile.gold = int(ItemData.GEM_FUSE_GOLD[1]) * 4 + 10
-	var some := Game.fuse_gems_many("topaz_1", 7)
-	check(int(some.tries) == 4 and String(some.stopped) == "เงินไม่พอ" and int(Game.profile.gold) == 10, "stops when the gold runs out (4 of 7)")
-	Game.profile.gold = 100000
-	var three := Game.fuse_gems_many("topaz_1", 3)
-	check(int(three.tries) == 3 and _count("gem", "topaz_1") == 60 - 12 - 9, "a count of 3 makes 3 tries")
-	check(Game.fuse_gems_many("topaz_4", -1).tries == 0, "the top size cannot fuse")
-	# ผสมต่อจนสุด: small -> medium -> large ... as far as it goes.
-	Game.profile.inv.clear()
-	Game.add_item(ItemData.gem("sapphire", 0, 81))
-	Game.profile.gold = 100000000
-	var steps := Game.fuse_gems_chain("sapphire_0")
-	check(steps.size() >= 3 and int(steps[0].ok) == 27 and int(steps[1].ok) == 9, "chain: 81 small -> 27 medium -> 9 large -> ...")
-	check(_count("gem", "sapphire_0") == 0 and _count("gem", "sapphire_1") == 0, "the small and medium gems all went up")
-
-
 func _storage_moves() -> void:
 	Game.profile.inv.clear()
 	SharedStorage.items().clear()
 	Game.add_item(ItemData.jewel("purple", 10))
-	Game.add_item(ItemData.gem("ruby", 1, 4))
+	Game.add_item(ItemData.jewel("pink", 4))
 	Game.add_item(ItemData.potion("hp_s", 9))
 	Game.add_item(_gear(1, "store"))
-	check(_same(Game.material_indices(), [0, 1]), "materials: the jewel and the gem")
+	check(_same(Game.material_indices(), [0, 1]), "materials: the two jewel stacks")
 	var r := Game.deposit_many(Game.material_indices())
 	check(int(r.moved) == 2 and Game.profile.inv.size() == 2 and SharedStorage.size() == 2, "ฝากวัตถุดิบ moves both stacks")
 	r = Game.deposit_many(range(Game.profile.inv.size()))
@@ -253,9 +195,9 @@ func _sell_next() -> void:
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 41
 	Game.profile.inv = []
-	# Mixed pickup order: gear, a gem, gear, a potion, gear.
+	# Mixed pickup order: gear, a jewel, gear, a potion, gear.
 	Game.profile.inv.append(ItemData.generate(30, &"warrior", rng, 0, "helm"))
-	Game.add_item(ItemData.gem("ruby", 1))
+	Game.add_item(ItemData.jewel("pink", 1))
 	Game.profile.inv.append(ItemData.generate(31, &"warrior", rng, 0, "boots"))
 	Game.add_item(ItemData.potion("hp_s", 3))
 	Game.profile.inv.append(ItemData.generate(32, &"warrior", rng, 0, "armor"))
@@ -266,7 +208,7 @@ func _sell_next() -> void:
 	# Pick the first gear tile shown, then sell it: the next shown tile is picked.
 	var at := -1
 	for k in order.size():
-		if String(Game.profile.inv[order[k]].get("kind", "")) not in ["gem", "potion", "jewel"]:
+		if String(Game.profile.inv[order[k]].get("kind", "")) not in ["potion", "jewel"]:
 			at = k
 			break
 	check(at >= 0 and at + 1 < order.size(), "a gear tile with another after it (%s)" % [order])

@@ -32,7 +32,7 @@ node tests/account.test.mjs
 
 ต้องใช้ Node 24+ สำหรับ SQLite built-in ของชุดทดสอบ
 
-ชุดทดสอบนี้เล่นเซฟที่เกมสร้างเองของทุกอาชีพ (`tests/fixtures/game_profiles.json` สร้างโดย `tests/tools/save_fixtures.tscn`: Vagabond, ทุกอาชีพที่ Lv.1 / Lv.23 หลังเปลี่ยนอาชีพ / Lv.100 พร้อมดาว เพื่อน AI ของสวมใส่ อัญมณี ปีก เควสต์รายวัน ดวล หอคอย กิลด์วอร์) ผ่านตัวตรวจเซฟของเซิร์ฟเวอร์ ถ้าเปลี่ยนรูปแบบเซฟหรือเพิ่มอาชีพ ให้สร้างไฟล์ใหม่แล้ว commit:
+ชุดทดสอบนี้เล่นเซฟที่เกมสร้างเองของทุกอาชีพ (`tests/fixtures/game_profiles.json` สร้างโดย `tests/tools/save_fixtures.tscn`: Vagabond, ทุกอาชีพที่ Lv.1 / Lv.23 หลังเปลี่ยนอาชีพ / Lv.100 พร้อมดาว เพื่อน AI ของสวมใส่ ปีก เควสต์รายวัน ดวล หอคอย กิลด์วอร์) ผ่านตัวตรวจเซฟของเซิร์ฟเวอร์ ถ้าเปลี่ยนรูปแบบเซฟหรือเพิ่มอาชีพ ให้สร้างไฟล์ใหม่แล้ว commit:
 
 ```sh
 XDG_DATA_HOME=$(mktemp -d) godot --headless --path . res://tests/tools/save_fixtures.tscn

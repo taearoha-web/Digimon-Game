@@ -20,7 +20,7 @@ extends Node
 ## - party sizes, failed tries, the boss respawn, the war's next round, percentages;
 ## - เกาะลอยฟ้าเทพมังกร: its gate (★SkyIsleData.ENTRY_STAR), its drop rates (SkyIsleLoot.*_DROP,
 ##   in percent) and the rare dragon's schedule (WorldEvents.RARE_*) are the constants;
-## - the gems it says it wears are the ones in its sockets (WorldGear.gem_summary).
+## - gems are gone from the game: asked about them, it never claims any (no gem talk).
 ## A news topic (drop, enhance_ok, enhance_fail) is only opened with that news, and the
 ## old made-up lines never come back. The checks read WorldGear's answers, not how it
 ## makes them.
@@ -35,7 +35,7 @@ var _bosses := {}
 var _names := {}
 var _gods := {}
 ## Phrases that were made up and must never come back.
-const BANNED := ["ตายไปสามรอบ", "ฟาร์มทั้งวันไม่ได้สักชิ้น", "สามชั่วโมง", "ขาดอีก", "ห้ารอบ", "เน็ตกระตุก", "เป้าวันนี้", "เป้าอีก",
+const BANNED := ["ฝังอัญมณี", "เจาะช่อง", "ตายไปสามรอบ", "ฟาร์มทั้งวันไม่ได้สักชิ้น", "สามชั่วโมง", "ขาดอีก", "ห้ารอบ", "เน็ตกระตุก", "เป้าวันนี้", "เป้าอีก",
 	"ซื้อไปรอบที่แล้ว", "ลดราคาช่วงนี้", "ของหายากเพิ่งได้มา", "เพิ่งเล่นได้ไม่กี่วัน", "กลางคืนคนน้อย", "ตื่นสาย", "วันนี้ดรอปไม่ค่อยดี"]
 const SLOT_OF := {"อาวุธ": "weapon", "เกราะ": "armor", "หมวก": "helm", "รองเท้า": "boots"}
 const VERBS := ["ได้", "ดรอป", "ขี่", "ใส่", "อัป", "ทำ", "หลอม"]
@@ -106,7 +106,7 @@ func _setup() -> void:
 				# One boss may stand in more than one field.
 				_bosses[boss] = (_bosses.get(boss, []) as Array) + [StringName(id)]
 	_zones.sort_custom(func(a, b): return String(a[0]).length() > String(b[0]).length())
-	# Names a claim may carry: every jewel, potion and gem, every mount; wings, sets and
+	# Names a claim may carry: every jewel and potion, every mount; wings, sets and
 	# finds join as WorldGear names them.
 	for id in ItemData.JEWELS:
 		_names[String(ItemData.JEWELS[id].name)] = true
@@ -201,8 +201,7 @@ func _answers(online: Array, t: float, rng: RandomNumberGenerator) -> void:
 				"ชุดเซตได้กี่ชิ้นแล้ว":
 					check(text.contains("%d ชิ้น" % int(g.set_pieces)) if int(g.set_pieces) > 0 else text.contains("ยังไม่มี"), "%s tells its real set (%d: %s)" % [s.name, int(g.set_pieces), text])
 				"ฝังอัญมณีอะไรไว้บ้าง":
-					var gems: Dictionary = g.gems
-					check(text.contains("%d เม็ด" % int(gems.count)) and text.contains(String(gems.main_name)) and text.contains(String(gems.best_name)) if int(gems.count) > 0 else text.contains("ยังไม่ได้ฝัง"), "%s tells its real gems (%s: %s)" % [s.name, gems, text])
+					check(not text.contains("เม็ด") and not text.contains("ฝัง"), "%s claims no gems (the gem system is gone: %s)" % [s.name, text])
 					_count("gems")
 				"มีปีกไหม":
 					check(text.contains(String(g.wings.name)) if int(g.wings.tier) > 0 else text.contains("ยังไม่มี"), "%s tells its real wings (%s: %s)" % [s.name, g.wings, text])

@@ -5,7 +5,7 @@ extends Node3D
 ## monster strength and EXP in the same band as the Lotus Sanctum
 ## (EndgameFields), and the drop table both fields share (purple 3%, pink 1%,
 ## chaos 3%, the set material 0.1%, Lotus Scales, divine pieces, 200★
-## jewellery, gems, hp_god, wings, gold and the mount materials) checked
+## jewellery, hp_god, wings, gold and the mount materials; never a gem) checked
 ## statistically with seeded dice.
 ## godot --headless --path . res://tests/integration/drowned_abyss_test.tscn
 var checks := 0
@@ -224,7 +224,7 @@ func _drop_rates() -> void:
 		for item in Zone.jewel_drops(z, 0.0, 2.0, rng):
 			if item.id == "purple": rush_purple += 1
 	check(near(float(rush_purple) / 100000.0, 0.06, 0.004), "the weekend rush doubles the purple (%.4f)" % (float(rush_purple) / 100000.0))
-	# Gems and the 20,000 HP potion.
+	# The 20,000 HP potion (and never a gem).
 	rng.seed = 11
 	var gems := 0
 	var gods := 0
@@ -232,10 +232,10 @@ func _drop_rates() -> void:
 		for item in DrownedAbyssData.kill_drops(false, false, 0.0, rng):
 			if item.kind == "gem": gems += 1
 			if item.kind == "potion" and item.id == "hp_god": gods += 1
-	check(near(gems / 40000.0, DrownedAbyssData.GEM_NORMAL, 0.008), "gem ~10%% (%.4f)" % (gems / 40000.0))
+	check(gems == 0, "no gems (%d)" % gems)
 	check(near(gods / 40000.0, DrownedAbyssData.POTION_NORMAL, 0.008), "hp_god ~8%% (%.4f)" % (gods / 40000.0))
 	var boss_loot := DrownedAbyssData.kill_drops(true, false, 0.0, rng)
-	check(boss_loot.filter(func(it): return it.kind == "gem").size() == DrownedAbyssData.GEM_BOSS, "the boss drops four gems")
+	check(boss_loot.filter(func(it): return it.kind == "gem").is_empty(), "the boss drops no gems")
 	check(boss_loot.any(func(it): return it.kind == "potion" and it.id == "hp_god" and int(it.count) == DrownedAbyssData.POTION_BOSS), "the boss drops five hp_god")
 	check(ItemData.POTIONS.hp_god.hp == 20000, "hp_god is the 20,000 HP potion")
 
@@ -270,7 +270,7 @@ func _field_drops() -> void:
 	check(near(count.call("jewel", "purple") / float(kills), 0.03 * rush, 0.006 * rush), "field purple ~3%% (%d)" % count.call("jewel", "purple"))
 	check(near(count.call("jewel", "pink") / float(kills), 0.01 * rush, 0.003 * rush), "field pink ~1%% (%d)" % count.call("jewel", "pink"))
 	check(near(count.call("jewel", "chaos") / float(kills), 0.03 * rush, 0.006 * rush), "field chaos ~3%% (%d)" % count.call("jewel", "chaos"))
-	check(count.call("gem", "") > kills * 0.08, "gems drop (%d)" % count.call("gem", ""))
+	check(count.call("gem", "") == 0, "no gems drop (%d)" % count.call("gem", ""))
 	check(count.call("potion", "hp_god") > kills * 0.05, "hp_god drops (%d)" % count.call("potion", "hp_god"))
 	for mount in MountData.ORDER:
 		var mat := MountData.mat_of(mount)

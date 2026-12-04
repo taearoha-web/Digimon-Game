@@ -143,7 +143,7 @@ func _rates() -> void:
 	check(_near(c.divine, KILLS, DivineGearData.DROP_NORMAL), "divine class pieces at the Poseidon rate (%d)" % c.divine)
 	check(_near(c.jewelry, KILLS, EndgameFields.JEWELRY_NORMAL), "200★ rings and amulets at the Poseidon rate (%d)" % c.jewelry)
 	check(_near(c.scale, KILLS, EndgameFields.SCALE_NORMAL), "Lotus Scales at the Poseidon rate (%d)" % c.scale)
-	check(_near(c.gem, KILLS, EndgameFields.GEM_NORMAL), "gems at the Poseidon rate (%d)" % c.gem)
+	check(c.gem == 0, "never a gem (%d)" % c.gem)
 	check(c.potion > 0, "potions drop")
 	# The festival (EXP x5, jewels x5, set core x5) leaves the table as it is: the same dice, the same drops.
 	WorldEvents.festival_enabled = true
@@ -151,7 +151,7 @@ func _rates() -> void:
 	WorldEvents.festival_enabled = false
 	var plain := _hunt(60000, false, false, 0.0, 77)
 	check(fest == plain, "the festival on or off: the very same drops (%s / %s)" % [str(fest), str(plain)])
-	# Fortune (Tourmaline gems) raises the Poseidon part only.
+	# Drop luck (the item drop boost) raises the Poseidon part only.
 	var lucky := _hunt(KILLS, false, false, 2.0, 5150)
 	check(_near(lucky.weapon, KILLS, SkyIsleLoot.WEAPON_DROP) and _near(lucky.wings, KILLS, SkyIsleLoot.WING_DROP)
 		and _near(lucky.fragment, KILLS, SkyIsleLoot.FRAGMENT_DROP) and _near(lucky.egg, KILLS, SkyIsleLoot.EGG_DROP), "fortune +200%%: the four rates stay (%s)" % str(lucky))
@@ -238,7 +238,6 @@ func _chest_odds() -> void:
 			elif _is_jewel(item, "feather"): key = "feather"
 			elif _is_jewel(item, EndgameFields.SET_CORE): key = "core"
 			elif item.get("kind", "") == "jewel": key = "jewels"
-			elif item.get("kind", "") == "gem": key = "gem"
 			elif item.get("kind", "") == "potion": key = "potion"
 			else: key = "?"
 			check(Game._valid_item(item), "a chest prize is a valid save item (%s)" % str(item))

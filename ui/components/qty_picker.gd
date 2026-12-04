@@ -1,6 +1,6 @@
 class_name QtyPicker
 extends Control
-## A blocking count chooser for bulk actions (sell a stack, fuse gems many times):
+## A blocking count chooser for bulk actions (sell a stack, craft many times):
 ## − / + steps, quick −10 −1 +1 +10 +100, a slider, "ทั้งหมด", a live line saying what
 ## the count gives, and one confirm. Built from theme styles like ModalDialog; every
 ## control is a big touch target.

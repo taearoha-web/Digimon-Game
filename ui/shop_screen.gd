@@ -377,7 +377,7 @@ func _bulk_sell(max_rarity: int) -> void:
 	var gold := 0
 	for i in picked:
 		gold += ItemData.sell_price(Game.profile.inv[i])
-	var ok: bool = await ModalDialog.confirm(_root, "ขาย %d ชิ้น?" % picked.size(), "อุปกรณ์เกรด%sลงไปทั้งหมดในกระเป๋า ได้ %s เหรียญ\nไม่ขาย: ของที่สวมอยู่ ตีบวกแล้ว ใส่อัญมณี ปีก ชุดเซต/ดาว/เทพ/มังกร" % [ItemData.RARITY_NAMES[max_rarity], PlayerStall.thousands(gold)], "ขายเลย", "ยกเลิก", true)
+	var ok: bool = await ModalDialog.confirm(_root, "ขาย %d ชิ้น?" % picked.size(), "อุปกรณ์เกรด%sลงไปทั้งหมดในกระเป๋า ได้ %s เหรียญ\nไม่ขาย: ของที่สวมอยู่ ตีบวกแล้ว ล็อกไว้ ปีก ชุดเซต/ดาว/เทพ/มังกร" % [ItemData.RARITY_NAMES[max_rarity], PlayerStall.thousands(gold)], "ขายเลย", "ยกเลิก", true)
 	if not ok or not is_open:
 		return
 	var result := Game.sell_many(Game.bulk_sell_pick(max_rarity))

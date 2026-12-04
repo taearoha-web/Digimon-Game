@@ -531,7 +531,7 @@ func _bosses_loot_dailies() -> void:
 	var legend := ItemData.generate(60, &"warrior", rng, 3, "weapon")
 	var mythic := ItemData.generate(60, &"warrior", rng, 4, "weapon")
 	check(int(mythic.stats.atk) > int(legend.stats.atk) * 1.12, "a mythic weapon beats a legendary one (%d vs %d)" % [int(mythic.stats.atk), int(legend.stats.atk)])
-	check(int(mythic.sockets) == 3 and ItemData.RARITY_NAMES.size() == 5 and ItemData.color_of(mythic) == ItemData.RARITY_COLORS[4], "mythic has 3 sockets and its own colour")
+	check(not mythic.has("sockets") and ItemData.RARITY_NAMES.size() == 5 and ItemData.color_of(mythic) == ItemData.RARITY_COLORS[4], "mythic has no sockets and its own colour")
 	var plain := 0
 	var boosted := 0
 	for i in 5000:
@@ -945,9 +945,9 @@ func _wings() -> void:
 	var fresh_flap := hero_w.visual.find_child("Wings_warrior", true, false).find_child("AnimationPlayer", true, false) as AnimationPlayer
 	check(fresh_flap.current_animation in ["Flap", "Glide"] and hero_w.visual.position.y > 0.6, "new wings keep flying")
 	hero_w.set_wing_mode(HeroVisual.WING_STAND)
-	# Old (pre-class) wings turn into the class's pair on load, keeping plus and gems.
-	var old := {"kind": "equip", "uid": "oldwing", "slot": "wings", "base": "wings", "wing": "matk", "plus": 4, "sockets": 2,
-		"gems": [], "set": "", "name": "ปีกคริสตัลจันทรา", "rarity": 3, "level": 100, "class": "", "stats": {"matk": 200, "mp": 120}, "price": 30000}
+	# Old (pre-class) wings turn into the class's pair on load, keeping plus.
+	var old := {"kind": "equip", "uid": "oldwing", "slot": "wings", "base": "wings", "wing": "matk", "plus": 4,
+		"set": "", "name": "ปีกคริสตัลจันทรา", "rarity": 3, "level": 100, "class": "", "stats": {"matk": 200, "mp": 120}, "price": 30000}
 	var fixed := Game._repair({"class": "warrior", "inv": [old], "equip": {}})
 	var moved: Dictionary = fixed.inv[0]
 	check(moved.wing == "warrior" and moved["class"] == "warrior" and int(moved.plus) == 4 and int(moved.rarity) == 3 and moved.stats.has("atk") and not moved.stats.has("matk"), "old wings become the class's wings")
@@ -1169,7 +1169,7 @@ func _tower() -> void:
 	var inv0: int = Game.profile.inv.size()
 	var bought := Game.tower_buy("gear")
 	check(bought.begins_with("ok:") and Game.profile.inv.size() == inv0 + 1 and int(Game.profile.inv[inv0].rarity) >= 3 and int(Game.profile.inv[inv0].level) >= 100, "shards buy legendary Lv.100+ gear")
-	check(Game.tower_buy("gem").begins_with("ok:"), "shards buy a large gem")
+	check(Game.tower_buy("gem") == "ไม่มีสินค้านี้", "the tower sells no gems")
 	Game.tower()["shards"] = 5
 	check(Game.tower_buy("gear") != "ok" and Game.tower_reroll_wings(wing) != "ok", "not enough shards buys nothing")
 	Game.fill_loadout()
@@ -1582,9 +1582,9 @@ func _items() -> void:
 	rng.seed = 21
 	Game.add_gold(100000)
 	var sword := ItemData.generate(20, &"warrior", rng, 3, "weapon")
-	check(int(sword.sockets) == 2 and int(sword.plus) == 0, "legendary gear has two sockets")
+	check(not sword.has("sockets") and not sword.has("gems") and int(sword.plus) == 0, "legendary gear has no sockets")
 	# A Lv.10 warrior's stat points all in STR: the sword's need up to +6 (StatBuild.need,
-	# more with every +) is met, so the forge and the gems show in its attack.
+	# more with every +) is met, so the forge shows in its attack.
 	Game.profile["points"] = Game.STAT_POINTS_PER_LEVEL * (int(Game.profile.level) - 1)
 	Game.spend_point("str", int(Game.profile.points))
 	check(StatBuild.short_of(Game.profile, sword, 6) == 0, "the hero meets the sword's STR need up to +6 (%d short)" % StatBuild.short_of(Game.profile, sword, 6))
@@ -1629,15 +1629,9 @@ func _items() -> void:
 	check(Game.enhance_item(ring) != "ok" and Game.enhance_item(amulet) != "ok" and int(ring.plus) == 0 and int(amulet.plus) == 0, "rings and amulets cannot be enhanced")
 	check(Game.enhance_item(ItemData.generate(20, &"warrior", rng, 1, "boots")) in ["ok", "fail"], "boots can be enhanced")
 	var gold: int = Game.profile.gold
-	Game.profile["inv"].append(ItemData.gem("ruby", 2, 2))
-	var atk1: float = Game.stats_now().atk
-	check(Game.socket_gem(sword, Game.profile.inv.size() - 1) and Game.stats_now().atk > atk1 * 1.03, "a ruby in a socket adds ATK (+3.5% for a large one)")
-	check(int(Game.profile.inv[Game.profile.inv.size() - 1].count) == 1, "the gem stack went down by one")
-	var atk_with_gem: float = Game.stats_now().atk
-	check(Game.unsocket_gem(sword, 0) == "ok" and (sword.gems as Array).is_empty() and Game.stats_now().atk < atk_with_gem, "a gem can be taken back out (attack drops)")
-	check(int(Game.profile.inv[Game.profile.inv.size() - 1].count) == 2, "the removed gem returns to the bag stack")
-	check(Game.unsocket_gem(sword, 0) != "ok", "an empty socket cannot be emptied")
-	Game.socket_gem(sword, Game.profile.inv.size() - 1)
+	var gemmed := sword.duplicate(true)
+	gemmed["gems"] = ["ruby_2"]
+	check(not Game._valid_item(gemmed), "gear carrying gems is refused (the gem system is gone)")
 	var armor := ItemData.generate(20, &"warrior", rng, 1, "armor")
 	var helm := ItemData.generate(20, &"warrior", rng, 1, "helm")
 	check(str(armor.set) != "" and armor.set == helm.set, "same-tier gear belongs to the same set (%s)" % ItemData.set_label(armor.set))
@@ -1645,7 +1639,6 @@ func _items() -> void:
 	Game.profile.equip["armor"] = armor
 	Game.profile.equip["helm"] = helm
 	check(HeroStats.set_counts(Game.profile).get(armor.set, 0) >= 2, "set pieces are counted")
-	check(ItemLook.icon(ItemData.gem("emerald", 1)) != null, "gems have an icon")
 	check(gold >= 0 and Game.save_code_roundtrip(), "save code export / import round-trips")
 
 
@@ -2170,22 +2163,22 @@ func _weapon_models() -> void:
 	var lamp := ItemData.generate(1, &"summoner", RandomNumberGenerator.new(), 0, "weapon")
 	check(lamp.base == "lantern" and ItemLook.look_of(lamp) == "lantern_0" and String(lamp.name).begins_with("โคมกระดาษวิญญาณ") and ItemLook.icon(lamp) != null, "the summoner starts with the Spirit Paper Lantern (%s)" % lamp.name)
 	check(WeaponKit.has_model("tome") and not ("tome" in WeaponKit.KINDS) and not WeaponKit.build("tome_9").find_children("*", "MeshInstance3D", true, false).is_empty(), "the grimoire is a model, not an item")
-	var old_rod := {"kind": "equip", "uid": "oldrod", "slot": "weapon", "base": "staff", "plus": 3, "sockets": 1, "gems": [], "set": "",
+	var old_rod := {"kind": "equip", "uid": "oldrod", "slot": "weapon", "base": "staff", "plus": 3, "set": "",
 		"name": "คทามังกรเพลิง ล้ำค่า", "rarity": 2, "level": 45, "class": "summoner", "stats": {"atk": 120}, "price": 100}
 	Game._repair_item(old_rod)
 	check(old_rod.base == "lantern" and old_rod.name == "โคมกรงเล็บมังกร ล้ำค่า" and int(old_rod.plus) == 3, "a summoner's old staff becomes the lantern of the same tier (%s)" % old_rod.name)
 	var wand := ItemData.generate(1, &"priest", RandomNumberGenerator.new(), 0, "weapon")
 	check(wand.base == "wand" and ItemLook.look_of(wand) == "wand_0" and String(wand.name).begins_with("คทาสามเณร"), "the priest starts with the Novice Wand (%s)" % wand.name)
 	check(WeaponKit.build("wand_9").find_children("*", "MeshInstance3D", true, false).size() > 0 and ItemLook.icon(ItemData.generate(95, &"priest", RandomNumberGenerator.new(), 2, "weapon")) != null, "Lv.91-100 wands are modelled with an icon")
-	var old_wand := {"kind": "equip", "uid": "oldwand", "slot": "weapon", "base": "wand", "plus": 2, "sockets": 0, "gems": [], "set": "",
+	var old_wand := {"kind": "equip", "uid": "oldwand", "slot": "weapon", "base": "wand", "plus": 2, "set": "",
 		"name": "คทาแสง ชั้นดี", "rarity": 1, "level": 25, "class": "priest", "stats": {"atk": 50}, "price": 100}
 	Game._repair_item(old_wand)
 	check(old_wand.base == "wand" and old_wand.name == "คทาจันทร์มิธริล ชั้นดี" and ItemLook.look_of(old_wand) == "wand_2", "an old priest wand gets the matching new wand (%s)" % old_wand.name)
-	var staff_era := {"kind": "equip", "uid": "staffera", "slot": "weapon", "base": "staff", "plus": 0, "sockets": 0, "gems": [], "set": "",
+	var staff_era := {"kind": "equip", "uid": "staffera", "slot": "weapon", "base": "staff", "plus": 0, "set": "",
 		"name": "คทาราชวงศ์", "rarity": 0, "level": 35, "class": "priest", "stats": {"atk": 80}, "price": 100}
 	Game._repair_item(staff_era)
 	check(staff_era.base == "wand" and staff_era.name == "คทาราชาผู้ทรงศีล", "a priest's staff becomes the wand of the same tier (%s)" % staff_era.name)
-	var mage_staff := {"kind": "equip", "uid": "magestaff", "slot": "weapon", "base": "staff", "plus": 0, "sockets": 0, "gems": [], "set": "",
+	var mage_staff := {"kind": "equip", "uid": "magestaff", "slot": "weapon", "base": "staff", "plus": 0, "set": "",
 		"name": "คทาราชวงศ์", "rarity": 0, "level": 35, "class": "mage", "stats": {"atk": 80}, "price": 100}
 	Game._repair_item(mage_staff)
 	check(mage_staff.base == "staff" and mage_staff.name == "คทาราชวงศ์", "a mage's staff stays a staff")
@@ -2266,17 +2259,16 @@ func _bag_tools() -> void:
 	var plus_item := ItemData.generate(20, &"warrior", rng, 0, "boots")
 	plus_item["plus"] = 3
 	Game.profile.inv.append(plus_item)
-	var gem_item := ItemData.generate(20, &"warrior", rng, 0, "ring")
-	gem_item["sockets"] = 1
-	gem_item["gems"] = ["ruby_1"]
-	Game.profile.inv.append(gem_item)
+	var locked_item := ItemData.generate(20, &"warrior", rng, 0, "ring")
+	ItemData.set_locked(locked_item, true)
+	Game.profile.inv.append(locked_item)
 	Game.profile.inv.append(ItemData.wings(rng, "warrior", 0))
 	Game.profile.inv.append(ItemData.potion("hp_s", 5))
 	var common_good := 0b00011
 	var picked := Game.auto_sell_indices(common_good, 30)
 	check(picked.size() == 2, "common + good gear below Lv.30: two pieces (%d)" % picked.size())
 	check(Game.auto_sell_indices(common_good, 0).size() == 4, "any level: four pieces")
-	check(Game.auto_sell_indices(31, 0).size() == 10, "every grade sells the ten plain pieces, never enhanced, gemmed gear or wings")
+	check(Game.auto_sell_indices(31, 0).size() == 10, "every grade sells the ten plain pieces, never enhanced, locked gear or wings")
 	var gold_before := int(Game.profile.gold)
 	var expect := 0
 	for i in Game.auto_sell_indices(31, 30):

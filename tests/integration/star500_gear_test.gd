@@ -2,8 +2,8 @@ extends Node3D
 ## The 500-star class sets of ดินแดนเทวาลัย (Star500Gear, ชุดเทวาลัย): every class and slot
 ## (weapon, armour, helm, boots, ring, amulet, wings / cape), the stats above every older
 ## tier (the 250★ set, the Dragon God weapon and wings, the Lotus divine pieces at +10,
-## the Legendary Guild Wings), the 2/4/6/7 piece bonus, the ★499 / ★500 gate, +15 and
-## sockets, the drop distribution (Star500Gear.drop) and the forge (craft), selling /
+## the Legendary Guild Wings), the 2/4/6/7 piece bonus, the ★499 / ★500 gate, +15,
+## the drop distribution (Star500Gear.drop) and the forge (craft), selling /
 ## loot rules, the save (JSON round trip, repair, wire look, forged pieces), the icons
 ## and the models (held weapons, worn pieces, wings and capes with their clips, the aura).
 ##   godot --headless --path . res://tests/integration/star500_gear_test.tscn
@@ -65,7 +65,7 @@ func _items() -> void:
 		for slot in Star500Gear.SLOTS:
 			var it := Star500Gear.item(cls, slot)
 			check(not it.is_empty() and it.kind == "equip" and it.slot == slot and it["class"] == cls and int(it.star500) == 1, "%s %s: an item of its class and slot" % [cls, slot])
-			check(int(it.level) == 600 and int(it.rarity) == 4 and int(it.sockets) == 3 and int(it.plus) == 0 and (it.gems as Array).is_empty(), "%s %s: Lv.600, mythic, three sockets, +0" % [cls, slot])
+			check(int(it.level) == 600 and int(it.rarity) == 4 and not it.has("sockets") and not it.has("gems") and int(it.plus) == 0, "%s %s: Lv.600, mythic, no sockets, +0" % [cls, slot])
 			check(String(it.name).contains("เทวาลัย") and not names.has(it.name), "%s %s: its own Thai name (%s)" % [cls, slot, it.name])
 			names[it.name] = true
 			check(not it.has("star_tier") and not it.has("set_gear") and not it.has("collection") and not it.has(DragonGearData.KEY), "%s %s: no older tier's key" % [cls, slot])
@@ -195,7 +195,7 @@ func _enhance() -> void:
 		var it := Star500Gear.item("bard", slot)
 		check(EnhanceFx.can_enhance(it) == EnhanceFx.can_enhance(SetGearData.item("bard", slot) if slot != "wings" else DragonGearData.wings(&"bard", RandomNumberGenerator.new())), "%s enhances like the older tiers' piece" % slot)
 		it["plus"] = 15
-		check(Game._valid_item(it) and ItemData.max_sockets(it) == 4, "%s at +15: valid, a fourth socket can be drilled" % slot)
+		check(Game._valid_item(it), "%s at +15: valid" % slot)
 		var base := HeroStats.gear_bonus({"equip": {slot: Star500Gear.item("bard", slot)}})
 		var up := HeroStats.gear_bonus({"equip": {slot: it}})
 		check(float(up.hp) > float(base.hp) * 1.7, "%s: +15 adds 75%% (hp %d -> %d)" % [slot, int(base.hp), int(up.hp)])
@@ -260,7 +260,7 @@ func _drops() -> void:
 
 func _craft() -> void:
 	_hero(&"priest", 300)
-	# A first mythic piece pays its achievement (gold, a gem) once: get that out of the way.
+	# A first mythic piece pays its achievement (gold) once: get that out of the way.
 	Game.add_item(Star500Gear.item("priest", "ring"))
 	Game.profile["inv"] = []
 	Game.profile.gold = 0
@@ -298,7 +298,6 @@ func _save() -> void:
 	_hero(&"summoner", 500)
 	Game.profile.equip = _full("summoner")
 	Game.profile.equip.weapon["plus"] = 12
-	Game.profile.equip.weapon["gems"] = ["ruby_2"]
 	Game.add_item(Star500Gear.item("assassin", "amulet"))
 	Game.profile.storage.append(Star500Gear.item("bard", "wings"))
 	var saved: Dictionary = Game.profile.duplicate(true)
@@ -308,7 +307,7 @@ func _save() -> void:
 	if parsed is Dictionary:
 		var back := Game._repair(parsed)
 		check(int(back.equip.weapon.level) == 600 and back.equip.weapon.level is int and back.equip.weapon.star500 is int, "the repair keeps Lv.600 and the mark as ints")
-		check(int(back.equip.weapon.plus) == 12 and back.equip.weapon.gems == ["ruby_2"] and back.equip.weapon.stats == saved.equip.weapon.stats, "plus, gems and stats survive")
+		check(int(back.equip.weapon.plus) == 12 and back.equip.weapon.stats == saved.equip.weapon.stats, "plus and stats survive")
 		check(Star500Gear.worn_count(back.equip, "summoner") == 7 and Star500Gear.is_wings(back.equip.wings), "all seven still count")
 		check(back.inv.filter(Star500Gear.is_item).size() == 1 and back.storage.filter(Star500Gear.is_item).size() == 1, "bag and storage pieces survive")
 	var wire := PlayerLook.wire_equip(saved.equip)

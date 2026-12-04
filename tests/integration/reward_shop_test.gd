@@ -550,7 +550,7 @@ func _page() -> void:
 			b.pressed.emit()
 			await get_tree().process_frame
 			check(RewardShopView.tab == tab, "the %s tab opens" % tab)
-	check(host.find_child("Reward_purple5", true, false) != null and host.find_child("RewardBuy_ruby2", true, false) != null, "the stones' cards")
+	check(host.find_child("Reward_purple5", true, false) != null and host.find_child("RewardBuy_chaos2", true, false) != null, "the stones' cards")
 	host.queue_free()
 	# The game menu has the tab; the league page the way in.
 	check(GameMenu.TABS.any(func(p): return String(p[0]) == "reward" and String(p[1]) == RewardShop.SHOP_NAME), "the menu's tab")

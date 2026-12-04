@@ -2,7 +2,7 @@ extends Node
 ## The gunslinger (นักแม่นปืน, ClassData "gunslinger"): its registration in every table a
 ## class needs (classes, lines, advancements, roles, star / Ascension skills, gear of every
 ## tier, capes, icons, art, AI roles, chat, world players, the server allow-lists), the
-## caster stat path (INT: magic attack and sapphires), the Rune Chamber (RuneChamber: loading,
+## caster stat path (INT: magic attack), the Rune Chamber (RuneChamber: loading,
 ## the cap, the hold, spending for power and ricochets, the draw buffs, the execute, the
 ## eternal chamber and the twin shot, the overhead pips), every skill cast for real by the
 ## hero and by an AI player (Rival), the ★500 ultimate's mechanic (หกนัดหยุดกาล) for both,

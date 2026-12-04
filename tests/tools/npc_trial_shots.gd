@@ -22,7 +22,7 @@ const CURRENT := [
 	["elder", "ผู้ใหญ่บ้านโชคดี", &"warrior", "ผู้ให้เควสต์", "Mage"],
 	["shop", "พ่อค้าเก่งกาจ", &"archer", "ร้านค้า", "Rogue"],
 	["healer", "ซิสเตอร์เมตตา", &"priest", "รักษาฟรี", "Mage"],
-	["forge", "ช่างตีเหล็กหนวดแดง", &"warrior", "ตีบวก / ใส่อัญมณี", "Barbarian"],
+	["forge", "ช่างตีเหล็กหนวดแดง", &"warrior", "ตีบวก / ผสมชุดเซต", "Barbarian"],
 ]
 ## Where the lineup stands: across the plaza, the camera looks north from the street.
 const SPOT := Vector3(0, 0, 16)
