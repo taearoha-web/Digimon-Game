@@ -12,6 +12,7 @@ class RivalDummy extends Rival:
 		set_physics_process(false)
 	func _hit(_victim: Node3D, _mult: float, _color: Color, _fx := {}) -> void:
 		hits+=1
+const TestHero := preload("res://tests/integration/test_hero.gd")
 var checks := 0
 var failures := 0
 func check(ok: bool, label: String) -> void:
@@ -30,12 +31,13 @@ func _ready() -> void:
 	Game.profile.mp=100000
 	Game.profile.skills["judgment_ray"]=1
 	Game.profile.loadout[0]="judgment_ray"
+	TestHero.ready_skills()
 	var skill:=ClassData.find_skill(&"mage","judgment_ray")
 	# Class balance scales the multiplier (ClassData.skill_tune); the base design stays 24.
 	# Skill lines: Judgment Ray is the Lv.90 last stage of the Fire Bolt line (mana in step).
 	var tune:=ClassData.skill_tune(&"mage",int(skill.level),false,"single")
 	check(skill.shape=="single" and not skill.projectile,"one target; no travelling projectile")
-	check(ClassData.line_of(&"mage","judgment_ray")=="fire_bolt" and int(skill.level)==90 and int(skill.mp)>=100 and skill.cd==12.0 and is_equal_approx(skill.mult,24.0*ClassData.damage_curve(int(skill.level))*tune),"Lv.90 stage: its mana, cooldown and damage curve (mp %d)"%int(skill.mp))
+	check(ClassData.line_of(&"mage","judgment_ray")=="fire_bolt" and int(skill.level)==90 and int(skill.mp)>=100 and is_equal_approx(float(skill.cd),minf(12.0,ClassData.SKILL_CD_MAX)) and is_equal_approx(skill.mult,24.0*ClassData.damage_curve(int(skill.level))*tune),"Lv.90 stage: its mana, cooldown and damage curve (mp %d)"%int(skill.mp))
 	var field:=Node3D.new()
 	add_child(field)
 	var hero:=Hero.new()
