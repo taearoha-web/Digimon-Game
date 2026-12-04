@@ -72,6 +72,11 @@ func _reset() -> void:
 ## past ★300 to the cap too).
 func _hero(g: int, stars := Game.PARAGON_MAX, cls := &"warrior", hero_name := "Legend QA") -> void:
 	Game.new_profile(cls, hero_name, FaceKit.default_look())
+	# The seasons before W0 are worked out already: from FROM_WEEK (the season of the
+	# world's first round) on, the world's own (seeded) champions would otherwise be minted
+	# first, and a seeded champion of W0 - 1 that is the guild crowned at W0 would turn
+	# W0 into a streak week the test does not intend.
+	Game.profile[LegendWings.KEY] = {"done": W0 - 1, "hold": {}, "hand": {}}
 	Game.profile.level = 100
 	Game.profile.adv = 4
 	Game.paragon()["level"] = stars

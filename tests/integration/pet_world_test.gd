@@ -152,9 +152,17 @@ func _village(full: bool) -> void:
 	# The CAP nearest within VIEW have their pet; nobody beyond HIDE does.
 	var near: Array = players.filter(func(p): return (p as Node3D).visible and _flat((p as Node3D).global_position, hero.global_position) <= PetCrowd.VIEW)
 	near.sort_custom(func(a, b): return _flat(a.global_position, hero.global_position) < _flat(b.global_position, hero.global_position))
+	# A pet already out keeps its place against one up to KEEP_EDGE metres nearer (PetCrowd
+	# refresh: no flicker at the edge of the CAP nearest), so one of the CAP nearest may go
+	# without only while every pet out is within KEEP_EDGE of being as near as it.
+	var kept_score := -INF
+	for p in players:
+		if crowd.pet_for(p) != null:
+			kept_score = maxf(kept_score, _flat((p as Node3D).global_position, hero.global_position) - PetCrowd.KEEP_EDGE)
 	var nearest_ok := true
 	for k in mini(PetCrowd.cap(), near.size()):
-		nearest_ok = nearest_ok and crowd.pet_for(near[k]) != null
+		var d := _flat((near[k] as Node3D).global_position, hero.global_position)
+		nearest_ok = nearest_ok and (crowd.pet_for(near[k]) != null or (out >= PetCrowd.cap() and d >= kept_score))
 	check(nearest_ok, "the %d nearest players have their pet out" % mini(PetCrowd.cap(), near.size()))
 	for p in players:
 		if _flat((p as Node3D).global_position, hero.global_position) > PetCrowd.HIDE:

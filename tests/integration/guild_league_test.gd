@@ -144,7 +144,10 @@ func _rollover(w: int) -> void:
 	# Alpha fights every round of the week and wins big (holding the castle in the last).
 	for m in GuildLeague.schedule(w):
 		GuildLeague.record_round([1, 2, 3, 4], [5, 0, 0, 0], [100, 10, 10, 10], 0, float(m.at), GuildLeague.start_holder(int(m.at)))
-	check(not GuildLeague.hero_champion(), "no crown before the season ends")
+	# Before the season ends the crown is still last season's (its seeded Castle King, which
+	# since the world's reset may well be Alpha itself): this season's results crown nobody yet.
+	var prev_champ := GuildLeague.champion_of(w - 1, GuildLeague.real_wars(w - 1))
+	check(prev_champ > 0 and GuildLeague.champion_now() == prev_champ and GuildLeague.hero_champion() == (prev_champ == WorldPlayers.ALPHA), "no crown before the season ends (still season %d's: %s)" % [w - 1, GuildLeague.name_of(prev_champ)])
 	# Monday 10:00 of the next season.
 	var t := GuildLeague.week_start(w + 1) + 10.0 * 3600.0
 	pin(t)

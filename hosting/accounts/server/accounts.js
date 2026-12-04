@@ -452,11 +452,11 @@ function validLeague(league) {
 
 // The Legendary Guild Wings (LegendWings in the game): one pair a league season, minted for
 // the champion guild's leader, stamped with the season (legend_week, from the first season
-// with the deciding round) and the guild (1-4). Its fields and stats are fixed
+// with the deciding round, GuildLeague.FINAL_FROM_WEEK: keep them equal) and the guild (1-4). Its fields and stats are fixed
 // (LegendWings.STATS / MODELS: keep these equal), it is Lv.1, of no class, mythic (4), and
 // an account may hold one pair of a season across every character, the shared storage and
 // what is worn.
-const LEGEND_FROM_WEEK = 2967;
+const LEGEND_FROM_WEEK = 2970;
 const LEGEND_MAX_WEEK = 100_000;
 const LEGEND_STATS = {atk: 1414, matk: 1456, hp: 5822, def: 624, mp: 2391, crit: 0.2};
 const LEGEND_MODELS = new Set(['priest', 'warrior', 'mage', 'archer', 'lancer', 'assassin', 'defender', 'summoner', 'bard']);

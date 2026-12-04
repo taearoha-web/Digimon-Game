@@ -27,6 +27,10 @@ func pin(t: float) -> void:
 func _ready() -> void:
 	WorldPlayers.clear_bonus()
 	WorldEvents.festival_enabled = false
+	# The clock pinned in the world's second week (WorldPlayers.START_UNIX + 12 days, the
+	# league running, season w below still to come), whatever the real date: before the
+	# world opens no round has been fought and the guilds have nobody in them yet.
+	pin(float(WorldPlayers.START_UNIX) + 12.0 * DAY)
 	_guilds()
 	_schedule()
 	var w := GuildLeague.week_of(float(WorldPlayers.START_UNIX) + 21.0 * DAY)

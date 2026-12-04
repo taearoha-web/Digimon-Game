@@ -83,7 +83,7 @@ static func item(w: int, g: int) -> Dictionary:
 		"legend_week": w, "legend_guild": g, "look": LOOK}
 
 
-## "ปีกตำนานแห่งกิลด์ Alpha · สัปดาห์ที่ 2967" for tooltips.
+## "ปีกตำนานแห่งกิลด์ Alpha · ฤดูกาลที่ 2970" for tooltips.
 static func title_of(item: Dictionary) -> String:
 	return "%s %s · ฤดูกาลที่ %d" % [NAME, GuildLeague.name_of(int(item.get("legend_guild", 0))), int(item.get("legend_week", 0))]
 

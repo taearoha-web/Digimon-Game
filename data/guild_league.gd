@@ -99,9 +99,12 @@ const NOBODY_TAKES := 0.2
 const EXP_BONUS := 0.1
 ## The deciding round (รอบชี้ขาด, is_final): the season's last round counts its placement
 ## and capture points this many times, from season FINAL_FROM_WEEK on (the seasons before
-## were scored without it and stay as they were).
+## were scored without it and stay as they were). It is the season of the world's first
+## round (week_of(LEAGUE_START): Mon 30 Nov - Sun 6 Dec 2026, its last round the 6 Dec
+## 20:30 one), so every season of this world has its deciding round; accounts.js
+## LEGEND_FROM_WEEK keeps the same number (LegendWings.FROM_WEEK).
 const FINAL_MULT := 2
-const FINAL_FROM_WEEK := 2967
+const FINAL_FROM_WEEK := 2970
 const FINAL_TAG := "รอบชี้ขาด ×2"
 ## The week's two titles and the emperor's, who holds both.
 const LEAGUE_TITLE := "แชมป์ลีก"

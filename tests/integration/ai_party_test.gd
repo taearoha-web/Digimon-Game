@@ -23,6 +23,9 @@ func check(ok: bool, message: String) -> void:
 func _ready() -> void:
 	WorldPlayers.persist = false
 	WorldPlayers.clear_bonus()
+	# The clock pinned after the world opened (WorldPlayers.START_UNIX), whatever the real
+	# date: before the opening nobody is about, and the moments below are read off it.
+	WorldPresence.clock_offset = float(WorldPlayers.START_UNIX) + 2.0 * 86400.0 - WorldPlayers.now()
 	var t := _party_moment(float(WorldPlayers.START_UNIX) + 2.0 * 86400.0)
 	check(t > 0.0, "parties of world players are about at some point")
 	if t <= 0.0:

@@ -142,6 +142,17 @@ const GROUPS := {
 	"lightning/dual_chop": "thunder_elbow",
 	"fault/knee": "flying_knee",
 	"vortex/dual_chop": "ring_throw twin_rings",
+	# The Gunslinger: each stage the motion of its own "anim" (data/skill_lines/gunslinger.gd):
+	# a pistol shot, the long charge of the rail and the six rounds, the glyph raised to the
+	# sky, the twin-gun spin (the requiem the heavy spin), the gun-kata dash, the draw.
+	# Its whole show is GunslingerSkillArt's, so "gun" names no SkillTableau signature.
+	"gun/bolt": "rune_shot rune_railshot ricochet_shot ricochet_storm infinite_ricochet time_mark bullet_time_execution",
+	"gun/channel": "astral_railgun triple_glyph six_rune_judgment revolver_apocalypse",
+	"gun/raise": "glyph_rain glyph_downpour",
+	"gun/whirl": "twin_spin barrage_waltz",
+	"gun/storm_spin": "cyclone_requiem",
+	"gun/dual_chop": "gun_kata phantom_kata",
+	"gun/resolve": "quick_draw deadeye_focus gunslinger_soul",
 }
 
 ## Elite gestures add distinct weight transfer and controlled follow-through.

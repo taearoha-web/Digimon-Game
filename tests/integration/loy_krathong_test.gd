@@ -252,12 +252,18 @@ func _pageant() -> void:
 	check(LoyKrathong.enter(thai(2026, 11, 25, 20, 30)).result != "ok", "no entries after the result")
 	var girls := LoyKrathong.contestants(1)
 	var boys := LoyKrathong.contestants(0)
-	check(girls.size() == LoyKrathong.PAGEANT_FIELD and boys.size() == LoyKrathong.PAGEANT_FIELD, "%d AI contestants a stage" % LoyKrathong.PAGEANT_FIELD)
+	if float(LoyKrathong.RESULT_AT) < float(WorldPlayers.START_UNIX):
+		# The festival (22-26 Nov 2026) and its result (25 Nov) came before the world
+		# (re)opened (WorldPlayers.START_UNIX, 5 Dec): every world player joins after the
+		# result, so none walks the stage (contestants keeps only those joined before it).
+		check(girls.is_empty() and boys.is_empty() and range(WorldPlayers.size()).all(func(i): return WorldPlayers.joined_at(i) > float(LoyKrathong.RESULT_AT)), "no AI contestants: the festival was over before the world opened")
+	else:
+		check(girls.size() == LoyKrathong.PAGEANT_FIELD and boys.size() == LoyKrathong.PAGEANT_FIELD, "%d AI contestants a stage" % LoyKrathong.PAGEANT_FIELD)
 	check(girls.all(func(i): return int(WorldPlayers.look(i).gender) == 1) and boys.all(func(i): return int(WorldPlayers.look(i).gender) == 0), "girls for นางนพมาศ, boys for หนุ่มลอยกระทง")
 	var a := LoyKrathong.standings(1)
 	LoyKrathong.reset()
 	var b := LoyKrathong.standings(1)
-	check(str(a) == str(b) and a.size() == LoyKrathong.PAGEANT_FIELD + 1, "the stage reads the same every time, the hero on it")
+	check(str(a) == str(b) and a.size() == girls.size() + 1, "the stage reads the same every time, the hero on it")
 	var sorted := true
 	for k in range(1, a.size()):
 		sorted = sorted and int(a[k - 1].votes) >= int(a[k].votes)
@@ -294,7 +300,11 @@ func _world_players() -> void:
 		for x in [e, f]:
 			if not x.is_empty():
 				ok = ok and LoyKrathong.WISHES.has(String(x.wish)) and int(x.tier) >= 0 and int(x.tier) < 4 and String(x.name) != ""
-	check(n_day > 25 and n_night > n_day, "someone floats a krathong every minute or two, more on the night (%d / %d)" % [n_day, n_night])
+	if float(LoyKrathong.END) <= float(WorldPlayers.START_UNIX):
+		# Over (26 Nov) before the world opened (5 Dec): nobody was in the game to float one.
+		check(n_day == 0 and n_night == 0 and day.is_empty(), "no world player floats a krathong: the festival was over before the world opened (%d / %d)" % [n_day, n_night])
+	else:
+		check(n_day > 25 and n_night > n_day, "someone floats a krathong every minute or two, more on the night (%d / %d)" % [n_day, n_night])
 	check(ok, "each with a wish, a tier and a name")
 	check(LoyKrathong.ai_floats(thai(2026, 11, 21, 12)).is_empty() and LoyKrathong.ai_floats(thai(2026, 11, 27, 12)).is_empty(), "none outside the festival")
 	var lines := 0

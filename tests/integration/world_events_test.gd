@@ -174,7 +174,25 @@ func _festival3() -> void:
 		check(is_equal_approx(float(share[0]), 1.0 / 3.0) and is_equal_approx(float(share[1]), 1.0), "%s: its forge's festival work: a third of the kills, the jewels x3 a kill" % WorldPlayers.entry(i).name)
 		var plain: Array = WorldGear.festival_kill_share(i, on0 * 0.5, on0)
 		check(float(plain[0]) == 1.0 and float(plain[1]) == 1.0, "%s: its forge as it was before the festival" % WorldPlayers.entry(i).name)
-	check(tried > 0, "world players who play the festival")
+	if float(WorldEvents.FESTIVAL3_END) <= float(WorldPlayers.START_UNIX):
+		# The festival (23-30 Nov 2026) closed before the world (re)opened
+		# (WorldPlayers.START_UNIX, 5 Dec 08:00 Thai): no world player was in the game for
+		# it, so none plays it, none gains from it and none goes on faster or slower after.
+		var untouched := true
+		for i in WorldPlayers.size():
+			untouched = untouched and WorldPlayers.festival3_minutes(i, end) == 0.0 and WorldPlayers.festival3_work(i, end) == 0.0
+		var later := float(WorldPlayers.START_UNIX) + 7.0 * 86400.0
+		var w_on: Array = []
+		var w_off: Array = []
+		for i in mini(20, WorldPlayers.size()):
+			w_on.append(WorldPlayers.work_at(i, later))
+		WorldEvents.festival_enabled = false
+		for i in mini(20, WorldPlayers.size()):
+			w_off.append(WorldPlayers.work_at(i, later))
+		WorldEvents.festival_enabled = true
+		check(tried == 0 and untouched and w_on == w_off and w_on.any(func(w): return float(w) > 0.0), "no world player plays the festival: it closed before the world opened, their first week the same with it or without")
+	else:
+		check(tried > 0, "world players who play the festival")
 	print("  festival week: ", "; ".join(gains))
 	# Everyone: Lv + ★ gained over the festival week, with it and without (the median).
 	var with_it: Array = []

@@ -62,7 +62,7 @@ func _ready() -> void:
 		for i in 10:
 			for it in LoyKrathong.rare_roll(rng).get("items", []):
 				_add(it, "lk_rare")
-	for w in [2967, 2970, 2980]:
+	for w in [LegendWings.FROM_WEEK, LegendWings.FROM_WEEK + 3, 2980]:
 		for g in range(1, 5):
 			_add(LegendWings.item(w, g), "legend")
 	for id in RewardShop.COSTUMES:

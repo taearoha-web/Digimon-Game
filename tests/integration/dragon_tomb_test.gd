@@ -49,6 +49,12 @@ func check(ok: bool, message: String) -> void:
 
 func _ready() -> void:
 	seed(7777)
+	# The clock pinned in the world's second week (WorldPlayers.START_UNIX + 4 days),
+	# whatever the real date: the week's seeded ranking parties (DungeonRanking.seeded) are
+	# the world players strong enough then (none before the world opens; a week later the
+	# top 20 are all faster than the hero's 250 s and the server's 200 s below).
+	var base_offset := float(WorldPlayers.START_UNIX) + 4.0 * 86400.0 - WorldPlayers.now()
+	WorldPresence.clock_offset = base_offset
 	Game.set_process(false)
 	InputSetup.ensure_defaults()
 	GameSettings.quality = 0
@@ -99,7 +105,7 @@ func _ready() -> void:
 		check(joined == 3 and DungeonData.party_size() == 4, "the keeper fills the party to four (%d joined)" % joined)
 		check(DungeonData.has_class(&"defender") and DungeonData.has_class(&"priest"), "a Defender and a Priest were asked first")
 		check(DungeonData.entry_block(day2) == "", "and the party may go in (%s)" % DungeonData.entry_block(day2))
-		WorldPresence.clock_offset = 0.0
+		WorldPresence.clock_offset = base_offset
 	Game.dismiss_party()
 	for i in [tank, healer, caster]:
 		Game.party_invite(i, true)
@@ -526,6 +532,7 @@ func _ready() -> void:
 	await get_tree().process_frame
 	check(DragonBoss.active == null, "cleanup: no dragon left")
 	DungeonRanking.transport = null
+	WorldPresence.clock_offset = 0.0
 	print("DRAGON_TOMB: %d checks, %d failures" % [checks, failures])
 	get_tree().quit(failures)
 

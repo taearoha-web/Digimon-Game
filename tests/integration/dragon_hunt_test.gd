@@ -228,9 +228,21 @@ func _saves() -> void:
 
 
 func _world_players() -> void:
-	var t := thai(2026, 12, 3, 21)
+	# The first hunt (27 Nov - 4 Dec 2026) ran before the world (re)opened
+	# (WorldPlayers.START_UNIX, 5 Dec 08:00 Thai): no world player was in the game for it,
+	# so its board holds the hero alone.
+	var old_t := thai(2026, 12, 3, 21)
+	WorldPlayers.ensure_until(old_t)
+	var old_rows := DragonHunt.top(old_t, 10)
+	check(DragonHunt.end_of(0) <= float(WorldPlayers.START_UNIX) and old_rows.size() == 1 and bool(old_rows[0].hero), "no world player in the hunt that ended before the world opened (%d rows)" % old_rows.size())
+	# The world players' part is read off the first hunt after the opening (the same hunt
+	# again four weeks on: 25 Dec - 1 Jan), the same moments shifted by `sh`.
+	var n := DragonHunt.index(float(WorldPlayers.START_UNIX)) + 1
+	var sh := DragonHunt.start_of(n) - DragonHunt.start_of(0)
+	check(n == 1 and DragonHunt.start_of(n) > float(WorldPlayers.START_UNIX), "the next hunt starts after the world opened")
+	var t := thai(2026, 12, 3, 21) + sh
 	WorldPlayers.ensure_until(t)
-	var windows := DragonHunt.ended_windows(0, t)
+	var windows := DragonHunt.ended_windows(n, t)
 	var slain := 0
 	var first: Dictionary = {}
 	for w in windows:
@@ -239,7 +251,7 @@ func _world_players() -> void:
 			slain += 1
 			if first.is_empty():
 				first = w
-	print("dragon_hunt_test: %d hunt windows by 3 Dec 21:00, %d slain by world players" % [windows.size(), slain])
+	print("dragon_hunt_test: %d windows of hunt %d by its 7th day 21:00, %d slain by world players" % [windows.size(), n, slain])
 	check(windows.size() >= 6 * 8, "the hunt's windows so far (%d)" % windows.size())
 	var t0 := Time.get_ticks_usec()
 	var rows := DragonHunt.top(t, 10)
@@ -248,6 +260,8 @@ func _world_players() -> void:
 	var me := rows.filter(func(r): return bool(r.hero))
 	print("dragon_hunt_test: top hunters %s (%.0f ms)" % [str(rows.map(func(r): return "%s %d" % [r.name, r.pts])), cost])
 	check(ai.size() >= 9 and me.size() == 1, "world players and the hero in one list")
+	if ai.is_empty():
+		return
 	var sorted := true
 	for k in range(1, mini(rows.size(), 10)):
 		sorted = sorted and int(rows[k - 1].pts) >= int(rows[k].pts)
@@ -256,14 +270,14 @@ func _world_players() -> void:
 	var again := DragonHunt.top(t, 10)
 	check(str(again) == str(rows), "the same list when worked out again (every device)")
 	var i := int(ai[0].index)
-	check(DragonHunt.ai_points(i, 0, thai(2026, 11, 29, 12)) <= DragonHunt.ai_points(i, 0, t) and DragonHunt.ai_points(i, 0, thai(2026, 11, 27, 7, 40)) == 0, "a world player's points only grow from zero")
-	check(DragonHunt.ai_points(i, 0, thai(2026, 12, 9, 12)) == DragonHunt.ai_points(i, 0, thai(2026, 12, 4, 7, 40)), "and stop when the hunt ends")
+	check(DragonHunt.ai_points(i, n, thai(2026, 11, 29, 12) + sh) <= DragonHunt.ai_points(i, n, t) and DragonHunt.ai_points(i, n, thai(2026, 11, 27, 7, 40) + sh) == 0, "a world player's points only grow from zero")
+	check(DragonHunt.ai_points(i, n, thai(2026, 12, 9, 12) + sh) == DragonHunt.ai_points(i, n, thai(2026, 12, 4, 7, 40) + sh), "and stop when the hunt ends")
 	check(cost < 3000.0, "the list is cheap enough for a menu (%.0f ms)" % cost)
 	# The server's news: the opening once, a world player's kill when its window ends.
 	Announcer.reset()
 	Game.profile.flags.erase(WorldEvents.RARE_FLAG)
-	Announcer.tick(thai(2026, 11, 27, 8))
-	Announcer.tick(thai(2026, 11, 27, 8) + 1.0)
+	Announcer.tick(thai(2026, 11, 27, 8) + sh)
+	Announcer.tick(thai(2026, 11, 27, 8) + sh + 1.0)
 	var opening := Announcer.history.filter(func(h): return String(h.text).begins_with("ศึกล่ามังกรแก้วเจ็ดสีเริ่มแล้ว"))
 	check(opening.size() == 1 and String(opening[0].kind) == "rare", "the hunt's opening is told once")
 	if first.is_empty():
@@ -293,8 +307,8 @@ func _tab() -> void:
 	await get_tree().process_frame
 	menu.open_menu(&"hunt")
 	await get_tree().process_frame
-	var tab: Button = menu._tab_buttons[&"hunt"]
-	check(tab.text.ends_with("●"), "a red dot while a milestone waits (%s)" % tab.text)
+	# No tab of its own (the HUD's hunt line carries the dot while DragonHunt.claimable()).
+	check(not menu._tab_buttons.has(&"hunt") and DragonHunt.claimable() > 0, "a milestone waits (the HUD line's red dot)")
 	var page := menu._content.find_child("DragonHunt", true, false)
 	check(page != null and page.find_child("Claim1", true, false) != null and page.find_child("ClaimAll", true, false) != null, "the page with its claim buttons")
 	var texts: Array = []
@@ -306,7 +320,7 @@ func _tab() -> void:
 	(page.find_child("Claim1", true, false) as Button).pressed.emit()
 	await get_tree().process_frame
 	await get_tree().process_frame
-	check(DragonHunt.is_claimed(DragonHunt.peek(), 1) and not tab.text.ends_with("●"), "claimed from the page; the dot goes")
+	check(DragonHunt.is_claimed(DragonHunt.peek(), 1) and DragonHunt.claimable() == 0, "claimed from the page; the dot goes")
 	menu.close_menu()
 	menu.queue_free()
 	get_tree().paused = false
