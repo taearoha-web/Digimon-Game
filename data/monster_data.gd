@@ -146,6 +146,35 @@ const LATE_HP := {
 	&"sky_dragon_isle": SkyIsleData.LATE_HP, &"heaven_realm": HeavenRealmData.LATE_HP,
 }
 static var _home_zone := {}
+## The gems' share of the heroes' fighting, given back to the monsters when the gem system
+## was removed, so a fight lasts as long as it did with gems: [monster level, what gems
+## multiplied a hero's damage by (ATK x crit), what they multiplied its staying power by
+## (HP x (100 + DEF))]. Measured on the world players' gear of commit 344e10c at the stage
+## that fights each band: Lv.1-100 fields by the hero's own level, the star fields by
+## their stars (dawn ★1-49 .. eclipse ★150-199 at Lv.100-155), the ★200-300 fields
+## (180-210), the isle (205-245, ★300+), the realm of the gods (240-285, ★400-500) and the
+## trial guardian (300). Linear between rows, flat past the last. stats_for divides
+## monster HP by the damage factor and monster attack by the staying-power factor.
+const GEM_SHARE := [
+	[1, 1.0, 1.0], [10, 1.017, 1.007], [20, 1.118, 1.092], [40, 1.252, 1.135],
+	[60, 1.33, 1.16], [80, 1.395, 1.16], [100, 1.45, 1.194], [116, 1.524, 1.207],
+	[128, 1.804, 1.33], [145, 1.927, 1.4], [190, 2.36, 1.5], [225, 2.6, 1.75], [262, 2.84, 1.8],
+]
+
+
+## [damage, staying power] the gems once gave a hero who fights monsters of `level`
+## (GEM_SHARE, linear between its rows).
+static func gem_share(level: int) -> Vector2:
+	var last: Array = GEM_SHARE[GEM_SHARE.size() - 1]
+	if level >= int(last[0]):
+		return Vector2(float(last[1]), float(last[2]))
+	for k in range(1, GEM_SHARE.size()):
+		var hi: Array = GEM_SHARE[k]
+		if level <= int(hi[0]):
+			var lo: Array = GEM_SHARE[k - 1]
+			var f := clampf(float(level - int(lo[0])) / float(int(hi[0]) - int(lo[0])), 0.0, 1.0)
+			return Vector2(lerpf(float(lo[1]), float(hi[1]), f), lerpf(float(lo[2]), float(hi[2]), f))
+	return Vector2.ONE
 
 
 ## The field a monster lives in (its first camp or boss slot), for ZONE_TUNING.
@@ -180,9 +209,11 @@ static func stats_for(id: StringName, level: int) -> Dictionary:
 	var atk_tune := float(tune[3] if boss else tune[1])
 	# Past Lv.50 the stat curve climbs at 60% speed so Lv.100 stays playable.
 	var eff := float(level) if level <= 50 else 50.0 + float(level - 50) * 0.55
+	# The gems' share given back (GEM_SHARE): heroes hit and last less without them.
+	var gem := gem_share(level)
 	return {
-		"hp": maxi(1, int(round((38.0 + eff * eff * 3.0 + eff * 26.0) * float(m.hp) * 1.3 * hp_tune))),
-		"atk": maxi(1, int(round((5.0 + eff * 3.1) * float(m.atk) * 1.45 * atk_tune))),
+		"hp": maxi(1, int(round((38.0 + eff * eff * 3.0 + eff * 26.0) * float(m.hp) * 1.3 * hp_tune / gem.x))),
+		"atk": maxi(1, int(round((5.0 + eff * 3.1) * float(m.atk) * 1.45 * atk_tune / gem.y))),
 		"def": int(round((1.0 + eff * 1.5) * float(m.def))),
 		"exp": int(round((10.0 + level * 9.0) * 1.15 * (8.0 if boss else 1.0) * float(m.get("exp", 1.0)))),
 		"gold": int(round((3.0 + level * 3.0) * (10.0 if boss else 1.0) * float(m.get("gold", 1.0)))),

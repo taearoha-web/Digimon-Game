@@ -502,6 +502,35 @@ func _ai_players(count: int) -> Array[int]:
 	return out
 
 
+
+## The forge simulation's shares (WorldGear.santa_shares: kills, item finds, jewel finds)
+## for each box's hour, each x `c` (the candies' factors, or 1s without them).
+func _sim_shares(exp_box: Dictionary, gear_box: Dictionary, jewel_box: Dictionary, who: Dictionary, c: Array, how: String) -> void:
+	if not exp_box.is_empty():
+		var i := int(who[0])
+		var m := float(exp_box.m)
+		# The gear simulation reads a 1/N share of the kills for that boosted work.
+		var sim := WorldGear._new_sim(i)
+		var sh := WorldGear.santa_shares(i, sim, WorldPlayers.work_at(i, float(exp_box.t0)), WorldPlayers.work_at(i, float(exp_box.t1)))
+		check(absf(float(sh[0]) - float(c[0]) / m) < 0.02 * float(c[0]) and absf(float(sh[1]) - m * float(c[1])) < 0.02 * float(c[1]) and absf(float(sh[2]) - m * float(c[2])) < 0.02 * float(c[2]), "the forge sim, %s: the hour's kills as many as ever (share 1/N), its items and jewels x N (%s)" % [how, sh])
+	if not gear_box.is_empty():
+		var i := int(who[1])
+		var m := float(gear_box.m)
+		var sim := WorldGear._new_sim(i)
+		var wa := WorldPlayers.work_at(i, float(gear_box.t0))
+		var wz := WorldPlayers.work_at(i, float(gear_box.t1))
+		var sh := WorldGear.santa_shares(i, sim, wa, wz)
+		check(absf(float(sh[1]) - m * float(c[1])) < 0.02 * float(c[1]), "the forge sim, %s: its item finds x N in that hour (%s)" % [how, sh])
+		var half := WorldGear.santa_shares(i, sim, wa - (wz - wa), wz)
+		check(absf(float(half[1]) - (1.0 + (m - 1.0) * 0.5) * float(c[1])) < 0.05 * float(c[1]), "%s, half a stretch boosted: half the extra (%s)" % [how, half])
+		var before := WorldGear.santa_shares(i, sim, wa - 50.0, wa - 1.0)
+		check(before == c or float(before[1]) == float(c[1]), "%s, before the hour nothing is boosted by a box (%s)" % [how, before])
+	if not jewel_box.is_empty():
+		var i := int(who[2])
+		var sim := WorldGear._new_sim(i)
+		var sh := WorldGear.santa_shares(i, sim, WorldPlayers.work_at(i, float(jewel_box.t0)), WorldPlayers.work_at(i, float(jewel_box.t1)))
+		check(absf(float(sh[2]) - float(jewel_box.m) * float(c[2])) < 0.02 * float(c[2]), "the forge sim, %s: its jewels and materials x N in that hour (%s)" % [how, sh])
+
 func _plain(plan: Array) -> String:
 	var rows: Array = []
 	for b in plan:
@@ -629,31 +658,21 @@ func _ai() -> void:
 		check(absf(ratio - float(exp_box.m)) < 0.05 * float(exp_box.m), "an EXP x%d hour: its progress x%.2f (%.1f vs %.1f probe minutes)" % [int(exp_box.m), ratio, boosted, plain_gain])
 		check(WorldPlayers.santa_work(i, a - 1.0) <= WorldPlayers.santa_work(i, a) and WorldPlayers.santa_work(i, z + 3600.0) >= WorldPlayers.santa_work(i, z) - 1e-6, "its Santa EXP only ever grows")
 		check(int(level_on.level) * 1000 + int(level_on.stars) >= int(level_off.level) * 1000 + int(level_off.stars), "and its level is never behind a world without boxes")
-		# The gear simulation reads a 1/N share of the kills for that boosted work.
-		var sim := WorldGear._new_sim(i)
-		var sh := WorldGear.santa_shares(i, sim, WorldPlayers.work_at(i, a), WorldPlayers.work_at(i, z))
-		check(absf(float(sh[0]) - 1.0 / float(exp_box.m)) < 0.02 and absf(float(sh[1]) - float(exp_box.m)) < 0.02 and absf(float(sh[2]) - float(exp_box.m)) < 0.02, "the forge sim: the hour's kills as many as ever (share 1/N), its items and jewels x N (%s)" % [sh])
 	if not gear_box.is_empty():
 		var i := int(who[1])
-		var a := float(gear_box.t0)
-		var z := float(gear_box.t1)
 		var w := int(gear_box.w)
 		var gained := SantaBox.ai_hunt_minutes(i, w, float(gear_box.p1)) - SantaBox.ai_hunt_minutes(i, w, float(gear_box.p0))
 		check(absf(gained - SantaBox.AI_MINUTES * float(gear_box.m)) < 0.01, "an item x%d hour hunts its weekly pieces N times (%.1f minutes' worth)" % [int(gear_box.m), gained])
-		var sim := WorldGear._new_sim(i)
-		var wa := WorldPlayers.work_at(i, a)
-		var wz := WorldPlayers.work_at(i, z)
-		var sh := WorldGear.santa_shares(i, sim, wa, wz)
-		check(absf(float(sh[1]) - float(gear_box.m)) < 0.02, "the forge sim: its item finds x N in that hour (%s)" % [sh])
-		var half := WorldGear.santa_shares(i, sim, wa - (wz - wa), wz)
-		check(absf(float(half[1]) - (1.0 + (float(gear_box.m) - 1.0) * 0.5)) < 0.05, "half a stretch boosted: half the extra (%s)" % [half])
-		var before := WorldGear.santa_shares(i, sim, wa - 50.0, wa - 1.0)
-		check(before == [1.0, 1.0, 1.0] or float(before[1]) == 1.0, "before the hour nothing is boosted (%s)" % [before])
-	if not jewel_box.is_empty():
-		var i := int(who[2])
-		var sim := WorldGear._new_sim(i)
-		var sh := WorldGear.santa_shares(i, sim, WorldPlayers.work_at(i, float(jewel_box.t0)), WorldPlayers.work_at(i, float(jewel_box.t1)))
-		check(absf(float(sh[2]) - float(jewel_box.m)) < 0.02, "the forge sim: its jewels and materials x N in that hour (%s)" % [sh])
+	# The forge's simulation of those hours: the boxes alone (the world players' candies off),
+	# then with the candies they play under from Candy.FROM (every minute: EXP x Candy.EXP,
+	# so that share of the kills, and every find x Candy.DROP), which multiply with a box's N.
+	check(float(WorldPlayers.START_UNIX) >= float(Candy.FROM), "the world opens after the candies came in: every minute it plays is under one")
+	Candy.ai_on = false
+	SantaBox.ai_reset()
+	_sim_shares(exp_box, gear_box, jewel_box, who, [1.0, 1.0, 1.0], "the boxes alone")
+	Candy.ai_on = true
+	SantaBox.ai_reset()
+	_sim_shares(exp_box, gear_box, jewel_box, who, [1.0 / Candy.EXP, Candy.DROP, Candy.DROP], "under a candy")
 	# The world gear is the same however it is read, with the boxes in it.
 	var i0 := int(who.get(2, players[0]))
 	WorldGear.clear()

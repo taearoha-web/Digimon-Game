@@ -966,7 +966,7 @@ static func work_at_minute(i: int, p: float, upto_week: int) -> float:
 	var sb := 0.0
 	var boxes := SantaBox.ai_exp_boxes(i, upto_week)
 	if not boxes.is_empty() and upto > float(boxes[0][0]):
-		sb = SantaBox.ai_exp_minutes(boxes, upto, float(ev[2]) if WorldEvents.festival_enabled else INF, float(ev[3]) if WorldEvents.festival_enabled else INF) * eff * (1.0 + WorldParties.taste(i) * WorldParties.EXP_BONUS)
+		sb = (SantaBox.ai_exp_minutes(boxes, upto, float(ev[2]) if WorldEvents.festival_enabled else INF, float(ev[3]) if WorldEvents.festival_enabled else INF) + _candy_box_minutes(i, boxes, upto)) * eff * (1.0 + WorldParties.taste(i) * WorldParties.EXP_BONUS)
 	var party := own * eff * WorldParties.taste(i) * WorldParties.EXP_BONUS
 	var cd := 0.0 if not Candy.ai_on else maxf(0.0, upto - _candy_from(i)) * eff * (1.0 + WorldParties.taste(i) * WorldParties.EXP_BONUS) * (Candy.EXP - 1.0)
 	return own * eff + maxf(0.0, bonus_work(i) + head_work(i) + hw + f3 + sb + cd + party)
@@ -1197,7 +1197,7 @@ static func santa_work(i: int, t: float) -> float:
 		return 0.0
 	# The festival's played minutes (fixed by the schedule) and, past the last box read, all
 	# the boxes' extra minutes: kept per player.
-	var fkey := i * 2 + (1 if WorldEvents.festival_enabled else 0)
+	var fkey := i * 4 + (1 if WorldEvents.festival_enabled else 0) + (2 if Candy.ai_on else 0)
 	var fest: Variant = _sb_fest.get(fkey)
 	if fest == null:
 		fest = [INF, INF, -1, 0.0]
@@ -1209,7 +1209,7 @@ static func santa_work(i: int, t: float) -> float:
 	if upto >= float(last[1]) and int(fest[2]) == boxes.size():
 		extra = float(fest[3])
 	else:
-		extra = SantaBox.ai_exp_minutes(boxes, upto, float(fest[0]), float(fest[1]))
+		extra = SantaBox.ai_exp_minutes(boxes, upto, float(fest[0]), float(fest[1])) + _candy_box_minutes(i, boxes, upto)
 		if upto >= float(last[1]):
 			fest[2] = boxes.size()
 			fest[3] = extra
@@ -1218,6 +1218,25 @@ static func santa_work(i: int, t: float) -> float:
 
 ## Per player: its played minutes at the third festival's start and end (santa_work).
 static var _sb_fest := {}
+
+
+## The boxes' extra minutes again for the boxed minutes player i played under a candy
+## (from Candy.FROM, candy_work), x (Candy.EXP - 1): a box's N multiplies on top of the
+## candy's x2 (N x 2 in all), as the hero's EXP multipliers do (Game.add_exp) and as the
+## forge's simulation reads those kills (WorldGear.santa_shares: 1 / (N x 2) a minute).
+static func _candy_box_minutes(i: int, boxes: Array, upto: float) -> float:
+	if not Candy.ai_on:
+		return 0.0
+	var from := _candy_from(i)
+	var extra := 0.0
+	for b in boxes:
+		if float(b[0]) >= upto:
+			break
+		var a := maxf(float(b[0]), from)
+		var z := minf(float(b[1]), upto)
+		if z > a:
+			extra += (float(b[2]) - 1.0) * (z - a)
+	return extra * (Candy.EXP - 1.0)
 
 
 ## Whether a skill of player i's class unlocks between real times a and b.

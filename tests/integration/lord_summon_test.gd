@@ -4,6 +4,7 @@ extends Node
 ## only on purpose, when a member has fallen far behind; a rival never does. Imperial
 ## Judgment pulls monsters in to 1.5 m of the Lord (a repel still throws 3 m clear).
 ##   godot --headless --path . res://tests/integration/lord_summon_test.tscn
+const TestHero := preload("res://tests/integration/test_hero.gd")
 var failures := 0
 var checks := 0
 
@@ -21,6 +22,8 @@ func _ready() -> void:
 	Game.profile.adv = 4
 	for skill in ClassData.pool(&"darklord"):
 		Game.profile.skills[String(skill.id)] = 1
+	# The books its level reaches read, their and its gear's stat needs met (SkillBook).
+	TestHero.ready_skills()
 	Game.profile.party = []
 	var main := (load("res://scenes/main.tscn") as PackedScene).instantiate()
 	add_child(main)

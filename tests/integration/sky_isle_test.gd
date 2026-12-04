@@ -225,7 +225,10 @@ func _band() -> void:
 	var raw_def := float(hero.def) / (1.0 + outfit)
 	var die := raw_hp / HeroStats.mitigate(float(ours.atk), raw_def)
 	var die_boss := raw_hp / HeroStats.mitigate(float(god.atk) * 1.6, raw_def)
-	check(basic > 110.0 and basic < 300.0, "a ★300 Dark Lord in the 250★ set +15 needs a farmable number of basic hits (%.0f)" % basic)
+	# The band was tuned on this gemless hero; the gems' share then given back to the
+	# monsters (MonsterData.GEM_SHARE) takes that many fewer hits now.
+	var share := MonsterData.gem_share(220).x
+	check(basic * share > 110.0 and basic * share < 300.0, "a ★300 Dark Lord in the 250★ set +15 needs a farmable number of basic hits (%.0f, %.0f before the gems' share)" % [basic, basic * share])
 	# The owner's harder isle: normal monsters hit twice as hard (about 9 hits, was 18), the
 	# Dragon God twice as hard (a heavy hit takes about a third of that hero: about 2.7, was 5-6).
 	check(die > 6.0 and die < 14.0, "the monsters hurt that hero hard (%.1f hits to fall)" % die)

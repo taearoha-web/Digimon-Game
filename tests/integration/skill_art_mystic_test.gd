@@ -8,6 +8,7 @@ extends Node3D
 ## every root is freed after the cast, the budget returns to its baseline, and the caster
 ## dying in the wind-up or the aftermath clears the set piece at once.
 const CLASSES := [&"summoner", &"darklord", &"bard"]
+const TestHero := preload("res://tests/integration/test_hero.gd")
 var checks := 0
 var failures := 0
 
@@ -37,6 +38,8 @@ func profile(cls: StringName) -> void:
 	Game.profile.mp = 100000
 	if Game.profile.get("flags") is Dictionary:
 		Game.profile.flags["raven_attack"] = 0
+	# The books its level reaches read, their and its gear's stat needs met (SkillBook).
+	TestHero.ready_skills()
 
 
 func skills() -> Array:

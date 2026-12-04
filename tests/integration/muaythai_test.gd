@@ -6,6 +6,7 @@ extends Node
 ## hidden far away), the kick pushing a guild war leader off the altar (its capture
 ## pauses), the AI casting its lines, and a save / online look round trip.
 ##   godot --headless --path . res://tests/integration/muaythai_test.tscn
+const TestHero := preload("res://tests/integration/test_hero.gd")
 var failures := 0
 var checks := 0
 var main: Node
@@ -506,6 +507,8 @@ func _save_round_trip() -> void:
 	Game.profile.level = 64
 	Game.profile.adv = 3
 	Game.profile.skills["jab_cross"] = 4
+	# The books its level reaches read, their and its gear's stat needs met (SkillBook).
+	TestHero.ready_skills()
 	Game.fill_loadout()
 	Game.slot = 3
 	check(Game.save(), "the fighter saves")

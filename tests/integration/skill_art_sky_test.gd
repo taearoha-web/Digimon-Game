@@ -10,6 +10,7 @@ extends Node3D
 const CLASSES := [&"archer", &"mage", &"priest"]
 const SEQUENCES := ["armageddon", "thunder_storm", "judgment_ray"]
 const SHARED := ["SkillWindup_", "SkillFlight_", "SkillLink_", "SkillContact_", "SkillSpectacle_", "MartialContact_", "ClassFlourish_", "CreatureArrival", "FlourishFlightGlow", "WeaponCharge"]
+const TestHero := preload("res://tests/integration/test_hero.gd")
 var checks := 0
 var failures := 0
 ## The most pieces the hero's own cast of each skill held at once (quality 2).
@@ -39,6 +40,8 @@ func profile(cls: StringName) -> void:
 	Game.profile.equip = {}
 	Game.profile.hp = 100000
 	Game.profile.mp = 100000
+	# The books its level reaches read, their and its gear's stat needs met (SkillBook).
+	TestHero.ready_skills()
 
 
 static func skills(cls: StringName) -> Array:

@@ -13,6 +13,7 @@ const IDS := {
 }
 ## Nodes of the shared class systems that an owned skill must never open.
 const FOREIGN := ["ClassFlourish_", "ShadowArt_", "Signature_", "SkillLink_", "SkillFlight_", "SkillContact_", "SpellSpectacle_", "EliteSkill_", "StarContact_", "StarWindup_", "InkBlade", "InkImpact", "InkSeal", "FlourishFlightGlow", "EssentialSkillProjectile"]
+const TestHero := preload("res://tests/integration/test_hero.gd")
 var failures := 0
 var checks := 0
 ## The most layers one cast of each skill drew at quality 2 (hero), to compare a companion's.
@@ -37,6 +38,8 @@ func _profile(cls: StringName) -> void:
 		Game.profile.equip[slot] = StarProgression.item(cls, 50, slot, Game.rng) if slot != "wings" else ItemData.wings(Game.rng, String(cls))
 	Game.profile.hp = 100000
 	Game.profile.mp = 100000
+	# The books its level reaches read, their and its gear's stat needs met (SkillBook).
+	TestHero.ready_skills()
 
 
 func _ready() -> void:

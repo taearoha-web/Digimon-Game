@@ -328,7 +328,10 @@ func _record() -> void:
 # --- The AI world players ----------------------------------------------------------------
 
 func _ai() -> void:
-	var t := thai(2026, 11, 25, 20)
+	# A Wednesday evening mid-week (week 3), a week and a half after the world players'
+	# world opens (WorldPlayers.START_UNIX, 5 Dec 2026 08:00 Thai): nobody plays before it.
+	var t := thai(2026, 12, 16, 20)
+	check(t > float(WorldPlayers.START_UNIX) + 7.0 * DAY and WeeklyCollect.week_start(WeeklyCollect.week_of(t)) > float(WorldPlayers.START_UNIX), "a whole week of the world players' play in")
 	pin(t)
 	_hero(80)
 	var start := WeeklyCollect.week_start(WeeklyCollect.week_of(t))

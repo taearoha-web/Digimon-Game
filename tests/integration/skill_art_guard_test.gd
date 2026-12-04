@@ -13,6 +13,7 @@ const IDS := {
 }
 ## Roots of the shared class systems that a signature's skill must never open.
 const FOREIGN := ["ClassFlourish_", "ShadowArt_", "Signature_", "LordArt_", "CasterArt_", "EliteInvocation_", "SkillWindup_", "SkillContact_", "SkillLink_", "SkillFlight_", "Relief_", "FlourishLotus", "SpellContact", "StarWindup_"]
+const TestHero := preload("res://tests/integration/test_hero.gd")
 var failures := 0
 var checks := 0
 
@@ -32,6 +33,8 @@ func _profile(cls: StringName) -> void:
 	Game.profile.party = []
 	Game.profile.hp = 100000
 	Game.profile.mp = 100000
+	# The books its level reaches read, their and its gear's stat needs met (SkillBook).
+	TestHero.ready_skills()
 
 
 func _ready() -> void:
