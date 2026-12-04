@@ -310,7 +310,10 @@ func _lancer() -> void:
 	check(is_equal_approx(ClassRoles.pierced(buddy, 1000.0), 600.0), "lancer companion: 40% pen")
 	var f := _fighter(&"lancer", GuildFighter.TEAM_ENEMY, Vector3(30, 0, 0), hero, 6)
 	_fighter_buff(f, &"lancer")
-	check(is_equal_approx(ClassRoles.pierced(f, 1000.0), 600.0), "lancer fighter: 40% pen (the hero's and fighters' take_damage read it)")
+	# A guild fighter spends its level's stat points (StatBuild.ai_attrs): past 100 STR its own
+	# เจาะเกราะ (แรงปะทะ, rstats pierce) multiplies with the buff's 40%.
+	var own_pen := ClassRoles.own_pierce(f)
+	check(is_equal_approx(ClassRoles.pierced(f, 1000.0), 600.0 * (1.0 - own_pen)), "lancer fighter: 40%% pen on top of its own %.0f%% (%.0f; the hero's and fighters' take_damage read it)" % [own_pen * 100.0, ClassRoles.pierced(f, 1000.0)])
 	f.queue_free()
 	field.queue_free()
 	await get_tree().process_frame

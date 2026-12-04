@@ -22,6 +22,13 @@ func _ready() -> void:
 	rng.seed = 3
 	for slot in ["weapon", "armor", "helm", "boots"]:
 		Game.profile.equip[slot] = ItemData.generate(60, &"warrior", rng, 2, slot)
+	# Its level's stat points spent the way a player would, for the pieces at the top +15
+	# they reach here (StatBuild.need grows with each +), so every piece works throughout.
+	var at_top := {}
+	for slot in Game.profile.equip:
+		at_top[slot] = Game.profile.equip[slot].duplicate()
+		at_top[slot]["plus"] = 15
+	Game.profile.attrs = StatBuild.ai_attrs(Game.STAT_POINTS_PER_LEVEL * 59, "warrior", Game.adv(), at_top, "บุก")
 	var expect := {9: 0.0, 10: 0.10, 11: 0.15, 12: 0.20, 13: 0.25, 14: 0.30, 15: 0.50}
 	# The same pieces at +9, measured without the bonus, then each step against it with the
 	# plain per-piece + growth taken out (the bonus multiplies the whole DEF / max HP).

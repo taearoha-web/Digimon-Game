@@ -56,6 +56,18 @@ func _hero(cls: StringName, stars: int) -> void:
 	Game.storage().clear()
 
 
+## The hero's level's stat points spent the way a player would (StatBuild.ai_attrs): the
+## needs of what it wears and of `extra` pieces first (the bigger need per slot).
+func _spend(extra: Array = []) -> void:
+	var cls := String(Game.profile["class"])
+	var equip: Dictionary = Game.profile.equip.duplicate()
+	for item in extra:
+		var slot := String(item.slot)
+		if not equip.get(slot) is Dictionary or int(StatBuild.need(item, cls, Game.adv()).get("points", 0)) > int(StatBuild.need(equip[slot], cls, Game.adv()).get("points", 0)):
+			equip[slot] = item
+	Game.profile.attrs = StatBuild.ai_attrs(Game.STAT_POINTS_PER_LEVEL * (int(Game.profile.level) - 1), cls, Game.adv(), equip, "บุก")
+
+
 func _rng(seed_value: int) -> RandomNumberGenerator:
 	var rng := RandomNumberGenerator.new()
 	rng.seed = seed_value
@@ -199,6 +211,7 @@ func _requirement() -> void:
 		_hero(cls, 299)
 		var weapon := DragonGearData.weapon(cls, rng)
 		var wings := DragonGearData.wings(cls, rng)
+		_spend([weapon, wings])
 		check(Game.equip_problem(weapon).contains("ดาว 300") and Game.equip_problem(wings).contains("ดาว 300"), "%s at ★299: both ask for ดาว 300" % cls)
 		Game.add_item(weapon)
 		check(not Game.equip_from_bag(Game.profile.inv.find(weapon)) and not is_same(Game.profile.equip.get("weapon"), weapon), "%s at ★299 cannot wear the weapon" % cls)
@@ -220,8 +233,10 @@ func _set_bonus() -> void:
 		var c := String(cls)
 		_hero(cls, 300)
 		Game.profile.equip = _set_equip(c)
+		var dragon := DragonGearData.weapon(cls, rng)
+		_spend([dragon])
 		var with_set := HeroStats.compute(Game.profile)
-		Game.profile.equip["weapon"] = DragonGearData.weapon(cls, rng)
+		Game.profile.equip["weapon"] = dragon
 		var with_dragon := HeroStats.compute(Game.profile)
 		check(SetGearData.worn_count(Game.profile.equip, c) == 6 and int(with_dragon.set_gear) == 6 and int(with_set.set_gear) == 6, "%s: the dragon weapon counts as the set's weapon (6/6)" % c)
 		check(HeroStats.set_gear_bonus(Game.profile) == SetGearData.bonus(6), "%s: the whole six-piece bonus stays" % c)
@@ -256,6 +271,7 @@ func _set_bonus() -> void:
 		Game.profile.equip = _set_equip(String(cls))
 		var weapon := DragonGearData.weapon(cls, rng)
 		Game.profile.equip["weapon"] = weapon
+		_spend()
 		var on := HeroStats.compute(Game.profile)
 		var raw := HeroStats.compute(Game.profile)
 		var share := float(DragonGearData.SIGNATURE[String(cls)].values()[0])
@@ -295,6 +311,7 @@ func _forge() -> void:
 			Game.add_item(ItemData.gem("ruby", 2))
 			check(Game.socket_gem(item, Game.profile.inv.size() - 1), "gem %d goes into the %s" % [i + 1, slot])
 		check((item.gems as Array).size() == 4 and ItemData.resonates(item) and Game._valid_item(item), "four rubies resonate in the %s; still a valid save" % slot)
+	_spend()
 	var worn := HeroStats.compute(Game.profile)
 	check(float(worn.atk) > 0.0 and int(worn.set_gear) == 1, "the stats compute with both worn at +15")
 	# The wings are not raw material for the 100★ craft, and the tower re-roll keeps them dragon wings.
@@ -349,6 +366,7 @@ func _save() -> void:
 	weapon["gems"] = ["ruby_2", "topaz_1"]
 	Game.profile.equip["weapon"] = weapon
 	Game.profile.equip["wings"] = DragonGearData.wings(&"bard", rng)
+	_spend()
 	Game.add_item(DragonGearData.weapon(&"mage", rng))
 	Game.add_item(DragonGearData.wings(&"darklord", rng))
 	Game.profile.storage.append(DragonGearData.wings(&"priest", rng))

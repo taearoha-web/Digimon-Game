@@ -126,6 +126,8 @@ func _ready() -> void:
 	var fang := DungeonData.gear("fang", rng)
 	check(DungeonData.is_gear(charm) and charm.slot == "amulet" and charm["class"] == "" and int(charm.level) == 120, "the amulet is dungeon gear for any class at Lv.120")
 	check(Game._valid_item(charm) and Game._valid_item(fang), "the dungeon gear passes the save's item check")
+	# Its level's stat points spent the way a player would, the two pieces' needs first.
+	Game.profile.attrs = StatBuild.ai_attrs(Game.STAT_POINTS_PER_LEVEL * 99, "warrior", Game.adv(), {"amulet": charm, "ring": fang}, "บุก")
 	check(Game.equip_problem(charm) == "" and Game.equip_problem(fang) == "", "a Lv.100 ★60 hero of any class may wear it (%s)" % Game.equip_problem(charm))
 	Game.paragon()["level"] = 10
 	check(Game.equip_problem(charm).contains("ดาว"), "below ★20 it cannot be worn")

@@ -36,6 +36,12 @@ func _ready() -> void:
 	GameSettings.quality = 2
 	Game.new_profile(&"warrior", "อัญมณีQA", FaceKit.default_look())
 	Game.profile.level = 100
+	# Its level's stat points spent the way a player would, the needs of the Lv.100 rare
+	# pieces _wear puts on first (StatBuild.need), so they work.
+	var gear := {}
+	for slot in ["weapon", "armor", "helm", "boots"]:
+		gear[slot] = ItemData.generate(100, Game.class_id(), RandomNumberGenerator.new(), 3, slot)
+	Game.profile.attrs = StatBuild.ai_attrs(Game.STAT_POINTS_PER_LEVEL * 99, Game.class_id(), Game.adv(), gear, "บุก")
 	Game.profile.hp = 999999
 	Game.profile.mp = 999999
 	field = Node3D.new()

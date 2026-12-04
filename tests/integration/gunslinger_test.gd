@@ -210,8 +210,11 @@ func _caster_stats() -> void:
 	check(HeroStats.magic_class(GS), "a magic class (INT)")
 	check(HeroStats.offence_key({"atk": 100}, "atk", true) == "matk" and not HeroStats.gem_works("atk", true) and HeroStats.gem_works("matk", true), "atk lines become magic attack, rubies do nothing, sapphires work")
 	_profile(60, 3, 0)
+	var pistol := {"kind": "equip", "slot": "weapon", "base": "pistol", "level": 60, "class": "gunslinger", "stats": {"atk": 500}, "gems": [], "sockets": 0, "plus": 0}
+	# Its level's stat points spent the way a player would, the pistol's need first (StatBuild.need).
+	Game.profile.attrs = StatBuild.ai_attrs(Game.STAT_POINTS_PER_LEVEL * 59, GS, 3, {"weapon": pistol}, "บุก")
 	var bare := HeroStats.compute(Game.profile)
-	Game.profile.equip["weapon"] = {"kind": "equip", "slot": "weapon", "base": "pistol", "level": 60, "class": "gunslinger", "stats": {"atk": 500}, "gems": [], "sockets": 0, "plus": 0}
+	Game.profile.equip["weapon"] = pistol
 	var armed := HeroStats.compute(Game.profile)
 	check(float(armed.atk) > float(bare.atk) + 400.0, "a pistol's attack line arms its magic attack (%d -> %d)" % [int(bare.atk), int(armed.atk)])
 	Game.profile.equip.weapon.stats = {"atk": 500, "matk": 300}

@@ -114,6 +114,10 @@ func _ready() -> void:
 	check(divine_in_bag == 4, "the divine pieces moved to the bag (%d)" % divine_in_bag)
 	var keep_profile: Dictionary = Game.profile
 	Game.profile = sp
+	# The boost leaves the stat points free (the player spends them); its level's points
+	# are enough for the set's stat needs (StatBuild.need), which the fill button puts in.
+	Game.attr_fill_for_gear()
+	check(StatBuild.missing_for(sp).is_empty(), "the hero's stat points cover the set's needs (%s)" % str(StatBuild.missing_for(sp)))
 	for key in SetGearData.SLOTS:
 		check(Game.equip_problem(sp.equip[key]) == "", "the hero may wear the set %s (%s)" % [key, Game.equip_problem(sp.equip[key])])
 	Game.profile = keep_profile

@@ -30,6 +30,14 @@ func _ready() -> void:
 	Game.set_process(false)
 	Game.new_profile(&"warrior", "อัญมณีQA", FaceKit.default_look())
 	Game.profile.level = 90
+	# Its level's stat points spent the way a player would, the needs of the pieces it wears
+	# here first (StatBuild.need), so they work.
+	var gear := {}
+	for slot in ["weapon", "armor", "helm", "boots"]:
+		gear[slot] = _piece(slot, [])
+	Game.profile.attrs = StatBuild.ai_attrs(Game.STAT_POINTS_PER_LEVEL * 89, "warrior", Game.adv(), gear, "บุก")
+	# What those points add to the special stats on their own (StatBuild.bonus: STR's crit damage).
+	var build := HeroStats.special_bonus(Game.profile)
 	# Shares, not flat numbers: a large ruby is +3.5% ATK at any level.
 	check(ItemData.GEM_SIZES.size() == 5 and ItemData.GEMS.size() == 9, "five sizes, five stat and four special gems")
 	check(is_equal_approx(float(ItemData.gem_info({"id": "ruby_2"}).value), 0.035), "an old large ruby is now +3.5% ATK")
@@ -37,7 +45,7 @@ func _ready() -> void:
 	var base := Game.stats_now()
 	Game.profile.equip["weapon"] = _piece("weapon", ["ruby_4", "ruby_4", "ruby_4"])
 	var with := Game.stats_now()
-	check(float(with.atk) > float(base.atk) * 1.2, "three legendary rubies that resonate add over 20% ATK (%d -> %d)" % [int(base.atk), int(with.atk)])
+	check(float(with.atk) > float(base.atk) * 1.2, "three legendary rubies that resonate add over 20%% ATK (%d -> %d)" % [int(base.atk), int(with.atk)])
 	Game.profile.equip["weapon"] = _piece("weapon", ["ruby_4", "ruby_4", "emerald_4"])
 	check(not ItemData.resonates(Game.profile.equip.weapon), "mixed gems do not resonate")
 	check(ItemData.resonates(_piece("armor", ["ruby_0", "ruby_1", "ruby_2"])), "three rubies of any size resonate")
@@ -46,8 +54,8 @@ func _ready() -> void:
 	Game.profile.equip["helm"] = _piece("helm", ["onyx_4", "pearl_4", "opal_4"])
 	Game.profile.equip["boots"] = _piece("boots", ["tourmaline_4", "opal_4", "opal_4"])
 	var sp := Game.stats_now()
-	check(is_equal_approx(float(sp.crit_dmg), 0.3) and is_equal_approx(float(sp.lifesteal), 0.035), "onyx crit damage and pearl lifesteal")
-	check(is_equal_approx(float(sp.cdr), HeroStats.MAX_CDR), "opal cooldown capped at %d%%" % int(HeroStats.MAX_CDR * 100))
+	check(is_equal_approx(float(sp.crit_dmg), 0.3 + float(build.cdmg)) and is_equal_approx(float(sp.lifesteal), 0.035 + float(build.leech)), "onyx crit damage and pearl lifesteal (on top of the stat points' %.3f / %.3f)" % [float(build.cdmg), float(build.leech)])
+	check(is_equal_approx(float(sp.cdr), HeroStats.MAX_CDR + float(build.cdr)), "opal cooldown capped at %d%%" % int(HeroStats.MAX_CDR * 100))
 	check(is_equal_approx(float(sp.fortune), 0.2), "tourmaline fortune")
 	Game.profile.equip.erase("helm")
 	Game.profile.equip.erase("boots")

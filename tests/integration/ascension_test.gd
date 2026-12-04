@@ -55,18 +55,23 @@ func _god(cls: StringName, stars: int) -> void:
 	Game.profile.level = 100
 	Game.profile.adv = JobData.GOD_ADV
 	Game.profile.paragon = {"level": stars, "points": 0, "spent": stars, "exp": 0, "tree": StarTree.auto(mini(stars, 300), "บุก")}
-	# Every stat point spent like a world player (60% main stat, 40% vitality).
-	var points := Game.STAT_POINTS_PER_LEVEL * 99
-	var main_stat := String(JobData.resolve(cls, JobData.GOD_ADV).main)
-	Game.profile.attrs = {"str": 0, "int": 0, "dex": 0, "vit": int(points * 0.4)}
-	Game.profile.attrs[main_stat] = int(Game.profile.attrs.get(main_stat, 0)) + int(points * 0.6)
-	Game.profile.points = 0
 	Game.profile.inv = []
 	Game.profile.equip = {}
 	for slot in ItemData.EQUIP_SLOTS:
 		var piece := Star500Gear.item(String(cls), slot)
 		if not piece.is_empty():
 			Game.profile.equip[slot] = piece
+	# Every stat point spent (60% main stat, 40% vitality), what the ring and amulet need
+	# (StatBuild.need: the class's second stat) taken out of the main stat's share.
+	var points := Game.STAT_POINTS_PER_LEVEL * 99
+	var main_stat := String(JobData.resolve(cls, JobData.GOD_ADV).main)
+	Game.profile.attrs = {"str": 0, "int": 0, "dex": 0, "vit": int(points * 0.4)}
+	Game.profile.attrs[main_stat] = int(Game.profile.attrs.get(main_stat, 0)) + int(points * 0.6)
+	var lack := StatBuild.missing_for(Game.profile)
+	for key in lack:
+		Game.profile.attrs[key] = int(Game.profile.attrs[key]) + int(lack[key])
+		Game.profile.attrs[main_stat] = int(Game.profile.attrs[main_stat]) - int(lack[key])
+	Game.profile.points = 0
 	Game.profile.gold = 1000
 	Game.fill_loadout()
 	_heal()
