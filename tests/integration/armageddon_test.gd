@@ -47,6 +47,7 @@ class ObservedCamera extends ThirdPersonCamera:
 			max_offset = INF
 
 
+const TestHero := preload("res://tests/integration/test_hero.gd")
 var checks := 0
 var failures: Array[String] = []
 var sequence_hits := 0
@@ -96,6 +97,8 @@ func _fixture(rank := 1) -> Dictionary:
 	Game.new_profile(&"mage", "Armageddon QA", {"gender": 0})
 	Game.profile.level = 100
 	Game.profile.adv = 4
+	# The books its level reaches read and their stat needs met (SkillBook).
+	TestHero.ready_skills()
 	# Skill lines: Armageddon is the Lv.100 stage of the Thunder Storm line; its rank and
 	# bar slot live on the line.
 	var line := ClassData.rank_id(ClassData.find_skill(&"mage", "armageddon"))

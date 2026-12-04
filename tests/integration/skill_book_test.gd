@@ -383,8 +383,11 @@ func _save() -> void:
 	check(Game.save(), "saved")
 	var parsed: Variant = JSON.parse_string(FileAccess.get_file_as_string(Game.save_path(SLOT)))
 	check(parsed is Dictionary and Game._valid_profile(parsed), "the slot file is a valid profile (%s)" % (", ".join(Game.profile_problems(parsed)) if parsed is Dictionary else "not JSON"))
+	# Another hero in another slot (a new hero is written to its slot at once).
+	Game.slot = SLOT + 1
 	Game.new_profile(&"mage", "อื่น", FaceKit.default_look())
-	check(Game.load_game(SLOT), "loaded")
+	check(Game.load_game(SLOT) and Game.slot == SLOT, "loaded")
+	Game.delete_save(SLOT + 1)
 	check(String(Game.profile.class) == "warrior" and Game.books().has("triple_impact") and Game.books().has("brutal_swing") and Game.books().size() == 2, "the books read are kept (%s)" % Game.books())
 	check(Game.skill_uses("raving") == uses and uses[0] > 0 and uses[1] > 0, "the uses are kept (%s)" % str(Game.skill_uses("raving")))
 	check(_bag_count("gladiator") == 2 and _bag_count("arrow_of_rage") == 1, "the books in the bag are kept")
