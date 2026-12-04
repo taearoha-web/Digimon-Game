@@ -32,7 +32,7 @@ const LOG_SPEAKER := "ระบบ"
 ## stays with its owner. Gear of another class trades: that is what drops of other
 ## classes are for.
 ## A reward-shop costume ("costume") is not among them: it moves through the storage only.
-const TRADE_KINDS := ["equip", "potion", "jewel", "gem"]
+const TRADE_KINDS := ["equip", "potion", "jewel", "gem", "book"]
 
 ## The other player's id while a trade is open ("" = none).
 var partner := ""

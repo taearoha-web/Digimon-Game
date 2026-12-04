@@ -44,9 +44,10 @@ func _ready() -> void:
 	get_tree().quit(0 if failures == 0 else 1)
 
 
-## Skill ranks are bought with the skill points a player earned by its own play (one a
-## level, the job advancements', two a star tier), never more than it has, the
-## longest-known skills first; more play never takes a rank away.
+## Skill ranks grow by use (SkillBook ranks, no skill points any more): every skill and
+## passive it knows is ranked by the play since its level (SkillBook.AI_USES_PER_MINUTE),
+## the longest-known skills highest; a skill just learnt is ★1; more play never takes a
+## rank away.
 func _skill_ranks() -> void:
 	var spent_ok := true
 	var steady := true
@@ -58,10 +59,8 @@ func _skill_ranks() -> void:
 		for step in [[10, 0], [20, 0], [35, 0], [60, 0], [85, 0], [100, 0], [100, 60], [100, 200], [100, 300], [100, 499], [100, 500], [100, 500, true]]:
 			var won: bool = step.size() > 2 and bool(step[2])
 			var ranks := WorldPlayers.skill_ranks(cls, int(step[0]), int(step[1]), won)
-			var spent := 0
 			for id in ranks:
-				spent += int(ranks[id]) - 1
-				steady = steady and int(ranks[id]) >= int(last.get(id, 1)) and int(ranks[id]) <= SkillRank.MAX
+				steady = steady and int(ranks[id]) >= int(last.get(id, 1)) and int(ranks[id]) >= 1 and int(ranks[id]) <= SkillRank.MAX
 			var unlocked := 0
 			for skill in ClassData.pool(cls):
 				# A class with skill lines ranks each line once (ClassData.rank_id).
@@ -71,14 +70,35 @@ func _skill_ranks() -> void:
 				# the trial at ★500 (JobData.adv_for's ascended).
 				if bool(skill.get("ascend", false)) and not JobData.is_ascended(JobData.adv_for(int(step[0]), int(step[1]), won)):
 					continue
-				unlocked += 1 if int(skill.level) <= int(step[0]) else 0
-			spent_ok = spent_ok and ranks.size() == unlocked and spent == mini(WorldPlayers.skill_points(int(step[0]), int(step[1]), won), unlocked * (SkillRank.MAX - 1))
+				if int(skill.level) <= int(step[0]) and int(step[1]) >= int(skill.get("star", 0)):
+					unlocked += 1
+					# Learnt at this very level (no play since): still ★1.
+					if int(skill.level) == int(step[0]) and int(step[1]) == 0:
+						spent_ok = spent_ok and int(ranks.get(ClassData.rank_id(skill), 0)) == 1
+			for passive in ClassData.passives(cls):
+				unlocked += 1 if int(passive.level) <= int(step[0]) else 0
+			spent_ok = spent_ok and ranks.size() == unlocked
 			last = ranks
-	check(spent_ok, "every unlocked skill is known, and the ranks bought are the skill points earned")
+	check(spent_ok, "every unlocked skill and passive is known and ranked, one learnt this level at ★1")
 	check(steady, "more play never takes a rank away")
-	check(WorldPlayers.skill_points(100, 200) == WorldPlayers.skill_points(100, 0) + 2 * StarProgression.TIERS.size() and WorldPlayers.skill_points(20, 0) > WorldPlayers.skill_points(19, 0) + 1, "points come with levels, job advancements and star tiers")
-	check(WorldPlayers.skill_points(100, 300) == WorldPlayers.skill_points(100, 200), "no star tier past ★200, so no more points to ★300")
-	check(WorldPlayers.skill_points(100, 500) == WorldPlayers.skill_points(100, 499) and WorldPlayers.skill_points(100, 500, true) == WorldPlayers.skill_points(100, 500) + JobData.ASCEND_SKILL_POINTS, "★500 alone adds no Ascension points: only the trial's win does")
+	var lv100 := WorldPlayers.skill_ranks(&"warrior", 100, 0)
+	var star300 := WorldPlayers.skill_ranks(&"warrior", 100, 300)
+	var low_level := 999
+	var high_level := 0
+	var top_old := 0
+	var top_new := 0
+	for skill in ClassData.pool(&"warrior"):
+		var id := String(skill.id)
+		if not lv100.has(id) or skill.has("star"):
+			continue
+		if int(skill.level) < low_level:
+			low_level = int(skill.level)
+			top_old = int(lv100[id])
+		if int(skill.level) > high_level:
+			high_level = int(skill.level)
+			top_new = int(lv100[id])
+	check(top_old > top_new, "the longest-known skills are ranked highest (Lv.%d: ★%d, Lv.%d: ★%d)" % [low_level, top_old, high_level, top_new])
+	check(star300.keys().all(func(id): return int(star300[id]) >= int(lv100.get(id, 1))), "the star levels' play keeps raising the ranks")
 	var no_trial := WorldPlayers.skill_ranks(&"warrior", 100, 500)
 	var won := WorldPlayers.skill_ranks(&"warrior", 100, 500, true)
 	check(AscendSkillData.IDS[&"warrior"].all(func(id): return not no_trial.has(id) and won.has(id)), "the Ascension skills come with the trial's win, not with ★500")
@@ -89,9 +109,9 @@ func _skill_ranks() -> void:
 		if int(skill.level) <= 12 and int(skill.level) < low:
 			low = int(skill.level)
 			first = String(skill.id)
-	check(first != "" and int(early[first]) >= 2, "a new player ranks up its first skills with its first points (%s)" % [early])
+	check(first != "" and int(early[first]) >= 2, "a new player's first skills rank up by being used (%s)" % [early])
 	var sheet := WorldPlayers.profile({"class": "warrior", "name": "Kraisorn", "level": 60, "stars": 0, "frac": 0.0})
-	check(sheet.skills == WorldPlayers.skill_ranks(&"warrior", 60, 0), "the character sheet carries the ranks it bought")
+	check(sheet.skills == WorldPlayers.skill_ranks(&"warrior", 60, 0), "the character sheet carries its use ranks")
 
 
 func _roster() -> void:

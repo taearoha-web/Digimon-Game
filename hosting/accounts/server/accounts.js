@@ -20,13 +20,13 @@ const MAX_BUNDLE_BYTES = 1_800_000;
 const MAX_REQUEST_BYTES = MAX_BUNDLE_BYTES + 8192;
 const ENCODER = new TextEncoder();
 const EMPTY_BUNDLE = JSON.stringify({slots: {}, selectedSlot: 1});
-/** The world reopened (Sunday 22 Nov 2026, 06:00 Thai time; the game's Game.WORLD_EPOCH =
+/** The world reopened (Saturday 5 Dec 2026, 06:00 Thai time; the game's Game.WORLD_EPOCH =
  * WorldPlayers.START_UNIX, the test reads data/world_players.gd): every character and
  * shared storage from before it was deleted. A character carries it as "world_epoch", the
  * bundle's shared storage as "storageEpoch". An upload holding a character or a non-empty
  * storage from before it is refused (old_world: an old build or an old device), and a save
  * stored before it is handed out without them (currentWorld). */
-export const WORLD_EPOCH = 1795302000;
+export const WORLD_EPOCH = 1796425200;
 const CLASSES = new Set(['vagabond', 'warrior', 'archer', 'mage', 'priest', 'summoner', 'lancer', 'defender', 'assassin', 'darklord', 'bard', 'muaythai', 'gunslinger']);
 // Game.PARAGON_MAX (the star cap, ★500) and JobData: four level advancements, then the
 // God promotion (adv 5, "เทพเจ้าแห่ง<อาชีพ>") that needs Lv.100 and 300 stars.

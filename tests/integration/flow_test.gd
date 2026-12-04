@@ -357,10 +357,12 @@ func _vagabond() -> void:
 	check(Game.equip_skill("avalanche", 0) and String(Game.loadout()[0]) == "avalanche" and String(Game.loadout()[3]) == "wind_arrow", "a skill already on the bar swaps places")
 	check(not Game.equip_skill("golden_falcon", 1), "locked skills cannot be equipped")
 	Game.profile.gold = 5000
-	Game.profile.skill_points = 3
 	var skill := ClassData.find_skill(&"archer", "wind_arrow")
-	check(Game.upgrade_skill(skill) and Game.skill_rank("wind_arrow") == 2, "skill trainer raises a rank for points + gold")
-	check(Game.profile.gold < 5000, "ranks cost gold")
+	# Ranks grow by use (SkillBook.USES): enough casts give ★2, for no gold.
+	for i in int(ceil(float(SkillBook.USES[2]) / float(SkillBook.weight(skill)))):
+		Game.note_skill_use(skill, false)
+	check(Game.skill_rank("wind_arrow") == 2, "using a skill raises its rank (★%d)" % Game.skill_rank("wind_arrow"))
+	check(int(Game.profile.gold) == 5000, "ranks cost no gold")
 	await main.go(&"town", true)
 	await _wait(0.3)
 	check(main.zone.hero != null, "village reloads with the new line")
@@ -1740,12 +1742,14 @@ func _systems() -> void:
 	var zone := await _start(&"warrior")
 	Game.add_exp(100000)
 	check(Game.profile.level > 5, "big EXP levels up (Lv.%d)" % Game.profile.level)
-	check(Game.profile.points > 0 and Game.profile.skill_points > 1, "points granted")
+	check(Game.profile.points > 0 and int(Game.profile.get("skill_points", 0)) == 0, "stat points granted; no skill points (ranks grow by use)")
 	var str_before: int = Game.stats_now().attrs.str
 	check(Game.spend_point("str"), "spend a stat point")
 	check(Game.stats_now().attrs.str == str_before + 1, "STR increased")
 	var skill := ClassData.get_skill(&"warrior", 0)
-	check(Game.upgrade_skill(skill) and Game.skill_rank(skill.id) == 2, "skill upgraded to rank 2")
+	for i in int(ceil(float(SkillBook.USES[2]) / float(SkillBook.weight(skill)))):
+		Game.note_skill_use(skill, false)
+	check(Game.skill_rank(ClassData.rank_id(skill)) == 2, "skill used up to rank 2")
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 4
 	var sword := ItemData.generate(5, &"warrior", rng, 2, "weapon")

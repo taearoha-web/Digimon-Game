@@ -29,9 +29,9 @@ export function slotSecond(day, k) {
 /** One-off extra league rounds (unix starts) on top of SLOTS: 21 Nov 2026 13:00 Thai (as the game: GuildLeague.EXTRA_ROUNDS). */
 export const EXTRA_ROUNDS = [1795240800];
 export const DURATION = 1200;
-export const START_UNIX = 1795309200;
+export const START_UNIX = 1796432400;
 /** The first league round (the opening day's 18:00 round), as the game's GuildLeague.LEAGUE_START. */
-export const LEAGUE_START = 1795345200;
+export const LEAGUE_START = 1796468400;
 export const GUILDS = [1, 2, 3, 4];
 /** A round may be posted this many seconds before its bell (device clocks drift). */
 export const END_MARGIN = 60;

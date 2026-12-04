@@ -24,7 +24,7 @@ extends RefCounted
 ## players who sell the good things they found (StallStock).
 ## Everyone plays the roster's class from Lv.1 (no Vagabond start any more).
 
-## The world (re)opened here (unix seconds; Sunday 22 Nov 2026, 06:00 Thai time, the
+## The world (re)opened here (unix seconds; Saturday 5 Dec 2026, 08:00 Thai time, the
 ## owner's fresh start: every player's characters were deleted with it, Game.WORLD_EPOCH):
 ## every world player starts again at Lv.1 in its class with no guild, and the guild
 ## league, the maze war, the world bosses, world gear, stalls and chat all begin again
@@ -32,7 +32,7 @@ extends RefCounted
 ## opening and is dropped with it). Before it the world is closed: nobody is online.
 ## Mirrored in hosting/worker/league.mjs, dungeon.mjs and hosting/accounts/server/accounts.js
 ## (WORLD_EPOCH); their tests read this line.
-const START_UNIX := 1795309200
+const START_UNIX := 1796432400
 ## Schedules run on Thai time.
 const TZ := 7 * 3600
 const DAY := 86400

@@ -101,6 +101,22 @@ func _ready() -> void:
 			gem.position = Vector3(0, 0.45, 0)
 			_body.add_child(gem)
 		var rarity := int(item.get("rarity", 0))
+		if SkillBook.is_item(item):
+			# A skill book is rare: a beam and its name (and whose class it is) over it.
+			VfxKit.loot_beam(self, color, 4.0)
+			var book_label := Label3D.new()
+			book_label.text = ItemData.name_of(item)
+			var book_tag := ItemData.class_tag(item, String(Game.class_id())) if Game.has_profile else ""
+			if book_tag != "":
+				book_label.text += "\n" + book_tag
+			book_label.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+			book_label.pixel_size = 0.005
+			book_label.font_size = 40
+			book_label.outline_size = 12
+			book_label.modulate = color
+			book_label.position = Vector3(0, 1.3, 0)
+			book_label.no_depth_test = true
+			add_child(book_label)
 		if item.get("kind", "") == "equip":
 			VfxKit.loot_beam(self, color, 2.0 + rarity * 1.4 + (2.5 if rarity >= 4 else 0.0))
 			if rarity >= 1:

@@ -71,7 +71,7 @@ export const MAZE_HITS_PER_SECOND = 15;
 export const MAZE_HIT_MAX = 1e9;
 export const MAZE_CHAMPS_MAX = 12;
 /** The world's reopening (WorldPlayers.START_UNIX, ms): kills before it are off the board. */
-export const MAZE_OPEN_MS = 1795309200 * 1000;
+export const MAZE_OPEN_MS = 1796432400 * 1000;
 const DAY_MS = 86_400_000;
 const TZ_MS = 7 * 3_600_000;
 /** The week index of unix ms `ms`: weeks from Monday 00:00 Thai time (GuildLeague.week_of). */

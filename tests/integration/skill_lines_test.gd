@@ -222,7 +222,6 @@ func _check_hero(cls: StringName) -> void:
 	Game.profile.adv = JobData.adv_for_level(30)
 	var line := String(plan[0][0][0])
 	Game.profile.skills = {line: 4}
-	Game.profile.skill_points = 3
 	Game.profile.gold = 1000000
 	check(Game.evolution_note(Game.loadout_skills()[0]) == "ขั้น 1/%d • วิวัฒน์ที่ Lv.%d → %s" % [plan[0].size(), int(plan[0][1][1]), ClassData.find_skill(cls, String(plan[0][1][0])).name], "%s: the screens show the next evolution (%s)" % [cls, Game.evolution_note(Game.loadout_skills()[0])])
 	check(Game.equip_skill(String(plan[0][0][0]), 3), "%s: move line 1 to slot 4" % cls)
@@ -232,7 +231,10 @@ func _check_hero(cls: StringName) -> void:
 	var top: Dictionary = Game.loadout_skills()[3]
 	check(String(top.id) == String(plan[0][-1][0]) and String(Game.loadout()[3]) == line, "%s: the line evolved in place (slot 4, %s)" % [cls, top.get("id", "")])
 	check(Game.effective_rank(top) == 4, "%s: the evolved stage keeps the line's 4 stars" % cls)
-	check(Game.upgrade_skill(top) and int(Game.profile.skills.get(line, 0)) == 5 and not Game.profile.skills.has(String(top.id)), "%s: upgrading the evolved stage raises the line" % cls)
+	# Ranks grow by use (SkillBook.USES / WORTHY): casting the evolved stage counts for its line.
+	for i in int(ceil(float(SkillBook.USES[5]) / float(SkillBook.weight(top)))):
+		Game.note_skill_use(top, true)
+	check(int(Game.profile.skills.get(line, 0)) == 5 and not Game.profile.skills.has(String(top.id)) and int(Game.skill_uses(line)[0]) >= int(SkillBook.USES[5]), "%s: using the evolved stage raises the line" % cls)
 	check(Game.equip_skill(String(top.id), 0) and String(Game.loadout()[0]) == line, "%s: equipping a stage id puts its line on the bar" % cls)
 	check(Game.evolution_note(top).ends_with("ร่างสุดท้าย"), "%s: the last stage says so" % cls)
 

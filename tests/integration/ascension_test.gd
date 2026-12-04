@@ -221,8 +221,8 @@ func _ai() -> void:
 	var lower := WorldPlayers.skill_ranks(&"lancer", 100, 499, true)
 	for id in AscendSkillData.IDS[&"lancer"]:
 		check(ranks.has(id) and not not_yet.has(id) and not lower.has(id), "%s: only a ★500 AI that passed the trial knows it" % id)
-	check(WorldPlayers.skill_points(100, 500, true) == WorldPlayers.skill_points(100, 500) + JobData.ASCEND_SKILL_POINTS, "the Ascension's skill points")
-	check(WorldPlayers.skill_points(100, 500) == WorldPlayers.skill_points(100, 499), "no Ascension points for ★500 alone")
+	# Ranks grow by use (SkillBook): the Ascension's skills, learnt with the win, start at ★1.
+	check(AscendSkillData.IDS[&"lancer"].all(func(id): return int(ranks.get(id, 0)) == 1), "the Ascension's skills start at ★1, nothing used yet (%s)" % str(AscendSkillData.IDS[&"lancer"].map(func(id): return ranks.get(id, 0))))
 	check(WorldPlayers.god_title({"class": &"bard", "level": 100, "stars": 500, "ascended": true}) == String(JobData.ascend_step(&"bard").name), "a ★500 plate that passed names its Ascension")
 	check(WorldPlayers.god_title({"class": &"bard", "level": 100, "stars": 500}) == JobData.god_name(&"bard"), "a ★500 plate of nobody's is still a God")
 	check(WorldPlayers.god_title({"class": &"bard", "level": 100, "stars": 500, "adv": JobData.GOD_ADV}) == JobData.god_name(&"bard"), "a real player's ★500 God plate (adv 5) is a God")
@@ -516,13 +516,13 @@ func _trial() -> void:
 	check(stage.enraged and float(boss.stats.atk) > atk * 2.0 and moves.haste <= AscendTrial.ENRAGE_HASTE + 0.001, "enraged after %d s" % int(AscensionData.ENRAGE_SECONDS))
 	check(HeroStats.mitigate(float(boss.stats.atk), float(stats.def)) > hit * 2.0, "enraged blows hit far harder")
 	# The win and the promotion.
-	var points := int(Game.profile.skill_points)
+	var points := int(Game.profile.get("skill_points", 0))
 	var before := Game.stats_now()
 	boss.take_hit(boss.hp, false, Color.WHITE, hero)
 	await get_tree().process_frame
 	check(stage.state == "ending" and bool(stage.result.get("promoted", false)), "the guardian falls: promoted")
 	check(Game.adv() == 6 and Game.is_ascended() and Game.is_god() and AscensionData.step() == AscensionData.DONE, "adv 6")
-	check(int(Game.profile.skill_points) == points + JobData.ASCEND_SKILL_POINTS, "+%d skill points" % JobData.ASCEND_SKILL_POINTS)
+	check(int(Game.profile.get("skill_points", 0)) == points, "no skill points (retired: ranks grow by use)")
 	var after := Game.stats_now()
 	check(float(after.atk) > float(before.atk) and int(after.max_hp) > int(before.max_hp), "the Ascension lifts attack and HP (%d -> %d)" % [int(before.atk), int(after.atk)])
 	check(String(Game.class_data().name) == String(JobData.ascend_step(&"darklord").name), "the class reads %s" % Game.class_data().name)

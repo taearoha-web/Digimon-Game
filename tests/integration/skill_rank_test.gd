@@ -2,6 +2,7 @@ extends Node
 ## Skill stars: every star of every skill changes what the skill does, the
 ## combat code reads the same numbers as the Skill Master's per-star table, and
 ## upgrading at the Skill Master keeps the list where the player was.
+const TestHero := preload("res://tests/integration/test_hero.gd")
 var failures := 0
 var checks := 0
 
@@ -95,7 +96,8 @@ func _check_scaling() -> void:
 func _check_trainer() -> void:
 	Game.new_profile(&"warrior", "Trainer QA", FaceKit.default_look())
 	Game.profile.level = 100
-	Game.profile.skill_points = 40
+	# The books its level reaches read and their stat needs met (skills past Lv.5 need both).
+	TestHero.ready_skills()
 	Game.profile.gold = 10000000
 	get_window().size = Vector2i(1280, 720)
 	get_window().content_scale_size = Vector2i(1280, 720)
@@ -116,7 +118,12 @@ func _check_trainer() -> void:
 		if Game.skill_unlocked(skill) and Game.effective_rank(skill) < SkillRank.MAX:
 			target = skill
 	var rank := Game.effective_rank(target)
-	check(Game.upgrade_skill(target), "upgrade at the Skill Master")
+	# Ranks grow by use (SkillBook.USES / WORTHY): cast it until the next star.
+	var casts := 0
+	while Game.effective_rank(target) == rank and casts < 10000:
+		Game.note_skill_use(target, true)
+		casts += 1
+	check(target.size() > 0 and casts > 1, "the next star comes by using it (%d casts)" % casts)
 	await settle()
 	check(Game.effective_rank(target) == rank + 1, "one star added")
 	check(scroll.scroll_vertical == before, "upgrading keeps the list where it was (%d vs %d)" % [scroll.scroll_vertical, before])

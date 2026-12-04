@@ -147,7 +147,7 @@ func _god() -> void:
 	check(Game.advance(), "Lv.100 ★300 with the fee takes the God step")
 	var after := Game.stats_now()
 	check(Game.is_god() and Game.adv() == 5 and int(Game.profile.gold) == 5, "the God step is taken and paid for")
-	check(int(Game.profile.skill_points) == skill_points + 6, "the God step gives 6 skill points")
+	check(int(Game.profile.skill_points) == skill_points, "the God step gives no skill points (retired: ranks grow by use)")
 	check(String(Game.class_data().name) == "เทพเจ้าแห่งดาร์กลอร์ด", "the class label reads %s" % Game.class_data().name)
 	check(float(after.atk) > float(before.atk) * 1.2 and int(after.max_hp) > int(before.max_hp) * 1.15 and float(after.def) > float(before.def) * 1.1, "the God step lifts attack, HP and defence (%d -> %d atk)" % [int(before.atk), int(after.atk)])
 	check(float(after.crit) > float(before.crit), "and critical")

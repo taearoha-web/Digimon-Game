@@ -4,8 +4,8 @@ extends Node
 ## - enhancing: the + of what they wear follows the forge's own odds
 ##   (ItemData.enhance_chance) on the jewels their kills dropped; +15 is for the long-time
 ##   top players, nobody early, never everyone;
-## - skills: the stars they buy at the Skill Master are the points they earned
-##   (WorldPlayers.skill_points), never more, and only ever go up;
+## - skills: their ranks grow by use over their play (WorldPlayers.skill_ranks, SkillBook),
+##   ★1..★5, and only ever go up;
 ## - gems: only kinds that fit the class (WorldGear.gem_plan), never more than the piece
 ##   has sockets (a fourth only at +15), fused at ItemData.GEM_FUSE_CHANCE, bigger with time;
 ## - it all reaches their power (the guild war's fighter sheet), their card and their chat,
@@ -112,16 +112,15 @@ func _growth(sample: Array[int]) -> void:
 						size_early += float(size)
 					if is_equal_approx(d, DAYS[-1]):
 						size_late += float(size)
-			# Skills: the stars bought are the points earned, one star each for free.
+			# Skills: use ranks (no skill points any more), ★1..★5 each.
 			var cls := StringName(String(s["class"]))
 			# (The Ascension's skills and points once it has won the trial, ascended_at.)
 			var won := WorldPlayers.ascended_at(i, t)
-			var ranks := WorldPlayers.skill_ranks(cls, int(s.level), int(s.stars), won)
+			var ranks := WorldPlayers.skill_ranks(cls, int(s.level), int(s.stars), won, float(s.get("frac", 0.0)))
 			var stars := 0
 			for id in ranks:
 				stars += int(ranks[id])
 				skill_true = skill_true and int(ranks[id]) >= 1 and int(ranks[id]) <= SkillRank.MAX
-			skill_true = skill_true and stars - ranks.size() <= WorldPlayers.skill_points(int(s.level), int(s.stars), won)
 			var sum := WorldPlayers.skill_summary(i, t)
 			skill_true = skill_true and int(sum.stars) == stars and int(sum.skills) == ranks.size()
 			if String(s["class"]) == job:
@@ -147,7 +146,7 @@ func _growth(sample: Array[int]) -> void:
 	check(fits, "every gem fits its wearer's class and slot")
 	check(room, "never more gems than sockets, never more sockets than the piece may have")
 	check(fourth, "a fourth socket only on a +15 piece")
-	check(skill_true, "skill stars: 1 to 5 each, bought with points really earned")
+	check(skill_true, "skill stars: 1 to 5 each, from use, as the card shows them")
 	check(skill_up, "skill stars only go up")
 	check(power_up and grew >= sample.size() * 2 / 3, "their power grows with time (%d of %d grew by half or more)" % [grew, sample.size()])
 	check(best_up, "at the endgame the best gem worn never gets smaller")

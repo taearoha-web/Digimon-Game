@@ -60,9 +60,9 @@ extends RefCounted
 
 const KEY := "league"
 ## The first league round after the world reopening: the guild wars start with the
-## 18:00 round of the opening day (22 Nov 2026 18:00 Thai; the world itself opens at
+## 18:00 round of the opening day (5 Dec 2026 18:00 Thai; the world itself opens at
 ## WorldPlayers.START_UNIX). Rounds before it never happen. Mirrored in hosting/worker/league.mjs.
-const LEAGUE_START := 1795345200
+const LEAGUE_START := 1796468400
 ## Seconds of the Thai day each round starts: 12:00, 18:00 and 20:30 (slot_start).
 const SLOTS: Array[int] = [12 * 3600, 18 * 3600, 20 * 3600 + 30 * 60]
 ## The last round of the day moved from 21:30 to 20:30 Thai from this Thai day on

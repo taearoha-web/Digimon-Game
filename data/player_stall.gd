@@ -45,7 +45,7 @@ const NOTICE := 3
 ## Chance a fairly priced lot sells in a minute at demand 1, by grade (common..mythic).
 const BASE_ODDS := [0.16, 0.12, 0.075, 0.034, 0.02]
 ## The same for stackables, by kind.
-const STACK_ODDS := {"potion": 0.15, "jewel": 0.08, "gem": 0.08}
+const STACK_ODDS := {"potion": 0.15, "jewel": 0.08, "gem": 0.08, "book": 0.06}
 ## How fast the odds fall as the price climbs over the fair price.
 const PRICE_SLOPE := 2.3
 ## A minute's chance never goes over this.
@@ -289,7 +289,8 @@ static func reset_pool() -> void:
 
 ## How much buyer [param b] wants [param item] (0: not at all; its class must fit).
 static func interest(item: Dictionary, b: Dictionary) -> float:
-	var locked := ItemData.gear_class(item)
+	# A skill book (SkillBook) is wanted by its class's players only, like class gear.
+	var locked := String(item.get("class", "")) if SkillBook.is_item(item) else ItemData.gear_class(item)
 	if locked != "" and locked != String(b.cls):
 		return 0.0
 	var w := 1.0 if bool(b.online) else OFFLINE_WEIGHT

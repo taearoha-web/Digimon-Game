@@ -156,9 +156,11 @@ func _build_line(cls: StringName) -> void:
 	Game.spend_point("str", 4)
 	Game.spend_point("vit", 2)
 	Game.add_gold(500000)
+	# Ranks grow by use (SkillBook.USES): each unlocked skill used up to ★2.
 	for skill in Game.skill_pool():
 		if Game.skill_unlocked(skill):
-			Game.upgrade_skill(skill)
+			for i in int(ceil(float(SkillBook.USES[2]) / float(SkillBook.weight(skill)))):
+				Game.note_skill_use(skill, false)
 	Game.expand_bag()
 	# Gear of the class in every slot, worn, with gems and a few enhancement tries.
 	for slot in ["weapon", "armor", "helm", "boots", "ring", "amulet"]:

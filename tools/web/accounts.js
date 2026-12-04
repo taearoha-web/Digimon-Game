@@ -39,12 +39,12 @@
   const copy = value => JSON.parse(JSON.stringify(value));
   // Character slots per account (Game.SLOT_COUNT in the game, MAX_SLOTS on the server).
   const SLOT_COUNT = 10;
-  // The world reopened (Sunday 22 Nov 2026, 06:00 Thai time: Game.WORLD_EPOCH, the
+  // The world reopened (Saturday 5 Dec 2026, 06:00 Thai time: Game.WORLD_EPOCH, the
   // server's WORLD_EPOCH): every character and shared storage from before it was deleted.
   // A character without this "world_epoch" (or an older one) and a storage without this
   // "storageEpoch" are dropped wherever a bundle is read (bundleOf), so neither an old
   // online save nor an old device save is ever installed, offered or uploaded again.
-  const WORLD_EPOCH = 1795302000;
+  const WORLD_EPOCH = 1796425200;
   const currentWorld = profile => Number.isFinite(Number(profile.world_epoch)) && Number(profile.world_epoch) >= WORLD_EPOCH;
   const blank = () => ({slots:{}, selectedSlot:1});
   const identity = user => user ? 'account:' + user.id : 'guest';

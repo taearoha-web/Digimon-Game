@@ -45,12 +45,13 @@ func _ready()->void:
 				check(Game._valid_item(item),"valid generated item "+String(item.name))
 				check(ItemLook.icon(item)!=null,"item icon "+ItemLook.look_of(item))
 			check(StarProgression.random_item(cls,tier,Game.rng).get("star_tier",0)==tier,"random drop keeps its tier")
-		# Milestone skill points arrive by themselves, once each.
+		# The milestones are marked paid by themselves, once each (no skill points any more:
+		# ranks grow by use).
 		Game.profile.level=100
 		Game.paragon().level=120
 		var points:=int(Game.profile.skill_points)
 		check(StarProgression.grant_milestones(Game.profile)==2,"50 and 100 star milestones paid")
-		check(int(Game.profile.skill_points)==points+4,"two skill points per milestone")
+		check(int(Game.profile.skill_points)==points and int(Game.profile.flags.get("star_reward_50",0))==1 and int(Game.profile.flags.get("star_reward_100",0))==1,"each milestone marked paid; no skill points")
 		check(StarProgression.grant_milestones(Game.profile)==0,"milestones not duplicated")
 		Game.paragon().level=200
 		check(Game.save_code_roundtrip(),"new gear/materials transfer roundtrip "+String(cls))

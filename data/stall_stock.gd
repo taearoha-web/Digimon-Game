@@ -62,7 +62,7 @@ const RESALE_FLOOR := 1.6
 ## Lv.60-99 (rarity_odds: fewer good finds below, more from Lv.100).
 const RARITY_ODDS := [[2, 0.3], [3, 0.52], [4, 0.18]]
 ## The order a stall lays its lots out in after the showpieces (_better).
-const SHELF := {"equip": 0, "jewel": 1, "gem": 1, "potion": 2}
+const SHELF := {"equip": 0, "jewel": 1, "gem": 1, "book": 1, "potion": 2}
 ## A piece is for another class than the hero's this often.
 const OTHER_CLASS := 0.25
 ## From Lv.100 (find): a gear lot is a 250★ set piece (from ★250), wings (not at an armour
@@ -645,13 +645,17 @@ static func gear_price(item: Dictionary) -> int:
 	return int(round(maxf(worth, resale * RESALE_FLOOR)))
 
 
-## What a jewel or gem lot costs: JEWEL_MARKUP over the jewels' price, gem_price a gem;
+## What a jewel, gem or skill book lot costs: JEWEL_MARKUP over the jewels' price, gem_price
+## a gem, the Skill Master's price a book;
 ## never under RESALE_FLOOR times its consignment value.
 static func goods_price(item: Dictionary) -> int:
 	var count := int(item.get("count", 1))
 	var worth := 0.0
 	if String(item.get("kind", "")) == "gem":
 		worth = float(gem_price(String(item.id))) * count
+	elif SkillBook.is_item(item):
+		# A skill book: what the Skill Master asks for it (SkillBook.price).
+		worth = float(SkillBook.price(SkillBook.stage(String(item.get("id", ""))))) * count
 	else:
 		worth = float(ItemData.JEWELS[item.id].price) * JEWEL_MARKUP * count
 	if is_hot(item):

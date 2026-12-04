@@ -88,6 +88,8 @@ var _event_rng := RandomNumberGenerator.new()
 var _weekly_rng := RandomNumberGenerator.new()
 ## The Loy Krathong festival's rolls (LoyKrathong: materials, the Naga's drops).
 var _loyk_rng := RandomNumberGenerator.new()
+## The skill books' rolls (SkillBook.drop_for), apart from the zone's other dice.
+var _book_rng := RandomNumberGenerator.new()
 ## พญานาค of the Loy Krathong night (LoyKrathong.naga_now) while it lives here.
 var _naga: Mob
 var portals: Array[Dictionary] = []
@@ -232,6 +234,7 @@ func _ready() -> void:
 		rng.randomize()
 	_weekly_rng.randomize()
 	_loyk_rng.randomize()
+	_book_rng.randomize()
 	# Every monster that enters the zone (spawned or scripted) pays out when it dies.
 	child_entered_tree.connect(func(node: Node):
 		var mob := node as Mob
@@ -2157,6 +2160,7 @@ func _drop_loot(mob: Mob) -> void:
 	var source := &"field_boss" if _is_field_boss(mob) else (&"star" if is_star_field() and not mob.is_boss else &"")
 	for item in gem_bonus_drops(source, _drop_fortune(), rng):
 		_spawn_loot(item, 0, from)
+	_book_drop(mob, from)
 	var boss := mob.is_boss
 	var class_id := Game.class_id()
 	# The two ★200-300 fields share one table (EndgameFields).
@@ -2225,6 +2229,19 @@ func _drop_loot(mob: Mob) -> void:
 	if float(loot.get("wing", 0.0)) > 0.0 and rng.randf() < SantaBox.gear(float(loot.wing) * luck):
 		_spawn_loot(ItemData.wings(rng, String(ItemData.drop_class(class_id, rng))), 0, from)
 		Game.say("ปีกเทพตกจากมอนสเตอร์!", &"quest")
+
+
+## Skill books (SkillBook.drop_for): any field's monster may drop a book of any class
+## near its level, bosses more often (not in town, a duel or the tower). On _book_rng so
+## the zone's seeded rolls stay put.
+func _book_drop(mob: Mob, from: Vector3) -> void:
+	if is_town or is_pvp or is_tower:
+		return
+	var book := SkillBook.drop_for(int(mob.level), mob.is_boss, _book_rng, 1.0 + _drop_fortune())
+	if book.is_empty():
+		return
+	_spawn_loot(book, 0, from)
+	Game.say("%sตกแล้ว!" % ItemData.name_of(book), &"quest")
 
 
 ## Forge jewels: every monster of a levelling field may drop a purple, a pink and a

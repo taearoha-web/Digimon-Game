@@ -52,14 +52,14 @@ const LEGACY_SAVE_PATH := "user://toon_tale_save.json"
 const SLOT_COUNT := 10
 const META_PATH := "user://toon_tale_meta.json"
 const SAVE_VERSION := 1
-## The world this game's characters belong to: the reopening of Sunday 22 Nov 2026, 06:00
+## The world this game's characters belong to: the reopening of Saturday 5 Dec 2026, 06:00
 ## Thai time (WorldPlayers.START_UNIX), when every player's characters were deleted at the
 ## owner's order. Every profile is saved with it ("world_epoch"), the shared storage file
 ## and the cloud bundle too ("epoch", "storageEpoch"); a character or storage without it
 ## (or with an older one) is from before the reopening and is removed on start
 ## (reopen_world), refused as a save code and as a backup, dropped by the web page
 ## (tools/web/accounts.js bundleOf) and refused by the server (accounts.js WORLD_EPOCH).
-const WORLD_EPOCH := 1795302000
+const WORLD_EPOCH := 1796425200
 ## This device's record of the reopening: {"epoch": the WORLD_EPOCH it has wiped for,
 ## "noticed": the title's one-time notice shown, "removed": characters it removed}.
 const REOPEN_PATH := "user://toon_tale_world_epoch.json"
@@ -687,7 +687,7 @@ func reopen_notice() -> String:
 		return ""
 	var text := "โลกเปิดใหม่! ตัวละครทั้งหมดถูกรีเซ็ต เริ่มผจญภัยใหม่ได้เลย"
 	if Time.get_unix_time_from_system() < float(WORLD_EPOCH):
-		text += "\nโลกเปิดอาทิตย์ 22 พ.ย. 08:00 น. สร้างตัวละครรอได้เลย ผู้เล่นทั้ง 100 คนจะเริ่มเลเวล 1 พร้อมกัน"
+		text += "\nโลกเปิดเสาร์ 5 ธ.ค. 08:00 น. สร้างตัวละครรอได้เลย ผู้เล่นทั้ง 100 คนจะเริ่มเลเวล 1 พร้อมกัน"
 	return text
 
 
@@ -706,7 +706,7 @@ func reopen_countdown(now := -1.0) -> String:
 	var left := float(WorldPlayers.START_UNIX) - t
 	if left <= 0.0:
 		return ""
-	return "โลกเปิดใหม่ 08:00 น. (อาทิตย์ 22 พ.ย.) · อีก %d ชม. %02d นาที" % [int(left / 3600.0), int(fmod(left, 3600.0) / 60.0)]
+	return "โลกเปิดใหม่ 08:00 น. (เสาร์ 5 ธ.ค.) · อีก %d ชม. %02d นาที" % [int(left / 3600.0), int(fmod(left, 3600.0) / 60.0)]
 
 
 static func _remove_tree(dir_path: String) -> void:
@@ -1690,6 +1690,9 @@ func _valid_item(value: Variant) -> bool:
 		if item.kind == "jewel":
 			return _valid_integer(item.get("count", 1), 1) and ItemData.JEWELS.has(item.get("id"))
 		return _valid_integer(item.get("count", 1), 1) and (ItemData.POTIONS.has(item.get("id")) if item.kind == "potion" else _valid_gem_id(item.get("id")))
+	# A skill book (SkillBook.item): a book stage id, that stage's class and a count, nothing else.
+	if item.get("kind") == SkillBook.KIND:
+		return SkillBook.valid_item(item)
 	# A reward-shop costume (RewardShop.costume_item): its id and grade, nothing else.
 	if item.get("kind") == "costume":
 		return RewardShop.valid_costume_item(item)

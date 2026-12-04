@@ -1394,7 +1394,11 @@ test('maze: a character that goes offline (its account plays another) keeps its 
   assert.deepEqual(room.exportMaze().champs[0], {week: mazeWeek(clock.t) - 1, name: 'Main', kills: 3}, 'nobody takes its week because it is offline');
 });
 
-test('WorldRoom: the maze\'s board outlives a restart (storage)', async () => {
+test('WorldRoom: the maze\'s board outlives a restart (storage)', async (t) => {
+  // The board only keeps kills made after the maze opened, so the test runs on a day after the opening.
+  const realNow = Date.now;
+  Date.now = () => MAZE_OPEN_MS + 3_600_000;
+  t.after(() => {Date.now = realNow;});
   const store = new Map();
   const pending = [];
   const ctxWith = () => ({

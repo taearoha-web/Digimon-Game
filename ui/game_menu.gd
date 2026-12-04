@@ -716,7 +716,7 @@ func _build_inventory() -> void:
 
 
 ## The bag's groups in the grid, in this order (any other kind after them).
-const BAG_GROUPS := ["potion", "gem", "jewel", "costume", "equip"]
+const BAG_GROUPS := ["potion", "gem", "jewel", "book", "costume", "equip"]
 
 
 ## The bag indices in the order the grid shows them, tidy instead of pickup order:
@@ -1206,6 +1206,9 @@ func _refresh_detail() -> void:
 		_detail.add_child(how)
 		_build_isle_actions(item, target)
 		_add_stack_sell(item, target)
+	elif SkillBook.is_item(item):
+		_build_book_detail(item, target)
+		_add_stack_sell(item, target)
 	elif ItemData.is_costume(item):
 		# Worn: take it off into the bag. In the bag: put it in the costume slot. Never sold.
 		var costume_button := UIUtil.button("ถอด" if _selected_slot != "" else "ใส่", &"" if _selected_slot != "" else &"PrimaryButton", Vector2(0, 58))
@@ -1291,6 +1294,41 @@ func _refresh_detail() -> void:
 			Game.toggle_item_lock(item)
 			_rebuild())
 		target.add_child(lock_button)
+
+
+## A skill book in the bag (SkillBook): the move it teaches, whether this hero can read it
+## (Game.book_problem) and "อ่าน" for a book of the hero's class (Game.read_book); another
+## class's book is for selling, the stall, a trade or the storage.
+func _build_book_detail(item: Dictionary, target: Control) -> void:
+	var stage := SkillBook.stage(String(item.get("id", "")))
+	if stage.is_empty():
+		return
+	var move := UIUtil.label(String(stage.get("desc", "")), &"DimLabel")
+	move.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_detail.add_child(move)
+	var own := String(item.get("class", "")) == String(Game.class_id())
+	var why := Game.book_problem(stage)
+	var state := UIUtil.label(("อ่านได้เลย" if why == "" else why) if own else ItemData.class_tag(item, String(Game.class_id())) + " · ขาย ตั้งแผง แลกเปลี่ยน หรือฝากคลังให้ตัวละครอาชีพนั้นได้", &"SmallLabel")
+	state.name = "BookState"
+	state.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	state.add_theme_color_override("font_color", UIPalette.GOLD if own and why == "" else ItemData.CLASS_TAG_COLOR)
+	_detail.add_child(state)
+	if not own:
+		return
+	var read := UIUtil.button("อ่าน", &"PrimaryButton", Vector2(0, 58))
+	read.name = "ReadBook"
+	read.disabled = why != ""
+	var index := _selected_index
+	read.pressed.connect(func():
+		var r := Game.read_book(index)
+		if r != "":
+			Game.say(r, &"warning")
+			return
+		AudioManager.play_sfx(&"level_up")
+		if index >= Game.profile.inv.size() or not SkillBook.is_item(Game.profile.inv[index]) or String(Game.profile.inv[index].id) != String(stage.id):
+			_selected_index = -1
+		_rebuild())
+	target.add_child(read)
 
 
 ## The bag actions of เกาะลอยฟ้าเทพมังกร's stackables (SkyIsleLoot): "เปิด" / "เปิดทั้งหมด"

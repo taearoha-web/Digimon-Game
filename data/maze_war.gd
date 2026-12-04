@@ -45,8 +45,8 @@ extends RefCounted
 const ID := &"maze_war"
 const TITLE := "เขาวงกตหนึ่งในใต้หล้า"
 const KEY := "mazew"
-## The maze is open from the world's (re)opening (WorldPlayers.START_UNIX: 22 Nov 2026,
-## 06:00 Thai time; it first opened 19 Nov, before the reopening): the world players'
+## The maze is open from the world's (re)opening (WorldPlayers.START_UNIX: 5 Dec 2026,
+## 08:00 Thai time; it first opened 19 Nov, before the reopening): the world players'
 ## fights, the week's kills and the champions start here, nothing from before it.
 const OPEN_UNIX := WorldPlayers.START_UNIX
 const MIN_LEVEL := 100

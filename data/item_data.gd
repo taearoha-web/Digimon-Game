@@ -13,6 +13,8 @@ extends RefCounted
 ##            and so is the set core ("set_core") the forge makes 250★ set pieces from (SetGearData),
 ##            and so are the weekly rare collection's pieces ("wk<theme>_<rank>", WeeklyCollect)
 ##            and the Loy Krathong festival's materials, krathongs and costume piece ("lk_*", LoyKrathong)
+## Books:     { kind:"book", id (a skill stage id), class, count } a skill book (SkillBook), read
+##            by a hero of its class to learn that stage; stacks, sells, trades and stalls like a jewel
 
 const SLOTS: Array[String] = ["weapon", "armor", "helm", "boots", "ring", "amulet"]
 const SLOT_NAMES := {"weapon": "อาวุธ", "armor": "เกราะ", "helm": "หมวก", "boots": "รองเท้า", "ring": "แหวน", "amulet": "สร้อย", "wings": "ปีก", "costume": "คอสตูม"}
@@ -277,7 +279,8 @@ static func gear_class(item: Dictionary) -> String:
 ## anyone of [param cls] can wear it). Shown in a muted colour (CLASS_TAG_COLOR) in the
 ## bag, the shops, the storage, the stall and the loot pickup text.
 static func class_tag(item: Dictionary, cls: String) -> String:
-	var locked := gear_class(item)
+	# A skill book is read only by its class ("ตำราอาชีพ ..." for another class's).
+	var locked := String(item.get("class", "")) if SkillBook.is_item(item) else gear_class(item)
 	if locked == "" or locked == cls:
 		return ""
 	var data: Variant = ClassData.CLASSES.get(StringName(locked))
@@ -285,6 +288,8 @@ static func class_tag(item: Dictionary, cls: String) -> String:
 
 
 const CLASS_TAG_COLOR := UIPalette.TEXT_MUTED
+## A skill book's name / tile colour (parchment gold).
+const BOOK_COLOR := Color(0.93, 0.8, 0.5)
 
 
 static func make_uid() -> String:
@@ -297,7 +302,7 @@ static func potion(id: String, count := 1) -> Dictionary:
 
 
 static func is_stackable(item: Dictionary) -> bool:
-	return item.get("kind", "") in ["potion", "gem", "jewel"]
+	return item.get("kind", "") in ["potion", "gem", "jewel", SkillBook.KIND]
 
 
 ## A reward-shop costume item (RewardShop.costume_item).
@@ -324,7 +329,7 @@ static func is_locked(item: Variant) -> bool:
 ## Whether the player may lock [param item]: anything in the bag or storage but a costume
 ## (a costume is never sold or traded anyway).
 static func can_lock(item: Variant) -> bool:
-	return item is Dictionary and not is_costume(item) and String((item as Dictionary).get("kind", "")) in ["equip", "potion", "gem", "jewel"]
+	return item is Dictionary and not is_costume(item) and String((item as Dictionary).get("kind", "")) in ["equip", "potion", "gem", "jewel", SkillBook.KIND]
 
 
 ## Sets or clears the lock on [param item] (a live bag/storage entry).
@@ -690,6 +695,8 @@ static func name_of(item: Dictionary) -> String:
 		return JEWELS[item.id].name
 	if item.get("kind", "") == "gem":
 		return gem_info(item).name
+	if SkillBook.is_item(item):
+		return SkillBook.name_of(item)
 	if is_costume(item):
 		return String(RewardShop.COSTUMES.get(String(item.get("id", "")), {}).get("name", "คอสตูม"))
 	var plus := int(item.get("plus", 0))
@@ -717,6 +724,8 @@ static func color_of(item: Dictionary) -> Color:
 		return JEWELS[item.id].color
 	if item.get("kind", "") == "gem":
 		return gem_info(item).color
+	if SkillBook.is_item(item):
+		return BOOK_COLOR
 	return RARITY_COLORS[clampi(int(item.get("rarity", 0)), 0, RARITY_COLORS.size() - 1)]
 
 
@@ -743,6 +752,8 @@ static func sell_price(item: Dictionary) -> int:
 		return (40 if g.special else 20) * int(pow(3.0, g.size)) * int(item.get("count", 1))
 	if item.get("kind", "") == "potion":
 		return int(POTIONS[item.id].price * 0.4) * int(item.get("count", 1))
+	if SkillBook.is_item(item):
+		return SkillBook.sell_price(item) * int(item.get("count", 1))
 	return int(int(item.get("price", 1)) * (0.35 + 0.15 * int(item.get("plus", 0))))
 
 
@@ -751,6 +762,8 @@ static func buy_price(item: Dictionary) -> int:
 		return int(POTIONS[item.id].price)
 	if item.get("kind", "") == "jewel":
 		return int(JEWELS[item.id].price)
+	if SkillBook.is_item(item):
+		return SkillBook.price(SkillBook.stage(String(item.get("id", ""))))
 	return int(int(item.get("price", 1)) * 1.2)
 
 
@@ -763,6 +776,9 @@ static func stat_lines(item: Dictionary) -> Array[String]:
 	var lines: Array[String] = []
 	if item.get("kind", "") == "potion":
 		lines.append(POTIONS[item.id].desc)
+		return lines
+	if SkillBook.is_item(item):
+		lines.append(SkillBook.desc_of(item))
 		return lines
 	if is_costume(item):
 		var e: Dictionary = RewardShop.COSTUMES.get(String(item.get("id", "")), {})

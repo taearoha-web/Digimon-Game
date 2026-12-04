@@ -132,6 +132,8 @@ static func icon(item: Dictionary) -> Texture2D:
 		var bits := String(item.id).split("_")
 		var sized := icon_for_id("gem_%s_%s" % [bits[0], bits[1]]) if bits.size() == 2 and int(bits[1]) >= 3 else null
 		return sized if sized != null else icon_for_id("gem_" + bits[0])
+	if SkillBook.is_item(item):
+		return book_icon(item)
 	if item.get("kind", "") == "potion":
 		var pid := String(item.id)
 		if pid == "halloween":
@@ -145,6 +147,57 @@ static func icon(item: Dictionary) -> Texture2D:
 		# A thing of no known kind (an item from a newer game, say) still shows something.
 		return load(UNKNOWN_ICON) as Texture2D if not item.is_empty() and item.get("kind", "") != "equip" else null
 	return icon_for_id(id)
+
+
+static var _book_icons := {}
+const BOOK_ICON_PX := 64
+
+
+## A skill book's icon (SkillBook): a closed book drawn in code, its cover in the colour
+## of the class it teaches, the move's own illustration (SkillIcons) on the cover. Built
+## once per book id.
+static func book_icon(item: Dictionary) -> Texture2D:
+	var id := String(item.get("id", ""))
+	if _book_icons.has(id):
+		return _book_icons[id] as Texture2D
+	var cls := String(item.get("class", SkillBook.class_of(id)))
+	var data: Variant = ClassData.CLASSES.get(StringName(cls))
+	var cover: Color = (data as Dictionary).get("color", ItemData.BOOK_COLOR) if data is Dictionary else ItemData.BOOK_COLOR
+	cover = cover.darkened(0.35)
+	var n := BOOK_ICON_PX
+	var img := Image.create(n, n, false, Image.FORMAT_RGBA8)
+	img.fill(Color(0, 0, 0, 0))
+	var edge := Color(0.12, 0.08, 0.05)
+	# Pages peeking out at the right and bottom, then the cover and its spine.
+	img.fill_rect(Rect2i(12, 8, 46, 52), edge)
+	img.fill_rect(Rect2i(14, 10, 43, 48), ItemData.BOOK_COLOR)
+	for y in range(13, 57, 3):
+		img.fill_rect(Rect2i(15, y, 41, 1), ItemData.BOOK_COLOR.darkened(0.18))
+	img.fill_rect(Rect2i(6, 4, 46, 52), edge)
+	img.fill_rect(Rect2i(8, 6, 42, 48), cover)
+	img.fill_rect(Rect2i(8, 6, 7, 48), cover.darkened(0.35))
+	img.fill_rect(Rect2i(15, 6, 1, 48), ItemData.BOOK_COLOR.darkened(0.1))
+	# Gold corners.
+	for c in [Vector2i(44, 6), Vector2i(44, 48)]:
+		img.fill_rect(Rect2i(c.x, c.y, 6, 6), Color(0.95, 0.78, 0.3))
+	var art := SkillIcons.for_id(id)
+	var pic: Image = art.get_image() if art != null else null
+	if pic != null and not pic.is_empty():
+		pic = pic.duplicate() as Image
+		if pic.is_compressed():
+			pic.decompress()
+		pic.convert(Image.FORMAT_RGBA8)
+		pic.resize(30, 30, Image.INTERPOLATE_BILINEAR)
+		img.fill_rect(Rect2i(16, 14, 32, 32), edge)
+		img.blend_rect(pic, Rect2i(0, 0, 30, 30), Vector2i(17, 15))
+	else:
+		# No illustration: a parchment label on the cover.
+		img.fill_rect(Rect2i(20, 18, 24, 14), ItemData.BOOK_COLOR)
+		img.fill_rect(Rect2i(23, 22, 18, 2), edge)
+		img.fill_rect(Rect2i(23, 26, 14, 2), edge)
+	var tex := ImageTexture.create_from_image(img)
+	_book_icons[id] = tex
+	return tex
 
 
 static func icon_for_id(id: String) -> Texture2D:
