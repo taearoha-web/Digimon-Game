@@ -167,7 +167,7 @@ func _make_endgame_hero() -> void:
 	Game.profile["adv"] = 4
 	# ★300: every field, the sky isle (SkyIsleData.ENTRY_STAR) included, lets the hero in.
 	Game.paragon().level = SkyIsleData.ENTRY_STAR
-	Game.profile["paragon"]["alloc"] = Game.party_star_alloc(SkyIsleData.ENTRY_STAR)
+	Game.profile["paragon"]["tree"] = StarTree.auto(SkyIsleData.ENTRY_STAR, "บุก")
 	for skill in ClassData.pool(family):
 		Game.profile.skills[String(skill.id)] = 5
 	for slot in ItemData.SLOTS:

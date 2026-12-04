@@ -285,7 +285,8 @@ func loadout_skills() -> Array:
 		var skill := ClassData.find_skill(cls, String(id))
 		if skill.has("skill_line"):
 			skill = ClassData.current_stage(cls, String(skill.skill_line), int(profile.get("level", 1)), class_tier())
-		out.append(skill)
+		# A fully mastered line (SkillPath) is cast in its awakened colour.
+		out.append(SkillPath.apply(profile, skill))
 	return out
 
 
@@ -1458,7 +1459,7 @@ func _valid_profile(data: Dictionary) -> bool:
 			return false
 	var para: Dictionary = data.get("paragon", {})
 	for key in para:
-		if key not in ["level", "exp", "points", "spent", "alloc", "special", "tree"]:
+		if key not in ["level", "exp", "points", "spent", "alloc", "special", "tree", "skills"]:
 			return false
 	if not _valid_integer(para.get("level", 0), 0, PARAGON_MAX) or not para.get("alloc", {}) is Dictionary:
 		return false
@@ -1484,7 +1485,20 @@ func _valid_profile(data: Dictionary) -> bool:
 		for key in para.tree:
 			if not StarTree.NODES.has(key) or not _valid_integer(para.tree[key], 0, int(StarTree.NODES[key][5])):
 				return false
-		if StarTree.repair(para.tree, int(para.get("level", 0))) != StarTree.clean(para.tree):
+		if StarTree.repair(para.tree, int(para.get("level", 0)), SkillPath.spent_of(SkillPath.clean(para.get("skills"), data.get("class", "")))) != StarTree.clean(para.tree):
+			return false
+	# The skill path (SkillPath): its class's damage lines, [strength, mastery] in range.
+	if para.has("skills"):
+		if not para.skills is Dictionary:
+			return false
+		var lines := SkillPath.lines(data.get("class", ""))
+		for key in para.skills:
+			var v: Variant = para.skills[key]
+			if not lines.has(key) or not v is Array or (v as Array).size() != 2 or not _valid_integer(v[0], 0, SkillPath.STRENGTH_MAX) or not _valid_integer(v[1], 0, SkillPath.MASTERY_MAX):
+				return false
+			if int(v[0]) < SkillPath.OPEN_AT and int(v[1]) > 0:
+				return false
+		if SkillPath.spent_of(para.skills) > StarTree.earned(int(para.get("level", 0))):
 			return false
 	for member in data.get("party", []):
 		if not member is Dictionary or not member.get("class") is String or not ClassData.IDS.has(StringName(member["class"])):
@@ -1829,7 +1843,11 @@ func _repair(data: Dictionary) -> Dictionary:
 	# The special pool (★301+): its five stats only, 0..40 each, no more than earned.
 	repair_special(data.paragon)
 	# The star tree: known nodes, open ones, no more than the stars earned.
-	data.paragon["tree"] = StarTree.repair(data.paragon.get("tree", {}), int(data.paragon.get("level", 0)))
+	var path := SkillPath.clean(data.paragon.get("skills", {}), data.get("class", ""))
+	if SkillPath.spent_of(path) > StarTree.earned(int(data.paragon.get("level", 0))):
+		path = {}
+	data.paragon["skills"] = path
+	data.paragon["tree"] = StarTree.repair(data.paragon.get("tree", {}), int(data.paragon.get("level", 0)), SkillPath.spent_of(path))
 	# The Ascension needs ★500: below it the hero is back to the God step.
 	if int(data["adv"]) >= JobData.ASCEND_ADV and int(data.paragon.get("level", 0)) < JobData.ASCEND_STARS:
 		data["adv"] = JobData.GOD_ADV
@@ -2347,7 +2365,7 @@ func party_profile(member: Dictionary) -> Dictionary:
 	var style := StatBuild.style_for_class(member["class"])
 	return {"class": member["class"], "level": level, "adv": adv, "equip": equip,
 		"attrs": StatBuild.ai_attrs(STAT_POINTS_PER_LEVEL * (level - 1), member["class"], adv, equip, style),
-		"paragon": {"level": stars, "tree": StarTree.auto(stars, style)}}
+		"paragon": {"level": stars}.merged(StarTree.auto_all(stars, style, member["class"]))}
 
 
 ## A companion's ★ (0-500).
@@ -2539,6 +2557,8 @@ func paragon() -> Dictionary:
 		p["special"][key] = int(p["special"].get(key, 0))
 	if not p.get("tree") is Dictionary or (p["tree"] as Dictionary).size() != StarTree.NODES.size():
 		p["tree"] = StarTree.clean(p.get("tree"))
+	if not p.get("skills") is Dictionary:
+		p["skills"] = {}
 	return p
 
 
@@ -2547,7 +2567,17 @@ func paragon() -> Dictionary:
 ## Star tree points the hero can still spend.
 func tree_points() -> int:
 	var p := paragon()
-	return maxi(0, StarTree.earned(int(p.level)) - StarTree.spent_of(p.tree))
+	return maxi(0, StarTree.earned(int(p.level)) - StarTree.spent_of(p.tree) - SkillPath.spent_of(p.skills))
+
+
+## Spends up to `count` star points on a skill line's strength or mastery (SkillPath).
+func skill_path_spend(line: String, mastery: bool, count := 1) -> bool:
+	var p := paragon()
+	if SkillPath.spend(p.skills, class_id(), line, mastery, count, tree_points()) <= 0:
+		return false
+	profile_changed.emit()
+	mark_dirty()
+	return true
 
 
 ## Spends up to `count` points on node `id` (fewer when the points or the node's max run
@@ -2563,15 +2593,16 @@ func tree_spend(id: String, count := 1) -> bool:
 
 
 func tree_reset_cost() -> int:
-	return StarTree.reset_cost(paragon().tree)
+	return StarTree.reset_cost(paragon().tree) + StarTree.RESET_PER_POINT * SkillPath.spent_of(paragon().skills)
 
 
 ## Gives every tree point back for gold.
 func tree_reset() -> bool:
 	var p := paragon()
-	if StarTree.spent_of(p.tree) <= 0 or not spend_gold(tree_reset_cost()):
+	if StarTree.spent_of(p.tree) + SkillPath.spent_of(p.skills) <= 0 or not spend_gold(tree_reset_cost()):
 		return false
 	p["tree"] = StarTree.clean({})
+	p["skills"] = {}
 	clamp_vitals()
 	profile_changed.emit()
 	mark_dirty()

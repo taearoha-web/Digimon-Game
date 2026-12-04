@@ -54,7 +54,7 @@ func _god(cls: StringName, stars: int) -> void:
 	Game.new_profile(cls, "เทวาลัยQA")
 	Game.profile.level = 100
 	Game.profile.adv = JobData.GOD_ADV
-	Game.profile.paragon = {"level": stars, "points": 0, "spent": stars, "exp": 0, "alloc": Game.party_star_alloc(mini(stars, 300))}
+	Game.profile.paragon = {"level": stars, "points": 0, "spent": stars, "exp": 0, "tree": StarTree.auto(mini(stars, 300), "บุก")}
 	# Every stat point spent like a world player (60% main stat, 40% vitality).
 	var points := Game.STAT_POINTS_PER_LEVEL * 99
 	var main_stat := String(JobData.resolve(cls, JobData.GOD_ADV).main)

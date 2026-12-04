@@ -224,9 +224,10 @@ func _build_line(cls: StringName) -> void:
 	var pet_id: String = PetData.ORDER[ClassData.IDS.find(cls) % PetData.ORDER.size()] if ClassData.IDS.has(cls) else "fire"
 	if not Game.choose_pet(pet_id) or Game.choose_pet("water" if pet_id != "water" else "fire") or Game.pet_id() != pet_id:
 		_fail("%s: pet" % cls)
-	Game.paragon_spend("atk", 30)
-	Game.paragon_spend("hp", 25)
-	Game.paragon_spend("crit", 10)
+	# ★104: 104 star tree points, 65 of them spent.
+	Game.tree_spend("a1", 30)
+	Game.tree_spend("d1", 25)
+	Game.tree_spend("a2", 10)
 	for key in ["weapon", "armor", "helm", "boots", "ring", "amulet"]:
 		var star := StarProgression.item(cls, 100, key, rng)
 		if not star.is_empty() and Game.add_item(star):
@@ -295,8 +296,9 @@ func _build_line(cls: StringName) -> void:
 		Game.advance()
 	if not Game.is_god():
 		_fail("%s: God promotion refused (%s)" % [cls, Game.advance_problem()])
-	Game.paragon_spend("def", 40)
-	Game.paragon_spend("haste", 60)
+	Game.tree_spend("d2", 40)
+	Game.tree_spend("a3", 40)
+	Game.tree_spend("m1", 40)
 	_keep("%s_god300" % cls)
 
 

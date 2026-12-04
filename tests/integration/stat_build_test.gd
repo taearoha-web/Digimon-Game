@@ -13,7 +13,7 @@ extends Node3D
 ##   XDG_DATA_HOME=$(mktemp -d) godot --headless --path . res://tests/integration/stat_build_test.tscn
 var checks := 0
 var failures := 0
-const BALANCE := 1.25
+const BALANCE := 1.2
 
 
 func check(ok: bool, message: String) -> void:
@@ -33,6 +33,7 @@ func _ready() -> void:
 	_equip()
 	_reset()
 	_tree()
+	_skill_path()
 	_ai()
 	_balance()
 	print("STAT BUILD: %s | %d checks, %d failures" % ["PASS" if failures == 0 else "FAILED", checks, failures])
@@ -47,7 +48,7 @@ func _soft() -> void:
 	check(StatBuild.unlocked(p).size() == 1 and is_equal_approx(float(StatBuild.bonus(p).pierce), 0.08), "STR 100: แรงปะทะ, pierce 8%")
 	p.attrs.str = 200
 	var b := StatBuild.bonus(p)
-	check(StatBuild.unlocked(p).size() == 2 and is_equal_approx(float(b.cdmg), 0.2 + 0.001 * 160.0), "STR 200: both, crit damage 20% plus the points' (%.3f)" % float(b.cdmg))
+	check(StatBuild.unlocked(p).size() == 2 and is_equal_approx(float(b.cdmg), 0.2 + 0.001 * 160.0), "STR 200: both, crit damage 20%% plus the points' (%.3f)" % float(b.cdmg))
 	p.attrs = {"str": 100, "int": 100, "dex": 97, "vit": 0}
 	check(StatBuild.unlocked(p).size() == 2, "297 points reach two abilities at most (100 + 100 + 97)")
 
@@ -77,7 +78,7 @@ func _equip() -> void:
 	Game.profile.points = 297
 	Game.profile.attrs = {"str": 0, "int": 0, "dex": 0, "vit": 0}
 	Game.profile.equip = {}
-	var w := ItemData.generate(100, "warrior", Game.rng, 4)
+	var w := ItemData.generate(100, "warrior", Game.rng, 4, "weapon")
 	w["plus"] = 10
 	var need := int(StatBuild.need(w, "warrior").points)
 	check(Game.equip_problem(w).begins_with("ต้องอัพ STR"), "short of STR: refused (%s)" % Game.equip_problem(w))
@@ -122,10 +123,11 @@ func _tree() -> void:
 	var stats := HeroStats.compute(Game.profile)
 	para["tree"] = StarTree.clean({})
 	var plain := HeroStats.compute(Game.profile)
-	check(absf(float(stats.max_hp) / float(plain.max_hp) - 1.12) < 0.01, "d1 10 points: HP +12% (%.3f)" % (float(stats.max_hp) / float(plain.max_hp)))
+	check(absf(float(stats.max_hp) / float(plain.max_hp) - 1.10) < 0.01, "d1 10 points: HP +10%% (%.3f)" % (float(stats.max_hp) / float(plain.max_hp)))
 	check(StarTree.repair({"a1": 5, "a2": 40}, 500) == StarTree.clean({"a1": 5}), "repair: a closed node loses its points")
 	check(StarTree.spent_of(StarTree.repair({"a1": 40, "d1": 40}, 50)) == 50, "repair: no more than earned")
 	var bad: Dictionary = Game.profile.duplicate(true)
+	check(Game._valid_profile(bad), "the plain profile is valid")
 	bad.paragon = {"level": 500, "tree": {"a1": 5, "a2": 40}}
 	check(not Game._valid_profile(bad), "a save with a closed node is refused")
 	bad.paragon = {"level": 500, "tree": {"a1": 40, "a2": 40}}
@@ -168,9 +170,47 @@ func _ai() -> void:
 	check(StatBuild.total_spent(pp) == 177 and int(pp.attrs.vit) > int(pp.attrs.str), "a companion spends its points by its role (Defender: VIT)")
 
 
-## Power of one sheet: attack with its crit and haste against staying power.
-static func power(s: Dictionary) -> float:
-	var offence := float(s.atk) * (1.0 + float(s.crit) * (HeroStats.CRIT_DAMAGE + float(s.crit_dmg) - 1.0)) * (1.0 + float(s.haste)) * (1.0 + 0.5 * float(s.pierce)) / (1.0 - minf(float(s.cdr), 0.5) * 0.3)
+func _skill_path() -> void:
+	var para := Game.paragon()
+	para["level"] = 100
+	para["tree"] = StarTree.clean({})
+	para["skills"] = {}
+	var lines := SkillPath.lines("warrior")
+	check(lines.size() >= 4 and not lines.has("concentration"), "the warrior's damage lines, its buffs left out (%s)" % [lines])
+	var line := String(lines[0])
+	var skill := ClassData.find_skill(&"warrior", line)
+	check(not Game.skill_path_spend(line, true, 1), "mastery closed before strength %d" % SkillPath.OPEN_AT)
+	check(Game.skill_path_spend(line, false, 99) and para.skills[line] == [20, 0] and Game.tree_points() == 80, "strength stops at 20, from the star points")
+	check(is_equal_approx(SkillPath.mult(Game.profile, skill), 1.5) and is_equal_approx(SkillPath.mult(Game.profile, ClassData.find_skill(&"warrior", String(lines[1]))), 1.0), "+50%% damage to that skill only")
+	check(Game.skill_path_spend(line, true, 19) and is_equal_approx(SkillPath.cd(Game.profile, skill), 1.0 - 0.015 * 19.0) and not SkillPath.awakened(Game.profile, skill), "mastery 19: cooldown -28.5%%, not yet awakened")
+	var hero_skill: Dictionary = {}
+	Game.profile.loadout = [line]
+	check(Game.skill_path_spend(line, true, 1) and SkillPath.awakened(Game.profile, skill) and is_equal_approx(SkillPath.mult(Game.profile, skill), 1.7), "mastery 20: awakened, +20%% more damage")
+	hero_skill = Game.loadout_skills()[0]
+	check(bool(hero_skill.get("awakened", false)) and Color(hero_skill.color) != Color(skill.color), "the bar casts it in its awakened colour")
+	var bad: Dictionary = Game.profile.duplicate(true)
+	bad.paragon = {"level": 100, "skills": {line: [5, 3]}}
+	check(not Game._valid_profile(bad), "a save with mastery under strength 10 is refused")
+	bad.paragon = {"level": 100, "skills": {line: [20, 20]}, "tree": {"a1": 40}}
+	check(Game._valid_profile(bad), "a save with a full skill and a tree within the stars loads")
+	bad.paragon = {"level": 50, "skills": {line: [20, 20]}, "tree": {"a1": 40}}
+	check(not Game._valid_profile(bad), "a save past its stars is refused")
+	Game.profile.gold = 10000000
+	check(Game.tree_reset() and Game.paragon().skills.is_empty() and Game.tree_points() == 100, "the tree reset gives the skill path's points back too")
+	var all := StarTree.auto_all(500, "ชำนาญ", "mage")
+	check(SkillPath.spent_of(all.skills) == 4 * 40 and StarTree.spent_of(all.tree) == 340, "the skill style grows its four strongest skills fully, the rest in the tree")
+	check(SkillPath.spent_of(StarTree.auto_all(500, "บุก", "mage").skills) == 0, "the other styles keep to the paths")
+
+
+## Power of one sheet: attack with its crit and haste (and its skill path: half the
+## damage is skills) against staying power.
+static func power(s: Dictionary, p: Dictionary = {}) -> float:
+	var gain := 0.0
+	var lines := SkillPath.lines(p.get("class", ""))
+	for line in lines:
+		gain += SkillPath.mult(p, {"id": line}) / SkillPath.cd(p, {"id": line}) - 1.0
+	var skills := 1.0 + 0.5 * gain / maxf(1.0, float(lines.size()))
+	var offence := skills * float(s.atk) * (1.0 + float(s.crit) * (HeroStats.CRIT_DAMAGE + float(s.crit_dmg) - 1.0)) * (1.0 + float(s.haste)) * (1.0 + 0.5 * float(s.pierce)) / (1.0 - minf(float(s.cdr), 0.5) * 0.3)
 	var staying := float(s.max_hp) * (1.0 + float(s.def) / 100.0) / (1.0 - minf(float(s.guard), 0.45)) / (1.0 - float(s.dodge)) * (1.0 + 4.0 * float(s.lifesteal))
 	return sqrt(offence * staying)
 
@@ -186,12 +226,14 @@ func _balance() -> void:
 			var powers := {}
 			for style in StatBuild.STYLE_ORDER:
 				var p: Dictionary = base.profile.duplicate(true)
-				p["paragon"] = {"level": int(tier[0]), "tree": StarTree.auto(int(tier[0]), style)}
+				p["paragon"] = {"level": int(tier[0])}.merged(StarTree.auto_all(int(tier[0]), style, cls))
 				p["attrs"] = StatBuild.ai_attrs(297, cls, int(p.adv), p.equip, style)
-				powers[style] = power(HeroStats.compute(p))
+				powers[style] = power(HeroStats.compute(p), p)
 			var hi: float = powers.values().max()
 			var lo: float = powers.values().min()
 			worst = maxf(worst, hi / lo)
 			line += " %s %.2f" % [cls, hi / lo]
+			if cls == &"warrior" or cls == &"mage":
+				print("  %s ★%d %s" % [cls, int(tier[0]), powers])
 		print("BALANCE ★%d:%s" % [int(tier[0]), line])
 		check(worst <= BALANCE, "★%d: every style within x%.2f of the others (worst x%.2f)" % [int(tier[0]), BALANCE, worst])

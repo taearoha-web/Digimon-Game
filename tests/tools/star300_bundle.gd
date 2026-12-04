@@ -69,8 +69,12 @@ func _build(cls: StringName, slot: int) -> void:
 		Game.advance()
 	if not Game.is_god():
 		_fail("%s: not God (%s)" % [cls, Game.advance_problem()])
-	for k in ["atk", "def", "hp", "crit", "haste"]:
-		Game.paragon_spend(k, 60)
+	# All 500 star tree points: the warrior's path, then the guardian's.
+	for path in StarTree.STYLE_PATHS["บุก"]:
+		for id in path:
+			Game.tree_spend(String(id), 40)
+	if Game.tree_points() != 0:
+		_fail("%s: %d star tree points left" % [cls, Game.tree_points()])
 	while Game.expand_bag():
 		Game.add_gold(100000000)
 	Game.add_gold(500000000)

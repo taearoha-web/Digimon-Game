@@ -69,7 +69,7 @@ func _measure(cls: StringName, level: int, stars: int, zone_id: StringName, seco
 	var para := Game.paragon()
 	para.level = stars
 	para.points = 0
-	para.alloc = Game.party_star_alloc(stars)
+	para.tree = StarTree.auto(stars, "บุก")
 	StarProgression.grant_milestones(p)
 	for skill in ClassData.pool(cls) + ClassData.passives(cls):
 		if int(skill.level) <= level and int(skill.get("star", 0)) <= stars:

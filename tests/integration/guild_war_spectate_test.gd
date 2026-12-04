@@ -320,7 +320,7 @@ func _desk_league_war() -> void:
 func _fight_19_and_hero_vs_20() -> void:
 	Game.profile.level = 100
 	Game.profile.adv = 4
-	Game.profile["paragon"] = {"level": 200, "exp": 0, "points": 0, "spent": 0, "alloc": Game.party_star_alloc(200)}
+	Game.profile["paragon"] = {"level": 200, "exp": 0, "points": 0, "spent": 0, "tree": StarTree.auto(200, "บุก")}
 	Game.profile.hp = Game.stats_now().max_hp
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 23

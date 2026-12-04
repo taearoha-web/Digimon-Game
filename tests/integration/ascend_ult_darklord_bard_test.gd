@@ -80,7 +80,7 @@ func _profile(cls: StringName) -> void:
 	Game.new_profile(cls, "Ascend QA", FaceKit.default_look())
 	Game.profile.level = 100
 	Game.profile.adv = JobData.ASCEND_ADV
-	Game.profile["paragon"] = {"level": 500, "exp": 0, "points": 0, "spent": 0, "alloc": Game.party_star_alloc(300)}
+	Game.profile["paragon"] = {"level": 500, "exp": 0, "points": 0, "spent": 0, "tree": StarTree.auto(300, "บุก")}
 	Game.profile.equip["wings"] = StarWingData.item(String(cls), Game.rng)
 	Game.profile.mp = 100000
 	Game.current_zone = &"meadow"

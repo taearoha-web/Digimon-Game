@@ -1,9 +1,9 @@
 extends Node
 ## The star cap at ★300 and the God promotion ("เทพเจ้าแห่ง<อาชีพ>"):
-## - Game.PARAGON_MAX is 500 now (star500_test: the special pool past ★300); the
-##   five star stats still take the points of ★1-★300 (PARAGON_BASE_MAX); the EXP curve is unchanged up to ★200 and grows
+## - Game.PARAGON_MAX is 500 now (star500_test: the star tree past ★300); every star
+##   gives one star tree point (StarTree.earned); the EXP curve is unchanged up to ★200 and grows
 ##   faster from ★200 to ★300; a hero climbs to exactly ★300 with 300 points and
-##   every point has a stat to go into.
+##   every point has a node to go into.
 ## - The God step (JobData.GOD_ADV, adv 5) needs Lv.100, ★300 (JobData.GOD_STARS)
 ##   and its fee; it is named after the class, adds bigger bonuses than the Lv.80
 ##   legend step, shows in the character screen and as the name-plate title.
@@ -49,11 +49,10 @@ func _cap() -> void:
 	check(Game.PARAGON_MAX == 500 and Game.PARAGON_BASE_MAX == 300, "the star cap is 500, the five stats' stars 300 (%d)" % Game.PARAGON_MAX)
 	check(JobData.GOD_STARS == 300 and JobData.GOD_ADV == 5 and JobData.MAX_ADV == JobData.ASCEND_ADV and JobData.LEGEND_ADV == 4, "the God step is adv 5 at ★300 (adv 6 is the ★500 trial's, ascension_test)")
 	var room := 0
-	for key in Game.PARAGON_STATS:
-		room += int(Game.PARAGON_STATS[key][2])
-	check(room >= Game.PARAGON_BASE_MAX, "the star stats hold every point up to ★300 (%d)" % room)
-	for key in ["atk", "def", "hp"]:
-		check(int(Game.PARAGON_STATS[key][2]) == 60, "%s keeps its cap of 60" % key)
+	for id in StarTree.NODES:
+		room += int(StarTree.NODES[id][5])
+	check(room == StarTree.TOTAL_ROOM and room >= StarTree.earned(Game.PARAGON_MAX), "the star tree holds every point up to ★500 (%d)" % room)
+	check(StarTree.earned(0) == 0 and StarTree.earned(1) == 1 and StarTree.earned(300) == 300, "one star tree point a star")
 
 
 func _curve() -> void:
@@ -91,21 +90,25 @@ func _climb() -> void:
 		Game.add_exp(maxi(1, Game.paragon_need() - int(Game.paragon().exp)))
 		guard += 1
 	var p := Game.paragon()
-	check(int(p.level) == 300 and int(p.points) == 300, "EXP climbs past ★200 to ★300 with one point per star (★%d, %d points)" % [int(p.level), int(p.points)])
-	check(Game.paragon_need() > 0 and Game.special_points() == 0, "★300 climbs on toward ★500 (star500_test), no special point yet")
+	check(int(p.level) == 300 and Game.tree_points() == 300, "EXP climbs past ★200 to ★300 with one point per star (★%d, %d points)" % [int(p.level), Game.tree_points()])
+	check(Game.paragon_need() > 0, "★300 climbs on toward ★500 (star500_test)")
 	check(Game.exp_ratio() >= 0.0 and Game.exp_ratio() <= 1.0, "the EXP bar stays valid at the cap")
 	var milestone := 0
 	for star in [200, 225, 250, 275, 300]:
 		milestone += star * 2000 if star > 198 else 0
 	check(int(Game.profile.gold) - gold0 >= milestone, "the 25-star gold milestones keep paying to ★300")
 	check(Achievements.is_earned("t_star300", Game.profile), "the ★300 achievement is earned")
-	for key in Game.PARAGON_STATS:
-		Game.paragon_spend(key, 1000)
-	check(int(Game.paragon().points) == 0 and int(Game.paragon().spent) == 300, "all 300 points can be spent (%d left)" % int(Game.paragon().points))
+	# Rank by rank, every node of the three paths, until the points run out.
+	for rank in range(1, StarTree.RANKS + 1):
+		for id in StarTree.NODES:
+			if int(StarTree.NODES[id][1]) == rank:
+				Game.tree_spend(id, 1000)
+	check(Game.tree_points() == 0 and StarTree.spent_of(Game.paragon().tree) == 300, "all 300 points can be spent (%d left)" % Game.tree_points())
 	check(Game._valid_profile(Game.profile) and Game.save_code_roundtrip(), "a ★300 hero with every point spent saves")
-	Game.paragon().alloc.crit = 61
-	check(not Game._valid_profile(Game.profile), "a stat above its cap is refused")
-	Game.paragon().alloc.crit = 60
+	var a1 := int(Game.paragon().tree.a1)
+	Game.paragon().tree.a1 = int(StarTree.NODES.a1[5]) + 1
+	check(not Game._valid_profile(Game.profile), "a node above its max is refused")
+	Game.paragon().tree.a1 = a1
 	Game.paragon().level = Game.PARAGON_MAX + 1
 	check(not Game._valid_profile(Game.profile), "★501 is refused")
 	Game.paragon().level = 300

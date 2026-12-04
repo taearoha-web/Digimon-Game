@@ -89,8 +89,12 @@ func _rich_hero(s: int, cls: StringName, hero_name: String, g: int) -> Dictionar
 	para["points"] = 299
 	Game._add_paragon_exp(HeroStats.star_need(299) + 12345)
 	check(int(Game.paragon().level) == 300, "%s reached ★300" % hero_name)
-	for key in Game.PARAGON_STATS:
-		Game.paragon_spend(String(key), 400)
+	# Every star tree point spent, rank by rank across the three paths.
+	for rank in range(1, StarTree.RANKS + 1):
+		for id in StarTree.NODES:
+			if int(StarTree.NODES[id][1]) == rank:
+				Game.tree_spend(String(id), 400)
+	check(Game.tree_points() == 0 and StarTree.spent_of(Game.paragon().tree) == 300, "%s spent every star tree point" % hero_name)
 	Game.profile.adv = JobData.GOD_ADV
 	# Every skill at its top rank (the God step's art included) and the bar filled.
 	for skill in ClassData.pool(cls):

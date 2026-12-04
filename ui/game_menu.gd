@@ -553,7 +553,8 @@ func _build_star_tree(parent: Control) -> void:
 			if not open:
 				note.add_theme_color_override("font_color", UIPalette.WARNING)
 			box.add_child(note)
-	if StarTree.spent_of(tree) > 0:
+	_build_skill_path(box, points)
+	if StarTree.spent_of(tree) + SkillPath.spent_of(para.skills) > 0:
 		var reset := UIUtil.button("คืนแต้มต้นไม้ดาวทั้งหมด (%s เหรียญ)" % GuildScreen._num(Game.tree_reset_cost()), &"", Vector2(0, 48))
 		reset.name = "TreeReset"
 		reset.pressed.connect(func():
@@ -562,6 +563,49 @@ func _build_star_tree(parent: Control) -> void:
 			else:
 				Game.say("เหรียญไม่พอ", &"warning"))
 		box.add_child(reset)
+
+
+## The skill path (SkillPath): each damage line's strength and mastery, from the same
+## star points; a fully mastered line is awakened (its colour changes).
+func _build_skill_path(box: Control, points: int) -> void:
+	var p := Game.profile
+	var path: Dictionary = Game.paragon().skills
+	var title := UIUtil.label("%s (%d แต้ม) · เสริมพลังสกิลทีละตัว ชำนาญครบ %d สกิลตื่นพลัง เปลี่ยนสี" % [SkillPath.PATH_NAME, SkillPath.spent_of(path), SkillPath.MASTERY_MAX], &"BoldLabel")
+	title.name = "SkillPathTitle"
+	title.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	title.add_theme_color_override("font_color", SkillPath.AWAKEN_COLOR)
+	box.add_child(title)
+	var rule := UIUtil.label("เสริมพลัง: ดาเมจสกิลนั้น +%d%% ต่อแต้ม (สูงสุด %d) · ชำนาญ (เปิดเมื่อเสริมพลังถึง %d): คูลดาวน์สกิลนั้น -%d%% ต่อแต้ม (สูงสุด %d) · ชำนาญเต็ม: ตื่นพลัง ดาเมจ +%d%% และสีเปลี่ยน" % [int(SkillPath.STRENGTH_PER * 100.0), SkillPath.STRENGTH_MAX, SkillPath.OPEN_AT, int(SkillPath.MASTERY_CD_PER * 100.0), SkillPath.MASTERY_MAX, int(SkillPath.MASTER_BONUS * 100.0)], &"SmallLabel")
+	rule.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	box.add_child(rule)
+	for line in SkillPath.lines(Game.class_id()):
+		var v: Array = path.get(line, [0, 0])
+		var name := SkillPath.line_name(Game.class_id(), line, int(p.level), Game.class_tier())
+		var awake := int(v[1]) >= SkillPath.MASTERY_MAX
+		var head := UIUtil.label("%s%s" % [name, "  ✦ ตื่นพลัง" if awake else ""], &"BoldLabel")
+		if awake:
+			head.add_theme_color_override("font_color", SkillPath.AWAKEN_COLOR)
+		box.add_child(head)
+		for mastery in [false, true]:
+			var at := 1 if mastery else 0
+			var cap := SkillPath.MASTERY_MAX if mastery else SkillPath.STRENGTH_MAX
+			var open: bool = not mastery or int(v[0]) >= SkillPath.OPEN_AT
+			var row := UIUtil.hbox(6)
+			box.add_child(row)
+			var label := UIUtil.label("%s %d/%d" % ["ชำนาญ" if mastery else "เสริมพลัง", int(v[at]), cap], &"SmallLabel" if not open else &"BoldLabel")
+			label.custom_minimum_size = Vector2(200, 0)
+			label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+			row.add_child(label)
+			var room := mini(points, cap - int(v[at])) if open else 0
+			for step in PARAGON_STEPS:
+				var count := room if step == 0 else mini(int(step), room)
+				var plus := UIUtil.button("สุด" if step == 0 else "+%d" % int(step), &"PrimaryButton", Vector2(68, 52))
+				plus.name = "SkillPath_%s_%s_%s" % [line, "m" if mastery else "s", "max" if step == 0 else str(step)]
+				plus.disabled = room <= 0
+				plus.pressed.connect(func():
+					if Game.skill_path_spend(line, mastery, count) and not Game.save():
+						Game.say("อัปแต้มแล้ว แต่ยังบันทึกไม่ได้ ระบบจะลองบันทึกให้อีกครั้ง", &"warning"))
+				row.add_child(plus)
 
 
 # ---------------------------------------------------------------------------

@@ -28,7 +28,7 @@ func _ready() -> void:
 	Game.new_profile(&"warrior", "GW")
 	Game.profile.level = 100
 	Game.profile.adv = 4
-	Game.profile["paragon"] = {"level": 200, "exp": 0, "points": 0, "spent": 0, "alloc": Game.party_star_alloc(200)}
+	Game.profile["paragon"] = {"level": 200, "exp": 0, "points": 0, "spent": 0, "tree": StarTree.auto(200, "บุก")}
 	Game.profile.hp = Game.stats_now().max_hp
 	_deal()
 	await _hired_war()
@@ -50,7 +50,7 @@ func _weak_leader() -> void:
 	var at := GuildLeague.slot_start(WorldEvents.day_of(float(WorldPlayers.START_UNIX) + 20.0 * 86400.0), 0)
 	WorldPresence.clock_offset = float(at) + 60.0 - WorldPlayers.now()
 	var kept: Dictionary = Game.profile.paragon
-	Game.profile["paragon"] = {"level": 0, "exp": 0, "points": 0, "spent": 0, "alloc": Game.party_star_alloc(0)}
+	Game.profile["paragon"] = {"level": 0, "exp": 0, "points": 0, "spent": 0, "tree": StarTree.auto(0, "บุก")}
 	var g := Game.guild()
 	var place := GuildLeague.hero_place(at)
 	check(Game.hero_leads_guild(g, float(at)) and place > GuildWarData.GUILD_SIDE and GuildLeague.hero_makes_side(at), "weak leader: outside the twenty (#%d) and still in the war" % place)
@@ -225,7 +225,7 @@ func _hired_war() -> void:
 ## The hero as far along as anyone can be (★500, Game.PARAGON_MAX, the whole divine set at
 ## +10): it always ranks among its guild's strongest twenty, so it fights in the league's wars.
 func _max_out() -> void:
-	Game.profile["paragon"] = {"level": Game.PARAGON_MAX, "exp": 0, "points": 0, "spent": 0, "alloc": Game.party_star_alloc(Game.PARAGON_MAX)}
+	Game.profile["paragon"] = {"level": Game.PARAGON_MAX, "exp": 0, "points": 0, "spent": 0, "tree": StarTree.auto(Game.PARAGON_MAX, "บุก")}
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 1
 	for slot in DivineGearData.SLOTS:

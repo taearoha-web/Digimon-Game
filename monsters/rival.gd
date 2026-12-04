@@ -278,7 +278,7 @@ func area_wait(skill: Dictionary) -> float:
 
 func skill_cd(skill: Dictionary) -> float:
 	if faithful:
-		return SkillRank.cooldown(skill, skill_rank(skill)) * (1.0 - haste()) * (1.0 - float(rstats.get("cdr", 0.0)))
+		return SkillRank.cooldown(skill, skill_rank(skill)) * (1.0 - haste()) * (1.0 - float(rstats.get("cdr", 0.0))) * SkillPath.cd(_profile, skill)
 	return float(skill.cd) * lerpf(1.7, 1.05, difficulty)
 
 
@@ -699,7 +699,8 @@ func _try_skill(target: Node3D, distance: float) -> bool:
 		_usable = []
 		for skill in class_data.skills:
 			if ClassData.ai_allows(skill, _buff_kit) and ClassData.knows(skill, level, _tier(), _stars()) and (has_wings() or not bool(skill.get("requires_wings", false))):
-				_usable.append(skill)
+				# A faithful player's fully mastered line in its awakened colour (SkillPath).
+				_usable.append(SkillPath.apply(_profile, skill) if faithful else skill)
 	for skill in _usable:
 		var shape := String(skill.shape)
 		if float(cooldowns.get(skill.id, 0.0)) > 0.0 or mp < skill_mp(skill):
@@ -821,7 +822,7 @@ func _cast(skill: Dictionary, target: Node3D) -> void:
 func _resolve(skill: Dictionary, target: Node3D, aim: Vector3) -> void:
 	var color: Color = skill.color
 	# Skills hit with the same SKILL_POWER as the hero's own (and its star rank's power).
-	var mult := float(skill.get("mult", 0.0)) * HeroStats.SKILL_POWER * SkillRank.power(skill_rank(skill))
+	var mult := float(skill.get("mult", 0.0)) * HeroStats.SKILL_POWER * SkillRank.power(skill_rank(skill)) * (SkillPath.mult(_profile, skill) if faithful else 1.0)
 	var field := get_parent()
 	var shape := String(skill.shape)
 	var fx: Dictionary = skill.get("fx", {})

@@ -1769,7 +1769,7 @@ static func _profile(m: Dictionary, ascended: bool) -> Dictionary:
 	var stars := Game.party_stars(m)
 	var style := style_of(m)
 	var p := {"class": m["class"], "level": level, "attrs": {}, "equip": equip(m), "adv": JobData.adv_for(level, stars, ascended),
-		"paragon": {"level": stars, "tree": StarTree.auto(stars, style)}}
+		"paragon": {"level": stars}.merged(StarTree.auto_all(stars, style, m["class"]))}
 	p["attrs"] = StatBuild.ai_attrs(Game.STAT_POINTS_PER_LEVEL * (level - 1), m["class"], int(p.adv), p.equip, style)
 	p["skills"] = skill_ranks(StringName(m["class"]), level, stars, ascended)
 	# Its mount (mount_of): the stats count like the hero's (HeroStats.mount_bonus).
@@ -1944,7 +1944,7 @@ static func trial_odds(sheet: Dictionary, st: Dictionary, hands: float) -> Dicti
 		if float(skill.get("mult", 0.0)) <= 0.0 or not ClassData.knows(skill, level, 1 + int(sheet.adv), stars):
 			continue
 		var rank := int(ranks.get(ClassData.rank_id(skill), ranks.get(String(skill.id), 1)))
-		rates.append(float(skill.mult) * SkillRank.power(rank) / (float(skill.get("cd", 1.0)) * (1.0 - clampf(float(st.get("cdr", 0.0)), 0.0, 0.5)) + 0.9))
+		rates.append(float(skill.mult) * SkillRank.power(rank) * SkillPath.mult(sheet, skill) / (float(skill.get("cd", 1.0)) * (1.0 - clampf(float(st.get("cdr", 0.0)), 0.0, 0.5)) * SkillPath.cd(sheet, skill) + 0.9))
 	rates.sort()
 	rates.reverse()
 	for k in mini(TRIAL_SKILLS, rates.size()):

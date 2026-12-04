@@ -71,7 +71,7 @@ func _ready() -> void:
 	Game.profile["level"] = 100
 	Game.profile["adv"] = 4
 	Game.paragon().level = 300
-	Game.profile["paragon"]["alloc"] = Game.party_star_alloc(300)
+	Game.profile["paragon"]["tree"] = StarTree.auto(300, "บุก")
 	Game.profile.flags[Tutorial.FLAG] = Tutorial.DONE
 	Game.choose_pet("fire")
 	var gear_rng := RandomNumberGenerator.new()

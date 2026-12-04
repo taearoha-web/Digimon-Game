@@ -33,7 +33,7 @@ func _ready() -> void:
 	Game.new_profile(cls, "ทดสอบ")
 	Game.profile["level"] = 100
 	Game.profile["adv"] = 4
-	Game.profile["paragon"] = {"level": 200, "exp": 0, "points": 0, "spent": 0, "alloc": Game.party_star_alloc(200)}
+	Game.profile["paragon"] = {"level": 200, "exp": 0, "points": 0, "spent": 0, "tree": StarTree.auto(200, "บุก")}
 	var gear_rng := RandomNumberGenerator.new()
 	gear_rng.seed = 11
 	for slot in ItemData.SLOTS:

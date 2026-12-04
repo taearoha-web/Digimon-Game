@@ -88,7 +88,7 @@ static func make_fighter(class_id: StringName, grade: int, name: String, rng: Ra
 	var adv := JobData.adv_for_level(LEVEL)
 	var attrs := StatBuild.ai_attrs(Game.STAT_POINTS_PER_LEVEL * (LEVEL - 1), class_id, adv, equip, style)
 	var profile := {"class": String(class_id), "level": LEVEL, "attrs": attrs, "equip": equip, "adv": adv,
-			"paragon": {"level": STARS, "tree": StarTree.auto(STARS, style)}}
+			"paragon": {"level": STARS}.merged(StarTree.auto_all(STARS, style, class_id))}
 	var ride := hired_mount(class_id, grade)
 	profile["mounts"] = {String(ride.id): int(ride.level)}
 	profile["mount"] = String(ride.id)
@@ -123,7 +123,7 @@ static func tank_build(info: Dictionary) -> Dictionary:
 	profile["attrs"] = StatBuild.ai_attrs(total, profile["class"], int(profile.get("adv", 0)), profile.get("equip", {}), "ถึก")
 	var para: Dictionary = profile.get("paragon", {})
 	if not para.is_empty():
-		para["tree"] = StarTree.auto(int(para.get("level", 0)), "ถึก")
+		para.merge(StarTree.auto_all(int(para.get("level", 0)), "ถึก", profile["class"]), true)
 		para.erase("alloc")
 		para.erase("special")
 	out["power"] = power_of(HeroStats.compute(profile))

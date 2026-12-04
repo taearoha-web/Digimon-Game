@@ -75,7 +75,7 @@ func _hero(for_slot: int, cls: StringName, hero_name: String, level: int, stars:
 	Game.new_profile(cls, hero_name, FaceKit.default_look())
 	Game.profile.level = level
 	if stars > 0:
-		Game.profile["paragon"] = {"level": stars, "exp": 0, "points": 0, "spent": 0, "alloc": Game.party_star_alloc(stars)}
+		Game.profile["paragon"] = {"level": stars, "exp": 0, "points": 0, "spent": 0, "tree": StarTree.auto(stars, "บุก")}
 	Game.profile.hp = Game.stats_now().max_hp
 
 

@@ -61,7 +61,7 @@ func _hero(cls: StringName, hero_name: String, stars: int, adv: int) -> void:
 	Game.new_profile(cls, hero_name)
 	Game.profile.level = 100
 	Game.profile.adv = adv
-	Game.profile["paragon"] = {"level": stars, "exp": 0, "points": 0, "spent": 0, "alloc": Game.party_star_alloc(stars)}
+	Game.profile["paragon"] = {"level": stars, "exp": 0, "points": 0, "spent": 0, "tree": StarTree.auto(stars, "บุก")}
 	Game.profile.hp = Game.stats_now().max_hp
 
 

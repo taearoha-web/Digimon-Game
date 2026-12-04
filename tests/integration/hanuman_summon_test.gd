@@ -88,7 +88,7 @@ func _profile() -> void:
 	Game.new_profile(MT, "หนุมาน QA", FaceKit.default_look())
 	Game.profile.level = 100
 	Game.profile.adv = 5
-	Game.profile["paragon"] = {"level": 300, "exp": 0, "points": 0, "spent": 0, "alloc": Game.party_star_alloc(300)}
+	Game.profile["paragon"] = {"level": 300, "exp": 0, "points": 0, "spent": 0, "tree": StarTree.auto(300, "บุก")}
 	Game.profile.equip["wings"] = StarWingData.item("muaythai", Game.rng)
 	Game.profile.mp = 100000
 	Game.current_zone = &"meadow"

@@ -104,7 +104,7 @@ func _hero() -> void:
 	Game.new_profile(&"warrior", "Party QA")
 	Game.profile.level = 100
 	Game.profile.adv = 4
-	Game.profile["paragon"] = {"level": 300, "exp": 0, "points": 0, "spent": 0, "alloc": Game.party_star_alloc(300)}
+	Game.profile["paragon"] = {"level": 300, "exp": 0, "points": 0, "spent": 0, "tree": StarTree.auto(300, "บุก")}
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 1
 	for slot in DivineGearData.SLOTS:

@@ -11,7 +11,7 @@ extends RefCounted
 ## ({node id: points}); the whole tree is given back for gold (reset_cost).
 
 const PATHS := ["เส้นทางนักรบ", "เส้นทางผู้พิทักษ์", "เส้นทางปรมาจารย์"]
-const PATH_NOTES := ["โจมตี คริติคอล เจาะเกราะ", "HP ป้องกัน ลดความเสียหาย ดูดเลือด", "คูลดาวน์ ความเร็วสกิล MP ดาเมจคริติคอล"]
+const PATH_NOTES := ["โจมตี คริติคอล เจาะเกราะ", "HP ป้องกัน ลดความเสียหาย ดูดเลือด", "คูลดาวน์ ความเร็วสกิล คริติคอล"]
 const OPEN_AT := 10
 const RANKS := 5
 
@@ -26,22 +26,22 @@ const NODES := {
 	"a6": [0, 4, "พลังทำลาย", "atk", 0.0025, 40],
 	"a7": [0, 4, "สายตาเหยี่ยว", "crit", 0.0015, 40],
 	"a8": [0, 5, "ผู้พิฆาต", "atk", 0.005, 20],
-	"d1": [1, 1, "พลังชีวิต", "hp", 0.012, 40],
-	"d2": [1, 2, "พลังป้องกัน", "def", 0.0075, 40],
+	"d1": [1, 1, "พลังชีวิต", "hp", 0.01, 40],
+	"d2": [1, 2, "พลังป้องกัน", "def", 0.006, 40],
 	"d3": [1, 2, "หลบหลีก", "dodge", 0.0015, 40],
 	"d4": [1, 3, "ลดความเสียหาย", "guard", 0.0015, 40],
 	"d5": [1, 3, "ดูดเลือด", "leech", 0.0005, 40],
-	"d6": [1, 4, "กายเหล็ก", "hp", 0.008, 40],
+	"d6": [1, 4, "กายเหล็ก", "hp", 0.006, 40],
 	"d7": [1, 4, "เกราะหนา", "def", 0.005, 40],
 	"d8": [1, 5, "ผู้ไม่มีวันล้ม", "guard", 0.002, 20],
-	"m1": [2, 1, "ลดคูลดาวน์", "cdr", 0.001, 40],
-	"m2": [2, 2, "พลังมานา", "mp", 0.01, 40],
-	"m3": [2, 2, "เร่งจังหวะ", "haste", 0.0015, 40],
-	"m4": [2, 3, "คูลดาวน์ขั้นสูง", "cdr", 0.001, 40],
-	"m5": [2, 3, "จุดอ่อน", "cdmg", 0.004, 40],
-	"m6": [2, 4, "พลังแฝง", "atk", 0.002, 40],
+	"m1": [2, 1, "ลดคูลดาวน์", "cdr", 0.002, 40],
+	"m2": [2, 2, "จังหวะแม่นยำ", "crit", 0.002, 40],
+	"m3": [2, 2, "เร่งจังหวะ", "haste", 0.002, 40],
+	"m4": [2, 3, "คูลดาวน์ขั้นสูง", "cdr", 0.0015, 40],
+	"m5": [2, 3, "จุดอ่อน", "cdmg", 0.006, 40],
+	"m6": [2, 4, "พลังแฝง", "atk", 0.0045, 40],
 	"m7": [2, 4, "ฟื้นพลัง", "leech", 0.0005, 40],
-	"m8": [2, 5, "ปรมาจารย์", "cdr", 0.002, 20],
+	"m8": [2, 5, "ปรมาจารย์", "cdr", 0.003, 20],
 }
 const SHARE_NAMES := {"atk": "พลังโจมตี", "def": "พลังป้องกัน", "hp": "HP สูงสุด", "mp": "MP สูงสุด", "crit": "คริติคอล",
 	"haste": "ความเร็วสกิล", "dodge": "หลบหลีก", "cdmg": "ดาเมจคริติคอล", "pierce": "เจาะเกราะ", "guard": "ลดความเสียหาย",
@@ -111,14 +111,14 @@ static func spend(tree: Dictionary, id: String, count: int, free: int) -> int:
 
 ## A rule-abiding tree (repair): points over a node's max, on a closed node, or past what
 ## `stars` earned come off, the highest ranks first. Idempotent.
-static func repair(raw: Variant, stars: int) -> Dictionary:
+static func repair(raw: Variant, stars: int, reserved := 0) -> Dictionary:
 	var tree := clean(raw)
 	# Closed nodes, from rank 2 up (a node closed by a lower rank's loss goes too).
 	for rank in range(2, RANKS + 1):
 		for id in NODES:
 			if int(NODES[id][1]) == rank and not is_open(tree, id):
 				tree[id] = 0
-	var over := spent_of(tree) - earned(stars)
+	var over := spent_of(tree) - maxi(0, earned(stars) - reserved)
 	for rank in range(RANKS, 0, -1):
 		for id in NODES:
 			if over <= 0:
@@ -167,16 +167,34 @@ static func node_text(id: String) -> String:
 ## Inside a path, rank by rank, each rank's nodes in the listed order, each to its max.
 const STYLE_PATHS := {
 	"บุก": [["a1", "a2", "a3", "a5", "a4", "a6", "a7", "a8"], ["d1", "d2", "d4", "d3", "d5", "d6", "d7", "d8"], ["m1", "m3", "m2", "m5", "m4", "m6", "m7", "m8"]],
-	"ถึก": [["d1", "d2", "d4", "d3", "d5", "d6", "d7", "d8"], ["a1", "a2", "a3", "a5", "a4", "a6", "a7", "a8"], ["m1", "m3", "m2", "m4", "m5", "m6", "m7", "m8"]],
+	"ถึก": [["d1", "d2", "d4", "d3", "d5", "d6", "d7", "d8"], ["a1", "a2", "a3", "a5", "a4", "a6", "a7", "a8"], ["m1", "m3", "m2", "m5", "m4", "m6", "m7", "m8"]],
 	"คริ": [["a1", "a2", "a3", "a4", "a5", "a7", "a6", "a8"], ["m1", "m3", "m2", "m5", "m4", "m6", "m7", "m8"], ["d1", "d2", "d3", "d4", "d5", "d6", "d7", "d8"]],
-	"ชำนาญ": [["m1", "m3", "m2", "m4", "m5", "m6", "m7", "m8"], ["a1", "a2", "a3", "a5", "a4", "a6", "a7", "a8"], ["d1", "d2", "d4", "d3", "d5", "d6", "d7", "d8"]],
+	"ชำนาญ": [["m1", "m3", "m2", "m5", "m4", "m6", "m7", "m8"], ["a1", "a2", "a3", "a5", "a4", "a6", "a7", "a8"], ["d1", "d2", "d4", "d3", "d5", "d6", "d7", "d8"]],
 }
 
 
-## The tree a player of `style` has at ★`stars` (every point spent). Deterministic.
-static func auto(stars: int, style: String) -> Dictionary:
-	var tree := clean({})
+## The tree and skill path a player of `style` and class `cls` has at ★`stars`: the
+## skill style (ชำนาญ) grows its SKILL_STYLE_LINES strongest skills first (strength then
+## mastery, SkillPath), the rest of the points go down its paths (auto). Every point
+## spent, deterministic: {"tree": {...}, "skills": {...}}.
+const SKILL_STYLE_LINES := 4
+
+
+static func auto_all(stars: int, style: String, cls: Variant) -> Dictionary:
+	var skills := {}
 	var free := earned(stars)
+	if style == "ชำนาญ":
+		for line in SkillPath.favourite_lines(cls, SKILL_STYLE_LINES):
+			free -= SkillPath.spend(skills, cls, String(line), false, SkillPath.STRENGTH_MAX, free)
+			free -= SkillPath.spend(skills, cls, String(line), true, SkillPath.MASTERY_MAX, free)
+	return {"tree": auto(stars, style, earned(stars) - free), "skills": skills}
+
+
+## The tree a player of `style` has at ★`stars` (every point spent, less `reserved`
+## for its skill path). Deterministic.
+static func auto(stars: int, style: String, reserved := 0) -> Dictionary:
+	var tree := clean({})
+	var free := maxi(0, earned(stars) - reserved)
 	for path in STYLE_PATHS.get(style, STYLE_PATHS["บุก"]):
 		for id in path:
 			free -= spend(tree, String(id), int(NODES[id][5]), free)

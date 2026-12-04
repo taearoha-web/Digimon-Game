@@ -1059,24 +1059,27 @@ func _paragon() -> void:
 	var atk0: float = Game.stats_now().atk
 	var hp0: int = Game.stats_now().max_hp
 	Game.add_exp(need * 4)
-	check(int(Game.paragon().level) >= 3 and int(Game.paragon().points) >= 3, "EXP after Lv.100 gives paragon levels (%d)" % int(Game.paragon().level))
+	check(int(Game.paragon().level) >= 3 and Game.tree_points() == int(Game.paragon().level), "EXP after Lv.100 gives paragon levels, a tree point each (%d)" % int(Game.paragon().level))
 	check(Game.exp_ratio() >= 0.0 and Game.exp_ratio() < 1.0, "the EXP bar follows paragon EXP")
-	check(Game.paragon_spend("atk") and Game.paragon_spend("atk") and Game.paragon_spend("hp"), "points can be spent")
-	check(float(Game.stats_now().atk) > atk0 and int(Game.stats_now().max_hp) > hp0, "paragon points raise attack and HP")
-	var cap: int = Game.PARAGON_STATS["crit"][2]
-	Game.paragon()["points"] = cap + 5
+	check(Game.tree_spend("a1") and Game.tree_spend("a1") and Game.tree_spend("d1"), "tree points can be spent")
+	check(float(Game.stats_now().atk) > atk0 and int(Game.stats_now().max_hp) > hp0, "tree points raise attack and HP")
+	check(not Game.tree_spend("a2"), "a closed node is refused")
+	var cap: int = StarTree.NODES["m1"][5]
+	var spent0 := StarTree.spent_of(Game.paragon().tree)
+	Game.paragon()["level"] = spent0 + cap + 5
 	var bought := 0
 	for i in cap + 5:
-		if Game.paragon_spend("crit"):
+		if Game.tree_spend("m1"):
 			bought += 1
-	check(bought == cap, "a stat stops at its cap (%d)" % bought)
-	Game.paragon()["points"] = 7
-	var haste0 := int(Game.paragon().alloc.haste)
-	check(Game.paragon_spend("haste", 5) and int(Game.paragon().alloc.haste) == haste0 + 5 and int(Game.paragon().points) == 2, "several points can be spent at once")
-	check(Game.paragon_spend("haste", 10) and int(Game.paragon().points) == 0 and int(Game.paragon().alloc.haste) == haste0 + 7, "a big step spends only the points left")
-	check(not Game.paragon_spend("haste", 1) and not Game.paragon_spend("atk", 0), "nothing to spend is refused")
+	check(bought == cap and Game.tree_points() == 5, "a node stops at its max (%d)" % bought)
+	Game.paragon()["level"] = StarTree.spent_of(Game.paragon().tree) + 7
+	var haste0 := int(Game.paragon().tree.m3)
+	check(Game.tree_spend("m3", 5) and int(Game.paragon().tree.m3) == haste0 + 5 and Game.tree_points() == 2, "several points can be spent at once")
+	check(Game.tree_spend("m3", 10) and Game.tree_points() == 0 and int(Game.paragon().tree.m3) == haste0 + 7, "a big step spends only the points left")
+	check(not Game.tree_spend("m3", 1) and not Game.tree_spend("a1", 0), "nothing to spend is refused")
 	Game.profile["gold"] = 10000000
-	check(Game.paragon_reset() and int(Game.paragon().spent) == 0 and int(Game.paragon().alloc.atk) == 0, "points can be reset for gold")
+	var reset_cost := Game.tree_reset_cost()
+	check(Game.tree_reset() and StarTree.spent_of(Game.paragon().tree) == 0 and int(Game.paragon().tree.a1) == 0 and int(Game.profile.gold) == 10000000 - reset_cost, "points can be reset for gold (%d)" % reset_cost)
 	Game.paragon()["level"] = Game.PARAGON_MAX - 1
 	Game.paragon()["exp"] = 0
 	Game.add_exp(Game.paragon_need() + 100)

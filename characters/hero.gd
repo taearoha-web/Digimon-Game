@@ -1179,7 +1179,8 @@ func _basic_attack() -> void:
 
 
 func rank_mult(skill: Dictionary) -> float:
-	return SkillRank.power(Game.effective_rank(skill))
+	# The skill path's strength and awakening (SkillPath) on top of the star rank.
+	return SkillRank.power(Game.effective_rank(skill)) * SkillPath.mult(Game.profile, skill)
 
 
 func mp_cost(skill: Dictionary) -> int:
@@ -1187,7 +1188,7 @@ func mp_cost(skill: Dictionary) -> int:
 
 
 func cooldown_of(skill: Dictionary) -> float:
-	return SkillRank.cooldown(skill, Game.effective_rank(skill)) * (1.0 - _haste()) * (1.0 - float(stats.get("cdr", 0.0)))
+	return SkillRank.cooldown(skill, Game.effective_rank(skill)) * (1.0 - _haste()) * (1.0 - float(stats.get("cdr", 0.0))) * SkillPath.cd(Game.profile, skill)
 
 
 ## Share of time DEX cuts from cooldowns, wind-ups and the basic attack interval.

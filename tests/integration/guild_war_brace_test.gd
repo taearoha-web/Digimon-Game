@@ -22,7 +22,7 @@ func _ready() -> void:
 	Game.new_profile(&"warrior", "Brace QA")
 	Game.profile.level = 100
 	Game.profile.adv = 4
-	Game.profile["paragon"] = {"level": 200, "exp": 0, "points": 0, "spent": 0, "alloc": Game.party_star_alloc(200)}
+	Game.profile["paragon"] = {"level": 200, "exp": 0, "points": 0, "spent": 0, "tree": StarTree.auto(200, "บุก")}
 	Game.profile.hp = Game.stats_now().max_hp
 	check(ClassData.is_buff_skill(ClassData.find_skill(&"defender", "unbreakable")), "a heal that also buffs counts as a buff skill")
 	check(ClassData.is_signature(ClassData.find_skill(&"defender", "brace")), "เบ่งเลือด is the Defender's signature")

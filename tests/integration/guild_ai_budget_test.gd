@@ -45,7 +45,7 @@ func _ready() -> void:
 	Game.new_profile(&"warrior", "Budget QA")
 	Game.profile.level = 100
 	Game.profile.adv = 4
-	Game.profile["paragon"] = {"level": 200, "exp": 0, "points": 0, "spent": 0, "alloc": Game.party_star_alloc(200)}
+	Game.profile["paragon"] = {"level": 200, "exp": 0, "points": 0, "spent": 0, "tree": StarTree.auto(200, "บุก")}
 	Game.profile.hp = Game.stats_now().max_hp
 	check(GuildFighter.think_cap(80) == 23, "the cap for 80 fighters is a quarter and three (%d)" % GuildFighter.think_cap(80))
 	var rng := RandomNumberGenerator.new()
