@@ -34,9 +34,12 @@ func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
 	Game.set_process(false)
 	GameSettings.load_settings()
-	# 14:45 Thai on day 20: clear of every league round and its run-up (the day's last round
-	# moved to 20:30, so the old 18:45 came within its build-up and changed who was online).
-	WorldPresence.clock_offset = float(WorldPlayers.START_UNIX) + 20.0 * 86400.0 - 4.0 * 3600.0 - WorldPlayers.now()
+	# 04:00 Thai on day 21 (the world opens 08:00 Thai): clear of every league round and its
+	# run-up (the day's last round moved to 20:30, so an 18:45 came within its build-up and
+	# changed who was online), on a day neither guild of the war holds the castle
+	# (GuildLeague.start_holder: Titan's from the world of 5 Dec), so both storm it.
+	WorldPresence.clock_offset = float(WorldPlayers.START_UNIX) + 21.0 * 86400.0 - 4.0 * 3600.0 - WorldPlayers.now()
+	check(not [WorldPlayers.ALPHA, WorldPlayers.NEVERDIE].has(GuildLeague.start_holder(WorldPresence.clock())), "neither guild of the war holds the castle (%d)" % GuildLeague.start_holder(WorldPresence.clock()))
 	_make_characters()
 	_save_and_fallbacks()
 	await _guild_screen()

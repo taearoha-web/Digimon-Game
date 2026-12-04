@@ -521,8 +521,12 @@ func _sim_shares(exp_box: Dictionary, gear_box: Dictionary, jewel_box: Dictionar
 		var wz := WorldPlayers.work_at(i, float(gear_box.t1))
 		var sh := WorldGear.santa_shares(i, sim, wa, wz)
 		check(absf(float(sh[1]) - m * float(c[1])) < 0.02 * float(c[1]), "the forge sim, %s: its item finds x N in that hour (%s)" % [how, sh])
-		var half := WorldGear.santa_shares(i, sim, wa - (wz - wa), wz)
-		check(absf(float(half[1]) - (1.0 + (m - 1.0) * 0.5) * float(c[1])) < 0.05 * float(c[1]), "%s, half a stretch boosted: half the extra (%s)" % [how, half])
+		# Twice the hour's work, the hour last (never reaching back past its first minute in
+		# the world: a box early in its play has less before it).
+		var w0 := maxf(wa - (wz - wa), WorldPlayers.work_at(i, WorldPlayers.joined_at(i)))
+		var f := (wz - wa) / (wz - w0)
+		var half := WorldGear.santa_shares(i, sim, w0, wz)
+		check(absf(float(half[1]) - (1.0 + (m - 1.0) * f) * float(c[1])) < 0.05 * float(c[1]), "%s, %.0f%% of a stretch boosted: that share of the extra (%s)" % [how, 100.0 * f, half])
 		var before := WorldGear.santa_shares(i, sim, wa - 50.0, wa - 1.0)
 		check(before == c or float(before[1]) == float(c[1]), "%s, before the hour nothing is boosted by a box (%s)" % [how, before])
 	if not jewel_box.is_empty():

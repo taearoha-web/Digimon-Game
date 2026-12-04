@@ -8,6 +8,7 @@ extends Node3D
 ## the online duel's proxy takes its punches as pvp_hit; budget and cleanup hold.
 ##   godot --headless --path . res://tests/integration/thotsakan_form_test.tscn
 const MT := &"muaythai"
+const TestHero := preload("res://tests/integration/test_hero.gd")
 var checks := 0
 var failures := 0
 var sim := 0.0
@@ -58,6 +59,8 @@ func profile(stars := 300) -> void:
 		Game.profile.equip[slot] = StarProgression.item(MT, 200, slot, Game.rng)
 	Game.profile.hp = 10000000
 	Game.profile.mp = 10000000
+	# The books its level reaches read, their and its gear's stat needs met (SkillBook).
+	TestHero.ready_skills()
 
 
 func god() -> Dictionary:

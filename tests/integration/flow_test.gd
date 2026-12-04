@@ -1320,6 +1320,8 @@ func _timer_bars() -> void:
 	check(status[1].name == "Blessing" and bool(status[1].ally) and float(status[1].total) == 30.0, "ally buff is marked and keeps its full duration")
 	Game.profile["level"] = 100
 	Game.profile["adv"] = 4
+	# The books its level reaches read, their and its gear's stat needs met (SkillBook).
+	TestHero.ready_skills()
 	Game.fill_loadout()
 	Game.profile.mp = 99999
 	Game.equip_skill("recall_wolverine", 0)
@@ -1375,6 +1377,8 @@ func _team_buffs() -> void:
 	# Lv.60: Holy Valor's line has not evolved yet (Drastic Spirit at Lv.70).
 	Game.profile["level"] = 60
 	Game.profile["adv"] = 3
+	# The books its level reaches read, their and its gear's stat needs met (SkillBook).
+	TestHero.ready_skills()
 	Game.fill_loadout()
 	Game.profile.mp = 99999
 	var buddy: Companion = zone.companions[0]

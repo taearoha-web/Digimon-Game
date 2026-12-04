@@ -261,8 +261,10 @@ func _check_ai(cls: StringName) -> void:
 		for skill in known:
 			if ClassData.is_buff_skill(skill):
 				check(ClassData.ai_allows(skill, kit) == kit.has(String(skill.skill_line)), "%s Lv.%d: buff %s allowed by its line" % [cls, level, skill.id])
+		# (Passives rank by use too, each under its own id: SkillBook.USES.)
 		var ranks := WorldPlayers.skill_ranks(cls, level, 0)
-		check(ranks.keys().all(func(id): return ClassData.is_line(cls, String(id)) or ClassData.find_skill(cls, String(id)).has("star")), "%s Lv.%d: world players rank lines %s" % [cls, level, ranks.keys()])
+		var passive_ids := ClassData.passives(cls).map(func(s): return String(s.id))
+		check(ranks.keys().all(func(id): return ClassData.is_line(cls, String(id)) or ClassData.find_skill(cls, String(id)).has("star") or passive_ids.has(String(id))), "%s Lv.%d: world players rank lines (and passives) %s" % [cls, level, ranks.keys()])
 	# A rival past line 1's first evolution casts the evolved stage, not the first one.
 	var first: Dictionary = ClassData.find_skill(cls, ClassData.line_ids(cls)[0])
 	var later := int(first.next_level) + 10
@@ -430,6 +432,8 @@ func _check_screens() -> void:
 	Game.new_profile(&"warrior", "Lines QA", FaceKit.default_look())
 	Game.profile.level = 70
 	Game.profile.adv = JobData.adv_for_level(70)
+	# The books its level reaches read, their and its gear's stat needs met (SkillBook).
+	TestHero.ready_skills()
 	Game.profile.skill_points = 12
 	Game.profile.gold = 1000000
 	Game.fill_loadout()
