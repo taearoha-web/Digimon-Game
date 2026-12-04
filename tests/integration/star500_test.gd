@@ -256,13 +256,17 @@ func _ai() -> void:
 	check(StatBuild.style_for_class("defender") == "ถึก" and StatBuild.style_for_class("priest") == "ชำนาญ" and StatBuild.style_for_class("bard") == "ชำนาญ" and StatBuild.style_for_class("summoner") == "ชำนาญ" and StatBuild.style_for_class("mage") == "บุก", "a companion's style by its role")
 	var m := {"class": "mage", "name": "Star500 AI", "level": 100, "stars": 360, "frac": 0.0, "divine_frac": 0.0}
 	var sheet := WorldPlayers.profile(m)
-	check(sheet.paragon.tree == StarTree.auto(360, WorldPlayers.style_of(m)) and not sheet.paragon.has("alloc") and not sheet.paragon.has("special"), "a world player's sheet spends its tree by its style (%s)" % WorldPlayers.style_of(m))
+	var plan := StarTree.auto_all(360, WorldPlayers.style_of(m), "mage")
+	check(sheet.paragon.tree == plan.tree and sheet.paragon.skills == plan.skills and not sheet.paragon.has("alloc") and not sheet.paragon.has("special"), "a world player's sheet spends its tree by its style (%s)" % WorldPlayers.style_of(m))
+	check(StarTree.spent_of(sheet.paragon.tree) + SkillPath.spent_of(sheet.paragon.skills) == 360, "every one of its 360 points")
 	var own := HeroStats.extra_shares(sheet)
 	check(is_equal_approx(float(HeroStats.compute(sheet).pierce), float(own.get("pierce", 0.0))) and is_equal_approx(float(own.get("pierce", 0.0)), float(StarTree.bonus_of(sheet.paragon.tree).get("pierce", 0.0)) + float(StatBuild.bonus(sheet).get("pierce", 0.0))), "and it counts in its stats")
 	var party := Game.party_profile({"class": "defender", "name": "Star500 Mate", "level": 100, "stars": 320})
-	check(party.paragon.tree == StarTree.auto(320, "ถึก") and int(party.paragon.tree.d4) == 40 and float(HeroStats.compute(party).guard) >= 0.10, "a companion's sheet spends its tree by role (guard %.3f)" % float(HeroStats.compute(party).guard))
+	check(party.paragon.tree == StarTree.auto_all(320, "ถึก", "defender").tree and party.paragon.tree == StarTree.auto(320, "ถึก") and int(party.paragon.tree.d4) == 40 and float(HeroStats.compute(party).guard) >= 0.10, "a companion's sheet spends its tree by role (guard %.3f)" % float(HeroStats.compute(party).guard))
 	var healer := Game.party_profile({"class": "priest", "name": "Star500 Heal", "level": 100, "stars": 360})
-	check(healer.paragon.tree == StarTree.auto(360, "ชำนาญ") and int(healer.paragon.tree.m1) == 40, "a healer companion: the master's path (cooldowns)")
+	var heal_plan := StarTree.auto_all(360, "ชำนาญ", "priest")
+	check(healer.paragon.tree == heal_plan.tree and healer.paragon.skills == heal_plan.skills and int(healer.paragon.tree.m1) == 40, "a healer companion: the master's path (cooldowns) (%s)" % str(healer.paragon.tree))
+	check(StarTree.spent_of(healer.paragon.tree) + SkillPath.spent_of(healer.paragon.skills) == 360, "its skill path and tree share its 360 points")
 	check(StatBuild.total_spent(party) == Game.STAT_POINTS_PER_LEVEL * 99, "a companion's stat points are all spent (%d)" % StatBuild.total_spent(party))
 	# The pace model: endless play reaches ★500, past ★300 the stars take longer.
 	var steps := WorldPlayers._steps()
@@ -273,7 +277,7 @@ func _ai() -> void:
 	var to500 := steps[Game.MAX_LEVEL - 1 + 500] - steps[Game.MAX_LEVEL - 1 + 300]
 	check(to500 > to300 * 1.5, "★300 -> ★500 takes longer than ★0 -> ★300 (%.0f vs %.0f probe minutes)" % [to500, to300])
 	var tanky := GuildWarData.tank_build({"profile": WorldPlayers.profile({"class": "lancer", "name": "Star500 Tank", "level": 100, "stars": 340, "frac": 0.0, "divine_frac": 0.0})})
-	check(tanky.profile.paragon.tree == StarTree.auto(340, "ถึก") and int(tanky.profile.paragon.tree.d4) == 40, "a guild leader's tank build: the guardian's path first")
+	check(tanky.profile.paragon.tree == StarTree.auto_all(340, "ถึก", "lancer").tree and int(tanky.profile.paragon.tree.d4) == 40, "a guild leader's tank build: the guardian's path first")
 
 
 func _saves() -> void:

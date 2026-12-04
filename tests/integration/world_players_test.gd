@@ -201,11 +201,8 @@ func _progress() -> void:
 		var legend_sheet := god_sheet.duplicate(true)
 		legend_sheet["adv"] = JobData.LEGEND_ADV
 		check(float(HeroStats.compute(god_sheet).atk) > float(HeroStats.compute(legend_sheet).atk), "%s: the God step's bonuses count in its stats" % e.name)
-		var spent := 0
-		for key in top.paragon.alloc:
-			spent += int(top.paragon.alloc[key])
-		var special := Game.special_spent_of(top.paragon.get("special", {}))
-		check(int(top.paragon.level) == Game.PARAGON_MAX and spent == Game.PARAGON_BASE_MAX and special == Game.PARAGON_MAX - Game.PARAGON_BASE_MAX, "%s: all its ★500 points are spent (%d + %d special)" % [e.name, spent, special])
+		var spent := StarTree.spent_of(top.paragon.tree)
+		check(int(top.paragon.level) == Game.PARAGON_MAX and spent == StarTree.earned(Game.PARAGON_MAX) and StarTree.repair(top.paragon.tree, Game.PARAGON_MAX) == StarTree.clean(top.paragon.tree), "%s: all its ★500 tree points are spent, legally (%d)" % [e.name, spent])
 		var early := WorldPlayers.state(i, start + 0.25 * day)
 		check(vet or int(early.level) < 100, "%s: no Lv.100 in the first six hours (%d)" % [e.name, int(early.level)])
 		# Hours a week: world_town_test checks every style, stall keepers and newcomers too.

@@ -24,6 +24,17 @@ func _level_to(level: int) -> void:
 		guard += 1
 
 
+## Wears `piece` from the bag the way a player does: the stat points its need asks
+## (StatBuild.need) spent first, as far as the free points go.
+func _wear(piece: Dictionary) -> void:
+	var short := StatBuild.short_of(Game.profile, piece)
+	if short > 0:
+		var n := StatBuild.need(piece, Game.profile["class"], Game.adv())
+		Game.spend_point(String(n.stat), mini(short, int(Game.profile.points)))
+	if not Game.equip_from_bag(Game.profile.inv.find(piece)):
+		_fail("%s: %s not worn (%s)" % [Game.profile["class"], ItemData.name_of(piece), Game.equip_problem(piece)])
+
+
 func _stars_to(stars: int) -> void:
 	var guard := 0
 	while int(Game.paragon().level) < stars and guard < 600:
@@ -83,7 +94,7 @@ func _build(cls: StringName, slot: int) -> void:
 	var wings := DragonGearData.wings(cls, rng)
 	for piece in [w, wings]:
 		if Game.add_item(piece):
-			Game.equip_from_bag(Game.profile.inv.find(piece))
+			_wear(piece)
 	Game.add_item(ItemData.jewel("purple", 999))
 	Game.add_item(ItemData.jewel("pink", 999))
 	Game.add_item(ItemData.jewel("chaos", 999))

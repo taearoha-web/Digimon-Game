@@ -80,6 +80,17 @@ func _level_to(level: int) -> void:
 		guard += 1
 
 
+## Wears `piece` from the bag the way a player does: the stat points its need asks
+## (StatBuild.need) spent first, as far as the free points go.
+func _wear(piece: Dictionary) -> void:
+	var short := StatBuild.short_of(Game.profile, piece)
+	if short > 0:
+		var n := StatBuild.need(piece, Game.profile["class"], Game.adv())
+		Game.spend_point(String(n.stat), mini(short, int(Game.profile.points)))
+	if not Game.equip_from_bag(Game.profile.inv.find(piece)):
+		_fail("%s: %s not worn (%s)" % [Game.profile["class"], ItemData.name_of(piece), Game.equip_problem(piece)])
+
+
 func _stars_to(stars: int) -> void:
 	var guard := 0
 	while int(Game.paragon().level) < stars and guard < 600:
@@ -153,7 +164,7 @@ func _build_line(cls: StringName) -> void:
 	for slot in ["weapon", "armor", "helm", "boots", "ring", "amulet"]:
 		var piece := ItemData.generate(int(Game.profile.level), cls, rng, 3, slot)
 		if Game.add_item(piece):
-			Game.equip_from_bag(Game.profile.inv.find(piece))
+			_wear(piece)
 	var wings := ItemData.wings(rng, String(cls), 2)
 	wings["level"] = mini(int(wings.level), int(Game.profile.level))
 	if Game.add_item(wings):
@@ -231,7 +242,7 @@ func _build_line(cls: StringName) -> void:
 	for key in ["weapon", "armor", "helm", "boots", "ring", "amulet"]:
 		var star := StarProgression.item(cls, 100, key, rng)
 		if not star.is_empty() and Game.add_item(star):
-			Game.equip_from_bag(Game.profile.inv.find(star))
+			_wear(star)
 	var star_wings := StarWingData.item(String(cls), rng, 4)
 	if Game.add_item(star_wings):
 		Game.equip_from_bag(Game.profile.inv.find(star_wings))

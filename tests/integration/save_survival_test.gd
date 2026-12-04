@@ -84,6 +84,8 @@ func _rich_hero(s: int, cls: StringName, hero_name: String, g: int) -> Dictionar
 	Game.add_exp(HeroStats.exp_to_next(1) * 2)
 	Game.profile.level = 100
 	Game.profile.exp = 0
+	# The stat points of every level up to Lv.100 (StatBuild: the gear asks for them).
+	Game.profile.points = Game.STAT_POINTS_PER_LEVEL * 99 - StatBuild.total_spent(Game.profile)
 	var para := Game.paragon()
 	para["level"] = 299
 	para["points"] = 299
@@ -107,6 +109,9 @@ func _rich_hero(s: int, cls: StringName, hero_name: String, g: int) -> Dictionar
 		var piece := DivineGearData.item(String(cls), slot, rng)
 		piece["plus"] = 10
 		Game.profile.equip[slot] = piece
+	# The worn set's stat needs met (the character page's StatFillGear button).
+	Game.attr_fill_for_gear()
+	check(StatBuild.missing_for(Game.profile).is_empty(), "%s meets its divine set's stat needs (%s)" % [hero_name, str(StatBuild.missing_for(Game.profile))])
 	# Guild, league rounds (the online guild-war party records the same way) and coins.
 	Game.join_guild(g)
 	var w := LegendWings.FROM_WEEK + 3
@@ -160,7 +165,11 @@ func _rich_hero(s: int, cls: StringName, hero_name: String, g: int) -> Dictionar
 	for wanted in [charm, fang]:
 		var at: int = Game.profile.inv.find(wanted)
 		if at >= 0:
-			Game.equip_from_bag(at)
+			# Its stat need first, as a player would (StatBuild.need).
+			var short := StatBuild.short_of(Game.profile, wanted)
+			if short > 0:
+				Game.spend_point(String(StatBuild.need(wanted, Game.profile["class"], Game.adv()).stat), short)
+			check(Game.equip_from_bag(at), "%s wears %s (%s)" % [hero_name, ItemData.name_of(wanted), Game.equip_problem(wanted)])
 	# Chapter 2: the quests done, the landmarks seen, the finale's title and aura.
 	for id in StoryChapter2.ORDER:
 		Game.set_quest(id, "done", 3)
