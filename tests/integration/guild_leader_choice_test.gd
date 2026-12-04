@@ -350,7 +350,7 @@ func _war_ally_leader() -> void:
 	var attr_sum := 0
 	for key in lead._profile.attrs:
 		attr_sum += int(lead._profile.attrs[key])
-	check(int(lead._profile.attrs.vit) >= attr_sum * 0.7, "ally leader: VIT-heavy (vit %d of %d)" % [int(lead._profile.attrs.vit), attr_sum])
+	check(int(lead._profile.attrs.vit) >= attr_sum * 0.6, "ally leader: VIT-heavy, the ถึก style (vit %d of %d)" % [int(lead._profile.attrs.vit), attr_sum])
 	var base := HeroStats.compute(lead._profile)
 	check(lead.max_hp == int(base.max_hp), "ally leader: no bonus on top of its sheet")
 	check(m.leader_of(GuildFighter.TEAM_ALLY) == lead and m.commanders[0].leader() == lead and not m.hero_leads(), "ally leader: our commander's leader")

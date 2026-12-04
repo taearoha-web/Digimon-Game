@@ -54,7 +54,15 @@ func _god(cls: StringName, stars: int) -> void:
 	Game.new_profile(cls, "เทวาลัยQA")
 	Game.profile.level = 100
 	Game.profile.adv = JobData.GOD_ADV
-	Game.profile.paragon = {"level": stars, "points": 0, "spent": stars, "exp": 0, "tree": StarTree.auto(mini(stars, 300), "บุก")}
+	# The star tree spent half down the attack path and half down the defence path (StarTree
+	# STYLE_PATHS order), as the retired pools' party_star_alloc split them (half attack,
+	# the rest HP and defence).
+	var earned := mini(stars, 300)
+	var tree := StarTree.auto(earned / 2, "บุก")
+	var free := earned - earned / 2
+	for id in StarTree.STYLE_PATHS["ถึก"][0]:
+		free -= StarTree.spend(tree, String(id), int(StarTree.NODES[id][5]), free)
+	Game.profile.paragon = {"level": stars, "points": 0, "spent": stars, "exp": 0, "tree": tree}
 	Game.profile.inv = []
 	Game.profile.equip = {}
 	for slot in ItemData.EQUIP_SLOTS:
@@ -247,7 +255,9 @@ func _ai_trial() -> void:
 	check(int(sheet.adv) == JobData.GOD_ADV and int(sheet.level) == 100 and int(sheet.paragon.level) == JobData.ASCEND_STARS, "a try is fought as the ★500 God it is")
 	var st := HeroStats.compute(sheet)
 	var weak := st.duplicate()
-	weak.atk = float(st.atk) * 0.2
+	# A tenth of the attack: the world player's build (StatBuild shares, its style's star
+	# tree) leaves its sheet at margin ~1.7, where a fifth of it still had ~8%.
+	weak.atk = float(st.atk) * 0.1
 	weak.max_hp = int(float(st.max_hp) * 0.5)
 	var strong := st.duplicate()
 	strong.atk = float(st.atk) * 6.0
