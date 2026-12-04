@@ -1751,24 +1751,26 @@ static func sync_member(m: Dictionary, s: Dictionary) -> bool:
 
 ## The character sheet of a world player at its level and stars (for HeroStats): the
 ## gear it found and its job (the God step at Lv.100 ★300, the Ascension once it has passed
-## the trial: ascended_sheet), plus every stat point spent like a player does (60% main
-## stat, 40% vitality), its star points and the skill points it earned spent at the
-## Skill Master (skill_ranks). All of it follows what its own play reached.
+## the trial: ascended_sheet), plus every stat point spent like a player does (what its
+## gear needs first, the rest by its build style: StatBuild.ai_attrs), its star tree
+## (StarTree.auto, the same style) and the skill points it earned spent at the Skill
+## Master (skill_ranks). All of it follows what its own play reached.
 static func profile(m: Dictionary) -> Dictionary:
 	return _profile(m, ascended_sheet(m))
+
+
+## A world player's build style (StatBuild.STYLES): its name picks it, so it keeps it.
+static func style_of(m: Dictionary) -> String:
+	return StatBuild.style_for_name(String(m.get("name", "")))
 
 
 static func _profile(m: Dictionary, ascended: bool) -> Dictionary:
 	var level := int(m.level)
 	var stars := Game.party_stars(m)
+	var style := style_of(m)
 	var p := {"class": m["class"], "level": level, "attrs": {}, "equip": equip(m), "adv": JobData.adv_for(level, stars, ascended),
-		"paragon": {"level": stars, "alloc": Game.party_star_alloc(stars), "special": Game.party_special_alloc(stars, m["class"])}}
-	var points := Game.STAT_POINTS_PER_LEVEL * (level - 1)
-	var main := String(JobData.resolve(StringName(m["class"]), int(p.adv)).main)
-	var attrs := {"str": 0, "int": 0, "dex": 0, "vit": 0}
-	attrs[main] = int(points * 0.6)
-	attrs["vit"] = int(attrs["vit"]) + int(points * 0.4)
-	p["attrs"] = attrs
+		"paragon": {"level": stars, "tree": StarTree.auto(stars, style)}}
+	p["attrs"] = StatBuild.ai_attrs(Game.STAT_POINTS_PER_LEVEL * (level - 1), m["class"], int(p.adv), p.equip, style)
 	p["skills"] = skill_ranks(StringName(m["class"]), level, stars, ascended)
 	# Its mount (mount_of): the stats count like the hero's (HeroStats.mount_bonus).
 	var ride := mount_of(m)

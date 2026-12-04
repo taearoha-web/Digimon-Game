@@ -134,6 +134,9 @@ static func gear_bonus(profile: Dictionary) -> Dictionary:
 	var sets := {}
 	for slot in profile["equip"]:
 		var item: Dictionary = profile["equip"][slot]
+		# A piece whose stat need is not met (StatBuild.need) gives nothing.
+		if not StatBuild.meets(profile, item):
+			continue
 		var boost := 1.0 + PLUS_BONUS * float(item.get("plus", 0))
 		var item_stats: Dictionary = item.get("stats", {})
 		for key in item_stats:
@@ -239,25 +242,37 @@ const SPECIAL_STATS := {
 }
 
 
-## The special pool's shares of a profile: {cdmg, pierce, guard, leech, cdr} (0 without).
+## The shares of the star tree and the spent stat points together ({atk, def, hp, mp,
+## crit, haste, dodge, cdmg, pierce, guard, leech, cdr}; a key missing is 0).
+static func extra_shares(profile: Dictionary) -> Dictionary:
+	var out := StarTree.bonus(profile)
+	var build := StatBuild.bonus(profile)
+	for key in build:
+		out[key] = float(out.get(key, 0.0)) + float(build[key])
+	return out
+
+
+## The special shares of a profile: {cdmg, pierce, guard, leech, cdr} (0 without).
 static func special_bonus(profile: Dictionary) -> Dictionary:
-	var para: Variant = profile.get("paragon")
-	var spec: Variant = (para as Dictionary).get("special") if para is Dictionary else null
+	var ext := extra_shares(profile)
 	var out := {}
 	for key in SPECIAL_STATS:
-		var pts := clampi(int((spec as Dictionary).get(key, 0)), 0, int(SPECIAL_STATS[key][2])) if spec is Dictionary else 0
-		out[key] = float(SPECIAL_STATS[key][1]) * float(pts)
+		out[key] = float(ext.get(key, 0.0))
 	return out
 
 
 static func compute(profile: Dictionary, buffs := {}) -> Dictionary:
+	# Worn pieces whose stat need is not met (StatBuild.need) count as not worn: no
+	# stats, no set, no gems, no signature line.
+	profile = StatBuild.usable(profile)
 	var data := JobData.resolve(StringName(profile["class"]), int(profile.get("adv", 0)))
 	var level: int = profile["level"]
 	var attrs := attributes(profile)
 	var gear := gear_bonus(profile)
 	var passive := passive_bonus(profile)
-	var para: Dictionary = (profile.get("paragon", {}) as Dictionary).get("alloc", {}) if profile.get("paragon") is Dictionary else {}
-	var spec := special_bonus(profile)
+	# The shares of the star tree (StarTree) and of the spent stat points (StatBuild).
+	var ext := extra_shares(profile)
+	var spec := ext
 	var main_stat: int = attrs[data.main]
 	var sub_stat: float = float(attrs[data.sub]) * 0.5 if data.has("sub") else 0.0
 	var gems: Dictionary = gear.get("gems", {})
@@ -266,8 +281,8 @@ static func compute(profile: Dictionary, buffs := {}) -> Dictionary:
 	# gear atk times its rubies, a magic class's its gear matk times its sapphires (the
 	# sapphire also raises everyone's MP, below). Before the split a caster added both.
 	var gem_atk := 1.0 + float(gems.get("matk" if magic else "atk", 0.0))
-	var atk := (float(main_stat) * 1.0 + sub_stat + level * 1.5 + float(gear.matk if magic else gear.atk)) * (1.0 + float(buffs.get("atk", 0.0))) * float(data.get("atk_mult", 1.0)) * (1.0 + float(passive.atk)) * (1.0 + 0.003 * float(para.get("atk", 0))) * gem_atk
-	var def := (float(attrs.vit) * 0.9 + level * 1.0 + float(gear.def)) * (1.0 + float(buffs.get("def", 0.0))) * float(data.get("def_mult", 1.0)) * (1.0 + float(passive.def)) * (1.0 + 0.005 * float(para.get("def", 0))) * (1.0 + float(gems.get("def", 0.0)))
+	var atk := (float(main_stat) * 1.0 + sub_stat + level * 1.5 + float(gear.matk if magic else gear.atk)) * (1.0 + float(buffs.get("atk", 0.0))) * float(data.get("atk_mult", 1.0)) * (1.0 + float(passive.atk)) * (1.0 + float(ext.get("atk", 0.0))) * gem_atk
+	var def := (float(attrs.vit) * 0.9 + level * 1.0 + float(gear.def)) * (1.0 + float(buffs.get("def", 0.0))) * float(data.get("def_mult", 1.0)) * (1.0 + float(passive.def)) * (1.0 + float(ext.get("def", 0.0))) * (1.0 + float(gems.get("def", 0.0)))
 	var gem_set := String(gear.get("gem_set", ""))
 	# The active mount's bonus (MountData.bonus) counts ridden or not.
 	var ride := mount_bonus(profile)
@@ -287,24 +302,24 @@ static func compute(profile: Dictionary, buffs := {}) -> Dictionary:
 	var out := {
 		"legend_aura": aura > 1.0,
 		"set_gear": int(gear.get("set_gear", 0)),
-		"crit_dmg": minf(float(gems.get("crit_dmg", 0.0)), MAX_CRIT_DMG) + float(set_bonus.get("crit_dmg", 0.0)) + float(spec.cdmg),
-		"lifesteal": minf(float(gems.get("lifesteal", 0.0)), MAX_LIFESTEAL) + float(spec.leech),
-		"cdr": minf(float(gems.get("cdr", 0.0)), MAX_CDR) + float(spec.cdr),
-		"pierce": float(spec.pierce),
-		"guard": float(spec.guard),
+		"crit_dmg": minf(float(gems.get("crit_dmg", 0.0)), MAX_CRIT_DMG) + float(set_bonus.get("crit_dmg", 0.0)) + float(spec.get("cdmg", 0.0)),
+		"lifesteal": minf(float(gems.get("lifesteal", 0.0)), MAX_LIFESTEAL) + float(spec.get("leech", 0.0)),
+		"cdr": minf(float(gems.get("cdr", 0.0)), MAX_CDR) + float(spec.get("cdr", 0.0)),
+		"pierce": float(spec.get("pierce", 0.0)),
+		"guard": float(spec.get("guard", 0.0)),
 		"fortune": minf(float(gems.get("fortune", 0.0)), MAX_FORTUNE),
 		"gem_set": gem_set,
 		"attrs": attrs,
 		"hit_heal": float(passive.hit_heal),
 		"combo_secs": float(passive.combo),
-		"max_hp": int(((40.0 + attrs.vit * 5.0 + level * 8.0) * float(data.hp_mult) * (1.0 + float(passive.hp)) * (1.0 + 0.008 * float(para.get("hp", 0))) + float(gear.hp)) * (1.0 + float(gems.get("hp", 0.0))) * (1.0 + float(ride.get("hp", 0.0))) * (1.0 + float(set_bonus.get("hp", 0.0))) * (1.0 + outfit) * (1.0 + float(buffs.get("hp", 0.0))) * aura),
-		"max_mp": int(((20.0 + attrs.int * 3.0 + level * 3.0) * float(data.mp_mult) * (1.0 + float(passive.mp)) + float(gear.mp)) * (1.0 + float(gems.get("matk", 0.0))) * aura),
+		"max_hp": int(((40.0 + attrs.vit * 5.0 + level * 8.0) * float(data.hp_mult) * (1.0 + float(passive.hp)) * (1.0 + float(ext.get("hp", 0.0))) + float(gear.hp)) * (1.0 + float(gems.get("hp", 0.0))) * (1.0 + float(ride.get("hp", 0.0))) * (1.0 + float(set_bonus.get("hp", 0.0))) * (1.0 + outfit) * (1.0 + float(buffs.get("hp", 0.0))) * aura),
+		"max_mp": int(((20.0 + attrs.int * 3.0 + level * 3.0) * float(data.mp_mult) * (1.0 + float(passive.mp)) + float(gear.mp)) * (1.0 + float(gems.get("matk", 0.0))) * (1.0 + float(ext.get("mp", 0.0))) * aura),
 		"atk": atk,
 		"def": def,
-		"crit": clampf((float(data.get("base_crit", BASE_CRIT)) + attrs.dex * CRIT_PER_DEX + float(gear.crit) + float(gems.get("crit", 0.0)) + (GEM_SET_HAWK if gem_set == "topaz" else 0.0) + float(buffs.get("crit", 0.0)) + float(data.get("crit_bonus", 0.0)) + float(passive.crit) + 0.001 * float(para.get("crit", 0)) + float(ride.get("crit", 0.0)) + float(set_bonus.get("crit", 0.0))) * aura, 0.0, MAX_CRIT),
+		"crit": clampf((float(data.get("base_crit", BASE_CRIT)) + attrs.dex * CRIT_PER_DEX + float(gear.crit) + float(gems.get("crit", 0.0)) + (GEM_SET_HAWK if gem_set == "topaz" else 0.0) + float(buffs.get("crit", 0.0)) + float(data.get("crit_bonus", 0.0)) + float(passive.crit) + float(ext.get("crit", 0.0)) + float(ride.get("crit", 0.0)) + float(set_bonus.get("crit", 0.0))) * aura, 0.0, MAX_CRIT),
 		"speed": MOVE_SPEED * (1.0 + float(buffs.get("speed", 0.0)) + float(data.get("speed_bonus", 0.0)) + float(passive.speed)),
-		"dodge": clampf(attrs.dex * 0.0012 + float(passive.dodge) + float(buffs.get("dodge",0.0)), 0.0, MAX_DODGE),
-		"haste": clampf(MAX_HASTE * float(attrs.dex) / (float(attrs.dex) + HASTE_HALF_DEX) + 0.001 * float(para.get("haste", 0)), 0.0, MAX_HASTE),
+		"dodge": clampf(attrs.dex * 0.0012 + float(passive.dodge) + float(buffs.get("dodge",0.0)) + float(ext.get("dodge", 0.0)), 0.0, MAX_DODGE),
+		"haste": clampf(MAX_HASTE * float(attrs.dex) / (float(attrs.dex) + HASTE_HALF_DEX) + float(ext.get("haste", 0.0)), 0.0, MAX_HASTE),
 	}
 	# The Dragon God weapon's own line for the class (DragonGearData.SIGNATURE), then the
 	# ★500 set's 2/4/6/7 piece bonus (Star500Gear.BONUS).

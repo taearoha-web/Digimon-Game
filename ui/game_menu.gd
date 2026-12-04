@@ -320,13 +320,17 @@ func _build_character() -> void:
 	left.add_child(points)
 	left.add_child(UIUtil.label("กรอกจำนวนแต้ม แล้วกดเพิ่มที่ค่าสถานะที่ต้องการ", &"SmallLabel"))
 	var names := {"str": "STR พลัง", "int": "INT ปัญญา", "dex": "DEX ความคล่อง", "vit": "VIT ความทนทาน"}
-	var notes := {"str": "เพิ่มพลังโจมตีของนักรบ (และนักหอกเล็กน้อย)", "int": "เพิ่มพลังเวทและ MP", "dex": "เพิ่มพลังโจมตีของนักธนู/นักหอก คริติคอล หลบหลีก และความเร็วสกิล", "vit": "เพิ่ม HP และพลังป้องกัน"}
+	var base_notes := {"str": "พลังโจมตีของสาย STR", "int": "พลังเวทและ MP", "dex": "พลังโจมตีของสาย DEX คริติคอล หลบหลีก และความเร็วสกิล", "vit": "HP และพลังป้องกัน"}
+	var spent := StatBuild.spent(p)
+	var notes := {}
+	for key in StatBuild.KEYS:
+		notes[key] = "%s · %s\n%s" % [base_notes[key], String(StatBuild.EFFECT_TEXT[key]).replace("%%", "%"), _break_line(key, int(spent[key]))]
 	for key in ["str", "int", "dex", "vit"]:
 		var block := UIUtil.vbox(3)
 		left.add_child(block)
 		var line := UIUtil.hbox(10)
 		block.add_child(line)
-		var label := UIUtil.label("%s  %d" % [names[key], int(stats.attrs[key])], &"BoldLabel")
+		var label := UIUtil.label("%s  %d  (อัพ %d)" % [names[key], int(stats.attrs[key]), int(spent[key])], &"BoldLabel")
 		label.custom_minimum_size = Vector2(250, 0)
 		label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		line.add_child(label)
@@ -374,8 +378,9 @@ func _build_character() -> void:
 		plus.pressed.connect(func(): _apply_stat_amount(key, amount, plus))
 		amount.text_submitted.connect(func(_text: String): _apply_stat_amount(key, amount, plus))
 		validate.call()
+	_build_stat_tools(left)
 	if int(p.level) >= Game.MAX_LEVEL:
-		_build_paragon(left)
+		_build_star_tree(left)
 	var right := UIUtil.vbox(6)
 	right.custom_minimum_size = Vector2(380, 0)
 	row.add_child(right)
@@ -432,99 +437,128 @@ func _exp_text() -> String:
 	return "%d / %d" % [p.exp, HeroStats.exp_to_next(p.level)]
 
 
-## Paragon buttons per stat: +1, +5, +10 and 0 = everything that still fits.
+## The two abilities of a stat (StatBuild.BREAKS) and how far its points are from them.
+static func _break_line(key: String, spent: int) -> String:
+	var parts: PackedStringArray = []
+	for b in StatBuild.BREAKS[key]:
+		var line := String(b[3]).replace("%%", "%")
+		if spent >= int(b[0]):
+			parts.append("✓ %s (%s)" % [b[1], line])
+		else:
+			parts.append("%d แต้ม: %s (%s) อีก %d" % [int(b[0]), b[1], line, int(b[0]) - spent])
+	return "ความสามารถ " + " · ".join(parts)
+
+
+## Under the stat rows: the points the worn gear still needs (and a button to put them
+## there), the reset (the first one free), and the abilities unlocked.
+func _build_stat_tools(parent: Control) -> void:
+	var p := Game.profile
+	var box := UIUtil.vbox(4)
+	box.name = "StatTools"
+	parent.add_child(box)
+	var lack := StatBuild.missing_for(p)
+	if not lack.is_empty():
+		var parts: PackedStringArray = []
+		for key in lack:
+			parts.append("%s %d" % [StatBuild.NAMES[key], int(lack[key])])
+		var warn := UIUtil.label("ของที่ใส่อยู่ยังขาดแต้ม: %s (ชิ้นที่ขาดไม่ให้ค่าพลังจนกว่าจะอัพครบ)" % ", ".join(parts), &"SmallLabel")
+		warn.name = "GearNeedWarning"
+		warn.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		warn.add_theme_color_override("font_color", UIPalette.WARNING)
+		box.add_child(warn)
+		var fill := UIUtil.button("จัดแต้มให้ใส่ของที่ใส่อยู่", &"PrimaryButton", Vector2(0, 48))
+		fill.name = "StatFillGear"
+		fill.disabled = int(p.points) <= 0
+		fill.pressed.connect(func():
+			if Game.attr_fill_for_gear() > 0:
+				Game.say("จัดแต้มตามของที่ใส่แล้ว", &"success")
+				Game.save())
+		box.add_child(fill)
+	var abilities := StatBuild.unlocked(p)
+	var have: PackedStringArray = []
+	for a in abilities:
+		have.append("%s (%s)" % [a[2], a[3]])
+	var ab := UIUtil.label("ความสามารถจากการอัพค่า: " + (", ".join(have) if not have.is_empty() else "ยังไม่มี (อัพค่าใดค่าหนึ่งถึง 100 แต้ม)"), &"SmallLabel")
+	ab.name = "StatAbilities"
+	ab.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	box.add_child(ab)
+	if StatBuild.total_spent(p) > 0:
+		var cost := Game.attr_reset_cost()
+		var reset := UIUtil.button("คืนแต้มสถานะทั้งหมด (%s)" % ("ฟรีครั้งแรก" if cost == 0 else "%s เหรียญ" % GuildScreen._num(cost)), &"", Vector2(0, 48))
+		reset.name = "StatReset"
+		reset.pressed.connect(func():
+			if Game.attr_reset():
+				Game.say("คืนแต้มสถานะแล้ว", &"success")
+				Game.save()
+			else:
+				Game.say("เหรียญไม่พอ", &"warning"))
+		box.add_child(reset)
+
+
+## Star tree buttons per node: +1, +5, +10 and 0 = everything that still fits.
 const PARAGON_STEPS := [1, 5, 10, 0]
 
 
-func _spend_paragon(key: String, count: int) -> void:
-	if Game.paragon_spend(key, count) and not Game.save():
+func _spend_tree(id: String, count: int) -> void:
+	if Game.tree_spend(id, count) and not Game.save():
 		Game.say("อัปแต้มแล้ว แต่ยังบันทึกไม่ได้ ระบบจะลองบันทึกให้อีกครั้ง", &"warning")
 
 
-## Paragon points (after Lv.100): permanent bonuses with a gold refund button.
-func _build_paragon(parent: Control) -> void:
+## The star tree (StarTree): three paths of five ranks, a point a star, a gold reset.
+func _build_star_tree(parent: Control) -> void:
 	var para := Game.paragon()
-	var head := UIUtil.hbox(8)
-	head.add_child(UIUtil.star_count(int(para.level), 28, &"SubHeaderLabel"))
-	head.add_child(UIUtil.label("ระดับเหนือเลเวล / %d  ·  แต้มที่ใช้ได้ %d" % [Game.PARAGON_MAX, int(para.points)], &"SubHeaderLabel"))
-	parent.add_child(head)
-	for key in Game.PARAGON_STATS:
-		var info: Array = Game.PARAGON_STATS[key]
-		var used := int(para.alloc[key])
-		var block := UIUtil.vbox(3)
-		parent.add_child(block)
-		var line := UIUtil.hbox(6)
-		block.add_child(line)
-		var label := UIUtil.label("%s %d/%d" % [info[0], used, int(info[2])], &"BoldLabel")
-		label.custom_minimum_size = Vector2(200, 0)
-		label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		line.add_child(label)
-		var room := mini(int(para.points), int(info[2]) - used)
-		for step in PARAGON_STEPS:
-			# A step larger than what is left spends what is left.
-			var count := room if step == 0 else mini(int(step), room)
-			var plus := UIUtil.button("สุด" if step == 0 else "+%d" % int(step), &"PrimaryButton", Vector2(68, 52))
-			plus.name = "Paragon_%s_%s" % [key, "max" if step == 0 else str(step)]
-			plus.disabled = room <= 0
-			plus.pressed.connect(func(): _spend_paragon(key, count))
-			line.add_child(plus)
-		block.add_child(UIUtil.label(String(info[3]).replace("%%", "%"), &"SmallLabel"))
-	if int(para.spent) > 0:
-		var reset := UIUtil.button("คืนแต้มทั้งหมด (%d เหรียญ)" % Game.paragon_reset_cost(), &"", Vector2(0, 48))
-		reset.pressed.connect(func():
-			if Game.paragon_reset():
-				Game.say("คืนแต้มพาราก้อนแล้ว", &"success")
-			else:
-				Game.say("เหรียญไม่พอ", &"warning"))
-		parent.add_child(reset)
-	_build_special(parent)
-
-
-func _spend_special(key: String, count: int) -> void:
-	if Game.special_spend(key, count) and not Game.save():
-		Game.say("อัปแต้มแล้ว แต่ยังบันทึกไม่ได้ ระบบจะลองบันทึกให้อีกครั้ง", &"warning")
-
-
-## The special pool of ★301-★500 (Game.SPECIAL_STATS): a point a star past ★300, 40 a stat,
-## its own gold reset. Locked (one line) below ★301.
-func _build_special(parent: Control) -> void:
-	var para := Game.paragon()
+	var tree: Dictionary = para.tree
+	var points := Game.tree_points()
 	var box := UIUtil.vbox(4)
-	box.name = "SpecialStats"
+	box.name = "StarTree"
 	parent.add_child(box)
 	box.add_child(HSeparator.new())
-	var points := Game.special_points()
-	box.add_child(UIUtil.label("ค่าสถานะพิเศษ (★%d+)  ·  แต้มพิเศษที่ใช้ได้ %d" % [Game.SPECIAL_FROM, points], &"SubHeaderLabel"))
-	if int(para.level) < Game.SPECIAL_FROM:
-		var locked := UIUtil.label("ล็อกอยู่: ปลดล็อกที่ดาว %d\nดาว %d-%d ให้แต้มพิเศษดาวละ 1 แต้ม\nดาเมจคริติคอล · เจาะเกราะ · ลดความเสียหาย · ดูดเลือด · ลดคูลดาวน์" % [Game.SPECIAL_FROM, Game.SPECIAL_FROM, Game.PARAGON_MAX], &"SmallLabel")
-		locked.name = "SpecialLocked"
-		locked.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-		box.add_child(locked)
-		return
-	for key in Game.SPECIAL_STATS:
-		var info: Array = Game.SPECIAL_STATS[key]
-		var used := int(para.special.get(key, 0))
-		var line := UIUtil.hbox(6)
-		box.add_child(line)
-		var label := UIUtil.label("%s %d/%d  (+%s%%)" % [info[0], used, int(info[2]), String.num(float(info[1]) * float(used) * 100.0, 2)], &"BoldLabel")
-		label.custom_minimum_size = Vector2(200, 0)
-		label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		line.add_child(label)
-		var room := mini(points, int(info[2]) - used)
-		for step in PARAGON_STEPS:
-			var count := room if step == 0 else mini(int(step), room)
-			var plus := UIUtil.button("สุด" if step == 0 else "+%d" % int(step), &"PrimaryButton", Vector2(68, 52))
-			plus.name = "Special_%s_%s" % [key, "max" if step == 0 else str(step)]
-			plus.disabled = room <= 0
-			plus.pressed.connect(func(): _spend_special(key, count))
-			line.add_child(plus)
-		box.add_child(UIUtil.label(String(info[3]).replace("%%", "%"), &"SmallLabel"))
-	if Game.special_spent_of(para.special) > 0:
-		var reset := UIUtil.button("คืนแต้มพิเศษทั้งหมด (%d เหรียญ)" % Game.SPECIAL_RESET_COST, &"", Vector2(0, 48))
-		reset.name = "SpecialReset"
+	var head := UIUtil.hbox(8)
+	head.add_child(UIUtil.star_count(int(para.level), 28, &"SubHeaderLabel"))
+	head.add_child(UIUtil.label("ต้นไม้ดาว · แต้มที่ใช้ได้ %d / %d" % [points, StarTree.earned(int(para.level))], &"SubHeaderLabel"))
+	box.add_child(head)
+	var rule := UIUtil.label("ได้ดาวละ 1 แต้ม (สูงสุด %d) ต้นไม้รับได้ %d แต้ม จึงเลือกได้ประมาณครึ่งเดียว · สกิลขั้นถัดไปเปิดเมื่อสกิลขั้นก่อนในเส้นทางเดียวกันถึง %d แต้ม" % [Game.PARAGON_MAX, StarTree.TOTAL_ROOM, StarTree.OPEN_AT], &"SmallLabel")
+	rule.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	box.add_child(rule)
+	for path in StarTree.PATHS.size():
+		var used := 0
+		for id in StarTree.NODES:
+			if int(StarTree.NODES[id][0]) == path:
+				used += int(tree.get(id, 0))
+		var title := UIUtil.label("%s (%d แต้ม) · %s" % [StarTree.PATHS[path], used, StarTree.PATH_NOTES[path]], &"BoldLabel")
+		title.add_theme_color_override("font_color", [Color("ff9a6b"), Color("7ec8ff"), Color("d7a6ff")][path])
+		box.add_child(title)
+		for id in StarTree.NODES:
+			var node: Array = StarTree.NODES[id]
+			if int(node[0]) != path:
+				continue
+			var have := int(tree.get(id, 0))
+			var line := UIUtil.hbox(6)
+			box.add_child(line)
+			var label := UIUtil.label("ขั้น %d %s %d/%d" % [int(node[1]), node[2], have, int(node[5])], &"BoldLabel")
+			label.custom_minimum_size = Vector2(200, 0)
+			label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+			line.add_child(label)
+			var open := StarTree.is_open(tree, id)
+			var room := mini(points, int(node[5]) - have) if open else 0
+			for step in PARAGON_STEPS:
+				var count := room if step == 0 else mini(int(step), room)
+				var plus := UIUtil.button("สุด" if step == 0 else "+%d" % int(step), &"PrimaryButton", Vector2(68, 52))
+				plus.name = "Tree_%s_%s" % [id, "max" if step == 0 else str(step)]
+				plus.disabled = room <= 0
+				plus.pressed.connect(func(): _spend_tree(id, count))
+				line.add_child(plus)
+			var note := UIUtil.label(StarTree.node_text(id) if open else "ล็อก: " + StarTree.lock_text(tree, id), &"SmallLabel")
+			note.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+			if not open:
+				note.add_theme_color_override("font_color", UIPalette.WARNING)
+			box.add_child(note)
+	if StarTree.spent_of(tree) > 0:
+		var reset := UIUtil.button("คืนแต้มต้นไม้ดาวทั้งหมด (%s เหรียญ)" % GuildScreen._num(Game.tree_reset_cost()), &"", Vector2(0, 48))
+		reset.name = "TreeReset"
 		reset.pressed.connect(func():
-			if Game.special_reset():
-				Game.say("คืนแต้มพิเศษแล้ว", &"success")
+			if Game.tree_reset():
+				Game.say("คืนแต้มต้นไม้ดาวแล้ว", &"success")
 			else:
 				Game.say("เหรียญไม่พอ", &"warning"))
 		box.add_child(reset)
@@ -569,6 +603,10 @@ func _build_inventory() -> void:
 			b.icon = ItemLook.icon(item)
 			b.tooltip_text = ItemData.name_of(item)
 			_style_item_button(b, ItemData.color_of(item), _selected_slot == slot)
+			# Worn but its stat need is not met (StatBuild): red, gives nothing.
+			if not StatBuild.meets(Game.profile, item):
+				b.modulate = Color(1.0, 0.45, 0.45)
+				b.tooltip_text += "\n" + StatBuild.need_text(item, Game.profile) + " · ไม่ให้ค่าพลัง"
 		else:
 			b.text = ItemData.SLOT_NAMES[slot]
 			b.add_theme_font_size_override("font_size", 16)
@@ -1801,6 +1839,17 @@ func _build_forge_buttons(item: Dictionary) -> void:
 		need.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		need.add_theme_color_override("font_color", Color("e8dcff") if enough else Color("ff8a8a"))
 		spot.add_child(need)
+		# The stat points the piece will need at the next + (StatBuild: a higher + asks more).
+		var after: Dictionary = item.duplicate()
+		after["plus"] = plus + 1
+		var need_after := StatBuild.need_text(after, Game.profile)
+		if need_after != "":
+			var ahead := UIUtil.label("หลังตี +%d: %s" % [plus + 1, need_after], &"SmallLabel")
+			ahead.name = "ForgeNeedAfter"
+			ahead.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+			if StatBuild.short_of(Game.profile, item, plus + 1) > 0:
+				ahead.add_theme_color_override("font_color", UIPalette.WARNING)
+			spot.add_child(ahead)
 		# The forge weekend (สุดสัปดาห์ตีบวก): its line, and the odds on the button with it.
 		var now := WorldPresence.clock()
 		var weekend := WorldEvents.forge_line(now)

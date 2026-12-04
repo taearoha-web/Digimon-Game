@@ -795,6 +795,11 @@ static func stat_lines(item: Dictionary) -> Array[String]:
 	if stats.has("matk"): lines.append("พลังโจมตีเวทย์ +%d (ใช้กับสายเวทย์เท่านั้น: จอมเวทย์ นักบวช ผู้อัญเชิญ นักดนตรี)" % int(stats.matk))
 	if stats.has("mp"): lines.append("MP +%d" % int(stats.mp))
 	if stats.has("crit"): lines.append("คริติคอล +%.1f%%" % (float(stats.crit) * HeroStats.GEAR_CRIT_SCALE * 100.0))
+	# The stat points it needs (StatBuild.need), for the one looking.
+	if Game.has_profile:
+		var need := StatBuild.need_text(item, Game.profile)
+		if need != "":
+			lines.append(need)
 	return lines
 
 

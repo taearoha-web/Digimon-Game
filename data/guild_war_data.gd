@@ -81,14 +81,14 @@ static func make_fighter(class_id: StringName, grade: int, name: String, rng: Ra
 		equip["wings"] = StarWingData.item(String(class_id), gear_rng)
 	else:
 		equip["wings"] = ItemData.wings(gear_rng, String(class_id), 3)
-	var data := JobData.resolve(class_id, JobData.adv_for_level(LEVEL))
-	# A full Lv.100 character: every stat point spent, 60% on the main stat, 40% vitality.
-	var points := Game.STAT_POINTS_PER_LEVEL * (LEVEL - 1)
-	var attrs := {"str": 0, "int": 0, "dex": 0, "vit": 0}
-	attrs[String(data.main)] = int(points * 0.6)
-	attrs["vit"] = int(points * 0.4)
-	var profile := {"class": String(class_id), "level": LEVEL, "attrs": attrs, "equip": equip, "adv": JobData.adv_for_level(LEVEL),
-			"paragon": {"level": STARS, "alloc": Game.party_star_alloc(STARS)}}
+	# A full Lv.100 character: every stat point spent like a player of its build style
+	# (its name picks it): what its gear needs first (StatBuild.ai_attrs); its star tree
+	# the same way (StarTree.auto).
+	var style := StatBuild.style_for_name(name)
+	var adv := JobData.adv_for_level(LEVEL)
+	var attrs := StatBuild.ai_attrs(Game.STAT_POINTS_PER_LEVEL * (LEVEL - 1), class_id, adv, equip, style)
+	var profile := {"class": String(class_id), "level": LEVEL, "attrs": attrs, "equip": equip, "adv": adv,
+			"paragon": {"level": STARS, "tree": StarTree.auto(STARS, style)}}
 	var ride := hired_mount(class_id, grade)
 	profile["mounts"] = {String(ride.id): int(ride.level)}
 	profile["mount"] = String(ride.id)
@@ -105,10 +105,9 @@ static func make_fighter(class_id: StringName, grade: int, name: String, rng: Ra
 
 ## A guild leader's build (หัวหน้ากิลด์): the same points a player of its level and stars
 ## has, spent for staying power like a player who means to hold the altar would: of its
-## stat points TANK_MAIN to the main stat and the rest to vitality, its star points to
-## health and defence first (tank_star_alloc). No bonus on top, nothing it did not earn.
+## stat points what its gear needs, then mostly vitality (StatBuild style ถึก), its star
+## tree down the guardian's path first. No bonus on top, nothing it did not earn.
 ## Returns a copy of `info` (make_fighter / WorldPlayers.fighter) with that sheet.
-const TANK_MAIN := 0.25
 const TANK_CLASSES: Array[StringName] = [&"defender", &"warrior", &"lancer", &"muaythai"]
 
 
@@ -119,31 +118,17 @@ static func tank_build(info: Dictionary) -> Dictionary:
 	var total := 0
 	for key in attrs:
 		total += int(attrs[key])
-	var main := String(JobData.resolve(StringName(profile["class"]), int(profile.get("adv", 0))).main)
-	var built := {"str": 0, "int": 0, "dex": 0, "vit": 0}
-	built[main] = int(float(total) * TANK_MAIN)
-	built["vit"] = total - int(built[main]) if main != "vit" else total
-	profile["attrs"] = built
+	# The holding style (ถึก): its gear's needs first, then mostly vitality; the star tree
+	# down the guardian's path first.
+	profile["attrs"] = StatBuild.ai_attrs(total, profile["class"], int(profile.get("adv", 0)), profile.get("equip", {}), "ถึก")
 	var para: Dictionary = profile.get("paragon", {})
 	if not para.is_empty():
-		para["alloc"] = tank_star_alloc(int(para.get("level", 0)))
-		# Its ★301+ points like a Defender's: guard, then lifesteal (Game.party_special_alloc).
-		para["special"] = Game.party_special_alloc(int(para.get("level", 0)), "defender")
+		para["tree"] = StarTree.auto(int(para.get("level", 0)), "ถึก")
+		para.erase("alloc")
+		para.erase("special")
 	out["power"] = power_of(HeroStats.compute(profile))
 	out["tank"] = true
 	return out
-
-
-## A tank's ★ points: health, then defence, then attack, critical and haste, each up to
-## its cap; the same total as Game.party_star_alloc.
-static func tank_star_alloc(stars: int) -> Dictionary:
-	var alloc := {}
-	var spend := mini(stars, Game.PARAGON_BASE_MAX)
-	for key in ["hp", "def", "atk", "crit", "haste"]:
-		var put := mini(spend, int(Game.PARAGON_STATS[key][2]))
-		alloc[key] = put
-		spend -= put
-	return alloc
 
 
 ## How much a fighter (info) can take: max HP times its defence's worth.

@@ -1458,7 +1458,7 @@ func _valid_profile(data: Dictionary) -> bool:
 			return false
 	var para: Dictionary = data.get("paragon", {})
 	for key in para:
-		if key not in ["level", "exp", "points", "spent", "alloc", "special"]:
+		if key not in ["level", "exp", "points", "spent", "alloc", "special", "tree"]:
 			return false
 	if not _valid_integer(para.get("level", 0), 0, PARAGON_MAX) or not para.get("alloc", {}) is Dictionary:
 		return false
@@ -1476,6 +1476,15 @@ func _valid_profile(data: Dictionary) -> bool:
 			if not SPECIAL_STATS.has(key) or not _valid_integer(para.special[key], 0, int(SPECIAL_STATS[key][2])):
 				return false
 		if special_spent_of(para.special) > special_earned(int(para.get("level", 0))):
+			return false
+	# The star tree (StarTree): known nodes, ints 0..their max, open, no more than earned.
+	if para.has("tree"):
+		if not para.tree is Dictionary:
+			return false
+		for key in para.tree:
+			if not StarTree.NODES.has(key) or not _valid_integer(para.tree[key], 0, int(StarTree.NODES[key][5])):
+				return false
+		if StarTree.repair(para.tree, int(para.get("level", 0))) != StarTree.clean(para.tree):
 			return false
 	for member in data.get("party", []):
 		if not member is Dictionary or not member.get("class") is String or not ClassData.IDS.has(StringName(member["class"])):
@@ -1819,6 +1828,8 @@ func _repair(data: Dictionary) -> Dictionary:
 		data["exp"] = 0
 	# The special pool (★301+): its five stats only, 0..40 each, no more than earned.
 	repair_special(data.paragon)
+	# The star tree: known nodes, open ones, no more than the stars earned.
+	data.paragon["tree"] = StarTree.repair(data.paragon.get("tree", {}), int(data.paragon.get("level", 0)))
 	# The Ascension needs ★500: below it the hero is back to the God step.
 	if int(data["adv"]) >= JobData.ASCEND_ADV and int(data.paragon.get("level", 0)) < JobData.ASCEND_STARS:
 		data["adv"] = JobData.GOD_ADV
@@ -2328,26 +2339,20 @@ func set_party_stance(stance: String) -> void:
 ## A fake profile so [HeroStats] can work out a companion's stats.
 func party_profile(member: Dictionary) -> Dictionary:
 	var stars := party_stars(member)
-	return {"class": member["class"], "level": int(member.level), "attrs": {}, "equip": party_equip(member), "adv": JobData.adv_for_level(int(member.level)),
-		"paragon": {"level": stars, "alloc": party_star_alloc(stars), "special": party_special_alloc(stars, member["class"])}}
+	var level := int(member.level)
+	var adv := JobData.adv_for_level(level)
+	var equip := party_equip(member)
+	# Its stat points and star tree spent like a player of its role would (StatBuild,
+	# StarTree): what its gear needs first.
+	var style := StatBuild.style_for_class(member["class"])
+	return {"class": member["class"], "level": level, "adv": adv, "equip": equip,
+		"attrs": StatBuild.ai_attrs(STAT_POINTS_PER_LEVEL * (level - 1), member["class"], adv, equip, style),
+		"paragon": {"level": stars, "tree": StarTree.auto(stars, style)}}
 
 
 ## A companion's ★ (0-500).
 func party_stars(member: Dictionary) -> int:
 	return clampi(int(member.get("stars", 0)), 0, PARAGON_MAX)
-
-
-## The ★ points a companion spends by itself: half into attack, then health,
-## defence, critical and skill haste, up to each stat's cap (all 300 by ★300; the stars
-## past ★300 are the special pool's, party_special_alloc).
-func party_star_alloc(stars: int) -> Dictionary:
-	var alloc := {}
-	var spend := mini(stars, PARAGON_BASE_MAX)
-	for key in ["atk", "hp", "def", "crit", "haste"]:
-		var put := mini(spend / 2 if key == "atk" else spend, int(PARAGON_STATS[key][2]))
-		alloc[key] = put
-		spend -= put
-	return alloc
 
 
 ## The star tier of gear a companion wears: none below 50 stars.
@@ -2492,9 +2497,9 @@ func tower_buy(kind: String) -> String:
 
 
 # ---------------------------------------------------------------------------
-# Paragon: after Lv.100 EXP keeps levelling the hero up to ★500. Each ★ up to ★300
-# gives a point to spend on permanent bonuses (see PARAGON_STATS); ★301-★500 give a
-# point each to the special pool (SPECIAL_STATS). ★300 also opens the God promotion
+# Paragon: after Lv.100 EXP keeps levelling the hero up to ★500. Each ★ gives a point
+# for the star tree (StarTree, tree_spend). PARAGON_STATS and SPECIAL_STATS are the old
+# pools, kept only so the saves that still carry them load. ★300 also opens the God promotion
 # (JobData.GOD_STARS).
 # ---------------------------------------------------------------------------
 
@@ -2532,7 +2537,45 @@ func paragon() -> Dictionary:
 		p["special"] = {}
 	for key in SPECIAL_STATS:
 		p["special"][key] = int(p["special"].get(key, 0))
+	if not p.get("tree") is Dictionary or (p["tree"] as Dictionary).size() != StarTree.NODES.size():
+		p["tree"] = StarTree.clean(p.get("tree"))
 	return p
+
+
+# --- The star tree (StarTree): one point a star, spent on the three paths ---------------
+
+## Star tree points the hero can still spend.
+func tree_points() -> int:
+	var p := paragon()
+	return maxi(0, StarTree.earned(int(p.level)) - StarTree.spent_of(p.tree))
+
+
+## Spends up to `count` points on node `id` (fewer when the points or the node's max run
+## out; none on a closed node).
+func tree_spend(id: String, count := 1) -> bool:
+	var p := paragon()
+	if StarTree.spend(p.tree, id, count, tree_points()) <= 0:
+		return false
+	clamp_vitals()
+	profile_changed.emit()
+	mark_dirty()
+	return true
+
+
+func tree_reset_cost() -> int:
+	return StarTree.reset_cost(paragon().tree)
+
+
+## Gives every tree point back for gold.
+func tree_reset() -> bool:
+	var p := paragon()
+	if StarTree.spent_of(p.tree) <= 0 or not spend_gold(tree_reset_cost()):
+		return false
+	p["tree"] = StarTree.clean({})
+	clamp_vitals()
+	profile_changed.emit()
+	mark_dirty()
+	return true
 
 
 ## Makes a paragon's "special" whole: the five SPECIAL_STATS, ints 0..cap, no more in
@@ -2563,71 +2606,6 @@ static func special_spent_of(spec: Variant) -> int:
 	return total
 
 
-## Special points the hero can still spend (earned less spent).
-func special_points() -> int:
-	var p := paragon()
-	return maxi(0, special_earned(int(p.level)) - special_spent_of(p.special))
-
-
-## Spends up to `count` special points on one stat (fewer when points or the cap run out).
-func special_spend(key: String, count := 1) -> bool:
-	var p := paragon()
-	var info: Array = SPECIAL_STATS.get(key, [])
-	if info.is_empty() or count <= 0:
-		return false
-	var put := mini(count, mini(special_points(), int(info[2]) - int(p.special[key])))
-	if put <= 0:
-		return false
-	p["special"][key] = int(p.special[key]) + put
-	clamp_vitals()
-	profile_changed.emit()
-	mark_dirty()
-	return true
-
-
-## Gives every special point back for SPECIAL_RESET_COST gold.
-func special_reset() -> bool:
-	var p := paragon()
-	if special_spent_of(p.special) <= 0 or not spend_gold(SPECIAL_RESET_COST):
-		return false
-	for key in SPECIAL_STATS:
-		p["special"][key] = 0
-	clamp_vitals()
-	profile_changed.emit()
-	mark_dirty()
-	return true
-
-
-## The special points a companion or a world player spends by itself, by its class's
-## role: damage classes crit damage then pierce, the Defender guard then lifesteal, the
-## healers and support (Priest, Bard, Summoner) cooldown then guard; then the rest in a
-## fixed order. Deterministic: the same stars and class give the same points.
-const SPECIAL_ORDER := {
-	"damage": ["cdmg", "pierce", "leech", "cdr", "guard"],
-	"defender": ["guard", "leech", "cdr", "pierce", "cdmg"],
-	"support": ["cdr", "guard", "leech", "cdmg", "pierce"],
-}
-
-
-static func special_role(cls: Variant) -> String:
-	match String(cls):
-		"defender":
-			return "defender"
-		"priest", "bard", "summoner":
-			return "support"
-	return "damage"
-
-
-static func party_special_alloc(stars: int, cls: Variant) -> Dictionary:
-	var alloc := {}
-	var spend := special_earned(stars)
-	for key in SPECIAL_ORDER[special_role(cls)]:
-		var put := mini(spend, int(SPECIAL_STATS[key][2]))
-		alloc[key] = put
-		spend -= put
-	return alloc
-
-
 ## EXP for the next ★ (grows with each ★).
 func paragon_need() -> int:
 	var lv := int(paragon().level)
@@ -2646,7 +2624,7 @@ func _add_paragon_exp(amount: int) -> void:
 	while int(p.level) < PARAGON_MAX and int(p.exp) >= paragon_need():
 		p["exp"] = int(p.exp) - paragon_need()
 		p["level"] = int(p.level) + 1
-		# ★301 on: the point is the special pool's (special_points), not PARAGON_STATS'.
+		# p.points: the old pools' count (kept in saves; the star tree counts the stars: StarTree.earned).
 		if int(p.level) <= PARAGON_BASE_MAX:
 			p["points"] = int(p.points) + 1
 		gained += 1
@@ -2677,41 +2655,44 @@ func star_gear_level(bonus := 0) -> int:
 	return MAX_LEVEL + clampi(star, 1, 20)
 
 
-## Spends up to `count` points on one stat (fewer when points or the stat cap run out).
-func paragon_spend(key: String, count := 1) -> bool:
-	var p := paragon()
-	var info: Array = PARAGON_STATS.get(key, [])
-	if info.is_empty() or count <= 0:
+## Gold for giving every spent stat point back (the first time free).
+func attr_reset_cost() -> int:
+	if int(profile.get("flags", {}).get(StatBuild.RESET_FREE_FLAG, 0)) == 0:
+		return 0
+	return StatBuild.RESET_COST_BASE + StatBuild.RESET_COST_PER_POINT * StatBuild.total_spent(profile)
+
+
+## Gives every spent stat point back (the first time free, then attr_reset_cost gold).
+## Worn pieces whose need is no longer met stay on and give nothing until it is.
+func attr_reset() -> bool:
+	var spent := StatBuild.total_spent(profile)
+	if spent <= 0:
 		return false
-	var put := mini(count, mini(int(p.points), int(info[2]) - int(p.alloc[key])))
-	if put <= 0:
+	var cost := attr_reset_cost()
+	if cost > 0 and not spend_gold(cost):
 		return false
-	p["points"] = int(p.points) - put
-	p["spent"] = int(p.spent) + put
-	p["alloc"][key] = int(p.alloc[key]) + put
+	for key in StatBuild.KEYS:
+		profile["attrs"][key] = 0
+	profile["points"] = int(profile.get("points", 0)) + spent
+	if not profile.get("flags") is Dictionary:
+		profile["flags"] = {}
+	profile["flags"][StatBuild.RESET_FREE_FLAG] = 1
 	clamp_vitals()
 	profile_changed.emit()
 	mark_dirty()
 	return true
 
 
-func paragon_reset_cost() -> int:
-	return 20000 + 1000 * int(paragon().spent)
-
-
-## Gives every spent point back for gold.
-func paragon_reset() -> bool:
-	var p := paragon()
-	if int(p.spent) <= 0 or not spend_gold(paragon_reset_cost()):
-		return false
-	p["points"] = int(p.points) + int(p.spent)
-	p["spent"] = 0
-	for key in PARAGON_STATS:
-		p["alloc"][key] = 0
-	clamp_vitals()
-	profile_changed.emit()
-	mark_dirty()
-	return true
+## Spends the fewest free points for every worn piece's need (StatBuild.missing_for), as
+## far as they go. Returns the points spent.
+func attr_fill_for_gear() -> int:
+	var lack := StatBuild.missing_for(profile)
+	var put := 0
+	for key in StatBuild.KEYS:
+		var n := mini(int(lack.get(key, 0)), int(profile["points"]))
+		if n > 0 and spend_point(key, n):
+			put += n
+	return put
 
 
 ## Allocate the requested number atomically, retaining the one-point default.
@@ -3660,6 +3641,11 @@ func equip_problem(item: Dictionary) -> String:
 	var locked := ItemData.gear_class(item)
 	if locked != "" and locked != String(profile["class"]):
 		return "สำหรับอาชีพอื่น"
+	# The stat points the piece needs (StatBuild.need).
+	var short := StatBuild.short_of(profile, item)
+	if short > 0:
+		var n := StatBuild.need(item, profile["class"], adv())
+		return "ต้องอัพ %s %d (ขาดอีก %d แต้ม)" % [StatBuild.NAMES[n.stat], int(n.points), short]
 	return ""
 
 
