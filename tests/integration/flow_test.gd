@@ -1096,7 +1096,12 @@ func _paragon() -> void:
 	Game.paragon()["level"] = 2
 	check(Game.equip_problem(high) != "", "Lv.103 gear needs star 3 (have 2)")
 	Game.paragon()["level"] = 3
-	check(Game.equip_problem(high) == "", "Lv.103 gear can be worn at star 3")
+	# Its stat need (StatBuild.need) too: refused until the points are spent there.
+	var high_need := StatBuild.need(high, Game.profile["class"], Game.adv())
+	check(not high_need.is_empty() and int(high_need.points) > 0 and Game.equip_problem(high).contains(String(StatBuild.NAMES[high_need.stat])), "Lv.103 gear at star 3 still asks its stat need (%s)" % Game.equip_problem(high))
+	Game.profile["points"] = maxi(int(Game.profile.points), int(high_need.points))
+	Game.spend_point(String(high_need.stat), StatBuild.short_of(Game.profile, high))
+	check(Game.equip_problem(high) == "", "Lv.103 gear can be worn at star 3 with its stat need met (%s)" % Game.equip_problem(high))
 	Game.profile["level"] = 90
 	check(Game.equip_problem(high) != "", "paragon gear still needs Lv.100")
 
