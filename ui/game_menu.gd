@@ -1053,9 +1053,11 @@ func _build_compare(item: Dictionary) -> void:
 	var slot := String(item.slot)
 	var worn: Variant = Game.profile.equip.get(slot)
 	_detail.add_child(UIUtil.label("เทียบกับที่ใส่อยู่", &"SubHeaderLabel"))
-	# The hero's class and step: a magic class reads attack lines as magic attack
-	# (HeroStats.offence_key), so the comparison shows what it really gets.
-	var who := {"class": Game.profile.get("class", "warrior"), "adv": Game.profile.get("adv", 0)}
+	# The hero's class, step, level and spent stat points: a magic class reads attack
+	# lines as magic attack (HeroStats.offence_key), and a piece whose stat need the hero
+	# doesn't meet gives nothing (StatBuild), so the comparison shows what it really gets.
+	var who := {"class": Game.profile.get("class", "warrior"), "adv": Game.profile.get("adv", 0),
+		"level": Game.profile.get("level", 1), "attrs": Game.profile.get("attrs", {})}
 	var now := HeroStats.gear_bonus(who.merged({"equip": {slot: worn}} if worn != null else {"equip": {}}))
 	var then := HeroStats.gear_bonus(who.merged({"equip": {slot: item}}))
 	var labels := {"atk": "พลังโจมตี", "matk": "โจมตีเวทย์", "def": "พลังป้องกัน", "hp": "HP", "mp": "MP", "crit": "คริติคอล"}

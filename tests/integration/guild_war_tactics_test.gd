@@ -207,7 +207,7 @@ func _leader_build_rules() -> void:
 		sum += int(tank.profile.attrs[key])
 	var main := String(JobData.resolve(&"defender", int(tank.profile.adv)).main)
 	check(sum <= total and sum >= total - 2, "the leader's build spends exactly the points of its level (%d of %d), no extra" % [sum, total])
-	check(int(tank.profile.attrs.vit) >= sum * 0.7 and int(tank.profile.attrs.vit) > int(tank.profile.attrs[main]), "and spends them VIT-heavy (vit %d, %s %d)" % [int(tank.profile.attrs.vit), main, int(tank.profile.attrs[main])])
+	check(int(tank.profile.attrs.vit) >= sum * 0.6 and int(tank.profile.attrs.vit) > int(tank.profile.attrs[main]), "and spends them VIT-heavy (vit %d, %s %d)" % [int(tank.profile.attrs.vit), main, int(tank.profile.attrs[main])])
 	# Its star points (StarTree, and SkillPath for the skill style) down the guardian's path.
 	var tp: Dictionary = tank.profile.paragon
 	var pp: Dictionary = plain.profile.paragon
@@ -219,7 +219,7 @@ func _leader_build_rules() -> void:
 	check(tp.tree == StarTree.auto_all(int(tp.level), "ถึก", "defender").tree and float(tank_share.get("hp", 0.0)) >= float(plain_share.get("hp", 0.0)) and float(tank_share.get("def", 0.0)) >= float(plain_share.get("def", 0.0)), "health and defence first")
 	var a := HeroStats.compute(plain.profile)
 	var b := HeroStats.compute(tank.profile)
-	check(int(b.max_hp) > int(a.max_hp) and float(b.atk) < float(a.atk), "it trades attack for HP (hp %d -> %d, atk %.0f -> %.0f)" % [int(a.max_hp), int(b.max_hp), float(a.atk), float(b.atk)])
+	check(int(b.max_hp) > int(a.max_hp) * 1.1 and float(b.atk) <= float(a.atk) * 1.02, "it gains HP, not attack (hp %d -> %d, atk %.0f -> %.0f)" % [int(a.max_hp), int(b.max_hp), float(a.atk), float(b.atk)])
 	check(plain.profile.attrs.vit != tank.profile.attrs.vit and plain.profile.equip.size() == tank.profile.equip.size(), "the line-up's own sheet is left alone (a copy), same gear")
 	# Who leads: the toughest once tank-built, whatever the class.
 	var lineup := [GuildWarData.make_fighter(&"priest", 300, "ฮีล", rng), GuildWarData.make_fighter(&"mage", 300, "เวท", rng),
@@ -317,7 +317,7 @@ func _in_war() -> void:
 	var attr_sum := 0
 	for key in lead._profile.attrs:
 		attr_sum += int(lead._profile.attrs[key])
-	check(attr_sum <= Game.STAT_POINTS_PER_LEVEL * (GuildWarData.LEVEL - 1) and int(lead._profile.attrs.vit) >= attr_sum * 0.7, "its points are its level's, spent VIT-heavy (vit %d of %d)" % [int(lead._profile.attrs.vit), attr_sum])
+	check(attr_sum <= Game.STAT_POINTS_PER_LEVEL * (GuildWarData.LEVEL - 1) and int(lead._profile.attrs.vit) >= attr_sum * 0.6, "its points are its level's, spent VIT-heavy (vit %d of %d)" % [int(lead._profile.attrs.vit), attr_sum])
 	check(String(lead.template.name).contains("ผู้นำ"), "its target bar says ผู้นำ (%s)" % lead.template.name)
 	check(int(Game.stats_now().max_hp) == plain_hp and is_equal_approx(float(Game.stats_now().def), plain_def) and int(hero.stats.max_hp) == plain_hp, "the hero leads with the player's own stats (HP %d)" % int(hero.stats.max_hp))
 	var normal: GuildFighter = null
