@@ -200,23 +200,20 @@ func _band() -> void:
 	var p := Game.profile
 	p.level = 100
 	p.adv = JobData.adv_for_level(100)
-	var main := String(JobData.resolve(&"darklord", int(p.adv)).main)
-	var points := Game.STAT_POINTS_PER_LEVEL * 99
-	p.attrs = {"str": 0, "int": 0, "dex": 0, "vit": 0}
-	p.attrs[main] = int(points * 2 / 3)
-	p.attrs["vit"] = points - int(points * 2 / 3)
 	var para := Game.paragon()
 	para.level = 300
-	var spend := 300
-	for key in ["atk", "hp", "def", "crit"]:
-		var put := mini(spend / 2 if key == "atk" else spend, int(Game.PARAGON_STATS[key][2]))
-		para.alloc[key] = put
-		spend -= put
+	# Its 300 star points down the attacking style's paths (StarTree.auto "บุก": the
+	# warrior's path, attack first).
+	para.tree = StarTree.auto(300, "บุก")
 	p.equip = {}
 	for slot in SetGearData.SLOTS:
 		var item := SetGearData.item("darklord", slot)
 		item.plus = ItemData.MAX_PLUS
 		p.equip[slot] = item
+	# Its Lv.100 stat points spent like an attacking player's: the set's needs first,
+	# then mostly the main stat (StatBuild.ai_attrs "บุก").
+	p.attrs = StatBuild.ai_attrs(Game.STAT_POINTS_PER_LEVEL * 99, "darklord", int(p.adv), p.equip, "บุก")
+	check(StatBuild.missing_for(p).is_empty(), "that hero meets its +15 set's stat needs (%s)" % str(StatBuild.missing_for(p)))
 	var hero := HeroStats.compute(p)
 	var basic := float(ours.hp) / HeroStats.mitigate(float(hero.atk), float(ours.def))
 	# The isle's own tuning is measured on that hero's DEF / max HP before the whole-outfit

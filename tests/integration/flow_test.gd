@@ -1274,6 +1274,9 @@ func _item_compare() -> void:
 	rng.seed = 12
 	var worn := ItemData.generate(20, &"warrior", rng, 1, "weapon")
 	var better := ItemData.generate(20, &"warrior", rng, 3, "weapon")
+	# A Lv.10 warrior's stat points (3 a level), the STR both swords need spent (StatBuild.need).
+	Game.profile["points"] = Game.STAT_POINTS_PER_LEVEL * (int(Game.profile.level) - 1)
+	check(Game.spend_point("str", maxi(StatBuild.short_of(Game.profile, worn), StatBuild.short_of(Game.profile, better))) and StatBuild.meets(Game.profile, better) and StatBuild.meets(Game.profile, worn), "the hero meets both swords' STR need")
 	Game.profile.equip["weapon"] = worn
 	Game.profile.inv.append(better)
 	main.menu.open_menu(&"inventory")
@@ -1578,6 +1581,11 @@ func _items() -> void:
 	Game.add_gold(100000)
 	var sword := ItemData.generate(20, &"warrior", rng, 3, "weapon")
 	check(int(sword.sockets) == 2 and int(sword.plus) == 0, "legendary gear has two sockets")
+	# A Lv.10 warrior's stat points all in STR: the sword's need up to +6 (StatBuild.need,
+	# more with every +) is met, so the forge and the gems show in its attack.
+	Game.profile["points"] = Game.STAT_POINTS_PER_LEVEL * (int(Game.profile.level) - 1)
+	Game.spend_point("str", int(Game.profile.points))
+	check(StatBuild.short_of(Game.profile, sword, 6) == 0, "the hero meets the sword's STR need up to +6 (%d short)" % StatBuild.short_of(Game.profile, sword, 6))
 	Game.profile.equip["weapon"] = sword
 	var atk0: float = Game.stats_now().atk
 	# The forge takes jewels, not gold: none in the bag, no try.
@@ -1741,8 +1749,13 @@ func _systems() -> void:
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 4
 	var sword := ItemData.generate(5, &"warrior", rng, 2, "weapon")
-	var atk_before: float = Game.stats_now().atk
 	Game.add_item(sword)
+	# Its STR need first (StatBuild.need): refused short of it, worn once the points are in.
+	var sword_short := StatBuild.short_of(Game.profile, sword)
+	if sword_short > 0:
+		check(Game.equip_problem(sword).contains("STR"), "a sword short of its STR need is refused (%s)" % Game.equip_problem(sword))
+		check(Game.spend_point("str", sword_short), "spend the sword's STR need")
+	var atk_before: float = Game.stats_now().atk
 	check(Game.equip_from_bag(Game.profile.inv.size() - 1), "equip a rare sword")
 	check(Game.stats_now().atk > atk_before, "ATK rises with the sword")
 	var look := ItemLook.look_of(sword)
