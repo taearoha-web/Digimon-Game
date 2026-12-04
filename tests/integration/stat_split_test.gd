@@ -22,6 +22,11 @@ func _hero(cls: StringName) -> Dictionary:
 	Game.new_profile(cls, "แยกQA", FaceKit.default_look())
 	Game.profile.level = 90
 	Game.profile.equip = {}
+	# Enough points in the stat a test weapon asks for (StatBuild.need), so it counts.
+	var need := StatBuild.need(_item("weapon", {}), cls, Game.adv())
+	Game.profile.attrs = {"str": 0, "int": 0, "dex": 0, "vit": 0}
+	if not need.is_empty():
+		Game.profile.attrs[String(need.stat)] = int(need.points)
 	return Game.profile
 
 

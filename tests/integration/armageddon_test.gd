@@ -173,7 +173,10 @@ func _actual_cast(use_companion: bool, rank: int, saturated: bool) -> void:
 			VfxKit._particles(field, Vector3.ZERO, Color.WHITE, 80, 30.0)
 	var skill := ClassData.find_skill(&"mage", "armageddon")
 	var expected_mp := 100000.0 - (float(skill.mp) if use_companion else float(fixture.hero.mp_cost(skill)))
-	var expected_cd := float(skill.cd) * 1.15 if use_companion else float(fixture.hero.cooldown_of(skill))
+	# A companion waits its skill's cooldown x1.15, a skill that is no star skill at most
+	# ClassData.SKILL_CD_MAX (the owner's rule, Companion._cast).
+	var companion_cd := float(skill.cd) * 1.15 if skill.has("star") else minf(float(skill.cd) * 1.15, ClassData.SKILL_CD_MAX)
+	var expected_cd := companion_cd if use_companion else float(fixture.hero.cooldown_of(skill))
 	var fired := {"count": 0}
 	if not use_companion:
 		fixture.hero.skill_fired.connect(func(_index: int): fired.count += 1)

@@ -157,7 +157,11 @@ func _reach() -> void:
 	var player := {"index": who, "name": String(s.name), "class": "", "level": int(s.level), "stars": int(s.stars), "style": "", "doing": "hunt", "place": "", "guild": "", "gender": 0, "inParty": false}
 	var said := String(ChatBrain.reply({"text": "ฝังอัญมณีอะไรไว้บ้าง", "player": player, "hero": {"name": "x", "level": 60, "stars": 0}, "history": [], "t": t, "channel": "direct"}).reply)
 	check(not said.contains("เม็ด") and not said.contains("ฝัง"), "asked about gems, it claims none (%s)" % said)
-	check(not WorldGear.signature_at_work(who, WorldPlayers.work_at(who, t)).contains("g:"), "its gear signature carries no gems")
+	var sig := WorldGear.signature_at_work(who, WorldPlayers.work_at(who, t))
+	var no_gem_part := true
+	for part in sig.split(","):
+		no_gem_part = no_gem_part and not part.begins_with("g:")
+	check(no_gem_part, "its gear signature carries no gems (%s)" % sig)
 
 
 ## The same on every device: worked out again from nothing, and whatever was read first.
