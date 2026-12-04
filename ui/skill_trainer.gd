@@ -1,7 +1,8 @@
 class_name SkillTrainer
 extends CanvasLayer
-## The Skill Master: spend skill points (and gold) to raise skills up to five
-## stars. Skills unlock by level; the eight bar slots are picked in the menu.
+## The Skill Master: sells the hero's class's skill books (SkillBook) and reads the ones
+## in the bag; shows every skill's star rank and how far its uses are from the next star
+## (ranks grow by use, not here). The eight bar slots are picked in the menu.
 
 signal closed()
 
@@ -40,7 +41,7 @@ func _ready() -> void:
 	panel.add_child(column)
 	var head := UIUtil.hbox(14)
 	column.add_child(head)
-	var title := UIUtil.label("ฝึกสกิล", &"HeaderLabel")
+	var title := UIUtil.label("ปรมาจารย์สกิล", &"HeaderLabel")
 	title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	head.add_child(title)
 	_gold = UIUtil.label("", &"SubHeaderLabel")
@@ -103,8 +104,8 @@ func _queue_rebuild() -> void:
 
 func _rebuild() -> void:
 	_gold.text = "เหรียญ: %d" % int(Game.profile.gold)
-	_info.text = "แต้มสกิลที่ใช้ได้: %d   (ดาวละ 1 แต้ม + เหรียญ, สูงสุด %d ดาว)\nทุกดาว: ดาเมจ +%d%%  รัศมี +%d%%  คูลดาวน์ -%d%%  ฮีล +%d%%  บัฟ +%d%%  มึน/ช้า/ยั่วยุ/ลดเกราะ/อ่อนแรง +%d%%  MP +%d%%  (ดาว 3 และ 5 เพิ่มเป้า/ลูกธนู)" % [
-			int(Game.profile.skill_points), Game.MAX_SKILL_RANK, _pct(SkillRank.POWER_PER_STAR), _pct(SkillRank.RADIUS_PER_STAR),
+	_info.text = "ท่าใหม่และท่าวิวัฒน์เรียนจากตำรา (ซื้อที่นี่ หรือมอนดรอป) อ่านได้เมื่อเลเวลถึงและอัพค่าพลังถึงเกณฑ์ ดาวสกิลขึ้นเองเมื่อใช้ท่านั้นสู้ (ดาว 4-5 ต้องใช้กับบอสหรือมอนเลเวลใกล้ตัว)\nทุกดาว: ดาเมจ +%d%%  รัศมี +%d%%  คูลดาวน์ -%d%%  ฮีล +%d%%  บัฟ +%d%%  มึน/ช้า/ยั่วยุ/ลดเกราะ/อ่อนแรง +%d%%  MP +%d%%  (ดาว 3 และ 5 เพิ่มเป้า/ลูกธนู)" % [
+			_pct(SkillRank.POWER_PER_STAR), _pct(SkillRank.RADIUS_PER_STAR),
 			_pct(SkillRank.CD_PER_STAR), _pct(SkillRank.HEAL_PER_STAR), _pct(SkillRank.BUFF_PER_STAR), _pct(SkillRank.CONTROL_PER_STAR), _pct(SkillRank.MP_PER_STAR)]
 	_info.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	# Upgrading rebuilds the list: keep the page where the player was.
@@ -113,6 +114,12 @@ func _rebuild() -> void:
 	_build_gen += 1
 	var gen := _build_gen
 	var rows: Array = []
+	var shelf: Array = []
+	for stage in SkillBook.stages(Game.class_id()):
+		if not SkillBook.learned(Game.profile, stage):
+			shelf.append([stage, "book"])
+	shelf.sort_custom(func(x, y): return int(x[0].level) < int(y[0].level))
+	rows.append_array(shelf)
 	for skill in Game.skill_pool():
 		rows.append([skill, false])
 	for skill in Game.passive_pool():
@@ -139,7 +146,9 @@ static func _pct(value: float) -> int:
 	return int(round(value * 100.0))
 
 
-func _row(skill: Dictionary, passive: bool) -> Control:
+func _row(skill: Dictionary, passive: Variant) -> Control:
+	if passive is String:
+		return _book_row(skill)
 	var panel := UIUtil.panel(&"CardPanel")
 	var line := UIUtil.hbox(12)
 	panel.add_child(line)
@@ -150,7 +159,7 @@ func _row(skill: Dictionary, passive: bool) -> Control:
 	line.add_child(info)
 	var unlocked := Game.skill_unlocked(skill)
 	var rank := Game.effective_rank(skill)
-	var tag := "[ติดตัว] " if passive else ""
+	var tag := "[ติดตัว] " if bool(passive) else ""
 	var title_row := UIUtil.hbox(12)
 	info.add_child(title_row)
 	var title_label := UIUtil.label(tag + String(skill.name), &"BoldLabel")
@@ -174,12 +183,65 @@ func _row(skill: Dictionary, passive: bool) -> Control:
 		evo.add_theme_color_override("font_color", UIPalette.GOLD)
 		info.add_child(evo)
 	info.add_child(SkillRankTable.build(SkillRank.passive_table(skill) if passive else SkillRank.table(skill), rank))
-	var cost := Game.skill_upgrade_cost(skill)
-	var maxed := rank >= Game.MAX_SKILL_RANK
-	var button := UIUtil.button("เต็มแล้ว" if maxed else ("ล็อก" if not unlocked else "อัป %d" % cost), &"PrimaryButton", Vector2(150, 56))
-	button.disabled = not unlocked or maxed or int(Game.profile.skill_points) <= 0 or int(Game.profile.gold) < cost
-	button.pressed.connect(func():
-		if Game.upgrade_skill(skill):
-			AudioManager.play_sfx(&"coin"))
-	line.add_child(button)
+	if unlocked:
+		var use: Array = Game.skill_uses(String(skill.id) if passive else ClassData.rank_id(skill))
+		var text_use := SkillBook.progress_text(int(use[0]), int(use[1]))
+		if passive:
+			text_use = "ล้มมอน: " + text_use.replace("ใช้ ", "").replace(" ครั้ง", " ตัว")
+		var progress := UIUtil.label(text_use, &"SmallLabel")
+		progress.add_theme_color_override("font_color", UIPalette.SUCCESS)
+		info.add_child(progress)
 	return panel
+
+
+## A book of the hero's class not read yet: its move, level, stat need and price; "ซื้อ"
+## (read at once when the hero can, else kept in the bag) or "อ่าน" for one in the bag.
+func _book_row(stage: Dictionary) -> Control:
+	var panel := UIUtil.panel(&"CardPanel")
+	panel.name = "Book_" + String(stage.id)
+	var line := UIUtil.hbox(12)
+	panel.add_child(line)
+	line.add_child(SkillIcons.portrait(stage))
+	var info := UIUtil.vbox(2)
+	info.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	line.add_child(info)
+	info.add_child(UIUtil.label("%s  (Lv.%d)" % [SkillBook.name_of({"id": String(stage.id)}), int(stage.level)], &"BoldLabel"))
+	var desc := UIUtil.label(SkillBook.desc_of(SkillBook.item(String(stage.id))) + "\n" + String(stage.desc), &"SmallLabel")
+	desc.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	info.add_child(desc)
+	var why := Game.book_problem(stage)
+	if why != "":
+		var lock := UIUtil.label(why, &"SmallLabel")
+		lock.add_theme_color_override("font_color", UIPalette.TEXT_MUTED)
+		info.add_child(lock)
+	if _held(String(stage.id)) >= 0:
+		var read := UIUtil.button("อ่าน", &"PrimaryButton", Vector2(150, 56))
+		read.name = "Read"
+		read.disabled = why != ""
+		read.pressed.connect(func():
+			var r := Game.read_book(_held(String(stage.id)))
+			if r != "":
+				Game.say(r, &"warning"))
+		line.add_child(read)
+		return panel
+	var price := SkillBook.price(stage)
+	var buy := UIUtil.button(("ซื้อและเรียน %d" if why == "" else "ซื้อเก็บ %d") % price, &"PrimaryButton", Vector2(190, 56))
+	buy.name = "Buy"
+	buy.disabled = int(Game.profile.gold) < price
+	buy.pressed.connect(func():
+		var r := Game.buy_book(String(stage.id))
+		if r != "":
+			Game.say(r, &"warning")
+		else:
+			AudioManager.play_sfx(&"coin"))
+	line.add_child(buy)
+	return panel
+
+
+## The bag slot holding book `id`, -1 for none.
+static func _held(id: String) -> int:
+	for k in (Game.profile.inv as Array).size():
+		var it: Variant = Game.profile.inv[k]
+		if SkillBook.is_item(it) and String(it.id) == id:
+			return k
+	return -1

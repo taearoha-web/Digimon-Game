@@ -220,8 +220,10 @@ func _notification(what: int) -> void:
 func new_profile(class_id: StringName, hero_name: String, look := {}) -> void:
 	profile = {
 		"version": SAVE_VERSION, "world_epoch": WORLD_EPOCH, "class": String(class_id), "name": hero_name.strip_edges(),
-		"level": 1, "exp": 0, "points": 0, "skill_points": 1,
+		"level": 1, "exp": 0, "points": 0, "skill_points": 0,
 		"attrs": {"str": 0, "int": 0, "dex": 0, "vit": 0},
+		# Skill books read (SkillBook: {stage id: 1}) and each skill's uses ([uses, worthy]).
+		"books": {}, "skill_use": {},
 		"skills": {}, "loadout": ["", "", "", "", "", "", "", ""], "gold": 150, "equip": {}, "inv": [],
 		"hp": 1, "mp": 1, "zone": "town", "quests": {}, "kills": 0, "deaths": 0, "play_time": 0.0,
 		"flags": {GUILD4_FLAG: 1, GEM_SPLIT_FLAG: 1}, "boss_kills": {}, "boss_pity": {}, "pvp": {}, "paragon": {}, "tower": {}, "storage": [], "bag_slots": BASE_BAG, "adv": 0,
@@ -270,7 +272,14 @@ func class_data() -> Dictionary:
 ## skill lines (ClassData.has_lines): its 8 lines at the stage the hero has reached,
 ## then its star skills.
 func skill_pool() -> Array:
-	return ClassData.kit(class_id(), int(profile.get("level", 1)), class_tier())
+	return ClassData.kit(class_id(), int(profile.get("level", 1)), class_tier(), books())
+
+
+## The skill books the hero has read (SkillBook): {stage id: 1}.
+func books() -> Dictionary:
+	if not profile.get("books") is Dictionary:
+		profile["books"] = {}
+	return profile["books"]
 
 
 func passive_pool() -> Array:
@@ -284,7 +293,7 @@ func loadout_skills() -> Array:
 	for id in loadout():
 		var skill := ClassData.find_skill(cls, String(id))
 		if skill.has("skill_line"):
-			skill = ClassData.current_stage(cls, String(skill.skill_line), int(profile.get("level", 1)), class_tier())
+			skill = ClassData.current_stage(cls, String(skill.skill_line), int(profile.get("level", 1)), class_tier(), books())
 		# A fully mastered line (SkillPath) is cast in its awakened colour.
 		out.append(SkillPath.apply(profile, skill))
 	return out
@@ -299,6 +308,15 @@ func loadout() -> Array:
 ## Keeps the bar valid and puts newly unlocked skills into empty slots.
 func fill_loadout() -> void:
 	profile["loadout"] = ClassData.default_loadout(class_id(), int(profile.get("level", 1)), profile.get("loadout", []), class_tier(), int(paragon().level))
+	# A line whose book is not read yet waits off the bar (SkillBook).
+	var bar: Array = profile["loadout"]
+	for i in bar.size():
+		var id := String(bar[i])
+		if id == "":
+			continue
+		var skill := ClassData.find_skill(class_id(), id)
+		if not skill.is_empty() and not SkillBook.learned(profile, skill):
+			bar[i] = ""
 	_keep_signature_skill()
 
 
@@ -453,7 +471,6 @@ func advance() -> bool:
 	if advance_problem() != "":
 		return false
 	profile["gold"] -= next_step_cost()
-	profile["skill_points"] += int(JobData.TIER_SKILL_POINTS[adv()])
 	profile["adv"] = adv() + 1
 	fill_loadout()
 	var stats := stats_now()
@@ -1335,8 +1352,15 @@ func _valid_profile(data: Dictionary) -> bool:
 	for key in ["resume", "job3"]:
 		if data.has(key) and not data[key] is bool:
 			return false
-	for key in ["attrs", "skills", "equip", "quests", "flags", "boss_kills", "boss_pity", "pvp", "tower", "paragon", "ach", "look", "daily"]:
+	for key in ["attrs", "skills", "equip", "quests", "flags", "boss_kills", "boss_pity", "pvp", "tower", "paragon", "ach", "look", "daily", "books", "skill_use"]:
 		if data.has(key) and not data[key] is Dictionary:
+			return false
+	for id in data.get("books", {}):
+		if not id is String or not _valid_integer(data.books[id], 1, 1):
+			return false
+	for id in data.get("skill_use", {}):
+		var v: Variant = data.skill_use[id]
+		if not id is String or not v is Array or (v as Array).size() != 2 or not _valid_integer(v[0]) or not _valid_integer(v[1], 0, int(v[0]) if _valid_integer(v[0]) else 0):
 			return false
 	for key in ["inv", "storage", "loadout", "party"]:
 		if data.has(key) and not data[key] is Array:
@@ -1848,6 +1872,11 @@ func _repair(data: Dictionary) -> Dictionary:
 		path = {}
 	data.paragon["skills"] = path
 	data.paragon["tree"] = StarTree.repair(data.paragon.get("tree", {}), int(data.paragon.get("level", 0)), SkillPath.spent_of(path))
+	# Skill books: only its class's; uses: [uses, worthy] ints, the ranks they give.
+	data["books"] = SkillBook.clean_books(data.get("books"), data.get("class", ""))
+	data["skill_use"] = SkillBook.clean_uses(data.get("skill_use"))
+	for id in data.skill_use:
+		data.skills[id] = maxi(int(data.skills.get(id, 1)), SkillBook.rank_of(int(data.skill_use[id][0]), int(data.skill_use[id][1])))
 	# The Ascension needs ★500: below it the hero is back to the God step.
 	if int(data["adv"]) >= JobData.ASCEND_ADV and int(data.paragon.get("level", 0)) < JobData.ASCEND_STARS:
 		data["adv"] = JobData.GOD_ADV
@@ -2001,7 +2030,6 @@ func add_exp(amount: int) -> void:
 		profile["exp"] -= HeroStats.exp_to_next(profile["level"])
 		profile["level"] += 1
 		profile["points"] += STAT_POINTS_PER_LEVEL
-		profile["skill_points"] += 1
 		gained = true
 	# The same reward can reach Lv.100 and start earning Paragon immediately.
 	if int(profile["level"]) >= MAX_LEVEL and int(profile["exp"]) > 0:
@@ -2364,7 +2392,7 @@ func party_profile(member: Dictionary) -> Dictionary:
 	# StarTree): what its gear needs first.
 	var style := StatBuild.style_for_class(member["class"])
 	return {"class": member["class"], "level": level, "adv": adv, "equip": equip,
-		"attrs": StatBuild.ai_attrs(StatBuild.points_for(level, stars), member["class"], adv, equip, style),
+		"attrs": StatBuild.ai_attrs(StatBuild.points_for(level, stars), member["class"], adv, equip, style, level),
 		"paragon": {"level": stars}.merged(StarTree.auto_all(stars, style, member["class"]))}
 
 
@@ -2746,7 +2774,8 @@ func skill_rank(skill_id: String) -> int:
 
 
 func skill_unlocked(skill: Dictionary) -> bool:
-	return profile["level"] >= int(skill.level) and class_tier() >= ClassData.skill_tier(skill) and int(paragon().level) >= int(skill.get("star", 0))
+	return profile["level"] >= int(skill.level) and class_tier() >= ClassData.skill_tier(skill) and int(paragon().level) >= int(skill.get("star", 0)) \
+		and SkillBook.learned(profile, skill) and SkillBook.lacks(profile, skill) <= 0
 
 
 ## 1 the class, then 2..5 for the four advancements (Lv.20/40/60/80); 0 an old Vagabond save.
@@ -2765,7 +2794,7 @@ func skill_lock_reason(skill: Dictionary) -> String:
 	var need := ClassData.skill_tier(skill)
 	if class_tier() < need:
 		return "ต้องเปลี่ยนเป็น%s (Lv.%d)" % [JobData.tier_name(class_id(), need), JobData.tier_level(need)]
-	return ""
+	return SkillBook.lock_text(profile, skill)
 
 
 ## A skill line's stage and next evolution for the skill screens, "" for a skill
@@ -2776,13 +2805,15 @@ func evolution_note(skill: Dictionary) -> String:
 	var cls := class_id()
 	var stages := ClassData.line_stages(cls, String(skill.skill_line))
 	var text := "ขั้น %d/%d" % [int(skill.get("stage", 0)) + 1, stages.size()]
-	var next := ClassData.next_stage(cls, String(skill.skill_line), int(profile.get("level", 1)), class_tier())
+	var next := ClassData.next_stage(cls, String(skill.skill_line), int(profile.get("level", 1)), class_tier(), books())
 	if next.is_empty():
 		return text + " • ร่างสุดท้าย" if stages.size() > 1 else text
 	text += " • วิวัฒน์ที่ Lv.%d → %s" % [int(next.level), String(next.name)]
 	var need := ClassData.skill_tier(next)
 	if int(profile.get("level", 1)) >= int(next.level) and class_tier() < need:
 		text += " (ต้องเปลี่ยนเป็น%s ก่อน)" % JobData.tier_name(cls, need)
+	elif SkillBook.is_book(next):
+		text += " (ต้องอ่าน%s)" % SkillBook.name_of({"id": String(next.id)})
 	return text
 
 
@@ -2796,25 +2827,113 @@ func radius_scale(rank: int) -> float:
 	return SkillRank.radius_scale(rank)
 
 
-## Gold the Skill Master charges to raise a skill from its current rank.
-func skill_upgrade_cost(skill: Dictionary) -> int:
-	return 60 * effective_rank(skill) * maxi(1, int(skill.level) / 5)
+# --- Skill books and use ranks (SkillBook) -----------------------------------------------
+
+## Why the hero can't read book stage `stage` now ("" when it can).
+func book_problem(stage: Dictionary) -> String:
+	if not SkillBook.is_book(stage) or String(SkillBook.class_of(String(stage.get("id", "")))) != String(class_id()):
+		return "ตำรานี้เป็นของอาชีพอื่น"
+	if SkillBook.learned(profile, stage):
+		return "เรียนท่านี้แล้ว"
+	if int(profile.level) < int(stage.level):
+		return "ต้องถึงเลเวล %d" % int(stage.level)
+	var need := ClassData.skill_tier(stage)
+	if class_tier() < need:
+		return "ต้องเปลี่ยนเป็น%s ก่อน" % JobData.tier_name(class_id(), need)
+	var short := SkillBook.lacks(profile, stage)
+	if short > 0:
+		var n := SkillBook.need(stage, class_id(), adv())
+		return "ต้องอัพ %s %d (ขาดอีก %d แต้ม)" % [SkillBook.NAMES[n.stat], int(n.points), short]
+	return ""
 
 
-## Done at the Skill Master: costs one skill point and gold per rank.
-func upgrade_skill(skill: Dictionary) -> bool:
-	if profile["skill_points"] <= 0 or not skill_unlocked(skill):
-		return false
-	var rank := effective_rank(skill)
-	if rank >= MAX_SKILL_RANK or int(profile["gold"]) < skill_upgrade_cost(skill):
-		return false
-	profile["gold"] -= skill_upgrade_cost(skill)
-	gold_changed.emit(profile["gold"])
-	profile["skill_points"] -= 1
-	profile["skills"][ClassData.rank_id(skill)] = rank + 1
+func _learn(stage: Dictionary) -> void:
+	books()[String(stage.id)] = 1
+	fill_loadout()
+	say("เรียนท่า %s แล้ว!" % String(stage.name), &"success")
 	profile_changed.emit()
 	mark_dirty()
-	return true
+
+
+## Reads the book at bag slot `index`: one used, its stage learnt. "" when read, else why not.
+func read_book(index: int) -> String:
+	if index < 0 or index >= (profile.inv as Array).size() or not SkillBook.is_item(profile.inv[index]):
+		return "ไม่มีตำรานี้"
+	var stage := SkillBook.stage(String(profile.inv[index].id))
+	var problem := book_problem(stage)
+	if problem != "":
+		return problem
+	var it: Dictionary = profile.inv[index]
+	if int(it.get("count", 1)) > 1:
+		it["count"] = int(it.count) - 1
+	else:
+		(profile.inv as Array).remove_at(index)
+	inventory_changed.emit()
+	_learn(stage)
+	return ""
+
+
+## The Skill Master sells the hero's own class's books: read at once when the hero can,
+## else into the bag. "" when bought, else why not.
+func buy_book(stage_id: String) -> String:
+	var stage := SkillBook.stage(stage_id)
+	if stage.is_empty() or SkillBook.class_of(stage_id) != String(class_id()):
+		return "ไม่มีตำรานี้ขาย"
+	if SkillBook.learned(profile, stage):
+		return "เรียนท่านี้แล้ว"
+	var cost := SkillBook.price(stage)
+	if int(profile.gold) < cost:
+		return "เหรียญไม่พอ (ต้องใช้ %d)" % cost
+	var now := book_problem(stage) == ""
+	if not now and not add_item(SkillBook.item(stage_id)):
+		return "กระเป๋าเต็ม"
+	add_gold(-cost)
+	if now:
+		_learn(stage)
+	else:
+		say("ซื้อ%s เก็บไว้ในกระเป๋า (%s)" % [SkillBook.name_of({"id": stage_id}), book_problem(stage)], &"info")
+	return ""
+
+
+## A cast of `skill` that met an enemy: its uses grow (SkillBook.weight), and its worthy
+## uses when `worthy`; its rank follows (SkillBook.rank_of).
+func note_skill_use(skill: Dictionary, worthy: bool) -> void:
+	if skill.is_empty():
+		return
+	var id := ClassData.rank_id(skill)
+	_add_uses(id, SkillBook.weight(skill), worthy)
+
+
+## A kill: every passive the hero has grows by one use (passives grow by fighting).
+func note_kill_use(worthy: bool) -> void:
+	for passive in ClassData.passives(class_id()):
+		if int(profile.level) >= int(passive.level) and ClassData.skill_tier(passive) <= class_tier():
+			_add_uses(String(passive.id), 1, worthy)
+
+
+func _add_uses(id: String, n: int, worthy: bool) -> void:
+	if not profile.get("skill_use") is Dictionary:
+		profile["skill_use"] = {}
+	var v: Array = profile.skill_use.get(id, [0, 0])
+	v = [int(v[0]) + n, int(v[1]) + (n if worthy else 0)]
+	profile.skill_use[id] = v
+	var rank := SkillBook.rank_of(int(v[0]), int(v[1]))
+	if rank > int(profile.skills.get(id, 1)):
+		profile.skills[id] = rank
+		var skill := ClassData.find_skill(class_id(), id)
+		if skill.is_empty():
+			for passive in ClassData.passives(class_id()):
+				if String(passive.id) == id:
+					skill = passive
+		say("สกิล %s ขึ้นเป็น ★%d จากการใช้งาน!" % [String(skill.get("name", id)), rank], &"success")
+		profile_changed.emit()
+	mark_dirty()
+
+
+## [uses, worthy] of a skill line (or passive) id.
+func skill_uses(id: String) -> Array:
+	var v: Variant = (profile.get("skill_use", {}) as Dictionary).get(id)
+	return v if v is Array and (v as Array).size() == 2 else [0, 0]
 
 
 # ---------------------------------------------------------------------------
@@ -4134,8 +4253,9 @@ func ending_unlocked() -> bool:
 
 
 ## Counts a kill for every active quest hunting this monster.
-func report_kill(monster_id: StringName, is_boss := false) -> void:
+func report_kill(monster_id: StringName, is_boss := false, monster_level := -1) -> void:
 	profile["kills"] = int(profile["kills"]) + 1
+	note_kill_use(SkillBook.worthy(int(profile.level), monster_level if monster_level >= 0 else int(profile.level), is_boss))
 	for quest_id in profile["quests"]:
 		var state: Dictionary = profile["quests"][quest_id]
 		if state.get("status", "") != "active":
@@ -4309,8 +4429,6 @@ func check_achievements() -> void:
 		var reward: Dictionary = ach.reward
 		if reward.has("gold"):
 			add_gold(int(reward.gold))
-		if reward.has("sp"):
-			profile["skill_points"] += int(reward.sp)
 		if reward.has("gem"):
 			add_item(ItemData.gem(String(reward.gem[0]), int(reward.gem[1]) - 1, 1))
 		profile_changed.emit()

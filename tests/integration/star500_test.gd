@@ -66,7 +66,8 @@ func _cap() -> void:
 	for id in full:
 		var node: Array = StarTree.NODES[id]
 		check(String(node[3]) == String(full[id][0]) and is_equal_approx(float(node[4]) * float(node[5]), 0.6 * float(full[id][1])), "%s full gives %s %.2f" % [id, full[id][0], float(full[id][1])])
-	check(StarTree.node_text("a1").contains("ต่อแต้ม") and StarTree.node_text("a1").contains("18%"), "a node's line (%s)" % StarTree.node_text("a1"))
+	var a1_top := String.num(_full("a1") * 100.0, 2) + "%"
+	check(StarTree.node_text("a1").contains("ต่อแต้ม") and StarTree.node_text("a1").contains(a1_top), "a node's line names its top %s (%s)" % [a1_top, StarTree.node_text("a1")])
 
 
 func _curve() -> void:
@@ -141,6 +142,17 @@ const OPENERS := {"a1": 10, "a2": 10, "d1": 10, "d2": 10, "m1": 10, "m2": 10}
 const SPECIALS := {"a4": 40, "a5": 40, "d4": 40, "d5": 40, "m4": 40}
 
 
+## What node `id` gives at `points` (its max when -1): StarTree.NODES's share a point.
+func _full(id: String, points := -1) -> float:
+	var node: Array = StarTree.NODES[id]
+	return float(node[4]) * float(node[5] if points < 0 else points)
+
+
+## "+24%" for a share.
+func _pct(share: float) -> String:
+	return "%s%%" % String.num(share * 100.0, 2)
+
+
 func _sheet(tree: Dictionary) -> Dictionary:
 	return {"class": "warrior", "level": 100, "attrs": {}, "equip": {}, "adv": 5,
 		"paragon": {"level": 500, "tree": tree}}
@@ -153,15 +165,15 @@ func _effects() -> void:
 	check(StarTree.repair(tree, 500) == StarTree.clean(tree), "the test tree is one a player can spend")
 	var full := HeroStats.compute(_sheet(tree))
 	check(float(zero.pierce) == 0.0 and float(zero.guard) == 0.0 and float(base.pierce) == 0.0 and float(base.guard) == 0.0, "no pierce or guard without those nodes")
-	check(is_equal_approx(float(full.crit_dmg) - float(base.crit_dmg), 0.24), "a4 40: crit damage +24%")
-	check(is_equal_approx(float(full.pierce), 0.20), "a5 40: 20% of DEF ignored")
-	check(is_equal_approx(float(full.guard), 0.06), "d4 40: 6% less damage taken")
-	check(is_equal_approx(float(full.lifesteal) - float(base.lifesteal), 0.02), "d5 40: lifesteal +2%")
-	check(is_equal_approx(float(full.cdr) - float(base.cdr), 0.06) and is_equal_approx(float(base.cdr) - float(zero.cdr), 0.02), "m4 40: cooldowns -6% (m1 10: -2%)")
+	check(is_equal_approx(float(full.crit_dmg) - float(base.crit_dmg), _full("a4")), "a4 40: crit damage +" + _pct(_full("a4")))
+	check(is_equal_approx(float(full.pierce), _full("a5")), "a5 40: %s of DEF ignored" % _pct(_full("a5")))
+	check(is_equal_approx(float(full.guard), _full("d4")), "d4 40: %s less damage taken" % _pct(_full("d4")))
+	check(is_equal_approx(float(full.lifesteal) - float(base.lifesteal), _full("d5")), "d5 40: lifesteal +" + _pct(_full("d5")))
+	check(is_equal_approx(float(full.cdr) - float(base.cdr), _full("m4")) and is_equal_approx(float(base.cdr) - float(zero.cdr), _full("m1", 10)), "m4 40: cooldowns -%s (m1 10: -%s)" % [_pct(_full("m4")), _pct(_full("m1", 10))])
 	check(is_equal_approx(float(full.atk), float(base.atk)) and int(full.max_hp) == int(base.max_hp) and is_equal_approx(float(full.def), float(base.def)), "the special nodes leave ATK, DEF and HP alone")
 	check(float(base.atk) > float(zero.atk) and int(base.max_hp) > int(zero.max_hp) and float(base.def) > float(zero.def) and float(base.crit) > float(zero.crit), "the rank 1-2 nodes raise ATK, HP, DEF and crit")
 	var over := HeroStats.compute(_sheet(OPENERS.merged({"a4": 99})))
-	check(is_equal_approx(float(over.crit_dmg) - float(base.crit_dmg), 0.24), "a forged 99 counts as 40")
+	check(is_equal_approx(float(over.crit_dmg) - float(base.crit_dmg), _full("a4")), "a forged 99 counts as 40")
 	# The retired pools of an old save count for nothing now.
 	var old := _sheet(tree)
 	old.paragon["alloc"] = {"atk": 60, "def": 60, "hp": 60, "crit": 60, "haste": 60}
@@ -174,9 +186,9 @@ func _effects() -> void:
 		gem_ids.append_array([ItemData.gem("onyx", 4).id, ItemData.gem("pearl", 4).id, ItemData.gem("opal", 4).id])
 	gems.equip = {"weapon": {"id": "w", "slot": "weapon", "level": 100, "stats": {"atk": 10}, "gems": gem_ids}}
 	var capped := HeroStats.compute(gems)
-	check(is_equal_approx(float(capped.crit_dmg), HeroStats.MAX_CRIT_DMG + 0.24), "crit damage: gems' cap + 24%% (%.3f)" % float(capped.crit_dmg))
-	check(is_equal_approx(float(capped.lifesteal), HeroStats.MAX_LIFESTEAL + 0.02), "lifesteal: gems' cap + 2%% (%.3f)" % float(capped.lifesteal))
-	check(is_equal_approx(float(capped.cdr), HeroStats.MAX_CDR + 0.08), "cdr: gems' cap + 8%% (%.3f)" % float(capped.cdr))
+	check(is_equal_approx(float(capped.crit_dmg), HeroStats.MAX_CRIT_DMG + _full("a4")), "crit damage: gems' cap + %s (%.3f)" % [_pct(_full("a4")), float(capped.crit_dmg)])
+	check(is_equal_approx(float(capped.lifesteal), HeroStats.MAX_LIFESTEAL + _full("d5")), "lifesteal: gems' cap + %s (%.3f)" % [_pct(_full("d5")), float(capped.lifesteal)])
+	check(is_equal_approx(float(capped.cdr), HeroStats.MAX_CDR + _full("m4") + _full("m1", 10)), "cdr: gems' cap + %s (%.3f)" % [_pct(_full("m4") + _full("m1", 10)), float(capped.cdr)])
 	# Guard: a separate cut with the buffs', never past 45% in all.
 	var far := Time.get_ticks_msec() + 60000
 	check(BuffBook.absorb([], 1000, 0.06) == 940, "6% guard alone: 1000 -> 940")
@@ -216,16 +228,18 @@ func _live_hero() -> void:
 	for id in SPECIALS:
 		check(Game.tree_spend(id, int(SPECIALS[id])), "the hero spends %d on %s" % [int(SPECIALS[id]), id])
 	hero.refresh_stats()
-	check(is_equal_approx(hero.crit_mult() - crit0, 0.24), "the hero's crits hit 24%% harder (%.2f -> %.2f)" % [crit0, hero.crit_mult()])
-	check(is_equal_approx(ClassRoles.pierced(hero, 100.0), 80.0), "the hero's hits see 20% less DEF")
-	check(is_equal_approx(float(hero.stats.cdr) - cdr0, 0.06) and is_equal_approx(hero.cooldown_of(skill), cd0 * (1.0 - float(hero.stats.cdr)) / (1.0 - cdr0)), "the hero's cooldowns 6%% shorter (%.3f -> %.3f)" % [cd0, hero.cooldown_of(skill)])
+	check(is_equal_approx(hero.crit_mult() - crit0, _full("a4")), "the hero's crits hit %s harder (%.2f -> %.2f)" % [_pct(_full("a4")), crit0, hero.crit_mult()])
+	check(is_equal_approx(ClassRoles.pierced(hero, 100.0), 100.0 * (1.0 - _full("a5"))), "the hero's hits see %s less DEF" % _pct(_full("a5")))
+	check(is_equal_approx(float(hero.stats.cdr) - cdr0, _full("m4")) and is_equal_approx(hero.cooldown_of(skill), cd0 * (1.0 - float(hero.stats.cdr)) / (1.0 - cdr0)), "the hero's cooldowns %s shorter (%.3f -> %.3f)" % [_pct(_full("m4")), cd0, hero.cooldown_of(skill)])
 	var hits1 := _hit_taken(hero)
-	check(hits1 == int(ceil(float(hits0) * 0.94)) or absi(hits1 - int(round(float(hits0) * 0.94))) <= 1, "the hero takes 6%% less (%d -> %d)" % [hits0, hits1])
+	var kept := 1.0 - _full("d4")
+	check(hits1 == int(ceil(float(hits0) * kept)) or absi(hits1 - int(round(float(hits0) * kept))) <= 1, "the hero takes %s less (%d -> %d)" % [_pct(_full("d4")), hits0, hits1])
 	var max_hp := int(hero.stats.max_hp)
 	Game.profile.hp = max_hp / 2
 	hero._leech_left = 0.0
 	hero._leech(10000)
-	check(int(Game.profile.hp) == max_hp / 2 + 200, "lifesteal 2%%: 10000 dealt heals 200 (%d)" % (int(Game.profile.hp) - max_hp / 2))
+	var healed := int(10000.0 * _full("d5"))
+	check(absi(int(Game.profile.hp) - (max_hp / 2 + healed)) <= 1, "lifesteal %s: 10000 dealt heals %d (%d)" % [_pct(_full("d5")), healed, int(Game.profile.hp) - max_hp / 2])
 	field.queue_free()
 	await field.tree_exited
 
@@ -268,7 +282,7 @@ func _ai() -> void:
 	var heal_plan := StarTree.auto_all(360, "ชำนาญ", "priest")
 	check(healer.paragon.tree == heal_plan.tree and healer.paragon.skills == heal_plan.skills and int(healer.paragon.tree.m1) == 40, "a healer companion: the master's path (cooldowns) (%s)" % str(healer.paragon.tree))
 	check(StarTree.spent_of(healer.paragon.tree) + SkillPath.spent_of(healer.paragon.skills) == 360, "its skill path and tree share its 360 points")
-	check(StatBuild.total_spent(party) == Game.STAT_POINTS_PER_LEVEL * 99, "a companion's stat points are all spent (%d)" % StatBuild.total_spent(party))
+	check(StatBuild.total_spent(party) == StatBuild.points_for(100, 320), "a companion's stat points are all spent, its level's and its stars' (%d of %d)" % [StatBuild.total_spent(party), StatBuild.points_for(100, 320)])
 	# The pace model: endless play reaches ★500, past ★300 the stars take longer.
 	var steps := WorldPlayers._steps()
 	check(steps.size() == Game.MAX_LEVEL + Game.PARAGON_MAX, "the progress table runs to ★500 (%d)" % steps.size())

@@ -1770,8 +1770,8 @@ static func _profile(m: Dictionary, ascended: bool) -> Dictionary:
 	var style := style_of(m)
 	var p := {"class": m["class"], "level": level, "attrs": {}, "equip": equip(m), "adv": JobData.adv_for(level, stars, ascended),
 		"paragon": {"level": stars}.merged(StarTree.auto_all(stars, style, m["class"]))}
-	p["attrs"] = StatBuild.ai_attrs(StatBuild.points_for(level, stars), m["class"], int(p.adv), p.equip, style)
-	p["skills"] = skill_ranks(StringName(m["class"]), level, stars, ascended)
+	p["attrs"] = StatBuild.ai_attrs(StatBuild.points_for(level, stars), m["class"], int(p.adv), p.equip, style, level)
+	p["skills"] = skill_ranks(StringName(m["class"]), level, stars, ascended, float(m.get("frac", 0.0)))
 	# Its mount (mount_of): the stats count like the hero's (HeroStats.mount_bonus).
 	var ride := mount_of(m)
 	p["mounts"] = {String(ride.id): int(ride.level)} if not ride.is_empty() else {}
@@ -1779,50 +1779,42 @@ static func _profile(m: Dictionary, ascended: bool) -> Dictionary:
 	return p
 
 
-## Skill points a player has earned by `level` and `stars`, the way the hero earns them
-## (Game): one to start and one each level, the job advancements' (JobData.TIER_SKILL_POINTS)
-## and two at each star tier (StarProgression.grant_milestones), and the Ascension's once
-## it has passed the trial ([param ascended], ascended_at).
-static func skill_points(level: int, stars: int, ascended := false) -> int:
-	var points := level
-	for k in JobData.adv_for_level(level):
-		points += int(JobData.TIER_SKILL_POINTS[k])
-	if level >= Game.MAX_LEVEL:
-		for tier in StarProgression.TIERS:
-			points += 2 if stars >= int(tier) else 0
-	if JobData.is_ascended(JobData.adv_for(level, stars, ascended)):
-		points += JobData.ASCEND_SKILL_POINTS
-	return points
-
-
-## The ranks a player of class `cls` has bought at the Skill Master by `level` and
-## `stars`: every skill it has unlocked starts at rank 1, and the points it earned
-## (skill_points) go one at a time to the lowest-ranked skill (the longest-known first),
-## like a player keeping its whole bar up, up to SkillRank.MAX; points it has no use
-## for yet wait for the next skill. [param ascended]: it has passed the trial (ascended_at),
-## which opens the two Ascension skills at ★500.
-static func skill_ranks(cls: StringName, level: int, stars: int, ascended := false) -> Dictionary:
-	var unlocked: Array = []
+## The star ranks of a player of class `cls` at `level` / ★`stars` (frac: its way to the
+## next step), the hero's rule (SkillBook): a skill grows by being used. Every skill it
+## knows (it buys each book once its level reaches it) has been cast since its level or
+## star was reached: the 8 bar slots' AI_USES_PER_MINUTE a minute of its play (work, the
+## probe minutes of _steps), shared among its skills when it knows more than 8, and
+## AI_WORTHY_SHARE of them worthy (it hunts at its level). Its passives grow by its fights
+## the same way. [param ascended]: it has passed the trial (ascended_at), which opens the
+## two Ascension skills at ★500.
+static func skill_ranks(cls: StringName, level: int, stars: int, ascended := false, frac := 0.0) -> Dictionary:
+	var steps := _steps()
+	var known: Array = []
 	# A class with skill lines: its lines (ranks are kept per line, ClassData.rank_id).
 	for skill in ClassData.pool(cls):
-		if int(skill.level) <= level and (not ClassData.has_lines(cls) or ClassData.is_line(cls, String(skill.id)) or skill.has("star")):
-			# The Ascension's skills only once it has passed the trial (★500 and its own win
-			# against the guardian, ascended_at).
-			if bool(skill.get("ascend", false)) and not JobData.is_ascended(JobData.adv_for(level, stars, ascended)):
-				continue
-			unlocked.append(skill)
-	unlocked.sort_custom(func(a, b): return int(a.level) < int(b.level))
+		if int(skill.level) > level or (ClassData.has_lines(cls) and not ClassData.is_line(cls, String(skill.id)) and not skill.has("star")):
+			continue
+		if skill.has("star") and stars < int(skill.star):
+			continue
+		# The Ascension's skills only once it has passed the trial (★500 and its own win
+		# against the guardian, ascended_at).
+		if bool(skill.get("ascend", false)) and not JobData.is_ascended(JobData.adv_for(level, stars, ascended)):
+			continue
+		known.append([String(skill.id), _sheet_work(steps, int(skill.level), int(skill.get("star", 0)), 0.0)])
+	var now := _sheet_work(steps, level, stars, frac)
+	var share := minf(1.0, float(ClassData.SLOTS) / float(maxi(1, known.size())))
 	var ranks := {}
-	for skill in unlocked:
-		ranks[String(skill.id)] = 1
-	var points := skill_points(level, stars, ascended)
-	for rank in range(1, SkillRank.MAX):
-		for skill in unlocked:
-			if points <= 0:
-				return ranks
-			ranks[String(skill.id)] = rank + 1
-			points -= 1
+	for k in known:
+		ranks[k[0]] = _use_rank(maxf(0.0, now - float(k[1])) * share)
+	for passive in ClassData.passives(cls):
+		if int(passive.level) <= level:
+			ranks[String(passive.id)] = _use_rank(maxf(0.0, now - _sheet_work(steps, int(passive.level), 0, 0.0)))
 	return ranks
+
+
+static func _use_rank(minutes: float) -> int:
+	var uses := int(minutes * SkillBook.AI_USES_PER_MINUTE)
+	return SkillBook.rank_of(uses, int(float(uses) * SkillBook.AI_WORTHY_SHARE))
 
 
 ## Player i's skills at real time t for its card: {skills (how many it has unlocked),
@@ -1831,7 +1823,7 @@ static func skill_summary(i: int, t: float) -> Dictionary:
 	var p := progress_at(i, t)
 	var level := int(p.level)
 	var cls := StringName(String(entry(i)["class"]))
-	var ranks := skill_ranks(cls, level, int(p.stars), ascended_at(i, t))
+	var ranks := skill_ranks(cls, level, int(p.stars), ascended_at(i, t), float(p.get("frac", 0.0)))
 	var stars := 0
 	for id in ranks:
 		stars += int(ranks[id])

@@ -2139,7 +2139,7 @@ func _on_mob_died(mob: Mob) -> void:
 	BattleVfx.floating_text(self, mob.global_position + Vector3(0, mob.visual.height + 1.0, 0), ("+%d EXP ปาร์ตี้" if not Game.party().is_empty() else "+%d EXP") % exp_gain, Color("66e0ff"), 0.8)
 	if share < 0.5:
 		return
-	Game.report_kill(mob.monster_id, mob.is_boss)
+	Game.report_kill(mob.monster_id, mob.is_boss, mob.level)
 	_drop_loot(mob)
 
 

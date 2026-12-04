@@ -294,7 +294,6 @@ static func promote() -> bool:
 	var flags := _flags()
 	flags[STEP_FLAG] = DONE
 	Game.profile["adv"] = JobData.ASCEND_ADV
-	Game.profile["skill_points"] = int(Game.profile.get("skill_points", 0)) + JobData.ASCEND_SKILL_POINTS
 	Game.profile["gold"] = int(Game.profile.get("gold", 0)) + REWARD_GOLD
 	Game.fill_loadout()
 	_put_on_bar()

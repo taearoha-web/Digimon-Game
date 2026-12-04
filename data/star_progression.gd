@@ -134,7 +134,6 @@ static func grant_milestones(profile: Dictionary) -> int:
 		var key := "star_reward_%d" % tier
 		if stars >= tier and int(profile.flags.get(key, 0)) == 0:
 			profile.flags[key] = 1
-			profile["skill_points"] = int(profile.get("skill_points", 0)) + 2
 			granted += 1
 	return granted
 

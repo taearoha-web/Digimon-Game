@@ -614,7 +614,7 @@ func _on_world_tapped(at: Vector2) -> void:
 
 func _on_level_up(level: int) -> void:
 	hud.show_banner("เลเวลอัป! Lv.%d" % level)
-	Game.say("ได้แต้มสถานะ +%d และแต้มสกิล +1 (เปิดเมนูเพื่อใช้)" % Game.STAT_POINTS_PER_LEVEL, &"success")
+	Game.say("ได้แต้มสถานะ +%d (เปิดเมนูเพื่อใช้)" % Game.STAT_POINTS_PER_LEVEL, &"success")
 	for skill in Game.skill_pool():
 		if int(skill.level) == level:
 			if Game.skill_unlocked(skill) and int(skill.get("stage", 0)) > 0:
@@ -624,8 +624,13 @@ func _on_level_up(level: int) -> void:
 				Game.say("สกิล %s วิวัฒน์เป็น %s! (ช่องเดิม ดาวเดิม)" % [before.name, skill.name], &"quest")
 			elif Game.skill_unlocked(skill):
 				Game.say("ปลดล็อกสกิลใหม่: %s! (ใส่ในแถบสกิลได้ที่เมนูสกิล)" % skill.name, &"quest")
-			else:
+			elif not SkillBook.is_book(skill):
 				Game.say("สกิล %s ต้อง%s ก่อน — ไปหาปรมาจารย์ผู้เปลี่ยนชะตา" % [skill.name, Game.skill_lock_reason(skill).trim_prefix("ต้อง")], &"quest")
+	# Books whose level has come (SkillBook): the Skill Master sells them.
+	for stage in SkillBook.stages(Game.class_id()):
+		if int(stage.level) == level and not SkillBook.learned(Game.profile, stage):
+			var why := Game.book_problem(stage)
+			Game.say("ท่า %s เรียนได้แล้วจาก%s (ปรมาจารย์สกิลขาย %d เหรียญ)%s" % [stage.name, SkillBook.name_of({"id": String(stage.id)}), SkillBook.price(stage), "" if why == "" else " · " + why], &"quest")
 	if Game.class_id() != ClassData.LEGACY and Game.adv() < JobData.GOD_ADV and level == Game.next_step_level() and Game.next_step_stars() <= int(Game.paragon().level):
 		hud.show_banner("เปลี่ยนอาชีพขั้นต่อไปได้แล้ว!")
 		Game.say("สกิลเลเวล %d ขึ้นไปต้องเปลี่ยนอาชีพ ไปหาปรมาจารย์ผู้เปลี่ยนชะตา" % level, &"quest")
@@ -656,8 +661,8 @@ func _on_npc(role: String) -> void:
 			dialog.say("เจ้าของคลัง", "ของที่ยังไม่ใช้ฝากไว้กับข้าได้ปลอดภัย คลังนี้ใช้ร่วมกันทุกตัวละคร (จุ %d ช่อง) ชุดเกราะและอาวุธของอาชีพอื่นเบิกได้เฉพาะตัวละครอาชีพนั้น หรือจะจ่ายเหรียญขยายกระเป๋าเพิ่มทีละ %d ช่องก็ได้ ตอนนี้กระเป๋ามี %d ช่อง" % [Game.STORAGE_SIZE, Game.BAG_STEP, Game.bag_size()], [
 				{"label": "เปิดคลัง", "action": func(): storage.open_storage()}, {"label": "ไว้ก่อน"}])
 		"skill":
-			dialog.say("ปรมาจารย์สกิล", "ข้าสอนสกิลให้แรงขึ้นได้สูงสุด 5 ดาว ใช้แต้มสกิลและเหรียญ สกิลใหม่จะปลดล็อกและวิวัฒน์ตามเลเวล (ดาวที่อัปไว้ติดไปด้วย) แล้วเจ้าก็จัดลำดับบนแถบสกิลได้ในเมนูสกิล", [
-				{"label": "ฝึกสกิล", "action": func(): trainer.open_trainer()}, {"label": "ไว้ก่อน"}])
+			dialog.say("ปรมาจารย์สกิล", "ท่าใหม่และท่าวิวัฒน์ต้องเรียนจากตำรา ข้าขายตำราของอาชีพเจ้า หรือจะหาจากมอนสเตอร์ที่ดรอปก็ได้ อ่านได้เมื่อเลเวลถึงและอัพค่าพลังถึงเกณฑ์ ส่วนดาวสกิล 1-5 ขึ้นเองเมื่อใช้ท่านั้นสู้ ดาว 4-5 ต้องใช้กับบอสหรือมอนเลเวลใกล้ตัว", [
+				{"label": "ดูตำราและสกิล", "action": func(): trainer.open_trainer()}, {"label": "ไว้ก่อน"}])
 		"registry":
 			dialog.say("นายทะเบียนเกม", "สมุดทะเบียนเล่มนี้จดชื่อทุกคนที่เล่นในโลกนี้ อาชีพ เลเวล กิลด์ และใครออนไลน์อยู่ที่แมพไหนตอนนี้ อยากออกล่ากับใคร ไปหาเขาที่แมพนั้นแล้วแตะที่ตัวเพื่อชวนเข้าปาร์ตี้ (ปาร์ตี้ละ %d คนรวมคุณ แบ่ง EXP กันทุกตัวที่ล้มได้) คนแปลกหน้าจะตอบรับถ้าเลเวลห่างกันไม่เกิน %d (ระดับดาว Lv.100 ด้วยกันชวนกันได้หมด) เพื่อนร่วมกิลด์ตอบรับเสมอ" % [Game.PARTY_SIZE, Game.PARTY_LEVEL_GAP], [
 				{"label": "เปิดทะเบียน", "action": func(): registry.open_screen()}, {"label": "ดูคนที่ออนไลน์", "action": func(): registry.open_screen("online")}, {"label": "ไว้ก่อน"}])
@@ -968,7 +973,7 @@ func _show_advance() -> void:
 	lines.append("ค่าสถานะเพิ่มทันที: %s  (พลังโจมตี/ป้องกัน/HP เพิ่มตามสาย)" % JobData.attr_text(info.attrs))
 	if bool(info.get("god", false)):
 		lines.append("โบนัสเปลี่ยนอาชีพขั้นเทพเจ้า: %s" % JobData.bonus_text(info.bonus))
-	lines.append("ค่าเปลี่ยนอาชีพ %d เหรียญ และได้แต้มสกิล +%d" % [Game.next_step_cost(), int(JobData.TIER_SKILL_POINTS[Game.adv()])])
+	lines.append("ค่าเปลี่ยนอาชีพ %d เหรียญ (ท่าใหม่ของขั้นนี้เรียนจากตำราที่ปรมาจารย์สกิล)" % Game.next_step_cost())
 	dialog.say(speaker, "\n".join(lines), [{"label": "เปลี่ยนอาชีพ", "action": func(): _confirm_advance()}, {"label": "ไว้ก่อน"}])
 
 

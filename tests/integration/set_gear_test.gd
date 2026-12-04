@@ -62,7 +62,7 @@ func _hero(cls: StringName, stars: int) -> void:
 ## The hero's level's stat points spent the way a player would (StatBuild.ai_attrs), the
 ## needs of `gear` ({slot: piece}) first.
 func _spend(gear: Dictionary) -> void:
-	Game.profile.attrs = StatBuild.ai_attrs(Game.STAT_POINTS_PER_LEVEL * (int(Game.profile.level) - 1), Game.profile["class"], Game.adv(), gear, "บุก")
+	Game.profile.attrs = StatBuild.ai_attrs(StatBuild.points_for(int(Game.profile.level), int(Game.paragon().level)), Game.profile["class"], Game.adv(), gear, "บุก")
 
 
 func give(id: String, count: int) -> void:

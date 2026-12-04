@@ -285,9 +285,17 @@ static func style_for_class(cls: Variant) -> String:
 ## `points` spent the way a player of `style` would: first what its worn gear needs
 ## (the weapon's, then the armour's, then the jewels', as far as the points go), then
 ## the rest by the style's weights. Deterministic.
-static func ai_attrs(points: int, cls: Variant, adv: int, equip: Dictionary, style: String) -> Dictionary:
+static func ai_attrs(points: int, cls: Variant, adv: int, equip: Dictionary, style: String, level := 0) -> Dictionary:
 	var attrs := {"str": 0, "int": 0, "dex": 0, "vit": 0}
 	var left := maxi(0, points)
+	# The skill books it has read by `level` ask their stats too (SkillBook.need): met
+	# first like a player who wants every move of its kit.
+	if level > 0:
+		var books := SkillBook.needs_for(cls, adv, level)
+		for stat in books:
+			var put := mini(left, int(books[stat]))
+			attrs[stat] = int(attrs[stat]) + put
+			left -= put
 	for slots in [["weapon"], ARMOR_SLOTS, JEWEL_SLOTS]:
 		for slot in slots:
 			var item: Variant = equip.get(slot)

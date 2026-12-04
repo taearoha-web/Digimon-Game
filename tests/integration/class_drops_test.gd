@@ -153,7 +153,7 @@ func _label_and_guard() -> void:
 	check(ItemData.class_tag(wings, "warrior").ends_with(String(ClassData.get_class_data(&"mage").name)), "other-class wings are tagged")
 	Game.profile.inv = [bow, sword, armor]
 	# Its level's stat points spent the way a player would, for the sword and the armour.
-	Game.profile.attrs = StatBuild.ai_attrs(Game.STAT_POINTS_PER_LEVEL * (int(Game.profile.level) - 1), "warrior", Game.adv(), {"weapon": sword, "armor": armor}, "บุก")
+	Game.profile.attrs = StatBuild.ai_attrs(StatBuild.points_for(int(Game.profile.level), int(Game.paragon().level)), "warrior", Game.adv(), {"weapon": sword, "armor": armor}, "บุก")
 	check(Game.equip_problem(bow) == "สำหรับอาชีพอื่น" and not Game.equip_from_bag(0), "another class's weapon cannot be worn")
 	check(Game.equip_problem(sword) == "" and Game.equip_problem(armor) == "", "own weapon and any-class armour can")
 	var star := StarProgression.item(&"mage", 50, "helm", rng)

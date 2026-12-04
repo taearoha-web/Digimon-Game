@@ -212,7 +212,7 @@ func _caster_stats() -> void:
 	_profile(60, 3, 0)
 	var pistol := {"kind": "equip", "slot": "weapon", "base": "pistol", "level": 60, "class": "gunslinger", "stats": {"atk": 500}, "gems": [], "sockets": 0, "plus": 0}
 	# Its level's stat points spent the way a player would, the pistol's need first (StatBuild.need).
-	Game.profile.attrs = StatBuild.ai_attrs(Game.STAT_POINTS_PER_LEVEL * 59, GS, 3, {"weapon": pistol}, "บุก")
+	Game.profile.attrs = StatBuild.ai_attrs(StatBuild.points_for(int(Game.profile.level), int(Game.paragon().level)), GS, 3, {"weapon": pistol}, "บุก")
 	var bare := HeroStats.compute(Game.profile)
 	Game.profile.equip["weapon"] = pistol
 	var armed := HeroStats.compute(Game.profile)

@@ -86,7 +86,7 @@ static func make_fighter(class_id: StringName, grade: int, name: String, rng: Ra
 	# the same way (StarTree.auto).
 	var style := StatBuild.style_for_name(name)
 	var adv := JobData.adv_for_level(LEVEL)
-	var attrs := StatBuild.ai_attrs(StatBuild.points_for(LEVEL, STARS), class_id, adv, equip, style)
+	var attrs := StatBuild.ai_attrs(StatBuild.points_for(LEVEL, STARS), class_id, adv, equip, style, LEVEL)
 	var profile := {"class": String(class_id), "level": LEVEL, "attrs": attrs, "equip": equip, "adv": adv,
 			"paragon": {"level": STARS}.merged(StarTree.auto_all(STARS, style, class_id))}
 	var ride := hired_mount(class_id, grade)
@@ -120,7 +120,7 @@ static func tank_build(info: Dictionary) -> Dictionary:
 		total += int(attrs[key])
 	# The holding style (ถึก): its gear's needs first, then mostly vitality; the star tree
 	# down the guardian's path first.
-	profile["attrs"] = StatBuild.ai_attrs(total, profile["class"], int(profile.get("adv", 0)), profile.get("equip", {}), "ถึก")
+	profile["attrs"] = StatBuild.ai_attrs(total, profile["class"], int(profile.get("adv", 0)), profile.get("equip", {}), "ถึก", int(profile.get("level", 0)))
 	var para: Dictionary = profile.get("paragon", {})
 	if not para.is_empty():
 		para.merge(StarTree.auto_all(int(para.get("level", 0)), "ถึก", profile["class"]), true)

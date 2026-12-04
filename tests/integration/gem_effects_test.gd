@@ -41,7 +41,7 @@ func _ready() -> void:
 	var gear := {}
 	for slot in ["weapon", "armor", "helm", "boots"]:
 		gear[slot] = ItemData.generate(100, Game.class_id(), RandomNumberGenerator.new(), 3, slot)
-	Game.profile.attrs = StatBuild.ai_attrs(Game.STAT_POINTS_PER_LEVEL * 99, Game.class_id(), Game.adv(), gear, "บุก")
+	Game.profile.attrs = StatBuild.ai_attrs(StatBuild.points_for(int(Game.profile.level), int(Game.paragon().level)), Game.class_id(), Game.adv(), gear, "บุก")
 	Game.profile.hp = 999999
 	Game.profile.mp = 999999
 	field = Node3D.new()

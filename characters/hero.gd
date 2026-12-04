@@ -1237,6 +1237,24 @@ func use_skill(index: int) -> String:
 	return ""
 
 
+## A cast grows its skill's uses (SkillBook, Game.note_skill_use) when it meets an enemy:
+## the target, or for a self / summon skill a monster close by. Worthy toward ★4-5: a
+## boss, a monster at most SkillBook.WORTHY_GAP levels under the hero, or a fighter.
+func _note_use(skill: Dictionary) -> void:
+	var foe: Node = target if _valid_target(target) else null
+	if foe == null and String(skill.get("shape", "")) in ["self", "summon"]:
+		foe = nearest_mob(USE_RANGE)
+	if foe == null:
+		return
+	var worthy := true
+	if foe is Mob:
+		worthy = SkillBook.worthy(int(Game.profile.level), int((foe as Mob).level), (foe as Mob).is_boss)
+	Game.note_skill_use(skill, worthy)
+
+
+const USE_RANGE := 15.0
+
+
 ## The hero's own cast: its effects may use the hero's room of the visual budget
 ## (VfxBudget.hero_begin), so a crowd of other casters never leaves it unseen.
 func _cast(skill: Dictionary) -> void:
@@ -1263,6 +1281,7 @@ func _cast_now(skill: Dictionary) -> void:
 	if not echo:
 		skill_fired.emit(Game.class_data().skills.find(skill))
 		AscendBuffs.roll_echo(self, skill)
+		_note_use(skill)
 	skill = _ranked(skill)
 	# The gunslinger's Rune Chamber: a rune skill spends the loaded rounds (RuneChamber).
 	skill = RuneChamber.prime(self, skill)

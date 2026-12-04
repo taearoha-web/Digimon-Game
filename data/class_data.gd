@@ -410,33 +410,36 @@ static func is_current(skill: Dictionary, level: int, tier: int) -> bool:
 
 ## The stage of a line a hero casts at [param level] / [param tier]: the highest one
 ## reached, the first stage when none is (still locked; its level says when).
-static func current_stage(cls: StringName, line_id: String, level: int, tier: int) -> Dictionary:
+## [param books]: the hero's learnt books (SkillBook, {stage id: 1}); a stage that is
+## learnt from a book counts only once its book is read. null: every book read (a world
+## player buys each book once its level reaches it).
+static func current_stage(cls: StringName, line_id: String, level: int, tier: int, books: Variant = null) -> Dictionary:
 	var stages := line_stages(cls, line_id)
 	if stages.is_empty():
 		return find_skill(cls, line_id)
 	var at: Dictionary = stages[0]
 	for stage in stages:
-		if stage_reached(stage, level, tier):
+		if stage_reached(stage, level, tier) and (books == null or not SkillBook.is_book(stage) or (books as Dictionary).has(String(stage.id))):
 			at = stage
 	return at
 
 
 ## The next evolution of a line after the current stage, {} at the last one.
-static func next_stage(cls: StringName, line_id: String, level: int, tier: int) -> Dictionary:
+static func next_stage(cls: StringName, line_id: String, level: int, tier: int, books: Variant = null) -> Dictionary:
 	var stages := line_stages(cls, line_id)
-	var at := stages.find(current_stage(cls, line_id, level, tier))
+	var at := stages.find(current_stage(cls, line_id, level, tier, books))
 	return stages[at + 1] if at >= 0 and at + 1 < stages.size() else {}
 
 
 ## The skills of a class as a hero of [param level] / [param tier] sees them: for a
 ## converted class the current stage of each of its 8 lines plus the star skills, for
 ## an old-style class its whole pool. Not filtered by unlock (callers check that).
-static func kit(cls: StringName, level: int, tier: int) -> Array:
+static func kit(cls: StringName, level: int, tier: int, books: Variant = null) -> Array:
 	if not has_lines(cls):
 		return pool(cls)
 	var out: Array = []
 	for line_id in line_ids(cls):
-		out.append(current_stage(cls, line_id, level, tier))
+		out.append(current_stage(cls, line_id, level, tier, books))
 	for skill in pool(cls):
 		if skill.has("star"):
 			out.append(skill)

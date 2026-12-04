@@ -65,7 +65,7 @@ func _spend(extra: Array = []) -> void:
 		var slot := String(item.slot)
 		if not equip.get(slot) is Dictionary or int(StatBuild.need(item, cls, Game.adv()).get("points", 0)) > int(StatBuild.need(equip[slot], cls, Game.adv()).get("points", 0)):
 			equip[slot] = item
-	Game.profile.attrs = StatBuild.ai_attrs(Game.STAT_POINTS_PER_LEVEL * (int(Game.profile.level) - 1), cls, Game.adv(), equip, "บุก")
+	Game.profile.attrs = StatBuild.ai_attrs(StatBuild.points_for(int(Game.profile.level), int(Game.paragon().level)), cls, Game.adv(), equip, "บุก")
 
 
 func _rng(seed_value: int) -> RandomNumberGenerator:

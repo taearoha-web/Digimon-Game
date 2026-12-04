@@ -37,7 +37,7 @@ func profile(cls: StringName) -> void:
 	for slot in DivineGearData.SLOTS:
 		gear[slot] = DivineGearData.item(cls, slot, RandomNumberGenerator.new())
 	gear.weapon["plus"] = 7
-	Game.profile.attrs = StatBuild.ai_attrs(Game.STAT_POINTS_PER_LEVEL * 99, cls, 4, gear, "บุก")
+	Game.profile.attrs = StatBuild.ai_attrs(StatBuild.points_for(int(Game.profile.level), int(Game.paragon().level)), cls, 4, gear, "บุก")
 
 func _ready() -> void:
 	Game.set_process(false)

@@ -2035,7 +2035,7 @@ func _build_skills() -> void:
 	var box := UIUtil.vbox(8)
 	box.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	scroll.add_child(box)
-	box.add_child(UIUtil.label("แถบสกิล: เลือกใส่ได้ %d ช่อง   •   แต้มสกิล %d (ไปอัปที่ปรมาจารย์สกิลในหมู่บ้าน)" % [ClassData.SLOTS, int(Game.profile.skill_points)], &"SubHeaderLabel"))
+	box.add_child(UIUtil.label("แถบสกิล: เลือกใส่ได้ %d ช่อง   •   ดาวสกิลขึ้นจากการใช้ ท่าใหม่เรียนจากตำรา (ปรมาจารย์สกิลในหมู่บ้าน)" % ClassData.SLOTS, &"SubHeaderLabel"))
 	var bar_row := UIUtil.hbox(8)
 	box.add_child(bar_row)
 	var bar: Array = Game.loadout_skills()
@@ -2108,8 +2108,13 @@ func _skill_row(skill: Dictionary) -> Control:
 		evo.add_theme_color_override("font_color", UIPalette.GOLD)
 		info.add_child(evo)
 	var upcoming := SkillRank.next_changes(SkillRank.table(skill), rank)
+	if unlocked:
+		var use: Array = Game.skill_uses(ClassData.rank_id(skill))
+		var progress := UIUtil.label(SkillBook.progress_text(int(use[0]), int(use[1])), &"SmallLabel")
+		progress.name = "SkillUse_" + ClassData.rank_id(skill)
+		info.add_child(progress)
 	if unlocked and not upcoming.is_empty():
-		var next := UIUtil.label("อัปเป็นดาว %d ที่ครูฝึกสกิล: %s" % [rank + 1, ",  ".join(upcoming)], &"SmallLabel")
+		var next := UIUtil.label("ดาว %d จะได้: %s" % [rank + 1, ",  ".join(upcoming)], &"SmallLabel")
 		next.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		next.add_theme_color_override("font_color", UIPalette.SUCCESS)
 		info.add_child(next)
@@ -2141,6 +2146,10 @@ func _passive_row(skill: Dictionary) -> Control:
 	else:
 		title_row.add_child(UIUtil.label(Game.skill_lock_reason(skill), &"SmallLabel"))
 	info.add_child(UIUtil.label(String(skill.desc), &"SmallLabel"))
+	if unlocked:
+		# A passive grows by fighting: every kill is one use (Game.note_kill_use).
+		var use: Array = Game.skill_uses(String(skill.id))
+		info.add_child(UIUtil.label("ล้มมอน: " + SkillBook.progress_text(int(use[0]), int(use[1])).replace("ใช้ ", "").replace(" ครั้ง", " ตัว"), &"SmallLabel"))
 	return panel
 
 
@@ -2251,8 +2260,6 @@ func _build_achievements() -> void:
 		var parts: PackedStringArray = []
 		if ach.reward.has("gold"):
 			parts.append("เหรียญ %d" % int(ach.reward.gold))
-		if ach.reward.has("sp"):
-			parts.append("แต้มสกิล %d" % int(ach.reward.sp))
 		if ach.reward.has("gem"):
 			parts.append("อัญมณี")
 		col.add_child(UIUtil.label("รางวัล: " + " • ".join(parts), &"DimLabel"))

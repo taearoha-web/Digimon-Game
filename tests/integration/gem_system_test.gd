@@ -35,7 +35,7 @@ func _ready() -> void:
 	var gear := {}
 	for slot in ["weapon", "armor", "helm", "boots"]:
 		gear[slot] = _piece(slot, [])
-	Game.profile.attrs = StatBuild.ai_attrs(Game.STAT_POINTS_PER_LEVEL * 89, "warrior", Game.adv(), gear, "บุก")
+	Game.profile.attrs = StatBuild.ai_attrs(StatBuild.points_for(int(Game.profile.level), int(Game.paragon().level)), "warrior", Game.adv(), gear, "บุก")
 	# What those points add to the special stats on their own (StatBuild.bonus: STR's crit damage).
 	var build := HeroStats.special_bonus(Game.profile)
 	# Shares, not flat numbers: a large ruby is +3.5% ATK at any level.
