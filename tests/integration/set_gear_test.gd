@@ -59,6 +59,12 @@ func _hero(cls: StringName, stars: int) -> void:
 	Game.storage().clear()
 
 
+## The hero's level's stat points spent the way a player would (StatBuild.ai_attrs), the
+## needs of `gear` ({slot: piece}) first.
+func _spend(gear: Dictionary) -> void:
+	Game.profile.attrs = StatBuild.ai_attrs(Game.STAT_POINTS_PER_LEVEL * (int(Game.profile.level) - 1), Game.profile["class"], Game.adv(), gear, "บุก")
+
+
 func give(id: String, count: int) -> void:
 	Game.add_item(ItemData.jewel(id, count))
 
@@ -169,8 +175,15 @@ func _stats() -> void:
 			plus_ten["plus"] = 10
 			var other := DivineGearData.item(cls, slot, rng) if slot in DivineGearData.SLOTS else StarProgression.item(cls, 200, slot, rng)
 			other["plus"] = 10
-			var a := HeroStats.gear_bonus({"equip": {slot: plus_ten}, "class": c})
-			var b := HeroStats.gear_bonus({"equip": {slot: other}, "class": c})
+			# A wearer whose stat points meet both pieces' needs (StatBuild.need), so neither
+			# counts as nothing (HeroStats.gear_bonus skips a piece whose need is not met).
+			var attrs := {}
+			for piece in [plus_ten, other]:
+				var n := StatBuild.need(piece, c)
+				if not n.is_empty():
+					attrs[n.stat] = maxi(int(attrs.get(n.stat, 0)), int(n.points))
+			var a := HeroStats.gear_bonus({"equip": {slot: plus_ten}, "class": c, "attrs": attrs})
+			var b := HeroStats.gear_bonus({"equip": {slot: other}, "class": c, "attrs": attrs})
 			# A caster's attack and magic attack both feed its attack (HeroStats.compute).
 			if SetGearData.caster(c):
 				a["matk"] = float(a.matk) + float(a.atk)
@@ -189,6 +202,7 @@ func _stats() -> void:
 func _requirement() -> void:
 	_hero(&"mage", SetGearData.STARS - 1)
 	var staff := SetGearData.item("mage", "weapon")
+	_spend({"weapon": staff})
 	var problem := Game.equip_problem(staff)
 	check(problem != "" and problem.contains("250"), "249★ cannot wear it (%s)" % problem)
 	Game.paragon()["level"] = SetGearData.STARS
@@ -278,6 +292,10 @@ func _odds() -> void:
 
 func _bonus() -> void:
 	_hero(&"warrior", SetGearData.STARS)
+	var full := {}
+	for slot in SetGearData.SLOTS:
+		full[slot] = SetGearData.item("warrior", slot)
+	_spend(full)
 	check(SetGearData.bonus(0).is_empty() and SetGearData.bonus(1).is_empty(), "no bonus below two pieces")
 	check(SetGearData.bonus(2) == {"hp": 0.06} and SetGearData.bonus(3) == {"hp": 0.06}, "two pieces: HP +6%")
 	var four := SetGearData.bonus(4)

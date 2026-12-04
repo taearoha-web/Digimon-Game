@@ -31,6 +31,13 @@ func profile(cls: StringName) -> void:
 	Game.profile.paragon = {"level":200,"exp":0,"points":200,"spent":0,"alloc":{}}
 	Game.profile.inv = []
 	Game.profile.equip = {}
+	# Its level's stat points spent the way a player would, the divine set's needs first
+	# (StatBuild.need; the weapon at the +7 it gets below).
+	var gear := {}
+	for slot in DivineGearData.SLOTS:
+		gear[slot] = DivineGearData.item(cls, slot, RandomNumberGenerator.new())
+	gear.weapon["plus"] = 7
+	Game.profile.attrs = StatBuild.ai_attrs(Game.STAT_POINTS_PER_LEVEL * 99, cls, 4, gear, "บุก")
 
 func _ready() -> void:
 	Game.set_process(false)

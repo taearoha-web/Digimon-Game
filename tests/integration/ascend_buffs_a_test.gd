@@ -271,8 +271,10 @@ func _archer() -> void:
 	f._hit(foe, 1.0, Color.WHITE)
 	f._hit(foe, 1.0, Color.WHITE)
 	var fr := float(foe.raws[0]) / maxf(1.0, float(foe.raws[1]))
-	var fwant := HeroStats.CRIT_DAMAGE + 0.5
-	check(foe.raws.size() == 2 and fr > fwant * 0.82 and fr < fwant * 1.2, "archer fighter: sure crit +50%% (x%.2f, want ~x%.2f)" % [fr, fwant])
+	# The buff's sure crit adds its still_shot (+70% since the ★500 balance), as the hero's above.
+	var shot := float(AscendSkillData.BUFFS[&"archer"].still_shot)
+	var fwant := HeroStats.CRIT_DAMAGE + shot
+	check(foe.raws.size() == 2 and fr > fwant * 0.82 and fr < fwant * 1.2, "archer fighter: sure crit +%d%% (x%.2f, want ~x%.2f)" % [int(round(shot * 100.0)), fr, fwant])
 	f.queue_free()
 	foe.queue_free()
 	field.queue_free()
