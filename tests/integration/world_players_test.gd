@@ -102,14 +102,21 @@ func _skill_ranks() -> void:
 	var no_trial := WorldPlayers.skill_ranks(&"warrior", 100, 500)
 	var won := WorldPlayers.skill_ranks(&"warrior", 100, 500, true)
 	check(AscendSkillData.IDS[&"warrior"].all(func(id): return not no_trial.has(id) and won.has(id)), "the Ascension skills come with the trial's win, not with ★500")
-	var early := WorldPlayers.skill_ranks(&"warrior", 12, 0)
 	var first := ""
 	var low := 999
+	var known_lv100 := WorldPlayers.skill_ranks(&"warrior", Game.MAX_LEVEL, 0)
 	for skill in ClassData.pool(&"warrior"):
-		if int(skill.level) <= 12 and int(skill.level) < low:
+		if known_lv100.has(String(skill.id)) and int(skill.level) < low:
 			low = int(skill.level)
 			first = String(skill.id)
-	check(first != "" and int(early[first]) >= 2, "a new player's first skills rank up by being used (%s)" % [early])
+	# 150 uses (SkillBook.USES) at AI_USES_PER_MINUTE a probe minute, shared by the bar's
+	# skills: the first skill's ★2 comes with the first hours of play, before Lv.100.
+	var ranked_at := 0
+	for lv in range(1, Game.MAX_LEVEL + 1):
+		if int(WorldPlayers.skill_ranks(&"warrior", lv, 0).get(first, 0)) >= 2:
+			ranked_at = lv
+			break
+	check(ranked_at > 12 and ranked_at < Game.MAX_LEVEL, "a new player's first skill ranks up by being used (%s ★2 at Lv.%d)" % [first, ranked_at])
 	var sheet := WorldPlayers.profile({"class": "warrior", "name": "Kraisorn", "level": 60, "stars": 0, "frac": 0.0})
 	check(sheet.skills == WorldPlayers.skill_ranks(&"warrior", 60, 0), "the character sheet carries its use ranks")
 

@@ -44,8 +44,10 @@ const BOSS_DROP := 0.08
 ## DROP_BELOW under it.
 const DROP_ABOVE := 5
 const DROP_BELOW := 25
-## World players (WorldPlayers.skill_ranks): uses a minute of play each bar skill gets,
-## and the share of them that is worthy (they hunt at their level).
+## World players (WorldPlayers.skill_ranks): uses each bar skill gets a probe minute of
+## progress, and the share of them that is worthy (they hunt at their level). A probe
+## minute is about 1/0.3 real minutes of a player's play, half that under a candy (x2
+## EXP): about 1.7 real minutes, at a hero's 4 casts a minute of one skill.
 const AI_USES_PER_MINUTE := 6.0
 const AI_WORTHY_SHARE := 0.6
 const NAMES := {"str": "STR", "int": "INT", "dex": "DEX", "vit": "VIT"}
