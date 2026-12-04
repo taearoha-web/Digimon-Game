@@ -45,7 +45,7 @@ const NOTICE := 3
 ## Chance a fairly priced lot sells in a minute at demand 1, by grade (common..mythic).
 const BASE_ODDS := [0.16, 0.12, 0.075, 0.034, 0.02]
 ## The same for stackables, by kind.
-const STACK_ODDS := {"potion": 0.15, "jewel": 0.08, "gem": 0.08, "book": 0.06}
+const STACK_ODDS := {"potion": 0.15, "jewel": 0.08, "book": 0.06}
 ## How fast the odds fall as the price climbs over the fair price.
 const PRICE_SLOPE := 2.3
 ## A minute's chance never goes over this.

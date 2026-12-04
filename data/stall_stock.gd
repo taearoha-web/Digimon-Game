@@ -7,7 +7,7 @@ extends RefCounted
 ## grade or more above the merchant's (the NPC sells common and good pieces, a stall
 ## rare, legendary and, from a seasoned keeper, mythic ones; weapons mostly for the
 ## hero's class), the potions the merchant sells at the keeper's level a little under its
-## price, and the forge jewels, mount materials and gems the keeper could have found (a
+## price, and the forge jewels and mount materials the keeper could have found (a
 ## newcomer's stall never holds chaos jewels, feathers or the set core). Each stall restocks every RESTOCK real seconds
 ## (each at its own offset); its stock in a window is seeded by the keeper's name and the
 ## window, so it is the same on every visit and every device. What the hero bought is gone
@@ -22,12 +22,12 @@ extends RefCounted
 ##
 ## What a stall lays out is worth the trip: a keeper's spare finds come forged (plus_band:
 ## a newcomer's +1..+4, a veteran's +7..+12 and, from ★200, the odd +13..+15 showpiece),
-## socketed with the gems their class builds on, legendary and mythic more often than not;
+## legendary and mythic more often than not;
 ## a veteran sells the star tier it farms, the 100★ wings, the divine pieces and 200★
 ## jewellery from ★200 and, very rarely, a 250★ set piece; jewels and materials come in
 ## bulk, the sky isle's goods only from a ★300 keeper. Showpieces (is_hot: ของเด่น) are
 ## listed first and cost a premium. Prices follow the game's own (gear_price: the
-## merchant's price, the forge jewels of the +, the gems), never under what the stall
+## merchant's price, the forge jewels of the +), never under what the stall
 ## would pay back for the lot (RESALE_FLOOR). During the weekly rare collection a keeper
 ## may lay out spare pieces of the week it found itself (_weekly_lot).
 
@@ -39,12 +39,8 @@ const SELL_BONUS := 1.2
 const GEAR_MARKUP := {2: 1.3, 3: 1.55, 4: 1.8}
 ## Potions cost this share of the merchant's price.
 const POTION_DISCOUNT := 0.85
-## Forge jewels (the merchant has none) and gems cost this much over their base price.
+## Forge jewels (the merchant has none) cost this much over their base price.
 const JEWEL_MARKUP := 1.15
-## A stall gem by size (small .. legendary): a fused gem is worth well over three of the
-## size below (the fusing gold and the failed tries); a special gem SPECIAL_GEM_MARKUP more.
-const GEM_PRICE := [60, 240, 900, 4000, 16000]
-const SPECIAL_GEM_MARKUP := 2.0
 ## The forge jewels of a piece's + cost this much over their average (enhance_value).
 const ENHANCE_MARGIN := 1.15
 ## A divine piece (0.5% a kill in the lotus sanctum) costs this many times its grade's price.
@@ -55,14 +51,14 @@ const HOT_PREMIUM := 1.25
 const HOT_PLUS := 13
 ## The rare goods that are showpieces too.
 const HOT_GOODS: Array[String] = ["set_core", "heaven_core", "dragon_fragment", "sky_dragon_egg"]
-## A lot never costs less than this many times what a stall pays for it (and its gems)
+## A lot never costs less than this many times what a stall pays for it
 ## on consignment: bought here, haggled 20% off and consigned back, it still loses gold.
 const RESALE_FLOOR := 1.6
 ## Chances of a stall piece being rare (2), legendary (3) or mythic (4) for a keeper of
 ## Lv.60-99 (rarity_odds: fewer good finds below, more from Lv.100).
 const RARITY_ODDS := [[2, 0.3], [3, 0.52], [4, 0.18]]
 ## The order a stall lays its lots out in after the showpieces (_better).
-const SHELF := {"equip": 0, "jewel": 1, "gem": 1, "book": 1, "potion": 2}
+const SHELF := {"equip": 0, "jewel": 1, "book": 1, "potion": 2}
 ## A piece is for another class than the hero's this often.
 const OTHER_CLASS := 0.25
 ## From Lv.100 (find): a gear lot is a 250★ set piece (from ★250), wings (not at an armour
@@ -77,12 +73,8 @@ const LOWER_TIER := 0.2
 const MYTHIC_TRIES := 10
 ## A set piece is sold at +0 .. +SET_PLUS_MAX.
 const SET_PLUS_MAX := 7
-## From Lv.100 a piece has a drilled socket this often (_socket).
-const DRILL_SHARE := 0.35
-## A gem (in a socket or a gem lot) is the seller's biggest size this often, else one under.
-const TOP_GEM_SHARE := 0.55
 ## Materials a lot holds: [fewest, most for a ★300 keeper] (bulk_count).
-const BULK := {"purple": [3, 40], "pink": [2, 30], "chaos": [2, 25], "feather": [1, 3], "drill": [1, 3],
+const BULK := {"purple": [3, 40], "pink": [2, 30], "chaos": [2, 25], "feather": [1, 3],
 	"wolf_fang": [1, 4], "stag_antler": [1, 4], "griffin_plume": [1, 3], "drake_scale": [1, 3],
 	"lotus_scale": [1, 5], "dragon_scale": [1, 3], "set_core": [1, 1], "heaven_core": [1, 2], "xm_gift": [2, 30], "xm_piece": [1, 3],
 	"dragon_chest": [1, 3], "dragon_fragment": [1, 2], "sky_dragon_egg": [1, 1]}
@@ -122,7 +114,7 @@ const KINDS := {
 	"potion": {"gear": 2, "potions": 3, "jewels": 1},
 	"jewel": {"gear": 2, "potions": 0, "jewels": 4},
 }
-const KIND_NAMES := {"mixed": "ของดีสารพัด", "weapon": "อาวุธ", "armor": "เกราะและเครื่องประดับ", "potion": "ยา", "jewel": "เพชรและอัญมณี"}
+const KIND_NAMES := {"mixed": "ของดีสารพัด", "weapon": "อาวุธ", "armor": "เกราะและเครื่องประดับ", "potion": "ยา", "jewel": "เพชรและวัตถุดิบ"}
 ## Words in a keeper's name that tell what it sells.
 const KEYWORDS := [
 	["potion", ["ยา", "potion", "ป้า", "แม่ค้า"]],
@@ -244,7 +236,7 @@ static func rarity_odds(level: int, stars: int) -> Array:
 
 ## The forge jewels and mount materials a seller of `level` and `stars` has found by now
 ## (ids, the common ones more than once): purple from the start, pink from Lv.20, the
-## mount materials as their mounts come within reach, chaos and drills at Lv.100, the
+## mount materials as their mounts come within reach, chaos at Lv.100, the
 ## ancient dragon's scales from ★20 (the mechanics dungeon, DungeonData.MIN_STARS),
 ## feathers from ★50, the drake's scale from ★100 and the set core and the Lotus Scale
 ## from ★200 (both drop only in the two ★200-300 fields, EndgameFields), แก่นเทวาลัย from
@@ -259,7 +251,7 @@ static func jewels_for(level: int, stars: int) -> Array[String]:
 	if level >= 60:
 		out.append("stag_antler")
 	if level >= Game.MAX_LEVEL:
-		out.append_array(["chaos", "chaos", "chaos", "drill", "griffin_plume"])
+		out.append_array(["chaos", "chaos", "chaos", "griffin_plume"])
 		if stars >= DungeonData.MIN_STARS:
 			out.append(DungeonData.SCALE)
 		if stars >= ItemData.FEATHER_STARS:
@@ -273,20 +265,6 @@ static func jewels_for(level: int, stars: int) -> Array[String]:
 		if stars >= HeavenRealmData.ENTRY_STAR:
 			out.append(Star500Gear.CORE)
 	return out
-
-
-## The largest gem a seller of `level` and `stars` lays out (0 small .. 4 legendary).
-static func gem_cap(level: int, stars: int) -> int:
-	var p := progress(level, stars)
-	if p < 20:
-		return 0
-	if p < 50:
-		return 1
-	if p < Game.MAX_LEVEL:
-		return 2
-	if p < Game.MAX_LEVEL + 150:
-		return 3
-	return ItemData.GEM_MAX_SIZE
 
 
 ## Every lot stall keeper i lays out in the window of time t, sold or not: what the keeper
@@ -322,7 +300,7 @@ static func full_stock(i: int, t: float = -1.0) -> Array[Dictionary]:
 
 
 ## The weekly rare collection (WeeklyCollect.stall_lot): now and then a keeper lays out
-## spare pieces it found itself this week, in place of its last jewel or gem lot (the
+## spare pieces it found itself this week, in place of its last jewel lot (the
 ## stall keeps its six lots, its potions and that lot's number). The window's start decides, so
 ## the lot holds for the whole window.
 static func _weekly_lot(i: int, t: float, lots: Array[Dictionary]) -> void:
@@ -331,7 +309,7 @@ static func _weekly_lot(i: int, t: float, lots: Array[Dictionary]) -> void:
 	if item.is_empty():
 		return
 	for n in range(lots.size() - 1, -1, -1):
-		if String(lots[n].item.get("kind", "")) in ["jewel", "gem"]:
+		if String(lots[n].item.get("kind", "")) == "jewel":
 			lots[n] = {"item": item, "price": goods_price(item), "k": int(lots[n].k), "hot": is_hot(item)}
 			return
 
@@ -370,10 +348,9 @@ static func spare_plus_cap(limits: Dictionary, item: Dictionary) -> int:
 ## the dearest; k keeps each lot's own number): gear of the seller's own reach (find: its
 ## level, a few levels under it at most; from ★50 the star tiers, the 100★ wings, the
 ## divine pieces from ★200 and now and then a 250★ set piece), graded by rarity_odds,
-## forged to the + of its progress (plus_band) and socketed with the gems its class builds
-## on (_socket); the potions the merchant sells at the seller's level; the jewels it could
+## forged to the + of its progress (plus_band); the potions the merchant sells at the seller's level; the jewels it could
 ## have found, in bulk (jewels_for, bulk_count; the sky isle's goods only from a ★300
-## keeper, ISLE_SHARE) and its gems (gem_cap). A low-level seller never has high-tier
+## keeper, ISLE_SHARE). A low-level seller never has high-tier
 ## goods; nothing that may not change hands (sellable) is ever laid out.
 static func lots_for(key: String, spec: String, level: int, stars: int, cls: StringName) -> Array[Dictionary]:
 	# The chat and the stall screen ask often: a window's lots are made once (copies out).
@@ -414,7 +391,6 @@ static func _make_lots(key: String, spec: String, level: int, stars: int, cls: S
 		# Rings and amulets cannot be forged (EnhanceFx.can_enhance): they are sold at +0.
 		if not EnhanceFx.can_enhance(item):
 			item["plus"] = 0
-		_socket(item, rng, level, stars, cls)
 		out.append({"item": item, "price": gear_price(item)})
 	var potions := _potions_for(level)
 	for n in int(kind.potions):
@@ -433,7 +409,6 @@ static func _make_lots(key: String, spec: String, level: int, stars: int, cls: S
 			var count: int = CANDY_COUNTS[crng.randi() % CANDY_COUNTS.size()]
 			out[out.size() - 1] = {"item": Candy.item(count), "price": maxi(1, int(round(float(ItemData.POTIONS[Candy.ID].price) * POTION_DISCOUNT * count)))}
 	var jewels := jewels_for(level, stars)
-	var biggest := gem_cap(level, stars)
 	var festive := Christmas.START <= int(_window_at(key)) and int(_window_at(key)) < Christmas.END
 	for n in int(kind.jewels):
 		var item := {}
@@ -451,16 +426,9 @@ static func _make_lots(key: String, spec: String, level: int, stars: int, cls: S
 			# while the festival runs (Christmas.GIFT_DROP): a keeper has spares.
 			var id := Christmas.GIFT if rng.randf() < 0.75 else Christmas.PIECE
 			item = ItemData.jewel(id, bulk_count(id, level, stars, rng))
-		elif rng.randf() < 0.6:
+		else:
 			var id: String = jewels[rng.randi() % jewels.size()]
 			item = ItemData.jewel(id, bulk_count(id, level, stars, rng))
-		else:
-			# Mostly the gems a class builds on (WorldGear.gem_plan): one class's plan a lot.
-			var plan := WorldGear.gem_plan(String(cls) if ClassData.IDS.has(cls) else String(ClassData.IDS[rng.randi() % ClassData.IDS.size()]))
-			var wanted := [String(plan.main), String(plan.main), String(plan.body), String(plan.special)]
-			var gem_id: String = String(wanted[rng.randi() % wanted.size()]) if rng.randf() < 0.65 else String(ItemData.GEMS.keys()[rng.randi() % ItemData.GEMS.size()])
-			var size := clampi(biggest - (0 if rng.randf() < TOP_GEM_SHARE else 1), 0, biggest)
-			item = ItemData.gem(gem_id, size, 1 + rng.randi() % (3 if size < ItemData.GEM_MAX_SIZE else 2))
 		out.append({"item": item, "price": goods_price(item)})
 	var kept: Array[Dictionary] = []
 	for k in out.size():
@@ -472,7 +440,7 @@ static func _make_lots(key: String, spec: String, level: int, stars: int, cls: S
 	return kept
 
 
-## Best lot first: a hot lot, then gear before jewels and gems before potions, then the
+## Best lot first: a hot lot, then gear before jewels before potions, then the
 ## dearer one, then the earlier one.
 static func _better(a: Dictionary, b: Dictionary) -> bool:
 	if bool(a.hot) != bool(b.hot):
@@ -577,34 +545,6 @@ static func roll_plus(rng: RandomNumberGenerator, band: Dictionary) -> int:
 	return int(band.lo) + mini(span - 1, int(pow(rng.randf(), 1.3) * float(span)))
 
 
-## A seller fills the sockets of its find with the gems the piece's class builds on
-## (WorldGear.gem_for_slot; a ring takes the class's special gem first), of the sizes it
-## has (gem_cap); from Lv.100 it may have drilled one more (a fourth only at +15). Some
-## pieces, a newcomer's most, come with empty sockets.
-static func _socket(item: Dictionary, rng: RandomNumberGenerator, level: int, stars: int, cls: StringName) -> void:
-	var sockets := int(item.get("sockets", 0))
-	if level >= Game.MAX_LEVEL and rng.randf() < DRILL_SHARE:
-		sockets += 1
-	sockets = clampi(sockets, 0, ItemData.max_sockets(item))
-	item["sockets"] = sockets
-	item["gems"] = []
-	var fill := 0.45 if level < Game.MAX_LEVEL else (0.8 if stars < DivineGearData.STARS else 0.92)
-	if sockets <= 0 or rng.randf() >= fill:
-		return
-	var owner := ItemData.gear_class(item)
-	if not ClassData.IDS.has(StringName(owner)):
-		owner = String(cls) if ClassData.IDS.has(cls) else String(ClassData.IDS[rng.randi() % ClassData.IDS.size()])
-	var slot := String(item.get("slot", "weapon"))
-	var main := WorldGear.gem_for_slot(owner, "weapon" if slot == "wings" else slot)
-	var biggest := gem_cap(level, stars)
-	for n in sockets:
-		var kind := main
-		if slot == "ring" and n == 0:
-			kind = String(WorldGear.gem_plan(owner).special)
-		var size := clampi(biggest - (0 if rng.randf() < TOP_GEM_SHARE else 1), 0, biggest)
-		(item.gems as Array).append("%s_%d" % [kind, size])
-
-
 ## Gold the forge jewels for +`plus` are worth on average (ItemData.enhance_cost at the
 ## jewels' prices over ItemData.enhance_chance, step by step from +0).
 static func enhance_value(plus: int) -> int:
@@ -618,16 +558,10 @@ static func enhance_value(plus: int) -> int:
 	return int(round(total))
 
 
-## A gem's price on a stall (one gem): GEM_PRICE by size, a special gem dearer.
-static func gem_price(gem_id: String) -> int:
-	var info := ItemData.gem_info({"id": gem_id})
-	return int(round(float(GEM_PRICE[int(info.size)]) * (SPECIAL_GEM_MARKUP if bool(info.special) else 1.0)))
-
-
 ## What a gear lot costs: the merchant's price times the grade's markup (a divine piece
 ## DIVINE_PREMIUM more), the forge jewels of its + (enhance_value) with ENHANCE_MARGIN,
-## the gems in it (gem_price), HOT_PREMIUM on a showpiece; never under RESALE_FLOOR times
-## what a stall pays for it and its gems on consignment, so buying here to consign it
+## HOT_PREMIUM on a showpiece; never under RESALE_FLOOR times
+## what a stall pays for it on consignment, so buying here to consign it
 ## back (haggled or not) never pays.
 static func gear_price(item: Dictionary) -> int:
 	var grade := clampi(int(item.get("rarity", 2)), 2, 4)
@@ -636,24 +570,18 @@ static func gear_price(item: Dictionary) -> int:
 		worth *= DIVINE_PREMIUM
 	worth += float(enhance_value(int(item.get("plus", 0)))) * ENHANCE_MARGIN
 	var resale := float(consign_price(item))
-	for gem_id in item.get("gems", []):
-		var bits := String(gem_id).split("_")
-		worth += float(gem_price(String(gem_id)))
-		resale += float(consign_price(ItemData.gem(bits[0], int(bits[1]))))
 	if is_hot(item):
 		worth *= HOT_PREMIUM
 	return int(round(maxf(worth, resale * RESALE_FLOOR)))
 
 
-## What a jewel, gem or skill book lot costs: JEWEL_MARKUP over the jewels' price, gem_price
-## a gem, the Skill Master's price a book;
+## What a jewel or skill book lot costs: JEWEL_MARKUP over the jewels' price, the Skill
+## Master's price a book;
 ## never under RESALE_FLOOR times its consignment value.
 static func goods_price(item: Dictionary) -> int:
 	var count := int(item.get("count", 1))
 	var worth := 0.0
-	if String(item.get("kind", "")) == "gem":
-		worth = float(gem_price(String(item.id))) * count
-	elif SkillBook.is_item(item):
+	if SkillBook.is_item(item):
 		# A skill book: what the Skill Master asks for it (SkillBook.price).
 		worth = float(SkillBook.price(SkillBook.stage(String(item.get("id", ""))))) * count
 	else:

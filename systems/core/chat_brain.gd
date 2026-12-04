@@ -41,7 +41,6 @@ const INTENTS := [
 	["set", ["ชุดเซต", "เซต", "แก่นเทพ", "หลอมเซต"]],
 	["wings", ["ปีก", "wing"]],
 	["mount", ["มอนท์", "สัตว์ขี่", "ขี่อะไร", "mount"]],
-	["gems", ["อัญมณี", "ฝังเพชร", "ฝังพลอย", "เจม", "gem"]],
 	["gear", ["อุปกรณ์", "ใส่อะไร", "ใส่ชุด", "ชุดอะไร", "อาวุธอะไร", "ของที่ใส่", "ใส่ของ", "gear", "ชุดเทพ"]],
 	["enhance", ["ตีบวก", "หินตีบวก", "+7", "+8", "+9", "+10", "บวกแตก", "บวกเท่าไหร่", "บวกกี่", "+กี่", "+เท่าไหร่"]],
 	["whereis", ["อยู่ไหน", "อยู่ที่ไหน", "อยู่แถวไหน", "อยู่แมพไหน", "อยู่ตรงไหน"]],
@@ -55,7 +54,7 @@ const INTENTS := [
 	["greet", ["สวัสดี", "หวัดดี", "ดีจ้า", "ดีครับ", "ดีค่ะ", "hello", "hi", "ทัก"]],
 ]
 ## Intents answered with plain chat: these may take the tone's colour and a question back.
-const PLAIN := ["", "greet", "thanks", "praise", "level", "class", "enhance", "skill", "guild", "where", "whereis", "bot", "howru", "gear", "set", "wings", "mount", "gems"]
+const PLAIN := ["", "greet", "thanks", "praise", "level", "class", "enhance", "skill", "guild", "where", "whereis", "bot", "howru", "gear", "set", "wings", "mount"]
 
 const GREET := ["สวัสดีจ้า!", "หวัดดี~ เล่นสนุกไหม", "ดีจ้า วันนี้มาเก็บเลเวลเหรอ", "สวัสดี! มีอะไรให้ช่วยไหม"]
 const GREET_AGAIN := "ทักอีกแล้ว 555 มีอะไรให้ช่วยไหม"
@@ -423,7 +422,7 @@ static func _answer(intent: String, text: String, p: Dictionary, h: Dictionary, 
 			if not news.is_empty() and rng.randf() < 0.7:
 				return _say(news, rng)
 			return _say(ENHANCE, rng)
-		"gear", "set", "wings", "mount", "gems":
+		"gear", "set", "wings", "mount":
 			return {"reply": gear_answer(intent, p, mine, rng), "action": "none"}
 		"skill":
 			return _say(SKILL, rng)
@@ -684,12 +683,6 @@ static func gear_answer(what: String, p: Dictionary, mine: Dictionary, rng: Rand
 			if not mount.is_empty() and String(mount.get("name", "")) != "":
 				return "ขี่%s เลเวล %d อยู่" % [String(mount.name), int(mount.get("level", 1))]
 			return "ยังไม่มีสัตว์ขี่เลย"
-		"gems":
-			# The gems really in its sockets (WorldGear.gem_summary).
-			var gems: Dictionary = g.get("gems", {})
-			if int(gems.get("count", 0)) > 0:
-				return "ฝังอัญมณีไว้ %d เม็ด ส่วนใหญ่%s ขั้นสูงสุดคือ%s" % [int(gems.count), String(gems.main_name), String(gems.best_name)]
-			return "ยังไม่ได้ฝังอัญมณีเลย ของที่ใส่ยังไม่มีช่อง"
 	var parts: PackedStringArray = []
 	for slot in ["weapon", "armor", "helm", "boots"]:
 		var item: Dictionary = g.get(slot, {})

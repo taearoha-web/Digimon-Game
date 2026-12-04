@@ -45,7 +45,6 @@ const MAX_RECORDS := 64
 const KEEP_WEEKS := 60
 const LEVEL := 1
 const RARITY := 4
-const SOCKETS := 3
 ## Every stat is the best 100★ pair's (StarWingData.INFO, the mythic roll) at +15
 ## (HeroStats.PLUS_BONUS, the crit grade) and a tenth more. Fixed, never rolled: the
 ## server checks the very same numbers (accounts.js LEGEND_STATS: keep them equal).
@@ -79,7 +78,7 @@ static func model_of(w: int) -> String:
 ## Season w's pair for guild g.
 static func item(w: int, g: int) -> Dictionary:
 	return {"kind": "equip", "uid": ItemData.make_uid(), "slot": "wings", "base": "wings", "wing": model_of(w),
-		"plus": 0, "sockets": SOCKETS, "gems": [], "set": "", "name": "%s %s" % [NAME, GuildLeague.name_of(g)],
+		"plus": 0, "set": "", "name": "%s %s" % [NAME, GuildLeague.name_of(g)],
 		"rarity": RARITY, "level": LEVEL, "class": "", "stats": STATS.duplicate(), "price": 0,
 		"legend_week": w, "legend_guild": g, "look": LOOK}
 

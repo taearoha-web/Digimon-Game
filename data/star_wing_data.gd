@@ -49,7 +49,7 @@ static func item(cls: String, rng: RandomNumberGenerator, rarity := -1) -> Dicti
 		"look":look(cls),"stats":stats,"price":80000 if rarity<4 else 110000},true)
 	return result
 
-## Replace retired star wings exactly once; preserve uid, enhancement and gems.
+## Replace retired star wings exactly once; preserve uid and enhancement.
 ## A worn pre-100-star pair becomes a Lv.100 pair, so full bags never lose gear
 ## and a locked 100-star item cannot bypass the equipment requirement on load.
 static func migrate_profile(profile: Dictionary) -> void:
@@ -63,8 +63,7 @@ static func migrate_profile(profile: Dictionary) -> void:
 		var fresh:=ItemData.wings(rng,cls,int(piece.get("rarity",3))) if locked_worn else item(cls,rng,int(piece.get("rarity",3)))
 		for key in ["star_tier","star_class","star_set","look","star_wing_revision"]: piece.erase(key)
 		for key in fresh:
-			if key not in ["uid","plus","gems","sockets"]: piece[key]=fresh[key]
-		piece["sockets"]=maxi(int(fresh.sockets),maxi(int(piece.get("sockets",0)),piece.get("gems",[]).size()))
+			if key not in ["uid","plus"]: piece[key]=fresh[key]
 
 static func build(cls: String) -> Node3D:
 	if not INFO.has(cls): cls="warrior"

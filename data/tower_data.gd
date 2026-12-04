@@ -11,7 +11,6 @@ const CHECKPOINT_EVERY := 10
 ## Shard prices at the keeper.
 const COST_REROLL := 40
 const COST_GEAR := 60
-const COST_GEM := 15
 
 
 static func is_boss_floor(floor_no: int) -> bool:

@@ -54,7 +54,7 @@ static func rules() -> Dictionary:
 	var rates: Array = [Game.PARTY_EXP_BONUS, float(SetGearData.BONUS[4].atk), SetGearData.CRAFT_CHANCE, StarWingData.CRAFT_CHANCE,
 		EndgameFields.SET_CORE_DROP, EndgameFields.SCALE_NORMAL, EndgameFields.SCALE_ELITE, SkyIsleLoot.WEAPON_DROP, SkyIsleLoot.WING_DROP,
 		SkyIsleLoot.FRAGMENT_DROP, SkyIsleLoot.EGG_DROP, SkyIsleLoot.CHEST_NORMAL, SkyIsleLoot.CHEST_ELITE, WorldEvents.HALLOWEEN_DROP, Christmas.GIFT_DROP, Christmas.BONUS_EXP,
-		WorldEvents.WEEKEND_GOLD - 1.0, WorldEvents.FORGE_BONUS, WorldEvents.FORGE_CAP, WorldEvents.GOLDEN_CHAOS, WorldEvents.GOLDEN_GEM]
+		WorldEvents.WEEKEND_GOLD - 1.0, WorldEvents.FORGE_BONUS, WorldEvents.FORGE_CAP, WorldEvents.GOLDEN_CHAOS]
 	for k in ItemData.JEWEL_DROP:
 		rates.append(float(ItemData.JEWEL_DROP[k]))
 	for k in EndgameFields.JEWEL_DROP:
@@ -70,8 +70,6 @@ static func rules() -> Dictionary:
 	for bid in BossLootData.TABLES:
 		for c in BossLootData.TABLES[bid].chase:
 			rates.append(float(c.base))
-	for c in ItemData.GEM_FUSE_CHANCE:
-		rates.append(float(c))
 	var pcts := {}
 	for r in rates:
 		for s in [ChatFacts.pct(float(r)), IsleLuck.percent(float(r)), str(int(round(float(r) * 100.0)))]:

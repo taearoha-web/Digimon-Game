@@ -251,7 +251,7 @@ func _shop(list: VBoxContainer, note: String) -> void:
 		box.add_child(desc)
 		if String(e.kind) == "gear":
 			var sample := DungeonData.gear(String(e.id), RandomNumberGenerator.new())
-			var lines := UIUtil.label(" · ".join(ItemData.stat_lines(sample)) + " · ช่องอัญมณี 3 · ใส่ได้ทุกอาชีพ", &"SmallLabel")
+			var lines := UIUtil.label(" · ".join(ItemData.stat_lines(sample)) + " · ใส่ได้ทุกอาชีพ", &"SmallLabel")
 			lines.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 			box.add_child(lines)
 		var buy := UIUtil.button("แลก", &"PrimaryButton", Vector2(140, 60))

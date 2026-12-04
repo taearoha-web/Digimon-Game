@@ -3,7 +3,7 @@ class_name SharedStorage
 ## its own file beside the slots (PATH), so a hero deposits and another withdraws.
 ## Gear locked to another class (its "class", "star_class" or "set_gear") is listed for
 ## everyone but only a hero of that class takes it out (Game.withdraw_item, lock_reason);
-## jewels, potions, gems and gear for any class go to anyone.
+## jewels, potions and gear for any class go to anyone.
 ##
 ## The file is {"version", "epoch", "items", "migrated"}. The cloud bundle carries it as
 ## three top-level fields, "storage" (the items), "storageMigrated" (the record below) and

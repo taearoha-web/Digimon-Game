@@ -2,7 +2,7 @@ class_name PlayerLook
 extends RefCounted
 ## One character's appearance as a plain dictionary, the same shape for the hero, a world
 ## player (FieldPlayer) and a real player seen online (RemotePlayer): what the class,
-## its job step, the face and hair, every worn piece (with its plus, gems and set, so the
+## its job step, the face and hair, every worn piece (with its plus and set, so the
 ## enhancement glow, wings, cape and set pieces come out the same) and the wing pose are.
 ##   {"class": "mage", "adv": 2, "face": {gender, hair, ...}, "equip": {slot: item},
 ##    "wing_mode": 0, "level": 41, "stars": 0, "cos": "", "trail": "", "ncol": ""}
@@ -19,7 +19,7 @@ extends RefCounted
 ## item's bytes (a frame is at most 8 KB).
 const WIRE_DROP: Array[String] = ["stats", "price"]
 ## Item fields that must be numbers when present (Game._repair_item turns them to ints).
-const NUMBER_KEYS: Array[String] = ["count", "rarity", "level", "price", "plus", "sockets", "star_tier", "dragon", "star500"]
+const NUMBER_KEYS: Array[String] = ["count", "rarity", "level", "price", "plus", "star_tier", "dragon", "star500"]
 ## Item fields that must be text when present.
 const TEXT_KEYS: Array[String] = ["kind", "slot", "uid", "name", "class", "set", "base", "boss", "wing", "star_class", "collection", "set_gear"]
 
@@ -155,8 +155,9 @@ static func clean_item(raw: Variant) -> Dictionary:
 	for key in TEXT_KEYS:
 		if item.has(key) and not (item[key] is String or item[key] is StringName):
 			return {}
-	if item.has("gems") and not item.gems is Array:
-		return {}
+	# Gems and sockets are gone: a look from an older client is shown without them.
+	item.erase("gems")
+	item.erase("sockets")
 	if item.get("kind") != "equip":
 		return {}
 	Game._repair_item(item)

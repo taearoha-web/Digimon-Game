@@ -12,8 +12,8 @@ extends RefCounted
 ##   COSTUME (exchange_costume: RewardShop.buy, from the bag or the reward shop).
 ## - EGG ไข่มังกรฟ้าเทพ: the material of the mount MOUNT (MountData, the menu's mount tab).
 
-## The owner's rates, a kill of any monster. Nothing changes these four: not the hero's
-## fortune (Tourmaline gems), not the festival / weekend multipliers of WorldEvents (those
+## The owner's rates, a kill of any monster. Nothing changes these four: not the drop
+## luck (a Halloween potion), not the festival / weekend multipliers of WorldEvents (those
 ## only touch Zone.jewel_drops), not the monster's rank. Elites and the boss add the
 ## extras below on top; they never raise or lower these rolls.
 const WEAPON_DROP := 0.005
@@ -49,13 +49,11 @@ const RARE_FRAGMENTS_MAX := 5
 const RARE_WEAPON := 0.30
 const RARE_WING := 0.10
 const RARE_EGG := 0.25
-const RARE_GEMS := 3
 
 ## One prize a chest: [id, chance, text for the help]. The chances add up to 1.
 const CHEST_TABLE := [
 	["gold", 0.38, "เหรียญทอง 50,000-150,000"],
-	["jewels", 0.25, "เพชรตีบวก (ม่วง 5 / ชมพู 3 / ชาออส 3)"],
-	["gem", 0.12, "อัญมณี 1 เม็ด"],
+	["jewels", 0.37, "เพชรตีบวก (ม่วง 5 / ชมพู 3 / ชาออส 3)"],
 	["potion", 0.10, "ยา HP 20,000 ×5"],
 	["feather", 0.05, "ขนนก 1 ขน"],
 	["fragment", 0.05, "ชิ้นส่วนชุดเทพมังกร 1 ชิ้น"],
@@ -71,7 +69,7 @@ const OPEN_ALL_MAX := 100
 
 
 ## Everything the two ★200-300 fields drop (EndgameFields.kill_drops) without the
-## Lv.100 wings: divine pieces, 200★ jewellery, Lotus Scales, gems and potions.
+## Lv.100 wings: divine pieces, 200★ jewellery, Lotus Scales and potions.
 static func poseidon_drops(cls: StringName, boss: bool, elite: bool, fortune: float, roll: RandomNumberGenerator) -> Array:
 	var out: Array = []
 	out.append_array(DivineGearData.drops(ItemData.drop_class(cls, roll), boss, elite, roll))
@@ -115,7 +113,7 @@ static func kill_drops(cls: StringName, boss: bool, elite: bool, fortune: float,
 
 
 ## What the rare dragon (Zone, the zone flag "rare_dragon") drops when it falls: chests
-## and fragments for sure, a set core, gems, potions and a real chance at the egg, the
+## and fragments for sure, a set core, potions and a real chance at the egg, the
 ## weapon and the wings.
 static func rare_drops(cls: StringName, roll: RandomNumberGenerator) -> Array:
 	var out: Array = []
@@ -130,8 +128,6 @@ static func rare_drops(cls: StringName, roll: RandomNumberGenerator) -> Array:
 		out.append(ItemData.jewel(EGG))
 	if ItemData.JEWELS.has(EndgameFields.SET_CORE):
 		out.append(ItemData.jewel(EndgameFields.SET_CORE, SantaBox.jewel_n(1)))
-	for i in RARE_GEMS:
-		out.append(SantaBox.stack(Zone.random_stat_gem(200, 1, true, roll), "jewel"))
 	out.append(ItemData.potion("hp_god", SantaBox.gear_n(5)))
 	out.append_array(DivineGearData.drops(ItemData.drop_class(cls, roll), true, false, roll))
 	return out
@@ -199,8 +195,6 @@ static func chest_prize(cls: StringName, roll: RandomNumberGenerator) -> Diction
 		"jewels":
 			var pick: Array = [["purple", 5], ["pink", 3], ["chaos", 3]][roll.randi() % 3]
 			return {"item": ItemData.jewel(String(pick[0]), int(pick[1]))}
-		"gem":
-			return {"item": Zone.random_stat_gem(200, 1, true, roll)}
 		"potion":
 			return {"item": ItemData.potion("hp_god", 5)}
 		"feather":
@@ -270,7 +264,7 @@ static func _has_room(item: Dictionary) -> bool:
 	return false
 
 
-## "เหรียญทอง +120,000 · เพชรม่วง ×5 · อัญมณี ..." of an open_chests result.
+## "เหรียญทอง +120,000 · เพชรม่วง ×5 · ..." of an open_chests result.
 static func prize_text(result: Dictionary) -> String:
 	var parts: PackedStringArray = []
 	if int(result.get("gold", 0)) > 0:

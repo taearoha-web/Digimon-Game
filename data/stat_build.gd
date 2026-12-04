@@ -227,6 +227,22 @@ static func need_text(item: Dictionary, profile: Dictionary) -> String:
 
 ## The fewest points to put where for every worn piece (and `extra` pieces) to work:
 ## {stat: points still to spend}.
+## missing_for plus the stat needs of the skill books the hero has read (SkillBook.need):
+## what the stats tab asks for and attr_fill_for_gear fills.
+static func missing_with_books(profile: Dictionary) -> Dictionary:
+	var out := missing_for(profile)
+	var books: Variant = profile.get("books")
+	if not books is Dictionary:
+		return out
+	var cls := StringName(String(profile.get("class", "")))
+	for id in books:
+		var lack := SkillBook.lacks(profile, ClassData.find_skill(cls, String(id)))
+		if lack > 0:
+			var stat := String(SkillBook.need(ClassData.find_skill(cls, String(id)), cls, int(profile.get("adv", 0))).stat)
+			out[stat] = maxi(int(out.get(stat, 0)), lack)
+	return out
+
+
 static func missing_for(profile: Dictionary, extra: Array = []) -> Dictionary:
 	var want := {}
 	var pieces: Array = []

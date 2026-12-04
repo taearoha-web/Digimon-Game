@@ -270,7 +270,7 @@ func _stall_rows() -> void:
 
 ## What makes a stall lot stand out, at a glance: its + on the icon's corner in the forge
 ## glow's colour (EnhanceFx.color_of), a "ของเด่น" chip over the name and a gold frame on
-## a showpiece (StallStock.is_hot), and the gems already in its sockets.
+## a showpiece (StallStock.is_hot).
 func _lot_badges(row: PanelContainer, info: Control, lot: Dictionary) -> void:
 	var item: Dictionary = lot.item
 	var plus := int(item.get("plus", 0))
@@ -311,13 +311,6 @@ func _lot_badges(row: PanelContainer, info: Control, lot: Dictionary) -> void:
 		frame.set_corner_radius_all(14)
 		frame.set_content_margin_all(10)
 		row.add_theme_stylebox_override("panel", frame)
-	if item.get("kind", "") == "equip":
-		var gems: Array = item.get("gems", [])
-		if not gems.is_empty():
-			var best := 0
-			for g in gems:
-				best = maxi(best, int(String(g).split("_")[1]))
-			chips.add_child(UIUtil.chip("อัญมณี %d/%d · %s" % [gems.size(), int(item.get("sockets", 0)), ItemData.GEM_SIZES[best]], UIPalette.PURPLE, 14))
 	if chips.get_child_count() > 0:
 		info.add_child(chips)
 		info.move_child(chips, 0)

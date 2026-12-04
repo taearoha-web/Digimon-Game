@@ -12,7 +12,7 @@ extends RefCounted
 ##   EXP x2 and the festival, WorldEvents), KILL_EP a kill up to KILL_CAP a Thai day.
 ## The shop sells costumes (COSTUMES: a dye and CostumeArt's pieces on the hero, any class),
 ## walk trails (TRAILS, WalkTrail), name-plate colours (NAME_COLORS) and power stones
-## (STONES: gems and forge jewels of ItemData, a weekly limit each). Trails and name
+## (STONES: forge jewels of ItemData, a weekly limit each). Trails and name
 ## colours are unlocks of the hero (`own`), worn through `trail` / `ncol`; stones go to
 ## the bag. A costume is an ITEM ({kind: "costume", id, rarity}: costume_item) with its
 ## own icon: bought once a hero (`own` remembers the purchase), it goes to the bag and
@@ -60,7 +60,7 @@ const COSTUMES := {
 	"midnight": {"name": "ชุดราตรีสีนิล", "cloth": Color("2a2b4a"), "sheen": 0.45, "glow": Color(0.08, 0.1, 0.3), "desc": "ผ้าคลุมราตรีพราวดาวคอตั้ง · เขาโค้งเสี้ยวจันทร์ · เข็มกลัดจันทร์เสี้ยวทอง", "lc": 400, "ep": 0},
 	"kitsune": {"name": "ชุดจิ้งจอกเก้าหาง", "cloth": Color("ff8a3a"), "sheen": 0.25, "glow": Color(0.3, 0.12, 0.0), "desc": "หางจิ้งจอกปุยเก้าหาง · หูจิ้งจอกใหญ่ · ขนคอฟู · ไฟจิ้งจอกสีฟ้าลอยรอบตัว", "lc": 450, "ep": 60},
 	"seafoam": {"name": "ชุดคลื่นทะเล", "cloth": Color("5ad0e6"), "sheen": 0.5, "glow": Color(0.05, 0.25, 0.3), "desc": "ครีบบนหัวและข้างหู · เกราะไหล่เปลือกหอยมุก · ฟองอากาศลอยขึ้นรอบตัว", "lc": 350, "ep": 80},
-	"royal": {"name": "ชุดราชันทองคำ", "cloth": Color("ffd24a"), "sheen": 0.7, "glow": Color(0.35, 0.28, 0.05), "desc": "ผ้าคลุมกำมะหยี่แดงขลิบขนเออร์มีน · มงกุฎทองประดับอัญมณี · อินทรธนูทองพู่ระย้า", "lc": 800, "ep": 150},
+	"royal": {"name": "ชุดราชันทองคำ", "cloth": Color("ffd24a"), "sheen": 0.7, "glow": Color(0.35, 0.28, 0.05), "desc": "ผ้าคลุมกำมะหยี่แดงขลิบขนเออร์มีน · มงกุฎทองประดับพลอยสี · อินทรธนูทองพู่ระย้า", "lc": 800, "ep": 150},
 	"shadow": {"name": "ชุดเงาอสูร", "cloth": Color("4a1c5e"), "sheen": 0.4, "glow": Color(0.3, 0.05, 0.4), "desc": "หางปีศาจปลายโพดำเรืองแสง · เขาโค้งใหญ่ · ควันม่วงลอยวนที่เท้า", "lc": 600, "ep": 200},
 	"celestial": {"name": "ชุดเทวดาแสงดาว", "cloth": Color("f2f0ff"), "sheen": 0.6, "glow": Color(0.3, 0.3, 0.45), "desc": "ปีกขนนกสีขาว · ผ้าคลุมไหล่ประกายดาว · วงรัศมีเรืองแสง · ดาวระยิบรอบตัว", "lc": 900, "ep": 300},
 	# เกาะลอยฟ้าเทพมังกร only (SkyIsleLoot.COSTUME): not sold for coins. `fragments`: how
@@ -93,19 +93,12 @@ const NAME_COLORS := {
 	"aurora": {"name": "ไล่สีแสงเหนือ", "color": Color("9df2d2"), "edge": Color(0.3, 0.08, 0.5, 0.9), "lc": 300, "ep": 120},
 	"royal_gold": {"name": "ทองราชัน", "color": Color("ffe27a"), "edge": Color(0.45, 0.2, 0.0, 0.9), "lc": 400, "ep": 200},
 }
-## Power stones: a supplement, not a shortcut (forge jewels drop in every field, gems from
-## bosses): kind "jewel" (ItemData.jewel) or "gem" (ItemData.gem), `limit` a week each.
+## Power stones: a supplement, not a shortcut (forge jewels drop in every field): kind
+## "jewel" (ItemData.jewel), `limit` a week each.
 const STONES: Array[Dictionary] = [
 	{"id": "purple5", "kind": "jewel", "item": "purple", "size": 0, "count": 5, "lc": 40, "ep": 0, "limit": 3},
 	{"id": "pink3", "kind": "jewel", "item": "pink", "size": 0, "count": 3, "lc": 60, "ep": 0, "limit": 2},
 	{"id": "chaos2", "kind": "jewel", "item": "chaos", "size": 0, "count": 2, "lc": 90, "ep": 30, "limit": 2},
-	{"id": "ruby2", "kind": "gem", "item": "ruby", "size": 2, "count": 1, "lc": 0, "ep": 120, "limit": 1},
-	{"id": "emerald2", "kind": "gem", "item": "emerald", "size": 2, "count": 1, "lc": 0, "ep": 120, "limit": 1},
-	{"id": "amethyst2", "kind": "gem", "item": "amethyst", "size": 2, "count": 1, "lc": 0, "ep": 120, "limit": 1},
-	{"id": "sapphire2", "kind": "gem", "item": "sapphire", "size": 2, "count": 1, "lc": 0, "ep": 120, "limit": 1},
-	{"id": "topaz2", "kind": "gem", "item": "topaz", "size": 2, "count": 1, "lc": 0, "ep": 120, "limit": 1},
-	{"id": "onyx1", "kind": "gem", "item": "onyx", "size": 1, "count": 1, "lc": 50, "ep": 150, "limit": 1},
-	{"id": "drill1", "kind": "jewel", "item": "drill", "size": 0, "count": 1, "lc": 200, "ep": 100, "limit": 1},
 ]
 
 
@@ -318,8 +311,6 @@ static func stone(id: String) -> Dictionary:
 
 
 static func stone_item(e: Dictionary) -> Dictionary:
-	if String(e.kind) == "gem":
-		return ItemData.gem(String(e.item), int(e.size), int(e.count))
 	return ItemData.jewel(String(e.item), int(e.count))
 
 

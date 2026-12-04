@@ -3,7 +3,7 @@ extends RefCounted
 ## Buying through the world chat, free and offline like ChatBrain. The hero (or a world
 ## player in the chatter, ChatThreads) types a buy request ("หาซื้อเพชรม่วง", "ซื้อยาแดง",
 ## "มีใครขายปีกไหม", "อยากได้ดาบ", "WTB chaos"): parse reads what is wanted (a buy word and
-## an item word: potions, forge jewels, mount materials, gems, weapons by kind or class,
+## an item word: potions, forge jewels, mount materials, weapons by kind or class,
 ## armour pieces, wings, set pieces; the longest item word wins, so "ยาเลือดมหาเทพ" is
 ## not just "ยาเลือด"), offers looks through the stalls kept right now (every online
 ## world player whose state is doing "stall": the stall keepers and the ★300 players on a
@@ -21,7 +21,7 @@ const NOTE_NAME := "ระบบ"
 ## Words that make a line a buy request ("ขาย…ไหม" too: SELL_ASK).
 const BUY_WORDS := ["หาซื้อ", "อยากซื้อ", "จะซื้อ", "ขอซื้อ", "ซื้อ", "มีใครขาย", "ใครขาย", "ใครมี", "อยากได้", "ต้องการ", "รับซื้อ", "wtb", "want to buy", "buy "]
 const SELL_ASK := ["ไหม", "มั้ย", "มั๊ย", "ป่าว", "?"]
-## Item words: [words, what they mean]. Every potion, jewel and gem by its own name and
+## Item words: [words, what they mean]. Every potion and jewel by its own name and
 ## id is added to these (_table).
 const WORDS := [
 	[["ยาแดง", "ยาเลือด", "ยาhp", "ยา hp", "hp potion", "โพชั่นแดง", "ยาฮีล"], {"label": "ยาเลือด", "kind": "potion", "ids": ["hp_s", "hp_m", "hp_l", "hp_xl", "hp_war", "hp_xxl", "hp_god"]}],
@@ -29,7 +29,6 @@ const WORDS := [
 	[["ยา", "potion", "โพชั่น", "pot"], {"label": "ยา", "kind": "potion", "ids": ["hp_s", "hp_m", "hp_l", "hp_xl", "hp_war", "hp_xxl", "hp_god", "mp_s", "mp_m", "mp_l", "mp_xl", "mp_xxl"]}],
 	[["ชาออส", "เคออส", "เพชรเหลือง"], {"label": "เพชรชาออส", "kind": "jewel", "ids": ["chaos"]}],
 	[["เพชร", "หินตีบวก", "เพชรตีบวก", "jewel"], {"label": "เพชรตีบวก", "kind": "jewel", "ids": ["purple", "pink", "chaos"]}],
-	[["สว่าน"], {"label": "สว่านเจาะ", "kind": "jewel", "ids": ["drill"]}],
 	[["แก่นเทพ", "แก่นเซต", "หลอมเซต", "set core", "core"], {"label": "แก่นเทพหลอมเซต", "kind": "jewel", "ids": ["set_core"]}],
 	[["เขี้ยวหมาป่า", "เขี้ยว"], {"label": "เขี้ยวหมาป่าสายฟ้า", "kind": "jewel", "ids": ["wolf_fang"]}],
 	[["เขากวาง"], {"label": "เขากวางเรืองแสง", "kind": "jewel", "ids": ["stag_antler"]}],
@@ -37,11 +36,6 @@ const WORDS := [
 	[["เกล็ดมังกร", "เกล็ด"], {"label": "เกล็ดมังกรเพลิง", "kind": "jewel", "ids": ["drake_scale"]}],
 	[["เกล็ดบัว", "เกล็ดดารา", "lotus scale", "scale"], {"label": "เกล็ดบัวดารา", "kind": "jewel", "ids": ["lotus_scale"]}],
 	[["ของทำมอนท์", "ของมอนท์", "วัตถุดิบมอนท์", "ของสัตว์ขี่", "วัตถุดิบสัตว์ขี่", "มอนท์", "สัตว์ขี่", "mount"], {"label": "วัตถุดิบสัตว์ขี่", "kind": "jewel", "ids": ["wolf_fang", "stag_antler", "griffin_plume", "drake_scale"]}],
-	[["นิล"], {"label": "นิลดำ", "kind": "gem", "ids": ["onyx"]}],
-	[["มุก"], {"label": "มุกจันทรา", "kind": "gem", "ids": ["pearl"]}],
-	[["โอปอล"], {"label": "โอปอลกาลเวลา", "kind": "gem", "ids": ["opal"]}],
-	[["ทัวร์มาลีน"], {"label": "ทัวร์มาลีนนำโชค", "kind": "gem", "ids": ["tourmaline"]}],
-	[["อัญมณี", "เจม", "gem", "หินใส่รู"], {"label": "อัญมณี", "kind": "gem", "ids": ["ruby", "emerald", "amethyst", "sapphire", "topaz", "onyx", "pearl", "opal", "tourmaline"]}],
 	[["ปีก", "wing", "ผ้าคลุม"], {"label": "ปีก", "kind": "equip", "slot": "wings"}],
 	[["ดาบ", "sword"], {"label": "ดาบ", "kind": "equip", "slot": "weapon", "bases": ["sword"]}],
 	[["หอก", "spear"], {"label": "หอก", "kind": "equip", "slot": "weapon", "bases": ["spear"]}],
@@ -77,7 +71,7 @@ const NONE_LINES := [
 static var _words: Array = []
 
 
-## Every item word with its meaning, the full names of potions, jewels and gems, and the
+## Every item word with its meaning, the full names of potions and jewels, and the
 ## classes' weapons ("อาวุธสายธนู", "ของนักฆ่า") included.
 static func _table() -> Array:
 	if not _words.is_empty():
@@ -89,8 +83,6 @@ static func _table() -> Array:
 		out.append([[String(ItemData.POTIONS[id].name), String(id)], {"label": String(ItemData.POTIONS[id].name), "kind": "potion", "ids": [String(id)]}])
 	for id in ItemData.JEWELS:
 		out.append([[String(ItemData.JEWELS[id].name), String(id)], {"label": String(ItemData.JEWELS[id].name), "kind": "jewel", "ids": [String(id)]}])
-	for id in ItemData.GEMS:
-		out.append([[String(ItemData.GEMS[id].name), String(id)], {"label": String(ItemData.GEMS[id].name), "kind": "gem", "ids": [String(id)]}])
 	for cls in ClassData.IDS:
 		var name := String(ClassData.get_class_data(cls).name)
 		out.append([["อาวุธ" + name, "ของ" + name, name], {"label": "อาวุธ" + name, "kind": "equip", "slot": "weapon", "class": String(cls)}])
@@ -148,8 +140,6 @@ static func matches(req: Dictionary, item: Dictionary) -> bool:
 	match String(req.get("kind", "")):
 		"potion", "jewel":
 			return kind == String(req.kind) and (req.get("ids", []) as Array).has(String(item.get("id", "")))
-		"gem":
-			return kind == "gem" and (req.get("ids", []) as Array).has(String(item.get("id", "")).split("_")[0])
 		"equip":
 			if kind != "equip":
 				return false
@@ -260,8 +250,6 @@ static func _unit(item: Dictionary) -> String:
 	match String(item.get("kind", "")):
 		"potion":
 			return "ขวด"
-		"gem":
-			return "เม็ด"
 	return "เม็ด" if String(item.get("id", "")) in ["purple", "pink", "chaos"] else "ชิ้น"
 
 
@@ -324,13 +312,9 @@ static func hint(req: Dictionary) -> String:
 						return "เกล็ดบัวดาราดรอปที่%s กับ%s (★%d ขึ้นไป) ใช้หลอมแหวนกับสร้อยชุดเซต ชิ้นละ %d เกล็ด" % [DrownedAbyssData.TITLE, DivineRegionData.TITLE, EndgameFields.ENTRY_STAR, SetGearData.SCALES]
 					"feather":
 						return "ขนนกดรอปในสนามดาว %d ขึ้นไป" % ItemData.FEATHER_STARS
-					"drill":
-						return "สว่านแลกได้ที่ร้านแต้มกิลด์นะ"
 					"wolf_fang", "stag_antler", "griffin_plume", "drake_scale":
 						return "%sดรอปจากมอนตอนล่า โอกาสน้อยหน่อย" % String(ItemData.JEWELS[String(ids[0])].name)
 			return "เพชรดรอปจากมอนทุกสนาม ที่%s กับ%s ดรอปเยอะกว่าสนามทั่วไป" % [DrownedAbyssData.TITLE, DivineRegionData.TITLE]
-		"gem":
-			return "อัญมณีดรอปจากมอน หรือแลกผลึกที่หอคอยได้"
 		"equip":
 			if String(req.get("slot", "")) == "wings":
 				return "ปีกดรอปจากบอส Lv.%d นะ" % ItemData.WING_DROP_LEVEL

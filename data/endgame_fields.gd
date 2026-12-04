@@ -14,7 +14,7 @@ extends RefCounted
 ## and the jewels Zone.jewel_drops rolls from the zone's "jewel_drop" and
 ## "set_core_drop"): the class's divine pieces (DivineGearData rates), 200★ rings
 ## and amulets, Lotus Scales (เกล็ดบัวดารา, the 250★ set's jewellery material,
-## SetGearData.recipe), stat gems, the 20,000 HP potion and Lv.100 wings.
+## SetGearData.recipe), the 20,000 HP potion and Lv.100 wings.
 
 const ZONES: Array[StringName] = [&"lotus_sanctum", &"drowned_abyss"]
 const ENTRY_STAR := 200
@@ -49,10 +49,7 @@ const SCALE_BOSS := 2
 ## these chances.
 const JEWELRY_NORMAL := 0.10
 const JEWELRY_ELITE := 0.40
-## Stat gems and the 20,000 HP potion.
-const GEM_NORMAL := 0.10
-const GEM_ELITE := 0.25
-const GEM_BOSS := 4
+## The 20,000 HP potion.
 const POTION_NORMAL := 0.08
 const POTION_ELITE := 0.20
 const POTION_BOSS := 5
@@ -85,18 +82,14 @@ static func scale_count(boss: bool, elite: bool, fortune: float, roll: RandomNum
 	return 1 if roll.randf() < SantaBox.jewel((SCALE_ELITE if elite else SCALE_NORMAL) * (1.0 + maxf(fortune, 0.0))) else 0
 
 
-## Gems and potions of a kill (the drowned abyss's table before the merge).
+## Potions of a kill (the drowned abyss's table before the merge).
 static func supply_drops(boss: bool, elite: bool, fortune: float, roll: RandomNumberGenerator) -> Array:
 	var out: Array = []
 	var luck := 1.0 + maxf(fortune, 0.0)
 	if boss:
-		for i in GEM_BOSS:
-			out.append(SantaBox.stack(Zone.random_stat_gem(200, 1, true, roll), "jewel"))
 		out.append(ItemData.potion("hp_god", SantaBox.gear_n(POTION_BOSS)))
 		out.append(ItemData.potion("mp_xxl", SantaBox.gear_n(3)))
 		return out
-	if roll.randf() < SantaBox.jewel((GEM_ELITE if elite else GEM_NORMAL) * luck):
-		out.append(Zone.random_stat_gem(200, 1, true, roll))
 	if roll.randf() < SantaBox.gear((POTION_ELITE if elite else POTION_NORMAL) * luck):
 		out.append(ItemData.potion("hp_god", 1))
 	elif roll.randf() < SantaBox.gear(0.05 * luck):
@@ -105,7 +98,7 @@ static func supply_drops(boss: bool, elite: bool, fortune: float, roll: RandomNu
 
 
 ## Everything a kill in either field drops besides gold and Zone._drop_jewels:
-## divine pieces, 200★ jewellery, Lotus Scales, gems, potions and wings, for a
+## divine pieces, 200★ jewellery, Lotus Scales, potions and wings, for a
 ## hero of class [param cls] (pieces may be any class, ItemData.drop_class).
 static func kill_drops(cls: StringName, boss: bool, elite: bool, fortune: float, roll: RandomNumberGenerator) -> Array:
 	var out: Array = []
@@ -136,7 +129,7 @@ static func table() -> Dictionary:
 	return {"jewel_drop": JEWEL_DROP.duplicate(), "set_core": SET_CORE_DROP,
 		"scale": [SCALE_NORMAL, SCALE_ELITE, SCALE_BOSS],
 		"divine": [DivineGearData.DROP_NORMAL, DivineGearData.DROP_ELITE, DivineGearData.DROP_BOSS],
-		"jewelry": [JEWELRY_NORMAL, JEWELRY_ELITE, 1.0], "gem": [GEM_NORMAL, GEM_ELITE, GEM_BOSS],
+		"jewelry": [JEWELRY_NORMAL, JEWELRY_ELITE, 1.0],
 		"potion": [POTION_NORMAL, POTION_ELITE, POTION_BOSS], "wing": [WING_NORMAL, WING_NORMAL, WING_BOSS]}
 
 

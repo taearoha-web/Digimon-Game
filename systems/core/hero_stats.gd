@@ -13,7 +13,6 @@ const BASE_CRIT := 0.10
 const CRIT_PER_DEX := 0.00025
 ## Items carry crit as a rating (the values they have always stored); this share
 ## of it is crit chance, so a full +10 set of the best gear gives about 30%.
-## Socketed topaz gems count in full.
 const GEAR_CRIT_SCALE := 0.2
 const CRIT_DAMAGE := 1.6
 ## Dodge from DEX, passives and buffs stops here (the hero's and a faithful AI's alike).
@@ -120,17 +119,9 @@ static func offence_key(stats: Dictionary, key: String, magic: bool) -> String:
 	return key
 
 
-## The gem stats that work for the wearer: ruby (atk) for physical classes only,
-## sapphire (matk) raises a magic class's attack (and everyone's MP, in compute).
-static func gem_works(stat: String, magic: bool) -> bool:
-	return not (stat == "atk" and magic)
-
-
 static func gear_bonus(profile: Dictionary) -> Dictionary:
 	var total := {"atk": 0.0, "def": 0.0, "hp": 0.0, "mp": 0.0, "crit": 0.0, "matk": 0.0}
 	var magic := is_magic(profile)
-	var gems := {}
-	var gem_count := {}
 	var sets := {}
 	for slot in profile["equip"]:
 		var item: Dictionary = profile["equip"][slot]
@@ -143,13 +134,6 @@ static func gear_bonus(profile: Dictionary) -> Dictionary:
 			var into := offence_key(item_stats, String(key), magic)
 			if into != "":
 				total[into] = total.get(into, 0.0) + float(item_stats[key]) * (boost if key != "crit" else (1.0 + 0.04 * float(item.get("plus", 0))) * GEAR_CRIT_SCALE)
-		var ring := 1.0 + ItemData.GEM_RESONANCE if ItemData.resonates(item) else 1.0
-		for gem_id in item.get("gems", []):
-			var info := ItemData.gem_info({"id": gem_id})
-			if not gem_works(String(info.stat), magic):
-				continue
-			gems[info.stat] = float(gems.get(info.stat, 0.0)) + float(info.value) * ring
-			gem_count[info.type] = int(gem_count.get(info.type, 0)) + 1
 		var set_id := str(item.get("set", ""))
 		if set_id != "":
 			sets[set_id] = int(sets.get(set_id, 0)) + 1
@@ -171,16 +155,6 @@ static func gear_bonus(profile: Dictionary) -> Dictionary:
 	total["hp"] = int(total.hp)
 	total["mp"] = int(total.mp)
 	total["matk"] = int(total.matk)
-	# Gem shares (ItemData.GEMS) and the set of 12 of one stat gem.
-	total["gems"] = gems
-	var gem_set := ""
-	for type in ItemData.STAT_GEMS:
-		# Rubies give a magic class nothing, their set included.
-		if type == "ruby" and magic:
-			continue
-		if int(gem_count.get(type, 0)) >= ItemData.GEM_SET_COUNT:
-			gem_set = type
-	total["gem_set"] = gem_set
 	# The 250-star class set (SetGearData.BONUS): pieces of the hero's own class.
 	total["set_gear"] = SetGearData.worn_count(profile["equip"], String(profile.get("class", "")))
 	return total
@@ -217,20 +191,9 @@ static func set_counts(profile: Dictionary) -> Dictionary:
 
 
 ## buffs: { atk, def, speed, crit } fractions (0.3 = +30%).
-## Gem set abilities applied in combat (Hero): ruby +25% ATK under 30% HP, amethyst +20%
-## DEF under 50% HP. Topaz's +5% crit is in compute.
-const GEM_SET_FURY := 0.25
-const GEM_SET_BULWARK := 0.2
-const GEM_SET_HAWK := 0.05
-## Caps on the special gems' totals.
-const MAX_LIFESTEAL := 0.1
-const MAX_CDR := 0.3
-const MAX_FORTUNE := 0.5
-## Onyx crit damage on top of CRIT_DAMAGE (1.6): at most +0.6, crits up to x2.2.
-const MAX_CRIT_DMG := 0.6
 ## The special star pool (★301-★500, Game.SPECIAL_STATS): key: [name, share per point,
-## max points, Thai line]. 5 x 40 points = the 200 stars past ★300. They add on top of
-## the gems' capped parts: cdmg to crit_dmg, leech to lifesteal, cdr to cdr; pierce is
+## max points, Thai line]. 5 x 40 points = the 200 stars past ★300. cdmg adds to crit_dmg,
+## leech to lifesteal, cdr to cdr; pierce is
 ## the share of the target's DEF ignored (ClassRoles.pierced) and guard a cut of the
 ## damage taken that counts with the guard buffs under their 45% (BuffBook.absorb).
 const SPECIAL_STATS := {
@@ -263,7 +226,7 @@ static func special_bonus(profile: Dictionary) -> Dictionary:
 
 static func compute(profile: Dictionary, buffs := {}) -> Dictionary:
 	# Worn pieces whose stat need is not met (StatBuild.need) count as not worn: no
-	# stats, no set, no gems, no signature line.
+	# stats, no set, no signature line.
 	profile = StatBuild.usable(profile)
 	var data := JobData.resolve(StringName(profile["class"]), int(profile.get("adv", 0)))
 	var level: int = profile["level"]
@@ -275,15 +238,11 @@ static func compute(profile: Dictionary, buffs := {}) -> Dictionary:
 	var spec := ext
 	var main_stat: int = attrs[data.main]
 	var sub_stat: float = float(attrs[data.sub]) * 0.5 if data.has("sub") else 0.0
-	var gems: Dictionary = gear.get("gems", {})
 	var magic := String(data.main) == "int"
-	# Physical and magic attack apart (magic_class): a physical class's attack is its
-	# gear atk times its rubies, a magic class's its gear matk times its sapphires (the
-	# sapphire also raises everyone's MP, below). Before the split a caster added both.
-	var gem_atk := 1.0 + float(gems.get("matk" if magic else "atk", 0.0))
-	var atk := (float(main_stat) * 1.0 + sub_stat + level * 1.5 + float(gear.matk if magic else gear.atk)) * (1.0 + float(buffs.get("atk", 0.0))) * float(data.get("atk_mult", 1.0)) * (1.0 + float(passive.atk)) * (1.0 + float(ext.get("atk", 0.0))) * gem_atk
-	var def := (float(attrs.vit) * 0.9 + level * 1.0 + float(gear.def)) * (1.0 + float(buffs.get("def", 0.0))) * float(data.get("def_mult", 1.0)) * (1.0 + float(passive.def)) * (1.0 + float(ext.get("def", 0.0))) * (1.0 + float(gems.get("def", 0.0)))
-	var gem_set := String(gear.get("gem_set", ""))
+	# Physical and magic attack apart (magic_class): a physical class's attack is its gear
+	# atk, a magic class's its gear matk.
+	var atk := (float(main_stat) * 1.0 + sub_stat + level * 1.5 + float(gear.matk if magic else gear.atk)) * (1.0 + float(buffs.get("atk", 0.0))) * float(data.get("atk_mult", 1.0)) * (1.0 + float(passive.atk)) * (1.0 + float(ext.get("atk", 0.0)))
+	var def := (float(attrs.vit) * 0.9 + level * 1.0 + float(gear.def)) * (1.0 + float(buffs.get("def", 0.0))) * float(data.get("def_mult", 1.0)) * (1.0 + float(passive.def)) * (1.0 + float(ext.get("def", 0.0)))
 	# The active mount's bonus (MountData.bonus) counts ridden or not.
 	var ride := mount_bonus(profile)
 	atk *= 1.0 + float(ride.get("atk", 0.0))
@@ -302,21 +261,19 @@ static func compute(profile: Dictionary, buffs := {}) -> Dictionary:
 	var out := {
 		"legend_aura": aura > 1.0,
 		"set_gear": int(gear.get("set_gear", 0)),
-		"crit_dmg": minf(float(gems.get("crit_dmg", 0.0)), MAX_CRIT_DMG) + float(set_bonus.get("crit_dmg", 0.0)) + float(spec.get("cdmg", 0.0)),
-		"lifesteal": minf(float(gems.get("lifesteal", 0.0)), MAX_LIFESTEAL) + float(spec.get("leech", 0.0)),
-		"cdr": minf(float(gems.get("cdr", 0.0)), MAX_CDR) + float(spec.get("cdr", 0.0)),
+		"crit_dmg": float(set_bonus.get("crit_dmg", 0.0)) + float(spec.get("cdmg", 0.0)),
+		"lifesteal": float(spec.get("leech", 0.0)),
+		"cdr": float(spec.get("cdr", 0.0)),
 		"pierce": float(spec.get("pierce", 0.0)),
 		"guard": float(spec.get("guard", 0.0)),
-		"fortune": minf(float(gems.get("fortune", 0.0)), MAX_FORTUNE),
-		"gem_set": gem_set,
 		"attrs": attrs,
 		"hit_heal": float(passive.hit_heal),
 		"combo_secs": float(passive.combo),
-		"max_hp": int(((40.0 + attrs.vit * 5.0 + level * 8.0) * float(data.hp_mult) * (1.0 + float(passive.hp)) * (1.0 + float(ext.get("hp", 0.0))) + float(gear.hp)) * (1.0 + float(gems.get("hp", 0.0))) * (1.0 + float(ride.get("hp", 0.0))) * (1.0 + float(set_bonus.get("hp", 0.0))) * (1.0 + outfit) * (1.0 + float(buffs.get("hp", 0.0))) * aura),
-		"max_mp": int(((20.0 + attrs.int * 3.0 + level * 3.0) * float(data.mp_mult) * (1.0 + float(passive.mp)) + float(gear.mp)) * (1.0 + float(gems.get("matk", 0.0))) * (1.0 + float(ext.get("mp", 0.0))) * aura),
+		"max_hp": int(((40.0 + attrs.vit * 5.0 + level * 8.0) * float(data.hp_mult) * (1.0 + float(passive.hp)) * (1.0 + float(ext.get("hp", 0.0))) + float(gear.hp)) * (1.0 + float(ride.get("hp", 0.0))) * (1.0 + float(set_bonus.get("hp", 0.0))) * (1.0 + outfit) * (1.0 + float(buffs.get("hp", 0.0))) * aura),
+		"max_mp": int(((20.0 + attrs.int * 3.0 + level * 3.0) * float(data.mp_mult) * (1.0 + float(passive.mp)) + float(gear.mp)) * (1.0 + float(ext.get("mp", 0.0))) * aura),
 		"atk": atk,
 		"def": def,
-		"crit": clampf((float(data.get("base_crit", BASE_CRIT)) + attrs.dex * CRIT_PER_DEX + float(gear.crit) + float(gems.get("crit", 0.0)) + (GEM_SET_HAWK if gem_set == "topaz" else 0.0) + float(buffs.get("crit", 0.0)) + float(data.get("crit_bonus", 0.0)) + float(passive.crit) + float(ext.get("crit", 0.0)) + float(ride.get("crit", 0.0)) + float(set_bonus.get("crit", 0.0))) * aura, 0.0, MAX_CRIT),
+		"crit": clampf((float(data.get("base_crit", BASE_CRIT)) + attrs.dex * CRIT_PER_DEX + float(gear.crit) + float(buffs.get("crit", 0.0)) + float(data.get("crit_bonus", 0.0)) + float(passive.crit) + float(ext.get("crit", 0.0)) + float(ride.get("crit", 0.0)) + float(set_bonus.get("crit", 0.0))) * aura, 0.0, MAX_CRIT),
 		"speed": MOVE_SPEED * (1.0 + float(buffs.get("speed", 0.0)) + float(data.get("speed_bonus", 0.0)) + float(passive.speed)),
 		"dodge": clampf(attrs.dex * 0.0012 + float(passive.dodge) + float(buffs.get("dodge",0.0)) + float(ext.get("dodge", 0.0)), 0.0, MAX_DODGE),
 		"haste": clampf(MAX_HASTE * float(attrs.dex) / (float(attrs.dex) + HASTE_HALF_DEX) + float(ext.get("haste", 0.0)), 0.0, MAX_HASTE),

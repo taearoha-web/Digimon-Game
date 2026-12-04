@@ -111,9 +111,8 @@ static func item(cls: StringName, stars: int, slot: String, rng: RandomNumberGen
 	var mythic := is_mythic_roll(result)
 	result["stats"] = tier_stats(slot,stars,mythic_roll_of(result) if mythic else roll_of(result))
 	if mythic:
-		# Same tier, better grade: red colour, a third socket and a higher price.
+		# Same tier, better grade: red colour and a higher price.
 		result["rarity"] = MYTHIC_RARITY
-		result["sockets"] = ItemData.sockets_for(MYTHIC_RARITY)
 		result["price"] = int(float(result.get("price",0)) * 1.2)
 	result.merge({"star_tier":stars,"star_class":String(cls),"star_set":StarGearData.set_id(String(cls),stars),
 		"level":100+stars,"name":StarGearData.item_name(slot,String(cls),stars),"class":String(cls)},true)

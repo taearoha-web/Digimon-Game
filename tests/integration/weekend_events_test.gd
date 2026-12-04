@@ -166,7 +166,7 @@ func _schedule() -> void:
 	var gems := 0
 	var both := true
 	for i in 4000:
-		var items := Zone.golden_drops(30, false, roll)
+		var items := Zone.golden_drops(roll)
 		both = both and items.any(func(it): return it.get("kind", "") == "jewel" and it.id == "purple") and items.any(func(it): return it.get("kind", "") == "jewel" and it.id == "pink")
 		chaos += items.filter(func(it): return it.get("kind", "") == "jewel" and it.id == "chaos").size()
 		gems += items.filter(func(it): return it.get("kind", "") == "gem").size()

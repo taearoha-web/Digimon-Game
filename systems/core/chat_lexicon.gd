@@ -1,7 +1,7 @@
 class_name ChatLexicon
 extends RefCounted
 ## What a typed line names, for the world players' answers (ChatMind): the game's own name
-## tables (monsters and where they live, field bosses, fields, items, gems, mounts,
+## tables (monsters and where they live, field bosses, fields, items, mounts,
 ## costumes, classes) read once into an index, and a line cleaned up before it is read.
 ##
 ## normalize: lower case, no zero-width marks, a letter typed many times kept once ("ดีีีี",
@@ -22,7 +22,7 @@ const EN := {
 	"buy": "ซื้อ", "wtb": "หาซื้อ", "sell": "ขาย", "wts": "ขาย", "price": "ราคา", "shop": "ร้าน", "stall": "ร้าน",
 	"party": "ปาร์ตี้", "pt": "ปาร์ตี้", "join": "จอย", "inv": "ชวน", "invite": "ชวน", "guild": "กิลด์", "gw": "กิลด์วอ",
 	"wing": "ปีก", "wings": "ปีก", "mount": "สัตว์ขี่", "pet": "สัตว์เลี้ยง", "gear": "อุปกรณ์", "weapon": "อาวุธ", "armor": "เกราะ",
-	"gem": "อัญมณี", "gems": "อัญมณี", "set": "ชุดเซต", "enhance": "ตีบวก", "upgrade": "ตีบวก", "refine": "ตีบวก", "forge": "ตีบวก",
+	"set": "ชุดเซต", "enhance": "ตีบวก", "upgrade": "ตีบวก", "refine": "ตีบวก", "forge": "ตีบวก",
 	"event": "อีเวนต์", "events": "อีเวนต์", "skill": "สกิล", "skills": "สกิล", "class": "อาชีพ", "job": "อาชีพ", "build": "สายไหน",
 	"you": "คุณ", "u": "คุณ", "ur": "ของคุณ", "your": "ของคุณ", "me": "ฉัน", "my": "ของฉัน", "i": "ฉัน",
 	"ok": "โอเค", "okay": "โอเค", "k": "โอเค", "yes": "ใช่", "yeah": "ใช่", "yep": "ใช่", "no": "ไม่", "nope": "ไม่",
@@ -61,7 +61,7 @@ static var _grams := {}
 static var monsters := {}
 ## zone id -> {name, level, star, monsters, boss, respawn, boss_level}.
 static var zones := {}
-## item key -> {name, kind ("jewel"/"potion"/"gem"/"mount"/"costume"/"isle"), id}.
+## item key -> {name, kind ("jewel"/"potion"/"mount"/"costume"/"isle"), id}.
 static var items := {}
 static var _seen := {}
 
@@ -125,9 +125,6 @@ static func ensure() -> void:
 			_add(String(id).replace("_", " "), "item", "jewel:" + String(id), String(ItemData.JEWELS[id].name))
 	for id in ItemData.POTIONS:
 		_item(String(ItemData.POTIONS[id].name), "potion", String(id))
-	for id in ItemData.GEMS:
-		_item(String(ItemData.GEMS[id].name), "gem", String(id))
-		_add(String(id), "item", "gem:" + String(id), String(ItemData.GEMS[id].name))
 	for id in MountData.ALL:
 		_item(String(MountData.info(id).name), "mount", id)
 		_add(id.replace("_", " "), "item", "mount:" + id, String(MountData.info(id).name))

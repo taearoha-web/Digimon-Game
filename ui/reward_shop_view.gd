@@ -45,7 +45,7 @@ static func build(parent: Control, refresh: Callable) -> Control:
 		tabs.add_child(b)
 	match tab:
 		"stone":
-			box.add_child(_wrapped("หินเสริมพลัง: อัญมณีและเพชรตีบวกจากร้าน เป็นของเสริม ไม่ใช่ทางลัด (ของดรอปในสนามเหมือนเดิม) จำกัดจำนวนต่อสัปดาห์ รีเซ็ตวันจันทร์"))
+			box.add_child(_wrapped("หินเสริมพลัง: เพชรตีบวกจากร้าน เป็นของเสริม ไม่ใช่ทางลัด (ของดรอปในสนามเหมือนเดิม) จำกัดจำนวนต่อสัปดาห์ รีเซ็ตวันจันทร์"))
 			for e in RewardShop.STONES:
 				box.add_child(_stone_card(e, refresh))
 		_:

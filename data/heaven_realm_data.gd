@@ -16,7 +16,7 @@ extends RefCounted
 ## Drops (zone flag "heaven_loot", Zone._heaven_loot = kill_drops): the forge jewels and the
 ## set core from the zone's "jewel_drop" / "set_core_drop" (Zone.jewel_drops, above the
 ## ★200-300 fields), a sure set core from the boss and SET_CORE_ELITE from an elite, Lotus
-## Scales, perfect stat gems, the 20,000 HP potion, Lv.100 wings, and the ★500 gear of
+## Scales, the 20,000 HP potion, Lv.100 wings, and the ★500 gear of
 ## Star500Gear (data/star500_gear_data.gd, another module: star500_drop calls it only when
 ## that file is there, so this field works with or without it).
 
@@ -47,10 +47,7 @@ const SET_CORE_BOSS := 1
 const SCALE_NORMAL := 0.008
 const SCALE_ELITE := 0.05
 const SCALE_BOSS := 3
-## Perfect stat gems and the 20,000 HP potion: normal, elite chance, the boss's count.
-const GEM_NORMAL := 0.14
-const GEM_ELITE := 0.35
-const GEM_BOSS := 6
+## The 20,000 HP potion: normal, elite chance, the boss's count.
 const POTION_NORMAL := 0.10
 const POTION_ELITE := 0.25
 const POTION_BOSS := 6
@@ -186,13 +183,9 @@ static func kill_drops(cls: StringName, boss: bool, elite: bool, fortune: float,
 	if scales > 0 and ItemData.JEWELS.has(EndgameFields.SCALE):
 		out.append(ItemData.jewel(EndgameFields.SCALE, scales))
 	if boss:
-		for i in GEM_BOSS:
-			out.append(SantaBox.stack(Zone.random_stat_gem(200, 1, true, roll), "jewel"))
 		out.append(ItemData.potion("hp_god", SantaBox.gear_n(POTION_BOSS)))
 		out.append(ItemData.potion("mp_xxl", SantaBox.gear_n(4)))
 	else:
-		if roll.randf() < SantaBox.jewel((GEM_ELITE if elite else GEM_NORMAL) * luck):
-			out.append(Zone.random_stat_gem(200, 1, true, roll))
 		if roll.randf() < SantaBox.gear((POTION_ELITE if elite else POTION_NORMAL) * luck):
 			out.append(ItemData.potion("hp_god", 1))
 		elif roll.randf() < SantaBox.gear(0.06 * luck):
@@ -205,6 +198,6 @@ static func kill_drops(cls: StringName, boss: bool, elite: bool, fortune: float,
 ## The drop table as numbers (tests, help text).
 static func table() -> Dictionary:
 	return {"jewel_drop": JEWEL_DROP.duplicate(), "set_core": [SET_CORE_DROP, SET_CORE_ELITE, SET_CORE_BOSS],
-		"scale": [SCALE_NORMAL, SCALE_ELITE, SCALE_BOSS], "gem": [GEM_NORMAL, GEM_ELITE, GEM_BOSS],
+		"scale": [SCALE_NORMAL, SCALE_ELITE, SCALE_BOSS],
 		"potion": [POTION_NORMAL, POTION_ELITE, POTION_BOSS], "wing": [WING_NORMAL, WING_NORMAL, WING_BOSS],
 		"star500": [STAR500_NORMAL, STAR500_ELITE, STAR500_BOSS]}

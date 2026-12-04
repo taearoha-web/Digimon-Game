@@ -127,11 +127,6 @@ static func icon(item: Dictionary) -> Texture2D:
 	if item.get("kind", "") == "jewel":
 		var jewel_path := "res://assets/icons/ui/jewel_%s.svg" % String(item.get("id", ""))
 		return load(jewel_path) as Texture2D if ResourceLoader.exists(jewel_path) else null
-	if item.get("kind", "") == "gem":
-		# Perfect and legendary gems have their own icon (a gold / rainbow halo).
-		var bits := String(item.id).split("_")
-		var sized := icon_for_id("gem_%s_%s" % [bits[0], bits[1]]) if bits.size() == 2 and int(bits[1]) >= 3 else null
-		return sized if sized != null else icon_for_id("gem_" + bits[0])
 	if SkillBook.is_item(item):
 		return book_icon(item)
 	if item.get("kind", "") == "potion":
@@ -219,8 +214,6 @@ static func all_icon_ids() -> Array[String]:
 	for kind in ["boots", "ring", "amulet"]:
 		for tier in 10:
 			ids.append("%s_%d" % [kind, tier])
-	for gem_id in ItemData.GEMS:
-		ids.append("gem_" + gem_id)
 	for cls in ItemData.WING_INFO:
 		ids.append("wings_" + cls)
 	for piece in SetGearData.catalogue():
@@ -294,9 +287,6 @@ static func build_icon_node(id: String) -> Node3D:
 				_add_mesh_part(hat_holder, spec.part[0], spec.part[1], spec.tint)
 		else:
 			hat_holder.add_child(GearKit.hat(spec.proc, spec.tint))
-		return holder
-	if id.begins_with("gem_"):
-		holder.add_child(GearKit.gem(id.trim_prefix("gem_")))
 		return holder
 	for slot in ["boots", "ring", "amulet"]:
 		if id.begins_with(slot + "_"):

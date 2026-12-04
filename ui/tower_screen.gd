@@ -1,7 +1,7 @@
 class_name TowerScreen
 extends CanvasLayer
 ## The Void Tower keeper: pick a floor to start from, climb, and spend Void
-## Shards (re-roll wings, buy legendary gear or a large gem). Also shows the
+## Shards (re-roll wings, buy legendary gear). Also shows the
 ## result after a climb.
 
 signal climb_requested(start_floor: int)
@@ -151,7 +151,6 @@ func _build_lobby() -> void:
 	list.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	scroll.add_child(list)
 	list.add_child(_shop_row("หีบเกียร์ตำนาน", "เกียร์เลเวล 100 หรือมีดาว (สูงสุด 20 ดาว) ระดับตำนานขึ้นไป (ลุ้นเทพนิยาย) ของสายอาชีพคุณ", TowerData.COST_GEAR, func(): _buy("gear")))
-	list.add_child(_shop_row("อัญมณีเม็ดใหญ่", "สุ่มอัญมณีขนาดใหญ่ 1 เม็ด", TowerData.COST_GEM, func(): _buy("gem")))
 	list.add_child(UIUtil.label("สุ่มค่าปีกใหม่ (ชนิดเดิม ค่าสุ่มใหม่ — ผลอาจแย่ลงได้) ราคา %d ผลึก/ครั้ง" % TowerData.COST_REROLL, &"BoldLabel"))
 	_wing_box = UIUtil.vbox(6)
 	list.add_child(_wing_box)

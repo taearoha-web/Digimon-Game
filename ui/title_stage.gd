@@ -201,8 +201,8 @@ func add_hero(slot: int, overview: Dictionary, arrival := false) -> void:
 
 
 ## The holders of a hero's gear light (EnhanceFx body aura and wing flair, the 250★
-## set aura, piece glows and the sparkle emitters).
-const GLOW_HOLDERS: Array[String] = ["SetAura", "WingFlair", "PieceGlow", "Aura", "GemSparkle"]
+## set aura and piece glows).
+const GLOW_HOLDERS: Array[String] = ["SetAura", "WingFlair", "PieceGlow", "Aura"]
 ## How much of that light the select stage keeps: the additive glows of a +12..+15
 ## set (the sun disc, body glows, light wings and cape) stack into one white blob over
 ## the bright painting, washing the hero out and covering the neighbours and plates.

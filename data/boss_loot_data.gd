@@ -1,7 +1,7 @@
 class_name BossLootData
 extends RefCounted
 ## Drop tables of the 11 field bosses. Each boss owns two or three equipment
-## slots (its guaranteed pieces are cut from them), a favourite gem and one or
+## slots (its guaranteed pieces are cut from them) and one or
 ## two "chase" pieces with a pity counter: every kill without the chase piece
 ## raises the chance, and a hard pity guarantees it. The counters live in the
 ## save as profile.boss_pity {key: kills since the last chase piece}.
@@ -11,34 +11,32 @@ extends RefCounted
 ## the soft start, certain on the hard-pity kill.
 
 const TABLES := {
-	&"mush_king": {"epithet": "ราชาเห็ด", "slots": ["helm", "armor"], "gem": "emerald",
+	&"mush_king": {"epithet": "ราชาเห็ด", "slots": ["helm", "armor"],
 		"chase": [{"key": "", "rarity": 3, "base": 0.04, "soft": 6, "step": 0.06, "hard": 12}]},
-	&"fire_dragon": {"epithet": "มังกรเพลิง", "slots": ["weapon", "ring"], "gem": "ruby",
+	&"fire_dragon": {"epithet": "มังกรเพลิง", "slots": ["weapon", "ring"],
 		"chase": [{"key": "", "rarity": 3, "base": 0.04, "soft": 6, "step": 0.06, "hard": 12}]},
-	&"sand_dragon": {"epithet": "มังกรทราย", "slots": ["boots", "amulet"], "gem": "topaz",
+	&"sand_dragon": {"epithet": "มังกรทราย", "slots": ["boots", "amulet"],
 		"chase": [{"key": "", "rarity": 3, "base": 0.04, "soft": 6, "step": 0.06, "hard": 12}]},
-	&"yeti_king": {"epithet": "ราชาหิมะ", "slots": ["armor", "helm"], "gem": "sapphire",
+	&"yeti_king": {"epithet": "ราชาหิมะ", "slots": ["armor", "helm"],
 		"chase": [{"key": "", "rarity": 3, "base": 0.04, "soft": 6, "step": 0.06, "hard": 12}]},
-	&"magma_dragon": {"epithet": "มังกรแมกมา", "slots": ["weapon", "ring"], "gem": "ruby",
+	&"magma_dragon": {"epithet": "มังกรแมกมา", "slots": ["weapon", "ring"],
 		"chase": [{"key": "", "rarity": 3, "base": 0.04, "soft": 6, "step": 0.06, "hard": 12}]},
-	&"bone_lord": {"epithet": "ราชาโครงกระดูก", "slots": ["weapon", "amulet"], "gem": "amethyst",
+	&"bone_lord": {"epithet": "ราชาโครงกระดูก", "slots": ["weapon", "amulet"],
 		"chase": [{"key": "", "rarity": 3, "base": 0.04, "soft": 6, "step": 0.06, "hard": 12}]},
-	&"toad_king": {"epithet": "ราชากบพิษ", "slots": ["boots", "armor"], "gem": "emerald",
+	&"toad_king": {"epithet": "ราชากบพิษ", "slots": ["boots", "armor"],
 		"chase": [{"key": "", "rarity": 3, "base": 0.04, "soft": 6, "step": 0.06, "hard": 12}]},
-	&"storm_dragon": {"epithet": "มังกรสายฟ้า", "slots": ["weapon", "boots"], "gem": "topaz",
+	&"storm_dragon": {"epithet": "มังกรสายฟ้า", "slots": ["weapon", "boots"],
 		"chase": [{"key": "", "rarity": 3, "base": 0.04, "soft": 6, "step": 0.06, "hard": 12}]},
-	&"gold_dragon": {"epithet": "มังกรทอง", "slots": ["ring", "amulet", "helm"], "gem": "topaz",
+	&"gold_dragon": {"epithet": "มังกรทอง", "slots": ["ring", "amulet", "helm"],
 		"chase": [{"key": "", "rarity": 3, "base": 0.05, "soft": 6, "step": 0.07, "hard": 11},
 			{"key": "mythic", "rarity": 4, "base": 0.01, "soft": 25, "step": 0.04, "hard": 40}]},
-	&"abyss_dragon": {"epithet": "ราชามังกรอเวจี", "slots": ["weapon", "armor", "ring"], "gem": "ruby",
+	&"abyss_dragon": {"epithet": "ราชามังกรอเวจี", "slots": ["weapon", "armor", "ring"],
 		"chase": [{"key": "", "rarity": 3, "base": 0.05, "soft": 6, "step": 0.07, "hard": 11},
 			{"key": "mythic", "rarity": 4, "base": 0.01, "soft": 25, "step": 0.04, "hard": 40}]},
-	&"void_emperor": {"epithet": "จักรพรรดิห้วงวิบัติ", "slots": ["weapon", "armor", "helm", "boots", "ring", "amulet"], "gem": "amethyst",
+	&"void_emperor": {"epithet": "จักรพรรดิห้วงวิบัติ", "slots": ["weapon", "armor", "helm", "boots", "ring", "amulet"],
 		"chase": [{"key": "", "rarity": 3, "base": 0.06, "soft": 5, "step": 0.08, "hard": 9},
 			{"key": "mythic", "rarity": 4, "base": 0.015, "soft": 22, "step": 0.04, "hard": 35}]},
 }
-## Chance that a boss gem is the boss's favourite kind instead of a random one.
-const FAVOURITE_GEM := 0.6
 
 
 static func has(boss_id: StringName) -> bool:
@@ -49,13 +47,6 @@ static func has(boss_id: StringName) -> bool:
 static func slot_for(boss_id: StringName, index: int) -> String:
 	var slots: Array = TABLES[boss_id].slots
 	return String(slots[index % slots.size()])
-
-
-static func gem_kind(boss_id: StringName, rng: RandomNumberGenerator) -> String:
-	if rng.randf() < FAVOURITE_GEM:
-		return String(TABLES[boss_id].gem)
-	var kinds := ItemData.GEMS.keys()
-	return String(kinds[rng.randi() % kinds.size()])
 
 
 ## Profile key of one counter: "magma_dragon" or "gold_dragon:mythic".

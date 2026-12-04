@@ -226,7 +226,7 @@ func new_profile(class_id: StringName, hero_name: String, look := {}) -> void:
 		"books": {}, "skill_use": {},
 		"skills": {}, "loadout": ["", "", "", "", "", "", "", ""], "gold": 150, "equip": {}, "inv": [],
 		"hp": 1, "mp": 1, "zone": "town", "quests": {}, "kills": 0, "deaths": 0, "play_time": 0.0,
-		"flags": {GUILD4_FLAG: 1, GEM_SPLIT_FLAG: 1}, "boss_kills": {}, "boss_pity": {}, "pvp": {}, "paragon": {}, "tower": {}, "storage": [], "bag_slots": BASE_BAG, "adv": 0,
+		"flags": {GUILD4_FLAG: 1}, "boss_kills": {}, "boss_pity": {}, "pvp": {}, "paragon": {}, "tower": {}, "storage": [], "bag_slots": BASE_BAG, "adv": 0,
 		# The party is made of world players who join for a session (party_invite), not saved.
 		"party": [],
 		"mounts": {}, "mount": "",
@@ -282,6 +282,17 @@ func books() -> Dictionary:
 	return profile["books"]
 
 
+## The read books whose stat need the hero meets now (SkillBook.lacks).
+func usable_books() -> Dictionary:
+	var out := {}
+	var cls := class_id()
+	for id in books():
+		var stage := ClassData.find_skill(cls, String(id))
+		if stage.is_empty() or SkillBook.lacks(profile, stage) <= 0:
+			out[id] = 1
+	return out
+
+
 func passive_pool() -> Array:
 	return ClassData.passives(class_id())
 
@@ -293,7 +304,9 @@ func loadout_skills() -> Array:
 	for id in loadout():
 		var skill := ClassData.find_skill(cls, String(id))
 		if skill.has("skill_line"):
-			skill = ClassData.current_stage(cls, String(skill.skill_line), int(profile.get("level", 1)), class_tier(), books())
+			# A read book whose stat need is no longer met (after a stat reset) is skipped:
+			# the line is cast at its last stage the hero can use, not locked whole.
+			skill = ClassData.current_stage(cls, String(skill.skill_line), int(profile.get("level", 1)), class_tier(), usable_books())
 		# A fully mastered line (SkillPath) is cast in its awakened colour.
 		out.append(SkillPath.apply(profile, skill))
 	return out
@@ -1044,44 +1057,6 @@ func _migrate_costume_items() -> void:
 	RewardShop.migrate_items()
 	if JSON.stringify(profile.get("flags", {})) != before:
 		save()
-	_announce_gem_split()
-
-
-## Set once a save has been through the physical / magic attack split (migrate_gem_split).
-const GEM_SPLIT_FLAG := "gem_split"
-## How many rubies the split turned into sapphires, kept until the player is told.
-const GEM_SPLIT_NOTE := "gem_split_note"
-
-
-## Physical and magic attack apart (HeroStats.magic_class): a ruby gives a magic class
-## nothing now, so once per save every ruby socketed in its worn gear becomes a sapphire
-## of the same size (ItemData.magic_rubies_to_sapphires; loose rubies stay). The count is
-## kept in the flags for _announce_gem_split. Returns how many were changed.
-static func migrate_gem_split(data: Dictionary) -> int:
-	if not data.get("flags") is Dictionary:
-		data["flags"] = {}
-	var flags: Dictionary = data.flags
-	if int(flags.get(GEM_SPLIT_FLAG, 0)) > 0:
-		return 0
-	flags[GEM_SPLIT_FLAG] = 1
-	var changed := ItemData.magic_rubies_to_sapphires(data)
-	if changed > 0:
-		flags[GEM_SPLIT_NOTE] = changed
-	return changed
-
-
-## Tells the player once what migrate_gem_split changed, and saves that it was told.
-func _announce_gem_split() -> void:
-	if not has_profile or not profile.get("flags") is Dictionary or not profile.flags.has(GEM_SPLIT_NOTE):
-		return
-	var changed := int(profile.flags[GEM_SPLIT_NOTE])
-	profile.flags.erase(GEM_SPLIT_NOTE)
-	save()
-	var text := "สายเวทย์ใช้พลังโจมตีเวทย์แยกจากโจมตีกายภาพแล้ว: ทับทิม %d เม็ดที่ใส่ในอุปกรณ์ถูกเปลี่ยนเป็นไพลินขนาดเดียวกัน (ทับทิมไม่มีผลกับสายเวทย์)" % changed
-	if is_inside_tree():
-		get_tree().create_timer(2.0).timeout.connect(say.bind(text, &"info"))
-	else:
-		say(text)
 
 
 func delete_save(for_slot := -1) -> void:
@@ -1667,13 +1642,6 @@ func _valid_integer(value: Variant, minimum := 0, maximum := MAX_SAVE_NUMBER) ->
 	return _valid_number(value, float(minimum), float(maximum)) and float(value) == floor(float(value))
 
 
-func _valid_gem_id(value: Variant) -> bool:
-	if not value is String:
-		return false
-	var bits: PackedStringArray = value.split("_")
-	return bits.size() == 2 and ItemData.GEMS.has(bits[0]) and bits[1] in ["0", "1", "2", "3", "4"]
-
-
 func _valid_item(value: Variant) -> bool:
 	if not value is Dictionary:
 		return false
@@ -1681,7 +1649,7 @@ func _valid_item(value: Variant) -> bool:
 	# The player's lock (ItemData.LOCK_KEY) is only ever true.
 	if item.has(ItemData.LOCK_KEY) and item[ItemData.LOCK_KEY] != true:
 		return false
-	if item.get("kind") in ["potion", "gem", "jewel"]:
+	if item.get("kind") in ["potion", "jewel"]:
 		# Stack items never contain equipment fields. Refuse ambiguous data before
 		# item repair or UI code can accidentally interpret those nested values.
 		for key in ["stats", "gems", "level", "rarity", "price", "plus", "sockets"]:
@@ -1689,7 +1657,7 @@ func _valid_item(value: Variant) -> bool:
 				return false
 		if item.kind == "jewel":
 			return _valid_integer(item.get("count", 1), 1) and ItemData.JEWELS.has(item.get("id"))
-		return _valid_integer(item.get("count", 1), 1) and (ItemData.POTIONS.has(item.get("id")) if item.kind == "potion" else _valid_gem_id(item.get("id")))
+		return _valid_integer(item.get("count", 1), 1) and ItemData.POTIONS.has(item.get("id"))
 	# A skill book (SkillBook.item): a book stage id, that stage's class and a count, nothing else.
 	if item.get("kind") == SkillBook.KIND:
 		return SkillBook.valid_item(item)
@@ -1719,7 +1687,10 @@ func _valid_item(value: Variant) -> bool:
 	# A pair of the Legendary Guild Wings (LegendWings): its fixed fields and stats.
 	if (item.has("legend_week") or item.has("legend_guild")) and not LegendWings.valid_item(item):
 		return false
-	if not item.get("stats", {}) is Dictionary or not item.get("gems", []) is Array:
+	if not item.get("stats", {}) is Dictionary:
+		return false
+	# Gems and sockets are gone (the gem system was removed): gear carries neither.
+	if item.has("gems") or item.has("sockets"):
 		return false
 	if item.get("base", "") != "wings" and not ItemData.NAMES.has(item.get("base")):
 		return false
@@ -1729,15 +1700,10 @@ func _valid_item(value: Variant) -> bool:
 		return false
 	if not _valid_integer(item.get("level"), 1) or not _valid_integer(item.get("rarity", 0), 0, 4):
 		return false
-	if not _valid_integer(item.get("plus", 0), 0, ItemData.MAX_PLUS) or not _valid_integer(item.get("sockets", 0), 0, ItemData.MAX_SOCKETS + 1) or not _valid_integer(item.get("price", 0)):
+	if not _valid_integer(item.get("plus", 0), 0, ItemData.MAX_PLUS) or not _valid_integer(item.get("price", 0)):
 		return false
 	for key in item.get("stats", {}):
 		if not ItemData.STAT_LABELS.has(key) or not _valid_number(item.stats[key], 0.0, 10000000.0):
-			return false
-	if item.get("gems", []).size() > int(item.get("sockets", 0)):
-		return false
-	for gem_id in item.get("gems", []):
-		if not _valid_gem_id(gem_id):
 			return false
 	return true
 
@@ -1886,8 +1852,6 @@ func _repair(data: Dictionary) -> Dictionary:
 	# The God step needs Lv.100 and ★300: anything less falls back to the legend step.
 	if int(data["adv"]) >= JobData.GOD_ADV and (int(data.level) < MAX_LEVEL or int(data.paragon.get("level", 0)) < JobData.GOD_STARS):
 		data["adv"] = JobData.LEGEND_ADV
-	# Physical and magic attack apart: a magic class's socketed rubies become sapphires once.
-	migrate_gem_split(data)
 	# Milestone skill points used to be claimed in the retired Star Path menu.
 	StarProgression.grant_milestones(data)
 	# The hired AI companion retired: the party is made of world players now (party_invite).
@@ -1970,10 +1934,9 @@ func _repair_item(item: Dictionary) -> void:
 					break
 			item["base"] = want
 	if item.get("kind") == "equip":
-		for key in ["price", "plus", "sockets", "rarity"]:
+		for key in ["price", "plus", "rarity"]:
 			item[key] = int(item.get(key, 0))
 		item["stats"] = item.get("stats", {})
-		item["gems"] = item.get("gems", [])
 	elif item.get("kind") == "costume":
 		# One piece, no count: its grade follows the costume's price; the crown's end
 		# (MazeCrown) back to an int.
@@ -1996,7 +1959,7 @@ func _repair_item(item: Dictionary) -> void:
 		item[Star500Gear.KEY] = 1
 	if item.has("level") and int(item.level) > level_cap:
 		item["level"] = level_cap
-	for key in ["count", "rarity", "level", "price", "plus", "sockets"]:
+	for key in ["count", "rarity", "level", "price", "plus"]:
 		if item.has(key):
 			item[key] = int(item[key])
 	for key in item.get("stats", {}):
@@ -2071,7 +2034,7 @@ func party_look(member: Dictionary) -> Dictionary:
 
 
 ## The hero as others see it (PlayerLook: class, job step, face, worn pieces with their
-## plus and gems, wing pose, level and stars); Online sends it as `look`, and a
+## plus, wing pose, level and stars); Online sends it as `look`, and a
 ## RemotePlayer is dressed from it exactly like a FieldPlayer.
 func hero_look() -> Dictionary:
 	return PlayerLook.of_profile(profile) if not profile.is_empty() else {}
@@ -2501,7 +2464,7 @@ func tower_spend(cost: int) -> bool:
 	return true
 
 
-## Re-rolls the random stats and rarity of a pair of wings (same class, plus and gems stay).
+## Re-rolls the random stats and rarity of a pair of wings (same class, the plus stays).
 func tower_reroll_wings(item: Dictionary) -> String:
 	if String(item.get("slot", "")) != "wings":
 		return "ใช้กับปีกเท่านั้น"
@@ -2519,7 +2482,6 @@ func tower_reroll_wings(item: Dictionary) -> String:
 	item["rarity"] = fresh.rarity
 	item["name"] = fresh.name
 	item["price"] = fresh.price
-	item["sockets"] = maxi(int(fresh.sockets), (item.get("gems", []) as Array).size())
 	clamp_vitals()
 	profile_changed.emit()
 	inventory_changed.emit()
@@ -2527,18 +2489,16 @@ func tower_reroll_wings(item: Dictionary) -> String:
 	return "ok"
 
 
-## "gear": a Lv.100 piece of legendary-or-better gear; "gem": a large gem.
+## "gear": a Lv.100 piece of legendary-or-better gear (the shard shop's only buy).
 func tower_buy(kind: String) -> String:
-	var cost := TowerData.COST_GEAR if kind == "gear" else TowerData.COST_GEM
+	if kind != "gear":
+		return "ไม่มีสินค้านี้"
+	var cost := TowerData.COST_GEAR
 	if int(tower().shards) < cost:
 		return "ผลึกไม่พอ (ต้องใช้ %d)" % cost
-	if inventory_free() <= 0 and kind == "gear":
+	if inventory_free() <= 0:
 		return "กระเป๋าเต็ม"
-	var item: Dictionary
-	if kind == "gear":
-		item = ItemData.generate(star_gear_level(), class_id(), rng, maxi(3, ItemData.roll_rarity(rng, 0.45)))
-	else:
-		item = ItemData.gem(ItemData.STAT_GEMS[rng.randi() % ItemData.STAT_GEMS.size()], 2)
+	var item := ItemData.generate(star_gear_level(), class_id(), rng, maxi(3, ItemData.roll_rarity(rng, 0.45)))
 	if not add_item(item):
 		return "กระเป๋าเต็ม"
 	tower_spend(cost)
@@ -2747,10 +2707,11 @@ func attr_reset() -> bool:
 	return true
 
 
-## Spends the fewest free points for every worn piece's need (StatBuild.missing_for), as
+## Spends the fewest free points for every worn piece's and read book's need
+## (StatBuild.missing_with_books), as
 ## far as they go. Returns the points spent.
 func attr_fill_for_gear() -> int:
-	var lack := StatBuild.missing_for(profile)
+	var lack := StatBuild.missing_with_books(profile)
 	var put := 0
 	for key in StatBuild.KEYS:
 		var n := mini(int(lack.get(key, 0)), int(profile["points"]))
@@ -3357,7 +3318,7 @@ func enhance_item(item: Dictionary) -> String:
 
 ## Crafts Lv.100 wings in the bag into this class's 100★ wings with a chaos jewel and
 ## a feather (StarWingData.CRAFT_COST). Returns "ok", "fail" (the jewels are used up,
-## the wings stay) or a reason. The crafted wings keep their uid, plus and gems.
+## the wings stay) or a reason. The crafted wings keep their uid and plus.
 func craft_star_wings(item: Dictionary) -> String:
 	if not StarWingData.can_craft(item):
 		return "ใช้ปีกเลเวล 100 เท่านั้น"
@@ -3375,9 +3336,8 @@ func craft_star_wings(item: Dictionary) -> String:
 		return "fail"
 	var fresh := StarWingData.item(String(class_id()), rng)
 	for key in fresh:
-		if key not in ["uid", "plus", "gems", "sockets"]:
+		if key not in ["uid", "plus"]:
 			item[key] = fresh[key]
-	item["sockets"] = maxi(int(fresh.sockets), (item.get("gems", []) as Array).size())
 	inventory_changed.emit()
 	profile_changed.emit()
 	mark_dirty()
@@ -3458,8 +3418,7 @@ func set_piece_problem(slot: String, pick: Dictionary = {}, allow_worn := false)
 ## allow_worn]) or SetGearData.SCALES Lotus Scales (ring, amulet). It succeeds at
 ## SetGearData.CRAFT_CHANCE; a failed try uses up the core and the jewels but keeps
 ## the divine piece and the scales. The piece comes out at +0 and goes to the bag, or
-## to storage when the bag is full (give_or_store); gems in the divine piece go back
-## to the bag. `roll` (0-1) replaces the random roll (tests); below 0 rolls Game.rng.
+## to storage when the bag is full (give_or_store). `roll` (0-1) replaces the random roll (tests); below 0 rolls Game.rng.
 ## Returns "ok", "fail" or why not (Thai).
 func craft_set_piece(slot: String, roll := -1.0, pick: Dictionary = {}, allow_worn := false) -> String:
 	var problem := set_piece_problem(slot, pick, allow_worn)
@@ -3477,10 +3436,8 @@ func craft_set_piece(slot: String, roll := -1.0, pick: Dictionary = {}, allow_wo
 		inventory_changed.emit()
 		mark_dirty()
 		return "fail"
-	var gems: Array = []
 	if not choice.is_empty():
 		var used: Dictionary = choice.item
-		gems = (used.get("gems", []) as Array).duplicate()
 		match String(choice.where):
 			"bag", "storage":
 				var list: Array = profile["inv"] if choice.where == "bag" else storage()
@@ -3495,126 +3452,11 @@ func craft_set_piece(slot: String, roll := -1.0, pick: Dictionary = {}, allow_wo
 		_spend_jewels(String(need.scale_id), int(need.scales))
 	var piece := SetGearData.item(cls, slot)
 	give_or_store(piece)
-	for gem_id in gems:
-		var bits := String(gem_id).split("_")
-		if bits.size() == 2:
-			give_or_store(ItemData.gem(bits[0], int(bits[1])))
 	if not choice.is_empty() and choice.where == "storage":
 		# The hero (with the new piece) first, then the storage without the old one.
 		_commit_storage(false)
 	flag_add("set_made")
 	check_achievements()
-	inventory_changed.emit()
-	profile_changed.emit()
-	mark_dirty()
-	return "ok"
-
-
-## Puts the gem at bag index into the item's next free socket.
-func socket_gem(item: Dictionary, gem_index: int) -> bool:
-	if gem_index < 0 or gem_index >= profile["inv"].size():
-		return false
-	var gem: Dictionary = profile["inv"][gem_index]
-	if gem.get("kind", "") != "gem" or item.get("kind", "") != "equip":
-		return false
-	if ItemData.is_locked(gem):
-		say(ItemData.LOCK_TEXT, &"warning")
-		return false
-	if not item.has("gems"):
-		item["gems"] = []
-	if (item["gems"] as Array).size() >= int(item.get("sockets", 0)):
-		return false
-	(item["gems"] as Array).append(String(gem.id))
-	flag_add("gems_set")
-	remove_item_at(gem_index, 1)
-	check_achievements()
-	clamp_vitals()
-	profile_changed.emit()
-	inventory_changed.emit()
-	mark_dirty()
-	return true
-
-
-## Takes the gem in a socket back out into the bag (it is not lost).
-func unsocket_gem(item: Dictionary, socket_index: int) -> String:
-	var gems: Array = item.get("gems", [])
-	if socket_index < 0 or socket_index >= gems.size():
-		return "ไม่มีอัญมณีในช่องนี้"
-	var bits := String(gems[socket_index]).split("_")
-	var gem := ItemData.gem(bits[0], int(bits[1]))
-	if not add_item(gem):
-		return "กระเป๋าเต็ม"
-	gems.remove_at(socket_index)
-	clamp_vitals()
-	profile_changed.emit()
-	inventory_changed.emit()
-	mark_dirty()
-	return "ok"
-
-
-## Fuses three gems of one kind and size into one of the next size at the forge
-## (ItemData.GEM_FUSE_CHANCE / GEM_FUSE_GOLD). A failed try loses one of the three.
-## Returns "ok", "fail" or a reason.
-func fuse_gem(gem_id: String) -> String:
-	var info := ItemData.gem_info({"id": gem_id})
-	if info.size >= ItemData.GEM_MAX_SIZE:
-		return "อัญมณีขั้นสูงสุดแล้ว"
-	var have := gem_total(gem_id)
-	if have < 3:
-		return "ต้องมี %s 3 เม็ด (มี %d)" % [info.name, have]
-	var gold := int(ItemData.GEM_FUSE_GOLD[info.size])
-	if int(profile.get("gold", 0)) < gold:
-		return "เงินไม่พอ (ต้องใช้ %d)" % gold
-	var lucky := rng.randf() < float(ItemData.GEM_FUSE_CHANCE[info.size])
-	if lucky and inventory_free() <= 0 and _gem_index(_gem_id_of(info.type, info.size + 1)) < 0 and have > 3:
-		return "กระเป๋าเต็ม"
-	add_gold(-gold)
-	_take_gems(gem_id, 3 if lucky else 1)
-	if not lucky:
-		inventory_changed.emit()
-		mark_dirty()
-		return "fail"
-	add_item(ItemData.gem(info.type, info.size + 1))
-	flag_add("gems_fused")
-	inventory_changed.emit()
-	mark_dirty()
-	return "ok"
-
-
-func _gem_id_of(type: String, size: int) -> String:
-	return "%s_%d" % [type, size]
-
-
-## The first unlocked bag stack of [param gem_id] (-1 when none).
-func _gem_index(gem_id: String) -> int:
-	for i in profile["inv"].size():
-		var it: Dictionary = profile["inv"][i]
-		if it.get("kind", "") == "gem" and String(it.id) == gem_id and not ItemData.is_locked(it):
-			return i
-	return -1
-
-
-func _take_gems(gem_id: String, count: int) -> void:
-	while count > 0:
-		var i := _gem_index(gem_id)
-		if i < 0:
-			return
-		var take := mini(count, int(profile["inv"][i].get("count", 1)))
-		remove_item_at(i, take)
-		count -= take
-
-
-## Opens one more gem socket on a piece with a drill (สว่านเจาะ), up to
-## ItemData.max_sockets (3, a fourth at +15). Returns "ok" or a reason.
-func drill_socket(item: Dictionary) -> String:
-	if item.get("kind", "") != "equip" or not EnhanceFx.can_enhance(item):
-		return "เจาะช่องไม่ได้"
-	if int(item.get("sockets", 0)) >= ItemData.max_sockets(item):
-		return "ช่องเต็มแล้ว" if int(item.get("plus", 0)) >= 15 else "ช่องเต็มแล้ว (ตีบวก +15 เปิดช่องที่ 4)"
-	if jewel_count("drill") < 1:
-		return "ต้องใช้สว่านเจาะ 1 อัน"
-	_spend_jewels("drill", 1)
-	item["sockets"] = int(item.get("sockets", 0)) + 1
 	inventory_changed.emit()
 	profile_changed.emit()
 	mark_dirty()
@@ -3906,10 +3748,10 @@ func toggle_item_lock(item: Dictionary) -> bool:
 	return on
 
 
-# --- bulk actions (sell many / fuse many / move many in one pass) -----------------
+# --- bulk actions (sell many / move many in one pass) ------------------------------
 
 ## Why a bag piece of gear cannot be picked in the "เลือกหลายชิ้น" bulk sale ("" when
-## it can): enhanced or socketed gear, wings and every special piece (set, star, divine,
+## it can): enhanced gear, wings and every special piece (set, star, divine,
 ## dragon, the 250★ set, the Legendary Guild Wings) stay out, as in auto-sell. Gear worn
 ## is in profile.equip, never in the bag, so it can never be picked.
 func bulk_sell_lock(item: Dictionary) -> String:
@@ -3921,8 +3763,6 @@ func bulk_sell_lock(item: Dictionary) -> String:
 		return "ปีกไม่ขายแบบหลายชิ้น"
 	if int(item.get("plus", 0)) > 0:
 		return "ตีบวกแล้ว"
-	if not (item.get("gems", []) as Array).is_empty():
-		return "ใส่อัญมณีอยู่"
 	if str(item.get("set", "")) != "" or SetGearData.is_item(item) or DragonGearData.is_item(item) or DivineGearData.is_item(item) or StarGearData.is_star(item) or Star500Gear.is_item(item):
 		return "ของพิเศษ (ชุดเซต/ดาว/เทพ/มังกร/เทวาลัย)"
 	if ItemData.sell_price(item) <= 0:
@@ -3970,98 +3810,6 @@ func sell_many(indices: Array) -> Dictionary:
 	return {"count": picked.size(), "gold": total}
 
 
-## How many fuse tries the gems of [param gem_id] and the gold allow at most (each try
-## needs 3 gems; a miss takes 1, so with misses more tries fit than gems / 3).
-func fuse_gem_max_tries(gem_id: String) -> int:
-	var info := ItemData.gem_info({"id": gem_id})
-	if info.size >= ItemData.GEM_MAX_SIZE:
-		return 0
-	var have := gem_total(gem_id)
-	if have < 3:
-		return 0
-	var cost := int(ItemData.GEM_FUSE_GOLD[info.size])
-	var by_gold := int(profile.get("gold", 0)) / maxi(1, cost)
-	var by_gems := have / 3 if float(ItemData.GEM_FUSE_CHANCE[info.size]) >= 1.0 else have - 2
-	return mini(by_gold, by_gems)
-
-
-## Gems of [param gem_id] in the bag a fuse may use (locked stacks left out).
-func gem_total(gem_id: String) -> int:
-	var have := 0
-	for it in profile["inv"]:
-		if it.get("kind", "") == "gem" and String(it.id) == gem_id and not ItemData.is_locked(it):
-			have += int(it.get("count", 1))
-	return have
-
-
-## Up to [param tries] fuse tries of [param gem_id] (-1: as many as the gems and gold
-## allow), each rolled on its own with the forge's odds and costs exactly as
-## fuse_gem: 3 gems + the gold a try, a miss loses 1 gem. The gems and gold are taken
-## and the bigger gems given in one pass. Returns {tries, ok, fail, used (gems), gold,
-## made_id, stopped ("" or why it stopped early)}.
-func fuse_gems_many(gem_id: String, tries := -1) -> Dictionary:
-	var info := ItemData.gem_info({"id": gem_id})
-	var out := {"tries": 0, "ok": 0, "fail": 0, "used": 0, "gold": 0, "made_id": "", "stopped": ""}
-	if info.size >= ItemData.GEM_MAX_SIZE:
-		out.stopped = "อัญมณีขั้นสูงสุดแล้ว"
-		return out
-	out.made_id = _gem_id_of(info.type, info.size + 1)
-	var have := gem_total(gem_id)
-	var cost := int(ItemData.GEM_FUSE_GOLD[info.size])
-	var chance := float(ItemData.GEM_FUSE_CHANCE[info.size])
-	var gold := int(profile.get("gold", 0))
-	var want := tries if tries >= 0 else 1 << 30
-	while int(out.tries) < want:
-		if have < 3:
-			if tries >= 0:
-				out.stopped = "อัญมณีไม่พอ"
-			break
-		if gold < cost:
-			out.stopped = "เงินไม่พอ"
-			break
-		gold -= cost
-		out.tries = int(out.tries) + 1
-		out.gold = int(out.gold) + cost
-		if rng.randf() < chance:
-			out.ok = int(out.ok) + 1
-			have -= 3
-			out.used = int(out.used) + 3
-		else:
-			out.fail = int(out.fail) + 1
-			have -= 1
-			out.used = int(out.used) + 1
-	if int(out.tries) <= 0:
-		if out.stopped == "":
-			out.stopped = "ต้องมี %s 3 เม็ด" % info.name
-		return out
-	add_gold(-int(out.gold))
-	_take_gems(gem_id, int(out.used))
-	if int(out.ok) > 0:
-		give_or_store(ItemData.gem(info.type, info.size + 1, int(out.ok)))
-		flag_add("gems_fused", int(out.ok))
-	inventory_changed.emit()
-	mark_dirty()
-	return out
-
-
-## "ผสมต่อจนสุด": fuses every gem of [param gem_id]'s kind from its size up to the
-## largest, one size after another (each size's results join the next), as far as the
-## gems and gold allow. Returns one fuse_gems_many result per size tried.
-func fuse_gems_chain(gem_id: String) -> Array:
-	var info := ItemData.gem_info({"id": gem_id})
-	var steps: Array = []
-	for s in range(info.size, ItemData.GEM_MAX_SIZE):
-		var id := _gem_id_of(info.type, s)
-		if gem_total(id) < 3:
-			continue
-		var r := fuse_gems_many(id, -1)
-		r["from_id"] = id
-		steps.append(r)
-		if String(r.stopped) == "เงินไม่พอ":
-			break
-	return steps
-
-
 ## Bag entries [param indices] into the shared storage in one pass and one write
 ## (deposit_item, many at once). Stops when the storage is full. Returns {moved, left}.
 func deposit_many(indices: Array) -> Dictionary:
@@ -4086,11 +3834,11 @@ func deposit_many(indices: Array) -> Dictionary:
 	return {"moved": moved, "left": left}
 
 
-## Bag indices of the materials "ฝากวัตถุดิบ" moves: every gem and jewel stack.
+## Bag indices of the materials "ฝากวัตถุดิบ" moves: every jewel stack.
 func material_indices() -> Array[int]:
 	var out: Array[int] = []
 	for i in profile["inv"].size():
-		if profile["inv"][i].get("kind", "") in ["gem", "jewel"]:
+		if profile["inv"][i].get("kind", "") == "jewel":
 			out.append(i)
 	return out
 
@@ -4125,20 +3873,20 @@ func withdraw_all() -> Dictionary:
 
 ## Bag items auto-sell would sell: unworn gear of the chosen grades (bit per
 ## rarity in [param mask]) below [param below_level] (0 = any level). Enhanced
-## gear, gear with gems and wings are always kept, and so is gear of other classes
+## gear and wings are always kept, and so is gear of other classes
 ## (kept for the stall) unless "ขายของอาชีพอื่นอัตโนมัติ" is on (sells_other_class).
 func auto_sell_indices(mask: int, below_level: int) -> Array[int]:
 	var out: Array[int] = []
 	var other_ok := sells_other_class()
 	for i in profile["inv"].size():
 		var item: Dictionary = profile["inv"][i]
-		# Wings, the forged 250★ set pieces and everything that is not gear (potions, gems,
-		# jewels, reward-shop costumes) are never sold off in bulk.
+		# Wings, the forged 250★ set pieces and everything that is not gear (potions,
+		# jewels, skill books, reward-shop costumes) are never sold off in bulk.
 		if item.get("kind", "") != "equip" or item.get("slot", "") == "wings" or SetGearData.is_item(item) or DragonGearData.is_item(item) or Star500Gear.is_item(item):
 			continue
 		if (not other_ok and is_other_class(item)) or ItemData.is_locked(item):
 			continue
-		if int(item.get("plus", 0)) > 0 or not (item.get("gems", []) as Array).is_empty():
+		if int(item.get("plus", 0)) > 0:
 			continue
 		if (mask >> clampi(int(item.get("rarity", 0)), 0, 4)) & 1 == 0:
 			continue
@@ -4176,8 +3924,8 @@ func set_loot_mask(mask: int) -> void:
 
 
 ## "ขายของอาชีพอื่นอัตโนมัติ" (off by default, so the pieces can go on the stall): gear
-## of another class is sold to the merchant the moment it is picked up (wings, enhanced
-## and socketed gear excepted: pickup_sale), and the bulk auto-sell takes it too.
+## of another class is sold to the merchant the moment it is picked up (wings and
+## enhanced gear excepted: pickup_sale), and the bulk auto-sell takes it too.
 const AUTOSELL_OTHER_FLAG := "autosell_other"
 
 
@@ -4200,12 +3948,12 @@ func is_other_class(item: Dictionary) -> bool:
 func pickup_sale(item: Dictionary) -> int:
 	if not has_profile or not sells_other_class() or not is_other_class(item) or item.get("slot", "") == "wings" or DragonGearData.is_item(item) or Star500Gear.is_item(item):
 		return 0
-	if int(item.get("plus", 0)) > 0 or not (item.get("gems", []) as Array).is_empty():
+	if int(item.get("plus", 0)) > 0:
 		return 0
 	return ItemData.sell_price(item)
 
 
-## Whether a drop is kept: potions, gems, jewels, gold and wings always are; gear only
+## Whether a drop is kept: potions, jewels, gold and wings always are; gear only
 ## when its grade is switched on in the pickup filter (gear of every class alike).
 func keeps_loot(item: Dictionary) -> bool:
 	if item.get("kind", "") != "equip" or item.get("slot", "") == "wings" or DragonGearData.is_item(item) or Star500Gear.is_item(item):
@@ -4391,15 +4139,15 @@ func daily_claim_all() -> int:
 	return count
 
 
-## Bonus for completing the whole daily board: rare gear plus gems.
+## Bonus for completing the whole daily board: rare gear plus a purple forge jewel.
 func _daily_chest() -> void:
 	var rng := RandomNumberGenerator.new()
 	rng.randomize()
 	var level := int(profile["level"])
 	var item := ItemData.generate(level, class_id(), rng, maxi(2, ItemData.roll_rarity(rng, 0.25)))
 	add_item(item)
-	add_item(ItemData.gem(["ruby", "sapphire", "emerald", "topaz", "amethyst"][rng.randi() % 5], 0 if level < 30 else 1))
-	say("หีบรางวัลรายวัน: ได้ %s และอัญมณี" % ItemData.name_of(item), &"success")
+	add_item(ItemData.jewel("purple"))
+	say("หีบรางวัลรายวัน: ได้ %s และ%s" % [ItemData.name_of(item), ItemData.JEWELS.purple.name], &"success")
 
 
 ## Current value of an achievement's counter.
@@ -4432,8 +4180,6 @@ func check_achievements() -> void:
 		var reward: Dictionary = ach.reward
 		if reward.has("gold"):
 			add_gold(int(reward.gold))
-		if reward.has("gem"):
-			add_item(ItemData.gem(String(reward.gem[0]), int(reward.gem[1]) - 1, 1))
 		profile_changed.emit()
 		achievement_unlocked.emit(String(ach.name))
 		say("ความสำเร็จ: %s — รับรางวัลแล้ว" % ach.name, &"success")
@@ -5093,7 +4839,7 @@ const ALT_WAR_KEYS: Array[String] = ["class", "level", "attrs", "equip", "adv", 
 ## The player's other character in save slot `for_slot` as a guild-war fighter
 ## (GuildFighter.setup_fighter), built as it really is from its save (read, never written,
 ## never loaded): class, level, stars and their points, job advancement, stat points,
-## skill ranks, worn gear (its +plus, gems and wings), mount and face. `alt` holds the slot
+## skill ranks, worn gear (its +plus and wings), mount and face. `alt` holds the slot
 ## and the tag reads ALT_WAR_TAG. {} when the slot cannot be read, is the one played or
 ## is under Lv.100 (no guild).
 func alt_war_fighter(for_slot: int) -> Dictionary:

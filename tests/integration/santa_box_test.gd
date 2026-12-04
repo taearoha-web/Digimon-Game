@@ -441,10 +441,10 @@ func _cover() -> void:
 		check(int(isle.gear_boss[0]) >= SkyIsleLoot.CHEST_BOSS * n and int(isle.jewel_boss[1]) >= SkyIsleLoot.BOSS_FRAGMENTS * n and int(isle.off_boss[0]) < SkyIsleLoot.CHEST_BOSS * n, "x%d: the isle boss's sure chests and fragments x N (%s)" % [n, [isle.off_boss, isle.gear_boss, isle.jewel_boss]])
 		# The golden monster: its sure jewels x N, its chances raised (jewel boost).
 		Game.profile.flags.erase(SantaBox.UNTIL)
-		var gold0 := Zone.golden_drops(40, false, r)
+		var gold0 := Zone.golden_drops(r)
 		_boost("jewel", n)
-		var gold1 := Zone.golden_drops(40, false, r)
-		var chaos := _rate(20000, func() -> bool: return _count_of(Zone.golden_drops(40, false, r), "chaos") > 0)
+		var gold1 := Zone.golden_drops(r)
+		var chaos := _rate(20000, func() -> bool: return _count_of(Zone.golden_drops(r), "chaos") > 0)
 		check(_count_of(gold0, "purple") == 1 and _count_of(gold1, "purple") == n and _count_of(gold1, "pink") == n and absf(chaos - minf(SantaBox.CHANCE_CAP, WorldEvents.GOLDEN_CHAOS * n)) < 0.03, "x%d: the golden monster's jewels x N, chaos %.2f" % [n, chaos])
 		# Mount materials: the jewel boost.
 		Game.profile.flags.erase(SantaBox.UNTIL)

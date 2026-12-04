@@ -357,8 +357,9 @@ static func need_text(k: int) -> String:
 # --- Floating -------------------------------------------------------------------------
 
 ## What floating krathong k gives a hero of band `tier` (WeeklyCollect.tier_of) and class
-## `cls`, before the top tier's rare roll: {gold, items, core (a set-core chance)}.
-static func rewards(k: int, tier: int, cls: String) -> Dictionary:
+## `_cls` (no reward depends on it), before the top tier's rare roll: {gold, items, core (a
+## set-core chance)}.
+static func rewards(k: int, tier: int, _cls: String) -> Dictionary:
 	tier = clampi(tier, 0, WeeklyCollect.TIER_NAMES.size() - 1)
 	var items: Array = []
 	var gold := 0
@@ -379,10 +380,9 @@ static func rewards(k: int, tier: int, cls: String) -> Dictionary:
 			items.append(ItemData.jewel("purple", [2, 3, 4, 5, 6, 8][tier]))
 			core = [0.03, 0.05, 0.08, 0.1, 0.15, 0.2][tier]
 		3:
-			var plan := WorldGear.gem_plan(cls if ClassData.IDS.has(StringName(cls)) else "warrior")
+			gold = [60, 240, 240, 900, 900, 4000][tier]
 			items.append(ItemData.jewel("chaos", [2, 3, 4, 5, 6, 8][tier]))
 			items.append(ItemData.jewel("pink", [2, 3, 4, 5, 6, 8][tier]))
-			items.append(ItemData.gem(String(plan.main), [0, 1, 1, 2, 2, 3][tier]))
 			core = [0.05, 0.08, 0.12, 0.15, 0.2, 0.3][tier]
 	return {"gold": gold, "items": items, "core": core}
 

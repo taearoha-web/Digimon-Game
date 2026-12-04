@@ -112,47 +112,8 @@ const POTIONS := {
 const EXP_BOOST_MULTS := [2, 3]
 const EXP_BOOST_TIME := 3600
 
-## Gems that go into equipment sockets. Stat gems raise a stat by a share of it (so a
-## gem matters at Lv.10 and at ★200 alike; topaz adds crit chance); special gems give
-## an ability (crit damage, lifesteal, cooldown, EXP and drops). values = by size.
-## Five sizes; three of a size fuse into the next at the forge (Game.fuse_gem).
-const GEMS := {
-	"ruby": {"name": "ทับทิม", "stat": "atk", "values": [0.01, 0.02, 0.035, 0.05, 0.07], "color": Color("ff4a5a"), "special": false},
-	"emerald": {"name": "มรกต", "stat": "hp", "values": [0.015, 0.03, 0.05, 0.07, 0.10], "color": Color("4ae07a"), "special": false},
-	"amethyst": {"name": "อเมทิสต์", "stat": "def", "values": [0.015, 0.03, 0.05, 0.07, 0.10], "color": Color("c46bff"), "special": false},
-	"sapphire": {"name": "ไพลิน", "stat": "matk", "values": [0.01, 0.02, 0.035, 0.05, 0.07], "color": Color("4a9bff"), "special": false},
-	"topaz": {"name": "บุษราคัม", "stat": "crit", "values": [0.005, 0.01, 0.015, 0.02, 0.03], "color": Color("ffd23c"), "special": false},
-	"onyx": {"name": "นิลดำ", "stat": "crit_dmg", "values": [0.05, 0.10, 0.15, 0.22, 0.30], "color": Color("6b6b8a"), "special": true},
-	"pearl": {"name": "มุกจันทรา", "stat": "lifesteal", "values": [0.005, 0.01, 0.015, 0.025, 0.035], "color": Color("f2f0ff"), "special": true},
-	"opal": {"name": "โอปอลกาลเวลา", "stat": "cdr", "values": [0.02, 0.04, 0.06, 0.09, 0.12], "color": Color("7ff0e0"), "special": true},
-	"tourmaline": {"name": "ทัวร์มาลีนนำโชค", "stat": "fortune", "values": [0.03, 0.06, 0.10, 0.15, 0.20], "color": Color("ff8fd8"), "special": true},
-}
-const STAT_GEMS: Array[String] = ["ruby", "emerald", "amethyst", "sapphire", "topaz"]
-const SPECIAL_GEMS: Array[String] = ["onyx", "pearl", "opal", "tourmaline"]
-## The order gems are listed in (the bag grid, the forge's ใส่อัญมณี picker): by the stat
-## they give, attack first (ATK, magic ATK, DEF, HP, crit), then the ability gems.
-const GEM_ORDER: Array[String] = ["ruby", "sapphire", "amethyst", "emerald", "topaz", "onyx", "pearl", "opal", "tourmaline"]
-const GEM_SIZES := ["เล็ก", "กลาง", "ใหญ่", "สมบูรณ์แบบ", "ตำนาน"]
-const GEM_MAX_SIZE := 4
-## Fusing three gems of a size into the next: chance by the size fused from, and gold.
-const GEM_FUSE_CHANCE := [1.0, 1.0, 0.7, 0.4]
-const GEM_FUSE_GOLD := [200, 800, 3000, 12000]
-## Sockets: rare gear comes with 1, epic 2, legendary 3; a drill (สว่านเจาะ) opens one
-## more on any piece up to MAX_SOCKETS, and +15 opens a fourth.
-const MAX_SOCKETS := 3
-## Three gems of one type filling a piece's sockets resonate: those gems count this much more.
-const GEM_RESONANCE := 0.2
-## Twelve or more of one stat gem worn give its set ability (HeroStats.gem_set).
-const GEM_SET_COUNT := 12
-const GEM_SETS := {
-	"ruby": {"name": "เลือดเดือด", "desc": "HP ต่ำกว่า 30%: พลังโจมตี +25% (สายกายภาพเท่านั้น)"},
-	"amethyst": {"name": "ป้อมปราการ", "desc": "HP ต่ำกว่า 50%: พลังป้องกัน +20%"},
-	"emerald": {"name": "ชีวิตอมตะ", "desc": "ฟื้น HP 2% ทุก 5 วินาที"},
-	"sapphire": {"name": "สายน้ำมนตรา", "desc": "ฟื้น MP 2% ทุก 3 วินาที"},
-	"topaz": {"name": "ตาเหยี่ยว", "desc": "คริติคอล +5%"},
-}
 const STAT_LABELS := {"atk": "พลังโจมตี", "def": "พลังป้องกัน", "hp": "HP", "mp": "MP", "crit": "คริติคอล", "matk": "พลังโจมตีเวทย์",
-	"crit_dmg": "ดาเมจคริติคอล", "lifesteal": "ดูดเลือด", "cdr": "ลดคูลดาวน์", "fortune": "EXP และของดรอป"}
+	"crit_dmg": "ดาเมจคริติคอล", "lifesteal": "ดูดเลือด", "cdr": "ลดคูลดาวน์"}
 const SET_NAMES := ["", "ชุดนักเดินทาง", "ชุดนักล่า", "ชุดอัศวิน", "ชุดเพลิงฟ้า", "ชุดมังกร", "ชุดอสูรสายฟ้า", "ชุดเทวทูต", "ชุดเทพสงคราม", "ชุดตำนานนิรันดร์"]
 const SET_SLOTS := ["weapon", "armor", "helm", "boots"]
 const MAX_PLUS := 15
@@ -168,7 +129,6 @@ const JEWELS := {
 	"pink": {"name": "เพชรชมพู", "color": Color("ff79c6"), "price": 900},
 	"chaos": {"name": "เพชรชาออส", "color": Color("ffd23f"), "price": 1500},
 	"feather": {"name": "ขนนก", "color": Color("bfe6ff"), "price": 4000},
-	"drill": {"name": "สว่านเจาะ", "color": Color("c9d4e0"), "price": 3000},
 	# Mount materials (MountData: each mount's own, dropped per kill, MountData.DROP).
 	"wolf_fang": {"name": "เขี้ยวหมาป่าสายฟ้า", "color": Color("8fb0ff"), "price": 3000},
 	"stag_antler": {"name": "เขากวางเรืองแสง", "color": Color("7fe7d8"), "price": 5000},
@@ -264,7 +224,7 @@ static func drop_class(own: StringName, rng: RandomNumberGenerator) -> StringNam
 
 
 ## The class a piece of gear is locked to ("" = any class): its "class", "star_class"
-## or "set_gear". Potions, gems and jewels belong to everyone.
+## or "set_gear". Potions and jewels belong to everyone.
 static func gear_class(item: Dictionary) -> String:
 	if item.get("kind", "") != "equip":
 		return ""
@@ -302,7 +262,7 @@ static func potion(id: String, count := 1) -> Dictionary:
 
 
 static func is_stackable(item: Dictionary) -> bool:
-	return item.get("kind", "") in ["potion", "gem", "jewel", SkillBook.KIND]
+	return item.get("kind", "") in ["potion", "jewel", SkillBook.KIND]
 
 
 ## A reward-shop costume item (RewardShop.costume_item).
@@ -313,7 +273,7 @@ static func is_costume(item: Variant) -> bool:
 # --- item lock ("ล็อก") ------------------------------------------------------------
 ## The field a locked item carries ("lock": true; gone when unlocked). A locked item is
 ## never sold (one, a count, multi-select, the merchant's bulk buttons, auto-sell), set on
-## the stall, traded, or used up as a material (forging, fusing, set crafting, sockets);
+## the stall, traded, or used up as a material (forging, set crafting);
 ## it still moves to and from the storage with its lock.
 const LOCK_KEY := "lock"
 const LOCK_TEXT := "ไอเทมนี้ล็อกอยู่ (ปลดล็อกก่อน)"
@@ -329,7 +289,7 @@ static func is_locked(item: Variant) -> bool:
 ## Whether the player may lock [param item]: anything in the bag or storage but a costume
 ## (a costume is never sold or traded anyway).
 static func can_lock(item: Variant) -> bool:
-	return item is Dictionary and not is_costume(item) and String((item as Dictionary).get("kind", "")) in ["equip", "potion", "gem", "jewel", SkillBook.KIND]
+	return item is Dictionary and not is_costume(item) and String((item as Dictionary).get("kind", "")) in ["equip", "potion", "jewel", SkillBook.KIND]
 
 
 ## Sets or clears the lock on [param item] (a live bag/storage entry).
@@ -387,79 +347,9 @@ static func jewel(id: String, count := 1) -> Dictionary:
 	return {"kind": "jewel", "id": id, "count": count}
 
 
-static func gem(gem_id: String, size: int, count := 1) -> Dictionary:
-	return {"kind": "gem", "id": "%s_%d" % [gem_id, size], "count": count}
-
-
-## {name, stat, value, color, size, type, special} of a gem item.
-static func gem_info(item: Dictionary) -> Dictionary:
-	var bits := String(item.id).split("_")
-	var base: Dictionary = GEMS[bits[0]]
-	var size := clampi(int(bits[1]), 0, GEM_MAX_SIZE)
-	return {"name": "%s%s" % [base.name, GEM_SIZES[size]], "stat": base.stat, "value": base.values[size], "color": base.color,
-		"size": size, "type": bits[0], "special": bool(base.special)}
-
-
-## Where a gem id sorts in GEM_ORDER then by size (small first): type * 10 + size.
-static func gem_sort_key(gem_id: String) -> int:
-	var bits := gem_id.split("_")
-	var at := GEM_ORDER.find(bits[0])
-	return (at if at >= 0 else GEM_ORDER.size()) * 10 + (int(bits[1]) if bits.size() > 1 else 0)
-
-
-## "+3.5%": a gem's value as a share (no stat name).
-static func gem_value_text(info: Dictionary, scale := 1.0) -> String:
-	return "+%s%%" % String.num(float(info.value) * scale * 100.0, 1).trim_suffix(".0")
-
-
-## "พลังโจมตี +3.5%" for a gem (every gem value is a share).
-static func gem_effect_text(info: Dictionary, scale := 1.0) -> String:
-	return "%s +%s%%" % [STAT_LABELS.get(info.stat, info.stat), String.num(float(info.value) * scale * 100.0, 1).trim_suffix(".0")]
-
-
-## Who a stat gem works for (HeroStats.gem_works): physical attack and magic attack are
-## apart, so a ruby gives a magic class nothing and a sapphire's attack is a magic
-## class's only (its MP share counts for everyone). "" for the other gems.
-const GEM_CLASS_NOTES := {
-	"atk": "สายกายภาพเท่านั้น · ไม่มีผลกับสายเวทย์",
-	"matk": "โจมตีเวทย์ใช้กับสายเวทย์เท่านั้น · MP เพิ่มเท่ากันทุกอาชีพ",
-}
-
-
-static func gem_class_note(info: Dictionary) -> String:
-	return String(GEM_CLASS_NOTES.get(String(info.get("stat", "")), ""))
-
-
-## A gem's tooltip: its effect and, for ruby and sapphire, who it works for.
-static func gem_tooltip(info: Dictionary, scale := 1.0) -> String:
-	var note := gem_class_note(info)
-	return "%s: %s%s" % [info.name, gem_effect_text(info, scale), "" if note == "" else " (%s)" % note]
-
-
 ## Whether the hero being played is a magic class (HeroStats.is_magic; false with none).
 static func viewer_magic() -> bool:
 	return Game.has_profile and HeroStats.is_magic(Game.profile)
-
-
-## How many sockets a piece can have (MAX_SOCKETS, one more at +15).
-static func max_sockets(item: Dictionary) -> int:
-	return MAX_SOCKETS + (1 if int(item.get("plus", 0)) >= 15 else 0)
-
-
-## True when a piece's sockets are all filled by one gem type (3 or more): resonance.
-static func resonates(item: Dictionary) -> bool:
-	var gems: Array = item.get("gems", [])
-	if gems.size() < 3 or gems.size() < int(item.get("sockets", 0)):
-		return false
-	var first := String(gems[0]).split("_")[0]
-	for g in gems:
-		if String(g).split("_")[0] != first:
-			return false
-	return true
-
-
-static func sockets_for(rarity: int) -> int:
-	return [0, 0, 1, 2, 3][clampi(rarity, 0, 4)]
 
 
 static func set_id_for(slot: String, rarity: int, tier: int) -> String:
@@ -620,7 +510,7 @@ static func generate(level: int, class_id: StringName, rng: RandomNumberGenerato
 	var adjective: String = RARITY_ADJ[rarity]
 	return {
 		"kind": "equip", "uid": make_uid(), "slot": slot, "base": base,
-		"plus": 0, "sockets": sockets_for(rarity), "gems": [], "set": set_id_for(slot, rarity, tier),
+		"plus": 0, "set": set_id_for(slot, rarity, tier),
 		"name": (base_name + " " + adjective).strip_edges(), "rarity": rarity, "level": level,
 		"class": String(class_id) if slot == "weapon" else "",
 		"stats": stats, "price": int(power * 5.0 * (1.0 + rarity * 1.1)),
@@ -647,36 +537,14 @@ static func wings(rng: RandomNumberGenerator, class_id := "", rarity := -1) -> D
 		stats[key] = snappedf(rng.randf_range(span[0], span[1]), 0.001) if key == "crit" else rng.randi_range(span[0], span[1])
 	return {
 		"kind": "equip", "uid": make_uid(), "slot": "wings", "base": "wings", "wing": class_id,
-		"plus": 0, "sockets": sockets_for(rarity), "gems": [], "set": "",
+		"plus": 0, "set": "",
 		"name": ("%s %s" % [info.name, RARITY_ADJ[rarity]]).strip_edges(), "rarity": rarity, "level": WING_DROP_LEVEL,
 		"class": class_id, "stats": stats, "price": int(20000.0 * roll * (1.0 + 0.5 * rarity)),
 	}
 
 
 ## Old (pre-class) wings become the class wings of [param class_id] with a fresh
-## roll at the same rarity; plus and gems carry over.
-## Physical and magic attack apart (HeroStats.gem_works): a ruby gives a magic class
-## nothing, so every ruby socketed in a magic class's worn gear becomes a sapphire of the
-## same size (Game.migrate_gem_split once per save; Rival for the sheets it fights with).
-## Loose rubies in the bag stay as they are. Returns how many were changed.
-## [param magic]: whether the wearer is a magic class (null: read from the profile).
-static func magic_rubies_to_sapphires(profile: Dictionary, magic: Variant = null) -> int:
-	if not (HeroStats.is_magic(profile) if magic == null else bool(magic)) or not profile.get("equip") is Dictionary:
-		return 0
-	var changed := 0
-	for slot in profile.equip:
-		var item: Variant = profile.equip[slot]
-		if not item is Dictionary or not (item as Dictionary).get("gems") is Array:
-			continue
-		var gems: Array = item.gems
-		for i in gems.size():
-			var bits := String(gems[i]).split("_")
-			if bits.size() == 2 and bits[0] == "ruby":
-				gems[i] = "sapphire_" + bits[1]
-				changed += 1
-	return changed
-
-
+## roll at the same rarity; the plus carries over.
 static func migrate_wings(item: Dictionary, class_id: String) -> void:
 	if item.get("slot", "") != "wings" or WING_INFO.has(String(item.get("wing", ""))):
 		return
@@ -685,7 +553,6 @@ static func migrate_wings(item: Dictionary, class_id: String) -> void:
 	var fresh := wings(rng, class_id, clampi(int(item.get("rarity", 2)), 0, 4))
 	for key in ["wing", "class", "stats", "name", "price"]:
 		item[key] = fresh[key]
-	item["sockets"] = maxi(int(fresh.sockets), (item.get("gems", []) as Array).size())
 
 
 static func name_of(item: Dictionary) -> String:
@@ -693,8 +560,6 @@ static func name_of(item: Dictionary) -> String:
 		return POTIONS[item.id].name
 	if item.get("kind", "") == "jewel":
 		return JEWELS[item.id].name
-	if item.get("kind", "") == "gem":
-		return gem_info(item).name
 	if SkillBook.is_item(item):
 		return SkillBook.name_of(item)
 	if is_costume(item):
@@ -722,8 +587,6 @@ static func color_of(item: Dictionary) -> Color:
 		return POTIONS[item.id].color
 	if item.get("kind", "") == "jewel":
 		return JEWELS[item.id].color
-	if item.get("kind", "") == "gem":
-		return gem_info(item).color
 	if SkillBook.is_item(item):
 		return BOOK_COLOR
 	return RARITY_COLORS[clampi(int(item.get("rarity", 0)), 0, RARITY_COLORS.size() - 1)]
@@ -747,9 +610,6 @@ static func sell_price(item: Dictionary) -> int:
 		return 0
 	if item.get("kind", "") == "jewel":
 		return int(JEWELS[item.id].price * 0.4) * int(item.get("count", 1))
-	if item.get("kind", "") == "gem":
-		var g := gem_info(item)
-		return (40 if g.special else 20) * int(pow(3.0, g.size)) * int(item.get("count", 1))
 	if item.get("kind", "") == "potion":
 		return int(POTIONS[item.id].price * 0.4) * int(item.get("count", 1))
 	if SkillBook.is_item(item):
@@ -790,16 +650,6 @@ static func stat_lines(item: Dictionary) -> Array[String]:
 		lines.append(COSTUME_NOTE)
 		lines.append(MazeCrown.NOTE if MazeCrown.is_crown_item(item) else COSTUME_MOVE_NOTE)
 		return lines
-	if item.get("kind", "") == "gem":
-		var info := gem_info(item)
-		lines.append("ใส่ช่องอัญมณี: " + gem_effect_text(info))
-		if gem_class_note(info) != "":
-			lines.append(gem_class_note(info))
-		if info.size < GEM_MAX_SIZE:
-			lines.append("รวม 3 เม็ดเป็น%s ที่ช่างตีเหล็ก (สำเร็จ %d%%)" % [GEM_SIZES[info.size + 1], int(GEM_FUSE_CHANCE[info.size] * 100.0)])
-		if GEM_SETS.has(info.type):
-			lines.append("ใส่ครบ %d เม็ดทั้งตัว: %s (%s)" % [GEM_SET_COUNT, GEM_SETS[info.type].name, GEM_SETS[info.type].desc])
-		return lines
 	var stats: Dictionary = item.get("stats", {})
 	# Physical and magic attack apart (HeroStats.offence_key): an item with both lines
 	# gives a magic class its matk only; an atk-only item gives it its atk as magic attack.
@@ -819,7 +669,7 @@ static func stat_lines(item: Dictionary) -> Array[String]:
 	return lines
 
 
-## Stat lines of the whole item including +N and gems, and set / socket info.
+## Stat lines of the whole item including +N, and set info.
 static func detail_lines(item: Dictionary) -> Array[String]:
 	var lines := stat_lines(item)
 	if item.get("kind", "") != "equip":
@@ -851,20 +701,6 @@ static func detail_lines(item: Dictionary) -> Array[String]:
 		lines.append("ตีบวก +%d (ค่าพลังเพิ่ม %d%%) · %s" % [plus, int(round(plus * HeroStats.PLUS_BONUS * 100.0)), look])
 	if String(item.get("slot", "")) in HeroStats.OUTFIT_SLOTS:
 		lines.append("ชุดครบ เกราะ+หมวก+รองเท้า: +10 ป้องกัน/HP +10% · +11 15% · +12 20% · +13 25% · +14 30% · +15 50% (นับจาก + ต่ำสุดของ 3 ชิ้น)")
-	var sockets := int(item.get("sockets", 0))
-	var gems: Array = item.get("gems", [])
-	var ring := 1.0 + GEM_RESONANCE if resonates(item) else 1.0
-	for i in sockets:
-		if i < gems.size():
-			var info := gem_info({"id": gems[i]})
-			var note := gem_class_note(info)
-			lines.append("ใส่แล้ว %s: %s%s" % [info.name, gem_effect_text(info, ring), "" if note == "" else " (%s)" % note])
-		else:
-			lines.append("ช่องอัญมณีว่าง")
-	if ring > 1.0:
-		lines.append("อัญมณีสีเดียวกันครบทุกช่อง: พลังอัญมณี +%d%%" % int(GEM_RESONANCE * 100.0))
-	if item.get("kind", "") == "equip" and EnhanceFx.can_enhance(item) and sockets < max_sockets(item):
-		lines.append("เจาะช่องเพิ่มได้ด้วยสว่านเจาะ (%d/%d)" % [sockets, max_sockets(item)])
 	if str(item.get("set", "")) != "":
 		lines.append("เซ็ต: %s (ใส่ 2/3/4 ชิ้นได้โบนัส)" % set_label(item.set))
 	return lines

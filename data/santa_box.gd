@@ -10,8 +10,8 @@ extends RefCounted
 ##           boss chase pieces), wings, potions, the sky isle's chests and eggs, and the
 ##           event items (the weekly pieces, Christmas gift boxes, Loy Krathong materials,
 ##           Halloween potions),
-##   "jewel" every JEWEL / MATERIAL drop ×N (jewel): forge jewels, stat and special gems,
-##           drills, feathers, set cores, แก่นเทวาลัย, Lotus Scales, the Dragon God
+##   "jewel" every JEWEL / MATERIAL drop ×N (jewel): forge jewels,
+##           feathers, set cores, แก่นเทวาลัย, Lotus Scales, the Dragon God
 ##           fragments, mount materials and the tower's shards
 ## all at the same N, ×3, ×5 or ×10 (MULTS at MULT_ODDS: the only roll of a box). A boosted chance never goes above CHANCE_CAP
 ## (and a chance already above it stays as it was). Drops that are sure (a boss's, the
@@ -33,13 +33,13 @@ const ID := "santa_box"
 const NAME := "กล่องซานต้า"
 const TIME := 3600
 const KINDS: Array[String] = ["exp", "gear", "jewel"]
-const KIND_NAMES: Array[String] = ["EXP", "ดรอปไอเท็ม", "ดรอปเพชร/อัญมณี"]
+const KIND_NAMES: Array[String] = ["EXP", "ดรอปไอเท็ม", "ดรอปเพชร"]
 const MULTS: Array[int] = [3, 5, 10]
 ## The odds of each of MULTS (×10 one box in ten, ×3 and ×5 the rest half and half).
 const MULT_ODDS: Array[float] = [0.45, 0.45, 0.10]
 ## The KIND of a box: every kind of KINDS at once.
 const ALL := 3
-const ALL_NAME := "EXP + ดรอปไอเท็ม + ดรอปเพชร/อัญมณี"
+const ALL_NAME := "EXP + ดรอปไอเท็ม + ดรอปเพชร"
 ## A boosted drop chance never goes past this.
 const CHANCE_CAP := 0.95
 ## Each extra copy of a guaranteed equipment piece under an item boost (copies).
@@ -116,13 +116,13 @@ static func gear(c: float) -> float:
 	return scaled(c, mult_of("gear") * Candy.drop_mult())
 
 
-## A forge jewel / gem / material drop chance of the hero's own kill.
+## A forge jewel / material drop chance of the hero's own kill.
 static func jewel(c: float) -> float:
 	return scaled(c, mult_of("jewel") * Candy.drop_mult())
 
 
 ## A guaranteed count of stackable drops under a boost of kind `k` ("gear": items such as
-## potions, chests, eggs and event items; "jewel": jewels, gems and materials): n×N
+## potions, chests, eggs and event items; "jewel": jewels and materials): n×N
 ## (a chance multiplier cannot raise a sure drop, so its count is multiplied).
 static func count(n: int, k: String) -> int:
 	return n * int(mult_of(k))
@@ -262,7 +262,7 @@ static func open(r: RandomNumberGenerator = null) -> Dictionary:
 static func help(id: String) -> String:
 	if id != ID:
 		return ""
-	var line := "เปิดแล้วได้บัฟครบทั้ง 3 อย่างพร้อมกัน นาน 1 ชั่วโมง นับเวลาจริง (ออกจากเกมเวลาก็ยังเดิน): EXP ที่ได้รับ, ดรอปไอเท็มทุกชนิด (อุปกรณ์ทุกแบบรวมอุปกรณ์ 500 ดาว ปีก ยา หีบสมบัติ ไข่มังกร และของอีเว้นทั้งหมด เช่น ของสะสมประจำสัปดาห์ กล่องของขวัญคริสต์มาส) และดรอปเพชร/อัญมณีทุกชนิด (เพชรตีบวก อัญมณี สว่านเจาะ ขนนก แก่นเทพ เกล็ดบัวดารา ชิ้นส่วนชุดเทพมังกร วัตถุดิบสัตว์ขี่) · ครอบคลุมทุกการดรอปจากมอนสเตอร์ที่เราล้มเอง รวมบอส มอนทองคำ และบอสโลก · ที่สุ่มคือตัวคูณ: x3 โอกาส 45%%, x5 โอกาส 45%%, x10 โอกาส 10%% (ทั้ง 3 อย่างคูณเท่ากัน) · โอกาสดรอปที่คูณแล้วไม่เกิน %d%% · ของที่บอสดรอปแน่นอนได้จำนวนคูณ x3/x5/x10 ส่วนอุปกรณ์ชิ้นที่ได้แน่นอนสุ่มได้เพิ่มอีกสูงสุด 2/4/9 ชิ้น (ชิ้นละ %d%%) · มีบัฟกล่องซานต้าได้ทีละอัน เปิดกล่องใหม่ระหว่างบัฟยังไม่หมดไม่ได้ (กล่องไม่หาย) · ได้จากการแลกที่เมนู \"%s\"" % [int(round(CHANCE_CAP * 100.0)), int(round(COPY_CHANCE * 100.0)), WeeklyCollect.NAME]
+	var line := "เปิดแล้วได้บัฟครบทั้ง 3 อย่างพร้อมกัน นาน 1 ชั่วโมง นับเวลาจริง (ออกจากเกมเวลาก็ยังเดิน): EXP ที่ได้รับ, ดรอปไอเท็มทุกชนิด (อุปกรณ์ทุกแบบรวมอุปกรณ์ 500 ดาว ปีก ยา หีบสมบัติ ไข่มังกร และของอีเว้นทั้งหมด เช่น ของสะสมประจำสัปดาห์ กล่องของขวัญคริสต์มาส) และดรอปเพชรทุกชนิด (เพชรตีบวก ขนนก แก่นเทพ เกล็ดบัวดารา ชิ้นส่วนชุดเทพมังกร วัตถุดิบสัตว์ขี่) · ครอบคลุมทุกการดรอปจากมอนสเตอร์ที่เราล้มเอง รวมบอส มอนทองคำ และบอสโลก · ที่สุ่มคือตัวคูณ: x3 โอกาส 45%%, x5 โอกาส 45%%, x10 โอกาส 10%% (ทั้ง 3 อย่างคูณเท่ากัน) · โอกาสดรอปที่คูณแล้วไม่เกิน %d%% · ของที่บอสดรอปแน่นอนได้จำนวนคูณ x3/x5/x10 ส่วนอุปกรณ์ชิ้นที่ได้แน่นอนสุ่มได้เพิ่มอีกสูงสุด 2/4/9 ชิ้น (ชิ้นละ %d%%) · มีบัฟกล่องซานต้าได้ทีละอัน เปิดกล่องใหม่ระหว่างบัฟยังไม่หมดไม่ได้ (กล่องไม่หาย) · ได้จากการแลกที่เมนู \"%s\"" % [int(round(CHANCE_CAP * 100.0)), int(round(COPY_CHANCE * 100.0)), WeeklyCollect.NAME]
 	if left() > 0.0:
 		line += " · ตอนนี้: %s" % text()
 	return line
@@ -291,7 +291,7 @@ static func help(id: String) -> String:
 ##   "gear"  its item finds: WorldGear's divine pieces, Lv.100 wings and the Dragon God's
 ##           weapon and wings ×N in those minutes, and its weekly pieces (ai_hunt_minutes:
 ##           those minutes count N times);
-##   "jewel" its forge jewels, set cores, Lotus Scales, feathers, mount materials and gems
+##   "jewel" its forge jewels, set cores, Lotus Scales, feathers and mount materials
 ##           ×N in those minutes (WorldGear).
 ## ai_plan(i, w) is the week's boxes; they only depend on the schedule, so a moment read
 ## later never changes what an earlier one said.

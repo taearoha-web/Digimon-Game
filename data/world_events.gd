@@ -88,7 +88,7 @@ const NAME_WEEKEND_JEWEL := "สุดสัปดาห์ดรอปเพช
 ## appears in one of its camps for GOLDEN_LENGTH seconds, in every levelling field.
 ## Its start inside the period moves by GOLDEN_STEP steps (0-2 minutes), so two
 ## appear 13 to 17 minutes apart. GOLDEN_HP times the HP; it pays GOLDEN_GOLD gold per
-## field tier, a purple and a pink jewel, chaos at GOLDEN_CHAOS and a stat gem at GOLDEN_GEM.
+## field tier, a purple and a pink jewel and chaos at GOLDEN_CHAOS.
 const GOLDEN_PERIOD := 15 * 60
 const GOLDEN_LENGTH := 3 * 60
 const GOLDEN_STEP := 30
@@ -96,7 +96,6 @@ const GOLDEN_STEPS := 5
 const GOLDEN_HP := 5.0
 const GOLDEN_GOLD := 50000
 const GOLDEN_CHAOS := 0.25
-const GOLDEN_GEM := 0.1
 const GOLDEN_COLOR := Color("ffd23a")
 const NAME_GOLDEN := "มอนทองคำ"
 ## profile.flags[GOLDEN_FLAG]: the last window whose golden monster the hero killed.

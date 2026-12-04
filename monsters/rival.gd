@@ -77,7 +77,7 @@ var _rweaken_until := 0.0
 ## Played as its save really plays (the player's own other character in a guild war,
 ## Game.alt_war_fighter "faithful"): its skills at their star ranks (SkillRank: damage,
 ## area, cooldown, MP, buff strength), DEX haste on its swings, cooldowns and wind-ups,
-## its onyx crit damage and cooldown gems, every buff skill it knows (star buffs too) at
+## its crit damage, lifesteal and cooldown cut (sets, ★ pool), every buff skill it knows (star buffs too) at
 ## full length, its buffs stacking and its crit and guard buffs counting like the hero's
 ## (Hero.refresh_stats / BuffBook.stack, BuffBook.absorb). Off for every other AI (their
 ## sheets and the war's balance stay as they were).
@@ -93,10 +93,9 @@ var _buff_dodge := 0.0
 ## so its set bonuses work as the hero's do (Hero._deal / _heal / take_damage / mp_cost).
 var _star_sets := {}
 ## Faithful: seconds since it was last hurt (an attack or cast keeps it at most 1 s, as
-## the hero's _since_hurt): its regen and the emerald set read it.
+## the hero's _since_hurt): its regen reads it.
 var _since_hurt := 0.0
 var _regen_hp := 0.0
-var _gem_regen_time := 0.0
 ## Faithful archer's full set: every sixth blow on the same target hits harder (Hero._deal).
 var _combo_target := 0
 var _combo_count := 0
@@ -109,12 +108,6 @@ var casts := {}
 func setup_rival(info: Dictionary, p_home: Vector3, p_hero: Node3D, title: String) -> void:
 	member = info.member
 	_profile = info.profile
-	# A magic class's sheet fights with sapphires, never rubies (ItemData.magic_rubies_to_sapphires):
-	# a sheet from before the attack split is fought as its migrated save would be.
-	var magic := HeroStats.magic_class(StringName(member["class"]), int(_profile.get("adv", 0)))
-	if magic and JSON.stringify(_profile.get("equip", {})).contains("\"ruby_"):
-		_profile = _profile.duplicate(true)
-		ItemData.magic_rubies_to_sapphires(_profile, true)
 	_equip = _profile.equip
 	_look = info.look
 	difficulty = float(info.difficulty)
@@ -241,7 +234,7 @@ func _ranked(skill: Dictionary) -> Dictionary:
 	return SkillRank.scaled(skill, skill_rank(skill)) if faithful else skill
 
 
-## A skill's MP cost and cooldown: by its star rank, haste and cooldown gems for a
+## A skill's MP cost and cooldown: by its star rank, haste and cooldown cut for a
 ## faithful fighter (Hero.mp_cost / cooldown_of), else as authored with the AI's slack.
 func skill_mp(skill: Dictionary) -> float:
 	if not faithful:
@@ -410,21 +403,7 @@ func _weaken_now() -> float:
 ## The only place stats.def is written: base x its own buff x an armour crack.
 func _sync_def() -> void:
 	var cracked := _rshred if GameClock.msec() * 0.001 < _rshred_until else 0.0
-	stats["def"] = _base_def * _def_boost * (1.0 - cracked) * _gem_def_mult()
-
-
-## Faithful: the gem sets that switch with HP, as the hero's (Hero.gem_atk_mult /
-## gem_def_mult): ruby ATK under Hero.FURY_HP, amethyst DEF under Hero.BULWARK_HP.
-func _gem_atk_mult() -> float:
-	if faithful and String(rstats.get("gem_set", "")) == "ruby" and hp > 0 and float(hp) / float(maxi(max_hp, 1)) < Hero.FURY_HP:
-		return 1.0 + HeroStats.GEM_SET_FURY
-	return 1.0
-
-
-func _gem_def_mult() -> float:
-	if faithful and String(rstats.get("gem_set", "")) == "amethyst" and hp > 0 and float(hp) / float(maxi(max_hp, 1)) < Hero.BULWARK_HP:
-		return 1.0 + HeroStats.GEM_SET_BULWARK
-	return 1.0
+	stats["def"] = _base_def * _def_boost * (1.0 - cracked)
 
 
 ## Ends the marks once their time is up (and gives the DEF and the tag colour back).
@@ -624,7 +603,6 @@ func _flush_cooldowns() -> void:
 ## neither side may drink, so its regen is the hero's: MP 0.8%/s in a fight, 2%/s and HP
 ## 0.6%/s once 4 s pass with no blow taken or swung. Elsewhere (the guild war) the hero
 ## drinks MP potions from its bag and a fighter has none, so it keeps the AI's 2.5%/s.
-## Its emerald (HP) and sapphire (MP) gem sets tick on the hero's periods everywhere.
 func _own_regen(delta: float) -> void:
 	_since_hurt += delta
 	var max_mp := float(rstats.max_mp)
@@ -640,21 +618,6 @@ func _own_regen(delta: float) -> void:
 					_bar.set_ratio(float(hp) / float(max_hp))
 	else:
 		mp = minf(max_mp, mp + max_mp * 0.025 * delta)
-	var gem_set := String(rstats.get("gem_set", ""))
-	var period := Hero.EMERALD_PERIOD if gem_set == "emerald" else (Hero.SAPPHIRE_PERIOD if gem_set == "sapphire" else 0.0)
-	if period <= 0.0 or (gem_set == "emerald" and calm) or _dead:
-		_gem_regen_time = 0.0
-		return
-	_gem_regen_time += delta
-	if _gem_regen_time < period:
-		return
-	_gem_regen_time -= period
-	if gem_set == "emerald":
-		hp = mini(max_hp, hp + maxi(1, int(float(max_hp) * Hero.GEM_REGEN_SHARE)))
-		if _bar:
-			_bar.set_ratio(float(hp) / float(max_hp))
-	else:
-		mp = minf(max_mp, mp + float(maxi(1, int(max_mp * Hero.GEM_REGEN_SHARE))))
 
 
 ## AI players drink a potion once HP falls under half.
@@ -1003,8 +966,7 @@ func _hit(victim: Node3D, mult: float, color: Color, fx := {}) -> void:
 	# The gunslinger's bullet-time execute on a weakened target (RuneChamber).
 	raw *= RuneChamber.hit_mult(self, victim, fx)
 	if faithful:
-		# Its save's ruby set and Archer star set, as the hero's (Hero.gem_atk_mult, Hero._deal).
-		raw *= _gem_atk_mult()
+		# Its save's Archer star set, as the hero's (Hero._deal).
 		if _full_set("archer"):
 			if _combo_target != victim.get_instance_id():
 				_combo_target = victim.get_instance_id()
@@ -1059,7 +1021,7 @@ func _hit(victim: Node3D, mult: float, color: Color, fx := {}) -> void:
 			victim.call("apply_" + key, float(fx[key][0]), float(fx[key][1]))
 
 
-## Faithful: its pearl gems heal it by their share of the HP its blows take (Hero._leech).
+## Faithful: its lifesteal heals it by its share of the HP its blows take (Hero._leech).
 var _leech_left := 0.0
 
 

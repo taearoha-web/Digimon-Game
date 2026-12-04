@@ -87,9 +87,8 @@ const CLASS_KEEN := {"assassin": 0.12, "warrior": 0.08, "lancer": 0.08, "archer"
 const SHARE_MIN := 0.18
 const SHARE_MAX := 0.4
 ## The maze race makes the interested ones keener at the forge (WorldGear): more jewels
-## bought and traded for, and more of the gems they find kept, fused and socketed.
+## bought and traded for.
 const JEWEL_DRIVE := 1.3
-const GEM_DRIVE := 1.2
 
 ## -1: the world players' fights follow WorldPresence.enabled (off headless: tests turn
 ## them on); 0 off; 1 on.

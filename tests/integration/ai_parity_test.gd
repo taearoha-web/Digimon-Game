@@ -14,6 +14,7 @@ extends Node3D
 ##   godot --headless --path . res://tests/integration/ai_parity_test.tscn
 const ATK := 1000.0
 const ROLLS := 40
+const TestHero := preload("res://tests/integration/test_hero.gd")
 var checks := 0
 var failures := 0
 
@@ -89,6 +90,8 @@ func profile(cls: StringName) -> void:
 	Game.profile.look = {"gender": 0}
 	Game.profile.party = []
 	Game.profile.equip = {}
+	# The books its level reaches read and their stat needs met (SkillBook).
+	TestHero.ready_skills()
 	for skill in JobData.resolve(cls, JobData.ASCEND_ADV).skills:
 		Game.profile.skills[ClassData.rank_id(skill)] = 3
 	Game.profile.hp = 1000000000

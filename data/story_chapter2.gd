@@ -136,25 +136,22 @@ static func is_quest(id: String) -> bool:
 
 ## EXP, gold and the materials a turn-in pays (EXP and gold scale with the ★ gate like the
 ## elder's, QuestData.reward_for_level; a boss or the finale pays the boss rate). The
-## materials are the two fields' own (EndgameFields): Lotus Scales, hp_god potions, 200★
-## stat gems and, for the bosses, a set core.
-static func reward(id: String, rng: RandomNumberGenerator = null) -> Dictionary:
+## materials are the two fields' own (EndgameFields): Lotus Scales, hp_god potions, chaos
+## jewels and, for the bosses, a set core. (`_rng`: kept for the callers; nothing is rolled.)
+static func reward(id: String, _rng: RandomNumberGenerator = null) -> Dictionary:
 	var quest := get_quest(id)
 	if quest.is_empty():
 		return {}
 	var boss := String(quest.type) in ["boss", "finale"]
 	var base := QuestData.reward_for_level(100, boss, int(quest.star))
 	var items: Array = []
-	var roll := rng if rng != null else RandomNumberGenerator.new()
-	if rng == null:
-		roll.seed = hash(id)
 	match String(quest.type):
 		"talk":
 			items.append(ItemData.potion("hp_god", 5))
 		"kill", "investigate", "escort":
 			items.append(ItemData.potion("hp_god", 8))
 			items.append(ItemData.jewel(EndgameFields.SCALE, 2))
-			items.append(Zone.random_stat_gem(200, 1, true, roll))
+			items.append(ItemData.jewel("chaos"))
 		"collect":
 			items.append(ItemData.potion("mp_xxl", 10))
 			items.append(ItemData.jewel(EndgameFields.SCALE, 3))
@@ -162,13 +159,12 @@ static func reward(id: String, rng: RandomNumberGenerator = null) -> Dictionary:
 			items.append(ItemData.potion("hp_god", 15))
 			items.append(ItemData.jewel(EndgameFields.SET_CORE, 1))
 			items.append(ItemData.jewel(EndgameFields.SCALE, 4))
-			items.append(Zone.random_stat_gem(200, 1, true, roll))
+			items.append(ItemData.jewel("chaos"))
 		"finale":
 			items.append(ItemData.potion("hp_god", 25))
 			items.append(ItemData.jewel(EndgameFields.SET_CORE, 2))
 			items.append(ItemData.jewel(EndgameFields.SCALE, 10))
-			for i in 2:
-				items.append(Zone.random_stat_gem(200, 1, true, roll))
+			items.append(ItemData.jewel("chaos", 2))
 	return {"exp": int(base.exp), "gold": int(base.gold), "items": items}
 
 

@@ -27,7 +27,7 @@ const MAX_ACTS := 3
 const PRE_COVERS := {"weekly": ["events", "help"], "loyk": ["events", "help"], "xmas": ["events", "help"], "isle": ["events", "help"], "festival": ["events", "help"],
 	"dragonhunt": ["events", "help", "isle"], "forge": ["enhance", "help"], "war": ["guild", "help", "events"], "playtime": ["level"]}
 ## Acts with a topic of their own: a "ที่ไหน" beside one asks about it.
-const TOPICAL := ["skill", "guild", "shop", "help", "set", "wings", "mount", "gems", "isle", "events", "weekly", "loyk", "xmas", "forge", "war", "pet",
+const TOPICAL := ["skill", "guild", "shop", "help", "set", "wings", "mount", "isle", "events", "weekly", "loyk", "xmas", "forge", "war", "pet",
 	"festival", "dragonhunt", "duel", "trade", "enhance", "class"]
 ## Words that hold another act's word ("กิล" of "สกิล"): masked out when reading that act.
 const MASKS := {"guild": ["สกิล"], "party": ["ปาร์ตี้ทำ"], "praise": ["เทพเจ้า", "ชุดเทพ", "เทพมังกร"], "leave": ["สบาย"], "sad": ["ฝันดี"], "greet": ["พิทักษ์"]}
@@ -259,7 +259,7 @@ static func reply(body: Dictionary, mine: Dictionary, tone: String, rng: RandomN
 			break
 		if covered.has(act):
 			continue
-		if not slot.is_empty() and act in ["where", "whereis", "help", "shop", "praise", "wings", "mount", "gems", "set", "gear", "class", "level", "enhance"]:
+		if not slot.is_empty() and act in ["where", "whereis", "help", "shop", "praise", "wings", "mount", "set", "gear", "class", "level", "enhance"]:
 			# The name's answer already covers it.
 			continue
 		var a := _act(String(act), r, body, mine, tone, rng, t)
@@ -479,7 +479,7 @@ static func _about_item(key: String, name: String, r: Dictionary, p: Dictionary,
 static func price_text(key: String, name: String, t: float) -> String:
 	var it: Dictionary = ChatLexicon.items.get(key, {})
 	var kind := String(it.get("kind", ""))
-	if kind in ["jewel", "potion", "gem"]:
+	if kind in ["jewel", "potion"]:
 		var offers := ChatFacts.offers(kind, String(it.id), t)
 		if not offers.is_empty():
 			var o: Dictionary = offers[0]

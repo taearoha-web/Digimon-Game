@@ -34,18 +34,8 @@ const SAFE_START_RADIUS := 14.0
 const SPAWN_INTERVAL := 1.6
 const DROP_RATE_GEAR := 0.14
 const DROP_RATE_POTION := 0.3
-const DROP_RATE_GEM := 0.07
 ## Chance that the Lv.100 boss drops a pair of wings (it respawns 1 minute after dying).
 const WING_DROP_RATE := 0.35
-## Gem overhaul drops (gem_bonus_drops): special gems (ItemData.SPECIAL_GEMS) and drills
-## (สว่านเจาะ) from ★-field monsters, field bosses and the world boss bounty.
-const SPECIAL_GEM_STAR := 0.01
-const SPECIAL_GEM_BOSS := 0.25
-const DRILL_STAR := 0.003
-const DRILL_BOSS := 0.2
-## A stat gem from a Lv.PERFECT_GEM_LEVEL+ monster (or a ★ field) is สมบูรณ์แบบ (size 3) this often.
-const PERFECT_GEM_CHANCE := 0.05
-const PERFECT_GEM_LEVEL := 80
 
 var zone_id: StringName = &"meadow"
 ## The zone the online server hears (Online.current_zone, EntitySync), when it is not
@@ -988,7 +978,7 @@ func _villagers() -> Array:
 		["job", "ปรมาจารย์ผู้เปลี่ยนชะตา", &"warrior", "เลื่อนขั้นอาชีพ (Lv.%d)" % JobData.TIER_LEVELS[0], V.DOJO + Vector3(-2.5, 0, 9.0), "Knight", V.DOJO + Vector3(-2.5, 0, 20)],
 		["skill", "ปรมาจารย์สกิล", &"mage", "ฝึกและอัปสกิล", V.DOJO + Vector3(2.5, 0, 9.0), "Mage", V.DOJO + Vector3(2.5, 0, 20)],
 		["shop", "พ่อค้าเก่งกาจ", &"archer", "ร้านค้า", V.SHOP + Vector3(1.0, 0, 5.8), "Rogue", V.SHOP + Vector3(1.0, 0, 20)],
-		["forge", "ช่างตีเหล็กหนวดแดง", &"warrior", "ตีบวก / ใส่อัญมณี", V.FORGE + Vector3(0, 0, 5.8), "Barbarian", V.FORGE + Vector3(0, 0, 20)],
+		["forge", "ช่างตีเหล็กหนวดแดง", &"warrior", "ตีบวก / ผสมชุดเซต", V.FORGE + Vector3(0, 0, 5.8), "Barbarian", V.FORGE + Vector3(0, 0, 20)],
 		["storage", "เจ้าของคลัง", &"warrior", "ฝากของ / ขยายกระเป๋า", V.KURA + Vector3(-3.0, 0, -5.2), "Rogue", V.KURA + Vector3(-3.0, 0, -20)],
 		["registry", "นายทะเบียนเกม", &"archer", "ทะเบียนผู้เล่น · ใครอยู่ไหน", V.IZAKAYA + Vector3(-2.0, 0, -5.4), "Ranger", V.IZAKAYA + Vector3(-2.0, 0, -20)],
 		["arena", "ผู้ดูแลสนามประลอง", &"warrior", "สนามประลอง 3 รอบ", V.RING + Vector3(-4.0, 0, -9.0), "Barbarian", V.RING + Vector3(-4.0, 0, -30)],
@@ -1814,12 +1804,6 @@ func _on_world_boss_died(mob: Mob) -> void:
 			Game.say("บอสโลกทิ้ง %s%s" % [String(item.get("name", "")), _tag_text(item)], &"info")
 		else:
 			_spawn_loot(item, 0, mob.global_position)
-	# The bounty also pays a big special gem and drills (gem_bonus_drops).
-	for extra in gem_bonus_drops(&"world_boss", _drop_fortune(), rng):
-		if Game.add_item(extra):
-			Game.say("บอสโลกมอบ %s x%d" % [ItemData.name_of(extra), int(extra.get("count", 1))], &"info")
-		else:
-			_spawn_loot(extra, 0, mob.global_position)
 	if Game.has_signal("world_boss_defeated"):
 		Game.emit_signal("world_boss_defeated", Game.current_zone)
 
@@ -1972,7 +1956,7 @@ func _tick_golden() -> void:
 
 ## The golden monster is down: its window is spent, and the hero that beat it (most of
 ## the damage) gets a pile of gold (GOLDEN_GOLD per field tier), a purple and a pink
-## jewel, a chaos jewel at GOLDEN_CHAOS and a stat gem at GOLDEN_GEM (on _event_rng).
+## jewel and a chaos jewel at GOLDEN_CHAOS (on _event_rng).
 func _on_golden_died(mob: Mob) -> void:
 	Game.profile.flags[WorldEvents.GOLDEN_FLAG] = int(mob.get_meta("golden", -1))
 	Game.mark_dirty()
@@ -1986,7 +1970,7 @@ func _on_golden_died(mob: Mob) -> void:
 	var from := mob.global_position
 	var gold := WorldEvents.GOLDEN_GOLD * WorldEvents.golden_tier(data)
 	_spawn_loot({}, gold, from)
-	for item in golden_drops(int(mob.level), is_star_field(), _event_rng):
+	for item in golden_drops(_event_rng):
 		_spawn_loot(item, 0, from)
 	VfxKit.sparks(self, from + Vector3(0, 1.0, 0), WorldEvents.GOLDEN_COLOR, 40, 6.0, 1.0)
 	var text := "%s ปราบ%sแล้ว! ทองตกเป็นกอง %d เหรียญ" % [String(Game.profile.get("name", "")), WorldEvents.NAME_GOLDEN, gold]
@@ -1996,14 +1980,12 @@ func _on_golden_died(mob: Mob) -> void:
 
 
 ## The golden monster's items (its gold aside): a purple and a pink jewel always, a chaos
-## jewel at GOLDEN_CHAOS, a stat gem at GOLDEN_GEM.
-## A Santa jewel boost (SantaBox) raises the sure jewels' count and the two chances.
-static func golden_drops(level: int, star_field: bool, roll: RandomNumberGenerator) -> Array:
+## jewel at GOLDEN_CHAOS.
+## A Santa jewel boost (SantaBox) raises the sure jewels' count and the chance.
+static func golden_drops(roll: RandomNumberGenerator) -> Array:
 	var out: Array = [ItemData.jewel("purple", SantaBox.jewel_n(1)), ItemData.jewel("pink", SantaBox.jewel_n(1))]
 	if roll.randf() < SantaBox.jewel(WorldEvents.GOLDEN_CHAOS):
 		out.append(ItemData.jewel("chaos"))
-	if roll.randf() < SantaBox.jewel(WorldEvents.GOLDEN_GEM):
-		out.append(random_stat_gem(level, 1, star_field, roll))
 	return out
 
 
@@ -2136,8 +2118,6 @@ func _on_mob_died(mob: Mob) -> void:
 	var region_boost := 1.0 + maxf(0.0, float(data.get("gear_star",0)) / 25.0)
 	# In a party the EXP is shared by everyone in it (Game.share_party_exp).
 	var exp_gain := Game.share_party_exp(float(mob.stats.exp) * region_boost * share, int(mob.level))
-	# Tourmaline gems (fortune) raise the hero's own part only.
-	exp_gain = int(round(float(exp_gain) * (1.0 + _fortune())))
 	Game.add_exp(exp_gain)
 	BattleVfx.floating_text(self, mob.global_position + Vector3(0, mob.visual.height + 1.0, 0), ("+%d EXP ปาร์ตี้" if not Game.party().is_empty() else "+%d EXP") % exp_gain, Color("66e0ff"), 0.8)
 	if share < 0.5:
@@ -2156,9 +2136,6 @@ func _drop_loot(mob: Mob) -> void:
 	_loyk_drop(mob, from)
 	# The Christmas festival's gift boxes (Christmas.kill_drops), on the festival RNG.
 	for item in Christmas.kill_drops(data if not (is_town or is_pvp or is_tower) else {}, mob.is_boss or mob == _wboss or mob.has_meta("world_boss"), WorldPresence.clock(), _loyk_rng):
-		_spawn_loot(item, 0, from)
-	var source := &"field_boss" if _is_field_boss(mob) else (&"star" if is_star_field() and not mob.is_boss else &"")
-	for item in gem_bonus_drops(source, _drop_fortune(), rng):
 		_spawn_loot(item, 0, from)
 	_book_drop(mob, from)
 	var boss := mob.is_boss
@@ -2183,8 +2160,8 @@ func _drop_loot(mob: Mob) -> void:
 	var boost := float(loot.get("rarity_boost", 0.0))
 	var luck := 1.0 + _drop_fortune()
 	if boss:
-		# The field's own boss follows its drop table: its own slots, a favourite
-		# gem and chase pieces with a pity counter. Tower / arena bosses do not.
+		# The field's own boss follows its drop table: its own slots and chase
+		# pieces with a pity counter. Tower / arena bosses do not.
 		var table := _is_field_boss(mob) and BossLootData.has(mob.monster_id)
 		var best := maxi(1, int(loot.get("boss_min_rarity", 3 if loot.has("boss_items") else 1)))
 		for i in int(loot.get("boss_items", 3)):
@@ -2207,14 +2184,7 @@ func _drop_loot(mob: Mob) -> void:
 		var top := mob.level >= 100
 		_spawn_loot(ItemData.potion("hp_xl" if top else "hp_m", SantaBox.gear_n(3)), 0, from)
 		_spawn_loot(ItemData.potion("mp_xl" if top else "mp_m", SantaBox.gear_n(2)), 0, from)
-		for i in (4 if loot.has("boss_items") else 2):
-			var gem := _random_gem(mob.level, 1)
-			if table:
-				gem = ItemData.gem(BossLootData.gem_kind(mob.monster_id, rng), int(String(gem.id).split("_")[1]))
-			_spawn_loot(SantaBox.stack(gem, "jewel"), 0, from)
 		return
-	if rng.randf() < SantaBox.jewel(float(loot.get("gem", DROP_RATE_GEM)) * luck):
-		_spawn_loot(_random_gem(mob.level, 1 if loot.has("gem") else 0), 0, from)
 	if rng.randf() < SantaBox.gear(float(loot.get("gear", DROP_RATE_GEAR)) * luck):
 		var item := ItemData.generate(_gear_level(mob, loot), ItemData.drop_class(class_id, rng), rng, ItemData.roll_rarity(rng, boost) if boost > 0.0 else -1)
 		_spawn_loot(item, 0, from)
@@ -2341,7 +2311,7 @@ func _boss_chase(mob: Mob, from: Vector3, class_id: StringName, loot: Dictionary
 
 
 ## วิหารบัวดารา and ห้วงสมุทรอสูร: EndgameFields.kill_drops (divine pieces, 200★
-## jewellery, Lotus Scales, gems, potions, wings), with a line for the rare ones.
+## jewellery, Lotus Scales, potions, wings), with a line for the rare ones.
 func _endgame_loot(mob: Mob, from: Vector3) -> void:
 	var elite := bool(mob.template.get("elite", false))
 	for item in EndgameFields.kill_drops(Game.class_id(), mob.is_boss, elite, _drop_fortune(), rng):
@@ -2431,7 +2401,6 @@ func _star_loot(mob: Mob, from: Vector3) -> void:
 		Game.say("บอสมอบอุปกรณ์ดาว %d %d ชิ้น!" % [stars, pieces],&"quest")
 	if rng.randf() < SantaBox.gear(0.35) or mob.is_boss:
 		_spawn_loot(ItemData.potion("hp_xl" if rng.randf()<0.55 else "mp_xl",SantaBox.gear_n(3) if mob.is_boss else 1),0,from)
-	if mob.is_boss: _spawn_loot(SantaBox.stack(_random_gem(100,1), "jewel"),0,from)
 	_star_wing_drop(mob, from)
 
 
@@ -2460,35 +2429,14 @@ func _gear_level(mob: Mob, loot: Dictionary) -> int:
 	return Game.star_gear_level(bonus)
 
 
-## A stat gem (ItemData.STAT_GEMS: special gems only come from gem_bonus_drops).
-## Lv.PERFECT_GEM_LEVEL+ monsters and ★ fields roll a สมบูรณ์แบบ (size 3) gem now and then.
-func _random_gem(level: int, bonus_size: int) -> Dictionary:
-	return random_stat_gem(level, bonus_size, is_star_field(), rng)
-
-
-static func random_stat_gem(level: int, bonus_size: int, star_field: bool, roll: RandomNumberGenerator) -> Dictionary:
-	var kinds := ItemData.STAT_GEMS
-	var size := clampi((0 if level < 12 else (1 if level < 26 else 2)) + (bonus_size if roll.randf() < 0.5 else 0), 0, 2)
-	if (level >= PERFECT_GEM_LEVEL or star_field) and roll.randf() < PERFECT_GEM_CHANCE:
-		size = 3
-	return ItemData.gem(String(kinds[roll.randi() % kinds.size()]), size)
-
-
 ## A ★ region (or the divine one): any field of one star or more.
 func is_star_field() -> bool:
 	return bool(data.get("star_region", false)) or bool(data.get("divine_region", false)) or int(data.get("star", 0)) >= 1
 
 
-## The hero's fortune (tourmaline gems): extra EXP share and extra drop-chance share.
-func _fortune() -> float:
-	if is_instance_valid(hero) and hero.stats is Dictionary:
-		return float(hero.stats.get("fortune", 0.0))
-	return 0.0
-
-
-## Luck of the drops only (not EXP): fortune plus a running Halloween potion's bonus.
+## Luck of the drops (not EXP): a running Halloween potion's bonus.
 func _drop_fortune() -> float:
-	return _fortune() + Game.boost_drop()
+	return Game.boost_drop()
 
 
 ## Mount materials one kill drops: each mount's material at its MountData drop
@@ -2498,31 +2446,6 @@ static func mount_mat_drops(fortune: float, roll: RandomNumberGenerator) -> Arra
 	for id in MountData.ORDER:
 		if roll.randf() < SantaBox.jewel(float(MountData.info(id).drop) * (1.0 + fortune)):
 			out.append(ItemData.jewel(MountData.mat_of(id)))
-	return out
-
-
-## The gem-overhaul drops of one kill or bounty. [param source]: &"star" (a ★-field
-## monster: special gem size 0-1 at SPECIAL_GEM_STAR, drill at DRILL_STAR), &"field_boss"
-## (special gem size 1-2 at SPECIAL_GEM_BOSS, drill at DRILL_BOSS) or &"world_boss" (one
-## special gem size 2-3 and 1-2 drills, always). Chances grow by (1 + fortune).
-static func gem_bonus_drops(source: StringName, fortune: float, roll: RandomNumberGenerator) -> Array:
-	var out: Array = []
-	var luck := 1.0 + maxf(fortune, 0.0)
-	var specials := ItemData.SPECIAL_GEMS
-	match source:
-		&"star":
-			if roll.randf() < SantaBox.jewel(SPECIAL_GEM_STAR * luck):
-				out.append(ItemData.gem(specials[roll.randi() % specials.size()], roll.randi_range(0, 1)))
-			if roll.randf() < SantaBox.jewel(DRILL_STAR * luck):
-				out.append(ItemData.jewel("drill"))
-		&"field_boss":
-			if roll.randf() < SantaBox.jewel(SPECIAL_GEM_BOSS * luck):
-				out.append(ItemData.gem(specials[roll.randi() % specials.size()], roll.randi_range(1, 2)))
-			if roll.randf() < SantaBox.jewel(DRILL_BOSS * luck):
-				out.append(ItemData.jewel("drill"))
-		&"world_boss":
-			out.append(ItemData.gem(specials[roll.randi() % specials.size()], roll.randi_range(2, 3), SantaBox.jewel_n(1)))
-			out.append(ItemData.jewel("drill", SantaBox.jewel_n(roll.randi_range(1, 2))))
 	return out
 
 
@@ -2611,8 +2534,7 @@ func _arena_win() -> void:
 	var level: int = Game.profile.level
 	var scale := 1.0 if full else 0.35
 	_spawn_loot({}, int(level * 150 * scale), hero.global_position + Vector3(0, 0, 1.5))
-	for i in (2 if full else 1):
-		_spawn_loot(_random_gem(level, 1), 0, hero.global_position + Vector3(1.5, 0, 0))
+	_spawn_loot(ItemData.jewel("purple", 2 if full else 1), 0, hero.global_position + Vector3(1.5, 0, 0))
 	if full:
 		_spawn_loot(ItemData.generate(level + 1, ItemData.drop_class(Game.class_id(), rng), rng, maxi(2, ItemData.roll_rarity(rng, 0.4))), 0, hero.global_position + Vector3(-1.5, 0, 0))
 	Game.flag_add("arena_clears")

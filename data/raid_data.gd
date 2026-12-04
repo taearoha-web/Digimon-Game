@@ -74,7 +74,7 @@ static func zone() -> Dictionary:
 	return {
 		"name": TITLE, "scene": "field", "level": [MIN_LEVEL, 100], "music": &"guildwar", "theme": &"abyss", "weather": &"brimstone",
 		"ambience": &"hum", "tree_density": 0.0, "camps": [], "tower": true, "raid": true,
-		"loot": {"gear": 0.05, "potion": 0.3, "gem": 0.06, "boss_items": 2},
+		"loot": {"gear": 0.05, "potion": 0.3, "boss_items": 2},
 		"sky": Color("2a0c14"), "ground": Color("4a1c22"), "fog": Color("6e2430"), "ambient": Color(1.0, 0.55, 0.55), "sun": Color(1.0, 0.45, 0.4),
 		"path_color": Color("7a2a32"), "seed": 41, "prev": &"town", "next": &"",
 		"sky_palette": [Color("12040a"), Color("3a0c18"), Color("8a1e2c")], "sun_size": 0.0, "moon": true,

@@ -90,7 +90,7 @@ const OPTIONS: Array[Dictionary] = [
 	{"id": "set", "name": "หีบสมบัตินักสะสม", "need": [1, 1, 1, 1, 1], "limit": 3},
 	{"id": "p4", "name": "กล่องแรร์ทองคำ", "need": [0, 0, 0, 0, 1], "limit": 2},
 	{"id": "p3", "name": "ถุงสมบัติมหัศจรรย์", "need": [0, 0, 0, 1, 0], "limit": 4},
-	{"id": "p2", "name": "กล่องอัญมณีล้ำค่า", "need": [0, 0, 1, 0, 0], "limit": 6},
+	{"id": "p2", "name": "กล่องสมบัติล้ำค่า", "need": [0, 0, 1, 0, 0], "limit": 6},
 	{"id": "p1", "name": "ถุงเพชรหายาก", "need": [0, 2, 0, 0, 0], "limit": 8},
 	{"id": "p0", "name": "ถุงเพชรนักสะสม", "need": [3, 0, 0, 0, 0], "limit": 10},
 	# The Santa box (SantaBox): one box, the same at every band.
@@ -161,7 +161,7 @@ static func help(id: String) -> String:
 		return ""
 	var now_th := theme_index(week_of(WorldPresence.clock())) if week_of(WorldPresence.clock()) >= 0 else -1
 	var when := "สัปดาห์นี้เป็นธีมนี้ แลกได้เลย" if now_th == th else "ธีมนี้วนกลับมาทุก %d สัปดาห์ เก็บไว้แลกตอนนั้นได้ (ไม่มีวันหมดอายุ)" % THEMES.size()
-	return "ของสะสม%s ธีม \"%s\" ระดับ%s (ชิ้นที่ %d จาก %d): นำไปแลกของรางวัลที่เมนู \"%s\" เช่น ครบ 5 ชิ้นแลกหีบสมบัตินักสะสม (ทอง เพชรชมพู เพชรชาออส อัญมณี ฯลฯ ตามระดับตัวละคร) หรือธรรมดา 2 หายาก 1 ล้ำค่า 1 แลกกล่องซานต้า (ได้ทั้ง EXP ดรอปไอเท็มทุกชนิด และดรอปเพชรทุกชนิด สุ่มคูณ x3/x5/x10 นาน 1 ชั่วโมง) · %s · ชิ้นละ %d แต้มจัดอันดับนักสะสมประจำสัปดาห์ · ขาย เทรด ตั้งร้าน ฝากคลังได้" % [TITLE, String(THEMES[th].name), RANKS[k], k + 1, PIECES, NAME, when, POINTS[k]]
+	return "ของสะสม%s ธีม \"%s\" ระดับ%s (ชิ้นที่ %d จาก %d): นำไปแลกของรางวัลที่เมนู \"%s\" เช่น ครบ 5 ชิ้นแลกหีบสมบัตินักสะสม (ทอง เพชรชมพู เพชรชาออส ฯลฯ ตามระดับตัวละคร) หรือธรรมดา 2 หายาก 1 ล้ำค่า 1 แลกกล่องซานต้า (ได้ทั้ง EXP ดรอปไอเท็มทุกชนิด และดรอปเพชรทุกชนิด สุ่มคูณ x3/x5/x10 นาน 1 ชั่วโมง) · %s · ชิ้นละ %d แต้มจัดอันดับนักสะสมประจำสัปดาห์ · ขาย เทรด ตั้งร้าน ฝากคลังได้" % [TITLE, String(THEMES[th].name), RANKS[k], k + 1, PIECES, NAME, when, POINTS[k]]
 
 
 ## The id of piece k of theme `th`.
@@ -394,22 +394,17 @@ static func hero_tier() -> int:
 	return tier_of(int(Game.profile.get("level", 1)), int((Game.profile.get("paragon", {}) as Dictionary).get("level", 0)))
 
 
-## What option `id` gives a hero of band `tier` and class `cls`: {gold, items}.
-static func rewards(id: String, tier: int, cls: String) -> Dictionary:
+## What option `id` gives a hero of band `tier` (`_cls`: no reward depends on the class):
+## {gold, items}.
+static func rewards(id: String, tier: int, _cls: String) -> Dictionary:
 	tier = clampi(tier, 0, TIER_NAMES.size() - 1)
-	var plan := WorldGear.gem_plan(cls if ClassData.IDS.has(StringName(cls)) else "warrior")
-	var main := String(plan.main)
-	var special := String(plan.special)
 	var items: Array = []
 	var gold := 0
 	match id:
 		"set":
-			gold = [30000, 120000, 400000, 1000000, 2500000, 5000000][tier]
+			gold = [33000, 125000, 410000, 1010000, 2530000, 5030000][tier]
 			items.append(ItemData.jewel("pink", [5, 8, 12, 15, 20, 25][tier]))
 			items.append(ItemData.jewel("chaos", [2, 4, 8, 12, 16, 20][tier]))
-			items.append(ItemData.gem(main, [1, 2, 3, 3, 4, 4][tier]))
-			items.append(ItemData.gem(special, [0, 1, 2, 2, 3, 3][tier]))
-			items.append(ItemData.jewel("drill", [1, 1, 2, 2, 3, 3][tier]))
 			if tier >= 2:
 				items.append(ItemData.jewel("feather", [0, 0, 1, 2, 2, 3][tier]))
 			if tier >= 4:
@@ -418,9 +413,8 @@ static func rewards(id: String, tier: int, cls: String) -> Dictionary:
 			if tier >= 5:
 				items.append(ItemData.jewel("dragon_fragment", 3))
 		"p4":
-			gold = [10000, 40000, 150000, 400000, 1000000, 2000000][tier]
+			gold = [10200, 40500, 150500, 402000, 1002000, 2008000][tier]
 			items.append(ItemData.jewel("chaos", [1, 2, 4, 6, 8, 10][tier]))
-			items.append(ItemData.gem(special, [0, 1, 1, 2, 2, 3][tier]))
 			if tier == 4:
 				items.append(ItemData.jewel("set_core", 1))
 			if tier >= 5:
@@ -429,11 +423,11 @@ static func rewards(id: String, tier: int, cls: String) -> Dictionary:
 			items.append(ItemData.jewel("pink", [2, 3, 4, 5, 6, 8][tier]))
 			items.append(ItemData.jewel("chaos", [1, 1, 2, 3, 4, 5][tier]))
 			if tier >= 2:
-				items.append(ItemData.jewel("drill", 1))
+				gold = 3000
 			if tier >= 3:
 				items.append(ItemData.jewel("feather", 1))
 		"p2":
-			items.append(ItemData.gem(main, [0, 1, 2, 2, 3, 3][tier]))
+			gold = [60, 240, 900, 900, 4000, 4000][tier]
 			items.append(ItemData.jewel("purple", [3, 5, 8, 10, 12, 15][tier]))
 		"p1":
 			items.append(ItemData.jewel("chaos", [1, 1, 1, 2, 2, 3][tier]))

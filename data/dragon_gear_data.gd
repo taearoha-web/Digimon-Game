@@ -5,7 +5,7 @@ extends RefCounted
 ## The function names and the "dragon" marker key are the contract (docs/SKY_ISLE_PLAN.md).
 ##
 ## The weapon: { kind:"equip", slot:"weapon", base:<class weapon kind>, class, level:400,
-## rarity:4, sockets:3, plus:0, gems:[], set:"", stats, name, price, dragon:1 }. Worn from
+## rarity:4, plus:0, set:"", stats, name, price, dragon:1 }. Worn from
 ## ★300 (Game.equip_problem: Lv.100 + a star a level). Every stat is the class's 250★ set
 ## weapon's (SetGearData.stats_for) times a roll of WEAPON_ROLL (+15% to +20%), so at any
 ## equal + it beats the set weapon in every stat, and it carries one fixed line of the
@@ -16,13 +16,13 @@ extends RefCounted
 ## the forge recipes and the star collections never take it for one of theirs.
 ##
 ## The wings: { kind:"equip", slot:"wings", base:"wings", wing:<class>, class, level:400,
-## rarity:4, sockets:3, ..., dragon:1 }. Every stat is the class's best 100★ pair (the
+## rarity:4, ..., dragon:1 }. Every stat is the class's best 100★ pair (the
 ## mythic top roll of StarWingData.INFO) enhanced to +WING_REF_PLUS, times a roll of
 ## WING_ROLL (+4% to +8%): a +0 pair beats any 100★ pair at +7 in every stat, and stays
 ## under the Legendary Guild Wings (LegendWings.STATS: the best 100★ pair at +15 and a
 ## tenth more, any class, plus the party aura) at every equal +.
 ##
-## Both drop at +0, go up to +15 and take gems like any weapon / wings, are never sold
+## Both drop at +0, go up to +15 like any weapon / wings, are never sold
 ## in bulk (Game.auto_sell_indices, pickup_sale) and are always picked up
 ## (Game.keeps_loot); they trade, go on a stall and into the storage as the 250★ set
 ## pieces do. valid() is the save check (Game._valid_item; accounts.js validDragonGear
@@ -147,7 +147,7 @@ static func weapon(cls: StringName, rng: RandomNumberGenerator) -> Dictionary:
 	var id := _class(cls)
 	return {
 		"kind": "equip", "uid": ItemData.make_uid(), "slot": "weapon", "base": weapon_kind(id),
-		"plus": 0, "sockets": ItemData.sockets_for(RARITY), "gems": [], "set": "",
+		"plus": 0, "set": "",
 		"name": weapon_name(id), "rarity": RARITY, "level": LEVEL, "class": id, KEY: 1,
 		"stats": _roll(weapon_ranges(id), rng), "price": WEAPON_PRICE,
 	}
@@ -158,7 +158,7 @@ static func wings(cls: StringName, rng: RandomNumberGenerator) -> Dictionary:
 	var id := _class(cls)
 	return {
 		"kind": "equip", "uid": ItemData.make_uid(), "slot": "wings", "base": "wings", "wing": id,
-		"plus": 0, "sockets": ItemData.sockets_for(RARITY), "gems": [], "set": "",
+		"plus": 0, "set": "",
 		"name": wing_name(id), "rarity": RARITY, "level": LEVEL, "class": id, KEY: 1,
 		"stats": _roll(wing_ranges(id), rng), "price": WING_PRICE,
 	}

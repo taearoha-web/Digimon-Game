@@ -6,7 +6,7 @@ extends RefCounted
 ## bioluminescent aura, see DeepMonsterArt). Its difficulty band and its drop
 ## table are the Lotus Sanctum's (EndgameFields): the forge jewels three times as
 ## often as anywhere else, the divine class pieces, the rare set material
-## ("set_core"), Lotus Scales, 200★ jewellery, the 20,000 HP potion, gems,
+## ("set_core"), Lotus Scales, 200★ jewellery, the 20,000 HP potion,
 ## wings and the mount materials.
 ## The entry needs ENTRY_STAR stars, read the way every star field does
 ## (ZoneData.access_reason with Game.paragon().level), so it stays open once
@@ -24,9 +24,6 @@ const TOUGH_HP := EndgameFields.TOUGH_HP
 const JEWEL_DROP := EndgameFields.JEWEL_DROP
 const SET_CORE := EndgameFields.SET_CORE
 const SET_CORE_DROP := EndgameFields.SET_CORE_DROP
-const GEM_NORMAL := EndgameFields.GEM_NORMAL
-const GEM_ELITE := EndgameFields.GEM_ELITE
-const GEM_BOSS := EndgameFields.GEM_BOSS
 const POTION_NORMAL := EndgameFields.POTION_NORMAL
 const POTION_ELITE := EndgameFields.POTION_ELITE
 const POTION_BOSS := EndgameFields.POTION_BOSS
@@ -82,7 +79,7 @@ static func zone() -> Dictionary:
 		elif i == 4: ids = [NORMALS[i], NORMALS[i], NORMALS[i], &"leviathan_whelp"]
 		camps.append({"name": CAMP_NAMES[i], "monsters": ids, "levels": EndgameFields.camp_levels(i, 6), "pos": positions[i], "radius": 9.0, "count": 9})
 	# Post-story like the sanctuary (EndgameFields.zone_fields: "divine_region", so
-	# ★-field rules, world boss on weekends, perfect gems; the shared gate and drops).
+	# ★-field rules, world boss on weekends; the shared gate and drops).
 	var out := {"name": TITLE, "scene": "field", "theme": ID,
 		"level": [100, 100], "music": ID, "ambience": &"water", "weather": &"bubbles",
 		"sky": Color("10324a"), "fog": Color("1d6a7c"), "ambient": Color("6fc9d8"), "sun": Color("9fe8ff"), "ground": Color("1f4a52"),
@@ -94,7 +91,7 @@ static func zone() -> Dictionary:
 	return out
 
 
-## Gems and potions a kill drops (EndgameFields.supply_drops; the whole shared
+## Potions a kill drops (EndgameFields.supply_drops; the whole shared
 ## table is EndgameFields.kill_drops).
 static func kill_drops(boss: bool, elite: bool, fortune: float, roll: RandomNumberGenerator) -> Array:
 	return EndgameFields.supply_drops(boss, elite, fortune, roll)

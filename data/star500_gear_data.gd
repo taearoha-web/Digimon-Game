@@ -5,7 +5,7 @@ extends RefCounted
 ## Lord's and the Muay Thai fighter's: a cape, as their wing slot always is).
 ##
 ## A piece is { kind:"equip", slot, base, class:<class>, star500:1, level:600, rarity:4,
-## sockets:3, plus:0, gems:[], set:"", stats, name, price } (wings add wing:<class> and
+## plus:0, set:"", stats, name, price } (wings add wing:<class> and
 ## base "wings"). Worn from ★500 (Game.equip_problem: Lv.100 + a star a level). It
 ## carries no star_tier / collection / set_gear / dragon key, so the 50-250 star sets,
 ## their bonuses, recipes and checks never count it; HeroStats.compute adds its own
@@ -17,7 +17,7 @@ extends RefCounted
 ## weapon's top roll, the other five over the 250★ set piece (itself the best divine /
 ## mythic piece at +10 and 15% more), the wings over the Dragon God wings' top roll
 ## (and never under the Legendary Guild Wings: LEGEND_MARGIN). So at any equal + a
-## ★500 piece beats every older piece in every stat. Up to +15 and gems like any piece.
+## ★500 piece beats every older piece in every stat. Up to +15 like any piece.
 ##
 ## Two ways to get one: drop() (ดินแดนเทวาลัย, the region calls it per kill: rare,
 ## a boss far likelier, own class likelier) and craft() at the forge (the ผสมชุดเซต
@@ -199,7 +199,7 @@ static func item(cls: String, slot: String) -> Dictionary:
 		return {}
 	var result := {
 		"kind": "equip", "uid": ItemData.make_uid(), "slot": slot, "base": base_of(cls, slot) if slot != "wings" else "wings",
-		"plus": 0, "sockets": ItemData.sockets_for(RARITY), "gems": [], "set": "",
+		"plus": 0, "set": "",
 		"name": item_name(cls, slot), "rarity": RARITY, "level": LEVEL, "class": cls, KEY: 1,
 		"stats": stats_for(cls, slot), "price": PRICE,
 	}

@@ -108,7 +108,7 @@ static func boss_kills(t: float) -> String:
 	return "ล่าสุด " + " · ".join(parts)
 
 
-## What a field boss drops: its slots, its favourite gem, its chase piece's odds.
+## What a field boss drops: its slots and its chase piece's odds.
 static func boss_loot(id: StringName) -> String:
 	if not BossLootData.has(id):
 		return ""
@@ -117,7 +117,7 @@ static func boss_loot(id: StringName) -> String:
 	for s in tab.slots:
 		slots.append(String(ItemData.SLOT_NAMES.get(String(s), s)))
 	var chase: Dictionary = tab.chase[0]
-	return "ดรอป%s ชอบดรอป%s ของ%s ลุ้น %s%% ครบ %d ตัวได้แน่" % ["/".join(slots), String(ItemData.GEMS[String(tab.gem)].name),
+	return "ดรอป%s ของ%s ลุ้น %s%% ครบ %d ตัวได้แน่" % ["/".join(slots),
 		ItemData.RARITY_NAMES[int(chase.rarity)], pct(float(chase.base)), int(chase.hard)]
 
 
@@ -157,7 +157,7 @@ static func field_for(level: int, stars: int) -> String:
 
 # --- Items -------------------------------------------------------------------------------
 
-## Where item `key` (ChatLexicon.items: "jewel:purple", "potion:hp_s", "gem:ruby",
+## Where item `key` (ChatLexicon.items: "jewel:purple", "potion:hp_s",
 ## "mount:griffin", "costume:sakura", "isle:weapon") comes from, at time t.
 static func item_source(key: String, t: float) -> String:
 	ChatLexicon.ensure()
@@ -178,8 +178,6 @@ static func item_source(key: String, t: float) -> String:
 			if id == "hp_god":
 				return ChatTrade.hint({"kind": "potion", "ids": [id]})
 			return "%sร้านค้าในหมู่บ้านขาย %s ทอง ร้านผู้เล่นมักถูกกว่า" % [name, thousands(int(p.get("price", 0)))]
-		"gem":
-			return "%s %s" % [name, ChatTrade.hint({"kind": "gem", "ids": [id]})]
 		"mount":
 			var m := MountData.info(id)
 			if id == SkyIsleLoot.MOUNT:
@@ -298,9 +296,9 @@ static func events(t: float) -> String:
 
 ## The golden monster (มอนทองคำ): how often, how long, what it pays (WorldEvents).
 static func golden(t: float) -> String:
-	var out := "%sโผล่ทุก %d นาทีในสนามเก็บเลเวล อยู่ %d นาที เลือด x%d ให้ทอง %s ต่อขั้นสนาม เพชรม่วงกับเพชรชมพู ลุ้นเพชรชาออส %s%% อัญมณี %s%%" % [
+	var out := "%sโผล่ทุก %d นาทีในสนามเก็บเลเวล อยู่ %d นาที เลือด x%d ให้ทอง %s ต่อขั้นสนาม เพชรม่วงกับเพชรชมพู ลุ้นเพชรชาออส %s%%" % [
 		WorldEvents.NAME_GOLDEN, WorldEvents.GOLDEN_PERIOD / 60, WorldEvents.GOLDEN_LENGTH / 60, int(WorldEvents.GOLDEN_HP),
-		thousands(WorldEvents.GOLDEN_GOLD), pct(WorldEvents.GOLDEN_CHAOS), pct(WorldEvents.GOLDEN_GEM)]
+		thousands(WorldEvents.GOLDEN_GOLD), pct(WorldEvents.GOLDEN_CHAOS)]
 	if not WorldEvents.golden_now(t).is_empty() and out.length() < MAX - 12:
 		out += " ตอนนี้โผล่อยู่"
 	return out
@@ -463,7 +461,7 @@ static func stall_price(i: int, key: String, t: float) -> String:
 	for e in StallStock.stock(i, t):
 		var item: Dictionary = e.item
 		var iid := String(item.get("id", ""))
-		if iid == String(it.id) or (String(it.kind) == "gem" and iid.begins_with(String(it.id) + "_")):
+		if iid == String(it.id):
 			var what := ItemData.name_of(item)
 			if int(item.get("count", 1)) > 1:
 				what += " ×%d" % int(item.count)

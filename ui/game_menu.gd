@@ -36,7 +36,7 @@ var _item_buttons: Array[Dictionary] = []
 var _page_scroll: TouchScroll
 ## Keep each stat's typed quantity when the menu refreshes after allocation.
 var _stat_amounts: Dictionary = {}
-## Opened from the blacksmith: items can be enhanced and socketed.
+## Opened from the blacksmith: items can be enhanced.
 var forge_mode := false
 ## At the forge: the ผสมชุดเซต section (250★ set pieces) shows instead of the bag grid.
 var set_craft_open := false
@@ -49,8 +49,6 @@ var stall_view := {}
 ## "เลือกหลายชิ้น": bag taps pick gear to sell together; the picked bag indices.
 var multi_sell := false
 var _multi_pick := {}
-## The open ใส่อัญมณี sheet (GemPicker), if any.
-var _gem_picker: GemPicker
 
 
 func _ready() -> void:
@@ -156,9 +154,6 @@ func close_menu() -> void:
 	_set_picks.clear()
 	stall_open = false
 	is_open = false
-	if _gem_picker != null and is_instance_valid(_gem_picker):
-		_gem_picker.queue_free()
-	_gem_picker = null
 	_build_gen += 1
 	_root.visible = false
 	# A closed screen keeps nothing: its lists are built again when it opens.
@@ -456,22 +451,22 @@ func _build_stat_tools(parent: Control) -> void:
 	var box := UIUtil.vbox(4)
 	box.name = "StatTools"
 	parent.add_child(box)
-	var lack := StatBuild.missing_for(p)
+	var lack := StatBuild.missing_with_books(p)
 	if not lack.is_empty():
 		var parts: PackedStringArray = []
 		for key in lack:
 			parts.append("%s %d" % [StatBuild.NAMES[key], int(lack[key])])
-		var warn := UIUtil.label("ของที่ใส่อยู่ยังขาดแต้ม: %s (ชิ้นที่ขาดไม่ให้ค่าพลังจนกว่าจะอัพครบ)" % ", ".join(parts), &"SmallLabel")
+		var warn := UIUtil.label("ของที่ใส่อยู่และตำราที่อ่านแล้วยังขาดแต้ม: %s (ชิ้นที่ขาดไม่ให้ค่าพลัง สกิลที่ขาดใช้ไม่ได้ จนกว่าจะอัพครบ)" % ", ".join(parts), &"SmallLabel")
 		warn.name = "GearNeedWarning"
 		warn.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		warn.add_theme_color_override("font_color", UIPalette.WARNING)
 		box.add_child(warn)
-		var fill := UIUtil.button("จัดแต้มให้ใส่ของที่ใส่อยู่", &"PrimaryButton", Vector2(0, 48))
+		var fill := UIUtil.button("จัดแต้มให้ของที่ใส่และตำราที่อ่าน", &"PrimaryButton", Vector2(0, 48))
 		fill.name = "StatFillGear"
 		fill.disabled = int(p.points) <= 0
 		fill.pressed.connect(func():
 			if Game.attr_fill_for_gear() > 0:
-				Game.say("จัดแต้มตามของที่ใส่แล้ว", &"success")
+				Game.say("จัดแต้มตามของที่ใส่และตำราแล้ว", &"success")
 				Game.save())
 		box.add_child(fill)
 	var abilities := StatBuild.unlocked(p)
@@ -716,12 +711,11 @@ func _build_inventory() -> void:
 
 
 ## The bag's groups in the grid, in this order (any other kind after them).
-const BAG_GROUPS := ["potion", "gem", "jewel", "book", "costume", "equip"]
+const BAG_GROUPS := ["potion", "jewel", "book", "costume", "equip"]
 
 
 ## The bag indices in the order the grid shows them, tidy instead of pickup order:
-## potions (as in ItemData.POTIONS), gems by type (ItemData.GEM_ORDER) then size small
-## to large, jewels and materials, costumes, then gear; pickup order inside a group
+## potions (as in ItemData.POTIONS), jewels and materials, costumes, then gear; pickup order inside a group
 ## otherwise. Display only: the bag itself (and every index in it: the selection,
 ## multi-select, the stall) is unchanged.
 static func bag_order(inv: Array) -> Array[int]:
@@ -732,9 +726,7 @@ static func bag_order(inv: Array) -> Array[int]:
 		var kind := String(it.get("kind", ""))
 		var group := BAG_GROUPS.find(kind)
 		var sub := 0
-		if kind == "gem":
-			sub = ItemData.gem_sort_key(String(it.get("id", "")))
-		elif kind == "potion":
+		if kind == "potion":
 			sub = potions.find(String(it.get("id", "")))
 		keys.append([group if group >= 0 else BAG_GROUPS.size(), sub, i])
 	keys.sort_custom(func(a: Array, b: Array) -> bool:
@@ -1200,7 +1192,6 @@ func _refresh_detail() -> void:
 			else Star500Gear.core_help(String(item.get("id", ""))) if Star500Gear.core_help(String(item.get("id", ""))) != ""
 			else ("วัตถุดิบสัตว์ขี่ของ%s: ใช้สร้าง/อัปเลเวลที่เมนู สัตว์ขี่ (เลเวล n ใช้ n ชิ้น + เพชรชาออส %d×n เม็ด โอกาสสำเร็จ %s ถ้าพลาดวัตถุดิบกับเพชรจะหายไป)" % [String(MountData.info(for_mount).name), int(MountData.info(for_mount).get("chaos", 0)), MountData.chance_text(for_mount)]) if for_mount != ""
 			else ("ใช้ตีปีกที่ช่างตีเหล็ก: ปีกเลเวล 100 + เพชรชาออส 1 เม็ด + ขนนก 1 ขน ได้ปีก 100 ดาวประจำอาชีพ (โอกาส %d%%)" % int(StarWingData.CRAFT_CHANCE * 100.0)) if craft
-			else ("เจาะช่องอัญมณีเพิ่มให้อาวุธ/ชุด/ปีก ทีละ 1 ช่อง สูงสุด %d ช่อง (ตีบวก +15 ได้ช่องที่ 4) · กดที่ไอเทมแล้วเลือก \"เจาะช่องอัญมณีเพิ่ม\"" % ItemData.MAX_SOCKETS) if String(item.get("id", "")) == "drill"
 			else "ใช้ตีบวกที่ช่างตีเหล็ก: เพชรม่วงตี +1 ถึง +6 (สำเร็จ 100%) · เพชรชมพูตี +7 ถึง +9 (50%) · +10 ใช้เพชรม่วง ชมพู ชาออส อย่างละ 1 (50%) · +11 ถึง +15 เพิ่มอย่างละ 1 ทุกขั้น (45%, 40%, 35%, 30%, 25%)", &"DimLabel")
 		how.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		_detail.add_child(how)
@@ -1224,54 +1215,6 @@ func _refresh_detail() -> void:
 				_selected_index = -1
 				_rebuild())
 		target.add_child(costume_button)
-	elif item.get("kind", "") == "gem":
-		_detail.add_child(UIUtil.label("ไปที่ช่างตีเหล็กเพื่อใส่ลงช่องในอาวุธ/ชุด", &"DimLabel"))
-		var info := ItemData.gem_info(item)
-		if info.size < ItemData.GEM_MAX_SIZE:
-			var gem_id := String(item.id)
-			# Two fixed lines (never autowrap: a wrapping Button asks for the column's whole
-			# height on a phone and hid every other button under it).
-			var fuse := UIUtil.button("รวม 3 → %s\n%d%% · %d เหรียญ" % [ItemData.GEM_SIZES[info.size + 1], int(float(ItemData.GEM_FUSE_CHANCE[info.size]) * 100.0), int(ItemData.GEM_FUSE_GOLD[info.size])], &"PrimaryButton", Vector2(0, 66))
-			fuse.name = "FuseOne"
-			fuse.disabled = int(item.get("count", 1)) < 3 or Game.gem_total(gem_id) < 3
-			fuse.clip_text = true
-			fuse.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-			fuse.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
-			fuse.add_theme_font_size_override("font_size", 18)
-			fuse.pressed.connect(func():
-				var result := Game.fuse_gem(gem_id)
-				match result:
-					"ok":
-						Game.say("รวมอัญมณีสำเร็จ! ได้%s%s" % [ItemData.GEMS[info.type].name, ItemData.GEM_SIZES[info.size + 1]], &"success")
-						AudioManager.play_sfx(&"level_up")
-					"fail":
-						Game.say("รวมอัญมณีพลาด... เสียไป 1 เม็ด", &"warning")
-					_:
-						Game.say(result, &"warning")
-				_selected_index = -1
-				_rebuild())
-			target.add_child(fuse)
-			# Bulk: many tries in one go (a count chooser) or every size up to the top.
-			var many := UIUtil.vbox(6)
-			many.name = "FuseMany"
-			target.add_child(many)
-			var times := UIUtil.button("รวมหลายครั้ง / ทั้งหมด", &"AccentButton", Vector2(0, 56))
-			times.name = "FuseTimes"
-			times.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-			times.clip_text = true
-			times.add_theme_font_size_override("font_size", 18)
-			times.disabled = Game.fuse_gem_max_tries(gem_id) < 1
-			times.pressed.connect(func(): _fuse_many(gem_id))
-			many.add_child(times)
-			var chain := UIUtil.button("รวมต่อจนสุด (ทุกขนาด)", &"", Vector2(0, 56))
-			chain.name = "FuseChain"
-			chain.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-			chain.clip_text = true
-			chain.add_theme_font_size_override("font_size", 18)
-			chain.disabled = Game.fuse_gem_max_tries(gem_id) < 1
-			chain.pressed.connect(func(): _fuse_chain(gem_id))
-			many.add_child(chain)
-		_add_stack_sell(item, target)
 	else:
 		var use := UIUtil.button("ใช้", &"PrimaryButton", Vector2(0, 58))
 		use.pressed.connect(func(): _use_potion(_selected_index))
@@ -1557,7 +1500,7 @@ func _set_multi_sell(on: bool) -> void:
 
 
 ## The side panel in "เลือกหลายชิ้น": how many are picked and what they fetch, quick
-## picks by grade (never enhanced, socketed or special pieces: Game.bulk_sell_pick),
+## picks by grade (never enhanced or special pieces: Game.bulk_sell_pick),
 ## clear, and "ขาย n ชิ้น" behind a confirm.
 func _build_multi_sell() -> void:
 	var picked: Array[int] = []
@@ -1596,7 +1539,7 @@ func _build_multi_sell() -> void:
 		_multi_pick.clear()
 		_refresh_detail())
 	_detail.add_child(clear)
-	var keep := UIUtil.label("ไม่ถูกเลือกเด็ดขาด: ของที่ล็อก ของที่สวมอยู่ ตีบวกแล้ว ใส่อัญมณี ปีก ชุดเซต/ดาว/เทพ/มังกร · เลือกด่วนไม่เกินเกรดหายาก แตะเลือกเพิ่มทีละชิ้นได้", &"DimLabel")
+	var keep := UIUtil.label("ไม่ถูกเลือกเด็ดขาด: ของที่ล็อก ของที่สวมอยู่ ตีบวกแล้ว ปีก ชุดเซต/ดาว/เทพ/มังกร · เลือกด่วนไม่เกินเกรดหายาก แตะเลือกเพิ่มทีละชิ้นได้", &"DimLabel")
 	keep.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	_detail.add_child(keep)
 
@@ -1628,7 +1571,7 @@ func _confirm_multi_sell() -> void:
 	_rebuild()
 
 
-## "ขาย" on a stack (potion, gem, jewel): one of it sells at once, a bigger stack opens
+## "ขาย" on a stack (potion, jewel, book): one of it sells at once, a bigger stack opens
 ## the count chooser (QtyPicker: +1 +10 +100 ทั้งหมด, the total live) and sells the
 ## count in one go.
 func _add_stack_sell(item: Dictionary, target: Control) -> void:
@@ -1655,73 +1598,6 @@ func _add_stack_sell(item: Dictionary, target: Control) -> void:
 		Game.say("ขาย%s ×%d ได้ %s เหรียญ" % [ItemData.name_of(item), n, PlayerStall.thousands(unit * n)], &"success")
 		_sell_selected(n))
 	target.add_child(sell)
-
-
-## "รวมหลายครั้ง": how many fuse tries (QtyPicker, capped by the gems and the gold),
-## then every try rolled at once (Game.fuse_gems_many) and a summary.
-func _fuse_many(gem_id: String) -> void:
-	var info := ItemData.gem_info({"id": gem_id})
-	var top := Game.fuse_gem_max_tries(gem_id)
-	if top < 1:
-		return
-	var chance := float(ItemData.GEM_FUSE_CHANCE[info.size])
-	var cost := int(ItemData.GEM_FUSE_GOLD[info.size])
-	var have := Game.gem_total(gem_id)
-	var next := "%s%s" % [ItemData.GEMS[info.type].name, ItemData.GEM_SIZES[info.size + 1]]
-	var n: int = await QtyPicker.pick(self, "รวม%s → %s" % [info.name, next], top, func(c: int):
-		var gems := "%d เม็ด" % (3 * c) if chance >= 1.0 else "%d–%d เม็ด" % [mini(c, have), mini(3 * c, have)]
-		return "ใช้สูงสุด %s เหรียญ · อัญมณี %s · คาดว่าได้ %s ~%d เม็ด" % [PlayerStall.thousands(cost * c), gems, next, int(round(c * chance))],
-		"รวม", top, ItemLook.icon(ItemData.gem(info.type, info.size)),
-		"สำเร็จ %d%% ต่อครั้ง · ครั้งละ 3 เม็ด + %s เหรียญ · พลาดเสีย 1 เม็ด (หยุดเองเมื่ออัญมณีหมด)" % [int(chance * 100.0), PlayerStall.thousands(cost)])
-	if n <= 0:
-		return
-	var result := Game.fuse_gems_many(gem_id, n)
-	_selected_index = -1
-	_rebuild()
-	_fuse_report([result])
-
-
-## "รวมต่อจนสุด": every gem of this kind, size after size up to ตำนาน (after a confirm).
-func _fuse_chain(gem_id: String) -> void:
-	var info := ItemData.gem_info({"id": gem_id})
-	var ok: bool = await ModalDialog.confirm(self, "รวมต่อจนสุด?", "รวม%sทุกเม็ดที่มี แล้วนำผลที่ได้ไปรวมต่อขนาดถัดไปเรื่อย ๆ จนถึง%s ตราบที่อัญมณีและเงินพอ (แต่ละครั้งสุ่มโอกาสจริงแยกกัน พลาดเสีย 1 เม็ด)" % [String(ItemData.GEMS[info.type].name), ItemData.GEM_SIZES[ItemData.GEM_MAX_SIZE]], "รวมเลย", "ยกเลิก")
-	if not ok:
-		return
-	var steps := Game.fuse_gems_chain(gem_id)
-	_selected_index = -1
-	_rebuild()
-	_fuse_report(steps)
-
-
-func _fuse_report(steps: Array) -> void:
-	var lines: Array[String] = []
-	var gold := 0
-	var any_ok := false
-	var stopped := ""
-	for r in steps:
-		if int(r.tries) <= 0:
-			stopped = String(r.stopped)
-			continue
-		var from := ItemData.gem_info({"id": String(r.get("from_id", _gem_from(String(r.made_id))))})
-		var made := ItemData.gem_info({"id": String(r.made_id)})
-		lines.append("%s: ผสม %d ครั้ง สำเร็จ %d ได้ %s ×%d · พลาด %d · ใช้ %d เม็ด" % [from.name, int(r.tries), int(r.ok), made.name, int(r.ok), int(r.fail), int(r.used)])
-		gold += int(r.gold)
-		any_ok = any_ok or int(r.ok) > 0
-		if String(r.stopped) != "" and String(r.stopped) != "อัญมณีไม่พอ":
-			stopped = String(r.stopped)
-	if lines.is_empty():
-		Game.say(stopped if stopped != "" else "ไม่มีอัญมณีพอรวม", &"warning")
-		return
-	lines.append("ใช้เงินรวม %s เหรียญ" % PlayerStall.thousands(gold))
-	if stopped != "":
-		lines.append("หยุดเพราะ%s" % stopped)
-	AudioManager.play_sfx(&"level_up" if any_ok else &"ui_cancel")
-	await ModalDialog.info(self, "ผลการรวมอัญมณี", "\n".join(lines), "ตกลง")
-
-
-func _gem_from(made_id: String) -> String:
-	var bits := made_id.split("_")
-	return "%s_%d" % [bits[0], maxi(0, int(bits[1]) - 1)]
 
 
 const LEVEL_STEPS := [0, 10, 20, 30, 40, 50, 60, 70, 80, 90, 100, 110, 120]
@@ -1774,7 +1650,7 @@ func _open_auto_sell() -> void:
 	level_row.add_child(level_label)
 	level_row.add_child(plus)
 	box.add_child(_other_class_toggle(refresh))
-	var keep := UIUtil.label("ไม่ขายเสมอ: ของที่สวมอยู่ ของที่ตีบวกแล้ว ของที่ใส่อัญมณี และปีก · ของอาชีพอื่นเก็บไว้ตั้งขายบนแผง เว้นแต่เปิดขายอัตโนมัติ", &"DimLabel")
+	var keep := UIUtil.label("ไม่ขายเสมอ: ของที่สวมอยู่ ของที่ตีบวกแล้ว และปีก · ของอาชีพอื่นเก็บไว้ตั้งขายบนแผง เว้นแต่เปิดขายอัตโนมัติ", &"DimLabel")
 	keep.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	box.add_child(keep)
 	box.add_child(preview)
@@ -1816,7 +1692,7 @@ func _open_loot_filter() -> void:
 			_open_loot_filter())
 		quick.add_child(b)
 	box.add_child(_other_class_toggle(Callable()))
-	var note := UIUtil.label("ยา อัญมณี เหรียญ และปีก เก็บเสมอ · ของเกรดที่ปิดไว้จะไม่ดรอปให้เก็บ (ใช้กับของทุกอาชีพ)", &"DimLabel")
+	var note := UIUtil.label("ยา เพชร ตำรา เหรียญ และปีก เก็บเสมอ · ของเกรดที่ปิดไว้จะไม่ดรอปให้เก็บ (ใช้กับของทุกอาชีพ)", &"DimLabel")
 	note.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	box.add_child(note)
 	var back := UIUtil.button("กลับ", &"PrimaryButton", Vector2(200, 64))
@@ -1910,7 +1786,7 @@ func _build_forge_buttons(item: Dictionary) -> void:
 	if StarWingData.can_craft(item):
 		_build_wing_craft(item, spot)
 	if not EnhanceFx.can_enhance(item):
-		_detail.add_child(UIUtil.label("แหวนและสร้อยเป็นของวิเศษคงที่ ตีบวกไม่ได้ (ฝังอัญมณีได้)", &"DimLabel"))
+		_detail.add_child(UIUtil.label("แหวนและสร้อยเป็นของวิเศษคงที่ ตีบวกไม่ได้", &"DimLabel"))
 	elif plus < ItemData.MAX_PLUS:
 		var cost := ItemData.enhance_cost(item)
 		var enough := true
@@ -1969,78 +1845,6 @@ func _build_forge_buttons(item: Dictionary) -> void:
 		spot.add_child(btn)
 	else:
 		_detail.add_child(UIUtil.label("ตีบวกสูงสุด +%d แล้ว" % ItemData.MAX_PLUS, &"DimLabel"))
-	_build_gem_sockets(item, spot)
-	if EnhanceFx.can_enhance(item) and int(item.get("sockets", 0)) < ItemData.max_sockets(item):
-		var drill := UIUtil.button("เจาะช่องอัญมณีเพิ่ม (สว่านเจาะ 1 · มี %d)" % Game.jewel_count("drill"), &"", Vector2(0, 52))
-		drill.disabled = Game.jewel_count("drill") < 1
-		drill.pressed.connect(func():
-			var result := Game.drill_socket(item)
-			if result == "ok":
-				Game.say("เจาะช่องอัญมณีสำเร็จ! (%d ช่อง)" % int(item.sockets), &"success")
-				AudioManager.play_sfx(&"level_up")
-			else:
-				Game.say(result, &"warning")
-			_rebuild())
-		_detail.add_child(drill)
-
-
-## The piece's sockets in the forge's side column: one chip per socket (the gem's icon,
-## or ว่าง) and "ใส่อัญมณี" opening the GemPicker sheet (gems by type, small to large;
-## taking out and the quick fills are there too).
-func _build_gem_sockets(item: Dictionary, spot: Control) -> void:
-	var sockets := int(item.get("sockets", 0))
-	if sockets <= 0:
-		return
-	var gems: Array = item.get("gems", [])
-	var row := UIUtil.hbox(6)
-	row.name = "GemSocketChips"
-	spot.add_child(row)
-	var head := UIUtil.label("ช่องอัญมณี %d/%d" % [gems.size(), sockets], &"BoldLabel")
-	head.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	row.add_child(head)
-	for k in sockets:
-		var chip := PanelContainer.new()
-		chip.custom_minimum_size = Vector2(40, 40)
-		var sb := StyleBoxFlat.new()
-		sb.set_corner_radius_all(10)
-		sb.set_border_width_all(2)
-		sb.content_margin_left = 3
-		sb.content_margin_right = 3
-		sb.content_margin_top = 3
-		sb.content_margin_bottom = 3
-		if k < gems.size():
-			var info := ItemData.gem_info({"id": gems[k]})
-			sb.bg_color = UIPalette.CARD.lerp(info.color, 0.22)
-			sb.border_color = info.color
-			chip.tooltip_text = ItemData.gem_tooltip(info)
-			chip.add_child(UIUtil.texture_rect(ItemLook.icon(ItemData.gem(info.type, info.size)), Vector2(32, 32)))
-		else:
-			sb.bg_color = Color(UIPalette.CARD, 0.5)
-			sb.border_color = Color(UIPalette.TEXT_MUTED, 0.6)
-			chip.tooltip_text = "ช่องว่าง"
-		chip.add_theme_stylebox_override("panel", sb)
-		row.add_child(chip)
-	var free := sockets - gems.size()
-	var open := UIUtil.button("ใส่อัญมณี (ว่าง %d ช่อง)" % free if free > 0 else "จัดการอัญมณี / ถอด", &"AccentButton" if free > 0 else &"", Vector2(0, 54))
-	open.name = "GemPickerOpen"
-	open.add_theme_font_size_override("font_size", 19)
-	open.pressed.connect(func(): _open_gem_picker(item))
-	spot.add_child(open)
-
-
-func _open_gem_picker(item: Dictionary) -> void:
-	if _gem_picker != null and is_instance_valid(_gem_picker):
-		_gem_picker.queue_free()
-	_gem_picker = GemPicker.open_for(_root, item)
-	_gem_picker.closed.connect(func():
-		_gem_picker = null
-		# Gems leaving the bag move the piece's index: keep it selected.
-		if _selected_slot == "":
-			_selected_index = Game.profile.inv.find(item)
-		if is_open:
-			_rebuild())
-
-
 func _use_potion(index: int) -> void:
 	var item: Dictionary = Game.profile.inv[index]
 	var def: Dictionary = ItemData.POTIONS[item.id]
@@ -2298,8 +2102,6 @@ func _build_achievements() -> void:
 		var parts: PackedStringArray = []
 		if ach.reward.has("gold"):
 			parts.append("เหรียญ %d" % int(ach.reward.gold))
-		if ach.reward.has("gem"):
-			parts.append("อัญมณี")
 		col.add_child(UIUtil.label("รางวัล: " + " • ".join(parts), &"DimLabel"))
 
 

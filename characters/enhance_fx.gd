@@ -772,30 +772,3 @@ static func wing_flair(owner: Node3D, plus: int, spot: Vector3, light := false) 
 				Color.from_hsv(0.45, 0.6, 1.0, 0.8), Color.from_hsv(0.65, 0.6, 1.0, 0.6), Color.from_hsv(0.82, 0.6, 1.0, 0.0)])
 			drift.color_ramp = ramp
 	return holder
-
-
-# --- Gems -------------------------------------------------------------------------------
-
-## The colour of the first ตำนาน (size ItemData.GEM_MAX_SIZE) gem socketed in a worn
-## piece, or a transparent colour when it has none.
-static func legend_gem_color(item: Variant) -> Color:
-	if not item is Dictionary:
-		return Color(0, 0, 0, 0)
-	for g in (item as Dictionary).get("gems", []):
-		var id := String(g)
-		if not ItemData.GEMS.has(id.get_slice("_", 0)):
-			continue
-		var info := ItemData.gem_info({"id": id})
-		if int(info.size) >= ItemData.GEM_MAX_SIZE:
-			return info.color
-	return Color(0, 0, 0, 0)
-
-
-## A soft sparkle of a legendary gem (a few small motes in its colour) at [param pos].
-## Null at the lowest quality, under memory pressure or for [param light] visuals.
-static func gem_sparkle(parent: Node3D, pos: Vector3, color: Color, light := false) -> CPUParticles3D:
-	if light or GameSettings.quality == 0 or MemoryGuard.pressure >= 2:
-		return null
-	var p := _sparkles(parent, pos, color.lightened(0.25), 6, 0.22, 0.09, 0.3, 1.3)
-	p.name = "GemSparkle"
-	return p

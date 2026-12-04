@@ -95,7 +95,7 @@ static func zone() -> Dictionary:
 	return {
 		"name": TITLE, "scene": "field", "level": [MIN_LEVEL, 100], "star": MIN_STARS, "music": &"guildwar", "theme": &"graveyard", "weather": &"",
 		"ambience": &"hum", "tree_density": 0.0, "camps": [], "tower": true, "dungeon": true,
-		"loot": {"gear": 0.0, "potion": 0.2, "gem": 0.04, "boss_items": 0},
+		"loot": {"gear": 0.0, "potion": 0.2, "boss_items": 0},
 		"sky": Color("0a1a14"), "ground": Color("2a3a2e"), "fog": Color("254a38"), "ambient": Color(0.6, 0.9, 0.75), "sun": Color(0.7, 1.0, 0.8),
 		"path_color": Color("3a4a3c"), "seed": 73, "prev": &"town", "next": &"",
 		"sky_palette": [Color("040a08"), Color("0e2a1c"), Color("2a6a44")], "sun_size": 0.0, "moon": true,
@@ -348,8 +348,8 @@ static func shop_item(id: String, rng: RandomNumberGenerator) -> Dictionary:
 
 
 ## Dungeon-only gear anyone can wear: Lv.GEAR_LEVEL mythic (rarity 4) with the slot's
-## stats and every bonus line at GEAR_EDGE above a field drop of the same level, three
-## sockets, no class. "dungeon" names the piece (GEAR_KEY) so the shops and the bag can
+## stats and every bonus line at GEAR_EDGE above a field drop of the same level, no
+## class. "dungeon" names the piece (GEAR_KEY) so the shops and the bag can
 ## tell it.
 static func gear(id: String, rng: RandomNumberGenerator) -> Dictionary:
 	var e := shop_entry(id)
@@ -365,7 +365,7 @@ static func gear(id: String, rng: RandomNumberGenerator) -> Dictionary:
 		stats["crit"] = snappedf(float(stats.get("crit", 0.0)) + 0.02, 0.001)
 		stats["hp"] = int(float(stats.get("hp", 0)) + GEAR_LEVEL * 3.0)
 	return {"kind": "equip", "uid": ItemData.make_uid(), "slot": slot, "base": slot, "name": String(e.name), "rarity": 4,
-		"level": GEAR_LEVEL, "class": "", "stats": stats, "price": 60000 if slot == "amulet" else 50000, "sockets": 3, "gems": [], "plus": 0,
+		"level": GEAR_LEVEL, "class": "", "stats": stats, "price": 60000 if slot == "amulet" else 50000, "plus": 0,
 		GEAR_KEY: String(ID)}
 
 

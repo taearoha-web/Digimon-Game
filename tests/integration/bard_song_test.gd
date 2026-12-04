@@ -11,6 +11,7 @@ class CountingMob extends Mob:
 		shreds += 1
 		super.apply_shred(fraction, seconds)
 
+const TestHero := preload("res://tests/integration/test_hero.gd")
 var checks := 0
 var failures := 0
 var field: Node3D
@@ -53,6 +54,8 @@ func _ready() -> void:
 	Game.new_profile(&"bard", "Bard Song QA", FaceKit.default_look())
 	Game.profile.level = 100
 	Game.profile.adv = 4
+	# The books its level reaches read and their stat needs met (SkillBook).
+	TestHero.ready_skills()
 	Game.profile.hp = 999999
 	Game.profile.mp = 999999
 	_song_slot()

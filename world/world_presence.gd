@@ -771,10 +771,10 @@ func _start_thread(channel: String, people: Array, extra := {}) -> bool:
 func _start_trade(s: Dictionary) -> bool:
 	var rng := RandomNumberGenerator.new()
 	rng.seed = randi()
-	var wants := ["เพชรม่วง", "เพชรชมพู", "ยาเลือด", "ยามานา", "อัญมณี"]
+	var wants := ["เพชรม่วง", "เพชรชมพู", "ยาเลือด", "ยามานา"]
 	var level := int(s.get("level", 1))
 	if level >= Game.MAX_LEVEL:
-		wants.append_array(["เพชรชาออส", "ปีก", "ยาเลือดมหาเทพ", "ขนนก", "สว่านเจาะ"])
+		wants.append_array(["เพชรชาออส", "ปีก", "ยาเลือดมหาเทพ", "ขนนก"])
 	if int(s.get("stars", 0)) >= DrownedAbyssData.ENTRY_STAR:
 		wants.append("แก่นเทพหลอมเซต")
 	if level >= 35:

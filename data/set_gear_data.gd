@@ -21,7 +21,7 @@ extends RefCounted
 ## (every slot), stat by stat (top_stats).
 ##
 ## A piece is { kind:"equip", slot, base, set_gear:<class>, class:<class>, level:350,
-## rarity:4, sockets:3, plus, gems, stats, name, price, set:"" }: it carries no
+## rarity:4, plus, stats, name, price, set:"" }: it carries no
 ## star_tier, so the 50-200 star collections, their set bonus and their checks
 ## never count it. Its 2/4/6 piece bonus is HeroStats.set_gear_bonus.
 
@@ -170,7 +170,7 @@ static func item(cls: String, slot: String) -> Dictionary:
 		return {}
 	var result := {
 		"kind": "equip", "uid": ItemData.make_uid(), "slot": slot, "base": weapon_kind(cls) if slot == "weapon" else slot,
-		"plus": 0, "sockets": ItemData.sockets_for(RARITY), "gems": [], "set": "",
+		"plus": 0, "set": "",
 		"name": item_name(cls, slot), "rarity": RARITY, "level": LEVEL, "class": cls, "set_gear": cls,
 		"stats": stats_for(cls, slot), "price": PRICE,
 	}
