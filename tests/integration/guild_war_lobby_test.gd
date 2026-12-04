@@ -8,6 +8,7 @@ extends Node
 ## At the bell the war runs its full DURATION from the round's real start. Leaving and
 ## coming back works; nothing is checkpointed before the start.
 ##   godot --headless --audio-driver Dummy --path . res://tests/integration/guild_war_lobby_test.tscn
+const TestHero := preload("res://tests/integration/test_hero.gd")
 var failures := 0
 var checks := 0
 
@@ -57,6 +58,8 @@ func _hero() -> void:
 		var piece := DivineGearData.item(Game.class_id(), slot, rng)
 		piece["plus"] = 10
 		Game.profile.equip[slot] = piece
+	# The books its level reaches read, their and its gear's stat needs met (SkillBook).
+	TestHero.ready_skills()
 	Game.profile.hp = Game.stats_now().max_hp
 	Game.join_guild(WorldPlayers.ALPHA)
 

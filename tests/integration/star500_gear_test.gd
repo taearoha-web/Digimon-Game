@@ -45,6 +45,8 @@ func _hero(cls: StringName, stars: int) -> void:
 	Game.new_profile(cls, "Heaven QA", FaceKit.default_look())
 	Game.profile.level = Game.MAX_LEVEL
 	Game.paragon()["level"] = stars
+	# Stat points spread to meet the full ★500 set's needs (StatBuild.need).
+	Game.profile.attrs = StatBuild.ai_attrs(StatBuild.points_for(int(Game.profile.level), 500), cls, Game.adv(), _full(String(cls)), "บุก")
 	Game.profile["inv"] = []
 	Game.profile["storage"] = []
 	Game.storage().clear()
@@ -196,8 +198,10 @@ func _enhance() -> void:
 		check(EnhanceFx.can_enhance(it) == EnhanceFx.can_enhance(SetGearData.item("bard", slot) if slot != "wings" else DragonGearData.wings(&"bard", RandomNumberGenerator.new())), "%s enhances like the older tiers' piece" % slot)
 		it["plus"] = 15
 		check(Game._valid_item(it), "%s at +15: valid" % slot)
-		var base := HeroStats.gear_bonus({"equip": {slot: Star500Gear.item("bard", slot)}})
-		var up := HeroStats.gear_bonus({"equip": {slot: it}})
+		# Stat points past any piece's need (StatBuild.need), so both pieces count.
+		var attrs := {"str": 99999, "int": 99999, "dex": 99999, "vit": 99999}
+		var base := HeroStats.gear_bonus({"equip": {slot: Star500Gear.item("bard", slot)}, "attrs": attrs})
+		var up := HeroStats.gear_bonus({"equip": {slot: it}, "attrs": attrs})
 		check(float(up.hp) > float(base.hp) * 1.7, "%s: +15 adds 75%% (hp %d -> %d)" % [slot, int(base.hp), int(up.hp)])
 
 

@@ -123,6 +123,10 @@ func _guild_war() -> void:
 	var guarded: GuildFighter = null
 	var bare: GuildFighter = null
 	for f in fighters:
+		# A Muay Thai fighter's own mantra rings cut its blows too (MuayThai.ring_guard): not
+		# the role's measure.
+		if MuayThai.is_fighter(f):
+			continue
 		if ClassRoles.has(f, &"defender"):
 			guarded = f if guarded == null else guarded
 		else:
@@ -296,16 +300,18 @@ func _field() -> void:
 	check(is_equal_approx(ClassRoles.pierce(hero), 0.1) and is_equal_approx(ClassRoles.pierce(summoner), 0.1), "ทะลวงเกราะ: the party pierces 10% for everyone")
 	check(is_equal_approx(ClassRoles.pierced(hero, 300.0), 270.0) and is_equal_approx(ClassRoles.pierced(summoner, 300.0), 270.0 * (1.0 - own)), "ทะลวงเกราะ: 10%% of DEF ignored (%s, %s; the member's own เจาะเกราะ %.3f on top)" % [ClassRoles.pierced(hero, 300.0), ClassRoles.pierced(summoner, 300.0), own])
 	check(own >= 0.0 and own <= 0.2 + 0.0001, "a member's own เจาะเกราะ is at most 20%% (%.3f)" % own)
-	# The star tree's เจาะเกราะ node (StarTree "a5"): 0.5% of DEF a point, at most 20% (its
-	# 40 points), after the party's 10%.
+	# The star tree's เจาะเกราะ node (StarTree "a5"): its share a point (StarTree.NODES), at
+	# most its max points' worth, after the party's 10%.
+	var per := float(StarTree.NODES["a5"][4])
+	var top := per * float(StarTree.NODES["a5"][5])
 	var tree: Dictionary = (Game.profile.paragon as Dictionary).tree
 	var tree_pierce := int(tree.get("a5", 0))
 	tree["a5"] = 10
 	hero.refresh_stats()
-	check(is_equal_approx(ClassRoles.own_pierce(hero), 0.05) and is_equal_approx(ClassRoles.pierced(hero, 300.0), 270.0 * 0.95), "เจาะเกราะ 10 points: 5%% more of DEF ignored (%s)" % ClassRoles.pierced(hero, 300.0))
+	check(is_equal_approx(ClassRoles.own_pierce(hero), per * 10.0) and is_equal_approx(ClassRoles.pierced(hero, 300.0), 270.0 * (1.0 - per * 10.0)), "เจาะเกราะ 10 points: %.1f%% more of DEF ignored (%s)" % [per * 1000.0, ClassRoles.pierced(hero, 300.0)])
 	tree["a5"] = 99
 	hero.refresh_stats()
-	check(is_equal_approx(ClassRoles.own_pierce(hero), 0.2) and is_equal_approx(ClassRoles.pierced(hero, 300.0), 216.0), "เจาะเกราะ is capped at 20%% (40 points; %s)" % ClassRoles.pierced(hero, 300.0))
+	check(is_equal_approx(ClassRoles.own_pierce(hero), top) and is_equal_approx(ClassRoles.pierced(hero, 300.0), 270.0 * (1.0 - top)), "เจาะเกราะ is capped at %.0f%% (%d points; %s)" % [top * 100.0, int(StarTree.NODES["a5"][5]), ClassRoles.pierced(hero, 300.0)])
 	tree["a5"] = 0
 	hero.refresh_stats()
 	check(is_equal_approx(ClassRoles.pierced(hero, 300.0), 270.0), "without points only the party pierces")

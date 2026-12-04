@@ -201,13 +201,16 @@ func _leader_build_rules() -> void:
 	rng.seed = 77
 	var plain := GuildWarData.make_fighter(&"defender", 200, "หัวหน้า", rng)
 	var tank := GuildWarData.tank_build(plain)
-	var total := Game.STAT_POINTS_PER_LEVEL * (GuildWarData.LEVEL - 1)
+	var total := StatBuild.points_for(GuildWarData.LEVEL, GuildWarData.STARS)
 	var sum := 0
 	for key in tank.profile.attrs:
 		sum += int(tank.profile.attrs[key])
 	var main := String(JobData.resolve(&"defender", int(tank.profile.adv)).main)
 	check(sum <= total and sum >= total - 2, "the leader's build spends exactly the points of its level (%d of %d), no extra" % [sum, total])
-	check(int(tank.profile.attrs.vit) >= sum * 0.6 and int(tank.profile.attrs.vit) > int(tank.profile.attrs[main]), "and spends them VIT-heavy (vit %d, %s %d)" % [int(tank.profile.attrs.vit), main, int(tank.profile.attrs[main])])
+	# The holding style ถึก (StatBuild.ai_attrs): its books' and gear's needs first, then mostly VIT.
+	var tp_attrs: Dictionary = tank.profile.attrs
+	var want := StatBuild.ai_attrs(sum, "defender", int(tank.profile.adv), tank.profile.equip, "ถึก", int(tank.profile.level))
+	check(tp_attrs == want and StatBuild.KEYS.all(func(k): return int(tp_attrs.vit) >= int(tp_attrs[k])) and int(tp_attrs.vit) > int(tp_attrs[main]), "and spends them VIT-heavy, the ถึก style (vit %d, %s %d)" % [int(tp_attrs.vit), main, int(tp_attrs[main])])
 	# Its star points (StarTree, and SkillPath for the skill style) down the guardian's path.
 	var tp: Dictionary = tank.profile.paragon
 	var pp: Dictionary = plain.profile.paragon
@@ -317,7 +320,9 @@ func _in_war() -> void:
 	var attr_sum := 0
 	for key in lead._profile.attrs:
 		attr_sum += int(lead._profile.attrs[key])
-	check(attr_sum <= Game.STAT_POINTS_PER_LEVEL * (GuildWarData.LEVEL - 1) and int(lead._profile.attrs.vit) >= attr_sum * 0.6, "its points are its level's, spent VIT-heavy (vit %d of %d)" % [int(lead._profile.attrs.vit), attr_sum])
+	var lp: Dictionary = lead._profile
+	var earned := StatBuild.points_for(int(lp.level), int((lp.get("paragon", {}) as Dictionary).get("level", 0)))
+	check(attr_sum <= earned and StatBuild.KEYS.all(func(k): return int(lp.attrs.vit) >= int(lp.attrs[k])), "its points are its level's and stars' (%d of %d), spent VIT-heavy (%s)" % [attr_sum, earned, str(lp.attrs)])
 	check(String(lead.template.name).contains("ผู้นำ"), "its target bar says ผู้นำ (%s)" % lead.template.name)
 	check(int(Game.stats_now().max_hp) == plain_hp and is_equal_approx(float(Game.stats_now().def), plain_def) and int(hero.stats.max_hp) == plain_hp, "the hero leads with the player's own stats (HP %d)" % int(hero.stats.max_hp))
 	var normal: GuildFighter = null

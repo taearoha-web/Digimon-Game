@@ -350,7 +350,12 @@ func _war_ally_leader() -> void:
 	var attr_sum := 0
 	for key in lead._profile.attrs:
 		attr_sum += int(lead._profile.attrs[key])
-	check(int(lead._profile.attrs.vit) >= attr_sum * 0.6, "ally leader: VIT-heavy, the ถึก style (vit %d of %d)" % [int(lead._profile.attrs.vit), attr_sum])
+	# The holding style ถึก (StatBuild.ai_attrs): its books' and gear's needs first, then mostly
+	# vitality; VIT its biggest stat.
+	var lp: Dictionary = lead._profile
+	var tank := StatBuild.ai_attrs(attr_sum, lp["class"], int(lp.get("adv", 0)), lp.get("equip", {}), "ถึก", int(lp.get("level", 0)))
+	var vit_top: bool = StatBuild.KEYS.all(func(k): return int(lp.attrs.vit) >= int(lp.attrs[k]))
+	check(lp.attrs == tank and vit_top, "ally leader: VIT-heavy, the ถึก style (vit %d of %d: %s)" % [int(lp.attrs.vit), attr_sum, str(lp.attrs)])
 	var base := HeroStats.compute(lead._profile)
 	check(lead.max_hp == int(base.max_hp), "ally leader: no bonus on top of its sheet")
 	check(m.leader_of(GuildFighter.TEAM_ALLY) == lead and m.commanders[0].leader() == lead and not m.hero_leads(), "ally leader: our commander's leader")

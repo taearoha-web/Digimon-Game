@@ -434,7 +434,10 @@ func _cover() -> void:
 			isle[k + "_boss"] = [_count_of(boss, SkyIsleLoot.CHEST), _count_of(boss, SkyIsleLoot.FRAGMENT)]
 		var off: Dictionary = isle.off
 		var ratio := func(k: String, id: String) -> float: return float((isle[k] as Dictionary)[id]) / maxf(1.0, float(off[id]))
-		check(ratio.call("jewel", SkyIsleLoot.FRAGMENT) > n * 0.7 and ratio.call("jewel", SkyIsleLoot.FRAGMENT) < n * 1.35 and ratio.call("gear", SkyIsleLoot.FRAGMENT) < 1.4, "x%d: isle fragments under the jewel boost (%s)" % [n, isle])
+		# Fragments are rare (about 40 in 40,000 kills): measured against the published rate,
+		# not against one small unboosted sample.
+		var frag := func(k: String) -> float: return float((isle[k] as Dictionary)[SkyIsleLoot.FRAGMENT]) / (SkyIsleLoot.FRAGMENT_DROP * 40000.0)
+		check(frag.call("off") > 0.6 and frag.call("off") < 1.4 and frag.call("jewel") > n * 0.7 and frag.call("jewel") < n * 1.35 and frag.call("gear") < 1.4, "x%d: isle fragments under the jewel boost (%s)" % [n, isle])
 		check(ratio.call("gear", SkyIsleLoot.CHEST) > n * 0.8 and ratio.call("gear", SkyIsleLoot.CHEST) < n * 1.2 and ratio.call("jewel", SkyIsleLoot.CHEST) < 1.2, "x%d: isle chests under the item boost" % n)
 		check(ratio.call("gear", SkyIsleLoot.EGG) > n * 0.6 and ratio.call("gear", SkyIsleLoot.EGG) < n * 1.5, "x%d: dragon eggs under the item boost" % n)
 		check(int(isle.gear_boss[0]) >= SkyIsleLoot.CHEST_BOSS * n and int(isle.jewel_boss[1]) >= SkyIsleLoot.BOSS_FRAGMENTS * n and int(isle.off_boss[0]) < SkyIsleLoot.CHEST_BOSS * n, "x%d: the isle boss's sure chests and fragments x N (%s)" % [n, [isle.off_boss, isle.gear_boss, isle.jewel_boss]])

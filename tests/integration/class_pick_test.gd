@@ -4,6 +4,7 @@ extends Node
 ## advancements open in order; the create screen's class picker fits a phone; an old save
 ## still a Vagabond (ClassData.LEGACY) picks its class once on load and keeps its progress;
 ## no world player is a Vagabond.
+const TestHero := preload("res://tests/integration/test_hero.gd")
 var failures := 0
 var checks := 0
 var main: Node
@@ -69,7 +70,11 @@ func _check_classes() -> void:
 			last = lv
 			Game.profile["level"] = lv
 			Game.profile["adv"] = JobData.adv_for_level(lv)
-			check(Game.skill_unlocked(skill), "%s: %s opens at Lv.%d" % [cls, skill.id, lv])
+			# A stage past SkillBook.FREE_LEVEL also needs its book read and its stat need met.
+			var before_book := Game.skill_unlocked(skill)
+			var shut := SkillBook.is_book(skill) and not SkillBook.learned(Game.profile, skill)
+			TestHero.ready_skills()
+			check(Game.skill_unlocked(skill) and before_book != shut, "%s: %s opens at Lv.%d%s" % [cls, skill.id, lv, " once its book is read" if SkillBook.is_book(skill) else ""])
 			Game.profile["level"] = maxi(1, lv - 1)
 			Game.profile["adv"] = JobData.adv_for_level(maxi(1, lv - 1))
 			check(lv == 1 or not Game.skill_unlocked(skill), "%s: %s stays shut below Lv.%d" % [cls, skill.id, lv])

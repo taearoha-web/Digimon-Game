@@ -4,6 +4,7 @@ extends Node
 ## quest -> shop -> equip -> save/load -> death. Exit code = number of failures.
 ##   godot --headless --path . res://tests/integration/flow_test.tscn
 
+const TestHero := preload("res://tests/integration/test_hero.gd")
 var main: Node
 var failures: Array[String] = []
 var _party_damage_total := 0
@@ -352,6 +353,8 @@ func _vagabond() -> void:
 	check(not Game.change_class(&"mage"), "the class cannot be changed twice")
 	# Loadout: swap a skill into slot 4 once unlocked.
 	Game.profile["level"] = 20
+	# The books its level reaches read and their stat needs met (SkillBook).
+	TestHero.ready_skills()
 	Game.fill_loadout()
 	check(not Game.equip_skill("ensnare", 0), "Lv.20 skills stay locked until the advanced job")
 	check(Game.equip_skill("avalanche", 0) and String(Game.loadout()[0]) == "avalanche" and String(Game.loadout()[3]) == "wind_arrow", "a skill already on the bar swaps places")
@@ -384,6 +387,10 @@ func _tiers() -> void:
 	check(Game.skill_lock_reason(watornado).contains("นักเวทย์ขั้นสูง"), "lock reason names the advancement")
 	check(not Game.loadout().has("flame_wave"), "locked skills are kept off the bar")
 	Game.profile.gold = 10000000
+	# Every book read and its stat need met (SkillBook): the advancement is the gate here.
+	for s in SkillBook.stages(&"mage"):
+		Game.books()[String(s.id)] = 1
+	TestHero.meet_needs()
 	check(Game.advance() and Game.class_tier() == 2, "Lv.20 step reaches tier 2")
 	check(Game.skill_unlocked(watornado) and not Game.skill_unlocked(flame), "tier 2 opens Lv.20-39 skills only")
 	check(Game.advance() and Game.class_tier() == 3 and Game.skill_unlocked(flame) and not Game.skill_unlocked(meteo), "tier 3 (Lv.40) opens Lv.40-59 skills")
@@ -406,6 +413,7 @@ func _summons() -> void:
 	var hero: Hero = field_zone.hero
 	Game.profile["level"] = 100
 	Game.profile["adv"] = 4
+	TestHero.ready_skills()
 	Game.fill_loadout()
 	Game.profile.mp = 99999
 	var wolverine := ClassData.find_skill(&"archer", "recall_wolverine")
@@ -517,6 +525,7 @@ func _dex_and_stars() -> void:
 	Game.profile["adv"] = 1
 	Game.profile.skills["avalanche"] = 5
 	Game.profile["level"] = 50
+	TestHero.ready_skills()
 	var grown := hero._ranked(blast)
 	check(float(grown.radius) > float(blast.radius) * 1.3, "5 stars widen an area skill by about 32%% (%.1f -> %.1f)" % [float(blast.radius), float(grown.radius)])
 	var fan := ClassData.find_skill(&"archer", "arrow_of_rage")

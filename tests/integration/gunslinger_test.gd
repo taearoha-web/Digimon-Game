@@ -26,6 +26,7 @@ class Dummy:
 		return super.take_hit(amount, crit, color, attacker)
 
 
+const TestHero := preload("res://tests/integration/test_hero.gd")
 var checks := 0
 var failures := 0
 
@@ -70,6 +71,8 @@ func _profile(level := 100, adv := JobData.ASCEND_ADV, stars := 500) -> void:
 	Game.profile.level = level
 	Game.profile.adv = adv
 	Game.profile.paragon = {"level": stars, "points": 0, "spent": 0, "exp": 0, "alloc": {}}
+	# The books its level reaches read, their and its gear's stat needs met (SkillBook).
+	TestHero.ready_skills()
 	Game.profile.party = []
 	Game.profile.hp = 100000000
 	Game.profile.mp = 100000000

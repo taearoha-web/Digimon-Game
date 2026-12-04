@@ -269,8 +269,8 @@ func _exchange() -> void:
 	for n in 2:
 		check(WeeklyCollect.exchange("p4") == "ok", "a legendary piece for the gold box (%d)" % n)
 	check(WeeklyCollect.problem("p4").contains("ครบ") and WeeklyCollect.exchange("p4") != "ok" and WeeklyCollect.owned(th, 4) == 3, "the week's limit holds and keeps the pieces")
-	# A full bag: refused, nothing taken.
-	_give(th, [0, 0, 1, 0, 0])
+	# A full bag: refused, nothing taken. Two precious pieces, so using one frees no slot.
+	_give(th, [0, 0, 2, 0, 0])
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 3
 	while Game.inventory_free() > 0:
@@ -280,7 +280,7 @@ func _exchange() -> void:
 	while Game.inventory_free() > 0:
 		Game.profile.inv.append(ItemData.generate(20, &"warrior", rng, 1, "helm"))
 	var before: int = Game.profile.inv.size()
-	check(WeeklyCollect.problem("p2").contains("กระเป๋า") and WeeklyCollect.exchange("p2") != "ok" and WeeklyCollect.owned(th, 2) == 1 and Game.profile.inv.size() == before, "a full bag: refused, the piece stays")
+	check(WeeklyCollect.problem("p2").contains("กระเป๋า") and WeeklyCollect.exchange("p2") != "ok" and WeeklyCollect.owned(th, 2) == 2 and Game.profile.inv.size() == before, "a full bag: refused, the piece stays")
 	# A new week starts the record over.
 	pin(t + 7.0 * DAY)
 	check(WeeklyCollect.used("set") == 0 and WeeklyCollect.points() == 0, "a new week: the limits and points start over")
