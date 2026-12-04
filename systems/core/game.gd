@@ -2776,7 +2776,7 @@ func evolution_note(skill: Dictionary) -> String:
 	var need := ClassData.skill_tier(next)
 	if int(profile.get("level", 1)) >= int(next.level) and class_tier() < need:
 		text += " (ต้องเปลี่ยนเป็น%s ก่อน)" % JobData.tier_name(cls, need)
-	elif SkillBook.is_book(next):
+	elif not SkillBook.learned(profile, next):
 		text += " (ต้องอ่าน%s)" % SkillBook.name_of({"id": String(next.id)})
 	return text
 
