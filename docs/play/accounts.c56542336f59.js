@@ -39,12 +39,14 @@
   const copy = value => JSON.parse(JSON.stringify(value));
   // Character slots per account (Game.SLOT_COUNT in the game, MAX_SLOTS on the server).
   const SLOT_COUNT = 10;
-  // The world reopened (Sunday 22 Nov 2026, 06:00 Thai time: Game.WORLD_EPOCH, the
+  // The world reopened (Saturday 5 Dec 2026, 06:00 Thai time: Game.WORLD_EPOCH, the
   // server's WORLD_EPOCH): every character and shared storage from before it was deleted.
   // A character without this "world_epoch" (or an older one) and a storage without this
   // "storageEpoch" are dropped wherever a bundle is read (bundleOf), so neither an old
   // online save nor an old device save is ever installed, offered or uploaded again.
-  const WORLD_EPOCH = 1795302000;
+  const WORLD_EPOCH = 1796425200;
+  // A gem item, or gear carrying gems or sockets (the server refuses them too).
+  const gemItem = item => item.kind === 'gem' || Object.prototype.hasOwnProperty.call(item,'gems') || Object.prototype.hasOwnProperty.call(item,'sockets');
   const currentWorld = profile => Number.isFinite(Number(profile.world_epoch)) && Number(profile.world_epoch) >= WORLD_EPOCH;
   const blank = () => ({slots:{}, selectedSlot:1});
   const identity = user => user ? 'account:' + user.id : 'guest';
@@ -68,6 +70,8 @@
     if (Number.isInteger(value.selectedSlot) && value.selectedSlot >= 1 && value.selectedSlot <= SLOT_COUNT) bundle.selectedSlot = value.selectedSlot;
     if (Object.prototype.hasOwnProperty.call(value,'storage')) {
       if (!Array.isArray(value.storage) || value.storage.some(item => !item || typeof item !== 'object' || Array.isArray(item))) throw new Error('ข้อมูลคลังไม่ถูกต้อง');
+      // The game removed the gem system: a gem, or gear with gems or sockets, is not taken in.
+      if (value.storage.some(gemItem)) throw new Error('ข้อมูลคลังไม่ถูกต้อง');
       const record = value.storageMigrated;
       const current = Number(value.storageEpoch) >= WORLD_EPOCH;
       // A storage from before the reopening is emptied (kept as a field so the empty one
