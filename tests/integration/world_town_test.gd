@@ -149,8 +149,11 @@ func _veterans() -> void:
 		for slot in DivineGearData.SLOTS:
 			total += int(g[slot].plus) if String(g[slot].kind) != "set" else 0
 		return total
+	# (Ten days on: with the candies and the Santa boxes from the 5 Dec reopening's first
+	# minute the pace is about double, and twenty days now carry it past ★500 into the
+	# ชุดเทวาลัย, which this sum of divine and 250★ set pieces does not count.)
 	var plus_then: int = worth.call(WorldGear.gear(who, t0))
-	var plus_later: int = worth.call(WorldGear.gear(who, t0 + 20.0 * 86400.0))
+	var plus_later: int = worth.call(WorldGear.gear(who, t0 + 10.0 * 86400.0))
 	check(plus_later > plus_then and WorldPlayers.divine_plus(WorldPlayers.member(who, t0)) <= ItemData.MAX_PLUS, "the divine set is enhanced and forged on with play (%d -> %d)" % [plus_then, plus_later])
 	check(int(WorldPlayers.state(who, t0).stars) < Game.PARAGON_MAX, "the divine set is complete on the way to ★300 (★%d)" % int(WorldPlayers.state(who, t0).stars))
 	# Only at ★300 (Game.PARAGON_MAX) does it turn to the endgame's sessions.
@@ -262,10 +265,13 @@ func _guild_war() -> void:
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 7
 	var t := float(WorldPlayers.START_UNIX) + 0.25 * 86400.0
-	# (At the plain designed pace: the candies' x2 from the first minute, Candy.ai_on, left out.)
+	# (At the plain designed pace: the candies' x2 and the Santa boxes' EXP hours from the
+	# 5 Dec reopening's first minute, Candy.ai_on and SantaBox.ai_on, left out.)
 	Candy.ai_on = false
+	SantaBox.ai_on = false
 	check(GuildWarData.roll_guild_match(rng, WorldPlayers.ALPHA, WorldPlayers.NEVERDIE, t, -1.0, false).is_empty(), "a fresh world has no guild war in its first six hours")
 	Candy.ai_on = true
+	SantaBox.ai_on = true
 	# Day 60's world, its newcomers in it (the roster alone is 23-27 a guild).
 	WorldPlayers.ensure_until(float(WorldPlayers.START_UNIX) + 60.0 * 86400.0)
 	t = float(WorldPlayers.START_UNIX) + 20.0 * 86400.0

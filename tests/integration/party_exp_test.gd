@@ -27,8 +27,15 @@ func _ready() -> void:
 	var who := -1
 	for i in WorldPlayers.size():
 		var s := WorldPlayers.state(i, t0)
-		# (One in a world party of its own may politely say no: WorldParties.refuses.)
-		if bool(s.online) and WorldPlayers.played_minutes(i, t0 + 3.0 * 3600.0) > WorldPlayers.played_minutes(i, t0) + 30.0 and not WorldParties.refuses(i, t0):
+		# (One in a world party of its own may politely say no: WorldParties.refuses. And one
+		# whose next forge trip is not about to come due: the party EXP past a trip's start is
+		# held for it, WorldPlayers.add_exp and ai_forge_errand_test, and this one gets the
+		# 40 x 20000 EXP below all at once. Which player that is moved with the pace: the
+		# candies and Santa boxes from the 5 Dec reopening's first minute double it.)
+		var w := WorldPlayers.work_at(i, t0)
+		var room := WorldGear.forge_hold(i, w) - w
+		if bool(s.online) and WorldPlayers.played_minutes(i, t0 + 3.0 * 3600.0) > WorldPlayers.played_minutes(i, t0) + 30.0 and not WorldParties.refuses(i, t0) \
+				and room >= 40.0 * 20000.0 / WorldPlayers.rate(int(s.level), int(s.stars)):
 			who = i
 			break
 	check(who >= 0, "a player who keeps playing is online")

@@ -21,17 +21,22 @@ const FORGE_KINDS := ["enhance_ok", "enhance_fail", "set_piece", "set_fail", "wi
 ## the mean over the players of _work_sample of the + of the five enhanced slots, the set
 ## pieces, the mount (its place in MountData.ORDER x10 + its level) and the wings tier, at
 ## these works (probe minutes).
+## Read again for the 5 Dec 2026 reopening (WorldPlayers.START_UNIX): the first reference
+## (the 22 Nov opening) had the third festival's x3 in the world's days 2-9 (fewer kills a
+## probe minute, quicker days), which the new world opens after; from the old opening the
+## same code still reads within REL of it (+ 65.96 / mount 12.09 at work 150, set 2.70 on
+## day 5, 5.90 on day 10).
 const BY_WORK := {
-	150.0: [64.53, 0.0, 12.09, 0.41],
-	400.0: [72.80, 0.0, 16.12, 0.93],
-	1000.0: [71.98, 0.0, 19.47, 1.98],
-	2500.0: [72.89, 4.73, 20.32, 2.04],
-	6000.0: [74.87, 6.00, 21.78, 3.02],
-	12000.0: [74.98, 6.00, 22.17, 3.82],
-	25000.0: [75.00, 6.00, 22.17, 4.00],
+	150.0: [65.90, 0.0, 15.73, 0.61],
+	400.0: [68.52, 0.0, 18.65, 1.00],
+	1000.0: [71.43, 0.0, 20.85, 2.00],
+	2500.0: [73.40, 5.92, 21.22, 2.07],
+	6000.0: [75.00, 6.00, 21.29, 3.28],
+	12000.0: [74.96, 6.00, 21.29, 4.00],
+	25000.0: [75.00, 6.00, 21.30, 4.00],
 }
 ## The same for the first 60 hardcore roster players by real days: [+, set pieces].
-const BY_DAY := {1.0: [71.90, 0.0], 2.0: [73.58, 0.0], 5.0: [73.70, 3.07], 10.0: [74.88, 5.97], 20.0: [74.97, 6.00]}
+const BY_DAY := {1.0: [71.35, 0.0], 2.0: [71.87, 0.0], 5.0: [72.52, 0.0], 10.0: [70.12, 4.60], 20.0: [74.75, 6.00]}
 
 
 func check(ok: bool, message: String) -> void:
@@ -81,6 +86,10 @@ func _sample() -> Array[int]:
 ## The trips: one in each cell of a player's work, inside it, ERRAND_MIN..ERRAND_MAX real
 ## minutes long at its pace, the same however they are read.
 func _trips() -> void:
+	# Laid out at the plain pace, where the pace is the work (festival off, no Santa box and
+	# no candy: WorldGear.forge_pace), so a trip's work over the player's rate is its minutes.
+	Candy.ai_on = false
+	WorldGear.clear()
 	var ok := true
 	var hold_ok := true
 	for i in [0, 3, 7]:
@@ -102,6 +111,25 @@ func _trips() -> void:
 		check(is_equal_approx(float(WorldGear.forge_cell(i, WorldGear.FORGE_EARLY)[1]), every) and is_equal_approx(float(WorldGear.forge_cell(i, 0)[1]), every * 0.5), "a new player's first trips come twice as often")
 	check(ok, "each trip lies inside its cell, %.1f-%.1f real minutes long at the player's pace" % [WorldPlayers.ERRAND_MIN, WorldPlayers.ERRAND_MAX])
 	check(hold_ok, "party EXP is held at a trip's start and goes on after it")
+	# Under the candies (every minute played since the 5 Dec reopening, x Candy.EXP the work:
+	# WorldPlayers.candy_work) a trip is as many real minutes: twice the work, not half the
+	# time (the pace table counts them as it does the Santa boxes' hours).
+	Candy.ai_on = true
+	WorldGear.clear()
+	var real_ok := true
+	var lengths: Array[String] = []
+	for i in [0, 3, 7]:
+		var speed := WorldPlayers.efficiency(i) * (1.0 + WorldParties.taste(i) * WorldParties.EXP_BONUS) * Candy.EXP
+		var from := WorldPlayers.work_at(i, float(Candy.FROM))
+		for k in 20:
+			var win := WorldGear.forge_window(i, k)
+			if float(win[0]) < from:
+				continue
+			var minutes := (float(win[1]) - float(win[0])) / speed
+			real_ok = real_ok and minutes >= WorldPlayers.ERRAND_MIN - 0.01 and minutes <= WorldPlayers.ERRAND_MAX + 0.01
+			if lengths.size() < 4:
+				lengths.append("%.1f" % minutes)
+	check(real_ok, "under the candies a trip is still %.1f-%.1f real minutes long (%s)" % [WorldPlayers.ERRAND_MIN, WorldPlayers.ERRAND_MAX, ", ".join(lengths)])
 
 
 ## Every forge event (the +, the set pieces, the 100★ wings' craft, the mount) of the sample
@@ -198,12 +226,15 @@ func _chat() -> void:
 
 ## The gear's pace by work (the trips only move when the forging happens) and by real days.
 func _pace() -> void:
-	# As the reference was read: the world as it runs (the third festival in it), before
-	# the world players had Santa boxes (their boosts move the pace by design: an EXP hour
-	# is more work on the same kills; santa_box_test checks them).
+	# As the reference was read: the world as it runs (the festival on, though since the
+	# 5 Dec reopening the third festival lies before the world), without the world players'
+	# Santa boxes (their boosts move the pace by design: an EXP hour is more work on the
+	# same kills; santa_box_test checks them).
 	WorldEvents.festival_enabled = true
 	SantaBox.ai_on = false
 	SantaBox.ai_reset()
+	# (Nor the candies, which came after the reference too: Candy.ai_on.)
+	Candy.ai_on = false
 	WorldGear.clear()
 	WorldPlayers.ensure_until(_t(20.0))
 	var ps: Array[int] = []
@@ -242,6 +273,7 @@ func _pace() -> void:
 			check(absf(sets - float(want[1])) <= 1.5 * REL * float(want[1]), "the set pieces on day %.0f stay near what they were (%.2f, was %.2f)" % [d, sets, want[1]])
 	SantaBox.ai_on = true
 	SantaBox.ai_reset()
+	Candy.ai_on = true
 	WorldEvents.festival_enabled = false
 	WorldGear.clear()
 
