@@ -213,9 +213,10 @@ func _bag_tooltip() -> void:
 	check(menu.find_child("ClassMark", true, false) != null, "the bag slot is marked อาชีพอื่น")
 	var wear: Button = null
 	for b in menu.find_children("*", "Button", true, false):
-		if (b as Button).text == "สำหรับอาชีพอื่น":
+		if (b as Button).name == "GearWear":
 			wear = b
-	check(wear != null and wear.disabled, "the wear button is disabled with the reason")
+	var why: Label = menu.find_child("GearWearWhy", true, false)
+	check(wear != null and wear.disabled and wear.text == "ยังใส่ไม่ได้" and why != null and why.text == "สำหรับอาชีพอื่น", "the wear button is disabled, the reason below it")
 	check(menu.find_child("StallItem", true, false) != null, "and it can go on the stall")
 	menu.close_menu()
 	menu.free()
