@@ -1106,20 +1106,48 @@ func _build_compare(item: Dictionary) -> void:
 	var who := {"class": Game.profile.get("class", "warrior"), "adv": Game.profile.get("adv", 0),
 		"level": Game.profile.get("level", 1), "attrs": Game.profile.get("attrs", {})}
 	var now := HeroStats.gear_bonus(who.merged({"equip": {slot: worn}} if worn != null else {"equip": {}}))
-	var then := HeroStats.gear_bonus(who.merged({"equip": {slot: item}}))
+	# The new piece at what it gives once worn: it can only go on with its stat need met
+	# (Game.equip_problem), so it is read with that need met; what is still lacking is
+	# said below it.
+	var n := StatBuild.need(item, who["class"], int(who["adv"]))
+	var then_attrs: Dictionary = (who["attrs"] as Dictionary).duplicate()
+	if not n.is_empty():
+		then_attrs[String(n.stat)] = maxi(int(then_attrs.get(String(n.stat), 0)), int(n.points))
+	var then := HeroStats.gear_bonus(who.merged({"equip": {slot: item}, "attrs": then_attrs}, true))
 	var labels := {"atk": "พลังโจมตี", "matk": "โจมตีเวทย์", "def": "พลังป้องกัน", "hp": "HP", "mp": "MP", "crit": "คริติคอล"}
+	var fmt := func(key: String, v: float) -> String:
+		return ("%.1f%%" % (v * 100.0)) if key == "crit" else str(int(round(v)))
 	var any := false
 	for key in ["atk", "matk", "def", "hp", "mp", "crit"]:
-		var delta := float(then.get(key, 0.0)) - float(now.get(key, 0.0))
-		if absf(delta) < 0.0005:
+		var old_v := float(now.get(key, 0.0))
+		var new_v := float(then.get(key, 0.0))
+		if absf(old_v) < 0.0005 and absf(new_v) < 0.0005:
 			continue
 		any = true
-		var text := "%s %s%s" % [labels[key], "+" if delta > 0.0 else "-", ("%.1f%%" % (absf(delta) * 100.0)) if key == "crit" else str(int(round(absf(delta))))]
-		var diff := UIUtil.label(text + (" (ดีกว่า)" if delta > 0.0 else " (แย่กว่า)"), &"BoldLabel")
-		diff.add_theme_color_override("font_color", Color("6dff9a") if delta > 0.0 else Color("ff7a8a"))
+		var delta := new_v - old_v
+		# "HP: เดิม 68 → ใหม่ 563 (ดีกว่า +495)"
+		var verdict := "เท่ากัน"
+		if delta >= 0.0005:
+			verdict = "ดีกว่า +" + fmt.call(key, delta)
+		elif delta <= -0.0005:
+			verdict = "แย่กว่า -" + fmt.call(key, -delta)
+		var diff := UIUtil.label("%s: เดิม %s → ใหม่ %s (%s)" % [labels[key], fmt.call(key, old_v), fmt.call(key, new_v), verdict], &"BoldLabel")
+		diff.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		diff.add_theme_color_override("font_color", Color("6dff9a") if delta >= 0.0005 else (Color("ff7a8a") if delta <= -0.0005 else UIPalette.TEXT_DIM))
 		_detail.add_child(diff)
 	if not any:
 		_detail.add_child(UIUtil.label("ค่าพลังเท่ากัน", &"SmallLabel"))
+	var short := StatBuild.short_of(Game.profile, item)
+	if short > 0:
+		var warn := UIUtil.label("ค่าของใหม่จะได้เมื่อใส่ได้: %s" % StatBuild.need_line(String(n.stat), int(n.points), Game.profile), &"SmallLabel")
+		warn.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		warn.add_theme_color_override("font_color", UIPalette.WARNING)
+		_detail.add_child(warn)
+	if worn != null and not StatBuild.meets(Game.profile, worn):
+		var worn_short := UIUtil.label("ชิ้นที่ใส่อยู่ยังอัพค่าไม่ครบ จึงยังไม่ให้ค่าพลัง (เดิม = 0)", &"SmallLabel")
+		worn_short.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		worn_short.add_theme_color_override("font_color", UIPalette.WARNING)
+		_detail.add_child(worn_short)
 	if worn == null:
 		var none := UIUtil.label("(ช่อง%sยังว่างอยู่)" % ItemData.SLOT_NAMES.get(slot, slot), &"SmallLabel")
 		none.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART

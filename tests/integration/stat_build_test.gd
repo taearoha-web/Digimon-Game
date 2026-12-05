@@ -31,6 +31,7 @@ func _ready() -> void:
 	_soft()
 	_needs()
 	_equip()
+	_compare()
 	_reset()
 	_tree()
 	_skill_path()
@@ -117,6 +118,43 @@ func _equip() -> void:
 	Game.profile.points = 297
 	check(StatBuild.missing_for(Game.profile) == {"str": need}, "what the worn gear lacks")
 	check(Game.attr_fill_for_gear() == need and int(Game.profile.attrs.str) == need and int(Game.profile.points) == 297 - need, "the fill button puts exactly that")
+
+
+
+## The bag's "compared with what you wear": old value -> new value and by how much, the
+## new piece read as worn (its need met), what it still lacks said below it.
+func _compare() -> void:
+	var keep_equip: Dictionary = Game.profile.equip.duplicate()
+	var keep_attrs: Dictionary = Game.profile.attrs.duplicate()
+	Game.profile.equip = {}
+	Game.profile.attrs = {"str": 0, "int": 0, "dex": 0, "vit": 0}
+	var old := ItemData.generate(17, "warrior", Game.rng, 1, "amulet")
+	var new := ItemData.generate(58, "warrior", Game.rng, 2, "amulet")
+	var n := StatBuild.need(new, "warrior", int(Game.profile.get("adv", 0)))
+	Game.profile.attrs = {"str": 0, "int": 0, "dex": 0, "vit": 0}
+	if not StatBuild.need(old, "warrior").is_empty():
+		Game.profile.attrs[String(StatBuild.need(old, "warrior").stat)] = int(StatBuild.need(old, "warrior").points)
+	Game.profile.equip["amulet"] = old
+	var menu := GameMenu.new()
+	menu._detail = VBoxContainer.new()
+	menu._build_compare(new)
+	var texts: PackedStringArray = []
+	for node in menu._detail.get_children():
+		if node is Label:
+			texts.append((node as Label).text)
+	var joined := "\n".join(texts)
+	var hp_old := int(round(float(HeroStats.gear_bonus({"class": "warrior", "level": Game.profile.level, "adv": Game.profile.get("adv", 0), "attrs": Game.profile.attrs, "equip": {"amulet": old}}).get("hp", 0))))
+	var full: Dictionary = Game.profile.attrs.duplicate()
+	if not n.is_empty():
+		full[String(n.stat)] = maxi(int(full.get(String(n.stat), 0)), int(n.points))
+	var hp_new := int(round(float(HeroStats.gear_bonus({"class": "warrior", "level": Game.profile.level, "adv": Game.profile.get("adv", 0), "attrs": full, "equip": {"amulet": new}}).get("hp", 0))))
+	check(hp_new > hp_old and joined.contains("HP: เดิม %d → ใหม่ %d (ดีกว่า +%d)" % [hp_old, hp_new, hp_new - hp_old]), "a better amulet still short of its need: old -> new, better (%s)" % joined.replace("\n", " | "))
+	check(n.is_empty() or StatBuild.short_of(Game.profile, new) <= 0 or joined.contains("ค่าของใหม่จะได้เมื่อใส่ได้: ต้องอัพ %s %d (ขาดอีก" % [StatBuild.NAMES[n.stat], int(n.points)]), "and what it still lacks")
+	check(not joined.contains("HP: เดิม %d → ใหม่ 0" % hp_old), "the new piece's HP is not read as 0 while its need isn't met yet")
+	menu._detail.free()
+	menu.free()
+	Game.profile.equip = keep_equip
+	Game.profile.attrs = keep_attrs
 
 
 func _reset() -> void:
