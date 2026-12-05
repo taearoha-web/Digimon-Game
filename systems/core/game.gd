@@ -3345,12 +3345,12 @@ func craft_star_wings(item: Dictionary) -> String:
 
 
 ## Text of the refusal when the piece to upgrade is the worn one and the player has not
-## confirmed (upgrade_divine's allow_worn).
-const DIVINE_UP_WORN_CONFIRM := "ชิ้นนี้สวมอยู่ ต้องยืนยันก่อนจึงจะอัปเกรดได้"
+## confirmed (upgrade_gear's allow_worn).
+const GEAR_UP_WORN_CONFIRM := "ชิ้นนี้สวมอยู่ ต้องยืนยันก่อนจึงจะอัปเกรดได้"
 
 
 ## Where [param item] is: "bag", "equip" (worn) or "" (anywhere else, the storage too).
-func _divine_up_where(item: Variant) -> String:
+func _gear_up_where(item: Variant) -> String:
 	if not item is Dictionary:
 		return ""
 	for piece in profile["inv"]:
@@ -3361,64 +3361,73 @@ func _divine_up_where(item: Variant) -> String:
 	return ""
 
 
-## The hero's ★200 Eclipse pieces it can upgrade into its class's divine piece
-## (DivineGearData.can_upgrade) in [param slot] (every divine slot for ""): [{"where":
-## "bag" | "equip", "item": the live piece}], the highest + first (the best odds), the
-## worn piece of a slot after the bag's.
-func divine_upgrade_choices(slot := "") -> Array[Dictionary]:
+## The hero's own star pieces the forge can take one tier up (GearUpgrade.can_upgrade:
+## ★50 → ★100 → ★150 → ★200 → ชุดประจำอาชีพ) in [param slot] (every slot for ""):
+## [{"where": "bag" | "equip", "item": the live piece}], the bag's first (the highest
+## star tier, then the highest +: the best odds), then the worn ones in slot order.
+func gear_upgrade_choices(slot := "") -> Array[Dictionary]:
 	var cls := String(class_id())
 	var out: Array[Dictionary] = []
 	for item in profile["inv"]:
-		if DivineGearData.can_upgrade(item, cls) and (slot == "" or String(item.slot) == slot):
+		if GearUpgrade.can_upgrade(item, cls) and (slot == "" or String(item.slot) == slot):
 			out.append({"where": "bag", "item": item})
-	out.sort_custom(func(a, b): return int(a.item.get("plus", 0)) > int(b.item.get("plus", 0)))
-	for s in DivineGearData.SLOTS:
+	out.sort_custom(func(a, b):
+		var ta := int(a.item.get("star_tier", 0))
+		var tb := int(b.item.get("star_tier", 0))
+		return ta > tb or (ta == tb and int(a.item.get("plus", 0)) > int(b.item.get("plus", 0))))
+	for s in GearUpgrade.SLOTS:
 		var worn: Variant = profile["equip"].get(s)
-		if (slot == "" or s == slot) and DivineGearData.can_upgrade(worn, cls):
+		if (slot == "" or s == slot) and GearUpgrade.can_upgrade(worn, cls):
 			out.append({"where": "equip", "item": worn})
 	return out
 
 
-## Why the forge cannot try to upgrade [param item] now ("" when it can): not an Eclipse
-## (★200) piece of the hero's class in a divine slot (DivineGearData.upgrade_piece_problem),
-## not in the bag or worn, the worn piece without [param allow_worn], or too few jewels
-## (DivineGearData.UPGRADE_COST).
-func divine_upgrade_problem(item: Variant, allow_worn := false) -> String:
-	var problem := DivineGearData.upgrade_piece_problem(item, String(class_id()))
+## Why the forge cannot try to upgrade [param item] now ("" when it can): no own-class
+## star piece that can go up (GearUpgrade.piece_problem), not in the bag or worn, the worn
+## piece without [param allow_worn] or before the hero has the stars to wear what it
+## becomes, or too few jewels (its step's GearUpgrade cost).
+func gear_upgrade_problem(item: Variant, allow_worn := false) -> String:
+	var problem := GearUpgrade.piece_problem(item, String(class_id()))
 	if problem != "":
 		return problem
-	var where := _divine_up_where(item)
+	var where := _gear_up_where(item)
 	if where == "":
 		return "ใช้ชิ้นที่อยู่ในกระเป๋าหรือที่สวมอยู่ (นำออกจากคลังก่อน)"
-	if where == "equip" and not allow_worn:
-		return DIVINE_UP_WORN_CONFIRM
-	for id in DivineGearData.UPGRADE_COST:
-		if jewel_count(id) < int(DivineGearData.UPGRADE_COST[id]):
-			return "เพชรไม่พอ (ต้องใช้ %s)" % DivineGearData.upgrade_cost_text()
+	var step := GearUpgrade.step_of(item)
+	if where == "equip":
+		var need := GearUpgrade.stars_for(step)
+		if int(profile["level"]) < MAX_LEVEL or int(paragon().level) < need:
+			return "ชิ้นที่สวมอยู่อัปเกรดได้เมื่อถึง ดาว %d (ถอดเก็บกระเป๋าก่อนก็อัปเกรดได้เลย)" % need
+		if not allow_worn:
+			return GEAR_UP_WORN_CONFIRM
+	var cost: Dictionary = step.cost
+	for id in cost:
+		if jewel_count(id) < int(cost[id]):
+			return "เพชรไม่พอ (ต้องใช้ %s)" % GearUpgrade.cost_text(cost)
 	return ""
 
 
-## One try at upgrading the hero's ★200 Eclipse piece [param item] (in the bag, or worn
-## with [param allow_worn]) into its class's divine piece of the same slot: it costs
-## DivineGearData.UPGRADE_COST whatever happens and succeeds at
-## DivineGearData.upgrade_chance(its +). A failed try leaves the piece exactly as it was;
-## a success turns it, where it is (a worn piece stays worn), into
-## DivineGearData.upgraded: the divine piece with its uid, + and lock. [param roll] (0-1)
-## replaces the random roll (tests); below 0 rolls Game.rng. Returns "ok", "fail" or why
-## not (Thai).
-func upgrade_divine(item: Dictionary, roll := -1.0, allow_worn := false) -> String:
-	var problem := divine_upgrade_problem(item, allow_worn)
+## One try at taking the hero's star piece [param item] (in the bag, or worn with
+## [param allow_worn]) one tier up (GearUpgrade): it costs its step's jewels whatever
+## happens and succeeds at GearUpgrade.chance(its +). A failed try leaves the piece exactly
+## as it was; a success turns it, where it is (a worn piece stays worn), into
+## GearUpgrade.upgraded: the next tier's piece (or ชุดประจำอาชีพ) with its uid, + and lock.
+## [param roll] (0-1) replaces the random roll (tests); below 0 rolls Game.rng. Returns
+## "ok", "fail" or why not (Thai).
+func upgrade_gear(item: Dictionary, roll := -1.0, allow_worn := false) -> String:
+	var problem := gear_upgrade_problem(item, allow_worn)
 	if problem != "":
 		return problem
-	for id in DivineGearData.UPGRADE_COST:
-		_spend_jewels(id, int(DivineGearData.UPGRADE_COST[id]))
+	var cost: Dictionary = GearUpgrade.cost_of(item)
+	for id in cost:
+		_spend_jewels(id, int(cost[id]))
 	if roll < 0.0:
 		roll = rng.randf()
-	if not DivineGearData.upgrade_hits(DivineGearData.upgrade_chance(int(item.get("plus", 0))), roll):
+	if not GearUpgrade.hits(GearUpgrade.chance(int(item.get("plus", 0))), roll):
 		inventory_changed.emit()
 		mark_dirty()
 		return "fail"
-	var piece := DivineGearData.upgraded(item, rng)
+	var piece := GearUpgrade.upgraded(item, rng)
 	item.clear()
 	item.merge(piece)
 	clamp_vitals()
@@ -3434,9 +3443,9 @@ func upgrade_divine(item: Dictionary, roll := -1.0, allow_worn := false) -> Stri
 const SET_WORN_CONFIRM := "ชิ้นประจำอาชีพที่เข้าเงื่อนไขมีแค่ชิ้นที่สวมอยู่ ต้องยืนยันก่อนจึงจะใช้ได้"
 
 
-## The divine pieces that fit this hero's [param slot] set piece (SetGearData.divine_fits,
-## +10 up): [{"where": "bag" | "storage" | "equip", "item": the live piece}], the
-## lowest + first, bag before storage on a tie, the worn piece always last.
+## The divine pieces that fit this hero's [param slot] set piece (SetGearData.divine_fits:
+## +10 up, a ring / amulet at any +): [{"where": "bag" | "storage" | "equip", "item": the
+## live piece}], the lowest + first, bag before storage on a tie, the worn piece always last.
 func set_divine_choices(slot: String) -> Array[Dictionary]:
 	var cls := String(class_id())
 	var out: Array[Dictionary] = []
@@ -3454,10 +3463,38 @@ func set_divine_choices(slot: String) -> Array[Dictionary]:
 	return out
 
 
+## The [param pick] of a ring / amulet set piece that asks for the Lotus Scales instead of
+## a divine piece (craft_set_piece).
+const SET_USE_SCALES := {"use": "scales"}
+
+
+## Whether [param pick] asks for the scales (SET_USE_SCALES).
+static func _set_pick_scales(pick: Dictionary) -> bool:
+	return String(pick.get("use", "")) == "scales"
+
+
+## What a [param slot] set piece uses up with [param pick]: "scales", "divine" or "" (nothing
+## fits). A ring / amulet (SetGearData.recipe "either") takes the scales when picked or, with
+## no pick, when there are enough; otherwise its divine piece.
+func set_source(slot: String, pick: Dictionary = {}) -> String:
+	var cls := String(class_id())
+	var need := SetGearData.recipe(cls, slot)
+	if need.is_empty():
+		return ""
+	var scales_ok := int(need.scales) > 0 and jewel_count(String(need.scale_id)) >= int(need.scales)
+	if _set_pick_scales(pick):
+		return "scales" if scales_ok else ""
+	if pick.is_empty() and scales_ok:
+		return "scales"
+	return "divine" if not set_divine_pick(slot, pick).is_empty() else ""
+
+
 ## The choice craft_set_piece uses for [param slot]: [param pick] (one of the
 ## set_divine_choices items) when given and still there, else the first choice
 ## ({} when none fits).
 func set_divine_pick(slot: String, pick: Dictionary = {}) -> Dictionary:
+	if _set_pick_scales(pick):
+		return {}
 	var choices := set_divine_choices(slot)
 	if not pick.is_empty():
 		for choice in choices:
@@ -3479,15 +3516,20 @@ func set_piece_problem(slot: String, pick: Dictionary = {}, allow_worn := false)
 		return "เลือกอาชีพก่อนจึงจะผสมชุดเซตได้"
 	var need := SetGearData.recipe(cls, slot)
 	var from_bag := false
-	if String(need.divine_slot) != "":
+	var source := set_source(slot, pick)
+	if source == "divine":
 		var choice := set_divine_pick(slot, pick)
-		if choice.is_empty():
-			return "ต้องมี %s (ชุดประจำอาชีพ ดรอปที่%sและ%s หรืออัปเกรดจากชุดสุริยคราส 200 ดาวที่ช่างตีเหล็ก)" % [SetGearData.divine_need_text(cls, slot), DivineRegionData.TITLE, DrownedAbyssData.TITLE]
 		if choice.where == "equip" and not allow_worn:
 			return SET_WORN_CONFIRM
 		from_bag = choice.where == "bag"
-	elif jewel_count(String(need.scale_id)) < int(need.scales):
-		return "ต้องมี %s %d (ตอนนี้ %d)" % [ItemData.JEWELS[String(need.scale_id)].name, int(need.scales), jewel_count(String(need.scale_id))]
+	elif source == "":
+		var scales := "%s %d (ตอนนี้ %d)" % [ItemData.JEWELS[String(need.scale_id)].name, int(need.scales), jewel_count(String(need.scale_id))]
+		if _set_pick_scales(pick):
+			return "ต้องมี " + scales
+		var where := "ชุดประจำอาชีพ ดรอปที่%sและ%s หรืออัปเกรดจากชุดสุริยคราส 200 ดาวที่ช่างตีเหล็ก" % [DivineRegionData.TITLE, DrownedAbyssData.TITLE]
+		if bool(need.either):
+			return "ต้องมี %s หรือ %s (%s)" % [scales, SetGearData.divine_need_text(cls, slot), where]
+		return "ต้องมี %s (%s)" % [SetGearData.divine_need_text(cls, slot), where]
 	for id in SetGearData.CRAFT_COST:
 		if jewel_count(id) < int(SetGearData.CRAFT_COST[id]):
 			return "วัตถุดิบไม่พอ (ต้องใช้ %s)" % SetGearData.cost_text()
@@ -3500,7 +3542,9 @@ func set_piece_problem(slot: String, pick: Dictionary = {}, allow_worn := false)
 ## and 20 purple, 20 pink and 20 chaos jewels (SetGearData.CRAFT_COST), plus the
 ## class's divine piece of the slot at +10 up (weapon, armour, helm, boots; [param
 ## pick] or the lowest + one, set_divine_choices; the worn one only with [param
-## allow_worn]) or SetGearData.SCALES Lotus Scales (ring, amulet). It succeeds at
+## allow_worn]); a ring / amulet SetGearData.SCALES Lotus Scales or its divine ring /
+## amulet instead (set_source: [param pick] SET_USE_SCALES or a divine piece; with no
+## pick the scales when there are enough). It succeeds at
 ## SetGearData.CRAFT_CHANCE; a failed try uses up the core and the jewels but keeps
 ## the divine piece and the scales. The piece comes out at +0 and goes to the bag, or
 ## to storage when the bag is full (give_or_store). `roll` (0-1) replaces the random roll (tests); below 0 rolls Game.rng.
@@ -3511,7 +3555,7 @@ func craft_set_piece(slot: String, roll := -1.0, pick: Dictionary = {}, allow_wo
 		return problem
 	var cls := String(class_id())
 	var need := SetGearData.recipe(cls, slot)
-	var choice := set_divine_pick(slot, pick) if String(need.divine_slot) != "" else {}
+	var choice := set_divine_pick(slot, pick) if set_source(slot, pick) == "divine" else {}
 	for id in SetGearData.CRAFT_COST:
 		_spend_jewels(id, int(SetGearData.CRAFT_COST[id]))
 	if roll < 0.0:

@@ -8,8 +8,9 @@ extends RefCounted
 ## The recipe (recipe(), the one place it is written down) also takes the class's
 ## sanctuary gear, so the divine set (ชุดประจำอาชีพ) stays worth hunting: the
 ## weapon, armour, helm and boots each use up the divine piece of the same class
-## and slot at +DIVINE_PLUS or more; the ring and amulet (no divine piece exists)
-## use up SCALES Lotus Scales (ItemData.JEWELS "lotus_scale"). Both drop in the
+## and slot at +DIVINE_PLUS or more; the ring and amulet use up SCALES Lotus Scales
+## (ItemData.JEWELS "lotus_scale") or, instead, the class's divine ring / amulet (at any
+## +: the forge never raises jewellery, EnhanceFx.FIXED_SLOTS). Both drop in the
 ## two 200-300 star fields (EndgameFields). A failed try loses the core and the
 ## jewels but keeps the divine piece / the scales. The set piece comes out at +0
 ## (its +0 already beats the divine piece at +10).
@@ -18,7 +19,8 @@ extends RefCounted
 ## source can give in that slot at +10 (HeroStats.PLUS_BONUS, crit +4% a step),
 ## times MARGIN. The best pieces are the class's divine piece at its top roll
 ## (weapon, armour, helm, boots) and the mythic 200-star piece at its top roll
-## (every slot), stat by stat (top_stats).
+## (every slot), stat by stat (top_stats). (The divine ring and amulet, which no forge
+## raises, sit 10% over that 200-star piece at +0, far under the set's +10 x MARGIN.)
 ##
 ## A piece is { kind:"equip", slot, base, set_gear:<class>, class:<class>, level:350,
 ## rarity:4, plus, stats, name, price, set:"" }: it carries no
@@ -38,9 +40,10 @@ const PLUS_REF := 10
 const CRAFT_COST := {"set_core": 1, "purple": 20, "pink": 20, "chaos": 20}
 const CRAFT_CHANCE := 0.5
 const CORE := "set_core"
-## The divine piece a weapon / armour / helm / boots takes: same class and slot, +10 up.
+## The divine piece a weapon / armour / helm / boots takes: same class and slot, +10 up
+## (a divine ring / amulet goes in at any +: divine_plus_for).
 const DIVINE_PLUS := 10
-## Lotus Scales a ring / amulet takes.
+## Lotus Scales a ring / amulet takes (or the divine ring / amulet instead).
 const SCALE := "lotus_scale"
 const SCALES := 5
 const PRICE := 600000
@@ -137,7 +140,7 @@ static func _normalized(stats: Dictionary, cls: String) -> Dictionary:
 ## The best any other piece can be in [param slot] for the class, per stat.
 static func top_stats(cls: String, slot: String) -> Dictionary:
 	var sources: Array[Dictionary] = [StarProgression.top_stats(slot)]
-	if DivineGearData.SLOTS.has(slot):
+	if DivineGearData.PLUS_SLOTS.has(slot):
 		sources.append(DivineGearData.stats_for(StringName(cls), slot, StarProgression.ROLL_MAX))
 	var top := {}
 	for source in sources:
@@ -221,42 +224,53 @@ static func cost_text() -> String:
 
 
 ## The whole recipe of [param cls]'s [param slot] piece ({} for an unknown class or
-## slot): {"core": 1, "jewels": {id: n}, "divine_slot": slot or "", "divine_plus":
-## the + the divine piece needs, "scales": n, "scale_id", "chance", "keep_on_fail":
-## what a failure leaves (the divine piece, the scales)}. Game.craft_set_piece and
-## the world players' gear model both read it.
+## slot): {"core": 1, "jewels": {id: n}, "divine_slot": slot, "divine_plus": the + the
+## divine piece needs (divine_plus_for), "scales": n (0: the divine piece only), "either":
+## the divine piece or the scales will do (ring, amulet), "scale_id", "chance",
+## "keep_on_fail": what a failure leaves (the divine piece, the scales)}.
+## Game.craft_set_piece and the world players' gear model both read it.
 static func recipe(cls: String, slot: String) -> Dictionary:
 	if not THEMES.has(cls) or not SLOTS.has(slot):
 		return {}
 	var jewels := CRAFT_COST.duplicate()
 	jewels.erase(CORE)
-	var divine := slot if DivineGearData.SLOTS.has(slot) else ""
-	return {"core": int(CRAFT_COST[CORE]), "jewels": jewels, "divine_slot": divine, "divine_plus": DIVINE_PLUS if divine != "" else 0,
-		"scales": 0 if divine != "" else SCALES, "scale_id": SCALE, "chance": CRAFT_CHANCE, "keep_on_fail": ["divine", "scales"]}
+	var either := not DivineGearData.PLUS_SLOTS.has(slot)
+	return {"core": int(CRAFT_COST[CORE]), "jewels": jewels, "divine_slot": slot, "divine_plus": divine_plus_for(slot),
+		"scales": SCALES if either else 0, "either": either, "scale_id": SCALE, "chance": CRAFT_CHANCE, "keep_on_fail": ["divine", "scales"]}
+
+
+## The + the divine piece of [param slot] needs to go into a set piece: DIVINE_PLUS, or 0
+## for the ring and amulet (never raised at the forge).
+static func divine_plus_for(slot: String) -> int:
+	return DIVINE_PLUS if DivineGearData.PLUS_SLOTS.has(slot) else 0
 
 
 ## Whether [param item] is a divine piece that can go into [param cls]'s [param slot]
-## set piece: the same class and slot at +DIVINE_PLUS or more.
+## set piece: the same class and slot at divine_plus_for(slot) or more.
 static func divine_fits(item: Variant, cls: String, slot: String) -> bool:
 	if not DivineGearData.is_item(item):
 		return false
 	var it: Dictionary = item
-	return String(it.get("slot", "")) == slot and String(it.get("star_class", it.get("class", ""))) == cls and int(it.get("plus", 0)) >= DIVINE_PLUS
+	return String(it.get("slot", "")) == slot and String(it.get("star_class", it.get("class", ""))) == cls and int(it.get("plus", 0)) >= divine_plus_for(slot)
 
 
-## "ดาบพันดาบเทวะ +10": the divine piece the slot's recipe asks for ("" for jewellery).
+## "ดาบพันดาบเทวะ +10" / "แหวนพันดาบเทวะ": the divine piece the slot's recipe takes.
 static func divine_need_text(cls: String, slot: String) -> String:
 	if not DivineGearData.SLOTS.has(slot):
 		return ""
-	return "%s +%d" % [DivineGearData.item_name(StringName(cls), slot), DIVINE_PLUS]
+	var name := DivineGearData.item_name(StringName(cls), slot)
+	return "%s +%d" % [name, DIVINE_PLUS] if divine_plus_for(slot) > 0 else name
 
 
-## "ต้องมี: ดาบพันดาบเทวะ +10 (ชุดประจำอาชีพ) + แก่นเทพหลอมเซต 1 + เพชรม่วง 20 + ...".
+## "ต้องมี: ดาบพันดาบเทวะ +10 (ชุดประจำอาชีพ) + แก่นเทพหลอมเซต 1 + เพชรม่วง 20 + ..." /
+## "ต้องมี: เกล็ดบัวดารา 5 หรือ แหวนพันดาบเทวะ (ชุดประจำอาชีพ) + ...".
 static func requirement_text(cls: String, slot: String) -> String:
 	var need := recipe(cls, slot)
 	if need.is_empty():
 		return ""
-	var first := ("%s (ชุดประจำอาชีพ ชิ้นใดก็ได้)" % divine_need_text(cls, slot)) if String(need.divine_slot) != "" else "%s %d" % [ItemData.JEWELS[SCALE].name, int(need.scales)]
+	var first := "%s (ชุดประจำอาชีพ ชิ้นใดก็ได้)" % divine_need_text(cls, slot)
+	if bool(need.either):
+		first = "%s %d หรือ %s (ชุดประจำอาชีพ)" % [ItemData.JEWELS[SCALE].name, int(need.scales), divine_need_text(cls, slot)]
 	return "ต้องมี: %s + %s" % [first, cost_text()]
 
 

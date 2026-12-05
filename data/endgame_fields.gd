@@ -134,6 +134,6 @@ static func table() -> Dictionary:
 
 
 ## One Thai line for signs and help: what both fields drop (the divine pieces also come
-## from the blacksmith's upgrade of the Eclipse set: DivineGearData.UPGRADE_COST).
+## from the blacksmith's upgrade of the Eclipse set: GearUpgrade).
 static func drop_text() -> String:
 	return "ดรอปชุดประจำอาชีพ (หรืออัปเกรดจากชุดสุริยคราส 200 ดาวที่ช่างตีเหล็ก) · แก่นเทพหลอมเซต · เกล็ดบัวดารา · เพชรดรอปเยอะ"

@@ -146,6 +146,14 @@ static func preview(old: Dictionary) -> Dictionary:
 	return upgraded(old, rng)
 
 
+## "โอกาส 20% ที่ +0 เพิ่มตาม + จนติดแน่นอนที่ +15", or for a ring / amulet (never raised)
+## "โอกาส 20% ทุกครั้ง (แหวน/สร้อยตีบวกไม่ได้)".
+static func odds_text(item: Dictionary) -> String:
+	if not EnhanceFx.can_enhance(item):
+		return "โอกาส %d%% ทุกครั้ง (แหวน/สร้อยตีบวกไม่ได้)" % int(round(BASE * 100.0))
+	return "โอกาส %d%% ที่ +0 เพิ่มตาม + จนติดแน่นอนที่ +%d" % [int(round(BASE * 100.0)), SURE_PLUS]
+
+
 ## One line for help texts: "50→100 ดาว เพชรม่วง/ชมพู/ชาออส อย่างละ 4 · ... · 200 ดาว→ชุดประจำอาชีพ อย่างละ 10".
 static func ladder_text() -> String:
 	var parts: PackedStringArray = []

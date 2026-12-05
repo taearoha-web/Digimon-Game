@@ -4,7 +4,12 @@ extends RefCounted
 ## separate from the crafted Eclipse sets so old equipment and investments survive.
 const COLLECTION := "lotus_200"
 const STARS := 200
-const SLOTS: Array[String] = ["weapon", "armor", "helm", "boots"]
+## Six pieces like the other sets: the ring and amulet joined the four (they reuse the
+## Eclipse ring / amulet icons: look_of) and count in the same set id.
+const SLOTS: Array[String] = ["weapon", "armor", "helm", "boots", "ring", "amulet"]
+## The pieces the forge can raise (+1 to +15): the ring and amulet never are
+## (EnhanceFx.FIXED_SLOTS), so they go into the 250★ set at any + (SetGearData.recipe).
+const PLUS_SLOTS: Array[String] = ["weapon", "armor", "helm", "boots"]
 const PREMIUM := 1.4
 ## Mythic gear carries four bonus lines (spread over hp, mp, crit, atk, def).
 const MYTHIC_LINES := 4.0
@@ -21,12 +26,15 @@ static func set_label(cls: String) -> String:
 	return "ชุดเทพ" + String(THEMES.get(cls, ""))
 
 static func item_name(cls: String, slot: String) -> String:
-	var prefix: String = PREFIXES.get(cls, "อาวุธ") if slot == "weapon" else {"armor":"ชุด", "helm":"มงกุฎ", "boots":"รองเท้า"}.get(slot, "")
+	var prefix: String = PREFIXES.get(cls, "อาวุธ") if slot == "weapon" else {"armor":"ชุด", "helm":"มงกุฎ", "boots":"รองเท้า", "ring":"แหวน", "amulet":"สร้อย"}.get(slot, "")
 	return prefix + String(THEMES.get(cls, ""))
 
 static func look_of(item: Dictionary) -> String:
 	var cls := String(item.get("star_class", item.get("class", "warrior")))
 	var slot := String(item.get("slot", "weapon"))
+	# The ring and amulet wear the Eclipse ring / amulet's icon (no 3D look of their own).
+	if slot == "ring" or slot == "amulet":
+		return "star_%s_%s_200" % [slot, cls]
 	var kind: String = StarGearData.WEAPON_KIND.get(cls, "sword") if slot == "weapon" else slot
 	return "divine_%s_%s_200" % [kind, cls]
 
@@ -42,9 +50,11 @@ static func stats_for(cls: StringName, slot: String, roll: float) -> Dictionary:
 		var floor_value := float(top[key]) * 1.1
 		stats[key] = maxf(float(stats.get(key, 0)), snappedf(floor_value, 0.001)) if key == "crit" else maxi(int(stats.get(key, 0)), int(ceil(floor_value)))
 	# Never left to luck: the slot's main stat clears the best roll any other
-	# piece can reach (mythic Lv.300 with every bonus line on it) by 15%.
-	var main := "atk" if slot == "weapon" else "def"
-	stats[main] = maxi(int(stats.get(main, 0)), int(ceil(best_other_roll(slot) * 1.15)))
+	# piece can reach (mythic Lv.300 with every bonus line on it) by 15%. (The ring and
+	# amulet have the 10% over the best Eclipse piece above in every stat.)
+	if PLUS_SLOTS.has(slot):
+		var main := "atk" if slot == "weapon" else "def"
+		stats[main] = maxi(int(stats.get(main, 0)), int(ceil(best_other_roll(slot) * 1.15)))
 	if SetGearData.caster(String(cls)) and stats.has("atk"):
 		stats["matk"] = stats.atk
 		stats.erase("atk")
@@ -73,86 +83,12 @@ static func item(cls: StringName, slot: String, rng: RandomNumberGenerator) -> D
 	result["look"] = look_of(result)
 	return result
 
-## The blacksmith's other way in (Game.upgrade_divine): the hero's own ★200 Eclipse piece
-## (StarProgression.item(cls, 200, slot): ชุดดาวสุริยคราส, legendary or mythic) of a
-## divine slot becomes this class's divine piece of that slot, its + (and lock) kept. Every
-## try costs UPGRADE_COST, success or fail; a failed try leaves the piece as it was. The
-## chance is UPGRADE_BASE at +0 and rises evenly with the piece's + to a sure success at
-## +UPGRADE_SURE_PLUS (upgrade_chance). The world players upgrade the same way (WorldGear).
-const UPGRADE_COST := {"purple": 10, "pink": 10, "chaos": 10}
-const UPGRADE_BASE := 0.2
-const UPGRADE_SURE_PLUS := 15
-## The star tier an upgradable piece comes from (the Eclipse set).
-const UPGRADE_FROM := 200
-
-
-## The chance one try upgrades a piece at +[param plus]: 20% at +0, 100% from +15.
-static func upgrade_chance(plus: int) -> float:
-	return clampf(UPGRADE_BASE + float(maxi(plus, 0)) * (1.0 - UPGRADE_BASE) / float(UPGRADE_SURE_PLUS), 0.0, 1.0)
-
-
-## Whether one try at [param chance] succeeds with [param roll] (0-1; a sure chance never misses).
-static func upgrade_hits(chance: float, roll: float) -> bool:
-	return chance >= 1.0 or roll < chance
-
-
-## Why [param item] is no piece a hero of [param cls] can upgrade ("" when it is): an
-## Eclipse (★200) piece of that class in a divine slot, not divine already.
-static func upgrade_piece_problem(item: Variant, cls: String) -> String:
-	if not item is Dictionary or String((item as Dictionary).get("kind", "")) != "equip":
-		return "เลือกชิ้นชุดดาวสุริยคราส 200 ดาว"
-	if is_item(item):
-		return "ชิ้นนี้เป็นชุดประจำอาชีพอยู่แล้ว"
-	if not SLOTS.has(String(item.get("slot", ""))):
-		return "อัปเกรดได้เฉพาะอาวุธ เกราะ หมวก รองเท้า (ชุดประจำอาชีพไม่มีแหวน/สร้อย)"
-	if int(item.get("star_tier", 0)) != UPGRADE_FROM:
-		return "อัปเกรดได้เฉพาะชุดดาวสุริยคราส 200 ดาว"
-	if not THEMES.has(cls) or String(item.get("star_class", "")) != cls:
-		return "ใช้ได้เฉพาะชุดดาวสุริยคราสของอาชีพตัวเอง"
-	return ""
-
-
-static func can_upgrade(item: Variant, cls: String) -> bool:
-	return upgrade_piece_problem(item, cls) == ""
-
-
-## "เพชรม่วง 10 + เพชรชมพู 10 + เพชรชาออส 10".
-static func upgrade_cost_text() -> String:
-	var parts: PackedStringArray = []
-	for id in UPGRADE_COST:
-		parts.append("%s %d" % [ItemData.JEWELS[id].name, int(UPGRADE_COST[id])])
-	return " + ".join(parts)
-
-
-## The divine piece [param item] (an upgradable piece) becomes: a fresh class piece of its
-## slot (rolled on [param rng]) with the old one's uid, + and lock, priced as the forge
-## prices a + (12% a grade).
-static func upgraded(old: Dictionary, rng: RandomNumberGenerator) -> Dictionary:
-	var cls := StringName(String(old.get("star_class", "")))
-	var piece := item(cls, String(old.get("slot", "")), rng)
-	if piece.is_empty():
-		return {}
-	var plus := clampi(int(old.get("plus", 0)), 0, ItemData.MAX_PLUS)
-	piece["plus"] = plus
-	for k in plus:
-		piece["price"] = int(int(piece.price) * 1.12)
-	if old.has("uid"):
-		piece["uid"] = old.uid
-	if ItemData.is_locked(old):
-		piece[ItemData.LOCK_KEY] = true
-	return piece
-
-
-## What [param item] would become, for the forge's preview (a fixed roll: the real one is
-## rolled on success).
-static func upgrade_preview(old: Dictionary) -> Dictionary:
-	var rng := RandomNumberGenerator.new()
-	rng.seed = hash("divine_up|%s|%s" % [String(old.get("star_class", "")), String(old.get("slot", ""))])
-	return upgraded(old, rng)
-
+## The blacksmith's other way in: the hero's own ★200 Eclipse piece of any of the six
+## slots goes up to this class's piece of that slot (GearUpgrade, the last step of the
+## tier ladder; Game.upgrade_gear).
 
 ## Rare by design: 0.5% from an ordinary enemy, 4% from an elite and a 30%
-## chance of one piece from the guardian boss.
+## chance of one piece from the guardian boss (its slot one of the six, drops()).
 const DROP_NORMAL := 0.005
 const DROP_ELITE := 0.04
 const DROP_BOSS := 0.30
