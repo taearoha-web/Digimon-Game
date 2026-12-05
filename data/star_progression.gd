@@ -102,13 +102,15 @@ static func tier_stats(slot: String, stars: int, roll: float) -> Dictionary:
 static func top_stats(slot: String) -> Dictionary:
 	return tier_stats(slot, TIERS[-1], MYTHIC_ROLL_MAX)
 
-static func item(cls: StringName, stars: int, slot: String, rng: RandomNumberGenerator) -> Dictionary:
+## [param grade]: -1 rolls legendary or mythic (MYTHIC_CHANCE); GEAR_RARITY / MYTHIC_RARITY
+## makes that grade (the blacksmith's tier upgrade keeps a piece's grade: GearUpgrade).
+static func item(cls: StringName, stars: int, slot: String, rng: RandomNumberGenerator, grade := -1) -> Dictionary:
 	if not TIERS.has(stars) or not ClassData.IDS.has(cls) or not ItemData.EQUIP_SLOTS.has(slot): return {}
 	if slot=="wings": return StarWingData.item(String(cls),rng) if stars==100 else {}
 	var result := ItemData.generate(100+stars,cls,rng,3,slot)
 	# Tier decides the grade, not luck: every stat is the tier's fixed value
 	# times one small roll, so a higher-star piece is better in every stat.
-	var mythic := is_mythic_roll(result)
+	var mythic := is_mythic_roll(result) if grade < 0 else grade >= MYTHIC_RARITY
 	result["stats"] = tier_stats(slot,stars,mythic_roll_of(result) if mythic else roll_of(result))
 	if mythic:
 		# Same tier, better grade: red colour and a higher price.
