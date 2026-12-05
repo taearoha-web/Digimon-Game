@@ -41,7 +41,13 @@ const BOSS_RESPAWN := 180.0
 ## normal attack row and keep their strength.
 const BOSS_ATK := 2.0
 const NORMAL_ATK := 2.0
-const TUNING := [0.0692, 424.0, 0.1367, 513.0 * BOSS_ATK]
+## Gem removal: ★300 heroes kept more of their killing speed and lost more of their staying
+## power than MonsterData.GEM_SHARE gives at the isle's levels (between the ★250 and ★400
+## bands), so the isle's monsters carry more health ([normal, boss]) and less attack than
+## that curve alone gives: the gem era's time to kill and hits to fall (tests/tools/gem_share_probe.tscn).
+const GEM_HP := [1.416, 1.564]
+const GEM_ATK := 0.553
+const TUNING := [0.0692 * GEM_HP[0], 424.0 * GEM_ATK, 0.1367 * GEM_HP[1], 513.0 * BOSS_ATK * GEM_ATK]
 const LATE_HP := 6.0
 
 ## Normal monsters fight with MobAttack moves, the Dragon God with BossAttack's two

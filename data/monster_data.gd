@@ -149,16 +149,21 @@ static var _home_zone := {}
 ## The gems' share of the heroes' fighting, given back to the monsters when the gem system
 ## was removed, so a fight lasts as long as it did with gems: [monster level, what gems
 ## multiplied a hero's damage by (ATK x crit), what they multiplied its staying power by
-## (HP x (100 + DEF))]. Measured on the world players' gear of commit 344e10c at the stage
-## that fights each band: Lv.1-100 fields by the hero's own level, the star fields by
-## their stars (dawn ★1-49 .. eclipse ★150-199 at Lv.100-155), the ★200-300 fields
-## (180-210), the isle (205-245, ★300+), the realm of the gods (240-285, ★400-500) and the
-## trial guardian (300). Linear between rows, flat past the last. stats_for divides
-## monster HP by the damage factor and monster attack by the staying-power factor.
+## (HP x (100 + DEF))]. Measured with tests/tools/gem_share_probe.tscn: the world players of
+## each band (by level up to Lv.100, then by stars), today's gear and set bonuses, against
+## the time to kill and the hits to fall they had with gems (commit 344e10c) on their
+## band's field: Lv.10 dark forest .. Lv.100 void, ★50 crystal valley (116, boss 125), ★150
+## eclipse (140, boss 155), ★250 lotus (195, boss 210), ★400 / ★500 the realm of the gods
+## (255 / 270, boss 285: shared, so between the two). A band's normal monsters and its boss
+## take the same share (flat rows across both levels). The isle (★300) needs its own
+## factors on top (SkyIsleData.TUNING). Linear between rows, flat past the last. stats_for
+## divides monster HP by the damage factor and monster attack by the staying-power factor.
 const GEM_SHARE := [
-	[1, 1.0, 1.0], [10, 1.017, 1.007], [20, 1.118, 1.092], [40, 1.252, 1.135],
-	[60, 1.33, 1.16], [80, 1.395, 1.16], [100, 1.45, 1.194], [116, 1.524, 1.207],
-	[128, 1.804, 1.33], [145, 1.927, 1.4], [190, 2.36, 1.5], [225, 2.6, 1.75], [262, 2.84, 1.8],
+	[1, 1.0, 1.0], [10, 0.924, 0.926], [16, 0.924, 0.928], [20, 1.336, 1.353], [24, 1.336, 1.355],
+	[40, 1.358, 1.308], [42, 1.358, 1.311], [60, 1.194, 1.294], [66, 1.194, 1.294],
+	[80, 1.689, 1.283], [90, 1.689, 1.284], [100, 1.465, 1.301], [116, 1.475, 1.432],
+	[125, 1.475, 1.433], [140, 1.806, 1.727], [155, 1.806, 1.728], [180, 2.367, 1.642],
+	[210, 2.367, 1.642], [255, 2.833, 1.649], [270, 2.721, 2.264], [285, 2.777, 2.16],
 ]
 
 

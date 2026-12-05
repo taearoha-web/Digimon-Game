@@ -88,11 +88,19 @@ func _bestiary() -> void:
 	for r in ["normal", "elite", "boss"]:
 		for key in ["exp", "gold"]:
 			check(_role(HeavenMonsters.MONSTERS, key, r) > _role(SkyIsleData.MONSTERS, key, r), "%s %s above the isle's" % [r, key])
-	# Real numbers at the camps' levels: tougher than the ★200-300 fields and the isle.
+	# Real numbers at the camps' levels: tougher than the ★200-300 fields and the isle, as
+	# designed, before the gems' share given back (MonsterData.GEM_SHARE, and the isle's own
+	# SkyIsleData.GEM_HP / GEM_ATK): that share follows what each band's heroes lost with the
+	# gems, which differs from band to band.
 	var mean := func(ids: Array, levels: Array, stat: String) -> float:
 		var s := 0.0
+		var level := int(round((float(levels[0]) + float(levels[1])) * 0.5))
+		var share := MonsterData.gem_share(level)
 		for id in ids:
-			s += float(MonsterData.stats_for(id, int(round((float(levels[0]) + float(levels[1])) * 0.5)))[stat])
+			var v := float(MonsterData.stats_for(id, level)[stat]) * (share.x if stat == "hp" else share.y)
+			if SkyIsleData.has_monster(id):
+				v /= float(SkyIsleData.GEM_HP[0]) if stat == "hp" else float(SkyIsleData.GEM_ATK)
+			s += v
 		return s / float(ids.size())
 	for stat in ["hp", "atk"]:
 		var ours: float = mean.call(HeavenMonsters.NORMALS, [HeavenRealmData.CAMP_MIN, HeavenRealmData.CAMP_MAX], stat)

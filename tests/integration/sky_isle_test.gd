@@ -226,19 +226,23 @@ func _band() -> void:
 	var die := raw_hp / HeroStats.mitigate(float(ours.atk), raw_def)
 	var die_boss := raw_hp / HeroStats.mitigate(float(god.atk) * 1.6, raw_def)
 	# The band was tuned on this gemless hero; the gems' share then given back to the
-	# monsters (MonsterData.GEM_SHARE) takes that many fewer hits now.
-	var share := MonsterData.gem_share(220).x
+	# monsters (MonsterData.GEM_SHARE, and the isle's own SkyIsleData.GEM_HP / GEM_ATK on
+	# top, which bring the world's ★300 heroes back to the gem era's kill time and hits to
+	# fall) changes those numbers now: the design is checked with that share taken out.
+	var share := MonsterData.gem_share(220).x / float(SkyIsleData.GEM_HP[0])
 	check(basic * share > 110.0 and basic * share < 300.0, "a ★300 Dark Lord in the 250★ set +15 needs a farmable number of basic hits (%.0f, %.0f before the gems' share)" % [basic, basic * share])
 	# The owner's harder isle: normal monsters hit twice as hard (about 9 hits, was 18), the
-	# Dragon God twice as hard (a heavy hit takes about a third of that hero: about 2.7, was 5-6).
-	check(die > 6.0 and die < 14.0, "the monsters hurt that hero hard (%.1f hits to fall)" % die)
-	check(die_boss > 2.0 and die_boss < 4.0, "the Dragon God's slam hurts hard, a few to fall (%.1f hits to fall)" % die_boss)
+	# Dragon God twice as hard (a heavy hit takes about a third of that hero: about 2.7, was 5-6),
+	# before the isle's gem-era attack factor (GEM_ATK) eases both alike.
+	var eased := float(SkyIsleData.GEM_ATK)
+	check(die * eased > 6.0 and die * eased < 14.0, "the monsters hurt that hero hard (%.1f hits to fall, %.1f before the gem-era factor)" % [die, die * eased])
+	check(die_boss * eased > 2.0 and die_boss * eased < 4.0, "the Dragon God's slam hurts hard, a few to fall (%.1f hits to fall, %.1f before the gem-era factor)" % [die_boss, die_boss * eased])
 	# The full +15 outfit then lasts longer by its DEF and HP (each x1.5): a sturdier hero,
 	# yet the Dragon God's slam still takes a real share of it.
 	var worn_die := float(hero.max_hp) / HeroStats.mitigate(float(ours.atk), float(hero.def))
 	var worn_boss := float(hero.max_hp) / HeroStats.mitigate(float(god.atk) * 1.6, float(hero.def))
 	check(worn_die > die * 1.5 and worn_boss > die_boss * 1.5, "the +15 outfit makes that hero sturdier (%.1f / %.1f hits to fall)" % [worn_die, worn_boss])
-	check(worn_boss < 10.0, "even in the +15 outfit the Dragon God's slam takes a real share (%.1f hits to fall)" % worn_boss)
+	check(worn_boss * eased < 10.0, "even in the +15 outfit the Dragon God's slam takes a real share (%.1f hits to fall, %.1f before the gem-era factor)" % [worn_boss, worn_boss * eased])
 	for id in SkyIsleData.MONSTERS:
 		var raw: Dictionary = SkyIsleData.MONSTERS[id]
 		var want := float(raw.atk) * (SkyIsleData.NORMAL_ATK if SkyIsleData.NORMALS.has(id) else 1.0)
