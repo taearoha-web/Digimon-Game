@@ -686,9 +686,12 @@ static func detail_lines(item: Dictionary) -> Array[String]:
 	if StarGearData.is_star(item):
 		lines.append("อุปกรณ์แห่งดวงดาว %d" % int(item.star_tier))
 		if DivineGearData.is_item(item):
-			lines.append("ดรอปที่วิหารบัวดาราและห้วงสมุทรอสูร • เลเวล 100 และ 200 ดาว")
+			lines.append("ดรอปที่วิหารบัวดาราและห้วงสมุทรอสูร หรืออัปเกรดจากชุดดาวสุริยคราส 200 ดาวที่ช่างตีเหล็ก • เลเวล 100 และ 200 ดาว")
 			lines.append("ตีถึง +%d แล้วใช้ผสม%sชุดเซต 250 ดาวที่ช่างตีเหล็ก" % [SetGearData.DIVINE_PLUS, String(SLOT_NAMES.get(String(item.slot), ""))])
 			if item.slot == "armor": lines.append("ชุดครบเสื้อ กางเกง และถุงมือ • ใช้ได้ทั้งตัวละครชายและหญิง")
+		elif DivineGearData.can_upgrade(item, String(item.get("star_class", ""))):
+			# An Eclipse (★200) piece of a divine slot: the blacksmith's upgrade (Game.upgrade_divine).
+			lines.append("อัปเกรดเป็น%sได้ที่ช่างตีเหล็ก: ครั้งละ %s · โอกาส %d%% ที่ +0 เพิ่มตาม + จนติดแน่นอนที่ +%d (+ ที่ตีไว้ยังอยู่)" % [DivineGearData.item_name(String(item.star_class), String(item.slot)), DivineGearData.upgrade_cost_text(), int(round(DivineGearData.UPGRADE_BASE * 100.0)), DivineGearData.UPGRADE_SURE_PLUS])
 		if String(item.get("set", "")).begins_with("star_") or DivineGearData.is_item(item): lines.append(StarProgression.set_bonus_text(String(item.star_class)))
 	var plus := int(item.get("plus", 0))
 	if plus > 0:

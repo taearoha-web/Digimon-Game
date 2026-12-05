@@ -133,6 +133,7 @@ static func table() -> Dictionary:
 		"potion": [POTION_NORMAL, POTION_ELITE, POTION_BOSS], "wing": [WING_NORMAL, WING_NORMAL, WING_BOSS]}
 
 
-## One Thai line for signs and help: what both fields drop.
+## One Thai line for signs and help: what both fields drop (the divine pieces also come
+## from the blacksmith's upgrade of the Eclipse set: DivineGearData.UPGRADE_COST).
 static func drop_text() -> String:
-	return "ดรอปชุดประจำอาชีพ · แก่นเทพหลอมเซต · เกล็ดบัวดารา · เพชรดรอปเยอะ"
+	return "ดรอปชุดประจำอาชีพ (หรืออัปเกรดจากชุดสุริยคราส 200 ดาวที่ช่างตีเหล็ก) · แก่นเทพหลอมเซต · เกล็ดบัวดารา · เพชรดรอปเยอะ"

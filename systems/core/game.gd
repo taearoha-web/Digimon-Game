@@ -3344,6 +3344,91 @@ func craft_star_wings(item: Dictionary) -> String:
 	return "ok"
 
 
+## Text of the refusal when the piece to upgrade is the worn one and the player has not
+## confirmed (upgrade_divine's allow_worn).
+const DIVINE_UP_WORN_CONFIRM := "ชิ้นนี้สวมอยู่ ต้องยืนยันก่อนจึงจะอัปเกรดได้"
+
+
+## Where [param item] is: "bag", "equip" (worn) or "" (anywhere else, the storage too).
+func _divine_up_where(item: Variant) -> String:
+	if not item is Dictionary:
+		return ""
+	for piece in profile["inv"]:
+		if is_same(piece, item):
+			return "bag"
+	if is_same(profile["equip"].get(String((item as Dictionary).get("slot", ""))), item):
+		return "equip"
+	return ""
+
+
+## The hero's ★200 Eclipse pieces it can upgrade into its class's divine piece
+## (DivineGearData.can_upgrade) in [param slot] (every divine slot for ""): [{"where":
+## "bag" | "equip", "item": the live piece}], the highest + first (the best odds), the
+## worn piece of a slot after the bag's.
+func divine_upgrade_choices(slot := "") -> Array[Dictionary]:
+	var cls := String(class_id())
+	var out: Array[Dictionary] = []
+	for item in profile["inv"]:
+		if DivineGearData.can_upgrade(item, cls) and (slot == "" or String(item.slot) == slot):
+			out.append({"where": "bag", "item": item})
+	out.sort_custom(func(a, b): return int(a.item.get("plus", 0)) > int(b.item.get("plus", 0)))
+	for s in DivineGearData.SLOTS:
+		var worn: Variant = profile["equip"].get(s)
+		if (slot == "" or s == slot) and DivineGearData.can_upgrade(worn, cls):
+			out.append({"where": "equip", "item": worn})
+	return out
+
+
+## Why the forge cannot try to upgrade [param item] now ("" when it can): not an Eclipse
+## (★200) piece of the hero's class in a divine slot (DivineGearData.upgrade_piece_problem),
+## not in the bag or worn, the worn piece without [param allow_worn], or too few jewels
+## (DivineGearData.UPGRADE_COST).
+func divine_upgrade_problem(item: Variant, allow_worn := false) -> String:
+	var problem := DivineGearData.upgrade_piece_problem(item, String(class_id()))
+	if problem != "":
+		return problem
+	var where := _divine_up_where(item)
+	if where == "":
+		return "ใช้ชิ้นที่อยู่ในกระเป๋าหรือที่สวมอยู่ (นำออกจากคลังก่อน)"
+	if where == "equip" and not allow_worn:
+		return DIVINE_UP_WORN_CONFIRM
+	for id in DivineGearData.UPGRADE_COST:
+		if jewel_count(id) < int(DivineGearData.UPGRADE_COST[id]):
+			return "เพชรไม่พอ (ต้องใช้ %s)" % DivineGearData.upgrade_cost_text()
+	return ""
+
+
+## One try at upgrading the hero's ★200 Eclipse piece [param item] (in the bag, or worn
+## with [param allow_worn]) into its class's divine piece of the same slot: it costs
+## DivineGearData.UPGRADE_COST whatever happens and succeeds at
+## DivineGearData.upgrade_chance(its +). A failed try leaves the piece exactly as it was;
+## a success turns it, where it is (a worn piece stays worn), into
+## DivineGearData.upgraded: the divine piece with its uid, + and lock. [param roll] (0-1)
+## replaces the random roll (tests); below 0 rolls Game.rng. Returns "ok", "fail" or why
+## not (Thai).
+func upgrade_divine(item: Dictionary, roll := -1.0, allow_worn := false) -> String:
+	var problem := divine_upgrade_problem(item, allow_worn)
+	if problem != "":
+		return problem
+	for id in DivineGearData.UPGRADE_COST:
+		_spend_jewels(id, int(DivineGearData.UPGRADE_COST[id]))
+	if roll < 0.0:
+		roll = rng.randf()
+	if not DivineGearData.upgrade_hits(DivineGearData.upgrade_chance(int(item.get("plus", 0))), roll):
+		inventory_changed.emit()
+		mark_dirty()
+		return "fail"
+	var piece := DivineGearData.upgraded(item, rng)
+	item.clear()
+	item.merge(piece)
+	clamp_vitals()
+	check_achievements()
+	inventory_changed.emit()
+	profile_changed.emit()
+	mark_dirty()
+	return "ok"
+
+
 ## Text of the refusal when the only fitting divine piece is the worn one and the
 ## player has not confirmed (craft_set_piece's allow_worn).
 const SET_WORN_CONFIRM := "ชิ้นประจำอาชีพที่เข้าเงื่อนไขมีแค่ชิ้นที่สวมอยู่ ต้องยืนยันก่อนจึงจะใช้ได้"
@@ -3397,7 +3482,7 @@ func set_piece_problem(slot: String, pick: Dictionary = {}, allow_worn := false)
 	if String(need.divine_slot) != "":
 		var choice := set_divine_pick(slot, pick)
 		if choice.is_empty():
-			return "ต้องมี %s (ชุดประจำอาชีพ ดรอปที่%sและ%s)" % [SetGearData.divine_need_text(cls, slot), DivineRegionData.TITLE, DrownedAbyssData.TITLE]
+			return "ต้องมี %s (ชุดประจำอาชีพ ดรอปที่%sและ%s หรืออัปเกรดจากชุดสุริยคราส 200 ดาวที่ช่างตีเหล็ก)" % [SetGearData.divine_need_text(cls, slot), DivineRegionData.TITLE, DrownedAbyssData.TITLE]
 		if choice.where == "equip" and not allow_worn:
 			return SET_WORN_CONFIRM
 		from_bag = choice.where == "bag"
