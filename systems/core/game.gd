@@ -2296,6 +2296,13 @@ func _forge_return(t: float) -> void:
 			continue
 		if String(s.doing) == "errand" and String(s.errand) == "enhance":
 			continue
+		# Done at the blacksmith: the party EXP its gear waited on is its own now (its level
+		# and stars had it all along), the forging it missed caught up there.
+		WorldPlayers.release_held(i)
+		s = WorldPlayers.state(i, t)
+		# (The catch-up may stand it at a later trip's anvil: it stays there for that one.)
+		if String(s.doing) == "errand" and String(s.errand) == "enhance":
+			continue
 		var trip := int(info.trip)
 		if bool(info.back) and has_profile:
 			party_forge.erase(i)

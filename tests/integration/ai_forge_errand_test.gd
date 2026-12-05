@@ -457,6 +457,14 @@ func _party() -> void:
 	# Done: one comes back to keep levelling, the other says goodbye (its own roll).
 	var done := maxf(float(run_a.until), float(run_b.until)) + 5.0
 	WorldPresence.clock_offset = done - WorldPlayers.now()
+	# (What the party's kills gave past the trip's start: its level and stars have it already,
+	# its gear waited for the blacksmith.)
+	var held_before := {}
+	var stand_before := {}
+	for i in [back_i, bye_i]:
+		held_before[i] = WorldPlayers.held_work(i)
+		var sb := WorldPlayers.state(i, done)
+		stand_before[i] = [int(sb.level), int(sb.stars), WorldPlayers.work_at(i, done)]
 	_party_lines.clear()
 	Game.party_refresh(done)
 	await get_tree().create_timer(0.5).timeout
@@ -466,12 +474,17 @@ func _party() -> void:
 	check(not Game.in_party(bye_i) and _said(bye_name, PartyTalk.FORGE_BYE_LINES), "%s says goodbye and goes its own way (%s)" % [bye_name, _party_lines])
 	check(Game.party_forge.is_empty(), "nobody is left waiting on a forge trip")
 	check(_companion(main.zone, back_i) != null and not _shown(back_i), "%s walks with the hero again (%s)" % [back_name, _companion(main.zone, back_i)])
-	var held := WorldPlayers.held_work(back_i)
-	var w_back := WorldPlayers.work_at(back_i, done)
-	check(held > 0.0, "the EXP held for the trip waits for the next kills (%.1f)" % held)
-	var s2 := WorldPlayers.state(back_i, done)
-	WorldPlayers.add_exp(back_i, 1.0, int(s2.level), int(s2.stars))
-	check(WorldPlayers.work_at(back_i, done) > w_back and WorldPlayers.held_work(back_i) < held, "after the trip the held EXP is let go (up to the next trip)")
+	# Its trip done, the EXP its gear waited on is let go there at once (WorldPlayers.
+	# release_held: the forging it missed caught up at the blacksmith); its level and stars,
+	# which counted it all along, stay where they were. (It used to be let go a trip's
+	# stretch at a time on the next kills, so a member in a quick field fell ever further
+	# behind and its stars stood still for a trip's spacing: party_star_pace_test.)
+	for i in [back_i, bye_i]:
+		var s2 := WorldPlayers.state(i, done)
+		var was: Array = stand_before[i]
+		check(float(held_before[i]) > 0.0 and WorldPlayers.held_work(i) == 0.0 and WorldPlayers.work_at(i, done) >= float(was[2]) + float(held_before[i]) - 0.01,
+			"%s's held EXP (%.1f) is its own after the trip (held %.1f, work %.1f -> %.1f)" % [WorldPlayers.entry(i).name, float(held_before[i]), WorldPlayers.held_work(i), float(was[2]), WorldPlayers.work_at(i, done)])
+		check(int(s2.level) == int(was[0]) and int(s2.stars) == int(was[1]), "%s's level and stars do not move with it (Lv.%d ★%d -> Lv.%d ★%d)" % [WorldPlayers.entry(i).name, int(was[0]), int(was[1]), int(s2.level), int(s2.stars)])
 	Game.dismiss_party()
 	WorldPresence.clock_offset = 0.0
 

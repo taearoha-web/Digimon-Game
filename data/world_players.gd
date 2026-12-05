@@ -936,9 +936,11 @@ static func rank_point_of(p: Dictionary) -> float:
 
 
 ## Player i's progress at real time t (progress_for: level, stars, frac, divine, ...),
-## without the rest of state() (where it is, its party): for picking the strongest.
+## without the rest of state() (where it is, its party): for picking the strongest. Its
+## party EXP counts whole, the part its gear still waits on (held_work: its work, below,
+## waits at its next forge trip) too: a party member levels as the kills come, like a human.
 static func progress_at(i: int, t: float) -> Dictionary:
-	return progress_for(own_minutes(i, t), efficiency(i), bonus_work(i) + head_work(i) + halloween_work(i, t) + festival3_work(i, t) + santa_work(i, t) + candy_work(i, t) + party_work(i, t))
+	return progress_for(own_minutes(i, t), efficiency(i), bonus_work(i) + head_work(i) + halloween_work(i, t) + festival3_work(i, t) + santa_work(i, t) + candy_work(i, t) + party_work(i, t) + held_work(i))
 
 
 ## Player i's work at real time t: the probe minutes progress_for reads (its own minutes
@@ -998,6 +1000,9 @@ static var _ev_minutes := {}
 ## The work behind a member sheet (level, stars, frac, divine_frac, after): what
 ## progress_for turned into it, read back.
 static func work_of(m: Dictionary, i: int) -> float:
+	# A party member whose gear waits for its forge trip (held_work): the work its gear is at.
+	if m.has("gear_work"):
+		return float(m.gear_work)
 	var steps := _steps()
 	var eff := efficiency(i)
 	var base := steps[mini(Game.MAX_LEVEL - 1 + DIVINE_STARS, steps.size() - 1)]
@@ -1366,7 +1371,9 @@ static var bonus := {}
 ## schedule minutes of those in it now (own_minutes).
 static var skipped := {}
 static var paused := {}
-## Party EXP (probe minutes, by name) held back until its forge trip is done (add_exp).
+## Party EXP (probe minutes, by name) its work (its gear, its forge trips) waits on until
+## its forge trip is done (add_exp, release_held); its level and stars count it already
+## (progress_at). One that leaves the party with some keeps it for its next party trip.
 static var held := {}
 static var _bonus_loaded := false
 static var _bonus_dirty := false
@@ -1435,23 +1442,31 @@ static func index_of(player_name: String) -> int:
 	return int(_index.get(player_name, -1))
 
 
-## Player i earns `amount` EXP at its level and stars (its share of a party kill).
-static func add_exp(i: int, amount: float, level: int, stars: int) -> void:
+## Player i earns `amount` EXP (its share of a party kill) by the human rule: each level
+## and star of the way at its own need (HeroStats.exp_to_next / star_need, which _steps
+## lays out at rate(level, stars) probe EXP a minute), from where its level and stars stand
+## now (progress_at: held EXP included). `_level` and `_stars` are the caller's sheet's,
+## kept for the callers; the climb reads its progress itself, so a sheet a few seconds old
+## (Game.party_refresh syncs it) never pays a later star at an earlier star's rate.
+static func add_exp(i: int, amount: float, _level := 0, _stars := 0) -> void:
 	if amount <= 0.0 or i < 0 or i >= size():
 		return
 	_load_bonus()
 	var key := String(entry(i).name)
-	# Its forging is done at the blacksmith (WorldGear.forge_window): the EXP carries it up
-	# to its next forge trip's start and the rest is held until the trip is behind it (the
-	# hero's party lets it go there: Game.party_refresh), so no + of the trip comes early.
-	var gain := amount / maxf(1.0, rate(level, stars)) + float(held.get(key, 0.0))
 	var t := WorldPresence.clock()
 	var w := work_at(i, t)
+	var have := float(held.get(key, 0.0))
+	# Its level and stars take all of it now (progress_at counts held_work). Its forging is
+	# done at the blacksmith (WorldGear.forge_window), so its work (gear, trips) goes up to
+	# its next forge trip's start and the rest is held until the trip is behind it (the
+	# hero's party lets it go there: Game.party_refresh; done, release_held), so no + of
+	# the trip comes early.
+	var gain := exp_work(w + have, amount) + have
 	var hold := WorldGear.forge_hold(i, w)
 	# In the hero's party its forge trips keep their real spacing: the party's quick EXP
 	# would bring the next one due within minutes of joining (or of coming back from the
-	# last one), so it stops just short of the trip until PARTY_FORGE_EVERY real minutes of
-	# play in the party have passed (the EXP meanwhile is held, not lost).
+	# last one), so its work stops just short of the trip until PARTY_FORGE_EVERY real
+	# minutes of play in the party have passed (held meanwhile, its level and stars rising).
 	if paused.has(key) and w < hold and party_minutes(i, t) < PARTY_FORGE_EVERY:
 		hold = maxf(w, hold - PARTY_FORGE_GAP)
 	var room := maxf(0.0, hold - w)
@@ -1461,6 +1476,40 @@ static func add_exp(i: int, amount: float, level: int, stars: int) -> void:
 		held[key] = gain - take
 	else:
 		held.erase(key)
+	_bonus_dirty = true
+
+
+## The probe minutes of work `amount` EXP is worth from work w on (progress_for's steps):
+## each level and star of the way at its own rate, past ★500 at the last one.
+static func exp_work(w: float, amount: float) -> float:
+	var steps := _steps()
+	var last := steps.size() - 1
+	var k := clampi(steps.bsearch(w, false) - 1, 0, last)
+	var gain := 0.0
+	var left := amount
+	while left > 0.0 and k < last:
+		# Step k is Lv.k+1 (to Lv.100), then ★(k - 99).
+		var r := rate(mini(k + 1, Game.MAX_LEVEL), maxi(0, k - (Game.MAX_LEVEL - 1)))
+		var room := steps[k + 1] - maxf(w, steps[k])
+		if left / r <= room:
+			return gain + left / r
+		gain += room
+		left -= room * r
+		w = steps[k + 1]
+		k += 1
+	return gain + maxf(0.0, left) / rate(Game.MAX_LEVEL, Game.PARAGON_MAX)
+
+
+## Player i's forge trip in the hero's party is done (Game._forge_return): the party EXP its
+## work waited on (held) is its own now, the forging it missed caught up there at the
+## blacksmith, as it leaves it.
+static func release_held(i: int) -> void:
+	_load_bonus()
+	var key := String(entry(i).name)
+	if not held.has(key):
+		return
+	bonus[key] = float(bonus.get(key, 0.0)) + float(held[key])
+	held.erase(key)
 	_bonus_dirty = true
 
 
@@ -1482,6 +1531,7 @@ static func party_minutes(i: int, t: float) -> float:
 
 ## Probe minutes of party EXP player i has waiting for its forge trip (add_exp).
 static func held_work(i: int) -> float:
+	_load_bonus()
 	return float(held.get(String(entry(i).name), 0.0))
 
 
@@ -1608,6 +1658,10 @@ static func state(i: int, t: float = -1.0) -> Dictionary:
 	out["grade"] = grade_of(int(p.level), int(p.stars), bool(p.divine))
 	out["last_seen"] = _last_seen(i, t) if s.is_empty() else t
 	out["pumpkin"] = halloween_mult(i, t) > 1
+	# A party member whose gear waits for its forge trip (held_work): the work its gear is
+	# at, below its level and stars' (work_of reads it from the sheet).
+	if held_work(i) > 0.0:
+		out["gear_work"] = work_at(i, t)
 	# A party of world players (WorldParties): its people hunt its field together.
 	if doing in ["hunt", "boss"]:
 		party = WorldParties.party_of(i, t)
@@ -1750,7 +1804,7 @@ static func member(i: int, t: float = -1.0) -> Dictionary:
 	return {"class": String(s["class"]), "name": String(s.name), "level": int(s.level), "stars": int(s.stars), "exp": 0,
 		"frac": float(s.frac), "divine_frac": float(s.divine_frac), "after": float(s.get("after", 0.0)),
 		"stance": "aggressive", "trait": "brave", "gender": int(s.gender), "potions": POTIONS, "mp_potions": MP_POTIONS,
-		"pet": pet_of(i)}
+		"pet": pet_of(i)}.merged({"gear_work": float(s.gear_work)} if s.has("gear_work") else {})
 
 
 ## Player i's pet (PetData): every world player has one, picked from its name, so it is
@@ -1769,6 +1823,10 @@ static func sync_member(m: Dictionary, s: Dictionary) -> bool:
 	m["frac"] = float(s.frac)
 	m["divine_frac"] = float(s.divine_frac)
 	m["after"] = float(s.get("after", 0.0))
+	if s.has("gear_work"):
+		m["gear_work"] = float(s.gear_work)
+	else:
+		m.erase("gear_work")
 	return was != String(m["class"]) or gear_signature(m) != before
 
 
