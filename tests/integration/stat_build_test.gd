@@ -82,8 +82,28 @@ func _equip() -> void:
 	w["plus"] = 10
 	var need := int(StatBuild.need(w, "warrior").points)
 	check(Game.equip_problem(w).begins_with("ต้องอัพ STR"), "short of STR: refused (%s)" % Game.equip_problem(w))
-	check(ItemData.stat_lines(w).back().begins_with("ต้องอัพ STR %d (มี 0)" % need), "the tooltip line: " + String(ItemData.stat_lines(w).back()))
-	Game.spend_point("str", need)
+	check(ItemData.stat_lines(w).back() == "ต้องอัพ STR %d (ขาดอีก %d แต้ม)" % [need, need], "the tooltip line: " + String(ItemData.stat_lines(w).back()))
+	# Each point put in shows at once: what is still lacking goes down one by one.
+	Game.spend_point("str", 1)
+	check(ItemData.stat_lines(w).back() == "ต้องอัพ STR %d (ขาดอีก %d แต้ม)" % [need, need - 1], "one point in: %s" % ItemData.stat_lines(w).back())
+	Game.spend_point("str", 1)
+	check(ItemData.stat_lines(w).back() == "ต้องอัพ STR %d (ขาดอีก %d แต้ม)" % [need, need - 2], "two points in: %s" % ItemData.stat_lines(w).back())
+	check(Game.equip_problem(w) == "ต้องอัพ STR %d (ขาดอีก %d แต้ม)" % [need, need - 2], "the refusal says the same: %s" % Game.equip_problem(w))
+	Game.spend_point("str", need - 2)
+	check(ItemData.stat_lines(w).back() == "ต้องอัพ STR %d (ครบแล้ว)" % need, "met: %s" % ItemData.stat_lines(w).back())
+	# The stats page lists, under STR, what asks for it and what each still lacks.
+	var menu := GameMenu.new()
+	Game.profile.equip["weapon"] = w
+	Game.profile.attrs.str = need - 3
+	var line := menu._stat_needs_text("str")
+	check(line.contains(ItemData.name_of(w)) and line.contains("ต้องอัพ STR %d (ขาดอีก 3 แต้ม)" % need), "the stats page under STR: %s" % line)
+	Game.profile.attrs.str = need - 2
+	check(menu._stat_needs_text("str").contains("(ขาดอีก 2 แต้ม)"), "one more point: %s" % menu._stat_needs_text("str"))
+	Game.profile.attrs.str = need
+	check(menu._stat_needs_text("str").contains("ครบแล้ว 1 อย่าง") and not menu._stat_needs_text("str").contains("ขาดอีก"), "met: %s" % menu._stat_needs_text("str"))
+	check(menu._stat_needs_text("int") == "", "nothing asks for INT: no line")
+	menu.free()
+	Game.profile.equip.erase("weapon")
 	check(Game.equip_problem(w) == "", "STR %d: it goes on" % need)
 	Game.profile.equip["weapon"] = w
 	var with := HeroStats.compute(Game.profile)

@@ -347,6 +347,14 @@ func _build_character() -> void:
 		note.name = "StatNote_" + key
 		note.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		block.add_child(note)
+		# What asks for this stat and what it still lacks (rebuilt on every point put in).
+		var uses := _stat_needs_text(key)
+		if uses != "":
+			var use_label := UIUtil.label(uses, &"SmallLabel")
+			use_label.name = "StatNeeds_" + key
+			use_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+			use_label.add_theme_color_override("font_color", UIPalette.WARNING if uses.contains("ขาดอีก") else UIPalette.SUCCESS)
+			block.add_child(use_label)
 		var validate := func():
 			var count := _stat_amount(amount.text)
 			plus.disabled = count <= 0 or count > int(p.points)
@@ -405,6 +413,53 @@ static func _stat_amount(text: String) -> int:
 		if digit < "0" or digit > "9":
 			return 0
 	return value.to_int()
+
+
+## What asks for stat `key`: the worn gear, the read books and the hero's class's books in
+## the bag, each "ต้องอัพ INT 42 (ขาดอีก 5 แต้ม)" while short, the met ones counted.
+func _stat_needs_text(key: String) -> String:
+	var p := Game.profile
+	var cls := Game.class_id()
+	var adv := int(p.get("adv", 0))
+	var have := int(StatBuild.spent(p).get(key, 0))
+	var asks: Array = []
+	var equip: Variant = p.get("equip")
+	if equip is Dictionary:
+		for slot in equip:
+			var item: Variant = equip[slot]
+			if item is Dictionary and not (item as Dictionary).is_empty():
+				asks.append([ItemData.name_of(item), StatBuild.need(item, cls, adv)])
+	var read := Game.books()
+	for id in read:
+		var stage := ClassData.find_skill(cls, String(id))
+		if not stage.is_empty():
+			asks.append([SkillBook.name_of({"id": String(id)}), SkillBook.need(stage, cls, adv)])
+	var bag_seen := {}
+	for item in p.get("inv", []):
+		if SkillBook.is_item(item) and String(item.get("class", "")) == String(cls) and not read.has(String(item.id)) and not bag_seen.has(String(item.id)):
+			bag_seen[String(item.id)] = true
+			var stage := ClassData.find_skill(cls, String(item.id))
+			if not stage.is_empty():
+				asks.append([SkillBook.name_of(item) + " (ในกระเป๋า)", SkillBook.need(stage, cls, adv)])
+	var short: Array = []
+	var met := 0
+	for a in asks:
+		var n: Dictionary = a[1]
+		if n.is_empty() or String(n.get("stat", "")) != key or int(n.points) <= 0:
+			continue
+		if have >= int(n.points):
+			met += 1
+		else:
+			short.append(a)
+	if short.is_empty() and met == 0:
+		return ""
+	short.sort_custom(func(x, y): return int(x[1].points) < int(y[1].points))
+	var parts: PackedStringArray = []
+	for a in short:
+		parts.append("%s %s" % [a[0], StatBuild.need_line(key, int(a[1].points), p)])
+	if met > 0:
+		parts.append("ครบแล้ว %d อย่าง" % met)
+	return "ใช้ %s กับ: %s" % [StatBuild.NAMES[key], " · ".join(parts)]
 
 
 func _apply_stat_amount(key: String, amount: LineEdit, plus: Button) -> void:

@@ -19,6 +19,9 @@ func _ready() -> void:
 	Game.profile.gold = 2000000
 	TestHero.read_books()
 	TestHero.meet_needs()
+	# Five INT short, to show what is still lacking.
+	Game.profile.attrs["int"] = int(Game.profile.attrs.get("int", 0)) - 5
+	Game.profile.points = int(Game.profile.points) + 5
 	# A book above the hero's level in the bag, to read later.
 	var next_book := ""
 	for skill in ClassData.pool(&"mage"):

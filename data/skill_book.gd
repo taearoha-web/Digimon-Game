@@ -119,20 +119,23 @@ static func name_of(value: Dictionary) -> String:
 	return "ตำรา " + String(stage(String(value.get("id", ""))).get("name", "ที่หายไป"))
 
 
-## "ตำราสายดาบ Lv.60 · ต้องอัพ STR 54" for the bag and the shops.
+## "ตำราอาชีพ... · ต้องอัพ STR 54 (ขาดอีก 5 แต้ม)" for the bag and the shops (the lack for
+## the hero's own class's books).
 static func desc_of(value: Dictionary) -> String:
 	var s := stage(String(value.get("id", "")))
 	if s.is_empty():
 		return ""
 	var cls := String(value.get("class", ""))
-	var n := need(s, cls)
+	# The hero's own class's book: its need at the hero's job step and what it still lacks.
+	var own := Game.has_profile and String(Game.profile.get("class", "")) == cls
+	var n := need(s, cls, int(Game.profile.get("adv", 0)) if own else 0)
 	var cname := String(ClassData.CLASSES.get(StringName(cls), {}).get("name", cls))
 	var text := "ตำราอาชีพ%s · เรียนท่า %s ได้ที่ Lv.%d" % [cname, String(s.name), int(s.level)]
 	var tier := ClassData.skill_tier(s)
 	if tier >= 2:
 		text += " (%s)" % JobData.tier_name(StringName(cls), tier)
 	if not n.is_empty():
-		text += " · ต้องอัพ %s %d" % [NAMES[n.stat], int(n.points)]
+		text += " · " + (StatBuild.need_line(String(n.stat), int(n.points), Game.profile) if own else "ต้องอัพ %s %d" % [NAMES[n.stat], int(n.points)])
 	return text
 
 
@@ -203,7 +206,7 @@ static func lock_text(profile: Dictionary, s: Dictionary) -> String:
 	var short := lacks(profile, s)
 	if short > 0:
 		var n := need(s, profile.get("class", ""), int(profile.get("adv", 0)))
-		return "ต้องอัพ %s %d (ขาดอีก %d แต้ม)" % [NAMES[n.stat], int(n.points), short]
+		return StatBuild.need_line(String(n.stat), int(n.points), profile)
 	return ""
 
 

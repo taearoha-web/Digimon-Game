@@ -2807,7 +2807,7 @@ func book_problem(stage: Dictionary) -> String:
 	var short := SkillBook.lacks(profile, stage)
 	if short > 0:
 		var n := SkillBook.need(stage, class_id(), adv())
-		return "ต้องอัพ %s %d (ขาดอีก %d แต้ม)" % [SkillBook.NAMES[n.stat], int(n.points), short]
+		return StatBuild.need_line(String(n.stat), int(n.points), profile)
 	return ""
 
 
@@ -3642,7 +3642,7 @@ func equip_problem(item: Dictionary) -> String:
 	var short := StatBuild.short_of(profile, item)
 	if short > 0:
 		var n := StatBuild.need(item, profile["class"], adv())
-		return "ต้องอัพ %s %d (ขาดอีก %d แต้ม)" % [StatBuild.NAMES[n.stat], int(n.points), short]
+		return StatBuild.need_line(String(n.stat), int(n.points), profile)
 	return ""
 
 

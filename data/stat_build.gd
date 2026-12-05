@@ -213,7 +213,15 @@ static func usable(profile: Dictionary) -> Dictionary:
 	return out
 
 
-## "ต้องอัพ STR 125" for a piece (with what the viewer has), "" for none.
+## "ต้องอัพ INT 42 (ขาดอีก 5 แต้ม)" / "ต้องอัพ INT 42 (ครบแล้ว)": a stat need and what
+## `profile` still lacks for it (its own points put in, spent), read fresh each time the
+## page is built, so every point put in shows at once.
+static func need_line(stat: String, points: int, profile: Dictionary) -> String:
+	var short := maxi(0, points - int(spent(profile).get(stat, 0)))
+	return "ต้องอัพ %s %d (%s)" % [NAMES.get(stat, stat.to_upper()), points, ("ขาดอีก %d แต้ม" % short) if short > 0 else "ครบแล้ว"]
+
+
+## "ต้องอัพ STR 125 (ขาดอีก 12 แต้ม)" for a piece (with what the viewer lacks), "" for none.
 static func need_text(item: Dictionary, profile: Dictionary) -> String:
 	if profile.is_empty() or not profile.has("class"):
 		return ""
@@ -221,8 +229,10 @@ static func need_text(item: Dictionary, profile: Dictionary) -> String:
 	var n := need(item, cls if cls != "" else String(profile["class"]), int(profile.get("adv", 0)) if cls == "" or cls == String(profile["class"]) else 0)
 	if n.is_empty() or int(n.points) <= 0:
 		return ""
-	var have := int(spent(profile).get(String(n.stat), 0))
-	return "ต้องอัพ %s %d (มี %d)%s" % [NAMES[n.stat], int(n.points), have, "" if have >= int(n.points) else " · ยังใส่ไม่ได้"]
+	# Another class's piece: its need alone (this hero can't wear it anyway).
+	if cls != "" and cls != String(profile["class"]):
+		return "ต้องอัพ %s %d" % [NAMES[n.stat], int(n.points)]
+	return need_line(String(n.stat), int(n.points), profile)
 
 
 ## The fewest points to put where for every worn piece (and `extra` pieces) to work:
