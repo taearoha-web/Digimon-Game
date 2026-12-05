@@ -1251,12 +1251,21 @@ func _refresh_detail() -> void:
 		else:
 			var pair := UIUtil.hbox(6)
 			target.add_child(pair)
-			var wear := UIUtil.button("สวมใส่" if problem == "" else problem, &"PrimaryButton", Vector2(0, 58))
+			# The reason it can't go on is too long for the button: the button says so, the
+			# full reason (with what is still lacking) goes on its own line below.
+			var wear := UIUtil.button("สวมใส่" if problem == "" else "ยังใส่ไม่ได้", &"PrimaryButton", Vector2(0, 58))
+			wear.name = "GearWear"
 			wear.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 			wear.clip_text = true
 			wear.disabled = problem != ""
 			wear.pressed.connect(func(): Game.equip_from_bag(_selected_index); _selected_index = -1; _rebuild())
 			pair.add_child(wear)
+			if problem != "":
+				var why := UIUtil.label(problem, &"SmallLabel")
+				why.name = "GearWearWhy"
+				why.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+				why.add_theme_color_override("font_color", UIPalette.WARNING)
+				target.add_child(why)
 			var sell := UIUtil.button("ล็อกอยู่" if locked else "ขาย +%d" % ItemData.sell_price(item), &"", Vector2(0, 58))
 			sell.name = "GearSell"
 			sell.size_flags_horizontal = Control.SIZE_EXPAND_FILL
