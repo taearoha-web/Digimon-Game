@@ -235,7 +235,7 @@ static func detail_lines(item: Dictionary) -> Array[String]:
 	var step := GearUpgrade.step_of(item)
 	if not step.is_empty():
 		var after := GearUpgrade.preview(item)
-		out.append("อัปเกรดเป็น%s ได้ที่ช่างตีเหล็ก: ครั้งละ %s · %s%s" % [SetBonus.titled(String(after.get("name", "")), SetBonus.name_stars(after)), GearUpgrade.cost_text(GearUpgrade.cost_of(item)), GearUpgrade.odds_text(item), " (+ ที่ตีไว้ยังอยู่)" if EnhanceFx.can_enhance(item) else ""])
+		out.append("อัปเกรดเป็น%s ได้ที่ช่างตีเหล็ก: ครั้งละ %s · %s%s" % [SetBonus.titled(String(after.get("name", "")), SetBonus.name_stars(after)), GearUpgrade.cost_text(GearUpgrade.cost_of(item)), GearUpgrade.odds_text(item), " (สำเร็จแล้วชิ้นใหม่เริ่ม +0 ต้องตีบวกใหม่)" if EnhanceFx.can_enhance(item) else ""])
 	return out
 
 

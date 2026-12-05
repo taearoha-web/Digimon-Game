@@ -4,8 +4,9 @@ extends Node3D
 ## ladder of its slot, ★50 → ★100 → ★150 → ★200 → the class's divine piece (ชุดประจำอาชีพ),
 ## for 4 / 6 / 8 / 10 purple, pink and chaos jewels a try (spent on every try), at 20% from
 ## +0 rising evenly to a sure success at +15 (a ring / amulet, never raised, always 20%). A
-## failed try keeps the piece as it was; a success keeps its uid, +, lock and where it is (a
-## worn piece stays worn), keeps a red (mythic) piece red on the star steps, and passes the
+## failed try keeps the piece as it was; a success keeps its uid, lock and where it is (a
+## worn piece stays worn) but starts the new piece at +0 (so a +15 piece cannot chain up the
+## ladder at 100%: its next try is 20% again), keeps a red (mythic) piece red on the star steps, and passes the
 ## save check. The divine set now has a ring and an amulet (DivineGearData.SLOTS), 10% over
 ## the best Eclipse ring / amulet in every stat, in its set id and its drops, and they can go
 ## into the 250★ set's ring / amulet instead of the Lotus Scales. Wrong class, an already
@@ -121,7 +122,7 @@ func _rules() -> void:
 
 
 ## Every step of the ladder, legendary and mythic: the next tier's piece of the same slot,
-## the grade kept, + and uid kept, the step's cost spent.
+## the grade and uid kept, the + back to +0, the step's cost spent.
 func _steps() -> void:
 	for grade in [StarProgression.GEAR_RARITY, StarProgression.MYTHIC_RARITY]:
 		for s in GearUpgrade.STEPS:
@@ -139,7 +140,7 @@ func _steps() -> void:
 			var result := Game.upgrade_gear(piece, 0.0)
 			var what := "%s ★%d %s" % ["red" if grade == 4 else "purple", from, slot]
 			check(result == "ok" and _jewels() == [0, 0, 0], "%s: one try spends %d of each (%s, %s)" % [what, cost, result, str(_jewels())])
-			check(String(piece.slot) == slot and String(piece.uid) == uid and int(piece.plus) == plus and is_same(Game.profile.inv[0], piece), "%s: same slot, uid and +%d, where it was" % [what, plus])
+			check(String(piece.slot) == slot and String(piece.uid) == uid and int(piece.plus) == 0 and is_same(Game.profile.inv[0], piece), "%s: same slot and uid, +%d → +0, where it was" % [what, plus])
 			if to == GearUpgrade.DIVINE:
 				check(DivineGearData.is_item(piece) and String(piece.name) == DivineGearData.item_name("warrior", slot) and int(piece.rarity) == 4, "%s → the divine %s (%s)" % [what, slot, piece.name])
 			else:
@@ -155,17 +156,24 @@ func _steps() -> void:
 				check(inside, "%s: ★%d stats in the grade's band (%s)" % [what, to, str(piece.stats)])
 			check(Game._valid_item(piece) and Game._valid_item(JSON.parse_string(JSON.stringify(piece))), "%s: the save check accepts it (and after JSON)" % what)
 			check(Game.profile_problems(Game.profile).is_empty(), "%s: the profile passes" % what)
-	# Up the whole ladder at +15: four sure tries, ★50 to divine.
+	# A +15 piece cannot chain: its sure try gives the next tier at +0, whose try is 20%.
 	_hero(&"bard", 200)
 	var climb := _star(&"bard", "helm", 15, 50)
 	Game.profile.inv.append(climb)
-	for from in [50, 100, 150, 200]:
+	_give(1, 50)
+	_give(1, 100)
+	check(Game.upgrade_gear(climb, 0.9999) == "ok" and int(climb.star_tier) == 100 and int(climb.plus) == 0, "+15 never misses, and the ★100 helm it gives is +0 (+%d)" % int(climb.plus))
+	check(is_equal_approx(GearUpgrade.chance(int(climb.plus)), GearUpgrade.BASE), "its next try is back at 20%% (%s)" % str(GearUpgrade.chance(int(climb.plus))))
+	check(Game.upgrade_gear(climb, 0.9999) == "fail" and int(climb.star_tier) == 100 and int(climb.plus) == 0 and _jewels() == [0, 0, 0], "so the same roll that was sure at +15 now misses: no chain to the top")
+	# Enhanced again to +15 (by hand here) every rung is sure again: ★100 to divine.
+	for from in [100, 150, 200]:
 		_give(1, from)
 	var path: Array = []
-	for k in 4:
-		check(Game.upgrade_gear(climb, 0.9999) == "ok", "+15 never misses (step %d)" % k)
+	for k in 3:
+		climb["plus"] = 15
+		check(Game.upgrade_gear(climb, 0.9999) == "ok" and int(climb.plus) == 0, "re-enhanced to +15 it never misses, and comes out +0 (step %d)" % k)
 		path.append("divine" if DivineGearData.is_item(climb) else str(int(climb.star_tier)))
-	check(path == ["100", "150", "200", "divine"] and _jewels() == [0, 0, 0] and int(climb.plus) == 15, "a +15 helm climbs ★50 → 100 → 150 → 200 → divine for 4+6+8+10 of each (%s)" % str(path))
+	check(path == ["150", "200", "divine"] and _jewels() == [0, 0, 0], "a re-enhanced helm climbs ★100 → 150 → 200 → divine for 6+8+10 of each (%s)" % str(path))
 	check(Game.upgrade_gear(climb, 0.0).begins_with("ชิ้นนี้เป็นชุดประจำอาชีพอยู่แล้ว"), "and stops there")
 
 
@@ -186,11 +194,11 @@ func _fail_and_success() -> void:
 	check(_jewels() == [0, 0, 0], "the successful try spent 10 of each jewel too (%s)" % str(_jewels()))
 	check(DivineGearData.is_item(piece) and String(piece.slot) == "weapon" and String(piece.star_class) == "warrior" and String(piece["class"]) == "warrior", "it is the warrior's divine weapon now")
 	check(String(piece.name) == DivineGearData.item_name("warrior", "weapon") and String(piece.set) == DivineGearData.set_id("warrior"), "with its divine name and set (%s)" % piece.name)
-	check(int(piece.plus) == 7 and String(piece.uid) == String(before.uid), "it keeps its +7 and its uid")
+	check(int(piece.plus) == 0 and String(piece.uid) == String(before.uid), "it keeps its uid, its +7 back to +0 (+%d)" % int(piece.plus))
 	check(int(piece.level) == 300 and int(piece.rarity) == 4 and int(piece.star_tier) == 200, "Lv.300, mythic, 200★ like any divine piece")
 	check(not piece.has(ItemData.LOCK_KEY), "an unlocked piece stays unlocked")
 	var fresh := DivineGearData.item(&"warrior", "weapon", _rng)
-	check(int(piece.price) > int(fresh.price), "its price counts its + (%d > %d)" % [int(piece.price), int(fresh.price)])
+	check(int(piece.price) == int(fresh.price), "its price is a +0 divine piece's (%d == %d)" % [int(piece.price), int(fresh.price)])
 	check(Game.gear_upgrade_choices().is_empty(), "it is no longer a choice")
 	# A failed star step keeps the piece too.
 	var low := _star(&"warrior", "armor", 2, 100)
@@ -211,13 +219,13 @@ func _worn_and_lock() -> void:
 	check(result == Game.GEAR_UP_WORN_CONFIRM and _jewels() == [30, 30, 30], "the worn piece needs the confirmation first; nothing spent (%s)" % result)
 	check(Game.upgrade_gear(armor, 0.99, true) == "fail" and is_same(Game.profile.equip["armor"], armor) and not DivineGearData.is_item(armor), "a failed try on the worn piece keeps it worn as it was")
 	check(Game.upgrade_gear(armor, 0.0, true) == "ok", "the confirmed worn piece upgrades")
-	check(is_same(Game.profile.equip["armor"], armor) and DivineGearData.is_item(armor) and int(armor.plus) == 3 and String(armor.slot) == "armor", "the worn armour stays worn, now divine at +3")
+	check(is_same(Game.profile.equip["armor"], armor) and DivineGearData.is_item(armor) and int(armor.plus) == 0 and String(armor.slot) == "armor", "the worn armour stays worn, now divine at +0 (was +3)")
 	check(_jewels() == [10, 10, 10], "two tries spent 20 of each (%s)" % str(_jewels()))
 	check(Game.profile_problems(Game.profile).is_empty(), "the profile with the worn divine armour passes the save check")
 	var helm := _star(&"priest", "helm", 12)
 	ItemData.set_locked(helm, true)
 	Game.profile.inv.append(helm)
-	check(Game.upgrade_gear(helm, 0.0) == "ok" and DivineGearData.is_item(helm) and ItemData.is_locked(helm) and int(helm.plus) == 12, "a locked piece upgrades and stays locked at +12")
+	check(Game.upgrade_gear(helm, 0.0) == "ok" and DivineGearData.is_item(helm) and ItemData.is_locked(helm) and int(helm.plus) == 0, "a locked +12 piece upgrades, stays locked, at +0")
 	check(Game._valid_item(helm), "the locked divine helm passes the save check")
 	# A worn piece goes up only once the hero can wear what it becomes; from the bag any time.
 	_hero(&"priest", 60)
@@ -353,6 +361,9 @@ func _texts() -> void:
 	check(EndgameFields.drop_text().contains("อัปเกรด"), "the endgame fields' line names the upgrade")
 	var main_text := FileAccess.get_file_as_string("res://scenes/main.gd")
 	check(main_text.contains("อัปเกรดขึ้นขั้นถัดไป") and main_text.contains("แหวน/สร้อยชุดประจำอาชีพ"), "the blacksmith tells of the ladder and the ring / amulet")
+	check(main_text.contains("สำเร็จแล้วชิ้นใหม่เริ่ม +0") and not main_text.contains("+ ที่ตีไว้ยังอยู่"), "the blacksmith says a success starts the new piece at +0")
+	var tip := ItemData.detail_lines(_star(&"mage", "boots", 9, 100))
+	check(tip.any(func(l): return String(l).contains("เริ่ม +0")) and not tip.any(func(l): return String(l).contains("ที่ตีไว้ยังอยู่")), "a star piece's detail says the upgrade starts at +0")
 
 
 func _forge_ui() -> void:
@@ -381,6 +392,7 @@ func _forge_ui() -> void:
 	check(cost != null and cost.get_parsed_text().contains("เพชรม่วง 0/10") and cost.get_parsed_text().contains("เพชรชาออส 0/10"), "the cost shows owned / needed (%s)" % (cost.get_parsed_text() if cost else ""))
 	var odds := menu.find_child("GearUpgradeOdds", true, false) as Label
 	check(odds != null and odds.text.contains("โอกาสสำเร็จ 52%") and odds.text.contains("+6"), "the chance at +6 is shown before the try (%s)" % (odds.text if odds else ""))
+	check(odds != null and odds.text.contains("เริ่ม +0") and not odds.text.contains("ยังอยู่ครบ"), "and that the new piece starts at +0 (%s)" % (odds.text if odds else ""))
 	menu._selected_index = Game.profile.inv.find(low)
 	menu._rebuild()
 	await settle()
@@ -412,6 +424,7 @@ func _forge_ui() -> void:
 	await settle()
 	var intro := menu.find_child("GearUpgradeIntro", true, false) as Label
 	check(intro != null and intro.text.contains("20%") and intro.text.contains("+15") and intro.text.contains("4/6/8/10"), "the page explains the ladder (%s)" % (intro.text if intro else ""))
+	check(intro != null and intro.text.contains("เริ่ม +0") and not intro.text.contains("ที่ตีไว้ยังอยู่"), "and that a success starts the new piece at +0")
 	var cards := 0
 	var targets_ok := true
 	var list := Game.gear_upgrade_choices()
@@ -422,7 +435,7 @@ func _forge_ui() -> void:
 			check(card.find_child("Upgrade", true, false) is Button, "card %d has its button" % k)
 			var into := card.find_child("Into", true, false) as Label
 			var item: Dictionary = list[k].item
-			targets_ok = targets_ok and into != null and into.text.contains(String(GearUpgrade.preview(item).name)) and into.text.contains(GearUpgrade.target_label(item))
+			targets_ok = targets_ok and into != null and into.text.contains(String(GearUpgrade.preview(item).name)) and into.text.contains(GearUpgrade.target_label(item)) and into.text.contains("+0")
 	check(cards == list.size() and cards >= 2, "one card per piece that can be upgraded (%d)" % cards)
 	check(targets_ok, "each card names what it becomes")
 	menu.close_menu()
@@ -441,7 +454,9 @@ func _world_players() -> void:
 	var tier_ups := 0
 	var set_ups := 0
 	var fails := 0
-	var kept_plus := true
+	var reset_plus := true
+	var chained := 0
+	var since_up := {}
 	var from_eclipse := true
 	var fail_keeps := true
 	var at_stars := true
@@ -462,26 +477,33 @@ func _world_players() -> void:
 			var had: Array = ((st.worn as Dictionary).get(slot, ["", 0]) as Array).duplicate()
 			var kind := String(ev.kind)
 			var up := kind == "divine_piece" and bool(ev.get("up", false))
+			# A try on a slot that went up, before any + was raised there, must be at +0.
+			if (up or kind in ["tier_up", "tier_fail", "divine_fail"]) and bool(since_up.get(slot, false)) and int(had[1]) > 0:
+				chained += 1
+			if kind == "enhance_ok" or kind == "drop":
+				since_up[slot] = false
 			WorldGear._apply(st, ev)
+			if up or kind == "tier_up":
+				since_up[slot] = true
 			var stars := WorldGear._step_of(float(ev.w)).y
 			if up:
 				ups += 1
 				jewellery += 1 if slot in ["ring", "amulet"] else 0
 				from_eclipse = from_eclipse and String(had[0]) == "s200"
-				kept_plus = kept_plus and String(st.worn[slot][0]) == "divine" and int(st.worn[slot][1]) == int(had[1]) and int(ev.plus) == int(had[1])
+				reset_plus = reset_plus and String(st.worn[slot][0]) == "divine" and int(st.worn[slot][1]) == 0 and int(ev.plus) == 0
 				at_stars = at_stars and stars >= DivineGearData.STARS
 			elif kind == "tier_up" and String(had[0]) in ["set", WorldGear.SKY]:
-				# The set rungs (star350_gear_test): ★250 → ★350 → ★500, the + kept.
+				# The set rungs (star350_gear_test): ★250 → ★350 → ★500, at +0.
 				set_ups += 1
 				var nxt := WorldGear.SKY if String(had[0]) == "set" else WorldGear.HEAVEN
 				steps_ok = steps_ok and String(ev.key) == nxt and int(ev.from) == (GearUpgrade.S250 if String(had[0]) == "set" else GearUpgrade.S350)
-				kept_plus = kept_plus and st.worn[slot] == [nxt, int(had[1])]
+				reset_plus = reset_plus and st.worn[slot] == [nxt, 0]
 				at_stars = at_stars and stars >= int(ev.to)
 			elif kind == "tier_up":
 				tier_ups += 1
 				var from := int(String(had[0]).substr(1))
 				steps_ok = steps_ok and String(had[0]).begins_with("s") and String(ev.key) == "s%d" % (from + 50) and int(ev.from) == from and int(ev.to) == from + 50
-				kept_plus = kept_plus and st.worn[slot] == [String(ev.key), int(had[1])]
+				reset_plus = reset_plus and st.worn[slot] == [String(ev.key), 0]
 				at_stars = at_stars and stars >= from + 50
 			elif kind in ["divine_fail", "tier_fail"]:
 				fails += 1
@@ -490,7 +512,8 @@ func _world_players() -> void:
 	check(tier_ups > 0, "world players take their star pieces a tier up at the forge (%d)" % tier_ups)
 	check(ups > 0, "world players upgrade their Eclipse pieces into divine ones (%d)" % ups)
 	check(steps_ok, "each tier up is one step: ★50 → 100 → 150 → 200, ★250 → 350 → 500")
-	check(from_eclipse and kept_plus, "each upgrade keeps the +, the divine ones from the worn ★200 piece")
+	check(from_eclipse and reset_plus, "each upgrade puts the new piece on at +0, the divine ones from the worn ★200 piece")
+	check(chained == 0, "no piece goes up again before its + is raised anew: every try after a success is at the + it has since (%d chained)" % chained)
 	check(fail_keeps, "a failed try keeps the worn piece as it was (%d fails)" % fails)
 	check(at_stars, "only once the player has the stars to wear the result")
 	check(WorldGear.KINDS.has("divine_fail") and WorldGear.KINDS.has("tier_up") and WorldGear.KINDS.has("tier_fail"), "the new events are known kinds")

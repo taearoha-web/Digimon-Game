@@ -697,7 +697,7 @@ static func detail_lines(item: Dictionary) -> Array[String]:
 		if GearUpgrade.can_upgrade(item, SetGearData.item_class(item)):
 			# The blacksmith's tier upgrade to the ★350 piece of the slot (GearUpgrade).
 			var up := GearUpgrade.preview(item)
-			lines.append("อัปเกรดเป็น%s ได้ที่ช่างตีเหล็ก: ครั้งละ %s · %s%s" % [SetBonus.titled(String(up.get("name", "")), SetBonus.name_stars(up)), GearUpgrade.cost_text(GearUpgrade.cost_of(item)), GearUpgrade.odds_text(item), " (+ ที่ตีไว้ยังอยู่)" if EnhanceFx.can_enhance(item) else ""])
+			lines.append("อัปเกรดเป็น%s ได้ที่ช่างตีเหล็ก: ครั้งละ %s · %s%s" % [SetBonus.titled(String(up.get("name", "")), SetBonus.name_stars(up)), GearUpgrade.cost_text(GearUpgrade.cost_of(item)), GearUpgrade.odds_text(item), " (สำเร็จแล้วชิ้นใหม่เริ่ม +0 ต้องตีบวกใหม่)" if EnhanceFx.can_enhance(item) else ""])
 	if StarGearData.is_star(item):
 		lines.append("อุปกรณ์แห่งดวงดาว %d" % int(item.star_tier))
 		if DivineGearData.is_item(item):
@@ -710,7 +710,7 @@ static func detail_lines(item: Dictionary) -> Array[String]:
 		elif GearUpgrade.can_upgrade(item, String(item.get("star_class", ""))):
 			# An own-class star piece: the blacksmith's tier upgrade (GearUpgrade, Game.upgrade_gear).
 			var after := GearUpgrade.preview(item)
-			lines.append("อัปเกรดเป็น%s ได้ที่ช่างตีเหล็ก: ครั้งละ %s · %s%s" % [SetBonus.titled(String(after.get("name", "")), SetBonus.name_stars(after)), GearUpgrade.cost_text(GearUpgrade.cost_of(item)), GearUpgrade.odds_text(item), " (+ ที่ตีไว้ยังอยู่)" if EnhanceFx.can_enhance(item) else ""])
+			lines.append("อัปเกรดเป็น%s ได้ที่ช่างตีเหล็ก: ครั้งละ %s · %s%s" % [SetBonus.titled(String(after.get("name", "")), SetBonus.name_stars(after)), GearUpgrade.cost_text(GearUpgrade.cost_of(item)), GearUpgrade.odds_text(item), " (สำเร็จแล้วชิ้นใหม่เริ่ม +0 ต้องตีบวกใหม่)" if EnhanceFx.can_enhance(item) else ""])
 	# The ★50-★500 class set's bonus: every step, and how many of it the hero wears.
 	lines.append_array(SetBonus.detail_lines(item))
 	var plus := int(item.get("plus", 0))

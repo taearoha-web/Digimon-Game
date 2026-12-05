@@ -13,8 +13,9 @@ extends RefCounted
 ## chance is BASE at +0 and rises evenly with the piece's + to a sure success at +SURE_PLUS
 ## (chance()); a ring or amulet is never enhanced (EnhanceFx.FIXED_SLOTS), so it always
 ## tries at BASE. A failed try leaves the piece exactly as it was; a success replaces it
-## where it is (bag or worn) by the next tier's piece of the same slot, keeping its uid, +
-## and lock. The grade carries over on the star steps: a legendary (purple) piece becomes
+## where it is (bag or worn) by the next tier's piece of the same slot, keeping its uid
+## and lock but starting again at +0: the + is not carried up (the new piece is enhanced
+## anew, so the next step's chance starts again at BASE). The grade carries over on the star steps: a legendary (purple) piece becomes
 ## the next tier's legendary piece, a mythic (red) one the next tier's mythic piece
 ## (StarProgression.item's mythic roll); a ชุดประจำอาชีพ piece and every set piece above it
 ## is always mythic. The world players upgrade the pieces they wear the same way (WorldGear).
@@ -184,7 +185,8 @@ static func target_label(item: Dictionary) -> String:
 
 ## The piece [param old] (one that can go up) becomes: the next tier's piece of its slot
 ## and class (rolled on [param rng]; on a star step in [param old]'s own grade), with the
-## old one's uid, + and lock, priced as the forge prices a + (12% a grade). {} for none.
+## old one's uid and lock, at +0 (the + does not carry over: the new piece is enhanced
+## anew). {} for none.
 static func upgraded(old: Dictionary, rng: RandomNumberGenerator) -> Dictionary:
 	var step := step_of(old)
 	if step.is_empty():
@@ -203,11 +205,8 @@ static func upgraded(old: Dictionary, rng: RandomNumberGenerator) -> Dictionary:
 		piece = StarProgression.item(cls, int(step.to), slot, rng, grade)
 	if piece.is_empty():
 		return {}
-	# Rings and amulets are never enhanced: they stay at +0.
-	var plus := clampi(int(old.get("plus", 0)), 0, ItemData.MAX_PLUS) if EnhanceFx.can_enhance(piece) else 0
-	piece["plus"] = plus
-	for k in plus:
-		piece["price"] = int(int(piece.price) * 1.12)
+	# The + is not carried up: the new piece starts at +0 and is enhanced anew.
+	piece["plus"] = 0
 	if old.has("uid"):
 		piece["uid"] = old.uid
 	if ItemData.is_locked(old):

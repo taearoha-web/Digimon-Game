@@ -51,8 +51,10 @@ extends RefCounted
 ##      (HEAVEN), once it has the stars to wear the result; its step's cost a try (the
 ##      jewels, the set's kept back; on the set steps also the isle's eggs it gathered, or
 ##      its แก่นเทวาลัย: GearUpgrade.set_step_from), at GearUpgrade.chance of its + (20% at
-##      +0, sure at +15; a ring / amulet always 20%); a success keeps the + ("tier_up" with
-##      the new tier's key, or "divine_piece" with "up"), a failed try loses only the cost
+##      +0, sure at +15; a ring / amulet always 20%); a success puts the new piece on at +0
+##      ("tier_up" with the new tier's key, or "divine_piece" with "up"; the + is not carried
+##      up, so that slot waits for the next trip, its + raised anew by step 2 first, and its
+##      next step tries at the new +), a failed try loses only the cost
 ##      ("tier_fail" / "divine_fail"). The piece it gets is that tier's piece of the slot as
 ##      it would find it (its own grade); at most 12 tries a stretch;
 ##   2. +1 for the lowest worn piece (ItemData.enhance_cost / enhance_chance, up to +15;
@@ -144,8 +146,8 @@ const SET_DIVINE_PLUS := SetGearData.DIVINE_PLUS
 const SNAP := 24
 const ENHANCE_SLOTS: Array[String] = ["weapon", "armor", "helm", "boots", "wings"]
 ## (A divine piece upgraded at the forge from the ★200 piece worn there is a "divine_piece"
-## with "up" and the + it kept; a failed try a "divine_fail". A star piece taken one tier up
-## there is a "tier_up" with the new key and the + it kept; a failed try a "tier_fail".)
+## with "up" at +0; a failed try a "divine_fail". A star piece taken one tier up there is a
+## "tier_up" with the new key at +0 (the + is not carried up); a failed try a "tier_fail".)
 const KINDS: Array[String] = ["enhance_ok", "enhance_fail", "set_piece", "set_fail", "divine_piece", "divine_fail", "tier_up", "tier_fail", "wings_up", "wings_fail", "mount_up", "mount_fail", "drop", "spare"]
 static var _sims := {}
 static var _items := {}
@@ -1041,8 +1043,9 @@ static func _apply(st: Dictionary, ev: Dictionary) -> void:
 		"enhance_ok":
 			(worn[slot] as Array)[1] = int(ev.to)
 		"tier_up":
-			# The worn piece one tier up at the forge: the new tier's piece, its + kept (a
-			# ★250 set piece leaving for the ★350 one takes the set count with it).
+			# The worn piece one tier up at the forge: the new tier's piece at +0 (the + is
+			# not carried up; a ★250 set piece leaving for the ★350 one takes the set count
+			# with it).
 			worn[slot] = [String(ev.key), int(ev.get("plus", 0))]
 			if ev.has("set"):
 				st.set = int(ev.set)
@@ -1052,7 +1055,7 @@ static func _apply(st: Dictionary, ev: Dictionary) -> void:
 			if bool(ev.get("wear", false)):
 				if worn.has(slot):
 					st.prev[slot] = worn[slot]
-				# A found one comes at +0; one upgraded from the worn ★200 piece keeps its +.
+				# A found one comes at +0, and so does one upgraded from the worn ★200 piece.
 				worn[slot] = ["divine", int(ev.get("plus", 0))]
 			st.divine = _divine_count(st)
 		"set_piece":
@@ -1642,8 +1645,9 @@ static func _forge(sim: Sim, at: float, level: int, stars: int, credit := 1.0) -
 	# The tier upgrade (GearUpgrade) as the hero does it (Game.upgrade_gear): each star
 	# piece it wears one step up (★50 → ★100 → ★150 → ★200 → the divine piece) once it has
 	# the stars to wear the result, the step's jewels a try from what it gathered (the set's
-	# kept back), at GearUpgrade.chance of its +; a success keeps the +, a failed try only
-	# loses the jewels.
+	# kept back), at GearUpgrade.chance of its +; a success puts the new piece on at +0 (the
+	# + is not carried up) and leaves that slot for this trip, so the enhancing below raises
+	# it before its next step; a failed try only loses the jewels.
 	# (Its stars read at the trip itself, not the stretch's middle: no piece goes up before
 	# it may wear the result.)
 	var now := _step_of(at)
@@ -1674,10 +1678,11 @@ static func _forge(sim: Sim, at: float, level: int, stars: int, credit := 1.0) -
 					var sp := int(worn[slot][1])
 					at += 0.0001
 					if GearUpgrade.hits(GearUpgrade.chance(sp), rng.randf()):
-						var extra := {"key": SKY if key == "set" else HEAVEN, "plus": sp}
+						var extra := {"key": SKY if key == "set" else HEAVEN, "plus": 0}
 						if key == "set":
 							extra["set"] = maxi(0, int(sim.live.set) - 1)
 						_emit(sim, at, "tier_up", slot, int(sstep.from), int(sstep.to), "", extra)
+						break
 					else:
 						_emit(sim, at, "tier_fail", slot, int(sstep.from), int(sstep.from), "", {"key": key})
 					continue
@@ -1700,12 +1705,14 @@ static func _forge(sim: Sim, at: float, level: int, stars: int, credit := 1.0) -
 				at += 0.0001
 				var hit := GearUpgrade.hits(GearUpgrade.chance(p), rng.randf())
 				if divine and hit:
-					_emit(sim, at, "divine_piece", slot, int(sim.live.divine), 0, "", {"wear": true, "key": "divine", "plus": p, "up": true})
+					_emit(sim, at, "divine_piece", slot, int(sim.live.divine), 0, "", {"wear": true, "key": "divine", "plus": 0, "up": true})
 					sim.events[-1].to = int(sim.live.divine)
+					break
 				elif divine:
 					_emit(sim, at, "divine_fail", slot, p, p, SetBonus.titled(DivineGearData.item_name(cls, slot), DivineGearData.STARS), {"key": key})
 				elif hit:
-					_emit(sim, at, "tier_up", slot, int(step.from), int(step.to), "", {"key": "s%d" % int(step.to), "plus": p})
+					_emit(sim, at, "tier_up", slot, int(step.from), int(step.to), "", {"key": "s%d" % int(step.to), "plus": 0})
+					break
 				else:
 					_emit(sim, at, "tier_fail", slot, int(step.from), int(step.from), "", {"key": key})
 	# +1 for the lowest worn piece (the focus first), as long as the jewels last: first

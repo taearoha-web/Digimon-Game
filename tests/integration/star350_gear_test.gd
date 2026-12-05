@@ -3,8 +3,8 @@ extends Node3D
 ## of the blacksmith's upgrade (GearUpgrade.SET_STEPS): every class and slot, the stats
 ## between the 250★ set and ชุดเทวาลัย, the set bonus between theirs, the isle drops
 ## (normal < elite < boss, slower than the 250★ forge), the ★250 → ★350 and ★350 → ★500
-## upgrades (cost, chance, a fail keeps the piece, a success keeps uid / + / lock / where it
-## is), the wings the only ★500 piece still forged, the forge page, the save, the icons, the
+## upgrades (cost, chance, a fail keeps the piece, a success keeps uid / lock / where it
+## is, the new piece at +0), the wings the only ★500 piece still forged, the forge page, the save, the icons, the
 ## world players doing the same (tier_up / tier_fail with the isle / heaven keys) and the
 ## guild-war roster's full-set mark read off the gear they really wear.
 ##   godot --headless --path . res://tests/integration/star350_gear_test.tscn
@@ -205,7 +205,8 @@ func _upgrade_250() -> void:
 	check(spent, "the failed try spent the jewels and the eggs (%s -> %s)" % [str(c0), str(c1)])
 	r = Game.upgrade_gear(piece, chance - 0.001)
 	check(r == "ok" and Star350Gear.is_item(piece) and Star350Gear.item_class(piece) == "archer" and piece.slot == "helm", "a success makes the ★350 helm (%s)" % r)
-	check(String(piece.uid) == uid and int(piece.plus) == 7 and ItemData.is_locked(piece) and Game.profile.inv.has(piece), "uid, +7 and the lock kept, still in the bag")
+	check(String(piece.uid) == uid and int(piece.plus) == 0 and ItemData.is_locked(piece) and Game.profile.inv.has(piece), "uid and the lock kept, still in the bag, the +7 back to +0 (+%d)" % int(piece.plus))
+	check(is_equal_approx(GearUpgrade.chance(int(piece.plus)), GearUpgrade.BASE), "so its ★500 step starts again at 20%")
 	check(int(piece.rarity) == 4 and Game._valid_item(piece), "a mythic, valid ★350 piece")
 	# Worn: stays worn; the ring always at 20%; the gate at ★350.
 	var worn := SetGearData.item("archer", "ring")
@@ -245,7 +246,7 @@ func _upgrade_350() -> void:
 	_give(step, 1)
 	check(Game.upgrade_gear(piece, chance - 0.001, true) == "ok", "a success")
 	var now: Dictionary = Game.profile.equip.weapon
-	check(Star500Gear.is_item(now) and String(now.uid) == uid and int(now.plus) == 12 and Game._valid_item(now), "the worn ★500 weapon, uid and +12 kept")
+	check(Star500Gear.is_item(now) and String(now.uid) == uid and int(now.plus) == 0 and Game._valid_item(now), "the worn ★500 weapon, uid kept, the +12 back to +0 (+%d)" % int(now.plus))
 	check(Game.jewel_count("purple") == 0 and Game.jewel_count(Star500Gear.CORE) == 0, "each try paid 15 of each jewel and its cores")
 	check(not GearUpgrade.can_upgrade(now, "bard"), "★500 is the top")
 	Game.paragon()["level"] = 499
@@ -382,7 +383,7 @@ func _world() -> void:
 				if not ok and gated:
 					printerr("gate: %s %s at ★%d from %s" % [key, slot, stars, str(had)])
 				gated = gated and ok
-				kept = kept and st.worn[slot] == [key, int(had[1])]
+				kept = kept and st.worn[slot] == [key, 0] and int(ev.get("plus", -1)) == 0
 			elif String(ev.kind) == "tier_fail" and String(had[0]) in ["set", WorldGear.SKY]:
 				fails += 1
 				kept = kept and st.worn[slot] == had
@@ -402,7 +403,7 @@ func _world() -> void:
 	check(sky_worn > 0 and int(ups[WorldGear.SKY]) > 0, "world players wear ★350 pieces and take 250★ pieces up to them")
 	check(fails > 0, "and fail some tries")
 	check(gated, "only at ★350 (drops and the 250★ → ★350 rung) and ★500 (the ★350 → ★500 rung)")
-	check(kept, "a success keeps the +, a fail keeps the piece")
+	check(kept, "a success puts the new piece on at +0, a fail keeps the piece")
 	check(items_ok, "the ★350 piece a world player wears is a valid item of the set")
 	WorldGear.clear()
 

@@ -26,17 +26,23 @@ const FORGE_KINDS := ["enhance_ok", "enhance_fail", "set_piece", "set_fail", "di
 ## probe minute, quicker days), which the new world opens after; from the old opening the
 ## same code still reads within REL of it (+ 65.96 / mount 12.09 at work 150, set 2.70 on
 ## day 5, 5.90 on day 10).
+## Read again for the blacksmith's tier upgrade resetting the + (GearUpgrade.upgraded: the
+## new piece starts at +0; 5 Dec 2026): the mid-ladder + falls while upgraded pieces are
+## enhanced anew (work 1000: 71.43 → 63.92, work 2500: 73.40 → 56.78, day 5: 72.52 → 66.35,
+## day 10: 70.12 → 50.23) and the set pieces of day 10 come later (4.60 → 3.08: a divine
+## piece upgraded from ★200 starts at +0 and needs its +10 first); the early and late
+## readings did not move.
 const BY_WORK := {
 	150.0: [65.90, 0.0, 15.73, 0.61],
 	400.0: [68.52, 0.0, 18.65, 1.00],
-	1000.0: [71.43, 0.0, 20.85, 2.00],
-	2500.0: [73.40, 5.92, 21.22, 2.07],
-	6000.0: [75.00, 6.00, 21.29, 3.28],
+	1000.0: [63.92, 0.0, 20.83, 2.00],
+	2500.0: [56.78, 5.64, 21.16, 2.07],
+	6000.0: [74.90, 6.00, 21.26, 3.28],
 	12000.0: [74.96, 6.00, 21.29, 4.00],
 	25000.0: [75.00, 6.00, 21.30, 4.00],
 }
 ## The same for the first 60 hardcore roster players by real days: [+, set pieces].
-const BY_DAY := {1.0: [71.35, 0.0], 2.0: [71.87, 0.0], 5.0: [72.52, 0.0], 10.0: [70.12, 4.60], 20.0: [74.75, 6.00]}
+const BY_DAY := {1.0: [71.35, 0.0], 2.0: [71.87, 0.0], 5.0: [66.35, 0.0], 10.0: [50.23, 3.08], 20.0: [73.27, 6.00]}
 
 
 func check(ok: bool, message: String) -> void:

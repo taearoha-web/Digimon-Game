@@ -3420,7 +3420,7 @@ func gear_upgrade_problem(item: Variant, allow_worn := false) -> String:
 ## [param allow_worn]) one tier up (GearUpgrade): it costs its step's jewels whatever
 ## happens and succeeds at GearUpgrade.chance(its +). A failed try leaves the piece exactly
 ## as it was; a success turns it, where it is (a worn piece stays worn), into
-## GearUpgrade.upgraded: the next tier's piece (or ชุดประจำอาชีพ) with its uid, + and lock.
+## GearUpgrade.upgraded: the next tier's piece (or ชุดประจำอาชีพ) with its uid and lock, at +0.
 ## [param roll] (0-1) replaces the random roll (tests); below 0 rolls Game.rng. Returns
 ## "ok", "fail" or why not (Thai).
 func upgrade_gear(item: Dictionary, roll := -1.0, allow_worn := false) -> String:

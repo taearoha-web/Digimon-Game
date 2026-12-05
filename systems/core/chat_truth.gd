@@ -46,7 +46,7 @@ static func rules() -> Dictionary:
 		if z.has("boss"):
 			levels[int(z.boss.get("level", 0))] = true
 	var stars := {}
-	for v in [SkyIsleData.ENTRY_STAR, DrownedAbyssData.ENTRY_STAR, JobData.GOD_STARS, SetGearData.STARS, StarWingData.REQUIRED_STARS, ItemData.FEATHER_STARS, EndgameFields.ENTRY_STAR, Game.PARAGON_MAX]:
+	for v in [SkyIsleData.ENTRY_STAR, DrownedAbyssData.ENTRY_STAR, JobData.GOD_STARS, SetGearData.STARS, StarWingData.REQUIRED_STARS, ItemData.FEATHER_STARS, EndgameFields.ENTRY_STAR, Game.PARAGON_MAX, Star350Gear.STARS, Star500Gear.STARS]:
 		stars[int(v)] = true
 	for zid in ZoneData.ZONES:
 		if int(ZoneData.ZONES[zid].get("star", 0)) > 0:

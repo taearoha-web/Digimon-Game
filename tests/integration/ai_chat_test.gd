@@ -211,7 +211,7 @@ func _ready() -> void:
 	check(String(ask.call("ดาวคืออะไร", hunter).reply).contains("★") and String(ask.call("ปาร์ตี้ทำยังไง", hunter).reply).contains("ตามมา"), "stars and parties are explained")
 	check(String(ask.call("ทำยังไงดี", hunter).reply) == ChatBrain.HELP_ANY, "a how without a topic lists them")
 	for text in ChatBrain.HELP_TOPICS.map(func(e): return ChatBrain.help_text(String(e[0]))):
-		check(String(text).length() <= 150, "an explanation fits the bubble (%d)" % String(text).length())
+		check(String(text).length() <= 150, "an explanation fits the bubble (%d: %s)" % [String(text).length(), text])
 	check(String(ask.call("อยู่ไหน", hunter).reply).contains("ป่าเงาม่วง"), "where are you names the place")
 	check(String(ask.call("ตอนนี้อยู่ที่ไหน", seller).reply).contains("ร้าน"), "a keeper is at its stall")
 	check(String(ask.call("มาหาหน่อย", hunter).reply).contains("ป่าเงาม่วง") and String(ask.call("มาหาหน่อย", hunter).action) == "none", "come here: meet where it really is (no promise to come)")
