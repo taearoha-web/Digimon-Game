@@ -90,10 +90,15 @@ func _ready() -> void:
 			damaged.level = 200
 			check(not Game._valid_item(damaged), "import cannot bypass collection gate")
 		check(StarProgression.has_full_set(Game.profile, String(cls)), "four uploaded pieces activate class bonus")
-		var uploaded_boots: Dictionary = Game.profile.equip.boots
-		Game.profile.equip.boots = StarProgression.item(cls, 200, "boots", rng)
+		# Three divine pieces and three ★200 Eclipse pieces: two sets of three, neither at four
+		# (SetBonus counts each set id on its own).
+		var uploaded := {}
+		for swap in ["boots", "ring", "amulet"]:
+			uploaded[swap] = Game.profile.equip[swap]
+			Game.profile.equip[swap] = StarProgression.item(cls, 200, swap, rng)
 		check(not StarProgression.has_full_set(Game.profile, String(cls)), "mixing crafted set does not complete new collection")
-		Game.profile.equip.boots = uploaded_boots
+		for swap in uploaded:
+			Game.profile.equip[swap] = uploaded[swap]
 		Game.profile.equip.weapon.plus = 7
 		Game.profile.inv.append(ItemData.wings(rng, String(cls), 3))
 		Game.profile.inv.append(StarWingData.item(String(cls), rng, 3))

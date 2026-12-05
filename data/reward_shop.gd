@@ -64,14 +64,14 @@ const COSTUMES := {
 	"shadow": {"name": "ชุดเงาอสูร", "cloth": Color("4a1c5e"), "sheen": 0.4, "glow": Color(0.3, 0.05, 0.4), "desc": "หางปีศาจปลายโพดำเรืองแสง · เขาโค้งใหญ่ · ควันม่วงลอยวนที่เท้า", "lc": 600, "ep": 200},
 	"celestial": {"name": "ชุดเทวดาแสงดาว", "cloth": Color("f2f0ff"), "sheen": 0.6, "glow": Color(0.3, 0.3, 0.45), "desc": "ปีกขนนกสีขาว · ผ้าคลุมไหล่ประกายดาว · วงรัศมีเรืองแสง · ดาวระยิบรอบตัว", "lc": 900, "ep": 300},
 	# เกาะลอยฟ้าเทพมังกร only (SkyIsleLoot.COSTUME): not sold for coins. `fragments`: how
-	# many ชิ้นส่วนชุดเทพมังกร (SkyIsleLoot.FRAGMENT) the exchange takes, here or from the bag.
+	# many ชิ้นส่วนชุดคอสตูมมังกรหยก (SkyIsleLoot.FRAGMENT) the exchange takes, here or from the bag.
 	# The Loy Krathong festival's costume (LoyKrathong.COSTUME): `frag_id` names the piece the
 	# exchange takes (else SkyIsleLoot.FRAGMENT); `festival` keeps it to the festival's days.
 	"loykrathong": {"name": "ชุดลอยกระทง", "cloth": Color("d6365a"), "sheen": 0.6, "glow": Color(0.3, 0.16, 0.02), "desc": "สไบทองปักลายกนกพาดไหล่ · มงกุฎดอกบัวทองยอดชฎา · เข็มขัดทองหัวพลอยกับชายผ้าห้อยหน้า · กำไลต้นแขนทอง · ดวงไฟกระทงน้อยลอยวนรอบตัว · แลกด้วยชิ้นส่วนหรือแต้มลอยกระทงช่วงเทศกาลเท่านั้น", "lc": 0, "ep": 0, "fragments": 30, "frag_id": "lk_piece", "festival": "loyk"},
 	# The Christmas and New Year festival's costume (Christmas.COSTUME): pieces from the gift
 	# boxes, exchanged only while the festival runs (or the rare box that holds it whole).
 	"santa": {"name": "ชุดซานต้า", "cloth": Color("d8202f"), "sheen": 0.35, "glow": Color(0.22, 0.04, 0.04), "desc": "หมวกซานต้าขนปุยปลายพู่ห้อย · ปกขนเฟอร์ขาวกับกระดุมทอง · เข็มขัดดำหัวทองกับชายเสื้อขนเฟอร์ · ข้อมือขนปุย · เกล็ดหิมะโปรยรอบตัว · แลกด้วยชิ้นส่วนชุดซานต้า 30 ชิ้นช่วงเทศกาลคริสต์มาสและปีใหม่ หรือลุ้นจากกล่องของขวัญ", "lc": 0, "ep": 0, "fragments": 30, "frag_id": "xm_piece", "festival": "xmas"},
-	"dragon_god": {"name": "ชุดเทพมังกร", "cloth": Color("1f9c86"), "sheen": 0.65, "glow": Color(0.05, 0.3, 0.22), "desc": "เขามังกรทองและหงอนหยก · หางมังกรเกล็ดหยกยาวส่ายไปมา · ผ้าคลุมไหล่เกล็ดมังกรเข็มกลัดทอง · มังกรวิญญาณตัวน้อยบินวนรอบตัว · แลกด้วยชิ้นส่วนจากเกาะลอยฟ้าเทพมังกรเท่านั้น", "lc": 0, "ep": 0, "fragments": 50},
+	"dragon_god": {"name": "ชุดคอสตูมมังกรหยก", "cloth": Color("1f9c86"), "sheen": 0.65, "glow": Color(0.05, 0.3, 0.22), "desc": "เขามังกรทองและหงอนหยก · หางมังกรเกล็ดหยกยาวส่ายไปมา · ผ้าคลุมไหล่เกล็ดมังกรเข็มกลัดทอง · มังกรวิญญาณตัวน้อยบินวนรอบตัว · แลกด้วยชิ้นส่วนจากเกาะลอยฟ้าเทพมังกรเท่านั้น", "lc": 0, "ep": 0, "fragments": 50},
 	# หนึ่งในใต้หล้า's crown (MazeCrown.COSTUME_ID): never sold nor exchanged (`crown`), won by
 	# the week's champion of เขาวงกตหนึ่งในใต้หล้า, an item that ends (`expires`) with the crown.
 	"maze_sovereign": {"name": "เทพราชันหนึ่งในใต้หล้า", "cloth": Color("2a2133"), "sheen": 0.8, "glow": Color(0.36, 0.22, 0.03), "desc": "มงกุฎจักรพรรดิทองยอดเปลวสุริยะประดับหยกจักรพรรดิ · รัศมีสุริยะเรืองรองหลังศีรษะ · ผ้าคลุมยาวสีนิลปักลายมังกรทองพลิ้วไหว คอตั้งทอง · เกราะไหล่หัวมังกรทอง · เข็มขัดหยกกับชายผ้าหน้าและพู่หยกห้อยข้าง · มังกรทองบินวนรอบตัว · รางวัลผู้ครองหนึ่งในใต้หล้าประจำสัปดาห์ (มีอายุถึงสิ้นสัปดาห์ถัดไป)", "lc": 0, "ep": 0, "crown": true, "disc": Color("8a1830")},

@@ -311,7 +311,7 @@ func _jewellery() -> void:
 	var amulet := _star(&"gunslinger", "amulet", 0, 150)
 	Game.profile.inv.append(amulet)
 	_give(1, 150)
-	check(Game.upgrade_gear(amulet, 0.0) == "ok" and int(amulet.star_tier) == 200 and String(amulet.slot) == "amulet" and String(amulet.set) == "", "a ★150 amulet becomes the ★200 Eclipse amulet")
+	check(Game.upgrade_gear(amulet, 0.0) == "ok" and int(amulet.star_tier) == 200 and String(amulet.slot) == "amulet" and String(amulet.set) == StarGearData.set_id("gunslinger", 200) and SetBonus.set_of(amulet) == StarGearData.set_id("gunslinger", 200), "a ★150 amulet becomes the ★200 Eclipse amulet, in its set")
 
 
 ## The 250★ set's ring / amulet: the Lotus Scales or the divine ring / amulet instead.
@@ -342,9 +342,9 @@ func _set_ring() -> void:
 
 func _texts() -> void:
 	var eclipse := _star(&"mage", "weapon")
-	check(ItemData.detail_lines(eclipse).any(func(l): return String(l).contains("อัปเกรดเป็น" + DivineGearData.item_name("mage", "weapon"))), "an Eclipse piece's detail tells of the upgrade")
+	check(ItemData.detail_lines(eclipse).any(func(l): return String(l).contains("อัปเกรดเป็น★200 " + DivineGearData.item_name("mage", "weapon"))), "an Eclipse piece's detail tells of the upgrade")
 	var low := _star(&"mage", "ring", 0, 50)
-	check(ItemData.detail_lines(low).any(func(l): return String(l).contains("อัปเกรดเป็น" + StarGearData.item_name("ring", "mage", 100)) and String(l).contains("เพชรม่วง 4") and String(l).contains("ทุกครั้ง")), "a ★50 ring's detail names the ★100 ring, 4 jewels and the fixed 20%%")
+	check(ItemData.detail_lines(low).any(func(l): return String(l).contains("อัปเกรดเป็น★100 " + StarGearData.item_name("ring", "mage", 100)) and String(l).contains("เพชรม่วง 4") and String(l).contains("ทุกครั้ง")), "a ★50 ring's detail names the ★100 ring, 4 jewels and the fixed 20%%")
 	var divine := DivineGearData.item(&"mage", "weapon", _rng)
 	check(ItemData.detail_lines(divine).any(func(l): return String(l).contains("อัปเกรดจากชุดดาวสุริยคราส")), "a divine piece's detail names both ways to get it")
 	check(ItemData.detail_lines(DivineGearData.item(&"mage", "amulet", _rng)).any(func(l): return String(l).contains("แทนเกล็ดบัวดารา")), "a divine amulet's detail tells it can stand in for the scales")
@@ -490,5 +490,5 @@ func _world_players() -> void:
 		var g := WorldGear.gear(i, t)
 		for slot in ["ring", "amulet"]:
 			if String(g[slot].key) == "divine":
-				g_ok = g_ok and String(g[slot].name) == DivineGearData.item_name(String(WorldPlayers.entry(i)["class"]), slot)
+				g_ok = g_ok and String(g[slot].name) == "★200 " + DivineGearData.item_name(String(WorldPlayers.entry(i)["class"]), slot)
 	check(g_ok, "a world player's divine ring / amulet reads back with its name")

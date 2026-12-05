@@ -118,7 +118,9 @@ static func item(cls: StringName, stars: int, slot: String, rng: RandomNumberGen
 		result["price"] = int(float(result.get("price",0)) * 1.2)
 	result.merge({"star_tier":stars,"star_class":String(cls),"star_set":StarGearData.set_id(String(cls),stars),
 		"level":100+stars,"name":StarGearData.item_name(slot,String(cls),stars),"class":String(cls)},true)
-	result["set"] = StarGearData.set_id(String(cls),stars) if slot in ["weapon","armor","helm","boots"] else ""
+	# All six pieces are in the set (rings and amulets saved before they joined it count
+	# too: SetBonus.set_of reads the tier and class, not this field).
+	result["set"] = StarGearData.set_id(String(cls),stars)
 	result["look"]=StarGearData.look_of(result)
 	return result
 
@@ -156,12 +158,7 @@ static func set_bonus_text(cls: String) -> String:
 		"muaythai":"4 ชิ้น: ตีแล้วฟื้นเลือดเพิ่ม 2% ของดาเมจ",
 		"gunslinger":"4 ชิ้น: ยิงธรรมดาบรรจุกระสุนรูนเข้าลูกโม่ครั้งละ 2 นัด"}.get(cls,"")
 
+## Whether [param profile] wears four pieces of one of [param cls]'s ★50-★500 class sets
+## (any of the six slots): the class's own 4-piece line above (SetBonus.has_class_line).
 static func has_full_set(profile: Dictionary, cls: String) -> bool:
-	var counts := {}
-	for slot in ["weapon","armor","helm","boots"]:
-		var piece: Variant=profile.get("equip",{}).get(slot)
-		if not piece is Dictionary: continue
-		if int(piece.get("star_tier",0))>0 and String(piece.get("star_class",""))==cls:
-			var id:=String(piece.get("set",""))
-			counts[id]=int(counts.get(id,0))+1
-	return counts.values().has(4)
+	return SetBonus.has_class_line(profile, cls)

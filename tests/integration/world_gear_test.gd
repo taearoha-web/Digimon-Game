@@ -252,7 +252,10 @@ func _fighters() -> void:
 		grows += 1 if later > float(f.power) else 0
 		# The fighter wears exactly WorldGear's pieces.
 		var g := WorldGear.gear(i, t)
-		check(String(sheet.equip.weapon.name) == String(g.weapon.name) and int(sheet.equip.weapon.get("plus", 0)) == int(g.weapon.plus), "%s fights with its own weapon" % WorldPlayers.entry(i).name)
+		# (gear() names a piece as the bag does, at +0: ItemData.name_of, a set piece's ★ first.)
+		var bare_weapon: Dictionary = sheet.equip.weapon.duplicate()
+		bare_weapon["plus"] = 0
+		check(ItemData.name_of(bare_weapon) == String(g.weapon.name) and int(sheet.equip.weapon.get("plus", 0)) == int(g.weapon.plus), "%s fights with its own weapon" % WorldPlayers.entry(i).name)
 	check(stronger, "the forge's + makes the fighter stronger")
 	check(grows == count, "fighters grow stronger with their gear and play (%d / %d)" % [grows, count])
 
@@ -265,7 +268,9 @@ func _views() -> void:
 	var g := WorldGear.gear(i, t)
 	var m := WorldPlayers.member(i, t)
 	check(WorldPlayers.gear_signature(m) == WorldGear.signature_at_work(i, WorldPlayers.work_at(i, t)), "the member sheet wears the gear of its moment")
-	check(String(WorldPlayers.equip(m).weapon.name) == String(g.weapon.name), "equip and gear agree")
+	var eq_weapon: Dictionary = WorldPlayers.equip(m).weapon.duplicate()
+	eq_weapon["plus"] = 0
+	check(ItemData.name_of(eq_weapon) == String(g.weapon.name), "equip and gear agree")
 	var text := PlayerCard.gear_lines(i, t)
 	check(text.contains(String(g.weapon.name)) and (int(g.weapon.plus) == 0 or text.contains("+%d" % int(g.weapon.plus))), "the player card shows its real weapon (%s)" % text)
 	if not (g.mount as Dictionary).is_empty():

@@ -153,7 +153,7 @@ static func _krathong_card(k: int, at_pier: bool, refresh: Callable, close: Call
 	var r := LoyKrathong.rewards(k, WeeklyCollect.hero_tier(), String(Game.class_id()) if Game.has_profile else "warrior")
 	var gives := LoyKrathong.reward_text(r)
 	if k == LoyKrathong.KRATHONGS.size() - 1:
-		gives += " · ลุ้นของแรร์: ไข่มังกรฟ้าเทพ 1% · ชุดลอยกระทง 1% · ชิ้นส่วนชุดเทพมังกร ×3 10% · ชิ้นส่วนชุดลอยกระทง ×1-3"
+		gives += " · ลุ้นของแรร์: ไข่มังกรฟ้าเทพ 1% · ชุดลอยกระทง 1% · ชิ้นส่วนชุดคอสตูมมังกรหยก ×3 10% · ชิ้นส่วนชุดลอยกระทง ×1-3"
 	var gl := UIUtil.label("ลอยแล้วได้: %s" % gives, &"SmallLabel")
 	gl.name = "LoykGives_%d" % k
 	gl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART

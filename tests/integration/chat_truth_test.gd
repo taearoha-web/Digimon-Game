@@ -83,7 +83,26 @@ func _ready() -> void:
 	get_tree().quit(1 if failures > 0 else 0)
 
 
+## The names of every ★50-★500 class set piece as the game shows them, by their ★
+## ({stars: [names]}: ItemData.name_of puts the tier first).
+var _titled := {}
+
+
 func _setup() -> void:
+	var pieces: Array[Dictionary] = []
+	pieces.append_array(StarGearData.catalogue())
+	pieces.append_array(SetGearData.catalogue())
+	pieces.append_array(Star500Gear.catalogue())
+	for cls in DivineGearData.THEMES:
+		for slot in DivineGearData.SLOTS:
+			pieces.append({"kind": "equip", "slot": slot, "collection": DivineGearData.COLLECTION, "star_tier": DivineGearData.STARS, "star_class": cls, "class": cls,
+				"base": StarGearData.WEAPON_KIND.get(cls, "sword") if slot == "weapon" else slot, "name": DivineGearData.item_name(String(cls), slot)})
+	for piece in pieces:
+		var stars := SetBonus.name_stars(piece)
+		if stars > 0:
+			var list: Array = _titled.get(stars, [])
+			list.append(ItemData.name_of(piece))
+			_titled[stars] = list
 	for key in {"lv": "Lv\\.(\\d+)( ★(\\d+))?", "star": "★(\\d+)", "plus": "\\+(\\d+)", "slot_plus": "(อาวุธ|เกราะ|หมวก|รองเท้า) \\+(\\d+)",
 			"nth": "ชิ้นที่ (\\d+)", "pieces": "(ครบ |จาก )?(\\d+) ชิ้น", "mountlv": "เลเวล (\\d+)", "left": "อีก (\\d+) ดาว",
 			"fails": "พลาด (\\d+) รอบ", "party": "ตี้(?:เรา)? (\\d+) คน", "room": "อีก (\\d+) คน", "respawn": "ราว (\\d+) นาที",
@@ -293,6 +312,10 @@ func _verify(text: String, people: Array, t: float, ctx: Dictionary) -> void:
 	var plain := (_rx.lv as RegEx).sub(text, "", true)
 	for m in (_rx.star as RegEx).search_all(plain):
 		var st := int(m.get_string(1))
+		# A class set piece's name starts with its tier (ItemData.name_of: "★150 แหวน...").
+		var at := m.get_start()
+		if (_titled.get(st, []) as Array).any(func(n): return plain.substr(at).begins_with(String(n))):
+			continue
 		check(st in [SkyIsleData.ENTRY_STAR, DrownedAbyssData.ENTRY_STAR, JobData.GOD_STARS, SetGearData.STARS, StarWingData.REQUIRED_STARS, ItemData.FEATHER_STARS] or facts.any(func(f): return int(f.stars) == st), "★%d is a rule's or the speaker's (%s)" % [st, tag])
 	for m in (_rx.left as RegEx).search_all(text):
 		check(int(m.get_string(1)) == maxi(1, JobData.GOD_STARS - int(me.stars)), "the stars it lacks are real (%s)" % tag)
@@ -346,10 +369,10 @@ func _verify(text: String, people: Array, t: float, ctx: Dictionary) -> void:
 			var id: StringName = z[1]
 			check(id == SkyIsleData.ID or id == DrownedAbyssData.ID or id == DivineRegionData.ID or facts.any(func(f): return (f.fields as Dictionary).has(id)), "%s is the speaker's field (%s)" % [z[0], tag])
 			rest = rest.replace(String(z[0]), "#")
-	# The Dragon God's name is also part of his gear's names (อาวุธเทพมังกร, ปีกเทพมังกร,
-	# ชุดเทพมังกร) and of the isle's goods a ★300 stall sells (กล่องสมบัติเทพมังกร):
-	# those are items, not a claim about the boss.
-	for item_word in ["อาวุธเทพมังกร", "ปีกเทพมังกร", "ชุดเทพมังกร", "ผ้าคลุมจักรพรรดิเทพมังกร", String(ItemData.JEWELS[SkyIsleLoot.CHEST].name)]:
+	# The Dragon God's name is also part of his gear's names (อาวุธเทพมังกร, ปีกเทพมังกร)
+	# and of the isle's goods a ★300 stall sells (กล่องสมบัติเทพมังกร): those are items, not
+	# a claim about the boss. (The isle's costume is ชุดคอสตูมมังกรหยก: no เทพมังกร in it.)
+	for item_word in ["อาวุธเทพมังกร", "ปีกเทพมังกร", "ผ้าคลุมจักรพรรดิเทพมังกร", String(ItemData.JEWELS[SkyIsleLoot.CHEST].name)]:
 		rest = rest.replace(item_word, "#")
 	# The pieces the world players really drop there by their own names (WorldGear:
 	# มีดคู่เทพมังกรโลหิต, คทาเทพมังกรอรุณ ...).

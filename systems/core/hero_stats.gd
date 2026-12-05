@@ -134,8 +134,10 @@ static func gear_bonus(profile: Dictionary) -> Dictionary:
 			var into := offence_key(item_stats, String(key), magic)
 			if into != "":
 				total[into] = total.get(into, 0.0) + float(item_stats[key]) * (boost if key != "crit" else (1.0 + 0.04 * float(item.get("plus", 0))) * GEAR_CRIT_SCALE)
+		# The ordinary Lv.1-100 sets' flat 2/3/4 piece bonus; a ★50-★500 class set piece
+		# counts in its own set's bonus instead (SetBonus, applied by compute).
 		var set_id := str(item.get("set", ""))
-		if set_id != "":
+		if set_id != "" and SetBonus.set_of(item) == "":
 			sets[set_id] = int(sets.get(set_id, 0)) + 1
 			sets["%s_level" % set_id] = int(item.get("level", 1))
 	for set_id in sets:
@@ -155,14 +157,15 @@ static func gear_bonus(profile: Dictionary) -> Dictionary:
 	total["hp"] = int(total.hp)
 	total["mp"] = int(total.mp)
 	total["matk"] = int(total.matk)
-	# The 250-star class set (SetGearData.BONUS): pieces of the hero's own class.
+	# Pieces of the hero's own 250-star class set worn (SetGearData.worn_count).
 	total["set_gear"] = SetGearData.worn_count(profile["equip"], String(profile.get("class", "")))
 	return total
 
 
-## The 2/4/6 piece bonus of the hero's 250-star class set: {hp, atk, def, crit, crit_dmg} shares.
+## The 2/4/6(/7) piece bonus of the hero's own ★50-★500 class sets (SetBonus.bonus):
+## {hp, atk, def, crit, crit_dmg, lifesteal} shares.
 static func set_gear_bonus(profile: Dictionary) -> Dictionary:
-	return SetGearData.bonus(SetGearData.worn_count(profile.get("equip", {}), String(profile.get("class", ""))))
+	return SetBonus.bonus(profile)
 
 
 ## Sum of the always-on passive skills (rank 1 once unlocked, up to 5 stars).
@@ -180,12 +183,14 @@ static func passive_bonus(profile: Dictionary) -> Dictionary:
 	return total
 
 
-## How many pieces of each set are worn: { set_id: count }.
+## How many pieces of each set are worn: { set_id: count }: the ordinary sets by their
+## stored id, the ★50-★500 class sets as SetBonus counts them (rings and amulets too).
 static func set_counts(profile: Dictionary) -> Dictionary:
-	var counts := {}
+	var counts := SetBonus.counts(profile["equip"])
 	for slot in profile["equip"]:
-		var set_id := str(profile["equip"][slot].get("set", ""))
-		if set_id != "":
+		var item: Dictionary = profile["equip"][slot]
+		var set_id := str(item.get("set", ""))
+		if set_id != "" and SetBonus.set_of(item) == "":
 			counts[set_id] = int(counts.get(set_id, 0)) + 1
 	return counts
 
@@ -250,7 +255,8 @@ static func compute(profile: Dictionary, buffs := {}) -> Dictionary:
 	# The whole outfit enhanced (armour, helm and boots all at +10 or more): DEF and max HP.
 	var outfit := outfit_bonus(profile.get("equip", {}) as Dictionary)
 	def *= 1.0 + outfit
-	var set_bonus := SetGearData.bonus(int(gear.get("set_gear", 0)))
+	# The ★50-★500 class sets' 2/4/6(/7) piece bonus (SetBonus: one table for every tier).
+	var set_bonus := SetBonus.bonus(profile)
 	atk *= 1.0 + float(set_bonus.get("atk", 0.0))
 	def *= 1.0 + float(set_bonus.get("def", 0.0))
 	# The Legendary Guild Wings' aura (LegendWings.AURA): the wearer's every stat; the party
@@ -262,7 +268,7 @@ static func compute(profile: Dictionary, buffs := {}) -> Dictionary:
 		"legend_aura": aura > 1.0,
 		"set_gear": int(gear.get("set_gear", 0)),
 		"crit_dmg": float(set_bonus.get("crit_dmg", 0.0)) + float(spec.get("cdmg", 0.0)),
-		"lifesteal": float(spec.get("leech", 0.0)),
+		"lifesteal": float(spec.get("leech", 0.0)) + float(set_bonus.get("lifesteal", 0.0)),
 		"cdr": float(spec.get("cdr", 0.0)),
 		"pierce": float(spec.get("pierce", 0.0)),
 		"guard": float(spec.get("guard", 0.0)),
@@ -278,9 +284,10 @@ static func compute(profile: Dictionary, buffs := {}) -> Dictionary:
 		"dodge": clampf(attrs.dex * 0.0012 + float(passive.dodge) + float(buffs.get("dodge",0.0)) + float(ext.get("dodge", 0.0)), 0.0, MAX_DODGE),
 		"haste": clampf(MAX_HASTE * float(attrs.dex) / (float(attrs.dex) + HASTE_HALF_DEX) + float(ext.get("haste", 0.0)), 0.0, MAX_HASTE),
 	}
-	# The Dragon God weapon's own line for the class (DragonGearData.SIGNATURE), then the
-	# ★500 set's 2/4/6/7 piece bonus (Star500Gear.BONUS).
-	return Star500Gear.apply_bonus(DragonGearData.apply_signature(out, profile), profile)
+	# Pieces of the hero's own ★500 set worn (its bonus is in set_bonus above).
+	out["star500"] = Star500Gear.worn_count(profile.get("equip", {}), String(profile.get("class", "")))
+	# The Dragon God weapon's own line for the class (DragonGearData.SIGNATURE).
+	return DragonGearData.apply_signature(out, profile)
 
 
 ## Stat shares of the profile's active mount at its level (MountData.bonus; {} with none).

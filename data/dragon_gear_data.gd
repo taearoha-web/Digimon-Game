@@ -251,8 +251,8 @@ static func detail_lines(item: Dictionary) -> Array[String]:
 	return [
 		"อาวุธ%s · ดรอปเฉพาะที่%s · สวมใส่ได้ที่ ดาว %d" % [TAG, FIELD, STARS],
 		signature_text(cls) + " (ติดตัวอาวุธ ไม่ต้องตีบวก)",
-		"นับเป็นอาวุธของ%s: ใส่แทนแล้วโบนัสเซตไม่หาย" % SetGearData.set_label(cls),
-		"โบนัสเซต: " + SetGearData.bonus_text(),
+		# (The set bonus lines follow: SetBonus.detail_lines counts this weapon in the set.)
+		"นับเป็นอาวุธของ★%d %s: ใส่แทนแล้วโบนัสเซตไม่หาย" % [SetGearData.STARS, SetGearData.set_label(cls)],
 	]
 
 

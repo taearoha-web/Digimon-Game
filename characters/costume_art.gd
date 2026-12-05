@@ -995,7 +995,7 @@ static func _midnight(b: Dictionary, part: String, winged: bool) -> void:
 			_flat(b, "glow", _star(0.018, 0.007, 4), Transform3D(Basis.IDENTITY, Vector3(0.105, 0.575, 0.128)), 0.005, Color.WHITE, MOON)
 
 
-# --- Dragon god (ชุดเทพมังกร, เกาะลอยฟ้าเทพมังกร) ----------------------------------------------
+# --- Dragon god (ชุดคอสตูมมังกรหยก, เกาะลอยฟ้าเทพมังกร) ----------------------------------------------
 
 const JADE := Color("1fae8f")
 const JADE_DEEP := Color("0c5f58")

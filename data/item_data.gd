@@ -147,9 +147,9 @@ const JEWELS := {
 	# exchanged at the tomb keeper for dungeon-only gear.
 	"dragon_scale": {"name": "เกล็ดมังกรโบราณ", "color": Color("5cf28a"), "price": 40000},
 	# เกาะลอยฟ้าเทพมังกร only (SkyIsleLoot): the treasure chest (opened from the bag), the
-	# costume fragment (50 make ชุดเทพมังกร) and the egg of the mount มังกรฟ้าเทพ.
+	# costume fragment (50 make ชุดคอสตูมมังกรหยก) and the egg of the mount มังกรฟ้าเทพ.
 	"dragon_chest": {"name": "กล่องสมบัติเทพมังกร", "color": Color("ffc93c"), "price": 20000},
-	"dragon_fragment": {"name": "ชิ้นส่วนชุดเทพมังกร", "color": Color("4fe0b0"), "price": 60000},
+	"dragon_fragment": {"name": "ชิ้นส่วนชุดคอสตูมมังกรหยก", "color": Color("4fe0b0"), "price": 60000},
 	"sky_dragon_egg": {"name": "ไข่มังกรฟ้าเทพ", "color": Color("9af0e0"), "price": 300000},
 	# The weekly rare collection (WeeklyCollect): wk<theme>_<rank>, eight themes of five
 	# pieces from common (0) to legendary (4), coloured by rank (WeeklyCollect.RANK_COLORS / PRICES).
@@ -357,6 +357,8 @@ static func set_id_for(slot: String, rarity: int, tier: int) -> String:
 
 
 static func set_label(set_id: String) -> String:
+	if set_id.begins_with("heaven_"):
+		return Star500Gear.set_label(set_id.get_slice("_", 1))
 	if set_id.begins_with("setgear_"):
 		return SetGearData.set_label(set_id.get_slice("_", 1))
 	if set_id.begins_with("divine_"):
@@ -573,6 +575,9 @@ static func name_of(item: Dictionary) -> String:
 	elif String(item.get("base", "")) == "wraps" and label.begins_with("นวม"):
 		var head := label.get_slice(" ", 0)
 		label = String(RENAMED_WRAPS.get(head, "สนับมือ" + head.trim_prefix("นวม"))) + label.substr(head.length())
+	# A ★50-★500 class set piece reads with its tier first ("★200 ดาบจักรพรรดิคราส"), saved
+	# pieces too: SetBonus.name_stars works it out from what the piece is.
+	label = SetBonus.titled(label, SetBonus.name_stars(item))
 	return ("+%d " % plus if plus > 0 else "") + label
 
 
@@ -682,7 +687,6 @@ static func detail_lines(item: Dictionary) -> Array[String]:
 		lines.append_array(Star500Gear.detail_lines(item))
 	if SetGearData.is_item(item):
 		lines.append("%s · อุปกรณ์ 250 ดาว (ผสมที่ช่างตีเหล็ก)" % SetGearData.set_label(SetGearData.item_class(item)))
-		lines.append("โบนัสเซต: " + SetGearData.bonus_text())
 	if StarGearData.is_star(item):
 		lines.append("อุปกรณ์แห่งดวงดาว %d" % int(item.star_tier))
 		if DivineGearData.is_item(item):
@@ -695,8 +699,9 @@ static func detail_lines(item: Dictionary) -> Array[String]:
 		elif GearUpgrade.can_upgrade(item, String(item.get("star_class", ""))):
 			# An own-class star piece: the blacksmith's tier upgrade (GearUpgrade, Game.upgrade_gear).
 			var after := GearUpgrade.preview(item)
-			lines.append("อัปเกรดเป็น%s ได้ที่ช่างตีเหล็ก: ครั้งละ %s · %s%s" % [String(after.get("name", "")), GearUpgrade.cost_text(GearUpgrade.cost_of(item)), GearUpgrade.odds_text(item), " (+ ที่ตีไว้ยังอยู่)" if EnhanceFx.can_enhance(item) else ""])
-		if String(item.get("set", "")).begins_with("star_") or DivineGearData.is_item(item): lines.append(StarProgression.set_bonus_text(String(item.star_class)))
+			lines.append("อัปเกรดเป็น%s ได้ที่ช่างตีเหล็ก: ครั้งละ %s · %s%s" % [SetBonus.titled(String(after.get("name", "")), SetBonus.name_stars(after)), GearUpgrade.cost_text(GearUpgrade.cost_of(item)), GearUpgrade.odds_text(item), " (+ ที่ตีไว้ยังอยู่)" if EnhanceFx.can_enhance(item) else ""])
+	# The ★50-★500 class set's bonus: every step, and how many of it the hero wears.
+	lines.append_array(SetBonus.detail_lines(item))
 	var plus := int(item.get("plus", 0))
 	if plus > 0:
 		var slot := String(item.get("slot", ""))
@@ -708,6 +713,6 @@ static func detail_lines(item: Dictionary) -> Array[String]:
 		lines.append("ตีบวก +%d (ค่าพลังเพิ่ม %d%%) · %s" % [plus, int(round(plus * HeroStats.PLUS_BONUS * 100.0)), look])
 	if String(item.get("slot", "")) in HeroStats.OUTFIT_SLOTS:
 		lines.append("ชุดครบ เกราะ+หมวก+รองเท้า: +10 ป้องกัน/HP +10% · +11 15% · +12 20% · +13 25% · +14 30% · +15 50% (นับจาก + ต่ำสุดของ 3 ชิ้น)")
-	if str(item.get("set", "")) != "":
+	if str(item.get("set", "")) != "" and SetBonus.set_of(item) == "":
 		lines.append("เซ็ต: %s (ใส่ 2/3/4 ชิ้นได้โบนัส)" % set_label(item.set))
 	return lines

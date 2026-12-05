@@ -2346,7 +2346,7 @@ func _sky_isle_loot(mob: Mob, from: Vector3) -> void:
 				SkyIsleLoot.CHEST:
 					Game.say("%sตกแล้ว! เปิดได้จากกระเป๋า" % ItemData.name_of(item), &"quest")
 				SkyIsleLoot.FRAGMENT:
-					Game.say("%sตกแล้ว! สะสมครบ %d ชิ้นแลกชุดเทพมังกร (มี %d + ที่เพิ่งตก)" % [ItemData.name_of(item), SkyIsleLoot.COSTUME_FRAGMENTS, SkyIsleLoot.fragments()], &"quest")
+					Game.say("%sตกแล้ว! สะสมครบ %d ชิ้นแลกชุดคอสตูมมังกรหยก (มี %d + ที่เพิ่งตก)" % [ItemData.name_of(item), SkyIsleLoot.COSTUME_FRAGMENTS, SkyIsleLoot.fragments()], &"quest")
 				EndgameFields.SCALE:
 					Game.say("%sตกแล้ว! ใช้ผสมแหวน/สร้อยชุดเซต 250 ดาวที่ช่างตีเหล็ก" % ItemData.name_of(item), &"quest")
 		elif DivineGearData.is_item(item):

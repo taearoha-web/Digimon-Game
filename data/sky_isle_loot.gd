@@ -8,7 +8,7 @@ extends RefCounted
 ## The isle's three stackables (ItemData.JEWELS):
 ## - CHEST กล่องสมบัติเทพมังกร: opened from the bag (open_chest / open_chests), one prize a
 ##   chest by CHEST_TABLE (the odds are printed in the item's help, chest_help).
-## - FRAGMENT ชิ้นส่วนชุดเทพมังกร: COSTUME_FRAGMENTS of them are exchanged for the costume
+## - FRAGMENT ชิ้นส่วนชุดคอสตูมมังกรหยก: COSTUME_FRAGMENTS of them are exchanged for the costume
 ##   COSTUME (exchange_costume: RewardShop.buy, from the bag or the reward shop).
 ## - EGG ไข่มังกรฟ้าเทพ: the material of the mount MOUNT (MountData, the menu's mount tab).
 
@@ -56,7 +56,7 @@ const CHEST_TABLE := [
 	["jewels", 0.37, "เพชรตีบวก (ม่วง 5 / ชมพู 3 / ชาออส 3)"],
 	["potion", 0.10, "ยา HP 20,000 ×5"],
 	["feather", 0.05, "ขนนก 1 ขน"],
-	["fragment", 0.05, "ชิ้นส่วนชุดเทพมังกร 1 ชิ้น"],
+	["fragment", 0.05, "ชิ้นส่วนชุดคอสตูมมังกรหยก 1 ชิ้น"],
 	["core", 0.03, "แก่นเทพหลอมเซต 1 ชิ้น"],
 	["egg", 0.01, "ไข่มังกรฟ้าเทพ 1 ฟอง"],
 	["weapon", 0.007, "อาวุธเทพมังกร"],

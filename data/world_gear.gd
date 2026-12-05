@@ -549,13 +549,13 @@ static func gear_at_work(i: int, w: float) -> Dictionary:
 			out[slot] = {"name": "", "grade": 0, "plus": 0, "rarity": 0, "kind": "", "key": ""}
 			continue
 		var item := _item(i, slot, String(worn[0]))
-		out[slot] = {"name": String(item.get("name", "")), "grade": int(item.get("level", 0)), "plus": int(worn[1]),
+		out[slot] = {"name": ItemData.name_of(item), "grade": int(item.get("level", 0)), "plus": int(worn[1]),
 			"rarity": int(item.get("rarity", 0)), "kind": _kind_of(String(worn[0])), "key": String(worn[0])}
 	var wings: Variant = (st.worn as Dictionary).get("wings")
 	if wings == null:
 		out["wings"] = {"tier": 0, "name": "", "plus": 0}
 	else:
-		out["wings"] = {"tier": int(st.wtier), "name": String(_item(i, "wings", String(wings[0])).get("name", "")), "plus": int(wings[1])}
+		out["wings"] = {"tier": int(st.wtier), "name": ItemData.name_of(_item(i, "wings", String(wings[0]))), "plus": int(wings[1])}
 	# A holder of the Legendary Guild Wings (LegendWings) wears that pair (tier 3) over any.
 	var legend := LegendWings.ai_item(i)
 	if not legend.is_empty():
@@ -663,7 +663,8 @@ static func _time_of(i: int, w: float, t0: float, t1: float, w0: float, w1: floa
 static func _public(i: int, ev: Dictionary) -> Dictionary:
 	var item := String(ev.item)
 	if item == "" and ev.has("key"):
-		item = String(_item(i, String(ev.slot), String(ev.key)).get("name", ""))
+		# As the bag names it (ItemData.name_of at +0): a ★50-★500 set piece with its tier first.
+		item = ItemData.name_of(_item(i, String(ev.slot), String(ev.key)))
 	var out := {"kind": ev.kind, "slot": ev.slot, "from": ev.from, "to": ev.to, "item": item}
 	if ev.has("used"):
 		out["used"] = ev.used
@@ -1544,9 +1545,9 @@ static func _forge(sim: Sim, at: float, level: int, stars: int, credit := 1.0) -
 			if not divine_slot:
 				sim.scales -= int(need.get("scales", 0))
 				used = "scales"
-			_emit(sim, at, "set_piece", ts, n, n + 1, SetGearData.item_name(cls, ts), {"used": used})
+			_emit(sim, at, "set_piece", ts, n, n + 1, SetBonus.titled(SetGearData.item_name(cls, ts), SetGearData.STARS), {"used": used})
 		else:
-			_emit(sim, at, "set_fail", ts, n, n, SetGearData.item_name(cls, ts), {"kept": "divine_%s" % ts if divine_slot else "scales"})
+			_emit(sim, at, "set_fail", ts, n, n, SetBonus.titled(SetGearData.item_name(cls, ts), SetGearData.STARS), {"kept": "divine_%s" % ts if divine_slot else "scales"})
 		ts = _set_slot(sim, level, stars)
 		need = SetGearData.recipe(cls, ts) if ts != "" else {}
 		jewels = need.get("jewels", {})
@@ -1615,7 +1616,7 @@ static func _forge(sim: Sim, at: float, level: int, stars: int, credit := 1.0) -
 					_emit(sim, at, "divine_piece", slot, int(sim.live.divine), 0, "", {"wear": true, "key": "divine", "plus": p, "up": true})
 					sim.events[-1].to = int(sim.live.divine)
 				elif divine:
-					_emit(sim, at, "divine_fail", slot, p, p, DivineGearData.item_name(cls, slot), {"key": key})
+					_emit(sim, at, "divine_fail", slot, p, p, SetBonus.titled(DivineGearData.item_name(cls, slot), DivineGearData.STARS), {"key": key})
 				elif hit:
 					_emit(sim, at, "tier_up", slot, int(step.from), int(step.to), "", {"key": "s%d" % int(step.to), "plus": p})
 				else:

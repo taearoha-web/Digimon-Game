@@ -320,7 +320,7 @@ func _fragments() -> void:
 	check(Game.jewel_count(SkyIsleLoot.FRAGMENT) == 3, "50 fragments are used up (3 left of 53)")
 	check(RewardShop.bag_index(SkyIsleLoot.COSTUME) >= 0, "the costume item is in the bag")
 	check(RewardShop.coins() == coins, "no coins are taken")
-	check(SkyIsleLoot.announced.size() == 1 and SkyIsleLoot.announced[0].contains("ชุดเทพมังกร") and SkyIsleLoot.announced[0].contains("Isle QA"), "completing the costume is announced (%s)" % str(SkyIsleLoot.announced))
+	check(SkyIsleLoot.announced.size() == 1 and SkyIsleLoot.announced[0].contains("ชุดคอสตูมมังกรหยก") and SkyIsleLoot.announced[0].contains("Isle QA"), "completing the costume is announced (%s)" % str(SkyIsleLoot.announced))
 	give(SkyIsleLoot.FRAGMENT, 60)
 	check(SkyIsleLoot.exchange_costume() == "มีแล้ว", "once a hero, like every costume")
 	check(RewardShop.wear("costume", SkyIsleLoot.COSTUME) == "ok" and RewardShop.worn_costume() == SkyIsleLoot.COSTUME, "it is worn in the costume slot")
@@ -520,7 +520,7 @@ func _menu() -> void:
 		all.pressed.emit()
 		await settle()
 		check(Game.jewel_count(SkyIsleLoot.CHEST) == 0, "เปิดทั้งหมด opened the stack")
-	# The fragments: แลกชุดเทพมังกร n/50.
+	# The fragments: แลกชุดคอสตูมมังกรหยก n/50.
 	var at := -1
 	for i in Game.profile.inv.size():
 		if _is_jewel(Game.profile.inv[i], SkyIsleLoot.FRAGMENT):
@@ -533,12 +533,12 @@ func _menu() -> void:
 	menu._rebuild()
 	await settle()
 	var swap := _button(menu, "FragmentExchange")
-	check(swap != null and swap.text == "แลกชุดเทพมังกร (%d/50)" % have and swap.disabled, "the fragment's action shows %d/50 and waits (%s)" % [have, swap.text if swap else ""])
+	check(swap != null and swap.text == "แลกชุดคอสตูมมังกรหยก (%d/50)" % have and swap.disabled, "the fragment's action shows %d/50 and waits (%s)" % [have, swap.text if swap else ""])
 	give(SkyIsleLoot.FRAGMENT, 50 - have)
 	menu._rebuild()
 	await settle()
 	swap = _button(menu, "FragmentExchange")
-	check(swap != null and swap.text == "แลกชุดเทพมังกร (50/50)" and not swap.disabled, "at 50/50 it can be pressed")
+	check(swap != null and swap.text == "แลกชุดคอสตูมมังกรหยก (50/50)" and not swap.disabled, "at 50/50 it can be pressed")
 	if swap != null:
 		swap.pressed.emit()
 		await settle()

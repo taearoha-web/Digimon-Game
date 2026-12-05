@@ -305,9 +305,9 @@ func _bonus() -> void:
 	check(SetGearData.bonus(0).is_empty() and SetGearData.bonus(1).is_empty(), "no bonus below two pieces")
 	check(SetGearData.bonus(2) == {"hp": 0.06} and SetGearData.bonus(3) == {"hp": 0.06}, "two pieces: HP +6%")
 	var four := SetGearData.bonus(4)
-	check(is_equal_approx(four.hp, 0.06) and is_equal_approx(four.atk, 0.06) and is_equal_approx(four.def, 0.06) and not four.has("crit"), "four pieces add ATK and DEF +6%")
+	check(is_equal_approx(four.hp, 0.06) and is_equal_approx(four.atk, 0.10) and is_equal_approx(four.def, 0.10) and not four.has("crit"), "four pieces add ATK and DEF +10% (SetBonus.S250)")
 	var six := SetGearData.bonus(6)
-	check(is_equal_approx(six.atk, 0.12) and is_equal_approx(six.crit, 0.04) and is_equal_approx(six.crit_dmg, 0.15), "six pieces: ATK +12% in all, crit +4%, crit damage +15%")
+	check(is_equal_approx(six.atk, 0.10) and is_equal_approx(six.crit, 0.04) and is_equal_approx(six.crit_dmg, 0.15), "six pieces: crit +4%, crit damage +15% on top")
 	# The same stats worn with and without the set's name: only the bonus differs.
 	for count in [1, 2, 3, 4, 5, 6]:
 		var worn := {}

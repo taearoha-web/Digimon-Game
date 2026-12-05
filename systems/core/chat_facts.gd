@@ -228,7 +228,7 @@ static func jewel_source(id: String, t: float) -> String:
 		"dragon_chest":
 			return "%sดรอปที่%s %s%% ต่อตัว มอนเอลีท %s%% บอสให้ %d กล่อง" % [name, SkyIsleData.TITLE, pct(SkyIsleLoot.CHEST_NORMAL), pct(SkyIsleLoot.CHEST_ELITE), SkyIsleLoot.CHEST_BOSS]
 		"dragon_fragment":
-			return "%sดรอปที่%s %s%% ต่อตัว ครบ %d ชิ้นแลกชุดเทพมังกรได้" % [name, SkyIsleData.TITLE, pct(SkyIsleLoot.FRAGMENT_DROP), SkyIsleLoot.COSTUME_FRAGMENTS]
+			return "%sดรอปที่%s %s%% ต่อตัว ครบ %d ชิ้นแลกชุดคอสตูมมังกรหยกได้" % [name, SkyIsleData.TITLE, pct(SkyIsleLoot.FRAGMENT_DROP), SkyIsleLoot.COSTUME_FRAGMENTS]
 		"sky_dragon_egg":
 			return "%sดรอปที่%s %s%% ต่อตัว ฟักเป็น%sได้" % [name, SkyIsleData.TITLE, pct(SkyIsleLoot.EGG_DROP), String(MountData.info(SkyIsleLoot.MOUNT).name)]
 	if id.begins_with("wk"):

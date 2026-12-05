@@ -284,7 +284,7 @@ func _costume_cells() -> Array:
 		elif c.has("festival"):
 			need = "แลก %d ชิ้นส่วนลอยกระทง ช่วงเทศกาล" % int(c.get("fragments", 0))
 		elif c.has("fragments"):
-			need = "แลก %d ชิ้นส่วนชุดเทพมังกร (เกาะลอยฟ้า)" % int(c.fragments)
+			need = "แลก %d ชิ้นส่วนชุดคอสตูมมังกรหยก (เกาะลอยฟ้า)" % int(c.fragments)
 		else:
 			need = "ร้านรางวัล %d เหรียญ%s" % [int(c.lc), (" + %d แต้ม" % int(c.ep)) if int(c.ep) > 0 else ""]
 		out.append(_cell(String(c.name), need, "warrior", _gear("warrior", 45, 2), "full", {"costume": id}))

@@ -147,9 +147,11 @@ func _requirement() -> void:
 func _set_bonus() -> void:
 	check(Star500Gear.bonus(1).is_empty() and Star500Gear.bonus(2) == {"hp": 0.08}, "2 pieces: HP +8%")
 	var four := Star500Gear.bonus(4)
-	check(is_equal_approx(float(four.atk), 0.08) and is_equal_approx(float(four.def), 0.08), "4 pieces: ATK and DEF +8%")
+	check(is_equal_approx(float(four.atk), 0.12) and is_equal_approx(float(four.def), 0.12) and four.size() == 3, "4 pieces: ATK and DEF +12% (SetBonus.S500)")
+	var six_share := Star500Gear.bonus(6)
+	check(is_equal_approx(float(six_share.atk), 0.12) and is_equal_approx(float(six_share.crit), 0.05) and is_equal_approx(float(six_share.crit_dmg), 0.2) and not six_share.has("lifesteal"), "6 pieces: crit +5% and crit damage +20% on top")
 	var seven := Star500Gear.bonus(7)
-	check(is_equal_approx(float(seven.atk), 0.19) and is_equal_approx(float(seven.def), 0.13) and is_equal_approx(float(seven.hp), 0.13) and is_equal_approx(float(seven.crit), 0.05)
+	check(is_equal_approx(float(seven.atk), 0.17) and is_equal_approx(float(seven.def), 0.17) and is_equal_approx(float(seven.hp), 0.13) and is_equal_approx(float(seven.crit), 0.05)
 		and is_equal_approx(float(seven.crit_dmg), 0.2) and is_equal_approx(float(seven.lifesteal), 0.02), "7 pieces: the whole bonus (%s)" % str(seven))
 	for cls in ClassData.IDS:
 		var c := String(cls)

@@ -8,8 +8,8 @@ extends RefCounted
 ## plus:0, set:"", stats, name, price } (wings add wing:<class> and
 ## base "wings"). Worn from ★500 (Game.equip_problem: Lv.100 + a star a level). It
 ## carries no star_tier / collection / set_gear / dragon key, so the 50-250 star sets,
-## their bonuses, recipes and checks never count it; HeroStats.compute adds its own
-## 2/4/6/7 piece bonus (apply_bonus). valid() is the save check (Game._valid_item;
+## their recipes and checks never count it; its 2/4/6/7 piece bonus is SetBonus's ★500 row
+## (HeroStats.compute). valid() is the save check (Game._valid_item;
 ## accounts.js validStar500Gear keeps the same fixed fields).
 ##
 ## Stats are fixed (no roll): every stat of a +0 piece is the best any other source
@@ -47,15 +47,9 @@ const ENGLISH := {"warrior": "Solar Sovereign", "archer": "Heaven's Gale", "lanc
 	"summoner": "Celestial Moon", "defender": "Heaven's Bastion", "assassin": "Celestial Night", "darklord": "Eclipse King", "bard": "Song of Heaven", "muaythai": "Heavenly Boxer", "gunslinger": "Heavenly Gunslinger"}
 const PIECE_PREFIX := {"armor": "เกราะ", "helm": "มงกุฎ", "boots": "รองเท้า", "ring": "แหวน", "amulet": "สร้อย", "wings": "ปีก"}
 
-## Worn pieces of the hero's own class: cumulative shares HeroStats.compute applies.
-const BONUS := {
-	2: {"hp": 0.08},
-	4: {"atk": 0.08, "def": 0.08},
-	6: {"atk": 0.06, "crit": 0.05, "crit_dmg": 0.2},
-	7: {"atk": 0.05, "def": 0.05, "hp": 0.05, "lifesteal": 0.02},
-}
-const BONUS_TEXT := ["2 ชิ้น: HP สูงสุด +8%", "4 ชิ้น: พลังโจมตี +8% พลังป้องกัน +8% และออร่าเทวาลัยรอบตัว",
-	"6 ชิ้น: พลังโจมตีอีก +6% คริติคอล +5% ดาเมจคริติคอล +20%", "7 ชิ้น (รวมปีก): พลังโจมตี/ป้องกัน/HP อีก +5% ดูดเลือด +2%"]
+## Worn pieces of the hero's own class: cumulative shares, the ★500 row of the one table
+## every ★50-★500 set reads (SetBonus.S500, applied by HeroStats.compute through SetBonus).
+const BONUS := SetBonus.S500
 ## Worn pieces from which the celestial aura shows (HeroVisual, Star500GearArt.aura).
 const AURA_PIECES := 4
 
@@ -265,14 +259,9 @@ static func worn_count(equip: Variant, cls: String) -> int:
 	return n
 
 
-## The cumulative bonus shares for [param count] worn pieces.
+## The cumulative bonus shares for [param count] worn pieces (SetBonus.shares).
 static func bonus(count: int) -> Dictionary:
-	var out := {}
-	for need in BONUS:
-		if count >= int(need):
-			for key in BONUS[need]:
-				out[key] = float(out.get(key, 0.0)) + float(BONUS[need][key])
-	return out
+	return SetBonus.shares("s500", count)
 
 
 ## The bonus of the hero's own class's pieces in [param profile].
@@ -280,39 +269,17 @@ static func profile_bonus(profile: Dictionary) -> Dictionary:
 	return bonus(worn_count(profile.get("equip", {}), String(profile.get("class", ""))))
 
 
-## Adds the set bonus to what HeroStats.compute worked out (stats["star500"]: pieces worn).
-static func apply_bonus(stats: Dictionary, profile: Dictionary) -> Dictionary:
-	var count := worn_count(profile.get("equip", {}), String(profile.get("class", "")))
-	stats["star500"] = count
-	var shares := bonus(count)
-	for key in shares:
-		var share := float(shares[key])
-		match String(key):
-			"atk", "def":
-				stats[key] = float(stats[key]) * (1.0 + share)
-			"hp":
-				stats["max_hp"] = int(float(stats.max_hp) * (1.0 + share))
-			"crit":
-				stats["crit"] = clampf(float(stats.crit) + share, 0.0, HeroStats.MAX_CRIT)
-			_:
-				stats[key] = float(stats.get(key, 0.0)) + share
-	return stats
-
-
-static func bonus_text() -> String:
-	return " · ".join(BONUS_TEXT)
+static func bonus_text(cls := "") -> String:
+	return SetBonus.summary("s500", cls)
 
 
 ## Tooltip lines (ItemData.detail_lines).
 static func detail_lines(item: Dictionary) -> Array[String]:
 	var cls := item_class(item)
-	var worn := 0
-	if Game.has_profile and String(Game.profile.get("class", "")) == cls:
-		worn = worn_count(Game.profile.get("equip", {}), cls)
+	# (The set bonus lines follow: SetBonus.detail_lines.)
 	return [
 		"%s (%s) · อุปกรณ์ %d ดาว · สวมใส่ได้ที่ ดาว %d" % [set_label(cls), String(ENGLISH.get(cls, "")), STARS, STARS],
 		"ดรอปที่%s (บอสดรอปบ่อยกว่า) หรือผสมที่ช่างตีเหล็กด้วย%s · ตีบวกได้ถึง +%d" % [FIELD, String(ItemData.JEWELS[CORE].name) if ItemData.JEWELS.has(CORE) else "แก่นเทวาลัย", ItemData.MAX_PLUS],
-		"โบนัสเซต (สวมอยู่ %d/%d): %s" % [worn, SLOTS.size(), bonus_text()],
 	]
 
 

@@ -25,7 +25,7 @@ extends RefCounted
 ## A piece is { kind:"equip", slot, base, set_gear:<class>, class:<class>, level:350,
 ## rarity:4, plus, stats, name, price, set:"" }: it carries no
 ## star_tier, so the 50-200 star collections, their set bonus and their checks
-## never count it. Its 2/4/6 piece bonus is HeroStats.set_gear_bonus.
+## never count it. Its 2/4/6 piece bonus is SetBonus's ★250 row (HeroStats.set_gear_bonus).
 
 const STARS := 250
 ## Gear above Lv.100 needs a star per level (Game.equip_problem): 100 + 250.
@@ -54,9 +54,9 @@ const ENGLISH := {"warrior": "Flame Sovereign", "archer": "Emerald Gale", "lance
 	"summoner": "Spectral Moon", "defender": "Glacier Bastion", "assassin": "Blood Shadow", "darklord": "Abyss Emperor", "bard": "Aurora Song", "muaythai": "Blazing Mantra", "gunslinger": "Rune Thunder Barrel"}
 const PIECE_PREFIX := {"armor": "เกราะ", "helm": "มงกุฎ", "boots": "รองเท้า", "ring": "แหวน", "amulet": "สร้อย"}
 
-## Worn pieces of one class's set: cumulative shares added by HeroStats.compute.
-const BONUS := {2: {"hp": 0.06}, 4: {"atk": 0.06, "def": 0.06}, 6: {"atk": 0.06, "crit": 0.04, "crit_dmg": 0.15}}
-const BONUS_TEXT := ["2 ชิ้น: HP สูงสุด +6%", "4 ชิ้น: พลังโจมตี +6% พลังป้องกัน +6% และออร่าเซตรอบตัว", "6 ชิ้น: พลังโจมตีอีก +6% คริติคอล +4% ดาเมจคริติคอล +15%"]
+## Worn pieces of one class's set: cumulative shares, the ★250 row of the one table every
+## ★50-★500 set reads (SetBonus.S250, applied by HeroStats.compute through SetBonus.bonus).
+const BONUS := SetBonus.S250
 ## Worn pieces from which the class aura shows (HeroVisual).
 const AURA_PIECES := 4
 
@@ -202,18 +202,14 @@ static func worn_count(equip: Dictionary, cls: String) -> int:
 	return n
 
 
-## The cumulative bonus shares for [param count] worn pieces.
+## The cumulative bonus shares for [param count] worn pieces (SetBonus.shares).
 static func bonus(count: int) -> Dictionary:
-	var out := {}
-	for need in BONUS:
-		if count >= int(need):
-			for key in BONUS[need]:
-				out[key] = float(out.get(key, 0.0)) + float(BONUS[need][key])
-	return out
+	return SetBonus.shares("s250", count)
 
 
-static func bonus_text() -> String:
-	return " · ".join(BONUS_TEXT)
+## "2 ชิ้น: HP สูงสุด +6% · 4 ชิ้น: ... · 6 ชิ้น: ..." ([param cls]'s 4-piece class line too).
+static func bonus_text(cls := "") -> String:
+	return SetBonus.summary("s250", cls)
 
 
 static func cost_text() -> String:
