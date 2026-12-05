@@ -178,6 +178,8 @@ const TONE_IDLE := {
 ## Words that pick which system a "how do I" line is about, in this order.
 const HELP_TOPICS := [
 	["isle", ["เกาะลอยฟ้า", "เทพมังกร", "มังกรแก้ว", "เกาะมังกร", "เจ็ดสี"]],
+	# The set rungs above the 250★ set (ชุดมังกรฟ้า ★350, ชุดเทวาลัย ★500), before "set" / "stars".
+	["sky", ["มังกรฟ้า", "เทวาลัย", "★350", "★500", "อัปเกรดชุด"]],
 	["enhance", ["ตีบวก", "บวก", "ช่างตี", "เพชรม่วง", "เพชรชมพู"]],
 	["set", ["ชุดเซต", "เซต", "แก่นเทพ"]],
 	["wings", ["ปีก", "wing"]],
@@ -629,6 +631,10 @@ static func help_text(topic: String) -> String:
 			return "ตีบวกที่ช่างตีเหล็ก ถึง +%d ติดชัวร์ +%d ถึง +10 ลุ้น %d%% +11 ถึง +%d ยากขึ้นเรื่อย ๆ พลาดแค่เสียเพชร +%d เรืองแสง ทั้งชุด +%d มีออร่า" % [SAFE_PLUS, SAFE_PLUS + 1, int(round(ItemData.enhance_chance(SAFE_PLUS) * 100.0)), ItemData.MAX_PLUS, EnhanceFx.GLOW_FROM, EnhanceFx.BODY_FROM]
 		"set":
 			return "ชุดเซต %d ดาว %d ชิ้น หลอมแก่นเทพ ติด %d%% อาวุธ เกราะ หมวก รองเท้าใช้ชุดเทพ +%d แหวนสร้อยใช้เกล็ดหรือชุดเทพ แก่นเทพดรอปที่%s กับ%s (★%d)" % [SetGearData.STARS, SetGearData.SLOTS.size(), int(round(SetGearData.CRAFT_CHANCE * 100.0)), ChatThreads.SET_DIVINE_PLUS, DrownedAbyssData.TITLE, DivineRegionData.TITLE, DrownedAbyssData.ENTRY_STAR]
+		"sky":
+			var up := GearUpgrade.set_step_from(GearUpgrade.S250, "weapon")
+			var top := GearUpgrade.set_step_from(GearUpgrade.S350, "weapon")
+			return "ชุดมังกรฟ้า ★%d ดรอปที่เกาะลอยฟ้า หรืออัปจากชุดเซตที่ช่างตี เพชรอย่างละ %d %s %d ★%d อัปจาก ★%d เพชรอย่างละ %d กับ%s ติด %d%% +%d ชัวร์" % [Star350Gear.STARS, int(up.cost.purple), String(ItemData.JEWELS[SkyIsleLoot.EGG].name), int(up.cost[SkyIsleLoot.EGG]), Star500Gear.STARS, Star350Gear.STARS, int(top.cost.purple), String(ItemData.JEWELS[Star500Gear.CORE].name), int(round(GearUpgrade.BASE * 100.0)), GearUpgrade.SURE_PLUS]
 		"wings":
 			return "ปีกดรอปจากบอส Lv.%d ถึง ★%d หลอมเป็นปีกดาวได้ด้วย%s %d กับ%s %d ติด %d%%" % [ItemData.WING_DROP_LEVEL, StarWingData.REQUIRED_STARS, ItemData.JEWELS.chaos.name, int(StarWingData.CRAFT_COST.chaos), ItemData.JEWELS.feather.name, int(StarWingData.CRAFT_COST.feather), int(round(StarWingData.CRAFT_CHANCE * 100.0))]
 		"mount":

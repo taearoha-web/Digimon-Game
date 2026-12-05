@@ -196,7 +196,15 @@ func _set_rules() -> void:
 				var at_stars := WorldGear._step_of(float(ev.w))
 				from_250 = from_250 and at_stars.x >= Game.MAX_LEVEL and at_stars.y >= SetGearData.STARS
 				var n := int(st.set)
-				in_order = in_order and String(ev.slot) == SetGearData.SLOTS[n] and int(ev.from) == n and int(ev.to) == (n + 1 if kind == "set_piece" else n)
+				# The first slot of the set's order without its piece (a ★350 / ★500 piece or
+				# the Dragon God weapon standing in for one).
+				var next := ""
+				for sl in SetGearData.SLOTS:
+					var k := String(((st.worn as Dictionary).get(sl, [""]) as Array)[0])
+					if k != "set" and k != WorldGear.SKY and k != WorldGear.HEAVEN and not (sl == "weapon" and k == WorldGear.DRAGON):
+						next = sl
+						break
+				in_order = in_order and String(ev.slot) == next and int(ev.from) == n and int(ev.to) == (n + 1 if kind == "set_piece" else n)
 				var tag := String(ev.get("used", "")) if kind == "set_piece" else String(ev.get("kept", ""))
 				if tag == "scales" and not DivineGearData.PLUS_SLOTS.has(String(ev.slot)):
 					# A ring / amulet: its Lotus Scales (or its divine ring / amulet, below).
@@ -357,8 +365,9 @@ func _dragon() -> void:
 		kills += sim.isle_luck
 		got_w += sim.dragon_weapons
 		got_wi += sim.dragon_wings
-		# (A ชุดเทวาลัย weapon from ★500 is worn over it: those are not counted.)
-		if weapon_key != WorldGear.HEAVEN:
+		# (A ชุดเทวาลัย weapon from ★500, or a ชุดมังกรฟ้า one from ★350, is worn over it:
+		# those are not counted.)
+		if weapon_key != WorldGear.HEAVEN and weapon_key != WorldGear.SKY:
 			want_holders += 1.0 - exp(-sim.isle_luck * WorldGear.DRAGON_WEAPON_DROP)
 		# Every Dragon God piece of its own, worn or spare, is an event of its own isle kills.
 		var first := {}
@@ -367,8 +376,9 @@ func _dragon() -> void:
 		var found := 0
 		for ev in sim.events:
 			# (The forge's events name the piece they raise by its key too.)
-			if String(ev.get("key", "")) == WorldGear.HEAVEN and String(ev.kind) == "drop":
-				# A ชุดเทวาลัย piece on: a Dragon God piece found later is a spare.
+			if String(ev.get("key", "")) in [WorldGear.HEAVEN, WorldGear.SKY] and String(ev.kind) in ["drop", "tier_up"]:
+				# A ชุดเทวาลัย / ชุดมังกรฟ้า piece on (found, or a set piece taken up to it at the
+				# forge): a Dragon God piece found later is a spare.
 				heaven_on[String(ev.slot)] = true
 				continue
 			if String(ev.get("key", "")) != WorldGear.DRAGON or not (String(ev.kind) in ["drop", "spare"]):
@@ -442,8 +452,9 @@ func _dragon() -> void:
 ## The cost: every player's gear at a moment, worked out from nothing and again; a chat
 ## line's look-up (gear and a window of events); a frame of warm().
 ## ชุดเทวาลัย: from ★300 its sessions in ดินแดนเทวาลัย bring แก่นเทวาลัย and pieces of its
-## class; at ★500 it puts on what it found and forges the rest (25%, a failed try loses the
-## cores), each replacing a 250★ set piece (the set count drops) and starting at +0.
+## class; at ★500 it puts on what it found (and forges only the wings, 25%, a failed try
+## loses the cores; the six others come up from the ★350 pieces, star350_gear_test), each
+## replacing a 250★ set piece (the set count drops) and starting at +0.
 func _heaven() -> void:
 	var t := _t(40.0)
 	var who := -1
@@ -474,7 +485,7 @@ func _heaven() -> void:
 	check(String(worn.armor[0]) == WorldGear.HEAVEN and int(worn.armor[1]) == 0, "the armour it found goes on at +0")
 	check(int(live.set) == set_before - (sim.events.size() - n0), "each leaves the 250★ set count (%d -> %d)" % [set_before, int(live.set)])
 	check(not live.has("gems") and not live.has("drill"), "no gems or drilled sockets in its state (the gem system is gone)")
-	check(sim.heaven_core == 5 and (String(worn.helm[0]) == WorldGear.HEAVEN) == (sim.events.size() - n0 == 2), "the helm forged with 20 cores (a sure loss on a fail, %d left)" % sim.heaven_core)
+	check(sim.heaven_core == 25 and String(worn.helm[0]) != WorldGear.HEAVEN and sim.events.size() - n0 == 1, "no helm forged: it comes up from the ★350 helm at the forge, the cores kept (%d left)" % sim.heaven_core)
 	var item := WorldGear._item(who, "armor", WorldGear.HEAVEN)
 	check(Star500Gear.is_item(item) and Star500Gear.item_class(item) == sim.job, "it is its class's ชุดเทวาลัย piece (%s)" % ItemData.name_of(item))
 	WorldGear.clear()

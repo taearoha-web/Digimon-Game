@@ -12,6 +12,7 @@ extends RefCounted
 ##   wraps_<0-9>                the ten gear tiers (ItemData)
 ##   star_wraps_<50..200>       star gear (StarGearData)
 ##   set_wraps_muaythai         the 250-star class set (SetGearData)
+##   sky_wraps_muaythai         the 350-star class set (Star350Gear, its sky tint)
 ##   divine_wraps_muaythai_200  the divine weapon (DivineGearData)
 ##   dragon_wraps_muaythai      the Dragon God weapon (DragonGearData), built by
 ##                              DragonGearArt (jade-and-gold dusters from pieces, the
@@ -95,6 +96,9 @@ static func palette(look: String) -> Array:
 	if look.begins_with("set_"):
 		var s: Dictionary = SetGearData.PALETTES.get("muaythai", SetGearData.PALETTES.warrior)
 		return [s.metal, s.cloth, s.glow, 1.2]
+	if look.begins_with("sky_"):
+		var k := Star350Gear.palette("muaythai")
+		return [k.metal, k.cloth, k.glow, 1.3]
 	if look.begins_with("dragon_"):
 		return [DragonGearData.GOLD, DragonGearData.JADE_DEEP, DragonGearData.GLOW, 1.3]
 	# The ★500 set's (Star500Gear): celestial gold over pearl, in the class's fire.
@@ -107,7 +111,7 @@ static func palette(look: String) -> Array:
 
 ## How grand a look is (0 plain .. 3 the top weapons): more pieces as it rises.
 static func grade(look: String) -> int:
-	if look.begins_with("divine_") or look.begins_with("dragon_") or look.begins_with("set_") or look.begins_with("heaven_"):
+	if look.begins_with("divine_") or look.begins_with("dragon_") or look.begins_with("set_") or look.begins_with("heaven_") or look.begins_with("sky_"):
 		return 3
 	if look.begins_with("star_"):
 		return 2 if StarGearData.stars_from_look(look) < 150 else 3

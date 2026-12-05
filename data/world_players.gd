@@ -2539,6 +2539,32 @@ static func level_text(s: Dictionary) -> String:
 	return "Lv.%d%s" % [int(s.level), " ★%d" % int(s.stars) if int(s.stars) > 0 else ""]
 
 
+## The stars of the best whole class set member [param s] (a state()) really wears, read off
+## its gear (equip: WorldGear) by the hero's own rule (SetBonus: every piece of one set of
+## its class in the six slots, the Dragon God weapon standing in for the ★250 set's): 200
+## for the whole ชุดประจำอาชีพ (the divine set), 250 / 350 / 500 for the class sets built
+## on it, 0 for none (the lower star sets do not count).
+static func full_set_stars(s: Dictionary) -> int:
+	var cls := String(s.get("class", ""))
+	var best := 0
+	var worn := SetBonus.counts(equip(s))
+	for id in worn:
+		var tier := SetBonus.tier_of(String(id))
+		if SetBonus.class_of(String(id)) != cls or int(worn[id]) < SetBonus.PIECES or not tier in ["divine", "s250", "s350", "s500"]:
+			continue
+		best = maxi(best, SetBonus.stars_of(String(id)))
+	return best
+
+
+## The guild-war roster's line for full_set_stars: "ชุดเทพครบ" (the whole divine set worn),
+## "ชุด★250 ครบ" / "ชุด★350 ครบ" / "ชุด★500 ครบ" (a whole class set above it), "" for none.
+static func full_set_text(s: Dictionary) -> String:
+	var stars := full_set_stars(s)
+	if stars <= 0:
+		return ""
+	return "ชุดเทพครบ" if stars == DivineGearData.STARS else "ชุด★%d ครบ" % stars
+
+
 const ERRAND_TEXT := {"quest": " · ส่งเควส", "enhance": " · ตีบวก", "skill": " · เรียนสกิล", "guildwar": " · รวมพลสงครามกิลด์"}
 
 

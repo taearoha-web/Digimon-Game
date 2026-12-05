@@ -19,10 +19,14 @@ extends RefCounted
 ## (and never under the Legendary Guild Wings: LEGEND_MARGIN). So at any equal + a
 ## ★500 piece beats every older piece in every stat. Up to +15 like any piece.
 ##
-## Two ways to get one: drop() (ดินแดนเทวาลัย, the region calls it per kill: rare,
-## a boss far likelier, own class likelier) and craft() at the forge (the ผสมชุดเซต
-## page): แก่นเทวาลัย (ItemData.JEWELS CORE, dropped by drop() too) and gold, a sure
-## success.
+## Two ways to get one, as every rung: drop() (ดินแดนเทวาลัย, the region calls it per
+## kill: rare, a boss far likelier, own class likelier) and, for the six pieces, the
+## blacksmith's tier upgrade from the same slot's ★350 ชุดมังกรฟ้า piece (GearUpgrade, its
+## + kept: แก่นเทวาลัย GearUpgrade.HEAVEN_CORES and jewels a try, 20% at +0 to sure at
+## +15, a failed try keeps the piece). The wings, which have no ★350 piece below them, are
+## still forged at the forge (craft(), the ผสมชุดเซต page): แก่นเทวาลัย (ItemData.JEWELS
+## CORE, dropped by drop() too) and gold at CRAFT_CHANCE. (The six pieces' old 25% craft
+## from cores is gone; pieces made by it before stay as they are.)
 
 const KEY := "star500"
 const STARS := 500
@@ -64,12 +68,14 @@ const BOSS_OWN_CLASS := 0.5
 ## How often each slot drops, relative (the wings a little rarer).
 const SLOT_WEIGHT := {"weapon": 1.0, "armor": 1.0, "helm": 1.0, "boots": 1.0, "ring": 1.0, "amulet": 1.0, "wings": 0.6}
 
-## The forge (craft()): แก่นเทวาลัย a piece and gold, at CRAFT_CHANCE (the owner's 25%); a
-## failed try uses up the cores and the gold, like the 250★ set's.
+## The forge (craft()), the wings only (CRAFT_SLOTS): แก่นเทวาลัย and gold, at CRAFT_CHANCE
+## (the owner's 25%); a failed try uses up the cores and the gold, like the 250★ set's.
 const CRAFT_CHANCE := 0.25
 const CORE := "heaven_core"
 const CRAFT_CORES := {"weapon": 30, "armor": 20, "helm": 20, "boots": 20, "ring": 15, "amulet": 15, "wings": 30}
 const CRAFT_GOLD := 3000000
+## The pieces craft() makes: the wings (the six others come up from the ★350 set: GearUpgrade).
+const CRAFT_SLOTS: Array[String] = ["wings"]
 
 ## The celestial colours every class shares (Star500GearArt adds the class accent).
 const GOLD := Color("f6d36e")
@@ -216,7 +222,7 @@ static func valid(item: Dictionary) -> bool:
 	var cls: Variant = item.get("class")
 	if not cls is String or not THEMES.has(cls):
 		return false
-	for key in ["star_tier", "star_class", "collection", "set_gear", DragonGearData.KEY, "legend_week", "legend_guild"]:
+	for key in ["star_tier", "star_class", "collection", "set_gear", DragonGearData.KEY, Star350Gear.KEY, "legend_week", "legend_guild"]:
 		if item.has(key):
 			return false
 	if not _number(item.get("level"), float(LEVEL)) or not _number(item.get("rarity"), float(RARITY)):
@@ -279,7 +285,8 @@ static func detail_lines(item: Dictionary) -> Array[String]:
 	# (The set bonus lines follow: SetBonus.detail_lines.)
 	return [
 		"%s (%s) · อุปกรณ์ %d ดาว · สวมใส่ได้ที่ ดาว %d" % [set_label(cls), String(ENGLISH.get(cls, "")), STARS, STARS],
-		"ดรอปที่%s (บอสดรอปบ่อยกว่า) หรือผสมที่ช่างตีเหล็กด้วย%s · ตีบวกได้ถึง +%d" % [FIELD, String(ItemData.JEWELS[CORE].name) if ItemData.JEWELS.has(CORE) else "แก่นเทวาลัย", ItemData.MAX_PLUS],
+		("ดรอปที่%s (บอสดรอปบ่อยกว่า) หรือผสมที่ช่างตีเหล็กด้วย%s · ตีบวกได้ถึง +%d" % [FIELD, String(ItemData.JEWELS[CORE].name) if ItemData.JEWELS.has(CORE) else "แก่นเทวาลัย", ItemData.MAX_PLUS]) if CRAFT_SLOTS.has(String(item.get("slot", "")))
+			else "ดรอปที่%s (บอสดรอปบ่อยกว่า) หรืออัปเกรดจาก%sช่องเดียวกันที่ช่างตีเหล็ก · ตีบวกได้ถึง +%d" % [FIELD, Star350Gear.set_label(cls), ItemData.MAX_PLUS],
 	]
 
 
@@ -338,6 +345,8 @@ static func craft_problem(slot: String) -> String:
 		return "ยังไม่มีตัวละคร"
 	if not SLOTS.has(slot):
 		return "ไม่มีชิ้นนี้"
+	if not CRAFT_SLOTS.has(slot):
+		return "ชิ้นนี้อัปเกรดจาก%s ★%d ช่องเดียวกันที่ช่างตีเหล็ก" % [Star350Gear.set_label(String(Game.profile.get("class", ""))), Star350Gear.STARS]
 	var cls := String(Game.profile.get("class", ""))
 	if not THEMES.has(cls):
 		return "เลือกอาชีพก่อน"
@@ -352,7 +361,7 @@ static func craft_problem(slot: String) -> String:
 static func core_help(id: String) -> String:
 	if id != CORE:
 		return ""
-	return "วัตถุดิบผสม%s (★%d) ที่ช่างตีเหล็ก ปุ่ม \"ผสมชุดเซต\" ในกระเป๋า: อาวุธ/ปีก %d แก่น · เสื้อ/หมวก/รองเท้า %d แก่น · แหวน/สร้อย %d แก่น + ทอง %s ต่อครั้ง โอกาสสำเร็จ %d%% (พลาดแล้วแก่นกับทองหาย) · ดรอปที่%s (มอนทั่วไป %d%% บอส %d%% ได้ %d-%d แก่น)" % ["ชุดเทวาลัย", STARS, int(CRAFT_CORES.weapon), int(CRAFT_CORES.armor), int(CRAFT_CORES.ring), PlayerStall.thousands(CRAFT_GOLD), int(CRAFT_CHANCE * 100.0), FIELD, int(CORE_CHANCE * 100.0), int(BOSS_CORE_CHANCE * 100.0), int(BOSS_CORES[0]), int(BOSS_CORES[1])]
+	return "วัตถุดิบ%s (★%d) ที่ช่างตีเหล็ก ปุ่ม \"ผสมชุดเซต\" ในกระเป๋า: อัปเกรดชิ้น★%d เป็น★%d ช่องเดียวกัน อาวุธ %d แก่น · เสื้อ/หมวก/รองเท้า %d แก่น · แหวน/สร้อย %d แก่น + เพชรม่วง/ชมพู/ชาออส อย่างละ %d ต่อครั้ง (พลาดแล้วชิ้นเดิมยังอยู่) · ผสมปีก %d แก่น + ทอง %s โอกาส %d%% · ดรอปที่%s (มอนทั่วไป %d%% บอส %d%% ได้ %d-%d แก่น)" % ["ชุดเทวาลัย", STARS, Star350Gear.STARS, STARS, int(GearUpgrade.HEAVEN_CORES.weapon), int(GearUpgrade.HEAVEN_CORES.armor), int(GearUpgrade.HEAVEN_CORES.ring), int(GearUpgrade.SET_STEPS[1][2].purple), int(CRAFT_CORES.wings), PlayerStall.thousands(CRAFT_GOLD), int(CRAFT_CHANCE * 100.0), FIELD, int(CORE_CHANCE * 100.0), int(BOSS_CORE_CHANCE * 100.0), int(BOSS_CORES[0]), int(BOSS_CORES[1])]
 
 
 ## Forges one piece of the hero's class's set: CRAFT_CORES[slot] cores and CRAFT_GOLD,

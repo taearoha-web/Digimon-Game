@@ -220,8 +220,10 @@ func _build_lobby() -> void:
 			var who := UIUtil.label("%s %s · %s" % ["●" if bool(s.online) else "○", s.name, ClassData.get_class_data(StringName(s["class"])).name], &"SmallLabel")
 			who.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 			row_line.add_child(who)
-			var level_label := UIUtil.label(WorldPlayers.level_text(s) + (" · ชุดเทพครบ" if bool(s.divine) else ""), &"SmallLabel")
-			if bool(s.divine):
+			# The whole class set it really wears (WorldPlayers.full_set_text, off its gear).
+			var full_set := WorldPlayers.full_set_text(s)
+			var level_label := UIUtil.label(WorldPlayers.level_text(s) + (" · " + full_set if full_set != "" else ""), &"SmallLabel")
+			if full_set != "":
 				level_label.add_theme_color_override("font_color", Color("ffd84a"))
 			row_line.add_child(level_label)
 			list.add_child(row_line)

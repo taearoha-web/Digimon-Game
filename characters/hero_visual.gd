@@ -509,13 +509,15 @@ func _star_piece(part: String, bone: String, item: Dictionary, side := 1.0) -> N
 
 ## Star gear (50-200★) and the 250★ class sets wear the same crafted pieces.
 static func _starish(item: Variant) -> bool:
-	return StarGearData.is_star(item) or SetGearData.is_item(item) or Star500Gear.is_item(item)
+	return StarGearData.is_star(item) or SetGearData.is_item(item) or Star500Gear.is_item(item) or Star350Gear.is_item(item)
 
 
 ## One worn piece of a star or set item (part: chest, pauldron, belt, helm, boots, ring, amulet).
 static func _crafted_piece(part: String, item: Dictionary, side := 1.0) -> Node3D:
 	if Star500Gear.is_item(item):
 		return Star500GearArt.armor_piece(part, Star500Gear.item_class(item), side)
+	if Star350Gear.is_item(item):
+		return SetGearArt.armor_piece(part, Star350Gear.item_class(item), side, true)
 	if SetGearData.is_item(item):
 		return SetGearArt.armor_piece(part, SetGearData.item_class(item), side)
 	return StarGearArt.armor_piece(part, StarGearData.item_class(item), int(item.star_tier), side)
@@ -587,7 +589,8 @@ func _dress_chibi(armor: Variant) -> void:
 		if armor != null:
 			var tier := ItemLook.tier_of(armor)
 			var heaven_armor := Star500Gear.is_item(armor)
-			var set_armor := SetGearData.is_item(armor) or heaven_armor
+			var sky_armor := Star350Gear.is_item(armor)
+			var set_armor := SetGearData.is_item(armor) or heaven_armor or sky_armor
 			var cloth := _armor_cloth(armor)
 			mat.set_shader_parameter("outfit_color", cloth)
 			mat.set_shader_parameter("outfit_amount", 0.96 if divine_armor else (0.9 if set_armor else 0.5 + 0.04 * float(tier)))
@@ -595,6 +598,9 @@ func _dress_chibi(armor: Variant) -> void:
 			if heaven_armor:
 				# The ★500 set's celestial gold runs through the cloth (Star500GearArt.palette).
 				mat.set_shader_parameter("glow_color", Star500GearArt.palette(Star500Gear.item_class(armor)).glow * 0.25)
+			elif sky_armor:
+				# The ★350 set's sky glow (Star350Gear.palette).
+				mat.set_shader_parameter("glow_color", Star350Gear.palette(Star350Gear.item_class(armor)).glow * 0.3)
 			elif set_armor:
 				# The set's own glow runs through the cloth (SetGearData.PALETTES).
 				mat.set_shader_parameter("glow_color", SetGearData.palette(SetGearData.item_class(armor)).glow * 0.3)
@@ -703,6 +709,8 @@ static func _armor_cloth(armor: Variant) -> Color:
 		return DivineOutfitArt.palette(StarGearData.item_class(armor)).body
 	if Star500Gear.is_item(armor):
 		return Star500GearArt.cloth(Star500Gear.item_class(armor))
+	if Star350Gear.is_item(armor):
+		return Star350Gear.palette(Star350Gear.item_class(armor)).cloth
 	if SetGearData.is_item(armor):
 		return SetGearArt.cloth(SetGearData.item_class(armor))
 	if StarGearData.is_star(armor):
@@ -989,7 +997,14 @@ func _make_aura() -> void:
 		star500_aura.set_meta("far_decor", true)
 		add_child(star500_aura)
 		_body_nodes.append(star500_aura)
-	if not heaven_aura and SetGearData.worn_count(equip, String(class_id)) >= SetGearData.AURA_PIECES:
+	# The ★350 set's aura (SetGearArt.aura in its sky tint) over the 250★ one.
+	var sky_aura := not heaven_aura and Star350Gear.worn_count(equip, String(class_id)) >= Star350Gear.AURA_PIECES
+	if sky_aura:
+		var aura350 := SetGearArt.aura(String(class_id), decor_light, true)
+		aura350.set_meta("far_decor", true)
+		add_child(aura350)
+		_body_nodes.append(aura350)
+	if not heaven_aura and not sky_aura and SetGearData.worn_count(equip, String(class_id)) >= SetGearData.AURA_PIECES:
 		var set_aura := SetGearArt.aura(String(class_id), decor_light)
 		set_aura.set_meta("far_decor", true)
 		add_child(set_aura)
@@ -1120,6 +1135,10 @@ func _hold_gear() -> void:
 		var heaven_offhand: String = {&"warrior":"shield",&"priest":"book",&"summoner":"tome",&"assassin":"dagger"}.get(class_id, "")
 		if heaven_offhand != "": _hold("heaven_%s_%s" % [heaven_offhand, Star500Gear.item_class(equip.weapon)], "handslot.l", plus if heaven_offhand == "dagger" else 0, true)
 		return
+	if Star350Gear.is_weapon(equip.get("weapon")):
+		var sky_offhand: String = {&"warrior":"shield",&"priest":"book",&"summoner":"tome",&"assassin":"dagger"}.get(class_id, "")
+		if sky_offhand != "": _hold("sky_%s_%s" % [sky_offhand, Star350Gear.item_class(equip.weapon)], "handslot.l", plus if sky_offhand == "dagger" else 0, true)
+		return
 	if SetGearData.is_item(equip.get("weapon")):
 		var set_offhand: String = {&"warrior":"shield",&"priest":"book",&"summoner":"tome",&"assassin":"dagger"}.get(class_id, "")
 		if set_offhand != "": _hold("set_%s_%s" % [set_offhand, SetGearData.item_class(equip.weapon)], "handslot.l", plus if set_offhand == "dagger" else 0, true)
@@ -1182,7 +1201,7 @@ func _hold(look: String, bone: String, plus := 0, offhand := false) -> void:
 		item = DivineGearArt.build(look)
 	elif look.begins_with("star_"):
 		item = StarGearArt.build(look)
-	elif look.begins_with("set_"):
+	elif look.begins_with("set_") or look.begins_with("sky_"):
 		item = SetGearArt.build(look)
 	elif look.begins_with("heaven_"):
 		item = Star500GearArt.build(look)

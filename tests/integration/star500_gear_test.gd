@@ -270,10 +270,16 @@ func _craft() -> void:
 	Game.add_item(Star500Gear.item("priest", "ring"))
 	Game.profile["inv"] = []
 	Game.profile.gold = 0
-	check(Star500Gear.craft("armor").contains("ไม่พอ"), "no cores: refused")
+	check(Star500Gear.CRAFT_SLOTS == ["wings"], "only the wings are still forged")
+	check(Star500Gear.craft("wings").contains("ไม่พอ"), "no cores: refused")
 	Game.add_item(ItemData.jewel(Star500Gear.CORE, 100))
-	check(Star500Gear.craft_problem("armor").contains("เหรียญ"), "no gold: refused")
+	check(Star500Gear.craft_problem("wings").contains("เหรียญ"), "no gold: refused")
 	Game.profile.gold = Star500Gear.CRAFT_GOLD * 2
+	# The six pieces of the ladder come up from the ★350 piece instead (GearUpgrade), so the
+	# forge refuses them even with cores and gold to spare, and spends nothing.
+	for slot in GearUpgrade.SLOTS:
+		var why := Star500Gear.craft(slot, 0.0)
+		check(why.contains("อัปเกรดจาก") and why.contains("350") and Game.jewel_count(Star500Gear.CORE) == 100 and int(Game.profile.gold) == Star500Gear.CRAFT_GOLD * 2, "the %s is no longer forged: %s" % [slot, why])
 	var before: int = Game.profile.inv.size()
 	# The owner's 25%: a failed try spends the cores and the gold and gives nothing.
 	check(is_equal_approx(Star500Gear.CRAFT_CHANCE, 0.25), "the forge succeeds 25% of the time")

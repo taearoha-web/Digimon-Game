@@ -262,7 +262,7 @@ func _pace() -> void:
 			var g := WorldGear.gear(i, _t(d))
 			for slot in WorldGear.ENHANCE_SLOTS:
 				plus += float(int((g[slot] as Dictionary).get("plus", 0)))
-			sets += float(mini(int(g.set_pieces) + int(g.heaven_pieces), SetGearData.SLOTS.size()))
+			sets += float(mini(int(g.set_pieces) + int(g.get("sky_pieces", 0)) + int(g.heaven_pieces), SetGearData.SLOTS.size()))
 		plus /= float(hard.size())
 		sets /= float(hard.size())
 		var want: Array = BY_DAY[d]
@@ -285,8 +285,9 @@ static func _work_sample(ps: Array[int], w: float) -> Array:
 		var g := WorldGear.gear_at_work(i, w)
 		for slot in WorldGear.ENHANCE_SLOTS:
 			out[0] += float(int((g[slot] as Dictionary).get("plus", 0)))
-		# A ชุดเทวาลัย piece (from ★500) takes a 250★ set slot over: the slot counts as filled.
-		out[1] += float(mini(int(g.set_pieces) + int(g.heaven_pieces), SetGearData.SLOTS.size()))
+		# A ชุดมังกรฟ้า (★350) or ชุดเทวาลัย (★500) piece takes a 250★ set slot over: the slot
+		# counts as filled.
+		out[1] += float(mini(int(g.set_pieces) + int(g.get("sky_pieces", 0)) + int(g.heaven_pieces), SetGearData.SLOTS.size()))
 		# (The field mounts' craft: the best of MountData.ORDER it has, whichever it rides;
 		# มังกรฟ้าเทพ's egg comes from the isle alone.)
 		var owned: Dictionary = WorldGear.state_at_work(i, w).get("mounts", {})

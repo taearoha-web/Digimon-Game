@@ -2,8 +2,8 @@ class_name SetBonus
 extends RefCounted
 ## The one set bonus of every class set from ★50 up (the owner's rule), in one table:
 ## the ★50 / ★100 / ★150 / ★200 star collections (StarGearData), the ★200 class set
-## ชุดประจำอาชีพ (DivineGearData), the ★250 ชุดเซต (SetGearData) and the ★500 ชุดเทวาลัย
-## (Star500Gear). The ordinary Lv.1-100 sets (ItemData.set_id_for) keep their own flat
+## ชุดประจำอาชีพ (DivineGearData), the ★250 ชุดเซต (SetGearData), the ★350 ชุดมังกรฟ้า
+## (Star350Gear) and the ★500 ชุดเทวาลัย (Star500Gear). The ordinary Lv.1-100 sets (ItemData.set_id_for) keep their own flat
 ## 2/3/4 piece bonus (HeroStats.gear_bonus) and are not counted here.
 ##
 ## Pieces of one set id worn among the six slots (weapon, armour, helm, boots, ring,
@@ -36,12 +36,14 @@ const S150 := {2: {"hp": 0.03}, 4: {"atk": 0.05, "def": 0.05}, 6: {"crit": 0.02,
 const S200 := {2: {"hp": 0.04}, 4: {"atk": 0.06, "def": 0.06}, 6: {"crit": 0.02, "crit_dmg": 0.10}}
 const DIVINE := {2: {"hp": 0.05}, 4: {"atk": 0.08, "def": 0.08}, 6: {"crit": 0.03, "crit_dmg": 0.12}}
 const S250 := {2: {"hp": 0.06}, 4: {"atk": 0.10, "def": 0.10}, 6: {"crit": 0.04, "crit_dmg": 0.15}}
+## The ★350 rung between them (Star350Gear).
+const S350 := {2: {"hp": 0.07}, 4: {"atk": 0.11, "def": 0.11}, 6: {"crit": 0.045, "crit_dmg": 0.18}}
 ## The ★500 set's wings, the 7th piece, add WINGS on top of the six.
 const S500 := {2: {"hp": 0.08}, 4: {"atk": 0.12, "def": 0.12}, 6: {"crit": 0.05, "crit_dmg": 0.20},
 	7: {"atk": 0.05, "def": 0.05, "hp": 0.05, "lifesteal": 0.02}}
-const TABLE := {"s50": S50, "s100": S100, "s150": S150, "s200": S200, "divine": DIVINE, "s250": S250, "s500": S500}
+const TABLE := {"s50": S50, "s100": S100, "s150": S150, "s200": S200, "divine": DIVINE, "s250": S250, "s350": S350, "s500": S500}
 ## Star count of each tier (the name's ★ and the label's).
-const STARS := {"s50": 50, "s100": 100, "s150": 150, "s200": 200, "divine": 200, "s250": 250, "s500": 500}
+const STARS := {"s50": 50, "s100": 100, "s150": 150, "s200": 200, "divine": 200, "s250": 250, "s350": 350, "s500": 500}
 ## Thai name of each share key in the lines.
 const WORDS := {"hp": "HP สูงสุด", "atk": "พลังโจมตี", "def": "พลังป้องกัน", "crit": "คริติคอล", "crit_dmg": "ดาเมจคริติคอล", "lifesteal": "ดูดเลือด"}
 
@@ -52,8 +54,8 @@ static var enabled := true
 # --- Membership --------------------------------------------------------------------
 
 ## The set id [param item] counts for ("" for none): "star_<class>_<50-200>",
-## "divine_<class>_200", "setgear_<class>_250" (the Dragon God weapon too) or
-## "heaven_<class>_500" (its wings too).
+## "divine_<class>_200", "setgear_<class>_250" (the Dragon God weapon too),
+## "sky_<class>_350" or "heaven_<class>_500" (its wings too).
 static func set_of(item: Variant) -> String:
 	if not item is Dictionary:
 		return ""
@@ -65,6 +67,8 @@ static func set_of(item: Variant) -> String:
 		return "heaven_%s_%d" % [Star500Gear.item_class(it), Star500Gear.STARS] if SLOTS.has(slot) or slot == "wings" else ""
 	if not SLOTS.has(slot):
 		return ""
+	if Star350Gear.is_item(it):
+		return Star350Gear.set_id(Star350Gear.item_class(it))
 	if SetGearData.is_item(it):
 		return SetGearData.set_id(SetGearData.item_class(it))
 	if DragonGearData.is_weapon(it):
@@ -77,10 +81,12 @@ static func set_of(item: Variant) -> String:
 	return ""
 
 
-## "s50" ... "s200", "divine", "s250", "s500" ("" for an unknown id).
+## "s50" ... "s200", "divine", "s250", "s350", "s500" ("" for an unknown id).
 static func tier_of(set_id: String) -> String:
 	if set_id.begins_with("heaven_"):
 		return "s500"
+	if set_id.begins_with("sky_"):
+		return "s350"
 	if set_id.begins_with("setgear_"):
 		return "s250"
 	if set_id.begins_with("divine_"):
@@ -193,7 +199,7 @@ static func step_lines(tier: String, cls: String) -> Array[String]:
 			var own := StarProgression.set_bonus_text(cls).trim_prefix("4 ชิ้น: ")
 			if own != "":
 				line += " · " + own
-			if tier == "s250" or tier == "s500":
+			if tier == "s250" or tier == "s350" or tier == "s500":
 				line += " · ออร่ารอบตัว"
 		out.append(line)
 	return out

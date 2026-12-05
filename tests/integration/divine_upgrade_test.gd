@@ -114,7 +114,9 @@ func _rules() -> void:
 	check(not GearUpgrade.can_upgrade(DivineGearData.item(&"mage", "weapon", _rng), "mage"), "a divine piece cannot (the top of the ladder)")
 	check(not GearUpgrade.can_upgrade(StarWingData.item("mage", _rng), "mage"), "the 100★ wings cannot")
 	check(not GearUpgrade.can_upgrade(ItemData.generate(300, &"mage", _rng, 4, "weapon"), "mage"), "a plain Lv.300 piece cannot")
-	check(not GearUpgrade.can_upgrade(SetGearData.item("mage", "weapon"), "mage"), "a 250★ set piece cannot")
+	check(GearUpgrade.can_upgrade(SetGearData.item("mage", "weapon"), "mage"), "a 250★ set piece can (to the ★350 set)")
+	check(not GearUpgrade.can_upgrade(SetGearData.item("mage", "weapon"), "archer"), "but not for another class's hero")
+	check(not GearUpgrade.can_upgrade(Star500Gear.item("mage", "weapon"), "mage"), "a ★500 piece cannot (the top of the ladder)")
 	check(GearUpgrade.can_upgrade(_star(&"mage", "helm", 0, 200, StarProgression.MYTHIC_RARITY), "mage"), "a red (mythic) Eclipse piece can")
 
 
@@ -240,7 +242,7 @@ func _refused() -> void:
 		"another class": _star(&"archer", "weapon"),
 		"a divine piece": DivineGearData.item(&"lancer", "helm", _rng),
 		"the 100★ wings": StarWingData.item("lancer", _rng),
-		"a 250★ set piece": SetGearData.item("lancer", "boots"),
+		"a ★500 piece": Star500Gear.item("lancer", "boots"),
 	}
 	for what in cases:
 		var piece: Dictionary = cases[what]
@@ -437,6 +439,7 @@ func _world_players() -> void:
 	WorldGear.clear()
 	var ups := 0
 	var tier_ups := 0
+	var set_ups := 0
 	var fails := 0
 	var kept_plus := true
 	var from_eclipse := true
@@ -467,6 +470,13 @@ func _world_players() -> void:
 				from_eclipse = from_eclipse and String(had[0]) == "s200"
 				kept_plus = kept_plus and String(st.worn[slot][0]) == "divine" and int(st.worn[slot][1]) == int(had[1]) and int(ev.plus) == int(had[1])
 				at_stars = at_stars and stars >= DivineGearData.STARS
+			elif kind == "tier_up" and String(had[0]) in ["set", WorldGear.SKY]:
+				# The set rungs (star350_gear_test): ★250 → ★350 → ★500, the + kept.
+				set_ups += 1
+				var nxt := WorldGear.SKY if String(had[0]) == "set" else WorldGear.HEAVEN
+				steps_ok = steps_ok and String(ev.key) == nxt and int(ev.from) == (GearUpgrade.S250 if String(had[0]) == "set" else GearUpgrade.S350)
+				kept_plus = kept_plus and st.worn[slot] == [nxt, int(had[1])]
+				at_stars = at_stars and stars >= int(ev.to)
 			elif kind == "tier_up":
 				tier_ups += 1
 				var from := int(String(had[0]).substr(1))
@@ -475,11 +485,11 @@ func _world_players() -> void:
 				at_stars = at_stars and stars >= from + 50
 			elif kind in ["divine_fail", "tier_fail"]:
 				fails += 1
-				fail_keeps = fail_keeps and String(had[0]).begins_with("s") and st.worn[slot] == had
-	print("divine_upgrade_test: %d world players looked at, %d tier ups, %d divine ups (%d ring / amulet), %d failed tries" % [looked, tier_ups, ups, jewellery, fails])
+				fail_keeps = fail_keeps and (String(had[0]).begins_with("s") or String(had[0]) == WorldGear.SKY) and st.worn[slot] == had
+	print("divine_upgrade_test: %d world players looked at, %d tier ups (+%d set rungs), %d divine ups (%d ring / amulet), %d failed tries" % [looked, tier_ups, set_ups, ups, jewellery, fails])
 	check(tier_ups > 0, "world players take their star pieces a tier up at the forge (%d)" % tier_ups)
 	check(ups > 0, "world players upgrade their Eclipse pieces into divine ones (%d)" % ups)
-	check(steps_ok, "each tier up is one step: ★50 → 100 → 150 → 200")
+	check(steps_ok, "each tier up is one step: ★50 → 100 → 150 → 200, ★250 → 350 → 500")
 	check(from_eclipse and kept_plus, "each upgrade keeps the +, the divine ones from the worn ★200 piece")
 	check(fail_keeps, "a failed try keeps the worn piece as it was (%d fails)" % fails)
 	check(at_stars, "only once the player has the stars to wear the result")

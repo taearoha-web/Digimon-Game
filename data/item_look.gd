@@ -75,6 +75,7 @@ static func look_of(item: Dictionary) -> String:
 	if LegendWings.is_item(item): return "%s_%d" % [LegendWings.LOOK, int(item.get("legend_guild", 0))]
 	if DragonGearData.is_item(item): return DragonGearData.look_of(item)
 	if Star500Gear.is_item(item): return Star500Gear.look_of(item)
+	if Star350Gear.is_item(item): return Star350Gear.look_of(item)
 	if SetGearData.is_item(item): return SetGearData.look_of(item)
 	if StarGearData.is_star(item): return StarGearData.look_of(item)
 	if item.get("kind", "") != "equip":
@@ -105,6 +106,9 @@ static func armor_look(item: Dictionary) -> Dictionary:
 	if Star500Gear.is_item(item):
 		var heaven_cls := Star500Gear.item_class(item)
 		return {"style": String(StarGearData.OUTFITS.get(heaven_cls, "knight")), "tint": Star500GearArt.cloth(heaven_cls), "cape": null}
+	if Star350Gear.is_item(item):
+		var sky_cls := Star350Gear.item_class(item)
+		return {"style": String(StarGearData.OUTFITS.get(sky_cls, "knight")), "tint": Star350Gear.palette(sky_cls).cloth, "cape": null}
 	if SetGearData.is_item(item):
 		var set_cls := SetGearData.item_class(item)
 		return {"style": String(StarGearData.OUTFITS.get(set_cls, "knight")), "tint": SetGearArt.cloth(set_cls), "cape": null}
@@ -223,6 +227,7 @@ static func all_icon_ids() -> Array[String]:
 		ids.append(SetGearData.look_of(piece))
 	ids.append_array(DragonGearData.icon_ids())
 	ids.append_array(Star500Gear.icon_ids())
+	ids.append_array(Star350Gear.icon_ids())
 	for costume_id in RewardShop.COSTUMES:
 		ids.append("costume_" + costume_id)
 	for g in range(1, 5):
@@ -233,7 +238,7 @@ static func all_icon_ids() -> Array[String]:
 ## The Node3D rendered for an icon, oriented so it reads well from the front.
 static func build_icon_node(id: String) -> Node3D:
 	if id.begins_with("star_"): return StarGearArt.build_icon_node(id)
-	if id.begins_with("set_"): return SetGearArt.build_icon_node(id)
+	if id.begins_with("set_") or id.begins_with("sky_"): return SetGearArt.build_icon_node(id)
 	if id.begins_with("dragon_"): return DragonGearArt.build_icon_node(id)
 	if id.begins_with("heaven_"): return Star500GearArt.build_icon_node(id)
 	if id.begins_with("costume_"): return costume_icon_node(id.trim_prefix("costume_"))

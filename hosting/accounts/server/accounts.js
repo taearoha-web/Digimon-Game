@@ -267,6 +267,10 @@ function validateProfile(profile) {
   if ([...(profile.inv ?? []), ...(profile.storage ?? []), ...Object.values(profile.equip ?? {}),
        ...(Array.isArray(profile.stall?.lots) ? profile.stall.lots.map(lot => lot?.item) : [])]
       .some(item => star500Gear(item) && !validStar500Gear(item))) fail(400, 'invalid_save', 'A 500-star set item is invalid.');
+  // The 350-star class sets (Star350Gear in the game).
+  if ([...(profile.inv ?? []), ...(profile.storage ?? []), ...Object.values(profile.equip ?? {}),
+       ...(Array.isArray(profile.stall?.lots) ? profile.stall.lots.map(lot => lot?.item) : [])]
+      .some(item => star350Gear(item) && !validStar350Gear(item))) fail(400, 'invalid_save', 'A 350-star set item is invalid.');
   // The hero's guild (flags.guild): none (0) or one of the world's four (Alpha 1, Neverdie 2,
   // Titan 3, 3DLnw 4); flags.guild4 marks a save that went through the four-guild re-pick.
   if (profile.flags && 'guild' in profile.flags && !integer(profile.flags.guild, 0, GUILD_COUNT)) fail(400, 'invalid_save', 'The character guild is invalid.');
@@ -366,7 +370,7 @@ const star500Gear = item => dictionary(item) && 'star500' in item;
 function validStar500Gear(item) {
   if (item.star500 !== 1 || item.kind !== 'equip' || item.level !== STAR500_LEVEL || item.rarity !== 4) return false;
   if (typeof item.class !== 'string' || !Object.hasOwn(DRAGON_WEAPONS, item.class)) return false;
-  if (['star_tier', 'star_class', 'set_gear', 'collection', 'dragon', 'legend_week', 'legend_guild'].some(key => key in item)) return false;
+  if (['star_tier', 'star_class', 'set_gear', 'collection', 'dragon', 'star350', 'legend_week', 'legend_guild'].some(key => key in item)) return false;
   if (!integer(item.plus ?? 0, 0, 15) || !STAR500_SLOTS.has(item.slot)) return false;
   if (item.slot === 'weapon') {
     if (item.base !== DRAGON_WEAPONS[item.class]) return false;
@@ -457,6 +461,24 @@ function validLeague(league) {
 // an account may hold one pair of a season across every character, the shared storage and
 // what is worn.
 const LEGEND_FROM_WEEK = 2970;
+// The 350-star class sets (Star350Gear in the game: keep these equal): the class weapon,
+// armour, helm, boots, ring or amulet, marked star350: 1, Lv.450 (worn from 350 stars),
+// mythic (4), of one class, +0 to +15, and never a star, divine, set, dragon, 500-star or
+// legend piece.
+const STAR350_LEVEL = 450;
+const STAR350_SLOTS = new Set(['weapon', 'armor', 'helm', 'boots', 'ring', 'amulet']);
+const star350Gear = item => dictionary(item) && 'star350' in item;
+function validStar350Gear(item) {
+  if (item.star350 !== 1 || item.kind !== 'equip' || item.level !== STAR350_LEVEL || item.rarity !== 4) return false;
+  if (typeof item.class !== 'string' || !Object.hasOwn(DRAGON_WEAPONS, item.class)) return false;
+  if (['star_tier', 'star_class', 'set_gear', 'collection', 'dragon', 'star500', 'legend_week', 'legend_guild'].some(key => key in item)) return false;
+  if (!integer(item.plus ?? 0, 0, 15) || !STAR350_SLOTS.has(item.slot)) return false;
+  if (item.base !== (item.slot === 'weapon' ? DRAGON_WEAPONS[item.class] : item.slot)) return false;
+  const stats = item.stats ?? {};
+  return dictionary(stats) && Object.entries(stats).every(([key, value]) => DRAGON_STATS.has(key)
+    && typeof value === 'number' && Number.isFinite(value) && value >= 0 && value <= 100_000);
+}
+
 const LEGEND_MAX_WEEK = 100_000;
 const LEGEND_STATS = {atk: 1414, matk: 1456, hp: 5822, def: 624, mp: 2391, crit: 0.2};
 const LEGEND_MODELS = new Set(['priest', 'warrior', 'mage', 'archer', 'lancer', 'assassin', 'defender', 'summoner', 'bard']);
@@ -622,6 +644,7 @@ function validateSharedStorage(bundle) {
   if ((bundle.storage ?? []).some(gemItem)) fail(400, 'invalid_save', 'Gems and gem sockets are no longer part of the game.');
   if ((bundle.storage ?? []).some(item => dragonGear(item) && !validDragonGear(item))) fail(400, 'invalid_save', 'A Dragon God item in the shared storage is invalid.');
   if ((bundle.storage ?? []).some(item => star500Gear(item) && !validStar500Gear(item))) fail(400, 'invalid_save', 'A 500-star set item in the shared storage is invalid.');
+  if ((bundle.storage ?? []).some(item => star350Gear(item) && !validStar350Gear(item))) fail(400, 'invalid_save', 'A 350-star set item in the shared storage is invalid.');
   if ((bundle.storage ?? []).some(item => weeklyPiece(item) && !validWeeklyPiece(item))) fail(400, 'invalid_save', 'A weekly collection piece in the shared storage is invalid.');
   if ((bundle.storage ?? []).some(item => loyKrathongItem(item) && !validLoyKrathongItem(item))) fail(400, 'invalid_save', 'A Loy Krathong item in the shared storage is invalid.');
   if ('storageMigrated' in bundle) {

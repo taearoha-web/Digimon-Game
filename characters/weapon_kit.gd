@@ -86,7 +86,7 @@ static func _model(kind: String, index: int, merge_gear := true) -> Node3D:
 
 static func build(look: String) -> Node3D:
 	if look.begins_with("divine_"): return DivineGearArt.build(look)
-	if look.begins_with("set_"): return SetGearArt.build(look)
+	if look.begins_with("set_") or look.begins_with("sky_"): return SetGearArt.build(look)
 	if look.begins_with("dragon_"): return DragonGearArt.build(look)
 	if look.begins_with("heaven_"): return Star500GearArt.build(look)
 	if HandWraps.is_look(look): return HandWraps.build(look)

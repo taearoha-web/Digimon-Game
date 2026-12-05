@@ -47,12 +47,14 @@ extends RefCounted
 ##      core and the jewels;
 ##   1b. the tier upgrade (GearUpgrade, as the hero's Game.upgrade_gear): each own-class star
 ##      piece it wears goes one step up, ★50 → ★100 → ★150 → ★200 → the class's divine piece,
-##      once it has the stars to wear the result; its step's jewels a try (the set's kept
-##      back), at GearUpgrade.chance of its + (20% at +0, sure at +15; a ring / amulet always
-##      20%); a success keeps the + ("tier_up" with the new tier's key, or "divine_piece"
-##      with "up"), a failed try loses only the jewels ("tier_fail" / "divine_fail"). The
-##      piece it gets is that tier's piece of the slot as it would find it (its own grade);
-##      at most 12 tries a stretch;
+##      and each set piece it wears, the ★250 one → the ★350 one (SKY) → the ★500 one
+##      (HEAVEN), once it has the stars to wear the result; its step's cost a try (the
+##      jewels, the set's kept back; on the set steps also the isle's eggs it gathered, or
+##      its แก่นเทวาลัย: GearUpgrade.set_step_from), at GearUpgrade.chance of its + (20% at
+##      +0, sure at +15; a ring / amulet always 20%); a success keeps the + ("tier_up" with
+##      the new tier's key, or "divine_piece" with "up"), a failed try loses only the cost
+##      ("tier_fail" / "divine_fail"). The piece it gets is that tier's piece of the slot as
+##      it would find it (its own grade); at most 12 tries a stretch;
 ##   2. +1 for the lowest worn piece (ItemData.enhance_cost / enhance_chance, up to +15;
 ##      while a set piece waits for its divine piece's +10, that piece first; a failed try
 ##      uses up the jewels and keeps the grade, as at the hero's forge, so a + never drops);
@@ -123,12 +125,19 @@ const WTIER_DRAGON := 4
 ## (WorldPlayers.HEAVEN_SHARE of those off the isle, at the endgame maps' pace) drop
 ## แก่นเทวาลัย (CORE_CHANCE a kill, ZEAL times as the set cores) and now and then a piece
 ## of its own class (PIECE_CHANCE, ItemData.OWN_CLASS_DROP); from ★500 (when it may wear
-## them) it puts on every piece it has and forges the rest at the forge (CRAFT_CORES,
-## CRAFT_CHANCE, a failed try loses the cores), in HEAVEN_ORDER. The find key and the
-## wings' tier.
+## them) it puts on every piece it has, forges the wings at the forge (CRAFT_CORES,
+## CRAFT_CHANCE, a failed try loses the cores) and takes its ★350 pieces up to ★500 by the
+## tier upgrade (1b). The find key and the wings' tier.
 const HEAVEN := "heaven"
 const WTIER_HEAVEN := 5
 const HEAVEN_ORDER: Array[String] = ["armor", "helm", "boots", "ring", "amulet", "wings", "weapon"]
+## ชุดมังกรฟ้า (Star350Gear), as a player gets it: its isle kills drop a piece of its own
+## class now and then (SKY_DROP: Star350Gear's odds blended by ELITE_SHARE, its own class at
+## OWN_CLASS_DROP, never ZEAL, as the Dragon God's), on rolls of their own; from ★350 it
+## puts on every one it has over what it wears there (its ★250 / Dragon God piece leaves the
+## set count), and the tier upgrade (1b) takes its ★250 set pieces up to ★350. The find key.
+const SKY := "isle"
+const SKY_DROP := (Star350Gear.DROP_NORMAL * (1.0 - ELITE_SHARE) + Star350Gear.DROP_ELITE * ELITE_SHARE) * ItemData.OWN_CLASS_DROP
 ## The divine piece's + a set piece asks for (SetGearData.recipe's divine_plus).
 const SET_DIVINE_PLUS := SetGearData.DIVINE_PLUS
 ## Events between two snapshots of the state.
@@ -565,6 +574,10 @@ static func gear_at_work(i: int, w: float) -> Dictionary:
 	for slot in st.worn:
 		heaven += 1 if String((st.worn[slot] as Array)[0]) == HEAVEN else 0
 	out["heaven_pieces"] = heaven
+	var sky := 0
+	for slot in st.worn:
+		sky += 1 if String((st.worn[slot] as Array)[0]) == SKY else 0
+	out["sky_pieces"] = sky
 	out["set_name"] = SetGearData.set_label(String(cls))
 	out["divine_pieces"] = int(st.divine)
 	out["divine_plus"] = divine_plus_of(st)
@@ -682,6 +695,8 @@ static func _kind_of(key: String) -> String:
 		return "dragon"
 	if key == HEAVEN:
 		return "heaven"
+	if key == SKY:
+		return "sky"
 	if key == "divine":
 		return "divine"
 	if key.begins_with("s"):
@@ -732,6 +747,8 @@ static func _make_item(i: int, slot: String, key: String) -> Dictionary:
 		item = DragonGearData.weapon(job, rng) if slot == "weapon" else DragonGearData.wings(job, rng)
 	elif key == HEAVEN:
 		item = Star500Gear.item(String(job), slot)
+	elif key == SKY:
+		item = Star350Gear.item(String(job), slot)
 	elif key == "sw":
 		item = StarWingData.item(String(job), rng)
 	elif key.begins_with("w"):
@@ -819,6 +836,10 @@ class Sim:
 	var hrng := RandomNumberGenerator.new()
 	var heaven_core := 0
 	var heaven_spare := {}
+	## ชุดมังกรฟ้า (SKY): its own rolls and the pieces of its class the isle dropped that it
+	## has not put on yet (slot -> count).
+	var srng := RandomNumberGenerator.new()
+	var sky_spare := {}
 	## The forge trips (forge_window): the stretches' worth of forge tries not used yet, and
 	## the work of the latest event (the next one never comes before it).
 	var credit := 0.0
@@ -881,6 +902,7 @@ static func _new_sim(i: int) -> Sim:
 	sim.rng.seed = hash("wgear_sim|%s" % name)
 	sim.drng.seed = hash("wgear_dragon|%s" % name)
 	sim.hrng.seed = hash("wgear_heaven|%s" % name)
+	sim.srng.seed = hash("wgear_sky|%s" % name)
 	sim.eff = WorldPlayers.efficiency(i)
 	sim.job = String(e["class"])
 	sim.live = {"worn": {}, "prev": {}, "dv": {}, "wtier": 0, "set": 0, "divine": 0, "mounts": {}, "mount": ""}
@@ -1019,8 +1041,11 @@ static func _apply(st: Dictionary, ev: Dictionary) -> void:
 		"enhance_ok":
 			(worn[slot] as Array)[1] = int(ev.to)
 		"tier_up":
-			# The worn star piece one tier up at the forge: the new tier's piece, its + kept.
+			# The worn piece one tier up at the forge: the new tier's piece, its + kept (a
+			# ★250 set piece leaving for the ★350 one takes the set count with it).
 			worn[slot] = [String(ev.key), int(ev.get("plus", 0))]
+			if ev.has("set"):
+				st.set = int(ev.set)
 		"divine_piece":
 			var dv: Dictionary = st.dv
 			dv[slot] = int(dv.get(slot, 0)) + 1
@@ -1077,7 +1102,7 @@ static func _worn_worth(sim: Sim, slot: String) -> float:
 	if worn == null:
 		return -1.0
 	var key := String(worn[0])
-	if key == "set" or key == "divine" or key == DRAGON or key == HEAVEN:
+	if key == "set" or key == "divine" or key == DRAGON or key == HEAVEN or key == SKY:
 		return INF
 	var score := 0.0
 	if key.begins_with("s"):
@@ -1168,7 +1193,7 @@ static func _run_chunk(i: int, sim: Sim, c: int) -> void:
 			var key := String(f[2])
 			at = maxf(at, fw)
 			if key == "divine":
-				var wear := not worn.has(slot) or String(worn[slot][0]) not in ["set", "divine", DRAGON, HEAVEN]
+				var wear := not worn.has(slot) or String(worn[slot][0]) not in ["set", "divine", DRAGON, HEAVEN, SKY]
 				_emit(sim, at, "divine_piece", slot, int(live.divine), 0, "", {"wear": wear, "key": "divine"})
 				sim.events[-1].to = int(live.divine)
 			elif float(f[3]) > _worn_worth(sim, slot):
@@ -1254,7 +1279,7 @@ static func _drops(sim: Sim, at: float, w0: float, w1: float, kills: float, kill
 	if endgame and w0 >= sim.divine_done:
 		for n in _count(rng, kills * gm * DIVINE_DROP * ItemData.OWN_CLASS_DROP * ZEAL):
 			var slot: String = DivineGearData.SLOTS[rng.randi() % DivineGearData.SLOTS.size()]
-			var wear := not worn.has(slot) or String(worn[slot][0]) not in ["set", "divine", DRAGON, HEAVEN]
+			var wear := not worn.has(slot) or String(worn[slot][0]) not in ["set", "divine", DRAGON, HEAVEN, SKY]
 			at += 0.0001
 			_emit(sim, at, "divine_piece", slot, int(live.divine), 0, "", {"wear": wear, "key": "divine"})
 			sim.events[-1].to = int(live.divine)
@@ -1412,7 +1437,7 @@ static func _isle_drops(sim: Sim, at: float, isle_kills: float, gm := 1.0) -> fl
 		sim.dragon_weapons += 1
 		var had: Array = worn.get("weapon", ["", 0])
 		at += 0.0001
-		if String(had[0]) == DRAGON or String(had[0]) == HEAVEN:
+		if String(had[0]) == DRAGON or String(had[0]) == HEAVEN or String(had[0]) == SKY:
 			_emit(sim, at, "spare", "weapon", 0, 0, "", {"key": DRAGON})
 			continue
 		# It stands in for the set's weapon: a set weapon it wore leaves the count as it was.
@@ -1428,6 +1453,10 @@ static func _isle_drops(sim: Sim, at: float, isle_kills: float, gm := 1.0) -> fl
 			_emit(sim, at, "spare", "wings", 0, 0, "", {"key": DRAGON})
 			continue
 		_emit(sim, at, "drop", "wings", int(had[1]), 0, "", {"key": DRAGON, "wtier": WTIER_DRAGON})
+	# ชุดมังกรฟ้า (Star350Gear) of its own class, kept until it may wear it (_sky_wear).
+	for n in _count(sim.srng, isle_kills * gm * SKY_DROP):
+		var slot: String = Star350Gear.SLOTS[sim.srng.randi() % Star350Gear.SLOTS.size()]
+		sim.sky_spare[slot] = int(sim.sky_spare.get(slot, 0)) + 1
 	return at
 
 
@@ -1450,10 +1479,11 @@ static func _heaven_drops(sim: Sim, heaven_kills: float, gm: float, jm: float) -
 		sim.heaven_spare[slot] = int(sim.heaven_spare.get(slot, 0)) + 1
 
 
-## From ★500, at the forge: every ชุดเทวาลัย piece it has goes on, and the slots still
-## without one are forged in HEAVEN_ORDER as long as its แก่นเทวาลัย last (a failed try
-## loses them, as the hero's). A piece put on starts at +0 (the forge takes it up from
-## there); a 250★ set piece it replaces leaves the set count.
+## From ★500, at the forge: every ชุดเทวาลัย piece it has goes on, and the wings, when it
+## has none, are forged as long as its แก่นเทวาลัย last (Star500Gear.CRAFT_SLOTS: a failed
+## try loses them, as the hero's; the six other pieces come up from ★350, the tier upgrade).
+## A piece put on starts at +0 (the forge takes it up from there); a 250★ set piece it
+## replaces leaves the set count.
 ## Returns the work of its last event.
 static func _heaven_forge(sim: Sim, at: float) -> float:
 	var worn: Dictionary = sim.live.worn
@@ -1466,7 +1496,7 @@ static func _heaven_forge(sim: Sim, at: float) -> float:
 		var got := int(sim.heaven_spare.get(slot, 0)) > 0
 		if got:
 			sim.heaven_spare[slot] = int(sim.heaven_spare[slot]) - 1
-		else:
+		elif Star500Gear.CRAFT_SLOTS.has(slot):
 			while not got and sim.heaven_core >= int(Star500Gear.CRAFT_CORES[slot]):
 				sim.heaven_core -= int(Star500Gear.CRAFT_CORES[slot])
 				got = sim.hrng.randf() < Star500Gear.CRAFT_CHANCE
@@ -1483,6 +1513,30 @@ static func _heaven_forge(sim: Sim, at: float) -> float:
 	return at
 
 
+## From ★350, at the forge: every ชุดมังกรฟ้า piece the isle dropped for it goes on in a
+## slot without a ★350 / ★500 piece (one there stays a spare); it starts at +0 (the forge
+## takes it up from there) and a 250★ set piece (or the Dragon God weapon standing in for
+## it) it replaces leaves the set count. Returns the work of its last event.
+static func _sky_wear(sim: Sim, at: float) -> float:
+	var worn: Dictionary = sim.live.worn
+	var cls := sim.job
+	if not Star350Gear.THEMES.has(cls):
+		return at
+	for slot in Star350Gear.SLOTS:
+		if int(sim.sky_spare.get(slot, 0)) <= 0:
+			continue
+		var had: Array = worn.get(slot, ["", 0])
+		if String(had[0]) == SKY or String(had[0]) == HEAVEN:
+			continue
+		sim.sky_spare[slot] = int(sim.sky_spare[slot]) - 1
+		var extra := {"key": SKY}
+		if String(had[0]) == "set" or (slot == "weapon" and String(had[0]) == DRAGON and SetGearData.THEMES.has(cls)):
+			extra["set"] = maxi(0, int(sim.live.set) - 1)
+		at += 0.0001
+		_emit(sim, at, "drop", slot, int(had[1]) if not had.is_empty() else 0, 0, "", extra)
+	return at
+
+
 ## The slot the next 250★ set piece is for ("" when the set is done or not open yet).
 static func _set_slot(sim: Sim, level: int, stars: int) -> String:
 	if level < Game.MAX_LEVEL or stars < SetGearData.STARS or not SetGearData.THEMES.has(sim.job):
@@ -1494,7 +1548,7 @@ static func _set_slot(sim: Sim, level: int, stars: int) -> String:
 	var worn: Dictionary = sim.live.worn
 	for slot in SetGearData.SLOTS:
 		var key := String((worn.get(slot, [""]) as Array)[0])
-		if key != "set" and key != HEAVEN and not (slot == "weapon" and key == DRAGON):
+		if key != "set" and key != HEAVEN and key != SKY and not (slot == "weapon" and key == DRAGON):
 			return slot
 	return ""
 
@@ -1510,8 +1564,13 @@ static func _forge(sim: Sim, at: float, level: int, stars: int, credit := 1.0) -
 	var e0 := sim.events.size()
 	var cls := sim.job
 	var worn: Dictionary = sim.live.worn
-	if level >= Game.MAX_LEVEL and stars >= Star500Gear.STARS:
+	# (The stars read at the trip itself, as the tier upgrades below: nothing goes on before
+	# it may be worn.)
+	var trip := _step_of(at)
+	if trip.x >= Game.MAX_LEVEL and trip.y >= Star500Gear.STARS:
 		at = _heaven_forge(sim, at)
+	if trip.x >= Game.MAX_LEVEL and trip.y >= Star350Gear.STARS:
+		at = _sky_wear(sim, at)
 	var ts := _set_slot(sim, level, stars)
 	var need := SetGearData.recipe(cls, ts) if ts != "" else {}
 	var jewels: Dictionary = need.get("jewels", {})
@@ -1594,6 +1653,34 @@ static func _forge(sim: Sim, at: float, level: int, stars: int, credit := 1.0) -
 		for slot in GearUpgrade.SLOTS:
 			while ups < up_cap and worn.has(slot):
 				var key := String(worn[slot][0])
+				# The set rungs: the ★250 piece → ★350 (the isle's eggs), ★350 → ★500 (แก่นเทวาลัย).
+				if key == "set" or key == SKY:
+					var sstep := GearUpgrade.set_step_from(GearUpgrade.S250 if key == "set" else GearUpgrade.S350, slot)
+					if now.y < GearUpgrade.stars_for(sstep) or not Star350Gear.THEMES.has(cls):
+						break
+					var scost: Dictionary = sstep.cost
+					var eggs := int(scost.get(SkyIsleLoot.EGG, 0))
+					var cores := int(scost.get(Star500Gear.CORE, 0))
+					if sim.purple - keep_p < int(scost.purple) or sim.pink - keep_k < int(scost.pink) or sim.chaos - keep_c < int(scost.chaos):
+						break
+					if sim.mats[EGG_SLOT] < eggs or sim.heaven_core < cores:
+						break
+					sim.purple -= int(scost.purple)
+					sim.pink -= int(scost.pink)
+					sim.chaos -= int(scost.chaos)
+					sim.mats[EGG_SLOT] -= eggs
+					sim.heaven_core -= cores
+					ups += 1
+					var sp := int(worn[slot][1])
+					at += 0.0001
+					if GearUpgrade.hits(GearUpgrade.chance(sp), rng.randf()):
+						var extra := {"key": SKY if key == "set" else HEAVEN, "plus": sp}
+						if key == "set":
+							extra["set"] = maxi(0, int(sim.live.set) - 1)
+						_emit(sim, at, "tier_up", slot, int(sstep.from), int(sstep.to), "", extra)
+					else:
+						_emit(sim, at, "tier_fail", slot, int(sstep.from), int(sstep.from), "", {"key": key})
+					continue
 				if not key.begins_with("s") or not key.substr(1).is_valid_int():
 					break
 				var step := GearUpgrade.step_from(int(key.substr(1)))

@@ -955,7 +955,7 @@ func _build_set_craft(middle: VBoxContainer) -> void:
 		icon.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 		icon.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 		icon.custom_minimum_size = Vector2(64, 64)
-		icon.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		icon.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
 		line.add_child(icon)
 		var col := UIUtil.vbox(2)
 		col.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -1015,29 +1015,33 @@ func _build_set_craft(middle: VBoxContainer) -> void:
 		craft.disabled = problem != ""
 		craft.tooltip_text = problem
 		craft.pressed.connect(func(): _craft_set_piece(slot, pick, worn_pick))
-		line.add_child(craft)
+		_card_button(col, craft)
 	_build_gear_upgrades(box, cls)
 	_build_star500_craft(box, cls)
 
 
-## อัปเกรดชุดขั้นถัดไป (under the 250★ set on the same page): every own-class star piece
+## อัปเกรดชุดขั้นถัดไป (under the 250★ set on the same page): every own-class piece
 ## the hero has in the bag or wears that the forge can take one tier up
-## (Game.gear_upgrade_choices: ★50 → ★100 → ★150 → ★200 → ชุดประจำอาชีพ), each with what
+## (Game.gear_upgrade_choices: ★50 → ★100 → ★150 → ★200 → ชุดประจำอาชีพ, the ★250 ชุดเซต
+## → ★350 ชุดมังกรฟ้า → ★500 ชุดเทวาลัย), each with what
 ## it becomes, its step's cost (owned / needed), its chance at its own + and a button; the
 ## worn one asks first (_upgrade_gear).
 func _build_gear_upgrades(box: VBoxContainer, cls: String) -> void:
 	box.add_child(UIUtil.label("อัปเกรดชุดขั้นถัดไป", &"HeaderLabel"))
-	var intro := UIUtil.label("ชุดดาวของอาชีพตัวเอง (อาวุธ เกราะ หมวก รองเท้า แหวน สร้อย) อัปเกรดขึ้นขั้นถัดไปของช่องเดิมได้: 50 → 100 → 150 → 200 ดาว แล้วชุดสุริยคราส 200 ดาว → %s · ต่อครั้งใช้เพชรม่วง ชมพู ชาออส อย่างละ %s ตามขั้น · โอกาส %d%% ที่ +0 เพิ่มตาม + จนติดแน่นอนที่ +%d (แหวน/สร้อยตีบวกไม่ได้ จึง %d%% เสมอ) · พลาดแล้วเพชรหาย ชิ้นเดิมยังอยู่ · สำเร็จแล้ว + ที่ตีไว้ยังอยู่ ชิ้นแดงก็ยังแดง" % [DivineGearData.set_label(cls), "/".join(GearUpgrade.STEPS.map(func(st): return str(int(st[2].purple)))), int(round(GearUpgrade.BASE * 100.0)), GearUpgrade.SURE_PLUS, int(round(GearUpgrade.BASE * 100.0))], &"SmallLabel")
+	var intro := UIUtil.label("ชุดดาวของอาชีพตัวเอง (อาวุธ เกราะ หมวก รองเท้า แหวน สร้อย) อัปเกรดขึ้นขั้นถัดไปของช่องเดิมได้: 50 → 100 → 150 → 200 ดาว แล้วชุดสุริยคราส 200 ดาว → %s · ต่อครั้งใช้เพชรม่วง ชมพู ชาออส อย่างละ %s ตามขั้น · ชุดเซต 250 ดาว → %s 350 ดาว: อย่างละ %d + %s %d · ชุดมังกรฟ้า 350 ดาว → %s 500 ดาว: อย่างละ %d + %s %d (อาวุธ) / %d (เกราะ หมวก รองเท้า) / %d (แหวน สร้อย) · โอกาส %d%% ที่ +0 เพิ่มตาม + จนติดแน่นอนที่ +%d (แหวน/สร้อยตีบวกไม่ได้ จึง %d%% เสมอ) · พลาดแล้ววัตถุดิบหาย ชิ้นเดิมยังอยู่ · สำเร็จแล้ว + ที่ตีไว้ยังอยู่ ชิ้นแดงก็ยังแดง" % [DivineGearData.set_label(cls), "/".join(GearUpgrade.STEPS.map(func(st): return str(int(st[2].purple)))),
+		Star350Gear.set_label(cls), int(GearUpgrade.SET_STEPS[0][2].purple), String(ItemData.JEWELS[SkyIsleLoot.EGG].name), GearUpgrade.EGGS,
+		Star500Gear.set_label(cls), int(GearUpgrade.SET_STEPS[1][2].purple), String(ItemData.JEWELS[Star500Gear.CORE].name), int(GearUpgrade.HEAVEN_CORES.weapon), int(GearUpgrade.HEAVEN_CORES.armor), int(GearUpgrade.HEAVEN_CORES.ring),
+		int(round(GearUpgrade.BASE * 100.0)), GearUpgrade.SURE_PLUS, int(round(GearUpgrade.BASE * 100.0))], &"SmallLabel")
 	intro.name = "GearUpgradeIntro"
 	intro.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	box.add_child(intro)
-	var owned := UIUtil.label("มีอยู่: %s" % " · ".join(["purple", "pink", "chaos"].map(func(id): return "%s %d" % [ItemData.JEWELS[id].name, Game.jewel_count(id)])), &"SmallLabel")
+	var owned := UIUtil.label("มีอยู่: %s" % " · ".join(["purple", "pink", "chaos", SkyIsleLoot.EGG, Star500Gear.CORE].map(func(id): return "%s %d" % [ItemData.JEWELS[id].name, Game.jewel_count(id)])), &"SmallLabel")
 	owned.name = "GearUpgradeOwned"
 	owned.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	box.add_child(owned)
 	var choices := Game.gear_upgrade_choices()
 	if choices.is_empty():
-		var none := UIUtil.label("ยังไม่มีชุดดาว 50-200 ดาวของอาชีพตัวเองในกระเป๋าหรือที่สวมอยู่ (ชิ้นในคลังนำออกมาก่อน)", &"DimLabel")
+		var none := UIUtil.label("ยังไม่มีชุดดาว 50-200 ดาว ชุดเซต 250 ดาว หรือชุดมังกรฟ้า 350 ดาวของอาชีพตัวเองในกระเป๋าหรือที่สวมอยู่ (ชิ้นในคลังนำออกมาก่อน)", &"DimLabel")
 		none.name = "GearUpgradeNone"
 		none.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		box.add_child(none)
@@ -1060,12 +1064,12 @@ func _build_gear_upgrades(box: VBoxContainer, cls: String) -> void:
 		icon.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 		icon.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 		icon.custom_minimum_size = Vector2(64, 64)
-		icon.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		icon.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
 		line.add_child(icon)
 		var col := UIUtil.vbox(2)
 		col.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		line.add_child(col)
-		var title := UIUtil.label("%s%s · %d ดาว · %s" % [ItemData.name_of(piece), (" +%d" % plus) if plus > 0 else "", int(piece.get("star_tier", 0)), "สวมอยู่" if worn else "กระเป๋า"], &"BoldLabel")
+		var title := UIUtil.label("%s · %d ดาว · %s" % [ItemData.name_of(piece), GearUpgrade.tier_of(piece), "สวมอยู่" if worn else "กระเป๋า"], &"BoldLabel")
 		title.name = "Title"
 		title.add_theme_color_override("font_color", ItemData.color_of(piece))
 		title.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
@@ -1088,7 +1092,7 @@ func _build_gear_upgrades(box: VBoxContainer, cls: String) -> void:
 		odds.text = "โอกาส %s%% · ต่อครั้ง %s" % [_percent(chance), " · ".join(parts)]
 		col.add_child(odds)
 		var problem := Game.gear_upgrade_problem(piece, true)
-		if problem != "" and not problem.begins_with("เพชรไม่พอ"):
+		if problem != "" and not problem.contains("ไม่พอ (ต้องใช้"):
 			var why := UIUtil.label(problem, &"SmallLabel")
 			why.name = "Why"
 			why.add_theme_color_override("font_color", UIPalette.WARNING)
@@ -1100,17 +1104,28 @@ func _build_gear_upgrades(box: VBoxContainer, cls: String) -> void:
 		up.disabled = problem != ""
 		up.tooltip_text = problem
 		up.pressed.connect(func(): _upgrade_gear(piece, worn))
-		line.add_child(up)
+		_card_button(col, up)
 
 
-## ผสมชุดเทวาลัย (under the 250★ set on the same page): the seven ★500 pieces of the
-## hero's class (Star500Gear), each for แก่นเทวาลัย and gold, a sure success.
+## ชุดเทวาลัย (under the 250★ set on the same page): the seven ★500 pieces of the hero's
+## class (Star500Gear). The six of the ladder come up from the same slot's ★350 piece
+## (GearUpgrade, the อัปเกรดชุดขั้นถัดไป list above): each card says so, with the try's
+## cost, and an upgrade button for the best ★350 piece of that slot the hero has (bag
+## first, Game.gear_upgrade_choices). The wings are still forged for แก่นเทวาลัย and gold
+## at Star500Gear.CRAFT_CHANCE (Star500Gear.craft).
 func _build_star500_craft(box: VBoxContainer, cls: String) -> void:
-	box.add_child(UIUtil.label("ผสม%s (★%d)" % [Star500Gear.set_label(cls), Star500Gear.STARS], &"HeaderLabel"))
-	var intro := UIUtil.label("สวมใส่ได้ที่ ดาว %d · %s ดรอปที่%s (บอสดรอปบ่อย) · มีอยู่ %d · โอกาสสำเร็จ %d%% (พลาดแล้วแก่นกับทองหาย) · โบนัสเซต: %s" % [Star500Gear.STARS, String(ItemData.JEWELS[Star500Gear.CORE].name), Star500Gear.FIELD, Game.jewel_count(Star500Gear.CORE), int(Star500Gear.CRAFT_CHANCE * 100.0), Star500Gear.bonus_text(cls)], &"SmallLabel")
+	box.add_child(UIUtil.label("%s (★%d)" % [Star500Gear.set_label(cls), Star500Gear.STARS], &"HeaderLabel"))
+	var core := String(ItemData.JEWELS[Star500Gear.CORE].name)
+	var intro := UIUtil.label("สวมใส่ได้ที่ ดาว %d · ดรอปที่%s (บอสดรอปบ่อย) · อาวุธ เกราะ หมวก รองเท้า แหวน สร้อย อัปเกรดจาก%s ★%d ช่องเดียวกัน (พลาดแล้วชิ้นเดิมยังอยู่ + ที่ตีไว้ยังอยู่) · ปีกผสมด้วย%s + ทอง โอกาส %d%% (พลาดแล้วแก่นกับทองหาย)" % [Star500Gear.STARS, Star500Gear.FIELD, Star350Gear.set_label(cls), Star350Gear.STARS, core, int(Star500Gear.CRAFT_CHANCE * 100.0)], &"SmallLabel")
 	intro.name = "Star500Intro"
 	intro.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	box.add_child(intro)
+	# (What it has and the bonus on a line of their own: run on after the rules, the wrap
+	# laid one line past the column's edge.)
+	var have := UIUtil.label("มี%s %d · โบนัสเซต: %s" % [core, Game.jewel_count(Star500Gear.CORE), Star500Gear.bonus_text(cls)], &"SmallLabel")
+	have.name = "Star500Have"
+	have.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	box.add_child(have)
 	for slot in Star500Gear.SLOTS:
 		var piece := Star500Gear.item(cls, slot)
 		var panel := UIUtil.panel(&"CardPanel")
@@ -1123,18 +1138,21 @@ func _build_star500_craft(box: VBoxContainer, cls: String) -> void:
 		icon.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 		icon.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 		icon.custom_minimum_size = Vector2(64, 64)
-		icon.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		icon.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
 		line.add_child(icon)
 		var col := UIUtil.vbox(2)
 		col.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		line.add_child(col)
-		var title := UIUtil.label("%s · %s" % [String(piece.name), ItemData.SLOT_NAMES[slot]], &"BoldLabel")
+		var title := UIUtil.label("%s · %s" % [SetBonus.titled(String(piece.name), Star500Gear.STARS), ItemData.SLOT_NAMES[slot]], &"BoldLabel")
 		title.add_theme_color_override("font_color", ItemData.color_of(piece))
 		title.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		col.add_child(title)
 		var stats := UIUtil.label(" · ".join(ItemData.stat_lines(piece)), &"SmallLabel")
 		stats.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		col.add_child(stats)
+		if not Star500Gear.CRAFT_SLOTS.has(slot):
+			_star500_upgrade_card(col, cls, slot)
+			continue
 		var problem := Star500Gear.craft_problem(slot)
 		var need := UIUtil.label("ต้องใช้: " + Star500Gear.cost_text(slot), &"DimLabel")
 		need.add_theme_color_override("font_color", Color("8dffb0") if problem == "" else Color("ff8a8a"))
@@ -1156,7 +1174,65 @@ func _build_star500_craft(box: VBoxContainer, cls: String) -> void:
 			else:
 				Game.say(result, &"warning")
 			_queue_rebuild())
-		line.add_child(craft)
+		_card_button(col, craft)
+
+
+## A ★500 card's way in for the six pieces of the ladder: from the ★350 piece of [param slot]
+## (GearUpgrade.set_step_from), the try's cost (owned / needed) and an upgrade button for the
+## hero's best ★350 piece of that slot (Game.gear_upgrade_choices: the bag's first, the
+## highest +), off with the reason when there is none or too little.
+func _star500_upgrade_card(col: VBoxContainer, cls: String, slot: String) -> void:
+	var step := GearUpgrade.set_step_from(GearUpgrade.S350, slot)
+	var parts: PackedStringArray = []
+	for id in step.cost:
+		var enough := Game.jewel_count(id) >= int(step.cost[id])
+		parts.append("[color=#%s]%s %d/%d[/color]" % ["8dffb0" if enough else "ff8a8a", ItemData.JEWELS[id].name, Game.jewel_count(id), int(step.cost[id])])
+	var from := Star350Gear.item_name(cls, slot)
+	var mine: Dictionary = {}
+	for c in Game.gear_upgrade_choices(slot):
+		if Star350Gear.is_item(c.item):
+			mine = c
+			break
+	# (The piece's name in a plain label: a long Thai name wrapped inside the rich text lost
+	# a line.)
+	var odds := ("โอกาส %s%%" % _percent(GearUpgrade.chance(int(mine.item.get("plus", 0))))) if not mine.is_empty() else "โอกาส 20% ที่ +0"
+	var from_line := UIUtil.label("อัปเกรดจาก %s · %s" % [SetBonus.titled(from, Star350Gear.STARS), odds], &"SmallLabel")
+	from_line.name = "Upgrade350From"
+	from_line.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	col.add_child(from_line)
+	var how := RichTextLabel.new()
+	how.name = "Upgrade350"
+	how.bbcode_enabled = true
+	how.fit_content = true
+	how.scroll_active = false
+	how.add_theme_font_size_override("normal_font_size", 16)
+	how.text = "ต่อครั้ง %s" % " · ".join(parts)
+	col.add_child(how)
+	var problem := "ยังไม่มี %s ในกระเป๋าหรือที่สวมอยู่" % SetBonus.titled(from, Star350Gear.STARS) if mine.is_empty() else Game.gear_upgrade_problem(mine.item, true)
+	if problem != "" and not problem.contains("ไม่พอ (ต้องใช้"):
+		var why := UIUtil.label(problem, &"SmallLabel")
+		why.name = "Why"
+		why.add_theme_color_override("font_color", UIPalette.WARNING)
+		why.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		col.add_child(why)
+	var worn := not mine.is_empty() and String(mine.where) == "equip"
+	var up := UIUtil.button("อัปเกรด (ชิ้นที่สวม)" if worn else "อัปเกรด", &"PrimaryButton", Vector2(140, 56))
+	up.name = "Upgrade"
+	up.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	up.disabled = problem != ""
+	up.tooltip_text = problem
+	if not mine.is_empty():
+		var target: Dictionary = mine.item
+		up.pressed.connect(func(): _upgrade_gear(target, worn))
+	_card_button(col, up)
+
+
+## A forge card's button, under its text at the right (the page's column is narrow: beside
+## the text it squeezed the name to a word a line).
+static func _card_button(col: VBoxContainer, button: Button) -> void:
+	button.size_flags_horizontal = Control.SIZE_SHRINK_END
+	button.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
+	col.add_child(button)
 
 
 ## The divine piece the card of [param slot] uses: the player's pick while it still
@@ -1998,7 +2074,7 @@ func _build_gear_upgrade(item: Dictionary, spot: Control) -> void:
 	cost.add_theme_font_size_override("normal_font_size", 16)
 	box.add_child(cost)
 	var sure := ("ติดแน่นอนที่ +%d" % GearUpgrade.SURE_PLUS) if EnhanceFx.can_enhance(item) else "แหวน/สร้อยตีบวกไม่ได้"
-	var odds := UIUtil.label("โอกาสสำเร็จ %s%% (+%d · %s) · พลาดแล้วเพชรหาย ชิ้นนี้ยังอยู่ · + ยังอยู่ครบ" % [_percent(chance), plus, sure], &"SmallLabel")
+	var odds := UIUtil.label("โอกาสสำเร็จ %s%% (+%d · %s) · พลาดแล้ว%sหาย ชิ้นนี้ยังอยู่ · + ยังอยู่ครบ" % [_percent(chance), plus, sure, _upgrade_spent(item)], &"SmallLabel")
 	odds.name = "GearUpgradeOdds"
 	odds.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	box.add_child(odds)
@@ -2012,7 +2088,7 @@ func _build_gear_upgrade(item: Dictionary, spot: Control) -> void:
 		box.add_child(ahead)
 	var worn := _selected_slot != ""
 	var problem := Game.gear_upgrade_problem(item, true)
-	if problem != "" and not problem.begins_with("เพชรไม่พอ"):
+	if problem != "" and not problem.contains("ไม่พอ (ต้องใช้"):
 		var why := UIUtil.label(problem, &"SmallLabel")
 		why.name = "GearUpgradeWhy"
 		why.add_theme_color_override("font_color", UIPalette.WARNING)
@@ -2026,6 +2102,15 @@ func _build_gear_upgrade(item: Dictionary, spot: Control) -> void:
 	box.add_child(btn)
 
 
+## What a failed try of [param item]'s tier upgrade uses up: "เพชร", or on the set rungs
+## "เพชรกับไข่มังกรฟ้าเทพ" / "เพชรกับแก่นเทวาลัย" (GearUpgrade.cost_of).
+static func _upgrade_spent(item: Dictionary) -> String:
+	for id in GearUpgrade.cost_of(item):
+		if not id in ["purple", "pink", "chaos"]:
+			return "เพชรกับ" + String(ItemData.JEWELS[id].name)
+	return "เพชร"
+
+
 ## A chance as a percent without a needless decimal: "20", "57.3", "100".
 static func _percent(chance: float) -> String:
 	var p := snappedf(chance * 100.0, 0.1)
@@ -2035,23 +2120,24 @@ static func _percent(chance: float) -> String:
 func _upgrade_gear(item: Dictionary, worn := false) -> void:
 	if worn:
 		var after := GearUpgrade.preview(item)
-		var text := "%s ที่สวมอยู่จะถูกอัปเกรดเป็น %s (สำเร็จแล้วยังสวมอยู่ + เท่าเดิม · พลาดแล้วเพชรหาย ชิ้นนี้ยังอยู่)" % [ItemData.name_of(item), SetBonus.titled(String(after.get("name", "")), SetBonus.name_stars(after))]
+		var text := "%s ที่สวมอยู่จะถูกอัปเกรดเป็น %s (สำเร็จแล้วยังสวมอยู่ + เท่าเดิม · พลาดแล้ว%sหาย ชิ้นนี้ยังอยู่)" % [ItemData.name_of(item), SetBonus.titled(String(after.get("name", "")), SetBonus.name_stars(after)), _upgrade_spent(item)]
 		if StatBuild.short_of(Game.profile, after) > 0:
 			text += " · " + StatBuild.need_text(after, Game.profile) + " ถ้ายังไม่ครบจะไม่ได้ค่าพลัง"
 		var approved: bool = await ModalDialog.confirm(self, "อัปเกรดชิ้นที่สวมอยู่?", text, "อัปเกรด", "ยกเลิก", true)
 		if not approved:
 			return
+	var spent := _upgrade_spent(item)
 	var result := Game.upgrade_gear(item, -1.0, worn)
 	match result:
 		"ok":
 			if DivineGearData.is_item(item):
 				Game.say("อัปเกรดสำเร็จ! ได้ %s แสงแห่ง%sเจิดจ้า!" % [ItemData.name_of(item), DivineGearData.set_label(String(Game.class_id()))], &"success")
 			else:
-				Game.say("อัปเกรดสำเร็จ! ได้ %s (%d ดาว)" % [ItemData.name_of(item), int(item.get("star_tier", 0))], &"success")
+				Game.say("อัปเกรดสำเร็จ! ได้ %s (%d ดาว)" % [ItemData.name_of(item), GearUpgrade.tier_of(item)], &"success")
 			AudioManager.play_sfx(&"level_up")
-			Game.screen_flash.emit(Color("ffd23f"), 0.3)
+			Game.screen_flash.emit(Star500Gear.COLOR if Star500Gear.is_item(item) else (Star350Gear.COLOR if Star350Gear.is_item(item) else Color("ffd23f")), 0.3)
 		"fail":
-			Game.say("อัปเกรดพลาด... (เพชรหายไป %s ยังอยู่เหมือนเดิม)" % ItemData.name_of(item), &"warning")
+			Game.say("อัปเกรดพลาด... (%sหายไป %s ยังอยู่เหมือนเดิม)" % [spent, ItemData.name_of(item)], &"warning")
 		_:
 			Game.say(result, &"warning")
 	# Spent jewels can empty a stack ahead of the piece in the bag: keep the piece selected.

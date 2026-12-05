@@ -140,8 +140,9 @@ const JEWELS := {
 	# The 250-star set's ring and amulet need these (SetGearData.recipe), dropped in
 	# the two 200-300 star fields (EndgameFields.SCALE_*).
 	"lotus_scale": {"name": "เกล็ดบัวดารา", "color": Color("f8a8dc"), "price": 30000},
-	# The 500-star set's material (Star500Gear.CRAFT_CORES), dropped in ดินแดนเทวาลัย
-	# (Star500Gear.drop) and forged with gold into any piece of the hero's own set.
+	# The 500-star set's material, dropped in ดินแดนเทวาลัย (Star500Gear.drop): the tier
+	# upgrade of a ★350 piece to the ★500 one (GearUpgrade.HEAVEN_CORES) and, with gold,
+	# the ★500 wings (Star500Gear.CRAFT_CORES).
 	"heaven_core": {"name": "แก่นเทวาลัย", "color": Color("ffe07a"), "price": 80000},
 	# The mechanics dungeon's material (DungeonData.SCALE): dropped by its boss only and
 	# exchanged at the tomb keeper for dungeon-only gear.
@@ -359,6 +360,8 @@ static func set_id_for(slot: String, rarity: int, tier: int) -> String:
 static func set_label(set_id: String) -> String:
 	if set_id.begins_with("heaven_"):
 		return Star500Gear.set_label(set_id.get_slice("_", 1))
+	if set_id.begins_with("sky_"):
+		return Star350Gear.set_label(set_id.get_slice("_", 1))
 	if set_id.begins_with("setgear_"):
 		return SetGearData.set_label(set_id.get_slice("_", 1))
 	if set_id.begins_with("divine_"):
@@ -588,6 +591,8 @@ static func color_of(item: Dictionary) -> Color:
 		return DragonGearData.COLOR
 	if Star500Gear.is_item(item):
 		return Star500Gear.COLOR
+	if Star350Gear.is_item(item):
+		return Star350Gear.COLOR
 	if item.get("kind", "") == "potion":
 		return POTIONS[item.id].color
 	if item.get("kind", "") == "jewel":
@@ -685,8 +690,14 @@ static func detail_lines(item: Dictionary) -> Array[String]:
 		lines.append_array(DragonGearData.detail_lines(item))
 	if Star500Gear.is_item(item):
 		lines.append_array(Star500Gear.detail_lines(item))
+	if Star350Gear.is_item(item):
+		lines.append_array(Star350Gear.detail_lines(item))
 	if SetGearData.is_item(item):
 		lines.append("%s · อุปกรณ์ 250 ดาว (ผสมที่ช่างตีเหล็ก)" % SetGearData.set_label(SetGearData.item_class(item)))
+		if GearUpgrade.can_upgrade(item, SetGearData.item_class(item)):
+			# The blacksmith's tier upgrade to the ★350 piece of the slot (GearUpgrade).
+			var up := GearUpgrade.preview(item)
+			lines.append("อัปเกรดเป็น%s ได้ที่ช่างตีเหล็ก: ครั้งละ %s · %s%s" % [SetBonus.titled(String(up.get("name", "")), SetBonus.name_stars(up)), GearUpgrade.cost_text(GearUpgrade.cost_of(item)), GearUpgrade.odds_text(item), " (+ ที่ตีไว้ยังอยู่)" if EnhanceFx.can_enhance(item) else ""])
 	if StarGearData.is_star(item):
 		lines.append("อุปกรณ์แห่งดวงดาว %d" % int(item.star_tier))
 		if DivineGearData.is_item(item):

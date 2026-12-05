@@ -270,6 +270,9 @@ func _build_line(cls: StringName) -> void:
 	Game.add_item(ItemData.jewel(SetGearData.SCALE, SetGearData.SCALES + 1))
 	if Game.craft_set_piece("ring", 0.0) != "ok":
 		_fail("%s: craft_set_piece" % cls)
+	# A ★350 piece from เกาะลอยฟ้าเทพมังกร (Star350Gear), kept in the bag (worn from ★350).
+	if Star350Gear.THEMES.has(String(cls)) and not Game.add_item(Star350Gear.item(String(cls), "helm")):
+		_fail("%s: a ★350 piece" % cls)
 	# A guild at Lv.100 (the hero leads it) and the other guild led by another character of
 	# the player (profile "guild_leaders").
 	if not Game.join_guild(WorldPlayers.ALPHA):

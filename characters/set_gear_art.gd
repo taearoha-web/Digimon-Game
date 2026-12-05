@@ -9,6 +9,9 @@ extends RefCounted
 ## Built once into StarGearArt's two vertex-colour surfaces (solid + unshaded
 ## glow): no per-frame script, lights or extra materials. Weapons keep
 ## WeaponKit's grip origin and +Y axis; worn pieces are in ChibiGear bone frames.
+## The ★350 ชุดมังกรฟ้า (Star350Gear) wears the same pieces in its sky tint
+## (Star350Gear.palette): its looks are "sky_<kind>_<class>", its worn pieces and aura
+## take [param sky].
 
 ## Where each weapon's rune halo sits (held units, before the kind's scale) and its radius.
 const HEADS := {
@@ -25,11 +28,12 @@ static func cloth(cls: String) -> Color:
 	return SetGearData.palette(cls).cloth
 
 
-static func _palette(cls: String) -> Dictionary:
-	return SetGearData.palette(cls)
+static func _palette(cls: String, sky := false) -> Dictionary:
+	return Star350Gear.palette(cls) if sky else SetGearData.palette(cls)
 
 
-## "set_<kind>_<class>": a held weapon or off-hand (shield, book, tome, dagger).
+## "set_<kind>_<class>" (or the ★350 set's "sky_<kind>_<class>"): a held weapon or
+## off-hand (shield, book, tome, dagger).
 static func build(look: String) -> Node3D:
 	# The Muay Thai fighter's knuckle dusters are drawn by HandWraps for every look kind.
 	if HandWraps.is_look(look):
@@ -44,7 +48,7 @@ static func build(look: String) -> Node3D:
 	root.name = look
 	if not StarGearArt._cache.has(look):
 		var b := StarGearArt._builder()
-		var p := _palette(cls)
+		var p := _palette(cls, look.begins_with("sky_"))
 		match kind:
 			"sword": StarGearArt._sword(b, p, 3)
 			"spear": StarGearArt._spear(b, p, 3)
@@ -71,13 +75,13 @@ static func build(look: String) -> Node3D:
 
 
 ## part: chest | pauldron | belt | helm | boots | ring | amulet (ChibiGear bone frames).
-static func armor_piece(part: String, cls: String, side := 1.0) -> Node3D:
-	var key := "setwear_%s_%s_%d" % [part, cls, int(side)]
+static func armor_piece(part: String, cls: String, side := 1.0, sky := false) -> Node3D:
+	var key := "%s_%s_%s_%d" % ["skywear" if sky else "setwear", part, cls, int(side)]
 	var root := Node3D.new()
 	root.name = "Set_" + part
 	if not StarGearArt._cache.has(key):
 		var b := StarGearArt._builder()
-		var p := _palette(cls)
+		var p := _palette(cls, sky)
 		match part:
 			"chest":
 				StarGearArt._chest(b, p, 3, cls)
@@ -110,6 +114,7 @@ static func build_icon_node(look: String) -> Node3D:
 	var bits := look.split("_")
 	var kind := String(bits[1]) if bits.size() >= 3 else "sword"
 	var cls := String(bits[2]) if bits.size() >= 3 else "warrior"
+	var sky := look.begins_with("sky_")
 	var root := Node3D.new()
 	if kind in HELD:
 		root.add_child(build(look))
@@ -120,19 +125,19 @@ static func build_icon_node(look: String) -> Node3D:
 			root.rotation_degrees = TwinPistols.ICON_ROTATION
 		return root
 	if kind == "armor":
-		root.add_child(armor_piece("chest", cls))
+		root.add_child(armor_piece("chest", cls, 1.0, sky))
 		for side in [-1.0, 1.0]:
-			var shoulder := armor_piece("pauldron", cls, side)
+			var shoulder := armor_piece("pauldron", cls, side, sky)
 			shoulder.position = Vector3(side * 0.135, 0.07, 0)
 			root.add_child(shoulder)
-		var belt := armor_piece("belt", cls)
+		var belt := armor_piece("belt", cls, 1.0, sky)
 		belt.position.y = -0.13
 		root.add_child(belt)
 	elif kind == "boots":
-		var boot_key := "seticon_boots_%s" % cls
+		var boot_key := "%s_boots_%s" % ["skyicon" if sky else "seticon", cls]
 		if not StarGearArt._cache.has(boot_key):
 			var b := StarGearArt._builder()
-			var p := _palette(cls)
+			var p := _palette(cls, sky)
 			StarGearArt._boots(b, p, 3, cls)
 			_boots_extras(b, p, cls)
 			StarGearArt._part(b, MeshKit.box(), p.cloth, Vector3(0, -0.07, 0), Vector3(0.105, 0.16, 0.11))
@@ -143,7 +148,7 @@ static func build_icon_node(look: String) -> Node3D:
 		StarGearArt._attach(root, boot_key)
 		root.rotation_degrees = Vector3(-12, -32, 0)
 	else:
-		root.add_child(armor_piece(kind, cls))
+		root.add_child(armor_piece(kind, cls, 1.0, sky))
 	root.scale = Vector3.ONE * 5.0
 	return root
 
@@ -352,14 +357,14 @@ static func _amulet_extras(b: Dictionary, p: Dictionary, cls: String) -> void:
 ## The set's aura at the hero's feet (visual space): a rune circle in the class
 ## glow with the sigil on the ground, and rising motes unless [param light]
 ## (other players, the lowest quality). The caller frees it with the outfit.
-static func aura(cls: String, light := false) -> Node3D:
+static func aura(cls: String, light := false, sky := false) -> Node3D:
 	var root := Node3D.new()
-	root.name = "SetAura"
+	root.name = "SkyAura" if sky else "SetAura"
 	root.set_meta("set_aura", cls)
-	var key := "setaura_" + cls
+	var key := ("skyaura_" if sky else "setaura_") + cls
 	if not StarGearArt._cache.has(key):
 		var b := StarGearArt._builder()
-		var p := _palette(cls)
+		var p := _palette(cls, sky)
 		StarGearArt._ring_at(b, Vector3.ZERO, 0.86, 0.03, p.glow, Vector3.ZERO, true)
 		StarGearArt._ring_at(b, Vector3.ZERO, 0.7, 0.018, p.glow.lerp(p.edge, 0.4), Vector3.ZERO, true)
 		for k in 12:
@@ -375,7 +380,7 @@ static func aura(cls: String, light := false) -> Node3D:
 	root.add_child(ring)
 	StarGearArt._attach(ring, key)
 	if not light and GameSettings.quality > 0:
-		var p := _palette(cls)
+		var p := _palette(cls, sky)
 		var motes := CPUParticles3D.new()
 		motes.name = "SetMotes"
 		var quad := QuadMesh.new()

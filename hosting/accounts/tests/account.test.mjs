@@ -555,6 +555,30 @@ test('the Dragon God weapon and 300-star wings are checked: fixed fields, class 
   assert.equal(rejected.status, 400);
 });
 
+const star350Piece = (extra = {}) => ({kind: 'equip', uid: 's35', slot: 'armor', base: 'armor', plus: 0, set: '',
+  name: 'เกราะมังกรฟ้าดาราเมฆา', rarity: 4, level: 450, class: 'mage', star350: 1, stats: {def: 900, hp: 4000}, price: 1000000, ...extra});
+
+test('the 350-star set pieces are checked: fixed fields, class weapon kind, never another tier', async t => {
+  const {register, call} = harness(t);
+  const account = await register();
+  const hero = {...sample(100), paragon: {level: 350}, equip: {armor: star350Piece({plus: 12})},
+    inv: [star350Piece({slot: 'weapon', base: 'staff', uid: 's36'}), star350Piece({slot: 'ring', base: 'ring', uid: 's37'})]};
+  const saved = await call('save', {method: 'POST', cookie: account.cookie, body: {expectedRevision: 0, bundle: {slots: {'1': hero}, selectedSlot: 1, storageEpoch: WORLD_EPOCH, storage: [star350Piece({class: 'warrior', uid: 's38'})]}}});
+  assert.equal(saved.status, 200, JSON.stringify(saved.body));
+  const game = readFileSync(new URL('../../../data/star350_gear_data.gd', import.meta.url), 'utf8');
+  assert.match(game, /const STARS := 350\n/);
+  assert.match(game, /const LEVEL := 100 \+ STARS\n/);
+  assert.match(game, /const RARITY := 4\n/);
+  assert.doesNotThrow(() => validateBundle(bundle({...sample(), inv: [star350Piece({stats: undefined})]})));
+  for (const bad of [{star350: 2}, {level: 600}, {rarity: 3}, {class: 'vagabond'}, {base: 'helm'}, {slot: 'wings', base: 'wings'}, {plus: 16},
+      {star_tier: 200}, {set_gear: 'mage'}, {dragon: 1}, {star500: 1}, {stats: {speed: 5}}, {stats: {def: -1}}]) {
+    // (A piece marked dragon or star500 is refused by those checks first.)
+    const why = 'dragon' in bad || 'star500' in bad ? /item is invalid/ : /350-star set item is invalid/;
+    assert.throws(() => validateBundle(bundle({...sample(), inv: [star350Piece(bad)]})), why, JSON.stringify(bad));
+    assert.throws(() => validateBundle({...bundle(), storage: [star350Piece(bad)]}), 'dragon' in bad || 'star500' in bad ? /item in the shared storage is invalid/ : /350-star set item in the shared storage/, JSON.stringify(bad));
+  }
+});
+
 test('the reward exchange record (rshop) is accepted and checked', async t => {
   const {register, call} = harness(t);
   const account = await register();

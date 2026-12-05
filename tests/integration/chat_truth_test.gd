@@ -93,6 +93,7 @@ func _setup() -> void:
 	pieces.append_array(StarGearData.catalogue())
 	pieces.append_array(SetGearData.catalogue())
 	pieces.append_array(Star500Gear.catalogue())
+	pieces.append_array(Star350Gear.catalogue())
 	for cls in DivineGearData.THEMES:
 		for slot in DivineGearData.SLOTS:
 			pieces.append({"kind": "equip", "slot": slot, "collection": DivineGearData.COLLECTION, "star_tier": DivineGearData.STARS, "star_class": cls, "class": cls,

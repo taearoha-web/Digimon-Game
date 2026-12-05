@@ -2,15 +2,17 @@ class_name SkyIsleLoot
 extends RefCounted
 ## What a kill on เกาะลอยฟ้าเทพมังกร drops besides gold and Zone._drop_jewels: everything
 ## the two ★200-300 fields drop (EndgameFields) except their Lv.100 wings, plus the isle's
-## own: the Dragon God weapon, the 300★ wings, costume fragments, the mount's egg and
-## treasure chests. The jackpots are announced to the whole server (Announcer).
+## own: the Dragon God weapon, the 300★ wings, the ★350 ชุดมังกรฟ้า pieces (Star350Gear.drop),
+## costume fragments, the mount's egg and treasure chests. The jackpots are announced to
+## the whole server (Announcer).
 ##
 ## The isle's three stackables (ItemData.JEWELS):
 ## - CHEST กล่องสมบัติเทพมังกร: opened from the bag (open_chest / open_chests), one prize a
 ##   chest by CHEST_TABLE (the odds are printed in the item's help, chest_help).
 ## - FRAGMENT ชิ้นส่วนชุดคอสตูมมังกรหยก: COSTUME_FRAGMENTS of them are exchanged for the costume
 ##   COSTUME (exchange_costume: RewardShop.buy, from the bag or the reward shop).
-## - EGG ไข่มังกรฟ้าเทพ: the material of the mount MOUNT (MountData, the menu's mount tab).
+## - EGG ไข่มังกรฟ้าเทพ: the material of the mount MOUNT (MountData, the menu's mount tab)
+##   and of the blacksmith's ★250 → ★350 tier upgrade (GearUpgrade.EGGS a try).
 
 ## The owner's rates, a kill of any monster. Nothing changes these four: not the drop
 ## luck (a Halloween potion), not the festival / weekend multipliers of WorldEvents (those
@@ -108,6 +110,8 @@ static func kill_drops(cls: StringName, boss: bool, elite: bool, fortune: float,
 			out.append(ItemData.jewel(EGG))
 	elif roll.randf() < SantaBox.gear(CHEST_ELITE if elite else CHEST_NORMAL):
 		out.append(ItemData.jewel(CHEST))
+	# The ★350 set (Star350Gear): a piece of any class now and then, the boss far likelier.
+	out.append_array(Star350Gear.drop(roll, cls, boss, elite))
 	out.append_array(poseidon_drops(cls, boss, elite, fortune, roll))
 	return out
 
@@ -136,7 +140,7 @@ static func rare_drops(cls: StringName, roll: RandomNumberGenerator) -> Array:
 ## A drop the whole server hears about: the Dragon God weapon and wings, the egg, and
 ## the costume the fragments make (a fragment itself is not one).
 static func is_jackpot(item: Dictionary) -> bool:
-	if DragonGearData.is_item(item):
+	if DragonGearData.is_item(item) or Star350Gear.is_item(item):
 		return true
 	if item.get("kind", "") == "jewel":
 		return String(item.get("id", "")) == EGG
@@ -325,8 +329,8 @@ static func fragment_help() -> String:
 
 static func egg_help() -> String:
 	var info := MountData.info(MOUNT)
-	return "ไข่ของสัตว์ขี่%s: ใช้ฟัก/อัปเลเวลที่เมนู สัตว์ขี่ (เลเวล n ใช้ n ฟอง + เพชรชาออส %d×n เม็ด โอกาสสำเร็จ %s) · สัตว์ขี่ที่เร็วที่สุด ความเร็วตอนขี่ +%d%% · ดรอปเฉพาะที่%s %s ต่อมอนสเตอร์ และมีในกล่องสมบัติเทพมังกร" % [
-		String(info.name), int(info.chaos), MountData.chance_text(MOUNT), roundi(float(info.speed) * 100.0), SkyIsleData.TITLE, percent(EGG_DROP)]
+	return "ไข่ของสัตว์ขี่%s: ใช้ฟัก/อัปเลเวลที่เมนู สัตว์ขี่ (เลเวล n ใช้ n ฟอง + เพชรชาออส %d×n เม็ด โอกาสสำเร็จ %s) · สัตว์ขี่ที่เร็วที่สุด ความเร็วตอนขี่ +%d%% · ใช้อัปเกรดชุดเซต 250 ดาวเป็นชุดมังกรฟ้า 350 ดาวที่ช่างตีเหล็กด้วย ครั้งละ %d ฟอง · ดรอปเฉพาะที่%s %s ต่อมอนสเตอร์ และมีในกล่องสมบัติเทพมังกร" % [
+		String(info.name), int(info.chaos), MountData.chance_text(MOUNT), roundi(float(info.speed) * 100.0), GearUpgrade.EGGS, SkyIsleData.TITLE, percent(EGG_DROP)]
 
 
 ## The help line of one of the isle's stackables in the bag ("" for any other id).

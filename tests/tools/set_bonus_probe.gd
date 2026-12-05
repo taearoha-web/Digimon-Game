@@ -1,7 +1,7 @@
 extends Node
 ## The class sets' bonus measured on the hero sheet (HeroStats.compute): for each tier
 ## (★50 / ★100 / ★150 / ★200 star sets, the ★200 ชุดประจำอาชีพ, the ★250 ชุดเซต, the
-## ★500 ชุดเทวาลัย with and without its wings) a Lv.100 hero at that star count wears the
+## ★350 ชุดมังกรฟ้า, the ★500 ชุดเทวาลัย with and without its wings) a Lv.100 hero at that star count wears the
 ## whole set (+10 where the forge raises it), its points spent as a player would
 ## (StatBuild.ai_attrs). Prints per class and tier the guild-war power
 ## (GuildWarData.power_of), the same times the crit average (1 + crit x (crit mult - 1)),
@@ -9,7 +9,7 @@ extends Node
 ## bonus gives.
 ##   godot --headless --path . res://tests/tools/set_bonus_probe.tscn
 const CLASSES := [&"warrior", &"mage", &"assassin", &"priest"]
-const TIERS := ["s50", "s100", "s150", "s200", "divine", "s250", "s500", "s500w"]
+const TIERS := ["s50", "s100", "s150", "s200", "divine", "s250", "s350", "s500", "s500w"]
 
 
 func _ready() -> void:
@@ -48,7 +48,7 @@ func _world_at(toggle: Variant, t: float) -> void:
 		var m := WorldPlayers.member(i, t)
 		var sheet := WorldPlayers.profile(m)
 		var stars := int(sheet.paragon.level) if int(sheet.level) >= Game.MAX_LEVEL else -1
-		var band := "Lv<100" if stars < 0 else ("★0-49" if stars < 50 else ("★50-199" if stars < 200 else ("★200-249" if stars < 250 else ("★250-499" if stars < 500 else "★500"))))
+		var band := "Lv<100" if stars < 0 else ("★0-49" if stars < 50 else ("★50-199" if stars < 200 else ("★200-249" if stars < 250 else ("★250-349" if stars < 350 else ("★350-499" if stars < 500 else "★500")))))
 		var p := GuildWarData.power_of(HeroStats.compute(sheet))
 		var bare := p
 		if toggle != null:
@@ -57,7 +57,7 @@ func _world_at(toggle: Variant, t: float) -> void:
 			toggle.enabled = true
 		var b: Array = bands.get(band, [0, 0.0, 0.0])
 		bands[band] = [int(b[0]) + 1, float(b[1]) + p, float(b[2]) + bare]
-	for band in ["Lv<100", "★0-49", "★50-199", "★200-249", "★250-499", "★500"]:
+	for band in ["Lv<100", "★0-49", "★50-199", "★200-249", "★250-349", "★350-499", "★500"]:
 		if bands.has(band):
 			var b: Array = bands[band]
 			print("WORLD %-9s n=%3d mean power %9.0f  (set bonus x%.3f)" % [band, int(b[0]), float(b[1]) / float(b[0]), float(b[1]) / float(b[2])])
@@ -71,7 +71,7 @@ func _profile(cls: StringName, tier: String) -> Dictionary:
 	Game.new_profile(cls, "Probe", FaceKit.default_look())
 	var p: Dictionary = Game.profile.duplicate(true)
 	p.level = Game.MAX_LEVEL
-	var stars := {"s50": 50, "s100": 100, "s150": 150, "s200": 200, "divine": 200, "s250": 250, "s500": 500, "s500w": 500}[tier] as int
+	var stars := {"s50": 50, "s100": 100, "s150": 150, "s200": 200, "divine": 200, "s250": 250, "s350": 350, "s500": 500, "s500w": 500}[tier] as int
 	p.paragon = {"level": stars, "exp": 0}
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 7
@@ -83,6 +83,8 @@ func _profile(cls: StringName, tier: String) -> Dictionary:
 				item = DivineGearData.item(cls, slot, rng)
 			"s250":
 				item = SetGearData.item(String(cls), slot)
+			"s350":
+				item = Star350Gear.item(String(cls), slot)
 			"s500", "s500w":
 				item = Star500Gear.item(String(cls), slot)
 			_:

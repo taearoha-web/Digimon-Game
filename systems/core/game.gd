@@ -1684,6 +1684,9 @@ func _valid_item(value: Variant) -> bool:
 	# A ★500 piece (Star500Gear): its class, slot, base, Lv.600 and stats in range.
 	if item.has(Star500Gear.KEY) and not Star500Gear.valid(item):
 		return false
+	# A ★350 piece (Star350Gear): its class, slot, base, Lv.450 and stats in range.
+	if item.has(Star350Gear.KEY) and not Star350Gear.valid(item):
+		return false
 	# A pair of the Legendary Guild Wings (LegendWings): its fixed fields and stats.
 	if (item.has("legend_week") or item.has("legend_guild")) and not LegendWings.valid_item(item):
 		return false
@@ -1957,6 +1960,10 @@ func _repair_item(item: Dictionary) -> void:
 	if Star500Gear.is_item(item):
 		level_cap = maxi(level_cap, Star500Gear.LEVEL)
 		item[Star500Gear.KEY] = 1
+	# The ★350 set is Lv.450 (Star350Gear.LEVEL).
+	if Star350Gear.is_item(item):
+		level_cap = maxi(level_cap, Star350Gear.LEVEL)
+		item[Star350Gear.KEY] = 1
 	if item.has("level") and int(item.level) > level_cap:
 		item["level"] = level_cap
 	for key in ["count", "rarity", "level", "price", "plus"]:
@@ -3361,10 +3368,10 @@ func _gear_up_where(item: Variant) -> String:
 	return ""
 
 
-## The hero's own star pieces the forge can take one tier up (GearUpgrade.can_upgrade:
-## ★50 → ★100 → ★150 → ★200 → ชุดประจำอาชีพ) in [param slot] (every slot for ""):
-## [{"where": "bag" | "equip", "item": the live piece}], the bag's first (the highest
-## star tier, then the highest +: the best odds), then the worn ones in slot order.
+## The hero's own pieces the forge can take one tier up (GearUpgrade.can_upgrade:
+## ★50 → ★100 → ★150 → ★200 → ชุดประจำอาชีพ, ★250 ชุดเซต → ★350 → ★500) in [param slot]
+## (every slot for ""): [{"where": "bag" | "equip", "item": the live piece}], the bag's
+## first (the highest tier, then the highest +: the best odds), then the worn ones in slot order.
 func gear_upgrade_choices(slot := "") -> Array[Dictionary]:
 	var cls := String(class_id())
 	var out: Array[Dictionary] = []
@@ -3372,8 +3379,8 @@ func gear_upgrade_choices(slot := "") -> Array[Dictionary]:
 		if GearUpgrade.can_upgrade(item, cls) and (slot == "" or String(item.slot) == slot):
 			out.append({"where": "bag", "item": item})
 	out.sort_custom(func(a, b):
-		var ta := int(a.item.get("star_tier", 0))
-		var tb := int(b.item.get("star_tier", 0))
+		var ta := GearUpgrade.tier_of(a.item)
+		var tb := GearUpgrade.tier_of(b.item)
 		return ta > tb or (ta == tb and int(a.item.get("plus", 0)) > int(b.item.get("plus", 0))))
 	for s in GearUpgrade.SLOTS:
 		var worn: Variant = profile["equip"].get(s)
@@ -3403,7 +3410,9 @@ func gear_upgrade_problem(item: Variant, allow_worn := false) -> String:
 	var cost: Dictionary = step.cost
 	for id in cost:
 		if jewel_count(id) < int(cost[id]):
-			return "เพชรไม่พอ (ต้องใช้ %s)" % GearUpgrade.cost_text(cost)
+			# The jewels first ("เพชรไม่พอ"), then the set steps' egg / แก่นเทวาลัย by name.
+			var what := "เพชร" if id in ["purple", "pink", "chaos"] else String(ItemData.JEWELS[id].name)
+			return "%sไม่พอ (ต้องใช้ %s)" % [what, GearUpgrade.cost_text(cost)]
 	return ""
 
 
@@ -3892,8 +3901,8 @@ func bulk_sell_lock(item: Dictionary) -> String:
 		return "ปีกไม่ขายแบบหลายชิ้น"
 	if int(item.get("plus", 0)) > 0:
 		return "ตีบวกแล้ว"
-	if str(item.get("set", "")) != "" or SetGearData.is_item(item) or DragonGearData.is_item(item) or DivineGearData.is_item(item) or StarGearData.is_star(item) or Star500Gear.is_item(item):
-		return "ของพิเศษ (ชุดเซต/ดาว/เทพ/มังกร/เทวาลัย)"
+	if str(item.get("set", "")) != "" or SetGearData.is_item(item) or DragonGearData.is_item(item) or DivineGearData.is_item(item) or StarGearData.is_star(item) or Star500Gear.is_item(item) or Star350Gear.is_item(item):
+		return "ของพิเศษ (ชุดเซต/ดาว/เทพ/มังกร/มังกรฟ้า/เทวาลัย)"
 	if ItemData.sell_price(item) <= 0:
 		return "ขายไม่ได้"
 	return ""
@@ -4011,7 +4020,7 @@ func auto_sell_indices(mask: int, below_level: int) -> Array[int]:
 		var item: Dictionary = profile["inv"][i]
 		# Wings, the forged 250★ set pieces and everything that is not gear (potions,
 		# jewels, skill books, reward-shop costumes) are never sold off in bulk.
-		if item.get("kind", "") != "equip" or item.get("slot", "") == "wings" or SetGearData.is_item(item) or DragonGearData.is_item(item) or Star500Gear.is_item(item):
+		if item.get("kind", "") != "equip" or item.get("slot", "") == "wings" or SetGearData.is_item(item) or DragonGearData.is_item(item) or Star500Gear.is_item(item) or Star350Gear.is_item(item):
 			continue
 		if (not other_ok and is_other_class(item)) or ItemData.is_locked(item):
 			continue
@@ -4075,7 +4084,7 @@ func is_other_class(item: Dictionary) -> bool:
 
 ## Gold a picked-up [param item] is sold for at once (sells_other_class), 0 to keep it.
 func pickup_sale(item: Dictionary) -> int:
-	if not has_profile or not sells_other_class() or not is_other_class(item) or item.get("slot", "") == "wings" or DragonGearData.is_item(item) or Star500Gear.is_item(item):
+	if not has_profile or not sells_other_class() or not is_other_class(item) or item.get("slot", "") == "wings" or DragonGearData.is_item(item) or Star500Gear.is_item(item) or Star350Gear.is_item(item):
 		return 0
 	if int(item.get("plus", 0)) > 0:
 		return 0
@@ -4085,7 +4094,7 @@ func pickup_sale(item: Dictionary) -> int:
 ## Whether a drop is kept: potions, jewels, gold and wings always are; gear only
 ## when its grade is switched on in the pickup filter (gear of every class alike).
 func keeps_loot(item: Dictionary) -> bool:
-	if item.get("kind", "") != "equip" or item.get("slot", "") == "wings" or DragonGearData.is_item(item) or Star500Gear.is_item(item):
+	if item.get("kind", "") != "equip" or item.get("slot", "") == "wings" or DragonGearData.is_item(item) or Star500Gear.is_item(item) or Star350Gear.is_item(item):
 		return true
 	return (loot_mask() >> clampi(int(item.get("rarity", 0)), 0, 4)) & 1 == 1
 
