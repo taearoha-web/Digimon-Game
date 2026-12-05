@@ -131,4 +131,4 @@ static func zone() -> Dictionary:
 ## One Thai line for the warp list, the entrance sign and help: what the isle drops
 ## (docs/SKY_ISLE_PLAN.md; the rates are SkyIsleLoot's).
 static func drop_text() -> String:
-	return "อาวุธเทพมังกร · ปีก 300 ดาว · ชิ้นส่วนคอสตูม · ไข่สัตว์ขี่ · หีบสมบัติ"
+	return "ชุด 350 ดาว (ดรอป/อัปจาก 250 ดาว) · อาวุธเทพมังกร · ปีก 300 ดาว · ชิ้นส่วนคอสตูม · ไข่สัตว์ขี่ · หีบสมบัติ"

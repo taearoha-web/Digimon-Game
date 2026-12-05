@@ -57,7 +57,7 @@ func _gate_and_travel() -> void:
 	check(SkyArt.MOODS.has(ID) and Color(SkyArt.mood(ID).rays).a > 0.0, "its own sky mood with light shafts")
 	check(Zone.WEATHER.has(StringName(z.weather)) and StringName(z.weather) not in [&"bubbles", &"petals", &"motes"], "its own weather (%s)" % z.weather)
 	check(StringName(z.ambience) == &"wind", "the wind is its ambience")
-	for word in ["อาวุธเทพมังกร", "ปีก 300 ดาว", "คอสตูม", "ไข่", "หีบสมบัติ"]:
+	for word in ["ชุด 350 ดาว", "อาวุธเทพมังกร", "ปีก 300 ดาว", "คอสตูม", "ไข่", "หีบสมบัติ"]:
 		check(SkyIsleData.drop_text().contains(word), "the sign names %s" % word)
 
 

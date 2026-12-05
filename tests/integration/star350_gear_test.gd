@@ -45,6 +45,7 @@ func _ready() -> void:
 	await _forge_ui()
 	_world()
 	_full_set_mark()
+	_stall()
 	print("STAR350 GEAR: %d checks, %d failures" % [checks, failures])
 	if failures == 0:
 		print("PASS")
@@ -443,3 +444,23 @@ func _full_set_mark() -> void:
 	print("star350_gear_test full-set marks at day 40 (%d looked at): %s; %d with the divine progress flag but no full set worn" % [looked, str(marked), progress_only])
 	check(wrong == 0, "the mark matches the gear worn for every player (%d wrong)" % wrong)
 	check(marked.size() >= 2, "both marked and unmarked players (%s)" % str(marked))
+
+
+## A ★350+ keeper now and then lays a ชุดมังกรฟ้า piece on its stall; a ★349 keeper never.
+func _stall() -> void:
+	var r := RandomNumberGenerator.new()
+	r.seed = 3501
+	var found := 0
+	var below := 0
+	for n in 20000:
+		var slot: String = Star350Gear.SLOTS[n % Star350Gear.SLOTS.size()]
+		if Star350Gear.is_item(StallStock.find(r, Game.MAX_LEVEL, 400, slot, 4, &"warrior", "weapon")):
+			found += 1
+		if Star350Gear.is_item(StallStock.find(r, Game.MAX_LEVEL, 349, slot, 4, &"warrior", "weapon")):
+			below += 1
+	print("star350_gear_test stall: %d ★350 pieces in 20000 finds at ★400, %d at ★349" % [found, below])
+	check(found > 40 and found < 250, "a ★400 keeper stocks ★350 pieces now and then (%d / 20000)" % found)
+	check(below == 0, "a ★349 keeper never does (%d)" % below)
+	var piece := Star350Gear.item("mage", "helm")
+	check(piece.has("name") and ItemData.name_of(piece).begins_with("★350"), "a stall piece shows its ★350 name")
+	check(String(SkyIsleData.drop_text()).contains("ชุด 350 ดาว"), "the isle stele names the ★350 set")

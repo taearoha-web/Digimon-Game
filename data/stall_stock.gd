@@ -67,6 +67,8 @@ const OTHER_CLASS := 0.25
 const SET_SHARE := 0.008
 ## A ชุดเทวาลัย piece (Star500Gear) from a keeper of HeavenRealmData.GEAR_STAR: rarer still.
 const HEAVEN_SHARE := 0.004
+## A ชุดมังกรฟ้า piece (Star350Gear) from a keeper of Star350Gear.STARS: between the two.
+const SKY_SHARE := 0.006
 const WING_SHARE := 0.13
 const DIVINE_SHARE := 0.3
 const LOWER_TIER := 0.2
@@ -466,17 +468,22 @@ static func find(rng: RandomNumberGenerator, level: int, stars: int, slot: Strin
 	if level >= Game.MAX_LEVEL:
 		var roll := rng.randf()
 		var cls := String(for_class)
+		# The ★350 share only counts for a keeper who can hunt the isle's set.
+		var sky := SKY_SHARE if stars >= Star350Gear.STARS else 0.0
 		if stars >= HeavenRealmData.GEAR_STAR and Star500Gear.SLOTS.has(slot) and roll < HEAVEN_SHARE:
 			# ชุดเทวาลัย: a spare piece a keeper who hunts ดินแดนเทวาลัย found (★350 on).
 			item = Star500Gear.item(cls, slot)
-		elif stars >= SetGearData.STARS and roll < HEAVEN_SHARE + SET_SHARE:
+		elif stars >= Star350Gear.STARS and Star350Gear.SLOTS.has(slot) and roll < HEAVEN_SHARE + sky:
+			# ชุดมังกรฟ้า: a spare piece a keeper who hunts เกาะมังกรฟ้า found (★350 on).
+			item = Star350Gear.item(cls, slot)
+		elif stars >= SetGearData.STARS and roll < HEAVEN_SHARE + sky + SET_SHARE:
 			item = SetGearData.item(cls, slot)
-		elif spec != "armor" and roll < HEAVEN_SHARE + SET_SHARE + WING_SHARE:
+		elif spec != "armor" and roll < HEAVEN_SHARE + sky + SET_SHARE + WING_SHARE:
 			if stars >= StarWingData.REQUIRED_STARS:
 				item = _best(func(): return StarWingData.item(cls, rng, 4 if rarity >= 4 else 3), 2)
 			else:
 				item = ItemData.wings(rng, cls, rarity)
-		elif stars >= DivineGearData.STARS and DivineGearData.SLOTS.has(slot) and roll < HEAVEN_SHARE + SET_SHARE + WING_SHARE + DIVINE_SHARE:
+		elif stars >= DivineGearData.STARS and DivineGearData.SLOTS.has(slot) and roll < HEAVEN_SHARE + sky + SET_SHARE + WING_SHARE + DIVINE_SHARE:
 			item = _best(func(): return DivineGearData.item(for_class, slot, rng), 3)
 		elif stars >= int(StarProgression.TIERS[0]):
 			var tiers: Array = StarProgression.TIERS.filter(func(x): return stars >= int(x))
