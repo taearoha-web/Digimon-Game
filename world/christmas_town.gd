@@ -9,6 +9,12 @@ extends Node3D
 ##   - snowmen round the plaza;
 ##   - snow falling round the camera (one mesh of quads moved by its shader: SNOW flakes by
 ##     the quality setting, none while memory is strict);
+##   - snow lying in the town, growing with Christmas.snow_cover (a tenth on 5 Dec, the whole
+##     town on 20 Dec): one world-space field (shaders/town_snow.gdshaderinc) whitens the
+##     ground, the roofs and the tops of walls, lanterns and fences, the trees' crowns and the
+##     rocks wherever it lies below the global `snow_line`; soft drifts (one mesh, DRIFTS by
+##     quality, none while memory is strict) rise where the ground has gone white. The line
+##     only rises, so what has appeared stays and the town fills in day by day;
 ##   - in the New Year countdown (Christmas.fireworks_on) fireworks over the town (one mesh
 ##     of sparks moved by its shader, FIREWORKS bursts by the quality setting), a countdown
 ##     sign over the tree, and at midnight a big burst, "สวัสดีปีใหม่ 2027" over the plaza
@@ -23,6 +29,11 @@ const TREE_BASE := 2.75
 ## Flakes by quality (0 low .. 2 high) and the box round the camera they fall in.
 const SNOW: Array[int] = [220, 520, 1000]
 const SNOW_BOX := Vector3(46.0, 26.0, 46.0)
+## Snow drifts by quality, and how far out from the plaza they lie.
+const DRIFTS: Array[int] = [120, 240, 400]
+const DRIFT_RADIUS := 76.0
+## A drift rises once the ground under it is this far into the snow (field units).
+const DRIFT_LAG := 0.04
 ## Firework bursts by quality, sparks a burst.
 const FIREWORKS: Array[int] = [3, 5, 8]
 const SPARKS: Array[int] = [28, 40, 48]
@@ -34,11 +45,20 @@ static var current: ChristmasTown = null
 static var _twinkle_mat: ShaderMaterial
 static var _snow_mat: ShaderMaterial
 static var _fire_mat: ShaderMaterial
+static var _drift_mat: ShaderMaterial
+## The snow field's values over the town, sorted (snow_line's quantiles).
+static var _field_sorted: PackedFloat32Array
+## The global `snow_line` as last set (0: none; the headless renderer keeps no globals).
+static var shown_line := 0.0
 
 var zone: Node3D
 var snow: MeshInstance3D
 var fireworks: MeshInstance3D
 var lights: MeshInstance3D
+var drifts: MeshInstance3D
+var drift_count := 0
+## The cover fraction last shown (-1: not yet).
+var cover := -1.0
 var sign_label: Label3D
 var bulb_count := 0
 var _tick := 0.0
@@ -63,6 +83,8 @@ func _enter_tree() -> void:
 func _exit_tree() -> void:
 	if current == self:
 		current = null
+		# The lying snow belongs to this village only.
+		_set_line(0.0)
 
 
 ## World spots the random trees and rocks keep off while the town is dressed: (x, z, r).
@@ -93,6 +115,7 @@ func _build() -> void:
 	mi.visibility_range_end = 120.0 * GameSettings.view_scale()
 	_twinkles(bulbs)
 	_build_snow()
+	_build_drifts()
 	_build_fireworks()
 	_build_sign()
 	_update(Christmas.now())
@@ -394,6 +417,245 @@ func _build_snow() -> void:
 	add_child(snow)
 
 
+# --- Lying snow ---------------------------------------------------------------------------------
+
+## The snow field at world (x, z), 0..1: shaders/town_snow.gdshaderinc's ts_field.
+static func snow_field(x: float, z: float) -> float:
+	return _value(x * 0.09, z * 0.09) * 0.55 + _value(x * 0.23 + 17.0, z * 0.23 + 5.0) * 0.3 + _value(x * 0.62 + 41.0, z * 0.62 + 23.0) * 0.15
+
+
+static func _hash(x: float, y: float) -> float:
+	var q := Vector3(x * 0.1031, y * 0.1030, x * 0.0973)
+	q -= q.floor()
+	var d := q.dot(Vector3(q.y, q.z, q.x) + Vector3(33.33, 33.33, 33.33))
+	q += Vector3(d, d, d)
+	var v := (q.x + q.y) * q.z
+	return v - floorf(v)
+
+
+static func _value(x: float, y: float) -> float:
+	var cx := floorf(x)
+	var cy := floorf(y)
+	var fx := x - cx
+	var fy := y - cy
+	fx = fx * fx * (3.0 - 2.0 * fx)
+	fy = fy * fy * (3.0 - 2.0 * fy)
+	return lerpf(lerpf(_hash(cx, cy), _hash(cx + 1.0, cy), fx), lerpf(_hash(cx, cy + 1.0), _hash(cx + 1.0, cy + 1.0), fx), fy)
+
+
+## The field over the town (every 2 m inside the village), sorted: its quantiles turn a
+## cover fraction into the shaders' snow line.
+static func _field_values() -> PackedFloat32Array:
+	if _field_sorted.is_empty():
+		var out := PackedFloat32Array()
+		var r := JapanVillage.RADIUS
+		var x := -r
+		while x <= r:
+			var z := -r
+			while z <= r:
+				if x * x + z * z <= r * r:
+					out.append(snow_field(x, z))
+				z += 2.0
+			x += 2.0
+		out.sort()
+		_field_sorted = out
+	return _field_sorted
+
+
+## The field value below which snow lies when `fraction` of the town is white (0: none;
+## 1: above the whole field, the streets and the drifts' lag included).
+static func snow_line(fraction: float) -> float:
+	if fraction <= 0.0:
+		return 0.0
+	var values := _field_values()
+	if fraction >= 1.0:
+		return values[values.size() - 1] + 0.1
+	var at := fraction * float(values.size() - 1)
+	var i := int(at)
+	return lerpf(values[i], values[mini(i + 1, values.size() - 1)], at - float(i))
+
+
+## The cover fraction at which field value `v` turns white (snow_line's inverse).
+static func cover_at(v: float) -> float:
+	var values := _field_values()
+	if v > values[values.size() - 1]:
+		return 1.0
+	return float(values.bsearch(v)) / float(values.size() - 1)
+
+
+static func drift_target() -> int:
+	if MemoryGuard.pressure >= 2:
+		return 0
+	return int(float(DRIFTS[VfxBudget.quality()]) * MemoryGuard.effect_scale())
+
+
+const DRIFT_SHADER := """
+shader_type spatial;
+render_mode diffuse_burley, specular_disabled, cull_back;
+#include "res://shaders/town_snow.gdshaderinc"
+uniform float cover = 0.0;
+varying float crest;
+varying vec2 spot;
+void vertex() {
+	// UV2.x: the cover a drift rises at; UV: the vertex's offset from its lobe's middle.
+	float g = smoothstep(UV2.x, UV2.x + 0.05, cover);
+	vec3 mid = vec3(VERTEX.x - UV.x, 0.0, VERTEX.z - UV.y);
+	float s = mix(0.45, 1.0, g);
+	if (g <= 0.0) {
+		VERTEX = mid - vec3(0.0, 1.0, 0.0);
+	} else {
+		VERTEX = mid + vec3(UV.x * s, VERTEX.y * g, UV.y * s);
+	}
+	NORMAL = normalize(vec3(NORMAL.x * g, NORMAL.y * s, NORMAL.z * g) + vec3(0.0, 0.001, 0.0));
+	crest = UV2.y;
+	spot = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xz;
+}
+void fragment() {
+	ALBEDO = ts_color(spot, 0.012 + crest * 0.05);
+	ROUGHNESS = 1.0;
+}
+"""
+
+
+## Spots the drifts keep off: (x, z, radius) — where villagers stand and where the hero
+## walks up to them, the start, the gate's portal, the warp, the notice board, the stalls,
+## the guild door, the snowmen, the tree's gifts and the koi pond's water.
+func _drift_clear() -> Array[Vector3]:
+	var out: Array[Vector3] = []
+	if zone != null and zone.has_method("_villagers"):
+		for v in zone.call("_villagers"):
+			var spot: Vector3 = v[4]
+			out.append(Vector3(spot.x, spot.z, 2.0))
+			var yard: Vector3 = spot + (v[6] - spot).normalized() * 2.0
+			out.append(Vector3(yard.x, yard.z, 2.0))
+	var V := JapanVillage
+	for p in [V.START, V.WARP, V.NOTICE]:
+		out.append(Vector3(p.x, p.z, 2.6))
+	out.append(Vector3(V.GATE.x, V.GATE.z + 4.0, 5.0))
+	out.append(Vector3(V.HALL_DOOR.x, V.HALL_DOOR.z, 3.0))
+	for p in V.STALLS:
+		out.append(Vector3(p.x, p.z, 1.5))
+	for p in SNOWMEN:
+		out.append(Vector3(p.x, p.z, 1.6))
+	out.append(Vector3(TREE_AT.x, TREE_AT.z, 3.2))
+	out.append(Vector3(V.POND.x, V.POND.z, 9.5))
+	return out
+
+
+## Soft drifts over the town: each one to three low lobes, a ragged oval mound sunk a
+## little at its rim, rising (UV2.x) once the ground under it has gone white.
+func _build_drifts() -> void:
+	var want := drift_target()
+	if want <= 0:
+		return
+	if _drift_mat == null:
+		var shader := Shader.new()
+		shader.code = DRIFT_SHADER
+		_drift_mat = ShaderMaterial.new()
+		_drift_mat.shader = shader
+	var clear := _drift_clear()
+	var streets := JapanVillage.paths()
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 2412
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var seg := 12
+	# [radius, height] of each ring (a (1 - r²)^1.5 mound), the rim sunk under the ground.
+	var rings := [[0.5, 0.65], [0.84, 0.2], [1.0, -1.0]]
+	var verts := 0
+	var tries := 0
+	while drift_count < want and tries < want * 8:
+		tries += 1
+		var a := rng.randf() * TAU
+		var r := sqrt(rng.randf()) * DRIFT_RADIUS
+		var c := Vector2(cos(a), sin(a)) * r
+		if not _drift_room(c, 0.0, clear, streets):
+			continue
+		var rise := cover_at(snow_field(c.x, c.y) + DRIFT_LAG)
+		var lobes := 1 + rng.randi() % 3
+		var added := 0
+		var yaw := rng.randf() * TAU
+		var size := rng.randf_range(0.6, 1.5)
+		for l in lobes:
+			var off := Vector2(rng.randf_range(-1.0, 1.0), rng.randf_range(-0.4, 0.4)).rotated(yaw) * size * float(l)
+			var mid := c + off
+			var rx := size * rng.randf_range(0.8, 1.4) / (1.0 + 0.3 * float(l))
+			var rz := rx * rng.randf_range(0.45, 0.75)
+			if not _drift_room(mid, rx * 0.7, clear, streets):
+				continue
+			added += 1
+			var h := clampf(rx * rng.randf_range(0.14, 0.22), 0.08, 0.32)
+			var turn := yaw + rng.randf_range(-0.4, 0.4)
+			var p1 := rng.randf() * TAU
+			var p2 := rng.randf() * TAU
+			var base := verts
+			# The crest, then the rings outward.
+			st.set_uv(Vector2.ZERO)
+			st.set_uv2(Vector2(rise, 1.0))
+			st.add_vertex(Vector3(mid.x, h, mid.y))
+			for ring in rings:
+				for i in seg:
+					var t := TAU * float(i) / float(seg)
+					var wob := 1.0 + 0.16 * sin(3.0 * t + p1) + 0.08 * sin(5.0 * t + p2)
+					var o := Vector2(cos(t) * rx, sin(t) * rz).rotated(turn) * float(ring[0]) * wob
+					var y := h * float(ring[1]) if float(ring[1]) >= 0.0 else -0.03
+					st.set_uv(o)
+					st.set_uv2(Vector2(rise, clampf(y / h, 0.0, 1.0)))
+					st.add_vertex(Vector3(mid.x + o.x, y, mid.y + o.y))
+			for i in seg:
+				var j := (i + 1) % seg
+				st.add_index(base)
+				st.add_index(base + 1 + i)
+				st.add_index(base + 1 + j)
+				for k in rings.size() - 1:
+					var a0 := base + 1 + k * seg
+					var a1 := a0 + seg
+					st.add_index(a0 + i)
+					st.add_index(a1 + i)
+					st.add_index(a0 + j)
+					st.add_index(a0 + j)
+					st.add_index(a1 + i)
+					st.add_index(a1 + j)
+			verts += 1 + seg * rings.size()
+		if added > 0:
+			drift_count += 1
+	if drift_count == 0:
+		return
+	st.generate_normals()
+	drifts = MeshInstance3D.new()
+	drifts.name = "SnowDrifts"
+	drifts.mesh = st.commit()
+	drifts.material_override = _drift_mat.duplicate()
+	drifts.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	drifts.set_meta("visual_only", true)
+	add_child(drifts)
+
+
+## Whether a drift lobe at `c` reaching `reach` m stays off the clear spots and the
+## streets' walkable middles (the drifts lie along the kerbs).
+static func _drift_room(c: Vector2, reach: float, clear: Array[Vector3], streets: Array[PackedVector2Array]) -> bool:
+	for k in clear:
+		if c.distance_to(Vector2(k.x, k.y)) < k.z + reach:
+			return false
+	return VillageGround._street(c, streets).x >= 1.4 + reach
+
+
+## Shows `fraction` of the town under snow: the drifts' cover and the shaders' snow line.
+func _set_cover(fraction: float) -> void:
+	if absf(fraction - cover) < 0.0005:
+		return
+	cover = fraction
+	if drifts != null:
+		(drifts.material_override as ShaderMaterial).set_shader_parameter("cover", fraction)
+	if current == self:
+		_set_line(snow_line(fraction))
+
+
+static func _set_line(value: float) -> void:
+	shown_line = value
+	RenderingServer.global_shader_parameter_set("snow_line", value)
+
+
 # --- Fireworks ----------------------------------------------------------------------------------
 
 const FIRE_SHADER := """
@@ -554,6 +816,7 @@ func _update(now: float) -> void:
 	if lights != null and absf(night - _night) > 0.01:
 		_night = night
 		(lights.material_override as ShaderMaterial).set_shader_parameter("night", night)
+	_set_cover(Christmas.snow_cover(now))
 	var on_now := Christmas.fireworks_on(now)
 	if fireworks != null:
 		fireworks.visible = on_now

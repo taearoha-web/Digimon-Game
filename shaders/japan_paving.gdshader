@@ -12,6 +12,7 @@ render_mode diffuse_burley, specular_schlick_ggx;
 // On medium and high quality the shared surface textures (SurfaceKit) give each stone a
 // weathered grain and the gardens their grass; the joints stay procedural.
 #include "res://shaders/surface_detail.gdshaderinc"
+#include "res://shaders/town_snow.gdshaderinc"
 
 // Warm charcoal (never blue-gray): streets darkest, the walks a step lighter, the plaza's
 // setts and the granite kerbs warmer still.
@@ -260,4 +261,15 @@ void fragment() {
 	ALBEDO = mix(lawn, stone, on_stone);
 	ROUGHNESS = mix(1.0, rough, on_stone);
 	SPECULAR = mix(0.0, 0.42, on_stone);
+	// Christmas snow lying on the ground (town_snow): the streets' trodden middles last.
+	if (snow_line > 0.0) {
+		float trodden = 1.0 - smoothstep(street_half - 0.6, street_half + 0.4, street_d);
+		float d = snow_line - ts_field(p) - trodden * 0.05;
+		float s = smoothstep(-0.008, 0.008, d);
+		// Packed down where people walk: a greyer blue, the setts faintly showing through.
+		vec3 snow = mix(ts_color(p, d), vec3(0.6, 0.65, 0.75), trodden * 0.3);
+		ALBEDO = mix(ALBEDO, snow, s * (1.0 - trodden * 0.12));
+		ROUGHNESS = mix(ROUGHNESS, 1.0, s);
+		SPECULAR = mix(SPECULAR, 0.2, s);
+	}
 }

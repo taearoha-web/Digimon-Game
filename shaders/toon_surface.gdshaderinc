@@ -4,6 +4,7 @@
 // meshes without one (MultiMesh instance colours). UV is in metres along each face
 // (JapanKit.Batch), so planks, tiles and courses follow the building, not the world.
 #include "res://shaders/surface_detail.gdshaderinc"
+#include "res://shaders/town_snow.gdshaderinc"
 
 uniform bool srgb_colors = true;
 uniform int default_kind = 0;
@@ -46,6 +47,16 @@ void fragment() {
 			vec3 rock = sd_box(world_pos, world_normal, SD_ROCK, 2.6);
 			vec3 earth = sd_tex(world_pos.xz / 3.0, SD_DIRT);
 			c = sd_apply(c, mix(rock, earth, level), 0.8);
+		}
+	}
+	// Christmas snow on the tops: roofs, walls, lanterns, fences (town_snow), a little
+	// before the ground under them.
+	if (snow_line > 0.0) {
+		float up = smoothstep(0.55, 0.85, world_normal.y);
+		if (up > 0.0) {
+			vec2 q = ts_lift(world_pos);
+			float d = snow_line - ts_field(q) + 0.05;
+			c = mix(c, ts_color(q, d), up * smoothstep(-0.008, 0.008, d));
 		}
 	}
 	ALBEDO = c;

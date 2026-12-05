@@ -4,6 +4,7 @@ render_mode diffuse_burley, specular_disabled;
 // high quality the shared rock grain (SurfaceKit) is laid on each facet, and the moss
 // takes the grass grain.
 #include "res://shaders/surface_detail.gdshaderinc"
+#include "res://shaders/town_snow.gdshaderinc"
 
 uniform vec4 stone_color : source_color = vec4(0.42, 0.45, 0.55, 1.0);
 uniform vec4 moss_color : source_color = vec4(0.36, 0.62, 0.34, 1.0);
@@ -38,5 +39,12 @@ void fragment() {
 		moss = clamp(moss + (1.0 - dot(sd_tex(stone_position.xz / 1.6, SD_ROCK), vec3(0.333))) * 0.6 * moss, 0.0, 1.0);
 	}
 	ALBEDO = mix(stone, moss_col, moss);
+	// Christmas snow on the tops (town_snow).
+	if (snow_line > 0.0) {
+		float up = smoothstep(0.35, 0.75, up_facing);
+		vec2 q = ts_lift(stone_position);
+		float d = snow_line - ts_field(q) + 0.03;
+		ALBEDO = mix(ALBEDO, ts_color(q, d), up * smoothstep(-0.008, 0.008, d));
+	}
 	ROUGHNESS = 1.0;
 }

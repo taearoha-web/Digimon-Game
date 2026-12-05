@@ -3,6 +3,7 @@ render_mode cull_disabled, diffuse_burley, specular_disabled;
 // Stylised leaves / bushes / flowers for the imported nature models.
 // Vertical colour gradient, gentle wind sway, optional per-instance tint
 // (MultiMesh colours). The pack ships without textures, so colour comes from here.
+#include "res://shaders/town_snow.gdshaderinc"
 
 uniform vec4 base_color : source_color = vec4(0.22, 0.52, 0.28, 1.0);
 uniform vec4 top_color : source_color = vec4(0.55, 0.82, 0.36, 1.0);
@@ -49,5 +50,12 @@ void fragment() {
 	gradient *= 0.95 + leaves * 0.045 + max(up_facing, 0.0) * 0.07;
 	// Flower instance colours stay pastel instead of blowing out above 1.0.
 	ALBEDO = mix(gradient, gradient * inst_tint, tint_strength);
+	// Christmas snow on the crowns' tops (town_snow).
+	if (snow_line > 0.0) {
+		float up = smoothstep(0.3, 0.75, up_facing);
+		vec2 q = ts_lift(foliage_position);
+		float d = snow_line - ts_field(q) + 0.03;
+		ALBEDO = mix(ALBEDO, ts_color(q, d), up * smoothstep(-0.008, 0.008, d));
+	}
 	ROUGHNESS = 1.0;
 }

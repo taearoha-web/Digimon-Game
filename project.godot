@@ -58,3 +58,10 @@ lights_and_shadows/directional_shadow/size.mobile=2048
 lights_and_shadows/positional_shadow/atlas_size=2048
 lights_and_shadows/positional_shadow/atlas_size.mobile=2048
 mesh_lod/lod_change/threshold_pixels=2.0
+
+[shader_globals]
+
+snow_line={
+"type": "float",
+"value": 0.0
+}

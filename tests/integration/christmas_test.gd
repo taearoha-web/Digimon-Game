@@ -11,7 +11,10 @@ extends Node
 ## - the Santa costume: its pieces, the exchange only in the window, its art and snowflakes;
 ## - the HUD chip, the events list, the chat answers, the world chat lines;
 ## - the village dressed only in the window: the tree (the great sakura hidden), lights,
-##   snowmen, snow and fireworks (only in the countdown), cheap in nodes and draws.
+##   snowmen, snow and fireworks (only in the countdown), cheap in nodes and draws;
+## - the snow lying in the town (snow_cover): 10% on 5 Dec, 40% on 7 Dec, the whole town
+##   from 20 Dec to the end, growing only; the drifts' mesh and its `cover`, the shaders'
+##   snow line, the chat's snow lines only once it is true.
 ##   godot --headless --path . res://tests/integration/christmas_test.tscn
 var failures := 0
 var checks := 0
@@ -49,6 +52,7 @@ func _ready() -> void:
 	Game.profile.level = 60
 	ZoneData.ensure()
 	_dates()
+	_snow_cover()
 	_exp()
 	_drops()
 	_opening()
@@ -82,6 +86,62 @@ func _dates() -> void:
 	Christmas.enabled = false
 	check(not Christmas.on(thai(2026, 12, 10, 12)), "its own switch too")
 	Christmas.enabled = true
+
+
+func _snow_cover() -> void:
+	check(float(Christmas.SNOW_5DEC) == thai(2026, 12, 5, 0) and float(Christmas.SNOW_7DEC) == thai(2026, 12, 7, 0) and float(Christmas.SNOW_FULL) == thai(2026, 12, 20, 0), "the snow's stamps: 5, 7 and 20 Dec 00:00 Thai")
+	check(Christmas.snow_cover(float(Christmas.START) - 1.0) == 0.0 and Christmas.snow_cover(float(Christmas.START)) == 0.0, "no snow lying before it starts")
+	check(is_equal_approx(Christmas.snow_cover(thai(2026, 12, 5, 0)), 0.1), "a tenth of the town on 5 Dec (%.3f)" % Christmas.snow_cover(thai(2026, 12, 5, 0)))
+	check(is_equal_approx(Christmas.snow_cover(thai(2026, 12, 7, 0)), 0.4), "40%% on Monday 7 Dec (%.3f)" % Christmas.snow_cover(thai(2026, 12, 7, 0)))
+	check(is_equal_approx(Christmas.snow_cover(thai(2026, 12, 6, 0)), 0.25), "halfway between on 6 Dec")
+	check(Christmas.snow_cover(thai(2026, 12, 13, 12)) > 0.6 and Christmas.snow_cover(thai(2026, 12, 13, 12)) < 0.8, "about 70%% on 13 Dec (%.3f)" % Christmas.snow_cover(thai(2026, 12, 13, 12)))
+	check(Christmas.snow_cover(thai(2026, 12, 20, 0)) == 1.0 and Christmas.snow_cover(thai(2027, 1, 2, 23, 59)) == 1.0, "the whole town snowed-in from 20 Dec to the end")
+	check(Christmas.snow_cover(float(Christmas.END)) == 0.0 and Christmas.snow_cover(thai(2027, 1, 10, 12)) == 0.0, "gone with the rest of the decor after the end")
+	var last := 0.0
+	var grows := true
+	var t := float(Christmas.START)
+	while t < float(Christmas.END):
+		var c := Christmas.snow_cover(t)
+		grows = grows and c >= last and c <= 1.0
+		last = c
+		t += 3700.0
+	check(grows, "it only grows through the window")
+	Christmas.test_time = thai(2026, 12, 7, 0)
+	check(is_equal_approx(Christmas.snow_cover(), 0.4), "the clock by default (the test clock)")
+	Christmas.test_time = -1.0
+	WorldEvents.festival_enabled = false
+	check(Christmas.snow_cover(thai(2026, 12, 21, 12)) == 0.0, "none with the festival off")
+	WorldEvents.festival_enabled = true
+	# The shaders' snow line: the field's quantiles (rising with the cover; above the whole
+	# field at 1), the drifts rising after the ground under them.
+	check(ChristmasTown.snow_line(0.0) == 0.0 and ChristmasTown.snow_line(0.1) > 0.0 and ChristmasTown.snow_line(0.1) < ChristmasTown.snow_line(0.4) and ChristmasTown.snow_line(0.4) < ChristmasTown.snow_line(1.0), "the snow line rises with the cover")
+	var below := 0
+	var all := 0
+	for x in range(-70, 71, 7):
+		for z in range(-70, 71, 7):
+			if x * x + z * z <= 75 * 75:
+				all += 1
+				if ChristmasTown.snow_field(x, z) < ChristmasTown.snow_line(0.4):
+					below += 1
+	check(absf(float(below) / float(all) - 0.4) < 0.08, "about 40%% of the town under the line at 0.4 (%d / %d)" % [below, all])
+	check(ChristmasTown.snow_line(1.0) > ChristmasTown.snow_field(3.0, 4.0) + 0.05, "everything under it at 1")
+	check(is_equal_approx(ChristmasTown.cover_at(ChristmasTown.snow_line(0.4)), 0.4) or absf(ChristmasTown.cover_at(ChristmasTown.snow_line(0.4)) - 0.4) < 0.01, "cover_at undoes snow_line")
+	# Chat about the snow only once it lies.
+	var early := thai(2026, 12, 3, 12)
+	var full := thai(2026, 12, 22, 12)
+	var snow_early := false
+	var snow_mid := false
+	var full_lines := false
+	for seed_value in 200:
+		var a := Christmas.chat_line({"index": 1}, seed_value, early)
+		var b := Christmas.chat_line({"index": 1}, seed_value, thai(2026, 12, 8, 12))
+		var c := Christmas.chat_line({"index": 1}, seed_value, full)
+		snow_early = snow_early or Christmas.CHAT_SNOW.has(a) or Christmas.CHAT_SNOW_FULL.has(a)
+		snow_mid = snow_mid or Christmas.CHAT_SNOW.has(b)
+		full_lines = full_lines or Christmas.CHAT_SNOW_FULL.has(c)
+		if Christmas.CHAT_SNOW_FULL.has(b):
+			snow_early = true
+	check(not snow_early and snow_mid and full_lines, "the chat's snow lines only once true (early %s, 8 Dec %s, snowed-in %s)" % [snow_early, snow_mid, full_lines])
 
 
 func _exp() -> void:
@@ -313,6 +373,35 @@ func _village() -> void:
 		check(town.find_child("ChristmasDecor", false, false) != null and town.lights != null and town.bulb_count >= 150, "the tree, the strands and the street strings (%d bulbs)" % town.bulb_count)
 		check(town.snow != null and town.snow.mesh.surface_get_array_len(0) == 4 * ChristmasTown.snow_count(), "snow falls (%d flakes at medium)" % ChristmasTown.snow_count())
 		check(town.fireworks != null and town.fireworks.visible and town.sign_label.visible and town.sign_label.text.contains("2027"), "fireworks and the countdown sign in the countdown")
+		# The snow lying in the town: snowed-in at the countdown, the drifts' cover and the
+		# shaders' line set, following the clock (back at 7 Dec: 40%).
+		check(town.drifts != null and town.drift_count >= ChristmasTown.DRIFTS[1] / 2 and town.drift_count <= ChristmasTown.DRIFTS[1], "snow drifts over the town (%d)" % town.drift_count)
+		if town.drifts != null:
+			var dm := town.drifts.material_override as ShaderMaterial
+			check(is_equal_approx(float(dm.get_shader_parameter("cover")), 1.0) and town.drifts.cast_shadow == GeometryInstance3D.SHADOW_CASTING_SETTING_OFF, "the drifts' cover at 1 in the countdown, no shadows")
+			check(is_equal_approx(ChristmasTown.shown_line, ChristmasTown.snow_line(1.0)), "the shaders' snow line over the whole town")
+			at(thai(2026, 12, 7, 0))
+			town._update(Christmas.now())
+			check(is_equal_approx(float(dm.get_shader_parameter("cover")), 0.4) and is_equal_approx(ChristmasTown.shown_line, ChristmasTown.snow_line(0.4)), "live: 40%% on 7 Dec without a rebuild")
+			var verts: int = town.drifts.mesh.surface_get_array_len(0)
+			var tris: int = (town.drifts.mesh.surface_get_arrays(0)[Mesh.ARRAY_INDEX] as PackedInt32Array).size() / 3
+			print("SNOW drifts=%d vertices=%d triangles=%d draws=%d" % [town.drift_count, verts, tris, town.drifts.mesh.get_surface_count()])
+			check(verts <= 120 * town.drift_count and town.drifts.mesh.get_surface_count() == 1, "a light mesh, one draw (%d vertices)" % verts)
+			var hits := 0
+			var arrays := town.drifts.mesh.surface_get_arrays(0)
+			var pos: PackedVector3Array = arrays[Mesh.ARRAY_VERTEX]
+			var top := 0.0
+			for p in pos:
+				top = maxf(top, p.y)
+			check(top <= 0.33, "low mounds on the ground (top %.2f m)" % top)
+			for v in zone.call("_villagers"):
+				var spot: Vector3 = v[4]
+				for p in pos:
+					if Vector2(p.x, p.z).distance_to(Vector2(spot.x, spot.z)) < 0.6:
+						hits += 1
+			check(hits == 0, "no drift under a villager (%d)" % hits)
+			at(thai(2026, 12, 31, 23, 30))
+			town._update(Christmas.now())
 		var nodes := _count(town)
 		check(nodes <= 24, "few nodes (%d)" % nodes)
 		var draws := 0
@@ -337,10 +426,19 @@ func _village() -> void:
 	GameSettings.quality = 2
 	var high := ChristmasTown.snow_count()
 	check(low < high and low > 0, "the snow follows the quality (%d / %d)" % [low, high])
+	# Strict memory: no drifts (the shaders' snow costs no memory).
+	MemoryGuard.pressure = 2
+	check(ChristmasTown.drift_target() == 0, "no drifts while memory is strict")
+	MemoryGuard.pressure = 0
+	GameSettings.quality = 0
+	var few := ChristmasTown.drift_target()
+	GameSettings.quality = 2
+	check(few > 0 and few < ChristmasTown.drift_target(), "the drifts follow the quality (%d / %d)" % [few, ChristmasTown.drift_target()])
 	GameSettings.quality = 1
 	zone.queue_free()
 	await get_tree().process_frame
 	await get_tree().process_frame
+	check(ChristmasTown.shown_line == 0.0, "the snow line goes with the village")
 	# Before the window, and with the festival switched off: the village as it was.
 	var plain: Zone = await _town(thai(2026, 11, 28, 12))
 	var sak := plain.find_child("GreatSakura", true, false) as Node3D

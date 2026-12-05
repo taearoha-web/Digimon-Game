@@ -6,8 +6,10 @@ extends RefCounted
 ##
 ## - The village is dressed (ChristmasTown, built while decor_on): snow falling, a big
 ##   Christmas tree with twinkling lights on the plaza's terrace (in the great sakura's
-##   place), strings of bulbs along the lantern lines, snowmen; fireworks over the town in
-##   the New Year countdown and a big burst with "สวัสดีปีใหม่ 2027" at midnight.
+##   place), strings of bulbs along the lantern lines, snowmen, and snow lying on the
+##   ground, roofs and trees that grows day by day (snow_cover: 10% on 5 Dec, 40% on 7 Dec,
+##   the whole town from 20 Dec); fireworks over the town in the New Year countdown and a
+##   big burst with "สวัสดีปีใหม่ 2027" at midnight.
 ## - Gift boxes (กล่องของขวัญ, the stackable GIFT) drop from every monster of every hunting
 ##   ground (WeeklyCollect.zone_ok) at GIFT_DROP a kill (like the Halloween potion), a boss
 ##   gives GIFT_BOSS. Opened from the bag (open_gifts, one or "เปิดทั้งหมด" up to
@@ -43,6 +45,13 @@ const BURST_LENGTH := 180.0
 const BONUS_EXP := 0.5
 ## The world hour the town's sky is held at through the highlights (DayNight).
 const NIGHT_HOUR := 22.0
+## Snow lying in the village (snow_cover, ChristmasTown's drifts and caps), growing over the
+## festival: none on 1 Dec, a tenth of the town on 5 Dec, 40% on 7 Dec, the whole town
+## snowed-in from 20 Dec to the end (Thai time). [time, fraction] stamps, linear between.
+const SNOW_5DEC := 1796403600
+const SNOW_7DEC := 1796576400
+const SNOW_FULL := 1797699600
+const SNOW_STAMPS := [[START, 0.0], [SNOW_5DEC, 0.1], [SNOW_7DEC, 0.4], [SNOW_FULL, 1.0]]
 
 const GIFT := "xm_gift"
 const PIECE := "xm_piece"
@@ -70,6 +79,10 @@ const CHAT := ["เมอร์รี่คริสต์มาสทุกค�
 const CHAT_NIGHT := ["คืนคริสต์มาส EXP +50% ถึง 6 โมงเช้านะ", "เมอร์รี่คริสต์มาส! คืนนี้ล่ายาวเลย", "ไฟต้นคริสต์มาสกระพริบสวยมาก"]
 const CHAT_COUNT := ["อีกนิดเดียวจะปีใหม่แล้ว!", "ไปนับถอยหลังที่ลานกลางเมืองกัน", "พลุสวยมาก!", "EXP +50% ถึงตีหนึ่งนะ"]
 const CHAT_NEW := ["สวัสดีปีใหม่ 2027!", "Happy New Year 2027!", "ปีใหม่นี้ขอให้ทุกคนดรอปดี ๆ", "พลุเต็มฟ้าเลย สวัสดีปีใหม่!"]
+## Lines about the snow lying in the town, only once it does (snow_cover): some once a
+## tenth of the town is white, the rest once it is all but snowed-in.
+const CHAT_SNOW := ["หิมะเริ่มกองตามพื้นในเมืองแล้ว", "หลังคาบ้านในเมืองมีหิมะเกาะขาวแล้วนะ"]
+const CHAT_SNOW_FULL := ["หิมะปกคลุมทั้งเมืองเลย ขาวไปหมด", "เมืองขาวโพลนเลย ไปเดินเล่นในหิมะกัน"]
 const CHAT_SHARE := 0.12
 
 ## false: no festival at all (tests of other events also switch it off with
@@ -126,6 +139,20 @@ static func exp_bonus(t: float) -> float:
 ## The town is dressed (snow, the tree, the lights, snowmen) through the whole window.
 static func decor_on(t := -1.0) -> bool:
 	return on(t)
+
+
+## How much of the village lies under snow at t, 0..1 (0 outside the festival, like the
+## rest of the decor): linear between SNOW_STAMPS, 1.0 from SNOW_FULL to END.
+static func snow_cover(t := -1.0) -> float:
+	t = _t(t)
+	if not decor_on(t):
+		return 0.0
+	for i in range(1, SNOW_STAMPS.size()):
+		var b: Array = SNOW_STAMPS[i]
+		if t < float(b[0]):
+			var a: Array = SNOW_STAMPS[i - 1]
+			return lerpf(float(a[1]), float(b[1]), (t - float(a[0])) / (float(b[0]) - float(a[0])))
+	return 1.0
 
 
 ## Fireworks over the town: the countdown.
@@ -325,6 +352,10 @@ static func chat_line(s: Dictionary, seed_value: int, t: float) -> String:
 		return String(CHAT_COUNT[pick % CHAT_COUNT.size()])
 	if night_on(t) and pick % 2 == 0:
 		return String(CHAT_NIGHT[(pick / 2) % CHAT_NIGHT.size()])
+	var cover := snow_cover(t)
+	if cover >= 0.1 and pick % 5 == 1:
+		var lines: Array = CHAT_SNOW + CHAT_SNOW_FULL if cover >= 0.9 else CHAT_SNOW
+		return String(lines[(pick / 5) % lines.size()])
 	return String(CHAT[(pick / 2) % CHAT.size()])
 
 
