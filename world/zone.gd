@@ -192,12 +192,25 @@ func _slice() -> void:
 		await FrameSlicer.pace(get_tree())
 
 
-## The loading screen's line and share for each build phase (load_progress).
+## The loading screen (load_progress) for each build phase, reported as the phase ENDS:
+## the share done so far and the line for the phase that runs NEXT (what is being done
+## while the bar stands there). "" is the start; the field's own phases (env .. edges)
+## move the bar through the world build, and warm_shaders, the longest on a first visit,
+## moves it from inside (_load_between).
 const LOAD_STEPS := {
+	"": [0.0, "สร้างฉาก"], "env": [0.04, "ปูพื้นดิน"], "ground": [0.08, "ปลูกต้นไม้"], "populate": [0.17, "วาดภูมิประเทศ"],
+	"landscape": [0.2, "แต่งขอบแผนที่"], "edges": [0.23, "สร้างฉาก"],
 	"build_world": [0.25, "เตรียมเอฟเฟกต์"], "warm_art": [0.4, "เตรียมตัวละคร"], "spawn_hero": [0.45, "เตรียมแสงและสกิล"],
 	"warm_shaders": [0.75, "เรียกเพื่อนร่วมทีม"], "spawn_party": [0.8, "เตรียมเสียง"], "spawn_fighters": [0.8, "เตรียมเสียง"],
 	"audio": [0.85, "ปล่อยมอนสเตอร์"], "spawn_mobs": [0.9, "ผู้เล่นในโลก"], "world_players": [0.97, "เกือบเสร็จแล้ว"],
 }
+
+
+## Progress inside a long phase: [param fraction] of the way from the share where [param
+## from] ended to where [param to] ends, under the line [param from] set.
+func _load_between(from: String, to: String, fraction: float) -> void:
+	var a := float(LOAD_STEPS[from][0])
+	load_progress.emit(lerpf(a, float(LOAD_STEPS[to][0]), clampf(fraction, 0.0, 1.0)), String(LOAD_STEPS[from][1]))
 
 
 func _phase(label: String) -> void:
@@ -268,7 +281,8 @@ func _ready() -> void:
 	await _slice()
 	# The village too: the players arriving there bring their wings, glow and level-up
 	# flashes, and a shader compiled on first sight is a hitch on a phone.
-	await VfxKit.warm_shaders(self, hero.global_position, get_tree() if staged else null)
+	await VfxKit.warm_shaders(self, hero.global_position, get_tree() if staged else null,
+		func(fraction: float): _load_between("spawn_hero", "warm_shaders", fraction))
 	await _slice()
 	ElementFx.warm(self, hero.global_position)
 	_phase("warm_shaders")

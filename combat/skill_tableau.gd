@@ -795,10 +795,10 @@ static func _append(st: SurfaceTool, mesh: Mesh, at: Vector3, size: Vector3) -> 
 	var key := mesh.get_instance_id()
 	if not _sculpt_parts.has(key):
 		var part := SurfaceTool.new()
-		part.create_from(mesh, 0)
+		MeshArrays.create_from(part, mesh)
 		part.deindex()
 		_sculpt_parts[key] = part.commit()
-	st.append_from(_sculpt_parts[key], 0, Transform3D(Basis.from_scale(size), at))
+	MeshArrays.append(st, _sculpt_parts[key], Transform3D(Basis.from_scale(size), at))
 
 
 static func _forest_bloom(parent: Node3D, origin: Vector3, look: Dictionary) -> void:

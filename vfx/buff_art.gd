@@ -297,7 +297,7 @@ static func _vow_mesh(look: Dictionary) -> ArrayMesh:
 		BardSkillArt._ground_ring(ground, radius - 0.07, radius + 0.07, 0.04, MuayThaiArt._c(0.0, 0.9), MuayThaiArt._c(0.0, 0.9), 10, a - span * 0.5, a + span * 0.5)
 		BardSkillArt._ground_ring(ground, radius - 0.035, radius + 0.035, 0.045, MuayThaiArt._c(0.9), MuayThaiArt._c(0.9), 10, a - span * 0.5, a + span * 0.5)
 	_append_arrays(st, ground.commit_to_arrays(), Transform3D.IDENTITY)
-	var flame := MuayThaiArt.mesh("kanok").surface_get_arrays(0)
+	var flame := MeshArrays.of(MuayThaiArt.mesh("kanok"))
 	for i in n:
 		var a := TAU * float(i) / n
 		var at := Vector3(sin(a), 0.02, cos(a)) * radius
@@ -306,7 +306,7 @@ static func _vow_mesh(look: Dictionary) -> ArrayMesh:
 			_append_arrays(st, flame, Transform3D(Basis(Vector3.UP, a + turn) * Basis.from_scale(Vector3(h * 0.78, h, 1.0)), at))
 	# The มงคล over the head: the twisted cord, five flames standing on it.
 	var crown := Vector3.UP * 2.9
-	_append_arrays(st, MuayThaiArt.mesh("headband").surface_get_arrays(0), Transform3D(Basis().scaled(Vector3.ONE * 0.5), crown))
+	_append_arrays(st, MeshArrays.of(MuayThaiArt.mesh("headband")), Transform3D(Basis().scaled(Vector3.ONE * 0.5), crown))
 	for i in 5:
 		var a := TAU * float(i) / 5.0
 		var at := crown + Vector3(sin(a), 0.02, cos(a)) * 0.5
@@ -330,7 +330,7 @@ static func _append_arrays(st: SurfaceTool, arrays: Array, xf: Transform3D) -> v
 
 
 static func _append(st: SurfaceTool, mesh: Mesh, basis: Basis, pos: Vector3, size: Vector3) -> void:
-	st.append_from(mesh, 0, Transform3D(basis * Basis.from_scale(size), pos))
+	MeshArrays.append(st, mesh, Transform3D(basis * Basis.from_scale(size), pos))
 
 static func _bar(st: SurfaceTool, a: Vector3, b: Vector3, width: float) -> void:
 	var axis := (b - a).normalized()
@@ -372,7 +372,7 @@ static func _grove_mesh() -> ArrayMesh:
 				var t := float(j) / 12.0
 				var r := 1.36 + sin(t * PI) * 0.2 - pow(t, 4.0) * 0.23
 				points.append(radial * r + side * sin(t * TAU + strand * PI) * 0.105 + Vector3.UP * (0.08 + t * 2.60))
-			_append_tinted(st, SpellSpectacle._tube_mesh(points, 0.030 if strand == 0 else 0.017), Transform3D.IDENTITY, 0.62 if strand == 0 else 0.9)
+			_append_tinted(st, SpellSpectacle._tube_arrays(points, 0.030 if strand == 0 else 0.017), Transform3D.IDENTITY, 0.62 if strand == 0 else 0.9)
 		for leaf in 4:
 			var t := 0.24 + leaf * 0.17
 			var sign := -1.0 if leaf % 2 == 0 else 1.0
@@ -381,7 +381,7 @@ static func _grove_mesh() -> ArrayMesh:
 			var scale := Vector3(0.94, 0.74 if leaf < 2 else 0.52, 0.65)
 			_append_tinted(st, _grove_leaf_mesh(), Transform3D(leaf_basis * Basis.from_scale(scale), pos), 0.06 + leaf * 0.06)
 			var vein := PackedVector3Array([pos + leaf_basis.y * 0.04, pos + leaf_basis.y * 0.32 + leaf_basis.z * 0.05, pos + leaf_basis.y * scale.y * 0.85 + leaf_basis.z * 0.10])
-			_append_tinted(st, SpellSpectacle._tube_mesh(vein, 0.012), Transform3D.IDENTITY, 0.82)
+			_append_tinted(st, SpellSpectacle._tube_arrays(vein, 0.012), Transform3D.IDENTITY, 0.82)
 		# Five petals bloom out from the tip, framing the head without a filled dome.
 		var bud := radial * 1.13 + Vector3.UP * 2.69
 		for petal in 5:
@@ -399,8 +399,9 @@ static func _grove_mesh() -> ArrayMesh:
 	st.generate_normals()
 	return st.commit()
 
-static func _append_tinted(st: SurfaceTool, mesh: Mesh, transform: Transform3D, gold: float, mote := 0.0) -> void:
-	var arrays := mesh.surface_get_arrays(0)
+## [param mesh]: a Mesh, or the arrays of one (MeshArrays.of).
+static func _append_tinted(st: SurfaceTool, mesh: Variant, transform: Transform3D, gold: float, mote := 0.0) -> void:
+	var arrays := MeshArrays.of(mesh)
 	var vertices: PackedVector3Array = arrays[Mesh.ARRAY_VERTEX]
 	var indices: PackedInt32Array = arrays[Mesh.ARRAY_INDEX] if arrays[Mesh.ARRAY_INDEX] != null else PackedInt32Array()
 	st.set_color(Color(gold, 1, mote))

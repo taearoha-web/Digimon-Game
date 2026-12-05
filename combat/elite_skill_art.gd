@@ -482,11 +482,11 @@ func _draw() -> void:
 		if style.has("fade_in"): fade*=smoothstep(0.0,float(style.fade_in),t)
 		mat.set_shader_parameter("fade",fade)
 
-static func _append(st: SurfaceTool, mesh: Mesh, at: Vector3, scale_v: Vector3, angles := Vector3.ZERO, gold := 0.0) -> void:
+static func _append(st: SurfaceTool, mesh: Variant, at: Vector3, scale_v: Vector3, angles := Vector3.ZERO, gold := 0.0) -> void:
 	BuffArt._append_tinted(st,mesh,Transform3D(Basis.from_euler(angles)*Basis.from_scale(scale_v),at),gold)
 
 static func _line(st: SurfaceTool, points: PackedVector3Array, width: float, gold := 0.7) -> void:
-	_append(st,SpellSpectacle._tube_mesh(points,width),Vector3.ZERO,Vector3.ONE,Vector3.ZERO,gold)
+	_append(st,SpellSpectacle._tube_arrays(points,width),Vector3.ZERO,Vector3.ONE,Vector3.ZERO,gold)
 
 static func _ring(st: SurfaceTool, radius: float, height: float, width: float, gold := 0.7, segments := 64) -> void:
 	var pts := PackedVector3Array()

@@ -95,10 +95,7 @@ static func body() -> MeshInstance3D:
 
 
 static func triangles(m: ArrayMesh) -> int:
-	var n := 0
-	for s in m.get_surface_count():
-		n += m.surface_get_arrays(s)[Mesh.ARRAY_INDEX].size() / 3
-	return n
+	return MeshArrays.triangles(m)
 
 
 # ---------------------------------------------------------------------------

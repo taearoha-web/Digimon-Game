@@ -456,7 +456,7 @@ static func _bake_hair(hair: Node3D) -> void:
 			var st := SurfaceTool.new()
 			st.begin(Mesh.PRIMITIVE_TRIANGLES)
 			batches[key] = {"builder": st, "material": mat}
-		(batches[key].builder as SurfaceTool).append_from(mi.mesh, 0, mi.transform)
+		MeshArrays.append(batches[key].builder as SurfaceTool, mi.mesh, mi.transform)
 		mi.free()
 	for key in batches:
 		var mi := MeshInstance3D.new()

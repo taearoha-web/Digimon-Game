@@ -132,8 +132,8 @@ static func _plume(st: SurfaceTool, root: Vector3, tip: Vector3, width: float, l
 			st.set_color(Color(float(v[1]), 1, lag))
 			st.add_vertex(v[0])
 	var edge := PackedVector3Array([root, left, shoulder + side * 0.45, tip, shoulder - side * 0.35, right, root])
-	BuffArt._append_tinted(st, SpellSpectacle._tube_mesh(edge, width * 0.07), Transform3D.IDENTITY, 1.0, lag)
-	BuffArt._append_tinted(st, SpellSpectacle._tube_mesh(PackedVector3Array([root, root + axis * 0.55, tip]), width * 0.05), Transform3D.IDENTITY, 0.85, lag)
+	BuffArt._append_tinted(st, SpellSpectacle._tube_arrays(edge, width * 0.07), Transform3D.IDENTITY, 1.0, lag)
+	BuffArt._append_tinted(st, SpellSpectacle._tube_arrays(PackedVector3Array([root, root + axis * 0.55, tip]), width * 0.05), Transform3D.IDENTITY, 0.85, lag)
 
 
 static func mesh(kind: String) -> ArrayMesh:

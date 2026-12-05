@@ -10,7 +10,7 @@ static func warm() -> void:
 		mesh(kind)
 
 static func part(st: SurfaceTool, kind: String, at: Vector3, size: Vector3, angles := Vector3.ZERO, tint := 0.2) -> void:
-	var arrays := mesh(kind).surface_get_arrays(0)
+	var arrays := MeshArrays.of(mesh(kind))
 	var points: PackedVector3Array=arrays[Mesh.ARRAY_VERTEX]
 	var colors: PackedColorArray=arrays[Mesh.ARRAY_COLOR]
 	var indices: PackedInt32Array=arrays[Mesh.ARRAY_INDEX] if arrays[Mesh.ARRAY_INDEX]!=null else PackedInt32Array()

@@ -92,12 +92,7 @@ static func crest_colors(g: int) -> Array[Color]:
 
 
 static func triangles(mesh: Mesh) -> int:
-	var total := 0
-	for i in mesh.get_surface_count():
-		var arrays := mesh.surface_get_arrays(i)
-		var idx: Variant = arrays[Mesh.ARRAY_INDEX]
-		total += (idx as PackedInt32Array).size() / 3 if idx != null else (arrays[Mesh.ARRAY_VERTEX] as PackedVector3Array).size() / 3
-	return total
+	return MeshArrays.triangles(mesh)
 
 
 static func _arm(s: float) -> Vector2:

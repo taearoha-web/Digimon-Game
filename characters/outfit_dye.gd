@@ -87,7 +87,7 @@ static func _build(original: Mesh, bindings: Array) -> ArrayMesh:
 		mesh.custom_aabb = (original as ArrayMesh).custom_aabb
 	var any_skin := false
 	for surface in original.get_surface_count():
-		var arrays := original.surface_get_arrays(surface)
+		var arrays := MeshArrays.of(original, surface).duplicate()
 		var vertices: PackedVector3Array = arrays[Mesh.ARRAY_VERTEX]
 		var bones: PackedInt32Array = arrays[Mesh.ARRAY_BONES]
 		var weights: PackedFloat32Array = arrays[Mesh.ARRAY_WEIGHTS]

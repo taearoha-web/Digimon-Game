@@ -554,7 +554,7 @@ static func _sphere_part() -> SphereMesh:
 
 ## Appends [param mesh] (surface 0) into [param st] at [param xf], painted [param color].
 static func _append(st: SurfaceTool, mesh: Mesh, xf: Transform3D, color: Color) -> void:
-	var arrays := mesh.surface_get_arrays(0)
+	var arrays := MeshArrays.of(mesh)
 	var verts: PackedVector3Array = arrays[Mesh.ARRAY_VERTEX]
 	var normals: PackedVector3Array = arrays[Mesh.ARRAY_NORMAL]
 	var uvs: PackedVector2Array = arrays[Mesh.ARRAY_TEX_UV] if arrays[Mesh.ARRAY_TEX_UV] != null else PackedVector2Array()

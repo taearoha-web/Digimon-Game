@@ -281,6 +281,8 @@ func _show_title(arrival := 0) -> void:
 	add_child(screen)
 	screen.new_game_pressed.connect(_show_class_select)
 	screen.continue_pressed.connect(_continue)
+	# What the first zone would compile behind its loading bar starts while the player picks.
+	SessionWarm.begin(get_tree(), screen.stage)
 
 
 func _show_class_select(slot: int) -> void:

@@ -252,7 +252,7 @@ static func _put(b: Dictionary, mesh: Mesh, color: Color, xform: Transform3D, gl
 	var layer := "glow" if glow else "solid"
 	var st: SurfaceTool = b[layer]
 	var normals := xform.basis.inverse().transposed()
-	var arrays := mesh.surface_get_arrays(0)
+	var arrays := MeshArrays.of(mesh)
 	var vertices: PackedVector3Array = arrays[Mesh.ARRAY_VERTEX]
 	var normal: PackedVector3Array = arrays[Mesh.ARRAY_NORMAL]
 	var indices: PackedInt32Array = arrays[Mesh.ARRAY_INDEX] if arrays[Mesh.ARRAY_INDEX] != null else PackedInt32Array()

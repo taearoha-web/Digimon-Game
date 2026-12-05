@@ -974,7 +974,7 @@ static func _court(b: JapanKit.Batch, root: Node3D) -> void:
 	t.cyl(up + Vector3(0, 6.9, wall + 0.83), 0.9, 0.14, Color("c0392b"), Vector3(90, 0, 0), 20)
 	var screen := t.mesh()
 	if not _flags.is_empty() and _banner != null:
-		screen.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, _flags.mesh().surface_get_arrays(0))
+		screen.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, MeshArrays.of(_flags.mesh()))
 		screen.surface_set_material(screen.get_surface_count() - 1, _banner)
 	_flags = castle_flags
 	var mi := MeshInstance3D.new()

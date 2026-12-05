@@ -1422,7 +1422,7 @@ static func _merge(parts: Array[MeshInstance3D], places: Array[Transform3D], pic
 	var index := PackedInt32Array()
 	for k in picked:
 		var mesh := parts[k].mesh
-		var arrays: Array = (mesh as PrimitiveMesh).get_mesh_arrays() if mesh is PrimitiveMesh else mesh.surface_get_arrays(0)
+		var arrays: Array = MeshArrays.of(mesh)
 		var v: PackedVector3Array = arrays[Mesh.ARRAY_VERTEX]
 		var n: PackedVector3Array = arrays[Mesh.ARRAY_NORMAL]
 		var place := places[k]

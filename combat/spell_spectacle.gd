@@ -14,7 +14,8 @@ static var _tube_meshes: Dictionary = {}
 static var _particle_cards: Dictionary = {}
 
 
-static func warm_up(parent: Node3D, at: Vector3, slicer: SceneTree = null) -> void:
+## [param progress] (fraction 0..1): how far the geometry got (the loading bar).
+static func warm_up(parent: Node3D, at: Vector3, slicer: SceneTree = null, progress := Callable()) -> void:
 	_sphere_mesh()
 	_column_mesh()
 	_halo_mesh()
@@ -23,7 +24,7 @@ static func warm_up(parent: Node3D, at: Vector3, slicer: SceneTree = null) -> vo
 	_blade_mesh(true)
 	_wing_mesh()
 	SkillLayers.warm_up()
-	await warm_geometry(slicer)
+	await warm_geometry(slicer, progress)
 	var look := SkillShow.profile_for(ClassData.pool(&"vagabond")[0])
 	var mat := _material(look, 0.001)
 	SkillInk.mark(parent, look, at + Vector3(0, 0.05, 0), 0.01, 0.4)
@@ -39,8 +40,9 @@ static func warm_up(parent: Node3D, at: Vector3, slicer: SceneTree = null) -> vo
 ## A zone change clears these caches (Main._clear_zone keeps a phone's memory down), so
 ## every arrival builds them again: `slicer` spreads that over frames behind the fade
 ## (it was ~0.5 s in one frame); null builds them in one go (tests).
-static func warm_geometry(slicer: SceneTree = null) -> void:
+static func warm_geometry(slicer: SceneTree = null, progress := Callable()) -> void:
 	await EliteSkillArt.warm_geometry(slicer)
+	VfxKit._report(progress, 0.35)
 	ShadowSkillArt.warm_geometry()
 	await FrameSlicer.pace(slicer)
 	LordSkillArt.warm_geometry()
@@ -48,10 +50,13 @@ static func warm_geometry(slicer: SceneTree = null) -> void:
 	BardSkillArt.warm_geometry()
 	await FrameSlicer.pace(slicer)
 	MuayThaiArt.warm_geometry()
+	VfxKit._report(progress, 0.45)
 	await FrameSlicer.pace(slicer)
 	await RamakienArt.warm_figures(slicer)
 	await HanumanSculpt.warm(slicer)
+	VfxKit._report(progress, 0.55)
 	await BuffArt.warm_geometry(slicer)
+	VfxKit._report(progress, 0.8)
 	SkillInk.warm_geometry()
 	SkillCraft.warm_geometry()
 	await FrameSlicer.pace(slicer)
@@ -599,6 +604,15 @@ static func _remember_tube(key: String, mesh: ArrayMesh) -> ArrayMesh:
 
 
 static func _tube_mesh(points: PackedVector3Array, width: float, taper := false) -> ArrayMesh:
+	var mesh := ArrayMesh.new()
+	var arrays := _tube_arrays(points, width, taper)
+	if not (arrays[Mesh.ARRAY_VERTEX] as PackedVector3Array).is_empty():
+		mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays)
+	return mesh
+
+
+## The tube's arrays, for copying it into another mesh without a GPU round trip (MeshArrays).
+static func _tube_arrays(points: PackedVector3Array, width: float, taper := false) -> Array:
 	var st := SurfaceTool.new()
 	st.begin(Mesh.PRIMITIVE_TRIANGLES)
 	var n := points.size()
@@ -624,7 +638,7 @@ static func _tube_mesh(points: PackedVector3Array, width: float, taper := false)
 			_tri(st, p0, p1, p2)
 			_tri(st, p2, p1, p3)
 	st.generate_normals()
-	return st.commit()
+	return st.commit_to_arrays()
 
 
 static func _tri(st: SurfaceTool, a: Vector3, b: Vector3, c: Vector3) -> void:

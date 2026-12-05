@@ -279,7 +279,7 @@ static func _lowball_arrays() -> Array:
 		m.height = 1.0
 		m.radial_segments = 8
 		m.rings = 4
-		_lowball = m.get_mesh_arrays()
+		_lowball = MeshArrays.of(m)
 	return _lowball
 
 
@@ -1233,7 +1233,7 @@ static func _world(root: Node3D, rng: RandomNumberGenerator, falls: SurfaceTool)
 			var q := MazeLayout.quadrant(p)
 			_prang(body, glow, p, THEMES[q], size)
 	# The isles and their towers go in with the ranges: one lit draw.
-	rock.append_from(body.mesh(), 0, Transform3D.IDENTITY)
+	MeshArrays.append(rock, body.mesh(), Transform3D.IDENTITY)
 	_far_mesh(root, rock, 0, "MazeFarRock", false)
 	var glow_mesh := glow.mesh()
 	if glow_mesh.get_surface_count() > 0:

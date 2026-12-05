@@ -230,7 +230,7 @@ func _bake(pivot: Node3D) -> void:
 			var st := SurfaceTool.new()
 			st.begin(Mesh.PRIMITIVE_TRIANGLES)
 			for mi in groups[mat]:
-				st.append_from((mi as MeshInstance3D).mesh, 0, (mi as MeshInstance3D).transform)
+				MeshArrays.append(st, (mi as MeshInstance3D).mesh, (mi as MeshInstance3D).transform)
 			mesh = st.commit()
 			_bake_cache[key] = mesh
 		var baked := MeshInstance3D.new()

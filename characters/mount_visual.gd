@@ -216,7 +216,7 @@ static func _bake(parts: Array) -> ArrayMesh:
 		var mesh := part[0] as Mesh
 		var xf: Transform3D = part[1]
 		var tint: Color = part[2]
-		var arrays := mesh.surface_get_arrays(0)
+		var arrays := MeshArrays.of(mesh)
 		var v: PackedVector3Array = arrays[Mesh.ARRAY_VERTEX]
 		var n: Variant = arrays[Mesh.ARRAY_NORMAL]
 		var uv: Variant = arrays[Mesh.ARRAY_TEX_UV]

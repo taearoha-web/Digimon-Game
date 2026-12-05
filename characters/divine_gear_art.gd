@@ -149,7 +149,7 @@ static func _kay_bone(bone: String) -> String:
 static func _retarget_mesh(source: Mesh, maps: Array[Transform3D]) -> ArrayMesh:
 	var mesh := ArrayMesh.new()
 	for surface in source.get_surface_count():
-		var arrays := source.surface_get_arrays(surface)
+		var arrays := MeshArrays.of(source, surface).duplicate()
 		var vertices: PackedVector3Array = arrays[Mesh.ARRAY_VERTEX]
 		var normals: PackedVector3Array = arrays[Mesh.ARRAY_NORMAL]
 		var bones: PackedInt32Array = arrays[Mesh.ARRAY_BONES]

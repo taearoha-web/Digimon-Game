@@ -253,7 +253,7 @@ static func _add_vertex_colors(bins: Array, mesh: Mesh, i: int, tint: Color, wei
 	if local.is_empty():
 		for b in _BINS + 1:
 			local.append(Vector4.ZERO)
-		var colors: PackedColorArray = mesh.surface_get_arrays(i)[Mesh.ARRAY_COLOR] if mesh is ArrayMesh or mesh is PrimitiveMesh else PackedColorArray()
+		var colors: PackedColorArray = MeshArrays.of(mesh, i)[Mesh.ARRAY_COLOR] if mesh is ArrayMesh or mesh is PrimitiveMesh else PackedColorArray()
 		if colors.is_empty():
 			_add_color(local, Color.WHITE, 1.0)
 		else:

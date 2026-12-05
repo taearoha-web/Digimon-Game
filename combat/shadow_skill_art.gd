@@ -654,7 +654,7 @@ static func _crown(st: SurfaceTool) -> void:
 	for k in 8:
 		var a := TAU * float(k) / 8.0
 		var basis := Basis(Vector3.UP, a) * Basis(Vector3.RIGHT, 0.32) * Basis.from_scale(Vector3.ONE * 0.55)
-		st.append_from(blade, 0, Transform3D(basis, Vector3(sin(a), 0, cos(a)) * 0.42))
+		MeshArrays.append(st, blade, Transform3D(basis, Vector3(sin(a), 0, cos(a)) * 0.42))
 	for i in 32:
 		var a0 := TAU * float(i) / 32.0
 		var a1 := TAU * float(i + 1) / 32.0
@@ -669,7 +669,7 @@ static func _blades(st: SurfaceTool) -> void:
 	for k in 12:
 		var a := TAU * float(k) / 12.0
 		var basis := Basis(Vector3.UP, a) * Basis(Vector3.FORWARD, PI * 0.5) * Basis.from_scale(Vector3.ONE * 0.36)
-		st.append_from(blade, 0, Transform3D(basis, Vector3(sin(a), 0, cos(a))))
+		MeshArrays.append(st, blade, Transform3D(basis, Vector3(sin(a), 0, cos(a))))
 
 
 static func _vortex(st: SurfaceTool) -> void:

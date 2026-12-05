@@ -143,7 +143,14 @@ static func _material(mi: MeshInstance3D, surface: int) -> Material:
 ## One surface moved by [param xform]. Normals use the inverse transpose, so
 ## squashed spheres and stretched boxes keep their shading.
 static func _baked(mesh: Mesh, surface: int, xform: Transform3D) -> ArrayMesh:
-	var arrays := mesh.surface_get_arrays(surface)
+	var out := ArrayMesh.new()
+	out.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, _baked_arrays(mesh, surface, xform))
+	return out
+
+
+## _baked's arrays, to copy into another mesh without a GPU round trip (MeshArrays).
+static func _baked_arrays(mesh: Mesh, surface: int, xform: Transform3D) -> Array:
+	var arrays := MeshArrays.of(mesh, surface).duplicate()
 	arrays[Mesh.ARRAY_VERTEX] = xform * (arrays[Mesh.ARRAY_VERTEX] as PackedVector3Array)
 	var normal_basis := xform.basis.inverse().transposed()
 	if arrays[Mesh.ARRAY_NORMAL] != null:
@@ -159,9 +166,7 @@ static func _baked(mesh: Mesh, surface: int, xform: Transform3D) -> ArrayMesh:
 			tangents[i + 1] = t.y
 			tangents[i + 2] = t.z
 		arrays[Mesh.ARRAY_TANGENT] = tangents
-	var out := ArrayMesh.new()
-	out.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays)
-	return out
+	return arrays
 
 
 static func _relative(node: Node3D, root: Node3D) -> Transform3D:
@@ -192,7 +197,7 @@ static func _build(root: Node3D, members: Array) -> ArrayMesh:
 		var st := SurfaceTool.new()
 		st.begin(Mesh.PRIMITIVE_TRIANGLES)
 		for entry in by_material[mat.get_instance_id() if mat else 0]:
-			st.append_from(_baked(entry[0], entry[1], entry[2]), 0, Transform3D.IDENTITY)
+			MeshArrays.append(st, _baked_arrays(entry[0], entry[1], entry[2]), Transform3D.IDENTITY)
 		st.set_material(mat)
 		st.commit(out)
 	return out if out.get_surface_count() > 0 else null

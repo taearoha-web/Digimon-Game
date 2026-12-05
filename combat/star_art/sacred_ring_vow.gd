@@ -53,7 +53,7 @@ class Build:
 			c.append(Color(col.r, col.g, ramp, 1.0))
 
 	func put_kind(kind: String, xf: Transform3D, ramp := 0.0) -> void:
-		put(MuayThaiArt.mesh(kind).surface_get_arrays(0), xf, ramp)
+		put(MeshArrays.of(MuayThaiArt.mesh(kind)), xf, ramp)
 
 	func put_st(st: SurfaceTool, xf := Transform3D.IDENTITY, ramp := 0.0) -> void:
 		put(st.commit_to_arrays(), xf, ramp)

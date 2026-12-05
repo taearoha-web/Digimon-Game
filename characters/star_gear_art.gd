@@ -180,7 +180,7 @@ static func _part(b: Dictionary, mesh: Mesh, color: Color, pos: Vector3, size: V
 	var layer := "glow" if glow else "solid"
 	var st: SurfaceTool = b[layer]
 	for surface in mesh.get_surface_count():
-		var arrays := mesh.surface_get_arrays(surface)
+		var arrays := MeshArrays.of(mesh, surface)
 		var vertices: PackedVector3Array = arrays[Mesh.ARRAY_VERTEX]
 		var normal: PackedVector3Array = arrays[Mesh.ARRAY_NORMAL]
 		var indices: PackedInt32Array = arrays[Mesh.ARRAY_INDEX] if arrays[Mesh.ARRAY_INDEX] != null else PackedInt32Array()

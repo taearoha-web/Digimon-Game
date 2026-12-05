@@ -13,11 +13,16 @@ static var _spiral_meshes: Dictionary = {}
 ## With a `slicer` (the SceneTree) the work yields a frame every few items, so the first
 ## zone of a session does not stall the page in one go.
 static func warm_up(slicer: SceneTree = null) -> void:
-	for kind in ["rune", "star", "leaf", "snow", "diamond", "heart", "petal", "flame", "spark", "smoke", "flare", "crest_vagabond", "crest_warrior", "crest_archer", "crest_mage", "crest_priest", "crest_summoner", "crest_lancer", "crest_defender", "crest_assassin", "crest_darklord", "crest_bard", "crest_muaythai", "crest_gunslinger", "note"]:
-		texture(kind)
-		await FrameSlicer.pace(slicer)
+	await warm_textures(slicer)
 	for recipe in SkillArtDirection.RECIPES.values():
 		_signature_mesh(String(recipe[0]), VfxBudget.count(int(recipe[2]), 1), float(recipe[3]))
+		await FrameSlicer.pace(slicer)
+
+
+## The textures alone (kept for the session; SessionWarm paints them under the title).
+static func warm_textures(slicer: SceneTree = null) -> void:
+	for kind in ["rune", "star", "leaf", "snow", "diamond", "heart", "petal", "flame", "spark", "smoke", "flare", "crest_vagabond", "crest_warrior", "crest_archer", "crest_mage", "crest_priest", "crest_summoner", "crest_lancer", "crest_defender", "crest_assassin", "crest_darklord", "crest_bard", "crest_muaythai", "crest_gunslinger", "note"]:
+		texture(kind)
 		await FrameSlicer.pace(slicer)
 
 

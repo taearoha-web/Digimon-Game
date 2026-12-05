@@ -60,7 +60,8 @@ static func ground_quad() -> PlaneMesh:
 
 ## Draws both energy modes once, invisibly, so the first real cast does not
 ## stall while the browser compiles the shader.
-static func warm_shaders(parent: Node3D, pos: Vector3, slicer: SceneTree = null) -> void:
+## [param progress] (fraction 0..1) is told how far it got after each step (the loading bar).
+static func warm_shaders(parent: Node3D, pos: Vector3, slicer: SceneTree = null, progress := Callable()) -> void:
 	# The Compatibility renderer compiles another variant of every material the first
 	# time a point light reaches it: an effect light appears at high quality in the
 	# middle of a fight, so a light shines on the samples (and the hero) while they warm.
@@ -75,13 +76,14 @@ static func warm_shaders(parent: Node3D, pos: Vector3, slicer: SceneTree = null)
 	# The shader-drawn burst cards of every blow (ShaderBurst).
 	ShaderBurst.emit(parent, pos + Vector3(0, 0.3, 0), Color(1, 1, 1, 0.01), "star", 3, "burst")
 	# The newer effects' shaders (skill layers, melee / signature art, pet forms).
-	await ShaderWarm.warm(parent, pos, slicer)
+	await ShaderWarm.warm(parent, pos, slicer, func(f: float): _report(progress, f * 0.35))
+	_report(progress, 0.35)
 	MeteorArt.warm_shaders(parent, pos)
-	await FrameSlicer.pace(slicer)
+	await _warm_step(slicer, progress, 0.4)
 	ThunderStormArt.warm_up(parent, pos)
-	await FrameSlicer.pace(slicer)
+	await _warm_step(slicer, progress, 0.45)
 	JudgmentRayArt.warm_up(parent, pos)
-	await FrameSlicer.pace(slicer)
+	await _warm_step(slicer, progress, 0.5)
 	# Six immutable unit-size trail templates cover every runtime projectile.
 	for strand in 2:
 		_flight_ribbon_mesh(2.7, false, strand)
@@ -102,19 +104,31 @@ static func warm_shaders(parent: Node3D, pos: Vector3, slicer: SceneTree = null)
 	var sample := _instance(parent, VfxArt._signature_mesh("cut", 1, -0.55), brush, pos + Vector3(0, 0.05, 0))
 	sample.scale = Vector3.ONE * 0.1
 	sample.create_tween().tween_interval(0.4).finished.connect(sample.queue_free)
-	await FrameSlicer.pace(slicer)
-	await SpellSpectacle.warm_up(parent, pos, slicer)
-	await FrameSlicer.pace(slicer)
+	await _warm_step(slicer, progress, 0.55)
+	# The skill geometry (built again after every zone change): the longest step after ShaderWarm.
+	await SpellSpectacle.warm_up(parent, pos, slicer, func(f: float): _report(progress, lerpf(0.55, 0.85, f)))
+	await _warm_step(slicer, progress, 0.85)
 	ShadowSkillArt.warm_up(parent, pos)
-	await FrameSlicer.pace(slicer)
+	await _warm_step(slicer, progress, 0.88)
 	LordSkillArt.warm_up(parent, pos)
-	await FrameSlicer.pace(slicer)
+	await _warm_step(slicer, progress, 0.91)
 	BardSkillArt.warm_up(parent, pos)
-	await FrameSlicer.pace(slicer)
+	await _warm_step(slicer, progress, 0.94)
 	MuayThaiArt.warm_up(parent, pos)
-	await FrameSlicer.pace(slicer)
+	await _warm_step(slicer, progress, 0.97)
 	BuffAura.warm_up(parent, pos)
 	SongWingArt.warm_up(parent, pos)
+	_report(progress, 1.0)
+
+
+static func _report(progress: Callable, fraction: float) -> void:
+	if progress.is_valid():
+		progress.call(fraction)
+
+
+static func _warm_step(slicer: SceneTree, progress: Callable, fraction: float) -> void:
+	_report(progress, fraction)
+	await FrameSlicer.pace(slicer)
 
 
 ## Round, soft-edged dot used for every particle and orb halo.

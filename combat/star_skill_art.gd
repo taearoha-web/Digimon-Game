@@ -705,7 +705,7 @@ static func equipped_sword(caster: Node3D) -> Mesh:
 		if _is_enhancement(node): continue
 		var transform := inv*node.global_transform
 		for surface in node.mesh.get_surface_count():
-			var arrays := node.mesh.surface_get_arrays(surface)
+			var arrays := MeshArrays.of(node.mesh, surface)
 			if arrays.is_empty() or arrays[Mesh.ARRAY_VERTEX]==null: continue
 			var vertices: PackedVector3Array=arrays[Mesh.ARRAY_VERTEX]
 			var indices: PackedInt32Array=arrays[Mesh.ARRAY_INDEX] if arrays[Mesh.ARRAY_INDEX]!=null else PackedInt32Array()

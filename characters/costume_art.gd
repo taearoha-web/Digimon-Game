@@ -349,7 +349,7 @@ static func _prim(b: Dictionary, layer: String, mesh: Mesh, color: Color, pos: V
 	var basis: Basis = (basis_override as Basis) * Basis.from_scale(size) if basis_override is Basis else Basis.from_euler(rot * PI / 180.0) * Basis.from_scale(size)
 	var xform := Transform3D(basis, pos)
 	var nb := basis.inverse().transposed()
-	var arrays := mesh.surface_get_arrays(0)
+	var arrays := MeshArrays.of(mesh)
 	var verts: PackedVector3Array = arrays[Mesh.ARRAY_VERTEX]
 	var norms: PackedVector3Array = arrays[Mesh.ARRAY_NORMAL]
 	var idx: PackedInt32Array = arrays[Mesh.ARRAY_INDEX] if arrays[Mesh.ARRAY_INDEX] != null else PackedInt32Array()

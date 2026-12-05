@@ -289,7 +289,7 @@ static func _bake(look: String) -> ArrayMesh:
 			st.begin(Mesh.PRIMITIVE_TRIANGLES)
 			tools[mat] = st
 			order.append(mat)
-		(tools[mat] as SurfaceTool).append_from(part[0], 0, part[2])
+		MeshArrays.append(tools[mat] as SurfaceTool, part[0], part[2])
 	var mesh := ArrayMesh.new()
 	for mat in order:
 		(tools[mat] as SurfaceTool).commit(mesh)

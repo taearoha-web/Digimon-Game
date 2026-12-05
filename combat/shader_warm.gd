@@ -103,8 +103,10 @@ static var last_count := 0
 
 
 ## Draws the samples near [param at] (the hero, in view) under [param parent]; with a
-## [param slicer] the mesh and instanced batches go on separate frames.
-static func warm(parent: Node3D, at: Vector3, slicer: SceneTree = null) -> void:
+## [param slicer] they are spread over frames (loading a shader compiles it at once, ~4
+## programs: in one go that was a frame of seconds on a phone, the loading bar frozen),
+## and [param progress] (0..1) hears how far it got.
+static func warm(parent: Node3D, at: Vector3, slicer: SceneTree = null, progress := Callable()) -> void:
 	last_count = 0
 	if not enabled or parent == null or not is_instance_valid(parent) or not parent.is_inside_tree():
 		return
@@ -118,8 +120,11 @@ static func warm(parent: Node3D, at: Vector3, slicer: SceneTree = null) -> void:
 	var zone_id: Variant = parent.get("zone_id")
 	if zone_id != null:
 		paths.append_array(ZONE_SHADERS.get(StringName(zone_id), []))
+	var total := float(paths.size() + INSTANCED_SHADERS.size())
+	var done := 0
 	for path in paths:
 		var mat := _material(path)
+		done += 1
 		if mat == null:
 			continue
 		var mi := MeshInstance3D.new()
@@ -127,6 +132,12 @@ static func warm(parent: Node3D, at: Vector3, slicer: SceneTree = null) -> void:
 		mi.material_override = mat
 		holder.add_child(mi)
 		last_count += 1
+		if slicer:
+			if progress.is_valid():
+				progress.call(done / total)
+			await FrameSlicer.pace(slicer)
+			if not is_instance_valid(holder):
+				return
 	await FrameSlicer.pace(slicer)
 	if not is_instance_valid(holder):
 		return
