@@ -1066,7 +1066,7 @@ func _build_divine_upgrades(box: VBoxContainer, cls: String) -> void:
 		title.add_theme_color_override("font_color", ItemData.color_of(piece))
 		title.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		col.add_child(title)
-		var into := UIUtil.label("→ %s +%d · %s" % [String(after.get("name", "")), plus, " · ".join(ItemData.stat_lines(after))], &"SmallLabel")
+		var into := UIUtil.label("→ %s +%d (ชุดประจำอาชีพ)" % [String(after.get("name", "")), plus], &"SmallLabel")
 		into.name = "Into"
 		into.add_theme_color_override("font_color", ItemData.color_of(after))
 		into.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
@@ -1976,7 +1976,7 @@ func _build_divine_upgrade(item: Dictionary, spot: Control) -> void:
 	cost.text = "ใช้ต่อครั้ง: " + " · ".join(have)
 	cost.add_theme_font_size_override("normal_font_size", 16)
 	box.add_child(cost)
-	var odds := UIUtil.label("โอกาสสำเร็จ %s%% (+%d) · +0 ได้ %d%% ยิ่งบวกสูงยิ่งง่าย +%d ขึ้นไปติดแน่นอน · พลาดแล้วเพชรหาย ชิ้นนี้ยังอยู่เหมือนเดิม · สำเร็จแล้ว + ที่ตีไว้ยังอยู่" % [_percent(chance), plus, int(round(DivineGearData.UPGRADE_BASE * 100.0)), DivineGearData.UPGRADE_SURE_PLUS], &"SmallLabel")
+	var odds := UIUtil.label("โอกาสสำเร็จ %s%% (+%d · ติดแน่นอนที่ +%d) · พลาดแล้วเพชรหาย ชิ้นนี้ยังอยู่ · + ยังอยู่ครบ" % [_percent(chance), plus, DivineGearData.UPGRADE_SURE_PLUS], &"SmallLabel")
 	odds.name = "DivineUpgradeOdds"
 	odds.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	box.add_child(odds)
@@ -2016,7 +2016,7 @@ func _upgrade_divine(item: Dictionary, worn := false) -> void:
 	match result:
 		"ok":
 			var cls := String(Game.class_id())
-			Game.say("อัปเกรดสำเร็จ! ได้ %s (ชุดประจำอาชีพ %s)" % [ItemData.name_of(item), DivineGearData.set_label(cls)], &"success")
+			Game.say("อัปเกรดสำเร็จ! ได้ %s แสงแห่ง%sเจิดจ้า!" % [ItemData.name_of(item), DivineGearData.set_label(cls)], &"success")
 			AudioManager.play_sfx(&"level_up")
 			Game.screen_flash.emit(Color("ffd23f"), 0.3)
 		"fail":

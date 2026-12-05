@@ -44,6 +44,11 @@ extends RefCounted
 ##      Scales, and every try a set core and the jewels (SetGearData.recipe), at its
 ##      chance; a success uses the divine piece / scales up, a failed try loses only the
 ##      core and the jewels;
+##   1b. from ★200 the ★200 Eclipse piece it wears in a divine slot upgraded into the class's
+##      divine piece, as the hero's Game.upgrade_divine: DivineGearData.UPGRADE_COST a try
+##      (the set's jewels kept back), at DivineGearData.upgrade_chance of its + (20% at +0,
+##      sure at +15); a success keeps the + ("divine_piece" with "up"), a failed try loses
+##      only the jewels ("divine_fail");
 ##   2. +1 for the lowest worn piece (ItemData.enhance_cost / enhance_chance, up to +15;
 ##      while a set piece waits for its divine piece's +10, that piece first; a failed try
 ##      uses up the jewels and keeps the grade, as at the hero's forge, so a + never drops);
@@ -125,7 +130,9 @@ const SET_DIVINE_PLUS := SetGearData.DIVINE_PLUS
 ## Events between two snapshots of the state.
 const SNAP := 24
 const ENHANCE_SLOTS: Array[String] = ["weapon", "armor", "helm", "boots", "wings"]
-const KINDS: Array[String] = ["enhance_ok", "enhance_fail", "set_piece", "set_fail", "divine_piece", "wings_up", "wings_fail", "mount_up", "mount_fail", "drop", "spare"]
+## (A divine piece upgraded at the forge from the ★200 piece worn there is a "divine_piece"
+## with "up" and the + it kept; a failed try a "divine_fail".)
+const KINDS: Array[String] = ["enhance_ok", "enhance_fail", "set_piece", "set_fail", "divine_piece", "divine_fail", "wings_up", "wings_fail", "mount_up", "mount_fail", "drop", "spare"]
 static var _sims := {}
 static var _items := {}
 static var _read := {}
@@ -654,6 +661,8 @@ static func _public(i: int, ev: Dictionary) -> Dictionary:
 	var out := {"kind": ev.kind, "slot": ev.slot, "from": ev.from, "to": ev.to, "item": item}
 	if ev.has("used"):
 		out["used"] = ev.used
+	if bool(ev.get("up", false)):
+		out["up"] = true
 	if ev.has("key"):
 		out["key"] = ev.key
 	return out
@@ -1008,7 +1017,8 @@ static func _apply(st: Dictionary, ev: Dictionary) -> void:
 			if bool(ev.get("wear", false)):
 				if worn.has(slot):
 					st.prev[slot] = worn[slot]
-				worn[slot] = ["divine", 0]
+				# A found one comes at +0; one upgraded from the worn ★200 piece keeps its +.
+				worn[slot] = ["divine", int(ev.get("plus", 0))]
 			st.divine = _divine_count(st)
 		"set_piece":
 			# The +10 divine piece it wore there went into the forge (the jewellery's
@@ -1560,6 +1570,32 @@ static func _forge(sim: Sim, at: float, level: int, stars: int, credit := 1.0) -
 				_emit(sim, at, "wings_up", "wings", 1, 2, "", {"key": "sw"})
 			else:
 				_emit(sim, at, "wings_fail", "wings", 1, 1, StarWingData.item_name(cls))
+	# The ★200 Eclipse piece it wears in a divine slot, upgraded into the class's divine
+	# piece as the hero does it (Game.upgrade_divine): DivineGearData.UPGRADE_COST a try
+	# from the jewels it gathered (the set's kept back), at upgrade_chance of its +; a
+	# success keeps the +, a failed try only loses the jewels.
+	if level >= Game.MAX_LEVEL and stars >= DivineGearData.UPGRADE_FROM and DivineGearData.THEMES.has(cls):
+		var up_p := int(DivineGearData.UPGRADE_COST.purple)
+		var up_k := int(DivineGearData.UPGRADE_COST.pink)
+		var up_c := int(DivineGearData.UPGRADE_COST.chaos)
+		var up_key := "s%d" % DivineGearData.UPGRADE_FROM
+		var ups := 0
+		var up_cap := maxi(1, int(ceil(12.0 * credit)))
+		for slot in DivineGearData.SLOTS:
+			while ups < up_cap and worn.has(slot) and String(worn[slot][0]) == up_key:
+				if sim.purple - keep_p < up_p or sim.pink - keep_k < up_k or sim.chaos - keep_c < up_c:
+					break
+				sim.purple -= up_p
+				sim.pink -= up_k
+				sim.chaos -= up_c
+				ups += 1
+				var p := int(worn[slot][1])
+				at += 0.0001
+				if DivineGearData.upgrade_hits(DivineGearData.upgrade_chance(p), rng.randf()):
+					_emit(sim, at, "divine_piece", slot, int(sim.live.divine), 0, "", {"wear": true, "key": "divine", "plus": p, "up": true})
+					sim.events[-1].to = int(sim.live.divine)
+				else:
+					_emit(sim, at, "divine_fail", slot, p, p, DivineGearData.item_name(cls, slot), {"key": up_key})
 	# +1 for the lowest worn piece (the focus first), as long as the jewels last: first
 	# the steps up to +9 (no chaos jewel), then the mount, then the steps from +9 on.
 	var tries := 0
