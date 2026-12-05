@@ -85,7 +85,7 @@ func stock(times := 1) -> void:
 	for id in SetGearData.CRAFT_COST:
 		give(id, int(SetGearData.CRAFT_COST[id]) * times)
 	give(SetGearData.SCALE, SetGearData.SCALES * times)
-	for slot in DivineGearData.SLOTS:
+	for slot in DivineGearData.PLUS_SLOTS:
 		if Game.set_divine_choices(slot).is_empty():
 			var piece := DivineGearData.item(Game.class_id(), slot, _rng)
 			if not piece.is_empty():
@@ -156,16 +156,22 @@ func _stats() -> void:
 			var sources: Array[Callable] = [func(): return StarProgression.item(cls, 200, slot, rng)]
 			if slot in DivineGearData.SLOTS:
 				sources.append(func(): return DivineGearData.item(cls, slot, rng))
+			# Each other piece at its best +: +10, or +0 for a ring / amulet (never raised).
+			var ten := {}
 			for make in sources:
 				for i in SAMPLES:
-					var stats := _effective((make.call() as Dictionary).stats, c)
+					var piece: Dictionary = make.call()
+					var stats := _effective(piece.stats, c)
 					for key in stats:
+						var v := SetGearData.at_plus(key, float(stats[key])) if EnhanceFx.can_enhance(piece) else float(stats[key])
+						ten[key] = maxf(float(ten.get(key, 0.0)), v)
 						best[key] = maxf(float(best.get(key, 0.0)), float(stats[key]))
 			var top := SetGearData.top_stats(c, slot)
 			for key in top:
 				best[key] = maxf(float(best.get(key, 0.0)), float(top[key]))
+				ten[key] = maxf(float(ten.get(key, 0.0)), SetGearData.at_plus(key, float(top[key])))
 			for key in best:
-				var at_ten := SetGearData.at_plus(key, float(best[key]))
+				var at_ten := float(ten[key])
 				var ours := float(mine.get(key, 0.0))
 				check(ours > at_ten, "%s %s %s: +0 set %.3f beats the best other piece at +10 %.3f" % [c, slot, key, ours, at_ten])
 				var ratio := ours / maxf(at_ten, 0.0001)

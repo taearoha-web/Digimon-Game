@@ -1,6 +1,6 @@
 extends Node
 ## Every kind of item the game makes for a ★300 hero (drops, star / divine / set / Dragon
-## God gear, sky isle chests and rare drops, weekly collection and Loy Krathong rewards,
+## God gear, the blacksmith's tier upgrades (GearUpgrade), sky isle chests and rare drops, weekly collection and Loy Krathong rewards,
 ## legend wings, costumes, stones) that the game's own save check accepts, written as JSON
 ## for a differential check against the account server (hosting/accounts validateBundle):
 ##
@@ -40,6 +40,13 @@ func _ready() -> void:
 			_add(StarProgression.item(cls, 300, slot, rng), "star")
 			_add(StarProgression.item(cls, 100, slot, rng), "star100")
 			_add(DivineGearData.item(cls, slot, rng), "divine")
+			# The blacksmith's tier upgrade (GearUpgrade): every step, legendary and mythic.
+			for tier in StarProgression.TIERS:
+				for grade in [StarProgression.GEAR_RARITY, StarProgression.MYTHIC_RARITY]:
+					var low := StarProgression.item(cls, tier, slot, rng, grade)
+					if not low.is_empty() and EnhanceFx.can_enhance(low):
+						low["plus"] = rng.randi_range(0, ItemData.MAX_PLUS)
+					_add(GearUpgrade.upgraded(low, rng), "upgraded")
 			_add(SetGearData.item(String(cls), slot), "set")
 		_add(StarWingData.item(String(cls), rng), "starwing")
 		for i in 20:

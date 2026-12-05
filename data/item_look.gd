@@ -196,6 +196,9 @@ static func book_icon(item: Dictionary) -> Texture2D:
 
 
 static func icon_for_id(id: String) -> Texture2D:
+	# The divine ring / amulet (DivineGearData.look_of) wear the Eclipse ring / amulet's icon.
+	if id.begins_with("divine_ring_") or id.begins_with("divine_amulet_"):
+		id = "star_" + id.trim_prefix("divine_")
 	var path := ICON_DIR + id + ".png"
 	if ResourceLoader.exists(path):
 		return load(path) as Texture2D

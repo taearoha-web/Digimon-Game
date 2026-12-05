@@ -149,7 +149,7 @@ func _progression() -> void:
 							print("plus dropped ", WorldPlayers.entry(i).name, " ", slot, " ", a, " -> ", b)
 					rose += 1 if int(b.plus) > int(a.plus) else 0
 				elif String(a.key) != "":
-					var why := ev.any(func(e): return String(e.slot) == slot and String(e.kind) in ["drop", "set_piece", "divine_piece"])
+					var why := ev.any(func(e): return String(e.slot) == slot and String(e.kind) in ["drop", "set_piece", "divine_piece", "tier_up"])
 					recorded = recorded and why
 					if not why:
 						print("unrecorded change ", WorldPlayers.entry(i).name, " ", slot, " ", a, " -> ", b)
@@ -176,7 +176,8 @@ func _progression() -> void:
 
 
 ## The 250★ set: only from ★250, in SetGearData.SLOTS order, a +10 divine piece used up
-## for each weapon / armour / helm / boots piece, scales for the ring and amulet.
+## for each weapon / armour / helm / boots piece, scales for the ring and amulet (or, short
+## of them, the divine ring / amulet worn there).
 func _set_rules() -> void:
 	var from_250 := true
 	var in_order := true
@@ -197,7 +198,10 @@ func _set_rules() -> void:
 				var n := int(st.set)
 				in_order = in_order and String(ev.slot) == SetGearData.SLOTS[n] and int(ev.from) == n and int(ev.to) == (n + 1 if kind == "set_piece" else n)
 				var tag := String(ev.get("used", "")) if kind == "set_piece" else String(ev.get("kept", ""))
-				if DivineGearData.SLOTS.has(String(ev.slot)):
+				if tag == "scales" and not DivineGearData.PLUS_SLOTS.has(String(ev.slot)):
+					# A ring / amulet: its Lotus Scales (or its divine ring / amulet, below).
+					pass
+				elif DivineGearData.SLOTS.has(String(ev.slot)):
 					var worn: Array = st.worn.get(String(ev.slot), ["", 0])
 					divine_used = divine_used and tag == "divine_%s" % ev.slot and String(worn[0]) == "divine" and int(worn[1]) >= SetGearData.recipe(String(WorldPlayers.entry(i)["class"]), String(ev.slot)).divine_plus
 				else:
@@ -211,7 +215,7 @@ func _set_rules() -> void:
 	check(any_piece > 0, "world players forge 250★ set pieces by day 45 (%d)" % any_piece)
 	check(from_250, "set pieces are forged only from ★250")
 	check(in_order, "set pieces come one by one in the set's order")
-	check(divine_used, "each weapon / armour / helm / boots try needs its +10 divine piece, ring and amulet scales (used up on success, kept on a fail)")
+	check(divine_used, "each weapon / armour / helm / boots try needs its +10 divine piece, ring and amulet scales or their divine piece (used up on success, kept on a fail)")
 	check(went_down > 0, "forging a set piece can leave fewer divine pieces (%d)" % went_down)
 	check(bank_ok, "no material is ever spent that was not there")
 	# The public event says what was used.

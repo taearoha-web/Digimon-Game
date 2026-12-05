@@ -407,7 +407,8 @@ static func hero_rank_point() -> float:
 			divine += 1
 			plus += int((item as Dictionary).get("plus", 0))
 	var n := float(DivineGearData.SLOTS.size())
-	var after := minf(float(plus) / (n * 10.0), 1.0) if divine >= DivineGearData.SLOTS.size() else 0.0
+	# (Only the weapon, armour, helm and boots are ever raised: the + is read over those.)
+	var after := minf(float(plus) / (float(DivineGearData.PLUS_SLOTS.size()) * 10.0), 1.0) if divine >= DivineGearData.SLOTS.size() else 0.0
 	return float(level + stars) + clampf(frac, 0.0, 1.0) * 0.99 + float(divine) / n + after
 
 

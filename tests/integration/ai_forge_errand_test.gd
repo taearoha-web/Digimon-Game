@@ -16,7 +16,7 @@ const DAY := 86400.0
 const REL := 0.1
 ## The forge's kinds (all done at the blacksmith; the 100★ wings' craft is a wings_up with
 ## the key "sw", a drop's wings_up has another).
-const FORGE_KINDS := ["enhance_ok", "enhance_fail", "set_piece", "set_fail", "divine_fail", "wings_fail", "mount_up", "mount_fail"]
+const FORGE_KINDS := ["enhance_ok", "enhance_fail", "set_piece", "set_fail", "divine_fail", "tier_up", "tier_fail", "wings_fail", "mount_up", "mount_fail"]
 ## The forge's pace before the trips (WorldGear forging every stretch wherever it was):
 ## the mean over the players of _work_sample of the + of the five enhanced slots, the set
 ## pieces, the mount (its place in MountData.ORDER x10 + its level) and the wings tier, at

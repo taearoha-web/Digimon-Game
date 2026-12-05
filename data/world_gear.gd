@@ -41,14 +41,18 @@ extends RefCounted
 ##   1. the 250★ set (from ★250, SetGearData.SLOTS order, the weapon skipped while the
 ##      Dragon God weapon stands in for it): weapon / armour / helm / boots
 ##      each take the divine piece of that slot at +10 or more, ring and amulet their Lotus
-##      Scales, and every try a set core and the jewels (SetGearData.recipe), at its
+##      Scales (or, short of them, the divine ring / amulet worn there, as the hero's
+##      Game.set_source), and every try a set core and the jewels (SetGearData.recipe), at its
 ##      chance; a success uses the divine piece / scales up, a failed try loses only the
 ##      core and the jewels;
-##   1b. from ★200 the ★200 Eclipse piece it wears in a divine slot upgraded into the class's
-##      divine piece, as the hero's Game.upgrade_divine: DivineGearData.UPGRADE_COST a try
-##      (the set's jewels kept back), at DivineGearData.upgrade_chance of its + (20% at +0,
-##      sure at +15); a success keeps the + ("divine_piece" with "up"), a failed try loses
-##      only the jewels ("divine_fail");
+##   1b. the tier upgrade (GearUpgrade, as the hero's Game.upgrade_gear): each own-class star
+##      piece it wears goes one step up, ★50 → ★100 → ★150 → ★200 → the class's divine piece,
+##      once it has the stars to wear the result; its step's jewels a try (the set's kept
+##      back), at GearUpgrade.chance of its + (20% at +0, sure at +15; a ring / amulet always
+##      20%); a success keeps the + ("tier_up" with the new tier's key, or "divine_piece"
+##      with "up"), a failed try loses only the jewels ("tier_fail" / "divine_fail"). The
+##      piece it gets is that tier's piece of the slot as it would find it (its own grade);
+##      at most 12 tries a stretch;
 ##   2. +1 for the lowest worn piece (ItemData.enhance_cost / enhance_chance, up to +15;
 ##      while a set piece waits for its divine piece's +10, that piece first; a failed try
 ##      uses up the jewels and keeps the grade, as at the hero's forge, so a + never drops);
@@ -131,8 +135,9 @@ const SET_DIVINE_PLUS := SetGearData.DIVINE_PLUS
 const SNAP := 24
 const ENHANCE_SLOTS: Array[String] = ["weapon", "armor", "helm", "boots", "wings"]
 ## (A divine piece upgraded at the forge from the ★200 piece worn there is a "divine_piece"
-## with "up" and the + it kept; a failed try a "divine_fail".)
-const KINDS: Array[String] = ["enhance_ok", "enhance_fail", "set_piece", "set_fail", "divine_piece", "divine_fail", "wings_up", "wings_fail", "mount_up", "mount_fail", "drop", "spare"]
+## with "up" and the + it kept; a failed try a "divine_fail". A star piece taken one tier up
+## there is a "tier_up" with the new key and the + it kept; a failed try a "tier_fail".)
+const KINDS: Array[String] = ["enhance_ok", "enhance_fail", "set_piece", "set_fail", "divine_piece", "divine_fail", "tier_up", "tier_fail", "wings_up", "wings_fail", "mount_up", "mount_fail", "drop", "spare"]
 static var _sims := {}
 static var _items := {}
 static var _read := {}
@@ -156,9 +161,9 @@ static func clear() -> void:
 ## Legendary Guild Wings, WTIER_DRAGON the 300★ Dragon God wings, WTIER_HEAVEN ชุดเทวาลัย's),
 ## name, plus}, heaven_pieces (ชุดเทวาลัย pieces worn, 0-7), set_pieces
 ## (the 250★ class set's pieces worn, 0-6, the Dragon God weapon standing in for its
-## weapon), set_name, divine_pieces (0-4: the slots it has a divine piece for; one forged into a
-## set piece is gone), divine_plus (the lowest + among the divine pieces
-## it wears, 0 with none worn), mount {name, level, id} or {}.
+## weapon), set_name, divine_pieces (0-6: the slots it has a divine piece for; one forged into a
+## set piece is gone), divine_plus (the lowest + among the divine weapon / armour / helm /
+## boots it wears, 0 with none worn), mount {name, level, id} or {}.
 static func gear(i: int, t: float) -> Dictionary:
 	return gear_at_work(i, WorldPlayers.work_at(i, t))
 
@@ -568,12 +573,13 @@ static func gear_at_work(i: int, w: float) -> Dictionary:
 	return out
 
 
-## The lowest + among the divine pieces worn (0 with none worn).
+## The lowest + among the divine pieces worn (0 with none worn); the ring and amulet, which
+## the forge never raises, are left out.
 static func divine_plus_of(st: Dictionary) -> int:
 	var low := -1
 	for slot in st.worn:
 		var worn: Array = st.worn[slot]
-		if String(worn[0]) == "divine":
+		if String(worn[0]) == "divine" and DivineGearData.PLUS_SLOTS.has(String(slot)):
 			low = int(worn[1]) if low < 0 else mini(low, int(worn[1]))
 	return maxi(low, 0)
 
@@ -1011,6 +1017,9 @@ static func _apply(st: Dictionary, ev: Dictionary) -> void:
 				st.set = int(ev.set)
 		"enhance_ok":
 			(worn[slot] as Array)[1] = int(ev.to)
+		"tier_up":
+			# The worn star piece one tier up at the forge: the new tier's piece, its + kept.
+			worn[slot] = [String(ev.key), int(ev.get("plus", 0))]
 		"divine_piece":
 			var dv: Dictionary = st.dv
 			dv[slot] = int(dv.get(slot, 0)) + 1
@@ -1512,15 +1521,15 @@ static func _forge(sim: Sim, at: float, level: int, stars: int, credit := 1.0) -
 	# The 250★ set first, piece by piece in SetGearData.SLOTS order, by its recipe
 	# (SetGearData.recipe): a weapon / armour / helm / boots piece takes the divine piece
 	# it wears there at +divine_plus (used up on success), a ring or amulet its Lotus
-	# Scales (used up on success); every try a set core and the jewels, lost on a fail.
+	# Scales or, short of them, the divine ring / amulet it wears (as the hero's
+	# Game.set_source; used up on success); every try a set core and the jewels, lost on a fail.
 	var guard := 0
 	while ts != "" and guard < set_cap:
 		guard += 1
-		var divine_slot := String(need.get("divine_slot", "")) != ""
-		if divine_slot:
-			if not worn.has(ts) or String(worn[ts][0]) != "divine" or int(worn[ts][1]) < int(need.divine_plus):
-				break
-		elif sim.scales < int(need.get("scales", 0)):
+		var divine_slot := true
+		if bool(need.get("either", false)) and sim.scales >= int(need.get("scales", 0)):
+			divine_slot = false
+		if divine_slot and (not worn.has(ts) or String(worn[ts][0]) != "divine" or int(worn[ts][1]) < int(need.divine_plus)):
 			break
 		if sim.core < need_core or sim.purple < need_p or sim.pink < need_k or sim.chaos < need_c:
 			break
@@ -1550,7 +1559,7 @@ static func _forge(sim: Sim, at: float, level: int, stars: int, credit := 1.0) -
 	var focus := ""
 	var reserve := false
 	if ts != "":
-		if String(need.get("divine_slot", "")) != "" and worn.has(ts) and String(worn[ts][0]) == "divine" and int(worn[ts][1]) < SET_DIVINE_PLUS:
+		if int(need.get("divine_plus", 0)) > 0 and worn.has(ts) and String(worn[ts][0]) == "divine" and int(worn[ts][1]) < int(need.divine_plus):
 			focus = ts
 		elif sim.core >= need_core:
 			reserve = true
@@ -1570,32 +1579,47 @@ static func _forge(sim: Sim, at: float, level: int, stars: int, credit := 1.0) -
 				_emit(sim, at, "wings_up", "wings", 1, 2, "", {"key": "sw"})
 			else:
 				_emit(sim, at, "wings_fail", "wings", 1, 1, StarWingData.item_name(cls))
-	# The ★200 Eclipse piece it wears in a divine slot, upgraded into the class's divine
-	# piece as the hero does it (Game.upgrade_divine): DivineGearData.UPGRADE_COST a try
-	# from the jewels it gathered (the set's kept back), at upgrade_chance of its +; a
-	# success keeps the +, a failed try only loses the jewels.
-	if level >= Game.MAX_LEVEL and stars >= DivineGearData.UPGRADE_FROM and DivineGearData.THEMES.has(cls):
-		var up_p := int(DivineGearData.UPGRADE_COST.purple)
-		var up_k := int(DivineGearData.UPGRADE_COST.pink)
-		var up_c := int(DivineGearData.UPGRADE_COST.chaos)
-		var up_key := "s%d" % DivineGearData.UPGRADE_FROM
+	# The tier upgrade (GearUpgrade) as the hero does it (Game.upgrade_gear): each star
+	# piece it wears one step up (★50 → ★100 → ★150 → ★200 → the divine piece) once it has
+	# the stars to wear the result, the step's jewels a try from what it gathered (the set's
+	# kept back), at GearUpgrade.chance of its +; a success keeps the +, a failed try only
+	# loses the jewels.
+	# (Its stars read at the trip itself, not the stretch's middle: no piece goes up before
+	# it may wear the result.)
+	var now := _step_of(at)
+	if now.x >= Game.MAX_LEVEL:
 		var ups := 0
 		var up_cap := maxi(1, int(ceil(12.0 * credit)))
-		for slot in DivineGearData.SLOTS:
-			while ups < up_cap and worn.has(slot) and String(worn[slot][0]) == up_key:
-				if sim.purple - keep_p < up_p or sim.pink - keep_k < up_k or sim.chaos - keep_c < up_c:
+		for slot in GearUpgrade.SLOTS:
+			while ups < up_cap and worn.has(slot):
+				var key := String(worn[slot][0])
+				if not key.begins_with("s") or not key.substr(1).is_valid_int():
 					break
-				sim.purple -= up_p
-				sim.pink -= up_k
-				sim.chaos -= up_c
+				var step := GearUpgrade.step_from(int(key.substr(1)))
+				if step.is_empty() or now.y < GearUpgrade.stars_for(step):
+					break
+				var divine := int(step.to) == GearUpgrade.DIVINE
+				if divine and not DivineGearData.THEMES.has(cls):
+					break
+				var cost: Dictionary = step.cost
+				if sim.purple - keep_p < int(cost.purple) or sim.pink - keep_k < int(cost.pink) or sim.chaos - keep_c < int(cost.chaos):
+					break
+				sim.purple -= int(cost.purple)
+				sim.pink -= int(cost.pink)
+				sim.chaos -= int(cost.chaos)
 				ups += 1
 				var p := int(worn[slot][1])
 				at += 0.0001
-				if DivineGearData.upgrade_hits(DivineGearData.upgrade_chance(p), rng.randf()):
+				var hit := GearUpgrade.hits(GearUpgrade.chance(p), rng.randf())
+				if divine and hit:
 					_emit(sim, at, "divine_piece", slot, int(sim.live.divine), 0, "", {"wear": true, "key": "divine", "plus": p, "up": true})
 					sim.events[-1].to = int(sim.live.divine)
+				elif divine:
+					_emit(sim, at, "divine_fail", slot, p, p, DivineGearData.item_name(cls, slot), {"key": key})
+				elif hit:
+					_emit(sim, at, "tier_up", slot, int(step.from), int(step.to), "", {"key": "s%d" % int(step.to), "plus": p})
 				else:
-					_emit(sim, at, "divine_fail", slot, p, p, DivineGearData.item_name(cls, slot), {"key": up_key})
+					_emit(sim, at, "tier_fail", slot, int(step.from), int(step.from), "", {"key": key})
 	# +1 for the lowest worn piece (the focus first), as long as the jewels last: first
 	# the steps up to +9 (no chaos jewel), then the mount, then the steps from +9 on.
 	var tries := 0

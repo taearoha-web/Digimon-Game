@@ -248,6 +248,10 @@ func _build_line(cls: StringName) -> void:
 	var divine := DivineGearData.item(cls, "weapon", rng)
 	if not divine.is_empty():
 		Game.add_item(divine)
+	# The divine set's amulet (DivineGearData.SLOTS: the ring and amulet joined it).
+	var divine_amulet := DivineGearData.item(cls, "amulet", rng)
+	if not divine_amulet.is_empty():
+		Game.add_item(divine_amulet)
 	# The Dragon God's drops of เกาะลอยฟ้าเทพมังกร, kept in the bag (worn from ★300).
 	Game.add_item(DragonGearData.weapon(cls, rng))
 	Game.add_item(DragonGearData.wings(cls, rng))

@@ -32,9 +32,7 @@ static func item_name(cls: String, slot: String) -> String:
 static func look_of(item: Dictionary) -> String:
 	var cls := String(item.get("star_class", item.get("class", "warrior")))
 	var slot := String(item.get("slot", "weapon"))
-	# The ring and amulet wear the Eclipse ring / amulet's icon (no 3D look of their own).
-	if slot == "ring" or slot == "amulet":
-		return "star_%s_%s_200" % [slot, cls]
+	# (The ring and amulet show the Eclipse ring / amulet's icon: ItemLook.icon_for_id.)
 	var kind: String = StarGearData.WEAPON_KIND.get(cls, "sword") if slot == "weapon" else slot
 	return "divine_%s_%s_200" % [kind, cls]
 
@@ -50,11 +48,16 @@ static func stats_for(cls: StringName, slot: String, roll: float) -> Dictionary:
 		var floor_value := float(top[key]) * 1.1
 		stats[key] = maxf(float(stats.get(key, 0)), snappedf(floor_value, 0.001)) if key == "crit" else maxi(int(stats.get(key, 0)), int(ceil(floor_value)))
 	# Never left to luck: the slot's main stat clears the best roll any other
-	# piece can reach (mythic Lv.300 with every bonus line on it) by 15%. (The ring and
-	# amulet have the 10% over the best Eclipse piece above in every stat.)
+	# piece can reach (mythic Lv.300 with every bonus line on it) by 15%: attack on a
+	# weapon, defence on armour, helm and boots, attack and crit on a ring, HP and MP on
+	# an amulet (StarProgression.DEFINING).
 	if PLUS_SLOTS.has(slot):
 		var main := "atk" if slot == "weapon" else "def"
 		stats[main] = maxi(int(stats.get(main, 0)), int(ceil(best_other_roll(slot) * 1.15)))
+	else:
+		for key in StarProgression.DEFINING.get(slot, []):
+			var floor_value := best_jewellery_roll(slot, String(key)) * 1.15
+			stats[key] = maxf(float(stats.get(key, 0)), snappedf(floor_value, 0.001)) if key == "crit" else maxi(int(stats.get(key, 0)), int(ceil(floor_value)))
 	if SetGearData.caster(String(cls)) and stats.has("atk"):
 		stats["matk"] = stats.atk
 		stats.erase("atk")
@@ -105,6 +108,15 @@ static func best_other_roll(slot: String) -> float:
 		"helm": return power * 0.4 * ItemData.rarity_mult(4, 0.2) + 4.0 * (power * 0.1 + 1.0)
 		"boots": return power * 0.3 * ItemData.rarity_mult(4, 0.2) + 4.0 * (power * 0.1 + 1.0)
 	return 0.0
+
+## The highest [param key] (a defining stat: attack / crit on a ring, HP / MP on an amulet)
+## any non-divine ring or amulet can roll: Lv.300 mythic, all four bonus lines on it.
+## Mirrors ItemData.main_stats and bonus_line.
+static func best_jewellery_roll(slot: String, key: String) -> float:
+	var level := ItemData.MAX_GEAR_LEVEL
+	var main := ItemData.main_stats(slot, level, 4)
+	return float(main.get(key, 0)) + 4.0 * float(ItemData.bonus_line(key, level))
+
 
 static func drop_chance(elite: bool, boss := false) -> float:
 	return DROP_BOSS if boss else (DROP_ELITE if elite else DROP_NORMAL)

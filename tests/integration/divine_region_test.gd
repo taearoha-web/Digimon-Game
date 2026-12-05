@@ -16,12 +16,14 @@ func check(ok: bool, note: String) -> void:
 	checks += 1
 	if not ok: failures += 1; printerr("FAIL ", note)
 
-## The stat a slot is worn for: attack (or magic attack) on a weapon,
-## defence on armour, helm and boots.
+## The stat a slot is worn for: attack (or magic attack) on a weapon and a ring,
+## HP on an amulet, defence on armour, helm and boots.
 func _power(item: Dictionary) -> float:
 	var stats: Dictionary = item.get("stats", {})
-	if String(item.get("slot", "")) == "weapon":
+	if String(item.get("slot", "")) in ["weapon", "ring"]:
 		return float(stats.get("atk", 0)) + float(stats.get("matk", 0))
+	if String(item.get("slot", "")) == "amulet":
+		return float(stats.get("hp", 0))
 	return float(stats.get("def", 0))
 
 func profile(cls: StringName) -> void:
@@ -144,7 +146,7 @@ func _ready() -> void:
 		var elite_divine: int = divine.call().size()
 		check(elite_divine > 50 and elite_divine < 115, "elite divine drops ~4%% (%d/2000)" % elite_divine)
 		zone.free()
-	check(looks.size() == 4 * ClassData.IDS.size(), "four unique equipment icons per class")
+	check(looks.size() == DivineGearData.SLOTS.size() * ClassData.IDS.size(), "six unique equipment looks per class")
 	# The divine set is the strongest gear: its lowest roll beats the best roll
 	# of any other piece (mythic Lv.300, 200-star set) in the same slot.
 	for cls in ClassData.IDS:

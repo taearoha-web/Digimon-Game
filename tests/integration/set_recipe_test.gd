@@ -3,7 +3,7 @@ extends Node3D
 ## weapon / armour / helm / boots piece needs the class's divine piece of that
 ## slot at +10 or more (any piece, from the bag or storage; the worn one only when
 ## nothing else fits and only once confirmed), a ring / amulet needs Lotus Scales
-## (เกล็ดบัวดารา). A failed try loses the core and jewels but keeps the divine
+## (เกล็ดบัวดารา) or the class's divine ring / amulet instead (at any +: never raised). A failed try loses the core and jewels but keeps the divine
 ## piece and the scales. Covers the recipe data, the refusals (+9, other class,
 ## other slot, no scales), what a success uses up, the +0 result, the pick order and the worn-piece confirmation, the forge's ผสมชุดเซต
 ## requirement lines, the shared drop table of the two ★200-300 fields (scales
@@ -98,10 +98,10 @@ func _recipe() -> void:
 	for cls in StarGearData.CLASSES:
 		for slot in SetGearData.SLOTS:
 			var need := SetGearData.recipe(cls, slot)
-			var divine_slot := DivineGearData.SLOTS.has(slot)
+			var plus_slot := DivineGearData.PLUS_SLOTS.has(slot)
 			check(int(need.core) == 1 and need.jewels == {"purple": 20, "pink": 20, "chaos": 20} and is_equal_approx(float(need.chance), SetGearData.CRAFT_CHANCE), "%s %s: core, jewels and chance (%s)" % [cls, slot, need])
-			check(String(need.divine_slot) == (slot if divine_slot else "") and int(need.divine_plus) == (10 if divine_slot else 0), "%s %s: the divine piece of the same slot at +10" % [cls, slot])
-			check(int(need.scales) == (0 if divine_slot else 5) and need.scale_id == "lotus_scale" and need.keep_on_fail == ["divine", "scales"], "%s %s: scales only for jewellery" % [cls, slot])
+			check(String(need.divine_slot) == slot and int(need.divine_plus) == (10 if plus_slot else 0), "%s %s: the divine piece of the same slot (+10 unless jewellery)" % [cls, slot])
+			check(int(need.scales) == (0 if plus_slot else 5) and bool(need.either) == not plus_slot and need.scale_id == "lotus_scale" and need.keep_on_fail == ["divine", "scales"], "%s %s: scales (or the divine piece) only for jewellery" % [cls, slot])
 	check(SetGearData.recipe("vagabond", "weapon").is_empty() and SetGearData.recipe("warrior", "wings").is_empty(), "no recipe for a Vagabond or wings")
 	# The old names stay.
 	check(SetGearData.CRAFT_COST == {"set_core": 1, "purple": 20, "pink": 20, "chaos": 20} and SetGearData.CORE == "set_core" and SetGearData.cost_text().contains("แก่นเทพหลอมเซต 1"), "CRAFT_COST, CORE and cost_text unchanged")
@@ -110,7 +110,7 @@ func _recipe() -> void:
 	check(ItemData.JEWELS.has("lotus_scale") and ItemData.name_of(scale) == "เกล็ดบัวดารา" and ItemData.is_stackable(scale), "the Lotus Scale is a stackable jewel (%s)" % ItemData.name_of(scale))
 	check(ItemLook.icon(scale) != null and ResourceLoader.exists("res://assets/icons/ui/jewel_lotus_scale.svg"), "it has its icon")
 	check(SetGearData.requirement_text("warrior", "weapon").begins_with("ต้องมี: ดาบพันดาบเทวะ +10 (ชุดประจำอาชีพ ชิ้นใดก็ได้) + แก่นเทพหลอมเซต 1"), "requirement text (%s)" % SetGearData.requirement_text("warrior", "weapon"))
-	check(SetGearData.requirement_text("mage", "ring").begins_with("ต้องมี: เกล็ดบัวดารา 5 + แก่นเทพหลอมเซต 1 + เพชรม่วง 20"), "ring requirement text (%s)" % SetGearData.requirement_text("mage", "ring"))
+	check(SetGearData.requirement_text("mage", "ring").begins_with("ต้องมี: เกล็ดบัวดารา 5 หรือ แหวนนภาจักรวาล (ชุดประจำอาชีพ) + แก่นเทพหลอมเซต 1 + เพชรม่วง 20"), "ring requirement text (%s)" % SetGearData.requirement_text("mage", "ring"))
 
 
 func _refusals() -> void:
@@ -215,7 +215,7 @@ func _forge_ui() -> void:
 		var label := card.find_child("Need", true, false) as RichTextLabel if card != null else null
 		return label.get_parsed_text() if label != null else ""
 	check(need.call("weapon").begins_with("ต้องมี: ดาบพันดาบเทวะ +10 (ชุดประจำอาชีพ ชิ้นใดก็ได้) + แก่นเทพหลอมเซต 1") and need.call("weapon").contains("✗"), "the sword card shows its need, unmet (%s)" % need.call("weapon"))
-	check(need.call("ring").begins_with("ต้องมี: เกล็ดบัวดารา 5") and need.call("ring").contains("✗ มี 0/5"), "the ring card shows the scales (%s)" % need.call("ring"))
+	check(need.call("ring").begins_with("ต้องมี: เกล็ดบัวดารา 5 หรือ") and need.call("ring").contains("✗ มีเกล็ด 0/5"), "the ring card shows the scales (%s)" % need.call("ring"))
 	core_and_jewels(2)
 	give("lotus_scale", 5)
 	var low := divine(&"warrior", "weapon", 10)
@@ -225,7 +225,7 @@ func _forge_ui() -> void:
 	Game.profile.equip["helm"] = divine(&"warrior", "helm", 12)
 	menu._rebuild()
 	await settle()
-	check(need.call("weapon").contains("✓ มี 2 ชิ้น") and need.call("ring").contains("✓ มี 5/5"), "met needs turn green (%s | %s)" % [need.call("weapon"), need.call("ring")])
+	check(need.call("weapon").contains("✓ มี 2 ชิ้น") and need.call("ring").contains("✓ มีเกล็ด 5/5"), "met needs turn green (%s | %s)" % [need.call("weapon"), need.call("ring")])
 	var card := menu.find_child("SetPiece_weapon", true, false)
 	var picker := card.find_child("DivinePick", true, false) as OptionButton
 	check(picker != null and picker.item_count == 2 and picker.get_item_text(picker.selected).contains("+10"), "two swords: a picker defaulting to the +10")
