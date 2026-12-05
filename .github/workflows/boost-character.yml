@@ -2,8 +2,8 @@ name: Boost one game character (owner only)
 
 # Manual only, and only for people with write access to this repository.
 # Raises ONE named character of a game account to Lv.100 and "stars" stars (200-300), takes every job
-# advancement (the God step at 300) and dresses it in the best gear of its class (divine set, mythic
-# 200-star ring and amulet, mythic star wings), all at +15 (the ring and amulet at "accessory_plus"),
+# advancement (the God step at 300) and dresses it in the best gear of its class (the six-piece divine set:
+# weapon, armour, helm, boots, ring and amulet; mythic star wings), all at +15 (the ring and amulet at "accessory_plus"),
 # optionally with a mount at a chosen level as the active one. With "create", a name the account
 # has no character for yet becomes a new character in the first free slot.
 # The game's own code (tools/boost_character.tscn) does the levelling, so stat, skill and star points
@@ -47,7 +47,7 @@ on:
         description: Type BOOST to confirm
         required: true
       gear:
-        description: Gear (divine = divine set + 200-star ring/amulet; set250 = the 250-star class set, needs 250+ stars; keep = leave the worn gear as it is)
+        description: Gear (divine = the six-piece divine set (with its ring/amulet); set250 = the 250-star class set, needs 250+ stars; keep = leave the worn gear as it is)
         default: divine
         required: true
 

@@ -111,7 +111,7 @@ func _ready() -> void:
 	for piece in sp.inv:
 		if piece is Dictionary and DivineGearData.is_item(piece):
 			divine_in_bag += 1
-	check(divine_in_bag == 4, "the divine pieces moved to the bag (%d)" % divine_in_bag)
+	check(divine_in_bag == DivineGearData.SLOTS.size(), "the divine pieces moved to the bag (%d)" % divine_in_bag)
 	var keep_profile: Dictionary = Game.profile
 	Game.profile = sp
 	# The boost leaves the stat points free (the player spends them); its level's points

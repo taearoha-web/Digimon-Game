@@ -3,7 +3,7 @@ extends Node
 ## character in a saved account bundle to Lv.100 / ★200 (BOOST_STARS; the cap is
 ## ★300 now, the last hundred are left to play), takes every job advancement it
 ## can at ★200 (Lv.20-80, fees waived; not the ★300 God step) and dresses it in the best gear of its class (divine
-## set, star ring and amulet, mythic star wings), every piece at +10 (the ring and
+## set with its ring and amulet, mythic star wings), every piece at +10 (the ring and
 ## amulet at --accessory-plus). Runs the game's own levelling code, so stat
 ## points, skill points, ★ milestones and gold rewards are the ones the hero
 ## would earn. With --create, a name no character has yet becomes a new hero in
@@ -14,8 +14,8 @@ extends Node
 ##     [--stars 300] [--mount fire_drake --mount-level 5] [--gear set250]
 ##
 ## --gear set250 dresses the hero in its class's 250-star set (SetGearData, all six
-## pieces, the ring and amulet at --accessory-plus) instead of the divine set and
-## 200-star ring and amulet; it needs ★250 (--stars 250 or more).
+## pieces, the ring and amulet at --accessory-plus) instead of the six-piece divine set;
+## it needs ★250 (--stars 250 or more).
 ##
 ## --stars raises the stars past BOOST_STARS up to Game.PARAGON_MAX (★300 also takes the God
 ## step). --mount gives that mount (MountData) at --mount-level (1-MountData.MAX_LEVEL) and
@@ -237,13 +237,8 @@ static func _dress(accessory_plus := ItemData.MAX_PLUS, set250 := false) -> void
 		if set250:
 			gear[key] = SetGearData.item(String(cls), key)
 			continue
-		# The mythic grade of the 200-star piece: the best one that can drop.
-		var piece := StarProgression.item(cls, StarProgression.TIERS[-1], key, rng)
-		for attempt in 400:
-			if int(piece.get("rarity", 0)) >= StarProgression.MYTHIC_RARITY:
-				break
-			piece = StarProgression.item(cls, StarProgression.TIERS[-1], key, rng)
-		gear[key] = piece
+		# The divine ring and amulet (DivineGearData.SLOTS): over any 200-star piece.
+		gear[key] = DivineGearData.item(cls, key, rng)
 	# Star wings already at the top grade and enhancement are kept (a second run).
 	var worn_wings: Variant = Game.profile.equip.get("wings")
 	if not (worn_wings is Dictionary and StarWingData.is_wing(worn_wings) and int(worn_wings.get("rarity", 0)) >= 4 and int(worn_wings.get("plus", 0)) >= ItemData.MAX_PLUS):
