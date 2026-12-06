@@ -1227,10 +1227,16 @@ func _spawn_hero() -> void:
 ## floating over the hero's head points the way to the pet keeper (gone within ARROW_NEAR of
 ## it), and the quest is announced once a session.
 const ARROW_NEAR := 6.0
+## The arrow's lowest height over the hero's feet, and its gap over the top of the head gear.
+const ARROW_Y := 3.1
+const ARROW_CLEAR := 0.45
 var pet_quest_arrow: Node3D
 ## Heroes already told about the quest this session (slot|name): told once, not on every visit.
 static var _pet_quest_told: Dictionary = {}
 var _pet_quest_timer := 0.0
+## The arrow's height over the hero's feet (HeroVisual.head_top, measured twice a second).
+var _arrow_lift := ARROW_Y
+var _arrow_lift_timer := 0.0
 
 
 func _tick_pet_quest() -> void:
@@ -1253,39 +1259,106 @@ func _tick_pet_quest() -> void:
 	pet_quest_arrow.visible = show
 	if show:
 		var dir := to.normalized()
-		# Over the hero's head (the hero's body would hide it on the ground ahead).
-		pet_quest_arrow.global_position = hero.global_position + dir * 0.9 + Vector3(0, 3.1 + sin(Time.get_ticks_msec() * 0.004) * 0.1, 0)
+		# Over the hero's head (the hero's body would hide it on the ground ahead), clear of
+		# whatever it wears there (a tall helm or hat: HeroVisual.head_top) and centred over
+		# it, so big wings (★500: up to the sides of the head) don't swallow it.
+		_arrow_lift_timer -= get_process_delta_time()
+		if _arrow_lift_timer <= 0.0:
+			_arrow_lift_timer = 0.5
+			_arrow_lift = ARROW_Y if hero.visual == null else maxf(ARROW_Y, hero.visual.head_top() + ARROW_CLEAR)
+		pet_quest_arrow.global_position = hero.global_position + dir * 0.3 + Vector3(0, _arrow_lift + sin(Time.get_ticks_msec() * 0.004) * 0.1, 0)
 		pet_quest_arrow.rotation.y = atan2(dir.x, dir.z)
 
 
-## A solid gold arrow pointing along its local +z (a shaft and a cone head).
+## The arrow's outline (flat 2D, x across, y along its local +z): a chunky head and a
+## swallow-tailed shaft.
+const ARROW_SHAPE := [Vector2(0, 0.6), Vector2(0.4, 0.06), Vector2(0.15, 0.06), Vector2(0.15, -0.52),
+		Vector2(0, -0.38), Vector2(-0.15, -0.52), Vector2(-0.15, 0.06), Vector2(-0.4, 0.06)]
+## Half the arrow's thickness, and its outline's width.
+const ARROW_HALF := 0.08
+const ARROW_LINE := 0.028
+
+
+## A gold cartoon arrow pointing along its local +z: a flat extruded arrow with a light top,
+## darker sides and underside (baked in its vertex colours, so it reads as a solid shape by
+## day and at night: no flat yellow block) and a dark brown outline hull.
 func _make_quest_arrow() -> Node3D:
 	var holder := Node3D.new()
 	holder.name = "PetQuestArrow"
-	holder.scale = Vector3.ONE * 1.3
 	add_child(holder)
-	var mat := MeshKit.toon(Color("ffd84a"), {"emission": 0.9})
-	var shaft := MeshInstance3D.new()
-	var box := BoxMesh.new()
-	box.size = Vector3(0.2, 0.2, 0.6)
-	shaft.mesh = box
-	shaft.material_override = mat
-	shaft.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	holder.add_child(shaft)
-	var head := MeshInstance3D.new()
-	var cone := CylinderMesh.new()
-	cone.top_radius = 0.0
-	cone.bottom_radius = 0.32
-	cone.height = 0.5
-	cone.radial_segments = 8
-	cone.rings = 1
-	head.mesh = cone
-	head.material_override = mat
-	head.rotation_degrees = Vector3(90, 0, 0)
-	head.position = Vector3(0, 0, 0.5)
-	head.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	holder.add_child(head)
+	var shape := PackedVector2Array(ARROW_SHAPE)
+	var body := MeshInstance3D.new()
+	body.name = "Arrow"
+	body.mesh = quest_arrow_mesh(shape, ARROW_HALF, Color("ffd84a"), Color("e3a021"), Color("b8740f"))
+	body.material_override = _arrow_material(false)
+	body.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	holder.add_child(body)
+	var hull := MeshInstance3D.new()
+	hull.name = "Outline"
+	var rim := Geometry2D.offset_polygon(shape, ARROW_LINE, Geometry2D.JOIN_MITER)
+	var c := Color("5b3410")
+	hull.mesh = quest_arrow_mesh(rim[0] if not rim.is_empty() else shape, ARROW_HALF + ARROW_LINE, c, c, c)
+	hull.material_override = _arrow_material(true)
+	hull.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	holder.add_child(hull)
 	return holder
+
+
+static func _arrow_material(outline: bool) -> StandardMaterial3D:
+	var mat := StandardMaterial3D.new()
+	mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	mat.vertex_color_use_as_albedo = true
+	# The outline hull is the arrow grown a little and drawn inside out (its back faces).
+	mat.cull_mode = BaseMaterial3D.CULL_FRONT if outline else BaseMaterial3D.CULL_BACK
+	return mat
+
+
+## `shape` (x across, y along +z) extruded `half` up and down: top, side and bottom faces in
+## their own colours, wound to face out.
+static func quest_arrow_mesh(shape: PackedVector2Array, half: float, top: Color, side: Color, bottom: Color) -> ArrayMesh:
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var tris := Geometry2D.triangulate_polygon(shape)
+	for k in range(0, tris.size(), 3):
+		var a := shape[tris[k]]
+		var b := shape[tris[k + 1]]
+		var c := shape[tris[k + 2]]
+		_arrow_tri(st, Vector3(a.x, half, a.y), Vector3(b.x, half, b.y), Vector3(c.x, half, c.y), Vector3.UP, top)
+		_arrow_tri(st, Vector3(a.x, -half, a.y), Vector3(b.x, -half, b.y), Vector3(c.x, -half, c.y), Vector3.DOWN, bottom)
+	var turn := 1.0 if _area(shape) > 0.0 else -1.0
+	for k in shape.size():
+		var p := shape[k]
+		var q := shape[(k + 1) % shape.size()]
+		var d := q - p
+		var out := Vector3(d.y, 0, -d.x).normalized() * turn
+		var p_hi := Vector3(p.x, half, p.y)
+		var p_lo := Vector3(p.x, -half, p.y)
+		var q_hi := Vector3(q.x, half, q.y)
+		var q_lo := Vector3(q.x, -half, q.y)
+		_arrow_tri(st, p_lo, q_lo, q_hi, out, side)
+		_arrow_tri(st, p_lo, q_hi, p_hi, out, side)
+	return st.commit()
+
+
+static func _area(shape: PackedVector2Array) -> float:
+	var sum := 0.0
+	for k in shape.size():
+		var p := shape[k]
+		var q := shape[(k + 1) % shape.size()]
+		sum += p.x * q.y - q.x * p.y
+	return sum * 0.5
+
+
+## One triangle facing `normal` (Godot's front faces wind clockwise as seen from the front).
+static func _arrow_tri(st: SurfaceTool, a: Vector3, b: Vector3, c: Vector3, normal: Vector3, color: Color) -> void:
+	if (b - a).cross(c - a).dot(normal) > 0.0:
+		var swap := b
+		b = c
+		c = swap
+	for v in [a, b, c]:
+		st.set_color(color)
+		st.set_normal(normal)
+		st.add_vertex(v)
 
 
 ## Brings the hero's pet into this zone (once; also right after it is chosen at the keeper).

@@ -553,6 +553,29 @@ func _village_and_zones() -> void:
 		var way := (PetPen.KEEPER - town.hero.global_position).normalized()
 		var arrow_dir := Vector3(sin(town.pet_quest_arrow.rotation.y), 0, cos(town.pet_quest_arrow.rotation.y))
 		check(arrow_dir.dot(Vector3(way.x, 0, way.z).normalized()) > 0.95, "the arrow points at the keeper")
+		# A shaded, outlined cartoon arrow clear over the head gear, not a flat yellow block
+		# stuck in the helm / ★500 wings (it was a box and a cone in one flat emissive colour).
+		var body := town.pet_quest_arrow.get_node_or_null("Arrow") as MeshInstance3D
+		var hull := town.pet_quest_arrow.get_node_or_null("Outline") as MeshInstance3D
+		var tones := {}
+		if body != null and body.mesh != null:
+			for col in (body.mesh.surface_get_arrays(0)[Mesh.ARRAY_COLOR] as PackedColorArray):
+				tones[col.to_html()] = true
+		check(tones.size() >= 3, "the arrow's top, sides and underside are shaded apart (%d tones)" % tones.size())
+		check(hull != null and (hull.material_override as BaseMaterial3D).cull_mode == BaseMaterial3D.CULL_FRONT, "the arrow has a dark outline")
+		var over := town.pet_quest_arrow.global_position.y - town.hero.global_position.y - town.hero.visual.head_top()
+		check(over > Zone.ARROW_CLEAR - 0.15, "the arrow floats clear over the head gear (%.2f m)" % over)
+		# Under a tall ★500 helm and the ★500 wings it rises over the helm.
+		var bare_top := town.hero.visual.head_top()
+		var dressed: Dictionary = town.hero.visual.equip.duplicate()
+		dressed["helm"] = Star500Gear.item(String(Game.profile["class"]), "helm")
+		dressed["wings"] = Star500Gear.item(String(Game.profile["class"]), "wings")
+		town.hero.visual.set_equipment(dressed)
+		await wait(0.7)
+		var crowned := town.hero.visual.head_top()
+		over = town.pet_quest_arrow.global_position.y - town.hero.global_position.y - crowned
+		check(crowned > bare_top + 0.2 and over > Zone.ARROW_CLEAR - 0.15, "the arrow rises over a tall ★500 helm (head %.2f -> %.2f m, %.2f m over it)" % [bare_top, crowned, over])
+		town.hero.visual.set_equipment(Game.profile.equip)
 	# Talk to the keeper: the dialog, then the screen; choose the fire pet.
 	main._on_npc("pet")
 	check(main.dialog.is_open, "the keeper talks")

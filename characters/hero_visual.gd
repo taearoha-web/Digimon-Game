@@ -364,6 +364,21 @@ func _refresh_chibi() -> void:
 	_polish()
 
 
+## How high over the hero's feet (metres) the head and what is worn on it reach: a helm, a
+## hat, a look accessory, a costume head (glow cards and effects left out). The pet quest
+## arrow floats above it.
+func head_top() -> float:
+	var top := CHIBI_HEIGHT * global_transform.basis.get_scale().y
+	for node in _body_nodes:
+		if not is_instance_valid(node) or not node is BoneAttachment3D or String((node as BoneAttachment3D).bone_name).to_lower() != "head":
+			continue
+		for mesh in (node as Node).find_children("*", "MeshInstance3D", true, false):
+			var mi := mesh as MeshInstance3D
+			if mi.is_visible_in_tree() and mi.mesh != null and not EnhanceFx.is_glow_card(mi):
+				top = maxf(top, (mi.global_transform * mi.get_aabb()).end.y - global_position.y)
+	return top
+
+
 ## A node on a chibi bone whose axes are the model's (x side, y up, z front) and
 ## whose units are the chibi skeleton's.
 ## While flying, standing and running become the flying body clips (FlyClips).
