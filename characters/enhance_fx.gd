@@ -106,6 +106,45 @@ static func set_plus(equip: Dictionary) -> int:
 	return low
 
 
+## Whether [param m] is light of its own rather than a solid piece: an effect mesh
+## (meta "enhance_fx" / "glow_card"), a soft glow card (the ★500 wings' glow behind the
+## pair), an additive aura or a see-through glow shape. An overlay (the enhancement glow,
+## the wings' shine, a hit flash) draws the bare mesh again without its soft texture or
+## vertex alpha, so on a glow card it showed as a flat box (the yellow square behind a
+## +15 ★500 pair); such meshes are left alone.
+static func is_glow_card(m: MeshInstance3D) -> bool:
+	if m.has_meta("enhance_fx") or m.has_meta("glow_card"):
+		return true
+	if m.material_override != null:
+		return _is_glow_material(m.material_override)
+	if m.mesh == null:
+		return false
+	for i in m.mesh.get_surface_count():
+		if _is_glow_material(m.get_active_material(i)):
+			return true
+	return false
+
+
+static var _glow_shaders := {}
+
+
+static func _is_glow_material(mat: Material) -> bool:
+	if mat is BaseMaterial3D:
+		var b := mat as BaseMaterial3D
+		return b.blend_mode != BaseMaterial3D.BLEND_MODE_MIX or (b.transparency != BaseMaterial3D.TRANSPARENCY_DISABLED and b.shading_mode == BaseMaterial3D.SHADING_MODE_UNSHADED)
+	if mat is ShaderMaterial and (mat as ShaderMaterial).shader != null:
+		var shader := (mat as ShaderMaterial).shader
+		var id := shader.get_instance_id()
+		if not _glow_shaders.has(id):
+			# Additive / see-through effect shaders: blended and never writing depth.
+			var code := shader.code
+			var at := code.find("render_mode")
+			var modes := code.substr(at, code.find(";", at) - at) if at >= 0 else ""
+			_glow_shaders[id] = modes.contains("blend_add") or modes.contains("blend_premul_alpha") or modes.contains("depth_draw_never")
+		return bool(_glow_shaders[id])
+	return false
+
+
 static func _glow_material(color: Color, alpha: float) -> StandardMaterial3D:
 	var m := StandardMaterial3D.new()
 	m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
@@ -182,7 +221,7 @@ static func piece_color(nodes: Array) -> Color:
 		if not (node is Node) or not is_instance_valid(node):
 			continue
 		for m in MeshKit.collect_meshes(node):
-			if m.mesh == null or m.has_meta("enhance_fx"):
+			if m.mesh == null or is_glow_card(m):
 				continue
 			for i in m.mesh.get_surface_count():
 				_add_surface(bins, m, i)
@@ -378,7 +417,7 @@ static func glow_piece(_owner: Node3D, nodes: Array, plus: int, _spot := Vector3
 	var found := false
 	for node in live:
 		for m in MeshKit.collect_meshes(node):
-			if m.has_meta("enhance_fx"):
+			if is_glow_card(m):
 				continue
 			m.material_overlay = overlay
 			found = true
@@ -743,7 +782,8 @@ static func wing_flair(owner: Node3D, plus: int, spot: Vector3, light := false) 
 	# The feathers themselves shine in the step's colour, brighter each step.
 	var shine := _glow_material(color, 0.24 + 0.05 * float(plus - 10))
 	for m in MeshKit.collect_meshes(owner):
-		m.material_overlay = shine
+		if not is_glow_card(m):
+			m.material_overlay = shine
 	var pulse := holder.create_tween().set_loops()
 	pulse.tween_property(shine, "albedo_color:a", shine.albedo_color.a * 1.6, 0.9).set_trans(Tween.TRANS_SINE)
 	pulse.tween_property(shine, "albedo_color:a", shine.albedo_color.a * 0.7, 0.9).set_trans(Tween.TRANS_SINE)

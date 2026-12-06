@@ -863,8 +863,9 @@ static func outline_material() -> StandardMaterial3D:
 func _polish() -> void:
 	var meshes: Array[MeshInstance3D] = []
 	for node in find_children("*", "MeshInstance3D", true, false):
-		# The enhancement's effect meshes (EnhanceFx) are no outfit: never flashed or shadowed.
-		if not node.has_meta("enhance_fx"):
+		# The enhancement's effect meshes and the gear's own glow cards (EnhanceFx.is_glow_card)
+		# are no outfit: never flashed (a flash over a glow card is a flat box) or shadowed.
+		if not EnhanceFx.is_glow_card(node):
 			meshes.append(node as MeshInstance3D)
 	_lod_meshes = meshes
 	_emitters.clear()

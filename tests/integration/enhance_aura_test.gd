@@ -180,6 +180,27 @@ func _ready() -> void:
 	one.queue_free()
 	two.queue_free()
 	await get_tree().process_frame
+	# Glow cards keep their soft look: the ★500 pair's glow quad behind the wings gets no
+	# enhancement or wing-shine overlay at any + (drawn bare, the overlay was a flat yellow
+	# box behind a +15 pair), and no shadow or hit flash; the feathers still shine.
+	for plus in [7, 9, 10, 15]:
+		var eq := _full_set(0)
+		eq["wings"] = Star500Gear.item("warrior", "wings")
+		eq["wings"]["plus"] = plus
+		var h := _hero(eq)
+		await get_tree().process_frame
+		var card := h.find_child("Glow", true, false) as MeshInstance3D
+		check(card != null and EnhanceFx.is_glow_card(card), "+%d: the ★500 wings' glow quad is a glow card" % plus)
+		check(card != null and card.material_overlay == null, "+%d: no overlay on the wings' glow quad" % plus)
+		var shining := 0
+		for mi in h.find_child("Wings", true, false).find_children("*", "MeshInstance3D", true, false):
+			if (mi as MeshInstance3D).material_overlay != null:
+				shining += 1
+		check(shining > 0, "+%d: the feathers still shine (%d)" % [plus, shining])
+		h.flash()
+		check(card != null and card.material_overlay == null, "+%d: a hit flash leaves the glow quad alone" % plus)
+		h.queue_free()
+		await get_tree().process_frame
 	# Jewels and feathers fly to the hero from anywhere in the field.
 	var src := FileAccess.get_file_as_string("res://world/loot_drop.gd")
 	check(src.contains("func _lift_off") and src.contains("_magnet = true") and not src.contains("PICKUP_RADIUS"), "jewel and feather drops (every drop) fly to the hero from anywhere")

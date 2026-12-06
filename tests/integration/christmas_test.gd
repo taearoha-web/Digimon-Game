@@ -407,7 +407,8 @@ func _village() -> void:
 		var draws := 0
 		for mi in town.find_children("*", "MeshInstance3D", true, false):
 			draws += (mi as MeshInstance3D).mesh.get_surface_count()
-		check(draws <= 6, "a handful of draws (%d)" % draws)
+		# (7: the wires are their own draw, faded out near the camera: ChristmasTown.wire_material)
+		check(draws <= 7, "a handful of draws (%d)" % draws)
 		# Midnight: the banner and the big burst.
 		var banners: Array = []
 		zone.banner_requested.connect(func(text: String): banners.append(text))

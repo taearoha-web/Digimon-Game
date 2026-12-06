@@ -46,6 +46,7 @@ static var _twinkle_mat: ShaderMaterial
 static var _snow_mat: ShaderMaterial
 static var _fire_mat: ShaderMaterial
 static var _drift_mat: ShaderMaterial
+static var _wire_mat: StandardMaterial3D
 ## The snow field's values over the town, sorted (snow_line's quantiles).
 static var _field_sorted: PackedFloat32Array
 ## The global `snow_line` as last set (0: none; the headless renderer keeps no globals).
@@ -62,6 +63,8 @@ var cover := -1.0
 var sign_label: Label3D
 var bulb_count := 0
 var _tick := 0.0
+## The bulb strings' wires (_string): their own mesh, faded out near the camera.
+var _wires: JapanKit.Batch
 var _night := -1.0
 var _told_new := false
 
@@ -104,6 +107,7 @@ func _build() -> void:
 	if sakura != null:
 		sakura.visible = false
 	var b := JapanKit.Batch.new()
+	_wires = JapanKit.Batch.new()
 	var bulbs: Array = []
 	_tree(b, bulbs)
 	_strands(b, bulbs)
@@ -113,6 +117,10 @@ func _build() -> void:
 		JapanKit.collider(self, p + Vector3(0, 0.8, 0), Vector3(1.2, 1.6, 1.2))
 	var mi := b.commit(self, "ChristmasDecor", false)
 	mi.visibility_range_end = 120.0 * GameSettings.view_scale()
+	var wires := _wires.commit(self, "ChristmasWires", false)
+	wires.visibility_range_end = 120.0 * GameSettings.view_scale()
+	wires.material_override = wire_material()
+	_wires = null
 	_twinkles(bulbs)
 	_build_snow()
 	_build_drifts()
@@ -238,13 +246,30 @@ func _string(b: JapanKit.Batch, bulbs: Array, from: Vector3, to: Vector3, count:
 		var t := float(s) / float(seg)
 		var at := from.lerp(to, t) - Vector3(0, sin(t * PI) * sag, 0)
 		var d := at - prev
-		b.box((at + prev) * 0.5, Vector3(0.025, 0.025, d.length()), Color("1e2a22"), Vector3(-rad_to_deg(atan2(d.y, Vector2(d.x, d.z).length())), rad_to_deg(atan2(d.x, d.z)), 0))
+		_wires.box((at + prev) * 0.5, Vector3(0.025, 0.025, d.length()), Color("1e2a22"), Vector3(-rad_to_deg(atan2(d.y, Vector2(d.x, d.z).length())), rad_to_deg(atan2(d.x, d.z)), 0))
 		if s < seg:
 			var col: Color = BULB_COLORS[(s + shift) % BULB_COLORS.size()]
 			var bulb := at - Vector3(0, 0.1, 0)
 			b.ball(bulb, Vector3(0.12, 0.16, 0.12), col.lightened(0.3), true)
 			bulbs.append([bulb, col, 0.75])
 		prev = at
+
+
+## The wires' look: dark, unshaded, and dithered away within a few metres of the camera.
+## The street strings hang at 3.3-3.8 m and the village camera sits about 4.5 m up, 8 m
+## behind the hero: walking under a string put its wire just in front of the lens, a hard
+## black line across the whole screen through the hero.
+static func wire_material() -> StandardMaterial3D:
+	if _wire_mat == null:
+		_wire_mat = StandardMaterial3D.new()
+		_wire_mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+		_wire_mat.vertex_color_use_as_albedo = true
+		_wire_mat.vertex_color_is_srgb = true
+		_wire_mat.distance_fade_mode = BaseMaterial3D.DISTANCE_FADE_PIXEL_DITHER
+		_wire_mat.distance_fade_min_distance = 4.5
+		_wire_mat.distance_fade_max_distance = 9.0
+		MaterialKeeper.keep(_wire_mat)
+	return _wire_mat
 
 
 ## A snowman: three snowballs, coal eyes and buttons, a carrot nose, a red scarf, a top hat
