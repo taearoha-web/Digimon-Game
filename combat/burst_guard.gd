@@ -1,7 +1,7 @@
 class_name BurstGuard
 extends RefCounted
-## (Off in the guild war since 27 Nov 2026: real damage there; still on in the other
-## modes that call it.) Keeps a fight from being decided by one hit: no single hit takes more than
+## (Off in the guild war since 27 Nov 2026 and in the maze war (เขาวงกตหนึ่งในใต้หล้า) since
+## 6 Dec 2026: real damage there; still on in the other modes that call it.) Keeps a fight from being decided by one hit: no single hit takes more than
 ## HIT_CAP of a fighter's max HP and everything landing inside BURST_WINDOW seconds of game
 ## time (GameClock) is capped at BURST_CAP, however many enemies pile on. Shared by the
 ## hero and every AI.
@@ -17,9 +17,10 @@ static var war_capped := false
 
 ## Returns how much of `amount` may land on `victim_id` right now and records it.
 static func take(victim_id: int, amount: int, max_hp: int, now := -1.0) -> int:
-	# The guild war and the ranked PvP coliseum measure real attack against real defence
-	# (the owner's rule): no per-hit or burst cap there, so a blow never shrinks to 1.
-	if not war_capped and Game.current_zone in [&"guildwar", &"pvp"]:
+	# The guild war, the ranked PvP coliseum and the maze war measure real attack against
+	# real defence (the owner's rule): no per-hit or burst cap there, so a blow never
+	# shrinks to 1.
+	if not war_capped and Game.current_zone in [&"guildwar", &"pvp", MazeWar.ID]:
 		return amount
 	if now < 0.0:
 		now = GameClock.now()

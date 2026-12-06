@@ -332,6 +332,45 @@ static func direct(p: Vector3, q: Vector3) -> bool:
 	return is_open(a, b)
 
 
+## Whether one standing at p sees q (line of sight through the maze): the straight line
+## between them crosses only open doorways (or plaza ground), never a wall. Sampled every
+## metre; a step across a corner (two cells at once) needs one of the two ways round it open.
+static func sees(p: Vector3, q: Vector3) -> bool:
+	ensure()
+	var a := cell_at(p)
+	var b := cell_at(q)
+	if a == b:
+		return true
+	var flat := Vector2(q.x - p.x, q.z - p.z)
+	var n := maxi(1, int(ceil(flat.length())))
+	var prev := a
+	for k in range(1, n + 1):
+		var f := float(k) / float(n)
+		var c := cell_at(Vector3(p.x + flat.x * f, 0.0, p.z + flat.y * f))
+		if c == prev:
+			continue
+		if not _passable(prev, c):
+			return false
+		prev = c
+	return true
+
+
+## One step of a line of sight from cell a into cell b (next door, or across a corner).
+static func _passable(a: int, b: int) -> bool:
+	if plaza_of[a] >= 0 and plaza_of[a] == plaza_of[b]:
+		return true
+	var pa := cell_xy(a)
+	var pb := cell_xy(b)
+	var d := pb - pa
+	if absi(d.x) + absi(d.y) == 1:
+		return is_open(a, b)
+	if absi(d.x) == 1 and absi(d.y) == 1:
+		var via1 := pa.y * CELLS + pb.x
+		var via2 := pb.y * CELLS + pa.x
+		return (is_open(a, via1) and is_open(via1, b)) or (is_open(a, via2) and is_open(via2, b))
+	return false
+
+
 ## The next point to walk to from `from` on the way to `to`: `to` itself when straight on
 ## (direct), else the centre of the next cell of the way (the middle of its doorway first
 ## when the walker stands off the line through it, so it never grinds a corner).

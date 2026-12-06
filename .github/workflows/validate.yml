@@ -409,6 +409,11 @@ jobs:
         env:
           XDG_DATA_HOME: /tmp/toon-ci-maze-war
         run: Godot_v4.3-stable_linux.x86_64 --headless --path . res://tests/integration/maze_war_test.tscn
+      - name: "maze_engage_test (เขาวงกตหนึ่งในใต้หล้า: an AI that sees a foe goes for it at once whoever is stronger, not through walls, never a protected one; real attack-vs-defence hits AI->hero, hero->AI, AI->AI with no cap shrinking them to 1; equal fighters fall in seconds to tens of seconds; a ★500 hero beats a ★150 in seconds)"
+        timeout-minutes: 15
+        env:
+          XDG_DATA_HOME: /tmp/toon-ci-maze-engage
+        run: Godot_v4.3-stable_linux.x86_64 --headless --audio-driver Dummy --path . res://tests/integration/maze_engage_test.tscn
       - name: "Field bosses live in the world (BossWorld: up at its spot on entry, down with the killer's name and a countdown at its spot and on the HUD, back at kill + respawn with an announcement; the hero's kill saved and validated, no farming by walking out; world players' kills the same on every device, by somebody hunting there, never overlapping, held while the hero fights or watches; real players' kills from the server)"
         timeout-minutes: 10
         env:

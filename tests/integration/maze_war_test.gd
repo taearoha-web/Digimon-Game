@@ -478,7 +478,7 @@ func _zone() -> void:
 	g._guard_until = 0
 	g.global_position = MazeLayout.center(MazeLayout.cell_at(hero.global_position)) + Vector3(1, 0.3, 0)
 	g._update_shrine(0.1)
-	# (one blow never takes a whole bar: BurstGuard; this one is the last; no dodging)
+	# (this blow is the last; no dodging)
 	g._dodge = 0.0
 	g.hp = 1
 	g.take_hit(g.hp + 100, false, Color.WHITE, hero)

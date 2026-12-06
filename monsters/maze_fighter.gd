@@ -6,8 +6,11 @@ extends GuildFighter
 ## number past TEAM_ALLY), so the hero, every other fighter and every real player are its
 ## foes. How it plays (a person in a deathmatch, not a monster):
 ## - it hunts: it walks the maze (MazeLayout.route, cell to cell) towards a goal cell of
-##   its own, picks a fight with whom it meets, the weak and the hurt first, and leaves a
-##   much stronger one alone unless that one comes for it (avoid stronger players);
+##   its own and fights whoever it sees (the owner's rule: meet and fight, the way a
+##   person would): the hero, a real player or another world player in its sight
+##   (MazeLayout.sees: down the corridors, not through walls; or just round a corner close
+##   by), whoever is stronger; with several in sight the weak and the hurt first. Only a
+##   protected one (shrine, spawn or leaving guard) is let be;
 ## - an ambusher (some players by name) waits at a corner by a plaza gate for whoever
 ##   walks past instead of roaming;
 ## - hurt (below its own flee line) it runs for the nearest shrine (ที่หลบภัย) by the
@@ -22,9 +25,11 @@ extends GuildFighter
 const FAR := Vector3(0, -500.0, 0)
 ## The share of players who wait in ambush rather than roam.
 const AMBUSH_SHARE := 0.25
-## A foe this many times stronger is left alone unless it comes for this fighter.
-const AVOID_RATIO := 1.6
-const SIGHT := 26.0
+## How far it sees a foe down an open line (MazeLayout.sees), and how close one just round a
+## corner (at most CORNER_STEPS cells by the maze's ways) is noticed.
+const SIGHT := 36.0
+const NEAR_SIGHT := 26.0
+const CORNER_STEPS := 3
 
 var maze: MazeMatch
 ## The roster index of the world player (WorldPlayers), -1 none.
@@ -164,9 +169,9 @@ func _in_own_camp(t: Node3D) -> bool:
 
 # --- Picking a fight ----------------------------------------------------------------
 
-## The foe to go for: one in sight (SIGHT, by the maze's ways not too far round), not in a
-## shrine nor guarded; the hurt and the weak first, the one it already fights and the one
-## that just hit it kept; a much stronger one left alone unless it is on this fighter.
+## The foe to go for: any one in sight (in_sight), not in a shrine nor guarded, however
+## strong; the hurt and the weak first, the one it already fights and the one that just
+## hit it kept.
 func _nearest_victim() -> Node3D:
 	if not can_strike() and sheltered():
 		return null
@@ -186,14 +191,12 @@ func _nearest_victim() -> Node3D:
 			continue
 		if maze != null and maze.shields(t):
 			continue
-		# Walls between: only a foe a few cells round counts.
 		var cells := MazeLayout.steps(here, MazeLayout.cell_at(t.global_position))
-		if cells > 3:
+		# Out of sight: only the one it is already after is followed (a few cells round).
+		if not in_sight(t.global_position, d, cells) and not (t == _victim and cells <= CORNER_STEPS + 2):
 			continue
 		var on_me := t == _last_attacker and _grudge > 0.0
 		var theirs := maze.power_of(t) if maze != null else power
-		if theirs > power * AVOID_RATIO and not on_me and t != _victim:
-			continue
 		var score := -d - float(cells) * 4.0
 		var their_ratio := 1.0
 		if t is GuildFighter:
@@ -210,6 +213,16 @@ func _nearest_victim() -> Node3D:
 			best_score = score
 			best = t
 	return best
+
+
+## Whether a foe at `at` (d metres off, `cells` cells by the maze's ways) is seen: down an
+## open line within SIGHT (no wall between), or close by just round a corner.
+func in_sight(at: Vector3, d: float, cells: int) -> bool:
+	if d > SIGHT:
+		return false
+	if d <= NEAR_SIGHT and cells >= 0 and cells <= CORNER_STEPS:
+		return true
+	return MazeLayout.sees(global_position, at)
 
 
 # --- Moving ---------------------------------------------------------------------------
