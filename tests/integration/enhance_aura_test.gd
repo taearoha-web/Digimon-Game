@@ -201,6 +201,27 @@ func _ready() -> void:
 		check(card != null and card.material_overlay == null, "+%d: a hit flash leaves the glow quad alone" % plus)
 		h.queue_free()
 		await get_tree().process_frame
+	# The two wing looks waiting for the owner's pick (EnhanceFx.WING_STYLE; 0 stays live):
+	# one shared mesh with a pooled shader behind the pair from +10, nothing below.
+	check(EnhanceFx.WING_STYLE == 0, "the live wing look is still the current one")
+	for style in [1, 2]:
+		EnhanceFx.WING_STYLE = style
+		var looks := []
+		for plus in [9, 10, 15]:
+			var eq := _full_set(0)
+			eq["wings"] = Star500Gear.item("warrior", "wings")
+			eq["wings"]["plus"] = plus
+			var h := _hero(eq)
+			await get_tree().process_frame
+			var aura := h.find_child("WingAura", true, false) as MeshInstance3D
+			check((aura != null) == (plus >= 10), "look %d +%d: the wing aura %s" % [style, plus, "shows" if plus >= 10 else "waits for +10"])
+			if aura != null:
+				check(aura.mesh.get_surface_count() == 1 and aura.material_override is ShaderMaterial and EnhanceFx.is_glow_card(aura), "look %d +%d: one draw, a pooled shader" % [style, plus])
+				looks.append([aura.mesh, aura.material_override])
+			h.queue_free()
+			await get_tree().process_frame
+		check(looks.size() == 2 and looks[0][0] == looks[1][0] and looks[0][1] != looks[1][1], "look %d: the mesh is shared, +10 and +15 differ" % style)
+	EnhanceFx.WING_STYLE = 0
 	# Jewels and feathers fly to the hero from anywhere in the field.
 	var src := FileAccess.get_file_as_string("res://world/loot_drop.gd")
 	check(src.contains("func _lift_off") and src.contains("_magnet = true") and not src.contains("PICKUP_RADIUS"), "jewel and feather drops (every drop) fly to the hero from anywhere")

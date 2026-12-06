@@ -34,6 +34,13 @@ const GOD_STYLE_NAMES: Array[String] = ["แสงเทพเจิดจ้า
 ## shooting up, a glow on the ground).
 static var GOD_STYLE := 0
 
+## Which look wings wear from +10 (WING_STYLE_NAMES; the +7/+9 glow on the feathers is
+## the same in all): 0 the live look (the feathers shine in the step's colour, a soft glow
+## spread behind them, light feathers drifting down), 1 and 2 the two new looks waiting for
+## the owner's pick (see wing_flair). Screenshots: tools/wing_aura_shots.gd.
+static var WING_STYLE := 0
+const WING_STYLE_NAMES: Array[String] = ["ปีกแสงขนนกร่วง", "รัศมีเทวทูต", "ปีกเพลิงหงส์"]
+
 ## The + of each look step (step 1 = +7 ... step 8 = +15); +8 looks like +7.
 const AURA_STEPS: Array[int] = [7, 9, 10, 11, 12, 13, 14, 15]
 ## The set's look at each step (index = aura_step).
@@ -774,6 +781,8 @@ static func _god_flame_mesh() -> ArrayMesh:
 static func wing_flair(owner: Node3D, plus: int, spot: Vector3, light := false) -> Node3D:
 	if plus < 10:
 		return null
+	if WING_STYLE > 0:
+		return _wing_aura(owner, plus, spot, light)
 	var color := WING_COLORS[clampi(plus, 10, 15) - 10]
 	var holder := Node3D.new()
 	holder.name = "WingFlair"
@@ -812,3 +821,78 @@ static func wing_flair(owner: Node3D, plus: int, spot: Vector3, light := false) 
 				Color.from_hsv(0.45, 0.6, 1.0, 0.8), Color.from_hsv(0.65, 0.6, 1.0, 0.6), Color.from_hsv(0.82, 0.6, 1.0, 0.0)])
 			drift.color_ramp = ramp
 	return holder
+
+
+## The two new wing looks (WING_STYLE 1, 2), +10 .. +15, in the step's colour (WING_COLORS):
+## the feathers keep the enhancement glow (glow_material, in the step's colour) and one
+## mesh behind them draws the rest with one pooled shader material (one draw, no
+## particles, tweens or lights; level 0 .. 1 from +10 to +15):
+##   1 A รัศมีเทวทูต (shaders/enhance_wing_halo.gdshader): a soft bloom shaped like the
+##     spread wings, rays fanning out from the shoulder blades (+11), a great ring of light
+##     (+12), twinkling stars (+13), a rune ring (+14), the rays in rainbow colours (+15),
+##     and light feathers rocking down, more each step
+##   2 B ปีกเพลิงหงส์ (shaders/enhance_wing_flame.gdshader): a bigger pair of crisp toon
+##     flame wings behind the real ones, a burning outline at +10 filling in and growing
+##     each step, the rim in a second colour (WING_FLAME_RIMS) from +13, embers flying up
+## [param light] (the crowd) or memory pressure: no feathers, embers or stars.
+const WING_AURA_SHADERS: Array[Shader] = [preload("res://shaders/enhance_wing_halo.gdshader"),
+	preload("res://shaders/enhance_wing_flame.gdshader")]
+## Look B's flame rim at +10 .. +15 (deeper or a second colour from +13; +15 a phoenix's crimson).
+const WING_FLAME_RIMS: Array[Color] = [Color("b3170a"), Color("5a1aa8"), Color("ff9a2a"), Color("ff5ad8"), Color("1a9cff"), Color("ff3a1a")]
+## Where the aura's mesh sits from the wings' attachment (the shoulder blades), metres.
+const WING_AURA_AT := Vector3(0, 0.12, -0.3)
+
+
+static func _wing_aura(owner: Node3D, plus: int, spot: Vector3, light: bool) -> Node3D:
+	var step := clampi(plus, 10, 15) - 10
+	var color := WING_COLORS[step]
+	var holder := Node3D.new()
+	holder.name = "WingFlair"
+	holder.position = spot
+	owner.add_child(holder)
+	var overlay := glow_material(color, plus)
+	for m in MeshKit.collect_meshes(owner):
+		if not is_glow_card(m):
+			m.material_overlay = overlay
+	var style := clampi(WING_STYLE, 1, WING_AURA_SHADERS.size())
+	var rich := not light and GameSettings.quality > 0 and MemoryGuard.pressure < 2
+	var params := {"color": _quant(color), "level": float(step) / 5.0, "rich": 1.0 if rich else 0.0}
+	if style == 2:
+		params["color_b"] = _quant(WING_FLAME_RIMS[step])
+	var mi := _fx_mesh(holder, "WingAura", _wing_aura_mesh(style), _shared(WING_AURA_SHADERS[style - 1], params))
+	# In the hero's metres whatever scale the wings' bone sits under (the chibi's model is 2.45x).
+	var inner := 1.0 / maxf(_model_scale(owner), 0.01)
+	mi.scale = Vector3.ONE * inner
+	mi.position = WING_AURA_AT * inner
+	return holder
+
+
+## The scale of [param node] inside its HeroVisual (local transforms multiplied up to it,
+## so it works before the hero is in the tree).
+static func _model_scale(node: Node3D) -> float:
+	var b := Basis()
+	var n: Node = node
+	while n is Node3D and not n is HeroVisual:
+		b = (n as Node3D).transform.basis * b
+		n = n.get_parent()
+	return b.get_scale().y
+
+
+## The card behind the pair (its centre in metres above the shoulder blades, its size) and
+## 16 small cards the shader flies (feathers or embers); shared by every hero in the look.
+static func _wing_aura_mesh(style: int) -> ArrayMesh:
+	var key := "wing_aura_%d" % style
+	if _meshes.has(key):
+		return _meshes[key]
+	var a := _parts()
+	if style == 1:
+		_part_card(a, Vector3(0, 0.45, 0), Vector2(5.4, 4.6), 0)
+		for k in 16:
+			_part_card(a, Vector3.ZERO, Vector2(0.14, 0.32), 1, (float(k) + 0.5) / 16.0, float(k) / 15.0)
+	else:
+		_part_card(a, Vector3(0, 0.85, 0), Vector2(5.6, 4.0), 0)
+		for k in 16:
+			_part_card(a, Vector3.ZERO, Vector2(0.13, 0.13), 1, (float(k) + 0.5) / 16.0, float(k) / 15.0)
+	var mesh := _parts_mesh(a, AABB(Vector3(-2.8, -1.9, -1.0), Vector3(5.6, 5.2, 2.0)))
+	_meshes[key] = mesh
+	return mesh
