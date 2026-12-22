@@ -8,6 +8,11 @@ const K := preload("res://combat/god_art/_kit_ranged.gd")
 ## Scorch marks: black char with crimson-gold cooling cracks (god_veil, alpha blended).
 const SCORCH := {"c_core": Color("fff0c8"), "c_mid": Color("ff5a3a"), "c_edge": Color("140a12")}
 
+## The painted face of the same cards (a solid body, a dark ink edge) and its comic burst:
+## what the regular skills of the gunslinger, the lunar dancer and the mechanic wear.
+const TOON := preload("res://shaders/skill_toon.gdshader")
+
+var toon := false
 var root: K
 var _sets := {}
 var _order: Array[String] = []
@@ -26,6 +31,8 @@ func n_of(n: int, least := 1) -> int:
 
 
 func _put(key: String, geometry: Mesh, shader: Shader, params: Dictionary, xf: Transform3D, delay: float, life: float, factor := 0.0) -> void:
+	if toon and shader == K.GLOW:
+		shader = TOON
 	if not _sets.has(key):
 		_sets[key] = {"geometry": geometry, "shader": shader, "params": params, "xforms": [], "customs": [], "end": 0.0}
 		_order.append(key)
@@ -57,15 +64,23 @@ static func face_xf(at: Vector3, normal: Vector3, size: Vector3) -> Transform3D:
 ## A streak of light drawn out from [param from] to [param to] in [param reach] seconds
 ## (god_glow mode 16): a tracer, a rail's core or its glow.
 func tracer(from: Vector3, to: Vector3, width: float, pal: Dictionary, delay: float, reach := 0.06, linger := 0.16, gain := 1.1) -> void:
-	if from.distance_to(to) < 0.05:
+	# A white-hot core laid over a coloured glow (gain 1.3 and up): a painted stroke has its
+	# own heart, so the core is only drawn for the glowing art.
+	if from.distance_to(to) < 0.05 or (toon and gain >= 1.3):
 		return
 	var life := reach * 4.0 + linger
+	if toon:
+		width *= 0.62 # a solid stroke reads thicker than a glow
 	_put("tr%s|%.2f|%.2f|%.2f" % [pal.c_mid.to_html(), reach, linger, gain], K.mesh("beam"), K.GLOW,
 		pal.merged({"mode": 16, "p1": 7.0, "p2": 1.0, "gain": gain, "life": life}), beam_xf(from, to, width), delay, life)
 
 
 ## A flash: a soft disc that swells and a four-point star.
 func flash(at: Vector3, size: float, pal: Dictionary, delay: float, life := 0.3) -> void:
+	if toon:
+		_put("fb%s|%.2f" % [pal.c_mid.to_html(), life], K.mesh("quad"), TOON,
+			pal.merged({"mode": 30, "p1": 11.0, "billboard": true, "life": life, "grow": Vector2(0.5, 1.15)}), K.card(at, size * 0.8), delay, life)
+		return
 	_put("fd%s|%.2f" % [pal.c_mid.to_html(), life], K.mesh("quad"), K.GLOW,
 		pal.merged({"mode": 9, "billboard": true, "gain": 0.85, "life": life, "grow": Vector2(0.55, 1.4)}), K.card(at, size), delay, life)
 	_put("fs%s|%.2f" % [pal.c_mid.to_html(), life], K.mesh("quad"), K.GLOW,

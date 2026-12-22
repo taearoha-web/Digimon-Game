@@ -4,6 +4,8 @@ const Meshes := preload("res://combat/mechanic_art/mech_meshes.gd")
 
 const STEAM := {"c_core": Color("ffffff"), "c_mid": Color("eef3f6"), "c_edge": Color("a8b4bf")}
 
+const PAINTED_STEAM := {"c_core": Color("ffffff"), "c_mid": Color("dfeaf2"), "c_edge": Color("5f7890")}
+
 const SMOKE := {"c_core": Color("c8c0b4"), "c_mid": Color("9a9288"), "c_edge": Color("6a625a")}
 
 const FIRE := {"c_core": Color("fff2b0"), "c_mid": Color("ff8a1a"), "c_edge": Color("b0300a")}
@@ -11,9 +13,15 @@ const FIRE := {"c_core": Color("fff2b0"), "c_mid": Color("ff8a1a"), "c_edge": Co
 const BLAST := {"c_core": Color("fff4c0"), "c_mid": Color("ff9a2a"), "c_edge": Color("a03a0a")}
 
 
+## Painted steam keeps its shape over a sunlit field: a slate-blue edge round white.
+func _solid(pal: Dictionary) -> Dictionary:
+	return PAINTED_STEAM if toon and pal == STEAM else pal
+
+
 func steam(at: Vector3, n: int, delay: float, life := 0.9, size := 0.7, rise := 1.2, radius := 0.3, pal := STEAM) -> void:
+	pal = _solid(pal)
 	var key := "st%s|%.2f|%.1f" % [(pal.c_mid as Color).to_html(), life, rise]
-	var params: Dictionary = pal.merged({"mode": 8, "billboard": true, "gain": 0.6, "life": life, "drift": Vector3(0, rise, 0), "sway": 0.25, "grow": Vector2(0.4, 1.3)})
+	var params: Dictionary = pal.merged({"mode": 8, "billboard": true, "gain": 0.85 if toon else 0.6, "life": life, "drift": Vector3(0, rise, 0), "sway": 0.25, "grow": Vector2(0.4, 1.3)})
 	var count := n_of(maxi(1, int(ceil(float(n) * 0.6))), 1)
 	for k in count:
 		var s := K.rand(float(k) * 2.13 + at.x * 0.7 + at.z + delay * 3.0)
@@ -21,6 +29,7 @@ func steam(at: Vector3, n: int, delay: float, life := 0.9, size := 0.7, rise := 
 
 
 func jet(at: Vector3, dir: Vector3, length: float, delay: float, life := 0.6, size := 0.45, pal := STEAM) -> void:
+	pal = _solid(pal)
 	var key := "jt%s|%.2f" % [(pal.c_mid as Color).to_html(), life]
 	var d := dir.normalized()
 	var params: Dictionary = pal.merged({"mode": 8, "billboard": true, "gain": 0.85, "life": life, "burst": length * 2.0, "drift": Vector3(0, 0.6, 0), "grow": Vector2(0.35, 1.6)})
