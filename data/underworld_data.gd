@@ -80,11 +80,11 @@ static func _horn_name() -> String:
 
 
 static func drop_text() -> String:
-	return "%s 1%% · แหวน/สร้อย%s 1%% · ชุดดาว 500 %s%% · %s %s%% · เพชรม่วง เพชรชมพู เพชรชาออส · ของอีเวนต์ (บอส: %s %d ชิ้นแน่นอน · ชุดดาว 500 %d%%)" % [ChaturGear.CORE_NAME, ChaturGear.TAG, _pct(STAR500_DROP), _horn_name(), _pct(MountData.DARK_STEED_DROP), ChaturGear.CORE_NAME, BOSS_CORES, int(round(STAR500_BOSS * 100.0))]
+	return "%s 1%% · แหวน/สร้อย%s 1%% · ชุดดาว 500 %s%% · %s %s%% · เพชรม่วง เพชรชมพู เพชรชาออส · ของอีเวนต์ (บอส: %s %d ชิ้นแน่นอน · ชุดดาว 500 %d%%)" % [ChaturGear.CORE_NAME, ChaturGear.TAG, _pct(STAR500_DROP), _horn_name(), _pct(MountData.DROP), ChaturGear.CORE_NAME, BOSS_CORES, int(round(STAR500_BOSS * 100.0))]
 
 
 static func sign_board() -> String:
-	return "%s\nดรอป: %s 1%% · แหวน/สร้อย%s 1%% · ชุดดาว 500 %s%%\n%s %s%% · เพชรม่วง · เพชรชมพู · เพชรชาออส · ของอีเวนต์\nบอส: %s %d ชิ้นแน่นอน · ชุดดาว 500 %d%%" % [sign_text(), ChaturGear.CORE_NAME, ChaturGear.TAG, _pct(STAR500_DROP), _horn_name(), _pct(MountData.DARK_STEED_DROP), ChaturGear.CORE_NAME, BOSS_CORES, int(round(STAR500_BOSS * 100.0))]
+	return "%s\nดรอป: %s 1%% · แหวน/สร้อย%s 1%% · ชุดดาว 500 %s%%\n%s %s%% · เพชรม่วง · เพชรชมพู · เพชรชาออส · ของอีเวนต์\nบอส: %s %d ชิ้นแน่นอน · ชุดดาว 500 %d%%" % [sign_text(), ChaturGear.CORE_NAME, ChaturGear.TAG, _pct(STAR500_DROP), _horn_name(), _pct(MountData.DROP), ChaturGear.CORE_NAME, BOSS_CORES, int(round(STAR500_BOSS * 100.0))]
 
 
 static func _pct(chance: float) -> String:
@@ -139,7 +139,7 @@ static func kill_drops(cls: StringName, boss: bool, fortune: float, rush: float,
 	if boss and ItemData.JEWELS.has(ChaturGear.CORE):
 		out.append(ItemData.jewel(ChaturGear.CORE, SantaBox.jewel_n(BOSS_CORES)))
 	out.append_array(chatur_drops(cls, roll))
-	if roll.randf() < MountData.DARK_STEED_DROP:
+	if roll.randf() < MountData.DROP:
 		out.append(ItemData.jewel(MountData.mat_of("dark_steed")))
 	var piece := star500_drop(cls, boss, roll)
 	if not piece.is_empty():
@@ -190,4 +190,4 @@ static func is_steed_horn(item: Dictionary) -> bool:
 
 static func table() -> Dictionary:
 	return {"diamonds": DIAMOND_DROP.duplicate(), "stack": DIAMOND_STACK.duplicate(), "boss_diamonds": BOSS_DIAMONDS.duplicate(), "star500": STAR500_DROP,
-		"boss_cores": BOSS_CORES, "steed_horn": MountData.DARK_STEED_DROP, "core": ChaturGear.CORE_CHANCE, "ring": ChaturGear.RING_CHANCE, "amulet": ChaturGear.AMULET_CHANCE}
+		"boss_cores": BOSS_CORES, "steed_horn": MountData.DROP, "core": ChaturGear.CORE_CHANCE, "ring": ChaturGear.RING_CHANCE, "amulet": ChaturGear.AMULET_CHANCE}

@@ -181,11 +181,11 @@ static func item_source(key: String, t: float) -> String:
 		"mount":
 			var m := MountData.info(id)
 			if id == SkyIsleLoot.MOUNT:
-				return "%s ต้องใช้%s ดรอปที่%s %s%% ต่อตัว" % [name, String(ItemData.JEWELS[SkyIsleLoot.EGG].name), SkyIsleData.TITLE, pct(SkyIsleLoot.EGG_DROP)]
+				return "%s ใช้%s 1 กับเพชรชาออส %d ทุกขั้น ติด %s%% ไข่ดรอปที่%s %s%% ต่อตัว" % [name, String(ItemData.JEWELS[SkyIsleLoot.EGG].name), int(m.chaos), MountData.chance_text(id).trim_suffix("%"), SkyIsleData.TITLE, pct(SkyIsleLoot.EGG_DROP)]
 			if id == "dark_steed":
 				return "%s ใช้%s 1 กับเพชรชาออส %d ทุกขั้น ทั้งสร้างและอัปเลเวล ติด %s%% เขาดรอปที่%s %s%% ต่อตัว" % [name, String(ItemData.JEWELS[MountData.mat_of(id)].name),
-					int(m.chaos), MountData.chance_text(id).trim_suffix("%"), UnderworldData.TITLE, pct(MountData.DARK_STEED_DROP)]
-			return "%s ทำในเมนูสัตว์ขี่ ขั้นแรกใช้%s 1 กับเพชรชาออส %d ติด %s%% วัตถุดิบดรอป %s%% ต่อตัว" % [name, String(ItemData.JEWELS[MountData.mat_of(id)].name),
+					int(m.chaos), MountData.chance_text(id).trim_suffix("%"), UnderworldData.TITLE, pct(MountData.DROP)]
+			return "%s ทำในเมนูสัตว์ขี่ ใช้%s 1 กับเพชรชาออส %d ทุกขั้น ติด %s%% วัตถุดิบดรอป %s%% ต่อตัว" % [name, String(ItemData.JEWELS[MountData.mat_of(id)].name),
 				int(m.chaos), MountData.chance_text(id).trim_suffix("%"), pct(float(m.drop))]
 		"costume":
 			var c: Dictionary = RewardShop.COSTUMES.get(id, {})
@@ -222,7 +222,7 @@ static func jewel_source(id: String, t: float) -> String:
 		return "%sดรอปในสนามดาว ★%d ขึ้นไป %s%% ต่อตัว ทุก %d ดาวเพิ่มอีก %s%%" % [name, ItemData.FEATHER_STARS, pct(ItemData.FEATHER_DROP), ItemData.FEATHER_STARS, pct(ItemData.FEATHER_DROP)]
 	var mount := MountData.mount_of_mat(id)
 	if mount == "dark_steed":
-		return "%sดรอปที่%s %s%% ต่อตัว ใช้ทำ%s ครั้งละ 1 อัน" % [name, UnderworldData.TITLE, pct(MountData.DARK_STEED_DROP), String(MountData.info(mount).name)]
+		return "%sดรอปที่%s %s%% ต่อตัว ใช้ทำ%s ครั้งละ 1 อัน" % [name, UnderworldData.TITLE, pct(MountData.DROP), String(MountData.info(mount).name)]
 	if mount != "" and mount != SkyIsleLoot.MOUNT:
 		return "%sดรอปจากมอนตอนล่า %s%% ต่อตัว ใช้ทำ%s" % [name, pct(float(MountData.info(mount).drop)), String(MountData.info(mount).name)]
 	match id:

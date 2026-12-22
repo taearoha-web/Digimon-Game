@@ -2259,7 +2259,7 @@ const MOUNT_FROM := Vector2i(35, 70)
 ## Progress (levels since the first mount + stars) a player needs, beyond its own
 ## extra, before it trades up to the stag, the griffin and the drake.
 const MOUNT_TIERS := {"glow_stag": [30.0, 30.0], "griffin": [90.0, 60.0], "fire_drake": [170.0, 90.0]}
-## Of the players who get that far, the share that ever lands the drake's 10% craft.
+## Of the players who get that far, the share that ever has the drake.
 const DRAKE_SHARE := 0.25
 ## Progress per mount level (Lv.1 at the craft, up to MountData.MAX_LEVEL).
 const MOUNT_LEVEL_EVERY := 14.0

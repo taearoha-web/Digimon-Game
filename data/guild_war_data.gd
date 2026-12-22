@@ -45,16 +45,15 @@ const GRADE_NAMES := {50: "ชุด 50★ + ปีก Lv.100", 100: "ชุด 
 
 const GUILDS := ["อัศวินอรุณ", "เงาจันทรา", "มังกรเพลิง", "สายฟ้าฟ้าคราม", "ราชสีห์ทอง", "หมาป่าพายุ", "ผีเสื้อราตรี", "ดาบนภา"]
 
-## The mounts a hired fighter of each gear grade may ride ([id, level] each): what a
-## player as far along has crafted by then (WorldPlayers.mount_of trades up from the wolf
-## to the stag, the griffin and, for the few who land its 10% craft, the drake). Its
-## stats count by the same rule as everyone's (profile mounts / mount, HeroStats.mount_bonus).
+## The mounts a hired fighter of each gear grade may ride ([id, level] each): all mounts
+## being equal (MountData), the better the gear the higher the level. Its stats count by the
+## same rule as everyone's (profile mounts / mount, HeroStats.mount_bonus).
 const GRADE_MOUNTS := {
-	50: [["thunder_wolf", 3], ["thunder_wolf", 4], ["glow_stag", 1]],
-	100: [["thunder_wolf", 5], ["glow_stag", 2], ["glow_stag", 3]],
-	150: [["glow_stag", 4], ["griffin", 1], ["griffin", 2]],
-	200: [["griffin", 2], ["griffin", 3], ["glow_stag", 5]],
-	DIVINE: [["griffin", 4], ["fire_drake", 1], ["fire_drake", 2]],
+	50: [["thunder_wolf", 1], ["glow_stag", 1], ["thunder_wolf", 2]],
+	100: [["thunder_wolf", 2], ["glow_stag", 2], ["griffin", 2]],
+	150: [["glow_stag", 2], ["griffin", 3], ["thunder_wolf", 3]],
+	200: [["griffin", 3], ["fire_drake", 3], ["glow_stag", 3]],
+	DIVINE: [["griffin", 4], ["fire_drake", 3], ["fire_drake", 4]],
 }
 
 

@@ -1564,7 +1564,7 @@ func _refresh_detail() -> void:
 			else SantaBox.help(String(item.get("id", ""))) if SantaBox.help(String(item.get("id", ""))) != ""
 			else Star500Gear.core_help(String(item.get("id", ""))) if Star500Gear.core_help(String(item.get("id", ""))) != ""
 			else ChaturGear.core_help(String(item.get("id", ""))) if ChaturGear.core_help(String(item.get("id", ""))) != ""
-			else ("วัตถุดิบสัตว์ขี่ของ%s: ใช้สร้าง/อัปเลเวลที่เมนู สัตว์ขี่ (เลเวล n ใช้ n ชิ้น + เพชรชาออส %d×n เม็ด โอกาสสำเร็จ %s ถ้าพลาดวัตถุดิบกับเพชรจะหายไป)" % [String(MountData.info(for_mount).name), int(MountData.info(for_mount).get("chaos", 0)), MountData.chance_text(for_mount)]) if for_mount != ""
+			else ("วัตถุดิบสัตว์ขี่ของ%s: ใช้สร้าง/อัปเลเวลที่เมนู สัตว์ขี่ (ครั้งละ 1 ชิ้น + เพชรชาออส %d เม็ด โอกาสสำเร็จ %s ถ้าพลาดวัตถุดิบกับเพชรจะหายไป)" % [String(MountData.info(for_mount).name), int(MountData.info(for_mount).get("chaos", 0)), MountData.chance_text(for_mount)]) if for_mount != ""
 			else ("ใช้ตีปีกที่ช่างตีเหล็ก: ปีกเลเวล 100 + เพชรชาออส 1 เม็ด + ขนนก 1 ขน ได้ปีก 100 ดาวประจำอาชีพ (โอกาส %d%%)" % int(StarWingData.CRAFT_CHANCE * 100.0)) if craft
 			else "ใช้ตีบวกที่ช่างตีเหล็ก: เพชรม่วงตี +1 ถึง +6 (สำเร็จ 100%) · เพชรชมพูตี +7 ถึง +9 (50%) · +10 ใช้เพชรม่วง ชมพู ชาออส อย่างละ 1 (50%) · +11 ถึง +15 เพิ่มอย่างละ 1 ทุกขั้น (45%, 40%, 35%, 30%, 25%)", &"DimLabel")
 		how.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
@@ -1851,7 +1851,7 @@ func _craft_mount_many(id: String) -> void:
 	var n: int = await QtyPicker.pick(self, "%s%s ต่อเนื่อง" % ["อัปเลเวล" if level > 0 else "สร้าง", String(info.name)], top,
 		func(c: int): return "ลองได้สูงสุด %d ครั้ง · หยุดเองเมื่อสำเร็จจนถึง Lv.%d หรือวัตถุดิบไม่พอ" % [c, MountData.MAX_LEVEL],
 		"เริ่ม", 1, null,
-		"โอกาสสำเร็จ %s ต่อครั้ง · ครั้งนี้ใช้ %s %d + เพชรชาออส %d (เลเวลสูงขึ้นใช้มากขึ้น) · พลาดแล้ววัตถุดิบกับเพชรหาย" % [MountData.chance_text(id), ItemData.JEWELS[MountData.mat_of(id)].name, int(cost.mat), int(cost.chaos)])
+		"โอกาสสำเร็จ %s ต่อครั้ง · ครั้งละ %s %d + เพชรชาออส %d ทุกเลเวล · พลาดแล้ววัตถุดิบกับเพชรหาย" % [MountData.chance_text(id), ItemData.JEWELS[MountData.mat_of(id)].name, int(cost.mat), int(cost.chaos)])
 	if n <= 0:
 		return
 	var r := Game.craft_mount_many(id, n)
@@ -2675,6 +2675,11 @@ func _build_titles() -> void:
 # Mounts (MountData): craft / level up (MountData.chance), pick the one the HUD's "ขี่" button rides
 # ---------------------------------------------------------------------------
 
+static func _mount_portrait(id: String) -> Texture2D:
+	var path := "res://assets/ui/mounts/%s.webp" % id
+	return load(path) if ResourceLoader.exists(path) else null
+
+
 func _build_mounts() -> void:
 	var scroll := TouchScroll.new()
 	scroll.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
@@ -2684,7 +2689,7 @@ func _build_mounts() -> void:
 	box.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	scroll.add_child(box)
 	box.add_child(UIUtil.label("สัตว์ขี่  %d / %d" % [Game.owned_mounts().size(), MountData.ALL.size()], &"HeaderLabel"))
-	var how := UIUtil.label("สร้างและอัปเลเวลด้วยวัตถุดิบของแต่ละตัว (ดรอปจากมอนสเตอร์ทุกแผนที่ล่า) + เพชรชาออส · โอกาสสำเร็จต่างกันแต่ละตัว ถ้าพลาดวัตถุดิบกับเพชรจะหายไป เลเวลคงเดิม · ค่าพลังของตัวที่ใช้อยู่นับตลอด ขี่หรือไม่ขี่ก็ได้ · ขี่แล้ววิ่งเร็วขึ้น และสู้บนหลังได้เลย · เพชรชาออสในกระเป๋า %d เม็ด" % Game.jewel_count("chaos"), &"SubHeaderLabel")
+	var how := UIUtil.label("ทุกตัวค่าพลังและความเร็วเท่ากัน เลือกตัวที่ชอบได้เลย · สร้างและอัปเลเวลใช้วัตถุดิบของตัวนั้น 1 ชิ้น + เพชรชาออส %d เม็ดต่อครั้ง โอกาสสำเร็จ %d%% ถ้าพลาดวัตถุดิบกับเพชรจะหายไป เลเวลคงเดิม · วัตถุดิบทุกชนิดดรอป %d%% ต่อมอนสเตอร์ในที่ของมัน · ค่าพลังของตัวที่ใช้อยู่นับตลอด ขี่หรือไม่ขี่ก็ได้ และสู้บนหลังได้เลย · เพชรชาออสในกระเป๋า %d เม็ด" % [MountData.CHAOS, roundi(MountData.CHANCE * 100.0), roundi(MountData.DROP * 100.0), Game.jewel_count("chaos")], &"SubHeaderLabel")
 	how.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	box.add_child(how)
 	var active := Game.active_mount()
@@ -2697,20 +2702,29 @@ func _build_mounts() -> void:
 		box.add_child(panel)
 		var line := UIUtil.hbox(12)
 		panel.add_child(line)
+		# Its portrait (tests/tools/mount_portrait.gd) on its colour, the material in the corner.
 		var swatch := ColorRect.new()
 		swatch.name = "Colour"
-		swatch.color = info.color
-		swatch.custom_minimum_size = Vector2(56, 56)
+		swatch.color = (info.color as Color).darkened(0.35)
+		swatch.custom_minimum_size = Vector2(132, 132)
 		swatch.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 		line.add_child(swatch)
+		var portrait := TextureRect.new()
+		portrait.name = "Portrait"
+		portrait.texture = _mount_portrait(id)
+		portrait.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+		portrait.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+		portrait.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT, Control.PRESET_MODE_MINSIZE, 4)
+		portrait.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		swatch.add_child(portrait)
 		var icon := TextureRect.new()
 		icon.name = "MatIcon"
 		icon.texture = ItemLook.icon(ItemData.jewel(MountData.mat_of(id)))
 		icon.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 		icon.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
-		icon.custom_minimum_size = Vector2(40, 40)
-		icon.position = Vector2(8, 8)
-		icon.size = Vector2(40, 40)
+		icon.custom_minimum_size = Vector2(36, 36)
+		icon.position = Vector2(94, 94)
+		icon.size = Vector2(36, 36)
 		icon.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		swatch.add_child(icon)
 		var col := UIUtil.vbox(2)
@@ -2740,7 +2754,10 @@ func _build_mounts() -> void:
 			price.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 			price.add_theme_color_override("font_color", UIPalette.SUCCESS if Game.mount_step_problem(id) == "" else Color("ff8a7a"))
 			col.add_child(price)
-		col.add_child(UIUtil.label(String(info.desc), &"DimLabel"))
+		var where := UIUtil.label("%s · %s ดรอปที่ %s" % [String(info.desc), ItemData.JEWELS[MountData.mat_of(id)].name, MountData.drop_place(id)], &"DimLabel")
+		where.name = "Where"
+		where.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		col.add_child(where)
 		var buttons := UIUtil.vbox(6)
 		buttons.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 		line.add_child(buttons)

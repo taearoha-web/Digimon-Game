@@ -641,7 +641,7 @@ static func help_text(topic: String) -> String:
 		"wings":
 			return "ปีกดรอปจากบอส Lv.%d ถึง ★%d หลอมเป็นปีกดาวได้ด้วย%s %d กับ%s %d ติด %d%%" % [ItemData.WING_DROP_LEVEL, StarWingData.REQUIRED_STARS, ItemData.JEWELS.chaos.name, int(StarWingData.CRAFT_COST.chaos), ItemData.JEWELS.feather.name, int(StarWingData.CRAFT_COST.feather), int(round(StarWingData.CRAFT_CHANCE * 100.0))]
 		"mount":
-			return "สัตว์ขี่ทำในเมนูสัตว์ขี่ ใช้วัตถุดิบที่ดรอปจากมอนในสนาม อัปได้ถึงเลเวล %d %sทำง่ายสุด %sยากสุด ติด %d%%" % [MountData.MAX_LEVEL, MountData.info("thunder_wolf").name, MountData.info("fire_drake").name, int(round(MountData.chance("fire_drake") * 100.0))]
+			return "สัตว์ขี่ทำในเมนูสัตว์ขี่ ทุกตัวค่าพลังเท่ากัน ใช้วัตถุดิบ 1 กับเพชรชาออส %d ต่อครั้ง ติด %d%% อัปได้ถึงเลเวล %d" % [MountData.CHAOS, int(round(MountData.CHANCE * 100.0)), MountData.MAX_LEVEL]
 		"stars":
 			return "ดาว ★ ได้หลัง Lv.%d เก็บ EXP ต่อเหมือนเลเวล ได้แต้มดาวมาอัปสเตตัส ดาวเยอะถึงเข้าสนามดาวได้" % Game.MAX_LEVEL
 		"guild":

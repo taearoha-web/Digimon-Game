@@ -304,7 +304,7 @@ func _riders_waiting(m: GuildWarMatch, label: String) -> void:
 		check(riders == side.size(), "%s: every fighter waits mounted (%d/%d)" % [label, riders, side.size()])
 	var fair := HeroStats.mount_bonus({"mount": "griffin", "mounts": {"griffin": 2}})
 	check(GuildWarData.hired_mount(&"warrior", 50).id in ["thunder_wolf", "glow_stag"] and GuildWarData.hired_mount(&"warrior", GuildWarData.DIVINE).id in ["griffin", "fire_drake"]
-		and is_equal_approx(float(fair.hp), 0.06), "%s: lower grades ride the wolf or stag, the top grade up to the drake" % label)
+		and is_equal_approx(float(fair.hp), 0.20), "%s: lower grades ride the wolf or stag, the top grade up to the drake" % label)
 
 
 ## After the countdown the fighters ride out for the gate, fight from the saddle, and

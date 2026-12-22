@@ -60,8 +60,10 @@ extends RefCounted
 ##   2. +1 for the lowest worn piece (ItemData.enhance_cost / enhance_chance, up to +15;
 ##      while a set piece waits for its divine piece's +10, that piece first; a failed try
 ##      uses up the jewels and keeps the grade, as at the hero's forge, so a + never drops);
-##   3. the mount (MountData.cost / chance: the wolf to Lv.5, then the stag, the griffin,
-##      the drake), for the players who take up mounts (WorldPlayers.MOUNT_SHARE);
+##   3. the mount (MountData.cost / chance), for the players who take up mounts
+##      (WorldPlayers.MOUNT_SHARE): as all mounts are equal, the one it has the highest
+##      level of, up to the top; before MountData.EVEN_UNIX (they were not) the wolf to
+##      Lv.5, then the stag, the griffin, the drake, at what they took then (cost_before);
 ##   4. from ★100 the 100★ wings (a chaos jewel and a feather, StarWingData.CRAFT_CHANCE).
 ## * The maze race (MazeWar, from its opening): a player who takes part (MazeWar.interested)
 ##   is keener from then on, at Lv.100: MazeWar.JEWEL_DRIVE times the jewels and feathers.
@@ -902,6 +904,8 @@ class Sim:
 	## The work at Candy.FROM (read once; -1: not yet).
 	var cd_work := -1.0
 	var ch_work := -1.0
+	## The work at MountData.EVEN_UNIX (_even_work).
+	var even_work := -1.0
 	var sb_cover := -INF
 	## The played minute the last box read ends at, and what the work was read with.
 	var last_t1 := -INF
@@ -948,10 +952,8 @@ class Sim:
 ## The fixed chunk grid: edges[c] is where chunk c starts (narrow while levelling, wider
 ## later: CHUNK_GROWTH of the work so far, CHUNK_MIN..CHUNK_MAX probe minutes).
 static var _edges := PackedFloat64Array([0.0])
-static var _mount_drops := PackedFloat64Array()
-## Sim.mats' slot of มังกรฟ้าเทพ's egg (MountData.ALL's last).
+## Sim.mats' slot of มังกรฟ้าเทพ's egg (MountData.ALL's fifth).
 const EGG_SLOT := 4
-
 const STEED_SLOT := 5
 
 
@@ -992,6 +994,7 @@ static func _extend(i: int, sim: Sim) -> void:
 		sim.sb_w0 = -INF
 		sim.cd_work = -1.0
 		sim.ch_work = -1.0
+		sim.even_work = -1.0
 
 
 static func _new_sim(i: int) -> Sim:
@@ -1006,7 +1009,7 @@ static func _new_sim(i: int) -> Sim:
 	sim.steed_rng.seed = hash("wgear_steed|%s" % name)
 	sim.eff = WorldPlayers.efficiency(i)
 	sim.job = String(e["class"])
-	sim.live = {"worn": {}, "prev": {}, "dv": {}, "wtier": 0, "set": 0, "divine": 0, "mounts": {}, "mount": ""}
+	sim.live = {"worn": {}, "prev": {}, "dv": {}, "wtier": 0, "set": 0, "divine": 0, "mounts": {}, "mount": "", "liking": hash("wgear_mount|%s" % name)}
 	sim.snaps.append(_copy(sim.live))
 	# Who takes up mounts, and from which level: drawn as WorldPlayers always has.
 	var mrng := RandomNumberGenerator.new()
@@ -1176,11 +1179,68 @@ static func _apply(st: Dictionary, ev: Dictionary) -> void:
 			st.wtier = int(ev.to)
 		"mount_up":
 			st.mounts[String(ev.id)] = int(ev.to)
-			var best := ""
-			for m in MountData.ALL:
-				if int((st.mounts as Dictionary).get(m, 0)) > 0:
-					best = m
-			st.mount = best
+			st.mount = _best_mount(st.mounts, int(st.get("liking", 0)))
+
+
+## The mount it rides: of those at the highest level it has (all mounts are equal) the one
+## it likes best (`liking`, its own for good).
+static func _best_mount(mounts: Dictionary, liking: int) -> String:
+	var best := ""
+	var best_level := 0
+	var best_like := 0
+	for m in MountData.ALL:
+		var level := int(mounts.get(m, 0))
+		if level <= 0 or level < best_level:
+			continue
+		var like := hash("%d|%s" % [liking, m])
+		if level > best_level or like > best_like:
+			best = m
+			best_level = level
+			best_like = like
+	return best
+
+
+## The mount (its place in MountData.ALL) its next try goes to with `chaos` jewels to spend,
+## -1 for none. All being equal, the one it rides, up to the top level, and its first is
+## whichever it has the material of. Before they were (`uneven`): the sky dragon and the
+## dark steed whenever it had an egg or a horn, else the first of ORDER not at the top.
+static func _mount_to_make(sim: Sim, chaos: int, uneven: bool) -> int:
+	var mounts: Dictionary = sim.live.mounts
+	var order: Array = [EGG_SLOT, STEED_SLOT]
+	if uneven:
+		for k in MountData.ORDER.size():
+			if int(mounts.get(MountData.ORDER[k], 0)) < MountData.MAX_LEVEL:
+				order.append(k)
+				break
+	else:
+		var own := MountData.ALL.find(_best_mount(mounts, sim.live.liking))
+		order = [own] if own >= 0 else range(MountData.ALL.size() - 1, -1, -1)
+	for k: int in order:
+		var id: String = MountData.ALL[k]
+		var lv := int(mounts.get(id, 0))
+		if lv >= MountData.MAX_LEVEL:
+			continue
+		var step := MountData.cost_before(id, lv + 1) if uneven else MountData.cost(id, lv + 1)
+		if sim.mats[k] >= int(step.mat) and chaos >= int(step.chaos):
+			return k
+	return -1
+
+
+## Player i's work when the mounts became equal (MountData.EVEN_UNIX).
+static func _even_work(i: int, sim: Sim) -> float:
+	if sim.even_work < 0.0:
+		sim.even_work = WorldPlayers.work_at(i, float(MountData.EVEN_UNIX))
+	return sim.even_work
+
+
+## The drop chance of the material of MountData.ALL[k] over the work w0-w1: before the
+## mounts became equal its own, after it the shared one, a stretch across both by its shares.
+static func _mount_drop(i: int, sim: Sim, k: int, w0: float, w1: float) -> float:
+	var was := float(MountData.BEFORE[MountData.ALL[k]].drop)
+	if is_equal_approx(was, MountData.DROP):
+		return was
+	var since := clampf((w1 - maxf(w0, _even_work(i, sim))) / maxf(w1 - w0, 0.0001), 0.0, 1.0)
+	return lerpf(was, MountData.DROP, since)
 
 
 static func _divine_count(st: Dictionary) -> int:
@@ -1199,7 +1259,7 @@ static func _copy(st: Dictionary) -> Dictionary:
 	for slot in st.prev:
 		prev[slot] = (st.prev[slot] as Array).duplicate()
 	return {"worn": worn, "prev": prev, "dv": (st.dv as Dictionary).duplicate(), "wtier": st.wtier, "set": st.set, "divine": st.divine,
-		"mounts": (st.mounts as Dictionary).duplicate(), "mount": st.mount}
+		"mounts": (st.mounts as Dictionary).duplicate(), "mount": st.mount, "liking": st.get("liking", 0)}
 
 
 ## The worth of a worn piece with its + (finds of the level and star tiers compared).
@@ -1272,11 +1332,8 @@ static func _run_chunk(i: int, sim: Sim, c: int) -> void:
 				if stars >= int(StarProgression.ENTRY[k]):
 					field_star = int(StarProgression.ENTRY[k])
 		sim.feather += _count(rng, kills * jm * ItemData.feather_chance(field_star) * diligence)
-	if _mount_drops.is_empty():
-		for id in MountData.ORDER:
-			_mount_drops.append(float(MountData.info(id).drop))
-	for k in _mount_drops.size():
-		sim.mats[k] += _count(rng, kills * jm * _mount_drops[k])
+	for k in MountData.ORDER.size():
+		sim.mats[k] += _count(rng, kills * jm * _mount_drop(i, sim, k, w0, w1))
 	if top and stars >= HeavenRealmData.ENTRY_STAR:
 		_heaven_drops(sim, (w1 - w0) * heaven_share() * (1.0 - under) * KILLS_ENDGAME * float(share[0]) * float(santa[0]), gm, jm)
 	if under > 0.0:
@@ -1316,7 +1373,7 @@ static func _run_chunk(i: int, sim: Sim, c: int) -> void:
 			dropped = true
 			at = maxf(at, drop_at)
 			var d0 := sim.events.size()
-			_drops(sim, at, w0, w1, kills * (1.0 - under), float(share[0]) * float(santa[0]) * (1.0 - under), top, endgame, stars, gm)
+			_drops(i, sim, at, w0, w1, kills * (1.0 - under), float(share[0]) * float(santa[0]) * (1.0 - under), top, endgame, stars, gm)
 			if sim.events.size() > d0:
 				sim.fresh = true
 			# Spread up to whatever comes next in the stretch.
@@ -1331,7 +1388,7 @@ static func _run_chunk(i: int, sim: Sim, c: int) -> void:
 			if sim.fresh:
 				# Left with tries undone (and so with nothing it can pay for), it only forges
 				# again once something new comes in.
-				sim.fresh = _forge(sim, at, level, stars, sim.credit)
+				sim.fresh = _forge(sim, at, level, stars, sim.credit, at < _even_work(i, sim) if sim.rides else false)
 			sim.credit = 0.0
 			forged = true
 			var n := sim.events.size() - f0
@@ -1383,7 +1440,7 @@ static func _stamp_part(sim: Sim, e0: int, e1: int, a: float, b: float, margin: 
 
 ## The drops of a stretch's kills: more divine pieces of its own class once the set's
 ## hours are done, Lv.100 wings in the star fields, the Dragon God's on the isle.
-static func _drops(sim: Sim, at: float, w0: float, w1: float, kills: float, kill_share: float, top: bool, endgame: bool, stars: int, gm := 1.0) -> void:
+static func _drops(i: int, sim: Sim, at: float, w0: float, w1: float, kills: float, kill_share: float, top: bool, endgame: bool, stars: int, gm := 1.0) -> void:
 	var rng := sim.rng
 	var live: Dictionary = sim.live
 	var worn: Dictionary = live.worn
@@ -1422,7 +1479,7 @@ static func _drops(sim: Sim, at: float, w0: float, w1: float, kills: float, kill
 				else:
 					_emit(sim, at, "wings_up", "wings", 0, 1, "", {"key": key})
 	if isle_kills > 0.0 and w0 >= isle_work():
-		_isle_drops(sim, at, isle_kills, gm)
+		_isle_drops(sim, at, isle_kills, gm, _mount_drop(i, sim, EGG_SLOT, w0, w1))
 
 
 ## The third festival (WorldEvents.FESTIVAL3_*) in the stretch of work w0..w1 of player
@@ -1535,17 +1592,17 @@ const SANTA_WEEKS_AHEAD := 1
 ## class notes), on the dragon rolls: a piece of its own class is put on at once ("drop",
 ## +0) unless it wears one already ("spare": kept, changes nothing worn). Returns the
 ## work of its last event.
-static func _isle_drops(sim: Sim, at: float, isle_kills: float, gm := 1.0) -> float:
+static func _isle_drops(sim: Sim, at: float, isle_kills: float, gm := 1.0, egg := SkyIsleLoot.EGG_DROP) -> float:
 	var live: Dictionary = sim.live
 	var worn: Dictionary = live.worn
 	var rng := sim.drng
 	sim.isle_kills += isle_kills
 	sim.isle_luck += isle_kills * gm
-	# มังกรฟ้าเทพ's egg (SkyIsleLoot.EGG_DROP a kill, the isle only), as a player finds it;
+	# มังกรฟ้าเทพ's egg (`egg` a kill: SkyIsleLoot.EGG_DROP, the isle only), as a player finds it;
 	# its own roll, so the isle's other drops come as they always did.
 	var egg_rng := RandomNumberGenerator.new()
 	egg_rng.seed = hash("sky_egg|%d|%.4f" % [sim.drng.seed, sim.isle_kills])
-	sim.mats[EGG_SLOT] += _count(egg_rng, isle_kills * gm * SkyIsleLoot.EGG_DROP)
+	sim.mats[EGG_SLOT] += _count(egg_rng, isle_kills * gm * egg)
 	for n in _count(rng, isle_kills * gm * DRAGON_WEAPON_DROP):
 		sim.dragon_weapons += 1
 		var had: Array = worn.get("weapon", ["", 0])
@@ -1602,7 +1659,7 @@ static func _underworld_drops(i: int, sim: Sim, kills: float, w: float) -> void:
 	if kills <= 0.0 or not ChaturGear.THEMES.has(sim.job):
 		return
 	var rng := sim.crng
-	var horns := _count(sim.steed_rng, kills * MountData.DARK_STEED_DROP)
+	var horns := _count(sim.steed_rng, kills * MountData.DROP)
 	if horns > 0:
 		sim.mats[STEED_SLOT] += horns
 		sim.fresh = true
@@ -1754,8 +1811,8 @@ static func _set_slot(sim: Sim, level: int, stars: int) -> String:
 
 ## The forge of a stretch with trips (credit: the stretches' worth of tries since the last
 ## trip; the tries of one stretch are those the forge always had: 12 set tries, 200 steps up
-## to +9, 60 for the mount, 200 more from +9).
-static func _forge(sim: Sim, at: float, level: int, stars: int, credit := 1.0) -> bool:
+## to +9, 60 for the mount, 200 more from +9). `uneven`: before MountData.EVEN_UNIX.
+static func _forge(sim: Sim, at: float, level: int, stars: int, credit := 1.0, uneven := false) -> bool:
 	var rng := sim.rng
 	var try_cap := maxi(1, int(round(200.0 * credit)))
 	var mount_cap := int(round(60.0 * credit))
@@ -1957,56 +2014,21 @@ static func _forge(sim: Sim, at: float, level: int, stars: int, credit := 1.0) -
 				_emit(sim, at, "enhance_fail", pick, low, low, "", ref)
 		limited = limited or tries >= try_cap * (pass_n + 1)
 		if pass_n == 0:
-			# The mount: the newest one levelled to the top, then the next one crafted.
+			# The mount: every try takes its material and chaos jewels (what the set needs kept).
 			if sim.rides and level >= sim.ride_from:
-				# มังกรฟ้าเทพ first whenever it has an egg (the egg is the gate): each egg a try.
-				var sky := MountData.ALL[EGG_SLOT]
-				while int((sim.live.mounts as Dictionary).get(sky, 0)) < MountData.MAX_LEVEL:
-					var slv := int((sim.live.mounts as Dictionary).get(sky, 0))
-					var sstep := MountData.cost(sky, slv + 1)
-					if sim.mats[EGG_SLOT] < int(sstep.mat) or sim.chaos - keep_c < int(sstep.chaos):
-						break
-					sim.mats[EGG_SLOT] -= int(sstep.mat)
-					sim.chaos -= int(sstep.chaos)
-					at += 0.0001
-					var sname := String(MountData.info(sky).name)
-					if rng.randf() < MountData.chance(sky):
-						_emit(sim, at, "mount_up", "mount", slv, slv + 1, sname, {"id": sky})
-					else:
-						_emit(sim, at, "mount_fail", "mount", slv, slv, sname, {"id": sky})
-				var steed := MountData.ALL[STEED_SLOT]
-				while int((sim.live.mounts as Dictionary).get(steed, 0)) < MountData.MAX_LEVEL:
-					var hlv := int((sim.live.mounts as Dictionary).get(steed, 0))
-					var hstep := MountData.cost(steed, hlv + 1)
-					if sim.mats[STEED_SLOT] < int(hstep.mat) or sim.chaos - keep_c < int(hstep.chaos):
-						break
-					sim.mats[STEED_SLOT] -= int(hstep.mat)
-					sim.chaos -= int(hstep.chaos)
-					at += 0.0001
-					var hname := String(MountData.info(steed).name)
-					if rng.randf() < MountData.chance(steed):
-						_emit(sim, at, "mount_up", "mount", hlv, hlv + 1, hname, {"id": steed})
-					else:
-						_emit(sim, at, "mount_fail", "mount", hlv, hlv, hname, {"id": steed})
 				while tries < try_cap * (pass_n + 1) + mount_cap:
-					tries += 1
-					var k := -1
-					for m in MountData.ORDER.size():
-						if int((sim.live.mounts as Dictionary).get(MountData.ORDER[m], 0)) < MountData.MAX_LEVEL:
-							k = m
-							break
+					var k := _mount_to_make(sim, sim.chaos - keep_c, uneven)
 					if k < 0:
 						break
-					var id: String = MountData.ORDER[k]
+					tries += 1
+					var id: String = MountData.ALL[k]
 					var lv := int((sim.live.mounts as Dictionary).get(id, 0))
-					var step := MountData.cost(id, lv + 1)
-					if sim.mats[k] < int(step.mat) or sim.chaos - keep_c < int(step.chaos):
-						break
+					var step := MountData.cost_before(id, lv + 1) if uneven else MountData.cost(id, lv + 1)
 					sim.mats[k] -= int(step.mat)
 					sim.chaos -= int(step.chaos)
 					at += 0.0001
 					var mname := String(MountData.info(id).name)
-					if rng.randf() < MountData.chance(id):
+					if rng.randf() < (float(MountData.BEFORE[id].chance) if uneven else MountData.chance(id)):
 						_emit(sim, at, "mount_up", "mount", lv, lv + 1, mname, {"id": id})
 					else:
 						_emit(sim, at, "mount_fail", "mount", lv, lv, mname, {"id": id})

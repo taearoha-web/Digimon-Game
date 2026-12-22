@@ -30,8 +30,8 @@ const STEPS := [
 	[200, DIVINE, {"purple": 10, "pink": 10, "chaos": 10}],
 ]
 ## The set rungs above the class set: [from, to, the jewels a try costs]; the ★250 → ★350
-## step adds EGGS of the isle's egg (SkyIsleLoot.EGG, ไข่มังกรฟ้าเทพ: 0.5% a kill there, so
-## two eggs a try are about 400 isle kills), the ★350 → ★500 step HEAVEN_CORES[slot] of
+## step adds EGGS of the isle's egg (SkyIsleLoot.EGG, ไข่มังกรฟ้าเทพ: 1% a kill there, so
+## two eggs a try are about 200 isle kills), the ★350 → ★500 step HEAVEN_CORES[slot] of
 ## แก่นเทวาลัย (Star500Gear.CORE): four fifths of the old ★500 craft's cores a try, so at
 ## +0 (20%) the cores a success costs are the old craft's at its 25%.
 const S250 := 250

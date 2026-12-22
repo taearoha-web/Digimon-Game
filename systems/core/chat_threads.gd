@@ -38,8 +38,8 @@ const NEWS_WORLD_HOURS := 2.0
 ## %field / %boss / %respawn (its field, the boss and its respawn minutes), %drop (its
 ## latest find), %eslot %efrom %eto (its latest enhance), %fslot %ffrom %fnext %flost
 ## %fjewel %fchance %fails (its latest failed try), %newpiece (set piece forged),
-## %mupname %muplv / %mnew (mount levelled / made), %wingsnew, %mat / %nextmount (the
-## next mount's material), %setname. Rules: %abyss %abyssstar %deepmob %godstars
+## %mupname %muplv / %mnew (mount levelled / made), %wingsnew, %mat (its
+## mount's material, while it still levels it), %setname. Rules: %abyss %abyssstar %deepmob %godstars
 ## %godfee %wbtime %wartime %regmin %setstars %setmax %setbonus %craft %coreodds
 ## %jewelx %pbonus %wingdrop %starwing %drake. Also %online and %name2.
 const TOPICS := {
@@ -109,8 +109,8 @@ const TOPICS := {
 		"back": ["โอเค เดี๋ยวลองดู", "ขอบใจ %to", "{setnear}อีกนิดจะครบแล้ว"],
 	},
 	"mount": {
-		"open": ["ได้%mnew แล้ว วิ่งไวขึ้นเยอะ", "อัป%mupname เลเวล %muplv สำเร็จ!", "ขี่%mymount เลเวล %mymountlv อยู่ วิ่งไวดี", "ใครขี่%drake บ้าง ขอดูหน่อย", "กำลังเก็บ%mat เผื่อไว้สร้าง%nextmount ดรอปยากจัง"],
-		"reply": ["เท่มาก %to", "ฉันขี่%mymount เลเวล %mymountlv อยู่", "{nomount}ฉันยังไม่มีสัตว์ขี่เลย 555", "%drake คือที่สุด", "ยินดีด้วย!"],
+		"open": ["ได้%mnew แล้ว วิ่งไวขึ้นเยอะ", "อัป%mupname เลเวล %muplv สำเร็จ!", "ขี่%mymount เลเวล %mymountlv อยู่ วิ่งไวดี", "ใครขี่%drake บ้าง ขอดูหน่อย", "กำลังเก็บ%mat อยู่ ดรอปยากจัง"],
+		"reply": ["เท่มาก %to", "ฉันขี่%mymount เลเวล %mymountlv อยู่", "{nomount}ฉันยังไม่มีสัตว์ขี่เลย 555", "%mymount คือที่สุด", "ยินดีด้วย!"],
 		"back": ["ไว้ขี่ไปให้ดูนะ", "ขอบคุณ ๆ", "ลุยฟาร์มต่อ"],
 	},
 	"wings": {
@@ -548,19 +548,11 @@ static func thread_vars(s: Dictionary, rng: RandomNumberGenerator, ctx := {}, n 
 	out["%online"] = str(int(ctx.get("online", 0))) if int(ctx.get("online", 0)) > 0 else "หลาย"
 	out["%name2"] = String(names[rng.randi() % names.size()]) if not names.is_empty() else "เพื่อน"
 	out["%setname"] = String((n.get("gear", {}) as Dictionary).get("set_name", SetGearData.set_label(String(s.get("job", s.get("class", "warrior"))))))
-	# The next mount up (its material is what a mount keeper gathers), or the drake's own
-	# material to level it.
-	var have := String(((n.get("gear", {}) as Dictionary).get("mount", {}) as Dictionary).get("name", ""))
-	var next_id := "thunder_wolf"
-	for k in MountData.ORDER.size():
-		if String(MountData.info(MountData.ORDER[k]).get("name", "")) == have:
-			next_id = MountData.ORDER[mini(k + 1, MountData.ORDER.size() - 1)]
-	for id in MountData.ALL:
-		if not MountData.ORDER.has(id) and String(MountData.info(id).get("name", "")) == have:
-			next_id = id
-	out["%mat"] = String(ItemData.JEWELS[MountData.mat_of(next_id)].name)
-	if have != "" and String(MountData.info(next_id).get("name", "")) != have:
-		out["%nextmount"] = String(MountData.info(next_id).get("name", ""))
+	# The material a mount keeper gathers: its own mount's, while there is a level left.
+	var ride: Dictionary = (n.get("gear", {}) as Dictionary).get("mount", {})
+	var ride_id := String(ride.get("id", ""))
+	if MountData.exists(ride_id) and int(ride.get("level", 0)) < MountData.MAX_LEVEL:
+		out["%mat"] = String(ItemData.JEWELS[MountData.mat_of(ride_id)].name)
 	out.merge(news_vars(n), true)
 	# A forced topic's own facts (WorldPresence: a jackpot's item and rate).
 	out.merge(ctx.get("vars", {}), true)

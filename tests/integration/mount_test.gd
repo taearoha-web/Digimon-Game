@@ -58,18 +58,20 @@ func clear(id: String) -> void:
 
 
 const MATS := {"thunder_wolf": "wolf_fang", "glow_stag": "stag_antler", "griffin": "griffin_plume", "fire_drake": "drake_scale"}
-const DROPS := {"thunder_wolf": 0.01, "glow_stag": 0.0075, "griffin": 0.005, "fire_drake": 0.005}
-const CHAOS := {"thunder_wolf": 5, "glow_stag": 8, "griffin": 10, "fire_drake": 15}
+## The owner's rule for all six: the same drop, price, odds, speed and stats per level.
+const DROP := 0.01
+const CHANCE := 0.01
+const PER_LEVEL := {"hp": 0.10, "atk": 0.05, "def": 0.03, "crit": 0.03}
+const SPEED := 0.75
 
 
 ## ม้าทมิฬ (the owner's rule): its horn drops in ยมโลก at 1%, a craft and a level take one
 ## horn and one chaos jewel, each at a flat 1%.
 func _dark_steed(id: String) -> void:
 	var info := MountData.info(id)
-	check(is_equal_approx(MountData.DARK_STEED_DROP, 0.01), "its horn drops at 1%")
-	check(int(info.chaos) == 1 and is_equal_approx(float(info.chance), 0.01) and bool(info.get("flat", false)), "one horn and one chaos jewel at a flat 1%")
+	check(is_equal_approx(MountData.DROP, 0.01), "its horn drops at 1%")
+	check(int(info.chaos) == 1 and is_equal_approx(float(info.chance), 0.01), "one horn and one chaos jewel at 1%")
 	check(not MountData.ORDER.has(id) and MountData.ALL.has(id), "it is no field mount, but a mount")
-	check(MountData.speed_bonus(id) > MountData.speed_bonus("sky_dragon"), "ม้าทมิฬ is the fastest mount")
 	_dark_steed_model(id)
 
 
@@ -117,41 +119,30 @@ func _dark_steed_model(id: String) -> void:
 
 
 func _data() -> void:
-	check(MountData.ORDER.size() == 4, "four mounts")
-	var last_hp := 0.0
-	var last_speed := 0.0
-	var last_chaos := 0
-	for id in MountData.ORDER:
+	check(MountData.ORDER.size() == 4 and MountData.ALL.size() == 6 and MountData.MOUNTS.size() == 6, "six mounts, four of them from the fields")
+	for id in MountData.ALL:
 		var info := MountData.info(id)
 		check(not info.has("price"), "%s has no gold price" % id)
-		check(float(info.speed) > last_speed and float(info.speed) <= 0.5, "%s rides faster than the one before, at most +50%%" % id)
-		last_speed = float(info.speed)
-		check(info.color is Color and String(info.name) != "", "%s has a name and a card colour" % id)
-		check(MountData.mat_of(id) == MATS[id] and MountData.mount_of_mat(MATS[id]) == id, "%s's material is %s" % [id, MATS[id]])
-		check(is_equal_approx(float(info.drop), DROPS[id]), "%s material drops at %.2f%%" % [id, DROPS[id] * 100.0])
-		check(int(info.chaos) == CHAOS[id] and int(info.chaos) > last_chaos, "%s costs %d chaos per level" % [id, CHAOS[id]])
-		last_chaos = int(info.chaos)
+		check(is_equal_approx(MountData.speed_bonus(id), SPEED), "%s rides at +75%%" % id)
+		check(is_equal_approx(float(info.drop), DROP), "%s's material drops at 1%%" % id)
+		check(is_equal_approx(MountData.chance(id), CHANCE) and MountData.chance_text(id) == "1%", "%s succeeds 1%% (%s)" % [id, MountData.chance_text(id)])
+		check(info.color is Color and String(info.name) != "" and String(info.desc) != "", "%s has a name, a line and a card colour" % id)
+		check(MountData.drop_place(id) != "", "%s says where its material drops" % id)
 		for n in range(1, MountData.MAX_LEVEL + 1):
-			var cost := MountData.cost(id, n)
-			check(int(cost.mat) == n and int(cost.chaos) == CHAOS[id] * n, "%s Lv.%d costs %d materials + %d chaos (%s)" % [id, n, n, CHAOS[id] * n, str(cost)])
+			check(MountData.cost(id, n) == {"mat": 1, "chaos": 1}, "%s Lv.%d takes one material and one chaos jewel (%s)" % [id, n, str(MountData.cost(id, n))])
+			var got := MountData.bonus(id, n)
+			check(got.size() == PER_LEVEL.size(), "%s Lv.%d: four stats" % [id, n])
+			for key in PER_LEVEL:
+				check(is_equal_approx(float(got[key]), float(PER_LEVEL[key]) * n), "%s Lv.%d %s" % [id, n, key])
 		check(MountData.cost(id, 0).is_empty() and MountData.cost(id, MountData.MAX_LEVEL + 1).is_empty(), "%s has no step below 1 or past Lv.5" % id)
-		var top := MountData.bonus(id, MountData.MAX_LEVEL)
-		check(float(top.hp) > last_hp, "%s gives more HP at Lv.5 than the one before" % id)
-		last_hp = float(top.hp)
 		check(MountData.bonus(id, 0).is_empty(), "an uncrafted %s gives nothing" % id)
-		var item := ItemData.jewel(MATS[id])
-		check(ItemData.is_stackable(item) and ItemData.JEWELS.has(MATS[id]), "%s is a stackable jewel item" % MATS[id])
-		check(ItemData.name_of(item) != "" and ItemLook.icon(item) != null, "%s has a name and an icon" % MATS[id])
-		check(Game._valid_item(item), "%s is a valid save item" % MATS[id])
-	for n in range(1, 6):
-		check(is_equal_approx(float(MountData.bonus("thunder_wolf", n).hp), 0.01 * n), "wolf Lv.%d HP +%d%%" % [n, n])
-	check(MountData.bonus("thunder_wolf", 3).keys() == ["hp"], "the wolf gives HP only")
-	check(is_equal_approx(float(MountData.bonus("glow_stag", 5).def), 0.05) and is_equal_approx(float(MountData.bonus("glow_stag", 5).hp), 0.10), "stag Lv.5: HP +10%, DEF +5%")
-	check(is_equal_approx(float(MountData.bonus("griffin", 5).atk), 0.05) and is_equal_approx(float(MountData.bonus("griffin", 5).hp), 0.15), "griffin Lv.5: HP +15%, ATK +5%")
-	var drake := MountData.bonus("fire_drake", 5)
-	check(is_equal_approx(float(drake.hp), 0.25) and is_equal_approx(float(drake.atk), 0.10) and is_equal_approx(float(drake.crit), 0.05), "drake Lv.5: HP +25%, ATK +10%, crit +5%")
-	for n in range(1, 6):
-		check(is_equal_approx(MountData.speed_bonus("thunder_wolf"), 0.30), "the wolf rides +30% at every level")
+		var item := ItemData.jewel(MountData.mat_of(id))
+		check(ItemData.is_stackable(item) and ItemData.JEWELS.has(MountData.mat_of(id)), "%s is a stackable jewel item" % MountData.mat_of(id))
+		check(ItemData.name_of(item) != "" and ItemLook.icon(item) != null, "%s has a name and an icon" % MountData.mat_of(id))
+		check(Game._valid_item(item), "%s is a valid save item" % MountData.mat_of(id))
+	for id in MountData.ORDER:
+		check(MountData.mat_of(id) == MATS[id] and MountData.mount_of_mat(MATS[id]) == id, "%s's material is %s" % [id, MATS[id]])
+	check(is_equal_approx(SkyIsleLoot.EGG_DROP, DROP) and is_equal_approx(float(UnderworldData.table().steed_horn), DROP), "the egg and the horn drop as often in their own places")
 	for zone_id in [&"pvp", &"tower", &"arena"]:
 		check(not MountData.zone_allows(ZoneData.get_zone(zone_id)), "no riding in %s" % zone_id)
 	for zone_id in [&"town", &"meadow", &"guildwar"]:
@@ -171,7 +162,7 @@ func _drops() -> void:
 			check(String(item.kind) == "jewel" and int(item.count) == 1, "a material drop is one jewel item")
 			got[item.id] = int(got.get(item.id, 0)) + 1
 	for id in MountData.ORDER:
-		var expect: float = float(kills) * float(DROPS[id])
+		var expect: float = float(kills) * DROP
 		var n := int(got.get(MATS[id], 0))
 		check(absf(float(n) - expect) < expect * 0.15, "%s drops about %.0f in %d kills (%d)" % [MATS[id], expect, kills, n])
 	var lucky := 0
@@ -193,25 +184,21 @@ func _craft() -> void:
 	var gold := int(Game.profile.gold)
 	check(Game.craft_mount("thunder_wolf") != "", "no materials: the wolf can't be crafted")
 	give("wolf_fang", 1)
-	give("chaos", 4)
-	check(Game.mount_step_problem("thunder_wolf") != "" and Game.craft_mount("thunder_wolf") != "", "4 chaos is short of 5")
-	check(Game.mount_mats("thunder_wolf") == 1 and Game.jewel_count("chaos") == 4, "a refused craft spends nothing")
+	check(Game.mount_step_problem("thunder_wolf") != "" and Game.craft_mount("thunder_wolf", 0.0) != "ok", "a fang without a chaos jewel is short")
+	check(Game.mount_mats("thunder_wolf") == 1, "a refused craft spends nothing")
 	give("chaos", 1)
-	check(Game.mount_step_problem("thunder_wolf") == "", "1 fang + 5 chaos is enough")
-	check(Game.craft_mount("thunder_wolf") == "ok", "wolf crafted")
+	check(Game.mount_step_problem("thunder_wolf") == "", "1 fang + 1 chaos is enough")
+	check(Game.craft_mount("thunder_wolf", 0.0) == "ok", "wolf crafted")
 	check(Game.mount_level("thunder_wolf") == 1 and Game.owns_mount("thunder_wolf"), "the wolf is Lv.1")
-	check(Game.mount_mats("thunder_wolf") == 0 and Game.jewel_count("chaos") == 0, "crafting used the fang and 5 chaos")
+	check(Game.mount_mats("thunder_wolf") == 0 and Game.jewel_count("chaos") == 0, "crafting used the fang and the chaos jewel")
 	check(int(Game.profile.gold) == gold, "crafting costs no gold")
 	check(Game.active_mount() == "thunder_wolf", "the first mount crafted becomes active")
-	# Lv.2-5: n fangs and 5n chaos each; the wolf succeeds even on the worst roll.
 	for n in range(2, 6):
-		give("wolf_fang", n - 1)
-		give("chaos", 5 * n)
-		check(Game.craft_mount("thunder_wolf") != "", "Lv.%d refused with %d fangs" % [n, n - 1])
-		give("wolf_fang", 1)
-		give("chaos", 7)
-		check(Game.craft_mount("thunder_wolf", 0.999) == "ok" and Game.mount_level("thunder_wolf") == n, "wolf up to Lv.%d" % n)
-		check(Game.mount_mats("thunder_wolf") == 0 and Game.jewel_count("chaos") == 7, "Lv.%d took %d fangs and %d chaos" % [n, n, 5 * n])
+		give("wolf_fang", 2)
+		give("chaos", 3)
+		check(Game.craft_mount("thunder_wolf", 0.0) == "ok" and Game.mount_level("thunder_wolf") == n, "wolf up to Lv.%d" % n)
+		check(Game.mount_mats("thunder_wolf") == 1 and Game.jewel_count("chaos") == 2, "Lv.%d took one fang and one chaos jewel" % n)
+		clear("wolf_fang")
 		clear("chaos")
 	give("wolf_fang", 10)
 	give("chaos", 100)
@@ -220,8 +207,8 @@ func _craft() -> void:
 	clear("wolf_fang")
 	clear("chaos")
 	give("stag_antler", 1)
-	give("chaos", 8)
-	check(Game.craft_mount("glow_stag", 0.0) == "ok" and Game.mount_level("glow_stag") == 1, "stag crafted with 1 antler + 8 chaos")
+	give("chaos", 1)
+	check(Game.craft_mount("glow_stag", 0.0) == "ok" and Game.mount_level("glow_stag") == 1, "stag crafted with 1 antler + 1 chaos")
 	check(Game.active_mount() == "thunder_wolf", "crafting a second mount keeps the active one")
 	check(Game.owned_mounts() == ["thunder_wolf", "glow_stag"], "owned mounts in menu order (%s)" % str(Game.owned_mounts()))
 	check(Game.craft_mount("no_such_mount") != "", "unknown id refused")
@@ -231,68 +218,39 @@ func _craft() -> void:
 	_odds()
 
 
-const CHANCE := {"thunder_wolf": 1.0, "glow_stag": 0.75, "griffin": 0.50, "fire_drake": 0.30}
-
-
-## Success chances: the wolf always, the stag 75%, the griffin 50%, the drake 30%, for
-## the craft and every level-up; a miss uses up the step's costs and keeps the level.
+## The success chance: 1% for every mount, the craft and every level-up; a miss uses up
+## the step's costs and keeps the level.
 func _odds() -> void:
-	for id in MountData.ORDER:
-		check(is_equal_approx(MountData.chance(id), CHANCE[id]), "%s succeeds %d%%" % [id, roundi(CHANCE[id] * 100.0)])
-		check(MountData.chance_text(id) == "%d%%" % roundi(CHANCE[id] * 100.0), "%s chance text (%s)" % [id, MountData.chance_text(id)])
 	check(MountData.chance("no_such_mount") == 0.0, "an unknown mount has no chance")
 	var keep: Dictionary = Game.profile.mounts.duplicate()
 	var keep_active := String(Game.profile.mount)
 	Game.profile["mounts"] = {}
 	Game.profile["mount"] = ""
 	clear("chaos")
-	# The wolf: even the worst roll succeeds, at every level.
-	for n in range(1, MountData.MAX_LEVEL + 1):
-		give("wolf_fang", n)
-		give("chaos", 5 * n)
-		check(Game.craft_mount("thunder_wolf", 0.99999) == "ok" and Game.mount_level("thunder_wolf") == n, "the wolf always reaches Lv.%d" % n)
-	# The drake fails at a roll of 0.10 or more, and the costs are gone.
-	clear("drake_scale")
-	clear("chaos")
-	give("drake_scale", 1)
-	give("chaos", 15)
-	check(Game.craft_mount("fire_drake", 0.30) == "fail", "a roll of 0.30 misses the drake's 30%")
-	check(Game.mount_level("fire_drake") == 0 and not Game.owns_mount("fire_drake"), "a failed craft gives no drake")
-	check(Game.mount_mats("fire_drake") == 0 and Game.jewel_count("chaos") == 0, "a failed craft uses up the scale and 15 chaos")
-	check(Game.active_mount() == "thunder_wolf", "a failed craft keeps the active mount")
-	give("drake_scale", 1)
-	give("chaos", 15)
-	check(Game.craft_mount("fire_drake", 0.299) == "ok" and Game.mount_level("fire_drake") == 1, "a roll under 0.30 crafts the drake")
-	# A failed level-up keeps the level and spends that level's costs.
-	give("drake_scale", 2)
-	give("chaos", 30)
-	check(Game.craft_mount("fire_drake", 0.5) == "fail" and Game.mount_level("fire_drake") == 1, "a failed drake level-up stays at Lv.1")
-	check(Game.mount_mats("fire_drake") == 0 and Game.jewel_count("chaos") == 0, "a failed level-up uses up 2 scales and 30 chaos")
-	check(Game.craft_mount("fire_drake", 0.0) != "ok" and Game.mount_level("fire_drake") == 1, "with nothing left the next try is refused")
-	# Stag and griffin edges.
-	give("stag_antler", 1)
-	give("chaos", 8)
-	check(Game.craft_mount("glow_stag", 0.75) == "fail" and Game.mount_level("glow_stag") == 0, "the stag misses at 0.75")
-	give("stag_antler", 1)
-	give("chaos", 8)
-	check(Game.craft_mount("glow_stag", 0.74) == "ok" and Game.mount_level("glow_stag") == 1, "the stag succeeds under 0.75")
-	give("griffin_plume", 1)
-	give("chaos", 10)
-	check(Game.craft_mount("griffin", 0.50) == "fail" and Game.mount_level("griffin") == 0, "the griffin misses at 0.50")
-	give("griffin_plume", 1)
-	give("chaos", 10)
-	check(Game.craft_mount("griffin", 0.49) == "ok" and Game.mount_level("griffin") == 1, "the griffin succeeds under 0.50")
-	# Real rolls: the drake's rate sits near 10% over many tries.
+	for id in MountData.ALL:
+		var mat := MountData.mat_of(id)
+		clear(mat)
+		give(mat, 1)
+		give("chaos", 1)
+		check(Game.craft_mount(id, 0.01) == "fail" and Game.mount_level(id) == 0 and not Game.owns_mount(id), "a roll of 0.01 misses %s" % id)
+		check(Game.mount_mats(id) == 0 and Game.jewel_count("chaos") == 0, "a failed craft of %s uses up both" % id)
+		give(mat, 2)
+		give("chaos", 2)
+		check(Game.craft_mount(id, 0.0099) == "ok" and Game.mount_level(id) == 1, "a roll under 0.01 crafts %s" % id)
+		check(Game.craft_mount(id, 0.5) == "fail" and Game.mount_level(id) == 1, "a failed level-up keeps %s at Lv.1" % id)
+		check(Game.mount_mats(id) == 0 and Game.jewel_count("chaos") == 0, "a failed level-up uses up both")
+		check(Game.craft_mount(id, 0.0) != "ok" and Game.mount_level(id) == 1, "with nothing left the next try is refused")
+	# Real rolls sit near 1% over many tries.
 	var wins := 0
-	var tries := 2000
+	var tries := 12000
 	Game.rng.seed = 777
+	give("drake_scale", tries)
+	give("chaos", tries)
 	for i in tries:
 		Game.profile.mounts.erase("fire_drake")
-		give("drake_scale", 1)
-		give("chaos", 15)
 		if Game.craft_mount("fire_drake") == "ok":
 			wins += 1
-	check(absf(float(wins) / tries - 0.30) < 0.04, "the drake's real rate is about 30%% (%d / %d)" % [wins, tries])
+	check(wins > 75 and wins < 170, "the real rate is about 1%% (%d / %d)" % [wins, tries])
 	Game.rng.randomize()
 	clear("drake_scale")
 	clear("chaos")
@@ -304,8 +262,10 @@ func _stats() -> void:
 	var p: Dictionary = Game.profile.duplicate(true)
 	p["mount"] = ""
 	var base := HeroStats.compute(p)
-	var cases := [["thunder_wolf", 5, {"hp": 0.05}], ["glow_stag", 1, {"hp": 0.02, "def": 0.01}],
-		["griffin", 3, {"hp": 0.09, "atk": 0.03}], ["fire_drake", 2, {"hp": 0.10, "atk": 0.04, "crit": 0.02}]]
+	var cases := []
+	for id in MountData.ALL:
+		for n in [1, 3, 5]:
+			cases.append([id, n, {"hp": 0.10 * n, "atk": 0.05 * n, "def": 0.03 * n, "crit": 0.03 * n}])
 	for c in cases:
 		var q: Dictionary = p.duplicate(true)
 		q["mounts"] = {c[0]: c[1]}
@@ -326,7 +286,7 @@ func _stats() -> void:
 	Game.profile["mount"] = ""
 	var none := int(Game.stats_now().max_hp)
 	Game.profile["mount"] = "thunder_wolf"
-	check(absi(with_wolf - int(float(none) * 1.05)) <= 1, "the hero's max HP has the wolf's +5%% (%d -> %d)" % [none, with_wolf])
+	check(absi(with_wolf - int(float(none) * 1.5)) <= 1, "the hero's max HP has the wolf's +50%% (%d -> %d)" % [none, with_wolf])
 	Game.select_mount("glow_stag")
 	check(int(Game.stats_now().max_hp) < with_wolf, "switching to the Lv.1 stag changes the bonus")
 	Game.select_mount("thunder_wolf")
@@ -384,7 +344,7 @@ func _riding() -> void:
 	var hp_on_foot := int(hero.stats.max_hp)
 	check(hero.can_ride_here(), "the open field allows riding")
 	check(hero.toggle_ride() and hero.is_riding(), "the ride button mounts the wolf")
-	check(is_equal_approx(hero.move_speed(), walk * (1.0 + MountData.speed_bonus("thunder_wolf"))), "riding adds the wolf's +30%% (%.2f -> %.2f)" % [walk, hero.move_speed()])
+	check(is_equal_approx(hero.move_speed(), walk * (1.0 + MountData.speed_bonus("thunder_wolf"))), "riding adds the wolf's +75%% (%.2f -> %.2f)" % [walk, hero.move_speed()])
 	check(not hero.visual.held_stowed and hero.visual.seated, "the rider sits with the weapon in hand")
 	check(int(hero.stats.max_hp) == hp_on_foot, "the mount's HP counts the same ridden or not")
 	var held_shown := 0
@@ -398,7 +358,7 @@ func _riding() -> void:
 	await _saddle(hero)
 	Game.select_mount("glow_stag")
 	check(hero.mount != null and hero.mount.id == "glow_stag", "picking another mount swaps the ridden body")
-	check(is_equal_approx(hero.move_speed(), walk * 1.35), "the stag's +35%")
+	check(is_equal_approx(hero.move_speed(), walk * 1.75), "the stag's +75%")
 	check(not hero.toggle_ride() and not hero.is_riding(), "the ride button again gets off")
 	check(is_equal_approx(hero.move_speed(), walk), "on foot the speed is back")
 	check(not hero.visual.held_stowed and not hero.visual.seated, "on foot the weapon is still in hand, standing")
@@ -574,6 +534,22 @@ func _card(menu: GameMenu, id: String) -> Node:
 	return menu._content.find_child("Mount_" + id, true, false)
 
 
+## A seed whose first roll `ok`(roll) accepts / whose first roll crafts a mount.
+func _seed_where(ok: Callable) -> int:
+	var probe := RandomNumberGenerator.new()
+	var n := 1
+	while true:
+		probe.seed = n
+		if ok.call(probe.randf()):
+			break
+		n += 1
+	return n
+
+
+func _lucky_seed() -> int:
+	return _seed_where(func(r: float): return r < MountData.CHANCE)
+
+
 func _menu() -> void:
 	Game.profile["mounts"] = {}
 	Game.profile["mount"] = ""
@@ -588,7 +564,7 @@ func _menu() -> void:
 	check(ids.has("mounts"), "the menu has a สัตว์ขี่ tab")
 	menu.open_menu(&"mounts")
 	await settle()
-	for id in MountData.ORDER:
+	for id in MountData.ALL:
 		var card := _card(menu, id)
 		check(card != null, "card for %s" % id)
 		if card == null:
@@ -598,41 +574,43 @@ func _menu() -> void:
 		var title := card.find_child("Title", true, false) as Label
 		check(title != null and title.text.contains("Lv.0/5"), "%s shows Lv.0 (%s)" % [id, title.text if title else ""])
 		var craft := card.find_child("Craft", true, false) as Button
-		check(craft != null and craft.text == "สร้าง (%d%%)" % roundi(CHANCE[id] * 100.0) and craft.disabled, "%s: สร้าง shows its chance, off without materials (%s)" % [id, craft.text if craft else ""])
+		check(craft != null and craft.text == "สร้าง (%d%%)" % roundi(CHANCE * 100.0) and craft.disabled, "%s: สร้าง shows its chance, off without materials (%s)" % [id, craft.text if craft else ""])
 		var cost := card.find_child("Cost", true, false) as Label
-		check(cost != null and cost.text.contains("0/1") and cost.text.contains("0/%d" % CHAOS[id]), "%s cost shows owned/needed (%s)" % [id, cost.text if cost else ""])
-		check(cost != null and cost.text.contains("โอกาสสำเร็จ %d%%" % roundi(CHANCE[id] * 100.0)), "%s card shows its success chance" % id)
+		check(cost != null and cost.text.contains("0/1") and cost.text.contains("เพชรชาออส 0/1"), "%s cost shows owned/needed (%s)" % [id, cost.text if cost else ""])
+		check(cost != null and cost.text.contains("โอกาสสำเร็จ %d%%" % roundi(CHANCE * 100.0)), "%s card shows its success chance" % id)
 		check(card.find_child("Next", true, false) != null, "%s shows the next level's stats" % id)
 		for label in card.find_children("*", "Label", true, false):
 			check(not (label as Label).text.contains("เหรียญ"), "%s card shows no gold price" % id)
 	give("wolf_fang", 1)
-	give("chaos", 5)
+	give("chaos", 1)
 	menu._rebuild()
 	await settle()
+	Game.rng.seed = _lucky_seed()
 	var wolf_craft := _card(menu, "thunder_wolf").find_child("Craft", true, false) as Button
-	check(wolf_craft != null and not wolf_craft.disabled, "the wolf can be crafted with 1 fang + 5 chaos")
+	check(wolf_craft != null and not wolf_craft.disabled, "the wolf can be crafted with 1 fang + 1 chaos")
 	wolf_craft.pressed.emit()
 	await settle()
 	check(Game.mount_level("thunder_wolf") == 1 and Game.active_mount() == "thunder_wolf", "menu craft makes the wolf Lv.1 and active")
 	var wolf := _card(menu, "thunder_wolf")
 	var up := wolf.find_child("Craft", true, false) as Button
-	check(up != null and up.text == "อัปเลเวล (100%)" and up.disabled, "the wolf now offers อัปเลเวล, off while short")
+	check(up != null and up.text == "อัปเลเวล (1%)" and up.disabled, "the wolf now offers อัปเลเวล, off while short")
 	check((wolf.find_child("Title", true, false) as Label).text.contains("Lv.1/5"), "the card shows Lv.1")
-	check((wolf.find_child("Now", true, false) as Label).text.contains("HP +1%"), "current stats: HP +1%")
-	check((wolf.find_child("Next", true, false) as Label).text.contains("HP +2%"), "next stats: HP +2%")
+	check((wolf.find_child("Now", true, false) as Label).text.contains("HP +10%"), "current stats: HP +10%")
+	check((wolf.find_child("Next", true, false) as Label).text.contains("HP +20%"), "next stats: HP +20%")
 	check(wolf.find_child("Select", true, false) == null, "the active wolf has no pick button")
-	give("wolf_fang", 2)
-	give("chaos", 10)
+	give("wolf_fang", 1)
+	give("chaos", 1)
 	menu._rebuild()
 	await settle()
 	up = _card(menu, "thunder_wolf").find_child("Craft", true, false) as Button
-	check(not up.disabled, "2 fangs + 10 chaos open Lv.2")
+	check(not up.disabled, "a fang and a chaos jewel open Lv.2")
+	Game.rng.seed = _lucky_seed()
 	up.pressed.emit()
 	await settle()
-	check(Game.mount_level("thunder_wolf") == 2 and Game.mount_mats("thunder_wolf") == 0 and Game.jewel_count("chaos") == 0, "menu upgrade to Lv.2 spends 2 fangs + 10 chaos")
+	check(Game.mount_level("thunder_wolf") == 2 and Game.mount_mats("thunder_wolf") == 0 and Game.jewel_count("chaos") == 0, "menu upgrade to Lv.2 spends them")
 	Game.profile.mounts["thunder_wolf"] = 5
 	give("stag_antler", 1)
-	give("chaos", 8)
+	give("chaos", 1)
 	Game.craft_mount("glow_stag", 0.0)
 	menu._rebuild()
 	await settle()
@@ -645,43 +623,27 @@ func _menu() -> void:
 		pick.pressed.emit()
 		await settle()
 	check(Game.active_mount() == "glow_stag", "menu pick makes the stag active")
-	# (No card promises 100%; the isle's sky dragon is skipped by habit, it says 5%.)
-	var sky := _card(menu, SkyIsleLoot.MOUNT)
 	for label in menu._content.find_children("*", "Label", true, false):
-		if sky != null and sky.is_ancestor_of(label):
-			continue
-		check(not (label as Label).text.contains("สำเร็จ 100"), "no tab text promises 100%% (%s)" % (label as Label).text.left(40))
+		check(not (label as Label).text.contains("สำเร็จ 100"), "no card promises 100%% (%s)" % (label as Label).text.left(40))
 	# A failed drake craft from the menu: costs gone, a Thai miss message, still Lv.0.
 	var toasts: Array = []
 	var listen := func(text: String, _kind: StringName): toasts.append(text)
 	Game.toast.connect(listen)
-	var seed_fail := 1
-	while true:
-		Game.rng.seed = seed_fail
-		if Game.rng.randf() >= 0.10:
-			break
-		seed_fail += 1
-	Game.rng.seed = seed_fail
+	Game.rng.seed = _seed_where(func(r: float): return r >= MountData.CHANCE)
 	give("drake_scale", 1)
-	give("chaos", 15)
+	give("chaos", 1)
 	menu._rebuild()
 	await settle()
 	var drake_btn := _card(menu, "fire_drake").find_child("Craft", true, false) as Button
-	check(drake_btn != null and not drake_btn.disabled and drake_btn.text == "สร้าง (30%)", "the drake craft is open, 30%")
+	check(drake_btn != null and not drake_btn.disabled and drake_btn.text == "สร้าง (1%)", "the drake craft is open, 1%")
 	drake_btn.pressed.emit()
 	await settle()
 	check(Game.mount_level("fire_drake") == 0 and Game.mount_mats("fire_drake") == 0, "the failed menu craft used the scale, no drake")
 	check(toasts.any(func(t): return String(t).contains("พลาด") and String(t).contains("หายไป")), "the miss says so in Thai (%s)" % str(toasts))
 	toasts.clear()
-	give("stag_antler", 2)
-	give("chaos", 16)
-	Game.rng.seed = 1
-	while true:
-		var probe := Game.rng.seed
-		if Game.rng.randf() < 0.75:
-			Game.rng.seed = probe
-			break
-		Game.rng.seed = probe + 1
+	give("stag_antler", 1)
+	give("chaos", 1)
+	Game.rng.seed = _lucky_seed()
 	menu._rebuild()
 	await settle()
 	(_card(menu, "glow_stag").find_child("Craft", true, false) as Button).pressed.emit()

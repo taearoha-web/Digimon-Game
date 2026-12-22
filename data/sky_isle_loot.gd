@@ -21,7 +21,7 @@ extends RefCounted
 const WEAPON_DROP := 0.005
 const WING_DROP := 0.001
 const FRAGMENT_DROP := 0.001
-const EGG_DROP := 0.005
+const EGG_DROP := MountData.DROP
 ## ItemData.JEWELS ids of the isle's stackable drops.
 const FRAGMENT := "dragon_fragment"
 const EGG := "sky_dragon_egg"
@@ -329,7 +329,7 @@ static func fragment_help() -> String:
 
 static func egg_help() -> String:
 	var info := MountData.info(MOUNT)
-	return "ไข่ของสัตว์ขี่%s: ใช้ฟัก/อัปเลเวลที่เมนู สัตว์ขี่ (เลเวล n ใช้ n ฟอง + เพชรชาออส %d×n เม็ด โอกาสสำเร็จ %s) · สัตว์ขี่ที่เร็วที่สุด ความเร็วตอนขี่ +%d%% · ใช้อัปเกรดชุดเซต 250 ดาวเป็นชุดมังกรฟ้า 350 ดาวที่ช่างตีเหล็กด้วย ครั้งละ %d ฟอง · ดรอปเฉพาะที่%s %s ต่อมอนสเตอร์ และมีในกล่องสมบัติเทพมังกร" % [
+	return "ไข่ของสัตว์ขี่%s: ใช้ฟัก/อัปเลเวลที่เมนู สัตว์ขี่ (ครั้งละ 1 ฟอง + เพชรชาออส %d เม็ด โอกาสสำเร็จ %s) · ความเร็วตอนขี่ +%d%% · ใช้อัปเกรดชุดเซต 250 ดาวเป็นชุดมังกรฟ้า 350 ดาวที่ช่างตีเหล็กด้วย ครั้งละ %d ฟอง · ดรอปเฉพาะที่%s %s ต่อมอนสเตอร์ และมีในกล่องสมบัติเทพมังกร" % [
 		String(info.name), int(info.chaos), MountData.chance_text(MOUNT), roundi(float(info.speed) * 100.0), GearUpgrade.EGGS, SkyIsleData.TITLE, percent(EGG_DROP)]
 
 

@@ -1,10 +1,13 @@
 class_name MountData
 extends RefCounted
 ## Mounts (สัตว์ขี่): crafted and levelled in the game menu (tab "สัตว์ขี่"), one picked
-## as the active mount. Each mount has its own material (a stackable "jewel" item,
-## ItemData.JEWELS) that every monster of the hunting fields may drop (its "drop" chance per kill,
-## Zone.mount_mat_drops). Lv.1 is crafted and Lv.2-MAX_LEVEL are upgrades: level n
-## takes n materials and n x "chaos" chaos jewels and succeeds at the mount's "chance"
+## as the active mount. All six are equal: the same speed, the same stats per level, the same
+## drop chance of their material and the same odds and price of every step (SPEED, BONUS,
+## DROP, CHAOS, CHANCE); they differ in their looks and in where their material drops.
+## Each has its own material (a stackable "jewel" item, ItemData.JEWELS): the four of ORDER
+## drop in every hunting field (Zone.mount_mat_drops), มังกรฟ้าเทพ's egg on เกาะลอยฟ้าเทพมังกร
+## (SkyIsleLoot), ม้าทมิฬ's horn in ยมโลก (UnderworldData). Lv.1 is crafted and Lv.2-MAX_LEVEL
+## are upgrades; every step takes one material and CHAOS chaos jewels and succeeds at CHANCE
 ## (a miss uses them up and keeps the level, Game.craft_mount).
 ## While a mount is the active one its HP / ATK / DEF / crit bonus (BONUS x level) is
 ## part of the hero's stats (HeroStats.compute), ridden or not; riding only adds speed.
@@ -18,39 +21,56 @@ extends RefCounted
 
 const MAX_LEVEL := 5
 
-## id -> name, speed (move speed bonus while riding), mat (its material, an
-## ItemData.JEWELS id), drop (material chance per kill), chaos (chaos jewels per
-## level of the step), chance (success chance of every step, craft and
-## upgrades alike), bonus (stat shares per level: hp / atk / def multiply the
-## stat, crit adds crit chance), what it is and the colour of its card in the menu.
+## What every mount shares. Move speed while riding:
+const SPEED := 0.75
+## The chance of its material, a kill where it drops.
+const DROP := 0.01
+## Chaos jewels of a step (with one material) and its success chance, craft and upgrades alike.
+const CHAOS := 1
+const CHANCE := 0.01
+## Stat shares per level: hp / atk / def multiply the stat, crit adds crit chance.
+const BONUS := {"hp": 0.10, "atk": 0.05, "def": 0.03, "crit": 0.03}
+
+## id -> name, mat (its material, an ItemData.JEWELS id), what it is and the colour of its
+## card in the menu; speed, drop, chaos, chance and bonus are the shared ones above.
 ## MountVisual builds each body.
 const MOUNTS := {
-	"thunder_wolf": {"name": "หมาป่าสายฟ้า", "speed": 0.30, "color": Color("5f7fd6"),
-		"mat": "wolf_fang", "drop": 0.01, "chaos": 5, "chance": 1.0, "bonus": {"hp": 0.01},
+	"thunder_wolf": {"name": "หมาป่าสายฟ้า", "color": Color("5f7fd6"), "mat": "wolf_fang",
+		"speed": SPEED, "drop": DROP, "chaos": CHAOS, "chance": CHANCE, "bonus": BONUS,
 		"desc": "หมาป่าขนฟูลายสายฟ้า วิ่งไวดุจสายลม"},
-	"glow_stag": {"name": "กวางเรืองแสง", "speed": 0.35, "color": Color("7fe7d8"),
-		"mat": "stag_antler", "drop": 0.0075, "chaos": 8, "chance": 0.75, "bonus": {"hp": 0.02, "def": 0.01},
-		"desc": "กวางขาวนวล เขาเรืองแสงสีฟ้าในยามค่ำคืน"},
-	"griffin": {"name": "กริฟฟิน", "speed": 0.40, "color": Color("e8b24a"),
-		"mat": "griffin_plume", "drop": 0.005, "chaos": 10, "chance": 0.50, "bonus": {"hp": 0.03, "atk": 0.01},
+	"glow_stag": {"name": "กวางเรืองแสง", "color": Color("7fe7d8"), "mat": "stag_antler",
+		"speed": SPEED, "drop": DROP, "chaos": CHAOS, "chance": CHANCE, "bonus": BONUS,
+		"desc": "กวางน้อยขาวนวล เขาเรืองแสงสีฟ้าในยามค่ำคืน"},
+	"griffin": {"name": "กริฟฟิน", "color": Color("e8b24a"), "mat": "griffin_plume",
+		"speed": SPEED, "drop": DROP, "chaos": CHAOS, "chance": CHANCE, "bonus": BONUS,
 		"desc": "ครึ่งพญาอินทรีครึ่งสิงโต กระพือปีกพาทะยาน"},
-	"fire_drake": {"name": "มังกรน้อยเพลิง", "speed": 0.50, "color": Color("ff6a3d"),
-		"mat": "drake_scale", "drop": 0.005, "chaos": 15, "chance": 0.30, "bonus": {"hp": 0.05, "atk": 0.02, "crit": 0.01},
+	"fire_drake": {"name": "มังกรน้อยเพลิง", "color": Color("ff6a3d"), "mat": "drake_scale",
+		"speed": SPEED, "drop": DROP, "chaos": CHAOS, "chance": CHANCE, "bonus": BONUS,
 		"desc": "มังกรน้อยขี้เล่น หางมีเปลวไฟลุกโชน"},
-	# เกาะลอยฟ้าเทพมังกร only: its egg (SkyIsleLoot.EGG) drops there alone (drop 0 here: not
-	# part of the every-field material roll, Zone.mount_mat_drops).
-	"sky_dragon": {"name": "มังกรฟ้าเทพ", "speed": 0.65, "color": Color("3fd6b4"),
-		"mat": "sky_dragon_egg", "drop": 0.0, "chaos": 20, "chance": 0.20, "bonus": {"hp": 0.08, "atk": 0.04, "def": 0.02, "crit": 0.02},
-		"desc": "มังกรฟ้าเกล็ดหยกแผงคอทอง เหินเมฆพาทะยาน (ไข่จากเกาะลอยฟ้าเทพมังกร)"},
-	"dark_steed": {"name": "ม้าทมิฬ", "speed": 0.75, "color": Color("c9a24a"),
-		"mat": "dark_steed_horn", "drop": 0.0, "chaos": 1, "chance": 0.01, "flat": true,
-		"bonus": {"hp": 0.1, "atk": 0.05, "def": 0.03, "crit": 0.03},
-		"desc": "ม้าศึกทมิฬเขาเกลียวทองดั่งยูนิคอน ลวดลายทองทั่วกาย ทรงพลังที่สุด (เขาจากยมโลก)"},
+	# Its egg (SkyIsleLoot.EGG) drops on เกาะลอยฟ้าเทพมังกร alone.
+	"sky_dragon": {"name": "มังกรฟ้าเทพ", "color": Color("3fd6b4"), "mat": "sky_dragon_egg",
+		"speed": SPEED, "drop": DROP, "chaos": CHAOS, "chance": CHANCE, "bonus": BONUS,
+		"desc": "มังกรฟ้าเกล็ดหยกแผงคอทอง เหินเมฆพาทะยาน"},
+	# Its horn drops in ยมโลก alone.
+	"dark_steed": {"name": "ม้าทมิฬ", "color": Color("c9a24a"), "mat": "dark_steed_horn",
+		"speed": SPEED, "drop": DROP, "chaos": CHAOS, "chance": CHANCE, "bonus": BONUS,
+		"desc": "ม้าศึกทมิฬเขาเกลียวทองดั่งยูนิคอน ลวดลายทองทั่วกาย ตาแดงดั่งไฟ"},
 }
 
-const DARK_STEED_DROP := 0.01
-## The mounts whose material every hunting field drops (Zone.mount_mat_drops), easiest
-## first: also what the AI world players craft (WorldGear) and chat about.
+## The day the mounts became equal, and what they took before it ("chaos" jewels and
+## materials times the level of the step): a mount made before keeps its level, the world
+## players' (WorldGear) as the players' own.
+const EVEN_UNIX := 1797944400
+const BEFORE := {
+	"thunder_wolf": {"drop": 0.01, "chaos": 5, "chance": 1.0},
+	"glow_stag": {"drop": 0.0075, "chaos": 8, "chance": 0.75},
+	"griffin": {"drop": 0.005, "chaos": 10, "chance": 0.50},
+	"fire_drake": {"drop": 0.005, "chaos": 15, "chance": 0.30},
+	"sky_dragon": {"drop": 0.005, "chaos": 20, "chance": 0.20},
+	"dark_steed": {"drop": 0.01, "chaos": 1, "chance": 0.01, "flat": true},
+}
+## The mounts whose material every hunting field drops (Zone.mount_mat_drops), in
+## the menu's order.
 const ORDER: Array[String] = ["thunder_wolf", "glow_stag", "griffin", "fire_drake"]
 
 const ALL: Array[String] = ["thunder_wolf", "glow_stag", "griffin", "fire_drake", "sky_dragon", "dark_steed"]
@@ -82,13 +102,28 @@ static func mount_of_mat(mat: String) -> String:
 	return ""
 
 
+## Where a mount's material drops, for the menu.
+static func drop_place(id: String) -> String:
+	match id:
+		"sky_dragon":
+			return SkyIsleData.TITLE
+		"dark_steed":
+			return UnderworldData.TITLE
+	return "ทุกแผนที่ล่า"
+
+
 ## What the step to `level` (1 = craft) takes: {mat: count, chaos: count}.
 static func cost(id: String, level: int) -> Dictionary:
 	if not exists(id) or level < 1 or level > MAX_LEVEL:
 		return {}
-	if bool(MOUNTS[id].get("flat", false)):
-		return {"mat": 1, "chaos": int(MOUNTS[id].chaos)}
-	return {"mat": level, "chaos": int(MOUNTS[id].chaos) * level}
+	return {"mat": 1, "chaos": CHAOS}
+
+
+## The same before EVEN_UNIX.
+static func cost_before(id: String, level: int) -> Dictionary:
+	var was: Dictionary = BEFORE[id]
+	var n := 1 if was.has("flat") else level
+	return {"mat": n, "chaos": int(was.chaos) * n}
 
 
 ## Success chance (0-1) of every craft / level-up step of a mount (0 for an unknown id).
