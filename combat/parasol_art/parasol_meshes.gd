@@ -240,8 +240,8 @@ static func _curtain() -> Mesh:
 
 static func _spiral() -> Mesh:
 	var points := []
-	for i in 49:
-		var t := float(i) / 48.0
+	for i in 73:
+		var t := float(i) / 72.0
 		var a := TAU * 2.0 * t
 		points.append(Vector3(sin(a), t * 0.86, cos(a)))
 	return strip(points, 0.14, Vector3.UP)

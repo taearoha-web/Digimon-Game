@@ -1,7 +1,7 @@
 extends Node3D
 ## จอมเวทย์ร่ม's skills cast for real by a Hero and seen from the game's own camera
 ## distance, in daylight: one row of frames per skill (wind-up, release, after).
-##   xvfb-run godot --rendering-driver opengl3 --path . res://tests/tools/parasol_shots.tscn -- OUT_DIR [id,id|basic|mesh|all] [t,t,...] [q0|q1|q2] [cN camera distance] [pN pitch] [yN camera turn, radians]
+##   xvfb-run godot --rendering-driver opengl3 --path . res://tests/tools/parasol_shots.tscn -- OUT_DIR [id,id|basic|mesh|all] [t,t,...] [q0|q1|q2] [cN camera distance] [pN pitch] [yN camera turn, radians] [kCLASS another class, to compare draws]
 ## Times are seconds from the button press; negative ones count back from the release.
 const TestHero := preload("res://tests/integration/test_hero.gd")
 const TILE := Vector2i(640, 360)
@@ -10,6 +10,7 @@ var title: Label
 var dist := 8.0
 var pitch := -25.0
 var turn := 0.42
+var cls := &"parasol"
 
 
 func _ready() -> void:
@@ -25,6 +26,7 @@ func _ready() -> void:
 		if a.begins_with("q"): GameSettings.quality = int(a.substr(1))
 		elif a.begins_with("c"): dist = float(a.substr(1))
 		elif a.begins_with("y"): turn = float(a.substr(1))
+		elif a.begins_with("k"): cls = StringName(a.substr(1))
 		elif a.begins_with("p"): pitch = -float(a.substr(1))
 		else:
 			for t in a.split(","): times.append(float(t))
@@ -44,7 +46,7 @@ func _ready() -> void:
 	if pick == "mesh":
 		await _meshes(out_dir)
 	else:
-		for skill in ClassData.pool(&"parasol"):
+		for skill in ClassData.pool(cls):
 			if String(skill.shape) != "beam" and (pick == "all" and not skill.has("star") or String(skill.id) in pick.split(",")):
 				await _strip(out_dir, skill, times)
 		if pick == "all" or "basic" in pick.split(","):
@@ -79,7 +81,7 @@ func _meshes(out_dir: String) -> void:
 
 
 func _profile() -> void:
-	Game.new_profile(&"parasol", "Star QA")
+	Game.new_profile(cls, "Star QA")
 	Game.profile.level = 100
 	Game.profile.adv = JobData.ASCEND_ADV
 	Game.profile.look = {"gender": 1}
@@ -123,11 +125,13 @@ func _strip(out_dir: String, skill: Dictionary, times: Array) -> void:
 	var clock := 0.0
 	var step := 1.0 / 30.0
 	Engine.max_fps = 0
+	var draws := []
 	for t in marks:
 		while clock < float(t):
 			await get_tree().process_frame
 			clock += get_process_delta_time()
 		await RenderingServer.frame_post_draw
+		draws.append(int(RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_DRAW_CALLS_IN_FRAME)))
 		var img := get_viewport().get_texture().get_image()
 		img.convert(Image.FORMAT_RGBA8)
 		img.resize(TILE.x, TILE.y, Image.INTERPOLATE_LANCZOS)
@@ -136,6 +140,6 @@ func _strip(out_dir: String, skill: Dictionary, times: Array) -> void:
 	for i in frames.size():
 		sheet.blit_rect(frames[i], Rect2i(Vector2i.ZERO, TILE), Vector2i(i * TILE.x, 0))
 	sheet.save_png("%s/%s.png" % [out_dir, "basic" if skill.is_empty() else String(skill.id)])
-	print("STRIP ", title.text, " draws ", RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_DRAW_CALLS_IN_FRAME))
+	print("STRIP ", title.text, " draws ", draws)
 	field.queue_free(); await field.tree_exited
 	await get_tree().create_timer(0.1).timeout
