@@ -222,8 +222,9 @@ static func _pauldron(b: Dictionary, q: Dictionary, side: float) -> void:
 	# Petals of silver laid like a wing's coverts, then the moon standing on them.
 	var plates := 2 if g < 6 else 3
 	for k in plates:
-		Tailor.plate(b, top + Vector3(side * 0.004 * (3 - k), -0.012 + 0.012 * k, 0), out, Vector3(0.068 - 0.005 * k, 0.05, 0.064 - 0.005 * k) * grow, 104.0 - 8.0 * k, 88.0, lerpf(-16.0, 26.0, float(k) / plates), [q.pale, q.main] if k > 0 else [q.deep, q.deep], q.metal, 20.0, 0.03, 0.2, 0.14, false, 8, 3)
-	var crest := top + Vector3(side * 0.028 * grow, 0.058 * grow, 0.004)
+		# Each one laps over the one below it.
+		Tailor.plate(b, top + Vector3(0, -0.004, 0), out, Vector3(0.064 + 0.0045 * k, 0.05 + 0.0035 * k, 0.06 + 0.0045 * k) * grow, 104.0, 88.0, lerpf(-16.0, 26.0, float(k) / plates), [q.pale, q.main] if k > 0 else [q.deep, q.deep], q.metal, 20.0, 0.03, 0.2, 0.1, false, 8, 3)
+	var crest := top + Vector3(side * 0.028 * grow, 0.064 * grow, 0.004)
 	var face := Basis(Vector3.UP, side * 0.5) * Basis(Vector3.BACK, -side * 0.42)
 	var size := 0.036 + 0.0032 * g
 	Weaver.moon(b, crest + face * Vector3(0, size * 0.5, 0), face, size, 0.36, q.metal, false, 100.0, 0.17, q.edge, 14)
