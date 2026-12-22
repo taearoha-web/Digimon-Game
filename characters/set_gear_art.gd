@@ -171,6 +171,8 @@ static func build_icon_node(look: String) -> Node3D:
 		root.rotation_degrees = Vector3(-12, -32, 0)
 	else:
 		root.add_child(armor_piece(kind, cls, 1.0, sky))
+		if cls == "parasol" and kind == "ring":
+			root.rotation_degrees = Vector3(-28, 42, 0)  # the band beside its broad parasol
 	root.scale = Vector3.ONE * 5.0
 	return root
 

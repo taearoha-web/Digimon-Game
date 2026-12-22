@@ -15,7 +15,7 @@ const FAMILIES := ["lv100", "star", "dragon", "heaven"]
 
 const CHATUR := {
 	"warrior": 7.0, "archer": 9.0, "mage": 12.0, "priest": 5.0, "summoner": 9.0, "lancer": 8.0,
-	"defender": 8.0, "assassin": 10.0, "bard": 4.0, "gunslinger": 3.0, "lunar": 14.0, "mechanic": 9.0, "parasol": 9.0,
+	"defender": 8.0, "assassin": 10.0, "bard": 4.0, "gunslinger": 3.0, "lunar": 14.0, "mechanic": 9.0, "parasol": 13.0,
 }
 
 
