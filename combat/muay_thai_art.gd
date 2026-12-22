@@ -610,7 +610,7 @@ func _compose(id: String, skill: Dictionary, reach: float, r: float, d: float) -
 		"jab_cross":
 			# One-two: a jab and a cross snap in from the hands, a กนก burst on each.
 			_fist_blow(FIST, HAND + Vector3(-0.3, 0.15, 0), th + Vector3(0.6, 0.35, 0) + near(0.8), d, 0.06, 0.8, 0.24)
-			_fist_blow(FIST, HAND + Vector3(0.15, 0.1, 0), th + Vector3(-0.1, -0.15, 0) + near(0.95), d + 0.09, 0.06, 0.88, 0.28, TIER_MID)
+			_fist_blow(FIST, HAND + Vector3(0.15, 0.1, 0), th + Vector3(-0.1, -0.15, 0) + near(0.95), d + 0.09, 0.06, 0.88, 0.28)
 			_figure("fan", target + Vector3(0, 0.55, 0) + _away * 0.8, 1.2, d + 0.02, 0.5)
 			_impact(c, th + Vector3(0, 0.15, -0.25), 0.75, d + 0.05, 1)
 			_sparks(c, th - Vector3(0, 0, 0.3), 3, d + 0.05)
