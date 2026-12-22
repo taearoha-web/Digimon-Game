@@ -291,10 +291,10 @@ static func _thunder(b: Dictionary, p: Dictionary, t: Array) -> void:
 	_arm(b, p, "lancer", elbow, wrist, 0.036)
 	for k in 8:
 		var f := k / 7.0
-		_lance(b, p, t, hand.lerp(wrist, f) + Vector3(0, 0, 0.012 * k), lerpf(-0.1, 1.3, f), lerpf(2.05, 1.35, f), 0.19, (t[0] as Color).lerp(t[1], 0.45 * (k % 2)))
+		_lance(b, p, t, hand.lerp(wrist, f) + Vector3(0, 0, 0.012 * k), lerpf(-0.1, 1.3, f), lerpf(2.05, 1.35, f), 0.225, (t[0] as Color).lerp(t[1], 0.45 * (k % 2)))
 	for k in 6:
 		var f := k / 5.0
-		_lance(b, p, t, wrist.lerp(elbow, f * 0.9) + Vector3(0, 0, 0.1 + 0.01 * k), lerpf(1.5, 2.35, f), lerpf(1.2, 0.75, f), 0.17, (t[1] as Color).lerp(t[0], 0.3 * (k % 2)))
+		_lance(b, p, t, wrist.lerp(elbow, f * 0.9) + Vector3(0, 0, 0.1 + 0.01 * k), lerpf(1.5, 2.35, f), lerpf(1.2, 0.75, f), 0.205, (t[1] as Color).lerp(t[0], 0.3 * (k % 2)))
 	# Thunderbolts between the lances.
 	for k in 3:
 		var a := lerpf(0.3, 1.6, k / 2.0)
