@@ -403,9 +403,9 @@ static func art_heavenly_canopy(parent: Node3D, _skill: Dictionary, _center: Vec
 	var root := _world(parent, origin, 2.9, "Chatr")
 	if not root:
 		return
-	root.add(Meshes.get_mesh("chatr"), Meshes.PAPER, CRYSTAL.merged({"glow": 0.35}), Vector3.UP * 2.3, Vector3.ONE * 0.92, Vector3.ZERO, 0.0, 2.6,
+	root.add(Meshes.get_mesh("chatr"), Meshes.PAPER, CRYSTAL.merged({"glow": 0.06}), Vector3.UP * 2.25, Vector3.ONE * 0.78, Vector3.ZERO, 0.0, 2.6,
 		{"fin": 0.05, "fout": 0.5, "spin": Vector3(0, 0.7, 0), "bob": 0.05, "curves": {"open": [0.0, 0.0, 0.75, 1.0]}})
-	root.add(K.mesh("quad"), K.GLOW, GOLD.merged({"mode": 2, "p1": 18.0, "p2": 0.45, "gain": 0.3}), _sky(root, 3.3, 0.9), Vector3.ONE * 2.8, Vector3(-0.3, 0, 0), 0.15, 2.3, {"yaw_cam": true, "grow": 0.5, "from": 0.3, "fin": 0.1, "fout": 0.5, "priority": -1})
+	root.add(K.mesh("quad"), K.GLOW, GOLD.merged({"mode": 2, "p1": 18.0, "p2": 0.55, "gain": 0.13}), _sky(root, 3.1, 0.9), Vector3.ONE * 2.6, Vector3(-0.3, 0, 0), 0.15, 2.3, {"yaw_cam": true, "grow": 0.5, "from": 0.3, "fin": 0.1, "fout": 0.5, "priority": -1})
 	root.add(K.mesh("column"), Meshes.SILK, {"mode": 6, "p1": 0.45, "gain": 0.75, "panels": 9.0}, Vector3.ZERO, Vector3(1.25, 3.0, 1.25), Vector3.ZERO, 0.35, 2.0, {"fin": 0.2, "fout": 0.5, "spin": Vector3(0, 0.6, 0)})
 	_print(root, Vector3.ZERO, 2.5, Color("ffc24a"), Color("ff9ab8"), 0.0, 2.6, 0.35, 0.6)
 	var fx := Fx.new(root)
@@ -479,7 +479,7 @@ static func art_hundred_blossom_vortex(parent: Node3D, skill: Dictionary, _cente
 	var root := _world(parent, origin, 2.5, "Vortex")
 	if not root:
 		return
-	_print(root, Vector3.ZERO, r, Color("9a6cff"), Color("ff9ab8"), 0.0, 1.9, 0.28, 0.7, 0.9, 1.4)
+	_print(root, Vector3.ZERO, r, Color("8a50ff"), Color("ff70b0"), 0.0, 1.9, 0.28, 0.3, 0.9, 1.4)
 	_umbrella(root, Vector3.UP * 2.35, 1.5, LILAC_PAPER, Vector3.ZERO, 21.0, 0.0, 1.7, {"travel": Vector3.UP * 1.7, "tw": Vector2(0.0, 0.9), "ease": 2, "to": Vector3.ONE * 1.3, "fin": 0.01, "fout": 0.3})
 	for k in 3:
 		_spiral(root, Vector3.UP * 0.1, 2.2 + 0.9 * float(k), 4.4, TAU * float(k) / 3.0, 0.04 * float(k), 0.55, 0.65, {"gain": 0.95}, {"spin": Vector3(0, 4.2, 0)})
@@ -532,7 +532,7 @@ static func _fly_chain(parent: Node3D, skill: Dictionary, points: Array) -> void
 				(red if i % 2 == 0 else blue).append(foes[i])
 			if blue.is_empty():
 				blue = red.duplicate()
-			_flock(parent, home, [_journey(home, red, 0.9, 0.0), _journey(home, blue, -0.9, 0.03)], 1.0, [1.0, 6.0], "Twin")
+			_flock(parent, home, [_journey(home, red, 0.9, 0.0), _journey(home, blue, -0.9, 0.03)], 1.25, [1.0, 6.0], "Twin")
 		"nine_parasols":
 			var paths := []
 			var hues := []
@@ -541,9 +541,9 @@ static func _fly_chain(parent: Node3D, skill: Dictionary, points: Array) -> void
 				var out := foes[k % foes.size()] as Vector3
 				paths.append(_journey(home + _fan_spot(home, foes[0], k, count), [out], 0.8 * (float(k % 2) * 2.0 - 1.0), 0.02 * float(k) + (0.1 if k >= foes.size() else 0.0), home))
 				hues.append(float(k + 1) if count == 9 else float(k * 2 + 1))
-			_flock(parent, home, paths, 0.8, hues, "Nine")
+			_flock(parent, home, paths, 1.0, hues, "Nine")
 		_:
-			_flock(parent, home, [_journey(home, foes, 0.7, 0.0)], 1.12, [1.0], "Flying")
+			_flock(parent, home, [_journey(home, foes, 0.7, 0.0)], 1.45, [1.0], "Flying")
 
 
 ## One umbrella's journey: {t: times, p: places, hits: how many of them are foes}.
@@ -605,13 +605,14 @@ static func _flock(parent: Node3D, home: Vector3, journeys: Array, size: float, 
 	var node := root.swarm(Meshes.get_mesh("parasol" if journeys.size() < 3 else "parasol_lite"), Meshes.PAPER, {"glow": 0.35, "rim": 0.8}, xforms, customs, 0.0, total + 0.02, {"fin": 0.02, "fout": 0.06})
 	if node:
 		var multi := node.multimesh
+		var lean := Vector3.UP + root.toward_camera() * 0.75
 		var move := func(t: float) -> void:
 			for i in journeys.size():
 				var at := _place(journeys[i], t)
 				var ahead := _place(journeys[i], t + 0.03) - at
-				var up := (Vector3.UP + ahead.normalized() * 0.55).normalized() if ahead.length_squared() > 0.0001 else Vector3.UP
+				var up := (lean + ahead.normalized() * 0.4).normalized() if ahead.length_squared() > 0.0001 else lean.normalized()
 				var x := up.cross(Vector3.FORWARD if absf(up.z) < 0.9 else Vector3.RIGHT).normalized()
-				var gone := clampf((t - float(journeys[i].end)) / 0.08, 0.0, 1.0)
+				var gone := clampf((t - float(journeys[i].end)) / 0.14 + 0.85, 0.0, 1.0)
 				multi.set_instance_transform(i, Transform3D(Basis(x, up, x.cross(up)).scaled(Vector3.ONE * size * maxf(1.0 - gone, 0.001)), at - home))
 		root.create_tween().tween_method(move, 0.0, total, total)
 	var st := SurfaceTool.new()
@@ -621,7 +622,7 @@ static func _flock(parent: Node3D, home: Vector3, journeys: Array, size: float, 
 		var points := []
 		for s in 25 if journeys.size() > 2 else 41:
 			points.append(_place(journeys[i], total * float(s) / (24.0 if journeys.size() > 2 else 40.0)) - home)
-		Meshes.add_strip(st, points, size * 0.5, Vector3.ZERO, PAINT[clampi(int(hues[i]) - 1, 0, 8)], _eye(root))
+		Meshes.add_strip(st, points, size * 0.42, Vector3.ZERO, PAINT[clampi(int(hues[i]) - 1, 0, 8)], _eye(root))
 	var life := total + 0.4
 	root.add(st.commit(), Meshes.SILK, {"mode": 0, "prism": 0.0, "c_a": Color.WHITE, "c_b": Color.WHITE, "p1": total / life, "life": life, "gain": 0.8}, Vector3.ZERO, Vector3.ONE, Vector3.ZERO, 0.0, life, {"fin": 0.01, "fout": 0.08})
 	var cam := root.toward_camera()
@@ -699,10 +700,10 @@ static func _throw_up(parent: Node3D, origin: Vector3, aim: Vector3, time: float
 
 static func windup_petal_rain(parent: Node3D, skill: Dictionary, origin: Vector3, aim: Vector3, time: float) -> void:
 	var r := float(skill.get("radius", 5.0))
-	var root := _throw_up(parent, origin, aim, time, 1.1, 4.3, 1.7, PINK_PAPER, "RainUp")
+	var root := _throw_up(parent, origin, aim, time, 1.1, 3.95, 1.8, PINK_PAPER, "RainUp")
 	if not root:
 		return
-	_print(root, Vector3.ZERO, r, Color("ff7aa0"), Color("ffc4d6"), time * 0.4, time * 0.6 + 0.9, time * 0.5, 0.0, 0.8)
+	_print(root, Vector3.ZERO, r, Color("ff5a88"), Color("ff9cba"), time * 0.4, time * 0.6 + 0.9, time * 0.5, 0.0, 0.8)
 	var fx := Fx.new(root)
 	fx.petal_rain(Vector3.ZERO, r * 0.95, 30, Fx.PINK, maxf(time - 0.42, 0.0), 0.3, 4.4, 0.4, 0.8, 0.48)
 	fx.flush()
@@ -728,7 +729,7 @@ static func windup_star_petal_rain(parent: Node3D, skill: Dictionary, origin: Ve
 	var root := _throw_up(parent, origin, aim, time, 1.3, 4.25, 2.6, LILAC_PAPER, "StarRainUp")
 	if not root:
 		return
-	_print(root, Vector3.ZERO, r, Color("9a6cff"), Color("ff9ab8"), time * 0.35, time * 0.65 + 1.1, time * 0.5, 0.35, 0.85)
+	_print(root, Vector3.ZERO, r, Color("7a40f0"), Color("b070ff"), time * 0.35, time * 0.65 + 1.1, time * 0.5, 0.12, 0.95)
 	_glow(root, _sky(root, 4.0, 1.2), 3.8, GOLD, time * 0.6, time * 0.4 + 1.0, 0.4, {"grow": 0.3, "from": 0.3})
 	var fx := Fx.new(root)
 	fx.petal_rain(Vector3.ZERO, r * 0.95, 30, Fx.VIOLET, maxf(time - 0.42, 0.0), 0.3, 5.0, 0.4, 0.8, 0.36)
@@ -864,9 +865,9 @@ static func windup_blossom_heaven(parent: Node3D, skill: Dictionary, origin: Vec
 	# from under it, unfolding over the wind-up and turning slowly.
 	var cam := root.toward_camera()
 	var axis := (-cam * 0.86 + Vector3.UP * 0.5).normalized()
-	_umbrella(root, -cam * (r * 1.0) + Vector3.UP * r * 0.42, r * 1.85, {"canopy_a": Color("ff86a8"), "canopy_b": Color("f0485a"), "flower": Color("fffafc"), "rim_light": Color("ffe8b0")}, _along(axis), 0.28, 0.0, time + 1.85,
+	_umbrella(root, -cam * (r * 1.0) + Vector3.UP * r * 0.34, r * 2.2, {"canopy_a": Color("ff86a8"), "canopy_b": Color("f0485a"), "flower": Color("fffafc"), "rim_light": Color("ffe8b0")}, _along(axis), 0.28, 0.0, time + 1.85,
 		{"fin": 0.12, "fout": 0.7, "grow": time * 0.9, "from": 0.5, "priority": -2, "curves": {"open": [0.0, 0.05, time * 0.85, 1.05, time, 1.0], "alpha": [0.0, 0.5, time, 0.86], "glow": [0.0, 0.2, time * 0.9, 0.3, time, 1.0, time + 0.5, 0.45]}}, {}, "canopy")
-	_print(root, Vector3.ZERO, r, Color("ff86a8"), Color("ffd878"), time * 0.15, time * 0.85 + 1.6, time * 0.75, 0.75, 0.95, 0.28)
+	_print(root, Vector3.ZERO, r, Color("ff5a90"), Color("ff86b4"), time * 0.15, time * 0.85 + 1.6, time * 0.75, 0.22, 0.95, 0.28)
 	var fx := Fx.new(root)
 	fx.petal_rain(Vector3.ZERO, r * 0.95, 36, Fx.HUES, time * 0.35, time * 0.5, 7.0, 0.5, 0.8, 0.38)
 	fx.flush()

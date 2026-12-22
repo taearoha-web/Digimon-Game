@@ -226,7 +226,7 @@ RECIPES = {
     # Star skills.
     "petal_blizzard": ("par_pink", FLAKE + petals([(-52, -46, .8, 40), (52, -44, .85, 130), (-60, 34, .8, 110), (58, 40, .8, 20), (0, 76, .65, 90), (0, -80, .6, 80)], ("#ffffff", "#ffb8cc")) + flower(0, 0, 25, "#ff9ab8", turn=0, width=2.5)),
     "thousand_petal_lance": ("par_red", group("".join(petal((-1) ** k * (4 + 1.7 * k), -42 + 13.5 * k, .74, (-1) ** k * 26, ("#ff6a86", "#ffc2d2", "#f0384e")[k % 3]) for k in range(10)) + flat("M0 -108 L17 -62 L0 -40 L-17 -62Z", "#ffe08a", 3.5) + path("M0 -100 L0 -46", "none", "#ffffff", 4), rotate=45) + star(-54, -44, 14) + star(52, 50, 12)),
-    "jade_canopy": ("par_jade", ring(1.08, 4) + umbrella(0, 6, 1.08, 0, JADE, "#fff6c8", handle=False) + path("M0 20 L0 78", "none", INK, 11) + path("M0 20 L0 78", "none", "#ffd878", 6) + "".join(path(f"M{x} 24 L{x} 40", "none", "#ffd878", 3) + ellipse(x, 47, 7, 8, "#8af0c0", width=2.5) for x in (-75, -45, 45, 75)) + o("shield", 0, 56, .4)),
+    "jade_canopy": ("par_jade", ring(1.08, 0) + chatr(0, -14, 1.0, 5, ("#8af0c0", "#2fb884"), wide=62) + o("shield", 0, 60, .46)),
     "sky_of_umbrellas": ("par_violet", umbrella(-48, -46, .5, -10, RED) + umbrella(48, -50, .5, 10, GOLD, "#ffffff") + umbrella(-64, 26, .42, -8, SKY) + umbrella(64, 24, .42, 8, JADE, "#ffffff") + umbrella(0, 14, .84, 0, VIOLET, "#fff0b0") + star(0, -72, 14)),
 }
 
