@@ -84,7 +84,7 @@ func _profile(level := 100, adv := JobData.ASCEND_ADV, stars := 500) -> void:
 # ---------------------------------------------------------------------------
 
 func _registration() -> void:
-	check(ClassData.IDS.has(GS) and ClassData.IDS.size() == 12 and ClassData.IDS.back() == GS, "twelve playable classes, the gunslinger the twelfth")
+	check(ClassData.IDS.has(GS) and ClassData.IDS.size() == 15 and ClassData.IDS[11] == GS, "fifteen playable classes, the gunslinger the twelfth")
 	var data := ClassData.get_class_data(GS)
 	check(String(data.name) == "นักแม่นปืน" and String(data.title) == "มือปืนมนตรา", "its Thai name and title")
 	check(String(data.main) == "int" and String(data.sub) == "dex" and String(data.weapon_kind) == "pistol", "INT main, DEX second, twin pistols")

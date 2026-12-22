@@ -49,7 +49,7 @@ func _ready() -> void:
 # ---------------------------------------------------------------------------
 
 func _data() -> void:
-	check(ClassData.IDS.has(MT) and ClassData.IDS.size() == 12, "twelve playable classes, the Muay Thai fighter among them")
+	check(ClassData.IDS.has(MT) and ClassData.IDS.size() == 15, "fifteen playable classes, the Muay Thai fighter among them")
 	var data := ClassData.get_class_data(MT)
 	check(String(data.name) == "นักมวยประเจียด" and String(data.short) == "นักมวย", "its Thai name and short label")
 	check(String(data.main) == "str" and String(data.sub) == "vit" and String(data.weapon_kind) == "wraps", "STR main, VIT second, hand wraps")

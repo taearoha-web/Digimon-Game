@@ -79,7 +79,7 @@ func _counts(cost: Dictionary) -> Array:
 
 
 func _items() -> void:
-	check(Star350Gear.SLOTS == GearUpgrade.SLOTS and Star350Gear.catalogue().size() == 72, "six pieces (the ladder's slots) for each of the twelve classes")
+	check(Star350Gear.SLOTS == GearUpgrade.SLOTS and Star350Gear.catalogue().size() == 90, "six pieces (the ladder's slots) for each of the fifteen classes")
 	var names := {}
 	for cls in StarGearData.CLASSES:
 		check(Star350Gear.set_label(cls).begins_with("ชุดมังกรฟ้า"), "%s: the set is ชุดมังกรฟ้า... (%s)" % [cls, Star350Gear.set_label(cls)])

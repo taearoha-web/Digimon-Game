@@ -102,7 +102,7 @@ func _bag_count(id: String) -> int:
 # --- Books ---------------------------------------------------------------------------
 
 func _basics() -> void:
-	check(ClassData.IDS.size() == 12, "twelve classes (%d)" % ClassData.IDS.size())
+	check(ClassData.IDS.size() == 15, "fifteen classes (%d)" % ClassData.IDS.size())
 	for cls in ClassData.IDS:
 		var stages := SkillBook.stages(cls)
 		check(ClassData.has_lines(cls) and stages.size() >= 10, "%s has its book stages (%d)" % [cls, stages.size()])
