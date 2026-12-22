@@ -21,7 +21,12 @@ extends RefCounted
 const LEGACY: StringName = &"vagabond"
 ## The class used when a stored one is missing or unknown.
 const DEFAULT: StringName = &"warrior"
+## The skill bar (Game.loadout): SLOTS slots for attacks, summons, songs and the Priest's
+## heals, then BUFF_SLOTS for buff skills (in_buff_slot), BAR in all. An index into the bar
+## is what Hero.use_skill takes.
 const SLOTS := 8
+const BUFF_SLOTS := 3
+const BAR := SLOTS + BUFF_SLOTS
 
 const IDS: Array[StringName] = [&"warrior", &"archer", &"mage", &"priest", &"summoner", &"lancer", &"defender", &"assassin", &"darklord", &"bard", &"muaythai", &"gunslinger", &"lunar", &"mechanic"]
 
@@ -544,8 +549,8 @@ static func migrate_ranks(cls: StringName, skills: Dictionary) -> int:
 ## stay, other ids and repeats are emptied (default_loadout then fills the gaps).
 static func migrate_bar(cls: StringName, bar: Array) -> Array:
 	var out: Array = []
-	for i in SLOTS:
-		var id := line_of(cls, String(bar[i])) if i < bar.size() else ""
+	for i in mini(bar.size(), BAR):
+		var id := line_of(cls, String(bar[i]))
 		var ok := id != "" and not out.has(id) and (is_line(cls, id) or find_skill(cls, id).has("star"))
 		out.append(id if ok else "")
 	return out
@@ -613,6 +618,27 @@ static func is_buff_skill(skill: Dictionary) -> bool:
 	return fx is Dictionary and (fx as Dictionary).get("buff") is Dictionary and not bool((fx as Dictionary).buff.get("song", false))
 
 
+## Whether a skill goes in the bar's buff slots (marked in _build_pools), the same for every
+## stage of a line: what its last stage is. Songs, summons and the Priest's heals that also
+## buff go with the attacks.
+static func in_buff_slot(skill: Dictionary) -> bool:
+	return bool(skill.get("buff_slot", false))
+
+
+## Whether bar slot [param index] is one of the buff slots.
+static func is_buff_index(index: int) -> bool:
+	return index >= SLOTS and index < BAR
+
+
+## The name of a bar slot on the screens: 1-8, B1-B3.
+static func slot_name(index: int) -> String:
+	return "B%d" % (index - SLOTS + 1) if is_buff_index(index) else str(index + 1)
+
+
+static func _buffs_by_itself(cls: StringName, skill: Dictionary) -> bool:
+	return is_buff_skill(skill) and String(skill.get("shape", "")) != "summon" and not (AI_ALL_HEALS.has(cls) and _heals_and_buffs(skill))
+
+
 ## AI healers that keep every heal-that-buffs (beyond the three buff picks), and how much
 ## their heals give: an AI Priest casts all its heals but each one at half strength, so a
 ## guild with healers stays beatable.
@@ -660,23 +686,21 @@ static func ai_buff_kit(class_id: StringName, level: int, who: String) -> Array:
 	var open: Array = []
 	# A converted class: the current stage of each line, kept by line id (evolving
 	# keeps the pick).
-	var stage_of := {}
+	# Heals that buff without taking a buff slot (the Priest's; the Summoner's Regrowth, a
+	# summon later): brought on top, among the 8 other skills (ai_bar).
+	var heals: Array = []
 	for skill in kit(class_id, level, 1 + JobData.adv_for_level(level)):
-		if is_buff_skill(skill) and int(skill.level) <= level and not skill.has("star"):
+		if int(skill.level) > level or skill.has("star"):
+			continue
+		if in_buff_slot(skill):
 			open.append(rank_id(skill))
-			stage_of[rank_id(skill)] = skill
+		elif is_buff_skill(skill):
+			heals.append(rank_id(skill))
 	var kit: Array = []
 	var signature := String(SIGNATURE_BUFFS.get(class_id, ""))
 	if signature != "" and open.has(signature):
 		kit.append(signature)
 		open.erase(signature)
-	# An AI healer keeps every heal that also buffs, on top of its three buff picks.
-	var heals: Array = []
-	if AI_ALL_HEALS.has(class_id):
-		for id in open.duplicate():
-			if _heals_and_buffs(stage_of[id]):
-				heals.append(id)
-				open.erase(id)
 	var seed := absi(hash(who))
 	while kit.size() < AI_BUFF_SKILLS and not open.is_empty():
 		var at := seed % open.size()
@@ -688,7 +712,44 @@ static func ai_buff_kit(class_id: StringName, level: int, who: String) -> Array:
 
 ## Whether an AI player with buff kit [param kit] may cast [param skill].
 static func ai_allows(skill: Dictionary, kit: Array) -> bool:
-	return not is_buff_skill(skill) or kit.has(rank_id(skill))
+	return not (is_buff_skill(skill) or in_buff_slot(skill)) or kit.has(rank_id(skill))
+
+
+## The bar of an AI player, under the hero's limit: of the skills it may cast
+## ([param skills], its buff kit already applied), every buff and at most SLOTS others:
+## Summon, its heals and songs first, then the ones that strike hardest per cast (ai_worth).
+static func ai_bar(skills: Array) -> Array:
+	var others := skills.filter(func(s): return not in_buff_slot(s))
+	if others.size() <= SLOTS:
+		return skills
+	var worth := {}
+	for skill in others:
+		worth[String(skill.id)] = ai_worth(skill)
+	others.sort_custom(func(a, b):
+		var wa: float = worth[String(a.id)]
+		var wb: float = worth[String(b.id)]
+		return wa > wb if wa != wb else String(a.id) < String(b.id))
+	var keep := {}
+	for skill in others.slice(0, SLOTS):
+		keep[String(skill.id)] = true
+	return skills.filter(func(s): return in_buff_slot(s) or keep.has(String(s.id)))
+
+
+static func ai_worth(skill: Dictionary) -> float:
+	var fx: Dictionary = skill.get("fx", {})
+	if fx.has("recall"):
+		return 10000.0
+	var mult := float(skill.get("mult", 0.0))
+	match String(skill.shape):
+		"self":
+			return 5000.0
+		"summon":
+			return mult * 1.5
+		"burst", "blast":
+			mult /= AREA_SHARE
+		"fan", "chain":
+			mult *= (1.0 + 0.2 * float(int(skill.get("hits", 1)) - 1)) / AREA_SHARE
+	return mult * (1.15 if fx.has("stun") else 1.0)
 
 
 static func find_skill(class_id: StringName, skill_id: String) -> Dictionary:
@@ -726,30 +787,68 @@ static func tier_of(class_id: StringName, adv: int) -> int:
 	return 1 + clampi(adv, 0, 4)
 
 
-## The first unlocked skills fill the empty bar slots (a converted class: its lines).
-static func default_loadout(class_id: StringName, level: int, current: Array = [], tier := 3, stars := 0) -> Array:
-	var out: Array = []
-	for i in SLOTS:
-		out.append(String(current[i]) if i < current.size() else "")
+## The bar (BAR ids, "" empty) from [param current]: skills that no longer belong or are
+## not unlocked leave it, a skill in the wrong kind of slot (an old bar of 8 held buffs too)
+## moves to the first empty one of its kind, the class's signature buff first, and the first
+## unlocked skills fill what is left (a converted class: its lines). A skill that finds no
+## room, more than three buffs, joins [param off]; the ids in [param off] (taken off by the
+## player) are never put back.
+static func default_loadout(class_id: StringName, level: int, current: Array = [], tier := 3, stars := 0, off: Array = []) -> Array:
 	var pool_skills := pool(class_id)
+	var bar: Array = current.slice(0, BAR).map(func(id): return String(id))
 	# A converted class: the bar holds line ids (a stage id becomes its line's) and the
 	# star skills; its 8 lines fill the gaps in order.
 	if has_lines(class_id):
-		out = migrate_bar(class_id, out)
+		bar = migrate_bar(class_id, bar)
 		pool_skills = kit(class_id, 1, 1).filter(func(s): return int(s.get("stage", 0)) == 0)
-	# Drop ids that no longer belong to this class or are not unlocked.
-	for i in SLOTS:
-		var skill := find_skill(class_id, out[i])
-		if skill.is_empty() or int(skill.level) > level or skill_tier(skill) > tier or int(skill.get("star", 0)) > stars or out.find(out[i]) != i:
-			out[i] = ""
-	for skill in pool_skills:
-		if int(skill.level) > level or skill_tier(skill) > tier or int(skill.get("star", 0)) > stars or out.has(skill.id):
+	var out: Array = []
+	for i in BAR:
+		out.append("")
+	var move: Array = []
+	for i in bar.size():
+		var skill := find_skill(class_id, bar[i])
+		if skill.is_empty() or int(skill.level) > level or skill_tier(skill) > tier or int(skill.get("star", 0)) > stars or bar.find(bar[i]) != i:
 			continue
-		var empty := out.find("")
-		if empty < 0:
-			break
-		out[empty] = skill.id
+		if in_buff_slot(skill) == is_buff_index(i):
+			out[i] = bar[i]
+		elif is_signature(skill):
+			move.push_front(skill)
+		else:
+			move.append(skill)
+	for skill in move:
+		var slot := empty_slot(out, skill)
+		if slot >= 0:
+			out[slot] = skill.id
+		elif not off.has(skill.id):
+			off.append(skill.id)
+	for skill in pool_skills:
+		if int(skill.level) > level or skill_tier(skill) > tier or int(skill.get("star", 0)) > stars or out.has(skill.id) or off.has(skill.id):
+			continue
+		var slot := empty_slot(out, skill)
+		if slot >= 0:
+			out[slot] = skill.id
 	return out
+
+
+## A bar holding just [param ids], each in the first empty slot of its kind.
+static func bar_of(class_id: StringName, ids: Array) -> Array:
+	var out: Array = []
+	for i in BAR:
+		out.append("")
+	for id in ids:
+		var skill := find_skill(class_id, String(id))
+		var slot := -1 if skill.is_empty() else empty_slot(out, skill)
+		if slot >= 0:
+			out[slot] = String(id)
+	return out
+
+
+## The first empty slot of [param bar] that takes [param skill], -1 for none.
+static func empty_slot(bar: Array, skill: Dictionary) -> int:
+	for i in (range(SLOTS, BAR) if in_buff_slot(skill) else range(SLOTS)):
+		if i < bar.size() and String(bar[i]) == "":
+			return i
+	return -1
 
 
 # --- skill table -----------------------------------------------------------
@@ -878,6 +977,17 @@ static func _build_pools() -> void:
 		for skill in _pools[cls]:
 			if cd_capped(skill) and float(skill.get("cd", 0.0)) > SKILL_CD_MAX:
 				skill["cd"] = SKILL_CD_MAX
+	# The bar's buff slots (in_buff_slot): a line by its last stage, a star skill by itself.
+	for cls in _pools:
+		var last := {}
+		for skill in _pools[cls]:
+			if skill.has("skill_line"):
+				var line := String(skill.skill_line)
+				if not last.has(line) or int(skill.stage) > int(last[line].stage):
+					last[line] = skill
+		for skill in _pools[cls]:
+			if _buffs_by_itself(cls, last.get(String(skill.get("skill_line", "")), skill)):
+				skill["buff_slot"] = true
 	# The party-buff rule (BuffBook.reaches_party): only these buffs reach the party.
 	for cls in _pools:
 		for skill in _pools[cls]:

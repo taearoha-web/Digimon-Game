@@ -109,7 +109,7 @@ func _shot(size: Vector2i) -> void:
 		var c := child as Control
 		if c != null and c.is_visible_in_tree() and c.size.y > 0.0:
 			column = c.get_global_rect() if column.size == Vector2.ZERO else column.merge(c.get_global_rect())
-	var skills := hud.skill_slots[0].get_global_rect().merge(hud.skill_slots[hud.skill_slots.size() - 1].get_global_rect())
+	var skills := hud.skill_slots[0].get_global_rect().merge(hud.skill_slots[ClassData.SLOTS - 1].get_global_rect())
 	print("%s canvas %s | left column %s | skills %s (gap to bottom %.0f) | hp potion %s (gap to right %.0f) | chat %s | target %s | top row %s" % [
 		tag, canvas, column, skills, canvas.y - skills.end.y, hud.hp_potion.get_global_rect(), canvas.x - hud.hp_potion.get_global_rect().end.x,
 		hud.world_chat.get_global_rect(), hud._target_panel.get_global_rect(), hud._top_row.get_global_rect() if "_top_row" in hud and hud._top_row != null else Rect2()])

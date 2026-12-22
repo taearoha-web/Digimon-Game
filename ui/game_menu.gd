@@ -154,7 +154,6 @@ func close_menu() -> void:
 	_set_picks.clear()
 	stall_open = false
 	is_open = false
-	_build_gen += 1
 	_root.visible = false
 	# A closed screen keeps nothing: its lists are built again when it opens.
 	UIUtil.clear(_content)
@@ -172,15 +171,13 @@ func show_tab(tab: StringName) -> void:
 	_multi_pick.clear()
 	_selected_index = -1
 	_selected_slot = ""
+	_skill_view.merge({"slot": -1, "open": ""}, true)
 	_rebuild()
 
 
 
 ## A long page (the skill page) builds its first rows with the menu and the rest a few a
 ## frame after, unless it was rebuilt below the top (_rebuild keeps the scroll there).
-const FIRST_ROWS := 5
-const ROWS_PER_FRAME := 8
-var _build_gen := 0
 var _slice_build := true
 
 
@@ -206,7 +203,6 @@ func _rebuild() -> void:
 	_mark_pass_tab()
 	UIUtil.clear(_content)
 	_slice_build = keep_y <= 0
-	_build_gen += 1
 	match current_tab:
 		&"character": _build_character()
 		&"inventory":
@@ -2383,131 +2379,15 @@ func _use_potion(index: int) -> void:
 # Skills
 # ---------------------------------------------------------------------------
 
+## The skill page (SkillBarView): its tab, picked slot and opened card, kept over rebuilds.
+var _skill_view := {"tab": "fight", "slot": -1, "open": ""}
+
+
 func _build_skills() -> void:
-	var scroll := TouchScroll.new()
-	scroll.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
-	_content.add_child(scroll)
-	_page_scroll = scroll
-	var box := UIUtil.vbox(8)
-	box.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	scroll.add_child(box)
-	box.add_child(UIUtil.label("แถบสกิล: เลือกใส่ได้ %d ช่อง   •   ดาวสกิลขึ้นจากการใช้ ท่าใหม่เรียนจากตำรา (ปรมาจารย์สกิลในหมู่บ้าน)" % ClassData.SLOTS, &"SubHeaderLabel"))
-	var bar_row := UIUtil.hbox(8)
-	box.add_child(bar_row)
-	var bar: Array = Game.loadout_skills()
-	for i in bar.size():
-		var slot_panel := UIUtil.panel(&"CardPanel")
-		slot_panel.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		var slot_content := UIUtil.vbox(4)
-		slot_panel.add_child(slot_content)
-		if not bar[i].is_empty():
-			var portrait := SkillIcons.portrait(bar[i], 44.0)
-			portrait.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
-			slot_content.add_child(portrait)
-		var slot_label := UIUtil.label("%d. %s" % [i + 1, bar[i].name if not bar[i].is_empty() else "— ว่าง —"], &"BoldLabel")
-		slot_label.clip_text = true
-		slot_label.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
-		slot_content.add_child(slot_label)
-		bar_row.add_child(slot_panel)
-	# Opening at the top: the rows on screen first, the rest a few a frame after (one
-	# long frame on a phone stalled the sound). A rebuild below the top (equipping a
-	# skill lower down) is built whole so the page stays where it was.
-	var rows: Array = []
-	for skill in Game.skill_pool():
-		rows.append(_skill_row.bind(skill))
-	var passives: Array = Game.passive_pool()
-	if not passives.is_empty():
-		rows.append(func(): return UIUtil.label("สกิลติดตัว (ทำงานเองตลอด)", &"SubHeaderLabel"))
-	for skill in passives:
-		rows.append(_passive_row.bind(skill))
-	var gen := _build_gen
-	var first := rows.size() if not _slice_build else FIRST_ROWS
-	for i in mini(first, rows.size()):
-		box.add_child(rows[i].call())
-	var next := first
-	while next < rows.size():
-		await get_tree().process_frame
-		if gen != _build_gen or not is_open or not is_instance_valid(box):
-			return
-		for i in range(next, mini(next + ROWS_PER_FRAME, rows.size())):
-			box.add_child(rows[i].call())
-		next += ROWS_PER_FRAME
-
-
-func _skill_row(skill: Dictionary) -> Control:
-	var panel := UIUtil.panel(&"CardPanel")
-	var line := UIUtil.hbox(10)
-	panel.add_child(line)
-	line.add_child(SkillIcons.portrait(skill))
-	var info := UIUtil.vbox(2)
-	info.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	line.add_child(info)
-	var unlocked := Game.skill_unlocked(skill)
-	var rank := Game.effective_rank(skill)
-	var title_row := UIUtil.hbox(12)
-	info.add_child(title_row)
-	var title_label := UIUtil.label(String(skill.name), &"BoldLabel")
-	if not unlocked:
-		title_label.add_theme_color_override("font_color", UIPalette.TEXT_MUTED)
-	title_row.add_child(title_label)
-	if unlocked:
-		title_row.add_child(StarRow.new(rank, Game.MAX_SKILL_RANK, 18.0))
-	else:
-		title_row.add_child(UIUtil.label(Game.skill_lock_reason(skill), &"SmallLabel"))
-	var desc := UIUtil.label("%s  •  MP %d  •  คูลดาวน์ %.1f วิ" % [skill.desc, SkillRank.mp(skill, maxi(rank, 1)), SkillRank.cooldown(skill, maxi(rank, 1))], &"SmallLabel")
-	desc.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	info.add_child(desc)
-	var evolve := Game.evolution_note(skill)
-	if evolve != "":
-		var evo := UIUtil.label(evolve, &"SmallLabel")
-		evo.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-		evo.add_theme_color_override("font_color", UIPalette.GOLD)
-		info.add_child(evo)
-	var upcoming := SkillRank.next_changes(SkillRank.table(skill), rank)
-	if unlocked:
-		var use: Array = Game.skill_uses(ClassData.rank_id(skill))
-		var progress := UIUtil.label(SkillBook.progress_text(int(use[0]), int(use[1])), &"SmallLabel")
-		progress.name = "SkillUse_" + ClassData.rank_id(skill)
-		info.add_child(progress)
-	if unlocked and not upcoming.is_empty():
-		var next := UIUtil.label("ดาว %d จะได้: %s" % [rank + 1, ",  ".join(upcoming)], &"SmallLabel")
-		next.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-		next.add_theme_color_override("font_color", UIPalette.SUCCESS)
-		info.add_child(next)
-	var equipped := Game.loadout().find(ClassData.rank_id(skill))
-	for slot in ClassData.SLOTS:
-		var b := UIUtil.button(str(slot + 1), &"PrimaryButton" if equipped == slot else &"", Vector2(48, 52))
-		b.disabled = not unlocked or equipped == slot
-		b.pressed.connect(func():
-			if Game.equip_skill(skill.id, slot):
-				AudioManager.play_ui(&"ui_select"))
-		line.add_child(b)
-	return panel
-
-
-func _passive_row(skill: Dictionary) -> Control:
-	var panel := UIUtil.panel(&"CardPanel")
-	var info := UIUtil.vbox(2)
-	panel.add_child(info)
-	var unlocked := Game.skill_unlocked(skill)
-	var rank := Game.effective_rank(skill)
-	var title_row := UIUtil.hbox(12)
-	info.add_child(title_row)
-	var title_label := UIUtil.label(String(skill.name), &"BoldLabel")
-	if not unlocked:
-		title_label.add_theme_color_override("font_color", UIPalette.TEXT_MUTED)
-	title_row.add_child(title_label)
-	if unlocked:
-		title_row.add_child(StarRow.new(rank, Game.MAX_SKILL_RANK, 18.0))
-	else:
-		title_row.add_child(UIUtil.label(Game.skill_lock_reason(skill), &"SmallLabel"))
-	info.add_child(UIUtil.label(String(skill.desc), &"SmallLabel"))
-	if unlocked:
-		# A passive grows by fighting: every kill is one use (Game.note_kill_use).
-		var use: Array = Game.skill_uses(String(skill.id))
-		info.add_child(UIUtil.label("ล้มมอน: " + SkillBook.progress_text(int(use[0]), int(use[1])).replace("ใช้ ", "").replace(" ครั้ง", " ตัว"), &"SmallLabel"))
-	return panel
+	_page_scroll = SkillBarView.build(_content, _skill_view, func(to_top: bool):
+		if to_top and is_instance_valid(_page_scroll):
+			_page_scroll.restore_vertical_position(0)
+		_queue_rebuild(), _slice_build)
 
 
 # ---------------------------------------------------------------------------

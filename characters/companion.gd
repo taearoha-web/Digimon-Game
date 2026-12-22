@@ -8,6 +8,8 @@ extends CharacterBody3D
 var member: Dictionary = {}
 var _kit: Array = []
 var _kit_level := -1
+var _loadout: Array = []
+var _loadout_key: Array = []
 var index := 0
 var hero: Hero
 var field: Node3D
@@ -894,19 +896,10 @@ func _try_skills(distance: float) -> bool:
 	if Time.get_ticks_msec() < _cast_until:
 		return false
 	var hero_hp := _ally_hp_ratio()
-	var skills: Array = data.skills
 	var best: Dictionary = {}
 	var best_score := 0.0
-	for skill in skills:
+	for skill in _bar_skills():
 		var ascend := AscendSkillData.is_ascend(skill)
-		if ChaturSkillData.is_chatur(skill):
-			if Game.party_stars(member) < int(skill.star) or int(skill.get("level", 1)) > int(member.level) or not ChaturSkillData.wears_full(_party_profile()):
-				continue
-		elif ascend:
-			if not ascended() or int(skill.get("level", 1)) > int(member.level):
-				continue
-		elif not ClassData.ai_allows(skill, _buff_kit()) or skill.has("star") or not ClassData.knows(skill, int(member.level) + 9, _tier(), 0):
-			continue
 		if float(cooldowns.get(skill.id, 0.0)) > 0.0 or mp < float(skill.mp):
 			continue
 		var score := _ascend_score(skill, distance) if ascend else _score(skill, distance, hero_hp)
@@ -917,6 +910,44 @@ func _try_skills(distance: float) -> bool:
 		return false
 	_cast(best)
 	return true
+
+
+## The skills on this member's bar, under the hero's limit: three buffs (the Ascension's
+## in place of the kit's last one) and ClassData.ai_bar's eight others. Kept until its
+## level, stars or full Chatur set change.
+func _bar_skills() -> Array:
+	var stars := Game.party_stars(member)
+	var full := stars >= ChaturSkillData.STAR and ChaturSkillData.wears_full(_party_profile())
+	var key := [int(member.level), stars, ascended(), full]
+	if key == _loadout_key:
+		return _loadout
+	_loadout_key = key
+	var kit := _buff_kit().duplicate()
+	var out: Array = []
+	for skill in data.skills:
+		var known := false
+		if ChaturSkillData.is_chatur(skill):
+			known = full and stars >= int(skill.star) and int(skill.get("level", 1)) <= int(member.level)
+		elif AscendSkillData.is_ascend(skill):
+			known = ascended() and int(skill.get("level", 1)) <= int(member.level)
+			if known and ClassData.in_buff_slot(skill):
+				out = _one_buff_less(out, kit)
+		else:
+			known = ClassData.ai_allows(skill, kit) and not skill.has("star") and ClassData.knows(skill, int(member.level) + 9, _tier(), 0)
+		if known:
+			out.append(skill)
+	_loadout = ClassData.ai_bar(out)
+	return _loadout
+
+
+## [param skills] with room for one more buff: with three on already, the kit's last pick
+## (never the class's signature) goes.
+func _one_buff_less(skills: Array, kit: Array) -> Array:
+	var buffs := skills.filter(func(s): return ClassData.in_buff_slot(s) and not ClassData.is_signature(s))
+	if skills.filter(func(s): return ClassData.in_buff_slot(s)).size() < ClassData.BUFF_SLOTS or buffs.is_empty():
+		return skills
+	buffs.sort_custom(func(a, b): return kit.find(ClassData.rank_id(a)) > kit.find(ClassData.rank_id(b)))
+	return skills.filter(func(s): return s != buffs[0])
 
 
 func ascended() -> bool:
@@ -1039,8 +1070,8 @@ var _recall_mode := "hero"
 
 ## The Summon (recall) skill this member knows, {} for none (not a Dark Lord, too low).
 func summon_skill() -> Dictionary:
-	for skill in data.get("skills", []):
-		if (skill as Dictionary).get("fx", {}).has("recall") and not skill.has("star") and ClassData.knows(skill, int(member.level) + 9, _tier(), 0):
+	for skill in _bar_skills():
+		if (skill as Dictionary).get("fx", {}).has("recall"):
 			return skill
 	return {}
 

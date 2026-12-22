@@ -88,6 +88,9 @@ static func make_six1nine(slot: int, g: int) -> Dictionary:
 	for passive in ClassData.passives(&"muaythai"):
 		ranks[String(passive.id)] = 5
 	p["skills"] = ranks
+	# The bar it plays with: its four star skills, four lines and its three buffs.
+	p["loadout"] = ClassData.bar_of(&"muaythai", ["naga_coil_fist", "solar_knee_barrage", "three_realms_fist", "heaven_ring_cataclysm",
+		"jab_cross", "back_elbow", "sweep_kick", "thousand_ring_fist", "vow_of_the_ring", "wai_khru", "ring_guard"])
 	p.flags[Game.GUILD_FLAG] = g
 	p.hp = Game.stats_now().max_hp
 	Game.save()

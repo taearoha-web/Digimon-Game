@@ -224,7 +224,7 @@ func new_profile(class_id: StringName, hero_name: String, look := {}) -> void:
 		"attrs": {"str": 0, "int": 0, "dex": 0, "vit": 0},
 		# Skill books read (SkillBook: {stage id: 1}) and each skill's uses ([uses, worthy]).
 		"books": {}, "skill_use": {},
-		"skills": {}, "loadout": ["", "", "", "", "", "", "", ""], "gold": 150, "equip": {}, "inv": [],
+		"skills": {}, "loadout": [], "bar_off": [], "gold": 150, "equip": {}, "inv": [],
 		"hp": 1, "mp": 1, "zone": "town", "quests": {}, "kills": 0, "deaths": 0, "play_time": 0.0,
 		"flags": {GUILD4_FLAG: 1}, "boss_kills": {}, "boss_pity": {}, "pvp": {}, "paragon": {}, "tower": {}, "storage": [], "bag_slots": BASE_BAG, "adv": 0,
 		# The party is made of world players who join for a session (party_invite), not saved.
@@ -261,7 +261,7 @@ func class_id() -> StringName:
 	return StringName(profile.get("class", "warrior"))
 
 
-## The class with the skill bar loadout as [code]skills[/code] (always ClassData.SLOTS entries, {} = empty slot).
+## The class with the skill bar loadout as [code]skills[/code] (always ClassData.BAR entries: 8 skills, 3 buffs; {} = empty slot).
 func class_data() -> Dictionary:
 	var data := JobData.resolve(class_id(), adv()).duplicate()
 	data["skills"] = loadout_skills()
@@ -312,15 +312,27 @@ func loadout_skills() -> Array:
 	return out
 
 
+## The bar's ids (ClassData.BAR slots: 8 skills, then 3 buffs), "" for an empty slot.
 func loadout() -> Array:
-	if not profile.get("loadout") is Array or (profile["loadout"] as Array).size() != ClassData.SLOTS:
+	if not profile.get("loadout") is Array or (profile["loadout"] as Array).size() != ClassData.BAR:
 		fill_loadout()
 	return profile["loadout"]
 
 
-## Keeps the bar valid and puts newly unlocked skills into empty slots.
+## The ids the player took off the bar: never put back by themselves.
+func off_bar() -> Array:
+	if not profile.get("bar_off") is Array:
+		profile["bar_off"] = []
+	return profile["bar_off"]
+
+
+## Keeps the bar valid and puts newly unlocked skills into empty slots: the lines, then the
+## star skills, the highest first.
 func fill_loadout() -> void:
-	profile["loadout"] = ClassData.default_loadout(class_id(), int(profile.get("level", 1)), profile.get("loadout", []), class_tier(), int(paragon().level))
+	if not profile.get("loadout") is Array:
+		profile["loadout"] = []
+	var off := off_bar()
+	profile["loadout"] = ClassData.default_loadout(class_id(), int(profile.get("level", 1)), profile["loadout"], class_tier(), int(paragon().level), off)
 	# A line whose book is not read yet waits off the bar (SkillBook).
 	var bar: Array = profile["loadout"]
 	for i in bar.size():
@@ -330,11 +342,18 @@ func fill_loadout() -> void:
 		var skill := ClassData.find_skill(class_id(), id)
 		if not skill.is_empty() and not SkillBook.learned(profile, skill):
 			bar[i] = ""
+	if bar.has("") and int(paragon().level) > 0:
+		var stars := ClassData.pool(class_id()).filter(func(s): return s.has("star") and not bar.has(s.id) and not off.has(s.id) and not bool(s.get("requires_wings", false)) and skill_unlocked(s))
+		stars.sort_custom(func(a, b): return int(a.star) > int(b.star))
+		for skill in stars:
+			var slot := ClassData.empty_slot(bar, skill)
+			if slot >= 0:
+				bar[slot] = skill.id
 	_keep_signature_skill()
 
 
 ## The Defender always has เบ่งเลือด ("brace") on the bar once it is learnt: into the
-## first empty slot, else in place of the last one.
+## first empty buff slot, else in place of the last buff.
 const SIGNATURE_SKILLS := {&"defender": "brace"}
 
 
@@ -343,32 +362,79 @@ func _keep_signature_skill() -> void:
 	if id == "":
 		return
 	var skill := ClassData.find_skill(class_id(), id)
-	var bar: Array = profile["loadout"]
-	if skill.is_empty() or not skill_unlocked(skill) or bar.has(id) or bar.is_empty():
+	if skill.is_empty() or not skill_unlocked(skill) or (profile["loadout"] as Array).has(id):
 		return
-	var empty := bar.find("")
-	bar[empty if empty >= 0 else bar.size() - 1] = id
+	put_on_bar(id)
 
 
-## Puts a skill on a bar slot; a skill already on the bar swaps places.
+## Puts a skill on the bar by itself: an empty slot of its kind, else the last one (never
+## เบ่งเลือด's).
+func put_on_bar(id: String) -> void:
+	var skill := ClassData.find_skill(class_id(), id)
+	var bar: Array = profile["loadout"]
+	if skill.is_empty() or bar.has(id) or bar.size() != ClassData.BAR:
+		return
+	var slot := ClassData.empty_slot(bar, skill)
+	if slot < 0:
+		slot = ClassData.BAR - 1 if ClassData.in_buff_slot(skill) else ClassData.SLOTS - 1
+		if String(bar[slot]) == String(SIGNATURE_SKILLS.get(class_id(), "-")):
+			slot -= 1
+		_take_off(String(bar[slot]))
+	bar[slot] = id
+	off_bar().erase(id)
+
+
+func _take_off(id: String) -> void:
+	if id != "" and not off_bar().has(id):
+		off_bar().append(id)
+
+
+## Puts a skill on a bar slot of its kind (buffs 8-10, everything else 0-7); a skill
+## already on the bar swaps places.
 func equip_skill(skill_id: String, slot: int) -> bool:
 	# Any stage of a line goes on the bar as its line.
 	skill_id = ClassData.line_of(class_id(), skill_id)
 	var skill := ClassData.find_skill(class_id(), skill_id)
-	if skill.is_empty() or not skill_unlocked(skill) or slot < 0 or slot >= ClassData.SLOTS:
+	if skill.is_empty() or not skill_unlocked(skill) or slot < 0 or slot >= ClassData.BAR:
+		return false
+	if ClassData.in_buff_slot(skill) != ClassData.is_buff_index(slot):
+		say("สกิลบัฟใส่ได้เฉพาะช่องบัฟ B1-B3" if ClassData.in_buff_slot(skill) else "ช่อง B1-B3 ใส่ได้เฉพาะสกิลบัฟ", &"warning")
 		return false
 	var bar: Array = loadout()
 	var from := bar.find(skill_id)
 	# เบ่งเลือด stays on the bar: it can swap places, not be replaced by a skill from outside.
-	if from < 0 and String(bar[slot]) != "" and String(bar[slot]) == String(SIGNATURE_SKILLS.get(class_id(), "")):
-		say("เบ่งเลือดต้องอยู่บนแถบสกิลเสมอ ย้ายไปช่องอื่นได้", &"warning")
+	if from < 0 and is_signature_slot(slot):
+		say("เบ่งเลือดต้องอยู่ในช่องบัฟเสมอ ย้ายไปช่องบัฟอื่นได้", &"warning")
 		return false
 	if from >= 0:
 		bar[from] = bar[slot]
+	elif String(bar[slot]) != "":
+		_take_off(String(bar[slot]))
 	bar[slot] = skill_id
+	off_bar().erase(skill_id)
 	profile_changed.emit()
 	mark_dirty()
 	return true
+
+
+## Empties a bar slot (the skill page's ถอด). Not เบ่งเลือด's.
+func unequip_skill(slot: int) -> bool:
+	var bar: Array = loadout()
+	if slot < 0 or slot >= bar.size() or String(bar[slot]) == "":
+		return false
+	if is_signature_slot(slot):
+		say("เบ่งเลือดต้องอยู่ในช่องบัฟเสมอ", &"warning")
+		return false
+	_take_off(String(bar[slot]))
+	bar[slot] = ""
+	profile_changed.emit()
+	mark_dirty()
+	return true
+
+
+func is_signature_slot(slot: int) -> bool:
+	var id := String(loadout()[slot])
+	return id != "" and id == String(SIGNATURE_SKILLS.get(class_id(), ""))
 
 
 ## An old save still a Vagabond (the starter class before the class was chosen on the
@@ -396,8 +462,7 @@ func change_class(new_class: StringName) -> bool:
 	profile["points"] = int(profile.get("points", 0)) + spent
 	# The Vagabond's skill ranks (not the new class's) are refunded as skill points.
 	profile["loadout"] = []
-	for i in ClassData.SLOTS:
-		profile["loadout"].append("")
+	profile["bar_off"] = []
 	_migrate_skills(profile)
 	fill_loadout()
 	var stats := stats_now()
@@ -1014,6 +1079,7 @@ func load_game(from_slot := -1) -> bool:
 	slot = target
 	profile = _repair(raw)
 	has_profile = true
+	fill_loadout()
 	# Santa boxes opened when a box gave one boost are given back once (SantaBox.refund_old).
 	SantaBox.refund_old()
 	WorldPlayers.resume_all(WorldPresence.clock())
@@ -1337,7 +1403,7 @@ func _valid_profile(data: Dictionary) -> bool:
 		var v: Variant = data.skill_use[id]
 		if not id is String or not v is Array or (v as Array).size() != 2 or not _valid_integer(v[0]) or not _valid_integer(v[1], 0, int(v[0]) if _valid_integer(v[0]) else 0):
 			return false
-	for key in ["inv", "storage", "loadout", "party"]:
+	for key in ["inv", "storage", "loadout", "bar_off", "party"]:
 		if data.has(key) and not data[key] is Array:
 			return false
 	# Mounts (MountData): {id: level} and the active id. Old saves kept a list of owned
@@ -1450,7 +1516,7 @@ func _valid_profile(data: Dictionary) -> bool:
 			return false
 		if item.kind != "equip" or item.slot != equip_slot:
 			return false
-	for skill_id in data.get("loadout", []):
+	for skill_id in data.get("loadout", []) + data.get("bar_off", []):
 		if not skill_id is String:
 			return false
 	for state in data.get("quests", {}).values():
@@ -1906,8 +1972,16 @@ func _migrate_skills(data: Dictionary) -> void:
 			data["skill_points"] = int(data["skill_points"]) + maxi(0, int(data.skills[skill_id]) - 1)
 			data.skills.erase(skill_id)
 	if not data.get("loadout") is Array:
-		data["loadout"] = ["", "", "", "", "", "", "", ""]
-	data["loadout"] = ClassData.default_loadout(cls, int(data["level"]), data["loadout"], ClassData.tier_of(cls, int(data.get("adv", 0))), int(data.get("paragon", {}).get("level", 0)))
+		data["loadout"] = []
+	# The skills taken off the bar by hand: this class's own, once each.
+	var off: Array = []
+	for id in (data["bar_off"] if data.get("bar_off") is Array else []):
+		var own := ClassData.line_of(cls, String(id))
+		if not off.has(own) and not ClassData.find_skill(cls, own).is_empty():
+			off.append(own)
+	data["bar_off"] = off
+	# A bar of 8 from before the buff slots: its buffs move there (ClassData.default_loadout).
+	data["loadout"] = ClassData.default_loadout(cls, int(data["level"]), data["loadout"], ClassData.tier_of(cls, int(data.get("adv", 0))), int(data.get("paragon", {}).get("level", 0)), off)
 
 
 ## Weapon kinds of the spell casters (converted between when a class's kind changes).
@@ -4986,7 +5060,7 @@ func guild_alts(g: int) -> Array[Dictionary]:
 ## line): it is the player's, played by the AI.
 const ALT_WAR_TAG := "ตัวละครของคุณ · AI"
 ## What of a save makes its fighter's sheet (HeroStats.compute, the AI's skills, its mount).
-const ALT_WAR_KEYS: Array[String] = ["class", "level", "attrs", "equip", "adv", "paragon", "skills", "mounts", "mount"]
+const ALT_WAR_KEYS: Array[String] = ["class", "level", "attrs", "equip", "adv", "paragon", "skills", "loadout", "mounts", "mount"]
 
 
 ## The player's other character in save slot `for_slot` as a guild-war fighter

@@ -118,7 +118,7 @@ func setup_rival(info: Dictionary, p_home: Vector3, p_hero: Node3D, title: Strin
 	class_data = JobData.resolve(StringName(member["class"]), int(_profile.adv))
 	var base := HeroStats.compute(_profile)
 	_buff_kit = ClassData.ai_buff_kit(StringName(member["class"]), int(_profile.get("level", member.get("level", 1))), String(member.get("name", "")))
-	if faithful:
+	if not _own_bar().is_empty():
 		_buff_kit = _own_buff_kit()
 	var mults: Dictionary = info.mults
 	rstats = base
@@ -206,14 +206,22 @@ func _stars() -> int:
 	return int(_profile.get("paragon", {}).get("level", 0))
 
 
-## Faithful: every buff skill of its class it knows by level, job and stars (star buffs
-## too), as the player brings them; an ordinary AI brings ClassData.ai_buff_kit's three.
+## Faithful: the buff skills on its own bar (its save's loadout, star buffs too), as the
+## player brings them; an ordinary AI brings ClassData.ai_buff_kit's three.
 func _own_buff_kit() -> Array:
 	var out: Array = []
+	var bar := _own_bar()
 	for skill in class_data.get("skills", []):
-		if ClassData.is_buff_skill(skill) and ClassData.knows(skill, int(member.get("level", 1)), 1 + int(_profile.get("adv", 0)), _stars()):
+		if (ClassData.is_buff_skill(skill) or ClassData.in_buff_slot(skill)) and bar.has(ClassData.rank_id(skill)) and ClassData.knows(skill, int(member.get("level", 1)), 1 + int(_profile.get("adv", 0)), _stars()):
 			out.append(ClassData.rank_id(skill))
 	return out
+
+
+## A faithful fighter's own bar: the ids its save holds (Game.loadout), [] when it has none
+## (it then brings an ordinary AI's).
+func _own_bar() -> Array:
+	var bar: Variant = _profile.get("loadout") if faithful else null
+	return bar if bar is Array else []
 
 
 ## The star rank of `skill` in its save (1 for an ordinary AI: its skills as authored).
@@ -701,16 +709,7 @@ func _try_skill(target: Node3D, distance: float) -> bool:
 	var best_score := 0.0
 	var hp_ratio := float(hp) / float(max_hp)
 	_flush_cooldowns()
-	var key := [level, _tier(), _stars(), hash(_buff_kit), class_data.skills.size()]
-	if not _usable_built or key != _usable_key:
-		_usable_built = true
-		_usable_key = key
-		_usable = []
-		for skill in class_data.skills:
-			if ClassData.ai_allows(skill, _buff_kit) and ClassData.knows(skill, level, _tier(), _stars()) and (has_wings() or not bool(skill.get("requires_wings", false))) and (not ChaturSkillData.is_chatur(skill) or (faithful and ChaturSkillData.wears_full(_profile))):
-				# A faithful player's fully mastered line in its awakened colour (SkillPath).
-				_usable.append(SkillPath.apply(_profile, skill) if faithful else skill)
-	for skill in _usable:
+	for skill in usable():
 		var shape := String(skill.shape)
 		if float(cooldowns.get(skill.id, 0.0)) > 0.0 or mp < skill_mp(skill):
 			continue
@@ -725,6 +724,27 @@ func _try_skill(target: Node3D, distance: float) -> bool:
 		return false
 	_cast(best, target)
 	return true
+
+
+## The skills on this player's bar, under the hero's limit (3 buffs and 8 others): a
+## faithful fighter's own bar, else ClassData.ai_bar's pick. Kept until its level, stars
+## or kit change.
+func usable() -> Array:
+	var key := [level, _tier(), _stars(), hash(_buff_kit), class_data.skills.size()]
+	if not _usable_built or key != _usable_key:
+		_usable_built = true
+		_usable_key = key
+		_usable = []
+		var own := _own_bar()
+		for skill in class_data.skills:
+			if not own.is_empty() and not own.has(ClassData.rank_id(skill)):
+				continue
+			if ClassData.ai_allows(skill, _buff_kit) and ClassData.knows(skill, level, _tier(), _stars()) and (has_wings() or not bool(skill.get("requires_wings", false))) and (not ChaturSkillData.is_chatur(skill) or (faithful and ChaturSkillData.wears_full(_profile))):
+				# A faithful player's fully mastered line in its awakened colour (SkillPath).
+				_usable.append(SkillPath.apply(_profile, skill) if faithful else skill)
+		if own.is_empty():
+			_usable = ClassData.ai_bar(_usable)
+	return _usable
 
 
 func _score(skill: Dictionary, shape: String, distance: float, hp_ratio: float) -> float:

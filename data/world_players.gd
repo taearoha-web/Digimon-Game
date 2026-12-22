@@ -1884,14 +1884,15 @@ static func _profile(m: Dictionary, ascended: bool) -> Dictionary:
 ## The star ranks of a player of class `cls` at `level` / ★`stars` (frac: its way to the
 ## next step), the hero's rule (SkillBook): a skill grows by being used. Every skill it
 ## knows (it buys each book once its level reaches it) has been cast since its level or
-## star was reached: the 8 bar slots' AI_USES_PER_MINUTE a minute of its play (work, the
-## probe minutes of _steps), shared among its skills when it knows more than 8, and
-## AI_WORTHY_SHARE of them worthy (it hunts at its level). Its passives grow by its fights
-## the same way. [param ascended]: it has passed the trial (ascended_at), which opens the
+## star was reached: the bar's slots (8, and 3 for buffs), AI_USES_PER_MINUTE a minute of
+## its play each (work, the probe minutes of _steps), shared among its skills when it knows
+## more than that, and AI_WORTHY_SHARE of them worthy (it hunts at its level). Its passives
+## grow by its fights the same way. [param ascended]: it has passed the trial (ascended_at), which opens the
 ## two Ascension skills at ★500.
 static func skill_ranks(cls: StringName, level: int, stars: int, ascended := false, frac := 0.0) -> Dictionary:
 	var steps := _steps()
 	var known: Array = []
+	var buffs := 0
 	# A class with skill lines: its lines (ranks are kept per line, ClassData.rank_id).
 	for skill in ClassData.pool(cls):
 		if int(skill.level) > level or (ClassData.has_lines(cls) and not ClassData.is_line(cls, String(skill.id)) and not skill.has("star")):
@@ -1900,12 +1901,15 @@ static func skill_ranks(cls: StringName, level: int, stars: int, ascended := fal
 			continue
 		if bool(skill.get("ascend", false)) and not ChaturSkillData.is_chatur(skill) and not JobData.is_ascended(JobData.adv_for(level, stars, ascended)):
 			continue
-		known.append([String(skill.id), _sheet_work(steps, int(skill.level), int(skill.get("star", 0)), 0.0)])
+		# (Its three buff slots and its 8 others are shared apart, as the hero's bar is.)
+		buffs += 1 if ClassData.in_buff_slot(skill) else 0
+		known.append([String(skill.id), ClassData.in_buff_slot(skill), _sheet_work(steps, int(skill.level), int(skill.get("star", 0)), 0.0)])
 	var now := _sheet_work(steps, level, stars, frac)
-	var share := minf(1.0, float(ClassData.SLOTS) / float(maxi(1, known.size())))
+	var share := minf(1.0, float(ClassData.SLOTS) / float(maxi(1, known.size() - buffs)))
+	var buff_share := minf(1.0, float(ClassData.BUFF_SLOTS) / float(maxi(1, buffs)))
 	var ranks := {}
 	for k in known:
-		ranks[k[0]] = _use_rank(maxf(0.0, now - float(k[1])) * share)
+		ranks[k[0]] = _use_rank(maxf(0.0, now - float(k[2])) * (buff_share if k[1] else share))
 	for passive in ClassData.passives(cls):
 		if int(passive.level) <= level:
 			ranks[String(passive.id)] = _use_rank(maxf(0.0, now - _sheet_work(steps, int(passive.level), 0, 0.0)))

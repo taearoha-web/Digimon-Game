@@ -22,6 +22,7 @@ func _ready() -> void:
 	Game.new_profile(&"mage", "ลูน่า")
 	Game.profile["level"] = 100
 	Game.profile["adv"] = 4
+	preload("res://tests/integration/test_hero.gd").ready_skills()
 	Game.fill_loadout()
 	var stats := Game.stats_now()
 	Game.profile.hp = stats.max_hp
@@ -33,7 +34,7 @@ func _ready() -> void:
 	for slot in main.hud.skill_slots:
 		if not slot.skill.is_empty():
 			filled += 1
-	_check(filled == 8, "all eight skill slots are populated in the capture fixture")
+	_check(filled == 8, "the mage's eight lines are on the bar in the capture fixture (%d)" % filled)
 	await _check_event_chip_live(main.hud)
 	await _check_party_and_buffs(main.hud)
 	var args := OS.get_cmdline_user_args()
@@ -65,22 +66,30 @@ func _check_layout(canvas: Vector2, insets := Vector4.ZERO) -> void:
 	var frame := canvas - origin - Vector2(16 + insets.z, 16 + insets.w)
 	var positions := HUD.action_layout(frame)
 	var rectangles: Array[Rect2] = []
+	# The touch circles (TouchButton._has_point: 1.1 x the radius), [centre, radius].
+	var touch: Array = []
 	for i in positions.skills.size():
 		var center: Vector2 = positions.skills[i]
 		_check(is_equal_approx(center.y, positions.skills[0].y), "all eight skills share one bottom row")
 		if i > 0:
 			_check(center.x > positions.skills[i - 1].x, "skills follow slot order from left to right")
 		var half_width := maxf(39.6, minf(86.0, positions.skill_spacing - 6.0) * 0.5)
+		touch.append([center, HUD.SKILL_RADIUS * 1.1])
 		# The enlarged touch circle (field slots draw no name under the medallion: see
 		# _check_party_and_buffs), so the row can sit low near the bottom edge.
 		rectangles.append(Rect2(frame + center - Vector2(half_width, 39.6), Vector2(half_width * 2, 79.2)))
 	for i in positions.utility.size():
 		var center: Vector2 = positions.utility[i]
-		_check(is_equal_approx(center.x, positions.utility[0].x), "utilities form one far-right column")
+		_check(is_equal_approx(center.y, positions.utility[0].y), "utilities form one row over the skills")
 		_check(frame.y + center.y - 30.8 > 242.0, "utility touch areas clear the minimap")
 		if i > 0:
-			_check(center.y > positions.utility[i - 1].y, "utilities follow HP, MP, auto, target from top to bottom")
+			_check(center.x < positions.utility[i - 1].x, "utilities follow HP, MP, auto, target from right to left")
+		touch.append([center, 30.8])
 		rectangles.append(Rect2(frame + center - Vector2.ONE * 30.8, Vector2.ONE * 61.6))
+	for center in positions.buffs:
+		touch.append([center, HUD.BUFF_RADIUS * 1.1])
+		rectangles.append(Rect2(frame + center - Vector2.ONE * HUD.BUFF_RADIUS * 1.1, Vector2.ONE * HUD.BUFF_RADIUS * 2.2))
+	touch.append([positions.attack, 68.2])
 	rectangles.append(Rect2(frame + positions.attack - Vector2.ONE * 68.2, Vector2.ONE * 136.4))
 	var joystick_center := Vector2(150, canvas.y - 150)
 	for i in rectangles.size():
@@ -89,14 +98,14 @@ func _check_layout(canvas: Vector2, insets := Vector4.ZERO) -> void:
 		var global_rect := Rect2(origin + rect.position, rect.size)
 		var nearest := Vector2(clampf(joystick_center.x, global_rect.position.x, global_rect.end.x), clampf(joystick_center.y, global_rect.position.y, global_rect.end.y))
 		_check(nearest.distance_to(joystick_center) > 104.0 * 1.45, "control %d leaves joystick touch circle clear" % i)
-		for j in range(i + 1, rectangles.size()):
-			_check(not rect.intersects(rectangles[j]), "controls %d and %d do not overlap" % [i, j])
+		for j in range(i + 1, touch.size()):
+			_check((touch[i][0] as Vector2).distance_to(touch[j][0]) >= touch[i][1] + touch[j][1], "controls %d and %d do not overlap" % [i, j])
 	# The world-event chip under the daily tracker (two or three lines) with its longest
 	# line: clear of the minimap, the tracker, the utility column (with the dark lord's
 	# raven buttons left of the auto button), the top-right chips and the frame's edge.
 	var others := {"minimap": Rect2(frame.x - 150.0, 102.0, 140.0, 140.0), "top right chips": Rect2(frame.x - 560.0, 0.0, 560.0, 76.0),
-		"raven": Rect2(frame + positions.utility[2] + Vector2(-72.0, 0.0) - Vector2.ONE * 30.8, Vector2.ONE * 61.6),
-		"raven mode": Rect2(frame + positions.utility[2] + Vector2(-72.0, -72.0) - Vector2.ONE * 30.8, Vector2.ONE * 61.6)}
+		"raven": Rect2(frame + positions.raven - Vector2.ONE * 30.8, Vector2.ONE * 61.6),
+		"raven mode": Rect2(frame + positions.raven_mode - Vector2.ONE * 30.8, Vector2.ONE * 61.6)}
 	for i in positions.utility.size():
 		others["utility %d" % i] = Rect2(frame + positions.utility[i] - Vector2.ONE * 30.8, Vector2.ONE * 61.6)
 	for lines in [2, 3]:
@@ -151,7 +160,7 @@ func _check_party_and_buffs(hud: HUD) -> void:
 		if Game.world_party.size() >= Game.PARTY_MAX:
 			break
 		Game.party_invite(i, true)
-	for pair in [[&"mage", "zenith", false], [&"warrior", "holy_valor", true], [&"mage", "energy_shield", true], [&"bard", "valor_march", true]]:
+	for pair in [[&"mage", "magic_overdrive", false], [&"warrior", "holy_valor", true], [&"mage", "energy_shield", true], [&"bard", "valor_march", true]]:
 		var s := ClassData.find_skill(pair[0], pair[1])
 		hud.hero.receive_buff(s.fx.buff, s.color, s.name, pair[2], pair[1])
 	await get_tree().create_timer(0.4).timeout

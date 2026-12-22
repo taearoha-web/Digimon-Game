@@ -17,6 +17,12 @@ var name_drop := 0.0
 var name_width := 86.0
 var cost := 0
 var slot_number := 0
+## One of the bar's buff slots: a thick gold ring and its name (B1-B3).
+var buff_slot := false
+
+
+const BUFF_RING := Color("ffcf5a")
+const BUFF_DARK := Color("5a3d00")
 
 
 func _init() -> void:
@@ -43,9 +49,11 @@ func apply(p_skill: Dictionary, p_ratio: float, p_left: float, p_mp_ok: bool, p_
 func _draw() -> void:
 	if skill.is_empty():
 		var mid := size * 0.5
-		draw_arc(mid, radius, 0, TAU, 40, Color(1, 1, 1, 0.22), 3.0, true)
+		draw_arc(mid, radius, 0, TAU, 40, Color(BUFF_RING, 0.5) if buff_slot else Color(1, 1, 1, 0.22), 3.0, true)
 		draw_line(mid + Vector2(-9, 0), mid + Vector2(9, 0), Color(1, 1, 1, 0.22), 3.0, true)
 		draw_line(mid + Vector2(0, -9), mid + Vector2(0, 9), Color(1, 1, 1, 0.22), 3.0, true)
+		if buff_slot:
+			_text(slot_text(), mid + Vector2(-radius, -radius) * 0.76, 12, BUFF_RING)
 		return
 	var c := size * 0.5
 	var ready := cooldown_ratio <= 0.0 and enough_mp and unlocked
@@ -57,7 +65,10 @@ func _draw() -> void:
 	draw_circle(c, radius, fill)
 	if not _icon(c, Color(1, 1, 1, alpha)):
 		_glyph(c, Color(1, 1, 1, alpha))
-	draw_arc(c, radius, 0, TAU, 64, Color(UIPalette.GOLD, 0.85 * alpha), 2.0, true)
+	if buff_slot:
+		draw_arc(c, radius + 1.0, 0, TAU, 64, Color(BUFF_RING, maxf(alpha, 0.8)), 4.0, true)
+	else:
+		draw_arc(c, radius, 0, TAU, 64, Color(UIPalette.GOLD, 0.85 * alpha), 2.0, true)
 	if _held or queued:
 		draw_arc(c, radius - 2.5, 0, TAU, 64, Color(1, 0.96, 0.72), 3.0, true)
 	if not unlocked:
@@ -84,14 +95,18 @@ func _draw() -> void:
 		_text(StarSkillData.unlock_label(skill), c + Vector2(0, radius * 0.52), 15, Color(1, 0.85, 0.5))
 	if slot_number > 0:
 		var key_at := c + Vector2(-radius * 0.76, -radius * 0.76)
-		draw_circle(key_at, 10.0, UIPalette.BG_DEEP)
-		_text(str(slot_number), key_at, 12, UIPalette.TEXT_DIM)
+		draw_circle(key_at, 11.0 if buff_slot else 10.0, BUFF_DARK if buff_slot else UIPalette.BG_DEEP)
+		_text(slot_text(), key_at, 12, Color.WHITE if buff_slot else UIPalette.TEXT_DIM)
 	if show_name and _font:
 		var label := String(skill.name)
 		var font_size := 13
 		while _font.get_string_size(label, HORIZONTAL_ALIGNMENT_CENTER, -1, font_size).x > name_width and font_size > 10:
 			font_size -= 1
 		_text(label, c + Vector2(0, radius + 16.0 + name_drop), font_size, Color(UIPalette.TEXT, 0.95 if ready else 0.65))
+
+
+func slot_text() -> String:
+	return ("B%d" if buff_slot else "%d") % slot_number
 
 
 ## Known skills always use their own illustration; the generic glyph is only
