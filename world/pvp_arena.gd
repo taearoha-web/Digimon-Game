@@ -7,9 +7,11 @@ extends RefCounted
 const RADIUS := 34.0
 const WALL_R := 37.5
 const SPAWN_X := 17.0
+## Where the torch pillars stand (built by world/decor/stages.gd, their fire here).
+const PILLAR_R := 35.6
 
-const STONE_LIGHT := Color("b3a590")
-const STONE_DARK := Color("85786a")
+const STONE_LIGHT := Color("bfae92")
+const STONE_DARK := Color("a8977f")
 const SAND := Color("c4a468")
 const GOLD := Color("d4a22e")
 const TEAM_COLORS: Array[Color] = [Color("d6453d"), Color("3d6fd6"), Color("f0c24a"), Color("8a4fd0")]
@@ -26,7 +28,6 @@ static func build(zone: Node3D, rng: RandomNumberGenerator) -> void:
 	_crowd(zone, rng)
 	_pillars(zone)
 	_gates(zone)
-	_banners(zone)
 	_mountains(zone, rng)
 	_dust(zone)
 
@@ -46,43 +47,20 @@ static func _floor(zone: Node3D) -> void:
 	var holder := Node3D.new()
 	holder.name = "ArenaFloor"
 	zone.add_child(holder)
-	_disc(holder, 37.0, 0.05, Color("8f7446"))
-	_disc(holder, 34.2, 0.065, GOLD, 0.1)
-	_disc(holder, 33.9, 0.08, Color("b8995c"))
-	_disc(holder, 31.0, 0.09, SAND)
-	# Tile pattern: radial seams and two inlaid rings.
-	for i in 24:
-		var angle := TAU * i / 24.0
-		var seam := MeshKit.part(holder, MeshKit.box(), MeshKit.toon(Color("a98c56")), Vector3(cos(angle) * 22.0, 0.1, sin(angle) * 22.0),
-				Vector3(18.0, 0.02, 0.18), Vector3(0, -rad_to_deg(angle), 0))
-		seam.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	_disc(holder, 24.4, 0.1, GOLD, 0.1)
-	_disc(holder, 24.1, 0.11, Color("d2b87c"))
-	_disc(holder, 13.2, 0.12, GOLD, 0.1)
-	_disc(holder, 12.9, 0.13, Color("3f4f86"))
-	_disc(holder, 12.0, 0.14, Color("6678b4"))
-	_disc(holder, 8.0, 0.15, Color("3f4f86"))
-	_disc(holder, 7.7, 0.16, Color("d2b87c"))
-	# Sun emblem: eight golden rays and a core.
-	for i in 8:
-		var angle := TAU * i / 8.0 + PI / 8.0
-		var ray := MeshKit.part(holder, MeshKit.box(), MeshKit.toon(GOLD, {"emission": 0.15}), Vector3(cos(angle) * 4.6, 0.17, sin(angle) * 4.6),
-				Vector3(6.2, 0.02, 0.9), Vector3(0, -rad_to_deg(angle), 0))
-		ray.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	_disc(holder, 2.0, 0.18, GOLD, 0.2)
-	_disc(holder, 1.2, 0.19, Color("f0d890"), 0.3)
+	# The inlaid floor itself is one disc (SpecialStageArt.decorate_pvp).
 	# Starting circles for the two fighters.
 	for side in [-1.0, 1.0]:
 		var color := Color("4a8cff") if side < 0.0 else Color("ff5a4a")
 		var spot := Node3D.new()
 		spot.position = Vector3(side * SPAWN_X, 0.0, 0.0)
 		holder.add_child(spot)
-		_disc(spot, 2.4, 0.17, color.darkened(0.45))
+		_disc(spot, 2.5, 0.022, GOLD, 0.1)
+		_disc(spot, 2.3, 0.028, color.darkened(0.45))
 		var glow := MeshInstance3D.new()
 		glow.mesh = MeshKit.cylinder()
 		glow.material_override = VfxKit._glow(color, 0.6)
 		glow.scale = Vector3(4.2, 0.02, 4.2)
-		glow.position = Vector3(0, 0.2, 0)
+		glow.position = Vector3(0, 0.03, 0)
 		spot.add_child(glow)
 		var beam := VfxKit.loot_beam(spot, color, 4.0)
 		beam.scale = Vector3(0.14, 4.0, 0.14)
@@ -181,6 +159,8 @@ static func _crowd(zone: Node3D, rng: RandomNumberGenerator) -> void:
 			var r: float = float(tier.r) + rng.randf_range(-0.9, 0.9)
 			var base := Vector3(cos(angle) * r, float(tier.y), sin(angle) * r)
 			var scale := rng.randf_range(0.85, 1.1)
+			if absf(angle_difference(angle, -PI * 0.5)) < 0.27:
+				continue  # the royal box stands there
 			data.append({"base": base, "angle": angle, "scale": scale, "phase": rng.randf() * TAU, "cheer": rng.randf_range(0.6, 1.4)})
 			body_t.append(Transform3D(Basis().scaled(Vector3(0.55, 0.7, 0.55) * scale), base + Vector3(0, 0.55 * scale, 0)))
 			body_c.append(shirts[rng.randi() % shirts.size()])
@@ -219,7 +199,7 @@ static func _torch_fire(parent: Node3D, color: Color) -> CPUParticles3D:
 	return p
 
 
-## Torch pillars in front of the wall, a few with real light.
+## The torches' fire on the pillars in front of the wall, a few with real light.
 static func _pillars(zone: Node3D) -> void:
 	var holder := Node3D.new()
 	holder.name = "Pillars"
@@ -229,16 +209,10 @@ static func _pillars(zone: Node3D) -> void:
 		var angle := TAU * (float(i) + 0.5) / float(count)
 		if absf(sin(angle)) < 0.2 and absf(cos(angle)) > 0.9:
 			continue
-		var pos := Vector3(cos(angle) * 35.6, 0, sin(angle) * 35.6)
+		var pos := Vector3(cos(angle) * PILLAR_R, 0, sin(angle) * PILLAR_R)
 		var pillar := Node3D.new()
 		pillar.position = pos
 		holder.add_child(pillar)
-		MeshKit.part(pillar, MeshKit.cylinder(), MeshKit.toon(STONE_LIGHT), Vector3(0, 0.4, 0), Vector3(1.9, 0.8, 1.9))
-		MeshKit.part(pillar, MeshKit.cylinder(), MeshKit.toon(STONE_LIGHT.lightened(0.05)), Vector3(0, 3.6, 0), Vector3(1.2, 6.4, 1.2))
-		MeshKit.part(pillar, MeshKit.cylinder(), MeshKit.toon(GOLD, {"emission": 0.3}), Vector3(0, 6.9, 0), Vector3(1.7, 0.45, 1.7))
-		MeshKit.part(pillar, MeshKit.cylinder(), MeshKit.toon(Color("3a3340")), Vector3(0, 7.4, 0), Vector3(1.5, 0.5, 1.5))
-		var flame := MeshKit.part(pillar, MeshKit.sphere_low(), MeshKit.toon(Color("ff9a3a"), {"emission": 3.0}), Vector3(0, 8.0, 0), Vector3(0.9, 1.3, 0.9))
-		flame.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		var fire := _torch_fire(pillar, Color("ffb04a"))
 		fire.position = Vector3(0, 7.9, 0)
 		fire.direction = Vector3.UP
@@ -278,30 +252,6 @@ static func _gates(zone: Node3D) -> void:
 		for k in 6:
 			MeshKit.part(gate, MeshKit.box(), MeshKit.toon(Color("55505e")), Vector3(1.7, 4.0, -3.0 + k * 1.2), Vector3(0.16, 8.0, 0.16))
 
-
-static func _banners(zone: Node3D) -> void:
-	var holder := Node3D.new()
-	holder.name = "Banners"
-	zone.add_child(holder)
-	var count := 20
-	for i in count:
-		var angle := TAU * (float(i) + 0.5) / float(count)
-		if absf(sin(angle)) < 0.2 and absf(cos(angle)) > 0.9:
-			continue
-		var color: Color = TEAM_COLORS[i % TEAM_COLORS.size()]
-		var banner := Node3D.new()
-		banner.position = Vector3(cos(angle) * 36.6, 6.6, sin(angle) * 36.6)
-		banner.rotation.y = -angle - PI * 0.5
-		holder.add_child(banner)
-		var cloth := MeshKit.part(banner, MeshKit.box(), MeshKit.toon(color), Vector3(0, 0, 0), Vector3(2.4, 5.2, 0.08))
-		cloth.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-		MeshKit.part(banner, MeshKit.box(), MeshKit.toon(GOLD, {"emission": 0.4}), Vector3(0, 2.7, 0.0), Vector3(2.7, 0.22, 0.2))
-		MeshKit.part(banner, MeshKit.box(), MeshKit.toon(GOLD, {"emission": 0.35}), Vector3(0, 0.2, 0.06), Vector3(0.7, 1.7, 0.05), Vector3(0, 0, 45))
-		MeshKit.part(banner, MeshKit.box(), MeshKit.toon(color.darkened(0.2)), Vector3(0, -2.9, 0), Vector3(0.9, 0.6, 0.08), Vector3(0, 0, 45))
-		var tween := banner.create_tween().set_loops()
-		var sway := 2.2 + float(i % 3)
-		tween.tween_property(banner, "rotation_degrees:x", sway, 1.6 + float(i % 4) * 0.2).set_trans(Tween.TRANS_SINE)
-		tween.tween_property(banner, "rotation_degrees:x", -sway, 1.6 + float(i % 4) * 0.2).set_trans(Tween.TRANS_SINE)
 
 
 ## Far hills so the sky has something to sit on.

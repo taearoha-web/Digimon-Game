@@ -5,7 +5,9 @@ extends Node
 ##     res://tests/tools/map_shots.tscn -- OUT_DIR QUALITY zone[,zone...] [view,view...]
 ##   zone "list" prints every zone id. Views: over (high overview), start, camp, camp2, boss,
 ##   mid, edge (the game's own camera), far (eye height, looking across). A view may also be
-##   written x:z:yaw (degrees; the hero stands there and the game camera looks that way).
+##   written x:z:yaw (degrees; the hero stands there and the game camera looks that way), or
+##   x:y:z:tx:ty:tz for a free camera at the first point looking at the second.
+##   Stages: arena tower pvp raid dragon_tomb shadow_throne celestial_trial maze_war.
 const VIEWS := ["over", "far", "start", "camp", "camp2", "boss", "mid", "edge"]
 var main: Node
 
@@ -91,8 +93,13 @@ func _shoot(out: String, id: String, views: PackedStringArray, built: int) -> vo
 				yaw = 60.0
 			_:
 				var bits := view.split(":")
-				at = Vector3(float(bits[0]), 0.3, float(bits[1]))
-				yaw = float(bits[2]) if bits.size() > 2 else 0.0
+				if bits.size() == 6:
+					rig_view = false
+					free.global_position = Vector3(float(bits[0]), float(bits[1]), float(bits[2]))
+					free.look_at(Vector3(float(bits[3]), float(bits[4]), float(bits[5])), Vector3.UP)
+				else:
+					at = Vector3(float(bits[0]), 0.3, float(bits[1]))
+					yaw = float(bits[2]) if bits.size() > 2 else 0.0
 		if rig_view:
 			hero.global_position = at
 			var rig = zone.camera_rig
