@@ -59,7 +59,7 @@ static func telegraph(art: StarSkillArt, caster: Node3D, skill: Dictionary, poin
 	g.bind(caster, ID, cast, time)
 	# A soft shade of rain cloud on the field so the rainbow stands out, and her print on it.
 	S.silk(g, 5, {"prism": 0.0, "c_a": Color("5a4a9a"), "c_b": Color("3a4a8a"), "p1": 0.45, "gain": 0.6}, Vector3.UP * 0.04, Vector3.ONE * r * 1.15, 0.0, total - 0.2, {"grow": time * 0.6, "from": 0.2, "fin": 0.3, "fout": 0.5, "priority": -2})
-	S.printed(g, Vector3.ZERO, r, S.RAINBOW_SILK, 0.1, total - 0.3, time * 0.7, 0.18)
+	S.printed(g, Vector3.ZERO, r, S.RAINBOW_SILK, 0.1, total - 0.3, time * 0.7, 0.18, 0.8)
 	if GodSkillArt.extra_roots(1) < 1:
 		return true
 	var s := S.root(parent, point, total, "StarGodSky_" + ID)

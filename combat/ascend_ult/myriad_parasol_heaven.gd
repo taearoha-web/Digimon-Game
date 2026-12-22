@@ -205,7 +205,7 @@ func _draw_sky() -> void:
 		return
 	g.add_to_group(_sky_group())
 	S.silk(g, 5, {"prism": 0.0, "c_a": Color("5a2a6a"), "c_b": Color("3a2a7a"), "p1": 0.35, "gain": 0.6}, Vector3.UP * 0.04, Vector3.ONE * REACH * 1.1, 0.0, life, {"grow": 0.4, "from": 0.15, "fin": 0.2, "fout": 0.5, "priority": -2})
-	S.printed(g, Vector3.ZERO, REACH, S.RAINBOW_SILK, 0.0, life - 0.1, BLOOM, 0.14)
+	S.printed(g, Vector3.ZERO, REACH, S.RAINBOW_SILK, 0.0, life - 0.1, BLOOM, 0.14, 0.62)
 	var share: float = [0.55, 0.8, 1.0][K.quality()]
 	var data := []
 	var look_up := (_cam(g) * 0.68 + Vector3.UP * 0.73).normalized()
@@ -304,7 +304,7 @@ func _draw_light(live: Array[Node3D]) -> void:
 		var to: Vector3 = (d[3] as Vector3) + Vector3.UP * 0.05
 		var dir := (to - (d[0] as Vector3)).normalized()
 		data.append([(d[0] as Vector3) + dir * 0.6 * float(d[2]), to, 0.72, S.hue(i), 0.02 * float(i % 3)])
-	S.rays(g, data, 0.0, 1.05, 0.08)
+	S.rays(g, data, 0.0, 0.72, 0.1)
 	var fx := Fx.new(g)
 	for k in fx.n_of(12, 5):
 		var to: Vector3 = _spots(at)[(k * 7 + 1) % 30]
