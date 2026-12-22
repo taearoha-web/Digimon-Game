@@ -1,5 +1,6 @@
 extends Node3D
-## The sky team's signatures: the Archer's, Mage's and Priest's Lv.60-100 class skills
+## The sky team's signatures: the Warrior's, Archer's and Mage's class skills and the Priest's
+## Lv.60-100 ones
 ## (combat/skill_art, SkillSignature). Each has its own script that owns the show (so the
 ## shared class overlays stay out), casts through the real hero path and a companion's at
 ## every quality and under memory pressure without script errors, draws inside the VFX
@@ -7,7 +8,7 @@ extends Node3D
 ## roots after the cast with the budget back to baseline, and goes away at once when the
 ## caster dies mid-cast. Armageddon, Thunder Storm and Judgment Ray keep their own
 ## sequences: their signature dresses the wind-up only.
-const CLASSES := [&"archer", &"mage", &"priest"]
+const CLASSES := [&"warrior", &"archer", &"mage", &"priest"]
 const SEQUENCES := ["armageddon", "thunder_storm", "judgment_ray"]
 const SHARED := ["SkillWindup_", "SkillFlight_", "SkillLink_", "SkillContact_", "SkillSpectacle_", "MartialContact_", "ClassFlourish_", "CreatureArrival", "FlourishFlightGlow", "WeaponCharge"]
 const TestHero := preload("res://tests/integration/test_hero.gd")
@@ -183,6 +184,10 @@ func _casts() -> void:
 				var field: Node3D = parts[0]
 				var hero: Hero = parts[1]
 				var mobs: Array = parts[2]
+				if String(skill.shape) == "burst" and float(skill.radius) < 6.0:
+					# The Warrior's early sweeps are short: bring the foes inside them.
+					for mob in mobs:
+						(mob as Target).position.x -= 3.0
 				await get_tree().process_frame
 				var base_objects := int(Performance.get_monitor(Performance.OBJECT_COUNT))
 				SkillLayers.last = {"layers": [], "emitters": 0, "rings": 0, "lights": 0, "hazes": 0, "particles": 0}
