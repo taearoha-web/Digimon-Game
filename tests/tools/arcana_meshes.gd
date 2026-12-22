@@ -1,12 +1,15 @@
 extends Node3D
-## The regular-skill set pieces of one class kit side by side, on grass in daylight.
+## The regular-skill set pieces of one class kit side by side, on grass in daylight (in
+## the dark when OUT.png has "night" in its name).
 ##   godot --path . res://tests/tools/arcana_meshes.tscn -- OUT.png KIT name[:scale] ...
 func _ready() -> void:
 	var args := OS.get_cmdline_user_args()
 	get_window().size = Vector2i(1600, 900)
-	Scenery.environment(self, Color("6fb4e8"), Color("cfe6f0"), Color("d3e5f0"), Color("ffedda"))
+	var night := args[0].contains("night")
+	if night: Scenery.environment(self, Color("101a3c"), Color("26305c"), Color("38447a"), Color("8090d0"))
+	else: Scenery.environment(self, Color("6fb4e8"), Color("cfe6f0"), Color("d3e5f0"), Color("ffedda"))
 	var ground := MeshInstance3D.new(); var plane := PlaneMesh.new(); plane.size = Vector2(160, 160)
-	ground.mesh = plane; ground.material_override = MeshKit.toon(Color("7fae62")); add_child(ground)
+	ground.mesh = plane; ground.material_override = MeshKit.toon(Color("24402f") if night else Color("7fae62")); add_child(ground)
 	var kit: GDScript = load("res://combat/skill_art/%s.gd" % args[1])
 	var names := args.slice(2)
 	var cols := ceili(sqrt(names.size() * 1.6))

@@ -62,6 +62,19 @@ static func link_ok(skill: Dictionary) -> bool:
 	return VfxBudget.for_hero() or M.contact_ok(String(skill.id) + "/link", 60, 2)
 
 
+## Whether this one of a volley is drawn: all for the player's own hero, the first two for
+## anyone else. A flight left out returns its parent (drawn by nobody: null would call the
+## old shared body in).
+static func fly_ok(skill: Dictionary) -> bool:
+	return VfxBudget.for_hero() or M.contact_ok(String(skill.id) + "/fly", 400, 2)
+
+
+## How long a carrier's root outlives its flight: [param tail] seconds for the player's own
+## hero (its trail fades), nothing for anyone else (a volley of them stays light).
+static func linger(tail: float) -> float:
+	return tail if VfxBudget.for_hero() else 0.02
+
+
 static func _put(art: StarSkillArt, shader: Shader, mesh: Mesh, at: Vector3, size: Vector3, angles: Vector3, seconds: float, options: Dictionary, base: Dictionary) -> ShaderMaterial:
 	if art == null or (bool(art.get_meta("lite", false)) and art.layers.size() >= LITE_LAYERS):
 		return null
