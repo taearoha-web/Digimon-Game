@@ -38,7 +38,11 @@ extends Node3D
 ##                                          and mantra ring in the same fire
 ##
 ## Model space is the chibi's (x side, y up, z front), like the wing GLBs.
+##
+## Behind the shoulders of these two rises regalia/wings/cape_fans.gd: the Lord's half-open
+## raven pinions, the fighter's fan of kanok flames.
 
+const FANS := preload("res://characters/regalia/wings/cape_fans.gd")
 const SHADER := preload("res://shaders/cape.gdshader")
 const TOP_Y := 0.79
 const BACK_Z := -0.11
@@ -56,11 +60,13 @@ const BOXER_STAR_LENGTH := 0.62
 	set(value):
 		billow = value
 		_push("billow", value)
+		_spread()
 ## 0 open, 1 gathered up.
 @export var fold := 0.0:
 	set(value):
 		fold = value
 		_push("fold", value)
+		_spread()
 
 var star := false
 ## Whose design: "darklord" or "muaythai".
@@ -72,6 +78,7 @@ var tint := {}
 ## Everything is authored at TOP_Y / BACK_Z and fitted onto the chibi's back by this node.
 var _fit: Node3D
 var _materials: Array[ShaderMaterial] = []
+var _fan: Node3D
 
 
 ## Whether [param p_cls] wears a cape in the wing slot.
@@ -133,6 +140,17 @@ func _make() -> void:
 			"top_width": 0.1, "hem_width": 0.16, "cape_length": 0.07, "crest": 0.0}, true), 18, 6)
 	if cls != "muaythai":
 		_clasps()
+	if tint.is_empty():
+		var key := "cape_fan_%s_%s" % [cls, star]
+		if not StarGearArt._cache.has(key):
+			var b := StarGearArt._builder()
+			FANS.draw(b, cls, star)
+			StarGearArt._store(key, b)
+		StarGearArt._attach(_fit, key)
+		_fan = _fit.get_child(-1) as Node3D
+		_fan.name = "Fan"
+		_fan.set_meta("no_outline", true)
+		_spread()
 	var player := AnimationPlayer.new()
 	player.name = "AnimationPlayer"
 	add_child(player)
@@ -150,6 +168,15 @@ func _make() -> void:
 func _push(key: String, value: float) -> void:
 	for mat in _materials:
 		mat.set_shader_parameter(key, value)
+
+
+## The fan opens a little with the wind in the cloth and shuts as the cape is gathered up.
+func _spread() -> void:
+	if _fan == null:
+		return
+	var open := (1.0 - 0.6 * fold) * (0.96 + 0.1 * billow)
+	var hub := Vector3(0, TOP_Y - 0.1, BACK_Z)
+	_fan.transform = Transform3D(Basis.from_scale(Vector3(open, open, 1.0)), hub - hub * Vector3(open, open, 1.0))
 
 
 func follow(mat: ShaderMaterial) -> void:

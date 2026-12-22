@@ -9,7 +9,7 @@ const A := preload("res://characters/regalia/atelier.gd")
 
 ## The plain tiers: coat, second leather, steel, brass, glow.
 const PLAIN := [
-	[Color("8a6844"), Color("5c4230"), Color("868c92"), Color("a88456"), Color("ffb060")],
+	[Color("5e6a72"), Color("a8713c"), Color("868c92"), Color("a88456"), Color("ffb060")],
 	[Color("6a5a40"), Color("8a4a26"), Color("9aa2aa"), Color("b8873a"), Color("ff9a40")],
 	[Color("34527c"), Color("7a4a2a"), Color("a8b6c4"), Color("d0a040"), Color("ffb04a")],
 	[Color("3f5a34"), Color("6e4426"), Color("aab0b4"), Color("d8a840"), Color("ffc060")],
@@ -72,14 +72,14 @@ static func exhaust(b: Dictionary, path: Array, r: float, q: Dictionary, lit: bo
 	var radii := []
 	for k in path.size():
 		radii.append(r)
-	T.horn(b, path, radii, [q.pipe, q.pipe, q.metal], false, 7)
+	T.horn(b, path, radii, [q.pipe, q.pipe, q.metal], false, 6)
 	var end: Vector3 = path[-1]
 	var up := (end - (path[-2] as Vector3)).normalized()
 	var x := up.cross(Vector3.BACK if absf(up.z) < 0.9 else Vector3.RIGHT).normalized()
 	var B := Basis(x, up, x.cross(up))
-	T.turn(b, end, B, [Vector2(r * 0.9, r * 0.9), Vector2(r * 1.6, r * 1.1), Vector2(r * 1.5, 0.0), Vector2(r * 0.95, -r * 0.7)], [q.edge, q.metal, q.metal], 8)
+	T.turn(b, end, B, [Vector2(r * 0.9, r * 0.9), Vector2(r * 1.6, r * 1.1), Vector2(r * 1.5, 0.0), Vector2(r * 0.95, -r * 0.7)], [q.edge, q.metal, q.metal], 6)
 	if lit:
-		T.horn(b, [end + up * r * 0.5, end + up * r * 1.8, end + up * r * 3.2, end + up * r * 5.4], [r * 0.95, r * 1.15, r * 0.7, 0.0], [q.gem, q.gem, (q.gem as Color).lightened(0.55)], true, 6)
+		T.horn(b, [end + up * r * 0.5, end + up * r * 1.8, end + up * r * 3.2, end + up * r * 5.4], [r * 0.95, r * 1.15, r * 0.7, 0.0], [q.gem, q.gem, (q.gem as Color).lightened(0.55)], true, 5)
 
 
 static func _chest(b: Dictionary, q: Dictionary) -> void:
@@ -114,11 +114,11 @@ static func _chest(b: Dictionary, q: Dictionary) -> void:
 				A.gear(b, c + Vector3(x * (r + 0.02), -0.03, -0.01), Basis(Vector3.UP, x * 0.4) * Basis(Vector3.BACK, 0.3), r * 0.55, 0.012, 7, q.pipe, q.hide, null)
 		if s >= 7:
 			for x: float in [-1.0, 1.0]:
-				var pipe := T.curve([c + Vector3(x * r * 0.75, r * 0.6, -0.002), Vector3(x * 0.07, 0.062, 0.1), Vector3(x * 0.084, 0.098, 0.02), Vector3(x * 0.07, 0.06, -0.105)], 3)
+				var pipe := T.curve([c + Vector3(x * r * 0.75, r * 0.6, -0.002), Vector3(x * 0.07, 0.062, 0.1), Vector3(x * 0.084, 0.098, 0.02), Vector3(x * 0.07, 0.06, -0.105)], 2)
 				var radii := []
 				radii.resize(pipe.size())
 				radii.fill(0.0105 if s < 13 else 0.013)
-				T.horn(b, pipe, radii, [q.pipe, q.metal, q.pipe], false, 6)
+				T.horn(b, pipe, radii, [q.pipe, q.metal, q.pipe], false, 5)
 	# A high riveted collar.
 	if s >= 3:
 		var tall := 0.03 + 0.0024 * minf(s, 14.0)
@@ -128,7 +128,7 @@ static func _chest(b: Dictionary, q: Dictionary) -> void:
 		var at := Vector3(0, 0.0, -0.122)
 		var R := 0.034 + 0.0008 * s
 		T.turn(b, at, Basis(Vector3.BACK, PI * 0.5), [Vector2(0.0, 0.088), Vector2(R * 0.8, 0.08), Vector2(R, 0.062), Vector2(R, -0.062), Vector2(R * 0.8, -0.08), Vector2(0.0, -0.088)], [q.metal, q.steel, q.steel, q.metal], 10)
-		for x: float in [-0.045, 0.0, 0.045]:
+		for x: float in [-0.05, 0.05]:
 			A.band(b, at + Vector3(x, 0, 0), Basis(Vector3.BACK, PI * 0.5), Vector2(R + 0.003, R + 0.003), 0.013, q.metal, 10, 0.004)
 		if s >= 8:
 			A.gear(b, at + Vector3(0, 0, -R), Basis(Vector3.UP, PI), 0.036 + 0.0008 * s, 0.016, 10, q.metal, q.hide, q.gem)
@@ -212,7 +212,7 @@ static func _pauldron(b: Dictionary, q: Dictionary, side: float) -> void:
 		for k in n:
 			var root := at + Vector3(side * (0.004 + 0.03 * k), r * 0.62 - 0.014 * k, -0.034 - 0.004 * k)
 			var tall := 0.075 + 0.0055 * (s - 7) - 0.022 * k
-			exhaust(b, T.curve([root, root + Vector3(side * 0.02, tall * 0.45, -0.034), root + Vector3(side * (0.034 + 0.012 * k), tall, -0.036)], 3), 0.0155 + 0.0003 * s, q, s >= 9)
+			exhaust(b, T.curve([root, root + Vector3(side * 0.02, tall * 0.45, -0.034), root + Vector3(side * (0.034 + 0.012 * k), tall, -0.036)], 2), 0.0155 + 0.0003 * s, q, s >= 9)
 	if s >= 13:
 		# Blades of steel round the outer rim, like the teeth of a greater wheel.
 		var teeth := 3 if s < 17 else 5
@@ -238,7 +238,7 @@ static func _helm(b: Dictionary, q: Dictionary) -> void:
 		var B := lean * Basis(Vector3.UP, x * 0.27) * Basis(Vector3.RIGHT, -0.12)
 		var c := at + lean * Vector3(x * 0.05, 0.012, r.y - 0.004)
 		var tube := B * Basis(Vector3.RIGHT, PI * 0.5)
-		T.turn(b, c, tube, [Vector2(lens * 0.74, 0.034), Vector2(lens * 1.0, 0.036), Vector2(lens * 1.08, 0.024), Vector2(lens * 0.94, 0.012), Vector2(lens * 0.94, -0.012)], [q.edge, q.metal, q.metal, q.hide], 12)
+		T.turn(b, c, tube, [Vector2(lens * 0.74, 0.034), Vector2(lens * 1.0, 0.036), Vector2(lens * 1.08, 0.024), Vector2(lens * 0.94, 0.012), Vector2(lens * 0.94, -0.012)], [q.edge, q.metal, q.metal, q.hide], 10)
 		T.jewel(b, c + B.z * 0.022, B, Vector3(lens * 0.8, lens * 0.8, 0.012), q.gem)
 	A.band(b, at + lean * Vector3(0, 0.012, r.y + 0.012), lean * Basis(Vector3.BACK, PI * 0.5), Vector2(0.007, 0.007), 0.024, q.metal, 6, 0.0)
 	if s >= 4:

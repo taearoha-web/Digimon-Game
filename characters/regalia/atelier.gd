@@ -131,7 +131,7 @@ static func gear(b: Dictionary, at: Vector3, basis: Basis, r: float, thick: floa
 		T.sheet(b, [[front[k], front[j]], [back[k], back[j]]], [[deep, deep], [deep, deep]], at)
 	if hole <= 0.0:
 		var dye: Color = hub if hub is Color else color.darkened(0.3)
-		var steps := 10
+		var steps := 10 if r > 0.05 else 6
 		for k in steps:
 			var a0 := TAU * k / steps
 			var a1 := TAU * (k + 1) / steps
