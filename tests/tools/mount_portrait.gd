@@ -20,12 +20,12 @@ func _ready() -> void:
 	e.background_mode = Environment.BG_COLOR
 	e.background_color = Color(0, 0, 0, 0)
 	e.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
-	e.ambient_light_color = Color(0.56, 0.58, 0.64)
+	e.ambient_light_color = Color(0.64, 0.65, 0.7)
 	env.environment = e
 	view.add_child(env)
 	var sun := DirectionalLight3D.new()
 	sun.rotation_degrees = Vector3(-42, 28, 0)
-	sun.light_energy = 0.7
+	sun.light_energy = 0.95
 	view.add_child(sun)
 	var cam := Camera3D.new()
 	cam.projection = Camera3D.PROJECTION_ORTHOGONAL
@@ -52,6 +52,10 @@ func _ready() -> void:
 		var off := Vector2(used.get_center()) - Vector2(SIZE, SIZE) * 0.5
 		cam.position += cam.basis.x * off.x * per - cam.basis.y * off.y * per
 		cam.size = float(maxi(used.size.x, used.size.y)) * per * 1.06
+		# Eyes open: no portrait in the middle of a blink.
+		mount.set_process(false)
+		(mount._eyes[0] as Node3D).visible = true
+		(mount._eyes[1] as Node3D).visible = false
 		for i in 3:
 			await get_tree().process_frame
 		await RenderingServer.frame_post_draw

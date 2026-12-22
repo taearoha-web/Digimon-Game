@@ -362,8 +362,8 @@ func _riders_marching(m: GuildWarMatch, label: String) -> void:
 				if (mi as MeshInstance3D).cast_shadow != GeometryInstance3D.SHADOW_CASTING_SETTING_OFF:
 					shadows += 1
 	check(shadows == 0, "%s: the fighters' mounts cast only their blob shadows (%d real casters)" % [label, shadows])
-	# Draw budget of every kind of mount: the fighters' merged build against the full
-	# one the hero rides (same look), near and far.
+	# Draw budget of every kind of mount: the fighters' build never draws more than the one
+	# the hero rides (the sculpted bodies are one mesh a limb in both), near and far.
 	var worst_near := 0
 	var worst_far := 0
 	for id in MountData.ORDER:
@@ -377,7 +377,7 @@ func _riders_marching(m: GuildWarMatch, label: String) -> void:
 		var whole := lean.drawn_parts()
 		lean.set_far(true)
 		var far_parts := lean.drawn_parts()
-		check(whole * 3 < full.drawn_parts() and far_parts < whole, "%s: a fighter's %s draws %d meshes (far %d), the full one %d" % [label, id, whole, far_parts, full.drawn_parts()])
+		check(whole <= full.drawn_parts() and far_parts < whole, "%s: a fighter's %s draws %d meshes (far %d), the full one %d" % [label, id, whole, far_parts, full.drawn_parts()])
 		check(lean.seat != null and is_equal_approx(lean.seat_height(), full.seat_height()), "%s: the merged %s seats its rider at the same height" % [label, id])
 		worst_near = maxi(worst_near, whole)
 		worst_far = maxi(worst_far, far_parts)

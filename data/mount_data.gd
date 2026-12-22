@@ -60,7 +60,7 @@ const MOUNTS := {
 ## The day the mounts became equal, and what they took before it ("chaos" jewels and
 ## materials times the level of the step): a mount made before keeps its level, the world
 ## players' (WorldGear) as the players' own.
-const EVEN_UNIX := 1797944400
+const EVEN_UNIX := 1797941700
 const BEFORE := {
 	"thunder_wolf": {"drop": 0.01, "chaos": 5, "chance": 1.0},
 	"glow_stag": {"drop": 0.0075, "chaos": 8, "chance": 0.75},
