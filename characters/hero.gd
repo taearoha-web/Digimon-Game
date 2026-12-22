@@ -1175,6 +1175,8 @@ func _basic_attack() -> void:
 			elif Game.class_id() == &"parasol":
 				flight = ParasolSkillArt.basic_bolt(field, self, global_position, _facing, to)
 				SkillSound.petal_flick(self, true)
+			elif Game.class_id() == &"priest":
+				preload("res://combat/skill_art/_priest_kit.gd").basic(field, from, to, flight)
 			else:
 				VfxKit.projectile(field, color, from, to, flight, 0.3, VfxKit.variant_for(attack.vfx))
 			get_tree().create_timer(flight).timeout.connect(func():
