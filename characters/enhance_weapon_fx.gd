@@ -48,6 +48,9 @@ static func apply(item: Node3D, plus: int, light := false) -> void:
 		return
 	var chatur_cls := _chatur_class(item)
 	var bucket := (ChaturGear.glow_of(chatur_cls) if chatur_cls == "darklord" else ChaturGear.color_of(chatur_cls)) if chatur_cls != "" else _bucket(_weapon_color(meshes))
+	if chatur_cls == "" and item.has_meta(&"umbrella"):
+		# A painted silk has every colour in it: its jewel's is the umbrella's own.
+		bucket = _bucket(Color(GearedUmbrella.spec(String(item.name)).gem))
 	var glow := _glow_material(bucket, 1 if plus <= 8 else (2 if plus == 9 else (3 if plus < 15 else 4)))
 	for m in meshes:
 		if m.name == ARC_NAME:

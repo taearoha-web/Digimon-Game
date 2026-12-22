@@ -454,7 +454,8 @@ func _visuals() -> void:
 			add_child(model)
 			var cost := _mesh_cost(model)
 			check(model.has_meta("dragon_gear") and String(model.get_meta("weapon_kind")) == kind and StarGearData.kind_from_look(look) == kind, "q%d %s: the look builds its weapon kind" % [quality, c])
-			check(int(cost.surfaces) == 2 and int(cost.triangles) > 600 and int(cost.triangles) < 4500 and int(cost.lights) == 0 and int(cost.gpu) == 0 and int(cost.cpu) == 0, "q%d %s: two surfaces, phone-sized, no lights or particles (%d tris)" % [quality, c, int(cost.triangles)])
+			# The umbrella's canopy is a mesh of its own (its silk and what glows on it).
+			check(int(cost.surfaces) in ([3, 4] if kind == GearedUmbrella.KIND else [2]) and int(cost.triangles) > 600 and int(cost.triangles) < (7000 if kind == GearedUmbrella.KIND else 4500) and int(cost.lights) == 0 and int(cost.gpu) == 0 and int(cost.cpu) == 0, "q%d %s: two surfaces, phone-sized, no lights or particles (%d tris)" % [quality, c, int(cost.triangles)])
 			var art := model.get_child(0) as MeshInstance3D
 			var glow := art.get_surface_override_material(1) as ShaderMaterial
 			check(glow != null and glow.shader == DragonGearArt.GLOW_SHADER and is_equal_approx(float(glow.get_shader_parameter("motion")), 0.0 if quality == 0 else 1.0), "q%d %s: the inner glow runs on its shader (%s)" % [quality, c, "still" if quality == 0 else "moving"])

@@ -6,6 +6,8 @@ extends RefCounted
 
 const ACROSS := GearedUmbrella.ACROSS
 const ALONG := GearedUmbrella.ALONG
+const ACROSS_TOP := 4
+const ALONG_TOP := 4
 const OPEN := &"open"
 ## The furled silk's half-width along the shaft: a slim bud, cinched near its hem.
 const BUD := [[0.0, 0.03], [0.12, 0.062], [0.42, 0.118], [0.68, 0.1], [0.79, 0.066], [0.88, 0.095], [1.0, 0.165], [1.4, 0.2]]
@@ -85,7 +87,10 @@ static func furled_at(s: Dictionary, a: float, v: float, f: float) -> Vector3:
 
 func _layer(s: Dictionary, p: Dictionary, shift: float) -> void:
 	var n := int(s.ribs)
-	var cols := n * ACROSS
+	# The upper storeys are small and never seen from below: coarser, and ribless.
+	var across := ACROSS if bool(s.main) else ACROSS_TOP
+	var along := ALONG if bool(s.main) else ALONG_TOP
+	var cols := n * across
 	var step := TAU / float(n)
 	var inner := 0.0 if bool(s.main) else 0.32
 	var glow_band := s.has("band")
@@ -93,13 +98,13 @@ func _layer(s: Dictionary, p: Dictionary, shift: float) -> void:
 	var grid_b: Array = []
 	var start := _a[0].size()
 	for i in cols + 1:
-		var q := float(i) / float(ACROSS)
+		var q := float(i) / float(across)
 		var a := (q + shift) * step
 		var f := 1.0 - absf(fposmod(q, 1.0) * 2.0 - 1.0)
 		var row_a: Array[Vector3] = []
 		var row_b: Array[Vector3] = []
-		for j in ALONG + 1:
-			var v := pow(float(j) / float(ALONG), 0.85)
+		for j in along + 1:
+			var v := pow(float(j) / float(along), 0.85)
 			row_a.append(furled_at(s, a, v, f))
 			row_b.append(open_at(s, a, v, f))
 			_a[0].append(row_a[j])
@@ -113,9 +118,9 @@ func _layer(s: Dictionary, p: Dictionary, shift: float) -> void:
 			_uv[0].append(Vector2(0.5 + cos(a) * u, 0.5 + sin(a) * u))
 		grid_a.append(row_a)
 		grid_b.append(row_b)
-	var h := ALONG + 1
+	var h := along + 1
 	for i in cols:
-		for j in ALONG:
+		for j in along:
 			var k := start + i * h + j
 			_face(0, k, k + h, k + 1)
 			_face(0, k + 1, k + h, k + h + 1)
@@ -130,29 +135,33 @@ func _layer(s: Dictionary, p: Dictionary, shift: float) -> void:
 		_nb[0][first] = sum_b
 		_nb[0][last] = sum_b
 	_edge(s, p, grid_a, grid_b, glow_band)
-	_ribs(s, p, n, step, shift)
+	if bool(s.main):
+		_ribs(s, p, n, step, shift)
+	for k in n:
+		_hang(s, p, (float(k) + shift) * step, k, 1.0 if bool(s.main) else 0.62)
 
 
 ## The trim along the edge (gold thread, or a thread of light), and the valance under it.
 func _edge(s: Dictionary, p: Dictionary, grid_a: Array, grid_b: Array, lit: bool) -> void:
 	var fringe := float(s.get("fringe", 0.0))
+	var main := bool(s.main)
 	for i in grid_a.size() - 1:
 		var pts_a: Array[Vector3] = []
 		var pts_b: Array[Vector3] = []
 		for k in [i, i + 1]:
 			for g: Array in [[grid_a, pts_a], [grid_b, pts_b]]:
 				var row: Array = g[0][k]
-				var rim: Vector3 = row[ALONG]
-				var into: Vector3 = (row[ALONG - 1] - rim).normalized()
+				var rim: Vector3 = row[-1]
+				var into: Vector3 = (row[-2] - rim).normalized()
 				(g[1] as Array).append_array([rim - into * 0.008, rim + into * 0.034])
-		for side in 2:
+		for side in (2 if main else 1):
 			# Both faces, a hair off the silk.
 			var off := Vector3(0, 0.007 if side == 0 else -0.007, 0)
 			_quad(1 if lit and side == 0 else 0, p.glow if lit and side == 0 else p.metal, pts_a, pts_b, off, side == 1)
 		if fringe > 0.0:
 			var drop := fringe * (1.0 if i % 2 == 0 else 0.62)
 			var next := fringe * (0.62 if i % 2 == 0 else 1.0)
-			for layer in 2:
+			for layer in (2 if main else 1):
 				var top_y := 0.0 if layer == 0 else -0.42
 				var color: Color = p.metal if layer == 0 else (p.hang as Color).lightened(0.12)
 				var fa: Array[Vector3] = []
@@ -166,7 +175,6 @@ func _edge(s: Dictionary, p: Dictionary, grid_a: Array, grid_b: Array, lit: bool
 
 func _ribs(s: Dictionary, p: Dictionary, n: int, step: float, shift: float) -> void:
 	var r := float(s.r)
-	var main := bool(s.main)
 	var apex := float(s.apex)
 	var run_a := apex - float(s.len) * 0.62
 	var run_b := apex - float(s.drop) * 0.9 - r * 0.12
@@ -178,19 +186,16 @@ func _ribs(s: Dictionary, p: Dictionary, n: int, step: float, shift: float) -> v
 			var v := 0.04 + 0.99 * float(j) / 4.0
 			pa.append(furled_at(s, a, v, 0.0) * Vector3(0.93, 1, 0.93))
 			pb.append(open_at(s, a, v, 0.0) - Vector3(0, 0.014, 0))
-		_tube(p.rib, pa, pb, 0.0125 if main else 0.009)
-		if main:
-			# The stretcher from the runner on the shaft to the middle of the rib.
-			var out := Vector3(cos(a), 0, sin(a))
-			_tube((p.rib as Color).darkened(0.18), [out * 0.035 + Vector3(0, run_a, 0), furled_at(s, a, 0.5, 0.0) * Vector3(0.7, 1, 0.7)],
-				[out * 0.045 + Vector3(0, run_b, 0), open_at(s, a, 0.52, 0.0) - Vector3(0, 0.02, 0)], 0.009, 3)
-		_hang(s, p, a, k, 1.0 if main else 0.62)
-	if main:
-		_part(0, MeshKit.cylinder(), p.metal, _at(Vector3(0, run_a, 0), Vector3(0.1, 0.07, 0.1)), _at(Vector3(0, run_b, 0), Vector3(0.12, 0.08, 0.12)))
-		# The strap that keeps it furled slips off as it opens.
-		var cinch := furled_at(s, 0.0, CINCH, 0.0)
-		var w := Vector2(cinch.x, cinch.z).length() * 2.0 * 1.06
-		_part(0, MeshKit.cylinder(), p.metal, _at(Vector3(0, cinch.y, 0), Vector3(w, 0.045, w)), _at(Vector3(0, run_b, 0), Vector3(0.05, 0.02, 0.05)))
+		_tube(p.rib, pa, pb, 0.0125, 3)
+		# The stretcher from the runner on the shaft to the middle of the rib.
+		var out := Vector3(cos(a), 0, sin(a))
+		_tube((p.rib as Color).darkened(0.18), [out * 0.035 + Vector3(0, run_a, 0), furled_at(s, a, 0.5, 0.0) * Vector3(0.7, 1, 0.7)],
+			[out * 0.045 + Vector3(0, run_b, 0), open_at(s, a, 0.52, 0.0) - Vector3(0, 0.02, 0)], 0.009, 3)
+	_part(0, MeshKit.cylinder(), p.metal, _at(Vector3(0, run_a, 0), Vector3(0.1, 0.07, 0.1)), _at(Vector3(0, run_b, 0), Vector3(0.12, 0.08, 0.12)))
+	# The strap that keeps it furled slips off as it opens.
+	var cinch := furled_at(s, 0.0, CINCH, 0.0)
+	var w := Vector2(cinch.x, cinch.z).length() * 2.0 * 1.06
+	_part(0, MeshKit.cylinder(), p.metal, _at(Vector3(0, cinch.y, 0), Vector3(w, 0.045, w)), _at(Vector3(0, run_b, 0), Vector3(0.05, 0.02, 0.05)))
 
 
 ## What hangs from, or grows out of, a rib's end.
@@ -202,16 +207,16 @@ func _hang(s: Dictionary, p: Dictionary, a: float, k: int, size: float) -> void:
 	var along_b := (eb - pb).normalized()
 	var along_a := (ea - pa).normalized()
 	var c: Color = p.hang
-	var ball := MeshKit.sphere_low()
+	var ball := _bead(0.05)
 	match String(s.get("hang", "")):
 		"stud", "bead":
 			_ball(0, c, ea, eb, 0.05 * size)
 		"tassel":
 			_ball(0, p.metal, ea - Vector3(0, 0.02, 0), eb - Vector3(0, 0.02, 0), 0.046 * size)
-			_part(0, MeshKit.cone(), c, _at(ea - Vector3(0, 0.1, 0) * size, Vector3(0.05, 0.13, 0.05) * size), _at(eb - Vector3(0, 0.12, 0) * size, Vector3(0.075, 0.18, 0.075) * size))
+			_part(0, _cone(), c, _at(ea - Vector3(0, 0.1, 0) * size, Vector3(0.05, 0.13, 0.05) * size), _at(eb - Vector3(0, 0.12, 0) * size, Vector3(0.075, 0.18, 0.075) * size))
 		"bell":
 			_ball(0, p.metal, ea - Vector3(0, 0.01, 0), eb - Vector3(0, 0.02, 0), 0.034 * size)
-			_part(0, MeshKit.cone(), c, _at(ea - Vector3(0, 0.06, 0) * size, Vector3(0.06, 0.08, 0.06) * size), _at(eb - Vector3(0, 0.08, 0) * size, Vector3(0.09, 0.12, 0.09) * size))
+			_part(0, _cone(), c, _at(ea - Vector3(0, 0.06, 0) * size, Vector3(0.06, 0.08, 0.06) * size), _at(eb - Vector3(0, 0.08, 0) * size, Vector3(0.09, 0.12, 0.09) * size))
 			_ball(1, p.gem, ea - Vector3(0, 0.1, 0) * size, eb - Vector3(0, 0.15, 0) * size, 0.034 * size)
 		"flame", "spike", "claw", "ray", "crystal":
 			var kind := String(s.hang)
@@ -219,12 +224,12 @@ func _hang(s: Dictionary, p: Dictionary, a: float, k: int, size: float) -> void:
 			var wide: float = {"flame": 0.07, "spike": 0.05, "claw": 0.05, "ray": 0.075, "crystal": 0.075}[kind] * size
 			var layer := 0 if kind == "claw" else 1
 			var dir_b := (along_b + Vector3(0, 0.45 if kind == "flame" else (-0.5 if kind == "claw" else 0.0), 0)).normalized()
-			_part(layer, MeshKit.cone(), c, _along(ea, along_a, Vector3(wide * 0.8, long * 0.7, wide * 0.8)), _along(eb, dir_b, Vector3(wide, long, wide)))
+			_part(layer, _cone(), c, _along(ea, along_a, Vector3(wide * 0.8, long * 0.7, wide * 0.8)), _along(eb, dir_b, Vector3(wide, long, wide)))
 			if kind == "crystal":
-				_part(layer, MeshKit.cone(), c.darkened(0.15), _along(ea, -along_a, Vector3(wide * 0.8, long * 0.3, wide * 0.8)), _along(eb, -dir_b, Vector3(wide, long * 0.35, wide)))
+				_part(layer, _cone(), c.darkened(0.15), _along(ea, -along_a, Vector3(wide * 0.8, long * 0.3, wide * 0.8)), _along(eb, -dir_b, Vector3(wide, long * 0.35, wide)))
 		"drop":
 			_ball(1, c, ea, eb, 0.05 * size)
-			_part(1, MeshKit.cone(), c, _along(ea, Vector3.UP, Vector3(0.04, 0.05, 0.04) * size), _along(eb, Vector3.UP, Vector3(0.045, 0.06, 0.045) * size))
+			_part(1, _cone(), c, _along(ea, Vector3.UP, Vector3(0.04, 0.05, 0.04) * size), _along(eb, Vector3.UP, Vector3(0.045, 0.06, 0.045) * size))
 		"rain":
 			for j in 3:
 				var y := 0.05 + 0.075 * float(j)
@@ -232,12 +237,12 @@ func _hang(s: Dictionary, p: Dictionary, a: float, k: int, size: float) -> void:
 		"pearls":
 			# A string of pearls swung from rib end to rib end, a jewel under each.
 			var step := TAU / float(int(s.ribs))
-			for j in 5:
-				var t := float(j) / 5.0
+			var beads := 5 if bool(s.main) else 3
+			for j in beads:
+				var t := float(j) / float(beads)
 				var lap := a + step * t
-				var f := 1.0 - absf(t * 2.0 - 1.0)
 				var low := 0.13 * sin(PI * t) + 0.03
-				_ball(0, c, furled_at(s, lap, 1.0, 0.0) - Vector3(0, low * 0.6, 0) * size, eb.rotated(Vector3.UP, -step * t) * Vector3(0.99, 1, 0.99) - Vector3(0, low + 0.0 * f, 0) * size, (0.056 if j == 0 else 0.036) * size)
+				_ball(0, c, furled_at(s, lap, 1.0, 0.0) - Vector3(0, low * 0.6, 0) * size, eb.rotated(Vector3.UP, -step * t) * Vector3(0.99, 1, 0.99) - Vector3(0, low, 0) * size, (0.056 if j == 0 else 0.036) * size)
 			_part(1, ball, p.gem, _at(ea - Vector3(0, 0.1, 0) * size, Vector3(0.04, 0.09, 0.04) * size), _at(eb - Vector3(0, 0.12, 0) * size, Vector3(0.06, 0.12, 0.06) * size))
 		"flower":
 			for j in 5:
@@ -266,19 +271,35 @@ static func _along(foot: Vector3, dir: Vector3, size: Vector3) -> Transform3D:
 
 
 func _ball(layer: int, color: Color, a: Vector3, b: Vector3, size: float) -> void:
-	_part(layer, _bead(), color, _at(a, Vector3.ONE * size * 0.85), _at(b, Vector3.ONE * size))
+	_part(layer, _bead(size), color, _at(a, Vector3.ONE * size * 0.85), _at(b, Vector3.ONE * size))
 
 
-static var _bead_mesh: SphereMesh
+static var _shapes := {}
 
-static func _bead() -> Mesh:
-	if _bead_mesh == null:
-		_bead_mesh = SphereMesh.new()
-		_bead_mesh.radius = 0.5
-		_bead_mesh.height = 1.0
-		_bead_mesh.radial_segments = 6
-		_bead_mesh.rings = 3
-	return _bead_mesh
+## Small parts, there by the dozen: as few sides as their size can do with.
+static func _bead(size := 0.1) -> Mesh:
+	var fine := size > 0.06
+	if not _shapes.has(fine):
+		var m := SphereMesh.new()
+		m.radius = 0.5
+		m.height = 1.0
+		m.radial_segments = 6 if fine else 4
+		m.rings = 3 if fine else 1
+		_shapes[fine] = m
+	return _shapes[fine]
+
+
+static func _cone() -> Mesh:
+	if not _shapes.has("cone"):
+		var m := CylinderMesh.new()
+		m.top_radius = 0.0
+		m.bottom_radius = 0.5
+		m.height = 1.0
+		m.radial_segments = 5
+		m.rings = 0
+		m.cap_top = false
+		_shapes["cone"] = m
+	return _shapes["cone"]
 
 
 func _part(layer: int, mesh: Mesh, color: Color, xa: Transform3D, xb: Transform3D) -> void:
