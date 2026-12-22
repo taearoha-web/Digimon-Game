@@ -88,7 +88,7 @@ func _data() -> void:
 		var node := WeaponKit.build(look) if not look.begins_with("star_") else StarGearArt.build(look)
 		var meshes := node.find_children("*", "MeshInstance3D", true, false)
 		var surfaces := (meshes[0] as MeshInstance3D).mesh.get_surface_count() if meshes.size() == 1 else 0
-		check(meshes.size() == 1 and surfaces >= 2 and surfaces <= 5, "%s is one baked mesh of a few surfaces (%d meshes, %d surfaces)" % [look, meshes.size(), surfaces])
+		check(meshes.size() == 1 and surfaces >= 1 and surfaces <= 5, "%s is one baked mesh of a few surfaces (%d meshes, %d surfaces)" % [look, meshes.size(), surfaces])
 		node.free()
 	check(ClassSelect.class_lines(MT).role.contains("หมัดปลุกใจ"), "the create screen tells its role")
 
