@@ -196,9 +196,8 @@ func _zone() -> void:
 	check(bool(mob.template.get("alternate", false)) and is_equal_approx(float(mob.template.get("slam_every", 0.0)), RareDragon.SLAM_EVERY) and RareDragon.SLAM_EVERY < Mob.SLAM_INTERVAL, "both lightning moves from the first one, every %.0f s" % RareDragon.SLAM_EVERY)
 	# Its look: the god-skill dragon (CelestialDragon "prism") in rainbow crystal, the beacon,
 	# a name seen from afar.
-	var crystal := mob.visual as CelestialDragonVisual
-	check(crystal != null and crystal.kind == "prism" and float(crystal.mat.get_shader_parameter("prism")) >= 1.0, "a crystal eastern dragon, its scales in rainbow facets")
-	check(crystal != null and crystal.body_mesh.mesh == CelestialDragon.mesh("prism"), "its body is the one shared crystal dragon mesh")
+	var crystal := mob.visual as ToonMonsterVisual
+	check(crystal != null and crystal.look == "prism_dragon", "the sculpted crystal dragon, wings of rainbow glass")
 	var beacon := mob.get_node_or_null("RareBeacon") as Node3D
 	var pillar := mob.get_node_or_null("RareBeacon/Pillar") as MeshInstance3D
 	check(beacon != null and pillar != null and pillar.material_override == RareDragon.pillar_material() and (pillar.mesh as CylinderMesh).height >= 40.0, "a pillar of light 40 m and more over it")

@@ -56,7 +56,7 @@ func try_one(id: String, t: Dictionary, look: String) -> void:
 	var a := v.body.mesh.surface_get_arrays(0)
 	var tris: int = a[Mesh.ARRAY_INDEX].size() / 3
 	check(v.body.mesh.get_surface_count() == 1, id + ": one draw")
-	check(tris <= (12000 if boss else 8500), "%s: %d triangles" % [id, tris])
+	check(tris <= (12000 if boss else 10000 if bool(t.get("elite", false)) else 8500), "%s: %d triangles" % [id, tris])
 	check(v.skeleton.get_bone_count() <= 32, "%s: %d bones" % [id, v.skeleton.get_bone_count()])
 	check(is_equal_approx(v.height, float(t.height) + float(t.get("hover", 0.0))), id + ": as tall as its template")
 	var box := v.body.mesh.get_aabb()

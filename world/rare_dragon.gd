@@ -243,7 +243,7 @@ static func dress(m: Mob) -> void:
 	m.set_meta("rare_dressed", true)
 	# The eastern crystal dragon (CelestialDragon "prism") is glass already: its own shader
 	# turns its scales to rainbow facets. A rig (an old mirror) wears the crystal material.
-	if m.visual != null and m.visual.model != null and not m.visual is CelestialDragonVisual:
+	if m.visual != null and m.visual.model != null and not m.visual is CelestialDragonVisual and not m.visual is ToonMonsterVisual:
 		for node in m.visual.model.find_children("*", "MeshInstance3D", true, false):
 			var mi := node as MeshInstance3D
 			if mi.mesh == null:
