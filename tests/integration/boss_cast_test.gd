@@ -190,10 +190,14 @@ func _ready() -> void:
 	stunned._winding = false
 	BossAttack.start(stunned, "flame_breath")
 	await wait_for(func(): return BossCast.of(stunned) != null and BossCast.of(stunned).age > 0.3, 3.0)
-	check(stunned.visual.casting and stunned.visual.anim != null, "stun: winding up first")
+	check(stunned.visual.casting and (stunned.visual.anim != null or stunned.visual is ToonMonsterVisual), "stun: winding up first")
 	stunned.apply_stun(2.0)
 	var calm := await wait_for(func(): return at_rest(stunned), 2.0)
-	check(calm and is_equal_approx(stunned.visual.anim.speed_scale, 1.0), "stun: the cast ends, the body is at rest, the clip runs again (speed %.2f)" % stunned.visual.anim.speed_scale)
+	var toon := stunned.visual as ToonMonsterVisual
+	if toon != null:
+		check(calm and toon._act == 0 and toon._cast_clip == "", "stun: the cast ends, the body is at rest and the cartoon's wind-up is dropped")
+	else:
+		check(calm and is_equal_approx(stunned.visual.anim.speed_scale, 1.0), "stun: the cast ends, the body is at rest, the clip runs again (speed %.2f)" % stunned.visual.anim.speed_scale)
 	stunned.queue_free()
 
 	# A death in the middle of the wind-up: the death clip is not left frozen.
@@ -204,6 +208,8 @@ func _ready() -> void:
 	dying._die()
 	await wait_for(func(): return BossCast.of(dying) == null, 2.0)
 	check(dying.visual.anim == null or dying.visual.anim.speed_scale > 0.5, "death: the death clip plays (speed %.2f)" % (dying.visual.anim.speed_scale if dying.visual.anim else 1.0))
+	if dying.visual is ToonMonsterVisual:
+		check((dying.visual as ToonMonsterVisual)._dying, "death: the cartoon body falls")
 	await get_tree().create_timer(0.3).timeout
 
 	# A mirror (another player's game) replays the same cast from the cast event.

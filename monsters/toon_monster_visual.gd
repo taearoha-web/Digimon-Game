@@ -275,12 +275,15 @@ func _pose() -> void:
 			arm_l += Vector3(-1.5 * up - 1.2 * hit, 0, 0.35 * up)
 			arm_r += Vector3(-1.5 * up - 1.2 * hit, 0, 0.35 * up)
 			chest.x += -0.2 * up + 0.3 * hit
-			head.x += -0.25 * up + 0.2 * hit
+			head.x += -0.25 * up + (0.0 if rig == "fly" else 0.12) * hit
 			lift += 0.06 * tall * up
 		"bite":
 			head.x += -0.4 * up + 0.16 * hit
 			lean += -0.18 * up + 0.2 * hit
 			ahead = (0.26 * hit - 0.06 * up) * tall
+			# A standing biter hops in, so its front feet clear the ground as it leans.
+			if rig != "fly" and rig != "float":
+				lift += 0.06 * tall * hit
 		"slam":
 			lift += 0.4 * tall * up
 			squash += 0.14 * up - 0.26 * hit
