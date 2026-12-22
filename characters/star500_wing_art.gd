@@ -18,9 +18,9 @@ extends Node3D
 ##   bard      a gold lyre: a horn rising into a scroll, strings of light, a rose fringe, notes
 ##
 ## The Dark Lord, who wears a cape in the wing slot, gets the Eclipse King's cape: the
-## star cape (CapeArt) re-cut in pearl and gold over jade, with a small pair at the
-## shoulders of its own: onyx-violet feathers rimmed in gold round an eclipse (a black
-## sun in a green-gold corona) at the wrist. The Muay Thai fighter gets its star ring
+## star cape (CapeArt) re-cut in pearl and gold over jade, with a great pair of its own at
+## the shoulders (regalia/wings/emperor_wings): onyx feathers rimmed in gold round an
+## eclipse (a black sun in a gold corona) at the wrist. The Muay Thai fighter gets its star ring
 ## robe re-cut in pearl satin and gold with the class's fire, and the floating halo; no
 ## wings.
 ##
@@ -35,9 +35,11 @@ extends Node3D
 const FIT := 1.0 / 2.45
 const BACK := Vector3(0.0, 0.57, -0.09)
 const PIVOT := Vector3(0.1, 0.08, -0.12)
-const SMALL_PIVOT := Vector3(0.16, 0.18, -0.12)
+## The Dark Lord's pair (EMPEROR.eclipse) stands on his cape's shoulders.
+const EMPEROR := preload("res://characters/regalia/wings/emperor_wings.gd")
+const EMPEROR_SIZE := 0.72
+const EMPEROR_PIVOT := Vector3(0.14, 0.14, -0.18)
 const GREAT := 0.95
-const SMALL := 0.5
 const HALO_AT := Vector3(0.0, 0.95, -0.32)
 ## The arm of the right wing (x out, y up): shoulder, elbow, wrist.
 const ELBOW := Vector3(0.45, 0.42, -0.02)
@@ -111,8 +113,6 @@ static func build_icon_node(p_cls: String) -> Node3D:
 	holder.add_child(wings)
 	if p_cls == "muaythai":
 		holder.set_meta("frame", Vector3(0.0, 0.5, 1.8))
-	elif p_cls == "darklord":
-		holder.set_meta("frame", Vector3(0.0, 0.42, 1.16))
 	else:
 		# The pairs differ in reach (the lancer's tall, the bard's wide): framed by their
 		# bounds, a little closer than the icon tool's margin.
@@ -157,6 +157,16 @@ func _make(light: bool) -> void:
 		StarGearArt._attach(_halo, _halo_key())
 		_fit.add_child(_halo)
 		_fit.add_child(_glow_quad(p.glow))
+	else:
+		if not StarGearArt._cache.has("heavenwing_darklord_sun"):
+			var b := StarGearArt._builder()
+			EMPEROR.sun(b)
+			StarGearArt._store("heavenwing_darklord_sun", b)
+		_halo = Node3D.new()
+		_halo.name = "BlackSun"
+		_halo.position = Vector3(0.0, 0.1, -0.42)
+		StarGearArt._attach(_halo, "heavenwing_darklord_sun")
+		_fit.add_child(_halo)
 	if not light and LegendWingArt.sparkles_allowed(light) and cls != "muaythai":
 		var motes := LegendWingArt.sparkles(_fit)
 		motes.name = "Star500Sparkles"
@@ -215,7 +225,7 @@ func _wing_key() -> String:
 		"defender": _bastion(b, p, t)
 		"assassin": _night(b, p, t)
 		"bard": _lyre(b, p, t)
-		"darklord": _eclipse(b, p, t)
+		"darklord": EMPEROR.eclipse(b)
 		_: _solar(b, p, t)
 	StarGearArt._store(key, b)
 	return key
@@ -562,37 +572,6 @@ static func _lyre(b: Dictionary, p: Dictionary, t: Array) -> void:
 		_note(b, p, t, n[0], int(n[1]))
 
 
-## Dark Lord (ราชันสุริยคราส, the small pair over the cape): onyx feathers rimmed in
-## gold round an eclipse at the wrist: a black sun in a green-gold corona.
-static func _eclipse(b: Dictionary, p: Dictionary, t: Array) -> void:
-	_arm(b, p, "darklord", ELBOW, WRIST, 0.036)
-	var hand := WRIST + Vector3(0.16, 0.1, 0)
-	for k in 8:
-		var f := k / 7.0
-		var a := lerpf(0.25, 1.95, f)
-		var l := lerpf(1.55, 1.1, f) + 0.2 * sin(f * PI)
-		var root := hand.lerp(WRIST, f) + Vector3(0, 0, 0.012 * k)
-		_lay(b, _talon_pts(l * 1.1, 0.36), root - _dir(a) * 0.04, a, 0.002, p.gold, true)
-		_lay(b, _talon_pts(l, 0.25), root, a, 0.04, t[0] if k % 2 == 0 else (t[0] as Color).lerp(t[1], 0.5))
-		_stroke(b, root + _dir(a) * l * 0.1, root + _dir(a) * l * 0.8, 0.018, t[2], -0.045)
-	for k in 6:
-		var f := k / 5.0
-		var a := lerpf(2.05, 2.75, f)
-		var l := lerpf(1.05, 0.7, f)
-		var root := WRIST.lerp(ELBOW, f * 0.9) + Vector3(0, 0, 0.11)
-		_lay(b, _talon_pts(l * 1.1, 0.33), root - _dir(a) * 0.04, a, 0.002, p.gold, true)
-		_lay(b, _talon_pts(l, 0.23), root, a, 0.04, t[1])
-	for k in 5:
-		var f := k / 4.0
-		var a := lerpf(1.3, 2.5, f)
-		var root := WRIST.lerp(Vector3(0.1, 0.06, 0), 0.15 + 0.8 * f) + Vector3(0, 0, -0.05)
-		_lay(b, _talon_pts(0.42, 0.2), root, a, 0.03, p.metal)
-	# The eclipse: a black disc in a corona of rays, the sigil in front.
-	Star500GearArt._rays(b, p, WRIST + Vector3(0, 0, -0.06), 0.19, 0.22, 16)
-	StarGearArt._ring_at(b, WRIST + Vector3(0, 0, -0.07), 0.19, 0.03, t[2], Vector3(90, 0, 0), true)
-	StarGearArt._part(b, MeshKit.sphere_low(), t[1], WRIST + Vector3(0, 0, -0.07), Vector3(0.36, 0.36, 0.06))
-
-
 # --- The pieces -------------------------------------------------------------------
 
 ## The gold arm every pair hangs on (shoulder, elbow, wrist), with a line of gold light
@@ -860,10 +839,10 @@ func _place() -> void:
 		_halo.scale = Vector3.ONE * lerpf(1.0, 0.6, fold)
 	if _fit == null or _wings.size() < 2:
 		return
-	var small := cls == "darklord"
-	var size := (SMALL if small else GREAT) * lerpf(1.0, 0.5, fold)
-	var open := Basis.from_euler(Vector3(deg_to_rad(-6.0 + 6.0 * fold), deg_to_rad(26.0 + 30.0 * fold), deg_to_rad(beat * 15.0 - 8.0 - 96.0 * fold + (14.0 if small else 0.0))))
+	var emperor := cls == "darklord"
+	var size := (EMPEROR_SIZE if emperor else GREAT) * lerpf(1.0, 0.5, fold)
+	var open := Basis.from_euler(Vector3(deg_to_rad(-6.0 + 6.0 * fold), deg_to_rad(26.0 + 30.0 * fold), deg_to_rad(beat * 15.0 - 8.0 - 96.0 * fold)))
 	open = open.scaled(Vector3.ONE * size)
-	var pivot := SMALL_PIVOT if small else PIVOT
+	var pivot := EMPEROR_PIVOT if emperor else PIVOT
 	_wings[0].transform = Transform3D(open, pivot)
 	_wings[1].transform = Transform3D(Basis.from_scale(Vector3(-1, 1, 1)) * open, pivot * Vector3(-1, 1, 1))
