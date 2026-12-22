@@ -30,7 +30,7 @@ static func telegraph(art: StarSkillArt, caster: Node3D, skill: Dictionary, poin
 	if not g:
 		return true
 	g.bind(caster, ID, time + float(BEATS[LAST]) + 0.4, time)
-	S.printed(g, Vector3.ZERO, r, S.RAINBOW_SILK, 0.1, total - 0.4, time * 0.8, 0.2)
+	S.printed(g, Vector3.ZERO, r, S.RAINBOW_SILK, 0.1, total - 0.4, time * 0.8, 0.2, 0.8)
 	S.silk(g, 5, {"prism": 0.0, "c_a": Color("6a3a7a"), "c_b": Color("3a2a6a"), "p1": 0.5, "gain": 0.5}, Vector3.UP * 0.04, Vector3.ONE * r * 1.1, 0.2, total - 0.7, {"grow": time * 0.7, "from": 0.2, "fin": 0.3, "fout": 0.4, "priority": -2})
 	var share: float = [0.5, 0.75, 1.0][K.quality()]
 	var cam := g.toward_camera()

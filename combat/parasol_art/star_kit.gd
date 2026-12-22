@@ -92,7 +92,7 @@ static func silk(g: K, mode: int, look: Dictionary, at: Vector3, size: Vector3, 
 
 
 ## The umbrella printed on the ground opening under a target.
-static func printed(g: K, at: Vector3, r: float, look: Dictionary, start: float, seconds: float, opens: float, spin := 0.25, gain := 1.2) -> void:
+static func printed(g: K, at: Vector3, r: float, look: Dictionary, start: float, seconds: float, opens: float, spin := 0.25, gain := 1.0) -> void:
 	# Deep silk: a pale one turns to mud over grass.
 	var dye := {"prism": float(look.get("prism", 1.0)) * 1.5}
 	silk(g, 2, dye.merged(look).merged({"gain": gain, "panels": 10.0}), at + Vector3.UP * 0.06, Vector3.ONE * r, start, seconds,
