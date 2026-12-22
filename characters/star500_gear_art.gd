@@ -51,6 +51,8 @@ static func build(look: String) -> Node3D:
 		return TwinCrescents.build(look)
 	if GearedHammer.is_look(look):
 		return GearedHammer.build(look)
+	if GearedUmbrella.is_look(look):
+		return GearedUmbrella.build(look)
 	var bits := look.split("_")
 	var kind := String(bits[1]) if bits.size() >= 3 else "sword"
 	var cls := String(bits[2]) if bits.size() >= 3 else "warrior"
@@ -130,6 +132,8 @@ static func armor_piece(part: String, cls: String, side := 1.0) -> Node3D:
 
 ## The inventory icon model of a ★500 look (ItemLook.build_icon_node).
 static func build_icon_node(look: String) -> Node3D:
+	if GearedUmbrella.is_look(look):
+		return GearedUmbrella.build_icon_node(look)
 	var bits := look.split("_")
 	var kind := String(bits[1]) if bits.size() >= 3 else "sword"
 	var cls := String(bits[2]) if bits.size() >= 3 else "warrior"

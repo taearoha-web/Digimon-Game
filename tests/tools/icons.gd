@@ -91,6 +91,8 @@ func _render(node: Node3D) -> Image:
 
 ## A divine piece: the weapon model, or the boy's skinned clothing at its bind pose.
 func _divine_node(id: String) -> Node3D:
+	if GearedUmbrella.is_look(id):
+		return GearedUmbrella.build_icon_node(id)
 	var bits := id.split("_")
 	var holder := Node3D.new()
 	if bits[1] in ["armor", "helm", "boots"] and not ResourceLoader.exists(DivineGearArt.DIR + "%s_boy_%s.glb" % [bits[2], bits[1]]):

@@ -38,6 +38,25 @@ const HAMMER_CLIPS := {
 }
 
 const HAMMER_BACK := 0.95
+
+## The magic umbrella (GearedUmbrella). A pose: [share of the clip, the hand from the right
+## shoulder in arm lengths (+X the hero's left, +Y up, +Z ahead), yaw (+ to the hero's
+## left), pitch, roll]; "Spellcasting" (the beam) is one steady two-handed hold.
+const UMBRELLA_CARRY := [Vector3(-0.3, -0.66, 0.42), -28.0, 66.0, 0.0]
+const UMBRELLA_BEAM := [Vector3(0.14, -0.4, 0.66), 0.0, 3.0, 0.0]
+const UMBRELLA_CLIPS := {
+	"Spellcast_Shoot": [[0.2, Vector3(-0.3, -0.1, 0.2), -12.0, 62.0, 0.0], [0.38, Vector3(0.02, -0.2, 0.95), 0.0, 4.0, 0.0], [0.62, Vector3(0.02, -0.22, 0.9), 0.0, 7.0, 0.0]],
+	"1H_Melee_Attack_Stab": [[0.2, Vector3(-0.36, -0.42, -0.1), 0.0, 8.0, 0.0], [0.36, Vector3(0.06, -0.24, 0.96), 0.0, 1.0, 0.0], [0.6, Vector3(0.06, -0.26, 0.92), 0.0, 3.0, 0.0]],
+	"1H_Melee_Attack_Chop": [[0.24, Vector3(-0.3, 0.3, 0.2), -10.0, 100.0, 0.0], [0.43, Vector3(0.0, -0.24, 0.92), 0.0, -6.0, 0.0], [0.62, Vector3(0.0, -0.3, 0.86), 0.0, -12.0, 0.0]],
+	"1H_Melee_Attack_Slice_Horizontal": [[0.26, Vector3(-0.8, -0.1, 0.1), -80.0, 14.0, 0.0], [0.44, Vector3(-0.1, -0.2, 0.92), -5.0, 8.0, 0.0], [0.62, Vector3(0.3, -0.26, 0.7), 50.0, 10.0, 0.0]],
+	"Spellcast_Raise": [[0.26, Vector3(-0.26, 0.62, 0.3), 0.0, 84.0, 0.0], [0.8, Vector3(-0.26, 0.68, 0.3), 0.0, 86.0, 0.0]],
+	"Spellcast_Long": [[0.22, Vector3(-0.2, 0.66, 0.34), 20.0, 80.0, 0.0], [0.5, Vector3(-0.22, 0.74, 0.3), -20.0, 86.0, 0.0], [0.86, Vector3(-0.2, 0.7, 0.34), 10.0, 82.0, 0.0]],
+	"2H_Melee_Attack_Spin": [[0.14, Vector3(-0.62, -0.18, 0.62), -36.0, 14.0, 0.0], [0.8, Vector3(-0.62, -0.18, 0.62), -36.0, 14.0, 0.0]],
+	"Cheer": [[0.2, Vector3(-0.66, 0.2, 0.3), -70.0, 64.0, 0.0], [0.42, Vector3(-0.1, 0.44, 0.6), 30.0, 74.0, 0.0], [0.62, Vector3(-0.66, 0.2, 0.3), -70.0, 64.0, 0.0], [0.82, Vector3(-0.26, 0.6, 0.36), 0.0, 84.0, 0.0]],
+	"Blocking": [[0.18, Vector3(-0.06, -0.26, 0.82), 6.0, 22.0, 0.0], [0.82, Vector3(-0.06, -0.26, 0.82), 6.0, 22.0, 0.0]],
+	"Block_Attack": [[0.2, Vector3(-0.06, -0.3, 0.6), 6.0, 26.0, 0.0], [0.45, Vector3(-0.02, -0.22, 0.92), 4.0, 14.0, 0.0], [0.7, Vector3(-0.06, -0.28, 0.8), 6.0, 22.0, 0.0]],
+	"Spellcasting": [],
+}
 ## Set only by tools/bake_weapon_poses.gd. Shipping builds load small baked
 ## arm tracks; creating a hero never performs animation sampling or IK.
 static var authoring := false
@@ -109,7 +128,8 @@ static func _bake(original: AnimationLibrary, skeleton: Skeleton3D, family: Stri
 		var gun := family == &"gunslinger" and GUN_CLIPS.has(String(name))
 		var moon := family == &"lunar" and MOON_CLIPS.has(String(name))
 		var hammer := family == &"mechanic" and HAMMER_CLIPS.has(String(name))
-		if carry or bow_shot or spear or bard_song or bard_left or gun or moon or hammer:
+		var parasol := family == &"parasol" and UMBRELLA_CLIPS.has(String(name))
+		if carry or bow_shot or spear or bard_song or bard_left or gun or moon or hammer or parasol:
 			library.add_animation(name, _build(source, original, skeleton, family, rig, String(name), carry, bow_shot, spear, bard_song, bard_left))
 	return library
 
@@ -633,6 +653,47 @@ static func _hammer_hold(skeleton: Skeleton3D, local: Array[Transform3D], rig: D
 		spacing *= 0.8
 
 
+## The magic umbrella for one frame, in the right hand; the left keeps the clip's own motion
+## but for the beam's two-handed hold. Its keys blend like the hammer's.
+static func _umbrella_hold(skeleton: Skeleton3D, local: Array[Transform3D], rig: Dictionary, body: Basis, name: String, phase: float, sway: float, moving: bool, carry: bool) -> void:
+	for bone in rig.r.chain:
+		local[bone].basis = skeleton.get_bone_rest(bone).basis
+	rig.r["pole"] = body * Vector3(-0.9, -0.7, -0.3)
+	var global := _globals(skeleton, local)
+	var shoulder: Vector3 = global[rig.r.upper].origin
+	var arm_length: float = rig.r.length
+	if name == "Spellcasting":
+		for bone in rig.l.chain:
+			local[bone].basis = skeleton.get_bone_rest(bone).basis
+		rig.l["pole"] = body * Vector3(0.9, -0.7, -0.2)
+		var beam := (body * _hammer_basis(UMBRELLA_BEAM[1], UMBRELLA_BEAM[2], UMBRELLA_BEAM[3])).orthonormalized()
+		var at_beam: Vector3 = UMBRELLA_BEAM[0]
+		at_beam.y += 0.012 * sway
+		var spacing := minf(arm_length * 0.5, GearedUmbrella.SUPPORT * float(rig.scale))
+		var target := _shared_grip(skeleton, local, rig, shoulder + body * at_beam * arm_length, {"r": beam, "l": beam}, {"r": Vector3.ZERO, "l": beam.y * spacing}, {"r": GearedUmbrella.KIND, "l": GearedUmbrella.KIND})
+		_hold(skeleton, local, rig.r, target, beam, GearedUmbrella.KIND)
+		global = _globals(skeleton, local)
+		_hold(skeleton, local, rig.l, global[rig.r.slot].origin + beam.y * spacing, beam, GearedUmbrella.KIND)
+		return
+	var keys: Array = [[0.0] + UMBRELLA_CARRY]
+	if not carry:
+		keys.append_array(UMBRELLA_CLIPS[name])
+		keys.append([HAMMER_BACK] + UMBRELLA_CARRY)
+	var at: Vector3 = keys[0][1]
+	var turn := _hammer_basis(keys[0][2], keys[0][3], keys[0][4])
+	for k in keys.size() - 1:
+		var a: Array = keys[k]
+		var b: Array = keys[k + 1]
+		if phase <= float(b[0]) or k == keys.size() - 2:
+			var w := smoothstep(0.0, 1.0, clampf((phase - float(a[0])) / maxf(float(b[0]) - float(a[0]), 0.001), 0.0, 1.0))
+			at = (a[1] as Vector3).lerp(b[1], w)
+			turn = Basis(_hammer_basis(a[2], a[3], a[4]).get_rotation_quaternion().slerp(_hammer_basis(b[2], b[3], b[4]).get_rotation_quaternion(), w))
+			break
+	if carry:
+		at += Vector3(0.0, 0.0, sway * (0.05 if moving else 0.012))
+	_hold(skeleton, local, rig.r, shoulder + body * at * arm_length, (body * turn).orthonormalized(), GearedUmbrella.KIND)
+
+
 static func _build(source: Animation, library: AnimationLibrary, skeleton: Skeleton3D, family: StringName, rig: Dictionary, name: String, carry: bool, bow_shot: bool, spear: bool, bard_song := false, bard_left := false) -> Animation:
 	var result := Animation.new()
 	result.length = source.length
@@ -645,7 +706,7 @@ static func _build(source: Animation, library: AnimationLibrary, skeleton: Skele
 	for side in ["r", "l"]:
 		for key in ["upper", "lower", "hand"]:
 			arm_bones.append(int(rig[side][key]))
-		if family in [&"lancer", &"mechanic"]:
+		if family in [&"lancer", &"mechanic", &"parasol"]:
 			arm_bones.append_array(rig[side].chain)
 	var output_tracks := {}
 	var prefix := String(source.track_get_path(0)).split(":")[0]
@@ -728,6 +789,8 @@ static func _build(source: Animation, library: AnimationLibrary, skeleton: Skele
 			_moon_hold(skeleton, local, rig, body, name, phase, sway, moving, carry)
 		if family == &"mechanic" and (carry or HAMMER_CLIPS.has(name)):
 			_hammer_hold(skeleton, local, rig, body, chest, name, phase, sway, moving, carry)
+		if family == &"parasol" and (carry or UMBRELLA_CLIPS.has(name)):
+			_umbrella_hold(skeleton, local, rig, body, name, phase, sway, moving, carry)
 		if family == &"muaythai" and carry:
 			# The Muay Thai guard: both fists (in knuckle dusters) up before the chin, elbows in,
 			# knuckles forward, bouncing lightly with the step (nothing is held: the dusters

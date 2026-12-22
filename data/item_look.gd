@@ -245,6 +245,7 @@ static func all_icon_ids() -> Array[String]:
 
 ## The Node3D rendered for an icon, oriented so it reads well from the front.
 static func build_icon_node(id: String) -> Node3D:
+	if GearedUmbrella.is_look(id): return GearedUmbrella.build_icon_node(id)
 	if id.begins_with("star_"): return StarGearArt.build_icon_node(id)
 	if id.begins_with("set_") or id.begins_with("sky_"): return SetGearArt.build_icon_node(id)
 	if id.begins_with(ChaturGear.KEY + "_wings_"): return ChaturWingArt.build_icon_node(id.trim_prefix(ChaturGear.KEY + "_wings_"))

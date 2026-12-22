@@ -21,7 +21,7 @@ const HEADS := {
 	"scepter": [Vector3(0, 0.86, 0.0), 0.42], "lute": [Vector3(0, -0.33, -0.05), 0.3], "book": [Vector3(0, 0.06, 0.0), 0.5],
 	"tome": [Vector3(0, 0.06, 0.0), 0.5],
 }
-const HELD := ["sword", "spear", "bow", "staff", "wand", "lantern", "greatshield", "shield", "dagger", "scepter", "lute", "book", "tome", "wraps", "pistol", "crescent", "hammer"]
+const HELD := ["sword", "spear", "bow", "staff", "wand", "lantern", "greatshield", "shield", "dagger", "scepter", "lute", "book", "tome", "wraps", "pistol", "crescent", "hammer", "umbrella"]
 
 
 static func cloth(cls: String) -> Color:
@@ -45,6 +45,8 @@ static func build(look: String) -> Node3D:
 		return TwinCrescents.build(look)
 	if GearedHammer.is_look(look):
 		return GearedHammer.build(look)
+	if GearedUmbrella.is_look(look):
+		return GearedUmbrella.build(look)
 	var bits := look.split("_")
 	var kind := String(bits[1]) if bits.size() >= 3 else "sword"
 	var cls := String(bits[2]) if bits.size() >= 3 else "warrior"
@@ -115,6 +117,8 @@ static func armor_piece(part: String, cls: String, side := 1.0, sky := false) ->
 
 ## The inventory icon model of a set look (ItemLook.build_icon_node).
 static func build_icon_node(look: String) -> Node3D:
+	if GearedUmbrella.is_look(look):
+		return GearedUmbrella.build_icon_node(look)
 	var bits := look.split("_")
 	var kind := String(bits[1]) if bits.size() >= 3 else "sword"
 	var cls := String(bits[2]) if bits.size() >= 3 else "warrior"

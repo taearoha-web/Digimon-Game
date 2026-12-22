@@ -46,6 +46,7 @@ const WORDS := [
 	[["โคม", "lantern"], {"label": "โคมวิญญาณ", "kind": "equip", "slot": "weapon", "bases": ["lantern"]}],
 	[["พิณ", "lute"], {"label": "พิณ", "kind": "equip", "slot": "weapon", "bases": ["lute"]}],
 	[["สนับมือ", "นวม", "ผ้าพันมือ", "knuckle", "duster", "wraps", "gloves"], {"label": "สนับมือ", "kind": "equip", "slot": "weapon", "bases": ["wraps"]}],
+	[["ร่มเวทย์", "ร่มเวท", "ร่ม", "umbrella", "parasol"], {"label": "ร่มเวทย์", "kind": "equip", "slot": "weapon", "bases": ["umbrella"]}],
 	[["โล่", "shield"], {"label": "โล่", "kind": "equip", "slot": "weapon", "bases": ["greatshield"]}],
 	[["อาวุธ", "weapon"], {"label": "อาวุธ", "kind": "equip", "slot": "weapon"}],
 	[["เกราะ", "เสื้อ", "armor", "armour"], {"label": "เกราะ", "kind": "equip", "slot": "armor"}],
