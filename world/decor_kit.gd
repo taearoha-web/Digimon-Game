@@ -19,6 +19,7 @@ const LUSH := [0.35, 1.0, 1.5]
 
 static var _materials: Dictionary = {}
 static var _shapes: Dictionary = {}
+static var _see: Dictionary = {}
 
 var zone: Node3D
 var zone_id: StringName
@@ -99,13 +100,17 @@ func site(label: String, at: Vector3, yaw: float, draw: Callable, view := 80.0, 
 	return node
 
 
-## The same piece at many places: one mesh, a MultiMesh per 'chunk' metres square.
-func scatter(label: String, draw: Callable, at: Array[Transform3D], tints: Array[Color] = [], view := 60.0, chunk := 40.0) -> void:
+## The same piece at many places: one mesh, a MultiMesh per 'chunk' metres square. `gate`:
+## it stands over the way (see [method see_through]).
+func scatter(label: String, draw: Callable, at: Array[Transform3D], tints: Array[Color] = [], view := 60.0, chunk := 40.0,
+		gate := false) -> void:
 	if at.is_empty():
 		return
 	var b := Brush.new()
 	draw.call(b)
 	var mesh := b.mesh()
+	if gate:
+		see_through(mesh)
 	var cells: Dictionary = {}
 	for i in at.size():
 		var cell := Vector2i(floori(at[i].origin.x / chunk), floori(at[i].origin.z / chunk))
@@ -136,6 +141,23 @@ func scatter(label: String, draw: Callable, at: Array[Transform3D], tints: Array
 			node.visibility_range_end = view * GameSettings.view_scale()
 			node.visibility_range_end_margin = 4.0
 		root.add_child(node)
+
+
+## For a gate the way runs under: `mesh`'s solid, glowing and cloth parts open where they
+## would hide the hero from the game camera (shaders/see_hero.gdshaderinc).
+static func see_through(mesh: ArrayMesh) -> void:
+	for i in mesh.get_surface_count():
+		var from := mesh.surface_get_material(i) as ShaderMaterial
+		if from == null or not from.shader.code.contains("see_hero"):
+			if from == null or not from.shader.code.contains("toon_surface.gdshaderinc"):
+				continue
+		if not _see.has(from):
+			var shader := Shader.new()
+			shader.code = from.shader.code.replace("shader_type spatial;", "shader_type spatial;\n#define SEE_HERO")
+			var open := from.duplicate() as ShaderMaterial
+			open.shader = shader
+			_see[from] = SurfaceKit.prepare(open) if from == JapanKit.solid_material() else open
+		mesh.surface_set_material(i, _see[from])
 
 
 ## Up to `count` clear spots of radius `r` between `inner` and `outer` metres from the centre

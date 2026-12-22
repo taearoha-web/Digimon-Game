@@ -16,7 +16,16 @@ void vertex() {
 	world_normal = normalize(mat3(MODEL_MATRIX) * NORMAL);
 }
 
+#ifdef SEE_HERO
+#include "res://shaders/see_hero.gdshaderinc"
+#endif
+
 void fragment() {
+#ifdef SEE_HERO
+	if (hides_hero(VERTEX, INV_VIEW_MATRIX, FRAGCOORD.xy)) {
+		discard;
+	}
+#endif
 	vec3 c = COLOR.rgb;
 	// As BaseMaterial3D's vertex_color_is_srgb: only where the output is linear (not in the
 	// Compatibility renderer, which shades in sRGB).

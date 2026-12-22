@@ -21,7 +21,16 @@ void vertex() {
 	VERTEX.x += cos(TIME * wind_speed * 0.7 + world.z * 1.1) * amount * 0.35;
 }
 
+#ifdef SEE_HERO
+#include "res://shaders/see_hero.gdshaderinc"
+#endif
+
 void fragment() {
+#ifdef SEE_HERO
+	if (hides_hero(VERTEX, INV_VIEW_MATRIX, FRAGCOORD.xy)) {
+		discard;
+	}
+#endif
 	ALBEDO = cloth_color;
 	ROUGHNESS = 1.0;
 }

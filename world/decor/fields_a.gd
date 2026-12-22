@@ -137,7 +137,7 @@ static func _arches(k: DecorKit, label: String, xs: Array, draw: Callable) -> vo
 		for s in [-1.0, 1.0]:
 			var p: Vector3 = t.origin + t.basis.z * s * 4.6
 			k.claim(p.x, p.z, 2.6)
-	k.scatter(label, draw, at, [], 62.0, 30.0)
+	k.scatter(label, draw, at, [], 62.0, 30.0, true)
 
 
 ## True when a circle at world (x, z) is off the ways, the brook, the boss's court, the

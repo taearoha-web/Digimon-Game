@@ -14,6 +14,15 @@ void vertex() {
 	beat = 1.0 + wave * (1.0 - COLOR.a) * 0.6;
 }
 
+#ifdef SEE_HERO
+#include "res://shaders/see_hero.gdshaderinc"
+#endif
+
 void fragment() {
+#ifdef SEE_HERO
+	if (hides_hero(VERTEX, INV_VIEW_MATRIX, FRAGCOORD.xy)) {
+		discard;
+	}
+#endif
 	ALBEDO = tint * beat;
 }
