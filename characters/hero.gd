@@ -1182,6 +1182,8 @@ func _basic_attack() -> void:
 			else:
 				if Game.class_id() == &"mage":
 					preload("res://combat/skill_art/_mage_kit.gd").basic(field, from, to, flight)
+				elif Game.class_id() == &"summoner":
+					preload("res://combat/skill_art/_grove.gd").basic(field, from, to, flight, _combo)
 				else:
 					VfxKit.projectile(field, color, from, to, flight, 0.3, VfxKit.variant_for(attack.vfx))
 			get_tree().create_timer(flight).timeout.connect(func():
@@ -1199,6 +1201,14 @@ func _basic_attack() -> void:
 				preload("res://combat/skill_art/_lancer_kit.gd").basic(field, global_position, _facing)
 			elif Game.class_id() == &"defender":
 				preload("res://combat/skill_art/_defender_kit.gd").basic(field, global_position, _facing)
+			elif Game.class_id() == &"assassin":
+				preload("res://combat/skill_art/_shade.gd").basic(field, mob.hit_point(), _combo)
+			elif Game.class_id() == &"darklord":
+				preload("res://combat/skill_art/_lord.gd").basic(field, mob.hit_point(), mob.global_position.y, _combo)
+			elif Game.class_id() == &"muaythai":
+				MuayThaiArt.basic(field, global_position, mob.hit_point(), _combo)
+			elif Game.class_id() == &"mechanic":
+				MechanicSkillArt.basic(field, mob.hit_point(), _combo)
 			else:
 				VfxKit.slash_arc(field, global_position + Vector3(sin(_facing), 0, cos(_facing)) * 1.1 + Vector3(0, 1.0, 0), _facing, Color("fff2d0"), 2.0,
 						[0.5, -0.5, 0.0][_combo % 3])

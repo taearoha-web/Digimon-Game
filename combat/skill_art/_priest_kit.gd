@@ -501,5 +501,5 @@ static func storm_cloud() -> Mesh:
 ## The Priest's own small shot (basic attack): one star on a blue streak.
 static func basic(field: Node3D, from: Vector3, to: Vector3, seconds: float) -> void:
 	var c := cast(field, {"id": "priest_basic"}, from, seconds + 0.4, null, false)
-	if fly(c, from, to, seconds, stars(1), 0.3, [LAPIS.lo, GOLD.hi], 0.3, {"face": true, "yaw_cam": true, "spin": Vector3(0, 0, 14.0)}, 0.16) == null:
+	if fly(c, from, to, seconds, stars(1), 0.4, [LAPIS.lo, GOLD.hi], 0.4, {"face": true, "yaw_cam": true, "spin": Vector3(0, 0, 14.0)}, 0.2) == null:
 		VfxKit.projectile(field, GOLD.lo, from, to, seconds, 0.3)

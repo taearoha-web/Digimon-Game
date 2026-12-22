@@ -510,5 +510,5 @@ static func basic(field: Node3D, at_point: Vector3, facing: float) -> void:
 	var front := Vector3(sin(facing), 0, cos(facing))
 	var r := c.toward(ground(at_point), at_point + front, 0.36, "Bash")
 	if r:
-		bash(r, shield("cross"), 2.3, 0.72, 1.15, 0.0, 0.32)
-		silk(r, sweep("bash", -1.1, 1.1, 0.4), Vector3(0, 0.95, 0), Vector3.ONE * 2.1, Vector3.ZERO, LAPIS.lo, PEARL.hi, 0.0, 0.1, 0.18)
+		bash(r, shield("cross"), 2.3, 0.96, 1.15, 0.0, 0.32)
+		silk(r, sweep("bash", -1.1, 1.1, 0.4), Vector3(0, 0.95, 0), Vector3.ONE * 2.6, Vector3.ZERO, LAPIS.lo, PEARL.hi, 0.0, 0.1, 0.18)

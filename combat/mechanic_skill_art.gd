@@ -5,6 +5,10 @@ const K := preload("res://combat/god_art/_kit_ranged.gd")
 const Fx := preload("res://combat/mechanic_art/mech_fx.gd")
 const Meshes := preload("res://combat/mechanic_art/mech_meshes.gd")
 const Emblems := preload("res://combat/skill_art/_emblems.gd")
+## The painted stroke and star of the basic attack (the arcana kits' ink and toon).
+const Strokes := preload("res://combat/skill_art/_shade.gd")
+const BRASS_CUT := {"c_core": Color("fff8dc"), "c_body": Color("ff9a1e"), "c_edge": Color("5a2408"), "core": 0.32, "ink": 0.14, "brush": 0.55}
+const VOLT_CUT := {"c_core": Color.WHITE, "c_body": Color("2a9aff"), "c_edge": Color("0e2468"), "core": 0.34, "ink": 0.14, "brush": 0.7}
 
 const SPARK := {"c_core": Color("fff6d0"), "c_mid": Color("ffc23a"), "c_edge": Color("a0501a")}
 const FIRE := {"c_core": Color("fff0b0"), "c_mid": Color("ff7a1a"), "c_edge": Color("8a1a0a")}
@@ -254,6 +258,26 @@ static func _do_contact(parent: Node3D, skill: Dictionary, at: Vector3) -> void:
 	fx.flash(Vector3.ZERO, 0.9, p[0], 0.0, 0.22)
 	fx.sparks(Vector3.ZERO, 6, p[0], 0.0, 6.0, 0.4, 0.13, Vector3.UP, 1.0)
 	fx.flush()
+
+
+## The basic attack: a hot brass stroke knocks a cog loose, a great cog bites through the foe,
+## then a charged blue stroke. Drawn at the foe ([param to]); three pieces, no lamp.
+static func basic(parent: Node3D, to: Vector3, combo: int) -> void:
+	var look := posmod(combo, 3)
+	var art := Strokes.beat(parent, {"id": "mechanic_basic"}, to, 0.44, "Blow")
+	if art == null:
+		return
+	var eye := Strokes.eye(art)
+	var right := Vector3.UP.cross(eye)
+	var mid := eye * 0.6
+	var bite := look == 1
+	var size := 0.52 if bite else 0.3
+	var hop := right * (1.0 if bite else 0.9) + Vector3.UP * (0.0 if bite else 0.35)
+	if not bite:
+		Strokes.slash(art, VOLT_CUT if look == 2 else BRASS_CUT, mid, 1.0, 0.75 if look == 2 else -0.6, 0.38, {"draw": 0.06, "hold": 0.12, "wipe": 0.18}, 0.42)
+	K.layer(art, Meshes.get_mesh("gear"), K.SOLID, STEEL_LOOK if look == 2 else GOLD_LOOK, mid * 1.15 - (right * 0.5 if bite else Vector3.ZERO), Vector3.ONE * size, Vector3(-0.3, Strokes.yaw_to_eye(art), 0), 0.36, {"initial": 0.7, "grow_time": 0.2, "fade_in": 0.001, "decay": 0.75, "travel": hop, "turn": Vector3(0, 0, -4.5)})
+	Strokes.toon(art, Strokes.pow_star("mech%d" % int(look == 2), Color.WHITE, Color("4ac8ff") if look == 2 else Color("ffc23a"), Color("123a8a") if look == 2 else Color("7a2e0a"), 7, 0.4), mid * 1.05, 0.6, Vector3(-0.35, Strokes.yaw_to_eye(art), 0.4 * look), 0.2, {"pop": 0.05, "decay": 0.5})
+	Strokes.M.show(art)
 
 
 static func link(parent: Node3D, skill: Dictionary, from: Vector3, to: Vector3) -> void:

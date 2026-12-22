@@ -379,6 +379,23 @@ static func contact(parent: Node3D, skill: Dictionary, at: Vector3) -> void:
 		art._stun_stars(Vector3(0, 0.8, 0), 0.03, 0.8, 2)
 
 
+## The basic attack: a left jab, a right cross, then an elbow, each a painted limb that snaps
+## onto the foe ([param to]) with a กนก burst at the knuckles.
+static func basic(parent: Node3D, at: Vector3, to: Vector3, combo: int) -> void:
+	if not _alive(parent) or not VfxBudget.can_decorate(3 + RESERVE):
+		return
+	var look := posmod(combo, 3)
+	var art := _root(parent, at, "MuayArt_Basic", _yaw(at, to))
+	art.cap = 3
+	var foe := art.to_local(to)
+	if look == 2:
+		art._limb_blow("elbow", foe + Vector3(1.3, 0.45, 0) + art.near(0.8), foe + Vector3(0.5, 0.1, 0) + art.near(0.9), 0.0, 0.06, 0.62, 0.2)
+	else:
+		var side := -1.0 if look == 0 else 1.0
+		art._fist_blow(FIST, foe + Vector3(0.75 * side, 0.1, -1.4), foe + Vector3(0.3 * side, 0.05 - 0.2 * float(look), -0.2) + art.near(0.6), 0.0, 0.05, 0.55, 0.19)
+	art.layer("burst", false, EMBER if look == 2 else GOLD, foe + art.near(0.5), Vector3.ONE * (0.8 if look == 2 else 0.62), Vector3(0, 0, 0.7 * float(combo)), 0.03, 0.25, {"initial": 0.3, "grow": 9.0, "roll": 1.5, "billboard": true, "decay": 0.45})
+
+
 ## A chain's link (SkillTableau.link): a ประเจียด ring snaps along it trailing its cloth
 ## ribbon (optional, budgeted); the hit itself is drawn by contact.
 static func link(parent: Node3D, skill: Dictionary, from: Vector3, to: Vector3) -> void:

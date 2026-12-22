@@ -541,3 +541,18 @@ static func upright(b: K.Builder, at: Vector3, tall: float) -> void:
 
 static func spike_bolt(tall: float) -> ArrayMesh:
 	return mesh("lord_spike_%d" % int(tall * 10), func(b: K.Builder): upright(b, Vector3.ZERO, tall))
+
+
+## The Dark Lord's basic attack: a violet blow, a gold one back, then a downward stroke that
+## drives a small ring of obsidian out of the ground round the foe ([param ground]: its feet).
+static func basic(parent: Node3D, to: Vector3, ground: float, combo: int) -> void:
+	var look := posmod(combo, 3)
+	var art := beat(parent, {"id": "darklord_basic"}, to, 0.5, "Blow")
+	if art == null:
+		return
+	var mid := eye(art) * 0.55
+	slash(art, GOLD_CUT if look == 1 else DARK_CUT, mid, 1.0, [0.45, -0.45, 1.35][look], 0.4, {"draw": 0.06, "hold": 0.12, "wipe": 0.18}, 0.4)
+	if look == 2:
+		toon(art, crags(0.8, 6, 0.75, false), Vector3.UP * (ground - to.y), 1.0, Vector3.ZERO, 0.48, {"pop": 0.08, "decay": 0.7})
+	toon(art, pow_star("lord_basic%d" % int(look == 1), Color.WHITE, GOLD if look != 1 else VIOLET, UMBER if look != 1 else INKED, 6, 0.4), mid + eye(art) * 0.12, 0.55, Vector3(-0.35, yaw_to_eye(art), 0.4 * look), 0.2, {"pop": 0.05, "decay": 0.5})
+	M.show(art)
