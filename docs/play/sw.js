@@ -3,9 +3,10 @@
  *
  * One cache per build ("toon-tale-<build>") holds every file that boots the
  * game: the page, scripts, styles, fonts, icons, manifest, engine and every
- * game part. This worker answers only from its own build's cache, so a page
- * never mixes files of two builds; the next build installs beside it, waits,
- * and takes over when the player taps "update" or opens the game again.
+ * game part. Online, the page itself comes from the network (navigation), so a
+ * new build opens at once; the next build's worker installs beside this one,
+ * waits, and takes over (quietly when the page is already that build).
+ * Offline, everything comes from this build's cache.
  *
  * First install: only the small files are cached before the worker takes
  * control, so the first play is not held back by a 76 MB download. The game's
@@ -14,11 +15,11 @@
  * Update: the new build caches everything (reusing unchanged, content-named
  * files from the old cache) before it can replace the build in use. */
 'use strict';
-const BUILD = '986cd8dc8e9c';
+const BUILD = '5d3e026c7a99';
 const PREFIX = 'toon-tale-';
 const CACHE = PREFIX + BUILD;
 // [path relative to the scope, bytes (0 = unknown), content-addressed, small/core]
-const FILES = [["./",0,false,true],["accounts.c56542336f59.js",72788,true,true],["accounts.e72d966b1892.css",7674,true,true],["apple-touch-icon.png?v=1196b39e2aea",82955,true,true],["engine.d0b30e03.gz.wasm",7975981,true,false],["font-fredoka.2ba02e68b152.ttf",159184,true,true],["font-mitr.847340933424.ttf",222116,true,true],["font-noto-sans-thai.5a1c559bb539.ttf",218652,true,true],["game.617cd947.part001.gz.wasm",16777216,true,false],["game.617cd947.part002.gz.wasm",16777216,true,false],["game.617cd947.part003.gz.wasm",16777216,true,false],["game.617cd947.part004.gz.wasm",16777216,true,false],["game.617cd947.part005.gz.wasm",16777216,true,false],["game.617cd947.part006.gz.wasm",16777216,true,false],["game.617cd947.part007.gz.wasm",16777216,true,false],["game.617cd947.part008.gz.wasm",10551796,true,false],["icon-512.png?v=1196b39e2aea",567887,true,true],["icon-maskable-192.png?v=1196b39e2aea",74556,true,true],["icon-maskable-512.png?v=1196b39e2aea",430809,true,true],["icon.png?v=1196b39e2aea",93421,true,true],["index.audio.worklet.js",7298,false,true],["index.js",331545,false,true],["manifest.webmanifest?v=23f2bff9c6ec",1298,true,true],["offline.60b077dd427a.js",15894,true,true],["session.efd8d5072c18.js",19536,true,true]];
+const FILES = [["./",0,false,true],["accounts.af1e46c9ea33.js",72862,true,true],["accounts.e72d966b1892.css",7674,true,true],["apple-touch-icon.png?v=1196b39e2aea",82955,true,true],["engine.d0b30e03.gz.wasm",7975981,true,false],["font-fredoka.2ba02e68b152.ttf",159184,true,true],["font-mitr.847340933424.ttf",222116,true,true],["font-noto-sans-thai.5a1c559bb539.ttf",218652,true,true],["game.85247662.part001.gz.wasm",16777216,true,false],["game.85247662.part002.gz.wasm",16777216,true,false],["game.85247662.part003.gz.wasm",16777216,true,false],["game.85247662.part004.gz.wasm",16777216,true,false],["game.85247662.part005.gz.wasm",16777216,true,false],["game.85247662.part006.gz.wasm",16777216,true,false],["game.85247662.part007.gz.wasm",16777216,true,false],["game.85247662.part008.gz.wasm",16777216,true,false],["game.85247662.part009.gz.wasm",613618,true,false],["icon-512.png?v=1196b39e2aea",567887,true,true],["icon-maskable-192.png?v=1196b39e2aea",74556,true,true],["icon-maskable-512.png?v=1196b39e2aea",430809,true,true],["icon.png?v=1196b39e2aea",93421,true,true],["index.audio.worklet.js",7298,false,true],["index.js",331545,false,true],["manifest.webmanifest?v=23f2bff9c6ec",1298,true,true],["offline.15063b835240.js",16443,true,true],["session.efd8d5072c18.js",19536,true,true]];
 const SCOPE = new URL(self.registration.scope);
 const INDEX = new URL('./', SCOPE).href;
 const BY_URL = new Map(), BY_PATH = new Map();
@@ -129,12 +130,36 @@ const OFFLINE_PAGE = '<!doctype html><html lang="th"><meta charset="utf-8"><meta
   '<div><h1>Toon Tale</h1><p>ออฟไลน์อยู่ และเครื่องนี้ยังไม่ได้เก็บเกมไว้เล่นออฟไลน์</p><p>ต่ออินเทอร์เน็ตแล้วเปิดเกมอีกครั้ง</p>' +
   '<button onclick="location.reload()" style="min-height:44px;padding:0 20px;border:0;border-radius:999px;background:#ff7a3d;font-size:16px">ลองใหม่</button></div></body></html>';
 
+// Online, the page comes from the network: a new build reaches the player at the next
+// launch. (Answering from this build's cache first kept players on an old build until the
+// next one had fully downloaded in the background, 130 MB that a phone rarely finished
+// before the following deploy: the owner saw no update for days.) Offline, or when the
+// network does not answer within NAV_TIMEOUT, this build's own page.
+const NAV_TIMEOUT = 4000;
 async function navigation(request) {
   const cache = await caches.open(CACHE);
   const page = await cache.match(INDEX);
+  try {
+    const response = await (page ? Promise.race([fetch(request), sleep(NAV_TIMEOUT).then(() => null)]) : fetch(request));
+    if (response && response.ok) return response;
+  } catch (_) {}
   if (page) return page;
-  try { return await fetch(request); }
-  catch (_) { return new Response(OFFLINE_PAGE, {status: 503, headers: {'content-type': 'text/html; charset=utf-8'}}); }
+  return new Response(OFFLINE_PAGE, {status: 503, headers: {'content-type': 'text/html; charset=utf-8'}});
+}
+
+// A newer build's game parts (not this build's: its page came from the network) are
+// kept as they stream to the page, so the newer worker takes them (reuse) instead of
+// downloading the 130 MB again. Every older cache goes when a worker activates.
+const INCOMING = PREFIX + 'incoming';
+const PART = /\/(game|engine)\.[0-9a-f]+(\.part\d+)?\.gz\.wasm$/;
+async function incoming(event, request) {
+  const response = await fetch(request);
+  if (response.status === 200 && response.type === 'basic' && response.body) {
+    const [page, copy] = response.body.tee();
+    event.waitUntil(caches.open(INCOMING).then(cache => cache.put(request.url, new Response(copy, {headers: cleanHeaders(response.headers)}))).catch(() => {}));
+    return new Response(page, {status: response.status, statusText: response.statusText, headers: response.headers});
+  }
+  return response;
 }
 
 async function cached(event, request, entry) {
@@ -166,4 +191,5 @@ self.addEventListener('fetch', event => {
   }
   const entry = BY_URL.get(url.href) || BY_PATH.get(url.origin + url.pathname);
   if (entry) event.respondWith(cached(event, request, entry));
+  else if (PART.test(url.pathname)) event.respondWith(incoming(event, request));
 });
