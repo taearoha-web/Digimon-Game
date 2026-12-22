@@ -76,7 +76,7 @@ static func build(cls: String) -> Node3D:
 	if CapeArt.wears_cape(cls): return CapeArt.build(true,cls)
 	# The gunslinger's star pair: its white-and-black devil wings (GunslingerWingArt).
 	if cls=="gunslinger": return GunslingerWingArt.build("star100")
-	if cls == "lunar": return LunarWingArt.build("star100")
+	if cls in ["mage", "summoner", "lunar"]: return preload("res://characters/regalia/wings/wing_rig.gd").build(cls, true)
 	if cls == "mechanic": return MechanicWingArt.build("star100")
 	if cls == "parasol": return ParasolWingArt.build("star100")
 	var root:Node3D=(load(MODEL % cls) as PackedScene).instantiate()

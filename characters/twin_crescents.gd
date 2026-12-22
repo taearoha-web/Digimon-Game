@@ -2,6 +2,7 @@ class_name TwinCrescents
 extends RefCounted
 
 const KIND := "crescent"
+const Arms := preload("res://characters/regalia/arms/crescent_arms.gd")
 
 const TIERS := [
 	[Color("b9c2cc"), Color("6a4a3a"), Color("b8d4ff")],
@@ -21,8 +22,6 @@ const SIZE := 1.45
 const RADIUS := 0.24
 const CENTRE := Vector3(0.04, 0.0, 0.0)
 const SWEEP := 112.0
-const WIDTH := 0.36
-const THICK := 0.032
 
 const EDGE := (CENTRE + Vector3(RADIUS, 0.0, 0.0)) * SIZE
 
@@ -55,15 +54,6 @@ static func palette(look: String) -> Array:
 	var tier := clampi(int(look.rsplit("_", true, 1)[-1]), 0, TIERS.size() - 1)
 	var row: Array = TIERS[tier]
 	return [row[0], row[1], row[2], 0.6 if tier >= 3 else 0.35]
-
-
-static func grade(look: String) -> int:
-	if look.begins_with("divine_") or look.begins_with("dragon_") or look.begins_with("set_") or look.begins_with("heaven_") or look.begins_with("sky_"):
-		return 3
-	if look.begins_with("star_"):
-		return 2 if StarGearData.stars_from_look(look) < 150 else 3
-	var tier := int(look.rsplit("_", true, 1)[-1])
-	return 0 if tier < 3 else (1 if tier < 6 else (2 if tier < 9 else 3))
 
 
 static func crescent_mesh(width: float, sweep := SWEEP, segments := 28) -> ArrayMesh:
@@ -120,52 +110,14 @@ static func _quad(st: SurfaceTool, p0: Vector3, p1: Vector3, p2: Vector3, p3: Ve
 			st.add_vertex(p)
 
 
-static func _add(out: Array, mesh: Mesh, color: Color, pos: Vector3, size: Vector3, rot := Vector3.ZERO, light := 0.0) -> void:
-	out.append([mesh, color, pos, size, rot, light])
-
-
-static func _bar(out: Array, color: Color, a: Vector3, b: Vector3, thick: float, deep: float, light := 0.0) -> void:
-	var d := b - a
-	_add(out, MeshKit.box(), color, (a + b) * 0.5, Vector3(d.length(), thick, deep), Vector3(0, 0, rad_to_deg(atan2(d.y, d.x))), light)
-
-
-static func blade_point(t: float, depth: float, radius := RADIUS) -> Vector3:
-	var a := deg_to_rad(SWEEP) * t
-	var w := WIDTH * pow(maxf(0.0, 1.0 - t * t), 0.7)
-	return CENTRE + Vector3(cos(a), sin(a), 0.0) * radius * (1.0 - w * depth)
-
-
-static func parts(blade: Color, accent: Color, glow_color: Color, glow: float, g: int) -> Array:
-	var out := []
-	var dark := accent.darkened(0.35)
-	var radius := RADIUS * (1.0 + 0.04 * float(g))
-	_add(out, crescent_mesh(WIDTH), blade, CENTRE, Vector3(radius, radius, THICK))
-	_add(out, crescent_mesh(0.07), glow_color if g >= 1 else blade.lightened(0.35), CENTRE, Vector3(radius * 1.03, radius * 1.03, THICK * 0.36), Vector3.ZERO, (1.1 + glow) if g >= 1 else 0.0)
-	_add(out, MeshKit.cylinder(), accent, Vector3.ZERO, Vector3(0.042, 0.15, 0.042))
-	for k in 3:
-		_add(out, MeshKit.torus(), dark, Vector3(0.0, -0.045 + 0.045 * float(k), 0.0), Vector3(0.05, 0.03, 0.05))
-	for side in [1.0, -1.0]:
-		var cap := Vector3(0.0, 0.082 * side, 0.0)
-		_add(out, MeshKit.sphere_low(), blade.darkened(0.1) if g < 2 else accent.lightened(0.15), cap, Vector3(0.05, 0.04, 0.05))
-		var joint := blade_point(0.44 * side, 0.92, radius)
-		_bar(out, blade.darkened(0.18) if g < 2 else accent, cap, joint, 0.026, 0.022)
-	if g >= 1:
-		var jewel := blade_point(0.0, 0.6, radius)
-		for z in [1.0, -1.0]:
-			_add(out, MeshKit.sphere_low(), glow_color, jewel + Vector3(0, 0, z * THICK * 0.42), Vector3(0.05, 0.05, 0.02), Vector3.ZERO, 1.3 + glow)
-		_add(out, MeshKit.torus(), accent, jewel, Vector3(0.068, 0.068, 0.068), Vector3(90, 0, 0))
-	if g >= 2:
-		_add(out, crescent_mesh(0.055, SWEEP * 0.86), accent, CENTRE, Vector3(radius * 0.88, radius * 0.88, THICK * 1.08), Vector3.ZERO, 0.0)
-		for side in [1.0, -1.0]:
-			var horn := blade_point(0.9 * side, 0.4, radius)
-			_add(out, MeshKit.sphere_low(), glow_color, horn, Vector3(0.026, 0.026, 0.026), Vector3.ZERO, 1.4 + glow)
-	if g >= 3:
-		_add(out, crescent_mesh(0.12, SWEEP * 0.7), glow_color, CENTRE + Vector3(0.035, 0, 0), Vector3(radius * 1.2, radius * 1.2, THICK * 0.18), Vector3.ZERO, 1.6 + glow)
-		for side in [1.0, -1.0]:
-			for f in 2:
-				_add(out, MeshKit.prism(), blade.lerp(glow_color, 0.35), Vector3(-0.035 - 0.022 * f, 0.1 * side, 0.0), Vector3(0.03, 0.075 - 0.015 * f, 0.008), Vector3(0, 0, side * (150.0 - 25.0 * f)))
-		_add(out, MeshKit.sphere_low(), glow_color.lightened(0.3), blade_point(0.0, 0.6, radius), Vector3(0.03, 0.03, 0.06), Vector3.ZERO, 2.0 + glow)
-	return out
+## The ladder's step of a look (Weaver.grade: 0-11), which crescent_arms.gd draws.
+static func step(look: String) -> int:
+	if look.begins_with("star_"):
+		return 4 + StarGearData.index(StarGearData.stars_from_look(look))
+	for row in [["divine_", 8], ["set_", 8], ["sky_", 9], ["dragon_", 9], ["heaven_", 10]]:
+		if look.begins_with(row[0]):
+			return row[1]
+	return [0, 0, 0, 1, 1, 1, 2, 2, 2, 3][clampi(int(look.rsplit("_", true, 1)[-1]), 0, 9)]
 
 
 static func build(look: String) -> Node3D:
@@ -173,24 +125,25 @@ static func build(look: String) -> Node3D:
 		return ChaturGearArt.build(look)
 	var top := Node3D.new()
 	top.name = look
-	var root := Node3D.new()
-	root.name = "Crescent"
-	root.scale = Vector3.ONE * SIZE
-	top.add_child(root)
-	var p := palette(look)
-	for part in parts(p[0], p[1], p[2], p[3], grade(look)):
-		var opts := {}
-		if float(part[5]) > 0.0:
-			opts["emission"] = float(part[5])
-		var mi := MeshKit.part(root, part[0], MeshKit.toon(part[1], opts), part[2], part[3], part[4])
-		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	MeshMerge.merge(top, "crescent|" + look)
+	var key := "crescent|" + look
+	if not StarGearArt._cache.has(key):
+		var b := StarGearArt._builder()
+		var p := palette(look)
+		_draw(b, p[0], p[1], p[2], step(look))
+		StarGearArt._store(key, b)
+	StarGearArt._attach(top, key)
+	top.get_child(0).name = "Crescent"
 	return top
 
 
-static func into(b: Dictionary, blade: Color, accent: Color, gem: Color, g: int) -> void:
-	for part in parts(blade, accent, gem, 1.0, g):
-		StarGearArt._part(b, part[0], part[1], (part[2] as Vector3) * SIZE, (part[3] as Vector3) * SIZE, part[4], float(part[5]) > 0.0)
+static func _draw(b: Dictionary, blade: Color, accent: Color, gem: Color, g: int) -> void:
+	var dark := accent.lerp(Color("3a2a78"), 0.75) if g > 0 else accent
+	Arms.draw(b, {"blade": blade if g != 7 else Color("2a2142"), "accent": accent, "gem": gem, "dark": dark}, g)
+
+
+## The Dragon God's crescents ride on this blade (DragonGearArt).
+static func into(b: Dictionary, blade: Color, accent: Color, gem: Color, _g: int) -> void:
+	_draw(b, blade, accent, gem, 6)
 
 
 static func emblem(b: Dictionary, at: Vector3, r: float, color: Color, glow := false, roll := -90.0, deep := 0.0) -> void:
