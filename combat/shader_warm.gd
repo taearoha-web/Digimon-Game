@@ -49,6 +49,9 @@ const MESH_SHADERS: Array[String] = [
 	"res://shaders/god_arcane_path.gdshader",
 	"res://shaders/god_arcane_glow.gdshader",
 	"res://shaders/god_arcane_veil.gdshader",
+	# The Summoner's, the Assassin's and the Dark Lord's regular skills (combat/skill_art/_arcana.gd).
+	"res://shaders/arcana_toon.gdshader",
+	"res://shaders/arcana_ink.gdshader",
 	# เกาะลอยฟ้าเทพมังกร's creatures (Kirin, CelestialDragon: the isle's dragons, the Dragon
 	# God, the rare crystal dragon and the sky dragon mount), so the first kirin or dragon
 	# that walks into view does not stall the frame compiling its body shader.
