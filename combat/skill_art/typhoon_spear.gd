@@ -1,72 +1,54 @@
 extends RefCounted
-## Lancer Lv.60 "Typhoon Spear" (burst, slows): the lance whirled into a low typhoon.
-## Wind-up: mint wind spirals in along the ground and a ring of wind tightens round the
-## lancer's hips. Release: a wheel of eight spears of wind-light spins out round him over a
-## four-armed spiral of wind racing across the ground, two flat rings of wind slicing round
-## at knee and chest height, leaves and wind shards flung round, a ring at the edge.
-## Aftermath: little eddies keep turning over the area (the slow), then still. Mint, sea
-## green, pale aqua.
-const K := preload("res://combat/god_art/_kit_melee.gd")
-const M := preload("res://combat/star_art/_melee.gd")
-const B := preload("res://combat/skill_art/_blade.gd")
-const MINT := Color("7affd0")
-const SEA := Color("1fae8a")
-const AQUA := Color("d8fff2")
-const LEAF := Color("8fe07a")
-const R := 6.5
-
-
-## Small eddies scattered over the area (radius R): the slow lingering on the ground.
-static func _eddies() -> ArrayMesh:
-	if M.has("typhoon_eddies"):
-		return M.get_mesh("typhoon_eddies")
-	var rng := RandomNumberGenerator.new()
-	rng.seed = 151
-	var st := B._st()
-	for i in 9:
-		var ang := rng.randf() * TAU
-		var center := Vector3(sin(ang), 0, cos(ang)) * R * sqrt(rng.randf_range(0.15, 0.85))
-		var pts := PackedVector3Array()
-		var start := rng.randf() * TAU
-		for k in 19:
-			var t := float(k) / 18.0
-			var a2 := start + t * TAU * 1.4
-			pts.append(center + Vector3(sin(a2), 0, cos(a2)) * lerpf(0.9, 0.2, t))
-		K.ribbon(st, pts, 0.16, B.a(MINT, 0.85), rng.randf() * 0.2, 0.0, Vector3.UP, 0.5, 0.0, 1.0, B.a(AQUA, 0.3))
-	return B._done("typhoon_eddies", st)
+## Lancer Lv.60 "Typhoon Spear" (6.5 m round, slows): the typhoon. Wind-up: a pinwheel and a
+## rising ribbon. Release: a whirlwind of solid ribbons opens round the lancer like a cup,
+## lances ride it round, crescent blades sweep to the rim.
+const T := preload("res://combat/skill_art/_lancer_kit.gd")
+const K := T.K
+const A := T.A
 
 
 static func anticipate(parent: Node3D, skill: Dictionary, origin: Vector3, duration: float, aim: Vector3, visual: HeroVisual) -> bool:
-	var c := B.windup(parent, skill, origin, aim, visual)
-	var t := maxf(0.15, duration)
-	var s := float(skill.get("radius", R)) / R
-	var art := B.open(c, B.ground(origin), t + 0.05, "Windup")
-	if art == null:
-		return false
-	B.light(art, B.spiral("typhoon_in", 3.8, 0.6, 1.2, 0.45, B.a(MINT, 0.8), B.a(AQUA, 0.9), 3), "TyphoonIn", Vector3.UP * 0.07, Vector3.ONE * s, t + 0.05, {"sweep": t * 0.8, "soft": 0.8, "hot": B.hot(AQUA, 0.8), "add": 0.55}, {"spin": 5.0, "fade_in": 0.1, "decay": 0.9})
-	B.light(art, B.slash("typhoon_belt", 1.3, 0.0, TAU, 1.0, 1.0, 0.45, B.a(MINT, 0.85), B.a(AQUA, 0.5), Color(0, 0, 0, 0), -1.0, 0.4), "TyphoonBelt", Vector3.ZERO, Vector3.ONE, t + 0.05, {"sweep": t * 0.6, "soft": 0.8, "hot": B.hot(AQUA), "flow": 3.0, "add": 0.6}, {"spin": 9.0, "initial": 1.8, "grow_time": 0.9, "fade_in": 0.1, "decay": 0.92})
-	B.bits(art, B.gather("typhoon_gather", "shard", 18, 3.4, 7.0, 0.8, [MINT, AQUA, LEAF], 0.16, 152, 0.2, 1.4), "TyphoonGather", Vector3.ZERO, t + 0.05, {"life": t * 0.9, "gravity": 0.0, "drag": 1.0, "piece": 0.16, "add": 0.5, "shrink": 0.4, "spin": 8.0})
+	var c := T.cast(parent, skill, origin, duration + 0.2, visual)
+	var r := c.root(T.ground(origin), duration + 0.1, "Gather", T.ground(origin), duration)
+	T.printed(r, T.pinwheel("wind", T.TEAL, T.STEEL), 2.2, 0.0, duration + 0.08, 8.0, {"scale_curve": [0.0, 0.1, duration, 1.0], "fout": 0.06})
+	T.stretch(r, T.show(r, T.twist("typhoon", T.TEAL, 1.5, 0.14, 0.5, 1.0, 2), Vector3.ZERO, 1.0, Vector3.ZERO, 0.0, duration + 0.02, {"spin": Vector3(0, -10.0, 0), "scale_curve": [0.0, 0.1, duration, 0.7], "fout": 0.01}), Vector3(1.9, 2.6, 1.9))
 	return true
 
 
 static func play(parent: Node3D, skill: Dictionary, _center: Vector3, origin: Vector3, _impact_delay: float) -> bool:
-	var c := B.cast(parent, skill, origin, origin)
-	var radius := float(skill.get("radius", R))
-	var s := radius / R
-	var at := B.ground(origin)
-	var art := B.open(c, at, 1.4, "Typhoon")
-	if art == null:
-		return false
-	# The wheel of spears, flung out spinning.
-	var spears := B.lance_ring("typhoon_spears", 8, 3.0, 2.4, Color("2a4a40"), Color("c8fff0"), MINT, 0.9, 0.1)
-	B.body(art, spears, "TyphoonSpears", Vector3.ZERO, Vector3.ONE * s, 0.6, {"rim_color": AQUA, "rim": 0.8, "glow_color": MINT}, {"initial": 0.45, "grow_time": 0.5, "fade_in": 0.01, "decay": 0.6, "spin": 11.0})
-	B.light(art, B.spiral("typhoon_wind", 0.8, 6.0, 0.9, 0.75, B.a(MINT, 0.9), B.a(SEA, 0.35), 4), "TyphoonWind", Vector3.UP * 0.07, Vector3.ONE * s, 0.9, {"sweep": 0.18, "soft": 0.7, "hot": B.hot(AQUA, 0.8), "flow": 2.0, "add": 0.6}, {"fade_in": 0.01, "decay": 0.55, "spin": 4.0})
-	B.light(art, B.slash("typhoon_ring_a", 3.4, 0.0, TAU * 0.8, 0.6, 0.7, 1.3, B.a(MINT, 0.9), B.a(AQUA, 0.6), Color(0, 0, 0, 0), 4.6, 0.3), "TyphoonRingA", Vector3.ZERO, Vector3.ONE * s, 0.5, {"sweep": 0.1, "tail": 3.0, "soft": 0.7, "hot": B.hot(AQUA), "add": 0.65}, {"fade_in": 0.01, "decay": 0.5, "spin": 8.0})
-	B.light(art, B.slash("typhoon_ring_b", 2.4, PI, PI + TAU * 0.8, 1.5, 1.4, 1.0, B.a(AQUA, 0.9), B.a(MINT, 0.6), Color(0, 0, 0, 0), 3.4, 0.3), "TyphoonRingB", Vector3.ZERO, Vector3.ONE * s, 0.45, {"sweep": 0.1, "tail": 3.0, "soft": 0.7, "hot": B.hot(AQUA), "add": 0.65}, {"delay": 0.04, "fade_in": 0.01, "decay": 0.5, "spin": 10.0})
-	M.shock(art, "typhoon_shock", MINT, radius, 0.06, 0.5, 0.2, 0.1)
-	B.bits(art, B.whirl("typhoon_leaves", "shard", 30, 1.2, 4.0, 8.0, 3.0, [MINT, AQUA, LEAF, SEA], 0.2, 153, 1.0, 0.3, 1.6), "TyphoonLeaves", Vector3.ZERO, 1.2, {"life": 1.0, "gravity": 2.0, "drag": 1.4, "piece": 0.2, "add": 0.35, "shrink": 0.5, "spin": 9.0, "sway": 0.2})
-	var after := B.open(c, at, 1.9, "Eddies", 1)
-	if after:
-		B.light(after, _eddies(), "TyphoonEddies", Vector3.UP * 0.06, Vector3.ONE * s, 1.8, {"soft": 0.7, "hot": B.hot(AQUA, 0.7), "flow": 2.5, "add": 0.5}, {"delay": 0.15, "fade_in": 0.15, "decay": 0.6})
-		M.dust(after, "typhoon_dust", Color("cfe8d8"), 12, radius * 0.5, radius * 0.9, 0.05, 1.2, Vector3.ZERO, 0.9, 154)
+	var c := T.cast(parent, skill, origin, 1.2)
+	var r := c.root(T.ground(origin), 1.2 - 0.1, "Typhoon", T.ground(origin))
+	if not r:
+		return true
+	var cam := r.toward_camera()
+	var rad := float(skill.get("radius", 6.5))
+	T.stretch(r, T.show(r, T.twist("typhoon", T.TEAL, 1.5, 0.14, 0.5, 1.0, 2), Vector3.ZERO, 1.0, Vector3.ZERO, 0.0, 0.7, {"spin": Vector3(0, -11.0, 0), "scale_curve": [0.0, 0.6, 0.14, 1.08, 0.5, 1.0, 0.7, 1.3], "fout": 0.24}), Vector3(2.6, 3.4, 2.6))
+	T.show(r, T.blades("wind4", T.TEAL, 4, 0.3), Vector3.UP * 0.3, rad, Vector3.ZERO, 0.0, 0.6, {"spin": Vector3(0, -7.0, 0), "scale_curve": [0.0, 0.3, 0.16, 0.97, 0.6, 1.03], "fout": 0.28})
+	if c.has(1):
+		T.show(r, T.blades("sky", T.SKY, 3, 0.28), Vector3.UP * 0.6, rad * 0.66, Vector3(0.0, 0.6, 0), 0.05, 0.55, {"spin": Vector3(0, -10.0, 0), "scale_curve": [0.0, 0.3, 0.16, 1.0], "fout": 0.26})
+	T.show(r, _wheel(), Vector3.UP * 1.25, rad * 0.6, Vector3.ZERO, 0.02, 0.75, {"spin": Vector3(0, -9.0, 0), "scale_curve": [0.0, 0.4, 0.16, 1.0], "fout": 0.25})
+	T.printed(r, T.pinwheel("wind", T.TEAL, T.STEEL), rad * 0.5, 0.0, 0.95, -4.0)
+	T.shock(r, Vector3.ZERO, rad, T.TEAL, 0.0, 0.55, 0.8)
+	T.shock(r, Vector3.UP * 0.01, rad * 0.8, T.SKY, 0.14, 0.5, 0.6)
+	var fx := T.bits(c, r)
+	fx.whirl("leaf", rad * 0.75, 2.2, 20, T.TEAL, 0.0, 0.85, 0.42, 8.0, 1.0)
+	fx.flush()
 	return true
+
+
+## Five lances flying in a ring, each along its tangent.
+static func _wheel() -> Mesh:
+	return T.keep("ln_lance_wheel", func():
+		var b := T._new(0.9)
+		for k in 5:
+			var a := TAU * float(k) / 5.0
+			b.xf = Transform3D(Basis(Vector3.UP, a), Vector3(sin(a), 0, cos(a))) * Transform3D(Basis(Vector3.BACK, PI / 2).scaled(Vector3.ONE * 0.24), Vector3.ZERO)
+			var base := b.xf
+			b.tube([Vector3(0, -1.6, 0), Vector3(0, 1.0, 0)], [0.09, 0.08], 6, T.SHAFT, T.SHAFT)
+			T._head(b, base * Transform3D(Basis.IDENTITY, Vector3(0, 0.95, 0)), T.STEEL, T.GOLD, 1.35)
+		return b.commit())
+
+
+static func contact(parent: Node3D, skill: Dictionary, at: Vector3, _crit: bool) -> void:
+	var c := T.cast(parent, skill, at, 0.0, null, false)
+	T.struck(c, at, 1.0, "teal", T.TEAL, T.IVORY, "leaf", false)
