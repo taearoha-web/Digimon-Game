@@ -452,9 +452,9 @@ static func judgment_strike(parent: Node3D, at: Vector3) -> void:
 ## The basic attack: a little star of the staff, flying point over point, and the glint where it lands.
 static func basic(parent: Node3D, from: Vector3, to: Vector3, seconds: float) -> void:
 	var c := A.cast(parent, {"id": "basic"}, from, 0.0, null, false)
-	var made := P.fly(c, P.star5(ARCANE), from, to, seconds, 0.42, {"face": 2, "roll": 14.0}, ARCANE, 0.4, {}, true)
+	var made := P.fly(c, P.star5(ARCANE), from, to, seconds, 0.56, {"face": 2, "roll": 14.0}, ARCANE, 0.53, {}, true)
 	var t: K = made[1]
 	if t:
 		var path: Vector3 = made[2]
-		P.card(t, P.hit_star(ARCANE), path, 0.6, seconds, 0.2, {"face": 2, "pop": 0.05, "shrink": 0.6, "life": 0.2, "near": 0.6}, {"priority": 3, "fout": 0.03})
+		P.card(t, P.hit_star(ARCANE), path, 0.8, seconds, 0.2, {"face": 2, "pop": 0.05, "shrink": 0.6, "life": 0.2, "near": 0.6}, {"priority": 3, "fout": 0.03})
 		P.sparks(t, path, 0.2, ARCANE, seconds, c.n(0, 3, 5), 5.0)

@@ -1,7 +1,7 @@
 extends Node3D
 ## จอมเวทย์ร่ม's skills cast for real by a Hero and seen from the game's own camera
 ## distance, in daylight: one row of frames per skill (wind-up, release, after).
-##   xvfb-run godot --rendering-driver opengl3 --path . res://tests/tools/parasol_shots.tscn -- OUT_DIR [id,id|basic|mesh|all] [t,t,...] [q0|q1|q2] [cN camera distance] [pN pitch] [yN camera turn, radians] [kCLASS another class, to compare draws]
+##   xvfb-run godot --rendering-driver opengl3 --path . res://tests/tools/parasol_shots.tscn -- OUT_DIR [id,id|basic|mesh|all] [t,t,...] [q0|q1|q2] [cN camera distance] [pN pitch] [yN camera turn, radians] [jN which blow of the basic combo] [kCLASS another class, to compare draws]
 ## Times are seconds from the button press; negative ones count back from the release.
 const TestHero := preload("res://tests/integration/test_hero.gd")
 const TILE := Vector2i(640, 360)
@@ -10,6 +10,7 @@ var title: Label
 var dist := 8.0
 var pitch := -25.0
 var turn := 0.42
+var combo := 0
 var cls := &"parasol"
 
 
@@ -27,6 +28,7 @@ func _ready() -> void:
 		elif a.begins_with("c"): dist = float(a.substr(1))
 		elif a.begins_with("y"): turn = float(a.substr(1))
 		elif a.begins_with("k"): cls = StringName(a.substr(1))
+		elif a.begins_with("j"): combo = int(a.substr(1))
 		elif a.begins_with("p"): pitch = -float(a.substr(1))
 		else:
 			for t in a.split(","): times.append(float(t))
@@ -100,6 +102,7 @@ func _strip(out_dir: String, skill: Dictionary, times: Array) -> void:
 		spots = [Vector3(2.4, 0, 1.0), Vector3(-2.8, 0, 1.6), Vector3(0.6, 0, -0.6), Vector3(3.8, 0, 4.4), Vector3(-3.8, 0, 4.8)]
 	elif skill.is_empty() or String(skill.shape) in ["single", "self"]:
 		spots = [spots[0]]
+		if skill.is_empty() and not bool(Game.class_data().attack.projectile): spots = [Vector3(0.5, 0, 1.4)]
 	for p in spots:
 		var mob := Mob.new(); mob.setup(&"eclipse_warrior", 100, p, hero); mob.position = p
 		field.add_child(mob); mob.set_physics_process(false)
@@ -120,6 +123,7 @@ func _strip(out_dir: String, skill: Dictionary, times: Array) -> void:
 	marks.sort()
 	SkillShow._recent_shows.clear()
 	var frames: Array[Image] = []
+	hero._combo = combo
 	if skill.is_empty(): hero._basic_attack()
 	else: hero._cast(skill)
 	var clock := 0.0
@@ -139,7 +143,7 @@ func _strip(out_dir: String, skill: Dictionary, times: Array) -> void:
 	var sheet := Image.create(TILE.x * frames.size(), TILE.y, false, Image.FORMAT_RGBA8)
 	for i in frames.size():
 		sheet.blit_rect(frames[i], Rect2i(Vector2i.ZERO, TILE), Vector2i(i * TILE.x, 0))
-	sheet.save_png("%s/%s.png" % [out_dir, "basic" if skill.is_empty() else String(skill.id)])
+	sheet.save_png("%s/%s.png" % [out_dir, ("basic%d" % combo if combo > 0 else "basic") if skill.is_empty() else String(skill.id)])
 	print("STRIP ", title.text, " draws ", draws)
 	field.queue_free(); await field.tree_exited
 	await get_tree().create_timer(0.1).timeout

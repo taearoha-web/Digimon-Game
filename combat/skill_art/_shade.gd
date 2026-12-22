@@ -483,3 +483,19 @@ static func hit(parent: Node3D, skill: Dictionary, at: Vector3, size := 1.0, mos
 	toon(art, pow_star("shade%d" % int(red), Color.WHITE, CRIMSON if red else LILAC, BLOOD if red else INKED, 4, 0.2), eye(art) * 0.6, 1.25 * size, Vector3(-0.35, yaw_to_eye(art), seed_ - 0.5), 0.24, {"pop": 0.07, "decay": 0.55})
 	throw(art, shards("red" if red else "night", PETALS if red else NIGHTS), Vector3.ZERO, 0.75 * size, 0.5, {"gravity": 8.0})
 	M.show(art)
+
+
+## The Assassin's basic attack: a cut of night steel from the right, one from the left, then
+## both at once in an X with a crimson stroke.
+static func basic(parent: Node3D, to: Vector3, combo: int) -> void:
+	var look := posmod(combo, 3)
+	var art := beat(parent, {"id": "assassin_basic"}, to, 0.4, "Cut")
+	if art == null:
+		return
+	var mid := eye(art) * 0.55
+	var quick := {"draw": 0.05, "hold": 0.1, "wipe": 0.16}
+	slash(art, CUT, mid, 0.95, -0.8 if look == 1 else 0.8, 0.36, quick, 0.3)
+	if look == 2:
+		slash(art, RED_CUT, mid + eye(art) * 0.05, 0.95, -0.8, 0.38, quick.merged({"delay": 0.03}), 0.3)
+	toon(art, pow_star("shade%d" % int(look == 2), Color.WHITE, CRIMSON if look == 2 else LILAC, BLOOD if look == 2 else INKED, 4, 0.2), mid + eye(art) * 0.12, 0.8 if look == 2 else 0.55, Vector3(-0.35, yaw_to_eye(art), 0.3 * look), 0.18, {"pop": 0.05, "decay": 0.5})
+	M.show(art)

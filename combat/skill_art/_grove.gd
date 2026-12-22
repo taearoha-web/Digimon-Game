@@ -675,3 +675,22 @@ static func beast() -> ArrayMesh:
 		b.emit = 0.4
 		solid_gem(b, Vector3(0, 0.36, 0.36), Vector3(0.1, 0.18, 0.07), JADE, LIME, line, 0.022)
 		b.emit = 0.0)
+
+
+## The Summoner's basic attack, three throws in turn: a thorn spear, a rose, a sunflower, each
+## on its own painted stroke and scattering its petals where it lands.
+static func basic(parent: Node3D, from: Vector3, to: Vector3, seconds: float, combo: int) -> void:
+	var look := posmod(combo, 3)
+	var art := beat(parent, {"id": "summoner_basic"}, from, seconds + 0.46, "Flight")
+	if art == null:
+		return
+	var way := lay(from, to)
+	var go := {"travel": to - from, "decay": 0.97, "pop": 0.0}
+	if look == 0:
+		toon(art, spear(), Vector3.ZERO, 0.95, way[0], seconds, go)
+	else:
+		var face := Vector3(0.95, yaw_to_eye(art), 0)
+		toon(art, rose() if look == 1 else sunflower(), Vector3.ZERO, 0.62, face, seconds, go)
+	ink(art, dash("shot"), [VINE_INK, ROSE_INK, GOLD_INK][look], Vector3.ZERO, Vector3(0.42, 0.42, way[1]), way[0], seconds + 0.2, {"draw": seconds, "hold": 0.03, "wipe": seconds + 0.1})
+	throw(art, flurry("basic%d" % look, [LEAVES, PETALS, [[AMBER, GOLD, BARK], [GOLD, CREAM, BARK], [PINE, JADE, LINE]]][look], 10, 6.0, 4.0, 0.6), to - from + eye(art) * 0.6, 1.0, 0.45, {"delay": seconds, "gravity": 8.0})
+	M.show(art)
