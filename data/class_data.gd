@@ -769,6 +769,10 @@ static func ai_worth(skill: Dictionary) -> float:
 			return mult * 1.5
 		"burst", "blast":
 			mult /= AREA_SHARE
+		"beam":
+			# Ten seconds of the bar for it: a strike on one foe is part of its whole, but
+			# it strikes everyone in line.
+			mult *= 0.6 / AREA_SHARE
 		"fan", "chain":
 			mult *= (1.0 + 0.2 * float(int(skill.get("hits", 1)) - 1)) / AREA_SHARE
 	return mult * (1.15 if fx.has("stun") else 1.0)

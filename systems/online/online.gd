@@ -747,6 +747,8 @@ func _hero_anim(h: Hero) -> String:
 		return _skill_anim
 	if SacredSanctuary.channeling(h):
 		return "skill:" + SacredSanctuary.ID
+	if ParasolBeam.running(h):
+		return ParasolBeam.wire(h)
 	if now < h._cast_until:
 		return "attack"
 	return "run" if Vector2(h.velocity.x, h.velocity.z).length() > 0.6 else "idle"

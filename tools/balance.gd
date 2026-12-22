@@ -93,13 +93,18 @@ func _dps(data: Dictionary, stats: Dictionary, level: int) -> float:
 		if int(skill.level) > level or float(skill.get("mult", 0.0)) <= 0.0 or ClassData.skill_tier(skill) > 1 + JobData.adv_for_level(level):
 			continue
 		usable.append(skill)
-	usable.sort_custom(func(a, b): return float(a.mult) / (float(a.cd) + 0.9) * (2.0 if a.shape in ["burst", "blast", "fan", "chain"] else 1.0) > float(b.mult) / (float(b.cd) + 0.9) * (2.0 if b.shape in ["burst", "blast", "fan", "chain"] else 1.0))
+	usable.sort_custom(func(a, b): return float(a.mult) / (_cycle(a) + 0.9) * (2.0 if a.shape in ["burst", "blast", "fan", "chain", "beam"] else 1.0) > float(b.mult) / (_cycle(b) + 0.9) * (2.0 if b.shape in ["burst", "blast", "fan", "chain", "beam"] else 1.0))
 	for skill in usable.slice(0, 4):
 		var targets := 1.0
 		if skill.shape == "burst" or skill.shape == "blast":
 			targets = 2.0
-		elif skill.shape == "fan" or skill.shape == "chain":
+		elif skill.shape in ["fan", "chain", "beam"]:
 			targets = 2.0
 		var rank := 1.0 + 0.15 * float(clampi(level / 5, 0, 4))
-		skill_dps += atk * float(skill.mult) * rank * crit_mult * targets / (float(skill.cd) + 0.9) * 0.6
+		skill_dps += atk * float(skill.mult) * rank * crit_mult * targets / (_cycle(skill) + 0.9) * 0.6
 	return basic + skill_dps
+
+
+## Seconds from a cast to the next: a held beam's (ParasolBeam) is at least its own time.
+func _cycle(skill: Dictionary) -> float:
+	return maxf(float(skill.cd), float((skill.get("beam", {}) as Dictionary).get("secs", 0.0)))

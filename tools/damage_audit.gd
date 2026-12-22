@@ -97,6 +97,9 @@ func _best(c: StringName, level: int, p: Dictionary, area: bool) -> float:
 	for skill in ClassData.pool(c):
 		if int(skill.level) > level or float(skill.get("mult", 0.0)) <= 0.0:
 			continue
+		# The best single blow: a held beam's number is twenty of them.
+		if skill.has("beam"):
+			continue
 		var is_area := String(skill.shape) in ["burst", "blast", "fan", "chain"]
 		if is_area != area:
 			continue

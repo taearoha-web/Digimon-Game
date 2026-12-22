@@ -438,6 +438,7 @@ func _physics_process(delta: float) -> void:
 			desired = _follow(delta)
 	if mount != null:
 		desired *= 1.0 + MountData.speed_bonus(mount.id)
+	desired *= ParasolBeam.pace(self)
 	velocity.x = lerpf(velocity.x, desired.x, 1.0 - exp(-14.0 * delta))
 	velocity.z = lerpf(velocity.z, desired.z, 1.0 - exp(-14.0 * delta))
 	velocity.y = -0.5 if is_on_floor() else velocity.y - _gravity * delta
@@ -447,7 +448,7 @@ func _physics_process(delta: float) -> void:
 		var lift := MountVisual.carry(mount, visual, _facing, speed, float(stats.speed) * (1.0 + MountData.speed_bonus(mount.id)), "Idle")
 		_raise_labels(lift)
 	elif speed > 0.6:
-		visual.play("Running_A", 0.12, clampf(speed / 5.4, 0.8, 1.5))
+		visual.play(ParasolBeam.gait(self, visual), 0.12, clampf(speed / 5.4, 0.8, 1.5))
 	else:
 		visual.play(_rest_anim())
 
@@ -753,8 +754,10 @@ func _basic_attack() -> void:
 	var anims: Array = attack.anims
 	var clip: String = anims[_combo % anims.size()]
 	_combo += 1
-	visual.action(clip, maxf(visual.anim.get_animation(clip).length / (float(attack.interval) * 0.9), 1.0) if visual.has_clip(clip) else 1.0)
-	_cast_until = Time.get_ticks_msec() + int(float(attack.hit_delay) * 1000.0) + 60
+	# (Beside its own beam: no swing, no stop, as the hero's.)
+	if not ParasolBeam.running(self):
+		visual.action(clip, maxf(visual.anim.get_animation(clip).length / (float(attack.interval) * 0.9), 1.0) if visual.has_clip(clip) else 1.0)
+		_cast_until = Time.get_ticks_msec() + int(float(attack.hit_delay) * 1000.0) + 60
 	var mob_ref: WeakRef = weakref(target)
 	var color: Color = attack.get("color", Color.WHITE)
 	get_tree().create_timer(float(attack.hit_delay)).timeout.connect(func():
@@ -893,7 +896,8 @@ func _mobs_near(center: Vector3, radius: float) -> Array[Mob]:
 
 ## Picks a skill worth using right now. Returns true when one was started.
 func _try_skills(distance: float) -> bool:
-	if Time.get_ticks_msec() < _cast_until:
+	# (It never puts out its own beam.)
+	if Time.get_ticks_msec() < _cast_until or ParasolBeam.running(self):
 		return false
 	var hero_hp := _ally_hp_ratio()
 	var best: Dictionary = {}
@@ -1172,6 +1176,8 @@ func _shape_score(skill: Dictionary, distance: float, hero_hp: float) -> float:
 			if distance > float(skill.range):
 				return 0.0
 			return 3.0 + n * 1.5 if n >= 2 else 1.0
+		"beam":
+			return ParasolBeam.score(self, skill, target, distance, 1.0)
 		_:
 			if distance > float(skill.get("range", 3.0)):
 				return 0.0
@@ -1184,6 +1190,7 @@ func _cast(skill: Dictionary) -> void:
 		mp -= float(skill.mp)
 		var cd := float(skill.cd) * 1.15
 		cooldowns[skill.id] = minf(cd, ClassData.SKILL_CD_MAX) if ClassData.cd_capped(skill) else cd
+		ParasolBeam.stop(self)
 		AscendBuffs.roll_echo(self, skill)
 	# The gunslinger's Rune Chamber: a rune skill spends the loaded rounds (RuneChamber).
 	skill = RuneChamber.prime(self, skill)
@@ -1205,6 +1212,10 @@ func _cast(skill: Dictionary) -> void:
 	var color: Color = skill.color
 	var aim := target.global_position if target and is_instance_valid(target) else global_position + Vector3(sin(_facing), 0, cos(_facing)) * 4.0
 	var snapshot: WeakRef = weakref(target) if is_instance_valid(target) else null
+	if ParasolBeam.is_beam(skill):
+		BattleVfx.floating_text(field, global_position + Vector3(0, 2.9, 0), String(skill.name), color, 0.5)
+		ParasolBeam.open(self, skill, target if is_instance_valid(target) else null, delay)
+		return
 	if not ult or _ult_art:
 		SkillShow.anticipate(field, skill, global_position, delay, aim, visual)
 	var cast_sound := SkillSound.cast(skill)
@@ -1235,6 +1246,9 @@ func _finish_cast(skill: Dictionary, target_ref: WeakRef, aim: Vector3, field_re
 
 func _resolve(skill: Dictionary, mob: Mob, aim: Vector3) -> void:
 	if _dead or not is_instance_valid(field) or field.is_queued_for_deletion():
+		return
+	if ParasolBeam.is_beam(skill):
+		ParasolBeam.open(self, skill, mob)
 		return
 	var color: Color = skill.color
 	if String(skill.id) == "judgment_ray":

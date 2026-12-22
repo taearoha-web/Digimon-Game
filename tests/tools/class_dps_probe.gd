@@ -176,8 +176,9 @@ static func best_bar(cls: StringName, mode := "pack") -> Array:
 						for i in mini(int(skill.get("hits", 1)), 6):
 							targets += pow(0.85, i)
 					"summon": targets = 2.0
-					_: targets = 3.0 if skill.has("pierce") or skill.has("line") else 1.0
-			attacks.append([float(skill.mult) * targets / maxf(float(skill.cd), 1.0), ClassData.rank_id(skill)])
+					_: targets = 3.0 if skill.has("pierce") or skill.has("line") or skill.has("beam") else 1.0
+			# (A held beam's number takes its whole time: ParasolBeam.)
+			attacks.append([float(skill.mult) * targets / maxf(maxf(float(skill.cd), float((skill.get("beam", {}) as Dictionary).get("secs", 0.0))), 1.0), ClassData.rank_id(skill)])
 		elif fx.has("buff") and float(fx.buff.get("atk", 0.0)) > 0.0:
 			buffs.append([float(fx.buff.atk), ClassData.rank_id(skill)])
 	attacks.sort_custom(func(a, b): return a[0] > b[0])

@@ -2052,7 +2052,9 @@ static func trial_odds(sheet: Dictionary, st: Dictionary, hands: float) -> Dicti
 		if float(skill.get("mult", 0.0)) <= 0.0 or not ClassData.knows(skill, level, 1 + int(sheet.adv), stars):
 			continue
 		var rank := int(ranks.get(ClassData.rank_id(skill), ranks.get(String(skill.id), 1)))
-		rates.append(float(skill.mult) * SkillRank.power(rank) * SkillPath.mult(sheet, skill) / (float(skill.get("cd", 1.0)) * (1.0 - clampf(float(st.get("cdr", 0.0)), 0.0, 0.5)) * SkillPath.cd(sheet, skill) + 0.9))
+		# (A held beam's number is spread over its whole time: ParasolBeam.)
+		var held := float((skill.get("beam", {}) as Dictionary).get("secs", 0.0))
+		rates.append(float(skill.mult) * SkillRank.power(rank) * SkillPath.mult(sheet, skill) / (maxf(held, float(skill.get("cd", 1.0)) * (1.0 - clampf(float(st.get("cdr", 0.0)), 0.0, 0.5)) * SkillPath.cd(sheet, skill)) + 0.9))
 	rates.sort()
 	rates.reverse()
 	for k in mini(TRIAL_SKILLS, rates.size()):

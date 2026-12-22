@@ -315,7 +315,7 @@ func _process(delta: float) -> void:
 		return
 	visual.rotation.y = _facing
 	if _speed > RUN_SPEED or anim == "run":
-		visual.play("Running_A", 0.12, clampf(_speed / 5.4, 0.8, 1.5))
+		visual.play(ParasolBeam.gait(self, visual), 0.12, clampf(_speed / 5.4, 0.8, 1.5))
 	else:
 		visual.play("Idle")
 	_hover(delta)
@@ -344,6 +344,9 @@ func _set_anim(a: String) -> void:
 		var picture := get_node(SacredSanctuary.CAST_NAME) as SacredSanctuary
 		if picture != null and picture.clock < SacredSanctuary.HOLD - 1.5:
 			picture.queue_free()
+	# Their beam went out early (their game says "skill:<id>" as long as it burns).
+	if was.begins_with("skill:") and was == ParasolBeam.wire(self):
+		ParasolBeam.stop(self)
 	if was == "dead":
 		visual.release()
 		visual.play("Idle")
@@ -361,6 +364,8 @@ func _set_anim(a: String) -> void:
 			visual.skill_action(skill, clampf(float(skill.get("hit_delay", 0.35)), 0.05, 1.5))
 			if SacredSanctuary.is_skill(skill):
 				SacredSanctuary.open(self, skill, false, float(skill.get("hit_delay", 0.8)))
+			if ParasolBeam.is_beam(skill):
+				ParasolBeam.open(self, skill, null, clampf(float(skill.get("hit_delay", 0.4)), 0.05, 1.5), false)
 			# ★300 three_realms_fist: their fighter turns into ทศกัณฐ์ here too (cosmetic).
 			if ThotsakanForm.handles(skill):
 				ThotsakanForm.begin(self, skill, true, clampf(float(skill.get("hit_delay", 0.35)), 0.05, 1.5))

@@ -185,6 +185,65 @@ func play_sfx_at(position: Vector3, sfx_id: StringName, volume_db := 0.0, pitch 
 	play_sfx(sfx_id, volume_db - HEAR_FADE_DB * distance / HEAR_RADIUS, 0.06, pitch)
 
 
+## A held sound (the Parasol's beam): the sfx looped on a player of its own until
+## [method stop_loop]; null when it cannot play now. The players are kept and reused.
+var _loop_pool: Array[AudioStreamPlayer] = []
+var _loop_streams := {}
+
+
+func start_loop(sfx_id: StringName, volume_db := 0.0, pitch := 1.0) -> AudioStreamPlayer:
+	if mixer_stalled():
+		return null
+	var stream := _get_stream(SFX_DIR, sfx_id)
+	if stream == null:
+		return null
+	if not _loop_streams.has(sfx_id):
+		var looped := stream.duplicate() as AudioStream
+		if looped is AudioStreamWAV:
+			var wav := looped as AudioStreamWAV
+			wav.loop_mode = AudioStreamWAV.LOOP_FORWARD
+			wav.loop_begin = 0
+			wav.loop_end = int(wav.get_length() * float(wav.mix_rate))
+		elif looped is AudioStreamOggVorbis:
+			(looped as AudioStreamOggVorbis).loop = true
+		_loop_streams[sfx_id] = looped
+	var player: AudioStreamPlayer = null
+	for candidate in _loop_pool:
+		if not candidate.playing and not candidate.has_meta(&"held"):
+			player = candidate
+			break
+	if player == null:
+		player = _make_player("Loop%d" % _loop_pool.size(), "SFX")
+		_loop_pool.append(player)
+	player.set_meta(&"held", true)
+	player.stream = _loop_streams[sfx_id]
+	player.pitch_scale = pitch
+	player.volume_db = -40.0
+	sound_play_requests += 1
+	player.play()
+	_fade_loop(player, volume_db, 0.12)
+	return player
+
+
+## Lets a held sound go: it fades out and its player is free again.
+func stop_loop(player: AudioStreamPlayer, fade := 0.22) -> void:
+	if player == null or not is_instance_valid(player) or not player.has_meta(&"held"):
+		return
+	_fade_loop(player, -40.0, fade).tween_callback(func():
+		player.stop()
+		player.remove_meta(&"held"))
+
+
+func _fade_loop(player: AudioStreamPlayer, volume_db: float, seconds: float) -> Tween:
+	var old: Variant = player.get_meta(&"fade") if player.has_meta(&"fade") else null
+	if old is Tween and (old as Tween).is_valid():
+		(old as Tween).kill()
+	var fade := create_tween()
+	player.set_meta(&"fade", fade)
+	fade.tween_property(player, "volume_db", volume_db, seconds)
+	return fade
+
+
 func play_ui(sfx_id: StringName, volume_db := 0.0) -> void:
 	_play_from_pool(_ui_pool, SFX_DIR, sfx_id, volume_db, 0.0)
 

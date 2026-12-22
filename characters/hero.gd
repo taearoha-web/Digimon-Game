@@ -544,7 +544,8 @@ func _auto_think() -> void:
 			set_target(gate)
 			_auto_anchor_at(SiegeArena.gate_front(gate.tier, gate.lane))
 	engaged = _valid_target(target)
-	if engaged and _pending.is_empty() and Time.get_ticks_msec() >= _cast_until and mp_rate > 0.12:
+	# (While its own beam burns, auto only fights on beside it: any skill would put it out.)
+	if engaged and _pending.is_empty() and Time.get_ticks_msec() >= _cast_until and mp_rate > 0.12 and not ParasolBeam.running(self):
 		_auto_cast(hp_rate)
 
 
@@ -677,6 +678,9 @@ func _auto_cast(hp_rate: float) -> void:
 				# strikes, _resolve_now: radius + 0.6), a lone boss or duel rival too, and
 				# never on empty air; the AI fighters keep the same rule (Rival._shape_score).
 				if mobs_in_range(float(_ranked(skill).radius) + 0.6).is_empty():
+					continue
+			"beam":
+				if not ParasolBeam.worth_casting(self, skill, target):
 					continue
 		# (Star skills are nukes first: their marks never hold them back.)
 		if marks and crowd < 3 and not skill.has("star") and not Mob.lacks_mark(target, fx, 2.0):
@@ -847,6 +851,7 @@ func _physics_process(delta: float) -> void:
 			_auto_drink()
 	if Time.get_ticks_msec() < _slow_until:
 		desired *= SLOW_FACTOR
+	desired *= ParasolBeam.pace(self)
 	velocity.x = lerpf(velocity.x, desired.x, 1.0 - exp(-16.0 * delta))
 	velocity.z = lerpf(velocity.z, desired.z, 1.0 - exp(-16.0 * delta))
 	velocity.y = -0.5 if is_on_floor() else velocity.y - _gravity * delta
@@ -860,7 +865,7 @@ func _physics_process(delta: float) -> void:
 			_ride_step(speed)
 			return
 	if speed > 0.6:
-		visual.play("Running_A", 0.12, clampf(speed / 5.4, 0.8, 1.4))
+		visual.play(ParasolBeam.gait(self, visual), 0.12, clampf(speed / 5.4, 0.8, 1.4))
 		_step_timer -= delta
 		if _step_timer <= 0.0 and is_on_floor():
 			_step_timer = 0.34
@@ -1082,7 +1087,9 @@ func _on_target_lost() -> void:
 	target = null
 	target_changed.emit(null)
 	if engaged or not _pending.is_empty():
-		var next := _auto_leash_pick() if auto else nearest_mob(12.0)
+		var next := ParasolBeam.next_for(self) as Mob
+		if next == null:
+			next = _auto_leash_pick() if auto else nearest_mob(12.0)
 		if next:
 			set_target(next)
 		else:
@@ -1134,8 +1141,10 @@ func _basic_attack() -> void:
 	var anims: Array = attack.anims
 	var clip: String = anims[_combo % anims.size()]
 	_combo += 1
-	var length := visual.action(clip, maxf(visual.anim.get_animation(clip).length / (float(attack.interval) * 0.9), 1.0) if visual.has_clip(clip) else 1.0)
-	_cast_until = Time.get_ticks_msec() + int(float(attack.hit_delay) * 1000.0) + 60
+	# (Beside its own beam a petal leaves the held umbrella: no swing, no stop.)
+	if not ParasolBeam.running(self):
+		visual.action(clip, maxf(visual.anim.get_animation(clip).length / (float(attack.interval) * 0.9), 1.0) if visual.has_clip(clip) else 1.0)
+		_cast_until = Time.get_ticks_msec() + int(float(attack.hit_delay) * 1000.0) + 60
 	# The target is held weakly: it can be freed (a summon, a vanished fighter) before the hit lands.
 	var mob_ref: WeakRef = weakref(target)
 	var delay := float(attack.hit_delay)
@@ -1218,6 +1227,9 @@ func use_skill(index: int) -> String:
 	var skill: Dictionary = skills[index] if index >= 0 and index < skills.size() else {}
 	if skill.is_empty():
 		return "none"
+	# The Parasol's beam: its own button again puts it out (ParasolBeam).
+	if ParasolBeam.press(self, skill):
+		return "beam"
 	if not Game.skill_unlocked(skill):
 		message.emit(Game.skill_lock_reason(skill))
 		return "locked"
@@ -1279,6 +1291,8 @@ func _cast_now(skill: Dictionary) -> void:
 		if int(Game.profile.mp) < cost:
 			return
 		Game.profile.mp -= cost
+	if not echo:
+		ParasolBeam.stop(self)
 	last_cast_id=String(skill.id)
 	if not echo:
 		cooldowns[skill.id] = cooldown_of(skill)
@@ -1315,6 +1329,10 @@ func _cast_now(skill: Dictionary) -> void:
 	var aim := target.global_position if _valid_target(target) else global_position + Vector3(sin(_facing), 0, cos(_facing)) * 4.0
 	var color: Color = skill.color
 	# Wind-up effect while the cast animation plays.
+	if ParasolBeam.is_beam(skill):
+		# The held beam is one node from its gathering to its end (ParasolBeam).
+		ParasolBeam.open(self, skill, target if _valid_target(target) else null, delay)
+		return
 	SkillShow.anticipate(field, skill, global_position, delay, aim, visual)
 	if String(skill.id) == "judgment_ray":
 		JudgmentRaySequence.launch(field, self, target, delay, _judgment_hit.bind(skill), visual)
@@ -1349,6 +1367,9 @@ func _resolve_now(skill: Dictionary, mob: Mob, aim: Vector3) -> void:
 		return
 	if String(skill.id) == "judgment_ray":
 		JudgmentRaySequence.launch(field, self, mob, 0.001, _judgment_hit.bind(skill))
+		return
+	if ParasolBeam.is_beam(skill):
+		ParasolBeam.open(self, skill, mob)
 		return
 	var color: Color = skill.color
 	var mult: float = float(skill.get("mult", 0.0)) * rank_mult(skill)
@@ -1807,8 +1828,9 @@ func _deal_now(mob: Mob, mult: float, color: Color, vfx: StringName, melee: bool
 	if bool(skill.get("ignore_def", false)):
 		armour = armour * (1.0 - EXECUTE_PVP_IGNORE) if mob is Rival else 0.0
 	var amount := maxi(1, int(round(HeroStats.mitigate(raw, armour))))
-	if skill.has("star"):
-		pass # StarSkillSequence owns exactly one authored impact per contact beat.
+	var tick := ParasolBeam.is_tick(skill)
+	if skill.has("star") or tick:
+		pass # StarSkillSequence owns exactly one authored impact per contact beat; a beam blooms on its own.
 	elif not skill.is_empty():
 		SkillTableau.contact(field, skill, mob.hit_point(), crit)
 	else:
@@ -1825,13 +1847,17 @@ func _deal_now(mob: Mob, mult: float, color: Color, vfx: StringName, melee: bool
 	# The Muay Thai fighter: a skill's extra combo and its kick (MuayThai).
 	if not skill.is_empty():
 		MuayThai.skill_fx(self, mob, skill.get("fx", {}))
-	AudioManager.play_sfx(&"crit" if crit else &"hit_physical", -3.0)
+	if not tick:
+		AudioManager.play_sfx(&"crit" if crit else &"hit_physical", -3.0)
 	if skill.is_empty():
 		var stop := HitFeel.stop_for(crit, 0.0)
 		if stop > 0.0:
 			HitFeel.hitstop(get_tree(), stop)
-	HitFeel.debris(field, mob.hit_point(), skill)
-	if not skill.is_empty():
+	if tick:
+		SkillFeel.tick(self, mob, amount)
+	else:
+		HitFeel.debris(field, mob.hit_point(), skill)
+	if not skill.is_empty() and not tick:
 		# Weight-scaled hit-stop, camera, element flash, the throw and the combo count.
 		SkillFeel.hit(self, mob, skill, amount, crit, killed)
 	if killed:

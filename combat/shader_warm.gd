@@ -14,6 +14,7 @@ extends RefCounted
 
 ## Effect shaders drawn on plain meshes.
 const MESH_SHADERS: Array[String] = [
+	"res://shaders/parasol_beam.gdshader",
 	"res://shaders/skill_layer_ring.gdshader",
 	"res://shaders/skill_layer_haze.gdshader",
 	"res://shaders/skill_layer_glow.gdshader",

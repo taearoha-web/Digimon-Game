@@ -62,6 +62,9 @@ var _combo_hits := 0
 var _combo_total := 0
 var _combo_ms := 0
 var _combo_pos := Vector3.ZERO
+var _held_hits := 0
+var _held_total := 0
+var _held_pos := Vector3.ZERO
 var _last_pressure := 0
 var _query: PhysicsRayQueryParameters3D
 
@@ -182,6 +185,29 @@ static func hit(p_hero: Node3D, mob: Mob, skill: Dictionary, amount: int, crit: 
 	if not killed:
 		react(p_hero, mob, dir, w)
 	hub._count(id, amount, mob)
+
+
+## One strike of a held beam (ParasolBeam): no clock, camera or throw twice a second, and a
+## total of its own (plain attacks land in between), shown once when the beam ends.
+static func tick(p_hero: Node3D, mob: Mob, amount: int) -> void:
+	var hub := of(p_hero)
+	if hub != null and is_instance_valid(mob):
+		hub._held_hits += 1
+		hub._held_total += amount
+		hub._held_pos = mob.top_point()
+
+
+static func held_over(p_hero: Node3D) -> void:
+	var hub := of(p_hero)
+	if hub == null or hub._held_hits <= 0:
+		return
+	hub.close_combo()
+	hub._combo_hits = hub._held_hits
+	hub._combo_total = hub._held_total
+	hub._combo_pos = hub._held_pos
+	hub.close_combo()
+	hub._held_hits = 0
+	hub._held_total = 0
 
 
 # ---------------------------------------------------------------------------
