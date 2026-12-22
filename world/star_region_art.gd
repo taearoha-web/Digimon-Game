@@ -71,6 +71,7 @@ static func build(parent: Node3D, zone_id: StringName, tree: SceneTree = null) -
 		1: _crystal_valley(context)
 		2: _sky_citadel(context)
 		3: _eclipse(context)
+	_deepen(context)
 	await FrameSlicer.pace(tree)
 	await _flush(context, tree)
 	_add_colliders(context)
@@ -78,13 +79,30 @@ static func build(parent: Node3D, zone_id: StringName, tree: SceneTree = null) -
 	root.set_meta("opaque_water_and_clouds", true)
 
 
+## These colours are painted as picked: the star shader reads vertex colours as linear light,
+## which greyed them all.
+static func _lin(c: Color) -> Color:
+	return c.srgb_to_linear()
+
+
+## The same, most of the way, for every batched prop of the region.
+static func _deepen(c: Dictionary) -> void:
+	for key in c.batches:
+		var colors: Array = c.batches[key].colors
+		for i in colors.size():
+			colors[i] = (colors[i] as Color).lerp(_lin(colors[i]), 0.8)
+
+
 static func _ground(parent: Node3D, region: int, info: Dictionary, tree: SceneTree = null) -> void:
 	var colors := [
-		[Color("527d50"), Color("92ad67"), Color("c1b188")],
-		[Color("73999b"), Color("b4cfcc"), Color("c4cbb9")],
-		[Color("b5bdaf"), Color("e0dfc6"), Color("e8d5a7")],
-		[Color("343d51"), Color("626172"), Color("8c8090")],
+		[Color("5f9a4c"), Color("a3c45f"), Color("cfae78")],
+		[Color("76adc6"), Color("b4d8e2"), Color("b9c3dc")],
+		[Color("d3ccb8"), Color("ebe4d0"), Color("ead6a6")],
+		[Color("696c9f"), Color("9187bd"), Color("a48fb8")],
 	]
+	for tones in colors:
+		for i in 3:
+			tones[i] = _lin(tones[i])
 	var st := SurfaceTool.new()
 	st.begin(Mesh.PRIMITIVE_TRIANGLES)
 	# A grid point's colour depends on its position only: work it out once, not for each
@@ -121,16 +139,16 @@ static func _ground(parent: Node3D, region: int, info: Dictionary, tree: SceneTr
 					col = col.lerp(colors[region][2], maxf(path_mask * 0.88, clearing * 0.34))
 					if region == 1:
 						var fault := absf(p.z - p.x * 0.56 - sin(p.x * 0.13) * 4.0)
-						col = col.lerp(Color("426b79"), (1.0 - smoothstep(0.2, 1.1, fault)) * 0.48)
+						col = col.lerp(_lin(Color("35719a")), (1.0 - smoothstep(0.2, 1.1, fault)) * 0.48)
 					elif region == 2:
 						var garden := smoothstep(8.0, 12.0, absf(p.x)) * (1.0 - smoothstep(36.0, 41.0, xz.length()))
-						col = col.lerp(Color("769789"), garden * (1.0 - path_mask) * (1.0 - clearing * 0.66))
+						col = col.lerp(_lin(Color("5f9f63")), garden * (1.0 - path_mask) * (1.0 - clearing * 0.66))
 						var annulus := 1.0 - smoothstep(0.22, 0.68, absf(xz.length() - 45.0))
-						col = col.lerp(Color("b99c66"), annulus * 0.7)
+						col = col.lerp(_lin(Color("c79a45")), annulus * 0.7)
 					elif region == 3:
 						var court := 1.0 - smoothstep(14.0, 20.0, xz.distance_to(Vector2(25, -24)))
 						var check := fposmod(floor(p.x / 3.0) + floor(p.z / 3.0), 2.0)
-						col = col.lerp(Color("6e637c").lerp(Color("afa0aa"), check * 0.43), court)
+						col = col.lerp(_lin(Color("7b6b9e")).lerp(_lin(Color("a08cb8")), check * 0.43), court)
 					shade[key] = col
 				var col: Color = shade[key]
 				st.set_color(col)
@@ -152,8 +170,11 @@ static func _ground(parent: Node3D, region: int, info: Dictionary, tree: SceneTr
 					var y := (noise.get_noise_2d(xz.x * 0.8, xz.y * 0.8) + 0.2) * rise
 					corners.append(Vector3(xz.x, y, xz.y))
 				var col: Color = colors[region][0].lerp(colors[region][1], 0.39 + float(ring) * 0.05)
-				_triangle(st, corners[0], corners[2], corners[1], col, col, col)
-				_triangle(st, corners[0], corners[3], corners[2], col, col, col)
+				# The first ring takes the colours of the disc's own edge: no seam at the rim.
+				var a: Color = shade[Vector2i(rings, sector)] if ring == 0 else col
+				var b: Color = shade[Vector2i(rings, sector + 1)] if ring == 0 else col
+				_triangle(st, corners[0], corners[2], corners[1], a, col, col)
+				_triangle(st, corners[0], corners[3], corners[2], a, b, col)
 	st.generate_normals()
 	st.index()
 	var floor := MeshInstance3D.new()
@@ -176,25 +197,15 @@ static func _ground(parent: Node3D, region: int, info: Dictionary, tree: SceneTr
 
 static func _dawn(c: Dictionary) -> void:
 	var rng: RandomNumberGenerator = c.rng
-	# The world-tree is deliberately off-axis, forming an arching flowering
-	# canopy above the northern horizon instead of a generic forest wall.
-	_tree(c, Vector3(9, 0, -57), 27.0, Color("708d58"), Color("735b48"), true, false)
-	for i in 9:
-		var angle := float(i) * 0.64
-		_put(c, "crown", Vector3(9 + cos(angle) * 13, 21 + sin(i * 1.9) * 2.0, -57 + sin(angle) * 10), Vector3(9.0, 5.1, 7.5), Color("f0c6b0").lerp(Color("efadae"), float(i % 3) * 0.19), Vector3(0, angle, 0), "foliage")
-	for i in 5:
-		var p := Vector3(-41 + i * 5.4, 0, -48 - sin(i * 0.8) * 3.0)
-		_put(c, "rock", p + Vector3(0, 6.5, 0), Vector3(11, 15 + i % 2 * 4, 12), Color("69857b"), Vector3(0, i * 0.8, 0))
-		_put(c, "crown", p + Vector3(0, 13, 0), Vector3(9, 3.5, 7), Color("8aa264"), Vector3.ZERO, "foliage")
-	# Waterfall ribbon has actual vertical stream geometry and a calm pool;
-	# opaque shader flow avoids stacked transparent sheets on mobile.
-	_ribbon(c, [Vector3(-28, 14, -48), Vector3(-28, 10, -46), Vector3(-27, 5, -44), Vector3(-27, 0.04, -41), Vector3(-23, 0.025, -36), Vector3(-22, 0.025, -27), Vector3(-25, 0.025, -15), Vector3(-16, 0.025, -3), Vector3(-13, 0.025, 9), Vector3(-16, 0.025, 25), Vector3(-7, 0.025, 43), Vector3(0, 0.025, 59), Vector3(14, 0.04, 68)], 3.0, Color("64a9a0"), "RiverOfDawn", "water")
-	_pool(c, Vector3(-26, 0.018, -39), Vector2(8.2, 6.0), Color("47928d"), "SpringPool")
+	# The world-tree, the falls and the rest of the sacred forest are the decorations'
+	# (world/decor/star_fields.gd); here are the river, the woods and the ridges.
+	_ribbon(c, [Vector3(-29, 0.03, -52), Vector3(-28, 0.03, -46), Vector3(-26, 0.025, -41), Vector3(-23, 0.025, -36), Vector3(-22, 0.025, -27), Vector3(-25, 0.025, -15), Vector3(-16, 0.025, -3), Vector3(-13, 0.025, 9), Vector3(-16, 0.025, 25), Vector3(-7, 0.025, 43), Vector3(0, 0.025, 59), Vector3(14, 0.04, 68)], 3.0, _lin(Color("4fb0ab")), "RiverOfDawn", "water")
+	_pool(c, Vector3(-26, 0.018, -41), Vector2(8.2, 6.0), _lin(Color("3fa09c")), "SpringPool")
 	_stepping_stones(c, Vector3(-15.5, 0.026, 10), 4, 1.2, 1.2)
 	for i in 30:
 		var angle := TAU * float(i) / 30.0
 		var p := Vector3(cos(angle) * rng.randf_range(51, 66), 0, sin(angle) * rng.randf_range(51, 66))
-		if p.z < -43 or p.x < -46 and p.z < -12:
+		if p.z < -40 or p.x < -46 and p.z < -12:
 			continue
 		_tree(c, p, rng.randf_range(7.5, 12.0), Color("4b7752").lerp(Color("9dad66"), rng.randf()), Color("705849"), i % 5 == 0, false)
 	for i in 34:
@@ -204,7 +215,7 @@ static func _dawn(c: Dictionary) -> void:
 		if i < 10:
 			_tree(c, p, rng.randf_range(4.5, 6.6), Color("8ba95d").lerp(Color("e5b2ab"), 0.75 if i % 3 == 0 else 0.0), Color("795e4b"), i % 3 == 0, true)
 		else:
-			_fern(c, p, rng.randf_range(0.7, 1.6), Color("5e9160"))
+			_fern(c, p, rng.randf_range(0.7, 1.6), Color("8fbf5e"))
 	_flower_meadows(c, Color("f1d6b2"), Color("edb2b5"), 120)
 	# Half-buried roots and small mushroom gardens create close foreground
 	# detail without cluttering the encounter footprints.
@@ -212,46 +223,28 @@ static func _dawn(c: Dictionary) -> void:
 		var p := _free_spot(c, 0.6)
 		if p != Vector3.INF:
 			_put(c, "mushroom", p, Vector3.ONE * rng.randf_range(0.4, 0.7), Color("dca17b"), Vector3(0, rng.randf() * TAU, 0))
-	_distant_hills(c, Color("739394"), Color("a6bbad"), 18.0)
+	_distant_hills(c, _lin(Color("6a9c85")), _lin(Color("b9bfa6")), 18.0)
 
 
 static func _crystal_valley(c: Dictionary) -> void:
 	var rng: RandomNumberGenerator = c.rng
-	# Asymmetric strata create an actual canyon silhouette: long shelves and
-	# vertical organ-like formations instead of snowy cones around a field.
-	for side in [-1.0, 1.0]:
-		for i in 7:
-			var z := -49.0 + i * 16.0
-			var p := Vector3(side * (58 + sin(i * 0.85) * 8), 0, z)
-			for shelf in 3:
-				var scale := Vector3(18 - shelf * 3.0, 4.4, 17 - shelf * 2.0)
-				_put(c, "rock", p + Vector3(side * shelf * 2, 2 + shelf * 4.0, 0), scale, Color("7897a2").lerp(Color("d0d9d3"), shelf * 0.24), Vector3(0, 0.4 * side, 0))
-			_crystal_group(c, p + Vector3(0, 10.5, 0), rng.randf_range(6.0, 11.0), false)
-	# Far stone arch frames the blue sky, with an open void below the lintel.
-	_arch(c, Vector3(-6, 0, -56), 31.0, 17.5, 5.0, Color("a8babf"), 0.08)
-	for i in 8:
-		_crystal_group(c, Vector3(-23 + i * 5, 0, -51 + sin(i * 0.7) * 2), rng.randf_range(3.0, 6.0), false)
-	_pool(c, Vector3(-1, 0.018, 30), Vector2(14, 8), Color("568f9c"), "GlacialMirror")
-	_pool(c, Vector3(30, 0.017, -28), Vector2(11, 8), Color("549eaa"), "JadePool")
-	_ribbon(c, [Vector3(-56, 0.012, -2), Vector3(-39, 0.016, 3), Vector3(-27, 0.018, 5), Vector3(-9, 0.015, 18), Vector3(-1, 0.016, 30), Vector3(7, 0.018, 45), Vector3(18, -0.08, 58)], 2.2, Color("73b6bd"), "GlacialRun", "water")
-	_stepping_stones(c, Vector3(-13, 0.027, 16), 6, 1.35, -0.7)
+	# The canyon walls, the geode and the colossal clusters are the decorations'
+	# (world/decor/star_fields.gd); here are the lakes, the run and the ridges.
+	_pool(c, Vector3(-1, 0.018, 30), Vector2(14, 8), _lin(Color("4a9fc4")), "GlacialMirror")
+	_pool(c, Vector3(30, 0.017, -28), Vector2(11, 8), _lin(Color("45a8b4")), "JadePool")
+	_ribbon(c, [Vector3(-56, 0.012, -2), Vector3(-39, 0.016, 3), Vector3(-27, 0.018, 5), Vector3(-9, 0.015, 18), Vector3(-1, 0.016, 30), Vector3(7, 0.018, 45), Vector3(18, -0.08, 58)], 2.2, _lin(Color("6cc0d8")), "GlacialRun", "water")
 	for i in 26:
 		var p := _free_spot(c, 2.4)
 		if p != Vector3.INF:
 			_crystal_group(c, p, rng.randf_range(1.5, 3.6), true)
-	for i in 18:
-		var p := _free_spot(c, 0.8)
-		if p != Vector3.INF:
-			_put(c, "rock", p + Vector3(0, 0.2, 0), Vector3(2.2, 0.65, 1.5), Color("b6cec9"), Vector3(0, rng.randf() * TAU, 0))
 	_flower_meadows(c, Color("c7e5df"), Color("8dbbc7"), 50)
-	_distant_hills(c, Color("6a97af"), Color("bccbd4"), 31.0)
+	_distant_hills(c, _lin(Color("6d9fc0")), _lin(Color("c3d3e2")), 31.0)
 
 
 static func _sky_citadel(c: Dictionary) -> void:
 	var rng: RandomNumberGenerator = c.rng
 	var cream := Color("d4d2b8")
 	var gold := Color("bfa26e")
-	var blue := Color("698f9f")
 	# A connected floating garden island: the rock undercut and broken hanging
 	# strata make the abyss real while preserving a continuous playable top.
 	_island_underside(c, Vector3(0, -8.5, 0), Vector3(113, 17, 113), Color("859797"))
@@ -260,17 +253,7 @@ static func _sky_citadel(c: Dictionary) -> void:
 		var height := 17 + i % 4 * 2.0
 		var p := Vector3(cos(angle) * 52.0, -height * 0.5 - 0.25, sin(angle) * 52.0)
 		_put(c, "crystal", p, Vector3(6.0, height, 6.0), Color("a0b6ac"), Vector3(PI, angle, 0))
-	for i in 48:
-		var angle := TAU * float(i) / 48.0
-		if absf(wrapf(angle - PI * 0.5, -PI, PI)) < 0.14 or absf(wrapf(angle + 0.56, -PI, PI)) < 0.13:
-			continue
-		var p := Vector3(cos(angle) * 51.5, 0.18, sin(angle) * 51.5)
-		_put(c, "box", p, Vector3(5.6, 0.35, 1.25), cream, Vector3(0, -angle + PI * 0.5, 0))
-		if i % 2 == 0:
-			_column(c, p + Vector3(0, 0, 0), 1.9, 0.38, cream, gold)
-	# Roofed palace and colonnade: recognisable architectural masses beyond
-	# the boss court, not an assortment of disconnected ruined columns.
-	_palace(c, Vector3(0, 0, -59), 1.0, cream, gold, blue)
+	# The palace, the balustrade and the statues are the decorations' (star_fields.gd).
 	for side in [-1.0, 1.0]:
 		for i in 5:
 			var p := Vector3(side * (13 + i * 6.4), 0, -43 - sin(i * 0.4) * 4)
@@ -283,13 +266,16 @@ static func _sky_citadel(c: Dictionary) -> void:
 			var center := Vector3(side * 33, 0, depth * 27)
 			for i in 7:
 				var angle := PI * 0.13 + i * PI / 7.0 + (PI if side < 0 else 0.0)
-				_put(c, "crown", center + Vector3(cos(angle) * 7, 0.55, sin(angle) * 6), Vector3(3, 1.2, 2.4), Color("709984"), Vector3(0, angle, 0), "foliage")
+				# Off the ways and the camps' floors: the north-eastern hedge would lie across the exit's.
+				var at := Vector2(center.x + cos(angle) * 7, center.z + sin(angle) * 6)
+				if _path_distance(at, c.layout.paths) > 6.6 and c.layout.camp_positions.all(func(camp: Vector2) -> bool: return camp.distance_to(at) > 9.0):
+					_put(c, "crown", center + Vector3(cos(angle) * 7, 0.55, sin(angle) * 6), Vector3(3, 1.2, 2.4), Color("709984"), Vector3(0, angle, 0), "foliage")
 			for i in 3:
 				var p := center + Vector3(side * (i - 1) * 3.0, 0, depth * 6.5)
 				if _is_clear(c, p, 1.3):
 					_cypress(c, p, 5.0 + float(i % 2), Color("6b9b8d"), true)
-	_pool(c, Vector3(-9.5, 0.018, -22), Vector2(3.3, 7.2), Color("7bb8bf"), "PalaceReflectingPool")
-	_pool(c, Vector3(9.5, 0.018, -22), Vector2(3.3, 7.2), Color("7bb8bf"), "PalaceReflectingPoolEast")
+	_pool(c, Vector3(-9.5, 0.018, -22), Vector2(3.3, 7.2), _lin(Color("4f9fd0")), "PalaceReflectingPool")
+	_pool(c, Vector3(9.5, 0.018, -22), Vector2(3.3, 7.2), _lin(Color("4f9fd0")), "PalaceReflectingPoolEast")
 	# Standalone astrolabe island, and a suspended waterfall garden opposite.
 	_sky_island(c, Vector3(74, -2, 4), Vector3(21, 12, 21), cream)
 	_ring(c, Vector3(74, 14, 4), 8.4, 0.5, gold, Vector3(PI * 0.5, 0.1, 0.4))
@@ -297,7 +283,7 @@ static func _sky_citadel(c: Dictionary) -> void:
 	_put(c, "crystal", Vector3(74, 13, 4), Vector3(3.2, 7, 3.2), Color("b7d8d0"), Vector3.ZERO, "glow")
 	_sky_island(c, Vector3(-72, -4, -14), Vector3(25, 16, 26), cream)
 	_tree(c, Vector3(-72, -3, -14), 14, Color("e3cab9"), Color("8b8975"), true, false)
-	_ribbon(c, [Vector3(-72, -3, -5), Vector3(-72, -9, -2), Vector3(-70, -25, 1), Vector3(-68, -40, 1)], 3.0, Color("afd3d0"), "HangingGardenWaterfall", "water")
+	_ribbon(c, [Vector3(-72, -3, -5), Vector3(-72, -9, -2), Vector3(-70, -25, 1), Vector3(-68, -40, 1)], 3.0, _lin(Color("9fd4e2")), "HangingGardenWaterfall", "water")
 	for i in 7:
 		var angle := 0.3 + i * TAU / 7.0
 		var distance := 94.0 + i % 3 * 15.0
@@ -312,56 +298,26 @@ static func _sky_citadel(c: Dictionary) -> void:
 
 static func _eclipse(c: Dictionary) -> void:
 	var rng: RandomNumberGenerator = c.rng
-	var stone := Color("686479")
-	var edge := Color("a090a2")
 	# A wooded approach gradually gives way to a real diagonal castle court.
-	# The huge broken gate, layered curtain walls and unequal towers provide
-	# silhouettes absent from the original graveyard/dark forest maps.
 	for i in 31:
 		var angle := 0.35 + float(i) / 30.0 * 4.1
 		var p := Vector3(cos(angle) * rng.randf_range(49, 67), 0, sin(angle) * rng.randf_range(49, 67))
-		_tree(c, p, rng.randf_range(8, 13), Color("485972").lerp(Color("857493"), rng.randf() * 0.55), Color("4c475b"), false, false, true)
+		_tree(c, p, rng.randf_range(8, 13), Color("7a74bd").lerp(Color("b488bd"), rng.randf() * 0.7), Color("6f6386"), false, false, true)
 	for i in 13:
 		var p := _free_spot(c, 2.0)
 		if p != Vector3.INF and p.x + p.z < 3:
-			_tree(c, p, rng.randf_range(5.0, 7.5), Color("67748e"), Color("534e61"), false, true, true)
-	for i in 5:
-		var p := Vector3(5 + i * 12, 0, -56 + i * 2.0)
-		_castle_tower(c, p, 11 + i % 3 * 4, 3.4 if i % 2 else 4.3, stone, edge, i == 2)
-		if i < 4:
-			_put(c, "box", p + Vector3(6, 4.5, 1), Vector3(12, 9, 3.0), stone)
-			for j in 4:
-				_put(c, "box", p + Vector3(2.0 + j * 2.7, 9.5, 1), Vector3(1.5, 1.2, 3.3), edge)
-	_arch(c, Vector3(25, 0, -44), 19.0, 16.0, 3.6, edge, 0)
-	for side in [-1.0, 1.0]:
-		var p := Vector3(25 + side * 10, 0, -43)
-		_castle_tower(c, p, 13.0, 2.5, stone, edge, side < 0)
-		_put(c, "crystal", p + Vector3(0, 15, 0), Vector3(3.8, 5.0, 3.8), Color("afa6bb"), Vector3.ZERO)
-	# Court border is low and broken at the approach and exit; no walls cover
-	# the boss or stop movement across the playable encounter disk.
-	for i in 20:
-		var angle := float(i) * TAU / 20.0
-		if i in [0, 1, 7, 8, 9, 10]:
-			continue
-		var p := Vector3(25 + cos(angle) * 17, 0.16, -24 + sin(angle) * 15)
-		_put(c, "box", p, Vector3(4.3, 0.3, 0.9), edge, Vector3(0, -angle + PI * 0.5, 0))
-	_pool(c, Vector3(-5, 0.018, -31), Vector2(10.0, 6.0), Color("414f73"), "MoonMirror")
+			_tree(c, p, rng.randf_range(5.0, 7.5), Color("9286cc"), Color("6f6386"), false, true, true)
+	# The throne castle and the black sun are the decorations' (world/decor/star_fields.gd).
+	_pool(c, Vector3(-5, 0.018, -31), Vector2(10.0, 6.0), _lin(Color("3d4a8a")), "MoonMirror")
 	for i in 8:
 		var angle := TAU * i / 8.0
 		_put(c, "crystal", Vector3(-5 + cos(angle) * 8, 0.5, -31 + sin(angle) * 5), Vector3(0.7, 1.4, 0.7), Color("bca4dc"), Vector3(0, angle, 0), "glow")
-	# The eclipse is a fixed scenic body beyond the castle, never a screen
-	# overlay, light or camera effect. Gold rim and dark center are opaque.
-	_put(c, "disc", Vector3(24, 48, -114), Vector3(24, 1, 24), Color("cbb3a4"), Vector3(PI * 0.5, 0, 0), "glow")
-	_put(c, "disc", Vector3(25, 48.7, -113.7), Vector3(22.6, 1, 22.6), Color("39364f"), Vector3(PI * 0.5, 0, 0), "unlit")
 	for i in 22:
 		var p := _free_spot(c, 0.7)
 		if p != Vector3.INF:
-			if i % 3 == 0:
-				_put(c, "rock", p + Vector3(0, 0.3, 0), Vector3(1.7, 1.2, 2.0), Color("68677f"), Vector3(0, rng.randf() * TAU, 0))
-			else:
-				_fern(c, p, 1.1, Color("7f849d"))
+			_fern(c, p, 1.1, Color("938ec8"))
 	_flower_meadows(c, Color("b4a9d6"), Color("89bcc0"), 95)
-	_distant_hills(c, Color("47526c"), Color("7a7d91"), 25.0)
+	_distant_hills(c, _lin(Color("4c4a78")), _lin(Color("7f76a0")), 25.0)
 
 
 static func _tree(c: Dictionary, position: Vector3, height: float, leaf: Color, bark: Color,
@@ -436,11 +392,15 @@ static func _fern(c: Dictionary, p: Vector3, size: float, col: Color) -> void:
 
 static func _crystal_group(c: Dictionary, p: Vector3, height: float, collision: bool) -> void:
 	var rng: RandomNumberGenerator = c.rng
+	# Teal, azure or rose, by where it stands.
+	var turn := posmod(int(p.x * 0.7 + p.z * 1.3), 3)
+	var palette: Array[Color] = [Color("4cc3c6"), Color("6298e6"), Color("ee93c4")]
+	var tones: Array[Color] = [palette[turn], palette[(turn + 1) % 3], Color("c4e6f2")]
 	for i in 5:
 		var angle := i * TAU / 5.0
 		var h := height * (1.0 if i == 0 else rng.randf_range(0.38, 0.73))
 		var position := p + Vector3(cos(angle) * height * 0.21, h * 0.46, sin(angle) * height * 0.21)
-		_put(c, "crystal", position, Vector3(h * 0.36, h, h * 0.36), Color("81bdc9").lerp(Color("cadbd2"), float(i) * 0.14), Vector3(0.10 if i else 0.0, angle, 0.1 if i else 0.0), "mineral")
+		_put(c, "crystal", position, Vector3(h * 0.36, h, h * 0.36), tones[i % 3].lightened(0.06 * i), Vector3(0.10 if i else 0.0, angle, 0.1 if i else 0.0), "mineral")
 	if collision:
 		c.colliders.append(Vector3(p.x, p.z, height * 0.27))
 
@@ -455,50 +415,13 @@ static func _flower_meadows(c: Dictionary, first: Color, second: Color, maximum:
 		var size := rng.randf_range(0.26, 0.48)
 		_put(c, "flower", p, Vector3.ONE * size, first if i % 2 == 0 else second, Vector3(0, rng.randf() * TAU, 0), "foliage")
 		if i % 3 == 0:
-			_put(c, "fern", p + Vector3(0.4, 0, 0.2), Vector3.ONE * size * 1.3, Color("679080").lerp(Color("858899"), float(c.index) / 4.0), Vector3(0, rng.randf() * TAU, 0), "foliage")
-
-
-static func _arch(c: Dictionary, p: Vector3, width: float, height: float, depth: float, col: Color, yaw: float) -> void:
-	var basis := Basis(Vector3.UP, yaw)
-	for i in 12:
-		var angle := PI * float(i) / 11.0
-		var offset := Vector3(cos(angle) * width * 0.5, height * 0.52 + sin(angle) * height * 0.48, 0)
-		_put(c, "box", p + basis * offset, Vector3(width * 0.155, height * 0.16, depth), col.lightened((i % 3) * 0.025), Vector3(0, yaw, angle - PI * 0.5))
-	for side in [-1.0, 1.0]:
-		_put(c, "box", p + basis * Vector3(side * width * 0.5, height * 0.26, 0), Vector3(width * 0.16, height * 0.53, depth * 1.2), col)
+			_put(c, "fern", p + Vector3(0.4, 0, 0.2), Vector3.ONE * size * 1.3, [Color("8fc060"), Color("aedbe4"), Color("8cc478"), Color("9a94d0")][c.index], Vector3(0, rng.randf() * TAU, 0), "foliage")
 
 
 static func _column(c: Dictionary, p: Vector3, height: float, radius: float, col: Color, trim: Color) -> void:
 	_put(c, "pillar", p + Vector3(0, height * 0.5, 0), Vector3(radius * 2, height, radius * 2), col)
 	_put(c, "box", p + Vector3(0, 0.24, 0), Vector3(radius * 3.5, 0.48, radius * 3.5), col)
 	_put(c, "box", p + Vector3(0, height, 0), Vector3(radius * 3.0, 0.5, radius * 3.0), trim)
-
-
-static func _palace(c: Dictionary, p: Vector3, size: float, col: Color, trim: Color, roof: Color) -> void:
-	for side in [-1.0, 0.0, 1.0]:
-		var center := p + Vector3(side * 15 * size, 0, absf(side) * 5 * size)
-		var height := (15.0 if side == 0 else 10.5) * size
-		_put(c, "box", center + Vector3(0, height * 0.5, 0), Vector3(13 * size, height, 12 * size), col)
-		_put(c, "roof", center + Vector3(0, height + 3 * size, 0), Vector3(16 * size, 6 * size, 15 * size), roof)
-		_put(c, "box", center + Vector3(0, height, 0), Vector3(15 * size, 0.7 * size, 14 * size), trim)
-		for x in [-4.3, 0.0, 4.3]:
-			_column(c, center + Vector3(x * size, 0, 7 * size), height * 0.84, 0.64 * size, col, trim)
-			_put(c, "box", center + Vector3(x * size, height * 0.55, 6.05 * size), Vector3(2.2 * size, height * 0.45, 0.12), Color("7a9f9e"))
-		_put(c, "crystal", center + Vector3(0, height + 6 * size, 0), Vector3(1.2, 3.2, 1.2) * size, trim)
-
-
-static func _castle_tower(c: Dictionary, p: Vector3, height: float, radius: float, col: Color, trim: Color, broken: bool) -> void:
-	_put(c, "pillar", p + Vector3(0, height * 0.5, 0), Vector3(radius * 2, height, radius * 2), col)
-	_put(c, "pillar", p + Vector3(0, height - 0.7, 0), Vector3(radius * 2.4, 0.6, radius * 2.4), trim)
-	for i in 9:
-		if broken and i in [2, 3, 4]:
-			continue
-		var angle := i * TAU / 9.0
-		_put(c, "box", p + Vector3(cos(angle) * radius, height + 0.4, sin(angle) * radius), Vector3(radius * 0.62, 1.6, radius * 0.65), trim, Vector3(0, -angle, 0))
-	for level in 3:
-		_put(c, "box", p + Vector3(0, 3.0 + level * 3.2, radius + 0.03), Vector3(0.7, 1.8, 0.1), Color("363749"))
-	if not broken:
-		_put(c, "roof", p + Vector3(0, height + 3, 0), Vector3(radius * 2.9, 5, radius * 2.9), Color("575975"))
 
 
 static func _sky_island(c: Dictionary, p: Vector3, size: Vector3, col: Color) -> void:
@@ -625,18 +548,18 @@ static func _is_clear(c: Dictionary, p: Vector3, radius: float, low := false) ->
 		if ((xz - Vector2(-1, 30)) / Vector2(15, 9)).length() < 1.0 or ((xz - Vector2(30, -28)) / Vector2(12, 9)).length() < 1.0:
 			return false
 	elif int(c.index) == 2:
-		if absf(absf(p.x) - 9.5) < 4.3 + radius and absf(p.z + 22) < 8.2 + radius:
+		if xz.length() < 9.6 + radius or absf(absf(p.x) - 9.5) < 4.3 + radius and absf(p.z + 22) < 8.2 + radius:
 			return false
 	elif ((xz - Vector2(-5, -31)) / Vector2(11, 7)).length() < 1.0:
 		return false
 	if _path_distance(xz, info.paths) < radius + (1.9 if low else 4.1):
 		return false
 	for camp in info.camp_positions:
-		if xz.distance_to(camp) < radius + (5.7 if low else 11.5):
+		if xz.distance_to(camp) < radius + (8.2 if low else 11.5):
 			return false
 	for field in ["spawn", "boss_pos", "exit"]:
 		var position: Vector3 = info[field]
-		if xz.distance_to(Vector2(position.x, position.z)) < radius + (7.5 if field == "boss_pos" else 6.0):
+		if xz.distance_to(Vector2(position.x, position.z)) < radius + (11.0 if field == "boss_pos" else 6.0):
 			return false
 	for collision in c.colliders:
 		if xz.distance_to(Vector2(collision.x, collision.y)) < radius + collision.z + 2.0:
