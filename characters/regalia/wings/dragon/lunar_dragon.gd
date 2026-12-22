@@ -39,7 +39,7 @@ static func _claw(b: Dictionary, i: int, long: float) -> void:
 	var at := Veil.spar(WING, i, 0.96)
 	var dir := Veil.way(WING, i)
 	var side := Vector3(dir.y, -dir.x, 0)
-	var path := Tailor.curve([at - dir * 0.08, at + dir * long * 0.42 - side * long * 0.1, at + dir * long * 0.86 + side * long * 0.06, at + dir * long * 1.02 + side * long * 0.42], 3)
+	var path := Tailor.curve([at - dir * 0.08, at + dir * long * 0.42 - side * long * 0.1, at + dir * long * 0.86 + side * long * 0.06, at + dir * long * 1.02 + side * long * 0.42], 2)
 	var wide := Cuts.spread([0.1, 0.2, 0.15, 0.0], path.size(), long)
 	Cuts.blade(b, path, wide, wide, long * 0.12, [PEARL, Color("eafff6")], [GOLD, GOLD.lightened(0.35)], REAR)
 
@@ -74,15 +74,14 @@ static func _arm(b: Dictionary) -> void:
 	var radii := []
 	for k in path.size():
 		radii.append(lerpf(0.1, 0.08, float(k) / (path.size() - 1)))
-	for z: float in [-0.12, 0.0]:
-		Tailor.horn(b, path.map(func(v: Vector3) -> Vector3: return v + Vector3(0, 0, z)), radii, [GOLD.darkened(0.12), GOLD, GOLD.lightened(0.25)], false, 7)
+	Tailor.horn(b, path.map(func(v: Vector3) -> Vector3: return v + Vector3(0, 0, -0.09)), radii, [GOLD.darkened(0.12), GOLD, GOLD.lightened(0.25)], false, 7)
 	# Jade horns along the arm's brow, each a small sickle.
 	for k in 5:
 		var u := 0.14 + 0.17 * k
 		var at := Veil.bone(WING, 1.0 - u) + Vector3(0, 0, -0.05)
 		var long := 0.2 + 0.055 * k
 		var up := Vector3(-0.8, 0.6, 0)
-		var line := Tailor.curve([at, at + up * long * 0.7, at + up * long + Vector3(0.2, 0.34, 0) * long], 3)
+		var line := Tailor.curve([at, at + up * long * 0.7, at + up * long + Vector3(0.2, 0.34, 0) * long], 2)
 		var wide := Cuts.spread([0.2, 0.17, 0.0], line.size(), long)
 		Cuts.blade(b, line, wide, wide, long * 0.16, [Color("7df0c4"), PEARL], [JADE, Color("a8f5d4")], REAR)
 
@@ -90,12 +89,12 @@ static func _arm(b: Dictionary) -> void:
 ## The pearl in a crescent whose horns stand over the wing's brow, a jade ring about them.
 static func _moon(b: Dictionary, at: Vector3) -> void:
 	var lean := Basis(Vector3.BACK, 0.12)
-	Weaver.moon(b, at + Vector3(0, 0.1, 0.1), lean, 0.74, 0.3, GOLD, false, 96.0, 0.12, Color("fff2c0"), 22)
-	Weaver.ring(b, at + Vector3(0, 0.02, -0.08), Basis.IDENTITY, 0.27, 0.035, GOLD.lightened(0.2), false, 0.0, 360.0, 22)
-	Weaver.ring(b, at + Vector3(0, 0.02, -0.06), Basis.IDENTITY, 0.34, 0.045, JADE, false, 0.0, 360.0, 22)
+	Weaver.moon(b, at + Vector3(0, 0.1, 0.1), lean, 0.74, 0.3, GOLD, false, 96.0, 0.12, Color("fff2c0"), 17)
+	Weaver.ring(b, at + Vector3(0, 0.02, -0.08), Basis.IDENTITY, 0.27, 0.035, GOLD.lightened(0.2), false, 0.0, 360.0, 18)
+	Weaver.ring(b, at + Vector3(0, 0.02, -0.06), Basis.IDENTITY, 0.34, 0.045, JADE, false, 0.0, 360.0, 18)
 	Weaver.orb(b, at + Vector3(0, 0.02, -0.06), 0.22, MOON, true, 12)
 	for spot: Vector3 in [Vector3(-0.06, 0.08, 0.075), Vector3(0.08, 0.0, 0.055), Vector3(-0.03, -0.07, 0.045)]:
-		Weaver.orb(b, at + Vector3(spot.x, spot.y + 0.02, -0.06 - sqrt(0.0484 - spot.x * spot.x - spot.y * spot.y) + spot.z * 0.7), spot.z, Color("d8c8ff"), true, 7)
+		Weaver.orb(b, at + Vector3(spot.x, spot.y + 0.02, -0.06 - sqrt(0.0484 - spot.x * spot.x - spot.y * spot.y) + spot.z * 0.7), spot.z, Color("d8c8ff"), true, 5)
 
 
 static func clasp(b: Dictionary) -> void:
