@@ -194,7 +194,8 @@ static func tri(b: Dictionary, a: Vector3, c: Vector3, d: Vector3, color: Color,
 
 
 ## A long soft plume along [param path] (Tailor.curve's points), [param wide] at its
-## fullest, its vanes lying across [param flat]; pale shaft, curling tip.
+## fullest, its vanes lying across [param flat] and cupped over the shaft; the edges are
+## cut into barbs, the tip curls.
 static func plume(b: Dictionary, path: Array, wide: float, ramp: Array, flat: Vector3, shaft: Variant = null) -> void:
 	var n := path.size() - 1
 	var pts := []
@@ -204,17 +205,47 @@ static func plume(b: Dictionary, path: Array, wide: float, ramp: Array, flat: Ve
 		var along: Vector3 = (path[mini(i + 1, n)] - path[maxi(i - 1, 0)]).normalized()
 		var side := along.cross(flat).normalized()
 		var up := side.cross(along).normalized()
-		var half := wide * 0.5 * pow(sin(PI * clampf(0.1 + u * 0.88, 0.0, 1.0)), 0.7) * (0.84 if i % 2 == 0 else 1.1)
+		var half := wide * 0.5 * (0.2 + 0.8 * smoothstep(0.0, 0.38, u)) * sqrt(maxf(0.02, 1.0 - pow(u, 4.0)))
+		var barb := 1.12 if i % 2 == 0 else 0.86
 		var tint := Tailor.shade(ramp, u)
-		pts.append([path[i] - side * half - up * wide * 0.1 - along * wide * 0.12, path[i] - side * half * 0.5 + up * wide * 0.06, path[i] + up * wide * 0.03, path[i] + side * half * 0.5 + up * wide * 0.06, path[i] + side * half - up * wide * 0.1 - along * wide * 0.12])
-		cols.append([tint.lightened(0.2), tint, tint.darkened(0.12), tint, tint.lightened(0.2)])
-	var mid: Vector3 = path[n / 2]
-	Tailor.sheet(b, pts, cols, mid - flat.normalized() * 10.0)
+		var row := []
+		var paint := []
+		for x: float in [-1.0, -0.5, 0.0, 0.5, 1.0]:
+			var out := half * (barb if absf(x) == 1.0 else 1.0)
+			row.append(path[i] + side * x * out - up * wide * 0.2 * x * x + along * wide * 0.24 * absf(x) * (1.0 - u * 0.5))
+			paint.append([tint, tint.darkened(0.05), tint.lightened(0.3)][int(absf(x) * 2.0)])
+		pts.append(row)
+		cols.append(paint)
+	Tailor.sheet(b, pts, cols, (path[n / 2] as Vector3) - flat.normalized() * 10.0)
 	if shaft is Color:
-		var radii := []
-		for i in n + 1:
-			radii.append(wide * 0.045 * (1.0 - 0.8 * float(i) / n))
-		Tailor.horn(b, path.map(func(p: Vector3) -> Vector3: return p + flat.normalized() * wide * 0.05), radii, [shaft], false, 4)
+		var strip := []
+		var gold := []
+		for i in n:
+			var along: Vector3 = (path[i + 1] - path[maxi(i - 1, 0)]).normalized()
+			var side := along.cross(flat).normalized() * wide * 0.035 * (1.0 - 0.7 * float(i) / n)
+			var lift := flat.normalized() * wide * 0.03
+			strip.append([path[i] - side + lift, path[i] + side + lift])
+			gold.append([shaft, shaft])
+		Tailor.sheet(b, strip, gold, (path[n / 2] as Vector3) - flat.normalized() * 10.0)
+
+
+## A curtain of light rising from an arch of radius [param r]: the aurora, a halo's glow.
+## [param tones] run along it, paling to [param pale] at its upper edge.
+static func curtain(b: Dictionary, at: Vector3, basis: Basis, r: float, height: float, waves: int, tones: Array, pale: Color, from := -110.0, to := 110.0) -> void:
+	var n := waves * 4
+	var pts := [[], [], []]
+	var cols := [[], [], []]
+	for j in n + 1:
+		var f := float(j) / n
+		var a := deg_to_rad(lerpf(from, to, f))
+		var tall := height * (0.55 + 0.45 * absf(sin(PI * f * waves))) * (0.45 + 0.55 * sin(PI * f))
+		var fold := cos(TAU * f * waves) * height * 0.13
+		var tone := Tailor.shade(tones, f)
+		for e in 3:
+			var out: float = r + tall * e * 0.5
+			pts[e].append(at + basis * Vector3(sin(a) * out, cos(a) * out, fold * (0.3 + 0.35 * e)))
+			cols[e].append([tone.lightened(0.45), tone, tone.lerp(pale, 0.6)][e])
+	Tailor.sheet(b, pts, cols, at - basis.z * 10.0, true)
 
 
 ## A gathered frill round the basis' y axis: [param r] at its root, [param out] wide.
@@ -309,3 +340,51 @@ static func crown(b: Dictionary, at: Vector3, basis: Basis, r: Vector2, band: fl
 ## A smooth hoop of metal round the basis' y axis (belts, bangles, rings).
 static func bangle(b: Dictionary, at: Vector3, basis: Basis, r: Vector2, half: float, metal: Color, n := 18) -> void:
 	loft(b, at, basis, [Vector3(half, r.x - half * 0.5, r.y - half * 0.5), Vector3(0, r.x + half * 0.6, r.y + half * 0.6), Vector3(-half, r.x - half * 0.5, r.y - half * 0.5)], [metal.lightened(0.2), metal, metal.darkened(0.16)], null, -180.0, 180.0, 0, 0.0, n)
+
+
+## A musical note facing the basis' +z, [param s] high: one quaver, or two under a beam.
+static func note(b: Dictionary, at: Vector3, basis: Basis, s: float, color: Color, twin := false, glow := false) -> void:
+	var span := s * 0.56
+	for k in (2 if twin else 1):
+		var foot := at + basis * Vector3((k - 0.5) * span if twin else 0.0, k * s * 0.08, 0)
+		var head := basis * Basis(Vector3.BACK, 0.4)
+		var ring := []
+		for j in 9:
+			var a := TAU * j / 8.0
+			ring.append(foot + head * Vector3(sin(a) * s * 0.21, cos(a) * s * 0.15, 0))
+		var hub := foot + basis * Vector3(0, 0, s * 0.09)
+		for j in 8:
+			tri(b, hub, ring[j], ring[j + 1], color.lightened(0.15) if j in [0, 7, 6] else color, basis.z, glow)
+		var stem := foot + basis * Vector3(s * 0.17, s * 0.04, 0.0)
+		_bar(b, stem, stem + basis * Vector3(0, s * 0.82, 0), basis.x * s * 0.035, color, basis.z, glow)
+		if twin and k == 1:
+			var top := stem + basis * Vector3(0, s * 0.82, 0)
+			_bar(b, top - basis * Vector3(span, s * 0.08, 0), top, basis.y * s * 0.08, color, basis.z, glow)
+		elif not twin:
+			var top := stem + basis * Vector3(0, s * 0.82, 0)
+			tri(b, top, top + basis * Vector3(s * 0.3, -s * 0.36, 0), top - basis * Vector3(0, s * 0.24, 0), color, basis.z, glow)
+
+
+## A flat bar from [param a] to [param c], [param half] to either side.
+static func _bar(b: Dictionary, a: Vector3, c: Vector3, half: Vector3, color: Color, hint: Vector3, glow := false) -> void:
+	tri(b, a - half, a + half, c + half, color, hint, glow)
+	tri(b, a - half, c + half, c - half, color, hint, glow)
+
+
+## A stave of [param lines] thin hoops of light with notes riding it: an arch of music.
+static func stave(b: Dictionary, at: Vector3, basis: Basis, r: float, gap: float, lines: int, notes: int, line: Color, tints: Array, from := 0.0, to := 360.0, size := 0.075) -> void:
+	for k in lines:
+		var pts := [[], []]
+		var cols := [[], []]
+		var n := 26
+		for j in n + 1:
+			var a := deg_to_rad(lerpf(from, to, float(j) / n))
+			for e in 2:
+				var out := r + gap * k + (e - 0.5) * 0.0055
+				pts[e].append(at + basis * Vector3(sin(a) * out, cos(a) * out, 0))
+				cols[e].append(line)
+		Tailor.sheet(b, pts, cols, at - basis.z * 10.0, true)
+	for k in notes:
+		var a := deg_to_rad(lerpf(from, to, (k + 0.5) / notes))
+		var out := r + gap * ((k * 2) % maxi(lines, 1))
+		note(b, at + basis * Vector3(sin(a) * out, cos(a) * out, 0.004), basis * Basis(Vector3.BACK, -a), size, tints[k % tints.size()], k % 3 == 1, true)
