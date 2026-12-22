@@ -27,6 +27,9 @@ static func mount(kind: String) -> Basis:
 		"umbrella":
 			# The shaft along +Y; the furled silk is round, so only the hook has a side.
 			return Basis(Vector3.UP, PI)
+		"scepter":
+			# The raven on the Dark Lord's scepter looks ahead, its wings to his either side.
+			return Basis(Vector3.UP, PI * 0.5)
 		"hammer":
 			return Basis(Vector3.UP, PI)
 	return Basis(Vector3.UP, PI)
