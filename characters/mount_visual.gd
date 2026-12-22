@@ -100,7 +100,7 @@ func build(p_id: String) -> void:
 		"griffin": GriffinModel.build(self)
 		"fire_drake": DrakeModel.build(self)
 		"sky_dragon": _build_sky_dragon()
-		"dark_steed": _build_dark_steed()
+		"dark_steed": DarkSteedModel.build(self)
 		_: WolfModel.build(self)
 	var shadow := MeshKit.blob_shadow(self, 0.7)
 	shadow.scale = Vector3(1.6, 2.6, 1.0)
@@ -798,52 +798,3 @@ func _build_sky_dragon() -> void:
 		for bit in [[Vector3.ZERO, Vector3(1.1, 0.42, 0.9), cloud], [Vector3(0.42, -0.04, 0.2), Vector3(0.7, 0.34, 0.6), cloud], [Vector3(-0.4, -0.08, -0.16), Vector3(0.74, 0.3, 0.64), cloud_shade]]:
 			var puff_part := MeshKit.part(self, MeshKit.sphere(), bit[2], at + (bit[0] as Vector3) * size, (bit[1] as Vector3) * size)
 			puff_part.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-
-
-func _build_dark_steed() -> void:
-	var lit := DarkSteedModel.lit()
-	var glow := DarkSteedModel.glow()
-	_sculpt(body, "body", lit)
-	_sculpt(body, "body_glow", glow, false)
-	seat = MeshKit.pivot(body, "Seat", DarkSteedModel.SEAT)
-	for g in DarkSteedModel.MANE_AT.size():
-		var lock := MeshKit.pivot(body, "Mane%d" % g, DarkSteedModel.crest(DarkSteedModel.MANE_AT[g]))
-		_sculpt(lock, "mane%d" % g, glow, false)
-		_sway.append([lock, float(g) * 1.3, 1.0])
-	head = MeshKit.pivot(body, "Head", DarkSteedModel.POLL)
-	_sculpt(head, "head", lit)
-	_sculpt(head, "head_glow", glow, false)
-	for side: float in [-1.0, 1.0]:
-		var blaze := _sculpt(head, "eye_fire", glow, false)
-		var up := DarkSteedModel.eye_fire_dir(side)
-		var across := up.cross(-DarkSteedModel.HEAD_DIR).normalized()
-		blaze.transform = Transform3D(Basis(across, up, across.cross(up)), DarkSteedModel.eye_at(side) + Vector3(side * 0.02, 0, 0) + up * 0.02)
-		blaze.set_meta("detail", true)
-		_flames.append(blaze)
-	for spec in [[DarkSteedModel.FRONT_HIP, 0.0], [DarkSteedModel.FRONT_HIP * Vector3(-1, 1, 1), 0.45], [DarkSteedModel.HIND_HIP, PI], [DarkSteedModel.HIND_HIP * Vector3(-1, 1, 1), PI + 0.45]]:
-		var hind := (spec[0] as Vector3).z < 0.0
-		var leg := _leg(spec[0], spec[1], 0.62)
-		_sculpt(leg, "leg_hind" if hind else "leg_front", lit)
-		var keys: Array = DarkSteedModel.LEG_HIND if hind else DarkSteedModel.LEG_FRONT
-		var foot: Array = keys[keys.size() - 1]
-		var fire := _sculpt(leg, "hoof_fire", glow, false)
-		fire.position = Vector3(0, float(foot[0]) - 0.1, float(foot[1]) - 0.06)
-		fire.set_meta("detail", true)
-		_flames.append(fire)
-	tail = MeshKit.pivot(body, "Tail", DarkSteedModel.DOCK)
-	_sculpt(tail, "tail", glow, false)
-	for f in _flames:
-		_flame_scale.append(f.scale)
-
-
-func _sculpt(parent: Node3D, kind: String, mat: Material, shadow := true) -> MeshInstance3D:
-	var mi := MeshInstance3D.new()
-	mi.name = kind.capitalize().replace(" ", "")
-	mi.mesh = DarkSteedModel.mesh(kind)
-	mi.material_override = mat
-	mi.set_meta("unmerged", true)
-	mi.set_meta("sculpt", true)
-	if not shadow:
-		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	parent.add_child(mi)
-	return mi
