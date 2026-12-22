@@ -1,15 +1,14 @@
 extends Node3D
-## The Warrior and Lancer Lv.60-100 class skills' signature art (combat/skill_art, team
+## The Warrior Lv.60-100 class skills' signature art (combat/skill_art, team
 ## "blade" kit _blade.gd): every skill casts for real through the hero's path and a
 ## companion's without script errors, its own signature owns the show (SkillSignature /
 ## GodSkillArt.owns: the shared class overlays, SkillTableau's links, flights and contacts
 ## stay out), its wind-up and release draw layers within the root cap, a companion's cast
 ## draws no more than the hero's, every root it opens is gone after the cast, VfxBudget
 ## returns to its baseline, quality 0 still draws, and a hero dying mid-cast takes the set
-## piece down with it.
+## piece down with it. (The Lancer's art stands on the sky team's roots: skill_art_toon_test.)
 const IDS := {
 	&"warrior": ["cyclone_strike", "brandish", "double_crash", "piercing", "drastic_spirit", "grand_cross", "sword_of_justice", "godly_shield", "divine_piercing", "triumph_of_valhalla", "gladiator"],
-	&"lancer": ["typhoon_spear", "lancer_rush", "vanguard_strike", "sky_pierce", "dragon_stance", "dragon_lance", "gale_cyclone", "valkyrie_blessing", "gungnir", "ragnarok_lance"],
 }
 ## Nodes of the shared class systems that an owned skill must never open.
 const FOREIGN := ["ClassFlourish_", "ShadowArt_", "Signature_", "SkillLink_", "SkillFlight_", "SkillContact_", "SpellSpectacle_", "EliteSkill_", "StarContact_", "StarWindup_", "InkBlade", "InkImpact", "InkSeal", "FlourishFlightGlow", "EssentialSkillProjectile"]
@@ -66,7 +65,6 @@ func _ready() -> void:
 		for id in IDS[cls]:
 			await _cast(cls, id, 2, true)
 	await _death(&"warrior", "gladiator", 0.5)
-	await _death(&"lancer", "ragnarok_lance", 1.6)
 	Engine.time_scale = 1.0
 	Game.has_profile = false
 	print("SKILL ART BLADE checks=%d failures=%d" % [checks, failures])

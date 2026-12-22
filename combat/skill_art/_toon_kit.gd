@@ -467,6 +467,12 @@ static func show(r: K, mesh: Mesh, spot: Vector3, size: float, angles: Vector3, 
 	return r.add(mesh, K.SOLID, PAINT.merged(paint, true), spot, Vector3.ONE * size, angles, start, seconds, base.merged(o, true))
 
 
+## Gives the piece just shown its own size along each axis (a lane as long as its skill).
+static func stretch(r: K, node: MeshInstance3D, size: Vector3) -> void:
+	if node:
+		r.pieces[-1].size = size
+
+
 ## The same standing to face the camera, leaned back to meet its look.
 static func face(r: K, mesh: Mesh, spot: Vector3, size: float, start: float, seconds: float, o := {}, paint := {}, roll := 0.0, lean := -0.3) -> MeshInstance3D:
 	return show(r, mesh, spot, size, Vector3(lean, 0, roll), start, seconds, {"yaw_cam": true}.merged(o, true), paint)
@@ -552,7 +558,7 @@ static func hit(c: A.Cast, r: K, spot: Vector3, size: float, key: String, outer:
 	if not r:
 		return
 	var cam := r.toward_camera()
-	face(r, pow_mesh(key, outer, inner), spot + cam * 0.35, size, start, 0.2, {"pop": 0.05, "out": 0.1, "priority": 1}, {}, 0.4 * K.rand(size + spot.x) - 0.2)
+	face(r, pow_mesh(key, outer, inner), spot + cam * 0.35, size, start, 0.27, {"pop": 0.05, "out": 0.12, "priority": 1}, {}, 0.4 * K.rand(size + spot.x) - 0.2)
 	if c.has(1):
 		flash(r, spot + cam * 0.4, size * 1.5, inner, start, 0.2, 0.5)
 	var fx := bits(c, r)

@@ -7,7 +7,9 @@ extends Node3D
 ## roots after the cast with the budget back to baseline, and goes away at once when the
 ## caster dies mid-cast. Armageddon, Thunder Storm and Judgment Ray keep their own
 ## sequences: their signature dresses the wind-up only.
-const CLASSES := [&"archer", &"mage", &"priest"]
+var classes: Array = [&"archer", &"mage", &"priest"]
+var cuts: Array = [[&"archer", "phoenix_rain", 0.75], [&"mage", "hell_meteor", 0.95], [&"priest", "last_judgement", 1.1], [&"priest", "divine_judgment", 0.5], [&"archer", "meteor_arrow", 0.3]]
+var least := 24
 const SEQUENCES := ["armageddon", "thunder_storm", "judgment_ray"]
 const SHARED := ["SkillWindup_", "SkillFlight_", "SkillLink_", "SkillContact_", "SkillSpectacle_", "MartialContact_", "ClassFlourish_", "CreatureArrival", "FlourishFlightGlow", "WeaponCharge"]
 const TestHero := preload("res://tests/integration/test_hero.gd")
@@ -78,7 +80,7 @@ func _ready() -> void:
 ## Every one of these skills has its signature, which owns its show.
 func _ownership() -> void:
 	var total := 0
-	for cls in CLASSES:
+	for cls in classes:
 		var list := skills(cls)
 		for skill in ClassData.pool(cls):
 			# Lethal Sight (an early skill, now the Lv.90 stage of Elemental Shot) still draws
@@ -95,10 +97,16 @@ func _ownership() -> void:
 				check(own.has_method("anticipate") and own.has_method("play"), "%s draws its wind-up and its release" % id)
 			check(SkillSignature.owns(skill), "%s is owned by its signature" % id)
 			check(GodSkillArt.owns(skill), "%s keeps the shared class overlays out (GodSkillArt.owns)" % id)
-	check(total >= 24, "%d skills in all" % total)
+	check(total >= least, "%d skills in all" % total)
 	check(SkillSignature.script_for("_sky") == null, "the team kit is never a skill's signature")
 	var star := {"id": "fierce_wind", "star": 50, "class": &"archer", "shape": "fan"}
 	check(not SkillSignature.owns(star), "a star lookalike borrowing the id keeps its own path")
+
+
+## A burst smaller than the way to the nearest foe is cast from inside its reach.
+func _near(hero: Hero, skill: Dictionary) -> void:
+	if String(skill.get("shape", "")) == "burst":
+		hero.position.x = maxf(hero.position.x, 2.0 - float(skill.get("radius", 6.0)) * 0.7)
 
 
 func _field(cls: StringName) -> Array:
@@ -175,7 +183,7 @@ func _casts() -> void:
 		GameSettings.quality = mode[0]
 		MemoryGuard.force(mode[1], get_tree())
 		var label := "q%d p%d" % mode
-		for cls in CLASSES:
+		for cls in classes:
 			for skill in skills(cls):
 				var id := String(skill.id)
 				profile(cls)
@@ -183,6 +191,7 @@ func _casts() -> void:
 				var field: Node3D = parts[0]
 				var hero: Hero = parts[1]
 				var mobs: Array = parts[2]
+				_near(hero, skill)
 				await get_tree().process_frame
 				var base_objects := int(Performance.get_monitor(Performance.OBJECT_COUNT))
 				SkillLayers.last = {"layers": [], "emitters": 0, "rings": 0, "lights": 0, "hazes": 0, "particles": 0}
@@ -238,13 +247,14 @@ func _casts() -> void:
 ## everything freed.
 func _companions() -> void:
 	GameSettings.quality = 2
-	for cls in CLASSES:
+	for cls in classes:
 		for skill in skills(cls):
 			var id := String(skill.id)
 			profile(cls)
 			var parts := _field(cls)
 			var field: Node3D = parts[0]
 			var hero: Hero = parts[1]
+			_near(hero, skill)
 			var mobs: Array = parts[2]
 			var mate := Companion.new()
 			mate.setup({"name": "Sky Mate", "class": cls, "level": 100, "stars": 0, "stance": "follow"}, 0, hero, field)
@@ -282,7 +292,7 @@ func _companions() -> void:
 
 ## A caster who falls mid-cast takes the art away at once.
 func _cut_short() -> void:
-	for pair in [[&"archer", "phoenix_rain", 0.75], [&"mage", "hell_meteor", 0.95], [&"priest", "last_judgement", 1.1], [&"priest", "divine_judgment", 0.5], [&"archer", "meteor_arrow", 0.3]]:
+	for pair in cuts:
 		var id: String = pair[1]
 		profile(pair[0])
 		var parts := _field(pair[0])
