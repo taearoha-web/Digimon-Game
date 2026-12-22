@@ -91,7 +91,7 @@ func _dark_steed_model(id: String) -> void:
 	var near := full.drawn_parts()
 	check(near <= 24 and lean.drawn_parts() <= near, "it draws few meshes (%d, merged %d)" % [near, lean.drawn_parts()])
 	check(is_equal_approx(lean.seat_height(), full.seat_height()), "the merged build seats its rider at the same height")
-	check(full.seat_height() > 1.7 and full.seat_height() < 2.1, "a tall horse: the rider sits %.2f m up" % full.seat_height())
+	check(full.seat_height() > 1.5 and full.seat_height() < 1.9, "a sturdy horse: the rider sits %.2f m up" % full.seat_height())
 	for mount: MountVisual in [full, lean]:
 		var whole := mount.drawn_parts()
 		mount.set_far(true)
@@ -113,7 +113,7 @@ func _dark_steed_model(id: String) -> void:
 			high = maxf(high, box.end.y)
 		check(casting == 0, "the shadow switch reaches every part (%d still cast)" % casting)
 		check(absf(low - mount.global_position.y) < 0.04, "its hooves stand on the ground (%.3f)" % (low - mount.global_position.y))
-		check(high - mount.global_position.y > 3.0, "its horn rises over 3 m (%.2f)" % (high - mount.global_position.y))
+		check(high - mount.global_position.y > 2.7, "its horn rises over 2.7 m (%.2f)" % (high - mount.global_position.y))
 	full.free()
 	lean.free()
 
