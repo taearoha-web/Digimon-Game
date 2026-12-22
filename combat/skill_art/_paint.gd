@@ -14,6 +14,8 @@ const PAINT := preload("res://shaders/skill_paint.gdshader")
 const BITS := MK.BITS
 const FLAT := Vector3(-PI / 2, 0, 0)
 static var _meshes := {}
+## Where the last thrown body left from: a hit that carries on its line reads it (cosmetic only).
+static var thrown_from := Vector3.ZERO
 
 
 ## The game's sunny grade deepens colours: a little less than the full sRGB curve keeps them as picked.
@@ -700,6 +702,7 @@ static func foes(r: K, parent: Node, at: Vector3, radius: float, most: int) -> A
 ## A thrown body and its trail for SkillTableau.flight: the essential body flies from the hand to the foe in
 ## [param seconds]; [param dress] (root, path, trail root) may add to it. Its point is +Y.
 static func fly(c: A.Cast, mesh: Mesh, from: Vector3, to: Vector3, seconds: float, size: float, paint := {}, trail_c := [], trail_w := 0.4, o := {}, painted := false) -> Array:
+	thrown_from = from
 	var r := c.root(from, seconds + 0.02, "Flight", from - (to - from))
 	if not r:
 		return [null, null, Vector3.ZERO]

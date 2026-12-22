@@ -32,8 +32,9 @@ static func flight(parent: Node3D, skill: Dictionary, from: Vector3, to: Vector3
 
 static func contact(parent: Node3D, skill: Dictionary, at: Vector3, _crit: bool) -> void:
 	var c := A.cast(parent, skill, at, 0.0, null, false)
-	var from := c.caster.global_position if is_instance_valid(c.caster) else at + Vector3.FORWARD
-	var away := A.flat(at - from)
+	var away := A.flat(at - P.thrown_from)
+	if away.length_squared() < 0.01 or away.length() > 20.0:
+		away = Vector3.BACK
 	var r := c.root(at, 0.9, "Hit", at - away)
 	if not r:
 		return
