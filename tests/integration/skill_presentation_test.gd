@@ -99,6 +99,9 @@ func _ready() -> void:
 					# release (hero and AI alike), never a generic contact: its wind-up art and script
 					# are checked in that ultimate's own test.
 					check(AscendUlt.script_for(skill) != null and GodSkillArt.signature(String(skill.id)) != null, "the ultimate owns its presentation: " + String(skill.id))
+				elif ParasolBeam.is_beam(skill):
+					# The held beam draws itself (ParasolBeamArt; parasol_beam_test).
+					check(fx.get_node_or_null("SpellSpectacle_" + String(skill.id)) == null, "the held beam has no second show: " + String(skill.id))
 				elif StarSkillArt.handles(skill):
 					var art := fx.get_node_or_null("StarContact_"+String(skill.id)) as StarSkillArt
 					check(art!=null and not art.layers.is_empty(),"star silhouette exists: "+String(skill.id))
