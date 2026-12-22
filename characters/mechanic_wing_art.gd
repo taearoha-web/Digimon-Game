@@ -6,7 +6,9 @@ const BACK := GunslingerWingArt.BACK
 const PIVOT := GunslingerWingArt.PIVOT
 const SIZE := 0.6
 const STAR_SIZE := 0.66
-const HEAVEN_SIZE := 0.66
+## The pairs above 100 stars (CLOCKWORK), drawn at the hero's own size.
+const CLOCKWORK := preload("res://characters/regalia/wings/clockwork_wings.gd")
+const GREAT := {"dragon": 0.78, "heaven": 0.8}
 const SHOULDER := GunslingerWingArt.SHOULDER
 const ELBOW := GunslingerWingArt.ELBOW
 const WRIST := GunslingerWingArt.WRIST
@@ -58,7 +60,10 @@ static func build_icon_node(p_tier: String) -> Node3D:
 	if halo:
 		halo.free()
 	holder.add_child(wings)
-	holder.set_meta("frame", Vector3(0.0, 0.8, 1.72))
+	if GREAT.has(p_tier):
+		holder.set_meta("zoom", 1.12)
+	else:
+		holder.set_meta("frame", Vector3(0.0, 0.8, 1.72))
 	return holder
 
 
@@ -73,8 +78,7 @@ func _make(light: bool) -> void:
 		var mi := MeshInstance3D.new()
 		mi.name = "Wing" + ("L" if side > 0.0 else "R")
 		mi.mesh = wing_mesh(tier)
-		mi.set_surface_override_material(0, body_material(tier, still))
-		mi.set_surface_override_material(1, GunslingerWingArt.glow_material(still))
+		_dress(mi, still)
 		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		mi.set_meta("no_outline", true)
 		mi.set_meta("side", side)
@@ -83,8 +87,7 @@ func _make(light: bool) -> void:
 	var harness := MeshInstance3D.new()
 	harness.name = "Harness"
 	harness.mesh = harness_mesh(tier)
-	harness.set_surface_override_material(0, body_material(tier, still))
-	harness.set_surface_override_material(1, GunslingerWingArt.glow_material(still))
+	_dress(harness, still)
 	harness.position = Vector3(0, PIVOT.y - 0.02, PIVOT.z + 0.03)
 	harness.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	harness.set_meta("no_outline", true)
@@ -116,10 +119,17 @@ func _make(light: bool) -> void:
 	player.play("Idle")
 
 
+## The great pairs keep the regalia's shared solid; the others wear the steel's own shader.
+func _dress(mi: MeshInstance3D, still: bool) -> void:
+	if not GREAT.has(tier):
+		mi.set_surface_override_material(0, body_material(tier, still))
+	mi.set_surface_override_material(1, GunslingerWingArt.glow_material(still))
+
+
 func _place() -> void:
 	if _fit == null or _wings.size() < 2:
 		return
-	var size := (HEAVEN_SIZE if tier == "heaven" else (STAR_SIZE if tier == "star100" else SIZE)) * lerpf(1.0, 0.5, fold)
+	var size := float(GREAT.get(tier, STAR_SIZE if tier == "star100" else SIZE)) * lerpf(1.0, 0.5, fold)
 	var amp: float = BEAT[maxi(TIERS.find(tier), 0)]
 	var open := Basis.from_euler(Vector3(deg_to_rad(-6.0 + 6.0 * fold - 8.0 * air), deg_to_rad(24.0 + 30.0 * fold), deg_to_rad(beat * amp - 6.0 - 96.0 * fold)))
 	open = open.scaled(Vector3.ONE * size)
@@ -174,51 +184,11 @@ static func _look(p_tier: String) -> Dictionary:
 			l.plates = 3
 			l.length = 1.75
 			l.width = 0.27
-		"dragon":
-			l.erase("edge")
-			l.jets = 0
-			l.root = DragonGearData.JADE_DEEP.lerp(DragonGearData.JADE, 0.4)
-			l.tip = DragonGearData.JADE_LIGHT
-			l.plate = DragonGearData.JADE
-			l.plate_tip = DragonGearData.JADE_LIGHT
-			l.arm = DragonGearData.GOLD
-			l.gear = DragonGearData.GOLD
-			l.hub = DragonGearData.GLOW
-			l.rivet = DragonGearData.GOLD_LIGHT
-			l.seam = DragonGearData.GLOW
-			l.spark = DragonGearData.GLOW
-			l.sheen_col = Color("d8fff0")
-			l.sheen = 0.5
-			l.glow_seams = true
-			l.pistons = 2
-			l.primaries = 8
-			l.secondaries = 8
-			l.plates = 1
-			l.length = 1.65
-			l.width = 0.18
-			l["scale"] = DragonGearData.JADE
-			l["scale_tip"] = DragonGearData.JADE_LIGHT
 		"heaven":
-			l.erase("edge")
-			l.jets = 0
-			l.root = Color("c8b48a")
-			l.tip = Star500Gear.GOLD
-			l.plate = Color("e8dcc0")
-			l.plate_tip = Star500Gear.GOLD
-			l.arm = Star500Gear.GOLD
-			l.gear = Star500Gear.GOLD
+			# (Its halo's steel alone: the pair itself is CLOCKWORK's.)
 			l.hub = Color("ffa040")
-			l.rivet = Color("fff0c0")
-			l.seam = Color("ffb850")
 			l.sheen_col = Color("fff2d0")
 			l.sheen = 0.55
-			l.glow_seams = true
-			l.pistons = 2
-			l.primaries = 10
-			l.secondaries = 9
-			l.plates = 3
-			l.length = 1.85
-			l.width = 0.19
 	return l
 
 
@@ -293,6 +263,8 @@ static func _joint(body: SurfaceTool, glow: SurfaceTool, at: Vector3, r: float, 
 
 
 static func wing_mesh(p_tier: String) -> ArrayMesh:
+	if GREAT.has(p_tier):
+		return _great("wing", p_tier)
 	if _meshes.has(p_tier):
 		return _meshes[p_tier]
 	var look := _look(p_tier)
@@ -392,9 +364,7 @@ static func wing_mesh(p_tier: String) -> ArrayMesh:
 		for k in sparks:
 			var t: Array = tips[k % tips.size()]
 			var at: Vector3 = (t[0] as Vector3) - (t[1] as Vector3).normalized() * 0.06 + Vector3(0, 0, -0.04)
-			GunslingerWingArt._diamond(glow, at, 0.022 + 0.004 * float(rank), look.spark, fmod(float(k) * 0.618, 1.0), 3.0 if p_tier == "dragon" else 2.0)
-	if p_tier == "dragon":
-		LunarWingArt._dragon(body, glow, look)
+			GunslingerWingArt._diamond(glow, at, 0.022 + 0.004 * float(rank), look.spark, fmod(float(k) * 0.618, 1.0), 2.0)
 	body.index()
 	glow.index()
 	var mesh := body.commit()
@@ -403,7 +373,23 @@ static func wing_mesh(p_tier: String) -> ArrayMesh:
 	return mesh
 
 
+static func _great(part: String, p_tier: String) -> ArrayMesh:
+	var key := "clockwork|%s|%s" % [part, p_tier]
+	if not StarGearArt._cache.has(key):
+		var b := StarGearArt._builder()
+		if part == "clasp":
+			CLOCKWORK.clasp(b, p_tier)
+		elif p_tier == "dragon":
+			CLOCKWORK.dragon(b)
+		else:
+			CLOCKWORK.heaven(b)
+		StarGearArt._store(key, b)
+	return StarGearArt._cache[key]
+
+
 static func harness_mesh(p_tier := "lv100") -> ArrayMesh:
+	if GREAT.has(p_tier):
+		return _great("clasp", p_tier)
 	var key := "harness_" + p_tier
 	if _meshes.has(key):
 		return _meshes[key]

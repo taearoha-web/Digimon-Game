@@ -10,7 +10,7 @@ extends Node3D
 ## galaxy, dawn rays, a moon, ice, blood crescents or aurora ribbons) burns at each wrist.
 ## The Dark Lord, who wears a cape in the wing slot, gets the Dragon Emperor's cape
 ## instead: CapeArt's long cape and scale capelet re-cut in dragon jade over his abyss
-## violet, with a small pair of these wings standing at the shoulders. The Muay Thai
+## violet, with a great pair of its own standing at the shoulders (regalia/wings/emperor_wings). The Muay Thai
 ## fighter, who wears a ring robe, gets its star robe (CapeArt, "muaythai") re-cut
 ## as the Dragon God's (cape shader boxer 3): jade dragon-scale satin, a gold dragon coiled
 ## round the mongkhon on the back, scale rims, embers, prajiad tails and mantra ring all
@@ -39,11 +39,13 @@ const FIT := 1.0 / 2.45
 ## The shoulder blades in model space.
 const BACK := Vector3(0.0, 0.57, -0.09)
 const PIVOT := Vector3(0.1, 0.06, -0.1)
-## The Dark Lord's small pair: its size and where it stands on the cape's shoulders.
-const SMALL := 0.5
+## The Dark Lord's own pair (EMPEROR.dragon) over his cape: its size and where it stands on
+## the cape's shoulders.
+const EMPEROR := preload("res://characters/regalia/wings/emperor_wings.gd")
+const EMPEROR_SIZE := 0.71
 ## The great pair's size (the mesh is authored at 1).
 const GREAT := 0.84
-const SMALL_PIVOT := Vector3(0.16, 0.16, -0.12)
+const EMPEROR_PIVOT := Vector3(0.14, 0.14, -0.18)
 const ROW_MEMBRANE := 0
 const ROW_BONE := 1
 const ROW_SCALE := 2
@@ -172,8 +174,11 @@ func _make(still: bool) -> void:
 	for side in ([] if cls == "muaythai" else [1.0, -1.0]):
 		var mi := MeshInstance3D.new()
 		mi.name = "Wing" + ("R" if side > 0 else "L")
-		mi.mesh = wing_mesh()
-		mi.set_surface_override_material(0, mat)
+		if cls == "darklord":
+			mi.mesh = _emperor()
+		else:
+			mi.mesh = wing_mesh()
+			mi.set_surface_override_material(0, mat)
 		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		mi.set_meta("no_outline", true)
 		# The shader sways the tips past the mesh's own bounds.
@@ -214,6 +219,14 @@ func _clasps() -> Node3D:
 	return root
 
 
+static func _emperor() -> Mesh:
+	if not StarGearArt._cache.has("dragonpair|darklord|wing"):
+		var b := StarGearArt._builder()
+		EMPEROR.dragon(b)
+		StarGearArt._store("dragonpair|darklord|wing", b)
+	return StarGearArt._cache["dragonpair|darklord|wing"]
+
+
 ## The class sigil that burns at a wrist (SetGearArt._sigil, front and back).
 func _sigil() -> Node3D:
 	var key := "dragonwing_sigil_" + cls
@@ -238,12 +251,12 @@ func _place() -> void:
 		_cape.fold = fold
 	if _fit == null or _wings.size() < 2:
 		return
-	var small := cls == "darklord"
-	var size := (SMALL if small else GREAT) * lerpf(1.0, 0.5, fold)
+	var emperor := cls == "darklord"
+	var size := (EMPEROR_SIZE if emperor else GREAT) * lerpf(1.0, 0.5, fold)
 	# Folding rolls the wings down along the back and draws them in.
-	var open := Basis.from_euler(Vector3(deg_to_rad(-6.0 + 6.0 * fold), deg_to_rad(24.0 + 30.0 * fold), deg_to_rad(beat * 15.0 - 6.0 - 96.0 * fold + (14.0 if small else 0.0))))
+	var open := Basis.from_euler(Vector3(deg_to_rad(-6.0 + 6.0 * fold), deg_to_rad(24.0 + 30.0 * fold), deg_to_rad(beat * 15.0 - 6.0 - 96.0 * fold)))
 	open = open.scaled(Vector3.ONE * size)
-	var pivot := SMALL_PIVOT if small else PIVOT
+	var pivot := EMPEROR_PIVOT if emperor else PIVOT
 	_wings[0].transform = Transform3D(open, pivot)
 	_wings[1].transform = Transform3D(Basis.from_scale(Vector3(-1, 1, 1)) * open, pivot * Vector3(-1, 1, 1))
 
@@ -295,7 +308,7 @@ static func build_icon_node(p_cls: String) -> Node3D:
 		# The robe in the middle of its fan of flames.
 		holder.set_meta("frame", Vector3(0.0, 0.48, 1.56))
 	elif p_cls == "darklord":
-		holder.set_meta("frame", Vector3(0.0, 0.4, 1.16))
+		holder.set_meta("zoom", 1.1)
 	else:
 		holder.set_meta("frame", Vector3(0.0, 0.8, 1.72))
 	return holder
