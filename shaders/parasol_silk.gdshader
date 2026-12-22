@@ -102,7 +102,7 @@ void fragment() {
 		float wide = max(v, 0.05) * 6.2832 / panels;
 		float inside = 1.0 - smoothstep(0.985, 1.0, v);
 		col = mix(mix(c_a.rgb, c_b.rgb, smoothstep(0.2, 1.0, v)), rainbow(fract(cell / panels)), prism * 0.6);
-		float wash = (0.34 + 0.24 * smoothstep(0.2, 1.0, v) + 0.08 * odd) * inside;
+		float wash = (0.52 + 0.22 * smoothstep(0.2, 1.0, v) + 0.08 * odd) * inside;
 		float rib = (1.0 - smoothstep(0.010, 0.024, (0.5 - abs(f)) * wide)) * step(0.17, v) * inside;
 		float hem = (1.0 - smoothstep(0.0, 0.028, abs(v - 0.965))) ;
 		float ring = 1.0 - smoothstep(0.004, 0.016, min(abs(v - 0.3), abs(v - 0.86)));

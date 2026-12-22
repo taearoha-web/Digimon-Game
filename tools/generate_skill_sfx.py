@@ -22,13 +22,23 @@ generate_placeholder_audio.py). Each file is a short 22 kHz mono WAV under 40 KB
   gun_rain      a scatter of distant shots raining down (glyph rain, the sky waltz)
   gun_volley    a converging volley of many guns and a deep boom (the god skill)
   gun_reload    a cylinder spin and the hammer cocked (the draw buffs)
+  The umbrella caster (SkillSound.petal_flick / FAMILIES):
+  parasol_petal    a plucked khim note and a flutter (petal bolts, the basic attack)
+  parasol_rainbow  a glass glissando up seven notes (the rainbow arrow)
+  parasol_open     paper snapped open and a two-note chime (shades, canopies)
+  parasol_spin     the whirr of spinning paper with bells in it (whirls, flying umbrellas)
+  parasol_rain     drops on oiled paper over soft rain (the rains)
+  parasol_dance    a little ranat waltz (the dances)
+  parasol_beam     a chord of light swelling and holding (the beams)
+  parasol_drop     a falling whoosh, a great soft thump and a temple bell (the great umbrellas)
 
-Usage: python3 tools/generate_skill_sfx.py    (writes audio/sfx/<name>.wav)
+Usage: python3 tools/generate_skill_sfx.py [name ...]    (writes audio/sfx/<name>.wav; all without names)
 """
 import importlib.util
 import math
 import os
 import random
+import sys
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 _spec = importlib.util.spec_from_file_location("gpa", os.path.join(HERE, "generate_placeholder_audio.py"))
@@ -295,6 +305,85 @@ def gun_reload(b):
     tone(b, R, 0.3, 0.3, 1200, "sine", 0.08, 1400, a=0.01, d=0.05, s=0.5, r=0.2)
 
 
+def khim(b, start, freq, vol, decay=0.55):
+    """A hammered string: bright partials that die fast over a long fundamental."""
+    for ratio, amp, d in ((1.0, 1.0, 1.0), (2.003, 0.5, 0.6), (3.01, 0.28, 0.4), (5.03, 0.12, 0.22)):
+        tone(b, R, start, decay * d, freq * ratio, "sine", vol * amp, a=0.002, d=decay * d * 0.35, s=0.35, r=decay * d * 0.6)
+    noise_burst(b, R, start, 0.012, vol * 0.5, decay=220, lowpass=0.7)
+
+
+def flutter(b, start, dur, vol, rate=26, lowpass=0.35):
+    """Paper or petals beating the air."""
+    n = int(dur * rate)
+    for k in range(n):
+        f = k / max(n - 1, 1)
+        noise_burst(b, R, start + dur * f, 0.8 / rate, vol * math.sin(math.pi * (0.15 + 0.85 * f)), decay=rate * 2.2, lowpass=lowpass)
+
+
+def parasol_petal(b):
+    khim(b, 0.0, note_freq("A5"), 0.4, 0.42)
+    khim(b, 0.035, note_freq("E6"), 0.2, 0.3)
+    flutter(b, 0.0, 0.26, 0.42, rate=32)
+
+
+def parasol_rainbow(b):
+    for k, n in enumerate(("D5", "E5", "F#5", "A5", "B5", "D6", "F#6")):
+        khim(b, 0.035 * k, note_freq(n), 0.24 + 0.015 * k, 0.5)
+    noise_burst(b, R, 0.0, 0.3, 0.16, decay=9, lowpass=0.6)
+    tone(b, R, 0.24, 0.5, note_freq("D7"), "sine", 0.09, a=0.005, d=0.12, s=0.5, r=0.3, vibrato=0.006)
+
+
+def parasol_open(b):
+    noise_burst(b, R, 0.0, 0.07, 0.75, decay=48, lowpass=0.55)
+    tone(b, R, 0.0, 0.12, 210, "sine", 0.45, 90, a=0.001, d=0.05, s=0.3, r=0.06)
+    flutter(b, 0.05, 0.16, 0.3, rate=40, lowpass=0.3)
+    khim(b, 0.08, note_freq("A5"), 0.3, 0.7)
+    khim(b, 0.18, note_freq("D6"), 0.28, 0.72)
+    tone(b, R, 0.12, 0.7, note_freq("D5"), "sine", 0.1, a=0.08, d=0.2, s=0.6, r=0.35, vibrato=0.004)
+
+
+def parasol_spin(b):
+    for k in range(18):
+        f = k / 17.0
+        noise_burst(b, R, 0.72 * f ** 1.12, 0.05, 0.5 * math.sin(math.pi * (0.12 + 0.86 * f)) + 0.06, decay=46, lowpass=0.22 + 0.3 * math.sin(math.pi * f))
+    tone(b, R, 0.0, 0.75, 170, "sine", 0.14, 300, a=0.1, d=0.2, s=0.7, r=0.3, vibrato=0.05)
+    for t, n in ((0.06, "D6"), (0.2, "F#6"), (0.34, "A6")):
+        khim(b, t, note_freq(n), 0.13, 0.36)
+
+
+def parasol_rain(b):
+    random.seed(77)
+    noise_burst(b, R, 0.0, 0.86, 0.34, decay=2.4, lowpass=0.5)
+    scale = ("A5", "B5", "D6", "E6", "F#6", "A6")
+    for k in range(15):
+        t = 0.64 * k / 15.0 + random.uniform(0.0, 0.03)
+        noise_burst(b, R, t, 0.02, 0.6, decay=150, lowpass=0.4)
+        if k % 2 == 0:
+            khim(b, t, note_freq(random.choice(scale)), 0.3, 0.2)
+
+
+def parasol_dance(b):
+    for t, n, v in ((0.0, "D5", 0.36), (0.13, "A5", 0.2), (0.24, "D6", 0.22), (0.36, "E5", 0.34), (0.48, "B5", 0.2), (0.56, "F#6", 0.26)):
+        khim(b, t, note_freq(n), v, 0.32)
+    tone(b, R, 0.0, 0.86, note_freq("D4"), "sine", 0.13, a=0.05, d=0.2, s=0.6, r=0.35)
+
+
+def parasol_beam(b):
+    for k, n in enumerate(("D4", "A4", "D5", "F#5", "A5")):
+        tone(b, R, 0.025 * k, 0.88 - 0.025 * k, note_freq(n), "sine", 0.2 - 0.02 * k, a=0.06, d=0.15, s=0.75, r=0.3, vibrato=0.004)
+        tone(b, R, 0.025 * k, 0.88 - 0.025 * k, note_freq(n) * 1.004, "sine", 0.12, a=0.09, d=0.15, s=0.75, r=0.3)
+    noise_burst(b, R, 0.0, 0.8, 0.16, decay=3.2, lowpass=0.75)
+    khim(b, 0.0, note_freq("D6"), 0.26, 0.6)
+
+
+def parasol_drop(b):
+    tone(b, R, 0.0, 0.12, 620, "sine", 0.16, 200, a=0.02, d=0.04, s=0.7, r=0.04)
+    noise_burst(b, R, 0.08, 0.12, 0.8, decay=26, lowpass=0.3)
+    tone(b, R, 0.09, 0.45, 110, "sine", 0.85, 42, a=0.001, d=0.14, s=0.5, r=0.25)
+    metal(b, 0.1, note_freq("D5"), 0.2, decay=0.78, partials=((1.0, 1.0), (2.0, 0.55), (2.76, 0.4), (4.1, 0.18)))
+    flutter(b, 0.2, 0.5, 0.22, rate=22, lowpass=0.3)
+
+
 SOUNDS = {
     "shield_bash": shield_bash, "shield_quake": shield_quake, "shield_taunt": shield_taunt,
     "shield_throw": shield_throw, "shield_holy": shield_holy, "fairy_heal": fairy_heal,
@@ -304,6 +393,9 @@ SOUNDS = {
     "lute_strum": lute_strum, "song_rise": song_rise, "song_discord": song_discord, "drum_boom": drum_boom,
     "gun_shot": gun_shot, "gun_burst": gun_burst, "gun_ricochet": gun_ricochet, "gun_rail": gun_rail,
     "gun_execute": gun_execute, "gun_rain": gun_rain, "gun_volley": gun_volley, "gun_reload": gun_reload,
+    "parasol_petal": parasol_petal, "parasol_rainbow": parasol_rainbow, "parasol_open": parasol_open,
+    "parasol_spin": parasol_spin, "parasol_rain": parasol_rain, "parasol_dance": parasol_dance,
+    "parasol_beam": parasol_beam, "parasol_drop": parasol_drop,
 }
 
 
@@ -311,6 +403,8 @@ if __name__ == "__main__":
     random.seed(4242)
     os.makedirs(gpa.SFX_DIR, exist_ok=True)
     for name, builder in SOUNDS.items():
+        if len(sys.argv) > 1 and name not in sys.argv[1:]:
+            continue
         sfx(name, builder)
         path = os.path.join(gpa.SFX_DIR, name + ".wav")
         size = os.path.getsize(path)

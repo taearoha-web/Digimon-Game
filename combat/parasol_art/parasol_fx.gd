@@ -7,6 +7,7 @@ const RED := {"tint_a": Color("f0485a"), "tint_b": Color("ff8aa0"), "tint_c": Co
 const GILT := {"tint_a": Color("ffe08a"), "tint_b": Color("ff9ab8"), "tint_c": Color("fff4d8"), "deep": Color("f0902a")}
 const SKY := {"tint_a": Color("8adcff"), "tint_b": Color("e4f8ff"), "tint_c": Color("ff9ab8"), "deep": Color("3a8ae0")}
 const VIOLET := {"tint_a": Color("c49cff"), "tint_b": Color("ffc4e0"), "tint_c": Color("8adcff"), "deep": Color("7a4ad8")}
+const CLOUD := {"c_core": Color("ffffff"), "c_mid": Color("ffeef6"), "c_edge": Color("b8ccf8")}
 const HUES := {"tint_a": Color("ffffff"), "tint_b": Color("ffffff"), "tint_c": Color("ffffff"), "deep": Color("e8508a"), "prism": 1.0}
 
 var _nth := 0
@@ -93,3 +94,24 @@ func flower(at: Vector3, size: float, look: Dictionary, delay: float, life := 0.
 ## The class's shock: a scalloped ring (rainbow, or c_a / c_b with prism 0).
 func bloom_ring(at: Vector3, radius: float, delay: float, life := 0.55, silk := {}, thick := 1.0, normal := Vector3.UP) -> void:
 	_put("br%s|%.2f|%.1f" % [str(silk.hash()), life, thick], K.mesh("quad"), Meshes.SILK, {"mode": 3, "p1": thick, "panels": 20.0}.merged(silk).merged({"life": life}), face_xf(at + Vector3.UP * 0.08 * normal.y, normal, Vector3.ONE * radius * 1.05), delay, life)
+
+
+## Soft white cloud puffs in a ring of [param radius] round [param at].
+func clouds(at: Vector3, radius: float, n: int, delay: float, life := 1.2, size := 0.8, spread := 0.5) -> void:
+	var params: Dictionary = CLOUD.merged({"mode": 0, "billboard": true, "p1": 1.1, "gain": 0.95, "life": life, "burst": spread, "drift": Vector3(0, 0.12, 0), "sway": 0.12, "grow": Vector2(0.45, 1.15)})
+	var count := n_of(n, 4)
+	for k in count:
+		var a := TAU * float(k) / float(count)
+		var out := Vector3(sin(a), 0, cos(a))
+		_put("cl%.2f|%.1f" % [life, spread], K.mesh("quad"), K.VEIL, params, K.card(at + out * radius * (0.7 + 0.3 * K.rand(float(k) + at.x)), size * (0.8 + 0.6 * K.rand(float(k) * 3.1)), out), delay + 0.04 * float(k % 4), life)
+
+
+## Rain: thin streaks of light falling onto the disc, a ripple under each.
+func rain(at: Vector3, radius: float, n: int, pal: Dictionary, delay: float, over := 0.8, height := 3.6, width := 0.05) -> void:
+	var count := n_of(n, 6)
+	for k in count:
+		var spot := at + K.scatter(k, count, radius, at.z + 3.0) + Vector3.UP * 0.05
+		var t := delay + over * fposmod(float(k) * 0.618, 1.0)
+		tracer(spot + Vector3(-0.25, 1.0, 0.0) * height, spot, width, pal, t, 0.05, 0.1, 1.3)
+		if k % 2 == 0:
+			ring(spot, 0.45, pal, t + 0.16, 0.4)

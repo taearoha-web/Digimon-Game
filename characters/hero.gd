@@ -1140,7 +1140,7 @@ func _basic_attack() -> void:
 	var mob_ref: WeakRef = weakref(target)
 	var delay := float(attack.hit_delay)
 	var color: Color = attack.get("color", Color.WHITE)
-	if Game.class_id() != RuneChamber.CLASS and Game.class_id() != LunarPhase.CLASS:
+	if Game.class_id() != RuneChamber.CLASS and Game.class_id() != LunarPhase.CLASS and Game.class_id() != &"parasol":
 		AudioManager.play_sfx(&"hit_physical" if not bool(attack.projectile) else &"hit_special", -6.0)
 	if bool(attack.projectile):
 		get_tree().create_timer(delay).timeout.connect(func():
@@ -1163,6 +1163,9 @@ func _basic_attack() -> void:
 			elif Game.class_id() == LunarPhase.CLASS:
 				flight = LunarSkillArt.basic_throw(field, self, global_position, _facing, to, LunarPhase.shown(self))
 				SkillSound.moon_throw(self, true)
+			elif Game.class_id() == &"parasol":
+				flight = ParasolSkillArt.basic_bolt(field, self, global_position, _facing, to)
+				SkillSound.petal_flick(self, true)
 			else:
 				VfxKit.projectile(field, color, from, to, flight, 0.3, VfxKit.variant_for(attack.vfx))
 			get_tree().create_timer(flight).timeout.connect(func():

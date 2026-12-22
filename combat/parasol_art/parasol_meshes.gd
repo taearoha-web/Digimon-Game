@@ -4,6 +4,7 @@ extends RefCounted
 ##   for PAPER (shaders/parasol_paper.gdshader; its "open" uniform folds them)
 ##     parasol       the painted umbrella, canopy radius 1: hub near the origin, tip at
 ##                   +0.62 Y, handle down to -1.3 Y        parasol_lite  the same for swarms
+##     canopy        the paper alone, no handle (a canopy as wide as the sky)
 ##     chatr         the nine-tier crystal ฉัตร, widest tier radius 1, 2.75 high from its foot
 ##   for PETAL (shaders/parasol_petal.gdshader; "bloom" opens the flowers)
 ##     petal         one loose petal, 1 long     sakura  a light five-petal flower (swarms)
@@ -29,6 +30,7 @@ static func get_mesh(kind: String) -> Mesh:
 		match kind:
 			"parasol": _cache[kind] = _parasol(4, 5, true)
 			"parasol_lite": _cache[kind] = _parasol(2, 3, false)
+			"canopy": _cache[kind] = _parasol(4, 6, false, false)
 			"chatr": _cache[kind] = _chatr()
 			"petal": _cache[kind] = _petal()
 			"sakura": _cache[kind] = _flower([[5, 1.0, 0.86]], 2, 2)
@@ -49,7 +51,7 @@ static func _canopy_point(r: float, turn: float) -> Vector3:
 	return Vector3(sin(a) * rr, APEX - 0.42 * pow(r, 1.75) - 0.025 * sag, cos(a) * rr)
 
 
-static func _parasol(per_panel: int, rings: int, full: bool) -> Mesh:
+static func _parasol(per_panel: int, rings: int, full: bool, handle := true) -> Mesh:
 	var st := SurfaceTool.new()
 	st.begin(Mesh.PRIMITIVE_TRIANGLES)
 	var sides := RIBS * per_panel
@@ -66,6 +68,8 @@ static func _parasol(per_panel: int, rings: int, full: bool) -> Mesh:
 				st.set_uv(Vector2(t, r))
 				st.set_uv2(Vector2(1, 1))
 				st.add_vertex(p)
+	if not handle:
+		return st.commit()
 	var solid := func(path: Array, radii: Array, n: int, ca: Color, cb: Color, folds := 0.0) -> void:
 		_tube(st, path, radii, n, ca, cb, folds)
 	var side := 6 if full else 4
@@ -244,23 +248,24 @@ static func _spiral() -> Mesh:
 
 
 ## A ribbon of [param width] along [param points] (UV.y 1 at its start): lying across
-## [param up] it reads from the high field camera.
-static func strip(points: Array, width: float, up := Vector3.ZERO) -> Mesh:
+## [param up] it reads from the high field camera; with [param view] (towards the eye) it
+## turns its face to the viewer wherever it runs.
+static func strip(points: Array, width: float, up := Vector3.ZERO, view := Vector3.ZERO) -> Mesh:
 	var st := SurfaceTool.new()
 	st.begin(Mesh.PRIMITIVE_TRIANGLES)
-	add_strip(st, points, width, up)
+	add_strip(st, points, width, up, Color.WHITE, view)
 	return st.commit()
 
 
 ## One strip painted [param color] into [param st] (many ribbons, one mesh).
-static func add_strip(st: SurfaceTool, points: Array, width: float, up := Vector3.ZERO, color := Color.WHITE) -> void:
+static func add_strip(st: SurfaceTool, points: Array, width: float, up := Vector3.ZERO, color := Color.WHITE, view := Vector3.ZERO) -> void:
 	var n := points.size()
 	var rows := []
 	for i in n:
 		var p: Vector3 = points[i]
 		var d: Vector3 = (points[mini(i + 1, n - 1)] - points[maxi(i - 1, 0)])
 		d = d.normalized() if d.length_squared() > 0.000001 else Vector3.FORWARD
-		var side := up if up != Vector3.ZERO else d.cross(Vector3.UP)
+		var side := up if up != Vector3.ZERO else d.cross(view if view != Vector3.ZERO else Vector3.UP)
 		side = side.normalized() if side.length_squared() > 0.0001 else Vector3.RIGHT
 		rows.append([p - side * width * 0.5, p + side * width * 0.5, d.cross(side).normalized(), 1.0 - float(i) / float(maxi(n - 1, 1))])
 	for i in n - 1:

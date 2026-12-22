@@ -1,13 +1,15 @@
 extends Node3D
 ## จอมเวทย์ร่ม's skills cast for real by a Hero and seen from the game's own camera
 ## distance, in daylight: one row of frames per skill (wind-up, release, after).
-##   xvfb-run godot --rendering-driver opengl3 --path . res://tests/tools/parasol_shots.tscn -- OUT_DIR [id,id|basic|mesh|all] [t,t,...] [q0|q1|q2] [cN camera distance] [pN pitch]
+##   xvfb-run godot --rendering-driver opengl3 --path . res://tests/tools/parasol_shots.tscn -- OUT_DIR [id,id|basic|mesh|all] [t,t,...] [q0|q1|q2] [cN camera distance] [pN pitch] [yN camera turn, radians]
 ## Times are seconds from the button press; negative ones count back from the release.
+const TestHero := preload("res://tests/integration/test_hero.gd")
 const TILE := Vector2i(640, 360)
 var cam: Camera3D
 var title: Label
-var dist := 9.0
-var pitch := -27.0
+var dist := 8.0
+var pitch := -25.0
+var turn := 0.42
 
 
 func _ready() -> void:
@@ -22,6 +24,7 @@ func _ready() -> void:
 		var a := String(args[i])
 		if a.begins_with("q"): GameSettings.quality = int(a.substr(1))
 		elif a.begins_with("c"): dist = float(a.substr(1))
+		elif a.begins_with("y"): turn = float(a.substr(1))
 		elif a.begins_with("p"): pitch = -float(a.substr(1))
 		else:
 			for t in a.split(","): times.append(float(t))
@@ -44,7 +47,7 @@ func _ready() -> void:
 		for skill in ClassData.pool(&"parasol"):
 			if String(skill.shape) != "beam" and (pick == "all" and not skill.has("star") or String(skill.id) in pick.split(",")):
 				await _strip(out_dir, skill, times)
-		if pick in ["all", "basic"]:
+		if pick == "all" or "basic" in pick.split(","):
 			await _strip(out_dir, {}, times)
 	Game.has_profile = false
 	get_tree().quit()
@@ -82,6 +85,7 @@ func _profile() -> void:
 	Game.profile.look = {"gender": 1}
 	Game.profile.hp = 1000000; Game.profile.mp = 1000000
 	Game.profile.party = []
+	TestHero.ready_skills()
 
 
 func _strip(out_dir: String, skill: Dictionary, times: Array) -> void:
@@ -89,13 +93,13 @@ func _strip(out_dir: String, skill: Dictionary, times: Array) -> void:
 	var field := Node3D.new(); add_child(field)
 	var hero := Hero.new(); hero.field = field; field.add_child(hero)
 	hero.set_physics_process(false); hero.position = Vector3(0, 0, 3.5)
-	var spots := [Vector3(0.4, 0, -4.0), Vector3(-2.4, 0, -5.2), Vector3(2.6, 0, -6.0), Vector3(-0.8, 0, -7.6), Vector3(3.6, 0, -2.8), Vector3(-3.8, 0, -2.6), Vector3(1.6, 0, -9.0), Vector3(-3.4, 0, -8.4), Vector3(4.6, 0, -8.0)]
+	var spots := [Vector3(0.4, 0, -2.6), Vector3(-2.4, 0, -3.8), Vector3(2.6, 0, -4.6), Vector3(-0.8, 0, -6.2), Vector3(3.6, 0, -1.4), Vector3(-3.8, 0, -1.2), Vector3(1.6, 0, -7.6), Vector3(-3.4, 0, -7.0), Vector3(4.6, 0, -6.6)]
 	if not skill.is_empty() and String(skill.shape) == "burst":
 		spots = [Vector3(2.4, 0, 1.0), Vector3(-2.8, 0, 1.6), Vector3(0.6, 0, -0.6), Vector3(3.8, 0, 4.4), Vector3(-3.8, 0, 4.8)]
 	elif skill.is_empty() or String(skill.shape) in ["single", "self"]:
 		spots = [spots[0]]
 	for p in spots:
-		var mob := Mob.new(); mob.setup(&"meadow_dog" if false else &"eclipse_warrior", 100, p, hero); mob.position = p
+		var mob := Mob.new(); mob.setup(&"eclipse_warrior", 100, p, hero); mob.position = p
 		field.add_child(mob); mob.set_physics_process(false)
 		mob.hp = 100000000; mob.max_hp = mob.hp
 		if hero.target == null: hero.target = mob
@@ -105,8 +109,8 @@ func _strip(out_dir: String, skill: Dictionary, times: Array) -> void:
 	var p := deg_to_rad(pitch)
 	var pivot := hero.position + Vector3.UP * 1.15
 	cam.fov = 58.0
-	cam.position = pivot + Vector3(0.0, -sin(p), cos(p)) * dist
-	cam.rotation = Vector3(p, 0, 0)
+	cam.position = pivot + Vector3(0.0, -sin(p), cos(p)).rotated(Vector3.UP, turn) * dist
+	cam.rotation = Vector3(p, turn, 0)
 	var release := 0.22 if skill.is_empty() else float(skill.hit_delay)
 	title.text = "โจมตีธรรมดา" if skill.is_empty() else "%s  Lv.%d" % [String(skill.name), int(skill.get("level", 1))]
 	var marks: Array = times if not times.is_empty() else [-0.08, release + 0.06, release + 0.25, release + 0.6]
