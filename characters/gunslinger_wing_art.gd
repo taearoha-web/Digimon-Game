@@ -29,7 +29,7 @@ const FIT := 1.0 / 2.45
 const BACK := Vector3(0.0, 0.57, -0.09)
 const PIVOT := Vector3(0.1, 0.06, -0.12)
 ## Each tier spreads wider than the last.
-const SIZES := [0.66, 0.76, 0.84, 0.9]
+const SIZES := [0.66, 0.76, 0.79, 0.81]
 const SHOULDER := Vector3.ZERO
 const ELBOW := Vector3(0.48, 0.42, -0.04)
 const WRIST := Vector3(0.9, 1.05, -0.08)

@@ -626,10 +626,10 @@ static func _volt(b: Dictionary, p: Dictionary, i: int) -> void:
 	var elbow := Vector3(0.5, 0.4, -0.02)
 	var wrist := Vector3(1.0, 0.8, -0.04)
 	if i == 1:
-		for k in 3:
-			var f := k / 2.0
-			var a := lerpf(2.05, 2.8, f)
-			var l := lerpf(1.5, 1.05, f)
+		for k in 4:
+			var f := k / 3.0
+			var a := lerpf(1.9, 2.8, f)
+			var l := lerpf(1.7, 1.1, f)
 			var root := elbow.lerp(Vector3(0.12, 0.04, 0), f) + Vector3(0, 0, 0.05 + 0.012 * k)
 			_lay(b, Star500WingArt._heater_pts(l, 0.5), root, a, 0.012, TRIM)
 			_lay(b, Star500WingArt._heater_pts(l * 0.93, 0.4), root + _dir(a) * l * 0.03, a, 0.06, p.bone)
@@ -637,6 +637,13 @@ static func _volt(b: Dictionary, p: Dictionary, i: int) -> void:
 			_lay(b, Star500WingArt._diamond_pts(0.75, 0.26), root + _dir(a) * l * 0.92, a, 0.03, p.g, true)
 		return
 	_arm(b, p, elbow, wrist, 0.055)
+	# Bayonets between the barrels, behind them.
+	for k in 3:
+		var a := lerpf(0.62, 1.42, k / 2.0)
+		var root := wrist + _dir(a) * 0.5 + Vector3(0, 0, 0.09)
+		_lay(b, Star500WingArt._heater_pts(1.62, 0.46), root, a, 0.012, TRIM)
+		_lay(b, Star500WingArt._heater_pts(1.52, 0.37), root + _dir(a) * 0.04, a, 0.05, p.bone)
+		_lay(b, Star500WingArt._heater_pts(1.2, 0.18), root + _dir(a) * 0.14, a, 0.08, p.c)
 	for k in 4:
 		var f := k / 3.0
 		var a := lerpf(0.42, 1.62, f)
