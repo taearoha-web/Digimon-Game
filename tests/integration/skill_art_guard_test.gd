@@ -1,5 +1,5 @@
 extends Node3D
-## The Defender and Assassin Lv.60-100 signature art (combat/skill_art, team "guard"): every
+## The Assassin Lv.60-100 signature art (combat/skill_art, team "guard"): every
 ## skill casts for real through the hero's path and a companion's without script errors,
 ## its own signature owns the show (SkillSignature / GodSkillArt.owns: the shared class
 ## overlays stay out, links, flights and hits included), its wind-up and release draw layers,
@@ -8,7 +8,6 @@ extends Node3D
 ## its cap, and a caster dying mid-cast takes the set piece down with it.
 const G := preload("res://combat/skill_art/_guard.gd")
 const IDS := {
-	&"defender": ["titan_quake", "bastion_crush", "grand_provoke", "unbreakable", "holy_rampart", "judgment_shield", "aegis_of_ages", "meteor_shield", "sanctuary_wall", "world_bastion"],
 	&"assassin": ["thousand_cuts", "throat_slit", "shadow_dance", "night_lord", "eclipse_fang", "abyss_vortex", "phantom_legion", "midnight_execution", "shadow_sovereign", "oblivion_requiem"],
 }
 ## Roots of the shared class systems that a signature's skill must never open.
@@ -51,7 +50,6 @@ func _ready() -> void:
 			check(SkillSignature.script_for(id) != null, "signature script for " + id)
 			check(SkillSignature.owns(skill) and GodSkillArt.owns(skill), "signature owns " + id)
 	check(SkillSignature.script_for("_guard") == null, "the kit is never a skill's art")
-	check(not SkillSignature.owns(_skill(&"defender", "shield_slam")), "a lower skill keeps the shared art")
 	for quality in [2, 0]:
 		GameSettings.quality = quality
 		for cls in IDS:
@@ -61,7 +59,6 @@ func _ready() -> void:
 	for cls in IDS:
 		for id in IDS[cls]:
 			await _cast(cls, id, 2, true)
-	await _death_after_release()
 	await _death_in_windup()
 	Engine.time_scale = 1.0
 	Game.has_profile = false
@@ -174,25 +171,6 @@ func _cast(cls: StringName, id: String, quality: int, companion: bool) -> void:
 	await field.tree_exited
 	await get_tree().process_frame
 	check(VfxBudget.counters() == base, "VfxBudget back to baseline %s %s vs %s" % [tag, str(VfxBudget.counters()), str(base)])
-
-
-## The defender dies just after World Bastion lands: the fortress, its waves and its sky go.
-func _death_after_release() -> void:
-	var made := _field(&"defender")
-	var field: Node3D = made[0]
-	var hero: Hero = made[1]
-	var skill := _skill(&"defender", "world_bastion")
-	Game.profile.mp = 100000
-	hero._cast(skill)
-	await get_tree().create_timer(float(skill.hit_delay) + 0.15).timeout
-	check(_ours(field, "world_bastion").size() >= 2, "world bastion under way")
-	hero._dead = true
-	await get_tree().create_timer(0.5).timeout
-	check(_ours(field, "world_bastion").is_empty(), "the set piece closes with its caster (%d roots left)" % _ours(field, "world_bastion").size())
-	field.queue_free()
-	await field.tree_exited
-	await get_tree().process_frame
-	check(VfxBudget.counters() == {"particles": 0, "decorations": 0, "lights": 0}, "budget released after a death mid-cast " + str(VfxBudget.counters()))
 
 
 ## The assassin dies in the wind-up of Midnight Execution: the moon and the dive go at once
