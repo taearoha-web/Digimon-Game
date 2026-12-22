@@ -34,6 +34,9 @@ func _ready() -> void:
 	Game.paragon()["level"] = 600
 	var views: PackedStringArray = args[3].split(",") if args.size() > 3 else PackedStringArray(VIEWS)
 	for id in args[2].split(","):
+		# A guild's hall opens to its own members only.
+		if GuildHallData.is_hall(StringName(id)):
+			Game.profile.flags[Game.GUILD_FLAG] = GuildHallData.guild_of(StringName(id))
 		var t := Time.get_ticks_msec()
 		await main.go(StringName(id), true, true)
 		if main.zone == null or String(main.zone.zone_id) != id:

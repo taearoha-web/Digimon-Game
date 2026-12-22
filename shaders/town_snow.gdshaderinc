@@ -38,8 +38,9 @@ vec2 ts_lift(vec3 world) {
 // rim, whiter inward, a soft mottle across it.
 vec3 ts_color(vec2 xz, float d) {
 	float mottle = ts_value(xz * 0.45 + vec2(7.0, 3.0));
-	vec3 rim = vec3(0.70, 0.78, 0.92);
-	vec3 white = vec3(0.90, 0.93, 0.98);
+	// Kept under full white, blue in its hollows: lamplight and shadows still show on it.
+	vec3 rim = vec3(0.60, 0.70, 0.88);
+	vec3 white = vec3(0.79, 0.85, 0.95);
 	vec3 c = mix(rim, white, smoothstep(0.0, 0.05, d));
-	return c * (0.9 + 0.1 * mottle);
+	return mix(c * vec3(0.84, 0.89, 0.97), c, mottle);
 }

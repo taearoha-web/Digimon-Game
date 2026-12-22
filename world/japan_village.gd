@@ -158,10 +158,10 @@ static func build(zone: Node3D, rng: RandomNumberGenerator) -> Array[Vector3]:
 
 ## One building (or group) as one merged mesh; `scale` grows the whole piece (and its collider).
 static func _piece(root: Node3D, node_name: String, pos: Vector3, yaw: float, build: Callable, collider_size := Vector3.ZERO, collider_offset := Vector3.ZERO, scale := 1.0) -> MeshInstance3D:
-	var b := JapanKit.Batch.new()
+	var b := LightBatch.new()
 	b.xform = Transform3D(Basis(Vector3.UP, yaw).scaled(Vector3.ONE * scale), pos)
 	build.call(b)
-	var mi := b.commit(root, node_name)
+	var mi := _commit(b, root, node_name)
 	_halos.append_array(b.lights)
 	if collider_size != Vector3.ZERO:
 		var size := collider_size * scale
@@ -169,10 +169,166 @@ static func _piece(root: Node3D, node_name: String, pos: Vector3, yaw: float, bu
 	return mi
 
 
+## Adds a batch to the village as ONE surface ([method one_mesh]).
+static func _commit(b: JapanKit.Batch, root: Node3D, node_name: String, shadows := true) -> MeshInstance3D:
+	var mi := MeshInstance3D.new()
+	mi.name = node_name
+	mi.mesh = one_mesh(b)
+	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON if shadows else GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	mi.visibility_range_end = 95.0 * GameSettings.view_scale()
+	root.add_child(mi)
+	return mi
+
+
+## The village's batch: a small ball (the hundreds of blossoms, finials and fruit) is drawn
+## with fewer faces than the kit's, which nobody can tell at its size.
+class LightBatch extends JapanKit.Batch:
+	func ball(pos: Vector3, size: Vector3, color: Color, glow := false) -> void:
+		var big := maxf(size.x, maxf(size.y, size.z))
+		if big > 1.3:
+			super(pos, size, color, glow)
+		else:
+			add(JapanVillage.low_ball(big > 0.45), JapanKit.place(pos, size, Vector3.ZERO), color, glow)
+
+
+static var _low_balls: Array = []
+
+
+static func low_ball(fine: bool) -> Array:
+	if _low_balls.is_empty():
+		for spec in [[6, 2], [8, 4]]:
+			var m := SphereMesh.new()
+			m.radius = 0.5
+			m.height = 1.0
+			m.radial_segments = spec[0]
+			m.rings = spec[1]
+			_low_balls.append(m.get_mesh_arrays())
+	return _low_balls[1 if fine else 0]
+
+
+## A batch's solid, glowing and cloth parts as ONE surface, so a lit building with its
+## curtains costs one draw (and one in the shadow pass) instead of three. The vertex alpha
+## tells them apart: 0.6..1 solid (SurfaceKit.tag), 0.5 glowing, 0..0.4 cloth (how freely it
+## sways, times 0.4).
+static func one_mesh(b: JapanKit.Batch) -> ArrayMesh:
+	var v := b._verts.duplicate()
+	var n := b._normals.duplicate()
+	var c := b._colors.duplicate()
+	var uv := b._uvs.duplicate()
+	var idx := b._indices.duplicate()
+	for part in [[b._glow_verts, b._glow_normals, b._glow_colors, b._glow_indices, true], [b._cloth_verts, b._cloth_normals, b._cloth_colors, b._cloth_indices, false]]:
+		var pv: PackedVector3Array = part[0]
+		if pv.is_empty():
+			continue
+		var base := v.size()
+		var pc: PackedColorArray = (part[2] as PackedColorArray).duplicate()
+		for i in pc.size():
+			pc[i].a = 0.5 if part[4] else pc[i].a * 0.4
+		var pi: PackedInt32Array = (part[3] as PackedInt32Array).duplicate()
+		for i in pi.size():
+			pi[i] += base
+		v.append_array(pv)
+		n.append_array(part[1])
+		c.append_array(pc)
+		idx.append_array(pi)
+	uv.resize(v.size())
+	var mesh := ArrayMesh.new()
+	if v.is_empty():
+		return mesh
+	var a := []
+	a.resize(Mesh.ARRAY_MAX)
+	a[Mesh.ARRAY_VERTEX] = v
+	a[Mesh.ARRAY_NORMAL] = n
+	a[Mesh.ARRAY_COLOR] = c
+	a[Mesh.ARRAY_TEX_UV] = uv
+	a[Mesh.ARRAY_INDEX] = idx
+	mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, a)
+	mesh.surface_set_material(0, village_material())
+	return mesh
+
+
+static var _village_mat: ShaderMaterial
+
+## toon_surface (the textured kinds, the festival's snow) with the glowing parts lit by
+## themselves and the cloth of cloth_sway, for [method one_mesh].
+const VILLAGE_SHADER := """
+shader_type spatial;
+render_mode diffuse_toon, specular_disabled, cull_disabled;
+#include "res://shaders/surface_detail.gdshaderinc"
+#include "res://shaders/town_snow.gdshaderinc"
+varying vec3 world_pos;
+varying vec3 world_normal;
+
+void vertex() {
+	world_pos = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
+	world_normal = normalize(mat3(MODEL_MATRIX) * NORMAL);
+	if (COLOR.a < 0.45) {
+		float free = COLOR.a * 2.5;
+		float front = sin(TIME * 0.3 + world_pos.x * 0.02 + world_pos.z * 0.015) * 0.5 + 0.5;
+		float wave = sin(TIME * 2.2 + world_pos.x * 0.8 + world_pos.y * 1.6 + world_pos.z * 0.5);
+		float ripple = sin(TIME * 5.06 + world_pos.y * 5.0 + world_pos.x * 2.0) * 0.3;
+		float amount = 0.14 * free * free * (0.5 + front * 0.7);
+		VERTEX.z += (wave + ripple) * amount;
+		VERTEX.x += cos(TIME * 1.54 + world_pos.z * 1.1) * amount * 0.35;
+	}
+}
+
+void fragment() {
+	vec3 c = COLOR.rgb;
+	if (!OUTPUT_IS_SRGB) {
+		c = mix(pow((c + vec3(0.055)) * (1.0 / 1.055), vec3(2.4)), c * (1.0 / 12.92), lessThan(c, vec3(0.04045)));
+	}
+	ROUGHNESS = 1.0;
+	if (COLOR.a > 0.55) {
+		if (surface_amount > 0.0) {
+			int kind = int(round((1.0 - COLOR.a) * 16.0));
+			if (kind == 1) {
+				c = sd_apply(c, sd_tex(UV / 1.7, SD_WOOD), 0.8);
+			} else if (kind == 2) {
+				c = sd_apply(c, sd_box(world_pos, world_normal, SD_ROCK, 4.0), 0.15);
+			} else if (kind == 3) {
+				c = sd_apply(c, sd_tex(UV / 2.4, SD_STONE_WALL), 0.85);
+			} else if (kind == 4) {
+				c = sd_apply(c, sd_tex(UV / 2.2, SD_ROOF), 0.9);
+			} else if (kind == 5) {
+				c = sd_apply(c, sd_box(world_pos, world_normal, SD_ROCK, 3.0), 0.4);
+			}
+		}
+		if (snow_line > 0.0) {
+			float up = smoothstep(0.55, 0.85, world_normal.y);
+			if (up > 0.0) {
+				vec2 q = ts_lift(world_pos);
+				float d = snow_line - ts_field(q) + 0.05;
+				c = mix(c, ts_color(q, d), up * smoothstep(-0.008, 0.008, d));
+			}
+		}
+		ALBEDO = c;
+	} else if (COLOR.a > 0.45) {
+		// Lit paper: rounder than a flat glow, with faint ribs.
+		float round_off = mix(0.74, 1.08, smoothstep(0.15, 0.95, abs(dot(normalize(NORMAL), normalize(VIEW)))));
+		ALBEDO = vec3(0.0);
+		EMISSION = c * round_off * (0.95 + 0.05 * step(0.3, fract(world_pos.y * 11.0)));
+	} else {
+		ALBEDO = c;
+	}
+}
+"""
+
+
+static func village_material() -> ShaderMaterial:
+	if _village_mat == null:
+		var shader := Shader.new()
+		shader.code = VILLAGE_SHADER
+		_village_mat = ShaderMaterial.new()
+		_village_mat.shader = shader
+		SurfaceKit.prepare(_village_mat)
+	return _village_mat
+
+
 ## The district's shared batch of small pieces (world coordinates unless its xform is set).
 static func _d(id: String) -> JapanKit.Batch:
 	if not _decor.has(id):
-		_decor[id] = JapanKit.Batch.new()
+		_decor[id] = LightBatch.new()
 	var b: JapanKit.Batch = _decor[id]
 	b.xform = Transform3D.IDENTITY
 	return b
@@ -190,7 +346,7 @@ static func _commit_decor(root: Node3D) -> void:
 		var b: JapanKit.Batch = _decor[id]
 		if b.is_empty():
 			continue
-		b.commit(root, "Decor_" + String(id))
+		_commit(b, root, "Decor_" + String(id))
 		_halos.append_array(b.lights)
 	_decor = {}
 	for i in _overheads.size():
@@ -198,7 +354,7 @@ static func _commit_decor(root: Node3D) -> void:
 		# Small street detail: drawn to a shorter distance than the buildings, and no
 		# shadow passes of their own (one per piece and split would undo the merging).
 		var line: bool = ob.get_meta("line", false)
-		var mi := ob.commit(root, "Overhead_%d" % i, false)
+		var mi := _commit(ob, root, "Overhead_%d" % i, false)
 		mi.visibility_range_end = (45.0 if line else 60.0) * GameSettings.view_scale()
 		# No additive halo: it would float on where the piece fades out.
 		mi.add_to_group(ThirdPersonCamera.FADE_GROUP)
@@ -207,17 +363,70 @@ static func _commit_decor(root: Node3D) -> void:
 
 ## A new overhead piece's batch, its local frame at `pos` turned by `yaw`.
 static func _overhead(pos := Vector3.ZERO, yaw := 0.0) -> JapanKit.Batch:
-	var b := JapanKit.Batch.new()
+	var b := LightBatch.new()
 	b.xform = Transform3D(Basis(Vector3.UP, yaw), pos)
 	_overheads.append(b)
 	return b
 
 
-## A line of paper lanterns across a street (world coordinates), as an overhead piece.
+## How high the beam of a lantern arch `length` wide stands at `t` (0..1 along it).
+static func arch_y(t: float, length: float) -> float:
+	return 4.62 + sin(clampf(t, 0.0, 1.0) * PI) * minf(length * 0.07, 0.95)
+
+
+## A lantern arch across a street (world coordinates), as an overhead piece: two lacquered
+## posts with gold bands, a bowed beam with upturned ends and paper lanterns with tassels
+## under it; dressed with a fir garland and red bows through the Christmas festival. A wide
+## span (over the ring) is a plain line of lanterns.
 static func _overhead_line(from: Vector3, to: Vector3, count: int, colors: Array) -> void:
-	var b := _overhead()
+	var length := from.distance_to(to)
+	if length > 16.0:
+		var rope := _overhead()
+		rope.set_meta("line", true)
+		JapanKit.lantern_line(rope, from, to, count, colors)
+		return
+	var b := DecorKit.Brush.new()
 	b.set_meta("line", true)
-	JapanKit.lantern_line(b, from, to, count, colors)
+	_overheads.append(b)
+	var lacquer := JapanKit.VERMILION.darkened(0.12)
+	for p in [from, to]:
+		b.box(p + Vector3(0, 0.16, 0), Vector3(0.52, 0.32, 0.52), JapanKit.STONE)
+		b.cyl(p + Vector3(0, 2.45, 0), 0.105, 4.5, lacquer, Vector3.ZERO, 6)
+		b.cyl(p + Vector3(0, 0.62, 0), 0.135, 0.62, Color("2a2628"), Vector3.ZERO, 6)
+		b.cyl(p + Vector3(0, 3.95, 0), 0.135, 0.12, JapanKit.GOLD, Vector3.ZERO, 6)
+	var beam: Array = []
+	for i in 11:
+		var t := -0.06 + 1.12 * float(i) / 10.0
+		var at := from.lerp(to, t)
+		at.y = arch_y(t, length) + maxf(0.0, maxf(-t, t - 1.0)) * 5.0
+		beam.append(at)
+	b.limb(beam, 0.08, 0.08, Color("2f2426"), false, 5)
+	for e in [beam[0], beam[10]]:
+		b.shape("rock", e, Vector3.ONE * 0.3, JapanKit.GOLD, Vector3.ZERO, false, 0)
+	if Christmas.decor_on():
+		# Tufts of fir laid along the beam, a berry or a gold ball between them.
+		var tufts := int(length / 0.62)
+		for i in tufts:
+			var t := (float(i) + 0.5) / float(tufts)
+			var at := from.lerp(to, t)
+			at.y = arch_y(t, length) - 0.02
+			b.shape("rock", at, Vector3(0.34, 0.27, 0.5), [Color("1b7038"), Color("2a8a48"), Color("14582e")][i % 3], Vector3(float(i * 37 % 50) - 25.0, rad_to_deg(atan2(to.x - from.x, to.z - from.z)) + float(i * 53 % 40) - 20.0, 0), false, 0)
+			if i % 2 == 0:
+				b.shape("rock", at - Vector3(0, 0.17, 0), Vector3.ONE * 0.17, [Color("e8243a"), Color("ffcf3a")][(i / 2) % 2], Vector3.ZERO, false, 0)
+	var dir := (to - from) / maxf(length, 0.01)
+	for i in count:
+		var t := (float(i) + 1.0) / (float(count) + 1.0)
+		var at := from.lerp(to, t)
+		var drop := 0.58 + 0.2 * float(i % 2)
+		at.y = arch_y(t, length) - drop
+		b.box(at + Vector3(0, drop * 0.5 + 0.1, 0), Vector3(0.03, drop - 0.2, 0.03), Color("2a2628"))
+		JapanKit.chochin(b, at, colors[i % colors.size()], 0.95)
+		b.cone(at - Vector3(0, 0.46, 0), 0.07, 0.24, Color("d8202f"), Vector3(180, 0, 0))
+	# Brackets under the beam at both posts.
+	for s in [0.0, 1.0]:
+		var post := from.lerp(to, s)
+		var inward: Vector3 = dir * (1.0 - 2.0 * float(s))
+		b.limb([post + Vector3(0, 3.75, 0), post + inward * 0.35 + Vector3(0, 4.22, 0), post + inward * 0.75 + Vector3(0, arch_y(0.75 / length, length) - 0.04, 0)], 0.05, 0.05, Color("2f2426"), false, 4)
 
 
 ## A district gate across a street at `pos`, its plaque facing `face` (the side people
@@ -611,7 +820,7 @@ static func _south(root: Node3D, clear: Array[Vector3], rng: RandomNumberGenerat
 	pond.name = "KoiPond"
 	pond.position = POND
 	root.add_child(pond)
-	var pb := JapanKit.Batch.new()
+	var pb := LightBatch.new()
 	JapanKit.pond_rim(pb, Vector2(8.0, 6.0), rng)
 	JapanKit.bridge(pb, 9.5)
 	for i in 6:
@@ -619,7 +828,7 @@ static func _south(root: Node3D, clear: Array[Vector3], rng: RandomNumberGenerat
 		pb.ball(Vector3(cos(a) * rng.randf_range(1.5, 5.5), 0.1, sin(a) * rng.randf_range(1.0, 4.0)), Vector3(0.5, 0.12, 0.22), [Color("f08a3a"), Color("f6f0e8"), Color("e8463a")][i % 3])
 	JapanKit.toro(pb, Vector3(7.2, 0, -5.5), 0.9)
 	JapanKit.toro(pb, Vector3(-7.4, 0, 4.8), 0.9)
-	pb.commit(pond, "PondRim")
+	_commit(pb, pond, "PondRim")
 	_halos.append_array(pb.lights)
 	JapanKit.water(pond, Vector3.ZERO, Vector2(7.8, 5.8))
 	var body := StaticBody3D.new()
@@ -846,7 +1055,7 @@ static func wall_runs() -> Array:
 
 
 static func _walls(root: Node3D, clear: Array[Vector3]) -> void:
-	var b := JapanKit.Batch.new()
+	var b := LightBatch.new()
 	var body := StaticBody3D.new()
 	body.name = "DistrictWalls"
 	body.collision_layer = 1
@@ -877,7 +1086,7 @@ static func _walls(root: Node3D, clear: Array[Vector3]) -> void:
 ## A clipped hedge ring around the village, open at the gate and both ends of
 ## the main street, and skipping anything already standing there (one mesh).
 static func _hedge(root: Node3D, clear: Array[Vector3]) -> void:
-	var b := JapanKit.Batch.new()
+	var b := LightBatch.new()
 	var r := RADIUS - 3.5
 	var count := int(TAU * r / 3.3)
 	for i in count:
@@ -943,19 +1152,55 @@ static func _districts_clear(clear: Array[Vector3]) -> void:
 
 
 ## Snow-capped peaks far behind the shrine and along the eastern and western
-## horizons (one mesh).
+## horizons (one mesh): each a faceted cone with ridges running down it, its snow line
+## ragged along them (lower while the festival's snow lies).
 static func _mountain(root: Node3D) -> void:
-	var b := JapanKit.Batch.new()
-	for spec in [[Vector3(-25, -2.0, -195), 84.0, 70.0, Color("7f93ad")], [Vector3(-140, -2.0, -140), 62.0, 48.0, Color("8a9cb4")],
-			[Vector3(90, -2.0, -190), 56.0, 42.0, Color("8ea0b8")], [Vector3(190, -2.0, -50), 66.0, 46.0, Color("98a8be")],
-			[Vector3(-200, -2.0, 40), 70.0, 44.0, Color("9aaabf")]]:
-		var pos: Vector3 = spec[0]
-		var r: float = spec[1]
-		var h: float = spec[2]
-		b.cone(pos + Vector3(0, h * 0.46, 0), r, h, spec[3])
-		b.cone(pos + Vector3(0, h * 0.83, 0), r * 0.38, h * 0.27, Color("f4f6fa"))
+	var b := LightBatch.new()
+	for spec in [[Vector3(-28, -2.0, -200), 88.0, 74.0, Color("4d6da0")], [Vector3(-140, -2.0, -140), 62.0, 50.0, Color("5a78a8")],
+			[Vector3(92, -2.0, -190), 60.0, 47.0, Color("5776aa")], [Vector3(190, -2.0, -50), 66.0, 46.0, Color("6480aa")],
+			[Vector3(-200, -2.0, 40), 70.0, 44.0, Color("6480aa")]]:
+		_peak(b, spec[0], spec[1], spec[2], spec[3])
 	var mi := b.commit(root, "Mountain", false)
 	mi.visibility_range_end = 0.0
+
+
+## One peak of [method _mountain]: `r` wide at its foot, `h` high, flat-shaded.
+static func _peak(b: JapanKit.Batch, pos: Vector3, r: float, h: float, rock: Color) -> void:
+	var sides := 22
+	var levels := [1.0, 0.78, 0.58, 0.4, 0.24, 0.1, 0.0]
+	var at := func(level: int, i: int) -> Vector3:
+		var u: float = levels[level]
+		var a := TAU * float(posmod(i, sides)) / float(sides)
+		var ridge := 1.0 + (0.13 if posmod(i, 2) == 0 else -0.1) * (0.4 + u) + 0.09 * sin(a * 3.0 + pos.x)
+		var y := pow(1.0 - u, 1.25) * h * (1.0 + (0.05 * sin(a * 5.0 + pos.z) if u > 0.05 and u < 0.95 else 0.0))
+		return pos + Vector3(cos(a) * r * u * ridge, y, sin(a) * r * u * ridge)
+	for l in levels.size() - 1:
+		for i in sides:
+			var quad := [at.call(l, i), at.call(l, i + 1), at.call(l + 1, i + 1), at.call(l + 1, i)]
+			var line := 0.5 + 0.13 * sin(float(i) * 1.9 + pos.x) + (0.07 if i % 2 == 0 else -0.05) - (0.08 if Christmas.snow_cover() > 0.5 else 0.0)
+			for f in [[0, 2, 1], [0, 3, 2]]:
+				var p0: Vector3 = quad[f[0]]
+				var p1: Vector3 = quad[f[1]]
+				var p2: Vector3 = quad[f[2]]
+				var n := (p2 - p0).cross(p1 - p0)
+				if n.length_squared() < 0.0001:
+					continue
+				n = n.normalized()
+				if n.y < 0.0:
+					# Wound the way it faces: a back face would be lit from below.
+					n = -n
+					var last := p2
+					p2 = p1
+					p1 = last
+				var high := ((p0 + p1 + p2) / 3.0 - pos).y / h
+				var c := Color("f6f9ff") if high > line else rock.lerp(Color("a9bace"), high * 0.5)
+				var base := b._verts.size()
+				for p in [p0, p1, p2]:
+					b._verts.append(p)
+					b._normals.append((n + Vector3(0, 0.0, 0.3)).normalized())
+					b._colors.append(SurfaceKit.tag(c, SurfaceKit.KIND_NONE))
+					b._uvs.append(Vector2.ZERO)
+				b._indices.append_array(PackedInt32Array([base, base + 1, base + 2]))
 
 
 ## What moves in the village: chimney and incense smoke, villagers walking

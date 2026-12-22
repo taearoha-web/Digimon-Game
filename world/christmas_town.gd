@@ -6,7 +6,9 @@ extends Node3D
 ##     twinkling bulbs, a glowing star on top and gift boxes round its foot; strands of
 ##     bulbs run from its top down to the plaza's stone lanterns;
 ##   - strings of coloured bulbs along every lantern line over the streets;
-##   - snowmen round the plaza;
+##   - snowmen at the plaza's east and west entries, candy-cane lamps and gifts down the
+##     avenue, little firs and gift stacks on the plaza, a gift-laden sleigh by the start,
+##     lights and icicles along the eaves;
 ##   - snow falling round the camera (one mesh of quads moved by its shader: SNOW flakes by
 ##     the quality setting, none while memory is strict);
 ##   - snow lying in the town, growing with Christmas.snow_cover (a tenth on 5 Dec, the whole
@@ -38,7 +40,15 @@ const DRIFT_LAG := 0.04
 const FIREWORKS: Array[int] = [3, 5, 8]
 const SPARKS: Array[int] = [28, 40, 48]
 const FIREWORK_CENTER := Vector3(0, 0, -6)
-const SNOWMEN: Array[Vector3] = [Vector3(8.1, 0, 8.1), Vector3(-8.1, 0, 8.1), Vector3(11.6, 0, -2.4), Vector3(-11.6, 0, -2.4)]
+const SNOWMEN: Array[Vector3] = [Vector3(12.0, 0, 5.0), Vector3(-12.0, 0, 5.0), Vector3(12.0, 0, -5.0), Vector3(-12.0, 0, -5.0)]
+## The sleigh full of gifts, west of the start.
+const SLEIGH := Vector3(-6.9, 0, 18.7)
+const SLEIGH_YAW := 0.75
+## Candy-cane lamps down the gate avenue (z, both sides) and their distance from its middle.
+const CANES: Array[float] = [26.2, 34.6, 48.2, 52.4, 60.4]
+const CANE_X := 3.35
+## The little firs on the plaza, and the gift stacks (x, z).
+const FIRS: Array[Vector3] = [Vector3(6.3, 0, 11.5), Vector3(-6.3, 0, 11.5), Vector3(6.3, 0, -11.5), Vector3(-6.3, 0, -11.5)]
 const BULB_COLORS := [Color("ff3a4a"), Color("3aff6a"), Color("ffd23a"), Color("4aa8ff"), Color("ff8ad8"), Color("fff6e0")]
 
 static var current: ChristmasTown = null
@@ -95,6 +105,10 @@ static func clear_spots() -> Array[Vector3]:
 	var out: Array[Vector3] = []
 	for p in SNOWMEN:
 		out.append(Vector3(p.x, p.z, 1.6))
+	out.append(Vector3(SLEIGH.x, SLEIGH.z, 2.4))
+	for z in CANES:
+		for x in [-CANE_X, CANE_X]:
+			out.append(Vector3(x, z, 0.8))
 	return out
 
 
@@ -106,7 +120,7 @@ func _build() -> void:
 	var sakura := zone.find_child("GreatSakura", true, false) as Node3D
 	if sakura != null:
 		sakura.visible = false
-	var b := JapanKit.Batch.new()
+	var b := DecorKit.Brush.new()
 	_wires = JapanKit.Batch.new()
 	var bulbs: Array = []
 	_tree(b, bulbs)
@@ -115,7 +129,17 @@ func _build() -> void:
 	for p in SNOWMEN:
 		_snowman(b, p)
 		JapanKit.collider(self, p + Vector3(0, 0.8, 0), Vector3(1.2, 1.6, 1.2))
+	for p in FIRS:
+		_little_fir(b, bulbs, p, 2.3)
+	for z in CANES:
+		for x in [-CANE_X, CANE_X]:
+			_candy_cane(b, bulbs, Vector3(x, 0, z))
+	_sleigh(b, bulbs)
+	JapanKit.collider(self, SLEIGH + Vector3(0, 0.6, 0), Vector3(1.5, 1.2, 3.0), SLEIGH_YAW)
+	_eaves(b, bulbs)
 	var mi := b.commit(self, "ChristmasDecor", false)
+	# The town's lying snow is not drawn on it (it carries its own): the firs stay green.
+	mi.set_surface_override_material(0, _decor_material())
 	mi.visibility_range_end = 120.0 * GameSettings.view_scale()
 	var wires := _wires.commit(self, "ChristmasWires", false)
 	wires.visibility_range_end = 120.0 * GameSettings.view_scale()
@@ -129,34 +153,113 @@ func _build() -> void:
 	_update(Christmas.now())
 
 
-## The fir: tiers of cones narrowing up, snow on each tier's rim, baubles, a gold tinsel
-## spiral, a spiral of bulbs, the star and gift boxes at its foot.
+## A small ball of few faces (the hundreds of bulbs and baubles), and a fir's skirt: a cone
+## whose rim runs in points that droop, `points` of them.
+static var _parts: Dictionary = {}
+
+
+static func _part(key: String) -> Array:
+	if _parts.has(key):
+		return _parts[key]
+	var out: Array
+	if key.begins_with("ball"):
+		var m := SphereMesh.new()
+		m.radius = 0.5
+		m.height = 1.0
+		m.radial_segments = 5 if key == "ball5" else 8
+		m.rings = 2 if key == "ball5" else 4
+		out = m.get_mesh_arrays()
+	else:
+		var points := int(key.trim_prefix("skirt"))
+		var st := SurfaceTool.new()
+		st.begin(Mesh.PRIMITIVE_TRIANGLES)
+		for i in points * 2:
+			var row: Array = []
+			for k in 2:
+				var a := TAU * float(i + k) / float(points * 2)
+				var tip := posmod(i + k, 2) == 0
+				var r := 0.5 if tip else 0.37
+				row.append(Vector3(cos(a) * r, -0.5 if tip else -0.36, sin(a) * r))
+			for f in [[Vector3(0, 0.5, 0), row[0], row[1]], [Vector3(0, -0.2, 0), row[1], row[0]]]:
+				var n: Vector3 = (f[2] - f[0]).cross(f[1] - f[0]).normalized()
+				if n.y * (1.0 if f[0].y > 0.0 else -1.0) < 0.0:
+					n = -n
+				for v in f:
+					st.set_normal(n)
+					st.add_vertex(v)
+		st.index()
+		out = st.commit_to_arrays()
+	_parts[key] = out
+	return out
+
+
+static var _decor_mat: ShaderMaterial
+
+
+## The festival pieces' own paint: vertex colours, no textures and none of the town's snow.
+static func _decor_material() -> ShaderMaterial:
+	if _decor_mat == null:
+		var shader := Shader.new()
+		shader.code = """
+shader_type spatial;
+render_mode diffuse_toon, specular_disabled, cull_disabled;
+void fragment() {
+	vec3 c = COLOR.rgb;
+	if (!OUTPUT_IS_SRGB) {
+		c = pow(c, vec3(2.2));
+	}
+	ALBEDO = c;
+	ROUGHNESS = 1.0;
+}
+"""
+		_decor_mat = ShaderMaterial.new()
+		_decor_mat.shader = shader
+	return _decor_mat
+
+
+static func _ball(b: JapanKit.Batch, pos: Vector3, size: Vector3, color: Color, glow := false, fine := false) -> void:
+	b.add(_part("ball8" if fine else "ball5"), JapanKit.place(pos, size, Vector3.ZERO), color, glow)
+
+
+## A wrapped gift on `at` (its foot) with a ribbon and a bow.
+static func _gift(b: JapanKit.Batch, at: Vector3, size: Vector3, paper: Color, ribbon: Color, yaw: float) -> void:
+	var mid := at + Vector3(0, size.y * 0.5, 0)
+	var turn := Vector3(0, yaw, 0)
+	b.box(mid, size, paper, turn)
+	b.box(mid + Vector3(0, size.y * 0.42, 0), Vector3(size.x * 1.07, size.y * 0.2, size.z * 1.07), paper.lightened(0.12), turn)
+	b.box(mid + Vector3(0, 0.01, 0), Vector3(size.x * 1.1, size.y * 1.03, size.z * 0.18), ribbon, turn)
+	b.box(mid + Vector3(0, 0.01, 0), Vector3(size.x * 0.18, size.y * 1.03, size.z * 1.1), ribbon, turn)
+	for s in [-1.0, 1.0]:
+		b.box(at + Vector3(0, size.y * 1.12, 0) + Basis(Vector3.UP, deg_to_rad(yaw)) * Vector3(s * size.x * 0.17, 0, 0), Vector3(size.x * 0.34, size.y * 0.16, size.z * 0.2), ribbon, Vector3(0, yaw, s * 28.0))
+
+
+const PAPERS := [[Color("d81f35"), Color("ffd84a")], [Color("1f8a46"), Color("f6f2e6")], [Color("2f63d8"), Color("ffd84a")], [Color("f4efe2"), Color("d81f35")], [Color("8a3ad0"), Color("ffd84a")], [Color("f0a82a"), Color("b81a3a")]]
+
+
+## The fir: tiers of pointed skirts narrowing up, snow on every point, baubles, a gold
+## tinsel spiral, a spiral of bulbs, the star and gift boxes at its foot.
 func _tree(b: JapanKit.Batch, bulbs: Array) -> void:
 	var base := TREE_AT
 	b.cyl(base + Vector3(0, 0.45, 0), 0.32, 0.9, Color("6a4428"), Vector3.ZERO, 8)
-	var tiers := 6
+	var tiers := 8
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 2026
-	var greens := [Color("1f6a3a"), Color("24804a"), Color("1a5c34")]
+	var greens := [Color("14582e"), Color("1d7a3e"), Color("186a36")]
 	for k in tiers:
 		var u := float(k) / float(tiers - 1)
-		var r := lerpf(TREE_BASE, 0.75, u)
-		var y := lerpf(0.7, TREE_HEIGHT - 2.4, u)
-		var h := lerpf(2.6, 1.9, u)
-		b.cone(base + Vector3(0, y + h * 0.5, 0), r, h, greens[k % 3])
-		# Snow on the rim: a ring of white blobs.
-		var n := int(lerpf(16.0, 7.0, u))
-		for i in n:
-			var a := TAU * (float(i) + 0.5 * float(k % 2)) / float(n)
-			b.ball(base + Vector3(cos(a) * r * 0.92, y + 0.12, sin(a) * r * 0.92), Vector3(0.5, 0.18, 0.5) * lerpf(1.0, 0.6, u), Color("f4f8ff"))
-		# Baubles hanging under the rim.
-		var m := int(lerpf(10.0, 4.0, u))
-		for i in m:
-			var a := TAU * (float(i) + rng.randf_range(-0.2, 0.2)) / float(m) + float(k)
-			var rr := r * rng.randf_range(0.55, 0.8)
-			var yy := y + h * (1.0 - rr / r) * 0.9 + 0.15
-			var col: Color = [Color("e8243a"), Color("ffcf3a"), Color("3a7bff"), Color("d8d8e8"), Color("b04aff")][(i + k) % 5]
-			b.ball(base + Vector3(cos(a) * rr, yy, sin(a) * rr), Vector3.ONE * lerpf(0.36, 0.24, u), col)
+		var r := lerpf(TREE_BASE * 1.12, 0.75, u)
+		var y := lerpf(0.55, TREE_HEIGHT - 2.3, u)
+		var h := lerpf(2.7, 2.1, u)
+		var points := int(lerpf(13.0, 7.0, u))
+		var turn := 40.0 * float(k)
+		b.add(_part("skirt%d" % points), JapanKit.place(base + Vector3(0, y + h * 0.5, 0), Vector3(r * 2.0, h, r * 2.0), Vector3(0, turn, 0)), greens[k % 3], false, Callable(), SurfaceKit.KIND_NONE)
+		for i in points:
+			var a := TAU * float(i) / float(points) - deg_to_rad(turn)
+			_ball(b, base + Vector3(cos(a) * r * 0.86, y + h * 0.1, sin(a) * r * 0.86), Vector3(0.52, 0.2, 0.52) * lerpf(1.0, 0.6, u), Color("eef5ff"))
+			if i % 2 == k % 2:
+				# Baubles hanging from the points.
+				var col: Color = [Color("e8142e"), Color("ffc21f"), Color("2f6bff"), Color("f2f2fa"), Color("e8142e")][(i / 2 + k) % 5]
+				_ball(b, base + Vector3(cos(a) * r * 0.99, y - 0.12, sin(a) * r * 0.99), Vector3.ONE * lerpf(0.4, 0.24, u), col, false, true)
 	# A gold tinsel spiral and a spiral of bulbs (offset half a turn).
 	var turns := 4.5
 	var steps := 90
@@ -165,13 +268,13 @@ func _tree(b: JapanKit.Batch, bulbs: Array) -> void:
 		var y := lerpf(0.9, TREE_HEIGHT - 1.0, u)
 		var r := _radius_at(y) + 0.06
 		var a := u * turns * TAU
-		b.ball(base + Vector3(cos(a) * r, y, sin(a) * r), Vector3(0.16, 0.12, 0.16), Color("ffd84a"), true)
+		_ball(b, base + Vector3(cos(a) * r, y, sin(a) * r), Vector3(0.17, 0.13, 0.17), Color("ffd84a"), true)
 		if s % 2 == 0:
 			var a2 := a + PI
 			var r2 := _radius_at(y) + 0.1
 			var col: Color = BULB_COLORS[(s / 2) % BULB_COLORS.size()]
 			var at := base + Vector3(cos(a2) * r2, y, sin(a2) * r2)
-			b.ball(at, Vector3.ONE * 0.17, col.lightened(0.3), true)
+			_ball(b, at, Vector3.ONE * 0.18, col.lightened(0.3), true)
 			bulbs.append([at, col, 0.95])
 	# The star: five gold rays round a bright heart, facing the south entry and the north.
 	var top := base + Vector3(0, TREE_HEIGHT + 0.25, 0)
@@ -182,21 +285,129 @@ func _tree(b: JapanKit.Batch, bulbs: Array) -> void:
 	b.ball(top, Vector3(0.5, 0.5, 0.3), Color("fff3a8"), true)
 	for k in 5:
 		var a := TAU * float(k) / 5.0
-		b.ball(top + Vector3(sin(a), cos(a), 0) * 0.62, Vector3.ONE * 0.16, Color("fff8d0"), true)
+		_ball(b, top + Vector3(sin(a), cos(a), 0) * 0.62, Vector3.ONE * 0.16, Color("fff8d0"), true)
 	bulbs.append([top, Color("ffe066"), 5.0])
 	bulbs.append([top, Color("fff6d0"), 2.2])
-	# Gift boxes round the foot, on the terrace.
-	var colors := [[Color("e8243a"), Color("ffd84a")], [Color("2f9a4a"), Color("e8243a")], [Color("3a7bff"), Color("f4f4ff")], [Color("ffd84a"), Color("b81a3a")], [Color("b04aff"), Color("ffd84a")]]
+	# Gift boxes round the foot on the terrace, and a ring of them on its lower step.
 	for i in 7:
 		var a := TAU * (float(i) + 0.3) / 7.0
-		var size := Vector3.ONE * rng.randf_range(0.45, 0.8)
-		var at := base + Vector3(cos(a) * 2.05, size.y * 0.5, sin(a) * 2.05)
-		var pair: Array = colors[i % colors.size()]
-		var yaw := rad_to_deg(rng.randf() * TAU)
-		b.box(at, size, pair[0], Vector3(0, yaw, 0))
-		b.box(at, Vector3(size.x * 1.02, size.y * 1.02, size.z * 0.2), pair[1], Vector3(0, yaw, 0))
-		b.box(at, Vector3(size.x * 0.2, size.y * 1.02, size.z * 1.02), pair[1], Vector3(0, yaw, 0))
-		b.ball(at + Vector3(0, size.y * 0.55, 0), Vector3(0.3, 0.16, 0.3) * size.x, pair[1])
+		var size := Vector3.ONE * rng.randf_range(0.5, 0.85)
+		var pair: Array = PAPERS[i % PAPERS.size()]
+		_gift(b, base + Vector3(cos(a) * 2.2, 0, sin(a) * 2.2), size, pair[0], pair[1], rng.randf() * 360.0)
+	for i in 18:
+		var a := TAU * (float(i) + rng.randf_range(-0.15, 0.15)) / 18.0
+		var size := Vector3(rng.randf_range(0.5, 0.8), rng.randf_range(0.4, 0.85), rng.randf_range(0.45, 0.7))
+		var pair: Array = PAPERS[(i * 5 + 1) % PAPERS.size()]
+		_gift(b, Vector3(cos(a) * 3.85, 0.52, sin(a) * 3.85), size, pair[0], pair[1], -rad_to_deg(a) + rng.randf_range(-20.0, 20.0))
+
+
+## A little fir in a red pot, hung with baubles and bulbs, a star on top.
+func _little_fir(b: JapanKit.Batch, bulbs: Array, p: Vector3, h: float) -> void:
+	b.cyl(p + Vector3(0, 0.2, 0), 0.42, 0.4, Color("b8202f"), Vector3.ZERO, 8)
+	b.cyl(p + Vector3(0, 0.4, 0), 0.47, 0.1, Color("ffd84a"), Vector3.ZERO, 8)
+	for k in 4:
+		var u := float(k) / 3.0
+		var r := lerpf(0.95, 0.36, u)
+		var y := lerpf(0.5, h - 0.75, u)
+		b.add(_part("skirt8"), JapanKit.place(p + Vector3(0, y + 0.42, 0), Vector3(r * 2.0, 0.9, r * 2.0), Vector3(0, 23.0 * k, 0)), Color("1d7a3e") if k % 2 else Color("14582e"), false, Callable(), SurfaceKit.KIND_NONE)
+		for i in 4:
+			var a := TAU * (float(i) + 0.5 * float(k % 2)) / 4.0
+			var at := p + Vector3(cos(a) * r * 0.9, y + 0.08, sin(a) * r * 0.9)
+			if (i + k) % 2 == 0:
+				_ball(b, at, Vector3.ONE * 0.2, Color("e8142e") if k % 2 else Color("ffc21f"))
+			else:
+				var col: Color = BULB_COLORS[(i + k * 3) % BULB_COLORS.size()]
+				_ball(b, at, Vector3.ONE * 0.14, col.lightened(0.3), true)
+				bulbs.append([at, col, 0.7])
+	_ball(b, p + Vector3(0, h + 0.14, 0), Vector3.ONE * 0.26, Color("ffe066"), true)
+	bulbs.append([p + Vector3(0, h + 0.14, 0), Color("ffe066"), 1.5])
+	# A few gifts beside it.
+	for i in 3:
+		var a := atan2(-p.z, -p.x) + (float(i) - 1.0) * 0.95
+		var pair: Array = PAPERS[(i + int(absf(p.x + p.z))) % PAPERS.size()]
+		_gift(b, p + Vector3(cos(a) * 1.05, 0, sin(a) * 1.05), Vector3(0.5, 0.36 + 0.14 * float(i), 0.46), pair[0], pair[1], float(i) * 37.0)
+
+
+## A tall candy-cane lamp: red and white turns round a bent post, a lantern at its crook, a
+## green bow and a gift at its foot.
+func _candy_cane(b: DecorKit.Brush, bulbs: Array, p: Vector3) -> void:
+	var inward := -signf(p.x)
+	var points: Array = []
+	for i in 9:
+		points.append(p + Vector3(0, 0.1 + 0.3 * float(i), 0))
+	for i in 6:
+		var a := PI * (float(i) + 1.0) / 6.6
+		points.append(p + Vector3(inward * 0.42 * (1.0 - cos(a)), 2.5 + 0.44 * sin(a), 0))
+	for i in points.size() - 1:
+		b.limb([points[i], points[i + 1]], 0.115, 0.115, Color("d81f35") if i % 2 else Color("fbf8f2"), false, 6)
+	b.cyl(p + Vector3(0, 0.08, 0), 0.32, 0.16, Color("dfe8f5"), Vector3.ZERO, 8)
+	var lamp: Vector3 = points[-1] - Vector3(0, 0.34, 0)
+	b.cone(lamp + Vector3(0, 0.26, 0), 0.24, 0.2, Color("1d7a3e"))
+	_ball(b, lamp, Vector3(0.34, 0.4, 0.34), Color("ffd98a"), true, true)
+	bulbs.append([lamp, Color("ffb648"), 2.0])
+	for s in [-1.0, 1.0]:
+		b.box(p + Vector3(s * 0.17, 1.72, 0.13), Vector3(0.32, 0.2, 0.08), Color("1d7a3e"), Vector3(0, 0, s * 24.0))
+	_ball(b, p + Vector3(0, 1.7, 0.16), Vector3.ONE * 0.15, Color("ffd84a"))
+	var pair: Array = PAPERS[int(absf(p.z) + (3.0 if p.x > 0.0 else 0.0)) % PAPERS.size()]
+	_gift(b, p + Vector3(-inward * 0.5, 0, 0.34), Vector3(0.46, 0.4, 0.46), pair[0], pair[1], p.z * 11.0)
+
+
+## A red sleigh on golden runners, heaped with gifts.
+func _sleigh(b: DecorKit.Brush, bulbs: Array) -> void:
+	b.xform = Transform3D(Basis(Vector3.UP, SLEIGH_YAW), SLEIGH)
+	var red := Color("c81a2c")
+	var gold := Color("f2c23a")
+	for s in [-1.0, 1.0]:
+		b.limb([Vector3(s * 0.62, 0.12, -1.5), Vector3(s * 0.62, 0.08, -0.6), Vector3(s * 0.62, 0.08, 0.9), Vector3(s * 0.62, 0.2, 1.5), Vector3(s * 0.62, 0.6, 1.85), Vector3(s * 0.62, 0.95, 1.7), Vector3(s * 0.62, 0.9, 1.45)], 0.055, 0.055, gold, false, 5)
+		for z in [-0.9, 0.0, 0.9]:
+			b.box(Vector3(s * 0.6, 0.26, z), Vector3(0.07, 0.36, 0.07), gold)
+		b.box(Vector3(s * 0.7, 0.86, -0.1), Vector3(0.1, 0.72, 2.5), red)
+		b.box(Vector3(s * 0.71, 1.24, -0.1), Vector3(0.15, 0.09, 2.6), gold)
+		b.box(Vector3(s * 0.76, 0.86, -0.1), Vector3(0.03, 0.34, 1.9), red.lightened(0.16))
+		for z in [-1.1, -0.45, 0.2, 0.85]:
+			var at := Vector3(s * 0.82, 1.16, z)
+			_ball(b, at, Vector3.ONE * 0.12, Color("fff0b0"), true)
+			bulbs.append([b.xform * at, Color("ffd23a"), 0.7])
+	b.box(Vector3(0, 0.5, -0.1), Vector3(1.4, 0.12, 2.5), Color("8a1220"))
+	b.box(Vector3(0, 1.1, -1.35), Vector3(1.45, 1.25, 0.12), red, Vector3(-12, 0, 0))
+	b.box(Vector3(0, 1.72, -1.49), Vector3(1.6, 0.1, 0.18), gold, Vector3(-12, 0, 0))
+	b.box(Vector3(0, 0.82, 1.2), Vector3(1.4, 0.72, 0.12), red, Vector3(16, 0, 0))
+	b.box(Vector3(0, 1.2, 1.3), Vector3(1.5, 0.09, 0.18), gold, Vector3(16, 0, 0))
+	for spec in [[Vector3(-0.32, 0.56, -0.75), Vector3(0.62, 0.7, 0.6), 0], [Vector3(0.34, 0.56, -0.8), Vector3(0.56, 0.95, 0.5), 2], [Vector3(-0.3, 0.56, 0.0), Vector3(0.6, 0.5, 0.6), 1],
+			[Vector3(0.32, 0.56, -0.1), Vector3(0.5, 0.62, 0.56), 3], [Vector3(0.0, 0.56, 0.62), Vector3(0.8, 0.44, 0.5), 5], [Vector3(-0.22, 1.1, -0.2), Vector3(0.44, 0.4, 0.44), 4], [Vector3(-0.3, 1.27, -0.75), Vector3(0.4, 0.36, 0.4), 5]]:
+		_gift(b, spec[0], spec[1], PAPERS[spec[2]][0], PAPERS[spec[2]][1], float(spec[2]) * 13.0 - 25.0)
+	b.xform = Transform3D.IDENTITY
+
+
+## The buildings whose front eaves carry lights: [place, yaw, half the eave's length, its
+## height, how far it stands out].
+static func _eave_list() -> Array:
+	var V := JapanVillage
+	var out: Array = []
+	for spec in [[V.SHOP, 0.0, 5.0, 3.1, 4.05], [V.FORGE, 0.0, 4.8, 3.1, 4.15], [V.TEA_HOUSE, 0.0, 5.0, 3.1, 4.05], [V.IZAKAYA, PI, 4.8, 3.1, 4.15], [V.SWEETS, PI, 5.3, 3.1, 4.15],
+			[V.KURA, PI, 4.1, 4.62, 3.45], [V.DOJO, 0.0, 8.0, 4.42, 5.45], [V.ELDER_HOUSE, PI, 5.2, 3.55, 4.3],
+			[Vector3(-11, 0, 26), PI * 0.5, 4.6, 3.32, 3.9], [Vector3(-11, 0, 54), PI * 0.5, 4.5, 3.32, 3.8], [Vector3(11, 0, 26), -PI * 0.5, 4.5, 3.32, 3.8], [Vector3(11, 0, 54), -PI * 0.5, 4.6, 3.32, 3.9],
+			[Vector3(-28, 0, 28), 0.0, 4.3, 3.32, 3.6], [Vector3(-46, 0, 28), 0.0, 4.3, 3.32, 3.6]]:
+		out.append(spec)
+	return out
+
+
+## Warm lights along the front eaves, icicles between them.
+func _eaves(b: JapanKit.Batch, bulbs: Array) -> void:
+	for spec in _eave_list():
+		b.xform = Transform3D(Basis(Vector3.UP, spec[1]), spec[0])
+		var half: float = spec[2]
+		var count := int(half * 2.0 / 0.62)
+		for i in count + 1:
+			var x := lerpf(-half, half, float(i) / float(count))
+			var at := Vector3(x, float(spec[3]) - 0.1 - 0.09 * float(i % 2), float(spec[4]))
+			var col: Color = BULB_COLORS[(i / 2) % BULB_COLORS.size()] if i % 2 else Color("ffd98a")
+			_ball(b, at, Vector3(0.13, 0.17, 0.13), col.lightened(0.25), true)
+			if i % 2 == 0:
+				bulbs.append([b.xform * at, Color("ffc868"), 0.75])
+			var long := 0.22 + 0.2 * float((i * 7) % 5) / 4.0
+			b.add(JapanKit.arrays("roof0"), JapanKit.place(at + Vector3(0.3, 0.1 - long * 0.5, 0), Vector3(0.1, long, 0.1), Vector3(180, 0, 0)), Color("d8ecff"), false, Callable(), SurfaceKit.KIND_NONE)
+	b.xform = Transform3D.IDENTITY
 
 
 ## The fir's radius at height y above its foot (the tiers' outline).
@@ -235,22 +446,27 @@ func _street_strings(b: JapanKit.Batch, bulbs: Array) -> void:
 		var pair: Array = lines[i]
 		var a: Vector3 = pair[0]
 		var c: Vector3 = pair[1]
-		_string(b, bulbs, a + Vector3(0, 3.82, 0), c + Vector3(0, 3.82, 0), int(clampf(a.distance_to(c) / 1.1, 6.0, 14.0)), 0.5, i)
+		# Looped along the lantern arch's bowed beam (JapanVillage.arch_y).
+		_string(b, bulbs, a, c, int(clampf(a.distance_to(c) / 0.95, 6.0, 14.0)), -1.0, i)
 
 
-## One wire from `from` to `to` sagging `sag`, `count` bulbs on it.
+## One wire from `from` to `to` sagging `sag`, `count` bulbs on it (`sag` < 0: in three loops
+## under the lantern arch between the two feet).
 func _string(b: JapanKit.Batch, bulbs: Array, from: Vector3, to: Vector3, count: int, sag: float, shift: int) -> void:
 	var seg := count + 1
-	var prev := from
+	var prev := from if sag >= 0.0 else from + Vector3(0, JapanVillage.arch_y(0.0, 1.0) - 0.2, 0)
 	for s in range(1, seg + 1):
 		var t := float(s) / float(seg)
 		var at := from.lerp(to, t) - Vector3(0, sin(t * PI) * sag, 0)
+		if sag < 0.0:
+			at = from.lerp(to, t)
+			at.y = JapanVillage.arch_y(t, from.distance_to(to)) - 0.2 - 0.2 * absf(sin(t * PI * 3.0))
 		var d := at - prev
 		_wires.box((at + prev) * 0.5, Vector3(0.025, 0.025, d.length()), Color("1e2a22"), Vector3(-rad_to_deg(atan2(d.y, Vector2(d.x, d.z).length())), rad_to_deg(atan2(d.x, d.z)), 0))
 		if s < seg:
 			var col: Color = BULB_COLORS[(s + shift) % BULB_COLORS.size()]
 			var bulb := at - Vector3(0, 0.1, 0)
-			b.ball(bulb, Vector3(0.12, 0.16, 0.12), col.lightened(0.3), true)
+			_ball(b, bulb, Vector3(0.11, 0.15, 0.11), col.lightened(0.3), true, sag < 0.0)
 			bulbs.append([bulb, col, 0.75])
 		prev = at
 
@@ -284,7 +500,7 @@ func _snowman(b: JapanKit.Batch, p: Vector3) -> void:
 	b.ball(at.call(Vector3(0, 1.62, 0)), Vector3(0.52, 0.5, 0.52), white)
 	var coal := Color("1e1a1c")
 	for x in [-0.09, 0.09]:
-		b.ball(at.call(Vector3(x, 1.68, 0.23)), Vector3.ONE * 0.06, coal)
+		b.ball(at.call(Vector3(x, 1.68, 0.23)), Vector3.ONE * 0.075, coal)
 	for k in 3:
 		b.ball(at.call(Vector3(0, 1.28 - 0.17 * float(k), 0.33 - 0.02 * float(k))), Vector3.ONE * 0.07, coal)
 	b.cone(at.call(Vector3(0, 1.6, 0.34)), 0.045, 0.24, Color("ff8a1a"), Vector3(rad_to_deg(PI * 0.5), rad_to_deg(yaw), 0))
@@ -562,6 +778,7 @@ func _drift_clear() -> Array[Vector3]:
 		out.append(Vector3(p.x, p.z, 1.5))
 	for p in SNOWMEN:
 		out.append(Vector3(p.x, p.z, 1.6))
+	out.append(Vector3(SLEIGH.x, SLEIGH.z, 1.8))
 	out.append(Vector3(TREE_AT.x, TREE_AT.z, 3.2))
 	out.append(Vector3(V.POND.x, V.POND.z, 9.5))
 	return out
