@@ -520,6 +520,9 @@ func _chibi_attach(bone: String, node_name: String) -> Node3D:
 	var idx := _skeleton.find_bone(bone)
 	if idx >= 0:
 		frame.basis = _skeleton.get_bone_global_rest(idx).basis.orthonormalized().inverse().scaled(Vector3.ONE * _part_scale(bone))
+		# Armour cut for the original body sits where this one has its torso (wings: WingFit).
+		if chibi and node_name != "Wings":
+			frame.transform *= BodyFit.of(look, bone)
 	attach.add_child(frame)
 	return frame
 
