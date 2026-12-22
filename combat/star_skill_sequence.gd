@@ -35,7 +35,7 @@ static func launch(hero: Hero, data: Dictionary, target: Mob, aim: Vector3) -> f
 	seq.center=Vector3(aim.x,0,aim.z)
 	seq.origin=hero.global_position
 	seq.forward=Vector3(sin(hero._facing),0,cos(hero._facing))
-	seq.aerial = String(data.id) in ["celestial_swordfall", "heavens_bulwark", "eclipse_requiem", "imperial_cataclysm", "cosmic_encore", "sky_gun_waltz", "sea_of_stars", "sky_turret"]
+	seq.aerial = String(data.id) in ["celestial_swordfall", "heavens_bulwark", "eclipse_requiem", "imperial_cataclysm", "cosmic_encore", "sky_gun_waltz", "sea_of_stars", "sky_turret", "sky_of_umbrellas"]
 	seq._plan()
 	hero.add_child(seq)
 	if seq.channel: return minf(seq.end, float(data.hit_delay) + 0.3)
@@ -81,6 +81,9 @@ func _plan() -> void:
 		"bomb_barrage": beats = [0.0, 0.3, 0.6]
 		"piston_crusher": beats = [0.0, 0.14, 0.28, 0.42, 0.56, 0.94]
 		"sky_turret": beats = [0.0, 0.32, 0.64, 0.96, 1.36]
+		"petal_blizzard": beats = [0.0, 0.3, 0.6]
+		"thousand_petal_lance": beats = [0.0, 0.14, 0.28, 0.42, 0.56, 0.94]
+		"sky_of_umbrellas": beats = [0.0, 0.32, 0.64, 0.96, 1.36]
 		"solar_knee_barrage": beats=[0.0,0.12,0.24,0.36,0.48,0.86]
 		# A companion (หนุมาน, HanumanAvatar) is called at the release and deals its own blows.
 		"heaven_ring_cataclysm":
@@ -346,7 +349,7 @@ func _hit(h: Hero, index: int, count: int) -> void:
 	elif String(skill.shape)=="single":
 		if h._valid_target(target) and h._flat(target.global_position-h.global_position).length()<=float(skill.range)+3.0:
 			victims.append(target);point=target.global_position
-		if id in ["heartseeker", "shadow_execution", "raven_sovereign", "hexa_execution", "triple_moon_beam", "piston_crusher"]: share = 0.1 if index < 5 else 0.5
+		if id in ["heartseeker", "shadow_execution", "raven_sovereign", "hexa_execution", "triple_moon_beam", "piston_crusher", "thousand_petal_lance"]: share = 0.1 if index < 5 else 0.5
 		elif id=="crown_breaker": share=0.32 if index==0 else 0.68
 		elif id=="hunters_verdict": share=0.25 if index<2 else 0.5
 	elif id=="sanctified_chain":

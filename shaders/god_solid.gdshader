@@ -28,6 +28,8 @@ uniform vec4 shadow : source_color = vec4(0.35, 0.22, 0.4, 1.0);
 uniform float rim = 0.55;
 uniform float heat = 0.0;
 uniform float spread = 1.0;
+// 1: a body without the dissolve's pinholes while it is whole (large painted figures).
+uniform float whole = 0.0;
 uniform float flap = 0.0;
 uniform float flap_rate = 3.0;
 varying float v_alpha;
@@ -117,6 +119,7 @@ void fragment() {
 	col = mix(col, mix(vec3(1.0, 1.0, 0.96), COLOR.rgb * ember.rgb * 1.06, COLOR.a), v_emit);
 	col = mix(col, vec3(1.0, 0.97, 0.86), heat);
 	float grain = 0.5 + 0.5 * sin(v_local.x * 23.0 + v_local.y * 17.0) * sin(v_local.z * 19.0 - v_local.y * 13.0);
+	grain = mix(grain, 0.1 + 0.9 * grain, whole);
 	// Tails and sheaths of fire thin out towards their silhouette instead of ending in a hard tube.
 	float soft = v_alpha < 0.995 ? mix(0.25, 1.0, clamp(dot(n, to_eye) * 1.4, 0.0, 1.0)) : 1.0;
 	float a = v_alpha * soft * smoothstep(0.0, 0.25, fade) * smoothstep((1.0 - fade) * 1.1 - 0.1, (1.0 - fade) * 1.1 + 0.08, grain);
