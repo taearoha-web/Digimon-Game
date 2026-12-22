@@ -317,7 +317,11 @@ func _ready() -> void:
 						# strumming line (across the strings, below the rosette).
 						var lute := posed_transform(asset)
 						var across := lute.basis.x.normalized()
-						var strum := lute * ((WeaponPoses.BARD_HOLD["chibi" if rig != 2 else "kaykit"].strum as Vector3) / float(WeaponKit.MODELS.lute.scale))
+						# (BARD_HOLD speaks in held units: each lute's own scale within its grip,
+						# the .glb's or the Arsenal's, turns them into the mesh's.)
+						var lute_grip := held(hero, kind).get_child(0) as Node3D
+						var lute_scale := (lute_grip.global_transform.affine_inverse() * asset.global_transform).basis.x.length()
+						var strum := lute * ((WeaponPoses.BARD_HOLD["chibi" if rig != 2 else "kaykit"].strum as Vector3) / lute_scale)
 						var miss := palm(hero, "r") - strum
 						var strum_error := (miss - across * miss.dot(across)).length()
 						note(body_tag, "strum", strum_error)
