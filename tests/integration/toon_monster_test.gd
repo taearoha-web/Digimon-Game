@@ -34,6 +34,14 @@ func _ready() -> void:
 		if seen.has(look): continue
 		seen[look] = true
 		try_one(String(id), t, look)
+	var guests := {"raid boss": RaidData.boss_template(MonsterData.get_monster(RaidData.BOSS_MODEL)), "dungeon boss": DungeonData.boss_template(MonsterData.get_monster(DungeonData.BOSS_MODEL))}
+	for id: StringName in StoryChapter2.MONSTERS: guests[String(id)] = StoryChapter2.MONSTERS[id]
+	for id: StringName in AscensionData.MONSTERS: guests[String(id)] = AscensionData.monster(id)
+	for id: String in guests:
+		var look := ToonMonsterVisual.look_of(guests[id])
+		check(look != "" and not seen.has(look), id + " has a look of its own")
+		seen[look] = true
+		try_one(id, guests[id], look)
 	print("own body elsewhere (no toon look): ", ", ".join(bare))
 	check(seen.size() == files, "every baked look is worn by a monster (%d worn, %d baked)" % [seen.size(), files])
 	ToonMonsterVisual.release_cache()

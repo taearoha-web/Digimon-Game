@@ -65,6 +65,7 @@ static func boss_template(base: Dictionary) -> Dictionary:
 	var t := base.duplicate(true)
 	t["name"] = BOSS_NAME
 	t["model"] = BOSS_LOOK
+	t["toon"] = "raid_king"
 	t["tint"] = Color.WHITE
 	t["color"] = BOSS_COLOR
 	return t
