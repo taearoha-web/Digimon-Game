@@ -99,9 +99,11 @@ void vertex() {
 	float c = cos(a);
 	float n = sin(a);
 	if (face == 0) {
-		q = vec3(q.x, q.y * c - q.z * n, q.y * n + q.z * c);
+		// As placed: it turns in its own plane (a ground print or a ring stood upright, both lie on XZ).
+		q = vec3(q.x * c + q.z * n, q.y, q.z * c - q.x * n);
+	} else {
+		q = vec3(q.x * c - q.y * n, q.x * n + q.y * c, q.z);
 	}
-	q = vec3(q.x * c - q.y * n, q.x * n + q.y * c, q.z);
 	VERTEX = q * s;
 	MODELVIEW_MATRIX = VIEW_MATRIX * mat4(vec4(cx, 0.0), vec4(cy, 0.0), vec4(cz, 0.0), vec4(pos, 1.0));
 }

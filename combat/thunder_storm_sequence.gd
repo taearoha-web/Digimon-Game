@@ -42,6 +42,10 @@ func _ready() -> void:
 		_art.radius = radius
 		_art.position = center
 		add_child(_art)
+		var mine := _caster.get_ref() is Hero
+		if mine: VfxBudget.hero_begin()
+		preload("res://combat/skill_art/_mage_kit.gd").storm_open(_field.get_ref() as Node3D, center, radius, FORM_SECONDS + (WAVE_COUNT - 1) * INTERVAL_SECONDS + TAIL_SECONDS)
+		if mine: VfxBudget.hero_end()
 
 func _can_run() -> bool:
 	var caster := _caster.get_ref() as Node
@@ -97,6 +101,10 @@ func _process(delta: float) -> void:
 			var point: Vector3 = victim.hit_point() if victim.has_method("hit_point") else victim.global_position + Vector3.UP
 			if _visuals:
 				_art.strike(point - center, _wave * 5 + i)
+				var mine := _caster.get_ref() is Hero
+				if mine: VfxBudget.hero_begin()
+				preload("res://combat/skill_art/_mage_kit.gd").storm_strike(field as Node3D, point, _wave * 5 + i)
+				if mine: VfxBudget.hero_end()
 			_hit.call(victim)
 		if _visuals and not selected.is_empty():
 			_art.flash()

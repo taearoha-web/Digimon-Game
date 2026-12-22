@@ -98,6 +98,10 @@ func _process(delta: float) -> void:
 				# Reserve the ten readable fragment bodies before optional debris.
 				METEOR_ART.fragments(self, _center, targets, INTERVAL_SECONDS)
 			METEOR_ART.impact(self, center, radius, index == 0)
+			var mine := _caster.get_ref() is Hero
+			if mine: VfxBudget.hero_begin()
+			preload("res://combat/skill_art/_mage_kit.gd").doom_strike(_field.get_ref() as Node3D, center, radius, index == 0)
+			if mine: VfxBudget.hero_end()
 		_damage_callback.call(index, center, radius, multiplier)
 		impact.emit(index, center, radius, multiplier)
 		if index == FRAGMENT_COUNT:

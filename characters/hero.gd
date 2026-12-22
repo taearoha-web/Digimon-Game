@@ -1161,7 +1161,7 @@ func _basic_attack() -> void:
 			var flight := clampf(from.distance_to(to) / 22.0, 0.1, 0.5)
 			var basic := float(attack.mult)
 			if Game.class_id() == &"archer":
-				VfxKit.arrow(field, color, from, to, flight)
+				preload("res://combat/skill_art/_archer_kit.gd").basic(field, from, to, flight)
 			elif Game.class_id() == RuneChamber.CLASS:
 				# The gunslinger: left and right pistols in turn, a rune round loaded each shot.
 				var side := RuneChamber.next_side(self)
@@ -1178,7 +1178,10 @@ func _basic_attack() -> void:
 			elif Game.class_id() == &"priest":
 				preload("res://combat/skill_art/_priest_kit.gd").basic(field, from, to, flight)
 			else:
-				VfxKit.projectile(field, color, from, to, flight, 0.3, VfxKit.variant_for(attack.vfx))
+				if Game.class_id() == &"mage":
+					preload("res://combat/skill_art/_mage_kit.gd").basic(field, from, to, flight)
+				else:
+					VfxKit.projectile(field, color, from, to, flight, 0.3, VfxKit.variant_for(attack.vfx))
 			get_tree().create_timer(flight).timeout.connect(func():
 				_deal(mob_ref.get_ref() as Mob, basic, color, attack.vfx, false)
 			, CONNECT_ONE_SHOT)
