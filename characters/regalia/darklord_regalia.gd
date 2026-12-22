@@ -127,14 +127,14 @@ static func _belt(b: Dictionary, q: Dictionary) -> void:
 	var hem := [0.02, -0.0, -0.04, -0.06, -0.09, -0.11, -0.13, -0.145, -0.16, -0.175][mini(s, 9)] as float - 0.003 * maxf(0.0, s - 9.0)
 	for k in 2:
 		# (Under the raven cape the tails part wider behind, clear of its cloth.)
-		var gap := 4.0 if s < 9 else 30.0
+		var gap := 4.0 if s < 9 else (10.0 if s == 14 else 30.0)
 		var from := 36.0 if k == 0 else 180.0 + gap
 		var to := 180.0 - gap if k == 0 else 324.0
 		A.shell(b, mid, I, [Vector3(0.136, 0.1, 0.108), Vector3(0.15, 0.055, 0.124), Vector3(0.164, lerpf(0.055, hem, 0.5), 0.142), Vector3(0.186 + 0.0006 * s, hem, 0.168 + 0.0008 * s)], from, to, [q.coat2, q.coat, q.coat, (q.coat as Color).lerp(q.sheen, 0.5 if s != 18 else 0.16)], q.metal if s >= 2 else q.sheen, q.lining, 14, 0.01, 3.0 if s >= 3 else 2.0, 0.008, 0 if s < 11 else 4, 0.03)
 	# Hip feathers over the skirts.
 	if s >= 11:
 		for x: float in [1.0, -1.0]:
-			A.fringe(b, Vector3(0, 0.09, -0.004), I, Vector2(0.15, 0.118), x * 52, x * 150, 5, 0.13 + 0.002 * s, 0.075, 0.42, q.quill, q.metal if s >= 13 else null, "leaf", 0.004, 3, 0.02)
+			A.fringe(b, Vector3(0, 0.09, -0.004), I, Vector2(0.15, 0.118), x * 52, x * (150 if s != 14 else 172), 5 if s != 14 else 6, 0.13 + 0.002 * s, 0.075, 0.42, q.quill, q.metal if s >= 13 else null, "leaf", 0.004, 3, 0.02)
 	# The tabard: blood silk with a raven's feather in metal.
 	if s >= 5:
 		var long := 0.15 + 0.006 * minf(s, 12.0)
