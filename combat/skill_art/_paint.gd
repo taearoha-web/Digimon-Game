@@ -908,8 +908,20 @@ static func root(c: A.Cast, at: Vector3, target: Vector3, seconds: float, part: 
 	return c.toward(at, to, seconds, part, windup)
 
 
+## The player's hero has fallen: a hit of his that still lands shows its number alone.
+static func fallen(parent: Node3D) -> bool:
+	if not VfxBudget.for_hero() or not is_instance_valid(parent) or not parent.is_inside_tree():
+		return false
+	for item in parent.get_tree().get_nodes_in_group("hero"):
+		if item.has_method("is_dead") and bool(item.call("is_dead")):
+			return true
+	return false
+
+
 ## A foe struck by an area skill: a small comic star on him.
 static func struck(parent: Node3D, skill: Dictionary, at: Vector3, pal: Array, size := 0.8, n := 5) -> void:
+	if fallen(parent):
+		return
 	var c := A.cast(parent, skill, at, 0.0, null, false)
 	if c.lv < 0:
 		return
