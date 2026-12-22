@@ -1087,7 +1087,7 @@ func _make_aura() -> void:
 	var tier := _top_tier()
 	if tier >= 6:
 		color = GearKit.TIERS_METAL[tier].lerp(Color("ffd870"), 0.35)
-		if tier >= 8 and not _starish(equip.get("helm")):
+		if tier >= 8 and not _starish(equip.get("helm")) and not Regalia.wears(String(class_id)):
 			var halo := BoneAttachment3D.new()
 			halo.name = "Halo"
 			halo.bone_name = _bone("head")
