@@ -11,6 +11,8 @@ extends RefCounted
 ##   play(parent, skill, center, origin, impact_delay)          the release / impact
 ## (impact_delay: seconds until the landing for meteor / rain skills, else 0; a script
 ## schedules its own later beats on its own roots.)
+## Optional: ground(skill) -> Mesh, the mark of its area during the cast (SkillInk.telegraph);
+## rehearse(stage, at), the beats a skill's own sequence draws, built once by rehearse below.
 ## When a skill has one, it owns the whole show (owns, via GodSkillArt.owns): the shared
 ## class systems (ClassFlourish, ClassSignature, CasterArt, MeleeArt, EliteSkillArt,
 ## ShadowSkillArt, LordSkillArt, BardSkillArt, SkillTableau and the SkillLayers stack)
@@ -86,5 +88,10 @@ static func rehearse(parent: Node3D, skill: Dictionary, at: Vector3) -> void:
 	VfxBudget.hero_begin()
 	anticipate(stage, skill, at, 0.4, aim)
 	play(stage, skill, at if String(skill.get("shape", "")) == "burst" else aim, at, 0.0)
+	var own := script_for(skill.get("id", ""))
+	if own != null and own.has_method("ground"):
+		own.ground(skill)
+	if own != null and own.has_method("rehearse"):
+		own.rehearse(stage, aim)
 	VfxBudget.hero_end()
 	stage.free()

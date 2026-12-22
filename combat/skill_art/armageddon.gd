@@ -1,8 +1,9 @@
 extends RefCounted
 ## Mage Lv.100 "Armageddon": the summons of the end. A nine-pointed seal of hellfire burns round the mage, flames
-## stand on it and a skull of fire rises over him. ArmageddonSequence (MeteorArt) owns the giant meteor and its ten
-## fragments.
+## stand on it and a skull of fire rises over him. ArmageddonSequence owns the giant meteor and its ten
+## fragments, painted by _mage_finale.gd.
 const G := preload("res://combat/skill_art/_mage_kit.gd")
+const F := preload("res://combat/skill_art/_mage_finale.gd")
 const P := G.P
 const A := G.A
 
@@ -21,3 +22,17 @@ static func anticipate(parent: Node3D, skill: Dictionary, origin: Vector3, durat
 ## The meteor (ArmageddonSequence) draws everything after the wind-up.
 static func play(_parent: Node3D, _skill: Dictionary, _center: Vector3, _origin: Vector3, _impact_delay: float) -> bool:
 	return true
+
+
+## Its area's mark on the ground during the cast (SkillInk.telegraph).
+static func ground(_skill: Dictionary) -> Mesh:
+	return P.zone(G.FIRE, 40)
+
+
+## The beats its sequence draws, for the rehearsal on a zone load (SkillSignature.rehearse).
+static func rehearse(stage: Node3D, at: Vector3) -> void:
+	F.doom_sky(stage, at, 11.0, 1.25, 7.0)
+	MeteorArt.descent(stage, at, 11.0)
+	F.doom_strike(stage, at, 11.0, true)
+	F.doom_strike(stage, at, 5.0, false, true)
+	F.doom_fragment(stage, at, 5.0, 0.5)

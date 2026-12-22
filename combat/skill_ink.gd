@@ -3,13 +3,20 @@ extends RefCounted
 ## Crisp authored marks over solid silhouettes. No bloom, screen texture,
 ## dynamic light or particle emitter is needed. Meshes are immutable and shared.
 const SIGIL := preload("res://shaders/skill_sigil.gdshader")
+## The painted shapes of the class skills (combat/skill_art/_paint.gd).
+const PAINTED := preload("res://shaders/skill_paint.gdshader")
 const RIBBON := preload("res://shaders/skill_ribbon.gdshader")
 const MOTIFS := {"vagabond": 0.0, "warrior": 1.0, "archer": 2.0, "mage": 3.0, "priest": 4.0, "summoner": 0.0, "lancer": 1.0, "defender": 1.0, "assassin": 1.0, "darklord": 1.0, "bard": 5.0, "muaythai": 1.0, "gunslinger": 2.0, "lunar": 4.0, "mechanic": 1.0, "parasol": 2.0}
 static var _meshes: Dictionary = {}
 
 ## A gameplay range cue is essential feedback, never a budgeted decoration.
 ## The outer ring is fixed at the actual radius throughout the wind-up.
+## A skill whose signature art has a mark of its own (static ground(skill) -> Mesh, radius 1
+## on the XZ plane) shows that one: the same area for the same time.
 static func telegraph(parent: Node3D, skill: Dictionary, at: Vector3, radius: float, duration: float) -> MeshInstance3D:
+	var own := SkillSignature.script_for(skill.get("id", "")) if SkillSignature.owns(skill) else null
+	if own != null and own.has_method("ground"):
+		return _painted_range(parent, own.ground(skill), at, radius, duration)
 	var look := SkillShow.profile_for(skill)
 	var mat := material(SIGIL, look)
 	mat.set_shader_parameter("motif", MOTIFS.get(String(look.family), 3.0))
@@ -25,6 +32,25 @@ static func telegraph(parent: Node3D, skill: Dictionary, at: Vector3, radius: fl
 	node.scale = Vector3.ONE * (radius / 0.83)
 	var tw := node.create_tween()
 	tw.tween_method(func(age: float): mat.set_shader_parameter("age", age), 0.10, 0.75, maxf(duration, 0.03))
+	tw.tween_callback(node.queue_free)
+	return node
+
+static func _painted_range(parent: Node3D, mesh: Mesh, at: Vector3, radius: float, duration: float) -> MeshInstance3D:
+	var time := maxf(duration, 0.03)
+	var mat := ShaderMaterial.new()
+	mat.shader = PAINTED
+	mat.set_shader_parameter("life", time + 1.0)
+	mat.render_priority = -2
+	var node := MeshInstance3D.new()
+	node.name = "EssentialSkillRange"
+	node.mesh = mesh
+	node.material_override = mat
+	node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	parent.add_child(node)
+	node.position = at + Vector3(0, 0.045, 0)
+	node.scale = Vector3.ONE * radius
+	var tw := node.create_tween()
+	tw.tween_method(func(age: float): mat.set_shader_parameter("age", age), 0.0, time, time)
 	tw.tween_callback(node.queue_free)
 	return node
 

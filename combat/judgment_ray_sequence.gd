@@ -2,6 +2,7 @@ class_name JudgmentRaySequence
 extends Node3D
 ## Tracks one living target until release. Decorative rings never deal damage.
 signal impact(victim: Node3D)
+const FINALE := preload("res://combat/skill_art/_mage_finale.gd")
 var elapsed := 0.0
 var release := 1.05
 var hit_done := false
@@ -45,7 +46,11 @@ func _ready() -> void:
 	if _visuals:
 		art=JudgmentRayArt.new()
 		art.release_seconds=release
+		var mine := _caster.get_ref() is Hero
+		if mine: VfxBudget.hero_begin()
+		_sync_target()
 		add_child(art)
+		if mine: VfxBudget.hero_end()
 	_sync_target()
 
 func _sync_target() -> void:
@@ -76,7 +81,7 @@ func _process(delta: float) -> void:
 		if _visuals:
 			var mine := _caster.get_ref() is Hero
 			if mine: VfxBudget.hero_begin()
-			preload("res://combat/skill_art/_mage_kit.gd").judgment_strike(_field.get_ref() as Node3D, global_position)
+			FINALE.verdict_strike(_field.get_ref() as Node3D, global_position)
 			if mine: VfxBudget.hero_end()
 		var target := _target.get_ref() as Node3D
 		_hit.call(target)

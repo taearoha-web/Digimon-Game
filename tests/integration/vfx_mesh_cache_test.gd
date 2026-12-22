@@ -105,7 +105,7 @@ func _ready() -> void:
 		SpellSpectacle._remember_tube("future_recipe:%d" % index, slash)
 	check(SpellSpectacle._tube_meshes.size() <= SpellSpectacle.TUBE_CACHE_LIMIT, "authored tube cache remains bounded")
 	check(slash.get_surface_count() == 1, "eviction retains live authored art")
-	check(MeteorArt._shock_ring_mesh() == MeteorArt._shock_ring_mesh(), "all meteor impacts share pressure ring geometry")
+	check(MeteorArt.G.meteor() == MeteorArt.G.meteor() and MeteorArt.P.zone(MeteorArt.G.FIRE, 40) == MeteorArt.P.zone(MeteorArt.G.FIRE, 40), "all meteors share their painted geometry")
 	check(VfxKit._fade_ramp() == VfxKit._fade_ramp(), "hit particles share immutable fade ramp")
 	for kind in 3:
 		var ink := SkillInk.ribbon_mesh(kind)
