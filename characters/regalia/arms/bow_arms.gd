@@ -5,6 +5,8 @@ extends RefCounted
 ## the limbs along Y, the belly to -x, the string at +x.
 const Cuts := preload("res://characters/regalia/hunt_cuts.gd")
 const YEW := Color("9a6236")
+## How far behind the grip the resting string is: where the archer's draw looks for it.
+const STRING := 0.209
 
 
 static func draw(b: Dictionary, p: Dictionary, rank: int, _cls: String) -> void:
@@ -49,8 +51,8 @@ static func draw(b: Dictionary, p: Dictionary, rank: int, _cls: String) -> void:
 	else:
 		core = [q.cloth, (q.cloth as Color).lerp(q.edge, 0.55), q.edge]
 		edge = [q.metal, q.edge]
-	var foot := Vector3(0.05, -1.36 * tall, 0)
-	var tip := Vector3(0.05, 1.24 * tall, 0)
+	var foot := Vector3(0.17, -1.36 * tall, 0)
+	var tip := Vector3(0.17, 1.24 * tall, 0)
 	for side: float in [-1.0, 1.0]:
 		var path := Tailor.curve(_limb(side, tall, g), 4 if g < 4 else 5)
 		var n := path.size()
@@ -67,7 +69,7 @@ static func draw(b: Dictionary, p: Dictionary, rank: int, _cls: String) -> void:
 			_bind(b, path, int(n * 0.8), wide * 0.72, metal)
 	# The string: a cord, then light.
 	var string: Color = Color("f2ead8") if g < 3 else (q.glow as Color).lightened(0.45)
-	Tailor.horn(b, [foot, Vector3(0.1, 0, 0), tip], [0.008, 0.01, 0.008], [string], g >= 3, 4)
+	Tailor.horn(b, [foot, Vector3(STRING, 0, 0), tip], [0.008, 0.01, 0.008], [string], g >= 3, 4)
 	_riser(b, q, g, rank)
 
 
@@ -75,9 +77,9 @@ static func draw(b: Dictionary, p: Dictionary, rank: int, _cls: String) -> void:
 ## the upper one stands beside the face, never across it; the upper is the shorter.
 static func _limb(side: float, tall: float, g: int) -> Array:
 	var deep := 1.0 + 0.02 * g
-	var pts := [Vector3(0.0, 0.08, 0), Vector3(-0.17 * deep, 0.28, 0), Vector3(-0.23 * deep, 0.56, 0), Vector3(-0.1, 0.92, 0), Vector3(0.05, 1.24, 0), Vector3(0.03 if g < 2 else -0.02 - 0.008 * g, 1.42 + 0.006 * g, 0)]
+	var pts := [Vector3(0.0, 0.08, 0), Vector3(-0.17 * deep, 0.28, 0), Vector3(-0.2 * deep, 0.56, 0), Vector3(-0.03, 0.92, 0), Vector3(0.17, 1.24, 0), Vector3(0.16 if g < 2 else 0.11 - 0.008 * g, 1.42 + 0.006 * g, 0)]
 	if side < 0.0:
-		pts = [Vector3(0.0, 0.08, 0), Vector3(-0.17 * deep, 0.32, 0), Vector3(-0.29 * deep, 0.72, 0), Vector3(-0.17 * deep, 1.12, 0), Vector3(0.05, 1.36, 0), Vector3(0.02 if g < 2 else -0.1 - 0.012 * g, 1.47 + 0.006 * g, 0)]
+		pts = [Vector3(0.0, 0.08, 0), Vector3(-0.17 * deep, 0.32, 0), Vector3(-0.27 * deep, 0.72, 0), Vector3(-0.1, 1.1, 0), Vector3(0.17, 1.36, 0), Vector3(0.15 if g < 2 else 0.05 - 0.012 * g, 1.47 + 0.006 * g, 0)]
 	return pts.map(func(v: Vector3) -> Vector3: return Vector3(v.x, v.y * side * tall, 0))
 
 

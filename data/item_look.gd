@@ -259,7 +259,8 @@ static func build_icon_node(id: String) -> Node3D:
 		var w := WeaponKit.build(id)
 		holder.add_child(w)
 		if kind == "bow":
-			w.rotation_degrees = Vector3(90, 0, 0)
+			# The drawn bows stand on their grip already (Arsenal), as the star bows do.
+			w.rotation_degrees = Vector3(0, 0, -12)
 		elif kind == HandWraps.KIND:
 			holder.rotation_degrees = HandWraps.ICON_ROTATION
 		elif kind == TwinPistols.KIND:
