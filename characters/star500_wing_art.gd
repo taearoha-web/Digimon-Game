@@ -11,11 +11,13 @@ extends Node3D
 ##   archer    long emerald leaves streaming back in layers, gold-veined, loose leaves on a gust
 ##   lancer    tall royal-blue lance feathers with gold lightning spearheads, bolts between
 ##   mage      no feathers: rays of floating violet crystal shards, broken apart, pink-cored
-##   priest    a seraph's six wings: a raised pale-gold pair, the great white pair, a lowered pair
+##   priest    a seraph's six wings: a raised dawn-gold pair, the great snow pair, a lowered pair
+##             (regalia/wings/priest_heaven.gd)
 ##   summoner  a great silver crescent moon with teal spirit veils hanging and swaying
 ##   defender  broad wings of overlapping sky-steel shield plates with pearl bosses, gold crest
 ##   assassin  saw-edged black-violet scythe blades swept out and down, rimmed in crimson
-##   bard      a gold lyre: a horn rising into a scroll, strings of light, a rose fringe, notes
+##   bard      a gold lyre before a body of pearl and rose feathers, strings of light
+##             (regalia/wings/bard_heaven.gd)
 ##
 ## The Dark Lord, who wears a cape in the wing slot, gets the Eclipse King's cape: the
 ## star cape (CapeArt) re-cut in pearl and gold over jade, with a small pair at the
@@ -210,11 +212,11 @@ func _wing_key() -> String:
 		"archer": _gale(b, p, t)
 		"lancer": _thunder(b, p, t)
 		"mage": _cosmos(b, p, t)
-		"priest": _seraph(b, p, t)
+		"priest": preload("res://characters/regalia/wings/priest_heaven.gd").draw(b, p, t)
 		"summoner": _moon(b, p, t)
 		"defender": _bastion(b, p, t)
 		"assassin": _night(b, p, t)
-		"bard": _lyre(b, p, t)
+		"bard": preload("res://characters/regalia/wings/bard_heaven.gd").draw(b, p, t)
 		"darklord": _eclipse(b, p, t)
 		_: _solar(b, p, t)
 	StarGearArt._store(key, b)
@@ -383,35 +385,6 @@ static func _cosmos(b: Dictionary, p: Dictionary, t: Array) -> void:
 		SetGearArt._spark(b, at, 0.09, p.gold)
 
 
-## Priest (อรุณเทวะ): a seraph's six wings: a small pair raised above, the great pair
-## and a pair sweeping down, pure white feathers on gold boughs, rimmed in gold light.
-static func _seraph(b: Dictionary, p: Dictionary, t: Array) -> void:
-	var elbow := Vector3(0.42, 0.36, -0.02)
-	var wrist := Vector3(0.88, 0.78, -0.04)
-	_arm(b, p, "priest", elbow, wrist, 0.032)
-	var hand := wrist + Vector3(0.14, 0.1, 0)
-	for k in 8:
-		var f := k / 7.0
-		_plume(b, p, t, hand.lerp(wrist, f) + Vector3(0, 0, 0.012 * k), lerpf(0.75, 2.05, f), lerpf(1.45, 1.05, f) + 0.15 * sin(f * PI), 0.27, k)
-	for k in 5:
-		var f := k / 4.0
-		_plume(b, p, t, wrist.lerp(elbow, f * 0.85) + Vector3(0, 0, 0.08), lerpf(2.05, 2.5, f), lerpf(0.95, 0.7, f), 0.24, k + 1)
-	# The raised pair and the lowered pair, each on its own gold bough.
-	var upper := Vector3(0.26, 0.62, 0.06)
-	var lower := Vector3(0.3, -0.3, 0.06)
-	StarGearArt._line(b, [Vector3(0, 0, 0.04), Vector3(0.12, 0.3, 0.05), upper], 0.026, p.metal)
-	StarGearArt._line(b, [Vector3(0, 0, 0.04), Vector3(0.16, -0.14, 0.05), lower], 0.026, p.metal)
-	# (Pale gold, so the three tiers read apart.)
-	var dawn := [Color("fff6dc"), Color("ffe3a0"), t[2]]
-	for k in 6:
-		var f := k / 5.0
-		_plume(b, p, dawn, upper.lerp(Vector3(0.14, 0.36, 0.06), f) + Vector3(0, 0, 0.01 * k), lerpf(-0.12, 0.55, f), lerpf(1.15, 0.75, f), 0.22, k)
-		_plume(b, p, dawn, lower.lerp(Vector3(0.16, -0.12, 0.06), f) + Vector3(0, 0, 0.01 * k), lerpf(1.95, 2.65, 1.0 - f), lerpf(1.1, 0.72, f), 0.22, k + 1)
-	for at in [upper, lower, wrist.lerp(elbow, 0.5)]:
-		for k in 4:
-			var a := lerpf(0.9, 2.2, k / 3.0)
-			_lay(b, _leaf_pts(0.36, 0.17), at + Vector3(0, 0, -0.07), a, 0.025, p.metal if k % 2 == 0 else p.gold)
-
 const MOON_AT := Vector3(0.9, 0.82, -0.04)
 const MOON_R := 1.12
 const MOON_ARC := Vector2(-0.35, 2.6)
@@ -520,48 +493,6 @@ static func _night(b: Dictionary, p: Dictionary, t: Array) -> void:
 		_jag(b, p, t, root, lerpf(1.5, 2.6, f), lerpf(0.5, 0.36, f), 0.14, 0.05)
 
 
-## Bard (ทิพยคีตา): a gold lyre for a wing, its horn sweeping up into a scroll, strings
-## of light strung down to a rose-feather fringe, and notes of music floating round.
-static func _lyre(b: Dictionary, p: Dictionary, t: Array) -> void:
-	var horn: Array[Vector3] = []
-	for i in 13:
-		horn.append(_lyre_top(i / 12.0))
-	var tip := horn[12]
-	var light: Array[Vector3] = []
-	for v in horn:
-		light.append(v + Vector3(0, 0, -0.045))
-	# The scroll: the horn's end curling over and in.
-	var curl := tip + Vector3(0.0, -0.15, 0)
-	for i in range(1, 9):
-		horn.append(curl + _dir(i * 0.75) * lerpf(0.15, 0.05, i / 8.0))
-	StarGearArt._line(b, horn, 0.045, p.metal)
-	StarGearArt._line(b, light, 0.014, p.gold, true)
-	var base: Array[Vector3] = []
-	for i in 10:
-		base.append(_lyre_low(i / 9.0))
-	StarGearArt._line(b, base, 0.032, p.metal)
-	# The strings, from the horn down to the low bar.
-	for i in 7:
-		var u := lerpf(0.22, 0.94, i / 6.0)
-		var top := _lyre_top(u)
-		var low := _lyre_low(clampf(top.x / LYRE_LOW_X, 0.0, 1.0))
-		StarGearArt._line(b, [top + Vector3(0, 0, 0.01), low + Vector3(0, 0, 0.01)], 0.017, t[2] if i % 2 == 0 else p.gold, true)
-	# The jade gem, ring and sigil where the horn rises.
-	var hub := _lyre_top(0.28)
-	StarGearArt._ring_at(b, hub + Vector3(0, 0, -0.03), 0.11, 0.028, p.metal)
-	StarGearArt._part(b, MeshKit.sphere_low(), p.jade, hub + Vector3(0, 0, -0.04), Vector3(0.11, 0.11, 0.07), Vector3.ZERO, true)
-	SetGearArt._sigil(b, p, "bard", hub + Vector3(0, 0, -0.09), 0.09)
-	# The rose fringe under the bar, and plumes off the scroll.
-	for k in 9:
-		var f := k / 8.0
-		_plume(b, p, t, _lyre_low(lerpf(0.08, 1.0, f)) + Vector3(0, 0, 0.03 + 0.008 * k), lerpf(2.95, 2.25, f), lerpf(0.5, 0.82, f), 0.23, k)
-	for k in 3:
-		_plume(b, p, t, tip + Vector3(0.02, -0.06, 0.04 + 0.01 * k), lerpf(0.75, 1.55, k / 2.0), 0.85 - 0.12 * k, 0.24, k + 1)
-	# Notes floating by.
-	for n in [[Vector3(1.25, 0.72, -0.08), 0], [Vector3(2.45, 1.05, -0.08), 1], [Vector3(2.25, -0.35, -0.08), 2], [Vector3(0.55, 1.75, -0.04), 3]]:
-		_note(b, p, t, n[0], int(n[1]))
-
-
 ## Dark Lord (ราชันสุริยคราส, the small pair over the cape): onyx feathers rimmed in
 ## gold round an eclipse at the wrist: a black sun in a green-gold corona.
 static func _eclipse(b: Dictionary, p: Dictionary, t: Array) -> void:
@@ -648,16 +579,6 @@ static func _crystal(b: Dictionary, t: Array, root: Vector3, a: float, l: float,
 	_lay(b, _blade_pts(l * 0.72, w * 0.5), root + _dir(a) * l * 0.14, a, w * 0.5, t[2] if s > 0 else Color.WHITE, true)
 
 
-## A white plume with a gold shaft, rimmed in gold light (a seraph's, the bard's fringe).
-static func _plume(b: Dictionary, p: Dictionary, t: Array, root: Vector3, a: float, l: float, w: float, k: int) -> void:
-	var d := _dir(a)
-	var color: Color = t[0] if k % 2 == 0 else (t[0] as Color).lerp(t[1], 0.55)
-	_lay(b, _plume_pts(l * 1.05, w * 1.2), root - d * l * 0.02, a, 0.002, p.gold, true)
-	_lay(b, _plume_pts(l, w), root, a, w * 0.12, color)
-	_stroke(b, root + d * l * 0.05, root + d * l * 0.85, w * 0.06, p.gold, -w * 0.13)
-	_lay(b, _diamond_pts(w * 0.45, w * 0.24), root + d * l * 0.7, a, w * 0.16, t[2], true)
-
-
 ## A shield plate: sky steel in a heavier gold rim, a gold ridge and a pearl boss.
 static func _shield_plate(b: Dictionary, p: Dictionary, t: Array, root: Vector3, a: float, l: float, w: float, color: Color) -> void:
 	var d := _dir(a)
@@ -700,34 +621,6 @@ static func _jag(b: Dictionary, p: Dictionary, t: Array, root: Vector3, a: float
 		core.append(pts[i + 1] + Vector3(0, 0, -0.012))
 		cw.append(0.012 * (1.0 - i / 7.0))
 	_ribbon(b, core, cw, cw, t[2], p.gold, true)
-
-
-## A floating note: a head, a stem and a flag, in glow.
-static func _note(b: Dictionary, p: Dictionary, t: Array, at: Vector3, k: int) -> void:
-	var color: Color = t[2] if k % 2 == 0 else t[0]
-	_oval(b, at, 0.1, 0.072, color, true, 0.45)
-	var stem := at + Vector3(0.085, 0.03, 0)
-	StarGearArt._line(b, [stem, stem + Vector3(0, 0.42, 0)], 0.017, p.gold, true)
-	if k != 1:
-		_ribbon(b, [stem + Vector3(0, 0.42, 0), stem + Vector3(0.11, 0.31, 0), stem + Vector3(0.14, 0.17, 0)], [0.045, 0.035, 0.006], [0.0, 0.0, 0.0], p.gold, color, true)
-		return
-	var two := at + Vector3(0.34, 0.08, 0)
-	_oval(b, two, 0.1, 0.072, color, true, 0.45)
-	StarGearArt._line(b, [two + Vector3(0.085, 0.03, 0), two + Vector3(0.085, 0.46, 0)], 0.017, p.gold, true)
-	_ribbon(b, [stem + Vector3(0, 0.42, 0), two + Vector3(0.085, 0.46, 0)], [0.035, 0.035], [0.035, 0.035], p.gold, p.gold, true)
-
-
-## The lyre's horn, from the shoulder up and out to the scroll ([param u] 0..1).
-static func _lyre_top(u: float) -> Vector3:
-	return Vector3(2.0 * u, 1.55 * sin(u * PI * 0.62) - 0.05 * u, -0.02)
-
-
-const LYRE_LOW_X := 1.8
-
-
-## The lyre's low bar, from the shoulder out ([param u] 0..1), sagging a little.
-static func _lyre_low(u: float) -> Vector3:
-	return Vector3(LYRE_LOW_X * u, -0.18 * sin(u * PI) - 0.1 * u + 0.02, -0.02)
 
 
 # --- Outlines (authored along +Y from the root, laid along an angle by _lay) --------
