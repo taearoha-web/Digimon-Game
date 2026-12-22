@@ -1,13 +1,11 @@
 class_name HandWraps
 extends RefCounted
-## The Muay Thai fighter's knuckle dusters (สนับมือ): worn on both fists (HeroVisual holds
-## the same look in each hand). The weapon kind stays "wraps" inside the game (saved
-## items, looks, icons) though the art is a pair of knuckle dusters now: a metal knuckle
-## bar across the striking face with four finger rings behind it, a palm grip joined to
-## the ends of the bar, rising in grandeur by tier: plain iron and steel with a grip
-## bound in the tier's colour (Lv.1-30), studded steel (Lv.31-60), gold with set gems
-## (Lv.61-100), and for the top weapons (Lv.91-100, star 150+, set, divine) glowing inlays down the
-## bar, a crest of blades at its top end and a line of mantra script (ประเจียด) along it.
+## The Muay Thai fighter's fists (สนับมือ): worn on both hands (HeroVisual holds the same
+## look in each). The weapon kind stays "wraps" inside the game (saved items, looks,
+## icons). regalia/arms/wraps_arms.gd draws them: rope-bound hands with an iron knuckle
+## guard, up to golden gauntlets with claws and a mane of flame; this file knows the
+## looks, the hand's measures and how a fist is fitted. pieces() keeps the bare dusters
+## the Chatur fists are built over.
 ## Every look kind is handled here so the weapon reads the same whoever draws it:
 ##   wraps_<0-9>                the ten gear tiers (ItemData)
 ##   star_wraps_<50..200>       star gear (StarGearData)
@@ -15,7 +13,7 @@ extends RefCounted
 ##   sky_wraps_muaythai         the 350-star class set (Star350Gear, its sky tint)
 ##   divine_wraps_muaythai_200  the divine weapon (DivineGearData)
 ##   dragon_wraps_muaythai      the Dragon God weapon (DragonGearData), built by
-##                              DragonGearArt (jade-and-gold dusters from pieces, the
+##                              DragonGearArt (the same fists in jade and gold, the
 ##                              dragon rearing its head over the knuckles) in this layout
 ## Model convention: the grip (the hand slot, where a held handle would pass through the
 ## closed fingers) at the origin, as a RIGHT fist sits in the grip space every rig shares
@@ -27,21 +25,7 @@ extends RefCounted
 ## left fist and sizes it to each body's hand (fit).
 
 const KIND := "wraps"
-## [metal, accent (the grip binding, trims), gem / stud] of the ten tiers: iron, steel
-## and blued steel; studded steel (fire, onyx, ice); gold with gems (shadow, holy,
-## lightning, the god of boxing).
-const TIERS := [
-	[Color("7d8187"), Color("8a6a40"), Color("9a9ea4")],
-	[Color("a3abb4"), Color("c0392b"), Color("c9ced4")],
-	[Color("7f97b0"), Color("2b5ea8"), Color("cfdbe8")],
-	[Color("b8bfc7"), Color("d35400"), Color("f0c050")],
-	[Color("3b3b42"), Color("e74c3c"), Color("f0c050")],
-	[Color("d6eaf6"), Color("4aa8e8"), Color("8fe0ff")],
-	[Color("c9a44a"), Color("2a1f3a"), Color("9a5dff")],
-	[Color("f0c040"), Color("fff6dc"), Color("f4fbff")],
-	[Color("ffd84a"), Color("1e2a4a"), Color("8fd8ff")],
-	[Color("ffcf3a"), Color("a8300f"), Color("ff3a2a")],
-]
+const ARMS := preload("res://characters/regalia/arms/wraps_arms.gd")
 
 ## The hand's middle in the grip space (the fist's centre line), its half-height (across
 ## the knuckles, Y) and half-thickness (palm to back, Z) on the reference hand, and the
@@ -75,65 +59,11 @@ static var _ring: TorusMesh
 static var _bump: CylinderMesh
 static var _plate: BoxMesh
 static var _grip: CapsuleMesh
-static var _stud: CylinderMesh
 static var _gem: SphereMesh
-static var _blade: CylinderMesh
-static var _mats := {}
 
 
 static func is_look(look: String) -> bool:
 	return StarGearData.kind_from_look(look) == KIND
-
-
-## [metal, accent, gem, glow (0 none)] for a look.
-static func palette(look: String) -> Array:
-	if look.begins_with("star_"):
-		var stars := StarGearData.stars_from_look(look)
-		var p := StarGearData.palette(stars, "muaythai")
-		return [p.metal, p.cloth, p.gem, 0.6 + float(stars) / 200.0]
-	if look.begins_with("divine_"):
-		return [Color("ffd24a"), Color("fff8e8"), Color("ff7a1a"), 1.6]
-	if look.begins_with("set_"):
-		var s: Dictionary = SetGearData.PALETTES.get("muaythai", SetGearData.PALETTES.warrior)
-		return [s.metal, s.cloth, s.glow, 1.2]
-	if look.begins_with("sky_"):
-		var k := Star350Gear.palette("muaythai")
-		return [k.metal, k.cloth, k.glow, 1.3]
-	if look.begins_with("dragon_"):
-		return [DragonGearData.GOLD, DragonGearData.JADE_DEEP, DragonGearData.GLOW, 1.3]
-	# The ★500 set's (Star500Gear): celestial gold over pearl, in the class's fire.
-	if look.begins_with("heaven_"):
-		return [Star500Gear.GOLD, Star500Gear.PEARL, Color("ffb04a"), 1.5]
-	var tier := clampi(int(look.rsplit("_", true, 1)[-1]), 0, TIERS.size() - 1)
-	var row: Array = TIERS[tier]
-	return [row[0], row[1], row[2], 0.0 if tier < 8 else 0.8 + 0.4 * float(tier - 8)]
-
-
-## How grand a look is (0 plain .. 3 the top weapons): more pieces as it rises.
-static func grade(look: String) -> int:
-	if look.begins_with("divine_") or look.begins_with("dragon_") or look.begins_with("set_") or look.begins_with("heaven_") or look.begins_with("sky_"):
-		return 3
-	if look.begins_with("star_"):
-		return 2 if StarGearData.stars_from_look(look) < 150 else 3
-	var tier := int(look.rsplit("_", true, 1)[-1])
-	# The god of boxing's (Lv.91-100) already carries the top weapons' inlays and crest.
-	return 0 if tier < 3 else (1 if tier < 6 else (2 if tier < 9 else 3))
-
-
-static func _material(color: Color, glow := 0.0, metal := false) -> StandardMaterial3D:
-	var key := "%s|%.2f|%s" % [color.to_html(), glow, metal]
-	if not _mats.has(key):
-		var m := StandardMaterial3D.new()
-		m.albedo_color = color
-		m.roughness = 0.38 if metal else 0.8
-		m.metallic = 0.45 if metal else 0.0
-		m.metallic_specular = 0.7 if metal else 0.5
-		if glow > 0.0:
-			m.emission_enabled = true
-			m.emission = color
-			m.emission_energy_multiplier = glow
-		_mats[key] = m
-	return _mats[key]
 
 
 static func _meshes() -> void:
@@ -157,23 +87,11 @@ static func _meshes() -> void:
 	_grip.height = 0.15
 	_grip.radial_segments = 6
 	_grip.rings = 1
-	_stud = CylinderMesh.new()
-	_stud.top_radius = 0.0
-	_stud.bottom_radius = 0.009
-	_stud.height = 0.02
-	_stud.radial_segments = 4
-	_stud.rings = 0
 	_gem = SphereMesh.new()
 	_gem.radius = 0.5
 	_gem.height = 1.0
 	_gem.radial_segments = 6
 	_gem.rings = 3
-	_blade = CylinderMesh.new()
-	_blade.top_radius = 0.0
-	_blade.bottom_radius = 0.5
-	_blade.height = 1.0
-	_blade.radial_segments = 3
-	_blade.rings = 0
 
 
 ## A transform laying a mesh's own Y axis along [param axis] at [param at], scaled by
@@ -191,9 +109,8 @@ static func ring_y(k: int) -> float:
 
 
 ## Every piece of the dusters as [mesh, role, transform]; role is "metal", "accent",
-## "gem" or "glow" (lit). [param level] is grade's 0..3; [param studs] puts studs
-## (tiers 3-5) instead of set gems on the bar.
-static func pieces(level: int, studs: bool) -> Array:
+## "gem" or "glow".
+static func pieces() -> Array:
 	_meshes()
 	var out: Array = []
 	var top := ring_y(3) + RING_STEP * 0.5
@@ -216,30 +133,6 @@ static func pieces(level: int, studs: bool) -> Array:
 		out.append([_plate, "metal", _along((from + to) * 0.5, to - from, Vector3(0.016, from.distance_to(to) + 0.012, 0.03))])
 		# The grip's metal caps.
 		out.append([_gem, "metal", Transform3D(Basis.from_scale(Vector3.ONE * 0.026), Vector3(grip_at.x, y, grip_at.z))])
-	if level >= 1 and studs:
-		# Studded steel: a pyramid stud on every knuckle.
-		for k in 4:
-			out.append([_stud, "gem", _along(Vector3(KNUCKLES.x + 0.019, ring_y(k), KNUCKLES.z), Vector3.RIGHT, Vector3.ONE)])
-	if level >= 2 or (level >= 1 and not studs):
-		# Gold with set gems: a cut stone in an accent bezel on every knuckle.
-		for k in 4:
-			out.append([_ring, "accent", Transform3D(Basis(Vector3.BACK * 0.72, Vector3.RIGHT * 0.5, Vector3.UP * 0.72), Vector3(KNUCKLES.x + 0.01, ring_y(k), KNUCKLES.z))])
-			out.append([_gem, "gem", Transform3D(Basis.from_scale(Vector3(0.012, 0.019, 0.019)), Vector3(KNUCKLES.x + 0.011, ring_y(k), KNUCKLES.z))])
-	if level >= 3:
-		# Glowing inlays down the bar between the stones and on the frame's ends.
-		for k in 3:
-			var y := (ring_y(k) + ring_y(k + 1)) * 0.5
-			out.append([_gem, "glow", Transform3D(Basis.from_scale(Vector3(0.008, 0.012, 0.036)), Vector3(KNUCKLES.x + 0.004, y, KNUCKLES.z))])
-		# A crest of three blades over the bar's top end, swept toward the punch.
-		for i in 3:
-			var at := Vector3(KNUCKLES.x - 0.012 * i, top + 0.006, KNUCKLES.z + 0.012 * (i - 1))
-			out.append([_blade, "metal", _along(at + Vector3(0.008, 0.012, 0), Vector3(0.7, 1.0, 0.1 * (i - 1)), Vector3(0.014, 0.034 - 0.006 * i, 0.007))])
-		# The mantra script (ประเจียด): a line of glyph strokes of light along the top of
-		# the bar (toward the back of the hand).
-		for i in 9:
-			var y := bottom + 0.012 + (top - bottom - 0.024) * float(i) / 8.0
-			var tilt := Basis.from_euler(Vector3(0, 0, 0.55 if i % 2 == 0 else -0.35))
-			out.append([_plate, "glow", Transform3D(tilt * Basis.from_scale(Vector3(0.0045, 0.012, 0.004)), Vector3(KNUCKLES.x - 0.001, y, KNUCKLES.z + 0.026))])
 	return out
 
 
@@ -260,42 +153,20 @@ static func fit(root: Node3D, hand: Vector3, left: bool, kaykit := false) -> voi
 	root.transform = Transform3D(Basis.from_scale(Vector3.ONE * k * flip), at * flip)
 
 
-## Each look's dusters baked into ONE mesh (a surface per material), cached: a fist is
-## then a single MeshInstance3D, so a crowd of fighters stays inside the phone's node
-## budget (phone_budget_test).
-static var _baked := {}
-
-
-static func _bake(look: String) -> ArrayMesh:
-	if _baked.has(look):
-		return _baked[look]
-	var colors := palette(look)
-	var level := grade(look)
-	var glow := float(colors[3])
-	var tier := int(look.rsplit("_", true, 1)[-1]) if look.begins_with(KIND + "_") else -1
-	var roles := {
-		"metal": _material(colors[0], glow * 0.15, true),
-		"accent": _material(colors[1], glow * 0.3, level >= 2),
-		"gem": _material(colors[2], maxf(glow, 0.35 if level >= 2 else 0.0), level == 1),
-		"glow": _material(colors[2], maxf(glow, 1.2)),
-	}
-	# One surface per material: pieces sharing a material share a surface.
-	var tools := {}
-	var order: Array = []
-	for part in pieces(level, tier >= 3 and tier <= 5):
-		var mat: Material = roles[part[1]]
-		if not tools.has(mat):
-			var st := SurfaceTool.new()
-			st.begin(Mesh.PRIMITIVE_TRIANGLES)
-			tools[mat] = st
-			order.append(mat)
-		MeshArrays.append(tools[mat] as SurfaceTool, part[0], part[2])
-	var mesh := ArrayMesh.new()
-	for mat in order:
-		(tools[mat] as SurfaceTool).commit(mesh)
-		mesh.surface_set_material(mesh.get_surface_count() - 1, mat)
-	_baked[look] = mesh
-	return mesh
+## The rank (Regalia) and the palette a look is drawn in (wraps_arms.gd).
+static func _spec(look: String) -> Array:
+	if look.begins_with("star_"):
+		var stars := StarGearData.stars_from_look(look)
+		return [Regalia.STAR + StarGearData.index(stars), StarGearData.palette(stars, "muaythai")]
+	if look.begins_with("divine_"):
+		return [Regalia.DIVINE, {"metal": Color("ffd24a"), "cloth": Color("fff8e8"), "gem": Color("ff7a1a")}]
+	if look.begins_with("set_") or look.begins_with("sky_"):
+		var sky := look.begins_with("sky_")
+		return [Regalia.SKY if sky else Regalia.SET, SetGearArt._palette("muaythai", sky)]
+	if look.begins_with("heaven_"):
+		return [Regalia.HEAVEN, Star500GearArt.palette("muaythai")]
+	var tier := clampi(int(look.rsplit("_", true, 1)[-1]), 0, 9)
+	return [Regalia.PLAIN + tier, Regalia.plain_palette(tier)]
 
 
 ## The dusters of [param look]: a root (named after the look) holding one model node
@@ -309,9 +180,13 @@ static func build(look: String) -> Node3D:
 		return ChaturGearArt.build(look)
 	var root := Node3D.new()
 	root.name = look
-	var model := MeshInstance3D.new()
-	model.name = "Knuckles"
-	model.mesh = _bake(look)
-	model.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	root.add_child(model)
+	# Baked into ONE cached mesh (metal and cloth, and light), so a crowd of fighters stays
+	# inside the phone's node budget (phone_budget_test).
+	var key := "arms_" + look
+	if not StarGearArt._cache.has(key):
+		var spec := _spec(look)
+		var b := StarGearArt._builder()
+		ARMS.draw(b, spec[1], spec[0])
+		StarGearArt._store(key, b)
+	StarGearArt._attach(root, key)
 	return root

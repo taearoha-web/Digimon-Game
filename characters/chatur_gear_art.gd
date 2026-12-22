@@ -537,7 +537,7 @@ static func _book(b: Dictionary, p: Dictionary) -> void:
 
 static func _wraps(b: Dictionary, p: Dictionary) -> void:
 	var roles := {"metal": p.metal, "accent": p.main, "gem": p.hot, "glow": p.glow}
-	for part in HandWraps.pieces(0, false):
+	for part in HandWraps.pieces():
 		DragonGearArt._put(b, part[0], roles[part[1]], part[2], part[1] in ["gem", "glow"])
 	var k := 2.1
 	var c := HandWraps.HAND_CENTRE
