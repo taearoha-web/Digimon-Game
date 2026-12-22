@@ -134,7 +134,7 @@ static func build_icon_node(look: String) -> Node3D:
 		if not _cache.has(boot_key):
 			var b := _builder()
 			var p := StarGearData.palette(stars, cls)
-			if cls == "parasol": ParasolGearArt.boots(b, p, StarGearData.index(stars))
+			if cls == "parasol" and not Regalia.wears(cls): ParasolGearArt.boots(b, p, StarGearData.index(stars))
 			elif Regalia.wears(cls): Regalia.draw(b, cls, "boots", p, Regalia.STAR + StarGearData.index(stars))
 			else: _boots(b, p, StarGearData.index(stars), cls)
 			_part(b, MeshKit.box(), p.cloth, Vector3(0, -0.07, 0), Vector3(0.105, 0.16, 0.11))

@@ -32,8 +32,12 @@ func _ready() -> void:
 	var h := HeroVisual.new(); vp.add_child(h)
 	h.setup(StringName(cls), "", false, {"armor": gear.armor, "helm": gear.helm, "boots": gear.boots}, FaceKit.default_look())
 	await get_tree().create_timer(0.8).timeout
-	var height := _bounds(h).end.y
+	# Tall crowns and halos must not lift the frames off the armour and the boots.
+	var bones := h.find_children("*", "Skeleton3D", true, false)[0] as Skeleton3D
+	var head := (bones.global_transform * bones.get_bone_global_pose(bones.find_bone("Head"))).origin.y
+	var top := _bounds(h).end.y
 	for f in FRAMES:
+		var height := minf(top, head * (1.95 if f[0] == "helm" else 1.42))
 		cam.size = f[2] * height
 		cam.position = Vector3(0, f[1] * height, 6)
 		await RenderingServer.frame_post_draw
