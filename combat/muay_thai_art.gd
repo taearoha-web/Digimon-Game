@@ -13,7 +13,9 @@ extends NaturalArt
 ##   kicks       shockwave cones, rolling shock rings, a seal stamped into the earth
 ##   spins       crescent sweeps, a wall of fire, กนก flame tongues, a fire dragon
 ##   rituals     ไหว้ครู: a seal, rising script, a lotus, the มงคล headband descending
-##   guard       a dome of hex and กนก-petal facets, iron for ประเจียดเหล็ก
+##   guard       a garuda spread over the fighter; the iron yaksha for ประเจียดเหล็ก
+##   figures     (combat/skill_art/_emblems.gd) one great outlined sign per early skill:
+##               tiger, Hanuman, Erawan, gong, กนก fans, the wai and พระรามแผลงศร
 ##   ultimates   หมัดพันวง: the rings bind a giant fist; ราชันมวยไทย: every ring and a
 ##               gold-and-jade dragon fall from the sky, the king's fist crashes down
 ## Painted, not additive: MuayPaint (shaders/muay_paint.gdshader) keeps the class's gold,
@@ -30,6 +32,9 @@ extends NaturalArt
 const PAINT := preload("res://shaders/muay_paint.gdshader")
 const KINDS := "shock fist_hero burst sun zap kanok streak star4 punch_ring crack prajiad ribbon yant script glyph cone fire_wall sweep dragon lotus dome headband band halo cut wave sole elbow knee slabs puffs"
 const LORD_KINDS := ["pillar"]
+## The great painted figures (one mesh, one draw each, their own flat colours).
+const Emblems := preload("res://combat/skill_art/_emblems.gd")
+const EMBLEM_KINDS := ["khru", "archer", "garuda", "yaksha", "hanuman", "tiger", "erawan", "fan", "fan_gold", "gong"]
 const CASTER_KINDS := ["smoke", "dust", "crater", "scorch", "ray"]
 ## [primary, accent, shade]. Ink pieces run shade (outline) -> primary (body) -> accent
 ## (highlight); light pieces primary -> accent. Rich and saturated: no white.
@@ -487,6 +492,18 @@ func _limb_blow(kind: String, from: Vector3, to: Vector3, start: float, snap: fl
 	layer("streak", true, EMBER, from, Vector3(size * 1.5, size * 1.1, 1.0), Vector3.ZERO, start, snap + hold * 0.45, {"initial": 0.5, "grow": 10.0, "travel": to - from, "snap": snap, "point": dir, "fade_in": 0.02, "decay": 0.35, "opacity": 0.85, "tier": TIER_MID})
 
 
+## The skill's great figure ([member EMBLEM_KINDS]), facing the camera: it swells up at
+## [param at] and stays for the beat.
+func _figure(kind: String, at: Vector3, size: float, start: float, seconds: float, o := {}) -> void:
+	layer(kind, false, GOLD, at, Vector3.ONE * size, Vector3(0, 0, float(o.get("tilt", 0.0))), start, seconds, {"shader": Emblems.SOLID, "params": Emblems.LOOK, "billboard": true, "initial": 0.35, "grow": 9.0, "overshoot": true, "fade_in": 0.03, "decay": 0.8}.merged(o, true))
+
+
+## Where a guardian spirit rises: over the fighter's head, behind him from the camera, so it
+## covers neither him nor the foe.
+func _over(height: float) -> Vector3:
+	return _away * 0.9 + Vector3.UP * height
+
+
 ## The blow lands: a กนก burst facing the camera, a punch ring, a second ring.
 func _impact(c: Array, at: Vector3, size: float, start: float, rings := 2) -> void:
 	at += near(0.45)
@@ -594,11 +611,13 @@ func _compose(id: String, skill: Dictionary, reach: float, r: float, d: float) -
 			# One-two: a jab and a cross snap in from the hands, a กนก burst on each.
 			_fist_blow(FIST, HAND + Vector3(-0.3, 0.15, 0), th + Vector3(0.6, 0.35, 0) + near(0.8), d, 0.06, 0.8, 0.24)
 			_fist_blow(FIST, HAND + Vector3(0.15, 0.1, 0), th + Vector3(-0.1, -0.15, 0) + near(0.95), d + 0.09, 0.06, 0.88, 0.28, TIER_MID)
-			_impact(c, th + Vector3(0, 0.15, -0.25), 0.75, d + 0.05, 2)
+			_figure("fan", target + Vector3(0, 0.55, 0) + _away * 0.8, 1.2, d + 0.02, 0.5)
+			_impact(c, th + Vector3(0, 0.15, -0.25), 0.75, d + 0.05, 1)
 			_sparks(c, th - Vector3(0, 0, 0.3), 3, d + 0.05)
 		"flame_hook":
 			# A burning hook: the fist swings in on a crescent of fire, fire takes the foe.
 			_fist_blow(FIST, th + Vector3(2.1, 0.35, 0) + near(1.0), th + Vector3(0.72, 0.2, 0) + near(1.35), d - 0.02, 0.08, 1.05, 0.42)
+			_figure("tiger", _over(3.15), 0.95, d - 0.04, 0.72)
 			layer("cut", false, EMBER, th - Vector3(0, 0.05, 0.4), Vector3.ONE * 1.0, Vector3(0, -PI * 0.5, 0), d - 0.02, 0.3, {"initial": 0.5, "grow": 6.0, "spin": 11.0, "decay": 0.5, "opacity": 0.97})
 			_impact(EMBER, th + Vector3(0, 0.1, -0.25), 0.95, i, 2)
 			_flames(target, 0.6, 3, i, 0.9)
@@ -627,14 +646,16 @@ func _compose(id: String, skill: Dictionary, reach: float, r: float, d: float) -
 			# The spinning back elbow: a gold crescent whirls round the fighter, a burst on the foe.
 			_limb_blow("elbow", th + Vector3(2.0, 0.5, 0) + near(0.9), th + Vector3(0.7, 0.2, 0) + near(1.35), d - 0.03, 0.07, 0.95, 0.42)
 			layer("cut", false, c, Vector3(0, 1.0, 0), Vector3.ONE * 1.5, Vector3.ZERO, d - 0.04, 0.34, {"initial": 0.5, "grow": 6.0, "spin": 12.0, "decay": 0.5, "opacity": 0.97})
-			_impact(c, th - Vector3(0, -0.1, 0.3), 0.85, i, 2)
+			_figure("fan_gold", th + Vector3(0.35, 0.1, 0) + _away * 0.8, 1.15, d - 0.02, 0.5, {"tilt": 1.25})
+			_impact(c, th - Vector3(0, -0.1, 0.3), 0.85, i, 1)
 			_stun_stars(target + Vector3.UP * 1.0, i, float(fx.get("stun", 1.0)), 3)
 			_sparks(c, th - Vector3(0, 0, 0.3), 3, i)
 		"flying_knee":
 			# The leap: a cloth-red trail arcs up to the foe, a burst at knee height, dust below.
 			layer("ribbon", false, CLOTH, th - Vector3(0, 0.1, 0.3), Vector3(maxf(reach - 0.4, 1.0), 1.2, 1.0), Vector3.ZERO, d - 0.04, 0.45, {"initial": 0.3, "grow": 6.0, "point": Vector3(0, 0.35, 1), "decay": 0.5, "opacity": 0.9})
 			_limb_blow("knee", HAND + Vector3(0, -0.3, 0), th + Vector3(0.6, -0.05, 0) + near(1.35), d - 0.04, 0.08, 1.05, 0.42)
-			_impact(EMBER, th - Vector3(0, -0.1, 0.3), 1.15, i, 2)
+			_figure("hanuman", _over(3.15), 0.95, d - 0.04, 0.75)
+			_impact(EMBER, th - Vector3(0, -0.1, 0.3), 1.0, i, 1)
 			_stun_stars(target + Vector3.UP * 1.0, i, float(fx.get("stun", 1.0)), 3)
 			layer("puffs", false, DUST, target + Vector3.UP * 0.02, Vector3.ONE * 1.1, Vector3.ZERO, i, 0.7, {"face_camera": true, "initial": 0.4, "grow": 4.0, "decay": 0.55, "opacity": 0.95, "tier": TIER_MID})
 			_ground(EMBER, target, 1.5, i, false)
@@ -657,15 +678,19 @@ func _compose(id: String, skill: Dictionary, reach: float, r: float, d: float) -
 		"ring_throw":
 			# A ring of red cloth leaves the arm trailing its ribbon; a glyph pops on the foe.
 			var fly := 0.32
-			_ring_flight(c, HAND, th, d, fly, 0.8, false)
+			_ring_flight(c, HAND, th, d, fly, 0.95, false)
 			_impact(c, th, 0.95, d + fly, 1)
+			# The ring closes round the foe, as wide as he is tall.
+			layer("prajiad", false, CLOTH, target + Vector3.UP * 1.5, Vector3.ONE * 1.5, Vector3(0.2, 0, 0.12), d + fly - 0.02, 0.6, {"initial": 0.5, "grow": 9.0, "overshoot": true, "travel": Vector3.DOWN * 0.8, "snap": 0.18, "spin": 7.0, "decay": 0.75})
 			layer("glyph", true, c, th + Vector3.UP * 0.3, Vector3.ONE * 0.5, Vector3.ZERO, d + fly, 0.6, {"initial": 0.2, "overshoot": true, "travel": Vector3(0, 0.7, 0), "face_camera": true, "decay": 0.6})
 			layer("halo", true, c, target + Vector3.UP * 0.03, Vector3.ONE * 1.0, Vector3.ZERO, d + fly, 0.5, {"initial": 0.3, "grow": 5.0, "decay": 0.5, "opacity": 0.6, "tier": TIER_MID})
 		"twin_rings":
 			# Two burning rings with ribbons, out and back; glyphs burst and fire takes the foe.
 			var fly := 0.3
 			for s: float in [-1.0, 1.0]:
-				_ring_flight(EMBER, HAND + Vector3(s * 0.3, 0.1 * s, 0), th + Vector3(s * 0.35, 0.1, -0.2), d + (0.0 if s < 0.0 else 0.06), fly, 0.75, true, TIER_CORE)
+				_ring_flight(EMBER, HAND + Vector3(s * 0.3, 0.1 * s, 0), th + Vector3(s * 0.35, 0.1, -0.2), d + (0.0 if s < 0.0 else 0.06), fly, 0.95, true, TIER_CORE)
+			for k in 2:
+				layer("prajiad", false, CLOTH, target + Vector3.UP * (1.7 - 0.5 * float(k)), Vector3.ONE * (1.35 + 0.35 * float(k)), Vector3(0.2, 0, 0.14 - 0.28 * float(k)), d + fly - 0.02 + 0.05 * float(k), 0.65, {"initial": 0.5, "grow": 9.0, "overshoot": true, "travel": Vector3.DOWN * 0.6, "snap": 0.18, "spin": 7.0 - 14.0 * float(k), "decay": 0.75, "tier": TIER_CORE if k == 0 else TIER_MID})
 			_impact(EMBER, th - Vector3(0, 0, 0.2), 0.9, d + fly, 2)
 			_glyph_burst(SUN, th, 3, d + fly)
 			_flames(target, 0.7, 3, d + fly, 0.9)
@@ -685,14 +710,16 @@ func _compose(id: String, skill: Dictionary, reach: float, r: float, d: float) -
 		"push_kick":
 			# The teep: a cone of force from the foot, a burst and a puff of dust on the foe.
 			# The bare sole stamps flat on the foe, toes up: the one shape nobody misreads.
-			layer("sole", false, SKIN, HAND + near(0.6), Vector3.ONE * 0.8, Vector3(0, 0, 0.12), d - 0.03, 0.46, {"initial": 0.6, "grow": 14.0, "travel": target + Vector3(0, 1.05, 0) + near(0.95) - HAND - near(0.6), "snap": 0.07, "pop": 0.35, "billboard": true, "fade_in": 0.02, "decay": 0.72, "ramps": LIMB_RAMPS})
+			layer("sole", false, SKIN, HAND + near(0.6), Vector3.ONE * 0.9, Vector3(0, 0, 0.12), d - 0.03, 0.46, {"initial": 0.6, "grow": 14.0, "travel": target + Vector3(0, 1.05, 0) + near(0.95) - HAND - near(0.6), "snap": 0.07, "pop": 0.35, "billboard": true, "fade_in": 0.02, "decay": 0.72, "ramps": LIMB_RAMPS})
+			_figure("gong", target + Vector3(0, 1.3, 0) + _away * 0.9, 1.15, d - 0.03, 0.65)
 			layer("cone", true, c, Vector3(0, 0.75, 0.45), Vector3(0.7, 0.7, maxf(reach - 0.5, 1.0)), Vector3.ZERO, d - 0.03, 0.32, {"initial": 0.1, "grow": 6.0, "decay": 0.45, "opacity": 0.7})
-			_impact(c, target + Vector3(0, 1.0, 0), 1.05, i, 2)
+			_impact(c, target + Vector3(0, 1.0, 0), 0.8, i, 1)
 			layer("puffs", false, DUST, target + Vector3.UP * 0.02, Vector3.ONE * 1.0, Vector3.ZERO, i, 0.7, {"face_camera": true, "initial": 0.4, "grow": 4.0, "decay": 0.55, "opacity": 0.95})
 			layer("wave", false, c, target + Vector3.UP * 0.05, Vector3.ONE * 1.3, Vector3.ZERO, i, 0.45, {"initial": 0.2, "grow": 5.0, "decay": 0.5, "tier": TIER_MID})
 		"body_throw":
 			# The throw: a burning arc over to the foe, a crash into a crater, a burst and dust.
 			layer("cut", false, EMBER, Vector3(0, 0.2, reach * 0.5), Vector3.ONE * reach * 0.55, Vector3(0, 0, PI * 0.5), d - 0.04, 0.4, {"initial": 0.5, "grow": 5.0, "decay": 0.5, "opacity": 0.97})
+			_figure("erawan", _over(3.2), 0.95, d - 0.04, 0.8)
 			layer("burst", false, EMBER, target + Vector3.UP * 0.75 + near(0.7), Vector3.ONE * 1.3, Vector3.ZERO, i + 0.05, 0.4, {"initial": 0.3, "grow": 9.0, "roll": 1.0, "billboard": true, "decay": 0.5})
 			layer("slabs", false, EARTH, target - Vector3.UP * 0.5, Vector3.ONE * 1.55, Vector3(0, 0.4, 0), i + 0.03, 0.95, {"initial": 0.5, "grow": 12.0, "overshoot": true, "travel": Vector3.UP * 0.5, "snap": 0.07, "decay": 0.72})
 			layer("crater", true, EMBER, target + Vector3.UP * 0.05, Vector3.ONE * 1.4, Vector3(0, randf() * TAU, 0), i + 0.05, 1.0, {"initial": 0.3, "grow": 8.0, "decay": 0.6})
@@ -751,18 +778,16 @@ func _compose(id: String, skill: Dictionary, reach: float, r: float, d: float) -
 		"sacred_mongkhon":
 			_ritual(SUN, d, 2)
 		"ring_guard":
-			# The rings close into a shield: a dome of facets, a seal, two rings orbiting.
-			layer("dome", true, GOLD, Vector3.ZERO, Vector3(1.7, 1.9, 1.7), Vector3.ZERO, d, 1.2, {"initial": 0.3, "grow": 4.0, "overshoot": true, "spin": 0.5, "decay": 0.75, "opacity": 0.7})
+			# The rings' guardian: a garuda spreads its wings over the fighter, a seal turns under
+			# him, two rings orbit.
+			_figure("garuda", _over(3.3), 1.05, d, 1.2)
 			layer("yant", false, _lace(CLOTH), Vector3.UP * 0.035, Vector3.ONE * 1.6, Vector3.ZERO, d, 1.2, {"initial": 0.3, "grow": 4.0, "spin": -0.6, "decay": 0.75, "opacity": 0.9})
 			_orbit_rings(CLOTH, Vector3.ZERO, 2, 2.0, 0.9, d, 1.1, 0.58, 4.0)
 			layer("halo", true, GOLD, Vector3.UP * 0.03, Vector3.ONE * 1.4, Vector3.ZERO, d, 0.8, {"initial": 0.4, "grow": 4.0, "decay": 0.6, "opacity": 0.5, "tier": TIER_MID})
 		"iron_prajiad":
-			# Iron: an iron dome with gold facets, a metal sheen sweeping up it twice, iron
-			# rings orbiting, glints on the steel, the jade light of the heal rising.
-			layer("dome", false, IRON, Vector3.ZERO, Vector3(1.8, 2.0, 1.8), Vector3.ZERO, d, 1.3, {"initial": 0.3, "grow": 4.0, "overshoot": true, "spin": 0.3, "decay": 0.75, "opacity": 0.8})
-			layer("dome", true, GOLD, Vector3.ZERO, Vector3(1.83, 2.03, 1.83), Vector3.ZERO, d, 1.3, {"initial": 0.3, "grow": 4.0, "overshoot": true, "spin": 0.3, "decay": 0.75, "opacity": 0.55})
-			for k in 2:
-				layer("band", true, [Color("9fb0c4"), Color("ffe9b0"), IRON[2]], Vector3.UP * 0.05, Vector3(1.78 - 0.35 * float(k), 0.3, 1.78 - 0.35 * float(k)), Vector3.ZERO, d + 0.15 + 0.3 * float(k), 0.5, {"initial": 1.0, "travel": Vector3(0, 1.25, 0), "accelerate": false, "decay": 0.6, "opacity": 0.5, "tier": TIER_CORE if k == 0 else TIER_MID})
+			# Iron: the yaksha who keeps the temple gate glares over the fighter, iron rings
+			# orbit, glints on the steel, the jade light of the heal rising.
+			_figure("yaksha", _over(3.3), 1.12, d, 1.3)
 			_orbit_rings(IRON, Vector3.ZERO, 4, 2.2, 0.9, d, 1.2, 0.58, 3.2)
 			layer("yant", false, _lace(CLOTH), Vector3.UP * 0.035, Vector3.ONE * 1.8, Vector3.ZERO, d, 1.2, {"initial": 0.3, "grow": 4.0, "spin": -0.6, "decay": 0.75, "opacity": 0.9, "tier": TIER_MID})
 			for k in count(3):
@@ -809,19 +834,21 @@ func _compose(id: String, skill: Dictionary, reach: float, r: float, d: float) -
 
 
 ## The rituals (ไหว้ครู, รำมวยบูชาครู, มงคลศักดิ์สิทธิ์), growing with [param tier]: the
-## มงคล headband descends onto the fighter's head over a ยันต์ seal and a lotus, mantra
-## script rising; at the top stage a second seal turns, glyphs orbit, a sun crowns it.
+## rite's great figure rises over the fighter, the มงคล headband settles on his head over a
+## ยันต์ seal, then a lotus and rings; at the top stage a second seal and a sun.
 func _ritual(c: Array, d: float, tier: int) -> void:
 	var big := 1.0 + 0.3 * float(tier)
-	layer("headband", false, CLOTH, Vector3(0, 2.6 + 0.4 * float(tier), 0), Vector3.ONE * (0.4 + 0.1 * float(tier)), Vector3.ZERO, d, 1.2, {"initial": 0.3, "grow": 3.0, "overshoot": true, "travel": Vector3(0, -(1.2 + 0.4 * float(tier)), 0), "spin": 2.0, "decay": 0.78})
+	# The figure of the rite: the pupil's wai, พระรามแผลงศร drawn in รำมวย, the pupil
+	# enthroned against the sun.
+	if tier >= 2:
+		layer("sun", false, SUN, _away * 1.3 + Vector3.UP * 3.35, Vector3.ONE * 1.65, Vector3.ZERO, d, 1.35, {"initial": 0.3, "grow": 3.0, "overshoot": true, "roll": 0.5, "billboard": true, "decay": 0.75})
+	_figure("archer" if tier == 1 else "khru", _over([3.0, 3.05, 3.15][tier]), [1.0, 1.05, 1.08][tier], d, 1.3, {"grow": 5.0})
+	layer("headband", false, CLOTH, Vector3(0, 2.4, 0), Vector3.ONE * 0.4, Vector3.ZERO, d, 0.9, {"initial": 0.5, "grow": 3.0, "overshoot": true, "travel": Vector3(0, -1.0, 0), "spin": 2.0, "decay": 0.78, "tier": TIER_MID})
 	layer("yant", false, _lace(CLOTH), Vector3.UP * 0.035, Vector3.ONE * 1.5 * big, Vector3.ZERO, d, 1.5, {"initial": 0.3, "grow": 3.0, "spin": 0.6, "decay": 0.8, "opacity": 0.92})
-	layer("script", true, c, Vector3(0, 0.1, 0), Vector3(0.95, 1.0, 0.95) * big, Vector3.ZERO, d, 1.3, {"initial": 0.5, "grow": 3.0, "spin": 1.4, "travel": Vector3(0, 1.4, 0), "decay": 0.7, "opacity": 0.65})
 	if tier >= 1:
 		layer("lotus", false, LOTUS, Vector3.UP * 0.05, Vector3.ONE * (0.95 + 0.3 * float(tier)), Vector3.ZERO, d, 1.3, {"initial": 0.2, "grow": 3.0, "overshoot": true, "spin": 0.5, "decay": 0.75, "opacity": 0.92})
-		_glyphs(c, Vector3.ZERO, 3 + 2 * tier, 1.15 + 0.2 * float(tier), 2.4, d + 0.1, 1.2)
-		_orbit_rings(CLOTH, Vector3.ZERO, 2, 1.0, 0.8, d, 1.2, 0.3, 3.4)
+		_orbit_rings(CLOTH, Vector3.ZERO, 2, 1.35, 0.8, d, 1.2, 0.5, 3.4)
 	if tier >= 2:
-		layer("sun", false, SUN, _away * 0.9 + Vector3.UP * 3.9, Vector3.ONE * 1.05, Vector3.ZERO, d, 1.3, {"initial": 0.3, "grow": 3.0, "overshoot": true, "roll": 0.5, "billboard": true, "decay": 0.75, "opacity": 0.92})
 		layer("yant", false, _lace(EMBER), Vector3.UP * 0.045, Vector3.ONE * 3.0, Vector3.ZERO, d + 0.05, 1.3, {"initial": 0.3, "grow": 3.0, "spin": -0.5, "decay": 0.8, "opacity": 0.75, "tier": TIER_MID})
 		for k in count(3):
 			var a := float(k) * 2.09 + 0.4
@@ -840,6 +867,8 @@ func _ritual(c: Array, d: float, tier: int) -> void:
 static func warm_geometry() -> void:
 	for kind in KINDS.split(" "):
 		mesh(String(kind))
+	for kind: String in EMBLEM_KINDS:
+		mesh(kind)
 
 
 ## Draws the paint and the spark light once, invisibly, so the first cast does not stall
@@ -857,6 +886,8 @@ static func warm_up(parent: Node3D, at: Vector3) -> void:
 static func mesh(kind: String) -> ArrayMesh:
 	if kind in CASTER_KINDS:
 		return CasterArt.mesh(kind)
+	if kind in EMBLEM_KINDS:
+		return Emblems.get_mesh(kind)
 	if kind in LORD_KINDS:
 		return LordSkillArt.mesh(kind)
 	if _meshes.has(kind):
@@ -914,6 +945,7 @@ static func release_mesh_cache() -> void:
 	_pool.clear()
 	RamakienArt.release_figures()
 	HanumanSculpt.release()
+	Emblems.release()
 
 
 static func _c(heat: float, mask := 1.0) -> Color:

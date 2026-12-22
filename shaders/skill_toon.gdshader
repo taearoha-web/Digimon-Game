@@ -55,9 +55,10 @@ vec4 toon_face(int m, vec2 uv, float al, float h, float r, float a, float k, flo
 		float lines = smoothstep(0.25, 0.6, al);
 		float hem = smoothstep(0.9, 0.925, r) * disc;
 		// Night-dark under every palette, so gold lines read as gold and not as mud.
-		vec3 base = mix(vec3(0.085, 0.075, 0.19), mix(edge, mid, 0.35), 0.22 + 0.3 * smoothstep(0.25, 0.95, r));
+		vec3 night = mix(vec3(0.075, 0.075, 0.2), vec3(0.24, 0.035, 0.09), step(edge.b, edge.r));
+		vec3 base = mix(night, mix(edge, mid, 0.35), 0.16 + 0.24 * smoothstep(0.25, 0.95, r));
 		// A seal that stands in the air (it writes itself faster) lets the fight show through.
-		float solid = m == 17 && (q2 > 4.5 || q2 < 0.5) ? 0.3 : 0.64;
+		float solid = m == 17 && (q2 > 4.5 || q2 < 0.5) ? 0.2 : 0.74;
 		vec3 c = mix(base, mix(mid, core, smoothstep(0.35, 0.75, h)), lines);
 		c = mix(c, mix(mid, core, 0.55), hem * step(0.2, al + 0.25));
 		float seen = m == 17 ? smoothstep(0.0, 0.08, k) : 1.0;

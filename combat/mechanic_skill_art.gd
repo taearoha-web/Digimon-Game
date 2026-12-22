@@ -4,6 +4,7 @@ extends RefCounted
 const K := preload("res://combat/god_art/_kit_ranged.gd")
 const Fx := preload("res://combat/mechanic_art/mech_fx.gd")
 const Meshes := preload("res://combat/mechanic_art/mech_meshes.gd")
+const Emblems := preload("res://combat/skill_art/_emblems.gd")
 
 const SPARK := {"c_core": Color("fff6d0"), "c_mid": Color("ffc23a"), "c_edge": Color("a0501a")}
 const FIRE := {"c_core": Color("fff0b0"), "c_mid": Color("ff7a1a"), "c_edge": Color("8a1a0a")}
@@ -152,6 +153,27 @@ static func _hammer(root: K, at: Vector3, size: float, look: Dictionary, yaw: fl
 		{"rot_curve": swing, "fin": 0.04, "fout": 0.15}.merged(o, true))
 
 
+## The skill's great sign (combat/skill_art/_emblems.gd) facing the camera.
+static func _sign(root: K, kind: String, at: Vector3, size: float, start: float, seconds: float, o := {}) -> void:
+	root.add(Emblems.get_mesh(kind), K.SOLID, Emblems.LOOK, at, Vector3.ONE * size, Vector3.ZERO, start, seconds,
+		{"grow": 0.14, "from": 0.35, "fin": 0.03, "fout": 0.22, "yaw_cam": true}.merged(o, true))
+
+
+## A great outlined sledge comes down across the picture onto the shoulder of the foe at the
+## root's origin: from the caster's side, so its body and its bar stay in sight. Its head
+## paints a crescent behind it.
+static func _sledge(root: K, kind: String, size: float, seconds := 0.6) -> void:
+	var cam := root.toward_camera()
+	var right := (-cam).cross(Vector3.UP)
+	var turn := PI / 4.0
+	var head := Vector2(-0.35, 1.25) - Vector2(cos(turn), -sin(turn)) * 0.86 * size
+	var grip := head - Vector2(sin(turn), cos(turn)) * 2.13 * size
+	var at := right * grip.x + Vector3.UP * grip.y + cam * 0.8
+	var swing := {"grow": 0.05, "from": 0.8, "rot_axis": Vector3.BACK, "rot_curve": [0.0, 0.75, 0.06, -turn - 0.12, 0.12, -turn + 0.1, 0.2, -turn, seconds, -turn], "fin": 0.01, "fout": 0.16}
+	_sign(root, kind + "_wake", at - cam * 0.05, size, 0.0, 0.34, swing)
+	_sign(root, kind, at, size, 0.0, seconds, swing)
+
+
 static func _light(root: K, at: Vector3, color: Color, energy: float, reach: float, start: float, seconds := 0.5) -> void:
 	if not root or not VfxBudget.can_light():
 		return
@@ -271,9 +293,7 @@ static func art_spark_hammer(parent: Node3D, skill: Dictionary, center: Vector3,
 	if not root:
 		return
 	var fwd := _forward(origin, center)
-	var grip := -fwd * 2.35 + Vector3.UP * 0.35 + root.toward_camera() * 0.45
-	_hammer(root, grip, 0.9, BRASS_LOOK, atan2(fwd.x, fwd.z), [0.0, -0.6, 0.07, 1.4, 0.5, 1.4], 0.0, 0.62, {"fout": 0.18})
-	_swoosh(root, grip, 2.5, BRASS, fwd, 0.0, 0.3, 1.1)
+	_sledge(root, "sledge", 1.0)
 	var fx := _fx(root)
 	fx.flash(Vector3.UP * 0.9, 1.4, SPARK, 0.04, 0.26)
 	fx.sparks(Vector3.UP * 0.8, 14, SPARK, 0.04, 8.0, 0.5, 0.16, Vector3.UP + fwd * 0.4, 0.9)
@@ -303,9 +323,7 @@ static func art_thunder_hammer(parent: Node3D, skill: Dictionary, center: Vector
 	if not root:
 		return
 	var fwd := _forward(origin, center)
-	var grip := -fwd * 2.65 + Vector3.UP * 0.35 + root.toward_camera() * 0.45
-	_hammer(root, grip, 1.02, ELEC_LOOK, atan2(fwd.x, fwd.z), [0.0, -0.6, 0.07, 1.4, 0.5, 1.4], 0.0, 0.62, {"fout": 0.18})
-	_swoosh(root, grip, 2.85, ELEC_DEEP, fwd, 0.0, 0.3, 1.1)
+	_sledge(root, "sledge_volt", 1.2)
 	root.add(K.mesh("bolt"), _lit(), ELEC_DEEP.merged({"mode": 13, "gain": 1.4}), Vector3.UP * 0.2, Vector3(1.5, 0.85, 1.5), Vector3.ZERO, 0.02, 0.36, {"fin": 0.01, "fout": 0.12})
 	var fx := _fx(root)
 	fx.flash(Vector3.UP * 1.0, 1.8, ELEC_DEEP, 0.03, 0.3)
@@ -336,10 +354,7 @@ static func art_forge_breaker(parent: Node3D, skill: Dictionary, center: Vector3
 	if not root:
 		return
 	var fwd := _forward(origin, center)
-	var yaw := atan2(fwd.x, fwd.z)
-	var grip := -fwd * 3.1 + Vector3.UP * 0.35 + root.toward_camera() * 0.5
-	_hammer(root, grip, 1.2, HOT_LOOK, yaw, [0.0, -0.5, 0.06, 1.45, 0.6, 1.45], 0.0, 0.75, {"fout": 0.2})
-	_swoosh(root, grip, 3.3, FIRE, fwd, 0.0, 0.3, 1.0)
+	_sledge(root, "sledge_hot", 1.4, 0.7)
 	var fx := _fx(root)
 	fx.fireball(Vector3.UP * 0.6, 1.2, 0.06, 0.0, 4)
 	fx.ring(Vector3.UP * 0.05, 2.2, FIRE, 0.06, 0.5, Vector3.UP, 0.5)
@@ -381,8 +396,7 @@ static func art_steel_plating(parent: Node3D, skill: Dictionary, _center: Vector
 		return
 	_seal(root, Vector3.ZERO, 1.6, STEEL, STEEL_LOOK, 0.0, 1.2, 0.8, 0.4)
 	var lock := _clamp_plates(root, [1.0], 5, STEEL_LOOK, 0.0)
-	root.add(K.mesh("sphere"), _lit(), STEEL.merged({"mode": 15, "gain": 0.45}), Vector3.UP * 1.1, Vector3(0.95, 1.3, 0.95), Vector3.ZERO, lock, 0.8,
-		{"grow": 0.18, "from": 1.3, "fin": 0.02, "fout": 0.4})
+	_sign(root, "shield", Vector3.UP * 3.1 - root.toward_camera() * 0.9, 0.95, 0.0, 1.2)
 	var fx := _fx(root)
 	fx.ring(Vector3.UP * 1.0, 1.1, SPARK, lock, 0.35)
 	fx.sparks(Vector3.UP * 1.0, 10, SPARK, lock, 5.0, 0.4, 0.13, Vector3.UP, 1.0)
@@ -416,8 +430,7 @@ static func art_reinforced_frame(parent: Node3D, skill: Dictionary, _center: Vec
 			{"travel": -out * 0.35, "tw": Vector2(0.0, 0.12), "ease": 1, "fin": 0.01, "fout": 0.3})
 		fx.sparks(at - out * 0.35, 5, SPARK, 0.12, 4.5, 0.35, 0.12, out, 0.7)
 	var lock := _clamp_plates(root, [0.7, 1.3], 4, BRASS_LOOK, 0.05)
-	root.add(K.mesh("sphere"), _lit(), BRASS.merged({"mode": 15, "gain": 0.5, "p1": 2.0}), Vector3.UP * 1.0, Vector3(1.25, 1.55, 1.25), Vector3.ZERO, lock, 0.9,
-		{"grow": 0.2, "from": 1.3, "fin": 0.02, "fout": 0.45})
+	_sign(root, "engine_shield", Vector3.UP * 3.1 - cam * 0.9, 0.98, 0.0, 1.3)
 	fx.ring(Vector3.UP * 0.06, 1.9, BRASS, lock, 0.45)
 	fx.steam(Vector3.UP * 0.3, 5, lock + 0.05, 0.9, 0.7, 1.2, 0.9)
 	fx.flush()
@@ -438,8 +451,7 @@ static func art_titan_plating(parent: Node3D, skill: Dictionary, _center: Vector
 	_seal(root, Vector3.ZERO, 2.2, STEEL, STEEL_LOOK, 0.0, 1.6, 0.6, 0.45)
 	var look := STEEL_LOOK.merged({"tint": Color("f6f9ff"), "rim": 1.1, "glow": Color("f0f8ff")})
 	var lock := _clamp_plates(root, [0.6, 1.25], 5, look, 0.0)
-	root.add(K.mesh("sphere"), _lit(), STEEL.merged({"mode": 15, "gain": 0.5, "p1": 2.0}), Vector3.UP * 1.0, Vector3(1.2, 1.6, 1.2), Vector3.ZERO, lock, 1.0,
-		{"grow": 0.2, "from": 1.3, "fin": 0.02, "fout": 0.45})
+	_sign(root, "titan_helm", Vector3.UP * 3.15 - root.toward_camera() * 0.9, 1.05, 0.0, 1.5)
 	root.add(K.mesh("column"), _lit(), STEEL.merged({"mode": 3, "p1": 2.5, "p2": 0.5, "gain": 0.4}), Vector3.ZERO, Vector3(0.9, 5.0, 0.9), Vector3.ZERO, lock, 0.9,
 		{"to": Vector3(0.4, 1.0, 0.4), "fin": 0.02, "fout": 0.4})
 	var fx := _fx(root)
