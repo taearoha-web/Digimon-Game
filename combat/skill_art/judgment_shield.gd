@@ -1,81 +1,59 @@
 extends RefCounted
-## Defender Lv.84 "Judgment Shield": the shield of judgment passes sentence on one foe.
-## Wind-up: high over the foe a tall golden shield bearing the scales of justice descends
-## out of a halo, a seal of judgment turning under the foe. Release: the shield strikes down
-## behind the foe and stands planted, a column of judgment light falls on the foe, the seal
-## flares and stamps twice (the verdict), golden shards burst out and rays of the verdict
-## run across the ground. Sun gold, ivory and a deep bronze.
-const K := preload("res://combat/god_art/_kit_melee.gd")
-const M := preload("res://combat/star_art/_melee.gd")
-const G := preload("res://combat/skill_art/_guard.gd")
-const ID := "judgment_shield"
-const GOLD := Color("ffd860")
-const IVORY := Color("fff3cc")
-const BRONZE := Color("a8641e")
-const SKYGOLD := Color("ffe9a0")
-const BEHIND := 1.3
-const HIGH := 4.2
-
-
-## The judgment shield: a heater with the scales of justice inlaid in light.
-static func _shield() -> ArrayMesh:
-	if M.has("js_shield"):
-		return M.get_mesh("js_shield")
-	var p := M.shield(Color("e8b030"), IVORY, GOLD)
-	p.ink(GOLD.lightened(0.2), 0.0, 1.0)
-	# The scales: a beam, a post and two pans, standing proud of the face.
-	p.box(Vector3(0, 0.66, 0.1), Vector3(0.42, 0.025, 0.02))
-	p.box(Vector3(0, 0.5, 0.1), Vector3(0.025, 0.36, 0.02))
-	for s in [-1.0, 1.0]:
-		p.tube(Vector3(s * 0.2, 0.66, 0.1), Vector3(s * 0.2, 0.5, 0.1), 0.006, 0.006, 3)
-		p.tube(Vector3(s * 0.2 - 0.08, 0.49, 0.1), Vector3(s * 0.2 + 0.08, 0.49, 0.1), 0.02, 0.02, 4, 0.4)
-	var st := K.begin()
-	K.stamp(st, p)
-	return M.keep("js_shield", K.finish(st, Vector3(1, 6, 1)))
+## Defender Lv.90 "Judgment Shield": the verdict. Wind-up: a colossal shield bearing the sun
+## turns in the sky over the condemned. Release: it comes down point first and stands on the
+## foe with the sun's crown behind it, its seal is burnt into the ground, four small shields
+## fall in round it as witnesses.
+const T := preload("res://combat/skill_art/_defender_kit.gd")
+const K := T.K
+const A := T.A
 
 
 static func anticipate(parent: Node3D, skill: Dictionary, origin: Vector3, duration: float, aim: Vector3, visual: HeroVisual) -> bool:
-	G.note(skill, visual, origin, aim)
-	var time := maxf(duration, 0.12)
-	var spot := Vector3(aim.x, 0.0, aim.z)
-	var r := G.windup(parent, spot, time + 0.06, "Skill_%s_windup" % ID, G.yaw(origin, spot), visual)
-	if r == null:
-		return false
-	var behind := K.away(r) * BEHIND
-	G.solid(r, _shield(), "Descend", behind + Vector3.UP * HIGH, Vector3.ONE * 3.0, time + 0.04, {"drop": 0.5, "flight": time, "ease": 1.0, "rim_color": IVORY, "rim": 1.0, "glow_color": GOLD}, {"initial": 0.7, "grow_time": 0.6, "fade_in": 0.12, "decay": 0.98}, Vector3(0, K.facing(r), 0))
-	G.flat(r, G.orbits("js_halo", 1, GOLD, 0.05, 0.0), "Halo", behind + Vector3.UP * (HIGH + 2.9), Vector3.ONE * 1.1, time + 0.04, G.lit(GOLD, 0.6, 0.5), {"initial": 0.3, "grow_time": 0.6, "fade_in": 0.1, "decay": 0.97, "spin": 1.5})
-	G.flat(r, G.sigil("js_seal", GOLD, 3, 24, 8, 0.3), "Seal", Vector3.UP * 0.05, Vector3.ONE * 1.8, time + 0.04, G.lit(GOLD, 0.55, 0.5), {"initial": 0.3, "grow_time": 0.9, "fade_in": 0.1, "decay": 0.95, "spin": -1.4})
-	G.done(r)
+	var c := T.cast(parent, skill, origin, duration + 0.2, visual)
+	T.gather(c, aim, duration, 1.6)
+	var r := c.root(T.ground(aim), duration + 0.05, "Verdict", T.ground(origin), duration)
+	if r:
+		T.printed(r, T.plan("gold", T.GOLD, T.LAPIS), 2.6, 0.0, duration + 0.05, 1.0, {"scale_curve": [0.0, 0.1, duration, 1.0], "fout": 0.01}, Vector3.ZERO, T.upright(r))
+		T.face(r, T.shield("star", T.LAPIS, T.GOLD, "star"), Vector3(0, 5.4, 0), 1.7, 0.0, duration + 0.02, {"travel": Vector3(0, 0.5, 0), "tw": Vector2(0, duration), "scale_curve": [0.0, 0.15, duration * 0.7, 1.0], "fout": 0.01}, {}, 0.0, 0.0)
 	return true
 
 
 static func play(parent: Node3D, skill: Dictionary, center: Vector3, origin: Vector3, _impact_delay: float) -> bool:
-	var who := G.caster_of(skill, origin)
-	var caster: Node3D = who[0]
-	var spot := Vector3(center.x, 0.0, center.z)
-	var r := G.open(parent, spot, 1.5, "Skill_%s_verdict" % ID, G.yaw(origin, spot, G.facing(caster)), caster)
-	if r == null:
-		return false
-	var behind := K.away(r) * BEHIND
-	# Down behind the foe, point first, and planted.
-	G.solid(r, _shield(), "Planted", behind + Vector3.DOWN * 0.35, Vector3.ONE * 3.0, 1.15, {"drop": (HIGH + 0.35) / 3.0, "flight": 0.07, "heat": 0.9, "rim_color": IVORY, "rim": 0.9, "glow_color": GOLD}, {"fade_in": 0.01, "decay": 0.7}, Vector3(0, K.facing(r), 0))
-	M.pillar(r, "js_column", GOLD, 3.0, 5.5, 0.0, 0.42)
-	M.shock(r, "js_ring", GOLD, 3.2, 0.02, 0.45, 0.2)
-	G.flat(r, G.sigil("js_seal", GOLD, 3, 24, 8, 0.3), "Seal", Vector3.UP * 0.05, Vector3.ONE * 2.4, 1.3, G.lit(GOLD, 0.6, 0.5), {"initial": 0.7, "grow_time": 0.15, "fade_in": 0.01, "decay": 0.7, "spin": 0.4})
-	G.bits(r, K.burst("js_shards", "shard", G.n(20), 0.2, 0.8, 5.0, 4.0, [GOLD, IVORY, BRONZE], 0.26, 0.04, 841, 0.4, 1.6), "Shards", Vector3.ZERO, 1.0, {"life": 0.85, "gravity": 9.0, "drag": 1.0, "piece": 0.26, "floor_y": 0.06, "add": 0.4, "shrink": 0.7, "spin": 8.0, "hot": Color(1.0, 0.9, 0.5, 0.5)}, {"decay": 0.85})
-	M.sparks(r, "js_sparks", [GOLD, SKYGOLD], G.n(14), 0.1, 0.5, 3.0, 4.5, 0.1, 0.0, 0.7, Vector3.ZERO, 6.0, 842, 0.4, 1.4)
-	G.done(r)
-	if G.extras(1) > 0:
-		var stamp := G.open(parent, spot, 1.2, "Skill_%s_stamp" % ID, r.rotation.y, caster)
-		if stamp:
-			# The verdict stamps a second time; its rays run across the ground.
-			M.shock(stamp, "js_ring_b", IVORY, 4.2, 0.16, 0.5, 0.12)
-			G.flat(stamp, G.rays("js_rays", 12, GOLD, 0.07), "Rays", Vector3.UP * 0.06, Vector3.ONE * 3.6, 0.9, G.lit(GOLD, 0.6, 0.5, {"sweep": 0.25}), {"delay": 0.12, "fade_in": 0.02, "decay": 0.6})
-			M.flash(stamp, "js_flash", BRONZE, 2.0, 0.0, 0.35)
-			M.cracks(stamp, "js_cracks", GOLD, 2.6, 0.1, 1.0, 8, 843, 0.07)
-			G.done(stamp)
+	var c := T.cast(parent, skill, origin, 1.3)
+	var r := c.root(T.ground(center), 1.2, "Verdict", T.ground(origin))
+	if not r:
+		return true
+	var cam := r.toward_camera()
+	T.trail(r, Vector3(0, 8.0, 0) - cam * 0.2, Vector3(0, 1.0, 0) - cam * 0.2, 2.6, T.LAPIS.lo, T.GOLD.hi, 0.0, 0.05, 0.24)
+	T.face(r, _crown(), Vector3(0, 2.5, 0) - cam * 0.9, 2.6, 0.04, 0.95, {"spin": Vector3(0, 0, 0.35), "pop": 0.12, "out": 0.25, "priority": -1}, {}, 0.0, 0.0)
+	T.face(r, T.shield("star", T.LAPIS, T.GOLD, "star"), Vector3(0, 4.6, 0) - cam * 0.7, 1.75, 0.0, 0.98, {"travel": Vector3(0, -2.35, 0), "tw": Vector2(0, 0.05), "ease": 1, "scale_curve": [0.0, 1.0, 0.06, 1.12, 0.14, 1.0, 0.8, 1.0, 0.98, 0.7], "fout": 0.16}, {}, 0.0, 0.0)
+	T.printed(r, T.plan("gold", T.GOLD, T.LAPIS), 3.0, 0.0, 1.1, 0.4, {}, Vector3.ZERO, T.upright(r))
+	T.printed(r, T.cracks("gold", T.GOLD), 3.6, 0.0, 0.9, 0.0, {"priority": -2, "fout": 0.3}, Vector3.UP * -0.02)
+	T.shock(r, Vector3.ZERO, 4.2, T.GOLD, 0.02, 0.5, 1.0)
+	T.shock(r, Vector3.UP * 0.01, 3.0, T.LAPIS, 0.12, 0.45, 0.7)
+	T.hit(c, r, Vector3(0, 1.1, 0), 1.9, "sun", T.GOLD, T.IVORY, 0.03, "star", 12)
+	var spots := []
+	for k in 4:
+		var a := TAU * (float(k) + 0.5) / 4.0
+		var out := Vector3(sin(a), 0, cos(a))
+		spots.append(Transform3D(Basis(out.cross(Vector3.UP), -0.1) * Basis(Vector3.UP, a).scaled(Vector3.ONE * 0.55), out * 2.1 + Vector3.UP * 0.5))
+	if c.has(1):
+		var fx := T.bits(c, r)
+		fx.copies(T.shield("cross"), spots, [0.1, 0.13, 0.16, 0.19], 0.85, {"motion": 2, "hold": 0.6}, "witness")
+		fx.flush()
+	T.light(r, Vector3.UP * 2.0, Color("ffe08a"), 2.6, 7.0, 0.0, 0.4)
 	return true
 
 
-static func contact(parent: Node3D, skill: Dictionary, at: Vector3, crit: bool) -> void:
-	G.hit(parent, skill, at, [GOLD, IVORY], crit)
+## The sun's crown behind the shield: rays of two lengths round a ring.
+static func _crown() -> Mesh:
+	return T.keep("df_sun_crown", func():
+		var b := T._new()
+		T.sticker(b, T.star2(16, 0.66, 1.0, 0.0, 0.16), T.GOLD, 0.04, 0.04, 0.012, true)
+		b.xf = T.at(0, 0, 0.1, 1.0, 0.03)
+		T.sticker(b, T.star2(16, 0.6, 0.8), T.FIRE, 0.03, 0.0, 0.01, false)
+		return b.commit())
+
+
+static func contact(_parent: Node3D, _skill: Dictionary, _at: Vector3, _crit: bool) -> void:
+	pass # the blow is the hit

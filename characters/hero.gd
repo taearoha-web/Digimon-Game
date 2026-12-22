@@ -1197,6 +1197,8 @@ func _basic_attack() -> void:
 				preload("res://combat/skill_art/_warrior_kit.gd").basic(field, global_position, _facing, mob.hit_point(), _combo)
 			elif Game.class_id() == &"lancer":
 				preload("res://combat/skill_art/_lancer_kit.gd").basic(field, global_position, _facing)
+			elif Game.class_id() == &"defender":
+				preload("res://combat/skill_art/_defender_kit.gd").basic(field, global_position, _facing)
 			else:
 				VfxKit.slash_arc(field, global_position + Vector3(sin(_facing), 0, cos(_facing)) * 1.1 + Vector3(0, 1.0, 0), _facing, Color("fff2d0"), 2.0,
 						[0.5, -0.5, 0.0][_combo % 3])

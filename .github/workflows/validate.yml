@@ -880,7 +880,7 @@ jobs:
           echo /tmp/godot >> "$GITHUB_PATH"
       - name: Import assets
         run: Godot_v4.3-stable_linux.x86_64 --headless --editor --import --path .
-      - name: skill_art_guard_test (Defender and Assassin Lv.60-100 signature art owns its show through hero and companion casts, lite for companions, layer cap, roots freed, budget back to baseline, quality 0, death mid-cast)
+      - name: skill_art_guard_test (Assassin Lv.60-100 signature art owns its show through hero and companion casts, lite for companions, layer cap, roots freed, budget back to baseline, quality 0, death mid-cast)
         timeout-minutes: 10
         env:
           XDG_DATA_HOME: /tmp/toon-ci-skill_art_guard_test
@@ -890,7 +890,7 @@ jobs:
         env:
           XDG_DATA_HOME: /tmp/toon-ci-skill_art_sky_test
         run: Godot_v4.3-stable_linux.x86_64 --headless --audio-driver Dummy --path . res://tests/integration/skill_art_sky_test.tscn
-      - name: "skill_art_toon_test (Lancer and Warrior class skill signatures: the same promises as skill_art_sky_test)"
+      - name: "skill_art_toon_test (Lancer, Defender and Warrior class skill signatures: the same promises as skill_art_sky_test)"
         timeout-minutes: 20
         env:
           XDG_DATA_HOME: /tmp/toon-ci-skill_art_toon_test

@@ -1,100 +1,71 @@
 extends RefCounted
-## Defender Lv.92 "Meteor Shield": the defender's shield comes down on the pack like a
-## meteor. Wind-up: over the target area a flaming shield plunges out of the sky trailing
-## fire, its shadow and a ring of fire marking where it will land. Release: it lands point
-## first and stands in a crater, a fire ring and a quake ring roll out to the edge, molten
-## fissures open, rock spikes burst up round the crater, rubble and embers fountain, dust
-## rolls and the stars of the stun spin. Ember orange, lava red, gold and basalt.
-const K := preload("res://combat/god_art/_kit_melee.gd")
-const M := preload("res://combat/star_art/_melee.gd")
-const G := preload("res://combat/skill_art/_guard.gd")
-const ID := "meteor_shield"
-const ORANGE := Color("ffb04a")
-const LAVA := Color("ff5a1e")
-const GOLD := Color("ffe08a")
-const BASALT := Color("3e3430")
-const ROCK := Color("5e4c40")
-const HIGH := 9.0
-
-
-static func _shield() -> ArrayMesh:
-	return M.solid("ms_shield", M.shield(Color("8a3a14"), ORANGE, GOLD), Vector3(1, 12, 1))
-
-
-## A comet's tail of fire above the shield (unit beam up +Y), crossed planes.
-static func _tail() -> ArrayMesh:
-	if M.has("ms_tail"):
-		return M.get_mesh("ms_tail")
-	var st := SurfaceTool.new()
-	st.begin(Mesh.PRIMITIVE_TRIANGLES)
-	K.beam(st, Vector3.ZERO, 1.0, 1.0, M.a(LAVA, 0.9), 3, 0.0, 0.0, 0.1)
-	K.beam(st, Vector3.ZERO, 0.7, 0.55, M.a(GOLD, 0.9), 2, 0.0, 0.0, 0.05)
-	return M.keep("ms_tail", K.finish(st, Vector3.ONE * 0.5, false))
-
-
-## Rock spikes in a ring (radius 1) leaning out, each up on its own moment.
-static func _spikes() -> ArrayMesh:
-	if M.has("ms_spikes"):
-		return M.get_mesh("ms_spikes")
-	var rng := RandomNumberGenerator.new()
-	rng.seed = 921
-	var st := K.begin()
-	for i in 14:
-		var ang := TAU * float(i) / 14.0 + rng.randf_range(-0.12, 0.12)
-		var dir := Vector3(sin(ang), 0, cos(ang))
-		var size := rng.randf_range(0.11, 0.17)
-		var basis := Basis(Vector3(dir.z, 0, -dir.x), -rng.randf_range(0.3, 0.55)).scaled(Vector3(size, size * rng.randf_range(1.8, 2.6), size))
-		K.stamp(st, K.spike(rng, ROCK if i % 2 == 0 else BASALT, 0.2), Transform3D(basis, dir * rng.randf_range(0.85, 1.0) + Vector3.DOWN * 0.03), 0.015 * float(i % 4), 1.0)
-	return M.keep("ms_spikes", K.finish(st, Vector3(1, 2, 1)))
+## Defender Lv.50 "Meteor Shield" (7 m, stun): the shield that falls from the stars. Wind-up: a
+## ring marks the ground and the shield burns down the sky in a sheath of fire. Release: it
+## stands point down in its crater, a wall of flame tongues runs out to the rim, the
+## ground heaves.
+const T := preload("res://combat/skill_art/_defender_kit.gd")
+const K := T.K
+const A := T.A
 
 
 static func anticipate(parent: Node3D, skill: Dictionary, origin: Vector3, duration: float, aim: Vector3, visual: HeroVisual) -> bool:
-	G.note(skill, visual, origin, aim)
-	var time := maxf(duration, 0.12)
-	var spot := Vector3(aim.x, 0.0, aim.z)
-	var radius := float(skill.get("radius", 7.0))
-	var r := G.windup(parent, spot, time + 0.06, "Skill_%s_windup" % ID, G.yaw(origin, spot), visual)
-	if r == null:
-		return false
-	var high := G.sky_height(r, Vector3.ZERO, HIGH)
-	# The shield plunges point-first out of the sky, a tail of fire above it.
-	G.solid(r, _shield(), "Plunge", Vector3.UP * 0.4, Vector3.ONE * 2.4, time + 0.04, {"drop": (high - 0.4) / 2.4, "flight": time + 0.02, "ease": 0.0, "rim_color": GOLD, "rim": 1.2, "glow_color": LAVA, "heat": 0.0}, {"fade_in": 0.05, "decay": 0.99}, Vector3(0, K.facing(r), 0))
-	G.flat(r, _tail(), "Tail", Vector3.UP * (high + 2.0), Vector3(1.1, high * 0.55, 1.1), time + 0.04, G.lit(LAVA, 0.7, 1.4, {"flow": 4.0}), {"travel": Vector3.DOWN * (high - 0.4), "accelerate": true, "fade_in": 0.1, "decay": 0.95})
-	G.flat(r, G.sigil("ms_mark", LAVA, 2, 24, 0, 0.35), "Mark", Vector3.UP * 0.05, Vector3.ONE * radius, time + 0.04, G.lit(ORANGE, 0.55, 0.5), {"initial": 0.5, "grow_time": 0.9, "fade_in": 0.1, "decay": 0.97, "spin": 0.6})
-	G.flat(r, K.glow_disc("ms_shadow", Color(0.12, 0.03, 0.0, 0.6)), "Shadow", Vector3.UP * 0.04, Vector3.ONE * 1.6, time + 0.04, {"soft": 0.8, "add": 0.0}, {"initial": 0.2, "grow_time": 1.0, "fade_in": 0.1, "decay": 0.98})
-	G.done(r)
+	var c := T.cast(parent, skill, origin, duration + 0.2, visual)
+	T.gather(c, aim, duration, 1.6, "ember", T.GOLD, T.CRIMSON)
+	var r := c.root(T.ground(aim), duration + 0.06, "Fall", T.ground(origin), duration)
+	if r:
+		var cam := r.toward_camera()
+		var from := Vector3(0, 9.5, 0) - cam * 3.5
+		var to := Vector3(0, 2.0, 0) - cam * 0.3
+		T.printed(r, T.plan("ember", T.GOLD, T.CRIMSON), 2.4, 0.0, duration + 0.05, 1.5, {"scale_curve": [0.0, 0.3, duration, 1.0], "fout": 0.01}, Vector3.ZERO, T.upright(r))
+		T.face(r, _sheath(), from, 1.7, 0.0, duration + 0.02, {"travel": to - from, "tw": Vector2(0, duration), "ease": 1, "scale_curve": [0.0, 0.5, duration, 1.0], "fout": 0.01, "priority": -1}, {}, 0.0, 0.0)
+		T.face(r, T.shield("ember", T.CRIMSON, T.GOLD, "star"), from + cam * 0.2, 1.35, 0.0, duration + 0.02, {"travel": to - from, "tw": Vector2(0, duration), "ease": 1, "scale_curve": [0.0, 0.5, duration, 1.0], "fout": 0.01}, {}, 0.0, 0.0)
 	return true
 
 
 static func play(parent: Node3D, skill: Dictionary, center: Vector3, origin: Vector3, _impact_delay: float) -> bool:
-	var who := G.caster_of(skill, origin)
-	var caster: Node3D = who[0]
-	var spot := Vector3(center.x, 0.0, center.z)
-	var radius := float(skill.get("radius", 7.0))
-	var turn := G.yaw(origin, spot, G.facing(caster))
-	var r := G.open(parent, spot, 1.9, "Skill_%s_crater" % ID, turn, caster)
-	if r == null:
-		return false
-	G.solid(r, _shield(), "Planted", Vector3.DOWN * 0.45, Vector3.ONE * 2.4, 1.5, {"drop": 0.85 / 2.4, "flight": 0.05, "heat": 1.0, "rim_color": GOLD, "rim": 1.0, "glow_color": LAVA}, {"fade_in": 0.01, "decay": 0.72}, Vector3(0, K.facing(r), 0))
-	M.shock(r, "ms_ring", ORANGE, radius * 1.05, 0.0, 0.5, 0.22)
-	M.cracks(r, "ms_cracks", LAVA, radius * 0.7, 0.02, 1.6, 10, 922, 0.07)
-	M.rubble(r, "ms_rubble", [ROCK, BASALT, ROCK.darkened(0.2)], G.n(26), 0.5, 2.0, 5.0, 8.0, 0.3, 0.0, 1.3, Vector3.ZERO, 923)
-	M.sparks(r, "ms_embers", [ORANGE, LAVA, GOLD], G.n(28), 0.2, 1.5, 4.0, 9.0, 0.13, 0.0, 1.2, Vector3.ZERO, 7.0, 924, 0.2, 0.8)
-	M.dust(r, "ms_dust", Color("b89a80"), G.n(20), radius * 0.4, radius * 0.75, 0.05, 1.4, Vector3.ZERO, 1.1, 925)
-	G.done(r)
-	var more := G.extras(2)
-	if more > 0:
-		var fire := G.open(parent, spot, 1.6, "Skill_%s_fire" % ID, turn, caster)
-		if fire:
-			G.solid(fire, _spikes(), "Spikes", Vector3.ZERO, Vector3(radius * 0.5, radius * 0.32, radius * 0.5), 1.3, {"drop": -1.2, "flight": 0.15, "ease": 1.0, "rim_color": LAVA, "rim": 0.6, "glow_color": LAVA, "heat": 0.5}, {"delay": 0.04, "decay": 0.8})
-			M.flash(fire, "ms_flash", LAVA, radius * 0.45, 0.0, 0.4)
-			M.shock(fire, "ms_ring_b", LAVA, radius * 0.75, 0.08, 0.5, 0.3)
-			M.pillar(fire, "ms_pillar", ORANGE, 1.6, 4.5, 0.0, 0.45)
-			G.daze(fire, Color("ffe070"), Vector3(0, 2.6, 0), 1.0, 1.3, 0.12)
-			M.shock(fire, "ms_ring_c", GOLD, radius * 1.18, 0.2, 0.55, 0.08)
-			G.done(fire)
+	var c := T.cast(parent, skill, origin, 1.4)
+	var r := c.root(T.ground(center), 1.3, "Meteor", T.ground(origin))
+	if not r:
+		return true
+	var cam := r.toward_camera()
+	var reach := float(skill.get("radius", 7.0))
+	T.trail(r, Vector3(0, 8.5, 0) - cam * 3.0, Vector3(0, 1.0, 0) - cam * 0.6, 2.6, T.FIRE.edge, T.FIRE.hi, 0.0, 0.04, 0.24)
+	T.face(r, T.shield("ember", T.CRIMSON, T.GOLD, "star"), Vector3(0, 1.45, 0) - cam * 0.4, 1.5, 0.0, 1.1, {"scale_curve": [0.0, 1.0, 0.05, 1.18, 0.14, 1.0, 0.85, 1.0, 1.1, 0.1], "rot_axis": Vector3.BACK, "rot_curve": [0.0, 0.0, 0.08, 0.12, 0.18, -0.06, 0.28, 0.05], "fout": 0.05}, {}, 0.0, -0.15)
+	T.printed(r, T.cracks("fire", T.FIRE), reach * 0.9, 0.0, 1.1, 0.0, {"fout": 0.35})
+	T.shock(r, Vector3.ZERO, reach, T.FIRE, 0.0, 0.55, 1.0, 20.0)
+	T.shock(r, Vector3.UP * 0.01, reach * 0.75, T.STONE, 0.12, 0.5, 0.7)
+	T.show(r, _tongues(), Vector3.ZERO, 1.8, Vector3.ZERO, 0.0, 0.7, {"to": Vector3(reach / 1.9, 0.75, reach / 1.9), "scale_curve": [0.0, 0.5, 0.08, 1.0], "fout": 0.25})
+	T.hit(c, r, Vector3(0, 1.2, 0), 2.6, "fire", T.FIRE, T.IVORY, 0.0, "star", 14)
+	T.upheaval(c, r, [[9, reach * 0.33, 0.85], [15, reach * 0.8, 1.2]], 0.5, 0.07)
+	var fx := T.bits(c, r)
+	fx.wave("rock", Vector3.ZERO, reach * 0.8, 14, T.STONE, 0.02, 0.6, 0.46, 0.9)
+	fx.flush()
+	T.light(r, Vector3.UP * 2.0, Color("ff8a3a"), 3.0, 10.0, 0.0, 0.45)
 	return true
 
 
-static func contact(parent: Node3D, skill: Dictionary, at: Vector3, crit: bool) -> void:
-	G.hit(parent, skill, at, [ORANGE, GOLD], crit)
+## The fire about the falling shield, streaming up.
+static func _sheath() -> Mesh:
+	return T.keep("df_sheath", func():
+		var b := T._new(1.0)
+		b.xf = T.at(0, -0.35)
+		T.sticker(b, T.mirrored([[0, 3.6], [0.3, 2.5], [0.42, 2.7], [0.72, 1.6], [0.86, 1.9], [1.12, 0.7], [1.0, -0.1], [0.6, -0.75], [0, -1.15]]), T.CRIMSON, 0.08, 0.07, 0.012, true)
+		b.xf = T.at(0, -0.3, 0, 1.0, 0.03)
+		T.sticker(b, T.mirrored([[0, 2.9], [0.24, 1.9], [0.36, 2.1], [0.6, 1.2], [0.86, 0.5], [0.8, -0.1], [0.5, -0.6], [0, -0.95]]), T.FIRE, 0.05, 0.0, 0.012, false)
+		return b.commit())
+
+
+## A ring (radius 1) of flame tongues, about 0.55 high, leaning out.
+static func _tongues() -> Mesh:
+	return T.keep("df_tongues", func():
+		var b := T._new(1.0)
+		for k in 18:
+			var a := TAU * float(k) / 18.0
+			b.xf = Transform3D(Basis(Vector3.UP, a) * Basis(Vector3.RIGHT, 0.3), Vector3(sin(a), 0, cos(a)))
+			T.sticker(b, T.flame2(0.62 if k % 2 == 0 else 0.44, 0.17), T.FIRE, 0.03, 0.03, 0.01, true)
+		return b.commit())
+
+
+static func contact(parent: Node3D, skill: Dictionary, at: Vector3, _crit: bool) -> void:
+	var c := T.cast(parent, skill, at, 0.0, null, false)
+	T.struck(c, at, 0.95, "fire", T.FIRE, T.IVORY, "spark")
