@@ -125,6 +125,8 @@ const RECIPES := {
 	"redline_engine": ["cog", "ff4a2a", "ffe0d0", 5, 1.0, 1.25, -0.7],
 	"god_engine": ["cog", "ffd25a", "fffbe6", 7, 1.14, 1.5, 0.4],
 	"war_machine_frame": ["plate", "e0a050", "fff4d0", 8, 1.22, 0.95, -0.2],
+	"jade_canopy": ["leaf", "4fdca8", "eafff4", 6, 1.1, 0.3, 0.2],
+	"undying_blossom": ["petal", "ff9ab8", "fff4f8", 7, 1.2, 0.22, -0.2],
 	"eternal_engine": ["cog", "ffc84a", "fff6d8", 9, 1.28, 1.6, 0.3],
 }
 static var _meshes: Dictionary = {}

@@ -31,6 +31,7 @@ const SCRIPTS := {
 	"chrono_six_judgment": "res://combat/ascend_ult/chrono_six_judgment.gd",
 	"lunar_eclipse_stasis": "res://combat/ascend_ult/lunar_eclipse_stasis.gd",
 	"iron_titan_judgment": "res://combat/ascend_ult/iron_titan_judgment.gd",
+	"myriad_parasol_heaven": "res://combat/ascend_ult/myriad_parasol_heaven.gd",
 }
 static var _cache := {}
 
@@ -58,14 +59,19 @@ static func warm_class(slicer: SceneTree = null) -> void:
 		if int(skill.get("star", 0)) <= 0 or _warmed.has(id) or not Game.skill_unlocked(skill):
 			continue
 		_warmed[id] = true
-		GodSkillArt.signature(id)
-		var script := script_for(skill)
-		if script != null:
-			for m in script.get_script_method_list():
-				if String(m.name) == "warm":
-					script.call("warm")
-					break
+		for script: Script in [GodSkillArt.signature(id), StarSignature.script_for(id), script_for(skill)]:
+			_warm_script(script)
 		await FrameSlicer.pace(slicer)
+
+
+## Calls the script's static warm() (its meshes), when it has one.
+static func _warm_script(script: Script) -> void:
+	if script == null:
+		return
+	for m in script.get_script_method_list():
+		if String(m.name) == "warm":
+			script.call("warm")
+			return
 
 
 ## A ★500 ultimate with its own script.

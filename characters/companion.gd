@@ -230,7 +230,7 @@ func role_restore(kind: String, amount: int) -> void:
 func take_damage(raw: float, _attacker: Node = null) -> void:
 	if _dead or Time.get_ticks_msec() < _invulnerable_until or hero.safe_zone:
 		return
-	if randf() < minf(float(stats.dodge) + ClassRoles.dodge_bonus(self), HeroStats.MAX_DODGE):
+	if randf() < minf(float(stats.dodge) + _book.total("dodge") + ClassRoles.dodge_bonus(self), HeroStats.MAX_DODGE):
 		BattleVfx.floating_text(field, global_position + Vector3(0, 2.4, 0), "หลบ!", Color("9fe8ff"), 0.8)
 		return
 	## ★500 buffs: dark fire on it (more taken), aegis_of_eternity's guardian takes its share (AscendBuffsB).

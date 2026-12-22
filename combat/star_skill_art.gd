@@ -44,7 +44,10 @@ const COLORS := {
 	"abyssal_throne":["9a30ff","c890ff","1a0630"], "divine_symphony":["ff4ad0","ff9ce8","3a0a4a"],
 	"three_realms_fist": ["ff8a1a", "ffc870", "5a1a08"], "heavens_barrel_judgment": ["3ae8e0", "a8fff8", "0a2a4a"],
 	"moon_goddess_descent": ["a8b8ff", "e8eeff", "2a2070"],
-	"forge_god_hammer": ["ff9a2a", "ffd08a", "5a1a08"]
+	"forge_god_hammer": ["ff9a2a", "ffd08a", "5a1a08"],
+	"petal_blizzard": ["ff9ab8", "fff0f5", "6a1a3a"], "thousand_petal_lance": ["f0485a", "ffe0e8", "5a0f2a"],
+	"jade_canopy": ["35d6a0", "e6fff4", "0e4a3a"], "sky_of_umbrellas": ["ff7a6a", "fff0d8", "4a1a4a"],
+	"rain_goddess_parasol": ["ff6a90", "ffb8cc", "3a1a5a"]
 }
 const MOTIFS := {
 	"lionfang_cleave":"lion", "crown_breaker":"crown", "royal_vanguard":"banners", "celestial_swordfall":"celestial",
@@ -61,10 +64,11 @@ const MOTIFS := {
 	"rune_meteor_salvo":"constellation", "hexa_execution":"reticle", "chamber_overdrive":"shield_ring", "sky_gun_waltz":"celestial",
 	"thousand_crescents": "moon", "triple_moon_beam": "planets", "moonveil_aegis": "shield_ring", "sea_of_stars": "constellation",
 	"bomb_barrage": "reticle", "piston_crusher": "crown", "war_machine_frame": "shield_ring", "sky_turret": "celestial",
+	"petal_blizzard": "sylph", "thousand_petal_lance": "drill", "jade_canopy": "shield_ring", "sky_of_umbrellas": "celestial",
 	"divine_edict":"god_halo", "sunfall_volley":"god_halo", "heavenrend_spear":"god_halo", "astral_apocalypse":"god_halo",
 	"seraphic_judgment":"god_halo", "celestial_dragon_emperor":"god_halo", "pantheon_bastion":"god_halo",
 	"death_gods_eclipse":"god_halo", "abyssal_throne":"god_halo", "divine_symphony":"god_halo",
-	"three_realms_fist": "god_halo", "heavens_barrel_judgment": "god_halo", "moon_goddess_descent": "god_halo", "forge_god_hammer": "god_halo",
+	"three_realms_fist": "god_halo", "heavens_barrel_judgment": "god_halo", "moon_goddess_descent": "god_halo", "forge_god_hammer": "god_halo", "rain_goddess_parasol": "god_halo",
 	# The Ascension (★500, AscendSkillData; drawn by combat/god_art and combat/star_art through
 	# AscendSkillArt in AscendSkillData.COLORS): each skill's own sign, [ultimate, buff] per class.
 	"emperor_heavensword":"celestial", "sovereign_awakening":"lion",
@@ -79,13 +83,14 @@ const MOTIFS := {
 	"chrono_six_judgment":"reticle", "eternal_chamber":"shield_ring",
 	"lunar_eclipse_stasis": "moon", "twin_moon_blessing": "celestial",
 	"iron_titan_judgment": "titan_shield", "eternal_engine": "shield_ring",
+	"myriad_parasol_heaven": "constellation", "undying_blossom": "aureole",
 	"universe_hymn":"god_note", "aria_of_eternity":"lyre",
 	"heavenly_master_fist": "pantheon", "sacred_ring_vow": "rosary",
 	"chatur_infernal_sovereign": "crown", "chatur_kalpa_tiger": "lion", "chatur_brahma_radiance": "aureole",
 	"chatur_thunderbolt": "reticle", "chatur_emerald_garuda": "constellation", "chatur_naga_king": "court",
 	"chatur_moon_goddess": "moon", "chatur_indra_vajra": "drill", "chatur_infinite_arcana": "genesis",
 	"chatur_shadow_reaper": "fang", "chatur_gandharva": "lyre", "chatur_four_guardians": "titan_shield",
-	"chatur_lord_yama": "sovereign", "chatur_vishvakarman": "pantheon"
+	"chatur_lord_yama": "sovereign", "chatur_vishvakarman": "pantheon", "chatur_mekhala": "prism"
 }
 const SUPPORT := ["vow_of_the_ring", "celestial_stage", "lords_dominion", "veil_of_night", "eternal_aegis", "royal_vanguard", "sylph_step", "aegis_formation", "seraph_aegis", "sacred_sanctuary", "spirit_court"]
 const DEFENDER := ["titan_shieldbreak", "judgment_rebound", "eternal_aegis", "heavens_bulwark"]
