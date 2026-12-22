@@ -789,6 +789,18 @@ static func _castle(root: Node3D, m: Masonry) -> void:
 			_nobori(b, Vector3(float(s) * THRONE_HALF, wall_top + COURT_H, z), 4.6, false)
 	for x in [-30.0, -20.0, 20.0, 30.0]:
 		_nobori(b, Vector3(x, wall_top + COURT_H, BACK_Z), 4.6)
+	# Great drapes with the holder's crest hung down the front wall, between its turrets, and
+	# down the yards' side walls.
+	for x in [37.0, 43.5, 63.0, 69.5, 89.0, 95.5]:
+		for s in [-1.0, 1.0]:
+			var at := Vector3(float(s) * float(x), 4.5, GATE_Z[0] + 2.35)
+			_flag(at, Vector3(2.8, 5.4, 0.1), 1.7)
+			b.box(at + Vector3(0, 2.8, 0), Vector3(3.3, 0.18, 0.22), GOLD_DEEP)
+	for z in [-31.5, -40.5, -67.5, -76.5]:
+		for s in [-1.0, 1.0]:
+			var at := Vector3(float(s) * (HALL_HALF - 2.1), 4.4, z)
+			_flag(at, Vector3(0.1, 5.2, 2.6), 1.6)
+			b.box(at + Vector3(0, 2.7, 0), Vector3(0.22, 0.18, 3.1), GOLD_DEEP)
 	# Paving in the yards, and the landing in front of the first gate.
 	_trim.box(Vector3(0, 0.03, (GATE_Z[0] + STAIR_Z0) * 0.5), Vector3(HALL_HALF * 2.0, 0.06, GATE_Z[0] - STAIR_Z0), PAVING)
 	_trim.box(Vector3(0, 0.02, (GATE_Z[2] + STAIR_Z0) * 0.5), Vector3(THRONE_HALF * 2.0, 0.04, GATE_Z[2] - STAIR_Z0), PAVING)
@@ -1234,12 +1246,59 @@ static func _camp(root: Node3D, team: int, color: Color) -> void:
 	_commit(b, root, "Camp%d" % team)
 	var ring := MeshInstance3D.new()
 	ring.name = "CampRing%d" % team
-	ring.mesh = MeshKit.cylinder()
-	ring.material_override = VfxKit._glow(color, 0.5)
-	ring.scale = Vector3(14.0, 0.02, 14.0)
-	ring.position = center + Vector3(0, 0.06, 0)
+	ring.mesh = _camp_ring(color)
+	ring.position = center + Vector3(0, 0.05, 0)
+	ring.rotation.y = atan2(fwd.x, fwd.z)
 	ring.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	root.add_child(ring)
+
+
+## The circle where a guild's fallen come back, drawn on the camp's trodden earth: bands in
+## the guild's colour edged with white, a compass star in the middle and arrows showing the
+## way out to the war (+z). Flat.
+static func _camp_ring(color: Color) -> ArrayMesh:
+	var b := DecorKit.Brush.new()
+	var earth := Color("ab9f80")
+	_plate(b, 0.0, 14.5, earth.darkened(0.12))
+	_plate(b, 0.01, 14.0, earth)
+	_plate(b, 0.015, 7.4, earth.darkened(0.08))
+	b.ring(Vector3(0, 0.02, 0), 13.1, 0.7, color)
+	b.ring(Vector3(0, 0.03, 0), 12.4, 0.16, Color("fff6e0"))
+	b.ring(Vector3(0, 0.02, 0), 7.4, 0.4, color)
+	_plate(b, 0.035, 5.0, color.darkened(0.42))
+	b.ring(Vector3(0, 0.03, 0), 4.9, 0.26, Color("f2cf62"))
+	for i in 8:
+		var a := TAU * float(i) / 8.0
+		var out := Vector3(sin(a), 0, cos(a))
+		var long := 4.3 if i % 2 == 0 else 2.7
+		_flat_kite(b, out, long, 0.85 if i % 2 == 0 else 0.6, 0.065 if i % 2 == 0 else 0.055, Color("fff6e0") if i % 2 == 0 else Color("f2cf62"))
+	_plate(b, 0.08, 1.0, Color("f2cf62"))
+	_plate(b, 0.09, 0.7, color.darkened(0.2))
+	for i in 24:
+		var a := TAU * (float(i) + 0.5) / 24.0
+		b.box(Vector3(sin(a) * 10.0, 0.03, cos(a) * 10.0), Vector3(0.5, 0.02, 0.5) if i % 2 else Vector3(0.24, 0.02, 1.1), color.lightened(0.25), Vector3(0, rad_to_deg(a) + (45.0 if i % 2 else 0.0), 0))
+	for k in 3:
+		for e in [-1.0, 1.0]:
+			b.box(Vector3(float(e) * 0.95, 0.05, 15.6 + 1.7 * float(k)), Vector3(2.6, 0.02, 0.62), color.lightened(0.1), Vector3(0, float(e) * 40.0, 0))
+	return JapanVillage.one_mesh(b)
+
+
+## A flat round of plain paint (no grain).
+static func _plate(b: DecorKit.Brush, y: float, r: float, color: Color) -> void:
+	b.add(JapanKit.arrays("cyl40"), JapanKit.place(Vector3(0, y, 0), Vector3(r * 2.0, 0.02, r * 2.0), Vector3.ZERO), color, false, Callable(), SurfaceKit.KIND_NONE)
+
+
+## A flat pointed blade of a compass star from the middle out along `out`.
+static func _flat_kite(b: DecorKit.Brush, out: Vector3, length: float, half: float, y: float, color: Color) -> void:
+	var side := Vector3(out.z, 0, -out.x)
+	var up := Vector3(0, y, 0)
+	var base := b._verts.size()
+	for v in [up, up + out * length * 0.3 + side * half, up + out * length, up + out * length * 0.3 - side * half]:
+		b._verts.append(v)
+		b._normals.append(Vector3.UP)
+		b._colors.append(SurfaceKit.tag(color.darkened(0.12), SurfaceKit.KIND_NONE))
+		b._uvs.append(Vector2.ZERO)
+	b._indices.append_array(PackedInt32Array([base, base + 1, base + 2, base, base + 2, base + 3]))
 
 
 ## The plaza where the guilds meet: a paved circle of ringed bands and eight spokes round a

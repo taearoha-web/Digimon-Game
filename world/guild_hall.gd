@@ -38,8 +38,22 @@ const SPOTS: Array[Vector3] = [
 	Vector3(2.5, 0, -5.0), Vector3(-10.0, 0, -17.0), Vector3(9.5, 0, -17.0), Vector3(14.0, 0, 16.0),
 ]
 const WALL := Color("f1e8d6")
-const FLOOR := Color("b48a5c")
-const FLOOR_DARK := Color("8f6a44")
+const FLOOR := Color("8a603e")
+const FLOOR_DARK := Color("54382a")
+## Each guild's deep tone (carpet, hangings, frieze): its own colour shines on it with gold.
+const DEEP := {
+	WorldPlayers.ALPHA: Color("7c1f2c"), WorldPlayers.NEVERDIE: Color("5e2a5a"),
+	WorldPlayers.TITAN: Color("1f4080"), WorldPlayers.LNW: Color("1f5c40"),
+}
+
+
+static func deep(g: int) -> Color:
+	return DEEP.get(g, Color("4a3a5a"))
+
+
+## A block of cloth or lacquer: `color` as it is, without the grain its tone would be given.
+static func _plain(b: JapanKit.Batch, pos: Vector3, size: Vector3, color: Color, turn := Vector3.ZERO) -> void:
+	b.add(JapanKit.arrays("box"), JapanKit.place(pos, size, turn), color, false, Callable(), SurfaceKit.KIND_NONE)
 
 
 static func rect() -> Rect2:
@@ -56,7 +70,7 @@ static func build(zone: Node3D, g: int, tree: SceneTree = null) -> void:
 	var t := WorldPresence.clock()
 	var crowned := GuildLeague.champion_now(t) == g
 	var b := JapanKit.Batch.new()
-	_room(b, color)
+	_room(b, color, deep(g))
 	await FrameSlicer.pace(tree)
 	_columns(b, color)
 	_crest(b, g, color)
@@ -70,7 +84,7 @@ static func build(zone: Node3D, g: int, tree: SceneTree = null) -> void:
 	await FrameSlicer.pace(tree)
 	b.commit(root, "Hall")
 	var ceiling := JapanKit.Batch.new()
-	_ceiling(ceiling, color)
+	_ceiling(ceiling, deep(g))
 	var mi := ceiling.commit(root, "Ceiling", false)
 	mi.visibility_range_end = 0.0
 	_colliders(root)
@@ -80,15 +94,27 @@ static func build(zone: Node3D, g: int, tree: SceneTree = null) -> void:
 
 # --- The room ------------------------------------------------------------------------------
 
-static func _room(b: JapanKit.Batch, color: Color) -> void:
+static func _room(b: JapanKit.Batch, color: Color, tone: Color) -> void:
 	var w := HALF_W * 2.0 + 0.8
 	var d := HALF_D * 2.0 + 0.8
 	# Floor boards, a darker border and the guild's carpet down the middle to the dais.
 	b.box(Vector3(0, -0.2, 0), Vector3(w, 0.4, d), FLOOR)
 	b.box(Vector3(0, 0.005, 0), Vector3(w - 3.0, 0.01, d - 3.0), FLOOR_DARK)
 	b.box(Vector3(0, 0.02, 0), Vector3(w - 3.6, 0.01, d - 3.6), FLOOR)
-	b.box(Vector3(0, 0.035, -1.5), Vector3(5.2, 0.03, HALF_D * 2.0 - 5.0), color.darkened(0.25))
-	b.box(Vector3(0, 0.05, -1.5), Vector3(4.4, 0.03, HALF_D * 2.0 - 5.8), color.darkened(0.45))
+	var long := HALF_D * 2.0 - 5.0
+	_plain(b, Vector3(0, 0.035, -1.5), Vector3(5.4, 0.03, long), tone.darkened(0.3))
+	_plain(b, Vector3(0, 0.045, -1.5), Vector3(4.9, 0.03, long - 0.5), Color("e8bc4a"))
+	_plain(b, Vector3(0, 0.055, -1.5), Vector3(4.6, 0.03, long - 0.8), tone)
+	for x in [-1.0, 1.0]:
+		_plain(b, Vector3(x * 1.75, 0.065, -1.5), Vector3(0.12, 0.03, long - 1.4), color)
+	# Diamonds down its middle, large and small by turns.
+	for i in 11:
+		var z := 18.5 - 4.0 * float(i)
+		_plain(b, Vector3(0, 0.065, z), Vector3(1.3, 0.03, 1.3), Color("e8bc4a"), Vector3(0, 45, 0))
+		_plain(b, Vector3(0, 0.075, z), Vector3(1.05, 0.03, 1.05), tone.darkened(0.25), Vector3(0, 45, 0))
+		_plain(b, Vector3(0, 0.085, z), Vector3(0.5, 0.03, 0.5), color, Vector3(0, 45, 0))
+		if i < 10:
+			_plain(b, Vector3(0, 0.065, z - 2.0), Vector3(0.36, 0.03, 0.36), color, Vector3(0, 45, 0))
 	# Plaster walls on a wood dado, posts every six metres, a frieze in the guild colour.
 	var walls := [
 		[Vector3(0, WALL_H * 0.5, -HALF_D), Vector3(w, WALL_H, 0.6)],
@@ -106,7 +132,9 @@ static func _room(b: JapanKit.Batch, color: Color) -> void:
 		var inward := Vector3(0, 0, 0.36) if pos.z < -1.0 else (Vector3(0, 0, -0.36) if pos.z > 1.0 else (Vector3(0.36, 0, 0) if pos.x < 0.0 else Vector3(-0.36, 0, 0)))
 		if size.y > 3.0:
 			b.box(Vector3(pos.x, 0.55, pos.z) + inward, Vector3(size.x if size.z < 1.0 else 0.12, 1.1, size.z if size.x < 1.0 else 0.12), JapanKit.WOOD_DARK)
-			b.box(Vector3(pos.x, WALL_H - 0.5, pos.z) + inward, Vector3(size.x if size.z < 1.0 else 0.1, 0.5, size.z if size.x < 1.0 else 0.1), color.darkened(0.2))
+			_plain(b, Vector3(pos.x, WALL_H - 0.5, pos.z) + inward, Vector3(size.x if size.z < 1.0 else 0.1, 0.62, size.z if size.x < 1.0 else 0.1), tone)
+			_plain(b, Vector3(pos.x, WALL_H - 0.84, pos.z) + inward, Vector3(size.x if size.z < 1.0 else 0.16, 0.1, size.z if size.x < 1.0 else 0.16), Color("e8bc4a"))
+			_plain(b, Vector3(pos.x, 1.12, pos.z) + inward, Vector3(size.x if size.z < 1.0 else 0.2, 0.09, size.z if size.x < 1.0 else 0.2), Color("d9a83a"))
 	for z in [-18.0, -12.0, -6.0, 0.0, 6.0, 12.0, 18.0]:
 		for x in [-1.0, 1.0]:
 			b.box(Vector3(x * (HALF_W - 0.5), WALL_H * 0.5, z), Vector3(0.4, WALL_H, 0.4), JapanKit.WOOD_DARK)
@@ -125,14 +153,15 @@ static func _room(b: JapanKit.Batch, color: Color) -> void:
 			b.box(Vector3(x * (HALF_W - 0.33), 5.2, z), Vector3(0.06, 0.08, 2.5), JapanKit.WOOD_DARK)
 	# The dais under the crest.
 	b.box(DAIS + Vector3(0, 0.25, 0), Vector3(11.0, 0.5, 4.4), JapanKit.STONE)
-	b.box(DAIS + Vector3(0, 0.52, 0), Vector3(10.4, 0.06, 3.8), color.darkened(0.3))
+	_plain(b, DAIS + Vector3(0, 0.51, 0), Vector3(10.4, 0.06, 3.8), Color("e8bc4a"))
+	_plain(b, DAIS + Vector3(0, 0.52, 0), Vector3(10.0, 0.07, 3.4), tone)
 	b.box(DAIS + Vector3(0, 0.15, 2.5), Vector3(5.0, 0.3, 0.8), JapanKit.STONE_DARK)
 
 
-static func _ceiling(b: JapanKit.Batch, color: Color) -> void:
+static func _ceiling(b: JapanKit.Batch, tone: Color) -> void:
 	b.box(Vector3(0, WALL_H + 0.45, 0), Vector3(HALF_W * 2.0 + 0.8, 0.3, HALF_D * 2.0 + 0.8), JapanKit.TILE_DARK)
 	for z in [-18.0, -12.0, -6.0, 0.0, 6.0, 12.0, 18.0]:
-		b.box(Vector3(0, WALL_H + 0.1, z), Vector3(HALF_W * 2.0, 0.5, 0.45), color.darkened(0.55))
+		b.box(Vector3(0, WALL_H + 0.1, z), Vector3(HALF_W * 2.0, 0.5, 0.45), tone.darkened(0.25))
 	for x in [-9.0, 0.0, 9.0]:
 		b.box(Vector3(x, WALL_H - 0.1, 0), Vector3(0.4, 0.4, HALF_D * 2.0), JapanKit.WOOD_DARK)
 
@@ -156,7 +185,7 @@ static func _crest(b: JapanKit.Batch, g: int, color: Color) -> void:
 	var at := Vector3(0, 4.4, -HALF_D + 0.3)
 	b.cyl(at, 2.4, 0.12, JapanKit.GOLD, Vector3(90, 0, 0), 24)
 	b.cyl(at + Vector3(0, 0, 0.08), 2.05, 0.1, color, Vector3(90, 0, 0), 24)
-	b.cyl(at + Vector3(0, 0, 0.14), 1.75, 0.06, color.darkened(0.35), Vector3(90, 0, 0), 24)
+	b.add(JapanKit.arrays("cyl24"), JapanKit.place(at + Vector3(0, 0, 0.14), Vector3(3.5, 0.06, 3.5), Vector3(90, 0, 0)), deep(g), false, Callable(), SurfaceKit.KIND_NONE)
 	var ink := Color("fff6e0")
 	var z := at.z + 0.24
 	match g:

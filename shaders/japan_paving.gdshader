@@ -266,9 +266,11 @@ void fragment() {
 		float trodden = 1.0 - smoothstep(street_half - 0.6, street_half + 0.4, street_d);
 		float d = snow_line - ts_field(p) - trodden * 0.05;
 		float s = smoothstep(-0.008, 0.008, d);
-		// Packed down where people walk: a greyer blue, the setts faintly showing through.
+		// Swept and packed down where people walk: a greyer blue, the setts showing through
+		// in worn patches, the snow lying thicker along the kerbs.
 		vec3 snow = mix(ts_color(p, d), vec3(0.6, 0.65, 0.75), trodden * 0.3);
-		ALBEDO = mix(ALBEDO, snow, s * (1.0 - trodden * 0.12));
+		float worn = trodden * smoothstep(0.15, 0.75, ts_value(p * 0.8 + vec2(3.0, 9.0)) * 0.65 + ts_value(p * 2.7) * 0.35);
+		ALBEDO = mix(ALBEDO, snow, s * (1.0 - trodden * 0.2 - worn * 0.45));
 		ROUGHNESS = mix(ROUGHNESS, 1.0, s);
 		SPECULAR = mix(SPECULAR, 0.2, s);
 	}
