@@ -1,82 +1,79 @@
-extends RefCounted
-## Assassin Lv.88 "Phantom Legion": an army of shadows throws in every direction. Wind-up:
-## eight phantoms of the assassin rise out of the ground in a ring round the assassin, violet
-## eyes lit, a ring of the legion's sigil under them. Release: every phantom throws at once:
-## a ring of eight shadow daggers flies out to all eight sides, the real throws streak to the
-## foes they were meant for (SkillTableau.flight, with each one's own flight time) and burst
-## on them, and the phantoms come apart into smoke. Violet, lilac, steel and ink.
-const K := preload("res://combat/god_art/_kit_melee.gd")
-const M := preload("res://combat/star_art/_melee.gd")
-const G := preload("res://combat/skill_art/_guard.gd")
-const ID := "phantom_legion"
-const VIOLET := Color("9a6bff")
-const LILAC := Color("e4d6ff")
-const PLUM := Color("3a1a6e")
-const STEEL := Color("b8b4d8")
-const INK := Color(0.05, 0.02, 0.08)
-const RING := 1.8
-
-
-static func _legion() -> ArrayMesh:
-	return G.legion("pl_legion", 8, RING, INK, PLUM, VIOLET, false, 0.025)
+extends "res://combat/skill_art/_shade.gd"
+## Assassin Lv.90: Phantom Legion. A legion of shades steps out of the Assassin's shadow in a ring,
+## blades drawn, and every one of them flies at a foe. The last form of Fan of Knives.
 
 
 static func anticipate(parent: Node3D, skill: Dictionary, origin: Vector3, duration: float, aim: Vector3, visual: HeroVisual) -> bool:
-	G.note(skill, visual, origin, aim)
-	var time := maxf(duration, 0.12)
-	var r := G.windup(parent, origin, time + 0.06, "Skill_%s_windup" % ID, G.yaw(origin, aim), visual)
-	if r == null:
-		return false
-	G.solid(r, _legion(), "Legion", Vector3.ZERO, Vector3.ONE * 0.9, time + 0.04, {"drop": -2.0, "flight": time * 0.8, "ease": 1.0, "rim_color": VIOLET, "rim": 1.4, "glow_color": LILAC, "dim": 0.8}, {"fade_in": 0.05, "decay": 0.99})
-	G.flat(r, G.sigil("pl_sigil", VIOLET, 2, 16, 8, 0.4), "Sigil", Vector3.UP * 0.05, Vector3.ONE * 2.4, time + 0.04, G.lit(VIOLET, 0.55, 0.5), {"initial": 0.4, "grow_time": 0.8, "fade_in": 0.1, "decay": 0.97, "spin": 1.2})
-	G.done(r)
+	var c := windup(parent, skill, origin, aim, visual)
+	var t := maxf(duration, 0.12) + 0.05
+	var art := gather(c, duration, 0.05)
+	if art:
+		toon(art, legion(), Vector3.ZERO, 1.0, Vector3.ZERO, t, {"initial": 0.6, "grow_time": 0.9, "pop": t * 0.8, "decay": 0.98})
+		paint(art, seal(), Vector3.UP * 0.04, 2.6, t, {"decay": 0.95, "spin": 3.0})
+		M.show(art)
 	return true
 
 
-static func play(parent: Node3D, skill: Dictionary, _center: Vector3, origin: Vector3, _impact_delay: float) -> bool:
-	var who := G.caster_of(skill, origin)
-	var caster: Node3D = who[0]
-	var turn := G.yaw(origin, who[1], G.facing(caster)) if who[1] != Vector3.INF else G.facing(caster)
-	var reach := float(skill.get("range", 12.0))
-	var feet := Vector3(origin.x, 0.0, origin.z)
-	var r := G.open(parent, feet, 1.2, "Skill_%s_throw" % ID, turn, caster)
-	if r == null:
-		return false
-	G.solid(r, _legion(), "Legion", Vector3.ZERO, Vector3.ONE * 0.9, 0.5, {"rim_color": VIOLET, "rim": 1.5, "glow_color": LILAC, "dim": 0.8}, {"fade_in": 0.01, "decay": 0.3})
-	G.bits(r, K.burst("pl_smoke", "puff", G.n(18), RING * 0.8, RING * 1.1, 1.0, 1.4, [Color(0.1, 0.04, 0.16), Color(0.18, 0.08, 0.3), INK], 0.6, 0.15, 882, 0.3, 1.4), "Smoke", Vector3.ZERO, 1.1, {"life": 1.0, "gravity": -1.0, "drag": 1.8, "piece": 0.6, "swell": 1.7, "alpha": 0.6, "shrink": 0.4, "spin": 2.0}, {"delay": 0.15, "decay": 0.85})
-	M.shock(r, "pl_ring", VIOLET, 3.2, 0.0, 0.4, 0.14)
-	G.flat(r, G.rays("pl_streaks", 8, VIOLET, 0.05, 0.2, 881), "Streaks", Vector3.UP * 1.1, Vector3.ONE * reach * 0.7, 0.45, G.lit(LILAC, 0.6, 0.7, {"sweep": 0.2, "tail": 1.4}), {"fade_in": 0.01, "decay": 0.6})
-	G.done(r)
-	# The volley: a dagger flies out to each of the eight sides (four to a root).
-	for half in G.extras(2):
-		var volley := G.open(parent, feet, 0.6, "Skill_%s_volley%d" % [ID, half], turn, caster, 4)
-		if volley == null:
-			break
-		for k in 4:
-			var ang := TAU * float(half * 4 + k) / 8.0
-			var dir := Vector3(sin(ang), 0, cos(ang))
-			var end := dir * reach * 0.7 + Vector3.UP * 1.15
-			G.solid(volley, G.thrown("pl_dagger", STEEL, INK, LILAC), "Dagger", end, Vector3.ONE * 0.8, 0.5, {"from": Vector3(0, 0, -reach * 0.62 / 0.8), "flight": 0.38, "ease": 1.0, "rim_color": VIOLET, "rim": 1.4, "glow_color": LILAC}, {"fade_in": 0.01, "decay": 0.75}, Vector3(0, ang, 0))
-		G.done(volley)
+static func play(parent: Node3D, skill: Dictionary, center: Vector3, origin: Vector3, _impact_delay: float) -> bool:
+	var c := release(parent, skill, center, origin)
+	var art := open(c, origin, 0.8, "Legion", c.caster) if not c.lite else null
+	if art:
+		toon(art, legion(), Vector3.ZERO, 1.0, Vector3.ZERO, 0.4, {"pop": 0.0, "decay": 0.25})
+		paint(art, seal(), Vector3.UP * 0.04, 3.0, 0.75, {"initial": 0.86, "decay": 0.5, "spin": 3.0})
+		throw(art, bats(), Vector3.ZERO, 1.3, 0.8, {"gravity": -0.5, "drag": 1.0})
+		M.show(art)
 	return true
 
 
-## One real throw to a foe: a shadow dagger with its streak, on the throw's own clock.
+## Eight shades in a ring round the caster, facing out.
+static func legion() -> ArrayMesh:
+	return mesh("shade_legion", func(b: K.Builder):
+		for i in 7:
+			var out := ring_dir(i + 0.5, 7)
+			var side := Vector3.UP.cross(out)
+			var before := Transform3D(Basis(side, Vector3.UP, out).rotated(side, -0.2), out * 3.1 + Vector3.UP * 1.05)
+			foot(b, out * 1.4, 0.0)
+			place(b, phantom(), before))
+
+
+## Copies a cached mesh of this kit into the one being built.
+static func place(b: K.Builder, from: ArrayMesh, xf: Transform3D) -> void:
+	var data := from.surface_get_arrays(0)
+	var points: PackedVector3Array = data[Mesh.ARRAY_VERTEX]
+	var normals: PackedVector3Array = data[Mesh.ARRAY_NORMAL]
+	var colors: PackedColorArray = data[Mesh.ARRAY_COLOR]
+	var uv: PackedVector2Array = data[Mesh.ARRAY_TEX_UV]
+	var uv2: PackedVector2Array = data[Mesh.ARRAY_TEX_UV2]
+	var ix: PackedInt32Array = data[Mesh.ARRAY_INDEX]
+	var base := b.v.size()
+	var emit := b.emit
+	b.xf = xf
+	for i in points.size():
+		b.emit = uv2[i].x
+		b.pt(points[i], normals[i], colors[i], uv[i])
+	b.emit = emit
+	b.xf = Transform3D.IDENTITY
+	for i in range(0, ix.size(), 3):
+		b.tri(base + ix[i], base + ix[i + 1], base + ix[i + 2])
+
+
 static func flight(parent: Node3D, skill: Dictionary, from: Vector3, to: Vector3, seconds: float, _size: float) -> Node3D:
-	var d := to - from
-	if d.length_squared() < 0.01:
+	var art := beat(parent, skill, from, seconds + 0.24, "Flight")
+	if art == null:
 		return null
-	var turn := atan2(d.x, d.z)
-	var pitch := -atan2(d.y, Vector2(d.x, d.z).length())
-	var r := G.carry(parent, skill, G.thrown("pl_dagger", STEEL, INK, LILAC), from, to, 0.0, seconds, 0.8, [VIOLET, LILAC], "throw", {"rim": 1.4}, 0.0, Vector3(pitch, turn, 0), 0.32, 0.5)
-	if r == null:
-		return null
-	G.flat(r, G._hit_cross(), "Burst", Vector3.ZERO, Vector3.ONE * 0.9, 0.3, G.lit(LILAC, 0.7), {"delay": seconds, "fade_in": 0.01, "decay": 0.4, "face_camera": true})
-	M.sparks(r, "pl_hit", [VIOLET, LILAC], G.n(10), 0.05, 0.25, 3.0, 2.0, 0.09, seconds, 0.4, Vector3.ZERO, 6.0, 883, -0.2, 0.2)
-	G.done(r)
-	return r
+	var way := lay(from, to)
+	toon(art, phantom(), Vector3.ZERO, 1.05, way[0], seconds + 0.04, {"travel": to - from, "decay": 0.96, "pop": 0.0})
+	ink(art, dash("legion", 1.3), STREAK, Vector3.ZERO, Vector3(0.6, 0.6, way[1]), way[0], seconds + 0.22, {"draw": seconds, "hold": 0.06, "wipe": seconds + 0.12})
+	M.show(art)
+	return art
 
 
-## The hits land with the throws (drawn there).
-static func contact(_parent: Node3D, _skill: Dictionary, _at: Vector3, _crit: bool) -> void:
-	pass
+static func contact(parent: Node3D, skill: Dictionary, at: Vector3, _crit: bool) -> void:
+	if not M.contact_ok(String(skill.id), 60, 5 if VfxBudget.for_hero() else 1):
+		return
+	var art := beat(parent, skill, at, 0.6, "Hit")
+	if art == null:
+		return
+	slash(art, CUT, eye(art) * 0.5, 1.25, 0.8 if int(at.x * 3.0) % 2 == 0 else -0.8, 0.5, {})
+	throw(art, shards(), Vector3.ZERO, 0.85, 0.6, {"gravity": 8.0})
+	M.show(art)
