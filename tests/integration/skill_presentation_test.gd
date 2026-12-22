@@ -74,10 +74,10 @@ func _ready() -> void:
 							check((mesh is MeshInstance3D and (mesh as MeshInstance3D).mesh != null) or (mesh is MultiMeshInstance3D and (mesh as MultiMeshInstance3D).multimesh != null), "valid gunslinger geometry: " + String(skill.id))
 				elif ParasolSkillArt.owns_line(skill):
 					# The umbrella caster's own show (combat/parasol_skill_art.gd): its wind-up and
-					# release roots, every piece a real mesh. The beams are ParasolBeam's to draw and
-					# the flying umbrellas start with SkillTableau.link.
+					# release roots, every piece a real mesh. The flying umbrellas start with
+					# SkillTableau.link; a held beam is ParasolBeam's to draw, never a cast's.
 					var roots := fx.get_children().filter(func(n): return String(n.name).begins_with("Parasol_"))
-					check(not roots.is_empty() and (String(skill.shape) in ["beam", "chain"] or ParasolSkillArt.has_art("art_" + String(skill.id))), "parasol composition exists: " + String(skill.id))
+					check(String(skill.shape) == "beam" or not roots.is_empty() and (String(skill.shape) == "chain" or ParasolSkillArt.has_art("art_" + String(skill.id))), "parasol composition exists: " + String(skill.id))
 					for root in roots:
 						for mesh in (root as Node).find_children("*", "GeometryInstance3D", true, false):
 							check((mesh is MeshInstance3D and (mesh as MeshInstance3D).mesh != null) or (mesh is MultiMeshInstance3D and (mesh as MultiMeshInstance3D).multimesh != null), "valid parasol geometry: " + String(skill.id))
