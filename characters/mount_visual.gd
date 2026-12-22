@@ -97,7 +97,7 @@ func build(p_id: String) -> void:
 		"glow_stag": StagModel.build(self)
 		"griffin": GriffinModel.build(self)
 		"fire_drake": DrakeModel.build(self)
-		"sky_dragon": _build_sky_dragon()
+		"sky_dragon": SkyDragonModel.build(self)
 		"dark_steed": _build_dark_steed()
 		_: WolfModel.build(self)
 	var shadow := MeshKit.blob_shadow(self, 0.7)
@@ -760,42 +760,6 @@ func _build_drake() -> void:
 	_flames.append(MeshKit.part(fire, MeshKit.sphere(), core, Vector3(0, 0.12, 0.02), Vector3(0.15, 0.24, 0.15)))
 	for f in _flames:
 		_flame_scale.append(f.scale)
-
-
-# ---------------------------------------------------------------------------
-# มังกรฟ้าเทพ: a chubby baby sky dragon in the toon style, jade scales and a mint belly,
-# a big round head with sparkly eyes and rosy cheeks, little gold antlers, a fluffy gold
-# mane and tail tuft, riding on clouds (เกาะลอยฟ้าเทพมังกร only, SkyIsleLoot.MOUNT)
-# ---------------------------------------------------------------------------
-
-## How far the dragon floats over its clouds (world metres).
-const SKY_SCALE := 0.44
-const SKY_FLOAT := 0.5
-
-
-## มังกรฟ้าเทพ: a young jade dragon (CelestialDragon "mount": the isle dragons' long body
-## on a spline, with its own big-eyed head, soft mane and plume tail), gliding over
-## little clouds.
-func _build_sky_dragon() -> void:
-	var dragon := CelestialDragon.body("mount")
-	dragon.scale = Vector3.ONE * SKY_SCALE
-	dragon.position.y = SKY_FLOAT
-	dragon.set_meta("unmerged", true)
-	body.add_child(dragon)
-	_dragon = dragon.material_override as ShaderMaterial
-	var pose := CelestialDragon.pose("mount")
-	var seat_at: Vector3 = (pose.seat as Vector3) * SKY_SCALE + Vector3.UP * SKY_FLOAT
-	head = MeshKit.pivot(body, "Head", (pose.skull as Vector3) * SKY_SCALE + Vector3.UP * SKY_FLOAT)
-	_saddle(seat_at + Vector3(0, -0.03, 0), Color("0c6a5c"), Color("fff3d6"), Color("ffd24a"), 0.74)
-	# The clouds it rides (they do not bob).
-	var cloud := _mat(Color("f6fbff"), 0.25)
-	var cloud_shade := _mat(Color("e2f1fb"), 0.2)
-	for puff in [[Vector3(0, 0.26, 1.1), 0.62], [Vector3(0.12, 0.24, -0.5), 0.8], [Vector3(-0.1, 0.24, -2.3), 0.7], [Vector3(0.05, 0.3, -3.8), 0.5]]:
-		var at: Vector3 = puff[0]
-		var size: float = puff[1]
-		for bit in [[Vector3.ZERO, Vector3(1.1, 0.42, 0.9), cloud], [Vector3(0.42, -0.04, 0.2), Vector3(0.7, 0.34, 0.6), cloud], [Vector3(-0.4, -0.08, -0.16), Vector3(0.74, 0.3, 0.64), cloud_shade]]:
-			var puff_part := MeshKit.part(self, MeshKit.sphere(), bit[2], at + (bit[0] as Vector3) * size, (bit[1] as Vector3) * size)
-			puff_part.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 
 
 func _build_dark_steed() -> void:

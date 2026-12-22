@@ -150,6 +150,7 @@ func blob(c: Vector3, ax: Vector3, ay: Vector3, az: Vector3, top: Color, low: Co
 
 
 func commit() -> ArrayMesh:
+	_face_out()
 	var arrays := []
 	arrays.resize(Mesh.ARRAY_MAX)
 	arrays[Mesh.ARRAY_VERTEX] = verts
@@ -230,6 +231,19 @@ func tuft(root: Vector3, dir: Vector3, fall: Vector3, length: float, size: Vecto
 		radii.append(size * (sin(PI * (0.28 + 0.72 * h)) + 0.02))
 		tones.append(from.lerp(to, h))
 	tube(path, radii, tones, sides, ref)
+
+
+## Turns every triangle to the side its normals point to: drawn from behind, the two-sided
+## paint flips the normal and lights the skin from the wrong side.
+func _face_out() -> void:
+	for t in range(0, idx.size(), 3):
+		var a := idx[t]
+		var b := idx[t + 1]
+		var c := idx[t + 2]
+		# (Godot's front faces run clockwise.)
+		if (verts[b] - verts[a]).cross(verts[c] - verts[a]).dot(norms[a] + norms[b] + norms[c]) > 0.0:
+			idx[t + 1] = c
+			idx[t + 2] = b
 
 
 ## Triangles written so far (the budget).

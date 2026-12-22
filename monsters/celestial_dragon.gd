@@ -68,8 +68,8 @@ const KINDS := {
 	"wyrmling": {"palette": "wyrmling", "length": 11.0, "thick": 1.5, "head": 1.4, "horns": "horns", "mane": 9, "mane_len": 0.6, "beard": true, "whiskers": false, "crown": 0, "pose": "wyrm", "move": "spin", "wave": [0.12, 6.0, 2.0], "legs": true},
 	"wyvern": {"palette": "wyvern", "length": 13.0, "thick": 1.25, "head": 1.25, "horns": "horns", "mane": 0, "beard": false, "whiskers": false, "crown": 0, "pose": "wyvern", "move": "swoop", "wave": [0.3, 6.5, 2.2], "legs": false, "wings": true},
 	"naga": {"palette": "naga", "length": 24.0, "thick": 1.55, "head": 1.3, "horns": "crest", "mane": 11, "mane_len": 0.85, "beard": false, "whiskers": false, "crown": 7, "pose": "naga", "move": "rear", "wave": [0.2, 8.0, 1.5], "legs": false, "rise_k": 0.6, "room": 0.4},
-	# cute: the young dragon's own head and trim (_cute); seat_z: where the saddle sits in the pose.
-	"mount": {"palette": "mount", "length": 16.5, "thick": 1.85, "head": 1.5, "cute": true, "scales": 0.55, "rim": 0.3, "horns": "antlers", "crown": 0, "pose": "glide", "seat_z": -2.3, "move": "lunge", "wave": [0.13, 5.5, 1.6], "legs": true},
+	# cute: the young dragon's own body and trim (_cute; its head is SkyDragonModel's); seat_z: where the saddle sits in the pose.
+	"mount": {"palette": "mount", "length": 15.2, "thick": 1.85, "head": 1.5, "cute": true, "scales": 0.38, "rim": 0.3, "horns": "antlers", "crown": 0, "pose": "glide", "seat_z": -2.3, "move": "lunge", "wave": [0.13, 5.5, 1.6], "legs": true},
 }
 
 static var _meshes := {}
@@ -191,8 +191,9 @@ static func _control(name: String) -> Array:
 				Vector3(0.0, 2.2, -3.0), Vector3(0.0, 2.2, -1.4), Vector3(0.0, 2.4, 0.2), Vector3(0.0, 3.2, 1.3), Vector3(0.0, 4.4, 1.95), Vector3(0.0, 5.3, 2.7), Vector3(0.0, 5.65, 3.8), Vector3(0.0, 5.4, 5.1)]
 		"glide":
 			# The young mount: level under the saddle, a short proud neck in front, one soft
-			# roll of the back behind and the tail curled up like a ribbon.
-			return [Vector3(0.3, 4.9, -8.6), Vector3(0.1, 4.6, -9.9), Vector3(-0.2, 3.4, -10.5), Vector3(-0.3, 2.1, -9.8), Vector3(0.1, 1.5, -8.4), Vector3(0.35, 1.9, -6.9), Vector3(0.1, 2.5, -5.6), Vector3(-0.1, 2.25, -4.2), Vector3(0.0, 2.0, -3.0),
+			# roll of the back behind and the tail winding up like a ribbon (never steeper than
+			# 45 degrees: the shader turns the body over where a tail stands straight up).
+			return [Vector3(1.1, 5.2, -12.2), Vector3(0.7, 4.6, -11.6), Vector3(0.0, 3.9, -11.1), Vector3(-0.7, 3.2, -10.4), Vector3(-0.95, 2.5, -9.6), Vector3(-0.5, 1.85, -8.7), Vector3(0.25, 1.6, -7.8), Vector3(0.5, 1.95, -6.7), Vector3(0.2, 2.5, -5.5), Vector3(-0.1, 2.25, -4.2), Vector3(0.0, 2.0, -3.0),
 				Vector3(0.0, 1.95, -1.6), Vector3(0.0, 2.0, -0.3), Vector3(0.0, 2.5, 0.75), Vector3(0.0, 3.3, 1.4), Vector3(0.0, 3.85, 2.2), Vector3(0.0, 3.85, 3.2), Vector3(0.0, 3.6, 4.1)]
 	return [Vector3(0, 1, -6), Vector3(0, 1, 0), Vector3(0, 2, 3)]
 
@@ -288,6 +289,9 @@ static func _build(spec: Dictionary, lite: bool) -> ArrayMesh:
 	var soft := bool(spec.get("soft", false))
 	var sides := 7 if lite else 10
 	var b := K.Builder.new()
+	if spec.get("cute", false):
+		_cute(b, spec, p, lite)
+		return b.mesh()
 	# Body: the back over a pale belly, flagged for the scale pattern.
 	b.weight = 1.0
 	var path := []
@@ -298,12 +302,9 @@ static func _build(spec: Dictionary, lite: bool) -> ArrayMesh:
 		var f := (s - 1.6) / (length - 1.6)
 		path.append(Vector3(0, 0, s))
 		radii.append(_girth(s, length) * thick)
-		cols.append([back.lerp(back_dk, (0.75 if spec.get("cute", false) else 0.5) * f), belly.lerp(belly_dk, 0.5 * f)])
+		cols.append([back.lerp(back_dk, 0.5 * f), belly.lerp(belly_dk, 0.5 * f)])
 		s += 0.5 if not lite else 0.7
 	b.tube(path, radii, sides, cols)
-	if spec.get("cute", false):
-		_cute(b, spec, p, lite)
-		return b.mesh()
 	# Head: a long snout swelling into the skull, an open lower jaw.
 	b.weight = 0.6
 	b.xf = Transform3D(Basis.IDENTITY.scaled(Vector3(1.32, 1.32, 1.18) * hs), Vector3.ZERO)
@@ -416,182 +417,163 @@ static func _build(spec: Dictionary, lite: bool) -> ArrayMesh:
 	return b.mesh()
 
 
-## The young mount's head and trim: a big round head with a short muzzle and a smile,
-## large gem eyes with highlights, rosy cheeks, round-tipped gold antlers, leaf ears, a
-## pearl on the brow, a full soft mane, long gold whiskers; a gold collar with a bell,
-## soft tufts down the back (none under the saddle), a plume of a tail, short legs with
-## round paws.
+## The young mount's body (its head is a mesh of its own, SkyDragonModel, so that it can
+## look round and blink): a plump smooth tube, jade above, over a cream belly of soft
+## plates; a gold collar with a glowing dragon pearl, a second ruff of mane on the neck,
+## a crest of soft pearl-white petals down the back behind the saddle and a great
+## plume of a tail. The paws are SkyDragonModel's too (they paddle).
 static func _cute(b: K.Builder, spec: Dictionary, p: Dictionary, lite: bool) -> void:
 	var back: Color = p.back
 	var back_dk: Color = p.back_dk
 	var belly: Color = p.belly
+	var belly_dk: Color = p.belly_dk
 	var horn: Color = p.horn
 	var horn_dk: Color = p.horn_dk
 	var mane: Color = p.mane
 	var mane_tip: Color = p.mane_tip
 	var length := float(spec.length)
-	var thick := float(spec.thick)
-	var hs := float(spec.head)
-	var lon := 8 if lite else 14
-	var lat := 5 if lite else 9
-	var light := back.lerp(Color.WHITE, 0.06)
-	b.weight = 0.0
-	b.xf = Transform3D(Basis.IDENTITY.scaled(Vector3(1.3, 1.3, 1.2) * hs), Vector3.ZERO)
-	# Skull and muzzle: green above, cream below.
-	var skull := Vector3(0, 0.22, 1.15)
-	b.ball(skull, Vector3(0.62, 0.56, 0.66), light, back.lerp(belly, 0.2), lon, lat)
-	var snout := Vector3(0, 0.08, 0.52)
-	var snout_r := Vector3(0.36, 0.27, 0.46)
-	b.ball(snout, snout_r, light, belly.lerp(back, 0.15), lon, lat)
-	var ink := Color("0a4a40")
-	# The smile: a thin line round the front of the muzzle, its corners turned up.
-	var smile := []
-	for k in 9:
-		var t := lerpf(-1.0, 1.0, float(k) / 8.0)
-		var x := 0.27 * t
-		var y := -0.02 - 0.085 * (1.0 - t * t) + 0.03 * t * t
-		var in_r := maxf(0.0, 1.0 - pow(x / snout_r.x, 2.0) - pow((y - snout.y) / snout_r.y, 2.0))
-		smile.append(Vector3(x, y, snout.z - snout_r.z * sqrt(in_r) - 0.012))
-	b.emit = 1.0
-	b.tube(smile, [0.008, 0.02, 0.022, 0.022, 0.022, 0.022, 0.022, 0.02, 0.008], 4, [ink])
-	b.emit = 0.0
-	for side in [-1.0, 1.0]:
-		b.ball(Vector3(side * 0.1, 0.23, 0.14), Vector3(0.03, 0.022, 0.03), ink, ink, 5, 3)
-		# The eye: a deep gem, dark above and green below, two highlights.
-		var eye := Vector3(side * 0.37, 0.3, 0.7)
-		b.emit = 1.0
-		b.ball(eye + Vector3(-side * 0.012, 0.0, 0.03), Vector3(0.185, 0.235, 0.15), Color.WHITE, Color("e8fff6"), lon, lat)
-		b.emit = 0.85
-		b.ball(eye, Vector3(0.165, 0.215, 0.15), Color("0a3a33"), p.eye, lon, lat)
-		b.emit = 1.0
-		b.ball(eye + Vector3(side * 0.075, 0.1, -0.095), Vector3.ONE * 0.06, Color.WHITE, Color.WHITE, 6, 4)
-		b.ball(eye + Vector3(side * 0.02, -0.1, -0.125), Vector3.ONE * 0.03, Color.WHITE, Color.WHITE, 5, 3)
-		# The rosy cheek under it.
-		b.emit = 0.8
-		b.ball(Vector3(side * 0.47, 0.04, 0.72), Vector3(0.09, 0.065, 0.1), Color("ffa0b8"), Color("ff8fae"), 7, 4)
-		b.emit = 0.0
-		# Antlers: a main beam sweeping up and back, two round-tipped tines.
-		var a0 := Vector3(side * 0.26, 0.66, 1.2)
-		var a1 := Vector3(side * 0.4, 1.0, 1.45)
-		var a2 := Vector3(side * 0.47, 1.3, 1.85)
-		b.emit = 0.25
-		b.tube(_arc(a0, a1 + Vector3(side * 0.03, 0.05, -0.05), a2, 6), [0.105, 0.1, 0.09, 0.08, 0.072, 0.065], 7, [[horn, horn_dk]])
-		b.ball(a2, Vector3.ONE * 0.075, horn.lerp(Color.WHITE, 0.4), horn, 6, 4)
-		for tine in [[a1, Vector3(side * 0.66, 1.2, 1.4), 0.06], [a0.lerp(a1, 0.45), Vector3(side * 0.3, 1.02, 1.02), 0.05]]:
-			var from: Vector3 = tine[0]
-			var to: Vector3 = tine[1]
-			b.tube([from, from.lerp(to, 0.55) + Vector3(0, 0.05, 0), to], [float(tine[2]) + 0.015, float(tine[2]), float(tine[2]) - 0.01], 6, [[horn, horn_dk]])
-			b.ball(to, Vector3.ONE * float(tine[2]), horn.lerp(Color.WHITE, 0.4), horn, 6, 4)
-		b.emit = 0.0
-		# A leaf ear, pink inside.
-		var e0 := Vector3(side * 0.5, 0.42, 1.3)
-		var e2 := Vector3(side * 1.0, 0.74, 1.8)
-		b.tube(_arc(e0, e0.lerp(e2, 0.5) + Vector3(0, 0.12, 0), e2, 6), [Vector2(0.08, 0.05), Vector2(0.14, 0.06), Vector2(0.17, 0.06), Vector2(0.15, 0.05), Vector2(0.09, 0.04), Vector2(0.02, 0.02)], 7, [[back.lerp(Color.WHITE, 0.1), back]])
-		b.emit = 0.6
-		b.tube([e0.lerp(e2, 0.2) + Vector3(0, 0.0, -0.035), e0.lerp(e2, 0.55) + Vector3(0, 0.06, -0.05), e0.lerp(e2, 0.85) + Vector3(0, 0.02, -0.02)], [Vector2(0.04, 0.02), Vector2(0.1, 0.03), Vector2(0.02, 0.01)], 5, [Color("ffb4c8")])
-		# A long gold whisker, drifting out and back in a wave.
-		b.emit = 0.5
-		var whisker := []
-		var thin := []
-		for k in 10:
-			var u := float(k) / 9.0
-			whisker.append(Vector3(side * (0.34 + 0.95 * sin(u * 1.6)), -0.1 + 0.18 * sin(u * 5.0) * u - 0.04 * u, 0.42 + u * u * 0.85))
-			thin.append(lerpf(0.032, 0.008, u))
-		b.tube(whisker, thin, 5, [horn])
-		b.emit = 0.0
-	# The pearl on the brow, in a gold setting.
-	b.tube([Vector3(0, 0.56, 0.66), Vector3(0, 0.62, 0.69)], [0.115, 0.1], 8, [horn])
-	b.emit = 1.0
-	b.ball(Vector3(0, 0.64, 0.69), Vector3.ONE * 0.085, Color.WHITE, Color("8dffe6"), 8, 5)
-	# The mane: a full ruff of soft locks round the back of the head, a shorter row
-	# inside it, and a curl standing between the antlers.
-	b.emit = 0.3
-	var locks := 7 if lite else 11
-	for row in (1 if lite else 2):
-		for k in locks:
-			var a := lerpf(-0.3, PI + 0.3, (float(k) + 0.5 * row) / float(locks - 1 + row))
-			var out := Vector3(cos(a), sin(a), 0)
-			var long := (0.85 + 0.28 * float(k % 3)) * (1.0 - 0.35 * row)
-			var root := Vector3(out.x * 0.47, 0.22 + out.y * 0.43, 1.38 + 0.12 * row)
-			var tip := Vector3(out.x * (0.7 - 0.16 * row), 0.22 + out.y * (0.55 - 0.1 * row) - 0.22, 1.45 + long)
-			var mid := root.lerp(tip, 0.5) + Vector3(out.x * 0.26, out.y * 0.26 + 0.06, 0)
-			_lock(b, root, mid, tip, 0.2 - 0.03 * row, mane, mane_tip)
-	_lock(b, Vector3(0, 0.66, 0.98), Vector3(0, 1.18, 0.86), Vector3(0, 1.06, 1.5), 0.16, mane, mane_tip)
-	# A puff of beard under the chin.
-	_lock(b, Vector3(0, -0.18, 0.62), Vector3(0, -0.46, 0.8), Vector3(0, -0.42, 1.16), 0.12, mane, mane_tip)
-	b.emit = 0.0
-	b.xf = Transform3D.IDENTITY
-	# The collar and its bell.
-	var neck := 1.6 * hs * 0.85 + 0.75
-	var neck_r := _girth(neck, length) * thick
-	b.emit = 0.25
-	b.tube([Vector3(0, 0, neck - 0.17), Vector3(0, 0, neck), Vector3(0, 0, neck + 0.17)], [neck_r * 1.04, neck_r * 1.1, neck_r * 1.04], 12, [[horn, horn_dk]], Vector3.UP, false)
-	b.ball(Vector3(0, -neck_r * 1.1 - 0.16, neck), Vector3.ONE * 0.27, horn.lerp(Color.WHITE, 0.45), horn_dk, 8, 5)
-	b.emit = 1.0
-	b.ball(Vector3(0, -neck_r * 1.1 - 0.4, neck), Vector3(0.1, 0.05, 0.05), Color("7a4a10"), Color("7a4a10"), 5, 3)
-	b.emit = 0.0
-	# Soft tufts down the back, none where the saddle sits.
-	var seat_s := float(pose("mount").get("seat_s", length * 0.5)) if spec.has("seat_z") else -10.0
-	var s := neck + 0.7
-	var n := 0
-	while s < length - 1.3:
-		if s < seat_s - 1.15 or s > seat_s + 1.25:
-			var f := s / length
-			var base := _girth(s, length) * thick * 0.88
-			var high := (0.5 - 0.25 * f) * thick * (1.0 if n % 2 == 0 else 0.78)
-			b.emit = 0.3
-			_lock(b, Vector3(0, base - 0.15, s - 0.1), Vector3(0, base + high * 1.2, s + 0.05), Vector3(0, base + high * 0.8, s + 0.75), 0.21, mane, mane_tip)
-			b.emit = 0.0
-		n += 1
-		s += 0.62 if not lite else 0.95
-	# The tail: a plume of long soft locks.
-	b.emit = 0.3
-	var plume := 5 if lite else 9
-	for k in plume:
-		var a := lerpf(-1.15, 1.15, float(k) / float(plume - 1))
-		var side_x := 0.34 * sin(float(k) * 2.4)
-		var root := Vector3(side_x * 0.3, sin(a) * 0.08, length - 0.75)
-		var tip := Vector3(side_x, sin(a) * 1.35, length - 0.75 + 0.9 + cos(a) * 1.75)
-		var mid := root.lerp(tip, 0.45) + Vector3(side_x * 0.5, sin(a) * 0.42, 0)
-		_lock(b, root, mid, tip, 0.3, mane, horn.lerp(Color.WHITE, 0.25) if k % 2 == 1 else mane_tip)
-	b.emit = 0.0
-	# Short legs with round paws and gold toes.
-	if spec.get("legs", false):
-		for at in ([seat_s - 2.0, seat_s + 2.5] if seat_s > 0.0 else [length * 0.28, length * 0.56]):
-			var r := maxf(_girth(at, length), 0.52) * thick * 0.8
-			for side in [-1.0, 1.0]:
-				var foot := Vector3(side * 1.0 * r, -1.42 * r, at - 0.42)
-				b.weight = 0.6
-				b.tube([Vector3(side * 0.45 * r, -0.3 * r, at), Vector3(side * 0.92 * r, -0.85 * r, at - 0.1), foot + Vector3(0, 0.12, 0.1)], [0.44 * r, 0.38 * r, 0.31 * r], 8, [[back, back_dk]])
-				b.weight = 0.0
-				b.ball(foot, Vector3(0.33, 0.25, 0.4) * r, back.lerp(Color.WHITE, 0.15), belly, 8, 5)
-				b.emit = 0.3
-				for k in 3:
-					b.ball(foot + Vector3(side * 0.02 + 0.17 * (k - 1), -0.07, -0.33) * r, Vector3.ONE * 0.085 * r, horn.lerp(Color.WHITE, 0.4), horn, 5, 3)
-				b.emit = 0.0
-
-
-## Points along the curve from [param a] to [param c] bowed through [param m].
-static func _arc(a: Vector3, m: Vector3, c: Vector3, n: int) -> Array:
-	var out := []
-	for i in n:
-		var u := float(i) / float(n - 1)
-		out.append(a.lerp(m, u).lerp(m.lerp(c, u), u))
-	return out
-
-
-## A soft lock of mane: a rounded teardrop along a curve, never a point.
-static func _lock(b: K.Builder, root: Vector3, mid: Vector3, tip: Vector3, radius: float, col: Color, col_tip: Color) -> void:
-	var path := _arc(root, mid, tip, 7)
+	var seat_s := float(pose("mount").seat_s)
+	# The skin, flagged for the scale pattern. It starts inside the head.
+	var path := []
 	var radii := []
-	var cols := []
-	for i in 7:
-		var u := float(i) / 6.0
-		radii.append(radius * (0.55 + 0.45 * sin(PI * minf(u * 1.6, 1.0))) * (1.0 - 0.72 * smoothstep(0.45, 1.0, u)))
-		var tone := col.lerp(col_tip, smoothstep(0.15, 1.0, u))
-		cols.append([tone, tone.lerp(col_tip, 0.35)])
-	b.tube(path, radii, 8, cols)
-	b.ball(tip, Vector3.ONE * float(radii[6]), col_tip, col_tip, 6, 4)
+	var tones := []
+	var s := 1.9
+	while s <= length + 0.01:
+		var f := (s - 1.9) / (length - 1.9)
+		path.append(Vector3(0, 0, s))
+		radii.append(mount_girth(s))
+		var top := back.lerp(back_dk, smoothstep(0.25, 1.0, f))
+		top = top.lerp(mane, smoothstep(length - 2.4, length - 1.2, s))
+		tones.append([top, top.lerp(belly, 0.45)])
+		s += 0.45 if not lite else 0.7
+	b.weight = 1.0
+	b.tube(path, radii, 12 if lite else 20, tones)
+	b.weight = 0.0
+	var m := MountSculpt.new()
+	# The belly: broad plates, each swelling a little over the next, their hind edge golden.
+	var rings := []
+	s = 2.5
+	while s < length - 1.2:
+		var pitch := lerpf(0.56, 0.36, s / length)
+		for step: Array in [[0.02, 1.015, 0.7], [0.45, 1.045, 0.0], [0.97, 1.05, 0.8]]:
+			var at := s + pitch * float(step[0])
+			var r := mount_girth(at)
+			var tone := belly.lerp(belly_dk, float(step[2]))
+			rings.append({"c": Vector3(0, 0, at), "u": Vector3.RIGHT * r * 1.02, "w": Vector3.UP * r * float(step[1]), "top": tone, "mid": tone.lerp(back, 0.12), "low": tone})
+		s += pitch
+	m.loft(rings, 8 if lite else 9, PI + 0.42, TAU - 0.42)
+	# The collar: a rounded gold band with a brighter bead line on each edge.
+	var neck := MOUNT_COLLAR
+	rings = []
+	for step: Array in [[-0.2, 0.98, horn_dk], [-0.17, 1.07, horn], [-0.12, 1.1, horn], [-0.09, 1.075, horn_dk], [0.0, 1.095, horn], [0.09, 1.075, horn_dk], [0.12, 1.1, horn], [0.17, 1.07, horn], [0.2, 0.98, horn_dk]]:
+		var r := mount_girth(neck + float(step[0])) * float(step[1])
+		rings.append({"c": Vector3(0, 0, neck + float(step[0])), "u": Vector3.RIGHT * r, "w": Vector3.UP * r, "col": step[2]})
+	m.loft(rings, 12 if lite else 20)
+	# The pearl's gold cup, two gold beads on each side of it.
+	var under := -mount_girth(neck) * 1.1
+	m.blob(Vector3(0, under - 0.03, neck), Vector3.RIGHT * 0.25, Vector3.UP * 0.1, Vector3.BACK * 0.2, horn, horn_dk, 14, 5)
+	for side: float in [-1.0, 1.0]:
+		for k in 2:
+			var a := -PI * 0.5 + side * (0.42 + 0.25 * k)
+			m.blob(Vector3(cos(a), sin(a), 0) * -under * 1.02 + Vector3(0, 0, neck), Vector3.RIGHT * (0.12 - 0.03 * k), Vector3.UP * (0.12 - 0.03 * k), Vector3.BACK * (0.1 - 0.03 * k), horn.lerp(Color.WHITE, 0.5), horn_dk, 8, 5)
+	# The neck's ruff: two rows of locks lying back over the shoulders.
+	for row in (1 if lite else 2):
+		var count := 8 - row
+		for k in count:
+			var a := lerpf(0.12, PI - 0.12, float(k) / float(count - 1))
+			var out := Vector3(cos(a), sin(a), 0)
+			var at := 3.7 + 0.55 * row
+			var long := (1.15 + 0.22 * float((k * 2 + row) % 3)) * (1.0 - 0.1 * row) * (1.0 - 0.25 * absf(out.x))
+			lock(m, out * mount_girth(at) * 0.86 + Vector3(0, 0, at), Vector3(out.x * 0.5, out.y * 0.5, 0.8), Vector3(-out.x * 0.55, -0.35 - 0.35 * absf(out.x), 0.2), Vector3(out.x * 0.35, out.y * 0.3, 0.1), long, Vector2(0.17, 0.27), mane, mane_tip, out.cross(Vector3.BACK))
+	# The crest: rounded petals leaning back, each overlapping the next.
+	s = seat_s + 1.75
+	var n := 0
+	while s < length - 0.9:
+		var big := lerpf(1.0, 0.55, smoothstep(0.3, 1.0, s / length)) * (1.0 if n % 2 == 0 else 0.8)
+		m.tuft(Vector3(0, mount_girth(s) * 0.84, s - 0.1), Vector3(0, 0.95, 0.35), Vector3(0, -0.3, 0.6), 0.98 * big, Vector2(0.3, 0.19) * big, mane, mane_tip, Vector3.RIGHT, 6, 6)
+		n += 1
+		s += 0.46 if not lite else 0.8
+	# The tail: long locks fanning out like a goldfish's, their tips curling.
+	var plume := 7 if lite else 14
+	for k in plume:
+		var u := float(k) / float(plume - 1) * 2.0 - 1.0
+		var a := u * 1.15
+		var out_x := 0.85 * sin(float(k) * 2.4)
+		var gold := k % 4 == 1
+		var long := (2.9 - 0.9 * absf(u)) * (1.0 if k % 2 == 0 else 0.78)
+		var curve := []
+		var wide := []
+		var tint := []
+		for i in 9:
+			var h := float(i) / 8.0
+			curve.append(Vector3(out_x * (0.12 + sin(h * 2.2) * 0.8), sin(a) * (0.12 + long * h * 0.62) + 0.32 * sin(h * 3.6) * signf(u + 0.01) * h, length - 1.15 + cos(a * 0.8) * (long + 0.5) * h))
+			var fat := (0.3 if not gold else 0.17) * sin(PI * (0.14 + 0.86 * pow(h, 0.85)))
+			wide.append(Vector2(fat, fat * 0.45) + Vector2.ONE * 0.006)
+			tint.append(mane.lerp(horn, h) if gold else mane.lerp(mane_tip, smoothstep(0.15, 0.95, h)))
+		m.tube(curve, wide, tint, 6)
+	_pour(b, m, 0.0)
+	# The dragon pearl itself, alight.
+	m = MountSculpt.new()
+	m.blob(Vector3(0, under - 0.22, neck), Vector3.RIGHT * 0.24, Vector3(0, 0.137, -0.197), Vector3(0, 0.197, 0.137), Color("c6dccf"), Color("2f9cba"), 16, 10)
+	m.blob(Vector3(0.09, under - 0.29, neck - 0.165), Vector3(0, 0.05, -0.03), Vector3.RIGHT * 0.06, Vector3(0, -0.045, -0.035), Color.WHITE, Color.WHITE, 8, 5)
+	# (Round in the end: undo what the bend of the neck does to it.)
+	var bend := _bend(neck)
+	for i in m.verts.size():
+		var at := m.verts[i]
+		m.verts[i].z = neck + (at.z - neck) / maxf(1.0 + bend * at.y, 0.35)
+	_pour(b, m, 1.0)
+
+
+## How fast the mount's spline tilts up along the body at [param s] (rad a mesh metre): a
+## point `y` over the spline moves 1 + bend * y as far as the spline does.
+static func _bend(s: float) -> float:
+	var p := pose("mount")
+	var pts: PackedVector3Array = p.pts
+	var tilt := func(at: float) -> float:
+		var i := clampi(roundi((float(p.head) - at) / float(p.spacing)), 1, int(p.count) - 2)
+		return atan2(pts[i + 1].y - pts[i - 1].y, pts[i + 1].z - pts[i - 1].z)
+	return (float(tilt.call(s + 0.6)) - float(tilt.call(s - 0.6))) / 1.2
+
+
+## Where the mount's collar sits along its body.
+const MOUNT_COLLAR := 3.3
+## Where its front and hind legs leave the body.
+const MOUNT_LEGS := [5.7, 10.3]
+
+
+## The mount's girth at [param s] along its body (mesh metres): a slim neck, a deep chest,
+## a waist for the rider's knees, round hips and a long tapering tail.
+static func mount_girth(s: float) -> float:
+	return float(MountSculpt.sample([[1.0, 0.72], [2.4, 0.8], [3.4, 0.84], [5.0, 1.1], [6.4, 1.2], [8.0, 1.06], [9.8, 1.12], [11.4, 0.92], [13.2, 0.52], [14.5, 0.28], [15.2, 0.06]], s)[1])
+
+
+## A fluffy lock of the mount's mane: rounded all along, bowed by `fall` and flicked up
+## at its end by `flick`; `size` its half thickness and half width.
+static func lock(m: MountSculpt, root: Vector3, way: Vector3, fall: Vector3, flick: Vector3, long: float, size: Vector2, from: Color, to: Color, ref: Vector3) -> void:
+	var path := []
+	var radii := []
+	var tones := []
+	for i in 8:
+		var h := float(i) / 7.0
+		path.append(root + (way * h + fall * h * h + flick * h * h * h) * long)
+		radii.append(size * (pow(sin(PI * (0.2 + 0.8 * pow(h, 1.05))), 0.6) + 0.015))
+		tones.append(from.darkened(0.12 * (1.0 - h)).lerp(to, smoothstep(0.25, 1.0, h)))
+	m.tube(path, radii, tones, 6, ref, 0.1)
+
+
+## Adds what [param m] holds to [param b]'s mesh, lit by itself as far as [param emit].
+static func _pour(b: K.Builder, m: MountSculpt, emit: float) -> void:
+	var base := b.v.size()
+	b.v.append_array(m.verts)
+	b.n.append_array(m.norms)
+	b.c.append_array(m.cols)
+	b.uv.resize(b.v.size())
+	var flags := PackedVector2Array()
+	flags.resize(m.verts.size())
+	flags.fill(Vector2(emit, 0.0))
+	b.uv2.append_array(flags)
+	for i in m.idx:
+		b.ix.append(base + i)
 
 
 static func _horns(b: K.Builder, style: String, side: float, horn: Color, horn_dk: Color, lite: bool, soft := false) -> void:
