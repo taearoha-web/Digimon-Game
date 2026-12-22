@@ -459,12 +459,13 @@ static func _spear_hold(skeleton: Skeleton3D, local: Array[Transform3D], rig: Di
 	# How far the support hand ended up from the shaft line (reach clamping).
 	var offset: Vector3 = global[rig.l.slot].origin - grip_now
 	var miss := (offset - axis * offset.dot(axis)).length() / arm_length
-	return Vector3(nearest, miss, _face_clearance(global[rig.head], grip_now, axis, float(rig.scale)) if carry else INF)
+	return Vector3(nearest, miss, _face_clearance(global[rig.head], grip_now, axis, float(rig.scale), 0.35 if name.begins_with("Running") else 0.1) if carry else INF)
 
 
 ## How near the carried spear comes to the middle of the face in the picture, from the
-## front and both quarters, in held units. The head of the spear counts as wider.
-static func _face_clearance(head: Transform3D, grip: Vector3, axis: Vector3, scale: float) -> float:
+## front and both quarters, in held units. The head of the spear counts as [param wide]:
+## running, the body leans in behind it, so it needs more room.
+static func _face_clearance(head: Transform3D, grip: Vector3, axis: Vector3, scale: float, wide: float) -> float:
 	var face := head * (Vector3(0, 0.35, 0.27) * scale)
 	var nearest := INF
 	for view in FACE_VIEWS:
@@ -475,7 +476,7 @@ static func _face_clearance(head: Transform3D, grip: Vector3, axis: Vector3, sca
 		for k in 30:
 			var along := 0.1 * float(k)
 			var p := (grip + axis * along * scale - face) / scale
-			nearest = minf(nearest, Vector2(p.dot(right), p.dot(top)).length() - (0.1 if along > 1.75 else 0.0))
+			nearest = minf(nearest, Vector2(p.dot(right), p.dot(top)).length() - (wide if along > 1.75 else 0.0))
 	return nearest
 
 
