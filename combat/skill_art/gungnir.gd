@@ -1,71 +1,66 @@
 extends RefCounted
-## Lancer Lv.92 "Gungnir" (single, pierces 5 on a long line): the god's spear is thrown.
-## Wind-up: a great runed spear of gold forms over the lancer's shoulder, point forward,
-## turning rune rings round its shaft, and a circle of runes opens at his feet. Release:
-## the spear is hurled down the whole line in an instant, a gold trail behind it; rune rings
-## burst open along its path one after another, every foe on the line flares, and where its
-## flight ends a column of gold stands and a rune seal flares on the ground. Gold, pale
-## gold, storm blue for the runes' shadow.
-const K := preload("res://combat/god_art/_kit_melee.gd")
-const M := preload("res://combat/star_art/_melee.gd")
-const B := preload("res://combat/skill_art/_blade.gd")
-const GOLD := Color("ffd24a")
-const PALE := Color("fff3c0")
-const STORM := Color("3a4a8a")
-const AMBER := Color("ffa83a")
-const L := 15.0
-const FLIGHT := 0.2
-const SIZE := 3.2
+## Lancer Lv.50 "Gungnir" (15 m, five foes): the god's spear is thrown. Wind-up: a great spear
+## of gold forms over the shoulder in a wheel of runes. Release: it flies the whole line with
+## thunder crawling along it, gates of gold tear open one after another, and it bursts at the
+## end of its flight.
+const T := preload("res://combat/skill_art/_lancer_kit.gd")
+const K := T.K
+const A := T.A
 
 
-static func _spear() -> ArrayMesh:
-	if M.has("gungnir_spear"):
-		return M.get_mesh("gungnir_spear")
-	var p := M.lance(Color("5a3a1a"), Color("ffe6a0"), GOLD)
-	# Rune bands round the shaft.
-	p.ink(GOLD, 0.0, 1.0)
-	for y in [0.16, 0.3, 0.44, 0.58]:
-		p.tube(Vector3(0, y, 0), Vector3(0, y + 0.022, 0), 0.026, 0.026, 6)
-	return M.solid("gungnir_spear", p)
+static func _spear() -> Mesh:
+	return T.lance("gungnir", T.GOLD, T.LAPIS, T.LAPIS, 4.2, 1.45, Color("a8641a"))
+
+
+## A gate of runes (radius 1) facing the flight.
+static func _gate() -> Mesh:
+	return T.keep("ln_rune_gate", func():
+		var b := T._new(1.0)
+		T.band(b, 0.86, 1.0, T.GOLD, 0.03, 0.035, 0.012, 40, true)
+		T.band(b, 0.62, 0.68, T.LAPIS, 0.015, 0.025, 0.012, 36, true)
+		for k in 8:
+			var a := TAU * float(k) / 8.0
+			b.xf = T.at(cos(a) * 0.77, sin(a) * 0.77, a)
+			T.sticker(b, T.star2(4, 0.03, 0.1), T.IVORY, 0.0, 0.02, 0.01, true)
+			b.xf = T.at(cos(a) * 1.0, sin(a) * 1.0, a - PI / 2)
+			T.sticker(b, T.poly([[-0.09, 0], [0.09, 0], [0, 0.26]]), T.GOLD, 0.02, 0.03, 0.01, true)
+		return b.commit())
 
 
 static func anticipate(parent: Node3D, skill: Dictionary, origin: Vector3, duration: float, aim: Vector3, visual: HeroVisual) -> bool:
-	var c := B.windup(parent, skill, origin, aim, visual)
-	var t := maxf(0.12, duration)
-	var art := B.open(c, B.ground(origin), t + 0.05, "Windup")
-	if art == null:
-		return false
-	# Over the shoulder, point forward, rising into place.
-	B.body(art, _spear(), "GungnirForm", Vector3(0.4, 2.4, -1.2), Vector3.ONE * SIZE, t + 0.05, {"rim_color": PALE, "rim": 1.0, "glow_color": GOLD}, {"initial": 0.5, "grow_time": 0.7, "fade_in": 0.4, "decay": 0.99, "travel": Vector3(0, 0.3, -0.2)}, Vector3(PI * 0.5 - 0.15, 0, 0))
-	B.light(art, B.hoops("gungnir_bands", 3, 0.0, 1.2, 0.5, 0.35, B.a(GOLD, 0.95), 0.0, 0.0, 0.12), "GungnirBands", Vector3(0.4, 2.5, -0.6), Vector3.ONE, t + 0.05, {"soft": 0.8, "hot": B.hot(PALE), "add": 0.65}, {"initial": 2.0, "grow_time": 0.9, "fade_in": 0.2, "decay": 0.97}, Vector3(-0.15, 0, 0))
-	B.light(art, B.runes("gungnir_seal", B.a(GOLD, 0.95), 12, 0.8), "GungnirSeal", Vector3.UP * 0.06, Vector3.ONE * 2.2, t + 0.05, {"sweep": t * 0.8, "soft": 0.6, "hot": B.hot(PALE, 0.8), "add": 0.55}, {"initial": 0.6, "grow_time": 0.8, "spin": -1.2, "decay": 0.97})
+	var c := T.cast(parent, skill, origin, duration + 0.2, visual)
+	T.draw_back(c, aim, duration, _spear(), 0.85, T.GOLD, 1.7, T.pinwheel("gold", T.GOLD, T.LAPIS))
+	var r := c.toward(T.ground(origin), T.ground(aim), duration + 0.05, "Wheel", duration)
+	T.show(r, _gate(), Vector3(0.55, 1.4, 1.3), 1.0, Vector3.ZERO, 0.0, duration + 0.04, {"spin": Vector3(0, 0, 6.0), "scale_curve": [0.0, 0.1, duration * 0.8, 1.0], "fout": 0.03})
 	return true
 
 
 static func play(parent: Node3D, skill: Dictionary, center: Vector3, origin: Vector3, _impact_delay: float) -> bool:
-	var c := B.cast(parent, skill, origin, center)
-	var line := B.pierce_line(c)
-	var reach: float = line[0]
-	var k := reach / L
-	var at := B.ground(origin)
-	var art := B.open(c, at, 1.4, "Throw")
-	if art == null:
-		return false
-	B.body(art, _spear(), "GungnirSpear", Vector3(0.2, 1.6, -0.4), Vector3.ONE * SIZE, FLIGHT, {"rim_color": PALE, "rim": 1.0, "glow_color": GOLD, "priority": 2}, {"fade_in": 0.01, "decay": 0.95, "travel": Vector3(-0.2, -0.4, reach - SIZE * 0.6)}, Vector3(PI * 0.5, 0, 0))
-	B.light(art, B.streak("gungnir_trail", 1.3, B.a(AMBER, 0.9), B.a(GOLD, 1.0)), "GungnirTrail", Vector3(0, 1.3, 0.4), Vector3(1, 1, reach), 0.6, {"sweep": FLIGHT, "tail": 2.0, "soft": 1.1, "hot": B.warm(GOLD), "core": 0.7, "add": 0.55, "gain": 0.95}, {"fade_in": 0.01, "decay": 0.5})
-	B.light(art, B.hoops("gungnir_rings", 6, 1.5, L, 0.8, 1.5, B.a(GOLD, 0.95), FLIGHT / L, 1.3, 0.2), "GungnirRings", Vector3.ZERO, Vector3(1, 1, k), 0.7, {"soft": 0.8, "hot": B.hot(PALE), "add": 0.7}, {"fade_in": 0.01, "decay": 0.5})
-	B.light(art, B.lane("gungnir_scar", 0.6, L, 1.2, B.a(STORM, 0.35), B.a(GOLD, 0.9), 0), "GungnirScar", Vector3.UP * 0.06, Vector3(1, 1, k), 1.3, {"sweep": FLIGHT, "soft": 0.6, "hot": B.hot(PALE, 0.7), "add": 0.5}, {"fade_in": 0.01, "decay": 0.55})
-	B.bits(art, B.line_burst("gungnir_sparks", "ember", 28, 1.0, L, 0.6, 2.4, 3.5, [GOLD, PALE, AMBER], 0.14, 231, 1.5, FLIGHT), "GungnirSparks", Vector3.ZERO, 1.0, {"life": 0.7, "gravity": 5.0, "drag": 1.5, "piece": 0.14, "add": 0.75, "shrink": 0.3}, {}, Vector3(1, 1, k))
-	M.shock(art, "gungnir_burst", GOLD, 2.6, 0.0, 0.4, 0.24, 0.1)
-	# The end of its flight.
-	var end := B.open(c, at + (c.fwd as Vector3) * reach, 1.4, "Land", 1)
-	if end:
-		M.pillar(end, "gungnir_pillar", GOLD, 2.8, 8.0, FLIGHT, 0.6)
-		B.light(end, B.runes("gungnir_seal", B.a(GOLD, 0.95), 12, 0.8), "GungnirLand", Vector3.UP * 0.07, Vector3.ONE * 2.6, 1.1, {"soft": 0.6, "hot": B.hot(PALE, 0.8), "flick": 0.06, "add": 0.55}, {"delay": FLIGHT, "initial": 0.4, "grow_time": 0.2, "spin": 1.0, "decay": 0.55})
-		M.shock(end, "gungnir_land", GOLD, 3.4, FLIGHT, 0.5, 0.22, 0.1)
-		M.sparks(end, "gungnir_land_sparks", [GOLD, PALE, AMBER], 20, 0.2, 0.8, 5.0, 6.0, 0.15, FLIGHT, 0.8, Vector3.UP * 0.6, 7.0, 232)
-	var hits := B.open(c, at, 1.3, "Hits", 1)
-	if hits:
-		hits.rotation = Vector3.ZERO
-		B.pierce_hits(hits, c, line[1], origin, GOLD, PALE, reach / FLIGHT, 1.3)
+	var c := T.cast(parent, skill, origin, 1.0)
+	var far := T.reach(skill)
+	var r := c.toward(T.ground(origin), T.ground(center), 1.0 - 0.05, "Throw")
+	if not r:
+		return true
+	T.stab(c, r, far, _spear(), T.spike("gold", T.GOLD, T.IVORY), _gate(), {"size": 1.6, "long": 4.2, "width": 1.35, "hoops": 3, "hoop": 1.3, "time": 0.18, "hold": 0.5})
+	for k in c.n(0, 1, 2):
+		T.stretch(r, T.show(r, _thunder(), Vector3(0, 1.1, 0), 1.0, Vector3(0, 0, 1.1 + 2.6 * float(k)), 0.06 + 0.07 * float(k), 0.3, {"scale_curve": [0.0, 1.0], "fout": 0.12, "priority": 2}), Vector3(1, 1, far / 5.0))
+	T.shock(r, Vector3.ZERO, 3.0, T.GOLD, 0.0, 0.45)
+	var end := Vector3(0, 0, far)
+	T.hit(c, r, end + Vector3.UP * 1.1, 2.0, "gold", T.GOLD, T.IVORY, 0.12, "star", 14)
+	T.shock(r, end, 3.4, T.GOLD, 0.13, 0.5)
+	T.light(r, end + Vector3.UP * 1.5, Color("ffd76a"), 2.2, 7.0, 0.12, 0.35)
 	return true
+
+
+## Thunder crawling along +Z, 5 long.
+static func _thunder() -> Mesh:
+	return T.keep("ln_thunder", func():
+		var b := T._new(1.0)
+		b.xf = Transform3D(T.LAY, Vector3(0, 0.45, 0))
+		T.sticker(b, T.bolt2(5.0, 0.12, 9, 1.3), {"hi": Color.WHITE, "lo": Color("bfe0ff"), "edge": T.LAPIS.lo, "ink": T.LAPIS.edge}, 0.03, 0.05, 0.01, true)
+		return b.commit())
+
+
+static func contact(parent: Node3D, skill: Dictionary, at: Vector3, _crit: bool) -> void:
+	var c := T.cast(parent, skill, at, 0.0, null, false)
+	T.struck(c, at, 1.25, "gold", T.GOLD, T.IVORY, "star")

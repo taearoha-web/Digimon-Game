@@ -15,6 +15,8 @@ extends RefCounted
 ## Effect shaders drawn on plain meshes.
 const MESH_SHADERS: Array[String] = [
 	"res://shaders/parasol_beam.gdshader",
+	# The class skills' painted toon shapes (combat/skill_art/_paint.gd).
+	"res://shaders/skill_paint.gdshader",
 	"res://shaders/skill_layer_ring.gdshader",
 	"res://shaders/skill_layer_haze.gdshader",
 	"res://shaders/skill_layer_glow.gdshader",
@@ -48,6 +50,9 @@ const MESH_SHADERS: Array[String] = [
 	"res://shaders/god_arcane_path.gdshader",
 	"res://shaders/god_arcane_glow.gdshader",
 	"res://shaders/god_arcane_veil.gdshader",
+	# The Summoner's, the Assassin's and the Dark Lord's regular skills (combat/skill_art/_arcana.gd).
+	"res://shaders/arcana_toon.gdshader",
+	"res://shaders/arcana_ink.gdshader",
 	# เกาะลอยฟ้าเทพมังกร's creatures (Kirin, CelestialDragon: the isle's dragons, the Dragon
 	# God, the rare crystal dragon and the sky dragon mount), so the first kirin or dragon
 	# that walks into view does not stall the frame compiling its body shader.
@@ -94,6 +99,7 @@ const ZONE_SHADERS := {
 }
 ## Effect shaders that particles or multimeshes draw (the instanced variant).
 const INSTANCED_SHADERS: Array[String] = [
+	"res://shaders/skill_paint.gdshader",
 	"res://shaders/skill_layer_glow.gdshader",
 	"res://shaders/skill_layer_smoke.gdshader",
 	"res://shaders/melee_spark.gdshader",

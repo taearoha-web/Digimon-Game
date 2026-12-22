@@ -143,7 +143,11 @@ static func build(look: String) -> Node3D:
 	if art.mesh.get_surface_count() > 1:
 		art.set_surface_override_material(1, glow_material())
 	# The same held sizes as the star and set pieces.
-	if kind == "greatshield": root.scale = Vector3.ONE * 1.55
+	if kind == "greatshield":
+		# Lower and smaller than the star shields' 1.55: the coiled dragon is far bigger than
+		# the shield it sits on, and hid the bearer's face.
+		root.scale = Vector3.ONE * 1.12
+		art.position.y = -0.2
 	if kind == "dagger": root.scale = Vector3.ONE * 0.62
 	if kind == "lute": root.scale = Vector3.ONE * float(WeaponKit.MODELS.lute.scale) / 1.5
 	if kind == GearedUmbrella.KIND: GearedUmbrella.dress(root, look)

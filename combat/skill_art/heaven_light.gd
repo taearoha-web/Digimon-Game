@@ -1,60 +1,48 @@
 extends RefCounted
-## Priest Lv.76 "Heaven Light" (แสงสวรรค์): heaven's light falls all round the priest
-## (harming foes, healing the priest). Cosmetic only. Wind-up: a seal of light writes
-## itself round the priest, rings open in the sky above. Release (with the real hit):
-## shafts of heavenly light fall one after another all over the circle, each striking with
-## a cross-shaped flash, a wave of gold rolls out to the rim, healing rises at the priest's
-## feet and feathers of light drift down.
-const K := preload("res://combat/god_art/_kit_ranged.gd")
-const A := preload("res://combat/skill_art/_sky.gd")
-const HOLY := {"c_core": Color("fffbe0"), "c_mid": Color("fff0a0"), "c_edge": Color("d0a040")}
-const GOLD := {"c_core": Color("fff4c8"), "c_mid": Color("ffd86a"), "c_edge": Color("b87a1a")}
-const HEAL := {"c_core": Color("f0ffe8"), "c_mid": Color("a8f0b8"), "c_edge": Color("3a9a6a")}
-const PLUME := {"tint": Color("fff8e8"), "ember": Color("ffe8a8"), "glow": Color("fffcf0"), "rim": 0.5, "shadow": Color("c0a06a")}
+## Priest Lv.70 "Heaven Light" (8 m round the priest, heals): the great window. Wind-up: a rose
+## window of stained glass wakes behind the priest and its picture spreads on the grass.
+## Release: the window opens to its full size, its coloured light covers the whole area, and
+## a shaft of light falls on every foe within.
+const T := preload("res://combat/skill_art/_priest_kit.gd")
+const K := T.K
+const A := T.A
 
 
-static func _radius(skill: Dictionary) -> float:
-	return clampf(float(skill.get("radius", 8.0)), 3.0, 10.0)
+static func _window(r: K) -> Vector3:
+	return Vector3.UP * 2.55 - r.toward_camera() * 0.7
 
 
 static func anticipate(parent: Node3D, skill: Dictionary, origin: Vector3, duration: float, aim: Vector3, visual: HeroVisual) -> bool:
-	var c := A.cast(parent, skill, origin, duration + 0.2, visual)
-	var rad := _radius(skill)
-	var r := c.toward(origin, aim, duration + 0.15, "Windup", duration)
-	if not r:
-		return true
-	A.sigil(r, Vector3.UP * 0.05, rad * 0.9, 8.0, GOLD, 0.0, duration + 0.15, duration * 0.9, 0.42, 0.3)
-	var sky := Vector3(0, 5.0, 0) - r.toward_camera() * 1.5
-	A.glow(r, 1, sky, Vector3.ONE * 2.6, Vector3(-1.0, A.S.face_camera(r), 0), HOLY, 0.0, duration + 0.12, 0.7, {"p1": 0.6, "life": 9.0, "p2": 1.0}, {"grow": duration, "from": 0.2, "veil": true})
-	A.flash(r, r.to_local(c.hand()), 1.0, HOLY, 0.0, duration + 0.1, 0.5, {"grow": duration, "from": 0.2})
+	var c := T.cast(parent, skill, origin, duration + 0.2, visual)
+	var r := T.gather(c, aim, duration, 1.6)
+	if r:
+		T.face(r, T.rose_window("great"), _window(r), 1.5, 0.0, duration + 0.02, {"pop": duration, "out": 0.0, "scale_curve": [0.0, 0.1, duration, 1.0], "fout": 0.01, "spin": Vector3(0, 0, 1.4), "priority": -1})
 	return true
 
 
 static func play(parent: Node3D, skill: Dictionary, _center: Vector3, origin: Vector3, _impact_delay: float) -> bool:
-	var rad := _radius(skill)
-	var c := A.cast(parent, skill, origin, 1.9)
-	var r := c.root(origin, 1.8, "Light", origin)
+	var c := T.cast(parent, skill, origin, 1.5)
+	var rad := float(skill.get("radius", 8.0))
+	var r := c.root(T.ground(origin), 1.4, "Window", T.ground(origin))
 	if not r:
 		return true
-	# Shafts of light fall all over the circle, on the foes first.
-	var spots := []
-	for spot in A.foes(r, A.flat(origin), rad, c.n(2, 4, 6)):
-		spots.append(r.to_local(spot))
-	for k in c.n(3, 5, 7):
-		spots.append(K.scatter(k, c.n(3, 5, 7), rad * 0.85, 2.0))
-	var yaw := A.S.face_camera(r)
-	for k in spots.size():
-		var at: Vector3 = spots[k]
-		var t := 0.04 * float(k)
-		A.column(r, at, 0.5, 6.5, HOLY, t, 0.45, 0.6, -7.0, {"to": Vector3(0.4, 1.0, 0.4)})
-		if c.has(0) and k < 7:
-			A.glow(r, 6, at + Vector3.UP * 1.4, Vector3.ONE * 0.9, Vector3(0, yaw, 0), GOLD, t + 0.04, 0.4, 0.8, {"p1": 0.16, "p2": 7.0}, {"veil": true, "grow": 0.08, "from": 0.5})
-	A.marks(r, spots, A.delays(spots.size(), 0.0), 1.2, GOLD, 0.04, 0.45)
-	# A wave of gold to the rim; healing at the priest's feet.
-	A.ring(r, Vector3.UP * 0.07, rad * 1.1, GOLD, 0.0, 0.7, 0.75)
-	A.glow(r, 0, Vector3.UP * 0.04, Vector3.ONE * rad, K.FLAT, HOLY, 0.0, 0.9, 0.3, {"p1": 1.0}, {"veil": true, "fout": 0.6, "priority": -2})
-	A.ring(r, Vector3.UP * 0.08, 1.8, HEAL, 0.1, 0.6, 0.7)
-	A.S.motes(r, Vector3.ZERO, 1.0, c.n(3, 5, 7), HEAL, 0.3, 0.1, 0.4, 0.9, 1.8, 12, 1.0)
-	if c.has(1):
-		A.drift(r, PLUME, Vector3.ZERO, rad * 0.6, c.n(4, 6, 10), 3.0, 0.42, 0.1, 1.6, Vector3.ZERO, 2.0)
+	T.face(r, T.rose_window("great"), _window(r), 1.75, 0.0, 0.85, {"scale_curve": [0.0, 0.85, 0.1, 1.1, 0.2, 1.0, 0.62, 1.0, 0.85, 0.1], "spin": Vector3(0, 0, 0.7), "priority": -1})
+	T.pool(r, rad, T.LAPIS.hi, T.IVORY.hi, 0.0, 1.0, 0.3)
+	T.printed(r, T.rose_window("light", 2, 12, 0.55), rad, 0.0, 1.05, 0.12, {"scale_curve": [0.0, 0.2, 0.14, 1.0], "fout": 0.4})
+	T.shock(r, Vector3.UP * 0.02, rad, T.GOLD, 0.0, 0.5, 0.7)
+	var fx := T.bits(c, r)
+	for spot in A.foes(r, T.ground(origin), rad, c.n(2, 4, 7)):
+		var at: Vector3 = r.to_local(spot)
+		T.trail(r, at + Vector3(1.2, 8.0, 0), at, 1.1, T.GOLD.lo, T.IVORY.hi, 0.0, 0.07, 0.3)
+		T.shock(r, at + Vector3.UP * 0.02, 1.6, T.GOLD, 0.05, 0.4)
+	fx.float_up("plus", Vector3.ZERO, 1.4, 8, T.JADE, 0.1, 1.0, 0.36, 1.7, 0.3, 0.7)
+	fx.float_up("star", Vector3.ZERO, rad * 0.75, 14, T.GOLD, 0.05, 1.0, 0.36, 1.5, 0.35, 0.4)
+	fx.flush()
+	T.light(r, Vector3.UP * 3.0, Color("ffe6b0"), 2.0, 9.0, 0.0, 0.5)
 	return true
+
+
+static func contact(parent: Node3D, skill: Dictionary, at: Vector3, _crit: bool) -> void:
+	var c := T.cast(parent, skill, at, 0.0, null, false)
+	var r := c.root(at, 0.65, "Hit", at + Vector3.BACK)
+	T.hit(c, r, Vector3.ZERO, 0.95, "gold", T.GOLD, T.IVORY, 0.0, "star", 7)

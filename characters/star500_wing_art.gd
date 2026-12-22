@@ -110,7 +110,7 @@ static func build_icon_node(p_cls: String) -> Node3D:
 	wings.rotation_degrees = Vector3(0, 180, 0)
 	holder.add_child(wings)
 	if p_cls == "muaythai":
-		holder.set_meta("frame", Vector3(0.0, 0.44, 0.95))
+		holder.set_meta("frame", Vector3(0.0, 0.5, 1.8))
 	elif p_cls == "darklord":
 		holder.set_meta("frame", Vector3(0.0, 0.42, 1.16))
 	else:
@@ -129,7 +129,7 @@ func _make(light: bool) -> void:
 	var p := Star500GearArt.palette(cls)
 	if cls == "muaythai":
 		_cape = CapeArt.build_tinted("HeavenCape", {"outer_color": Color("fbf1d8"), "outer_deep": Color("c79a45"), "lining_color": Color("1d5a4c"),
-			"trim_color": Star500Gear.GOLD, "glow_color": p.glow, "boxer": 2.0}, cls)
+			"trim_color": Star500Gear.GOLD, "glow_color": p.glow, "boxer": 2.0, "fan": "heaven"}, cls)
 	elif cls == "darklord":
 		_cape = CapeArt.build_tinted("HeavenCape", {"outer_color": Color("f4eedc"), "outer_deep": Color("9c8a5a"), "lining_color": Color("164a40"),
 			"trim_color": Star500Gear.GOLD, "glow_color": p.glow, "capelet_color": Color("fff6dc"), "capelet_deep": Color("b8934a"), "gem": p.gem})

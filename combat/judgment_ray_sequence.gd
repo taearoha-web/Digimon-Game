@@ -73,6 +73,11 @@ func _process(delta: float) -> void:
 		art.draw_stage(clampf(elapsed/release,0.0,1.0),maxf(elapsed-release,0.0) if landed else -1.0)
 	if landed and not hit_done:
 		hit_done=true
+		if _visuals:
+			var mine := _caster.get_ref() is Hero
+			if mine: VfxBudget.hero_begin()
+			preload("res://combat/skill_art/_mage_kit.gd").judgment_strike(_field.get_ref() as Node3D, global_position)
+			if mine: VfxBudget.hero_end()
 		var target := _target.get_ref() as Node3D
 		_hit.call(target)
 		impact.emit(target)

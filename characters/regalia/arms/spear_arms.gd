@@ -32,10 +32,11 @@ static func draw(b: Dictionary, p: Dictionary, rank: int, _cls: String) -> void:
 	var q := R.dress(p, rank)
 	var g: int = q.g
 	var steel := _steel(q, rank)
-	_shaft(b, q, g)
-	var y0 := 1.3
-	var tip: float = K.step(g, [[0, 1.78], [2, 1.9], [4, 2.02], [6, 2.1], [9, 2.2], [11, 2.28], [13, 2.36], [15, 2.42], [18, 2.46], [19, 2.56]])
-	var wide: float = K.step(g, [[0, 0.085], [2, 0.1], [4, 0.12], [7, 0.135], [9, 0.175], [11, 0.195], [13, 0.215], [15, 0.225], [18, 0.235], [19, 0.19]])
+	# A long shaft: held across the body, it carries the head clear of the face.
+	var y0: float = K.step(g, [[0, 1.36], [2, 1.46], [4, 1.62], [7, 1.72], [9, 1.94], [11, 2.0], [15, 2.04]])
+	_shaft(b, q, g, y0)
+	var tip: float = y0 + K.step(g, [[0, 0.46], [2, 0.54], [4, 0.62], [6, 0.68], [9, 0.78], [11, 0.84], [13, 0.9], [15, 0.94], [18, 0.98], [19, 1.06]])
+	var wide: float = K.step(g, [[0, 0.085], [2, 0.1], [4, 0.115], [7, 0.128], [9, 0.15], [11, 0.162], [13, 0.174], [15, 0.182], [18, 0.19], [19, 0.17]])
 	var style: String = K.step(g, [[0, "leaf"], [4, "partisan"], [9, "drake"], [15, "bolt"], [17, "drake"], [19, "vajra"]])
 	K.blade(b, Vector3.ZERO, Basis.IDENTITY, _profile(style, y0, tip, wide, 0.042 + 0.0014 * g), steel[0], steel[1], steel[2], g >= 4, 0.34, 0.14 if g < 9 else 0.2)
 	_collar(b, q, g, steel, y0, wide)
@@ -63,15 +64,15 @@ static func _profile(style: String, y0: float, y1: float, wide: float, thick: fl
 	return rows
 
 
-static func _shaft(b: Dictionary, q: Dictionary, g: int) -> void:
+static func _shaft(b: Dictionary, q: Dictionary, g: int, y0: float) -> void:
 	var trim: Color = q.trim
 	var wood := Color("8a5a34")
 	if g >= 4:
 		wood = (q.scale as Color).darkened(0.35)
 	if g == 18:
 		wood = Color("fff6e2")
-	var r := 0.032 + 0.0008 * g
-	Tailor.turn(b, Vector3.ZERO, Basis.IDENTITY, [Vector2(r * 0.9, 1.3), Vector2(r, 0.6), Vector2(r, 0.24)], [wood.lightened(0.1), wood, wood.lightened(0.06)], 7)
+	var r := 0.032 + 0.0004 * g
+	Tailor.turn(b, Vector3.ZERO, Basis.IDENTITY, [Vector2(r * 0.9, y0), Vector2(r, 0.6), Vector2(r, 0.24)], [wood.lightened(0.1), wood, wood.lightened(0.06)], 7)
 	Tailor.turn(b, Vector3.ZERO, Basis.IDENTITY, [Vector2(r, -0.24), Vector2(r, -0.6)], [wood.lightened(0.06), wood.darkened(0.12)], 7)
 	# The grip, wound in the pennon's colour.
 	var wind: Color = R.LEATHER if g < 4 else ((q.tail as Color).darkened(0.1) if g < 18 else q.shade)
@@ -83,7 +84,7 @@ static func _shaft(b: Dictionary, q: Dictionary, g: int) -> void:
 		ramp.append_array([wind.lightened(0.1), wind.darkened(0.2)])
 	Tailor.turn(b, Vector3.ZERO, Basis.IDENTITY, pts, ramp, 7)
 	var metal := trim if g >= 2 else Color("8d959e")
-	for y in ([0.25, -0.25] if g < 7 else [0.25, -0.25, 0.8, -0.5]):
+	for y in ([0.25, -0.25] if g < 7 else [0.25, -0.25, 0.86, 1.3, -0.5]):
 		Tailor.turn(b, Vector3(0, y, 0), Basis.IDENTITY, [Vector2(r * 1.05, 0.03), Vector2(r * 1.55, 0.012), Vector2(r * 1.55, -0.012), Vector2(r * 1.05, -0.03)], [metal.lightened(0.2), metal, metal, metal.darkened(0.2)], 8)
 	# The butt: an iron shoe, a spike, a dragon's claw round a gem.
 	var foot := 0.05 + 0.0016 * g
@@ -104,7 +105,7 @@ static func _collar(b: Dictionary, q: Dictionary, g: int, steel: Array, y0: floa
 			K.blade(b, Vector3(0, y0 + 0.02, 0), Basis(Vector3.BACK, PI * 0.5), [[-0.17, -0.004, 0.004, 0.004], [-0.1, -0.03, 0.03, 0.02], [0.1, -0.03, 0.03, 0.02], [0.17, -0.004, 0.004, 0.004]], metal.lightened(0.2), metal, metal, false)
 		return
 	# Side blades curving up like a dragon's horns.
-	var reach: float = K.step(g, [[2, 0.17], [4, 0.22], [7, 0.26], [9, 0.28], [11, 0.31], [13, 0.34], [15, 0.37], [18, 0.4], [19, 0.36]])
+	var reach: float = K.step(g, [[2, 0.17], [4, 0.22], [7, 0.24], [9, 0.25], [11, 0.27], [13, 0.29], [15, 0.31], [18, 0.33], [19, 0.31]])
 	var rise: float = K.step(g, [[2, 0.14], [4, 0.24], [7, 0.32], [9, 0.38], [11, 0.42], [13, 0.48], [15, 0.52], [19, 0.78]])
 	for side in [-1.0, 1.0]:
 		var root := Vector3(side * 0.03, y0 - 0.02, 0)
@@ -117,7 +118,7 @@ static func _collar(b: Dictionary, q: Dictionary, g: int, steel: Array, y0: floa
 	if g >= 7:
 		# Fins behind the horns.
 		var n: int = K.step(g, [[7, 2], [10, 3], [12, 4], [18, 5]])
-		var long: float = K.step(g, [[7, 0.3], [10, 0.36], [12, 0.42], [15, 0.46], [18, 0.5]])
+		var long: float = K.step(g, [[7, 0.28], [10, 0.31], [12, 0.34], [15, 0.37], [18, 0.4]])
 		for side in [-1.0, 1.0]:
 			for face in [1.0, -1.0]:
 				D.fins(b, Vector3(side * 0.04, y0 - 0.05, 0.01 * face), Vector3(side * 0.8, 0.62, 0).normalized(), Vector3(side * 0.62, -0.85, 0).normalized(), Vector3(0, 0, face), n, long, 0.1, q.scale, q.tip, (q.scale as Color).darkened(0.15), 0.3, q.bolt)
@@ -130,7 +131,7 @@ static func _collar(b: Dictionary, q: Dictionary, g: int, steel: Array, y0: floa
 				K.boss(b, turned * Vector3(0, y0, 0.05), turned, 0.045, 0.025, metal.lightened(0.15), 8)
 		return
 	# The dragon: its open jaws hold the blade, a face to either side.
-	var s: float = K.step(g, [[9, 0.17], [11, 0.185], [13, 0.2], [15, 0.21], [19, 0.225]])
+	var s: float = K.step(g, [[9, 0.16], [11, 0.17], [13, 0.178], [15, 0.185], [19, 0.2]])
 	if g != 19:
 		for face in [0.0, PI]:
 			var up := Basis(Vector3.UP, face) * Basis(Vector3.RIGHT, -1.05)
@@ -142,14 +143,14 @@ static func _collar(b: Dictionary, q: Dictionary, g: int, steel: Array, y0: floa
 		for side in [-1.0, 1.0]:
 			D.bolt(b, Vector3(side * (wide + 0.22), y0 + 0.86, 0), Basis(Vector3.BACK, side * 0.12), 0.32, trim, q.gem)
 	if g == 17:
-		K.arc(b, Vector3(0, y0 + 0.16, 0), Basis.IDENTITY, 0.44, 0.05, 0.02, -150.0, 150.0, trim, 26, true)
+		K.arc(b, Vector3(0, y0 + 0.16, 0), Basis.IDENTITY, 0.38, 0.045, 0.02, -150.0, 150.0, trim, 26, true)
 	if g == 18:
-		K.arc(b, Vector3(0, y0 + 0.24, 0), Basis.IDENTITY, 0.47, 0.06, 0.024, -180.0, 180.0, trim, 28)
-		K.arc(b, Vector3(0, y0 + 0.24, 0), Basis.IDENTITY, 0.41, 0.026, 0.02, -180.0, 180.0, q.gem, 26, false, true)
+		K.arc(b, Vector3(0, y0 + 0.24, 0), Basis.IDENTITY, 0.4, 0.055, 0.024, -180.0, 180.0, trim, 28)
+		K.arc(b, Vector3(0, y0 + 0.24, 0), Basis.IDENTITY, 0.35, 0.026, 0.02, -180.0, 180.0, q.gem, 26, false, true)
 		for k in 8:
 			var a := TAU * (k + 0.5) / 8.0
 			var dir := Vector3(sin(a), cos(a), 0)
-			D.bolt(b, Vector3(0, y0 + 0.24, 0) + dir * 0.46, Basis(Vector3.BACK, PI - a), 0.2, trim, q.gem)
+			D.bolt(b, Vector3(0, y0 + 0.24, 0) + dir * 0.39, Basis(Vector3.BACK, PI - a), 0.17, trim, q.gem)
 
 
 ## Indra's vajra: four claws closing round a star of lightning, a second set below.
@@ -173,18 +174,18 @@ static func _vajra(b: Dictionary, q: Dictionary, steel: Array, y0: float) -> voi
 		var turned := Basis(Vector3.UP, face)
 		Tailor.jewel(b, turned * Vector3(0, y0 - 0.03, 0.13), turned, Vector3(0.12, 0.12, 0.07), q.gem, trim, "star")
 		for side in [-1.0, 1.0]:
-			D.bolt(b, turned * Vector3(side * 0.47, y0 + 0.62, 0.0), turned * Basis(Vector3.BACK, side * 0.16), 0.42, trim, q.gem)
-	K.arc(b, Vector3(0, y0 + 0.3, 0), Basis.IDENTITY, 0.52, 0.055, 0.022, -140.0, 140.0, q.scale, 26, true)
+			D.bolt(b, turned * Vector3(side * 0.4, y0 + 0.62, 0.0), turned * Basis(Vector3.BACK, side * 0.16), 0.34, trim, q.gem)
+	K.arc(b, Vector3(0, y0 + 0.3, 0), Basis.IDENTITY, 0.44, 0.05, 0.022, -140.0, 140.0, q.scale, 26, true)
 
 
 ## The pennon under the head: one tail, two, then long streaming ones.
 static func _ribbons(b: Dictionary, q: Dictionary, g: int, y0: float) -> void:
 	var c: Color = q.tail
 	var n: int = K.step(g, [[2, 1], [4, 2]])
-	var long: float = K.step(g, [[2, 0.34], [4, 0.44], [7, 0.52], [9, 0.62], [12, 0.7], [15, 0.76], [19, 0.84]])
+	var long: float = K.step(g, [[2, 0.34], [4, 0.38], [7, 0.38], [9, 0.38], [12, 0.4], [15, 0.42]])
 	Tailor.turn(b, Vector3(0, y0 - 0.17, 0), Basis.IDENTITY, [Vector2(0.045, 0.04), Vector2(0.066, 0.0), Vector2(0.045, -0.04)], [c.lightened(0.1), c, c.darkened(0.2)], 8)
 	for k in n:
 		var side := 1.0 if k == 0 else -1.0
 		for face in [1.0, -1.0]:
 			var turn := Basis(Vector3.BACK, side * 0.34)
-			Tailor.panel(b, Vector3(side * 0.03, y0 - 0.17, 0.004 * face), turn if face > 0.0 else turn * Basis(Vector3.UP, PI), long * (1.0 if k == 0 else 0.84), 0.13 + 0.003 * g, [c, c, q.shade], (q.trim as Color) if g >= 4 else null, "flame", 0.0, 0.05, 0.0, -0.14 * side * face, 0.014, false, 6)
+			Tailor.panel(b, Vector3(side * 0.03, y0 - 0.17, 0.004 * face), turn if face > 0.0 else turn * Basis(Vector3.UP, PI), long * (1.0 if k == 0 else 0.84), 0.105 + 0.001 * g, [c, c, q.shade], (q.trim as Color) if g >= 4 else null, "flame", 0.0, 0.05, 0.0, -0.14 * side * face, 0.014, false, 6)

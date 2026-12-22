@@ -885,16 +885,16 @@ jobs:
         env:
           XDG_DATA_HOME: /tmp/toon-ci-skill_art_guard_test
         run: Godot_v4.3-stable_linux.x86_64 --headless --audio-driver Dummy --path . res://tests/integration/skill_art_guard_test.tscn
-      - name: "skill_art_blade_test (Warrior / Lancer Lv.60-100 signature art - hero and companion casts own the show, companion lighter, roots freed, budget back to baseline, quality 0, death mid-cast)"
-        timeout-minutes: 10
-        env:
-          XDG_DATA_HOME: /tmp/toon-ci-skill_art_blade_test
-        run: Godot_v4.3-stable_linux.x86_64 --headless --audio-driver Dummy --path . res://tests/integration/skill_art_blade_test.tscn
-      - name: skill_art_sky_test (Archer, Mage and Priest Lv.60-100 class skill signatures own their show through the real hero and companion casts, every quality and memory pressure, inside the budget, roots freed, death mid-cast)
+      - name: skill_art_sky_test (Warrior, Archer, Mage and Priest class skill signatures own their show through the real hero and companion casts, every quality and memory pressure, inside the budget, roots freed, death mid-cast)
         timeout-minutes: 20
         env:
           XDG_DATA_HOME: /tmp/toon-ci-skill_art_sky_test
         run: Godot_v4.3-stable_linux.x86_64 --headless --audio-driver Dummy --path . res://tests/integration/skill_art_sky_test.tscn
+      - name: "skill_art_toon_test (Lancer class skill signatures: the same promises as skill_art_sky_test)"
+        timeout-minutes: 20
+        env:
+          XDG_DATA_HOME: /tmp/toon-ci-skill_art_toon_test
+        run: Godot_v4.3-stable_linux.x86_64 --headless --audio-driver Dummy --path . res://tests/integration/skill_art_toon_test.tscn
       - name: "skill_art_mystic_test (Summoner, Dark Lord and Bard Lv.60-100 signature art: real hero and companion casts own the show, layer cap, budget, quality 0, cleanup, death mid-cast)"
         timeout-minutes: 10
         env:

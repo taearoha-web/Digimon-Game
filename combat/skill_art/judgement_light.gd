@@ -1,41 +1,61 @@
 extends RefCounted
-## Priest Lv.68 "Judgement" (แสงพิพากษา): a shaft of judgement on one foe. Cosmetic only.
-## Wind-up: a small seal of light writes itself under the foe, light gathers over it, and
-## the priest's symbol glows. Release (with the real hit): the shaft of light slams down on
-## the foe, a cross of light burns over it, a ring rolls out from its feet and sparks of
-## gold fly; the seal fades with the last light.
-const K := preload("res://combat/god_art/_kit_ranged.gd")
-const A := preload("res://combat/skill_art/_sky.gd")
-const HOLY := {"c_core": Color("fff8d8"), "c_mid": Color("ffe07a"), "c_edge": Color("c08a2a")}
-const SHAFT := {"c_core": Color("fffbe8"), "c_mid": Color("fff0a0"), "c_edge": Color("d8a84a")}
-const SEAL := {"c_core": Color("fff0c0"), "c_mid": Color("f0c86a"), "c_edge": Color("8a6a2a")}
+## Priest Lv.60 "Judgement" (one foe): a cross three metres tall falls out of the sky and
+## plants itself behind the foe. Wind-up: the seal opens under the foe and the cross comes
+## down in its last tenth of a second. Release: it lands, the ground rings, gold chips fly.
+const T := preload("res://combat/skill_art/_priest_kit.gd")
+const K := T.K
+const A := T.A
+
+
+const FALL := 0.13
 
 
 static func anticipate(parent: Node3D, skill: Dictionary, origin: Vector3, duration: float, aim: Vector3, visual: HeroVisual) -> bool:
-	var c := A.cast(parent, skill, origin, duration + 0.2, visual)
-	var foe := A.flat(aim)
-	var g := c.toward(foe, foe + (foe - origin), duration + 0.2, "Seal", duration)
-	if g:
-		A.sigil(g, Vector3.UP * 0.05, 1.5, 6.0, SEAL, 0.0, duration + 0.2, duration * 0.8, 0.55, 0.8)
-		A.flash(g, Vector3.UP * 4.0, 1.6, HOLY, 0.0, duration + 0.1, 0.4, {"grow": duration, "from": 0.2})
-	var w := c.toward(origin, aim, duration + 0.1, "Symbol", duration)
-	if w:
-		A.flash(w, w.to_local(c.hand()), 0.9, HOLY, 0.0, duration + 0.1, 0.5, {"grow": duration, "from": 0.2})
+	var c := T.cast(parent, skill, origin, duration + 0.2, visual)
+	T.gather(c, aim, duration, 1.4)
+	var spot := T.ground(aim)
+	var r := c.root(spot, duration + 0.05, "Mark", spot, duration)
+	if not r:
+		return true
+	T.printed(r, T.seal(), 1.7, 0.0, duration + 0.05, 2.0, {"scale_curve": [0.0, 0.2, duration * 0.8, 1.0], "fout": 0.02}, Vector3.ZERO, T.upright(r))
+	var foot := -r.toward_camera() * 0.75
+	var fall := minf(FALL, duration * 0.6)
+	T.show(r, _cross(), foot + Vector3.UP * 7.0, 1.4, Vector3.ZERO, duration - fall, fall + 0.05, {"yaw_cam": true, "travel": Vector3.UP * -7.0, "tw": Vector2(0, fall), "ease": 1, "scale_curve": [0.0, 1.0], "fout": 0.01})
+	T.trail(r, foot + Vector3.UP * 7.0, foot, 1.5, T.GOLD.lo, T.IVORY.hi, duration - fall, fall, 0.06)
 	return true
+
+
+## The great cross: 3.2 tall with a halo at its heart, standing on the origin.
+static func _cross() -> Mesh:
+	return T.keep("pr_judge_cross", func():
+		var b := T._new()
+		b.xf = T.at(0, 2.15)
+		T.band(b, 0.5, 0.68, T.LAPIS, 0.03, 0.035, 0.015, 40, true)
+		b.xf = T.at(0, 2.15, 0, 1.0, 0.03)
+		T.sticker(b, T.cross2(1.05, 2.25, 0.95, 0.17, 1.8), T.GOLD, 0.05, 0.05, 0.02, true)
+		b.xf = T.at(0, 2.15, 0, 1.0, 0.085)
+		T.sticker(b, T.star2(4, 0.13, 0.42), T.IVORY, 0.0, 0.0, 0.01, true)
+		return b.commit())
 
 
 static func play(parent: Node3D, skill: Dictionary, center: Vector3, origin: Vector3, _impact_delay: float) -> bool:
-	var c := A.cast(parent, skill, origin, 1.3)
-	var foe := A.flat(center)
-	var r := c.toward(foe, foe + (foe - origin), 1.2, "Shaft", 0.0)
+	var c := T.cast(parent, skill, origin, 1.1)
+	var r := c.root(T.ground(center), 1.0, "Cross", T.ground(center))
 	if not r:
 		return true
-	A.column(r, Vector3.ZERO, 0.75, 6.0, SHAFT, 0.0, 0.55, 0.55, -6.0, {"to": Vector3(0.45, 1.0, 0.45)})
-	A.column(r, Vector3.ZERO, 1.1, 5.0, HOLY, 0.0, 0.45, 0.65, -4.0, {"to": Vector3(0.6, 1.0, 0.6), "veil": true})
-	A.glow(r, 6, Vector3.UP * 1.6, Vector3.ONE * 1.3, Vector3(0, A.S.face_camera(r), 0), HOLY, 0.03, 0.6, 0.8, {"p1": 0.16, "p2": 6.0}, {"grow": 0.1, "from": 0.5, "veil": true})
-	A.ring(r, Vector3.UP * 0.07, 2.2, HOLY, 0.0, 0.5, 0.75)
-	if c.has(0):
-		A.sigil(r, Vector3.UP * 0.05, 1.5, 6.0, SEAL, 0.0, 0.9, 0.0, 0.55, -0.6)
-	if c.has(1):
-		A.S.sparks(r, Vector3.UP * 0.8, c.n(4, 7, 10), HOLY, 0.24, 0.0, 0.6, 6.0, 3.0, 10, 1.0, 1.0)
+	var cam := r.toward_camera()
+	var foot := -cam * 0.75
+	T.show(r, _cross(), foot, 1.4, Vector3.ZERO, 0.0, 0.85, {"yaw_cam": true, "scale_curve": [0.0, 1.0, 0.06, 1.1, 0.16, 1.0, 0.62, 1.0, 0.85, 0.1], "rot_axis": Vector3.BACK, "rot_curve": [0.0, 0.0, 0.05, 0.07, 0.12, -0.05, 0.2, 0.0]})
+	T.printed(r, T.seal(), 1.7, 0.0, 0.9, 0.4, {"scale_curve": [0.0, 1.0, 0.1, 1.15, 0.2, 1.05]}, Vector3.ZERO, T.upright(r))
+	T.shock(r, foot, 3.0, T.GOLD, 0.0, 0.45, 1.0)
+	T.shock(r, foot, 2.0, T.LAPIS, 0.08, 0.45, 0.8)
+	T.hit(c, r, Vector3.UP * 0.9, 1.5, "gold", T.GOLD, T.IVORY, 0.0, "spark", 14)
+	var fx := T.bits(c, r)
+	fx.wave("cross", Vector3.ZERO, 2.4, 9, T.GOLD, 0.0, 0.6, 0.42, 0.5)
+	fx.flush()
+	T.light(r, Vector3.UP * 1.5, Color("ffdc8a"), 2.0, 6.0, 0.0, 0.4)
 	return true
+
+
+static func contact(_parent: Node3D, _skill: Dictionary, _at: Vector3, _crit: bool) -> void:
+	pass # the cross is the hit

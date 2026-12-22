@@ -1,43 +1,40 @@
 extends RefCounted
-## Lancer Lv.64 "Lancer Rush" (self: ATK, speed, crit up): the urge to charge. Wind-up: the
-## lancer crouches; orange speed lines rush in at him and a row of arrowheads glows on the
-## ground ahead. Release: a burst of speed: streaks of orange light stream back past his
-## body, three great arrowheads race forward off his chest, a dash ring snaps out and a fan
-## of sparks is kicked up behind him; a ring of short flames flickers at his heels.
-## Orange, amber, hot gold.
-const K := preload("res://combat/god_art/_kit_melee.gd")
-const M := preload("res://combat/star_art/_melee.gd")
-const B := preload("res://combat/skill_art/_blade.gd")
-const ORANGE := Color("ff9a5a")
-const AMBER := Color("ffc04a")
-const RED := Color("ff5a2a")
-const PALE := Color("fff0c8")
+## Lancer Lv.64 "Lancer Rush" (attack, speed, crit): the banner goes up. Wind-up: a crimson
+## pinwheel. Release: a war banner is planted behind the lancer, three chevrons of fire run up
+## through the body, red wings beat at the heels.
+const T := preload("res://combat/skill_art/_lancer_kit.gd")
+const K := T.K
+const A := T.A
 
 
 static func anticipate(parent: Node3D, skill: Dictionary, origin: Vector3, duration: float, aim: Vector3, visual: HeroVisual) -> bool:
-	var c := B.windup(parent, skill, origin, aim, visual)
-	var t := maxf(0.12, duration)
-	var art := B.open(c, B.ground(origin), t + 0.05, "Windup")
-	if art == null:
-		return false
-	B.light(art, B.chevrons("rush_marks", 4, B.a(ORANGE, 0.95), 0.9, 0.28), "RushMarks", Vector3(0, 0.07, 1.2), Vector3.ONE * 1.3, t + 0.05, {"sweep": t * 0.8, "soft": 0.6, "hot": B.hot(AMBER), "add": 0.55}, {"fade_in": 0.05, "decay": 0.95})
-	B.light(art, B.speedlines("rush_in", 16, 2.4, B.a(ORANGE, 0.9), 161, 1.4, 0.3, 2.0), "RushIn", Vector3(0, 0, 2.6), Vector3.ONE, t + 0.05, {"sweep": t * 0.6, "soft": 0.8, "hot": B.hot(AMBER), "add": 0.6}, {"fade_in": 0.05, "decay": 0.9, "travel": Vector3(0, 0, -2.4)})
-	B.bits(art, B.gather("rush_gather", "ember", 14, 2.0, 5.0, 0.8, [ORANGE, AMBER, PALE], 0.12, 162, 0.3, 1.6), "RushGather", Vector3.ZERO, t + 0.05, {"life": t * 0.9, "gravity": 0.0, "drag": 1.0, "piece": 0.12, "add": 0.8, "shrink": 0.4})
+	var c := T.cast(parent, skill, origin, duration + 0.2, visual)
+	var r := c.root(T.ground(origin), duration + 0.1, "Gather", T.ground(origin), duration)
+	T.printed(r, T.pinwheel("fire", T.CRIMSON, T.GOLD), 1.9, 0.0, duration + 0.08, 6.0, {"scale_curve": [0.0, 0.1, duration, 1.0], "fout": 0.06})
 	return true
 
 
+## A chevron standing up (2 wide), its point up.
+static func _rise() -> Mesh:
+	return T.keep("ln_rise", func():
+		var b := T._new(1.0)
+		T.sticker(b, T.mirrored([[0, 0.55], [1.0, -0.1], [1.0, -0.45], [0, 0.2]]), T.FIRE, 0.07, 0.06, 0.012, true)
+		return b.commit())
+
+
 static func play(parent: Node3D, skill: Dictionary, _center: Vector3, origin: Vector3, _impact_delay: float) -> bool:
-	var c := B.cast(parent, skill, origin, origin)
-	var at := B.ground(origin)
-	var art := B.open(c, at, 1.5, "Rush")
-	if art == null:
-		return false
-	B.follow(c, art)
-	# The burst: streaks stream back past him while arrowheads race on ahead.
-	B.light(art, B.speedlines("rush_out", 22, 3.4, B.a(ORANGE, 0.95), 163, 1.0, 0.2, 2.2), "RushStreaks", Vector3(0, 0, 0.6), Vector3.ONE, 0.8, {"sweep": 0.12, "tail": 2.0, "soft": 0.7, "hot": B.hot(AMBER), "add": 0.7}, {"fade_in": 0.01, "decay": 0.55, "travel": Vector3(0, 0, -1.5)})
-	B.light(art, B.chevrons("rush_heads", 3, B.a(AMBER, 0.97), 0.7, 0.42), "RushHeads", Vector3(0, 1.2, 0.8), Vector3.ONE * 1.6, 0.55, {"sweep": 0.08, "soft": 0.6, "hot": B.hot(PALE), "add": 0.75, "gain": 1.15}, {"fade_in": 0.01, "decay": 0.4, "travel": Vector3(0, 0.1, 5.5), "initial": 0.6, "grow_time": 0.3})
-	M.shock(art, "rush_shock", ORANGE, 3.4, 0.0, 0.45, 0.24, 0.1)
-	K.put(art, K.BITS, M.fan("rush_kick", "ember", 26, 0.3, 1.4, 0.9, 6.5, 3.0, [ORANGE, AMBER, RED], 0.15, 164, 0.1, 0.6), "RushKick", Vector3.ZERO, Vector3.ONE, 0.8, {"life": 0.65, "gravity": 7.0, "drag": 1.6, "piece": 0.15, "add": 0.75, "shrink": 0.3}, {"decay": 0.8}, Vector3(0, PI, 0))
-	B.light(art, B.flames("rush_heels", 12, 0.9, 0.4, B.a(ORANGE, 0.95), B.a(AMBER, 0.0), 165), "RushHeels", Vector3.UP * 0.05, Vector3(0.75, 1.0, 0.75), 1.3, {"soft": 0.7, "hot": B.hot(AMBER), "flow": 4.0, "flick": 0.15, "add": 0.7}, {"initial": 0.4, "grow_time": 0.2, "fade_in": 0.01, "decay": 0.55})
-	M.flash(art, "rush_flash", ORANGE, 2.0, 0.0, 0.3)
+	var c := T.cast(parent, skill, origin, 1.5)
+	var r := c.root(T.ground(origin), 1.5 - 0.1, "Rush", T.ground(origin))
+	if not r:
+		return true
+	var cam := r.toward_camera()
+	T.show(r, T.banner(), -cam * 0.75 + Vector3.UP * 3.5, 1.15, Vector3(0, 0, 0), 0.0, 1.3, {"yaw_cam": true, "travel": Vector3.UP * -3.6, "tw": Vector2(0, 0.13), "ease": 1, "scale_curve": [0.0, 0.9, 0.13, 1.0, 0.19, 1.08, 0.28, 1.0, 1.1, 1.0, 1.3, 0.1], "rot_axis": Vector3.BACK, "rot_curve": [0.0, 0.0, 0.14, 0.09, 0.24, -0.06, 0.36, 0.0], "priority": -1})
+	for k in 3:
+		T.face(r, _rise(), Vector3.UP * 0.2 + cam * 0.5, 0.95 - 0.14 * float(k), 0.1 + 0.11 * float(k), 0.6, {"travel": Vector3.UP * 2.6, "tw": Vector2(0, 0.6), "scale_curve": [0.0, 0.3, 0.12, 1.0, 0.6, 0.75], "fout": 0.3, "priority": 1}, {}, 0.0, -0.15)
+	T.face(r, T.wings("heel", T.FIRE, T.CRIMSON, [[24.0, 1.2, 0.0]]), Vector3.UP * 0.42 - cam * 0.2, 1.0, 0.04, 1.1, {"scale_curve": [0.0, 0.2, 0.16, 1.15, 0.28, 1.0, 0.9, 1.0, 1.1, 0.1], "curves": {"spread": [0.0, 0.1, 0.2, 1.1], "flap": [0.0, 0.0, 0.3, 0.7]}}, {"flap_rate": 10.0})
+	T.printed(r, T.pinwheel("fire", T.CRIMSON, T.GOLD), 2.4, 0.0, 1.3, 2.0)
+	T.shock(r, Vector3.ZERO, 3.4, T.FIRE, 0.1, 0.5)
+	var fx := T.bits(c, r)
+	fx.float_up("spark", Vector3.ZERO, 1.7, 14, T.FIRE, 0.1, 0.9, 0.36, 2.2, 0.35, 0.8)
+	fx.flush()
 	return true

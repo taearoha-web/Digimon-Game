@@ -73,7 +73,8 @@ var star := false
 var cls := "darklord"
 ## Colour overrides of the star design (build_tinted): the cape shader's palette keys, plus
 ## "capelet_color" / "capelet_deep" for the feather capelet and "gem" for the clasps; on a
-## ring robe, "boxer" picks its paint (3: the Dragon God's).
+## ring robe, "boxer" picks its paint (3: the Dragon God's) and "fan" the flames behind it
+## (cape_fans.gd's GRAND).
 var tint := {}
 ## Everything is authored at TOP_Y / BACK_Z and fitted onto the chibi's back by this node.
 var _fit: Node3D
@@ -140,11 +141,11 @@ func _make() -> void:
 			"top_width": 0.1, "hem_width": 0.16, "cape_length": 0.07, "crest": 0.0}, true), 18, 6)
 	if cls != "muaythai":
 		_clasps()
-	if tint.is_empty():
-		var key := "cape_fan_%s_%s" % [cls, star]
+	if tint.is_empty() or tint.has("fan"):
+		var key := "cape_fan_%s_%s%s" % [cls, star, tint.get("fan", "")]
 		if not StarGearArt._cache.has(key):
 			var b := StarGearArt._builder()
-			FANS.draw(b, cls, star)
+			FANS.draw(b, cls, star, String(tint.get("fan", "")))
 			StarGearArt._store(key, b)
 		StarGearArt._attach(_fit, key)
 		_fan = _fit.get_child(-1) as Node3D

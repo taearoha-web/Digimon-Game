@@ -1161,7 +1161,7 @@ func _basic_attack() -> void:
 			var flight := clampf(from.distance_to(to) / 22.0, 0.1, 0.5)
 			var basic := float(attack.mult)
 			if Game.class_id() == &"archer":
-				VfxKit.arrow(field, color, from, to, flight)
+				preload("res://combat/skill_art/_archer_kit.gd").basic(field, from, to, flight)
 			elif Game.class_id() == RuneChamber.CLASS:
 				# The gunslinger: left and right pistols in turn, a rune round loaded each shot.
 				var side := RuneChamber.next_side(self)
@@ -1175,10 +1175,15 @@ func _basic_attack() -> void:
 			elif Game.class_id() == &"parasol":
 				flight = ParasolSkillArt.basic_bolt(field, self, global_position, _facing, to)
 				SkillSound.petal_flick(self, true)
+			elif Game.class_id() == &"priest":
+				preload("res://combat/skill_art/_priest_kit.gd").basic(field, from, to, flight)
 			elif Game.class_id() == &"bard" and BardSkillArt.basic_note(field, from, to, flight):
 				pass # a plucked note flies in the plain bolt's place, on its clock
 			else:
-				VfxKit.projectile(field, color, from, to, flight, 0.3, VfxKit.variant_for(attack.vfx))
+				if Game.class_id() == &"mage":
+					preload("res://combat/skill_art/_mage_kit.gd").basic(field, from, to, flight)
+				else:
+					VfxKit.projectile(field, color, from, to, flight, 0.3, VfxKit.variant_for(attack.vfx))
 			get_tree().create_timer(flight).timeout.connect(func():
 				_deal(mob_ref.get_ref() as Mob, basic, color, attack.vfx, false)
 			, CONNECT_ONE_SHOT)
@@ -1188,8 +1193,13 @@ func _basic_attack() -> void:
 			var mob: Mob = mob_ref.get_ref() as Mob
 			if _dead or not _valid_target(mob):
 				return
-			VfxKit.slash_arc(field, global_position + Vector3(sin(_facing), 0, cos(_facing)) * 1.1 + Vector3(0, 1.0, 0), _facing, Color("fff2d0"), 2.0,
-					[0.5, -0.5, 0.0][_combo % 3])
+			if Game.class_id() == &"warrior":
+				preload("res://combat/skill_art/_warrior_kit.gd").basic(field, global_position, _facing, mob.hit_point(), _combo)
+			elif Game.class_id() == &"lancer":
+				preload("res://combat/skill_art/_lancer_kit.gd").basic(field, global_position, _facing)
+			else:
+				VfxKit.slash_arc(field, global_position + Vector3(sin(_facing), 0, cos(_facing)) * 1.1 + Vector3(0, 1.0, 0), _facing, Color("fff2d0"), 2.0,
+						[0.5, -0.5, 0.0][_combo % 3])
 			# ทศกัณฐ์'s form (★300 three_realms_fist): the blow hits x3 (ThotsakanForm.basic_mult)
 			# and the punch strikes every foe round it too.
 			_deal(mob, float(attack.mult) * ThotsakanForm.basic_mult(self), Color.WHITE, attack.vfx, true)
