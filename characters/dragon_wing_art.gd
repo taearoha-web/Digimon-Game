@@ -96,8 +96,6 @@ static func build(p_cls: String, light := false, p_sky := false) -> Node3D:
 	# The gunslinger's Dragon God pair: its white-and-black devil wings (GunslingerWingArt).
 	if p_cls == "gunslinger":
 		return GunslingerWingArt.build("dragon", light)
-	if p_cls == "lunar":
-		return LunarWingArt.build("dragon", light)
 	if p_cls == "mechanic":
 		return MechanicWingArt.build("dragon", light)
 	if p_cls == "parasol":
@@ -290,8 +288,6 @@ static func _clip(length: float, beat_keys: Array, fold_keys: Array, air_keys: A
 static func build_icon_node(p_cls: String) -> Node3D:
 	if p_cls == "gunslinger":
 		return GunslingerWingArt.build_icon_node("dragon")
-	if p_cls == "lunar":
-		return LunarWingArt.build_icon_node("dragon")
 	if p_cls == "mechanic":
 		return MechanicWingArt.build_icon_node("dragon")
 	if p_cls == "parasol":

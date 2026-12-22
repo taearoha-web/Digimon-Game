@@ -376,19 +376,27 @@ static func _cosmos(b: Dictionary, p: Dictionary, t: Array) -> void:
 		var root: Vector3 = ray[0]
 		for s in 3:
 			var c: Array = COSMOS_CUTS[s]
-			_crystal(b, t, root + d * length * float(c[0]), a, length * (float(c[1]) - float(c[0])), lerpf(0.12, 0.27, s / 2.0), s)
+			_crystal(b, t, root + d * length * float(c[0]), a, length * (float(c[1]) - float(c[0])), lerpf(0.15, 0.32, s / 2.0), s)
 	for k in 4:
 		var low := _cosmos_low(k)
 		var a: float = low[1]
 		var d := _dir(a)
 		var length: float = low[2]
 		var root: Vector3 = low[0]
-		_crystal(b, t, root, a, length * 0.4, 0.13, 0)
-		_crystal(b, t, root + d * length * 0.5, a, length * 0.5, 0.22, 2)
+		_crystal(b, t, root, a, length * 0.42, 0.16, 0)
+		_crystal(b, t, root + d * length * 0.48, a, length * 0.54, 0.27, 2)
+	# One ring more, of gold-tipped shards standing in the gaps between the rays.
+	for k in COSMOS_RAYS - 1:
+		var f := (k + 0.5) / float(COSMOS_RAYS - 1)
+		var a := lerpf(0.1, 2.15, f)
+		var from := (1.75 + (1.25 - 1.75) * f + 0.25 * sin(f * PI)) * 0.62 + 0.36
+		var at := WRIST + _dir(a) * from + Vector3(0, 0, 0.09)
+		_lay(b, _blade_pts(0.46, 0.2), at - _dir(a) * 0.02, a, 0.05, Color("ffd257"))
+		_lay(b, _blade_pts(0.36, 0.12), at + _dir(a) * 0.03, a, 0.11, t[2], true)
 	# Small crystals over the arm, and stars among the shards.
 	for k in 3:
 		var f := k / 2.0
-		_crystal(b, t, WRIST.lerp(Vector3(0.1, 0.06, 0), 0.3 + 0.55 * f) + Vector3(0, 0, -0.06), lerpf(1.3, 2.2, f), lerpf(0.36, 0.26, f), 0.15, 1)
+		_crystal(b, t, WRIST.lerp(Vector3(0.1, 0.06, 0), 0.3 + 0.55 * f) + Vector3(0, 0, -0.06), lerpf(1.3, 2.2, f), lerpf(0.42, 0.32, f), 0.2, 1)
 	for at in [Vector3(1.55, 2.05, -0.08), Vector3(2.35, 1.35, -0.08), Vector3(2.4, 0.35, -0.08), Vector3(1.7, -0.45, -0.08), Vector3(1.9, 0.95, -0.1)]:
 		SetGearArt._spark(b, at, 0.09, p.gold)
 
