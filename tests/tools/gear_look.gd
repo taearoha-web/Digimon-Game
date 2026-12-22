@@ -1,6 +1,6 @@
 extends "res://tests/tools/gear_ladder.gd"
 ## Worn gear close up and in motion, one row a tier and clip, one column a side.
-##   xvfb-run godot --rendering-driver opengl3 --path . res://tests/tools/gear_look.tscn -- OUT.jpg class tier[,tier] [clip:second,...] [yaw,yaw] [gender] [body] [tile] [nowings] [seat] [close] [far] [fold|fly]
+##   xvfb-run godot --rendering-driver opengl3 --path . res://tests/tools/gear_look.tscn -- OUT.jpg class tier[,tier] [clip:second,...] [yaw,yaw] [gender] [body] [tile] [nowings] [seat] [close] [far] [wide: whole wings] [fold|fly]
 ## Prints the triangles of the outfit (regalia) and of the weapon.
 const TIER_LIST := ["lv1", "lv20", "lv30", "lv40", "lv60", "lv70", "lv80", "lv90"]
 
@@ -89,10 +89,10 @@ func _ready() -> void:
 			await get_tree().process_frame
 			for yaw in yaws:
 				var close := args[8].contains("close")
-				var mid := Vector3(0, 1.62 if close else 1.25, 0)
+				var mid := Vector3(0, 1.62 if close else (1.75 if args[8].contains("wide") else 1.25), 0)
 				var a := deg_to_rad(float(yaw))
 				var dir := Vector3(sin(a), 0.16, cos(a))
-				cam.position = mid + dir * (3.6 if close else (9.5 if args[8].contains("far") else 5.6))
+				cam.position = mid + dir * (3.6 if close else (12.6 if args[8].contains("wide") else (9.5 if args[8].contains("far") else 5.6)))
 				cam.look_at(mid)
 				sun.rotation_degrees = Vector3(-35, float(yaw) + 25, 0)
 				await RenderingServer.frame_post_draw

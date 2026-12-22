@@ -33,6 +33,7 @@ extends Node3D
 ## authored in metres at the hero's size under the Fit node, on the shoulder blades.
 
 const SHADER := preload("res://shaders/dragon_wing.gdshader")
+const RIG := preload("res://characters/regalia/wings/dragon/dragon_rig.gd")
 ## The chibi's model space is this many times smaller than the hero in metres.
 const FIT := 1.0 / 2.45
 ## The shoulder blades in model space.
@@ -99,6 +100,9 @@ static func build(p_cls: String, light := false, p_sky := false) -> Node3D:
 		return MechanicWingArt.build("dragon", light)
 	if p_cls == "parasol":
 		return ParasolWingArt.build("dragon", light)
+	# A class whose pair is drawn for it alone (characters/regalia/wings/dragon).
+	if RIG.has(p_cls):
+		return RIG.build(p_cls)
 	var art := DragonWingArt.new()
 	art.cls = p_cls if SetGearData.THEMES.has(p_cls) else "warrior"
 	art.sky = p_sky
