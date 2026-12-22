@@ -388,7 +388,7 @@ static func _sky(k: DecorKit) -> void:
 	k.scatter("WayLamp", func(b): _sky_lamp(b), _stand(k, _posts(k, 16.0, 4.4, 14.0, k.q > 0)), [], 60.0, 75.0)
 	k.scatter("WayBanner", func(b): _banner(b, Vector3.ZERO, 0.0, 3.4, 1.05, AZURE, GOLD, MARBLE_SHADE), _stand(k, _posts(k, 16.0, 5.2, 22.0)), [], 60.0, 75.0)
 	for x in [-47.0, 47.0]:
-		k.site("WayArch", _on_way(x), _way_yaw(x), func(b): _sky_arch(b, x < 0.0))
+		DecorKit.see_through(k.site("WayArch", _on_way(x), _way_yaw(x), func(b): _sky_arch(b, x < 0.0)).mesh)
 	await k.pace()
 	k.site("SpawnCourt", Vector3(-66, 0, 0), 0.0, func(b): _sky_court(k, b, Vector3(-66, 0, 5.6)))
 	k.site("GateCourt", Vector3(66, 0, 0), 0.0, func(b): _sky_court(k, b, Vector3(66, 0, 5.6)))
@@ -1065,7 +1065,7 @@ static func _abyss(k: DecorKit) -> void:
 	k.scatter("Gallows", func(b): _hell_lamp(b), _stand(k, _posts(k, 16.0, 4.4, 14.0, k.q > 0)), [], 60.0, 75.0)
 	k.scatter("WayBanner", func(b): _banner(b, Vector3.ZERO, 0.0, 3.5, 1.1, BLOOD, BONE, IRON), _stand(k, _posts(k, 16.0, 5.2, 22.0)), [], 60.0, 75.0)
 	for x in [-47.0, 47.0]:
-		k.site("RibWay", _on_way(x), _way_yaw(x), func(b): _hell_ribs(b))
+		DecorKit.see_through(k.site("RibWay", _on_way(x), _way_yaw(x), func(b): _hell_ribs(b)).mesh)
 	await k.pace()
 	k.site("SpawnCourt", Vector3(-66, 0, 0), 0.0, func(b): _hell_court(k, b, Vector3(-66, 0, 5.6)))
 	k.site("GateCourt", Vector3(66, 0, 0), 0.0, func(b): _hell_court(k, b, Vector3(66, 0, 5.6)))
@@ -1728,7 +1728,7 @@ static func _void(k: DecorKit) -> void:
 	k.scatter("Obelisk", func(b): _obelisk(b, Vector3.ZERO, 0.0, 3.0), _stand(k, _posts(k, 16.0, 5.3, 22.0)), [], 60.0, 75.0)
 	k.site("WayStars", Vector3.ZERO, 0.0, func(b): _void_way(k, b), 0.0)
 	for x in [-47.0, 47.0]:
-		k.site("StarGate", _on_way(x), _way_yaw(x), func(b): _void_arch(b, x < 0.0))
+		DecorKit.see_through(k.site("StarGate", _on_way(x), _way_yaw(x), func(b): _void_arch(b, x < 0.0)).mesh)
 	await k.pace()
 	k.site("SpawnCourt", Vector3(-66, 0, 0), 0.0, func(b): _void_court(k, b, Vector3(-66, 0, 5.6)))
 	k.site("GateCourt", Vector3(66, 0, 0), 0.0, func(b): _void_court(k, b, Vector3(66, 0, 5.6)))

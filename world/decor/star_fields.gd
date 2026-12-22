@@ -302,6 +302,8 @@ static func _sow(c: Dictionary, label: String, draw: Callable, at: Array[Transfo
 	mm.transform_format = MultiMesh.TRANSFORM_3D
 	mm.use_colors = not tints.is_empty()
 	mm.mesh = b.mesh()
+	if label.ends_with("Arch") or label.ends_with("Gate"):
+		DecorKit.see_through(mm.mesh)
 	mm.instance_count = at.size()
 	for i in at.size():
 		mm.set_instance_transform(i, at[i])
