@@ -1175,6 +1175,8 @@ func _basic_attack() -> void:
 			elif Game.class_id() == &"parasol":
 				flight = ParasolSkillArt.basic_bolt(field, self, global_position, _facing, to)
 				SkillSound.petal_flick(self, true)
+			elif Game.class_id() == &"bard" and BardSkillArt.basic_note(field, from, to, flight):
+				pass # a plucked note flies in the plain bolt's place, on its clock
 			else:
 				VfxKit.projectile(field, color, from, to, flight, 0.3, VfxKit.variant_for(attack.vfx))
 			get_tree().create_timer(flight).timeout.connect(func():
