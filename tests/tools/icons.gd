@@ -29,6 +29,12 @@ func _ready() -> void:
 		var node := _divine_node(id) if id.begins_with("divine_") else ItemLook.build_icon_node(id)
 		if node == null:
 			continue
+		if id.contains("_ring_") and not id.begins_with("chatur_") and Regalia.wears(id.split("_")[2]):
+			# A regalia ring sits on its finger edge-on to the front: turned to show the hoop.
+			var turned := Node3D.new()
+			node.rotation_degrees = Vector3(18, -48, 0)
+			turned.add_child(node)
+			node = turned
 		var img := await _render(node)
 		img.save_png("%s/%s.png" % [out_dir, id])
 		images.append(img)
