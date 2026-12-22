@@ -20,14 +20,9 @@ const SAMPLE_DEPTH := 150.0
 ## plants, rocks and ground (the rest of a first field's programs, measured in a browser).
 const SESSION_SHADERS: Array[String] = [
 	"res://shaders/meteor_flame.gdshader",
-	"res://shaders/meteor_ground.gdshader",
-	"res://shaders/meteor_rock.gdshader",
 	"res://shaders/thunder_impact.gdshader",
 	"res://shaders/thunder_seal.gdshader",
 	"res://shaders/thunder_sky_seal.gdshader",
-	"res://shaders/judgment_column.gdshader",
-	"res://shaders/judgment_glyphs.gdshader",
-	"res://shaders/judgment_seal.gdshader",
 	"res://shaders/vfx_burst.gdshader",
 	"res://shaders/vfx_column.gdshader",
 	"res://shaders/vfx_crystal.gdshader",

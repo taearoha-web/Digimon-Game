@@ -21,3 +21,15 @@ static func anticipate(parent: Node3D, skill: Dictionary, origin: Vector3, durat
 ## The storm (ThunderStormSequence) draws everything after the wind-up.
 static func play(_parent: Node3D, _skill: Dictionary, _center: Vector3, _origin: Vector3, _impact_delay: float) -> bool:
 	return true
+
+
+## Its area's mark on the ground during the cast (SkillInk.telegraph).
+static func ground(_skill: Dictionary) -> Mesh:
+	return P.zone(G.STORM, 30)
+
+
+## The beats its sequence draws, for the rehearsal on a zone load (SkillSignature.rehearse).
+static func rehearse(stage: Node3D, at: Vector3) -> void:
+	G.storm_open(stage, at, 8.0, 2.0)
+	for i in 3:
+		G.storm_strike(stage, at, i)

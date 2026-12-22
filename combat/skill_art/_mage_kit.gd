@@ -384,7 +384,7 @@ static func spirits(r: K, at: Vector3, n: int, pal: Array, start: float, size: f
 	P.many(r, P.comet(pal), xf, data, start, life, {"burst": reach * 3.4, "brake": 3.0, "pop": 0.06, "shrink": 0.4})
 
 
-## The painted beats inside the storm's and the ray's own sequences (their clocks and hits are theirs).
+## The painted beats inside the storm's own sequence (its clock and hits are its own).
 static func storm_strike(parent: Node3D, at: Vector3, n: int) -> void:
 	var c := A.cast(parent, {"id": "thunder_storm"}, at, 0.0, null, false)
 	if c.lv < 0:
@@ -415,38 +415,6 @@ static func storm_open(parent: Node3D, at: Vector3, radius: float, seconds: floa
 		xf.append(K.card(Vector3(sin(a) * far, 5.2 + 0.5 * K.rand(float(i)), cos(a) * far * 0.7), 1.5 * (0.8 + 0.6 * K.rand(float(i) * 3.0))))
 		data.append(Color(0.3 * K.rand(float(i) * 1.3), K.rand(float(i) * 4.0), 0, 0))
 	P.many(r, P.puff(NIGHT), xf, data, 0.0, seconds - 0.35, {"face": 2, "pop": 0.25, "shrink": 0.15, "scatter": 0.2})
-
-
-## A landing of Armageddon: the giant itself ([param giant]) or one of its fragments.
-static func doom_strike(parent: Node3D, at: Vector3, radius: float, giant: bool) -> void:
-	var c := A.cast(parent, {"id": "armageddon"}, at, 0.0, null, false)
-	if c.lv < 0:
-		return
-	var r := c.root(at, 1.2 if giant else 0.7, "Doom", at + Vector3.BACK)
-	if not r:
-		return
-	P.card(r, P.hit_star(FIRE, 13 if giant else 9), Vector3(0, 1.3 if giant else 0.7, 0), 4.0 if giant else 1.7, 0.0, 0.3, {"face": 2, "pop": 0.07, "shrink": 0.5, "life": 0.3, "near": 0.5}, {"priority": 3, "fout": 0.04})
-	if giant:
-		P.shock(r, Vector3.ZERO, radius, FIRE, 0.0, 0.8, 0.05, 28, 0.12, 0.14)
-		P.fires(r, P.circle(c.n(6, 12, 18), radius * 0.62), A.delays(18, 0.08), 1.6, FIRE, 0.04, 0.95)
-		P.fires(r, P.circle(c.n(4, 6, 8), radius * 0.3, 0.0, 0.3), A.delays(8, 0.05), 2.4, FIRE, 0.0, 0.8)
-		P.dust(r, Vector3.ZERO, radius * 0.4, c.n(0, 8, 12), SMOKE, 0.1, 0.9, 0.9, 6.0)
-	else:
-		P.fires(r, P.circle(c.n(2, 4, 5), 0.9), A.delays(5, 0.05), 1.2, FIRE, 0.0, 0.55)
-
-
-static func judgment_strike(parent: Node3D, at: Vector3) -> void:
-	var c := A.cast(parent, {"id": "judgment_ray"}, at, 0.0, null, false)
-	if c.lv < 0:
-		return
-	var r := c.root(at, 1.1, "Verdict", at + Vector3.BACK)
-	if not r:
-		return
-	P.card(r, ray(HOLY, 3), Vector3.UP * 0.02, Vector3(1.7, 11.0, 1.7), 0.0, 0.55, {}, {"scale_curve": [0.0, 1.25, 0.08, 1.0, 0.3, 0.95, 0.55, 0.5], "fout": 0.25, "priority": 1})
-	P.card(r, rune(HOLY, 8, 3, 0.05, 0.45), Vector3.UP * 0.08, 2.7, 0.0, 1.0, {}, {"grow": 0.1, "from": 0.5, "spin": Vector3(0, 1.2, 0), "fout": 0.35, "priority": -1})
-	P.hit(r, Vector3.UP * 1.0, 1.7, HOLY, 0.0, c.n(4, 8, 13))
-	P.shock(r, Vector3.ZERO, 3.2, HOLY, 0.0, 0.5, 0.05, 16, 0.16, 0.0)
-	P.card(r, P.cracks(HOLY, 8, 3), Vector3.UP * 0.05, 2.4, 0.0, 0.95, {}, {"grow": 0.06, "from": 0.4, "fout": 0.4, "priority": -1})
 
 
 ## The basic attack: a little star of the staff, flying point over point, and the glint where it lands.

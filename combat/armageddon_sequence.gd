@@ -8,6 +8,7 @@ signal completed()
 signal cancelled()
 
 const METEOR_ART := preload("res://combat/meteor_art.gd")
+const FINALE := preload("res://combat/skill_art/_mage_finale.gd")
 const DESCENT_SECONDS := 1.25
 const FRAGMENT_COUNT := 10
 const INTERVAL_SECONDS := 0.5
@@ -74,7 +75,9 @@ func _ready() -> void:
 		cancel()
 		return
 	if _visuals:
-		METEOR_ART.descent(self, _center, _radius, DESCENT_SECONDS)
+		_draw_art(func():
+			METEOR_ART.descent(self, _center, _radius, DESCENT_SECONDS)
+			FINALE.doom_sky(self, _center, _radius, DESCENT_SECONDS, hit_time(FRAGMENT_COUNT) + 0.6))
 
 
 func _process(delta: float) -> void:
@@ -94,14 +97,7 @@ func _process(delta: float) -> void:
 		var radius := _radius if index == 0 else _radius * FRAGMENT_RADIUS_SCALE
 		var multiplier := _base_multiplier * (1.0 if index == 0 else FRAGMENT_MULTIPLIER)
 		if _visuals:
-			if index == 0:
-				# Reserve the ten readable fragment bodies before optional debris.
-				METEOR_ART.fragments(self, _center, targets, INTERVAL_SECONDS)
-			METEOR_ART.impact(self, center, radius, index == 0)
-			var mine := _caster.get_ref() is Hero
-			if mine: VfxBudget.hero_begin()
-			preload("res://combat/skill_art/_mage_kit.gd").doom_strike(_field.get_ref() as Node3D, center, radius, index == 0)
-			if mine: VfxBudget.hero_end()
+			_draw_art(_draw_impact.bind(index, center, radius))
 		_damage_callback.call(index, center, radius, multiplier)
 		impact.emit(index, center, radius, multiplier)
 		if index == FRAGMENT_COUNT:
@@ -110,6 +106,25 @@ func _process(delta: float) -> void:
 		_stopped = true
 		_damage_callback = Callable()
 		queue_free()
+
+
+## One landing, and the next fragment sent on its way so that it lands with its hit.
+func _draw_impact(index: int, center: Vector3, radius: float) -> void:
+	if index < FRAGMENT_COUNT:
+		FINALE.doom_fragment(self, targets[index], _radius * FRAGMENT_RADIUS_SCALE, hit_time(index + 1) - elapsed, index + 1 == FRAGMENT_COUNT)
+	if index == 0:
+		METEOR_ART.glare(self, center, radius)
+	FINALE.doom_strike(self, center, radius, index == 0, index == FRAGMENT_COUNT, FRAGMENT_COUNT * INTERVAL_SECONDS + 0.9)
+
+
+## Art built here for the player's own hero may use the hero's room of the budget.
+func _draw_art(paint: Callable) -> void:
+	var mine := _caster.get_ref() is Hero
+	if mine:
+		VfxBudget.hero_begin()
+	paint.call()
+	if mine:
+		VfxBudget.hero_end()
 
 
 func _can_run() -> bool:

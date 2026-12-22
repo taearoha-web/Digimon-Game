@@ -1,162 +1,120 @@
 class_name JudgmentRayArt
 extends Node3D
-## Art only. One sequence owns the clock and the single damage callback.
-const SEAL := preload("res://shaders/judgment_seal.gdshader")
-const COLUMN := preload("res://shaders/judgment_column.gdshader")
-const GLYPHS := preload("res://shaders/judgment_glyphs.gdshader")
+## Art only, painted (combat/skill_art/_mage_finale.gd). One sequence owns the clock and the
+## single damage callback: a seal is written under the marked foe and another in the sky over
+## him, golden rings come down on him, and the column falls through them as the hit lands.
+const FINALE := preload("res://combat/skill_art/_mage_finale.gd")
+const G := FINALE.G
+const P := FINALE.P
+const K := FINALE.K
 const HEIGHT := 9.2
 const TAIL := 1.35
-static var _column: CylinderMesh
-static var _glyphs: ArrayMesh
+## Where the sky seal hangs: over the foe and his health bar, in the player's view.
+const SEAL_HIGH := 4.35
+const LONG := 100.0
 var _ground: MeshInstance3D
 var _sky: MeshInstance3D
 var _beam: MeshInstance3D
-var _shell: MeshInstance3D
-var _shock: MeshInstance3D
-var _debris: MeshInstance3D
+var _coil: MeshInstance3D
 var _crowns: Array[MeshInstance3D] = []
-var _filigree: EliteSkillArt
 ## The wind-up length (set by JudgmentRaySequence): the gathering lasts until the ray lands.
 var release_seconds := 1.05
-var _landed := false
 
-static func column_mesh() -> CylinderMesh:
-	if not _column:
-		_column = CylinderMesh.new()
-		_column.top_radius = 1.0
-		_column.bottom_radius = 1.0
-		_column.height = 1.0
-		_column.radial_segments = 32
-		_column.cap_top = false
-		_column.cap_bottom = false
-	return _column
 
-static func glyph_mesh() -> ArrayMesh:
-	if _glyphs:
-		return _glyphs
-	var st := SurfaceTool.new()
-	st.begin(Mesh.PRIMITIVE_TRIANGLES)
-	for i in 20:
-		var a := TAU * float(i) / 20.0
-		var centre := Vector3(cos(a)*2.0, 0.3+float(i%4)*0.35, sin(a)*2.0)
-		var side := Vector3(-sin(a),0,cos(a))
-		# Three bars form a small forked verdict rune, batched into one mesh.
-		for bar in [Vector4(0,-0.18,0,0.22),Vector4(-0.14,0.04,0,0.20),Vector4(0,0.20,0.14,0.04)]:
-			var from := Vector2(bar.x,bar.y)
-			var to := Vector2(bar.z,bar.w)
-			var normal := Vector2(-(to-from).y,(to-from).x).normalized()*0.025
-			var corners := [from-normal,to-normal,from+normal,from+normal,to-normal,to+normal]
-			for point in corners:
-				st.set_uv2(Vector2(float(i)/20.0,float(i%4)/3.0))
-				st.add_vertex(centre+side*point.x+Vector3.UP*point.y)
-	st.generate_normals()
-	_glyphs=st.commit()
-	return _glyphs
-
-func _node(label: String, mesh: Mesh, shader: Shader, optional := false) -> MeshInstance3D:
+## One painted piece. The three essential ones (both seals, the column) are never budgeted.
+func _node(label: String, mesh: Mesh, priority: int, params := {}, optional := false) -> MeshInstance3D:
 	if optional and not VfxBudget.can_decorate():
 		return null
 	var node := MeshInstance3D.new()
-	node.name=label
-	node.mesh=mesh
-	var mat := ShaderMaterial.new()
-	mat.shader=shader
-	node.material_override=mat
-	node.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	node.name = label
+	node.mesh = mesh
+	var mat := K.material(P.PAINT, {"life": LONG}.merged(params))
+	mat.render_priority = priority
+	node.material_override = mat
+	node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	node.extra_cull_margin = 4.0
 	add_child(node)
 	if optional:
 		VfxBudget.track_decoration(node)
 	return node
 
-func _plate(label: String, y: float, radius: float, optional := false) -> MeshInstance3D:
-	var node := _node(label, SkillInk.quad(), SEAL, optional)
-	if node:
-		node.position.y=y
-		node.rotation.x=-PI*0.5
-		node.scale=Vector3.ONE*radius
-	return node
 
 func _ready() -> void:
-	_ground=_plate("JudgmentTargetSeal",0.06,2.9)
-	_sky=_plate("JudgmentHeavenSeal",HEIGHT,4.1)
-	_beam=_node("JudgmentEssentialColumn",column_mesh(),COLUMN)
-	_shell=_node("JudgmentColumnCorona",column_mesh(),COLUMN,true)
-	if _shell:
-		_param(_shell,"shell",1.0)
-	for i in VfxBudget.count(3,1):
-		var crown := _plate("JudgmentOrbitalCrown",HEIGHT-0.6-float(i)*0.7,3.3-float(i)*0.48,true)
+	_ground = _node("JudgmentTargetSeal", G.rune(G.HOLY, 8, 3, 0.05, 0.42), -1, {"roll": 0.9})
+	_ground.position.y = 0.07
+	_sky = _node("JudgmentHeavenSeal", G.rune(G.HOLY, 8, 3, 0.06, 0.22), 0, {"roll": -0.7})
+	_sky.position.y = SEAL_HIGH
+	# Drawn a little behind the foe, so that he stands dark against the light.
+	_beam = _node("JudgmentEssentialColumn", FINALE.column(), 1, {"face": 1, "near": -1.1})
+	_coil = _node("JudgmentColumnCoil", P.coil(G.HOLY, 1.0, 1.0, 2.5, 0.05, 1), 2, {"roll": 5.0}, true)
+	for i in VfxBudget.count(3, 1):
+		var crown := _node("JudgmentOrbitalCrown", P.ring(G.HOLY, 0.16, 10, 0.24, 0.0, false), 2, {"roll": 2.2 if i % 2 == 0 else -2.2}, true)
 		if crown:
-			# Tilted outer orbits and a horizontal inner iris form a celestial lens.
-			crown.rotation.z=0.17 if i==0 else (-0.17 if i==1 else 0.0)
-			_param(crown,"mode",3.0)
 			_crowns.append(crown)
-	_shock=_plate("JudgmentImpactWave",0.085,5.4,true)
-	if _shock:
-		_param(_shock,"mode",2.0)
-	_debris=_node("JudgmentDissolvingRunes",glyph_mesh(),GLYPHS,true)
-	_filigree = EliteSkillArt._root(self, global_position, 100.0, "JudgmentSkyFiligree")
-	_filigree.set_process(false)
-	var look := EliteSkillArt.palette(ClassData.find_skill(&"mage", "judgment_ray"))
-	_filigree.layer("wings", look, Vector3(0, HEIGHT, 0), Vector3.ONE * 2.4, Vector3.ZERO, 0.0, 2.4)
-	_filigree.layer("cathedral", look, Vector3(0, HEIGHT - 1.0, 0), Vector3(2.7, 1.8, 2.7), Vector3.ZERO, 0.0, 2.4)
-	draw_stage(0.0,-1.0)
+	draw_stage(0.0, -1.0)
 	if scale.x > 0.01:
-		# The halo, rune circles and spiralling light gathering over the target.
-		MageUltimateArt.judgment_gather(self, HEIGHT, release_seconds)
+		FINALE.verdict_gather(self, release_seconds)
 
-func _param(node: MeshInstance3D, key: String, value: float) -> void:
-	if node:
-		(node.material_override as ShaderMaterial).set_shader_parameter(key,value)
 
+func _paint(node: MeshInstance3D, age: float, fade: float) -> void:
+	if not node:
+		return
+	node.visible = node.visible and fade > 0.004
+	var mat := node.material_override as ShaderMaterial
+	mat.set_shader_parameter("age", age)
+	mat.set_shader_parameter("fade", fade)
+
+
+## [param charge] 0..1 of the wind-up; [param after] seconds since the hit, negative before it.
 func draw_stage(charge: float, after: float) -> void:
-	if is_instance_valid(_filigree):
-		_filigree.age = charge * 0.8 if after < 0.0 else 0.8 + after
-		_filigree._draw()
 	var landed := after >= 0.0
-	if landed and not _landed:
-		_landed = true
-		if scale.x > 0.01 and is_inside_tree():
-			# The layered beam, the melted ring and the rising light, left on the field
-			# (the sequence retires at its tail; the hit has already been dealt).
-			var field: Node3D = get_parent().get_parent() if get_parent() is JudgmentRaySequence and get_parent().get_parent() is Node3D else self
-			MageUltimateArt.judgment_land(field, Vector3(global_position.x, 0.0, global_position.z), HEIGHT)
-	var age := charge if not landed else 1.0+after
-	var fade := 1.0-smoothstep(0.48,TAIL,maxf(after,0.0))
-	var power := (1.0-smoothstep(0.10,0.70,after)) if landed else charge*0.12
-	for plate in [_ground,_sky]+_crowns:
-		_param(plate,"age",age)
-		_param(plate,"reveal",1.0 if landed else smoothstep(0.0,0.72,charge))
-		_param(plate,"fade",fade)
-		_param(plate,"power",power)
-	_param(_ground,"mode",1.0)
+	var age := charge * release_seconds + maxf(after, 0.0)
+	var fade := 1.0 - smoothstep(0.75, TAIL, maxf(after, 0.0))
+	var written := 1.0 if landed else 1.0 - pow(1.0 - clampf(charge / 0.6, 0.0, 1.0), 3.0)
+	var kick := 0.16 * (1.0 - smoothstep(0.0, 0.25, after)) if landed else 0.0
+	_ground.visible = true
+	_ground.scale = Vector3.ONE * maxf(0.001, 2.7 * written * (1.0 + kick))
+	_paint(_ground, age, fade)
+	# The sky seal leans its face to the player.
+	var camera := get_viewport().get_camera_3d() if is_inside_tree() else null
+	var yaw := 0.0
+	if camera:
+		var d := camera.global_position - global_position
+		yaw = atan2(d.x, d.z)
+	_sky.visible = true
+	_sky.rotation = Vector3(0.62, yaw, 0.0)
+	_sky.scale = Vector3.ONE * maxf(0.001, 2.35 * written * (1.0 + kick))
+	_paint(_sky, age, 1.0 - smoothstep(0.55, 0.95, maxf(after, 0.0)))
 	# Descent reaches the floor exactly when the sequence applies damage.
-	var descent := 1.0 if landed else smoothstep(0.78,1.0,charge)
-	var beam_fade := (1.0-smoothstep(0.22,0.78,after)) if landed else descent
-	for shaft in [_beam,_shell]:
-		if not shaft:
-			continue
-		shaft.visible=descent>0.001
-		var width := 1.1 if shaft==_beam else 1.75
-		width *= lerpf(0.85,1.0,power)
-		shaft.scale=Vector3(width,maxf(0.001,HEIGHT*descent),width)
-		shaft.position.y=HEIGHT-HEIGHT*descent*0.5
-		_param(shaft,"age",age)
-		_param(shaft,"fade",beam_fade)
-	if _shock:
-		_shock.visible=landed
-		_param(_shock,"age",age)
-		_param(_shock,"reveal",clampf(after/0.7,0.0,1.0))
-		_param(_shock,"power",power)
-		_param(_shock,"fade",(1.0-smoothstep(0.28,0.85,after)) if landed else 0.0)
-	if _debris:
-		_debris.visible=landed
-		_param(_debris,"age",maxf(after,0.0))
-		_param(_debris,"fade",fade if landed else 0.0)
+	var descent := 1.0 if landed else smoothstep(0.78, 1.0, charge)
+	# It lands wide, holds, then narrows to a thread instead of fading to a mist.
+	var width := 1.0 if not landed else (1.0 + 0.3 * (1.0 - smoothstep(0.0, 0.12, after))) * (1.0 - 0.96 * smoothstep(0.4, 0.72, after))
+	var tall := maxf(0.001, HEIGHT * descent)
+	var gone := 1.0 - smoothstep(0.62, 0.74, maxf(after, 0.0))
+	_beam.visible = descent > 0.001
+	_beam.scale = Vector3(1.9 * width, tall, 1.0)
+	_beam.position.y = HEIGHT - tall
+	_paint(_beam, age, gone)
+	if _coil:
+		_coil.visible = landed
+		_coil.scale = Vector3(1.35 * (0.6 + 0.4 * width), HEIGHT * 0.72, 1.35 * (0.6 + 0.4 * width))
+		_paint(_coil, age, (1.0 - smoothstep(0.4, 0.68, after)) if landed else 0.0)
+	# The rings come down out of the seal one after another and burst wide as it lands.
+	for i in _crowns.size():
+		var crown := _crowns[i]
+		var way := smoothstep(0.25 + 0.12 * float(i), 0.8 + 0.08 * float(i), charge)
+		crown.visible = landed or way > 0.0
+		crown.position.y = lerpf(SEAL_HIGH, 0.5 + 1.0 * float(i), way)
+		var wide := 1.5 - 0.18 * float(i)
+		crown.scale = Vector3.ONE * maxf(0.001, wide * (0.5 + 0.5 * way) * (1.0 + (1.1 * (1.0 - exp(-after * 7.0)) if landed else 0.0)))
+		_paint(crown, age, (1.0 - smoothstep(0.18, 0.42, after)) if landed else minf(1.0, way * 4.0))
 
+
+## Draws the painted column once while a zone loads (its shader: ShaderWarm).
 static func warm_up(parent: Node3D, at: Vector3) -> void:
 	var art := JudgmentRayArt.new()
-	art.position=at
-	art.scale=Vector3.ONE*0.001
+	art.position = at
+	art.scale = Vector3.ONE * 0.001
 	parent.add_child(art)
-	art.draw_stage(1.0,0.1)
-	art.create_tween().tween_interval(0.4).finished.connect(art.queue_free,CONNECT_ONE_SHOT)
+	art.draw_stage(1.0, 0.1)
+	art.create_tween().tween_interval(0.4).finished.connect(art.queue_free, CONNECT_ONE_SHOT)

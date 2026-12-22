@@ -421,6 +421,36 @@ static func ring(c: Array, w := 0.1, spikes := 0, long := 0.2, curl := 0.0, inne
 		return k.done())
 
 
+## The mark of an area on the ground: its outer edge at exactly radius 1, [param teeth] pointing in from it
+## (arrowheads with [param arrows], else fangs), the middle left clear.
+static func zone(c: Array, teeth := 24, arrows := false) -> Mesh:
+	return keep(_key("zone", c, "%d %s" % [teeth, arrows]), func() -> Mesh:
+		var k := Ink.new()
+		k.xf = Transform3D(Basis(Vector3.RIGHT, -PI / 2), Vector3.ZERO)
+		var circle := func(r: float) -> PackedVector3Array:
+			var arr := PackedVector3Array()
+			for i in 73:
+				arr.append(Vector3(sin(TAU * float(i) / 72.0) * r, cos(TAU * float(i) / 72.0) * r, 0.0))
+			return arr
+		k.band(circle.call(0.965), circle.call(0.55), al(c[2], 0.3), al(c[2], 0.0))
+		for layer in [[1.0, c[0]], [0.62, c[2]]]:
+			var g: float = layer[0]
+			k.band(circle.call(1.0 - 0.012 * (1.0 - g)), circle.call(0.965 - 0.012 * g), layer[1], layer[1])
+			k.band(circle.call(0.8 + 0.008 * g), circle.call(0.8 - 0.008 * g), layer[1], layer[1])
+			for i in teeth:
+				var a := TAU * float(i) / float(teeth)
+				var tooth := pts([-0.6, 0.0, 0.0, -1.0, 0.6, 0.0, 0.0, -0.42]) if arrows else pts([-0.42, 0.0, 0.0, -1.0, 0.42, 0.0])
+				# Shrunk on its own middle, so the ink shows all round.
+				var small := PackedVector2Array()
+				for q in tooth:
+					small.append(Vector2(q.x * g, (q.y + 0.4) * g - 0.4))
+				if Geometry2D.is_polygon_clockwise(small):
+					small.reverse()
+				k.fill(moved(small, Vector2(sin(a), cos(a)) * 0.935, 0.1, -a), layer[1])
+		k.band(circle.call(0.988), circle.call(0.978), c[4], c[4])
+		return k.done())
+
+
 ## A soft round shade lying on the ground (radius 1), to seat a set piece on bright grass.
 static func shade(c: Color, a := 0.5) -> Mesh:
 	return keep("shade|%s|%.2f" % [c.to_html(), a], func() -> Mesh:

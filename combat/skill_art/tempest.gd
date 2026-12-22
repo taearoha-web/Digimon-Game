@@ -33,3 +33,8 @@ static func play(parent: Node3D, skill: Dictionary, center: Vector3, origin: Vec
 
 static func contact(parent: Node3D, skill: Dictionary, at: Vector3, _crit: bool) -> void:
 	N.struck(parent, skill, at, N.STORM, 0.9)
+
+
+## Its area's mark on the ground during the cast (SkillInk.telegraph).
+static func ground(_skill: Dictionary) -> Mesh:
+	return P.zone(N.STORM, 28, true)
