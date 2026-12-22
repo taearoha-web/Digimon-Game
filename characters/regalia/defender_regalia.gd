@@ -33,7 +33,7 @@ static func dress(p: Dictionary, rank: int) -> Dictionary:
 		Regalia.STAR + 3:
 			q.plate = Color("4a4682"); q.trim = Color("f4c052"); q.gem = Color("ec9cff"); q.cape = Color("5b3aa8"); q.deep = Color("27155a"); q.roof = Color("7a4fd0"); q.dark = Color("1c1838")
 		Regalia.DIVINE:
-			q.plate = p.get("metal", q.plate); q.trim = p.get("edge", GOLD); q.gem = p.get("gem", q.gem); q.cape = Color("8a2430"); q.deep = Color("3c0d18"); q.roof = Color("a83240")
+			q.plate = Color("e6ebf4"); q.gem = Color("8fe2ff"); q.cape = Color("8a2430"); q.deep = Color("3c0d18"); q.roof = Color("a83240")
 		Regalia.SET:
 			q.plate = Color("a9d3f2"); q.trim = Color("f2fbff"); q.gem = Color("8cf0ff"); q.cape = Color("2c74c6"); q.deep = Color("10346e"); q.roof = Color("6cc8f6"); q.ice = true
 		Regalia.SKY:
