@@ -35,6 +35,9 @@ var _rise_k := 1.0
 ## The visual a template asks for: a celestial dragon for "celestial" templates, the
 ## sculpted kirin (KirinVisual) for "beast": "kirin", the rig otherwise.
 static func make(parent: Node, template: Dictionary) -> MonsterVisual:
+	# A body sculpted for this game comes first ("toon": ToonMonsterVisual).
+	if ToonMonsterVisual.look_of(template) != "":
+		return ToonMonsterVisual.make(parent, template)
 	if UnderworldVisual.has(String(template.get("shade", ""))):
 		return UnderworldVisual.make(parent, template)
 	if String(template.get("beast", "")) == "kirin":
