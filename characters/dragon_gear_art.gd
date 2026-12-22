@@ -133,7 +133,7 @@ static func build(look: String) -> Node3D:
 			"pistol": TwinPistols.into(b, DragonGearData.GOLD, DragonGearData.JADE_DEEP, p.glow, 3)
 			"crescent": TwinCrescents.into(b, DragonGearData.JADE_LIGHT, DragonGearData.GOLD, p.glow, 3)
 			"umbrella": UmbrellaFrame.draw(b, GearedUmbrella.palette(look), GearedUmbrella.spec(look))
-			"hammer": GearedHammer.into(b, DragonGearData.JADE_LIGHT, DragonGearData.GOLD, p.glow, DragonGearData.JADE_DEEP, 3)
+			"hammer": GearedHammer.ARMS.draw(b, p, Regalia.DRAGON)
 		_dragon(b, p, kind)
 		_extras(b, p, kind)
 		StarGearArt._store(key, b)
