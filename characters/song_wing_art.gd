@@ -16,6 +16,9 @@ const GLOW_SHADER := preload("res://shaders/song_wing_glow.gdshader")
 ## (model space): the drift carries notes past the mesh's own bounds.
 const BOUNDS := AABB(Vector3(-1.4, -0.6, -1.3), Vector3(2.8, 2.6, 1.7))
 const GOLD := Color("f2c45a")
+## The models as worn, about the shoulder blades: the pairs of ★300 and up stand over them.
+const SIZE := {"song": 0.835, "star": 0.785}
+const ROOT_AT := Vector3(0.0, 0.52, -0.08)
 ## Per part: draw order among the pair's see-through layers and shader parameters
 ## for the Lv.100 pair ("song") and the star pair ("star").
 const PARTS := {
@@ -40,6 +43,10 @@ static var _materials: Dictionary = {}
 
 static func dress(root: Node3D, star: bool) -> void:
 	var still := GameSettings.quality == 0
+	var rig := root.get_node_or_null("WingRig") as Node3D
+	if rig != null:
+		var size: float = SIZE["star" if star else "song"]
+		rig.transform = Transform3D(Basis.from_scale(Vector3.ONE * size), ROOT_AT * (1.0 - size)) * rig.transform
 	for node in root.find_children("*", "MeshInstance3D", true, false):
 		var mi := node as MeshInstance3D
 		if mi.mesh == null:
