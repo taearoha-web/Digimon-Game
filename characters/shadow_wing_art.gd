@@ -24,10 +24,19 @@ const PARTS := {
 		"star": {"mid": Color("8a2a9e"), "edge": Color("ff8fb6"), "opacity": 0.95, "wisp": 1.0}},
 	"flare": {"priority": 2, "glow": true, "night": {}, "star": {"accent": Color("ff3a6e"), "flame": 1.0, "centre": HALO_CENTRE}},
 }
+## The models are drawn larger than the Dragon God's pair above them: worn at these sizes
+## ([Lv.100, ★100]), about the shoulder blades, each tier covers more than the last.
+const SIZES := [0.88, 0.77]
+const SHOULDERS := Vector3(0.0, 0.6, -0.13)
 static var _materials: Dictionary = {}
 
 
 static func dress(root: Node3D, star: bool) -> void:
+	var rig := root.get_node_or_null("WingRig") as Node3D
+	if rig != null:
+		var size: float = SIZES[1 if star else 0]
+		rig.scale = Vector3.ONE * size
+		rig.position = SHOULDERS * (1.0 - size)
 	for node in root.find_children("*", "MeshInstance3D", true, false):
 		var mi := node as MeshInstance3D
 		if mi.mesh == null:
