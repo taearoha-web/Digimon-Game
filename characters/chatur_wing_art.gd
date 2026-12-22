@@ -29,6 +29,7 @@ const TIERS := {
 	"gunslinger": [["", -6.0, 12.0, 24.0, GREAT, PIVOT], ["Low", -4.0, 19.0, 28.0, GREAT, PIVOT]],
 	"lunar": [["", -4.0, 11.0, 26.0, GREAT, PIVOT], ["Low", -2.0, 21.0, 30.0, GREAT, PIVOT]],
 	"mechanic": [["", -6.0, 12.0, 24.0, GREAT, PIVOT], ["Low", -4.0, 19.0, 28.0, GREAT, PIVOT]],
+	"parasol": [["", -4.0, 11.0, 24.0, GREAT, PIVOT], ["Low", -2.0, 20.0, 28.0, GREAT, PIVOT]],
 	"darklord": [["", 6.0, 9.0, 18.0, CREST, Vector3(0.14, 0.2, -0.12)], ["Mantle", -4.0, 6.0, 24.0, CREST, Vector3(0.18, 0.08, -0.14)]],
 	"muaythai": [["", 6.0, 10.0, 18.0, CREST, Vector3(0.14, 0.2, -0.12)], ["Mantle", -4.0, 7.0, 24.0, CREST, Vector3(0.18, 0.08, -0.14)]],
 }
@@ -36,6 +37,7 @@ const TIERS := {
 const SPINS := {
 	"mage": [[0, "RingA", Vector3(1.3, 1.0, -0.05), 1.0], [0, "RingB", Vector3(1.3, 1.0, -0.08), -1.0]],
 	"mechanic": [[0, "Gear", Vector3(0.95, 0.85, -0.09), 1.0]],
+	"parasol": [[0, "Canopy", ParasolWingArt.CHATUR_HUB, 1.0]],
 }
 
 const ARCANE_AT := Vector3(1.3, 1.0, 0.0)
@@ -258,6 +260,7 @@ static func _cut(b: Dictionary, p: Dictionary, p_cls: String, i: int) -> void:
 		"gunslinger": _volt(b, p, i)
 		"lunar": _crescent(b, p, i)
 		"mechanic": _reactor(b, p, i)
+		"parasol": ParasolWingArt.chatur_cut(b, i)
 		"darklord": _obsidian_mantle(b, p) if i == 1 else _obsidian_crest(b, p)
 		"muaythai": _flame_mantle(b, p) if i == 1 else _flame_crest(b, p)
 		_: _blaze(b, p, i)
@@ -285,6 +288,8 @@ static func _spin_key(p_cls: String, ring: String) -> String:
 			_ring(b, Vector3.ZERO, r, 0.035, p.g, true)
 			_star(b, Vector3.ZERO, r * 0.95, p.c)
 			_star(b, Vector3(0, 0, -0.02), r * 0.5, p.core)
+		"Canopy":
+			ParasolWingArt.chatur_canopy(b)
 		"Gear":
 			var r := 0.5
 			_ring(b, Vector3.ZERO, r - 0.06, 0.1, WB_GOLD)

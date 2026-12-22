@@ -117,7 +117,7 @@ static func palette(stars: int, class_id := "warrior") -> Dictionary:
 	]
 	var p: Dictionary = palettes[index(stars)].duplicate()
 	var accents := {"warrior": Color("d06b49"), "archer": Color("49886d"), "lancer": Color("386781"), "mage": Color("7253a4"), "priest": Color("e3d3a3"), "summoner": Color("487887"), "defender": Color("4a6f9a"), "assassin": Color("5a3a8a"), "darklord": Color("8a2232"), "bard": Color("a8306a"), "muaythai": Color("c0561a"), "gunslinger": Color("1a8a9a"), "lunar": Color("d8dcf8"), "mechanic": Color("b8803a"), "parasol": Color("d8506a")}
-	p["cloth"] = (p.cloth as Color).lerp(accents.get(class_id, accents.warrior), 0.42)
+	p["cloth"] = (p.cloth as Color).lerp(accents.get(class_id, accents.warrior), 0.8 if class_id == "parasol" else 0.42)
 	return p
 
 

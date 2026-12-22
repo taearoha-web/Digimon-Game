@@ -133,7 +133,8 @@ static func armor_piece(part: String, cls: String, side := 1.0) -> Node3D:
 	if not StarGearArt._cache.has(key):
 		var b := StarGearArt._builder()
 		var p := palette(cls)
-		match part:
+		match part if cls != "parasol" else "":
+			"": ParasolGearArt.chatur(b, part, side)
 			"chest": _chest(b, p, cls)
 			"pauldron": _pauldron(b, p, cls, side)
 			"belt": _belt(b, p, cls)
@@ -189,7 +190,10 @@ static func build_icon_node(look: String) -> Node3D:
 		if not StarGearArt._cache.has(boot_key):
 			var b := StarGearArt._builder()
 			var p := palette(cls)
-			_boots(b, p, cls)
+			if cls == "parasol":
+				ParasolGearArt.chatur(b, "boots")
+			else:
+				_boots(b, p, cls)
 			_p(b, MeshKit.box(), p.cloth, Vector3(0, -0.07, 0), Vector3(0.105, 0.16, 0.11))
 			_p(b, MeshKit.box(), p.dark, Vector3(0, -0.159, 0.047), Vector3(0.112, 0.031, 0.21))
 			_p(b, MeshKit.box(), p.main, Vector3(0, -0.132, 0.078), Vector3(0.108, 0.038, 0.13))

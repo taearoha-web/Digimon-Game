@@ -86,7 +86,8 @@ static func armor_piece(part: String, cls: String, side := 1.0, sky := false) ->
 	if not StarGearArt._cache.has(key):
 		var b := StarGearArt._builder()
 		var p := _palette(cls, sky)
-		match part:
+		match part if cls != "parasol" else "":
+			"": ParasolGearArt.add(b, part, p, 5 if sky else 4, side)
 			"chest":
 				StarGearArt._chest(b, p, 3, cls)
 				_chest_extras(b, p, cls)
@@ -146,8 +147,11 @@ static func build_icon_node(look: String) -> Node3D:
 		if not StarGearArt._cache.has(boot_key):
 			var b := StarGearArt._builder()
 			var p := _palette(cls, sky)
-			StarGearArt._boots(b, p, 3, cls)
-			_boots_extras(b, p, cls)
+			if cls == "parasol":
+				ParasolGearArt.boots(b, p, 5 if sky else 4)
+			else:
+				StarGearArt._boots(b, p, 3, cls)
+				_boots_extras(b, p, cls)
 			StarGearArt._part(b, MeshKit.box(), p.cloth, Vector3(0, -0.07, 0), Vector3(0.105, 0.16, 0.11))
 			StarGearArt._part(b, MeshKit.box(), p.dark, Vector3(0, -0.159, 0.047), Vector3(0.112, 0.031, 0.21))
 			StarGearArt._part(b, MeshKit.box(), p.metal, Vector3(0, -0.132, 0.078), Vector3(0.108, 0.038, 0.13))
@@ -258,6 +262,11 @@ static func _sigil(b: Dictionary, p: Dictionary, cls: String, c: Vector3, s: flo
 			StarGearArt._ring_at(b, c + Vector3(-s * 0.98, s * 0.98, -s * 0.05), s * 0.2, s * 0.1, p.metal)
 			StarGearArt._ring_at(b, c, s * 0.98, s * 0.07, p.glow, Vector3(90, 0, 0), true)
 			GearedHammer.emblem(b, c + Vector3(0, 0, s * 0.04), s * 0.78, p.metal, p.glow, s * 0.2, 12)
+		"parasol":  # an open parasol in a ring of petals of light
+			for k in 8:
+				var a := TAU * k / 8.0
+				StarGearArt._feather(b, c + Vector3(sin(a), cos(a), 0) * s * 1.05, s * 0.62, s * 0.3, -a, p.glow if k % 2 == 0 else p.gem, true)
+			ParasolGearArt.emblem(b, c + Vector3(0, 0, s * 0.04), s * 0.8, p)
 		"muaythai":  # two blazing mantra rings crossed over a fist
 			for side in [-1.0, 1.0]:
 				StarGearArt._ring_at(b, c, s * 0.95, s * 0.11, p.glow if side > 0 else p.gem, Vector3(90, side * 30, 0), true)
