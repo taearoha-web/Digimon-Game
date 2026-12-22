@@ -8,8 +8,10 @@ extends Node3D
 ##   lv100    vermilion to cream, bamboo ribs
 ##   star100  a wider fan of night silk under a second of blossom, gold stars at its ribs, a
 ##            petal ruff over the hub, drifting petals
-##   dragon   gold ribs, a jade hem, jade scales down the arm
-##   heaven   two tiers of pearl silk (ฉัตรสวรรค์), a turning parasol halo and a gold glow
+##   dragon   a dragon's wing of scaled crimson silk, deep scallops hemmed in jade between
+##            horned gold ribs that end in claws; jade plates and horns down the arm
+##   heaven   two tiers of pearl silk (ฉัตรสวรรค์) with gilded leaves at every rib, a turning
+##            parasol halo and a gold glow
 ## Two surfaces a wing (silk and light) from cached meshes, shared materials; the wing clips
 ## (DragonWingArt._clips) drive beat, fold and air as they do every pair.
 
@@ -17,7 +19,8 @@ const FIT := GunslingerWingArt.FIT
 const BACK := GunslingerWingArt.BACK
 const PIVOT := GunslingerWingArt.PIVOT
 const SIZE := 0.6
-const HEAVEN_SIZE := 0.64
+const DRAGON_SIZE := 0.595
+const HEAVEN_SIZE := 0.68
 const TIERS := ["lv100", "star100", "dragon", "heaven"]
 const BEAT := [15.0, 17.0, 19.0, 22.0]
 const ELBOW := Vector3(0.36, 0.2, -0.05)
@@ -130,7 +133,7 @@ func _dress(mi: MeshInstance3D) -> void:
 func _place() -> void:
 	if _fit == null or _wings.size() < 2:
 		return
-	var size := (HEAVEN_SIZE if tier == "heaven" else SIZE) * lerpf(1.0, 0.62, fold)
+	var size := float({"dragon": DRAGON_SIZE, "heaven": HEAVEN_SIZE}.get(tier, SIZE)) * lerpf(1.0, 0.62, fold)
 	var amp: float = BEAT[maxi(TIERS.find(tier), 0)]
 	var open := Basis.from_euler(Vector3(deg_to_rad(-6.0 + 6.0 * fold - 8.0 * air), deg_to_rad(24.0 + 30.0 * fold), deg_to_rad(beat * amp - 4.0 - 92.0 * fold)))
 	# Folding also draws the fan's ribs together, as an umbrella closes.
@@ -149,6 +152,8 @@ uniform vec4 hem_col : source_color = vec4(1.0, 0.85, 0.47, 1.0);
 uniform vec4 flower_col : source_color = vec4(1.0);
 uniform vec4 heart_col : source_color = vec4(1.0, 0.85, 0.47, 1.0);
 uniform float prism = 0.3;
+// Above 0 the great fans (not the small canopies, numbered from 60) wear dragon scales for flowers.
+uniform float scales = 0.0;
 uniform float motion = 1.0;
 
 // A canopy that turns about the mesh's own origin (UV2.y 2: the ★500's halo).
@@ -184,8 +189,21 @@ void fragment() {
 		vec2 q = p - vec2(0.03 * (mod(UV2.x, 2.0) * 2.0 - 1.0), -0.2);
 		q = mat2(vec2(0.8, 0.6), vec2(-0.6, 0.8)) * q * vec2(1.7, 1.0);
 		float g = 1.0 - smoothstep(0.036, 0.044, length(q));
-		col = mix(col, flower_col.rgb, max(f.x, g) * 0.92);
-		col = mix(col, heart_col.rgb, f.y);
+		if (scales > 0.5 && UV2.x < 50.0) {
+			// Rows of round scales, each half a scale aside from the last, growing to the hem.
+			float row = pow(y, 0.75) * 7.0;
+			float wide = 1.0 + step(3.5, row);
+			vec2 cell = vec2(fract(UV.x * wide + 0.5 * mod(floor(row), 2.0)) - 0.5, fract(row));
+			float d = length(vec2(cell.x * 1.25, cell.y));
+			float w = max(fwidth(row), 0.02);
+			// Dark at its root, lit to its lip; the next row's root shows in the shade beyond.
+			float beyond = smoothstep(0.84, 0.84 + w, d);
+			col = mix(col * (0.74 + 0.34 * d), col * 0.62, beyond);
+			col = mix(col, flower_col.rgb, smoothstep(0.5, 0.8, d) * (1.0 - beyond) * 0.5);
+		} else {
+			col = mix(col, flower_col.rgb, max(f.x, g) * 0.92);
+			col = mix(col, heart_col.rgb, f.y);
+		}
 		float w = max(fwidth(y), 0.002);
 		float hem = smoothstep(0.915 - w, 0.915 + w, y) + (smoothstep(0.865 - w, 0.865 + w, y) - smoothstep(0.88 - w, 0.88 + w, y))
 				+ (smoothstep(0.2 - w, 0.2 + w, y) - smoothstep(0.235 - w, 0.235 + w, y));
@@ -210,7 +228,7 @@ static func silk_material(p_tier: String, still := false) -> ShaderMaterial:
 		var mat := ShaderMaterial.new()
 		mat.shader = _shader
 		var look := _look(p_tier)
-		for param in ["hem_col", "flower_col", "heart_col", "prism"]:
+		for param in ["hem_col", "flower_col", "heart_col", "prism", "scales"]:
 			mat.set_shader_parameter(param, look[param])
 		mat.set_shader_parameter("motion", 0.0 if still else 1.0)
 		MaterialKeeper.keep(mat)
@@ -223,7 +241,9 @@ static func _look(p_tier: String) -> Dictionary:
 	var l := {
 		"silk": [Color("d8304a"), Color("f7667e"), Color("ffc4d0")], "rib": BAMBOO, "knuckle": GOLD, "arm": Color("a8283e"),
 		"hem_col": GOLD, "flower_col": Color("fffaf4"), "heart_col": Color("ffc93c"), "prism": 0.3,
-		"panels": 6, "low": 3, "length": 1.62, "mote": PETAL, "mote2": CREAM, "tassel": Color("e0344e"),
+		"panels": 6, "low": 3, "length": 1.62, "mote": PETAL, "mote2": CREAM, "tassel": Color("e0344e"), "scales": 0.0, "scallop": 0.085,
+		# Whether the ribs end in something of their own (claws, gilded leaves), not a knob of light.
+		"tipped": p_tier in ["dragon", "heaven"],
 	}
 	match p_tier:
 		"star100":
@@ -240,17 +260,19 @@ static func _look(p_tier: String) -> Dictionary:
 			l.mote = Color("ffb8dc")
 			l.tassel = Color("ff6fa8")
 		"dragon":
-			l.silk = [Color("7a1430"), Color("e83a50"), Color("ffb090")]
+			l.silk = [Color("5c0c2c"), Color("d8203e"), Color("ff7a4a")]
+			l.scales = 1.0
+			l.scallop = 0.2
 			l.rib = DragonGearData.GOLD
 			l.knuckle = DragonGearData.GOLD_LIGHT
 			l.arm = DragonGearData.GOLD
 			l.hem_col = DragonGearData.JADE
-			l.flower_col = Color("ffe9a8")
+			l.flower_col = Color("ffc65a")
 			l.heart_col = Color("e0344e")
-			l.prism = 0.4
+			l.prism = 0.22
 			l.panels = 7
 			l.low = 4
-			l.length = 1.86
+			l.length = 2.02
 			l.mote = DragonGearData.GLOW
 			l.mote2 = DragonGearData.GOLD_LIGHT
 			l.tassel = DragonGearData.JADE
@@ -295,7 +317,7 @@ static func _fan(body: SurfaceTool, glow: SurfaceTool, look: Dictionary, hub: Ve
 			for t_i in ACROSS + 1:
 				var t := float(t_i) / ACROSS
 				var bow := sin(PI * t)
-				var u := float(u_i) / ALONG * (1.0 - 0.085 * bow)
+				var u := float(u_i) / ALONG * (1.0 - float(look.scallop) * bow)
 				var at := _rib(hub, lerpf(a0, a1, t), lerpf(l0, l1, t), u, dome)
 				row.append(at + Vector3(0, 0, 0.07 * bow * float(u_i) / ALONG))
 			grid.append(row)
@@ -320,7 +342,8 @@ static func _fan(body: SurfaceTool, glow: SurfaceTool, look: Dictionary, hub: Ve
 		var lead := 1.5 if i == 0 else 1.0
 		GunslingerWingArt._tube(body, path, [rib_r * 1.5 * lead, rib_r * 1.2 * lead, rib_r * lead, rib_r * lead, rib_r * 0.8, rib_r * 0.6], look.rib, 5)
 		var tip: Vector3 = path[5]
-		GunslingerWingArt._ball(glow, tip, rib_r * 1.9, look.knuckle, Vector2(share, 1.0))
+		if not look.tipped:
+			GunslingerWingArt._ball(glow, tip, rib_r * 1.9, look.knuckle, Vector2(share, 1.0))
 		tips.append([tip, deg])
 	return tips
 
@@ -375,7 +398,10 @@ static func wing_mesh(p_tier: String) -> ArrayMesh:
 	var tips := _fan(body, glow, look, ELBOW + Vector3(0, 0, 0.05), -14.0, -86.0, look.low, func(s: float) -> float: return length * lerpf(0.86, 0.6, s), 0.013, 20)
 	# Longest up and out, so the open fan still reads as a wing.
 	var great := func(s: float) -> float: return length * (0.8 + 0.4 * exp(-pow((s - 0.34) / 0.3, 2.0)) - 0.06 * s)
-	var main := _fan(body, glow, look, HUB, 98.0, -24.0, look.panels, great, 0.016)
+	if p_tier == "dragon":
+		# A dragon's: the leading rib long, the longest just below it, then falling away.
+		great = func(s: float) -> float: return length * (0.86 + 0.42 * exp(-pow((s - 0.38) / 0.34, 2.0)) - 0.1 * s)
+	var main := _fan(body, glow, look, HUB, 98.0, -24.0, look.panels, great, 0.03 if p_tier == "dragon" else 0.016)
 	tips.append_array(main)
 	if p_tier in ["star100", "heaven"]:
 		# The upper tier of the royal parasol: a shorter fan standing off the great one.
@@ -413,7 +439,9 @@ static func wing_mesh(p_tier: String) -> ArrayMesh:
 			var tip: Array = tips[(k * 3) % tips.size()]
 			_petal(glow, (tip[0] as Vector3) + Vector3(0, 0, -0.05), 0.05 + 0.006 * rank, look.mote if k % 3 != 2 else look.mote2, fmod(k * 0.618, 1.0), k * 1.3)
 	if p_tier == "dragon":
-		_dragon(body, glow, main)
+		_dragon(body, glow, main, tips.slice(0, int(look.low) + 1))
+	if p_tier == "heaven":
+		_gild(body, glow, main, tips.slice(0, int(look.low) + 1))
 	body.index()
 	glow.index()
 	var mesh := body.commit()
@@ -422,20 +450,57 @@ static func wing_mesh(p_tier: String) -> ArrayMesh:
 	return mesh
 
 
-## Jade scales down the arm and gold horns at the leading ribs.
-static func _dragon(body: SurfaceTool, glow: SurfaceTool, main: Array) -> void:
-	for face in [-1.0, 1.0]:
-		for k in 9:
-			var s := float(k) / 8.0
-			var at := Vector3.ZERO.lerp(ELBOW, s * 2.0) if s < 0.5 else ELBOW.lerp(HUB, s * 2.0 - 1.0)
-			GunslingerWingArt._leaf(body, at + Vector3(0, 0, 0.075 * face), Vector3(0.1, 0.13, 0), 0.055, DragonGearData.JADE, DragonGearData.JADE_LIGHT, face)
-	for k in 4:
-		var deg := 98.0 - 122.0 * float(k) / 7.0
-		var a := deg_to_rad(deg)
-		var d := Vector3(cos(a), sin(a), 0)
+## A curved spike from [param at] along [param way], hooked toward [param hook]: claws, horns.
+static func _spike(st: SurfaceTool, at: Vector3, way: Vector3, hook: Vector3, long: float, r: float, root: Color, tip: Color) -> void:
+	var path := [at, at + way * long * 0.36 + hook * long * 0.03, at + way * long * 0.7 + hook * long * 0.13, at + way * long + hook * long * 0.36]
+	GunslingerWingArt._tube(st, path.slice(0, 2), [r, r * 0.86], root, 5)
+	GunslingerWingArt._tube(st, path.slice(1, 3), [r * 0.86, r * 0.52], root.lerp(tip, 0.55), 5)
+	GunslingerWingArt._tube(st, path.slice(2, 4), [r * 0.52, 0.001], tip, 5)
+
+
+## What makes the fan a dragon's: a claw at the end of every rib, horns along the leading
+## ones, jade plates over a horned arm and an eye of light on the hub.
+static func _dragon(body: SurfaceTool, glow: SurfaceTool, main: Array, low: Array) -> void:
+	var gold := DragonGearData.GOLD
+	var pale := DragonGearData.GOLD_LIGHT
+	for fan in [main, low]:
+		for k in fan.size():
+			var a := deg_to_rad(float(fan[k][1]))
+			var d := Vector3(cos(a), sin(a), 0)
+			var turn := 1.0 if k == 0 and fan == main else -1.0
+			var big := 1.0 if fan == main else 0.72
+			_spike(body, (fan[k][0] as Vector3) - d * 0.05, d, Vector3(-d.y, d.x, 0) * turn, (0.5 if k < 3 else 0.42) * big, 0.062 * big, gold, pale)
+			# The claw's jade socket.
+			GunslingerWingArt._tube(body, [(fan[k][0] as Vector3) - d * 0.1, (fan[k][0] as Vector3) - d * 0.03, (fan[k][0] as Vector3) + d * 0.04], [0.035 * big, 0.082 * big, 0.06 * big], DragonGearData.JADE, 5)
+	for k in 2:
+		# Horns on the two leading ribs, shorter toward the claw.
 		var tip: Vector3 = main[k][0]
-		GunslingerWingArt._tube(body, [tip - d * 0.03, tip + d * 0.12 + Vector3(-0.02, 0.02, 0), tip + d * 0.24 + Vector3(-0.09, 0.05, 0)], [0.036, 0.024, 0.002], DragonGearData.GOLD, 6)
-	GunslingerWingArt._ball(glow, HUB + Vector3(0, 0, -0.17), 0.045, DragonGearData.GLOW, Vector2(0.0, 1.0))
+		var a := deg_to_rad(float(main[k][1]))
+		var d := Vector3(cos(a), sin(a), 0)
+		for j in 3:
+			var at := HUB.lerp(tip, 0.42 + 0.18 * j) + Vector3(0, 0, -0.03)
+			_spike(body, at, (Vector3(-d.y, d.x, 0) * 0.9 + d * 0.5).normalized(), d, 0.26 - 0.03 * j, 0.045, gold, pale)
+	for face in [-1.0, 1.0]:
+		for k in 10:
+			var s := float(k) / 9.0
+			var at := Vector3.ZERO.lerp(ELBOW, s * 2.0) if s < 0.5 else ELBOW.lerp(HUB, s * 2.0 - 1.0)
+			GunslingerWingArt._leaf(body, at + Vector3(-0.02, -0.03, 0.085 * face), Vector3(0.12, 0.17, 0), 0.085, DragonGearData.JADE_DEEP if k % 2 == 0 else DragonGearData.JADE, DragonGearData.JADE_LIGHT, face)
+	for k in 3:
+		var at := Vector3.ZERO.lerp(ELBOW, 0.45) if k == 0 else ELBOW.lerp(HUB, 0.1 + 0.42 * (k - 1))
+		_spike(body, at, Vector3(-0.9, 0.42, 0).normalized(), Vector3(0.2, 1.0, 0), 0.3 + 0.03 * k, 0.06, gold, pale)
+	GunslingerWingArt._ball(glow, HUB + Vector3(0, 0, -0.2), 0.06, DragonGearData.GLOW, Vector2(0.0, 1.0))
+
+
+## The royal parasol's gilded leaves (ใบโพธิ์) at the end of every rib of the ★500 pair.
+static func _gild(body: SurfaceTool, glow: SurfaceTool, main: Array, low: Array) -> void:
+	for fan in [main, low]:
+		for k in fan.size():
+			var a := deg_to_rad(float(fan[k][1]))
+			var d := Vector3(cos(a), sin(a), 0)
+			var big := 1.0 if fan == main else 0.7
+			for face in [-1.0, 1.0]:
+				GunslingerWingArt._leaf(body, (fan[k][0] as Vector3) - d * 0.02 + Vector3(0, 0, 0.006 * face), d * 0.34 * big, 0.1 * big, Color("ffb93c"), Color("fff2b8"), face, 0.7)
+				GunslingerWingArt._leaf(glow, (fan[k][0] as Vector3) + d * 0.05 * big + Vector3(0, 0, 0.035 * face), d * 0.18 * big, 0.045 * big, PETAL if k % 2 == 0 else SKY, Color.WHITE, face, 0.7)
 
 
 static func harness_mesh(p_tier := "lv100") -> ArrayMesh:
