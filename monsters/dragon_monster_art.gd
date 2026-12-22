@@ -24,6 +24,16 @@ static func attach(visual: Node3D, template: Dictionary) -> void:
 	if visual is KirinVisual:
 		_kirin(visual as KirinVisual, template)
 		return
+	if visual is ToonMonsterVisual:
+		# Sculpted whole (its own crown, antlers, halo and pearl): only the rings of light.
+		var glow: Color = template.aura
+		var wide := clampf(float(template.get("height", 2.0)) * 0.42, 0.8, 3.2)
+		var aura := Node3D.new()
+		aura.name = "DragonAura"
+		visual.add_child(aura)
+		_add(aura, "ring", _glow(glow, 0.5), Vector3(0, 0.05, 0), Vector3.ONE * wide)
+		_add(aura, "ring", _glow(glow.lightened(0.4), 0.35), Vector3(0, 0.06, 0), Vector3.ONE * wide * 0.7)
+		return
 	_repaint(visual, template)
 	var color: Color = template.aura
 	var boss := bool(template.get("boss", false))

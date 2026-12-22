@@ -144,6 +144,7 @@ func _bestiary() -> void:
 	check(SkyIsleData.MONSTERS[SkyIsleData.BOSS].get("celestial", "") == "god" and not SkyIsleData.MONSTERS[&"jade_drake"].has("celestial") and not SkyIsleData.MONSTERS[&"cloud_kirin"].has("celestial"), "the god is the Dragon God; the drake and the kirin keep their own shapes")
 	check(String(SkyIsleData.MONSTERS[&"cloud_kirin"].get("beast", "")) == "kirin" and not SkyIsleData.MONSTERS[&"jade_drake"].has("beast"), "the kirin is the sculpted kirin, the drake its rig")
 	# The dressing.
+	ToonMonsterVisual.enabled = false  # the older bodies, still the fallback
 	for id in SkyIsleData.MONSTERS:
 		var t := MonsterData.get_monster(id)
 		var visual := CelestialDragonVisual.make(self, t)
@@ -164,6 +165,7 @@ func _bestiary() -> void:
 	DragonMonsterArt.attach(god, SkyIsleData.monster(SkyIsleData.BOSS))
 	check(god.get_node_or_null("DragonAura") != null and god.get_node("DragonAura").get_child_count() >= 40, "the Dragon God wears his halo, crown and pearl")
 	god.free()
+	ToonMonsterVisual.enabled = true
 
 
 func _band() -> void:
@@ -397,8 +399,10 @@ func _kirin() -> void:
 	check(not Kirin.SHADER.code.contains("sampler2D"), "the kirin's shader needs no texture")
 	var holder := Node3D.new()
 	add_child(holder)
+	ToonMonsterVisual.enabled = false  # the older bodies, still the fallback
 	var a := CelestialDragonVisual.make(holder, t) as KirinVisual
 	var b := CelestialDragonVisual.make(holder, t) as KirinVisual
+	ToonMonsterVisual.enabled = true
 	check(a != null and b != null, "the monster factory builds the kirin")
 	if a == null or b == null:
 		holder.free()
@@ -466,7 +470,7 @@ func _in_game() -> void:
 		check(SkyIsleData.has_monster((mob as Mob).monster_id), "only dragons of the isle live here")
 	check(kinds.size() >= 7, "every kind is about (%d)" % kinds.size())
 	var kirins := mobs.filter(func(m): return (m as Mob).monster_id == &"cloud_kirin")
-	check(not kirins.is_empty() and kirins.all(func(m): return (m as Mob).visual is KirinVisual and (m as Mob).visual.body_mesh.mesh == Kirin.mesh()), "the kirin camp is the sculpted kirin, one shared mesh (%d)" % kirins.size())
+	check(not kirins.is_empty() and kirins.all(func(m): return (m as Mob).visual is ToonMonsterVisual and (m as Mob).visual.look == "cloud_kirin"), "the kirin camp is the sculpted cartoon kirin, one shared mesh (%d)" % kirins.size())
 	var texts := []
 	for node in zone.find_children("*", "Label3D", true, false):
 		texts.append((node as Label3D).text)

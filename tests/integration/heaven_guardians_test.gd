@@ -34,6 +34,7 @@ func check(ok: bool, note: String) -> void:
 
 
 func _ready() -> void:
+	ToonMonsterVisual.enabled = false  # the older bodies, still the fallback
 	Game.set_process(false)
 	_templates()
 	for q in [0, 1, 2]:

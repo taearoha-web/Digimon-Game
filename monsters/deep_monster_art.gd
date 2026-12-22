@@ -36,6 +36,9 @@ static func attach(visual: Node3D, template: Dictionary) -> void:
 		pearl.material_override = _material(color.lightened(0.35), 0.9)
 		pearl.scale = Vector3.ONE * clampf(h * 0.06, 0.1, 0.32)
 		pearl.position = Vector3(cos(a) * h * 0.42, h * (0.35 + 0.18 * float(i % 3)), sin(a) * h * 0.42)
+		if visual is ToonMonsterVisual:
+			# A sculpted body has a big face: its pearls circle low and wide, clear of the eyes.
+			pearl.position = Vector3(cos(a) * h * 0.56, h * (0.12 + 0.07 * float(i % 3)), sin(a) * h * 0.56)
 		pearl.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		root.add_child(pearl)
 	# A legend (Poseidon) keeps his own head and wears his summon's aura instead (SummonAura).

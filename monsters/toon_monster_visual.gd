@@ -13,6 +13,9 @@ static var _known: Dictionary = {}
 static var _looks: Dictionary = {}
 static var _mats: Dictionary = {}
 
+## Off only in tests that measure the older bodies (still the fallback without a baked look).
+static var enabled := true
+
 var look := ""
 var rig := "biped"
 var strike := "smash"
@@ -41,6 +44,8 @@ var _skip := 0
 
 ## The baked look of a monster template, "" when it has none.
 static func look_of(template: Dictionary) -> String:
+	if not enabled:
+		return ""
 	var id := String(template.get("toon", ""))
 	if id == "":
 		return ""

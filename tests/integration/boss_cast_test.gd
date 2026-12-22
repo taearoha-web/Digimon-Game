@@ -237,7 +237,9 @@ func _ready() -> void:
 		mirror.queue_free()
 
 	# The kirin's horn charge (its shader pose) and a world boss's cast through the same path.
+	ToonMonsterVisual.enabled = false  # the older bodies, still the fallback
 	var kirin: Mob = await make_boss(&"cloud_kirin", victim)
+	ToonMonsterVisual.enabled = true
 	check(kirin.visual is KirinVisual, "the kirin has its sculpted visual")
 	await run_cast(kirin, victim, "kirin world stomp", func(): BossCast.begin(kirin, null, "world_stomp", 1.6, {"title": WorldBoss.TITLES.stomp}))
 	kirin.queue_free()
