@@ -72,6 +72,12 @@ static func profile_for(skill: Dictionary) -> Dictionary:
 	return profile
 
 
+## Classes whose regular skills are painted whole by their own art file: the shared particle
+## stack (SkillLayers: additive bloom, dust, a flash light) stays out from under them.
+static func paints_own(skill: Dictionary) -> bool:
+	return MuayThaiArt.owns(skill) or GunslingerSkillArt.owns(skill) or LunarSkillArt.owns_line(skill) or MechanicSkillArt.owns_line(skill)
+
+
 ## Called with the existing wind-up duration. It does not delay resolution.
 static func anticipate(parent: Node3D, skill: Dictionary, origin: Vector3, duration: float, aim := Vector3.ZERO, visual: HeroVisual = null) -> void:
 	# A held beam draws itself from its gathering to its end (ParasolBeamArt).
@@ -84,7 +90,8 @@ static func anticipate(parent: Node3D, skill: Dictionary, origin: Vector3, durat
 	MeleeArt.anticipate(parent, skill, origin, aim, duration, visual) # Warrior/Lancer/Defender class layers (combat/class_art)
 	var look := profile_for(skill)
 	# The shared layer stack's wind-up (SkillLayers), under every class's own art.
-	SkillLayers.anticipate(parent, skill, origin, duration, aim, visual)
+	if not paints_own(skill):
+		SkillLayers.anticipate(parent, skill, origin, duration, aim, visual)
 	if StarSkillArt.handles(skill):
 		if is_instance_valid(visual): StarSkillArt.telegraph(visual,skill,aim,duration)
 		return
@@ -93,9 +100,7 @@ static func anticipate(parent: Node3D, skill: Dictionary, origin: Vector3, durat
 			SkillCharge.launch(parent, visual, look, duration)
 		return
 	if MuayThaiArt.owns(skill):
-		# The fighter's own wind-up (MuayThaiArt): the hand's charge light stays.
-		if visual:
-			SkillCharge.launch(parent, visual, look, duration)
+		# The fighter's own painted wind-up: a charge light would only burn a pool into the grass.
 		MuayThaiArt.anticipate(parent, skill, origin, aim, duration, visual)
 		return
 	if GunslingerSkillArt.owns(skill):
@@ -149,13 +154,11 @@ static func play(parent: Node3D, skill: Dictionary, center: Vector3, origin: Vec
 		ClassFlourish.cast(parent, skill, center, origin, _recent_shows.filter(func(t: int): return now_ms - t < 1000).size())
 		return
 	if GunslingerSkillArt.owns(skill):
-		# The gunslinger's own rune gunnery (GunslingerSkillArt) is its whole show, over the
-		# shared particle stack.
+		# The gunslinger's own rune gunnery (GunslingerSkillArt) is its whole show.
 		var shot_ms := Time.get_ticks_msec()
 		_recent_shows = _recent_shows.filter(func(t: int): return shot_ms - t < 1000)
 		_recent_shows.append(shot_ms)
 		var landing := impact_delay if impact_delay >= 0.0 else (0.55 if String(skill.get("special", "")) in ["meteor", "rain"] else 0.0)
-		SkillLayers.release(parent, skill, center, origin, landing)
 		GunslingerSkillArt.play(parent, skill, center, origin, landing)
 		return
 	if LunarSkillArt.owns_line(skill):
@@ -163,7 +166,6 @@ static func play(parent: Node3D, skill: Dictionary, center: Vector3, origin: Vec
 		_recent_shows = _recent_shows.filter(func(t: int): return moon_ms - t < 1000)
 		_recent_shows.append(moon_ms)
 		var moon_landing := impact_delay if impact_delay >= 0.0 else (0.55 if String(skill.get("special", "")) in ["meteor", "rain"] else 0.0)
-		SkillLayers.release(parent, skill, center, origin, moon_landing)
 		LunarSkillArt.play(parent, skill, center, origin, moon_landing)
 		return
 	if MechanicSkillArt.owns_line(skill):
@@ -171,7 +173,6 @@ static func play(parent: Node3D, skill: Dictionary, center: Vector3, origin: Vec
 		_recent_shows = _recent_shows.filter(func(t: int): return mech_ms - t < 1000)
 		_recent_shows.append(mech_ms)
 		var mech_landing := impact_delay if impact_delay >= 0.0 else 0.0
-		SkillLayers.release(parent, skill, center, origin, mech_landing)
 		MechanicSkillArt.play(parent, skill, center, origin, mech_landing)
 		return
 	if ParasolSkillArt.owns_line(skill):
@@ -184,13 +185,12 @@ static func play(parent: Node3D, skill: Dictionary, center: Vector3, origin: Vec
 		return
 	if MuayThaiArt.owns(skill):
 		# The Muay Thai fighter's own layered art (MuayThaiArt) is the core of its show:
-		# the shared particle stack stays under it, the generic silhouette and finish
-		# would only bury the fists, rings and fire.
+		# the shared particle stack, the generic silhouette and finish would only bury the
+		# fists, rings and fire.
 		var at_ms := Time.get_ticks_msec()
 		_recent_shows = _recent_shows.filter(func(t: int): return at_ms - t < 1000)
 		_recent_shows.append(at_ms)
 		var land := impact_delay if impact_delay >= 0.0 else 0.0
-		SkillLayers.release(parent, skill, center, origin, land)
 		MuayThaiArt.play(parent, skill, center, origin, land)
 		return
 	var look := profile_for(skill)
