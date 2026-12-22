@@ -9,7 +9,8 @@ extends MultiMeshInstance3D
 ## The count comes from RuneChamber.sync on every load / spend, and is re-read from the
 ## shooter twice a second so a chamber that ran dry (RuneChamber.HOLD) empties here too.
 
-const HEIGHT := 2.34
+## Over the crown of the gunslinger's hat.
+const HEIGHT := 2.74
 const RADIUS := 0.36
 const SPIN := 0.9
 const SIZE := 0.085
