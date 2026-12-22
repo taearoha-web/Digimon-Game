@@ -200,6 +200,9 @@ const BOOK_STYLES := [
 
 
 static func book(tier := 0, merge_gear := true) -> Node3D:
+	var arms := Arsenal.build("book_%d" % tier)
+	if arms != null:
+		return arms
 	var style: Dictionary = BOOK_STYLES[clampi(tier, 0, BOOK_STYLES.size() - 1)]
 	var cover: Color = style.cover
 	var trim: Color = style.trim
