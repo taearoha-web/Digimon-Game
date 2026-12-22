@@ -137,7 +137,7 @@ static func _bake(original: AnimationLibrary, skeleton: Skeleton3D, family: Stri
 static func _rig(skeleton: Skeleton3D, corrections: Dictionary, gear_scale: float) -> Dictionary:
 	var chibi := skeleton.find_bone("RightHand") >= 0
 	var rig := {"scale": gear_scale, "chest": skeleton.find_bone("Chest" if chibi else "chest"),
-		"hips": skeleton.find_bone("Hips" if chibi else "hips"), "neck": skeleton.find_bone("Neck" if chibi else "head")}
+		"hips": skeleton.find_bone("Hips" if chibi else "hips"), "neck": skeleton.find_bone("Neck" if chibi else "head"), "head": skeleton.find_bone("Head" if chibi else "head")}
 	for side in ["r", "l"]:
 		var prefix := "Right" if side == "r" else "Left"
 		var arm := {
@@ -282,23 +282,33 @@ const SPEAR_CLEARANCE := 1.15
 ## The furthest the drawing hand pulls behind the bow's resting string, in held-gear
 ## units (0.11 of a hero's 2-unit height; the boy's and girl's draws stay shorter).
 const BOW_DRAW_MAX := 0.121
-## The spear adjustments tried (turns, lifts, outward shifts, grip widths), the
+## The spear adjustments tried (turns, lifts, outward shifts, grip widths, forward
+## shifts), the
 ## wider grid only when nothing in the first clears the torso.
 const SPEAR_GRIDS := [
-	[[0.0, 10.0, 20.0, 30.0, 40.0], [0.0, 10.0, -10.0, 20.0], [0.0, 0.1, 0.2, 0.3], [0.62, 0.5, 0.4]],
-	[[0.0, 10.0, 20.0, 30.0, 40.0, 50.0, 60.0], [0.0, 10.0, -10.0, 20.0, -20.0, 30.0], [0.0, 0.1, 0.2, 0.3, 0.4, 0.5], [0.62, 0.5, 0.4, 0.3]],
+	[[0.0, 10.0, 20.0, 30.0, 40.0], [0.0, 10.0, -10.0, 20.0], [0.0, 0.1, 0.2, 0.3], [0.62, 0.5, 0.4], [0.0]],
+	[[0.0, 10.0, 20.0, 30.0, 40.0, 50.0, 60.0], [0.0, 10.0, -10.0, 20.0, -20.0, 30.0], [0.0, 0.1, 0.2, 0.3, 0.4, 0.5], [0.62, 0.5, 0.4, 0.3], [0.0]],
 ]
+## Carrying it, the spear must also leave the face free: these are tried instead, and
+## FACE_CLEARANCE (held units: the face is about 0.32 across the cheek) is how far the
+## shaft should pass from the middle of the face, seen from the front and both quarters.
+const SPEAR_CARRY_GRIDS := [
+	[[0.0, 10.0, 20.0, 30.0, 40.0], [0.0, -5.0, -10.0, -15.0, -20.0, -25.0], [0.0, 0.1, 0.2, 0.3], [0.62, 0.5, 0.4], [0.0, 0.1, 0.2, 0.3]],
+	[[0.0, 10.0, 20.0, 30.0, 40.0, 50.0, 60.0], [0.0, 10.0, -10.0, 20.0, -20.0, 30.0], [0.0, 0.1, 0.2, 0.3, 0.4, 0.5], [0.62, 0.5, 0.4, 0.3], [0.0]],
+]
+const FACE_CLEARANCE := 0.36
+const FACE_VIEWS := [-45.0, -30.0, 0.0, 30.0, 45.0]
 
 
 ## One adjustment per clip, (extra turn across the body in degrees, extra lift
 ## of the spear head in degrees, outward shift of the main hand in arm units,
-## grip width in arm lengths):
+## grip width in arm lengths, forward shift of the main hand in arm units):
 ## the smallest change that keeps the whole shaft out of the torso in every
 ## sampled frame, or the clearest one when none fully does.
-static func _spear_tune(source: Animation, skeleton: Skeleton3D, tracks: Dictionary, rig: Dictionary, idle_globals: Array[Transform3D], name: String, steps: int, carry: bool, spear: bool) -> Vector4:
-	var best := Vector4(0, 0, 0, 0.62)
+static func _spear_tune(source: Animation, skeleton: Skeleton3D, tracks: Dictionary, rig: Dictionary, idle_globals: Array[Transform3D], name: String, steps: int, carry: bool, spear: bool) -> Array[float]:
+	var best: Array[float] = [0.0, 0.0, 0.0, 0.62, 0.0]
 	var best_cost := INF
-	var clearest := Vector4(0, 0, 0, 0.62)
+	var clearest: Array[float] = [0.0, 0.0, 0.0, 0.62, 0.0]
 	var clearest_value := -INF
 	var stride := 1 if name.begins_with("Martial_") else 3
 	var arm_bones: Array[int] = []
@@ -307,47 +317,52 @@ static func _spear_tune(source: Animation, skeleton: Skeleton3D, tracks: Diction
 			arm_bones.append(int(rig[side][key]))
 	# The original grid first (the boy, girl and KayKit libraries were baked with it);
 	# a body whose short arms find no clear hold there tries a wider one.
-	for grid in SPEAR_GRIDS:
+	for grid in (SPEAR_CARRY_GRIDS if carry else SPEAR_GRIDS):
 		if best_cost < INF:
 			break
 		for turn in grid[0]:
 			for lift in grid[1]:
 				for out in grid[2]:
 					for grip in grid[3]:
-						var tune := Vector4(float(turn), float(lift), float(out), float(grip))
-						var worst := INF
-						var steady := true
-						var last: Array[Quaternion] = []
-						for k in range(0, steps + 1, stride):
-							var time := source.length * float(k) / float(steps)
-							var local := _frame(source, skeleton, tracks, time)
-							var global := _globals(skeleton, local)
-							var chest: Transform3D = global[rig.chest]
-							var body := (chest.basis * skeleton.get_bone_global_rest(rig.chest).basis.inverse()).orthonormalized()
-							_prepare_arms(rig, body, chest.basis * idle_globals[rig.chest].basis.inverse(), idle_globals)
-							var result := _spear_hold(skeleton, local, rig, body, chest, name, time, float(k) / float(steps), source.length, carry, spear, tune)
-							worst = minf(worst, result.x)
-							# The support hand must stay on the shaft and no elbow may
-							# flip between neighbouring samples.
-							if result.y > 0.05:
-								steady = false
-							var now: Array[Quaternion] = []
-							for bone in arm_bones:
-								now.append(local[bone].basis.get_rotation_quaternion())
-							if not last.is_empty():
-								for i in now.size():
-									if absf(now[i].dot(last[i])) < cos(0.45 / 2.0) * (1.0 if stride == 1 else 0.0):
-										steady = false
-							last = now
-						if not steady:
-							continue
-						if worst > clearest_value:
-							clearest_value = worst
-							clearest = tune
-						var cost: float = turn + absf(lift) + out * 100.0 + (0.62 - grip) * 60.0
-						if worst >= SPEAR_CLEARANCE and cost < best_cost:
-							best_cost = cost
-							best = tune
+						for ahead in grid[4]:
+							var tune: Array[float] = [float(turn), float(lift), float(out), float(grip), float(ahead)]
+							var worst := INF
+							var face := INF
+							var steady := true
+							var last: Array[Quaternion] = []
+							for k in range(0, steps + 1, stride):
+								var time := source.length * float(k) / float(steps)
+								var local := _frame(source, skeleton, tracks, time)
+								var global := _globals(skeleton, local)
+								var chest: Transform3D = global[rig.chest]
+								var body := (chest.basis * skeleton.get_bone_global_rest(rig.chest).basis.inverse()).orthonormalized()
+								_prepare_arms(rig, body, chest.basis * idle_globals[rig.chest].basis.inverse(), idle_globals)
+								var result := _spear_hold(skeleton, local, rig, body, chest, name, time, float(k) / float(steps), source.length, carry, spear, tune)
+								worst = minf(worst, result.x)
+								face = minf(face, result.z)
+								# The support hand must stay on the shaft and no elbow may
+								# flip between neighbouring samples.
+								if result.y > 0.05:
+									steady = false
+								var now: Array[Quaternion] = []
+								for bone in arm_bones:
+									now.append(local[bone].basis.get_rotation_quaternion())
+								if not last.is_empty():
+									for i in now.size():
+										if absf(now[i].dot(last[i])) < cos(0.45 / 2.0) * (1.0 if stride == 1 else 0.0):
+											steady = false
+								last = now
+							if not steady:
+								continue
+							if worst > clearest_value:
+								clearest_value = worst
+								clearest = tune
+							var cost: float = turn + absf(lift) + out * 100.0 + (0.62 - grip) * 60.0 + ahead * 60.0
+							if carry:
+								cost += maxf(0.0, FACE_CLEARANCE - face) * 2000.0
+							if worst >= SPEAR_CLEARANCE and cost < best_cost:
+								best_cost = cost
+								best = tune
 	if best_cost == INF and clearest_value == -INF:
 		# Every adjustment flipped an elbow or lost the support hand: the baked
 		# clip will fail weapon_motion_test, so say so at bake time.
@@ -374,8 +389,9 @@ static func _prepare_arms(rig: Dictionary, body: Basis, reference_turn: Basis, i
 ## Two-handed spear hold for one frame. Returns (x) how far the whole shaft,
 ## tail included, stays from the hips-neck axis, in units of a torso radius
 ## (0.3 x shoulder span), and (y) how far the support hand is off the shaft,
-## in arm lengths, so the bake can pick an adjustment that keeps both right.
-static func _spear_hold(skeleton: Skeleton3D, local: Array[Transform3D], rig: Dictionary, body: Basis, chest: Transform3D, name: String, time: float, phase: float, length: float, carry: bool, spear: bool, tune: Vector4) -> Vector2:
+## in arm lengths, and (z) how far it passes from the face in the usual views
+## (_face_clearance), so the bake can pick an adjustment that keeps all right.
+static func _spear_hold(skeleton: Skeleton3D, local: Array[Transform3D], rig: Dictionary, body: Basis, chest: Transform3D, name: String, time: float, phase: float, length: float, carry: bool, spear: bool, tune: Array[float]) -> Vector3:
 	# Both hands close on the shaft: the source's one-handed hand and slot
 	# twists (a sword chop snaps the slot 0.5 rad in one frame) would only
 	# have to be undone at the wrist, flipping it and dragging the arm along.
@@ -386,8 +402,8 @@ static func _spear_hold(skeleton: Skeleton3D, local: Array[Transform3D], rig: Di
 	# Measured in the torso's size, not the arm's: a short-armed rig reaches
 	# as far as it can rather than holding the spear closer to its chest.
 	var arm_length: float = maxf(rig.r.length, 0.76 * global[rig.l.upper].origin.distance_to(global[rig.r.upper].origin))
-	var extra_turn := tune.x
-	var lift := tune.y
+	var extra_turn := tune[0]
+	var lift := tune[1]
 	# The chibi's arms are shorter than the spear's tail behind the main
 	# grip, so a spear pointing straight ahead always ran through the
 	# torso. Both holds turn the shaft across the body instead: the tail
@@ -418,10 +434,10 @@ static func _spear_hold(skeleton: Skeleton3D, local: Array[Transform3D], rig: Di
 		var pitch := lerpf(0.52*gather,0.10,strike)*(1.0-recover) + 0.35*recover
 		axis=shaft.call(lerpf(50.0, 42.0, strike*(1.0-recover)) + extra_turn, rad_to_deg(pitch) + lift)
 		right=chest.origin+body*Vector3(-0.45,lerpf(-0.18+0.30*gather,-0.18,strike),lerpf(0.34-0.10*gather,0.48,strike))*arm_length
-	right += body * Vector3(-tune.z, 0, 0) * arm_length
+	right += body * Vector3(-tune[2], 0, tune[4]) * arm_length
 	var item_basis := _along(axis, body * Vector3.RIGHT)
 	# The support hand slides up the shaft only as far as its own arm reaches.
-	var spacing := float(rig.r.length) * tune.w
+	var spacing := float(rig.r.length) * tune[3]
 	right = _shared_grip(skeleton, local, rig, right, {"r": item_basis, "l": item_basis}, {"r": Vector3.ZERO, "l": axis * spacing}, {"r": "spear", "l": "spear"})
 	_hold(skeleton, local, rig.r, right, item_basis, "spear")
 	# Resolve the support hand from the actual main grip after reach clamping.
@@ -443,7 +459,24 @@ static func _spear_hold(skeleton: Skeleton3D, local: Array[Transform3D], rig: Di
 	# How far the support hand ended up from the shaft line (reach clamping).
 	var offset: Vector3 = global[rig.l.slot].origin - grip_now
 	var miss := (offset - axis * offset.dot(axis)).length() / arm_length
-	return Vector2(nearest, miss)
+	return Vector3(nearest, miss, _face_clearance(global[rig.head], grip_now, axis, float(rig.scale)) if carry else INF)
+
+
+## How near the carried spear comes to the middle of the face in the picture, from the
+## front and both quarters, in held units. The head of the spear counts as wider.
+static func _face_clearance(head: Transform3D, grip: Vector3, axis: Vector3, scale: float) -> float:
+	var face := head * (Vector3(0, 0.35, 0.27) * scale)
+	var nearest := INF
+	for view in FACE_VIEWS:
+		var yaw := deg_to_rad(view)
+		var camera := Vector3(sin(yaw), 0.2, cos(yaw)).normalized()
+		var right := Vector3.UP.cross(camera).normalized()
+		var top := camera.cross(right)
+		for k in 30:
+			var along := 0.1 * float(k)
+			var p := (grip + axis * along * scale - face) / scale
+			nearest = minf(nearest, Vector2(p.dot(right), p.dot(top)).length() - (0.1 if along > 1.75 else 0.0))
+	return nearest
 
 
 static func _along(axis: Vector3, right := Vector3.RIGHT) -> Basis:
@@ -723,7 +756,7 @@ static func _build(source: Animation, library: AnimationLibrary, skeleton: Skele
 	var moving := name.begins_with("Running") or name.begins_with("Walking") or name == "Fly_Forward"
 	# The spear turns further across the body when this clip's torso motion
 	# would bring the shaft through it. One turn per clip keeps the arms steady.
-	var spear_tune := Vector4(0, 0, 0, 0.62)
+	var spear_tune: Array[float] = [0.0, 0.0, 0.0, 0.62, 0.0]
 	if family == &"lancer":
 		spear_tune = _spear_tune(source, skeleton, tracks, rig, idle_globals, name, steps, carry, spear)
 	for k in steps + 1:
