@@ -200,7 +200,7 @@ func _slice() -> void:
 ## move the bar through the world build, and warm_shaders, the longest on a first visit,
 ## moves it from inside (_load_between).
 const LOAD_STEPS := {
-	"": [0.0, "สร้างฉาก"], "env": [0.04, "ปูพื้นดิน"], "ground": [0.08, "ปลูกต้นไม้"], "populate": [0.17, "วาดภูมิประเทศ"],
+	"": [0.0, "สร้างฉาก"], "env": [0.04, "ปูพื้นดิน"], "ground": [0.08, "ตกแต่งแผนที่"], "decor": [0.12, "ปลูกต้นไม้"], "populate": [0.17, "วาดภูมิประเทศ"],
 	"landscape": [0.2, "แต่งขอบแผนที่"], "edges": [0.23, "สร้างฉาก"],
 	"build_world": [0.25, "เตรียมเอฟเฟกต์"], "warm_art": [0.4, "เตรียมตัวละคร"], "spawn_hero": [0.45, "เตรียมแสงและสกิล"],
 	"warm_shaders": [0.75, "เรียกเพื่อนร่วมทีม"], "spawn_party": [0.8, "เตรียมเสียง"], "spawn_fighters": [0.8, "เตรียมเสียง"],
@@ -260,11 +260,11 @@ func _ready() -> void:
 	elif is_town:
 		await _build_town()
 	elif is_pvp and bool(data.get("guildwar", false)):
-		_build_siege()
+		await _build_siege()
 	elif is_maze:
-		_build_maze()
+		await _build_maze()
 	elif is_pvp:
-		_build_pvp()
+		await _build_pvp()
 	else:
 		await _build_field()
 	# The sky, light and air of the zone's mood (before DayNight captures the designed look).
@@ -492,6 +492,7 @@ func _process(delta: float) -> void:
 func _build_pvp() -> void:
 	PvpArena.build(self, rng)
 	SpecialStageArt.decorate_pvp(self)
+	await MapDecor.build(self, zone_id, PvpArena.RADIUS, [] as Array[Vector3])
 	_start = Vector3(-PvpArena.SPAWN_X, 0, 0)
 	_make_boundary_walls(PvpArena.RADIUS + 1.5)
 
@@ -500,6 +501,7 @@ func _build_pvp() -> void:
 ## warp crystal stands in each quadrant's plaza (the way home).
 func _build_maze() -> void:
 	MazeArena.build(self)
+	await MapDecor.build(self, zone_id, MazeLayout.HALF, [] as Array[Vector3])
 	var spot_rng := RandomNumberGenerator.new()
 	spot_rng.randomize()
 	_start = MazeLayout.spawn_point(spot_rng, [])
@@ -513,6 +515,7 @@ func _build_maze() -> void:
 ## a league round's guilds, a watched war's, a practice war's two), ours the first.
 func _build_siege() -> void:
 	SiegeArena.build(self, rng, GuildWarMatch.arena_colors())
+	await MapDecor.build(self, zone_id, SiegeArena.RADIUS, [] as Array[Vector3])
 	var c := SiegeArena.camp(0)
 	_start = Vector3(c.x, 0, c.z)
 	# North of the moat the castle's walls close the field (its hall runs past the round edge).
@@ -579,6 +582,9 @@ func _build_field() -> void:
 		clear.append(Vector3(0, 0, 42.0))
 	_phase("ground")
 	await _slice()
+	await MapDecor.build(self, zone_id, field_radius, clear)
+	_phase("decor")
+	await _slice()
 	await Scenery.populate(self, theme, rng, field_radius, clear, float(data.get("tree_density", 1.0)), true, get_tree() if staged else null)
 	_phase("populate")
 	await _slice()
@@ -639,6 +645,15 @@ func _build_star_field() -> void:
 	elif deep: await DrownedAbyssArt.build(self, zone_id, pace)
 	elif divine: await DivineRegionArt.build(self, zone_id, pace)
 	else: await StarRegionArt.build(self, zone_id, pace)
+	var clear: Array[Vector3] = [Vector3(_start.x, _start.z, 6.0), Vector3(_boss_spot.x, _boss_spot.z, 11.0), Vector3(layout.exit.x, layout.exit.z, 5.0)]
+	for path in layout.paths:
+		for i in path.size() - 1:
+			for t in 8:
+				var p: Vector2 = path[i].lerp(path[i + 1], t / 8.0)
+				clear.append(Vector3(p.x, p.y, 2.6))
+	for source in data.camps:
+		clear.append(Vector3(source.pos.x, source.pos.y, float(source.radius) + 1.0))
+	await MapDecor.build(self, zone_id, 54.0, clear)
 	for source in data.camps:
 		var camp: Dictionary = source.duplicate(true)
 		camp["mobs"] = []
@@ -900,6 +915,7 @@ func _build_town() -> void:
 	# The Christmas festival's snowmen (ChristmasTown) kept clear too.
 	if Christmas.decor_on():
 		clear.append_array(ChristmasTown.clear_spots())
+	await MapDecor.build(self, zone_id, TOWN_RADIUS, clear)
 	await Scenery.populate(self, &"village", rng, TOWN_RADIUS, clear, 0.7, true, get_tree() if staged else null,
 		VillageGround.grows.bind(TOWN_RADIUS, green, streets))
 	# Potted plants, lantern posts, crates and signposts along the streets (visual only).
@@ -951,6 +967,7 @@ func _build_hall() -> void:
 	_start = GuildHall.START
 	await _slice()
 	await GuildHall.build(self, g, get_tree() if staged else null)
+	await MapDecor.build(self, zone_id, GuildHall.RADIUS, [] as Array[Vector3])
 	portals = [{"to": &"town", "pos": GuildHall.EXIT, "label": "กลับหมู่บ้าน", "level": 1}]
 	_make_portal(portals[0])
 	await _slice()
