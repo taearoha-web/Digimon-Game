@@ -84,6 +84,13 @@ static func build(look: String) -> Node3D:
 	var bits := _bits(look)
 	var kind: String = bits[0]
 	var cls: String = bits[1]
+	if kind == TwinPistols.KIND and preview_style < 0:
+		var pistol := TwinPistols.build(look)
+		pistol.set_meta("star_gear", true)
+		pistol.set_meta("chatur", true)
+		pistol.set_meta("weapon_kind", kind)
+		pistol.set_meta("chatur_style", weapon_style(cls))
+		return pistol
 	var style := weapon_style(cls)
 	var key := "chatur_%s_%s" % [kind, cls] if style == 0 else "chatur_%s_%s_s%d" % [kind, cls, style]
 	var root := Node3D.new()

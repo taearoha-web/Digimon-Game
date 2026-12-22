@@ -76,6 +76,7 @@ static func build(cls: String) -> Node3D:
 	if CapeArt.wears_cape(cls): return CapeArt.build(true,cls)
 	# The gunslinger's star pair: its white-and-black devil wings (GunslingerWingArt).
 	if cls=="gunslinger": return GunslingerWingArt.build("star100")
+	if cls == "archer": return preload("res://characters/regalia/wings/archer_wings.gd").build("star100")
 	if cls == "lunar": return LunarWingArt.build("star100")
 	if cls == "mechanic": return MechanicWingArt.build("star100")
 	if cls == "parasol": return ParasolWingArt.build("star100")

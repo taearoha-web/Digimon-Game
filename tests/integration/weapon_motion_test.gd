@@ -8,6 +8,8 @@ var failures: Array[String] = []
 const STRUM_TOLERANCE := 0.03
 ## The bow's string behind its grip, in bow model units (WeaponPoses draws from it).
 const BOW_STRING_BACK := 0.095
+## A bow drawn in code (Arsenal) keeps its string where its own file says.
+const BowArms := preload("res://characters/regalia/arms/bow_arms.gd")
 ## Worst main-hand grip / spear support / bow string / lute strum per body, and the
 ## furthest the drawing hand gets behind the bow's resting string, in metres.
 const BODY_LIMITS := {
@@ -308,7 +310,7 @@ func _ready() -> void:
 						note(body_tag, "string", Vector2(hands.x, hands.y).length())
 						# How far behind the bow's resting string the drawing hand is (the
 						# string model does not bend with the draw): + behind, - in front.
-						var gap := -hands.z - posed_transform(asset).basis.z.length() * BOW_STRING_BACK
+						var gap := -hands.z - posed_transform(asset).basis.z.length() * (BowArms.STRING if asset.name == &"Art" else BOW_STRING_BACK)
 						note(body_tag, "draw", gap)
 						note(body_tag, "draw_front", gap, true)
 						check(Vector2(hands.x, hands.y).length() < 0.035 and hands.z < -0.04, tag + " drawing hand aligned behind bow string")

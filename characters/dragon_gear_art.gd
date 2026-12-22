@@ -130,7 +130,7 @@ static func build(look: String) -> Node3D:
 			"lute": StarGearArt._lute(b, p, 2)
 			"book", "tome": StarGearArt._book(b, p, 3)
 			"wraps": _wraps(b, p)
-			"pistol": TwinPistols.into(b, DragonGearData.GOLD, DragonGearData.JADE_DEEP, p.glow, 3)
+			"pistol": TwinPistols.into(b, look)
 			"crescent": TwinCrescents.into(b, DragonGearData.JADE_LIGHT, DragonGearData.GOLD, p.glow, 3)
 			"umbrella": UmbrellaFrame.draw(b, GearedUmbrella.palette(look), GearedUmbrella.spec(look))
 			"hammer": GearedHammer.into(b, DragonGearData.JADE_LIGHT, DragonGearData.GOLD, p.glow, DragonGearData.JADE_DEEP, 3)
