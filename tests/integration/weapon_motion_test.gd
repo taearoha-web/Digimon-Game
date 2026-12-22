@@ -113,8 +113,8 @@ func grip(item: Node3D, kind: String) -> Vector3:
 		# Grip pivot's origin) and fitted from there onto the hand (knuckles_off_hand): no
 		# source model.
 		return posed_transform(item.get_child(0) as Node3D).origin
-	if (item.get_child(0).get_child(0) as Node).has_meta("star_gear") or not ResourceLoader.exists(WeaponKit.MODEL_DIR + look + ".glb"):
-		# Built in code (Arsenal, TwinCrescents, GearedHammer, GearedUmbrella): the grip is the origin.
+	if kind == "shield" or not ResourceLoader.exists(WeaponKit.MODEL_DIR + look + ".glb"):
+		# Built in code (TwinCrescents, GearedHammer, GearedUmbrella, the shields of shield_arms.gd): the grip is the origin.
 		return posed_transform(item.get_child(0).get_child(0) as Node3D).origin
 	if not _source_grips.has(look):
 		var source := (load(WeaponKit.MODEL_DIR + look + ".glb") as PackedScene).instantiate() as Node3D
