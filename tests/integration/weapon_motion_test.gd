@@ -63,7 +63,11 @@ func torso_clearance(hero: HeroVisual, asset: Node3D) -> float:
 	var high: Vector3 = bone.call("Neck" if chibi else "head")
 	var radius := 0.3 * (bone.call("LeftUpperArm" if chibi else "upperarm.l") as Vector3).distance_to(bone.call("RightUpperArm" if chibi else "upperarm.r"))
 	var span := Vector2(INF, -INF)
-	for mi in asset.find_children("*", "MeshInstance3D", true, false):
+	# A spear drawn in code is one mesh: the asset itself, with no children to look through.
+	var meshes: Array = asset.find_children("*", "MeshInstance3D", true, false)
+	if asset is MeshInstance3D:
+		meshes.append(asset)
+	for mi in meshes:
 		var m := mi as MeshInstance3D
 		var t := asset.global_transform.affine_inverse() * m.global_transform
 		var b := t * m.get_aabb()
