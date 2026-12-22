@@ -446,7 +446,6 @@ if __name__ == "__main__":
     for name, builder in SOUNDS.items():
         if len(sys.argv) > 1 and name not in sys.argv[1:]:
             continue
-        sfx(name, builder)
         if name in LOOPS:
             loop = []
             builder(loop)
