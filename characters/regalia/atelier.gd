@@ -193,3 +193,29 @@ static func raven(b: Dictionary, at: Vector3, basis: Basis, s: float, plume: Arr
 	for k in crest:
 		var x := (k - (crest - 1) * 0.5)
 		T.panel(b, at + basis * (Vector3(x * 0.16, 0.3, -0.1) * s), basis * Basis(Vector3.BACK, -x * 0.35) * Basis(Vector3.RIGHT, 2.25), s * (0.85 - 0.12 * absf(x)), s * 0.26, plume, null, "leaf", 0.0, 0.12, 0.0, 0.0, 0.0, false, 4)
+
+
+## A flame of metal or cloth standing on [param root]: a panel turned upward, facing
+## [param yaw] (radians, 0 the basis' +z), leaning out by [param lean]; [param curl]
+## bends its tip further out (negative: back in).
+static func flame(b: Dictionary, root: Vector3, basis: Basis, yaw: float, lean: float, long: float, width: float, ramp: Array, rim: Variant = null, curl := 0.0, sway := 0.0, shape := "flame", glow := false, rows := 5, edge := 0.005) -> void:
+	T.panel(b, root, basis * Basis(Vector3.UP, yaw) * Basis(Vector3.RIGHT, PI + lean) * Basis(Vector3.UP, PI), long, width, ramp, rim, shape, curl, 0.16, 0.0 if rows < 5 else long * 0.04, sway, edge, glow, rows)
+
+
+## A rope of two strands along [param path] (closed when [param ring]).
+static func rope(b: Dictionary, path: Array, r: float, one: Color, two: Color, sides := 6) -> void:
+	var radii := []
+	var ramp := []
+	for i in path.size():
+		radii.append(r * (1.0 if i % 2 == 0 else 0.86))
+		ramp.append(one if i % 2 == 0 else two)
+	T.horn(b, path, radii, ramp, false, sides)
+
+
+## The points of an ellipse in the basis' xz plane, closed.
+static func loop(at: Vector3, basis: Basis, r: Vector2, n: int, from := 0.0, to := 360.0) -> Array:
+	var out := []
+	for k in n + 1:
+		var a := deg_to_rad(lerpf(from, to, float(k) / n))
+		out.append(at + basis * Vector3(sin(a) * r.x, 0, cos(a) * r.y))
+	return out

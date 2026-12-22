@@ -20,7 +20,7 @@ static func build(b: Dictionary, p: Dictionary, kind: String) -> bool:
 		return false
 	var e := {"base": (p.hot as Color).lerp(Color("ff5a10"), 0.3), "hi": Color("ffe98a"), "deep": Color("d9360a")}
 	var roles := {"metal": GOLD, "accent": p.main, "gem": p.hot, "glow": p.glow}
-	for part in HandWraps.pieces(0, false):
+	for part in HandWraps.pieces():
 		DragonGearArt._put(b, part[0], roles[part[1]], part[2], part[1] in ["gem", "glow"])
 	var c := HandWraps.HAND_CENTRE
 	var grow := Basis.from_scale(Vector3.ONE * K)
