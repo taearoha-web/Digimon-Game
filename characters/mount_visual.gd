@@ -55,6 +55,8 @@ var _lod_frame := 0
 var _lod_time := 0.0
 ## Rider hip lowered below the saddle point (the seated clip's hips sit this high).
 const RIDE_HIP := 0.13
+## Rider set back by this: the seated clip's hips sit that far in front of its feet's root.
+const RIDE_BACK := 0.24
 ## A part this small (largest scale axis) is a detail the far LOD hides.
 const DETAIL_SIZE := 0.14
 
@@ -372,7 +374,7 @@ static func carry(mount: MountVisual, visual: HeroVisual, facing: float, speed: 
 	mount.set_motion(speed > 0.6, speed / maxf(top_speed, 0.1))
 	visual.set_wing_moving(false)
 	visual.play(upper, 0.2)
-	visual.position = Vector3(0, mount.seat_height() - RIDE_HIP, 0) + Basis(Vector3.UP, facing) * Vector3(0, 0, mount.seat.position.z)
+	visual.position = Vector3(0, mount.seat_height() - RIDE_HIP, 0) + Basis(Vector3.UP, facing) * Vector3(0, 0, mount.seat.position.z - RIDE_BACK)
 	if visual.model != null:
 		visual.model.rotation.x = 0.0
 	return visual.position.y
