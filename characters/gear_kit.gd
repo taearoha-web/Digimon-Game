@@ -141,6 +141,8 @@ static func wings(kind: String) -> Node3D:
 		return MechanicWingArt.build("lv100")
 	if kind == "parasol":
 		return ParasolWingArt.build("lv100")
+	if kind == "priest":
+		return load("res://characters/regalia/wings/priest_wings.gd").build("lv100")
 	# The Dark Lord and the Muay Thai fighter wear a cape instead of wings (it floats
 	# them the same way).
 	if CapeArt.wears_cape(kind):

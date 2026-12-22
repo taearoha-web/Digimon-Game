@@ -80,6 +80,7 @@ static func build(cls: String) -> Node3D:
 	if cls in ["mage", "summoner", "lunar"]: return preload("res://characters/regalia/wings/wing_rig.gd").build(cls, true)
 	if cls == "mechanic": return MechanicWingArt.build("star100")
 	if cls == "parasol": return ParasolWingArt.build("star100")
+	if cls == "priest": return load("res://characters/regalia/wings/priest_wings.gd").build("star100")
 	var root:Node3D=(load(MODEL % cls) as PackedScene).instantiate()
 	root.name="Wings_star_"+cls
 	for mesh in root.find_children("*","MeshInstance3D",true,false):

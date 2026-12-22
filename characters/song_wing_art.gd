@@ -1,8 +1,8 @@
 class_name SongWingArt
 extends RefCounted
 ## Dresses the Bard's wing models (tools/make_bard_gear.py) with animated shaders:
-## the feathers get song_wing.gdshader (Lv.100: ivory vanes blushing to rose gold at
-## the tips; star: pearl shifting through rose and violet, twinkling with starlight in
+## the feathers get song_wing.gdshader (Lv.100: blush vanes deepening to rose at
+## the tips; star: orchid shifting through rose and violet, twinkling with starlight in
 ## a gold filigree; both edged and shafted in gold with sound rippling out from the
 ## shoulders), and the staff ribbons, the star pair's circular staff and the notes
 ## drifting off the wing tips get song_wing_glow.gdshader. Parts are found by their
@@ -19,17 +19,17 @@ const GOLD := Color("f2c45a")
 ## Per part: draw order among the pair's see-through layers and shader parameters
 ## for the Lv.100 pair ("song") and the star pair ("star").
 const PARTS := {
-	"primary": {"song": {"root_color": Color("fff4e8"), "tip_color": Color("eaa58c"), "edge_color": GOLD, "tip_from": 0.3, "glow": 0.32, "lift": 0.28},
-		"star": {"root_color": Color("fbf6ff"), "tip_color": Color("f2a0cc"), "deep_color": Color(0.56, 0.42, 0.92, 0.85), "edge_color": Color("ffd36b"),
-			"tip_from": 0.25, "glow": 0.45, "irid": 0.55, "sparkle": 1.0, "filigree": 1.0}},
-	"secondary": {"song": {"root_color": Color("fff6ec"), "tip_color": Color("f1b9a4"), "edge_color": GOLD, "tip_from": 0.4, "glow": 0.3, "lift": 0.28},
-		"star": {"root_color": Color("f9f4ff"), "tip_color": Color("eaa6d8"), "deep_color": Color(0.62, 0.48, 0.94, 0.7), "edge_color": Color("ffd36b"),
-			"tip_from": 0.35, "glow": 0.42, "irid": 0.5, "sparkle": 1.0, "filigree": 1.0}},
-	"covert": {"song": {"root_color": Color("fff8f0"), "tip_color": Color("f6d6c2"), "edge_color": GOLD, "tip_from": 0.45, "edge_width": 0.2, "glow": 0.3, "lift": 0.3},
-		"star": {"root_color": Color("fefaff"), "tip_color": Color("f6d4ec"), "edge_color": Color("ffd36b"), "tip_from": 0.4, "edge_width": 0.2,
-			"glow": 0.4, "irid": 0.35, "sparkle": 0.6, "filigree": 1.0}},
-	"aurora": {"star": {"root_color": Color("f4c4ea"), "tip_color": Color("9c82f0"), "deep_color": Color(0.36, 0.3, 0.86, 0.9), "edge_color": Color("ffd36b"),
-		"tip_from": 0.2, "glow": 0.55, "irid": 0.6, "sparkle": 1.0}},
+	"primary": {"song": {"root_color": Color("f0c8b4"), "tip_color": Color("d8587e"), "deep_color": Color(0.62, 0.14, 0.42, 0.7), "edge_color": GOLD, "tip_from": 0.25, "glow": 0.18, "lift": 0.08},
+		"star": {"root_color": Color("e8b8e0"), "tip_color": Color("c04aa8"), "deep_color": Color(0.36, 0.18, 0.78, 0.9), "edge_color": Color("ffd36b"),
+			"tip_from": 0.2, "glow": 0.28, "irid": 0.32, "lift": 0.08, "sparkle": 1.0, "filigree": 1.0}},
+	"secondary": {"song": {"root_color": Color("f4d6c0"), "tip_color": Color("e88a94"), "edge_color": GOLD, "tip_from": 0.3, "glow": 0.16, "lift": 0.08},
+		"star": {"root_color": Color("ecc4ea"), "tip_color": Color("d06cc4"), "deep_color": Color(0.46, 0.28, 0.86, 0.75), "edge_color": Color("ffd36b"),
+			"tip_from": 0.28, "glow": 0.26, "irid": 0.3, "lift": 0.08, "sparkle": 1.0, "filigree": 1.0}},
+	"covert": {"song": {"root_color": Color("f2dcc6"), "tip_color": Color("f0b0a4"), "edge_color": GOLD, "tip_from": 0.3, "edge_width": 0.2, "glow": 0.16, "lift": 0.08},
+		"star": {"root_color": Color("eed4f0"), "tip_color": Color("e096d8"), "edge_color": Color("ffd36b"), "tip_from": 0.3, "edge_width": 0.2,
+			"glow": 0.24, "irid": 0.22, "lift": 0.08, "sparkle": 0.6, "filigree": 1.0}},
+	"aurora": {"star": {"root_color": Color("e08cd8"), "tip_color": Color("7a4ae0"), "deep_color": Color(0.24, 0.2, 0.78, 0.9), "edge_color": Color("ffd36b"),
+		"tip_from": 0.2, "glow": 0.4, "irid": 0.4, "sparkle": 1.0}},
 	"staff": {"priority": 1, "glow": true, "song": {"line_color": Color("ffd36b"), "glow_color": Color("ffb6d6")},
 		"star": {"line_color": Color("ffe08a"), "glow_color": Color("d2b0ff")}},
 	"wheel": {"priority": 1, "glow": true, "star": {"line_color": Color("ffe08a"), "glow_color": Color("d2b0ff"), "ends": 0.0, "opacity": 0.9}},
