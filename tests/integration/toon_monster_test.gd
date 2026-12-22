@@ -24,6 +24,7 @@ func _ready() -> void:
 			for id in camp.monsters: ids[StringName(id)] = true
 		if z.has("boss"): ids[StringName(z.boss.monster)] = true
 	for id in MonsterData.MONSTERS: ids[id] = true
+	ids[UnderworldMonsters.HELPER] = true  # called up by the judge, in no camp
 	var bare := []
 	for id: StringName in ids:
 		var t: Dictionary = MonsterData.get_monster(id)
