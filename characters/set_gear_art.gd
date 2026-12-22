@@ -330,7 +330,7 @@ static func _belt_extras(b: Dictionary, p: Dictionary, cls: String) -> void:
 	StarGearArt._ring_at(b, Vector3(0, 0.07, -0.005), 0.148, 0.007, p.glow, Vector3.ZERO, true)
 	for side in [-1.0, 1.0]:
 		StarGearArt._gem(b, Vector3(side * 0.07, 0.085, 0.13), Vector3(0.02, 0.028, 0.008), p)
-	if cls in ["mage", "priest", "summoner", "bard", "gunslinger", "lunar"]:
+	if cls in ["mage", "priest", "summoner", "bard", "gunslinger", "lunar", "parasol"]:
 		StarGearArt._line(b, [Vector3(0, 0.06, 0.14), Vector3(0, -0.12, 0.13)], 0.004, p.glow, true)
 
 

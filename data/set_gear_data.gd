@@ -49,9 +49,9 @@ const SCALES := 5
 const PRICE := 600000
 
 const THEMES := {"warrior": "ราชันอัคนี", "archer": "พายุมรกต", "lancer": "มังกรอัสนี", "mage": "ดาราจักรอนันต์", "priest": "อรุณศักดิ์สิทธิ์",
-	"summoner": "ภูตจันทร์เงา", "defender": "ปราการธารน้ำแข็ง", "assassin": "เงาโลหิต", "darklord": "จักรพรรดิอเวจี", "bard": "คีตาแสงเหนือ", "muaythai": "ราชันมวยเพลิง", "gunslinger": "ลำกล้องรูนอัสนี", "lunar": "จันทร์รัตติกาล", "mechanic": "เตาหลอมอัคนี"}
+	"summoner": "ภูตจันทร์เงา", "defender": "ปราการธารน้ำแข็ง", "assassin": "เงาโลหิต", "darklord": "จักรพรรดิอเวจี", "bard": "คีตาแสงเหนือ", "muaythai": "ราชันมวยเพลิง", "gunslinger": "ลำกล้องรูนอัสนี", "lunar": "จันทร์รัตติกาล", "mechanic": "เตาหลอมอัคนี", "parasol": "บุปผาพิรุณ"}
 const ENGLISH := {"warrior": "Flame Sovereign", "archer": "Emerald Gale", "lancer": "Thunder Dragon", "mage": "Infinite Galaxy", "priest": "Holy Dawn",
-	"summoner": "Spectral Moon", "defender": "Glacier Bastion", "assassin": "Blood Shadow", "darklord": "Abyss Emperor", "bard": "Aurora Song", "muaythai": "Blazing Mantra", "gunslinger": "Rune Thunder Barrel", "lunar": "Moonlit Night", "mechanic": "Forge Furnace"}
+	"summoner": "Spectral Moon", "defender": "Glacier Bastion", "assassin": "Blood Shadow", "darklord": "Abyss Emperor", "bard": "Aurora Song", "muaythai": "Blazing Mantra", "gunslinger": "Rune Thunder Barrel", "lunar": "Moonlit Night", "mechanic": "Forge Furnace", "parasol": "Blossom Rain"}
 const PIECE_PREFIX := {"armor": "เกราะ", "helm": "มงกุฎ", "boots": "รองเท้า", "ring": "แหวน", "amulet": "สร้อย"}
 
 ## Worn pieces of one class's set: cumulative shares, the ★250 row of the one table every
@@ -77,6 +77,7 @@ const PALETTES := {
 	"gunslinger": {"metal": Color("b8c8d8"), "edge": Color("f0fbff"), "cloth": Color("16304a"), "gem": Color("5ae8f0"), "dark": Color("0a1420"), "glow": Color("3ae8e0")},
 	"lunar": {"metal": Color("e8c868"), "edge": Color("ffffff"), "cloth": Color("e8eefc"), "gem": Color("b89aff"), "dark": Color("2a2050"), "glow": Color("c8d8ff")},
 	"mechanic": {"metal": Color("d8a050"), "edge": Color("fff0c8"), "cloth": Color("6a3a1a"), "gem": Color("ff8a2a"), "dark": Color("2a1a10"), "glow": Color("ffb04a")},
+	"parasol": {"metal": Color("e8c06a"), "edge": Color("fff6ee"), "cloth": Color("c8324a"), "gem": Color("7ae0ff"), "dark": Color("4a1226"), "glow": Color("ff9ab8")},
 }
 
 static var _stats_cache := {}

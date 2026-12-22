@@ -27,7 +27,7 @@ const EMPTY_BUNDLE = JSON.stringify({slots: {}, selectedSlot: 1});
  * storage from before it is refused (old_world: an old build or an old device), and a save
  * stored before it is handed out without them (currentWorld). */
 export const WORLD_EPOCH = 1796425200;
-const CLASSES = new Set(['vagabond', 'warrior', 'archer', 'mage', 'priest', 'summoner', 'lancer', 'defender', 'assassin', 'darklord', 'bard', 'muaythai', 'gunslinger', 'lunar', 'mechanic']);
+const CLASSES = new Set(['vagabond', 'warrior', 'archer', 'mage', 'priest', 'summoner', 'lancer', 'defender', 'assassin', 'darklord', 'bard', 'muaythai', 'gunslinger', 'lunar', 'mechanic', 'parasol']);
 // Game.PARAGON_MAX (the star cap, ★500) and JobData: four level advancements, then the
 // God promotion (adv 5, "เทพเจ้าแห่ง<อาชีพ>") that needs Lv.100 and 300 stars.
 const MAX_STARS = 500;
@@ -349,7 +349,7 @@ function validateProfile(profile) {
 const DRAGON_LEVEL = 400;
 const DRAGON_WEAPONS = {warrior: 'sword', archer: 'bow', lancer: 'spear', mage: 'staff', priest: 'wand', summoner: 'lantern',
   defender: 'greatshield', assassin: 'dagger', darklord: 'scepter', bard: 'lute', muaythai: 'wraps', gunslinger: 'pistol',
-  lunar: 'crescent', mechanic: 'hammer'};
+  lunar: 'crescent', mechanic: 'hammer', parasol: 'umbrella'};
 const DRAGON_STATS = new Set(['atk', 'matk', 'def', 'hp', 'mp', 'crit']);
 const dragonGear = item => dictionary(item) && 'dragon' in item;
 function validDragonGear(item) {

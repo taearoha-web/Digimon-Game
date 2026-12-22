@@ -18,6 +18,7 @@ const PALETTES := {
 	"gunslinger": {"body":Color("1e3a5a"), "pants":Color("16202e"), "gloves":Color("3a2a1e"), "boots":Color("2a2018"), "metal":Color("e8c060"), "gem":Color("5ae8f0")},
 	"lunar": {"body": Color("e8ecfa"), "pants": Color("3a2c6a"), "gloves": Color("f4f6ff"), "boots": Color("4a3a80"), "metal": Color("f0cc6a"), "gem": Color("b89aff")},
 	"mechanic": {"body": Color("7a4424"), "pants": Color("2e2a2a"), "gloves": Color("4a3020"), "boots": Color("3a2a1e"), "metal": Color("e0a850"), "gem": Color("ff9a3a")},
+	"parasol": {"body": Color("fff0f2"), "pants": Color("7a1a34"), "gloves": Color("fff6f0"), "boots": Color("8a2440"), "metal": Color("f0c86a"), "gem": Color("7ae0ff")},
 	"summoner": {"body":Color("795576"), "pants":Color("3e4f5b"), "gloves":Color("6a8690"), "boots":Color("425b63"), "metal":Color("d1abaf"), "gem":Color("83c8c9")},
 }
 

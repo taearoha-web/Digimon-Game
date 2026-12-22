@@ -90,7 +90,7 @@ const KINDS := {
 ## Star skills (no recipe row): their class's element, with a few authored exceptions.
 const STAR_CLASS_ELEMENT := {
 	"warrior": "light", "archer": "wind", "lancer": "steel", "mage": "arcane", "priest": "light",
-	"summoner": "leaf", "defender": "light", "assassin": "shadow", "darklord": "shadow", "bard": "music", "muaythai": "flame", "gunslinger": "arcane", "lunar": "light", "mechanic": "spark",
+	"summoner": "leaf", "defender": "light", "assassin": "shadow", "darklord": "shadow", "bard": "music", "muaythai": "flame", "gunslinger": "arcane", "lunar": "light", "mechanic": "spark", "parasol": "leaf",
 }
 const STAR_ELEMENT := {
 	"lionfang_cleave": "flame", "divine_edict": "flame", "chaos_inferno": "flame", "crystal_prison": "frost",

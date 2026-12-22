@@ -46,9 +46,9 @@ const PRICE := 1000000
 
 ## The set's theme per class (ชุดมังกรฟ้า<theme>) and its English name.
 const THEMES := {"warrior": "พายุเพลิง", "archer": "ลมหยก", "lancer": "สายฟ้าคราม", "mage": "ดาราเมฆา", "priest": "รุ้งศักดิ์สิทธิ์",
-	"summoner": "หมอกจันทร์", "defender": "ผาหยก", "assassin": "เงาเมฆ", "darklord": "เมฆาทมิฬ", "bard": "ลำนำเมฆา", "muaythai": "หมัดอัสนี", "gunslinger": "ลำกล้องพายุ", "lunar": "จันทร์เมฆา", "mechanic": "เฟืองอัสนี"}
+	"summoner": "หมอกจันทร์", "defender": "ผาหยก", "assassin": "เงาเมฆ", "darklord": "เมฆาทมิฬ", "bard": "ลำนำเมฆา", "muaythai": "หมัดอัสนี", "gunslinger": "ลำกล้องพายุ", "lunar": "จันทร์เมฆา", "mechanic": "เฟืองอัสนี", "parasol": "สายรุ้งเมฆา"}
 const ENGLISH := {"warrior": "Firestorm", "archer": "Jade Wind", "lancer": "Azure Lightning", "mage": "Cloud Star", "priest": "Holy Rainbow",
-	"summoner": "Moon Mist", "defender": "Jade Cliff", "assassin": "Cloud Shade", "darklord": "Dark Cloud", "bard": "Cloud Ballad", "muaythai": "Thunder Fist", "gunslinger": "Storm Barrel", "lunar": "Cloud Moon", "mechanic": "Thunder Gear"}
+	"summoner": "Moon Mist", "defender": "Jade Cliff", "assassin": "Cloud Shade", "darklord": "Dark Cloud", "bard": "Cloud Ballad", "muaythai": "Thunder Fist", "gunslinger": "Storm Barrel", "lunar": "Cloud Moon", "mechanic": "Thunder Gear", "parasol": "Rainbow Cloud"}
 const PIECE_PREFIX := {"armor": "เกราะ", "helm": "มงกุฎ", "boots": "รองเท้า", "ring": "แหวน", "amulet": "สร้อย"}
 
 ## Worn pieces of the hero's own class: cumulative shares, the ★350 row of the one table

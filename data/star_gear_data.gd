@@ -4,12 +4,12 @@ extends RefCounted
 ## (50/100/150/200), independently of the legacy equipment tier 0..9.
 
 const TIERS: Array[int] = [50, 100, 150, 200]
-const CLASSES: Array[String] = ["warrior", "archer", "lancer", "mage", "priest", "summoner", "defender", "assassin", "darklord", "bard", "muaythai", "gunslinger", "lunar", "mechanic"]
+const CLASSES: Array[String] = ["warrior", "archer", "lancer", "mage", "priest", "summoner", "defender", "assassin", "darklord", "bard", "muaythai", "gunslinger", "lunar", "mechanic", "parasol"]
 const ARMOR_SLOTS: Array[String] = ["armor", "helm", "boots", "ring", "amulet"]
-const WEAPON_KIND := {"warrior": "sword", "archer": "bow", "lancer": "spear", "mage": "staff", "priest": "wand", "summoner": "lantern", "defender": "greatshield", "assassin": "dagger", "darklord": "scepter", "bard": "lute", "muaythai": "wraps", "gunslinger": "pistol", "lunar": "crescent", "mechanic": "hammer"}
+const WEAPON_KIND := {"warrior": "sword", "archer": "bow", "lancer": "spear", "mage": "staff", "priest": "wand", "summoner": "lantern", "defender": "greatshield", "assassin": "dagger", "darklord": "scepter", "bard": "lute", "muaythai": "wraps", "gunslinger": "pistol", "lunar": "crescent", "mechanic": "hammer", "parasol": "umbrella"}
 const THEME_NAMES := ["อรุณพฤกษา", "ผลึกคราม", "ราชันนภา", "สุริยคราส"]
-const CLASS_NAMES := {"warrior": "ราชสีห์", "archer": "นักล่าจันทรา", "lancer": "มังกร", "mage": "จอมอาคม", "priest": "เซราฟ", "summoner": "ราชันภูต", "defender": "ป้อมปราการ", "assassin": "เงาราตรี", "darklord": "ราชันอีกา", "bard": "คีตกวี", "muaythai": "ราชสีห์มวย", "gunslinger": "มือปืนมนตรา", "lunar": "เทพธิดาจันทรา", "mechanic": "ช่างเหล็กเทวะ"}
-const OUTFITS := {"warrior": "knight", "archer": "ranger", "lancer": "knight", "mage": "mage", "priest": "mage", "summoner": "rogue", "defender": "knight", "assassin": "rogue", "darklord": "knight", "bard": "ranger", "muaythai": "barbarian", "gunslinger": "rogue", "lunar": "mage", "mechanic": "barbarian"}
+const CLASS_NAMES := {"warrior": "ราชสีห์", "archer": "นักล่าจันทรา", "lancer": "มังกร", "mage": "จอมอาคม", "priest": "เซราฟ", "summoner": "ราชันภูต", "defender": "ป้อมปราการ", "assassin": "เงาราตรี", "darklord": "ราชันอีกา", "bard": "คีตกวี", "muaythai": "ราชสีห์มวย", "gunslinger": "มือปืนมนตรา", "lunar": "เทพธิดาจันทรา", "mechanic": "ช่างเหล็กเทวะ", "parasol": "เทพีร่มสายฝน"}
+const OUTFITS := {"warrior": "knight", "archer": "ranger", "lancer": "knight", "mage": "mage", "priest": "mage", "summoner": "rogue", "defender": "knight", "assassin": "rogue", "darklord": "knight", "bard": "ranger", "muaythai": "barbarian", "gunslinger": "rogue", "lunar": "mage", "mechanic": "barbarian", "parasol": "mage"}
 const WEAPON_NAMES := {
 	"sword": ["ดาบเขี้ยวสิงห์อรุณ", "ดาบผลึกเจ็ดประกาย", "ดาบราชันเวหา", "ดาบจักรพรรดิคราส"],
 	"bow": ["ธนูกิ่งพฤกษา", "ธนูปีกผลึก", "ธนูพิณนภา", "ธนูจันทราคราส"],
@@ -24,6 +24,7 @@ const WEAPON_NAMES := {
 	"wraps": ["สนับมือพฤกษาอรุณ", "สนับมือผลึกคราม", "สนับมือราชันนภา", "สนับมือสุริยคราส"],
 	"pistol": ["ปืนคู่พฤกษาอรุณ", "ปืนคู่ผลึกคราม", "ปืนคู่ราชันนภา", "ปืนคู่สุริยคราส"],
 	"crescent": ["ใบจันทร์คู่พฤกษาอรุณ", "ใบจันทร์คู่ผลึกคราม", "ใบจันทร์คู่ราชันนภา", "ใบจันทร์คู่สุริยคราส"],
+	"umbrella": ["ร่มเวทย์พฤกษาอรุณ", "ร่มเวทย์ผลึกคราม", "ร่มเวทย์ราชันนภา", "ร่มเวทย์สุริยคราส"],
 	"hammer": ["ค้อนกลไกพฤกษาอรุณ", "ค้อนกลไกผลึกคราม", "ค้อนกลไกราชันนภา", "ค้อนกลไกสุริยคราส"],
 }
 const SET_INTENT := {
@@ -41,6 +42,7 @@ const SET_INTENT := {
 	"gunslinger": "มือปืนมนตรา เสริมกระสุนรูนและการยิงเปิดฉาก",
 	"lunar": "เทพธิดาจันทรา เสริมแสงจันทร์ฟื้นฟูและคมจันทร์ดับ",
 	"mechanic": "ช่างเหล็กแนวหน้า เสริมเกราะเหล็กกล้าและหุ่นเหล็ก",
+	"parasol": "จอมเวทย์ร่ม เสริมลำแสงสายรุ้งและร่มบิน",
 }
 
 
@@ -114,7 +116,7 @@ static func palette(stars: int, class_id := "warrior") -> Dictionary:
 		{"metal": Color("d8a454"), "edge": Color("ffedbe"), "cloth": Color("382749"), "gem": Color("e4a1ff"), "dark": Color("221f35")},
 	]
 	var p: Dictionary = palettes[index(stars)].duplicate()
-	var accents := {"warrior": Color("d06b49"), "archer": Color("49886d"), "lancer": Color("386781"), "mage": Color("7253a4"), "priest": Color("e3d3a3"), "summoner": Color("487887"), "defender": Color("4a6f9a"), "assassin": Color("5a3a8a"), "darklord": Color("8a2232"), "bard": Color("a8306a"), "muaythai": Color("c0561a"), "gunslinger": Color("1a8a9a"), "lunar": Color("d8dcf8"), "mechanic": Color("b8803a")}
+	var accents := {"warrior": Color("d06b49"), "archer": Color("49886d"), "lancer": Color("386781"), "mage": Color("7253a4"), "priest": Color("e3d3a3"), "summoner": Color("487887"), "defender": Color("4a6f9a"), "assassin": Color("5a3a8a"), "darklord": Color("8a2232"), "bard": Color("a8306a"), "muaythai": Color("c0561a"), "gunslinger": Color("1a8a9a"), "lunar": Color("d8dcf8"), "mechanic": Color("b8803a"), "parasol": Color("d8506a")}
 	p["cloth"] = (p.cloth as Color).lerp(accents.get(class_id, accents.warrior), 0.42)
 	return p
 

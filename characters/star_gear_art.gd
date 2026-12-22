@@ -603,7 +603,7 @@ static func _chest(b: Dictionary, p: Dictionary, t: int, cls: String) -> void:
 	_gem(b, Vector3(0, 0.035, 0.12), Vector3(0.028, 0.044, 0.012), p)
 	# The rear cape is split, leaving a clear central wing-root channel.
 	for side in [-1.0, 1.0]:
-		var length := (0.3 if cls == "lunar" else 0.26) if cls in ["mage", "priest", "summoner", "bard", "gunslinger", "lunar"] else 0.2
+		var length := (0.3 if cls == "lunar" else 0.26) if cls in ["mage", "priest", "summoner", "bard", "gunslinger", "lunar", "parasol"] else 0.2
 		_shape(b, [Vector2(-0.047, 0.07), Vector2(0.047, 0.07), Vector2(0.058, -length), Vector2(0, -length + 0.032), Vector2(-0.055, -length)], Vector3(side * 0.062, 0, -0.105), 0.006, p.cloth)
 		_line(b, [Vector3(side * 0.1, 0.055, -0.114), Vector3(side * 0.116, -length + 0.02, -0.114)], 0.004, p.metal)
 	if cls == "mage":
@@ -680,7 +680,7 @@ static func _belt(b: Dictionary, p: Dictionary, t: int, cls: String) -> void:
 	_ring_at(b, Vector3(0, 0.09, -0.005), 0.145, 0.035, p.dark, Vector3.ZERO)
 	_gem(b, Vector3(0, 0.087, 0.136), Vector3(0.042, 0.044, 0.01), p)
 	for side in [-1.0, 1.0]:
-		var length := (0.19 if cls == "lunar" else 0.15) if cls in ["mage", "priest", "summoner", "bard", "gunslinger", "lunar"] else 0.09
+		var length := (0.19 if cls == "lunar" else 0.15) if cls in ["mage", "priest", "summoner", "bard", "gunslinger", "lunar", "parasol"] else 0.09
 		_feather(b, Vector3(side * 0.09, 0.01, 0.106), length + t * 0.01, 0.075, side * -0.12, p.metal if cls in ["warrior", "lancer", "defender"] else p.cloth)
 		_line(b, [Vector3(side * 0.115, 0.065, 0.115), Vector3(side * 0.117, -length * 0.35, 0.115)], 0.0035, p.edge)
 	if cls == "mechanic":

@@ -15,7 +15,7 @@ const ICON_SLOTS: Array[String] = ["weapon", "armor", "helm", "boots", "ring", "
 
 const HEAVY: Array[String] = ["warrior", "lancer", "defender", "darklord", "mechanic", "muaythai"]
 
-const ROBED: Array[String] = ["mage", "priest", "summoner", "bard", "gunslinger", "lunar"]
+const ROBED: Array[String] = ["mage", "priest", "summoner", "bard", "gunslinger", "lunar", "parasol"]
 
 static var _pyramid: CylinderMesh
 

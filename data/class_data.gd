@@ -28,7 +28,7 @@ const SLOTS := 8
 const BUFF_SLOTS := 3
 const BAR := SLOTS + BUFF_SLOTS
 
-const IDS: Array[StringName] = [&"warrior", &"archer", &"mage", &"priest", &"summoner", &"lancer", &"defender", &"assassin", &"darklord", &"bard", &"muaythai", &"gunslinger", &"lunar", &"mechanic"]
+const IDS: Array[StringName] = [&"warrior", &"archer", &"mage", &"priest", &"summoner", &"lancer", &"defender", &"assassin", &"darklord", &"bard", &"muaythai", &"gunslinger", &"lunar", &"mechanic", &"parasol"]
 
 const CLASSES := {
 	&"vagabond": {
@@ -346,6 +346,27 @@ const CLASSES := {
 			"color": Color("ffd25a"), "anims": ["1H_Melee_Attack_Chop", "2H_Melee_Attack_Slice", "1H_Melee_Attack_Slice_Diagonal"],
 		},
 	},
+	&"parasol": {
+		"name": "จอมเวทย์ร่ม",
+		"title": "ผู้กางร่มเรียกสายรุ้ง",
+		"badge": "U",
+		"desc": "จอมเวทย์ร่ม — ใช้ร่มเวทย์เป็นอาวุธ ยิงกลีบดอกไม้เวทจากระยะไกล ปล่อยร่มบินวนกลับมา กางร่มกันภัย และยิงลำแสงสายรุ้งเป็นแนวตรงค้างได้ 10 วินาที",
+		"model": "Mage",
+		"weapon": "umbrella",
+		"offhand": "",
+		"weapon_kind": "umbrella",
+		"color": Color("f0485a"),
+		"main": "int",
+		"sub": "vit",
+		"base": {"str": 4, "int": 13, "dex": 8, "vit": 9},
+		"gain": {"str": 0, "int": 3, "dex": 1, "vit": 2},
+		"hp_mult": 1.02,
+		"mp_mult": 1.35,
+		"attack": {
+			"range": 8.5, "interval": 0.8, "mult": 0.88, "hit_delay": 0.22, "projectile": true, "vfx": &"impact",
+			"color": Color("ff9ab8"), "anims": ["Spellcast_Shoot", "1H_Melee_Attack_Stab"],
+		},
+	},
 }
 
 
@@ -385,6 +406,7 @@ const LINE_FILES := {
 	&"gunslinger": "res://data/skill_lines/gunslinger.gd",
 	&"lunar": "res://data/skill_lines/lunar.gd",
 	&"mechanic": "res://data/skill_lines/mechanic.gd",
+	&"parasol": "res://data/skill_lines/parasol.gd",
 }
 static var _line_scripts := {}
 ## Per converted class: {stage id: line id}.
@@ -898,7 +920,7 @@ static func damage_curve(level: int) -> float:
 static func _sk(cls: StringName, id: String, name: String, desc: String, level: int, mp: int, cd: float, shape: String, mult: float, extra := {}) -> Dictionary:
 	mult *= damage_curve(level) * skill_tune(cls, level, false, shape)
 	var melee := cls == &"vagabond" or cls == &"warrior" or cls == &"lancer" or cls == &"defender" or cls == &"assassin" or cls == &"darklord" or cls == &"muaythai" or cls == &"mechanic"
-	var caster := cls == &"mage" or cls == &"priest" or cls == &"summoner" or cls == &"bard" or cls == &"gunslinger" or cls == &"lunar"
+	var caster := cls == &"mage" or cls == &"priest" or cls == &"summoner" or cls == &"bard" or cls == &"gunslinger" or cls == &"lunar" or cls == &"parasol"
 	var skill := {"id": id, "name": name, "desc": desc, "level": level, "mp": mp, "cd": cd, "shape": shape, "mult": mult}
 	match shape:
 		"single":

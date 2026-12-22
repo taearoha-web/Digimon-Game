@@ -23,6 +23,7 @@ const GOD_MULT := {
 	&"gunslinger": 56.0,
 	&"lunar": 50.0,
 	&"mechanic": 100.0,
+	&"parasol": 50.0,
 }
 ## Contact beats of a god-tier cast (StarSkillSequence): four waves and the finale.
 const GOD_BEATS := [0.0, 0.32, 0.64, 0.96, 1.5]
@@ -41,6 +42,7 @@ const IDS := {
 	&"gunslinger": ["rune_meteor_salvo", "hexa_execution", "chamber_overdrive", "sky_gun_waltz", "heavens_barrel_judgment"],
 	&"lunar": ["thousand_crescents", "triple_moon_beam", "moonveil_aegis", "sea_of_stars", "moon_goddess_descent"],
 	&"mechanic": ["bomb_barrage", "piston_crusher", "war_machine_frame", "sky_turret", "forge_god_hammer"],
+	&"parasol": ["petal_blizzard", "thousand_petal_lance", "jade_canopy", "sky_of_umbrellas", "rain_goddess_parasol"],
 }
 const NAMES := {
 	&"warrior": ["Lionfang Cleave", "Crown Breaker", "Royal Vanguard", "Celestial Swordfall", "ดาบเทพประกาศิต"],
@@ -57,6 +59,7 @@ const NAMES := {
 	&"gunslinger": ["ดาวตกกระสุนรูน", "หกนัดประหาร", "ลูกโม่เกินพิกัด", "วอลทซ์ปืนเหนือเมฆา", "พิพากษาลำกล้องสวรรค์"],
 	&"lunar": ["จันทร์เสี้ยวพันดวง", "จันทร์ซ้อนจันทร์", "ม่านแสงจันทร์", "ทะเลดาว", "เทพีจันทราเสด็จ"],
 	&"mechanic": ["ห่าระเบิดเหล็กกล้า", "ค้อนลูกสูบพันตัน", "เกราะจักรกลสงคราม", "ป้อมปืนเหนือเมฆา", "ค้อนเทพหลอมสวรรค์"],
+	&"parasol": ["พายุหิมะบุปผา", "ศรพันกลีบ", "ฉัตรหยกคุ้มกาย", "ฟ้าร้อยร่ม", "ร่มเทพีสายฝน"],
 }
 const DESCS := {
 	&"warrior": ["คมเขี้ยวราชสีห์ • ฟันรูปพัดด้านหน้า 2 จังหวะ", "ดาบทำลายราชัน • 2 ฮิตเดี่ยว ลดเกราะ 20% นาน 6 วิ", "แนวหน้าราชัน • รับความเสียหายลด 22% ป้องกัน +60% นาน 1 นาที (เฉพาะตัว)", "ฝนดาบราชันสวรรค์ • ต้องสวมปีก บินสูง 5 เมตร เรียกดาบที่ถือ 10 เล่มโจมตีพื้นที่", "สกิลเทพ • ดาบเทพยักษ์ลอยเหนือวงเทพ ห่าดาบฟันพื้นที่ 4 ระลอก ปิดด้วยดาบเทพปักกลางสนาม มึน 1.5 วิ เกราะแตก 25% นาน 8 วิ"],
@@ -73,6 +76,7 @@ const DESCS := {
 	&"gunslinger": ["ดาวตกกระสุนรูน • ยิงกระสุนรูนขึ้นฟ้าแตกเป็นดาวตกถล่มพื้นที่เป้าหมาย 3 จังหวะ ศัตรูช้าลง 2 วิ", "หกนัดประหาร • รัวปืนคู่ใส่เป้าหมายเดียว 6 นัด นัดสุดท้ายแรงสุด เกราะแตก 20% นาน 6 วิ (ใช้กระสุนรูนในลูกโม่ +5% ต่อนัด)", "ลูกโม่เกินพิกัด • บรรจุกระสุนรูนเต็มลูกโม่ โจมตี +45% คริ +12% วิ่งเร็ว +10% นาน 1 นาที (เฉพาะตัว)", "วอลทซ์ปืนเหนือเมฆา • ต้องสวมปีก ลอยขึ้นกลางฟ้าหมุนตัวยิงห่ากระสุนรูนลงพื้นที่ 5 ระลอก ศัตรูมึน 1.5 วิ", "สกิลเทพ • ปืนวิญญาณนับร้อยกระบอกลอยเต็มฟ้าเหนือวงเวทลำกล้อง ยิงระดมเข้าหาจุดเดียว 4 ระลอก ปิดด้วยลำกล้องสวรรค์ยักษ์ยิงพิพากษาลงกลางสนาม มึน 1.5 วิ เกราะแตก 25% นาน 8 วิ"],
 	&"lunar": ["จันทร์เสี้ยวพันดวง • ห่าใบจันทร์เสี้ยวพุ่งเป็นรูปพัดถล่มพื้นที่เป้าหมาย 3 จังหวะ ศัตรูช้าลง 2 วิ (จันทร์เพ็ญ: ฟื้น HP ทีม 3% · จันทร์ดับ: แรงขึ้น 20%)", "จันทร์ซ้อนจันทร์ • ดวงจันทร์ 3 ดวงเรียงซ้อนกัน ยิงลำแสงรวมใส่เป้าหมายเดียว 6 จังหวะ จังหวะสุดท้ายแรงสุด เกราะแตก 20% นาน 6 วิ (จันทร์ดับ: แรงขึ้น 25%)", "ม่านแสงจันทร์ • ม่านจันทร์เสี้ยวกางคลุมทีมในระยะ โล่ดูดซับ 20% ของ HP สูงสุด พลังป้องกัน +30% ฟื้นฟู HP 20% นาน 1 นาที", "ทะเลดาว • ต้องสวมปีก ลอยขึ้นกลางฟ้าเปลี่ยนสนามเป็นทะเลดาว ห่าดาวตก 5 ระลอกถล่มพื้นที่ ศัตรูมึน 1.5 วิ ทีมในวงฟื้น HP ทุกระลอก", "สกิลเทพ • ร่างเทพีจันทรายักษ์โปร่งแสงเสด็จลงเหนือสนาม ฟันใบจันทร์ทั้งสนาม 4 ระลอก ปิดด้วยจันทร์เต็มดวงระเบิดกลางสนาม มึน 1.5 วิ เกราะแตก 25% นาน 8 วิ ทีมฟื้น HP ทุกระลอก"],
 	&"mechanic": ["ห่าระเบิดเหล็กกล้า • ยิงระเบิดเฟืองขึ้นฟ้าแตกเป็นห่าระเบิดถล่มพื้นที่เป้าหมาย 3 จังหวะ ศัตรูติดไฟ 5 วิ", "ค้อนลูกสูบพันตัน • ลูกสูบในหัวค้อนอัดแรงแล้วทุบเป้าหมายเดียวต่อเนื่อง 6 จังหวะ จังหวะสุดท้ายแรงสุด เกราะแตก 20% นาน 6 วิ", "เกราะจักรกลสงคราม • สวมโครงเกราะจักรกลทั้งตัว พลังป้องกัน +80% ลดความเสียหาย 20% โล่ดูดซับ 20% ของ HP พลังโจมตี +30% นาน 1 นาที (ตัวเองและเพื่อนในปาร์ตี้)", "ป้อมปืนเหนือเมฆา • ต้องสวมปีก บินขึ้นกลางฟ้ากางป้อมปืนกลไก ยิงห่ากระสุนลงพื้นที่ 5 ระลอก ศัตรูมึน 1.5 วิ", "สกิลเทพ • ทั่งตีเหล็กยักษ์ของทวยเทพลอยเหนือสนาม ค้อนเทพทุบทั่งส่งคลื่นเหล็กหลอมถล่มพื้นที่ 4 ระลอก ปิดด้วยค้อนเทพยักษ์ทุบกลางสนาม มึน 1.5 วิ เกราะแตก 25% นาน 8 วิ"],
+	&"parasol": ["พายุหิมะบุปผา • พายุกลีบดอกไม้ขาวชมพูถล่มพื้นที่เป้าหมาย 3 จังหวะ ศัตรูอ่อนแรง 15% นาน 6 วิ", "ศรพันกลีบ • กลีบดอกไม้พันกลีบรวมเป็นศรแสงพุ่งใส่เป้าหมายเดียว 6 จังหวะ จังหวะสุดท้ายแรงสุด เกราะแตก 20% นาน 6 วิ", "ฉัตรหยกคุ้มกาย • ฉัตรหยกลอยเหนือหัว พลังป้องกัน +50% ลดความเสียหาย 15% หลบหลีก +8% พลังโจมตี +30% นาน 1 นาที", "ฟ้าร้อยร่ม • ร่มเวทย์ร้อยคันลอยเต็มฟ้าแล้วทิ้งตัวถล่มพื้นที่กว้างทีละระลอก ศัตรูมึนงง 1.5 วิ", "ร่มเทพีสายฝน • เทพีสายฝนกางร่มยักษ์เหนือสนาม ฝนแสงสายรุ้งถล่ม 4 ระลอกแล้วร่มยักษ์ปิดฉาก ศัตรูมึนงง 1.5 วิ เกราะแตก 25% นาน 8 วิ"],
 }
 
 static func pool(cls: StringName) -> Array:
@@ -85,7 +89,7 @@ static func pool(cls: StringName) -> Array:
 			"level": 100, "star": (i + 1) * 50 if i < 4 else GOD_STAR, "mp": [100, 140, 170, 240, 300][i], "cd": [14.0, 19.0, 32.0, 48.0, 60.0][i],
 			"shape": "blast", "range": 12.0, "radius": 6.5 + i * 0.6, "mult": [15.0, 23.0, 25.0, 38.0, float(GOD_MULT[cls])][i],
 			"hit_delay": [0.48, 0.62, 0.8, 1.2, 1.5][i], "anim": "2H_Melee_Attack_Stab" if cls == &"lancer" else "Block_Attack" if cls == &"defender" else "Dualwield_Melee_Attack_Chop" if cls == &"assassin" else "Spellcast_Raise" if cls == &"darklord" else "Spellcast_Raise" if cls == &"bard" else "Unarmed_Melee_Attack_Punch_A" if cls == &"muaythai" else "Spellcast_Shoot" if gun else "1H_Melee_Attack_Chop" if melee else "2H_Ranged_Shoot" if cls == &"archer" else "Spellcast_Raise",
-			"vfx": &"light", "color": Color("ffc85a") if cls == &"mechanic" else Color("ffd36b") if cls == &"warrior" else Color("a8d0ff") if cls == &"defender" else Color("b58cff") if cls == &"assassin" else Color("e8b64a") if cls == &"darklord" else Color("ff9ad2") if cls == &"bard" else Color("ffa040") if cls == &"muaythai" else Color("5ae8f0") if gun else Color("86e4ff") if cls in [&"archer", &"lancer"] else Color("c4a1ff") if cls == &"mage" else Color("fff0b0") if cls == &"priest" else Color("79dfce"),
+			"vfx": &"light", "color": Color("ffc85a") if cls == &"mechanic" else Color("ff8aa8") if cls == &"parasol" else Color("ffd36b") if cls == &"warrior" else Color("a8d0ff") if cls == &"defender" else Color("b58cff") if cls == &"assassin" else Color("e8b64a") if cls == &"darklord" else Color("ff9ad2") if cls == &"bard" else Color("ffa040") if cls == &"muaythai" else Color("5ae8f0") if gun else Color("86e4ff") if cls in [&"archer", &"lancer"] else Color("c4a1ff") if cls == &"mage" else Color("fff0b0") if cls == &"priest" else Color("79dfce"),
 			"icon": "star", "gesture": "thrust" if cls == &"lancer" else "cleave" if melee else "aim" if cls in [&"archer", &"gunslinger"] else "raise"}
 		match String(s.id):
 			"lionfang_cleave": s.merge({"shape":"burst", "range":5.0, "radius":7.0, "gesture":"cross_cut"}, true)
@@ -164,6 +168,11 @@ static func pool(cls: StringName) -> Array:
 			"war_machine_frame": s.merge({"shape": "self", "mult": 0.0, "gesture": "ward", "fx": {"buff": {"def": 0.8, "guard": 0.2, "shield": 0.2, "atk": 0.3, "secs": 60.0}}}, true)
 			"sky_turret": s.merge({"shape": "blast", "requires_wings": true, "hit_delay": 1.4, "radius": 8.0, "gesture": "raise", "fx": {"stun": 1.5}}, true)
 			"forge_god_hammer": s.merge({"shape": "burst", "range": 5.0, "radius": 9.0, "gesture": "ground_slam", "fx": {"stun": 1.5, "shred": [0.25, 8.0]}}, true)
+			"petal_blizzard": s.merge({"shape": "blast", "range": 12.0, "radius": 6.5, "mult": 14.0, "gesture": "raise", "fx": {"weaken": [0.15, 6.0]}}, true)
+			"thousand_petal_lance": s.merge({"shape": "single", "range": 12.0, "mult": 25.0, "gesture": "bolt", "fx": {"shred": [0.2, 6.0]}}, true)
+			"jade_canopy": s.merge({"shape": "self", "mult": 0.0, "gesture": "ward", "anim": "Spellcast_Raise", "fx": {"buff": {"def": 0.5, "guard": 0.15, "dodge": 0.08, "atk": 0.3, "secs": 60.0}}}, true)
+			"sky_of_umbrellas": s.merge({"shape": "blast", "requires_wings": true, "hit_delay": 1.4, "radius": 7.5, "mult": 34.0, "gesture": "raise", "fx": {"stun": 1.5}}, true)
+			"rain_goddess_parasol": s.merge({"shape": "blast", "range": 13.0, "radius": 9.0, "gesture": "channel", "fx": {"stun": 1.5, "shred": [0.25, 8.0]}}, true)
 			"thousand_crescents": s.merge({"shape": "blast", "range": 12.0, "radius": 6.5, "mult": 14.0, "gesture": "raise", "fx": {"slow": 2.0, "moon_heal": 0.03, "moon_edge": 0.2}}, true)
 			"triple_moon_beam": s.merge({"shape": "single", "range": 12.0, "mult": 24.0, "gesture": "bolt", "fx": {"shred": [0.2, 6.0], "moon_edge": 0.25}}, true)
 			"moonveil_aegis": s.merge({"shape": "self", "mult": 0.0, "gesture": "prayer", "radius": 8.0, "anim": "Spellcast_Raise", "fx": {"heal": 0.2, "buff": {"shield": 0.2, "def": 0.3, "secs": 60.0}}}, true)

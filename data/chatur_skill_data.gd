@@ -11,7 +11,7 @@ const POWER := 1.6
 
 const TUNE := {
 	&"mage": 0.85, &"lancer": 1.0, &"archer": 1.3, &"warrior": 1.3, &"summoner": 0.7, &"muaythai": 0.8, &"darklord": 0.7,
-	&"priest": 0.7, &"bard": 0.7, &"defender": 0.75, &"assassin": 0.75, &"gunslinger": 0.7, &"lunar": 0.75, &"mechanic": 0.75,
+	&"priest": 0.7, &"bard": 0.7, &"defender": 0.75, &"assassin": 0.75, &"gunslinger": 0.7, &"lunar": 0.75, &"mechanic": 0.75, &"parasol": 0.75,
 }
 const MP := 480
 const CD := 120.0
@@ -30,14 +30,14 @@ const IDS := {
 	&"gunslinger": "chatur_thunderbolt", &"archer": "chatur_emerald_garuda", &"summoner": "chatur_naga_king",
 	&"lunar": "chatur_moon_goddess", &"lancer": "chatur_indra_vajra", &"mage": "chatur_infinite_arcana",
 	&"assassin": "chatur_shadow_reaper", &"bard": "chatur_gandharva", &"defender": "chatur_four_guardians",
-	&"darklord": "chatur_lord_yama", &"mechanic": "chatur_vishvakarman",
+	&"darklord": "chatur_lord_yama", &"mechanic": "chatur_vishvakarman", &"parasol": "chatur_mekhala",
 }
 const NAMES := {
 	&"warrior": "ดาบราชันโลกันตร์", &"muaythai": "พยัคฆ์เพลิงล้างกัลป์", &"priest": "พรหมรังสีจตุรพักตร์",
 	&"gunslinger": "อสนีบาตพิฆาตสวรรค์", &"archer": "ครุฑมรกตถล่มฟ้า", &"summoner": "นาคราชเจ็ดเศียร",
 	&"lunar": "จันทรเทวีจุติ", &"lancer": "วชิระอินทราพิโรธ", &"mage": "มหาเวทอนันตจักรวาล",
 	&"assassin": "เคียวมัจจุราชเงา", &"bard": "คีตาคนธรรพ์สวรรค์", &"defender": "จตุโลกบาลผนึกฟ้า",
-	&"darklord": "บัลลังก์พญายมราช", &"mechanic": "จักรวิษณุกรรม",
+	&"darklord": "บัลลังก์พญายมราช", &"mechanic": "จักรวิษณุกรรม", &"parasol": "เมขลาล่อแก้ว",
 }
 
 const SCENES := {
@@ -55,6 +55,7 @@ const SCENES := {
 	&"defender": "ท้าวจตุโลกบาลทั้งสี่ยืนเฝ้าสี่ทิศ โล่ยักษ์ทุบลง 3 ระลอก แล้วโล่ทั้งสี่ประกบกดทับกลางผนึก",
 	&"darklord": "พญายมราชผงาดจากประตูนรก โซ่นรกฟาดลง 3 ระลอก แล้วตราพิพากษายมโลกระเบิดทั้งผนึก",
 	&"mechanic": "วิษณุกรรมหมุนจักรเทพยักษ์ เฟืองแสงพุ่งตัด 3 ระลอก แล้วจักรเทพทุบลงกลางผนึก",
+	&"parasol": "นางมณีเมขลายักษ์ลอยเหนือสมุทรเมฆ ชูแก้ววิเศษส่องสายฟ้าสายรุ้งฟาดลง 3 ระลอก แล้วฉัตรแก้วยักษ์ร่วงลงกลางผนึก",
 }
 
 const FX := {
@@ -72,6 +73,7 @@ const FX := {
 	&"defender": [{"slow": 1.0}, {"stun": 2.5, "taunt": 5.0}],
 	&"darklord": [{"burn": [0.5, 6.0]}, {"stun": 1.5, "shred": [0.3, 10.0]}],
 	&"mechanic": [{"burn": [0.4, 6.0]}, {"stun": 2.0, "shred": [0.25, 8.0]}],
+	&"parasol": [{"slow": 1.0}, {"stun": 2.0, "shred": [0.25, 8.0]}],
 }
 
 const COLORS := {
@@ -82,6 +84,7 @@ const COLORS := {
 	"chatur_infinite_arcana": ["9a48ff", "f6eeff", "1e0a4a"], "chatur_shadow_reaper": ["e02aa0", "ffe6f6", "24041c"],
 	"chatur_gandharva": ["ffa8e0", "fff8fc", "5a1a4a"], "chatur_four_guardians": ["a8d8ff", "ffffff", "1a3060"],
 	"chatur_lord_yama": ["d0183a", "ffb8b0", "140208"], "chatur_vishvakarman": ["ffb43c", "fff4d8", "3a2008"],
+	"chatur_mekhala": ["5affc8", "f4fffa", "06363a"],
 }
 
 static var _pools := {}

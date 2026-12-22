@@ -9,12 +9,13 @@ const KIND := {
 	"defender": [0.0, 0.0, 2.0, 8.0], "assassin": [0.0, 0.0, 3.0, 11.0], "bard": [18.0, 18.0, 1.0, 10.0],
 	"gunslinger": [0.0, 0.0, 0.0, 0.0], "lunar": [3.0, 3.0, 3.0, 2.0],
 	"mechanic": [1.0, -1.0, 1.0, -3.0],
+	"parasol": [2.0, 2.0, 2.0, 0.0],
 }
 const FAMILIES := ["lv100", "star", "dragon", "heaven"]
 
 const CHATUR := {
 	"warrior": 7.0, "archer": 9.0, "mage": 12.0, "priest": 5.0, "summoner": 9.0, "lancer": 8.0,
-	"defender": 8.0, "assassin": 10.0, "bard": 4.0, "gunslinger": 3.0, "lunar": 14.0, "mechanic": 9.0,
+	"defender": 8.0, "assassin": 10.0, "bard": 4.0, "gunslinger": 3.0, "lunar": 14.0, "mechanic": 9.0, "parasol": 9.0,
 }
 
 

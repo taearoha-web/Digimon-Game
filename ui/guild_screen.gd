@@ -25,7 +25,7 @@ static var sort_by := "level"
 ## quests and the guild points shop, GuildQuestData; members only).
 static var view := "roster"
 
-const CLASS_ORDER: Array[StringName] = [&"archer", &"priest", &"warrior", &"mage", &"summoner", &"lancer", &"defender", &"assassin", &"darklord", &"bard", &"muaythai", &"gunslinger", &"lunar", &"mechanic"]
+const CLASS_ORDER: Array[StringName] = [&"archer", &"priest", &"warrior", &"mage", &"summoner", &"lancer", &"defender", &"assassin", &"darklord", &"bard", &"muaythai", &"gunslinger", &"lunar", &"mechanic", &"parasol"]
 
 
 static func class_rank(cls: StringName) -> int:

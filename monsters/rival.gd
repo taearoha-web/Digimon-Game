@@ -152,7 +152,7 @@ func setup_rival(info: Dictionary, p_home: Vector3, p_hero: Node3D, title: Strin
 	if faithful:
 		_dodge = clampf(float(rstats.get("dodge", 0.0)), 0.0, HeroStats.MAX_DODGE)
 		_star_sets = {}
-		for cls in ["warrior", "archer", "assassin", "mage", "priest", "bard", "gunslinger", "lunar", "mechanic"]:
+		for cls in ["warrior", "archer", "assassin", "mage", "priest", "bard", "gunslinger", "lunar", "mechanic", "parasol"]:
 			if StarProgression.has_full_set(_profile, cls):
 				_star_sets[cls] = true
 	else:
@@ -261,7 +261,8 @@ func _full_set(cls: String) -> bool:
 ## The dodge chance now: a faithful fighter's sheet plus its dodge buffs (hero's cap);
 ## an ordinary AI's fixed value.
 func dodge_now() -> float:
-	return minf(_dodge + _buff_dodge, HeroStats.MAX_DODGE) if faithful else _dodge
+	var shade := ClassRoles.dodge_bonus(self)
+	return minf(_dodge + _buff_dodge + shade, HeroStats.MAX_DODGE) if faithful else _dodge + shade
 
 
 ## A heal skill's strength: a faithful fighter heals in full, as the player's heals do;

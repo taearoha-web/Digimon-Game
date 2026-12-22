@@ -3,8 +3,8 @@ extends RefCounted
 ## The supplied 200-star wardrobe, with deformation transferred onto the existing
 ## boy/girl hero rigs. No per-frame script, lights, particles or mesh rebuilding.
 const DIR := "res://assets/models/divine_gear/"
-const KINDS := {"warrior": "sword", "archer": "bow", "lancer": "spear", "mage": "staff", "priest": "wand", "summoner": "lantern", "defender": "greatshield", "assassin": "dagger", "darklord": "scepter", "bard": "lute", "muaythai": "wraps", "gunslinger": "pistol", "lunar": "crescent", "mechanic": "hammer"}
-const COLORS := {"warrior": Color("eceaff"), "archer": Color("438954"), "lancer": Color("991f28"), "mage": Color("242b6b"), "priest": Color("eee7e0"), "summoner": Color("613965"), "defender": Color("2a3f74"), "assassin": Color("2e2448"), "darklord": Color("3a1020"), "bard": Color("6a1a4a"), "muaythai": Color("8a2a10"), "gunslinger": Color("1e3a5a"), "lunar": Color("e8ecfa"), "mechanic": Color("6a3a1a")}
+const KINDS := {"warrior": "sword", "archer": "bow", "lancer": "spear", "mage": "staff", "priest": "wand", "summoner": "lantern", "defender": "greatshield", "assassin": "dagger", "darklord": "scepter", "bard": "lute", "muaythai": "wraps", "gunslinger": "pistol", "lunar": "crescent", "mechanic": "hammer", "parasol": "umbrella"}
+const COLORS := {"warrior": Color("eceaff"), "archer": Color("438954"), "lancer": Color("991f28"), "mage": Color("242b6b"), "priest": Color("eee7e0"), "summoner": Color("613965"), "defender": Color("2a3f74"), "assassin": Color("2e2448"), "darklord": Color("3a1020"), "bard": Color("6a1a4a"), "muaythai": Color("8a2a10"), "gunslinger": Color("1e3a5a"), "lunar": Color("e8ecfa"), "mechanic": Color("6a3a1a"), "parasol": Color("fff0f2")}
 const KAY_BONES := {"Hips":"hips","Spine":"spine","Chest":"chest","Neck":"head","Head":"head",
 	"LeftShoulder":"upperarm.l","RightShoulder":"upperarm.r","LeftUpperArm":"upperarm.l","RightUpperArm":"upperarm.r",
 	"LeftLowerArm":"lowerarm.l","RightLowerArm":"lowerarm.r","LeftHand":"wrist.l","RightHand":"wrist.r",

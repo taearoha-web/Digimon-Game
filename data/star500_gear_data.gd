@@ -46,9 +46,9 @@ const PRICE := 1500000
 
 ## The set's theme per class (ชุดเทวาลัย<theme>) and its English name.
 const THEMES := {"warrior": "สุริยราชันย์", "archer": "วายุสวรรค์", "lancer": "อสนีทิพย์", "mage": "จักรวาลทิพย์", "priest": "อรุณเทวะ",
-	"summoner": "จันทราทิพย์", "defender": "ปราการสวรรค์", "assassin": "ราตรีทิพย์", "darklord": "ราชันสุริยคราส", "bard": "ทิพยคีตา", "muaythai": "เทพมวยสุราลัย", "gunslinger": "ปืนเทพนภา", "lunar": "ศศิธร", "mechanic": "หัตถ์เทพช่าง"}
+	"summoner": "จันทราทิพย์", "defender": "ปราการสวรรค์", "assassin": "ราตรีทิพย์", "darklord": "ราชันสุริยคราส", "bard": "ทิพยคีตา", "muaythai": "เทพมวยสุราลัย", "gunslinger": "ปืนเทพนภา", "lunar": "ศศิธร", "mechanic": "หัตถ์เทพช่าง", "parasol": "ฉัตรสวรรค์"}
 const ENGLISH := {"warrior": "Solar Sovereign", "archer": "Heaven's Gale", "lancer": "Celestial Thunder", "mage": "Celestial Cosmos", "priest": "Divine Dawn",
-	"summoner": "Celestial Moon", "defender": "Heaven's Bastion", "assassin": "Celestial Night", "darklord": "Eclipse King", "bard": "Song of Heaven", "muaythai": "Heavenly Boxer", "gunslinger": "Heavenly Gunslinger", "lunar": "Moon Bearer", "mechanic": "Divine Artificer"}
+	"summoner": "Celestial Moon", "defender": "Heaven's Bastion", "assassin": "Celestial Night", "darklord": "Eclipse King", "bard": "Song of Heaven", "muaythai": "Heavenly Boxer", "gunslinger": "Heavenly Gunslinger", "lunar": "Moon Bearer", "mechanic": "Divine Artificer", "parasol": "Heavenly Parasol"}
 const PIECE_PREFIX := {"armor": "เกราะ", "helm": "มงกุฎ", "boots": "รองเท้า", "ring": "แหวน", "amulet": "สร้อย", "wings": "ปีก"}
 
 ## Worn pieces of the hero's own class: cumulative shares, the ★500 row of the one table

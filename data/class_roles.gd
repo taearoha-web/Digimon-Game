@@ -15,6 +15,7 @@ extends RefCounted
 ##   crit_bonus(attacker)         added crit chance (Archer)
 ##   pierce(attacker)             share of the target's DEF ignored (Lancer)
 ##   taken(victim)                damage taken multiplier (Defender)
+##   dodge_bonus(victim)          added dodge chance (Parasol), under HeroStats.MAX_DODGE
 ##   after_hit(attacker, target, dealt)  Mage mark, Dark Lord lifesteal
 ##   cd_rate(unit)                cooldown speed (Bard)
 ##   regen(unit, delta)           HP (Priest) and MP (Summoner) over time
@@ -49,6 +50,8 @@ const TRAITS := {
 		"text": "ทั้งปาร์ตี้ฟื้น HP 1%/วิ ขณะ HP ต่ำกว่า 50%"},
 	&"mechanic": {"name": "เกราะเฟืองกล", "value": 0.08, "below": 0.5,
 		"text": "ทั้งปาร์ตี้รับดาเมจ -8% ขณะ HP ต่ำกว่า 50%"},
+	&"parasol": {"name": "ใต้ร่มเงา", "value": 0.06,
+		"text": "ทั้งปาร์ตี้หลบหลีก +6%"},
 }
 
 ## The Mage's mark on a target: meta {party key: until (ms)}.
@@ -340,6 +343,11 @@ static func raven_bonus(attacker: Variant, target: Variant) -> float:
 ## Crit chance the party adds (ตาเหยี่ยว).
 static func crit_bonus(attacker: Variant) -> float:
 	return value(&"archer") if has(attacker, &"archer") else 0.0
+
+
+## Dodge the party adds (ใต้ร่มเงา, the Parasol's).
+static func dodge_bonus(victim: Variant) -> float:
+	return value(&"parasol") if has(victim, &"parasol") else 0.0
 
 
 ## Share of the target's DEF the attacker's hits ignore (ทะลวงเกราะ).

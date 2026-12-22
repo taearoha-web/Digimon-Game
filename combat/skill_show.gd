@@ -5,7 +5,7 @@ extends RefCounted
 
 const FAMILY_COLORS := {
 	"vagabond": Color("f3cc8d"), "warrior": Color("ffac8f"),
-	"archer": Color("98e6c4"), "mage": Color("c4adff"), "priest": Color("ffe8a8"), "summoner": Color("b4f08c"), "lancer": Color("9ad8ff"), "defender": Color("a8c8f0"), "assassin": Color("c4a8ff"), "darklord": Color("f0cc80"), "bard": Color("ffc2e0"), "muaythai": Color("ffc08a"), "gunslinger": Color("a8f4f0"), "lunar": Color("c8d8ff"), "mechanic": Color("ffd08a"),
+	"archer": Color("98e6c4"), "mage": Color("c4adff"), "priest": Color("ffe8a8"), "summoner": Color("b4f08c"), "lancer": Color("9ad8ff"), "defender": Color("a8c8f0"), "assassin": Color("c4a8ff"), "darklord": Color("f0cc80"), "bard": Color("ffc2e0"), "muaythai": Color("ffc08a"), "gunslinger": Color("a8f4f0"), "lunar": Color("c8d8ff"), "mechanic": Color("ffd08a"), "parasol": Color("ffb0c4"),
 }
 const ELEMENT_COLORS := {
 	"fire": Color("ffab79"), "ice": Color("a8e5ff"), "holy": Color("ffe7ac"),

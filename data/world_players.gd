@@ -373,6 +373,9 @@ const LUNAR_UNIX := 1796691900
 
 const MECHANIC_UNIX := 1796963700
 
+## 23 Dec 2026, 00:00 Thai time.
+const PARASOL_UNIX := 1797958800
+
 
 static func class_open(id: StringName, now := -1.0) -> bool:
 	var at := Time.get_unix_time_from_system() if now < 0.0 else now
@@ -380,6 +383,8 @@ static func class_open(id: StringName, now := -1.0) -> bool:
 		return at >= float(LUNAR_UNIX)
 	if id == &"mechanic":
 		return at >= float(MECHANIC_UNIX)
+	if id == &"parasol":
+		return at >= float(PARASOL_UNIX)
 	return true
 
 
@@ -393,8 +398,10 @@ static func _newcomer(n: int, rng: RandomNumberGenerator, at: float) -> Dictiona
 		bag.erase(&"lunar")
 	if at < float(MECHANIC_UNIX):
 		bag.erase(&"mechanic")
+	if at < float(PARASOL_UNIX):
+		bag.erase(&"parasol")
 	var shuffle := RandomNumberGenerator.new()
-	var round_key := "newcomer_bag|%d" if bag.size() == 11 else ("newcomer_bag12|%d" if bag.size() == 12 else ("newcomer_bag13|%d" if bag.size() == 13 else "newcomer_bag14|%d"))
+	var round_key := "newcomer_bag|%d" if bag.size() == 11 else ("newcomer_bag12|%d" if bag.size() == 12 else ("newcomer_bag13|%d" if bag.size() == 13 else ("newcomer_bag14|%d" if bag.size() == 14 else "newcomer_bag15|%d")))
 	shuffle.seed = hash(round_key % (n / bag.size()))
 	for k in range(bag.size() - 1, 0, -1):
 		var j := shuffle.randi_range(0, k)
@@ -1979,7 +1986,8 @@ const TRIAL_UPTIME := 0.6
 
 const TRIAL_CLASS_DPS := {&"warrior": 0.71, &"archer": 0.95, &"mage": 0.57, &"priest": 0.23, &"summoner": 0.6,
 	&"lancer": 0.56, &"defender": 0.34, &"assassin": 1.22, &"darklord": 1.38, &"bard": 1.75, &"muaythai": 1.25, &"gunslinger": 1.15, &"lunar": 0.9,
-	&"mechanic": 0.6}
+	&"mechanic": 0.6,
+	&"parasol": 0.9}
 ## The margin (seconds it can fight / seconds it needs) turned into a chance: 50% at
 ## TRIAL_EVEN, rising and falling by the log of the margin over TRIAL_SPREAD. 1.0: an even
 ## chance when it lasts just as long as it needs (the same fight as the hero's, no thumb

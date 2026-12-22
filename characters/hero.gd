@@ -1886,7 +1886,7 @@ func take_damage(raw: float, _attacker: Node = null) -> void:
 		return
 	if _attacker != null:
 		last_hit_by = _attacker
-	if randf() < float(stats.dodge):
+	if randf() < minf(float(stats.dodge) + ClassRoles.dodge_bonus(self), HeroStats.MAX_DODGE):
 		BattleVfx.floating_text(field, global_position + Vector3(0, 2.4, 0), "หลบ!", Color("9fe8ff"), 0.9)
 		return
 	## ★500 buffs: dark fire on the hero (more taken), aegis_of_eternity's guardian takes its share (AscendBuffsB).

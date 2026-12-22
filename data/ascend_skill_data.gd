@@ -37,7 +37,7 @@ const ULT_POWER := 1.45
 ## ★500 hero from full HP).
 const ULT_TUNE := {
 	&"mage": 0.85, &"lancer": 1.0, &"archer": 1.3, &"warrior": 1.3, &"summoner": 0.7, &"muaythai": 0.8, &"darklord": 0.7,
-	&"priest": 0.7, &"bard": 0.7, &"defender": 0.75, &"assassin": 0.26, &"gunslinger": 0.7, &"lunar": 0.75, &"mechanic": 0.75,
+	&"priest": 0.7, &"bard": 0.7, &"defender": 0.75, &"assassin": 0.26, &"gunslinger": 0.7, &"lunar": 0.75, &"mechanic": 0.75, &"parasol": 0.75,
 }
 const ULT_MP := 420
 const ULT_CD := 90.0
@@ -54,6 +54,7 @@ const GOD_OF := {
 	&"gunslinger": "heavens_barrel_judgment",
 	&"lunar": "moon_goddess_descent",
 	&"mechanic": "forge_god_hammer",
+	&"parasol": "rain_goddess_parasol",
 }
 ## [ultimate, buff] per class.
 const IDS := {
@@ -71,6 +72,7 @@ const IDS := {
 	&"gunslinger": ["chrono_six_judgment", "eternal_chamber"],
 	&"lunar": ["lunar_eclipse_stasis", "twin_moon_blessing"],
 	&"mechanic": ["iron_titan_judgment", "eternal_engine"],
+	&"parasol": ["myriad_parasol_heaven", "undying_blossom"],
 }
 const NAMES := {
 	&"warrior": ["ดาบเหินฟ้า", "โลหิตราชันเดือด"],
@@ -87,6 +89,7 @@ const NAMES := {
 	&"gunslinger": ["หกนัดหยุดกาล", "ลูกโม่นิรันดร์"],
 	&"lunar": ["จันทราสะกดกาล", "พรจันทร์คู่"],
 	&"mechanic": ["ไททันเหล็กพิพากษา", "เครื่องยนต์นิรันดร์"],
+	&"parasol": ["หมื่นร่มพิทักษ์สวรรค์", "บุปผาไม่โรยรา"],
 }
 const DESCS := {
 	&"warrior": ["สกิลเทวาลัย • ฟันเสยขึ้นฟ้า ศัตรูทุกตัวในระยะ 10 เมตรรอบตัวปลิวลอยกลางอากาศ ทำอะไรไม่ได้ 1.5 วิ แล้วกระโดดตามขึ้นไปฟันกลางอากาศ 4 ดาบ ก่อนดิ่งลงกระแทกทุกตัวจมพื้นพร้อมคลื่นกระแทก (ฟันเสย 20% ฟันกลางอากาศ 4×10% กระแทก 40% ของพลังทั้งหมด) มึน 2 วิ เกราะแตก 30% นาน 10 วิ บอสที่ปลิวไม่ได้โดนครบทุกดาบและมึนสั้นๆ",
@@ -117,6 +120,8 @@ const DESCS := {
 		"สกิลเทวาลัย • จันทร์เพ็ญและจันทร์ดับส่องพร้อมกัน ได้ผลทั้งสองข้างในทุกสกิล ทีมในระยะโจมตี +25% ฟื้นฟู HP 1% ทุก 2 วินาที นาน 1 นาที"],
 	&"mechanic": ["สกิลเทวาลัย • ไททันเหล็กกลไกยักษ์ประกอบตัวขึ้นกลางสนาม ยกค้อนทุบพื้น ศัตรูทุกตัวในระยะ 12 เมตรมึนงง 2.5 วิ แล้วคลื่นเหล็กหลอมแผ่ออกถล่มทั้งวง เกราะแตก 25% นาน 8 วิ ติดไฟ 6 วิ",
 		"สกิลเทวาลัย • เครื่องยนต์นิรันดร์ในเกราะไม่มีวันดับ พลังป้องกัน +60% ลดความเสียหาย 20% โล่ดูดซับ 15% ของ HP ซ่อมตัวเองฟื้นฟู HP 1.5% ทุกวินาที พลังโจมตี +35% นาน 1 นาที (ตัวเองและเพื่อนในปาร์ตี้)"],
+	&"parasol": ["สกิลเทวาลัย • ร่มเวทย์หมื่นคันบานเต็มฟ้า หมุนส่องลำแสงสายรุ้งลงมาพร้อมกันถล่มทั้งวงระยะ 12 เมตร ศัตรูมึนงง 2.5 วิ เกราะแตก 25% นาน 8 วิ อ่อนแรง 20% นาน 8 วิ",
+		"สกิลเทวาลัย • ดอกไม้เวทบานรอบตัวไม่มีวันโรย พลังโจมตี +50% คริติคอล +10% หลบหลีก +10% ฟื้นฟู HP 0.5% ทุกวินาที นาน 1 นาที (เฉพาะตัว)"],
 }
 ## Each ultimate's own effects (on top of its god skill's shape).
 const ULT_FX := {
@@ -134,6 +139,7 @@ const ULT_FX := {
 	&"gunslinger": {"own_fx": true, "stun": 2.0, "shred": [0.25, 8.0], "rune": 0.02},
 	&"lunar": {"own_fx": true, "stun": 2.5, "shred": [0.25, 8.0], "moon_heal": 0.1, "moon_edge": 0.25},
 	&"mechanic": {"own_fx": true, "stun": 2.5, "shred": [0.25, 8.0], "burn": [0.4, 6.0]},
+	&"parasol": {"own_fx": true, "stun": 2.5, "shred": [0.25, 8.0], "weaken": [0.2, 8.0]},
 }
 ## Ultimates that land as ONE blow at the end instead of their god skill's four waves and
 ## finale (GOD_BEATS): the whole multiplier (the waves' and the finale's shares together,
@@ -187,13 +193,14 @@ const BUFFS := {
 	&"gunslinger": {"rune_eternal": 1.0, "twin_shot": 0.1, "atk": 0.0, "speed": 0.15, "self_only": true, "grow": {"rune_eternal": 0.0, "twin_shot": 0.0}},
 	&"lunar": {"moon_both": 1.0, "atk": 0.25, "regen": 0.005, "party": ["atk", "regen"], "grow": {"moon_both": 0.0, "regen": 0.0}},
 	&"mechanic": {"def": 0.6, "guard": 0.2, "shield": 0.15, "regen": 0.015, "atk": 0.35, "grow": {"regen": 0.0}},
+	&"parasol": {"atk": 0.5, "crit": 0.1, "dodge": 0.1, "regen": 0.005, "self_only": true, "grow": {"regen": 0.0}},
 }
 ## The buff's wind-up gesture and clip, per class (the star buffs' own).
 const BUFF_LOOK := {
 	&"warrior": ["ward", "Cheer"], &"archer": ["weave", "Dodge_Backward"], &"lancer": ["ward", "Cheer"],
 	&"mage": ["channel", "Spellcast_Raise"], &"priest": ["prayer", "Spellcasting"], &"summoner": ["invoke", "Cheer"],
 	&"defender": ["ward", "Cheer"], &"assassin": ["weave", "Dodge_Backward"], &"darklord": ["invoke", "Cheer"],
-	&"bard": ["serenade", "Cheer"], &"muaythai": ["resolve", "Cheer"], &"gunslinger": ["weave", "Cheer"], &"lunar": ["prayer", "Spellcast_Raise"], &"mechanic": ["ward", "Cheer"],
+	&"bard": ["serenade", "Cheer"], &"muaythai": ["resolve", "Cheer"], &"gunslinger": ["weave", "Cheer"], &"lunar": ["prayer", "Spellcast_Raise"], &"mechanic": ["ward", "Cheer"], &"parasol": ["weave", "Cheer"],
 }
 ## The Ascension's palette per class: [primary, bright core, deep shade] (StarSkillArt.look).
 ## Every ultimate wears white-gold heavens over its class hue; every buff its class hue.
@@ -212,6 +219,7 @@ const COLORS := {
 	"chrono_six_judgment": ["5ae8f0", "fff4c8", "0a1e3a"], "eternal_chamber": ["3ae0d8", "f0fffe", "08303a"],
 	"lunar_eclipse_stasis": ["9a7aff", "f4f0ff", "140c3a"], "twin_moon_blessing": ["dbe8ff", "fffdf4", "3a3a7a"],
 	"iron_titan_judgment": ["ffb84a", "fff4d8", "3a1a08"], "eternal_engine": ["e0a050", "fff0c8", "3a2410"],
+	"myriad_parasol_heaven": ["ff6a8a", "fff6ea", "3a1040"], "undying_blossom": ["ff9ab8", "fff4f8", "5a1a3a"],
 }
 
 static var _pools := {}

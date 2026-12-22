@@ -146,7 +146,8 @@ static func ensure() -> void:
 			["มือปืน", "gunslinger"], ["นักปืน", "gunslinger"], ["กันสลิงเกอร์", "gunslinger"], ["กันเนอร์", "gunslinger"], ["ปืนคู่", "gunslinger"],
 			["เทพจันทร์", "lunar"], ["เทพจันทรา", "lunar"], ["ลูน่า", "lunar"], ["ลูนาร์", "lunar"], ["สายจันทร์", "lunar"],
 			["ช่างกล", "mechanic"], ["สายช่าง", "mechanic"], ["อาชีพช่าง", "mechanic"], ["เล่นช่าง", "mechanic"], ["เมคานิค", "mechanic"], ["แมคคานิค", "mechanic"],
-			["สายค้อน", "mechanic"], ["ค้อนกลไก", "mechanic"]]:
+			["สายค้อน", "mechanic"], ["ค้อนกลไก", "mechanic"],
+			["นักร่ม", "parasol"], ["สายร่ม", "parasol"], ["อาชีพร่ม", "parasol"], ["เล่นร่ม", "parasol"], ["จอมเวทร่ม", "parasol"], ["ร่มเวทย์", "parasol"], ["ร่มเวท", "parasol"]]:
 		_add(String(alias[0]), "class", String(alias[1]), String(ClassData.get_class_data(StringName(alias[1])).get("name", "")))
 	_keys.sort_custom(func(a, b): return String(a.key).length() > String(b.key).length())
 	for k in _keys.size():

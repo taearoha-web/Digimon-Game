@@ -33,10 +33,10 @@ const DROP_SLOTS: Array[String] = ["ring", "amulet"]
 
 const THEMES := {"warrior": "ราชันเพลิงโลกันตร์", "muaythai": "พยัคฆ์เพลิงกัลป์", "priest": "พรหมรังสี", "gunslinger": "อสนีบาตพิฆาต",
 	"archer": "ครุฑมรกต", "summoner": "นาคราชสมุทร", "lunar": "จันทรเทวี", "lancer": "วชิรอินทรา", "mage": "มหาเวทอนันต์",
-	"assassin": "มัจจุราชเงา", "bard": "คนธรรพ์ทิพย์", "defender": "จตุโลกบาล", "darklord": "พญายมราช", "mechanic": "วิษณุกรรม"}
+	"assassin": "มัจจุราชเงา", "bard": "คนธรรพ์ทิพย์", "defender": "จตุโลกบาล", "darklord": "พญายมราช", "mechanic": "วิษณุกรรม", "parasol": "มณีเมขลา"}
 const ENGLISH := {"warrior": "Infernal Sovereign", "muaythai": "Kalpa-Flame Tiger", "priest": "Brahma's Radiance", "gunslinger": "Slaying Thunderbolt",
 	"archer": "Emerald Garuda", "summoner": "Ocean Naga King", "lunar": "Moon Goddess", "lancer": "Indra's Vajra", "mage": "Infinite Arcana",
-	"assassin": "Shadow Reaper", "bard": "Celestial Gandharva", "defender": "Guardian of the Four Quarters", "darklord": "Lord Yama", "mechanic": "Vishvakarman"}
+	"assassin": "Shadow Reaper", "bard": "Celestial Gandharva", "defender": "Guardian of the Four Quarters", "darklord": "Lord Yama", "mechanic": "Vishvakarman", "parasol": "Manimekhala"}
 
 const CLASS_COLOR := {
 	"warrior": Color("ff1f3d"),
@@ -53,9 +53,10 @@ const CLASS_COLOR := {
 	"defender": Color("eef3fb"),
 	"darklord": Color("1a1420"),
 	"mechanic": Color("8a5528"),
+	"parasol": Color("5affc8"),
 }
 
-const CLASS_GLOW := {"darklord": Color("b0122a"), "defender": Color("9fd0ff"), "mechanic": Color("ffb43c")}
+const CLASS_GLOW := {"darklord": Color("b0122a"), "defender": Color("9fd0ff"), "mechanic": Color("ffb43c"), "parasol": Color("b0ffe8")}
 
 
 static func _class(cls: Variant) -> String:
