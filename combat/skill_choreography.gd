@@ -167,6 +167,14 @@ const GROUPS := {
 	"forge/whirl": "gear_bomb cluster_bomb furnace_blast",
 	"forge/resolve": "overdrive redline_engine god_engine",
 	"forge/ground_slam": "grand_hammer world_forge",
+	# The umbrella caster: the tip flicked or levelled, the umbrella raised, twirled, danced.
+	"petal/bolt": "petal_bolt rainbow_bolt celestial_petal flying_parasol twin_parasols",
+	"petal/raise": "umbrella_shade silken_canopy heavenly_canopy nine_parasols petal_rain star_petal_rain grand_parasol",
+	"petal/whirl": "petal_whirl blossom_tempest",
+	"petal/storm_spin": "hundred_blossom_vortex",
+	"petal/resolve": "rain_dance rainbow_waltz sky_dancer",
+	"petal/weave": "prism_ray aurora_ray",
+	"petal/channel": "blossom_heaven",
 }
 
 ## Elite gestures add distinct weight transfer and controlled follow-through.

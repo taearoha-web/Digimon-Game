@@ -46,6 +46,19 @@ const FAMILIES := {
 	&"mech_cannon": ["steam_cannon", "pressure_cannon", "siege_cannon"],
 	&"mech_zap": ["thunder_hammer", "magnet_spark", "magnetic_storm", "sky_turret"],
 	&"mech_engine": ["overdrive", "redline_engine", "god_engine", "eternal_engine"],
+	# The umbrella caster (tools/generate_skill_sfx.py parasol_*): a plucked khim note and a
+	# flutter for the petal bolts, a glass glissando for the rainbow, a flick of paper and a
+	# chime as an umbrella opens, its whirr for the whirls and the flying ones, rain on oiled
+	# paper, a ranat waltz for the dances, a held chord of light for the beams, and the great
+	# umbrella's thump and bell.
+	&"parasol_petal": ["petal_bolt", "celestial_petal", "thousand_petal_lance"],
+	&"parasol_rainbow": ["rainbow_bolt"],
+	&"parasol_open": ["umbrella_shade", "silken_canopy", "heavenly_canopy", "jade_canopy"],
+	&"parasol_spin": ["petal_whirl", "blossom_tempest", "hundred_blossom_vortex", "flying_parasol", "twin_parasols", "nine_parasols", "petal_blizzard"],
+	&"parasol_rain": ["petal_rain", "star_petal_rain", "rain_dance"],
+	&"parasol_dance": ["rainbow_waltz", "sky_dancer", "undying_blossom"],
+	&"parasol_beam": ["prism_ray", "aurora_ray"],
+	&"parasol_drop": ["grand_parasol", "blossom_heaven", "sky_of_umbrellas", "rain_goddess_parasol", "myriad_parasol_heaven", "chatur_mekhala"],
 }
 ## The gunslinger's basic shot: the right pistol a touch lower than the left (base pitch),
 ## each with the usual random variation, so a stream of shots never sounds machine-made.
@@ -71,6 +84,17 @@ static func moon_throw(thrower: Node3D, own: bool) -> void:
 		AudioManager.play_sfx(_or(&"moon_throw", &"hit_special"), MOON_THROW_DB)
 	elif is_instance_valid(thrower):
 		AudioManager.play_sfx_at(thrower.global_position, _or(&"moon_throw", &"hit_special"), MOON_THROW_DB)
+
+const PETAL_FLICK_DB := -10.0
+
+
+## The umbrella caster's basic bolt (its pitch wanders over three notes of the scale).
+static func petal_flick(caster: Node3D, own: bool) -> void:
+	var pitch: float = [1.0, 1.122, 1.335].pick_random()
+	if own:
+		AudioManager.play_sfx(_or(&"parasol_petal", &"hit_special"), PETAL_FLICK_DB, 0.02, pitch)
+	elif is_instance_valid(caster):
+		AudioManager.play_sfx_at(caster.global_position, _or(&"parasol_petal", &"hit_special"), PETAL_FLICK_DB, pitch)
 
 static var _family_of: Dictionary = {}
 

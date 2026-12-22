@@ -64,6 +64,10 @@ const MESH_SHADERS: Array[String] = [
 	"res://shaders/ramakien_light.gdshader",
 	"res://shaders/ramakien_veil.gdshader",
 	"res://shaders/boost_icon.gdshader",
+	# The umbrella caster (combat/parasol_art): painted umbrellas, petals, silk and rainbows.
+	"res://shaders/parasol_paper.gdshader",
+	"res://shaders/parasol_petal.gdshader",
+	"res://shaders/parasol_silk.gdshader",
 ]
 ## Shaders only one zone draws: warmed when that zone loads, not on every zone (each costs
 ## the first load in the village time on a phone: the heaven realm's five added about a
@@ -97,6 +101,9 @@ const INSTANCED_SHADERS: Array[String] = [
 	"res://shaders/god_solid.gdshader",
 	"res://shaders/god_glow.gdshader",
 	"res://shaders/god_veil.gdshader",
+	"res://shaders/parasol_paper.gdshader",
+	"res://shaders/parasol_petal.gdshader",
+	"res://shaders/parasol_silk.gdshader",
 ]
 ## Seconds the samples stay drawn.
 const HOLD := 0.4

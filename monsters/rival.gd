@@ -1133,6 +1133,9 @@ func _shoot_at(victim: Node3D, mult: float, color: Color, vfx: StringName, fx :=
 	elif StringName(member["class"]) == LunarPhase.CLASS:
 		flight = LunarSkillArt.basic_throw(field, self, global_position, _yaw, to, LunarPhase.shown(self))
 		SkillSound.moon_throw(self, false)
+	elif StringName(member["class"]) == &"parasol":
+		flight = ParasolSkillArt.basic_bolt(field, self, global_position, _yaw, to)
+		SkillSound.petal_flick(self, false)
 	else:
 		VfxKit.projectile(field, color, from, to, flight, 0.35, VfxKit.variant_for(vfx))
 	var victim_ref: WeakRef = weakref(victim)
