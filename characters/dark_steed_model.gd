@@ -116,44 +116,21 @@ const LEG_HIND := [
 ]
 
 static var _meshes: Dictionary = {}
-static var _lit: StandardMaterial3D
-static var _glow: StandardMaterial3D
 
 
-## The lit paint: toon light, the colours in the vertices, a strong rim (the sheen of a
-## black coat and of polished plate), both faces drawn (the armour's shells are open).
 static func lit() -> StandardMaterial3D:
-	if _lit == null:
-		_lit = StandardMaterial3D.new()
-		_lit.vertex_color_use_as_albedo = true
-		_lit.vertex_color_is_srgb = true
-		_lit.diffuse_mode = BaseMaterial3D.DIFFUSE_TOON
-		_lit.specular_mode = BaseMaterial3D.SPECULAR_DISABLED
-		_lit.roughness = 1.0
-		_lit.rim_enabled = true
-		_lit.rim = 0.3
-		_lit.rim_tint = 0.3
-		_lit.cull_mode = BaseMaterial3D.CULL_DISABLED
-	return _lit
+	return MountSculpt.lit()
 
 
-## The glowing paint: unshaded, the colours in the vertices (bright in daylight and in
-## ยมโลก's dark alike).
 static func glow() -> StandardMaterial3D:
-	if _glow == null:
-		_glow = StandardMaterial3D.new()
-		_glow.vertex_color_use_as_albedo = true
-		_glow.vertex_color_is_srgb = true
-		_glow.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-		_glow.cull_mode = BaseMaterial3D.CULL_DISABLED
-	return _glow
+	return MountSculpt.glow()
 
 
 ## "body" / "body_glow" / "head" / "head_glow" / "leg_front" / "leg_hind" / "tail" /
 ## "mane0".."mane2" / "hoof_fire" / "eye_fire".
 static func mesh(kind: String) -> ArrayMesh:
 	if not _meshes.has(kind):
-		var s := Sculpt.new()
+		var s := MountSculpt.new()
 		match kind:
 			"body": _body(s)
 			"body_glow": _body_glow(s)
@@ -170,140 +147,11 @@ static func mesh(kind: String) -> ArrayMesh:
 
 
 # ---------------------------------------------------------------------------
-# The sculpting tool
-# ---------------------------------------------------------------------------
-class Sculpt:
-	var verts := PackedVector3Array()
-	var norms := PackedVector3Array()
-	var cols := PackedColorArray()
-	var idx := PackedInt32Array()
-
-	## A skin over `rings` ({c: centre, u, w: half axes, w2: the half axis below (optional),
-	## col | top/mid/low: colours by height on the ring}), `sides` round, from angle a0 to
-	## a1 (a full turn closes it). Smooth normals, measured on the skin itself.
-	func loft(rings: Array, sides: int, a0 := 0.0, a1 := TAU) -> void:
-		var closed := absf((a1 - a0) - TAU) < 0.001
-		var n := sides + 1
-		var base := verts.size()
-		var count := rings.size()
-		for i in count:
-			var r: Dictionary = rings[i]
-			var c: Vector3 = r.c
-			var u: Vector3 = r.u
-			var w: Vector3 = r.w
-			var w2: Vector3 = r.get("w2", w)
-			for j in n:
-				var a := lerpf(a0, a1, float(j) / float(sides))
-				var s := sin(a)
-				verts.append(c + u * cos(a) + (w if s >= 0.0 else w2) * s)
-				cols.append(_tone(r, s))
-				norms.append(Vector3.UP)
-		for i in count:
-			var c: Vector3 = rings[i].c
-			var axis: Vector3 = (rings[mini(i + 1, count - 1)].c as Vector3) - (rings[maxi(i - 1, 0)].c as Vector3)
-			for j in n:
-				var jn := (j + 1) % sides if closed else mini(j + 1, sides)
-				var jp := (j - 1 + sides) % sides if closed else maxi(j - 1, 0)
-				var p := verts[base + i * n + j]
-				var ta := verts[base + i * n + jn] - verts[base + i * n + jp]
-				var ts := verts[base + mini(i + 1, count - 1) * n + j] - verts[base + maxi(i - 1, 0) * n + j]
-				var nn := ts.cross(ta)
-				var out := p - c
-				if nn.length_squared() < 1e-12 or out.length_squared() < 1e-7:
-					# A closed end: along the axis, away from the rest.
-					nn = axis.normalized() * (1.0 if i == count - 1 else -1.0)
-					if nn.length_squared() < 0.5:
-						nn = Vector3.UP
-				else:
-					nn = nn.normalized()
-					if nn.dot(out) < 0.0:
-						nn = -nn
-				norms[base + i * n + j] = nn
-		for i in count - 1:
-			for j in sides:
-				var a := base + i * n + j
-				idx.append(a)
-				idx.append(a + n)
-				idx.append(a + 1)
-				idx.append(a + 1)
-				idx.append(a + n)
-				idx.append(a + n + 1)
-
-	static func _tone(r: Dictionary, s: float) -> Color:
-		if r.has("col"):
-			return r.col
-		var mid: Color = r.mid
-		if s >= 0.0:
-			return mid.lerp(r.top, pow(s, 1.6))
-		return mid.lerp(r.low, pow(-s, 1.3))
-
-	## A tube along `path`: radii[i] is Vector2(in the plane across `ref`, along `ref`),
-	## tones[i] its colour. `ref` is the direction the path never runs along. With
-	## `shade`, each ring runs from a darker edge to a lighter one across the first axis
-	## (a ribbon with depth: the flame locks).
-	func tube(path: Array, radii: Array, tones: Array, sides := 6, ref := Vector3.RIGHT, shade := 0.0) -> void:
-		var rings := []
-		for i in path.size():
-			var t: Vector3 = ((path[mini(i + 1, path.size() - 1)] as Vector3) - (path[maxi(i - 1, 0)] as Vector3)).normalized()
-			var u := t.cross(ref)
-			if u.length_squared() < 0.0001:
-				u = t.cross(Vector3.UP)
-			u = u.normalized()
-			var w := u.cross(t).normalized()
-			var r: Vector2 = radii[mini(i, radii.size() - 1)]
-			var tone: Color = tones[mini(i, tones.size() - 1)]
-			if shade > 0.0:
-				rings.append({"c": path[i], "u": w * maxf(r.y, 0.0006), "w": u * maxf(r.x, 0.0006),
-					"top": tone.darkened(shade), "mid": tone, "low": tone.lightened(shade * 0.7)})
-			else:
-				rings.append({"c": path[i], "u": u * maxf(r.x, 0.0006), "w": w * maxf(r.y, 0.0006), "col": tone})
-		loft(rings, sides)
-
-	## An ellipsoid: half axes ax, ay, az, `top` at +ay to `low` at -ay.
-	func blob(c: Vector3, ax: Vector3, ay: Vector3, az: Vector3, top: Color, low: Color, sides := 8, bands := 5) -> void:
-		var rings := []
-		for i in bands + 1:
-			var phi := PI * float(i) / float(bands)
-			var rr := maxf(sin(phi), 0.03)
-			rings.append({"c": c + ay * cos(phi), "u": ax * rr, "w": az * rr, "col": top.lerp(low, float(i) / float(bands))})
-		loft(rings, sides)
-
-	func commit() -> ArrayMesh:
-		var arrays := []
-		arrays.resize(Mesh.ARRAY_MAX)
-		arrays[Mesh.ARRAY_VERTEX] = verts
-		arrays[Mesh.ARRAY_NORMAL] = norms
-		arrays[Mesh.ARRAY_COLOR] = cols
-		arrays[Mesh.ARRAY_INDEX] = idx
-		var out := ArrayMesh.new()
-		out.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays)
-		return out
-
-
-# ---------------------------------------------------------------------------
 # Profiles
 # ---------------------------------------------------------------------------
 
-## A profile's row at `t` (its first column), smooth through its keys.
 static func sample(keys: Array, t: float) -> Array:
-	var last := keys.size() - 1
-	var up := float(keys[last][0]) > float(keys[0][0])
-	var i := 0
-	while i < last - 1 and (float(keys[i + 1][0]) < t if up else float(keys[i + 1][0]) > t):
-		i += 1
-	var a: Array = keys[i]
-	var b: Array = keys[i + 1]
-	var pre: Array = keys[maxi(i - 1, 0)]
-	var post: Array = keys[mini(i + 2, last)]
-	var span := float(b[0]) - float(a[0])
-	var k := clampf((t - float(a[0])) / span, 0.0, 1.0) if absf(span) > 0.00001 else 0.0
-	var out := [t]
-	for n in range(1, a.size()):
-		var lo := minf(float(a[n]), float(b[n]))
-		var hi := maxf(float(a[n]), float(b[n]))
-		# Never past the two keys it lies between (no bulge beside a sharp step).
-		out.append(clampf(cubic_interpolate(float(a[n]), float(b[n]), float(pre[n]), float(post[n]), k), lo - (hi - lo) * 0.08, hi + (hi - lo) * 0.08))
-	return out
+	return MountSculpt.sample(keys, t)
 
 
 static func neck_at(t: float) -> Vector3:
@@ -395,7 +243,7 @@ static func neck_pt(t: float, a: float, side: float, k := 1.04) -> Vector3:
 # ---------------------------------------------------------------------------
 # Body (the barrel, the neck, the armour and the saddle)
 # ---------------------------------------------------------------------------
-static func _body(s: Sculpt) -> void:
+static func _body(s: MountSculpt) -> void:
 	# The barrel.
 	var rings := []
 	for i in 45:
@@ -430,7 +278,7 @@ static func _body(s: Sculpt) -> void:
 
 
 ## The breastplate: black plate over the chest, a gold rim behind it and a gold boss.
-static func _peytral(s: Sculpt) -> void:
+static func _peytral(s: MountSculpt) -> void:
 	var back := FRONT - 0.36
 	var rings := []
 	for step: Array in [[0.0, 1.0], [0.005, 1.07], [0.045, 1.07], [0.05, 1.045]]:
@@ -455,7 +303,7 @@ static func _peytral(s: Sculpt) -> void:
 
 
 ## The croup plate: black plate over the haunches, gold-edged, a row of gold studs.
-static func _crupper(s: Sculpt) -> void:
+static func _crupper(s: MountSculpt) -> void:
 	var z0 := -0.94
 	var z1 := -0.5
 	var rings := []
@@ -480,7 +328,7 @@ static func _crupper(s: Sculpt) -> void:
 
 ## The saddle: a wine cloth with a gold border and tassels, a dark leather seat with a
 ## gold-knobbed pommel and a raised cantle, a girth and two stirrups.
-static func _saddle(s: Sculpt) -> void:
+static func _saddle(s: MountSculpt) -> void:
 	var z0 := -0.46
 	var z1 := 0.3
 	var rings := []
@@ -542,7 +390,7 @@ static func _saddle(s: Sculpt) -> void:
 
 ## A line laid on a flank through (z, y) points: thick where it starts, a fine point
 ## where it ends, glowing gold to a pale tip.
-static func _flank_line(s: Sculpt, pts: Array, side: float, thick: float) -> void:
+static func _flank_line(s: MountSculpt, pts: Array, side: float, thick: float) -> void:
 	var path := []
 	var radii := []
 	var tones := []
@@ -579,7 +427,7 @@ static func _tongue(at: Vector2, to: float, length: float, curl: float, n := 9) 
 	return out
 
 
-static func _body_glow(s: Sculpt) -> void:
+static func _body_glow(s: MountSculpt) -> void:
 	for side: float in [-1.0, 1.0]:
 		# The shoulder: a kanok curl, flames streaming back off it under the saddle cloth.
 		var shoulder := Vector2(0.47, 1.42)
@@ -655,7 +503,7 @@ static func eye_fire_dir(side: float) -> Vector3:
 	return Vector3(side * 0.5, 0.5, -0.72).normalized()
 
 
-static func _head(s: Sculpt) -> void:
+static func _head(s: MountSculpt) -> void:
 	var rings := []
 	for i in 30:
 		var along := lerpf(-0.13, 0.8, float(i) / 29.0)
@@ -743,7 +591,7 @@ const HORN_GIRTH := 0.056
 const HORN_TURNS := 2.0
 
 
-static func _horn(s: Sculpt) -> void:
+static func _horn(s: MountSculpt) -> void:
 	var dir := horn_dir()
 	var root := horn_root()
 	var e1 := dir.cross(X).normalized()
@@ -769,7 +617,7 @@ static func _horn(s: Sculpt) -> void:
 		s.tube([root + dir * 0.05 + out * 0.064, root + dir * 0.13 + out * 0.09], [Vector2(0.017, 0.017), Vector2(0.002, 0.002)], [GOLD, GOLD_HI], 5, out.cross(dir))
 
 
-static func _head_glow(s: Sculpt) -> void:
+static func _head_glow(s: MountSculpt) -> void:
 	for side: float in [-1.0, 1.0]:
 		# The eye: burning red, a white-hot pupil.
 		var eye := eye_at(side) + X * side * 0.016 + HEAD_FACE * 0.008
@@ -825,7 +673,7 @@ static func _head_glow(s: Sculpt) -> void:
 
 ## The fire an eye burns with: three tongues along +Y (MountVisual turns it along
 ## eye_fire_dir and flickers it), curling to -Z, red to a gold tip.
-static func _eye_fire(s: Sculpt) -> void:
+static func _eye_fire(s: MountSculpt) -> void:
 	for n in 3:
 		var k := float(n) - 1.0
 		var tall := 0.4 - absf(k) * 0.15
@@ -843,7 +691,7 @@ static func _eye_fire(s: Sculpt) -> void:
 # ---------------------------------------------------------------------------
 # Legs
 # ---------------------------------------------------------------------------
-static func _leg(s: Sculpt, keys: Array, hind: bool) -> void:
+static func _leg(s: MountSculpt, keys: Array, hind: bool) -> void:
 	var top := float(keys[0][0])
 	var bottom := float(keys[keys.size() - 1][0])
 	var rings := []
@@ -892,7 +740,7 @@ static func _leg(s: Sculpt, keys: Array, hind: bool) -> void:
 
 
 ## The fire a hoof trails: three tongues rising behind it (MountVisual flickers it).
-static func _hoof_fire(s: Sculpt) -> void:
+static func _hoof_fire(s: MountSculpt) -> void:
 	for n in 3:
 		var side := float(n) - 1.0
 		var path := []
@@ -914,7 +762,7 @@ static func _hoof_fire(s: Sculpt) -> void:
 ## A flame lock: from `root` along `dir`, bending by `fall` (per length squared) and
 ## waving sideways, `length` long, `size` its (height, thickness); its colours run the
 ## gold fire's from `heat` at the root to pale gold at the tip.
-static func _lock(s: Sculpt, root: Vector3, dir: Vector3, fall: Vector3, length: float, size: Vector2, sway: float, phase: float, heat := 0.0) -> void:
+static func _lock(s: MountSculpt, root: Vector3, dir: Vector3, fall: Vector3, length: float, size: Vector2, sway: float, phase: float, heat := 0.0) -> void:
 	var path := []
 	var radii := []
 	var tones := []
@@ -935,7 +783,7 @@ static func mane_t(n: int) -> float:
 ## The locks of mane group g (around MANE_AT[g]), in that pivot's space: a long lock
 ## falling down one side of the neck (the sides taking turns), a flame standing off the
 ## crest and streaming back, a short lock down the other side.
-static func _mane(s: Sculpt, g: int) -> void:
+static func _mane(s: MountSculpt, g: int) -> void:
 	var pivot := crest(MANE_AT[g])
 	for n in MANE_LOCKS:
 		var t := mane_t(n)
@@ -956,7 +804,7 @@ static func _mane(s: Sculpt, g: int) -> void:
 
 ## The tail (in the dock's space): flame locks arching out and cascading to the hocks
 ## (thick enough to read from behind, where the game's camera mostly looks from).
-static func _tail(s: Sculpt) -> void:
+static func _tail(s: MountSculpt) -> void:
 	for n in 7:
 		var spread := (float(n) - 3.0) / 3.0
 		var dir := (Vector3(spread * 0.17, 0.42 - absf(spread) * 0.1, -1.0)).normalized()

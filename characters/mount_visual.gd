@@ -25,7 +25,8 @@ var tail: Node3D
 var legs: Array[Node3D] = []
 var _leg_phase: Array[float] = []
 var _leg_swing: Array[float] = []
-## [pivot, side (+1 = +X side), resting raise (rad)]
+## [pivot, side (+1 = +X side), resting raise (rad), beat share (1), beat lag (rad, 0)]:
+## the last two are for a wing's outer half, hung on the inner one, whipping after it.
 var _wings: Array = []
 var _flames: Array[Node3D] = []
 var _flame_scale: Array[Vector3] = []
@@ -34,6 +35,8 @@ var _sway: Array = []
 ## The sky dragon's body material (CelestialDragon "mount"): its clock runs with the gait.
 var _dragon: ShaderMaterial
 var _dragon_clock := 0.0
+## [open eyes, shut eyes]: a blink now and then, up close only (blinks()).
+var _eyes: Array = []
 var _t := 0.0
 var _gait := 0.0
 var _run := 0.0
@@ -85,17 +88,18 @@ func build(p_id: String) -> void:
 	_flames.clear()
 	_flame_scale.clear()
 	_sway.clear()
+	_eyes.clear()
 	_dragon = null
 	body = MeshKit.pivot(self, "Body")
 	tail = null
 	head = null
 	match id:
-		"glow_stag": _build_stag()
-		"griffin": _build_griffin()
-		"fire_drake": _build_drake()
+		"glow_stag": StagModel.build(self)
+		"griffin": GriffinModel.build(self)
+		"fire_drake": DrakeModel.build(self)
 		"sky_dragon": _build_sky_dragon()
 		"dark_steed": _build_dark_steed()
-		_: _build_wolf()
+		_: WolfModel.build(self)
 	var shadow := MeshKit.blob_shadow(self, 0.7)
 	shadow.scale = Vector3(1.6, 2.6, 1.0)
 	if _dragon != null:
@@ -411,10 +415,12 @@ func _process(delta: float) -> void:
 		tail.rotation.y = idle * sin(_t * 2.3) * 0.28 + _run * sin(_gait) * 0.12
 		tail.rotation.x = _run * (0.3 + sin(_gait * 2.0) * 0.12)
 	if not _wings.is_empty():
-		var beat := sin(_t * lerpf(2.4, 11.0, _run))
+		var clock := _t * lerpf(2.4, 11.0, _run)
 		var amp := lerpf(0.12, _wing_amp, _run)
 		for w in _wings:
-			(w[0] as Node3D).rotation.z = float(w[1]) * (float(w[2]) + amp * beat)
+			var share := float(w[3]) if w.size() > 3 else 1.0
+			var lag := float(w[4]) if w.size() > 4 else 0.0
+			(w[0] as Node3D).rotation.z = float(w[1]) * (float(w[2]) + amp * share * sin(clock - lag))
 	if _dragon != null:
 		# The body's wave runs from the neck to the tail (stilled under the saddle): slow
 		# while hovering, quick and snaking at speed.
@@ -426,6 +432,12 @@ func _process(delta: float) -> void:
 		var amt := float(s[2])
 		lock.rotation.z = (idle * sin(_t * 1.5 + ph) * 0.07 + _run * sin(_gait * 2.0 + ph) * 0.08) * amt
 		lock.rotation.x = (idle * sin(_t * 1.1 + ph * 1.7) * 0.04 - _run * (0.2 + sin(_gait * 2.0 + ph) * 0.07)) * amt
+	if not _eyes.is_empty():
+		var beat := fmod(_t, 3.7)
+		var shut := not _far and (beat < 0.13 or (beat > 0.3 and beat < 0.4))
+		if (_eyes[1] as Node3D).visible != shut:
+			(_eyes[0] as Node3D).visible = not shut
+			(_eyes[1] as Node3D).visible = shut
 	for i in _flames.size():
 		var k := 1.0 + 0.16 * sin(_t * FLAME_FLICKER + i * 1.7) + 0.08 * sin(_t * 31.0 + i)
 		_flames[i].scale = Vector3(_flame_scale[i].x * (2.0 - k), _flame_scale[i].y * k, _flame_scale[i].z * (2.0 - k))
@@ -442,6 +454,36 @@ func _leg(pos: Vector3, phase: float, swing := 0.75) -> Node3D:
 	_leg_phase.append(phase)
 	_leg_swing.append(swing)
 	return pivot
+
+
+## A sculpted part for the *_model.gd files: the mesh `key` ("wolf/head"), drawn once by
+## `draw`(MountSculpt) and shared, hung on `parent`. `glow`: the unshaded paint (casts no
+## shadow); `detail`: hidden far away.
+func sculpt(parent: Node3D, key: String, draw: Callable, glow := false, detail := false) -> MeshInstance3D:
+	var mi := MeshInstance3D.new()
+	mi.name = key.get_file().capitalize().replace(" ", "")
+	mi.mesh = MountSculpt.mesh(key, draw)
+	mi.material_override = MountSculpt.glow() if glow else MountSculpt.lit()
+	mi.set_meta("unmerged", true)
+	mi.set_meta("sculpt", true)
+	if detail:
+		mi.set_meta("detail", true)
+	if glow:
+		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	parent.add_child(mi)
+	return mi
+
+
+## The eyes blink: `shut` shows for a moment in place of `open`.
+func blinks(open: Node3D, shut: Node3D) -> void:
+	shut.visible = false
+	_eyes = [open, shut]
+
+
+## `node` flutters around its scale (a flame).
+func flickers(node: Node3D) -> void:
+	_flames.append(node)
+	_flame_scale.append(node.scale)
 
 
 ## Big glossy toon eye: dark oval, two white highlights.
