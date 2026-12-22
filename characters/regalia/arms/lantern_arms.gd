@@ -219,18 +219,18 @@ static func _shrine(b: Dictionary, q: Dictionary, tiers: int, r: float) -> void:
 	for k in 6:
 		var turn := Basis(Vector3.UP, TAU * k / 6.0)
 		Tailor.horn(b, [LAMP + turn * Vector3(0, 0.2, r * 0.76), LAMP + turn * Vector3(0, -0.21, r * 0.76)], [0.017, 0.017], [q.edge, q.metal], false, 5)
-	_roof(b, LAMP + Vector3(0, 0.19, 0), r * 1.32, 0.15, 6, q.deep, q.main, q.metal)
+	_roof(b, LAMP + Vector3(0, 0.19, 0), r * 1.18, 0.15, 6, q.deep, q.main, q.metal)
 	var top := LAMP + Vector3(0, 0.33, 0)
 	if tiers > 1:
 		Tailor.turn(b, top + Vector3(0, 0.0, 0), FACE, [Vector2(r * 0.4, 0.05), Vector2(r * 0.42, -0.04)], [q.metal, q.metal], 8)
-		_roof(b, top + Vector3(0, 0.03, 0), r * 0.82, 0.13, 6, q.deep, q.main, q.metal)
+		_roof(b, top + Vector3(0, 0.03, 0), r * 0.76, 0.13, 6, q.deep, q.main, q.metal)
 		top += Vector3(0, 0.13, 0)
 	Weaver.orb(b, top + Vector3(0, 0.03, 0), 0.034, q.metal, false, 8)
 	for k in 6:
 		if k % 2 == 0 and tiers == 1:
 			continue
 		var turn := Basis(Vector3.UP, TAU * k / 6.0)
-		_bell(b, LAMP + turn * Vector3(0, 0.205, r * 1.3), 0.095, q)
+		_bell(b, LAMP + turn * Vector3(0, 0.205, r * 1.16), 0.095, q)
 	_tassel(b, LAMP + Vector3(0, -0.34, 0), 0.27, q)
 
 
@@ -319,11 +319,11 @@ static func _heaven(b: Dictionary, q: Dictionary) -> void:
 		Tailor.panel(b, LAMP + Basis(Vector3.UP, a) * Vector3(0, -0.28, 0.1), Basis(Vector3.UP, a) * Basis(Vector3.RIGHT, PI - 0.85), 0.27, 0.17, [jade.darkened(0.1), jade.lightened(0.3), q.pale], q.metal, "leaf", -0.02, 0.22, 0.0, 0.0, 0.009, false, 4)
 	Tailor.turn(b, LAMP + Vector3(0, -0.27, 0), FACE, [Vector2(0.22, 0.05), Vector2(0.25, 0.02), Vector2(0.12, -0.06), Vector2(0.0, -0.09)], [q.metal, q.edge, q.metal], 12)
 	for k in 3:
-		_roof(b, LAMP + Vector3(0, 0.2 + 0.125 * k, 0), 0.4 - 0.105 * k, 0.14, 8, q.main if k % 2 == 0 else jade, q.pale if k % 2 == 0 else jade.lightened(0.2), q.metal)
+		_roof(b, LAMP + Vector3(0, 0.2 + 0.125 * k, 0), 0.365 - 0.09 * k, 0.14, 8, q.main if k % 2 == 0 else jade, q.pale if k % 2 == 0 else jade.lightened(0.2), q.metal)
 	Tailor.horn(b, [LAMP + Vector3(0, 0.54, 0), LAMP + Vector3(0, 0.6, 0), LAMP + Vector3(0, 0.74, 0)], [0.02, 0.035, 0.001], [q.metal, q.edge], false, 7)
 	for k in 8:
 		if k % 2 == 0:
-			_bell(b, LAMP + Basis(Vector3.UP, TAU * k / 8.0) * Vector3(0, 0.225, 0.39), 0.1, q)
+			_bell(b, LAMP + Basis(Vector3.UP, TAU * k / 8.0) * Vector3(0, 0.225, 0.355), 0.1, q)
 	Weaver.ring(b, LAMP, FACE, 0.5, 0.024, q.metal, false, 0.0, 360.0, 30)
 	Weaver.ring(b, LAMP, FACE, 0.46, 0.01, Star500Gear.GOLD_LIGHT, true, 0.0, 360.0, 30)
 	for k in 12:

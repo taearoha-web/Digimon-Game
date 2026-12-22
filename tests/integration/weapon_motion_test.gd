@@ -95,6 +95,22 @@ func posed_transform(node: Node3D) -> Transform3D:
 	return skeleton.global_transform * skeleton.get_bone_global_pose(skeleton.find_bone(attachment.bone_name)) * relative
 
 
+## Which way the lamp hangs from the pole, measured on the shapes themselves: the imported
+## lantern has its bulb on its own +X, the drawn ones on -X.
+func lamp_side(asset: Node3D) -> Vector3:
+	var box := AABB()
+	var first := true
+	var meshes: Array = asset.find_children("*", "MeshInstance3D", true, false)
+	if asset is MeshInstance3D:
+		meshes.append(asset)
+	for mi: MeshInstance3D in meshes:
+		var one := asset.global_transform.affine_inverse() * mi.global_transform * mi.get_aabb()
+		box = one if first else box.merge(one)
+		first = false
+	var centre := box.get_center()
+	return (posed_transform(asset).basis * Vector3(centre.x, 0, centre.z)).normalized()
+
+
 func grip(item: Node3D, kind: String) -> Vector3:
 	# Merging removes individual handle nodes. Read the reference grip from the
 	# unchanged source GLB, then use the actual held model's current bone pose.
@@ -281,7 +297,7 @@ func _ready() -> void:
 						min_pole_up = minf(min_pole_up, up)
 						check(up > 0.94, "%s %s frame%d pole upright %.3f" % [tag, clip, frame, up])
 						if family == &"summoner":
-							check(posed_transform(asset).basis.x.normalized().z > 0.9, "%s %s lantern hangs in front" % [tag, clip])
+							check(lamp_side(asset).z > 0.9, "%s %s lantern hangs in front" % [tag, clip])
 					if family == &"warrior":
 						var shield := held(hero, "shield").get_child(0).get_child(0).get_child(0) as Node3D
 						check(posed_transform(shield).basis.z.normalized().x > 0.65, "%s %s shield face outward" % [tag, clip])

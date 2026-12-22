@@ -16,7 +16,7 @@ static func draw(b: Dictionary, p: Dictionary, rank: int, _cls: String) -> void:
 	var g: int = q.g
 	var w := 0.4 + 0.008 * g
 	var h := 0.52 + 0.01 * g
-	var c := Vector3(0, 0.05, 0.02)
+	var c := Vector3(0, 0.05, 0.075)
 	var cover: Color = q.main if g not in [3, 10] else q.pale
 	# Two boards round a block of leaves, the spine a roll with raised bands.
 	for z: float in [-0.066, 0.066]:
