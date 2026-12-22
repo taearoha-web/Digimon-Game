@@ -379,7 +379,7 @@ static func _lotus_sanctum(k: DecorKit) -> void:
 	# Mirror canals beside the way in, with lotus and floating lamps.
 	k.site("MirrorCanals", Vector3.ZERO, 0.0, _mirror_canals.bind(k), 90.0)
 	await k.pace()
-	k.scatter("PetalArch", _petal_arch, [_at(Vector3(0, 0, 33.4)), _at(Vector3(0, 0, -9.2))] as Array[Transform3D], [], 0.0, 400.0)
+	k.scatter("PetalArch", _petal_arch, [_at(Vector3(0, 0, 33.4)), _at(Vector3(0, 0, -9.2))] as Array[Transform3D], [], 0.0, 400.0, true)
 	for c in [Vector3(0, 2, 7.6), Vector3(0, 24, 4.6), Vector3(0, -26, 14.4), Vector3(0, 44, 6.2)]:
 		k.claim(c.x, c.y, c.z)
 	var beside := _beside(k, info.paths, 5.6, 4.1, 0.6)
