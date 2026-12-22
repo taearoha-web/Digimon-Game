@@ -85,6 +85,21 @@ static var _arts := {}
 static var _throws := 0
 
 
+## True while a regular skill (or a basic attack) builds its pieces: its light cards wear the
+## painted toon face instead of adding up over the field. Star and god art keep the light.
+static var _toon := false
+
+
+static func _lit() -> Shader:
+	return Fx.TOON if _toon else K.GLOW
+
+
+static func _fx(root: K) -> Fx:
+	var fx := Fx.new(root)
+	fx.toon = _toon
+	return fx
+
+
 static func owns(skill: Dictionary) -> bool:
 	return not skill.is_empty() and _family(skill) == "lunar"
 
@@ -110,10 +125,22 @@ static func side_of(skill: Dictionary) -> int:
 	return clampi(int(skill.get("moon_side", FULL)), FULL, BOTH)
 
 
+## The crescents and moths of the painted skills, a shade deeper than the star art's: pale
+## silver would vanish over a sunlit field.
+const PAINTED_BLADE := [Color("a9c4ff"), Color("6a4ac0"), Color("d8c8ff")]
+const PAINTED_MOTH := [Color("9dbcff"), Color("a884ff"), Color("ffdf9a")]
+
+
 static func pal(side: int) -> Dictionary:
 	var s := clampi(side, FULL, BOTH)
-	return {"side": s, "light": LIGHT[s], "deep": DEEP[s], "accent": ACCENT[s], "blade": BLADE[s], "moon": MOON[s],
-		"dark": DARK_MOON[s], "feather": FEATHER[s], "moth": MOTH[s], "goddess": GODDESS[s], "sky": NIGHT_SKY[s], "lamp": LAMP[s]}
+	if _toon:
+		return _pal(s, (BLADE[s] as Dictionary).merged({"tint": PAINTED_BLADE[s]}, true), (MOTH[s] as Dictionary).merged({"tint": PAINTED_MOTH[s], "shadow": (MOTH[s].shadow as Color).darkened(0.25)}, true))
+	return _pal(s, BLADE[s], MOTH[s])
+
+
+static func _pal(s: int, blade: Dictionary, moth: Dictionary) -> Dictionary:
+	return {"side": s, "light": LIGHT[s], "deep": DEEP[s], "accent": ACCENT[s], "blade": blade, "moon": MOON[s],
+		"dark": DARK_MOON[s], "feather": FEATHER[s], "moth": moth, "goddess": GODDESS[s], "sky": NIGHT_SKY[s], "lamp": LAMP[s]}
 
 
 static func has_art(fn: String) -> bool:
@@ -158,9 +185,9 @@ static func _sigil(root: K, at: Vector3, radius: float, p: Dictionary, start: fl
 	if shade > 0.0:
 		root.add(K.mesh("quad"), K.VEIL, SHADE.merged({"mode": 0, "p1": 0.7, "gain": shade}), at + Vector3.UP * 0.035, Vector3.ONE * radius * 1.08, K.FLAT, start, seconds,
 			{"grow": 0.25, "from": 0.4, "fin": 0.12, "fout": 0.35, "priority": -2})
-	root.add(K.mesh("quad"), K.GLOW, (p.deep as Dictionary).merged({"mode": 17, "p1": float(phases), "p2": 3.0, "gain": 1.0}), at + Vector3.UP * 0.06, Vector3.ONE * radius, K.FLAT, start, seconds,
+	root.add(K.mesh("quad"), _lit(), (p.deep as Dictionary).merged({"mode": 17, "p1": float(phases), "p2": 3.0, "gain": 1.0}), at + Vector3.UP * 0.06, Vector3.ONE * radius, K.FLAT, start, seconds,
 		{"grow": 0.22, "from": 0.4, "fin": 0.05, "fout": 0.3, "spin": Vector3(0, spin, 0)})
-	root.add(K.mesh("quad"), K.GLOW, (p.light as Dictionary).merged({"mode": 5, "p1": float(phases * 3), "gain": 0.9}), at + Vector3.UP * 0.07, Vector3.ONE * radius * 1.03, K.FLAT, start, seconds,
+	root.add(K.mesh("quad"), _lit(), (p.light as Dictionary).merged({"mode": 5, "p1": float(phases * 3), "gain": 0.9}), at + Vector3.UP * 0.07, Vector3.ONE * radius * 1.03, K.FLAT, start, seconds,
 		{"grow": 0.3, "from": 0.3, "fin": 0.05, "fout": 0.3, "spin": Vector3(0, -spin * 0.5, 0)})
 	if K.lean():
 		return
@@ -179,20 +206,20 @@ static func _sigil(root: K, at: Vector3, radius: float, p: Dictionary, start: fl
 static func _moon(root: K, at: Vector3, size: float, look: Dictionary, corona: Dictionary, start: float, seconds: float, o := {}) -> void:
 	var base := {"grow": 0.35, "from": 0.15, "fin": 0.08, "fout": 0.35}
 	var core: Color = (corona.c_mid as Color).lerp(Color.WHITE, 0.35)
-	root.add(K.mesh("quad"), K.GLOW, corona.merged({"mode": 2, "p1": 14.0, "p2": 0.42, "gain": 0.6, "c_core": core}), at, Vector3.ONE * size * 2.1, Vector3(-0.45, 0, 0), start, seconds,
+	root.add(K.mesh("quad"), _lit(), corona.merged({"mode": 32 if _toon else 2, "p1": 14.0, "p2": 0.42, "gain": 0.6, "c_core": core}), at, Vector3.ONE * size * 2.1, Vector3(-0.45, 0, 0), start, seconds,
 		base.merged({"yaw_cam": true}).merged(o, true))
 	root.add(Meshes.get_mesh("moon"), K.SOLID, look, at, Vector3.ONE * size, Vector3(0.35, 0.0, 0.0), start, seconds,
 		base.merged({"spin": Vector3(0, 0.3, 0)}).merged(o, true))
 
 
 static func _column(root: K, at: Vector3, radius: float, height: float, pal_: Dictionary, start: float, seconds: float, gain := 0.6, o := {}) -> void:
-	root.add(K.mesh("column"), K.GLOW, pal_.merged({"mode": 3, "p1": 2.5, "p2": 0.5, "gain": gain}), at, Vector3(radius, height, radius), Vector3.ZERO, start, seconds,
+	root.add(K.mesh("column"), _lit(), pal_.merged({"mode": 3, "p1": 2.5, "p2": 0.5, "gain": gain}), at, Vector3(radius, height, radius), Vector3.ZERO, start, seconds,
 		{"fin": 0.03, "fout": 0.35}.merged(o, true))
 
 
 static func _slash(root: K, at: Vector3, size: float, pal_: Dictionary, normal: Vector3, roll: float, start: float, seconds := 0.45, gain := 1.1) -> void:
 	var basis := Basis.from_euler(_facing(normal)) * Basis(Vector3.BACK, roll)
-	root.add(Meshes.get_mesh("slash"), K.GLOW, pal_.merged({"mode": 16, "p1": 6.0, "p2": 1.0, "gain": gain}), at, Vector3.ONE * size, basis.get_euler(), start, seconds,
+	root.add(Meshes.get_mesh("slash"), _lit(), pal_.merged({"mode": 16, "p1": 6.0, "p2": 1.0, "gain": gain}), at, Vector3.ONE * size, basis.get_euler(), start, seconds,
 		{"fin": 0.01, "fout": seconds * 0.5})
 
 
@@ -206,6 +233,8 @@ static func _light(root: K, at: Vector3, color: Color, energy: float, reach: flo
 	var light := OmniLight3D.new()
 	light.light_color = color
 	light.light_energy = 0.0
+	if _toon:
+		energy *= 0.3 # painted art carries itself: the lamp only warms the ground
 	light.omni_range = reach
 	light.position = at
 	VfxBudget.track_light(light)
@@ -255,9 +284,14 @@ static func boomerang(parent: Node3D, from: Vector3, to: Vector3, arrive: float,
 	if not mover:
 		return total
 	var yaw := atan2(dir.x, dir.z)
-	_blade(mover, Vector3.ZERO, size, p.blade, Vector3(-PI / 2 + 0.32, yaw, 0), start, total, {"spin": Vector3(0, 0, -15.0), "grow": 0.0, "fin": 0.02, "fout": 0.08})
-	mover.add(K.mesh("quad"), K.GLOW, (p.deep as Dictionary).merged({"mode": 0, "billboard": true, "p1": 1.6, "gain": 0.5}), Vector3.ZERO, Vector3.ONE * size * 1.3, Vector3.ZERO, start, total, {"fin": 0.02, "fout": 0.08, "priority": -1})
-	mover.add(K.mesh("quad"), K.GLOW, (p.deep as Dictionary).merged({"mode": 5, "p1": 6.0, "gain": 0.8}), Vector3.ZERO, Vector3.ONE * size * 1.05, Vector3(-PI / 2 + 0.32, yaw, 0), start, total, {"spin": Vector3(0, 0, -15.0), "fin": 0.02, "fout": 0.08})
+	var lean := Vector3(-PI / 2 + 0.32, yaw, 0)
+	if _toon:
+		# Flat to the eye, not edge on: the spinning crescent is the whole idea of the throw.
+		size *= 1.5
+		lean = _facing(Vector3.UP * 0.75 + mover.toward_camera())
+	_blade(mover, Vector3.ZERO, size, p.blade, lean, start, total, {"spin": Vector3(0, 0, -15.0), "grow": 0.0, "fin": 0.02, "fout": 0.08})
+	mover.add(K.mesh("quad"), _lit(), (p.deep as Dictionary).merged({"mode": 0, "billboard": true, "p1": 1.6, "gain": 0.5}), Vector3.ZERO, Vector3.ONE * size * 1.3, Vector3.ZERO, start, total, {"fin": 0.02, "fout": 0.08, "priority": -1})
+	mover.add(K.mesh("quad"), _lit(), (p.deep as Dictionary).merged({"mode": 31 if _toon else 5, "p1": 4.4 if _toon else 6.0, "p2": 0.3, "gain": 0.8}), Vector3.ZERO, Vector3.ONE * size * 1.05, lean, start, total, {"spin": Vector3(0, 0, -15.0), "fin": 0.02, "fout": 0.08})
 	var move := func(t: float) -> void:
 		if is_instance_valid(mover):
 			mover.global_position = loop_point(from, far, bulge, loop_theta(t, out, back))
@@ -267,7 +301,7 @@ static func boomerang(parent: Node3D, from: Vector3, to: Vector3, arrive: float,
 	tween.tween_method(move, 0.0, total, total)
 	var trail := _world(parent, Vector3.ZERO, start + total + 0.6, label + "Trail")
 	if trail:
-		var fx := Fx.new(trail)
+		var fx := _fx(trail)
 		var points := []
 		var times := []
 		var n := fx.n_of(16, 6)
@@ -281,6 +315,13 @@ static func boomerang(parent: Node3D, from: Vector3, to: Vector3, arrive: float,
 
 
 static func basic_throw(parent: Node3D, thrower: Node3D, at: Vector3, yaw: float, to: Vector3, side: int) -> float:
+	_toon = true
+	var out := _do_basic_throw(parent, thrower, at, yaw, to, side)
+	_toon = false
+	return out
+
+
+static func _do_basic_throw(parent: Node3D, thrower: Node3D, at: Vector3, yaw: float, to: Vector3, side: int) -> float:
 	var from := at + Vector3(0, HAND_Y, 0) + Vector3(sin(yaw), 0, cos(yaw)) * HAND_AHEAD
 	var flight := clampf(from.distance_to(to) / 20.0, 0.1, 0.45)
 	if not is_instance_valid(parent) or not parent.is_inside_tree():
@@ -291,15 +332,21 @@ static func basic_throw(parent: Node3D, thrower: Node3D, at: Vector3, yaw: float
 	boomerang(parent, from, to, flight, 0.78, p, 0.9 * hand, "Throw", 1.2)
 	var hit := _world(parent, to, flight + 0.5, "ThrowHit")
 	if hit:
-		var fx := Fx.new(hit)
+		var fx := _fx(hit)
 		fx.flash(Vector3.ZERO, 0.9, p.light, flight, 0.24)
 		fx.sparks(Vector3.ZERO, 5, p.light, flight, 6.0, 0.35, 0.13, Vector3.UP, 0.9)
 		fx.flush()
-		_slash(hit, Vector3.ZERO, 0.75, p.light, hit.toward_camera() + Vector3.UP * 0.4, 0.6 * hand, flight - 0.03, 0.3)
+		_slash(hit, hit.toward_camera() * 0.6, 1.05, p.light, hit.toward_camera() + Vector3.UP * 0.4, 0.6 * hand, flight - 0.03, 0.3)
 	return flight
 
 
 static func anticipate(parent: Node3D, skill: Dictionary, origin: Vector3, aim: Vector3, duration: float, visual: Node) -> void:
+	_toon = not skill.has("star")
+	_do_anticipate(parent, skill, origin, aim, duration, visual)
+	_toon = false
+
+
+static func _do_anticipate(parent: Node3D, skill: Dictionary, origin: Vector3, aim: Vector3, duration: float, visual: Node) -> void:
 	if not owns_line(skill) or not is_instance_valid(parent) or not parent.is_inside_tree():
 		return
 	var time := maxf(duration, 0.1)
@@ -310,9 +357,9 @@ static func anticipate(parent: Node3D, skill: Dictionary, origin: Vector3, aim: 
 		_sigil(root, Vector3.ZERO, 1.1 + 0.12 * float(tier), p, 0.0, time + 0.15, 6 if tier < 3 else 8, 1.6, 0.35)
 		for side in [1.0, -1.0]:
 			var hand := Vector3(float(side) * 0.35, HAND_Y, HAND_AHEAD * 0.6)
-			root.add(K.mesh("quad"), K.GLOW, (p.light as Dictionary).merged({"mode": 0, "billboard": true, "p1": 2.0, "gain": 0.85}), hand, Vector3.ONE * 0.4, Vector3.ZERO, time * 0.2, time * 0.8,
+			root.add(K.mesh("quad"), _lit(), (p.light as Dictionary).merged({"mode": 0, "billboard": true, "p1": 2.0, "gain": 0.85}), hand, Vector3.ONE * 0.4, Vector3.ZERO, time * 0.2, time * 0.8,
 				{"grow": time * 0.5, "from": 0.2, "fin": 0.05, "fout": 0.08})
-		var fx := Fx.new(root)
+		var fx := _fx(root)
 		fx.gather(Vector3(0, HAND_Y, HAND_AHEAD * 0.6), 1.4, 10, p.light, 0.0, minf(time, 0.5))
 		fx.flush()
 	var fn := "windup_" + String(skill.id)
@@ -321,6 +368,12 @@ static func anticipate(parent: Node3D, skill: Dictionary, origin: Vector3, aim: 
 
 
 static func play(parent: Node3D, skill: Dictionary, center: Vector3, origin: Vector3, landing: float) -> void:
+	_toon = not skill.has("star")
+	_do_play(parent, skill, center, origin, landing)
+	_toon = false
+
+
+static func _do_play(parent: Node3D, skill: Dictionary, center: Vector3, origin: Vector3, landing: float) -> void:
 	if not owns_line(skill) or not is_instance_valid(parent) or not parent.is_inside_tree():
 		return
 	var art := "art_" + String(skill.id)
@@ -329,6 +382,13 @@ static func play(parent: Node3D, skill: Dictionary, center: Vector3, origin: Vec
 
 
 static func flight(parent: Node3D, skill: Dictionary, from: Vector3, to: Vector3, seconds: float, size := 1.0) -> Node3D:
+	_toon = not skill.has("star")
+	var out := _do_flight(parent, skill, from, to, seconds, size)
+	_toon = false
+	return out
+
+
+static func _do_flight(parent: Node3D, skill: Dictionary, from: Vector3, to: Vector3, seconds: float, size := 1.0) -> Node3D:
 	if not is_instance_valid(parent) or not parent.is_inside_tree():
 		return null
 	var p := pal(side_of(skill))
@@ -343,27 +403,33 @@ static func flight(parent: Node3D, skill: Dictionary, from: Vector3, to: Vector3
 	if not hit:
 		return null
 	var cam := hit.toward_camera() + Vector3.UP * 0.35
-	var fx := Fx.new(hit)
+	var fx := _fx(hit)
 	fx.flash(Vector3.ZERO, 1.3 * size, p.light, seconds, 0.26)
 	fx.sparks(Vector3.ZERO, 8, p.light, seconds, 7.0, 0.4, 0.14, Vector3.UP, 0.9)
 	fx.stardust(Vector3.DOWN * 0.6, 0.8, 6, p.accent, seconds, 0.8, 1.2, 0.2)
 	fx.flush()
 	if id == "twin_crescent":
-		_slash(hit, Vector3.ZERO, 1.15, p.light, cam, 0.75, seconds - 0.04, 0.4)
-		_slash(hit, Vector3.ZERO, 1.15, p.accent, cam, PI - 0.75, seconds, 0.4)
+		_slash(hit, hit.toward_camera() * 0.7, 1.8, p.light, cam, 0.75, seconds - 0.04, 0.4)
+		_slash(hit, hit.toward_camera() * 0.7, 1.8, p.accent, cam, PI - 0.75, seconds, 0.4)
 	else:
-		_slash(hit, Vector3.ZERO, 0.95, p.light, cam, 0.5, seconds - 0.03, 0.36)
+		_slash(hit, hit.toward_camera() * 0.7, 1.55, p.light, cam, 0.5, seconds - 0.03, 0.36)
 	return hit
 
 
 static func contact(parent: Node3D, skill: Dictionary, at: Vector3) -> void:
+	_toon = not skill.has("star")
+	_do_contact(parent, skill, at)
+	_toon = false
+
+
+static func _do_contact(parent: Node3D, skill: Dictionary, at: Vector3) -> void:
 	if not owns(skill):
 		return
 	var root := _world(parent, at, 0.6, "Hit_" + String(skill.get("id", "")))
 	if not root:
 		return
 	var p := pal(side_of(skill))
-	var fx := Fx.new(root)
+	var fx := _fx(root)
 	fx.flash(Vector3.ZERO, 1.0, p.light, 0.0, 0.24)
 	fx.sparks(Vector3.ZERO, 6, p.light, 0.0, 6.0, 0.4, 0.13, Vector3.UP, 1.0)
 	if VfxBudget.quality() >= 2:
@@ -372,6 +438,12 @@ static func contact(parent: Node3D, skill: Dictionary, at: Vector3) -> void:
 
 
 static func link(parent: Node3D, skill: Dictionary, from: Vector3, to: Vector3) -> void:
+	_toon = not skill.has("star")
+	_do_link(parent, skill, from, to)
+	_toon = false
+
+
+static func _do_link(parent: Node3D, skill: Dictionary, from: Vector3, to: Vector3) -> void:
 	var frame := Engine.get_process_frames()
 	_link_index = _link_index + 1 if frame == _link_frame else 0
 	_link_frame = frame
@@ -388,9 +460,9 @@ static func link(parent: Node3D, skill: Dictionary, from: Vector3, to: Vector3) 
 	for m in moths:
 		var off := Vector3(sin(float(m) * 2.1), 0.25 * float(m), cos(float(m) * 2.1)) * (0.45 if m > 0 else 0.0)
 		var t0 := delay + 0.05 * float(m)
-		root.add(Meshes.get_mesh("moth"), K.SOLID, p.moth, off, Vector3.ONE * (0.9 if m == 0 else 0.62), face + Vector3(-0.25, 0, 0), t0, flight + 0.12,
+		root.add(Meshes.get_mesh("moth"), K.SOLID, p.moth, off, Vector3.ONE * (1.5 if m == 0 else 0.95), face + Vector3(-0.25, 0, 0), t0, flight + 0.12,
 			{"travel": d, "tw": Vector2(t0, t0 + flight), "ease": 2, "fin": 0.03, "fout": 0.1, "bob": 0.15})
-	var fx := Fx.new(root)
+	var fx := _fx(root)
 	var points := []
 	var times := []
 	for i in 8:
@@ -404,8 +476,8 @@ static func link(parent: Node3D, skill: Dictionary, from: Vector3, to: Vector3) 
 	fx.ring(Vector3(d.x, d.y - 1.0, d.z), 1.0, p.deep, delay + flight, 0.4)
 	fx.flush()
 	var cam := root.toward_camera() + Vector3.UP * 0.3
-	_slash(root, d, 0.8, p.light, cam, 0.0, delay + flight - 0.02, 0.32, 0.9)
-	_slash(root, d, 0.8, p.light, cam, PI, delay + flight - 0.02, 0.32, 0.9)
+	_slash(root, d + root.toward_camera() * 0.6, 1.1, p.light, cam, 0.0, delay + flight - 0.02, 0.32, 0.9)
+	_slash(root, d + root.toward_camera() * 0.6, 1.1, p.light, cam, PI, delay + flight - 0.02, 0.32, 0.9)
 
 
 static func _throw_release(parent: Node3D, skill: Dictionary, center: Vector3, origin: Vector3, sweeps: int) -> void:
@@ -417,7 +489,7 @@ static func _throw_release(parent: Node3D, skill: Dictionary, center: Vector3, o
 	for k in sweeps:
 		var side := 1.0 if k == 0 else -1.0
 		_slash(root, Vector3(side * 0.3, HAND_Y, 0.5), 0.8, p.light if k == 0 else p.accent, Vector3(0.25 * side, 1.0, 0.3), side * 0.4 + PI * 0.5, 0.0, 0.28)
-	var fx := Fx.new(root)
+	var fx := _fx(root)
 	fx.flash(Vector3(0, HAND_Y, HAND_AHEAD), 0.9, p.light, 0.0, 0.2)
 	fx.flush()
 
@@ -442,7 +514,7 @@ static func windup_crescent_reaper(parent: Node3D, skill: Dictionary, origin: Ve
 		{"grow": time * 0.5, "from": 0.3, "spin": Vector3(0, 0, 3.0)})
 	var back := -root.toward_camera() * 1.2 + Vector3(0, 0, 1.6)
 	_moon(root, back + Vector3.UP * 3.8, 0.9, p.moon, p.deep, 0.0, time + 0.2)
-	var fx := Fx.new(root)
+	var fx := _fx(root)
 	fx.gather(Vector3(0, HAND_Y + 1.4, 0.2), 2.0, 16, p.light, time * 0.3, time * 0.7)
 	fx.flush()
 
@@ -462,9 +534,9 @@ static func art_crescent_reaper(parent: Node3D, skill: Dictionary, center: Vecto
 		{"travel": Vector3(0, 0, length), "tw": Vector2(0.0, go), "ease": 2, "spin": Vector3(0, 0, -18.0), "grow": 0.06, "from": 0.6})
 	_blade(root, big + Vector3(0, 0, length), 1.9, p.blade, Vector3(0, PI * 0.5, 0), go + 0.08, go * 1.4,
 		{"travel": Vector3(0, 0, -length), "tw": Vector2(go + 0.08, go * 2.4), "ease": 1, "spin": Vector3(0, 0, 18.0), "grow": 0.0})
-	root.add(K.mesh("quad"), K.GLOW, (p.light as Dictionary).merged({"mode": 1, "p1": 0.7, "p2": 0.0, "gain": 0.9}), big, Vector3.ONE * 2.0, Vector3(0, PI * 0.5, 0), 0.0, go,
+	root.add(K.mesh("quad"), _lit(), (p.light as Dictionary).merged({"mode": 1, "p1": 0.7, "p2": 0.0, "gain": 0.9}), big, Vector3.ONE * 2.0, Vector3(0, PI * 0.5, 0), 0.0, go,
 		{"travel": Vector3(0, 0, length), "tw": Vector2(0.0, go), "ease": 2, "fin": 0.01, "fout": 0.05})
-	var fx := Fx.new(root)
+	var fx := _fx(root)
 	fx.tracer(big, big + Vector3(0, 0, length), 0.5, p.light, 0.0, go * 0.25, 0.3, 1.0)
 	fx.tracer(Vector3(0, 0.2, 0.6), Vector3(0, 0.2, length), 2.6, p.deep, 0.02, go * 0.25, 0.4, 0.55)
 	var target := Vector3(0, 1.1, dt)
@@ -478,7 +550,7 @@ static func art_crescent_reaper(parent: Node3D, skill: Dictionary, center: Vecto
 	fx.stardust(Vector3(0, 0, length * 0.5), 1.4, 14, p.accent, 0.05, 1.0, 1.6)
 	fx.flush()
 	_slash(root, Vector3(0, 0.08, length * 0.5), length * 0.5, p.deep, Vector3.UP, PI * 0.5, 0.02, 1.6, 0.9)
-	var after := Fx.new(root)
+	var after := _fx(root)
 	_afterglow(after, Vector3(0, 0, dt), 2.0, p, 0.3, 1.3)
 	after.flush()
 	_light(root, target, p.lamp, 2.2, 7.0, go * dt / length, 0.4)
@@ -492,7 +564,7 @@ static func art_moonlight_balm(parent: Node3D, skill: Dictionary, _center: Vecto
 	_moon(root, Vector3.UP * 4.4, 0.55, p.moon, p.accent, 0.0, 1.4, {"grow": 0.25})
 	_column(root, Vector3.ZERO, 1.0, 4.4, p.deep, 0.05, 1.2, 0.45)
 	_sigil(root, Vector3.ZERO, 1.6, p, 0.0, 1.3, 6, 0.8, 0.35)
-	var fx := Fx.new(root)
+	var fx := _fx(root)
 	fx.ring(Vector3.ZERO, 5.0, p.light, 0.1, 0.8, Vector3.UP, 0.0)
 	fx.pool(Vector3.ZERO, 3.0, p.deep, 0.05, 1.0)
 	fx.motes(Vector3.ZERO, 1.6, 14, p.accent, 0.1, 1.2, 1.4)
@@ -506,19 +578,19 @@ static func art_lunar_dew(parent: Node3D, skill: Dictionary, _center: Vector3, o
 	if not root:
 		return
 	_blade(root, Vector3.UP * 4.8, 1.3, p.blade, Vector3(-1.1, 0.4, 0.3), 0.0, 1.6, {"grow": 0.3, "spin": Vector3(0, 0.6, 0)})
-	root.add(K.mesh("quad"), K.GLOW, (p.light as Dictionary).merged({"mode": 0, "billboard": true, "p1": 1.4, "gain": 0.6}), Vector3.UP * 4.8, Vector3.ONE * 2.2, Vector3.ZERO, 0.0, 1.5, {"fin": 0.1, "fout": 0.4})
+	root.add(K.mesh("quad"), _lit(), (p.light as Dictionary).merged({"mode": 0, "billboard": true, "p1": 1.4, "gain": 0.6}), Vector3.UP * 4.8, Vector3.ONE * 2.2, Vector3.ZERO, 0.0, 1.5, {"fin": 0.1, "fout": 0.4})
 	_sigil(root, Vector3.ZERO, 3.0, p, 0.0, 1.8, 8, 0.6, 0.4)
-	var fx := Fx.new(root)
+	var fx := _fx(root)
 	var n := fx.n_of(22, 8)
 	for k in n:
 		var spot := K.scatter(k, n, 4.2, 2.0)
 		var t := 0.05 + 0.5 * K.rand(float(k) * 1.9)
-		fx.tracer(spot + Vector3.UP * 4.3, spot, 0.07, p.light, t, 0.06, 0.16, 1.4)
+		fx.tracer(spot + Vector3.UP * 1.5, spot, 0.2, p.deep, t, 0.06, 0.16, 1.2) # one long drop
 		fx.ring(spot, 0.6, p.deep if k % 2 == 0 else p.accent, t + 0.24, 0.45)
 	fx.stardust(Vector3.ZERO, 3.5, 12, p.light, 0.1, 1.2, 3.5, 0.18)
 	fx.flush()
 	if not K.lean():
-		root.add(K.mesh("sphere"), K.GLOW, (p.light as Dictionary).merged({"mode": 15, "p1": 2.2, "gain": 0.45}), Vector3.ZERO, Vector3(4.2, 2.4, 4.2), Vector3.ZERO, 0.5, 1.4,
+		root.add(K.mesh("sphere"), _lit(), (p.light as Dictionary).merged({"mode": 15, "p1": 2.2, "gain": 0.45}), Vector3.ZERO, Vector3(4.2, 2.4, 4.2), Vector3.ZERO, 0.5, 1.4,
 			{"grow": 0.4, "from": 0.6, "fin": 0.2, "fout": 0.6})
 
 
@@ -532,7 +604,7 @@ static func art_fullmoon_revival(parent: Node3D, skill: Dictionary, _center: Vec
 	for k in 6:
 		var a := TAU * float(k) / 6.0 + 0.3
 		_column(root, Vector3(sin(a), 0, cos(a)) * 3.2, 0.6, 6.0, p.accent if k % 2 == 0 else p.deep, 0.15 + 0.08 * float(k), 1.1, 0.4)
-	var fx := Fx.new(root)
+	var fx := _fx(root)
 	for k in 6:
 		var a := TAU * float(k) / 6.0 + 0.3
 		fx.ring(Vector3(sin(a), 0, cos(a)) * 3.2, 1.3, p.deep, 0.2 + 0.08 * float(k), 0.5)
@@ -569,7 +641,9 @@ static func _orbit(root: K, p: Dictionary, rings: Array, go: float, start := 0.0
 		var o := {"at": Vector3.UP * up, "spin": Vector3(0, spin, 0), "fin": 0.04, "fout": 0.25, "to": Vector3.ONE * (r1 / r0)}
 		if root.swarm(Meshes.get_mesh("blade"), K.SOLID, p.blade, xforms, customs, start, go + 0.2, o):
 			_widen(root, r0, tilt)
-		if root.swarm(Meshes.get_mesh("slash"), K.GLOW, (p.light as Dictionary).merged({"mode": 16, "p1": 5.0, "p2": 1.0, "gain": 0.9, "life": go + 0.2}), trails, trail_data, start, go + 0.2, o):
+		if r.size() > 6 and not r[6]:
+			continue # this ring turns without its painted wake
+		if root.swarm(Meshes.get_mesh("slash"), _lit(), (p.light as Dictionary).merged({"mode": 16, "p1": 5.0, "p2": 1.0, "gain": 0.9, "life": go + 0.2}), trails, trail_data, start, go + 0.2, o):
 			_widen(root, r0, tilt)
 
 
@@ -587,7 +661,7 @@ static func art_crescent_dance(parent: Node3D, skill: Dictionary, _center: Vecto
 		return
 	_orbit(root, p, [[3, 1.1, radius * 0.85, 1.0, 0.0, 9.0]], 0.6)
 	_sigil(root, Vector3.ZERO, 1.6, p, 0.0, 0.9, 6, 2.0, 0.3)
-	var fx := Fx.new(root)
+	var fx := _fx(root)
 	fx.ring(Vector3.ZERO, radius, p.light, 0.3, 0.5, Vector3.UP, 0.0)
 	fx.stardust(Vector3.ZERO, radius * 0.7, 10, p.light, 0.2, 0.8, 1.6)
 	fx.flush()
@@ -599,15 +673,15 @@ static func art_lunar_orbit(parent: Node3D, skill: Dictionary, _center: Vector3,
 	var root := _world(parent, origin, 1.6, "Orbit")
 	if not root:
 		return
-	_orbit(root, p, [[2, 1.0, radius * 0.55, 1.2, 0.25, 10.0], [3, 1.5, radius * 0.88, 0.9, -0.18, -7.5]], 0.7)
+	_orbit(root, p, [[2, 1.0, radius * 0.55, 1.2, 0.25, 10.0, false], [3, 1.5, radius * 0.88, 0.9, -0.18, -7.5]], 0.7)
 	_sigil(root, Vector3.ZERO, 2.2, p, 0.0, 1.1, 8, 1.5, 0.4)
-	var fx := Fx.new(root)
+	var fx := _fx(root)
 	fx.ring(Vector3.ZERO, radius * 0.6, p.accent, 0.3, 0.55, Vector3.UP, 0.0)
 	fx.ring(Vector3.ZERO, radius, p.light, 0.45, 0.6, Vector3.UP, 0.6)
 	fx.pool(Vector3.ZERO, radius * 0.9, p.deep, 0.4, 0.8)
 	fx.stardust(Vector3.ZERO, radius * 0.8, 14, p.light, 0.25, 1.0, 1.6)
 	fx.flush()
-	root.add(K.mesh("quad"), K.GLOW, (p.light as Dictionary).merged({"mode": 5, "p1": 24.0, "gain": 0.8}), Vector3.UP * 0.07, Vector3.ONE * radius * 0.55, K.FLAT, 0.3, 1.1, {"grow": 0.4, "from": 0.4, "fin": 0.05, "fout": 0.4, "spin": Vector3(0, 1.0, 0)})
+	root.add(K.mesh("quad"), _lit(), (p.light as Dictionary).merged({"mode": 5, "p1": 24.0, "gain": 0.8}), Vector3.UP * 0.07, Vector3.ONE * radius * 0.55, K.FLAT, 0.3, 1.1, {"grow": 0.4, "from": 0.4, "fin": 0.05, "fout": 0.4, "spin": Vector3(0, 1.0, 0)})
 
 
 static func art_satellite_waltz(parent: Node3D, skill: Dictionary, _center: Vector3, origin: Vector3, _landing: float) -> void:
@@ -617,11 +691,11 @@ static func art_satellite_waltz(parent: Node3D, skill: Dictionary, _center: Vect
 	if not root:
 		return
 	_sigil(root, Vector3.ZERO, radius * 0.75, p, 0.0, 1.8, 12, 0.6, 0.5)
-	root.add(K.mesh("quad"), K.GLOW, (p.accent as Dictionary).merged({"mode": 17, "p1": 6.0, "p2": 4.0, "gain": 0.8}), Vector3.UP * 0.08, Vector3.ONE * radius * 0.38, K.FLAT, 0.05, 1.6,
+	root.add(K.mesh("quad"), _lit(), (p.accent as Dictionary).merged({"mode": 17, "p1": 6.0, "p2": 4.0, "gain": 0.8, "c_edge": Color("1c1a5a")}, true), Vector3.UP * 0.08, Vector3.ONE * radius * 0.38, K.FLAT, 0.05, 1.6,
 		{"grow": 0.2, "from": 0.4, "fin": 0.05, "fout": 0.4, "spin": Vector3(0, -1.2, 0)})
 	for pulse in 2:
 		var t := 0.32 * float(pulse)
-		_orbit(root, p, [[2, 1.0, radius * 0.5, 1.5, 0.35, 11.0], [2, 1.3, radius * 0.72, 1.0, -0.3, -9.0], [2, 1.6, radius * 0.95, 0.6, 0.12, 7.0]], 0.6, t)
+		_orbit(root, p, [[2, 1.0, radius * 0.5, 1.5, 0.35, 11.0, false], [2, 1.3, radius * 0.72, 1.0, -0.3, -9.0, pulse == 1], [2, 1.6, radius * 0.95, 0.6, 0.12, 7.0, pulse == 0]], 0.6, t)
 	if not K.lean():
 		var moons := []
 		var moon_data := []
@@ -632,7 +706,7 @@ static func art_satellite_waltz(parent: Node3D, skill: Dictionary, _center: Vect
 		if root.swarm(Meshes.get_mesh("moon"), K.SOLID, p.moon, moons, moon_data, 0.0, 1.1, {"at": Vector3.UP * 1.3, "spin": Vector3(0, 5.0, 0), "fin": 0.05, "fout": 0.3, "to": Vector3.ONE * (radius * 0.6 / 1.2)}):
 			_widen(root, 1.2, 0.0)
 	_moon(root, Vector3.UP * 4.6 - root.toward_camera() * 1.2, 0.75, p.moon, p.deep, 0.0, 1.8)
-	var fx := Fx.new(root)
+	var fx := _fx(root)
 	fx.ring(Vector3.ZERO, radius, p.light, 0.3, 0.6, Vector3.UP, 0.6)
 	fx.ring(Vector3.ZERO, radius * 1.05, p.accent, 0.62, 0.6, Vector3.UP, 0.0)
 	fx.stardust(Vector3.ZERO, radius * 0.85, 24, p.light, 0.1, 1.2, 2.4)
@@ -652,7 +726,7 @@ static func windup_moonbeam(parent: Node3D, skill: Dictionary, origin: Vector3, 
 	if not root:
 		return
 	_moon(root, _sky(root, 6.2), 0.9, p.moon, p.light, 0.0, time + 0.35)
-	root.add(K.mesh("quad"), K.GLOW, (p.deep as Dictionary).merged({"mode": 17, "p1": 6.0, "p2": 2.0, "gain": 0.8}), Vector3.UP * 0.06, Vector3.ONE * float(skill.get("radius", 4.5)) * 0.8, K.FLAT, time * 0.3, time * 0.7 + 0.3,
+	root.add(K.mesh("quad"), _lit(), (p.deep as Dictionary).merged({"mode": 17, "p1": 6.0, "p2": 2.0, "gain": 0.8}), Vector3.UP * 0.06, Vector3.ONE * float(skill.get("radius", 4.5)) * 0.8, K.FLAT, time * 0.3, time * 0.7 + 0.3,
 		{"grow": 0.2, "from": 0.5, "fin": 0.05, "fout": 0.2, "spin": Vector3(0, 1.4, 0)})
 
 
@@ -667,8 +741,8 @@ static func art_moonbeam(parent: Node3D, skill: Dictionary, center: Vector3, _or
 	_column(root, Vector3.ZERO, radius * 0.42, 7.0, p.deep, t, 0.9, 0.55)
 	_column(root, Vector3.ZERO, radius * 0.18, 7.0, p.accent, t, 0.7, 0.6)
 	_sigil(root, Vector3.ZERO, radius * 0.9, p, t, 1.2, 8, 0.8, 0.45)
-	var fx := Fx.new(root)
-	fx.flash(Vector3.UP * 0.6, 3.0, p.light, t, 0.32)
+	var fx := _fx(root)
+	fx.flash(Vector3.UP * 0.9 - root.toward_camera() * 1.2, 3.0, p.deep, t, 0.32)
 	fx.ring(Vector3.ZERO, radius, p.light, t + 0.02, 0.55, Vector3.UP, 0.6)
 	fx.sparks(Vector3.UP * 0.3, 14, p.light, t + 0.02, 7.0, 0.55, 0.16, Vector3.UP, 0.7)
 	fx.stardust(Vector3.ZERO, radius * 0.6, 12, p.accent, t + 0.1, 1.0, 2.0)
@@ -683,7 +757,7 @@ static func windup_moonlight_rain(parent: Node3D, skill: Dictionary, origin: Vec
 	if not root:
 		return
 	_blade(root, _sky(root, 6.6), 2.6, p.blade, Vector3(-1.2, 0.5, 0.0), 0.0, time + 0.7, {"grow": time * 0.6, "from": 0.2, "spin": Vector3(0, 0.4, 0)})
-	root.add(K.mesh("quad"), K.GLOW, (p.light as Dictionary).merged({"mode": 0, "billboard": true, "p1": 1.3, "gain": 0.65}), _sky(root, 6.6), Vector3.ONE * 4.0, Vector3.ZERO, 0.0, time + 0.7, {"grow": time, "from": 0.2, "fin": 0.1, "fout": 0.3})
+	root.add(K.mesh("quad"), _lit(), (p.light as Dictionary).merged({"mode": 0, "billboard": true, "p1": 1.3, "gain": 0.65}), _sky(root, 6.6), Vector3.ONE * 4.0, Vector3.ZERO, 0.0, time + 0.7, {"grow": time, "from": 0.2, "fin": 0.1, "fout": 0.3})
 
 
 static func art_moonlight_rain(parent: Node3D, skill: Dictionary, center: Vector3, _origin: Vector3, landing: float) -> void:
@@ -695,13 +769,12 @@ static func art_moonlight_rain(parent: Node3D, skill: Dictionary, center: Vector
 	var sky := _sky(root, 6.6)
 	_blade(root, sky, 2.6, p.blade, Vector3(-1.2, 0.5, 0.0), 0.0, landing + 0.9, {"grow": 0.01, "from": 1.0, "spin": Vector3(0, 0.4, 0)})
 	_sigil(root, Vector3.ZERO, radius * 0.95, p, landing - 0.2, 1.6, 12, 0.4, 0.55)
-	var fx := Fx.new(root)
+	var fx := _fx(root)
 	var n := fx.n_of(20, 8)
 	for k in n:
 		var spot := K.scatter(k, n, radius * 0.88, 5.0)
 		var t := landing - 0.12 + 0.55 * float(k) / float(n)
-		fx.tracer(sky + spot * 0.15, spot, 0.12, p.light, t, 0.04, 0.2, 1.5)
-		fx.tracer(sky + spot * 0.15, spot, 0.45, p.deep, t, 0.04, 0.24, 0.8)
+		fx.tracer(spot + Vector3(1.4, 6.0, 0.0), spot, 0.3, p.deep, t, 0.04, 0.22, 1.2) # slanting side by side, as rain does
 		fx.flash(spot + Vector3.UP * 0.2, 1.0, p.light, t + 0.16, 0.22)
 		fx.ring(spot, 1.1, p.accent if k % 3 == 0 else p.light, t + 0.16, 0.4)
 	fx.stardust(Vector3.ZERO, radius * 0.8, 16, p.light, landing, 1.2, 2.0)
@@ -730,9 +803,7 @@ static func art_moonfall(parent: Node3D, skill: Dictionary, center: Vector3, _or
 	var top := _sky(root, 10.0, 3.0)
 	_sigil(root, Vector3.ZERO, radius, p, 0.0, t + 1.6, 12, 0.7, 0.55)
 	_moon(root, top, 2.4, p.moon, p.deep, 0.0, t + 0.04, {"grow": 0.01, "from": 1.0, "travel": Vector3.UP * 1.2 - top, "tw": Vector2(0.0, t), "ease": 1, "fout": 0.04})
-	var fx := Fx.new(root)
-	fx.tracer(top, Vector3.UP * 1.2, 2.2, p.deep, 0.0, t * 0.25, 0.2, 0.7)
-	fx.tracer(top, Vector3.UP * 1.2, 0.8, p.light, 0.0, t * 0.25, 0.2, 1.1)
+	var fx := _fx(root)
 	fx.flash(Vector3.UP * 1.0, 3.0, p.deep, t, 0.4)
 	fx.flash(Vector3.UP * 1.0, 1.8, p.accent, t + 0.04, 0.3)
 	fx.ring(Vector3.ZERO, radius * 1.1, p.deep, t, 0.7, Vector3.UP, 0.6)
@@ -764,7 +835,7 @@ static func art_moon_moth(parent: Node3D, skill: Dictionary, center: Vector3, or
 	if not root:
 		return
 	_sigil(root, Vector3.ZERO, 1.4, p, 0.0, 0.8, 6, 1.6, 0.3)
-	var fx := Fx.new(root)
+	var fx := _fx(root)
 	fx.flash(Vector3(0, HAND_Y, HAND_AHEAD), 1.2, p.light, 0.0, 0.25)
 	fx.stardust(Vector3(0, HAND_Y - 0.6, HAND_AHEAD), 0.6, 10, p.accent, 0.0, 0.8, 1.2, 0.2)
 	fx.flush()
@@ -781,10 +852,10 @@ static func art_night_moth_swarm(parent: Node3D, skill: Dictionary, center: Vect
 		var data := []
 		for k in 6:
 			var a := TAU * float(k) / 6.0
-			moths.append(Transform3D(Basis(Vector3.UP, a + PI * 0.5).scaled(Vector3.ONE * 0.38), Vector3(sin(a), 0.5 + 0.25 * float(k % 3), cos(a)) * Vector3(1.1, 1.0, 1.1)))
+			moths.append(Transform3D(Basis(Vector3.UP, a + PI * 0.5).scaled(Vector3.ONE * 0.5), Vector3(sin(a), 0.4 + 0.3 * float(k % 3), cos(a)) * Vector3(1.55, 1.0, 1.55)))
 			data.append(Color(0.03 * float(k), K.rand(float(k)), 0, 0))
 		root.swarm(Meshes.get_mesh("moth"), K.SOLID, p.moth, moths, data, 0.0, 0.9, {"at": Vector3.UP * 0.6, "spin": Vector3(0, 4.5, 0), "fin": 0.05, "fout": 0.3, "to": Vector3(1.8, 1.6, 1.8)})
-	var fx := Fx.new(root)
+	var fx := _fx(root)
 	fx.stardust(Vector3.ZERO, 1.6, 16, p.accent, 0.0, 1.0, 2.2)
 	fx.flush()
 
@@ -808,9 +879,9 @@ static func _flip(parent: Node3D, skill: Dictionary, origin: Vector3, size: floa
 			{"grow": 0.15, "from": 0.2, "spin": Vector3(0, PI / turn, 0), "fin": 0.04, "fout": 0.01})
 		root.add(Meshes.get_mesh("flip"), K.SOLID, p.moon.merged({"tint": Color("ffffff"), "ember": Color("ffffff")}), at, Vector3.ONE * size, Vector3(-0.3, end, 0), turn, seconds - turn,
 			{"fin": 0.01, "fout": 0.35, "scale_curve": [0.0, 1.0, 0.08, 1.18, 0.2, 1.0]})
-	root.add(K.mesh("quad"), K.GLOW, (p.light as Dictionary).merged({"mode": 2, "p1": 12.0, "p2": 0.45, "gain": 0.8}), at, Vector3.ONE * size * 2.4, Vector3(-0.3, 0, 0), turn - 0.05, seconds - turn + 0.05,
+	root.add(K.mesh("quad"), _lit(), (p.light as Dictionary).merged({"mode": 2, "p1": 12.0, "p2": 0.45, "gain": 0.8}), at, Vector3.ONE * size * 2.4, Vector3(-0.3, 0, 0), turn - 0.05, seconds - turn + 0.05,
 		{"grow": 0.15, "from": 0.4, "fin": 0.03, "fout": 0.35, "yaw_cam": true})
-	var fx := Fx.new(root)
+	var fx := _fx(root)
 	fx.flash(at, size * 3.0, p.light, turn, 0.3)
 	fx.sparks(at, 12, p.accent, turn, 6.0, 0.5, 0.16, Vector3.UP, 1.0)
 	fx.flush()
@@ -824,7 +895,7 @@ static func art_moon_flip(parent: Node3D, skill: Dictionary, _center: Vector3, o
 		return
 	_sigil(root, Vector3.ZERO, 1.8, p, 0.0, 1.3, 8, 1.2, 0.4)
 	_column(root, Vector3.ZERO, 0.8, 2.6, p.deep, 0.5, 0.8, 0.45)
-	var fx := Fx.new(root)
+	var fx := _fx(root)
 	fx.ring(Vector3.ZERO, 3.0, p.accent, 0.55, 0.55, Vector3.UP, 0.6)
 	fx.stardust(Vector3.ZERO, 1.0, 10, p.light, 0.55, 0.9, 2.4)
 	fx.flush()
@@ -847,7 +918,7 @@ static func art_eternal_night(parent: Node3D, skill: Dictionary, _center: Vector
 			data.append(Color(0.04 * float(k), K.rand(float(k)), 0, 0))
 		root.swarm(Meshes.get_mesh("flip"), K.SOLID, p.moon.merged({"tint": Color("ffffff"), "ember": Color("ffffff")}), phases, data, 0.1, 1.5, {"at": Vector3.UP * 1.6, "spin": Vector3(0, 2.4, 0), "fin": 0.1, "fout": 0.4})
 	_column(root, Vector3.ZERO, 1.0, 3.6, p.deep, 0.4, 1.2, 0.65)
-	var fx := Fx.new(root)
+	var fx := _fx(root)
 	fx.stardust(Vector3.ZERO, 2.6, 22, p.light, 0.2, 1.2, 3.0)
 	fx.ring(Vector3.ZERO, 3.8, p.accent, 0.55, 0.6, Vector3.UP, 0.6)
 	fx.flush()
@@ -859,7 +930,7 @@ static func windup_moon_goddess_form(parent: Node3D, skill: Dictionary, origin: 
 	if not root:
 		return
 	_column(root, Vector3.ZERO, 1.4, 7.0, p.deep, 0.0, time + 0.25, 0.35, {"grow": time, "from": 0.3})
-	var fx := Fx.new(root)
+	var fx := _fx(root)
 	fx.gather(Vector3.UP * 1.4, 3.0, 22, p.accent, 0.0, time)
 	fx.flush()
 
@@ -871,7 +942,7 @@ static func art_moon_goddess_form(parent: Node3D, skill: Dictionary, _center: Ve
 		return
 	var cam := root.toward_camera()
 	_sigil(root, Vector3.ZERO, 4.0, p, 0.0, 2.4, 12, 0.5, 0.55)
-	root.add(K.mesh("quad"), K.GLOW, (p.accent as Dictionary).merged({"mode": 17, "p1": 8.0, "p2": 3.0, "gain": 0.85}), Vector3.UP * 0.08, Vector3.ONE * 2.2, K.FLAT, 0.1, 2.2,
+	root.add(K.mesh("quad"), _lit(), (p.accent as Dictionary).merged({"mode": 17, "p1": 8.0, "p2": 3.0, "gain": 0.85}), Vector3.UP * 0.08, Vector3.ONE * 2.2, K.FLAT, 0.1, 2.2,
 		{"grow": 0.3, "from": 0.4, "fin": 0.05, "fout": 0.5, "spin": Vector3(0, -1.4, 0)})
 	_column(root, Vector3.ZERO, 1.1, 8.0, p.deep, 0.0, 1.6, 0.35)
 	var face := atan2(cam.x, cam.z)
@@ -879,7 +950,7 @@ static func art_moon_goddess_form(parent: Node3D, skill: Dictionary, _center: Ve
 		{"grow": 0.4, "from": 0.5, "travel": Vector3.DOWN * 1.6, "tw": Vector2(0.2, 1.3), "ease": 2, "to": Vector3.ONE * 0.75, "fin": 0.25, "fout": 0.45})
 	_blade(root, Vector3.UP * 2.55, 0.42, p.blade, Vector3(0, face, PI * 0.5), 0.9, 1.6, {"grow": 0.25, "from": 0.2, "fout": 0.5})
 	_moon(root, -cam * 1.2 + Vector3.UP * 4.4, 1.0, p.moon, p.accent, 0.2, 2.2)
-	var fx := Fx.new(root)
+	var fx := _fx(root)
 	fx.flash(Vector3.UP * 1.6, 4.0, p.light, 1.2, 0.35)
 	fx.ring(Vector3.ZERO, 5.5, p.accent, 1.2, 0.7, Vector3.UP, 0.6)
 	fx.feathers(Vector3.ZERO, 2.6, 16, p.feather, 0.3, 2.0, 1.0, 4.0)
@@ -892,7 +963,7 @@ static func art_moon_goddess_form(parent: Node3D, skill: Dictionary, _center: Ve
 static func _night(root: K, radius: float, p: Dictionary, start: float, seconds: float) -> void:
 	root.add(K.mesh("quad"), K.VEIL, (p.sky as Dictionary).merged({"mode": 4, "p1": 0.92, "gain": 1.0}), Vector3.UP * 0.05, Vector3.ONE * radius * 1.2, K.FLAT, start, seconds,
 		{"grow": 0.35, "from": 0.15, "fin": 0.12, "fout": 0.5, "priority": -1, "spin": Vector3(0, 0.15, 0)})
-	root.add(K.mesh("quad"), K.GLOW, (p.light as Dictionary).merged({"mode": 5, "p1": 36.0, "gain": 1.0}), Vector3.UP * 0.07, Vector3.ONE * radius, K.FLAT, start + 0.1, seconds - 0.1,
+	root.add(K.mesh("quad"), _lit(), (p.light as Dictionary).merged({"mode": 5, "p1": 36.0, "gain": 1.0}), Vector3.UP * 0.07, Vector3.ONE * radius, K.FLAT, start + 0.1, seconds - 0.1,
 		{"grow": 0.3, "from": 0.2, "fin": 0.05, "fout": 0.45, "spin": Vector3(0, -0.3, 0)})
 
 
@@ -900,7 +971,7 @@ static func windup_night_field(parent: Node3D, skill: Dictionary, origin: Vector
 	var p := pal(side_of(skill))
 	var root := _world(parent, Vector3(aim.x, 0, aim.z), time + 0.3, "NightCharge")
 	if root:
-		root.add(K.mesh("quad"), K.GLOW, (p.deep as Dictionary).merged({"mode": 17, "p1": 8.0, "p2": 2.0, "gain": 0.8}), Vector3.UP * 0.06, Vector3.ONE * float(skill.get("radius", 6.5)), K.FLAT, 0.0, time + 0.3,
+		root.add(K.mesh("quad"), _lit(), (p.deep as Dictionary).merged({"mode": 17, "p1": 8.0, "p2": 2.0, "gain": 0.8}), Vector3.UP * 0.06, Vector3.ONE * float(skill.get("radius", 6.5)), K.FLAT, 0.0, time + 0.3,
 			{"grow": time, "from": 0.2, "fin": 0.05, "fout": 0.2, "spin": Vector3(0, 0.8, 0)})
 
 
@@ -911,9 +982,9 @@ static func art_night_field(parent: Node3D, skill: Dictionary, center: Vector3, 
 	if not root:
 		return
 	_night(root, radius, p, 0.0, 2.2)
-	root.add(K.mesh("quad"), K.GLOW, (p.deep as Dictionary).merged({"mode": 17, "p1": 8.0, "p2": 3.0, "gain": 0.8}), Vector3.UP * 0.08, Vector3.ONE * radius * 0.55, K.FLAT, 0.1, 2.0,
+	root.add(K.mesh("quad"), _lit(), (p.deep as Dictionary).merged({"mode": 17, "p1": 8.0, "p2": 3.0, "gain": 0.8}), Vector3.UP * 0.08, Vector3.ONE * radius * 0.55, K.FLAT, 0.1, 2.0,
 		{"grow": 0.3, "from": 0.3, "fin": 0.05, "fout": 0.5, "spin": Vector3(0, 0.6, 0)})
-	var fx := Fx.new(root)
+	var fx := _fx(root)
 	fx.stardust(Vector3.ZERO, radius * 0.85, 26, p.light, 0.1, 1.4, 2.2, 0.26)
 	fx.ring(Vector3.ZERO, radius * 1.1, p.light, 0.05, 0.6, Vector3.UP, 0.6)
 	fx.sparks(Vector3.UP * 0.2, 10, p.accent, 0.1, 4.0, 0.6, 0.14, Vector3.UP, 0.8)
@@ -938,12 +1009,11 @@ static func art_new_moon_dominion(parent: Node3D, skill: Dictionary, center: Vec
 	_night(root, radius, p, 0.0, 2.6)
 	_sigil(root, Vector3.ZERO, radius * 0.6, p, 0.05, 2.4, 12, -0.5, 0.0)
 	var sky := _sky(root, 7.0, 1.5)
-	var fx := Fx.new(root)
+	var fx := _fx(root)
 	for k in 8:
 		var a := TAU * float(k) / 8.0 + 0.2
 		var spot := Vector3(sin(a), 0, cos(a)) * radius * 0.8
-		fx.tracer(sky, spot, 0.5, p.deep, 0.05 * float(k), 0.08, 0.6, 0.9)
-		fx.tracer(sky, spot, 0.12, p.light, 0.05 * float(k), 0.08, 0.5, 1.3)
+		fx.tracer(spot + Vector3.UP * 5.0, spot, 0.42, p.deep, 0.05 * float(k), 0.08, 0.4, 1.1) # a colonnade of moonlight
 		fx.ring(spot, 1.4, p.accent, 0.05 * float(k) + 0.3, 0.5)
 	_column(root, Vector3.ZERO, radius * 0.25, 7.0, p.deep, 0.0, 1.0, 0.6)
 	_moon(root, sky, 1.6, p.dark, p.light, 0.0, 2.4, {"grow": 0.01, "from": 1.0})
@@ -963,7 +1033,7 @@ static func windup_dark_moon_slash(parent: Node3D, skill: Dictionary, origin: Ve
 		return
 	var at := dir * 3.5 + Vector3.UP * 1.8
 	_moon(root, at, 0.8, p.dark, p.deep, 0.0, time + 0.85, {"grow": time * 0.7, "from": 0.1, "travel": Vector3.UP * 0.8, "tw": Vector2(0.0, time), "ease": 2})
-	var fx := Fx.new(root)
+	var fx := _fx(root)
 	fx.gather(Vector3.UP * 1.2, 2.5, 18, p.deep, time * 0.3, time * 0.7)
 	fx.flush()
 
@@ -982,9 +1052,10 @@ static func art_dark_moon_slash(parent: Node3D, skill: Dictionary, center: Vecto
 	_slash(root, target, 2.2, p.accent, cam, PI - 0.9, 0.1, 0.4, 1.1)
 	_blade(root, target - dir * 2.0, 1.6, p.blade, Vector3(0, atan2(dir.x, dir.z) + PI * 0.5, -0.6), 0.0, 0.22,
 		{"travel": dir * 4.0, "tw": Vector2(0.0, 0.18), "ease": 2, "spin": Vector3(0, 0, -14.0), "grow": 0.0})
-	var fx := Fx.new(root)
-	fx.flash(target, 3.6, p.light, 0.02, 0.32)
-	fx.flash(target, 2.0, p.accent, 0.06, 0.24)
+	var fx := _fx(root)
+	var behind := target - root.toward_camera() * 1.1 # the cut foe stands dark against the burst
+	fx.flash(behind, 3.4, p.deep, 0.02, 0.32)
+	fx.flash(target + root.toward_camera() * 0.8, 1.3, p.accent, 0.06, 0.24)
 	fx.sparks(target, 20, p.light, 0.02, 9.0, 0.6, 0.18, dir + Vector3.UP * 0.3, 0.8)
 	fx.ring(Vector3.ZERO, 3.5, p.deep, 0.05, 0.6, Vector3.UP, 0.6)
 	fx.stardust(Vector3.ZERO, 1.5, 12, p.accent, 0.1, 1.0, 2.0)
@@ -1001,7 +1072,7 @@ static func windup_lunar_cataclysm(parent: Node3D, skill: Dictionary, origin: Ve
 	if not root:
 		return
 	var top := _sky(root, 12.0, 2.0)
-	_moon(root, top, 3.4, p.moon, p.accent, 0.0, time + 0.2, {"grow": time * 0.6, "from": 0.2, "travel": Vector3.UP * 7.0 - top, "tw": Vector2(0.0, time), "ease": 2})
+	_moon(root, top, 2.8, p.moon, p.accent, 0.0, time + 0.2, {"grow": time * 0.6, "from": 0.2, "travel": Vector3.UP * 7.0 - top, "tw": Vector2(0.0, time), "ease": 2})
 	_sigil(root, Vector3.ZERO, radius, p, time * 0.2, time * 0.8 + 0.2, 12, 0.5, 0.5)
 
 
@@ -1014,8 +1085,8 @@ static func art_lunar_cataclysm(parent: Node3D, skill: Dictionary, center: Vecto
 	var t := maxf(landing, 0.3)
 	_sigil(root, Vector3.ZERO, radius, p, 0.0, t + 2.0, 12, 0.5, 0.6)
 	var hold := Vector3.UP * 7.0
-	_moon(root, hold, 3.4, p.moon, p.accent, 0.0, t + 0.06, {"grow": 0.01, "from": 1.0, "travel": Vector3.UP * 2.4 - hold, "tw": Vector2(0.0, t), "ease": 1, "fout": 0.05})
-	var fx := Fx.new(root)
+	_moon(root, hold, 2.8, p.moon, p.accent, 0.0, t + 0.06, {"grow": 0.01, "from": 1.0, "travel": Vector3.UP * 2.4 - hold, "tw": Vector2(0.0, t), "ease": 1, "fout": 0.05})
+	var fx := _fx(root)
 	fx.flash(Vector3.UP * 2.4, 6.0, p.deep, t, 0.45)
 	fx.flash(Vector3.UP * 2.4, 3.6, p.accent, t + 0.05, 0.35)
 	_column(root, Vector3.ZERO, 1.8, 9.0, p.deep, t, 0.7, 0.55)
@@ -1069,7 +1140,7 @@ static func star_thousand_crescents(parent: Node3D, skill: Dictionary, point: Ve
 	var side := dir.cross(Vector3.UP).normalized()
 	if index == 0:
 		_sigil(root, Vector3.ZERO, radius, p, 0.0, 1.6, 12, 0.6, 0.5)
-	var fx := Fx.new(root)
+	var fx := _fx(root)
 	var n := fx.n_of(9, 5)
 	var drops := []
 	var data := []
@@ -1116,7 +1187,7 @@ static func star_triple_moon_beam(parent: Node3D, skill: Dictionary, point: Vect
 		for k in 3:
 			var at: Vector3 = moons[k] - base
 			_moon(root, at, 0.55 + 0.08 * float(k), p.moon, p.light if k != 1 else p.accent, 0.05 * float(k), 1.5, {"grow": 0.2, "from": 0.1})
-	var fx := Fx.new(root)
+	var fx := _fx(root)
 	if last:
 		var fuse: Vector3 = moons[1] - base
 		for k in 3:
@@ -1158,10 +1229,10 @@ static func star_moonveil_aegis(parent: Node3D, skill: Dictionary, point: Vector
 		xforms.append(Transform3D(basis.scaled(Vector3.ONE * 0.75), Vector3(sin(a), 0, cos(a)) * radius + Vector3.UP * 1.0))
 		data.append(Color(0.03 * float(k), K.rand(float(k)), 0, 0))
 	root.swarm(Meshes.get_mesh("blade"), K.SOLID, (p.blade as Dictionary).merged({"motion": 2, "hold": 2.0}), xforms, data, 0.0, 2.4, {"spin": Vector3(0, 0.5, 0), "fin": 0.05, "fout": 0.4})
-	root.add(K.mesh("sphere"), K.GLOW, (p.light as Dictionary).merged({"mode": 15, "p1": 2.0, "gain": 0.55}), Vector3.ZERO, Vector3(radius, radius * 0.62, radius), Vector3.ZERO, 0.2, 2.2,
+	root.add(K.mesh("sphere"), _lit(), (p.light as Dictionary).merged({"mode": 15, "p1": 2.0, "gain": 0.55}), Vector3.ZERO, Vector3(radius, radius * 0.62, radius), Vector3.ZERO, 0.2, 2.2,
 		{"grow": 0.45, "from": 0.4, "fin": 0.15, "fout": 0.6})
 	_moon(root, _sky(root, 5.6, 1.0), 0.9, p.moon, p.accent, 0.0, 2.2)
-	var fx := Fx.new(root)
+	var fx := _fx(root)
 	fx.ring(Vector3.ZERO, radius * 1.15, p.light, 0.25, 0.7, Vector3.UP, 0.6)
 	fx.feathers(Vector3.ZERO, radius * 0.7, 12, p.feather, 0.3, 2.0, 0.9, 3.4)
 	fx.stardust(Vector3.ZERO, radius * 0.9, 18, p.light, 0.2, 1.4, 2.8)
@@ -1178,7 +1249,7 @@ static func star_sea_of_stars(parent: Node3D, skill: Dictionary, point: Vector3,
 	if index == 0:
 		_night(root, radius, p, 0.0, 2.4)
 		_sigil(root, Vector3.ZERO, radius * 0.6, p, 0.1, 2.2, 12, 0.3, 0.0)
-	var fx := Fx.new(root)
+	var fx := _fx(root)
 	var n := fx.n_of(10 if not last else 16, 4)
 	for k in n:
 		var spot := K.scatter(k + index * 5, n, radius * 0.85, float(index))
