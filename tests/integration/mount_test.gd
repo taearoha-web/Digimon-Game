@@ -33,6 +33,7 @@ func _ready() -> void:
 	Game.profile.level = 60
 	Game.profile.hp = 99999
 	_data()
+	_dark_steed("dark_steed")
 	_drops()
 	_craft()
 	_stats()
@@ -59,6 +60,60 @@ func clear(id: String) -> void:
 const MATS := {"thunder_wolf": "wolf_fang", "glow_stag": "stag_antler", "griffin": "griffin_plume", "fire_drake": "drake_scale"}
 const DROPS := {"thunder_wolf": 0.01, "glow_stag": 0.0075, "griffin": 0.005, "fire_drake": 0.005}
 const CHAOS := {"thunder_wolf": 5, "glow_stag": 8, "griffin": 10, "fire_drake": 15}
+
+
+## ม้าทมิฬ (the owner's rule): its horn drops in ยมโลก at 1%, a craft and a level take one
+## horn and one chaos jewel, each at a flat 1%.
+func _dark_steed(id: String) -> void:
+	var info := MountData.info(id)
+	check(is_equal_approx(MountData.DARK_STEED_DROP, 0.01), "its horn drops at 1%")
+	check(int(info.chaos) == 1 and is_equal_approx(float(info.chance), 0.01) and bool(info.get("flat", false)), "one horn and one chaos jewel at a flat 1%")
+	check(not MountData.ORDER.has(id) and MountData.ALL.has(id), "it is no field mount, but a mount")
+	check(MountData.speed_bonus(id) > MountData.speed_bonus("sky_dragon"), "ม้าทมิฬ is the fastest mount")
+	_dark_steed_model(id)
+
+
+## ม้าทมิฬ's model (DarkSteedModel): sculpted, so the merged build (a crowd's) is the
+## same few meshes; fire on its hooves and in its eyes; the far LOD and the shadow
+## switch still reach it.
+func _dark_steed_model(id: String) -> void:
+	var full := MountVisual.new()
+	add_child(full)
+	full.build(id)
+	var lean := MountVisual.new()
+	lean.merged = true
+	add_child(lean)
+	lean.build(id)
+	check(full.seat != null and full.head != null and full.tail != null and full.legs.size() == 4, "ม้าทมิฬ's model has a seat, a head, a tail and four legs")
+	check(full._flames.size() == 6 and lean._flames.size() == 6, "fire on its four hooves and in both eyes (%d)" % full._flames.size())
+	var near := full.drawn_parts()
+	check(near <= 24 and lean.drawn_parts() <= near, "it draws few meshes (%d, merged %d)" % [near, lean.drawn_parts()])
+	check(is_equal_approx(lean.seat_height(), full.seat_height()), "the merged build seats its rider at the same height")
+	check(full.seat_height() > 1.7 and full.seat_height() < 2.1, "a tall horse: the rider sits %.2f m up" % full.seat_height())
+	for mount: MountVisual in [full, lean]:
+		var whole := mount.drawn_parts()
+		mount.set_far(true)
+		check(mount.drawn_parts() < whole, "far away it drops its fires (%d of %d)" % [mount.drawn_parts(), whole])
+		mount.set_far(false)
+		check(mount.drawn_parts() == whole, "and shows them again up close")
+		mount.set_shadows(false)
+		var casting := 0
+		var low := INF
+		var high := -INF
+		for node in mount.find_children("*", "MeshInstance3D", true, false):
+			var mi := node as MeshInstance3D
+			if mi.name == "BlobShadow" or mi.mesh == null:
+				continue
+			if mi.cast_shadow != GeometryInstance3D.SHADOW_CASTING_SETTING_OFF:
+				casting += 1
+			var box := mi.global_transform * mi.mesh.get_aabb()
+			low = minf(low, box.position.y)
+			high = maxf(high, box.end.y)
+		check(casting == 0, "the shadow switch reaches every part (%d still cast)" % casting)
+		check(absf(low - mount.global_position.y) < 0.04, "its hooves stand on the ground (%.3f)" % (low - mount.global_position.y))
+		check(high - mount.global_position.y > 3.0, "its horn rises over 3 m (%.2f)" % (high - mount.global_position.y))
+	full.free()
+	lean.free()
 
 
 func _data() -> void:
