@@ -23,7 +23,7 @@ const MOON_CLIPS := {
 	"Spellcast_Long": [true, true, false], "Spellcast_Raise": [false, false, true],
 }
 
-const HAMMER_CARRY := [Vector3(-0.26, -0.72, 0.48), 54.0, 40.0, 25.0]
+const HAMMER_CARRY := [Vector3(-0.2, -0.74, 0.5), 76.0, 34.0, 25.0]
 
 const HAMMER_CLIPS := {
 	"1H_Melee_Attack_Chop": [[0.24, Vector3(-0.22, 0.14, 0.16), 0.0, 94.0, 0.0], [0.43, Vector3(-0.14, -0.4, 0.72), 4.0, -34.0, 0.0], [0.6, Vector3(-0.14, -0.44, 0.68), 4.0, -40.0, 0.0]],

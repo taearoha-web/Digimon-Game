@@ -67,7 +67,7 @@ static func _bits(look: String) -> Array:
 
 const WEAPON_STYLE := {"muaythai": 7, "priest": 7, "summoner": 7, "lunar": 7, "lancer": 7, "mechanic": 7, "darklord": 7, "parasol": 7, "warrior": 7, "gunslinger": 7, "archer": 7, "mage": 7, "assassin": 7, "bard": 7, "defender": 7}
 
-const STYLE_SCALE := {"darklord_3": 0.78, "darklord_7": 0.7, "mage_7": 0.72, "summoner_7": 0.74, "mechanic_7": 0.76, "priest_7": 0.78,
+const STYLE_SCALE := {"darklord_3": 0.78, "darklord_7": 0.7, "mage_7": 0.72, "summoner_7": 0.74, "mechanic_7": 0.66, "priest_7": 0.78,
 	"warrior_7": 0.74, "lancer_7": 0.85, "archer_7": 0.9, "defender_7": 0.88}
 
 static var preview_style := -1

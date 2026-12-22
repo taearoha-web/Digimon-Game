@@ -5,6 +5,7 @@ const FIT := GunslingerWingArt.FIT
 const BACK := GunslingerWingArt.BACK
 const PIVOT := GunslingerWingArt.PIVOT
 const SIZE := 0.6
+const STAR_SIZE := 0.66
 const HEAVEN_SIZE := 0.66
 const SHOULDER := GunslingerWingArt.SHOULDER
 const ELBOW := GunslingerWingArt.ELBOW
@@ -118,7 +119,7 @@ func _make(light: bool) -> void:
 func _place() -> void:
 	if _fit == null or _wings.size() < 2:
 		return
-	var size := (HEAVEN_SIZE if tier == "heaven" else SIZE) * lerpf(1.0, 0.5, fold)
+	var size := (HEAVEN_SIZE if tier == "heaven" else (STAR_SIZE if tier == "star100" else SIZE)) * lerpf(1.0, 0.5, fold)
 	var amp: float = BEAT[maxi(TIERS.find(tier), 0)]
 	var open := Basis.from_euler(Vector3(deg_to_rad(-6.0 + 6.0 * fold - 8.0 * air), deg_to_rad(24.0 + 30.0 * fold), deg_to_rad(beat * amp - 6.0 - 96.0 * fold)))
 	open = open.scaled(Vector3.ONE * size)
@@ -147,27 +148,35 @@ static func body_material(p_tier: String, still := false) -> ShaderMaterial:
 
 static func _look(p_tier: String) -> Dictionary:
 	var l := {
-		"root": STEEL, "tip": Color("a8aeb8"), "plate": COPPER, "plate_tip": Color("d08a4a"),
+		"root": Color("5c6674"), "tip": Color("d4dce6"), "plate": COPPER, "plate_tip": Color("e09a50"),
 		"arm": BRASS, "gear": BRASS, "hub": FURNACE, "seam": Color("3a3438"), "rivet": Color("e8c070"),
 		"piston": Color("4a4e56"), "rod": Color("d8dce4"), "spark": Color("ffb040"), "steam": STEAM,
 		"sheen_col": Color("ffd8a0"), "sheen": 0.3, "glow_seams": false, "pistons": 1,
-		"primaries": 7, "secondaries": 6, "plates": 1, "length": 1.45, "width": 0.17,
+		"primaries": 7, "secondaries": 7, "plates": 2, "length": 1.45, "width": 0.25,
+		"edge": Color("e0a848"), "jets": 0,
 	}
 	match p_tier:
 		"star100":
-			l.root = Color("8a4e2e")
-			l.tip = Color("e0b45a")
-			l.plate = Color("6e747e")
-			l.plate_tip = Color("a0a6b0")
+			l.root = Color("8a3a1c")
+			l.tip = Color("ffb648")
+			l.plate = Color("8a94a4")
+			l.plate_tip = Color("eef4fa")
+			l.gear = Color("f0b840")
+			l.arm = Color("e0a438")
+			l.edge = Color("fff0c0")
+			l.jets = 3
 			l.sheen = 0.42
 			l.glow_seams = true
-			l.seam = Color("ff9a3a")
+			l.seam = Color("fff0b0")
 			l.pistons = 2
-			l.primaries = 8
-			l.secondaries = 8
-			l.plates = 2
-			l.length = 1.6
+			l.primaries = 9
+			l.secondaries = 9
+			l.plates = 3
+			l.length = 1.75
+			l.width = 0.27
 		"dragon":
+			l.erase("edge")
+			l.jets = 0
 			l.root = DragonGearData.JADE_DEEP.lerp(DragonGearData.JADE, 0.4)
 			l.tip = DragonGearData.JADE_LIGHT
 			l.plate = DragonGearData.JADE
@@ -190,6 +199,8 @@ static func _look(p_tier: String) -> Dictionary:
 			l["scale"] = DragonGearData.JADE
 			l["scale_tip"] = DragonGearData.JADE_LIGHT
 		"heaven":
+			l.erase("edge")
+			l.jets = 0
 			l.root = Color("c8b48a")
 			l.tip = Star500Gear.GOLD
 			l.plate = Color("e8dcc0")
@@ -311,7 +322,13 @@ static func wing_mesh(p_tier: String) -> ArrayMesh:
 		var base: Vector3 = bl[0]
 		var along: Vector3 = bl[1]
 		var w: float = bl[2]
-		_blade(body, base, along, w, bl[4], bl[5])
+		if look.has("edge"):
+			# The blade on both sides of a wider one, its bright bevel showing all round it.
+			for z: float in [-0.003, 0.003]:
+				_blade(body, base + Vector3(0, 0, z), along, w, bl[4], bl[5])
+			_blade(body, base + along * 0.03, along * 1.05, w * 1.3, (look.edge as Color).darkened(0.25), look.edge)
+		else:
+			_blade(body, base, along, w, bl[4], bl[5])
 		var a := base + along * 0.1
 		var b := base + along * 0.8
 		if seams:
@@ -320,7 +337,7 @@ static func wing_mesh(p_tier: String) -> ArrayMesh:
 			_strip(body, a, b, w * 0.1, look.seam, 0.006)
 		var side := along.cross(Vector3.BACK).normalized() * w * 0.26
 		for face in [-1.0, 1.0]:
-			for sd in [-1.0, 1.0]:
+			for sd in ([-1.0, 1.0] if not look.has("edge") else []):
 				GunslingerWingArt._ball(body, base + along * 0.08 + side * sd + Vector3(0, 0, 0.008 * face), 0.018, look.rivet)
 		tips.append([base + along, along, float(bl[3])])
 	var rows: int = look.plates
@@ -334,14 +351,26 @@ static func wing_mesh(p_tier: String) -> ArrayMesh:
 				var along := LunarWingArt._hang(s) * length * (0.32 - 0.06 * float(row))
 				var plate_c: Color = (look.plate as Color).lerp(look.plate_tip, 0.25 * float(row))
 				GunslingerWingArt._leaf(body, base, along, width * (0.85 - 0.08 * float(row)), plate_c, look.plate_tip, face)
-				GunslingerWingArt._ball(body, base + along * 0.55 + z * 0.02, 0.016, look.rivet)
+				if not look.has("edge"):
+					GunslingerWingArt._ball(body, base + along * 0.55 + z * 0.02, 0.016, look.rivet)
 	GunslingerWingArt._tube(body, GunslingerWingArt._trace(func(s: float) -> Vector3: return LunarWingArt._arm(s), 0.0, 1.4, 10), [0.08, 0.068, 0.06, 0.056, 0.062, 0.055, 0.05, 0.046, 0.042, 0.036, 0.028], look.arm, 8)
 	GunslingerWingArt._tube(body, [SHOULDER, SHOULDER + Vector3(-0.16, -0.02, 0.06)], [0.11, 0.095], look.arm, 8)
 	GunslingerWingArt._ball(body, SHOULDER + Vector3(-0.16, -0.02, 0.06), 0.095, look.arm)
 	var lift := 0.09 + 0.024 * float(rows)
-	_joint(body, glow, SHOULDER, 0.24, 12, look, 0.0, lift)
-	_joint(body, glow, ELBOW, 0.19, 10, look, 0.33, lift)
-	_joint(body, glow, WRIST, 0.16, 9, look, 0.66, lift)
+	var big := 1.0 if not look.has("edge") else (1.12 if rank == 0 else 1.34)
+	_joint(body, glow, SHOULDER, 0.24 * big, 12, look, 0.0, lift)
+	_joint(body, glow, ELBOW, 0.19 * big, 10, look, 0.33, lift)
+	_joint(body, glow, WRIST, 0.16 * big, 9, look, 0.66, lift)
+	for k in int(look.jets):
+		# Thrusters along the arm, their fire streaming between the blades.
+		var s: float = [0.3, 0.72, 1.16][k]
+		var from := LunarWingArt._arm(s) + Vector3(0, 0, -0.16)
+		var along := LunarWingArt._hang(s)
+		var from2 := from + along * 0.34
+		GunslingerWingArt._tube(body, [from, from + along * 0.1, from + along * 0.26, from2], [0.05, 0.085, 0.07, 0.1], look.piston, 8)
+		GunslingerWingArt._tube(body, [from + along * 0.29, from + along * 0.35], [0.108, 0.112], look.gear, 8)
+		GunslingerWingArt._tube(glow, [from2, from2 + along * 0.16, from2 + along * 0.42, from2 + along * 0.8], [0.08, 0.098, 0.055, 0.004], look.hub, 7, Vector2(float(k) / 3.0, 0.0), 0.0)
+		GunslingerWingArt._tube(glow, [from2, from2 + along * 0.14, from2 + along * 0.42], [0.045, 0.05, 0.004], look.seam, 6, Vector2(float(k) / 3.0, 0.0), 0.0)
 	var pistons: int = look.pistons
 	for k in pistons:
 		for face in [-1.0, 1.0]:
@@ -357,7 +386,7 @@ static func wing_mesh(p_tier: String) -> ArrayMesh:
 	GunslingerWingArt._tube(body, [vent + Vector3(-0.04, 0.16, -0.02), vent + Vector3(-0.044, 0.19, -0.022)], [0.05], look.gear, 6)
 	var puffs := 4 + 2 * rank
 	for k in puffs:
-		GunslingerWingArt._diamond(glow, vent + Vector3(-0.045, 0.2, -0.02), 0.075, look.steam, fmod(float(k) * 0.618, 1.0), 3.0)
+		GunslingerWingArt._diamond(glow, vent + Vector3(-0.045, 0.2, -0.02), 0.03, look.spark, fmod(float(k) * 0.618, 1.0), 3.0)
 	if rank >= 1:
 		var sparks := 6 + 3 * rank
 		for k in sparks:
@@ -407,8 +436,6 @@ static func harness_mesh(p_tier := "lv100") -> ArrayMesh:
 		var base := Vector3(sx * 0.09, 0.12, -0.02)
 		GunslingerWingArt._tube(body, [base, base + Vector3(sx * 0.02, 0.12, -0.02)], [0.028, 0.024], look.piston, 6)
 		GunslingerWingArt._tube(body, [base + Vector3(sx * 0.02, 0.12, -0.02), base + Vector3(sx * 0.022, 0.145, -0.022)], [0.036], look.gear, 6)
-		for k in 3:
-			GunslingerWingArt._diamond(glow, base + Vector3(sx * 0.022, 0.16, -0.022), 0.06, look.steam, fmod(float(k) * 0.37 + (0.5 if sx > 0.0 else 0.0), 1.0), 3.0)
 	body.index()
 	glow.index()
 	var mesh := body.commit()
