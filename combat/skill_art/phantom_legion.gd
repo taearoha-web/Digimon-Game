@@ -58,7 +58,8 @@ static func place(b: K.Builder, from: ArrayMesh, xf: Transform3D) -> void:
 
 
 static func flight(parent: Node3D, skill: Dictionary, from: Vector3, to: Vector3, seconds: float, _size: float) -> Node3D:
-	var art := beat(parent, skill, from, seconds + 0.24, "Flight")
+	if not fly_ok(skill): return parent
+	var art := beat(parent, skill, from, seconds + linger(0.24), "Flight")
 	if art == null:
 		return null
 	var way := lay(from, to)

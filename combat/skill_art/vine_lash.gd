@@ -25,7 +25,8 @@ static func play(parent: Node3D, skill: Dictionary, center: Vector3, origin: Vec
 
 
 static func flight(parent: Node3D, skill: Dictionary, from: Vector3, to: Vector3, seconds: float, _size: float) -> Node3D:
-	var life := seconds + 0.36
+	if not fly_ok(skill): return parent
+	var life := seconds + linger(0.36)
 	var art := beat(parent, skill, from, life, "Whip")
 	if art == null:
 		return null

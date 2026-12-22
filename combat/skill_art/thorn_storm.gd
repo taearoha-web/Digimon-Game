@@ -32,7 +32,3 @@ static func play(parent: Node3D, skill: Dictionary, center: Vector3, origin: Vec
 		throw(art, flurry("grove_storm", MIXED, 24, 4.0, 6.0, 0.45, "leaf", 0.26, r * 0.7), Vector3.ZERO, 1.0, 0.95, {"delay": land - 0.02, "gravity": 8.0})
 		M.show(art)
 	return true
-
-
-static func contact(parent: Node3D, skill: Dictionary, at: Vector3, _crit: bool) -> void:
-	hit(parent, skill, at, 0.9, 60, 4)
