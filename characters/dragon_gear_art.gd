@@ -93,6 +93,9 @@ static func _bits(look: String) -> Array[String]:
 
 ## "dragon_<kind>_<class>": a held weapon or off-hand (shield, book, tome, dagger).
 static func build(look: String) -> Node3D:
+	var arms := Arsenal.build(look)
+	if arms != null:
+		return arms
 	# The Muay Thai fighter's knuckle dusters are drawn by HandWraps for every other look
 	# kind; the dragon's are built here, as a dragon weapon (_wraps).
 	if HandWraps.is_look(look) and not look.begins_with("dragon_"):

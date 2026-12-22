@@ -43,6 +43,9 @@ static func cloth(cls: String) -> Color:
 
 ## "heaven_<kind>_<class>": a held weapon or off-hand (shield, book, tome, dagger).
 static func build(look: String) -> Node3D:
+	var arms := Arsenal.build(look)
+	if arms != null:
+		return arms
 	# The Muay Thai fighter's knuckle dusters are drawn by HandWraps for every look kind.
 	if HandWraps.is_look(look):
 		return HandWraps.build(look)
@@ -97,7 +100,8 @@ static func armor_piece(part: String, cls: String, side := 1.0) -> Node3D:
 	if not StarGearArt._cache.has(key):
 		var b := StarGearArt._builder()
 		var p := palette(cls)
-		match part if cls != "parasol" else "":
+		match "regalia" if Regalia.wears(cls) else (part if cls != "parasol" else ""):
+			"regalia": Regalia.draw(b, cls, part, p, Regalia.HEAVEN, side)
 			"": ParasolGearArt.add(b, part, p, 6, side)
 			"chest":
 				StarGearArt._chest(b, p, 3, cls)
@@ -171,6 +175,8 @@ static func build_icon_node(look: String) -> Node3D:
 			var p := palette(cls)
 			if cls == "parasol":
 				ParasolGearArt.boots(b, p, 6)
+			elif Regalia.wears(cls):
+				Regalia.draw(b, cls, "boots", p, Regalia.HEAVEN)
 			else:
 				StarGearArt._boots(b, p, 3, cls)
 				SetGearArt._boots_extras(b, p, cls)

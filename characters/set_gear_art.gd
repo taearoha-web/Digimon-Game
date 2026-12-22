@@ -35,6 +35,9 @@ static func _palette(cls: String, sky := false) -> Dictionary:
 ## "set_<kind>_<class>" (or the ★350 set's "sky_<kind>_<class>"): a held weapon or
 ## off-hand (shield, book, tome, dagger).
 static func build(look: String) -> Node3D:
+	var arms := Arsenal.build(look)
+	if arms != null:
+		return arms
 	# The Muay Thai fighter's knuckle dusters are drawn by HandWraps for every look kind.
 	if HandWraps.is_look(look):
 		return HandWraps.build(look)
@@ -88,7 +91,8 @@ static func armor_piece(part: String, cls: String, side := 1.0, sky := false) ->
 	if not StarGearArt._cache.has(key):
 		var b := StarGearArt._builder()
 		var p := _palette(cls, sky)
-		match part if cls != "parasol" else "":
+		match "regalia" if Regalia.wears(cls) else (part if cls != "parasol" else ""):
+			"regalia": Regalia.draw(b, cls, part, p, Regalia.SKY if sky else Regalia.SET, side)
 			"": ParasolGearArt.add(b, part, p, 5 if sky else 4, side)
 			"chest":
 				StarGearArt._chest(b, p, 3, cls)
@@ -153,6 +157,8 @@ static func build_icon_node(look: String) -> Node3D:
 			var p := _palette(cls, sky)
 			if cls == "parasol":
 				ParasolGearArt.boots(b, p, 5 if sky else 4)
+			elif Regalia.wears(cls):
+				Regalia.draw(b, cls, "boots", p, Regalia.SKY if sky else Regalia.SET)
 			else:
 				StarGearArt._boots(b, p, 3, cls)
 				_boots_extras(b, p, cls)

@@ -31,6 +31,13 @@ static func palette(cls: String) -> Dictionary:
 ## No uploaded shells, capes, tall hats, leg coverings, particles or lights.
 static func decorate(root: Node3D, kind: String, cls: String, side := 1.0) -> void:
 	var colors := palette(cls)
+	if Regalia.wears(cls):
+		var metal: Color = colors.metal
+		var p := {"metal": metal, "edge": metal.lightened(0.4), "cloth": colors.body, "gem": colors.gem, "dark": (colors.pants as Color).darkened(0.12)}
+		root.add_child(Regalia.piece(cls, kind, p, Regalia.DIVINE, side))
+		root.set_meta("divine_dye_piece", kind)
+		root.set_meta("divine_dye_class", cls)
+		return
 	var tints: Array[Color] = []
 	match kind:
 		"pauldron":

@@ -329,14 +329,14 @@ func _refresh_chibi() -> void:
 	_dress_chibi(armor)
 	var armor_nodes: Array = []
 	if armor != null:
-		armor_nodes = _divine_slot(armor) if DivineGearData.is_item(armor) else (_star_armor(armor) if _starish(armor) else _chibi_armor(ItemLook.tier_of(armor)))
+		armor_nodes = _divine_slot(armor) if DivineGearData.is_item(armor) else (_star_armor(armor) if _starish(armor) else _chibi_armor(armor))
 	if DivineGearData.is_item(helm):
 		var crown_nodes := _divine_slot(helm)
 		_glow_piece(crown_nodes, int(helm.get("plus", 0)), Vector3(0,2.2,0), 0.25)
 	elif helm != null:
 		var crown := _chibi_attach("Head", "ChibiHelm")
 		if _starish(helm): crown.add_child(_crafted_piece("helm", helm))
-		else: ChibiGear.headpiece(crown, ItemLook.tier_of(helm))
+		else: _plain_piece(crown, "helm", helm)
 		_glow_piece([crown.get_parent()], int(helm.get("plus", 0)), Vector3(0, 2.2, 0), 0.25)
 	var acc := int(ChibiLook.paint(look).get("acc", 0))
 	if acc > 0:
@@ -351,11 +351,11 @@ func _refresh_chibi() -> void:
 		for side in ["Left", "Right"]:
 			var cuff := _chibi_attach(side + "LowerLeg", "ChibiBoots")
 			if _starish(boots): cuff.add_child(_crafted_piece("boots", boots))
-			else: ChibiGear.boot_cuff(cuff, ItemLook.tier_of(boots))
+			else: _plain_piece(cuff, "boots", boots)
 			boot_nodes.append(cuff.get_parent())
 	if equip.get("amulet") != null:
 		if _starish(equip.amulet): _star_piece("amulet","Chest",equip.amulet)
-		else: ChibiGear.pendant(_chibi_attach("Chest", "ChibiAmulet"), ItemLook.tier_of(equip.amulet))
+		else: _plain_piece(_chibi_attach("Chest", "ChibiAmulet"), "amulet", equip.amulet)
 	if _starish(equip.get("ring")): _star_piece("ring","LeftHand",equip.ring)
 	_glow_armor(armor_nodes, armor, Vector3(0, 1.1, 0))
 	_glow_piece(boot_nodes, int(equip.get("boots", {}).get("plus", 0)), Vector3(0, 0.3, 0), 0.4)
@@ -595,18 +595,35 @@ func _divine_dye_piece(part: String, bone: String, item: Dictionary, side := 1.0
 	return frame.get_parent() as Node3D
 
 
-func _chibi_armor(tier: int) -> Array:
+## A plain tier's worn piece (Lv.1-100): the class's own cut (Regalia) or the shared one.
+func _plain_piece(root: Node3D, part: String, item: Dictionary, side := 1.0) -> void:
+	var tier := ItemLook.tier_of(item)
+	var cls := String(class_id)
+	if Regalia.wears(cls):
+		root.add_child(Regalia.piece(cls, part, Regalia.plain_palette(tier), Regalia.PLAIN + tier, side))
+		return
+	match part:
+		"pauldron": ChibiGear.pauldron(root, tier, side)
+		"chest": ChibiGear.chest(root, tier)
+		"belt": ChibiGear.belt(root, tier)
+		"helm": ChibiGear.headpiece(root, tier)
+		"boots": ChibiGear.boot_cuff(root, tier)
+		"amulet": ChibiGear.pendant(root, tier)
+
+
+func _chibi_armor(armor: Dictionary) -> Array:
+	var tier := ItemLook.tier_of(armor)
 	var nodes: Array = []
 	for side in [1.0, -1.0]:
 		var shoulder := _chibi_attach(("Left" if side > 0.0 else "Right") + "UpperArm", "ChibiPauldron")
-		ChibiGear.pauldron(shoulder, tier, side)
+		_plain_piece(shoulder, "pauldron", armor, side)
 		nodes.append(shoulder.get_parent())
 	var chest := _chibi_attach("Chest", "ChibiChest")
-	ChibiGear.chest(chest, tier)
+	_plain_piece(chest, "chest", armor)
 	nodes.append(chest.get_parent())
-	if tier >= 4:
+	if tier >= 4 or Regalia.wears(String(class_id)):
 		var waist := _chibi_attach("Hips", "ChibiBelt")
-		ChibiGear.belt(waist, tier)
+		_plain_piece(waist, "belt", armor)
 		nodes.append(waist.get_parent())
 	return nodes
 

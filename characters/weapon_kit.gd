@@ -88,6 +88,9 @@ static func build(look: String) -> Node3D:
 	if TwinCrescents.is_look(look): return TwinCrescents.build(look)
 	if GearedHammer.is_look(look): return GearedHammer.build(look)
 	if GearedUmbrella.is_look(look): return GearedUmbrella.build(look)
+	var arms := Arsenal.build(look)
+	if arms != null:
+		return arms
 	var parts := look.rsplit("_", true, 1)
 	var kind := parts[0] if MODELS.has(parts[0]) else "sword"
 	var node := _model(kind, int(parts[1]) if parts.size() > 1 else 0)

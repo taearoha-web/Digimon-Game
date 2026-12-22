@@ -21,6 +21,9 @@ static func cloth(class_id: String, stars: int) -> Color:
 
 
 static func build(look: String) -> Node3D:
+	var arms := Arsenal.build(look)
+	if arms != null:
+		return arms
 	# The Muay Thai fighter's knuckle dusters are drawn by HandWraps for every look kind.
 	if HandWraps.is_look(look):
 		return HandWraps.build(look)
@@ -78,7 +81,8 @@ static func armor_piece(part: String, class_id: String, stars: int, side := 1.0)
 		var b := _builder()
 		var p := StarGearData.palette(stars, class_id)
 		var tier := StarGearData.index(stars)
-		match part if class_id != "parasol" else "":
+		match "regalia" if Regalia.wears(class_id) else (part if class_id != "parasol" else ""):
+			"regalia": Regalia.draw(b, class_id, part, p, Regalia.STAR + tier, side)
 			"chest": _chest(b, p, tier, class_id)
 			"pauldron": _pauldron(b, p, tier, class_id, side)
 			"belt": _belt(b, p, tier, class_id)
@@ -131,6 +135,7 @@ static func build_icon_node(look: String) -> Node3D:
 			var b := _builder()
 			var p := StarGearData.palette(stars, cls)
 			if cls == "parasol": ParasolGearArt.boots(b, p, StarGearData.index(stars))
+			elif Regalia.wears(cls): Regalia.draw(b, cls, "boots", p, Regalia.STAR + StarGearData.index(stars))
 			else: _boots(b, p, StarGearData.index(stars), cls)
 			_part(b, MeshKit.box(), p.cloth, Vector3(0, -0.07, 0), Vector3(0.105, 0.16, 0.11))
 			_part(b, MeshKit.box(), p.dark, Vector3(0, -0.159, 0.047), Vector3(0.112, 0.031, 0.21))

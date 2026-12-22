@@ -78,6 +78,9 @@ static func weapon_style(cls: String) -> int:
 
 
 static func build(look: String) -> Node3D:
+	var arms := Arsenal.build(look)
+	if arms != null:
+		return arms
 	var bits := _bits(look)
 	var kind: String = bits[0]
 	var cls: String = bits[1]
@@ -135,7 +138,8 @@ static func armor_piece(part: String, cls: String, side := 1.0) -> Node3D:
 	if not StarGearArt._cache.has(key):
 		var b := StarGearArt._builder()
 		var p := palette(cls)
-		match part if cls != "parasol" else "":
+		match "regalia" if Regalia.wears(cls) else (part if cls != "parasol" else ""):
+			"regalia": Regalia.draw(b, cls, part, p, Regalia.CHATUR, side)
 			"": ParasolGearArt.chatur(b, part, side)
 			"chest": _chest(b, p, cls)
 			"pauldron": _pauldron(b, p, cls, side)
@@ -196,6 +200,8 @@ static func build_icon_node(look: String) -> Node3D:
 			var p := palette(cls)
 			if cls == "parasol":
 				ParasolGearArt.chatur(b, "boots")
+			elif Regalia.wears(cls):
+				Regalia.draw(b, cls, "boots", p, Regalia.CHATUR)
 			else:
 				_boots(b, p, cls)
 			_p(b, MeshKit.box(), p.cloth, Vector3(0, -0.07, 0), Vector3(0.105, 0.16, 0.11))
