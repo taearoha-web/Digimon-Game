@@ -115,7 +115,8 @@ static func _draw(b: Dictionary, star: bool) -> void:
 			var root := Vector3(0.1, -0.02 - 0.03 * k, 0.02)
 			var long := 1.12 - 0.12 * k
 			_feather(b, root, dir, long, 0.18, [Color("123f78"), Color("2f86d0"), Color("c8f6ff")], metal, 0.16)
-			var eye := root + dir * long * 0.8 + Vector3(0.11, 0, -0.03)
+			# On the plume where it has bent (Cuts.quill: bend and sway grow with the square).
+			var eye := root + Cuts.aim(dir, REAR) * Vector3(0.16 * 0.64, -long * 0.8, 0.03 * 0.64 + 0.035)
 			Tailor.jewel(b, eye, Cuts.aim(dir, REAR), Vector3(0.09, 0.13, 0.03), glow, metal, "drop")
 	# Two rows of coverts laid over the roots, seen from behind and from before.
 	for row in 2:
