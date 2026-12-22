@@ -78,6 +78,7 @@ static func build(cls: String) -> Node3D:
 	if cls=="gunslinger": return GunslingerWingArt.build("star100")
 	if cls == "lunar": return LunarWingArt.build("star100")
 	if cls == "mechanic": return MechanicWingArt.build("star100")
+	if cls == "parasol": return ParasolWingArt.build("star100")
 	var root:Node3D=(load(MODEL % cls) as PackedScene).instantiate()
 	root.name="Wings_star_"+cls
 	for mesh in root.find_children("*","MeshInstance3D",true,false):

@@ -94,6 +94,8 @@ static func build(p_cls: String, light := false) -> Node3D:
 		return LunarWingArt.build("dragon", light)
 	if p_cls == "mechanic":
 		return MechanicWingArt.build("dragon", light)
+	if p_cls == "parasol":
+		return ParasolWingArt.build("dragon", light)
 	var art := DragonWingArt.new()
 	art.cls = p_cls if SetGearData.THEMES.has(p_cls) else "warrior"
 	art.name = "Wings_dragon_" + art.cls
@@ -270,6 +272,8 @@ static func build_icon_node(p_cls: String) -> Node3D:
 		return LunarWingArt.build_icon_node("dragon")
 	if p_cls == "mechanic":
 		return MechanicWingArt.build_icon_node("dragon")
+	if p_cls == "parasol":
+		return ParasolWingArt.build_icon_node("dragon")
 	var holder := Node3D.new()
 	var wings := build(p_cls, true)
 	wings.rotation_degrees = Vector3(0, 180, 0)
