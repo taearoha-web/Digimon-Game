@@ -135,8 +135,8 @@ static func wings(kind: String) -> Node3D:
 		return GunslingerWingArt.build("lv100")
 	if kind == "archer":
 		return preload("res://characters/regalia/wings/archer_wings.gd").build("lv100")
-	if kind == "lunar":
-		return LunarWingArt.build("lv100")
+	if kind in ["mage", "summoner", "lunar"]:
+		return preload("res://characters/regalia/wings/wing_rig.gd").build(kind, false)
 	if kind == "mechanic":
 		return MechanicWingArt.build("lv100")
 	if kind == "parasol":

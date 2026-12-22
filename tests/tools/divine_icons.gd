@@ -33,7 +33,15 @@ func _ready() -> void:
 	h.setup(StringName(cls), "", false, {"armor": gear.armor, "helm": gear.helm, "boots": gear.boots}, FaceKit.default_look())
 	await get_tree().create_timer(0.8).timeout
 	var height := _bounds(h).end.y
-	for f in FRAMES:
+	var frames := FRAMES
+	if Regalia.wears(cls):
+		# Tall headgear stretches the measured height: frame from the head bone instead,
+		# the helm from the chin to its very top.
+		var skeleton := h.find_children("*", "Skeleton3D", true, false)[0] as Skeleton3D
+		var head := (skeleton.global_transform * skeleton.get_bone_global_pose(skeleton.find_bone("Head"))).origin.y / 0.67 / height
+		var top := 1.02 - 0.66 * head
+		frames = [["helm", 0.66 * head + top * 0.5, top], ["armor", 0.44 * head, 0.62 * head], ["boots", 0.15 * head, 0.36 * head]]
+	for f in frames:
 		cam.size = f[2] * height
 		cam.position = Vector3(0, f[1] * height, 6)
 		await RenderingServer.frame_post_draw
