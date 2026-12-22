@@ -205,7 +205,7 @@ static func build_icon_node(look: String) -> Node3D:
 		if not StarGearArt._cache.has(boot_key):
 			var b := StarGearArt._builder()
 			var p := palette(cls)
-			if cls == "parasol":
+			if cls == "parasol" and not Regalia.wears(cls):
 				ParasolGearArt.chatur(b, "boots")
 			elif Regalia.wears(cls):
 				Regalia.draw(b, cls, "boots", p, Regalia.CHATUR)

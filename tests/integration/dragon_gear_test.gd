@@ -475,17 +475,19 @@ func _visuals() -> void:
 			var held := hero.find_children("Held_dragon_*", "", true, false)
 			# (The Assassin's twin dagger shares the main one's node name: counted once here.
 			# The Muay Thai fighter's knuckle dusters are worn on both fists, the left one "_l".)
-			var want_held := 2 if c in ["warrior", "priest", "summoner", "muaythai", "gunslinger"] else 1
+			var want_held := 2 if c in ["warrior", "priest", "summoner", "muaythai", "gunslinger", "lunar"] else 1
 			check(held.size() == want_held, "q%d %s holds the dragon weapon%s (%d)" % [quality, c, " and its off-hand" if want_held == 2 else "", held.size()])
 			var aura := hero.find_child("SetAura", true, false)
 			check(quality == 0 or (aura != null and String(aura.get_meta("set_aura", "")) == c), "q%d %s: the set aura stays with the dragon weapon in place" % [quality, c])
 			var breaths := hero.find_children("DragonBreath", "", true, false).size()
-			check(breaths == (0 if quality == 0 else (2 if c in ["assassin", "muaythai", "gunslinger"] else 1)), "q%d %s: breath shells in the hand: %d" % [quality, c, breaths])
+			check(breaths == (0 if quality == 0 else (2 if c in ["assassin", "muaythai", "gunslinger", "lunar"] else 1)), "q%d %s: breath shells in the hand: %d" % [quality, c, breaths])
 			# The gunslinger's Dragon God pair is its own white-and-black devil wings
 			# (GunslingerWingArt, gunslinger_test); every other class wears DragonWingArt's.
 			var gun_wing := hero.find_child("Wings_gunslinger_dragon", true, false) as GunslingerWingArt
 			var wing := hero.find_child("Wings_dragon_" + c, true, false) as DragonWingArt
-			check(wing != null or (c == "gunslinger" and gun_wing != null), "q%d %s wears the dragon wings" % [quality, c])
+			# (So do the moon goddess, the mechanic and the umbrella mage: their own wing art.)
+			var own_wing := hero.find_child("Wings_%s_dragon" % c, true, false)
+			check(wing != null or own_wing != null, "q%d %s wears the dragon wings" % [quality, c])
 			if gun_wing != null:
 				check(hero._wing_player() == gun_wing.get_node_or_null("AnimationPlayer"), "q%d %s: HeroVisual finds the wings' player" % [quality, c])
 				hero.set_wing_mode(HeroVisual.WING_FOLD, true)
