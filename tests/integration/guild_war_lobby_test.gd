@@ -184,9 +184,9 @@ func _arena(at: int) -> void:
 		if String(sk.get("shape", "")) == "self" and sk.get("fx", {}).has("buff"):
 			bid = String(sk.id)
 			break
-	(Game.loadout() as Array)[0] = bid
+	(Game.loadout() as Array)[ClassData.SLOTS] = bid
 	Game.profile.mp = 99999
-	check(bid != "" and hero.use_skill(0) == "", "a buff can be cast in the waiting room (%s)" % bid)
+	check(bid != "" and hero.use_skill(ClassData.SLOTS) == "", "a buff can be cast in the waiting room (%s)" % bid)
 	check(m.team_buff() > 0, "the party's บัฟทีม works in the waiting room")
 	await get_tree().create_timer(0.8).timeout  # the cast lands
 	var left0 := _buff_left(hero, bid)

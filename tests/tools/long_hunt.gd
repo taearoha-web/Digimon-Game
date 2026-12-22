@@ -36,7 +36,7 @@ func _ready() -> void:
 		Game.profile.skills[String(skill.id)] = 1
 	Game.fill_loadout()
 	if family == &"mage":
-		Game.profile.loadout = ["thunder_storm", "judgment_ray", "armageddon", "ice_storm", "hell_meteor", "energy_shield", "magic_overdrive", "zenith"]
+		Game.profile.loadout = ClassData.bar_of(StringName(Game.profile["class"]), ["thunder_storm", "judgment_ray", "armageddon", "ice_storm", "hell_meteor", "energy_shield", "magic_overdrive"])
 	await main.go(zone_id, true)
 	var hero: Hero = main.zone.hero
 	if not main.zone._camps.is_empty():

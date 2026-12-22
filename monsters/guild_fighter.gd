@@ -1098,8 +1098,8 @@ var _summon_to_hero := false
 
 ## The Summon (recall) skill it knows, {} for none.
 func summon_skill() -> Dictionary:
-	for skill in class_data.get("skills", []):
-		if (skill as Dictionary).get("fx", {}).has("recall") and _knows(skill):
+	for skill in usable():
+		if (skill as Dictionary).get("fx", {}).has("recall"):
 			return skill
 	return {}
 
@@ -1305,9 +1305,9 @@ func _support_idle(delta: float) -> bool:
 	if _lowest_near(hp_ratio()) >= SUPPORT_HEAL_AT or not _take_think():
 		return false
 	_flush_cooldowns()
-	for skill in class_data.get("skills", []):
+	for skill in usable():
 		var fx: Dictionary = skill.get("fx", {})
-		if String(skill.shape) != "self" or not fx.has("heal") or fx.has("recall") or not _knows(skill):
+		if String(skill.shape) != "self" or not fx.has("heal") or fx.has("recall"):
 			continue
 		if float(cooldowns.get(skill.id, 0.0)) > 0.0 or mp < skill_mp(skill):
 			continue
@@ -1402,9 +1402,9 @@ func _buff_running(skill: Dictionary) -> bool:
 	return BuffBook.group_count(entries, false, now) >= BuffBook.own_limit(member.get("class", ""))
 
 
-## Whether the fighter may use `skill` at all (its level, class tier and stars).
+## Whether the fighter may use `skill` at all (it is on its bar: Rival.usable).
 func _knows(skill: Dictionary) -> bool:
-	return ClassData.ai_allows(skill, _buff_kit) and ClassData.knows(skill, level, _tier(), _stars())
+	return usable().any(func(s): return String(s.id) == String(skill.id))
 
 
 ## The team-buff button (บัฟทีม): every buff skill it knows that is off cooldown and
@@ -1417,9 +1417,9 @@ func cast_team_buffs() -> int:
 	var cast := 0
 	_flush_cooldowns()
 	var hurt := _lowest_near(hp_ratio()) < 0.9
-	for skill in class_data.get("skills", []):
+	for skill in usable():
 		var fx: Dictionary = skill.get("fx", {})
-		if String(skill.shape) != "self" or fx.has("recall") or not _knows(skill):
+		if String(skill.shape) != "self" or fx.has("recall"):
 			continue
 		if not (fx.get("buff") is Dictionary or (fx.has("heal") and hurt)):
 			continue

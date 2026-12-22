@@ -228,7 +228,8 @@ func _boot() -> void:
 	Engine.time_scale = 1.0
 
 
-## The hero's bar: every unlocked skill, attacks first by mult/cd, at most ClassData.SLOTS.
+## The hero's bar: every unlocked skill, attacks first by mult/cd, at most ClassData.SLOTS and
+## three buffs.
 ## (The account's own bar is not in the log.) With [param only], just those.
 static func _bar(only: Array = []) -> Array:
 	var out: Array = []
@@ -246,10 +247,7 @@ static func _bar(only: Array = []) -> Array:
 		list.sort_custom(func(a, b): return float(a.get("mult", 0.0)) / maxf(float(a.cd), 1.0) > float(b.get("mult", 0.0)) / maxf(float(b.cd), 1.0))
 		for skill in list:
 			out.append(ClassData.rank_id(skill))
-	out = out.slice(0, ClassData.SLOTS)
-	while out.size() < ClassData.SLOTS:
-		out.append("")
-	return out
+	return ClassData.bar_of(StringName(Game.profile["class"]), out)
 
 
 # ----------------------------------------------------------------------------- duel

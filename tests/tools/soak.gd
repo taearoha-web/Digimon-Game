@@ -28,7 +28,7 @@ func _ready() -> void:
 			Game.profile.equip[slot] = StarProgression.item(family, 200, slot, Game.rng)
 	Game.fill_loadout()
 	if family == &"summoner":
-		Game.profile.loadout = ["fairy_spirit", "primal_legion", "elder_dragon", "cataclysm", "sylvan_ray", "spirit_link", "alpha_wolves", "ancient_treant"]
+		Game.profile.loadout = ClassData.bar_of(StringName(Game.profile["class"]), ["fairy_spirit", "primal_legion", "elder_dragon", "cataclysm", "sylvan_ray", "spirit_link", "alpha_wolves", "ancient_treant"])
 	await main.go(&"town", true)
 	await get_tree().create_timer(0.5).timeout
 	await main.go(&"meadow" if zone_id == &"all" else zone_id, true)

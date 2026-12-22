@@ -63,17 +63,20 @@ func _ready() -> void:
 	Game.new_profile(&"mage", "Icon Review", FaceKit.default_look())
 	Game.profile.level = 100
 	Game.profile.adv = 4
-	Game.profile.loadout = ids
+	Game.profile.loadout = ClassData.bar_of(&"mage", ids)
 	var menu := GameMenu.new()
 	add_child(menu)
 	menu.open_menu(&"skills")
-	for i in 4:
+	# The page builds its cards a few a frame.
+	for i in 16:
 		await get_tree().process_frame
 	await RenderingServer.frame_post_draw
 	var portraits := menu.find_children("*", "TextureRect", true, false)
-	# Every skill of the mage's pool (its star skills too) plus the eight loadout slots.
+	# Every fighting skill of the mage (its star skills too) plus the skills on the bar.
+	var on_bar := Game.loadout_skills().filter(func(s): return not (s as Dictionary).is_empty()).size()
+	var fight := Game.skill_pool().filter(func(s): return not ClassData.in_buff_slot(s)).size()
+	check(on_bar > 0 and portraits.size() == fight + on_bar, "menu has %d mage illustrations and %d on the bar (%d)" % [fight, on_bar, portraits.size()])
 	var pool_size := ClassData.pool(&"mage").size()
-	check(portraits.size() == pool_size + 8, "menu has %d mage illustrations and 8 loadout illustrations (%d)" % [pool_size, portraits.size()])
 	for portrait in portraits:
 		check(portrait.texture != null, "menu has no empty illustrated slot")
 	if not output.is_empty():

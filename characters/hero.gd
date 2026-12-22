@@ -623,7 +623,8 @@ func _auto_ring_show(on: bool) -> void:
 	_auto_ring.global_position = Vector3(_auto_center.x, global_position.y + 0.05, _auto_center.z)
 
 
-## Picks the next skill off the bar that makes sense right now. A song plays when
+## Picks the next skill off the bar that makes sense right now, the buff slots before the
+## others (a buff only goes out while it is not running). A song plays when
 ## the song slot is (nearly) empty, so the first song on the bar is the default and a
 ## running song is never cut short, except by a healing song when badly hurt. A skill
 ## whose marks (shred / weaken) are already on the target waits, and is cast only when
@@ -632,7 +633,8 @@ func _auto_cast(hp_rate: float) -> void:
 	var skills: Array = Game.class_data().skills
 	var crowd := mobs_in_range(7.0).size()
 	var fallback := -1
-	for i in skills.size():
+	for k in skills.size():
+		var i := (k + ClassData.SLOTS) % skills.size()
 		var skill: Dictionary = skills[i]
 		if skill.is_empty() or not Game.skill_unlocked(skill):
 			continue

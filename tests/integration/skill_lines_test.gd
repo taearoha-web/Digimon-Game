@@ -189,7 +189,7 @@ func _check_shape(cls: StringName) -> void:
 func _check_hero(cls: StringName) -> void:
 	var plan: Array = PLANS[cls]
 	Game.new_profile(cls, "Lines QA", FaceKit.default_look())
-	check(Game.loadout() == ["%s" % plan[0][0][0], "", "", "", "", "", "", ""], "%s: a new hero has its first line on the bar" % cls)
+	check(Game.loadout() == ClassData.bar_of(cls, [plan[0][0][0]]) and Game.loadout()[0] == plan[0][0][0], "%s: a new hero has its first line on the bar" % cls)
 	for level in [1, 5, 10, 15, 20, 30, 40, 50, 59, 60, 70, 80, 90, 96, 100]:
 		Game.profile.level = level
 		Game.profile.adv = JobData.adv_for_level(level)
@@ -198,15 +198,17 @@ func _check_hero(cls: StringName) -> void:
 		Game.fill_loadout()
 		var bar := Game.loadout()
 		var skills := Game.loadout_skills()
-		for i in plan.size():
+		var places := _places(cls, plan)
+		for n in plan.size():
+			var i: int = places[n]
 			var want := ""
-			for stage in plan[i]:
+			for stage in plan[n]:
 				if level >= int(stage[1]):
 					want = String(stage[0])
 			if want == "":
 				check(String(bar[i]) == "", "%s Lv.%d: slot %d empty before its line unlocks" % [cls, level, i + 1])
 				continue
-			check(String(bar[i]) == String(plan[i][0][0]), "%s Lv.%d: slot %d holds line %s (got %s)" % [cls, level, i + 1, plan[i][0][0], bar[i]])
+			check(String(bar[i]) == String(plan[n][0][0]), "%s Lv.%d: slot %d holds line %s (got %s)" % [cls, level, i + 1, plan[n][0][0], bar[i]])
 			check(String((skills[i] as Dictionary).get("id", "")) == want, "%s Lv.%d: slot %d casts %s (got %s)" % [cls, level, i + 1, want, (skills[i] as Dictionary).get("id", "")])
 			check(Game.skill_unlocked(skills[i]), "%s Lv.%d: %s usable" % [cls, level, want])
 		var pool_ids := Game.skill_pool().filter(func(s): return not s.has("star")).map(func(s): return String(s.id))
@@ -240,6 +242,17 @@ func _check_hero(cls: StringName) -> void:
 	check(int(Game.profile.skills.get(line, 0)) == 5 and not Game.profile.skills.has(String(top.id)) and int(Game.skill_uses(line)[0]) >= int(SkillBook.USES[5]), "%s: using the evolved stage raises the line" % cls)
 	check(Game.equip_skill(String(top.id), 0) and String(Game.loadout()[0]) == line, "%s: equipping a stage id puts its line on the bar" % cls)
 	check(Game.evolution_note(top).ends_with("ร่างสุดท้าย"), "%s: the last stage says so" % cls)
+
+
+## The bar slot of each line of [param plan] on a full bar: attacks from slot 1, buffs from B1.
+func _places(cls: StringName, plan: Array) -> Array:
+	var next := [0, ClassData.SLOTS]
+	var out := []
+	for line in plan:
+		var kind := 1 if ClassData.in_buff_slot(ClassData.find_skill(cls, String(line[0][0]))) else 0
+		out.append(next[kind])
+		next[kind] += 1
+	return out
 
 
 ## The index of the first line of [param plan] whose second stage comes at Lv.60.
@@ -459,6 +472,9 @@ func _check_screens() -> void:
 	await settle()
 	menu.open_menu(&"skills")
 	await settle()
+	var card: Node = menu.find_child("SkillCard_impact", true, false)
+	check(card != null, "the skill page shows a card for each line")
+	(card.get_node("Open") as Button).pressed.emit()
 	await settle()
 	var menu_text := " ".join(menu.find_children("*", "Label", true, false).map(func(l): return String(l.text)))
 	check(menu_text.contains("วิวัฒน์ที่ Lv.90 → Sword of Justice"), "the skill menu shows the next evolution")

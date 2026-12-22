@@ -40,6 +40,10 @@ const SKILL_SLOT_CLEAR := 44.0
 const CHAT_STICK_GAP := 40.0
 ## The potion / auto / target / raven row's gap above the skill medallions.
 const UTILITY_ROW_GAP := 10.0
+## Between the centres of the utility row's 56 px buttons.
+const UTILITY_SPACING := 66.0
+## The three buff slots over skills 1-3, in the utility row.
+const BUFF_RADIUS := 30.0
 ## The target / boss bar: at most this wide, centred between the hero panel and the
 ## gold / menu row, never under either.
 const TOP_CENTER_MAX := 500.0
@@ -1665,9 +1669,10 @@ func _build_action_buttons(frame: Control) -> void:
 	attack_button.pressed.connect(func(): if hero: hero.tap_attack())
 	frame.add_child(attack_button)
 
-	for i in ClassData.SLOTS:
+	for i in ClassData.BAR:
 		var slot := SkillSlot.new()
-		slot.slot_number = i + 1
+		slot.buff_slot = ClassData.is_buff_index(i)
+		slot.slot_number = i - ClassData.SLOTS + 1 if slot.buff_slot else i + 1
 		# No name under the medallion on the field: it was too small to read on a phone
 		# (the illustration, the number and the MP cost say which skill it is).
 		slot.show_name = false
@@ -1749,6 +1754,7 @@ const TEAM_BUFF_LABEL := "บัฟทีม"
 const RALLY_LABEL := "รวมพล"
 ## 60 px across: a thumb's size on a phone.
 const TEAM_BUFF_RADIUS := 30.0
+const TEAM_BUFF_SPACING := 72.0
 
 
 ## Positions are calculated together so every skill retains its own touch area.
@@ -1760,30 +1766,35 @@ static func action_layout(canvas_size: Vector2) -> Dictionary:
 		centers.append(Vector2(SKILL_ROW_RIGHT - (ClassData.SLOTS - 1 - i) * spacing, SKILL_ROW_Y))
 	# The potions, auto, target and the raven's two buttons in one row just above the
 	# skill row, over its right-hand slots (the owner's layout: the right edge under the
-	# minimap stays free for the event box).
+	# minimap stays free for the event box), close together so the three buff slots fit in
+	# the same row over skills 1-3.
 	var row_y := SKILL_ROW_Y - SKILL_RADIUS - UTILITY_ROW_GAP - 28.0
 	var utility: Array[Vector2] = []
 	for k in 4:
-		utility.append(Vector2(centers[ClassData.SLOTS - 1 - k].x, row_y))
-	var raven := Vector2(centers[ClassData.SLOTS - 5].x, row_y)
-	var raven_mode := Vector2(centers[ClassData.SLOTS - 6].x, row_y)
+		utility.append(Vector2(SKILL_ROW_RIGHT - UTILITY_SPACING * k, row_y))
+	var raven := Vector2(SKILL_ROW_RIGHT - UTILITY_SPACING * 4.0, row_y)
+	var raven_mode := Vector2(SKILL_ROW_RIGHT - UTILITY_SPACING * 5.0, row_y)
+	var buffs: Array[Vector2] = []
+	for i in ClassData.BUFF_SLOTS:
+		buffs.append(Vector2(centers[i].x, row_y - 2.0))
 	# A second row, only while they show: บัฟทีม over the HP potion, รวมพล beside it.
 	var row2_y := row_y - 28.0 - UTILITY_ROW_GAP - TEAM_BUFF_RADIUS
 	var team_buff := Vector2(utility[0].x, row2_y)
-	var rally := Vector2(utility[1].x, row2_y)
-	return {"skills": centers, "skill_spacing": spacing, "utility": utility, "raven": raven, "raven_mode": raven_mode, "attack": Vector2(-84, -84), "team_buff": team_buff, "rally": rally}
+	var rally := Vector2(utility[0].x - TEAM_BUFF_SPACING, row2_y)
+	return {"skills": centers, "buffs": buffs, "skill_spacing": spacing, "utility": utility, "raven": raven, "raven_mode": raven_mode, "attack": Vector2(-84, -84), "team_buff": team_buff, "rally": rally}
 
 
 func _layout_actions() -> void:
-	if attack_button == null or skill_slots.size() != ClassData.SLOTS:
+	if attack_button == null or skill_slots.size() != ClassData.BAR:
 		return
 	var positions := action_layout(_frame.size)
 	for i in skill_slots.size():
 		var slot := skill_slots[i]
-		slot.radius = SKILL_RADIUS
+		slot.radius = BUFF_RADIUS if slot.buff_slot else SKILL_RADIUS
 		slot.name_width = minf(86.0, positions.skill_spacing - 6.0)
 		slot.queue_redraw()
-		_place_corner(slot, positions.skills[i] + Vector2.ONE * slot.radius, slot.radius)
+		var at: Vector2 = positions.buffs[i - ClassData.SLOTS] if slot.buff_slot else positions.skills[i]
+		_place_corner(slot, at + Vector2.ONE * slot.radius, slot.radius)
 	var utilities := [hp_potion, mp_potion, auto_button, target_button]
 	for i in utilities.size():
 		var button: TouchButton = utilities[i]
@@ -1983,6 +1994,8 @@ func _unhandled_input(event: InputEvent) -> void:
 				hero.tap_attack()
 		KEY_1, KEY_2, KEY_3, KEY_4, KEY_5, KEY_6, KEY_7, KEY_8:
 			hero.use_skill(event.physical_keycode - KEY_1)
+		KEY_Z, KEY_X, KEY_V:
+			hero.use_skill(ClassData.SLOTS + [KEY_Z, KEY_X, KEY_V].find(event.physical_keycode))
 		KEY_H:
 			hero.use_potion("hp")
 		KEY_M:

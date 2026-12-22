@@ -27,6 +27,9 @@ const DEFAULTS := {
 	"skill_6": [["key", KEY_6]],
 	"skill_7": [["key", KEY_7]],
 	"skill_8": [["key", KEY_8]],
+	"buff_1": [["key", KEY_Z]],
+	"buff_2": [["key", KEY_X]],
+	"buff_3": [["key", KEY_V]],
 	"target_next": [["key", KEY_R]],
 }
 

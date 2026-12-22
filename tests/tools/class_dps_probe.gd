@@ -150,10 +150,10 @@ func _run(zone: Node, hero: Hero, camp: Dictionary, count: int, seconds: float) 
 
 
 ## The bar a player runs for the fight at hand: against one target ("single")
-## the six attacks with the most damage per second of cooldown that reach a lone
+## the eight attacks with the most damage per second of cooldown that reach a lone
 ## enemy (blasts, fans, chains and bursts hit it once: the hero's auto casts a burst
 ## at a lone foe in reach),
-## against a pack ("pack") the six with the most over six enemies; plus the two
+## against a pack ("pack") the eight with the most over six enemies; plus the three
 ## self buffs with the most attack. Summons count in both.
 static func best_bar(cls: StringName, mode := "pack") -> Array:
 	var tier := Game.class_tier()
@@ -182,10 +182,7 @@ static func best_bar(cls: StringName, mode := "pack") -> Array:
 			buffs.append([float(fx.buff.atk), ClassData.rank_id(skill)])
 	attacks.sort_custom(func(a, b): return a[0] > b[0])
 	buffs.sort_custom(func(a, b): return a[0] > b[0])
-	var bar := attacks.slice(0, 6).map(func(e): return e[1]) + buffs.slice(0, 2).map(func(e): return e[1])
-	while bar.size() < ClassData.SLOTS:
-		bar.append("")
-	return bar
+	return ClassData.bar_of(cls, attacks.slice(0, ClassData.SLOTS).map(func(e): return e[1]) + buffs.map(func(e): return e[1]))
 
 
 ## The Ascended bar: every star skill the hero has (the five star skills, the Ascension
@@ -195,14 +192,12 @@ static func ascended_bar(cls: StringName, mode := "pack") -> Array:
 	var stars := int(Game.paragon().level)
 	var bar := []
 	for skill in ClassData.kit(cls, int(Game.profile.level), tier):
-		if skill.has("star") and int(skill.star) <= stars and ClassData.skill_tier(skill) <= tier and bar.size() < ClassData.SLOTS:
+		if skill.has("star") and int(skill.star) <= stars and ClassData.skill_tier(skill) <= tier:
 			bar.append(ClassData.rank_id(skill))
 	for id in best_bar(cls, mode):
-		if String(id) != "" and not bar.has(id) and bar.size() < ClassData.SLOTS:
+		if String(id) != "" and not bar.has(id):
 			bar.append(id)
-	while bar.size() < ClassData.SLOTS:
-		bar.append("")
-	return bar
+	return ClassData.bar_of(cls, bar)
 
 
 func _bar_for(cls: StringName, mode: String) -> Array:
@@ -274,9 +269,7 @@ func _measure(cls: StringName, zone_id: StringName, seconds: float, only: Varian
 	var p := build(cls, _level, _stars, _pet)
 	var fixed: Array = []
 	if only is Array:
-		fixed = only + []
-		while fixed.size() < ClassData.SLOTS:
-			fixed.append("")
+		fixed = ClassData.bar_of(cls, only)
 	p.loadout = fixed if only is Array else _bar_for(cls, "single")
 	seed(hash(String(cls) + "-dps"))
 	Game.rng.seed = hash(String(cls) + "-dps")

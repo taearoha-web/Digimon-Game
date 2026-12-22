@@ -34,6 +34,7 @@ func _ready() -> void:
 	Game.new_profile(&"mage", "ลูน่า")
 	Game.profile["level"] = 41
 	Game.profile["adv"] = JobData.adv_for_level(41)
+	preload("res://tests/integration/test_hero.gd").ready_skills()
 	Game.fill_loadout()
 	main.title_screen.queue_free()
 	main.title_screen = null
@@ -51,7 +52,7 @@ func _ready() -> void:
 	await get_tree().create_timer(1.0).timeout
 	var hero: Hero = main.zone.hero
 	# The owner's screen: one own buff, two from friends and a song.
-	for pair in [[&"mage", "zenith", false], [&"warrior", "holy_valor", true], [&"mage", "energy_shield", true], [&"bard", "valor_march", true]]:
+	for pair in [[&"mage", "magic_overdrive", false], [&"warrior", "holy_valor", true], [&"mage", "energy_shield", true], [&"bard", "valor_march", true]]:
 		var s := ClassData.find_skill(pair[0], pair[1])
 		hero.receive_buff(s.fx.buff, s.color, s.name, pair[2], pair[1])
 	await get_tree().create_timer(0.3).timeout
@@ -59,8 +60,8 @@ func _ready() -> void:
 	for slot in main.hud.skill_slots:
 		filled += 0 if slot.skill.is_empty() else 1
 	print("fixture: party %d | skills %d | buff chips %d" % [Game.world_party.size(), filled, main.hud._timers._chips.size()])
-	if Game.world_party.size() != Game.PARTY_MAX or filled != 8:
-		_collide("fixture: wanted %d party members and 8 skills, got %d and %d" % [Game.PARTY_MAX, Game.world_party.size(), filled])
+	if Game.world_party.size() != Game.PARTY_MAX or filled != 7:
+		_collide("fixture: wanted %d party members and the 7 skills of Lv.41, got %d and %d" % [Game.PARTY_MAX, Game.world_party.size(), filled])
 	for line in CHAT_LINES:
 		Game.world_chat.emit("ผู้เล่นทดสอบชื่อยาวมาก", line, Color("8ff0ff"))
 	for size in HUD_SIZES:

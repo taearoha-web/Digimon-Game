@@ -515,7 +515,7 @@ func _star_shred_once() -> void:
 
 func _bar(ids: Array) -> void:
 	var bar: Array = ids.duplicate()
-	while bar.size() < ClassData.SLOTS:
+	while bar.size() < ClassData.BAR:
 		bar.append("")
 	Game.profile.loadout = bar
 	hero.cooldowns.clear()

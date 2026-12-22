@@ -660,7 +660,7 @@ static func help_text(topic: String) -> String:
 		"events":
 			return "%s ทุกวัน %02d:00-%02d:00 %s เวลา %02d:%02d ในสนามประจำวัน เสาร์อาทิตย์%s" % [WorldEvents.NAME_EXP, WorldEvents.EXP_START / 3600, WorldEvents.EXP_END / 3600, WorldEvents.NAME_BOSS, WorldEvents.BOSS_START / 3600, (WorldEvents.BOSS_START % 3600) / 60, WorldEvents.NAME_GOLD]
 		"skill":
-			return "สกิลอัปกับปรมาจารย์สกิลในหมู่บ้าน ปลดตามเลเวล อัปสกิลหลักก่อน แล้วลากใส่ช่องสกิลบนจอ"
+			return "สกิลอัปกับปรมาจารย์สกิลในหมู่บ้าน ปลดตามเลเวล อัปสกิลหลักก่อน แล้วเลือกใส่ในเมนูสกิล มีช่องสกิล 8 ช่องกับช่องบัฟ 3 ช่อง"
 		"level":
 			return "เก็บเลเวลในสนามที่ตรงเลเวล ถามเราได้ว่าไปไหนดี ช่วง %s %02d:00-%02d:00 คุ้มสุด เข้าปาร์ตี้แล้วล่าด้วยกัน" % [WorldEvents.NAME_EXP, WorldEvents.EXP_START / 3600, WorldEvents.EXP_END / 3600]
 	return HELP_ANY

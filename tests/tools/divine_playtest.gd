@@ -37,7 +37,7 @@ func _ready() -> void:
 	Game.profile.points = 0
 	Game.profile.attrs = StatBuild.ai_attrs(Game.STAT_POINTS_PER_LEVEL * 99, &"warrior", 4, Game.profile.equip, "บุก")
 	Game.fill_loadout()
-	Game.profile.loadout = ["lionfang_cleave","crown_breaker","royal_vanguard","celestial_swordfall"]
+	Game.profile.loadout = ClassData.bar_of(StringName(Game.profile["class"]), ["lionfang_cleave","crown_breaker","royal_vanguard","celestial_swordfall"])
 	Game.fill_loadout()
 	await main.go(DivineRegionData.ID, true, true)
 	check(Game.current_zone == DivineRegionData.ID, "actual travel reaches sanctuary")

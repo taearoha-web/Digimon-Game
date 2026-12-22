@@ -308,18 +308,11 @@ static func promote() -> bool:
 	return true
 
 
-## The two Ascension skills take the bar's last two slots when they are not on it yet.
+## The two Ascension skills join the bar (the ultimate among the skills, the buff in a buff
+## slot), in place of the last ones when it is full.
 static func _put_on_bar() -> void:
-	var bar: Array = Game.profile.get("loadout", [])
-	var ids: Array = AscendSkillData.IDS.get(Game.class_id(), [])
-	for k in ids.size():
-		if bar.has(ids[k]) or bar.is_empty():
-			continue
-		var slot := bar.find("")
-		if slot < 0:
-			slot = bar.size() - ids.size() + k
-		bar[slot] = ids[k]
-	Game.profile["loadout"] = bar
+	for id in AscendSkillData.IDS.get(Game.class_id(), []):
+		Game.put_on_bar(String(id))
 
 
 ## A trial attempt began (AscendTrial).
