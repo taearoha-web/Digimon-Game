@@ -179,6 +179,9 @@ static func _tube_part(parent: Node3D, points: Array[Vector3], plane_normal: Vec
 
 ## Round shield, face towards +Z, built around its grip.
 static func shield(look := "shield_0") -> Node3D:
+	var arms := Arsenal.build(look)
+	if arms != null:
+		return arms
 	return _model("shield", int(look.rsplit("_", true, 1)[1]))
 
 
