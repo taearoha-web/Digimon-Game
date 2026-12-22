@@ -168,6 +168,7 @@ static func owns(skill: Dictionary) -> bool:
 	if SkillSignature.owns(skill): return true # a regular class skill with its own art (combat/skill_art)
 	if LunarSkillArt.owns_line(skill): return true
 	if MechanicSkillArt.owns_line(skill): return true
+	if ParasolSkillArt.owns_line(skill): return true
 	return not skill.is_empty() and StarSkillData.is_god(skill) and signature(String(skill.get("id", ""))) != null
 
 

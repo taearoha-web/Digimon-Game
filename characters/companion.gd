@@ -791,6 +791,9 @@ func _shoot(mob: Mob, mult: float, color: Color, vfx: StringName, skill: Variant
 	elif StringName(member["class"]) == LunarPhase.CLASS:
 		flight = LunarSkillArt.basic_throw(field, self, global_position, _facing, to, LunarPhase.shown(self))
 		SkillSound.moon_throw(self, false)
+	elif StringName(member["class"]) == &"parasol":
+		flight = ParasolSkillArt.basic_bolt(field, self, global_position, _facing, to)
+		SkillSound.petal_flick(self, false)
 	else:
 		VfxKit.projectile(field, color, from, to, flight, 0.35, VfxKit.variant_for(vfx))
 	var mob_ref: WeakRef = weakref(mob)

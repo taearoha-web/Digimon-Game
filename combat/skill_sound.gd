@@ -34,18 +34,31 @@ const FAMILIES := {
 	&"gun_rain": ["glyph_rain", "glyph_downpour", "triple_glyph", "rune_meteor_salvo", "sky_gun_waltz", "revolver_apocalypse"],
 	&"gun_volley": ["heavens_barrel_judgment"],
 	&"gun_reload": ["quick_draw", "deadeye_focus", "gunslinger_soul", "chamber_overdrive", "eternal_chamber"],
-	&"moon_throw": ["crescent_throw", "twin_crescent", "crescent_reaper", "thousand_crescents", "petal_blizzard"],
-	&"moon_chime": ["moonlight_balm", "lunar_dew", "fullmoon_revival", "moonveil_aegis", "twin_moon_blessing", "jade_canopy", "undying_blossom"],
+	&"moon_throw": ["crescent_throw", "twin_crescent", "crescent_reaper", "thousand_crescents"],
+	&"moon_chime": ["moonlight_balm", "lunar_dew", "fullmoon_revival", "moonveil_aegis", "twin_moon_blessing"],
 	&"moon_orbit": ["crescent_dance", "lunar_orbit", "satellite_waltz", "moon_moth", "night_moth_swarm"],
-	&"moon_beam": ["moonbeam", "moonlight_rain", "moonfall", "triple_moon_beam", "sea_of_stars", "moon_goddess_descent", "thousand_petal_lance", "sky_of_umbrellas", "rain_goddess_parasol", "myriad_parasol_heaven"],
+	&"moon_beam": ["moonbeam", "moonlight_rain", "moonfall", "triple_moon_beam", "sea_of_stars", "moon_goddess_descent"],
 	&"moon_flip": ["moon_flip", "eternal_night", "moon_goddess_form"],
 	&"moon_night": ["night_field", "new_moon_dominion", "dark_moon_slash", "lunar_cataclysm", "lunar_eclipse_stasis", "chatur_moon_goddess"],
 	&"mech_clank": ["spark_hammer", "forge_breaker", "grand_hammer", "world_forge", "piston_crusher", "forge_god_hammer", "iron_titan_judgment", "chatur_vishvakarman"],
 	&"mech_steam": ["steel_plating", "reinforced_frame", "titan_plating", "war_machine_frame", "iron_golem", "titan_golem"],
 	&"mech_bomb": ["gear_bomb", "cluster_bomb", "furnace_blast", "bomb_barrage"],
 	&"mech_cannon": ["steam_cannon", "pressure_cannon", "siege_cannon"],
-	&"mech_zap": ["thunder_hammer", "magnet_spark", "magnetic_storm", "sky_turret", "chatur_mekhala"],
+	&"mech_zap": ["thunder_hammer", "magnet_spark", "magnetic_storm", "sky_turret"],
 	&"mech_engine": ["overdrive", "redline_engine", "god_engine", "eternal_engine"],
+	# The umbrella caster (tools/generate_skill_sfx.py parasol_*): a plucked khim note and a
+	# flutter for the petal bolts, a glass glissando for the rainbow, a flick of paper and a
+	# chime as an umbrella opens, its whirr for the whirls and the flying ones, rain on oiled
+	# paper, a ranat waltz for the dances, a held chord of light for the beams, and the great
+	# umbrella's thump and bell.
+	&"parasol_petal": ["petal_bolt", "celestial_petal", "thousand_petal_lance"],
+	&"parasol_rainbow": ["rainbow_bolt"],
+	&"parasol_open": ["umbrella_shade", "silken_canopy", "heavenly_canopy", "jade_canopy"],
+	&"parasol_spin": ["petal_whirl", "blossom_tempest", "hundred_blossom_vortex", "flying_parasol", "twin_parasols", "nine_parasols", "petal_blizzard"],
+	&"parasol_rain": ["petal_rain", "star_petal_rain", "rain_dance"],
+	&"parasol_dance": ["rainbow_waltz", "sky_dancer", "undying_blossom"],
+	&"parasol_beam": ["prism_ray", "aurora_ray"],
+	&"parasol_drop": ["grand_parasol", "blossom_heaven", "sky_of_umbrellas", "rain_goddess_parasol", "myriad_parasol_heaven", "chatur_mekhala"],
 }
 ## The gunslinger's basic shot: the right pistol a touch lower than the left (base pitch),
 ## each with the usual random variation, so a stream of shots never sounds machine-made.
@@ -71,6 +84,17 @@ static func moon_throw(thrower: Node3D, own: bool) -> void:
 		AudioManager.play_sfx(_or(&"moon_throw", &"hit_special"), MOON_THROW_DB)
 	elif is_instance_valid(thrower):
 		AudioManager.play_sfx_at(thrower.global_position, _or(&"moon_throw", &"hit_special"), MOON_THROW_DB)
+
+const PETAL_FLICK_DB := -10.0
+
+
+## The umbrella caster's basic bolt (its pitch wanders over three notes of the scale).
+static func petal_flick(caster: Node3D, own: bool) -> void:
+	var pitch: float = [1.0, 1.122, 1.335].pick_random()
+	if own:
+		AudioManager.play_sfx(_or(&"parasol_petal", &"hit_special"), PETAL_FLICK_DB, 0.02, pitch)
+	elif is_instance_valid(caster):
+		AudioManager.play_sfx_at(caster.global_position, _or(&"parasol_petal", &"hit_special"), PETAL_FLICK_DB, pitch)
 
 static var _family_of: Dictionary = {}
 

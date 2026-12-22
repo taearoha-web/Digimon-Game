@@ -105,6 +105,9 @@ static func anticipate(parent: Node3D, skill: Dictionary, origin: Vector3, durat
 	if MechanicSkillArt.owns_line(skill):
 		MechanicSkillArt.anticipate(parent, skill, origin, aim, duration, visual)
 		return
+	if ParasolSkillArt.owns_line(skill):
+		ParasolSkillArt.anticipate(parent, skill, origin, aim, duration, visual)
+		return
 	ClassFlourish.charge(parent, skill, origin, duration)
 	SkillTableau.anticipate(parent, skill, look, origin, duration, aim, visual)
 	EliteSkillArt.anticipate(parent, skill, origin, aim, duration, visual)
@@ -165,6 +168,14 @@ static func play(parent: Node3D, skill: Dictionary, center: Vector3, origin: Vec
 		var mech_landing := impact_delay if impact_delay >= 0.0 else 0.0
 		SkillLayers.release(parent, skill, center, origin, mech_landing)
 		MechanicSkillArt.play(parent, skill, center, origin, mech_landing)
+		return
+	if ParasolSkillArt.owns_line(skill):
+		var rain_ms := Time.get_ticks_msec()
+		_recent_shows = _recent_shows.filter(func(t: int): return rain_ms - t < 1000)
+		_recent_shows.append(rain_ms)
+		var rain_landing := maxf(impact_delay, 0.0)
+		SkillLayers.release(parent, skill, center, origin, rain_landing)
+		ParasolSkillArt.play(parent, skill, center, origin, rain_landing)
 		return
 	if MuayThaiArt.owns(skill):
 		# The Muay Thai fighter's own layered art (MuayThaiArt) is the core of its show:
