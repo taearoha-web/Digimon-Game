@@ -6,7 +6,8 @@ extends Node3D
 ## panels are pleated and scalloped like a Bo Sang umbrella's, painted with a flower each and
 ## hemmed in gold, and a prismatic light sweeps out over them.
 ##   lv100    vermilion to cream, bamboo ribs
-##   star100  a wider fan, a petal ruff over the hub, drifting petals
+##   star100  a wider fan of night silk under a second of blossom, gold stars at its ribs, a
+##            petal ruff over the hub, drifting petals
 ##   dragon   gold ribs, a jade hem, jade scales down the arm
 ##   heaven   two tiers of pearl silk (ฉัตรสวรรค์), a turning parasol halo and a gold glow
 ## Two surfaces a wing (silk and light) from cached meshes, shared materials; the wing clips
@@ -226,14 +227,18 @@ static func _look(p_tier: String) -> Dictionary:
 	}
 	match p_tier:
 		"star100":
-			l.silk = [Color("c01e46"), Color("ff6f94"), Color("ffe2ea")]
+			# Blossoms on a starlit night: indigo silk rising to orchid, gold ribs.
+			l.silk = [Color("3a2a98"), Color("9a5ae0"), Color("ffb4dc")]
 			l.rib = GOLD
 			l.arm = Color("e8b85a")
+			l.flower_col = Color("fff4fa")
+			l.heart_col = Color("ffd25a")
 			l.prism = 0.5
-			l.panels = 7
-			l.low = 4
-			l.length = 1.78
-			l.mote = Color("ffb8cc")
+			l.panels = 8
+			l.low = 5
+			l.length = 1.9
+			l.mote = Color("ffb8dc")
+			l.tassel = Color("ff6fa8")
 		"dragon":
 			l.silk = [Color("7a1430"), Color("e83a50"), Color("ffb090")]
 			l.rib = DragonGearData.GOLD
@@ -372,17 +377,27 @@ static func wing_mesh(p_tier: String) -> ArrayMesh:
 	var great := func(s: float) -> float: return length * (0.8 + 0.4 * exp(-pow((s - 0.34) / 0.3, 2.0)) - 0.06 * s)
 	var main := _fan(body, glow, look, HUB, 98.0, -24.0, look.panels, great, 0.016)
 	tips.append_array(main)
-	if p_tier == "heaven":
+	if p_tier in ["star100", "heaven"]:
 		# The upper tier of the royal parasol: a shorter fan standing off the great one.
 		var crown := look.duplicate()
-		crown.silk = [Color("f0486e"), Color("ff9ab8"), Color("ffe8c8")]
-		_fan(body, glow, crown, HUB + Vector3(0, 0, -0.09), 104.0, -30.0, look.panels, func(s: float) -> float: return float(great.call(s)) * 0.56, 0.014, 40)
+		crown.silk = [Color("f0486e"), Color("ff9ab8"), Color("ffe8c8")] if p_tier == "heaven" else [Color("e0347a"), Color("ff86b4"), Color("ffe6f0")]
+		_fan(body, glow, crown, HUB + Vector3(0, 0, -0.09), 104.0, -30.0, look.panels, func(s: float) -> float: return float(great.call(s)) * (0.56 if p_tier == "heaven" else 0.5), 0.014, 40)
+	if p_tier == "star100":
+		# Gold stars standing off the great fan's ribs.
+		for k in range(1, main.size() - 1):
+			var a := deg_to_rad(float(main[k][1]))
+			var d := Vector3(cos(a), sin(a), 0)
+			for j in 4:
+				var e := d.rotated(Vector3.BACK, TAU * j / 4.0)
+				var side := Vector3(-e.y, e.x, 0) * 0.022
+				for v: Vector3 in [side, e * (0.15 if j == 0 else 0.085), -side]:
+					GunslingerWingArt._vx(glow, (main[k][0] as Vector3) + d * 0.1 + v, Vector3.BACK, Color("fff0b0"), Vector2(k * 0.1, 0.0))
 	GunslingerWingArt._tube(body, [Vector3(-0.16, -0.02, 0.06), Vector3.ZERO, ELBOW, HUB], [0.08, 0.085, 0.06, 0.05], look.arm, 8)
 	GunslingerWingArt._ball(body, ELBOW, 0.075, look.knuckle)
 	# The small parasol at the hub, on both faces, over a ruff of petals.
 	var rose := 0.25 + 0.03 * rank
 	for face in [-1.0, 1.0]:
-		var at := HUB + Vector3(0, 0, face * 0.05 + (-0.1 if p_tier == "heaven" and face < 0.0 else 0.0))
+		var at := HUB + Vector3(0, 0, face * 0.05 + (-0.1 if p_tier in ["star100", "heaven"] and face < 0.0 else 0.0))
 		if rank >= 1:
 			for k in 8:
 				var a := TAU * (k + 0.5) / 8.0
