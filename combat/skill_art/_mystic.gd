@@ -218,7 +218,7 @@ static func show(art: StarSkillArt) -> void:
 
 ## The creatures of [param id] the caster near [param origin] just called (not the ones
 ## being replaced), nearest first.
-static func summons(parent: Node, id: String, origin: Vector3) -> Array:
+static func summons(parent, id: String, origin: Vector3) -> Array:
 	var out: Array = []
 	if not is_instance_valid(parent):
 		return out

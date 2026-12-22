@@ -86,6 +86,8 @@ static func carry(fn: Callable) -> Callable:
 	if not for_hero():
 		return fn
 	return func():
+		if not fn.is_valid():
+			return # its owner left with the zone
 		hero_begin()
 		fn.call()
 		hero_end()

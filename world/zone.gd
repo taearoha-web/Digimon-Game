@@ -288,6 +288,7 @@ func _ready() -> void:
 	await _slice()
 	ElementFx.warm(self, hero.global_position)
 	await AscendUlt.warm_class(get_tree() if staged else null)
+	await SkillSignature.warm_bar(self, hero.global_position, get_tree() if staged else null)
 	_phase("warm_shaders")
 	await _slice()
 	if not is_pvp:

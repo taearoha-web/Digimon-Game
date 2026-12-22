@@ -53,3 +53,38 @@ static func play(parent: Node3D, skill: Dictionary, center: Vector3, origin: Vec
 	if own == null or not is_instance_valid(parent) or not own.has_method("play"):
 		return false
 	return bool(own.play(parent, skill, center, origin, impact_delay))
+
+
+static var _warmed := {}
+
+
+## Rehearses the art of the skills on the hero's bar while a zone loads, once a session each:
+## a show builds its own meshes the first time it plays (30-150 ms on a desktop, several
+## times that on a phone), a stall in the middle of a fight. It plays unseen, far under the
+## hero, and is gone at once; only the kept meshes stay.
+static func warm_bar(parent: Node3D, pos: Vector3, slicer: SceneTree = null) -> void:
+	if not Game.has_profile:
+		return
+	for skill: Dictionary in Game.loadout_skills():
+		var id := String(skill.get("id", ""))
+		if _warmed.has(id) or not owns(skill) or not Game.skill_unlocked(skill):
+			continue
+		_warmed[id] = true
+		rehearse(parent, skill, pos + Vector3.DOWN * 80.0)
+		await FrameSlicer.pace(slicer)
+		if not is_instance_valid(parent):
+			return
+
+
+## One unseen run of both beats of [param skill].
+static func rehearse(parent: Node3D, skill: Dictionary, at: Vector3) -> void:
+	var stage := Node3D.new()
+	stage.name = "SkillRehearsal"
+	stage.visible = false
+	parent.add_child(stage)
+	var aim := at + Vector3(0, 0, 4)
+	VfxBudget.hero_begin()
+	anticipate(stage, skill, at, 0.4, aim)
+	play(stage, skill, at if String(skill.get("shape", "")) == "burst" else aim, at, 0.0)
+	VfxBudget.hero_end()
+	stage.free()
