@@ -111,7 +111,7 @@ static func _weapon_color(meshes: Array[MeshInstance3D]) -> Color:
 		for s in m.mesh.get_surface_count():
 			var weight := float(maxi(m.mesh.surface_get_array_len(s), 1))
 			var mat := m.get_active_material(s)
-			for c in _material_colors(mat):
+			for c in _painted_colors(m.mesh, s, mat) if _painted(mat) else _material_colors(mat):
 				var col: Color = c[0]
 				var w: float = weight * float(c[1])
 				if col.v < 0.2:
@@ -134,6 +134,29 @@ static func _weapon_color(meshes: Array[MeshInstance3D]) -> Color:
 				best = h
 		out = Color.from_hsv(float(best) / 24.0, 0.7, 1.0)
 	_color_cache[key] = out
+	return out
+
+
+## Weapons drawn in code (Arsenal and the star gear) wear one white material and carry
+## their colours in the vertices.
+static func _painted(mat: Material) -> bool:
+	return mat is BaseMaterial3D and (mat as BaseMaterial3D).vertex_color_use_as_albedo and (mat as BaseMaterial3D).albedo_texture == null
+
+
+## A painted surface's colours (at most 160 of its vertices) with weights adding up to 1;
+## gems and other unshaded light count four times.
+static func _painted_colors(mesh: Mesh, surface: int, mat: Material) -> Array:
+	var painted: Variant = MeshArrays.of(mesh, surface)[Mesh.ARRAY_COLOR]
+	if not painted is PackedColorArray or (painted as PackedColorArray).is_empty():
+		return _material_colors(mat)
+	var colors: PackedColorArray = painted
+	var out := []
+	var n := mini(colors.size(), 160)
+	var share := (4.0 if (mat as BaseMaterial3D).shading_mode == BaseMaterial3D.SHADING_MODE_UNSHADED else 1.0) / n
+	for i in n:
+		var c := colors[i * colors.size() / n]
+		# Every weapon has gold fittings and leather: they speak only when nothing else does.
+		out.append([c, share * (0.25 if c.h > 0.04 and c.h < 0.16 else 1.0)])
 	return out
 
 
