@@ -413,16 +413,21 @@ static func _seraph(b: Dictionary, p: Dictionary, t: Array) -> void:
 			_lay(b, _leaf_pts(0.36, 0.17), at + Vector3(0, 0, -0.07), a, 0.025, p.metal if k % 2 == 0 else p.gold)
 
 const MOON_AT := Vector3(0.9, 0.82, -0.04)
-const MOON_R := 1.12
+const MOON_R := 1.0
 const MOON_ARC := Vector2(-0.35, 2.6)
 
 
 static func _moon_width(u: float) -> float:
-	return 0.02 + 0.3 * sin(u * PI)
+	return 0.004 + 0.48 * sin(u * PI)
 
 
-## Summoner (จันทราทิพย์): a great silver crescent moon round the wrist for a wing,
-## spirit veils of teal light hanging from it and swaying, with little moons beside.
+## The middle of the crescent's waist, [param u] of the way from its upper horn.
+static func _moon_mid(u: float) -> Vector3:
+	return MOON_AT + _dir(lerpf(MOON_ARC.x, MOON_ARC.y, u)) * (MOON_R + _moon_width(u) * 0.5)
+
+
+## Summoner (จันทราทิพย์): a great broad crescent moon of silver round the wrist for a
+## wing, wide spirit veils hanging from it in two layers, with little moons beside.
 static func _moon(b: Dictionary, p: Dictionary, t: Array) -> void:
 	var c := MOON_AT
 	_arm(b, p, "summoner", Vector3(0.45, 0.42, -0.02), c, 0.03)
@@ -437,29 +442,29 @@ static func _moon(b: Dictionary, p: Dictionary, t: Array) -> void:
 		pts.append(c + _dir(lerpf(MOON_ARC.x, MOON_ARC.y, u)) * r)
 		outer.append(_moon_width(u))
 		inner.append(0.015)
-		rim.append(0.045 + 0.3 * sin(u * PI))
-		rim_in.append(0.04)
+		rim.append(_moon_width(u) + 0.04 * sqrt(sin(u * PI)))
+		rim_in.append(0.002 + 0.045 * sqrt(sin(u * PI)))
 	_ribbon(b, pts, rim, rim_in, p.gold, p.gold, true)
-	_sheet(b, pts, outer, inner, t[0], Color("ffffff"), 0.008)
-	# Spirit veils from the crescent's outer half, down and swaying.
-	for k in 8:
-		var f := k / 7.0
-		var top := c + _dir(lerpf(0.7, 2.45, f)) * (r + 0.02)
-		var length := lerpf(0.95, 1.4, sin(f * PI)) + 0.1
-		var veil: Array[Vector3] = []
-		var w: Array = []
-		var thread: Array = []
-		for i in 8:
-			var u := i / 7.0
-			veil.append(top + Vector3(0.06 * sin(u * 5.0 + k) + 0.18 * u * (f - 0.2), -length * u, 0.03 + 0.004 * k))
-			w.append(lerpf(0.085, 0.012, u))
-			thread.append(lerpf(0.016, 0.003, u))
-		_ribbon(b, veil, w, w, t[1], t[0], false)
-		var front: Array[Vector3] = []
-		for v in veil:
-			front.append(v + Vector3(0, 0, -0.012))
-		_ribbon(b, front, thread, thread, t[2], p.gold, true)
-		_oval(b, veil[7] + Vector3(0, -0.04, -0.01), 0.035, 0.035, t[2], true)
+	_sheet(b, pts, outer, inner, t[0], Color("ffffff"), 0.03)
+	# A dark inlay down the crescent's middle and phases of the moon along it.
+	var inlay: Array[Vector3] = []
+	var thin: Array = []
+	for i in 17:
+		var u := lerpf(0.1, 0.9, i / 16.0)
+		inlay.append(c + _dir(lerpf(MOON_ARC.x, MOON_ARC.y, u)) * (r + _moon_width(u) * 0.52))
+		thin.append(0.075 * sin(PI * i / 16.0) + 0.002)
+	_sheet(b, inlay, thin, thin, t[1], (t[1] as Color).lerp(t[2], 0.35), 0.036)
+	for k in 5:
+		var u := 0.26 + 0.12 * k
+		_oval(b, c + _dir(lerpf(MOON_ARC.x, MOON_ARC.y, u)) * (r + _moon_width(u) * 0.52) + Vector3(0, 0, -0.045), 0.055 - 0.008 * absf(k - 2.0), 0.055 - 0.008 * absf(k - 2.0), t[2], true)
+	# Wide spirit veils from the crescent's lower half: the long deep ones behind, the
+	# short pale ones between them in front.
+	for k in 4:
+		var f := k / 3.0
+		_veil(b, p, _moon_mid(lerpf(0.5, 0.9, f)), 0.56, lerpf(1.15, 1.4, sin(f * PI)), lerpf(0.34, 0.02, f), k, [(t[1] as Color).darkened(0.35), t[1], t[2]], 0.09)
+	for k in 3:
+		var f := k / 2.0
+		_veil(b, p, _moon_mid(lerpf(0.58, 0.85, f)), 0.42, lerpf(0.8, 0.96, sin(f * PI)), lerpf(0.24, 0.02, f), k + 3, [t[1], (t[2] as Color).lerp(t[0], 0.4), Color("ffffff")], -0.06)
 	# Two little moons and stars in the hollow.
 	for m in [[Vector3(2.25, 1.75, -0.06), 0.16], [Vector3(-0.05, 1.45, 0.02), 0.12]]:
 		var mc: Vector3 = m[0]
@@ -473,6 +478,31 @@ static func _moon(b: Dictionary, p: Dictionary, t: Array) -> void:
 		_ribbon(b, arc, mw, [0.004, 0.004, 0.004, 0.004, 0.004, 0.004, 0.004, 0.004, 0.004], t[0], p.gold, true)
 	for at in [c + Vector3(0.45, 0.35, -0.08), c + Vector3(0.55, -0.3, -0.08), c + Vector3(0.15, 0.6, -0.08)]:
 		SetGearArt._spark(b, at, 0.07, t[2])
+
+
+## One wide veil hanging from [param top], drifting [param drift] outwards, cut to a swallow
+## tail; a gold hem and a bead of light at each point.
+static func _veil(b: Dictionary, p: Dictionary, top: Vector3, wide: float, long: float, drift: float, seed: int, ramp: Array, z: float) -> void:
+	var pts := []
+	var cols := []
+	const ACROSS := [-1.0, -0.88, -0.45, 0.0, 0.45, 0.88, 1.0]
+	const TAIL := [1.0, 1.02, 0.9, 0.78, 0.9, 1.02, 1.0]
+	for u: float in [0.0, 0.2, 0.42, 0.64, 0.84, 0.94, 0.955, 1.0]:
+		var line := []
+		var tint := []
+		for j in ACROSS.size():
+			var v: float = ACROSS[j]
+			var down := long * u * lerpf(1.0, TAIL[j], u)
+			var wave := 0.035 * cos(v * PI * 1.5 + seed) * u
+			line.append(top + Vector3(v * wide * 0.5 * lerpf(0.35, 1.05, pow(u, 0.6)) + drift * u * u + 0.05 * sin(u * 4.0 + seed) * u, -down, lerpf(-0.01, z + 0.004 * seed, minf(u * 1.6, 1.0)) + wave))
+			var fill := Tailor.shade(ramp, u)
+			fill = fill.lightened(0.16) if j % 2 == 0 else fill.darkened(0.1)
+			tint.append(p.gold if u > 0.95 or j == 0 or j == 6 else fill)
+		pts.append(line)
+		cols.append(tint)
+	Tailor.sheet(b, pts, cols, top + Vector3(0, -long * 0.5, 4.0))
+	for j in [1, 5]:
+		_oval(b, pts[-1][j] + Vector3(0, -0.03, -0.01), 0.035, 0.045, ramp[2], true)
 
 
 ## Defender (ปราการสวรรค์): broad heavy wings of overlapping sky-steel shield plates,
