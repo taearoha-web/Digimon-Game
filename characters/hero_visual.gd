@@ -485,7 +485,7 @@ func _wing_model(item: Dictionary) -> Node3D:
 		return LegendWingArt.build(item, decor_light, fresh)
 	# The 300★ Dragon God wings (the Dark Lord's: a dragon-scale cape with small wings).
 	if DragonGearData.is_wings(item):
-		return DragonWingArt.build(DragonGearData.item_class(item), decor_light)
+		return DragonWingArt.build(DragonGearData.item_class(item), decor_light, Star350Gear.is_item(equip.get("armor")))
 	if ChaturGear.is_wings(item):
 		return ChaturWingArt.build(ChaturGear.item_class(item), decor_light)
 	# The ★500 wings (Star500WingArt; the Dark Lord's and the Muay Thai fighter's: a cape).

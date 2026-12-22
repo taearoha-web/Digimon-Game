@@ -76,6 +76,7 @@ const ACROSS := 8
 		_place()
 
 var cls := "warrior"
+var sky := false
 var _fit: Node3D
 var _wings: Array[MeshInstance3D] = []
 var _cape: CapeArt
@@ -86,7 +87,9 @@ static var _library: AnimationLibrary
 
 ## The pair as worn by class [param p_cls]. [param light]: a crowd's light dress (the
 ## shader holds still).
-static func build(p_cls: String, light := false) -> Node3D:
+## [param p_sky]: worn over the 350-star sky robe, which has no wings of its own; the Muay
+## Thai fighter's fan then burns sky blue.
+static func build(p_cls: String, light := false, p_sky := false) -> Node3D:
 	# The gunslinger's Dragon God pair: its white-and-black devil wings (GunslingerWingArt).
 	if p_cls == "gunslinger":
 		return GunslingerWingArt.build("dragon", light)
@@ -98,6 +101,7 @@ static func build(p_cls: String, light := false) -> Node3D:
 		return ParasolWingArt.build("dragon", light)
 	var art := DragonWingArt.new()
 	art.cls = p_cls if SetGearData.THEMES.has(p_cls) else "warrior"
+	art.sky = p_sky
 	art.name = "Wings_dragon_" + art.cls
 	art._make(light or GameSettings.quality == 0)
 	return art
@@ -141,8 +145,9 @@ func _make(still: bool) -> void:
 	_fit.position = BACK
 	add_child(_fit)
 	if cls == "muaythai":
-		_cape = CapeArt.build_tinted("DragonCape", {"outer_color": Color("13785c"), "outer_deep": Color("052a21"), "lining_color": Color("10261f"),
-			"trim_color": DragonGearData.GOLD, "glow_color": SetGearData.palette(cls).glow, "boxer": 3.0}, cls)
+		var silk := [Color("1c62b8"), Color("07204e"), Color("0e2038"), Color("e6f0ff")] if sky else [Color("13785c"), Color("052a21"), Color("10261f"), DragonGearData.GOLD]
+		_cape = CapeArt.build_tinted("DragonCape", {"outer_color": silk[0], "outer_deep": silk[1], "lining_color": silk[2],
+			"trim_color": silk[3], "glow_color": Color("8fe6ff") if sky else SetGearData.palette(cls).glow, "boxer": 3.0, "fan": "sky" if sky else "dragon"}, cls)
 		var own_player := _cape.get_node_or_null("AnimationPlayer")
 		if own_player != null:
 			_cape.remove_child(own_player)
@@ -279,8 +284,8 @@ static func build_icon_node(p_cls: String) -> Node3D:
 	wings.rotation_degrees = Vector3(0, 180, 0)
 	holder.add_child(wings)
 	if p_cls == "muaythai":
-		# The robe and its mantra ring alone (no wings): framed closer.
-		holder.set_meta("frame", Vector3(0.0, 0.42, 0.92))
+		# The robe in the middle of its fan of flames.
+		holder.set_meta("frame", Vector3(0.0, 0.48, 1.56))
 	elif p_cls == "darklord":
 		holder.set_meta("frame", Vector3(0.0, 0.4, 1.16))
 	else:

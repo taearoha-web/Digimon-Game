@@ -3,6 +3,7 @@ extends RefCounted
 const NAME := "ค้อนสุริยกรรมวิษณุกรรม"
 
 const GOLD := Color("ffc93c")
+const HEAD_SCALE := 0.72
 const GOLD_DK := Color("c98a12")
 
 const FIRE := [-0.4, 0.36, -0.64, 0.44, -0.84, 0.56, -1.02, 0.74, -0.94, 0.42, -0.8, 0.2, -1.0, 0.08, -1.14, -0.08, -0.86, -0.14, -0.68, -0.24, -0.74, -0.48, -0.52, -0.4, -0.4, -0.34]
@@ -21,7 +22,19 @@ static func build(b: Dictionary, p: Dictionary, kind: String) -> bool:
 	ChaturGearArt._p(b, MeshKit.cylinder(), p.deep, Vector3(0, GearedHammer.SUPPORT, 0), Vector3(half * 2.3, 0.26, half * 2.3))
 	for y in [-0.08, 0.0, 0.08]:
 		ChaturGearArt._p(b, MeshKit.cylinder(), p.main, Vector3(0, GearedHammer.SUPPORT + y, 0), Vector3(half * 2.45, 0.045, half * 2.45))
-	var h := GearedHammer.HEAD
+	# The great head is cut round its own middle, then set on the haft at HEAD_SCALE: a haft
+	# as long as the other hammers' carries it out past the shoulder, clear of the face.
+	var own := StarGearArt._builder()
+	_head(own, p, e)
+	var seat := Transform3D(Basis.from_scale(Vector3.ONE * HEAD_SCALE), GearedHammer.HEAD)
+	for part: String in ["solid", "glow"]:
+		(b[part] as SurfaceTool).append_from((own[part] as SurfaceTool).commit(), 0, seat)
+		b[part + "_count"] += own[part + "_count"]
+	return true
+
+
+static func _head(b: Dictionary, p: Dictionary, e: Dictionary) -> void:
+	var h := Vector3.ZERO
 	ChaturGearArt._mw_slab(b, [-0.16, -0.5, 0.16, -0.5, 0.3, -0.26, -0.3, -0.26], h, 0.4, 0.03, GOLD)
 	ChaturGearArt._mw_slab(b, [-0.34, 0.2, -0.24, 0.32, 0.24, 0.32, 0.34, 0.2, 0.34, -0.2, 0.24, -0.32, -0.24, -0.32, -0.34, -0.2], h, 0.5, 0.05, p.dark)
 	ChaturGearArt._mw_slab(b, [0.3, 0.34, 0.42, 0.34, 0.42, -0.34, 0.3, -0.34], h, 0.56, 0.03, GOLD)
@@ -48,7 +61,6 @@ static func build(b: Dictionary, p: Dictionary, kind: String) -> bool:
 		var xf := Transform3D(Basis(Vector3.RIGHT, s * PI * 0.5), h + Vector3(0, 0, s * 0.31))
 		ChaturElementMelee._gem(b, e, xf, [[0, 0.17], [0.05, 0.11], [0.08, 0.0]], 8, 22.5)
 		ChaturGearArt._mw_star(b, h + Vector3(0, 0, s * 0.39), 0.11, (e.hi as Color).lerp(Color.WHITE, 0.6), true, 1.0, 0.02)
-	return true
 
 
 static func _gear(r_out: float, r_in: float, n: int) -> Array:
