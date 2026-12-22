@@ -1,7 +1,7 @@
 class_name StoryChapter2Art
 extends RefCounted
 ## The chapter's looks (StoryChapter2): the landmark markers of the investigation, the
-## throne stage's architecture (SpecialStageArt.build for STAGE_ID) and the finale's
+## throne stage's throne (SpecialStageArt.build for STAGE_ID) and the finale's
 ## cosmetic, รัศมีดาวเงา, a dark-violet star ring at the hero's feet with rising motes
 ## (HeroVisual._make_aura when flags[AURA_FLAG] is set). Cheap meshes only, no lights.
 
@@ -42,45 +42,6 @@ static func landmark(parent: Node3D, pos: Vector3, title: String, index := 0) ->
 	label.visibility_range_end = 40.0
 	holder.add_child(label)
 	return holder
-
-
-## The throne court: a raised dais with the shadow throne at the east end, broken star
-## pillars round the edge and a ring of drowned columns far out, all beyond the play
-## radius where SpecialStageArt puts its geometry (STAGE_ID's floor is its own).
-static func throne_court(parent: Node3D) -> void:
-	var root := Node3D.new()
-	root.name = "ShadowThroneArt"
-	root.set_meta("visual_only", true)
-	parent.add_child(root)
-	var stone := MeshKit.toon(DEEP)
-	var trim := MeshKit.toon(VIOLET, {"emission": 0.5})
-	var pale := MeshKit.toon(Color("4a3a72"))
-	# The dais and throne stand behind the queen's spot (StoryStage.THRONE), outside play.
-	for i in 4:
-		MeshKit.part(root, MeshKit.cylinder(), stone if i % 2 == 0 else pale, Vector3(58, 0.3 + i * 0.5, 0), Vector3(16 - i * 2.6, 0.5, 16 - i * 2.6))
-	MeshKit.part(root, MeshKit.box(), stone, Vector3(62, 4.4, 0), Vector3(2.2, 5.2, 4.6))
-	MeshKit.part(root, MeshKit.box(), pale, Vector3(60.5, 2.9, 0), Vector3(2.4, 1.0, 3.4))
-	for side in [-1.0, 1.0]:
-		MeshKit.part(root, MeshKit.box(), pale, Vector3(60.5, 4.0, side * 2.0), Vector3(2.4, 2.2, 0.6))
-		MeshKit.part(root, MeshKit.prism(), trim, Vector3(62, 8.2, side * 1.6), Vector3(0.6, 2.6, 0.6))
-	MeshKit.part(root, MeshKit.prism(), trim, Vector3(62, 9.0, 0), Vector3(1.0, 3.6, 1.0))
-	# Broken star pillars round the court, with violet caps; the west gateway stays open.
-	for i in 14:
-		var a := TAU * float(i) / 14.0
-		if absf(a - PI) < 0.42:
-			continue
-		var at := Vector3(cos(a), 0, sin(a)) * 60.0
-		var h := 7.0 + float((i * 5) % 7) * 1.3
-		MeshKit.part(root, MeshKit.cylinder(), stone, at + Vector3(0, h * 0.5, 0), Vector3(1.8, h, 1.8))
-		if i % 3 != 1:
-			MeshKit.part(root, MeshKit.prism(), trim, at + Vector3(0, h + 0.9, 0), Vector3(1.2, 1.8, 1.2))
-	# A far ring of drowned columns, the abyss the throne rose out of.
-	for i in 9:
-		var a := -2.7 + float(i) * 0.5
-		var at := Vector3(cos(a), 0, sin(a)) * 78.0
-		MeshKit.part(root, MeshKit.cylinder(), pale, at + Vector3(0, 9.0, 0), Vector3(3.2, 18.0 + float(i % 3) * 4.0, 3.2))
-	for mesh in root.find_children("*", "MeshInstance3D", true, false):
-		(mesh as MeshInstance3D).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 
 
 ## รัศมีดาวเงา: the finale's aura at the hero's feet (visual space). A violet star ring
@@ -136,3 +97,15 @@ static func aura(light := false) -> Node3D:
 		motes.gravity = Vector3.ZERO
 		root.add_child(motes)
 	return root
+
+
+## The court of the final battle: the shadow throne on its dais past the arena's east edge,
+## facing the hero's way in. Colonnade, knights and black sun are world/decor/stages.gd,
+## which also draws the throne.
+static func throne_court(parent: Node3D) -> void:
+	var kit := DecorKit.new()
+	kit.root = Node3D.new()
+	kit.root.name = "ShadowThroneArt"
+	parent.add_child(kit.root)
+	var throne := kit.site("EclipseThrone", Vector3(64, 0, 0), -PI * 0.5, load("res://world/decor/stages.gd").throne, 0.0)
+	throne.add_to_group(ThirdPersonCamera.FADE_GROUP)
