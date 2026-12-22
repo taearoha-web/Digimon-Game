@@ -373,8 +373,8 @@ const LUNAR_UNIX := 1796691900
 
 const MECHANIC_UNIX := 1796963700
 
-## 23 Dec 2026, 00:00 Thai time.
-const PARASOL_UNIX := 1797958800
+## 22 Dec 2026, 22:30 Thai time.
+const PARASOL_UNIX := 1797953400
 
 
 static func class_open(id: StringName, now := -1.0) -> bool:
