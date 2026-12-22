@@ -20,6 +20,7 @@ func _ready() -> void:
 	DirAccess.make_dir_recursive_absolute(args[0])
 	InputSetup.ensure_defaults()
 	GameSettings.quality = int(args[1])
+	WorldPresence.enabled = false
 	get_window().size = Vector2i(1280, 720)
 	get_window().content_scale_size = Vector2i(1280, 720)
 	main = (load("res://scenes/main.tscn") as PackedScene).instantiate()
