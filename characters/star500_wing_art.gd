@@ -13,7 +13,7 @@ extends Node3D
 ##   mage      no feathers: rays of floating violet crystal shards, broken apart, pink-cored
 ##   priest    a seraph's six wings: a raised pale-gold pair, the great white pair, a lowered pair
 ##   summoner  a great silver crescent moon with teal spirit veils hanging and swaying
-##   defender  broad wings of overlapping sky-steel shield plates with pearl bosses, gold crest
+##   defender  tall pearl shields fanned from a castle wall of towers (regalia/wings/defender_heaven.gd)
 ##   assassin  saw-edged black-violet scythe blades swept out and down, rimmed in crimson
 ##   bard      a gold lyre: a horn rising into a scroll, strings of light, a rose fringe, notes
 ##
@@ -222,7 +222,7 @@ func _wing_key() -> String:
 		"mage": _cosmos(b, p, t)
 		"priest": _seraph(b, p, t)
 		"summoner": _moon(b, p, t)
-		"defender": _bastion(b, p, t)
+		"defender": preload("res://characters/regalia/wings/defender_heaven.gd").draw(b)
 		"assassin": _night(b, p, t)
 		"bard": _lyre(b, p, t)
 		"darklord": EMPEROR.eclipse(b)
@@ -523,30 +523,6 @@ static func _veil(b: Dictionary, p: Dictionary, top: Vector3, wide: float, long:
 		_oval(b, pts[-1][j] + Vector3(0, -0.03, -0.01), 0.035, 0.045, ramp[2], true)
 
 
-## Defender (ปราการสวรรค์): broad heavy wings of overlapping sky-steel shield plates,
-## gold-rimmed with a pearl boss each, under a crest of gold pauldron plates.
-static func _bastion(b: Dictionary, p: Dictionary, t: Array) -> void:
-	var elbow := Vector3(0.5, 0.34, -0.02)
-	var wrist := Vector3(1.02, 0.62, -0.04)
-	_arm(b, p, "defender", elbow, wrist, 0.055)
-	var hand := wrist + Vector3(0.2, 0.06, 0)
-	for k in 6:
-		var f := k / 5.0
-		_shield_plate(b, p, t, hand.lerp(wrist, f) + Vector3(0, 0, 0.014 * k), lerpf(0.95, 2.35, f), lerpf(1.3, 1.0, f) + 0.1 * sin(f * PI), 0.58, t[0] if k % 2 == 0 else (t[0] as Color).darkened(0.12))
-	for k in 5:
-		var f := k / 4.0
-		_shield_plate(b, p, t, wrist.lerp(elbow, f * 0.9) + Vector3(0, 0, -0.03 + 0.01 * k), lerpf(2.35, 2.9, f), lerpf(0.95, 0.72, f), 0.52, t[1] if k % 2 == 0 else (t[1] as Color).lightened(0.12))
-	# The crest: gold pauldron plates along the arm, raised up and out.
-	for k in 4:
-		var f := k / 3.0
-		var root := wrist.lerp(Vector3(0.1, 0.06, 0), f * 0.85) + Vector3(0, 0, -0.08 - 0.01 * k)
-		var a := lerpf(0.55, 1.05, f)
-		var l := lerpf(0.46, 0.32, f)
-		_lay(b, _heater_pts(l * 1.12, 0.34 * 1.12), root - _dir(a) * 0.03, a, 0.002, p.gold, true)
-		_lay(b, _heater_pts(l, 0.34), root, a, 0.05, p.metal)
-		StarGearArt._gem(b, root + _dir(a) * l * 0.5 + Vector3(0, 0, -0.06), Vector3(0.08, 0.12, 0.03), {"gem": t[2]}, -a)
-
-
 ## Assassin (ราตรีทิพย์): tattered night blades of black violet, saw-edged and curved
 ## like scythes, sweeping out and down, rimmed in crimson light, a crest of them raised
 ## over the wrist and a train hanging from the shoulder.
@@ -679,16 +655,6 @@ static func _plume(b: Dictionary, p: Dictionary, t: Array, root: Vector3, a: flo
 	_lay(b, _plume_pts(l, w), root, a, w * 0.12, color)
 	_stroke(b, root + d * l * 0.05, root + d * l * 0.85, w * 0.06, p.gold, -w * 0.13)
 	_lay(b, _diamond_pts(w * 0.45, w * 0.24), root + d * l * 0.7, a, w * 0.16, t[2], true)
-
-
-## A shield plate: sky steel in a heavier gold rim, a gold ridge and a pearl boss.
-static func _shield_plate(b: Dictionary, p: Dictionary, t: Array, root: Vector3, a: float, l: float, w: float, color: Color) -> void:
-	var d := _dir(a)
-	_lay(b, _heater_pts(l * 1.08, w * 1.14), root - d * l * 0.03 + Vector3(0, 0, 0.01), a, w * 0.03, p.metal)
-	_lay(b, _heater_pts(l, w), root, a, w * 0.09, color)
-	_stroke(b, root + d * l * 0.05, root + d * l * 0.9, w * 0.06, p.gold, -w * 0.09)
-	_oval(b, root + d * l * 0.45 + Vector3(0, 0, -w * 0.05), w * 0.17, w * 0.17, p.metal)
-	_oval(b, root + d * l * 0.45 + Vector3(0, 0, -w * 0.08), w * 0.11, w * 0.11, p.edge, true)
 
 
 ## A night blade: saw-edged along its leading side, curved like a scythe ([param bend]),
