@@ -368,6 +368,7 @@ func _clear_zone() -> void:
 	# static caches after travel or returning to the title screen.
 	NatureKit.release_cache()
 	StorybookFinish.release_cache()
+	ToonMonsterVisual.release_cache()
 	HeroParts.release_cache()
 	MeshKit.release_material_cache()
 	WorldArt.release_material_cache()

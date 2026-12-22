@@ -9,6 +9,7 @@ extends MonsterVisual
 const LOOK_DIR := "res://assets/models/monsters/toon/"
 const FAR_SQ := 1100.0
 
+static var _known: Dictionary = {}
 static var _looks: Dictionary = {}
 static var _mats: Dictionary = {}
 
@@ -41,21 +42,18 @@ var _skip := 0
 ## The baked look of a monster template, "" when it has none.
 static func look_of(template: Dictionary) -> String:
 	var id := String(template.get("toon", ""))
-	return id if id != "" and _look(id) != null else ""
+	if id == "":
+		return ""
+	if not _known.has(id):
+		_known[id] = ResourceLoader.exists(LOOK_DIR + id + ".res")
+	return id if _known[id] else ""
 
 
+## The look's mesh, kept until the field is left (release_cache).
 static func _look(id: String) -> ArrayMesh:
 	if not _looks.has(id):
-		var path := LOOK_DIR + id + ".res"
-		_looks[id] = weakref(load(path)) if ResourceLoader.exists(path) else null
-	var ref: WeakRef = _looks[id]
-	if ref == null:
-		return null
-	if ref.get_ref() == null:
-		_looks[id] = weakref(load(LOOK_DIR + id + ".res"))
-		# (Held by the caller from here on: the cache alone never keeps a field's bodies.)
-		return load(LOOK_DIR + id + ".res") as ArrayMesh
-	return ref.get_ref() as ArrayMesh
+		_looks[id] = load(LOOK_DIR + id + ".res") as ArrayMesh
+	return _looks[id]
 
 
 static func release_cache() -> void:
