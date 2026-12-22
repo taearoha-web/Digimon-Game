@@ -1,5 +1,5 @@
 extends Node3D
-## The sky team's signatures: the Warrior's, Archer's and Mage's class skills and the Priest's
+## The sky team's signatures: the Archer's and Mage's class skills and the Priest's
 ## Lv.60-100 ones
 ## (combat/skill_art, SkillSignature). Each has its own script that owns the show (so the
 ## shared class overlays stay out), casts through the real hero path and a companion's at
@@ -8,8 +8,8 @@ extends Node3D
 ## roots after the cast with the budget back to baseline, and goes away at once when the
 ## caster dies mid-cast. Armageddon, Thunder Storm and Judgment Ray keep their own
 ## sequences: their signature dresses the wind-up only.
-var classes: Array = [&"warrior", &"archer", &"mage", &"priest"]
-var cuts: Array = [[&"warrior", "gladiator", 0.5], [&"archer", "phoenix_rain", 0.75], [&"mage", "hell_meteor", 0.95], [&"priest", "last_judgement", 1.1], [&"priest", "divine_judgment", 0.5], [&"archer", "meteor_arrow", 0.3]]
+var classes: Array = [&"archer", &"mage", &"priest"]
+var cuts: Array = [[&"archer", "phoenix_rain", 0.75], [&"mage", "hell_meteor", 0.95], [&"priest", "last_judgement", 1.1], [&"priest", "divine_judgment", 0.5], [&"archer", "meteor_arrow", 0.3]]
 var least := 40
 const SEQUENCES := ["armageddon", "thunder_storm", "judgment_ray"]
 const SHARED := ["SkillWindup_", "SkillFlight_", "SkillLink_", "SkillContact_", "SkillSpectacle_", "MartialContact_", "ClassFlourish_", "CreatureArrival", "FlourishFlightGlow", "WeaponCharge"]
