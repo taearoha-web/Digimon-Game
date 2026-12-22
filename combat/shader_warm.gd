@@ -15,6 +15,8 @@ extends RefCounted
 ## Effect shaders drawn on plain meshes.
 const MESH_SHADERS: Array[String] = [
 	"res://shaders/parasol_beam.gdshader",
+	# The class skills' painted toon shapes (combat/skill_art/_paint.gd).
+	"res://shaders/skill_paint.gdshader",
 	"res://shaders/skill_layer_ring.gdshader",
 	"res://shaders/skill_layer_haze.gdshader",
 	"res://shaders/skill_layer_glow.gdshader",
@@ -93,6 +95,7 @@ const ZONE_SHADERS := {
 }
 ## Effect shaders that particles or multimeshes draw (the instanced variant).
 const INSTANCED_SHADERS: Array[String] = [
+	"res://shaders/skill_paint.gdshader",
 	"res://shaders/skill_layer_glow.gdshader",
 	"res://shaders/skill_layer_smoke.gdshader",
 	"res://shaders/melee_spark.gdshader",
