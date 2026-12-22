@@ -206,7 +206,7 @@ static func _claim_scenes(k: DecorKit) -> void:
 static func _camp(k: DecorKit, legs: Array, i: int, scene: Callable, piece := Callable(), count := 0, out := 1.2, r := 0.9) -> void:
 	var camp: Dictionary = k.data.camps[i]
 	var s: Vector3 = SCENES[i]
-	k.site("Camp%d" % i, Vector3(camp.pos.x, 0, camp.pos.y), 0.0, func(b: DecorKit.Brush):
+	var scene_node := k.site("Camp%d" % i, Vector3(camp.pos.x, 0, camp.pos.y), 0.0, func(b: DecorKit.Brush):
 		if k.q > 0:
 			_camp_floor(k, b, i)
 		# Two scenes stand south of the trail, before the camera: kept low.
@@ -218,6 +218,7 @@ static func _camp(k: DecorKit, legs: Array, i: int, scene: Callable, piece := Ca
 				b.xform = keep * places[j]
 				piece.call(b, j)
 				b.xform = keep, 64.0)
+	DecorKit.see_through(scene_node.mesh)
 
 
 ## What lies flat inside a camp, off its trail: islands of basalt tiles, a broken ring of
@@ -272,6 +273,8 @@ static func _many(k: DecorKit, label: String, draw: Callable, at: Array[Transfor
 	var b := DecorKit.Brush.new()
 	draw.call(b)
 	var mesh := b.mesh()
+	if label.ends_with("Gates"):
+		DecorKit.see_through(mesh)
 	for part in parts:
 		if (part as Array).is_empty():
 			continue
@@ -744,13 +747,14 @@ static func _volcano(k: DecorKit) -> void:
 				_chain(b, p + Vector3(0, tall * 0.45, 0), Vector3(cos(c) * 11.4, tall * 0.45, sin(c) * 11.4), 0.6, 9, 0.24, Color("5b5666")), 70.0)
 	# The dragon's ribs over the west trail; the forge's gates over the east one and behind
 	# the portals.
-	k.site("RibGate", Vector3(-46, 0, _trail_z(-46)), 0.07, func(b: DecorKit.Brush):
+	var ribs := k.site("RibGate", Vector3(-46, 0, _trail_z(-46)), 0.07, func(b: DecorKit.Brush):
 		for i in 4:
 			for s in [-1.0, 1.0]:
 				var h := 6.2 - 0.6 * absf(float(i) - 1.5)
 				b.limb([Vector3(i * 2.1 - 3.1, -0.2, 4.4 * s), Vector3(i * 2.1 - 3.1, h * 0.5, 4.9 * s), Vector3(i * 2.1 - 3.3, h * 0.9, 3.0 * s), Vector3(i * 2.1 - 3.4, h, 0.3 * s)], 0.32, 0.12, BONE, false, 6, SurfaceKit.KIND_STONE)
 				b.rock(Vector3(i * 2.1 - 3.1, 0.1, 4.4 * s), Vector3(1.3, 0.7, 1.1), BASALT)
 			b.rock(Vector3(i * 2.1 - 3.4, 6.2 - 0.6 * absf(float(i) - 1.5), 0), Vector3(0.95, 0.7, 0.8), BONE.darkened(0.08)), 75.0)
+	DecorKit.see_through(ribs.mesh)
 	var forge: Array[Transform3D] = [Transform3D(Basis(Vector3.UP, -0.12), Vector3(45, 0, _trail_z(45))), Transform3D(Basis.from_scale(Vector3.ONE * 1.25), Vector3(-77.5, 0, 0)),
 		Transform3D(Basis(Vector3.UP, PI).scaled(Vector3.ONE * 1.25), Vector3(77.5, 0, 0))]
 	_many(k, "ForgeGates", func(b: DecorKit.Brush):
