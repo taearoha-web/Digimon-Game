@@ -41,9 +41,12 @@ const S350 := {2: {"hp": 0.07}, 4: {"atk": 0.11, "def": 0.11}, 6: {"crit": 0.045
 ## The ★500 set's wings, the 7th piece, add WINGS on top of the six.
 const S500 := {2: {"hp": 0.08}, 4: {"atk": 0.12, "def": 0.12}, 6: {"crit": 0.05, "crit_dmg": 0.20},
 	7: {"atk": 0.05, "def": 0.05, "hp": 0.05, "lifesteal": 0.02}}
-const TABLE := {"s50": S50, "s100": S100, "s150": S150, "s200": S200, "divine": DIVINE, "s250": S250, "s350": S350, "s500": S500}
-## Star count of each tier (the name's ★ and the label's).
-const STARS := {"s50": 50, "s100": 100, "s150": 150, "s200": 200, "divine": 200, "s250": 250, "s350": 350, "s500": 500}
+
+const CHATUR := {2: {"hp": 0.1}, 4: {"atk": 0.15, "def": 0.15}, 6: {"crit": 0.06, "crit_dmg": 0.25},
+	7: {"atk": 0.07, "def": 0.07, "hp": 0.07, "lifesteal": 0.03}}
+const TABLE := {"s50": S50, "s100": S100, "s150": S150, "s200": S200, "divine": DIVINE, "s250": S250, "s350": S350, "s500": S500, "chatur": CHATUR}
+
+const STARS := {"s50": 50, "s100": 100, "s150": 150, "s200": 200, "divine": 200, "s250": 250, "s350": 350, "s500": 500, "chatur": 500}
 ## Thai name of each share key in the lines.
 const WORDS := {"hp": "HP สูงสุด", "atk": "พลังโจมตี", "def": "พลังป้องกัน", "crit": "คริติคอล", "crit_dmg": "ดาเมจคริติคอล", "lifesteal": "ดูดเลือด"}
 
@@ -63,6 +66,8 @@ static func set_of(item: Variant) -> String:
 	if it.get("kind", "equip") != "equip":
 		return ""
 	var slot := String(it.get("slot", ""))
+	if ChaturGear.is_item(it):
+		return ChaturGear.set_id(ChaturGear.item_class(it)) if SLOTS.has(slot) or slot == "wings" else ""
 	if Star500Gear.is_item(it):
 		return "heaven_%s_%d" % [Star500Gear.item_class(it), Star500Gear.STARS] if SLOTS.has(slot) or slot == "wings" else ""
 	if not SLOTS.has(slot):
@@ -83,6 +88,8 @@ static func set_of(item: Variant) -> String:
 
 ## "s50" ... "s200", "divine", "s250", "s350", "s500" ("" for an unknown id).
 static func tier_of(set_id: String) -> String:
+	if set_id.begins_with(ChaturGear.KEY + "_"):
+		return ChaturGear.KEY
 	if set_id.begins_with("heaven_"):
 		return "s500"
 	if set_id.begins_with("sky_"):
@@ -107,7 +114,7 @@ static func stars_of(set_id: String) -> int:
 
 ## Pieces the set can have: 6, the ★500 set 7 (its wings).
 static func pieces_of(set_id: String) -> int:
-	return PIECES + 1 if tier_of(set_id) == "s500" else PIECES
+	return PIECES + 1 if tier_of(set_id) in ["s500", ChaturGear.KEY] else PIECES
 
 
 ## Pieces worn per set: {set_id: count}.
@@ -148,6 +155,17 @@ static func bonus(profile: Dictionary) -> Dictionary:
 		return out
 	var cls := String(profile.get("class", ""))
 	var worn_sets := counts(profile.get("equip", {}))
+	var chatur_id := ChaturGear.set_id(cls)
+	var heaven_id := "heaven_%s_%d" % [cls, Star500Gear.STARS]
+	var nc := int(worn_sets.get(chatur_id, 0))
+	var nh := int(worn_sets.get(heaven_id, 0))
+	if nc > 0 and nh > 0:
+		worn_sets.erase(chatur_id)
+		worn_sets.erase(heaven_id)
+		for need in S500:
+			var step: Dictionary = CHATUR[need] if nc >= int(need) else (S500[need] if nc + nh >= int(need) else {})
+			for key in step:
+				out[key] = float(out.get(key, 0.0)) + float(step[key])
 	for id in worn_sets:
 		if class_of(id) != cls:
 			continue
@@ -161,6 +179,8 @@ static func bonus(profile: Dictionary) -> Dictionary:
 ## own 4-piece line (StarProgression.set_bonus_text; StarProgression.has_full_set).
 static func has_class_line(profile: Dictionary, cls: String) -> bool:
 	var worn_sets := counts(profile.get("equip", {}))
+	if int(worn_sets.get(ChaturGear.set_id(cls), 0)) + int(worn_sets.get("heaven_%s_%d" % [cls, Star500Gear.STARS], 0)) >= 4:
+		return true
 	for id in worn_sets:
 		if class_of(id) == cls and int(worn_sets[id]) >= 4:
 			return true
@@ -178,6 +198,8 @@ static func pct(share: float) -> String:
 ## The label with its tier first: "★200 ชุดราชสีห์สุริยคราส", "★500 ชุดเทวาลัยสุริยราชันย์".
 static func label(set_id: String) -> String:
 	var name := Star500Gear.set_label(class_of(set_id)) if tier_of(set_id) == "s500" else ItemData.set_label(set_id)
+	if tier_of(set_id) == ChaturGear.KEY:
+		name = ChaturGear.set_label(class_of(set_id))
 	return "★%d %s" % [stars_of(set_id), name]
 
 

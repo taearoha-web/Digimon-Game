@@ -46,9 +46,9 @@ const PRICE := 1500000
 
 ## The set's theme per class (ชุดเทวาลัย<theme>) and its English name.
 const THEMES := {"warrior": "สุริยราชันย์", "archer": "วายุสวรรค์", "lancer": "อสนีทิพย์", "mage": "จักรวาลทิพย์", "priest": "อรุณเทวะ",
-	"summoner": "จันทราทิพย์", "defender": "ปราการสวรรค์", "assassin": "ราตรีทิพย์", "darklord": "ราชันสุริยคราส", "bard": "ทิพยคีตา", "muaythai": "เทพมวยสุราลัย", "gunslinger": "ปืนเทพนภา"}
+	"summoner": "จันทราทิพย์", "defender": "ปราการสวรรค์", "assassin": "ราตรีทิพย์", "darklord": "ราชันสุริยคราส", "bard": "ทิพยคีตา", "muaythai": "เทพมวยสุราลัย", "gunslinger": "ปืนเทพนภา", "lunar": "ศศิธร", "mechanic": "หัตถ์เทพช่าง"}
 const ENGLISH := {"warrior": "Solar Sovereign", "archer": "Heaven's Gale", "lancer": "Celestial Thunder", "mage": "Celestial Cosmos", "priest": "Divine Dawn",
-	"summoner": "Celestial Moon", "defender": "Heaven's Bastion", "assassin": "Celestial Night", "darklord": "Eclipse King", "bard": "Song of Heaven", "muaythai": "Heavenly Boxer", "gunslinger": "Heavenly Gunslinger"}
+	"summoner": "Celestial Moon", "defender": "Heaven's Bastion", "assassin": "Celestial Night", "darklord": "Eclipse King", "bard": "Song of Heaven", "muaythai": "Heavenly Boxer", "gunslinger": "Heavenly Gunslinger", "lunar": "Moon Bearer", "mechanic": "Divine Artificer"}
 const PIECE_PREFIX := {"armor": "เกราะ", "helm": "มงกุฎ", "boots": "รองเท้า", "ring": "แหวน", "amulet": "สร้อย", "wings": "ปีก"}
 
 ## Worn pieces of the hero's own class: cumulative shares, the ★500 row of the one table
@@ -222,7 +222,7 @@ static func valid(item: Dictionary) -> bool:
 	var cls: Variant = item.get("class")
 	if not cls is String or not THEMES.has(cls):
 		return false
-	for key in ["star_tier", "star_class", "collection", "set_gear", DragonGearData.KEY, Star350Gear.KEY, "legend_week", "legend_guild"]:
+	for key in ["star_tier", "star_class", "collection", "set_gear", DragonGearData.KEY, Star350Gear.KEY, ChaturGear.KEY, "legend_week", "legend_guild"]:
 		if item.has(key):
 			return false
 	if not _number(item.get("level"), float(LEVEL)) or not _number(item.get("rarity"), float(RARITY)):

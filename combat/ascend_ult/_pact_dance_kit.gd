@@ -26,9 +26,19 @@ static var _meshes := {}
 ## power; Hero._deal adds SKILL_POWER), an AI's (mult x SKILL_POWER x its rank's power, as
 ## Rival._resolve).
 static func total(caster: Node3D, by_hero: bool, skill: Dictionary) -> float:
-	if by_hero:
+	if caster is Hero:
 		return float(skill.get("mult", 0.0)) * (caster as Hero).rank_mult(skill)
+	if caster is Companion:
+		return ally_total(caster as Companion, skill)
 	return float(skill.get("mult", 0.0)) * HeroStats.SKILL_POWER * SkillRank.power((caster as Rival).skill_rank(skill))
+
+
+static func ally_total(ally: Companion, skill: Dictionary) -> float:
+	return float(skill.get("mult", 0.0)) * SkillRank.power(ally.skill_rank(skill))
+
+
+static func own(caster: Variant) -> bool:
+	return caster != null and is_instance_valid(caster) and caster is Hero
 
 
 ## The caster still commands its cast: alive, on this field, out of the safe zone, its duel on.
@@ -45,6 +55,8 @@ static func caster_ok(caster: Variant, field: Variant, zone: StringName) -> bool
 		return (caster as Hero).field == field and not (caster as Hero).safe_zone
 	if caster is Rival:
 		return not (caster as Rival).duel_over and caster.get_parent() == field
+	if caster is Companion:
+		return (caster as Companion).ult_ok(field as Node)
 	return true
 
 
@@ -58,7 +70,7 @@ static func valid(caster: Variant, by_hero: bool, node: Variant) -> bool:
 		return (caster as Rival)._alive(node)
 	if not (node is Mob) or (node as Mob).is_dead():
 		return false
-	if node is CastleGate and not (node as CastleGate).open_to(caster as Hero):
+	if node is CastleGate and not (node as CastleGate).open_to(caster as Node):
 		return false
 	return true
 
@@ -106,7 +118,9 @@ static func strike(skill: Dictionary, fx: Dictionary) -> Dictionary:
 static func deal(caster: Variant, by_hero: bool, foe: Variant, mult: float, color: Color, blow: Dictionary) -> void:
 	if not is_instance_valid(caster) or not valid(caster, by_hero, foe):
 		return
-	if by_hero:
+	if caster is Companion:
+		(caster as Companion)._deal(foe as Mob, mult, color, StringName(String(blow.get("vfx", "dark"))), false, blow, false)
+	elif by_hero:
 		var hero := caster as Hero
 		VfxBudget.hero_begin()
 		hero._deal(foe as Mob, mult, color, StringName(String(blow.get("vfx", "dark"))), false, blow)
@@ -115,19 +129,18 @@ static func deal(caster: Variant, by_hero: bool, foe: Variant, mult: float, colo
 		(caster as Rival)._hit(foe, mult, color, {})
 
 
-## [param fn] (art) inside the hero's room of the visual budget when the hero casts.
-static func with_room(by_hero: bool, fn: Callable) -> void:
-	if by_hero:
+static func with_room(own: bool, fn: Callable) -> void:
+	if own:
 		VfxBudget.hero_begin()
 	fn.call()
-	if by_hero:
+	if own:
 		VfxBudget.hero_end()
 
 
-static func sound(by_hero: bool, at: Vector3, id: StringName, db: float) -> void:
+static func sound(own: bool, at: Vector3, id: StringName, db: float) -> void:
 	if id == &"":
 		return
-	if by_hero:
+	if own:
 		AudioManager.play_sfx(id, db)
 	else:
 		AudioManager.play_sfx_at(at, id, db - 4.0)
@@ -149,6 +162,10 @@ static func max_hp_of(unit: Node3D) -> int:
 static func set_hp(unit: Node3D, hp: int) -> void:
 	if unit is Hero:
 		Game.profile.hp = hp
+	elif unit is Companion:
+		var c := unit as Companion
+		c.hp = hp
+		c._update_bar()
 	elif unit is Mob:
 		var m := unit as Mob
 		m.hp = hp

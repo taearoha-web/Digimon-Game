@@ -56,6 +56,19 @@ var mount: MountVisual
 const LABEL_Y := 2.75
 const BAR_Y := 3.05
 
+const ASCEND_RECHECK := 20.0
+
+const ULT_PACK := 3
+const ULT_PATIENCE := 12.0
+var _ascend_level := -1
+var _ascend_stars := -1
+var _ascend_ok := false
+var _ascend_at := -1000.0
+
+var _ult_wait_since := -1
+
+var _ult_art := true
+
 
 func setup(p_member: Dictionary, p_index: int, p_hero: Hero, p_field: Node3D) -> void:
 	member = p_member
@@ -315,7 +328,7 @@ func heal_fraction(fraction: float) -> void:
 	if _dead:
 		return
 	var before := hp
-	hp = mini(max_hp, hp + int(float(max_hp) * fraction))
+	hp = mini(max_hp, hp + int(float(max_hp) * fraction * AscendBuffsB.heal_mult(self)))
 	if hp > before:
 		VfxKit.heal(field, global_position)
 		BattleVfx.floating_text(field, global_position + Vector3(0, 2.6, 0), "+%d" % (hp - before), Color("6dff9a"), 0.9)
@@ -323,8 +336,7 @@ func heal_fraction(fraction: float) -> void:
 
 
 func _die() -> void:
-	# ★500 เทวทูตคุ้มชีวิต (EternalDawnJudgment): a guarded companion gets back up instead.
-	if not _dead and EternalDawnJudgment.spare(self):
+	if not _dead and (AscendBuffsB.hold_on(self) or EternalDawnJudgment.spare(self)):
 		return
 	dismount()
 	_dead = true
@@ -585,8 +597,7 @@ func _follow(delta: float) -> Vector3:
 	var spots := [Vector3(-3.0, 0, -0.6), Vector3(3.0, 0, -0.6), Vector3(-2.2, 0, -3.6), Vector3(2.2, 0, -3.6)]
 	var yaw := hero.camera_rig.yaw if hero.camera_rig else hero._facing
 	var offset: Vector3 = (spots[index % spots.size()] as Vector3).rotated(Vector3.UP, yaw)
-	# กำแพงเหล็ก: a Defender walks in front of the hero, the party's shield (ClassRoles).
-	if String(member.get("class", "")) == "defender":
+	if String(member.get("class", "")) in ["defender", "mechanic"]:
 		offset = Vector3(0.9 * float(index % 2) - 0.45, 0, -3.4).rotated(Vector3.UP, yaw)
 	var spot := hero.global_position + offset
 	var to := _flat(spot - global_position)
@@ -775,6 +786,9 @@ func _shoot(mob: Mob, mult: float, color: Color, vfx: StringName, skill: Variant
 		var side := RuneChamber.next_side(self)
 		flight = GunslingerSkillArt.basic_shot(field, self, global_position, _facing, to, side, RuneChamber.basic_mult(self) > 1.0)
 		SkillSound.gun_shot(self, side, false)
+	elif StringName(member["class"]) == LunarPhase.CLASS:
+		flight = LunarSkillArt.basic_throw(field, self, global_position, _facing, to, LunarPhase.shown(self))
+		SkillSound.moon_throw(self, false)
 	else:
 		VfxKit.projectile(field, color, from, to, flight, 0.35, VfxKit.variant_for(vfx))
 	var mob_ref: WeakRef = weakref(mob)
@@ -785,7 +799,9 @@ func _shoot(mob: Mob, mult: float, color: Color, vfx: StringName, skill: Variant
 	, CONNECT_ONE_SHOT)
 
 
-func _deal(mob: Mob, mult: float, color: Color, _vfx: StringName, melee: bool, skill: Variant) -> void:
+func _deal(mob: Mob, mult: float, color: Color, _vfx: StringName, melee: bool, skill: Variant, art := true) -> void:
+	if not art and (not is_instance_valid(mob) or mob.is_dead()):
+		return
 	var raw := _buffed_atk() * mult * randf_range(0.92, 1.08)
 	if skill is Dictionary and not skill.is_empty():
 		raw *= HeroStats.SKILL_POWER
@@ -798,7 +814,9 @@ func _deal(mob: Mob, mult: float, color: Color, _vfx: StringName, melee: bool, s
 	if crit:
 		raw *= HeroStats.CRIT_DAMAGE + maxf(sure, 0.0)
 	var amount := maxi(1, int(round(HeroStats.mitigate(raw, ClassRoles.pierced(self, float(mob.stats.def))))))
-	if skill is Dictionary and not skill.is_empty():
+	if not art:
+		pass
+	elif skill is Dictionary and not skill.is_empty():
 		SkillTableau.contact(field, skill, mob.hit_point(), crit)
 	else:
 		VfxKit.impact(field, mob.hit_point(), color if color != Color.WHITE else Color("fff0c0"), 1.3 if crit else 0.9)
@@ -880,9 +898,18 @@ func _try_skills(distance: float) -> bool:
 	var best: Dictionary = {}
 	var best_score := 0.0
 	for skill in skills:
-		if not ClassData.ai_allows(skill, _buff_kit()) or skill.has("star") or not ClassData.knows(skill, int(member.level) + 9, _tier(), 0) or float(cooldowns.get(skill.id, 0.0)) > 0.0 or mp < float(skill.mp):
+		var ascend := AscendSkillData.is_ascend(skill)
+		if ChaturSkillData.is_chatur(skill):
+			if Game.party_stars(member) < int(skill.star) or int(skill.get("level", 1)) > int(member.level) or not ChaturSkillData.wears_full(_party_profile()):
+				continue
+		elif ascend:
+			if not ascended() or int(skill.get("level", 1)) > int(member.level):
+				continue
+		elif not ClassData.ai_allows(skill, _buff_kit()) or skill.has("star") or not ClassData.knows(skill, int(member.level) + 9, _tier(), 0):
 			continue
-		var score := _score(skill, distance, hero_hp)
+		if float(cooldowns.get(skill.id, 0.0)) > 0.0 or mp < float(skill.mp):
+			continue
+		var score := _ascend_score(skill, distance) if ascend else _score(skill, distance, hero_hp)
 		if score > best_score:
 			best_score = score
 			best = skill
@@ -890,6 +917,57 @@ func _try_skills(distance: float) -> bool:
 		return false
 	_cast(best)
 	return true
+
+
+func ascended() -> bool:
+	var level := int(member.get("level", 1))
+	var stars := Game.party_stars(member)
+	if level < Game.MAX_LEVEL or stars < JobData.ASCEND_STARS:
+		return false
+	var now := Time.get_ticks_msec() * 0.001
+	if level != _ascend_level or stars != _ascend_stars or now - _ascend_at >= ASCEND_RECHECK:
+		_ascend_level = level
+		_ascend_stars = stars
+		_ascend_at = now
+		_ascend_ok = WorldPlayers.ascended_of(member)
+	return _ascend_ok
+
+
+func skill_rank(skill: Dictionary) -> int:
+	return maxi(1, int(_party_profile().get("skills", {}).get(ClassData.rank_id(skill), 1)))
+
+
+func ult_ok(cast_field: Node) -> bool:
+	if _dead or is_queued_for_deletion() or not is_inside_tree():
+		return false
+	if not is_instance_valid(cast_field) or field != cast_field or get_parent() != cast_field:
+		return false
+	if is_in_group("companions") and is_instance_valid(hero) and hero.safe_zone:
+		return false
+	return true
+
+
+func _ascend_score(skill: Dictionary, distance: float) -> float:
+	if not AscendSkillData.is_ult(skill):
+		if not _in_combat() or BuffBook.contains(_book.buffs, String(skill.id), false):
+			return 0.0
+		return 9.0
+	if target == null or not is_instance_valid(target) or target.is_dead():
+		return 0.0
+	var reach := float(skill.get("radius", 10.0))
+	var burst := String(skill.shape) == "burst"
+	if distance > (reach + target.body_radius() if burst else float(skill.get("range", 13.0))):
+		return 0.0
+	var now := Time.get_ticks_msec()
+	if _ult_wait_since < 0:
+		_ult_wait_since = now
+	var near := _mobs_near(global_position if burst else target.global_position, reach)
+	var worthy := target.is_boss or bool(target.template.get("elite", false)) or near.size() >= ULT_PACK
+	for mob in near:
+		worthy = worthy or mob.is_boss
+	if worthy:
+		return 9.5
+	return 7.0 if now - _ult_wait_since >= int(ULT_PATIENCE * 1000.0) else 0.0
 
 
 ## The three buff skills this party member brings (ClassData.ai_buff_kit).
@@ -1035,6 +1113,10 @@ func _shape_score(skill: Dictionary, distance: float, hero_hp: float) -> float:
 	if String(skill.shape) == "self" and fx.get("buff") is Dictionary and float(fx.buff.get("def", 0.0)) > 0.0 \
 			and BuffBook.reaches_party(fx.buff) and DragonBoss.wants_ward(self):
 		return 9.2
+	if LunarPhase.is_lunar(self):
+		hero_hp = minf(hero_hp, LunarPhase.lowest_hp(self))
+		if LunarPhase.is_flip(skill):
+			return LunarPhase.flip_score(self, hero_hp)
 	match String(skill.shape):
 		"summon":
 			# A summoner companion fights through its creatures: call them as soon as there is a fight.
@@ -1070,26 +1152,39 @@ func _cast(skill: Dictionary) -> void:
 	if not AscendBuffs.echoing(self):
 		mp -= float(skill.mp)
 		var cd := float(skill.cd) * 1.15
-		# No star skill waits longer than ClassData.SKILL_CD_MAX (the owner's rule).
-		cooldowns[skill.id] = cd if skill.has("star") else minf(cd, ClassData.SKILL_CD_MAX)
+		cooldowns[skill.id] = minf(cd, ClassData.SKILL_CD_MAX) if ClassData.cd_capped(skill) else cd
 		AscendBuffs.roll_echo(self, skill)
 	# The gunslinger's Rune Chamber: a rune skill spends the loaded rounds (RuneChamber).
 	skill = RuneChamber.prime(self, skill)
+	skill = LunarPhase.prime(self, skill)
+	if skill.has("moon_heal_now"):
+		var moon := float(skill.moon_heal_now) * ClassData.ai_heal_mult(StringName(member["class"]))
+		_heal_allies(moon)
+		heal_fraction(moon)
 	var delay := float(skill.hit_delay)
 	visual.skill_action(skill, delay)
 	_cast_until = Time.get_ticks_msec() + int(delay * 1000.0) + 90
 	_attack_timer = maxf(_attack_timer, delay + 0.2)
+	var ult := AscendSkillData.is_ult(skill)
+	if ult:
+		_ult_wait_since = -1
+		_cast_until = Time.get_ticks_msec() + int((delay + AscendUlt.lead(skill)) * 1000.0)
+		_attack_timer = maxf(_attack_timer, delay + AscendUlt.lead(skill))
+		_ult_art = AscendUlt.ai_art_room(delay + AscendUlt.lead(skill))
 	var color: Color = skill.color
 	var aim := target.global_position if target and is_instance_valid(target) else global_position + Vector3(sin(_facing), 0, cos(_facing)) * 4.0
 	var snapshot: WeakRef = weakref(target) if is_instance_valid(target) else null
-	SkillShow.anticipate(field, skill, global_position, delay, aim, visual)
+	if not ult or _ult_art:
+		SkillShow.anticipate(field, skill, global_position, delay, aim, visual)
 	var cast_sound := SkillSound.cast(skill)
 	if cast_sound != &"skill_start":
 		AudioManager.play_sfx(cast_sound, -8.0)
 	if String(skill.id) == "judgment_ray":
 		JudgmentRaySequence.launch(field, self, target, delay, _judgment_hit.bind(skill), visual)
 		return
-	if skill.shape == "blast":
+	if ult:
+		pass
+	elif skill.shape == "blast":
 		SkillInk.telegraph(field, skill, Vector3(aim.x, global_position.y, aim.z), float(skill.radius), delay + (0.5 if skill.vfx == &"fireball" else 0.0))
 	elif skill.shape == "burst":
 		SkillInk.telegraph(field, skill, global_position, float(skill.radius), delay)
@@ -1118,6 +1213,9 @@ func _resolve(skill: Dictionary, mob: Mob, aim: Vector3) -> void:
 	var origin := visual.skill_emission_position()
 	var forward := Vector3(sin(_facing), 0, cos(_facing))
 	var alive := is_instance_valid(mob) and not mob.is_dead()
+	if AscendSkillData.is_ult(skill):
+		_resolve_ult(skill, mob if alive else null, aim)
+		return
 	var show_center := global_position
 	if alive and String(skill.shape) in ["single", "chain", "fan", "blast"]:
 		show_center = Vector3(mob.global_position.x, 0.0, mob.global_position.z)
@@ -1197,6 +1295,26 @@ func _resolve(skill: Dictionary, mob: Mob, aim: Vector3) -> void:
 				_blast(skill, center, radius, mult)
 
 
+func _resolve_ult(skill: Dictionary, mob: Mob, aim: Vector3) -> void:
+	var at := mob.global_position if mob != null else aim
+	at.y = 0.0
+	if AscendUlt.handles(skill) and AscendUlt.ally_cast(self, skill, at, mob):
+		return
+	var mult := float(skill.get("mult", 0.0)) * SkillRank.power(skill_rank(skill))
+	var color: Color = skill.color
+	var burst := String(skill.shape) == "burst"
+	var center := Vector3(global_position.x, 0.0, global_position.z) if burst else at
+	if _ult_art:
+		SkillShow.play(field, skill, center, global_position)
+	MuayThai.ring_show(self, skill, center)
+	var landing_sound := SkillSound.landing(skill)
+	if landing_sound != &"":
+		AudioManager.play_sfx_at(center, landing_sound, -8.0)
+	var radius := float(skill.get("radius", 10.0)) + (0.6 if burst else 0.0)
+	for victim in _mobs_near(center, radius):
+		_deal(victim, mult, color, skill.vfx, true, skill, _ult_art)
+
+
 func _armageddon_impact(index: int, center: Vector3, radius: float, mult: float, skill: Dictionary) -> void:
 	if _dead or not is_instance_valid(field) or field.is_queued_for_deletion():
 		return
@@ -1237,6 +1355,9 @@ func _apply_self(skill: Dictionary) -> void:
 			_buff_allies(BuffBook.party_part(buff), color, String(skill.name), String(skill.id))
 		elif not BuffBook.is_self_only(buff):
 			_buff_own_summons(buff, color, String(skill.name), String(skill.id))
+		if AscendSkillData.is_ascend(skill) and buff.has("shield"):
+			buff = buff.duplicate()
+			buff["shield_left"] = int(float(max_hp) * float(buff.shield))
 		_book.add(buff, color, String(skill.name), false, String(skill.id), BuffBook.own_limit(member.get("class", "")))
 		## ★500 buff: covenant_of_beasts — the Titan, the summons out now last longer.
 		AscendBuffsB.after_cast(self, buff)

@@ -1,26 +1,7 @@
 class_name PrimordialBeastCourt
 extends Node3D
-## หลอมรวมอสูร (the Summoner's ★500 ultimate, AscendUlt; id primordial_beast_court): every
-## summon its caster has out rushes in to the aimed point, spirals together over it and
-## fuses into one giant chimera beast (a maned lion's head with horns, griffin wings, four
-## clawed legs, a serpent tail, and on its back one soul gem a summon in that summon's
-## colour), which rears up and smashes the aimed area with ONE blow, then dissolves.
-##
-## Damage: one blow on every foe within the skill's radius of the aimed point, of
-##     share = BASE_SHARE + FEED_SHARE x min(fed, MAX_FED)
-## of the skill's whole multiplier: 0.8 with no summons, 1.0 with two (the old god-skill's
-## total), 1.2 at most (four or more fed), with the skill's fx (the 2 s stun, the 25%
-## armour crack for 8 s). The fed summons are dismissed (taken out of their summoner's list
-## at the release, freed when they fuse). A summon marked "ascend_titan" (the Summoner's
-## ★500 buff's Titan) is never fed; nor is one already falling or fading. With nothing out
-## the beast forms out of the caster's own spirit at base power.
-##
-## The caster deals the blow: the hero's through Hero._deal, an AI's through Rival._hit
-## (its summons, Summon or SummonMob, are fed the same way). Lifetime: a child of the
-## caster's field; the caster gone, dead, off the field, in a safe zone or out of its duel
-## ends it at once (the fed summons are dismissed all the same, no blow). An AI caster's
-## beast shows only while fewer than MAX_AI_SHOWN others do and the quality is above low.
 
+const Kit := preload("res://combat/ascend_ult/_ult_kit.gd")
 const ID := "primordial_beast_court"
 const BASE_SHARE := 0.8
 const FEED_SHARE := 0.1
@@ -47,6 +28,7 @@ var caster: Node3D
 var skill: Dictionary = {}
 var total_mult := 0.0
 var by_hero := false
+var own := false
 var shown := true
 var clock := 0.0
 var center := Vector3.ZERO
@@ -87,6 +69,10 @@ func begin_hero(hero: Hero, p_skill: Dictionary, aim: Vector3, _target: Mob) -> 
 	_start(hero, p_skill, aim, float(p_skill.get("mult", 0.0)) * hero.rank_mult(p_skill), true, hero._summons)
 
 
+func begin_ally(ally: Companion, p_skill: Dictionary, aim: Vector3, _target: Mob) -> void:
+	_start(ally, p_skill, aim, Kit.ally_total(ally, p_skill), true, ally._summons)
+
+
 func begin_rival(rival: Rival, p_skill: Dictionary, aim: Vector3, _target: Node3D) -> void:
 	var mult := float(p_skill.get("mult", 0.0)) * HeroStats.SKILL_POWER * SkillRank.power(rival.skill_rank(p_skill))
 	_start(rival, p_skill, aim, mult, false, rival._summons)
@@ -97,12 +83,13 @@ func _start(who: Node3D, p_skill: Dictionary, aim: Vector3, mult: float, hero_si
 	skill = p_skill
 	total_mult = mult
 	by_hero = hero_side
+	own = Kit.own(who)
 	_field = get_parent() as Node3D
 	_zone = Game.current_zone
 	center = Vector3(aim.x, who.global_position.y, aim.z)
-	shown = hero_side or (VfxBudget.quality() > 0 and _shown_count() < MAX_AI_SHOWN)
+	shown = own or (VfxBudget.quality() > 0 and _shown_count() < MAX_AI_SHOWN)
 	var d := _flat(center - who.global_position)
-	_dir = d.normalized() if d.length() > 0.5 else Vector3(sin(_caster_yaw()), 0, cos(_caster_yaw()))
+	_dir = d.normalized() if d.length() > 0.5 else Kit.facing(who)
 	global_position = center
 	_live.append(weakref(self))
 	_feed(list)
@@ -112,7 +99,7 @@ func _start(who: Node3D, p_skill: Dictionary, aim: Vector3, mult: float, hero_si
 	_with_room(func():
 		VfxArt.rune_circle(_field, center + Vector3.UP * 0.08, JADE, float(skill.get("radius", 10.0)) * 0.6, RUSH + FORM, 1.2)
 	)
-	if by_hero:
+	if own:
 		BattleVfx.floating_text(_field, caster.global_position + Vector3.UP * 3.2, "%s ×%d" % [String(skill.get("name", "")), fed] if fed > 0 else String(skill.get("name", "")), JADE, 1.0)
 	_sound(&"summon", -4.0)
 
@@ -276,7 +263,7 @@ func _slam() -> void:
 	if landing != &"":
 		_sound(landing, -4.0)
 	var foes := _foes(center, r)
-	if by_hero:
+	if own:
 		SkillFeel.impact(caster, skill, center, r, 0, 1)
 		SkillFeel.area_from(center)
 	for foe: Node3D in foes:
@@ -284,11 +271,13 @@ func _slam() -> void:
 			continue
 		dealt[foe.get_instance_id()] = share
 		var mult := total_mult * share
-		if by_hero:
-			(caster as Hero)._deal(foe as Mob, mult, JADE, &"light", false, skill)
+		if own:
+			Kit.deal(caster, by_hero, foe, mult, JADE, skill)
+		elif by_hero:
+			Kit.deal(caster, by_hero, foe, mult, JADE, Kit.strike(skill, skill.get("fx", {})))
 		else:
 			(caster as Rival)._hit(foe, mult, JADE, skill.get("fx", {}))
-	if by_hero:
+	if own:
 		SkillFeel.area_done()
 		SkillFeel.beat_done()
 
@@ -297,12 +286,11 @@ func _slam() -> void:
 func _foes(at: Vector3, radius: float) -> Array:
 	var out: Array = []
 	if by_hero:
-		var hero := caster as Hero
 		for node in get_tree().get_nodes_in_group("mobs"):
 			var mob := node as Mob
 			if mob == null or not is_instance_valid(mob) or mob.is_dead():
 				continue
-			if mob is CastleGate and not (mob as CastleGate).open_to(hero):
+			if mob is CastleGate and not (mob as CastleGate).open_to(caster):
 				continue
 			if _flat(mob.global_position - at).length() <= radius + mob.body_radius():
 				out.append(mob)
@@ -336,15 +324,9 @@ func _caster_ok() -> bool:
 		return hero.field == _field and not hero.safe_zone
 	if caster is Rival:
 		return not (caster as Rival).duel_over and caster.get_parent() == _field
+	if caster is Companion:
+		return (caster as Companion).ult_ok(_field)
 	return true
-
-
-func _caster_yaw() -> float:
-	if caster is Hero:
-		return float((caster as Hero)._facing)
-	if caster is Rival:
-		return float((caster as Rival)._yaw)
-	return caster.rotation.y
 
 
 static func _flat(v: Vector3) -> Vector3:
@@ -358,24 +340,24 @@ static func _shown_count() -> int:
 		var b := ref.get_ref() as PrimordialBeastCourt
 		if is_instance_valid(b) and not b.gone:
 			keep.append(ref)
-			if b.shown and not b.by_hero:
+			if b.shown and not b.own:
 				n += 1
 	_live = keep
 	return n
 
 
 func _with_room(fn: Callable) -> void:
-	if by_hero:
+	if own:
 		VfxBudget.hero_begin()
 	fn.call()
-	if by_hero:
+	if own:
 		VfxBudget.hero_end()
 
 
 func _sound(id: StringName, db: float) -> void:
 	if id == &"" or not AudioManager.has_sound(id):
 		return
-	if by_hero:
+	if own:
 		AudioManager.play_sfx(id, db)
 	else:
 		AudioManager.play_sfx_at(center, id, db - 4.0)

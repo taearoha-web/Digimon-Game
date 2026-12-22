@@ -1739,4 +1739,3 @@ static func repair(profile: Dictionary) -> void:
 	var shop: Dictionary = d.get("shop", {})
 	for id in shop:
 		shop[id] = int(shop[id])
-

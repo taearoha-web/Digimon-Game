@@ -102,13 +102,7 @@ static func make_fighter(class_id: StringName, grade: int, name: String, rng: Ra
 		"power": power_of(HeroStats.compute(profile)),
 	}
 
-
-## A guild leader's build (หัวหน้ากิลด์): the same points a player of its level and stars
-## has, spent for staying power like a player who means to hold the altar would: of its
-## stat points what its gear needs, then mostly vitality (StatBuild style ถึก), its star
-## tree down the guardian's path first. No bonus on top, nothing it did not earn.
-## Returns a copy of `info` (make_fighter / WorldPlayers.fighter) with that sheet.
-const TANK_CLASSES: Array[StringName] = [&"defender", &"warrior", &"lancer", &"muaythai"]
+const TANK_CLASSES: Array[StringName] = [&"defender", &"warrior", &"lancer", &"muaythai", &"mechanic"]
 
 
 static func tank_build(info: Dictionary) -> Dictionary:

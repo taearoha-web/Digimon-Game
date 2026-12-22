@@ -91,6 +91,49 @@ static func crest_colors(g: int) -> Array[Color]:
 	return [Color.from_hsv(bright.h, 0.95, 0.42), bright]
 
 
+static func shafts(mesh: ArrayMesh, column := 1) -> Array[PackedVector3Array]:
+	var key := "shafts_%d_%d" % [mesh.get_instance_id(), column]
+	if not _cache.has(key):
+		var arrays := mesh.surface_get_arrays(0)
+		var pos: PackedVector3Array = arrays[Mesh.ARRAY_VERTEX]
+		var uv: PackedVector2Array = arrays[Mesh.ARRAY_TEX_UV]
+		var uv2: PackedVector2Array = arrays[Mesh.ARRAY_TEX_UV2]
+		var found: Array[PackedVector3Array] = []
+		var line := PackedVector3Array()
+		var before := -1.0
+		for i in pos.size():
+			if int(uv2[i].x) != ROW_BLADE or absf(uv[i].x - 0.5 * float(column)) > 0.01:
+				continue
+			if uv[i].y <= before and line.size() > 1:
+				found.append(line)
+				line = PackedVector3Array()
+			line.append(pos[i])
+			before = uv[i].y
+		if line.size() > 1:
+			found.append(line)
+		_cache[key] = found
+	return _cache[key]
+
+const VEIN_OFF := 0.5
+
+
+static func vein_ways(mesh: ArrayMesh, every := 1) -> Array:
+	var ways := []
+	var ridges := shafts(mesh)
+	var edges := shafts(mesh, 0)
+	for i in range(0, ridges.size(), every):
+		if ridges[i].size() != RINGS.size() or i >= edges.size() or edges[i].size() != RINGS.size():
+			continue
+		var facet := PackedVector3Array()
+		for r in RINGS.size():
+			facet.append(ridges[i][r].lerp(edges[i][r], VEIN_OFF))
+		var way := facet.slice(3, RINGS.size() - 1)
+		way.insert(0, facet[2].lerp(facet[3], 0.6 if ways.size() % 2 == 1 else 0.0))
+		way.append(facet[RINGS.size() - 2].lerp(facet[RINGS.size() - 1], 0.6))
+		ways.append(way)
+	return ways
+
+
 static func triangles(mesh: Mesh) -> int:
 	return MeshArrays.triangles(mesh)
 

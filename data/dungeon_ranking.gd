@@ -259,8 +259,7 @@ static func seeded(w: int) -> Array:
 			stars += int(s.stars)
 			classes.append(String(s["class"]))
 		var avg := float(stars) / float(DungeonData.PARTY_SIZE)
-		# 20 stars: about 7 minutes; 300 stars: about 3 minutes; a Defender and a Priest help.
-		var secs := 430.0 - avg * 0.7
+		var secs := 430.0 - minf(avg, 300.0) * 0.7
 		if classes.has("defender"):
 			secs -= 25.0
 		if classes.has("priest"):
@@ -447,4 +446,3 @@ static func _answer(job: Dictionary, raw: String) -> void:
 		return
 	if status == 400:
 		_posted[w] = -1.0  # malformed for the server: never again
-	# 0 (offline), 5xx: tried again after RETRY.

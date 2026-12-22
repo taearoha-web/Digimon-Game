@@ -74,6 +74,8 @@ var _attack_timer := 1.0
 var _slam_timer := SLAM_INTERVAL * 0.6
 var _stun := 0.0
 var _slow := 0.0
+
+var _root_until := 0
 var _shred_time := 0.0
 var _unshredded_def := 0.0
 var _shred := 0.0
@@ -461,6 +463,10 @@ func _physics_process(delta: float) -> void:
 				desired = to_home.normalized() * _speed * 1.6
 		elif not _winding:
 			desired = _wander(delta) * speed_factor
+	if _root_until != 0 and GameClock.msec() < _root_until:
+		desired = Vector3.ZERO
+		velocity.x = 0.0
+		velocity.z = 0.0
 	var horizontal := Vector3(velocity.x, 0, velocity.z).move_toward(desired, 12.0 * delta)
 	velocity.x = horizontal.x
 	velocity.z = horizontal.z
@@ -567,8 +573,20 @@ func _strike() -> void:
 			if hit_victim != null:
 				_deliver(hit_victim, raw)
 		, CONNECT_ONE_SHOT)
+	elif template.has("cleave"):
+		_cleave(victim, raw, float(template.cleave))
 	else:
 		_deliver(victim, raw, 1.5 + body_radius() * 1.2 + 1.0)
+
+
+func _cleave(victim: Node3D, raw: float, radius: float) -> void:
+	var reach := maxf(radius, 1.5 + body_radius() * 1.2 + 1.0)
+	if _flat_distance(victim.global_position) > reach:
+		return
+	VfxKit.shockwave(get_parent(), global_position, template.get("color", Color("ff5a3a")), reach)
+	for target in _targets():
+		if _flat_distance(target.global_position) <= reach:
+			Mob.strike(target, raw if target == victim else float(stats.atk) * _atk_scale * randf_range(0.9, 1.1), self)
 
 
 func _deliver(victim: Node3D, raw: float, max_distance := 99.0) -> void:
@@ -771,7 +789,11 @@ func _check_phase() -> void:
 			Game.say("%s คลั่งแล้ว! ระวังอุกกาบาต" % String(template.name), &"warning")
 	else:
 		BattleVfx.floating_text(get_parent(), top_point() + Vector3(0, 0.9, 0), "เรียกพวก!", Color("ffd84a"), 1.4)
-		Game.say("%s ร้องเรียกลูกสมุน!" % String(template.name), &"warning")
+		if BossAttack.has_moves(template) and BossAttack.MOVES.has(String(template.get("behavior3", ""))):
+			_slam_timer = minf(_slam_timer, 2.5)
+			Game.say("%s ร้องเรียกลูกสมุน! ท่าใหม่ \"%s\"" % [String(template.name), BossAttack.title(String(template.behavior3))], &"warning")
+		else:
+			Game.say("%s ร้องเรียกลูกสมุน!" % String(template.name), &"warning")
 	phase_changed.emit(self, phase)
 
 

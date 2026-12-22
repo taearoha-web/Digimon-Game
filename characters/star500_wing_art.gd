@@ -83,6 +83,10 @@ static func build(p_cls: String, light := false) -> Node3D:
 	# The gunslinger's ★500 pair: its white-and-black devil wings, the grandest (GunslingerWingArt).
 	if p_cls == "gunslinger":
 		return GunslingerWingArt.build("heaven", light)
+	if p_cls == "lunar":
+		return LunarWingArt.build("heaven", light)
+	if p_cls == "mechanic":
+		return MechanicWingArt.build("heaven", light)
 	var art := Star500WingArt.new()
 	art.cls = p_cls if Star500Gear.THEMES.has(p_cls) else "warrior"
 	art.name = "Wings_star500_" + art.cls
@@ -93,6 +97,10 @@ static func build(p_cls: String, light := false) -> Node3D:
 static func build_icon_node(p_cls: String) -> Node3D:
 	if p_cls == "gunslinger":
 		return GunslingerWingArt.build_icon_node("heaven")
+	if p_cls == "lunar":
+		return LunarWingArt.build_icon_node("heaven")
+	if p_cls == "mechanic":
+		return MechanicWingArt.build_icon_node("heaven")
 	var holder := Node3D.new()
 	var wings := build(p_cls, true)
 	wings.rotation_degrees = Vector3(0, 180, 0)
@@ -133,6 +141,9 @@ func _make(light: bool) -> void:
 			var holder := Node3D.new()
 			holder.name = "Wing" + ("R" if side > 0 else "L")
 			StarGearArt._attach(holder, _wing_key())
+			var ways := vein_ways(cls)
+			if not ways.is_empty():
+				holder.get_child(0).set_meta(EnhanceFx.WING_WAYS, ways)
 			_fit.add_child(holder)
 			_wings.append(holder)
 	if cls != "darklord":
@@ -299,28 +310,65 @@ static func _thunder(b: Dictionary, p: Dictionary, t: Array) -> void:
 		_lay(b, _leaf_pts(0.48 * 1.12, 0.24), root - _dir(a) * 0.02, a, 0.002, p.gold, true)
 		_lay(b, _leaf_pts(0.48, 0.2), root, a, 0.03, p.edge if k % 2 == 0 else p.metal)
 
+const COSMOS_RAYS := 7
+const COSMOS_CUTS := [[0.0, 0.2], [0.28, 0.58], [0.66, 1.0]]
+
+
+static func _cosmos_ray(k: int) -> Array:
+	var f := k / float(COSMOS_RAYS - 1)
+	var a := lerpf(0.1, 2.15, f)
+	return [WRIST + _dir(a) * 0.36 + Vector3(0, 0, 0.012 * k), a, lerpf(1.75, 1.25, f) + 0.25 * sin(f * PI)]
+
+
+static func _cosmos_low(k: int) -> Array:
+	var f := k / 3.0
+	var a := lerpf(2.4, 2.95, f)
+	return [WRIST.lerp(ELBOW, f * 0.85) + _dir(a) * 0.15 + Vector3(0, 0, 0.12), a, lerpf(1.05, 0.7, f)]
+
+
+static func vein_ways(p_cls: String) -> Array:
+	var ways := []
+	match p_cls:
+		"mage":
+			for k in COSMOS_RAYS:
+				var ray := _cosmos_ray(k)
+				var from: float = COSMOS_CUTS[k % 2][0] + 0.02
+				ways.append(PackedVector3Array([ray[0] + _dir(ray[1]) * float(ray[2]) * from, ray[0] + _dir(ray[1]) * float(ray[2]) * 0.96]))
+			for k in [0, 2]:
+				var low := _cosmos_low(k)
+				ways.append(PackedVector3Array([low[0] + _dir(low[1]) * float(low[2]) * 0.04, low[0] + _dir(low[1]) * float(low[2]) * 0.96]))
+		"summoner":
+			for lane in 3:
+				var across: float = [0.5, 0.2, 0.8][lane]
+				for horn: float in [-1.0, 1.0]:
+					var way := PackedVector3Array()
+					for i in 13:
+						var u := 0.5 + horn * lerpf(0.03 + 0.05 * lane, 0.47 - 0.035 * lane, i / 12.0)
+						way.append(MOON_AT + _dir(lerpf(MOON_ARC.x, MOON_ARC.y, u)) * (MOON_R + across * _moon_width(u)))
+					ways.append(way)
+	return ways
+
 
 ## Mage (จักรวาลทิพย์): no feathers at all: rays of violet crystal shards floating
 ## apart, each broken in three with starlight between, burning pink at the tips, round
 ## a tilted orbit at the wrist.
 static func _cosmos(b: Dictionary, p: Dictionary, t: Array) -> void:
 	_arm(b, p, "mage", ELBOW, WRIST, 0.03)
-	var cuts := [[0.0, 0.2], [0.28, 0.58], [0.66, 1.0]]
-	for k in 7:
-		var f := k / 6.0
-		var a := lerpf(0.1, 2.15, f)
+	for k in COSMOS_RAYS:
+		var ray := _cosmos_ray(k)
+		var a: float = ray[1]
 		var d := _dir(a)
-		var length := lerpf(1.75, 1.25, f) + 0.25 * sin(f * PI)
-		var root := WRIST + d * 0.36 + Vector3(0, 0, 0.012 * k)
+		var length: float = ray[2]
+		var root: Vector3 = ray[0]
 		for s in 3:
-			var c: Array = cuts[s]
+			var c: Array = COSMOS_CUTS[s]
 			_crystal(b, t, root + d * length * float(c[0]), a, length * (float(c[1]) - float(c[0])), lerpf(0.12, 0.27, s / 2.0), s)
 	for k in 4:
-		var f := k / 3.0
-		var a := lerpf(2.4, 2.95, f)
+		var low := _cosmos_low(k)
+		var a: float = low[1]
 		var d := _dir(a)
-		var length := lerpf(1.05, 0.7, f)
-		var root := WRIST.lerp(ELBOW, f * 0.85) + d * 0.15 + Vector3(0, 0, 0.12)
+		var length: float = low[2]
+		var root: Vector3 = low[0]
 		_crystal(b, t, root, a, length * 0.4, 0.13, 0)
 		_crystal(b, t, root + d * length * 0.5, a, length * 0.5, 0.22, 2)
 	# Small crystals over the arm, and stars among the shards.
@@ -360,13 +408,21 @@ static func _seraph(b: Dictionary, p: Dictionary, t: Array) -> void:
 			var a := lerpf(0.9, 2.2, k / 3.0)
 			_lay(b, _leaf_pts(0.36, 0.17), at + Vector3(0, 0, -0.07), a, 0.025, p.metal if k % 2 == 0 else p.gold)
 
+const MOON_AT := Vector3(0.9, 0.82, -0.04)
+const MOON_R := 1.12
+const MOON_ARC := Vector2(-0.35, 2.6)
+
+
+static func _moon_width(u: float) -> float:
+	return 0.02 + 0.3 * sin(u * PI)
+
 
 ## Summoner (จันทราทิพย์): a great silver crescent moon round the wrist for a wing,
 ## spirit veils of teal light hanging from it and swaying, with little moons beside.
 static func _moon(b: Dictionary, p: Dictionary, t: Array) -> void:
-	var c := Vector3(0.9, 0.82, -0.04)
+	var c := MOON_AT
 	_arm(b, p, "summoner", Vector3(0.45, 0.42, -0.02), c, 0.03)
-	var r := 1.12
+	var r := MOON_R
 	var pts: Array[Vector3] = []
 	var outer: Array = []
 	var inner: Array = []
@@ -374,8 +430,8 @@ static func _moon(b: Dictionary, p: Dictionary, t: Array) -> void:
 	var rim_in: Array = []
 	for i in 21:
 		var u := i / 20.0
-		pts.append(c + _dir(lerpf(-0.35, 2.6, u)) * r)
-		outer.append(0.02 + 0.3 * sin(u * PI))
+		pts.append(c + _dir(lerpf(MOON_ARC.x, MOON_ARC.y, u)) * r)
+		outer.append(_moon_width(u))
 		inner.append(0.015)
 		rim.append(0.045 + 0.3 * sin(u * PI))
 		rim_in.append(0.04)

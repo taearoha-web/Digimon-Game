@@ -52,6 +52,8 @@ const CAMP_WORDS := ["ลาน", "คอก", "บึง", "สวน", "ทุ
 ## without them).
 const MARKS := ["่", "้", "๊", "๋", "์", "็", "ํ"]
 
+const PLAIN_WORD_CLASSES := [&"mechanic"]
+
 static var _built := false
 ## [{key, skel, kind, id, name}] longest key first.
 static var _keys: Array = []
@@ -134,13 +136,17 @@ static func ensure() -> void:
 	_item(ChatThreads.ISLE_WINGS, "isle", "wings")
 	for id in ClassData.IDS:
 		var cname := String(ClassData.get_class_data(id).get("name", ""))
-		_add(cname, "class", String(id), cname)
+		if not PLAIN_WORD_CLASSES.has(id):
+			_add(cname, "class", String(id), cname)
 		_add(String(id), "class", String(id), cname)
 		_add(JobData.god_name(id), "class", String(id), cname)
 	for alias in [["นักดาบ", "warrior"], ["นักรบ", "warrior"], ["อาเชอร์", "archer"], ["นักธนู", "archer"], ["เมจ", "mage"], ["จอมเวท", "mage"],
 			["พระ", "priest"], ["ฮีลเลอร์", "priest"], ["ซัมมอน", "summoner"], ["แทงค์", "defender"], ["แทงก์", "defender"], ["แอสซาซิน", "assassin"],
 			["บาร์ด", "bard"], ["หอก", "lancer"], ["ดาร์คลอร์ด", "darklord"], ["นักมวย", "muaythai"], ["มวยไทย", "muaythai"], ["มวย", "muaythai"],
-			["มือปืน", "gunslinger"], ["นักปืน", "gunslinger"], ["กันสลิงเกอร์", "gunslinger"], ["กันเนอร์", "gunslinger"], ["ปืนคู่", "gunslinger"]]:
+			["มือปืน", "gunslinger"], ["นักปืน", "gunslinger"], ["กันสลิงเกอร์", "gunslinger"], ["กันเนอร์", "gunslinger"], ["ปืนคู่", "gunslinger"],
+			["เทพจันทร์", "lunar"], ["เทพจันทรา", "lunar"], ["ลูน่า", "lunar"], ["ลูนาร์", "lunar"], ["สายจันทร์", "lunar"],
+			["ช่างกล", "mechanic"], ["สายช่าง", "mechanic"], ["อาชีพช่าง", "mechanic"], ["เล่นช่าง", "mechanic"], ["เมคานิค", "mechanic"], ["แมคคานิค", "mechanic"],
+			["สายค้อน", "mechanic"], ["ค้อนกลไก", "mechanic"]]:
 		_add(String(alias[0]), "class", String(alias[1]), String(ClassData.get_class_data(StringName(alias[1])).get("name", "")))
 	_keys.sort_custom(func(a, b): return String(a.key).length() > String(b.key).length())
 	for k in _keys.size():

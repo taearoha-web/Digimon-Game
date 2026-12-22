@@ -45,6 +45,10 @@ const TRAITS := {
 		"text": "ทั้งปาร์ตี้ตีโดนแล้วฟื้น HP 0.3% ของ HP สูงสุด (ไม่เกิน 2 ครั้ง/วิ)"},
 	&"gunslinger": {"name": "นัดเปิดฉาก", "value": 0.10, "above": 0.8,
 		"text": "ทั้งปาร์ตี้ตีศัตรูที่ HP มากกว่า 80% แรงขึ้น 10%"},
+	&"lunar": {"name": "แสงจันทร์โอบ", "value": 0.01, "below": 0.5,
+		"text": "ทั้งปาร์ตี้ฟื้น HP 1%/วิ ขณะ HP ต่ำกว่า 50%"},
+	&"mechanic": {"name": "เกราะเฟืองกล", "value": 0.08, "below": 0.5,
+		"text": "ทั้งปาร์ตี้รับดาเมจ -8% ขณะ HP ต่ำกว่า 50%"},
 }
 
 ## The Mage's mark on a target: meta {party key: until (ms)}.
@@ -363,7 +367,15 @@ static func own_pierce(attacker: Variant) -> float:
 
 ## Multiplier of the damage [param victim] takes (กำแพงเหล็ก).
 static func taken(victim: Variant) -> float:
-	return 1.0 - value(&"defender") if has(victim, &"defender") else 1.0
+	var classes := party_classes(victim)
+	if classes.is_empty():
+		return 1.0
+	var m := 1.0
+	if classes.has(&"defender"):
+		m *= 1.0 - value(&"defender")
+	if classes.has(&"mechanic") and hp_ratio(victim) < float(TRAITS[&"mechanic"].below):
+		m *= 1.0 - value(&"mechanic")
+	return m
 
 
 ## [param amount] of damage after the victim's party guard (never below 1).
@@ -424,6 +436,8 @@ static func regen(unit: Variant, delta: float) -> void:
 		return
 	if classes.has(&"priest"):
 		_gain(unit, &"role_hp", _max_of(unit, "hp") * value(&"priest") * delta, "hp")
+	if classes.has(&"lunar") and hp_ratio(unit) < float(TRAITS[&"lunar"].below):
+		_gain(unit, &"role_moon_hp", _max_of(unit, "hp") * value(&"lunar") * delta, "hp")
 	if classes.has(&"summoner"):
 		_gain(unit, &"role_mp", _max_of(unit, "mp") * value(&"summoner") * delta, "mp")
 

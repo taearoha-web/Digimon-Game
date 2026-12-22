@@ -340,6 +340,10 @@ func _set_anim(a: String) -> void:
 		return
 	var was := anim
 	anim = a
+	if was == "skill:" + SacredSanctuary.ID and has_node(SacredSanctuary.CAST_NAME):
+		var picture := get_node(SacredSanctuary.CAST_NAME) as SacredSanctuary
+		if picture != null and picture.clock < SacredSanctuary.HOLD - 1.5:
+			picture.queue_free()
 	if was == "dead":
 		visual.release()
 		visual.play("Idle")
@@ -355,6 +359,8 @@ func _set_anim(a: String) -> void:
 			visual.action("Spellcast_Shoot")
 		else:
 			visual.skill_action(skill, clampf(float(skill.get("hit_delay", 0.35)), 0.05, 1.5))
+			if SacredSanctuary.is_skill(skill):
+				SacredSanctuary.open(self, skill, false, float(skill.get("hit_delay", 0.8)))
 			# ★300 three_realms_fist: their fighter turns into ทศกัณฐ์ here too (cosmetic).
 			if ThotsakanForm.handles(skill):
 				ThotsakanForm.begin(self, skill, true, clampf(float(skill.get("hit_delay", 0.35)), 0.05, 1.5))

@@ -52,6 +52,7 @@ const LOOKS := {
 	"stone_thorns": ["crouch", "spikes"], "frost_crown": ["raise", "spikes"],
 	"radiant_wings": ["raise", "rise"], "eclipse_cleave": ["rear", "converge"],
 	"lotus_rain": ["raise", "spiral"],
+	"soul_chains": ["rear", "orbit"], "copper_cauldron": ["crouch", "rise"], "final_verdict": ["raise", "converge"],
 	"slam": ["crouch", "converge"],
 	"root_ring": ["crouch", "spiral"], "crystal_fault": ["crouch", "spikes"],
 	"sun_lances": ["raise", "rise"], "eclipse_crown": ["raise", "converge"],

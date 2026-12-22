@@ -17,7 +17,7 @@
     update: false, game: 'menu', paused: false, persisted: null, sync: '', error: '', shown: []};
   let queuedOffline = false;
   let pill, pillText, updateButton, hideTimer, resumeFill = null, abortFill = null, registration = null;
-  let hadController = false, applying = false, interacted = false, wasPending = false;
+  let hadController = false, applying = false, interacted = false, wasPending = false, quiet = false;
 
   function safe(fn, fallback) { try { return fn(); } catch (_) { return fallback; } }
   function el(tag, attrs, text) {
@@ -197,7 +197,16 @@
     worker.addEventListener('statechange', check);
     check();
   }
-  function offerUpdate() {
+  async function offerUpdate() {
+    const waiting = registration && registration.waiting;
+    if (waiting && !quiet && await swBuild(waiting) === CONFIG.build) {
+      // The page already is that build (it came from the network): the new worker
+      // takes over without a reload or an offer.
+      quiet = true;
+      waiting.postMessage({type: 'SKIP_WAITING'});
+      return;
+    }
+    if (quiet) return;
     state.update = true;
     pauseFill();
     // Nothing is running yet (the start button was not tapped): take the new
@@ -290,6 +299,8 @@
     navigator.serviceWorker.addEventListener('controllerchange', () => {
       // First install: the worker only took control; that is not an update.
       if (!hadController) { hadController = true; return; }
+      // The page's own build took over quietly (offerUpdate): fill its cache now.
+      if (quiet) { quiet = false; fill().catch(() => {}); return; }
       if (applying || state.game === 'menu') location.reload();
       else { state.update = true; render(); }
     });

@@ -240,6 +240,8 @@ static func _sell(lot: int, buyer_name: String, real: bool, at: float, quiet: bo
 		"price": price, "real": real})
 	while s.log.size() > LOG_SIZE:
 		s.log.pop_back()
+	if not real:
+		AiOwned.add(buyer_name, item)
 	Game.mark_dirty()
 	if not quiet:
 		Game.world_chat.emit(CHAT_SPEAKER, chat_line(buyer_name, item, price), CHAT_COLOR)

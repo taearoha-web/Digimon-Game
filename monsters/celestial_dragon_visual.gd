@@ -35,6 +35,8 @@ var _rise_k := 1.0
 ## The visual a template asks for: a celestial dragon for "celestial" templates, the
 ## sculpted kirin (KirinVisual) for "beast": "kirin", the rig otherwise.
 static func make(parent: Node, template: Dictionary) -> MonsterVisual:
+	if UnderworldVisual.has(String(template.get("shade", ""))):
+		return UnderworldVisual.make(parent, template)
 	if String(template.get("beast", "")) == "kirin":
 		var kirin := KirinVisual.new()
 		parent.add_child(kirin)

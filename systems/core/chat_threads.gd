@@ -110,7 +110,7 @@ const TOPICS := {
 	},
 	"mount": {
 		"open": ["ได้%mnew แล้ว วิ่งไวขึ้นเยอะ", "อัป%mupname เลเวล %muplv สำเร็จ!", "ขี่%mymount เลเวล %mymountlv อยู่ วิ่งไวดี", "ใครขี่%drake บ้าง ขอดูหน่อย", "กำลังเก็บ%mat เผื่อไว้สร้าง%nextmount ดรอปยากจัง"],
-		"reply": ["เท่มาก %to", "ฉันขี่%mymount เลเวล %mymountlv อยู่", "{nomount}ฉันยังไม่มีสัตว์ขี่เลย 555", "%drake คือที่สุด", "ยินดีด้วย!", "%mat ดรอปน้อยจริง อดทนนะ"],
+		"reply": ["เท่มาก %to", "ฉันขี่%mymount เลเวล %mymountlv อยู่", "{nomount}ฉันยังไม่มีสัตว์ขี่เลย 555", "%drake คือที่สุด", "ยินดีด้วย!"],
 		"back": ["ไว้ขี่ไปให้ดูนะ", "ขอบคุณ ๆ", "ลุยฟาร์มต่อ"],
 	},
 	"wings": {
@@ -555,6 +555,9 @@ static func thread_vars(s: Dictionary, rng: RandomNumberGenerator, ctx := {}, n 
 	for k in MountData.ORDER.size():
 		if String(MountData.info(MountData.ORDER[k]).get("name", "")) == have:
 			next_id = MountData.ORDER[mini(k + 1, MountData.ORDER.size() - 1)]
+	for id in MountData.ALL:
+		if not MountData.ORDER.has(id) and String(MountData.info(id).get("name", "")) == have:
+			next_id = id
 	out["%mat"] = String(ItemData.JEWELS[MountData.mat_of(next_id)].name)
 	if have != "" and String(MountData.info(next_id).get("name", "")) != have:
 		out["%nextmount"] = String(MountData.info(next_id).get("name", ""))

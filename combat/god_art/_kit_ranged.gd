@@ -222,10 +222,15 @@ func _draw() -> void:
 				1: p = p * p
 				2: p = 1.0 - (1.0 - p) * (1.0 - p)
 			pos += (o.travel as Vector3) * p
+			if o.has("lob"):
+				var q := clampf((lt - window.x) / maxf(0.001, window.y - window.x), 0.0, 1.0)
+				pos.y += float(o.lob) * 4.0 * q * (1.0 - q)
 		if o.has("bob"):
 			pos.y += sin(age * 1.7) * float(o.bob)
 		node.position = pos
 		node.rotation = (piece.angles as Vector3) + (o.get("spin", Vector3.ZERO) as Vector3) * lt
+		if o.has("rot_curve"):
+			node.rotation += (o.get("rot_axis", Vector3.RIGHT) as Vector3) * _curve(o.rot_curve, lt)
 		if bool(o.get("yaw_cam", false)):
 			var camera := get_viewport().get_camera_3d()
 			if camera:

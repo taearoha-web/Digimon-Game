@@ -196,6 +196,7 @@ func _build_class_picker(parent: Control) -> void:
 		button.clip_text = true
 		button.name = "Class_%s" % id
 		button.pressed.connect(func(): set_class(id))
+		button.visible = WorldPlayers.class_open(id)
 		_class_grid.add_child(button)
 		_class_buttons[id] = button
 	var info := UIUtil.vbox(4)

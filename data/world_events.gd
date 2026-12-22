@@ -135,6 +135,8 @@ static func _ensure() -> void:
 			continue
 		if bool(z.get("pvp", false)) or bool(z.get("arena", false)) or bool(z.get("tower", false)):
 			continue
+		if not bool(z.get("world_boss", true)):
+			continue
 		if bool(z.get("star_region", false)) or bool(z.get("divine_region", false)):
 			_star_fields.append(id)
 		else:

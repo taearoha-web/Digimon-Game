@@ -34,12 +34,10 @@ const GOD_STYLE_NAMES: Array[String] = ["แสงเทพเจิดจ้า
 ## shooting up, a glow on the ground).
 static var GOD_STYLE := 0
 
-## Which look wings wear from +10 (WING_STYLE_NAMES; the +7/+9 glow on the feathers is
-## the same in all): 0 the live look (the feathers shine in the step's colour, a soft glow
-## spread behind them, light feathers drifting down), 1 and 2 the two new looks waiting for
-## the owner's pick (see wing_flair). Screenshots: tools/wing_aura_shots.gd.
-static var WING_STYLE := 0
-const WING_STYLE_NAMES: Array[String] = ["ปีกแสงขนนกร่วง", "รัศมีเทวทูต", "ปีกเพลิงหงส์"]
+static var WING_STYLE := 6
+const WING_STYLE_NAMES: Array[String] = ["ปีกแสงขนนกร่วง", "รัศมีเทวทูต", "ปีกเพลิงหงส์", "ปีกผลึกเพชร", "ปีกดาราจักร", "ปีกอัสนีเทพ", "ปีกประกายอัสนี"]
+
+const WING_SPARK_STYLE := 6
 
 ## The + of each look step (step 1 = +7 ... step 8 = +15); +8 looks like +7.
 const AURA_STEPS: Array[int] = [7, 9, 10, 11, 12, 13, 14, 15]
@@ -365,6 +363,10 @@ static func _shared(shader: Shader, params: Dictionary) -> ShaderMaterial:
 	_pool[key] = mat
 	return mat
 
+const CALM_GLOW := 0.55
+const CALM_BOLTS := 0.5
+const CALM_GOD := 0.6
+
 
 ## How strongly a piece glows at +plus: 0 below +7, +7/+8 faint, +9 clearer, +10 and up
 ## clearer still (a little more each step to +15).
@@ -380,15 +382,16 @@ static func glow_strength(plus: int) -> float:
 	return minf(0.8 + 0.025 * float(plus - 10), 0.95)
 
 
-## The overlay glow of a piece in [param color] at +plus (pooled, shared by every piece of
-## that colour and step): shaders/enhance_glow.gdshader.
-static func glow_material(color: Color, plus: int) -> ShaderMaterial:
+static func glow_material(color: Color, plus: int, calm := false) -> ShaderMaterial:
 	var c := _quant(glow_tone(color))
-	var s := glow_strength(plus)
+	var s := glow_strength(plus) * (CALM_GLOW if calm else 1.0)
 	return _shared(GLOW_SHADER, {"color": c, "strength": s, "phase": fmod(c.h * 17.0, TAU)})
 
 
-# --- The weapon -------------------------------------------------------------------------
+static func wing_glow_material(color: Color, plus: int) -> ShaderMaterial:
+	var c := _quant(glow_tone(color))
+	return _shared(GLOW_SHADER, {"color": c, "strength": glow_strength(plus), "phase": fmod(c.h * 17.0, TAU), "edge": WING_EDGE, "sheen": WING_SHEEN})
+
 
 ## The look of a held weapon (or shield) at +plus: EnhanceWeaponFx (nothing below +7,
 ## a glow in the weapon's own colour at +7/+9, electric arcs from +10, a ring of arcs
@@ -407,20 +410,14 @@ static func can_enhance(item: Dictionary) -> bool:
 	return item.get("kind", "") == "equip" and not (String(item.get("slot", "")) in FIXED_SLOTS)
 
 
-## An enhanced piece glows by its own + from +7 in its own colour: an overlay on its own
-## meshes (glow_material). [param color]: the piece's colour (the armour passes its
-## cloth); transparent = read from its meshes (piece_color). Returns the colour used, or
-## a transparent colour when nothing glows. The overlays go with the meshes (a re-dress
-## frees them); nothing else is made. [param light] (the crowd) wears the same glow:
-## one more draw of the piece, no particles.
-static func glow_piece(_owner: Node3D, nodes: Array, plus: int, _spot := Vector3.ZERO, _spread := 0.3, _light := false, color := Color(0, 0, 0, 0)) -> Color:
+static func glow_piece(_owner: Node3D, nodes: Array, plus: int, _spot := Vector3.ZERO, _spread := 0.3, _light := false, color := Color(0, 0, 0, 0), calm := false) -> Color:
 	if plus < GLOW_FROM:
 		return Color(0, 0, 0, 0)
 	var live: Array = nodes.filter(func(n): return n is Node and is_instance_valid(n))
 	if live.is_empty():
 		return Color(0, 0, 0, 0)
 	var tone := glow_tone(color) if color.a > 0.0 else piece_color(live)
-	var overlay := glow_material(tone, plus)
+	var overlay := glow_material(tone, plus, calm)
 	var found := false
 	for node in live:
 		for m in MeshKit.collect_meshes(node):
@@ -431,20 +428,12 @@ static func glow_piece(_owner: Node3D, nodes: Array, plus: int, _spot := Vector3
 	return tone if found else Color(0, 0, 0, 0)
 
 
-## The armour's glow over the chibi's dyed outfit (shaders/chibi_outfit.gdshader).
-static func glow_outfit(mat: ShaderMaterial, color: Color, plus: int) -> void:
+static func glow_outfit(mat: ShaderMaterial, color: Color, plus: int, calm := false) -> void:
 	mat.set_shader_parameter("enhance_color", glow_tone(color))
-	mat.set_shader_parameter("enhance_glow", glow_strength(plus))
+	mat.set_shader_parameter("enhance_glow", glow_strength(plus) * (CALM_GLOW if calm else 1.0))
 
 
-# --- The body effects (the whole set) --------------------------------------------------
-
-## The set's body effects at +plus (set_plus) in [param color] (the armour's colour):
-## nothing below +10, then the orbs, the sparks from +11 and the aura at +15 (see the
-## header). [param light] (the other players around) or memory pressure: the orbs
-## without trails, a few sparks without forks; the +15 look stays (one draw, without its
-## motes, stars or front flames).
-static func on_body(visual: Node3D, plus: int, light := false, color := Color(0, 0, 0, 0)) -> Array[Node]:
+static func on_body(visual: Node3D, plus: int, light := false, color := Color(0, 0, 0, 0), calm := false) -> Array[Node]:
 	var made: Array[Node] = []
 	if plus < BODY_FROM:
 		return made
@@ -457,9 +446,9 @@ static func on_body(visual: Node3D, plus: int, light := false, color := Color(0,
 	var tone := glow_tone(color) if color.a > 0.0 else Color(0.8, 0.9, 1.0)
 	_orbs(root, tone, head, rich)
 	if plus >= 11:
-		_body_bolts(root, tone, plus, head, rich, visual.get_instance_id())
+		_body_bolts(root, tone, plus, head, rich, visual.get_instance_id(), calm)
 	if plus >= 15:
-		_god(root, tone, head, rich)
+		_god(root, tone, head, rich, calm)
 	return made
 
 
@@ -482,32 +471,31 @@ static func _orbs(root: Node3D, color: Color, head: float, trail: bool) -> MeshI
 	return _fx_mesh(root, "Orbs", _orb_mesh(head, trail), mat)
 
 
-## +11 to +15: lightning round the body (shaders/enhance_bolt.gdshader). More bolts,
-## brighter and wider each step; +13 and up half of them in the complementary colour,
-## +14 up forking.
-static func _body_bolts(root: Node3D, color: Color, plus: int, head: float, rich: bool, who: int) -> MeshInstance3D:
+static func _body_bolts(root: Node3D, color: Color, plus: int, head: float, rich: bool, who: int, calm := false) -> MeshInstance3D:
 	var k := clampi(plus, 11, 14) - 11
 	var density: float = [0.45, 0.72, 0.82, 1.0][k]
 	var forks: float = [0.5, 1.0, 1.0, 1.0][k]
 	if not rich:
 		density = minf(density, 0.25)
 		forks = 0.0
+	if calm:
+		density *= CALM_BOLTS
 	var other := _quant(contrast_of(color)) if plus >= 13 else _quant(color)
 	var mat := _shared(BOLT_SHADER, {"color_a": _quant(color), "color_b": other, "density": density, "forks": forks,
 		"rate": [5.0, 6.0, 6.5, 7.5][k], "duty": [0.72, 0.78, 0.8, 0.86][k], "amp": [0.04, 0.05, 0.05, 0.06][k],
-		"width": [0.02, 0.026, 0.028, 0.034][k], "energy": [1.35, 1.65, 1.75, 2.15][k], "segs": float(BODY_SEGS),
+		"width": [0.02, 0.026, 0.028, 0.034][k], "energy": [1.35, 1.65, 1.75, 2.15][k] * (0.75 if calm else 1.0), "segs": float(BODY_SEGS),
 		"spin": 1.0, "slide": 0.25, "seed": float(who % 4) * 0.37})
 	var mi := _fx_mesh(root, "Lightning", _body_bolt_mesh(), mat)
 	mi.scale = Vector3(1, head / 1.85, 1)
 	return mi
 
 
-## +15: light shining out of the hero in GOD_STYLE's look (shaders/enhance_god_*.gdshader):
-## one shared mesh and one pooled material, one draw. [param rich] false: the cheap dress
-## (no motes, petals, stars or front flames).
-static func _god(root: Node3D, color: Color, head: float, rich: bool) -> MeshInstance3D:
+static func _god(root: Node3D, color: Color, head: float, rich: bool, calm := false) -> MeshInstance3D:
 	var style := clampi(GOD_STYLE, 0, GOD_SHADERS.size() - 1)
-	var mat := _shared(GOD_SHADERS[style], {"color": _quant(color), "rich": 1.0 if rich else 0.0})
+	var params := {"color": _quant(color), "rich": 1.0 if rich else 0.0}
+	if calm:
+		params["energy"] = CALM_GOD
+	var mat := _shared(GOD_SHADERS[style], params)
 	var mesh: ArrayMesh = [_god_light_mesh, _god_pillar_mesh, _god_flame_mesh][style].call()
 	var mi := _fx_mesh(root, "GodAura", mesh, mat)
 	mi.scale = Vector3.ONE * (head / 1.85)
@@ -836,7 +824,8 @@ static func wing_flair(owner: Node3D, plus: int, spot: Vector3, light := false) 
 ##     each step, the rim in a second colour (WING_FLAME_RIMS) from +13, embers flying up
 ## [param light] (the crowd) or memory pressure: no feathers, embers or stars.
 const WING_AURA_SHADERS: Array[Shader] = [preload("res://shaders/enhance_wing_halo.gdshader"),
-	preload("res://shaders/enhance_wing_flame.gdshader")]
+	preload("res://shaders/enhance_wing_flame.gdshader"), preload("res://shaders/enhance_wing_crystal.gdshader"),
+	preload("res://shaders/enhance_wing_galaxy.gdshader"), preload("res://shaders/enhance_wing_thunder.gdshader")]
 ## Look B's flame rim at +10 .. +15 (deeper or a second colour from +13; +15 a phoenix's crimson).
 const WING_FLAME_RIMS: Array[Color] = [Color("b3170a"), Color("5a1aa8"), Color("ff9a2a"), Color("ff5ad8"), Color("1a9cff"), Color("ff3a1a")]
 ## Where the aura's mesh sits from the wings' attachment (the shoulder blades), metres.
@@ -850,14 +839,17 @@ static func _wing_aura(owner: Node3D, plus: int, spot: Vector3, light: bool) -> 
 	holder.name = "WingFlair"
 	holder.position = spot
 	owner.add_child(holder)
-	var overlay := glow_material(color, plus)
+	var overlay := wing_glow_material(color, plus) if WING_STYLE == WING_SPARK_STYLE else glow_material(color, plus)
 	for m in MeshKit.collect_meshes(owner):
 		if not is_glow_card(m):
 			m.material_overlay = overlay
+	if WING_STYLE == WING_SPARK_STYLE:
+		_wing_sparks(owner, holder, plus, color, light)
+		return holder
 	var style := clampi(WING_STYLE, 1, WING_AURA_SHADERS.size())
 	var rich := not light and GameSettings.quality > 0 and MemoryGuard.pressure < 2
 	var params := {"color": _quant(color), "level": float(step) / 5.0, "rich": 1.0 if rich else 0.0}
-	if style == 2:
+	if style == 2 or style == 5:
 		params["color_b"] = _quant(WING_FLAME_RIMS[step])
 	var mi := _fx_mesh(holder, "WingAura", _wing_aura_mesh(style), _shared(WING_AURA_SHADERS[style - 1], params))
 	# In the hero's metres whatever scale the wings' bone sits under (the chibi's model is 2.45x).
@@ -865,6 +857,1142 @@ static func _wing_aura(owner: Node3D, plus: int, spot: Vector3, light: bool) -> 
 	mi.scale = Vector3.ONE * inner
 	mi.position = WING_AURA_AT * inner
 	return holder
+
+const WING_VEIN_SHADER := preload("res://shaders/enhance_wing_vein.gdshader")
+const CAPE_VEIN_SHADER := preload("res://shaders/enhance_cape_vein.gdshader")
+
+const WING_EDGE := 0.1
+const WING_SHEEN := 0.3
+
+const WING_VEINS := 10
+
+const WING_VEIN_PRIORITY := 3
+
+const WING_VEIN_NODE := "WingVeins"
+
+const WING_GLOW_SIZE := Vector2(1.42, 1.38)
+const WING_GLOW_MOST := Vector2(3.0, 1.9)
+const WING_GLOW_UP := 0.225
+
+const WING_GLOW_PALE := 0.6
+
+const WING_REACH := 1.38
+const WING_FINEST := 0.5
+
+const WING_PALE := Vector2(0.42, 0.68)
+
+const WING_SET_OUT: Array[float] = [0.12, 0.3, 0.2, 0.36]
+
+const CAPE_VEINS := 5
+
+const WING_WAYS := "vein_ways"
+
+const WING_WAYS_ON := "vein_ways_on"
+
+const WING_FRAME := "vein_frame"
+
+
+static func _wing_sparks(owner: Node3D, holder: Node3D, plus: int, color: Color, light: bool) -> void:
+	var k := clampi(plus, 10, 15) - 10
+	var rich := not light and GameSettings.quality > 0 and MemoryGuard.pressure < 2
+	var veins: int = [5, 6, 7, 8, 9, 10][k] if rich else 5
+	var tone := _quant(color)
+	var other := _quant(contrast_of(color)) if k >= 3 else tone
+	var look := {"color_a": tone, "color_b": other, "color_hem": _quant(Color.from_hsv(tone.h - (0.04 if tone.h > 0.08 and tone.h < 0.2 else 0.0), maxf(tone.s, 0.85), 0.4)), "density": float(veins) / float(WING_VEINS),
+		"rate": [0.4, 0.42, 0.46, 0.5, 0.56, 0.6][k], "waves": 2.0 if k >= 5 and rich else 1.0, "sweep": 0.3,
+		"rest": [0.16, 0.18, 0.2, 0.22, 0.24, 0.28][k], "energy": [1.3, 1.4, 1.55, 1.7, 1.9, 2.2][k],
+		"width": [0.016, 0.018, 0.02, 0.022, 0.024, 0.027][k], "amp": [0.03, 0.035, 0.04, 0.045, 0.05, 0.055][k],
+		"segs": float(BODY_SEGS), "glint": 1.0 if k >= 5 and rich else 0.0}
+	var pair := owner.find_child("Wings_*", true, false) as Node3D
+	if pair == null:
+		pair = owner
+	var box := AABB()
+	var veined := false
+	var parts := _wing_parts(pair)
+	var reach := 0.0
+	for part in parts:
+		if not part.has("cape"):
+			reach = maxf(reach, maxf(part.box.size.y, part.box.end.x if float(part.side) != 0.0 else part.box.size.x * 0.5))
+	var pale := 0.0
+	var count := 0
+	for part in parts:
+		var size := _number(part.mesh.material_override, "cape_length") if part.has("cape") else reach
+		var fit := clampf(size / WING_REACH, WING_FINEST, 1.0)
+		var mine := look.duplicate()
+		mine["width"] = snappedf(float(look.width) * fit, 0.001)
+		mine["amp"] = snappedf(float(look.amp) * fit, 0.005)
+		mine["hem"] = snappedf(smoothstep(WING_PALE.x, WING_PALE.y, _wing_pale(part)), 0.25)
+		var made := _cape_veins(part, mine) if part.has("cape") else _blade_veins(part, mine)
+		if made != null:
+			box = part.span if not veined else box.merge(part.span)
+			veined = true
+			pale += float(mine.hem)
+			count += 1
+	if not veined or k < 3 or not rich:
+		return
+	var glow := MeshInstance3D.new()
+	var quad := QuadMesh.new()
+	quad.size = (Vector2(box.size.x, box.size.y) * WING_GLOW_SIZE).min(WING_GLOW_MOST)
+	var soft := _glow_material(color, [0.2, 0.26, 0.36][k - 3] * (1.0 - WING_GLOW_PALE * pale / float(count)))
+	soft.billboard_mode = BaseMaterial3D.BILLBOARD_ENABLED
+	soft.albedo_texture = VfxKit.soft_dot()
+	quad.material = soft
+	glow.mesh = quad
+	glow.name = "WingGlow"
+	glow.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	glow.set_meta("enhance_fx", true)
+	holder.add_child(glow)
+	var fit := _to_ancestor(pair, owner)
+	var at := box.get_center()
+	glow.transform = Transform3D(fit.basis, fit * Vector3(at.x, box.position.y + box.size.y * WING_GLOW_UP, at.z) - holder.position)
+	var full := glow.scale
+	var breathe := glow.create_tween().set_loops()
+	breathe.tween_property(glow, "scale", full * 1.12, 1.3).set_trans(Tween.TRANS_SINE)
+	breathe.tween_property(glow, "scale", full * 0.92, 1.3).set_trans(Tween.TRANS_SINE)
+
+
+static func _to_ancestor(node: Node3D, above: Node) -> Transform3D:
+	var t := Transform3D()
+	var n: Node = node
+	while n != above and n is Node3D:
+		t = (n as Node3D).transform * t
+		n = n.get_parent()
+	return t
+
+
+static func _wing_parts(pair: Node3D) -> Array:
+	var parts := []
+	var loose := []
+	for m in MeshKit.collect_meshes(pair):
+		if not m.mesh is ArrayMesh or m.has_meta("enhance_fx"):
+			continue
+		var frame: Transform3D = m.get_meta(WING_FRAME) if m.has_meta(WING_FRAME) else _to_ancestor(m, pair)
+		var cloth := m.material_override as ShaderMaterial
+		if cloth != null and cloth.shader == CapeArt.SHADER:
+			if _number(cloth, "kind") < 0.5 and _number(cloth, "ribbon") < 0.5:
+				parts.append({"mesh": m, "cape": true, "span": frame * m.mesh.get_aabb()})
+			continue
+		if m.material_override != null and _is_glow_material(m.material_override):
+			continue
+		var surfaces := PackedInt32Array()
+		for i in m.mesh.get_surface_count():
+			if not _is_glow_material(m.get_active_material(i)):
+				surfaces.append(i)
+		if surfaces.is_empty():
+			continue
+		var box := frame * m.mesh.get_aabb()
+		var part := {"mesh": m, "frame": frame, "box": box, "span": box, "surfaces": surfaces, "side": 0.0, "veins": WING_VEINS}
+		if m.skin != null and m.get_node_or_null(m.skeleton) is Skeleton3D:
+			parts.append(part)
+		else:
+			loose.append(part)
+	var most := 0.0
+	for part in loose:
+		var box: AABB = part.box
+		if absf(box.get_center().x) > box.size.x * 0.3:
+			part.side = signf(box.get_center().x)
+			most = maxf(most, box.size.x * box.size.y)
+	for side in [1.0, -1.0]:
+		var own := []
+		var total := 0.0
+		for part in loose:
+			var area: float = part.box.size.x * part.box.size.y
+			if part.side == side and area >= most * 0.25:
+				own.append(part)
+				total += area
+		var left := WING_VEINS
+		for i in own.size():
+			var part: Dictionary = own[i]
+			var share := left if i == own.size() - 1 else clampi(roundi(float(WING_VEINS) * part.box.size.x * part.box.size.y / total), 2, left - 2 * (own.size() - 1 - i))
+			left -= share
+			part.veins = share
+			if side < 0.0:
+				var flip := Transform3D(Basis.FLIP_X, Vector3.ZERO)
+				part.frame = flip * part.frame
+				part.box = flip * part.box
+			parts.append(part)
+	return parts
+
+
+static func _wing_pale(part: Dictionary) -> float:
+	var m: MeshInstance3D = part.mesh
+	if part.has("cape"):
+		var cloth: Variant = (m.material_override as ShaderMaterial).get_shader_parameter("outer_color")
+		return _pale_of(cloth) if cloth is Color else 0.0
+	var sum := 0.0
+	var total := 0.0
+	for i: int in part.surfaces:
+		var measured := _surface_pale(m, i)
+		sum += measured.x * measured.y
+		total += measured.y
+	return sum / total if total > 0.0 else 0.0
+
+
+static func _pale_of(c: Color) -> float:
+	return c.get_luminance() * (1.0 - 0.5 * c.s)
+
+static var _pale_cache := {}
+
+
+static func _surface_pale(m: MeshInstance3D, i: int) -> Vector2:
+	var mat := m.get_active_material(i)
+	var tint := Color.WHITE
+	var painted := false
+	if mat is BaseMaterial3D:
+		tint = (mat as BaseMaterial3D).albedo_color
+		painted = (mat as BaseMaterial3D).vertex_color_use_as_albedo
+	elif mat is ShaderMaterial:
+		painted = true
+		for param in ["membrane", "gold", "outfit_color", "albedo", "albedo_color", "color", "base_color", "tint", "body"]:
+			var v: Variant = (mat as ShaderMaterial).get_shader_parameter(param)
+			if v is Color:
+				tint = v
+				painted = false
+				break
+	var key := "%d:%d" % [m.mesh.get_instance_id(), i]
+	if not _pale_cache.has(key):
+		var arrays := MeshArrays.of(m.mesh, i)
+		var pos: PackedVector3Array = arrays[Mesh.ARRAY_VERTEX]
+		var index: PackedInt32Array = arrays[Mesh.ARRAY_INDEX] if arrays[Mesh.ARRAY_INDEX] != null else PackedInt32Array()
+		var colors: PackedColorArray = arrays[Mesh.ARRAY_COLOR] if arrays[Mesh.ARRAY_COLOR] != null else PackedColorArray()
+		var area := 0.0
+		var pale := 0.0
+		var count := index.size() if not index.is_empty() else pos.size()
+		for t in range(0, count - 2, 3):
+			var a := index[t] if not index.is_empty() else t
+			var b := index[t + 1] if not index.is_empty() else t + 1
+			var c := index[t + 2] if not index.is_empty() else t + 2
+			var size := (pos[b] - pos[a]).cross(pos[c] - pos[a]).length()
+			area += size
+			if not colors.is_empty():
+				pale += size * _pale_of((colors[a] + colors[b] + colors[c]) / 3.0)
+		if _pale_cache.size() > 512:
+			_pale_cache.clear()
+		_pale_cache[key] = Vector2(area, pale / area if area > 0.0 and not colors.is_empty() else -1.0)
+	var kept: Vector2 = _pale_cache[key]
+	if painted and kept.y >= 0.0:
+		return Vector2(kept.y * _pale_of(tint), kept.x)
+	return Vector2(_pale_of(tint), 0.0 if painted and mat is ShaderMaterial else kept.x)
+
+
+static func _number(mat: ShaderMaterial, param: String, fallback := 0.0) -> float:
+	var v: Variant = mat.get_shader_parameter(param)
+	return float(v) if v != null else fallback
+
+
+static func _wing_sways() -> Dictionary:
+	return {DragonWingArt.SHADER: {"sway_z": Vector4(0.16, 1.5, 2.6, 0.0), "sway_y": Vector4(0.04, 1.1, 0.0, 1.0), "sway_phase": 0.0, "by": "motion"},
+		LegendWingArt.SHADER: {"sway_z": Vector4(0.08, 2.1, 3.0, 0.0), "sway_y": Vector4(0.03, 1.5, 0.0, 0.0), "sway_phase": TAU, "by": "ripple"}}
+
+
+static func _blade_veins(part: Dictionary, look: Dictionary) -> MeshInstance3D:
+	var src: MeshInstance3D = part.mesh
+	var cloth := src.get_active_material(int(part.surfaces[0])) as ShaderMaterial
+	var sway: Dictionary = _wing_sways().get(cloth.shader, {}) if cloth != null else {}
+	var mesh := _wing_vein_mesh(part, not sway.is_empty())
+	if mesh == null:
+		return null
+	var params := look.duplicate()
+	if not sway.is_empty():
+		var by := _number(cloth, String(sway.by), 1.0)
+		if by > 0.0:
+			params["sway_z"] = (sway.sway_z as Vector4) * Vector4(by, 1, 1, 1)
+			params["sway_y"] = (sway.sway_y as Vector4) * Vector4(by, 1, 1, 1)
+			params["sway_phase"] = sway.sway_phase
+	var mat := _shared(WING_VEIN_SHADER, params)
+	mat.render_priority = WING_VEIN_PRIORITY
+	var mi := _fx_mesh(src, WING_VEIN_NODE, mesh, mat)
+	mi.extra_cull_margin = 0.4
+	if src.skin != null and mesh.surface_get_format(0) & Mesh.ARRAY_FORMAT_BONES:
+		mi.skin = src.skin
+		var path := String(src.skeleton)
+		mi.skeleton = NodePath(path if path.begins_with("/") else "../" + path)
+	return mi
+
+const CAPE_SHAPE: Array[String] = ["kind", "top_y", "back_z", "behind", "top_width", "hem_width", "cape_length", "hem_curve", "wrap",
+	"fold_depth", "folds", "phase", "stiff"]
+
+
+static func _cape_veins(part: Dictionary, look: Dictionary) -> MeshInstance3D:
+	var layer: MeshInstance3D = part.mesh
+	var cloth := layer.material_override as ShaderMaterial
+	var cape: Node = layer.get_parent()
+	while cape != null and not cape is CapeArt:
+		cape = cape.get_parent()
+	if cape == null:
+		return null
+	var mat := ShaderMaterial.new()
+	mat.shader = CAPE_VEIN_SHADER
+	mat.render_priority = WING_VEIN_PRIORITY
+	for p in look:
+		mat.set_shader_parameter(p, look[p])
+	for p in CAPE_SHAPE:
+		var v: Variant = cloth.get_shader_parameter(p)
+		if v != null:
+			mat.set_shader_parameter(p, v)
+	(cape as CapeArt).follow(mat)
+	var mi := _fx_mesh(layer, WING_VEIN_NODE, _cape_vein_mesh(_number(cloth, "feather_len") > 0.0), mat)
+	mi.custom_aabb = layer.custom_aabb
+	return mi
+
+
+static func _cape_vein_mesh(feathers: bool) -> ArrayMesh:
+	var key := "cape_veins_%s" % feathers
+	if _vein_meshes.has(key):
+		return _vein_meshes[key]
+	var segs := BODY_SEGS
+	var order: Array[int] = [3, 0, 2, 1, 4]
+	var strips := []
+	for f in CAPE_VEINS:
+		var u := (float(2 + f * 2) + 0.5) / 13.0 if feathers else 0.1 + 0.8 * (float(f) + 0.5) / float(CAPE_VEINS)
+		var root := Vector2(0.5 + (u - 0.5) * 0.8, 0.12 if f % 2 == 0 else 0.22)
+		var knee := Vector2(u, 0.76 if feathers else 0.92)
+		var tip := Vector2(u, 0.955 if feathers else 0.92)
+		var line := PackedVector2Array([root, knee, tip]) if feathers else PackedVector2Array([root, tip])
+		var path := PackedVector3Array()
+		for p in _resample(line, segs + 1):
+			path.append(Vector3(p.x, p.y, 0.0))
+		strips.append({"path": path, "seed": (float(f) * 2.0 + 1.0) / 64.0, "place": absf(u - 0.5) * 2.0, "tier": (float(order[f]) + 0.5) / float(CAPE_VEINS)})
+	var mesh := _vein_strip_mesh(strips, segs, false)
+	_keep_vein_mesh(key, mesh)
+	return mesh
+
+static var _vein_meshes := {}
+const VEIN_MESH_LIMIT := 64
+
+
+static func _keep_vein_mesh(key: String, mesh: ArrayMesh) -> void:
+	if _vein_meshes.size() >= VEIN_MESH_LIMIT:
+		_vein_meshes.erase(_vein_meshes.keys()[0])
+	_vein_meshes[key] = mesh
+
+
+static func _spread(f: int, n: int) -> int:
+	for step: int in [7, 3, 5, 2]:
+		var a: int = step
+		var b := n
+		while b != 0:
+			var r: int = a % b
+			a = b
+			b = r
+		if a == 1 and step < n:
+			return (f * step) % n
+	return f
+
+
+static func _resample(line: PackedVector2Array, count: int) -> PackedVector2Array:
+	var total := 0.0
+	for i in line.size() - 1:
+		total += line[i].distance_to(line[i + 1])
+	var out := PackedVector2Array()
+	var seg := 0
+	var before := 0.0
+	for k in count:
+		var want := total * float(k) / float(count - 1)
+		while seg < line.size() - 2 and before + line[seg].distance_to(line[seg + 1]) < want:
+			before += line[seg].distance_to(line[seg + 1])
+			seg += 1
+		var length := line[seg].distance_to(line[seg + 1])
+		out.append(line[seg].lerp(line[seg + 1], clampf((want - before) / length, 0.0, 1.0) if length > 0.0 else 0.0))
+	return out
+
+
+static func _vein_strip_mesh(strips: Array, segs: int, skinned: bool) -> ArrayMesh:
+	var verts := PackedVector3Array()
+	var normals := PackedVector3Array()
+	var uvs := PackedVector2Array()
+	var uv2s := PackedVector2Array()
+	var colors := PackedColorArray()
+	var bones := PackedInt32Array()
+	var weights := PackedFloat32Array()
+	var faces := PackedFloat32Array()
+	var index := PackedInt32Array()
+	for st in strips:
+		var path: PackedVector3Array = st.path
+		var last := path.size() - 1
+		var length := 0.0
+		for k in last:
+			length += path[k].distance_to(path[k + 1])
+		var along: PackedFloat32Array = st.get("t", PackedFloat32Array())
+		var out: PackedFloat32Array = st.get("out", PackedFloat32Array())
+		var first := verts.size()
+		for k in last + 1:
+			var dir := (path[mini(k + 1, last)] - path[maxi(k - 1, 0)]).normalized()
+			for side in 2:
+				verts.append(path[k])
+				normals.append(dir)
+				uvs.append(Vector2(side, along[k] if not along.is_empty() else float(k) / float(last)))
+				uv2s.append(Vector2(length / float(last) * float(segs), out[k] if not out.is_empty() else 0.0))
+				colors.append(Color(st.seed, st.place, st.get("phase", 0.0), st.tier))
+				if st.has("face"):
+					faces.append_array([st.face.x, st.face.y, st.face.z, 1.0])
+				if skinned:
+					bones.append_array((st.bones as PackedInt32Array).slice(k * 4, k * 4 + 4))
+					weights.append_array((st.weights as PackedFloat32Array).slice(k * 4, k * 4 + 4))
+		for k in last:
+			var a := first + k * 2
+			index.append_array([a, a + 1, a + 2, a + 1, a + 3, a + 2])
+	var arrays := []
+	arrays.resize(Mesh.ARRAY_MAX)
+	arrays[Mesh.ARRAY_VERTEX] = verts
+	arrays[Mesh.ARRAY_NORMAL] = normals
+	arrays[Mesh.ARRAY_TEX_UV] = uvs
+	arrays[Mesh.ARRAY_TEX_UV2] = uv2s
+	arrays[Mesh.ARRAY_COLOR] = colors
+	if not faces.is_empty():
+		arrays[Mesh.ARRAY_TANGENT] = faces
+	if skinned:
+		arrays[Mesh.ARRAY_BONES] = bones
+		arrays[Mesh.ARRAY_WEIGHTS] = weights
+	arrays[Mesh.ARRAY_INDEX] = index
+	var mesh := ArrayMesh.new()
+	mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays)
+	return mesh
+
+const WING_MAP := 56
+
+const WING_AIR := 8.0
+
+const WING_LEAP := 0.05
+
+const WING_LINE := 92
+
+const WING_CLIFF := 2.5
+
+
+static func _wing_vein_mesh(part: Dictionary, swayed: bool) -> ArrayMesh:
+	var src: Mesh = part.mesh.mesh
+	var box: AABB = part.box
+	var frame: Transform3D = part.frame
+	var count := 0
+	for i in part.surfaces:
+		count += src.surface_get_array_len(i)
+	var q := func(v: Vector3) -> String: return "%d,%d,%d" % [roundi(v.x * 200.0), roundi(v.y * 200.0), roundi(v.z * 200.0)]
+	var key := "%s|%d|%d|%s|%s|%s|%s|%s|%d" % [src.resource_path, src.get_surface_count(), count, q.call(box.position), q.call(box.size),
+		q.call(frame.basis.x), q.call(frame.basis.y), q.call(frame.origin), int(part.veins)]
+	if _vein_meshes.has(key):
+		return _vein_meshes[key]
+	var map := _wing_map(part, swayed)
+	var segs := BODY_SEGS
+	var lift := box.size.y * 0.006
+	var back := frame.affine_inverse()
+	var skinned: bool = map.skinned
+	var owned: PackedByteArray = map.wing
+	var strips := []
+	var veins := 0
+	for wing in map.wings:
+		var twin: PackedInt32Array = wing.twin
+		for vein in _wing_lines(map, wing, part):
+			var line: PackedVector2Array = vein.line
+			var last := line.size() - 1
+			var step := line[0].distance_to(line[last]) / float(last)
+			for i in last:
+				step = maxf(step, line[i].distance_to(line[i + 1]))
+			var hole := int(float(map.cell) * 1.2 / step)
+			var on := PackedByteArray()
+			for p in line:
+				on.append(1 if _wing_on(map, p) else 0)
+			var own: PackedFloat32Array = vein.get("deep", PackedFloat32Array())
+			var runs := PackedInt32Array()
+			var from := -1
+			var air := 0
+			if not own.is_empty():
+				runs = PackedInt32Array([0, last])
+			for i in (last + 2 if own.is_empty() else 0):
+				if i <= last and on[i] == 1:
+					if from < 0:
+						from = i
+					air = 0
+					continue
+				air += 1
+				if from >= 0 and (i > last or air > hole):
+					var to := i - air
+					if float(to - from) * step >= float(map.cell) * 2.0:
+						runs.append(from)
+						runs.append(to)
+					from = -1
+			veins += 1
+			for face: float in [1.0, -1.0]:
+				var tag := (float(veins * 2 + (1 if face > 0.0 else 0)) * 2.0 + 1.0) / 256.0
+				var level: PackedFloat32Array = map.front if face > 0.0 else map.back
+				var pieces := PackedInt32Array()
+				if not own.is_empty():
+					pieces = runs
+				for r in (runs.size() / 2 if own.is_empty() else 0):
+					var start := runs[r * 2]
+					var before := NAN
+					for i in range(start, runs[r * 2 + 1] + 2):
+						var c := _wing_cell(map, line[mini(i, last)])
+						var here := level[c] if owned[c] != 0 else before
+						if i > runs[r * 2 + 1] or absf(here - before) > float(map.cell) * WING_CLIFF:
+							if float(i - 1 - start) * step >= float(map.cell) * 2.0:
+								pieces.append(start)
+								pieces.append(i - 1)
+							start = i
+						before = here
+				for r in pieces.size() / 2:
+					var first := pieces[r * 2]
+					var points := clampi(roundi(float(segs * (pieces[r * 2 + 1] - first)) / float(last)) + 1, 3, segs + 1)
+					var spots := PackedVector2Array()
+					var along := PackedFloat32Array()
+					var depth := PackedFloat32Array()
+					var under := PackedInt32Array()
+					for k in points:
+						var f := float(first) + float(pieces[r * 2 + 1] - first) * float(k) / float(points - 1)
+						var spot := line[int(f)].lerp(line[mini(int(f) + 1, last)], f - floor(f))
+						var cell := _wing_cell_near(map, spot)
+						spots.append(spot)
+						along.append(f / float(last))
+						under.append(cell)
+						if not own.is_empty():
+							depth.append(lerpf(own[int(f)], own[mini(int(f) + 1, last)], f - floor(f)))
+						else:
+							depth.append(_wing_depth(map, cell, spot, face) if cell >= 0 else NAN)
+					var known := under.find(under[0]) if under[0] >= 0 else -1
+					for k in points:
+						if under[k] >= 0 and known < 0:
+							known = k
+					if known < 0:
+						continue
+					for k in points:
+						if under[k] < 0:
+							var near := k - 1 if k > 0 else known
+							under[k] = under[near]
+							if own.is_empty():
+								depth[k] = depth[near]
+					for pass_no in 2:
+						var prev := depth.duplicate()
+						for k in range(1, points - 1):
+							depth[k] = (prev[k - 1] + prev[k] * 2.0 + prev[k + 1]) * 0.25
+					var path := PackedVector3Array()
+					var across := PackedVector3Array()
+					var strip := {"seed": tag, "place": vein.place, "tier": vein.tier, "t": along,
+						"face": (frame.basis.transposed() * Vector3(0, 0, face)).normalized()}
+					var bones := PackedInt32Array()
+					var weights := PackedFloat32Array()
+					var out := PackedFloat32Array()
+					for k in points:
+						path.append(back * Vector3(spots[k].x, spots[k].y, depth[k] + lift * face))
+						across.append(back * Vector3(2.0 * float(wing.mid) - spots[k].x, spots[k].y, depth[k] + lift * face))
+						var held := _wing_hold(map, under[k], spots[k], face)
+						if skinned:
+							bones.append_array(held.bones)
+							weights.append_array(held.weights)
+						if swayed:
+							out.append(held.out)
+							strip["phase"] = held.phase
+					strip["path"] = path
+					if skinned:
+						strip["bones"] = bones
+						strip["weights"] = weights
+					if swayed:
+						strip["out"] = out
+					strips.append(strip)
+					if not twin.is_empty():
+						var other := strip.duplicate()
+						var pulled := PackedInt32Array()
+						for b in bones:
+							pulled.append(twin[b] if b < twin.size() else b)
+						other["path"] = across
+						other["bones"] = pulled
+						other["seed"] = tag + 1.0 / 256.0
+						strips.append(other)
+	if strips.is_empty():
+		return null
+	var mesh := _vein_strip_mesh(strips, segs, skinned)
+	if not skinned:
+		var bounds := AABB(strips[0].path[0], Vector3.ZERO)
+		for st in strips:
+			for p in st.path:
+				bounds = bounds.expand(p)
+		mesh.custom_aabb = bounds.grow(0.2 if swayed else 0.02)
+	_keep_vein_mesh(key, mesh)
+	return mesh
+
+
+static func _wing_map(part: Dictionary, swayed: bool) -> Dictionary:
+	var src: MeshInstance3D = part.mesh
+	var mesh := src.mesh
+	var frame: Transform3D = part.frame
+	var box: AABB = part.box
+	var one := float(part.side) != 0.0
+	var mid := 0.0 if one else box.get_center().x
+	var cell := maxf(maxf(box.end.x if one else box.size.x * 0.5, box.size.y) / float(WING_MAP), 0.0001)
+	var inv := 1.0 / cell
+	var ox := box.position.x - cell
+	var oy := box.position.y - cell
+	var wide := int(box.size.x * inv) + 4
+	var high := int(box.size.y * inv) + 4
+	var wing := PackedByteArray()
+	wing.resize(wide * high)
+	var front := PackedFloat32Array()
+	front.resize(wide * high)
+	var back := PackedFloat32Array()
+	back.resize(wide * high)
+	var front_by := PackedInt32Array()
+	front_by.resize(wide * high)
+	var back_by := PackedInt32Array()
+	back_by.resize(wide * high)
+	var cells := [PackedInt32Array(), PackedInt32Array()]
+	var skeleton := src.get_node_or_null(src.skeleton) as Skeleton3D if src.skin != null and not one else null
+	var of_bone := PackedByteArray()
+	var twin := PackedInt32Array()
+	if skeleton != null:
+		var names := PackedStringArray()
+		for b in src.skin.get_bind_count():
+			var bone_name := String(src.skin.get_bind_name(b))
+			if bone_name == "" and src.skin.get_bind_bone(b) >= 0:
+				bone_name = skeleton.get_bone_name(src.skin.get_bind_bone(b))
+			names.append(bone_name)
+			of_bone.append(1 if bone_name.begins_with("Wing_L") else (2 if bone_name.begins_with("Wing_R") else 0))
+		for b in names.size():
+			var other := names.find(names[b].replace("Wing_L", "Wing_?").replace("Wing_R", "Wing_L").replace("Wing_?", "Wing_R"))
+			twin.append(other if other >= 0 else b)
+		if not of_bone.has(1) or not of_bone.has(2):
+			of_bone.clear()
+	var surfaces := []
+	var first := 0
+	var first_tri := 0
+	for s in part.surfaces:
+		var arr := mesh.surface_get_arrays(s)
+		var pos: PackedVector3Array = frame * (arr[Mesh.ARRAY_VERTEX] as PackedVector3Array)
+		var n := pos.size()
+		var bones: PackedInt32Array = arr[Mesh.ARRAY_BONES] if arr[Mesh.ARRAY_BONES] != null else PackedInt32Array()
+		var weights: PackedFloat32Array = arr[Mesh.ARRAY_WEIGHTS] if arr[Mesh.ARRAY_WEIGHTS] != null else PackedFloat32Array()
+		var per := bones.size() / n if n > 0 and skeleton != null else 0
+		var index: PackedInt32Array = arr[Mesh.ARRAY_INDEX] if arr[Mesh.ARRAY_INDEX] != null else PackedInt32Array()
+		var by_bone := per >= 4 and not of_bone.is_empty()
+		var at_cell := PackedInt32Array()
+		at_cell.resize(n)
+		for i in n:
+			var p := pos[i]
+			var code := 1
+			if by_bone:
+				var o := i * per
+				var top := bones[o]
+				var most := weights[o]
+				if most < 0.5:
+					if weights[o + 1] > most:
+						most = weights[o + 1]
+						top = bones[o + 1]
+					if weights[o + 2] > most:
+						most = weights[o + 2]
+						top = bones[o + 2]
+					if weights[o + 3] > most:
+						top = bones[o + 3]
+				code = of_bone[top] if top < of_bone.size() else 0
+				if code == 0:
+					at_cell[i] = -1
+					continue
+			elif not one and p.x < mid:
+				code = 2
+			var c := int((p.y - oy) * inv) * wide + int((p.x - ox) * inv)
+			at_cell[i] = c
+			if wing[c] == 0:
+				wing[c] = code
+				front[c] = p.z
+				back[c] = p.z
+				front_by[c] = first + i + 1
+				back_by[c] = first + i + 1
+				cells[code - 1].append(c)
+			elif p.z > front[c]:
+				front[c] = p.z
+				front_by[c] = first + i + 1
+			elif p.z < back[c]:
+				back[c] = p.z
+				back_by[c] = first + i + 1
+		var tris := (index.size() if not index.is_empty() else n) / 3
+		surfaces.append({"pos": pos, "index": index, "bones": bones, "weights": weights, "per": per, "at_cell": at_cell, "tris": tris,
+			"uv2": arr[Mesh.ARRAY_TEX_UV2] if swayed and arr[Mesh.ARRAY_TEX_UV2] != null else PackedVector2Array(), "first": first, "first_tri": first_tri})
+		first += n
+		first_tri += tris
+	var twinned := false
+	var ones: PackedInt32Array = cells[0]
+	var twos: PackedInt32Array = cells[1]
+	if not one and not of_bone.is_empty() and ones.size() >= 12 and absi(ones.size() - twos.size()) * 20 <= ones.size():
+		var met := 0
+		for c in twos:
+			var mirrored := (c / wide) * wide + int((2.0 * mid - (ox + (float(c % wide) + 0.5) * cell) - ox) * inv)
+			if wing[mirrored] == 1 or wing[mirrored - 1] == 1 or wing[mirrored + 1] == 1:
+				met += 1
+		twinned = met * 100 >= twos.size() * 96
+	for s in surfaces:
+		var pos: PackedVector3Array = s.pos
+		var index: PackedInt32Array = s.index
+		var at_cell: PackedInt32Array = s.at_cell
+		var listed := not index.is_empty()
+		var base: int = s.first_tri
+		for t in int(s.tris):
+			var ia := index[t * 3] if listed else t * 3
+			var ib := index[t * 3 + 1] if listed else t * 3 + 1
+			var ic := index[t * 3 + 2] if listed else t * 3 + 2
+			var ca := at_cell[ia]
+			var cb := at_cell[ib]
+			var cc := at_cell[ic]
+			if ca == cb and cb == cc:
+				continue
+			if ca < 0 or cb < 0 or cc < 0:
+				continue
+			var code := wing[ca]
+			if twinned and code == 2:
+				continue
+			var x0 := mini(ca % wide, mini(cb % wide, cc % wide))
+			var x1 := maxi(ca % wide, maxi(cb % wide, cc % wide))
+			var y0 := mini(ca / wide, mini(cb / wide, cc / wide))
+			var y1 := maxi(ca / wide, maxi(cb / wide, cc / wide))
+			if x1 - x0 < 2 and y1 - y0 < 2:
+				continue
+			var pa := pos[ia]
+			var pb := pos[ib]
+			var pc := pos[ic]
+			var by := -(base + t + 1)
+			if x1 - x0 < 3 and y1 - y0 < 3:
+				var middle := (pa + pb + pc) / 3.0
+				_wing_mark(wing, front, back, front_by, back_by, cells, int((middle.y - oy) * inv) * wide + int((middle.x - ox) * inv), middle.z, by, code)
+				continue
+			if x1 - x0 < 3 or y1 - y0 < 3:
+				for e3 in 3:
+					var from := pa if e3 == 0 else (pb if e3 == 1 else pc)
+					var to := pb if e3 == 0 else (pc if e3 == 1 else pa)
+					var steps := int(maxf(absf(to.x - from.x), absf(to.y - from.y)) * inv) + 1
+					for e in range(1, steps):
+						var p := from.lerp(to, float(e) / float(steps))
+						var c := int((p.y - oy) * inv) * wide + int((p.x - ox) * inv)
+						if wing[c] == 0:
+							wing[c] = code
+							front[c] = p.z
+							back[c] = p.z
+							front_by[c] = by
+							back_by[c] = by
+							cells[code - 1].append(c)
+						elif p.z > front[c]:
+							front[c] = p.z
+							front_by[c] = by
+						elif p.z < back[c]:
+							back[c] = p.z
+							back_by[c] = by
+			var det := (pb.y - pc.y) * (pa.x - pc.x) + (pc.x - pb.x) * (pa.y - pc.y)
+			if absf(det) < 1.0e-12:
+				continue
+			var ka := (pb.y - pc.y) / det
+			var kb := (pc.y - pa.y) / det
+			var kc := -ka - kb
+			var ma := (pc.x - pb.x) / det
+			var mb := (pa.x - pc.x) / det
+			var slope := ka * pa.z + kb * pb.z + kc * pc.z
+			var left := minf(pa.x, minf(pb.x, pc.x))
+			var right := maxf(pa.x, maxf(pb.x, pc.x))
+			for cy in range(y0, y1 + 1):
+				var py := oy + (float(cy) + 0.5) * cell - pc.y
+				var ra := ma * py - ka * pc.x
+				var rb := mb * py - kb * pc.x
+				var rc := 1.0 - ra - rb
+				var lo := left
+				var hi := right
+				if ka > 1.0e-9:
+					lo = maxf(lo, -ra / ka)
+				elif ka < -1.0e-9:
+					hi = minf(hi, -ra / ka)
+				elif ra < 0.0:
+					continue
+				if kb > 1.0e-9:
+					lo = maxf(lo, -rb / kb)
+				elif kb < -1.0e-9:
+					hi = minf(hi, -rb / kb)
+				elif rb < 0.0:
+					continue
+				if kc > 1.0e-9:
+					lo = maxf(lo, -rc / kc)
+				elif kc < -1.0e-9:
+					hi = minf(hi, -rc / kc)
+				elif rc < 0.0:
+					continue
+				if lo > hi:
+					continue
+				var level := ra * pa.z + rb * pb.z + rc * pc.z
+				var c := cy * wide + int((lo - ox) * inv)
+				var last := cy * wide + int((hi - ox) * inv)
+				var px := ox + (float(c - cy * wide) + 0.5) * cell
+				while c <= last:
+					var z := level + slope * clampf(px, lo, hi)
+					if wing[c] == 0:
+						wing[c] = code
+						front[c] = z
+						back[c] = z
+						front_by[c] = by
+						back_by[c] = by
+						cells[code - 1].append(c)
+					elif z > front[c]:
+						front[c] = z
+						front_by[c] = by
+					elif z < back[c]:
+						back[c] = z
+						back_by[c] = by
+					c += 1
+					px += cell
+	var wings := []
+	for code in [1, 2]:
+		var own: PackedInt32Array = cells[code - 1]
+		if own.size() < 12 or (twinned and code == 2):
+			continue
+		var sum := 0.0
+		for c in own:
+			sum += float(c % wide)
+		wings.append({"code": code, "side": 1.0 if ox + (sum / float(own.size()) + 0.5) * cell >= mid else -1.0, "mid": mid, "twin": twin if twinned else PackedInt32Array()})
+	return {"cell": cell, "at": Vector2(ox, oy), "wide": wide, "high": high, "wing": wing, "front": front, "back": back, "front_by": front_by,
+		"back_by": back_by, "cells": cells, "wings": wings, "surfaces": surfaces, "skinned": skeleton != null, "box": box, "one": one}
+
+
+static func _wing_mark(wing: PackedByteArray, front: PackedFloat32Array, back: PackedFloat32Array, front_by: PackedInt32Array,
+		back_by: PackedInt32Array, cells: Array, c: int, z: float, by: int, code: int) -> void:
+	if wing[c] == 0:
+		wing[c] = code
+		front[c] = z
+		back[c] = z
+		front_by[c] = by
+		back_by[c] = by
+		cells[code - 1].append(c)
+	elif z > front[c]:
+		front[c] = z
+		front_by[c] = by
+	elif z < back[c]:
+		back[c] = z
+		back_by[c] = by
+
+
+static func _wing_spot(map: Dictionary, c: int) -> Vector2:
+	return (map.at as Vector2) + Vector2(float(c % int(map.wide)) + 0.5, float(c / int(map.wide)) + 0.5) * float(map.cell)
+
+
+static func _wing_cell(map: Dictionary, p: Vector2) -> int:
+	var at: Vector2 = map.at
+	var inv := 1.0 / float(map.cell)
+	return int((p.y - at.y) * inv) * int(map.wide) + int((p.x - at.x) * inv)
+
+
+static func _wing_cell_near(map: Dictionary, p: Vector2) -> int:
+	var wing: PackedByteArray = map.wing
+	var wide: int = map.wide
+	var c := _wing_cell(map, p)
+	if wing[c] != 0:
+		return c
+	var best := -1
+	var best_d := INF
+	for dy in range(-2, 3):
+		for dx in range(-2, 3):
+			var n := c + dy * wide + dx
+			if n >= 0 and n < wing.size() and wing[n] != 0:
+				var d := _wing_spot(map, n).distance_squared_to(p)
+				if d < best_d:
+					best_d = d
+					best = n
+	return best
+
+
+static func _wing_holder(map: Dictionary, c: int, face: float) -> Array:
+	var by: int = (map.front_by as PackedInt32Array)[c] if face > 0.0 else (map.back_by as PackedInt32Array)[c]
+	for s in map.surfaces:
+		if by > 0:
+			var v: int = by - 1 - int(s.first)
+			if v < (s.pos as PackedVector3Array).size():
+				return [s, v, v, v]
+		else:
+			var t: int = -by - 1 - int(s.first_tri)
+			var index: PackedInt32Array = s.index
+			var tris := (index.size() if not index.is_empty() else (s.pos as PackedVector3Array).size()) / 3
+			if t < tris:
+				if index.is_empty():
+					return [s, t * 3, t * 3 + 1, t * 3 + 2]
+				return [s, index[t * 3], index[t * 3 + 1], index[t * 3 + 2]]
+	return []
+
+
+static func _wing_shares(held: Array, p: Vector2) -> Vector3:
+	if held[1] == held[2]:
+		return Vector3(1, 0, 0)
+	var pos: PackedVector3Array = held[0].pos
+	var pa := pos[held[1]]
+	var pb := pos[held[2]]
+	var pc := pos[held[3]]
+	var det := (pb.y - pc.y) * (pa.x - pc.x) + (pc.x - pb.x) * (pa.y - pc.y)
+	if absf(det) < 1.0e-12:
+		return Vector3(1, 0, 0)
+	var la := clampf(((pb.y - pc.y) * (p.x - pc.x) + (pc.x - pb.x) * (p.y - pc.y)) / det, 0.0, 1.0)
+	var lb := clampf(((pc.y - pa.y) * (p.x - pc.x) + (pa.x - pc.x) * (p.y - pc.y)) / det, 0.0, 1.0 - la)
+	return Vector3(la, lb, 1.0 - la - lb)
+
+
+static func _wing_on(map: Dictionary, p: Vector2) -> bool:
+	var c := _wing_cell(map, p)
+	if (map.wing as PackedByteArray)[c] == 0:
+		return false
+	var slack := float(map.cell) * 0.25
+	for face: float in [1.0, -1.0]:
+		var held := _wing_holder(map, c, face)
+		if held.is_empty():
+			return true
+		var pos: PackedVector3Array = held[0].pos
+		if held[1] == held[2]:
+			if Vector2(pos[held[1]].x, pos[held[1]].y).distance_to(p) <= slack * 3.0:
+				return true
+			continue
+		var pa := Vector2(pos[held[1]].x, pos[held[1]].y)
+		var pb := Vector2(pos[held[2]].x, pos[held[2]].y)
+		var pc := Vector2(pos[held[3]].x, pos[held[3]].y)
+		var turn := signf((pb - pa).cross(pc - pa))
+		if minf(turn * (pb - pa).normalized().cross(p - pa), minf(turn * (pc - pb).normalized().cross(p - pb), turn * (pa - pc).normalized().cross(p - pc))) >= -slack:
+			return true
+	return false
+
+
+static func _wing_depth(map: Dictionary, c: int, p: Vector2, face: float) -> float:
+	var held := _wing_holder(map, c, face)
+	if held.is_empty() or held[1] == held[2]:
+		return (map.front as PackedFloat32Array)[c] if face > 0.0 else (map.back as PackedFloat32Array)[c]
+	var pos: PackedVector3Array = held[0].pos
+	var share := _wing_shares(held, p)
+	return share.x * pos[held[1]].z + share.y * pos[held[2]].z + share.z * pos[held[3]].z
+
+
+static func _wing_hold(map: Dictionary, c: int, p: Vector2, face: float) -> Dictionary:
+	var got := {"bones": PackedInt32Array([0, 0, 0, 0]), "weights": PackedFloat32Array([1, 0, 0, 0]), "out": 0.0, "phase": 0.0}
+	var held := _wing_holder(map, c, face)
+	if held.is_empty():
+		return got
+	var s: Dictionary = held[0]
+	var share := _wing_shares(held, p)
+	var uv2: PackedVector2Array = s.uv2
+	if not uv2.is_empty():
+		got.out = share.x * uv2[held[1]].y + share.y * uv2[held[2]].y + share.z * uv2[held[3]].y
+		got.phase = fposmod(uv2[held[1]].x, 1.0)
+	var per: int = s.per
+	if per >= 4:
+		var pull := {}
+		for corner in 3:
+			var part: float = share[corner]
+			if part <= 0.0:
+				continue
+			var o: int = int(held[corner + 1]) * per
+			for j in 4:
+				var w: float = (s.weights as PackedFloat32Array)[o + j] * part
+				if w > 0.0:
+					var bone: int = (s.bones as PackedInt32Array)[o + j]
+					pull[bone] = float(pull.get(bone, 0.0)) + w
+		var order := pull.keys()
+		order.sort_custom(func(a: int, b: int) -> bool: return pull[a] > pull[b])
+		var total := 0.0
+		for j in mini(4, order.size()):
+			total += pull[order[j]]
+		if total > 0.0:
+			for j in 4:
+				got.bones[j] = order[j] if j < order.size() else 0
+				got.weights[j] = pull[order[j]] / total if j < order.size() else 0.0
+	return got
+
+
+static func _wing_lines(map: Dictionary, wing: Dictionary, part: Dictionary) -> Array:
+	var node := part.mesh as Node
+	var ways: Variant = node.get_meta(WING_WAYS) if node.has_meta(WING_WAYS) else null
+	if not ways is Array or (ways as Array).is_empty():
+		return _wing_fan(map, wing, int(part.veins))
+	var on := node.has_meta(WING_WAYS_ON) and bool(node.get_meta(WING_WAYS_ON))
+	var lines := []
+	for way: PackedVector3Array in ways:
+		var flat := PackedVector2Array()
+		var gone := PackedFloat32Array()
+		var deep := PackedFloat32Array()
+		for i in way.size():
+			var q: Vector3 = (part.frame as Transform3D) * way[i]
+			gone.append(gone[-1] + Vector2(q.x, q.y).distance_to(flat[-1]) if i > 0 else 0.0)
+			flat.append(Vector2(q.x, q.y))
+			deep.append(q.z)
+		var line := {"line": _resample(flat, WING_LINE)}
+		if on:
+			var depths := PackedFloat32Array()
+			var seg := 0
+			for k in WING_LINE:
+				var want := gone[-1] * float(k) / float(WING_LINE - 1)
+				while seg < gone.size() - 2 and gone[seg + 1] < want:
+					seg += 1
+				depths.append(lerpf(deep[seg], deep[seg + 1], clampf(inverse_lerp(gone[seg], gone[seg + 1], want), 0.0, 1.0) if gone[seg + 1] > gone[seg] else 0.0))
+			line["deep"] = depths
+		lines.append(line)
+	for f in lines.size():
+		lines[f]["place"] = (float(f) + 0.5) / float(lines.size())
+		lines[f]["tier"] = (float(_spread(f, lines.size())) + 0.5) / float(lines.size())
+	return lines
+
+
+static func _wing_fan(map: Dictionary, wing: Dictionary, count: int) -> Array:
+	var side: float = wing.side
+	var mid: float = wing.mid
+	var code: int = wing.code
+	var box: AABB = map.box
+	var wide: int = map.wide
+	var owned: PackedByteArray = map.wing
+	var span := box.end.x * 2.0 if map.one else box.size.x
+	var own: PackedInt32Array = (map.cells as Array)[code - 1]
+	var group := PackedInt32Array()
+	group.resize(owned.size())
+	var body := 0
+	var most := 0
+	var around: Array[int] = [-wide - 1, -wide, -wide + 1, -1, 1, wide - 1, wide, wide + 1]
+	for start in own:
+		if group[start] != 0:
+			continue
+		var todo := PackedInt32Array([start])
+		group[start] = start + 1
+		var size := 0
+		while not todo.is_empty():
+			var c := todo[todo.size() - 1]
+			todo.remove_at(todo.size() - 1)
+			size += 1
+			for step in around:
+				var n := c + step
+				if n >= 0 and n < owned.size() and owned[n] == code and group[n] == 0:
+					group[n] = start + 1
+					todo.append(n)
+		if size > most:
+			most = size
+			body = start + 1
+	var guess := Vector2(mid + side * span * 0.08, box.position.y + box.size.y * 0.42)
+	var root := guess
+	var root_d := INF
+	var rim := PackedVector2Array()
+	for c in own:
+		var p := _wing_spot(map, c)
+		if (p.x - mid) * side <= span * 0.04:
+			continue
+		var d := p.distance_squared_to(guess)
+		if d < root_d and group[c] == body:
+			root_d = d
+			root = p
+		if owned[c - 1] == 0 or owned[c + 1] == 0 or owned[c - wide] == 0 or owned[c + wide] == 0:
+			rim.append(p)
+	if rim.is_empty():
+		return []
+	var tips := []
+	var longest := 0.0
+	for f in count:
+		var place := (float(f) + 0.5) / float(count)
+		var ang := deg_to_rad(lerpf(-40.0, 85.0, place))
+		var dir := Vector2(side * cos(ang), sin(ang))
+		var tip := root
+		var score := -INF
+		for p in rim:
+			var rel := p - root
+			var along := rel.dot(dir)
+			var sc := along - 0.8 * absf(rel.cross(dir))
+			if sc > score:
+				score = sc
+				tip = p
+		tips.append([tip, place])
+		longest = maxf(longest, tip.distance_to(root))
+	var lines := []
+	var cell: float = map.cell
+	for entry in tips:
+		var tip: Vector2 = entry[0]
+		var taken := tip.distance_to(root) < longest * 0.25
+		for line in lines:
+			if (line.tip as Vector2).distance_to(tip) < cell * 2.5:
+				taken = true
+		if taken:
+			continue
+		var way := _wing_route(map, root, tip, WING_SET_OUT[lines.size() % WING_SET_OUT.size()])
+		if not way.is_empty():
+			lines.append({"tip": tip, "line": way, "place": entry[1]})
+	for f in lines.size():
+		lines[f]["tier"] = (float(_spread(f, lines.size())) + 0.5) / float(lines.size())
+	return lines
+
+
+static func _wing_air(map: Dictionary, a: Vector2, b: Vector2) -> float:
+	var wing: PackedByteArray = map.wing
+	var steps := maxi(1, int(ceil(a.distance_to(b) / float(map.cell) * 2.0)))
+	var run := 0
+	var worst := 0
+	for i in steps + 1:
+		if wing[_wing_cell(map, a.lerp(b, float(i) / float(steps)))] == 0:
+			run += 1
+			worst = maxi(worst, run)
+		else:
+			run = 0
+	return float(worst) * 0.5
+
+
+static func _wing_route(map: Dictionary, root: Vector2, tip: Vector2, set_out: float) -> PackedVector2Array:
+	var way := PackedVector2Array([root, tip])
+	var cell: float = map.cell
+	var wide: int = map.wide
+	var leap := maxf(1.0, WING_LEAP * maxf(float(map.box.size.y), float(map.box.size.x) * (1.0 if map.one else 0.5)) / cell)
+	if _wing_air(map, root, tip) > leap:
+		var star: AStarGrid2D = map.get("star")
+		if star == null:
+			star = AStarGrid2D.new()
+			star.region = Rect2i(0, 0, wide, int(map.high))
+			star.diagonal_mode = AStarGrid2D.DIAGONAL_MODE_ALWAYS
+			star.default_compute_heuristic = AStarGrid2D.HEURISTIC_EUCLIDEAN
+			star.default_estimate_heuristic = AStarGrid2D.HEURISTIC_EUCLIDEAN
+			star.update()
+			star.fill_weight_scale_region(star.region, WING_AIR)
+			for own in map.cells:
+				for c in own:
+					star.set_point_weight_scale(Vector2i(c % wide, c / wide), 1.0)
+			map["star"] = star
+		var from := _wing_cell(map, root)
+		var to := _wing_cell(map, tip)
+		var steps := star.get_id_path(Vector2i(from % wide, from / wide), Vector2i(to % wide, to / wide))
+		if steps.size() < 2:
+			return PackedVector2Array()
+		var found := PackedVector2Array([root])
+		for i in range(1, steps.size() - 1):
+			found.append(_wing_spot(map, steps[i].y * wide + steps[i].x))
+		found.append(tip)
+		way = PackedVector2Array([root])
+		var a := 0
+		while a < found.size() - 1:
+			var lo := a + 1
+			var hi := found.size() - 1
+			while lo < hi:
+				var half := (lo + hi + 1) / 2
+				if _wing_air(map, found[a], found[half]) <= 1.0:
+					lo = half
+				else:
+					hi = half - 1
+			way.append(found[lo])
+			a = lo
+		var wing: PackedByteArray = map.wing
+		var run := 0
+		var cut := PackedVector2Array([root])
+		var whole := true
+		for i in way.size() - 1:
+			var steps_here := maxi(1, int(ceil(way[i].distance_to(way[i + 1]) / cell * 2.0)))
+			var last := way[i]
+			for e in range(1, steps_here + 1):
+				var p := way[i].lerp(way[i + 1], float(e) / float(steps_here))
+				if wing[_wing_cell(map, p)] == 0:
+					run += 1
+					if float(run) * 0.5 > leap:
+						whole = false
+						break
+				else:
+					run = 0
+					last = p
+			cut.append(last if not whole else way[i + 1])
+			if not whole:
+				break
+		way = cut
+	var length := 0.0
+	for i in way.size() - 1:
+		length += way[i].distance_to(way[i + 1])
+	if length < root.distance_to(tip) * 0.4 or length < cell * 4.0:
+		return PackedVector2Array()
+	return _stretch(way, set_out, 0.97)
+
+
+static func _stretch(way: PackedVector2Array, from: float, to: float) -> PackedVector2Array:
+	var fine := _resample(way, 201)
+	return _resample(fine.slice(int(from * 200.0), int(to * 200.0) + 1), WING_LINE)
 
 
 ## The scale of [param node] inside its HeroVisual (local transforms multiplied up to it,
@@ -889,10 +2017,15 @@ static func _wing_aura_mesh(style: int) -> ArrayMesh:
 		_part_card(a, Vector3(0, 0.45, 0), Vector2(5.4, 4.6), 0)
 		for k in 16:
 			_part_card(a, Vector3.ZERO, Vector2(0.14, 0.32), 1, (float(k) + 0.5) / 16.0, float(k) / 15.0)
-	else:
+	elif style == 2:
 		_part_card(a, Vector3(0, 0.85, 0), Vector2(5.6, 4.0), 0)
 		for k in 16:
 			_part_card(a, Vector3.ZERO, Vector2(0.13, 0.13), 1, (float(k) + 0.5) / 16.0, float(k) / 15.0)
-	var mesh := _parts_mesh(a, AABB(Vector3(-2.8, -1.9, -1.0), Vector3(5.6, 5.2, 2.0)))
+	else:
+		_part_card(a, Vector3(0, 0.9, 0), Vector2(6.0, 4.4), 0)
+		var mote := {3: Vector2(0.22, 0.22), 4: Vector2(0.2, 0.2), 5: Vector2(0.1, 0.1)}
+		for k in 16:
+			_part_card(a, Vector3.ZERO, mote.get(style, Vector2(0.15, 0.15)), 1, (float(k) + 0.5) / 16.0, float(k) / 15.0)
+	var mesh := _parts_mesh(a, AABB(Vector3(-3.4, -2.6, -1.0), Vector3(6.8, 6.0, 2.0)))
 	_meshes[key] = mesh
 	return mesh

@@ -133,6 +133,14 @@ const WTIER_DRAGON := 4
 const HEAVEN := "heaven"
 const WTIER_HEAVEN := 5
 const HEAVEN_ORDER: Array[String] = ["armor", "helm", "boots", "ring", "amulet", "wings", "weapon"]
+
+const CHATUR := ChaturGear.KEY
+const WTIER_CHATUR := 6
+const KILLS_UNDERWORLD := KILLS_ENDGAME
+const CHATUR_ORDER: Array[String] = ["weapon", "armor", "helm", "boots", "wings"]
+
+const CORE_TRADERS := 0.25
+const CORE_SALE := 0.4
 ## ชุดมังกรฟ้า (Star350Gear), as a player gets it: its isle kills drop a piece of its own
 ## class now and then (SKY_DROP: Star350Gear's odds blended by ELITE_SHARE, its own class at
 ## OWN_CLASS_DROP, never ZEAL, as the Dragon God's), on rolls of their own; from ★350 it
@@ -145,10 +153,8 @@ const SET_DIVINE_PLUS := SetGearData.DIVINE_PLUS
 ## Events between two snapshots of the state.
 const SNAP := 24
 const ENHANCE_SLOTS: Array[String] = ["weapon", "armor", "helm", "boots", "wings"]
-## (A divine piece upgraded at the forge from the ★200 piece worn there is a "divine_piece"
-## with "up" at +0; a failed try a "divine_fail". A star piece taken one tier up there is a
-## "tier_up" with the new key at +0 (the + is not carried up); a failed try a "tier_fail".)
-const KINDS: Array[String] = ["enhance_ok", "enhance_fail", "set_piece", "set_fail", "divine_piece", "divine_fail", "tier_up", "tier_fail", "wings_up", "wings_fail", "mount_up", "mount_fail", "drop", "spare"]
+
+const KINDS: Array[String] = ["enhance_ok", "enhance_fail", "set_piece", "set_fail", "divine_piece", "divine_fail", "tier_up", "tier_fail", "wings_up", "wings_fail", "mount_up", "mount_fail", "drop", "spare", "chatur_up", "chatur_fail"]
 static var _sims := {}
 static var _items := {}
 static var _read := {}
@@ -546,8 +552,8 @@ static func _trips_in(i: int, w0: float, w1: float) -> Array:
 			out.append(win)
 	return out
 
+const BOUGHT := "bought"
 
-# --- Reading the state ---------------------------------------------------------------
 
 ## gear() at work w (probe minutes).
 static func gear_at_work(i: int, w: float) -> Dictionary:
@@ -571,17 +577,35 @@ static func gear_at_work(i: int, w: float) -> Dictionary:
 	var legend := LegendWings.ai_item(i)
 	if not legend.is_empty():
 		out["wings"] = {"tier": 3, "name": String(legend.name), "plus": 0}
-	out["set_pieces"] = int(st.set)
-	var heaven := 0
+	var bought := _bought(i, w, st)
+	for slot in bought:
+		var item: Dictionary = bought[slot]
+		if slot == "wings":
+			out["wings"] = {"tier": wing_tier_of(item), "name": ItemData.name_of(item), "plus": int(item.get("plus", 0))}
+		else:
+			out[slot] = {"name": ItemData.name_of(item), "grade": int(item.get("level", 0)), "plus": int(item.get("plus", 0)),
+				"rarity": int(item.get("rarity", 0)), "kind": _kind_of(key_like(item)), "key": BOUGHT}
+	var counts := {"set": 0, "divine": 0, HEAVEN: 0, SKY: 0, CHATUR: 0}
+	for slot in ItemData.SLOTS:
+		var key := ""
+		if bought.has(slot):
+			key = key_like(bought[slot])
+		elif (st.worn as Dictionary).has(slot):
+			key = String((st.worn[slot] as Array)[0])
+		if counts.has(key):
+			counts[key] = int(counts[key]) + 1
+	var sim_set := 0
+	var sim_divine := 0
 	for slot in st.worn:
-		heaven += 1 if String((st.worn[slot] as Array)[0]) == HEAVEN else 0
-	out["heaven_pieces"] = heaven
-	var sky := 0
-	for slot in st.worn:
-		sky += 1 if String((st.worn[slot] as Array)[0]) == SKY else 0
-	out["sky_pieces"] = sky
+		var key := String((st.worn[slot] as Array)[0])
+		sim_set += 1 if key == "set" else 0
+		sim_divine += 1 if key == "divine" else 0
+	out["set_pieces"] = maxi(0, int(st.set) - sim_set + int(counts.set))
+	out["heaven_pieces"] = int(counts[HEAVEN])
+	out["chatur_pieces"] = int(counts[CHATUR]) + (1 if int(out.wings.tier) == WTIER_CHATUR else 0)
+	out["sky_pieces"] = int(counts[SKY])
 	out["set_name"] = SetGearData.set_label(String(cls))
-	out["divine_pieces"] = int(st.divine)
+	out["divine_pieces"] = maxi(0, int(st.divine) - sim_divine + int(counts.divine))
 	out["divine_plus"] = divine_plus_of(st)
 	var mount := String(st.mount)
 	out["mount"] = {} if mount == "" else {"name": String(MountData.info(mount).name), "level": int(st.mounts[mount]), "id": mount}
@@ -614,6 +638,9 @@ static func equip_at_work(i: int, w: float) -> Dictionary:
 	var legend := LegendWings.ai_item(i)
 	if not legend.is_empty():
 		out["wings"] = legend.duplicate(true)
+	var bought := _bought(i, w, st)
+	for slot in bought:
+		out[slot] = (bought[slot] as Dictionary).duplicate(true)
 	return out
 
 
@@ -628,7 +655,64 @@ static func signature_at_work(i: int, w: float) -> String:
 	var legend := LegendWings.ai_item(i)
 	if not legend.is_empty():
 		parts.append("legend:%d" % int(legend.legend_week))
+	var bought := _bought(i, w, st)
+	for slot in ItemData.EQUIP_SLOTS:
+		if bought.has(slot):
+			var item: Dictionary = bought[slot]
+			parts.append("bought:%s:%s:%d:%d" % [slot, ItemData.name_of(item), int(item.get("level", 0)), int(item.get("plus", 0))])
 	return ",".join(parts)
+
+
+static func _bought(i: int, w: float, st: Dictionary) -> Dictionary:
+	if not AiOwned.any():
+		return {}
+	var step := _step_of(w)
+	var kept := AiOwned.best(i, step.x, step.y)
+	var out := {}
+	for slot in kept:
+		var own := {}
+		var legend := LegendWings.ai_item(i) if slot == "wings" else {}
+		if not legend.is_empty():
+			own = legend
+		else:
+			var worn: Variant = (st.worn as Dictionary).get(slot)
+			if worn != null:
+				own = _item(i, String(slot), String(worn[0])).duplicate()
+				if EnhanceFx.can_enhance(own):
+					own["plus"] = int(worn[1])
+		if AiOwned.worth(kept[slot]) > AiOwned.worth(own):
+			out[slot] = kept[slot]
+	return out
+
+
+static func key_like(item: Dictionary) -> String:
+	if ChaturGear.is_item(item):
+		return CHATUR
+	if Star500Gear.is_item(item):
+		return HEAVEN
+	if Star350Gear.is_item(item):
+		return SKY
+	if DragonGearData.is_item(item):
+		return DRAGON
+	if SetGearData.is_item(item):
+		return "set"
+	if DivineGearData.is_item(item):
+		return "divine"
+	if StarGearData.is_star(item):
+		return "s%d" % int(StarGearData.item_tier(item))
+	return BOUGHT
+
+
+static func wing_tier_of(item: Dictionary) -> int:
+	if ChaturGear.is_item(item):
+		return WTIER_CHATUR
+	if Star500Gear.is_item(item):
+		return 5
+	if DragonGearData.is_item(item):
+		return 4
+	if item.has("legend_week"):
+		return 3
+	return 2 if int(item.get("level", 0)) > Game.MAX_LEVEL else 1
 
 
 ## The mount at work w: {id, level} or {}.
@@ -691,6 +775,8 @@ static func _public(i: int, ev: Dictionary) -> Dictionary:
 
 
 static func _kind_of(key: String) -> String:
+	if key == CHATUR:
+		return "chatur"
 	if key == "set":
 		return "set"
 	if key == DRAGON:
@@ -749,6 +835,8 @@ static func _make_item(i: int, slot: String, key: String) -> Dictionary:
 		item = DragonGearData.weapon(job, rng) if slot == "weapon" else DragonGearData.wings(job, rng)
 	elif key == HEAVEN:
 		item = Star500Gear.item(String(job), slot)
+	elif key == CHATUR:
+		item = ChaturGear.item(String(job), slot)
 	elif key == SKY:
 		item = Star350Gear.item(String(job), slot)
 	elif key == "sw":
@@ -784,9 +872,7 @@ class Sim:
 	var feather := 0
 	var core := 0
 	var scales := 0
-	## Mount materials by MountData.ORDER.
-	# The mounts' materials in MountData.ALL order: the four field ones, then the isle's egg.
-	var mats := PackedInt32Array([0, 0, 0, 0, 0])
+	var mats := PackedInt32Array([0, 0, 0, 0, 0, 0])
 	## Precomputed finds sorted by work: [w, slot, key, score].
 	var finds: Array = []
 	var find_info := {}
@@ -815,6 +901,7 @@ class Sim:
 	var sb_week := -2
 	## The work at Candy.FROM (read once; -1: not yet).
 	var cd_work := -1.0
+	var ch_work := -1.0
 	var sb_cover := -INF
 	## The played minute the last box read ends at, and what the work was read with.
 	var last_t1 := -INF
@@ -842,6 +929,13 @@ class Sim:
 	## has not put on yet (slot -> count).
 	var srng := RandomNumberGenerator.new()
 	var sky_spare := {}
+	var crng := RandomNumberGenerator.new()
+	var steed_rng := RandomNumberGenerator.new()
+	var chatur_core := 0
+	var chatur_spare := {}
+	var csale := 0
+	var csale_w := PackedFloat64Array()
+	var csale_n := PackedInt32Array()
 	## The forge trips (forge_window): the stretches' worth of forge tries not used yet, and
 	## the work of the latest event (the next one never comes before it).
 	var credit := 0.0
@@ -857,6 +951,8 @@ static var _edges := PackedFloat64Array([0.0])
 static var _mount_drops := PackedFloat64Array()
 ## Sim.mats' slot of มังกรฟ้าเทพ's egg (MountData.ALL's last).
 const EGG_SLOT := 4
+
+const STEED_SLOT := 5
 
 
 static func _edge(c: int) -> float:
@@ -895,6 +991,7 @@ static func _extend(i: int, sim: Sim) -> void:
 		sim.sb_i = 0
 		sim.sb_w0 = -INF
 		sim.cd_work = -1.0
+		sim.ch_work = -1.0
 
 
 static func _new_sim(i: int) -> Sim:
@@ -905,6 +1002,8 @@ static func _new_sim(i: int) -> Sim:
 	sim.drng.seed = hash("wgear_dragon|%s" % name)
 	sim.hrng.seed = hash("wgear_heaven|%s" % name)
 	sim.srng.seed = hash("wgear_sky|%s" % name)
+	sim.crng.seed = hash("wgear_chatur|%s" % name)
+	sim.steed_rng.seed = hash("wgear_steed|%s" % name)
 	sim.eff = WorldPlayers.efficiency(i)
 	sim.job = String(e["class"])
 	sim.live = {"worn": {}, "prev": {}, "dv": {}, "wtier": 0, "set": 0, "divine": 0, "mounts": {}, "mount": ""}
@@ -1049,6 +1148,10 @@ static func _apply(st: Dictionary, ev: Dictionary) -> void:
 			worn[slot] = [String(ev.key), int(ev.get("plus", 0))]
 			if ev.has("set"):
 				st.set = int(ev.set)
+		"chatur_up":
+			worn[slot] = [CHATUR, 0]
+			if slot == "wings":
+				st.wtier = WTIER_CHATUR
 		"divine_piece":
 			var dv: Dictionary = st.dv
 			dv[slot] = int(dv.get(slot, 0)) + 1
@@ -1105,7 +1208,7 @@ static func _worn_worth(sim: Sim, slot: String) -> float:
 	if worn == null:
 		return -1.0
 	var key := String(worn[0])
-	if key == "set" or key == "divine" or key == DRAGON or key == HEAVEN or key == SKY:
+	if key == "set" or key == "divine" or key == DRAGON or key == HEAVEN or key == SKY or key == CHATUR:
 		return INF
 	var score := 0.0
 	if key.begins_with("s"):
@@ -1137,12 +1240,17 @@ static func _run_chunk(i: int, sim: Sim, c: int) -> void:
 	# Its Santa boxes (santa_shares): an EXP boost's work took 1/N of the kills, an item
 	# boost's kills drop their items N times, a jewel boost's their jewels and materials.
 	var santa := santa_shares(i, sim, w0, w1)
+	var top := level >= Game.MAX_LEVEL
+	var under := 0.0
+	if top and stars >= ChaturGear.STARS:
+		if sim.ch_work < 0.0:
+			sim.ch_work = WorldPlayers.work_at(i, float(ChaturGear.OPEN_UNIX))
+		under = underworld_share() * clampf((w1 - maxf(w0, sim.ch_work)) / (w1 - w0), 0.0, 1.0)
 	var all_kills := (w1 - w0) * kills_per_minute(level, stars)
 	var kills := all_kills * float(share[0]) * float(santa[0])
 	var gm := float(santa[1])
 	var jm := float(santa[2])
 	var jewel_kills := all_kills * float(share[1]) * float(santa[0]) * jm
-	var top := level >= Game.MAX_LEVEL
 	var endgame := top and stars >= ENDGAME_STARS
 	# The maze race (MazeWar): a player in it buys and trades for more jewels to forge up.
 	var driven := top and w0 >= sim.maze_from
@@ -1151,8 +1259,8 @@ static func _run_chunk(i: int, sim: Sim, c: int) -> void:
 		sim.purple += _count(rng, jewel_kills * float(EndgameFields.JEWEL_DROP.purple) * diligence)
 		sim.pink += _count(rng, jewel_kills * float(EndgameFields.JEWEL_DROP.pink) * diligence)
 		sim.chaos += _count(rng, jewel_kills * float(EndgameFields.JEWEL_DROP.chaos) * diligence)
-		sim.core += _count(rng, kills * jm * EndgameFields.SET_CORE_DROP * ZEAL)
-		sim.scales += _count(rng, kills * jm * SCALE_DROP * ZEAL)
+		sim.core += _count(rng, kills * (1.0 - under) * jm * EndgameFields.SET_CORE_DROP * ZEAL)
+		sim.scales += _count(rng, kills * (1.0 - under) * jm * SCALE_DROP * ZEAL)
 	else:
 		sim.purple += _count(rng, jewel_kills * float(ItemData.JEWEL_DROP.purple) * diligence)
 		sim.pink += _count(rng, jewel_kills * float(ItemData.JEWEL_DROP.pink) * diligence)
@@ -1170,7 +1278,9 @@ static func _run_chunk(i: int, sim: Sim, c: int) -> void:
 	for k in _mount_drops.size():
 		sim.mats[k] += _count(rng, kills * jm * _mount_drops[k])
 	if top and stars >= HeavenRealmData.ENTRY_STAR:
-		_heaven_drops(sim, (w1 - w0) * heaven_share() * KILLS_ENDGAME * float(share[0]) * float(santa[0]), gm, jm)
+		_heaven_drops(sim, (w1 - w0) * heaven_share() * (1.0 - under) * KILLS_ENDGAME * float(share[0]) * float(santa[0]), gm, jm)
+	if under > 0.0:
+		_underworld_drops(i, sim, (w1 - w0) * under * KILLS_UNDERWORLD * float(share[0]) * float(santa[0]), w1)
 	sim.fresh = true
 	# The stretch in the order of its work. A stretch without a trip saves its tries for
 	# the next one (credit), so the forge's pace stays as it was.
@@ -1196,7 +1306,7 @@ static func _run_chunk(i: int, sim: Sim, c: int) -> void:
 			var key := String(f[2])
 			at = maxf(at, fw)
 			if key == "divine":
-				var wear := not worn.has(slot) or String(worn[slot][0]) not in ["set", "divine", DRAGON, HEAVEN, SKY]
+				var wear := not worn.has(slot) or String(worn[slot][0]) not in ["set", "divine", DRAGON, HEAVEN, SKY, CHATUR]
 				_emit(sim, at, "divine_piece", slot, int(live.divine), 0, "", {"wear": wear, "key": "divine"})
 				sim.events[-1].to = int(live.divine)
 			elif float(f[3]) > _worn_worth(sim, slot):
@@ -1206,7 +1316,7 @@ static func _run_chunk(i: int, sim: Sim, c: int) -> void:
 			dropped = true
 			at = maxf(at, drop_at)
 			var d0 := sim.events.size()
-			_drops(sim, at, w0, w1, kills, float(share[0]) * float(santa[0]), top, endgame, stars, gm)
+			_drops(sim, at, w0, w1, kills * (1.0 - under), float(share[0]) * float(santa[0]) * (1.0 - under), top, endgame, stars, gm)
 			if sim.events.size() > d0:
 				sim.fresh = true
 			# Spread up to whatever comes next in the stretch.
@@ -1282,7 +1392,7 @@ static func _drops(sim: Sim, at: float, w0: float, w1: float, kills: float, kill
 	if endgame and w0 >= sim.divine_done:
 		for n in _count(rng, kills * gm * DIVINE_DROP * ItemData.OWN_CLASS_DROP * ZEAL):
 			var slot: String = DivineGearData.SLOTS[rng.randi() % DivineGearData.SLOTS.size()]
-			var wear := not worn.has(slot) or String(worn[slot][0]) not in ["set", "divine", DRAGON, HEAVEN, SKY]
+			var wear := not worn.has(slot) or String(worn[slot][0]) not in ["set", "divine", DRAGON, HEAVEN, SKY, CHATUR]
 			at += 0.0001
 			_emit(sim, at, "divine_piece", slot, int(live.divine), 0, "", {"wear": wear, "key": "divine"})
 			sim.events[-1].to = int(live.divine)
@@ -1440,7 +1550,7 @@ static func _isle_drops(sim: Sim, at: float, isle_kills: float, gm := 1.0) -> fl
 		sim.dragon_weapons += 1
 		var had: Array = worn.get("weapon", ["", 0])
 		at += 0.0001
-		if String(had[0]) == DRAGON or String(had[0]) == HEAVEN or String(had[0]) == SKY:
+		if String(had[0]) == DRAGON or String(had[0]) == HEAVEN or String(had[0]) == SKY or String(had[0]) == CHATUR:
 			_emit(sim, at, "spare", "weapon", 0, 0, "", {"key": DRAGON})
 			continue
 		# It stands in for the set's weapon: a set weapon it wore leaves the count as it was.
@@ -1452,7 +1562,7 @@ static func _isle_drops(sim: Sim, at: float, isle_kills: float, gm := 1.0) -> fl
 		sim.dragon_wings += 1
 		var had: Array = worn.get("wings", ["", 0])
 		at += 0.0001
-		if String(had[0]) == DRAGON or String(had[0]) == HEAVEN:
+		if String(had[0]) == DRAGON or String(had[0]) == HEAVEN or String(had[0]) == CHATUR:
 			_emit(sim, at, "spare", "wings", 0, 0, "", {"key": DRAGON})
 			continue
 		_emit(sim, at, "drop", "wings", int(had[1]), 0, "", {"key": DRAGON, "wtier": WTIER_DRAGON})
@@ -1482,6 +1592,92 @@ static func _heaven_drops(sim: Sim, heaven_kills: float, gm: float, jm: float) -
 		sim.heaven_spare[slot] = int(sim.heaven_spare.get(slot, 0)) + 1
 
 
+static func underworld_share() -> float:
+	var isle := float(WorldPlayers.ISLE_SHARE) / 100.0
+	var high := isle + (1.0 - isle) * float(WorldPlayers.HEAVEN_SHARE) / 100.0
+	return float(WorldPlayers.UNDERWORLD_SHARE) / 100.0 * high
+
+
+static func _underworld_drops(i: int, sim: Sim, kills: float, w: float) -> void:
+	if kills <= 0.0 or not ChaturGear.THEMES.has(sim.job):
+		return
+	var rng := sim.crng
+	var horns := _count(sim.steed_rng, kills * MountData.DARK_STEED_DROP)
+	if horns > 0:
+		sim.mats[STEED_SLOT] += horns
+		sim.fresh = true
+	var cores := _count(rng, kills * ChaturGear.CORE_CHANCE)
+	var rings := _count(rng, kills * ChaturGear.RING_CHANCE * ItemData.OWN_CLASS_DROP)
+	var amulets := _count(rng, kills * ChaturGear.AMULET_CHANCE * ItemData.OWN_CLASS_DROP)
+	var sell := 0
+	if cores > 0:
+		var done := true
+		for slot in CHATUR_ORDER:
+			done = done and String((sim.live.worn.get(slot, [""]) as Array)[0]) == CHATUR
+		if done:
+			sell = cores
+		elif core_trader(i):
+			var srng := RandomNumberGenerator.new()
+			srng.seed = hash("coresale|%d|%d" % [i, sim.chunks])
+			for n in cores:
+				sell += 1 if srng.randf() < CORE_SALE else 0
+	if sell > 0:
+		sim.csale += sell
+		var n := sim.csale_w.size()
+		sim.csale_w.append(maxf(w, sim.csale_w[n - 1]) if n > 0 else w)
+		sim.csale_n.append(sim.csale)
+	sim.chatur_core += cores - sell
+	var pieces := _count(rng, kills * UnderworldData.STAR500_DROP * ItemData.OWN_CLASS_DROP)
+	for n in pieces:
+		var slot := Star500Gear.roll_slot(rng)
+		sim.heaven_spare[slot] = int(sim.heaven_spare.get(slot, 0)) + 1
+	if pieces > 0:
+		sim.fresh = true
+	if rings > 0:
+		sim.chatur_spare["ring"] = int(sim.chatur_spare.get("ring", 0)) + rings
+	if amulets > 0:
+		sim.chatur_spare["amulet"] = int(sim.chatur_spare.get("amulet", 0)) + amulets
+	if cores + rings + amulets > 0:
+		sim.fresh = true
+
+
+static func chatur_cores_for_sale(i: int, w: float) -> int:
+	var sim := _sim(i, w)
+	var k := sim.csale_w.bsearch(w, false) - 1
+	return sim.csale_n[k] if k >= 0 else 0
+
+
+static func core_trader(i: int) -> bool:
+	return float(hash("coretrade|%s" % WorldPlayers.entry(i).name) % 1000) / 1000.0 < CORE_TRADERS
+
+
+static func _chatur_forge(sim: Sim, at: float) -> float:
+	var worn: Dictionary = sim.live.worn
+	var cls := sim.job
+	if not ChaturGear.THEMES.has(cls):
+		return at
+	for slot in ChaturGear.DROP_SLOTS:
+		if int(sim.chatur_spare.get(slot, 0)) <= 0 or String((worn.get(slot, [""]) as Array)[0]) == CHATUR:
+			continue
+		sim.chatur_spare[slot] = int(sim.chatur_spare[slot]) - 1
+		var had: Array = worn.get(slot, ["", 0])
+		var extra := {"key": CHATUR}
+		if String(had[0]) == "set":
+			extra["set"] = maxi(0, int(sim.live.set) - 1)
+		at += 0.0001
+		_emit(sim, at, "drop", slot, int(had[1]) if not had.is_empty() else 0, 0, "", extra)
+	for slot in CHATUR_ORDER:
+		var need := ChaturGear.forge_cost(slot)
+		while worn.has(slot) and String(worn[slot][0]) == HEAVEN and int(worn[slot][1]) == ChaturGear.FORGE_PLUS and sim.chatur_core >= need:
+			sim.chatur_core -= need
+			at += 0.0001
+			if sim.crng.randf() < ChaturGear.FORGE_CHANCE:
+				_emit(sim, at, "chatur_up", slot, ChaturGear.FORGE_PLUS, 0, "", {"key": CHATUR})
+			else:
+				_emit(sim, at, "chatur_fail", slot, ChaturGear.FORGE_PLUS, ChaturGear.FORGE_PLUS, "", {"key": HEAVEN})
+	return at
+
+
 ## From ★500, at the forge: every ชุดเทวาลัย piece it has goes on, and the wings, when it
 ## has none, are forged as long as its แก่นเทวาลัย last (Star500Gear.CRAFT_SLOTS: a failed
 ## try loses them, as the hero's; the six other pieces come up from ★350, the tier upgrade).
@@ -1494,7 +1690,7 @@ static func _heaven_forge(sim: Sim, at: float) -> float:
 	if not Star500Gear.THEMES.has(cls):
 		return at
 	for slot in HEAVEN_ORDER:
-		if String((worn.get(slot, [""]) as Array)[0]) == HEAVEN:
+		if String((worn.get(slot, [""]) as Array)[0]) in [HEAVEN, CHATUR]:
 			continue
 		var got := int(sim.heaven_spare.get(slot, 0)) > 0
 		if got:
@@ -1529,7 +1725,7 @@ static func _sky_wear(sim: Sim, at: float) -> float:
 		if int(sim.sky_spare.get(slot, 0)) <= 0:
 			continue
 		var had: Array = worn.get(slot, ["", 0])
-		if String(had[0]) == SKY or String(had[0]) == HEAVEN:
+		if String(had[0]) == SKY or String(had[0]) == HEAVEN or String(had[0]) == CHATUR:
 			continue
 		sim.sky_spare[slot] = int(sim.sky_spare[slot]) - 1
 		var extra := {"key": SKY}
@@ -1551,7 +1747,7 @@ static func _set_slot(sim: Sim, level: int, stars: int) -> String:
 	var worn: Dictionary = sim.live.worn
 	for slot in SetGearData.SLOTS:
 		var key := String((worn.get(slot, [""]) as Array)[0])
-		if key != "set" and key != HEAVEN and key != SKY and not (slot == "weapon" and key == DRAGON):
+		if key != "set" and key != HEAVEN and key != SKY and key != CHATUR and not (slot == "weapon" and key == DRAGON):
 			return slot
 	return ""
 
@@ -1572,6 +1768,8 @@ static func _forge(sim: Sim, at: float, level: int, stars: int, credit := 1.0) -
 	var trip := _step_of(at)
 	if trip.x >= Game.MAX_LEVEL and trip.y >= Star500Gear.STARS:
 		at = _heaven_forge(sim, at)
+	if trip.x >= Game.MAX_LEVEL and trip.y >= ChaturGear.STARS:
+		at = _chatur_forge(sim, at)
 	if trip.x >= Game.MAX_LEVEL and trip.y >= Star350Gear.STARS:
 		at = _sky_wear(sim, at)
 	var ts := _set_slot(sim, level, stars)
@@ -1776,6 +1974,20 @@ static func _forge(sim: Sim, at: float, level: int, stars: int, credit := 1.0) -
 						_emit(sim, at, "mount_up", "mount", slv, slv + 1, sname, {"id": sky})
 					else:
 						_emit(sim, at, "mount_fail", "mount", slv, slv, sname, {"id": sky})
+				var steed := MountData.ALL[STEED_SLOT]
+				while int((sim.live.mounts as Dictionary).get(steed, 0)) < MountData.MAX_LEVEL:
+					var hlv := int((sim.live.mounts as Dictionary).get(steed, 0))
+					var hstep := MountData.cost(steed, hlv + 1)
+					if sim.mats[STEED_SLOT] < int(hstep.mat) or sim.chaos - keep_c < int(hstep.chaos):
+						break
+					sim.mats[STEED_SLOT] -= int(hstep.mat)
+					sim.chaos -= int(hstep.chaos)
+					at += 0.0001
+					var hname := String(MountData.info(steed).name)
+					if rng.randf() < MountData.chance(steed):
+						_emit(sim, at, "mount_up", "mount", hlv, hlv + 1, hname, {"id": steed})
+					else:
+						_emit(sim, at, "mount_fail", "mount", hlv, hlv, hname, {"id": steed})
 				while tries < try_cap * (pass_n + 1) + mount_cap:
 					tries += 1
 					var k := -1

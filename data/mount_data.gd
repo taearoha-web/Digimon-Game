@@ -42,12 +42,18 @@ const MOUNTS := {
 	"sky_dragon": {"name": "มังกรฟ้าเทพ", "speed": 0.65, "color": Color("3fd6b4"),
 		"mat": "sky_dragon_egg", "drop": 0.0, "chaos": 20, "chance": 0.20, "bonus": {"hp": 0.08, "atk": 0.04, "def": 0.02, "crit": 0.02},
 		"desc": "มังกรฟ้าเกล็ดหยกแผงคอทอง เหินเมฆพาทะยาน (ไข่จากเกาะลอยฟ้าเทพมังกร)"},
+	"dark_steed": {"name": "ม้าทมิฬ", "speed": 0.75, "color": Color("c9a24a"),
+		"mat": "dark_steed_horn", "drop": 0.0, "chaos": 1, "chance": 0.01, "flat": true,
+		"bonus": {"hp": 0.1, "atk": 0.05, "def": 0.03, "crit": 0.03},
+		"desc": "ม้าศึกทมิฬเขาเกลียวทองดั่งยูนิคอน ลวดลายทองทั่วกาย ทรงพลังที่สุด (เขาจากยมโลก)"},
 }
+
+const DARK_STEED_DROP := 0.01
 ## The mounts whose material every hunting field drops (Zone.mount_mat_drops), easiest
 ## first: also what the AI world players craft (WorldGear) and chat about.
 const ORDER: Array[String] = ["thunder_wolf", "glow_stag", "griffin", "fire_drake"]
-## Menu order: ORDER, then the isle-only มังกรฟ้าเทพ.
-const ALL: Array[String] = ["thunder_wolf", "glow_stag", "griffin", "fire_drake", "sky_dragon"]
+
+const ALL: Array[String] = ["thunder_wolf", "glow_stag", "griffin", "fire_drake", "sky_dragon", "dark_steed"]
 const BONUS_ORDER: Array[String] = ["hp", "atk", "def", "crit"]
 
 
@@ -80,6 +86,8 @@ static func mount_of_mat(mat: String) -> String:
 static func cost(id: String, level: int) -> Dictionary:
 	if not exists(id) or level < 1 or level > MAX_LEVEL:
 		return {}
+	if bool(MOUNTS[id].get("flat", false)):
+		return {"mat": 1, "chaos": int(MOUNTS[id].chaos)}
 	return {"mat": level, "chaos": int(MOUNTS[id].chaos) * level}
 
 

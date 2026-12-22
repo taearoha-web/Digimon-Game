@@ -61,6 +61,13 @@ const REGEN_COLOR := Color("6dff9a")
 const CLEANSE_COLOR := Color("fff6b0")
 const FIRE_COLOR := Color("8a3cff")
 const FIRE_CORE := Color("d9a6ff")
+const BOND_COLOR := Color("ffd76a")
+
+const BOND_LAST_STAND := 0.5
+
+const BOND_THREADS := &"bond_threads"
+
+static var _bond_cache := {}
 ## A guardian's share is never moved on again (two guardians would pass it to and fro).
 static var _redirecting := false
 
@@ -142,6 +149,9 @@ static func cast_buff(caster: Node, own: Array, buff: Dictionary) -> Dictionary:
 	if out.has("aegis") and caster != null:
 		out = out.duplicate()
 		out["aegis_by"] = caster.get_instance_id()
+	if out.has("bond") and caster != null:
+		out = out.duplicate()
+		out["bond_by"] = caster.get_instance_id()
 	return out
 
 
@@ -291,6 +301,8 @@ static func sync_summon(s: Node, summoner: Variant) -> void:
 ## The frame of a buffed body: regeneration, the cleanse, dark fire burning on a player.
 static func tick(unit: Node3D, delta: float) -> void:
 	var list := entries(unit)
+	if unit is Hero and (unit.has_meta(BOND_THREADS) or not list.is_empty()):
+		bond_threads(unit as Hero, list)
 	var has_state := unit.has_meta(META)
 	if list.is_empty() and not has_state:
 		return
@@ -329,6 +341,7 @@ static func tick(unit: Node3D, delta: float) -> void:
 ## [param fraction] of max HP back on [param unit] (a quiet number: it comes every second).
 static func restore(unit: Node3D, fraction: float) -> void:
 	var gained := 0
+	fraction *= heal_mult(unit)
 	if unit is Hero:
 		var h := unit as Hero
 		var max_hp := int(h.stats.get("max_hp", 0))
@@ -482,15 +495,15 @@ static func taken_mult(unit: Object) -> float:
 ## share goes to the guardian (its own DEF and guards apply); the rest is returned.
 static func intercept(victim: Node3D, list: Array, raw: float, attacker: Node) -> float:
 	var guard := _guardian(victim, list)
-	if guard.is_empty():
-		return raw
-	var g: Node3D = guard.node
-	var share := float(guard.share)
-	_redirecting = true
-	g.take_damage(raw * share, attacker)
-	_redirecting = false
-	_link(victim, g)
-	return raw * (1.0 - share)
+	if not guard.is_empty():
+		var g: Node3D = guard.node
+		var share := float(guard.share)
+		_redirecting = true
+		g.take_damage(raw * share, attacker)
+		_redirecting = false
+		_link(victim, g)
+		raw *= 1.0 - share
+	return bond_split(victim, list, raw, attacker)
 
 
 ## The same for a fighter hit by an amount its own DEF already cut ([param amount], a Mob's
@@ -508,6 +521,254 @@ static func intercept_hit(victim: Mob, list: Array, amount: int, attacker: Node)
 	_redirecting = false
 	_link(victim, g)
 	return maxi(1, int(ceil(float(amount) * (1.0 - share))))
+
+
+static func intercept_fighter(victim: Mob, list: Array, amount: int, attacker: Node) -> int:
+	amount = intercept_hit(victim, list, amount, attacker)
+	if _redirecting or entry(list, "bond").is_empty():
+		return amount
+	var raw := float(amount) * (100.0 + maxf(float(victim.stats.def), 0.0)) / 100.0
+	var kept := bond_split(victim, list, raw, attacker)
+	if kept >= raw:
+		return amount
+	return maxi(1, int(ceil(float(amount) * kept / maxf(raw, 0.001))))
+
+
+static func hp_of(unit: Node) -> int:
+	if unit is Hero:
+		return int(Game.profile.get("hp", 0))
+	return int(unit.get("hp")) if "hp" in unit else 0
+
+
+static func bond_members(from: Node, id: int) -> Array:
+	var frame := Engine.get_process_frames()
+	var hit: Variant = _bond_cache.get(id)
+	if hit is Array and int(hit[0]) == frame:
+		return hit[1]
+	var out: Array = []
+	if from != null and from.is_inside_tree():
+		var tree := from.get_tree()
+		var pool: Array = tree.get_nodes_in_group("hero") + tree.get_nodes_in_group("companions")
+		for g in 4:
+			pool += tree.get_nodes_in_group("gw_team%d" % g)
+		var seen := {}
+		var now := Time.get_ticks_msec()
+		for node in pool:
+			if seen.has(node) or not (node is Node3D) or not _alive(node):
+				continue
+			seen[node] = true
+			for buff in entries(node):
+				if int(buff.get("until", 0)) > now and int(buff.get("bond_by", 0)) == id:
+					out.append(node)
+					break
+	if _bond_cache.size() > 64:
+		_bond_cache.clear()
+	_bond_cache[id] = [frame, out]
+	return out
+
+
+static func bond_caster(id: int) -> Node3D:
+	var c: Variant = instance_from_id(id) if id != 0 else null
+	if c == null or not is_instance_valid(c) or not (c is Node3D) or not _alive(c):
+		return null
+	return c as Node3D
+
+
+static func bond_split(victim: Node3D, list: Array, raw: float, attacker: Node) -> float:
+	if _redirecting or raw <= 0.0:
+		return raw
+	var b := entry(list, "bond")
+	if b.is_empty():
+		return raw
+	var id := int(b.get("bond_by", 0))
+	var priest := bond_caster(id)
+	if priest != null and priest != victim and hp_of(victim) <= 1 and priest.has_method("take_damage"):
+		_redirecting = true
+		priest.take_damage(raw * BOND_LAST_STAND, attacker)
+		_redirecting = false
+		_bond_link(victim, priest, id)
+		return raw * (1.0 - BOND_LAST_STAND)
+	var mates: Array = []
+	for m in bond_members(victim, id):
+		if m != victim and m.has_method("take_damage"):
+			mates.append(m)
+	if mates.is_empty():
+		return raw
+	var share := clampf(float(b.get("bond", 0.25)), 0.0, 0.9)
+	var part := raw * share / float(mates.size())
+	_redirecting = true
+	for m in mates:
+		if _alive(m):
+			m.take_damage(part, attacker)
+	_redirecting = false
+	_bond_link(victim, mates[0], id)
+	return raw * (1.0 - share)
+
+
+static func party_sees(from: Node, id: int) -> bool:
+	if id == 0 or from == null or not from.is_inside_tree():
+		return false
+	for h in from.get_tree().get_nodes_in_group("hero"):
+		if h is Hero and int(entry(entries(h), "bond").get("bond_by", 0)) == id:
+			return true
+	return false
+
+
+static func bond_threads(hero: Hero, list: Array) -> void:
+	var links: Dictionary = hero.get_meta(BOND_THREADS) if hero.has_meta(BOND_THREADS) else {}
+	var want := {}
+	var b := entry(list, "bond")
+	var field := hero.field
+	if not b.is_empty() and is_instance_valid(field) and _alive(hero):
+		var priest := bond_caster(int(b.get("bond_by", 0)))
+		if priest != null and priest.is_inside_tree():
+			for m in bond_members(hero, int(b.bond_by)):
+				if m != priest and (m as Node3D).is_inside_tree():
+					want[m.get_instance_id()] = [priest, m]
+	for k in links.keys():
+		var old: Variant = links[k]
+		if not want.has(k) or not is_instance_valid(old) or (old as Node).get_parent() != field:
+			if is_instance_valid(old):
+				(old as Node).queue_free()
+			links.erase(k)
+	var now := Time.get_ticks_msec()
+	for k in want:
+		var pair: Array = want[k]
+		var line: MeshInstance3D = links.get(k)
+		if line == null:
+			line = _thread_node()
+			line.set_meta(&"born", now)
+			field.add_child(line)
+			links[k] = line
+		var a: Vector3 = (pair[0] as Node3D).global_position + Vector3(0, BOND_HALO_PRIEST, 0)
+		var z: Vector3 = (pair[1] as Node3D).global_position + Vector3(0, BOND_HALO, 0)
+		var grow := clampf(float(now - int(line.get_meta(&"born", now))) / (BOND_REACH * 1000.0), 0.0, 1.0)
+		if grow >= 1.0 and not line.has_meta(&"landed"):
+			line.set_meta(&"landed", true)
+			_bond_landing(field, pair[1] as Node3D)
+		var dir := (z - a) * (1.0 - (1.0 - grow) * (1.0 - grow))
+		var length := dir.length()
+		line.visible = length > 0.3
+		if not line.visible:
+			continue
+		var y := dir / length
+		var x := y.cross(Vector3.UP if absf(y.y) < 0.98 else Vector3.RIGHT).normalized()
+		line.global_transform = Transform3D(Basis(x, dir, x.cross(y)), a)
+	if links.is_empty():
+		hero.remove_meta(BOND_THREADS)
+	else:
+		hero.set_meta(BOND_THREADS, links)
+
+
+static func _bond_landing(field: Node3D, member: Node3D) -> void:
+	if not is_instance_valid(field) or not is_instance_valid(member) or not member.is_inside_tree():
+		return
+	var feet := member.global_position
+	VfxKit.pillar(field, feet, BOND_COLOR, 5.5, 0.55, 0.6, Color("fffbe8"))
+	VfxKit.impact_ring(field, feet + Vector3(0, 0.12, 0), BOND_COLOR, 1.7, 0.5, Color("fffbe8"))
+
+const BOND_HALO := 2.45
+const BOND_HALO_PRIEST := 2.75
+
+const BOND_REACH := 0.5
+const BOND_SEGS := 28
+const BOND_THREAD_SHADER := preload("res://shaders/bond_thread.gdshader")
+static var _thread_mesh: ArrayMesh
+static var _thread_mat: ShaderMaterial
+
+
+static func _thread_geometry() -> ArrayMesh:
+	var verts := PackedVector3Array()
+	var uvs := PackedVector2Array()
+	var uv2s := PackedVector2Array()
+	var cols := PackedColorArray()
+	var index := PackedInt32Array()
+	for strand in [Color(0, 0, 0, 1), Color(0.5, 0.0, 0, 1), Color(0.5, 0.5, 0, 1)]:
+		var base := verts.size()
+		for i in BOND_SEGS + 1:
+			var t := float(i) / float(BOND_SEGS)
+			for side in 2:
+				verts.append(Vector3(0, t, 0))
+				uvs.append(Vector2(side, t))
+				uv2s.append(Vector2.ZERO)
+				cols.append(strand)
+			if i < BOND_SEGS:
+				var q := base + i * 2
+				index.append_array([q, q + 1, q + 2, q + 1, q + 3, q + 2])
+	for halo in [[0.0, 1.7], [1.0, 1.25]]:
+		var base := verts.size()
+		for corner in [Vector2(0, 0), Vector2(1, 0), Vector2(0, 1), Vector2(1, 1)]:
+			verts.append(Vector3(0, float(halo[0]), 0))
+			uvs.append(corner)
+			uv2s.append(Vector2(float(halo[1]), 0))
+			cols.append(Color(0, 0, 1, 1))
+		index.append_array([base, base + 1, base + 2, base + 1, base + 3, base + 2])
+	var arrays := []
+	arrays.resize(Mesh.ARRAY_MAX)
+	arrays[Mesh.ARRAY_VERTEX] = verts
+	arrays[Mesh.ARRAY_TEX_UV] = uvs
+	arrays[Mesh.ARRAY_TEX_UV2] = uv2s
+	arrays[Mesh.ARRAY_COLOR] = cols
+	arrays[Mesh.ARRAY_INDEX] = index
+	var mesh := ArrayMesh.new()
+	mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays)
+	mesh.custom_aabb = AABB(Vector3(-1.0, -0.1, -1.0), Vector3(2.0, 1.2, 2.0))
+	return mesh
+
+
+static func _thread_node() -> MeshInstance3D:
+	if _thread_mesh == null:
+		_thread_mesh = _thread_geometry()
+		_thread_mat = ShaderMaterial.new()
+		_thread_mat.shader = BOND_THREAD_SHADER
+		_thread_mat.set_shader_parameter("color_a", Color("ffc22e"))
+		_thread_mat.set_shader_parameter("color_b", Color("fff8d8"))
+		_thread_mat.set_shader_parameter("segs", float(BOND_SEGS))
+	var line := MeshInstance3D.new()
+	line.mesh = _thread_mesh
+	line.material_override = _thread_mat
+	line.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	line.extra_cull_margin = 3.0
+	line.name = "BondThread"
+	return line
+
+
+static func _bond_link(victim: Node3D, other: Node3D, id: int) -> void:
+	var st := _state(victim)
+	var now := Time.get_ticks_msec()
+	if now - int(st.link_ms) < 250 or not party_sees(victim, id):
+		return
+	st.link_ms = now
+	var field := _field(victim)
+	if not is_instance_valid(field) or not is_instance_valid(other) or not other.is_inside_tree():
+		return
+	ClassFlourish._lance_streak(field, victim.global_position + Vector3(0, 1.2, 0), other.global_position + Vector3(0, 1.4, 0), BOND_COLOR, Color("fffbe8"), 0.35, 0.25)
+
+
+static func undying(unit: Variant) -> bool:
+	return value(entries(unit), "undying") > 0.0
+
+
+static func hold_on(unit: Node3D) -> bool:
+	if unit == null or not is_instance_valid(unit) or not undying(unit):
+		return false
+	if unit is Hero:
+		Game.profile.hp = maxi(1, int(Game.profile.get("hp", 0)))
+	elif "hp" in unit:
+		unit.set("hp", maxi(1, int(unit.get("hp"))))
+		_bar_of(unit)
+	var st := _state(unit)
+	var now := Time.get_ticks_msec()
+	if now - int(st.get("hold_ms", 0)) >= 1000 and party_sees(unit, int(entry(entries(unit), "bond").get("bond_by", 0))):
+		st["hold_ms"] = now
+		var field := _field(unit)
+		if is_instance_valid(field):
+			BattleVfx.floating_text(field, unit.global_position + Vector3(0, 2.8, 0), "พันธะเทวทูต!", BOND_COLOR, 0.8)
+	return true
+
+
+static func heal_mult(unit: Variant) -> float:
+	return 1.0 + value(entries(unit), "heal_in")
 
 
 ## {node, share} of the guardian standing for [param victim] ({} for none).

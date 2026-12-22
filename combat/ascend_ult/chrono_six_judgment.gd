@@ -56,6 +56,7 @@ const RAIL := {"c_core": Color("ffffff"), "c_mid": Color("b8f4ff"), "c_edge": Co
 var caster: Node3D
 var skill: Dictionary = {}
 var by_hero := false
+var own := false
 var shown := true
 var total_mult := 0.0
 var clock := 0.0
@@ -86,6 +87,10 @@ func begin_hero(hero: Hero, data: Dictionary, aim: Vector3, target: Mob) -> void
 	_begin(hero, data, aim, target, true, Kit.hero_total(hero, data))
 
 
+func begin_ally(ally: Companion, data: Dictionary, aim: Vector3, target: Mob) -> void:
+	_begin(ally, data, aim, target, true, Kit.ally_total(ally, data))
+
+
 func begin_rival(rival: Rival, data: Dictionary, aim: Vector3, target: Node3D) -> void:
 	_begin(rival, data, aim, target, false, Kit.rival_total(rival, data))
 
@@ -94,22 +99,22 @@ func _begin(who: Node3D, data: Dictionary, aim: Vector3, target: Node3D, hero_si
 	caster = who
 	skill = data
 	by_hero = hero_side
+	own = Kit.own(who)
 	total_mult = mult
 	_field = get_parent()
 	_zone = Game.current_zone
-	shown = by_hero or (VfxBudget.quality() > 0 and get_tree().get_nodes_in_group("chrono_ai_shown").size() < MAX_AI_SHOWN)
-	if shown and not by_hero:
+	shown = own or (VfxBudget.quality() > 0 and get_tree().get_nodes_in_group("chrono_ai_shown").size() < MAX_AI_SHOWN)
+	if shown and not own:
 		add_to_group("chrono_ai_shown")
 	_marks = pick_marks(who, hero_side, target, aim)
 	for foe in _marks:
 		marked.append(foe.get_instance_id())
 	if by_hero and not _marks.is_empty():
-		(who as Hero)._face(Kit.flat(_marks[0].global_position - who.global_position), 1.0, 60.0)
+		Kit.face(who, Kit.flat(_marks[0].global_position - who.global_position))
 	if shown:
-		Kit.with_room(by_hero, _draw_marks)
-	# Time stops: the clock ticks (the bullet-time sound's first beats).
-	Kit.sound(by_hero, who.global_position, &"gun_reload", -6.0)
-	if by_hero:
+		Kit.with_room(own, _draw_marks)
+	Kit.sound(own, who.global_position, &"gun_reload", -6.0)
+	if own:
 		BattleVfx.floating_text(_field, who.global_position + Vector3.UP * 3.2, String(data.get("name", "")), TIME.c_mid, 1.0)
 
 
@@ -179,28 +184,26 @@ func _shot(index: int) -> void:
 	var from := caster.global_position + Vector3.UP * GunslingerSkillArt.MUZZLE_Y
 	var at := Kit.hit_point(foe)
 	if shown:
-		Kit.with_room(by_hero, func(): _draw_shot(from, at, live, foe, index))
+		Kit.with_room(own, func(): _draw_shot(from, at, live, foe, index))
 		_count_down(foe, index)
 		if index == SHOTS - 1:
-			Kit.with_room(by_hero, _draw_cylinder)
-	# The first round carries bullet time's freeze to every mark.
-	# Every round its own crack, the pistols alternating (SkillSound.gun_shot).
-	SkillSound.gun_shot(caster, 1.0 if index % 2 == 0 else -1.0, by_hero)
+			Kit.with_room(own, _draw_cylinder)
+	SkillSound.gun_shot(caster, 1.0 if index % 2 == 0 else -1.0, own)
 	_blow(foe, SHOT, {"stun": STUN} if index == 0 else {})
 	for other in live:
 		if other != foe and Kit.valid(caster, by_hero, other):
 			_blow(other, RICOCHET, {"stun": STUN} if index == 0 else {})
-	Kit.sound(by_hero, foe.global_position, &"gun_ricochet" if live.size() > 1 else &"", -10.0)
+	Kit.sound(own, foe.global_position, &"gun_ricochet" if live.size() > 1 else &"", -10.0)
 
 
 func _finale() -> void:
 	var live := live_marks()
 	if shown:
-		Kit.with_room(by_hero, func(): _draw_finale(live))
+		Kit.with_room(own, func(): _draw_finale(live))
 	for foe in live:
 		if Kit.valid(caster, by_hero, foe):
 			_blow(foe, FINALE, {"shred": SHRED})
-	Kit.sound(by_hero, caster.global_position, &"gun_execute", -3.0)
+	Kit.sound(own, caster.global_position, &"gun_execute", -3.0)
 
 
 func _end() -> void:
@@ -284,7 +287,7 @@ static func clock_frame(who: Node3D, hero_view: bool) -> Array:
 
 
 func _clock_frame() -> void:
-	var frame := clock_frame(caster, by_hero)
+	var frame := clock_frame(caster, own)
 	_clock_at = frame[0]
 	_clock_basis = frame[1]
 	_clock_r = frame[2]
@@ -321,7 +324,7 @@ func _hand(clock: K, length: float, width: float, pal: Dictionary, seconds: floa
 ## Time stops on the hero's own screen: a cold multiply tint under the HUD with a pulse as
 ## it falls, held until the shattering (_draw_finale lifts it with a white flash).
 func _time_tint() -> void:
-	if not by_hero or not is_instance_valid(_field):
+	if not own or not is_instance_valid(_field):
 		return
 	var layer := CanvasLayer.new()
 	layer.name = "ChronoTint"
@@ -498,7 +501,7 @@ func _count_down(foe: Node3D, index: int) -> void:
 		var tw := label.create_tween()
 		label.scale = Vector3.ONE * (1.7 if struck else 1.25)
 		tw.tween_property(label, "scale", Vector3.ONE, 0.14).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
-	if by_hero and index > 0:
+	if own and index > 0:
 		var cam := SkillFeel._camera(caster)
 		if cam:
 			cam.feel_shake(foe.global_position - caster.global_position, 0.035, 0.1)
@@ -549,7 +552,7 @@ func _draw_finale(live: Array[Node3D]) -> void:
 		return
 	var parent := _field as Node3D
 	_lift_tint()
-	if by_hero:
+	if own:
 		var cam := SkillFeel._camera(caster)
 		if cam:
 			cam.feel_shake(Vector3(1, 0, 0.4), ThirdPersonCamera.FEEL_MAX_OFFSET, 0.45, 0.08)

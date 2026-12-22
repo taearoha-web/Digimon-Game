@@ -178,6 +178,7 @@ const TONE_IDLE := {
 ## Words that pick which system a "how do I" line is about, in this order.
 const HELP_TOPICS := [
 	["isle", ["เกาะลอยฟ้า", "เทพมังกร", "มังกรแก้ว", "เกาะมังกร", "เจ็ดสี"]],
+	["chatur", ["จตุรเทพ", "ยมโลก", "แก่นอาชีพ"]],
 	# The set rungs above the 250★ set (ชุดมังกรฟ้า ★350, ชุดเทวาลัย ★500), before "set" / "stars".
 	["sky", ["มังกรฟ้า", "เทวาลัย", "★350", "★500", "อัปเกรดชุด"]],
 	["enhance", ["ตีบวก", "บวก", "ช่างตี", "เพชรม่วง", "เพชรชมพู"]],
@@ -635,6 +636,8 @@ static func help_text(topic: String) -> String:
 			var up := GearUpgrade.set_step_from(GearUpgrade.S250, "weapon")
 			var top := GearUpgrade.set_step_from(GearUpgrade.S350, "weapon")
 			return "มังกรฟ้า ★%d ดรอปเกาะลอยฟ้า/อัปจากชุดเซต เพชรอย่างละ %d %s %d ★%d อัปจาก ★%d อย่างละ %d %s ติด %d%% +%d ติดชัวร์ อัปแล้วเริ่ม +0" % [Star350Gear.STARS, int(up.cost.purple), String(ItemData.JEWELS[SkyIsleLoot.EGG].name), int(up.cost[SkyIsleLoot.EGG]), Star500Gear.STARS, Star350Gear.STARS, int(top.cost.purple), String(ItemData.JEWELS[Star500Gear.CORE].name), int(round(GearUpgrade.BASE * 100.0)), GearUpgrade.SURE_PLUS]
+		"chatur":
+			return "จตุรเทพ หลอมจากเทวาลัย +%d ช่องเดียวกัน ใช้%s เกราะ/หมวก/รองเท้า %d อาวุธ %d ปีก %d ติด %d%% พลาดเสียแก่น แก่น/แหวน/สร้อยดรอป%s %d%%" % [ChaturGear.FORGE_PLUS, ChaturGear.CORE_NAME, int(ChaturGear.FORGE_CORES.armor), int(ChaturGear.FORGE_CORES.weapon), int(ChaturGear.FORGE_CORES.wings), int(round(ChaturGear.FORGE_CHANCE * 100.0)), ChaturGear.ZONE_TITLE, int(round(ChaturGear.CORE_CHANCE * 100.0))]
 		"wings":
 			return "ปีกดรอปจากบอส Lv.%d ถึง ★%d หลอมเป็นปีกดาวได้ด้วย%s %d กับ%s %d ติด %d%%" % [ItemData.WING_DROP_LEVEL, StarWingData.REQUIRED_STARS, ItemData.JEWELS.chaos.name, int(StarWingData.CRAFT_COST.chaos), ItemData.JEWELS.feather.name, int(StarWingData.CRAFT_COST.feather), int(round(StarWingData.CRAFT_CHANCE * 100.0))]
 		"mount":

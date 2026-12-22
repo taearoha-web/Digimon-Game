@@ -1,4 +1,6 @@
 extends Node
+
+const Kit := preload("res://combat/ascend_ult/_ult_kit.gd")
 ## Assassin Ascension ultimate (★500) "ประหารเลือดพร่อง" (timeless_night_execution), an
 ## AscendUlt.
 ##
@@ -38,18 +40,25 @@ const LEAD := 0.75
 const CRIMSON := Color("ff3a7a")
 const PALE := Color("ffe6f0")
 const NIGHT := Color("1a0420")
+const MAX_AI_SHOWN := 2
+const SHOWN_GROUP := &"night_execution_ai_shown"
 
 ## The last cast's numbers (tests).
 static var last := {}
 
 var caster: Node3D
 var by_hero := false
+var own := false
+var shown := true
 var skill: Dictionary = {}
 var total_mult := 0.0
 var clock := 0.0
 var target: Node3D
 var slashed := false
 var stopped := false
+
+var gone := false
+var dealt := {}
 
 var _field: Node
 var _hidden := false
@@ -81,6 +90,17 @@ func begin_hero(hero: Hero, data: Dictionary, _aim: Vector3, aimed: Mob) -> void
 	_begin()
 
 
+func begin_ally(ally: Companion, data: Dictionary, _aim: Vector3, aimed: Mob) -> void:
+	caster = ally
+	by_hero = true
+	skill = data
+	_field = ally.field
+	total_mult = Kit.ally_total(ally, data)
+	_strike = Kit.strike(data, data.get("fx", {}))
+	target = _pick(aimed)
+	_begin()
+
+
 func begin_rival(rival: Rival, data: Dictionary, _aim: Vector3, aimed: Node3D) -> void:
 	caster = rival
 	by_hero = false
@@ -92,6 +112,11 @@ func begin_rival(rival: Rival, data: Dictionary, _aim: Vector3, aimed: Node3D) -
 
 
 func _begin() -> void:
+	own = Kit.own(caster)
+	if by_hero and not own:
+		shown = VfxBudget.quality() > 0 and get_tree().get_nodes_in_group(SHOWN_GROUP).size() < MAX_AI_SHOWN
+	if shown and not own:
+		add_to_group(SHOWN_GROUP)
 	_from = caster.global_position
 	last = {"found": target != null, "scale": 0.0, "mult": 0.0, "hp": 1.0, "slashed": false, "stopped": false}
 	_room(func():
@@ -116,11 +141,15 @@ func _process(delta: float) -> void:
 		_slash()
 	if clock >= END:
 		stopped = true
+		gone = true
+		remove_from_group(SHOWN_GROUP)
 		queue_free()
 
 
 func _exit_tree() -> void:
 	stopped = true
+	gone = true
+	remove_from_group(SHOWN_GROUP)
 	_hide(false)
 
 
@@ -131,15 +160,19 @@ func _caster_ok() -> bool:
 		return false
 	if caster.has_method("is_dead") and caster.is_dead():
 		return false
-	if by_hero:
+	if caster is Hero:
 		var hero := caster as Hero
 		return hero.field == _field and not hero.safe_zone
+	if caster is Companion:
+		return (caster as Companion).ult_ok(_field)
 	return not (caster as Rival).duel_over and caster.get_parent() == _field
 
 
 func _stop() -> void:
 	stopped = true
+	gone = true
 	last.stopped = true
+	remove_from_group(SHOWN_GROUP)
 	_hide(false)
 	queue_free()
 
@@ -194,8 +227,10 @@ func _pick(aimed: Node3D) -> Node3D:
 
 
 func _visual() -> Node3D:
-	if by_hero:
+	if caster is Hero:
 		return (caster as Hero).visual
+	if caster is Companion:
+		return (caster as Companion).visual
 	var rival := caster as Rival
 	return rival.visual if is_instance_valid(rival) else null
 
@@ -229,12 +264,17 @@ func _blink() -> void:
 	if caster is Hero:
 		(caster as Hero)._clamp_to_field()
 	var yaw := atan2(foe_at.x - spot.x, foe_at.z - spot.z)
-	if by_hero:
+	if caster is Hero:
 		var hero := caster as Hero
 		hero.set_facing(yaw)
 		if is_instance_valid(hero.visual):
 			hero.visual.rotation.y = yaw
 			hero.visual.action("1H_Melee_Attack_Slice_Horizontal", 1.6)
+	elif caster is Companion:
+		var ally := caster as Companion
+		Kit.face(ally, Kit.flat(foe_at - spot))
+		if is_instance_valid(ally.visual):
+			ally.visual.action("1H_Melee_Attack_Slice_Horizontal", 1.6)
 	else:
 		var rival := caster as Rival
 		rival._yaw = yaw
@@ -295,17 +335,22 @@ func _slash() -> void:
 	var mult := total_mult * scale
 	last.hp = hp
 	last.scale = scale
+	dealt[target.get_instance_id()] = scale
 	var at := _hit_point(target)
 	var yaw := atan2(at.x - caster.global_position.x, at.z - caster.global_position.z)
 	_room(func(): _slash_art(at, yaw, scale))
 	_sound(SkillSound.landing(skill), -3.0)
 	_sound(&"crit", -2.0)
-	if by_hero:
+	if caster is Hero:
 		last.mult = mult
 		var hero := caster as Hero
 		VfxBudget.hero_begin()
 		hero._deal(target as Mob, mult, CRIMSON, &"dark", false, _strike)
 		VfxBudget.hero_end()
+	elif by_hero:
+		var through := pierce_through(caster, target)
+		last.mult = mult * through
+		Kit.deal(caster, by_hero, target, mult * through, CRIMSON, _strike)
 	else:
 		var rival := caster as Rival
 		var through := pierce_through(rival, target)
@@ -354,19 +399,19 @@ static func _hit_point(node: Node3D) -> Vector3:
 # ---------------------------------------------------------------------------
 
 func _room(fn: Callable) -> void:
-	if not is_instance_valid(_field) or not (_field is Node3D):
+	if not shown or not is_instance_valid(_field) or not (_field is Node3D):
 		return
-	if by_hero:
+	if own:
 		VfxBudget.hero_begin()
 	fn.call()
-	if by_hero:
+	if own:
 		VfxBudget.hero_end()
 
 
 func _sound(id: StringName, db: float) -> void:
 	if id == &"" or not AudioManager.has_sound(id):
 		return
-	if by_hero:
+	if own:
 		AudioManager.play_sfx(id, db)
 	elif is_instance_valid(caster):
 		AudioManager.play_sfx_at(caster.global_position, id, db - 4.0)
@@ -381,7 +426,7 @@ func _slash_art(at: Vector3, yaw: float, scale: float) -> void:
 	VfxKit.slash_arc(_field, at + Vector3.UP * 0.05, yaw + PI * 0.5, PALE, 3.8 + 1.2 * heavy, -0.35)
 	VfxKit.flash(_field, at, PALE, 2.6 + 1.6 * heavy, 0.22)
 	VfxKit.sparks(_field, at, CRIMSON, int(20 + 20 * heavy), 7.0, 0.65)
-	if by_hero or VfxBudget.quality() > 0:
+	if own or VfxBudget.quality() > 0:
 		_cut_line(at, yaw)
 	var ground := Vector3(at.x, target.global_position.y + 0.08, at.z)
 	VfxKit.impact_ring(_field, ground, CRIMSON, 2.2 + 1.4 * heavy, 0.45, PALE, NIGHT)

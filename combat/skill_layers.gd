@@ -45,6 +45,8 @@ const PALETTE_ELEMENT := {
 	"shadow": "shadow", "darkforce": "shadow", "nightblood": "shadow", "venom": "shadow",
 	"melody": "music", "dissonance": "music", "lament": "music",
 	"runeshot": "arcane", "muzzle": "spark", "chrono": "arcane",
+	"moonlight": "light", "newmoon": "shadow", "moonhalo": "light",
+	"forge": "spark", "furnace": "flame", "volt": "storm",
 }
 ## Element -> the particle kinds of each layer (secondary: main, trailing).
 const ELEMENTS := {
@@ -88,7 +90,7 @@ const KINDS := {
 ## Star skills (no recipe row): their class's element, with a few authored exceptions.
 const STAR_CLASS_ELEMENT := {
 	"warrior": "light", "archer": "wind", "lancer": "steel", "mage": "arcane", "priest": "light",
-	"summoner": "leaf", "defender": "light", "assassin": "shadow", "darklord": "shadow", "bard": "music", "muaythai": "flame", "gunslinger": "arcane",
+	"summoner": "leaf", "defender": "light", "assassin": "shadow", "darklord": "shadow", "bard": "music", "muaythai": "flame", "gunslinger": "arcane", "lunar": "light", "mechanic": "spark",
 }
 const STAR_ELEMENT := {
 	"lionfang_cleave": "flame", "divine_edict": "flame", "chaos_inferno": "flame", "crystal_prison": "frost",

@@ -132,6 +132,8 @@ static func parts(metal: Color, accent: Color, gem: Color, glow: float, g: int) 
 
 ## One pistol of [param look] (the same look in both hands).
 static func build(look: String) -> Node3D:
+	if ChaturGearArt.is_look(look):
+		return ChaturGearArt.build(look)
 	var top := Node3D.new()
 	top.name = look
 	var root := Node3D.new()

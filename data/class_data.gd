@@ -22,8 +22,8 @@ const LEGACY: StringName = &"vagabond"
 ## The class used when a stored one is missing or unknown.
 const DEFAULT: StringName = &"warrior"
 const SLOTS := 8
-## The playable classes, chosen on the create screen (also the AI companion classes).
-const IDS: Array[StringName] = [&"warrior", &"archer", &"mage", &"priest", &"summoner", &"lancer", &"defender", &"assassin", &"darklord", &"bard", &"muaythai", &"gunslinger"]
+
+const IDS: Array[StringName] = [&"warrior", &"archer", &"mage", &"priest", &"summoner", &"lancer", &"defender", &"assassin", &"darklord", &"bard", &"muaythai", &"gunslinger", &"lunar", &"mechanic"]
 
 const CLASSES := {
 	&"vagabond": {
@@ -299,6 +299,48 @@ const CLASSES := {
 			"color": Color("8ff4ff"), "anims": ["Spellcast_Shoot", "1H_Melee_Attack_Stab"],
 		},
 	},
+	&"lunar": {
+		"name": "เทพธิดาจันทรา",
+		"title": "ผู้ถือจันทร์สองข้าง",
+		"badge": "L",
+		"desc": "เทพธิดาจันทรา — ถือใบมีดจันทร์เสี้ยวคู่ ขว้างแล้วบินวนกลับเข้ามือ ดาเมจเป็นพลังเวท สลับข้างขึ้นข้างแรมได้ (พลิกจันทรา): จันทร์เพ็ญ สกิลโจมตีทุกท่าฟื้น HP ให้ตัวเองและปาร์ตี้ ฮีลแรงขึ้น · จันทร์ดับ ดาเมจและคริติคอลแรงขึ้น · ฮีลทั้งปาร์ตี้ด้วยแสงจันทร์ ใบจันทร์โคจรรอบตัว เสาแสงจันทร์ถล่มพื้นที่ ผีเสื้อจันทรากระโดดข้ามศัตรู และเปลี่ยนสนามเป็นกลางคืน (INT ตีแรงและฮีลแรง VIT เสริมเป็นรอง)",
+		"model": "Mage",
+		"weapon": "crescent",
+		"offhand": "crescent",
+		"weapon_kind": "crescent",
+		"color": Color("b8d4ff"),
+		"main": "int",
+		"sub": "vit",
+		"base": {"str": 4, "int": 13, "dex": 7, "vit": 10},
+		"gain": {"str": 0, "int": 3, "dex": 1, "vit": 2},
+		"hp_mult": 1.05,
+		"mp_mult": 1.3,
+		"attack": {
+			"range": 8.5, "interval": 0.78, "mult": 0.85, "hit_delay": 0.2, "projectile": true, "vfx": &"impact",
+			"color": Color("dbe8ff"), "anims": ["Spellcast_Shoot", "1H_Melee_Attack_Slice_Horizontal"],
+		},
+	},
+	&"mechanic": {
+		"name": "ช่าง",
+		"title": "ผู้หลอมเหล็กด้วยค้อนกลไก",
+		"badge": "E",
+		"desc": "ช่าง — ถือค้อนกลไกสองมือ ใส่เกราะเหล็กกล้า ยืนแนวหน้าได้เหมือนสายโล่แต่เลือดน้อยกว่า อาศัยเกราะหนาและโล่ดูดซับแทน และตีแรงกว่าสายโล่ ฟาดค้อนประกายไฟ โยนระเบิดเฟือง ยิงปืนใหญ่ไอน้ำ ปล่อยประกายแม่เหล็ก เสริมเกราะและเร่งเครื่องยนต์ให้ทั้งตัวเองและเพื่อนในปาร์ตี้ และประกอบหุ่นเหล็กมาสู้ข้างตัว (STR ตีแรง VIT เสริมความถึกเป็นรอง)",
+		"model": "Barbarian",
+		"weapon": "hammer",
+		"offhand": "",
+		"weapon_kind": "hammer",
+		"color": Color("e0a050"),
+		"main": "str",
+		"sub": "vit",
+		"base": {"str": 11, "int": 3, "dex": 4, "vit": 14},
+		"gain": {"str": 2, "int": 0, "dex": 1, "vit": 3},
+		"hp_mult": 1.32,
+		"mp_mult": 0.8,
+		"attack": {
+			"range": 2.8, "interval": 0.95, "mult": 1.05, "hit_delay": 0.3, "projectile": false, "vfx": &"impact",
+			"color": Color("ffd25a"), "anims": ["1H_Melee_Attack_Chop", "2H_Melee_Attack_Slice", "1H_Melee_Attack_Slice_Diagonal"],
+		},
+	},
 }
 
 
@@ -336,6 +378,8 @@ const LINE_FILES := {
 	&"defender": "res://data/skill_lines/defender.gd",
 	&"muaythai": "res://data/skill_lines/muaythai.gd",
 	&"gunslinger": "res://data/skill_lines/gunslinger.gd",
+	&"lunar": "res://data/skill_lines/lunar.gd",
+	&"mechanic": "res://data/skill_lines/mechanic.gd",
 }
 static var _line_scripts := {}
 ## Per converted class: {stage id: line id}.
@@ -590,8 +634,8 @@ static func _heals_and_buffs(skill: Dictionary) -> bool:
 ## which reach the whole party. _build_pools marks those buffs "team" (BuffBook.reaches_party);
 ## a stance (self_only) stays the caster's whatever its class.
 const PARTY_BUFF_CLASSES := [&"priest", &"bard"]
-## ★500 buff: aegis_of_eternity (ผู้พิทักษ์ทีม) is a team buff too (its DEF and the guard link).
-const PARTY_BUFF_SKILLS := ["brace", "aegis_of_eternity"]
+
+const PARTY_BUFF_SKILLS := ["brace", "aegis_of_eternity", "twin_moon_blessing", "lunar_dew", "fullmoon_revival", "moonveil_aegis", "steel_plating", "reinforced_frame", "titan_plating", "overdrive", "redline_engine", "god_engine", "war_machine_frame", "eternal_engine"]
 
 
 ## Whether [param skill] of class [param cls] is a buff that reaches the party.
@@ -657,6 +701,8 @@ static func find_skill(class_id: StringName, skill_id: String) -> Dictionary:
 ## Advancement tier a skill needs: the class's own skills below Lv.20 need none (0),
 ## then the four advancements at Lv.20 / 40 / 60 / 80 give tiers 2..5.
 static func skill_tier(skill: Dictionary) -> int:
+	if bool(skill.get(ChaturSkillData.KEY, false)):
+		return ChaturSkillData.CHATUR_TIER
 	# The Ascension skills (AscendSkillData) need the trial's step (JobData.ASCEND_TIER).
 	if bool(skill.get("ascend", false)):
 		return JobData.ASCEND_TIER
@@ -752,8 +798,8 @@ static func damage_curve(level: int) -> float:
 
 static func _sk(cls: StringName, id: String, name: String, desc: String, level: int, mp: int, cd: float, shape: String, mult: float, extra := {}) -> Dictionary:
 	mult *= damage_curve(level) * skill_tune(cls, level, false, shape)
-	var melee := cls == &"vagabond" or cls == &"warrior" or cls == &"lancer" or cls == &"defender" or cls == &"assassin" or cls == &"darklord" or cls == &"muaythai"
-	var caster := cls == &"mage" or cls == &"priest" or cls == &"summoner" or cls == &"bard" or cls == &"gunslinger"
+	var melee := cls == &"vagabond" or cls == &"warrior" or cls == &"lancer" or cls == &"defender" or cls == &"assassin" or cls == &"darklord" or cls == &"muaythai" or cls == &"mechanic"
+	var caster := cls == &"mage" or cls == &"priest" or cls == &"summoner" or cls == &"bard" or cls == &"gunslinger" or cls == &"lunar"
 	var skill := {"id": id, "name": name, "desc": desc, "level": level, "mp": mp, "cd": cd, "shape": shape, "mult": mult}
 	match shape:
 		"single":
@@ -802,6 +848,12 @@ static func _sk(cls: StringName, id: String, name: String, desc: String, level: 
 ## The longest cooldown of a skill that is no star skill (_build_pools).
 const SKILL_CD_MAX := 5.0
 
+const SKILL_CD_CAP_STAR := 150
+
+
+static func cd_capped(skill: Dictionary) -> bool:
+	return not skill.has("star") or int(skill.star) <= SKILL_CD_CAP_STAR
+
 
 static func _build_pools() -> void:
 	# The old starter's skills: only old data and the skill art still look them up.
@@ -818,12 +870,13 @@ static func _build_pools() -> void:
 		_pools[star_class].append_array(StarSkillData.pool(star_class))
 		# The Ascension's ultimate and buff (adv 6, ★500): after the god skill.
 		_pools[star_class].append_array(AscendSkillData.pool(star_class))
+		_pools[star_class].append_array(ChaturSkillData.pool(star_class))
 	# The owner's rule: a skill that is no star skill (no "star": the class's own lines, its
 	# ultimates, Summon...) cools down in SKILL_CD_MAX seconds at most, to be used one after
 	# another; star skills (★ and the Ascension's) keep theirs.
 	for cls in _pools:
 		for skill in _pools[cls]:
-			if not skill.has("star") and float(skill.get("cd", 0.0)) > SKILL_CD_MAX:
+			if cd_capped(skill) and float(skill.get("cd", 0.0)) > SKILL_CD_MAX:
 				skill["cd"] = SKILL_CD_MAX
 	# The party-buff rule (BuffBook.reaches_party): only these buffs reach the party.
 	for cls in _pools:

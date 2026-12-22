@@ -30,6 +30,37 @@ static func rival_total(rival: Rival, skill: Dictionary) -> float:
 	return float(skill.get("mult", 0.0)) * HeroStats.SKILL_POWER * SkillRank.power(rival.skill_rank(skill))
 
 
+static func ally_total(ally: Companion, skill: Dictionary) -> float:
+	return float(skill.get("mult", 0.0)) * SkillRank.power(ally.skill_rank(skill))
+
+
+static func own(caster: Variant) -> bool:
+	return caster != null and is_instance_valid(caster) and caster is Hero
+
+
+static func facing(caster: Node3D) -> Vector3:
+	if caster is Hero:
+		var yaw := float((caster as Hero)._facing)
+		return Vector3(sin(yaw), 0.0, cos(yaw))
+	if caster is Companion:
+		var yaw := float((caster as Companion)._facing)
+		return Vector3(sin(yaw), 0.0, cos(yaw))
+	if caster is Rival:
+		var yaw := float((caster as Rival)._yaw)
+		return Vector3(sin(yaw), 0.0, cos(yaw))
+	var f := flat(-caster.global_basis.z)
+	return f.normalized() if f.length() > 0.001 else Vector3.FORWARD
+
+
+static func face(caster: Node3D, direction: Vector3) -> void:
+	if direction.length_squared() < 0.0001 or not is_instance_valid(caster):
+		return
+	if caster is Hero:
+		(caster as Hero)._face(direction, 1.0, 60.0)
+	elif caster is Companion:
+		(caster as Companion)._face(direction, 1.0, 60.0)
+
+
 ## The caster still commands its cast: alive, on this field, out of the safe zone, its duel on.
 ## Untyped: a freed caster must reach the check, not fail the call.
 static func caster_ok(who: Variant, field: Variant, zone: StringName) -> bool:
@@ -47,6 +78,8 @@ static func caster_ok(who: Variant, field: Variant, zone: StringName) -> bool:
 		return hero.field == field and not hero.safe_zone
 	if caster is Rival:
 		return not (caster as Rival).duel_over and caster.get_parent() == field
+	if caster is Companion:
+		return (caster as Companion).ult_ok(field as Node)
 	return true
 
 
@@ -67,12 +100,11 @@ static func foes(caster: Node3D, by_hero: bool) -> Array:
 	if not is_instance_valid(caster) or not caster.is_inside_tree():
 		return out
 	if by_hero:
-		var hero := caster as Hero
 		for node in caster.get_tree().get_nodes_in_group("mobs"):
 			var mob := node as Mob
 			if mob == null or not is_instance_valid(mob) or mob.is_dead() or mob.is_queued_for_deletion():
 				continue
-			if mob is CastleGate and not (mob as CastleGate).open_to(hero):
+			if mob is CastleGate and not (mob as CastleGate).open_to(caster):
 				continue
 			out.append(mob)
 	else:
@@ -110,7 +142,10 @@ static func strike(skill: Dictionary, fx: Dictionary) -> Dictionary:
 static func deal(caster: Node3D, by_hero: bool, foe: Node3D, mult: float, color: Color, blow: Dictionary) -> void:
 	var fx: Dictionary = blow.get("fx", {})
 	if by_hero:
-		(caster as Hero)._deal(foe as Mob, mult, color, &"light", false, blow)
+		if caster is Hero:
+			(caster as Hero)._deal(foe as Mob, mult, color, &"light", false, blow)
+		elif caster is Companion and foe is Mob:
+			(caster as Companion)._deal(foe as Mob, mult, color, &"light", false, blow, false)
 		return
 	var rival := caster as Rival
 	var marks := {}
@@ -126,18 +161,18 @@ static func deal(caster: Node3D, by_hero: bool, foe: Node3D, mult: float, color:
 		foe.call("apply_stun", float(fx.stun))
 
 
-static func with_room(by_hero: bool, fn: Callable) -> void:
-	if by_hero:
+static func with_room(own: bool, fn: Callable) -> void:
+	if own:
 		VfxBudget.hero_begin()
 	fn.call()
-	if by_hero:
+	if own:
 		VfxBudget.hero_end()
 
 
-static func sound(by_hero: bool, at: Vector3, id: StringName, db: float) -> void:
+static func sound(own: bool, at: Vector3, id: StringName, db: float) -> void:
 	if id == &"" or not AudioManager.has_sound(id):
 		return
-	if by_hero:
+	if own:
 		AudioManager.play_sfx(id, db)
 	else:
 		AudioManager.play_sfx_at(at, id, db - 4.0)

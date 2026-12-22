@@ -39,6 +39,9 @@ const BEAT := 0.5
 ## Dancers that get notes over their heads (the hero's cast / an AI's).
 const NOTED_HERO := 12
 const NOTED_AI := 5
+
+const MAX_AI_SHOWN := 2
+const AI_SHOWN := &"hymn_ai_shown"
 ## Rose pink, warm gold, deep plum (AscendSkillData.COLORS) and the stage's other lights.
 const PINK := Color("ff5aa8")
 const GOLD := Color("ffe9a0")
@@ -49,6 +52,9 @@ const NOTE_COLORS := [Color("ff7ac0"), Color("ffe27a"), Color("c69bff")]
 
 var caster: Node3D
 var by_hero := false
+var own := false
+
+var shown := true
 var skill: Dictionary = {}
 var radius := 10.0
 var center := Vector3.ZERO
@@ -81,6 +87,13 @@ func begin_hero(hero: Hero, p_skill: Dictionary, aim: Vector3, _target: Mob) -> 
 	_begin(hero, true, p_skill, aim)
 
 
+func begin_ally(ally: Companion, p_skill: Dictionary, aim: Vector3, target: Mob) -> void:
+	var at := aim
+	if KIT.valid(ally, true, target):
+		at = target.global_position
+	_begin(ally, true, p_skill, at)
+
+
 func begin_rival(rival: Rival, p_skill: Dictionary, aim: Vector3, _target: Node3D) -> void:
 	_begin(rival, false, p_skill, aim)
 
@@ -88,6 +101,7 @@ func begin_rival(rival: Rival, p_skill: Dictionary, aim: Vector3, _target: Node3
 func _begin(who: Node3D, hero_side: bool, p_skill: Dictionary, aim: Vector3) -> void:
 	caster = who
 	by_hero = hero_side
+	own = KIT.own(who)
 	skill = p_skill
 	radius = float(skill.get("radius", 10.0))
 	var fx: Dictionary = skill.get("fx", {})
@@ -100,18 +114,23 @@ func _begin(who: Node3D, hero_side: bool, p_skill: Dictionary, aim: Vector3) -> 
 	if not KIT.caster_ok(caster, _field, _zone):
 		_finish()
 		return
+	shown = own or VfxBudget.quality() > 0
+	if who is Companion:
+		shown = shown and get_tree().get_nodes_in_group(AI_SHOWN).size() < MAX_AI_SHOWN
+	if shown and not own:
+		add_to_group(AI_SHOWN)
 	global_position = center
 	total_mult = KIT.total(caster, by_hero, skill)
 	var foes := KIT.foes(caster, by_hero, center, radius)
-	KIT.sound(by_hero, center, SkillSound.star_beat(0), -3.0)
-	KIT.sound(by_hero, center, SkillSound.landing(skill), -7.0)
+	KIT.sound(own, center, SkillSound.star_beat(0), -3.0)
+	KIT.sound(own, center, SkillSound.landing(skill), -7.0)
 	_strike(foes, OPEN_SHARE, 0)
 	# The charm: every foe still standing on the stage dances (its notes first: the dance
 	# is what must show), then the stage.
 	for foe in foes:
 		if KIT.valid(caster, by_hero, foe):
 			_charm(foe as Node3D)
-	KIT.with_room(by_hero, _open_art.bind(foes))
+	KIT.with_room(own, _open_art.bind(foes))
 
 
 func _process(delta: float) -> void:
@@ -121,7 +140,7 @@ func _process(delta: float) -> void:
 		_finish()
 		return
 	clock += delta
-	KIT.with_room(by_hero, _tick_art.bind(delta))
+	KIT.with_room(own, _tick_art.bind(delta))
 	_tick_dancers()
 	if not finale_done and clock >= dance + FINALE_AFTER:
 		finale_done = true
@@ -165,20 +184,20 @@ func _charm(foe: Node3D) -> void:
 	var visual := mob.get("visual") as Node3D
 	var entry := {"node": mob, "until": clock + held, "base_y": visual.position.y if visual else 0.0,
 		"yaw": visual.rotation.y if visual else 0.0, "phase": randf() * 2.0, "hop": clampf(mob.body_radius() * 0.45, 0.22, 0.7), "notes": []}
-	var cap := NOTED_HERO if by_hero else NOTED_AI
+	var cap := NOTED_HERO if own else NOTED_AI
 	if _fancy() and _dancers.size() < cap:
-		KIT.with_room(by_hero, func():
+		KIT.with_room(own, func():
 			var ring := KIT.notes(self, NOTE_COLORS, "DanceNotes")
 			if ring:
 				(entry.notes as Array).append_array(ring.get_children())
 		)
 	_dancers.append(entry)
-	if by_hero or mob.visual.visible:
+	if own or mob.visual.visible:
 		BattleVfx.floating_text(_field, mob.top_point() + Vector3.UP * 0.7, "เต้น!", PINK, 0.85)
 
 
 func _strike(foes: Array, share: float, index: int) -> void:
-	if by_hero:
+	if own:
 		SkillFeel.impact(caster, skill, center, radius, index, 2)
 		SkillFeel.area_from(center)
 	for foe in foes:
@@ -188,7 +207,7 @@ func _strike(foes: Array, share: float, index: int) -> void:
 		dealt[id] = float(dealt.get(id, 0.0)) + share
 		blows += 1
 		KIT.deal(caster, by_hero, foe, total_mult * share, PINK, _blow)
-	if by_hero:
+	if own:
 		SkillFeel.area_done()
 		SkillFeel.beat_done()
 
@@ -196,9 +215,9 @@ func _strike(foes: Array, share: float, index: int) -> void:
 func _finale() -> void:
 	_release_all()
 	var foes := KIT.foes(caster, by_hero, center, radius)
-	KIT.with_room(by_hero, _finale_art.bind(foes))
-	KIT.sound(by_hero, center, SkillSound.star_beat(0), -2.0)
-	KIT.sound(by_hero, center, SkillSound.landing(skill), -5.0)
+	KIT.with_room(own, _finale_art.bind(foes))
+	KIT.sound(own, center, SkillSound.star_beat(0), -2.0)
+	KIT.sound(own, center, SkillSound.landing(skill), -5.0)
 	_strike(foes, FINALE_SHARE, 1)
 
 
@@ -261,7 +280,7 @@ func _release_all() -> void:
 # ---------------------------------------------------------------------------
 
 func _fancy() -> bool:
-	return by_hero or VfxBudget.quality() > 0
+	return shown
 
 
 func _open_art(foes: Array) -> void:
@@ -281,7 +300,7 @@ func _open_art(foes: Array) -> void:
 	if _ball:
 		_ball.position = Vector3.UP * 6.2
 		_ball.scale = Vector3.ONE * 0.75
-	if by_hero:
+	if own:
 		for c in [PINK, GOLD, VIOLET, AQUA]:
 			var beam := KIT.piece(self, "cone", KIT.material(KIT.BEAM, c, (c as Color).lerp(Color.WHITE, 0.5), PLUM, true, {"fade": 0.0}), "Spotlight")
 			if beam:

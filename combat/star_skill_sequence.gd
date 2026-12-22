@@ -19,6 +19,11 @@ var hit_targets: Array[WeakRef] = []
 var dash_to := Vector3.INF
 var dash_from := Vector3.ZERO
 var dash_started := -1.0
+
+var channel := false
+var _lock := 0
+var _posed := false
+var _consecrated := false
 ## Share of the total multiplier per god-tier wave; the finale takes the remainder.
 const GOD_WAVE_SHARE := 0.13
 
@@ -30,10 +35,12 @@ static func launch(hero: Hero, data: Dictionary, target: Mob, aim: Vector3) -> f
 	seq.center=Vector3(aim.x,0,aim.z)
 	seq.origin=hero.global_position
 	seq.forward=Vector3(sin(hero._facing),0,cos(hero._facing))
-	seq.aerial=String(data.id) in ["celestial_swordfall","heavens_bulwark","eclipse_requiem","imperial_cataclysm","cosmic_encore","sky_gun_waltz"]
+	seq.aerial = String(data.id) in ["celestial_swordfall", "heavens_bulwark", "eclipse_requiem", "imperial_cataclysm", "cosmic_encore", "sky_gun_waltz", "sea_of_stars", "sky_turret"]
 	seq._plan()
 	hero.add_child(seq)
-	return minf(seq.end,2.4) if String(data.id)=="sacred_sanctuary" else seq.end
+	if seq.channel: return minf(seq.end, float(data.hit_delay) + 0.3)
+	return seq.end
+
 
 func _plan() -> void:
 	var release := float(skill.hit_delay)
@@ -68,6 +75,12 @@ func _plan() -> void:
 		"rune_meteor_salvo": beats=[0.0,0.30,0.60]
 		"hexa_execution": beats=[0.0,0.14,0.28,0.42,0.56,0.94]
 		"sky_gun_waltz": beats=[0.0,0.32,0.64,0.96,1.36]
+		"thousand_crescents": beats = [0.0, 0.3, 0.6]
+		"triple_moon_beam": beats = [0.0, 0.14, 0.28, 0.42, 0.56, 0.94]
+		"sea_of_stars": beats = [0.0, 0.32, 0.64, 0.96, 1.36]
+		"bomb_barrage": beats = [0.0, 0.3, 0.6]
+		"piston_crusher": beats = [0.0, 0.14, 0.28, 0.42, 0.56, 0.94]
+		"sky_turret": beats = [0.0, 0.32, 0.64, 0.96, 1.36]
 		"solar_knee_barrage": beats=[0.0,0.12,0.24,0.36,0.48,0.86]
 		# A companion (หนุมาน, HanumanAvatar) is called at the release and deals its own blows.
 		"heaven_ring_cataclysm":
@@ -82,7 +95,7 @@ func _plan() -> void:
 		"crystal_prison": beats=[0.0,0.85]
 		"celestial_hunt","worldsplitter","genesis_nova": beats=[0.0,0.40,0.80,1.3]
 		"dawn_salvation": beats=[0.0,0.65,1.3]
-		"sacred_sanctuary": beats=[0.0,2.0,4.0,6.0,8.0]
+		"sacred_sanctuary": beats = SacredSanctuary.BEATS
 		"three_realms_fist":
 			# ทศกัณฐ์'s form (ThotsakanForm): one event on the release turns the hero; the
 			# form owns its punches and its finisher from then on.
@@ -99,12 +112,18 @@ func _plan() -> void:
 	var flight := 0.28 if carriers else 0.0
 	for i in beats.size():
 		var at := release+float(beats[i])
-		if i>0 and id in ["heartseeker","hunters_verdict","crown_breaker","spiral_impaler","shadow_execution","raven_sovereign","heartbreak_sonata","hexa_execution"]:
+		if i > 0 and id in ["heartseeker", "hunters_verdict", "crown_breaker", "spiral_impaler", "shadow_execution", "raven_sovereign", "heartbreak_sonata", "hexa_execution", "piston_crusher"]:
 			var windup := 0.13 if id in ["heartseeker","shadow_execution"] and i<5 else 0.24
 			events.append({"at":at-windup,"motion":true,"windup":windup})
 		if carriers: events.append({"at":at,"launch":true,"index":i,"flight":flight})
 		events.append({"at":at+flight,"index":i,"count":beats.size()})
 	end=release+float(beats.back())+flight+0.6
+	if id == SacredSanctuary.ID:
+		channel = true
+		events.append({"at": release + SacredSanctuary.POSE_AT, "pose": true})
+		events.append({"at": release + SacredSanctuary.HOLD - SacredSanctuary.FINALE_LEAD, "finale": true})
+		end = release + SacredSanctuary.HOLD
+
 
 func _ready() -> void:
 	var h := owner_ref.get_ref() as Hero
@@ -129,6 +148,12 @@ func _process(delta: float) -> void:
 	if not is_instance_valid(h) or h._dead or not is_instance_valid(h.field) or h.field.is_queued_for_deletion():
 		queue_free(); return
 	clock+=delta
+	if channel:
+		if _consecrated and not BuffBook.contains(h._buffs, String(skill.id), false):
+			queue_free(); return
+		_lock = maxi(_lock, Time.get_ticks_msec() + int(maxf(0.0, end - clock) * 1000.0))
+		h._cast_until = maxi(h._cast_until, _lock)
+		if _posed: SacredSanctuary.keep_pose(h.visual)
 	if aerial:
 		var rise := smoothstep(0.0,1.15,clock)
 		var fall := smoothstep(end-0.75,end,clock)
@@ -145,6 +170,12 @@ func _process(delta: float) -> void:
 			if dash_to!=Vector3.INF and not h.is_riding():
 				dash_from=h.global_position
 				dash_started=clock
+		elif bool(event.get("pose", false)):
+			_posed = true
+			SacredSanctuary.keep_pose(h.visual)
+		elif bool(event.get("finale", false)):
+			SacredSanctuary.show(h.field, self, skill, center, SacredSanctuary.FINALE, origin)
+			AudioManager.play_sfx(SkillSound.star_beat(0), -6.0)
 		elif bool(event.get("form",false)):
 			ThotsakanForm.begin(h,skill)
 		elif bool(event.get("ult",false)):
@@ -200,6 +231,9 @@ func _dash_step(h: Hero) -> void:
 
 func _exit_tree() -> void:
 	var h := owner_ref.get_ref() as Hero if owner_ref!=null else null
+	if channel and is_instance_valid(h):
+		if _posed and is_instance_valid(h.visual): SacredSanctuary.drop_pose(h.visual)
+		if h._cast_until <= _lock + 250: h._cast_until = mini(h._cast_until, Time.get_ticks_msec())
 	if aerial and is_instance_valid(h) and is_instance_valid(h.visual):
 		h.remove_meta("star_airborne")
 		h.visual.position.y=0.0
@@ -283,17 +317,18 @@ func _hit(h: Hero, index: int, count: int) -> void:
 				## ★500 buffs (AscendBuffsB): a song under aria_of_eternity, aegis_of_eternity's guardian.
 				var buff:Dictionary=AscendBuffsB.cast_buff(h,h._buffs,fx.buff)
 				h.receive_buff(buff,skill.color,skill.name,false,skill.id)
-				# The party-buff rule (Hero.spread_buff): a Priest's or a Bard's star buff reaches
-				# the team within 12 m; every other class's stays the hero's (and its own summons').
-				h.spread_buff(buff,skill.color,skill.name,skill.id,origin,12.0)
+				h.spread_buff(buff, skill.color, skill.name, skill.id, origin, INF if buff.has("bond") else 12.0)
 				## ★500 buff: covenant_of_beasts — the Titan, the summons out now last longer.
 				AscendBuffsB.after_cast(h,buff)
-		if id=="sacred_sanctuary":
-			# The field belongs to its buff; replacement ends healing immediately.
-			if not BuffBook.contains(h._buffs,id,false): return
-			if h.global_position.distance_to(center)<=float(skill.radius): h._heal(0.06,false)
-			for ally in h.get_tree().get_nodes_in_group("companions"):
-				if is_instance_valid(ally) and not ally.is_dead() and ally.global_position.distance_to(center)<=float(skill.radius): ally.heal_fraction(0.06*(1.2 if StarProgression.has_full_set(Game.profile,"priest") else 1.0))
+		if id == SacredSanctuary.ID:
+			if not BuffBook.contains(h._buffs, id, false):
+				queue_free()
+				return
+			_consecrated = true
+			if index == 0: h.message.emit("วิหารศักดิ์สิทธิ์ • ร่ายค้าง %d วิ ขยับไม่ได้จนวิหารปิด" % int(SacredSanctuary.HOLD))
+			SacredSanctuary.breathe(h, center, float(skill.radius))
+			SacredSanctuary.show(h.field, self, skill, center, index, origin)
+			return
 		StarSkillArt.strike(h.field,skill,center,index,origin)
 		return
 	var victims:Array[Mob]=[]
@@ -311,7 +346,7 @@ func _hit(h: Hero, index: int, count: int) -> void:
 	elif String(skill.shape)=="single":
 		if h._valid_target(target) and h._flat(target.global_position-h.global_position).length()<=float(skill.range)+3.0:
 			victims.append(target);point=target.global_position
-		if id in ["heartseeker","shadow_execution","raven_sovereign","hexa_execution"]: share=0.10 if index<5 else 0.50
+		if id in ["heartseeker", "shadow_execution", "raven_sovereign", "hexa_execution", "triple_moon_beam", "piston_crusher"]: share = 0.1 if index < 5 else 0.5
 		elif id=="crown_breaker": share=0.32 if index==0 else 0.68
 		elif id=="hunters_verdict": share=0.25 if index<2 else 0.5
 	elif id=="sanctified_chain":

@@ -53,6 +53,11 @@ static func is_self_only(buff: Dictionary) -> bool:
 static func reaches_party(buff: Dictionary) -> bool:
 	return not is_self_only(buff) and (bool(buff.get("team", false)) or is_song(buff))
 
+
+static func is_ascend(buff: Dictionary) -> bool:
+	return bool(buff.get("ascend", false))
+
+
 ## What of [param buff] reaches the party: a buff naming "party" keys (เบ่งเลือด: only its
 ## max HP) shares just those and its duration; any other buff is shared whole.
 static func party_part(buff: Dictionary) -> Dictionary:
@@ -175,10 +180,14 @@ static func insert(entries: Array, data: Dictionary, color: Color, label: String
 			songs -= 1
 	else:
 		while not ally and group_count(next, ally, now) >= limit and not bool(data.get("overheal", false)):
+			var gave_way := false
 			for i in next.size():
-				if bool(next[i].get("ally", false)) == ally and not bool(next[i].get("overheal", false)) and not is_song(next[i]):
+				if bool(next[i].get("ally", false)) == ally and not bool(next[i].get("overheal", false)) and not is_song(next[i]) and not is_ascend(next[i]):
 					next.remove_at(i)
+					gave_way = true
 					break
+			if not gave_way:
+				break
 	var buff := data.duplicate(true)
 	buff.merge({"until": now + int(float(data.get("secs", 10.0)) * 1000.0),
 		"total": float(data.get("secs", 10.0)), "name": label, "skill_id": id,

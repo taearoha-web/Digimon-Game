@@ -16,6 +16,11 @@ extends RefCounted
 ## ClassData.PARTY_BUFF_SKILLS), in the own-buff slots (BuffBook.own_limit).
 
 const STAR := 500
+
+
+static func buff_secs(cls: StringName) -> float:
+	return float(BUFF_SECS_OF.get(cls, BUFF_SECS))
+
 ## The ultimate's TOTAL multiplier over its class's god skill (tuned as the god one).
 const ULT_POWER := 1.45
 ## Per class, the ultimate's power over ULT_POWER (ult_power; 1.0 when not listed): the
@@ -32,19 +37,23 @@ const ULT_POWER := 1.45
 ## ★500 hero from full HP).
 const ULT_TUNE := {
 	&"mage": 0.85, &"lancer": 1.0, &"archer": 1.3, &"warrior": 1.3, &"summoner": 0.7, &"muaythai": 0.8, &"darklord": 0.7,
-	&"priest": 0.7, &"bard": 0.7, &"defender": 0.75, &"assassin": 0.26, &"gunslinger": 0.7,
+	&"priest": 0.7, &"bard": 0.7, &"defender": 0.75, &"assassin": 0.26, &"gunslinger": 0.7, &"lunar": 0.75, &"mechanic": 0.75,
 }
 const ULT_MP := 420
 const ULT_CD := 90.0
 const BUFF_MP := 320
 const BUFF_CD := 120.0
 const BUFF_SECS := 60.0
+
+const BUFF_SECS_OF := {&"priest": 70.0}
 ## The ultimates' art: each class's god skill (combat/god_art) under the Ascension's sky.
 const GOD_OF := {
 	&"warrior": "divine_edict", &"archer": "sunfall_volley", &"lancer": "heavenrend_spear", &"mage": "astral_apocalypse",
 	&"priest": "seraphic_judgment", &"summoner": "celestial_dragon_emperor", &"defender": "pantheon_bastion",
 	&"assassin": "death_gods_eclipse", &"darklord": "abyssal_throne", &"bard": "divine_symphony", &"muaythai": "three_realms_fist",
 	&"gunslinger": "heavens_barrel_judgment",
+	&"lunar": "moon_goddess_descent",
+	&"mechanic": "forge_god_hammer",
 }
 ## [ultimate, buff] per class.
 const IDS := {
@@ -60,13 +69,15 @@ const IDS := {
 	&"bard": ["universe_hymn", "aria_of_eternity"],
 	&"muaythai": ["heavenly_master_fist", "sacred_ring_vow"],
 	&"gunslinger": ["chrono_six_judgment", "eternal_chamber"],
+	&"lunar": ["lunar_eclipse_stasis", "twin_moon_blessing"],
+	&"mechanic": ["iron_titan_judgment", "eternal_engine"],
 }
 const NAMES := {
 	&"warrior": ["ดาบเหินฟ้า", "โลหิตราชันเดือด"],
 	&"archer": ["เลนส์ตะวัน", "ลมหายใจนักล่า"],
 	&"lancer": ["หอกพายุบูมเมอแรง", "หอกทะลวงเกราะ"],
 	&"mage": ["ประตูมิติร้อยบาน", "ร่ายซ้ำ"],
-	&"priest": ["เทวทูตคุ้มชีวิต", "แสงฟื้นต่อเนื่อง"],
+	&"priest": ["เทวทูตคุ้มชีวิต", "พันธะเทวทูต"],
 	&"summoner": ["หลอมรวมอสูร", "พันธสัญญาไททัน"],
 	&"defender": ["กำแพงโล่ถล่ม","ผู้พิทักษ์ทีม"],
 	&"assassin": ["ประหารเลือดพร่อง","ล่าต่อเนื่อง"],
@@ -74,6 +85,8 @@ const NAMES := {
 	&"bard": ["ระบำสะกดใจ", "เสียงสะท้อน"],
 	&"muaythai": ["หมัดบรมครูเทวะ", "สัจจะวงประเจียดเทวา"],
 	&"gunslinger": ["หกนัดหยุดกาล", "ลูกโม่นิรันดร์"],
+	&"lunar": ["จันทราสะกดกาล", "พรจันทร์คู่"],
+	&"mechanic": ["ไททันเหล็กพิพากษา", "เครื่องยนต์นิรันดร์"],
 }
 const DESCS := {
 	&"warrior": ["สกิลเทวาลัย • ฟันเสยขึ้นฟ้า ศัตรูทุกตัวในระยะ 10 เมตรรอบตัวปลิวลอยกลางอากาศ ทำอะไรไม่ได้ 1.5 วิ แล้วกระโดดตามขึ้นไปฟันกลางอากาศ 4 ดาบ ก่อนดิ่งลงกระแทกทุกตัวจมพื้นพร้อมคลื่นกระแทก (ฟันเสย 20% ฟันกลางอากาศ 4×10% กระแทก 40% ของพลังทั้งหมด) มึน 2 วิ เกราะแตก 30% นาน 10 วิ บอสที่ปลิวไม่ได้โดนครบทุกดาบและมึนสั้นๆ",
@@ -85,7 +98,7 @@ const DESCS := {
 	&"mage": ["สกิลเทวาลัย • เปิดประตูมิติ 6 บานล้อมพื้นที่เป้า ยิงลูกเวทรัว 12 ระลอกใน 3 วิ สลับไฟ น้ำแข็ง สายฟ้า ใส่ศัตรูทุกตัวในวงรัศมี 8 ม. (โดนครบ 12 ระลอกเท่ากับพลังสกิลเต็ม) ไฟเผาต่อ 2 วิ น้ำแข็งช้าลง 1.5 วิ สายฟ้าระลอกสุดท้ายมึน 1 วิ",
 		"สกิลเทวาลัย • เวทสะท้อนก้อง โจมตีเวทย์ +60% ทุกสกิลที่ร่ายมีโอกาส 60% ร่ายซ้ำทันทีฟรี (ไม่ใช้ MP ไม่ติดคูลดาวน์ แรงเต็ม) ร่ายซ้ำไม่ซ้ำต่อ ไม่รวมสกิลเทวาลัยและบัฟ นาน 1 นาที (เฉพาะตัว)"],
 	&"priest": ["สกิลเทวาลัย • เทวทูตผู้พิทักษ์ลงมาพร้อมแสงศักดิ์สิทธิ์ ทำดาเมจหมู่ 60% ของพลังสกิล มึน 1.5 วิ แล้วคุ้มครองทีม 10 วิ: ใครจะล้มจะฟื้นทันทีด้วย HP 30% (คนละ 1 ครั้ง) พร้อมระเบิดแสงรอบตัว 5 ม. ดาเมจ 20% ของพลังสกิล (ศัตรูแต่ละตัวโดนระเบิดได้ไม่เกิน 2 ครั้ง)",
-		"สกิลเทวาลัย • แสงฟื้นต่อเนื่องโอบทีม ฟื้น HP 3% ของ HP สูงสุดทุกวินาที และชำระล้างสถานะผิดปกติ (ไหม้ เพลิงมืด ช้าลง เกราะแตก อ่อนแรง มึน) ทุก 5 วิ นาน 1 นาที (ทั้งทีม)"],
+		"สกิลเทวาลัย • เส้นแสงทองผูกทั้งทีมไว้ด้วยกัน ไกลแค่ไหนในแผนที่เดียวกันก็ผูกถึง นาน 70 วิ: ใครโดนตี 25% ของดาเมจแบ่งเฉลี่ยให้คนอื่นที่ผูกอยู่รับแทน · HP ไม่ลดต่ำกว่า 1 ไม่ตายจนกว่าบัฟหมด · ระหว่างที่เพื่อนเหลือ HP 1 นักบวชรับดาเมจแทน 50% ของที่เพื่อนโดน · รับการฮีลแรงขึ้น 20% (ในสงครามกิลด์: ปาร์ตี้ของคุณ)"],
 	&"summoner": ["สกิลเทวาลัย • อสูรอัญเชิญทุกตัวของคุณพุ่งเข้าหลอมรวมเป็นอสูรไคเมร่ายักษ์ ทุบพื้นที่เป้าหมายครั้งเดียว ดาเมจ 80% ของพลังสกิล +10% ต่ออสูรที่หลอม (สูงสุด 4 ตัว = 120%) มึน 2 วิ เกราะแตก 25% นาน 8 วิ อสูรที่หลอมจะหายไป (ไททันไม่ถูกหลอม ไม่มีอสูรก็ใช้ได้)",
 		"สกิลเทวาลัย • เรียกไททันยักษ์มาสู้เคียงข้าง 1 นาที อสูรที่อัญเชิญไว้ทุกตัว (ไททันด้วย) โจมตี ป้องกัน HP และความเร็ว +10% และอยู่นานขึ้น 1.5 เท่า (ตัวที่อัญเชิญระหว่างบัฟด้วย) นาน 1 นาที"],
 	&"defender": ["สกิลเทวาลัย • กำแพงโล่เทวะยักษ์ผุดขึ้นตรงหน้า แล้วดันไปข้างหน้า 10 เมตร ศัตรูที่ชนโดน 25% ของพลังและถูกดันติดกำแพงไป จบด้วยโล่ล้มทับบดขยี้ 75% ดาเมจคิดจาก ATK 50% + DEF 50% (นับ DEF ปัจจุบันรวมบัฟ สูงสุด 3 เท่าของ ATK) มึน 2.5 วิ ศัตรูหันมาโจมตีคุณ 5 วิ",
@@ -100,6 +113,10 @@ const DESCS := {
 		"สกิลเทวาลัย • ATK +50% คริ +25% วิ่งเร็ว +20% ลดความเสียหาย 22% ตีแล้วฟื้นเลือด 10% ของดาเมจ นาน 1 นาที (เฉพาะตัว)"],
 	&"gunslinger": ["สกิลเทวาลัย • หยุดกาลเวลา ประทับตราศัตรูสูงสุด 6 ตัวในระยะ 13 เมตร ทุกตัวที่ถูกตราหยุดนิ่ง แล้วชักปืนยิงกระสุนรูน 6 นัด นัดละตัววนไป (นัดละ 12% ของพลังสกิล) กระสุนสะท้อนไปโดนทุกตัวที่ถูกตรา 6% ก่อนกาลเวลาแตกสลาย ระเบิดใส่ทุกตัวที่ถูกตรา 28% เป้าเดียวรับเต็ม 100% (ใช้กระสุนรูน +4% ต่อนัด)",
 		"สกิลเทวาลัย • ลูกโม่นิรันดร์ ทุกสกิลยิงด้วยกระสุนรูนเต็ม 6 นัดโดยไม่สิ้นเปลือง ยิงธรรมดาเป็นกระสุนคู่ (แรงขึ้น 50%) โจมตี +30% วิ่งเร็ว +15% นาน 1 นาที (เฉพาะตัว)"],
+	&"lunar": ["สกิลเทวาลัย • นาฬิกาจันทร์ปรากฏบนฟ้าและบนพื้น เข็มหมุนแล้วหยุดกึก เวลาของศัตรูทุกตัวในระยะ 12 เมตรหยุดนิ่ง 2.5 วิ แล้วนาฬิกาแตกกระจาย แสงระเบิดถล่มทั้งวง เกราะแตก 25% นาน 8 วิ (จันทร์เพ็ญ: ฟื้น HP ทีม 10% · จันทร์ดับ: แรงขึ้น 25%)",
+		"สกิลเทวาลัย • จันทร์เพ็ญและจันทร์ดับส่องพร้อมกัน ได้ผลทั้งสองข้างในทุกสกิล ทีมในระยะโจมตี +25% ฟื้นฟู HP 1% ทุก 2 วินาที นาน 1 นาที"],
+	&"mechanic": ["สกิลเทวาลัย • ไททันเหล็กกลไกยักษ์ประกอบตัวขึ้นกลางสนาม ยกค้อนทุบพื้น ศัตรูทุกตัวในระยะ 12 เมตรมึนงง 2.5 วิ แล้วคลื่นเหล็กหลอมแผ่ออกถล่มทั้งวง เกราะแตก 25% นาน 8 วิ ติดไฟ 6 วิ",
+		"สกิลเทวาลัย • เครื่องยนต์นิรันดร์ในเกราะไม่มีวันดับ พลังป้องกัน +60% ลดความเสียหาย 20% โล่ดูดซับ 15% ของ HP ซ่อมตัวเองฟื้นฟู HP 1.5% ทุกวินาที พลังโจมตี +35% นาน 1 นาที (ตัวเองและเพื่อนในปาร์ตี้)"],
 }
 ## Each ultimate's own effects (on top of its god skill's shape).
 const ULT_FX := {
@@ -115,6 +132,8 @@ const ULT_FX := {
 	&"bard": {"own_fx": true, "stun": 3.0, "dance_taken": 0.2},
 	&"muaythai": {"stun": 2.0, "burn": [0.5, 6.0], "combo_power": 0.025},
 	&"gunslinger": {"own_fx": true, "stun": 2.0, "shred": [0.25, 8.0], "rune": 0.02},
+	&"lunar": {"own_fx": true, "stun": 2.5, "shred": [0.25, 8.0], "moon_heal": 0.1, "moon_edge": 0.25},
+	&"mechanic": {"own_fx": true, "stun": 2.5, "shred": [0.25, 8.0], "burn": [0.4, 6.0]},
 }
 ## Ultimates that land as ONE blow at the end instead of their god skill's four waves and
 ## finale (GOD_BEATS): the whole multiplier (the waves' and the finale's shares together,
@@ -157,11 +176,7 @@ const BUFFS := {
 	&"archer": {"still_shot": 0.7, "speed": 0.3},
 	&"lancer": {"armor_pen": 0.4, "atk": 0.25},
 	&"mage": {"echo": 0.6, "atk": 0.6},
-	## ★500 buffs: halo_of_eternity / covenant_of_beasts / aegis_of_eternity / crown_of_dual_realms /
-	## aria_of_eternity are mechanics (AscendBuffsB: regen + cleanse, titan + summon_boost +
-	## summon_life, aegis, dark_fire, song_boost + aspd). "grow" holds their mechanic numbers
-	## still at every skill star (SkillRank.buff_value); their stat numbers grow as usual.
-	&"priest": {"regen": 0.03, "cleanse": 5.0, "grow": {"regen": 0.0, "cleanse": 0.0}},
+	&"priest": {"bond": 0.25, "undying": 1.0, "heal_in": 0.2, "grow": {"bond": 0.0, "undying": 0.0, "heal_in": 0.0}},
 	&"summoner": {"titan": true, "summon_boost": 0.1, "summon_life": 1.5, "grow": {"summon_boost": 0.0, "summon_life": 0.0}},
 	&"defender": {"def": 0.4, "aegis": 0.5, "regen": 0.03, "atk": 0.55, "party": ["def", "aegis", "aegis_by"], "grow": {"aegis": 0.0, "regen": 0.0}},
 	&"assassin": {"hunt": 10.0},
@@ -170,13 +185,15 @@ const BUFFS := {
 	&"muaythai": {"atk": 0.5, "crit": 0.25, "speed": 0.2, "guard": 0.22, "hit_heal": 0.1, "self_only": true},
 	## ★500 buff: eternal_chamber — the Rune Chamber never runs dry, basic shots fire twin (RuneChamber).
 	&"gunslinger": {"rune_eternal": 1.0, "twin_shot": 0.1, "atk": 0.0, "speed": 0.15, "self_only": true, "grow": {"rune_eternal": 0.0, "twin_shot": 0.0}},
+	&"lunar": {"moon_both": 1.0, "atk": 0.25, "regen": 0.005, "party": ["atk", "regen"], "grow": {"moon_both": 0.0, "regen": 0.0}},
+	&"mechanic": {"def": 0.6, "guard": 0.2, "shield": 0.15, "regen": 0.015, "atk": 0.35, "grow": {"regen": 0.0}},
 }
 ## The buff's wind-up gesture and clip, per class (the star buffs' own).
 const BUFF_LOOK := {
 	&"warrior": ["ward", "Cheer"], &"archer": ["weave", "Dodge_Backward"], &"lancer": ["ward", "Cheer"],
 	&"mage": ["channel", "Spellcast_Raise"], &"priest": ["prayer", "Spellcasting"], &"summoner": ["invoke", "Cheer"],
 	&"defender": ["ward", "Cheer"], &"assassin": ["weave", "Dodge_Backward"], &"darklord": ["invoke", "Cheer"],
-	&"bard": ["serenade", "Cheer"], &"muaythai": ["resolve", "Cheer"], &"gunslinger": ["weave", "Cheer"],
+	&"bard": ["serenade", "Cheer"], &"muaythai": ["resolve", "Cheer"], &"gunslinger": ["weave", "Cheer"], &"lunar": ["prayer", "Spellcast_Raise"], &"mechanic": ["ward", "Cheer"],
 }
 ## The Ascension's palette per class: [primary, bright core, deep shade] (StarSkillArt.look).
 ## Every ultimate wears white-gold heavens over its class hue; every buff its class hue.
@@ -193,6 +210,8 @@ const COLORS := {
 	"universe_hymn": ["ff5aa8", "ffe9a0", "3a0a3a"], "aria_of_eternity": ["ffb0e8", "fff8fc", "5a2a6a"],
 	"heavenly_master_fist": ["ffa030", "fff4d0", "5a1a08"], "sacred_ring_vow": ["ff7a1a", "ffd23c", "4a1206"],
 	"chrono_six_judgment": ["5ae8f0", "fff4c8", "0a1e3a"], "eternal_chamber": ["3ae0d8", "f0fffe", "08303a"],
+	"lunar_eclipse_stasis": ["9a7aff", "f4f0ff", "140c3a"], "twin_moon_blessing": ["dbe8ff", "fffdf4", "3a3a7a"],
+	"iron_titan_judgment": ["ffb84a", "fff4d8", "3a1a08"], "eternal_engine": ["e0a050", "fff0c8", "3a2410"],
 }
 
 static var _pools := {}
@@ -227,7 +246,7 @@ static func pool(cls: StringName) -> Array:
 	var buff := {"id": IDS[cls][1], "name": NAMES[cls][1], "desc": DESCS[cls][1], "class": cls, "level": 100, "star": STAR, "ascend": true,
 		"mp": BUFF_MP, "cd": BUFF_CD, "shape": "self", "range": 12.0, "radius": 9.0, "mult": 0.0, "hit_delay": 0.8,
 		"anim": look[1], "gesture": look[0], "vfx": &"light", "color": Color(COLORS[IDS[cls][1]][0]), "icon": "star",
-		"fx": {"buff": (BUFFS[cls] as Dictionary).merged({"secs": BUFF_SECS}, true)}}
+		"fx": {"buff": (BUFFS[cls] as Dictionary).merged({"secs": buff_secs(cls), "ascend": true}, true)}}
 	## ★500 buff: aegis_of_eternity no longer heals 30% on the cast (it regenerates instead).
 	out.append(buff)
 	_pools[cls] = out

@@ -2,7 +2,8 @@ shader_type spatial;
 // The Dark Lord's cape (CapeArt). The mesh is only a UV grid: the vertex stage
 // builds the cloth from UV (x across, y down) so the pleats, the walk ripple, the
 // streaming while flying (billow) and the gathering up (fold) all come with true
-// normals, and the toon light shades every pleat. Three kinds of layer:
+// normals, and the toon light shades every pleat (the shape itself is
+// cape_shape.gdshaderinc, shared with the veins of light of an enhanced cape). Three kinds of layer:
 //   kind 0  the long cape: flaring from the shoulders, deep pleats, a curved hem
 //   kind 1  the capelet over the shoulders, its hem cut into feather scallops
 //   kind 2  the standing collar behind the neck
@@ -20,31 +21,17 @@ shader_type spatial;
 // floats behind the shoulders of the star robe.
 render_mode cull_disabled, diffuse_toon, specular_disabled;
 
+#include "res://shaders/cape_shape.gdshaderinc"
+
 uniform vec4 outer_color : source_color = vec4(0.56, 0.11, 0.16, 1.0);
 uniform vec4 outer_deep : source_color = vec4(0.32, 0.05, 0.09, 1.0);
 uniform vec4 lining_color : source_color = vec4(0.08, 0.05, 0.06, 1.0);
 uniform vec4 trim_color : source_color = vec4(0.91, 0.71, 0.29, 1.0);
 uniform vec4 glow_color : source_color = vec4(1.0, 0.75, 0.95, 1.0);
-uniform float kind = 0.0;
 uniform float style = 0.0;
-uniform float top_y = 0.79;
-uniform float back_z = -0.11;
-uniform float behind = 0.0;
-uniform float top_width = 0.4;
-uniform float hem_width = 0.78;
-uniform float cape_length = 0.76;
-uniform float hem_curve = 0.06;
-uniform float wrap = 0.12;
-uniform float fold_depth = 0.05;
-uniform float folds = 4.5;
 uniform float crest = 1.0;
 uniform float feather_len = 0.0;
 uniform float scallop = 0.0;
-uniform float phase = 0.0;
-// How much of the flying stream this layer takes (the capelet sits closer).
-uniform float stiff = 1.0;
-uniform float billow = 0.15;
-uniform float fold = 0.0;
 // The Muay Thai robes: 0 off (the Dark Lord), 1 Lv.100, 2 the star robe, 3 the dragon robe.
 uniform float boxer = 0.0;
 // A prajiad tail (boxer only): a narrow band with a swallowtail end.
@@ -52,70 +39,6 @@ uniform float ribbon = 0.0;
 
 varying vec2 cloth;
 varying float pleat_shade;
-
-
-
-// The cloth surface at a UV point, at time t.
-vec3 shape(vec2 uv, float t) {
-	float s = uv.x * 2.0 - 1.0;
-	float v = uv.y;
-	if (kind > 2.5) {
-		// The mantra ring: an upright band (u around, v across) behind the shoulders,
-		// turning slowly, tipping back as the robe streams and shrinking when stowed.
-		float a = uv.x * 2.0 * PI + TIME * 0.35;
-		float r = mix(top_width, hem_width, v) * (1.0 - fold * 0.7) * (1.0 + 0.03 * sin(TIME * 2.2));
-		vec3 c = vec3(cos(a) * r, sin(a) * r, 0.0);
-		float tip = billow * 0.5;
-		c = vec3(c.x, c.y * cos(tip), -c.y * sin(tip));
-		c.y += top_y - cape_length + 0.012 * sin(TIME * 1.3);
-		c.z += back_z - behind;
-		return c;
-	}
-	if (kind > 1.5) {
-		// The collar: an arc behind the neck, flaring outwards as it rises.
-		float a = s * 1.45;
-		float rise = 1.0 - v;
-		float r = mix(top_width, hem_width, rise * rise);
-		vec3 c;
-		c.x = sin(a) * r;
-		c.z = back_z + 0.1 - cos(a) * r - rise * 0.03;
-		c.y = top_y - 0.02 + rise * cape_length * (1.0 - fold * 0.6);
-		return c;
-	}
-	// Stowed: the cloth rolls up towards the shoulders and draws in.
-	// The normal is found from neighbours a step past the edges (v < 0 above the
-	// shoulders): pow() of a negative number is NaN on Apple GPUs, and a NaN normal
-	// broke whole frames on iPhones, so every base below is kept at or above zero.
-	float vv = max(v, 0.0) * (1.0 - fold * 0.82);
-	float flare = pow(vv, 0.8);
-	float half_w = mix(top_width, hem_width, flare) * 0.5 * mix(1.0, 0.62, fold * v);
-	float len = cape_length * (1.0 + hem_curve * (1.0 - s * s));
-	vec3 p;
-	p.x = s * half_w;
-	p.y = top_y - vv * len;
-	// Hugging the shoulders at the top, hanging clear of the back lower down.
-	float hug = 1.0 - smoothstep(0.0, 0.5, vv);
-	p.z = back_z - behind + s * s * wrap * hug - (1.0 - s * s) * 0.03 * hug - vv * 0.06 * cape_length;
-	// Pleats, deeper towards the hem and swaying slowly.
-	float depth = (0.003 + fold_depth * pow(smoothstep(0.08, 1.0, vv), 1.1)) * (1.0 - fold * 0.8);
-	float sway = sin(t * 0.7 + vv * 2.4 + phase) * 0.45;
-	float pleat = sin((s * 0.5 + 0.5) * folds * 2.0 * PI + sway);
-	p.z -= depth * pleat;
-	p.y += depth * 0.45 * pleat * smoothstep(0.7, 1.0, vv);
-	// A ripple running down the cloth, stronger near the hem and when flying.
-	float wave = sin(t * 2.0 - vv * 6.0 + s * 1.5) * 0.5 + sin(t * 3.1 - vv * 9.0 - s * 2.5) * 0.25;
-	float reach = pow(vv, 1.4);
-	p.z -= reach * (0.02 + billow * 0.06 * stiff) * wave * (1.0 - fold);
-	p.x += reach * 0.012 * sin(t * 1.7 + vv * 4.0) * (1.0 - fold);
-	// Streaming back and lifting while flying, the hem flaring wider.
-	float stream = billow * (1.0 - fold) * stiff;
-	// The long cape streams from below the capelet, so it never cuts through it.
-	float from = kind < 0.5 ? clamp((vv - 0.2) / 0.8, 0.0, 1.0) : max(vv, 0.0);
-	p.z -= stream * pow(from, 1.3) * len * 0.85;
-	p.y += stream * pow(from, 2.0) * len * 0.45;
-	p.x *= 1.0 + stream * vv * 0.3;
-	return p;
-}
 
 // A prajiad tail's turn (the Muay Thai robe's four tails share one mesh): the vertex
 // colour says which, red the side, green the outer, shorter one of the pair.
@@ -126,7 +49,7 @@ vec3 tail_turn(vec3 d, vec4 tag) {
 }
 
 void vertex() {
-	float t = TIME * (1.6 + billow * 2.4);
+	float t = cape_time();
 	vec3 p = shape(UV, t);
 	vec3 pu = shape(UV + vec2(0.01, 0.0), t) - shape(UV - vec2(0.01, 0.0), t);
 	vec3 pv = shape(UV + vec2(0.0, 0.01), t) - shape(UV - vec2(0.0, 0.01), t);

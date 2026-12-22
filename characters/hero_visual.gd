@@ -121,6 +121,7 @@ func setup(p_class: StringName, p_model := "", armed := true, p_equip := {}, p_l
 		child.queue_free()
 	_sync_rings()
 	_sync_rune_pips()
+	_sync_moon_sigil()
 	var data := ClassData.get_class_data(class_id)
 	model_name = p_model if p_model != "" else String(data.model)
 	chibi = p_model == "" and look.has("gender")
@@ -187,6 +188,17 @@ func _sync_rune_pips() -> void:
 		add_child(rune_pips)
 		rune_pips.setup(self)
 
+var moon_sigil: LunarMoonSigil
+
+
+func _sync_moon_sigil() -> void:
+	if is_instance_valid(moon_sigil) and not moon_sigil.is_queued_for_deletion() and class_id == LunarPhase.CLASS:
+		return
+	moon_sigil = null
+	if class_id == LunarPhase.CLASS:
+		moon_sigil = LunarMoonSigil.new()
+		add_child(moon_sigil)
+		moon_sigil.setup(self)
 
 var _armed := true
 ## Held weapon and offhand hidden (while riding a mount, so they do not poke through it).
@@ -350,7 +362,8 @@ func _refresh_chibi() -> void:
 		var back := _chibi_attach("Chest", "Wings")
 		var chest := _skeleton.find_bone("Chest")
 		if chest >= 0:
-			back.transform = _model_frame(chest)
+			var forward := WingFit.shift_cm(look, _wing_class(wings), WingFit.family_of(wings)) / 100.0 / maxf(model.scale.x, 0.001)
+			back.transform = _model_frame(chest) * Transform3D(Basis.IDENTITY, Vector3(0.0, 0.0, forward))
 		back.add_child(_wing_model(wings))
 		_glow_piece([back.get_parent()], int(wings.get("plus", 0)), WING_GLOW, 0.5)
 		_wing_flair(back.get_parent(), int(wings.get("plus", 0)))
@@ -470,10 +483,22 @@ func _wing_model(item: Dictionary) -> Node3D:
 	# The 300★ Dragon God wings (the Dark Lord's: a dragon-scale cape with small wings).
 	if DragonGearData.is_wings(item):
 		return DragonWingArt.build(DragonGearData.item_class(item), decor_light)
+	if ChaturGear.is_wings(item):
+		return ChaturWingArt.build(ChaturGear.item_class(item), decor_light)
 	# The ★500 wings (Star500WingArt; the Dark Lord's and the Muay Thai fighter's: a cape).
 	if Star500Gear.is_wings(item):
 		return Star500WingArt.build(Star500Gear.item_class(item), decor_light)
 	return StarWingData.build(_wing_kind(item)) if StarGearData.is_star(item) else GearKit.wings(_wing_kind(item))
+
+
+func _wing_class(item: Dictionary) -> String:
+	if DragonGearData.is_wings(item):
+		return String(DragonGearData.item_class(item))
+	if ChaturGear.is_wings(item):
+		return ChaturGear.item_class(item)
+	if Star500Gear.is_wings(item):
+		return String(Star500Gear.item_class(item))
+	return _wing_kind(item)
 
 
 ## Which class model a pair of wings shows (old items fall back to this hero's class).
@@ -524,11 +549,13 @@ func _star_piece(part: String, bone: String, item: Dictionary, side := 1.0) -> N
 
 ## Star gear (50-200★) and the 250★ class sets wear the same crafted pieces.
 static func _starish(item: Variant) -> bool:
-	return StarGearData.is_star(item) or SetGearData.is_item(item) or Star500Gear.is_item(item) or Star350Gear.is_item(item)
+	return StarGearData.is_star(item) or SetGearData.is_item(item) or Star500Gear.is_item(item) or Star350Gear.is_item(item) or ChaturGear.is_item(item)
 
 
 ## One worn piece of a star or set item (part: chest, pauldron, belt, helm, boots, ring, amulet).
 static func _crafted_piece(part: String, item: Dictionary, side := 1.0) -> Node3D:
+	if ChaturGear.is_item(item):
+		return ChaturGearArt.armor_piece(part, ChaturGear.item_class(item), side)
 	if Star500Gear.is_item(item):
 		return Star500GearArt.armor_piece(part, Star500Gear.item_class(item), side)
 	if Star350Gear.is_item(item):
@@ -605,12 +632,15 @@ func _dress_chibi(armor: Variant) -> void:
 			var tier := ItemLook.tier_of(armor)
 			var heaven_armor := Star500Gear.is_item(armor)
 			var sky_armor := Star350Gear.is_item(armor)
-			var set_armor := SetGearData.is_item(armor) or heaven_armor or sky_armor
+			var chatur_armor := ChaturGear.is_item(armor)
+			var set_armor := SetGearData.is_item(armor) or heaven_armor or sky_armor or chatur_armor
 			var cloth := _armor_cloth(armor)
 			mat.set_shader_parameter("outfit_color", cloth)
 			mat.set_shader_parameter("outfit_amount", 0.96 if divine_armor else (0.9 if set_armor else 0.5 + 0.04 * float(tier)))
 			mat.set_shader_parameter("sheen", 0.22 if divine_armor else (0.0 if tier < 2 else 0.2 + 0.08 * float(tier)))
-			if heaven_armor:
+			if chatur_armor:
+				mat.set_shader_parameter("glow_color", ChaturGearArt.palette(ChaturGear.item_class(armor)).glow * 0.22)
+			elif heaven_armor:
 				# The ★500 set's celestial gold runs through the cloth (Star500GearArt.palette).
 				mat.set_shader_parameter("glow_color", Star500GearArt.palette(Star500Gear.item_class(armor)).glow * 0.25)
 			elif sky_armor:
@@ -696,7 +726,11 @@ var _outfit_color := Color(0, 0, 0, 0)
 ## Enhancement glow of one worn piece from +7, in its own colour ([param color], or read
 ## from its meshes): an overlay that goes with the meshes when the outfit is re-dressed.
 func _glow_piece(nodes: Array, plus: int, _spot: Vector3, _spread := 0.3, color := Color(0, 0, 0, 0)) -> Color:
-	return EnhanceFx.glow_piece(self, nodes, plus, Vector3.ZERO, 0.3, decor_light, color)
+	return EnhanceFx.glow_piece(self, nodes, plus, Vector3.ZERO, 0.3, decor_light, color, _chatur_calm())
+
+
+func _chatur_calm() -> bool:
+	return ChaturGearArt.worn_count(equip, String(class_id)) >= ChaturGearArt.AURA_PIECES
 
 
 ## The armour's glow: its pieces in their own colours and (a chibi) its dyed outfit in its cloth colour.
@@ -713,7 +747,7 @@ func _glow_armor(nodes: Array, armor: Variant, spot: Vector3) -> void:
 		for node in model.find_children("*", "MeshInstance3D", true, false):
 			var mat := (node as MeshInstance3D).material_override as ShaderMaterial
 			if mat != null and mat.shader == CHIBI_OUTFIT:
-				EnhanceFx.glow_outfit(mat, _outfit_color, plus)
+				EnhanceFx.glow_outfit(mat, _outfit_color, plus, _chatur_calm())
 
 
 ## The cloth colour a chibi's outfit is dyed for [param armor].
@@ -722,6 +756,8 @@ static func _armor_cloth(armor: Variant) -> Color:
 		return Color(0, 0, 0, 0)
 	if DivineGearData.is_item(armor):
 		return DivineOutfitArt.palette(StarGearData.item_class(armor)).body
+	if ChaturGear.is_item(armor):
+		return ChaturGearArt.cloth(ChaturGear.item_class(armor))
 	if Star500Gear.is_item(armor):
 		return Star500GearArt.cloth(Star500Gear.item_class(armor))
 	if Star350Gear.is_item(armor):
@@ -1002,25 +1038,28 @@ func _make_aura() -> void:
 	# helm and boots, from +10, in the armour's colour (each piece glows by its own +).
 	var whole := EnhanceFx.set_plus(equip)
 	if whole >= EnhanceFx.BODY_FROM:
-		for made in EnhanceFx.on_body(self, whole, decor_light, _outfit_color):
+		for made in EnhanceFx.on_body(self, whole, decor_light, _outfit_color, _chatur_calm()):
 			made.set_meta("far_decor", true)
 			_body_nodes.append(made)
-	# The 250★ class set: its aura from AURA_PIECES worn pieces (SetGearArt.aura).
-	# The ★500 set's celestial lotus (Star500GearArt.aura) takes the 250★ aura's place.
-	var heaven_aura := Star500Gear.worn_count(equip, String(class_id)) >= Star500Gear.AURA_PIECES
+	var chatur_aura := ChaturGearArt.worn_count(equip, String(class_id)) >= ChaturGearArt.AURA_PIECES
+	if chatur_aura:
+		var god_aura := ChaturGearArt.aura(String(class_id), decor_light)
+		god_aura.set_meta("far_decor", true)
+		add_child(god_aura)
+		_body_nodes.append(god_aura)
+	var heaven_aura := not chatur_aura and Star500Gear.worn_count(equip, String(class_id)) >= Star500Gear.AURA_PIECES
 	if heaven_aura:
 		var star500_aura := Star500GearArt.aura(String(class_id), decor_light)
 		star500_aura.set_meta("far_decor", true)
 		add_child(star500_aura)
 		_body_nodes.append(star500_aura)
-	# The ★350 set's aura (SetGearArt.aura in its sky tint) over the 250★ one.
-	var sky_aura := not heaven_aura and Star350Gear.worn_count(equip, String(class_id)) >= Star350Gear.AURA_PIECES
+	var sky_aura := not chatur_aura and not heaven_aura and Star350Gear.worn_count(equip, String(class_id)) >= Star350Gear.AURA_PIECES
 	if sky_aura:
 		var aura350 := SetGearArt.aura(String(class_id), decor_light, true)
 		aura350.set_meta("far_decor", true)
 		add_child(aura350)
 		_body_nodes.append(aura350)
-	if not heaven_aura and not sky_aura and SetGearData.worn_count(equip, String(class_id)) >= SetGearData.AURA_PIECES:
+	if not chatur_aura and not heaven_aura and not sky_aura and SetGearData.worn_count(equip, String(class_id)) >= SetGearData.AURA_PIECES:
 		var set_aura := SetGearArt.aura(String(class_id), decor_light)
 		set_aura.set_meta("far_decor", true)
 		add_child(set_aura)
@@ -1139,6 +1178,9 @@ func _hold_gear() -> void:
 		# The twin pistols: the same pistol in the left hand (every look kind).
 		_hold(weapon_look, "handslot.l", plus, true)
 		return
+	if String(data.weapon_kind) == TwinCrescents.KIND:
+		_hold(weapon_look, "handslot.l", plus, true)
+		return
 	if DivineGearData.is_item(equip.get("weapon")):
 		var offhand: String = {&"warrior":"shield",&"priest":"book",&"summoner":"tome",&"assassin":"dagger"}.get(class_id, "")
 		if offhand != "": _hold("divine_%s_%s_200" % [offhand, class_id], "handslot.l", plus if offhand == "dagger" else 0, true)
@@ -1146,6 +1188,10 @@ func _hold_gear() -> void:
 	if DragonGearData.is_weapon(equip.get("weapon")):
 		var dragon_offhand: String = {&"warrior":"shield",&"priest":"book",&"summoner":"tome",&"assassin":"dagger"}.get(class_id, "")
 		if dragon_offhand != "": _hold("dragon_%s_%s" % [dragon_offhand, DragonGearData.item_class(equip.weapon)], "handslot.l", plus if dragon_offhand == "dagger" else 0, true)
+		return
+	if ChaturGear.is_weapon(equip.get("weapon")):
+		var chatur_offhand: String = {&"warrior": "shield", &"priest": "book", &"summoner": "tome", &"assassin": "dagger"}.get(class_id, "")
+		if chatur_offhand != "": _hold("%s_%s_%s" % [ChaturGear.KEY, chatur_offhand, ChaturGear.item_class(equip.weapon)], "handslot.l", plus if chatur_offhand == "dagger" else 0, true)
 		return
 	if Star500Gear.is_weapon(equip.get("weapon")):
 		var heaven_offhand: String = {&"warrior":"shield",&"priest":"book",&"summoner":"tome",&"assassin":"dagger"}.get(class_id, "")
@@ -1206,13 +1252,17 @@ func stow_held(on: bool) -> void:
 func _hold(look: String, bone: String, plus := 0, offhand := false) -> void:
 	var item: Node3D
 	var kind := StarGearData.kind_from_look(look)
-	if kind == HandWraps.KIND:
+	if ChaturGearArt.is_look(look):
+		item = ChaturGearArt.build(look)
+	elif kind == HandWraps.KIND:
 		item = HandWraps.build(look)
 		# The Dragon God's knuckle dusters breathe round both fists.
 		if look.begins_with("dragon_"):
 			DragonGearArt.breath(item, decor_light)
 	elif kind == TwinPistols.KIND and not look.begins_with("dragon_"):
 		item = TwinPistols.build(look)
+	elif kind == TwinCrescents.KIND and not look.begins_with("dragon_"):
+		item = TwinCrescents.build(look)
 	elif look.begins_with("divine_"):
 		item = DivineGearArt.build(look)
 	elif look.begins_with("star_"):
@@ -1223,8 +1273,7 @@ func _hold(look: String, bone: String, plus := 0, offhand := false) -> void:
 		item = Star500GearArt.build(look)
 	elif look.begins_with("dragon_"):
 		item = DragonGearArt.build(look)
-		# The dragon's breath round the weapon in the hand (never in a crowd's light dress).
-		if not offhand or kind in ["dagger", TwinPistols.KIND]:
+		if not offhand or kind in ["dagger", TwinPistols.KIND, TwinCrescents.KIND]:
 			DragonGearArt.breath(item, decor_light)
 	elif look.begins_with("shield"):
 		item = WeaponKit.shield(look)
@@ -1233,7 +1282,7 @@ func _hold(look: String, bone: String, plus := 0, offhand := false) -> void:
 	else:
 		item = WeaponKit.build(look)
 	var attach := BoneAttachment3D.new()
-	attach.name = "Held_" + look + ("_l" if offhand and kind in [HandWraps.KIND, TwinPistols.KIND] else "")
+	attach.name = "Held_" + look + ("_l" if offhand and kind in [HandWraps.KIND, TwinPistols.KIND, TwinCrescents.KIND] else "")
 	attach.bone_name = bone
 	attach.set_meta(&"held", true)
 	attach.visible = not held_stowed
@@ -1252,6 +1301,8 @@ func _hold(look: String, bone: String, plus := 0, offhand := false) -> void:
 	elif kind == TwinPistols.KIND:
 		# The pistol's grip in this body's own fist (TwinPistols.fit).
 		TwinPistols.fit(item, _hand_in_grip(bone, pivot), bone.ends_with(".l"), not chibi)
+	elif kind == TwinCrescents.KIND:
+		TwinCrescents.fit(item, _hand_in_grip(bone, pivot), bone.ends_with(".l"), not chibi)
 	if kind not in ["shield","book","tome"] and not offhand:
 		_emission_grip = pivot
 		_emission_bone = _skeleton.find_bone(bone)
@@ -1263,9 +1314,7 @@ func _hold(look: String, bone: String, plus := 0, offhand := false) -> void:
 			var box := relative * mesh.get_aabb()
 			bounds = box if first else bounds.merge(box)
 			first = false
-		# Arrows leave the bow's grip, songs and notes the lute's rosette (the sound hole of
-		# every lute look: tier models, star and divine), spells the weapon's head.
-		_emission_point = Vector3.ZERO if kind == "bow" else (WeaponKit.LUTE_ROSETTE if kind == "lute" else (TwinPistols.MUZZLE if kind == TwinPistols.KIND else Vector3(bounds.get_center().x, bounds.end.y * 0.94, bounds.get_center().z)))
+		_emission_point = Vector3.ZERO if kind == "bow" else (WeaponKit.LUTE_ROSETTE if kind == "lute" else (TwinPistols.MUZZLE if kind == TwinPistols.KIND else (TwinCrescents.EDGE if kind == TwinCrescents.KIND else (GearedHammer.HEAD if kind == GearedHammer.KIND else Vector3(bounds.get_center().x, bounds.end.y * 0.94, bounds.get_center().z)))))
 	if plus > 0:
 		EnhanceFx.on_item(item, plus, decor_light)
 	_hold_nodes.append(attach)
@@ -1463,6 +1512,15 @@ func hold_last_frame(clip: String) -> void:
 		current = clip
 		anim.speed_scale = 1.0
 		anim.play(clip, 0.1)
+
+
+func hold_loop(clip: String, blend := 0.2) -> void:
+	_cancel_skill_motion()
+	if anim and anim.has_animation(clip):
+		busy_until = Time.get_ticks_msec() + 3600000
+		current = clip
+		anim.speed_scale = 1.0
+		anim.play(clip, blend)
 
 
 func release() -> void:

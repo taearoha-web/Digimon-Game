@@ -166,6 +166,8 @@ static func fit(node: Node, world: Vector3, height: float, least := 0.6) -> floa
 static func owns(skill: Dictionary) -> bool:
 	if StarSignature.owns(skill): return true # a lower star skill with its own art (combat/star_art)
 	if SkillSignature.owns(skill): return true # a regular class skill with its own art (combat/skill_art)
+	if LunarSkillArt.owns_line(skill): return true
+	if MechanicSkillArt.owns_line(skill): return true
 	return not skill.is_empty() and StarSkillData.is_god(skill) and signature(String(skill.get("id", ""))) != null
 
 

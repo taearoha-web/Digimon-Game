@@ -24,6 +24,8 @@ const STEEL := Color("9fd6ff")
 const STRANDS: Array[int] = [3, 4, 5, 6, 7]
 ## Rings around the hand at +15 (planes of the gyroscope).
 const RING_PLANES := 3
+
+const CHATUR_RINGS := 2
 ## The hand ring's radius in metres (wraps: of the fist's size instead).
 const HAND_RING := 0.22
 ## Arcs are hidden beyond this distance (metres): too small to read.
@@ -44,7 +46,8 @@ static func apply(item: Node3D, plus: int, light := false) -> void:
 	var meshes := MeshKit.collect_meshes(item)
 	if meshes.is_empty():
 		return
-	var bucket := _bucket(_weapon_color(meshes))
+	var chatur_cls := _chatur_class(item)
+	var bucket := (ChaturGear.glow_of(chatur_cls) if chatur_cls == "darklord" else ChaturGear.color_of(chatur_cls)) if chatur_cls != "" else _bucket(_weapon_color(meshes))
 	var glow := _glow_material(bucket, 1 if plus <= 8 else (2 if plus == 9 else (3 if plus < 15 else 4)))
 	for m in meshes:
 		if m.name == ARC_NAME:
@@ -61,8 +64,14 @@ static func apply(item: Node3D, plus: int, light := false) -> void:
 		strands = maxi(2, roundi(strands * 0.67))
 	var planes := 0
 	if plus >= 15:
-		planes = 1 if light else RING_PLANES
+		planes = 1 if light else (CHATUR_RINGS if chatur_cls != "" else RING_PLANES)
 	_add_arcs(item, meshes, bucket, step + (1 if plus >= 15 else 0), strands, planes, light)
+
+
+static func _chatur_class(item: Node3D) -> String:
+	if not item.has_meta("chatur") or not ChaturGearArt.is_look(String(item.name)):
+		return ""
+	return String(ChaturGearArt._bits(String(item.name))[1])
 
 
 ## The look of +[param plus] in short (tests and tooltips): the counts apply() builds.

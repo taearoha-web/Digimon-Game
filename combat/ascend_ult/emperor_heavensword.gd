@@ -43,6 +43,9 @@ const FOE_HEIGHT := 3.6
 const HERO_HEIGHT := 4.3
 const RISE := 0.34
 
+const MAX_AI_SHOWN := 2
+const AI_SHOWN := &"heavensword_ai_shown"
+
 ## Each foe caught at the launch: {ref, lifted, phase, jolt}.
 var caught: Array = []
 var center := Vector3.ZERO
@@ -55,6 +58,10 @@ var _air_face := 0.0
 var _draft: MeshInstance3D
 var _draft_mat: ShaderMaterial
 
+var gone: bool:
+	get:
+		return done
+
 
 ## The hero's cast stays locked until the warrior has landed.
 static func lead(_skill: Dictionary) -> float:
@@ -63,6 +70,12 @@ static func lead(_skill: Dictionary) -> float:
 
 func begin_hero(hero: Hero, p_skill: Dictionary, _aim: Vector3, _target: Mob) -> void:
 	_setup_hero(hero, p_skill)
+	_begin()
+
+
+func begin_ally(ally: Companion, p_skill: Dictionary, _aim: Vector3, _target: Mob) -> void:
+	_setup_ally(ally, p_skill)
+	shown = shown and get_tree().get_nodes_in_group(AI_SHOWN).size() < MAX_AI_SHOWN
 	_begin()
 
 
@@ -75,12 +88,14 @@ func _begin() -> void:
 	if not _caller_ok():
 		queue_free()
 		return
+	if shown and not own:
+		add_to_group(AI_SHOWN)
 	center = Vector3(caster.global_position.x, caster.global_position.y, caster.global_position.z)
 	global_position = center
 	yaw = _caster_yaw()
 	_air_face = yaw
 	var visual := _body_visual()
-	var riding := caster is Hero and (caster as Hero).is_riding()
+	var riding := (caster is Hero and (caster as Hero).is_riding()) or (caster is Companion and (caster as Companion).is_riding())
 	if visual != null and not riding:
 		_lifted_self = true
 		caster.set_meta("star_airborne", true)
@@ -308,8 +323,7 @@ func _fly_self(delta: float) -> void:
 	var cur := Vector3(visual.position.x, 0.0, visual.position.z)
 	cur = cur.lerp(off, 1.0 - exp(-(26.0 if clock < DIVE.x else 18.0) * delta))
 	visual.position = Vector3(cur.x, HERO_HEIGHT * up, cur.z)
-	# Facing each foe in the air, a front flip into the dive.
-	if caster is Hero:
+	if caster is Hero or caster is Companion:
 		visual.rotation.y = lerp_angle(visual.rotation.y, _air_face if clock < DIVE.x else yaw, 1.0 - exp(-20.0 * delta))
 	var flip := clampf((clock - DIVE.x) / (SLAM - DIVE.x - 0.04), 0.0, 1.0) if clock < SLAM else 0.0
 	visual.rotation.x = -TAU * smoothstep(0.0, 1.0, flip) if clock < SLAM else 0.0
@@ -327,8 +341,8 @@ func _land_self() -> void:
 	if visual != null:
 		visual.position = Vector3.ZERO
 		visual.rotation.x = 0.0
-		if caster is Hero:
-			visual.rotation.y = float((caster as Hero)._facing)
+		if caster is Hero or caster is Companion:
+			visual.rotation.y = _caster_yaw()
 
 
 ## SkillFeel's own throw of a struck body would fight this flight: it is let go.

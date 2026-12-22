@@ -28,10 +28,10 @@ extends RefCounted
 const KEY := "bossw"
 ## A slot of the world players' tries is GAP respawns long (GAPS per field).
 const GAP := 3.0
-const GAPS := {&"sky_dragon_isle": 5.0, &"void": 4.0}
+const GAPS := {&"sky_dragon_isle": 5.0, &"void": 4.0, &"underworld": 4.0}
 ## The chance one hunter fit for the boss (edge 1) brings it down in a slot.
 const CHANCE := 0.45
-const CHANCES := {&"sky_dragon_isle": 0.08, &"void": 0.25, &"eclipse_realm": 0.2, &"abyss": 0.35}
+const CHANCES := {&"underworld": 0.05, &"sky_dragon_isle": 0.08, &"void": 0.25, &"eclipse_realm": 0.2, &"abyss": 0.35}
 ## No slot is ever surer than this.
 const CHANCE_MAX := 0.92
 ## Who hunts where is looked up on a grid of this many real seconds (shared by every

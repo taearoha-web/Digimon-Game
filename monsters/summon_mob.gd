@@ -87,6 +87,11 @@ func _make_visual() -> MonsterVisual:
 		add_child(titan)
 		titan.build(float(_kind.height), _kind.color)
 		return titan
+	if bool(_kind.get("mech", false)):
+		var golem := MechGolemVisual.new()
+		add_child(golem)
+		golem.build(float(_kind.height) * (MechGolemVisual.TITAN_SCALE if skill_id == "titan_golem" else 1.0), skill_id == "titan_golem")
+		return golem
 	return super._make_visual()
 
 
@@ -104,8 +109,7 @@ func _ready() -> void:
 	var glow := ShaderMaterial.new()
 	glow.shader = Summon.SPIRIT_SHADER
 	glow.set_shader_parameter("color", (_kind.color as Color).lightened(0.15))
-	## ★500 buff: covenant_of_beasts — the Titan's jade runes are its glow (no overlay).
-	for node in visual.find_children("*", "MeshInstance3D", true, false) if not (visual is TitanVisual) else []:
+	for node in visual.find_children("*", "MeshInstance3D", true, false) if not (visual is TitanVisual or visual is MechGolemVisual) else []:
 		(node as MeshInstance3D).material_overlay = glow
 	SummonAura.attach(visual, _kind_id, _kind, rank)
 	get_tree().create_timer(0.45).timeout.connect(func():
@@ -177,7 +181,7 @@ func _chase(target: Node3D, delta: float, speed_factor: float) -> Vector3:
 		for move in LegendMoves.moves(_kind_id):
 			if float(_move_cds.get(move.id, 0.0)) > 0.0:
 				continue
-			var reach := float(move.radius) * 0.9 if String(move.shape) == "self" else 8.0
+			var reach := float(move.radius) * 0.9 if String(move.shape) == "self" else minf(8.0, float(_kind.range) * (1.0 + 0.5 * (size_mult - 1.0)) + 1.0)
 			if distance <= reach:
 				_cast_move(move, target)
 				return Vector3.ZERO
@@ -197,6 +201,8 @@ func _cast_move(move: Dictionary, target: Node3D) -> void:
 	visual.flash(Color(1.0, 0.3, 0.2), warn)
 	visual.action(String(move.clip), int((float(move.lock) + 0.5) * 1000.0), float(move.lock) / (float(move.lock) + 0.5))
 	_anim_lock = GameClock.msec() + int((float(move.lock) + 0.5) * 1000.0)
+	if String(move.style) in LegendMoves.OWN_WINDUP:
+		LegendMoves.windup_vfx(get_parent(), String(move.style), center, radius, warn, self)
 	get_tree().create_timer(warn).timeout.connect(func():
 		_winding = false
 		if _dead or _expired:
@@ -205,7 +211,7 @@ func _cast_move(move: Dictionary, target: Node3D) -> void:
 		for t in _targets():
 			if _flat_distance_from(t.global_position, center) <= radius:
 				_deliver(t, float(stats.atk) * float(move.power) * randf_range(0.92, 1.08))
-				LegendMoves.afflict(move, t)
+				LegendMoves.afflict(move, t, self)
 		, CONNECT_ONE_SHOT)
 
 
@@ -328,6 +334,8 @@ func _vanish() -> void:
 	## ★500 buff: covenant_of_beasts — the Titan crumbles into the ground instead of shrinking.
 	if visual is TitanVisual:
 		tween.tween_interval((visual as TitanVisual).crumble())
+	elif visual is MechGolemVisual:
+		tween.tween_interval((visual as MechGolemVisual).crumble())
 	else:
 		tween.tween_property(visual, "scale", Vector3.ONE * 0.05, 0.35)
 	tween.tween_callback(queue_free)

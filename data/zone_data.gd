@@ -251,6 +251,8 @@ static func ensure() -> void:
 	# ดินแดนเทวาลัย (★300 toward ★500): entered from the abyss's side portal or the warp
 	# crystal, outside the travel chain (HeavenRealmData).
 	ZONES[HeavenRealmData.ID] = HeavenRealmData.zone()
+	ZONES[UnderworldData.ID] = UnderworldData.zone()
+
 
 static func get_zone(id: StringName) -> Dictionary:
 	ensure()

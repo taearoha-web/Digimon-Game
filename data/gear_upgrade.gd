@@ -148,7 +148,9 @@ static func piece_problem(item: Variant, cls: String) -> String:
 	if DivineGearData.is_item(item):
 		return "ชิ้นนี้เป็นชุดประจำอาชีพอยู่แล้ว (ต่อเป็นชุดเซต 250 ดาวได้ที่ปุ่มผสมชุดเซต)"
 	if Star500Gear.is_item(item):
-		return "ชิ้นนี้เป็นชุดเทวาลัย 500 ดาวแล้ว (ขั้นสูงสุดของการอัปเกรด)"
+		return "ชิ้นนี้เป็นชุดเทวาลัย 500 ดาวแล้ว (ขั้นสูงสุดของการอัปเกรด · ตีบวกถึง +%d แล้วหลอมเป็น%sได้ในหน้าผสมชุดเซต)" % [ChaturGear.FORGE_PLUS, "ชุด" + ChaturGear.TAG]
+	if ChaturGear.is_item(item):
+		return "ชิ้นนี้เป็น%sแล้ว (ขั้นสูงสุด)" % ("ชุด" + ChaturGear.TAG)
 	var set_piece := SetGearData.is_item(item) or Star350Gear.is_item(item)
 	if not StarGearData.is_star(item) and not set_piece:
 		return "อัปเกรดได้เฉพาะชุดดาว 50-200 ดาว ชุดเซต 250 ดาว และชุดมังกรฟ้า 350 ดาว"

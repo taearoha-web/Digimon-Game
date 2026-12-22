@@ -305,6 +305,8 @@ static func build(look: String) -> Node3D:
 	# dragon over the knuckles, its pulse of light and breath), laid out in this grip space.
 	if look.begins_with("dragon_"):
 		return DragonGearArt.build(look)
+	if ChaturGearArt.is_look(look):
+		return ChaturGearArt.build(look)
 	var root := Node3D.new()
 	root.name = look
 	var model := MeshInstance3D.new()

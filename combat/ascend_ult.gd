@@ -15,6 +15,8 @@ extends RefCounted
 ## itself when done; it must stop at once when its caster is gone (freed, dead, left).
 ## The cast's art up to the release is the skill's god_art script (GodSkillArt.telegraph).
 const LEAD := 0.5
+
+const MAX_AI_ART := 2
 const SCRIPTS := {
 	"emperor_heavensword": "res://combat/ascend_ult/emperor_heavensword.gd",
 	"starfall_emperor_arrow": "res://combat/ascend_ult/starfall_emperor_arrow.gd",
@@ -27,18 +29,43 @@ const SCRIPTS := {
 	"heaven_hell_sovereign": "res://combat/ascend_ult/heaven_hell_sovereign.gd",
 	"universe_hymn": "res://combat/ascend_ult/universe_hymn.gd",
 	"chrono_six_judgment": "res://combat/ascend_ult/chrono_six_judgment.gd",
+	"lunar_eclipse_stasis": "res://combat/ascend_ult/lunar_eclipse_stasis.gd",
+	"iron_titan_judgment": "res://combat/ascend_ult/iron_titan_judgment.gd",
 }
 static var _cache := {}
+
+static var _warmed := {}
+
+static var _ai_art: Array = []
 
 
 static func script_for(skill: Dictionary) -> Script:
 	var id := String(skill.get("id", ""))
-	if not SCRIPTS.has(id):
+	var chatur := ChaturSkillData.is_chatur(skill)
+	if not SCRIPTS.has(id) and not chatur:
 		return null
 	if not _cache.has(id):
-		var path: String = SCRIPTS[id]
+		var path: String = ChaturSkillData.script_path(id) if chatur else SCRIPTS[id]
 		_cache[id] = load(path) if ResourceLoader.exists(path) else null
 	return _cache[id]
+
+
+static func warm_class(slicer: SceneTree = null) -> void:
+	if not Game.has_profile:
+		return
+	for skill in ClassData.pool(Game.class_id()):
+		var id := String(skill.get("id", ""))
+		if int(skill.get("star", 0)) <= 0 or _warmed.has(id) or not Game.skill_unlocked(skill):
+			continue
+		_warmed[id] = true
+		GodSkillArt.signature(id)
+		var script := script_for(skill)
+		if script != null:
+			for m in script.get_script_method_list():
+				if String(m.name) == "warm":
+					script.call("warm")
+					break
+		await FrameSlicer.pace(slicer)
 
 
 ## A ★500 ultimate with its own script.
@@ -47,6 +74,8 @@ static func handles(skill: Dictionary) -> bool:
 
 
 static func lead(skill: Dictionary) -> float:
+	if ChaturSkillData.is_chatur(skill):
+		return ChaturSkillData.LEAD
 	var script := script_for(skill)
 	if script != null:
 		for m in script.get_script_method_list():
@@ -65,6 +94,33 @@ static func hero_cast(hero: Hero, skill: Dictionary, aim: Vector3, target: Mob) 
 	hero.field.add_child(node)
 	node.call("begin_hero", hero, skill, aim, target)
 	return node
+
+
+static func ally_cast(ally: Companion, skill: Dictionary, aim: Vector3, target: Mob) -> bool:
+	var script := script_for(skill)
+	if script == null or not is_instance_valid(ally) or not is_instance_valid(ally.field):
+		return false
+	if ally.get_parent() != ally.field or not ally.ult_ok(ally.field):
+		return false
+	var node: Node = script.new()
+	if not node.has_method("begin_ally"):
+		node.free()
+		return false
+	node.name = "AscendUlt_" + String(skill.id)
+	ally.field.add_child(node)
+	node.call("begin_ally", ally, skill, aim, target)
+	return true
+
+
+static func ai_art_room(seconds: float) -> bool:
+	if VfxBudget.quality() <= 0:
+		return false
+	var now := Time.get_ticks_msec()
+	_ai_art = _ai_art.filter(func(t) -> bool: return int(t) > now)
+	if _ai_art.size() >= MAX_AI_ART:
+		return false
+	_ai_art.append(now + int(seconds * 1000.0))
+	return true
 
 
 ## An AI player's cast; false when the script has none (the AI then plays it by shape).

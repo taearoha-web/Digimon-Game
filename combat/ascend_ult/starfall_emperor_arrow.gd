@@ -48,6 +48,7 @@ const GOLD := Color("ffd45a")
 var caster: Node3D
 var skill: Dictionary = {}
 var by_hero := false
+var own := false
 var shown := true
 ## The whole multiplier one target takes when held the whole time.
 var total_mult := 0.0
@@ -65,6 +66,7 @@ var _yaw := 0.0
 var _length := 10.0
 var _ending := -1.0
 var _held := false
+var _held_clip := ""
 var _lens: Node3D
 var _spin: Node3D
 var _parts: Array[GeometryInstance3D] = []
@@ -90,6 +92,10 @@ func begin_hero(hero: Hero, data: Dictionary, aim: Vector3, target: Mob) -> void
 	_begin(hero, data, aim, target, true, Kit.hero_total(hero, data))
 
 
+func begin_ally(ally: Companion, data: Dictionary, aim: Vector3, target: Mob) -> void:
+	_begin(ally, data, aim, target, true, Kit.ally_total(ally, data))
+
+
 func begin_rival(rival: Rival, data: Dictionary, aim: Vector3, target: Node3D) -> void:
 	_begin(rival, data, aim, target, false, Kit.rival_total(rival, data))
 
@@ -98,11 +104,12 @@ func _begin(who: Node3D, data: Dictionary, aim: Vector3, target: Node3D, hero_si
 	caster = who
 	skill = data
 	by_hero = hero_side
+	own = Kit.own(who)
 	total_mult = mult
 	_field = get_parent()
 	_zone = Game.current_zone
-	shown = by_hero or (VfxBudget.quality() > 0 and get_tree().get_nodes_in_group("sun_lens_ai_shown").size() < MAX_AI_SHOWN)
-	if shown and not by_hero:
+	shown = own or (VfxBudget.quality() > 0 and get_tree().get_nodes_in_group("sun_lens_ai_shown").size() < MAX_AI_SHOWN)
+	if shown and not own:
 		add_to_group("sun_lens_ai_shown")
 	var from := Kit.flat(who.global_position)
 	_target = target if Kit.valid(who, by_hero, target) else null
@@ -112,21 +119,21 @@ func _begin(who: Node3D, data: Dictionary, aim: Vector3, target: Node3D, hero_si
 		if _target:
 			goal = Kit.flat(_target.global_position)
 	if (goal - from).length() < 1.0:
-		var facing := (who as Hero)._facing if who is Hero else float(who.get("_yaw"))
-		goal = from + Vector3(sin(facing), 0, cos(facing)) * 12.0
+		goal = from + Kit.facing(who) * 12.0
 	_yaw = atan2(goal.x - from.x, goal.z - from.z)
 	_length = clampf((goal - from).length() + PAST, 3.0, REACH)
-	if by_hero and is_instance_valid((who as Hero).visual):
-		var visual := (who as Hero).visual
+	var visual := _visual()
+	if by_hero and visual:
 		for clip in ["2H_Ranged_Aiming", "2H_Ranged_Shooting", "2H_Ranged_Shoot"]:
 			if visual.has_clip(clip):
 				visual.hold_last_frame(clip)
 				_held = true
+				_held_clip = clip
 				break
 	if shown:
-		Kit.with_room(by_hero, _build)
-	Kit.sound(by_hero, who.global_position, SkillSound.star_beat(0), -3.0)
-	if by_hero:
+		Kit.with_room(own, _build)
+	Kit.sound(own, who.global_position, SkillSound.star_beat(0), -3.0)
+	if own:
 		BattleVfx.floating_text(_field, who.global_position + Vector3.UP * 3.2, String(data.get("name", "")), GOLD, 1.0)
 
 
@@ -184,8 +191,10 @@ func _steer(delta: float) -> void:
 			var k := 1.0 - exp(-TURN * delta)
 			_yaw = lerp_angle(_yaw, atan2(want.x, want.z), k)
 			_length = lerpf(_length, clampf(want.length() + PAST, 3.0, REACH), k)
-	if by_hero:
+	if caster is Hero:
 		(caster as Hero)._face(direction(), delta, 30.0)
+	elif caster is Companion:
+		(caster as Companion)._face(direction(), delta, 30.0)
 
 
 ## The live foe nearest [param point] within the beam's reach of the caster.
@@ -230,12 +239,12 @@ func _burn(index: int) -> void:
 		Kit.deal(caster, by_hero, foe, total_mult * share, SUN, blow)
 		if shown and shown_hits < 3 and is_instance_valid(_field):
 			shown_hits += 1
-			Kit.with_room(by_hero, func(): VfxKit.element_impact(_field, at, SUN, "fire", 0.55))
+			Kit.with_room(own, func(): VfxKit.element_impact(_field, at, SUN, "fire", 0.55))
 	if shown and is_instance_valid(_field):
 		var tip := end_point() + Vector3.UP * END_HEIGHT
-		Kit.with_room(by_hero, func(): VfxKit.sparks(_field, tip, SUN, 8, 3.2, 0.4))
+		Kit.with_room(own, func(): VfxKit.sparks(_field, tip, SUN, 8, 3.2, 0.4))
 	if index % 3 == 0:
-		Kit.sound(by_hero, caster.global_position, SkillSound.star_beat(1), -9.0)
+		Kit.sound(own, caster.global_position, SkillSound.star_beat(1), -9.0)
 
 
 func _end() -> void:
@@ -267,11 +276,22 @@ func _release_pose() -> void:
 	_held = false
 	if is_instance_valid(caster) and caster is Hero and is_instance_valid((caster as Hero).visual):
 		(caster as Hero).visual.release()
+	elif is_instance_valid(caster) and caster is Companion:
+		var visual := _visual()
+		if visual and visual.current == _held_clip and not (caster as Companion).is_dead():
+			visual.release()
 
 
-# ---------------------------------------------------------------------------
-# Light: the lens, the sky's shaft into it, the beam, its burnt line and its end
-# ---------------------------------------------------------------------------
+func _visual() -> HeroVisual:
+	if not is_instance_valid(caster):
+		return null
+	var visual: HeroVisual = null
+	if caster is Hero:
+		visual = (caster as Hero).visual
+	elif caster is Companion:
+		visual = (caster as Companion).visual
+	return visual if is_instance_valid(visual) else null
+
 
 ## The lens as one Node3D (its local Y the beam's axis): glass, a gold frame, a sun crown of
 ## rays turning in its plane. Shared with the wind-up (telegraph).
@@ -329,7 +349,7 @@ func _build() -> void:
 	_strip = add.call("plane", Kit.material(Kit.STRIP, SUN, WHITE_HOT, EMBER, {"flow": 2.0, "span": 12.0}), "BurntLine")
 	_focus = add.call("quad", Kit.material(Kit.GLOW, SUN, WHITE_HOT, EMBER, {"billboard": true, "strength": 1.2}), "Focus")
 	_end_glow = add.call("quad", Kit.material(Kit.GLOW, SUN, WHITE_HOT, EMBER, {"billboard": true, "rays": 0.6, "strength": 1.3}), "BeamEnd")
-	if by_hero:
+	if own:
 		_feed = add.call("beam", Kit.material(Kit.BEAM, SUN, WHITE_HOT, EMBER, {"flow": -2.0, "span": 6.0, "strength": 0.32}), "SkyShaft")
 		_sun = add.call("quad", Kit.material(Kit.GLOW, SUN, WHITE_HOT, EMBER, {"billboard": true, "rays": 1.0, "strength": 1.0}), "Sun")
 		_end_ground = add.call("quad", Kit.material(Kit.GLOW, EMBER, SUN, EMBER, {"strength": 0.9}), "Scorch")

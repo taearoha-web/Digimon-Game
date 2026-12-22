@@ -21,7 +21,7 @@ static func warm_up(slicer: SceneTree = null) -> void:
 
 ## The textures alone (kept for the session; SessionWarm paints them under the title).
 static func warm_textures(slicer: SceneTree = null) -> void:
-	for kind in ["rune", "star", "leaf", "snow", "diamond", "heart", "petal", "flame", "spark", "smoke", "flare", "crest_vagabond", "crest_warrior", "crest_archer", "crest_mage", "crest_priest", "crest_summoner", "crest_lancer", "crest_defender", "crest_assassin", "crest_darklord", "crest_bard", "crest_muaythai", "crest_gunslinger", "note"]:
+	for kind in ["rune", "star", "leaf", "snow", "diamond", "heart", "petal", "flame", "spark", "smoke", "flare", "crest_vagabond", "crest_warrior", "crest_archer", "crest_mage", "crest_priest", "crest_summoner", "crest_lancer", "crest_defender", "crest_assassin", "crest_darklord", "crest_bard", "crest_muaythai", "crest_gunslinger", "crest_lunar", "crest_mechanic", "note"]:
 		texture(kind)
 		await FrameSlicer.pace(slicer)
 
@@ -215,6 +215,23 @@ static func _crest_alpha(p: Vector2, family: String) -> float:
 			a = maxf(a, smoothstep(0.09, 0.05, r))
 			for side in [-1.0, 1.0]:
 				a = maxf(a, smoothstep(line, line * 0.4, _seg_dist(p, Vector2(side * -0.62, -0.46), Vector2(side * 0.62, 0.46))) * 0.7)
+		"lunar":
+			var outer := smoothstep(0.03, -0.01, r - 0.5)
+			var bite := smoothstep(-0.01, 0.03, p.distance_to(Vector2(0.2, -0.12)) - 0.44)
+			a = maxf(a, outer * bite)
+			a = maxf(a, _band(p.distance_to(Vector2(0.2, -0.12)), 0.16, 0.025))
+			for star in [Vector2(0.48, 0.36), Vector2(0.06, 0.52), Vector2(0.58, -0.02)]:
+				var q: Vector2 = (p - star).abs()
+				a = maxf(a, smoothstep(0.02, 0.005, minf(q.x * 0.35 + q.y, q.y * 0.35 + q.x) - 0.045) * 0.9)
+		"mechanic":
+			var teeth := smoothstep(0.2, 0.6, cos(angle * 8.0))
+			var rim := 0.44 + 0.08 * teeth
+			a = maxf(a, smoothstep(line, line * 0.4, absf(r - rim + 0.03) - 0.03))
+			a = maxf(a, _band(r, 0.14, 0.03))
+			a = maxf(a, smoothstep(line, line * 0.4, _seg_dist(p, Vector2(-0.5, 0.5), Vector2(0.3, -0.3))))
+			var head := Vector2((p.x - p.y) * 0.7071 - 0.47, (p.x + p.y) * 0.7071)
+			var box := Vector2(absf(head.x) - 0.09, absf(head.y) - 0.2)
+			a = maxf(a, smoothstep(0.03, 0.0, Vector2(maxf(box.x, 0.0), maxf(box.y, 0.0)).length() + minf(maxf(box.x, box.y), 0.0)))
 		"muaythai":
 			# Two mantra rings crossing round a wrapped fist (a rounded block with knuckle lines).
 			a = maxf(a, smoothstep(line, line * 0.4, absf(Vector2(p.x / 0.62, p.y / 0.3).length() - 1.0) * 0.3))

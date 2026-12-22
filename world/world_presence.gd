@@ -37,6 +37,8 @@ const LIMITS := [5, 6, 8]
 const TOWN_LIMITS := [20, 24, 28]
 ## Under memory pressure (MemoryGuard 1, 2) at most this many in the village.
 const TOWN_PRESSURE := [16, 12]
+
+const FIELD_PRESSURE := [5, 4]
 ## Seconds between two turns of the world chat (randomly 0.6-1.4 times this; the timer
 ## waits while a conversation is still going). A turn is one line, or a conversation
 ## (THREAD_CHANCE: ChatThreads, one opens and 1-3 answer a few seconds apart), now and
@@ -422,7 +424,10 @@ static func limit_here(town: bool) -> int:
 		return 0
 	var q := clampi(GameSettings.quality, 0, 2)
 	if not town:
-		return int(LIMITS[q])
+		var field := int(LIMITS[q])
+		if MemoryGuard.pressure > 0:
+			field = mini(field, int(FIELD_PRESSURE[clampi(MemoryGuard.pressure - 1, 0, 1)]))
+		return field
 	var limit := int(TOWN_LIMITS[q])
 	if MemoryGuard.pressure > 0:
 		limit = mini(limit, int(TOWN_PRESSURE[clampi(MemoryGuard.pressure - 1, 0, 1)]))

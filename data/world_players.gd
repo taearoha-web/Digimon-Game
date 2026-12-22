@@ -166,8 +166,8 @@ const ROSTER: Array[Dictionary] = [
 	# The two newcomers yet to log in when the gunslinger came out (2 Dec 2026, GUNSLINGER_UNIX)
 	# made gunslingers instead.
 	{"name": "Golem_Daddy", "class": &"gunslinger", "gender": 0, "body": 1, "style": "hardcore", "voice": "daytime", "join": 11},
-	{"name": "Jett_Dagger", "class": &"assassin", "gender": 0, "body": 3, "style": "hardcore", "join": 18},
-	{"name": "Mellow_Fern", "class": &"gunslinger", "gender": 1, "body": 1, "style": "hardcore", "voice": "student", "join": 30},
+	{"name": "Jett_Dagger", "class": &"lunar", "gender": 0, "body": 3, "style": "hardcore", "join": 18},
+	{"name": "Mellow_Fern", "class": &"mechanic", "gender": 1, "body": 1, "style": "hardcore", "voice": "student", "join": 30},
 ]
 
 ## Sessions as [start hour, hours] on weekdays and at weekends (Saturday, Sunday). Each day
@@ -188,7 +188,7 @@ const ROSTER: Array[Dictionary] = [
 ## The other styles stay defined for the way each player talks: an entry's "voice" (the
 ## style it used to play, its chat tone and words; ChatThreads.voice, ChatBrain.tone_of).
 const STYLES := {
-	"hardcore": {"weekday": [[6.0, 6.0], [13.5, 8.0]], "weekend": [[5.5, 6.5], [13.0, 8.5]], "jitter": 0.75, "stretch": [0.85, 1.15], "phase": 20.0, "spread": true, "skip": 0.03, "eff": 0.23, "label": "ขาโหด"},
+	"hardcore": {"weekday": [[6.0, 6.0], [13.5, 8.0]], "weekend": [[5.5, 6.5], [13.0, 8.5]], "jitter": 0.75, "stretch": [0.85, 1.15], "phase": 20.0, "spread": true, "skip": 0.03, "eff": 0.46, "label": "ขาโหด"},
 	"regular": {"weekday": [[20.0, 3.0]], "weekend": [[14.0, 2.0], [20.0, 3.5]], "jitter": 1.0, "skip": 0.08, "eff": 0.33, "label": "เล่นประจำ"},
 	"student": {"weekday": [[16.5, 1.5], [20.5, 2.0]], "weekend": [[10.0, 3.0], [19.0, 3.0]], "jitter": 0.8, "skip": 0.06, "eff": 0.32, "label": "นักเรียน"},
 	"night_owl": {"weekday": [[22.0, 4.0]], "weekend": [[21.0, 5.5]], "jitter": 1.2, "skip": 0.08, "eff": 0.34, "label": "สายนอนดึก"},
@@ -369,6 +369,19 @@ static func _add_day(k: int) -> void:
 ## among the eleven older classes (their rounds stay as they were), later ones among all.
 const GUNSLINGER_UNIX := 1796144400
 
+const LUNAR_UNIX := 1796691900
+
+const MECHANIC_UNIX := 1796963700
+
+
+static func class_open(id: StringName, now := -1.0) -> bool:
+	var at := Time.get_unix_time_from_system() if now < 0.0 else now
+	if id == &"lunar":
+		return at >= float(LUNAR_UNIX)
+	if id == &"mechanic":
+		return at >= float(MECHANIC_UNIX)
+	return true
+
 
 ## Newcomer number n (from 0), logging in at real time `at`.
 static func _newcomer(n: int, rng: RandomNumberGenerator, at: float) -> Dictionary:
@@ -376,8 +389,13 @@ static func _newcomer(n: int, rng: RandomNumberGenerator, at: float) -> Dictiona
 	var bag: Array[StringName] = ClassData.IDS.duplicate()
 	if at < float(GUNSLINGER_UNIX):
 		bag.erase(&"gunslinger")
+	if at < float(LUNAR_UNIX):
+		bag.erase(&"lunar")
+	if at < float(MECHANIC_UNIX):
+		bag.erase(&"mechanic")
 	var shuffle := RandomNumberGenerator.new()
-	shuffle.seed = hash("newcomer_bag|%d" % (n / bag.size()) if bag.size() == 11 else "newcomer_bag12|%d" % (n / bag.size()))
+	var round_key := "newcomer_bag|%d" if bag.size() == 11 else ("newcomer_bag12|%d" if bag.size() == 12 else ("newcomer_bag13|%d" if bag.size() == 13 else "newcomer_bag14|%d"))
+	shuffle.seed = hash(round_key % (n / bag.size()))
 	for k in range(bag.size() - 1, 0, -1):
 		var j := shuffle.randi_range(0, k)
 		var tmp := bag[k]
@@ -1727,20 +1745,23 @@ const ISLE_SHARE := 60
 ## Of the ★300+ sessions not on the isle, the share that hunts in ดินแดนเทวาลัย.
 const HEAVEN_SHARE := 70
 
+const UNDERWORLD_SHARE := 50
+
 
 static func session_zone(i: int, s0: float, level: int, stars: int) -> StringName:
 	var home := hunting_zone(level, stars)
+	var to := home
 	# At ★300 most sessions go to เกาะลอยฟ้าเทพมังกร (ISLE_SHARE of them, a roll of its own
 	# so the turns between the two older maps stay as they were).
 	if home == DrownedAbyssData.ID and stars >= SkyIsleData.ENTRY_STAR and WorldEvents.roll("isle|%s|%d" % [entry(i).name, int(s0 / 60.0)]) % 100 < ISLE_SHARE:
-		return SkyIsleData.ID
-	# The rest of the ★300+ sessions mostly go to ดินแดนเทวาลัย (HEAVEN_SHARE of them, a roll
-	# of its own), the hunt toward ★500.
-	if home == DrownedAbyssData.ID and stars >= HeavenRealmData.ENTRY_STAR and WorldEvents.roll("heaven|%s|%d" % [entry(i).name, int(s0 / 60.0)]) % 100 < HEAVEN_SHARE:
-		return HeavenRealmData.ID
-	if home == DrownedAbyssData.ID and hash("map|%s|%d" % [entry(i).name, int(s0 / 60.0)]) % 2 == 1:
-		return DivineRegionData.ID
-	return home
+		to = SkyIsleData.ID
+	elif home == DrownedAbyssData.ID and stars >= HeavenRealmData.ENTRY_STAR and WorldEvents.roll("heaven|%s|%d" % [entry(i).name, int(s0 / 60.0)]) % 100 < HEAVEN_SHARE:
+		to = HeavenRealmData.ID
+	elif home == DrownedAbyssData.ID and hash("map|%s|%d" % [entry(i).name, int(s0 / 60.0)]) % 2 == 1:
+		to = DivineRegionData.ID
+	if (to == SkyIsleData.ID or to == HeavenRealmData.ID) and stars >= UnderworldData.ENTRY_STAR and s0 >= float(ChaturGear.OPEN_UNIX) and WorldEvents.roll("underworld|%s|%d" % [entry(i).name, int(s0 / 60.0)]) % 100 < UNDERWORLD_SHARE:
+		return UnderworldData.ID
+	return to
 
 
 ## The field a player hunts in: the one whose levels fit, then the star fields by stars,
@@ -1877,9 +1898,7 @@ static func skill_ranks(cls: StringName, level: int, stars: int, ascended := fal
 			continue
 		if skill.has("star") and stars < int(skill.star):
 			continue
-		# The Ascension's skills only once it has passed the trial (★500 and its own win
-		# against the guardian, ascended_at).
-		if bool(skill.get("ascend", false)) and not JobData.is_ascended(JobData.adv_for(level, stars, ascended)):
+		if bool(skill.get("ascend", false)) and not ChaturSkillData.is_chatur(skill) and not JobData.is_ascended(JobData.adv_for(level, stars, ascended)):
 			continue
 		known.append([String(skill.id), _sheet_work(steps, int(skill.level), int(skill.get("star", 0)), 0.0)])
 	var now := _sheet_work(steps, level, stars, frac)
@@ -1953,6 +1972,10 @@ const TRIAL_HEAL_MAX := 0.7
 ## the basic attack (like tools/balance.gd), TRIAL_UPTIME of the fight spent hitting.
 const TRIAL_SKILLS := 4
 const TRIAL_UPTIME := 0.6
+
+const TRIAL_CLASS_DPS := {&"warrior": 0.71, &"archer": 0.95, &"mage": 0.57, &"priest": 0.23, &"summoner": 0.6,
+	&"lancer": 0.56, &"defender": 0.34, &"assassin": 1.22, &"darklord": 1.38, &"bard": 1.75, &"muaythai": 1.25, &"gunslinger": 1.15, &"lunar": 0.9,
+	&"mechanic": 0.6}
 ## The margin (seconds it can fight / seconds it needs) turned into a chance: 50% at
 ## TRIAL_EVEN, rising and falling by the log of the margin over TRIAL_SPREAD. 1.0: an even
 ## chance when it lasts just as long as it needs (the same fight as the hero's, no thumb
@@ -2022,7 +2045,7 @@ static func trial_odds(sheet: Dictionary, st: Dictionary, hands: float) -> Dicti
 	rates.reverse()
 	for k in mini(TRIAL_SKILLS, rates.size()):
 		per_atk += float(rates[k]) * TRIAL_UPTIME
-	var dps := HeroStats.mitigate(float(st.atk) * per_atk * crit, float(g.def) * (1.0 - clampf(float(st.get("pierce", 0.0)), 0.0, 0.9))) * hands
+	var dps := HeroStats.mitigate(float(st.atk) * per_atk * crit, float(g.def) * (1.0 - clampf(float(st.get("pierce", 0.0)), 0.0, 0.9))) * hands * float(TRIAL_CLASS_DPS.get(cls, 1.0))
 	var kill := float(g.hp) / maxf(1.0, dps)
 	var max_hp := maxf(1.0, float(st.max_hp))
 	var guard := 1.0 - clampf(float(st.get("guard", 0.0)), 0.0, 0.45)
@@ -2614,9 +2637,15 @@ static func full_set_stars(s: Dictionary) -> int:
 	return best
 
 
+static func full_chatur(s: Dictionary) -> bool:
+	return int(SetBonus.counts(equip(s)).get(ChaturGear.set_id(String(s.get("class", ""))), 0)) >= SetBonus.PIECES
+
+
 ## The guild-war roster's line for full_set_stars: "ชุดเทพครบ" (the whole divine set worn),
 ## "ชุด★250 ครบ" / "ชุด★350 ครบ" / "ชุด★500 ครบ" (a whole class set above it), "" for none.
 static func full_set_text(s: Dictionary) -> String:
+	if full_chatur(s):
+		return "ชุด%sครบ" % ChaturGear.TAG
 	var stars := full_set_stars(s)
 	if stars <= 0:
 		return ""

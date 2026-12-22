@@ -54,6 +54,9 @@ const MOVES := {
 	"radiant_wings": {"th": "ปีกสุริยะพิพากษา", "style": "light", "slow": 0.0},
 	"eclipse_cleave": {"th": "ดาบคราสผ่าฟ้า", "style": "eclipse", "slow": 0.0},
 	"lotus_rain": {"th": "ฝนกลีบบัวดารา", "style": "lotus", "slow": 1.5},
+	"soul_chains": {"th": "โซ่ตรวนวิญญาณ", "style": "soulchain", "slow": 2.5},
+	"copper_cauldron": {"th": "กระทะทองแดงเดือด", "style": "copper", "slow": 0.0},
+	"final_verdict": {"th": "คำพิพากษาสุดท้าย", "style": "verdict", "slow": 0.0},
 }
 const STYLE_COLORS := {
 	"spore": Color("8fe05a"), "fire": Color("ff6a2a"), "sand": Color("e8c06a"), "ice": Color("9fe8ff"),
@@ -61,6 +64,7 @@ const STYLE_COLORS := {
 	"void": Color("b05aff"), "whirl": Color("5cc8ff"), "glacier": Color("bff4ff"),
 	"dragonfire": Color("ffc23a"), "heaven": Color("fff0a0"),
 	"verdant": Color("9ee05a"), "eclipse": Color("ffc867"), "lotus": Color("ffb8e4"),
+	"soulchain": Color("7ff0dc"), "copper": Color("ff8a2a"), "verdict": Color("ff3b4a"),
 }
 
 var mob: Mob
@@ -91,6 +95,10 @@ static func title(move_id: String) -> String:
 static func pick(actor: Mob) -> String:
 	var base := String(actor.template.get("behavior", ""))
 	var alt := String(actor.template.get("behavior2", ""))
+	var third := String(actor.template.get("behavior3", ""))
+	if actor.phase >= 1 and MOVES.has(third) and MOVES.has(alt):
+		actor._boss_moves += 1
+		return [base, third, alt][actor._boss_moves % 3]
 	if (actor.phase >= 2 or bool(actor.template.get("alternate", false))) and MOVES.has(alt):
 		actor._boss_moves += 1
 		return alt if actor._boss_moves % 2 == 1 else base
@@ -276,6 +284,15 @@ func _strike_vfx(shot: Dictionary) -> void:
 		"fire":
 			VfxKit.fire_ring(parent, pos, color, r * 0.8, 8, 0.8)
 			BattleVfx.burst(parent, pos + Vector3(0, 0.4, 0), color, 10, 0.9)
+		"soulchain":
+			VfxKit.spikes(parent, pos, r * 0.8, Color("9aa6b4"), 5, 2.4)
+			VfxKit.shockwave(parent, pos + Vector3(0, 0.1, 0), color, r)
+		"copper":
+			VfxKit.fire_ring(parent, pos, color, r * 0.85, 9, 0.9)
+			BattleVfx.burst(parent, pos + Vector3(0, 0.4, 0), Color("ffd070"), 10, 1.0)
+		"verdict":
+			VfxKit.pillar(parent, pos, color, 10.0, r * 0.5, 0.45, Color("ffd070"))
+			VfxKit.shockwave(parent, pos + Vector3(0, 0.1, 0), color, r)
 		"ice":
 			VfxKit.shockwave(parent, pos + Vector3(0, 0.1, 0), color, r)
 			VfxKit.spikes(parent, pos, r * 0.8, color, 5, 1.6)
@@ -488,6 +505,29 @@ static func plan(move_id: String, o: Vector3, f: Vector3, h: Vector3, heading: V
 			out.append(_shot(h, 2.0, 1.1, 1.4, 0))
 			for p in _ring(h, 3.5, 5, rng.randf() * TAU, []):
 				out.append(_shot(p, 1.5, 1.6, 1.3, 1))
+		"soul_chains":
+			for i in 5:
+				for fork in [-0.5, 0.0, 0.5]:
+					out.append(_shot(o + f.rotated(Vector3.UP, fork) * (3.4 + 2.6 * i), 1.6, 1.0 + 0.16 * i, 1.35, i))
+			out.append(_shot(h, 2.6, 2.3, 1.5, 5))
+		"copper_cauldron":
+			var pools: Array[Vector3] = [h]
+			pools.append_array(_around(h, 4, 4.0, 7.0, rng))
+			for p in pools:
+				var pool := _shot(p, 2.5, 1.3, 1.4, 0)
+				pool["linger"] = 4.0
+				out.append(pool)
+			for p in _ring(o, 7.2, 8, rng.randf() * TAU, []):
+				out.append(_shot(p, 2.3, 2.2, 1.4, 1))
+		"final_verdict":
+			var turn := rng.randf() * TAU
+			var first_gap := rng.randi() % 10
+			for p in _ring(h, 11.5, 10, turn, [first_gap, (first_gap + 5) % 10]):
+				out.append(_shot(p, 2.6, 1.4, 1.4, 0))
+			var second_gap := rng.randi() % 7
+			for p in _ring(h, 6.4, 7, turn + 0.4, [second_gap]):
+				out.append(_shot(p, 2.3, 2.1, 1.5, 1))
+			out.append(_shot(h, 3.6, 2.9, 1.8, 2))
 		"event_horizon":
 			out.append(_shot(h, 2.2, 1.4, 1.4, 0))
 			for p in _around(h, 3, 3.0, 6.0, rng):

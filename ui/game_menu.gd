@@ -1018,6 +1018,7 @@ func _build_set_craft(middle: VBoxContainer) -> void:
 		_card_button(col, craft)
 	_build_gear_upgrades(box, cls)
 	_build_star500_craft(box, cls)
+	_build_chatur_forge(box, cls)
 
 
 ## อัปเกรดชุดขั้นถัดไป (under the 250★ set on the same page): every own-class piece
@@ -1225,6 +1226,112 @@ func _star500_upgrade_card(col: VBoxContainer, cls: String, slot: String) -> voi
 		var target: Dictionary = mine.item
 		up.pressed.connect(func(): _upgrade_gear(target, worn))
 	_card_button(col, up)
+
+
+func _build_chatur_forge(box: VBoxContainer, cls: String) -> void:
+	if not ChaturGear.THEMES.has(cls):
+		return
+	box.add_child(UIUtil.label("%s (★%d)" % [ChaturGear.set_label(cls), ChaturGear.STARS], &"HeaderLabel"))
+	var odds := ChaturGear._pct(ChaturGear.FORGE_CHANCE)
+	var intro := UIUtil.label("ขั้นเหนือ%s · สวมใส่ได้ที่ ดาว %d · อาวุธ เกราะ หมวก รองเท้า ปีก หลอมจากชิ้น%s ★%d ของอาชีพตัวเองช่องเดียวกันที่ตีบวกถึง +%d พอดี + %s (เกราะ/หมวก/รองเท้า %d · อาวุธ %d · ปีก %d) โอกาส %s ทุกครั้ง ไม่ใช้อย่างอื่น · พลาดแล้วแก่นหาย ชิ้นเดิมยังอยู่เหมือนเดิม · สำเร็จแล้วชิ้นเดิมกลายเป็นชิ้น%s +0 (ตีบวกใหม่ได้ถึง +%d) · แหวนและสร้อยหลอมไม่ได้ ดรอปที่%s %s ต่อตัว · %sดรอปที่%sเท่านั้น %s ต่อตัว" % [
+		Star500Gear.set_label(cls), ChaturGear.STARS, "ชุด" + Star500Gear.TAG, Star500Gear.STARS, ChaturGear.FORGE_PLUS, ChaturGear.CORE_NAME,
+		int(ChaturGear.FORGE_CORES.armor), int(ChaturGear.FORGE_CORES.weapon), int(ChaturGear.FORGE_CORES.wings), odds, ChaturGear.TAG, ItemData.MAX_PLUS,
+		ChaturGear.ZONE_TITLE, ChaturGear._pct(ChaturGear.RING_CHANCE), ChaturGear.CORE_NAME, ChaturGear.ZONE_TITLE, ChaturGear._pct(ChaturGear.CORE_CHANCE)], &"SmallLabel")
+	intro.name = "ChaturIntro"
+	intro.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	box.add_child(intro)
+	var have := UIUtil.label("มี%s %d · โบนัสเซต: %s" % [ChaturGear.CORE_NAME, Game.jewel_count(ChaturGear.CORE), ChaturGear.bonus_text(cls)], &"SmallLabel")
+	have.name = "ChaturHave"
+	have.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	box.add_child(have)
+	for slot in ChaturGear.SLOTS:
+		var piece := ChaturGear.item(cls, slot)
+		var panel := UIUtil.panel(&"CardPanel")
+		panel.name = "ChaturPiece_" + slot
+		box.add_child(panel)
+		var line := UIUtil.hbox(10)
+		panel.add_child(line)
+		var icon := TextureRect.new()
+		icon.texture = ItemLook.icon(piece)
+		icon.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+		icon.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+		icon.custom_minimum_size = Vector2(64, 64)
+		icon.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
+		line.add_child(icon)
+		var col := UIUtil.vbox(2)
+		col.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		line.add_child(col)
+		var title := UIUtil.label("%s · %s" % [SetBonus.titled(String(piece.name), ChaturGear.STARS), ItemData.SLOT_NAMES[slot]], &"BoldLabel")
+		title.add_theme_color_override("font_color", ItemData.color_of(piece))
+		title.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		col.add_child(title)
+		var stats := UIUtil.label(" · ".join(ItemData.stat_lines(piece)), &"SmallLabel")
+		stats.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		col.add_child(stats)
+		if not ChaturGear.can_forge_slot(slot):
+			var only := UIUtil.label("หลอมไม่ได้ · ดรอปที่%sเท่านั้น (%s ต่อตัว)" % [ChaturGear.ZONE_TITLE, ChaturGear._pct(ChaturGear.RING_CHANCE if slot == "ring" else ChaturGear.AMULET_CHANCE)], &"DimLabel")
+			only.name = "DropOnly"
+			only.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+			col.add_child(only)
+			continue
+		var from := SetBonus.titled(Star500Gear.item_name(cls, slot), Star500Gear.STARS)
+		var mine := ChaturGear.forge_pick(slot)
+		var from_text := "หลอมจาก %s +%d · โอกาส %s" % [from, ChaturGear.FORGE_PLUS, odds]
+		if not mine.is_empty():
+			from_text += " · ชิ้นของคุณ: +%d (%s)" % [int(mine.item.get("plus", 0)), "สวมอยู่" if String(mine.where) == "equip" else "กระเป๋า"]
+		var from_line := UIUtil.label(from_text, &"SmallLabel")
+		from_line.name = "From"
+		from_line.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		col.add_child(from_line)
+		var need := ChaturGear.forge_cost(slot)
+		var cores := Game.jewel_count(ChaturGear.CORE)
+		var cost := UIUtil.label("ต่อครั้ง %s %d/%d" % [ChaturGear.CORE_NAME, cores, need], &"SmallLabel")
+		cost.name = "Cost"
+		cost.add_theme_color_override("font_color", Color("8dffb0") if cores >= need else Color("ff8a8a"))
+		cost.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		col.add_child(cost)
+		var problem := "ยังไม่มี %s ของอาชีพตัวเองในกระเป๋าหรือที่สวมอยู่ (ชิ้นในคลังนำออกมาก่อน)" % from if mine.is_empty() else ChaturGear.forge_problem(mine.item, true)
+		if problem != "":
+			var why := UIUtil.label(problem, &"SmallLabel")
+			why.name = "Why"
+			why.add_theme_color_override("font_color", UIPalette.WARNING)
+			why.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+			col.add_child(why)
+		var worn := not mine.is_empty() and String(mine.where) == "equip"
+		var forge := UIUtil.button("หลอม (ชิ้นที่สวม)" if worn else "หลอม (%s)" % odds, &"PrimaryButton", Vector2(150, 56))
+		forge.name = "Forge"
+		forge.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		forge.disabled = problem != ""
+		forge.tooltip_text = problem
+		if not mine.is_empty():
+			var target: Dictionary = mine.item
+			forge.pressed.connect(func(): _forge_chatur(target, worn))
+		_card_button(col, forge)
+
+
+func _forge_chatur(item: Dictionary, worn := false) -> void:
+	var slot := String(item.get("slot", ""))
+	var cls := String(item.get("class", ""))
+	var old_name := ItemData.name_of(item)
+	var new_name := SetBonus.titled(ChaturGear.item_name(cls, slot), ChaturGear.STARS)
+	if worn:
+		var text := "%s ที่สวมอยู่จะถูกหลอมเป็น %s (สำเร็จแล้วยังสวมอยู่ แต่เริ่ม +0 ต้องตีบวกใหม่ · พลาดแล้ว%s %d หาย ชิ้นนี้ยังอยู่เหมือนเดิม)" % [old_name, new_name, ChaturGear.CORE_NAME, ChaturGear.forge_cost(slot)]
+		var approved: bool = await ModalDialog.confirm(self, "หลอมชิ้นที่สวมอยู่?", text, "หลอม", "ยกเลิก", true)
+		if not approved:
+			return
+	var result := ChaturGear.forge(item, -1.0, worn)
+	match result:
+		"ok":
+			Game.say("หลอมสำเร็จ! ได้ %s (เริ่ม +0 ตีบวกใหม่ได้ที่เตาตี)" % ItemData.name_of(item), &"success")
+			AudioManager.play_sfx(&"level_up")
+			Game.screen_flash.emit(ChaturGear.COLOR, 0.3)
+		"fail":
+			Game.say("หลอมพลาด... (%s %d หายไป %s ยังอยู่เหมือนเดิม)" % [ChaturGear.CORE_NAME, ChaturGear.forge_cost(slot), old_name], &"warning")
+		_:
+			Game.say(result, &"warning")
+	if _selected_slot == "" and Game.profile.inv.has(item):
+		_selected_index = Game.profile.inv.find(item)
+	_rebuild()
 
 
 ## A forge card's button, under its text at the right (the page's column is narrow: beside
@@ -1456,6 +1563,7 @@ func _refresh_detail() -> void:
 			else WeeklyCollect.help(String(item.get("id", ""))) if WeeklyCollect.help(String(item.get("id", ""))) != ""
 			else SantaBox.help(String(item.get("id", ""))) if SantaBox.help(String(item.get("id", ""))) != ""
 			else Star500Gear.core_help(String(item.get("id", ""))) if Star500Gear.core_help(String(item.get("id", ""))) != ""
+			else ChaturGear.core_help(String(item.get("id", ""))) if ChaturGear.core_help(String(item.get("id", ""))) != ""
 			else ("วัตถุดิบสัตว์ขี่ของ%s: ใช้สร้าง/อัปเลเวลที่เมนู สัตว์ขี่ (เลเวล n ใช้ n ชิ้น + เพชรชาออส %d×n เม็ด โอกาสสำเร็จ %s ถ้าพลาดวัตถุดิบกับเพชรจะหายไป)" % [String(MountData.info(for_mount).name), int(MountData.info(for_mount).get("chaos", 0)), MountData.chance_text(for_mount)]) if for_mount != ""
 			else ("ใช้ตีปีกที่ช่างตีเหล็ก: ปีกเลเวล 100 + เพชรชาออส 1 เม็ด + ขนนก 1 ขน ได้ปีก 100 ดาวประจำอาชีพ (โอกาส %d%%)" % int(StarWingData.CRAFT_CHANCE * 100.0)) if craft
 			else "ใช้ตีบวกที่ช่างตีเหล็ก: เพชรม่วงตี +1 ถึง +6 (สำเร็จ 100%) · เพชรชมพูตี +7 ถึง +9 (50%) · +10 ใช้เพชรม่วง ชมพู ชาออส อย่างละ 1 (50%) · +11 ถึง +15 เพิ่มอย่างละ 1 ทุกขั้น (45%, 40%, 35%, 30%, 25%)", &"DimLabel")
@@ -2102,6 +2210,41 @@ func _build_gear_upgrade(item: Dictionary, spot: Control) -> void:
 	box.add_child(btn)
 
 
+func _build_chatur_button(item: Dictionary, spot: Control) -> void:
+	var box := UIUtil.vbox(4)
+	box.name = "ChaturForge"
+	spot.add_child(box)
+	var slot := String(item.get("slot", ""))
+	var after := ChaturGear.forged(item)
+	var head := UIUtil.label("หลอมเป็น %s +0 (%s)" % [SetBonus.titled(String(after.get("name", "")), ChaturGear.STARS), ChaturGear.set_label(String(item.get("class", "")))], &"BoldLabel")
+	head.name = "ChaturForgeTitle"
+	head.add_theme_color_override("font_color", ChaturGear.COLOR)
+	head.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	box.add_child(head)
+	var owned := Game.jewel_count(ChaturGear.CORE)
+	var need := ChaturGear.forge_cost(slot)
+	var odds := ChaturGear._pct(ChaturGear.FORGE_CHANCE)
+	var cost := UIUtil.label("ใช้ต่อครั้ง: %s %d/%d · ชิ้นนี้ต้อง +%d · โอกาสสำเร็จ %s · พลาดแล้วแก่นหาย ชิ้นนี้ยังอยู่เหมือนเดิม · สำเร็จแล้วชิ้นใหม่เริ่ม +0 (ต้องตีบวกใหม่)" % [ChaturGear.CORE_NAME, owned, need, ChaturGear.FORGE_PLUS, odds], &"SmallLabel")
+	cost.name = "ChaturForgeCost"
+	cost.add_theme_color_override("font_color", Color("8dffb0") if owned >= need else Color("ff8a8a"))
+	cost.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	box.add_child(cost)
+	var worn := _selected_slot != ""
+	var problem := ChaturGear.forge_problem(item, true)
+	if problem != "":
+		var why := UIUtil.label(problem, &"SmallLabel")
+		why.name = "ChaturForgeWhy"
+		why.add_theme_color_override("font_color", UIPalette.WARNING)
+		why.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		box.add_child(why)
+	var btn := UIUtil.button("หลอมชุด%s (%s)" % [ChaturGear.TAG, odds], &"PrimaryButton", Vector2(0, 58))
+	btn.name = "ChaturForgeButton"
+	btn.disabled = problem != ""
+	btn.tooltip_text = problem
+	btn.pressed.connect(func(): _forge_chatur(item, worn))
+	box.add_child(btn)
+
+
 ## What a failed try of [param item]'s tier upgrade uses up: "เพชร", or on the set rungs
 ## "เพชรกับไข่มังกรฟ้าเทพ" / "เพชรกับแก่นเทวาลัย" (GearUpgrade.cost_of).
 static func _upgrade_spent(item: Dictionary) -> String:
@@ -2155,6 +2298,8 @@ func _build_forge_buttons(item: Dictionary) -> void:
 		_build_wing_craft(item, spot)
 	if GearUpgrade.can_upgrade(item, String(Game.class_id())):
 		_build_gear_upgrade(item, spot)
+	if Star500Gear.is_item(item) and ChaturGear.can_forge_slot(String(item.get("slot", ""))) and String(item.get("class", "")) == String(Game.class_id()):
+		_build_chatur_button(item, spot)
 	if not EnhanceFx.can_enhance(item):
 		_detail.add_child(UIUtil.label("แหวนและสร้อยเป็นของวิเศษคงที่ ตีบวกไม่ได้", &"DimLabel"))
 	elif plus < ItemData.MAX_PLUS:

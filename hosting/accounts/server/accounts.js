@@ -27,7 +27,7 @@ const EMPTY_BUNDLE = JSON.stringify({slots: {}, selectedSlot: 1});
  * storage from before it is refused (old_world: an old build or an old device), and a save
  * stored before it is handed out without them (currentWorld). */
 export const WORLD_EPOCH = 1796425200;
-const CLASSES = new Set(['vagabond', 'warrior', 'archer', 'mage', 'priest', 'summoner', 'lancer', 'defender', 'assassin', 'darklord', 'bard', 'muaythai', 'gunslinger']);
+const CLASSES = new Set(['vagabond', 'warrior', 'archer', 'mage', 'priest', 'summoner', 'lancer', 'defender', 'assassin', 'darklord', 'bard', 'muaythai', 'gunslinger', 'lunar', 'mechanic']);
 // Game.PARAGON_MAX (the star cap, ★500) and JobData: four level advancements, then the
 // God promotion (adv 5, "เทพเจ้าแห่ง<อาชีพ>") that needs Lv.100 and 300 stars.
 const MAX_STARS = 500;
@@ -267,6 +267,10 @@ function validateProfile(profile) {
   if ([...(profile.inv ?? []), ...(profile.storage ?? []), ...Object.values(profile.equip ?? {}),
        ...(Array.isArray(profile.stall?.lots) ? profile.stall.lots.map(lot => lot?.item) : [])]
       .some(item => star500Gear(item) && !validStar500Gear(item))) fail(400, 'invalid_save', 'A 500-star set item is invalid.');
+  // The Four Gods' set (ChaturGearData in the game).
+  if ([...(profile.inv ?? []), ...(profile.storage ?? []), ...Object.values(profile.equip ?? {}),
+       ...(Array.isArray(profile.stall?.lots) ? profile.stall.lots.map(lot => lot?.item) : [])]
+      .some(item => chaturGear(item) && !validChaturGear(item))) fail(400, 'invalid_save', 'A Four Gods set item is invalid.');
   // The 350-star class sets (Star350Gear in the game).
   if ([...(profile.inv ?? []), ...(profile.storage ?? []), ...Object.values(profile.equip ?? {}),
        ...(Array.isArray(profile.stall?.lots) ? profile.stall.lots.map(lot => lot?.item) : [])]
@@ -344,7 +348,8 @@ function validateProfile(profile) {
 // stars), mythic (4), of one class, +0 to +15, and never a star, divine, set or legend piece.
 const DRAGON_LEVEL = 400;
 const DRAGON_WEAPONS = {warrior: 'sword', archer: 'bow', lancer: 'spear', mage: 'staff', priest: 'wand', summoner: 'lantern',
-  defender: 'greatshield', assassin: 'dagger', darklord: 'scepter', bard: 'lute', muaythai: 'wraps', gunslinger: 'pistol'};
+  defender: 'greatshield', assassin: 'dagger', darklord: 'scepter', bard: 'lute', muaythai: 'wraps', gunslinger: 'pistol',
+  lunar: 'crescent', mechanic: 'hammer'};
 const DRAGON_STATS = new Set(['atk', 'matk', 'def', 'hp', 'mp', 'crit']);
 const dragonGear = item => dictionary(item) && 'dragon' in item;
 function validDragonGear(item) {
@@ -370,7 +375,7 @@ const star500Gear = item => dictionary(item) && 'star500' in item;
 function validStar500Gear(item) {
   if (item.star500 !== 1 || item.kind !== 'equip' || item.level !== STAR500_LEVEL || item.rarity !== 4) return false;
   if (typeof item.class !== 'string' || !Object.hasOwn(DRAGON_WEAPONS, item.class)) return false;
-  if (['star_tier', 'star_class', 'set_gear', 'collection', 'dragon', 'star350', 'legend_week', 'legend_guild'].some(key => key in item)) return false;
+  if (['star_tier', 'star_class', 'set_gear', 'collection', 'dragon', 'star350', 'chatur', 'legend_week', 'legend_guild'].some(key => key in item)) return false;
   if (!integer(item.plus ?? 0, 0, 15) || !STAR500_SLOTS.has(item.slot)) return false;
   if (item.slot === 'weapon') {
     if (item.base !== DRAGON_WEAPONS[item.class]) return false;
@@ -380,6 +385,27 @@ function validStar500Gear(item) {
   const stats = item.stats ?? {};
   return dictionary(stats) && Object.entries(stats).every(([key, value]) => DRAGON_STATS.has(key)
     && typeof value === 'number' && Number.isFinite(value) && value >= 0 && value <= 100_000);
+}
+
+// The Four Gods' set (ChaturGearData in the game): one class's weapon, armour, helm, boots,
+// ring, amulet or wings, marked chatur: 1, Lv.600, mythic (4); the ring and the amulet
+// stay +0; never any other set's piece.
+const CHATUR_LEVEL = 600;
+const CHATUR_STAT_MAX = 1_000_000;
+const chaturGear = item => dictionary(item) && 'chatur' in item;
+function validChaturGear(item) {
+  if (item.chatur !== 1 || item.kind !== 'equip' || item.level !== CHATUR_LEVEL || item.rarity !== 4) return false;
+  if (typeof item.class !== 'string' || !Object.hasOwn(DRAGON_WEAPONS, item.class)) return false;
+  if (['star_tier', 'star_class', 'set_gear', 'collection', 'dragon', 'star350', 'star500', 'legend_week', 'legend_guild'].some(key => key in item)) return false;
+  if (!STAR500_SLOTS.has(item.slot) || !integer(item.plus ?? 0, 0, item.slot === 'ring' || item.slot === 'amulet' ? 0 : 15)) return false;
+  if (item.slot === 'weapon') {
+    if (item.base !== DRAGON_WEAPONS[item.class]) return false;
+  } else if (item.slot === 'wings') {
+    if (item.base !== 'wings' || item.wing !== item.class) return false;
+  } else if (item.base !== item.slot) return false;
+  const stats = item.stats ?? {};
+  return dictionary(stats) && Object.entries(stats).every(([key, value]) => DRAGON_STATS.has(key)
+    && typeof value === 'number' && Number.isFinite(value) && value >= 0 && value <= CHATUR_STAT_MAX);
 }
 
 // The world's guilds: Alpha 1, Neverdie 2, Titan 3, 3DLnw 4 (WorldPlayers.GUILDS in the game).
@@ -471,7 +497,7 @@ const star350Gear = item => dictionary(item) && 'star350' in item;
 function validStar350Gear(item) {
   if (item.star350 !== 1 || item.kind !== 'equip' || item.level !== STAR350_LEVEL || item.rarity !== 4) return false;
   if (typeof item.class !== 'string' || !Object.hasOwn(DRAGON_WEAPONS, item.class)) return false;
-  if (['star_tier', 'star_class', 'set_gear', 'collection', 'dragon', 'star500', 'legend_week', 'legend_guild'].some(key => key in item)) return false;
+  if (['star_tier', 'star_class', 'set_gear', 'collection', 'dragon', 'star500', 'chatur', 'legend_week', 'legend_guild'].some(key => key in item)) return false;
   if (!integer(item.plus ?? 0, 0, 15) || !STAR350_SLOTS.has(item.slot)) return false;
   if (item.base !== (item.slot === 'weapon' ? DRAGON_WEAPONS[item.class] : item.slot)) return false;
   const stats = item.stats ?? {};
@@ -644,6 +670,7 @@ function validateSharedStorage(bundle) {
   if ((bundle.storage ?? []).some(gemItem)) fail(400, 'invalid_save', 'Gems and gem sockets are no longer part of the game.');
   if ((bundle.storage ?? []).some(item => dragonGear(item) && !validDragonGear(item))) fail(400, 'invalid_save', 'A Dragon God item in the shared storage is invalid.');
   if ((bundle.storage ?? []).some(item => star500Gear(item) && !validStar500Gear(item))) fail(400, 'invalid_save', 'A 500-star set item in the shared storage is invalid.');
+  if ((bundle.storage ?? []).some(item => chaturGear(item) && !validChaturGear(item))) fail(400, 'invalid_save', 'A Four Gods set item in the shared storage is invalid.');
   if ((bundle.storage ?? []).some(item => star350Gear(item) && !validStar350Gear(item))) fail(400, 'invalid_save', 'A 350-star set item in the shared storage is invalid.');
   if ((bundle.storage ?? []).some(item => weeklyPiece(item) && !validWeeklyPiece(item))) fail(400, 'invalid_save', 'A weekly collection piece in the shared storage is invalid.');
   if ((bundle.storage ?? []).some(item => loyKrathongItem(item) && !validLoyKrathongItem(item))) fail(400, 'invalid_save', 'A Loy Krathong item in the shared storage is invalid.');

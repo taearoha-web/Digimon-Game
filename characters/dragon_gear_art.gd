@@ -14,7 +14,7 @@ extends RefCounted
 
 const GLOW_SHADER := preload("res://shaders/dragon_glow.gdshader")
 const BREATH_SHADER := preload("res://shaders/dragon_breath.gdshader")
-const HELD := ["sword", "spear", "bow", "staff", "wand", "lantern", "greatshield", "shield", "dagger", "scepter", "lute", "book", "tome", "wraps", "pistol"]
+const HELD := ["sword", "spear", "bow", "staff", "wand", "lantern", "greatshield", "shield", "dagger", "scepter", "lute", "book", "tome", "wraps", "pistol", "crescent", "hammer"]
 
 ## How the dragon lies on each kind (held units, before the kind's scale): the line its
 ## body follows ("path"), the coil's half-widths across and in depth ("rx", "rz"), its
@@ -51,6 +51,11 @@ const LAYOUT := {
 	# coils along the barrel and rears its head over the muzzle.
 	"pistol": {"path": [Vector3(0.18, 0.16, 0), Vector3(0.6, 0.16, 0)], "rx": 0.075, "rz": 0.075, "turns": 2.0, "thick": 0.028,
 		"head": Vector3(0.64, 0.27, 0.05), "nose": Vector3(1, 0.2, 0.1), "crown": Vector3(0, 0, 1), "size": 0.18, "breath": [Vector3(0.4, 0.05, 0), Vector3(0.6, 0.45, 0.4)]},
+	"crescent": {"path": [Vector3(0.06, -0.352, 0), Vector3(0.215, -0.29, 0), Vector3(0.322, -0.176, 0), Vector3(0.371, 0.0, 0), Vector3(0.322, 0.176, 0), Vector3(0.215, 0.29, 0), Vector3(0.06, 0.352, 0)],
+		"rx": 0.045, "rz": 0.045, "turns": 3.0, "thick": 0.024,
+		"head": Vector3(-0.02, 0.43, 0.05), "nose": Vector3(0.35, 1, 0.15), "crown": Vector3(0, 0, 1), "size": 0.17, "breath": [Vector3(0.12, -0.45, 0), Vector3(0.75, 0.95, 0.35)]},
+	"hammer": {"path": [Vector3(0, 0.12, 0), Vector3(0, 1.12, 0)], "rx": 0.11, "rz": 0.11, "turns": 3.0, "thick": 0.045,
+		"head": Vector3(0.06, 1.86, 0.1), "nose": Vector3(-0.25, 1, 0.2), "crown": Vector3(0, 0, 1), "size": 0.36, "breath": [Vector3(0, 0.75, 0), Vector3(1.1, 1.5, 0.7)]},
 	# The Muay Thai fighter's knuckle dusters (HandWraps' grip space: the hand along X,
 	# forearm to -X, back of the hand +Z): the dragon coils from the wrist round the hand
 	# and rears its head over the knuckle bar, looking where the punch goes; its breath
@@ -92,6 +97,10 @@ static func build(look: String) -> Node3D:
 	# dragon's are built here from its pieces (TwinPistols.into), as a dragon weapon.
 	if TwinPistols.is_look(look) and not look.begins_with("dragon_"):
 		return TwinPistols.build(look)
+	if TwinCrescents.is_look(look) and not look.begins_with("dragon_"):
+		return TwinCrescents.build(look)
+	if GearedHammer.is_look(look) and not look.begins_with("dragon_"):
+		return GearedHammer.build(look)
 	var bits := _bits(look)
 	var kind := bits[0]
 	var cls := bits[1]
@@ -115,6 +124,8 @@ static func build(look: String) -> Node3D:
 			"book", "tome": StarGearArt._book(b, p, 3)
 			"wraps": _wraps(b, p)
 			"pistol": TwinPistols.into(b, DragonGearData.GOLD, DragonGearData.JADE_DEEP, p.glow, 3)
+			"crescent": TwinCrescents.into(b, DragonGearData.JADE_LIGHT, DragonGearData.GOLD, p.glow, 3)
+			"hammer": GearedHammer.into(b, DragonGearData.JADE_LIGHT, DragonGearData.GOLD, p.glow, DragonGearData.JADE_DEEP, 3)
 		_dragon(b, p, kind)
 		_extras(b, p, kind)
 		StarGearArt._store(key, b)
@@ -221,6 +232,10 @@ static func build_icon_node(look: String) -> Node3D:
 		root.rotation_degrees = HandWraps.ICON_ROTATION
 	elif kind == TwinPistols.KIND:
 		root.rotation_degrees = TwinPistols.ICON_ROTATION
+	elif kind == TwinCrescents.KIND:
+		root.rotation_degrees = TwinCrescents.ICON_ROTATION
+	elif kind == GearedHammer.KIND:
+		root.rotation_degrees = GearedHammer.ICON_ROTATION
 	return root
 
 
@@ -462,6 +477,8 @@ static func _extras(b: Dictionary, p: Dictionary, kind: String) -> void:
 			_pearl(b, p, Vector3(0, 0.08, 0.17), 0.13)
 		"lute":
 			_pearl(b, p, Vector3(0, -0.3, 0.036), 0.06)
+		"hammer":
+			_pearl(b, p, Vector3(0, -0.5, 0), 0.15)
 
 
 ## The dragon pearl: a ball of the class's gem colour in a thin gold claw ring.

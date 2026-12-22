@@ -510,13 +510,19 @@ func _follow_step(delta: float) -> Vector3:
 const AUTO_POTION_AT := 0.5
 
 
-func _auto_think() -> void:
+func _auto_drink() -> void:
 	var hp_rate := float(Game.profile.hp) / float(maxi(1, stats.max_hp))
 	var mp_rate := float(Game.profile.mp) / float(maxi(1, stats.max_mp))
 	if hp_rate < AUTO_POTION_AT and Game.total_potions("hp") > 0:
 		use_potion("hp")
 	if mp_rate < 0.2 and Game.total_potions("mp") > 0:
 		use_potion("mp")
+
+
+func _auto_think() -> void:
+	var hp_rate := float(Game.profile.hp) / float(maxi(1, stats.max_hp))
+	var mp_rate := float(Game.profile.mp) / float(maxi(1, stats.max_mp))
+	_auto_drink()
 	if hp_rate < 0.25 and Game.total_potions("hp") == 0:
 		message.emit("ยาเลือดหมด — ปิดออโต้")
 		set_auto(false)
@@ -648,6 +654,12 @@ func _auto_cast(hp_rate: float) -> void:
 					var rival := BuffBook.song_to_replace(_buffs, BuffBook.skill_song_family(skill))
 					var full := not rival.is_empty() and float(rival.until) - float(Time.get_ticks_msec()) >= 3000.0
 					if not swap and (own_left >= 3.0 or full):
+						continue
+				elif SacredSanctuary.is_skill(skill):
+					if not SacredSanctuary.worth_casting(self, _ranked(skill)):
+						continue
+				elif LunarPhase.is_flip(skill):
+					if not LunarPhase.wants_flip(self, LunarPhase.lowest_hp(self)):
 						continue
 				else:
 					var stance := fx.get("buff") is Dictionary and BuffBook.is_self_only(fx.buff)
@@ -826,6 +838,11 @@ func _physics_process(delta: float) -> void:
 			desired = _follow_step(delta)
 		else:
 			desired = _combat_step(delta)
+	elif auto and SacredSanctuary.channeling(self):
+		_auto_timer -= delta
+		if _auto_timer <= 0.0:
+			_auto_timer = 0.3
+			_auto_drink()
 	if Time.get_ticks_msec() < _slow_until:
 		desired *= SLOW_FACTOR
 	velocity.x = lerpf(velocity.x, desired.x, 1.0 - exp(-16.0 * delta))
@@ -1121,8 +1138,7 @@ func _basic_attack() -> void:
 	var mob_ref: WeakRef = weakref(target)
 	var delay := float(attack.hit_delay)
 	var color: Color = attack.get("color", Color.WHITE)
-	# The gunslinger's pistol crack plays as the shot leaves (SkillSound.gun_shot).
-	if Game.class_id() != RuneChamber.CLASS:
+	if Game.class_id() != RuneChamber.CLASS and Game.class_id() != LunarPhase.CLASS:
 		AudioManager.play_sfx(&"hit_physical" if not bool(attack.projectile) else &"hit_special", -6.0)
 	if bool(attack.projectile):
 		get_tree().create_timer(delay).timeout.connect(func():
@@ -1142,6 +1158,9 @@ func _basic_attack() -> void:
 				SkillSound.gun_shot(self, side, true)
 				RuneChamber.on_basic(self)
 				basic *= RuneChamber.basic_mult(self)
+			elif Game.class_id() == LunarPhase.CLASS:
+				flight = LunarSkillArt.basic_throw(field, self, global_position, _facing, to, LunarPhase.shown(self))
+				SkillSound.moon_throw(self, true)
 			else:
 				VfxKit.projectile(field, color, from, to, flight, 0.3, VfxKit.variant_for(attack.vfx))
 			get_tree().create_timer(flight).timeout.connect(func():
@@ -1269,6 +1288,9 @@ func _cast_now(skill: Dictionary) -> void:
 	skill = _ranked(skill)
 	# The gunslinger's Rune Chamber: a rune skill spends the loaded rounds (RuneChamber).
 	skill = RuneChamber.prime(self, skill)
+	skill = LunarPhase.prime(self, skill)
+	if skill.has("moon_heal_now"):
+		_heal(float(skill.moon_heal_now), true, true)
 	if skill.has("star"):
 		if _valid_target(target): _face(_flat(target.global_position-global_position), 1.0, 60.0)
 		var star_aim := target.global_position if _valid_target(target) else global_position
@@ -1497,6 +1519,7 @@ func _summon(skill: Dictionary, mult: float) -> void:
 			old.queue_free()
 			_summons.erase(old)
 	var count := SkillRank.summon_count(skill, Game.effective_rank(skill))
+	mult *= MechanicSet.golem_mult(self, skill)
 	for i in count:
 		var s := Summon.new()
 		s.setup(self, String(skill.id), spec, mult * HeroStats.SKILL_POWER, i, count, maxi(1, Game.effective_rank(skill)))
@@ -1705,6 +1728,8 @@ func spread_buff(buff: Dictionary, color: Color, label: String, skill_id := "", 
 ## A buff from a skill or from a companion: {atk, def, speed, crit, secs}.
 func receive_buff(buff_data: Dictionary, color: Color, label := "", from_ally := false, skill_id := "") -> void:
 	var prepared := buff_data.duplicate()
+	if not from_ally:
+		prepared = MechanicSet.plated(self, skill_id, prepared)
 	if prepared.has("shield"): prepared["shield_left"] = int(float(stats.max_hp)*float(prepared.shield))
 	var max_before := int(stats.get("max_hp", 0))
 	_buffs = BuffBook.insert(_buffs, prepared, color, label, from_ally, skill_id, -1, BuffBook.own_limit(Game.profile.get("class", "")))
@@ -1726,7 +1751,7 @@ func receive_heal(fraction: float) -> void:
 
 
 func _heal(fraction: float, share := true, quiet := false) -> void:
-	var amount := int(float(stats.max_hp) * fraction * (1.2 if StarProgression.has_full_set(Game.profile,"priest") else 1.0))
+	var amount := int(float(stats.max_hp) * fraction * (1.2 if StarProgression.has_full_set(Game.profile, "priest") else 1.0) * AscendBuffsB.heal_mult(self))
 	var before: int = Game.profile.hp
 	Game.profile.hp = mini(stats.max_hp, Game.profile.hp + amount)
 	if not quiet:
@@ -1999,6 +2024,8 @@ func _reflect_flash(attacker: Node3D) -> void:
 
 func _die() -> void:
 	if _dead:
+		return
+	if AscendBuffsB.hold_on(self):
 		return
 	# ★500 เทวทูตคุ้มชีวิต (EternalDawnJudgment): a guarded hero gets back up instead.
 	if EternalDawnJudgment.spare(self):

@@ -17,6 +17,8 @@ const FUNNEL := preload("res://shaders/ascend_wind_funnel.gdshader")
 var caster: Node3D
 var skill: Dictionary = {}
 var by_hero := false
+
+var own := false
 ## The whole multiplier on one foe, spread over the cast's blows.
 var total_mult := 0.0
 ## Whether the cast's own set pieces show (always for the hero; an AI's above low quality).
@@ -39,10 +41,11 @@ func _setup(who: Node3D, p_skill: Dictionary, hero_side: bool, mult: float) -> v
 	caster = who
 	skill = p_skill
 	by_hero = hero_side
+	own = who is Hero
 	total_mult = mult
 	_field = get_parent() as Node3D
 	_zone = Game.current_zone
-	shown = hero_side or VfxBudget.quality() > 0
+	shown = own or VfxBudget.quality() > 0
 	var palette: Array = AscendSkillData.COLORS.get(String(skill.get("id", "")), [])
 	color = Color(palette[0]) if palette.size() > 0 else Color(skill.get("color", Color.WHITE))
 	light = Color(palette[1]) if palette.size() > 1 else color.lerp(Color.WHITE, 0.7)
@@ -53,6 +56,10 @@ func _setup(who: Node3D, p_skill: Dictionary, hero_side: bool, mult: float) -> v
 
 func _setup_hero(hero: Hero, p_skill: Dictionary) -> void:
 	_setup(hero, p_skill, true, float(p_skill.get("mult", 0.0)) * hero.rank_mult(p_skill))
+
+
+func _setup_ally(ally: Companion, p_skill: Dictionary) -> void:
+	_setup(ally, p_skill, true, float(p_skill.get("mult", 0.0)) * SkillRank.power(ally.skill_rank(p_skill)))
 
 
 func _setup_rival(rival: Node3D, p_skill: Dictionary) -> void:
@@ -79,6 +86,8 @@ func _caller_ok() -> bool:
 		return hero.field == _field and not hero.safe_zone
 	if caster is Rival:
 		return not (caster as Rival).duel_over and caster.get_parent() == _field
+	if caster is Companion:
+		return (caster as Companion).ult_ok(_field)
 	return caster.get_parent() == _field
 
 
@@ -86,12 +95,11 @@ func _caller_ok() -> bool:
 func _foes(at: Vector3, radius: float) -> Array:
 	var out: Array = []
 	if by_hero:
-		var hero := caster as Hero
 		for node in get_tree().get_nodes_in_group("mobs"):
 			var mob := node as Mob
 			if mob == null or not is_instance_valid(mob) or mob.is_dead() or mob.is_queued_for_deletion():
 				continue
-			if mob is CastleGate and not (mob as CastleGate).open_to(hero):
+			if mob is CastleGate and not (mob as CastleGate).open_to(caster):
 				continue
 			if _flat(mob.global_position - at).length() <= radius + mob.body_radius():
 				out.append(mob)
@@ -117,11 +125,13 @@ func _strike(foe: Node3D, share: float, final: bool) -> bool:
 	if done or not _valid(foe) or not _caller_ok():
 		return false
 	var mult := total_mult * share
-	if by_hero:
+	if caster is Hero:
 		var hero := caster as Hero
 		VfxBudget.hero_begin()
 		hero._deal(foe as Mob, mult, color, &"light", false, skill if final else _plain)
 		VfxBudget.hero_end()
+	elif caster is Companion:
+		(caster as Companion)._deal(foe as Mob, mult, color, &"light", false, skill if final else _plain, false)
 	else:
 		(caster as Rival)._hit(foe, mult, color, skill.get("fx", {}) if final else {})
 	var key := foe.get_instance_id()
@@ -132,13 +142,13 @@ func _strike(foe: Node3D, share: float, final: bool) -> bool:
 
 ## The hero's beat of the cast (SkillFeel: punch, shake, hit-stop) round its hits.
 func _beat(at: Vector3, radius: float, index: int, count: int) -> void:
-	if by_hero and is_instance_valid(caster):
+	if own and is_instance_valid(caster):
 		SkillFeel.impact(caster, skill, at, radius, index, count)
 		SkillFeel.area_from(at)
 
 
 func _beat_done() -> void:
-	if by_hero:
+	if own:
 		SkillFeel.area_done()
 		SkillFeel.beat_done()
 
@@ -152,17 +162,17 @@ static func heavy(foe: Node3D) -> bool:
 
 ## Runs [param fn] (effects) in the hero's room of the visual budget for the hero's own.
 func _with_room(fn: Callable) -> void:
-	if by_hero:
+	if own:
 		VfxBudget.hero_begin()
 	fn.call()
-	if by_hero:
+	if own:
 		VfxBudget.hero_end()
 
 
 func _sound(id: StringName, db: float) -> void:
 	if id == &"" or not AudioManager.has_sound(id):
 		return
-	if by_hero:
+	if own:
 		AudioManager.play_sfx(id, db)
 	elif is_instance_valid(caster):
 		AudioManager.play_sfx_at(caster.global_position, id, db - 4.0)
@@ -182,6 +192,9 @@ func _hero_visual() -> HeroVisual:
 		return null
 	if caster is Hero:
 		return (caster as Hero).visual
+	if caster is Companion:
+		var v := (caster as Companion).visual
+		return v if is_instance_valid(v) else null
 	var rv: Variant = caster.get("_rv")
 	if rv is RivalVisual and is_instance_valid(rv):
 		return (rv as RivalVisual).hero_visual
@@ -204,6 +217,8 @@ func _caster_yaw() -> float:
 		return float((caster as Hero)._facing)
 	if caster is Rival:
 		return float((caster as Rival)._yaw)
+	if caster is Companion:
+		return float((caster as Companion)._facing)
 	return caster.rotation.y if is_instance_valid(caster) else 0.0
 
 

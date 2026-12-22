@@ -5,7 +5,7 @@ extends RefCounted
 
 const FAMILY_COLORS := {
 	"vagabond": Color("f3cc8d"), "warrior": Color("ffac8f"),
-	"archer": Color("98e6c4"), "mage": Color("c4adff"), "priest": Color("ffe8a8"), "summoner": Color("b4f08c"), "lancer": Color("9ad8ff"), "defender": Color("a8c8f0"), "assassin": Color("c4a8ff"), "darklord": Color("f0cc80"), "bard": Color("ffc2e0"), "muaythai": Color("ffc08a"), "gunslinger": Color("a8f4f0"),
+	"archer": Color("98e6c4"), "mage": Color("c4adff"), "priest": Color("ffe8a8"), "summoner": Color("b4f08c"), "lancer": Color("9ad8ff"), "defender": Color("a8c8f0"), "assassin": Color("c4a8ff"), "darklord": Color("f0cc80"), "bard": Color("ffc2e0"), "muaythai": Color("ffc08a"), "gunslinger": Color("a8f4f0"), "lunar": Color("c8d8ff"), "mechanic": Color("ffd08a"),
 }
 const ELEMENT_COLORS := {
 	"fire": Color("ffab79"), "ice": Color("a8e5ff"), "holy": Color("ffe7ac"),
@@ -99,6 +99,12 @@ static func anticipate(parent: Node3D, skill: Dictionary, origin: Vector3, durat
 		# The gunslinger's own wind-up (GunslingerSkillArt): its glyph and twin muzzles.
 		GunslingerSkillArt.anticipate(parent, skill, origin, aim, duration, visual)
 		return
+	if LunarSkillArt.owns_line(skill):
+		LunarSkillArt.anticipate(parent, skill, origin, aim, duration, visual)
+		return
+	if MechanicSkillArt.owns_line(skill):
+		MechanicSkillArt.anticipate(parent, skill, origin, aim, duration, visual)
+		return
 	ClassFlourish.charge(parent, skill, origin, duration)
 	SkillTableau.anticipate(parent, skill, look, origin, duration, aim, visual)
 	EliteSkillArt.anticipate(parent, skill, origin, aim, duration, visual)
@@ -143,6 +149,22 @@ static func play(parent: Node3D, skill: Dictionary, center: Vector3, origin: Vec
 		var landing := impact_delay if impact_delay >= 0.0 else (0.55 if String(skill.get("special", "")) in ["meteor", "rain"] else 0.0)
 		SkillLayers.release(parent, skill, center, origin, landing)
 		GunslingerSkillArt.play(parent, skill, center, origin, landing)
+		return
+	if LunarSkillArt.owns_line(skill):
+		var moon_ms := Time.get_ticks_msec()
+		_recent_shows = _recent_shows.filter(func(t: int): return moon_ms - t < 1000)
+		_recent_shows.append(moon_ms)
+		var moon_landing := impact_delay if impact_delay >= 0.0 else (0.55 if String(skill.get("special", "")) in ["meteor", "rain"] else 0.0)
+		SkillLayers.release(parent, skill, center, origin, moon_landing)
+		LunarSkillArt.play(parent, skill, center, origin, moon_landing)
+		return
+	if MechanicSkillArt.owns_line(skill):
+		var mech_ms := Time.get_ticks_msec()
+		_recent_shows = _recent_shows.filter(func(t: int): return mech_ms - t < 1000)
+		_recent_shows.append(mech_ms)
+		var mech_landing := impact_delay if impact_delay >= 0.0 else 0.0
+		SkillLayers.release(parent, skill, center, origin, mech_landing)
+		MechanicSkillArt.play(parent, skill, center, origin, mech_landing)
 		return
 	if MuayThaiArt.owns(skill):
 		# The Muay Thai fighter's own layered art (MuayThaiArt) is the core of its show:

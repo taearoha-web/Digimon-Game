@@ -51,6 +51,7 @@ const RIM := Color("8a5aff")
 var caster: Node3D
 var skill: Dictionary = {}
 var by_hero := false
+var own := false
 var shown := true
 var total_mult := 0.0
 var center := Vector3.ZERO
@@ -76,6 +77,13 @@ func begin_hero(hero: Hero, data: Dictionary, aim: Vector3, _target: Mob) -> voi
 	_begin(hero, data, aim, true, Kit.hero_total(hero, data))
 
 
+func begin_ally(ally: Companion, data: Dictionary, aim: Vector3, target: Mob) -> void:
+	var at := aim
+	if Kit.valid(ally, true, target):
+		at = target.global_position
+	_begin(ally, data, at, true, Kit.ally_total(ally, data))
+
+
 func begin_rival(rival: Rival, data: Dictionary, aim: Vector3, target: Node3D) -> void:
 	var at := aim
 	if Kit.valid(rival, false, target):
@@ -87,12 +95,13 @@ func _begin(who: Node3D, data: Dictionary, aim: Vector3, hero_side: bool, mult: 
 	caster = who
 	skill = data
 	by_hero = hero_side
+	own = Kit.own(who)
 	total_mult = mult
 	center = Kit.flat(aim)
 	_field = get_parent()
 	_zone = Game.current_zone
-	shown = by_hero or (VfxBudget.quality() > 0 and get_tree().get_nodes_in_group("rift_gates_ai_shown").size() < MAX_AI_SHOWN)
-	if shown and not by_hero:
+	shown = own or (VfxBudget.quality() > 0 and get_tree().get_nodes_in_group("rift_gates_ai_shown").size() < MAX_AI_SHOWN)
+	if shown and not own:
 		add_to_group("rift_gates_ai_shown")
 	var face := Kit.flat(center - who.global_position)
 	var base := atan2(face.x, face.z) + PI if face.length() > 0.5 else 0.0
@@ -100,9 +109,9 @@ func _begin(who: Node3D, data: Dictionary, aim: Vector3, hero_side: bool, mult: 
 		var a := base + TAU * float(i) / float(PORTALS)
 		_spots.append(center + Vector3(sin(a), 0.0, cos(a)) * RING + Vector3.UP * PORTAL_HEIGHT)
 	if shown:
-		Kit.with_room(by_hero, _build)
-	Kit.sound(by_hero, center, SkillSound.star_beat(0), -3.0)
-	if by_hero:
+		Kit.with_room(own, _build)
+	Kit.sound(own, center, SkillSound.star_beat(0), -3.0)
+	if own:
 		BattleVfx.floating_text(_field, center + Vector3.UP * 4.6, String(data.get("name", "")), RIM, 1.0)
 
 
@@ -143,7 +152,7 @@ func in_area(foe: Node3D) -> bool:
 func _volley(index: int) -> void:
 	var element := element_of(index)
 	var final := index == VOLLEYS - 1
-	var cap := SHOWN_BOLTS if by_hero else AI_SHOWN_BOLTS
+	var cap := SHOWN_BOLTS if own else AI_SHOWN_BOLTS
 	var drawn := 0
 	var targets: Array = []
 	for foe: Node3D in Kit.foes(caster, by_hero):
@@ -163,9 +172,9 @@ func _volley(index: int) -> void:
 			if ELEMENTS[i % ELEMENTS.size()] == element and is_instance_valid(_portals[i]):
 				var c: Array = LOOK[element]
 				var p := _spots[i]
-				Kit.with_room(by_hero, func(): VfxKit.flash(_field, p, c[0], 1.8, 0.16))
+				Kit.with_room(own, func(): VfxKit.flash(_field, p, c[0], 1.8, 0.16))
 	if index % 2 == 0:
-		Kit.sound(by_hero, center, SkillSound.star_beat(1), -9.0)
+		Kit.sound(own, center, SkillSound.star_beat(1), -9.0)
 
 
 ## The portal of [param element] nearest [param foe].
@@ -185,7 +194,7 @@ func _portal_for(element: String, foe: Node3D) -> Vector3:
 func _shoot(element: String, from: Vector3, foe: Node3D) -> void:
 	var c: Array = LOOK[element]
 	var to := Kit.hit_point(foe)
-	Kit.with_room(by_hero, func():
+	Kit.with_room(own, func():
 		match element:
 			"fire":
 				VfxKit.projectile(_field, c[0], from, to, FLIGHT, 0.5, "flame")
@@ -226,7 +235,7 @@ func _land() -> void:
 		Kit.deal(caster, by_hero, foe, total_mult * share, c[0], Kit.strike(skill, fx))
 		if bool(bolt.shown) and is_instance_valid(_field):
 			var style := "fire" if element == "fire" else ("ice" if element == "ice" else "thunder")
-			Kit.with_room(by_hero, func(): VfxKit.element_impact(_field, at, c[0], style, 0.7))
+			Kit.with_room(own, func(): VfxKit.element_impact(_field, at, c[0], style, 0.7))
 
 
 func _end() -> void:

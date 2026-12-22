@@ -43,6 +43,7 @@ const GOLD := Color("ffd84a")
 const WHITE := Color("ffffff")
 const ROSE := Color("8a4a6a")
 const SPIRIT := preload("res://shaders/ascend_spirit.gdshader")
+const Kit := preload("res://combat/ascend_ult/_ult_kit.gd")
 
 static var _live: Array = []
 
@@ -50,6 +51,7 @@ var caster: Node3D
 var skill: Dictionary = {}
 var total_mult := 0.0
 var by_hero := false
+var own := false
 var shown := true
 var clock := 0.0
 var center := Vector3.ZERO
@@ -83,6 +85,10 @@ func begin_hero(hero: Hero, p_skill: Dictionary, aim: Vector3, _target: Mob) -> 
 	_start(hero, p_skill, aim, float(p_skill.get("mult", 0.0)) * hero.rank_mult(p_skill), true)
 
 
+func begin_ally(ally: Companion, p_skill: Dictionary, aim: Vector3, _target: Mob) -> void:
+	_start(ally, p_skill, aim, Kit.ally_total(ally, p_skill), true)
+
+
 func begin_rival(rival: Rival, p_skill: Dictionary, aim: Vector3, _target: Node3D) -> void:
 	var mult := float(p_skill.get("mult", 0.0)) * HeroStats.SKILL_POWER * SkillRank.power(rival.skill_rank(p_skill))
 	_start(rival, p_skill, aim, mult, false)
@@ -93,10 +99,11 @@ func _start(who: Node3D, p_skill: Dictionary, aim: Vector3, mult: float, hero_si
 	skill = p_skill
 	total_mult = mult
 	by_hero = hero_side
+	own = Kit.own(who)
 	_field = get_parent() as Node3D
 	_zone = Game.current_zone
 	center = Vector3(aim.x, who.global_position.y, aim.z)
-	shown = hero_side or (VfxBudget.quality() > 0 and _shown_count() < MAX_AI_SHOWN)
+	shown = own or (VfxBudget.quality() > 0 and _shown_count() < MAX_AI_SHOWN)
 	_beat_fx = {"id": ID + "_revive", "name": String(skill.get("name", "")), "class": &"priest", "star": 0, "shape": "blast", "level": 100, "color": GOLD, "vfx": &"light", "fx": {}}
 	_yaw = _caster_yaw()
 	_live.append(weakref(self))
@@ -108,7 +115,7 @@ func _start(who: Node3D, p_skill: Dictionary, aim: Vector3, mult: float, hero_si
 		VfxArt.sky_strike(_field, center, GOLD, 2.4, 16.0, 0.7)
 		VfxArt.motes(_field, center + Vector3.UP * 6.0, WHITE, "star", 18, 2.0, 1.0, 1.0)
 	)
-	if by_hero:
+	if own:
 		BattleVfx.floating_text(_field, caster.global_position + Vector3.UP * 3.2, String(skill.get("name", "")), GOLD, 1.0)
 
 
@@ -153,6 +160,12 @@ func covers(member: Node) -> bool:
 	if not (member is Node3D) or not member.is_inside_tree():
 		return false
 	if by_hero:
+		if caster is Companion:
+			var ally := caster as Companion
+			if not ally.is_in_group("companions"):
+				return caster is FieldPlayer and member is FieldPlayer and member in (caster as FieldPlayer).mates()
+			if member is Hero:
+				return member == ally.hero and GuildWarMatch.buff_reaches(caster, member)
 		return member.is_in_group("companions") and GuildWarMatch.buff_reaches(caster, member)
 	if caster is GuildFighter:
 		var gf := caster as GuildFighter
@@ -271,12 +284,13 @@ func _descent() -> void:
 	if landing != &"":
 		_sound(landing, -5.0)
 	var foes := _foes(center, r)
-	if by_hero:
+	if own:
 		SkillFeel.impact(caster, skill, center, r, 0, 1)
 		SkillFeel.area_from(center)
+	var blow := Kit.strike(skill, skill.get("fx", {})) if caster is Companion else skill
 	for foe: Node3D in foes:
-		_strike(foe, DESCENT_SHARE, skill)
-	if by_hero:
+		_strike(foe, DESCENT_SHARE, blow)
+	if own:
 		SkillFeel.area_done()
 		SkillFeel.beat_done()
 
@@ -289,7 +303,7 @@ func _strike(foe: Node3D, share: float, data: Dictionary) -> void:
 	dealt[id] = float(dealt.get(id, 0.0)) + share
 	var mult := total_mult * share
 	if by_hero:
-		(caster as Hero)._deal(foe as Mob, mult, GOLD, &"light", false, data)
+		Kit.deal(caster, by_hero, foe, mult, GOLD, data)
 	else:
 		(caster as Rival)._hit(foe, mult, GOLD, data.get("fx", {}))
 
@@ -298,12 +312,11 @@ func _strike(foe: Node3D, share: float, data: Dictionary) -> void:
 func _foes(at: Vector3, radius: float) -> Array:
 	var out: Array = []
 	if by_hero:
-		var hero := caster as Hero
 		for node in get_tree().get_nodes_in_group("mobs"):
 			var mob := node as Mob
 			if mob == null or not is_instance_valid(mob) or mob.is_dead():
 				continue
-			if mob is CastleGate and not (mob as CastleGate).open_to(hero):
+			if mob is CastleGate and not (mob as CastleGate).open_to(caster):
 				continue
 			if _flat(mob.global_position - at).length() <= radius + mob.body_radius():
 				out.append(mob)
@@ -339,6 +352,8 @@ func _caster_ok() -> bool:
 		return hero.field == _field and not hero.safe_zone
 	if caster is Rival:
 		return not (caster as Rival).duel_over and caster.get_parent() == _field
+	if caster is Companion:
+		return (caster as Companion).ult_ok(_field)
 	return true
 
 
@@ -347,6 +362,9 @@ func _caster_yaw() -> float:
 		return float((caster as Hero)._facing)
 	if caster is Rival:
 		return float((caster as Rival)._yaw)
+	if caster is Companion:
+		var f := Kit.facing(caster)
+		return atan2(f.x, f.z)
 	return caster.rotation.y
 
 
@@ -357,23 +375,19 @@ static func _flat(v: Vector3) -> Vector3:
 static func _shown_count() -> int:
 	var n := 0
 	for w: EternalDawnJudgment in active():
-		if w.shown and not w.by_hero:
+		if w.shown and not w.own:
 			n += 1
 	return n
 
 
 func _with_room(fn: Callable) -> void:
-	if by_hero:
-		VfxBudget.hero_begin()
-	fn.call()
-	if by_hero:
-		VfxBudget.hero_end()
+	Kit.with_room(own, fn)
 
 
 func _sound(id: StringName, db: float) -> void:
 	if id == &"" or not AudioManager.has_sound(id):
 		return
-	if by_hero:
+	if own:
 		AudioManager.play_sfx(id, db)
 	else:
 		AudioManager.play_sfx_at(center, id, db - 4.0)
@@ -525,7 +539,16 @@ func _face(point: Vector3) -> void:
 
 func _members() -> Array:
 	var out: Array = [caster]
-	if by_hero:
+	if by_hero and caster is Companion and not caster.is_in_group("companions"):
+		if caster is FieldPlayer:
+			for mate in (caster as FieldPlayer).mates():
+				if is_instance_valid(mate) and not mate.is_dead() and covers(mate):
+					out.append(mate)
+	elif by_hero:
+		if caster is Companion:
+			var hero := (caster as Companion).hero
+			if is_instance_valid(hero) and not hero.is_dead() and covers(hero):
+				out.append(hero)
 		for node in get_tree().get_nodes_in_group("companions"):
 			if node != caster and is_instance_valid(node) and not node.is_dead() and covers(node):
 				out.append(node)

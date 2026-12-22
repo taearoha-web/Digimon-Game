@@ -98,9 +98,14 @@ func _make() -> void:
 	for side in [1.0, -1.0]:
 		_upper.append(_piece("Wing" + ("R" if side > 0 else "L"), LegendWingMesh.wing(), gold))
 		_lower.append(_piece("Lower" + ("R" if side > 0 else "L"), LegendWingMesh.lower(), gold))
+		_upper[-1].set_meta(EnhanceFx.WING_WAYS, LegendWingMesh.vein_ways(LegendWingMesh.wing()))
+		_lower[-1].set_meta(EnhanceFx.WING_WAYS, LegendWingMesh.vein_ways(LegendWingMesh.lower(), 2))
+		_upper[-1].set_meta(EnhanceFx.WING_WAYS_ON, true)
+		_lower[-1].set_meta(EnhanceFx.WING_WAYS_ON, true)
 	_crown = _piece("Crown", LegendWingMesh.crown(guild), gold)
 	_piece("Ribbons", LegendWingMesh.ribbons(), gold).position = RIBBONS_AT
 	_place()
+	_declare()
 	var player := AnimationPlayer.new()
 	player.name = "AnimationPlayer"
 	add_child(player)
@@ -124,17 +129,10 @@ func _piece(piece_name: String, mesh: ArrayMesh, mat: Material) -> MeshInstance3
 func _place() -> void:
 	if _fit == null:
 		return
-	var mirror := Basis.from_scale(Vector3(-1, 1, 1))
-	# Folding rolls the wings down along the back like a mantle and draws them in.
-	var up := Basis.from_euler(Vector3(deg_to_rad(-10.0 + 6.0 * fold), deg_to_rad(20.0 + 28.0 * fold), deg_to_rad(beat * 14.0 - 14.0 - 98.0 * fold)))
-	up = up.scaled(Vector3.ONE * UPPER_SCALE * lerpf(1.0, 0.45, fold))
-	var low := Basis.from_euler(Vector3(deg_to_rad(6.0), deg_to_rad(28.0 + 22.0 * fold), deg_to_rad(10.0 - beat * 9.0 - 50.0 * fold)))
-	low = low.scaled(Vector3.ONE * LOWER_SCALE * lerpf(1.0, 0.5, fold))
 	for i in 2:
-		var m := Basis.IDENTITY if i == 0 else mirror
-		var flip := Vector3(1, 1, 1) if i == 0 else Vector3(-1, 1, 1)
-		_upper[i].transform = Transform3D(m * up, UPPER_PIVOT * flip)
-		_lower[i].transform = Transform3D(m * low, LOWER_PIVOT * flip)
+		var at := _wing_places(i, beat, fold)
+		_upper[i].transform = at[0]
+		_lower[i].transform = at[1]
 	if _crown != null:
 		_crown.position = CROWN_AT + Vector3(0, _crown_lift, 0)
 		_crown.scale = Vector3.ONE * CROWN_SCALE * lerpf(1.0, 0.75, fold) * crown_pop
@@ -146,6 +144,24 @@ func fit_big_head() -> void:
 	_fit.scale = Vector3.ONE * FIT * 1.12
 	_crown_lift = 0.36
 	_place()
+	_declare()
+
+
+static func _wing_places(i: int, p_beat: float, p_fold: float) -> Array[Transform3D]:
+	var up := Basis.from_euler(Vector3(deg_to_rad(-10.0 + 6.0 * p_fold), deg_to_rad(20.0 + 28.0 * p_fold), deg_to_rad(p_beat * 14.0 - 14.0 - 98.0 * p_fold)))
+	up = up.scaled(Vector3.ONE * UPPER_SCALE * lerpf(1.0, 0.45, p_fold))
+	var low := Basis.from_euler(Vector3(deg_to_rad(6.0), deg_to_rad(28.0 + 22.0 * p_fold), deg_to_rad(10.0 - p_beat * 9.0 - 50.0 * p_fold)))
+	low = low.scaled(Vector3.ONE * LOWER_SCALE * lerpf(1.0, 0.5, p_fold))
+	var m := Basis.IDENTITY if i == 0 else Basis.from_scale(Vector3(-1, 1, 1))
+	var flip := Vector3(1, 1, 1) if i == 0 else Vector3(-1, 1, 1)
+	return [Transform3D(m * up, UPPER_PIVOT * flip), Transform3D(m * low, LOWER_PIVOT * flip)]
+
+
+func _declare() -> void:
+	for i in 2:
+		var at := _wing_places(i, 0.0, 0.0)
+		_upper[i].set_meta(EnhanceFx.WING_FRAME, _fit.transform * at[0])
+		_lower[i].set_meta(EnhanceFx.WING_FRAME, _fit.transform * at[1])
 
 
 ## The wing clips, shared by every pair (they key this node's beat and fold).

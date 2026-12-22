@@ -73,7 +73,9 @@ static func _kind_of_base(base: String) -> String:
 static func look_of(item: Dictionary) -> String:
 	if ItemData.is_costume(item): return "costume_" + String(item.get("id", ""))
 	if LegendWings.is_item(item): return "%s_%d" % [LegendWings.LOOK, int(item.get("legend_guild", 0))]
+	if ChaturGear.is_wings(item): return ChaturGear.look_of(item)
 	if DragonGearData.is_item(item): return DragonGearData.look_of(item)
+	if ChaturGear.is_item(item): return ChaturGear.look_of(item)
 	if Star500Gear.is_item(item): return Star500Gear.look_of(item)
 	if Star350Gear.is_item(item): return Star350Gear.look_of(item)
 	if SetGearData.is_item(item): return SetGearData.look_of(item)
@@ -103,6 +105,9 @@ static func weapon_look(item: Variant, default_kind: StringName) -> String:
 
 
 static func armor_look(item: Dictionary) -> Dictionary:
+	if ChaturGear.is_item(item):
+		var chatur_cls := ChaturGear.item_class(item)
+		return {"style": String(StarGearData.OUTFITS.get(chatur_cls, "knight")), "tint": ChaturGearArt.cloth(chatur_cls), "cape": null}
 	if Star500Gear.is_item(item):
 		var heaven_cls := Star500Gear.item_class(item)
 		return {"style": String(StarGearData.OUTFITS.get(heaven_cls, "knight")), "tint": Star500GearArt.cloth(heaven_cls), "cape": null}
@@ -227,7 +232,10 @@ static func all_icon_ids() -> Array[String]:
 		ids.append(SetGearData.look_of(piece))
 	ids.append_array(DragonGearData.icon_ids())
 	ids.append_array(Star500Gear.icon_ids())
+	ids.append_array(ChaturGearArt.icon_ids())
 	ids.append_array(Star350Gear.icon_ids())
+	for cls in ChaturGear.CLASS_COLOR:
+		ids.append(ChaturGear.look_id(cls, "wings"))
 	for costume_id in RewardShop.COSTUMES:
 		ids.append("costume_" + costume_id)
 	for g in range(1, 5):
@@ -239,8 +247,10 @@ static func all_icon_ids() -> Array[String]:
 static func build_icon_node(id: String) -> Node3D:
 	if id.begins_with("star_"): return StarGearArt.build_icon_node(id)
 	if id.begins_with("set_") or id.begins_with("sky_"): return SetGearArt.build_icon_node(id)
+	if id.begins_with(ChaturGear.KEY + "_wings_"): return ChaturWingArt.build_icon_node(id.trim_prefix(ChaturGear.KEY + "_wings_"))
 	if id.begins_with("dragon_"): return DragonGearArt.build_icon_node(id)
 	if id.begins_with("heaven_"): return Star500GearArt.build_icon_node(id)
+	if ChaturGearArt.is_look(id) and not id.begins_with("chatur_wings_"): return ChaturGearArt.build_icon_node(id)
 	if id.begins_with("costume_"): return costume_icon_node(id.trim_prefix("costume_"))
 	var kind := id.rsplit("_", true, 1)[0]
 	var holder := Node3D.new()
@@ -253,6 +263,10 @@ static func build_icon_node(id: String) -> Node3D:
 			holder.rotation_degrees = HandWraps.ICON_ROTATION
 		elif kind == TwinPistols.KIND:
 			holder.rotation_degrees = TwinPistols.ICON_ROTATION
+		elif kind == TwinCrescents.KIND:
+			holder.rotation_degrees = TwinCrescents.ICON_ROTATION
+		elif kind == GearedHammer.KIND:
+			holder.rotation_degrees = GearedHammer.ICON_ROTATION
 		else:
 			holder.rotation_degrees = Vector3(0, 0, -38)
 		if (kind == "staff" or kind == "spear") and not WeaponKit.has_model(kind):

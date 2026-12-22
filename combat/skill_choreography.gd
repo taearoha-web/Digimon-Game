@@ -153,6 +153,20 @@ const GROUPS := {
 	"gun/storm_spin": "cyclone_requiem",
 	"gun/dual_chop": "gun_kata phantom_kata",
 	"gun/resolve": "quick_draw deadeye_focus gunslinger_soul",
+	"moon/fling": "crescent_throw twin_crescent",
+	"moon/draw_cut": "crescent_reaper dark_moon_slash",
+	"moon/prayer": "moonlight_balm lunar_dew",
+	"moon/raise": "fullmoon_revival moonbeam moonlight_rain night_field moon_flip eternal_night",
+	"moon/whirl": "crescent_dance lunar_orbit",
+	"moon/storm_spin": "satellite_waltz",
+	"moon/channel": "moonfall moon_goddess_form new_moon_dominion lunar_cataclysm",
+	"moon/bolt": "moon_moth night_moth_swarm",
+	"forge/cleave": "spark_hammer thunder_hammer",
+	"forge/spear_sweep": "forge_breaker steam_cannon pressure_cannon siege_cannon magnet_spark magnetic_storm iron_golem titan_golem",
+	"forge/ward": "steel_plating reinforced_frame titan_plating",
+	"forge/whirl": "gear_bomb cluster_bomb furnace_blast",
+	"forge/resolve": "overdrive redline_engine god_engine",
+	"forge/ground_slam": "grand_hammer world_forge",
 }
 
 ## Elite gestures add distinct weight transfer and controlled follow-through.

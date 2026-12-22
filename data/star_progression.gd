@@ -156,7 +156,10 @@ static func set_bonus_text(cls: String) -> String:
 		"darklord":"4 ชิ้น: อีกาคู่ใจโจมตีแรงขึ้น 30%",
 		"bard":"4 ชิ้น: เพลงบัฟแรงขึ้น 15%",
 		"muaythai":"4 ชิ้น: ตีแล้วฟื้นเลือดเพิ่ม 2% ของดาเมจ",
-		"gunslinger":"4 ชิ้น: ยิงธรรมดาบรรจุกระสุนรูนเข้าลูกโม่ครั้งละ 2 นัด"}.get(cls,"")
+		"gunslinger": "4 ชิ้น: ยิงธรรมดาบรรจุกระสุนรูนเข้าลูกโม่ครั้งละ 2 นัด",
+		"lunar": "4 ชิ้น: แสงจันทร์เพ็ญฟื้นฟูแรงขึ้น 15% และคมจันทร์ดับแรงขึ้น 10%",
+		"mechanic": "4 ชิ้น: หุ่นเหล็กทำดาเมจเพิ่ม 15% และสกิลเกราะให้โล่ดูดซับเพิ่ม 5% ของ HP"}.get(cls, "")
+
 
 ## Whether [param profile] wears four pieces of one of [param cls]'s ★50-★500 class sets
 ## (any of the six slots): the class's own 4-piece line above (SetBonus.has_class_line).

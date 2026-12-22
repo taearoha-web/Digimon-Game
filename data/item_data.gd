@@ -40,6 +40,8 @@ const WING_INFO := {
 	"muaythai": {"name": "ผ้าคลุมนักมวย", "stat": "atk", "base": 205, "bonus": ["hp", "crit", "def", "mp"], "color": Color("ff8a2a")},
 	# The gunslinger's devil wings: the left white, the right black (GunslingerWingArt).
 	"gunslinger": {"name": "ปีกเทพอสูรนักแม่นปืน", "stat": "matk", "base": 210, "bonus": ["crit", "mp", "hp", "def"], "color": Color("3ae0d8")},
+	"lunar": {"name": "ปีกแสงจันทร์", "stat": "matk", "base": 208, "bonus": ["hp", "mp", "crit", "def"], "color": Color("b8d4ff")},
+	"mechanic": {"name": "ปีกเฟืองไอน้ำ", "stat": "atk", "base": 205, "bonus": ["def", "hp", "crit", "mp"], "color": Color("e0a050")},
 }
 ## Old names of the Muay Thai fighter's wings, shown as their robes' names (name_of).
 const RENAMED_WINGS := {"ปีกเพลิงประเจียด": "ผ้าคลุมนักมวย", "ปีกเพลิงมนตราดารา": "ผ้าคลุมมนตราดารา"}
@@ -76,6 +78,8 @@ const NAMES := {
 	"scepter": ["คทาราชันฝึกหัด", "คทาราชันเหล็กกล้า", "คทาราชันมิธริล", "คทาราชันราชวงศ์", "คทาราชันมังกรเพลิง", "คทาราชันน้ำแข็ง", "คทาราชันเงามืด", "คทาราชันศักดิ์สิทธิ์", "คทาราชันสายฟ้า", "คทาจักรพรรดิเทพ"],
 	"wraps": ["สนับมือเหล็กดิบ", "สนับมือเหล็กกล้า", "สนับมือเหล็กคราม", "สนับมือหมุดเพลิง", "สนับมือหมุดนิล", "สนับมือหมุดน้ำแข็ง", "สนับมือทองเงามืด", "สนับมือทองศักดิ์สิทธิ์", "สนับมือทองสายฟ้า", "สนับมือทองเทพมวย"],
 	"pistol": ["ปืนคู่ฝึกหัด", "ปืนคู่เหล็กกล้า", "ปืนคู่มิธริล", "ปืนคู่ราชวงศ์", "ปืนคู่มังกรเพลิง", "ปืนคู่น้ำแข็ง", "ปืนคู่เงามืด", "ปืนคู่ศักดิ์สิทธิ์", "ปืนคู่สายฟ้า", "ปืนคู่เทพเจ้า"],
+	"hammer": ["ค้อนกลไกฝึกหัด", "ค้อนกลไกเหล็กกล้า", "ค้อนกลไกมิธริล", "ค้อนกลไกราชวงศ์", "ค้อนกลไกมังกรเพลิง", "ค้อนกลไกน้ำแข็ง", "ค้อนกลไกเงามืด", "ค้อนกลไกศักดิ์สิทธิ์", "ค้อนกลไกสายฟ้า", "ค้อนกลไกเทพช่าง"],
+	"crescent": ["ใบจันทร์คู่ฝึกหัด", "ใบจันทร์คู่เหล็กกล้า", "ใบจันทร์คู่มิธริล", "ใบจันทร์คู่ราชวงศ์", "ใบจันทร์คู่มังกรเพลิง", "ใบจันทร์คู่น้ำแข็ง", "ใบจันทร์คู่เงามืด", "ใบจันทร์คู่ศักดิ์สิทธิ์", "ใบจันทร์คู่สายฟ้า", "ใบจันทร์คู่เทพธิดา"],
 	"lute": ["พิณฝึกหัด", "พิณเหล็กกล้า", "พิณมิธริล", "พิณราชวงศ์", "พิณมังกรเพลิง", "พิณน้ำแข็ง", "พิณเงามืด", "พิณศักดิ์สิทธิ์", "พิณสายฟ้า", "พิณเทพเจ้า"],
 	"greatshield": ["โล่ปราการไม้เหล็ก", "โล่ป้อมปราการเหล็กกล้า", "โล่กำแพงมิธริลคมใบ", "โล่ปราการราชองครักษ์", "โล่ป้อมเกล็ดมังกรเพลิง", "โล่ป้อมธารน้ำแข็ง", "โล่ปราการเงาอเวจี", "โล่กำแพงตะวันศักดิ์สิทธิ์", "โล่ป้อมอัสนีบาต", "โล่อีจิสเทพพิทักษ์"],
 	"bow": ["ธนูล่าสัตว์", "ธนูเหล็กกล้า", "ธนูมิธริล", "ธนูราชวงศ์", "ธนูมังกรเพลิง", "ธนูน้ำแข็ง", "ธนูเงามืด", "ธนูศักดิ์สิทธิ์", "ธนูสายฟ้า", "ธนูเทพเจ้า"],
@@ -144,6 +148,7 @@ const JEWELS := {
 	# upgrade of a ★350 piece to the ★500 one (GearUpgrade.HEAVEN_CORES) and, with gold,
 	# the ★500 wings (Star500Gear.CRAFT_CORES).
 	"heaven_core": {"name": "แก่นเทวาลัย", "color": Color("ffe07a"), "price": 80000},
+	"chatur_core": {"name": "แก่นอาชีพจตุรเทพ", "color": Color("ff5c7a"), "price": 150000},
 	# The mechanics dungeon's material (DungeonData.SCALE): dropped by its boss only and
 	# exchanged at the tomb keeper for dungeon-only gear.
 	"dragon_scale": {"name": "เกล็ดมังกรโบราณ", "color": Color("5cf28a"), "price": 40000},
@@ -152,6 +157,7 @@ const JEWELS := {
 	"dragon_chest": {"name": "กล่องสมบัติเทพมังกร", "color": Color("ffc93c"), "price": 20000},
 	"dragon_fragment": {"name": "ชิ้นส่วนชุดคอสตูมมังกรหยก", "color": Color("4fe0b0"), "price": 60000},
 	"sky_dragon_egg": {"name": "ไข่มังกรฟ้าเทพ", "color": Color("9af0e0"), "price": 300000},
+	"dark_steed_horn": {"name": "เขาม้าทมิฬ", "color": Color("e0b84a"), "price": 300000},
 	# The weekly rare collection (WeeklyCollect): wk<theme>_<rank>, eight themes of five
 	# pieces from common (0) to legendary (4), coloured by rank (WeeklyCollect.RANK_COLORS / PRICES).
 	"wk0_0": {"name": "ดอกดาวเรือง", "color": Color("9fe8a0"), "price": 3000}, "wk0_1": {"name": "เทียนหอมพราย", "color": Color("6fc0ff"), "price": 8000}, "wk0_2": {"name": "กระทงจิ๋วนำโชค", "color": Color("ffd23a"), "price": 20000}, "wk0_3": {"name": "โคมลอยทองคำ", "color": Color("c46bff"), "price": 50000}, "wk0_4": {"name": "จันทร์เพ็ญแก้ว", "color": Color("ff5a7a"), "price": 150000},
@@ -358,6 +364,8 @@ static func set_id_for(slot: String, rarity: int, tier: int) -> String:
 
 
 static func set_label(set_id: String) -> String:
+	if set_id.begins_with(ChaturGear.KEY + "_"):
+		return ChaturGear.set_label(set_id.get_slice("_", 1))
 	if set_id.begins_with("heaven_"):
 		return Star500Gear.set_label(set_id.get_slice("_", 1))
 	if set_id.begins_with("sky_"):
@@ -589,6 +597,8 @@ static func color_of(item: Dictionary) -> Color:
 		return LegendWings.COLOR
 	if DragonGearData.is_item(item):
 		return DragonGearData.COLOR
+	if ChaturGear.is_item(item):
+		return ChaturGear.COLOR
 	if Star500Gear.is_item(item):
 		return Star500Gear.COLOR
 	if Star350Gear.is_item(item):
@@ -688,8 +698,13 @@ static func detail_lines(item: Dictionary) -> Array[String]:
 		lines.append_array(LegendWings.detail_lines(item))
 	if DragonGearData.is_item(item):
 		lines.append_array(DragonGearData.detail_lines(item))
+	if ChaturGear.is_item(item):
+		lines.append_array(ChaturGear.detail_lines(item))
 	if Star500Gear.is_item(item):
 		lines.append_array(Star500Gear.detail_lines(item))
+		if ChaturGear.can_forge_slot(String(item.get("slot", ""))):
+			lines.append("หลอมเป็น%sได้ที่ช่างตีเหล็กเมื่อตีบวกถึง +%d: ใช้%s (โอกาส %s พลาดแล้วชิ้นนี้ยังอยู่)" % [
+				ChaturGear.set_label(Star500Gear.item_class(item)), ChaturGear.FORGE_PLUS, ChaturGear.cost_text(String(item.get("slot", ""))), ChaturGear._pct(ChaturGear.FORGE_CHANCE)])
 	if Star350Gear.is_item(item):
 		lines.append_array(Star350Gear.detail_lines(item))
 	if SetGearData.is_item(item):

@@ -96,6 +96,7 @@ func _rebuild() -> void:
 		_list.add_child(_row(id, level))
 	# ดินแดนเทวาลัย: beyond the ★300 isle, outside the travel chain (HeavenRealmData).
 	_list.add_child(_row(HeavenRealmData.ID, level))
+	_list.add_child(_row(UnderworldData.ID, level))
 	# เขาวงกตหนึ่งในใต้หล้า: no field of the chain, open from Lv.100 at any hour.
 	_list.add_child(_row(MazeWar.ID, level))
 
@@ -122,16 +123,21 @@ func _row(id: StringName, level: int) -> Control:
 		detail = "ดาว %d+ · วัตถุดิบสร้างอุปกรณ์ดาว %d" % [int(z.star), int(z.gear_star)]
 	# The two ★200-300 fields: one band, one drop table (EndgameFields).
 	if EndgameFields.has(id):
-		detail = "ดาว %d+ · เก็บเลเวลดาว 200–300 · %s (ชิ้น +10 ใช้ผสมชุดเซต 250 ดาว)" % [EndgameFields.ENTRY_STAR, EndgameFields.drop_text()]
+		detail = "ดาว %d+ · เก็บเลเวลดาว 200–300" % EndgameFields.ENTRY_STAR
 	if id == SkyIsleData.ID:
-		detail = "ดาว %d+ · มอนสเตอร์มังกร Lv.%d–%d · ดรอป %s" % [SkyIsleData.ENTRY_STAR, SkyIsleData.CAMP_MIN, SkyIsleData.CAMP_MAX, SkyIsleData.drop_text()]
+		detail = "ดาว %d+ · มอนสเตอร์มังกร Lv.%d–%d" % [SkyIsleData.ENTRY_STAR, SkyIsleData.CAMP_MIN, SkyIsleData.CAMP_MAX]
 	if id == HeavenRealmData.ID:
-		detail = "ดาว %d+ · เทพผู้พิทักษ์ Lv.%d–%d · ดรอป %s" % [HeavenRealmData.ENTRY_STAR, HeavenRealmData.CAMP_MIN, HeavenRealmData.CAMP_MAX, HeavenRealmData.drop_text()]
+		detail = "ดาว %d+ · เทพผู้พิทักษ์ Lv.%d–%d" % [HeavenRealmData.ENTRY_STAR, HeavenRealmData.CAMP_MIN, HeavenRealmData.CAMP_MAX]
+	if id == UnderworldData.ID:
+		detail = UnderworldData.warp_text()
 	if id == MazeWar.ID:
 		detail = "ทุกคนเป็นศัตรู · ตารางฆ่ารายสัปดาห์ · ที่หลบภัย %d แห่ง" % MazeLayout.safe_count()
 	if not open:
 		detail = "ล็อก · " + ZoneData.access_reason(id, level, int(Game.paragon().level))
-	info.add_child(UIUtil.label(detail, &"SmallLabel"))
+	var detail_label := UIUtil.label(detail, &"SmallLabel")
+	detail_label.clip_text = true
+	detail_label.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+	info.add_child(detail_label)
 	var go := UIUtil.button("วาป" if open and not is_here else ("อยู่ที่นี่" if is_here else "ล็อก"), &"PrimaryButton", Vector2(130, 52))
 	go.disabled = is_here or not open
 	go.pressed.connect(func():

@@ -133,6 +133,10 @@ static func wings(kind: String) -> Node3D:
 	# The gunslinger's white-and-black devil wings are built in code (GunslingerWingArt).
 	if kind == "gunslinger":
 		return GunslingerWingArt.build("lv100")
+	if kind == "lunar":
+		return LunarWingArt.build("lv100")
+	if kind == "mechanic":
+		return MechanicWingArt.build("lv100")
 	# The Dark Lord and the Muay Thai fighter wear a cape instead of wings (it floats
 	# them the same way).
 	if CapeArt.wears_cape(kind):

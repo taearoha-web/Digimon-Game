@@ -100,14 +100,19 @@ static func read_file() -> bool:
 	var file := FileAccess.open(PATH, FileAccess.READ)
 	var text := file.get_as_text() if file != null and file.get_length() <= Game.MAX_SAVE_BYTES * 2 else ""
 	var parsed: Variant = JSON.parse_string(text) if text != "" else null
+	var dropped := -1
+	if parsed is Dictionary and not valid(parsed):
+		dropped = salvage(parsed)
 	if not parsed is Dictionary or not valid(parsed):
-		if not FileAccess.file_exists(BAD_PATH):
-			DirAccess.copy_absolute(ProjectSettings.globalize_path(PATH), ProjectSettings.globalize_path(BAD_PATH))
+		_keep_aside()
 		push_warning("SharedStorage: %s failed the save check; kept as %s" % [PATH, BAD_PATH])
 		return false
+	if dropped > 0:
+		_keep_aside()
+		push_warning("SharedStorage: %d item(s) failed the save check and were left out; the file was kept as %s" % [dropped, BAD_PATH])
 	# From before the world reopened (Game.WORLD_EPOCH): its items went with the old world.
 	if file_epoch_of(parsed) < Game.WORLD_EPOCH:
-		return true
+		return dropped <= 0
 	_items = parsed.get("items", [])
 	for item in _items:
 		Game._repair_item(item)
@@ -115,7 +120,38 @@ static func read_file() -> bool:
 		_migrated[key] = int(parsed.migrated[key])
 	_items_json = JSON.stringify(_items)
 	_migrated_json = JSON.stringify(_migrated)
-	return true
+	return dropped <= 0
+
+
+static func salvage(data: Dictionary) -> int:
+	if not Game._valid_integer(data.get("version", VERSION), 1, VERSION):
+		data["version"] = VERSION
+	var list: Variant = data.get("items", [])
+	var kept: Array = []
+	var dropped := 0
+	if list is Array:
+		for item in list:
+			if kept.size() < MAX_ITEMS and Game._valid_item(item):
+				kept.append(item)
+			else:
+				dropped += 1
+	data["items"] = kept
+	var record: Variant = data.get("migrated", {})
+	var keys := {}
+	if record is Dictionary:
+		for key in record:
+			if keys.size() < MAX_KEYS and key is String and (key as String).length() <= 64 and Game._valid_integer(record[key], 1, 100000):
+				keys[key] = record[key]
+	data["migrated"] = keys
+	return dropped
+
+
+static func _keep_aside() -> void:
+	var from := ProjectSettings.globalize_path(PATH)
+	var bad := ProjectSettings.globalize_path(BAD_PATH)
+	if FileAccess.file_exists(BAD_PATH):
+		DirAccess.copy_absolute(bad, bad + ".1")
+	DirAccess.copy_absolute(from, bad)
 
 
 ## The world epoch the storage file was written in (0 when it has none or is unreadable).

@@ -99,6 +99,8 @@ var current_interact: Dictionary = {}
 ## upright (streaks stay vertical).
 const WEATHER := {
 	&"snow": [{"amount": 110, "life": 7.0, "size": 0.16, "color": Color(1, 1, 1, 0.7), "dir": Vector3(0.15, -1, 0.05), "spread": 12.0, "speed": [1.6, 2.6], "y": 14.0}],
+	&"underworld": [{"amount": 54, "life": 5.0, "size": 0.13, "color": Color(1.0, 0.55, 0.25, 0.8), "add": true, "dir": Vector3(0.1, 1, 0.05), "spread": 22.0, "speed": [0.8, 2.4], "y": 0.4},
+		{"amount": 46, "life": 7.0, "size": 0.1, "color": Color(0.72, 0.66, 0.7, 0.55), "dir": Vector3(0.2, -1, 0.1), "spread": 14.0, "speed": [0.7, 1.4], "y": 12.0}],
 	&"embers": [{"amount": 48, "life": 4.5, "size": 0.12, "color": Color(1.0, 0.72, 0.45, 0.7), "add": true, "dir": Vector3(0.1, 1, 0.1), "spread": 20.0, "speed": [0.8, 2.2], "y": 0.4}],
 	&"petals": [
 		{"amount": 42, "life": 6.5, "size": Vector2(0.16, 0.11), "color": Color("ffc8da"), "dir": Vector3(0.5, -1, 0.2), "spread": 30.0, "speed": [0.5, 1.1], "gravity": Vector3(0.3, -0.2, 0.1), "y": 9.0, "scale": [0.6, 1.0]},
@@ -285,6 +287,7 @@ func _ready() -> void:
 		func(fraction: float): _load_between("spawn_hero", "warm_shaders", fraction))
 	await _slice()
 	ElementFx.warm(self, hero.global_position)
+	await AscendUlt.warm_class(get_tree() if staged else null)
 	_phase("warm_shaders")
 	await _slice()
 	if not is_pvp:
@@ -429,6 +432,7 @@ var _pumpkin_timer := 0.0
 func _update_pumpkins() -> void:
 	if is_instance_valid(hero) and hero.visual:
 		hero.visual.set_pumpkin(Game.exp_boost_left() > 0.0)
+		BoostIcons.update_hero(hero)
 	var t := WorldPresence.clock()
 	var seen := {}
 	for group in ["companions", "world_players"]:
@@ -438,6 +442,7 @@ func _update_pumpkins() -> void:
 			seen[node] = true
 			var i := (node as FieldPlayer).world_index if node is FieldPlayer else int((node as Companion).member.get("index", -1))
 			(node as Companion).visual.set_pumpkin(i >= 0 and i < WorldPlayers.size() and WorldPlayers.halloween_mult(i, t) > 1)
+			BoostIcons.update_player(node as Companion, i, t)
 
 
 func _process(delta: float) -> void:
@@ -529,7 +534,7 @@ func _build_field() -> void:
 	var fog: Color = data.get("fog", sky.lerp(Color.WHITE, 0.35))
 	_env = Scenery.environment(self, sky, fog, data.get("ambient", Color(0.9, 0.95, 1.0)), data.get("sun", Color(1.0, 0.96, 0.88)), _sky_look())
 	_ambient_base = _env.environment.ambient_light_energy
-	if StarProgression.is_region(zone_id) or zone_id == DivineRegionData.ID or zone_id == DrownedAbyssData.ID or zone_id == SkyIsleData.ID or zone_id == HeavenRealmData.ID:
+	if StarProgression.is_region(zone_id) or zone_id == DivineRegionData.ID or zone_id == DrownedAbyssData.ID or zone_id == SkyIsleData.ID or zone_id == HeavenRealmData.ID or zone_id == UnderworldData.ID:
 		await _build_star_field()
 		return
 	var story := bool(data.get("story_stage", false)) or bool(data.get("ascend_trial", false))
@@ -622,12 +627,15 @@ func _build_star_field() -> void:
 	var layout := DrownedAbyssArt.layout() if deep else (DivineRegionArt.layout() if divine else StarRegionArt.layout(zone_id))
 	if isle: layout = SkyIsleArt.layout()
 	if heaven: layout = HeavenRealmArt.layout()
+	var underworld := zone_id == UnderworldData.ID
+	if underworld: layout = UnderworldArt.layout()
 	_start = layout.spawn
 	_boss_spot = layout.boss_pos
 	# Built over a few frames behind the travel fade, like the other fields.
 	var pace := get_tree() if staged and is_inside_tree() else null
 	if isle: await SkyIsleArt.build(self, zone_id, pace)
 	elif heaven: await HeavenRealmArt.build(self, zone_id, pace)
+	elif underworld: await UnderworldArt.build(self, zone_id, pace)
 	elif deep: await DrownedAbyssArt.build(self, zone_id, pace)
 	elif divine: await DivineRegionArt.build(self, zone_id, pace)
 	else: await StarRegionArt.build(self, zone_id, pace)
@@ -684,6 +692,21 @@ func _build_star_field() -> void:
 			plaque.font_size = sign[2]
 			plaque.outline_size = 10
 			plaque.modulate = Color("fff0c2")
+			plaque.pixel_size = 0.005
+			plaque.visibility_range_end = 32
+			add_child(plaque)
+	if underworld:
+		_make_weather(StringName(data.get("weather", &"")))
+		for sign in [[UnderworldArt.sign_spot() + Vector3(0, 4.6, 0), UnderworldData.sign_board(), 52],
+				[_boss_spot + Vector3(0, 4, 0), "ลานพิพากษา • ดาว %d ขึ้นไป" % UnderworldData.ENTRY_STAR, 48]]:
+			var plaque := Label3D.new()
+			plaque.name = "UnderworldSign"
+			plaque.text = sign[1]
+			plaque.position = sign[0]
+			plaque.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+			plaque.font_size = sign[2]
+			plaque.outline_size = 10
+			plaque.modulate = Color("ffd2a8")
 			plaque.pixel_size = 0.005
 			plaque.visibility_range_end = 32
 			add_child(plaque)
@@ -2163,9 +2186,12 @@ func resume_shared_takeover() -> void:
 
 ## Phase 1 and 2 of a boss: a handful of the field's monsters join the fight.
 func _on_boss_phase(boss: Mob, _phase: int) -> void:
-	var ids: Array = []
-	for camp in data.get("camps", []):
-		ids.append_array(camp.monsters)
+	var ids: Array = (data.get("boss", {}) as Dictionary).get("helpers", [])
+	var own := not ids.is_empty()
+	if not own:
+		ids = []
+		for camp in data.get("camps", []):
+			ids.append_array(camp.monsters)
 	if ids.is_empty():
 		return
 	for i in 3:
@@ -2174,6 +2200,8 @@ func _on_boss_phase(boss: Mob, _phase: int) -> void:
 		var add := Mob.new()
 		add.setup(ids[rng.randi() % ids.size()], maxi(1, boss.level - 4), spot, hero)
 		add.position = spot + Vector3(0, 0.3, 0)
+		if own:
+			add.set_meta("summoned", true)
 		add_child(add)
 		add.hostile = true
 		VfxKit.shockwave(self, spot + Vector3(0, 0.1, 0), Color("ffd84a"), 2.0)
@@ -2218,6 +2246,9 @@ func _drop_loot(mob: Mob) -> void:
 	# Weekend gold bonus (WorldEvents) on every kill's drop.
 	var gold: int = int(mob.stats.gold * rng.randf_range(0.7, 1.4) * WorldEvents.gold_multiplier(WorldPresence.clock()))
 	_spawn_loot({}, gold, from)
+	if bool(data.get("underworld_loot", false)):
+		_underworld_loot(mob, from)
+		return
 	_drop_jewels(from)
 	_weekly_drop(mob, from)
 	_loyk_drop(mob, from)
@@ -2464,6 +2495,55 @@ func _heaven_loot(mob: Mob, from: Vector3) -> void:
 		elif item.get("slot", "") == "wings":
 			Game.say("ปีกเทพตกจากบอส!" if mob.is_boss else "ปีกเทพตกจากมอนสเตอร์!", &"quest")
 
+
+func _underworld_loot(mob: Mob, from: Vector3) -> void:
+	if mob.has_meta("summoned"):
+		return
+	var rush := WorldEvents.jewel_multiplier(WorldPresence.clock())
+	for item in UnderworldData.kill_drops(Game.class_id(), mob.is_boss, _drop_fortune(), rush, rng):
+		if not UnderworldData.is_allowed(item):
+			continue
+		if UnderworldData.is_chatur(item):
+			var drop := LootDrop.new()
+			drop.setup(item, 0, hero, from)
+			add_child(drop)
+			VfxKit.loot_beam(drop, Color("ff5a3c"), 10.0)
+			BattleVfx.floating_text(self, from + Vector3(0, 2.4, 0), "%sตกแล้ว!" % ItemData.name_of(item), Color("ffb070"), 1.5)
+			Game.say("%sตกแล้ว! ของชุด%sจาก%s" % [ItemData.name_of(item), ChaturGear.TAG, UnderworldData.TITLE], &"quest")
+			continue
+		if UnderworldData.is_star500(item):
+			var piece := LootDrop.new()
+			piece.setup(item, 0, hero, from)
+			add_child(piece)
+			VfxKit.loot_beam(piece, Star500Gear.COLOR, 10.0)
+			BattleVfx.floating_text(self, from + Vector3(0, 2.4, 0), "%sตกแล้ว!" % ItemData.name_of(item), Star500Gear.COLOR, 1.5)
+			Game.say("%sตกแล้ว! ชุดดาว %d จาก%s" % [ItemData.name_of(item), Star500Gear.STARS, UnderworldData.TITLE], &"quest")
+			continue
+		if UnderworldData.is_steed_horn(item):
+			var horn := LootDrop.new()
+			horn.setup(item, 0, hero, from)
+			add_child(horn)
+			var gold := MountData.info("dark_steed").color as Color
+			VfxKit.loot_beam(horn, gold, 10.0)
+			BattleVfx.floating_text(self, from + Vector3(0, 2.4, 0), "%sตกแล้ว!" % ItemData.name_of(item), gold, 1.5)
+			Game.say("%sตกแล้ว! ใช้ทำ%sในเมนูสัตว์ขี่" % [ItemData.name_of(item), String(MountData.info("dark_steed").name)], &"quest")
+			continue
+		_spawn_loot(item, 0, from)
+	for item in underworld_event_drops(WorldPresence.clock(), _event_rng):
+		_spawn_loot(item, 0, from)
+	_weekly_drop(mob, from)
+	_loyk_drop(mob, from)
+	for item in Christmas.kill_drops(data, mob.is_boss, WorldPresence.clock(), _loyk_rng):
+		_spawn_loot(item, 0, from)
+
+
+static func underworld_event_drops(t: float, roll: RandomNumberGenerator) -> Array:
+	var out: Array = []
+	if WorldEvents.halloween_on(t) and roll.randf() < SantaBox.gear(WorldEvents.HALLOWEEN_DROP):
+		out.append(ItemData.potion("halloween"))
+	if roll.randf() < SantaBox.gear(Candy.DROP_CHANCE):
+		out.append(Candy.item())
+	return out
 
 ## Chance that a ★ region kill drops a piece of that region's ★ gear.
 const STAR_GEAR_NORMAL := 0.10

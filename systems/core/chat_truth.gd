@@ -46,7 +46,7 @@ static func rules() -> Dictionary:
 		if z.has("boss"):
 			levels[int(z.boss.get("level", 0))] = true
 	var stars := {}
-	for v in [SkyIsleData.ENTRY_STAR, DrownedAbyssData.ENTRY_STAR, JobData.GOD_STARS, SetGearData.STARS, StarWingData.REQUIRED_STARS, ItemData.FEATHER_STARS, EndgameFields.ENTRY_STAR, Game.PARAGON_MAX, Star350Gear.STARS, Star500Gear.STARS]:
+	for v in [SkyIsleData.ENTRY_STAR, DrownedAbyssData.ENTRY_STAR, JobData.GOD_STARS, SetGearData.STARS, StarWingData.REQUIRED_STARS, ItemData.FEATHER_STARS, EndgameFields.ENTRY_STAR, Game.PARAGON_MAX, Star350Gear.STARS, Star500Gear.STARS, ChaturGear.STARS]:
 		stars[int(v)] = true
 	for zid in ZoneData.ZONES:
 		if int(ZoneData.ZONES[zid].get("star", 0)) > 0:
@@ -54,7 +54,8 @@ static func rules() -> Dictionary:
 	var rates: Array = [Game.PARTY_EXP_BONUS, float(SetGearData.BONUS[4].atk), SetGearData.CRAFT_CHANCE, StarWingData.CRAFT_CHANCE,
 		EndgameFields.SET_CORE_DROP, EndgameFields.SCALE_NORMAL, EndgameFields.SCALE_ELITE, SkyIsleLoot.WEAPON_DROP, SkyIsleLoot.WING_DROP,
 		SkyIsleLoot.FRAGMENT_DROP, SkyIsleLoot.EGG_DROP, SkyIsleLoot.CHEST_NORMAL, SkyIsleLoot.CHEST_ELITE, WorldEvents.HALLOWEEN_DROP, Christmas.GIFT_DROP, Christmas.BONUS_EXP,
-		WorldEvents.WEEKEND_GOLD - 1.0, WorldEvents.FORGE_BONUS, WorldEvents.FORGE_CAP, WorldEvents.GOLDEN_CHAOS]
+		WorldEvents.WEEKEND_GOLD - 1.0, WorldEvents.FORGE_BONUS, WorldEvents.FORGE_CAP, WorldEvents.GOLDEN_CHAOS,
+		ChaturGear.FORGE_CHANCE, ChaturGear.CORE_CHANCE, ChaturGear.RING_CHANCE, ChaturGear.AMULET_CHANCE]
 	for k in ItemData.JEWEL_DROP:
 		rates.append(float(ItemData.JEWEL_DROP[k]))
 	for k in EndgameFields.JEWEL_DROP:

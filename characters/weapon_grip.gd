@@ -22,6 +22,10 @@ static func mount(kind: String) -> Basis:
 		"pistol":
 			# A twin pistol (TwinPistols): the barrel points where the knuckles face.
 			return Basis.IDENTITY
+		"crescent":
+			return Basis.IDENTITY
+		"hammer":
+			return Basis(Vector3.UP, PI)
 	return Basis(Vector3.UP, PI)
 
 

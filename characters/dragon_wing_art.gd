@@ -90,6 +90,10 @@ static func build(p_cls: String, light := false) -> Node3D:
 	# The gunslinger's Dragon God pair: its white-and-black devil wings (GunslingerWingArt).
 	if p_cls == "gunslinger":
 		return GunslingerWingArt.build("dragon", light)
+	if p_cls == "lunar":
+		return LunarWingArt.build("dragon", light)
+	if p_cls == "mechanic":
+		return MechanicWingArt.build("dragon", light)
 	var art := DragonWingArt.new()
 	art.cls = p_cls if SetGearData.THEMES.has(p_cls) else "warrior"
 	art.name = "Wings_dragon_" + art.cls
@@ -104,8 +108,10 @@ static func colors(p_cls: String) -> Dictionary:
 	var cloth: Color = own.cloth
 	var glow: Color = own.glow
 	var deep: Color = (own.dark as Color).lerp(cloth, 0.3)
-	# A pale cloth (the priest's) keeps a warm body so the wings do not wash out.
-	if cloth.v > 0.9 and cloth.s < 0.2:
+	if p_cls == "lunar":
+		cloth = Color("c8c0f0")
+		deep = Color("6a5aa8")
+	elif cloth.v > 0.9 and cloth.s < 0.2:
 		cloth = Color("ecc46e")
 		deep = Color("a8722e")
 	return {"membrane_deep": deep, "membrane": cloth, "membrane_edge": glow.lerp(cloth, 0.25), "vein": glow.lerp(Color.WHITE, 0.35),
@@ -260,6 +266,10 @@ static func _clip(length: float, beat_keys: Array, fold_keys: Array, air_keys: A
 static func build_icon_node(p_cls: String) -> Node3D:
 	if p_cls == "gunslinger":
 		return GunslingerWingArt.build_icon_node("dragon")
+	if p_cls == "lunar":
+		return LunarWingArt.build_icon_node("dragon")
+	if p_cls == "mechanic":
+		return MechanicWingArt.build_icon_node("dragon")
 	var holder := Node3D.new()
 	var wings := build(p_cls, true)
 	wings.rotation_degrees = Vector3(0, 180, 0)

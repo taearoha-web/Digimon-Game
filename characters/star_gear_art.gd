@@ -26,6 +26,10 @@ static func build(look: String) -> Node3D:
 	# The gunslinger's twin pistols are drawn by TwinPistols for every look kind.
 	if TwinPistols.is_look(look):
 		return TwinPistols.build(look)
+	if TwinCrescents.is_look(look):
+		return TwinCrescents.build(look)
+	if GearedHammer.is_look(look):
+		return GearedHammer.build(look)
 	var kind := StarGearData.kind_from_look(look)
 	var stars := StarGearData.stars_from_look(look)
 	if kind == "wings":
@@ -90,13 +94,17 @@ static func build_icon_node(look: String) -> Node3D:
 	var bits := look.split("_")
 	var cls := String(bits[2]) if bits.size() > 3 else "warrior"
 	var root := Node3D.new()
-	if kind in ["sword", "spear", "bow", "staff", "wand", "lantern", "shield", "book", "tome", "greatshield", "dagger", "scepter", "lute", "wraps", "pistol"]:
+	if kind in ["sword", "spear", "bow", "staff", "wand", "lantern", "shield", "book", "tome", "greatshield", "dagger", "scepter", "lute", "wraps", "pistol", "crescent", "hammer"]:
 		root.add_child(build(look))
 		root.rotation_degrees.z = -27.0 if kind not in ["bow", "shield", "greatshield"] else -12.0
 		if kind == HandWraps.KIND:
 			root.rotation_degrees = HandWraps.ICON_ROTATION
 		elif kind == TwinPistols.KIND:
 			root.rotation_degrees = TwinPistols.ICON_ROTATION
+		elif kind == TwinCrescents.KIND:
+			root.rotation_degrees = TwinCrescents.ICON_ROTATION
+		elif kind == GearedHammer.KIND:
+			root.rotation_degrees = GearedHammer.ICON_ROTATION
 		return root
 	if kind == "wings":
 		root.add_child(wings(stars, cls))
@@ -595,7 +603,7 @@ static func _chest(b: Dictionary, p: Dictionary, t: int, cls: String) -> void:
 	_gem(b, Vector3(0, 0.035, 0.12), Vector3(0.028, 0.044, 0.012), p)
 	# The rear cape is split, leaving a clear central wing-root channel.
 	for side in [-1.0, 1.0]:
-		var length := 0.26 if cls in ["mage", "priest", "summoner", "bard", "gunslinger"] else 0.2
+		var length := (0.3 if cls == "lunar" else 0.26) if cls in ["mage", "priest", "summoner", "bard", "gunslinger", "lunar"] else 0.2
 		_shape(b, [Vector2(-0.047, 0.07), Vector2(0.047, 0.07), Vector2(0.058, -length), Vector2(0, -length + 0.032), Vector2(-0.055, -length)], Vector3(side * 0.062, 0, -0.105), 0.006, p.cloth)
 		_line(b, [Vector3(side * 0.1, 0.055, -0.114), Vector3(side * 0.116, -length + 0.02, -0.114)], 0.004, p.metal)
 	if cls == "mage":
@@ -628,6 +636,13 @@ static func _chest(b: Dictionary, p: Dictionary, t: int, cls: String) -> void:
 		for x in [-0.01, 0.0, 0.01]:
 			_line(b, [Vector3(x, 0.004, 0.127), Vector3(x, 0.064, 0.127)], 0.0015, p.edge, true)
 		_gem(b, Vector3(0, -0.006, 0.128), Vector3(0.018, 0.016, 0.006), p)
+	elif cls == "lunar":
+		TwinCrescents.emblem(b, Vector3(0, 0.05, 0.124), 0.042, p.metal, false, -90.0, 0.01)
+		_part(b, MeshKit.sphere_low(), p.edge, Vector3(0, 0.03, 0.126), Vector3(0.034, 0.034, 0.012), Vector3.ZERO, true)
+		for side in [-1.0, 1.0]:
+			_gem(b, Vector3(side * 0.05, 0.062, 0.122), Vector3(0.012, 0.02, 0.005), p)
+	elif cls == "mechanic":
+		GearedHammer.emblem(b, Vector3(0, 0.035, 0.122), 0.032, p.metal, p.gem, 0.012)
 	elif cls == "defender":
 		# A small heater shield on the breastplate.
 		_shape(b, [Vector2(-0.04, 0.04), Vector2(0.04, 0.04), Vector2(0.036, -0.01), Vector2(0, -0.05), Vector2(-0.036, -0.01)], Vector3(0, 0.03, 0.118), 0.008, p.edge)
@@ -652,6 +667,10 @@ static func _pauldron(b: Dictionary, p: Dictionary, t: int, cls: String, side: f
 		_ring_at(b, Vector3(side * 0.064, -0.01, 0.01), 0.03, 0.005, p.metal)
 	if cls == "bard":
 		_ring_at(b, Vector3(side * 0.06, 0.0, 0.02), 0.022, 0.004, p.gem, Vector3(90, 0, 0), true)
+	if cls == "lunar":
+		TwinCrescents.emblem(b, Vector3(side * 0.06, 0.05, 0.045), 0.026, p.metal, false, -90.0, 0.008)
+	if cls == "mechanic":
+		_mech_plate(b, p, side)
 	if cls == "defender":
 		# A second, broader plate over the shoulder.
 		_part(b, MeshKit.hemisphere(), p.metal.darkened(0.12), Vector3(side * 0.03, -0.012, 0), Vector3(0.16, 0.07, 0.14), Vector3(0, 0, side * -28))
@@ -661,9 +680,11 @@ static func _belt(b: Dictionary, p: Dictionary, t: int, cls: String) -> void:
 	_ring_at(b, Vector3(0, 0.09, -0.005), 0.145, 0.035, p.dark, Vector3.ZERO)
 	_gem(b, Vector3(0, 0.087, 0.136), Vector3(0.042, 0.044, 0.01), p)
 	for side in [-1.0, 1.0]:
-		var length := 0.15 if cls in ["mage", "priest", "summoner", "bard", "gunslinger"] else 0.09
+		var length := (0.19 if cls == "lunar" else 0.15) if cls in ["mage", "priest", "summoner", "bard", "gunslinger", "lunar"] else 0.09
 		_feather(b, Vector3(side * 0.09, 0.01, 0.106), length + t * 0.01, 0.075, side * -0.12, p.metal if cls in ["warrior", "lancer", "defender"] else p.cloth)
 		_line(b, [Vector3(side * 0.115, 0.065, 0.115), Vector3(side * 0.117, -length * 0.35, 0.115)], 0.0035, p.edge)
+	if cls == "mechanic":
+		_mech_apron(b, p)
 
 
 static func _helm(b: Dictionary, p: Dictionary, t: int, cls: String) -> void:
@@ -679,6 +700,8 @@ static func _helm(b: Dictionary, p: Dictionary, t: int, cls: String) -> void:
 		for side in [-1.0, 1.0]:
 			_feather(b, Vector3(side * 0.18, 0.27, -0.055), 0.2, 0.062, side * -0.37, p.dark)
 			_ring_at(b, Vector3(side * 0.192, 0.204, 0.074), 0.035, 0.007, p.metal)
+	elif cls == "mechanic":
+		_mech_goggles(b, p)
 	elif cls == "bard":
 		# A jaunty plume over the left ear with a gold note pinned at its root. No
 		# feather fans at the temples and nothing that glows by the face: the cheeks
@@ -707,6 +730,10 @@ static func _helm(b: Dictionary, p: Dictionary, t: int, cls: String) -> void:
 				_gem(b, Vector3((k - 2) * 0.04, 0.26 + (0.02 if k == 2 else 0.0), 0.17), Vector3(0.018, 0.045, 0.01), p)
 			for side in [-1.0, 1.0]:
 				_feather(b, Vector3(side * 0.13, 0.25, 0.1), 0.11, 0.03, side * -0.9, p.metal)
+		elif cls == "lunar":
+			TwinCrescents.emblem(b, Vector3(0, 0.3, 0.19), 0.055, p.metal, false, -90.0, 0.012)
+			_part(b, MeshKit.sphere_low(), p.gem, Vector3(0, 0.28, 0.198), Vector3(0.03, 0.03, 0.014), Vector3.ZERO, true)
+			_ring_at(b, Vector3(0, 0.36, -0.06), 0.16, 0.006, p.edge, Vector3(-62, 0, 0), true)
 		elif cls == "assassin":
 			# A half mask over the brow with a crescent at its peak.
 			_shape(b, [Vector2(-0.11, 0.0), Vector2(-0.05, 0.03), Vector2(0, 0.012), Vector2(0.05, 0.03), Vector2(0.11, 0.0), Vector2(0.06, -0.025), Vector2(-0.06, -0.025)], Vector3(0, 0.215, 0.2), 0.01, p.dark)
@@ -782,6 +809,13 @@ static func _class_badge(b: Dictionary, center: Vector3, s: float, cls: String, 
 			for k in 6:
 				var a := TAU * k / 6.0
 				_part(b, MeshKit.sphere_low(), p.gem, center + Vector3(sin(a), cos(a), 0.0) * s * 0.55, Vector3.ONE * s * 0.3, Vector3.ZERO, true)
+		"lunar":
+			TwinCrescents.emblem(b, center + Vector3(0, s * 0.3, 0), s * 1.2, p.metal, true, -90.0, s * 0.3)
+			_part(b, MeshKit.sphere_low(), p.edge, center + Vector3(0, -s * 0.2, s * 0.05), Vector3.ONE * s * 0.7, Vector3.ZERO, true)
+			for side in [-1.0, 1.0]:
+				_part(b, MeshKit.sphere_low(), p.gem, center + Vector3(side * s * 0.95, s * 0.55, 0), Vector3.ONE * s * 0.24, Vector3.ZERO, true)
+		"mechanic":
+			GearedHammer.emblem(b, center, s, p.metal, p.gem, s * 0.3)
 		"muaythai":
 			# Two mantra rings crossing over a fist.
 			for side in [-1.0, 1.0]:
@@ -798,3 +832,50 @@ static func _class_badge(b: Dictionary, center: Vector3, s: float, cls: String, 
 			# Two daggers crossed point-up.
 			for side in [-1.0, 1.0]:
 				_feather(b, center + Vector3(side * s * 0.3, s * 0.1, 0), s * 2.4, s * 0.42, side * 0.62, p.edge)
+
+
+static func _mech_leather(p: Dictionary) -> Color:
+	return Color("6a3e22").lerp(p.cloth, 0.25)
+
+
+static func _mech_goggles(b: Dictionary, p: Dictionary) -> void:
+	_ring_at(b, Vector3(0, 0.3, -0.005), 0.192, 0.022, _mech_leather(p).darkened(0.2), Vector3(-10, 0, 0))
+	for side in [-1.0, 1.0]:
+		var at := Vector3(side * 0.068, 0.315, 0.172)
+		_part(b, MeshKit.cylinder(), p.metal, at, Vector3(0.082, 0.034, 0.082), Vector3(72, side * -14, 0))
+		_part(b, MeshKit.cylinder(), p.gem.lerp(Color.WHITE, 0.35), at + Vector3(side * -0.004, 0.006, 0.016), Vector3(0.06, 0.012, 0.06), Vector3(72, side * -14, 0), true)
+		_part(b, MeshKit.sphere_low(), p.edge, at + Vector3(side * 0.04, 0.0, -0.012), Vector3(0.016, 0.016, 0.016))
+	_part(b, MeshKit.box(), p.metal.darkened(0.2), Vector3(0, 0.318, 0.19), Vector3(0.04, 0.014, 0.014))
+
+
+static func _mech_apron(b: Dictionary, p: Dictionary) -> void:
+	var leather := _mech_leather(p)
+	_shape(b, [Vector2(-0.08, 0.06), Vector2(0.08, 0.06), Vector2(0.088, -0.095), Vector2(0.05, -0.112), Vector2(-0.05, -0.112), Vector2(-0.088, -0.095)], Vector3(0, 0, 0.142), 0.008, leather)
+	_shape(b, [Vector2(-0.042, 0.0), Vector2(0.042, 0.0), Vector2(0.044, -0.05), Vector2(-0.044, -0.05)], Vector3(0, -0.02, 0.152), 0.006, leather.darkened(0.12))
+	for side in [-1.0, 1.0]:
+		_part(b, MeshKit.sphere_low(), p.metal, Vector3(side * 0.072, 0.058, 0.152), Vector3.ONE * 0.016)
+	_line(b, [Vector3(0.022, -0.04, 0.158), Vector3(0.03, 0.03, 0.158)], 0.006, p.edge.darkened(0.25))
+	_ring_at(b, Vector3(0.031, 0.04, 0.158), 0.012, 0.008, p.edge.darkened(0.25))
+
+
+static func _mech_plate(b: Dictionary, p: Dictionary, side: float) -> void:
+	_part(b, MeshKit.hemisphere(), p.metal.darkened(0.08), Vector3(side * 0.02, 0.0, 0.0), Vector3(0.16, 0.075, 0.145), Vector3(0, 0, side * -22))
+	for k in 5:
+		var a := deg_to_rad(-60.0 + 30.0 * float(k))
+		_part(b, MeshKit.sphere_low(), p.edge, Vector3(side * (0.02 + 0.055 * cos(a)), 0.026 - 0.004 * absf(float(k) - 2.0), 0.062 * sin(a)), Vector3.ONE * 0.012)
+	GearedHammer.emblem(b, Vector3(side * 0.05, 0.045, 0.04), 0.022, p.metal.lightened(0.15), Color(0, 0, 0, 0), 0.008, 8)
+
+
+static func mechanic_piece(part: String, p: Dictionary, side := 1.0) -> Node3D:
+	var key := "mech_%s_%d_%s_%s" % [part, int(side), (p.metal as Color).to_html(), (p.gem as Color).to_html()]
+	var root := Node3D.new()
+	root.name = "Mechanic_" + part
+	if not _cache.has(key):
+		var b := _builder()
+		match part:
+			"helm": _mech_goggles(b, p)
+			"belt": _mech_apron(b, p)
+			"pauldron": _mech_plate(b, p, side)
+		_store(key, b)
+	_attach(root, key)
+	return root

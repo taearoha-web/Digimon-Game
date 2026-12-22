@@ -152,6 +152,12 @@ func _push(key: String, value: float) -> void:
 		mat.set_shader_parameter(key, value)
 
 
+func follow(mat: ShaderMaterial) -> void:
+	mat.set_shader_parameter("billow", billow)
+	mat.set_shader_parameter("fold", fold)
+	_materials.append(mat)
+
+
 ## A clip animating billow and fold through the given [time, value] keys.
 func _clip(length: float, billow_keys: Array, fold_keys: Array, loop: bool) -> Animation:
 	var anim := Animation.new()

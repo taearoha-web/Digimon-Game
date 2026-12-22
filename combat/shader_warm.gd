@@ -63,6 +63,7 @@ const MESH_SHADERS: Array[String] = [
 	"res://shaders/ramakien_spirit.gdshader",
 	"res://shaders/ramakien_light.gdshader",
 	"res://shaders/ramakien_veil.gdshader",
+	"res://shaders/boost_icon.gdshader",
 ]
 ## Shaders only one zone draws: warmed when that zone loads, not on every zone (each costs
 ## the first load in the village time on a phone: the heaven realm's five added about a
@@ -79,6 +80,10 @@ const ZONE_SHADERS := {
 		"res://shaders/heaven_yaksha.gdshader",
 		"res://shaders/heaven_yaksha_outline.gdshader",
 		"res://shaders/heaven_naga.gdshader",
+	],
+	&"underworld": [
+		"res://shaders/underworld.gdshader",
+		"res://shaders/underworld_monster.gdshader",
 	],
 }
 ## Effect shaders that particles or multimeshes draw (the instanced variant).

@@ -46,9 +46,9 @@ const PRICE := 1000000
 
 ## The set's theme per class (ชุดมังกรฟ้า<theme>) and its English name.
 const THEMES := {"warrior": "พายุเพลิง", "archer": "ลมหยก", "lancer": "สายฟ้าคราม", "mage": "ดาราเมฆา", "priest": "รุ้งศักดิ์สิทธิ์",
-	"summoner": "หมอกจันทร์", "defender": "ผาหยก", "assassin": "เงาเมฆ", "darklord": "เมฆาทมิฬ", "bard": "ลำนำเมฆา", "muaythai": "หมัดอัสนี", "gunslinger": "ลำกล้องพายุ"}
+	"summoner": "หมอกจันทร์", "defender": "ผาหยก", "assassin": "เงาเมฆ", "darklord": "เมฆาทมิฬ", "bard": "ลำนำเมฆา", "muaythai": "หมัดอัสนี", "gunslinger": "ลำกล้องพายุ", "lunar": "จันทร์เมฆา", "mechanic": "เฟืองอัสนี"}
 const ENGLISH := {"warrior": "Firestorm", "archer": "Jade Wind", "lancer": "Azure Lightning", "mage": "Cloud Star", "priest": "Holy Rainbow",
-	"summoner": "Moon Mist", "defender": "Jade Cliff", "assassin": "Cloud Shade", "darklord": "Dark Cloud", "bard": "Cloud Ballad", "muaythai": "Thunder Fist", "gunslinger": "Storm Barrel"}
+	"summoner": "Moon Mist", "defender": "Jade Cliff", "assassin": "Cloud Shade", "darklord": "Dark Cloud", "bard": "Cloud Ballad", "muaythai": "Thunder Fist", "gunslinger": "Storm Barrel", "lunar": "Cloud Moon", "mechanic": "Thunder Gear"}
 const PIECE_PREFIX := {"armor": "เกราะ", "helm": "มงกุฎ", "boots": "รองเท้า", "ring": "แหวน", "amulet": "สร้อย"}
 
 ## Worn pieces of the hero's own class: cumulative shares, the ★350 row of the one table
@@ -185,7 +185,7 @@ static func valid(item: Dictionary) -> bool:
 	var cls: Variant = item.get("class")
 	if not cls is String or not THEMES.has(cls):
 		return false
-	for key in ["star_tier", "star_class", "collection", "set_gear", DragonGearData.KEY, Star500Gear.KEY, "legend_week", "legend_guild"]:
+	for key in ["star_tier", "star_class", "collection", "set_gear", DragonGearData.KEY, Star500Gear.KEY, ChaturGear.KEY, "legend_week", "legend_guild"]:
 		if item.has(key):
 			return false
 	if not _number(item.get("level"), float(LEVEL)) or not _number(item.get("rarity"), float(RARITY)):

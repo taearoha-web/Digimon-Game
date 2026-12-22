@@ -111,6 +111,21 @@ const RECIPES := {
 	"sacred_ring_vow": ["kanok", "ff7a1a", "ffd23c", 8, 1.16, 1.05, 0.4],
 	# Gunslinger's: six rune chambers of the eternal cylinder round the shooter.
 	"eternal_chamber": ["rune", "3ae0d8", "f0fffe", 6, 1.22, 1.1, -0.4],
+	"lunar_dew": ["petal", "a8c8ff", "f4f8ff", 5, 1.04, 1.45, -0.18],
+	"fullmoon_revival": ["crown", "c8dcff", "fffdf4", 6, 1.1, 1.75, 0.12],
+	"moon_flip": ["moon", "8a7ad8", "f4f0ff", 3, 0.98, 1.2, 0.45],
+	"eternal_night": ["moon", "6a4ad8", "efe8ff", 5, 1.08, 1.3, -0.4],
+	"moon_goddess_form": ["wing", "c8d8ff", "fffdf4", 6, 1.14, 1.45, 0.12],
+	"moonveil_aegis": ["shield", "b8ccff", "f6f8ff", 6, 1.12, 1.05, -0.16],
+	"twin_moon_blessing": ["moon", "dbe8ff", "b08aff", 8, 1.24, 1.4, 0.36],
+	"steel_plating": ["plate", "9aa6b6", "f0f4ff", 3, 0.95, 1.05, 0.0],
+	"reinforced_frame": ["plate", "c09060", "fff0d8", 5, 1.05, 1.1, -0.12],
+	"titan_plating": ["plate", "d8c8a8", "fffbe8", 7, 1.15, 1.2, 0.08],
+	"overdrive": ["cog", "ff9a3a", "fff0c8", 3, 0.9, 1.35, 0.55],
+	"redline_engine": ["cog", "ff4a2a", "ffe0d0", 5, 1.0, 1.25, -0.7],
+	"god_engine": ["cog", "ffd25a", "fffbe6", 7, 1.14, 1.5, 0.4],
+	"war_machine_frame": ["plate", "e0a050", "fff4d0", 8, 1.22, 0.95, -0.2],
+	"eternal_engine": ["cog", "ffc84a", "fff6d8", 9, 1.28, 1.6, 0.3],
 }
 static var _meshes: Dictionary = {}
 static var _names: Dictionary = {}
@@ -264,6 +279,19 @@ static func mesh_for(look: Dictionary) -> ArrayMesh:
 				var top := head + basis.x * 0.07 + Vector3.UP * 0.34
 				_bar(st, head + basis.x * 0.07 + Vector3.UP * 0.03, top, 0.022)
 				_bar(st, top, top + basis.x * 0.11 - Vector3.UP * 0.13, 0.02)
+			"plate":
+				_append(st, MeshKit.box(), basis, pos, Vector3(0.42, 0.52, 0.05))
+				_bar(st, pos - basis.x * 0.21 + Vector3.UP * 0.12 + basis.z * 0.03, pos + basis.x * 0.21 + Vector3.UP * 0.12 + basis.z * 0.03, 0.03)
+				for j in 4:
+					var corner := Vector3(0.15 if j % 2 == 0 else -0.15, 0.19 if j < 2 else -0.19, 0.035)
+					_append(st, MeshKit.sphere_low(), basis, pos + basis * corner, Vector3.ONE * 0.05)
+			"cog":
+				for j in 8:
+					var a := TAU * float(j) / 8.0
+					var b := TAU * float(j + 1) / 8.0
+					_bar(st, pos + basis * Vector3(cos(a) * 0.24, sin(a) * 0.24, 0), pos + basis * Vector3(cos(b) * 0.24, sin(b) * 0.24, 0), 0.05)
+					_append(st, MeshKit.box(), basis.rotated(basis.z, a), pos + basis * Vector3(cos(a) * 0.3, sin(a) * 0.3, 0), Vector3(0.08, 0.08, 0.05))
+				_append(st, MeshKit.sphere_low(), basis, pos, Vector3(0.09, 0.09, 0.05))
 			"crown":
 				_append(st, SkillTableau.shield_mesh(), basis, pos, Vector3(0.18, 0.38, 0.18))
 				_arc(st, radius, float(look.height) - 0.25, angle, angle + TAU / n * 0.94, 0.024)

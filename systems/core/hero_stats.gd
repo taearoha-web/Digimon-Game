@@ -74,7 +74,10 @@ static func outfit_plus(equip: Dictionary) -> int:
 	var low := 1 << 20
 	for slot in OUTFIT_SLOTS:
 		var item: Variant = equip.get(slot)
-		low = mini(low, int((item as Dictionary).get("plus", 0)) if item is Dictionary else 0)
+		var plus := int((item as Dictionary).get("plus", 0)) if item is Dictionary else 0
+		if item is Dictionary and ChaturGear.is_item(item):
+			plus = maxi(plus, ChaturGear.FORGE_PLUS)
+		low = mini(low, plus)
 	return low
 
 
@@ -286,6 +289,7 @@ static func compute(profile: Dictionary, buffs := {}) -> Dictionary:
 	}
 	# Pieces of the hero's own ★500 set worn (its bonus is in set_bonus above).
 	out["star500"] = Star500Gear.worn_count(profile.get("equip", {}), String(profile.get("class", "")))
+	out[ChaturGear.KEY] = ChaturGear.worn_count(profile.get("equip", {}), String(profile.get("class", "")))
 	# The Dragon God weapon's own line for the class (DragonGearData.SIGNATURE).
 	return DragonGearData.apply_signature(out, profile)
 

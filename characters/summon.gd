@@ -36,6 +36,7 @@ const KINDS := {
 	"cactus": {"model": "cute/Cactus", "height": 1.95, "hover": 0.0, "tint": Color.WHITE, "ranged": false, "speed": 5.2, "range": 2.2, "color": Color("7aff8a")},
 	"cat": {"model": "blob/Cat", "height": 1.4, "hover": 0.0, "tint": Color(1.5, 1.2, 0.8), "ranged": false, "speed": 7.0, "range": 1.7, "color": Color("ffd8a0")},
 	"frog": {"model": "big/Frog", "height": 1.5, "hover": 0.0, "tint": Color(0.7, 1.4, 0.7), "ranged": true, "speed": 4.6, "range": 7.0, "color": Color("7fe07a")},
+	"mech_golem": {"mech": true, "model": "big/Monkroose", "height": 2.0, "hover": 0.0, "tint": Color(1.0, 1.05, 1.15), "ranged": false, "speed": 5.0, "range": 2.6, "color": Color("a8c8e8"), "name": "หุ่นเหล็ก"},
 	"guardian": {"model": "big/Monkroose", "height": 2.0, "hover": 0.0, "tint": Color(1.3, 1.1, 0.8), "ranged": false, "speed": 5.0, "range": 2.4, "color": Color("c8a070")},
 	"treant": {"model": "big/MushroomKing", "height": 2.1, "hover": 0.0, "tint": Color(0.8, 1.4, 0.6), "ranged": false, "speed": 4.4, "range": 2.6, "color": Color("b0e070")},
 	"drake": {"model": "flying/Dragon", "height": 1.5, "hover": 0.9, "tint": Color(0.7, 1.5, 1.2), "ranged": true, "speed": 6.0, "range": 8.5, "color": Color("7affd0")},
@@ -149,6 +150,11 @@ func _ready() -> void:
 		add_child(titan)
 		titan.build(float(_kind.height), _kind.color)
 		_visual = titan
+	elif bool(_kind.get("mech", false)):
+		var golem := MechGolemVisual.new()
+		add_child(golem)
+		golem.build(float(_kind.height) * (MechGolemVisual.TITAN_SCALE if skill_id == "titan_golem" else 1.0), skill_id == "titan_golem")
+		_visual = golem
 	else:
 		_visual = MonsterVisual.new()
 		add_child(_visual)
@@ -203,9 +209,7 @@ func _spiritify() -> void:
 	for node in find_children("*", "MeshInstance3D", true, false):
 		if _blade and _blade.is_ancestor_of(node) and bool(_kind.get("real_sword", false)):
 			continue
-		## ★500 buff: covenant_of_beasts — the Titan's jade runes are its spirit glow (no
-		## overlay: a second draw of every mesh, and it washed out the stone).
-		if _visual is TitanVisual:
+		if _visual is TitanVisual or _visual is MechGolemVisual:
 			break
 		(node as MeshInstance3D).material_overlay = glow
 	SummonAura.attach(self, _kind_id, _kind, rank)
@@ -567,6 +571,10 @@ func _vanish() -> void:
 	if _visual is TitanVisual:
 		_bar.visible = false
 		tween.tween_interval((_visual as TitanVisual).crumble())
+	elif _visual is MechGolemVisual:
+		_dead = true
+		_bar.visible = false
+		tween.tween_interval((_visual as MechGolemVisual).crumble())
 	else:
 		tween.tween_property(self, "scale", Vector3.ONE * 0.05, 0.35)
 	tween.tween_callback(queue_free)
@@ -661,6 +669,8 @@ func _attack() -> void:
 
 ## Casts the first ready move whose area reaches the target. Returns true when one started.
 func _try_move(dist: float) -> bool:
+	if _dead or _fading:
+		return false
 	for move in LegendMoves.moves(_kind_id):
 		if float(_move_cds.get(move.id, 0.0)) > 0.0:
 			continue
@@ -699,7 +709,7 @@ func _land_move(move: Dictionary, center: Vector3, radius: float) -> void:
 		var mob := node as Mob
 		if mob and not mob.is_dead() and Vector2(mob.global_position.x - center.x, mob.global_position.z - center.z).length() <= radius + mob.body_radius():
 			_hit(mob, raw)
-			LegendMoves.afflict(move, mob)
+			LegendMoves.afflict(move, mob, self)
 
 
 ## Poseidon's farewell: a great wave before he leaves.

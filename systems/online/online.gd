@@ -745,6 +745,8 @@ func _hero_anim(h: Hero) -> String:
 	var now := Time.get_ticks_msec()
 	if now < _skill_until:
 		return _skill_anim
+	if SacredSanctuary.channeling(h):
+		return "skill:" + SacredSanctuary.ID
 	if now < h._cast_until:
 		return "attack"
 	return "run" if Vector2(h.velocity.x, h.velocity.z).length() > 0.6 else "idle"

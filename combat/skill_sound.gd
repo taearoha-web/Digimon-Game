@@ -30,10 +30,22 @@ const FAMILIES := {
 	&"gun_burst": ["twin_spin", "barrage_waltz", "cyclone_requiem", "gun_kata", "phantom_kata", "hexa_execution"],
 	&"gun_ricochet": ["ricochet_shot", "ricochet_storm", "infinite_ricochet"],
 	&"gun_rail": ["rune_railshot", "astral_railgun", "six_rune_judgment"],
-	&"gun_execute": ["bullet_time_execution", "chrono_six_judgment"],
+	&"gun_execute": ["bullet_time_execution", "chrono_six_judgment", "chatur_thunderbolt"],
 	&"gun_rain": ["glyph_rain", "glyph_downpour", "triple_glyph", "rune_meteor_salvo", "sky_gun_waltz", "revolver_apocalypse"],
 	&"gun_volley": ["heavens_barrel_judgment"],
 	&"gun_reload": ["quick_draw", "deadeye_focus", "gunslinger_soul", "chamber_overdrive", "eternal_chamber"],
+	&"moon_throw": ["crescent_throw", "twin_crescent", "crescent_reaper", "thousand_crescents"],
+	&"moon_chime": ["moonlight_balm", "lunar_dew", "fullmoon_revival", "moonveil_aegis", "twin_moon_blessing"],
+	&"moon_orbit": ["crescent_dance", "lunar_orbit", "satellite_waltz", "moon_moth", "night_moth_swarm"],
+	&"moon_beam": ["moonbeam", "moonlight_rain", "moonfall", "triple_moon_beam", "sea_of_stars", "moon_goddess_descent"],
+	&"moon_flip": ["moon_flip", "eternal_night", "moon_goddess_form"],
+	&"moon_night": ["night_field", "new_moon_dominion", "dark_moon_slash", "lunar_cataclysm", "lunar_eclipse_stasis", "chatur_moon_goddess"],
+	&"mech_clank": ["spark_hammer", "forge_breaker", "grand_hammer", "world_forge", "piston_crusher", "forge_god_hammer", "iron_titan_judgment", "chatur_vishvakarman"],
+	&"mech_steam": ["steel_plating", "reinforced_frame", "titan_plating", "war_machine_frame", "iron_golem", "titan_golem"],
+	&"mech_bomb": ["gear_bomb", "cluster_bomb", "furnace_blast", "bomb_barrage"],
+	&"mech_cannon": ["steam_cannon", "pressure_cannon", "siege_cannon"],
+	&"mech_zap": ["thunder_hammer", "magnet_spark", "magnetic_storm", "sky_turret"],
+	&"mech_engine": ["overdrive", "redline_engine", "god_engine", "eternal_engine"],
 }
 ## The gunslinger's basic shot: the right pistol a touch lower than the left (base pitch),
 ## each with the usual random variation, so a stream of shots never sounds machine-made.
@@ -50,6 +62,16 @@ static func gun_shot(shooter: Node3D, side: float, own: bool) -> void:
 		AudioManager.play_sfx(_or(&"gun_shot", &"hit_special"), GUN_SHOT_DB, 0.05, pitch)
 	elif is_instance_valid(shooter):
 		AudioManager.play_sfx_at(shooter.global_position, _or(&"gun_shot", &"hit_special"), GUN_SHOT_DB, pitch)
+
+const MOON_THROW_DB := -9.0
+
+
+static func moon_throw(thrower: Node3D, own: bool) -> void:
+	if own:
+		AudioManager.play_sfx(_or(&"moon_throw", &"hit_special"), MOON_THROW_DB)
+	elif is_instance_valid(thrower):
+		AudioManager.play_sfx_at(thrower.global_position, _or(&"moon_throw", &"hit_special"), MOON_THROW_DB)
+
 static var _family_of: Dictionary = {}
 
 

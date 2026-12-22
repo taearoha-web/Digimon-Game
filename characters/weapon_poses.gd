@@ -17,6 +17,27 @@ const GUN_CLIPS := {
 	"Spellcast_Long": [true, true, false], "Dualwield_Melee_Attack_Chop": [true, true, false],
 	"2H_Melee_Attack_Spin": [false, false, true],
 }
+
+const MOON_CLIPS := {
+	"Spellcast_Shoot": [true, false, false], "1H_Melee_Attack_Slice_Horizontal": [false, true, false],
+	"Spellcast_Long": [true, true, false], "Spellcast_Raise": [false, false, true],
+}
+
+const HAMMER_CARRY := [Vector3(-0.26, -0.72, 0.48), 54.0, 40.0, 25.0]
+
+const HAMMER_CLIPS := {
+	"1H_Melee_Attack_Chop": [[0.24, Vector3(-0.22, 0.14, 0.16), 0.0, 94.0, 0.0], [0.43, Vector3(-0.14, -0.4, 0.72), 4.0, -34.0, 0.0], [0.6, Vector3(-0.14, -0.44, 0.68), 4.0, -40.0, 0.0]],
+	"Martial_GroundSlam": [[0.25, Vector3(-0.2, 0.22, 0.12), 0.0, 104.0, 0.0], [0.46, Vector3(-0.1, -0.42, 0.66), 2.0, -42.0, 0.0], [0.66, Vector3(-0.1, -0.46, 0.64), 2.0, -46.0, 0.0]],
+	"2H_Melee_Attack_Slice": [[0.28, Vector3(-0.62, -0.18, 0.18), -96.0, 12.0, 90.0], [0.44, Vector3(-0.14, -0.22, 0.8), -4.0, 6.0, 90.0], [0.62, Vector3(0.3, -0.24, 0.6), 70.0, 8.0, 90.0]],
+	"1H_Melee_Attack_Slice_Diagonal": [[0.26, Vector3(-0.55, 0.15, 0.15), -50.0, 72.0, 45.0], [0.42, Vector3(-0.12, -0.24, 0.76), 8.0, 4.0, 45.0], [0.6, Vector3(0.22, -0.46, 0.52), 46.0, -26.0, 45.0]],
+	"2H_Melee_Attack_Spin": [[0.16, Vector3(-0.5, -0.3, 0.5), -72.0, 2.0, 90.0], [0.78, Vector3(-0.5, -0.3, 0.5), -72.0, 2.0, 90.0]],
+	"Blocking": [[0.18, Vector3(-0.46, -0.16, 0.58), 84.0, 16.0, 0.0], [0.82, Vector3(-0.46, -0.16, 0.58), 84.0, 16.0, 0.0]],
+	"Cheer": [[0.2, Vector3(-0.44, 0.02, 0.4), -12.0, 78.0, 90.0], [0.8, Vector3(-0.44, 0.06, 0.4), -12.0, 78.0, 90.0]],
+	"Spellcast_Raise": [[0.22, Vector3(-0.44, 0.02, 0.4), -12.0, 78.0, 90.0], [0.82, Vector3(-0.44, 0.06, 0.4), -12.0, 78.0, 90.0]],
+	"Spellcast_Long": [[0.2, Vector3(-0.2, -0.4, 0.66), 6.0, 84.0, 90.0], [0.86, Vector3(-0.2, -0.4, 0.66), 6.0, 84.0, 90.0]],
+}
+
+const HAMMER_BACK := 0.95
 ## Set only by tools/bake_weapon_poses.gd. Shipping builds load small baked
 ## arm tracks; creating a hero never performs animation sampling or IK.
 static var authoring := false
@@ -86,7 +107,9 @@ static func _bake(original: AnimationLibrary, skeleton: Skeleton3D, family: Stri
 		var bard_song := family == &"bard" and String(name) == "Spellcasting"
 		var bard_left := family == &"bard" and String(name) in BARD_LEFT_CLIPS
 		var gun := family == &"gunslinger" and GUN_CLIPS.has(String(name))
-		if carry or bow_shot or spear or bard_song or bard_left or gun:
+		var moon := family == &"lunar" and MOON_CLIPS.has(String(name))
+		var hammer := family == &"mechanic" and HAMMER_CLIPS.has(String(name))
+		if carry or bow_shot or spear or bard_song or bard_left or gun or moon or hammer:
 			library.add_animation(name, _build(source, original, skeleton, family, rig, String(name), carry, bow_shot, spear, bard_song, bard_left))
 	return library
 
@@ -504,6 +527,112 @@ static func _gun_hold(skeleton: Skeleton3D, local: Array[Transform3D], rig: Dict
 		_hold(skeleton, local, arm, target, Basis(x, y, z), "pistol")
 
 
+static func _moon_hold(skeleton: Skeleton3D, local: Array[Transform3D], rig: Dictionary, body: Basis, name: String, phase: float, sway: float, moving: bool, carry: bool) -> void:
+	var global := _globals(skeleton, local)
+	var arm_length: float = rig.r.length
+	var plan: Array = MOON_CLIPS.get(name, [false, false, false])
+	for side in ["r", "l"]:
+		var arm: Dictionary = rig[side]
+		var out := -1.0 if side == "r" else 1.0
+		var shoulder: Vector3 = global[arm.upper].origin
+		var throws := not carry and (bool(plan[0]) if side == "r" else bool(plan[1]))
+		var rest := Vector3(out * 0.26, -0.86, 0.14)
+		var rest_edge := Vector3(out * 0.08, -0.2, 1.0)
+		rest.z += sway * out * (0.07 if moving else 0.012)
+		var at := rest
+		var edge := rest_edge
+		var face := 0.0
+		if throws:
+			var p := phase - (0.06 if bool(plan[0]) and bool(plan[1]) and side == "l" else 0.0)
+			var keys := [
+				[0.0, rest, rest_edge],
+				[0.3, Vector3(out * 0.34, 0.2, -0.3), Vector3(out * 0.1, 1.0, -0.5)],
+				[0.45, Vector3(out * 0.12, -0.26, 0.92), Vector3(out * 0.05, 0.0, 1.0)],
+				[0.62, Vector3(-out * 0.08, -0.42, 0.74), Vector3(-out * 0.2, -0.45, 1.0)],
+				[0.95, rest, rest_edge],
+			]
+			for k in keys.size() - 1:
+				var a: Array = keys[k]
+				var b: Array = keys[k + 1]
+				if p >= float(a[0]) and p <= float(b[0]) or (k == 0 and p < float(a[0])) or (k == keys.size() - 2 and p > float(b[0])):
+					var w := smoothstep(0.0, 1.0, clampf((p - float(a[0])) / (float(b[0]) - float(a[0])), 0.0, 1.0))
+					at = (a[1] as Vector3).lerp(b[1], w)
+					edge = (a[2] as Vector3).lerp(b[2], w)
+					break
+		elif bool(plan[2]) and not carry:
+			var lift := smoothstep(0.1, 0.34, phase) * (1.0 - smoothstep(0.8, 0.97, phase))
+			at = rest.lerp(Vector3(out * 0.66, 0.68, 0.02), lift)
+			edge = rest_edge.lerp(Vector3(out * 0.9, 1.0, 0.0), lift)
+			face = lift
+		var target := shoulder + body * at * arm_length
+		var x := (body * edge).normalized()
+		var z := x.cross(body * Vector3.UP).normalized()
+		var held := Basis(x, z.cross(x).normalized(), z)
+		if face > 0.0:
+			var y := (body * Vector3(0, 0, 1)).cross(x).normalized()
+			held = held.slerp(Basis(x, y, x.cross(y).normalized()), face)
+		_hold(skeleton, local, arm, target, held.orthonormalized(), "crescent")
+
+
+static func _yaw_pitch(yaw: float, pitch: float) -> Vector3:
+	var y := deg_to_rad(yaw)
+	var p := deg_to_rad(pitch)
+	return Vector3(sin(y) * cos(p), sin(p), cos(y) * cos(p)).normalized()
+
+
+static func _hammer_basis(yaw: float, pitch: float, roll: float) -> Basis:
+	var y := _yaw_pitch(yaw, pitch)
+	var x := _yaw_pitch(yaw, pitch - 90.0).rotated(y, deg_to_rad(roll))
+	return Basis(x, y, x.cross(y)).orthonormalized()
+
+
+static func _hammer_hold(skeleton: Skeleton3D, local: Array[Transform3D], rig: Dictionary, body: Basis, chest: Transform3D, name: String, phase: float, sway: float, moving: bool, carry: bool) -> void:
+	for side in ["r", "l"]:
+		for bone in rig[side].chain:
+			local[bone].basis = skeleton.get_bone_rest(bone).basis
+	rig.l["pole"] = body * Vector3(float(rig.l.side), -0.5, 0.8)
+	rig.r["pole"] = body * Vector3(float(rig.r.side), -0.5, 0.8)
+	var global := _globals(skeleton, local)
+	var arm_length: float = maxf(rig.r.length, 0.76 * global[rig.l.upper].origin.distance_to(global[rig.r.upper].origin))
+	var keys: Array = [[0.0] + HAMMER_CARRY]
+	if not carry:
+		keys.append_array(HAMMER_CLIPS.get(name, []))
+		keys.append([HAMMER_BACK] + HAMMER_CARRY)
+	var first: Array = keys[0]
+	var at: Vector3 = first[1]
+	var turn := _hammer_basis(float(first[2]), float(first[3]), float(first[4]))
+	for k in keys.size() - 1:
+		var a: Array = keys[k]
+		var b: Array = keys[k + 1]
+		if phase <= float(b[0]) or k == keys.size() - 2:
+			var w := smoothstep(0.0, 1.0, clampf((phase - float(a[0])) / maxf(float(b[0]) - float(a[0]), 0.001), 0.0, 1.0))
+			at = (a[1] as Vector3).lerp(b[1], w)
+			var qa := _hammer_basis(float(a[2]), float(a[3]), float(a[4])).get_rotation_quaternion()
+			var qb := _hammer_basis(float(b[2]), float(b[3]), float(b[4])).get_rotation_quaternion()
+			turn = Basis(qa.slerp(qb, w))
+			break
+	if carry:
+		at += Vector3(0.0, sway * (0.035 if moving else 0.012), 0.0)
+	var item_basis := (body * turn).orthonormalized()
+	var axis := item_basis.y
+	var right := chest.origin + body * at * arm_length
+	var spacing := minf(float(rig.r.length) * 0.62, GearedHammer.SUPPORT * float(rig.scale))
+	var start := local.duplicate()
+	for attempt in 4:
+		if attempt > 0:
+			local.assign(start)
+		var target := _shared_grip(skeleton, local, rig, right, {"r": item_basis, "l": item_basis}, {"r": Vector3.ZERO, "l": axis * spacing}, {"r": GearedHammer.KIND, "l": GearedHammer.KIND})
+		_hold(skeleton, local, rig.r, target, item_basis, GearedHammer.KIND)
+		global = _globals(skeleton, local)
+		var grip: Vector3 = global[rig.r.slot].origin
+		_hold(skeleton, local, rig.l, grip + axis * spacing, item_basis, GearedHammer.KIND)
+		global = _globals(skeleton, local)
+		var offset: Vector3 = global[rig.l.slot].origin - grip
+		if (offset - axis * offset.dot(axis)).length() < 0.015 * arm_length:
+			break
+		spacing *= 0.8
+
+
 static func _build(source: Animation, library: AnimationLibrary, skeleton: Skeleton3D, family: StringName, rig: Dictionary, name: String, carry: bool, bow_shot: bool, spear: bool, bard_song := false, bard_left := false) -> Animation:
 	var result := Animation.new()
 	result.length = source.length
@@ -516,7 +645,7 @@ static func _build(source: Animation, library: AnimationLibrary, skeleton: Skele
 	for side in ["r", "l"]:
 		for key in ["upper", "lower", "hand"]:
 			arm_bones.append(int(rig[side][key]))
-		if family == &"lancer":
+		if family in [&"lancer", &"mechanic"]:
 			arm_bones.append_array(rig[side].chain)
 	var output_tracks := {}
 	var prefix := String(source.track_get_path(0)).split(":")[0]
@@ -529,7 +658,7 @@ static func _build(source: Animation, library: AnimationLibrary, skeleton: Skele
 		while result.track_get_key_count(track) > 0:
 			result.track_remove_key(track, 0)
 		output_tracks[bone] = track
-	var steps := maxi(12, ceili(source.length * SAMPLES))
+	var steps := maxi(12, ceili(source.length * SAMPLES * (2.0 if family == &"mechanic" and HAMMER_CLIPS.has(name) else 1.0)))
 	var moving := name.begins_with("Running") or name.begins_with("Walking") or name == "Fly_Forward"
 	# The spear turns further across the body when this clip's torso motion
 	# would bring the shaft through it. One turn per clip keeps the arms steady.
@@ -595,6 +724,10 @@ static func _build(source: Animation, library: AnimationLibrary, skeleton: Skele
 				_hold(skeleton, local, arm, target, blade_basis, "dagger")
 		if family == &"gunslinger" and (carry or GUN_CLIPS.has(name)):
 			_gun_hold(skeleton, local, rig, body, name, phase, sway, moving, carry)
+		if family == &"lunar" and (carry or MOON_CLIPS.has(name)):
+			_moon_hold(skeleton, local, rig, body, name, phase, sway, moving, carry)
+		if family == &"mechanic" and (carry or HAMMER_CLIPS.has(name)):
+			_hammer_hold(skeleton, local, rig, body, chest, name, phase, sway, moving, carry)
 		if family == &"muaythai" and carry:
 			# The Muay Thai guard: both fists (in knuckle dusters) up before the chin, elbows in,
 			# knuckles forward, bouncing lightly with the step (nothing is held: the dusters

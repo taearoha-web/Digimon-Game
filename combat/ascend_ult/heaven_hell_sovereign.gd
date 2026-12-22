@@ -52,8 +52,14 @@ const PALE := Color("ffb0a8")
 const DARK := Color("2a0410")
 const BRIGHT := Color("ff3a4a")
 
+const MAX_AI_SHOWN := 2
+const AI_SHOWN := &"sovereign_ai_shown"
+
 var caster: Node3D
 var by_hero := false
+var own := false
+
+var shown := true
 var skill: Dictionary = {}
 var radius := 10.0
 ## What was paid and what it bought (for tests and the HUD).
@@ -95,6 +101,10 @@ func begin_hero(hero: Hero, p_skill: Dictionary, _aim: Vector3, _target: Mob) ->
 	_begin(hero, true, p_skill)
 
 
+func begin_ally(ally: Companion, p_skill: Dictionary, _aim: Vector3, _target: Mob) -> void:
+	_begin(ally, true, p_skill)
+
+
 func begin_rival(rival: Rival, p_skill: Dictionary, _aim: Vector3, _target: Node3D) -> void:
 	_begin(rival, false, p_skill)
 
@@ -102,6 +112,7 @@ func begin_rival(rival: Rival, p_skill: Dictionary, _aim: Vector3, _target: Node
 func _begin(who: Node3D, hero_side: bool, p_skill: Dictionary) -> void:
 	caster = who
 	by_hero = hero_side
+	own = KIT.own(who)
 	skill = p_skill
 	radius = float(skill.get("radius", 10.0))
 	_field = get_parent()
@@ -110,6 +121,11 @@ func _begin(who: Node3D, hero_side: bool, p_skill: Dictionary) -> void:
 	if not KIT.caster_ok(caster, _field, _zone):
 		_finish()
 		return
+	shown = own or VfxBudget.quality() > 0
+	if who is Companion:
+		shown = shown and get_tree().get_nodes_in_group(AI_SHOWN).size() < MAX_AI_SHOWN
+	if shown and not own:
+		add_to_group(AI_SHOWN)
 	# The price: PRICE of the current HP, never the last point.
 	var hp := KIT.hp_of(caster)
 	var most := KIT.max_hp_of(caster)
@@ -121,14 +137,17 @@ func _begin(who: Node3D, hero_side: bool, p_skill: Dictionary) -> void:
 	# The drink: a timed hit-heal entry that takes no own-buff slot.
 	var leech: Array = (skill.get("fx", {}) as Dictionary).get("pact_leech", [LEECH, LEECH_SECS])
 	var drink := {"hit_heal": float(leech[0]), "secs": float(leech[1]), "overheal": true}
-	if by_hero:
+	if caster is Hero:
 		(caster as Hero).receive_buff(drink, BLOOD, String(skill.get("name", "สัญญาโลหิต")), false, ID)
+	elif caster is Companion:
+		var ally := caster as Companion
+		ally._book.add(drink, BLOOD, String(skill.get("name", "สัญญาโลหิต")), false, ID, BuffBook.own_limit(ally.member.get("class", "")))
 	else:
 		var rival := caster as Rival
 		rival._buff_art.add(drink, BLOOD, String(skill.get("name", "สัญญาโลหิต")), false, ID, BuffBook.own_limit(rival.member.get("class", "")))
 	global_position = KIT.flat(caster.global_position)
-	KIT.with_room(by_hero, _pact_art)
-	KIT.sound(by_hero, global_position, SkillSound.star_beat(0), -3.0)
+	KIT.with_room(own, _pact_art)
+	KIT.sound(own, global_position, SkillSound.star_beat(0), -3.0)
 
 
 func _process(delta: float) -> void:
@@ -142,7 +161,7 @@ func _process(delta: float) -> void:
 	while _next < BLASTS.size() and clock >= float(BLASTS[_next][0]):
 		_blast(_next)
 		_next += 1
-	KIT.with_room(by_hero, _tick_art.bind(delta))
+	KIT.with_room(own, _tick_art.bind(delta))
 	if clock >= float(((skill.get("fx", {}) as Dictionary).get("pact_leech", [LEECH, LEECH_SECS]) as Array)[1]):
 		_finish()
 
@@ -164,11 +183,11 @@ func _blast(index: int) -> void:
 	var kind := String(BLASTS[index][2])
 	var center := global_position
 	var foes := KIT.foes(caster, by_hero, center, radius)
-	KIT.with_room(by_hero, _blast_art.bind(kind, center, foes))
-	KIT.sound(by_hero, center, SkillSound.star_beat(0 if index == BLASTS.size() - 1 else index), -3.0 if index != 1 else -6.0)
+	KIT.with_room(own, _blast_art.bind(kind, center, foes))
+	KIT.sound(own, center, SkillSound.star_beat(0 if index == BLASTS.size() - 1 else index), -3.0 if index != 1 else -6.0)
 	if index == BLASTS.size() - 1:
-		KIT.sound(by_hero, center, SkillSound.landing(skill), -6.0)
-	if by_hero:
+		KIT.sound(own, center, SkillSound.landing(skill), -6.0)
+	if own:
 		SkillFeel.impact(caster, skill, center, radius, index, BLASTS.size())
 		SkillFeel.area_from(center)
 	for foe in foes:
@@ -178,7 +197,7 @@ func _blast(index: int) -> void:
 		dealt[id] = float(dealt.get(id, 0.0)) + share
 		blows += 1
 		KIT.deal(caster, by_hero, foe, total_mult * share, BLOOD, _blow)
-	if by_hero:
+	if own:
 		SkillFeel.area_done()
 		SkillFeel.beat_done()
 
@@ -188,7 +207,7 @@ func _blast(index: int) -> void:
 # ---------------------------------------------------------------------------
 
 func _fancy() -> bool:
-	return by_hero or VfxBudget.quality() > 0
+	return shown
 
 
 ## The price paid: blood bursts from the caster, the number over its head, the seal.
@@ -199,7 +218,7 @@ func _pact_art() -> void:
 	VfxArt.motes(_field, caster.global_position, BLOOD, "flame", 14, 0.9, 0.6, 1.0)
 	if paid > 0:
 		BattleVfx.floating_text(_field, caster.global_position + Vector3.UP * 2.9, "-%d HP" % paid, BRIGHT, 1.0)
-	if by_hero:
+	if own:
 		BattleVfx.floating_text(_field, caster.global_position + Vector3.UP * 3.6, "สัญญาโลหิต ×%.2f" % factor, PALE, 0.9)
 	if _fancy():
 		_seal = KIT.piece(self, "disc", KIT.material(KIT.SEAL, BLOOD, PALE, DARK, false, {"band": 0.8, "speed": 1.4}), "BloodSeal")

@@ -47,6 +47,10 @@ static func build(look: String) -> Node3D:
 	# The gunslinger's twin pistols are drawn by TwinPistols for every look kind.
 	if TwinPistols.is_look(look):
 		return TwinPistols.build(look)
+	if TwinCrescents.is_look(look):
+		return TwinCrescents.build(look)
+	if GearedHammer.is_look(look):
+		return GearedHammer.build(look)
 	var bits := look.split("_")
 	var kind := String(bits[1]) if bits.size() >= 3 else "sword"
 	var cls := String(bits[2]) if bits.size() >= 3 else "warrior"
@@ -139,6 +143,10 @@ static func build_icon_node(look: String) -> Node3D:
 			root.rotation_degrees = HandWraps.ICON_ROTATION
 		elif kind == TwinPistols.KIND:
 			root.rotation_degrees = TwinPistols.ICON_ROTATION
+		elif kind == TwinCrescents.KIND:
+			root.rotation_degrees = TwinCrescents.ICON_ROTATION
+		elif kind == GearedHammer.KIND:
+			root.rotation_degrees = GearedHammer.ICON_ROTATION
 		return root
 	if kind == "armor":
 		root.add_child(armor_piece("chest", cls))

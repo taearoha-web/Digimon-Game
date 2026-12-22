@@ -25,6 +25,7 @@ extends Node
 ## caster is freed, falls, leaves the field or the duel ends, and frees itself when done.
 ## The hero's effects use the hero's room of VfxBudget; an AI's wall is lighter.
 const K := preload("res://combat/god_art/_kit_melee.gd")
+const Kit := preload("res://combat/ascend_ult/_ult_kit.gd")
 const ID := "eternal_bastion_fall"
 
 const RISE := 0.32
@@ -53,6 +54,8 @@ const BLUE := Color("5a9aff")
 const WHITE := Color("f0f6ff")
 const NAVY := Color("0e1e5a")
 const GOLD := Color("f6c64a")
+const MAX_AI_SHOWN := 2
+const AI_SHOWN := &"bastion_ai_shown"
 
 static var _cache := {}
 ## The last cast's numbers (tests).
@@ -60,6 +63,8 @@ static var last := {}
 
 var caster: Node3D
 var by_hero := false
+var own := false
+var shown := true
 var skill: Dictionary = {}
 ## The whole multiplier on one foe before the DEF factor (hero: mult x rank power; AI: mult x
 ## SKILL_POWER x rank power, as Rival._resolve).
@@ -74,6 +79,9 @@ var met: Array = []
 var hits := 0
 var crushed := false
 var stopped := false
+
+var gone := false
+var dealt := {}
 
 var _field: Node
 var _met_ids := {}
@@ -97,6 +105,7 @@ static func lead(_skill: Dictionary) -> float:
 func begin_hero(hero: Hero, data: Dictionary, _aim: Vector3, target: Mob) -> void:
 	caster = hero
 	by_hero = true
+	own = Kit.own(hero)
 	skill = data
 	_field = hero.field
 	total_mult = float(data.get("mult", 0.0)) * hero.rank_mult(data)
@@ -107,6 +116,24 @@ func begin_hero(hero: Hero, data: Dictionary, _aim: Vector3, target: Mob) -> voi
 		if to.length() > 0.5:
 			dir = to.normalized()
 	_start(hero.global_position, dir)
+
+
+func begin_ally(ally: Companion, data: Dictionary, aim: Vector3, target: Mob) -> void:
+	caster = ally
+	by_hero = true
+	own = Kit.own(ally)
+	skill = data
+	_field = ally.field
+	total_mult = Kit.ally_total(ally, data)
+	def_factor = factor(ally._buffed_atk(), float(ally.stats.get("def", 0.0)) * (1.0 + ally._book.total("def") + ally.legend_aura()))
+	var dir := Kit.facing(ally)
+	var to := Kit.flat(aim - ally.global_position)
+	if Kit.valid(ally, true, target):
+		to = Kit.flat(target.global_position - ally.global_position)
+	if to.length() > 0.5:
+		dir = to.normalized()
+	Kit.face(ally, dir)
+	_start(ally.global_position, dir)
 
 
 func begin_rival(rival: Rival, data: Dictionary, aim: Vector3, target: Node3D) -> void:
@@ -129,6 +156,9 @@ func _start(at: Vector3, dir: Vector3) -> void:
 	right = Vector3.UP.cross(forward).normalized()
 	front = START
 	_fx_contact = (skill.get("fx", {}) as Dictionary).duplicate()
+	shown = own or caster is Rival or (VfxBudget.quality() > 0 and caster.get_tree().get_nodes_in_group(AI_SHOWN).size() < MAX_AI_SHOWN)
+	if shown and not own:
+		add_to_group(AI_SHOWN)
 	last = {"factor": def_factor, "total": total_mult, "hits": 0, "met": 0, "crushed": false, "stopped": false}
 	_room(func():
 		_build()
@@ -177,6 +207,8 @@ func _process(delta: float) -> void:
 
 func _exit_tree() -> void:
 	stopped = true
+	gone = true
+	remove_from_group(AI_SHOWN)
 	# The wall and its seam live on the field: they go with the cast.
 	for node in [_wall, _trail]:
 		if is_instance_valid(node) and not node.is_queued_for_deletion():
@@ -190,20 +222,26 @@ func _caster_ok() -> bool:
 		return false
 	if caster.has_method("is_dead") and caster.is_dead():
 		return false
-	if by_hero:
+	if caster is Hero:
 		var hero := caster as Hero
 		return hero.field == _field and not hero.safe_zone
+	if caster is Companion:
+		return (caster as Companion).ult_ok(_field)
 	return not (caster as Rival).duel_over and caster.get_parent() == _field
 
 
 func _stop() -> void:
 	stopped = true
+	gone = true
+	remove_from_group(AI_SHOWN)
 	last.stopped = true
 	queue_free()
 
 
 func _finish() -> void:
 	stopped = true
+	gone = true
+	remove_from_group(AI_SHOWN)
 	queue_free()
 
 
@@ -219,12 +257,11 @@ func _at(along: float, side: float) -> Vector3:
 func _foes() -> Array:
 	var out: Array = []
 	if by_hero:
-		var hero := caster as Hero
 		for node in get_tree().get_nodes_in_group("mobs"):
 			var mob := node as Mob
 			if mob == null or not is_instance_valid(mob) or mob.is_dead():
 				continue
-			if mob is CastleGate and not (mob as CastleGate).open_to(hero):
+			if mob is CastleGate and not (mob as CastleGate).open_to(caster):
 				continue
 			out.append(mob)
 	else:
@@ -326,13 +363,13 @@ func _crush() -> void:
 	)
 	_sound(SkillSound.landing(skill), -2.0)
 	_sound(SkillSound.star_beat(0), -3.0)
-	if by_hero and is_instance_valid(caster):
+	if own and is_instance_valid(caster):
 		VfxBudget.hero_begin()
 		SkillFeel.impact(caster, skill, at, HALF_WIDTH, 0, 1)
 		VfxBudget.hero_end()
 	for foe: Node3D in victims:
 		_strike(foe, CRUSH_SHARE, true)
-	if by_hero:
+	if own:
 		SkillFeel.beat_done()
 
 
@@ -340,15 +377,20 @@ func _strike(foe: Node3D, share: float, crush: bool) -> void:
 	if not _alive(foe):
 		return
 	var mult := total_mult * share * def_factor
+	var key := foe.get_instance_id()
+	dealt[key] = float(dealt.get(key, 0.0)) + share
 	hits += 1
 	last.hits = hits
-	if by_hero:
-		var hero := caster as Hero
+	if own:
 		VfxBudget.hero_begin()
 		if not crush:
 			VfxKit.impact(_field, (foe as Mob).hit_point(), WHITE, 1.2)
-		hero._deal(foe as Mob, mult, BLUE, &"light", false, skill)
+		Kit.deal(caster, by_hero, foe, mult, BLUE, skill)
 		VfxBudget.hero_end()
+	elif by_hero:
+		if not crush and shown and foe is Mob:
+			VfxKit.impact(_field, (foe as Mob).hit_point(), WHITE, 1.2)
+		Kit.deal(caster, by_hero, foe, mult, BLUE, Kit.strike(skill, skill.get("fx", {})))
 	else:
 		var rival := caster as Rival
 		rival._hit(foe, mult, BLUE, skill.get("fx", {}) if crush else {})
@@ -361,19 +403,15 @@ func _strike(foe: Node3D, share: float, crush: bool) -> void:
 # ---------------------------------------------------------------------------
 
 func _room(fn: Callable) -> void:
-	if not is_instance_valid(_field):
+	if not is_instance_valid(_field) or not shown:
 		return
-	if by_hero:
-		VfxBudget.hero_begin()
-	fn.call()
-	if by_hero:
-		VfxBudget.hero_end()
+	Kit.with_room(own, fn)
 
 
 func _sound(id: StringName, db: float) -> void:
 	if id == &"" or not AudioManager.has_sound(id):
 		return
-	if by_hero:
+	if own:
 		AudioManager.play_sfx(id, db)
 	else:
 		AudioManager.play_sfx_at(_at(front, 0.0), id, db - 4.0)
@@ -406,7 +444,7 @@ func _build() -> void:
 	_pivot.add_child(body)
 	_place()
 	_rise(0.0)
-	if by_hero or VfxBudget.quality() > 0:
+	if own or VfxBudget.quality() > 0:
 		_trail = MeshInstance3D.new()
 		_trail.name = "BastionTrail"
 		_trail.mesh = trail_mesh()
@@ -460,11 +498,11 @@ func _tip(t: float) -> void:
 func _dust() -> void:
 	if clock < _dust_at or not is_instance_valid(_field):
 		return
-	_dust_at = clock + (0.09 if by_hero else 0.2)
+	_dust_at = clock + (0.09 if own else 0.2)
 	var side := randf_range(-1.0, 1.0) * HALF_WIDTH
 	_room(func():
 		VfxKit.impact_smoke(_field, _at(front + 0.3, side) + Vector3.UP * 0.15, Color(0.74, 0.72, 0.68), 1.1)
-		if by_hero:
+		if own:
 			VfxKit.sparks(_field, _at(front, side) + Vector3.UP * 0.2, GOLD, 6, 3.0, 0.35)
 	)
 

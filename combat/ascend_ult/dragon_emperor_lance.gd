@@ -41,6 +41,10 @@ const PULL := 0.6
 const LANCE := 6.6
 const SPIN := 15.0
 const FLY_Y := 1.35
+
+const MAX_AI_SHOWN := 2
+const AI_SHOWN := &"dragon_lance_ai_shown"
+const ULT_KIT := preload("res://combat/ascend_ult/_ult_kit.gd")
 static var _lance_mesh: ArrayMesh
 
 var origin := Vector3.ZERO
@@ -61,6 +65,10 @@ var _grip: Node3D
 var _caught := false
 var _puff := 0.0
 
+var gone: bool:
+	get:
+		return done
+
 
 ## The hero's cast stays locked until the lance is back in hand.
 static func lead(_skill: Dictionary) -> float:
@@ -69,6 +77,15 @@ static func lead(_skill: Dictionary) -> float:
 
 func begin_hero(hero: Hero, p_skill: Dictionary, _aim: Vector3, _target: Mob) -> void:
 	_setup_hero(hero, p_skill)
+	_begin()
+
+
+func begin_ally(ally: Companion, p_skill: Dictionary, aim: Vector3, target: Mob) -> void:
+	_setup_ally(ally, p_skill)
+	shown = shown and get_tree().get_nodes_in_group(AI_SHOWN).size() < MAX_AI_SHOWN
+	var to := _flat((target.global_position if _valid(target) else aim) - ally.global_position)
+	if to.length() > 0.5:
+		ULT_KIT.face(ally, to)
 	_begin()
 
 
@@ -85,6 +102,8 @@ func _begin() -> void:
 	if not _caller_ok():
 		queue_free()
 		return
+	if shown and not own:
+		add_to_group(AI_SHOWN)
 	origin = caster.global_position
 	yaw = _caster_yaw()
 	fwd = _forward(yaw)

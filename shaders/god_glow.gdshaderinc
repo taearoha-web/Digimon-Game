@@ -14,6 +14,9 @@
 //     start in the first quarter of its life, streaks running along it (p1 speed)
 //  17 sigil on the ground: rings, a ring of glyphs and a {p1/2} star that write
 //     themselves round the circle (p2: how fast, in lives; 0 drawn at once)
+//  18 moon clock: a dial of 60 ticks and the 12 phases of the moon, two hands (p1: the
+//     long hand's angle in radians from the top, clockwise; the short one a twelfth of
+//     it), cracks running out from the hub as p2 goes from 0 to 1
 uniform int mode = 0;
 uniform vec4 c_core : source_color = vec4(1.0, 0.98, 0.85, 1.0);
 uniform vec4 c_mid : source_color = vec4(1.0, 0.72, 0.2, 1.0);
@@ -288,6 +291,48 @@ void fragment() {
 		float foot = smoothstep(0.0, 0.03, y);
 		al = smoothstep(0.0, 0.14, body) * foot;
 		h = clamp(body * 1.5 + (0.25 - y) * 0.6, 0.0, 1.0);
+	} else if (mode == 18) {
+		float rim = 1.0 - smoothstep(0.008, 0.026, abs(r - 0.95));
+		float rim2 = 1.0 - smoothstep(0.005, 0.015, abs(r - 0.865));
+		float c60 = a / 6.2832 * 60.0;
+		float minor = (1.0 - smoothstep(0.003, 0.008, abs(c60 - floor(c60 + 0.5)) * 6.2832 / 60.0 * r)) * step(0.885, r) * step(r, 0.935);
+		float c12 = a / 6.2832 * 12.0;
+		float j = floor(c12 + 0.5);
+		float major = (1.0 - smoothstep(0.007, 0.016, abs(c12 - j) * 6.2832 / 12.0 * r)) * step(0.79, r) * step(r, 0.94);
+		// The moon's twelve phases round the dial: new at the top, full at the bottom.
+		float th = j * 6.2832 / 12.0;
+		vec2 q = (p - vec2(cos(th), sin(th)) * 0.68) / 0.07;
+		float qd = length(q);
+		float phase = fract((1.5708 - th) / 6.2832) * 6.2832;
+		float w = sqrt(max(1.0 - q.y * q.y, 0.0));
+		float lit = phase <= 3.1416 ? step(cos(phase) * w, q.x) : step(q.x, -cos(phase) * w);
+		float disc = 1.0 - smoothstep(0.86, 1.0, qd);
+		float limb = 1.0 - smoothstep(0.0, 0.16, abs(qd - 0.93));
+		float moons = disc * (0.14 + 0.86 * lit) + limb * 0.5;
+		// The hands, tapering out from the hub; the short one off the long one's line.
+		vec2 d1 = vec2(sin(p1), cos(p1));
+		float t1 = clamp(dot(p, d1), -0.12, 0.62);
+		float hand1 = 1.0 - smoothstep(0.0, 1.0, length(p - d1 * t1) / mix(0.026, 0.007, clamp(t1 / 0.62, 0.0, 1.0)));
+		float a2 = p1 / 12.0 + 2.1;
+		vec2 d2 = vec2(sin(a2), cos(a2));
+		float t2 = clamp(dot(p, d2), -0.08, 0.42);
+		float hand2 = 1.0 - smoothstep(0.0, 1.0, length(p - d2 * t2) / mix(0.04, 0.013, clamp(t2 / 0.42, 0.0, 1.0)));
+		float hub = (1.0 - smoothstep(0.035, 0.05, r)) + (1.0 - smoothstep(0.004, 0.012, abs(r - 0.075))) * 0.8;
+		// Cracks running out from the hub, jagged, as far as p2 has spread them.
+		float crack = 0.0;
+		for (int c = 0; c < 7; c++) {
+			float base = float(c) * 0.8976 + hash(vec2(float(c), v_seed + 1.3)) * 0.6;
+			// A zigzag: a sideways step picked at random every ninth of the radius.
+			float seg = r * 9.0;
+			float i0 = floor(seg);
+			float side = (mix(hash(vec2(i0, float(c) * 3.1 + v_seed)), hash(vec2(i0 + 1.0, float(c) * 3.1 + v_seed)), fract(seg)) - 0.5) * 0.09;
+			float da = abs(mod(a - base - side / max(r, 0.05) + 3.1416, 6.2832) - 3.1416) * r;
+			float reach = 0.08 + 0.9 * clamp(p2 * (0.75 + 0.5 * hash(vec2(float(c), 7.7))), 0.0, 1.0);
+			crack = max(crack, (1.0 - smoothstep(0.0015, 0.006, da)) * step(0.06, r) * step(r, reach));
+		}
+		float wash = (1.0 - smoothstep(0.86, 0.95, r)) * 0.07;
+		al = (rim + rim2 * 0.6 + minor * 0.55 + major * 0.95 + moons * 0.85 + max(hand1, hand2) + hub + crack + wash) * step(r, 1.0);
+		h = max(max(max(hand1, hand2), hub), max(crack, major * 0.85)) + rim * 0.6 + moons * lit * 0.7;
 	}
 	vec3 col = mix(c_edge.rgb, c_mid.rgb, smoothstep(0.0, 0.5, h));
 	col = mix(col, c_core.rgb, smoothstep(0.5, 1.0, h));

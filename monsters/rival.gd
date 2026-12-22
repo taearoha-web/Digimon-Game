@@ -152,7 +152,7 @@ func setup_rival(info: Dictionary, p_home: Vector3, p_hero: Node3D, title: Strin
 	if faithful:
 		_dodge = clampf(float(rstats.get("dodge", 0.0)), 0.0, HeroStats.MAX_DODGE)
 		_star_sets = {}
-		for cls in ["warrior", "archer", "assassin", "mage", "priest", "bard", "gunslinger"]:
+		for cls in ["warrior", "archer", "assassin", "mage", "priest", "bard", "gunslinger", "lunar", "mechanic"]:
 			if StarProgression.has_full_set(_profile, cls):
 				_star_sets[cls] = true
 	else:
@@ -320,7 +320,7 @@ func _summon(skill: Dictionary) -> void:
 			_summons.erase(old)
 	var count := int(spec.get("count", 1))
 	var p_rank := maxi(1, int(_profile.get("skills", {}).get(ClassData.rank_id(skill), 1)))
-	var mult := float(skill.get("mult", 1.0)) * HeroStats.SKILL_POWER
+	var mult := float(skill.get("mult", 1.0)) * HeroStats.SKILL_POWER * MechanicSet.golem_mult(self, skill)
 	for i in count:
 		if _summons.size() >= SUMMON_LIMIT:
 			break
@@ -388,6 +388,8 @@ func _tick_status(delta: float) -> void:
 	## ★500 buffs: halo_of_eternity's regen + cleanse, aegis_of_eternity's regen (AscendBuffsB).
 	if not _frozen and not duel_over:
 		AscendBuffsB.tick(self, delta)
+	elif _frozen and not duel_over:
+		_tick_waiting(delta)
 
 
 func debuff_left(key: String) -> float:
@@ -477,8 +479,7 @@ func role_restore(kind: String, amount: int) -> void:
 
 
 func _die() -> void:
-	# ★500 เทวทูตคุ้มชีวิต (EternalDawnJudgment): a guarded fighter gets back up instead.
-	if not _dead and EternalDawnJudgment.spare(self):
+	if not _dead and (AscendBuffsB.hold_on(self) or EternalDawnJudgment.spare(self)):
 		return
 	_buff_art.clear(self)
 	_dismiss_summons()
@@ -545,6 +546,31 @@ func _chase(target: Node3D, delta: float, _speed_factor: float) -> Vector3:
 		return Vector3(-dir.z, 0, dir.x) * _strafe * speed * 0.5
 	return Vector3.ZERO
 
+var _channel_until := 0
+
+
+func hold_channel(seconds: float) -> void:
+	_channel_until = GameClock.msec() + int(seconds * 1000.0)
+	_cast_until = maxi(_cast_until, _channel_until)
+	_root_until = maxi(_root_until, _channel_until)
+	_attack_timer = maxf(_attack_timer, seconds + 0.25)
+
+
+func end_channel() -> void:
+	if _channel_until == 0:
+		return
+	var now := GameClock.msec()
+	if _cast_until <= _channel_until:
+		_cast_until = mini(_cast_until, now)
+	if _root_until <= _channel_until:
+		_root_until = 0
+	_attack_timer = minf(_attack_timer, 0.25)
+	_channel_until = 0
+
+
+func channeling() -> bool:
+	return _channel_until != 0 and GameClock.msec() < _channel_until
+
 
 ## Whether it may score its skills now (a guild fighter waits for its slot of the
 ## frame's budget, GuildFighter._may_think; a duel rival always may).
@@ -552,12 +578,34 @@ func _may_think() -> bool:
 	return true
 
 
-func _tick(delta: float) -> void:
+func _tick_buffs() -> void:
 	if not _top_fn.is_valid():
 		_top_fn = func(): return BuffAura.measure_top(_rv, self)
 	_buff_art.tick(self, not is_dead() and not duel_over, _top_fn)
+
+
+func _expire_buff_boost() -> void:
+	if _buff_until > 0.0 and GameClock.msec() * 0.001 > _buff_until:
+		_buff_until = 0.0
+		_atk_boost = 1.0
+		_def_boost = 1.0
+		_sync_def()
+		_drop_hp_bonus()
+
+
+func _tick_waiting(delta: float) -> void:
+	_tick_buffs()
+	_tick_timers(delta)
+
+
+func _tick(delta: float) -> void:
+	_tick_buffs()
 	## ★500 buffs: sovereign_awakening's drain, zenith_hawkeye's stillness (AscendBuffs).
 	AscendBuffs.tick(self, delta)
+	_tick_timers(delta)
+
+
+func _tick_timers(delta: float) -> void:
 	_attack_timer = maxf(0.0, _attack_timer - delta)
 	_potion_cd = maxf(0.0, _potion_cd - delta)
 	if faithful:
@@ -578,12 +626,7 @@ func _tick(delta: float) -> void:
 	_cd_owed += delta * _cd_rate
 	if _cd_owed >= CD_STEP:
 		_flush_cooldowns()
-	if _buff_until > 0.0 and GameClock.msec() * 0.001 > _buff_until:
-		_buff_until = 0.0
-		_atk_boost = 1.0
-		_def_boost = 1.0
-		_sync_def()
-		_drop_hp_bonus()
+	_expire_buff_boost()
 	_expire_marks()
 
 
@@ -636,9 +679,12 @@ func _try_potion() -> bool:
 
 
 func _heal(fraction: float) -> void:
+	heal_self(fraction)
+
+
+func heal_self(fraction: float) -> void:
 	var before := hp
-	# The Priest's full star set: its own heals give a fifth more (Hero._heal).
-	var own := fraction * (1.2 if _full_set("priest") else 1.0)
+	var own := fraction * (1.2 if _full_set("priest") else 1.0) * AscendBuffsB.heal_mult(self)
 	hp = mini(max_hp, hp + int(float(max_hp) * own))
 	_bar.set_ratio(float(hp) / float(max_hp))
 	if hp > before:
@@ -661,7 +707,7 @@ func _try_skill(target: Node3D, distance: float) -> bool:
 		_usable_key = key
 		_usable = []
 		for skill in class_data.skills:
-			if ClassData.ai_allows(skill, _buff_kit) and ClassData.knows(skill, level, _tier(), _stars()) and (has_wings() or not bool(skill.get("requires_wings", false))):
+			if ClassData.ai_allows(skill, _buff_kit) and ClassData.knows(skill, level, _tier(), _stars()) and (has_wings() or not bool(skill.get("requires_wings", false))) and (not ChaturSkillData.is_chatur(skill) or (faithful and ChaturSkillData.wears_full(_profile))):
 				# A faithful player's fully mastered line in its awakened colour (SkillPath).
 				_usable.append(SkillPath.apply(_profile, skill) if faithful else skill)
 	for skill in _usable:
@@ -709,6 +755,10 @@ func _shape_score(skill: Dictionary, shape: String, distance: float, hp_ratio: f
 				return 0.0
 			return 9.0 + float(skill.get("mult", 1.0)) * 0.2
 		"self":
+			if SacredSanctuary.is_skill(skill):
+				return 10.0 if SacredSanctuary.worth_casting(self, skill) else 0.0
+			if LunarPhase.is_flip(skill):
+				return LunarPhase.flip_score(self, LunarPhase.lowest_hp(self))
 			if fx.has("heal"):
 				# A faithful fighter heals where the hero's auto does (Hero._auto_cast: under
 				# 55% HP, 75% for a heal that also buffs); an ordinary AI under half.
@@ -741,6 +791,9 @@ func _cast(skill: Dictionary, target: Node3D) -> void:
 	skill = _ranked(skill)
 	# The gunslinger's Rune Chamber: a rune skill spends the loaded rounds (RuneChamber).
 	skill = RuneChamber.prime(self, skill)
+	skill = LunarPhase.prime(self, skill)
+	if skill.has("moon_heal_now"):
+		_heal(float(skill.moon_heal_now) * _heal_power())
 	var shape := String(skill.shape)
 	var color: Color = skill.color
 	var delay := float(skill.hit_delay) * (1.0 - haste())
@@ -810,7 +863,10 @@ func _resolve(skill: Dictionary, target: Node3D, aim: Vector3) -> void:
 	# ★500 ultimates with mechanics of their own (AscendUlt), when their script plays an AI's.
 	if AscendUlt.handles(skill) and AscendUlt.rival_cast(self, skill, aim, target if alive else null):
 		return
-	SkillShow.play(field, skill, center, global_position)
+	if SacredSanctuary.is_skill(skill):
+		SacredSanctuary.open(self, skill)
+	else:
+		SkillShow.play(field, skill, center, global_position)
 	MuayThai.ring_show(self, skill, center)
 	var landing_sound := SkillSound.landing(skill)
 	if landing_sound != &"":
@@ -833,6 +889,7 @@ func _resolve(skill: Dictionary, target: Node3D, aim: Vector3) -> void:
 					buff = SkillRank.with_int_hp(skill, buff, int((_profile.get("attrs", {}) as Dictionary).get("int", 0)))
 					if BuffBook.is_song(buff) and _full_set("bard"):
 						buff = BuffBook.boost_song(buff, Hero.SONG_SET_BOOST)
+					buff = MechanicSet.plated(self, String(skill.id), buff)
 				## ★500 buffs (AscendBuffsB): a song under aria_of_eternity, aegis_of_eternity's guardian.
 				buff = AscendBuffsB.cast_buff(self, _buff_art.buffs, buff)
 				# A second buff adds to the first (the strongest of each counts), it does not
@@ -846,6 +903,8 @@ func _resolve(skill: Dictionary, target: Node3D, aim: Vector3) -> void:
 				_buff_until = maxf(_buff_until, GameClock.msec() * 0.001 + secs)
 				var display_buff := buff.duplicate()
 				display_buff.secs = secs
+				if faithful and display_buff.has("shield"):
+					display_buff["shield_left"] = int(float(max_hp) * float(display_buff.shield))
 				_buff_art.add(display_buff, color, String(skill.name), false, String(skill.id), BuffBook.own_limit(member.get("class", "")))
 				## ★500 buff: covenant_of_beasts — the Titan, the summons out now last longer.
 				AscendBuffsB.after_cast(self, display_buff)
@@ -1050,6 +1109,9 @@ func _shoot_at(victim: Node3D, mult: float, color: Color, vfx: StringName, fx :=
 		var side := RuneChamber.next_side(self)
 		flight = GunslingerSkillArt.basic_shot(field, self, global_position, _yaw, to, side, RuneChamber.basic_mult(self) > 1.0)
 		SkillSound.gun_shot(self, side, false)
+	elif StringName(member["class"]) == LunarPhase.CLASS:
+		flight = LunarSkillArt.basic_throw(field, self, global_position, _yaw, to, LunarPhase.shown(self))
+		SkillSound.moon_throw(self, false)
 	else:
 		VfxKit.projectile(field, color, from, to, flight, 0.35, VfxKit.variant_for(vfx))
 	var victim_ref: WeakRef = weakref(victim)

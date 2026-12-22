@@ -218,4 +218,3 @@ static func report() -> Dictionary:
 	out["hero"] = _hero_decorations
 	out["pressure"] = MemoryGuard.pressure
 	return out
-

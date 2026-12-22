@@ -759,8 +759,7 @@ func take_hit(amount: int, crit: bool, _color := Color.WHITE, attacker: Node = n
 		dbg.dodged += 1
 		BattleVfx.floating_text(get_parent(), top_point(), "หลบ!", Color("9fe8ff"), 0.9)
 		return false
-	## ★500 buff: aegis_of_eternity — a guardian of its party takes its share (AscendBuffsB).
-	amount = AscendBuffsB.intercept_hit(self, _buff_art.buffs, amount, attacker)
+	amount = AscendBuffsB.intercept_fighter(self, _buff_art.buffs, amount, attacker)
 	return _receive(int(ceil(float(amount) * war_scale)), crit, attacker if attacker != null else hero)
 
 
@@ -821,6 +820,8 @@ func _receive(amount: int, crit: bool, attacker: Node) -> bool:
 
 func _die() -> void:
 	if _dead:
+		return
+	if AscendBuffsB.hold_on(self):
 		return
 	# ★500 เทวทูตคุ้มชีวิต (EternalDawnJudgment): a guarded fighter gets back up instead.
 	if EternalDawnJudgment.spare(self):
@@ -1225,6 +1226,10 @@ func _score(skill: Dictionary, shape: String, distance: float, own_ratio: float)
 	if fx.has("recall"):
 		return 9.5 if rally_needed() else 0.0
 	var is_buff := shape == "self" and fx.get("buff") is Dictionary
+	if SacredSanctuary.is_skill(skill):
+		return 10.0 if SacredSanctuary.worth_casting(self, skill) else 0.0
+	if LunarPhase.is_flip(skill):
+		return LunarPhase.flip_score(self, _lowest_near(own_ratio))
 	if shape == "self" and fx.has("heal"):
 		var heal := 10.0 if _lowest_near(own_ratio) < 0.55 else 0.0
 		# A heal that also buffs (Miracle, Godly Shield...) is kept up like any buff.
@@ -1417,6 +1422,10 @@ func cast_team_buffs() -> int:
 		if String(skill.shape) != "self" or fx.has("recall") or not _knows(skill):
 			continue
 		if not (fx.get("buff") is Dictionary or (fx.has("heal") and hurt)):
+			continue
+		if SacredSanctuary.is_skill(skill) and not hurt:
+			continue
+		if LunarPhase.is_flip(skill) and not LunarPhase.wants_flip(self, _lowest_near(hp_ratio())):
 			continue
 		if float(cooldowns.get(skill.id, 0.0)) > 0.0 or mp < skill_mp(skill):
 			continue
@@ -1615,7 +1624,7 @@ func heal_fraction(fraction: float) -> int:
 	if _dead:
 		return 0
 	var before := hp
-	hp = mini(max_hp, hp + int(float(max_hp) * fraction))
+	hp = mini(max_hp, hp + int(float(max_hp) * fraction * AscendBuffsB.heal_mult(self)))
 	_bar.set_ratio(float(hp) / float(max_hp))
 	if hp > before:
 		VfxKit.heal(get_parent(), global_position)
@@ -1656,7 +1665,7 @@ func _resolve(skill: Dictionary, target: Node3D, aim: Vector3) -> void:
 		## ★500 buffs (AscendBuffsB): a song under aria_of_eternity, aegis_of_eternity's guardian.
 		var buff := BuffBook.party_part(AscendBuffsB.cast_buff(self, _buff_art.buffs, skill.fx.buff))
 		for ally in _teammates():
-			if _flat_distance(ally.global_position) > BUFF_REACH:
+			if _flat_distance(ally.global_position) > BUFF_REACH and not buff.has("bond"):
 				continue
 			# In a war a buff stays inside the caster's party.
 			if not GuildWarMatch.buff_reaches(self, ally):

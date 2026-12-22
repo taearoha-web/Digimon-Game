@@ -235,6 +235,10 @@ func refresh() -> void:
 		say(("ตีบวก %s เป็น +%d สำเร็จ!" % [piece.name, plus]) if plus > 0 and enhanced else ("เก็บได้ %s" % piece.name), color)
 
 
+func guild_id() -> int:
+	return WorldPlayers.guild_at(world_index, int(member.get("level", 1)))
+
+
 ## "[Alpha] Tor_Warrior Lv.100 ★44" in the guild's colour; no tag before Lv.100 (no guild yet);
 ## a God's title above it ("✦ เทพเจ้าแห่งนักรบ ✦").
 func _level_text() -> String:
@@ -696,6 +700,8 @@ func _use_potions() -> void:
 func _die() -> void:
 	if party_mode:
 		super._die()
+		return
+	if not _dead and (AscendBuffsB.hold_on(self) or EternalDawnJudgment.spare(self)):
 		return
 	dismount()
 	_dead = true
@@ -1183,6 +1189,10 @@ func _cast(skill: Dictionary) -> void:
 		zone.presence.shared_cast(world_index, String(skill.id), eid)
 
 
+func ult_ok(cast_field: Node) -> bool:
+	return not puppet and super.ult_ok(cast_field)
+
+
 ## The anim for wp_snap: "dead", "skill:<id>" just after a cast, "attack" at a target in
 ## reach, "run", "sit" (a stall keeper by its wares) or "idle".
 func wire_anim() -> String:
@@ -1342,14 +1352,16 @@ func puppet_cast(skill: Dictionary, at: Node3D) -> void:
 			visual.rotation.y = _facing
 	_p_skill_ms = Time.get_ticks_msec()
 	visual.skill_action(skill, delay)
-	SkillShow.anticipate(field, skill, global_position, delay, aim, visual)
+	var art := not AscendSkillData.is_ult(skill) or AscendUlt.ai_art_room(delay + AscendUlt.lead(skill))
+	if art:
+		SkillShow.anticipate(field, skill, global_position, delay, aim, visual)
 	BattleVfx.floating_text(field, global_position + Vector3(0, 2.9, 0), String(skill.get("name", "")), skill.get("color", Color.WHITE), 0.5)
 	var land := create_tween()
 	land.tween_interval(delay)
-	land.tween_callback(_puppet_land.bind(skill, weakref(at) if at != null else null, aim))
+	land.tween_callback(_puppet_land.bind(skill, weakref(at) if at != null else null, aim, art))
 
 
-func _puppet_land(skill: Dictionary, at_ref: WeakRef, aim: Vector3) -> void:
+func _puppet_land(skill: Dictionary, at_ref: WeakRef, aim: Vector3, art := true) -> void:
 	if not puppet or _dead or not is_instance_valid(field) or field.is_queued_for_deletion():
 		return
 	var at := at_ref.get_ref() as Node3D if at_ref != null else null
@@ -1359,6 +1371,8 @@ func _puppet_land(skill: Dictionary, at_ref: WeakRef, aim: Vector3) -> void:
 		center = at.global_position if at != null and is_instance_valid(at) else aim
 		center.y = 0.0
 	puppet_show_at = center
+	if not art:
+		return
 	if shape == "single" and bool(skill.get("projectile", false)) and at != null and is_instance_valid(at):
 		var from := visual.skill_emission_position()
 		var to := at.global_position + Vector3(0, 1.0, 0)

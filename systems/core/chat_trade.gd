@@ -85,7 +85,8 @@ static func _table() -> Array:
 		out.append([[String(ItemData.JEWELS[id].name), String(id)], {"label": String(ItemData.JEWELS[id].name), "kind": "jewel", "ids": [String(id)]}])
 	for cls in ClassData.IDS:
 		var name := String(ClassData.get_class_data(cls).name)
-		out.append([["อาวุธ" + name, "ของ" + name, name], {"label": "อาวุธ" + name, "kind": "equip", "slot": "weapon", "class": String(cls)}])
+		var words := ["อาวุธ" + name, "ของ" + name] if ChatLexicon.PLAIN_WORD_CLASSES.has(cls) else ["อาวุธ" + name, "ของ" + name, name]
+		out.append([words, {"label": "อาวุธ" + name, "kind": "equip", "slot": "weapon", "class": String(cls)}])
 	_words = out
 	return out
 

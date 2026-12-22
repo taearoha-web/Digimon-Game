@@ -40,6 +40,10 @@ func _pick_target() -> Mob:
 	return null
 
 
+func guild_id() -> int:
+	return guild if guild > 0 else super.guild_id()
+
+
 func wants_ride(_roll: float) -> bool:
 	return false
 

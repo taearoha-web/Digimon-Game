@@ -49,8 +49,8 @@ const DIVINE_PREMIUM := 2.5
 const HOT_PREMIUM := 1.25
 ## Gear at this + or more is a showpiece (ของเด่น).
 const HOT_PLUS := 13
-## The rare goods that are showpieces too.
-const HOT_GOODS: Array[String] = ["set_core", "heaven_core", "dragon_fragment", "sky_dragon_egg"]
+
+const HOT_GOODS: Array[String] = ["set_core", "heaven_core", "chatur_core", "dragon_fragment", "sky_dragon_egg"]
 ## A lot never costs less than this many times what a stall pays for it
 ## on consignment: bought here, haggled 20% off and consigned back, it still loses gold.
 const RESALE_FLOOR := 1.6
@@ -67,6 +67,8 @@ const OTHER_CLASS := 0.25
 const SET_SHARE := 0.008
 ## A ชุดเทวาลัย piece (Star500Gear) from a keeper of HeavenRealmData.GEAR_STAR: rarer still.
 const HEAVEN_SHARE := 0.004
+
+const CHATUR_SHARE := 0.002
 ## A ชุดมังกรฟ้า piece (Star350Gear) from a keeper of Star350Gear.STARS: between the two.
 const SKY_SHARE := 0.006
 const WING_SHARE := 0.13
@@ -75,10 +77,13 @@ const LOWER_TIER := 0.2
 const MYTHIC_TRIES := 10
 ## A set piece is sold at +0 .. +SET_PLUS_MAX.
 const SET_PLUS_MAX := 7
+
+const CHATUR_CORE_LOT := 5
+const CHATUR_CORE_MAX := 20
 ## Materials a lot holds: [fewest, most for a ★300 keeper] (bulk_count).
 const BULK := {"purple": [3, 40], "pink": [2, 30], "chaos": [2, 25], "feather": [1, 3],
 	"wolf_fang": [1, 4], "stag_antler": [1, 4], "griffin_plume": [1, 3], "drake_scale": [1, 3],
-	"lotus_scale": [1, 5], "dragon_scale": [1, 3], "set_core": [1, 1], "heaven_core": [1, 2], "xm_gift": [2, 30], "xm_piece": [1, 3],
+	"lotus_scale": [1, 5], "dragon_scale": [1, 3], "set_core": [1, 1], "heaven_core": [1, 2], "chatur_core": [1, 1], "xm_gift": [2, 30], "xm_piece": [1, 3],
 	"dragon_chest": [1, 3], "dragon_fragment": [1, 2], "sky_dragon_egg": [1, 1]}
 ## The sky isle's goods (SkyIsleLoot): only a keeper of ISLE_STARS lays them out, a jewel
 ## lot ISLE_SHARE of the time, [id, share] (the chest most, the egg very rarely).
@@ -297,8 +302,27 @@ static func full_stock(i: int, t: float = -1.0) -> Array[Dictionary]:
 			lot["hot"] = is_hot(item)
 		out.append(lot)
 	_weekly_lot(i, t, out)
+	_chatur_core_lot(i, t, out)
 	out.sort_custom(_better)
 	return out
+
+
+static func _chatur_core_lot(i: int, t: float, lots: Array[Dictionary]) -> void:
+	var start := restock_at(i, t) - RESTOCK
+	if start < float(ChaturGear.OPEN_UNIX) or int(seller(i, t).stars) < ChaturGear.STARS:
+		return
+	var now := WorldGear.chatur_cores_for_sale(i, WorldPlayers.work_at(i, start))
+	if now < CHATUR_CORE_LOT:
+		return
+	var before := WorldGear.chatur_cores_for_sale(i, WorldPlayers.work_at(i, start - RESTOCK))
+	var count := (now / CHATUR_CORE_LOT - before / CHATUR_CORE_LOT) * CHATUR_CORE_LOT
+	if count <= 0:
+		return
+	var item := ChaturGear.core_item(mini(count, CHATUR_CORE_MAX))
+	for n in range(lots.size() - 1, -1, -1):
+		if String(lots[n].item.get("kind", "")) == "jewel" and WeeklyCollect.rank_of(lots[n].item) < 0:
+			lots[n] = {"item": item, "price": goods_price(item), "k": int(lots[n].k), "hot": is_hot(item)}
+			return
 
 
 ## The weekly rare collection (WeeklyCollect.stall_lot): now and then a keeper lays out
@@ -470,7 +494,9 @@ static func find(rng: RandomNumberGenerator, level: int, stars: int, slot: Strin
 		var cls := String(for_class)
 		# The ★350 share only counts for a keeper who can hunt the isle's set.
 		var sky := SKY_SHARE if stars >= Star350Gear.STARS else 0.0
-		if stars >= HeavenRealmData.GEAR_STAR and Star500Gear.SLOTS.has(slot) and roll < HEAVEN_SHARE:
+		if stars >= ChaturGear.STARS and ChaturGear.DROP_SLOTS.has(slot) and roll < CHATUR_SHARE:
+			item = ChaturGear.item(cls, slot)
+		elif stars >= HeavenRealmData.GEAR_STAR and Star500Gear.SLOTS.has(slot) and roll < HEAVEN_SHARE:
 			# ชุดเทวาลัย: a spare piece a keeper who hunts ดินแดนเทวาลัย found (★350 on).
 			item = Star500Gear.item(cls, slot)
 		elif stars >= Star350Gear.STARS and Star350Gear.SLOTS.has(slot) and roll < HEAVEN_SHARE + sky:

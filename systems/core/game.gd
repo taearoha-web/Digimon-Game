@@ -662,7 +662,7 @@ func reopen_world() -> int:
 		DirAccess.remove_absolute(ProjectSettings.globalize_path(SharedStorage.PATH))
 		SharedStorage.read_file()
 	if first:
-		for path in [SharedStorage.BAD_PATH, DungeonRanking.PATH, LeagueRounds.PATH]:
+		for path in [SharedStorage.BAD_PATH, SharedStorage.BAD_PATH + ".1", DungeonRanking.PATH, LeagueRounds.PATH]:
 			if FileAccess.file_exists(path):
 				DirAccess.remove_absolute(ProjectSettings.globalize_path(path))
 		_remove_tree(SaveBackup.ROOT)
@@ -1684,6 +1684,8 @@ func _valid_item(value: Variant) -> bool:
 	# A ★500 piece (Star500Gear): its class, slot, base, Lv.600 and stats in range.
 	if item.has(Star500Gear.KEY) and not Star500Gear.valid(item):
 		return false
+	if item.has(ChaturGear.KEY) and not ChaturGear.valid(item):
+		return false
 	# A ★350 piece (Star350Gear): its class, slot, base, Lv.450 and stats in range.
 	if item.has(Star350Gear.KEY) and not Star350Gear.valid(item):
 		return false
@@ -1960,6 +1962,9 @@ func _repair_item(item: Dictionary) -> void:
 	if Star500Gear.is_item(item):
 		level_cap = maxi(level_cap, Star500Gear.LEVEL)
 		item[Star500Gear.KEY] = 1
+	if ChaturGear.is_item(item):
+		level_cap = maxi(level_cap, ChaturGear.LEVEL)
+		item[ChaturGear.KEY] = 1
 	# The ★350 set is Lv.450 (Star350Gear.LEVEL).
 	if Star350Gear.is_item(item):
 		level_cap = maxi(level_cap, Star350Gear.LEVEL)
@@ -2144,6 +2149,8 @@ func party_invite(i: int, force := false) -> String:
 		# At the blacksmith on its forge trip: it comes once it is done.
 		if String(s.doing) == "errand" and String(s.errand) == "enhance":
 			return "%s: ขอตีบวกที่ช่างตีเหล็กให้เสร็จก่อนนะ เดี๋ยวค่อยชวนใหม่" % s.name
+		if _on_war_duty(s):
+			return "%s: ขอไปสงครามกิลด์ก่อนนะ เดี๋ยวค่อยชวนใหม่" % s.name
 		var mate := guild() > 0 and int(s.guild) == guild()
 		if not mate and not party_levels_ok(int(s.level), int(profile.level)):
 			return "%s: เลเวลห่างกันเกินไป ไว้คราวหน้านะ" % s.name
@@ -2485,6 +2492,8 @@ func tower_reroll_wings(item: Dictionary) -> String:
 	# The ★500 wings' stats are fixed (Star500Gear.stats_for): nothing to re-roll.
 	if Star500Gear.is_item(item):
 		return "ปีกเทวาลัยมีค่าพลังตายตัว สุ่มใหม่ไม่ได้"
+	if ChaturGear.is_item(item):
+		return "ปีกจตุรเทพมีค่าพลังตายตัว สุ่มใหม่ไม่ได้"
 	if int(tower().shards) < TowerData.COST_REROLL:
 		return "ผลึกไม่พอ (ต้องใช้ %d)" % TowerData.COST_REROLL
 	var fresh := StarWingData.item(String(item.get("wing","warrior")),rng) if StarWingData.is_wing(item) else ItemData.wings(rng, String(item.get("wing", "warrior")))
@@ -2752,8 +2761,7 @@ func skill_rank(skill_id: String) -> int:
 
 
 func skill_unlocked(skill: Dictionary) -> bool:
-	return profile["level"] >= int(skill.level) and class_tier() >= ClassData.skill_tier(skill) and int(paragon().level) >= int(skill.get("star", 0)) \
-		and SkillBook.learned(profile, skill) and SkillBook.lacks(profile, skill) <= 0
+	return profile["level"] >= int(skill.level) and class_tier() >= ClassData.skill_tier(skill) and int(paragon().level) >= int(skill.get("star", 0)) and SkillBook.learned(profile, skill) and SkillBook.lacks(profile, skill) <= 0 and (not ChaturSkillData.is_chatur(skill) or ChaturSkillData.wears_full(profile))
 
 
 ## 1 the class, then 2..5 for the four advancements (Lv.20/40/60/80); 0 an old Vagabond save.
@@ -2763,6 +2771,8 @@ func class_tier() -> int:
 
 ## Why a skill cannot be used yet ("" when it can).
 func skill_lock_reason(skill: Dictionary) -> String:
+	if ChaturSkillData.is_chatur(skill) and int(paragon().level) >= int(skill.get("star", 0)) and not ChaturSkillData.wears_full(profile):
+		return "ต้องสวมชุด%sครบ %d ชิ้น (ตอนนี้ %d/%d)" % [ChaturGear.TAG, ChaturSkillData.FULL, ChaturSkillData.worn(profile), ChaturSkillData.FULL]
 	if bool(skill.get("ascend", false)) and int(paragon().level) >= int(skill.get("star", 0)) and adv() < JobData.ASCEND_ADV:
 		return "ต้องผ่าน%s เป็น%s" % [AscensionData.TITLE, JobData.ascend_step(class_id()).get("name", "")]
 	if skill.has("star") and int(paragon().level) < int(skill.star):
@@ -3908,8 +3918,8 @@ func bulk_sell_lock(item: Dictionary) -> String:
 		return "ปีกไม่ขายแบบหลายชิ้น"
 	if int(item.get("plus", 0)) > 0:
 		return "ตีบวกแล้ว"
-	if str(item.get("set", "")) != "" or SetGearData.is_item(item) or DragonGearData.is_item(item) or DivineGearData.is_item(item) or StarGearData.is_star(item) or Star500Gear.is_item(item) or Star350Gear.is_item(item):
-		return "ของพิเศษ (ชุดเซต/ดาว/เทพ/มังกร/มังกรฟ้า/เทวาลัย)"
+	if str(item.get("set", "")) != "" or SetGearData.is_item(item) or DragonGearData.is_item(item) or DivineGearData.is_item(item) or StarGearData.is_star(item) or Star500Gear.is_item(item) or ChaturGear.is_item(item) or Star350Gear.is_item(item):
+		return "ของพิเศษ (ชุดเซต/ดาว/เทพ/มังกร/มังกรฟ้า/เทวาลัย/จตุรเทพ)"
 	if ItemData.sell_price(item) <= 0:
 		return "ขายไม่ได้"
 	return ""
@@ -4025,9 +4035,7 @@ func auto_sell_indices(mask: int, below_level: int) -> Array[int]:
 	var other_ok := sells_other_class()
 	for i in profile["inv"].size():
 		var item: Dictionary = profile["inv"][i]
-		# Wings, the forged 250★ set pieces and everything that is not gear (potions,
-		# jewels, skill books, reward-shop costumes) are never sold off in bulk.
-		if item.get("kind", "") != "equip" or item.get("slot", "") == "wings" or SetGearData.is_item(item) or DragonGearData.is_item(item) or Star500Gear.is_item(item) or Star350Gear.is_item(item):
+		if item.get("kind", "") != "equip" or item.get("slot", "") == "wings" or SetGearData.is_item(item) or DragonGearData.is_item(item) or Star500Gear.is_item(item) or ChaturGear.is_item(item) or Star350Gear.is_item(item):
 			continue
 		if (not other_ok and is_other_class(item)) or ItemData.is_locked(item):
 			continue
@@ -4091,7 +4099,7 @@ func is_other_class(item: Dictionary) -> bool:
 
 ## Gold a picked-up [param item] is sold for at once (sells_other_class), 0 to keep it.
 func pickup_sale(item: Dictionary) -> int:
-	if not has_profile or not sells_other_class() or not is_other_class(item) or item.get("slot", "") == "wings" or DragonGearData.is_item(item) or Star500Gear.is_item(item) or Star350Gear.is_item(item):
+	if not has_profile or not sells_other_class() or not is_other_class(item) or item.get("slot", "") == "wings" or DragonGearData.is_item(item) or Star500Gear.is_item(item) or ChaturGear.is_item(item) or Star350Gear.is_item(item):
 		return 0
 	if int(item.get("plus", 0)) > 0:
 		return 0
@@ -4101,7 +4109,7 @@ func pickup_sale(item: Dictionary) -> int:
 ## Whether a drop is kept: potions, jewels, gold and wings always are; gear only
 ## when its grade is switched on in the pickup filter (gear of every class alike).
 func keeps_loot(item: Dictionary) -> bool:
-	if item.get("kind", "") != "equip" or item.get("slot", "") == "wings" or DragonGearData.is_item(item) or Star500Gear.is_item(item) or Star350Gear.is_item(item):
+	if item.get("kind", "") != "equip" or item.get("slot", "") == "wings" or DragonGearData.is_item(item) or Star500Gear.is_item(item) or ChaturGear.is_item(item) or Star350Gear.is_item(item):
 		return true
 	return (loot_mask() >> clampi(int(item.get("rarity", 0)), 0, 4)) & 1 == 1
 
