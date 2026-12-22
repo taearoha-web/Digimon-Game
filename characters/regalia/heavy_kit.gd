@@ -241,6 +241,7 @@ static func mantle(b: Dictionary, at: Vector3, basis: Basis, length: float, top:
 				"swallow": long = 0.76 + 0.24 * sin(PI * absf(x))
 				"points": long = 1.0 - 0.15 * absf(fposmod((x + 1.0) * 0.5 * points, 1.0) * 2.0 - 1.0)
 				"tail": long = 1.0 - 0.26 * absf(m)
+				"banner": long = 1.0 - 0.17 * (1.0 - absf(m))
 				"flame": long = 1.0 - 0.2 * absf(fposmod((x + 1.0) * 0.5 * points, 1.0) * 2.0 - 1.0) * (0.6 + 0.4 * cos(x * 5.0))
 			var fold := cos(PI * folds * (x + 1.0)) * deep * (0.3 + u)
 			line.append(at + basis * Vector3(x * 0.5 * lerpf(top, hem, pow(u, 0.8)), -length * u * long, back * u * u - wrap * top * x * x * (1.0 - 0.45 * u) + fold))
@@ -344,3 +345,22 @@ static func dome(b: Dictionary, at: Vector3, basis: Basis, r: Vector3, lon: floa
 		cols.append(tint)
 		outs.append(out)
 	grid(b, pts, cols, outs)
+
+
+## The inside of a shield as its bearer sees it: a rim, a lined board and two bands of iron.
+static func inside(b: Dictionary, at: Vector3, line: Array, rim: Color, field: Color, band: Color, bands: Array) -> void:
+	var turn := Basis(Vector3.UP, PI)
+	board(b, at, turn, line, [[1.0, 0.0, rim.darkened(0.2)], [0.96, 0.012, rim], [0.87, 0.012, rim.lightened(0.1)], [0.87, -0.004, field.darkened(0.2)], [0.45, -0.02, field], [0.0, -0.024, field.lightened(0.08)]])
+	for y in bands:
+		var wide: float = y[1]
+		grid(b, [[at + Vector3(wide, y[0] + 0.035, 0.002), at + Vector3(0, y[0] + 0.035, -0.006), at + Vector3(-wide, y[0] + 0.035, 0.002)], [at + Vector3(wide, y[0] - 0.035, 0.002), at + Vector3(0, y[0] - 0.035, -0.006), at + Vector3(-wide, y[0] - 0.035, 0.002)]], [[band.lightened(0.12), band.lightened(0.2), band], [band.darkened(0.1), band, band.darkened(0.2)]], Vector3(0, 0, -1))
+		for side in [-1.0, 1.0]:
+			boss(b, at + Vector3(side * wide * 0.82, y[0], -0.004), turn, 0.022, 0.014, rim.lightened(0.15), 6)
+
+
+## Everything drawn into [param from], moved by [param xform], added to [param b].
+static func add(b: Dictionary, from: Dictionary, xform: Transform3D) -> void:
+	for layer in ["solid", "glow"]:
+		if int(from[layer + "_count"]) > 0:
+			(b[layer] as SurfaceTool).append_from((from[layer] as SurfaceTool).commit(), 0, xform)
+			b[layer + "_count"] += int(from[layer + "_count"])

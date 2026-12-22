@@ -37,7 +37,7 @@ static func draw(b: Dictionary, p: Dictionary, rank: int, _cls: String) -> void:
 	var at := Vector3(0, 0.05, 0.1)
 	# The handle and the back.
 	StarGearArt._part(b, MeshKit.box(), q.dark, Vector3(0, 0, 0.0), Vector3(0.3, 0.06, 0.06))
-	K.board(b, at, Basis(Vector3.UP, PI), line, [[1.0, 0.0, (q.dark as Color).lightened(0.1)], [0.0, -0.05, q.dark]])
+	K.inside(b, at, line, trim if g >= 3 else (q.plate as Color) if g > 0 else Color("8d959e"), Color("6a4a32") if g < 9 else (q.wine as Color).lerp(q.cape, 0.3), q.plate if g > 0 else Color("8d959e"), [[0.22, 0.28], [-0.16, 0.26]])
 	if g >= 9:
 		_rim(b, q, g, at)
 	if g < 3:
