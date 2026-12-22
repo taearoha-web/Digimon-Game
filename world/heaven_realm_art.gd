@@ -21,8 +21,12 @@ const GOLD := Color("f2c34e")
 const GOLD_DEEP := Color("c99532")
 const JADE := Color("44b98f")
 const JADE_PALE := Color("bfe8d6")
-const LAWN := Color("72c48e")
-const LAWN_SUN := Color("aedb8a")
+const LAWN := Color("52b684")
+const LAWN_SUN := Color("94cf74")
+## The camps' marble: lantern gold, sky, rose, jade, lilac, ivory, honey.
+const CAMP_TINTS := [Color("ffe2a4"), Color("cfe4fa"), Color("ffd3dc"), Color("bfe6cf"), Color("dcd0f4"), Color("fbeed2"), Color("ffdf9c")]
+## Where the marble fountains stand (world/decor/realms.gd); the planting keeps off them.
+const FOUNTAINS := [Vector2(12.6, 19.6), Vector2(-12.6, 19.6), Vector2(17, -4), Vector2(-17, -4)]
 const ROSE := Color("ffc7d6")
 const LAPIS := Color("5f8fd8")
 const ROOF := Color("2f9c7a")
@@ -98,8 +102,10 @@ static func _ground_color(xz: Vector2, info: Dictionary) -> Color:
 	col = col.lerp(MARBLE_WARM, 0.25 * (0.5 + 0.5 * sin(xz.x * 0.05 - xz.y * 0.04)))
 	# Jade lawns between the ways, the camps' marble rounds and the courts.
 	var open := smoothstep(4.0, 6.2, StarRegionArt._path_distance(xz, info.paths))
-	for camp in info.camp_positions:
-		open *= smoothstep(10.4, 12.6, xz.distance_to(camp))
+	for i in info.camp_positions.size():
+		var near := xz.distance_to(info.camp_positions[i])
+		col = col.lerp(CAMP_TINTS[i], 0.8 * (1.0 - smoothstep(8.6, 10.6, near)))
+		open *= smoothstep(10.4, 12.6, near)
 	var boss: Vector3 = info.boss_pos
 	var spawn: Vector3 = info.spawn
 	open *= smoothstep(16.0, 18.5, xz.distance_to(Vector2(boss.x, boss.z))) * smoothstep(7.5, 9.5, xz.distance_to(Vector2(spawn.x, spawn.z)))
@@ -572,7 +578,7 @@ static func _planting(c: Dictionary) -> void:
 		var a := rng.randf() * TAU
 		var r := 8.0 + sqrt(rng.randf()) * 42.0
 		var p := Vector3(cos(a) * r, 0, sin(a) * r)
-		if not _clear(Vector2(p.x, p.z), 1.6, true):
+		if not _clear(Vector2(p.x, p.z), 1.6, true) or FOUNTAINS.any(func(f: Vector2) -> bool: return f.distance_to(Vector2(p.x, p.z)) < 4.4):
 			continue
 		match i % 6:
 			0, 1: _blossom(c, p, rng.randf_range(4.4, 6.4), [ROSE, MARBLE.lerp(ROSE, 0.3), Color("ffe08a")][i % 3])

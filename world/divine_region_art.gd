@@ -9,6 +9,10 @@ const IVORY := Color("e4ddd0")
 const GOLD := Color("c3a369")
 const ROSE := Color("c999b2")
 const LAVENDER := Color("a7a3bd")
+## The garden's lawn, and the far hills: rich enough to carry the pale stone and petals.
+const LAWN := Color("438f74")
+const LAWN_SUN := Color("86bf86")
+const HILL := Color("8d86c0")
 static var _petal_mesh: Mesh
 
 static func layout(_zone_id: StringName = &"lotus_sanctum") -> Dictionary:
@@ -72,7 +76,7 @@ static func build(parent: Node3D, _zone_id: StringName = &"lotus_sanctum", tree:
 	for i in 14:
 		var a := TAU * float(i) / 14.0
 		var p := Vector3(cos(a) * 104, -1, sin(a) * 104)
-		StarRegionArt._put(c, "rock", p, Vector3(37, 13 + i % 3 * 5, 27), LAVENDER.lerp(JADE, 0.25), Vector3(0, a, 0))
+		StarRegionArt._put(c, "rock", p, Vector3(37, 13 + i % 3 * 5, 27), HILL.lerp(LAWN, 0.15 + 0.2 * (i % 3)), Vector3(0, a, 0))
 	# Fallen petals, lily pads, wayside shrines and lanterns (visual only, batched).
 	PropDressing.lotus(c)
 	await _flush(c, tree)
@@ -106,17 +110,14 @@ static func _floor(root: Node3D, tree: SceneTree = null) -> void:
 				var key: Vector2i = keys[corner]
 				if not shade.has(key):
 					var radius := xz.length()
-					var angle := atan2(p.z, p.x)
-					var col := JADE.lerp(IVORY, 0.18 + sin(p.x * 0.22) * cos(p.z * 0.18) * 0.06)
+					var col := LAWN.lerp(LAWN_SUN, 0.5 + 0.5 * sin(p.x * 0.22) * cos(p.z * 0.18))
+					col = col.lerp(ROSE, smoothstep(0.5, 0.95, sin(p.x * 0.13 + 1.1) * sin(p.z * 0.15 - 0.7)) * 0.4)
 					var path := 1.0 - smoothstep(2.7, 4.0, StarRegionArt._path_distance(xz, info.paths))
 					var arena := 1.0 - smoothstep(12.0, 15.0, xz.distance_to(Vector2(0, -26)))
 					col = col.lerp(IVORY.darkened(0.075), maxf(path, arena * 0.9))
-					# Low contrast concentric inlaid stone and a lotus medallion.
-					var band := 1.0 - smoothstep(0.3, 0.72, minf(absf(radius - 17.0), minf(absf(radius - 34.0), absf(radius - 50.5))))
+					# One pale ring of inlaid stone; the mosaics (world/decor/realms.gd) do the rest.
+					var band := 1.0 - smoothstep(0.3, 0.72, absf(radius - 50.5))
 					col = col.lerp(IVORY, band * 0.65)
-					var lotus_radius := 8.0 + cos(angle * 8.0) * 2.0
-					var lotus_line := 1.0 - smoothstep(0.3, 0.7, absf(radius - lotus_radius))
-					col = col.lerp(GOLD, lotus_line * 0.24)
 					shade[key] = col
 				var col: Color = shade[key]
 				st.set_color(col)
@@ -137,7 +138,7 @@ static func _floor(root: Node3D, tree: SceneTree = null) -> void:
 				var a := TAU * float(sector + corner.y) / 96.0
 				var height := -1.98 if ring + corner.x == 0 else -3.0 + sin(a * 5.0 + ring + corner.x) * 2.0
 				points.append(Vector3(cos(a) * radius, height, sin(a) * radius))
-			var color := JADE.lerp(LAVENDER, 0.38 + ring * 0.18).darkened(0.05)
+			var color := LAWN.lerp(HILL, 0.3 + ring * 0.2)
 			StarRegionArt._triangle(horizon, points[0], points[2], points[1], color, color, color)
 			StarRegionArt._triangle(horizon, points[0], points[3], points[2], color, color, color)
 	StarRegionArt._mesh_node(root, horizon, StarRegionArt._material("solid"), "DistantGardenLand")

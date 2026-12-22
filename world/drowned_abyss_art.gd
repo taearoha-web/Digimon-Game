@@ -7,8 +7,8 @@ extends RefCounted
 ## playable disc is continuous at y=0 and every repeated prop is batched into
 ## StarRegionArt's shared MultiMeshes; no lights, no per-frame scripts.
 const RADIUS := 55.5
-const SAND := Color("1f4a52")
 const DEEP := Color("0d2733")
+const SEABED := Color("286672")
 const TIDE := Color("4fd8e0")
 const CORAL := Color("ff4f78")
 const VIOLET := Color("9a6bff")
@@ -113,15 +113,17 @@ static func _floor(root: Node3D, tree: SceneTree = null) -> void:
 				# Rippled sand, a pale worn path and the tyrant's tiled court.
 				var key: Vector2i = keys[corner]
 				if not shade.has(key):
-					var col := SAND.lerp(DEEP, 0.35 + sin(p.x * 0.31 + p.z * 0.07) * cos(p.z * 0.23) * 0.25)
+					var col := SEABED.lerp(DEEP, 0.24 + sin(p.x * 0.31 + p.z * 0.07) * cos(p.z * 0.23) * 0.24)
+					# Beds of violet and coral weed, so the floor is not one tone.
+					var weed := sin(p.x * 0.11 + 0.8) * sin(p.z * 0.13 + 1.9)
+					col = col.lerp(Color("5a4a8c"), smoothstep(0.35, 0.95, weed) * 0.45)
+					col = col.lerp(Color("9a5570"), smoothstep(0.4, 0.95, -weed) * 0.35)
 					var path := 1.0 - smoothstep(2.4, 3.8, StarRegionArt._path_distance(xz, info.paths))
-					col = col.lerp(Color("5f8f8a"), path * 0.55)
+					col = col.lerp(Color("6fa39a"), path * 0.6)
 					var court := xz.distance_to(Vector2(boss.x, boss.z))
 					col = col.lerp(STONE.darkened(0.2), (1.0 - smoothstep(12.0, 14.0, court)) * 0.8)
-					# Glowing tide rings: concentric bioluminescent lines on the court
-					# and faint ones around the whole floor.
-					var ring := 1.0 - smoothstep(0.15, 0.5, minf(absf(court - 6.0), absf(court - 11.0)))
-					col = col.lerp(TIDE, ring * 0.7)
+					# Faint tide rings round the whole floor (the court has its mosaic,
+					# world/decor/realms.gd).
 					var tide := 1.0 - smoothstep(0.2, 0.6, absf(fmod(xz.length(), 15.0) - 7.5))
 					col = col.lerp(TIDE.darkened(0.3), tide * 0.25)
 					shade[key] = col
