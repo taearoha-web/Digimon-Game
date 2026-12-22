@@ -12,8 +12,22 @@ static func draw(b: Dictionary, p: Dictionary, s: Dictionary) -> void:
 	_finial(b, p, String(s.finial), tip)
 
 
+static var _rod_mesh: CylinderMesh
+
+## A cylinder of few sides: everything here is slim.
+static func _rod() -> Mesh:
+	if _rod_mesh == null:
+		_rod_mesh = CylinderMesh.new()
+		_rod_mesh.top_radius = 0.5
+		_rod_mesh.bottom_radius = 0.5
+		_rod_mesh.height = 1.0
+		_rod_mesh.radial_segments = 9
+		_rod_mesh.rings = 0
+	return _rod_mesh
+
+
 static func _c(b: Dictionary, color: Color, at: Vector3, size: Vector3, rot := Vector3.ZERO, glow := false) -> void:
-	StarGearArt._part(b, MeshKit.cylinder(), color, at, size, rot, glow)
+	StarGearArt._part(b, _rod(), color, at, size, rot, glow)
 
 
 static func _b(b: Dictionary, color: Color, at: Vector3, size: Vector3, glow := false) -> void:

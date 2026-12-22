@@ -6,7 +6,7 @@ extends RefCounted
 
 const NAME := "ฉัตรมณีเมขลา"
 
-const GOLD := Color("ffc93c")
+const GOLD := Color("ffe27a")
 const GOLD_DK := Color("d9971c")
 const PEARL := Color("f6fffb")
 const SEA := Color("17a08c")
@@ -42,10 +42,10 @@ static func _tail(b: Dictionary, q: Dictionary, p: Dictionary) -> void:
 static func _wave(b: Dictionary, q: Dictionary, p: Dictionary) -> void:
 	var y := 0.27
 	for side: float in [-1.0, 1.0]:
-		ChaturGearArt._mw_slab(b, _flip(WAVE, side, 0.92), Vector3(0, y, 0), 0.07, 0.018, GOLD)
-		ChaturGearArt._mw_slab(b, _flip(FOAM, side, 0.92), Vector3(0, y, 0), 0.095, 0.012, SEA)
+		ChaturGearArt._mw_slab(b, _flip(WAVE, side, 0.8), Vector3(0, y, 0), 0.07, 0.018, GOLD)
+		ChaturGearArt._mw_slab(b, _flip(FOAM, side, 0.8), Vector3(0, y, 0), 0.13, 0.012, SEA)
 		for d: Array in [[0.38, 0.33, 0.055], [0.43, 0.22, 0.045], [0.33, 0.4, 0.04]]:
-			UmbrellaFrame._b(b, PEARL, Vector3(side * d[0] * 0.92, y + d[1] * 0.92, 0), Vector3.ONE * d[2])
+			UmbrellaFrame._b(b, PEARL, Vector3(side * d[0] * 0.8, y + d[1] * 0.8, 0), Vector3.ONE * d[2])
 	UmbrellaFrame._c(b, GOLD, Vector3(0, y - 0.05, 0), Vector3(0.15, 0.05, 0.15))
 	UmbrellaFrame._petals(b, PEARL, Vector3(0, y - 0.03, 0), 8, 0.15, 0.075, 38.0)
 	for z: float in [-1.0, 1.0]:

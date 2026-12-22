@@ -129,7 +129,27 @@ static func build_icon_node(look: String) -> Node3D:
 	dress(held, look, ICON_OPEN)
 	root.add_child(held)
 	root.rotation_degrees = ICON_ROTATION
+	root.set_meta("frame", _frame(root))
 	return root
+
+
+## The picture's middle and width (tests/tools/icons.gd) round what is really there: a
+## turned dome fills little of its box.
+static func _frame(root: Node3D) -> Vector3:
+	var low := Vector2.INF
+	var high := -Vector2.INF
+	for mi: MeshInstance3D in root.find_children("*", "MeshInstance3D", true, false):
+		var xf := mi.transform
+		var up := mi.get_parent() as Node3D
+		while up != null:
+			xf = up.transform * xf
+			up = up.get_parent() as Node3D
+		for s in mi.mesh.get_surface_count():
+			for v: Vector3 in mi.mesh.surface_get_arrays(s)[Mesh.ARRAY_VERTEX]:
+				var q := xf * v
+				low = low.min(Vector2(q.x, q.y))
+				high = high.max(Vector2(q.x, q.y))
+	return Vector3((low.x + high.x) * 0.5, (low.y + high.y) * 0.5, maxf(high.x - low.x, high.y - low.y) * 1.06)
 
 
 static func all_looks() -> Array[String]:

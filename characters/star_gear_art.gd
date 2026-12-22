@@ -13,6 +13,7 @@ static var _glow_material: StandardMaterial3D
 
 static func release_cache() -> void:
 	_cache.clear()
+	GearedUmbrella.release_cache()
 
 
 static func cloth(class_id: String, stars: int) -> Color:

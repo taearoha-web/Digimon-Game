@@ -79,6 +79,8 @@ func _shoot(col: int, row: int, text := "") -> void:
 ## Furled, open from the side, open from above: two looks a row.
 func _looks(only: Array) -> void:
 	var keys: Array = KEYS if only.is_empty() else only
+	if keys.size() < 7:
+		cell = Vector2i(500, 560)
 	_begin(6, ceili(keys.size() / 2.0))
 	cam.projection = Camera3D.PROJECTION_ORTHOGONAL
 	cam.position = Vector3(0, 0.82, 6)
@@ -91,6 +93,12 @@ func _looks(only: Array) -> void:
 			item.rotation_degrees = [Vector3(0, 20, -8), Vector3(-6, 20, -8), Vector3(66, 0, -14)][view]
 			if view == 2:
 				item.position = Vector3(0, 0.5, 0)
+			if view == 0:
+				var n := 0
+				for mi in item.find_children("*", "MeshInstance3D", true, false):
+					for s in (mi as MeshInstance3D).mesh.get_surface_count():
+						n += (mi as MeshInstance3D).mesh.surface_get_array_index_len(s) / 3
+				print("%s: %d triangles" % [keys[i], n])
 			await _shoot((i % 2) * 3 + view, i / 2, NAMES[KEYS.find(keys[i])] if view == 0 else "")
 			item.free()
 
@@ -103,7 +111,10 @@ func _hero(gender: int, body: int, look_id: String) -> HeroVisual:
 		look = FaceKit.default_look()
 		look["gender"] = gender
 		look["body"] = body
-	h.setup(&"parasol", "", false, {}, look)
+	h.setup(&"parasol", "", true, {}, look)
+	for held in h._hold_nodes:
+		held.free()
+	h._hold_nodes.clear()
 	h._hold(look_id, "handslot.r")
 	return h
 
@@ -119,14 +130,14 @@ func _pose(h: HeroVisual, clip: String, at: float, open: float) -> void:
 func _held(gender: int, body: int) -> void:
 	_begin(8, 5)
 	cam.fov = 34
-	cam.position = Vector3(0, 1.4, 5.0)
+	cam.position = Vector3(0, 1.75, 6.6)
 	cam.rotation_degrees = Vector3(-4, 0, 0)
 	for i in KEYS.size():
 		var h := _hero(gender, body, KEYS[i])
 		h.rotation_degrees.y = 25.0
 		_pose(h, "Idle", 0.3, 0.0)
 		await _shoot((i % 4) * 2, i / 4, NAMES[i])
-		_pose(h, "Spellcast_Raise", 0.5, 1.0)
+		_pose(h, "2H_Melee_Attack_Spin", 0.55, 1.0)
 		await _shoot((i % 4) * 2 + 1, i / 4)
 		h.free()
 
@@ -134,7 +145,7 @@ func _held(gender: int, body: int) -> void:
 func _poses(gender: int, body: int, look_id: String, yaw: float) -> void:
 	_begin(4, 4)
 	cam.fov = 34
-	cam.position = Vector3(0, 1.4, 5.0)
+	cam.position = Vector3(0, 1.75, 6.6)
 	cam.rotation_degrees = Vector3(-4, 0, 0)
 	for i in POSES.size():
 		var h := _hero(gender, body, look_id)
