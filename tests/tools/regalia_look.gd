@@ -89,6 +89,18 @@ func _ready() -> void:
 	get_tree().quit()
 
 
+## The bounds of what a hand holds.
+func _held(hero: HeroVisual, which: int) -> AABB:
+	var nodes := hero._hold_nodes.filter(func(n: Variant) -> bool: return is_instance_valid(n))
+	var box := AABB()
+	var first := true
+	for mi in (nodes[mini(which, nodes.size() - 1)] as Node3D).find_children("*", "MeshInstance3D", true, false):
+		var one := (mi as MeshInstance3D).global_transform * (mi as MeshInstance3D).get_aabb()
+		box = one if first else box.merge(one)
+		first = false
+	return box
+
+
 func _sheet(args: PackedStringArray, cam: Camera3D, sun: DirectionalLight3D) -> void:
 	var cls := args[1]
 	var tiers := args[2].split(",")
@@ -137,7 +149,12 @@ func _sheet(args: PackedStringArray, cam: Camera3D, sun: DirectionalLight3D) -> 
 			for yaw in yaws:
 				var a := deg_to_rad(float(yaw))
 				var mid := Vector3(0, 1.45, 0)
-				cam.position = mid + Vector3(sin(a), 0.16, cos(a)) * 7.2 / zoom
+				var near := zoom
+				if flags.contains("held"):
+					var box := _held(hero, 1 if flags.contains("left") else 0)
+					mid = box.get_center()
+					near = zoom * 3.2 / maxf(box.size.length(), 0.1)
+				cam.position = mid + Vector3(sin(a), 0.16, cos(a)) * 7.2 / near
 				cam.look_at(mid)
 				sun.rotation_degrees = Vector3(-35, float(yaw) + 25, 0)
 				await RenderingServer.frame_post_draw

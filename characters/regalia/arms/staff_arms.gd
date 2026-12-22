@@ -10,7 +10,21 @@ const TOP := Vector3(0, 2.05, 0)
 const FACE := Basis.IDENTITY
 
 
+## Held, a staff shows its side to whoever stands before the mage: its head is set a little
+## round the shaft, so the emblem is seen from the front, the side and behind.
 static func draw(b: Dictionary, p: Dictionary, rank: int, _cls: String) -> void:
+	if rank == Regalia.DRAGON:
+		_whole(b, p, rank)
+		return
+	var own := StarGearArt._builder()
+	_whole(own, p, rank)
+	for layer: String in ["solid", "glow"]:
+		if own[layer + "_count"] > 0:
+			(b[layer] as SurfaceTool).append_from((own[layer] as SurfaceTool).commit(), 0, Transform3D(Basis(Vector3.UP, deg_to_rad(-35.0)), Vector3.ZERO))
+			b[layer + "_count"] += own[layer + "_count"]
+
+
+static func _whole(b: Dictionary, p: Dictionary, rank: int) -> void:
 	var q := Weaver.dress(p, rank, Robes.OWN)
 	if rank == Regalia.HEAVEN:
 		q.deep = Color("6a48d0")
