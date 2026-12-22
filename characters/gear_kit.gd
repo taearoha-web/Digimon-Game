@@ -133,6 +133,8 @@ static func wings(kind: String) -> Node3D:
 	# The gunslinger's white-and-black devil wings are built in code (GunslingerWingArt).
 	if kind == "gunslinger":
 		return GunslingerWingArt.build("lv100")
+	if kind == "archer":
+		return preload("res://characters/regalia/wings/archer_wings.gd").build("lv100")
 	if kind == "lunar":
 		return LunarWingArt.build("lv100")
 	if kind == "mechanic":

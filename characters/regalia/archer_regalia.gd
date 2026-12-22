@@ -314,8 +314,8 @@ static func _garuda_crown(b: Dictionary, q: Dictionary) -> void:
 	var gold: Color = q.metal
 	var green: Color = q.cloth
 	Cuts.hawk(b, Vector3(0, 0.322, 0.13), Basis(Vector3.RIGHT, 0.2), 0.108, gold, Color("fff0b8"), q.glow, 0)
-	Tailor.crown(b, Vector3(0, 0.295, -0.03), Basis(Vector3.RIGHT, -0.12), Vector2(0.142, 0.138), 0.034, 9, 0.13, gold, green, "flame", -150.0, 150.0, 0.02)
-	Tailor.crown(b, Vector3(0, 0.37, -0.045), Basis(Vector3.RIGHT, -0.12), Vector2(0.095, 0.092), 0.028, 7, 0.11, gold, Color("ffffff"), "flame", -160.0, 160.0, 0.012)
+	Cuts.crown(b, Vector3(0, 0.295, -0.03), Basis(Vector3.RIGHT, -0.12), Vector2(0.142, 0.138), 0.034, 9, 0.13, gold, green, -150.0, 150.0, 0.02)
+	Cuts.crown(b, Vector3(0, 0.37, -0.045), Basis(Vector3.RIGHT, -0.12), Vector2(0.095, 0.092), 0.028, 7, 0.11, gold, Color("ffffff"), -160.0, 160.0, 0.012)
 	Tailor.turn(b, Vector3(0, 0.365, -0.05), Basis(Vector3.RIGHT, -0.12), [Vector2(0.0, 0.33), Vector2(0.008, 0.26), Vector2(0.02, 0.2), Vector2(0.014, 0.185), Vector2(0.034, 0.14), Vector2(0.026, 0.125), Vector2(0.056, 0.07), Vector2(0.046, 0.055), Vector2(0.09, 0.0)], [gold.lightened(0.4), gold, gold, green, gold, green, gold, green, gold], 10)
 	_sunrise(b, q, 0.3, 11)
 	for side: float in [-1.0, 1.0]:
@@ -329,7 +329,7 @@ static func _boots(b: Dictionary, q: Dictionary, g: int, rank: int) -> void:
 	var leather: Color = q.leather
 	var top: Color = leather.lightened(0.12) if g < 4 else q.cloth
 	# The folded cuff.
-	Cuts.band(b, Vector3(0, -0.02, 0), Basis.IDENTITY, Vector2(0.058, 0.06), [Vector2(0.0, 0.016), Vector2(0.012, 0.012), Vector2(0.017, -0.03), Vector2(0.008, -0.034)], [top.lightened(0.2), top.lightened(0.1), top, metal if g >= 1 else top.darkened(0.3)], -180, 180, 12)
+	Cuts.band(b, Vector3(0, -0.02, 0), Basis.IDENTITY, Vector2(0.05, 0.054), [Vector2(0.0, 0.016), Vector2(0.009, 0.012), Vector2(0.013, -0.03), Vector2(0.006, -0.034)], [top.lightened(0.2), top.lightened(0.1), top, metal if g >= 1 else top.darkened(0.3)], -180, 180, 12)
 	if g >= 1:
 		# The greave: a leaf of metal down the shin.
 		var fill: Array = [leather, leather.darkened(0.1)] if g < 3 else [metal.lightened(0.2), metal]

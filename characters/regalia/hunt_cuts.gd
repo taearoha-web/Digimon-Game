@@ -227,3 +227,15 @@ static func hawk(b: Dictionary, at: Vector3, basis: Basis, s: float, head: Color
 ## A finger ring's hoop round the finger (X), its front to +Z.
 static func finger(b: Dictionary, metal: Color) -> void:
 	band(b, Vector3.ZERO, Basis(Vector3.BACK, PI * 0.5), Vector2(0.022, 0.022), [Vector2(0.0, 0.01), Vector2(0.007, 0.0), Vector2(0.0, -0.01)], [metal.lightened(0.3), metal, metal.darkened(0.2)], -180, 180, 10)
+
+
+## Tailor.crown with half the triangles: the Chatur crowns stand two and three deep.
+static func crown(b: Dictionary, at: Vector3, basis: Basis, r: Vector2, tall_band: float, n: int, height: float, metal: Color, inlay: Color, from := -180.0, to := 180.0, lean := 0.02) -> void:
+	band(b, at, basis, r, [Vector2(0.0, tall_band * 0.5), Vector2(0.006, 0.0), Vector2(0.0, -tall_band * 0.5)], [metal.lightened(0.25), metal, metal.darkened(0.15)], from, to, 14)
+	for k in n:
+		var a := deg_to_rad(lerpf(from, to, (k + 0.5) / n))
+		var tall := height * (0.62 + 0.38 * cos(a))
+		var root := at + basis * Vector3(sin(a) * r.x, tall_band * 0.4, cos(a) * r.y)
+		var up := basis * Basis(Vector3.UP, a) * Basis(Vector3(-1, 0, 0), Vector3(0, -1, 0), Vector3.BACK)
+		quill(b, root, up, tall, tall * 0.5, [metal, metal.lightened(0.15)], metal.lightened(0.35), lean, 0.0, false, 4)
+		quill(b, root + up * Vector3(0, -tall * 0.1, tall * 0.07), up, tall * 0.62, tall * 0.24, [inlay, inlay.lightened(0.3)], inlay, lean * 0.6, 0.0, false, 3)

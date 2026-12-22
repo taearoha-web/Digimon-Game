@@ -301,8 +301,8 @@ static func _mask(b: Dictionary, q: Dictionary, g: int) -> void:
 static func _reaper_crown(b: Dictionary, q: Dictionary) -> void:
 	var gold: Color = q.metal
 	var hot: Color = q.cloth
-	Tailor.crown(b, Vector3(0, 0.285, -0.02), Basis(Vector3.RIGHT, -0.1), Vector2(0.158, 0.155), 0.036, 9, 0.12, gold, hot, "flame", -160.0, 160.0, 0.025)
-	Tailor.crown(b, Vector3(0, 0.355, -0.03), Basis(Vector3.RIGHT, -0.1), Vector2(0.106, 0.104), 0.028, 7, 0.1, gold, q.night, "flame", -170.0, 170.0, 0.016)
+	Cuts.crown(b, Vector3(0, 0.285, -0.02), Basis(Vector3.RIGHT, -0.1), Vector2(0.158, 0.155), 0.036, 9, 0.12, gold, hot, -160.0, 160.0, 0.025)
+	Cuts.crown(b, Vector3(0, 0.355, -0.03), Basis(Vector3.RIGHT, -0.1), Vector2(0.106, 0.104), 0.028, 7, 0.1, gold, q.night, -170.0, 170.0, 0.016)
 	Tailor.turn(b, Vector3(0, 0.35, -0.035), Basis(Vector3.RIGHT, -0.1), [Vector2(0.0, 0.3), Vector2(0.007, 0.23), Vector2(0.022, 0.17), Vector2(0.014, 0.155), Vector2(0.036, 0.11), Vector2(0.026, 0.095), Vector2(0.1, 0.0)], [gold.lightened(0.4), gold, hot, gold, hot, gold, q.night], 10)
 	_moon_horns(b, Vector3(0, 0.27, 0.165), q, 0.17, 11)
 	_eclipse(b, q, 0.25, 12)
