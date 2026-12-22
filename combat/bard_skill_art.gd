@@ -100,6 +100,12 @@ static func layer_cap() -> int:
 	return int([6, 11, 18][VfxBudget.quality()] * MemoryGuard.effect_scale())
 
 
+## The Bard's basic attack: a small note plucked at the foe (combat/skill_art/_bard_kit.gd);
+## false when the VFX budget is full.
+static func basic_note(parent: Node3D, from: Vector3, to: Vector3, seconds: float) -> bool:
+	return load("res://combat/skill_art/_bard_kit.gd").basic(parent, from, to, seconds)
+
+
 func _sculpture(kind: String) -> ArrayMesh:
 	return mesh(kind)
 

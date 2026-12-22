@@ -209,7 +209,8 @@ static func contact(parent: Node3D, skill: Dictionary, at: Vector3, crit := fals
 		var own := _signed(skill, "contact")
 		if own: own.contact(parent, skill, at, crit)
 		return
-	SkillLayers.contact(parent, skill, at, crit)
+	if not SkillShow.paints_own(skill):
+		SkillLayers.contact(parent, skill, at, crit)
 	ClassFlourish.contact(parent, skill, at, crit)
 	ShadowSkillArt.contact(parent, skill, at, crit)
 	LordSkillArt.contact(parent, skill, at)

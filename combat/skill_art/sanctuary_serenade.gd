@@ -1,53 +1,35 @@
 extends RefCounted
-## Bard Lv.64: Sanctuary Serenade (เซเรเนดแห่งวิหาร). Aqua notes drift down round the Bard
-## onto a ring of staff lines. On the release the song raises a sanctuary: a dome of aqua
-## light with ribs like a chapel's rises over the Bard, a ring of notes circles inside it,
-## a ward ripple runs over the ground and soft light drifts up; each party member the song
-## reaches gets a small ring of the same light. The dome thins away as the verse ends.
-## Cosmetic only (the heal, the guard and the shield are the hero's).
+## Bard Lv.64: Sanctuary Serenade. The Bard's own lute, tall as a door, stands behind them in
+## a chapel of aqua light; eight shields of the clef keep the wall, hearts and notes rise
+## inside, and the ward rolls out to the party. Cosmetic only (buff and heal are the hero's).
 const K := preload("res://combat/god_art/_kit_arcane.gd")
 const S := preload("res://combat/star_art/_kit_star_arcane.gd")
 const M := preload("res://combat/skill_art/_mystic.gd")
-const AQUA := Color("9fe8ff")
-const AQUA_HI := Color("e8faff")
-const AQUA_DK := Color("2a8ab8")
-const ROSE := Color("ff8ac8")
-const GOLD := Color("f0c870")
-const NOTES := [Color("9fe8ff"), Color("ffb3dc"), Color("f0c870"), Color("c8f4ff")]
+const B := preload("res://combat/skill_art/_bard_kit.gd")
 
 
 static func anticipate(parent: Node3D, skill: Dictionary, origin: Vector3, duration: float, aim: Vector3, visual: HeroVisual) -> bool:
 	var c := M.windup(parent, skill, origin, aim, visual)
-	var t := maxf(duration, 0.15) + 0.12
+	var t := maxf(duration, 0.12) + 0.05
 	var art := c.open(origin, t, "Windup", c.caster)
 	if art:
-		K.put(art, K.VEIL, M.staff("serenade", AQUA, [ROSE, GOLD, AQUA_HI]), "SerenadeStaff", Vector3.UP * 0.05, Vector3.ONE * 1.8, Vector3.ZERO, t, {"initial": 0.4, "grow_time": 0.7, "fade_in": 0.2, "spin": 1.2, "decay": 0.9})
-		K.put(art, K.SOLID, M.note_ring("serenade", NOTES, 8), "SerenadeFall", Vector3.UP * 2.6, Vector3.ONE * 1.2, Vector3.ZERO, t, {"initial": 0.6, "grow_time": 0.7, "fade_in": 0.3, "spin": 2.5, "decay": 0.92}, M.NOTE_LOOK.merged({"slide": Vector3(0, 1.2, 0), "slide_time": t, "slide_ease": -2.0}))
+		B.gather(art, "ward", Color("2f7ae0"), B.AQUA_HI, B.GOLD_HI, 1.9, t)
+		B.bloom(art, B.emblem("heart", B.AQUA, B.AQUA_HI, B.INK_BLUE), art.to_local(c.hand()) + Vector3.UP * 0.25, 0.55, t)
 		M.show(art)
 	return true
 
 
 static func play(parent: Node3D, skill: Dictionary, center: Vector3, origin: Vector3, _impact_delay: float) -> bool:
 	var c := M.release(parent, skill, center, origin)
-	var dome := c.open(origin, 2.2, "Sanctuary", c.caster)
-	if dome:
-		K.put(dome, K.VEIL, M.dome("serenade", Color(0.75, 0.95, 1.0, 1.0), Color(0.55, 0.88, 1.0, 0.28)), "SerenadeDome", Vector3.ZERO, Vector3(2.6, 2.4, 2.6), Vector3.ZERO, 2.1, {"initial": 0.2, "grow_time": 0.2, "fade_in": 0.02, "spin": 0.3, "decay": 0.62}, {"fres": 0.0, "opacity": 0.85})
-		K.put(dome, K.SOLID, M.note_ring("serenade", NOTES, 8), "SerenadeCircle", Vector3.UP * 1.2, Vector3.ONE * 1.6, Vector3.ZERO, 2.0, {"initial": 0.5, "grow_time": 0.25, "fade_in": 0.02, "spin": 1.8, "decay": 0.65}, M.NOTE_LOOK)
-		K.put(dome, K.VEIL, M.staff("serenade", AQUA, [ROSE, GOLD, AQUA_HI]), "SerenadeFloor", Vector3.UP * 0.05, Vector3.ONE * 2.7, Vector3.ZERO, 2.1, {"initial": 0.7, "grow_time": 0.2, "fade_in": 0.01, "spin": 0.6, "decay": 0.62, "priority": -1})
-		K.put(dome, K.VEIL, K.shock(AQUA, AQUA_HI, AQUA_DK), "SerenadeWard", Vector3.UP * 0.08, Vector3.ONE * 3.8, Vector3.ZERO, 0.6, {"initial": 0.2, "grow_time": 0.9, "fade_in": 0.01, "decay": 0.35}, {"opacity": 0.8})
-		M.show(dome)
-	var glow := c.open(origin, 2.0, "Hymn", c.caster)
-	if glow:
-		K.put(glow, K.VEIL, S.sparkles("serenade_motes", [AQUA, AQUA_HI, ROSE, GOLD], 24, 3.0, 1.8), "SerenadeMotes", Vector3.UP * 0.4, Vector3.ONE, Vector3.ZERO, 1.9, {"cull": 6.0, "decay": 0.8}, {"burst": 1.0, "gravity": -0.8, "drag": 1.8, "life": 1.9})
-		K.put(glow, K.VEIL, K.shock(AQUA_HI, AQUA, ROSE), "SerenadeEcho", Vector3.UP * 0.1, Vector3.ONE * 2.8, Vector3.ZERO, 0.6, {"initial": 0.2, "grow_time": 0.9, "decay": 0.35, "delay": 0.45}, {"opacity": 0.6})
-		M.show(glow)
-	var team := M.allies(c, 12.0, [1, 2, 4][c.q])
-	if not team.is_empty():
-		var marks := c.open(origin, 1.3, "Ward", null)
-		if marks:
-			marks.rotation.y = 0.0
-			for i in team.size():
-				var at: Vector3 = marks.to_local((team[i] as Node3D).global_position)
-				K.put(marks, K.VEIL, K.shock(AQUA, AQUA_HI, AQUA_DK), "SerenadeShield%d" % i, at + Vector3.UP * 0.08, Vector3.ONE * 1.4, Vector3.ZERO, 0.9, {"initial": 0.2, "grow_time": 0.8, "decay": 0.4, "delay": 0.12 + 0.05 * i}, {"opacity": 0.75})
-			M.show(marks)
+	c.fit = K.frame(parent, origin, origin, 4.6, 1.2)
+	var art := c.open(origin, 1.6, "Chapel", c.caster)
+	if art:
+		S.face_away(art)
+		K.put(art, K.SOLID, B.lute("serenade", Color("1f8ad0"), Color("164a9a"), B.INK_BLUE), "SerenadeLute", Vector3(0, 2.0, 1.4), Vector3.ONE * 1.3, Vector3(0, PI, -0.3), 1.55, {"initial": 0.2, "grow_time": 0.12, "fade_in": 0.01, "decay": 0.84, "pulse": true}, B.BODY)
+		K.put(art, K.VEIL, M.dome("serenade_ink", Color("1e9ad8"), Color(0.35, 0.82, 1.0, 0.2), 12), "SerenadeDome", Vector3.ZERO, Vector3(2.7, 3.2, 2.7), Vector3.ZERO, 1.5, {"initial": 0.4, "grow_time": 0.18, "fade_in": 0.02, "spin": 0.5, "decay": 0.75})
+		K.put(art, K.SOLID, B.shield_wall("ward8", Color("2358c8"), Color("4aa8ff"), B.INK_BLUE, 8, 0.2), "SerenadeWall", Vector3.UP * 0.6, Vector3.ONE * 2.7, Vector3.ZERO, 1.5, {"initial": 1.0, "fade_in": 0.02, "spin": 1.0, "decay": 0.82}, B.FLAT.merged({"slide": Vector3(0, 1.5, 0), "slide_time": 0.14, "slide_ease": 2.0}))
+		K.put(art, K.VEIL, B.rosette("ward", Color("2f7ae0"), B.AQUA_HI, B.GOLD_HI, 16), "SerenadePrint", Vector3.UP * 0.05, Vector3.ONE * 3.3, Vector3.ZERO, 1.5, {"initial": 0.5, "grow_time": 0.15, "fade_in": 0.01, "spin": -0.6, "decay": 0.75, "priority": -1})
+		K.put(art, K.SOLID, B.scatter("serenade", ["heart", "note"], [[B.ROSE, B.ROSE_HI], [B.AQUA, B.AQUA_HI], [B.GOLD, B.GOLD_HI]], B.INK_BLUE, 12, 5.5, 1.8, 0.32, 1.4), "SerenadeHearts", Vector3.UP * 0.8, Vector3.ONE, Vector3.ZERO, 1.4, {"initial": 1.0, "fade_in": 0.01, "cull": 6.0, "decay": 0.8, "face_camera": true}, B.FLAT.merged({"burst": 1.0, "gravity": 2.5, "drag": 1.6, "life": 1.4}))
+		K.put(art, K.VEIL, B.waves("ward_flat", Color("4aa8ff"), B.AQUA_HI, B.INK_BLUE, 2, true), "SerenadeBeat", Vector3.UP * 0.09, Vector3.ONE * 6.0, Vector3(-PI / 2, 0, 0), 0.6, {"initial": 0.3, "grow_time": 0.9, "fade_in": 0.01, "decay": 0.4})
+		M.show(art)
 	return true

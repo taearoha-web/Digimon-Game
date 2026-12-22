@@ -1177,6 +1177,8 @@ func _basic_attack() -> void:
 				SkillSound.petal_flick(self, true)
 			elif Game.class_id() == &"priest":
 				preload("res://combat/skill_art/_priest_kit.gd").basic(field, from, to, flight)
+			elif Game.class_id() == &"bard" and BardSkillArt.basic_note(field, from, to, flight):
+				pass # a plucked note flies in the plain bolt's place, on its clock
 			else:
 				if Game.class_id() == &"mage":
 					preload("res://combat/skill_art/_mage_kit.gd").basic(field, from, to, flight)

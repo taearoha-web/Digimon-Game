@@ -28,7 +28,7 @@ extends NaturalArt
 ## changes timing.
 
 const PAINT := preload("res://shaders/muay_paint.gdshader")
-const KINDS := "shock fist_hero burst sun zap kanok streak star4 punch_ring crack prajiad ribbon yant script glyph cone fire_wall sweep dragon lotus dome headband band halo"
+const KINDS := "shock fist_hero burst sun zap kanok streak star4 punch_ring crack prajiad ribbon yant script glyph cone fire_wall sweep dragon lotus dome headband band halo cut wave sole elbow knee slabs puffs"
 const LORD_KINDS := ["pillar"]
 const CASTER_KINDS := ["smoke", "dust", "crater", "scorch", "ray"]
 ## [primary, accent, shade]. Ink pieces run shade (outline) -> primary (body) -> accent
@@ -48,6 +48,10 @@ const FLAME := [Color("ff5a12"), Color("ffd24c"), Color("5a0a04")]
 const DRAGON_GOLD := [Color("eaa216"), Color("fff2b4"), Color("0b5a42")]
 const LOTUS := [Color("ffad3a"), Color("fff0c8"), Color("8a2208")]
 const DUST := [Color("c9b08a"), Color("f2e4c8"), Color("6a5a44")]
+## The striking limbs (_limb): skin over the first ramp, the fighter's red cloth on the second.
+const SKIN := [Color("d98a4e"), Color("ffd9a0"), Color("45160a")]
+const LIMB_RAMPS := [[Color("d4241a"), Color("ffcf48"), Color("3e0604")]]
+const EARTH := [Color("94623a"), Color("dcae74"), Color("331a0c")]
 const SCORCH := [Color("3a1a0c"), Color("ff6a1e"), Color("140806")]
 const CONTACT_GAP_MS := 90
 ## The fighter's leading fist (hero-local, facing +Z) and a struck body's height.
@@ -118,8 +122,8 @@ func layer(kind: String, glow: bool, c: Array, at: Vector3, size: Vector3, angle
 		return
 	if layers.size() >= cap or not VfxBudget.can_decorate(1 + RESERVE):
 		return
-	if kind == "shock" and not style.has("opacity"):
-		style = style.merged({"opacity": 0.6})
+	if kind in ["shock", "wave"] and not style.has("opacity"):
+		style = style.merged({"opacity": 0.6 if kind == "shock" else 0.95})
 	var add := bool(style.get("add", false))
 	var node := MeshInstance3D.new()
 	node.name = kind.capitalize()
@@ -359,12 +363,13 @@ static func contact(parent: Node3D, skill: Dictionary, at: Vector3) -> void:
 	var fx: Dictionary = skill.get("fx", {})
 	var art := _root(parent, at, "MuayArt_Hit_" + id)
 	art.cap = mini(art.cap, [2, 3, 4][q])
-	art.layer("burst", false, c, Vector3.ZERO, Vector3.ONE * 0.55, Vector3(0, 0, randf() * TAU), 0.0, 0.26, {"initial": 0.3, "grow": 9.0, "roll": 2.0, "billboard": true, "decay": 0.45})
-	art.layer("punch_ring", true, c, Vector3.ZERO, Vector3.ONE * 0.55, Vector3.ZERO, 0.0, 0.3, {"initial": 0.2, "grow": 7.0, "billboard": true, "decay": 0.4, "opacity": 0.75})
+	var front := art.near(0.55)
+	art.layer("burst", false, c, front, Vector3.ONE * 0.6, Vector3(0, 0, randf() * TAU), 0.0, 0.26, {"initial": 0.3, "grow": 9.0, "roll": 2.0, "billboard": true, "decay": 0.45})
+	art.layer("punch_ring", true, c, front, Vector3.ONE * 0.6, Vector3.ZERO, 0.0, 0.3, {"initial": 0.2, "grow": 7.0, "billboard": true, "decay": 0.4, "opacity": 0.75})
 	if fx.has("burn"):
 		art.layer("kanok", false, FLAME, Vector3(0, -0.55, 0), Vector3.ONE * 0.5, Vector3.ZERO, 0.03, 0.5, {"initial": 0.2, "grow": 5.0, "overshoot": true, "travel": Vector3(0, 0.25, 0), "sway": 0.04, "sway_rate": 2.4, "face_camera": true, "decay": 0.55})
 	elif fx.has("kick"):
-		art.layer("dust", true, DUST, Vector3(0, -0.95, 0), Vector3(0.9, 0.6, 0.9), Vector3.ZERO, 0.02, 0.5, {"initial": 0.4, "grow": 4.0, "decay": 0.5, "opacity": 0.6})
+		art.layer("puffs", false, DUST, Vector3(0, -0.95, 0), Vector3.ONE * 0.9, Vector3.ZERO, 0.02, 0.5, {"face_camera": true, "initial": 0.4, "grow": 4.0, "decay": 0.5, "opacity": 0.95})
 	elif fx.has("stun"):
 		art._stun_stars(Vector3(0, 0.8, 0), 0.03, 0.8, 2)
 
@@ -377,7 +382,7 @@ static func link(parent: Node3D, skill: Dictionary, from: Vector3, to: Vector3) 
 	var art := _root(parent, from, "MuayArt_Link_" + String(skill.get("id", "")))
 	art.cap = mini(art.cap, [1, 2, 2][VfxBudget.quality()])
 	var span := art.global_basis.inverse() * (to - from)
-	art.layer("prajiad", false, CLOTH, Vector3.ZERO, Vector3.ONE * 0.36, Vector3(0.45, 0, 0.3), 0.0, 0.18, {"initial": 0.7, "travel": span, "snap": 0.12, "spin": 18.0, "decay": 0.8})
+	art.layer("prajiad", false, CLOTH, Vector3.ZERO, Vector3.ONE * 0.68, Vector3(0.95, 0, 0.3), 0.0, 0.2, {"initial": 0.7, "travel": span, "snap": 0.12, "spin": 18.0, "decay": 0.8})
 	art.layer("ribbon", false, palette(String(skill.get("id", ""))), Vector3.ZERO, Vector3(minf(span.length(), 2.2), 0.5, 1.0), Vector3.ZERO, 0.0, 0.22, {"initial": 0.3, "grow": 8.0, "travel": span, "snap": 0.12, "point": span.normalized(), "decay": 0.5, "tier": TIER_MID})
 
 
@@ -395,8 +400,8 @@ static func flight(parent: Node3D, skill: Dictionary, from: Vector3, to: Vector3
 	body.mesh = mesh("prajiad")
 	body.material_override = _flight_paint(CLOTH, mats)
 	body.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	body.scale = Vector3.ONE * 0.42 * size
-	body.rotation = Vector3(0.45, 0.0, 0.3)
+	body.scale = Vector3.ONE * 0.75 * size
+	body.rotation = Vector3(0.95, 0.0, 0.3)
 	root.add_child(body)
 	var dir := to - from
 	if dir.length_squared() > 0.0001 and VfxBudget.can_decorate(1 + RESERVE):
@@ -468,8 +473,24 @@ func _fist_blow(c: Array, from: Vector3, to: Vector3, start: float, snap: float,
 		layer("streak", true, c, from, Vector3(size * 1.25, size * 0.75, 1.0), Vector3.ZERO, start, snap + hold * 0.45, {"initial": 0.5, "grow": 10.0, "travel": to - from, "snap": snap, "point": dir, "fade_in": 0.02, "decay": 0.35, "opacity": 0.8, "tier": mini(tier + 1, TIER_DEBRIS)})
 
 
+## [param reach] metres toward the camera: a blow is drawn in front of the foe's body, never
+## buried inside it.
+func near(reach: float) -> Vector3:
+	return _away * -reach
+
+
+## A painted limb (elbow, knee, sole) driven from [param from] to [param to] in [param snap]
+## seconds, its hard point leading on screen; it squashes on the blow and holds a moment.
+func _limb_blow(kind: String, from: Vector3, to: Vector3, start: float, snap: float, size: float, hold: float) -> void:
+	var dir := (to - from).normalized() if (to - from).length_squared() > 0.0001 else Vector3.BACK
+	layer(kind, false, SKIN, from, Vector3.ONE * size, Vector3.ZERO, start, snap + hold, {"initial": 0.7, "grow": 14.0, "travel": to - from, "snap": snap, "point": dir, "fade_in": 0.02, "decay": 0.7, "ramps": LIMB_RAMPS})
+	layer("streak", true, EMBER, from, Vector3(size * 1.5, size * 1.1, 1.0), Vector3.ZERO, start, snap + hold * 0.45, {"initial": 0.5, "grow": 10.0, "travel": to - from, "snap": snap, "point": dir, "fade_in": 0.02, "decay": 0.35, "opacity": 0.85, "tier": TIER_MID})
+
+
 ## The blow lands: a กนก burst facing the camera, a punch ring, a second ring.
 func _impact(c: Array, at: Vector3, size: float, start: float, rings := 2) -> void:
+	at += near(0.45)
+	size *= 1.2
 	layer("burst", false, c, at, Vector3.ONE * size, Vector3(0, 0, randf() * TAU), start, 0.36, {"initial": 0.25, "grow": 9.0, "roll": 1.2, "billboard": true, "decay": 0.5})
 	layer("punch_ring", true, c, at, Vector3.ONE * size * 0.9, Vector3.ZERO, start, 0.34, {"initial": 0.15, "grow": 6.5, "billboard": true, "decay": 0.45, "opacity": 0.7, "tier": TIER_MID})
 	for k in rings - 1:
@@ -520,15 +541,15 @@ func _orbit_rings(c: Array, at: Vector3, n: int, radius: float, y: float, start:
 ## A ring and its cloth ribbon flying from [param from] to [param to] (and back when [param back]).
 func _ring_flight(c: Array, from: Vector3, to: Vector3, start: float, flight: float, size := 0.42, back := true, tier := TIER_CORE) -> void:
 	var dir := (to - from).normalized() if (to - from).length_squared() > 0.0001 else Vector3.BACK
-	layer("prajiad", false, CLOTH, from, Vector3.ONE * size, Vector3(0.45, 0, 0.3), start, flight + 0.04, {"initial": 0.5, "travel": to - from, "spin": 16.0, "decay": 0.92, "tier": tier})
-	layer("ribbon", false, c, from, Vector3(size * 4.0, size * 1.6, 1.0), Vector3.ZERO, start + 0.02, flight + 0.08, {"initial": 0.2, "grow": 5.0, "travel": to - from, "point": dir, "decay": 0.6, "opacity": 0.9, "tier": mini(tier + 1, TIER_DEBRIS)})
+	layer("prajiad", false, CLOTH, from, Vector3.ONE * size, Vector3(0.95, 0, 0.3), start, flight + 0.04, {"initial": 0.5, "travel": to - from, "spin": 16.0, "decay": 0.92, "tier": tier})
+	layer("ribbon", false, c, from, Vector3(size * 2.8, size * 1.2, 1.0), Vector3.ZERO, start + 0.02, flight + 0.08, {"initial": 0.2, "grow": 5.0, "travel": to - from, "point": dir, "decay": 0.6, "opacity": 0.9, "tier": mini(tier + 1, TIER_DEBRIS)})
 	if back:
-		layer("prajiad", false, CLOTH, to, Vector3.ONE * size, Vector3(0.45, 0, -0.3), start + flight, flight * 1.2 + 0.04, {"initial": 1.0, "travel": from - to, "spin": -16.0, "decay": 0.8, "tier": mini(tier + 1, TIER_DEBRIS)})
+		layer("prajiad", false, CLOTH, to, Vector3.ONE * size, Vector3(0.95, 0, -0.3), start + flight, flight * 1.2 + 0.04, {"initial": 1.0, "travel": from - to, "spin": -16.0, "decay": 0.8, "tier": mini(tier + 1, TIER_DEBRIS)})
 
 
 ## A ground blow at [param at]: a shockwave, glowing cracks, a scorch.
 func _ground(c: Array, at: Vector3, r: float, start: float, cracks := true) -> void:
-	layer("shock", true, c, at + Vector3.UP * 0.05, Vector3.ONE * r, Vector3.ZERO, start, 0.55, {"initial": 0.15, "grow": 4.5, "decay": 0.5, "tier": TIER_MID})
+	layer("wave", false, c, at + Vector3.UP * 0.05, Vector3.ONE * r, Vector3.ZERO, start, 0.55, {"initial": 0.15, "grow": 4.5, "decay": 0.5, "tier": TIER_MID})
 	if cracks:
 		layer("crack", true, EMBER, at + Vector3.UP * 0.04, Vector3.ONE * r * 0.7, Vector3(0, randf() * TAU, 0), start, 1.2, {"initial": 0.3, "grow": 9.0, "decay": 0.6, "opacity": 0.95, "tier": TIER_MID})
 	layer("scorch", true, SCORCH, at + Vector3.UP * 0.03, Vector3.ONE * r * 0.5, Vector3(0, randf() * TAU, 0), start, 1.4, {"initial": 0.4, "grow": 8.0, "decay": 0.65, "opacity": 0.6, "tier": TIER_DEBRIS})
@@ -571,14 +592,14 @@ func _compose(id: String, skill: Dictionary, reach: float, r: float, d: float) -
 	match id:
 		"jab_cross":
 			# One-two: a jab and a cross snap in from the hands, a กนก burst on each.
-			_fist_blow(FIST, HAND + Vector3(-0.3, 0.15, 0), th + Vector3(0.12, 0.25, -0.35), d, 0.06, 0.62, 0.22)
-			_fist_blow(FIST, HAND + Vector3(0.15, 0.1, 0), th + Vector3(-0.1, 0.1, -0.3), d + 0.09, 0.06, 0.7, 0.24, TIER_MID)
+			_fist_blow(FIST, HAND + Vector3(-0.3, 0.15, 0), th + Vector3(0.6, 0.35, 0) + near(0.8), d, 0.06, 0.8, 0.24)
+			_fist_blow(FIST, HAND + Vector3(0.15, 0.1, 0), th + Vector3(-0.1, -0.15, 0) + near(0.95), d + 0.09, 0.06, 0.88, 0.28, TIER_MID)
 			_impact(c, th + Vector3(0, 0.15, -0.25), 0.75, d + 0.05, 2)
 			_sparks(c, th - Vector3(0, 0, 0.3), 3, d + 0.05)
 		"flame_hook":
 			# A burning hook: the fist swings in on a crescent of fire, fire takes the foe.
-			_fist_blow(FIST, th + Vector3(1.4, 0.35, -0.9), th + Vector3(0.05, 0.2, -0.3), d - 0.02, 0.08, 0.85, 0.28)
-			layer("sweep", true, EMBER, th - Vector3(0, 0.05, 0.4), Vector3.ONE * 1.0, Vector3(0, -PI * 0.5, 0), d - 0.02, 0.3, {"initial": 0.5, "grow": 6.0, "spin": 11.0, "decay": 0.5, "opacity": 0.85})
+			_fist_blow(FIST, th + Vector3(2.1, 0.35, 0) + near(1.0), th + Vector3(0.72, 0.2, 0) + near(1.35), d - 0.02, 0.08, 1.05, 0.42)
+			layer("cut", false, EMBER, th - Vector3(0, 0.05, 0.4), Vector3.ONE * 1.0, Vector3(0, -PI * 0.5, 0), d - 0.02, 0.3, {"initial": 0.5, "grow": 6.0, "spin": 11.0, "decay": 0.5, "opacity": 0.97})
 			_impact(EMBER, th + Vector3(0, 0.1, -0.25), 0.95, i, 2)
 			_flames(target, 0.6, 3, i, 0.9)
 			_ground(EMBER, target, 1.4, i, false)
@@ -595,7 +616,7 @@ func _compose(id: String, skill: Dictionary, reach: float, r: float, d: float) -
 			_fist_blow(FIST, from, land, d - 0.03, 0.09, 1.55, 0.62)
 			layer("sun", false, SUN, land + Vector3(0.15, 0.05, 1.0), Vector3.ONE * 1.85, Vector3.ZERO, d - 0.03, 0.85, {"initial": 0.35, "grow": 6.0, "overshoot": true, "roll": 0.5, "billboard": true, "decay": 0.62, "opacity": 0.95})
 			layer("burst", false, SUN, knuckles + Vector3(0, 0, 0.1), Vector3.ONE * 1.1, Vector3(0, 0, 0.3), i, 0.4, {"initial": 0.3, "grow": 9.0, "roll": 1.0, "billboard": true, "decay": 0.5})
-			layer("shock", true, SUN, target + Vector3.UP * 0.05, Vector3.ONE * 2.8, Vector3.ZERO, i, 0.6, {"initial": 0.15, "grow": 4.5, "decay": 0.5})
+			layer("wave", false, SUN, target + Vector3.UP * 0.05, Vector3.ONE * 2.8, Vector3.ZERO, i, 0.6, {"initial": 0.15, "grow": 4.5, "decay": 0.5})
 			layer("crack", true, EMBER, target + Vector3.UP * 0.04, Vector3.ONE * 1.9, Vector3(0, randf() * TAU, 0), i, 1.3, {"initial": 0.3, "grow": 9.0, "decay": 0.62, "opacity": 0.95})
 			_flames(target, 1.1, 5, i + 0.03, 1.05, 0.85)
 			layer("punch_ring", true, SUN, knuckles, Vector3.ONE * 1.4, Vector3.ZERO, i, 0.38, {"initial": 0.2, "grow": 6.0, "billboard": true, "decay": 0.45, "opacity": 0.7, "tier": TIER_MID})
@@ -604,44 +625,47 @@ func _compose(id: String, skill: Dictionary, reach: float, r: float, d: float) -
 			_sparks(SUN, knuckles, 6, i, 1.3)
 		"back_elbow":
 			# The spinning back elbow: a gold crescent whirls round the fighter, a burst on the foe.
-			layer("sweep", true, c, Vector3(0, 1.0, 0), Vector3.ONE * 1.25, Vector3.ZERO, d - 0.04, 0.34, {"initial": 0.5, "grow": 6.0, "spin": 12.0, "decay": 0.5, "opacity": 0.9})
+			_limb_blow("elbow", th + Vector3(2.0, 0.5, 0) + near(0.9), th + Vector3(0.7, 0.2, 0) + near(1.35), d - 0.03, 0.07, 0.95, 0.42)
+			layer("cut", false, c, Vector3(0, 1.0, 0), Vector3.ONE * 1.5, Vector3.ZERO, d - 0.04, 0.34, {"initial": 0.5, "grow": 6.0, "spin": 12.0, "decay": 0.5, "opacity": 0.97})
 			_impact(c, th - Vector3(0, -0.1, 0.3), 0.85, i, 2)
 			_stun_stars(target + Vector3.UP * 1.0, i, float(fx.get("stun", 1.0)), 3)
 			_sparks(c, th - Vector3(0, 0, 0.3), 3, i)
 		"flying_knee":
 			# The leap: a cloth-red trail arcs up to the foe, a burst at knee height, dust below.
 			layer("ribbon", false, CLOTH, th - Vector3(0, 0.1, 0.3), Vector3(maxf(reach - 0.4, 1.0), 1.2, 1.0), Vector3.ZERO, d - 0.04, 0.45, {"initial": 0.3, "grow": 6.0, "point": Vector3(0, 0.35, 1), "decay": 0.5, "opacity": 0.9})
+			_limb_blow("knee", HAND + Vector3(0, -0.3, 0), th + Vector3(0.6, -0.05, 0) + near(1.35), d - 0.04, 0.08, 1.05, 0.42)
 			_impact(EMBER, th - Vector3(0, -0.1, 0.3), 1.15, i, 2)
 			_stun_stars(target + Vector3.UP * 1.0, i, float(fx.get("stun", 1.0)), 3)
-			layer("dust", true, DUST, target + Vector3.UP * 0.02, Vector3(1.1, 0.7, 1.1), Vector3.ZERO, i, 0.7, {"initial": 0.4, "grow": 4.0, "decay": 0.55, "opacity": 0.6, "tier": TIER_MID})
+			layer("puffs", false, DUST, target + Vector3.UP * 0.02, Vector3.ONE * 1.1, Vector3.ZERO, i, 0.7, {"face_camera": true, "initial": 0.4, "grow": 4.0, "decay": 0.55, "opacity": 0.95, "tier": TIER_MID})
 			_ground(EMBER, target, 1.5, i, false)
 			_sparks(SUN, th, 5, i)
 		"thunder_elbow":
 			# Lightning: two outlined gold thunderbolts crash onto the foe, a ยันต์ seal
 			# flashes under it, the ground cracks; a burst where the elbow lands, the stunned reel.
 			layer("zap", false, BOLT, target + Vector3(0, 0, -0.1), Vector3(2.4, 6.0, 1.0), Vector3.ZERO, d - 0.03, 0.42, {"initial": 0.85, "grow": 12.0, "face_camera": true, "fade_in": 0.02, "decay": 0.55})
-			layer("burst", false, BOLT, th + Vector3(0, 0.2, -0.2), Vector3.ONE * 1.35, Vector3(0, 0, 0.5), i, 0.42, {"initial": 0.3, "grow": 9.0, "roll": 1.2, "billboard": true, "decay": 0.5})
+			layer("burst", false, BOLT, th + Vector3(0, 0.2, 0) + near(0.6), Vector3.ONE * 1.4, Vector3(0, 0, 0.5), i, 0.42, {"initial": 0.3, "grow": 9.0, "roll": 1.2, "billboard": true, "decay": 0.5})
+			_limb_blow("elbow", th + Vector3(3.0, 1.9, 0) + near(0.9), th + Vector3(0.95, 0.6, 0) + near(0.95), d - 0.04, 0.08, 1.3, 0.4)
 			layer("yant", false, _lace(CLOTH), target + Vector3.UP * 0.04, Vector3.ONE * 1.7, Vector3.ZERO, d, 1.1, {"initial": 0.5, "grow": 8.0, "spin": 0.8, "decay": 0.6, "opacity": 0.9})
 			layer("zap", false, BOLT, target + Vector3(0.5, 0, 0.25), Vector3(-1.7, 5.2, 1.0), Vector3.ZERO, d + 0.05, 0.3, {"initial": 0.9, "grow": 12.0, "face_camera": true, "fade_in": 0.02, "decay": 0.45, "tier": TIER_MID})
 			layer("crack", true, BOLT, target + Vector3.UP * 0.045, Vector3.ONE * 2.4, Vector3(0, randf() * TAU, 0), i, 1.2, {"initial": 0.3, "grow": 9.0, "decay": 0.6})
-			layer("shock", true, BOLT, target + Vector3.UP * 0.05, Vector3.ONE * 3.0, Vector3.ZERO, i + 0.03, 0.55, {"initial": 0.15, "grow": 4.0, "decay": 0.5})
+			layer("wave", false, BOLT, target + Vector3.UP * 0.05, Vector3.ONE * 3.0, Vector3.ZERO, i + 0.03, 0.55, {"initial": 0.15, "grow": 4.0, "decay": 0.5})
 			_stun_stars(target + Vector3.UP * 1.0, i, float(fx.get("stun", 1.0)), 3)
 			layer("star4", true, BOLT, th + Vector3(0, 0.2, -0.2), Vector3.ONE * 1.1, Vector3.ZERO, i, 0.2, {"initial": 0.4, "grow": 10.0, "roll": 3.0, "billboard": true, "decay": 0.3, "opacity": 0.7, "tier": TIER_MID})
 			layer("scorch", true, SCORCH, target + Vector3.UP * 0.03, Vector3.ONE * 1.5, Vector3(0, randf() * TAU, 0), i, 1.4, {"initial": 0.4, "grow": 8.0, "decay": 0.65, "opacity": 0.6, "tier": TIER_MID})
-			layer("dust", true, DUST, target + Vector3.UP * 0.02, Vector3(1.6, 0.8, 1.6), Vector3.ZERO, i, 0.8, {"initial": 0.4, "grow": 4.0, "decay": 0.55, "opacity": 0.55, "tier": TIER_DEBRIS})
+			layer("puffs", false, DUST, target + Vector3.UP * 0.02, Vector3.ONE * 1.6, Vector3.ZERO, i, 0.8, {"face_camera": true, "initial": 0.4, "grow": 4.0, "decay": 0.55, "opacity": 0.95, "tier": TIER_DEBRIS})
 			_sparks(BOLT, th, 6, i, 1.3)
 		"ring_throw":
 			# A ring of red cloth leaves the arm trailing its ribbon; a glyph pops on the foe.
 			var fly := 0.32
-			_ring_flight(c, HAND, th, d, fly, 0.42, false)
-			_impact(c, th - Vector3(0, 0, 0.2), 0.7, d + fly, 1)
+			_ring_flight(c, HAND, th, d, fly, 0.8, false)
+			_impact(c, th, 0.95, d + fly, 1)
 			layer("glyph", true, c, th + Vector3.UP * 0.3, Vector3.ONE * 0.5, Vector3.ZERO, d + fly, 0.6, {"initial": 0.2, "overshoot": true, "travel": Vector3(0, 0.7, 0), "face_camera": true, "decay": 0.6})
 			layer("halo", true, c, target + Vector3.UP * 0.03, Vector3.ONE * 1.0, Vector3.ZERO, d + fly, 0.5, {"initial": 0.3, "grow": 5.0, "decay": 0.5, "opacity": 0.6, "tier": TIER_MID})
 		"twin_rings":
 			# Two burning rings with ribbons, out and back; glyphs burst and fire takes the foe.
 			var fly := 0.3
 			for s: float in [-1.0, 1.0]:
-				_ring_flight(EMBER, HAND + Vector3(s * 0.3, 0.1 * s, 0), th + Vector3(s * 0.35, 0.1, -0.2), d + (0.0 if s < 0.0 else 0.06), fly, 0.42, true, TIER_CORE)
+				_ring_flight(EMBER, HAND + Vector3(s * 0.3, 0.1 * s, 0), th + Vector3(s * 0.35, 0.1, -0.2), d + (0.0 if s < 0.0 else 0.06), fly, 0.75, true, TIER_CORE)
 			_impact(EMBER, th - Vector3(0, 0, 0.2), 0.9, d + fly, 2)
 			_glyph_burst(SUN, th, 3, d + fly)
 			_flames(target, 0.7, 3, d + fly, 0.9)
@@ -656,33 +680,37 @@ func _compose(id: String, skill: Dictionary, reach: float, r: float, d: float) -
 				var dir := Vector3(sin(a), 0, cos(a))
 				_ring_flight(SUN, Vector3(0, 1.1, 0) + dir * 0.5, Vector3(0, 1.0, 0) + dir * out, d + 0.02 * float(k % 2), 0.34, 0.46, true, TIER_CORE if k < 3 else TIER_MID)
 			layer("script", true, SUN, Vector3(0, 0.15, 0), Vector3(1.15, 1.2, 1.15), Vector3.ZERO, d, 1.0, {"initial": 0.5, "grow": 3.0, "spin": 2.2, "travel": Vector3(0, 1.3, 0), "decay": 0.7, "opacity": 0.75})
-			layer("shock", true, SUN, Vector3.UP * 0.05, Vector3.ONE * out * 1.05, Vector3.ZERO, d, 0.6, {"initial": 0.1, "grow": 3.5, "decay": 0.5, "tier": TIER_MID})
+			layer("wave", false, SUN, Vector3.UP * 0.05, Vector3.ONE * out * 1.05, Vector3.ZERO, d, 0.6, {"initial": 0.1, "grow": 3.5, "decay": 0.5, "tier": TIER_MID})
 			_glyphs(SUN, Vector3.ZERO, 4, 1.5, 2.3, d + 0.05, 1.0)
 		"push_kick":
 			# The teep: a cone of force from the foot, a burst and a puff of dust on the foe.
+			# The bare sole stamps flat on the foe, toes up: the one shape nobody misreads.
+			layer("sole", false, SKIN, HAND + near(0.6), Vector3.ONE * 0.8, Vector3(0, 0, 0.12), d - 0.03, 0.46, {"initial": 0.6, "grow": 14.0, "travel": target + Vector3(0, 1.05, 0) + near(0.95) - HAND - near(0.6), "snap": 0.07, "pop": 0.35, "billboard": true, "fade_in": 0.02, "decay": 0.72, "ramps": LIMB_RAMPS})
 			layer("cone", true, c, Vector3(0, 0.75, 0.45), Vector3(0.7, 0.7, maxf(reach - 0.5, 1.0)), Vector3.ZERO, d - 0.03, 0.32, {"initial": 0.1, "grow": 6.0, "decay": 0.45, "opacity": 0.7})
-			_impact(c, target + Vector3(0, 0.85, -0.3), 0.85, i, 2)
-			layer("dust", true, DUST, target + Vector3.UP * 0.02, Vector3(1.0, 0.6, 1.0), Vector3.ZERO, i, 0.7, {"initial": 0.4, "grow": 4.0, "decay": 0.55, "opacity": 0.6})
-			layer("shock", true, c, target + Vector3.UP * 0.05, Vector3.ONE * 1.3, Vector3.ZERO, i, 0.45, {"initial": 0.2, "grow": 5.0, "decay": 0.5, "tier": TIER_MID})
+			_impact(c, target + Vector3(0, 1.0, 0), 1.05, i, 2)
+			layer("puffs", false, DUST, target + Vector3.UP * 0.02, Vector3.ONE * 1.0, Vector3.ZERO, i, 0.7, {"face_camera": true, "initial": 0.4, "grow": 4.0, "decay": 0.55, "opacity": 0.95})
+			layer("wave", false, c, target + Vector3.UP * 0.05, Vector3.ONE * 1.3, Vector3.ZERO, i, 0.45, {"initial": 0.2, "grow": 5.0, "decay": 0.5, "tier": TIER_MID})
 		"body_throw":
 			# The throw: a burning arc over to the foe, a crash into a crater, a burst and dust.
-			layer("sweep", true, EMBER, Vector3(0, 0.2, reach * 0.5), Vector3.ONE * reach * 0.55, Vector3(0, 0, PI * 0.5), d - 0.04, 0.4, {"initial": 0.5, "grow": 5.0, "decay": 0.5, "opacity": 0.85})
-			layer("burst", false, EMBER, target + Vector3.UP * 0.55, Vector3.ONE * 1.3, Vector3.ZERO, i + 0.05, 0.4, {"initial": 0.3, "grow": 9.0, "roll": 1.0, "billboard": true, "decay": 0.5})
+			layer("cut", false, EMBER, Vector3(0, 0.2, reach * 0.5), Vector3.ONE * reach * 0.55, Vector3(0, 0, PI * 0.5), d - 0.04, 0.4, {"initial": 0.5, "grow": 5.0, "decay": 0.5, "opacity": 0.97})
+			layer("burst", false, EMBER, target + Vector3.UP * 0.75 + near(0.7), Vector3.ONE * 1.3, Vector3.ZERO, i + 0.05, 0.4, {"initial": 0.3, "grow": 9.0, "roll": 1.0, "billboard": true, "decay": 0.5})
+			layer("slabs", false, EARTH, target - Vector3.UP * 0.5, Vector3.ONE * 1.55, Vector3(0, 0.4, 0), i + 0.03, 0.95, {"initial": 0.5, "grow": 12.0, "overshoot": true, "travel": Vector3.UP * 0.5, "snap": 0.07, "decay": 0.72})
 			layer("crater", true, EMBER, target + Vector3.UP * 0.05, Vector3.ONE * 1.4, Vector3(0, randf() * TAU, 0), i + 0.05, 1.0, {"initial": 0.3, "grow": 8.0, "decay": 0.6})
 			_ground(EMBER, target, 2.2, i + 0.05)
 			_stun_stars(target + Vector3.UP * 0.8, i + 0.1, float(fx.get("stun", 1.0)), 3)
-			layer("dust", true, DUST, target + Vector3.UP * 0.02, Vector3(1.5, 0.8, 1.5), Vector3.ZERO, i + 0.05, 0.8, {"initial": 0.4, "grow": 4.0, "decay": 0.55, "opacity": 0.6, "tier": TIER_MID})
+			layer("puffs", false, DUST, target + Vector3.UP * 0.02, Vector3.ONE * 1.5, Vector3.ZERO, i + 0.05, 0.8, {"face_camera": true, "initial": 0.4, "grow": 4.0, "decay": 0.55, "opacity": 0.95, "tier": TIER_MID})
 			_sparks(SUN, target + Vector3.UP * 0.4, 5, i + 0.05)
 		"earth_kick":
 			# The stamp: a ยันต์ seal is stamped into the earth round the fighter, it cracks
 			# open glowing, shockwaves and cones of force roll out, dust rises.
 			layer("yant", false, _lace(CLOTH), Vector3.UP * 0.04, Vector3.ONE * r * 0.62, Vector3.ZERO, d - 0.03, 1.2, {"initial": 0.55, "grow": 9.0, "overshoot": true, "spin": 0.5, "decay": 0.66, "opacity": 0.95})
+			layer("slabs", false, EARTH, Vector3.DOWN * 0.7, Vector3(r * 0.68, 1.5, r * 0.68), Vector3(0, 0.3, 0), d, 1.05, {"initial": 0.6, "grow": 12.0, "travel": Vector3.UP * 0.7, "snap": 0.09, "decay": 0.74})
 			layer("crack", true, EMBER, Vector3.UP * 0.045, Vector3.ONE * r * 0.8, Vector3(0, randf() * TAU, 0), d, 1.3, {"initial": 0.2, "grow": 7.0, "decay": 0.65})
 			layer("burst", false, EMBER, Vector3(0, 0.35, 0.2), Vector3.ONE * 1.3, Vector3.ZERO, d - 0.02, 0.32, {"initial": 0.3, "grow": 9.0, "roll": 1.0, "billboard": true, "decay": 0.5})
 			for k in 2:
-				layer("shock", true, SUN if k == 0 else EMBER, Vector3.UP * (0.05 + 0.01 * float(k)), Vector3.ONE * r * (0.6 + 0.4 * float(k)), Vector3.ZERO, d + 0.1 * float(k), 0.6, {"initial": 0.1, "grow": 4.0, "decay": 0.5, "tier": TIER_CORE if k == 0 else TIER_MID})
+				layer("wave", false, SUN if k == 0 else EMBER, Vector3.UP * (0.05 + 0.01 * float(k)), Vector3.ONE * r * (0.6 + 0.4 * float(k)), Vector3.ZERO, d + 0.1 * float(k), 0.6, {"initial": 0.1, "grow": 4.0, "decay": 0.5, "tier": TIER_CORE if k == 0 else TIER_MID})
 			_radial_cones(GOLD, Vector3.ZERO, 6, r * 0.6, d + 0.02)
-			layer("dust", true, DUST, Vector3.UP * 0.02, Vector3(r * 0.8, 0.9, r * 0.8), Vector3.ZERO, d + 0.03, 0.9, {"initial": 0.3, "grow": 3.0, "decay": 0.6, "opacity": 0.6, "tier": TIER_MID})
+			layer("puffs", false, DUST, Vector3.UP * 0.02, Vector3.ONE * r * 0.8, Vector3.ZERO, d + 0.03, 0.9, {"face_camera": true, "initial": 0.3, "grow": 3.0, "decay": 0.6, "opacity": 0.95, "tier": TIER_MID})
 			layer("scorch", true, SCORCH, Vector3.UP * 0.03, Vector3.ONE * 1.8, Vector3(0, randf() * TAU, 0), d, 1.4, {"initial": 0.4, "grow": 8.0, "decay": 0.65, "opacity": 0.6, "tier": TIER_MID})
 			for k in count(3):
 				var a := float(k) * 2.1 + 0.5
@@ -690,16 +718,16 @@ func _compose(id: String, skill: Dictionary, reach: float, r: float, d: float) -
 			_sparks(SUN, Vector3(0, 0.3, 0), 6, d, 1.6)
 		"sweep_kick":
 			# The sweep: two crescents whip round at ankle height, a shock ring and dust.
-			layer("sweep", true, c, Vector3(0, 0.35, 0), Vector3.ONE * r * 0.8, Vector3.ZERO, d - 0.04, 0.38, {"initial": 0.4, "grow": 6.0, "spin": 13.0, "decay": 0.5, "opacity": 0.9})
-			layer("shock", true, c, Vector3.UP * 0.05, Vector3.ONE * r, Vector3.ZERO, d + 0.04, 0.45, {"initial": 0.2, "grow": 5.0, "decay": 0.5})
-			layer("sweep", true, EMBER, Vector3(0, 0.6, 0), Vector3.ONE * r * 0.55, Vector3(0, PI, 0), d, 0.34, {"initial": 0.4, "grow": 6.0, "spin": 13.0, "decay": 0.5, "opacity": 0.7, "tier": TIER_MID})
-			layer("dust", true, DUST, Vector3.UP * 0.02, Vector3(r * 0.75, 0.6, r * 0.75), Vector3.ZERO, d + 0.04, 0.7, {"initial": 0.4, "grow": 4.0, "decay": 0.55, "opacity": 0.55, "tier": TIER_MID})
+			layer("cut", false, c, Vector3(0, 0.35, 0), Vector3.ONE * r * 0.8, Vector3.ZERO, d - 0.04, 0.38, {"initial": 0.4, "grow": 6.0, "spin": 13.0, "decay": 0.5, "opacity": 0.97})
+			layer("wave", false, c, Vector3.UP * 0.05, Vector3.ONE * r, Vector3.ZERO, d + 0.04, 0.45, {"initial": 0.2, "grow": 5.0, "decay": 0.5})
+			layer("cut", false, EMBER, Vector3(0, 0.6, 0), Vector3.ONE * r * 0.55, Vector3(0, PI, 0), d, 0.34, {"initial": 0.4, "grow": 6.0, "spin": 13.0, "decay": 0.5, "opacity": 0.97, "tier": TIER_MID})
+			layer("puffs", false, DUST, Vector3.UP * 0.02, Vector3.ONE * r * 0.75, Vector3.ZERO, d + 0.04, 0.7, {"face_camera": true, "initial": 0.4, "grow": 4.0, "decay": 0.55, "opacity": 0.95, "tier": TIER_MID})
 		"flame_ring_spin":
 			# The burning spin: a wall of fire turns round the fighter, rings whirl in it,
 			# a fire crescent whips round, กนก flames lick up, the ground scorches.
 			layer("fire_wall", true, FLAME, Vector3.UP * 0.02, Vector3(r * 0.72, 1.2, r * 0.72), Vector3.ZERO, d - 0.03, 0.9, {"initial": 0.3, "grow": 5.0, "overshoot": true, "spin": 3.0, "decay": 0.6, "opacity": 0.85})
-			layer("sweep", true, EMBER, Vector3(0, 0.55, 0), Vector3.ONE * r * 0.7, Vector3.ZERO, d - 0.03, 0.38, {"initial": 0.4, "grow": 6.0, "spin": 11.0, "decay": 0.5})
-			_orbit_rings(CLOTH, Vector3.ZERO, 3, r * 0.45, 0.95, d, 0.9, 0.38, 5.0)
+			layer("cut", false, EMBER, Vector3(0, 0.55, 0), Vector3.ONE * r * 0.7, Vector3.ZERO, d - 0.03, 0.38, {"initial": 0.4, "grow": 6.0, "spin": 11.0, "decay": 0.5})
+			_orbit_rings(CLOTH, Vector3.ZERO, 3, r * 0.5, 0.95, d, 0.9, 0.7, 5.0)
 			_flames(Vector3.ZERO, r * 0.7, 5, d + 0.05, 1.0, 0.8)
 			layer("scorch", true, SCORCH, Vector3.UP * 0.03, Vector3.ONE * r * 0.55, Vector3(0, randf() * TAU, 0), d, 1.4, {"initial": 0.4, "grow": 8.0, "decay": 0.65, "opacity": 0.55, "tier": TIER_MID})
 			layer("halo", true, EMBER, Vector3.UP * 0.03, Vector3.ONE * r * 0.75, Vector3.ZERO, d, 0.7, {"initial": 0.4, "grow": 4.0, "decay": 0.6, "opacity": 0.5, "tier": TIER_DEBRIS})
@@ -709,8 +737,8 @@ func _compose(id: String, skill: Dictionary, reach: float, r: float, d: float) -
 			layer("dragon", false, FLAME, Vector3(0, 0.1, 0), Vector3(2.5, 2.1, 2.5), Vector3.ZERO, d - 0.03, 1.25, {"initial": 0.3, "grow": 3.5, "overshoot": true, "spin": 4.2, "fade_in": 0.08, "decay": 0.75})
 			layer("fire_wall", true, FLAME, Vector3.UP * 0.02, Vector3(r * 0.55, 1.0, r * 0.55), Vector3.ZERO, d, 1.0, {"initial": 0.3, "grow": 5.0, "overshoot": true, "spin": -2.4, "decay": 0.6, "opacity": 0.8})
 			layer("yant", false, _lace(CLOTH), Vector3.UP * 0.035, Vector3.ONE * 2.6, Vector3.ZERO, d - 0.03, 1.2, {"initial": 0.3, "grow": 5.0, "spin": 1.0, "decay": 0.75, "opacity": 0.92})
-			layer("sweep", true, EMBER, Vector3(0, 0.5, 0), Vector3.ONE * r * 0.7, Vector3.ZERO, d, 0.4, {"initial": 0.4, "grow": 6.0, "spin": 11.0, "decay": 0.5, "opacity": 0.8, "tier": TIER_MID})
-			layer("shock", true, EMBER, Vector3.UP * 0.05, Vector3.ONE * r, Vector3.ZERO, d + 0.05, 0.55, {"initial": 0.2, "grow": 4.0, "decay": 0.5, "tier": TIER_MID})
+			layer("cut", false, EMBER, Vector3(0, 0.5, 0), Vector3.ONE * r * 0.7, Vector3.ZERO, d, 0.4, {"initial": 0.4, "grow": 6.0, "spin": 11.0, "decay": 0.5, "opacity": 0.97, "tier": TIER_MID})
+			layer("wave", false, EMBER, Vector3.UP * 0.05, Vector3.ONE * r, Vector3.ZERO, d + 0.05, 0.55, {"initial": 0.2, "grow": 4.0, "decay": 0.5, "tier": TIER_MID})
 			_flames(Vector3.ZERO, r * 0.75, 6, d + 0.05, 1.15, 0.9)
 			layer("scorch", true, SCORCH, Vector3.UP * 0.03, Vector3.ONE * r * 0.6, Vector3(0, randf() * TAU, 0), d, 1.5, {"initial": 0.4, "grow": 8.0, "decay": 0.65, "opacity": 0.55, "tier": TIER_MID})
 			_sparks(SUN, Vector3(0, 1.2, 0), 6, d + 0.1, 1.5)
@@ -726,7 +754,7 @@ func _compose(id: String, skill: Dictionary, reach: float, r: float, d: float) -
 			# The rings close into a shield: a dome of facets, a seal, two rings orbiting.
 			layer("dome", true, GOLD, Vector3.ZERO, Vector3(1.7, 1.9, 1.7), Vector3.ZERO, d, 1.2, {"initial": 0.3, "grow": 4.0, "overshoot": true, "spin": 0.5, "decay": 0.75, "opacity": 0.7})
 			layer("yant", false, _lace(CLOTH), Vector3.UP * 0.035, Vector3.ONE * 1.6, Vector3.ZERO, d, 1.2, {"initial": 0.3, "grow": 4.0, "spin": -0.6, "decay": 0.75, "opacity": 0.9})
-			_orbit_rings(CLOTH, Vector3.ZERO, 2, 2.0, 0.9, d, 1.1, 0.34, 4.0)
+			_orbit_rings(CLOTH, Vector3.ZERO, 2, 2.0, 0.9, d, 1.1, 0.58, 4.0)
 			layer("halo", true, GOLD, Vector3.UP * 0.03, Vector3.ONE * 1.4, Vector3.ZERO, d, 0.8, {"initial": 0.4, "grow": 4.0, "decay": 0.6, "opacity": 0.5, "tier": TIER_MID})
 		"iron_prajiad":
 			# Iron: an iron dome with gold facets, a metal sheen sweeping up it twice, iron
@@ -735,14 +763,14 @@ func _compose(id: String, skill: Dictionary, reach: float, r: float, d: float) -
 			layer("dome", true, GOLD, Vector3.ZERO, Vector3(1.83, 2.03, 1.83), Vector3.ZERO, d, 1.3, {"initial": 0.3, "grow": 4.0, "overshoot": true, "spin": 0.3, "decay": 0.75, "opacity": 0.55})
 			for k in 2:
 				layer("band", true, [Color("9fb0c4"), Color("ffe9b0"), IRON[2]], Vector3.UP * 0.05, Vector3(1.78 - 0.35 * float(k), 0.3, 1.78 - 0.35 * float(k)), Vector3.ZERO, d + 0.15 + 0.3 * float(k), 0.5, {"initial": 1.0, "travel": Vector3(0, 1.25, 0), "accelerate": false, "decay": 0.6, "opacity": 0.5, "tier": TIER_CORE if k == 0 else TIER_MID})
-			_orbit_rings(IRON, Vector3.ZERO, 4, 2.15, 0.9, d, 1.2, 0.36, 3.2)
+			_orbit_rings(IRON, Vector3.ZERO, 4, 2.2, 0.9, d, 1.2, 0.58, 3.2)
 			layer("yant", false, _lace(CLOTH), Vector3.UP * 0.035, Vector3.ONE * 1.8, Vector3.ZERO, d, 1.2, {"initial": 0.3, "grow": 4.0, "spin": -0.6, "decay": 0.75, "opacity": 0.9, "tier": TIER_MID})
 			for k in count(3):
 				var a := float(k) * 2.3 + 0.6
 				layer("star4", true, IRON, Vector3(sin(a) * 1.45, 0.8 + 0.3 * float(k), cos(a) * 1.45), Vector3.ONE * 0.42, Vector3.ZERO, d + 0.25 + 0.12 * float(k), 0.35, {"initial": 0.2, "grow": 8.0, "roll": 4.0, "billboard": true, "decay": 0.5, "opacity": 0.7, "tier": TIER_MID})
 			# The heal: jade mantra glyphs rising round the fighter.
 			_glyphs(JADE, Vector3.ZERO, 3, 0.75, 0.5, d + 0.1, 1.1, 0.34)
-			layer("shock", true, IRON, Vector3.UP * 0.05, Vector3.ONE * 2.2, Vector3.ZERO, d, 0.5, {"initial": 0.2, "grow": 5.0, "decay": 0.5, "tier": TIER_DEBRIS})
+			layer("wave", false, IRON, Vector3.UP * 0.05, Vector3.ONE * 2.2, Vector3.ZERO, d, 0.5, {"initial": 0.2, "grow": 5.0, "decay": 0.5, "tier": TIER_DEBRIS})
 		"thousand_ring_fist":
 			# The rings close into one: a giant painted fist bound by three ประเจียด rings
 			# snaps from the gathered circle onto the foe; on the blow the rings fly off.
@@ -758,7 +786,7 @@ func _compose(id: String, skill: Dictionary, reach: float, r: float, d: float) -
 			for k in count(4):
 				var a := TAU * float(k) / 4.0 + 0.4
 				_ring_flight(EMBER, land + Vector3(cos(a) * 0.3, sin(a) * 0.3, -0.3), land + Vector3(cos(a) * 1.7, sin(a) * 1.3 + 0.2, -0.8), d + snap, 0.32, 0.34, false, TIER_MID)
-			layer("shock", true, SUN, target + Vector3.UP * 0.05, Vector3.ONE * 2.4, Vector3.ZERO, d + snap, 0.55, {"initial": 0.15, "grow": 4.5, "decay": 0.5, "tier": TIER_MID})
+			layer("wave", false, SUN, target + Vector3.UP * 0.05, Vector3.ONE * 2.4, Vector3.ZERO, d + snap, 0.55, {"initial": 0.15, "grow": 4.5, "decay": 0.5, "tier": TIER_MID})
 			layer("crack", true, EMBER, target + Vector3.UP * 0.045, Vector3.ONE * 1.6, Vector3(0, randf() * TAU, 0), d + snap, 1.2, {"initial": 0.3, "grow": 9.0, "decay": 0.6, "tier": TIER_MID})
 			layer("star4", true, SUN, land + Vector3(0, 0, 0.3), Vector3.ONE * 0.9, Vector3.ZERO, d + snap, 0.18, {"initial": 0.4, "grow": 10.0, "roll": 3.0, "billboard": true, "decay": 0.3, "opacity": 0.7, "tier": TIER_MID})
 			_sparks(SUN, land, 6, d + snap, 1.3)
@@ -770,13 +798,13 @@ func _compose(id: String, skill: Dictionary, reach: float, r: float, d: float) -
 			layer("yant", false, _lace(CLOTH), Vector3.UP * 0.045, Vector3.ONE * r * 0.75, Vector3.ZERO, d, 1.4, {"initial": 0.7, "grow": 9.0, "overshoot": true, "spin": 0.4, "decay": 0.68, "opacity": 0.95})
 			layer("burst", false, SUN, Vector3(0, 1.1, 0.3), Vector3.ONE * 2.4, Vector3.ZERO, d + 0.05, 0.5, {"initial": 0.3, "grow": 8.0, "roll": 0.8, "billboard": true, "decay": 0.5})
 			for k in 2:
-				layer("shock", true, SUN if k == 0 else EMBER, Vector3.UP * (0.05 + 0.01 * float(k)), Vector3.ONE * r * (0.75 + 0.45 * float(k)), Vector3.ZERO, d + 0.05 + 0.1 * float(k), 0.6, {"initial": 0.1, "grow": 4.0, "decay": 0.5})
+				layer("wave", false, SUN if k == 0 else EMBER, Vector3.UP * (0.05 + 0.01 * float(k)), Vector3.ONE * r * (0.75 + 0.45 * float(k)), Vector3.ZERO, d + 0.05 + 0.1 * float(k), 0.6, {"initial": 0.1, "grow": 4.0, "decay": 0.5})
 			layer("crack", true, EMBER, Vector3.UP * 0.05, Vector3.ONE * r * 0.75, Vector3(0, randf() * TAU, 0), d + 0.05, 1.3, {"initial": 0.2, "grow": 8.0, "decay": 0.65})
 			_radial_cones(GOLD, Vector3.ZERO, 8, r * 0.65, d + 0.07)
 			layer("crater", true, FLAME, Vector3.UP * 0.05, Vector3.ONE * r * 0.4, Vector3(0, randf() * TAU, 0), d + 0.05, 1.3, {"initial": 0.3, "grow": 8.0, "decay": 0.65, "tier": TIER_MID})
 			_orbit_rings(CLOTH, Vector3.ZERO, 3, r * 0.45, 0.6, d + 0.05, 0.75, 0.45, 6.0)
 			_flames(Vector3.ZERO, r * 0.6, 5, d + 0.08, 1.2, 0.9)
-			layer("dust", true, DUST, Vector3.UP * 0.02, Vector3(r * 0.9, 1.0, r * 0.9), Vector3.ZERO, d + 0.06, 1.0, {"initial": 0.3, "grow": 3.0, "decay": 0.6, "opacity": 0.55, "tier": TIER_MID})
+			layer("puffs", false, DUST, Vector3.UP * 0.02, Vector3.ONE * r * 0.9, Vector3.ZERO, d + 0.06, 1.0, {"face_camera": true, "initial": 0.3, "grow": 3.0, "decay": 0.6, "opacity": 0.95, "tier": TIER_MID})
 			_sparks(SUN, Vector3(0, 0.6, 0), 8, d + 0.05, 1.8)
 
 
@@ -798,7 +826,7 @@ func _ritual(c: Array, d: float, tier: int) -> void:
 		for k in count(3):
 			var a := float(k) * 2.09 + 0.4
 			layer("ray", true, GOLD, Vector3(sin(a), 0, cos(a)) * 1.5, Vector3(0.9, 5.0, 0.9), Vector3.ZERO, d + 0.1 * float(k), 1.0, {"initial": 0.3, "grow": 3.0, "fade_in": 0.2, "decay": 0.7, "opacity": 0.3, "tier": TIER_DEBRIS})
-		layer("shock", true, SUN, Vector3.UP * 0.05, Vector3.ONE * 3.2, Vector3.ZERO, d, 0.6, {"initial": 0.2, "grow": 4.0, "decay": 0.5, "tier": TIER_DEBRIS})
+		layer("wave", false, SUN, Vector3.UP * 0.05, Vector3.ONE * 3.2, Vector3.ZERO, d, 0.6, {"initial": 0.2, "grow": 4.0, "decay": 0.5, "tier": TIER_DEBRIS})
 	layer("halo", true, c, Vector3.UP * 0.03, Vector3.ONE * 1.2 * big, Vector3.ZERO, d, 0.9, {"initial": 0.4, "grow": 4.0, "decay": 0.6, "opacity": 0.5, "tier": TIER_MID})
 	for k in count(2 + tier):
 		var a := float(k) * 2.39996
@@ -859,6 +887,13 @@ static func mesh(kind: String) -> ArrayMesh:
 		"headband": _headband(st)
 		"band": _band_mesh(st)
 		"shock": _shock(st)
+		"cut": _cut(st)
+		"wave": _wave(st)
+		"sole": _sole(st)
+		"elbow": _elbow(st)
+		"knee": _knee(st)
+		"slabs": _slabs(st)
+		"puffs": _puffs(st)
 		_: _halo(st)
 	var arrays := st.commit_to_arrays()
 	var tone := float(TONE.get(kind, 1.0))
@@ -1328,6 +1363,187 @@ static func _shock(st: SurfaceTool) -> void:
 		var a := TAU * (float(k) + 0.3 * sin(float(k) * 2.1)) / 24.0
 		var dir := Vector3(sin(a), 0.002, cos(a))
 		_strip(st, dir * 1.04, dir * (1.1 + 0.05 * float(k % 3)), 0.03, Vector3.UP, _c(0.9), _c(0.3, 0.0), 0.005)
+
+
+## A painted crescent sweep (XZ, radius 1, 300°): ink edges, a body that thickens to a hot
+## heavy head, two speed lines riding outside it. The cel sister of [method _sweep].
+static func _cut(st: SurfaceTool) -> void:
+	var seg := 48
+	var span := deg_to_rad(300.0)
+	var bands: Array = [[-0.05, 1.05, 0.0, 0.0], [0.0, 0.62, 0.5, 0.002], [0.62, 1.0, 0.98, 0.002]]
+	for band: Array in bands:
+		for k in seg:
+			var row: Array = []
+			for j in 2:
+				var t := float(k + j) / float(seg)
+				var a := span * t
+				var w := lerpf(0.0, 0.34, pow(t, 1.5)) * (1.0 - smoothstep(0.93, 1.0, t))
+				var pad := 0.045 * smoothstep(0.0, 0.25, t)
+				var inner: float = 1.0 - w
+				var lo := lerpf(inner, 1.0, clampf(float(band[0]), 0.0, 1.0)) - (pad if float(band[0]) < 0.0 else 0.0)
+				var hi := lerpf(inner, 1.0, clampf(float(band[1]), 0.0, 1.0)) + (pad if float(band[1]) > 1.0 else 0.0)
+				var d := Vector3(sin(a), 0, cos(a))
+				row.append([d * lo + Vector3.UP * float(band[3]), d * hi + Vector3.UP * float(band[3])])
+			var c := _c(float(band[2]))
+			_quad(st, row[0][0], row[1][0], row[1][1], row[0][1], c, c, c, c)
+	for k in 2:
+		var pts: Array = []
+		for j in 9:
+			var a := lerpf(span * (0.5 + 0.14 * float(k)), span * 0.95, float(j) / 8.0)
+			pts.append(Vector3(sin(a), 0, cos(a)) * (1.13 + 0.09 * float(k)))
+		_ground_line(st, pts, 0.012, 0.045, _c(0.0), _c(0.0))
+		_ground_line(st, pts.map(func(p: Vector3) -> Vector3: return p + Vector3.UP * 0.002), 0.004, 0.024, _c(0.85), _c(0.95))
+
+
+## A painted shock ring (XZ, radius 1 is its outer edge): ink, body, a hot crest, a thin wash
+## of colour inside so the struck ground reads.
+static func _wave(st: SurfaceTool) -> void:
+	BardSkillArt._ground_ring(st, 0.35, 0.86, 0.0, _c(0.5, 0.0), _c(0.5, 0.3), 56)
+	BardSkillArt._ground_ring(st, 0.85, 1.0, 0.001, _c(0.0), _c(0.0), 56)
+	BardSkillArt._ground_ring(st, 0.872, 0.925, 0.002, _c(0.5), _c(0.5), 56)
+	BardSkillArt._ground_ring(st, 0.925, 0.98, 0.002, _c(0.98), _c(0.9), 56)
+
+
+## The cloth of a limb: the second ramp (COLOR.b).
+static func _red(heat: float) -> Color:
+	return Color(heat, 1.0, 0.5)
+
+
+## One length of a limb (XY) from [param a] to [param b], [param wa] / [param wb] thick: an ink
+## silhouette ([param ink]) or its lit body.
+static func _bone(st: SurfaceTool, a: Vector2, b: Vector2, wa: float, wb: float, cloth: bool, ink: bool, z: float) -> void:
+	var grow := 0.06 if ink else 0.0
+	var tone := func(h: float) -> Color: return _red(h) if cloth else _c(h)
+	var dark: Color = tone.call(0.0)
+	var body: Color = dark if ink else tone.call(0.52)
+	_strip(st, Vector3(a.x, a.y, z), Vector3(b.x, b.y, z), (wa + grow) * 2.0, Vector3.BACK, body, body, (wb + grow) * 2.0)
+	_fill(st, _rounded(a, Vector2.ONE * wa, 2.0, 24, grow), a, body, body, Color(-1, 0, 0), z)
+	_fill(st, _rounded(b, Vector2.ONE * wb, 2.0, 24, grow), b, body, body, Color(-1, 0, 0), z)
+	if not ink:
+		var up := (b - a).normalized().orthogonal()
+		if up.y < 0.0:
+			up = -up
+		_stroke(st, [a.lerp(b, 0.08) + up * wa * 0.5, b.lerp(a, 0.12) + up * wb * 0.5], wa * 0.42, wb * 0.34, tone.call(0.85), tone.call(0.85), z + 0.003)
+
+
+## Turns of cream cloth bound across a limb at [param at], along [param across].
+static func _wrap(st: SurfaceTool, at: Vector2, along: Vector2, half: float, turns: int, z: float) -> void:
+	var across := along.orthogonal().normalized() * half
+	for k in turns:
+		var p := at + along.normalized() * 0.1 * float(k)
+		_strip(st, Vector3(p.x - across.x, p.y - across.y, z), Vector3(p.x + across.x, p.y + across.y, z), 0.09, Vector3.BACK, _c(0.0), _c(0.0))
+		_strip(st, Vector3(p.x - across.x * 0.97, p.y - across.y * 0.97, z + 0.002), Vector3(p.x + across.x * 0.97, p.y + across.y * 0.97, z + 0.002), 0.065, Vector3.BACK, _c(0.9), _c(1.0))
+
+
+## A bent arm (XY, about 1.9 across), its elbow leading along +X, the red ประเจียด on the
+## upper arm, the wrists bound, the fist cocked back.
+static func _elbow(st: SurfaceTool) -> void:
+	var tip := Vector2(0.72, 0.0)
+	var shoulder := Vector2(-0.72, 0.42)
+	var wrist := Vector2(-0.42, -0.42)
+	for ink: bool in [true, false]:
+		var z := 0.0 if ink else 0.01
+		_bone(st, shoulder, tip, 0.27, 0.2, false, ink, z)
+		_bone(st, wrist, tip, 0.17, 0.2, false, ink, z + (0.02 if not ink else 0.015))
+		_fill(st, _rounded(Vector2(-0.7, -0.5), Vector2(0.31, 0.3), 3.0, 24, 0.06 if ink else 0.0, 0.25), Vector2(-0.7, -0.5), _red(0.0 if ink else 0.62), _red(0.0 if ink else 0.6), _red(0.0 if ink else 0.4), z + 0.03)
+		_bone(st, shoulder, shoulder.lerp(tip, 0.22), 0.31, 0.29, true, ink, z + 0.035)
+	for k in 3: # the gaps of the clenched fingers
+		var p := Vector2(-0.98, -0.66 + 0.15 * float(k))
+		_stroke(st, [p, p + Vector2(0.27, 0.06)], 0.045, 0.025, _red(0.0), _red(0.0), 0.05)
+	_wrap(st, Vector2(-0.33, -0.38), tip - wrist, 0.17, 3, 0.055)
+	# The gold arm band.
+	var arm := (tip - shoulder).normalized()
+	var mid := shoulder.lerp(tip, 0.42)
+	var side := arm.orthogonal() * 0.25
+	_strip(st, Vector3(mid.x - side.x, mid.y - side.y, 0.05), Vector3(mid.x + side.x, mid.y + side.y, 0.05), 0.2, Vector3.BACK, _red(0.0), _red(0.0))
+	_strip(st, Vector3(mid.x - side.x, mid.y - side.y, 0.052), Vector3(mid.x + side.x, mid.y + side.y, 0.052), 0.14, Vector3.BACK, _red(0.9), _red(1.0))
+	# The hard point.
+	_fill(st, _rounded(tip + Vector2(0.03, 0.02), Vector2(0.1, 0.12), 2.0, 16), tip + Vector2(0.03, 0.02), _c(1.0), _c(0.8), Color(-1, 0, 0), 0.06)
+
+
+## A bent leg (XY, about 2.1 across), its knee leading along +X: red shorts with a gold hem
+## on the thigh, the shin folded under, the foot pointed back.
+static func _knee(st: SurfaceTool) -> void:
+	var tip := Vector2(0.74, 0.12)
+	var hip := Vector2(-0.72, 0.36)
+	var ankle := Vector2(-0.36, -0.68)
+	for ink: bool in [true, false]:
+		var z := 0.0 if ink else 0.01
+		_bone(st, ankle, tip, 0.15, 0.23, false, ink, z)
+		_bone(st, ankle, ankle + Vector2(-0.42, -0.1), 0.15, 0.1, false, ink, z)
+		_bone(st, hip, tip, 0.36, 0.25, false, ink, z + (0.02 if not ink else 0.015))
+		_bone(st, hip, hip.lerp(tip, 0.55), 0.4, 0.34, true, ink, z + 0.035)
+	var hem := hip.lerp(tip, 0.7)
+	var side := (tip - hip).normalized().orthogonal() * 0.33
+	_strip(st, Vector3(hem.x - side.x, hem.y - side.y, 0.06), Vector3(hem.x + side.x, hem.y + side.y, 0.06), 0.13, Vector3.BACK, _red(0.0), _red(0.0))
+	_strip(st, Vector3(hem.x - side.x, hem.y - side.y, 0.062), Vector3(hem.x + side.x, hem.y + side.y, 0.062), 0.09, Vector3.BACK, _red(0.95), _red(1.0))
+	_wrap(st, ankle + Vector2(0.08, 0.06), tip - ankle, 0.16, 3, 0.055)
+	_fill(st, _rounded(tip + Vector2(0.04, 0.04), Vector2(0.13, 0.13), 2.0, 16), tip + Vector2(0.04, 0.04), _c(1.0), _c(0.8), Color(-1, 0, 0), 0.06)
+
+
+## A bare right sole (XY, toes up, about 2 tall): heel, arch and ball in one silhouette, five
+## round toes, an ankle cloth across the arch.
+static func _sole(st: SurfaceTool) -> void:
+	var parts: Array = [[Vector2(-0.04, -0.62), Vector2(0.29, 0.3)], [Vector2(0.04, -0.2), Vector2(0.25, 0.5)], [Vector2(0.02, 0.28), Vector2(0.44, 0.34)]]
+	var toes: Array = [[Vector2(-0.31, 0.78), 0.17], [Vector2(-0.05, 0.84), 0.125], [Vector2(0.17, 0.78), 0.115], [Vector2(0.35, 0.67), 0.105], [Vector2(0.49, 0.52), 0.095]]
+	for ink: bool in [true, false]:
+		for p: Array in parts:
+			_fill(st, _rounded(p[0], p[1], 2.3, 32, 0.07 if ink else 0.0), p[0], _c(0.0 if ink else 0.55), _c(0.0 if ink else 0.52), Color(-1, 0, 0), 0.0 if ink else 0.01)
+		for toe: Array in toes:
+			_fill(st, _rounded(toe[0], Vector2.ONE * float(toe[1]), 2.0, 18, 0.07 if ink else 0.0), toe[0], _c(0.0 if ink else 0.95), _c(0.0 if ink else 0.6), Color(-1, 0, 0), 0.0 if ink else 0.012)
+	# The pads that bear the blow.
+	_fill(st, _rounded(Vector2(-0.02, 0.32), Vector2(0.34, 0.2), 2.2, 28), Vector2(-0.02, 0.32), _c(0.95), _c(0.74), Color(-1, 0, 0), 0.02)
+	_fill(st, _rounded(Vector2(-0.04, -0.64), Vector2(0.18, 0.18), 2.0, 24), Vector2(-0.04, -0.64), _c(0.9), _c(0.72), Color(-1, 0, 0), 0.02)
+	for k in 2:
+		var y := -0.32 + 0.17 * float(k)
+		_strip(st, Vector3(-0.27, y - 0.04, 0.03), Vector3(0.33, y + 0.05, 0.03), 0.17, Vector3.BACK, _red(0.0), _red(0.0))
+		_strip(st, Vector3(-0.26, y - 0.04, 0.032), Vector3(0.32, y + 0.05, 0.032), 0.11, Vector3.BACK, _red(0.5), _red(0.62))
+
+
+## Slabs of earth thrown up in a broken ring (radius 1, about 0.6 high), leaning out, each a
+## lit top, a mid face and a dark side.
+static func _slabs(st: SurfaceTool) -> void:
+	for k in 9:
+		var a := TAU * (float(k) + 0.24 * sin(float(k) * 2.7)) / 9.0
+		var out := Vector3(sin(a), 0, cos(a))
+		var side := Vector3(cos(a), 0, -sin(a))
+		var h := 0.36 + 0.26 * absf(sin(float(k) * 1.7 + 0.5))
+		var w := 0.2 + 0.09 * absf(cos(float(k) * 2.3))
+		var foot := out * 0.72
+		var lip := out * 1.0 + Vector3.UP * h
+		var thick := out * 0.17
+		var bl := foot - side * w
+		var br := foot + side * w
+		var tl := lip - side * w * 0.8
+		var tr := lip + side * w * 0.55 + Vector3.UP * 0.08
+		_quad(st, bl, br, tr, tl, _c(0.35), _c(0.35), _c(0.6), _c(0.55)) # the face toward the heart
+		_quad(st, bl + thick, br + thick, tr + thick, tl + thick, _c(0.12), _c(0.12), _c(0.3), _c(0.26))
+		_quad(st, tl, tr, tr + thick, tl + thick, _c(1.0), _c(1.0), _c(0.85), _c(0.85))
+		_quad(st, br, br + thick, tr + thick, tr, _c(0.05), _c(0.05), _c(0.18), _c(0.18))
+		_quad(st, bl, bl + thick, tl + thick, tl, _c(0.05), _c(0.05), _c(0.18), _c(0.18))
+
+
+## A ring of cartoon dust puffs (radius 1): paper cut-out clouds leaning back, inked round, lit
+## from above. Every card faces +Z, so the ring is always laid with face_camera.
+static func _puffs(st: SurfaceTool) -> void:
+	var cards: Array = []
+	for k in 10:
+		var a := TAU * (float(k) + 0.3 * sin(float(k) * 1.9)) / 10.0
+		cards.append([Vector3(sin(a), 0, cos(a)) * (0.86 + 0.08 * cos(float(k) * 2.9)), 0.1 + 0.045 * absf(sin(float(k) * 2.1 + 0.3)), 1.0 if k % 2 == 0 else -1.0])
+	cards.sort_custom(func(x: Array, y: Array) -> bool: return (x[0] as Vector3).z < (y[0] as Vector3).z)
+	for card: Array in cards:
+		var s: float = card[1]
+		var lobes: Array = [[Vector2(0, 0.75), 0.8], [Vector2(0.95 * float(card[2]), 0.5), 0.56], [Vector2(-0.85 * float(card[2]), 0.42), 0.46]]
+		for pass_i in 3:
+			for lobe: Array in lobes:
+				var radius: float = [float(lobe[1]) + 0.17, float(lobe[1]), float(lobe[1]) * 0.6][pass_i]
+				var centre: Vector2 = lobe[0] + (Vector2(-0.1, 0.16) if pass_i == 2 else Vector2.ZERO)
+				var col := _c([0.12, 0.66, 0.96][pass_i])
+				var at := func(q: Vector2) -> Vector3: return (card[0] as Vector3) + Vector3(q.x, q.y * 0.85, -q.y * 0.5 + 0.004 * float(pass_i)) * s
+				for e in 14:
+					var u0 := TAU * float(e) / 14.0
+					var u1 := TAU * float(e + 1) / 14.0
+					_tri(st, at.call(centre), at.call(centre + Vector2(cos(u0), sin(u0)) * radius), at.call(centre + Vector2(cos(u1), sin(u1)) * radius), col, col, col)
 
 
 ## A soft halo on the ground (XZ, radius 1).

@@ -1150,6 +1150,8 @@ func _shoot_at(victim: Node3D, mult: float, color: Color, vfx: StringName, fx :=
 	elif StringName(member["class"]) == &"parasol":
 		flight = ParasolSkillArt.basic_bolt(field, self, global_position, _yaw, to)
 		SkillSound.petal_flick(self, false)
+	elif StringName(member["class"]) == &"bard" and BardSkillArt.basic_note(field, from, to, flight):
+		pass # a plucked note flies in the plain bolt's place, on its clock
 	else:
 		VfxKit.projectile(field, color, from, to, flight, 0.35, VfxKit.variant_for(vfx))
 	var victim_ref: WeakRef = weakref(victim)

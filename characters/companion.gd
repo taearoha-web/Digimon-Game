@@ -797,6 +797,8 @@ func _shoot(mob: Mob, mult: float, color: Color, vfx: StringName, skill: Variant
 	elif StringName(member["class"]) == &"parasol":
 		flight = ParasolSkillArt.basic_bolt(field, self, global_position, _facing, to)
 		SkillSound.petal_flick(self, false)
+	elif StringName(member["class"]) == &"bard" and BardSkillArt.basic_note(field, from, to, flight):
+		pass # a plucked note flies in the plain bolt's place, on its clock
 	else:
 		VfxKit.projectile(field, color, from, to, flight, 0.35, VfxKit.variant_for(vfx))
 	var mob_ref: WeakRef = weakref(mob)
