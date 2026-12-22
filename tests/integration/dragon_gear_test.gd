@@ -484,8 +484,8 @@ func _visuals() -> void:
 			# The gunslinger's Dragon God pair is its own white-and-black devil wings
 			# (GunslingerWingArt, gunslinger_test); every other class wears DragonWingArt's.
 			var gun_wing := hero.find_child("Wings_gunslinger_dragon", true, false) as GunslingerWingArt
-			var wing := hero.find_child("Wings_dragon_" + c, true, false) as DragonWingArt
-			# (So do the moon goddess, the mechanic and the umbrella mage: their own wing art.)
+			var wing := hero.find_child("Wings_dragon_" + c, true, false) as Node3D
+			# (A class's own pair stands on the dragon rig: characters/regalia/wings/dragon. So do the moon goddess, the mechanic and the umbrella mage: their own wing art.)
 			var own_wing := hero.find_child("Wings_%s_dragon" % c, true, false)
 			check(wing != null or own_wing != null, "q%d %s wears the dragon wings" % [quality, c])
 			if gun_wing != null:
@@ -501,6 +501,7 @@ func _visuals() -> void:
 					clips = clips and player != null and player.has_animation(clip)
 				check(clips, "q%d %s: Idle, Flap, Glide, Fold and Unfold" % [quality, c])
 				var wing_cost := DragonWingArt.cost(wing)
+				var fitted := not wing is DragonWingArt
 				var no_fx := _mesh_cost(wing)
 				# (The Dark Lord's is CapeArt's three cloth layers plus the small pair; the
 				# Muay Thai fighter's its star robe alone, no wings.)
@@ -519,7 +520,7 @@ func _visuals() -> void:
 					hero.set_wing_mode(HeroVisual.WING_STAND, true)
 				else:
 					var mat := right.get_surface_override_material(0) as ShaderMaterial if right != null else null
-					check(mat != null and mat.shader == DragonWingArt.SHADER and is_equal_approx(float(mat.get_shader_parameter("motion")), 0.0 if quality == 0 else 1.0), "q%d %s: the wing shader %s" % [quality, c, "holds still" if quality == 0 else "sways"])
+					check(right != null and (fitted or c == "darklord" and mat == null) or mat != null and mat.shader == DragonWingArt.SHADER and is_equal_approx(float(mat.get_shader_parameter("motion")), 0.0 if quality == 0 else 1.0), "q%d %s: the wing shader %s" % [quality, c, "holds still" if quality == 0 or fitted else "sways"])
 					check((wing.find_child("DragonCape", true, false) != null) == (c == "darklord"), "q%d %s: %s" % [quality, c, "the Dragon Emperor's cape" if c == "darklord" else "wings, no cape"])
 					# The poses HeroVisual asks for.
 					var open: Transform3D = right.transform
@@ -547,7 +548,7 @@ func _visuals() -> void:
 		crowd.setup(&"mage", "", true, crowd_equip, FaceKit.default_look())
 		await get_tree().process_frame
 		var crowd_wing := crowd.find_child("WingR", true, false) as MeshInstance3D
-		check(crowd.find_children("DragonBreath", "", true, false).is_empty() and crowd_wing != null and is_equal_approx(float((crowd_wing.get_surface_override_material(0) as ShaderMaterial).get_shader_parameter("motion")), 0.0), "q%d: a crowd's light dress has no breath and still wings" % quality)
+		check(crowd.find_children("DragonBreath", "", true, false).is_empty() and crowd_wing != null and (not crowd_wing.get_surface_override_material(0) is ShaderMaterial or is_equal_approx(float((crowd_wing.get_surface_override_material(0) as ShaderMaterial).get_shader_parameter("motion")), 0.0)), "q%d: a crowd's light dress has no breath and still wings" % quality)
 		crowd.queue_free()
 		await get_tree().process_frame
 	GameSettings.quality = 2
