@@ -78,7 +78,7 @@ static func armor_piece(part: String, class_id: String, stars: int, side := 1.0)
 		var b := _builder()
 		var p := StarGearData.palette(stars, class_id)
 		var tier := StarGearData.index(stars)
-		match part:
+		match part if class_id != "parasol" else "":
 			"chest": _chest(b, p, tier, class_id)
 			"pauldron": _pauldron(b, p, tier, class_id, side)
 			"belt": _belt(b, p, tier, class_id)
@@ -86,6 +86,7 @@ static func armor_piece(part: String, class_id: String, stars: int, side := 1.0)
 			"boots": _boots(b, p, tier, class_id)
 			"ring": _ring(b, p, tier, class_id)
 			"amulet": _amulet(b, p, tier, class_id)
+			"": ParasolGearArt.add(b, part, p, tier, side)
 		_store(key, b)
 	_attach(root, key)
 	return root
@@ -129,7 +130,8 @@ static func build_icon_node(look: String) -> Node3D:
 		if not _cache.has(boot_key):
 			var b := _builder()
 			var p := StarGearData.palette(stars, cls)
-			_boots(b, p, StarGearData.index(stars), cls)
+			if cls == "parasol": ParasolGearArt.boots(b, p, StarGearData.index(stars))
+			else: _boots(b, p, StarGearData.index(stars), cls)
 			_part(b, MeshKit.box(), p.cloth, Vector3(0, -0.07, 0), Vector3(0.105, 0.16, 0.11))
 			_part(b, MeshKit.box(), p.dark, Vector3(0, -0.159, 0.047), Vector3(0.112, 0.031, 0.21))
 			_part(b, MeshKit.box(), p.metal, Vector3(0, -0.132, 0.078), Vector3(0.108, 0.038, 0.13))
@@ -821,6 +823,8 @@ static func _class_badge(b: Dictionary, center: Vector3, s: float, cls: String, 
 				_part(b, MeshKit.sphere_low(), p.gem, center + Vector3(side * s * 0.95, s * 0.55, 0), Vector3.ONE * s * 0.24, Vector3.ZERO, true)
 		"mechanic":
 			GearedHammer.emblem(b, center, s, p.metal, p.gem, s * 0.3)
+		"parasol":
+			ParasolGearArt.emblem(b, center, s, p)
 		"muaythai":
 			# Two mantra rings crossing over a fist.
 			for side in [-1.0, 1.0]:

@@ -132,7 +132,9 @@ static func icon_ids() -> Array[String]:
 ## its trims and glow in jade light (SetGearArt reads it for every "sky_" look).
 static func palette(cls: String) -> Dictionary:
 	var p: Dictionary = SetGearData.palette(cls)
-	return {"metal": (p.metal as Color).lerp(CLOUD, 0.35), "edge": (p.edge as Color).lerp(CLOUD, 0.5), "cloth": (p.cloth as Color).lerp(SKY, 0.3),
+	if cls == "parasol":  # vermilion toward the sky's blue turns muddy: a dawn pink instead
+		p = p.merged({"cloth": Color("ff6f92")}, true)
+	return {"metal": (p.metal as Color).lerp(CLOUD, 0.35), "edge": (p.edge as Color).lerp(CLOUD, 0.5), "cloth": (p.cloth as Color).lerp(SKY, 0.3 if cls != "parasol" else 0.06),
 		"gem": (p.gem as Color).lerp(SKY, 0.45), "dark": (p.dark as Color).lerp(Color("123a4c"), 0.4), "glow": (p.glow as Color).lerp(SKY, 0.55)}
 
 

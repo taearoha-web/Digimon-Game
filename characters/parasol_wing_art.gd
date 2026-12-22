@@ -28,7 +28,7 @@ const GOLD := Color("ffd878")
 const BAMBOO := Color("d9a45c")
 const SKY := Color("7ad8ff")
 const VIOLET := Color("b48aff")
-const HALO_AT := Vector3(0.0, 0.98, -0.62)
+const HALO_AT := Vector3(0.0, 1.2, -0.5)
 ## Panel grid: along the ribs and across.
 const ALONG := 7
 const ACROSS := 4
@@ -91,7 +91,8 @@ func _make(light: bool) -> void:
 		var halo := MeshInstance3D.new()
 		halo.name = "Halo"
 		halo.mesh = halo_mesh()
-		halo.material_override = GunslingerWingArt.glow_material(still)
+		halo.set_surface_override_material(0, silk_material(tier, still))
+		halo.set_surface_override_material(1, GunslingerWingArt.glow_material(still))
 		halo.position = HALO_AT
 		_dress(halo)
 	if not light and tier in ["dragon", "heaven"]:
@@ -148,7 +149,14 @@ uniform vec4 flower_col : source_color = vec4(1.0);
 uniform vec4 heart_col : source_color = vec4(1.0, 0.85, 0.47, 1.0);
 uniform float prism = 0.3;
 uniform float motion = 1.0;
-varying float v_out;
+
+// A canopy that turns about the mesh's own origin (UV2.y 2: the ★500's halo).
+void vertex() {
+	if (UV2.y > 1.5) {
+		float a = TIME * motion * 0.35;
+		VERTEX.xy = mat2(vec2(cos(a), sin(a)), vec2(-sin(a), cos(a))) * VERTEX.xy;
+	}
+}
 
 // One five-petalled flower of radius r: x the petals, y the heart.
 vec2 flower(vec2 p, float r, float turn) {
@@ -163,7 +171,7 @@ void fragment() {
 	vec3 n = normalize(NORMAL);
 	float facing = clamp(abs(dot(n, normalize(VIEW))), 0.0, 1.0);
 	vec3 col = COLOR.rgb * mix(0.78, 1.0, smoothstep(0.05, 0.6, facing));
-	if (UV2.y > 0.5) {
+	if (UV2.y > 0.5 && UV.y > 0.0) {
 		float t = TIME * motion;
 		float y = UV.y;
 		float x = UV.x - 0.5;
@@ -171,9 +179,12 @@ void fragment() {
 		col *= 0.9 + 0.13 * smoothstep(0.0, 1.0, UV.x);
 		vec2 p = vec2(x * y * 0.62, y - 0.66);
 		vec2 f = flower(p, 0.14, UV2.x * 1.7);
-		vec2 g = flower(p - vec2(0.055 * (mod(UV2.x, 2.0) * 2.0 - 1.0), -0.21), 0.062, UV2.x);
-		col = mix(col, flower_col.rgb, max(f.x, g.x) * 0.92);
-		col = mix(col, heart_col.rgb, max(f.y, g.y));
+		// ... and one loose petal falling toward the hub.
+		vec2 q = p - vec2(0.03 * (mod(UV2.x, 2.0) * 2.0 - 1.0), -0.2);
+		q = mat2(vec2(0.8, 0.6), vec2(-0.6, 0.8)) * q * vec2(1.7, 1.0);
+		float g = 1.0 - smoothstep(0.036, 0.044, length(q));
+		col = mix(col, flower_col.rgb, max(f.x, g) * 0.92);
+		col = mix(col, heart_col.rgb, f.y);
 		float w = max(fwidth(y), 0.002);
 		float hem = smoothstep(0.915 - w, 0.915 + w, y) + (smoothstep(0.865 - w, 0.865 + w, y) - smoothstep(0.88 - w, 0.88 + w, y))
 				+ (smoothstep(0.2 - w, 0.2 + w, y) - smoothstep(0.235 - w, 0.235 + w, y));
@@ -357,14 +368,15 @@ static func wing_mesh(p_tier: String) -> ArrayMesh:
 	glow.begin(Mesh.PRIMITIVE_TRIANGLES)
 	var length: float = look.length
 	var tips := _fan(body, glow, look, ELBOW + Vector3(0, 0, 0.05), -14.0, -86.0, look.low, func(s: float) -> float: return length * lerpf(0.86, 0.6, s), 0.013, 20)
-	var great := func(s: float) -> float: return length * (0.92 + 0.16 * sin(PI * clampf(s * 1.1 + 0.12, 0.0, 1.0)) - 0.18 * s)
-	var main := _fan(body, glow, look, HUB, 92.0, -24.0, look.panels, great, 0.016)
+	# Longest up and out, so the open fan still reads as a wing.
+	var great := func(s: float) -> float: return length * (0.8 + 0.4 * exp(-pow((s - 0.34) / 0.3, 2.0)) - 0.06 * s)
+	var main := _fan(body, glow, look, HUB, 98.0, -24.0, look.panels, great, 0.016)
 	tips.append_array(main)
 	if p_tier == "heaven":
 		# The upper tier of the royal parasol: a shorter fan standing off the great one.
 		var crown := look.duplicate()
 		crown.silk = [Color("f0486e"), Color("ff9ab8"), Color("ffe8c8")]
-		_fan(body, glow, crown, HUB + Vector3(0, 0, -0.09), 98.0, -30.0, look.panels, func(s: float) -> float: return float(great.call(s)) * 0.56, 0.014, 40)
+		_fan(body, glow, crown, HUB + Vector3(0, 0, -0.09), 104.0, -30.0, look.panels, func(s: float) -> float: return float(great.call(s)) * 0.56, 0.014, 40)
 	GunslingerWingArt._tube(body, [Vector3(-0.16, -0.02, 0.06), Vector3.ZERO, ELBOW, HUB], [0.08, 0.085, 0.06, 0.05], look.arm, 8)
 	GunslingerWingArt._ball(body, ELBOW, 0.075, look.knuckle)
 	# The small parasol at the hub, on both faces, over a ruff of petals.
@@ -403,7 +415,7 @@ static func _dragon(body: SurfaceTool, glow: SurfaceTool, main: Array) -> void:
 			var at := Vector3.ZERO.lerp(ELBOW, s * 2.0) if s < 0.5 else ELBOW.lerp(HUB, s * 2.0 - 1.0)
 			GunslingerWingArt._leaf(body, at + Vector3(0, 0, 0.075 * face), Vector3(0.1, 0.13, 0), 0.055, DragonGearData.JADE, DragonGearData.JADE_LIGHT, face)
 	for k in 4:
-		var deg := 92.0 - 116.0 * float(k) / 7.0
+		var deg := 98.0 - 122.0 * float(k) / 7.0
 		var a := deg_to_rad(deg)
 		var d := Vector3(cos(a), sin(a), 0)
 		var tip: Vector3 = main[k][0]
@@ -433,39 +445,126 @@ static func harness_mesh(p_tier := "lv100") -> ArrayMesh:
 
 
 ## The ★500 pair's halo: the rim of a great open parasol turning behind the head, its
-## panels in the colours of the rainbow, gold ribs and a counter-turning ring of petals.
+## panels in the colours of the rainbow, in a counter-turning ring of petals.
 static func halo_mesh() -> ArrayMesh:
 	if _meshes.has("halo"):
 		return _meshes["halo"]
-	var st := SurfaceTool.new()
-	st.begin(Mesh.PRIMITIVE_TRIANGLES)
-	var tints := [Color("ff9ab8"), Color("ffc88a"), Color("ffeaa0"), Color("a8f0c0"), Color("8ad8ff"), Color("c0a4ff")]
+	var body := SurfaceTool.new()
+	body.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var glow := SurfaceTool.new()
+	glow.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var tints := [Color("ffa6c2"), Color("ffce96"), Color("fff0a8"), Color("b0f4cc"), Color("96deff"), Color("c8b0ff")]
 	var n := 12
 	for i in n:
 		var c: Color = tints[i % 6]
 		for step in 4:
-			var t0 := step / 4.0
-			var t1 := (step + 1) / 4.0
-			var a0 := TAU * (i + t0) / n
-			var a1 := TAU * (i + t1) / n
-			var d0 := Vector3(cos(a0), sin(a0), 0)
-			var d1 := Vector3(cos(a1), sin(a1), 0)
-			var o0 := d0 * (0.78 - 0.05 * sin(PI * t0))
-			var o1 := d1 * (0.78 - 0.05 * sin(PI * t1))
-			for v in [[d0 * 0.56, Color("fffaf0")], [o0, c], [o1, c], [d0 * 0.56, Color("fffaf0")], [o1, c], [d1 * 0.56, Color("fffaf0")]]:
-				GunslingerWingArt._vx(st, v[0], Vector3.BACK, v[1], Vector2(0.0, 4.0))
+			var row := []
+			for t: float in [step / 4.0, (step + 1) / 4.0]:
+				var a := TAU * (i + t) / n
+				var d := Vector3(cos(a), sin(a), 0)
+				row.append([d * 0.5, Color("fffaf0"), Vector2(t, 0.3)])
+				row.append([d * (0.7 - 0.045 * sin(PI * t)), c, Vector2(t, 1.0)])
+			for k in [0, 1, 3, 0, 3, 2]:
+				GunslingerWingArt._vx(body, row[k][0], Vector3.BACK, row[k][1], row[k][2], Vector2(i, 2.0))
 		var a := TAU * i / float(n)
 		var d := Vector3(cos(a), sin(a), 0)
-		GunslingerWingArt._tube(st, [d * 0.54, d * 0.84], [0.012, 0.009], GOLD, 4, Vector2.ZERO, 4.0)
-		GunslingerWingArt._ball(st, d * 0.85, 0.026, Color("fff0b8"), Vector2(float(i) / n, 4.0))
-	GunslingerWingArt._ring(st, Vector3.ZERO, 0.55, 0.016, GOLD, 0.0, 4.0, 48)
-	GunslingerWingArt._ring(st, Vector3.ZERO, 0.95, 0.008, Color("fff0b8"), 0.5, 5.0, 48)
+		for v in [[0.49, -0.011], [0.75, -0.008], [0.75, 0.008], [0.49, -0.011], [0.75, 0.008], [0.49, 0.011]]:
+			GunslingerWingArt._vx(body, d * float(v[0]) + Vector3(-d.y, d.x, 0) * float(v[1]) + Vector3(0, 0, -0.006), Vector3.BACK, GOLD, Vector2(0.0, 0.0), Vector2(0.0, 2.0))
+	GunslingerWingArt._ring(glow, Vector3.ZERO, 0.5, 0.014, GOLD, 0.0, 4.0, 36)
+	GunslingerWingArt._ring(glow, Vector3.ZERO, 0.86, 0.008, Color("fff0b8"), 0.5, 5.0, 36)
 	for k in 8:
 		var a := TAU * k / 8.0
 		var d := Vector3(cos(a), sin(a), 0)
 		var side := Vector3(-d.y, d.x, 0)
-		for v in [d * 0.88, d * 0.96 + side * 0.035, d * 1.05, d * 0.88, d * 1.05, d * 0.96 - side * 0.035]:
-			GunslingerWingArt._vx(st, v, Vector3.BACK, PETAL if k % 2 == 0 else SKY, Vector2(k / 8.0, 5.0))
-	var mesh := st.commit()
+		for v in [d * 0.79, d * 0.87 + side * 0.035, d * 0.96, d * 0.79, d * 0.96, d * 0.87 - side * 0.035]:
+			GunslingerWingArt._vx(glow, v, Vector3.BACK, PETAL if k % 2 == 0 else SKY, Vector2(k / 8.0, 5.0))
+	body.index()
+	glow.index()
+	var mesh := body.commit()
+	glow.commit(mesh)
 	_meshes["halo"] = mesh
 	return mesh
+
+
+# --- The chatur pair: Manimekhala's sea-silk parasols (ChaturWingArt's builder) ----
+
+const CHATUR_HUB := Vector3(0.62, 0.5, 0.0)
+const _SEA_SILKS := [Color("22b894"), Color("58f0c4"), Color("c8fff0")]
+const _PEARL_SILKS := [Color("7adfc8"), Color("f4fffa"), Color("fff8f0")]
+const _RAINBOW := [Color("ff8ab4"), Color("ffc88a"), Color("fff0a0"), Color("8affc8"), Color("7ad8ff"), Color("b89aff")]
+
+
+## Tier 0 the great fan with lotus petals at its ribs, tier 1 the low one with its tails.
+static func chatur_cut(b: Dictionary, i: int) -> void:
+	if i == 1:
+		_chatur_fan(b, Vector3(0.42, 0.12, 0.07), 98.0, 176.0, 5, func(s: float) -> float: return 1.72 - 0.62 * s, false)
+		return
+	_chatur_fan(b, CHATUR_HUB, -4.0, 116.0, 8, func(s: float) -> float: return 1.7 + 0.62 * exp(-pow((s - 0.38) / 0.3, 2.0)), true)
+	ChaturWingArt._gold_arm(b, [Vector3.ZERO, Vector3(0.3, 0.32, -0.02), CHATUR_HUB], 0.07)
+	ChaturWingArt._jewel(b, Vector3(0.2, 0.22, -0.03), 0.12, Color("7ae8ff"))
+
+
+## A fan of silk panels between gold ribs, seen from both sides: alternate sea and pearl
+## panels, each with a painted lotus, a gold hem and a line of rainbow beyond it.
+static func _chatur_fan(b: Dictionary, hub: Vector3, from: float, to: float, n: int, reach: Callable, petals: bool) -> void:
+	var gold := ChaturGearArt.GA_GOLD
+	var rings := [0.14, 0.42, 0.7, 0.945, 1.0]
+	var at := func(s: float, u: float, dip: float) -> Vector3:
+		var a := deg_to_rad(lerpf(from, to, s))
+		var l: float = reach.call(s)
+		return hub + Vector3(sin(a), cos(a), 0) * l * u * (1.0 - 0.075 * dip * u) + Vector3(0, 0, -0.05 * dip * u)
+	for i in n:
+		var s0 := float(i) / n
+		var s1 := float(i + 1) / n
+		var sm := (s0 + s1) * 0.5
+		var silk: Array = _SEA_SILKS if i % 2 == 0 else _PEARL_SILKS
+		for face: float in [-1.0, 1.0]:
+			var lift := Vector3(0, 0, face * 0.008)
+			for half in 2:
+				var h0 := s0 if half == 0 else sm
+				var h1 := sm if half == 0 else s1
+				var d0 := float(half)
+				var d1 := 1.0 - d0
+				var shade := 0.0 if half == 0 else 0.08
+				for j in 4:
+					var c0: Color = ((silk[0] as Color).lerp(silk[1], minf(1.0, rings[j] * 1.7)) as Color).lerp(silk[2], maxf(0.0, rings[j] * 2.0 - 1.0)).darkened(shade)
+					var c1: Color = ((silk[0] as Color).lerp(silk[1], minf(1.0, rings[j + 1] * 1.7)) as Color).lerp(silk[2], maxf(0.0, rings[j + 1] * 2.0 - 1.0)).darkened(shade)
+					if j == 3:
+						c0 = gold
+						c1 = gold
+					ParasolGearArt._quad(b, at.call(h0, rings[j], d0) + lift, at.call(h1, rings[j], d1) + lift, at.call(h1, rings[j + 1], d1) + lift, at.call(h0, rings[j + 1], d0) + lift, c0, c1, Vector3(0, 0, face))
+			if i % 2 == 0:
+				continue
+			# On the pearl panels only; the front one lies over the pleat's valley.
+			var bloom: Vector3 = at.call(sm, 0.7, 1.0) + Vector3(0, 0, 0.04 if face > 0.0 else 0.0)
+			var turn := Basis(Vector3.BACK, -deg_to_rad(lerpf(from, to, sm)))
+			var size: float = 0.23 * float(reach.call(sm)) / 2.0
+			ParasolGearArt.blossom(b, bloom + lift * 2.4, turn * (Basis.IDENTITY if face > 0.0 else Basis(Vector3.UP, PI)), size, ParasolGearArt.LOTUS, gold)
+		# The rainbow line past the hem.
+		for half in 2:
+			var h0 := s0 if half == 0 else sm
+			var h1 := sm if half == 0 else s1
+			var c: Color = _RAINBOW[(i * 2 + half) % 6]
+			ParasolGearArt._quad(b, at.call(h0, 1.012, float(half)), at.call(h1, 1.012, 1.0 - half), at.call(h1, 1.045, 1.0 - half), at.call(h0, 1.045, float(half)), c, c, Vector3.BACK, true)
+	for i in n + 1:
+		var s := float(i) / n
+		var tip: Vector3 = at.call(s, 1.05, 0.0)
+		StarGearArt._line(b, [hub, tip], 0.02, gold)
+		var a := deg_to_rad(lerpf(from, to, s))
+		var out := Vector3(sin(a), cos(a), 0)
+		if petals:
+			ChaturWingArt._gilt(b, "leaf", tip - out * 0.04, a, 0.34, 0.17, ParasolGearArt.LOTUS if i % 2 == 0 else ParasolGearArt.PEARL)
+		else:
+			ParasolGearArt.bead(b, tip, Basis.IDENTITY, 0.05, ParasolGearArt.PEARL)
+			var fall := 0.24 + 0.06 * (i % 2)
+			ParasolGearArt.bead(b, tip - Vector3(0, fall, 0), Basis.IDENTITY, 0.045, Color("9affe4"), true)
+			StarGearArt._line(b, [tip, tip - Vector3(0, fall, 0)], 0.008, gold)
+
+
+## The small parasol turning on the fan's hub, open to both sides.
+static func chatur_canopy(b: Dictionary) -> void:
+	var p := ParasolGearArt.chatur_palette()
+	for face: float in [-1.0, 1.0]:
+		var basis := Basis(Vector3.RIGHT, face * PI * 0.5)
+		ParasolGearArt.canopy(b, Vector3(0, 0, face * 0.05), basis, 0.46, 0.16, 8, [ParasolGearArt.LOTUS, ParasolGearArt.PEARL], p.metal, p.metal, 0.0, 360.0, face < 0.0)
+		ParasolGearArt.bead(b, Vector3(0, 0, face * 0.22), basis, 0.07, Color("7ae8ff"), true)

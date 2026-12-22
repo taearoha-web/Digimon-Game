@@ -67,3 +67,7 @@ static func decorate(root: Node3D, kind: String, cls: String, side := 1.0) -> vo
 		var extra := StarGearArt.mechanic_piece(kind, p, side)
 		extra.set_meta("divine_dye_extra", true)
 		root.add_child(extra)
+	if cls == "parasol":
+		var extra := ParasolGearArt.divine_piece(kind, colors, side)
+		extra.set_meta("divine_dye_extra", true)
+		root.add_child(extra)

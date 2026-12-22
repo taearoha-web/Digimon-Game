@@ -36,6 +36,8 @@ static func palette(cls: String) -> Dictionary:
 
 ## The cloth of the set: pearl white with a breath of the class's own colour.
 static func cloth(cls: String) -> Color:
+	if cls == "parasol":
+		return Color("ffd3dc")
 	return Color("fff1cf").lerp(SetGearData.palette(cls).cloth, 0.22)
 
 
@@ -95,7 +97,8 @@ static func armor_piece(part: String, cls: String, side := 1.0) -> Node3D:
 	if not StarGearArt._cache.has(key):
 		var b := StarGearArt._builder()
 		var p := palette(cls)
-		match part:
+		match part if cls != "parasol" else "":
+			"": ParasolGearArt.add(b, part, p, 6, side)
 			"chest":
 				StarGearArt._chest(b, p, 3, cls)
 				SetGearArt._chest_extras(b, p, cls)
@@ -166,9 +169,12 @@ static func build_icon_node(look: String) -> Node3D:
 		if not StarGearArt._cache.has(boot_key):
 			var b := StarGearArt._builder()
 			var p := palette(cls)
-			StarGearArt._boots(b, p, 3, cls)
-			SetGearArt._boots_extras(b, p, cls)
-			_boots_heaven(b, p)
+			if cls == "parasol":
+				ParasolGearArt.boots(b, p, 6)
+			else:
+				StarGearArt._boots(b, p, 3, cls)
+				SetGearArt._boots_extras(b, p, cls)
+				_boots_heaven(b, p)
 			StarGearArt._part(b, MeshKit.box(), p.cloth, Vector3(0, -0.07, 0), Vector3(0.105, 0.16, 0.11))
 			StarGearArt._part(b, MeshKit.box(), p.dark, Vector3(0, -0.159, 0.047), Vector3(0.112, 0.031, 0.21))
 			StarGearArt._part(b, MeshKit.box(), p.metal, Vector3(0, -0.132, 0.078), Vector3(0.108, 0.038, 0.13))
