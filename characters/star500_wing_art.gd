@@ -500,14 +500,20 @@ static func _bastion(b: Dictionary, p: Dictionary, t: Array) -> void:
 
 
 ## Assassin (ราตรีทิพย์): tattered night blades of black violet, saw-edged and curved
-## like scythes, sweeping out and down, rimmed in crimson light, two claws raised.
+## like scythes, sweeping out and down, rimmed in crimson light, a crest of them raised
+## over the wrist and a train hanging from the shoulder.
 static func _night(b: Dictionary, p: Dictionary, t: Array) -> void:
 	var elbow := Vector3(0.5, 0.4, -0.02)
 	var wrist := Vector3(1.02, 0.72, -0.04)
 	_arm(b, p, "assassin", elbow, wrist, 0.03)
 	var hand := wrist + Vector3(0.16, 0.06, 0)
-	for k in 2:
-		_jag(b, p, t, wrist + Vector3(0.02 * k, 0.04, -0.02), -0.05 + 0.45 * k, 0.8 - 0.22 * k, 0.12, -0.3)
+	# A crest of blades raised behind the arm, and a train of them hanging from the shoulder.
+	for k in 5:
+		var f := k / 4.0
+		_jag(b, p, t, wrist.lerp(elbow, f * 0.8) + Vector3(0, 0, 0.05 + 0.012 * k), lerpf(0.42, -0.25, f), lerpf(1.35, 0.85, f), 0.2, -0.16)
+	for k in 4:
+		var f := k / 3.0
+		_jag(b, p, t, elbow.lerp(Vector3(0.1, 0.0, 0), f) + Vector3(0, 0, 0.2 + 0.012 * k), lerpf(2.35, 3.0, f), lerpf(1.5, 1.05, f), 0.22, 0.14)
 	for k in 8:
 		var f := k / 7.0
 		_jag(b, p, t, hand.lerp(wrist, f) + Vector3(0, 0, 0.012 * k), lerpf(0.85, 2.4, f), lerpf(2.0, 1.4, f) + 0.15 * sin(f * PI), 0.2, 0.16)

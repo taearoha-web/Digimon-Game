@@ -287,6 +287,10 @@ static func build_icon_node(p_cls: String) -> Node3D:
 	var wings := build(p_cls, true)
 	wings.rotation_degrees = Vector3(0, 180, 0)
 	holder.add_child(wings)
+	if RIG.has(p_cls):
+		# Each class's own pair has its own reach: framed by its bounds.
+		holder.set_meta("zoom", 1.1)
+		return holder
 	if p_cls == "muaythai":
 		# The robe in the middle of its fan of flames.
 		holder.set_meta("frame", Vector3(0.0, 0.48, 1.56))
