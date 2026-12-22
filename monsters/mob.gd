@@ -463,6 +463,8 @@ func _physics_process(delta: float) -> void:
 				desired = to_home.normalized() * _speed * 1.6
 		elif not _winding:
 			desired = _wander(delta) * speed_factor
+	if self is Rival:
+		desired *= ParasolBeam.pace(self)
 	if _root_until != 0 and GameClock.msec() < _root_until:
 		desired = Vector3.ZERO
 		velocity.x = 0.0

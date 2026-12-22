@@ -31,6 +31,10 @@ generate_placeholder_audio.py). Each file is a short 22 kHz mono WAV under 40 KB
   parasol_dance    a little ranat waltz (the dances)
   parasol_beam     a chord of light swelling and holding (the beams)
   parasol_drop     a falling whoosh, a great soft thump and a temple bell (the great umbrellas)
+  The Parasol's held beam (ParasolBeam):
+  beam_gather   petals of light drawn in to the umbrella's tip (a rising glass shimmer)
+  beam_hold     the beam's note, a seamless loop (LOOPS): a warm glass chord with a bright air
+  beam_end      the chord let go: a falling sigh and a few last chimes
 
 Usage: python3 tools/generate_skill_sfx.py [name ...]    (writes audio/sfx/<name>.wav; all without names)
 """
@@ -383,6 +387,42 @@ def parasol_drop(b):
     metal(b, 0.1, note_freq("D5"), 0.2, decay=0.78, partials=((1.0, 1.0), (2.0, 0.55), (2.76, 0.4), (4.1, 0.18)))
     flutter(b, 0.2, 0.5, 0.22, rate=22, lowpass=0.3)
 
+def beam_gather(b):
+    for k, n in enumerate(["A4", "C#5", "E5", "A5", "C#6", "E6"]):
+        tone(b, R, 0.05 * k, 0.42 - 0.03 * k, note_freq(n), "sine", 0.11, a=0.05, d=0.05, s=0.8, r=0.14)
+    tone(b, R, 0, 0.5, 180, "sine", 0.24, 620, a=0.2, d=0.05, s=0.8, r=0.08)
+    noise_burst(b, R, 0.36, 0.2, 0.34, decay=16, lowpass=0.5)
+    tone(b, R, 0.4, 0.22, 110, "sine", 0.42, 62, a=0.002, d=0.08, s=0.5, r=0.12)
+
+
+HOLD_SECONDS = 0.9
+
+
+def beam_hold(b):
+    """Every partial turns a whole number of times in the loop, so its ends meet."""
+    n = int(HOLD_SECONDS * R)
+    b.extend([0.0] * n)
+    rng = random.Random(77)
+    parts = [(110.0, 0.2), (220.0, 0.15), (330.0, 0.075), (440.0, 0.06), (554.4, 0.045), (660.0, 0.04), (880.0, 0.028), (1320.0, 0.014)]
+    parts += [(rng.uniform(1600.0, 5200.0), 0.0052) for _ in range(46)]
+    for freq, vol in parts:
+        turns = max(1, round(freq * HOLD_SECONDS))
+        beat = rng.choice([2, 3, 4, 5, 7])
+        at, sway = rng.random(), rng.random()
+        for i in range(n):
+            t = i / n
+            b[i] += math.sin(math.tau * (turns * t + at)) * vol * (1.0 + 0.32 * math.sin(math.tau * (beat * t + sway)))
+
+
+def beam_end(b):
+    tone(b, R, 0, 0.5, 520, "sine", 0.2, 150, a=0.005, d=0.1, s=0.6, r=0.3)
+    noise_burst(b, R, 0, 0.4, 0.2, decay=8, lowpass=0.35)
+    for k, n in enumerate(["E6", "C#6", "A5"]):
+        tone(b, R, 0.07 * k, 0.4, note_freq(n), "sine", 0.12, a=0.004, d=0.06, s=0.5, r=0.28)
+
+
+# Loops are written without the closing fade the others get.
+LOOPS = ("beam_hold",)
 
 SOUNDS = {
     "shield_bash": shield_bash, "shield_quake": shield_quake, "shield_taunt": shield_taunt,
@@ -396,6 +436,7 @@ SOUNDS = {
     "parasol_petal": parasol_petal, "parasol_rainbow": parasol_rainbow, "parasol_open": parasol_open,
     "parasol_spin": parasol_spin, "parasol_rain": parasol_rain, "parasol_dance": parasol_dance,
     "parasol_beam": parasol_beam, "parasol_drop": parasol_drop,
+    "beam_gather": beam_gather, "beam_hold": beam_hold, "beam_end": beam_end,
 }
 
 
@@ -406,6 +447,12 @@ if __name__ == "__main__":
         if len(sys.argv) > 1 and name not in sys.argv[1:]:
             continue
         sfx(name, builder)
+        if name in LOOPS:
+            loop = []
+            builder(loop)
+            gpa.write_wav(os.path.join(gpa.SFX_DIR, name + ".wav"), loop, R)
+        else:
+            sfx(name, builder)
         path = os.path.join(gpa.SFX_DIR, name + ".wav")
         size = os.path.getsize(path)
         assert size <= MAX_BYTES, "%s is %d bytes" % (name, size)

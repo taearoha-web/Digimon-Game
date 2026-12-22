@@ -569,6 +569,7 @@ func _update_skills() -> void:
 		slot.cost = hero.mp_cost(skill)
 		slot.apply(skill, hero.cooldown_ratio(skill), float(hero.cooldowns.get(skill.id, 0.0)), int(Game.profile.mp) >= hero.mp_cost(skill),
 				Game.skill_unlocked(skill), Game.effective_rank(skill), false)
+		slot.set_held(ParasolBeam.left(hero, skill), float((skill.get("beam", {}) as Dictionary).get("secs", 10.0)))
 
 
 func _update_potions() -> void:

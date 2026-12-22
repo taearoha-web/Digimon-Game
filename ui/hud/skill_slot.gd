@@ -19,6 +19,9 @@ var cost := 0
 var slot_number := 0
 ## One of the bar's buff slots: a thick gold ring and its name (B1-B3).
 var buff_slot := false
+## A held skill (ParasolBeam) burning now: the share and the seconds left of it.
+var held_ratio := 0.0
+var held_left := 0.0
 
 
 const BUFF_RING := Color("ffcf5a")
@@ -44,6 +47,15 @@ func apply(p_skill: Dictionary, p_ratio: float, p_left: float, p_mp_ok: bool, p_
 	text = ""
 	if changed:
 		queue_redraw()
+
+
+func set_held(left: float, whole: float) -> void:
+	var ratio := clampf(left / maxf(whole, 0.1), 0.0, 1.0)
+	if is_equal_approx(ratio, held_ratio):
+		return
+	held_ratio = ratio
+	held_left = left
+	queue_redraw()
 
 
 func _draw() -> void:
@@ -74,7 +86,14 @@ func _draw() -> void:
 	if not unlocked:
 		draw_circle(c, radius - 2.0, Color(0.03, 0.04, 0.1, 0.55))
 		_lock(c)
-	if cooldown_ratio > 0.0 and unlocked:
+	if held_ratio > 0.0:
+		# Lit while it burns: a bright ring runs down with it, a tap puts it out.
+		draw_circle(c, radius - 2.0, Color(accent.r, accent.g, accent.b, 0.22 + 0.08 * sin(held_left * 9.0)))
+		draw_arc(c, radius + 1.0, 0, TAU, 64, Color(0.03, 0.04, 0.12, 0.75), 6.5, true)
+		draw_arc(c, radius + 1.0, -PI * 0.5, -PI * 0.5 + TAU * held_ratio, 64, accent.lerp(Color.WHITE, 0.35), 5.0, true)
+		_text(str(ceili(held_left)), c + Vector2(0, -5), 24, Color.WHITE)
+		_text("หยุด", c + Vector2(0, 15), 14, Color(1, 0.97, 0.85))
+	elif cooldown_ratio > 0.0 and unlocked:
 		var pts := PackedVector2Array([c])
 		var sweep := TAU * cooldown_ratio
 		for i in 33:
@@ -143,6 +162,11 @@ func _glyph(c: Vector2, color: Color) -> void:
 				var d := Vector2.from_angle(-PI * 0.5 + a)
 				draw_line(c + Vector2(0, r * 1.0), c + d * r * 1.55, color, 3.0, true)
 				draw_circle(c + d * r * 1.55, 3.0, color)
+		"beam":
+			draw_line(c + Vector2(-r * 0.9, r * 0.9), c + Vector2(r * 1.4, -r * 1.4), color, 6.0, true)
+			for a in [-0.45, 0.45]:
+				var d := Vector2.from_angle(-PI * 0.25 + a)
+				draw_line(c + Vector2(-r * 0.9, r * 0.9), c + Vector2(-r * 0.9, r * 0.9) + d * r * 1.5, Color(color, color.a * 0.6), 3.0, true)
 		"chain":
 			var pts := PackedVector2Array([c + Vector2(-r * 0.2, -r * 1.2), c + Vector2(r * 0.5, -r * 0.1), c + Vector2(-r * 0.4, r * 0.1), c + Vector2(r * 0.3, r * 1.2)])
 			draw_polyline(pts, color, 4.0, true)

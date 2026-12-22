@@ -187,6 +187,9 @@ static func table(skill: Dictionary) -> Array:
 	var fx: Dictionary = skill.get("fx", {}) if skill.get("fx") is Dictionary else {}
 	if float(skill.get("mult", 0.0)) > 0.0:
 		var label := "ดาเมจ/ฮิต (%ATK)" if shape != "summon" else "ดาเมจผู้ช่วย/ฮิต"
+		if shape == "beam":
+			# Its number is the whole of the held beam on one foe (ParasolBeam).
+			label = "ดาเมจรวม %d วิ (%%ATK)" % int(skill.beam.secs)
 		rows.append([label, _each(func(r): return "%d%%" % int(round(hit_percent(skill, r))))])
 	if fx.get("burn") is Array:
 		rows.append(["ไฟเผา/วิ (%ATK)", _each(func(r): return "%d%%" % int(round(float(fx.burn[0]) * power(r) * 100.0)))])
@@ -194,6 +197,8 @@ static func table(skill: Dictionary) -> Array:
 		rows.append(["จำนวนเป้า" if shape == "chain" else "จำนวนลูกธนู", _each(func(r): return str(hits(skill, r)))])
 	if skill.has("radius"):
 		rows.append(["รัศมี (ม.)", _each(func(r): return "%.1f" % (float(skill.radius) * radius_scale(r)))])
+	if shape == "beam":
+		rows.append(["ความยาวลำแสง (ม.)", _each(func(_r): return "%d" % int(skill.beam.len))])
 	if shape == "summon":
 		rows.append(["จำนวนตัว", _each(func(r): return str(summon_count(skill, r)))])
 		rows.append(["HP ผู้ช่วย", _each(func(r): return "×%.1f" % summon_hp_scale(r))])

@@ -706,6 +706,9 @@ func _tier() -> int:
 
 
 func _try_skill(target: Node3D, distance: float) -> bool:
+	# It never puts out its own beam (ParasolBeam): its plain attacks go on beside it.
+	if ParasolBeam.running(self):
+		return false
 	var best: Dictionary = {}
 	var best_score := 0.0
 	var hp_ratio := float(hp) / float(max_hp)
@@ -796,6 +799,8 @@ func _shape_score(skill: Dictionary, shape: String, distance: float, hp_ratio: f
 			return 5.0 + float(skill.mult) if distance < float(skill.radius) + 0.6 else 0.0
 		"blast":
 			return 4.5 + float(skill.mult) if distance <= float(skill.get("range", 11.0)) else 0.0
+		"beam":
+			return ParasolBeam.score(self, skill, _victim, distance, float(skill.mult) * 0.25)
 		_:
 			return 3.0 + float(skill.get("mult", 1.0)) if distance <= float(skill.get("range", 3.0)) else 0.0
 
@@ -807,6 +812,7 @@ func _cast(skill: Dictionary, target: Node3D) -> void:
 		mp -= skill_mp(skill)
 		cooldowns[skill.id] = skill_cd(skill)
 		casts[String(skill.id)] = int(casts.get(String(skill.id), 0)) + 1
+		ParasolBeam.stop(self)
 		AscendBuffs.roll_echo(self, skill, target)
 	_since_hurt = minf(_since_hurt, 1.0)
 	skill = _ranked(skill)
@@ -831,7 +837,8 @@ func _cast(skill: Dictionary, target: Node3D) -> void:
 	visual.flash(Color(1.0, 0.35, 0.25), minf(delay, 0.5))
 	if _rv and _rv.hero_visual:
 		_rv.hero_visual.skill_action(skill, delay)
-		SkillShow.anticipate(get_parent(), skill, global_position, delay, aim, _rv.hero_visual)
+		if not ParasolBeam.is_beam(skill):
+			SkillShow.anticipate(get_parent(), skill, global_position, delay, aim, _rv.hero_visual)
 	_cast_until = GameClock.msec() + int(delay * 1000.0) + 80
 	_attack_timer = maxf(_attack_timer, delay + 0.25)
 	var cast_sound := SkillSound.cast(skill)
@@ -841,6 +848,9 @@ func _cast(skill: Dictionary, target: Node3D) -> void:
 		BattleVfx.floating_text(get_parent(), top_point() + Vector3(0, 0.5, 0), String(skill.name), color, 0.6)
 	if String(skill.id) == "judgment_ray":
 		JudgmentRaySequence.launch(get_parent(), self, target, delay, _storm_hit.bind(float(skill.mult) * HeroStats.SKILL_POWER, color), _rv.hero_visual if _rv else null)
+		return
+	if ParasolBeam.is_beam(skill):
+		ParasolBeam.open(self, skill, target, delay)
 		return
 	if shape == "summon":
 		get_tree().create_timer(minf(delay, 0.6)).timeout.connect(func():
@@ -857,6 +867,9 @@ func _cast(skill: Dictionary, target: Node3D) -> void:
 
 
 func _resolve(skill: Dictionary, target: Node3D, aim: Vector3) -> void:
+	if ParasolBeam.is_beam(skill):
+		ParasolBeam.open(self, skill, target)
+		return
 	var color: Color = skill.color
 	# Skills hit with the same SKILL_POWER as the hero's own (and its star rank's power).
 	var mult := float(skill.get("mult", 0.0)) * HeroStats.SKILL_POWER * SkillRank.power(skill_rank(skill)) * (SkillPath.mult(_profile, skill) if faithful else 1.0)
@@ -1061,7 +1074,8 @@ func _hit(victim: Node3D, mult: float, color: Color, fx := {}) -> void:
 		raw *= HeroStats.CRIT_DAMAGE + (float(rstats.get("crit_dmg", 0.0)) if faithful else 0.0) + maxf(sure, 0.0)
 		if _full_set("assassin"):
 			raw *= 1.1
-	VfxKit.impact(get_parent(), victim.global_position + Vector3(0, 1.1, 0), color if color != Color.WHITE else Color("fff0c0"), 0.9)
+	if not fx.has(ParasolBeam.TICK_KEY):
+		VfxKit.impact(get_parent(), victim.global_position + Vector3(0, 1.1, 0), color if color != Color.WHITE else Color("fff0c0"), 0.9)
 	# With the war scale on, the hero is protected like every fighter: no single hit or combo
 	# takes more than BurstGuard allows, however many enemies strike at once.
 	if war_scale > 1.0 and victim == hero and "stats" in hero:
@@ -1154,9 +1168,11 @@ func _basic_attack(target: Node3D) -> void:
 	var anims: Array = attack.anims
 	var clip: String = anims[_combo % anims.size()]
 	_combo += 1
-	if _rv and _rv.hero_visual:
-		_rv.hero_visual.action(clip, 1.0)
-	_cast_until = GameClock.msec() + int(float(attack.hit_delay) * 1000.0) + 60
+	# (Beside its own beam: no swing, no stop, as the hero's.)
+	if not ParasolBeam.running(self):
+		if _rv and _rv.hero_visual:
+			_rv.hero_visual.action(clip, 1.0)
+		_cast_until = GameClock.msec() + int(float(attack.hit_delay) * 1000.0) + 60
 	var color: Color = attack.get("color", Color.WHITE)
 	var mult := float(attack.mult)
 	var target_ref: WeakRef = weakref(target)

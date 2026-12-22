@@ -66,6 +66,10 @@ func _row(skill: Dictionary) -> Dictionary:
 			for i in int(skill.hits):
 				group += mult * pow(0.85, i)
 			notes.append("%d links" % int(skill.hits))
+		"beam":
+			# The whole ten seconds on each foe in line.
+			group = mult * 2.0
+			notes.append("held %ds, %dm" % [int(skill.beam.secs), int(skill.beam.len)])
 		"burst", "blast":
 			group = mult * 3.0
 			notes.append("r%.1f" % float(skill.get("radius", 0.0)))

@@ -304,7 +304,8 @@ static func _nearest_foe(unit: Node3D, killed: Variant, metres: float) -> Node3D
 static func echoes(skill: Dictionary) -> bool:
 	if skill.is_empty() or AscendSkillData.is_ascend(skill):
 		return false
-	if String(skill.get("shape", "")) in ["self", "summon"]:
+	# (A held beam cannot be cast over itself: ParasolBeam.)
+	if String(skill.get("shape", "")) in ["self", "summon", "beam"]:
 		return false
 	var fx: Variant = skill.get("fx", {})
 	return not (fx is Dictionary and ((fx as Dictionary).has("buff") or (fx as Dictionary).has("recall")))

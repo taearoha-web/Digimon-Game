@@ -1200,6 +1200,8 @@ func wire_anim() -> String:
 		return "dead"
 	if Time.get_ticks_msec() < _skill_shown_until:
 		return "skill:" + _skill_shown
+	if ParasolBeam.running(self):
+		return ParasolBeam.wire(self)
 	var speed := Vector2(velocity.x, velocity.z).length()
 	if speed <= 0.6 and target != null and is_instance_valid(target) and not target.is_dead() and data.has("attack"):
 		var reach := float((data.attack as Dictionary).get("range", 2.4)) + target.body_radius() + 0.6
@@ -1295,6 +1297,9 @@ func puppet_state(anim: String, flags: int) -> void:
 	if anim != puppet_anim:
 		var was := puppet_anim
 		puppet_anim = anim
+		# Its host put the beam out early (ParasolBeam.wire says it as long as it burns).
+		if was.begins_with("skill:") and was == ParasolBeam.wire(self):
+			ParasolBeam.stop(self)
 		if was == "dead":
 			_dead = false
 			visual.release()
@@ -1310,7 +1315,11 @@ func puppet_state(anim: String, flags: int) -> void:
 		elif anim.begins_with("skill:") and Time.get_ticks_msec() - _p_skill_ms > PUPPET_POSE_MS:
 			var skill := find_skill(anim.substr(6))
 			if not skill.is_empty():
-				visual.skill_action(skill, clampf(float(skill.get("hit_delay", 0.35)), 0.05, 1.5))
+				var lead := clampf(float(skill.get("hit_delay", 0.35)), 0.05, 1.5)
+				visual.skill_action(skill, lead)
+				# Seen first in the middle of it: the picture of what is left is close enough.
+				if ParasolBeam.is_beam(skill) and not ParasolBeam.running(self):
+					ParasolBeam.open(self, skill, null, lead, false)
 	puppet_flags = flags
 	if _dead:
 		return
@@ -1352,6 +1361,10 @@ func puppet_cast(skill: Dictionary, at: Node3D) -> void:
 			visual.rotation.y = _facing
 	_p_skill_ms = Time.get_ticks_msec()
 	visual.skill_action(skill, delay)
+	if ParasolBeam.is_beam(skill):
+		BattleVfx.floating_text(field, global_position + Vector3(0, 2.9, 0), String(skill.get("name", "")), skill.get("color", Color.WHITE), 0.5)
+		ParasolBeam.open(self, skill, at, delay, false)
+		return
 	var art := not AscendSkillData.is_ult(skill) or AscendUlt.ai_art_room(delay + AscendUlt.lead(skill))
 	if art:
 		SkillShow.anticipate(field, skill, global_position, delay, aim, visual)
@@ -1411,7 +1424,7 @@ func _puppet_tick(delta: float) -> void:
 		return
 	visual.rotation.y = _facing
 	if _p_speed > 0.6 or puppet_anim == "run":
-		visual.play("Running_A", 0.12, clampf(_p_speed / 5.4, 0.8, 1.5))
+		visual.play(ParasolBeam.gait(self, visual), 0.12, clampf(_p_speed / 5.4, 0.8, 1.5))
 	else:
 		visual.play("Sit_Floor_Idle" if puppet_anim == "sit" else "Idle")
 	_hover_moving(delta, _p_speed > 0.6)
@@ -1423,6 +1436,7 @@ func end_puppet() -> void:
 	if not puppet:
 		return
 	puppet = false
+	ParasolBeam.stop(self)
 	_p_n = 0
 	velocity = Vector3.ZERO
 	if _dead:
