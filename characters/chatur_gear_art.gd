@@ -9,7 +9,7 @@ const PAGE := Color("fff4dc")
 
 const AURA_PIECES := 4
 
-const HELD: Array[String] = ["sword", "spear", "bow", "staff", "wand", "lantern", "greatshield", "shield", "dagger", "scepter", "lute", "book", "tome", "wraps", "pistol", "crescent", "hammer"]
+const HELD: Array[String] = ["sword", "spear", "bow", "staff", "wand", "lantern", "greatshield", "shield", "dagger", "scepter", "lute", "book", "tome", "wraps", "pistol", "crescent", "hammer", "umbrella"]
 
 const ICON_SLOTS: Array[String] = ["weapon", "armor", "helm", "boots", "ring", "amulet"]
 
@@ -65,7 +65,7 @@ static func _bits(look: String) -> Array:
 	var cls := String(bits[2]) if bits.size() >= 3 else "warrior"
 	return [kind, cls if ChaturGear.CLASS_COLOR.has(cls) else "warrior"]
 
-const WEAPON_STYLE := {"muaythai": 7, "priest": 7, "summoner": 7, "lunar": 7, "lancer": 7, "mechanic": 7, "darklord": 7, "warrior": 7, "gunslinger": 7, "archer": 7, "mage": 7, "assassin": 7, "bard": 7, "defender": 7}
+const WEAPON_STYLE := {"muaythai": 7, "priest": 7, "summoner": 7, "lunar": 7, "lancer": 7, "mechanic": 7, "darklord": 7, "parasol": 7, "warrior": 7, "gunslinger": 7, "archer": 7, "mage": 7, "assassin": 7, "bard": 7, "defender": 7}
 
 const STYLE_SCALE := {"darklord_3": 0.78, "darklord_7": 0.7, "mage_7": 0.72, "summoner_7": 0.74, "mechanic_7": 0.76, "priest_7": 0.78,
 	"warrior_7": 0.74, "lancer_7": 0.85, "archer_7": 0.9, "defender_7": 0.88}
@@ -95,6 +95,7 @@ static func build(look: String) -> Node3D:
 	if kind == "greatshield": root.scale = Vector3.ONE * 1.15
 	if kind == "dagger": root.scale = Vector3.ONE * 0.7
 	if kind == "lute": root.scale = Vector3.ONE * float(WeaponKit.MODELS.lute.scale) / 1.5
+	if kind == GearedUmbrella.KIND: GearedUmbrella.dress(root, look)
 	root.scale *= float(STYLE_SCALE.get("%s_%d" % [cls, style], 1.0))
 	root.set_meta("star_gear", true)
 	root.set_meta("chatur", true)
@@ -121,6 +122,7 @@ static func _build_kind(b: Dictionary, p: Dictionary, kind: String) -> void:
 		"pistol": _pistol(b, p)
 		"crescent": _crescent(b, p)
 		"hammer": _hammer(b, p)
+		"umbrella": UmbrellaFrame.draw(b, GearedUmbrella.palette("chatur_umbrella_parasol"), GearedUmbrella.spec("chatur_umbrella_parasol"))
 		_: _sword(b, p)
 
 
@@ -156,6 +158,8 @@ static func icon_ids() -> Array[String]:
 
 
 static func build_icon_node(look: String) -> Node3D:
+	if GearedUmbrella.is_look(look):
+		return GearedUmbrella.build_icon_node(look)
 	var bits := _bits(look)
 	var kind: String = bits[0]
 	var cls: String = bits[1]

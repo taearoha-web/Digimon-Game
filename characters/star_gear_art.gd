@@ -30,6 +30,8 @@ static func build(look: String) -> Node3D:
 		return TwinCrescents.build(look)
 	if GearedHammer.is_look(look):
 		return GearedHammer.build(look)
+	if GearedUmbrella.is_look(look):
+		return GearedUmbrella.build(look)
 	var kind := StarGearData.kind_from_look(look)
 	var stars := StarGearData.stars_from_look(look)
 	if kind == "wings":
@@ -89,12 +91,14 @@ static func armor_piece(part: String, class_id: String, stars: int, side := 1.0)
 
 
 static func build_icon_node(look: String) -> Node3D:
+	if GearedUmbrella.is_look(look):
+		return GearedUmbrella.build_icon_node(look)
 	var kind := StarGearData.kind_from_look(look)
 	var stars := StarGearData.stars_from_look(look)
 	var bits := look.split("_")
 	var cls := String(bits[2]) if bits.size() > 3 else "warrior"
 	var root := Node3D.new()
-	if kind in ["sword", "spear", "bow", "staff", "wand", "lantern", "shield", "book", "tome", "greatshield", "dagger", "scepter", "lute", "wraps", "pistol", "crescent", "hammer"]:
+	if kind in ["sword", "spear", "bow", "staff", "wand", "lantern", "shield", "book", "tome", "greatshield", "dagger", "scepter", "lute", "wraps", "pistol", "crescent", "hammer", "umbrella"]:
 		root.add_child(build(look))
 		root.rotation_degrees.z = -27.0 if kind not in ["bow", "shield", "greatshield"] else -12.0
 		if kind == HandWraps.KIND:

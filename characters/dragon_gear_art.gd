@@ -14,7 +14,7 @@ extends RefCounted
 
 const GLOW_SHADER := preload("res://shaders/dragon_glow.gdshader")
 const BREATH_SHADER := preload("res://shaders/dragon_breath.gdshader")
-const HELD := ["sword", "spear", "bow", "staff", "wand", "lantern", "greatshield", "shield", "dagger", "scepter", "lute", "book", "tome", "wraps", "pistol", "crescent", "hammer"]
+const HELD := ["sword", "spear", "bow", "staff", "wand", "lantern", "greatshield", "shield", "dagger", "scepter", "lute", "book", "tome", "wraps", "pistol", "crescent", "hammer", "umbrella"]
 
 ## How the dragon lies on each kind (held units, before the kind's scale): the line its
 ## body follows ("path"), the coil's half-widths across and in depth ("rx", "rz"), its
@@ -56,6 +56,10 @@ const LAYOUT := {
 		"head": Vector3(-0.02, 0.43, 0.05), "nose": Vector3(0.35, 1, 0.15), "crown": Vector3(0, 0, 1), "size": 0.17, "breath": [Vector3(0.12, -0.45, 0), Vector3(0.75, 0.95, 0.35)]},
 	"hammer": {"path": [Vector3(0, 0.12, 0), Vector3(0, 1.12, 0)], "rx": 0.11, "rz": 0.11, "turns": 3.0, "thick": 0.045,
 		"head": Vector3(0.06, 1.86, 0.1), "nose": Vector3(-0.25, 1, 0.2), "crown": Vector3(0, 0, 1), "size": 0.36, "breath": [Vector3(0, 0.75, 0), Vector3(1.1, 1.5, 0.7)]},
+	# The magic umbrella: a slim dragon winds up the shaft under the furled silk and looks out
+	# beside the hand.
+	"umbrella": {"path": [Vector3(0, -0.3, 0), Vector3(0, 0.3, 0)], "rx": 0.075, "rz": 0.075, "turns": 2.5, "thick": 0.03,
+		"head": Vector3(0.09, 0.36, 0.12), "nose": Vector3(0.4, 1, 0.5), "crown": Vector3(0, 0, 1), "size": 0.24, "breath": [Vector3(0, 0.3, 0), Vector3(0.62, 1.7, 0.62)]},
 	# The Muay Thai fighter's knuckle dusters (HandWraps' grip space: the hand along X,
 	# forearm to -X, back of the hand +Z): the dragon coils from the wrist round the hand
 	# and rears its head over the knuckle bar, looking where the punch goes; its breath
@@ -125,6 +129,7 @@ static func build(look: String) -> Node3D:
 			"wraps": _wraps(b, p)
 			"pistol": TwinPistols.into(b, DragonGearData.GOLD, DragonGearData.JADE_DEEP, p.glow, 3)
 			"crescent": TwinCrescents.into(b, DragonGearData.JADE_LIGHT, DragonGearData.GOLD, p.glow, 3)
+			"umbrella": UmbrellaFrame.draw(b, GearedUmbrella.palette(look), GearedUmbrella.spec(look))
 			"hammer": GearedHammer.into(b, DragonGearData.JADE_LIGHT, DragonGearData.GOLD, p.glow, DragonGearData.JADE_DEEP, 3)
 		_dragon(b, p, kind)
 		_extras(b, p, kind)
@@ -138,6 +143,7 @@ static func build(look: String) -> Node3D:
 	if kind == "greatshield": root.scale = Vector3.ONE * 1.55
 	if kind == "dagger": root.scale = Vector3.ONE * 0.62
 	if kind == "lute": root.scale = Vector3.ONE * float(WeaponKit.MODELS.lute.scale) / 1.5
+	if kind == GearedUmbrella.KIND: GearedUmbrella.dress(root, look)
 	root.set_meta("star_gear", true)
 	root.set_meta("dragon_gear", true)
 	root.set_meta("weapon_kind", kind)
@@ -221,6 +227,8 @@ static func triangles(root: Node3D) -> int:
 
 ## The inventory icon model of a dragon look (ItemLook.build_icon_node).
 static func build_icon_node(look: String) -> Node3D:
+	if GearedUmbrella.is_look(look):
+		return GearedUmbrella.build_icon_node(look)
 	var bits := look.split("_")
 	if bits.size() >= 3 and bits[1] == "wings":
 		return DragonWingArt.build_icon_node(String(bits[2]))

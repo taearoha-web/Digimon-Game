@@ -92,6 +92,9 @@ var _wing_moving := false
 var _gear_scale := 1.0
 var skill_generation := 0
 var _emission_grip: Node3D
+## The magic umbrella in its hand (GearedUmbrella), null for any other weapon: UmbrellaPose
+## opens and spins it with every clip.
+var umbrella: Node3D
 var _emission_point := Vector3.ZERO
 var _emission_bone := -1
 var _skill_pose: Dictionary = {}
@@ -1314,10 +1317,13 @@ func _hold(look: String, bone: String, plus := 0, offhand := false) -> void:
 			var box := relative * mesh.get_aabb()
 			bounds = box if first else bounds.merge(box)
 			first = false
-		_emission_point = Vector3.ZERO if kind == "bow" else (WeaponKit.LUTE_ROSETTE if kind == "lute" else (TwinPistols.MUZZLE if kind == TwinPistols.KIND else (TwinCrescents.EDGE if kind == TwinCrescents.KIND else (GearedHammer.HEAD if kind == GearedHammer.KIND else Vector3(bounds.get_center().x, bounds.end.y * 0.94, bounds.get_center().z)))))
+		_emission_point = Vector3.ZERO if kind == "bow" else (WeaponKit.LUTE_ROSETTE if kind == "lute" else (TwinPistols.MUZZLE if kind == TwinPistols.KIND else (TwinCrescents.EDGE if kind == TwinCrescents.KIND else (GearedHammer.HEAD if kind == GearedHammer.KIND else item.transform * GearedUmbrella.tip(look) if kind == GearedUmbrella.KIND else Vector3(bounds.get_center().x, bounds.end.y * 0.94, bounds.get_center().z)))))
 	if plus > 0:
 		EnhanceFx.on_item(item, plus, decor_light)
 	_hold_nodes.append(attach)
+	if kind == GearedUmbrella.KIND:
+		umbrella = item
+		UmbrellaPose.taken(self)
 
 
 ## The root of the hand bone holding slot [param bone] in the grip space of [param pivot],
@@ -1502,6 +1508,8 @@ func action(clip: String, speed := 1.0, blend := 0.08) -> float:
 	current = clip
 	anim.speed_scale = speed
 	anim.play(clip, blend)
+	if is_instance_valid(umbrella):
+		UmbrellaPose.cue(self, clip, length * 0.42, length)
 	return length
 
 
@@ -1512,6 +1520,8 @@ func hold_last_frame(clip: String) -> void:
 		current = clip
 		anim.speed_scale = 1.0
 		anim.play(clip, 0.1)
+		if is_instance_valid(umbrella):
+			UmbrellaPose.rest(self)
 
 
 func hold_loop(clip: String, blend := 0.2) -> void:
@@ -1521,10 +1531,14 @@ func hold_loop(clip: String, blend := 0.2) -> void:
 		current = clip
 		anim.speed_scale = 1.0
 		anim.play(clip, blend)
+		if is_instance_valid(umbrella):
+			UmbrellaPose.cue(self, clip, 0.3, 0.0)
 
 
 func release() -> void:
 	_cancel_skill_motion()
+	if is_instance_valid(umbrella):
+		UmbrellaPose.rest(self)
 	busy_until = 0
 	current = ""
 
@@ -1563,6 +1577,8 @@ func skill_action(skill: Dictionary, release_time: float) -> void:
 	for bone in _skeleton.get_bone_count():
 		_skill_base.append(_skeleton.get_bone_pose(bone))
 	_blend_skill_start(0.0)
+	if is_instance_valid(umbrella):
+		UmbrellaPose.cue(self, clip, _skill_release, _skill_release + float(cue.recovery))
 
 
 func _advance_skill_motion(delta: float) -> void:

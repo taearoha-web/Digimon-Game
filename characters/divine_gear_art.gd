@@ -29,6 +29,8 @@ static func build_weapon(cls: String) -> Node3D:
 		return TwinCrescents.build("divine_crescent_lunar_200")
 	if cls == "mechanic":
 		return GearedHammer.build("divine_hammer_mechanic_200")
+	if cls == "parasol":
+		return GearedUmbrella.build("divine_umbrella_parasol_200")
 	return _held(cls, String(KINDS.get(cls,"sword")))
 
 static func offhand(cls: String) -> Node3D:
@@ -50,6 +52,8 @@ static func build(look: String) -> Node3D:
 		return TwinCrescents.build(look)
 	if GearedHammer.is_look(look):
 		return GearedHammer.build(look)
+	if GearedUmbrella.is_look(look):
+		return GearedUmbrella.build(look)
 	var bits := look.split("_")
 	if bits.size() != 4:
 		return Node3D.new()

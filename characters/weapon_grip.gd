@@ -24,6 +24,9 @@ static func mount(kind: String) -> Basis:
 			return Basis.IDENTITY
 		"crescent":
 			return Basis.IDENTITY
+		"umbrella":
+			# The shaft along +Y; the furled silk is round, so only the hook has a side.
+			return Basis(Vector3.UP, PI)
 		"hammer":
 			return Basis(Vector3.UP, PI)
 	return Basis(Vector3.UP, PI)
