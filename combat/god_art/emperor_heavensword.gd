@@ -9,6 +9,7 @@ extends RefCounted
 ## no falling swords: this wind goes UP. Cosmetic only.
 const K := preload("res://combat/god_art/_kit_melee.gd")
 const SkyDragon := preload("res://combat/ascend_ult/_sky_dragon.gd")
+const Quake := preload("res://combat/ascend_ult/_quake_kit.gd")
 const ID := "emperor_heavensword"
 ## The thrown ring (the script's RADIUS).
 const RADIUS := 10.0
@@ -70,6 +71,9 @@ static func telegraph(art: StarSkillArt, caster: Node3D, skill: Dictionary, _poi
 	# The launch takes everything round the warrior, whatever it aimed at.
 	K.put(art, K.FLAT, K.area_ring("heavensword_lift_area", gold), "HeavenLiftArea", Vector3.UP * 0.07, Vector3.ONE * RADIUS, time + 0.1, {"soft": 0.5, "hot": Color(1, 0.97, 0.8, 0.8), "core": 0.5, "add": 0.35}, {"initial": 0.35, "grow_time": 0.4, "fade_in": 0.1, "spin": -0.35, "decay": 0.9})
 	K.put(art, K.FLAT, _edge(pale), "HeavenLiftEdge", Vector3(0.45, 0.05, 0.55), Vector3(1.6, 2.4, 1.6), time, {"soft": 1.5, "flick": 0.1, "hot": Color(1, 1, 0.92, 0.9), "add": 0.65}, {"initial": 0.2, "grow_time": 0.9, "fade_in": 0.15, "decay": 0.92})
+	# What the release will need is sculpted now (once a session), a little every frame.
+	SkyDragon.warm()
+	Quake.warm(caster.get_tree() if caster.is_inside_tree() else null)
 	# The dragon the cut will let out runs under the earth to the spot it bursts from.
 	if caster is Hero or VfxBudget.quality() > 0:
 		SkyDragon.stir(art, origin, SkyDragon.view_yaw(caster), time)
