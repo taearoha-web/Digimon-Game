@@ -96,6 +96,19 @@ func _ready() -> void:
 		await get_tree().physics_frame
 	hero.move_input = Vector2.ZERO
 	check(Online.follow_id == "", "walking by hand stops following")
+	# The page refreshed itself (SelfRefresh): it follows on once the party is back.
+	Online._dispatch({"t": "party", "party": null})
+	Online.follow_later("p2")
+	Online._tick(0.016)
+	check(Online.follow_id == "", "not before the server has put the hero back into the party")
+	Online._dispatch({"t": "party", "party": {"id": "pt", "leader": "p2", "members": ["p2", "me"]}})
+	Online._tick(0.016)
+	check(Online.follow_id == "p2", "following goes on after a refresh")
+	Online.stop_follow()
+	Online.follow_later("p2")
+	Online.stop_follow()
+	Online._tick(0.016)
+	check(Online.follow_id == "", "unless the hero was moved first")
 	Online.use_transport(null)
 	print("ONLINE FOLLOW: %d checks, %d failures" % [checks, failures])
 	get_tree().quit(1 if failures > 0 else 0)

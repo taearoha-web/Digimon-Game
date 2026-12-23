@@ -69,6 +69,10 @@ var _names := {}
 ## The party member the hero walks after ("" none; Hero.follow gets their RemotePlayer).
 var follow_id := ""
 signal follow_changed
+## Whom to follow again after a refresh (follow_later), and until when (msec) to wait for it.
+var _follow_again := ""
+var _follow_again_until := 0
+const FOLLOW_AGAIN_MS := 90000
 ## When the hero last set off for the followed player's zone (msec), so it travels once.
 var _follow_trip := 0
 var _retry_in := 0.0
@@ -329,7 +333,25 @@ func set_follow(id: String) -> void:
 	follow_changed.emit()
 
 
+## The page refreshed itself (SelfRefresh) while the hero followed `id`: it goes on as soon
+## as the server has put the hero back into the party and `id` is there, without a word.
+func follow_later(id: String) -> void:
+	_follow_again = id
+	_follow_again_until = Time.get_ticks_msec() + FOLLOW_AGAIN_MS
+
+
+func _resume_follow() -> void:
+	if Time.get_ticks_msec() > _follow_again_until or follow_id != "":
+		_follow_again = ""
+	elif is_online() and _is_member(_follow_again) and _players.has(_follow_again):
+		follow_id = _follow_again
+		_follow_again = ""
+		_follow_trip = 0
+		follow_changed.emit()
+
+
 func stop_follow(note := "") -> void:
+	_follow_again = ""
 	if follow_id == "":
 		return
 	follow_id = ""
@@ -344,6 +366,8 @@ func stop_follow(note := "") -> void:
 ## Every frame: the hero's follow target in this zone; a trip to the followed player's
 ## zone when they moved on (not into an instanced zone, not while a screen is open).
 func _tick_follow() -> void:
+	if _follow_again != "":
+		_resume_follow()
 	if follow_id == "":
 		return
 	if not is_online() or not _is_member(follow_id):

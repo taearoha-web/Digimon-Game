@@ -1223,6 +1223,12 @@ func _spawn_hero() -> void:
 		Game.profile["spawn_override"] = ""
 	hero.global_position = spawn + Vector3(0, 0.2, 0)
 	hero.set_facing(PI * 0.5 if not (is_town or is_hall) else PI)
+	# Refreshed on the spot (SelfRefresh): back where it stood, unhurt till the map is shown.
+	var place := SelfRefresh.take_place(zone_id)
+	if not place.is_empty():
+		hero.global_position = place.pos
+		hero.set_facing(float(place.yaw))
+		hero.grace(120.0)
 	camera_rig = ThirdPersonCamera.new()
 	camera_rig.name = "CameraRig"
 	camera_rig.target = hero
@@ -1251,7 +1257,7 @@ func _spawn_hero() -> void:
 			camera_rig.max_pitch = 0.0
 	add_child(camera_rig)
 	camera_rig.add_excluded_body(hero)
-	camera_rig.set_yaw_behind(PI * 1.5 if not (is_town or is_hall) else 0.0)
+	camera_rig.set_yaw_behind(float(place.cam) if not place.is_empty() else (PI * 1.5 if not (is_town or is_hall) else 0.0))
 	camera_rig.snap_to_target()
 	hero.camera_rig = camera_rig
 	# A ranked duel ends through PvpMatch, a duel with a real player through OnlineDuel

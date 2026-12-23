@@ -153,4 +153,107 @@ grown = JSON.parse(gStorage.get('toon_session_v1'));
 check(grown.events.at(-1).type === 'audio_stall' && !JSON.stringify(grown).includes('secret'), 'only fixed game marks are recorded');
 const line = JSON.parse(g.window.toonSession.report()).currentSession ? JSON.parse(g.window.toonSession.report()).currentSession.samples.length : 0;
 check(line > 0, 'the current session keeps its samples');
+
+// The game refreshes itself (window.toonRefresh, systems/core/self_refresh.gd): the page
+// leaves only once every file is stored as the game wrote it, and the next page knows why.
+{
+  const { webcrypto, createHash } = await import('node:crypto');
+  const sha256 = text => createHash('sha256').update(text).digest('hex');
+  const wait = ms => new Promise(resolve => setTimeout(resolve, ms));
+  function phone(shared, options = {}) {
+    let reloads = 0, lost = 0;
+    const events = new Map(), docEvents = new Map(), nodes = new Map();
+    const make = tag => ({ tag, style: {}, names: new Set(), children: [], classList: { add(name) { nodes.get('body').names.add(name); } },
+      append(...list) { this.children.push(...list); }, after(node) { this.next = node; }, addEventListener() {}, setAttribute() {}, focus() {}, remove() {} });
+    for (const name of ['body', 'head', 'h1', 'button']) nodes.set(name, make(name));
+    const canvas = Object.assign(make('canvas'), { width: 1, height: 1, getContext: () => ({ getExtension: () => ({ loseContext() { lost++; } }) }) });
+    const document = { visibilityState: 'visible', body: nodes.get('body'), head: nodes.get('head'), createElement: make,
+      getElementById: id => id === 'canvas' ? canvas : nodes.get('button'), querySelector: () => nodes.get('h1'),
+      addEventListener: (name, cb) => docEvents.set(name, cb) };
+    const map = store => ({ getItem: key => store.get(key) ?? null, removeItem: key => store.delete(key),
+      setItem: (key, value) => { if (options.full && key.startsWith('toon_self_refresh')) throw Error('Full'); store.set(key, value); } });
+    const request = result => { const r = { result }; setTimeout(() => r.onsuccess?.(), 0); return r; };
+    const indexedDB = { open: () => request({ close() {}, transaction: () => ({ objectStore: () => ({ get: path => request(shared.files.get(path)) }) }) }) };
+    const window = { matchMedia: () => ({ matches: false }), addEventListener: (name, cb) => events.set(name, cb), indexedDB, crypto: webcrypto,
+      toonContextLost: () => { lost += 100; }, toonAccountsSettle: async () => { shared.settled = true; },
+      toonCloudStatus: () => JSON.stringify(shared.cloud), toonOffline: { status: () => JSON.stringify({ ready: shared.ready }) },
+      toonPack: { status: () => ({ mode: 'disk', blocks: 812, ms: 2400, slowest: 31, rescued: 1, reopened: 2, heldBytes: 24.5 * 1048576, error: 'secret' }) } };
+    const navigator = { userAgent: 'iPhone OS 18_1', onLine: options.onLine !== false };
+    vm.runInNewContext(source, { window, document, navigator, indexedDB, crypto: webcrypto, setTimeout, clearTimeout, TextEncoder, Uint8Array,
+      location: { reload: () => { reloads++; } }, localStorage: map(shared.local), sessionStorage: map(shared.session),
+      Date: { now: () => shared.now + Math.round(performance.now()) }, setInterval: () => 1, clearInterval: () => {} });
+    return { window, document, refresh: window.toonRefresh, reloads: () => reloads, lost: () => lost, names: nodes.get('body').names, note: () => nodes.get('h1').next,
+      leave() { events.get('pagehide')(); }, record: () => JSON.parse(shared.local.get('toon_session_v1')), button: nodes.get('button') };
+  }
+  const world = () => ({ now: 1000000, local: new Map(), session: new Map(), files: new Map(), cloud: { syncing: false }, ready: true });
+  const until = async done => { for (let i = 0; i < 200 && !done(); i++) await wait(10); return done(); };
+  const contents = text => ({ contents: new TextEncoder().encode(text) });
+  const job = (id, text) => JSON.stringify({ id, files: [{ path: '/userfs/slot', sha256: sha256(text) }], reason: 'heap', seconds: 900, heapMB: 239.1, videoMB: 104.2, zone: 'meadow', name: 'secret' });
+
+  const w = world();
+  w.files.set('/userfs/slot', contents('an older save'));
+  const first = phone(w);
+  check(first.refresh.returning === null && first.refresh.back() === '' && !first.names.size, 'an ordinary start is no refresh');
+  first.window.toonSession.begin('1', () => 199 * 1048576);
+  check(first.record().samples[0].pack === 'disk blocks=812 ms=2400 slowest=31 rescued=1 reopened=2 held=24.5M', 'the state of the game pack is in every sample');
+  check(first.refresh.problem(false) === '', 'a page with everything on the device may refresh');
+  w.ready = false;
+  check(first.refresh.problem(false) === 'files' && first.refresh.problem(true) === '', 'files missing: only when the player asks for it');
+  w.ready = true; w.cloud = { conflict: true };
+  check(first.refresh.problem(true) === 'account', 'never while two saves wait for a choice');
+  w.cloud = { syncing: true };
+  first.document.visibilityState = 'hidden';
+  check(first.refresh.problem(true) === 'hidden', 'never in the background');
+  first.document.visibilityState = 'visible';
+  first.refresh.begin(job('r1', 'the new save'));
+  await wait(200);
+  check(first.refresh.state() === 'saving' && first.reloads() === 0, 'the page waits while the browser still holds the older save');
+  w.files.set('/userfs/slot', contents('the new save'));
+  await wait(250);
+  check(first.reloads() === 0 && w.settled, 'and for the account\'s copy and the upload under way');
+  w.cloud = { syncing: false };
+  check(await until(() => first.reloads() === 1) && first.refresh.state() === 'leaving', 'then it reloads, once');
+  first.leave();
+  const left = first.record();
+  check(left.status === 'refreshed' && left.events.some(e => e.type === 'self_refresh' && e.reason === 'heap' && e.heapMB === 239.1 && e.videoMB === 104.2 && e.zone === 'meadow'), 'the report says the refresh was the game\'s own, why, and with what readings');
+  first.window.toonContextLost();
+  check(first.lost() === 1, 'the graphics memory is handed back without the lost-graphics screen');
+
+  const second = phone(w);
+  check(second.refresh.returning.reason === 'heap' && second.refresh.back() === 'r1' && second.names.has('returning') && second.note().textContent.startsWith('กำลังคืนหน่วยความจำ'), 'the next page knows where it comes from and says so');
+  check(second.button.hidden, 'a refresh is not offered as an interruption');
+  second.window.toonSession.begin('1', () => 166 * 1048576);
+  second.refresh.arrived();
+  const now = second.record();
+  check(now.refreshed.reason === 'heap' && now.refreshed.heapMB === 239.1 && now.refreshed.seconds === 900 && now.refreshed.count === 1 && now.events.some(e => e.type === 'refresh_back' && e.tookSeconds >= 0), 'its record carries why it was refreshed and how long that took');
+  check(!JSON.stringify([left, now]).includes('secret'), 'nothing of the save reaches the report');
+  const third = phone(w);
+  check(third.refresh.returning === null && !third.button.hidden, 'the mark is used once: a page closed after that is an interruption');
+
+  // Closed by iOS while the refreshed page was still loading.
+  const c = world(), going = phone(c);
+  c.files.set('/userfs/slot', contents('s'));
+  going.window.toonSession.begin('1', () => null);
+  going.refresh.begin(job('r2', 's'));
+  check(await until(() => going.reloads() === 1), 'a second device refreshes');
+  phone(c); // loads, takes the mark, is closed before the game is up
+  const after = phone(c);
+  check(after.refresh.returning === null && !after.button.hidden && JSON.parse(after.window.toonSession.report()).previousSummary.status === 'refreshed', 'then the game opens at its start screen and the report shows the refresh that did not come back');
+
+  const late = world();
+  late.session.set('toon_self_refresh_v1', JSON.stringify({ id: 'old', at: late.now - 121000 }));
+  check(phone(late).refresh.returning === null && !late.session.size, 'a mark older than two minutes is thrown away');
+
+  const f = world(), broken = phone(f, { full: true });
+  check(broken.refresh.problem(true) === 'storage', 'without session storage the page never refreshes itself');
+  const t = world(), hook = phone(t);
+  t.session.set('toon_self_refresh_test', '1');
+  check(hook.refresh.forced() === '1' && hook.refresh.forced() === '', 'the testing switch works once');
+  const x = world(), slow = phone(x);
+  slow.window.toonSession.begin('1', () => null);
+  slow.refresh.begin(job('r3', 'never written'));
+  slow.refresh.cancel();
+  await wait(300);
+  check(slow.refresh.state() === 'failed' && slow.reloads() === 0 && slow.record().events.at(-1).type === 'refresh_failed' && slow.record().status === 'running', 'a refresh given up leaves the page as it was');
+}
 console.log(`Web session: ${checks} checks passed (mock browser events, not device QA)`);
