@@ -1,71 +1,92 @@
 extends RefCounted
-## The warrior's outfits: the lion king's knight. A squire's leathers and red neckerchief
-## grow into a red-caped man-at-arms, then a knight with a lion's mane for a collar, lion
-## heads on his shoulders, a lion-eared crown under a red crest and a royal cape; the sets
-## set the mane on fire, the heavens turn it white gold, and the Infernal Sovereign wears
-## the flame itself. Drawn by Regalia for every tier, in ChibiGear's bone frames.
+## The warrior's outfits: the lion king's knight. A squire's quilted coat and red
+## neckerchief grow into a man-at-arms in half plate, an officer with a lion's mane round
+## his neck, the champion in full plate. The stars: a lion of the dawn wood in leaf-cut
+## lames, one of blue crystal with a standing collar, the king of the sky with winged lion
+## shoulders and a half mantle, the king of the eclipse in a black coat to the ground with a
+## roaring lion on his breast. The gods' own is a white and crimson toga over fluted plate;
+## the Flame Sovereign wears scorched iron with fire in its cracks; the sky's lion feathers
+## and floating scarves; heaven's white lion mother-of-pearl under a halo; the Infernal
+## Sovereign a sun of flames behind horns. Drawn by Regalia for every tier, in ChibiGear's
+## bone frames.
 const K := preload("res://characters/regalia/heavy_kit.gd")
+const P := preload("res://characters/regalia/plate_kit.gd")
 
-const RED := Color("c01f2a")
-const WINE := Color("6f0f1c")
+const RED := Color("b3141f")
+const WINE := Color("5a0a16")
 const GOLD := Color("f0b23c")
+const AURUM := Color("dd9a2c")
 const LEATHER := Color("7d4a28")
 const AMBER := Color("b4591a")
 const MANE := Color("f7b53c")
 
 
-## The rank's colours: plate (main metal), trim, cape and its shade, mane, gem.
+## The rank's colours: plate (the main metal), low (its lower lames), trim, cape and its
+## lining (wine), coat (the second cloth), enamel (inlaid fields), mane and its tips, fur
+## (the lion's own gold), gem.
 static func dress(p: Dictionary, rank: int) -> Dictionary:
 	var g := K.grade(rank)
-	var q := {"g": g, "plate": Color("b9c4d0"), "trim": GOLD, "cape": RED, "wine": WINE, "mane": AMBER, "tip": MANE, "gem": p.get("gem", p.get("glow", GOLD)), "cloth": p.cloth, "dark": Color("38241c"), "fire": false, "fur": GOLD}
+	var q := {"g": g, "plate": Color("9aa6b6"), "trim": AURUM, "cape": RED, "wine": WINE, "coat": Color("7a1420"), "enamel": Color("8f1220"), "mane": AMBER, "tip": MANE, "gem": p.get("gem", p.get("glow", GOLD)), "cloth": p.cloth, "dark": Color("38241c"), "fire": false, "fur": AURUM}
 	if rank >= Regalia.PLAIN:
-		q.plate = [LEATHER, Color("8d959e"), Color("9fa8b2"), Color("aab6c2"), Color("c6d0da"), Color("ccd4e2"), Color("aebbe0"), Color("f4ead2"), Color("5a2a2a"), Color("f3f4f6")][g]
-		q.trim = [Color("a87a46"), Color("a87a46"), Color("c08a4a"), Color("d09a48"), GOLD, GOLD, GOLD, GOLD, Color("ff9a4a"), Color("ffc94a")][g]
-		q.cape = [Color("b5402c"), Color("b5402c"), Color("b8322c"), RED, RED, RED, RED, RED, RED, RED][g]
+		q.plate = [LEATHER, Color("7d858f"), Color("87919c"), Color("8f9ba8"), Color("9aa8b8"), Color("a0afc2"), Color("93a6c8"), Color("b4bcc6"), Color("7f8896"), Color("a2afc0")][g]
+		q.trim = [Color("9a6a38"), Color("9a6a38"), Color("a8743a"), Color("b8803a"), AURUM, AURUM, AURUM, AURUM, Color("e08a34"), AURUM][g]
+		q.cape = [Color("a5382a"), Color("a5382a"), Color("a82c28"), RED, RED, RED, RED, RED, RED, RED][g]
+		q.gem = Color("e8242e") if g >= 4 else q.gem
 		return _finish(q)
 	match rank:
 		Regalia.STAR + 0:
-			q.plate = Color("efb94a"); q.trim = Color("fff1cc"); q.gem = Color("35dca0"); q.dark = Color("1f4a3c")
+			q.plate = Color("c88a35"); q.trim = Color("f2c658"); q.gem = Color("1fd68c"); q.dark = Color("123c30"); q.coat = Color("0e5a44"); q.enamel = Color("0f6a4c"); q.cape = Color("a81a22"); q.fur = Color("f0b848")
 		Regalia.STAR + 1:
-			q.plate = Color("b4d6f2"); q.trim = Color("f0f8ff"); q.gem = Color("4fd6ff"); q.mane = Color("b8642a"); q.tip = Color("ffd27a"); q.cape = Color("c22440")
+			q.plate = Color("93b4d6"); q.trim = Color("e4f0fa"); q.gem = Color("36c8ff"); q.mane = Color("6f9ccc"); q.tip = Color("eaf6ff"); q.cape = Color("b01a34"); q.coat = Color("1d4488"); q.enamel = Color("1f5fb0"); q.dark = Color("172a55"); q.fur = Color("dfe9f4"); q.wine = Color("4a0a20")
 		Regalia.STAR + 2:
-			q.plate = Color("3f74c4"); q.trim = Color("f6be4c"); q.gem = Color("7fe2ff"); q.cape = Color("cc1f2c"); q.dark = Color("1f2f5a")
+			q.plate = Color("2a56a8"); q.trim = Color("e6a636"); q.gem = Color("56d8ff"); q.cape = Color("b81a26"); q.coat = Color("16306e"); q.enamel = Color("b81a26"); q.dark = Color("16244c"); q.mane = Color("b4681e"); q.tip = Color("ffd07a")
 		Regalia.STAR + 3:
-			q.plate = Color("4a3350"); q.trim = Color("eeb04a"); q.gem = Color("e08aff"); q.cape = Color("a3142e"); q.wine = Color("3a0a22"); q.mane = Color("8a3a14"); q.tip = Color("ffbf4a")
+			q.plate = Color("3c2a4e"); q.trim = Color("e0a03a"); q.gem = Color("d86bff"); q.cape = Color("7c1036"); q.wine = Color("24071c"); q.coat = Color("2c1640"); q.enamel = Color("5c1c7a"); q.mane = Color("7a2f12"); q.tip = Color("f0a03c"); q.dark = Color("1a1026")
 		Regalia.DIVINE:
-			q.plate = Color("eef1f6"); q.trim = Color("e4b65a"); q.gem = Color("7fd6e6"); q.cape = Color("b81f30")
+			q.plate = Color("d5d9e2"); q.trim = Color("dda848"); q.gem = Color("e8323a"); q.cape = Color("a8182a"); q.coat = Color("efe9dc"); q.enamel = Color("a8182a"); q.dark = Color("4a1620")
 		Regalia.SET:
-			q.plate = Color("a8221f"); q.trim = Color("f4ab38"); q.cape = Color("c8201c"); q.wine = Color("4a0c10"); q.mane = Color("e2461a"); q.tip = Color("ffd65a"); q.gem = Color("ffb03a"); q.fire = true
+			q.plate = Color("4a1a18"); q.trim = Color("e8842a"); q.cape = Color("a81612"); q.wine = Color("1e0608"); q.coat = Color("2c0a0c"); q.enamel = Color("7c1410"); q.mane = Color("d8360f"); q.tip = Color("ffc83c"); q.gem = Color("ff8a1e"); q.fur = Color("f0962a"); q.dark = Color("1c0a0a"); q.fire = true
 		Regalia.SKY:
-			q.plate = Color("f2f4f8"); q.trim = Color("f0a848"); q.cape = Color("d6402c"); q.wine = Color("5a86c0"); q.mane = Color("f07a2e"); q.tip = Color("fff0c0"); q.gem = Color("6fe0ff"); q.fire = true
+			q.plate = Color("dce6f0"); q.trim = Color("e2a540"); q.cape = Color("2f7fd0"); q.wine = Color("174a94"); q.coat = Color("f0f5fa"); q.enamel = Color("2a8ad8"); q.mane = Color("e89a3a"); q.tip = Color("fff2cc"); q.gem = Color("4fdcff"); q.dark = Color("1c3c70")
 		Regalia.HEAVEN:
-			q.plate = Color("fffaf0"); q.trim = Color("f4bf48"); q.cape = Color("fff3e0"); q.wine = Color("e0463a"); q.mane = Color("f0a030"); q.tip = Color("fffbe6"); q.gem = Color("2fd6a4"); q.fire = true
+			q.plate = Color("f4efe6"); q.trim = Color("e8b858"); q.cape = Color("fff8ea"); q.wine = Color("1f8a6c"); q.coat = Color("1f9a78"); q.enamel = Color("2aa884"); q.mane = Color("f0e6d4"); q.tip = Color("ffffff"); q.gem = Color("1fc894"); q.dark = Color("23584a"); q.fur = Color("f0cc84")
 		Regalia.CHATUR:
-			q.plate = Color("d3122e"); q.trim = Color("ffc23c"); q.cape = Color("e8162f"); q.wine = Color("4a0512"); q.mane = Color("ff3a1e"); q.tip = Color("ffe27a"); q.gem = Color("fff0b0"); q.dark = Color("2a0a16"); q.fire = true
+			q.plate = Color("c4102a"); q.trim = Color("f0ac30"); q.cape = Color("c00f28"); q.wine = Color("20040c"); q.coat = Color("2a0610"); q.enamel = Color("3a0612"); q.mane = Color("e8200f"); q.tip = Color("ffd040"); q.gem = Color("ffdf6a"); q.dark = Color("1c060e"); q.fur = Color("f6b238"); q.fire = true
 	return _finish(q)
 
 
 static func _finish(q: Dictionary) -> Dictionary:
 	var g: int = q.g
+	# The field's sun turns a light gold yellow: all of them a little deeper.
 	for key in ["plate", "trim", "fur"]:
+		var c: Color = q[key]
+		if c.s > 0.45 and c.h > 0.07 and c.h < 0.15:
+			q[key] = c.lerp(Color("b86c24"), 0.24)
+	for key in ["plate", "trim", "fur", "enamel"]:
 		q[key] = GearFinish.metal(q[key])
+	if g == 0:
+		q.plate = GearFinish.tag(q.plate, GearFinish.CLOTH)
+	if g == 18:
+		q.plate = GearFinish.pearl(q.plate)
 	q.gem = GearFinish.gem(q.gem)
 	if g >= 4:
 		q.cape = GearFinish.tag(q.cape, GearFinish.BROCADE if g >= 9 else GearFinish.SATIN)
+		q.coat = GearFinish.satin(q.coat)
 		q.wine = GearFinish.satin(q.wine)
 	for key in ["mane", "tip"]:
 		q[key] = GearFinish.feather(q[key])
+	q["low"] = (q.plate as Color).darkened(0.22)
 	return q
 
 
 static func draw(b: Dictionary, part: String, p: Dictionary, rank: int, side: float) -> void:
 	var q := dress(p, rank)
 	match part:
-		"chest": _chest(b, q, rank)
-		"pauldron": _pauldron(b, q, rank, side)
-		"belt": _belt(b, q, rank)
-		"helm": _helm(b, q, rank)
-		"boots": _boots(b, q, rank)
+		"chest": _chest(b, q)
+		"pauldron": _pauldron(b, q, side)
+		"belt": _belt(b, q)
+		"helm": _helm(b, q)
+		"boots": _boots(b, q)
 		"ring": _ring(b, q)
 		"amulet": _amulet(b, q)
 
@@ -120,371 +141,746 @@ static func mark(b: Dictionary, at: Vector3, basis: Basis, s: float, color: Colo
 	K.board(b, at, basis, line, [[1.0, 0.0, color.darkened(0.12)], [0.55, s * 0.18, color], [0.0, s * 0.26, color.lightened(0.25)]], Vector2(0, -s * 0.15))
 
 
-# --- Worn pieces ----------------------------------------------------------------
+# --- The chest -------------------------------------------------------------------
 
-static func _chest(b: Dictionary, q: Dictionary, rank: int) -> void:
+static func _chest(b: Dictionary, q: Dictionary) -> void:
 	var g: int = q.g
-	var plate: Color = q.plate
-	var trim: Color = q.trim
-	var back := Basis(Vector3.UP, PI)
-	_cape(b, q, back)
-	if g <= 1:
-		# A squire: a red neckerchief knotted over a leather harness, an iron heart plate.
-		_harness(b, q)
-		if g == 1:
-			_heart(b, q)
-		_scarf(b, q)
+	if g < 4:
+		_squire(b, q)
 		return
-	if g <= 3:
-		# A half cuirass of iron on straps.
-		K.shell(b, Vector3.ZERO, Basis.IDENTITY, [Vector4(0.074, 0.1, 0.084, -0.004), Vector4(0.056, 0.121, 0.102, -0.006), Vector4(0.056, 0.121, 0.102, -0.006), Vector4(0.012, 0.13, 0.11, -0.006), Vector4(-0.036, 0.127, 0.107, -0.006), Vector4(-0.052, 0.126, 0.105, -0.006), Vector4(-0.052, 0.126, 0.105, -0.006), Vector4(-0.066, 0.126, 0.107, -0.006)],
-			[trim, trim, plate.lightened(0.18), plate, plate.darkened(0.12), plate.darkened(0.16), trim, trim], -100.0, 100.0, 12, [[30.0, 0.01, 24.0, 0.035, 0.007]], func(d: float) -> float: return 0.03 * maxf(0.0, 1.0 - absf(d) / 50.0))
-		_harness(b, q)
-		mark(b, Vector3(0, 0.0, 0.113), Basis.IDENTITY, 0.03, trim)
-		_scarf(b, q)
-		return
+	_cape(b, q)
 	_cuirass(b, q)
-	if g < 10:
-		mark(b, Vector3(0, -0.028, 0.118), Basis.IDENTITY, 0.026 + 0.0012 * g, trim)
+	_neck(b, q)
+	_emblem(b, q)
+	if g in [11, 13, 15, 19]:
+		_collar(b, q)
+
+
+## Lv.1-30: a quilted coat with a red neckerchief, an iron heart plate on straps, then a
+## half cuirass with the lion's crown on it and a short cape.
+static func _squire(b: Dictionary, q: Dictionary) -> void:
+	var g: int = q.g
+	var coat := Color("8f5f3c") if g < 2 else Color("6b2420")
+	var hem := func(d: float) -> float: return 0.016 * maxf(0.0, 1.0 - absf(d) / 60.0)
+	K.shell(b, Vector3.ZERO, Basis.IDENTITY, [Vector4(0.092, 0.094, 0.084, -0.004), Vector4(0.06, 0.127, 0.108, -0.006), Vector4(0.02, 0.134, 0.114, -0.007), Vector4(-0.03, 0.13, 0.111, -0.007), Vector4(-0.08, 0.13, 0.111, -0.007), Vector4(-0.1, 0.133, 0.114, -0.007)], [coat.lightened(0.12), coat.lightened(0.06), coat, coat.darkened(0.08), coat.darkened(0.12), coat.darkened(0.25)], -180.0, 180.0, 18)
+	var ground := P.on(Vector3(0, 0, -0.007), Basis.IDENTITY)
+	if g < 2:
+		# Quilting: stitched ribs down the coat.
+		for k in 7:
+			var a := deg_to_rad(-66.0 + 22.0 * k)
+			K.tuft(b, Vector3(sin(a) * 0.134, 0.06, cos(a) * 0.115 - 0.007), Vector3(0, -1, 0), Vector3(sin(a), 0, cos(a)), 0.15, 0.007, coat.darkened(0.3), coat.darkened(0.35), 0.0, 0.0, false, 2)
 	else:
-		lion(b, Vector3(0, -0.034, 0.116), Basis.IDENTITY, 0.04 + 0.001 * (g - 10), q, 0)
-	if g >= 6:
-		_mane(b, q)
-	else:
-		# The gorget's red lining and a gold clasp.
-		K.shell(b, Vector3.ZERO, Basis.IDENTITY, [Vector4(0.112, 0.082, 0.077, -0.004), Vector4(0.1, 0.088, 0.08, -0.004), Vector4(0.1, 0.088, 0.08, -0.004), Vector4(0.07, 0.112, 0.096, -0.006)], [trim, trim, q.cape, (q.cape as Color).darkened(0.25)])
-
-
-## The full cuirass: a chest plate over two lames, bordered, with a ridge down its middle.
-static func _cuirass(b: Dictionary, q: Dictionary) -> void:
-	var plate: Color = q.plate
-	var trim: Color = q.trim
-	var low := plate.darkened(0.2)
-	var hem := func(d: float) -> float: return 0.022 * maxf(0.0, 1.0 - absf(d) / 46.0)
-	K.shell(b, Vector3.ZERO, Basis.IDENTITY, [Vector4(0.09, 0.09, 0.078, -0.006), Vector4(0.072, 0.115, 0.098, -0.008), Vector4(0.072, 0.115, 0.098, -0.008), Vector4(0.03, 0.131, 0.113, -0.008), Vector4(-0.008, 0.131, 0.114, -0.008), Vector4(-0.026, 0.128, 0.111, -0.008), Vector4(-0.026, 0.128, 0.111, -0.008), Vector4(-0.04, 0.13, 0.114, -0.008)],
-		[trim, trim.darkened(0.08), plate.lightened(0.2), plate.lightened(0.08), plate, plate.darkened(0.1), trim, trim.darkened(0.1)], -180.0, 180.0, 18, [[27.0, 0.02, 24.0, 0.034, 0.008], [0.0, 0.0, 6.0, 0.06, 0.005]], hem)
-	for k in 3:
-		var y := -0.036 - 0.03 * k
-		K.shell(b, Vector3.ZERO, Basis.IDENTITY, [Vector4(y, 0.124, 0.107, -0.008), Vector4(y - 0.026, 0.128, 0.111, -0.008), Vector4(y - 0.026, 0.128, 0.111, -0.008), Vector4(y - 0.034, 0.129, 0.112, -0.008)],
-			[low.darkened(0.15), low.lightened(0.12), trim, trim.darkened(0.1)], -180.0, 180.0, 16, [], hem)
-
-
-static func _harness(b: Dictionary, q: Dictionary) -> void:
-	var strap := LEATHER.darkened(0.2)
-	for side in ([-1.0] if int(q.g) == 0 else [-1.0, 1.0]):
+		K.shell(b, Vector3.ZERO, Basis.IDENTITY, [Vector4(0.084, 0.102, 0.09, -0.004), Vector4(0.072, 0.124, 0.107, -0.007), Vector4(0.072, 0.124, 0.107, -0.007), Vector4(0.04, 0.142, 0.123, -0.008), Vector4(0.0, 0.144, 0.126, -0.008), Vector4(-0.034, 0.138, 0.12, -0.008), Vector4(-0.034, 0.141, 0.123, -0.008), Vector4(-0.048, 0.141, 0.123, -0.008)],
+			[q.trim, (q.trim as Color).darkened(0.1), (q.plate as Color).lightened(0.14), q.plate, (q.plate as Color).darkened(0.06), (q.plate as Color).darkened(0.16), q.trim, (q.trim as Color).darkened(0.12)], -112.0, 112.0, 16, [[32.0, 0.018, 22.0, 0.032, 0.009]], hem)
+		mark(b, Vector3(0, 0.0, 0.122), Basis.IDENTITY, 0.034, q.trim)
+	# The harness.
+	var strap := LEATHER.darkened(0.3)
+	for side in ([-1.0] if g == 0 else [-1.0, 1.0]):
 		var pts := []
 		var cols := []
-		for i in 7:
-			var u := i / 6.0
-			var x := lerpf(side * 0.095, side * -0.1, u)
-			var y := lerpf(0.085, -0.095, u)
-			var z := 0.1 - 5.0 * x * x + 0.012 * sin(PI * u) + (0.004 if side > 0.0 else 0.0) + (0.012 if int(q.g) >= 2 else 0.0)
-			pts.append([Vector3(x - 0.012, y - 0.01, z), Vector3(x, y, z + 0.004), Vector3(x + 0.012, y + 0.01, z)])
-			cols.append([strap.darkened(0.1), strap.lightened(0.12), strap])
+		for i in 8:
+			var u := i / 7.0
+			var a: float = deg_to_rad(lerpf(side * 62.0, side * -58.0, u))
+			var r := (0.137 if g < 2 else 0.146) + (0.003 if side > 0.0 else 0.0)
+			var y := lerpf(0.078, -0.092, u)
+			var out := Vector3(sin(a), 0, cos(a) * 0.87)
+			var way := Vector3(0.0075 * side, 0.0125, 0)
+			pts.append([out * r - way + Vector3(0, y, -0.007), out * (r + 0.004) + Vector3(0, y, -0.007), out * r + way + Vector3(0, y, -0.007)])
+			cols.append([strap.darkened(0.12), strap.lightened(0.14), strap])
 		K.grid(b, pts, cols, Vector3(0, 0, 1))
-	K.boss(b, Vector3(0, -0.004, 0.115 + (0.014 if int(q.g) >= 2 else 0.0)), Basis.IDENTITY, 0.016, 0.008, q.trim)
-
-
-static func _heart(b: Dictionary, q: Dictionary) -> void:
-	var line := K.outline([Vector2(0, 0.045), Vector2(0.04, 0.036), Vector2(0.042, -0.006), Vector2(0.024, -0.036), Vector2(0, -0.05)], 2)
-	K.board(b, Vector3(0.052, 0.02, 0.092), Basis(Vector3.UP, 0.45), line, [[1.0, 0.0, q.trim], [0.84, 0.006, q.trim], [0.84, 0.006, q.plate], [0.45, 0.014, (q.plate as Color).lightened(0.12)], [0.0, 0.018, (q.plate as Color).lightened(0.3)]])
-
-
-static func _scarf(b: Dictionary, q: Dictionary) -> void:
+	K.boss(b, Vector3(0, -0.008, 0.124 + (0.012 if g >= 2 else 0.0)), Basis.IDENTITY, 0.02, 0.011, q.trim, 10)
+	if g == 1:
+		var line := K.outline([Vector2(0, 0.05), Vector2(0.044, 0.04), Vector2(0.046, -0.008), Vector2(0.026, -0.04), Vector2(0, -0.056)], 2)
+		P.framed(b, P.on(Vector3(0.05, 0.022, 0.108), Basis(Vector3.UP, 0.42), 0.12), line, 0.008, 0.008, q.trim, q.plate)
+	# The neckerchief, knotted in front.
 	var red: Color = q.cape
-	K.shell(b, Vector3.ZERO, Basis.IDENTITY, [Vector4(0.106, 0.074, 0.068, -0.002), Vector4(0.1, 0.09, 0.084, 0.0), Vector4(0.08, 0.102, 0.096, 0.0), Vector4(0.064, 0.094, 0.088, 0.0)], [red.darkened(0.2), red.lightened(0.12), red, red.darkened(0.3)], -180.0, 180.0, 14, [], func(d: float) -> float: return 0.026 * maxf(0.0, 1.0 - absf(d) / 45.0))
+	K.shell(b, Vector3.ZERO, Basis.IDENTITY, [Vector4(0.122, 0.074, 0.069, -0.002), Vector4(0.114, 0.094, 0.088, 0.0), Vector4(0.094, 0.108, 0.101, 0.0), Vector4(0.074, 0.102, 0.095, 0.0)], [red.darkened(0.2), red.lightened(0.14), red, red.darkened(0.35)], -180.0, 180.0, 16, [], func(d: float) -> float: return 0.03 * maxf(0.0, 1.0 - absf(d) / 50.0))
 	for side in [-1.0, 1.0]:
-		K.tuft(b, Vector3(side * 0.008, 0.05, 0.108), Vector3(side * 0.34, -1, 0.05).normalized(), Vector3.BACK, 0.075 if side > 0.0 else 0.058, 0.036, red.lightened(0.05), red.darkened(0.15))
-	K.boss(b, Vector3(0, 0.054, 0.108), Basis.IDENTITY, 0.014, 0.01, red.lightened(0.15))
+		P.tress(b, Vector3(side * 0.008, 0.06, 0.112), Vector3(side * 0.36, -1, 0.1).normalized(), Vector3.BACK, 0.088 if side > 0.0 else 0.066, 0.044, red.lightened(0.05), red.darkened(0.12), 0.12 * side, 0.1, {"taper": 0.5, "rows": 3})
+	K.boss(b, Vector3(0, 0.062, 0.114), Basis.IDENTITY, 0.017, 0.013, red.lightened(0.16))
+	if g >= 2:
+		var lie := Basis(Vector3.UP, PI) * Basis(Vector3.RIGHT, 0.06)
+		P.cloth(b, Vector3(0, 0.086, -0.122), lie, 0.2 + 0.05 * (g - 2), 0.23, 0.32, [red.lightened(0.05), red, red.darkened(0.25)], q.trim if g == 3 else red.darkened(0.3), {"folds": 3.0, "back": 0.07, "band": 0.008, "line": false, "wrap": 0.24, "cut": "round"})
 
 
-## The mane: a ruff of fur round the neck, two from the champion on, and a third that
-## stands up behind the head and burns.
-static func _mane(b: Dictionary, q: Dictionary) -> void:
-	var g: int = q.g
-	var grow: float = K.step(g, [[6, 0.8], [8, 0.9], [9, 1.04], [11, 1.12], [12, 1.18], [13, 1.24], [15, 1.32], [18, 1.38], [19, 1.5]])
-	var root: Color = q.mane
-	if g >= 9:
-		K.ruff(b, Vector3(0, 0.096, -0.006), Vector2(0.08, 0.08), 15, [0.074 * grow, 0.13 * grow], 0.066, root.darkened(0.3), root.lerp(q.tip, 0.5), 54.0, 1.0, 0.0, -180.0, 180.0, false, 44.0, 0.024)
-	K.ruff(b, Vector3(0, 0.118, -0.004), Vector2(0.068, 0.07), 14, [0.056 * grow, 0.1 * grow], 0.06, root, q.tip, 54.0, 1.0, 0.5, -180.0, 180.0, false, 60.0, 0.026)
-	if g >= 12:
-		# Tall tufts beside the neck, standing up behind the cheeks.
-		var tall: float = K.step(g, [[12, 0.1], [13, 0.12], [15, 0.14], [18, 0.16], [19, 0.18]])
-		for side in [-1.0, 1.0]:
-			for k in 4:
-				var a: float = deg_to_rad(78.0 + 19.0 * k) * side
-				var out := Vector3(sin(a), 0, cos(a))
-				K.tuft(b, Vector3(0, 0.118, -0.01) + out * 0.078, (out + Vector3.UP * (0.45 + 0.12 * k)).normalized(), (Vector3.UP - out * 0.5 + Vector3(0, 0, 0.6)).normalized(), tall * (1.0 - 0.1 * absf(k - 1.0)), 0.056, root.lerp(q.tip, 0.35), (q.tip as Color).lightened(0.35), -0.15 * side, 0.0, q.fire and k % 2 == 1)
-	# The clasp that holds it at the throat.
-	Tailor.jewel(b, Vector3(0, 0.074, 0.118), Basis(Vector3.RIGHT, -0.3), Vector3(0.017, 0.021, 0.014), q.gem, q.trim, "oval")
-
-
-## The royal cape: a shoulder cape, a cape to the knee, then split round the wings with a
-## mantle over it, its hem cut into flames for the sets.
-static func _cape(b: Dictionary, q: Dictionary, back: Basis) -> void:
-	var g: int = q.g
-	if g < 2:
-		return
-	var red: Color = q.cape
-	var ramp := [red.lightened(0.04), red, (q.wine as Color).lerp(red, 0.45)]
-	if g >= 18:
-		ramp = [red, red, q.wine]
-	var long: float = K.step(g, [[2, 0.17], [3, 0.21], [4, 0.28], [5, 0.3], [6, 0.32], [7, 0.34], [8, 0.35], [9, 0.37], [10, 0.38], [11, 0.39], [12, 0.4], [13, 0.405], [15, 0.41], [18, 0.415], [19, 0.42]])
-	var hem: float = K.step(g, [[2, 0.27], [4, 0.33], [7, 0.38], [9, 0.45], [10, 0.49], [11, 0.53], [12, 0.57], [13, 0.61], [15, 0.65], [18, 0.7], [19, 0.78]])
-	var at := Vector3(0, 0.084, -0.13)
-	var cutting := "round" if g < 11 else ("points" if g < 15 else "flame")
-	var lie := back * Basis(Vector3.RIGHT, 0.06)
-	var folds := 5 if g < 9 else 6
-	var kick := 0.07 + 0.004 * g
-	if g < 9:
-		K.mantle(b, at, lie, long, 0.23, hem, ramp, q.trim if g >= 4 else red.darkened(0.3), {"folds": folds, "back": kick, "cut": cutting, "band": 0.012 if g >= 4 else 0.007, "wrap": 0.2})
-		if g >= 4:
-			mark(b, K.on_mantle(at, lie, long, 0.42, kick), lie * Basis(Vector3.RIGHT, -0.12), 0.05, q.trim)
-	else:
-		# Two halves, leaving the middle free for the wing roots.
-		for side in [-1.0, 1.0]:
-			K.mantle(b, at, lie * Basis(Vector3.BACK, side * 0.045), long, 0.25, hem, ramp, q.trim, {"folds": folds, "back": kick, "cut": cutting, "band": 0.013 + 0.0006 * (g - 9), "x0": -1.0 if side < 0.0 else 0.06, "x1": -0.06 if side < 0.0 else 1.0, "points": 6.0, "deep": 0.013, "wrap": 0.1})
-		if g >= 11:
-			# The short mantle over the shoulders.
-			K.mantle(b, at + Vector3(0, 0.012, -0.012), lie, 0.15 + 0.004 * (g - 11), 0.27, 0.36 + 0.008 * (g - 11), [q.wine, (q.wine as Color).lightened(0.08)] if g < 18 else [q.wine, q.wine], q.trim, {"folds": 5, "back": 0.03, "cut": "points", "band": 0.011, "points": 5.0, "wrap": 0.3})
-
-
-static func _pauldron(b: Dictionary, q: Dictionary, rank: int, side: float) -> void:
+## The full cuirass: a deep breast over a waist of cloth, a pointed plackart, and the
+## breastplate on it with its enamel field.
+static func _cuirass(b: Dictionary, q: Dictionary) -> void:
 	var g: int = q.g
 	var plate: Color = q.plate
 	var trim: Color = q.trim
-	var out := Basis(Vector3.UP, side * PI * 0.5)
-	var size: float = K.step(g, [[0, 0.86], [2, 0.94], [4, 1.0], [7, 1.06], [10, 1.1], [12, 1.16], [15, 1.2], [18, 1.24], [19, 1.3]])
+	var hem := func(d: float) -> float: return 0.03 * maxf(0.0, 1.0 - absf(d) / 50.0)
+	var lumps := [[34.0, 0.024, 22.0, 0.03, 0.008]]
+	if g == 14:
+		# Fluted like a temple's column.
+		lumps = []
+		for k in 5:
+			lumps.append([9.0 + 18.0 * k, 0.01, 5.0, 0.05, 0.005])
+	K.shell(b, Vector3.ZERO, Basis.IDENTITY, [Vector4(-0.026, 0.13, 0.113, -0.008), Vector4(-0.066, 0.124, 0.107, -0.008), Vector4(-0.15, 0.136, 0.117, -0.008)], [(q.coat as Color).darkened(0.3), q.coat, (q.coat as Color).darkened(0.2)], -180.0, 180.0, 12)
+	K.shell(b, Vector3.ZERO, Basis.IDENTITY, [Vector4(0.094, 0.092, 0.081, -0.005), Vector4(0.076, 0.122, 0.104, -0.008), Vector4(0.076, 0.122, 0.104, -0.008), Vector4(0.046, 0.143, 0.123, -0.008), Vector4(0.006, 0.147, 0.129, -0.008), Vector4(-0.034, 0.137, 0.119, -0.008), Vector4(-0.034, 0.141, 0.123, -0.008), Vector4(-0.047, 0.139, 0.121, -0.008)],
+		[trim, trim.darkened(0.1), plate.lightened(0.12), plate.lightened(0.05), plate, plate.darkened(0.14), trim, trim.darkened(0.12)], -180.0, 180.0, 18 if g != 14 else 36, lumps, hem)
+	# The plackart over the belly.
+	var belly := P.wrap(Vector2(0.133, 0.115), -0.068)
+	if g != 14:
+		P.framed(b, belly, K.outline([Vector2(0, -0.004), Vector2(0.05, 0.026), Vector2(0.064, 0.0), Vector2(0.034, -0.026), Vector2(0, -0.046)]), 0.007, 0.007, trim, plate.darkened(0.08), Vector2(0, -0.01), 0.4)
+	if g == 15:
+		var skin := P.wrap(Vector2(0.15, 0.132))
+		for side in [-1.0, 1.0]:
+			P.crack(b, skin, [Vector2(side * 0.2, 0.05), Vector2(side * 0.178, 0.026), Vector2(side * 0.19, 0.006), Vector2(side * 0.17, -0.014), Vector2(side * 0.176, -0.03)], 0.011, 0.0, Color("ff6a12"), Color("ffe08a"))
+
+
+## Round the neck: a gorget with a red lining, a mane from the officers on, the gods' toga.
+static func _neck(b: Dictionary, q: Dictionary) -> void:
+	var g: int = q.g
+	var trim: Color = q.trim
+	var plate: Color = q.plate
+	var lining: Color = GearFinish.satin(q.enamel) if g in [10, 11, 13, 18] else GearFinish.satin(q.cape)
+	K.shell(b, Vector3.ZERO, Basis.IDENTITY, [Vector4(0.134, 0.082, 0.077, -0.004), Vector4(0.12, 0.078, 0.073, -0.004), Vector4(0.12, 0.084, 0.079, -0.004), Vector4(0.112, 0.088, 0.082, -0.004), Vector4(0.112, 0.085, 0.079, -0.004), Vector4(0.088, 0.103, 0.092, -0.004), Vector4(0.074, 0.126, 0.108, -0.007)],
+		[lining, lining.darkened(0.2), trim.lightened(0.1), trim.darkened(0.1), plate.lightened(0.1), plate, plate.darkened(0.15)], -180.0, 180.0, 14)
+	if g == 14:
+		_toga(b, q)
+		return
+	if g < 7:
+		return
+	# The mane lies over the shoulders and leaves the breast free: [reach in front, at the
+	# sides, behind].
+	var reach: Array = K.step(g, [[7, [0.05, 0.085, 0.1]], [9, [0.056, 0.1, 0.12]], [10, [0.05, 0.095, 0.115]], [12, [0.062, 0.12, 0.17]], [13, [0.05, 0.1, 0.12]], [15, [0.06, 0.125, 0.15]], [17, [0.056, 0.11, 0.14]], [18, [0.07, 0.135, 0.18]], [19, [0.066, 0.14, 0.17]]])
+	var layers := 1 if g < 9 or g in [11, 13] else 2
+	var root: Color = q.mane
+	for r in range(layers - 1, -1, -1):
+		var n := 13 if r == 0 else 12
+		for k in n:
+			var deg := lerpf(-180.0, 180.0, (k + 0.5) / n) if n % 2 == 1 else lerpf(-180.0, 180.0, (k + 0.0) / n)
+			var a := deg_to_rad(deg)
+			var c := cos(a)
+			var long: float = (lerpf(reach[1], reach[0], c) if c > 0.0 else lerpf(reach[1], reach[2], -c)) * (1.0 + 0.42 * r)
+			var out := Vector3(sin(a), 0, cos(a))
+			var down := deg_to_rad(lerpf(66.0, 38.0, maxf(0.0, c)))
+			var dir := out * sin(down) - Vector3.UP * cos(down)
+			var face := out * cos(down) + Vector3.UP * sin(down)
+			var way := signf(sin(a)) if absf(sin(a)) > 0.1 else 0.0
+			P.tress(b, Vector3(sin(a) * 0.08, 0.118 - 0.012 * r - 0.016 * maxf(0.0, c), cos(a) * 0.077 - 0.004), dir, face, long, 0.062, root.darkened(0.2 * r), root.lerp(q.tip, 0.95 - 0.3 * r), 0.22 * way, -0.2, {"rows": 3, "crease": 0.24, "glow": g == 19 and r == 1})
+
+
+## The crimson toga of the gods' knight: from the left shoulder across the breast, its end
+## thrown over the back.
+static func _toga(b: Dictionary, q: Dictionary) -> void:
+	var red: Color = q.cape
+	var trim: Color = q.trim
+	for k in 3:
+		var path := []
+		var faces := []
+		for i in 9:
+			var u := i / 8.0
+			var a := deg_to_rad(lerpf(96.0, -104.0, u))
+			var y := lerpf(0.104 - 0.012 * k, -0.034 - 0.028 * k, sin(u * PI * 0.5)) - 0.012 * sin(PI * u) * k
+			path.append(Vector3(sin(a) * (0.147 + 0.006 * (2 - k)), y, cos(a) * (0.131 + 0.006 * (2 - k)) - 0.008))
+			faces.append(Vector3(sin(a), 0.25, cos(a)).normalized())
+		P.sash(b, path, [0.05, 0.058, 0.044], faces, [red.lightened(0.04 - 0.05 * k), red.darkened(0.08 * k)], trim, 0.12 if k == 2 else 0.0)
+	K.boss(b, Vector3(0.108, 0.094, 0.084), Basis(Vector3.UP, 0.8) * Basis(Vector3.RIGHT, -0.4), 0.034, 0.012, trim, 12)
+	P.stone(b, P.on(Vector3(0.112, 0.098, 0.092), Basis(Vector3.UP, 0.8) * Basis(Vector3.RIGHT, -0.4)), Vector2.ZERO, Vector3(0.014, 0.014, 0.01), q.gem, trim, "oval")
+
+
+## The breastplate's own shield of enamel and what it bears: the lion's crown, his mask
+## among scrolls, his whole roaring head.
+static func _emblem(b: Dictionary, q: Dictionary) -> void:
+	var g: int = q.g
+	var trim: Color = q.trim
+	var face := Basis(Vector3.RIGHT, -0.04)
+	if g == 14:
+		return
+	var ground := P.wrap(Vector2(0.151, 0.135), 0.008)
+	var line := K.outline([Vector2(0, 0.05), Vector2(0.034, 0.06), Vector2(0.07, 0.05), Vector2(0.096, 0.016), Vector2(0.078, -0.022), Vector2(0.038, -0.048), Vector2(0, -0.066)], 0 if g < 9 else 1)
+	match g:
+		11: line = K.outline([Vector2(0, 0.042), Vector2(0.04, 0.062), Vector2(0.098, 0.04), Vector2(0.084, -0.006), Vector2(0.05, -0.042), Vector2(0, -0.072)])
+		15, 19: line = K.outline([Vector2(0, 0.04), Vector2(0.03, 0.062), Vector2(0.05, 0.046), Vector2(0.088, 0.058), Vector2(0.09, 0.016), Vector2(0.108, 0.0), Vector2(0.07, -0.022), Vector2(0.066, -0.048), Vector2(0.03, -0.046), Vector2(0, -0.074)])
+	P.framed(b, ground, line, 0.0075, 0.006, trim, q.enamel, Vector2(0, 0.0), 0.3)
+	if g < 9:
+		mark(b, ground.call(Vector3(0, 0.0, 0.008)), face, 0.034 + 0.001 * (g - 4), trim.lightened(0.1))
+		return
+	if g == 15:
+		for side in [-1.0, 1.0]:
+			P.crack(b, ground, [Vector2(side * 0.1, 0.006), Vector2(side * 0.082, 0.014), Vector2(side * 0.074, 0.034), Vector2(side * 0.056, 0.036)], 0.01, 0.0115, Color("ff6a12"), Color("ffe08a"))
+			P.crack(b, ground, [Vector2(side * 0.066, -0.036), Vector2(side * 0.056, -0.022), Vector2(side * 0.064, -0.008)], 0.008, 0.0115, Color("ff6a12"), Color("ffe08a"))
+	elif g not in [13, 19]:
+		for side in [-1.0, 1.0]:
+			P.scroll(b, ground, [Vector2(side * 0.05, -0.02), Vector2(side * 0.076, 0.006), Vector2(side * 0.07, 0.03), Vector2(side * 0.052, 0.026), Vector2(side * 0.058, 0.014)], 0.009, 0.009, trim, 2)
+	var s: float = K.step(g, [[9, 0.043], [10, 0.045], [13, 0.053], [15, 0.047], [17, 0.045], [18, 0.05], [19, 0.054]])
+	P.lion(b, ground.call(Vector3(0, 0.002, 0.004)), face, s, q, {"mane": 1 if g < 13 or g == 17 else 2, "long": 1.0 if g < 13 or g == 17 else 0.72, "fall": 0.5, "sweep": 0.1, "roar": g in [13, 15, 19], "glow": g == 19, "lite": g < 13 or g == 15})
+
+
+## A collar of plate standing behind the neck in two halves, open at the back for the wing
+## roots: crystal-tipped, black with a corona, or a sun of flames.
+static func _collar(b: Dictionary, q: Dictionary) -> void:
+	var g: int = q.g
+	var trim: Color = q.trim
+	var field: Color = q.enamel if g != 11 else q.coat
+	if g == 19:
+		# The sun of flames: three ranks of fire fanning up behind both shoulders.
+		for side in [-1.0, 1.0]:
+			for k in 6:
+				var a := deg_to_rad(18.0 + 17.0 * k)
+				var dir: Vector3 = Vector3(side * sin(a), cos(a), -0.32).normalized()
+				var root := Vector3(side * (0.06 + 0.05 * sin(a)), 0.07 + 0.04 * cos(a), -0.105)
+				var long: float = [0.2, 0.3, 0.36, 0.34, 0.27, 0.19][k]
+				P.tress(b, root, dir, Vector3(side * 0.12, 0.1, 1).normalized(), long, 0.092, q.enamel, q.cape, -0.22 * side, -0.12, {"rim": trim, "edge": 0.22, "taper": 1.1, "rows": 4, "crease": 0.18})
+				P.tress(b, root + Vector3(0, 0, 0.012), dir, Vector3(side * 0.12, 0.1, 1).normalized(), long * 0.66, 0.046, q.mane, q.tip, -0.2 * side, -0.1, {"taper": 1.2, "glow": true, "rows": 3, "crease": 0.2})
+		return
+	for side in [-1.0, 1.0]:
+		var line := []
+		var base := []
+		var top := []
+		var n := 7
+		for i in n + 1:
+			var u := float(i) / n
+			var a: float = deg_to_rad(lerpf(58.0, 152.0, u)) * side
+			var h: float = {11: 0.115, 13: 0.13, 15: 0.12}[g] * pow(sin(PI * clampf(0.12 + 0.8 * u, 0.0, 1.0)), 0.7) * (1.0 + 0.2 * u)
+			if g == 15:
+				h *= 1.0 if i % 2 == 1 else 0.72
+			base.append(Vector3(sin(a) * 0.098, 0.088, cos(a) * 0.09 - 0.008))
+			top.append(Vector3(sin(a) * (0.098 + h * 0.62), 0.088 + h, cos(a) * (0.09 + h * 0.5) - 0.008))
+		var pts := []
+		var cols := []
+		var outs := []
+		for row in [[0.0, field.darkened(0.3)], [0.5, field], [0.8, field.lightened(0.06)], [0.8, trim.darkened(0.05)], [0.92, trim.lightened(0.15)], [1.0, trim.darkened(0.1)]]:
+			var l := []
+			var c := []
+			var o := []
+			for i in n + 1:
+				var p := (base[i] as Vector3).lerp(top[i], row[0])
+				l.append(p + (base[i] as Vector3) * Vector3(1, 0, 1) * 0.35 * float(row[0]) * (1.0 - float(row[0])))
+				c.append(row[1])
+				o.append(-(base[i] as Vector3) * Vector3(1, 0, 1))
+			pts.append(l)
+			cols.append(c)
+			outs.append(o)
+		K.grid(b, pts, cols, outs)
+		if g == 11:
+			for i in [2, 4, 6]:
+				_shard(b, (top[i] as Vector3) - Vector3(0, 0.02, 0), ((top[i] as Vector3) - base[i]).normalized(), 0.07 - 0.006 * absf(i - 4), 0.014, q.gem, q.trim)
+		elif g == 13:
+			for i in [1, 3, 5]:
+				P.stone(b, P.on((base[i] as Vector3).lerp(top[i], 0.86) - (base[i] as Vector3) * Vector3(1, 0, 1) * 0.02, Basis.looking_at((base[i] as Vector3) * Vector3(1, 0, 1), Vector3.UP)), Vector2.ZERO, Vector3(0.01, 0.012, 0.009), q.gem, trim)
+
+
+## A six-sided crystal in a gold cap, growing from [param at] along [param dir].
+static func _shard(b: Dictionary, at: Vector3, dir: Vector3, long: float, r: float, color: Color, cap: Color) -> void:
+	var y := dir.normalized()
+	var x := y.cross(Vector3(0.13, 0.2, 0.97)).normalized()
+	var turn := Basis(x, y, x.cross(y))
+	for k in 6:
+		var pts := []
+		for q in [[0.0, 0.75], [0.62, 1.0], [1.0, 0.0]]:
+			var line := []
+			for e in 2:
+				var a := TAU * (k + e) / 6.0
+				line.append(at + turn * Vector3(cos(a) * r * float(q[1]), long * float(q[0]), sin(a) * r * float(q[1])))
+			pts.append(line)
+		var a := TAU * (k + 0.5) / 6.0
+		var c := GearFinish.gem(color).darkened(0.08 * float(k % 3))
+		K.grid(b, [pts[0], pts[1]], [[c.darkened(0.15), c.darkened(0.15)], [c, c]], turn * Vector3(cos(a), 0, sin(a)))
+		K.grid(b, [pts[1], pts[2]], [[c.lightened(0.25), c.lightened(0.25)], [c.lightened(0.45), c.lightened(0.45)]], turn * Vector3(cos(a), 0.4, sin(a)))
+	Tailor.turn(b, at, turn, [Vector2(r * 1.12, long * 0.2), Vector2(r * 1.35, long * 0.12), Vector2(r * 1.0, -long * 0.08)], [cap.lightened(0.15), cap, cap.darkened(0.15)], 6)
+
+
+# --- The cape --------------------------------------------------------------------
+
+## To the knee in one piece; from the champion on split round the wing roots and lined; the
+## great ones to the ground, a short mantle over them.
+static func _cape(b: Dictionary, q: Dictionary) -> void:
+	var g: int = q.g
+	var red: Color = q.cape
+	var ramp := [red.darkened(0.08), red, red.darkened(0.18)]
+	var lie := Basis(Vector3.UP, PI) * Basis(Vector3.RIGHT, 0.05)
+	var at := Vector3(0, 0.088, -0.143)
+	if g < 9:
+		P.cloth(b, at, lie, 0.3 + 0.014 * (g - 4), 0.24, 0.38 + 0.014 * (g - 4), ramp, q.trim, {"folds": 3.0, "back": 0.09, "band": 0.011, "line": g >= 7, "wrap": 0.22, "deep": 0.012, "cut": "round", "cols": 10, "rows": 4})
+		if g >= 5:
+			mark(b, at + lie * Vector3(0, -0.15, 0.036), lie * Basis(Vector3.RIGHT, -0.16), 0.05, q.trim)
+		return
+	var long: float = K.step(g, [[9, 0.39], [10, 0.4], [11, 0.42], [12, 0.44], [13, 0.475], [14, 0.44], [15, 0.46], [17, 0.46], [18, 0.48], [19, 0.485]])
+	var foot: float = K.step(g, [[9, 0.5], [10, 0.54], [11, 0.58], [12, 0.62], [13, 0.72], [14, 0.6], [15, 0.72], [17, 0.7], [18, 0.76], [19, 0.86]])
+	var cutting: String = K.step(g, [[9, "round"], [10, "petal"], [11, "points"], [12, "round"], [13, "points"], [14, "round"], [15, "flame"], [17, "petal"], [18, "petal"], [19, "flame"]])
+	if g == 15:
+		ramp = [Color(q.wine).lerp(red, 0.2), Color(q.wine).lerp(red, 0.65), red.lerp(GearFinish.satin(q.mane), 0.4)]
+		ramp = [GearFinish.satin(ramp[0]), GearFinish.satin(ramp[1]), GearFinish.satin(ramp[2])]
+	elif g == 17:
+		ramp = [red.darkened(0.1), red, red.lerp(GearFinish.brocade(Color("cdeaff")), 0.75)]
+	elif g == 19:
+		ramp = [GearFinish.brocade(Color(q.wine)), GearFinish.brocade(Color(q.wine).lerp(red, 0.3)), red]
+	for side in [-1.0, 1.0]:
+		P.cloth(b, at, lie * Basis(Vector3.BACK, side * 0.04), long, 0.26, foot, ramp, q.trim, {"folds": 5.0, "back": 0.1 + 0.004 * (g - 9), "band": 0.013, "line": g in [12, 18, 19], "x0": -1.0 if side < 0.0 else 0.05, "x1": -0.05 if side < 0.0 else 1.0, "deep": 0.013, "wrap": 0.12, "cut": cutting, "points": 3.0, "cols": 7 if cutting == "round" else 9, "lining": q.wine if g != 18 else GearFinish.satin(q.coat), "rows": 4})
+	match g:
+		12, 18:
+			# The half mantle: the lion's own skin over the back.
+			for r in [1, 0]:
+				for side in [-1.0, 1.0]:
+					for k in 5:
+						var u: float = (k + 0.5 * r) / 4.6
+						var x := lerpf(0.045, 0.19, u)
+						P.tress(b, Vector3(side * x, 0.112 - 0.05 * r - 0.03 * u, -0.142 + 0.085 * u * u), Vector3(side * lerpf(0.1, 0.62, u), -1.0, -0.34 + 0.2 * u).normalized(), Vector3(side * lerpf(0.1, 0.8, u), 0.34, -1.0 + 0.5 * u).normalized(), 0.165 - 0.02 * u + 0.02 * r, 0.07, (q.mane as Color).darkened(0.18 * r), (q.tip as Color).darkened(0.08 * r), 0.16 * side, 0.12, {"rows": 3})
+		14:
+			# The toga's end over the left shoulder.
+			P.cloth(b, Vector3(0.1, 0.115, -0.128), lie * Basis(Vector3.BACK, 0.1), 0.34, 0.09, 0.15, [red.lightened(0.05), red.darkened(0.1)], q.trim, {"folds": 2.0, "back": 0.1, "deep": 0.01, "cut": "round", "line": false})
+		13, 15, 19:
+			for side in [-1.0, 1.0]:
+				P.cloth(b, at + Vector3(0, 0.016, -0.014), lie * Basis(Vector3.BACK, side * 0.1), 0.2, 0.3, 0.46, [q.coat, (q.coat as Color).lightened(0.05)], q.trim, {"folds": 3.0, "back": 0.05, "band": 0.012, "line": false, "x0": -1.0 if side < 0.0 else 0.12, "x1": -0.12 if side < 0.0 else 1.0, "wrap": 0.3, "cut": "flame" if q.fire else "points", "points": 2.0, "cols": 7, "rows": 2})
+		17:
+			# Scarves of wind that never touch the ground.
+			for side in [-1.0, 1.0]:
+				for k in 2:
+					var path := Tailor.curve([Vector3(side * 0.11, 0.09, -0.12), Vector3(side * (0.24 + 0.05 * k), 0.12 - 0.1 * k, -0.19), Vector3(side * (0.33 + 0.03 * k), -0.03 - 0.13 * k, -0.2), Vector3(side * (0.3 + 0.1 * k), -0.17 - 0.12 * k, -0.24), Vector3(side * (0.4 + 0.06 * k), -0.26 - 0.1 * k, -0.22)], 3)
+					P.sash(b, path, [0.03, 0.07, 0.062, 0.05, 0.004], Vector3(side * 0.5, 0.3, 1).normalized(), [Color("f4fbff"), Color("9ad4f6"), Color("e8f8ff")] if k == 0 else [q.cape, Color("8fd0f4")], q.trim, 0.14)
+
+
+# --- The shoulders ---------------------------------------------------------------
+
+static func _pauldron(b: Dictionary, q: Dictionary, side: float) -> void:
+	var g: int = q.g
 	if g == 0 and side < 0.0:
 		return  # the squire owns one shoulder pad
-	var at := Vector3(side * 0.012, 0.0, 0)
-	# The lames down the arm, the lowest first, then the cap over them.
-	var lames: int = K.step(g, [[0, 0], [1, 1], [4, 2], [10, 3], [18, 3]])
-	for k in range(lames - 1, -1, -1):
-		var r := Vector3(0.066 + 0.005 * k, 0.07, 0.07 + 0.004 * k) * size
-		var tone := plate.darkened(0.08 + 0.07 * k)
-		K.dome(b, at + Vector3(side * (0.008 + 0.012 * k), -0.018 - 0.027 * k, 0), out * Basis(Vector3.RIGHT, 0.18), r, 112.0, 40.0, -14.0, [tone, tone.lightened(0.08)], trim, 9.0, 0.1, 9, 2, 0.3)
-	K.dome(b, at + Vector3(side * 0.004, 0.0, 0), out * Basis(Vector3.RIGHT, 0.24), Vector3(0.074, 0.07, 0.077) * size, 180.0, 88.0, 2.0, [plate.lightened(0.22), plate.lightened(0.06), plate.darkened(0.08)], trim, 10.0 if g >= 4 else 0.0, 0.08, 14, 4, 0.2)
-	if g < 7:
-		if g >= 4:
-			# A raised collar guard and the lion's mark on the cap.
-			mark(b, at + Vector3(side * 0.07, 0.022, 0.018) * size, Basis(Vector3.UP, side * 1.1) * Basis(Vector3.RIGHT, -0.35), 0.026, trim)
-		else:
-			K.boss(b, at + Vector3(side * 0.055, 0.045, 0.02) * size, Basis(Vector3.UP, side * 1.1) * Basis(Vector3.RIGHT, -0.7), 0.014, 0.01, trim)
+	var plate: Color = q.plate
+	var trim: Color = q.trim
+	# The arms hang back a little in every stance: the shoulder is cut leaning the other way.
+	var lean := Basis(Vector3.RIGHT, -0.36)
+	var out := lean * Basis(Vector3.UP, side * PI * 0.5)
+	var size: float = K.step(g, [[0, 0.86], [1, 0.9], [2, 0.96], [4, 1.02], [7, 1.08], [9, 1.12], [10, 1.18], [13, 1.2], [19, 1.24]])
+	var at := Vector3(side * 0.014, -0.002, 0.0)
+	var spot := func(x: float, y: float, z: float) -> Vector3: return at + lean * Vector3(side * x, y, z) * size
+	# The lames down the arm, lowest first.
+	var count: int = K.step(g, [[0, 0], [1, 1], [4, 2]])
+	var cutting: String = {10: "petal", 11: "point", 12: "round", 13: "point", 14: "banner", 15: "flame", 17: "petal", 18: "petal", 19: "flame"}.get(g, "")
+	var low: Color = q.low if g < 9 else (q.enamel if g not in [15, 18] else q.plate)
+	for k in range(count - 1, -1, -1):
+		var tone := low if k == 0 or g < 9 else plate.darkened(0.06)
+		var r := Vector3(0.091 - 0.008 * k, 0.082, 0.091 - 0.008 * k) * size
+		P.lame(b, spot.call(0.0, -0.02 - 0.036 * k, 0.0), out, r, 118.0, 34.0, -18.0, [tone.darkened(0.3), tone, tone.lightened(0.06)], trim, {"cut": cutting, "points": 5.0, "drop": 9.0 if cutting != "" else 0.0, "flare": 0.15, "band": 0.2, "n": 8 if cutting in ["", "point", "banner", "round"] else 15, "rows": 1})
+	var brim: float = K.step(g, [[0, 0.0], [4, 0.1], [9, 0.18], [10, 0.2], [11, 0.34], [12, 0.1], [13, 0.4], [14, 0.0], [15, 0.36], [17, 0.1], [18, 0.12], [19, 0.3]])
+	P.lame(b, spot.call(0.004, 0.0, 0.0), out, Vector3(0.1, 0.086, 0.1) * size, 152.0, 89.0, 4.0, [plate.lightened(0.14), plate.lightened(0.05), plate.darkened(0.1)], trim, {"cut": cutting if g in [10, 11, 13, 15, 19] else "", "points": 5.0, "drop": 12.0 if g in [10, 11, 13, 15, 19] else 0.0, "flare": 0.12, "lift": brim, "band": 0.15, "line": g >= 12, "n": 10 if g not in [10, 11, 13, 15, 19] else 15, "rows": 3, "ridge": 0.05 if g >= 4 else 0.0})
+	if g < 4:
+		K.boss(b, spot.call(0.066, 0.056, 0.022), lean * Basis(Vector3.UP, side * 1.1) * Basis(Vector3.RIGHT, -0.7), 0.017, 0.012, trim)
 		return
-	# The lion on the shoulder, looking forward and out.
-	var face := Basis(Vector3.UP, side * 0.95) * Basis(Vector3.RIGHT, -0.22)
-	var s: float = K.step(g, [[7, 0.05], [8, 0.053], [9, 0.057], [10, 0.06], [11, 0.062], [12, 0.065], [13, 0.068], [15, 0.071], [18, 0.074], [19, 0.08]])
-	if g >= 12:
-		_blades(b, q, at, side, size)
-	lion(b, at + Vector3(side * 0.05, 0.028, 0.034) * size, face, s, q, 1 if g < 11 else 2, g >= 9)
+	var ahead := lean * Basis(Vector3.UP, side * 0.86) * Basis(Vector3.RIGHT, -0.1)
+	var mask := func(s: float, o: Dictionary) -> void:
+		o["sweep"] = 0.42
+		P.lion(b, spot.call(0.004, 0.012, 0.0) + ahead * Vector3(0, 0.022, 0.106 - s * 0.2) * size, ahead, s * size, q, o)
+	match g:
+		4, 5, 6:
+			P.framed(b, P.on(spot.call(0.074, 0.03, 0.05), lean * Basis(Vector3.UP, side * 0.95) * Basis(Vector3.RIGHT, -0.3), 0.1), K.outline([Vector2(0, 0.034), Vector2(0.03, 0.028), Vector2(0.03, -0.008), Vector2(0, -0.036)], 1), 0.006, 0.007, trim, q.enamel)
+			mark(b, spot.call(0.079, 0.032, 0.055), lean * Basis(Vector3.UP, side * 0.95) * Basis(Vector3.RIGHT, -0.3), 0.018, trim.lightened(0.15))
+		7, 8, 9, 10:
+			mask.call(0.046 + 0.002 * (g - 7), {"mane": 1, "long": 1.1, "lite": g < 9})
+			if g == 10:
+				_leaves(b, q, spot, lean, side, size)
+		11:
+			mask.call(0.052, {"mane": 1, "long": 1.05})
+			# Crystal grows out of the shoulder's crown.
+			for k in 4:
+				var a := deg_to_rad(62.0 - 26.0 * k)
+				_shard(b, spot.call(0.03 + 0.02 * k, 0.07 - 0.014 * k, -0.034), lean * Vector3(side * cos(a), sin(a), -0.3), [0.115, 0.13, 0.1, 0.07][k] * size, [0.019, 0.021, 0.018, 0.014][k] * size, q.gem, trim)
+		12, 17:
+			_wing(b, q, spot, lean, side, size)
+			mask.call(0.06, {"mane": 2 if g == 12 else 1, "long": 0.86, "fall": 0.5})
+		13:
+			_corona(b, q, spot, lean, side, size)
+			mask.call(0.056, {"mane": 1, "roar": true, "long": 1.0})
+			# A captive eclipse hovers over each shoulder.
+			var hub: Vector3 = spot.call(0.12, 0.17, -0.06)
+			var facing := lean * Basis(Vector3.UP, side * 0.3)
+			K.arc(b, hub, facing, 0.034, 0.013, 0.006, -180.0, 180.0, trim, 14)
+			P.stone(b, P.on(hub, facing), Vector2.ZERO, Vector3(0.02, 0.02, 0.012), q.gem, null, "oval")
+			P.stone(b, P.on(hub, facing * Basis(Vector3.UP, PI)), Vector2.ZERO, Vector3(0.02, 0.02, 0.012), q.gem, null, "oval")
+		14:
+			# A laurel round a smooth cap.
+			for k in 7:
+				for way in [-1.0, 1.0]:
+					var a: float = deg_to_rad(12.0 + 21.0 * k) * way
+					var root: Vector3 = spot.call(0.004, 0.0, 0.0) + out * Vector3(sin(a) * 0.105, 0.028, cos(a) * 0.105) * size
+					P.tress(b, root, out * Vector3(sin(a + 1.2 * way), 0.55, cos(a + 1.2 * way)).normalized(), out * Vector3(sin(a), 0.4, cos(a)).normalized(), 0.042 * size, 0.019 * size, trim.darkened(0.1), trim.lightened(0.15), 0.0, -0.2, {"rows": 2})
+			P.stone(b, P.on(spot.call(0.112, 0.03, 0.0), out), Vector2.ZERO, Vector3(0.018, 0.022, 0.014) * size, q.gem, trim, "drop")
+		15:
+			_flames(b, q, spot, lean, side, size, [0.2, 0.17, 0.13, 0.1])
+			mask.call(0.055, {"mane": 1, "roar": true, "long": 1.05})
+			var skin := P.on(spot.call(0.004, 0.0, 0.0), out * Basis(Vector3.RIGHT, -0.5), 0.1 * size, 0.086 * size)
+			for way in [-1.0, 1.0]:
+				P.crack(b, skin, [Vector2(way * 0.05, -0.052), Vector2(way * 0.062, -0.03), Vector2(way * 0.048, -0.008), Vector2(way * 0.058, 0.016), Vector2(way * 0.036, 0.034)], 0.011, 0.105 * size - 0.1 * size + 0.004, Color("ff6a12"), Color("ffe08a"))
+		18:
+			mask.call(0.064, {"mane": 2, "long": 1.02, "fall": 0.7})
+			# Three lotus petals of pearl open over the shoulder.
+			for k in 3:
+				var a := deg_to_rad(74.0 - 30.0 * k)
+				P.tress(b, spot.call(0.03 + 0.016 * k, 0.05 - 0.01 * k, -0.045), lean * Vector3(side * cos(a), sin(a), -0.3).normalized(), lean * Vector3(side * 0.2, 0.15, 1).normalized(), (0.15 - 0.018 * k) * size, 0.074 * size, q.plate, (q.plate as Color).lightened(0.2), -0.14 * side, -0.1, {"rim": trim, "edge": 0.2, "crease": 0.22, "taper": 0.7})
+		19:
+			_flames(b, q, spot, lean, side, size, [0.26, 0.23, 0.19, 0.15, 0.11])
+			mask.call(0.064, {"mane": 2, "roar": true, "long": 0.95, "glow": true, "lite": true})
 
 
-## Swept plates rising behind the shoulder lion: two, three, then a sunburst of flame.
-static func _blades(b: Dictionary, q: Dictionary, at: Vector3, side: float, size: float) -> void:
-	var g: int = q.g
-	var n: int = K.step(g, [[12, 2], [13, 3], [15, 4], [18, 5], [19, 6]])
-	for k in n:
-		var a := deg_to_rad(52.0 - 26.0 * k)
-		var dir: Vector3 = Vector3(side * cos(a), sin(a), -0.35).normalized()
-		var long := (0.15 - 0.014 * k) * size * (1.0 + 0.045 * (g - 12))
-		K.tuft(b, at + Vector3(side * 0.03, 0.03 - 0.01 * k, -0.03), dir, Vector3(side * 0.2, 0.2, 1.0).normalized(), long, 0.046 * size, q.trim if not q.fire else q.mane, (q.trim as Color).lightened(0.4) if not q.fire else q.tip, 0.18 * side, 0.0, q.fire and k % 2 == 1, 4)
+## Leaves of gold standing at the shoulder's back: the dawn wood's.
+static func _leaves(b: Dictionary, q: Dictionary, spot: Callable, lean: Basis, side: float, size: float) -> void:
+	for k in 3:
+		var a := deg_to_rad(66.0 - 32.0 * k)
+		P.tress(b, spot.call(0.03 + 0.022 * k, 0.062 - 0.014 * k, -0.034), lean * Vector3(side * cos(a), sin(a), -0.35).normalized(), lean * Vector3(side * 0.2, 0.2, 1).normalized(), [0.125, 0.12, 0.095][k] * size, 0.056 * size, q.enamel, (q.enamel as Color).lightened(0.15), -0.18 * side, -0.15, {"rim": q.trim, "edge": 0.26, "crease": 0.26})
 
 
-static func _belt(b: Dictionary, q: Dictionary, rank: int) -> void:
+## A wing sweeping up and back off the shoulder: broad feathers in two ranks.
+static func _wing(b: Dictionary, q: Dictionary, spot: Callable, lean: Basis, side: float, size: float) -> void:
+	var sky: bool = int(q.g) == 17
+	var face := lean * Vector3(side * 0.3, 0.12, 1).normalized()
+	for k in 5:
+		var a := deg_to_rad(84.0 - 23.0 * k)
+		var dir := lean * Vector3(side * cos(a), sin(a), -0.38).normalized()
+		var long: float = [0.2, 0.215, 0.19, 0.155, 0.12][k] * size * (1.0 if sky else 0.94)
+		var root: Color = q.trim if not sky else GearFinish.feather(Color("8fc8ee"))
+		P.tress(b, spot.call(0.022 + 0.014 * k, 0.05 - 0.016 * k, -0.046), dir, face, long, 0.06 * size, root.darkened(0.08), (q.trim as Color).lightened(0.2) if not sky else GearFinish.feather(Color("ffffff")), 0.2 * side, -0.12, {"rim": null if not sky else q.trim, "edge": 0.18, "taper": 0.62, "crease": 0.2})
+	for k in 4:
+		var a := deg_to_rad(72.0 - 25.0 * k)
+		var dir := lean * Vector3(side * cos(a), sin(a), -0.3).normalized()
+		P.tress(b, spot.call(0.03 + 0.014 * k, 0.05 - 0.014 * k, -0.03), dir, face, [0.11, 0.12, 0.1, 0.08][k] * size, 0.05 * size, q.enamel if not sky else q.trim, (q.enamel as Color).lightened(0.12) if not sky else (q.trim as Color).lightened(0.3), 0.2 * side, -0.1, {"rim": q.trim if not sky else null, "edge": 0.24, "taper": 0.62, "rows": 3, "crease": 0.2})
+
+
+## The eclipse's corona behind the shoulder: a half sun of blades.
+static func _corona(b: Dictionary, q: Dictionary, spot: Callable, lean: Basis, side: float, size: float) -> void:
+	var face := lean * Vector3(side * 0.25, 0.1, 1).normalized()
+	for k in 6:
+		var a := deg_to_rad(98.0 - 24.0 * k)
+		var dir := lean * Vector3(side * cos(a), sin(a), -0.34).normalized()
+		var tall := k % 2 == 1
+		P.tress(b, spot.call(0.034 + 0.03 * cos(a), 0.03 + 0.03 * sin(a), -0.045), dir, face, (0.165 if tall else 0.115) * size, (0.052 if tall else 0.044) * size, q.plate if tall else q.trim, (q.plate as Color).lightened(0.1) if tall else (q.trim as Color).lightened(0.2), 0.0, -0.1, {"rim": q.trim if tall else null, "edge": 0.3, "taper": 1.0, "belly": 0.28, "rows": 3})
+
+
+## Fire standing on the shoulder, each tongue bordered and lit from within.
+static func _flames(b: Dictionary, q: Dictionary, spot: Callable, lean: Basis, side: float, size: float, long: Array) -> void:
+	var face := lean * Vector3(side * 0.25, 0.1, 1).normalized()
+	for k in long.size():
+		var a := deg_to_rad(80.0 - 96.0 * k / long.size())
+		var dir := lean * Vector3(side * cos(a), sin(a), -0.36).normalized()
+		var root: Vector3 = spot.call(0.026 + 0.018 * k, 0.056 - 0.014 * k, -0.04)
+		P.tress(b, root, dir, face, float(long[k]) * size, 0.068 * size, q.plate, q.cape if int(q.g) == 19 else q.mane, 0.34 * side, -0.1, {"rim": q.trim, "edge": 0.24, "taper": 1.15, "belly": 0.3, "rows": 4, "crease": 0.2})
+		P.tress(b, root + face * 0.012, dir, face, float(long[k]) * 0.62 * size, 0.034 * size, q.mane, q.tip, 0.3 * side, -0.08, {"taper": 1.2, "belly": 0.3, "rows": 3, "crease": 0.22, "glow": true})
+
+
+# --- The belt and the skirts -------------------------------------------------------
+
+static func _belt(b: Dictionary, q: Dictionary) -> void:
 	var g: int = q.g
 	var plate: Color = q.plate
 	var trim: Color = q.trim
 	var red: Color = q.cape
-	var r := Vector2(0.138, 0.112)
-	# The cloth under the plates: a short apron, then a surcoat with long tails.
-	if g >= 2:
-		var tail: float = K.step(g, [[2, 0.12], [4, 0.17], [7, 0.2], [9, 0.22], [11, 0.235], [15, 0.245], [19, 0.255]])
-		for deg in ([150.0, 180.0, 210.0] if g < 4 else [98.0, 139.0, 180.0, 221.0, 262.0]):
-			K.leaf(b, deg, r * 0.97, 0.082, tail, 0.088 if g < 4 else 0.115, [(q.wine as Color).lerp(red, 0.35), red.darkened(0.12), red.darkened(0.04)], trim if g >= 4 else null, "point" if g >= 11 else "round", 8.0, 0.05, 0.005)
-	if g >= 9:
-		for deg in [62.0, 298.0]:
-			K.leaf(b, deg, r * 0.97, 0.082, 0.17 + 0.003 * (g - 9), 0.085, [(q.wine as Color).lerp(red, 0.35), red.darkened(0.1), red], trim, "point" if g >= 11 else "round", 9.0, 0.045, 0.005)
-	# The tabard in front.
-	var bib: float = K.step(g, [[0, 0.1], [2, 0.13], [4, 0.17], [7, 0.185], [10, 0.2], [13, 0.21], [19, 0.22]])
-	K.leaf(b, 0.0, r, 0.084, bib, 0.084 if g < 9 else 0.092, [red, red, (q.wine as Color).lerp(red, 0.4)], trim if g >= 2 else null, "point", 5.0, 0.012, 0.006)
-	if g >= 4:
-		mark(b, Vector3(0, 0.084 - bib * 0.62, 0.137), Basis(Vector3.RIGHT, -0.09), 0.024, trim)
-	# Tassets: iron leaves at the hips, a second row over them from the stars on.
-	var degs: Array = K.step(g, [[0, []], [1, [82.0, 278.0]], [2, [52.0, 92.0, 268.0, 308.0]], [7, [42.0, 78.0, 114.0, 246.0, 282.0, 318.0]]])
-	var drop: float = K.step(g, [[1, 0.075], [2, 0.088], [4, 0.105], [7, 0.115], [10, 0.13], [13, 0.138], [15, 0.145], [19, 0.155]])
-	for deg in degs:
-		K.leaf(b, deg, r * 1.06, 0.084, drop, 0.082, [plate.darkened(0.1), plate.lightened(0.08), plate.lightened(0.16)], trim, "shield", 14.0, 0.016, 0.0055, 0.006, 4)
-	if g >= 10:
-		for deg in [58.0, 96.0, 264.0, 302.0]:
-			K.leaf(b, deg, r * 1.14, 0.088, drop * 0.62, 0.076, [trim, trim.lightened(0.12)], plate.lightened(0.2), "shield", 20.0, 0.012, 0.005, 0.006, 4)
-	# The belt and its buckle: brass, a lion's mark, the lion himself.
-	var strap := LEATHER.darkened(0.25) if g < 10 else (q.dark as Color)
-	K.shell(b, Vector3.ZERO, Basis.IDENTITY, [Vector4(0.108, 0.138, 0.112, -0.008), Vector4(0.1, 0.145, 0.12, -0.008), Vector4(0.1, 0.145, 0.12, -0.008), Vector4(0.074, 0.146, 0.121, -0.008), Vector4(0.074, 0.146, 0.121, -0.008), Vector4(0.066, 0.142, 0.116, -0.008)],
-		[trim, trim, strap, strap.darkened(0.12), trim, trim.darkened(0.15)] if g >= 4 else [strap.darkened(0.1), strap, strap, strap, strap, strap.darkened(0.2)], -180.0, 180.0, 18)
+	var coat: Color = q.coat if g >= 4 else (Color("8f5f3c") if g < 2 else Color("6b2420"))
+	var r0 := Vector2(0.134, 0.109)
+	# The skirts, inmost first, open in front.
 	if g < 4:
-		K.boss(b, Vector3(0, 0.087, 0.113), Basis.IDENTITY, 0.024, 0.01, trim)
-		if g < 2:
-			# The squire's pouch.
-			K.leaf(b, -62.0, r * 1.1, 0.082, 0.055, 0.055, [LEATHER.lightened(0.1), LEATHER], LEATHER.darkened(0.3), "shield", 4.0, 0.0, 0.004)
-	elif g < 9:
-		K.boss(b, Vector3(0, 0.087, 0.112), Basis.IDENTITY, 0.032, 0.008, trim.darkened(0.12), 10)
-		mark(b, Vector3(0, 0.088, 0.121), Basis.IDENTITY, 0.021, plate.lightened(0.3))
+		P.skirt(b, 26.0, 334.0, 0.084, 0.1 + 0.01 * g, r0, Vector2(0.178, 0.156), [coat.darkened(0.1), coat, coat.darkened(0.12)], coat.darkened(0.35) if g < 2 else trim, {"folds": 9.0, "deep": 0.006, "band": 0.008, "cut": "round", "cols": 24, "rows": 3})
 	else:
-		lion(b, Vector3(0, 0.09, 0.114), Basis.IDENTITY, 0.036 + 0.0007 * (g - 9), q, 0)
+		var tail: float = K.step(g, [[4, 0.16], [7, 0.18], [9, 0.2], [10, 0.2], [11, 0.23], [12, 0.22], [13, 0.31], [14, 0.27], [15, 0.24], [17, 0.25], [18, 0.31], [19, 0.31]])
+		var wide: float = K.step(g, [[4, 0.2], [9, 0.215], [11, 0.225], [13, 0.27], [14, 0.215], [15, 0.24], [17, 0.25], [18, 0.27], [19, 0.29]])
+		var cutting: String = {10: "petal", 11: "points", 13: "round", 15: "flame", 17: "petal", 18: "petal", 19: "flame"}.get(g, "round")
+		P.skirt(b, 34.0, 326.0, 0.084, tail, r0, Vector2(wide, wide * 0.9), [coat.darkened(0.2), coat, coat.lightened(0.04)], trim, {"folds": 9.0 if g != 14 else 16.0, "deep": 0.011, "band": 0.011, "cut": cutting, "points": 9.0, "cols": 18 if g in [4, 5, 6, 7, 8, 9, 12, 13] else (27 if g != 14 else 32), "behind": 0.1, "rows": 3})
+		if g >= 13:
+			# A second, shorter skirt over it in the cape's cloth.
+			P.skirt(b, 40.0, 320.0, 0.086, tail * 0.56, r0 * 1.03, Vector2(wide * 0.9, wide * 0.82), [red.darkened(0.15), red, red.lightened(0.03)], trim, {"folds": 8.0, "deep": 0.009, "band": 0.011, "cut": cutting if cutting != "round" else "points", "points": 7.0, "cols": 21, "rows": 2})
+	# The tabards in front.
+	var bib: float = K.step(g, [[0, 0.1], [2, 0.12], [4, 0.17], [7, 0.185], [10, 0.2], [13, 0.215], [19, 0.225]])
+	var hang := Basis(Vector3.RIGHT, -0.06)
+	if g >= 9 and g != 14:
+		for side in [-1.0, 1.0]:
+			P.cloth(b, Vector3(side * 0.062, 0.078, 0.108), Basis(Vector3.UP, side * 0.5) * hang, bib * 0.8, 0.07, 0.092, [coat, coat.lightened(0.05)] if g not in [15, 19] else [q.enamel, q.enamel], trim, {"folds": 1.0, "deep": 0.004, "back": 0.03, "band": 0.009, "line": false, "cut": "flame" if q.fire else "point", "points": 1.0, "cols": 4, "rows": 2})
+	P.cloth(b, Vector3(0, 0.08, 0.124), hang, bib, 0.08 if g < 9 else 0.088, 0.088 if g < 9 else 0.104, [red.darkened(0.06), red, red.darkened(0.12)], trim if g >= 2 else red.darkened(0.3), {"folds": 1.0, "deep": 0.004, "back": 0.034, "band": 0.0075 if g < 4 else 0.01, "line": g >= 9, "cut": "point" if g < 15 or g >= 17 else "flame", "points": 1.0, "cols": 4 if not q.fire else 6, "rows": 3})
+	if g >= 4:
+		mark(b, Vector3(0, 0.08 - bib * 0.52, 0.142 + bib * 0.02), hang * Basis(Vector3.RIGHT, -0.16), 0.026, trim)
+	# Tassets: bordered plates over the hips, a second row over them from the stars on.
+	if g >= 1:
+		var shape := K.outline([Vector2(0, 0.012), Vector2(0.036, 0.008), Vector2(0.043, -0.03), Vector2(0.036, -0.074), Vector2(0, -0.108)])
+		match g:
+			10, 17, 18: shape = K.outline([Vector2(0, 0.012), Vector2(0.032, 0.006), Vector2(0.045, -0.026), Vector2(0.043, -0.056), Vector2(0.026, -0.09), Vector2(0, -0.12)])
+			11: shape = K.outline([Vector2(0, 0.012), Vector2(0.036, 0.01), Vector2(0.044, -0.066), Vector2(0, -0.128)])
+			13: shape = K.outline([Vector2(0, 0.012), Vector2(0.04, 0.008), Vector2(0.044, -0.05), Vector2(0.026, -0.078), Vector2(0.02, -0.09), Vector2(0, -0.13)])
+			15, 19: shape = K.outline([Vector2(0, 0.012), Vector2(0.036, 0.008), Vector2(0.046, -0.05), Vector2(0.028, -0.066), Vector2(0.026, -0.1), Vector2(0, -0.14)])
+		var big: float = K.step(g, [[1, 0.62], [2, 0.78], [4, 0.96], [7, 1.04], [9, 1.12], [10, 1.16], [13, 1.2], [19, 1.26]])
+		shape = P.sized(shape, big)
+		var degs: Array = K.step(g, [[1, [78.0]], [2, [62.0, 104.0]], [4, [56.0, 98.0]], [9, [54.0, 90.0, 126.0]]])
+		if g == 14:
+			degs = [50.0, 72.0, 94.0, 116.0, 138.0]
+			shape = P.sized(K.outline([Vector2(0, 0.01), Vector2(0.026, 0.01), Vector2(0.026, -0.1), Vector2(0, -0.112)]), 1.0)
+		for row in ([0] if g < 10 or g == 14 else [0, 1]):
+			for deg in degs:
+				var at_deg: float = deg if row == 0 else deg + 18.0
+				if row == 1 and at_deg > 110.0:
+					continue
+				for side in [-1.0, 1.0]:
+					var a: float = deg_to_rad(at_deg) * side
+					var turn := Basis(Vector3.UP, a) * Basis(Vector3.RIGHT, -deg_to_rad(20.0 + 7.0 * row))
+					var stand: float = 1.1 + 0.05 * row
+					var ground := P.on(Vector3(sin(a) * r0.x * stand, 0.08 + 0.004 * row, cos(a) * r0.y * stand - 0.008), turn, 0.09)
+					var cut := shape if row == 0 else P.sized(shape, 0.66)
+					var field := plate if row == 0 else (q.enamel as Color)
+					if g == 14:
+						field = q.enamel
+					P.framed(b, ground, cut, 0.0075 if g >= 4 else 0.006, 0.007, trim, field.darkened(0.04), Vector2(0, -0.045), 0.35)
+					if g == 14 or row == 1:
+						P.stone(b, ground, Vector2(0, -0.03 if row == 1 else -0.09), Vector3(0.009, 0.011, 0.012), q.gem, trim)
+					elif q.fire:
+						P.crack(b, ground, [Vector2(0.004, -0.02), Vector2(-0.008, -0.042), Vector2(0.006, -0.062), Vector2(-0.002, -0.094)], 0.01, 0.0125, Color("ff6a12"), Color("ffe08a"))
+	# The war belt: two rolled borders, a field of leather or enamel, roundels on it.
+	var strap := LEATHER.darkened(0.28) if g < 9 else (q.dark as Color)
+	var tall: float = K.step(g, [[0, 0.0], [4, 0.006], [9, 0.012], [13, 0.015]])
+	K.shell(b, Vector3.ZERO, Basis.IDENTITY, [Vector4(0.112 + tall * 0.4, 0.138, 0.113, -0.008), Vector4(0.106 + tall * 0.4, 0.15, 0.125, -0.008), Vector4(0.1 + tall * 0.3, 0.147, 0.122, -0.008), Vector4(0.1 + tall * 0.3, 0.147, 0.122, -0.008), Vector4(0.072 - tall * 0.5, 0.149, 0.124, -0.008), Vector4(0.072 - tall * 0.5, 0.149, 0.124, -0.008), Vector4(0.066 - tall * 0.6, 0.154, 0.129, -0.008), Vector4(0.058 - tall * 0.6, 0.146, 0.121, -0.008)],
+		[trim, trim.lightened(0.12), trim.darkened(0.1), strap.lightened(0.06), strap.darkened(0.1), trim.darkened(0.05), trim.lightened(0.1), trim.darkened(0.2)] if g >= 4 else [strap.darkened(0.1), strap.lightened(0.14), strap, strap, strap, strap, strap.lightened(0.1), strap.darkened(0.25)], -180.0, 180.0, 16)
+	if g < 4:
+		P.framed(b, P.on(Vector3(0, 0.086, 0.117), Basis.IDENTITY), K.outline([Vector2(0, 0.026), Vector2(0.03, 0.022), Vector2(0.03, -0.022), Vector2(0, -0.026)]), 0.008, 0.008, trim, strap)
+		# The squire's pouch.
+		P.framed(b, P.on(Vector3(-0.118, 0.07, 0.066), Basis(Vector3.UP, -1.05) * Basis(Vector3.RIGHT, -0.1)), K.outline([Vector2(0, 0.02), Vector2(0.03, 0.018), Vector2(0.032, -0.03), Vector2(0, -0.04)], 1), 0.005, 0.018, LEATHER.darkened(0.2), LEATHER.lightened(0.06))
+		return
+	for deg in ([44.0] if g < 9 else [38.0, 72.0]):
+		for side in [-1.0, 1.0]:
+			var a: float = deg_to_rad(deg) * side
+			var ground := P.on(Vector3(sin(a) * 0.15, 0.086, cos(a) * 0.125 - 0.008), Basis(Vector3.UP, a))
+			P.stone(b, ground, Vector2.ZERO, Vector3(0.012, 0.012, 0.011), q.gem, trim, "oval" if g != 11 else "kite")
+	if g < 7:
+		P.framed(b, P.on(Vector3(0, 0.086, 0.117), Basis.IDENTITY), K.outline([Vector2(0, 0.04), Vector2(0.036, 0.024), Vector2(0.036, -0.02), Vector2(0, -0.042)], 1), 0.007, 0.01, trim, q.enamel)
+		mark(b, Vector3(0, 0.086, 0.129), Basis.IDENTITY, 0.022, trim.lightened(0.15))
+	else:
+		P.lion(b, Vector3(0, 0.086, 0.114), Basis.IDENTITY, 0.03 if g < 10 else 0.034, q, {"mane": 1, "long": 0.95, "roar": g in [15, 19]})
+	if g == 17:
+		# Clouds curl at the hips.
+		for side in [-1.0, 1.0]:
+			var ground := P.on(Vector3(side * 0.158, 0.06, 0.03), Basis(Vector3.UP, side * 1.25))
+			for k in 2:
+				P.scroll(b, ground, [Vector2(-0.05, -0.01 - 0.03 * k), Vector2(0.0, 0.03 - 0.03 * k), Vector2(0.05, 0.01 - 0.03 * k), Vector2(0.036, -0.018 - 0.03 * k), Vector2(0.014, -0.004 - 0.03 * k)], 0.02, 0.01, GearFinish.pearl(Color("f4faff")), 3)
 
 
-static func _helm(b: Dictionary, q: Dictionary, rank: int) -> void:
+# --- The head --------------------------------------------------------------------
+
+static func _helm(b: Dictionary, q: Dictionary) -> void:
 	var g: int = q.g
 	var plate: Color = q.plate
 	var trim: Color = q.trim
-	var tilt := Basis(Vector3.RIGHT, deg_to_rad(-8.0 if q.g < 2 else -5.0))
-	var at := Vector3(0, 0.2, 0.0 if g <= 1 else -0.016)
+	var tilt := Basis(Vector3.RIGHT, deg_to_rad(-8.0 if g < 2 else -5.0))
+	var at := Vector3(0, 0.2, 0.0 if g <= 1 else -0.014)
 	if g <= 1:
 		# A red headband knotted behind, an iron plate on the brow.
 		var red: Color = q.cape
-		K.shell(b, at, tilt, [Vector4(0.02, 0.19, 0.185, 0), Vector4(0.008, 0.199, 0.194, 0), Vector4(-0.01, 0.2, 0.195, 0), Vector4(-0.02, 0.194, 0.189, 0)], [red.darkened(0.1), red.lightened(0.1), red, red.darkened(0.2)], -180.0, 180.0, 20)
+		K.shell(b, at, tilt, [Vector4(0.024, 0.19, 0.185, 0), Vector4(0.01, 0.2, 0.195, 0), Vector4(-0.012, 0.201, 0.196, 0), Vector4(-0.024, 0.194, 0.189, 0)], [red.darkened(0.1), red.lightened(0.12), red, red.darkened(0.25)], -180.0, 180.0, 22)
 		for side in [-1.0, 1.0]:
-			K.tuft(b, at + tilt * Vector3(side * 0.012, 0.0, -0.198), Vector3(side * 0.5, -1.0, -0.35).normalized(), Vector3(0, 0.2, -1).normalized(), 0.11 if side > 0 else 0.085, 0.034, red, red.darkened(0.2))
+			P.tress(b, at + tilt * Vector3(side * 0.012, 0.0, -0.198), Vector3(side * 0.5, -1.0, -0.35).normalized(), Vector3(0, 0.2, -1).normalized(), 0.15 if side > 0 else 0.12, 0.042, red, red.darkened(0.15), 0.2 * side, 0.2, {"taper": 0.5})
+		K.boss(b, at + tilt * Vector3(0, 0.0, -0.2), tilt * Basis(Vector3.UP, PI), 0.02, 0.014, red.lightened(0.1))
 		if g == 1:
-			K.board(b, at + tilt * Vector3(0, 0, 0.194), tilt, K.outline([Vector2(0, 0.03), Vector2(0.045, 0.02), Vector2(0.045, -0.014), Vector2(0, -0.026)]), [[1.0, 0.0, q.trim], [0.78, 0.006, plate.lightened(0.2)], [0.0, 0.01, plate]])
+			P.framed(b, P.on(at + tilt * Vector3(0, 0, 0.196), tilt, 0.19), K.outline([Vector2(0, 0.034), Vector2(0.05, 0.022), Vector2(0.05, -0.016), Vector2(0, -0.03)]), 0.007, 0.006, trim, plate)
+			K.boss(b, at + tilt * Vector3(0, 0.002, 0.205), tilt, 0.011, 0.008, trim)
 		return
-	# The circlet, rising to a peak over the brow.
-	var high: float = K.step(g, [[2, 0.016], [4, 0.026], [6, 0.032], [9, 0.036], [12, 0.04], [15, 0.044], [19, 0.05]])
-	var pts := [[], [], [], []]
-	var cols := [[], [], [], []]
-	var outs := [[], [], [], []]
-	var n := 24
-	for j in n + 1:
-		var deg := lerpf(-180.0, 180.0, float(j) / n)
-		var a := deg_to_rad(deg)
-		var peak := high * pow(maxf(0.0, cos(a)), 6.0) + high * 0.2 * pow(absf(sin(a)), 4.0)
-		for e in 4:
-			var y: float = [0.012 + peak, 0.003 + peak * 0.8, 0.003 + peak * 0.8, -0.009][e]
-			var w: float = [0.186, 0.193, 0.193, 0.188][e]
-			pts[e].append(at + tilt * Vector3(sin(a) * w, y, cos(a) * (w - 0.006)))
-			cols[e].append([trim.lightened(0.2), trim, trim.darkened(0.04), trim.darkened(0.22)][e] if g >= 4 else [plate.lightened(0.2), plate, plate, plate.darkened(0.15)][e])
-			outs[e].append(Vector3(sin(a), 0, cos(a)))
-	K.grid(b, pts, cols, outs)
-	var brow := at + tilt * Vector3(0, high * 0.45, 0.194)
-	if g < 6:
-		Tailor.jewel(b, brow, tilt, Vector3(0.018, 0.022, 0.012), q.gem, trim, "oval")
-	# The lion's ears stand on the band.
-	if g >= 4:
-		var ear: float = K.step(g, [[4, 0.075], [7, 0.088], [10, 0.1], [13, 0.108], [15, 0.114], [19, 0.125]])
+	# The crown is one sculpted band: [degrees from the brow, height, half width] of its leaves.
+	var tips: Array = K.step(g, [[2, [[0.0, 0.016, 40.0]]], [4, [[0.0, 0.034, 30.0]]], [7, [[0.0, 0.05, 26.0], [44.0, 0.022, 16.0]]], [9, [[0.0, 0.05, 20.0], [32.0, 0.05, 15.0], [62.0, 0.034, 15.0]]],
+		[10, [[0.0, 0.05, 20.0], [30.0, 0.062, 14.0], [57.0, 0.046, 14.0], [84.0, 0.03, 13.0]]], [11, [[0.0, 0.05, 18.0], [28.0, 0.07, 9.0], [48.0, 0.044, 9.0], [68.0, 0.056, 9.0]]], [12, [[0.0, 0.06, 22.0], [34.0, 0.058, 17.0], [68.0, 0.04, 17.0]]],
+		[13, [[0.0, 0.05, 18.0], [27.0, 0.08, 9.0], [45.0, 0.046, 8.0], [62.0, 0.062, 9.0], [80.0, 0.034, 8.0]]], [14, []], [15, [[0.0, 0.05, 18.0], [26.0, 0.11, 12.0], [48.0, 0.072, 11.0], [69.0, 0.086, 11.0], [92.0, 0.05, 11.0]]],
+		[17, [[0.0, 0.05, 20.0], [31.0, 0.056, 15.0], [60.0, 0.036, 15.0]]], [18, [[0.0, 0.06, 20.0], [31.0, 0.07, 15.0], [61.0, 0.052, 15.0], [90.0, 0.034, 14.0]]], [19, [[0.0, 0.05, 18.0], [25.0, 0.13, 12.0], [48.0, 0.085, 11.0], [70.0, 0.06, 11.0]]]])
+	var bow: float = K.step(g, [[2, 1.0], [9, 0.8], [11, 1.0], [12, 0.75], [13, 1.0], [15, 1.35], [17, 0.7], [19, 1.35]])
+	var high := P.leaves(0.013 if g < 9 else 0.016, tips, bow)
+	var low := func(deg: float) -> float: return -0.013 - (0.008 if g >= 4 else 0.0) * pow(maxf(0.0, cos(deg_to_rad(deg))), 16.0)
+	var field: Color = plate if g < 4 or g in [14, 18] else (q.enamel as Color)
+	P.circlet(b, at, tilt, Vector2(0.191, 0.185), low, high, trim, field, 0.0065, 22 if g < 7 else (28 if g < 10 else 34), 0.05 if not q.fire else 0.16)
+	var brow := at + tilt * Vector3(0, 0, 0.19)
+	if g < 4:
+		P.stone(b, P.on(brow + tilt * Vector3(0, 0.008, 0.004), tilt), Vector2.ZERO, Vector3(0.012, 0.014, 0.01), q.gem, trim)
+		return
+	var ring := func(deg: float, y: float, w := 0.194) -> Vector3: return at + tilt * Vector3(sin(deg_to_rad(deg)) * w, y, cos(deg_to_rad(deg)) * (w - 0.006))
+	if g == 14:
+		# The laurel crown of the gods, no crest: two sprays meeting over the brow.
 		for side in [-1.0, 1.0]:
-			_ear(b, at + tilt * Vector3(side * 0.146, 0.05, 0.03), side, ear, q)
-	# The crest of red horsehair along the crown of the head: a mane from the brow to the nape.
-	if g >= 6:
-		_crest(b, q, g)
-	# A lion (or its crown) at the brow.
-	if g >= 6:
-		if g < 10:
-			mark(b, brow + Vector3(0, 0.008, 0.0), tilt, 0.034, trim.lightened(0.1))
-			Tailor.jewel(b, brow + Vector3(0, 0.004, 0.012), tilt, Vector3(0.012, 0.015, 0.01), q.gem)
-		else:
-			lion(b, brow + Vector3(0, 0.024, -0.002), tilt, 0.04 + 0.001 * (g - 10), q, 0 if g < 15 else 1, true)
-	if g == 19:
-		_horns(b, q, at, tilt)
-	# Crown points beside it: three, five, seven, swept back.
-	var points: int = K.step(g, [[2, 0], [9, 2], [11, 3], [15, 4], [19, 5]])
-	for k in points:
+			for k in 9:
+				var deg: float = side * (12.0 + 17.0 * k)
+				var a := deg_to_rad(deg)
+				var out := tilt * Vector3(sin(a), 0, cos(a))
+				var along: Vector3 = tilt * Vector3(-cos(a), 0, sin(a)) * side
+				for way in [1.0, -1.0]:
+					P.tress(b, ring.call(deg, 0.008, 0.2), (along + Vector3.UP * 0.75 * way + out * 0.25).normalized(), (out + Vector3.UP * 0.3).normalized(), 0.07 if way > 0.0 else 0.042, 0.03, trim.darkened(0.12), trim.lightened(0.15), 0.12 * side * way, -0.2, {"rows": 3})
+		P.stone(b, P.on(brow + tilt * Vector3(0, 0.02, 0.012), tilt), Vector2.ZERO, Vector3(0.019, 0.024, 0.016), q.gem, trim, "drop")
+		return
+	# A stone on every leaf, great locks of the mane sweeping back over the temples.
+	if g >= 9:
+		for k in range(1, mini(tips.size(), 4)):
+			for side in [-1.0, 1.0]:
+				var deg: float = side * float(tips[k][0])
+				P.stone(b, P.on(ring.call(deg, 0.006, 0.197), tilt * Basis(Vector3.UP, deg_to_rad(deg))), Vector2.ZERO, Vector3(0.0085, 0.0105, 0.009), q.gem, trim, "drop" if g != 11 else "kite")
+	if q.fire:
+		for k in range(1, tips.size()):
+			for side in [-1.0, 1.0]:
+				var deg: float = side * float(tips[k][0])
+				var out := tilt * Vector3(sin(deg_to_rad(deg)), 0, cos(deg_to_rad(deg)))
+				P.tress(b, ring.call(deg, 0.02, 0.198), (tilt.y + out * 0.16).normalized(), (out - Vector3.UP * 0.2).normalized(), float(tips[k][1]) * 0.95, 0.03, q.mane, q.tip, -0.12 * side, 0.0, {"taper": 1.2, "glow": true, "rows": 2})
+	if g in [9, 10, 13, 15, 19]:
+		var n := 2 if g < 13 else 3
 		for side in [-1.0, 1.0]:
-			var a: float = deg_to_rad(24.0 + 15.0 * k) * side
-			var root := at + tilt * Vector3(sin(a) * 0.189, 0.01 + high * pow(cos(a), 6.0), cos(a) * 0.189)
-			var out := Vector3(sin(a), 0, cos(a))
-			var hot: bool = q.fire and k % 2 == 1
-			K.tuft(b, root, (Vector3.UP + out * 0.3).normalized(), (out - Vector3.UP * 0.2).normalized(), (0.074 - 0.007 * k) * (1.0 + 0.03 * (g - 9)), 0.03, trim if not hot else q.mane, trim.lightened(0.45) if not hot else q.tip, 0.0, -0.05, hot)
+			for k in n:
+				var root: Vector3 = ring.call(side * (84.0 + 9.0 * k), 0.008 - 0.004 * k, 0.196)
+				var face := tilt * Vector3(side, 0.12, 0.25).normalized()
+				var dir := tilt * Vector3(side * 0.34, 0.92 - 0.42 * k, -0.8).normalized()
+				var tone: Color = {9: q.trim, 10: q.enamel, 13: q.plate, 15: q.plate, 19: q.plate}[g]
+				P.tress(b, root, dir, face, (0.135 - 0.02 * k) * (1.0 if g < 13 else 1.2), 0.058, tone, tone.lightened(0.12) if not q.fire else (q.mane as Color), 0.3 * side, 0.1, {"rim": trim if g != 9 else null, "edge": 0.24, "taper": 0.8 if not q.fire else 1.1, "crease": 0.24})
+			K.boss(b, ring.call(side * 84.0, 0.006, 0.199), tilt * Basis(Vector3.UP, side * 1.46), 0.02, 0.012, trim, 10)
+	# The lion at the brow.
+	if g < 7:
+		mark(b, brow + tilt * Vector3(0, 0.018, 0.004), tilt, 0.036, trim.lightened(0.1))
+		P.stone(b, P.on(brow + tilt * Vector3(0, 0.014, 0.012), tilt), Vector2.ZERO, Vector3(0.0095, 0.012, 0.009), q.gem)
+	else:
+		var s: float = K.step(g, [[7, 0.038], [9, 0.044], [10, 0.045], [12, 0.052], [13, 0.05], [15, 0.05], [17, 0.05], [18, 0.055], [19, 0.056]])
+		P.lion(b, brow + tilt * Vector3(0, 0.03, -0.012), tilt, s, q, {"mane": 1, "long": 0.92 if g < 12 else 1.1, "spread": 128.0, "fall": 0.25, "sweep": 0.1, "lite": g < 12, "roar": g in [15, 19]})
+	match g:
+		4, 5, 6, 7, 8, 9, 10, 12, 15, 19:
+			_crest(b, q)
+	match g:
+		11:
+			for side in [-1.0, 1.0]:
+				for k in 2:
+					_shard(b, ring.call(side * (78.0 + 16.0 * k), 0.016), tilt * Vector3(side * (0.5 + 0.2 * k), 1.0, -0.35), 0.105 - 0.026 * k, 0.017 - 0.002 * k, q.gem, trim)
+		12, 17:
+			_temple_wings(b, q, at, tilt)
+		13:
+			# The eclipse behind the crown.
+			var hub := at + Vector3(0, 0.125, -0.165)
+			K.arc(b, hub, tilt, 0.125, 0.026, 0.01, -118.0, 118.0, trim, 20)
+			K.arc(b, hub, tilt, 0.105, 0.012, 0.012, -112.0, 112.0, q.gem, 18)
+			for k in 7:
+				var a := deg_to_rad(-99.0 + 33.0 * k)
+				var dir := tilt * Vector3(sin(a), cos(a), 0)
+				for face in [1.0, -1.0]:
+					P.tress(b, hub + dir * 0.13, dir, tilt * Vector3(0, 0, face), 0.1 if k % 2 == 1 else 0.066, 0.036, q.plate if k % 2 == 1 else trim, trim.lightened(0.1), 0.0, 0.0, {"rows": 2, "taper": 1.0, "belly": 0.25})
+		18:
+			_temple_wings(b, q, at, tilt)
+			var hub := at + Vector3(0, 0.1, -0.175)
+			K.arc(b, hub, tilt, 0.155, 0.014, 0.008, -140.0, 140.0, trim, 26)
+			K.arc(b, hub, tilt, 0.178, 0.008, 0.006, -140.0, 140.0, q.gem, 26)
+			for k in 9:
+				var a := deg_to_rad(-104.0 + 26.0 * k)
+				var dir := tilt * Vector3(sin(a), cos(a), 0)
+				for face in [1.0, -1.0]:
+					P.tress(b, hub + dir * 0.186, dir, tilt * Vector3(0, 0, face), 0.075 if k % 2 == 0 else 0.045, 0.036, q.plate, q.plate, 0.0, 0.0, {"rows": 2, "rim": trim, "edge": 0.28})
+		19:
+			_horns(b, q, at, tilt)
 
 
-## The two great horns of flame-red gold on the Infernal Sovereign's crown.
+## Wings at the temples, swept back over the ears: the king of the sky's, heaven's.
+static func _temple_wings(b: Dictionary, q: Dictionary, at: Vector3, tilt: Basis) -> void:
+	var g: int = q.g
+	for side in [-1.0, 1.0]:
+		var root := at + tilt * Vector3(side * 0.19, 0.012, 0.035)
+		var face := tilt * Vector3(side, 0.1, 0.3).normalized()
+		for k in 4:
+			var a := deg_to_rad(68.0 - 24.0 * k)
+			var dir := tilt * Vector3(side * (0.34 + 0.05 * k), sin(a), -cos(a)).normalized()
+			var tone: Color = q.trim if g == 12 else (GearFinish.feather(Color("8fc8ee")) if g == 17 else q.plate)
+			var tip: Color = (q.trim as Color).lightened(0.2) if g == 12 else GearFinish.tag(Color.WHITE, tone.a)
+			P.tress(b, root + tilt * Vector3(side * 0.004, 0.0, -0.012 * k), dir, face, [0.18, 0.17, 0.142, 0.105][k] * (1.0 if g < 18 else 0.92), 0.06, tone.darkened(0.06), tip, 0.2 * side, 0.12, {"rim": null if g == 12 else q.trim, "edge": 0.2, "taper": 0.62, "crease": 0.2})
+		K.boss(b, root + face * 0.004, tilt * Basis(Vector3.UP, side * 1.3), 0.026, 0.014, q.trim, 10)
+		P.stone(b, P.on(root + face * 0.014, tilt * Basis(Vector3.UP, side * 1.3)), Vector2.ZERO, Vector3(0.011, 0.011, 0.01), q.gem, q.trim)
+
+
+## The two great horns of the Infernal Sovereign.
 static func _horns(b: Dictionary, q: Dictionary, at: Vector3, tilt: Basis) -> void:
 	for side in [-1.0, 1.0]:
-		var path := Tailor.curve([at + tilt * Vector3(side * 0.17, 0.02, 0.07), at + tilt * Vector3(side * 0.25, 0.05, 0.08), at + tilt * Vector3(side * 0.285, 0.14, 0.05), at + tilt * Vector3(side * 0.25, 0.24, 0.02)], 3)
+		var path := Tailor.curve([at + tilt * Vector3(side * 0.172, 0.018, 0.05), at + tilt * Vector3(side * 0.25, 0.034, 0.07), at + tilt * Vector3(side * 0.31, 0.12, 0.05), at + tilt * Vector3(side * 0.29, 0.23, 0.0), at + tilt * Vector3(side * 0.235, 0.31, -0.02)], 3)
 		var radii := []
 		for k in path.size():
-			radii.append(0.03 * (1.0 - pow(float(k) / (path.size() - 1), 1.5)) + 0.001)
-		Tailor.horn(b, path, radii, [q.wine, q.cape, q.trim, q.tip], false, 7)
+			radii.append(0.034 * (1.0 - pow(float(k) / (path.size() - 1), 1.7)) + 0.001)
+		Tailor.horn(b, path, radii, [GearFinish.metal(Color("2a0810")), GearFinish.metal(Color("7a0f1c")), q.trim, (q.trim as Color).lightened(0.3)], false, 8)
+		for k in [1, 4]:
+			K.arc(b, path[k], Basis.looking_at(((path[k + 1] as Vector3) - path[k]).normalized(), Vector3.UP), float(radii[k]) * 1.02, 0.014, 0.006, -180.0, 180.0, q.trim, 10)
 
 
-static func _ear(b: Dictionary, at: Vector3, side: float, s: float, q: Dictionary) -> void:
-	var basis := Basis(Vector3.BACK, -side * 0.42) * Basis(Vector3.UP, side * 0.25)
-	var line := K.outline([Vector2(0, 1.0), Vector2(0.3, 0.72), Vector2(0.44, 0.3), Vector2(0.4, 0.0), Vector2(0, -0.12)], 2)
-	for i in line.size():
-		line[i] *= s
-	var gold: Color = q.trim
-	var inner: Color = q.cape if int(q.g) < 18 else q.wine
-	K.board(b, at, basis, line, [[1.0, 0.0, gold.darkened(0.1)], [0.86, s * 0.09, gold.lightened(0.12)], [0.66, s * 0.07, gold], [0.66, s * 0.07, inner], [0.0, -s * 0.02, inner.darkened(0.25)]], Vector2(0, s * 0.36))
-	K.board(b, at - basis * Vector3(0, 0, 0.002), basis * Basis(Vector3.UP, PI), line, [[1.0, 0.0, gold.darkened(0.1)], [0.0, s * 0.16, gold]], Vector2(0, s * 0.36))
-
-
-static func _crest(b: Dictionary, q: Dictionary, g: int) -> void:
-	var n: int = K.step(g, [[6, 7], [9, 9], [12, 10], [15, 11], [19, 12]])
-	var long: float = K.step(g, [[6, 0.07], [7, 0.08], [9, 0.1], [11, 0.11], [13, 0.12], [15, 0.13], [18, 0.135], [19, 0.15]])
-	var red: Color = q.cape if g < 18 else q.wine
-	var ridge := []
-	var radii := []
+## The red mane along the crown of the head, from the brow to the nape.
+static func _crest(b: Dictionary, q: Dictionary) -> void:
+	var g: int = q.g
+	var tall: float = K.step(g, [[4, 0.06], [6, 0.072], [7, 0.085], [9, 0.105], [10, 0.105], [11, 0.1], [12, 0.12], [13, 0.12], [15, 0.15], [19, 0.17]])
+	var n := 14 if g < 9 else 16
+	var line := []
 	for k in n + 1:
 		var u := float(k) / n
-		var a := deg_to_rad(lerpf(38.0, 205.0, u))
-		var root := Vector3(0, 0.155 + sin(a) * 0.186, cos(a) * 0.186 - 0.012)
-		var dir := Vector3(0, sin(a), cos(a))
-		ridge.append(root + dir * 0.004)
-		radii.append(0.012)
-		if k == n:
-			continue
-		var lean := (dir + Vector3(0, -cos(a), sin(a)) * -0.75).normalized()
-		var size := long * sin(PI * (0.2 + 0.68 * u))
-		var tip: Color = q.tip if q.fire else red.lightened(0.25)
-		var root_red := red if q.fire else red.darkened(0.15)
-		var across := Vector3(0, -cos(a), sin(a))
-		K.tuft(b, root, lean, across, size * 1.08, 0.07, root_red, tip, 0.0, 0.0, false, 2)
-		for side in [-1.0, 1.0]:
-			K.tuft(b, root + Vector3(side * 0.008, 0, 0), (lean + Vector3(side * 0.42, 0, 0)).normalized(), (Vector3(side, 0, 0) + dir * 0.4).normalized(), size * 0.88, 0.062, root_red.darkened(0.08), tip, 0.1 * side, 0.0, false, 2)
-	Tailor.horn(b, ridge, radii, [(q.trim as Color).lightened(0.1), q.trim], false, 5)
+		var a := deg_to_rad(lerpf(44.0, 196.0, u))
+		var up := Vector3(0, sin(a), cos(a))
+		line.append([Vector3(0, 0.155 + sin(a) * 0.184, cos(a) * 0.184 - 0.012), up, tall * (0.42 + 0.58 * sin(PI * pow(u, 0.62))) * (1.0 - 0.3 * u)])
+	var red: Color = GearFinish.feather(q.cape)
+	var root := red.darkened(0.3)
+	var tip := red.lightened(0.12)
+	if q.fire:
+		root = q.mane
+		tip = q.tip
+	P.crest(b, line, 0.036, root, tip, 0.7, 0.26)
+	var ridge := []
+	var radii := []
+	for q2 in line:
+		ridge.append((q2[0] as Vector3) + (q2[1] as Vector3) * 0.002)
+		radii.append(0.011)
+	Tailor.horn(b, ridge, radii, [(q.trim as Color).lightened(0.05), q.trim], false, 5)
 
 
-static func _boots(b: Dictionary, q: Dictionary, rank: int) -> void:
+# --- The legs --------------------------------------------------------------------
+
+static func _boots(b: Dictionary, q: Dictionary) -> void:
 	var g: int = q.g
 	var plate: Color = q.plate
 	var trim: Color = q.trim
 	if g <= 1:
-		var hide := LEATHER.lightened(0.08)
-		K.shell(b, Vector3.ZERO, Basis.IDENTITY, [Vector4(0.0, 0.062, 0.066, 0), Vector4(-0.014, 0.068, 0.072, 0), Vector4(-0.034, 0.064, 0.068, 0)], [hide.lightened(0.1), hide, hide.darkened(0.25)], -180.0, 180.0, 10)
+		var hide := LEATHER.lightened(0.05)
+		K.shell(b, Vector3.ZERO, Basis.IDENTITY, [Vector4(0.008, 0.066, 0.07, 0), Vector4(-0.012, 0.074, 0.078, 0), Vector4(-0.038, 0.068, 0.072, 0), Vector4(-0.1, 0.06, 0.066, 0.002)], [hide.lightened(0.14), hide.lightened(0.05), hide.darkened(0.2), hide.darkened(0.1)], -180.0, 180.0, 12)
+		for y in [-0.05, -0.08]:
+			K.shell(b, Vector3.ZERO, Basis.IDENTITY, [Vector4(y, 0.068, 0.073, 0.001), Vector4(y - 0.011, 0.068, 0.073, 0.001)], [hide.darkened(0.4), hide.darkened(0.45)], -180.0, 180.0, 10)
 		if g == 1:
-			K.shell(b, Vector3.ZERO, Basis.IDENTITY, [Vector4(-0.02, 0.06, 0.068, 0.002), Vector4(-0.1, 0.054, 0.062, 0.002)], [plate.lightened(0.15), plate.darkened(0.1)], -60.0, 60.0, 6)
+			P.framed(b, P.on(Vector3(0, -0.044, 0.07), Basis.IDENTITY, 0.07), K.outline([Vector2(0, 0.05), Vector2(0.034, 0.04), Vector2(0.03, -0.036), Vector2(0, -0.05)], 1), 0.006, 0.008, trim, plate)
 		return
-	# The greave, open behind, bordered top and foot.
-	var tall: float = K.step(g, [[2, 0.09], [4, 0.105], [9, 0.112]])
-	K.shell(b, Vector3.ZERO, Basis.IDENTITY, [Vector4(0.004, 0.066, 0.071, 0.002), Vector4(-0.012, 0.067, 0.072, 0.002), Vector4(-0.012, 0.065, 0.07, 0.002), Vector4(-0.05, 0.063, 0.07, 0.002), Vector4(-tall + 0.012, 0.058, 0.064, 0.002), Vector4(-tall + 0.012, 0.061, 0.067, 0.002), Vector4(-tall, 0.061, 0.068, 0.002)],
-		[trim.lightened(0.1), trim, plate.lightened(0.2), plate.lightened(0.05), plate.darkened(0.12), trim, trim.darkened(0.1)], -128.0, 128.0, 12, [[0.0, -0.04, 14.0, 0.05, 0.008]])
+	var big: float = K.step(g, [[2, 0.0], [4, 0.003], [9, 0.006], [13, 0.008], [19, 0.01]])
+	# The greave: a flared top, a waisted shin with a keel, a rolled foot.
+	K.shell(b, Vector3.ZERO, Basis.IDENTITY, [Vector4(0.014, 0.072 + big, 0.077 + big, 0.002), Vector4(-0.002, 0.075 + big, 0.081 + big, 0.002), Vector4(-0.008, 0.07 + big, 0.076 + big, 0.002), Vector4(-0.008, 0.069 + big, 0.075 + big, 0.002), Vector4(-0.045, 0.064 + big, 0.071 + big, 0.002), Vector4(-0.092, 0.059 + big, 0.066 + big, 0.002), Vector4(-0.092, 0.063 + big, 0.07 + big, 0.002), Vector4(-0.1, 0.066 + big, 0.074 + big, 0.002), Vector4(-0.112, 0.064 + big, 0.072 + big, 0.002)],
+		[trim, trim.lightened(0.12), trim.darkened(0.12), plate.lightened(0.1), plate, plate.darkened(0.12), trim, trim.lightened(0.1), trim.darkened(0.18)], -140.0 if g < 9 else -180.0, 140.0 if g < 9 else 180.0, 10 if g < 9 else 13, [[0.0, -0.05, 16.0, 0.06, 0.009]])
 	if g < 4:
 		return
-	# The knee: a pointed cop, a lion's mask from the stars on.
-	var knee := Vector3(0, 0.012, 0.06)
-	if g < 10:
-		K.dome(b, knee - Vector3(0, 0, 0.03), Basis.IDENTITY, Vector3(0.044, 0.046, 0.048), 85.0, 80.0, -45.0, [plate.lightened(0.25), plate], trim, 14.0, 0.0, 6, 3, 0.25, 0.05)
+	# The sabaton in two courses, broad enough for the foot turned out.
+	K.dome(b, Vector3(0, -0.166, 0.026), Basis.IDENTITY, Vector3(0.09, 0.094, 0.104), 130.0, 70.0, 4.0, [plate.lightened(0.08), plate.darkened(0.08)], trim, 0.0, 0.0, 10, 2, 0.2)
+	K.dome(b, Vector3(0, -0.162, 0.034), Basis.IDENTITY, Vector3(0.086, 0.09, 0.1), 80.0, 78.0, 34.0, [plate.lightened(0.16), plate.lightened(0.04)], trim, 0.0, 0.0, 8, 1, 0.3)
+	# The knee: a pointed cop standing over the greave, the lion's mask on it from the stars on.
+	var knee := P.on(Vector3(0, 0.012, 0.078 + big), Basis(Vector3.RIGHT, -0.08), 0.07)
+	var shape := K.outline([Vector2(0, 0.064), Vector2(0.022, 0.034), Vector2(0.048, 0.03), Vector2(0.044, -0.012), Vector2(0.022, -0.036), Vector2(0, -0.054)], 1)
+	match g:
+		10, 17, 18: shape = K.outline([Vector2(0, 0.07), Vector2(0.03, 0.044), Vector2(0.046, 0.008), Vector2(0.03, -0.026), Vector2(0, -0.05)], 2)
+		11: shape = K.outline([Vector2(0, 0.076), Vector2(0.024, 0.03), Vector2(0.054, 0.02), Vector2(0.03, -0.024), Vector2(0, -0.062)])
+		15, 19: shape = K.outline([Vector2(0, 0.086), Vector2(0.014, 0.05), Vector2(0.034, 0.066), Vector2(0.034, 0.034), Vector2(0.056, 0.032), Vector2(0.044, -0.012), Vector2(0.024, -0.034), Vector2(0, -0.056)])
+	P.framed(b, knee, P.sized(shape, 1.0 if g < 10 else 1.1), 0.007, 0.01, trim, plate if g < 9 else (q.enamel as Color), Vector2(0, 0.006))
+	if g < 9:
+		P.stone(b, knee, Vector2(0, 0.006), Vector3(0.009, 0.011, 0.017), q.gem, trim)
 	else:
-		lion(b, knee + Vector3(0, 0.006, 0.006), Basis(Vector3.RIGHT, -0.1), 0.034 + 0.0006 * (g - 10), q, 0)
-	# Side blades sweeping back from the knee.
-	var fins: int = K.step(g, [[4, 0], [7, 1], [12, 2], [18, 3]])
+		P.lion(b, knee.call(Vector3(0, 0.008, 0.01)), Basis(Vector3.RIGHT, -0.08), 0.026, q, {"mane": 0})
+	# Fins, leaves, feathers or flames sweeping back off the knee.
+	var fins: int = K.step(g, [[4, 0], [9, 1], [10, 2], [14, 0], [15, 3], [17, 3], [18, 2], [19, 3]])
 	for side in [-1.0, 1.0]:
 		for k in fins:
-			K.tuft(b, Vector3(side * 0.058, 0.0 - 0.022 * k, 0.012), Vector3(side * 0.75, 0.55 - 0.2 * k, -0.75).normalized(), Vector3(side * 0.8, 0.0, 0.6).normalized(), (0.07 - 0.008 * k) * (1.0 + 0.02 * (g - 7)), 0.032, trim if not q.fire else q.mane, trim.lightened(0.4) if not q.fire else q.tip, 0.0, 0.0, false)
+			var tone: Color = trim
+			var end: Color = trim.lightened(0.15)
+			var rim: Variant = null
+			if q.fire:
+				tone = q.mane; end = q.tip
+			elif g == 17:
+				tone = GearFinish.feather(Color("8fc8ee")); end = GearFinish.feather(Color.WHITE); rim = trim
+			elif g in [10, 13]:
+				tone = q.enamel if g == 10 else q.plate; end = (tone as Color).lightened(0.1); rim = trim
+			P.tress(b, Vector3(side * (0.066 + big), -0.004 - 0.026 * k, 0.012), Vector3(side * 0.62, 0.7 - 0.3 * k, -0.72).normalized(), Vector3(side * 0.85, 0.0, 0.5).normalized(), (0.1 - 0.012 * k) * (1.0 if g < 15 else 1.16), 0.042, tone, end, 0.3 * side, 0.0, {"rim": rim, "taper": 1.1 if q.fire else 0.75, "rows": 3, "glow": q.fire and k == 1})
 
 
 static func _ring(b: Dictionary, q: Dictionary) -> void:
-	K.finger_ring(b, 0.022, 0.0045, q.trim)
+	K.finger_ring(b, 0.022, 0.005, q.trim)
 	if int(q.g) >= 9:
-		lion(b, Vector3(0, 0, 0.026), Basis.IDENTITY, 0.015, q, 0)
-	else:
-		Tailor.jewel(b, Vector3(0, 0, 0.026), Basis.IDENTITY, Vector3(0.013, 0.015, 0.01), q.gem, q.trim)
+		for side in [-1.0, 1.0]:
+			for k in 2:
+				P.tress(b, Vector3(side * 0.006, 0.0, 0.025), Vector3(side * (1.0 - 0.45 * k), 0.25 + 0.75 * k, 0.1).normalized(), Vector3.BACK, 0.019, 0.01, q.trim, (q.trim as Color).lightened(0.2), 0.25 * side, 0.0, {"rows": 2})
+	P.stone(b, P.on(Vector3(0, 0, 0.026), Basis.IDENTITY), Vector2.ZERO, Vector3(0.0095, 0.0115, 0.01), q.gem, q.trim)
 
 
 static func _amulet(b: Dictionary, q: Dictionary) -> void:
 	var g: int = q.g
-	# Over the mane or gorget of the armour: a chain and a gem with the lion's crown.
-	var z := 0.0 if g < 6 else 0.02
-	StarGearArt._line(b, [Vector3(-0.07, 0.085, 0.066 + z), Vector3(-0.036, 0.046, 0.11 + z), Vector3(0, 0.03, 0.122 + z), Vector3(0.036, 0.046, 0.11 + z), Vector3(0.07, 0.085, 0.066 + z)], 0.0036, q.trim)
-	mark(b, Vector3(0, 0.03, 0.124 + z), Basis.IDENTITY, 0.017 + 0.0004 * g, q.trim)
-	Tailor.jewel(b, Vector3(0, 0.022, 0.13 + z), Basis.IDENTITY, Vector3(0.009, 0.012, 0.008) * (1.0 + 0.02 * g), q.gem, (q.trim as Color).lightened(0.3), "drop")
+	# A chain over the mane or gorget and a gem in the lion's crown.
+	var z := 0.012 if g < 9 else 0.026
+	var y := 0.0 if g < 9 else 0.022
+	var chain := Tailor.curve([Vector3(-0.08, 0.104, 0.066 + z), Vector3(-0.044, 0.066 + y * 0.6, 0.108 + z), Vector3(0, 0.05 + y, 0.12 + z), Vector3(0.044, 0.066 + y * 0.6, 0.108 + z), Vector3(0.08, 0.104, 0.066 + z)], 2)
+	Tailor.horn(b, chain, [0.0052, 0.0044, 0.0052, 0.0044, 0.0052, 0.0044, 0.0052, 0.0044, 0.0052], [(q.trim as Color).lightened(0.1), q.trim], false, 5)
+	if g >= 9:
+		for side in [-1.0, 1.0]:
+			P.stone(b, P.on(Vector3(side * 0.03, 0.058 + y, 0.118 + z), Basis(Vector3.UP, side * 0.4)), Vector2.ZERO, Vector3(0.0055, 0.0055, 0.007), q.gem, q.trim)
+	mark(b, Vector3(0, 0.048 + y, 0.122 + z), Basis.IDENTITY, 0.017 + 0.0003 * g, q.trim)
+	P.stone(b, P.on(Vector3(0, 0.038 + y, 0.127 + z), Basis.IDENTITY), Vector2.ZERO, Vector3(0.0085, 0.01, 0.009) * (1.0 + 0.015 * g), q.gem, q.trim, "drop")
