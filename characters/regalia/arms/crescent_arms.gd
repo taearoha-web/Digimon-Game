@@ -16,6 +16,10 @@ const HUB := Vector3(0.05, 0, 0)
 ## How far each horn reaches round from the belly, in radians.
 const SPAN := 2.06
 const DRAGON := 13
+## The section of the blade, [how far in, how high], and how much fuller than that it is
+## forged: seen edge-on, from before the hero, it is still a blade and not a line.
+const SECTION: Array[Vector2] = [Vector2(0.0, 0.0), Vector2(0.15, 0.0105), Vector2(0.33, 0.022), Vector2(0.39, 0.03), Vector2(0.41, 0.022), Vector2(0.76, 0.022), Vector2(0.78, 0.034), Vector2(0.9, 0.034), Vector2(1.0, 0.0)]
+const SWELL := 0.85
 
 
 ## [param rank] is Regalia's; [param steel] and [param cloth] colour the plain tiers.
@@ -75,7 +79,22 @@ static func _on(q: Dictionary, t: float, f := 0.56, z := 0.0) -> Vector3:
 	var out := 0.0
 	if q.has("out"):
 		out = (q.out as Callable).call(t)
+	if z != 0.0 and f > 0.0 and f < 1.0:
+		z += signf(z) * SWELL * _section(f) * _rise(t)
 	return HUB + Vector3(cos(a), sin(a), 0) * lerpf(r + out, r - r * float(q.wide) * _body(t), f) + Vector3(0, 0, z)
+
+
+## The blade's section: how far its face stands off the middle [param f] of the way in, and
+## how that grows from the horns to the belly.
+static func _section(f: float) -> float:
+	for i in range(1, SECTION.size()):
+		if f <= SECTION[i].x:
+			return remap(f, SECTION[i - 1].x, SECTION[i].x, SECTION[i - 1].y, SECTION[i].y)
+	return 0.0
+
+
+static func _rise(t: float) -> float:
+	return lerpf(0.4, 1.25, _body(t))
 
 
 ## Turned so that +y points out of the blade at [param t], facing side [param s].
@@ -98,12 +117,12 @@ static func _blade(b: Dictionary, q: Dictionary, n := 24) -> void:
 		for i in n + 1:
 			var t := -1.0 + 2.0 * float(i) / n
 			var way := _way(t).y
-			var high := lerpf(0.4, 1.25, _body(t))
+			var high := _rise(t)
 			var tone: Color = Tailor.shade(q.field, absf(t)) if q.field is Array else q.field
 			var line := []
 			var tint := []
 			var norm := []
-			for v in [[0.0, 0.0, bright, 1.5], [0.15, 0.0105, bright, 0.7], [0.15, 0.0105, steel, 0.5], [0.33, 0.022, steel, 0.5], [0.33, 0.022, rim, 1.0], [0.39, 0.03, rim, -0.2], [0.41, 0.022, tone, -0.12], [0.76, 0.022, tone, 0.12], [0.78, 0.034, rim, 0.6], [0.9, 0.034, rim, -0.6], [1.0, 0.0, rim, -1.4]]:
+			for v in [[0.0, 0.0, bright, 2.2], [0.15, 0.0105, bright, 1.1], [0.15, 0.0105, steel, 0.85], [0.33, 0.022, steel, 0.7], [0.33, 0.022, rim, 1.2], [0.39, 0.03, rim, -0.2], [0.41, 0.022, tone, -0.12], [0.76, 0.022, tone, 0.12], [0.78, 0.034, rim, 0.6], [0.9, 0.034, rim, -0.6], [1.0, 0.0, rim, -1.4]]:
 				line.append(_on(q, t, v[0], s * float(v[1]) * high))
 				tint.append(v[2])
 				norm.append((Vector3(0, 0, s) + way * float(v[3])).normalized())

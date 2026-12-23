@@ -136,18 +136,6 @@ static func _lily(b: Dictionary, at: Vector3, basis: Basis, r: float, q: Diction
 	R.stone(b, at + basis.z * r * 0.12, basis, Vector3(r * 0.42, r * 0.42, r * 0.26), q.gem, q.metal, "oval", 7)
 
 
-## The harvest moon's rabbit, sitting in profile on its disc.
-static func _rabbit(b: Dictionary, at: Vector3, basis: Basis, r: float, color: Color) -> void:
-	for face in 2:
-		var f := basis * R.turned(180.0 * face)
-		var s := 1.0 if face == 0 else -1.0
-		var z := r * 0.1 + 0.022
-		R.stone(b, at + f * Vector3(s * 0.12 * r, -0.2 * r, z), f, Vector3(0.95, 0.78, 0.26) * r, color, null, "oval", 9)
-		R.stone(b, at + f * Vector3(s * -0.27 * r, 0.1 * r, z), f, Vector3(0.52, 0.46, 0.24) * r, color, null, "oval", 8)
-		for k in 2:
-			R.stone(b, at + f * Vector3(s * (-0.14 + 0.2 * k) * r, (0.47 - 0.08 * k) * r, z), f * R.spun(s * (10.0 + 24.0 * k)), Vector3(0.2, 0.62, 0.16) * r, color, null, "leaf", 6)
-
-
 ## A silk ribbon that falls and turns: [param way] sideways, swung back by [param back].
 static func _fall(b: Dictionary, root: Vector3, long: float, way: float, back: float, width: float, field: Array, rim: Variant, face := Vector3.BACK, foot := 1.35, steps := 3) -> void:
 	R.sash(b, Tailor.curve([root, root + Vector3(way * 0.5, -long * 0.26, back * 0.55), root + Vector3(way * 0.42, -long * 0.62, back * 0.72), root + Vector3(way, -long, back * 1.25)], steps), Vector3(1, 0, 0.5 * signf(way)) if absf(face.z) > 0.5 else Vector3(0, 0, 1), width, field, rim, foot, face)
@@ -298,15 +286,16 @@ static func _crown_tide(b: Dictionary, q: Dictionary, t: Basis) -> void:
 	_streamers(b, q, 0.4, 0.085, 1, [q.main, q.second, q.pale])
 
 
-## ★150: the harvest moon stands behind the head, the rabbit in it, and its ears stand on
-## the crown.
+## ★150: the harvest moon stands behind the head, a wide crescent open to the sky, the rabbit
+## in its lap, and its ears stand on the crown.
 static func _crown_harvest(b: Dictionary, q: Dictionary, t: Basis) -> void:
 	_band(b, q, t, 0.042, q.metal, q.band)
-	var moon := HEAD + Vector3(0, 0.15, -0.15)
+	var moon := HEAD + Vector3(0, 0.215, -0.13)
 	for face in 2:
-		R.stone(b, moon + Vector3(0, 0, 0.004 - 0.008 * face), R.turned(180.0 * face), Vector3(0.38, 0.38, 0.05), GearFinish.pearl(Color("ffe6ac")), null, "oval", 20)
-	R.ring(b, moon, I, 0.195, 0.014, 0.02, q.metal, null, true, 28)
-	_rabbit(b, moon + Vector3(0, 0.0, 0.0), I, 0.13, GearFinish.satin(Color("fffaf0")))
+		R.crescent(b, moon, R.turned(180.0 * face), 0.2, 0.44, 92.0, 0.026, q.metal, GearFinish.pearl(Color("ffe2a0")), false, 20)
+	R.ring(b, moon, I, 0.193, 0.007, 0.012, q.metal, null, true, 10, -46.0, 46.0)
+	_rabbit_one(b, moon + Vector3(0, -0.035, 0.0), I, 0.145, GearFinish.satin(Color("fffaf0")))
+	_rabbit_one(b, moon + Vector3(0, -0.035, 0.0), R.turned(180.0), 0.145, GearFinish.satin(Color("fffaf0")))
 	for s: float in [-1.0, 1.0]:
 		# The ears, one folding a little at its tip.
 		var root := HEAD + Vector3(s * 0.085, 0.13, 0.03)
@@ -323,16 +312,17 @@ static func _crown_harvest(b: Dictionary, q: Dictionary, t: Basis) -> void:
 	_streamers(b, q, 0.4, 0.085, 1, [q.main, q.second, q.pale])
 
 
-## ★200: the eclipse, its fire showing round a black moon, and the moth that flies to it.
+## ★200: the eclipse, its fire in a ring round the last black sliver of the moon, and the moth
+## that flies to it.
 static func _crown_moth(b: Dictionary, q: Dictionary, t: Basis) -> void:
 	_band(b, q, t, 0.042, q.metal, q.band)
-	var moon := HEAD + Vector3(0, 0.175, -0.14)
+	var moon := HEAD + Vector3(0, 0.205, -0.13)
 	for k in 13:
 		var turn := R.spun((k - 6) * 24.0)
 		var big := k % 2 == 0
 		R.leaf(b, moon + turn * Vector3(0, 0.165, 0), turn, 0.14 if big else 0.09, 0.066, "flame", q.metal if big else q.gem, [q.gem, q.gem2] if not big else [q.metal, q.metal], 0.0, 0.16, 0.018, 0.0, 3, 0.2, q.metal)
 	for face in 2:
-		R.stone(b, moon + Vector3(0, 0, 0.005 - 0.01 * face), R.turned(180.0 * face), Vector3(0.33, 0.33, 0.05), GearFinish.gem(Color("1a0f30")), null, "oval", 18)
+		R.crescent(b, moon, R.turned(180.0 * face) * R.spun(28.0 - 56.0 * face), 0.17, 0.62, 74.0, 0.022, q.gem, GearFinish.gem(Color("1a0f30")), false, 16)
 	R.ring(b, moon, I, 0.172, 0.013, 0.02, q.gem, null, true, 26)
 	# The moth's feathered horns.
 	for s: float in [-1.0, 1.0]:
@@ -365,11 +355,14 @@ static func _crown_oracle(b: Dictionary, q: Dictionary, t: Basis) -> void:
 		R.leaf(b, HEAD + t * R.turned(s * 62.0) * Vector3(0, 0.004, 0.194), t * R.turned(s * 62.0, -4.0) * R.spun(s * 18.0), 0.13, 0.05, "leaf", q.metal, [q.pale, q.second], 0.0, 0.18, 0.0, 0.0, 4, 0.2, q.metal)
 	R.stone(b, _brow(t, 0.004), t, Vector3(0.03, 0.044, 0.018), q.gem, q.metal, "drop", 9)
 	R.leaf(b, _brow(t, 0.172, -0.012), t, 0.1, 0.042, "flame", q.metal, [q.metal, q.metal], 0.0, 0.2, 0.0, 0.0, 3)
-	# The veil, hung from the band behind the hair.
-	var veil := R.cut(HEAD, [Vector4(0.02, 0.196, 0.192, 0), Vector4(-0.1, 0.225, 0.215, 0), Vector4(-0.24, 0.24, 0.24, -0.01), Vector4(-0.42, 0.27, 0.29, -0.02)], 104.0, 256.0, 8, 0.012, func(d: float) -> float: return 0.05 * cos(deg_to_rad((d - 180.0) * 1.2)) - 0.03)
-	R.cloth(b, veil, [[0.0, q.main], [0.6, q.main], [1.0, q.pale]], 22, 4, q.pale, 0.16)
-	R.border(b, veil, 0.945, 1.015, q.metal, 0.005, 22)
-	R.edges(b, veil, 0.011, q.metal, 0.004, 4)
+	# The veil, hung from the band behind the hair and drawn open to either side of it.
+	for s: float in [-1.0, 1.0]:
+		var veil := R.cut(HEAD, [Vector4(0.02, 0.2, 0.198, 0), Vector4(-0.1, 0.24, 0.245, 0), Vector4(-0.24, 0.255, 0.27, -0.01), Vector4(-0.42, 0.28, 0.31, -0.02)], 180.0 + (28.0 if s > 0.0 else -78.0), 180.0 + (78.0 if s > 0.0 else -28.0), 3, 0.012, func(d: float) -> float: return -0.0022 * (absf(d - 180.0) - 28.0) + 0.05)
+		R.cloth(b, veil, [[0.0, q.main], [0.6, q.main], [1.0, q.pale]], 9, 4, q.pale, 0.16)
+		R.border(b, veil, 0.945, 1.015, q.metal, 0.005, 9)
+		R.edges(b, veil, 0.011, q.metal, 0.004, 4)
+	R.crescent(b, HEAD + t * Vector3(0, 0.03, -0.2), t * R.turned(180.0), 0.066, 0.42, 96.0, 0.014, q.metal, q.moon, false, 12)
+	R.stone(b, HEAD + t * Vector3(0, 0.036, -0.204), t * R.turned(180.0), Vector3(0.036, 0.036, 0.02), q.gem, q.metal, "oval", 8)
 	_drops(b, q, 0.075)
 
 
@@ -430,18 +423,20 @@ static func _crown_cloud(b: Dictionary, q: Dictionary, t: Basis) -> void:
 	_streamers(b, q, 0.46, 0.085, 1, [q.main, q.pale, q.second])
 
 
-## ★500: the full moon itself behind the head, its phases round it; pearls hang at the
-## temples from a lotus of white gold.
+## ★500: the full moon itself risen over the head in an open ring of white gold, its phases
+## round it; pearls hang at the temples from a lotus of the same gold.
 static func _crown_full(b: Dictionary, q: Dictionary, t: Basis) -> void:
 	_band(b, q, t, 0.036, q.metal, q.second)
-	var moon := HEAD + Vector3(0, 0.16, -0.17)
+	var moon := HEAD + Vector3(0, 0.2, -0.13)
+	var full := moon + Vector3(0, 0.155, 0)
 	for face in 2:
-		R.stone(b, moon + Vector3(0, 0, 0.004 - 0.008 * face), R.turned(180.0 * face), Vector3(0.52, 0.52, 0.06), q.moon, null, "oval", 24)
-	R.ring(b, moon, I, 0.268, 0.018, 0.026, q.metal, null, true, 32)
-	# The moon's seas, laid in lilac.
-	for v in [[-0.085, 0.09, 0.06], [0.06, 0.125, 0.045], [0.1, 0.05, 0.03], [-0.02, 0.15, 0.022]]:
-		var spot := Vector2(v[0], v[1])
-		R.stone(b, moon + Vector3(spot.x, spot.y, 0.062 - 0.08 * spot.length()), Basis(Vector3(spot.y, -spot.x, 0).normalized(), -0.075), Vector3(float(v[2]) * 2.0, float(v[2]) * 1.8, 0.006), GearFinish.pearl(Color("dccff8")), null, "oval", 12)
+		var turn := R.turned(180.0 * face)
+		R.stone(b, full + turn.z * 0.004, turn, Vector3(0.25, 0.25, 0.05), q.moon, q.metal, "oval", 18)
+		# The moon's seas, laid in lilac.
+		for v in [[-0.045, 0.03, 0.036], [0.034, 0.05, 0.026], [0.042, -0.02, 0.018], [-0.03, -0.045, 0.02]]:
+			var spot := Vector2(v[0], v[1])
+			R.stone(b, full + turn * Vector3(spot.x, spot.y, 0.05 - 0.1 * spot.length()), turn * Basis(Vector3(spot.y, -spot.x, 0).normalized(), -0.16), Vector3(float(v[2]) * 2.0, float(v[2]) * 1.8, 0.006), GearFinish.pearl(Color("dccff8")), null, "oval", 8)
+		R.ring(b, moon, turn, 0.262, 0.024, 0.02, q.metal, q.moon, false, 26)
 	for k in 7:
 		var turn := R.spun((k - 3) * 36.0)
 		var at := moon + turn * Vector3(0, 0.3, 0)
@@ -468,10 +463,11 @@ static func _crown_full(b: Dictionary, q: Dictionary, t: Basis) -> void:
 ## one within the other, edged in golden flame.
 static func _crown_goddess(b: Dictionary, q: Dictionary, t: Basis) -> void:
 	_band(b, q, t, 0.05, q.metal, q.band)
-	var hub := HEAD + Vector3(0, 0.15, -0.16)
-	for k in 3:
-		var r := [0.35, 0.255, 0.165][k] as float
-		R.crescent(b, hub + Vector3(0, -0.02 * k, 0.012 * k), I, r, 0.3, [96.0, 100.0, 104.0][k], 0.03, q.metal, [q.main, q.pale, q.deep][k], true, [24, 18, 12][k])
+	var hub := HEAD + Vector3(0, 0.25, -0.205)
+	for k in 2:
+		var r := [0.35, 0.215][k] as float
+		for face in 2:
+			R.crescent(b, hub + Vector3(0, 0.03 * k, 0.0), R.turned(180.0 * face), r, [0.27, 0.3][k], [96.0, 104.0][k], 0.026, q.metal, [q.main, q.pale][k], false, [22, 14][k])
 	for k in 9:
 		var turn := R.spun(180.0 + (k - 4) * 31.0)
 		R.leaf(b, hub + turn * Vector3(0, 0.345, 0), turn, 0.12 if k % 2 == 0 else 0.08, 0.07, "flame", q.metal, [q.second, q.gem] if k % 2 == 0 else [q.metal, q.metal], 0.0, 0.2, 0.024 * signf(k - 4.0), 0.0, 3, 0.22, q.metal)
@@ -573,7 +569,7 @@ static func _robe_novice(b: Dictionary, q: Dictionary) -> void:
 
 
 static func _robe_acolyte(b: Dictionary, q: Dictionary) -> void:
-	var c := M._back(0.32, 0.2, 0.185, 50.0, 8, 0.011, func(d: float) -> float: return 0.03 * maxf(0.0, -cos(deg_to_rad(d))))
+	var c := M._back(0.32, 0.22, 0.222, 50.0, 8, 0.011, func(d: float) -> float: return 0.03 * maxf(0.0, -cos(deg_to_rad(d))))
 	_train(b, q, c, 24, [[0.0, q.main], [0.8, q.main], [0.8, q.band], [1.0, q.band]], q.second, 4, 0.55, 0.06)
 	_lobes(b, q, 10, 0.12, 0.098, [q.second, q.pale])
 	_ruche(b, q, 0.03, 38.0)
@@ -826,8 +822,8 @@ static func _pauldron(b: Dictionary, q: Dictionary, side: float) -> void:
 			R.K.dome(b, at + Vector3(0, 0.012, 0), out, Vector3(0.09, 0.068, 0.084), 110.0, 88.0, 10.0, [q.main, q.main], q.trim, 16.0, 0.1, 11, 3, 0.2)
 			# The wave gathers over the shoulder and curls.
 			for k in 2:
-				var r := [0.098, 0.064][k] as float
-				R.scroll(b, at + Vector3(side * [0.072, 0.1][k], [0.092, 0.03][k], [-0.03, 0.045][k]), R.turned(side * [14.0, 34.0][k]), r, 1.2, r * 0.32, r * 0.36, q.trim, q.main if k == 0 else null, -side * 100.0, -side, true, 15)
+				var r := [0.09, 0.064][k] as float
+				R.scroll(b, at + Vector3(side * [0.1, 0.1][k], [0.034, 0.012][k], [-0.07, 0.04][k]), R.turned(side * [14.0, 34.0][k]), r, 1.2, r * 0.32, r * 0.36, q.trim, q.main if k == 0 else null, -side * 100.0, -side, true, 15)
 			R.stone(b, at + Vector3(side * 0.02, 0.05, 0.08), R.turned(side * 20.0, -36.0), Vector3(0.036, 0.05, 0.022), q.gem, q.metal, "drop", 9)
 		HARVEST:
 			_silk_cap(b, q, at, from, 6, 0.145, 0.1, [q.main, q.second])
@@ -863,19 +859,19 @@ static func _pauldron(b: Dictionary, q: Dictionary, side: float) -> void:
 		FULL:
 			for row in 2:
 				R.petals(b, at + Vector3(side * 0.008, 0.022 + 0.022 * row, 0), Vector2(0.05, 0.053) * (1.0 - 0.24 * row), 6 - row, from - 118.0, from + 118.0, 38.0 + 16.0 * row, 0.15 - 0.045 * row, 0.108 - 0.02 * row, "round", q.metal, [q.second, q.moon] if row == 0 else [q.gem, q.moon], 0.022, 0.2, 0.0, 4, 0.14)
-			_moon_plate(b, q, at, side, 0.15, 0.3, q.moon)
-			_full(b, at + Vector3(side * 0.08, 0.112, 0.0), R.turned(side * 16.0), 0.046, q, 12)
-			_full(b, at + Vector3(side * 0.08, 0.112, -0.004), R.turned(180.0 + side * 16.0), 0.046, q, 12)
+			_moon_plate(b, q, at, side, 0.136, 0.3, q.moon)
+			_full(b, at + Vector3(side * 0.088, 0.086, 0.0), R.turned(side * 16.0), 0.046, q, 12)
+			_full(b, at + Vector3(side * 0.088, 0.086, -0.004), R.turned(180.0 + side * 16.0), 0.046, q, 12)
 			for k in 3:
 				R.drop(b, at + Vector3(side * (0.12 + 0.012 * absf(k - 1.0)), 0.0, -0.04 + 0.04 * k), 0.05, q.moon, q.metal)
 		GODDESS:
 			_silk_cap(b, q, at, from, 6, 0.15, 0.1, [q.main, q.second], "flame")
 			R.K.dome(b, at + Vector3(0, 0.012, 0), out, Vector3(0.1, 0.074, 0.094), 110.0, 88.0, 8.0, [q.band, q.band], q.metal, 22.0, 0.14, 12, 3, 0.24)
 			for k in 2:
-				_moon_plate(b, {"metal": q.metal, "gem": q.gem}, at + Vector3(0, 0.01 * k, -0.026 + 0.034 * k), side, [0.155, 0.105][k], 0.32, [q.pale, q.deep][k])
+				_moon_plate(b, {"metal": q.metal, "gem": q.gem}, at + Vector3(0, 0.01 * k, -0.026 + 0.034 * k), side, [0.142, 0.1][k], 0.32, [q.pale, q.deep][k])
 			for k in 3:
-				var turn := R.spun(side * [2.0, 38.0, 74.0][k])
-				R.leaf(b, at + Vector3(side * 0.07, 0.07, -0.03) + turn * Vector3(0, 0.06, 0), turn, [0.15, 0.14, 0.11][k], 0.062, "flame", q.metal, [q.second, q.gem], 0.0, 0.2, side * -0.03, 0.0, 4, 0.24, q.metal)
+				var turn := R.turned(side * 24.0) * R.spun(side * [36.0, 66.0, 96.0][k])
+				R.leaf(b, at + Vector3(side * 0.07, 0.05, -0.07) + turn * Vector3(0, 0.06, 0), turn, [0.15, 0.14, 0.11][k], 0.062, "flame", q.metal, [q.second, q.gem], 0.0, 0.2, side * -0.03, 0.0, 4, 0.24, q.metal)
 
 
 static func _sleeve_tints(q: Dictionary) -> Array:
@@ -895,8 +891,9 @@ static func _silk_cap(b: Dictionary, q: Dictionary, at: Vector3, from: float, n:
 
 ## The crescent that rides on the shoulder, horns up and out, a stone in its lap.
 static func _moon_plate(b: Dictionary, q: Dictionary, at: Vector3, side: float, r: float, waist: float, field: Variant) -> void:
-	var turn := R.turned(side * 26.0) * R.spun(side * 80.0)
-	var hub := at + Vector3(side * (0.046 + r * 0.34), 0.034 + r * 0.38, -0.066)
+	# Set low and well back, the upper horn out over the arm: it clears the jaw from the side.
+	var turn := R.turned(side * 38.0) * R.spun(side * 110.0)
+	var hub := at + Vector3(side * (0.05 + r * 0.32), 0.022 + r * 0.16, -0.08)
 	R.crescent(b, hub, turn, r, waist, 100.0, r * 0.17, q.metal, field, true, 14)
 	R.stone(b, hub + turn * Vector3(0, -r * (1.0 - waist * 0.5), r * 0.09), turn, Vector3(r * 0.34, r * 0.34, r * 0.17), q.gem, q.metal, "oval", 8)
 
