@@ -254,7 +254,7 @@ static func _mail(b: Dictionary, q: Dictionary) -> void:
 
 ## The courtier's gown (khrui): sheer white over crimson, broad borders of gold brocade.
 static func _gown(b: Dictionary, q: Dictionary) -> void:
-	K.coat(b, MID, I, [Vector3(0.094, 0.084, 0.076), Vector3(0.062, 0.13, 0.104), Vector3(0.0, 0.144, 0.121), Vector3(-0.06, 0.139, 0.121), Vector3(-0.112, 0.133, 0.112), Vector3(-0.165, 0.123, 0.102)], 36, 324, [q.second, q.second], [[0.0065, q.metal], [0.02, q.silk], [0.005, q.metal]], {"n": 14})
+	K.coat(b, MID, I, [Vector3(0.094, 0.084, 0.076), Vector3(0.062, 0.13, 0.104), Vector3(0.0, 0.144, 0.121), Vector3(-0.06, 0.139, 0.121), Vector3(-0.112, 0.133, 0.112), Vector3(-0.165, 0.123, 0.102), Vector3(-0.235, 0.112, 0.09)], 36, 324, [q.second, q.second], [[0.0065, q.metal], [0.02, q.silk], [0.005, q.metal]], {"n": 14})
 	K.standing(b, Vector3(0, 0.072, -0.012), I, Vector2(0.092, 0.08), 46, 314, 14, 0.3, func(d: float) -> float: return 0.055 + 0.03 * exp(-pow((absf(d - 180.0) - 88.0) / 40.0, 2.0)), [q.silk], q.silk, q.metal, 0.0065, 20, 1)
 	_sangwan(b, q)
 	_thapsuang(b, q, Vector3(0, -0.026, 0.134), 0.062)
@@ -400,6 +400,7 @@ static func _belt(b: Dictionary, q: Dictionary) -> void:
 	if s == 9:
 		_tails(b, q, 0.12)
 	_girdle(b, q)
+	_knot(b, q)
 
 
 ## The boxer's trunks: a leg each side, slit at the hip.
@@ -437,10 +438,34 @@ static func _tails(b: Dictionary, q: Dictionary, long: float) -> void:
 static func _gown_skirts(b: Dictionary, q: Dictionary) -> void:
 	for k in 2:
 		var from := 30.0 if k == 0 else 186.0
-		K.coat(b, Vector3(0, 0, -0.004), I, [Vector3(0.15, 0.14, 0.114), _at(0.1, 0.012), _at(0.045, 0.014), _at(-0.08, 0.022), _at(-0.225, 0.03)], from, from + 144.0, [q.second, q.second], [[0.0065, q.metal], [0.03, q.silk], [0.005, q.metal]], {"n": 12, "folds": 3.0, "deep": 0.011, "lining": q.bloom.darkened(0.25)})
+		K.coat(b, Vector3(0, 0, -0.004), I, [Vector3(0.15, 0.14, 0.114), _at(0.1, 0.012), _at(0.045, 0.014) + Vector3(0, 0, 0.008), _at(-0.08, 0.022) + Vector3(0, 0, 0.03), _at(-0.225, 0.03) + Vector3(0, 0, 0.05)], from, from + 144.0, [q.second, q.second], [[0.0065, q.metal], [0.03, q.silk], [0.005, q.metal]], {"n": 12, "folds": 3.0, "deep": 0.011, "lining": q.bloom.darkened(0.25)})
 
 
 ## The belt and its buckle, a knotted checked sash before that.
+## The sash's broad fold behind, over the belt, knotted in the small of the back (and deep
+## enough for the bedroll some carry there); a lotus folded of cloth for the great houses.
+static func _knot(b: Dictionary, q: Dictionary) -> void:
+	var s: int = q.s
+	var field: Color = q.second if q.rank not in [7, 8] else q.silk
+	var edge: Color = q.metal if s >= 3 else field.darkened(0.3)
+	var dark := field.darkened(0.16)
+	H.shell(b, Vector3(0, 0, -0.004), I, [Vector4(0.176, 0.126, 0.112, 0), Vector4(0.17, 0.142, 0.136, 0), Vector4(0.162, 0.15, 0.148, 0), Vector4(0.162, 0.151, 0.149, 0), Vector4(0.142, 0.16, 0.157, 0), Vector4(0.139, 0.157, 0.154, 0), Vector4(0.118, 0.161, 0.158, 0), Vector4(0.102, 0.157, 0.153, 0), Vector4(0.092, 0.142, 0.124, 0)],
+		[edge, edge.lightened(0.15), edge, field, field, dark, field, field, dark], 104, 256, 12)
+	for x: float in [-1.0, 1.0]:
+		# (Its ends caught in a clasp under the arms.)
+		var a := deg_to_rad(104.0)
+		K.tube(b, [Vector3(x * sin(a) * 0.136, 0.176, cos(a) * 0.12 - 0.004), Vector3(x * sin(a) * 0.162, 0.14, cos(a) * 0.158 - 0.004), Vector3(x * sin(a) * 0.162, 0.116, cos(a) * 0.158 - 0.004), Vector3(x * sin(a) * 0.144, 0.09, cos(a) * 0.126 - 0.004)], [0.0085], [edge, edge], 5)
+	var at := Vector3(0, 0.13, -0.166)
+	if s >= 6:
+		for k in [-2, 2, -1, 1, 0]:
+			var a := deg_to_rad(34.0 * k)
+			K.blade(b, at + Vector3(0, -0.012, 0.004), Vector3(sin(a), cos(a), -0.12), Vector3(0, 0.1, -1), 0.082 - 0.006 * absi(k), 0.05, [q.silk if q.rank not in [7, 8] else q.second, field], edge, {"shape": "petal", "rows": 4, "ridge": 0.2, "edge": 0.005})
+	else:
+		for x: float in [-1.0, 1.0]:
+			K.blade(b, at, Vector3(x, 0.22, 0.1), Vector3(x * 0.2, 0.1, -1), 0.07, 0.052, [field, dark], edge, {"shape": "petal", "rows": 4, "ridge": 0.3, "edge": 0.004})
+	A.ball(b, at + Vector3(0, -0.006, -0.006), I, Vector3(0.018, 0.02, 0.014), [edge if s >= 3 else field], false, 7, 4)
+
+
 static func _girdle(b: Dictionary, q: Dictionary) -> void:
 	var s: int = q.s
 	var cz := -0.004
@@ -678,16 +703,19 @@ static func _helm(b: Dictionary, q: Dictionary) -> void:
 
 ## The headband (mongkhon): a ring of twisted cord, its tail hanging behind.
 static func _mongkhon(b: Dictionary, q: Dictionary) -> void:
+	# (Deep behind: it holds every head of hair, the curls too.)
 	var s: int = q.s
+	var deep := MON - LEAN * Vector3(0, 0, 0.024)
+	var r := Vector2(0.189, 0.201)
 	if s < 10:
 		var one: Color = q.second if s < 6 else q.metal
 		var two: Color = (q.silk as Color) if s >= 1 else (q.second as Color).darkened(0.2)
 		var thick := 0.0125 + 0.0008 * minf(s, 6.0)
-		A.rope(b, A.loop(MON, LEAN, HEAD + Vector2(0.004, 0.004), 30), thick, one, two if s < 6 else (q.metal as Color).darkened(0.18), 5)
+		A.rope(b, A.loop(deep, LEAN, r + Vector2(0.004, 0.004), 30), thick, one, two if s < 6 else (q.metal as Color).darkened(0.18), 5)
 	else:
-		H.shell(b, MON, LEAN, [Vector4(0.026, HEAD.x, HEAD.y, 0), Vector4(0.02, HEAD.x + 0.013, HEAD.y + 0.013, 0), Vector4(0.012, HEAD.x + 0.007, HEAD.y + 0.007, 0), Vector4(0.012, HEAD.x + 0.006, HEAD.y + 0.006, 0), Vector4(-0.012, HEAD.x + 0.006, HEAD.y + 0.006, 0), Vector4(-0.012, HEAD.x + 0.007, HEAD.y + 0.007, 0), Vector4(-0.02, HEAD.x + 0.013, HEAD.y + 0.013, 0), Vector4(-0.026, HEAD.x, HEAD.y, 0)],
+		H.shell(b, deep, LEAN, [Vector4(0.026, r.x, r.y, 0), Vector4(0.02, r.x + 0.013, r.y + 0.013, 0), Vector4(0.012, r.x + 0.007, r.y + 0.007, 0), Vector4(0.012, r.x + 0.006, r.y + 0.006, 0), Vector4(-0.012, r.x + 0.006, r.y + 0.006, 0), Vector4(-0.012, r.x + 0.007, r.y + 0.007, 0), Vector4(-0.02, r.x + 0.013, r.y + 0.013, 0), Vector4(-0.026, r.x, r.y, 0)],
 			[q.metal, q.edge, q.metal, q.silk if q.rank != 6 else q.second, q.silk if q.rank != 6 else q.second, q.metal, q.edge, q.metal], -180, 180, 18)
-	var nape := MON + LEAN * Vector3(0, 0, -HEAD.y - 0.006)
+	var nape := deep + LEAN * Vector3(0, 0, -r.y - 0.006)
 	K.tube(b, T.curve([nape, nape + Vector3(0, 0.022, -0.03), nape + Vector3(0, -0.04, -0.05), nape + Vector3(0, -0.11, -0.042)], 2), [0.012], [q.second if s < 6 else q.metal], 5)
 	K.blade(b, nape + Vector3(0, -0.1, -0.042), Vector3(0, -1, 0.05), Vector3(0, 0, -1), 0.075, 0.034, [q.metal if s >= 3 else q.second, q.silk, q.silk], null, {"shape": "tongue", "rows": 3, "ridge": 0.3})
 
@@ -773,9 +801,9 @@ static func _naga_crown(b: Dictionary, q: Dictionary) -> void:
 ## The courtier's tall white hat (lomphok), gold leaf round its foot, a tier for each honour.
 static func _lomphok(b: Dictionary, q: Dictionary) -> void:
 	# (Deep behind, to hold a head of curls.)
-	var at := MON - LEAN * Vector3(0, 0, 0.02)
+	var at := MON - LEAN * Vector3(0, 0, 0.026)
 	var foot := MON - LEAN * Vector3(0, 0, 0.008)
-	var r := Vector2(0.189, 0.2)
+	var r := Vector2(0.194, 0.207)
 	var rows := [[0.45, 0.0, q.edge], [0.4, 0.011, q.metal], [0.38, 0.021, q.edge], [0.37, 0.016, q.metal]]
 	for k in 3:
 		var y := 0.37 - 0.098 * k
