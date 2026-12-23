@@ -296,6 +296,8 @@
 <script src="index.js"></script>
 <script src="__ACCOUNTS_JS__"></script>
 <script src="__SESSION_JS__"></script>
+<script>window.TOON_PACK = __TOON_PACK__;</script>
+<script src="__PACK_STORE_JS__"></script>
 <script>window.TOON_OFFLINE = __OFFLINE__;</script>
 <script src="__OFFLINE_JS__"></script>
 <script>
@@ -333,7 +335,7 @@
     return [left / w, top / h, right / w, bottom / h].join(',');
   };
   const loaded = {};
-  const totalPacked = Object.values(PACKED).reduce((sum, p) => sum + p[1], 0);
+  const totalPacked = Object.values(PACKED).reduce((sum, p) => sum + p[1], 0) + window.toonPack.size;
 
   function mb(bytes) { return (bytes / 1048576).toFixed(1); }
   // The start screen keeps its text while the game is read ahead (prewarm); the bar
@@ -538,10 +540,10 @@
   window.addEventListener('resize', resizeGameCanvas);
   window.addEventListener('pageshow', resizeGameCanvas);
   resizeGameCanvas();
-  // Prewarm: on a returning visit every file of this build is in the offline cache. Read
-  // and inflate the game pack and compile the engine right away, while the start screen
-  // and the account check are up, so the tap on start only has to boot the engine. Never
-  // on a first visit (the background download is busy fetching those same files), and the
+  // Prewarm: on a returning visit every file of this build is on the device already. Open
+  // the game pack's pieces (tools/web/pack_store.js) and compile the engine right away,
+  // while the start screen and the account check are up, so the tap on start only has to
+  // boot the engine. Never on a first visit (the background download is busy), and the
   // engine itself (its save folder) still starts only after the account check.
   const EXE = GODOT_CONFIG.executable;
   const PACK = GODOT_CONFIG.mainPack || EXE + '.pck';
@@ -567,7 +569,7 @@
     try { module = compileEngine(); } catch (_) { module = null; }
     // With the module compiled, the engine's own load is an empty answer (see fetch above).
     Engine.load(EXE, GODOT_CONFIG.fileSizes[EXE + '.wasm']);
-    const pack = engine.preloadFile(PACK, PACK);
+    const pack = window.toonPack.ensure(function (done) { loaded[PACK] = done; showProgress(); });
     warm = { engine: engine, ready: Promise.all([pack, module]) };
     // Fails quietly here; start() waits on it and reports.
     warm.ready.catch(function () {});
@@ -586,7 +588,7 @@
     const names = [];
     for (const packed of Object.values(PACKED)) names.push.apply(names, Array.isArray(packed[0]) ? packed[0] : [packed[0]]);
     for (const name of names) { if (!await cache.match(name)) return false; }
-    return true;
+    return window.toonPack.stored();
   }
   (async function () {
     try {
@@ -623,6 +625,10 @@
     const w = prewarm();
     const engine = w.engine;
     w.ready.then(function () {
+      // An empty stand-in: the engine's loader asks toonPack for the real file (see
+      // tools/package_web.py), which is read from disk piece by piece.
+      return engine.preloadFile(new ArrayBuffer(0), PACK);
+    }).then(function () {
       return engine.start({
         args: ['--main-pack', PACK].concat(GODOT_CONFIG.args || []),
         onProgress: function () { /* our own bar tracks the compressed download */ },
