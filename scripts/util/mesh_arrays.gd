@@ -12,16 +12,23 @@ extends RefCounted
 ## only to be copied into another mesh skips the GPU altogether (pass its arrays).
 ## The data is the same; only where it comes from changes.
 
-## Cached meshes; past this many the dead entries are dropped, then everything.
-const LIMIT := 512
-## id -> [WeakRef(mesh), {surface: arrays}]
+## Bytes the kept arrays may take. Past it the entries of dead meshes go, then those not
+## asked for the longest, down to KEEP_BYTES. (A count of 512 meshes let the vertices of
+## every map the hero had been to pile up to some 80 MB before they were dropped.)
+const LIMIT_BYTES := 16 << 20
+const KEEP_BYTES := 12 << 20
+const ITEM_BYTES := {TYPE_PACKED_BYTE_ARRAY: 1, TYPE_PACKED_INT32_ARRAY: 4, TYPE_PACKED_FLOAT32_ARRAY: 4, TYPE_PACKED_FLOAT64_ARRAY: 8, TYPE_PACKED_VECTOR2_ARRAY: 8, TYPE_PACKED_VECTOR3_ARRAY: 12, TYPE_PACKED_COLOR_ARRAY: 16}
+## id -> [WeakRef(mesh), {surface: arrays}, bytes, _asked when last asked for]
 static var _cache := {}
+static var _bytes := 0
+static var _asked := 0
 ## GPU reads done (cache misses): probes and tests.
 static var reads := 0
 
 
 static func release_cache() -> void:
 	_cache.clear()
+	_bytes = 0
 
 
 ## The arrays (Mesh.ARRAY_*) of [param source]'s [param surface]. [param source] is a Mesh,
@@ -32,18 +39,14 @@ static func of(source: Variant, surface := 0) -> Array:
 	var mesh := source as Mesh
 	if mesh == null:
 		return []
-	var id := mesh.get_instance_id()
-	var entry: Array = _cache.get(id, [])
-	if entry.is_empty() or (entry[0] as WeakRef).get_ref() != mesh:
-		if _cache.size() >= LIMIT:
-			_prune()
-		entry = [weakref(mesh), {}]
-		_cache[id] = entry
-	var surfaces: Dictionary = entry[1]
-	if not surfaces.has(surface):
-		reads += 1
-		surfaces[surface] = mesh.surface_get_arrays(surface)
-	return surfaces[surface]
+	var surfaces: Dictionary = _entry(mesh)[1]
+	var hit: Variant = surfaces.get(surface)
+	if hit != null:
+		return hit
+	reads += 1
+	var arrays := mesh.surface_get_arrays(surface)
+	_keep(mesh, arrays, surface)
+	return arrays
 
 
 ## SurfaceTool.append_from without the GPU read: [param source] is a Mesh or an arrays Array.
@@ -60,16 +63,8 @@ static func create_from(st: SurfaceTool, source: Variant, surface := 0) -> void:
 
 ## Remembers the arrays a mesh was just built from, so reading it later costs nothing.
 static func remember(mesh: Mesh, arrays: Array, surface := 0) -> Mesh:
-	if mesh == null:
-		return mesh
-	if _cache.size() >= LIMIT:
-		_prune()
-	var id := mesh.get_instance_id()
-	var entry: Array = _cache.get(id, [])
-	if entry.is_empty() or (entry[0] as WeakRef).get_ref() != mesh:
-		entry = [weakref(mesh), {}]
-		_cache[id] = entry
-	(entry[1] as Dictionary)[surface] = arrays
+	if mesh != null:
+		_keep(mesh, arrays, surface)
 	return mesh
 
 
@@ -108,12 +103,56 @@ static func _primitive(source: Variant, surface: int) -> Mesh.PrimitiveType:
 	return Mesh.PRIMITIVE_TRIANGLES
 
 
+## The mesh's entry (a new one when it has none, or when its id was a dead mesh's).
+static func _entry(mesh: Mesh) -> Array:
+	var id := mesh.get_instance_id()
+	var entry: Array = _cache.get(id, [])
+	if entry.is_empty() or (entry[0] as WeakRef).get_ref() != mesh:
+		_drop(id)
+		entry = [weakref(mesh), {}, 0, 0]
+		_cache[id] = entry
+	_asked += 1
+	entry[3] = _asked
+	return entry
+
+
+static func _keep(mesh: Mesh, arrays: Array, surface: int) -> void:
+	var entry := _entry(mesh)
+	var surfaces: Dictionary = entry[1]
+	var more := _size(arrays) - (_size(surfaces[surface]) if surfaces.has(surface) else 0)
+	surfaces[surface] = arrays
+	entry[2] += more
+	_bytes += more
+	if _bytes > LIMIT_BYTES:
+		_prune()
+
+
+static func _drop(id: int) -> void:
+	if _cache.has(id):
+		_bytes -= int(_cache[id][2])
+		_cache.erase(id)
+
+
+static func _size(arrays: Array) -> int:
+	var n := 0
+	for a in arrays:
+		if a != null:
+			n += a.size() * int(ITEM_BYTES.get(typeof(a), 0))
+	return n
+
+
 static func _prune() -> void:
 	for id in _cache.keys():
 		if (_cache[id][0] as WeakRef).get_ref() == null:
-			_cache.erase(id)
-	if _cache.size() >= LIMIT:
-		_cache.clear()
+			_drop(id)
+	if _bytes <= KEEP_BYTES:
+		return
+	var ids := _cache.keys()
+	ids.sort_custom(func(a: int, b: int) -> bool: return int(_cache[a][3]) < int(_cache[b][3]))
+	for id in ids:
+		if _bytes <= KEEP_BYTES:
+			return
+		_drop(id)
 
 
 ## A mesh that only hands its arrays to a SurfaceTool (never drawn, no GPU buffers).
