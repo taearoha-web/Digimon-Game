@@ -13,6 +13,8 @@ export_credentials.cfg
 *.ipa
 *.pck
 *.zip
+# ... except our own web engine, which the "Web" export preset needs
+!/tools/engine/web_nothreads_release.zip
 
 # Temp files
 *.tmp

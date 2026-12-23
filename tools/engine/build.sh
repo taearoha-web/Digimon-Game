@@ -73,7 +73,10 @@ if [ -n "${PROFILE:-}" ]; then
 	cp bin/godot.web.template_release.wasm32.nothreads.profile.zip ../web_nothreads_profile.zip
 	ls -l ../web_nothreads_profile.zip
 else
-	../venv/bin/scons "${OPTIONS[@]}" production=yes
+	# The linker (link-time optimisation of the whole engine, 7 minutes and up to 8 GB of memory)
+	# has to know these four small libc functions from the start: only emscripten's own socket
+	# code asks for them, after the optimiser is done, and by then it is too late to add them.
+	../venv/bin/scons "${OPTIONS[@]}" production=yes "linkflags=-Wl,-u,htonl,-u,htons,-u,ntohl,-u,ntohs"
 	cp bin/godot.web.template_release.wasm32.nothreads.zip "$HERE/web_nothreads_release.zip"
 	ls -l "$HERE/web_nothreads_release.zip"
 fi
