@@ -7,7 +7,7 @@ const FITS := {
 	"0_1": {"Chest": [Vector3(0, 0.02, -0.004), Vector3.ONE]},
 	"0_2": {"Chest": [Vector3(0, 0.02, 0.118), Vector3.ONE], "Hips": [Vector3(0, 0, -0.042), Vector3.ONE]},
 	"0_3": {"Chest": [Vector3(0, 0.02, -0.014), Vector3(1.1, 1.0, 1.0)], "Hips": [Vector3(0, 0, -0.004), Vector3(1.16, 1.0, 1.06)]},
-	"1_1": {"Chest": [Vector3(0, 0.024, -0.008), Vector3(1.08, 1.0, 1.04)], "Hips": [Vector3(0, 0, 0.012), Vector3(1.16, 1.0, 1.1)], "Head": [Vector3(0, 0, 0.034), Vector3.ONE]},
+	"1_1": {"Chest": [Vector3(0, 0.016, 0.002), Vector3(1.1, 1.0, 1.23)], "Hips": [Vector3(0, 0, 0.014), Vector3(1.16, 1.0, 1.15)], "Head": [Vector3(0, 0, 0.034), Vector3.ONE]},
 	"1_2": {"Chest": [Vector3(0, 0.012, 0.066), Vector3.ONE], "Hips": [Vector3(0, 0, -0.012), Vector3.ONE], "Head": [Vector3(0, 0, 0.034), Vector3.ONE]},
 	"1_3": {"Chest": [Vector3(0, 0.02, 0.086), Vector3(1.04, 1.0, 1.04)], "Hips": [Vector3(0.008, 0, 0.004), Vector3(1.14, 1.0, 1.06)]},
 }
