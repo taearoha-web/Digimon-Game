@@ -134,8 +134,9 @@ static func _flat(b: Dictionary, p: Dictionary, rank: int) -> Array:
 			rim = metal
 			vein = q.trim
 	var wide := 0.13 + 0.0085 * g
+	var low := tall * (0.94 if rank == Regalia.CHATUR else 1.0)  # (the tallest bow: its foot stays off the ground)
 	for side: float in [-1.0, 1.0]:
-		var path := Tailor.curve(limb(side, tall, wide), 4)
+		var path := Tailor.curve(limb(side, tall if side > 0.0 else low, wide), 4)
 		var slim := 1.0 if side < 0.0 else 0.9
 		S.twice(b, path, Vector3.BACK, wide * slim, "limb", fill, rim, {"band": 0.018 + 0.0014 * g, "round": 0.34, "vein": vein, "rib": 0.2})
 		var n := path.size()
@@ -145,7 +146,7 @@ static func _flat(b: Dictionary, p: Dictionary, rank: int) -> Array:
 		_dress_limb(b, path, side, q, rank, wide * slim)
 	_riser(b, q, rank)
 	# The string: a cord, then light.
-	return [Vector3(-0.03, -LOWER * tall, 0), Vector3(-0.03, UPPER * tall, 0), Color("f2ead8") if g < 3 else (q.glow as Color).lightened(0.45), g >= 3]
+	return [Vector3(-0.03, -LOWER * low, 0), Vector3(-0.03, UPPER * tall, 0), Color("f2ead8") if g < 3 else (q.glow as Color).lightened(0.45), g >= 3]
 
 
 ## Where the string is tied, up and down, of the bow's [i]tall[/i]: held below its middle as
@@ -200,7 +201,7 @@ static func _dress_limb(b: Dictionary, path: Array, side: float, q: Dictionary, 
 	var trim: Color = q.trim
 	var tip: Vector3 = path[-1]
 	var ahead: Vector3 = ((path[-1] as Vector3) - path[-3]).normalized()
-	var end := 1.0 if side > 0.0 else (0.72 if rank != Regalia.CHATUR else 0.45)  # (what stands on the lower nock is smaller)
+	var end := 1.0 if side > 0.0 else (0.72 if rank != Regalia.CHATUR else 0.36)  # (what stands on the lower nock is smaller)
 	match rank:
 		Regalia.STAR:
 			# A second branch wound round the first, in leaf.
@@ -258,7 +259,8 @@ static func _dress_limb(b: Dictionary, path: Array, side: float, q: Dictionary, 
 		Regalia.HEAVEN:
 			_antler(b, path, side, q)
 		Regalia.CHATUR:
-			_grow(b, path, side, 7, 0.55, 0.17, q.plume, metal, {"cut": "feather", "sweep": 0.72, "z": -0.035, "band": 0.013, "vein": q.vest})
+			# (The lower wing is folded shorter: at every step it stays off the ground.)
+			_grow(b, path, side, 7, 0.55 if side > 0.0 else 0.46, 0.17, q.plume, metal, {"cut": "feather", "sweep": 0.72, "z": -0.035, "band": 0.013, "vein": q.vest, "to": 0.9 if side > 0.0 else 0.78})
 			_grow(b, path, side, 5, 0.25, 0.125, q.plate, trim, {"cut": "ogee", "sweep": 0.95, "z": 0.055, "from": 0.2, "to": 0.76, "band": 0.012})
 			for k in 3:
 				var x := k - 1.0
@@ -323,11 +325,11 @@ static func _antler(b: Dictionary, path: Array, side: float, q: Dictionary) -> v
 		var spot := _on_limb(path, side, [0.22, 0.42, 0.62, 0.8][k])
 		var out: Vector3 = spot[2]
 		var along: Vector3 = spot[1]
-		var long: float = [0.3, 0.4, 0.36, 0.26][k]
+		var long: float = [0.3, 0.4, 0.36, 0.26][k] if side > 0.0 else [0.3, 0.38, 0.3, 0.15][k]  # (off the ground)
 		var at: Vector3 = spot[0]
 		var end := at + (out * 0.62 + along * 0.95) * long
 		S.bough(b, [at, at + (out * 0.55 + along * 0.18) * long, at + (out * 0.78 + along * 0.58) * long, end], 0.04 - 0.004 * k, bone, [[0.45, out * 0.9 + along * 0.1, long * 0.36]] if k < 3 else [], 3, 6)
-		S.petal(b, end, S.aim(out * 0.2 + along), 0.13, 0.075, [q.lining, F.satin(Color("a8f0d2"))], q.metal, {"rows": 4, "band": 0.007})
+		S.petal(b, end, S.aim(out * 0.2 + along), 0.13 if side > 0.0 else 0.11, 0.075, [q.lining, F.satin(Color("a8f0d2"))], q.metal, {"rows": 4, "band": 0.007})
 	_grow(b, path, side, 3, 0.2, 0.1, [q.lining, F.satin(Color("8fe6c4"))], q.metal, {"from": 0.3, "to": 0.72, "z": 0.05, "sweep": 1.3})
 	var tip: Vector3 = path[-1]
 	var ahead: Vector3 = (tip - path[-3]).normalized()

@@ -136,6 +136,8 @@ static func _chest(b: Dictionary, q: Dictionary, rank: int) -> void:
 	K.shell(b, Vector3.ZERO, ID, [Vector4(0.092, 0.094, 0.082, -0.007), Vector4(0.07, 0.119, 0.102, -0.007), Vector4(0.03, 0.132, 0.114, -0.007), Vector4(-0.01, 0.132, 0.115, -0.007), Vector4(-0.05, 0.128, 0.112, -0.007), Vector4(-0.122, 0.135, 0.12, -0.007)],
 		[coat.lightened(0.05), coat.lightened(0.05), coat, coat, coat.darkened(0.08), coat.darkened(0.12)], -180.0, 180.0, 16)
 	S.yoke(b, [coat.lightened(0.08), coat, coat.darkened(0.06)], metal if step >= 1 else (q.hide as Color).lightened(0.12))
+	if step >= 2:  # (below that the hood lies over the back)
+		S.spine(b, [coat.lightened(0.04), coat, coat.darkened(0.06)])
 	S.patch(b, S.torso, [Vector3(0.09, -34, 34), Vector3(0.045, -27, 27), Vector3(-0.01, -17, 17), Vector3(-0.06, -11, 11), Vector3(-0.12, -13, 13)], [q.vest], metal if step >= 1 else q.hide, 0.003, 0.006, 4)
 	if step == 0:
 		for k in 3:
@@ -500,6 +502,7 @@ static func _belt(b: Dictionary, q: Dictionary, rank: int) -> void:
 	var edge: Color = metal if step >= 1 else hide.lightened(0.25)
 	Cuts.band(b, Vector3(0, 0.088, -0.005), ID, Vector2(0.138, 0.125), [Vector2(0.0, 0.028), Vector2(0.008, 0.024), Vector2(0.008, 0.017), Vector2(0.006, 0.017), Vector2(0.009, 0.0), Vector2(0.006, -0.017), Vector2(0.008, -0.017), Vector2(0.008, -0.024), Vector2(0.0, -0.028)], [edge, edge, edge.darkened(0.1), hide, hide.lightened(0.12), hide.darkened(0.1), edge, edge, edge.darkened(0.2)])
 	S.waistcoat(b, q.band, edge)
+	S.purse(b, hide, edge, q.gem if step >= 1 else hide.lightened(0.4))
 	match rank:
 		Regalia.STAR: _dawn_skirt(b, q)
 		Regalia.STAR + 1: _swallow_skirt(b, q)

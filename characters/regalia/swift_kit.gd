@@ -181,14 +181,14 @@ static func waistcoat(b: Dictionary, cloth: Color, edge: Color, top := 0.216) ->
 	coat(b, at - Vector3(0, 0.008, 0), r + Vector2(0.001, 0.001), Vector2(0.133, 0.118), top - 0.092, -180.0, 180.0, [cloth], {"n": 14, "rows": 3, "bow": 2.0})
 
 
-## How far the padded shoulder of the hero's own coat stands out behind the arm, whatever the
-## body and the arm's swing (the bow arm raised brings it round to the shoulder blade): the
-## height, then the reach in millimetres at yaw 60, 70 ... 170.
-const SHOULDER := [[0.15, 98, 98, 98, 98, 98, 98, 98, 98, 98, 98, 98, 98], [0.125, 112, 118, 128, 134, 134, 134, 137, 136, 126, 119, 117, 113],
-	[0.105, 114, 122, 134, 143, 148, 149, 145, 137, 127, 121, 119, 114], [0.085, 118, 132, 147, 156, 161, 162, 154, 145, 134, 123, 118, 113],
-	[0.065, 121, 134, 150, 161, 168, 170, 163, 154, 141, 129, 121, 114], [0.045, 124, 135, 151, 162, 171, 176, 172, 157, 143, 132, 125, 116],
-	[0.025, 127, 137, 149, 158, 166, 171, 167, 153, 145, 133, 127, 118], [0.005, 129, 138, 144, 150, 156, 156, 149, 145, 138, 133, 127, 119],
-	[-0.025, 129, 133, 135, 137, 137, 135, 133, 131, 128, 125, 121, 118]]
+## How far the padded shoulder of the hero's own coat and the back of his vest stand out behind
+## the arm, whatever the body and the arm's swing (the bow arm raised brings it round to the
+## shoulder blade): the height, then the reach in millimetres at yaw 60, 70 ... 180.
+const SHOULDER := [[0.15, 98, 98, 98, 98, 98, 98, 98, 98, 98, 98, 98, 98, 98], [0.125, 112, 118, 128, 134, 134, 134, 137, 136, 126, 119, 117, 113, 110],
+	[0.105, 114, 122, 134, 143, 148, 149, 145, 137, 127, 121, 119, 114, 109], [0.085, 118, 132, 147, 156, 161, 162, 154, 145, 134, 125, 118, 113, 108],
+	[0.065, 121, 134, 150, 161, 168, 170, 163, 154, 143, 133, 123, 115, 112], [0.045, 124, 135, 151, 162, 171, 176, 172, 158, 149, 142, 129, 118, 116],
+	[0.025, 127, 137, 149, 158, 166, 171, 168, 160, 155, 151, 135, 120, 118], [0.005, 129, 138, 144, 150, 156, 158, 159, 160, 159, 154, 137, 121, 118],
+	[-0.025, 129, 133, 135, 138, 142, 146, 150, 153, 153, 147, 132, 120, 117], [-0.055, 126, 127, 127, 126, 125, 124, 123, 121, 119, 118, 117, 116, 116]]
 
 
 ## The dressed chest where a mantle lies over its shoulders: [method torso], and behind the
@@ -203,13 +203,12 @@ static func mantled(q: Vector2, lift := 0.0) -> Vector3:
 	while k < SHOULDER.size() - 2 and y < SHOULDER[k + 1][0]:
 		k += 1
 	var u := inverse_lerp(SHOULDER[k][0], SHOULDER[k + 1][0], y)
-	var f := clampf((yaw - 60.0) / 10.0, 0.0, 11.0)
-	var i := mini(int(f), 10)
+	var f := clampf((yaw - 60.0) / 10.0, 0.0, 12.0)
+	var i := mini(int(f), 11)
 	var reach := lerpf(lerpf(SHOULDER[k][i + 1], SHOULDER[k][i + 2], f - i), lerpf(SHOULDER[k + 1][i + 1], SHOULDER[k + 1][i + 2], f - i), u) * 0.001 + lift
 	var a := deg_to_rad(q.x)
 	var out := Vector3(sin(a) * reach, q.y, cos(a) * reach - 0.007)
-	var blend := smoothstep(50.0, 60.0, yaw) * (1.0 - smoothstep(168.0, 180.0, yaw))
-	return low.lerp(out, blend) if q.y < 0.1 else out
+	return low.lerp(out, smoothstep(50.0, 60.0, yaw)) if q.y < 0.1 else out
 
 
 ## A mantle of cloth over each shoulder and its blade, from [param from] degrees (before the
@@ -223,6 +222,30 @@ static func yoke(b: Dictionary, fill: Array, rim: Variant = null, from := 62.0, 
 				continue
 			rows.append(Vector3(row.x, s * (from + row.y), s * (to + row.z)))
 		patch(b, mantled, rows, fill, rim, 0.002, band, 6)
+
+
+## The back of the coat between the two halves of the [method yoke], a finger's breadth off the
+## chest: the hero's own vest stays beneath it on every body.
+static func spine(b: Dictionary, fill: Array, top := 0.1, from := 138.0, foot := -0.054) -> void:
+	var rows := []
+	for y: float in [0.1, 0.075, 0.05, 0.025, 0.0, -0.025, -0.054]:
+		if y <= top and y >= foot:
+			rows.append(Vector3(y, from, 360.0 - from))
+	patch(b, mantled, rows, fill, null, 0.0005, 0.0, 9)
+
+
+## A small bag on the belt behind the right hip (the belt's frame), over the one that a hero
+## may carry there himself.
+static func purse(b: Dictionary, hide: Color, rim: Color, stone: Color) -> void:
+	var mid := Vector2(221.0, 0.147)
+	var skin := func(q: Vector2, lift := 0.0) -> Vector3:
+		var a := deg_to_rad(q.x)
+		var r := 0.137 + lift - 0.03 * maxf(pow(absf(q.x - mid.x) / 27.0, 6.0), pow(absf(q.y - mid.y) / 0.046, 6.0))
+		return Vector3(sin(a) * r, q.y, cos(a) * r - 0.005)
+	var rows := [Vector2(0.193, 20), Vector2(0.187, 25), Vector2(0.166, 27), Vector2(0.13, 27), Vector2(0.104, 26)].map(func(v: Vector2) -> Vector3: return Vector3(v.x, mid.x - v.y, mid.x + v.y))
+	patch(b, skin, rows, [hide.lightened(0.14), hide, hide.darkened(0.18)], null, 0.0, 0.0, 9)
+	on(b, skin, [Vector2(mid.x, 0.191), Vector2(mid.x, 0.172), Vector2(mid.x, 0.134)], 0.112, "shield", [hide.lightened(0.24), hide.lightened(0.08)], rim, 0.0035, {"band": 0.0045, "round": 0.1})
+	stud(b, skin.call(Vector2(mid.x, 0.147), 0.009), facing(mid.x), 0.0105, stone, 0.6, 6)
 
 
 ## A ball or an egg, for caps and cops: (yaw, latitude), both in degrees.
