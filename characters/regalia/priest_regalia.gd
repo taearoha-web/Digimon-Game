@@ -99,7 +99,7 @@ const CZ := -0.008
 
 ## The bodice every vestment lies on.
 static func _bodice(b: Dictionary, ramp: Array) -> void:
-	C.robe(b, Vector3.ZERO, I, [Vector4(0.086, 0.074, 0.072, CZ), Vector4(0.045, 0.107, 0.099, CZ), Vector4(-0.02, 0.12, 0.118, CZ), Vector4(-0.08, 0.124, 0.121, CZ), Vector4(-0.13, 0.124, 0.114, CZ)], ramp, {"n": 16, "steps": 4})
+	C.robe(b, Vector3.ZERO, I, [Vector4(0.086, 0.074, 0.072, CZ), Vector4(0.045, 0.107, 0.099, CZ), Vector4(-0.02, 0.129, 0.12, CZ), Vector4(-0.075, 0.139, 0.125, CZ), Vector4(-0.108, 0.135, 0.12, CZ), Vector4(-0.135, 0.108, 0.1, CZ)], ramp, {"n": 16, "steps": 4})
 
 
 ## The stole's two bands down the breast, [param w] wide.
@@ -114,7 +114,9 @@ static func _stole(b: Dictionary, w: float, ramp: Array, metal: Color, gems: Var
 
 ## A round shoulder cape between the neck and [param wide], its foot at [param low].
 static func _cape(b: Dictionary, wide: float, low: float, ramp: Array, o: Dictionary, high := 0.106) -> void:
-	C.robe(b, Vector3.ZERO, I, [Vector4(high, 0.052, 0.054, CZ), Vector4(high - 0.02, 0.09, 0.084, CZ), Vector4(lerpf(high - 0.02, low, 0.5), lerpf(0.09, wide, 0.72), lerpf(0.084, wide * 0.86, 0.74), CZ), Vector4(low, wide, wide * 0.86, CZ)], ramp, o)
+	# (yoke: how far it lies over the shoulders before it falls)
+	var yoke: float = o.get("yoke", 1.14)
+	C.robe(b, Vector3.ZERO, I, [Vector4(high + 0.006, 0.052, 0.054, CZ), Vector4(high - 0.014, 0.09 * yoke, 0.084 * yoke, CZ), Vector4(lerpf(high - 0.02, low, 0.5), maxf(lerpf(0.09, wide, 0.72), 0.094 * yoke), maxf(lerpf(0.084, wide * 0.86, 0.74), 0.088 * yoke), CZ), Vector4(low, wide, wide * 0.86, CZ)], ramp, o)
 
 
 ## The standing collar: open [param gap] degrees either side of the throat, [param front]
@@ -128,11 +130,15 @@ static func _collar(b: Dictionary, front: float, back: float, flare: float, gap:
 
 
 ## Two sweeps of a cope behind the shoulders, clear of the wings' roots between them.
+## ([param o] full: how early they swell, for skirts that stand out underneath; over: how
+## much wider their root is, to lie on a mantle).
 static func _cope(b: Dictionary, long: float, wide: float, ramp: Array, o: Dictionary, from := 108.0, to := 166.0) -> void:
+	var full: float = o.get("full", 0.7)
+	var over: float = o.get("over", 1.0)
 	for s: float in [1.0, -1.0]:
-		var set := {"from": from if s > 0.0 else 360.0 - to, "to": to if s > 0.0 else 360.0 - from, "n": 10, "folds": 2.5, "deep": 0.05, "steps": 4}
+		var set := {"from": from if s > 0.0 else 360.0 - to, "to": to if s > 0.0 else 360.0 - from, "n": 10, "folds": 2.5, "deep": 0.05, "steps": 4, "inset": 0.018}
 		set.merge(o, true)
-		C.robe(b, Vector3.ZERO, I, [Vector4(0.064, 0.118, 0.104, -0.014), Vector4(-0.04, 0.158, 0.15, -0.014), Vector4(-0.04 - long * 0.5, lerpf(0.158, wide, 0.6), lerpf(0.15, wide * 1.08, 0.62), -0.014), Vector4(-0.04 - long, wide, wide * 1.1, -0.014)], ramp, set)
+		C.robe(b, Vector3.ZERO, I, [Vector4(0.064, 0.118 * over, 0.104 * over, -0.014), Vector4(-0.04, 0.158 * over, 0.15 * over, -0.014), Vector4(-0.04 - long * 0.5, lerpf(0.158, wide, full - 0.02), lerpf(0.15, wide * 1.08, full), -0.014), Vector4(-0.04 - long, wide, wide * 1.1, -0.014)], ramp, set)
 
 
 static func _chest(b: Dictionary, q: Dictionary) -> void:
@@ -218,10 +224,10 @@ static func _archbishop(b: Dictionary, q: Dictionary) -> void:
 	_bodice(b, [white, white, white.darkened(0.08)])
 	_cope(b, 0.25, 0.23, [rich, rich, rich], {"trim": metal, "band": 0.012, "lining": q.lining, "cut": "points", "teeth": 2.0, "drop": 0.05})
 	# The dalmatic's square front, bordered twice.
-	C.petal(b, Vector3(0, 0.066, 0.094), C.down(Basis(Vector3.RIGHT, 0.02)), 0.2, 0.15, "straight", [rich, rich], metal, {"edge": 0.011, "bulge": 0.13, "lean": 0.02})
+	C.petal(b, Vector3(0, 0.026, 0.11), C.down(Basis(Vector3.RIGHT, -0.04)), 0.16, 0.15, "straight", [rich, rich], metal, {"edge": 0.011, "bulge": 0.13, "lean": 0.03})
 	# A silver pectoral of scales over the shoulders.
 	_cape(b, 0.186, -0.006, [metal.darkened(0.12), metal, metal.lightened(0.08)], {"trim": pale, "band": 0.01, "n": 28, "steps": 4, "cut": "points", "teeth": 8, "drop": 0.03}, 0.112)
-	_cape(b, 0.15, 0.028, [(q.accent as Color).darkened(0.1), rich, rich], {"trim": pale, "band": 0.008, "n": 24, "steps": 3, "cut": "points", "teeth": 8, "drop": 0.016}, 0.118)
+	_cape(b, 0.176, 0.036, [(q.accent as Color).darkened(0.1), rich, rich], {"yoke": 1.3, "trim": pale, "band": 0.008, "n": 24, "steps": 3, "cut": "points", "teeth": 8, "drop": 0.016}, 0.118)
 	# The fan: broad blades of silver and blue rising behind the neck.
 	C.ring(b, Vector3(0, 0, -0.012), I, 0.066, Vector2(0.084, 0.086), 9, 0.155, 0.066, "lancet", [rich, (q.accent as Color).lightened(0.1)], metal, 30.0, 62.0, 298.0, {"both": true, "back": metal, "edge": 0.008, "rows": 5, "tall": func(deg: float) -> float: return 0.6 + 0.4 * (0.5 - 0.5 * cos(deg_to_rad(deg)))})
 	_collar(b, 0.04, 0.06, 0.02, 28.0, [white, white], pale, q.accent)
@@ -235,13 +241,13 @@ static func _cardinal(b: Dictionary, q: Dictionary) -> void:
 	var rich: Color = q.rich
 	var metal: Color = q.metal
 	_bodice(b, [white, white, white.darkened(0.08)])
-	_cope(b, 0.34, 0.25, [white, white, white.darkened(0.04)], {"trim": metal, "band": 0.012, "line": [q.accent, 0.022], "lining": q.lining, "cut": "slope", "drop": 0.0}, 104.0)
-	_cape(b, 0.2, -0.05, [(q.accent as Color).darkened(0.16), rich, rich], {"trim": metal, "band": 0.013, "n": 32, "steps": 5, "cut": func(_f: float, a: float) -> float: return pow(0.5 + 0.5 * cos(a), 2.0) + 0.5 * pow(0.5 - 0.5 * cos(a), 3.0), "drop": 0.12, "lining": q.lining, "folds": 5, "deep": 0.016}, 0.112)
+	_cope(b, 0.34, 0.262, [white, white, white.darkened(0.04)], {"over": 1.2, "trim": metal, "band": 0.012, "line": [q.accent, 0.022], "lining": q.lining, "cut": "slope", "drop": 0.0}, 104.0)
+	_cape(b, 0.2, -0.05, [(q.accent as Color).darkened(0.16), rich, rich], {"trim": metal, "band": 0.013, "n": 32, "steps": 5, "cut": func(_f: float, a: float) -> float: return pow(0.5 + 0.5 * cos(a), 2.0) + 0.5 * pow(0.5 - 0.5 * cos(a), 3.0), "drop": 0.12, "lining": q.lining, "folds": 5, "deep": 0.016, "yoke": 1.3}, 0.118)
 	# The Y of orphreys.
 	var hub := Vector3(0, 0.004, 0.172)
 	C.strip(b, Tailor.curve([hub, Vector3(0, -0.06, 0.182), Vector3(0, -0.128, 0.176)], 2), Vector3(0, 0.05, 1), 0.044, [white, white], {"trim": metal, "edge": 0.007, "gems": [q.gem, metal, Vector3(0.018, 0.022, 0.009), 2]})
 	for s: float in [-1.0, 1.0]:
-		C.strip(b, Tailor.curve([hub, Vector3(s * 0.045, 0.046, 0.14), Vector3(s * 0.078, 0.086, 0.07)], 2), [Vector3(0, 0.3, 1), Vector3(s * 0.3, 0.5, 0.9), Vector3(s * 0.6, 0.8, 0.6)], 0.04, [white, white], {"trim": metal, "edge": 0.007, "gems": [q.gem2, metal, Vector3(0.016, 0.016, 0.008), 2]})
+		C.strip(b, Tailor.curve([hub, Vector3(s * 0.047, 0.052, 0.151), Vector3(s * 0.082, 0.106, 0.096)], 2), [Vector3(0, 0.3, 1), Vector3(s * 0.3, 0.5, 0.9), Vector3(s * 0.6, 0.8, 0.6)], 0.04, [white, white], {"trim": metal, "edge": 0.007, "gems": [q.gem2, metal, Vector3(0.016, 0.016, 0.008), 2]})
 	C.brooch(b, hub + Vector3(0, 0.0, 0.004), Basis(Vector3.RIGHT, -0.2), 0.036, metal, q.gem, 10, q.accent)
 	_collar(b, 0.06, 0.13, 0.05, 24.0, [rich, rich], metal, q.white, {"cut": "back", "teeth": 5})
 	# The rose window on the back, between the mantle's halves.
@@ -380,7 +386,7 @@ static func _brahma(b: Dictionary, q: Dictionary) -> void:
 	var rich: Color = q.rich
 	var metal: Color = q.metal
 	_bodice(b, [q.dark, q.dark, (q.dark as Color).darkened(0.12)])
-	_cope(b, 0.36, 0.28, [q.ivory, q.ivory, q.ivory], {"trim": metal, "band": 0.014, "line": [q.dark, 0.026], "lining": q.lining, "cut": "points", "teeth": 3.0, "drop": 0.05}, 100.0)
+	_cope(b, 0.36, 0.298, [q.ivory, q.ivory, q.ivory], {"full": 0.76, "trim": metal, "band": 0.014, "line": [q.dark, 0.026], "lining": q.lining, "cut": "points", "teeth": 3.0, "drop": 0.05}, 100.0)
 	# The breast cloth crossing to one side, as the gods wear it.
 	C.strip(b, Tailor.curve([Vector3(0.1, 0.09, 0.02), Vector3(0.07, 0.03, 0.116), Vector3(-0.01, -0.05, 0.128), Vector3(-0.09, -0.12, 0.092)], 4), Vector3(0, 0.1, 1), 0.062, [white, white], {"trim": metal, "edge": 0.008, "bulge": 0.2})
 	# The lotus collar in two rings, then the gold gorget with its stones.
@@ -418,7 +424,7 @@ static func _wheel(b: Dictionary, at: Vector3, basis: Basis, r: float, q: Dictio
 ## The sleeve along the arm: [param long] down it, [param wide] at its mouth.
 static func _bell(b: Dictionary, side: float, long: float, wide: float, ramp: Array, o := {}, hang := 0.0) -> void:
 	var arm := Basis(Vector3.BACK, side * 0.5)
-	var set := {"n": 16, "steps": 4, "cut": "back", "drop": hang}
+	var set := {"n": 16, "steps": 4, "cut": "back", "drop": hang, "inset": 0.012}
 	set.merge(o, true)
 	var fit: float = o.get("slim", 1.0)
 	C.robe(b, Vector3(side * 0.004, 0.004, -0.02), arm, [Vector4(0.034 * fit, 0.028, 0.032, 0), Vector4(0.012, 0.052 * fit, 0.056 * fit, 0), Vector4(-0.045, 0.06 * fit, 0.064 * fit, 0), Vector4(-long, wide * fit, wide * 1.06 * fit, 0)], ramp, set)
@@ -457,7 +463,7 @@ static func _arm(b: Dictionary, q: Dictionary, side: float) -> void:
 		_bell(b, side, 0.104, 0.092, [white, white, white.darkened(0.05)], {"trim": metal, "band": 0.011, "lining": accent, "folds": 5, "deep": 0.05}, 0.03)
 		_lame(b, side, 0.092 + 0.003 * (t - 7), 2.0, [accent.lightened(0.05), rich, rich], metal)
 		if t >= 8:
-			_lame(b, side, 0.078, 26.0, [metal, metal.lightened(0.1)], q.pale, 0.02)
+			_lame(b, side, 0.088, 26.0, [metal, metal.lightened(0.1)], q.pale, 0.022)
 		C.brooch(b, Vector3(side * 0.096, 0.026, 0.028), Basis(Vector3.UP, side * 1.15) * Basis(Vector3.RIGHT, -0.25), 0.02, metal, q.gem, 6)
 		return
 	match t:
@@ -473,8 +479,8 @@ static func _arm(b: Dictionary, q: Dictionary, side: float) -> void:
 			_bell(b, side, 0.1, 0.094, [rich, rich], {"trim": metal, "band": 0.012, "lining": q.lining}, 0.03)
 			# Two shells of enamel and silver, the upper one drawn out to a point.
 			_lame(b, side, 0.12, -22.0, [rich, rich], metal, -0.018, 0.014, {"dip": 22.0, "tall": 0.86})
-			_lame(b, side, 0.108, 8.0, [metal.darkened(0.06), metal, metal.lightened(0.08)], q.pale, 0.006, 0.016, {"dip": 20.0, "ridge": 0.05})
-			_lame(b, side, 0.082, 34.0, [rich, rich], q.pale, 0.032, 0.012, {"dip": 14.0, "tall": 0.98})
+			_lame(b, side, 0.117, 8.0, [metal.darkened(0.06), metal, metal.lightened(0.08)], q.pale, 0.008, 0.017, {"dip": 20.0, "ridge": 0.05})
+			_lame(b, side, 0.109, 36.0, [rich, rich], q.pale, 0.025, 0.017, {"dip": 14.0})
 			C.gem(b, Vector3(side * 0.1, 0.05, 0.03), Basis(Vector3.UP, side * 1.2) * Basis(Vector3.RIGHT, -0.5), Vector3(0.026, 0.032, 0.013), q.gem, q.pale)
 		12:
 			_bell(b, side, 0.13, 0.08, [accent.darkened(0.1), accent], {"trim": metal, "band": 0.008, "n": 14, "steps": 3, "slim": 0.86})
@@ -489,7 +495,7 @@ static func _arm(b: Dictionary, q: Dictionary, side: float) -> void:
 			_bell(b, side, 0.136, 0.082, [white, white], {"trim": metal, "band": 0.008, "n": 14, "steps": 3, "slim": 0.86})
 			_bell(b, side, 0.12, 0.116, [rich, rich, rich.darkened(0.1)], {"trim": metal, "band": 0.012, "line": [q.lining, 0.016], "lining": q.lining, "folds": 4, "deep": 0.05}, 0.055)
 			_lame(b, side, 0.126, -10.0, [accent.darkened(0.2), rich, rich], metal, -0.01, 0.014, {"dip": 18.0})
-			_lame(b, side, 0.112, 16.0, [metal.darkened(0.08), metal], q.pale, 0.012, 0.016, {"dip": 12.0})
+			_lame(b, side, 0.131, 16.0, [metal.darkened(0.08), metal], q.pale, 0.0, 0.018, {"dip": 12.0})
 			# A crest of beams rising off the shoulder.
 			for k in 5:
 				var a := (k - 2) * 0.36
@@ -569,13 +575,15 @@ const HZ := -0.018
 ## The alb (or any skirt) from the waist down to [param low], [param wide] at the hem, open
 ## in front by [param gap] degrees either side for the legs.
 static func _alb(b: Dictionary, low: float, wide: float, ramp: Array, gap: float, o: Dictionary, top := 0.1) -> void:
-	var set := {"from": gap, "to": 360.0 - gap, "n": 28, "steps": 4, "folds": 7, "deep": 0.06}
+	# Wide enough in front for a running leg to come out between the edges, not through them.
+	var open := gap + 9.0
+	var set := {"from": open, "to": 360.0 - open, "n": 28, "steps": 4, "folds": 7, "deep": 0.06}
 	set.merge(o, true)
 	C.robe(b, Vector3.ZERO, I, _fall_rows(low, wide, o.get("slim", 1.0), top), ramp, set)
 
 
 static func _fall_rows(low: float, wide: float, fit := 1.0, top := 0.1) -> Array:
-	return [Vector4(top + 0.055, 0.104 * fit, 0.096 * fit, HZ), Vector4(top, 0.118 * fit, 0.108 * fit, HZ), Vector4(top - 0.05, 0.142 * fit, 0.132 * fit, HZ), Vector4(lerpf(top - 0.05, low, 0.55), lerpf(0.142 * fit, wide, 0.62), lerpf(0.132 * fit, wide * 0.97, 0.62), HZ), Vector4(low, wide, wide * 0.97, HZ)]
+	return [Vector4(top + 0.036, 0.1 * fit, 0.092 * fit, HZ), Vector4(top, 0.118 * fit, 0.108 * fit, HZ), Vector4(top - 0.05, 0.142 * fit, 0.132 * fit, HZ), Vector4(lerpf(top - 0.05, low, 0.55), lerpf(0.142 * fit, wide, 0.62), lerpf(0.132 * fit, wide * 0.97, 0.62), HZ), Vector4(low, wide, wide * 0.97, HZ)]
 
 
 ## A sash or an orphrey lying on the skirt [method _alb] cut, [param deg] round.
@@ -584,11 +592,23 @@ static func _sash(b: Dictionary, deg: float, long: float, low: float, wide: floa
 	C.strip(b, C.lay(_fall_rows(low, wide), deg, 0.088, long, lift), Vector3(sin(a), 0.25, cos(a)), width, ramp, o)
 
 
-## The band between the legs, from the belt down.
+## A path down the front from the belt, standing off the knees the lower it hangs (every
+## band and orphrey there lies on this one curve).
+static func _hang(y: float, z: float, long: float) -> Array:
+	return C.fall(Vector3(0, y, z), I, long, 1.95 * long * long)
+
+
+## A spot on the front band at height [param y], [param lift] over it.
+static func _on_front(y: float, lift := 0.012) -> Transform3D:
+	var d := 0.085 - y
+	return Transform3D(Basis(Vector3.RIGHT, -atan(3.9 * d)), Vector3(0, y, 0.112 + 1.95 * d * d + lift))
+
+
+## The band between the legs, from the belt down; it ends above the shins.
 static func _front(b: Dictionary, long: float, width: Variant, ramp: Array, metal: Color, o := {}, z := 0.112) -> void:
 	var set := {"trim": metal, "edge": 0.009, "bulge": 0.12}
 	set.merge(o, true)
-	C.strip(b, C.fall(Vector3(0, 0.085, z), I, long, 0.075), Vector3(0, 0.1, 1), width, ramp, set)
+	C.strip(b, _hang(0.085, z, long * 0.88), Vector3(0, 0.1, 1), width, ramp, set)
 
 
 ## The belt: a wound sash or a jewelled girdle.
@@ -608,7 +628,8 @@ static func _skirts(b: Dictionary, q: Dictionary) -> void:
 		var low := -0.085 - 0.02 * t
 		_alb(b, low, 0.19 + 0.006 * t, [white, white, white.darkened(0.08)], 20.0, {"trim": metal if t >= 2 else accent, "band": 0.011, "folds": 8, "deep": 0.06, "lining": white.darkened(0.35)})
 		_front(b, 0.15 + 0.022 * t, 0.07, [accent, accent], metal if t >= 2 else accent.darkened(0.3), {"fringe": metal if t >= 2 else null})
-		C.plaque(b, Vector3(0, -0.02 - 0.012 * t, 0.158 + 0.002 * t), Basis(Vector3.RIGHT, -0.55), C.cross_line(0.018, 1.3), metal, null, 0.004)
+		var badge := _on_front(-0.016 - 0.012 * t, 0.007)
+		C.plaque(b, badge.origin, badge.basis, C.cross_line(0.018, 1.3), metal, null, 0.004)
 		if t < 2:
 			# A rope for a belt.
 			for y: float in [0.1, 0.082]:
@@ -652,23 +673,25 @@ static func _skirts(b: Dictionary, q: Dictionary) -> void:
 		10:
 			_alb(b, -0.2, 0.235, [white, white, white.darkened(0.05)], 20.0, {"trim": metal, "band": 0.015, "line": [accent, 0.02], "lining": q.lining})
 			_front(b, 0.255, 0.092, [rich, rich], metal, {"end": "point", "tip": 0.03})
-			C.plaque(b, Vector3(0, -0.07, 0.162), Basis(Vector3.RIGHT, -0.5), C.cross_line(0.026, 1.3), metal, null, 0.006)
+			var badge := _on_front(-0.055)
+			C.plaque(b, badge.origin, badge.basis, C.cross_line(0.026, 1.3), metal, null, 0.006)
 			for s: float in [-1.0, 1.0]:
 				_sash(b, s * 38.0, 0.23, -0.2, 0.235, 0.056, [white, white], {"trim": metal, "edge": 0.008, "fringe": metal, "gems": [q.gem, metal, Vector3(0.015, 0.019, 0.007), 2]})
 			_girdle(b, q, 0.024, accent, [-60.0, -32.0, 32.0, 60.0])
 			C.brooch(b, Vector3(0, 0.09, 0.11), I, 0.034, metal, q.gem, 10, accent)
 		11:
-			_alb(b, -0.2, 0.232, [white, white, white.darkened(0.05)], 22.0, {"trim": metal, "band": 0.014, "lining": q.lining})
+			_alb(b, -0.2, 0.232, [white, white, white.darkened(0.05)], 22.0, {"trim": metal, "band": 0.014, "deep": 0.035, "lining": q.lining})
 			# Square panels of the dalmatic all round, slit between.
 			for k in 5:
 				var deg := 180.0 + (k - 2) * 56.0
 				var a := deg_to_rad(deg)
-				C.petal(b, Vector3(sin(a) * 0.126, 0.09, cos(a) * 0.116 + HZ), C.down(Basis(Vector3.UP, a) * Basis(Vector3.RIGHT, -0.36)), 0.235 if k == 2 else 0.215, 0.15, "flare", [rich, rich], metal, {"edge": 0.013, "bulge": 0.14, "lean": 0.02})
+				C.petal(b, Vector3(sin(a) * 0.121, 0.082, cos(a) * 0.111 + HZ), C.down(Basis(Vector3.UP, a) * Basis(Vector3.RIGHT, -0.46)), 0.235 if k == 2 else 0.215, 0.15, "flare", [rich, rich], metal, {"edge": 0.013, "bulge": 0.14, "lean": 0.02})
 			_front(b, 0.24, 0.105, [rich, rich], metal, {"edge": 0.013, "fringe": q.pale})
-			C.plaque(b, Vector3(0, -0.06, 0.162), Basis(Vector3.RIGHT, -0.5), C.cross_line(0.034, 1.3), metal, accent, 0.007)
+			var badge := _on_front(-0.045)
+			C.plaque(b, badge.origin, badge.basis, C.cross_line(0.034, 1.3), metal, accent, 0.007)
 			for s: float in [-1.0, 1.0]:
 				for k in 2:
-					C.petal(b, Vector3(s * (0.092 + 0.034 * k), 0.082, 0.082 - 0.07 * k), C.down(Basis(Vector3.UP, s * (0.75 + 0.7 * k)) * Basis(Vector3.RIGHT, -0.4)), 0.105, 0.088, "shield", [metal, metal.lightened(0.05)], q.pale, {"edge": 0.009, "bulge": 0.2})
+					C.petal(b, Vector3(s * (0.094 + 0.034 * k), 0.08, 0.084 - 0.07 * k), C.down(Basis(Vector3.UP, s * (0.75 + 0.7 * k)) * Basis(Vector3.RIGHT, -0.62)), 0.105, 0.088, "shield", [metal, metal.lightened(0.05)], q.pale, {"edge": 0.009, "bulge": 0.2})
 			_girdle(b, q, 0.024, accent, [])
 			C.gem(b, Vector3(0, 0.09, 0.112), I, Vector3(0.05, 0.04, 0.02), q.gem, q.pale)
 		12:
@@ -676,19 +699,20 @@ static func _skirts(b: Dictionary, q: Dictionary) -> void:
 			_alb(b, -0.15, 0.238, [white, white, white], 21.0, {"trim": metal, "band": 0.012, "line": [accent, 0.016], "n": 32, "cut": "points", "teeth": 8.0, "drop": 0.03, "folds": 8, "steps": 3, "lining": q.lining})
 			# The almond's lower half, before and behind, and its glass drops.
 			_front(b, 0.265, func(u: float) -> float: return 0.15 * cos(u * 0.9), [rich, rich], metal, {"end": "point", "tip": 0.045, "edge": 0.012, "bulge": 0.16})
-			C.petal(b, Vector3(0, 0.09, -0.12), C.down(Basis(Vector3.UP, PI) * Basis(Vector3.RIGHT, -0.36)), 0.3, 0.25, "spear", [rich, rich], metal, {"edge": 0.013, "bulge": 0.16, "lean": 0.02})
-			C.strip(b, C.fall(Vector3(0, 0.08, 0.128), I, 0.2, 0.062), Vector3(0, 0.1, 1), 0.042, [white, white], {"trim": metal, "edge": 0.007, "gems": [q.gem, metal, Vector3(0.019, 0.023, 0.009), 2]})
+			C.petal(b, Vector3(0, 0.09, -0.12), C.down(Basis(Vector3.UP, PI) * Basis(Vector3.RIGHT, -0.52)), 0.3, 0.25, "spear", [rich, rich], metal, {"edge": 0.013, "bulge": 0.16, "lean": 0.02})
+			C.strip(b, _hang(0.08, 0.126, 0.17), Vector3(0, 0.1, 1), 0.042, [white, white], {"trim": metal, "edge": 0.007, "gems": [q.gem, metal, Vector3(0.019, 0.023, 0.009), 2]})
 			_girdle(b, q, 0.022, accent, [-38.0, 38.0])
 			C.brooch(b, Vector3(0, 0.09, 0.114), I, 0.034, metal, q.gem, 10, white)
 			for deg: float in [-108.0, -72.0, 72.0, 108.0]:
 				var a := deg_to_rad(deg)
-				C.petal(b, Vector3(sin(a) * 0.13, 0.075, cos(a) * 0.12 + HZ), C.down(Basis(Vector3.UP, a) * Basis(Vector3.RIGHT, -0.42)), 0.105, 0.05, "lotus", [q.gem, q.gem2], metal, {"edge": 0.009, "bulge": 0.24})
+				C.petal(b, Vector3(sin(a) * 0.136, 0.075, cos(a) * 0.126 + HZ), C.down(Basis(Vector3.UP, a) * Basis(Vector3.RIGHT, -0.62)), 0.105, 0.05, "lotus", [q.gem, q.gem2], metal, {"edge": 0.009, "bulge": 0.24})
 		13:
 			# The train behind, a coat open over ivory in front.
 			_alb(b, -0.2, 0.23, [white, white, white.darkened(0.05)], 20.0, {"trim": metal, "band": 0.012, "n": 28, "steps": 3})
 			C.robe(b, Vector3.ZERO, I, [Vector4(0.1, 0.124, 0.114, HZ), Vector4(0.04, 0.156, 0.146, HZ), Vector4(-0.08, 0.215, 0.21, HZ - 0.01), Vector4(-0.2, 0.268, 0.285, HZ - 0.02)], [accent.darkened(0.2), rich, rich, rich], {"from": 42.0, "to": 318.0, "n": 28, "steps": 4, "folds": 7, "deep": 0.05, "cut": func(_f: float, a: float) -> float: return pow(0.5 - 0.5 * cos(a), 3.0), "drop": 0.065, "trim": metal, "band": 0.015, "line": [q.lining, 0.026], "lining": q.lining})
 			_front(b, 0.255, 0.098, [q.lining, rich.darkened(0.2)], metal, {"end": "point", "tip": 0.035, "edge": 0.011})
-			_sun(b, Vector3(0, -0.06, 0.168), Basis(Vector3.RIGHT, -0.5), 0.022, q, 8, 0.024)
+			var badge := _on_front(-0.05, 0.014)
+			_sun(b, badge.origin, badge.basis, 0.022, q, 8, 0.024)
 			for s: float in [-1.0, 1.0]:
 				C.petal(b, Vector3(s * 0.112, 0.09, 0.05), C.down(Basis(Vector3.UP, s * 1.05) * Basis(Vector3.RIGHT, -0.42)), 0.14, 0.12, "shield", [metal.darkened(0.06), metal], q.pale, {"edge": 0.009, "bulge": 0.2})
 				C.gem(b, Vector3(s * 0.148, 0.03, 0.084), Basis(Vector3.UP, s * 1.05) * Basis(Vector3.RIGHT, -0.3), Vector3(0.026, 0.034, 0.014), q.gem, q.pale, "drop")
@@ -697,7 +721,7 @@ static func _skirts(b: Dictionary, q: Dictionary) -> void:
 			C.brooch(b, Vector3(0, 0.09, 0.112), I, 0.038, metal, q.gem, 12, accent)
 		14:
 			# A fall of fine pleats, sea green at the foot.
-			C.robe(b, Vector3.ZERO, I, [Vector4(0.13, 0.116, 0.106, HZ), Vector4(0.03, 0.142, 0.132, HZ), Vector4(-0.1, 0.176, 0.168, HZ), Vector4(-0.215, 0.216, 0.21, HZ)], [white, white, white, F.satin((q.plain as Color).lerp(q.accent, 0.55))], {"from": 14.0, "to": 346.0, "n": 48, "steps": 3, "folds": 12, "deep": 0.05, "gather": 0.5, "trim": metal, "band": 0.012, "lining": accent})
+			C.robe(b, Vector3.ZERO, I, [Vector4(0.13, 0.116, 0.106, HZ), Vector4(0.03, 0.142, 0.132, HZ), Vector4(-0.1, 0.176, 0.168, HZ), Vector4(-0.215, 0.216, 0.21, HZ)], [white, white, white, F.satin((q.plain as Color).lerp(q.accent, 0.55))], {"from": 33.0, "to": 327.0, "n": 44, "steps": 3, "folds": 11, "deep": 0.05, "gather": 0.5, "trim": metal, "band": 0.012, "lining": accent, "inset": 0.014})
 			_front(b, 0.27, func(u: float) -> float: return lerpf(0.05, 0.1, u), [accent, accent], metal, {"end": "swallow", "tip": 0.03, "edge": 0.008})
 			# A swag of silk over the hips, pinned with pearls.
 			for s: float in [-1.0, 1.0]:
@@ -717,7 +741,8 @@ static func _skirts(b: Dictionary, q: Dictionary) -> void:
 			C.ring(b, Vector3(0, 0, HZ), I, 0.086, Vector2(0.13, 0.12), 8, 0.225, 0.16, "spear", [honey, coral], metal, -26.0, 24.0, 336.0, {"edge": 0.01, "bulge": 0.18, "lean": 0.03}, true)
 			C.ring(b, Vector3(0, 0, HZ), I, 0.09, Vector2(0.134, 0.124), 9, 0.14, 0.13, "spear", [white, F.satin(Color("ffe6b0"))], metal, -32.0, 24.0, 336.0, {"edge": 0.009, "bulge": 0.2, "lean": 0.02}, true)
 			_front(b, 0.265, func(u: float) -> float: return lerpf(0.085, 0.11, u), [white, F.satin(Color("ffd98a")), coral], metal, {"end": "point", "tip": 0.04, "edge": 0.011})
-			_sun(b, Vector3(0, -0.05, 0.164), Basis(Vector3.RIGHT, -0.5), 0.022, q, 10, 0.03)
+			var badge := _on_front(-0.04, 0.014)
+			_sun(b, badge.origin, badge.basis, 0.022, q, 10, 0.03)
 			_girdle(b, q, 0.024, white, [-58.0, -30.0, 30.0, 58.0])
 			_sun(b, Vector3(0, 0.09, 0.112), I, 0.034, q, 10, 0.026)
 		16:
@@ -725,7 +750,8 @@ static func _skirts(b: Dictionary, q: Dictionary) -> void:
 			_alb(b, -0.125, 0.232, [white, F.satin(Color("cdeaff")), F.satin(Color("7cc4f8"))], 22.0, {"slim": 0.96, "trim": metal, "band": 0.01, "n": 40, "folds": 8, "steps": 3, "deep": 0.07, "cut": "scallop", "teeth": 8.0, "drop": 0.03})
 			_alb(b, -0.035, 0.206, [white, white], 26.0, {"trim": metal, "band": 0.009, "n": 40, "folds": 8, "steps": 3, "deep": 0.08, "cut": "scallop", "teeth": 8.0, "drop": 0.026})
 			_front(b, 0.255, 0.092, [white, F.satin(Color("a8dcff")), accent], metal, {"end": "round", "tip": 0.035})
-			_window(b, Vector3(0, -0.055, 0.164), Basis(Vector3.RIGHT, -0.5), 0.01, 0.03, 6, q, 0.008)
+			var badge := _on_front(-0.045, 0.014)
+			_window(b, badge.origin, badge.basis, 0.01, 0.03, 6, q, 0.008)
 			_girdle(b, q, 0.022, white, [])
 			_window(b, Vector3(0, 0.09, 0.112), I, 0.012, 0.036, 6, q, 0.01)
 			for s: float in [-1.0, 1.0]:
@@ -736,7 +762,8 @@ static func _skirts(b: Dictionary, q: Dictionary) -> void:
 			# Three tiers of long feathers over it.
 			C.plumage(b, Vector3.ZERO, I, [[0.02, 0.158, 0.148, 13, 0.165, 0.085], [0.055, 0.146, 0.136, 12, 0.135, 0.08], [0.085, 0.13, 0.12, 11, 0.1, 0.074]], [q.pearl, q.pearl], mint, 28.0, 332.0, 21.0, HZ, 0.03)
 			_front(b, 0.27, 0.088, [q.rich, q.rich], metal, {"end": "point", "tip": 0.035})
-			C.plaque(b, Vector3(0, -0.07, 0.164), Basis(Vector3.RIGHT, -0.5), C.cross_line(0.026, 1.3), metal, null, 0.006)
+			var badge := _on_front(-0.055)
+			C.plaque(b, badge.origin, badge.basis, C.cross_line(0.026, 1.3), metal, null, 0.006)
 			for s: float in [-1.0, 1.0]:
 				_sash(b, s * 30.0, 0.25, -0.21, 0.245, 0.044, [q.white, q.white], {"trim": metal, "edge": 0.007, "gems": [q.gem, metal, Vector3(0.014, 0.018, 0.007), 2], "fringe": metal}, 0.034)
 			_girdle(b, q, 0.024, q.accent, [-62.0, -34.0, 34.0, 62.0])
@@ -749,7 +776,7 @@ static func _skirts(b: Dictionary, q: Dictionary) -> void:
 			C.ring(b, Vector3(0, 0, HZ), I, 0.088, Vector2(0.136, 0.126), 8, 0.165, 0.14, "lotus", [F.pearl(Color("fff6e4")), F.pearl(Color("fffaf0"))], metal, -32.0, 26.0, 334.0, {"edge": 0.009, "bulge": 0.24, "lean": 0.04, "rows": 4}, true)
 			C.ring(b, Vector3(0, 0, HZ), I, 0.094, Vector2(0.138, 0.128), 9, 0.095, 0.1, "lotus", [q.dark, F.satin(Color("c02a50"))], metal, -40.0, 20.0, 340.0, {"edge": 0.008, "bulge": 0.24, "lean": 0.03, "rows": 3}, true)
 			_front(b, 0.285, func(u: float) -> float: return lerpf(0.08, 0.12, u), [white, white], metal, {"end": "point", "tip": 0.045, "edge": 0.012})
-			C.strip(b, C.fall(Vector3(0, 0.08, 0.13), I, 0.215, 0.064), Vector3(0, 0.1, 1), 0.046, [q.dark, q.dark], {"trim": metal, "edge": 0.007, "end": "point", "tip": 0.02, "gems": [q.gem, metal, Vector3(0.018, 0.024, 0.009), 2]})
+			C.strip(b, _hang(0.08, 0.126, 0.185), Vector3(0, 0.1, 1), 0.046, [q.dark, q.dark], {"trim": metal, "edge": 0.007, "end": "point", "tip": 0.02, "gems": [q.gem, metal, Vector3(0.018, 0.024, 0.009), 2]})
 			_girdle(b, q, 0.028, q.dark, [-66.0, -40.0, 40.0, 66.0])
 			for s: float in [-1.0, 1.0]:
 				_kranok(b, Vector3(s * 0.03, 0.09, 0.122), Basis(Vector3.RIGHT, 0.05), 0.085, s * 1.35, metal, s)
@@ -775,9 +802,11 @@ static func _stand(b: Dictionary, deg: float, h: float, w: float, shape: String,
 
 static func _band(b: Dictionary, q: Dictionary, tall: float, inlay: Variant, stones: Array, stone_size := 0.02) -> void:
 	var tilt := Basis(Vector3.RIGHT, deg_to_rad(-8.0))
-	C.circlet(b, BROW, tilt, Vector2(0.19, 0.18), tall, q.metal, inlay, 24)
+	# A taller band grows upward: its lower edge stays off the brow.
+	var at := BROW + tilt * Vector3(0, tall * 0.5 - 0.005, 0)
+	C.circlet(b, at, tilt, Vector2(0.19, 0.18), tall, q.metal, inlay, 24)
 	if not stones.is_empty():
-		C.studs(b, BROW, tilt, Vector2(0.196, 0.186), stones, Vector3(stone_size, stone_size * 1.2, stone_size * 0.5), q.gem, q.metal)
+		C.studs(b, at, tilt, Vector2(0.196, 0.186), stones, Vector3(stone_size, stone_size * 1.2, stone_size * 0.5), q.gem, q.metal)
 
 
 ## The lappets hanging behind the ears.
@@ -795,8 +824,10 @@ static func _head(b: Dictionary, q: Dictionary) -> void:
 	var metal: Color = q.metal
 	var pale: Color = q.pale
 	var tilt := Basis(Vector3.RIGHT, deg_to_rad(-8.0))
-	var halo := Vector3(0, 0.2, -0.205)
-	var back := Basis(Vector3.RIGHT, -0.06)
+	# The haloes ride high behind the crown, their feet at the nape: the wings' roots, a
+	# hand's breadth lower, stay in the open.
+	var halo := Vector3(0, 0.3, -0.2)
+	var back := Basis(Vector3.RIGHT, -0.06).scaled(Vector3.ONE * 0.86)
 	if t < 2:
 		C.robe(b, BROW, tilt, [Vector4(0.018, 0.184, 0.174, 0), Vector4(0.0, 0.194, 0.184, 0), Vector4(-0.018, 0.186, 0.176, 0)], [white, white, white.darkened(0.1)], {"n": 26, "steps": 3})
 		C.plaque(b, BROW + tilt * Vector3(0, 0.006, 0.19), tilt, C.cross_line(0.022 + 0.004 * t, 1.25), metal, null, 0.005)
@@ -837,7 +868,7 @@ static func _head(b: Dictionary, q: Dictionary) -> void:
 		if t == 9:
 			C.hoop(b, halo, back, 0.262, 0.008, metal, 0.0, 360.0, 28)
 			for k in 12:
-				C.beam(b, halo, back, TAU * k / 12.0, 0.27, 0.075 if k % 2 == 0 else 0.05, 0.044, metal if k % 2 == 0 else pale)
+				C.beam(b, halo, back, TAU * k / 12.0, 0.27, (0.075 if k % 2 == 0 else 0.05) * _low(TAU * k / 12.0), 0.044, metal if k % 2 == 0 else pale)
 		return
 	match t:
 		10:
@@ -900,7 +931,7 @@ static func _head(b: Dictionary, q: Dictionary) -> void:
 			C.hoop(b, halo, back, 0.268, 0.012, metal, 0.0, 360.0, 32)
 			for k in 16:
 				var great := k % 2 == 0
-				C.beam(b, halo, back, TAU * k / 16.0, 0.276, 0.135 if great else 0.08, 0.062 if great else 0.044, metal if great else pale)
+				C.beam(b, halo, back, TAU * k / 16.0, 0.276, (0.135 if great else 0.08) * _low(TAU * k / 16.0), 0.062 if great else 0.044, metal if great else pale)
 			for k in 8:
 				var a := TAU * k / 8.0
 				C.gem(b, halo + back * Vector3(sin(a) * 0.268, cos(a) * 0.268, 0.01), back * Basis(Vector3.BACK, -a), Vector3(0.03, 0.03, 0.014), q.gem, metal)
@@ -914,12 +945,12 @@ static func _head(b: Dictionary, q: Dictionary) -> void:
 				_stand(b, s * 40.0, 0.088, 0.066, "leaf", [metal, pale], metal, {"edge": 0.006, "sway": s * 0.03})
 				for k in 4:
 					C.ball(b, BROW + tilt * (Basis(Vector3.UP, s * (0.95 + 0.2 * k)) * Vector3(0, 0.022, 0.196)), 0.012, q.pearl, 6)
-			C.robe(b, Vector3(0, 0, -0.006), I, [Vector4(0.32, 0.085, 0.085, -0.045), Vector4(0.27, 0.166, 0.156, -0.03), Vector4(0.16, 0.212, 0.196, -0.02), Vector4(0.02, 0.222, 0.206, -0.03), Vector4(-0.13, 0.25, 0.225, -0.05)], [white, white, F.satin((q.plain as Color).lerp(q.accent, 0.25)), F.satin((q.plain as Color).lerp(q.accent, 0.6))], {"from": 100.0, "to": 260.0, "n": 30, "steps": 6, "folds": 7, "deep": 0.05, "gather": 0.1, "trim": metal, "band": 0.009, "cut": "tails", "drop": 0.05})
-			C.hoop(b, Vector3(0, 0.3, -0.16), Basis(Vector3.RIGHT, -0.25), 0.2, 0.008, metal, -140.0, 140.0, 28, true)
-			C.hoop(b, Vector3(0, 0.3, -0.16), Basis(Vector3.RIGHT, -0.25), 0.236, 0.005, pale, -128.0, 128.0, 28, true)
+			C.robe(b, Vector3(0, 0, -0.006), I, [Vector4(0.352, 0.09, 0.09, -0.045), Vector4(0.298, 0.186, 0.176, -0.036), Vector4(0.16, 0.22, 0.212, -0.024), Vector4(0.02, 0.222, 0.206, -0.03), Vector4(-0.13, 0.25, 0.225, -0.05)], [white, white, F.satin((q.plain as Color).lerp(q.accent, 0.25)), F.satin((q.plain as Color).lerp(q.accent, 0.6))], {"from": 100.0, "to": 260.0, "n": 30, "steps": 6, "folds": 7, "deep": 0.05, "gather": 0.1, "trim": metal, "band": 0.009, "cut": "tails", "drop": 0.05})
+			C.hoop(b, Vector3(0, 0.33, -0.16), Basis(Vector3.RIGHT, -0.25), 0.19, 0.0095, metal, -124.0, 124.0, 28, true)
+			C.hoop(b, Vector3(0, 0.33, -0.16), Basis(Vector3.RIGHT, -0.25), 0.226, 0.006, pale, -114.0, 114.0, 28, true)
 			for k in 7:
 				var a := deg_to_rad((k - 3) * 30.0)
-				C.ball(b, Vector3(0, 0.3, -0.16) + Basis(Vector3.RIGHT, -0.25) * Vector3(sin(a) * 0.236, cos(a) * 0.236, 0), 0.015 if k != 3 else 0.02, q.pearl, 7)
+				C.ball(b, Vector3(0, 0.33, -0.16) + Basis(Vector3.RIGHT, -0.25) * Vector3(sin(a) * 0.226, cos(a) * 0.226, 0), 0.015 if k != 3 else 0.02, q.pearl, 7)
 		15:
 			# Sunrise: broad beams fanned over the hair out of a half disc of gold.
 			_band(b, q, 0.022, white, [-68.0, -44.0, 44.0, 68.0])
@@ -958,7 +989,7 @@ static func _head(b: Dictionary, q: Dictionary) -> void:
 			_window(b, halo, back, 0.215, 0.3, 12, q, 0.03, true, 0.0, 360.0, 0.009)
 			C.hoop(b, halo, back, 0.21, 0.01, metal, 0.0, 360.0, 28)
 			for k in 12:
-				C.beam(b, halo, back, TAU * (k + 0.0) / 12.0, 0.305, 0.075, 0.034, metal)
+				C.beam(b, halo, back, TAU * k / 12.0, 0.305, 0.075 * _low(TAU * k / 12.0), 0.034, metal)
 		17:
 			# Six small wings of pearl folded round the brow, two rings of light.
 			_band(b, q, 0.02, q.accent, [-50.0, 50.0])
@@ -966,7 +997,7 @@ static func _head(b: Dictionary, q: Dictionary) -> void:
 			for s: float in [-1.0, 1.0]:
 				var out := Basis(Vector3.UP, 0.55 if s > 0.0 else PI - 0.55)
 				C.wing(b, Vector3(s * 0.165, 0.215, 0.085), out, 0.29, 5, [q.pearl, q.pearl], mint, 88.0, 40.0, 0.27)
-				C.wing(b, Vector3(s * 0.19, 0.2, 0.02), Basis(Vector3.UP, 0.9 if s > 0.0 else PI - 0.9), 0.2, 4, [q.pearl, q.pearl], mint, 30.0, -34.0, 0.3, false)
+				C.wing(b, Vector3(s * 0.19, 0.2, 0.02), Basis(Vector3.UP, 0.9 if s > 0.0 else PI - 0.9), 0.2, 4, [q.pearl, q.pearl], mint, 46.0, -8.0, 0.3, false)
 				C.brooch(b, Vector3(s * 0.178, 0.222, 0.1), Basis(Vector3.UP, s * 0.85), 0.034, metal, q.gem, 10, q.pearl)
 			var x := _stand(b, 0.0, 0.19, 0.12, "lotus", [q.pearl, q.pearl], metal, {"back": metal, "edge": 0.01, "lean": -0.02})
 			C.plaque(b, x * Vector3(0, 0.1, 0.02), x.basis, C.cross_line(0.038, 1.35), metal, null, 0.007)
@@ -978,11 +1009,16 @@ static func _head(b: Dictionary, q: Dictionary) -> void:
 				var a := TAU * k / 12.0
 				if k % 3 == 0:
 					C.gem(b, halo + back * Vector3(sin(a) * 0.25, cos(a) * 0.25, 0.006), back * Basis(Vector3.BACK, -a), Vector3(0.044, 0.056, 0.02), q.gem, metal)
-					C.beam(b, halo, back, a, 0.28, 0.11 if k != 6 else 0.05, 0.055, metal)
+					C.beam(b, halo, back, a, 0.28, 0.11 * _low(a), 0.055, metal)
 				else:
 					C.petal(b, halo + back * Vector3(sin(a) * 0.256, cos(a) * 0.256, 0), back * Basis(Vector3.BACK, -a), 0.07, 0.056, "lotus", [q.pearl, q.pearl], metal, {"both": true, "back": q.pearl, "rows": 4, "edge": 0.006})
 		_:
 			_brahma_crown(b, q, halo, back)
+
+
+## What is left of a halo's beam at [param a] round from the top: short towards the nape.
+static func _low(a: float) -> float:
+	return lerpf(1.0, 0.36, smoothstep(0.1, 0.8, -cos(a)))
 
 
 ## A spot and a frame on a plate standing at [param deg], [param y] up it.
@@ -1029,9 +1065,9 @@ static func _brahma_crown(b: Dictionary, q: Dictionary, halo: Vector3, back: Bas
 		var a := TAU * k / 16.0
 		var great := k % 4 == 0
 		if k % 2 == 1:
-			C.petal(b, halo + back * Vector3(sin(a) * 0.272, cos(a) * 0.272, -0.002), back * Basis(Vector3.BACK, -a), 0.11, 0.092, "lotus", [q.dark, F.satin(Color("c02a50"))], metal, {"both": true, "back": metal, "edge": 0.009, "rows": 4})
+			C.petal(b, halo + back * Vector3(sin(a) * 0.272, cos(a) * 0.272, -0.002), back * Basis(Vector3.BACK, -a), 0.11 * _low(a), 0.092, "lotus", [q.dark, F.satin(Color("c02a50"))], metal, {"both": true, "back": metal, "edge": 0.009, "rows": 4})
 		else:
-			C.beam(b, halo, back, a, 0.272, 0.2 if great else 0.15, 0.078 if great else 0.06, metal, pale)
+			C.beam(b, halo, back, a, 0.272, (0.2 if great else 0.15) * _low(a), 0.078 if great else 0.06, metal, pale)
 
 
 # --- Boots, ring, amulet --------------------------------------------------------------------
@@ -1041,42 +1077,44 @@ static func _boots(b: Dictionary, q: Dictionary) -> void:
 	var white: Color = q.white
 	var accent: Color = q.accent
 	var metal: Color = q.metal
-	var mid := Vector3(0, 0, -0.008)
-	var wide := 0.063 + 0.0006 * t
+	# Under the long robes the cuffs sit low and close: a raised knee keeps them inside.
+	var drop := 0.0 if t < 4 else -0.034
+	var mid := Vector3(0, drop, -0.008)
+	var wide := 0.063 + 0.0006 * t if t < 4 else 0.0605
 	var leg: Color = accent if t != 17 and t != 18 else white
-	C.robe(b, mid, I, [Vector4(0.0, 0.056, 0.062, 0), Vector4(-0.035, 0.058, 0.064, 0), Vector4(-0.076, 0.052, 0.058, 0)], [leg.darkened(0.12), leg, leg.darkened(0.1)], {"n": 12, "steps": 2})
+	C.robe(b, mid, I, [Vector4(0.0 - drop * 0.4, 0.056, 0.062, 0), Vector4(-0.035 - drop, 0.058, 0.064, 0), Vector4(-0.076 - drop, 0.052, 0.058, 0)], [leg.darkened(0.12), leg, leg.darkened(0.1)], {"n": 12, "steps": 2})
 	if t < 4:
 		C.robe(b, mid, I, [Vector4(0.024, wide + 0.006, wide + 0.012, 0), Vector4(0.0, wide, wide + 0.005, 0), Vector4(-0.024, wide - 0.003, wide + 0.003, 0)], [white, white, white.darkened(0.1)], {"n": 12, "steps": 2, "trim": metal if t >= 2 else accent, "band": 0.008})
 		return
 	# A turned cuff, a pointed greave with a cross, its knee piece.
-	C.robe(b, mid, I, [Vector4(-0.02, wide - 0.004, wide + 0.002, 0), Vector4(0.004, wide, wide + 0.005, 0), Vector4(0.026 + 0.0006 * t, wide + 0.006, wide + 0.01, 0)], [white, white], {"n": 14, "steps": 2, "trim": metal, "band": 0.008, "lining": accent})
+	C.robe(b, mid, I, [Vector4(-0.02, wide - 0.004, wide + 0.002, 0), Vector4(0.004, wide, wide + 0.005, 0), Vector4(0.024, wide + 0.003, wide + 0.007, 0)], [white, white], {"n": 14, "steps": 2, "trim": metal, "band": 0.008, "lining": accent})
 	C.circlet(b, mid + Vector3(0, -0.024, 0), I, Vector2(wide - 0.002, wide + 0.004), 0.007, metal, null, 14)
 	if t < 7:
-		C.plaque(b, Vector3(0, 0.0, wide + 0.006), I, C.cross_line(0.016, 1.25), metal, null, 0.004)
+		C.plaque(b, mid + Vector3(0, 0.0, wide + 0.012), I, C.cross_line(0.016, 1.25), metal, null, 0.004)
 		return
 	var plate: Color = {11: q.metal, 13: q.metal, 16: q.pearl, 17: q.pearl, 18: q.metal}.get(t, white)
 	var trim: Color = q.pale if t in [11, 13, 18] else metal
-	C.petal(b, Vector3(0, 0.05, wide + 0.002), C.down(Basis(Vector3.RIGHT, 0.08)), 0.13, 0.09, "shield", [plate, plate], trim, {"edge": 0.008, "bulge": 0.3})
-	C.gem(b, Vector3(0, 0.018, wide + 0.024), I, Vector3(0.022, 0.028, 0.012), q.gem, metal, "oval", 6)
+	C.petal(b, mid + Vector3(0, 0.03, wide + 0.006), C.down(Basis(Vector3.RIGHT, 0.06)), 0.092, 0.074, "shield", [plate, plate], trim, {"edge": 0.008, "bulge": 0.3})
+	C.gem(b, mid + Vector3(0, 0.004, wide + 0.022), I, Vector3(0.022, 0.028, 0.012), q.gem, metal, "oval", 6)
 	if t < 10:
 		return
 	match t:
 		10, 12, 14:
 			for s: float in [-1.0, 1.0]:
-				C.petal(b, Vector3(s * 0.05, 0.02, 0.03), Basis(Vector3.UP, s * 1.1) * Basis(Vector3.RIGHT, -0.25), 0.07, 0.056, "lotus", [q.rich, q.rich], metal, {"edge": 0.006, "rows": 4})
+				C.petal(b, mid + Vector3(s * 0.052, 0.0, 0.034), Basis(Vector3.UP, s * 1.1) * Basis(Vector3.RIGHT, -0.12), 0.05, 0.046, "lotus", [q.rich, q.rich], metal, {"edge": 0.006, "rows": 4})
 		11, 17:
 			for s: float in [-1.0, 1.0]:
-				C.wing(b, Vector3(s * 0.058, 0.0, -0.018), Basis(Vector3.UP, 0.7 if s > 0.0 else PI - 0.7), 0.1, 3, [plate, plate], q.pale if t == 11 else F.pearl(Color("bff0dc")), 70.0, 10.0, 0.36, false)
+				C.wing(b, mid + Vector3(s * 0.056, -0.012, -0.01), Basis(Vector3.UP, 1.05 if s > 0.0 else PI - 1.05), 0.085, 3, [plate, plate], q.pale if t == 11 else F.pearl(Color("bff0dc")), 70.0, 10.0, 0.36, false)
 		13, 15:
 			for k in 5:
-				C.beam(b, Vector3(0, 0.016, wide + 0.012), I, (k - 2) * 0.5, 0.02, 0.05 - 0.006 * absf(k - 2.0), 0.026, metal if k % 2 == 0 else q.pale)
+				C.beam(b, mid + Vector3(0, 0.002, wide + 0.012), I, (k - 2) * 0.5, 0.016, 0.034 - 0.005 * absf(k - 2.0), 0.022, metal if k % 2 == 0 else q.pale)
 		16:
 			for s: float in [-1.0, 1.0]:
-				C.ball(b, Vector3(s * 0.058, 0.014, 0.022), 0.024, q.pearl, 8)
-				C.ball(b, Vector3(s * 0.066, 0.01, -0.016), 0.028, q.pearl, 8)
+				C.ball(b, mid + Vector3(s * 0.052, 0.006, 0.03), 0.02, q.pearl, 8)
+				C.ball(b, mid + Vector3(s * 0.058, 0.004, -0.008), 0.022, q.pearl, 8)
 		18:
 			for s: float in [-1.0, 1.0]:
-				_kranok(b, Vector3(s * 0.056, 0.008, 0.0), Basis(Vector3.UP, s * 0.8), 0.1, s * 0.5, metal, s, q.dark)
+				_kranok(b, mid + Vector3(s * 0.056, -0.012, 0.008), Basis(Vector3.UP, s * 1.0), 0.075, s * 0.35, metal, s, q.dark)
 
 
 static func _ring(b: Dictionary, q: Dictionary) -> void:
@@ -1097,7 +1135,7 @@ static func _amulet(b: Dictionary, q: Dictionary) -> void:
 	var t: int = q.t
 	var metal: Color = q.metal
 	# (The stars' chests bring their cloth further forward.)
-	var z := {12: 0.196, 7: 0.178, 8: 0.178, 9: 0.178, 15: 0.166, 16: 0.16, 17: 0.158, 18: 0.166, 14: 0.15}.get(t, 0.146 if t >= 10 else 0.138) as float
+	var z := {11: 0.17, 12: 0.196, 7: 0.178, 8: 0.178, 9: 0.178, 15: 0.166, 16: 0.16, 17: 0.158, 18: 0.166, 14: 0.15}.get(t, 0.146 if t >= 10 else 0.138) as float
 	var y := -0.05 if t >= 7 else -0.03
 	StarGearArt._line(b, [Vector3(-0.07, 0.1, 0.064), Vector3(-0.05, 0.034, z - 0.014), Vector3(0, y + 0.02, z), Vector3(0.05, 0.034, z - 0.014), Vector3(0.07, 0.1, 0.064)], 0.0036, metal)
 	var at := Vector3(0, y, z)

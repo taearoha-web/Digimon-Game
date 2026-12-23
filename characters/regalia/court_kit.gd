@@ -104,7 +104,8 @@ static func _on(profile: Array, u: float) -> Vector4:
 ## the top); cut and drop (how much longer the hem falls: "back", "front", "sides", "points",
 ## "scallop", "tails", "rise", "slope", or a Callable(f, radians)), teeth, bite (how low the
 ## cut begins); trim (the border's colour), band and side (its width at the hem and down the
-## edges), line [colour, width]: a second band above it; lining (the inside's colour);
+## edges), line [colour, width]: a second band above it; lining (the inside's colour) and
+## inset (how far under the cloth it lies: more where a deep bell or fold would let it show);
 ## weave, shift, glow; shade (how dark the folds' valleys are).
 static func robe(b: Dictionary, at: Vector3, basis: Basis, rows: Array, ramp: Array, o := {}) -> void:
 	var from: float = o.get("from", -180.0)
@@ -195,6 +196,7 @@ static func robe(b: Dictionary, at: Vector3, basis: Basis, rows: Array, ramp: Ar
 	sheet(b, pts, cols, outs, glow, o.get("weave", 1.0), o.get("shift", Vector2.ZERO), laid)
 	if o.get("lining") is Color:
 		var lining: Color = o.lining
+		var inset: float = o.get("inset", 0.005)
 		var inner := []
 		var dye := []
 		var hint := []
@@ -207,7 +209,7 @@ static func robe(b: Dictionary, at: Vector3, basis: Basis, rows: Array, ramp: Ar
 			for j in range(0, full.size() + 1, 2):
 				var k := mini(j, last_j)
 				var away: Vector3 = outs[i][k]
-				p.append(full[k] - away * 0.005)
+				p.append(full[k] - away * inset)
 				h.append(-away)
 				tint.append(lining)
 			inner.append(p)

@@ -16,13 +16,15 @@ static func draw(b: Dictionary, p: Dictionary, rank: int, _cls: String) -> void:
 	var t: int = q.t
 	if rank == Regalia.DRAGON:
 		q.merge({"metal": F.metal(Color("eeb03a")), "pale": F.metal(Color("fff0c4")), "accent": F.satin(Color("8a1a3a")), "rich": F.brocade(Color("8a1a3a")), "gem": F.gem(Color("ffc22e")), "gem2": F.gem(Color("4ab8ff")), "t": 15}, true)
-	var w := 0.56 + 0.006 * t
-	var h := 0.7 + 0.008 * t
-	var deep := 0.16 + 0.003 * t
+	var w := 0.54 + 0.005 * t
+	var h := 0.68 + 0.006 * t
+	var deep := 0.13 + 0.0015 * t
 	var metal: Color = q.metal
 	var cover: Color = {16: q.white, 17: q.pearl, 18: q.white}.get(t, q.rich if t >= 4 else q.accent)
-	_block(b, w - 0.05, h - 0.06, deep, metal if t >= 10 else Color("e8d2a0"))
-	_spine(b, q, w, h, deep, cover if t < 16 else q.accent)
+	_block(b, w - 0.05, h - 0.06, deep, Color("e8d2a0") if t < 10 else F.satin(Color("ffeec8")))
+	# From the stars on the back is of the vestment's white: it is what the front of the
+	# hero shows, and a dark one reads as a block at the hip.
+	_spine(b, q, w, h, deep, cover if t < 7 else q.white)
 	for face: float in [1.0, -1.0]:
 		var turn := Basis(Vector3.UP, 0.0 if face > 0.0 else PI)
 		var at := MID + turn.z * (deep * 0.5)
@@ -60,10 +62,22 @@ static func _spine(b: Dictionary, q: Dictionary, w: float, h: float, deep: float
 	var turn := Basis(Vector3.UP, -PI * 0.5)
 	var r := deep * 0.5 + 0.034
 	C.robe(b, at, turn, [Vector4(h * 0.5, r, r * 0.62, 0), Vector4(0, r, r * 0.62, 0), Vector4(-h * 0.5, r, r * 0.62, 0)], [cover, cover.darkened(0.1)], {"from": -90.0, "to": 90.0, "n": 6, "steps": 1})
-	for k in (3 if t < 10 else 4):
-		var y := lerpf(-0.36, 0.36, float(k) / (2.0 if t < 10 else 3.0)) * h
+	var bands := 3 if t < 7 else 4
+	for k in bands:
+		var y := lerpf(-0.36, 0.36, float(k) / (bands - 1.0)) * h
 		var tone: Color = q.metal if t >= 2 else cover.lightened(0.12)
 		C.robe(b, at + Vector3(0, y, 0), turn, [Vector4(0.026, r + 0.002, r * 0.62 + 0.002, 0), Vector4(0.0, r + 0.014, r * 0.62 + 0.016, 0), Vector4(-0.026, r + 0.002, r * 0.62 + 0.002, 0)], [tone, tone.lightened(0.14), tone], {"from": -90.0, "to": 90.0, "n": 6, "steps": 1})
+	# An ornament in every field between the bands, the great one in the middle.
+	if t < 4:
+		return
+	var ridge := at + turn.z * (r * 0.62 + 0.004)
+	for k in bands - 1:
+		var y := lerpf(-0.36, 0.36, (k + 0.5) / (bands - 1.0)) * h
+		if t < 7 or k == 1:
+			C.plaque(b, ridge + Vector3(0, y, 0), turn, C.cross_line(0.07 + 0.002 * t, 1.2, 0.46, 0.18), q.metal, null, 0.012)
+			C.gem(b, ridge + Vector3(0, y, 0) + turn.z * 0.018, turn, Vector3(0.05, 0.05, 0.024), q.gem, q.pale)
+		else:
+			C.gem(b, ridge + Vector3(0, y, 0), turn, Vector3(0.085, 0.125, 0.03), q.accent, q.metal, "diamond")
 
 
 ## Corner mounts: small shields of metal, a stone in each from the first star.

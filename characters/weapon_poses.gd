@@ -492,6 +492,11 @@ static func _along(axis: Vector3, right := Vector3.RIGHT) -> Basis:
 	return Basis(x, y, x.cross(y)).orthonormalized()
 
 
+## The Priest's wand on the march: the hand from the right shoulder (arm lengths), the way
+## the shaft leans, and where the wand's own +X points (its face looks along x cross y).
+const PRIEST_WAND := {"hand": Vector3(-0.36, -0.60, 0.44), "lean": Vector3(-0.42, 1.0, 0.26), "side": Vector3(0.7, 0.0, -0.7)}
+
+
 ## Where the Bard holds its lute, per rig kind (the chibi's arms are short for its
 ## torso, the KayKit body's long): "rose" is the rosette from the point between the
 ## shoulders in the chest's frame (skeleton units), "neck" the direction of the neck,
@@ -792,9 +797,14 @@ static func _build(source: Animation, library: AnimationLibrary, skeleton: Skele
 				global = _globals(skeleton, local)
 				var shoulder: Vector3 = global[rig.r.upper].origin
 				var target := shoulder + Vector3(-0.16, -0.54, 0.60) * arm_length
-				target.z += sway * arm_length * (0.045 if moving else 0.015)
-				var pitch := deg_to_rad(12.0 if family != &"priest" else 30.0) + sway * 0.035
+				var pitch := deg_to_rad(12.0) + sway * 0.035
 				var item_basis := _along(Vector3(0, cos(pitch), sin(pitch)), Vector3.FORWARD)
+				if family == &"priest":
+					# The wand's jewelled head stands at the height of the face: carried out at
+					# the hero's right, leaning away from the face and turned to be seen.
+					target = shoulder + PRIEST_WAND.hand * arm_length
+					item_basis = _along(PRIEST_WAND.lean + Vector3(0, 0, sway * 0.035), PRIEST_WAND.side)
+				target.z += sway * arm_length * (0.045 if moving else 0.015)
 				_hold(skeleton, local, rig.r, target, item_basis, "wand" if family == &"priest" else "staff")
 		if family == &"darklord" and carry:
 			# The scepter upright in the right hand like a staff; the left forearm
