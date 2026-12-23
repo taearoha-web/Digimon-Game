@@ -38,6 +38,20 @@ const SHIELD_CLIPS := {
 	"Cheer": [[0.2, Vector3(0.34, -0.66, 0.6), 12.0], [0.4, Vector3(0.36, -0.44, 0.66), 12.0], [0.6, Vector3(0.34, -0.66, 0.6), 12.0], [0.8, Vector3(0.36, -0.44, 0.66), 12.0]],
 }
 
+## The Warrior's great blade beside his face, never before it. "Spellcast_Raise" is a lift of
+## its own, out at his right and up: [seconds, hand from the right shoulder in arm lengths
+## (+X the hero's left, +Y up, +Z ahead), the way the blade points]; null is the carry.
+const SWORD_RAISE := [
+	[0.0, null, null],
+	[0.26, Vector3(-0.7, -0.36, 0.36), Vector3(-0.95, 0.3, 0.3)],
+	[0.8, Vector3(-0.8, 0.5, -0.14), Vector3(-0.3, 1.0, 0.0)],
+	[1.5, Vector3(-0.8, 0.52, -0.14), Vector3(-0.3, 1.0, 0.0)],
+	[9.0, null, null],
+]
+## The wind-up of a cut held out at his right instead of before the face: [seconds of the
+## blow, from which on the clip is its own again, the hand, the way of the blade].
+const SWORD_OUT := {"1H_Melee_Attack_Slice_Diagonal": [0.42, Vector3(-0.68, -0.05, 0.05), Vector3(-0.62, 0.8, -0.3)]}
+
 const HAMMER_CARRY := [Vector3(-0.2, -0.74, 0.5), 76.0, 34.0, 25.0]
 
 const HAMMER_CLIPS := {
@@ -169,7 +183,8 @@ static func _bake(original: AnimationLibrary, skeleton: Skeleton3D, family: Stri
 		var lord := family == &"darklord" and String(name) in LORD_CLIPS
 		var staff := family in [&"mage", &"summoner"] and (STAFF_CLIPS.has(String(name)) or STAFF_LOOPS.has(String(name)))
 		var wall := family == &"defender" and SHIELD_CLIPS.has(String(name))
-		if carry or bow_shot or bow_cheer or spear or bard_song or bard_left or gun or moon or hammer or parasol or lord or staff or wall:
+		var blade := family == &"warrior" and (String(name) == "Spellcast_Raise" or SWORD_OUT.has(String(name)))
+		if carry or bow_shot or bow_cheer or spear or bard_song or bard_left or gun or moon or hammer or parasol or lord or staff or wall or blade:
 			library.add_animation(name, _build(source, original, skeleton, family, rig, String(name), carry, bow_shot, spear, bard_song, bard_left))
 	return library
 
@@ -851,6 +866,42 @@ static func _shield_hold(skeleton: Skeleton3D, local: Array[Transform3D], rig: D
 	_hold(skeleton, local, rig.l, global[rig.l.upper].origin + at * float(rig.r.length), Basis(turn), "greatshield")
 
 
+## One frame of the Warrior's lift (SWORD_RAISE).
+static func _sword_raise(skeleton: Skeleton3D, local: Array[Transform3D], rig: Dictionary, idle_globals: Array[Transform3D], time: float, length: float) -> void:
+	var arm: Dictionary = rig.r
+	for bone in arm.chain:
+		local[bone].basis = skeleton.get_bone_rest(bone).basis
+	var reach := float(arm.length)
+	var home: Vector3 = (idle_globals[arm.slot].origin - idle_globals[arm.upper].origin) / reach
+	var rest := (idle_globals[arm.slot].basis * (arm.correction as Basis) * WeaponGrip.mount("sword")).get_rotation_quaternion()
+	for k in SWORD_RAISE.size() - 1:
+		var a: Array = SWORD_RAISE[k]
+		var b: Array = SWORD_RAISE[k + 1]
+		if time > float(b[0]) and k < SWORD_RAISE.size() - 2:
+			continue
+		var w := smoothstep(0.0, 1.0, clampf((time - float(a[0])) / maxf(minf(float(b[0]), length) - float(a[0]), 0.001), 0.0, 1.0))
+		var from := rest if a[2] == null else _along(a[2], Vector3.RIGHT).get_rotation_quaternion()
+		var to := rest if b[2] == null else _along(b[2], Vector3.RIGHT).get_rotation_quaternion()
+		var at: Vector3 = (home if a[1] == null else a[1] as Vector3).lerp(home if b[1] == null else b[1] as Vector3, w)
+		_hold(skeleton, local, arm, _globals(skeleton, local)[arm.upper].origin + at * reach, Basis(from.slerp(to, w)), "sword")
+		return
+
+
+## A cut's wind-up drawn out to his right (SWORD_OUT); from the blow on the clip is its own.
+static func _sword_out(skeleton: Skeleton3D, local: Array[Transform3D], rig: Dictionary, name: String, time: float) -> void:
+	var spec: Array = SWORD_OUT[name]
+	var w := smoothstep(-0.02, 0.05, time) * (1.0 - smoothstep(float(spec[0]) * 0.66, float(spec[0]), time))
+	if w <= 0.0:
+		return
+	var arm: Dictionary = rig.r
+	var own := {}
+	for joint in ["upper", "lower", "hand"]:
+		own[int(arm[joint])] = local[int(arm[joint])].basis.get_rotation_quaternion()
+	_hold(skeleton, local, arm, _globals(skeleton, local)[arm.upper].origin + (spec[1] as Vector3) * float(arm.length), _along(spec[2], Vector3.RIGHT), "sword")
+	for bone: int in own:
+		local[bone].basis = Basis((own[bone] as Quaternion).slerp(local[bone].basis.get_rotation_quaternion(), w))
+
+
 static func _build(source: Animation, library: AnimationLibrary, skeleton: Skeleton3D, family: StringName, rig: Dictionary, name: String, carry: bool, bow_shot: bool, spear: bool, bard_song := false, bard_left := false) -> Animation:
 	var result := Animation.new()
 	result.length = source.length
@@ -1015,6 +1066,10 @@ static func _build(source: Animation, library: AnimationLibrary, skeleton: Skele
 			var target := shoulder + SHIELD_CARRY * arm_length
 			target.z += sway * arm_length * (0.03 if moving else 0.01)
 			_hold(skeleton, local, rig.l, target, _shield_rest(rig, idle_globals), "greatshield")
+		if family == &"warrior" and name == "Spellcast_Raise":
+			_sword_raise(skeleton, local, rig, idle_globals, time, source.length)
+		elif family == &"warrior" and SWORD_OUT.has(name):
+			_sword_out(skeleton, local, rig, name, time)
 		if family == &"defender" and SHIELD_CLIPS.has(name):
 			_shield_hold(skeleton, local, rig, idle_globals, name, phase)
 		for bone in arm_bones:
