@@ -85,8 +85,9 @@ static func _chest(b: Dictionary, q: Dictionary) -> void:
 	var trims := [[0.006, (q.coat as Color).darkened(0.3)]] if s < 2 else ([[0.006, q.metal]] if s < 10 else [[0.0055, q.metal], [0.012, q.second], [0.004, q.metal]])
 	var open := 24.0 if s < 6 else 38.0
 	K.coat(b, MID, I, [Vector3(0.09, 0.08, 0.072), Vector3(0.06, 0.128, 0.1), Vector3(0.0, 0.142, 0.118), Vector3(-0.06, 0.137, 0.117), Vector3(-0.1, 0.133, 0.112), Vector3(-0.165, 0.118, 0.1)], open, 360.0 - open, [q.coat2, q.coat, q.coat], trims, {"n": 12 if s >= 10 else 10})
-	# The yoke behind, high enough to hide whatever hood or fur he wears under it.
-	K.coat(b, MID, I, [Vector3(0.112, 0.084, 0.088), Vector3(0.088, 0.134, 0.121), Vector3(0.04, 0.151, 0.133), Vector3(-0.035, 0.14, 0.119)], 98.0, 262.0, [q.coat2, q.coat], [], {"n": 8, "sides": false})
+	# The yoke behind, high enough to hide whatever hood, fur or buckled
+	# shoulder he wears under it.
+	K.coat(b, MID, I, [Vector3(0.132, 0.1, 0.1), Vector3(0.118, 0.148, 0.126), Vector3(0.09, 0.166, 0.138), Vector3(0.045, 0.176, 0.142), Vector3(-0.012, 0.156, 0.13), Vector3(-0.05, 0.138, 0.118)], 98.0, 262.0, [q.coat2, q.coat], [], {"n": 8, "sides": false})
 	match int(q.rank):
 		0:
 			_mantle(b, q, 2, 10, 0.1, 52, 308)
@@ -308,9 +309,9 @@ static func _yama_chest(b: Dictionary, q: Dictionary) -> void:
 		return (0.1 + 0.14 * ear) * (0.62 + 0.38 * tooth), [q.coat, q.coat2], q.lining, q.metal, 0.007, 42)
 	# The collar of state: three rings, the outermost all flames.
 	var at := Vector3(0, 0, -0.01)
-	H.shell(b, at, I, [Vector4(0.098, 0.086, 0.086, 0), Vector4(0.092, 0.1, 0.098, 0), Vector4(0.086, 0.108, 0.106, 0), Vector4(0.086, 0.108, 0.105, 0), Vector4(0.064, 0.132, 0.124, 0), Vector4(0.064, 0.132, 0.126, 0), Vector4(0.056, 0.14, 0.131, 0), Vector4(0.05, 0.138, 0.13, 0)], [q.metal, q.edge, q.metal, q.second, q.second, q.metal, q.edge, q.metal], -180, 180, 20, [], func(d: float) -> float: return 0.03 * exp(-pow(d / 34.0, 2.0)))
-	for k in 9:
-		var deg := lerpf(-128.0, 128.0, k / 8.0)
+	H.shell(b, at, I, [Vector4(0.098, 0.086, 0.086, 0), Vector4(0.092, 0.1, 0.098, 0), Vector4(0.086, 0.108, 0.106, 0), Vector4(0.086, 0.108, 0.105, 0), Vector4(0.064, 0.132, 0.124, 0), Vector4(0.064, 0.132, 0.126, 0), Vector4(0.056, 0.14, 0.131, 0), Vector4(0.05, 0.138, 0.13, 0)], [q.metal, q.edge, q.metal, q.second, q.second, q.metal, q.edge, q.metal], -106, 106, 14, [], func(d: float) -> float: return 0.03 * exp(-pow(d / 34.0, 2.0)))
+	for k in 7:
+		var deg := lerpf(-96.0, 96.0, k / 6.0)
 		var a := deg_to_rad(deg)
 		var out := Vector3(sin(a), 0, cos(a))
 		var drop := 0.03 * exp(-pow(deg / 34.0, 2.0))
@@ -344,10 +345,10 @@ static func _belt(b: Dictionary, q: Dictionary) -> void:
 			_hips(b, q, [q.coat, q.lining, (q.lining as Color).lightened(0.25)], 3, 0.2, 0.11, "petal")
 		6:
 			_hips(b, q, q.quill, 4, 0.2, 0.095)
-			_hips(b, q, [q.coat, q.coat], 2, 0.135, 0.12, "petal")
+			_hips(b, q, [q.coat, q.coat], 2, 0.135, 0.12, "petal", 0.016)
 		7:
 			_hips(b, q, [q.coat, q.coat2], 3, 0.21, 0.13, "petal")
-			_hips(b, q, [q.second, q.second], 2, 0.13, 0.12, "petal")
+			_hips(b, q, [q.second, q.second], 2, 0.13, 0.12, "petal", 0.016)
 		8:
 			pass
 	if s == 9:
@@ -416,13 +417,13 @@ static func _tabard(b: Dictionary, q: Dictionary, foot: float, half: float) -> v
 
 
 ## Plates, plumes or petals over the hips, the foremost longest.
-static func _hips(b: Dictionary, q: Dictionary, ramp: Array, n: int, long: float, wide: float, shape := "feather") -> void:
+static func _hips(b: Dictionary, q: Dictionary, ramp: Array, n: int, long: float, wide: float, shape := "feather", lift := 0.0) -> void:
 	for x: float in [-1.0, 1.0]:
 		for k in range(n - 1, -1, -1):
 			var u := float(k) / (n - 1)
 			var a := deg_to_rad(lerpf(44.0, 62.0 + 16.0 * n, u))
 			var out := Vector3(x * sin(a), 0, cos(a))
-			K.blade(b, Vector3(x * sin(a) * 0.15, 0.09, cos(a) * 0.124 - 0.004) + out * 0.004 * (n - k), -Vector3.UP + out * 0.62, out + Vector3.UP * 0.5, long * (1.0 - 0.18 * u), wide, ramp, q.metal, {"shape": shape, "rows": 4, "ridge": 0.1, "bend": out * 0.05, "edge": 0.0055})
+			K.blade(b, Vector3(x * sin(a) * 0.15, 0.09, cos(a) * 0.124 - 0.004) + out * (0.004 * (n - k) + lift), -Vector3.UP + out * 0.62, out + Vector3.UP * 0.5, long * (1.0 - 0.18 * u), wide, ramp, q.metal, {"shape": shape, "rows": 4, "ridge": 0.1, "bend": out * 0.05, "edge": 0.0055})
 
 
 # --- The shoulders ------------------------------------------------------------------------
@@ -557,8 +558,9 @@ static func _skull(b: Dictionary, q: Dictionary, side: float) -> void:
 	var at := Vector3(side * 0.066, 0.07, 0.012)
 	A.raven(b, at, look, 0.18, [bone, bone, bone.darkened(0.3)], bone.darkened(0.12), q.gem, 0)
 	for x: float in [-1.0, 1.0]:
+		# (Both swept out from the shoulder: raised arms must not lay one across his face.)
 		var root := at + look * Vector3(x * 0.045, 0.045, -0.02)
-		var line := T.curve([root, root + look * Vector3(x * 0.06, 0.05, -0.02), root + look * Vector3(x * 0.075, 0.12, -0.01), root + look * Vector3(x * 0.04, 0.18, 0.02)], 3)
+		var line := T.curve([root, root + Vector3(side * 0.03, 0.045, -0.035), root + Vector3(side * 0.08, 0.075, -0.06), root + Vector3(side * 0.13, 0.125, -0.055)], 3)
 		var radii := []
 		for k in line.size():
 			radii.append(0.021 * pow(1.0 - float(k) / (line.size() - 1), 0.75))
@@ -575,8 +577,8 @@ static func _inthanu(b: Dictionary, q: Dictionary, side: float) -> void:
 		var d := Vector3(side * cos(a), sin(a), -0.12)
 		var n := Vector3(side * 0.3, 0.3, 1)
 		var long := 0.28 - 0.06 * u
-		K.blade(b, root, d, n, long, 0.115 - 0.012 * u, [q.second, q.second], q.metal, {"shape": "flame", "rows": 6, "bend": Vector3(-side * 0.22, 0.42, 0), "ridge": 0.12, "edge": 0.0075})
-		K.blade(b, root + n.normalized() * 0.012, d, n, long * 0.62, 0.05 - 0.005 * u, [q.metal, q.edge], null, {"shape": "flame", "rows": 4, "bend": Vector3(-side * 0.16, 0.26, 0), "ridge": 0.2})
+		K.blade(b, root, d, n, long, 0.115 - 0.012 * u, [q.second, q.second], q.metal, {"shape": "flame", "rows": 6, "bend": Vector3(-side * 0.22, 0.42, 0), "ridge": 0.2, "edge": 0.0085, "back": true})
+		K.blade(b, root + n.normalized() * 0.018, d, n, long * 0.62, 0.05 - 0.005 * u, [q.metal, q.edge], null, {"shape": "flame", "rows": 4, "bend": Vector3(-side * 0.16, 0.26, 0), "ridge": 0.2})
 
 
 # --- The head -----------------------------------------------------------------------------

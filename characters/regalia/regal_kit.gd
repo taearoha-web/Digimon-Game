@@ -65,7 +65,9 @@ static func blade(b: Dictionary, root: Vector3, dir: Vector3, normal: Vector3, l
 		if edge > 0.0:
 			line.append_array([p - across * half - face * 0.001, p - across * body + face * edge * 0.55])
 			tint.append_array([(rim as Color).darkened(0.05), rim])
-		line.append_array([p - across * body, p + top, p + top, p + across * body])
+		# (The body starts on the border's own inner line: one skin, no step between them.)
+		var brim := face * edge * 0.55
+		line.append_array([p - across * body + brim, p + top, p + top, p + across * body + brim])
 		var right: Color = o.side if o.has("side") else c.darkened(0.1)
 		tint.append_array([c, c.lightened(0.06), right, right])
 		if edge > 0.0:
@@ -74,6 +76,12 @@ static func blade(b: Dictionary, root: Vector3, dir: Vector3, normal: Vector3, l
 		pts.append(line)
 		cols.append(tint)
 	H.grid(b, pts, cols, z, bool(o.get("glow", false)))
+	if o.get("back", false):
+		# The same from behind: a solid plate, bevelled both ways from its rim.
+		var o2 := o.duplicate()
+		o2.back = false
+		o2["wave"] = -wave
+		blade(b, root, dir, -normal, long, wide, ramp, rim, o2)
 
 
 ## Feathers or blades fanned from [param at]: [param dirs] is a list of
@@ -524,17 +532,17 @@ static func serpent(b: Dictionary, path: Array, radii: Array, hide: Array, belly
 
 ## A great Thai flame: one long tongue swept by [param bend], [param buds] lesser ones
 ## leaving its [param side] edge (+1 / -1 of dir x normal) and a heart laid on it.
-static func flare(b: Dictionary, root: Vector3, dir: Vector3, normal: Vector3, long: float, wide: float, ramp: Array, rim: Variant, heart: Variant, bend: Vector3, side := 1.0, buds := 2, edge := 0.006) -> void:
+static func flare(b: Dictionary, root: Vector3, dir: Vector3, normal: Vector3, long: float, wide: float, ramp: Array, rim: Variant, heart: Variant, bend: Vector3, side := 1.0, buds := 2, edge := 0.006, solid := false) -> void:
 	var d := dir.normalized()
 	var x := d.cross(normal).normalized()
 	var z := x.cross(d).normalized()
 	for k in buds:
 		var u := 0.06 + 0.24 * k
 		var p := root + d * long * u + bend * long * u * u + x * side * wide * 0.2 - z * wide * 0.06 * (k + 1)
-		blade(b, p, (d + bend * u * 1.6) * 0.85 + x * side * 0.6, z, long * (0.56 - 0.1 * k), wide * 0.6, ramp, rim, {"shape": "flame", "rows": 4, "bend": (bend * 0.55 - x * side * 0.24) if bend != Vector3.ZERO else d * 0.3 - x * side * 0.3, "ridge": 0.13, "edge": edge * 0.85})
-	blade(b, root, d, z, long, wide, ramp, rim, {"shape": "flame", "rows": 6, "bend": bend, "ridge": 0.14, "edge": edge})
+		blade(b, p, (d + bend * u * 1.6) * 0.85 + x * side * 0.6, z, long * (0.56 - 0.1 * k), wide * 0.6, ramp, rim, {"shape": "flame", "rows": 4, "bend": (bend * 0.55 - x * side * 0.24) if bend != Vector3.ZERO else d * 0.3 - x * side * 0.3, "ridge": 0.13 if not solid else 0.24, "edge": edge * 0.85, "back": solid})
+	blade(b, root, d, z, long, wide, ramp, rim, {"shape": "flame", "rows": 6, "bend": bend, "ridge": 0.14 if not solid else 0.24, "edge": edge, "back": solid})
 	if heart is Color:
-		blade(b, root + z * wide * 0.1 + d * long * 0.07, d, z, long * 0.55, wide * 0.4, [(heart as Color).darkened(0.08), heart], null, {"shape": "flame", "rows": 4, "bend": bend * 0.6, "ridge": 0.2})
+		blade(b, root + z * wide * (0.1 if not solid else 0.19) + d * long * 0.07, d, z, long * 0.55, wide * 0.4, [(heart as Color).darkened(0.08), heart], null, {"shape": "flame", "rows": 4, "bend": bend * 0.6, "ridge": 0.2})
 
 
 ## A naga's head looking along the basis' +z, [param s] long: a flat skull drawn to an
