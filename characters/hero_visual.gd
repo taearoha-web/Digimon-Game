@@ -111,6 +111,8 @@ var seated := false
 var _saddle: SaddlePose
 ## The outfit (dressed) whose skirt lies over the lap now; 0 standing.
 var _lap := 0
+## How far the aura's sparkles rise before they are gone.
+const AURA_RISE := 0.55
 
 
 ## p_model: wear another character's stock look (villagers); armed=false = no weapon.
@@ -1175,12 +1177,12 @@ func _make_aura() -> void:
 	var grand := maxi(tier - 5, 0)
 	p.amount = VfxBudget.count(14 + grand * 10)
 	p.lifetime = 1.5 + 0.1 * float(grand)
-	p.emission_shape = CPUParticles3D.EMISSION_SHAPE_SPHERE
-	p.emission_sphere_radius = 0.55 + 0.08 * float(grand)
+	p.emission_shape = CPUParticles3D.EMISSION_SHAPE_POINTS
+	p.emission_points = _aura_points(0.55 + 0.08 * float(grand))
 	p.direction = Vector3.UP
 	p.spread = 20.0
-	p.initial_velocity_min = 0.3 + 0.08 * float(grand)
-	p.initial_velocity_max = 0.7 + 0.15 * float(grand)
+	p.initial_velocity_min = 0.3 / p.lifetime
+	p.initial_velocity_max = AURA_RISE / p.lifetime
 	p.gravity = Vector3.ZERO
 	p.local_coords = false
 	p.color_ramp = VfxKit._fade_ramp()
@@ -1188,6 +1190,17 @@ func _make_aura() -> void:
 	p.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	add_child(p)
 	_body_nodes.append(p)
+
+
+## Where the aura's sparkles are born, up to [param reach] out (from the aura's own middle, 0.9
+## up): round the robe, too low to rise before the face, and some already over the head.
+static func _aura_points(reach: float) -> PackedVector3Array:
+	var points := PackedVector3Array()
+	for i in 48:
+		var out := reach * sqrt((i + 0.5) / 48.0)
+		var y := 2.45 + 0.2 * fposmod(i * 0.755, 1.0) if i % 4 == 3 else lerpf(0.05, 1.3 - AURA_RISE, fposmod(i * 0.755, 1.0))
+		points.append(Vector3(sin(i * 2.4) * out, y - 0.9, cos(i * 2.4) * out))
+	return points
 
 
 func _add_part(glb: String, node_name: String, tint := Color.WHITE) -> Node3D:
