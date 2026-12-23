@@ -118,6 +118,38 @@ static func round_at(yaw: float, r: Vector2, y: float) -> Vector3:
 	return Vector3(sin(a) * r.x, y, cos(a) * r.y)
 
 
+## A panel let into both faces of a [method Cuts.blade] (the same [param path], widths and
+## [param thick]): [param shape] is how far it reaches of the blade's half widths, root to
+## tip, [param rim] its border, standing off by [param lift].
+static func inlay(b: Dictionary, path: Array, left: Array, right: Array, thick: float, shape: Array, fill: Array, rim: Variant = null, band := 0.012, lift := 0.004, glow := false) -> void:
+	var n := path.size()
+	var most: float = maxf(left.max() + right.max(), 0.0001)
+	for face: float in [1.0, -1.0]:
+		var pts := []
+		var cols := []
+		for i in n:
+			var along: Vector3 = ((path[mini(i + 1, n - 1)] as Vector3) - path[maxi(i - 1, 0)]).normalized()
+			var side := Vector3.BACK.cross(along).normalized()
+			var deep := thick * minf(1.0, 0.25 + 2.0 * (left[i] + right[i]) / most)
+			var u := float(i) / (n - 1) * (shape.size() - 1)
+			var k := mini(int(u), shape.size() - 2)
+			var f := lerpf(shape[k], shape[k + 1], u - k)
+			var c := Tailor.shade(fill, float(i) / (n - 1))
+			var row := []
+			var tint := []
+			var xs := [[-1.0, 2], [-1.0, 1], [-1.0, 0], [0.0, 0], [1.0, 0], [1.0, 1], [1.0, 2]] if rim is Color else [[-1.0, 0], [0.0, 0], [1.0, 0]]
+			for x in xs:
+				var half: float = left[i] if float(x[0]) < 0.0 else right[i]
+				var out := absf(x[0]) * f * half
+				if rim is Color and int(x[1]) != 2:
+					out = maxf(out - band * absf(x[0]), 0.0)
+				row.append((path[i] as Vector3) - side * out * signf(x[0]) + Vector3(0, 0, face * (deep * (1.0 - out / maxf(half, 0.0001)) + lift)))
+				tint.append((rim as Color) if rim is Color and int(x[1]) >= 1 else c.lightened(0.08 if float(x[0]) == 0.0 else 0.0))
+			pts.append(row)
+			cols.append(tint)
+		K.grid(b, pts, cols, Vector3(0, 0, face), glow)
+
+
 ## [method lay] on both faces of something flat: a bow's limb, a blade, a guard.
 static func twice(b: Dictionary, path: Array, face: Vector3, width: float, cut: String, fill: Array, rim: Variant = null, o := {}) -> void:
 	lay(b, path, face, width, cut, fill, rim, o)

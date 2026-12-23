@@ -1,153 +1,267 @@
 extends RefCounted
-## The phantom's twin fangs, one in each hand: a plain curved knife with a ring at its
-## butt that grows a claw guard, a hooked back, a second blade beside the first and, from
-## the sets on, the moon round its hilt. Grip at the origin, the blade up +Y, its cutting
-## edge to +x, its face to +z (raw size, Arsenal holds it at 0.62).
+## The assassin's twin knives, one in each hand: curved, engraved, a ring at the butt. A
+## tracker's hooked knife (Lv.1-30), a fang with a wing guard (Lv.40-60), a lacquered one
+## with a hooked back (Lv.70-90), the champion's with a crescent guard (Lv.100). The stars:
+## ★50 the serpent's waving fang, ★100 a cluster of ice, ★150 a raven's quill, ★200 a blade
+## rising from the moon. The sets: a toothed demon's blade alight with blood (★250), one out
+## of a dragon's jaws (★300), rose crystal among clouds (★350), pearl between a moth's
+## wings (★500) and the scythe of the king of the dead (Chatur). Grip at the origin, the
+## blade up +Y, its cutting edge to +x, its face to +z (raw size, Arsenal holds it at 0.62).
+const S := preload("res://characters/regalia/swift_kit.gd")
+const K := preload("res://characters/regalia/heavy_kit.gd")
 const Cuts := preload("res://characters/regalia/hunt_cuts.gd")
-const NIGHT := Color("2a2338")
+const Drake := preload("res://characters/regalia/drake_kit.gd")
+const Wear := preload("res://characters/regalia/assassin_regalia.gd")
+const F := preload("res://characters/regalia/gear_finish.gd")
+const ID := Basis.IDENTITY
+const BACK := Basis(Vector3(-1, 0, 0), Vector3(0, 1, 0), Vector3(0, 0, -1))
+const STEEL := Color("c4ccd6")
 
 
 static func draw(b: Dictionary, p: Dictionary, rank: int, _cls: String) -> void:
-	var q := Cuts.dress(p, rank)
+	var q := Wear.dress(p, rank)
 	var g := Cuts.grade(rank)
-	var metal: Color = q.metal
-	# [heart of the blade, its edge, the second blade, the light in it]
-	var heart: Array = [Color("8f98a6"), Color("c2cad6")]
-	var edge: Array = [Color("e8eef6")]
-	var second: Array = [NIGHT, NIGHT.lightened(0.15)]
-	var light: Color = q.glow
+	q["g"] = g
+	q["glow"] = Color(p.get("glow", p.get("gem", q.gem)), 1.0)
+	if rank == Regalia.DRAGON:
+		q.metal = F.metal(Color("e0a436"))
+		q.trim = F.metal(Color("ffe6a4"))
+		q.lace = q.metal
+		q.gem = F.gem(Color("ffc83a"))
+		q.scarf = [Color("2fc49a"), Color("12594c"), Color("0c3a34")]
+		q.plate = [(q.metal as Color).lightened(0.18), q.metal, (q.metal as Color).darkened(0.12)]
+	var look := _look(q, rank)
+	_blade(b, q, look, rank)
+	_hilt(b, q, rank)
+	_guard(b, q, rank)
+
+
+## What the blade is: heart (root to tip), edge, inlay (the engraved panel), vein (the light
+## down its middle), and its outline: tall, wide, bend, back and front (widths root to tip).
+static func _look(q: Dictionary, rank: int) -> Dictionary:
+	var g: int = q.g
+	var steel := F.metal(STEEL)
+	var o := {"heart": [steel.darkened(0.25), steel], "edge": [F.metal(Color("f2f6fa"))], "inlay": [steel.darkened(0.45), steel.darkened(0.3)], "vein": null,
+		"tall": 1.02 + 0.036 * g, "wide": 0.088 + 0.0085 * g, "bend": 0.1 + 0.014 * g, "wave": 0.0,
+		"back": [0.9, 1.0, 1.05, 0.95, 0.8, 0.45, 0.0], "front": [0.8, 1.05, 1.25, 1.3, 1.1, 0.65, 0.0]}
+	var hook := [0.9, 0.95, 1.05, 1.0, 1.0, 1.8, 0.6, 0.62, 0.4, 0.0]
+	var t := rank - Regalia.PLAIN
+	if t >= 0:
+		if t >= 3:
+			o.inlay = [q.lac[2], q.lac[1]] if t < 6 else [q.lac[1], q.scarf[1]]
+			o.vein = q.metal
+		if t >= 6:
+			o.back = hook
+			o.heart = [q.metal.darkened(0.3), q.metal] if t in [7, 9] else o.heart
+			o.vein = Color(q.gem, 1.0)
+		return o
 	match rank:
-		Regalia.PLAIN + 2, Regalia.PLAIN + 3:
-			heart = [(q.cloth as Color).darkened(0.2), Color("aebccc")]
-		0:
-			heart = [Color("1f5a4c"), Color("3aa882")]
-			edge = [Color("d8ffe8")]
-			second = [metal, metal.lightened(0.3)]
-		1:
-			heart = [Color("2f62c0"), Color("8fdcff")]
-			edge = [Color("ffffff")]
-			second = [Color("5fb8f5"), Color("e0faff")]
-		2:
-			heart = [Color("3a64a8"), Color("cfe4ff")]
-			edge = [Color("fff0c8")]
-			second = [Color("ffffff"), Color("bcd8ff")]
-		3:
-			heart = [Color("1a1228"), Color("4a2a70")]
-			edge = [Color("e4a1ff")]
-			second = [metal, Color("ffe0a0")]
+		Regalia.STAR:
+			o.merge({"heart": [F.metal(Color("1f7a62")), F.metal(Color("4fd0a0"))], "edge": [F.metal(Color("e6fff2"))], "inlay": [F.scale(Color("0f4a40")), F.scale(Color("1f8a70"))], "vein": q.metal, "wave": 0.042}, true)
+		Regalia.STAR + 1:
+			o.merge({"heart": [F.gem(Color("2f78c8")), F.gem(Color("9fe4ff"))], "edge": [Color("f4fdff")], "inlay": [Color("1f4a8a"), Color("6fc4f4")], "vein": Color("d8fbff"), "back": [0.9, 1.1, 0.8, 1.35, 0.8, 1.1, 0.5, 0.0], "front": [0.8, 1.05, 1.3, 1.0, 1.3, 0.8, 0.35, 0.0]}, true)
+		Regalia.STAR + 2:
+			o.merge({"heart": [F.metal(Color("e6eefa")), F.metal(Color("a8c4ec"))], "edge": [F.metal(Color("fff0c8"))], "inlay": [q.lac[2], q.lac[1]], "vein": q.metal, "back": [0.9, 0.7, 0.6, 0.6, 0.55, 0.35, 0.0]}, true)
+		Regalia.STAR + 3:
+			o.merge({"heart": [F.metal(Color("2a1a44")), F.metal(Color("6a3aa4"))], "edge": [F.metal(Color("f0c8ff"))], "inlay": [Color("170c26"), Color("38205c")], "vein": Color("e08aff"), "bend": 0.24, "back": hook}, true)
 		Regalia.SET:
-			heart = [Color("160c14"), Color("3a0c1a")]
-			edge = [Color("ff3355")]
-			second = [Color("5a0c1e"), Color("c8142f")]
-		Regalia.SKY:
-			heart = [Color("4a6a90"), Color("eaf6ff")]
-			edge = [Color("ff9ab4"), Color("ffffff")]
-			second = [Color("ffffff"), Color("8fe3ff")]
+			o.merge({"heart": [F.metal(Color("1c1218")), F.metal(Color("3c2430"))], "edge": [Color("ff2c48"), Color("ff6a78")], "inlay": [Color("3a0610"), Color("8a0c20")], "vein": Color("ff4058"), "back": [0.9, 1.0, 1.7, 0.85, 1.85, 0.85, 1.75, 0.7, 1.1, 0.4, 0.0]}, true)
 		Regalia.DRAGON:
-			heart = [Color("0c4a40"), Color("22a880")]
-			edge = [Color("b9ffe6")]
-			second = [metal, Color("fff1b8")]
+			o.merge({"heart": [F.scale(Color("0f5a4c")), F.metal(Color("4fd8ac"))], "edge": [F.metal(Color("eafff6"))], "inlay": [F.scale(Color("0a3a34")), F.scale(Color("169070"))], "vein": Color("a8ffdc"), "back": [0.9, 1.3, 0.9, 1.4, 0.85, 1.2, 0.6, 0.3, 0.0]}, true)
+		Regalia.SKY:
+			o.merge({"heart": [F.gem(Color("ff9cc0")), F.gem(Color("fff0f6"))], "edge": [Color("ffffff")], "inlay": [Color("ff86b0"), Color("ffd4e4")], "vein": Color("ffffff"), "bend": 0.22}, true)
 		Regalia.HEAVEN:
-			heart = [Color("fff6e4"), Color("ffffff")]
-			edge = [Color("ff6a80"), Color("ffe0e4")]
-			second = [Color("3fd6a8"), Color("d8fff0")]
+			o.merge({"heart": [F.pearl(Color("e8eefc")), F.pearl(Color("ffffff"))], "edge": [F.metal(Color("fff0c0"))], "inlay": [q.band, Color(q.scarf[1])], "vein": Color("bfe8ff"), "bend": 0.23}, true)
 		Regalia.CHATUR:
-			heart = [Color("2a0c2c"), Color("6a1258")]
-			edge = [Color("ff5cc4"), Color("ffd0f0")]
-			second = [q.metal, Color("fff0b8")]
-		_:
-			if g == 2:
-				heart = [NIGHT.lightened(0.1), (q.cloth as Color)]
-				edge = [q.edge]
-			elif g == 3:
-				heart = [NIGHT, Color("5a3aa0")]
-				edge = [Color("cbb0ff")]
-				second = [metal, metal.lightened(0.3)]
-			elif rank == Regalia.DIVINE:
-				heart = [NIGHT, Color("6e52a8")]
-	_hilt(b, q, g, metal)
-	# The blade: a fang that curves over to its edge, longer and broader up the ladder.
-	var tall := 1.02 + 0.036 * g
-	var wide := 0.088 + 0.0075 * g
-	var bend := 0.1 + 0.014 * g
-	var n := 13
-	var path := []
+			o.merge({"heart": [F.metal(Color("4a0c38")), F.metal(Color("c01e88"))], "edge": [F.metal(Color("ffd8f0"))], "inlay": [Color("30061f"), Color("8a1464")], "vein": Color("ff8ad4"), "bend": 0.34, "wide": 0.2, "back": [0.8, 0.95, 1.2, 0.9, 1.3, 0.8, 1.15, 0.5, 0.0]}, true)
+	return o
+
+
+static func _path(o: Dictionary, n: int) -> Array:
+	var out := []
 	for i in n:
 		var u := float(i) / (n - 1)
-		path.append(Vector3(-bend * sin(u * PI * 0.92) + bend * 1.05 * u * u, 0.2 + tall * u, 0))
-	var back: Array = [0.9, 1.0, 1.05, 0.95, 0.8, 0.45, 0.0]
-	if g >= 4:
-		# The hooked back.
-		back = [0.9, 1.0, 1.1, 1.0, 1.75, 0.55, 0.62, 0.35, 0.0]
-	if g >= 8:
-		back = [0.9, 1.2, 0.95, 1.65, 0.85, 1.85, 0.7, 0.55, 0.0]
-	Cuts.blade(b, path, Cuts.spread(back, n, wide * 0.85), Cuts.spread([0.8, 1.05, 1.25, 1.3, 1.1, 0.65, 0.0], n, wide), 0.036 + 0.002 * g, heart, edge)
-	if g >= 2:
-		# The fuller, lit from the champion's knife on.
-		var vein := path.slice(1, 10)
-		Cuts.blade(b, vein, Cuts.spread([0.0, 0.22, 0.26, 0.14, 0.0], 9, wide), Cuts.spread([0.0, 0.2, 0.24, 0.14, 0.0], 9, wide), 0.045 + 0.0024 * g, [light], [light.darkened(0.12)], Vector3.BACK, true)
-	if g >= 5:
-		# The second blade, shorter, sprung from the guard on the edge's side.
-		var far := []
-		var m := 8
-		var reach := (0.36 + 0.045 * (g - 5)) * tall
-		for i in m:
-			var u := float(i) / (m - 1)
-			far.append(Vector3(0.1 + 0.17 * sin(u * PI * 0.8) - 0.03 * u, 0.2 + reach * u, -0.004))
-		Cuts.blade(b, far, Cuts.spread([0.6, 0.9, 0.8, 0.0], m, 0.052), Cuts.spread([0.6, 1.1, 1.0, 0.0], m, 0.056), 0.03, second, [metal, q.edge])
-	if g >= 8:
-		_moon(b, q, g, second)
-	if g >= 10:
-		# Splinters of light following the edge.
-		for k in 3 + int(g == 11):
-			var u := 0.36 + 0.17 * k
-			var at := Vector3(0.36 - 0.03 * k + 0.05 * float(g == 11), 0.2 + tall * u + 0.12, 0.0)
-			Cuts.blade(b, [at + Vector3(-0.01, -0.09, 0), at + Vector3(0.012, 0, 0), at + Vector3(-0.02, 0.13, 0)], [0.0, 0.03, 0.0], [0.0, 0.034, 0.0], 0.022, [light.lightened(0.5)], [light], Vector3.BACK, true)
+		out.append(Vector3(-float(o.bend) * sin(u * PI * 0.92) + float(o.bend) * 1.05 * u * u + float(o.wave) * sin(u * TAU * 1.5) * (1.0 - 0.5 * u), 0.2 + float(o.tall) * u, 0))
+	return out
 
 
-static func _hilt(b: Dictionary, q: Dictionary, g: int, metal: Color) -> void:
-	var wrap: Color = q.leather if g < 2 else ((q.cloth as Color).darkened(0.25) if g < 8 else q.dark)
-	# The grip, bound in cord.
-	Tailor.turn(b, Vector3.ZERO, Basis.IDENTITY, [Vector2(0.05, 0.17), Vector2(0.052, 0.09), Vector2(0.044, 0.06), Vector2(0.054, 0.02), Vector2(0.044, -0.02), Vector2(0.054, -0.06), Vector2(0.044, -0.1), Vector2(0.05, -0.17)], [wrap, wrap.lightened(0.2), wrap, wrap.lightened(0.2), wrap, wrap.lightened(0.2), wrap, wrap], 8)
-	# The ring at the butt.
-	var hub := Vector3(0, -0.27, 0)
-	var ring := []
-	for k in 11:
-		var a := TAU * k / 10.0 + PI * 0.5
-		ring.append(hub + Vector3(cos(a), sin(a), 0) * (0.082 + 0.002 * g))
-	Cuts.blade(b, ring, Cuts.spread([1, 1], 11, 0.024), Cuts.spread([1, 1], 11, 0.024), 0.028, [metal.lightened(0.25)], [metal.darkened(0.15)])
-	if g >= 3:
-		Tailor.jewel(b, hub + Vector3(0, -0.0, 0.0), Basis.IDENTITY, Vector3(0.09, 0.09, 0.04), q.gem)
-	# The guard.
-	if g < 2:
-		Tailor.turn(b, Vector3(0, 0.19, 0), Basis.IDENTITY.scaled(Vector3(1, 1, 0.55)), [Vector2(0.06, 0.035), Vector2(0.115, 0.012), Vector2(0.115, -0.012), Vector2(0.06, -0.035)], [metal.lightened(0.25), metal.lightened(0.1), metal, metal.darkened(0.2)], 10)
-	else:
-		for side: float in [-1.0, 1.0]:
-			for k in 1 + int(g >= 4) + int(g >= 8):
-				var size := (1.0 + 0.045 * g) * (1.0 - 0.26 * k)
-				var tip := Vector3(side * 0.25, 0.13 - 0.2 * k, 0) * size
-				var root := Vector3(0, 0.19 - 0.03 * k, 0)
-				var path := Tailor.curve([root, root + Vector3(side * 0.13 * size, 0.0 - 0.035 * k, 0), root + tip], 3)
-				Cuts.blade(b, path, Cuts.spread([1.0, 0.95, 0.6, 0.0], 7, 0.042 * size), Cuts.spread([1.0, 0.95, 0.6, 0.0], 7, 0.042 * size), 0.044 - 0.006 * k, [metal.lightened(0.25)] if k % 2 == 0 else [q.dark, q.cloth], [metal.darkened(0.15), q.edge])
+static func _blade(b: Dictionary, q: Dictionary, o: Dictionary, rank: int) -> void:
+	var g: int = q.g
+	var n := 15 if g >= 4 else 12
+	var path := _path(o, n)
+	var wide: float = o.wide
+	var thick := 0.034 + 0.002 * g
+	Cuts.blade(b, path, Cuts.spread(o.back, n, wide * 0.85), Cuts.spread(o.front, n, wide), thick, o.heart, o.edge)
+	# The engraved panel let into each face, bordered in metal, and the light down it.
+	var left := Cuts.spread(o.back, n, wide * 0.85)
+	var right := Cuts.spread(o.front, n, wide)
 	if g >= 1:
-		var size := 0.1 + 0.005 * g
-		for side: float in [-1.0, 1.0]:
-			Tailor.jewel(b, Vector3(0, 0.2, side * 0.036), Basis.IDENTITY if side > 0.0 else Basis(Vector3.UP, PI), Vector3(size, size * 1.35, 0.045), q.gem, metal, "drop")
+		var m := int(n * 0.84)
+		S.inlay(b, path.slice(0, m), left.slice(0, m), right.slice(0, m), thick, [0.6, 0.66, 0.62, 0.5, 0.0], o.inlay, q.metal if g >= 2 else null, 0.012)
+	if o.vein is Color:
+		var m := int(n * 0.8)
+		S.inlay(b, path.slice(1, m), left.slice(1, m), right.slice(1, m), thick, [0.0, 0.14, 0.13, 0.09, 0.0], [o.vein], null, 0.0, 0.009, g >= 3 and rank not in [Regalia.STAR, Regalia.STAR + 2])
+	if g >= 5:
+		# Stones let into the panel.
+		for k in 3:
+			var i := 2 + 2 * k
+			var along: Vector3 = ((path[i + 1] as Vector3) - path[i - 1]).normalized()
+			for side: float in [1.0, -1.0]:
+				S.stone(b, (path[i] as Vector3) + Vector3(0, 0, side * thick * 1.42), S.aim(-along, Vector3(0, 0, side)), Vector3(0.05, 0.075, 0.018) * (1.1 - 0.16 * k) * (1.0 + 0.02 * g), q.gem, q.trim, "leaf")
+	match rank:
+		Regalia.STAR + 1:
+			# Splinters about its root.
+			for k in 4:
+				var side := -1.0 if k % 2 == 0 else 1.0
+				_twin(b, Vector3(side * 0.05, 0.24, 0), Vector3(side * (0.5 + 0.12 * k), 1.0, 0), 0.4 - 0.06 * k, 0.11, [Color("2f78c8"), Color("9fe4ff"), Color("f4fdff")], q.trim, "blade", {"round": 0.32})
+		Regalia.STAR + 2:
+			# The vane of the quill along its back.
+			for k in 8:
+				var u := 0.08 + 0.1 * k
+				var at: Vector3 = path[clampi(roundi(u * (n - 1)), 0, n - 1)]
+				_twin(b, at + Vector3(-0.03, 0, 0.0), Vector3(-0.78, 1.0 + 0.09 * k, 0), 0.34 - 0.02 * absf(k - 2.0), 0.105, Wear._plume(q), q.metal if k % 2 == 0 else q.trim, "feather", {"band": 0.008, "round": 0.12, "sway": 0.05})
+		Regalia.SKY:
+			for k in 3:
+				_twin(b, path[3 + 3 * k] + Vector3(-0.06, 0, 0), Vector3(-0.7, 1.0, 0), 0.28 - 0.05 * k, 0.09, [Color("ff9cc0"), Color("ffffff")], q.trim, "blade", {"round": 0.3})
+		Regalia.HEAVEN:
+			for k in 3:
+				_twin(b, path[2 + 3 * k] + Vector3(-0.07, 0, 0), Vector3(-0.9, 0.9, 0), 0.24 - 0.04 * k, 0.12, [q.lac[2], q.lac[0]], q.metal, "petal", {"round": 0.16})
+		Regalia.CHATUR:
+			# Flames down the scythe's back.
+			for k in 5:
+				_twin(b, path[1 + 2 * k] + Vector3(-0.1, 0, 0), Vector3(-1.0, 0.75, 0), 0.32 - 0.035 * k, 0.15, [q.lac[2], q.lac[0]] if k % 2 == 0 else q.plate, q.metal if k % 2 == 0 else q.trim, "ogee", {"round": 0.2, "sway": -0.06, "band": 0.014})
 
 
-## The moon about the hilt: a crescent ring of metal with light along its inside.
-static func _moon(b: Dictionary, q: Dictionary, g: int, second: Array) -> void:
-	var hub := Vector3(-0.02, 0.22, -0.004)
-	var r := 0.27 + 0.016 * (g - 8)
-	var pts := []
-	var n := 15
-	for k in n:
-		var a := deg_to_rad(lerpf(118.0, 412.0, float(k) / (n - 1)))
-		pts.append(hub + Vector3(cos(a), sin(a), 0) * r)
-	Cuts.blade(b, pts, Cuts.spread([0.0, 0.45, 0.6, 0.45, 0.0], n, 0.05), Cuts.spread([0.0, 0.9, 1.5, 0.9, 0.0], n, 0.05), 0.024, second, [q.metal])
-	Cuts.blade(b, pts.slice(2, n - 2), Cuts.spread([0.0, 0.2, 0.0], n - 4, 0.05), Cuts.spread([0.0, 0.2, 0.0], n - 4, 0.05), 0.03, [q.glow], [q.glow], Vector3.BACK, true)
-	if g == 11:
-		for k in 5:
-			var a := deg_to_rad(205.0 + 32.0 * k)
-			var d := Vector3(cos(a), sin(a), 0)
-			Cuts.blade(b, [hub + d * (r + 0.04), hub + d * (r + 0.1), hub + d * (r + 0.17 + 0.03 * float(k == 2))], [0.03, 0.026, 0.0], [0.03, 0.026, 0.0], 0.02, [q.metal], [q.edge])
+## A leaf of plate seen from both faces.
+static func _twin(b: Dictionary, at: Vector3, dir: Vector3, long: float, wide: float, fill: Array, rim: Variant, cut: String, o := {}) -> void:
+	var opts := {"cut": cut, "rows": 5, "band": 0.011}
+	opts.merge(o, true)
+	S.petal(b, at + Vector3(0, 0, 0.004), S.aim(dir), long, wide, fill, rim, opts)
+	opts["sway"] = -float(opts.get("sway", 0.0))
+	S.petal(b, at - Vector3(0, 0, 0.004), S.aim(dir, Vector3.FORWARD), long, wide, fill, rim, opts)
+
+
+static func _both(b: Dictionary, at: Vector3, z: float, size: Vector3, color: Color, metal: Variant, shape: String) -> void:
+	S.stone(b, at + Vector3(0, 0, z), ID, size, color, metal, shape)
+	S.stone(b, at - Vector3(0, 0, z), BACK, size, color, metal, shape)
+
+
+## The grip bound in cord, a ferrule at each end, the ring with its stone and a tassel.
+static func _hilt(b: Dictionary, q: Dictionary, rank: int) -> void:
+	var g: int = q.g
+	var metal: Color = q.metal
+	var trim: Color = q.trim
+	var wrap: Color = q.hide if g < 2 else Color(q.scarf[1], 1.0).darkened(0.2)
+	var low: Color = wrap.darkened(0.35)
+	Tailor.turn(b, Vector3.ZERO, ID, [Vector2(0.05, 0.18), Vector2(0.066, 0.165), Vector2(0.066, 0.14), Vector2(0.05, 0.13), Vector2(0.056, 0.1), Vector2(0.044, 0.075), Vector2(0.056, 0.045), Vector2(0.044, 0.02), Vector2(0.056, -0.01), Vector2(0.044, -0.035), Vector2(0.056, -0.065), Vector2(0.044, -0.09), Vector2(0.054, -0.12), Vector2(0.066, -0.14), Vector2(0.066, -0.165), Vector2(0.04, -0.18)],
+		[trim, metal, metal, metal.darkened(0.2), wrap, low, wrap, low, wrap, low, wrap, low, wrap, metal, metal.lightened(0.1), trim], 9)
+	var hub := Vector3(0, -0.275, 0)
+	var r := 0.086 + 0.0028 * g
+	var ring := []
+	for k in 13:
+		var a := TAU * k / 12.0 + PI * 0.5
+		ring.append(hub + Vector3(cos(a), sin(a), 0) * r)
+	Cuts.blade(b, ring, Cuts.spread([1, 1], 13, 0.026), Cuts.spread([1, 1], 13, 0.026), 0.03, [trim], [metal.darkened(0.1)])
+	if g >= 3:
+		_both(b, hub, 0.0, Vector3(0.11, 0.11, 0.05), q.gem, null, "oval")
+	if g >= 2:
+		# A spur under the ring.
+		_twin(b, hub + Vector3(0, -r, 0), Vector3(0.1, -1, 0), 0.12 + 0.006 * g, 0.08, q.plate, trim, "ogee", {"round": 0.3, "sway": 0.03})
+	if g >= 4 and rank != Regalia.DRAGON:
+		Couture.tassel(b, hub + Vector3(-r * 0.8, -r * 0.5, 0), Basis(Vector3.BACK, -0.25), 0.3, Color(q.scarf[0], 1.0), metal)
+
+
+static func _guard(b: Dictionary, q: Dictionary, rank: int) -> void:
+	var g: int = q.g
+	var metal: Color = q.metal
+	var trim: Color = q.trim
+	var at := Vector3(0, 0.2, 0)
+	var stone := Vector3(0.1 + 0.006 * g, 0.135 + 0.008 * g, 0.045)
+	if g < 2:
+		Tailor.turn(b, at, Basis(Vector3(1, 0, 0), Vector3(0, 1, 0), Vector3(0, 0, 0.55)), [Vector2(0.06, 0.035), Vector2(0.125, 0.014), Vector2(0.125, -0.014), Vector2(0.06, -0.035)], [trim, metal.lightened(0.1), metal, metal.darkened(0.2)], 10)
+		if g == 1:
+			_both(b, at, 0.05, Vector3(0.07, 0.09, 0.03), q.gem, metal, "drop")
+		return
+	match rank:
+		Regalia.STAR:
+			# The serpent's jaws: two fangs of ivory either side of the blade.
+			for side: float in [-1.0, 1.0]:
+				_twin(b, at, Vector3(side, 0.12, 0), 0.27, 0.15, [F.scale(Color("164a44")), F.scale(Color("2f9a7c"))], metal, "ogee", {"sway": side * 0.06})
+				Tailor.horn(b, Tailor.curve([Vector3(side * 0.18, 0.2, 0), Vector3(side * 0.26, 0.27, 0), Vector3(side * 0.25, 0.4, 0), Vector3(side * 0.17, 0.5, 0)], 3), Cuts.spread([0.045, 0.042, 0.028, 0.0], 10, 1.0), [metal, trim, Color("fffaf0")], false, 7)
+		Regalia.STAR + 1:
+			for side: float in [-1.0, 1.0]:
+				for k in 2:
+					_twin(b, at, Vector3(side, 0.32 - 0.75 * k, 0), 0.3 - 0.08 * k, 0.12, [q.lac[2], q.lac[1], q.lac[0]], trim, "blade", {"round": 0.32})
+		Regalia.STAR + 2:
+			# The raven's head bites the root of the blade.
+			for side: float in [-1.0, 1.0]:
+				for k in 3:
+					_twin(b, at + Vector3(0, -0.02 * k, 0), Vector3(side, 0.5 - 0.55 * k, 0), 0.32 - 0.05 * k, 0.105, Wear._plume(q) if k != 1 else q.plate, metal if k != 1 else trim, "feather", {"sway": side * 0.05, "round": 0.14})
+			Cuts.hawk(b, Vector3(0.06, 0.25, 0), Basis(Vector3.UP, PI * 0.5), 0.12, Color("23407e"), metal, Color("9fe4ff"), 0)
+		Regalia.STAR + 3:
+			_moon(b, q, 0.27, 0.115, q.plate, trim)
+			_moon(b, q, 0.225, 0.034, [q.lac[0], Color(q.gem, 1.0)], null)
+			for side: float in [-1.0, 1.0]:
+				_twin(b, at, Vector3(side, -0.35, 0), 0.24, 0.12, q.lac, metal, "ogee", {"sway": side * 0.06})
+		Regalia.SET:
+			# A demon's brow: horns forward, one eye.
+			for side: float in [-1.0, 1.0]:
+				_twin(b, at, Vector3(side, -0.25, 0), 0.3, 0.17, q.lac, q.lace, "blade", {"sway": side * 0.08, "round": 0.24})
+				Tailor.horn(b, Tailor.curve([Vector3(side * 0.08, 0.2, 0), Vector3(side * 0.25, 0.24, 0), Vector3(side * 0.33, 0.38, 0), Vector3(side * 0.27, 0.56, 0)], 3), Cuts.spread([0.06, 0.052, 0.034, 0.0], 10, 1.0), [q.lac[2], q.lac[1], Color("b81430"), Color("ff5060")], false, 7)
+			stone *= Vector3(1.25, 0.85, 1.0)
+		Regalia.DRAGON:
+			_drake(b, q)
+			return
+		Regalia.SKY:
+			for side: float in [-1.0, 1.0]:
+				for face: float in [1.0, -1.0]:
+					var turn := ID if face > 0.0 else BACK
+					S.cloud(b, at + Vector3(side * 0.13, -0.01, face * 0.012), turn, 0.115, [Color("ffc8da"), Color.WHITE], metal, side * face, 0.0, 10)
+					S.cloud(b, at + Vector3(side * 0.25, 0.05, face * 0.004), turn, 0.08, [Color("dfe8ff"), Color.WHITE], metal, side * face, 0.0, 9)
+			_moon(b, q, 0.21, 0.05, [Color("ffe6b0"), F.metal(Color("ffd884"))], trim, 80.0)
+		Regalia.HEAVEN:
+			# The moth's four wings.
+			for side: float in [-1.0, 1.0]:
+				_twin(b, at, Vector3(side, 0.62, 0), 0.4, 0.24, [q.lac[2], q.lac[1], q.lac[0]], metal, "petal", {"sway": side * 0.04, "round": 0.1, "band": 0.014, "vein": trim, "rib": 0.05})
+				_twin(b, at + Vector3(0, -0.03, 0), Vector3(side, -0.55, 0), 0.27, 0.16, [q.vest, q.lac[0]], metal, "petal", {"round": 0.1, "band": 0.012})
+				_both(b, at + Vector3(side * 0.225, 0.14, 0), 0.02, Vector3(0.075, 0.075, 0.02), q.gem, metal, "oval")
+		Regalia.CHATUR:
+			for side: float in [-1.0, 1.0]:
+				for k in 3:
+					_twin(b, at + Vector3(0, -0.02 * k, 0), Vector3(side, 0.75 - 0.7 * k, 0), 0.36 - 0.05 * k, 0.16, [q.lac[2], q.lac[1], q.lac[0]] if k != 1 else q.plate, metal if k != 1 else trim, "ogee", {"sway": side * 0.09, "round": 0.2, "band": 0.014})
+			for face: float in [1.0, -1.0]:
+				Wear._skull(b, at + Vector3(0, 0.02, face * 0.085), ID if face > 0.0 else BACK, 0.11, q)
+			return
+		_:
+			var t := rank - Regalia.PLAIN
+			for side: float in [-1.0, 1.0]:
+				_twin(b, at, Vector3(side, 0.28, 0), 0.27 + 0.01 * t, 0.125, q.plate, trim, "ogee", {"sway": side * 0.07, "round": 0.26})
+				if t >= 6:
+					_twin(b, at + Vector3(0, -0.03, 0), Vector3(side, -0.45, 0), 0.2, 0.1, q.lac, metal, "blade", {"sway": side * 0.03})
+			if t == 9:
+				_moon(b, q, 0.2, 0.06, q.plate, trim, 76.0)
+	_both(b, at, 0.052, stone, q.gem, trim, "drop" if rank != Regalia.STAR + 1 else "leaf")
+
+
+## A crescent about the blade's root, its horns up, seen from both faces.
+static func _moon(b: Dictionary, _q: Dictionary, r: float, wide: float, fill: Array, rim: Variant, open := 50.0) -> void:
+	Wear._crescent(b, Vector3(0, 0.27, 0), ID, r, wide, fill, rim, open, true)
+
+
+## ★300: the blade comes out of a dragon's jaws; its body winds down the grip and holds
+## the pearl of the butt in its tail.
+static func _drake(b: Dictionary, q: Dictionary) -> void:
+	var skin := [F.scale(Color("52d8ac")), F.scale(Color("16a47c")), F.scale(Color("0f8a66"))]
+	var body := []
+	for i in 22:
+		var u := i / 21.0
+		var a := u * TAU * 2.4 + 0.6
+		body.append(Vector3(cos(a) * (0.078 - 0.012 * u), lerpf(0.19, -0.2, u), sin(a) * (0.078 - 0.012 * u)))
+	Tailor.horn(b, body, Cuts.spread([0.05, 0.046, 0.036, 0.012], 22, 1.0), [skin[1], skin[2]], false, 7)
+	# Seen from the side: the brow to the blade's back, the jaw to its edge.
+	var look := Vector3(-0.1, 1.0, 0).normalized()
+	var up := Vector3(-1, -0.1, 0).normalized()
+	Drake.dragon(b, Vector3(-0.02, 0.21, 0), Basis(up.cross(look), up, look), 0.32, {"hide": F.scale(Color("eab43e")), "horn": F.metal(Color("ffd873")), "gem": Color("ff5a3a"), "fin": Color("8ff2cc")}, 1)
+	for side: float in [-1.0, 1.0]:
+		for k in 2:
+			_twin(b, Vector3(side * 0.04, 0.19 - 0.05 * k, 0), Vector3(side, 0.45 - 0.7 * k, 0), 0.32 - 0.07 * k, 0.13, [Color("1fae88"), Color("a4fadc")] if k == 0 else q.plate, q.metal if k == 0 else q.trim, "ogee", {"sway": side * 0.08})
