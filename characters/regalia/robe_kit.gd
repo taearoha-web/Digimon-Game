@@ -720,3 +720,128 @@ static func talons(b: Dictionary, at: Vector3, pearl: Vector3, r: float, q: Dict
 			var bend := lerpf(0.2, 1.5, e / 3.0) * wide
 			path.append(pearl + (-axis * cos(bend) + way * sin(bend)) * r * 1.07)
 		tube(b, path, [r * 0.17, r * 0.16, r * 0.11, r * 0.01], [q.hide, q.horn, q.horn], 6)
+
+
+# --- Fur, horn and spirit --------------------------------------------------------------
+
+## A lock of fur hanging from [param at] along the basis' -y, its face to +z: dark
+## at the root, light at the tip.
+static func lock(b: Dictionary, at: Vector3, basis: Basis, length: float, width: float, root: Color, tip: Color, kick := 0.0, sway := 0.0) -> void:
+	var pts := []
+	var cols := []
+	for q in [[0.0, 0.62, 0.0], [0.38, 1.0, 0.2], [0.74, 0.66, 0.7], [1.0, 0.03, 1.0]]:
+		var u: float = q[0]
+		var half: float = float(q[1]) * width * 0.5
+		var line := []
+		for x: float in [-1.0, 0.0, 1.0]:
+			line.append(at + basis * Vector3(x * half + sway * u * u, -length * u, kick * u * u + width * 0.24 * (1.0 - x * x) * (1.0 - u * 0.6)))
+		pts.append(line)
+		var tone := root.lerp(tip, q[2])
+		cols.append([tone.darkened(0.14), tone, tone.darkened(0.06)])
+	weave(b, pts, cols, basis.z)
+
+
+## [param n] locks round an ellipse [param r] (x, z) at [param at], uneven as fur is;
+## [param lift]: degrees from hanging (0) to standing out (90). [param length] may be a
+## Callable(deg).
+static func fur(b: Dictionary, at: Vector3, r: Vector2, n: int, from: float, to: float, lift: float, length: Variant, width: float, root: Color, tip: Color, kick := 0.0, seed := 0.0) -> void:
+	for k in n:
+		var deg := lerpf(from, to, (k + 0.5) / n)
+		var a := deg_to_rad(deg)
+		var wob := sin(k * 2.4 + seed)
+		var long: float = (length as Callable).call(deg) if length is Callable else float(length)
+		lock(b, at + Vector3(sin(a) * r.x, 0.004 * wob, cos(a) * r.y), turned(deg, -lift - 7.0 * wob), long * (1.0 + 0.15 * wob), width, root, tip, kick, width * 0.35 * cos(k * 1.7 + seed))
+
+
+## Locks sewn along a cut of cloth at [param u]: a fur hem.
+static func fringe(b: Dictionary, c: Dictionary, u: float, n: int, length: float, width: float, root: Color, tip: Color, lift := 18.0) -> void:
+	for k in n:
+		var deg := lerpf(c.from, c.to, (k + 0.5) / n)
+		var s := seat(c, deg, u, 0.003)
+		var wob := sin(k * 2.4)
+		lock(b, s.origin, s.basis * Basis(Vector3.RIGHT, deg_to_rad(-lift - 6.0 * wob)), length * (1.0 + 0.16 * wob), width, root, tip, 0.0, width * 0.3 * cos(k * 1.7))
+
+
+## An antler of the [param side] (-1, 1) growing from [param root]: [param beam] its points
+## in units of [param size], [param tines] of [how far along, direction, length].
+static func antler(b: Dictionary, root: Vector3, basis: Basis, side: float, size: float, beam: Array, tines: Array, thick: float, ramp: Array, sides := 7) -> Array:
+	var line := []
+	for v: Vector3 in beam:
+		line.append(root + basis * (Vector3(v.x * side, v.y, v.z) * size))
+	var path := Tailor.curve(line, 3)
+	var last := path.size() - 1
+	var radii := []
+	for i in path.size():
+		radii.append(thick * (1.0 - 0.93 * pow(float(i) / last, 1.5)))
+	tube(b, path, radii, ramp, sides)
+	for t in tines:
+		var u: float = t[0]
+		var i := clampi(roundi(u * last), 0, last)
+		var way := basis * Vector3((t[1] as Vector3).x * side, (t[1] as Vector3).y, (t[1] as Vector3).z).normalized()
+		var long: float = float(t[2]) * size
+		var from: Vector3 = path[i]
+		var r: float = radii[i]
+		var tone := Tailor.shade(ramp, u)
+		tube(b, [from, from + way * long * 0.42, from + way * long * 0.78 + basis.y * long * 0.09, from + way * long + basis.y * long * 0.3], [r * 0.82, r * 0.74, r * 0.5, 0.0012], [tone, ramp[-1], ramp[-1]], 6)
+	return path
+
+
+## A beast's tail along [param points]: slim at the root, full past the middle, drawn to a
+## point; its last third dipped in [param tip], ragged where the two furs meet.
+static func tail(b: Dictionary, points: Array, thick: float, root: Color, tip: Color, sides := 8, steps := 3) -> void:
+	var path := Tailor.curve(points, steps)
+	var last := path.size() - 1
+	var radii := []
+	for i in path.size():
+		var u := float(i) / last
+		var full := lerpf(0.36, 1.0, smoothstep(0.0, 0.58, u))
+		if u > 0.58:
+			full *= pow(cos((u - 0.58) / 0.42 * PI * 0.5), 0.75)
+		radii.append(maxf(thick * full, 0.0008))
+	var cut_at := int(last * 0.66)
+	tube(b, path.slice(0, cut_at + 1), radii.slice(0, cut_at + 1), [root.darkened(0.22), root, root.lerp(tip, 0.12)], sides)
+	tube(b, path.slice(cut_at), radii.slice(cut_at), [tip.darkened(0.05), tip, tip], sides)
+	var i := cut_at
+	var along: Vector3 = ((path[i + 1] as Vector3) - (path[i - 1] as Vector3)).normalized()
+	var x := along.cross(Vector3.UP if absf(along.y) < 0.9 else Vector3.BACK).normalized()
+	var z := x.cross(along)
+	for k in 6:
+		var a := TAU * k / 6.0
+		var out := x * cos(a) + z * sin(a)
+		lock(b, (path[i] as Vector3) + out * float(radii[i]) * 0.94 - along * thick * 0.3, Basis(along.cross(-out).normalized(), -along, out), thick * 1.35, thick * 1.12, root.lerp(tip, 0.12), root)
+
+
+## A fox spirit's mask looking along the basis' +z, [param s] about half its height:
+## [param face] its lacquer, [param mark] the paint, [param metal] its rim, [param eye] stones.
+static func mask(b: Dictionary, at: Vector3, basis: Basis, s: float, face: Color, mark: Color, metal: Color, eye: Color, ears := true) -> void:
+	var pts := []
+	var cols := []
+	for q in [[0.5, 0.3, 0.08, -0.12], [0.3, 0.5, 0.17, -0.16], [0.06, 0.56, 0.22, -0.18], [-0.14, 0.42, 0.34, -0.1], [-0.32, 0.22, 0.5, 0.1], [-0.46, 0.1, 0.56, 0.3], [-0.52, 0.02, 0.5, 0.42]]:
+		var line := []
+		var tint := []
+		for x: float in [-1.0, -0.74, -0.44, -0.16, 0.0, 0.16, 0.44, 0.74, 1.0]:
+			var deep := lerpf(q[2], q[3], pow(absf(x), 1.7))
+			if absf(x) == 0.44 and float(q[0]) in [0.06, 0.3]:
+				deep -= 0.045
+			line.append(at + basis * Vector3(x * float(q[1]), q[0], deep) * s)
+			tint.append(face.darkened(0.12 * absf(x)))
+		pts.append(line)
+		cols.append(tint)
+	weave(b, pts, cols, basis.z)
+	stone(b, at + basis * Vector3(0, -0.44, 0.55) * s, basis * Basis(Vector3.RIGHT, 0.3), Vector3(0.15, 0.11, 0.06) * s, Color("241c2c"), null, "oval", 7)
+	for e: float in [-1.0, 1.0]:
+		var spot := func(x: float, y: float, z: float) -> Vector3: return at + basis * Vector3(x * e, y, z) * s
+		stone(b, spot.call(0.25, 0.1, 0.17), basis * Basis(Vector3.UP, e * 0.5) * spun(e * 62.0), Vector3(0.12, 0.3, 0.05) * s, eye, mark, "leaf", 8)
+		petal(b, spot.call(0.47, -0.02, 0.05), basis * Basis(Vector3.UP, e * 0.95) * spun(e * 58.0), 0.3 * s, 0.09 * s, "flame", mark, [mark, mark], 0.0, 0.05, 0.0, 0.0, 2)
+		if ears:
+			var turn := basis * Basis(Vector3.UP, e * 0.2) * spun(e * 20.0)
+			leaf(b, spot.call(0.33, 0.32, -0.02), turn, 0.66 * s, 0.4 * s, "point", face, [face, face], 0.0, 0.16, 0.0, 0.0, 3, 0.22, face.darkened(0.1))
+			leaf(b, spot.call(0.34, 0.36, 0.045), turn, 0.46 * s, 0.22 * s, "point", mark, [mark, mark], 0.0, 0.14, 0.0, 0.0, 2)
+	leaf(b, at + basis * Vector3(0, 0.22, 0.185) * s, basis * Basis(Vector3.RIGHT, -0.28), 0.36 * s, 0.2 * s, "flame", metal, [eye, eye], 0.0, 0.14, 0.0, 0.0, 3, 0.26)
+
+
+## A string of beads hung between two points, sagging [param sag].
+static func beads(b: Dictionary, from: Vector3, to: Vector3, sag: float, n: int, r: float, tints: Array) -> void:
+	for k in n:
+		var u := (k + 0.5) / n
+		ball(b, from.lerp(to, u) - Vector3(0, sag * 4.0 * u * (1.0 - u), 0), r * (1.0 if k % 2 == 0 else 0.76), [tints[k % tints.size()]], 6, 4)
