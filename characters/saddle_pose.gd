@@ -84,6 +84,19 @@ func _process_modification() -> void:
 		skeleton.set_bone_pose_scale(bones[i], _scale[i])
 
 
+## Where [param bone] stands in the skeleton while seated: a held bone, whatever the
+## upper body plays (SeatedSkirt lays the skirt over the knees).
+func seated_pose(skeleton: Skeleton3D, bone: int) -> Transform3D:
+	var out := Transform3D.IDENTITY
+	while bone >= 0:
+		var i := bones.find(bone)
+		if i < 0:
+			break
+		out = Transform3D(Basis(_rotation[i]) * Basis.from_scale(_scale[i]), _position[i]) * out
+		bone = skeleton.get_bone_parent(bone)
+	return out
+
+
 ## Turns a skeleton-space point of the animated (standing) pose into where it is
 ## drawn on the seat: the hips sit lower than the swing's clip puts them. Identity
 ## when not seated. (Outside skeleton_updated the bones read back unmodified.)

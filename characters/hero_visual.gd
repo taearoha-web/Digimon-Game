@@ -109,6 +109,8 @@ var _locomotion_speed := 1.0
 ## Riding (Hero.ride): actions play on the upper body only, the legs stay sat (SaddlePose).
 var seated := false
 var _saddle: SaddlePose
+## The outfit (dressed) whose skirt lies over the lap now; 0 standing.
+var _lap := 0
 
 
 ## p_model: wear another character's stock look (villagers); armed=false = no weapon.
@@ -1294,14 +1296,15 @@ func _hold_gear() -> void:
 ## clip's pose (SaddlePose). Safe to call every frame: a rebuilt model gets a new one.
 func set_seated(on: bool) -> void:
 	seated = on
-	if not on or _skeleton == null:
-		return
-	if is_instance_valid(_saddle) and _saddle.get_parent() == _skeleton:
-		return
-	_saddle = SaddlePose.new()
-	_saddle.name = "SaddlePose"
-	_skeleton.add_child(_saddle)
-	_saddle.setup(self, _skeleton, anim)
+	if _skeleton != null and on and not (is_instance_valid(_saddle) and _saddle.get_parent() == _skeleton):
+		_saddle = SaddlePose.new()
+		_saddle.name = "SaddlePose"
+		_skeleton.add_child(_saddle)
+		_saddle.setup(self, _skeleton, anim)
+	# Long skirts are laid over the lap, once a mount and again for every new outfit.
+	if _lap != (dressed if on else 0):
+		_lap = dressed if on else 0
+		SeatedSkirt.wear(self, on)
 
 
 ## Hides (or shows again) every held piece: weapon, shield, book, tome, twin dagger.

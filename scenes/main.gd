@@ -456,6 +456,7 @@ func _clear_zone() -> void:
 	WorldArt.release_material_cache()
 	MeshMerge.release_cache()
 	StarGearArt.release_cache()
+	SeatedSkirt.release_cache()
 	DivineGearArt.release_cache()
 	OutfitDye.clear_cache()
 	# Skill art meshes of every class seen (world players cast theirs too): ~35 MB of
