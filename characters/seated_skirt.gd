@@ -18,11 +18,16 @@ const LAP := Vector2(80.0, 128.0)
 ## Over the lap the layers lie apart by up to this much more: a layer cut from few rows runs
 ## straight where the one under it bends, and would sink into it.
 const LOFT := 0.036
+## And by this much more, a layer off the one under it.
+const OVER := 0.02
 ## And the linings, which face the legs, are tucked this much closer to them.
 const TUCK := 0.014
 const TURNS := 48   ## columns of the table round the hero
 const STEPS := 24   ## its rows down the cloth, over REACH
 const REACH := 0.48
+## The innermost cloth is noted by the turn and by this many metres down, in so many rows.
+const CELL := 0.05
+const ROWS := 10
 const CACHE_LIMIT := 32
 
 ## [mesh, body key] -> the bent copy; the key holds the mesh, so its id is never another's.
@@ -84,6 +89,7 @@ static func bend(mesh: Mesh, hip: Vector3, legs: Array) -> ArrayMesh:
 	var top := hip.y + HINGE
 	var inner := _inner(sheets, hip, top)
 	var table := _table(hip, legs, inner)
+	var under := _under(sheets, hip, top, inner)
 	var out := ArrayMesh.new()
 	for s in sheets.size():
 		var arrays: Array = sheets[s]
@@ -112,7 +118,7 @@ static func bend(mesh: Mesh, hip: Vector3, legs: Array) -> ArrayMesh:
 			var d := z / r
 			var n := normals[i]
 			var ahead := n.x * c + n.z * d
-			off += (clampf(off, 0.0, LOFT) if ahead > -0.3 else -TUCK) * _lap(turn)
+			off += (clampf(off, 0.0, LOFT) + clampf(off - _at(under, u, down), 0.0, OVER) if ahead > -0.3 else -TUCK) * _lap(turn)
 			var far := line.x + line.z * off
 			at[i] = Vector3(hip.x + c * far, top + line.y + line.w * off, hip.z + d * far)
 			var across := n.x * d - n.z * c
@@ -123,6 +129,51 @@ static func bend(mesh: Mesh, hip: Vector3, legs: Array) -> ArrayMesh:
 		out.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays)
 		out.surface_set_material(s, mesh.surface_get_material(s))
 	return out
+
+
+## How far off the inner line the innermost cloth lies, cell by cell: the layers over it are
+## lofted by their own distance to it. INF where there is none.
+static func _under(sheets: Array, hip: Vector3, top: float, inner: Vector2) -> PackedFloat32Array:
+	var under := PackedFloat32Array()
+	under.resize(ROWS * TURNS)
+	under.fill(INF)
+	for arrays: Array in sheets:
+		var at: PackedVector3Array = arrays[Mesh.ARRAY_VERTEX]
+		var normals: PackedVector3Array = arrays[Mesh.ARRAY_NORMAL]
+		for i in at.size():
+			var down := top - at[i].y
+			var x := at[i].x - hip.x
+			var z := at[i].z - hip.z
+			if down <= 0.0 or normals[i].x * x + normals[i].z * z <= 0.0:
+				continue
+			var cell := mini(int(down / CELL), ROWS - 1) * TURNS + int((atan2(x, z) / TAU + 0.5) * TURNS) % TURNS
+			under[cell] = minf(under[cell], maxf(sqrt(x * x + z * z) - inner.x - inner.y * down, 0.0))
+	# A layer of few rows and columns skips cells: each takes the least of those about it.
+	var wide := under.duplicate()
+	for row in ROWS:
+		for turn in TURNS:
+			var least := INF
+			for a in range(maxi(row - 2, 0), mini(row + 2, ROWS - 1) + 1):
+				for b in range(turn - 1, turn + 2):
+					least = minf(least, under[a * TURNS + posmod(b, TURNS)])
+			wide[row * TURNS + turn] = least
+	return wide
+
+
+## Between the middles of the four cells round a point, those with cloth in them.
+static func _at(under: PackedFloat32Array, u: float, down: float) -> float:
+	var x := u - 0.5
+	var y := clampf(down / CELL - 0.5, 0.0, ROWS - 1.001)
+	var sum := 0.0
+	var weight := 0.0
+	for a in 2:
+		for b in 2:
+			var off := under[(int(y) + a) * TURNS + posmod(floori(x) + b, TURNS)]
+			if off < INF:
+				var w := absf(1 - a - (y - int(y))) * absf(1 - b - (x - floorf(x)))
+				sum += off * w
+				weight += w
+	return sum / weight if weight > 0.0 else 0.0
 
 
 ## 1 over the lap, 0 where the skirt hangs as it stands.

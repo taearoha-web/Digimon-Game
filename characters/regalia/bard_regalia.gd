@@ -707,7 +707,8 @@ static func _skirts(b: Dictionary, q: Dictionary) -> void:
 			var lights: Array = q.aurora
 			# Two curtains of light over the night.
 			_skirt(b, -0.205, 0.226, lights, 28.0, {"slim": 0.86, "n": 40, "steps": 3, "folds": 9, "deep": 0.09, "trim": metal, "band": 0.011, "cut": "scallop", "teeth": 9.0, "drop": 0.02, "lining": q.lining})
-			_skirt(b, -0.09, 0.236, [rich, lights[0], lights[1]], 30.0, {"slim": 1.03, "n": 36, "steps": 3, "folds": 8, "deep": 0.06, "trim": metal, "band": 0.01, "cut": func(_f: float, a: float) -> float: return 0.5 + 0.5 * sin(a), "drop": 0.05})
+			# (Fold on fold and in close rows: laid over the lap in the saddle, the lower one came through.)
+			_skirt(b, -0.09, 0.236, [rich, lights[0], lights[1]], 30.0, {"slim": 1.03, "n": 36, "steps": 5, "folds": 9, "deep": 0.09, "trim": metal, "band": 0.01, "cut": func(_f: float, a: float) -> float: return 0.5 + 0.5 * sin(a), "drop": 0.05})
 			_front(b, 0.25, func(u: float) -> float: return lerpf(0.08, 0.108, u), [q.lining, F.satin(Color("3c1658"))], metal, {"end": "point", "tip": 0.035})
 			_star(b, Vector3(0, -0.058, 0.174), Basis(Vector3.RIGHT, -0.5), 0.034, q)
 			for s: float in [-1.0, 1.0]:
