@@ -351,7 +351,7 @@ static func _pauldron(b: Dictionary, q: Dictionary, side: float) -> void:
 			# Three thunderbolts for a wing, leaping outward, clear of the cheek.
 			for k in 3:
 				var a := deg_to_rad(60.0 - 31.0 * k)
-				D.strike(b, spot.call(0.044 + 0.022 * k, 0.05 - 0.016 * k, -0.03 - 0.008 * k), way.call(cos(a), sin(a), -0.36), way.call(0.34, 0.16, 1.0), [0.26, 0.29, 0.23][k] * size, trim, q.gem, 0.07)
+				D.strike(b, spot.call(0.044 + 0.022 * k, 0.05 - 0.016 * k, -0.03 - 0.008 * k), way.call(cos(a), sin(a), -0.6), way.call(0.34, 0.16, 1.0), [0.26, 0.29, 0.23][k] * size, trim, q.gem, 0.07)
 			_head(b, q, spot, lean, side, size, 0.066, 1)
 		17:
 			_head(b, q, spot, lean, side, size, 0.076, 2)
