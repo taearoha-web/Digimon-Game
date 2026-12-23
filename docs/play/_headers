@@ -13,6 +13,10 @@
   Cache-Control: no-cache
 /*.gz.wasm
   Cache-Control: public, max-age=31536000, immutable, no-transform
+/pack.*
+  Cache-Control: public, max-age=31536000, immutable
+/pack_store.*
+  Cache-Control: public, max-age=31536000, immutable
 /accounts.*
   Cache-Control: public, max-age=31536000, immutable
 /session.*
