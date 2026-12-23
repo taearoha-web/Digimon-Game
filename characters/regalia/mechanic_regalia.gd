@@ -190,7 +190,7 @@ static func _teeth(b: Dictionary, at: Vector3, r: Vector2, span: float, n: int, 
 
 ## The body's outline, [param lift] over the skin.
 static func _rows(lift: float) -> Array:
-	return [Vector3(0.09, 0.078 + lift, 0.07 + lift), Vector3(0.056, 0.123 + lift, 0.097 + lift), Vector3(0.0, 0.135 + lift, 0.111 + lift), Vector3(-0.06, 0.131 + lift, 0.111 + lift), Vector3(-0.1, 0.13 + lift, 0.105 + lift), Vector3(-0.165, 0.12 + lift, 0.094 + lift)]
+	return [Vector3(0.09, 0.078 + lift, 0.07 + lift), Vector3(0.056, 0.123 + lift, 0.097 + lift), Vector3(0.0, 0.135 + lift, 0.111 + lift), Vector3(-0.06, 0.131 + lift, 0.111 + lift), Vector3(-0.1, 0.13 + lift, 0.105 + lift), Vector3(-0.165, 0.12 + lift, 0.094 + lift), Vector3(-0.22, 0.112 + lift, 0.088 + lift)]
 
 
 ## A spot on the body [param deg] round from the front at a height, [param lift] off it.
@@ -216,9 +216,7 @@ static func _chest(b: Dictionary, q: Dictionary) -> void:
 	var under := [q.steel, q.steel, q.shade] if plate else [q.second, q.second]
 	K.coat(b, MID, I, _rows(-0.003), -gap - 12.0, gap + 12.0, under, [], {"n": 8, "sides": false})
 	K.coat(b, MID, I, _rows(0.003), gap, 360.0 - gap, [(q.coat as Color).lightened(0.08), q.coat, q.coat, q.deep], trim, {"n": 13})
-	# Its back cut wide over the shoulder blades, for whatever hood, blouse, straps or bedroll
-	# is worn under it.
-	K.coat(b, MID, I, [Vector3(0.13, 0.096, 0.094), Vector3(0.116, 0.146, 0.122), Vector3(0.09, 0.164, 0.135), Vector3(0.045, 0.174, 0.139), Vector3(-0.012, 0.156, 0.13), Vector3(-0.05, 0.148, 0.127), Vector3(-0.08, 0.139, 0.118), Vector3(-0.112, 0.13, 0.107), Vector3(-0.165, 0.118, 0.092)], 98.0, 262.0, [(q.coat as Color).lightened(0.08), q.coat, q.coat, q.coat, q.deep], [], {"n": 8, "sides": false})
+	_back(b, q)
 	match int(q.rank):
 		0: _chest_baron(b, q)
 		1: _chest_admiral(b, q)
@@ -233,14 +231,21 @@ static func _chest(b: Dictionary, q: Dictionary) -> void:
 	_boiler(b, q)
 
 
+## The back of the coat, cut wide over the shoulder blades for whatever hood, blouse, straps or
+## bedroll is worn under it.
+static func _back(b: Dictionary, q: Dictionary) -> void:
+	K.coat(b, MID, I, [Vector3(0.13, 0.096, 0.094), Vector3(0.116, 0.146, 0.122), Vector3(0.09, 0.164, 0.135), Vector3(0.045, 0.178, 0.142), Vector3(-0.012, 0.168, 0.137), Vector3(-0.05, 0.154, 0.13), Vector3(-0.08, 0.141, 0.119), Vector3(-0.112, 0.134, 0.109), Vector3(-0.165, 0.124, 0.098), Vector3(-0.22, 0.116, 0.092)], 98.0, 262.0, [(q.coat as Color).lightened(0.08), q.coat, q.coat, q.coat, q.deep], [], {"n": 8, "sides": false})
+
+
 ## Canvas shirt, leather bib, braces and a pocket of pencils.
 static func _chest_apprentice(b: Dictionary, q: Dictionary) -> void:
 	var s: int = q.s
 	K.coat(b, MID, I, _rows(0.0), 0.0, 360.0, [(q.coat as Color).lightened(0.08), q.coat, q.deep], [], {"n": 16, "sides": false})
+	_back(b, q)
 	var bib := [Vector3(0.036, 0.13, 0.108), Vector3(-0.03, 0.137, 0.116), Vector3(-0.09, 0.138, 0.118), Vector3(-0.16, 0.135, 0.115)]
 	K.coat(b, MID, I, bib, -38, 38, [(q.hide as Color).lightened(0.12), q.hide], [[0.007, (q.hide as Color).darkened(0.35) if s < 1 else q.metal]], {"n": 6})
 	for x: float in [-1.0, 1.0]:
-		K.sash(b, T.curve([_on(0.03, x * 27.0, 0.006), Vector3(x * 0.072, 0.07, 0.085), Vector3(x * 0.066, 0.098, 0.01), Vector3(x * 0.06, 0.06, -0.106), Vector3(x * 0.04, -0.06, -0.124)], 2), 0.024, 0.022, [q.hide], (q.hide as Color).darkened(0.3), null, 0.003)
+		K.sash(b, T.curve([_on(0.03, x * 27.0, 0.006), Vector3(x * 0.072, 0.07, 0.085), Vector3(x * 0.07, 0.11, 0.03), Vector3(x * 0.068, 0.137, -0.045), Vector3(x * 0.066, 0.129, -0.104), Vector3(x * 0.062, 0.088, -0.146), Vector3(x * 0.055, 0.03, -0.151), Vector3(x * 0.04, -0.07, -0.138)], 2), 0.024, 0.022, [q.hide], (q.hide as Color).darkened(0.3), null, 0.003)
 		K.stone(b, _on(0.026, x * 27.0, 0.012), Basis(Vector3.UP, x * 0.45), Vector3(0.013, 0.013, 0.007), q.metal, q.metal, "round", 0.5)
 	# A pocket and what sticks out of it.
 	K.coat(b, MID, I, [Vector3(-0.05, 0.142, 0.124), Vector3(-0.1, 0.143, 0.125)], -20, 20, [(q.hide as Color).lightened(0.2)], [[0.005, (q.hide as Color).darkened(0.3)]], {"n": 3})
