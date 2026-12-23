@@ -330,6 +330,7 @@ static func _belt(b: Dictionary, q: Dictionary) -> void:
 	var s: int = q.s
 	_skirts(b, q)
 	_girdle(b, q)
+	_waist(b, q)
 	if s >= 5:
 		_tabard(b, q, -0.09 - 0.007 * minf(s, 13.0), 14.0 if s < 10 else 18.0)
 	match int(q.rank):
@@ -390,6 +391,24 @@ static func _skirts(b: Dictionary, q: Dictionary) -> void:
 
 
 ## A sash and belt with its buckle.
+## A broad waist of dark leather over the belt, laced behind (deep enough for the purses and
+## straps some carry there).
+static func _waist(b: Dictionary, q: Dictionary) -> void:
+	var s: int = q.s
+	var hide := (q.coat as Color).darkened(0.3)
+	var edge: Color = q.metal if s >= 3 else (q.coat as Color).lightened(0.12)
+	var open := 27.0 if s < 6 else 41.0
+	H.shell(b, Vector3(0, 0, -0.004), I, [Vector4(0.18, 0.133, 0.116, -0.003), Vector4(0.176, 0.143, 0.128, -0.006), Vector4(0.169, 0.149, 0.137, -0.009), Vector4(0.169, 0.148, 0.136, -0.009), Vector4(0.146, 0.156, 0.147, -0.011), Vector4(0.12, 0.155, 0.146, -0.01), Vector4(0.106, 0.144, 0.126, -0.004)],
+		[edge, edge.lightened(0.15), edge, hide.lightened(0.08), hide, hide, hide], open, 360.0 - open, 18)
+	for x: float in [-1.0, 1.0]:
+		for k in 3:
+			# The lacing.
+			var y := 0.162 - 0.018 * k
+			K.tube(b, [Vector3(x * 0.022, y, -0.158 - 0.002 * k), Vector3(-x * 0.022, y - 0.018, -0.16 - 0.002 * k)], [0.0042], [edge, edge], 4)
+		var a := deg_to_rad(open)
+		K.tube(b, [Vector3(x * sin(a) * 0.137, 0.178, cos(a) * 0.119 - 0.008), Vector3(x * sin(a) * 0.158, 0.146, cos(a) * 0.149 - 0.015), Vector3(x * sin(a) * 0.157, 0.12, cos(a) * 0.148 - 0.014)], [0.0065], [edge, edge], 5)
+
+
 static func _girdle(b: Dictionary, q: Dictionary) -> void:
 	var s: int = q.s
 	var r := Vector2(0.141, 0.114)
