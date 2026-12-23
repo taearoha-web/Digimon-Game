@@ -432,8 +432,9 @@ func _full_set_mark() -> void:
 			want = Star350Gear.STARS
 		if Star500Gear.worn_count(equip, cls) >= 6:
 			want = Star500Gear.STARS
+		var gods := ChaturGear.worn_count(equip, cls) >= SetBonus.PIECES
 		var text := WorldPlayers.full_set_text(s)
-		var expect := "" if want == 0 else ("ชุดเทพครบ" if want == DivineGearData.STARS else "ชุด★%d ครบ" % want)
+		var expect := "ชุด%sครบ" % ChaturGear.TAG if gods else "" if want == 0 else ("ชุดเทพครบ" if want == DivineGearData.STARS else "ชุด★%d ครบ" % want)
 		looked += 1
 		if text != expect:
 			wrong += 1
