@@ -19,9 +19,9 @@ extends RefCounted
 
 # --- When ---------------------------------------------------------------------------
 # What is known:
-# - the wasm heap starts at 320 MB (tools/engine/build_options.py), a visit to the crowded
-#   village fills 286 of it, and it grows a fifth at a time (384, 461) and never shrinks:
-#   the first step already is more than any one map asks for;
+# - the wasm heap starts at 320 MB (tools/engine/build_options.py), a walk from the meadow
+#   to the crowded village and back stayed inside it, and it grows a fifth at a time (384,
+#   461) and never shrinks: the first step already is more than those maps ask for;
 # - an iPhone page of v0.9.4 was closed soon after such a step, at a 199 MB heap with the
 #   163 MB game pack held beside it (now on disk);
 # - five more were closed after 20-35 minutes with memory, video and frame rate steady;
