@@ -8,6 +8,8 @@ extends Node
 ##   godot --headless --path . res://tests/integration/self_refresh_test.tscn
 var failures := 0
 var checks := 0
+## Heap reading when the page began to build its map (-1: no map).
+var heap_at_build := -1.0
 var main: Node
 var page := FakePage.new()
 
@@ -168,12 +170,19 @@ func _close_page() -> void:
 ## The page that opens next; `mark` is the refresh it is told it comes from.
 func _open_page(mark: String) -> void:
 	page.id = mark
+	heap_at_build = -1.0
+	MemoryGuard.heap_mb = 0.0  # a new page has read nothing yet
 	main = _new_main()
+	main.child_entered_tree.connect(func(node: Node):
+		if node is Zone:
+			heap_at_build = MemoryGuard.heap_mb)
 	for i in 1200:
 		await get_tree().process_frame
 		if main.title_screen != null or (main.zone != null and not main._traveling):
 			break
 	page.id = ""
+	MemoryGuard._accum = -1.0e9
+	MemoryGuard.set_level(0, get_tree())
 
 
 func _travel_done() -> void:
@@ -260,6 +269,7 @@ func _map_change() -> void:
 		check(WorldPlayers.paused.has(String(WorldPlayers.entry(picked[0]).name)) and not WorldPlayers.paused.has(String(WorldPlayers.entry(picked[1]).name)), "a member's own schedule stands still as before")
 	check(main.hud.visible and Game.playing and not main._traveling and main._fade.modulate.a < 0.05, "the game is in play")
 	check(page.arrivals == 1 and SelfRefresh.returned and SelfRefresh.awaiting_touch, "the page is told; silence is expected until a touch")
+	check(heap_at_build > 0.0, "memory was read before the map was built, as the title gives time for (%.0f MB)" % heap_at_build)
 	check(not FileAccess.file_exists(SelfRefresh.PATH), "the note is used once")
 
 

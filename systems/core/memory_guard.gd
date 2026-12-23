@@ -166,6 +166,14 @@ static func tick(tree: SceneTree, delta: float) -> void:
 	set_level(wanted, tree)
 
 
+## Reads at once instead of at the next tick. A page that builds its first map without
+## the title (SelfRefresh) would build it at level 0, whatever the memory: the crowd, the
+## snow and the pets of a level 0 village made the heap grow a step (591 -> 687 MB).
+static func read_now(tree: SceneTree) -> void:
+	_accum = TICK_SECONDS
+	tick(tree, 0.0)
+
+
 ## The level the readings ask for, with hysteresis against the current one.
 static func _wanted(step: float) -> int:
 	if _forced >= 0:

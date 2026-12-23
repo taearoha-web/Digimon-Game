@@ -361,6 +361,12 @@ func _enter_loaded() -> void:
 func _come_back(note: Dictionary) -> void:
 	SelfRefresh.restore(note)
 	_loading_note = SelfRefresh.MESSAGE
+	_fade.modulate.a = 1.0
+	_loading.text = SelfRefresh.MESSAGE
+	_loading.visible = true
+	# The page can tell its heap from the first frame on (window.toonHeapBytes).
+	await get_tree().process_frame
+	MemoryGuard.read_now(get_tree())
 	await _enter_loaded()
 	_loading_note = ""
 	SelfRefresh.arrived(note, zone.hero if zone != null else null)
