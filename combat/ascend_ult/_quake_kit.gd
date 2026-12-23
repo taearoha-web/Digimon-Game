@@ -35,7 +35,7 @@ const CRYSTAL := [Color("2c2029"), Color("35262c"), Color("241b26")]
 const GOLD := Color("ffc24a")
 const PALE := Color("ffe9b0")
 const DUST := Color("f0cf94")
-const SMOKE := Color("7d706c")
+const SMOKE := Color("6a5d59")
 const FACE := 9.0
 
 static var _meshes := {}
@@ -758,7 +758,7 @@ static func _crater_smoke(rng: RandomNumberGenerator, share: float) -> ArrayMesh
 		var sway := lerpf(0.25, 1.1, smoothstep(0.5, 0.9, t))
 		var at := Vector3(rng.randf_range(-0.2, 0.2), 0.4, -2.6 + rng.randf_range(-0.2, 0.2))
 		var to := Vector3(rng.randf_range(-sway, sway), high, rng.randf_range(-sway, sway) - 0.4)
-		list.append([at, SMOKE.lerp(Color("b8aaa2"), t * 0.6 + rng.randf() * 0.2), 0.06 + (1.0 - t) * 0.35 + rng.randf() * 0.05, 1.9 + rng.randf() * 0.7, to * 1.9, 1.9, wide * 0.45, wide, 1.4, to.z])
+		list.append([at, SMOKE.lerp(Color("9d9089"), t * 0.6 + rng.randf() * 0.2), 0.06 + (1.0 - t) * 0.35 + rng.randf() * 0.05, 1.9 + rng.randf() * 0.7, to * 1.9, 1.9, wide * 0.45, wide, 1.4, to.z])
 	list.sort_custom(func(p, q): return float(p[9]) < float(q[9]))
 	for p in list:
 		s.puff(rng, p[0], p[1], p[2], p[3], p[4], p[5], p[6], p[7], p[8])
