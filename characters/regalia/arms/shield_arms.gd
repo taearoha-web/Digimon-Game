@@ -76,7 +76,7 @@ static func draw(b: Dictionary, p: Dictionary, rank: int, _cls: String) -> void:
 		W.mark(b, AT + Vector3(0, 0.05, 0.15), Basis.IDENTITY, 0.12 + 0.004 * g, trim.lightened(0.08))
 		if g >= 7:
 			P.stone(b, P.on(AT + Vector3(0, 0.02, 0.165), Basis.IDENTITY), Vector2.ZERO, Vector3(0.036, 0.046, 0.03), q.gem, trim, "drop")
-			P.stone(b, ground, Vector2(0, -0.42), Vector3(0.03, 0.044, 0.09), q.gem, trim, "drop")
+			_gem(b, ground, Vector2(0, -0.42), Vector3(0.03, 0.044, 0.09), q.gem, trim, "drop")
 		return
 	_face(b, q, g, ground)
 
@@ -110,7 +110,7 @@ static func _face(b: Dictionary, q: Dictionary, g: int, ground: Callable) -> voi
 			K.arc(b, AT + Vector3(0, 0, 0.07), Basis.IDENTITY, 0.36, 0.05, 0.03, -180.0, 180.0, trim, 24)
 			for k in 8:
 				var a := TAU * (k + 0.5) / 8.0
-				P.stone(b, ground, Vector2(sin(a), cos(a)) * 0.43, Vector3(0.026, 0.026, 0.075), q.gem, trim, "square" if k % 2 == 0 else "oval")
+				_gem(b, ground, Vector2(sin(a), cos(a)) * 0.43, Vector3(0.026, 0.026, 0.075), q.gem, trim, "square" if k % 2 == 0 else "oval")
 		18:
 			# Lotus petals of pearl in two rows, jade between.
 			K.arc(b, AT + Vector3(0, 0, 0.05), Basis.IDENTITY, 0.44, 0.03, 0.03, -180.0, 180.0, q.gem, 28)
@@ -133,10 +133,10 @@ static func _face(b: Dictionary, q: Dictionary, g: int, ground: Callable) -> voi
 					P.crack(b, ground, [Vector2(side * 0.46, 0.44), Vector2(side * 0.4, 0.3), Vector2(side * 0.46, 0.16), Vector2(side * 0.38, 0.02), Vector2(side * 0.42, -0.12)], 0.04, 0.078, Color("ff6a12"), Color("ffe08a"))
 	P.lion(b, AT + Vector3(0, 0.04, 0.12), Basis.IDENTITY, s, q, {"mane": {9: 1, 10: 1, 11: 1, 18: 1, 19: 0}.get(g, 2), "long": 0.92, "roar": g in [13, 15, 19], "glow": g == 15, "sweep": 0.2, "lite": g < 12})
 	if g != 13:
-		P.stone(b, ground, Vector2(0, -0.44 if g != 18 else -0.4), Vector3(0.036, 0.054, 0.085), q.gem, trim, "drop" if g != 11 else "kite")
+		_gem(b, ground, Vector2(0, -0.44 if g != 18 else -0.4), Vector3(0.036, 0.054, 0.085), q.gem, trim, "drop" if g != 11 else "kite")
 		if g >= 11 and g not in [18, 19]:
 			for side in [-1.0, 1.0]:
-				P.stone(b, ground, Vector2(side * 0.4, 0.42 if g != 17 else 0.3), Vector3(0.028, 0.038, 0.08), q.gem, trim, "oval" if g != 11 else "kite")
+				_gem(b, ground, Vector2(side * 0.4, 0.42 if g != 17 else 0.3), Vector3(0.028, 0.038, 0.08), q.gem, trim, "oval" if g != 11 else "kite")
 
 
 ## What stands behind the board, both its faces.
@@ -219,3 +219,9 @@ static func _dragon(b: Dictionary, q: Dictionary) -> void:
 	K.boss(b, AT + Vector3(0.06, 0.04, 0.12), Basis.IDENTITY, 0.15, 0.13, GearFinish.pearl(Color("fff4e2")), 14)
 	K.arc(b, AT + Vector3(0.06, 0.04, 0.13), Basis.IDENTITY, 0.165, 0.03, 0.02, -180.0, 180.0, q.trim, 16)
 	K.boss(b, AT + Vector3(0.06, 0.04, 0.2), Basis.IDENTITY, 0.06, 0.07, q.eye, 8, true)
+
+
+## A set stone on the board, its foot sunk no deeper than the wood: nothing of it comes out
+## behind the lining.
+static func _gem(b: Dictionary, ground: Callable, at: Vector2, size: Vector3, color: Color, metal: Color, shape := "oval") -> void:
+	P.stone(b, func(v: Vector3) -> Vector3: return ground.call(v + Vector3(0, 0, 0.04)), at, size - Vector3(0, 0, 0.04), color, metal, shape)

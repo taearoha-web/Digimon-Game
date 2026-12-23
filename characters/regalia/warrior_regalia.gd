@@ -9,8 +9,11 @@ extends RefCounted
 ## and floating scarves; heaven's white lion mother-of-pearl under a halo; the Infernal
 ## Sovereign a sun of flames behind horns. Drawn by Regalia for every tier, in ChibiGear's
 ## bone frames.
+## The outfit has shoes of its own (the part "shoe"), worn on the Foot bones.
+const SHOES := true
 const K := preload("res://characters/regalia/heavy_kit.gd")
 const P := preload("res://characters/regalia/plate_kit.gd")
+const F := preload("res://characters/regalia/fort_kit.gd")
 
 const RED := Color("b3141f")
 const WINE := Color("5a0a16")
@@ -87,6 +90,7 @@ static func draw(b: Dictionary, part: String, p: Dictionary, rank: int, side: fl
 		"belt": _belt(b, q)
 		"helm": _helm(b, q)
 		"boots": _boots(b, q)
+		"shoe": _shoe(b, q, side)
 		"ring": _ring(b, q)
 		"amulet": _amulet(b, q)
 
@@ -394,7 +398,7 @@ static func _cape(b: Dictionary, q: Dictionary) -> void:
 	var lie := Basis(Vector3.UP, PI) * Basis(Vector3.RIGHT, 0.05)
 	var at := Vector3(0, 0.088, -0.143)
 	if g < 9:
-		P.cloth(b, at, lie, 0.3 + 0.014 * (g - 4), 0.24, 0.38 + 0.014 * (g - 4), ramp, q.trim, {"folds": 3.0, "back": 0.09, "band": 0.011, "line": g >= 7, "wrap": 0.22, "deep": 0.012, "cut": "round", "cols": 10, "rows": 4})
+		P.cloth(b, at, lie, 0.3 + 0.014 * (g - 4), 0.24, 0.38 + 0.014 * (g - 4), ramp, q.trim, {"folds": 3.0, "back": 0.115, "curve": 1.4, "band": 0.011, "line": g >= 7, "wrap": 0.22, "deep": 0.012, "cut": "round", "cols": 10, "rows": 4})
 		if g >= 5:
 			mark(b, at + lie * Vector3(0, -0.15, 0.036), lie * Basis(Vector3.RIGHT, -0.16), 0.05, q.trim)
 		return
@@ -408,8 +412,10 @@ static func _cape(b: Dictionary, q: Dictionary) -> void:
 		ramp = [red.darkened(0.1), red, red.lerp(GearFinish.brocade(Color("cdeaff")), 0.75)]
 	elif g == 19:
 		ramp = [GearFinish.brocade(Color(q.wine)), GearFinish.brocade(Color(q.wine).lerp(red, 0.3)), red]
+	# The half on the shield's side is cut narrower, so the board hangs clear of it.
+	var reach := clampf(0.42 / foot, 0.58, 0.8)
 	for side in [-1.0, 1.0]:
-		P.cloth(b, at, lie * Basis(Vector3.BACK, side * 0.04), long, 0.26, foot, ramp, q.trim, {"folds": 5.0, "back": 0.1 + 0.004 * (g - 9), "band": 0.013, "line": g in [12, 18, 19], "x0": -1.0 if side < 0.0 else 0.05, "x1": -0.05 if side < 0.0 else 1.0, "deep": 0.013, "wrap": 0.12, "cut": cutting, "points": 3.0, "cols": 7 if cutting == "round" else 9, "lining": q.wine if g != 18 else GearFinish.satin(q.coat), "rows": 4})
+		P.cloth(b, at, lie * Basis(Vector3.BACK, side * 0.04), long, 0.26, foot, ramp, q.trim, {"folds": 5.0, "back": 0.15 + 0.004 * (g - 9), "curve": 1.05, "band": 0.013, "line": g in [12, 18, 19], "x0": -reach if side < 0.0 else 0.05, "x1": -0.05 if side < 0.0 else 1.0, "deep": 0.013, "wrap": 0.02, "cut": cutting, "points": 3.0, "cols": 7 if cutting == "round" else 9, "lining": q.wine if g != 18 else GearFinish.satin(q.coat), "rows": 4})
 	match g:
 		12, 18:
 			# The half mantle: the lion's own skin over the back.
@@ -421,15 +427,18 @@ static func _cape(b: Dictionary, q: Dictionary) -> void:
 						P.tress(b, Vector3(side * x, 0.112 - 0.05 * r - 0.03 * u, -0.142 + 0.085 * u * u), Vector3(side * lerpf(0.1, 0.62, u), -1.0, -0.34 + 0.2 * u).normalized(), Vector3(side * lerpf(0.1, 0.8, u), 0.34, -1.0 + 0.5 * u).normalized(), 0.165 - 0.02 * u + 0.02 * r, 0.07, (q.mane as Color).darkened(0.18 * r), (q.tip as Color).darkened(0.08 * r), 0.16 * side, 0.12, {"rows": 3})
 		14:
 			# The toga's end over the left shoulder.
-			P.cloth(b, Vector3(0.1, 0.115, -0.128), lie * Basis(Vector3.BACK, 0.1), 0.34, 0.09, 0.15, [red.lightened(0.05), red.darkened(0.1)], q.trim, {"folds": 2.0, "back": 0.1, "deep": 0.01, "cut": "round", "line": false})
+			P.cloth(b, Vector3(0.092, 0.1, -0.168), lie * Basis(Vector3.BACK, 0.06), 0.34, 0.09, 0.14, [red.lightened(0.05), red.darkened(0.1)], q.trim, {"folds": 2.0, "back": 0.13, "curve": 1.05, "deep": 0.01, "cut": "round", "line": false})
 		13, 15, 19:
 			for side in [-1.0, 1.0]:
-				P.cloth(b, at + Vector3(0, 0.016, -0.014), lie * Basis(Vector3.BACK, side * 0.1), 0.2, 0.3, 0.46, [q.coat, (q.coat as Color).lightened(0.05)], q.trim, {"folds": 3.0, "back": 0.05, "band": 0.012, "line": false, "x0": -1.0 if side < 0.0 else 0.12, "x1": -0.12 if side < 0.0 else 1.0, "wrap": 0.3, "cut": "flame" if q.fire else "points", "points": 2.0, "cols": 7, "rows": 2})
+				P.cloth(b, at + Vector3(0, 0.016, -0.02), lie * Basis(Vector3.BACK, side * 0.1), 0.2, 0.3, 0.46, [q.coat, (q.coat as Color).lightened(0.05)], q.trim, {"folds": 3.0, "back": 0.112, "curve": 1.05, "band": 0.012, "line": false, "x0": -1.0 if side < 0.0 else 0.12, "x1": -0.12 if side < 0.0 else 1.0, "wrap": 0.04, "cut": "flame" if q.fire else "points", "points": 2.0, "cols": 7, "rows": 2})
 		17:
 			# Scarves of wind that never touch the ground.
 			for side in [-1.0, 1.0]:
 				for k in 2:
 					var path := Tailor.curve([Vector3(side * 0.11, 0.09, -0.12), Vector3(side * (0.24 + 0.05 * k), 0.12 - 0.1 * k, -0.19), Vector3(side * (0.33 + 0.03 * k), -0.03 - 0.13 * k, -0.2), Vector3(side * (0.3 + 0.1 * k), -0.17 - 0.12 * k, -0.24), Vector3(side * (0.4 + 0.06 * k), -0.26 - 0.1 * k, -0.22)], 3)
+					if side > 0.0:  # behind the shield, never over it
+						for i in path.size():
+							path[i] = (path[i] as Vector3) * Vector3(0.62, 1, 1.35)
 					P.sash(b, path, [0.03, 0.07, 0.062, 0.05, 0.004], Vector3(side * 0.5, 0.3, 1).normalized(), [Color("f4fbff"), Color("9ad4f6"), Color("e8f8ff")] if k == 0 else [q.cape, Color("8fd0f4")], q.trim, 0.14)
 
 
@@ -575,7 +584,7 @@ static func _belt(b: Dictionary, q: Dictionary) -> void:
 		var tail: float = K.step(g, [[4, 0.16], [7, 0.18], [9, 0.2], [10, 0.2], [11, 0.23], [12, 0.22], [13, 0.31], [14, 0.27], [15, 0.24], [17, 0.25], [18, 0.31], [19, 0.31]])
 		var wide: float = K.step(g, [[4, 0.2], [9, 0.215], [11, 0.225], [13, 0.27], [14, 0.215], [15, 0.24], [17, 0.25], [18, 0.27], [19, 0.29]])
 		var cutting: String = {10: "petal", 11: "points", 13: "round", 15: "flame", 17: "petal", 18: "petal", 19: "flame"}.get(g, "round")
-		P.skirt(b, 34.0, 326.0, 0.084, tail, r0, Vector2(wide, wide * 0.9), [coat.darkened(0.2), coat, coat.lightened(0.04)], trim, {"folds": 9.0 if g != 14 else 16.0, "deep": 0.011, "band": 0.011, "cut": cutting, "points": 9.0, "cols": 18 if g in [4, 5, 6, 7, 8, 9, 12, 13] else (27 if g != 14 else 32), "behind": 0.1, "rows": 3})
+		P.skirt(b, 34.0, 326.0, 0.084, tail, r0, Vector2(wide, wide * 0.9), [coat.darkened(0.2), coat, coat.lightened(0.04)], trim, {"folds": 9.0 if g != 14 else 16.0, "deep": 0.011, "band": 0.011, "cut": cutting, "points": 9.0, "cols": 18 if g in [4, 5, 6, 7, 8, 9, 12, 13] else (27 if g != 14 else 32), "behind": 0.1 if g < 11 else 0.0, "train": K.step(g, [[0, 0.02], [4, 0.04], [11, 0.075], [14, 0.11], [15, 0.08]]), "rows": 3})
 		if g >= 13:
 			# A second, shorter skirt over it in the cape's cloth.
 			P.skirt(b, 40.0, 320.0, 0.086, tail * 0.56, r0 * 1.03, Vector2(wide * 0.9, wide * 0.82), [red.darkened(0.15), red, red.lightened(0.03)], trim, {"folds": 8.0, "deep": 0.009, "band": 0.011, "cut": cutting if cutting != "round" else "points", "points": 7.0, "cols": 21, "rows": 2})
@@ -656,7 +665,7 @@ static func _helm(b: Dictionary, q: Dictionary) -> void:
 	var plate: Color = q.plate
 	var trim: Color = q.trim
 	var tilt := Basis(Vector3.RIGHT, deg_to_rad(-8.0 if g < 2 else -5.0))
-	var at := Vector3(0, 0.2, 0.0 if g <= 1 else -0.014)
+	var at := Vector3(0, 0.206, 0.0 if g <= 1 else -0.014)
 	if g <= 1:
 		# A red headband knotted behind, an iron plate on the brow.
 		var red: Color = q.cape
@@ -822,7 +831,7 @@ static func _boots(b: Dictionary, q: Dictionary) -> void:
 		var hide := LEATHER.lightened(0.05)
 		K.shell(b, Vector3.ZERO, Basis.IDENTITY, [Vector4(0.008, 0.066, 0.07, 0), Vector4(-0.012, 0.074, 0.078, 0), Vector4(-0.038, 0.068, 0.072, 0), Vector4(-0.1, 0.06, 0.066, 0.002)], [hide.lightened(0.14), hide.lightened(0.05), hide.darkened(0.2), hide.darkened(0.1)], -180.0, 180.0, 12)
 		for y in [-0.05, -0.08]:
-			K.shell(b, Vector3.ZERO, Basis.IDENTITY, [Vector4(y, 0.068, 0.073, 0.001), Vector4(y - 0.011, 0.068, 0.073, 0.001)], [hide.darkened(0.4), hide.darkened(0.45)], -180.0, 180.0, 10)
+			K.shell(b, Vector3.ZERO, Basis.IDENTITY, [Vector4(y, 0.0695, 0.0735, 0.0005), Vector4(y - 0.011, 0.0685, 0.0725, 0.0005)], [hide.darkened(0.4), hide.darkened(0.45)], -180.0, 180.0, 12)
 		if g == 1:
 			P.framed(b, P.on(Vector3(0, -0.044, 0.07), Basis.IDENTITY, 0.07), K.outline([Vector2(0, 0.05), Vector2(0.034, 0.04), Vector2(0.03, -0.036), Vector2(0, -0.05)], 1), 0.006, 0.008, trim, plate)
 		return
@@ -832,9 +841,6 @@ static func _boots(b: Dictionary, q: Dictionary) -> void:
 		[trim, trim.lightened(0.12), trim.darkened(0.12), plate.lightened(0.1), plate, plate.darkened(0.12), trim, trim.lightened(0.1), trim.darkened(0.18)], -140.0 if g < 9 else -180.0, 140.0 if g < 9 else 180.0, 10 if g < 9 else 13, [[0.0, -0.05, 16.0, 0.06, 0.009]])
 	if g < 4:
 		return
-	# The sabaton in two courses, broad enough for the foot turned out.
-	K.dome(b, Vector3(0, -0.166, 0.026), Basis.IDENTITY, Vector3(0.09, 0.094, 0.104), 130.0, 70.0, 4.0, [plate.lightened(0.08), plate.darkened(0.08)], trim, 0.0, 0.0, 10, 2, 0.2)
-	K.dome(b, Vector3(0, -0.162, 0.034), Basis.IDENTITY, Vector3(0.086, 0.09, 0.1), 80.0, 78.0, 34.0, [plate.lightened(0.16), plate.lightened(0.04)], trim, 0.0, 0.0, 8, 1, 0.3)
 	# The knee: a pointed cop standing over the greave, the lion's mask on it from the stars on.
 	var knee := P.on(Vector3(0, 0.012, 0.078 + big), Basis(Vector3.RIGHT, -0.08), 0.07)
 	var shape := K.outline([Vector2(0, 0.064), Vector2(0.022, 0.034), Vector2(0.048, 0.03), Vector2(0.044, -0.012), Vector2(0.022, -0.036), Vector2(0, -0.054)], 1)
@@ -861,6 +867,16 @@ static func _boots(b: Dictionary, q: Dictionary) -> void:
 			elif g in [10, 13]:
 				tone = q.enamel if g == 10 else q.plate; end = (tone as Color).lightened(0.1); rim = trim
 			P.tress(b, Vector3(side * (0.066 + big), -0.004 - 0.026 * k, 0.012), Vector3(side * 0.62, 0.7 - 0.3 * k, -0.72).normalized(), Vector3(side * 0.85, 0.0, 0.5).normalized(), (0.1 - 0.012 * k) * (1.0 if g < 15 else 1.16), 0.042, tone, end, 0.3 * side, 0.0, {"rim": rim, "taper": 1.1 if q.fire else 0.75, "rows": 3, "glow": q.fire and k == 1})
+
+
+## The shoe on the foot (the Foot bone's frame): leather, then plate with a pointed toe.
+static func _shoe(b: Dictionary, q: Dictionary, side: float) -> void:
+	var g: int = q.g
+	if g < 4:
+		var hide := LEATHER.lightened(0.05)
+		F.shoe(b, side, hide, q.plate, hide.darkened(0.3) if g < 2 else GearFinish.metal(Color("8a919a")), {"lite": g < 2})
+		return
+	F.shoe(b, side, q.plate, (q.plate as Color).lightened(0.1) if g < 9 else q.enamel, q.trim, {"toe": 0.012, "sole": (q.dark as Color).lerp(LEATHER, 0.3)})
 
 
 static func _ring(b: Dictionary, q: Dictionary) -> void:

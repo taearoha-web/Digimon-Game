@@ -198,7 +198,7 @@ static func _hilt(b: Dictionary, q: Dictionary, g: int) -> void:
 		for k in 5:
 			var a := TAU * k / 5.0
 			var out := Vector3(sin(a), 0, cos(a))
-			P.tress(b, Vector3(0, end - 0.02, 0) + out * 0.014, (out * 0.2 - Vector3.UP).normalized(), out, 0.24 + 0.05 * float(k % 2), 0.07, hair, foot, 0.1, 0.12, {"rows": 3, "taper": 0.5})
+			P.tress(b, Vector3(0, end - 0.02, 0) + out * 0.014, (out * 0.2 - Vector3.UP).normalized(), out, 0.1 + 0.03 * float(k % 2), 0.055, hair, foot, 0.1, 0.12, {"rows": 3, "taper": 0.5})
 
 
 ## The guard: a bar, curved quillons, then a lion with something of its own on each side of
