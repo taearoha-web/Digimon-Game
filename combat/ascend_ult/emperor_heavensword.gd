@@ -22,7 +22,7 @@ extends "res://combat/ascend_ult/_warrior_lancer_kit.gd"
 ## it circles the fight, wide, while the blade's ring turns round the warrior; it shoots up
 ## out of sight and comes down head first with the slam, into a blast of golden dust, and a
 ## crown of dark crystal stands round the crater for a moment. One big thing at a time: the
-## ground is cold and sinking when the dragon circles, and nothing else is drawn over it.
+## ground cools to dark rock while the dragon circles, and nothing else is drawn over it.
 ##
 ## Lifetime: a child of the caster's field; the caster falling, leaving, entering a safe
 ## zone or ending its duel stops it at once (no blow after that) and every body it lifted
@@ -52,9 +52,11 @@ const FOE_HEIGHT := 3.6
 const HERO_HEIGHT := 4.3
 const RISE := 0.34
 
-## The set pieces' lives (seconds): the spires cool and sink before the slam; the crater
-## outlives the cast (it goes at once with a caster that falls before END).
-const SPIRES := 1.5
+## The set pieces' lives (seconds): the spires and cracks cool to dark rock and stand until
+## the crater has opened over them (SPIRES_LEAVE from the slam); the crater outlives the cast (it goes at once
+## with a caster that falls before END).
+const SPIRES := 2.4
+const SPIRES_LEAVE := 0.5
 const BLAST := 1.1
 const CRATER := 2.3
 ## The foes whose cuts are drawn on each aerial slash (each is still struck).
@@ -74,6 +76,7 @@ var _air_off := Vector3.ZERO
 var _air_face := 0.0
 var _dragon: Node3D
 var _ring: Node3D
+var _spires: Node3D
 var _after: Array[Node] = []
 
 var gone: bool:
@@ -166,8 +169,8 @@ func _launch() -> void:
 	_with_room(func():
 		if shown:
 			_dragon = SkyDragon.call_up(self, SkyDragon.view_yaw(self), own)
-			Quake.eruption(self, RADIUS, SPIRES, randi() % 100)
-			_ring = Quake.slash_ring(self, 2.6, 1.15, 0.5)
+			_spires = Quake.eruption(self, RADIUS, SPIRES, randi() % 100)
+			_ring = Quake.slash_ring(self, 3.3, 1.2, 0.4)
 		else:
 			VfxKit.impact_ring(_field, center + Vector3.UP * 0.08, color, RADIUS, 0.55, light, shade)
 		VfxKit.flash(_field, center + Vector3.UP * 1.4 + _forward(yaw) * 0.6, light, 3.0, 0.25)
@@ -209,12 +212,9 @@ func _aerial(k: int) -> void:
 			_air_face = atan2(to.x, to.z)
 	_with_room(func():
 		VfxKit.flash(_field, spot + Vector3.UP * 0.8, light, 1.6, 0.16)
+		# The ring round the warrior is the blade; a cut only sparks where it lands.
 		for i in mini(live.size(), CUTS):
-			var foe: Node3D = live[(k + i) % live.size()]
-			var at := _air_point(foe)
-			if i == 0:
-				VfxKit.slash_arc(_field, at, _air_face + (0.6 if k % 2 == 0 else -0.6), light, 2.7, 0.7 if k % 2 == 0 else -0.7)
-			VfxKit.impact(_field, at, color, 0.9)
+			VfxKit.impact(_field, _air_point(live[(k + i) % live.size()]), color, 0.9)
 	)
 	if k == AIR_SLASHES - 1:
 		_dive_mark()
@@ -238,6 +238,8 @@ func _slam() -> void:
 	_settle_all()
 	_with_room(func():
 		if shown:
+			if is_instance_valid(_spires):
+				_spires.leave_now(SPIRES_LEAVE)
 			_after = [Quake.blast(_crater(), RADIUS, BLAST, randi() % 100), Quake.crater(_crater(), RADIUS, CRATER, randi() % 100)]
 		else:
 			VfxKit.slam(_field, center, color, RADIUS)
