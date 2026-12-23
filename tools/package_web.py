@@ -5,14 +5,18 @@ Takes the export in build/web/ (made with the "Web" preset) and writes
 build/web_artifact/ with:
   index.html          our own shell (tools/web/artifact_shell.html)
   index.js, index.audio.worklet.js   Godot's loader (mobile keyboard compatibility)
-  engine.*.gz.wasm, game.*.gz.wasm   gzip copies of index.wasm / index.pck,
-                                     inflated in the browser (".wasm" only so
-                                     hosts with a file-type allowlist serve them)
-                                     Large gzip streams are split into ordered
-                                     parts, each no larger than 16 MiB.
+  engine.*.gz.wasm    gzip copy of index.wasm, inflated in the browser (large
+                      streams are split into ordered parts of at most 16 MiB)
+  pack.*.wasm         index.pck in pieces of a few MB, cut between its files and
+                      named after their content: a new build shares the pieces
+                      that did not change. tools/web/pack_store.js keeps them on
+                      disk and hands the engine an index.pck that is read from
+                      there (its resources are compressed already; gzip would
+                      save 4 %).
+(".wasm" only so hosts with a file-type allowlist serve them.)
 
-The shell intercepts Godot's fetch() of index.wasm / index.pck and serves the
-inflated data, so no server-side compression or special headers are needed.
+The shell intercepts Godot's fetch() of index.wasm and serves the inflated data,
+so no server-side compression or special headers are needed.
 
 With --pages DIR it also writes a standalone site (full HTML document with a
 web-app manifest and iOS home-screen tags) for GitHub Pages, e.g. docs/play.
@@ -36,6 +40,7 @@ import json
 import os
 import re
 import shutil
+import struct
 import sys
 
 ROOT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..")
@@ -53,8 +58,14 @@ DESCRIPTION = "Toon Tale ผจญภัย ARPG แนวการ์ตูน 
 BRANDING = os.path.join(ROOT, "assets", "branding")
 PACKED = {  # Godot file -> (published gzip name, MIME of the inflated data)
     "index.wasm": ("engine.gz.wasm", "application/wasm"),
-    "index.pck": ("game.gz.wasm", "application/octet-stream"),
 }
+PACK_FILE = "index.pck"
+## A piece of the pack ends at a file whose path hashes to 0 of PIECE_ODDS once it holds
+## PIECE_MIN bytes, or at PIECE_MAX: the cuts follow the paths, so they stay where they are
+## when a file somewhere else in the pack changes.
+PIECE_MIN = 1536 * 1024
+PIECE_MAX = 8 * 1024 * 1024
+PIECE_ODDS = 48
 MAX_PART_BYTES = 16 * 1024 * 1024
 # The loader's fonts, published with the page so text keeps its look offline.
 # (family, file in assets/fonts, weight range the file covers)
@@ -92,6 +103,50 @@ def write_packed(data: bytes, out_name: str, output_dir: str,
     return names if split else names[0], len(compressed)
 
 
+def pack_cuts(data: bytes) -> list:
+    """Offsets at which index.pck is cut: after its directory, then between its files."""
+    magic, version, _major, _minor, _patch, _flags, base = struct.unpack_from("<4s5IQ", data, 0)
+    if magic != b"GDPC" or version != 2:
+        raise ValueError("Unknown Godot pack format %s %d" % (magic, version))
+    at = 4 + 5 * 4 + 8 + 16 * 4
+    count, = struct.unpack_from("<I", data, at)
+    at += 4
+    files = []
+    for _ in range(count):
+        length, = struct.unpack_from("<I", data, at)
+        path = data[at + 4:at + 4 + length].rstrip(b"\0")
+        at += 4 + length
+        offset, size = struct.unpack_from("<QQ", data, at)
+        at += 16 + 16 + 4  # offset and size, MD5, flags
+        files.append((base + offset, base + offset + size, path))
+    files.sort()
+    cuts = [0]
+    for (start, _end, _path), previous in zip(files, [None] + files[:-1]):
+        held = start - cuts[-1]
+        if previous is None:
+            if start >= at:
+                cuts.append(start)
+        elif held >= PIECE_MIN and (held >= PIECE_MAX or
+                int.from_bytes(hashlib.sha1(previous[2]).digest()[:4], "big") % PIECE_ODDS == 0):
+            cuts.append(start)
+    return cuts + [len(data)]
+
+
+def write_pieces(data: bytes, output_dir: str) -> list:
+    """[[file, bytes], ...]: the pack in content-named pieces, in order."""
+    cuts = pack_cuts(data)
+    pieces = []
+    for start, end in zip(cuts, cuts[1:]):
+        # One piece never outgrows what the hosts accept, whatever the files in it.
+        for at in range(start, end, MAX_PART_BYTES):
+            piece = data[at:min(end, at + MAX_PART_BYTES)]
+            name = "pack.%s.wasm" % hashlib.sha256(piece).hexdigest()[:16]
+            with open(os.path.join(output_dir, name), "wb") as f:
+                f.write(piece)
+            pieces.append([name, len(piece)])
+    return pieces
+
+
 def project_version() -> str:
     with open(os.path.join(ROOT, "project.godot"), encoding="utf-8") as f:
         m = re.search(r'^config/version="([^"]+)"', f.read(), re.M)
@@ -122,6 +177,14 @@ def main() -> None:
             lost = 'alert("WebGL context lost, please reload the page")'
             assert lost in loader, "Godot loader changed: WebGL context lost handler not found"
             loader = loader.replace(lost, '(window.toonContextLost?window.toonContextLost():%s)' % lost)
+            # The game pack is not copied into the engine's file system: pack_store.js puts a
+            # file there that is read from disk. Anything else is handed over, not copied again.
+            copy = "copy_to_fs:function(path,buffer){"
+            assert copy in loader, "Godot loader changed: copy_to_fs not found"
+            loader = loader.replace(copy, copy + "if(window.toonPack&&window.toonPack.mount(FS,path))return;")
+            write = "FS.writeFile(path,new Uint8Array(buffer))"
+            assert loader.count(write) == 1, "Godot loader changed: copy_to_fs write not found"
+            loader = loader.replace(write, "FS.writeFile(path,new Uint8Array(buffer),{canOwn:true})")
             with open(os.path.join(OUT, name), "w", encoding="utf-8") as f:
                 f.write(loader)
         else:
@@ -139,7 +202,12 @@ def main() -> None:
         names, size = write_packed(data, out_name, OUT)
         packed[name] = [names, size, mime]
 
-    total = sum(p[1] for p in packed.values())
+    with open(os.path.join(SRC, PACK_FILE), "rb") as f:
+        data = f.read()
+    build_ids.append(hashlib.sha1(data).hexdigest()[:8])
+    pack = {"id": build_ids[-1], "size": len(data), "pieces": write_pieces(data, OUT)}
+
+    total = sum(p[1] for p in packed.values()) + pack["size"]
     with open(SHELL, encoding="utf-8") as f:
         shell = f.read()
     # Version account UI assets independently of the Godot pack, so fixes also
@@ -147,6 +215,7 @@ def main() -> None:
     for source_name, placeholder in [("accounts.js", "__ACCOUNTS_JS__"),
                                       ("session.js", "__SESSION_JS__"),
                                       ("offline.js", "__OFFLINE_JS__"),
+                                      ("pack_store.js", "__PACK_STORE_JS__"),
                                       ("accounts.css", "__ACCOUNTS_CSS__")]:
         source = os.path.join(ROOT, "tools", "web", source_name)
         with open(source, "rb") as f:
@@ -169,6 +238,7 @@ def main() -> None:
     shell = shell.replace("__FONT_FACES__", "".join(faces))
     shell = (shell.replace("__GODOT_CONFIG__", json.dumps(config))
              .replace("__PACKED__", json.dumps(packed))
+             .replace("__TOON_PACK__", json.dumps(pack, separators=(",", ":")))
              .replace("__TOTAL_MB__", "%.0f" % (total / 1048576))
              .replace("__VERSION__", "%s · build %s" % (project_version(), build_ids[-1])))
     with open(os.path.join(OUT, "index.html"), "w", encoding="utf-8") as f:
@@ -288,10 +358,11 @@ def write_pages_site(pages_dir: str, shell: str) -> None:
 
 
 def precache_list(pages_dir: str, referenced: dict) -> list:
-    """[url, bytes, content-named, core] for every published file the game needs."""
+    """[url, bytes, content-named, core] for every published file the game needs, without
+    the pieces of the game pack: tools/web/pack_store.js keeps those itself."""
     files = [["./", 0, False, True]]
     for name in sorted(os.listdir(pages_dir)):
-        if name in NOT_PRECACHED or not os.path.isfile(os.path.join(pages_dir, name)):
+        if name in NOT_PRECACHED or name.startswith("pack.") or not os.path.isfile(os.path.join(pages_dir, name)):
             continue
         url = referenced.get(name, name)
         files.append([url, os.path.getsize(os.path.join(pages_dir, name)),
@@ -340,6 +411,10 @@ HEADERS = """/sw.js
   Cache-Control: no-cache
 /*.gz.wasm
   Cache-Control: public, max-age=31536000, immutable, no-transform
+/pack.*
+  Cache-Control: public, max-age=31536000, immutable
+/pack_store.*
+  Cache-Control: public, max-age=31536000, immutable
 /accounts.*
   Cache-Control: public, max-age=31536000, immutable
 /session.*

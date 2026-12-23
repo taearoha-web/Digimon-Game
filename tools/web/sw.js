@@ -2,16 +2,17 @@
  * from this template with the build id and file list baked in.
  *
  * One cache per build ("toon-tale-<build>") holds every file that boots the
- * game: the page, scripts, styles, fonts, icons, manifest, engine and every
- * game part. Online, the page itself comes from the network (navigation), so a
+ * game: the page, scripts, styles, fonts, icons, manifest and engine. The game
+ * pack's pieces (pack.*.wasm) are not this worker's: tools/web/pack_store.js
+ * keeps them on disk and shares the unchanged ones between builds. Online, the page itself comes from the network (navigation), so a
  * new build opens at once; the next build's worker installs beside this one,
  * waits, and takes over (quietly when the page is already that build).
  * Offline, everything comes from this build's cache.
  *
  * First install: only the small files are cached before the worker takes
- * control, so the first play is not held back by a 76 MB download. The game's
- * own requests are copied into the cache as they stream in, and the page fills
- * whatever is still missing in the background (tools/web/offline.js).
+ * control, so the first play is not held back by the engine's download. The
+ * game's own requests are copied into the cache as they stream in, and the page
+ * fills whatever is still missing in the background (tools/web/offline.js).
  * Update: the new build caches everything (reusing unchanged, content-named
  * files from the old cache) before it can replace the build in use. */
 'use strict';
@@ -132,8 +133,8 @@ const OFFLINE_PAGE = '<!doctype html><html lang="th"><meta charset="utf-8"><meta
 
 // Online, the page comes from the network: a new build reaches the player at the next
 // launch. (Answering from this build's cache first kept players on an old build until the
-// next one had fully downloaded in the background, 130 MB that a phone rarely finished
-// before the following deploy: the owner saw no update for days.) Offline, or when the
+// next one had fully downloaded in the background, which a phone rarely finished before
+// the following deploy: the owner saw no update for days.) Offline, or when the
 // network does not answer within NAV_TIMEOUT, this build's own page.
 const NAV_TIMEOUT = 4000;
 async function navigation(request) {
@@ -147,9 +148,9 @@ async function navigation(request) {
   return new Response(OFFLINE_PAGE, {status: 503, headers: {'content-type': 'text/html; charset=utf-8'}});
 }
 
-// A newer build's game parts (not this build's: its page came from the network) are
-// kept as they stream to the page, so the newer worker takes them (reuse) instead of
-// downloading the 130 MB again. Every older cache goes when a worker activates.
+// A newer build's engine (not this build's: its page came from the network) is kept as
+// it streams to the page, so the newer worker takes it (reuse) instead of downloading it
+// again. Every older cache goes when a worker activates.
 const INCOMING = PREFIX + 'incoming';
 const PART = /\/(game|engine)\.[0-9a-f]+(\.part\d+)?\.gz\.wasm$/;
 async function incoming(event, request) {

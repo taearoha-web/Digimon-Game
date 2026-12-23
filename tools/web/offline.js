@@ -1,6 +1,7 @@
 /* Toon Tale offline play (installed web app).
- * - Registers sw.js and fills this build's cache in the background, so the
- *   whole game (page, engine, every game part) opens without a network.
+ * - Registers sw.js and fills this build's cache in the background, and the game
+ *   pack's store on disk (tools/web/pack_store.js), so the whole game (page, engine,
+ *   every piece of the pack) opens without a network.
  * - Shows a small Thai status: download progress, ready, offline, syncing.
  * - Offers a new build ("มีเวอร์ชันใหม่ แตะเพื่ออัปเดต"); a waiting build is
  *   also applied by itself on the next launch, before the game starts.
@@ -136,14 +137,18 @@
     const ready = await navigator.serviceWorker.ready;
     if (await swBuild(ready.active) !== CONFIG.build) { state.phase = 'other-build'; render(); return; }
     const cache = await caches.open(CACHE);
-    state.total = CONFIG.total;
+    const pack = window.toonPack;
+    let packed = 0;
+    // Where the pack cannot be stored (a private window) the game needs the network.
+    const keeps = !pack || await pack.storable();
+    state.total = CONFIG.total + (pack ? pack.size : 0);
     async function scan() {
       const missing = [];
       let done = 0;
       for (const [path, size] of CONFIG.files) {
         if (await cache.match(path)) done += size; else missing.push([path, size]);
       }
-      state.done = done;
+      state.done = done + packed;
       return missing;
     }
     for (;;) {
@@ -174,6 +179,21 @@
         }
         render();
       }
+    }
+    if (!keeps) { state.phase = 'unsupported'; render(); return; }
+    // The pack comes after the small files. The start button joins this same download, so
+    // it is not paused while the game loads.
+    while (pack && !(await pack.stored())) {
+      state.phase = 'filling';
+      const files = state.done - packed;
+      try {
+        await waitOnline();
+        await pack.ensure(bytes => { packed = bytes; state.done = files + bytes; render(); });
+      } catch (error) {
+        state.error = String(error && error.message || error);
+        await sleep(5000);
+      }
+      if (state.update) { state.phase = 'update'; render(); return; }
     }
     state.phase = 'ready';
     state.ready = true;
