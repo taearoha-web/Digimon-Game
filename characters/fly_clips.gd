@@ -18,7 +18,7 @@ const HOVER := {
 	"RightUpperArm": [Vector3(8, 0, -26), Vector3(0, 0, -5), 0.25],
 }
 const FORWARD := {
-	"Chest": [Vector3(-12, 0, 0), Vector3.ZERO, 0.0],
+	"Chest": [Vector3(1, 0, 0), Vector3.ZERO, 0.0],
 	"LeftUpperLeg": [Vector3(12, 0, 3), Vector3(5, 0, 0), 0.0],
 	"RightUpperLeg": [Vector3(18, 0, -3), Vector3(5, 0, 0), 0.5],
 	"LeftLowerLeg": [Vector3(10, 0, 0), Vector3(5, 0, 0), 0.15],
