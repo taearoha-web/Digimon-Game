@@ -20,6 +20,11 @@ every vertex takes the weights of the nearest point of that posed surface
 (barycentric blend), the face, hair and eye bones fold into Head, and the
 weights are smoothed over the mesh a few times. A model with a skirt, dress or
 puffy shorts ("skirt" in its spec) then has the cloth reweighted (garment()).
+
+Last, the hanging arms and the trunk are told apart by the mesh itself (part_arms()):
+the nearest-surface copy lends a waist some arm and an inner sleeve some chest, and a
+raised arm then drags a spike out of the tunic. For the finished bodies, in place:
+  python3 tools/import_chibi.py part assets/models/heroes/chibi_*.glb
 """
 import json, struct, sys, math
 import numpy as np
@@ -473,6 +478,99 @@ def write_glb(path, base, G, offset, V, N, UV, F, J, Wt, COL, jpg, image_name):
         f.write(struct.pack('<II', len(binary), 0x004E4942)); f.write(binary)
 
 
+ARM = ('Arm', 'Hand', 'handslot', 'Thumb', 'Index', 'Middle', 'Ring', 'Little')
+
+
+def part_arms(path, ramp=0.05):
+    """Below the armpits the sculpt's arms and trunk are separate pieces: no trunk vertex
+    keeps arm weight there and no arm vertex trunk weight, eased in over `ramp` under the
+    height at which they join. Rewrites the glb's weights in place, nothing else."""
+    raw = open(path, 'rb').read()
+    j, b = load_glb(path)
+    prim = j['meshes'][0]['primitives'][0]
+    at = prim['attributes']
+    names = [j['nodes'][k]['name'] for k in j['skins'][0]['joints']]
+    arm = np.array([any(a in n for a in ARM) for n in names])
+    leg = np.array(['Leg' in n or 'Foot' in n for n in names])
+    P = accessor(j, b, at['POSITION']).astype(float)
+    J = accessor(j, b, at['JOINTS_0']).copy()
+    W = accessor(j, b, at['WEIGHTS_0']).copy()
+    F = accessor(j, b, prim['indices']).reshape(-1, 3).astype(np.int64)
+    _u, first, weld = np.unique(np.round(P, 5), axis=0, return_index=True, return_inverse=True)
+    weld = weld.reshape(-1)
+    f, y, p = weld[F], P[first, 1], P[first]
+    js, ws = J[first], W[first].astype(float)
+    a, l = (ws * arm[js]).sum(1), (ws * leg[js]).sum(1)
+
+    def pieces(cut, floor=-1.0):
+        r, g = np.arange(len(p)), f[((y[f] < cut) & (y[f] >= floor)).all(1)]
+        while True:
+            m, q = r[g].min(1), r.copy()
+            for k in range(3):
+                np.minimum.at(q, r[g[:, k]], m)
+            q = q[q][q[q]]
+            if (q[r] == r).all():
+                return r
+            r = q[r]
+
+    cut = 0.62
+    while cut > 0.3:
+        r, low = pieces(cut), y < cut
+        arms = np.isin(r, r[(a > 0.95) & low]) & low
+        trunk = np.isin(r, r[(l > 0.9) & low]) & low
+        if not (arms & trunk).any():
+            break
+        cut -= 0.01
+    for top in (0.52, 0.5, 0.48, 0.46) if cut < 0.45 else ():
+        # A pouch bridges arm and trunk low down: above it they are apart again, and what
+        # lies between goes to the nearer of the two.
+        r, band = pieces(top, top - 0.04), (y < top) & (y >= top - 0.04)
+        arms_up = np.isin(r, r[(a > 0.95) & band & (abs(p[:, 0]) > 0.15)]) & band
+        trunk_up = np.isin(r, r[(a < 0.02) & band & (abs(p[:, 0]) < 0.03)]) & band
+        if (arms_up & trunk_up).any():
+            continue
+        seeds = [(m | n) & (y > cut - 0.04) for m, n in ((arms, arms_up), (trunk, trunk_up))]
+        flat = p * np.array([1.0, 0.3, 1.0])
+        for v in np.flatnonzero((y >= cut) & (y < top) & ~arms_up & ~trunk_up):
+            near = [((flat[m] - flat[v]) ** 2).sum(1).min() for m in seeds]
+            (arms_up if near[0] < near[1] else trunk_up)[v] = True
+        arms, trunk, cut = arms | arms_up, trunk | trunk_up, top
+        break
+    share = np.clip((cut - y) / ramp, 0, 1)
+    share = share * share * (3 - 2 * share)
+    n = 0
+    for mine, foreign in ((trunk, arm), (arms, ~arm)):
+        out = (ws * foreign[js]).sum(1)
+        clean = np.flatnonzero(mine & (out < 0.02))
+        for v in np.flatnonzero(mine & (out > 0.001) & (share > 0)):
+            keep = np.where(foreign[js[v]], 0.0, ws[v])
+            if keep.sum() > 0.3:
+                jn, wn = js[v], keep / keep.sum()
+            else:  # all lent: as the nearest vertex of its own piece
+                c = clean[np.argmin(((p[clean] - p[v]) ** 2).sum(1))]
+                jn, wn = js[c], ws[c] / ws[c].sum()
+            mix = {}
+            for bone, w in list(zip(js[v], ws[v] * (1 - share[v]))) + list(zip(jn, wn * share[v])):
+                mix[int(bone)] = mix.get(int(bone), 0.0) + float(w)
+            top = sorted(mix.items(), key=lambda e: -e[1])[:4]
+            total = sum(w for _b, w in top)
+            for i in np.flatnonzero(weld == v):
+                J[i], W[i] = 0, 0
+                for k, (bone, w) in enumerate(top):
+                    J[i, k], W[i, k] = bone, w / total
+            n += 1
+    body = bytearray(raw)
+    start = len(raw) - len(b)
+    for name, arr in (('JOINTS_0', J), ('WEIGHTS_0', W)):
+        acc = j['accessors'][at[name]]
+        bv = j['bufferViews'][acc['bufferView']]
+        assert not acc.get('normalized') and bv.get('byteStride', arr[0].nbytes) == arr[0].nbytes
+        o = start + bv.get('byteOffset', 0) + acc.get('byteOffset', 0)
+        body[o:o + arr.nbytes] = arr.tobytes()
+    open(path, 'wb').write(body)
+    print('%s: arms part from the trunk at %.2f, %d welded verts given back' % (path.split('/')[-1], cut, n))
+
+
 def main(argv):
     cache, spec_path, name, out = argv[:4]
     preview = argv[4] if len(argv) > 4 else None
@@ -518,6 +616,7 @@ def main(argv):
         g[:3, 3] -= offset
     Vs = V - offset
     write_glb(out, base, G, offset, Vs, normals(V, F), d['uv'], F, J, Wt, COL, d['jpg'], 'basecolor')
+    part_arms(out)
     print('%s: %d verts %d tris, offset %s' % (name, len(V), len(F), np.round(offset, 3)))
     if preview:
         np.savez_compressed(preview, V=Vs, F=F, J=J, W=Wt, G=np.array(G), names=np.array(base.names), posed=posed, base_F=base.F, offset=offset)

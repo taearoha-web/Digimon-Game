@@ -1175,7 +1175,15 @@ static func _belt(b: Dictionary, q: Dictionary) -> void:
 		R.edges(b, over, 0.013, q.metal, 0.005, 6)
 	# From ★100 a peplum over the hips, cut like the shoulders.
 	if g in [CRYSTAL, ASTROLABE, ECLIPSE, HEAVEN, ARCANA]:
-		var short := _skirt(0.01 if g < 7 else 0.03, Vector2(0.236, 0.222), 44.0, 0, 0.0, func(d: float) -> float: return 0.045 * pow(absf(cos(deg_to_rad(d * 3.5))), 1.3), 0.006)
+		# (It follows the robe down, a finger's breadth outside its folds: cut narrower, the
+		# robe came through it at the hips.)
+		var rows: Array = []
+		for y: float in [0.098, 0.07, 0.04, 0.005, -0.01 if g < 7 else -0.03]:
+			var down: float = remap(y, 0.098, 0.04, 0.0, 0.3) if y > 0.04 else remap(y, 0.04, lerpf(0.04, -low, 0.55), 0.3, 0.7)
+			var clear: float = lerpf(0.006, 0.019, clampf(down / 0.3, 0.0, 1.0))
+			var plain: float = remap(y, 0.098, -0.01 if g < 7 else -0.03, 0.0, 1.0)
+			rows.append(Vector4(y, maxf(lerpf(0.138, wide, down) + clear, lerpf(0.144, 0.242, plain)), maxf(lerpf(0.12, wide - 0.01, down) + clear, lerpf(0.126, 0.214, plain)), 0.012 * plain))
+		var short := R.cut(Vector3(0, 0, -0.005), rows, 44.0, 316.0, 0, 0.0, func(d: float) -> float: return 0.045 * pow(absf(cos(deg_to_rad(d * 3.5))), 1.3))
 		var field: Color = {CRYSTAL: q.second, ASTROLABE: q.second, ECLIPSE: q.band, HEAVEN: q.second, ARCANA: q.band}[g]
 		R.cloth(b, short, [[0.0, field], [1.0, field]], 30, 2)
 		R.border(b, short, 0.9, 1.03, q.metal, 0.006, 30)

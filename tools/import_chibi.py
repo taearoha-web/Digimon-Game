@@ -158,6 +158,10 @@ if __name__ == '__main__':
     elif argv[0] == 'rig':
         import chibi_rig  # noqa: placed next to this file
         chibi_rig.main(argv[1:])
+    elif argv[0] == 'part':
+        import chibi_rig  # noqa: numpy only
+        for glb in argv[1:]:
+            chibi_rig.part_arms(glb)
     elif argv[0] == 'all':
         # all SRC_DIR CACHE_DIR: every model of tools/chibi_models.json, SRC_DIR/<src>_d.glb
         # -> CACHE_DIR/<src>.npz (kept) -> assets/models/heroes/<name>.glb
