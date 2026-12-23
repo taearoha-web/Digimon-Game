@@ -83,7 +83,7 @@ static func blast(parent: Node3D, radius: float, seconds: float, seed_value := 0
 	var root := _burst(parent, "QuakeBlast", radius, seconds, seed_value)
 	var leave := clampf(seconds * 0.3, 0.12, 0.4)
 	_add(root, "ground", _mesh("blast_ground"), _mat(LIGHT, seconds, leave, {"burn": 1.3, "reach": UNIT * 1.08, "ring_time": 0.6}), -1)
-	_add(root, "dust", _mesh("blast_dust"), _mat(CLOUD, seconds, leave, {"fire_at": Vector3(0, 0.4, 0), "fire_reach": 13.0, "fire_color": Color("ffc044")}), 2)
+	_add(root, "dust", _mesh("blast_dust"), _mat(CLOUD, seconds, leave, {"fire_at": Vector3(0, 0.4, 0), "fire_reach": 13.0, "fire_color": Color("ffc044")}), 4)
 	return root
 
 
@@ -659,7 +659,7 @@ static func _blast_dust(rng: RandomNumberGenerator, share: float) -> ArrayMesh:
 	for p in list:
 		s.puff(rng, p[0], p[1], p[2], p[3], p[4], p[5], p[6], p[7], p[8])
 	_curtain(s)
-	s.card(Vector3.UP * 1.2, PALE, 0.0, 0.26, Vector3.ZERO, 1.0, Vector4(4.0, 9.0, 0, 0), Vector4(2, 0.3, 0, 0))
+	s.card(Vector3.UP * 1.2, PALE, 0.0, 0.2, Vector3.ZERO, 1.0, Vector4(4.0, 9.0, 0, 0), Vector4(2, 0.3, 0, 0))
 	# The fan of needles: thick over the middle, thinner to the sides.
 	for i in int(round(56 * share)):
 		var a := rng.randf() * TAU
@@ -830,11 +830,11 @@ static func _shadow(s: Sheet, from: Vector3, size: float, speed: Vector3, delay:
 		s.put(from, Color.WHITE, q, Vector2(2, delay), Vector4(speed.x, speed.y, speed.z, size), Vector4.ZERO)
 
 
-## The blade's trail: a band behind the blade, most of a turn long, its tip a little lower.
+## The blade's trail: a band behind the blade, a whole turn long, its tip a little lower.
 static func _trail() -> ArrayMesh:
 	var s := Sheet.new()
 	var sides := 56
-	var sweep := TAU * 0.86
+	var sweep := TAU
 	for i in sides:
 		for q in [Vector2(0, 0), Vector2(0, 1), Vector2(1, 1), Vector2(0, 0), Vector2(1, 1), Vector2(1, 0)]:
 			var u: float = (float(i) + q.x) / sides

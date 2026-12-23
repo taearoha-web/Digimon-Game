@@ -153,7 +153,9 @@ void fragment() {
 		float orb = pow(max(1.0 - r, 0.0), 2.0);
 		float star = smoothstep(0.35, 0.7, ray) * pow(max(1.0 - r, 0.0), 1.5) * 0.8;
 		a = clamp(orb * 1.35 + star, 0.0, 1.0) * (1.0 - p) * (1.0 - p) * COLOR.a * smoothstep(0.0, 0.8, v_a.w);
-		col = mix(v_tint, vec3(1.0, 0.98, 0.9), smoothstep(0.1, 0.7, a));
+		// White-hot in the middle, gold outside, a soft edge.
+		col = mix(fire_color, v_tint, smoothstep(0.03, 0.3, a));
+		col = mix(col, vec3(1.0, 0.99, 0.94), smoothstep(0.25, 0.6, a));
 		add = 0.55;
 	} else if (v_a.y > 3.5) {
 		// The curtain: tongues of dust drawn upwards, white-gold where it leaves the ground.
