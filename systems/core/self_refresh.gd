@@ -18,10 +18,15 @@ extends RefCounted
 ## opens at its normal start screen.
 
 # --- When ---------------------------------------------------------------------------
-# The readings (reports of v0.9.4 on iPhones; the wasm memory grows a fifth at a time,
-# 166 -> 199 -> 239 MB):
-# - a Dark Lord session was closed at a 199 MB heap and 117 MB of video memory;
-# - five more were closed after 20-35 minutes with memory, video and frame rate steady.
+# What is known:
+# - the wasm heap starts at 320 MB (tools/engine/build_options.py), a visit to the crowded
+#   village fills 286 of it, and it grows a fifth at a time (384, 461) and never shrinks:
+#   the first step already is more than any one map asks for;
+# - an iPhone page of v0.9.4 was closed soon after such a step, at a 199 MB heap with the
+#   163 MB game pack held beside it (now on disk);
+# - five more were closed after 20-35 minutes with memory, video and frame rate steady;
+# - video memory comes back by itself at every map change (measured: village 184 MB, the
+#   field after it 99): a refresh gains nothing there, so it is not asked about.
 
 ## Never sooner than this after the page was opened (seconds): a refresh costs the player
 ## half a minute, and the first maps of a page make its memory grow anyway.
@@ -29,14 +34,11 @@ const MIN_SECONDS := 8 * 60
 ## The same for a page that is itself the result of a refresh: memory that is high again at
 ## once is what these maps need, and another refresh would not give any back.
 const AGAIN_SECONDS := 15 * 60
-## Nearly full (MB): one step under the heap, and a little under the video memory, of the
-## session iOS closed at 199 / 117.
-const HEAP_NEAR := 190.0
-const VIDEO_NEAR := 105.0
+## Nearly full (MB): the first step over the heap a page starts with.
+const HEAP_NEAR := 380.0
 ## ... and grown this much since the page's first map (MB), so there is something to give
-## back: the smallest step a heap of 120 MB grows by is 24.
+## back: less than any step, more than a reading's jitter.
 const HEAP_GROWN := 24.0
-const VIDEO_GROWN := 20.0
 ## Open this long, a heap that has grown a step is reason enough, however small it is ...
 const GROWN_SECONDS := 15 * 60
 ## ... and open this long the page is refreshed at the next map change whatever memory
@@ -60,9 +62,8 @@ const VERSION := 1
 ## The line under the loading bar, before the page closes and while the map is built again.
 const MESSAGE := "กำลังคืนหน่วยความจำ แล้วกลับไปเล่นต่อ"
 
-## Heap and video memory in the page's first map (MB; 0 until read).
+## The heap in the page's first map (MB; 0 until read).
 static var base_heap := 0.0
-static var base_video := 0.0
 ## This page is the result of a refresh.
 static var returned := false
 ## A page that came back by itself has no sound until the first touch (the browser's rule):
@@ -77,23 +78,20 @@ static var _not_before := 0.0
 static var _place := {}
 
 
-## Why a page with these readings refreshes itself, "" when it need not:
-## "heap" / "video" nearly full, "grown" open for a while and grown, "long" open too long.
-## r: {up, heap, video, base_heap, base_video, returned}.
+## Why a page with these readings refreshes itself, "" when it need not: "heap" nearly
+## full, "grown" open for a while and grown a step, "long" open too long.
+## r: {up (seconds), heap, base_heap (MB), returned}.
 static func due(r: Dictionary) -> String:
 	var up := float(r.get("up", 0.0))
 	if up < float(AGAIN_SECONDS if bool(r.get("returned", false)) else MIN_SECONDS):
 		return ""
 	var heap := float(r.get("heap", 0.0))
-	var video := float(r.get("video", 0.0))
+	var base := float(r.get("base_heap", 0.0))
 	# Without a first reading nothing is known to have grown.
-	var heap_grown := heap - float(r.base_heap) if float(r.get("base_heap", 0.0)) > 0.0 else 0.0
-	var video_grown := video - float(r.base_video) if float(r.get("base_video", 0.0)) > 0.0 else 0.0
-	if heap >= HEAP_NEAR and heap_grown >= HEAP_GROWN:
+	var grown := base > 0.0 and heap - base >= HEAP_GROWN
+	if grown and heap >= HEAP_NEAR:
 		return "heap"
-	if video >= VIDEO_NEAR and video_grown >= VIDEO_GROWN:
-		return "video"
-	if up >= float(GROWN_SECONDS) and heap_grown >= HEAP_GROWN:
+	if grown and up >= float(GROWN_SECONDS):
 		return "grown"
 	return "long" if up >= float(LONG_SECONDS) else ""
 
@@ -105,7 +103,7 @@ static func up() -> float:
 
 static func readings() -> Dictionary:
 	return {"up": up(), "heap": MemoryGuard.heap_mb, "video": MemoryGuard.video_mb,
-		"base_heap": base_heap, "base_video": base_video, "returned": returned}
+		"base_heap": base_heap, "returned": returned}
 
 
 ## The page's first map is up: what memory is measured against (Game, every few seconds).
@@ -113,7 +111,6 @@ static func note_base() -> void:
 	if base_heap > 0.0 or MemoryGuard.heap_mb <= 0.0:
 		return
 	base_heap = MemoryGuard.heap_mb
-	base_video = MemoryGuard.video_mb
 
 
 ## Whether a refresh loses nothing in this map: no war, match, tower, dungeon or trial.

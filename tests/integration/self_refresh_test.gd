@@ -101,24 +101,23 @@ func _finish() -> void:
 
 # --- The decision ------------------------------------------------------------------------
 
-func _due(up: float, heap: float, video: float, base_heap: float, base_video: float, returned := false) -> String:
-	return SelfRefresh.due({"up": up, "heap": heap, "video": video, "base_heap": base_heap, "base_video": base_video, "returned": returned})
+func _due(up: float, heap: float, base: float, returned := false) -> String:
+	return SelfRefresh.due({"up": up, "heap": heap, "base_heap": base, "returned": returned})
 
 
 func _when() -> void:
-	check(_due(1500, 199, 117, 166, 80) == "heap", "the session iOS closed (199 MB heap, 117 MB video) would have refreshed itself")
-	check(_due(120, 239, 130, 166, 80) == "", "never in the first minutes of a page")
-	check(_due(SelfRefresh.MIN_SECONDS, 199, 60, 166, 60) == "heap", "a heap nearly full and grown a step")
-	check(_due(SelfRefresh.MIN_SECONDS, 178, 60, 150, 60) == "", "a heap that has grown but is far from full waits")
-	check(_due(SelfRefresh.MIN_SECONDS, 590, 60, 590, 60) == "", "a heap that was as big in the first map has nothing to give back")
-	check(_due(SelfRefresh.MIN_SECONDS, 150, 110, 150, 60) == "video", "video memory nearly full and grown")
-	check(_due(SelfRefresh.MIN_SECONDS, 150, 110, 150, 104) == "", "video memory that is simply this map's stays")
-	check(_due(SelfRefresh.GROWN_SECONDS, 178, 60, 150, 60) == "grown", "open a while: a grown step is enough")
-	check(_due(SelfRefresh.GROWN_SECONDS, 150, 60, 150, 60) == "", "open a while without growing: not yet")
-	check(_due(SelfRefresh.LONG_SECONDS, 150, 60, 150, 60) == "long", "open as long as the pages iOS closed with steady memory")
-	check(_due(SelfRefresh.MIN_SECONDS, 239, 130, 166, 60, true) == "" and _due(SelfRefresh.AGAIN_SECONDS - 1, 239, 130, 166, 60, true) == "", "after a refresh, high memory at once does not refresh again")
-	check(_due(SelfRefresh.AGAIN_SECONDS, 239, 130, 166, 60, true) == "heap", "only a good while later")
-	check(_due(SelfRefresh.MIN_SECONDS, 239, 130, 0, 0) == "", "no first reading: nothing is known to have grown")
+	var early := float(SelfRefresh.MIN_SECONDS)
+	check(_due(early, 384, 320) == "heap" and _due(early, 461, 320) == "heap", "the first step over the heap a page starts with is nearly full")
+	check(_due(120, 461, 320) == "" and _due(early - 1.0, 384, 320) == "", "never in the first minutes of a page")
+	check(_due(early, 320, 320) == "" and _due(SelfRefresh.GROWN_SECONDS, 320, 320) == "", "the heap a page starts with, village and all, asks for nothing")
+	check(_due(early, 384, 384) == "" and _due(early, 590, 590) == "", "a heap that was as big in the first map has nothing to give back")
+	check(_due(early, 240, 200) == "", "a heap that has grown but is far from full waits")
+	check(_due(SelfRefresh.GROWN_SECONDS, 240, 200) == "grown", "open a while: a grown step is enough")
+	check(_due(SelfRefresh.LONG_SECONDS, 320, 320) == "long", "open as long as the pages iOS closed with steady memory")
+	check(_due(early, 461, 320, true) == "" and _due(SelfRefresh.AGAIN_SECONDS - 1, 461, 320, true) == "", "after a refresh, high memory at once does not refresh again")
+	check(_due(SelfRefresh.AGAIN_SECONDS, 461, 320, true) == "heap", "only a good while later")
+	check(_due(early, 461, 0) == "", "no first reading: nothing is known to have grown")
+	check(SelfRefresh.HEAP_NEAR > float(MemoryGuard.HEAP_IOS[0]), "the effects are trimmed before the page is refreshed")
 	check(SelfRefresh.LONG_SECONDS == Game.IOS_REST_SECONDS and SelfRefresh.MIN_SECONDS >= 300, "the long limit is the prompt's, the shortest stay over five minutes")
 
 
@@ -160,10 +159,9 @@ func _close_page() -> void:
 	SelfRefresh.returned = false
 	SelfRefresh.awaiting_touch = false
 	SelfRefresh.base_heap = 0.0
-	SelfRefresh.base_video = 0.0
 	SelfRefresh._not_before = 0.0
 	SelfRefresh.up_override = 5.0
-	MemoryGuard.heap_mb = 166.0
+	MemoryGuard.heap_mb = 320.0
 	MemoryGuard.video_mb = 60.0
 
 
@@ -181,6 +179,8 @@ func _open_page(mark: String) -> void:
 		if main.title_screen != null or (main.zone != null and not main._traveling):
 			break
 	page.id = ""
+	# (That reading was this machine's; the phone's are the test's own again.)
+	MemoryGuard.heap_mb = 320.0
 	MemoryGuard._accum = -1.0e9
 	MemoryGuard.set_level(0, get_tree())
 
@@ -206,10 +206,10 @@ func _open_game() -> void:
 	main._continue(3)
 	await _travel_done()
 	check(main.zone != null and main.zone.zone_id == &"town", "the hero is in the village")
-	MemoryGuard.heap_mb = 166.0
+	MemoryGuard.heap_mb = 320.0
 	MemoryGuard.video_mb = 60.0
 	SelfRefresh.note_base()
-	check(SelfRefresh.base_heap == 166.0, "the first map's memory is what growth is measured from")
+	check(SelfRefresh.base_heap == 320.0, "the first map's memory is what growth is measured from")
 
 
 # --- A map change ------------------------------------------------------------------------
@@ -230,7 +230,7 @@ func _map_change() -> void:
 	Game.party()[1]["potions"] = 7
 	Game.party_forge[picked[1]] = {"trip": 4, "back": true, "left": t + 3600.0, "place": "town"}
 	Game.profile["hp"] = 321
-	MemoryGuard.heap_mb = 199.0
+	MemoryGuard.heap_mb = 384.0
 	SelfRefresh.up_override = 600.0
 	check(SelfRefresh.wanted(main, &"meadow") == "heap", "leaving a map with the heap nearly full")
 	MemoryGuard.ios_override = 0
@@ -245,7 +245,7 @@ func _map_change() -> void:
 	main.go(&"meadow")
 	await _travel_done()
 	check(page.begun == 1 and page.stored, "every file handed over is on disk as the page is told")
-	check(page.job.reason == "heap" and page.job.heapMB == 199.0 and page.job.seconds == 600.0 and page.job.zone == "meadow", "the page is told why and with what readings")
+	check(page.job.reason == "heap" and page.job.heapMB == 384.0 and page.job.seconds == 600.0 and page.job.zone == "meadow", "the page is told why and with what readings")
 	check((page.job.files as Array).size() >= 4, "the save, the slot in play, the shared storage and the note are waited for")
 	check(main.zone == null, "the new map is left to the next page")
 	var slots := (page.job.files as Array).map(func(f): return String(f.path).get_file())
@@ -280,7 +280,7 @@ func _flat(a: Vector3, b: Vector3) -> float:
 func _not_again() -> void:
 	page.begun = 0
 	SelfRefresh.note_base()
-	MemoryGuard.heap_mb = 239.0
+	MemoryGuard.heap_mb = 461.0
 	SelfRefresh.up_override = 40.0
 	main.go(&"town")
 	await _travel_done()
