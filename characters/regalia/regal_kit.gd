@@ -324,8 +324,10 @@ static func badge(b: Dictionary, at: Vector3, basis: Basis, s: float, ramp: Arra
 
 ## Fire rising from [param at]: an outer tongue and a bright heart on the glow layer.
 static func fire(b: Dictionary, at: Vector3, up: Vector3, face: Vector3, long: float, wide: float, color: Color, sway := 0.0) -> void:
-	blade(b, at, up, face, long, wide, [color, color.lightened(0.25), color.lightened(0.6)], null, {"shape": "flame", "wave": sway, "ridge": 0.1, "glow": true, "rows": 4})
-	blade(b, at + face.normalized() * wide * 0.14, up, face, long * 0.6, wide * 0.5, [color.lightened(0.65), color.lightened(0.35)], null, {"shape": "flame", "wave": sway, "ridge": 0.1, "glow": true, "rows": 3})
+	# (Red and orange burn yellow at the heart, the other colours white.)
+	var hot := color.lerp(Color(1.0, 0.86, 0.3) if color.r > color.g else Color.WHITE, 0.6)
+	blade(b, at, up, face, long, wide, [color, color, color.lerp(hot, 0.5)], null, {"shape": "flame", "wave": sway, "ridge": 0.1, "glow": true, "rows": 4})
+	blade(b, at + face.normalized() * wide * 0.14, up, face, long * 0.62, wide * 0.55, [hot, hot, color.lerp(hot, 0.4)], null, {"shape": "flame", "wave": sway, "ridge": 0.1, "glow": true, "rows": 3})
 
 
 ## A Thai flame (kanok): a tongue bent at its tip with a lesser one at either side of its
@@ -518,3 +520,70 @@ static func serpent(b: Dictionary, path: Array, radii: Array, hide: Array, belly
 		low = (low - along * low.dot(along)).normalized()
 		var r: float = lerpf(radii[mini(i, radii.size() - 1)], radii[mini(i + 1, radii.size() - 1)], f - i)
 		blade(b, p - low * r * 0.8, -low - along * 0.7, along.cross(low), r * fin_long, r * 1.1, [fin.darkened(0.2), fin], null, {"shape": "fang", "rows": 3, "ridge": 0.12, "bend": -along * 0.3})
+
+
+## A great Thai flame: one long tongue swept by [param bend], [param buds] lesser ones
+## leaving its [param side] edge (+1 / -1 of dir x normal) and a heart laid on it.
+static func flare(b: Dictionary, root: Vector3, dir: Vector3, normal: Vector3, long: float, wide: float, ramp: Array, rim: Variant, heart: Variant, bend: Vector3, side := 1.0, buds := 2, edge := 0.006) -> void:
+	var d := dir.normalized()
+	var x := d.cross(normal).normalized()
+	var z := x.cross(d).normalized()
+	for k in buds:
+		var u := 0.06 + 0.24 * k
+		var p := root + d * long * u + bend * long * u * u + x * side * wide * 0.2 - z * wide * 0.06 * (k + 1)
+		blade(b, p, (d + bend * u * 1.6) * 0.85 + x * side * 0.6, z, long * (0.56 - 0.1 * k), wide * 0.6, ramp, rim, {"shape": "flame", "rows": 4, "bend": (bend * 0.55 - x * side * 0.24) if bend != Vector3.ZERO else d * 0.3 - x * side * 0.3, "ridge": 0.13, "edge": edge * 0.85})
+	blade(b, root, d, z, long, wide, ramp, rim, {"shape": "flame", "rows": 6, "bend": bend, "ridge": 0.14, "edge": edge})
+	if heart is Color:
+		blade(b, root + z * wide * 0.1 + d * long * 0.07, d, z, long * 0.55, wide * 0.4, [(heart as Color).darkened(0.08), heart], null, {"shape": "flame", "rows": 4, "bend": bend * 0.6, "ridge": 0.2})
+
+
+## A naga's head looking along the basis' +z, [param s] long: a flat skull drawn to an
+## upturned snout, an open jaw, a flame of a crest, lit eyes. [param q]: hide, belly,
+## crest, rim, gem.
+static func naga(b: Dictionary, at: Vector3, basis: Basis, s: float, q: Dictionary) -> void:
+	const D := preload("res://characters/regalia/drake_kit.gd")
+	var hide: Color = q.hide
+	D.hull(b, at, basis, [[-0.42, 0.2, 0.22, 0.02, -0.18], [-0.08, 0.33, 0.33, 0.08, -0.14], [0.26, 0.28, 0.24, 0.06, -0.07], [0.6, 0.18, 0.13, 0.05, -0.02], [0.86, 0.12, 0.2, 0.1, 0.04], [0.98, 0.02, 0.24, 0.2, 0.16]], s, hide, q.belly)
+	D.hull(b, at + basis * Vector3(0, -0.13, -0.02) * s, basis * Basis(Vector3.RIGHT, 0.42), [[-0.2, 0.22, 0.02, -0.04, -0.13], [0.35, 0.15, 0.0, -0.03, -0.1], [0.72, 0.03, 0.05, 0.03, 0.0]], s, hide.darkened(0.1), q.belly)
+	for side: float in [-1.0, 1.0]:
+		stone(b, at + basis * Vector3(side * 0.24, 0.17, 0.2) * s, basis * Basis(Vector3.UP, side * 1.0), Vector3(0.1, 0.08, 0.07) * s, q.gem, q.rim, "round")
+		blade(b, at + basis * Vector3(side * 0.1, 0.0, 0.62) * s, basis * Vector3(0, -1, 0.1), basis * Vector3(side, 0, 0.5), 0.2 * s, 0.09 * s, [Color("fffaf0")], null, {"shape": "fang", "rows": 3})
+		# The fins behind the jaw.
+		blade(b, at + basis * Vector3(side * 0.24, 0.02, -0.12) * s, basis * Vector3(side * 0.9, 0.35, -0.75), basis * Vector3(side * 0.6, 0.2, 0.8), 0.62 * s, 0.3 * s, [q.crest, q.crest], q.rim, {"shape": "flame", "rows": 4, "bend": basis * Vector3(-side * 0.1, 0.4, 0), "edge": 0.045 * s})
+	# The crest: a flame standing on the brow, one behind it.
+	blade(b, at + basis * Vector3(0, 0.24, 0.12) * s, basis * Vector3(0, 1, -0.32), basis * Vector3(0, 0.3, 1), 0.98 * s, 0.4 * s, [q.crest, q.crest], q.rim, {"shape": "flame", "rows": 5, "bend": basis * Vector3(0, 0.05, 0.22), "ridge": 0.2, "edge": 0.055 * s})
+	for side: float in [-1.0, 1.0]:
+		blade(b, at + basis * Vector3(side * 0.12, 0.24, 0.02) * s, basis * Vector3(side * 0.5, 1, -0.5), basis * Vector3(side * 0.4, 0.3, 1), 0.68 * s, 0.28 * s, [q.crest, q.crest], q.rim, {"shape": "flame", "rows": 4, "bend": basis * Vector3(-side * 0.12, 0.1, 0.1), "ridge": 0.2, "edge": 0.045 * s})
+
+
+## A tiger's head looking along the basis' +z, [param s] wide: brow stripes, a pale muzzle,
+## fangs, round ears and a ruff. [param q]: fur, stripe, cream, gem, rim. [param jaw]: with
+## its lower jaw, the mouth open.
+static func tiger(b: Dictionary, at: Vector3, basis: Basis, s: float, q: Dictionary, jaw := true) -> void:
+	var fur: Color = q.fur
+	var cream := Color(q.cream as Color, 1.0)
+	var skin := Color(fur, 1.0)
+	var dark: Color = q.stripe
+	# The ruff.
+	for side: float in [-1.0, 1.0]:
+		for k in 4:
+			var a := deg_to_rad(34.0 - 34.0 * k)
+			var d := basis * Vector3(side * cos(a), sin(a), -0.35)
+			blade(b, at + basis * Vector3(side * 0.28 * cos(a), 0.26 * sin(a), -0.02) * s, d, basis * Vector3(side * 0.35, 0.1, 1), 0.48 * s, 0.32 * s, [fur, fur, q.cream], null, {"shape": "flame", "rows": 3, "bend": basis * Vector3(0, -0.12, 0), "ridge": 0.16})
+	A.ball(b, at, basis, Vector3(0.42, 0.38, 0.4) * s, [skin.lightened(0.08), skin, skin.darkened(0.12)], false, 10, 6)
+	A.ball(b, at + basis * Vector3(0, 0.03, 0.32) * s, basis, Vector3(0.16, 0.2, 0.2) * s, [skin], false, 7, 4)
+	for side: float in [-1.0, 1.0]:
+		A.ball(b, at + basis * Vector3(side * 0.1, -0.1, 0.4) * s, basis, Vector3(0.15, 0.12, 0.15) * s, [cream], false, 7, 4)
+		blade(b, at + basis * Vector3(side * 0.12, -0.16, 0.48) * s, basis * Vector3(0, -1, 0.12), basis * Vector3(side * 0.3, 0, 1), 0.27 * s, 0.1 * s, [Color("fffaf0")], null, {"shape": "fang", "rows": 3, "ridge": 0.4})
+		stone(b, at + basis * Vector3(side * 0.2, 0.1, 0.33) * s, basis * Basis(Vector3.UP, side * 0.55) * Basis(Vector3.BACK, side * 0.35), Vector3(0.09, 0.055, 0.06) * s, q.gem, dark, "eye")
+		# Ears, then the stripes of brow and cheek.
+		blade(b, at + basis * Vector3(side * 0.25, 0.22, 0.02) * s, basis * Vector3(side * 0.55, 1, -0.05), basis * Vector3(side * 0.15, 0.1, 1), 0.36 * s, 0.32 * s, [fur, fur, dark], q.rim, {"shape": "petal", "rows": 5, "ridge": -0.1, "edge": 0.03 * s})
+		blade(b, at + basis * Vector3(side * 0.27, 0.27, 0.045) * s, basis * Vector3(side * 0.55, 1, -0.05), basis * Vector3(side * 0.15, 0.1, 1), 0.2 * s, 0.18 * s, [cream], null, {"shape": "petal", "rows": 3, "ridge": -0.1})
+		for k in 2:
+			blade(b, at + basis * Vector3(side * (0.1 + 0.09 * k), 0.37 - 0.05 * k, 0.17 + 0.03 * k) * s, basis * Vector3(side * 0.42, -0.62, 0.62), basis * Vector3(side * 0.25, 0.75, 0.7), (0.24 - 0.03 * k) * s, 0.09 * s, [dark], null, {"shape": "flame", "rows": 3, "ridge": 0.3})
+			blade(b, at + basis * Vector3(side * 0.4, 0.02 - 0.13 * k, 0.12) * s, basis * Vector3(-side * 0.55, 0.05, 0.8), basis * Vector3(side, 0.1, 0.6), 0.2 * s, 0.08 * s, [dark], null, {"shape": "flame", "rows": 3, "ridge": 0.3})
+	blade(b, at + basis * Vector3(0, 0.4, 0.12) * s, basis * Vector3(0, -0.55, 0.8), basis * Vector3(0, 0.8, 0.6), 0.28 * s, 0.09 * s, [dark], null, {"shape": "spear", "rows": 3, "ridge": 0.3})
+	A.ball(b, at + basis * Vector3(0, 0.0, 0.52) * s, basis, Vector3(0.09, 0.06, 0.05) * s, [dark], false, 6, 3)
+	if jaw:
+		A.ball(b, at + basis * Vector3(0, -0.22, 0.3) * s, basis, Vector3(0.17, 0.1, 0.17) * s, [Color("8a1a14")], false, 7, 4)
+		A.ball(b, at + basis * Vector3(0, -0.33, 0.26) * s, basis, Vector3(0.19, 0.08, 0.2) * s, [cream], false, 8, 4)

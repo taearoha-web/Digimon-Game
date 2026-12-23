@@ -134,8 +134,9 @@ static func build(look: String) -> Node3D:
 			"crescent": TwinCrescents.into(b, DragonGearData.JADE_LIGHT, DragonGearData.GOLD, p.glow, 3)
 			"umbrella": UmbrellaFrame.draw(b, GearedUmbrella.palette(look), GearedUmbrella.spec(look))
 			"hammer": GearedHammer.ARMS.draw(b, p, Regalia.DRAGON)
-		_dragon(b, p, kind)
-		_extras(b, p, kind)
+		if kind != "wraps":  # (their arms file draws its own naga)
+			_dragon(b, p, kind)
+			_extras(b, p, kind)
 		StarGearArt._store(key, b)
 	StarGearArt._attach(root, key)
 	# The glow surface (the second one) runs the dragon's pulse of light.
