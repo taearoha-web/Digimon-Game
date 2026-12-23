@@ -104,7 +104,7 @@ static func build(look: String) -> Node3D:
 	# dragon's are built here from its pieces (TwinPistols.into), as a dragon weapon.
 	if TwinPistols.is_look(look) and not look.begins_with("dragon_"):
 		return TwinPistols.build(look)
-	if TwinCrescents.is_look(look) and not look.begins_with("dragon_"):
+	if TwinCrescents.is_look(look):
 		return TwinCrescents.build(look)
 	if GearedHammer.is_look(look) and not look.begins_with("dragon_"):
 		return GearedHammer.build(look)

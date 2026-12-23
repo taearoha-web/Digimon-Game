@@ -4,17 +4,18 @@ extends RefCounted
 const KIND := "crescent"
 const Arms := preload("res://characters/regalia/arms/crescent_arms.gd")
 
+## The plain tiers' steel and the cloth their enamel takes after.
 const TIERS := [
-	[Color("b9c2cc"), Color("6a4a3a"), Color("b8d4ff")],
-	[Color("cdd5de"), Color("4a3a5a"), Color("c8dcff")],
-	[Color("c4e2ff"), Color("3a4a8a"), Color("a8e8ff")],
-	[Color("e8ecf4"), Color("c8a040"), Color("dbe8ff")],
-	[Color("f4e2d8"), Color("b8402e"), Color("ff9a6a")],
-	[Color("dcf4ff"), Color("3a7ac0"), Color("9ae8ff")],
-	[Color("a898c8"), Color("2a1a40"), Color("b88aff")],
-	[Color("fff8ea"), Color("e0b850"), Color("fff2b0")],
-	[Color("e4ecff"), Color("2a3a8a"), Color("9ad8ff")],
-	[Color("f6f8ff"), Color("d8b048"), Color("c8b0ff")],
+	[Color("b9c2cc"), Color("6a4a3a")],
+	[Color("cdd5de"), Color("4a3a5a")],
+	[Color("c4e2ff"), Color("3a4a8a")],
+	[Color("e8ecf4"), Color("c8a040")],
+	[Color("f4e2d8"), Color("b8402e")],
+	[Color("dcf4ff"), Color("3a7ac0")],
+	[Color("a898c8"), Color("2a1a40")],
+	[Color("fff8ea"), Color("e0b850")],
+	[Color("e4ecff"), Color("2a3a8a")],
+	[Color("f6f8ff"), Color("d8b048")],
 ]
 
 const SIZE := 1.45
@@ -32,28 +33,6 @@ static var _meshes := {}
 
 static func is_look(look: String) -> bool:
 	return StarGearData.kind_from_look(look) == KIND
-
-
-static func palette(look: String) -> Array:
-	if look.begins_with("star_"):
-		var stars := StarGearData.stars_from_look(look)
-		var p := StarGearData.palette(stars, "lunar")
-		return [(p.edge as Color).lerp(Color("e4ecff"), 0.45), p.metal, (p.gem as Color).lerp(Color("c8b8ff"), 0.35), 0.8 + float(stars) / 200.0]
-	if look.begins_with("divine_"):
-		return [Color("f4f8ff"), Color("ffd24a"), Color("b8a0ff"), 1.8]
-	if look.begins_with("set_"):
-		var s: Dictionary = SetGearData.PALETTES.get("lunar", SetGearData.PALETTES.warrior)
-		return [s.cloth, s.metal, s.gem, 1.3]
-	if look.begins_with("sky_"):
-		var k := Star350Gear.palette("lunar")
-		return [(k.edge as Color).lerp(k.cloth, 0.3), k.metal, k.glow, 1.45]
-	if look.begins_with("dragon_"):
-		return [DragonGearData.JADE_LIGHT, DragonGearData.GOLD, DragonGearData.GLOW, 1.4]
-	if look.begins_with("heaven_"):
-		return [Star500Gear.PEARL, Star500Gear.GOLD, Color("c8b8ff"), 1.6]
-	var tier := clampi(int(look.rsplit("_", true, 1)[-1]), 0, TIERS.size() - 1)
-	var row: Array = TIERS[tier]
-	return [row[0], row[1], row[2], 0.6 if tier >= 3 else 0.35]
 
 
 static func crescent_mesh(width: float, sweep := SWEEP, segments := 28) -> ArrayMesh:
@@ -110,14 +89,18 @@ static func _quad(st: SurfaceTool, p0: Vector3, p1: Vector3, p2: Vector3, p3: Ve
 			st.add_vertex(p)
 
 
-## The ladder's step of a look (Weaver.grade: 0-11), which crescent_arms.gd draws.
-static func step(look: String) -> int:
+## Which of Regalia's ranks a look is (crescent_arms.gd draws by it).
+static func rank_of(look: String) -> int:
 	if look.begins_with("star_"):
-		return 4 + StarGearData.index(StarGearData.stars_from_look(look))
-	for row in [["divine_", 8], ["set_", 8], ["sky_", 9], ["dragon_", 9], ["heaven_", 10]]:
+		return StarGearData.index(StarGearData.stars_from_look(look))
+	for row in [["divine_", Regalia.DIVINE], ["set_", Regalia.SET], ["sky_", Regalia.SKY], ["dragon_", Regalia.DRAGON], ["heaven_", Regalia.HEAVEN]]:
 		if look.begins_with(row[0]):
 			return row[1]
-	return [0, 0, 0, 1, 1, 1, 2, 2, 2, 3][clampi(int(look.rsplit("_", true, 1)[-1]), 0, 9)]
+	return Regalia.PLAIN + _tier(look)
+
+
+static func _tier(look: String) -> int:
+	return clampi(int(look.rsplit("_", true, 1)[-1]), 0, TIERS.size() - 1)
 
 
 static func build(look: String) -> Node3D:
@@ -128,22 +111,31 @@ static func build(look: String) -> Node3D:
 	var key := "crescent|" + look
 	if not StarGearArt._cache.has(key):
 		var b := StarGearArt._builder()
-		var p := palette(look)
-		_draw(b, p[0], p[1], p[2], step(look))
+		draw_look(b, look)
 		StarGearArt._store(key, b)
 	StarGearArt._attach(top, key)
+	if look.begins_with("dragon_"):
+		# As DragonGearArt dresses its own: the glow surface runs the dragon's pulse of light.
+		(top.get_child(0) as MeshInstance3D).set_surface_override_material(1, DragonGearArt.glow_material())
+		top.set_meta("star_gear", true)
+		top.set_meta("dragon_gear", true)
+		top.set_meta("weapon_kind", KIND)
+		return top
 	top.get_child(0).name = "Crescent"
 	return top
 
 
-static func _draw(b: Dictionary, blade: Color, accent: Color, gem: Color, g: int) -> void:
-	var dark := accent.lerp(Color("3a2a78"), 0.75) if g > 0 else accent
-	Arms.draw(b, {"blade": blade if g != 7 else Color("2a2142"), "accent": accent, "gem": gem, "dark": dark}, g)
+## The blade of [param look] in a builder of StarGearArt's (the Chatur looks come here from
+## chatur_styles/god_lunar.gd).
+static func draw_look(b: Dictionary, look: String) -> void:
+	var rank := Regalia.CHATUR if ChaturGearArt.is_look(look) else rank_of(look)
+	var row: Array = TIERS[_tier(look) if rank >= Regalia.PLAIN else 0]
+	Arms.draw(b, rank, row[0], row[1])
 
 
-## The Dragon God's crescents ride on this blade (DragonGearArt).
-static func into(b: Dictionary, blade: Color, accent: Color, gem: Color, _g: int) -> void:
-	_draw(b, blade, accent, gem, 6)
+## The Dragon God's blade, for DragonGearArt's list of kinds.
+static func into(b: Dictionary, _blade: Color, _accent: Color, _gem: Color, _g: int) -> void:
+	Arms.draw(b, Regalia.DRAGON)
 
 
 static func emblem(b: Dictionary, at: Vector3, r: float, color: Color, glow := false, roll := -90.0, deep := 0.0) -> void:
