@@ -15,6 +15,8 @@ extends RefCounted
 
 ## How far open it is carried.
 const CARRY := 0.0
+## How far open it is held through the ten-second beam: her eyes look over its rim.
+const BEAM_OPEN := 0.84
 const TWEEN := &"umbrella_tween"
 const SPIN := &"umbrella_spin"
 const HELD := &"umbrella_held_open"
@@ -170,7 +172,7 @@ static func hold_open(visual: Node, on: bool, turns_per_second := 0.7) -> void:
 		return
 	if on:
 		visual.set_meta(HELD, turns_per_second)
-		set_open(visual, 1.0, 0.18)
+		set_open(visual, BEAM_OPEN, 0.18)
 		spin_loop(visual, turns_per_second)
 	elif visual.has_meta(HELD):
 		visual.remove_meta(HELD)
@@ -193,7 +195,7 @@ static func rest(visual: Node, seconds := 0.24) -> void:
 ## A fresh umbrella in the hand (HeroVisual._hold): carried, or still held open.
 static func taken(visual: Node) -> void:
 	var held := visual.has_meta(HELD)
-	set_open(visual, 1.0 if held else CARRY, 0.0)
+	set_open(visual, BEAM_OPEN if held else CARRY, 0.0)
 	if held:
 		spin_loop(visual, float(visual.get_meta(HELD)))
 

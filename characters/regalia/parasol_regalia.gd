@@ -227,7 +227,7 @@ static func _festival(b: Dictionary, q: Dictionary) -> void:
 	_bodice(b, [q.rich, q.rich, q.silk])
 	_wrap(b, [[[q.light, q.light], null], [[q.blush, q.blush], null], [[q.silk, q.silk], q.metal]], 0.032, 0.02)
 	for s: float in [1.0, -1.0]:
-		_mantle(b, 52.0 if s > 0.0 else 181.0, 179.0 if s > 0.0 else 308.0, 0.42, 0.31, [black, q.rose, q.rose], {"trim": q.metal, "band": 0.013, "line": [q.blush, 0.02], "lining": q.silk, "n": 14, "cut": "points", "teeth": 2.0, "drop": 0.035})
+		_mantle(b, 52.0 if s > 0.0 else 181.0, 179.0 if s > 0.0 else 308.0, 0.42, 0.326, [black, q.rose, q.rose], {"trim": q.metal, "band": 0.013, "line": [q.blush, 0.02], "lining": q.silk, "n": 14, "cut": "points", "teeth": 2.0, "drop": 0.035})
 	# The great shawl collar, standing away behind.
 	C.robe(b, Vector3(0, 0, -0.02), I, [Vector4(0.056, 0.114, 0.106, 0), Vector4(0.094, 0.128, 0.122, 0), Vector4(0.13, 0.158, 0.156, 0)], [black, q.rose], {"from": 44.0, "to": 316.0, "n": 22, "steps": 3, "trim": q.metal, "band": 0.011, "line": [q.silk, 0.014], "cut": "back", "drop": 0.05, "lining": q.silk})
 	C.brooch(b, Vector3(0.0, 0.02, 0.142), I, 0.034, q.metal, F.gem(Color("1a0c18")), 12, q.gem2)
@@ -609,8 +609,8 @@ static func _skirts(b: Dictionary, q: Dictionary) -> void:
 			_bow(b, q, 0.165, [second, q.rose], q.lining, {"tails": 0.0, "low": 0.7, "gem": [q.gem, metal]})
 		13:
 			# The great sash tied in front; behind, the gown trails.
-			_skirt(b, -0.285, 0.25, [blush, light], 25.0, {"slim": 0.92, "steps": 3, "folds": 6, "trim": metal, "band": 0.011, "cut": "back", "drop": 0.02})
-			_skirt(b, -0.256, 0.262, [silk, rich, rich], 30.0, {"trim": metal, "band": 0.012, "line": [second, 0.026], "folds": 6, "lining": blush})
+			_skirt(b, -0.285, 0.24, [blush, light], 25.0, {"slim": 0.92, "steps": 3, "folds": 6, "trim": metal, "band": 0.011, "cut": "back", "drop": 0.02})
+			_skirt(b, -0.256, 0.25, [silk, rich, rich], 30.0, {"trim": metal, "band": 0.012, "line": [second, 0.026], "folds": 6, "lining": blush})
 			_obi(b, q, 0.05, [second, q.rose, second], metal, F.satin(Color("ffb060")))
 			_front(b, 0.32, func(u: float) -> float: return lerpf(0.1, 0.15, u), [q.rose, q.rose], metal, {"end": "point", "tip": 0.03, "edge": 0.011, "gems": [q.gem2, metal, Vector3(0.026, 0.03, 0.012), 2]}, 0.124)
 			B.bow(b, Vector3(0, 0.082, 0.146), Basis(Vector3.RIGHT, 0.06), 0.132, [F.satin(Color("f0a030")), F.brocade(Color("e88a26"))], F.satin(Color("c8701e")), metal, {"low": 0.86, "rise": 0.22, "gem": [q.gem2, q.pale]})
@@ -672,7 +672,7 @@ static func _skirts(b: Dictionary, q: Dictionary) -> void:
 		_:
 			# The sea drawn up round her: waves under scales, a fish's tail behind.
 			var foam := F.pearl(Color("f4fffb"))
-			_skirt(b, -0.276, 0.234, [second, silk], 25.0, {"slim": 0.92, "steps": 3, "folds": 7, "trim": metal, "band": 0.011})
+			_skirt(b, -0.276, 0.226, [second, silk], 25.0, {"slim": 0.92, "steps": 3, "folds": 7, "deep": 0.015, "trim": metal, "band": 0.011})
 			for s: float in [1.0, -1.0]:
 				_skirt(b, -0.24, 0.262, [second, silk, blush, foam], 40.0, {"from": 40.0 if s > 0.0 else 186.0, "to": 174.0 if s > 0.0 else 320.0, "n": 21, "folds": 3.5, "deep": 0.09, "cut": "scallop", "teeth": 3.5, "drop": 0.05, "trim": metal, "band": 0.012, "slim": 1.0, "lining": second, "inset": 0.024})
 			_petals(b, 9, 0.136, 0.076, 0.14, 0.112, "round", [F.scale(Color("0d5a80")), F.scale(Color("1cb8b0"))], metal, 36.0, 40.0, 320.0, {"rows": 4})
