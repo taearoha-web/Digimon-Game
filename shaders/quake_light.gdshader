@@ -134,7 +134,7 @@ void fragment() {
 		float n = texture(grain, vec2(v_uv.x * 5.0, v_uv.y * 0.4 - p * 0.3)).r;
 		float v = v_uv.y;
 		float front = smoothstep(0.78, 0.94, v) * (1.0 - smoothstep(0.95, 1.0, v));
-		float wake = pow(v, 2.2) * smoothstep(0.25, 0.75, n) * (1.0 - smoothstep(0.9, 1.0, v));
+		float wake = pow(max(v, 0.0), 2.2) * smoothstep(0.25, 0.75, n) * (1.0 - smoothstep(0.9, 1.0, v));
 		float out_ = 1.0 - smoothstep(0.45, 1.0, p);
 		a = clamp(front + wake * 0.6, 0.0, 1.0) * out_ * v_a.w;
 		cover = mix(v_tint, vec3(1.0, 0.96, 0.8), front);
