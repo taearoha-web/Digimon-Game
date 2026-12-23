@@ -141,7 +141,8 @@ static func _chest(b: Dictionary, q: Dictionary, rank: int) -> void:
 	var edge: Color = q.lace
 	K.shell(b, Vector3.ZERO, ID, [Vector4(0.092, 0.094, 0.082, -0.007), Vector4(0.07, 0.119, 0.102, -0.007), Vector4(0.03, 0.132, 0.114, -0.007), Vector4(-0.01, 0.132, 0.115, -0.007), Vector4(-0.05, 0.128, 0.112, -0.007), Vector4(-0.122, 0.135, 0.12, -0.007)],
 		[coat.lightened(0.05), coat.lightened(0.05), coat, coat, coat.darkened(0.08), coat.darkened(0.12)], -180.0, 180.0, 16)
-	S.yoke(b, [coat.lightened(0.08), coat, coat.darkened(0.06)], metal if step >= 1 else edge, 62.0, 149.0, 0.007, -0.02, 0.12)
+	S.yoke(b, [coat.lightened(0.08), coat, coat.darkened(0.06)], metal if step >= 1 else edge, 62.0, 156.0, 0.007, -0.02, 0.12)
+	S.spine(b, [coat, coat, coat.darkened(0.06)], 0.1, 138.0, -0.025)
 	# The crossing: the vest in the opening, the left lapel over the right.
 	S.patch(b, S.torso, [Vector3(0.088, -36, 36), Vector3(0.05, -25, 25), Vector3(0.01, -11, 12), Vector3(-0.03, -2, 4)], [q.vest, (q.vest as Color).darkened(0.12)], null, 0.003, 0.006, 3)
 	for s: float in [-1.0, 1.0]:
@@ -157,7 +158,8 @@ static func _chest(b: Dictionary, q: Dictionary, rank: int) -> void:
 			_baldric(b, q)
 	else:
 		for y: float in ([-0.068, -0.1] if step >= 2 else [-0.08]):
-			Cuts.band(b, waist, ID, Vector2(0.133, 0.116), [Vector2(0.002, y + 0.008), Vector2(0.006, y + 0.005), Vector2(0.006, y - 0.005), Vector2(0.002, y - 0.008)], [metal.lightened(0.2), metal, metal, metal.darkened(0.25)], -180, 180, 14)
+			var out := 0.0045 if y < -0.09 else 0.0
+			Cuts.band(b, waist, ID, Vector2(0.133 + out, 0.116 + out), [Vector2(0.002, y + 0.008), Vector2(0.006, y + 0.005), Vector2(0.006, y - 0.005), Vector2(0.002, y - 0.008)], [metal.lightened(0.2), metal, metal, metal.darkened(0.25)], -180, 180, 16)
 			S.stone(b, S.torso(Vector2(0, y), 0.014), ID, Vector3(0.024, 0.022, 0.006), q.trim, metal, "square")
 	match rank:
 		Regalia.STAR: _serpent(b, q)
@@ -227,7 +229,7 @@ static func _baldric(b: Dictionary, q: Dictionary) -> void:
 	var hide: Color = q.hide
 	var trim: Color = q.lace
 	S.on(b, S.torso, [Vector2(46, 0.076), Vector2(20, 0.03), Vector2(-14, -0.022), Vector2(-52, -0.084)], 0.024, "strap", [hide.lightened(0.06)], trim, 0.013, {"band": 0.003, "round": 0.08})
-	S.on(b, S.torso, [Vector2(140, 0.076), Vector2(180, 0.02), Vector2(230, -0.05), Vector2(300, -0.09)], 0.024, "strap", [hide], trim, 0.009, {"band": 0.003, "round": 0.08})
+	S.on(b, S.mantled, [Vector2(140, 0.076), Vector2(180, 0.02), Vector2(230, -0.05), Vector2(300, -0.09)], 0.024, "strap", [hide], trim, 0.007, {"band": 0.003, "round": 0.08})
 	S.stone(b, S.torso(Vector2(6, 0.006), 0.018), Basis(Vector3.BACK, -0.75), Vector3(0.03, 0.03, 0.009), q.gem if q.step >= 1 else q.metal, q.metal if q.step >= 1 else (q.metal as Color).lightened(0.3), "square")
 
 
@@ -502,6 +504,7 @@ static func _belt(b: Dictionary, q: Dictionary, rank: int) -> void:
 	var metal: Color = q.metal
 	var c: Array = q.scarf
 	S.waistcoat(b, q.coat, metal if step >= 1 else q.lace, 0.186)
+	S.purse(b, q.hide, metal if step >= 1 else (q.hide as Color).lightened(0.25), q.gem if step >= 1 else (q.hide as Color).lightened(0.4))
 	match rank:
 		Regalia.STAR: _serpent_skirt(b, q)
 		Regalia.STAR + 1: _ice_skirt(b, q)
