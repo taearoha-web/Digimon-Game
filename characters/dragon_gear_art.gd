@@ -135,7 +135,9 @@ static func build(look: String) -> Node3D:
 			"umbrella": UmbrellaFrame.draw(b, GearedUmbrella.palette(look), GearedUmbrella.spec(look))
 			"hammer": GearedHammer.ARMS.draw(b, p, Regalia.DRAGON)
 		if not (kind in ["wraps", "hammer"]):  # (their arms files draw a dragon of their own)
-			_dragon(b, p, kind)
+			# The umbrella's naga is wound over its silk by UmbrellaFrame.
+			if kind != GearedUmbrella.KIND:
+				_dragon(b, p, kind)
 			_extras(b, p, kind)
 		StarGearArt._store(key, b)
 	StarGearArt._attach(root, key)
