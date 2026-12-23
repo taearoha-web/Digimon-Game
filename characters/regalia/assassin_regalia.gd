@@ -141,10 +141,11 @@ static func _chest(b: Dictionary, q: Dictionary, rank: int) -> void:
 	var edge: Color = q.lace
 	K.shell(b, Vector3.ZERO, ID, [Vector4(0.092, 0.094, 0.082, -0.007), Vector4(0.07, 0.119, 0.102, -0.007), Vector4(0.03, 0.132, 0.114, -0.007), Vector4(-0.01, 0.132, 0.115, -0.007), Vector4(-0.05, 0.128, 0.112, -0.007), Vector4(-0.122, 0.135, 0.12, -0.007)],
 		[coat.lightened(0.05), coat.lightened(0.05), coat, coat, coat.darkened(0.08), coat.darkened(0.12)], -180.0, 180.0, 16)
+	S.yoke(b, [coat.lightened(0.08), coat, coat.darkened(0.06)], metal if step >= 1 else edge, 62.0, 149.0, 0.007, -0.02, 0.12)
 	# The crossing: the vest in the opening, the left lapel over the right.
 	S.patch(b, S.torso, [Vector3(0.088, -36, 36), Vector3(0.05, -25, 25), Vector3(0.01, -11, 12), Vector3(-0.03, -2, 4)], [q.vest, (q.vest as Color).darkened(0.12)], null, 0.003, 0.006, 3)
 	for s: float in [-1.0, 1.0]:
-		var line := [Vector2(42, 0.088), Vector2(28, 0.046), Vector2(8, -0.004), Vector2(-16, -0.05)]
+		var line := [Vector2(35, 0.066), Vector2(26, 0.04), Vector2(8, -0.004), Vector2(-16, -0.05)]
 		S.on(b, S.torso, line if s > 0.0 else _flip(line), 0.03, "strap", [q.band], metal if step >= 1 else null, 0.006 if s < 0.0 else 0.01, {"band": 0.004, "round": 0.08})
 	# The corset: lacquer or hide, bound by straps of metal.
 	var waist := Vector3(0, 0, -0.007)
@@ -500,8 +501,7 @@ static func _belt(b: Dictionary, q: Dictionary, rank: int) -> void:
 	var step: int = q.step
 	var metal: Color = q.metal
 	var c: Array = q.scarf
-	# The coat's own waist under the sash, so that no gap opens when he bends.
-	S.coat(b, Vector3(0, 0.166, -0.005), Vector2(0.12, 0.109), Vector2(0.134, 0.121), 0.08, -180.0, 180.0, [q.coat], {"n": 14, "rows": 1})
+	S.waistcoat(b, q.coat, metal if step >= 1 else q.lace, 0.186)
 	match rank:
 		Regalia.STAR: _serpent_skirt(b, q)
 		Regalia.STAR + 1: _ice_skirt(b, q)
@@ -646,8 +646,11 @@ static func _eclipse_skirt(b: Dictionary, q: Dictionary) -> void:
 ## The divine robe: to the ankles, wrapped over to the left, a great bow of silk behind.
 static func _robe(b: Dictionary, q: Dictionary) -> void:
 	var coat: Color = q.coat
-	S.coat(b, Vector3(0, 0.066, -0.005), Vector2(0.134, 0.122), Vector2(0.196, 0.186), 0.23, -180.0, 180.0, [q.vest, (q.vest as Color).lerp(q.lining, 0.5)], {"rim": q.metal, "folds": 8, "deep": 0.007, "n": 24, "rows": 3})
-	S.coat(b, Vector3(0, 0.078, -0.005), HIP, Vector2(0.246, 0.238), 0.29, 28.0, 368.0, [coat, coat, coat.darkened(0.08)], {"rim": q.metal, "band": q.band, "wide": 0.028, "lining": q.lining, "folds": 8, "deep": 0.011, "n": 32, "bow": 0.9})
+	var silk := (q.vest as Color).lerp(q.lining, 0.5)
+	_under(b, q, 0.13, 0.165, q.vest)
+	S.coat(b, Vector3(0, 0.078, -0.005), HIP, Vector2(0.25, 0.244), 0.29, 40.0, 321.0, [coat, coat, coat.darkened(0.08)], {"rim": q.metal, "band": q.band, "wide": 0.028, "lining": q.lining, "folds": 8, "deep": 0.011, "n": 30, "bow": 0.85})
+	for s: float in [-1.0, 1.0]:
+		S.petal(b, S.round_at(s * 15.0, HIP - Vector2(0.002, 0.002), 0.076), S.facing(s * 15.0, 12.0), 0.25 + 0.012 * s, 0.072, [q.vest, silk], q.metal, {"cut": "strap", "bend": -0.1, "round": 0.04})
 	# The bow: two loops and two ends.
 	var knot := Vector3(0, 0.086, -0.148)
 	for s: float in [-1.0, 1.0]:

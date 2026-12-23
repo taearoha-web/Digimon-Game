@@ -4,6 +4,7 @@ extends RefCounted
 ## coats with piping, an embroidered band and a lining, branches and straps laid on the body's
 ## own skin, cut stones in a setting. basis: x across, y up, z out; a piece hangs along -y.
 const K := preload("res://characters/regalia/heavy_kit.gd")
+const Cuts := preload("res://characters/regalia/hunt_cuts.gd")
 
 ## Half widths down a cut, of a unit half width.
 const CUTS := {
@@ -171,6 +172,15 @@ static func torso(q: Vector2, lift := 0.0) -> Vector3:
 	return Vector3(sin(a) * (lerpf(TORSO[k][1], TORSO[k + 1][1], u) + lift), q.y, cos(a) * (lerpf(TORSO[k][2], TORSO[k + 1][2], u) + lift) - 0.007)
 
 
+## A waistcoat under the coat, from the belt up to the ribs (the belt's frame): when he
+## draws or bends, the coat slides off it and no gap opens.
+static func waistcoat(b: Dictionary, cloth: Color, edge: Color, top := 0.216) -> void:
+	var at := Vector3(0, top, 0.005)
+	var r := Vector2(0.104, 0.076)  # (flat, as the chest is when he bends)
+	Cuts.band(b, at, Basis.IDENTITY, r, [Vector2(-0.004, 0.003), Vector2(0.004, 0.0), Vector2(0.002, -0.008)], [edge.lightened(0.12), edge, edge.darkened(0.12)], -180.0, 180.0, 14)
+	coat(b, at - Vector3(0, 0.008, 0), r + Vector2(0.001, 0.001), Vector2(0.133, 0.118), top - 0.092, -180.0, 180.0, [cloth], {"n": 14, "rows": 3, "bow": 2.0})
+
+
 ## How far the padded shoulder of the hero's own coat stands out behind the arm, whatever the
 ## body and the arm's swing (the bow arm raised brings it round to the shoulder blade): the
 ## height, then the reach in millimetres at yaw 60, 70 ... 170.
@@ -204,11 +214,13 @@ static func mantled(q: Vector2, lift := 0.0) -> Vector3:
 
 ## A mantle of cloth over each shoulder and its blade, from [param from] degrees (before the
 ## arm) to [param to] (beside the spine), bordered in [param rim]: the padded shoulders of the
-## hero's own coat never show, however the arms are raised.
-static func yoke(b: Dictionary, fill: Array, rim: Variant = null, from := 62.0, to := 164.0, band := 0.007, foot := -0.02) -> void:
+## hero's own coat never show, however the arms are raised. A scarf may lie over its [param top].
+static func yoke(b: Dictionary, fill: Array, rim: Variant = null, from := 62.0, to := 164.0, band := 0.007, foot := -0.02, top := 0.148) -> void:
 	for s: float in [-1.0, 1.0]:
 		var rows := []
 		for row: Vector3 in [Vector3(0.148, 8, -4), Vector3(0.12, 2, 0), Vector3(0.085, 0, 0), Vector3(0.045, 0, 0), Vector3(0.005, 3, -2), Vector3(foot, 9, -8)]:
+			if row.x > top:
+				continue
 			rows.append(Vector3(row.x, s * (from + row.y), s * (to + row.z)))
 		patch(b, mantled, rows, fill, rim, 0.002, band, 6)
 

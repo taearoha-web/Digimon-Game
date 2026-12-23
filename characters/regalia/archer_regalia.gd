@@ -499,10 +499,7 @@ static func _belt(b: Dictionary, q: Dictionary, rank: int) -> void:
 	var hide: Color = q.hide
 	var edge: Color = metal if step >= 1 else hide.lightened(0.25)
 	Cuts.band(b, Vector3(0, 0.088, -0.005), ID, Vector2(0.138, 0.125), [Vector2(0.0, 0.028), Vector2(0.008, 0.024), Vector2(0.008, 0.017), Vector2(0.006, 0.017), Vector2(0.009, 0.0), Vector2(0.006, -0.017), Vector2(0.008, -0.017), Vector2(0.008, -0.024), Vector2(0.0, -0.028)], [edge, edge, edge.darkened(0.1), hide, hide.lightened(0.12), hide.darkened(0.1), edge, edge, edge.darkened(0.2)])
-	# A waistcoat under the coat, up to the ribs: when he draws or bends, the coat slides off it.
-	var under := Vector3(0.008, 0.222, -0.006)
-	Cuts.band(b, under, ID, Vector2(0.107, 0.096), [Vector2(-0.004, 0.003), Vector2(0.004, 0.0), Vector2(0.002, -0.008)], [edge.lightened(0.12), edge, edge.darkened(0.12)], -180.0, 180.0, 14)
-	S.coat(b, under - Vector3(0, 0.008, 0), Vector2(0.108, 0.097), Vector2(0.131, 0.119), 0.13, -180.0, 180.0, [q.band], {"n": 14, "rows": 1, "bow": 1.0})
+	S.waistcoat(b, q.band, edge)
 	match rank:
 		Regalia.STAR: _dawn_skirt(b, q)
 		Regalia.STAR + 1: _swallow_skirt(b, q)
