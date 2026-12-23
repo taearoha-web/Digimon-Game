@@ -1,0 +1,324 @@
+diff -ru a/modules/gdscript/gdscript.cpp b/modules/gdscript/gdscript.cpp
+--- a/modules/gdscript/gdscript.cpp	2026-12-23 00:06:35.525557953 +0000
++++ b/modules/gdscript/gdscript.cpp	2026-12-23 00:07:57.279813286 +0000
+@@ -799,7 +799,25 @@
+ #endif
+ 
+ 	valid = false;
+-	GDScriptParser parser;
++	GDScriptCache::Hold hold;
++	GDScriptParser *parser_ptr = memnew(GDScriptParser);
++	GDScriptAnalyzer *analyzer_ptr = nullptr;
++	struct Release {
++		GDScriptParser *&parser;
++		GDScriptAnalyzer *&analyzer;
++		void now() {
++			if (analyzer) {
++				memdelete(analyzer);
++				analyzer = nullptr;
++			}
++			if (parser) {
++				memdelete(parser);
++				parser = nullptr;
++			}
++		}
++		~Release() { now(); }
++	} release{ parser_ptr, analyzer_ptr };
++	GDScriptParser &parser = *parser_ptr;
+ 	Error err;
+ 	if (!binary_tokens.is_empty()) {
+ 		err = parser.parse_binary(binary_tokens, path);
+@@ -816,8 +834,8 @@
+ 		return ERR_PARSE_ERROR;
+ 	}
+ 
+-	GDScriptAnalyzer analyzer(&parser);
+-	err = analyzer.analyze();
++	analyzer_ptr = memnew(GDScriptAnalyzer(&parser));
++	err = analyzer_ptr->analyze();
+ 
+ 	if (err) {
+ 		if (EngineDebugger::is_active()) {
+@@ -836,7 +854,18 @@
+ 	can_run = ScriptServer::is_scripting_enabled() || parser.is_tool();
+ 
+ 	GDScriptCompiler compiler;
++#if defined(TOOLS_ENABLED) || defined(DEBUG_ENABLED)
+ 	err = compiler.compile(&parser, this, p_keep_state);
++#else
++	// Toon Tale: the scripts this one uses are compiled next, each with the ones it uses, and
++	// so on through the whole game. The parse tree, many times the size of the script, would
++	// wait for all of them; free it first.
++	err = compiler.compile(&parser, this, p_keep_state, false);
++	release.now();
++	if (!err) {
++		err = GDScriptCache::finish_compiling(path);
++	}
++#endif
+ 
+ 	if (err) {
+ 		_err_print_error("GDScript::reload", path.is_empty() ? "built-in" : (const char *)path.utf8().get_data(), compiler.get_error_line(), ("Compile Error: " + compiler.get_error()).utf8().get_data(), false, ERR_HANDLER_SCRIPT);
+diff -ru a/modules/gdscript/gdscript_cache.cpp b/modules/gdscript/gdscript_cache.cpp
+--- a/modules/gdscript/gdscript_cache.cpp	2026-12-23 00:06:35.525869991 +0000
++++ b/modules/gdscript/gdscript_cache.cpp	2026-12-23 00:07:57.275805180 +0000
+@@ -79,6 +79,9 @@
+ 				if (remapped_path.get_extension().to_lower() == "gdc") {
+ 					Vector<uint8_t> tokens = GDScriptCache::get_binary_tokens(remapped_path);
+ 					source_hash = hash_djb2_buffer(tokens.ptr(), tokens.size());
++#ifndef TOOLS_ENABLED
++					get_parser()->interface_only = true;
++#endif
+ 					result = get_parser()->parse_binary(tokens, path);
+ 				} else {
+ 					String source = GDScriptCache::get_source_code(remapped_path);
+@@ -144,6 +147,30 @@
+ 
+ GDScriptCache *GDScriptCache::singleton = nullptr;
+ 
++GDScriptCache::Hold::Hold() {
++#ifndef TOOLS_ENABLED
++	MutexLock lock(singleton->mutex);
++	singleton->holding++;
++#endif
++}
++
++GDScriptCache::Hold::~Hold() {
++#ifndef TOOLS_ENABLED
++	if (singleton == nullptr) {
++		return;
++	}
++	MutexLock lock(singleton->mutex);
++	if (--singleton->holding > 0) {
++		return;
++	}
++	Vector<Ref<GDScriptParserRef>> parsers = singleton->held_parsers;
++	singleton->held_parsers.clear();
++	for (Ref<GDScriptParserRef> &parser_ref : parsers) {
++		parser_ref->clear();
++	}
++#endif
++}
++
+ void GDScriptCache::move_script(const String &p_from, const String &p_to) {
+ 	if (singleton == nullptr || p_from == p_to) {
+ 		return;
+@@ -223,6 +250,9 @@
+ 		ref.instantiate();
+ 		ref->path = p_path;
+ 		singleton->parser_map[p_path] = ref.ptr();
++		if (singleton->holding > 0) {
++			singleton->held_parsers.push_back(ref);
++		}
+ 	}
+ 	r_error = ref->raise_status(p_status);
+ 
+@@ -329,6 +359,7 @@
+ 
+ Ref<GDScript> GDScriptCache::get_full_script(const String &p_path, Error &r_error, const String &p_owner, bool p_update_from_disk) {
+ 	MutexLock lock(singleton->mutex);
++	Hold hold;
+ 
+ 	if (!p_owner.is_empty()) {
+ 		singleton->dependencies[p_owner].insert(p_path);
+diff -ru a/modules/gdscript/gdscript_cache.h b/modules/gdscript/gdscript_cache.h
+--- a/modules/gdscript/gdscript_cache.h	2026-12-23 00:06:35.525887596 +0000
++++ b/modules/gdscript/gdscript_cache.h	2026-12-23 00:07:57.271822360 +0000
+@@ -97,7 +97,18 @@
+ 
+ 	Mutex mutex;
+ 
++	Vector<Ref<GDScriptParserRef>> held_parsers;
++	int holding = 0;
++
+ public:
++	// Toon Tale: while one of these exists, the parsers of the scripts that others depend on
++	// are kept, so each script is read once in a load. They go with the last one, even where
++	// scripts depend on each other in a circle (their parsers would keep each other forever).
++	struct Hold {
++		Hold();
++		~Hold();
++	};
++
+ 	static void move_script(const String &p_from, const String &p_to);
+ 	static void remove_script(const String &p_path);
+ 	static Ref<GDScriptParserRef> get_parser(const String &p_path, GDScriptParserRef::Status status, Error &r_error, const String &p_owner = String());
+diff -ru a/modules/gdscript/gdscript_compiler.cpp b/modules/gdscript/gdscript_compiler.cpp
+--- a/modules/gdscript/gdscript_compiler.cpp	2026-12-23 00:06:35.525923402 +0000
++++ b/modules/gdscript/gdscript_compiler.cpp	2026-12-23 00:07:57.267820966 +0000
+@@ -3222,7 +3222,7 @@
+ 	}
+ }
+ 
+-Error GDScriptCompiler::compile(const GDScriptParser *p_parser, GDScript *p_script, bool p_keep_state) {
++Error GDScriptCompiler::compile(const GDScriptParser *p_parser, GDScript *p_script, bool p_keep_state, bool p_finish) {
+ 	err_line = -1;
+ 	err_column = -1;
+ 	error = "";
+@@ -3259,6 +3259,9 @@
+ 		GDScriptCache::add_static_script(p_script);
+ 	}
+ 
++	if (!p_finish) {
++		return OK; // Toon Tale: GDScript::reload() frees the parse tree first.
++	}
+ 	return GDScriptCache::finish_compiling(main_script->path);
+ }
+ 
+diff -ru a/modules/gdscript/gdscript_compiler.h b/modules/gdscript/gdscript_compiler.h
+--- a/modules/gdscript/gdscript_compiler.h	2026-12-23 00:06:35.525980249 +0000
++++ b/modules/gdscript/gdscript_compiler.h	2026-12-23 00:07:57.263813979 +0000
+@@ -178,7 +178,7 @@
+ public:
+ 	static void convert_to_initializer_type(Variant &p_variant, const GDScriptParser::VariableNode *p_node);
+ 	static void make_scripts(GDScript *p_script, const GDScriptParser::ClassNode *p_class, bool p_keep_state);
+-	Error compile(const GDScriptParser *p_parser, GDScript *p_script, bool p_keep_state = false);
++	Error compile(const GDScriptParser *p_parser, GDScript *p_script, bool p_keep_state = false, bool p_finish = true);
+ 
+ 	String get_error() const;
+ 	int get_error_line() const;
+diff -ru a/modules/gdscript/gdscript_parser.cpp b/modules/gdscript/gdscript_parser.cpp
+--- a/modules/gdscript/gdscript_parser.cpp	2026-12-23 00:06:35.526164636 +0000
++++ b/modules/gdscript/gdscript_parser.cpp	2026-12-23 00:07:57.259919875 +0000
+@@ -1583,13 +1583,91 @@
+ 	parse_function_signature(function, body, "function");
+ 
+ 	current_suite = previous_suite;
+-	function->body = parse_suite("function declaration", body);
++	if (interface_only && skip_function_body(function)) {
++		function->body = body;
++		complete_extents(body);
++	} else {
++		function->body = parse_suite("function declaration", body);
++	}
+ 
+ 	current_function = previous_function;
+ 	complete_extents(function);
+ 	return function;
+ }
+ 
++// Toon Tale: moves past an indented body without building its nodes. What other scripts can
++// see of a function is its signature and whether it is a coroutine. Returns false, with
++// nothing consumed, for a body that has to be parsed: one that may decide the return type,
++// and one with a lambda, whose `await` is not the function's own.
++bool GDScriptParser::skip_function_body(FunctionNode *p_function) {
++	if (tokenizer->is_text() || p_function->return_type == nullptr || !check(GDScriptTokenizer::Token::NEWLINE)) {
++		return false;
++	}
++	GDScriptTokenizerBuffer *buffer = static_cast<GDScriptTokenizerBuffer *>(tokenizer);
++	const GDScriptTokenizerBuffer::Position position = buffer->get_position();
++	const GDScriptTokenizer::Token previous_token = previous;
++	const GDScriptTokenizer::Token current_token = current;
++	const int multiline_size = multiline_stack.size();
++
++	bool found = false;
++	bool coroutine = false;
++	int depth = 0;
++	advance();
++	while (!found) {
++		bool stop = false;
++		switch (current.type) {
++			case GDScriptTokenizer::Token::INDENT:
++				depth++;
++				break;
++			case GDScriptTokenizer::Token::DEDENT:
++				depth--;
++				found = depth == 0;
++				break;
++			case GDScriptTokenizer::Token::PARENTHESIS_OPEN:
++			case GDScriptTokenizer::Token::BRACKET_OPEN:
++			case GDScriptTokenizer::Token::BRACE_OPEN:
++				push_multiline(true); // As parse_precedence() does.
++				break;
++			case GDScriptTokenizer::Token::PARENTHESIS_CLOSE:
++			case GDScriptTokenizer::Token::BRACKET_CLOSE:
++			case GDScriptTokenizer::Token::BRACE_CLOSE:
++				stop = multiline_stack.size() <= multiline_size;
++				if (!stop) {
++					pop_multiline();
++				}
++				break;
++			case GDScriptTokenizer::Token::AWAIT:
++				coroutine = true;
++				break;
++			case GDScriptTokenizer::Token::FUNC:
++			case GDScriptTokenizer::Token::TK_EOF:
++				stop = true;
++				break;
++			default:
++				break;
++		}
++		if (stop || depth <= 0) {
++			if (!found) {
++				break;
++			}
++		}
++		advance();
++	}
++
++	if (!found) {
++		while (multiline_stack.size() > multiline_size) {
++			multiline_stack.pop_back();
++		}
++		buffer->set_position(position);
++		previous = previous_token;
++		current = current_token;
++		return false;
++	}
++	p_function->is_coroutine = coroutine;
++	p_function->resolved_body = true; // There is nothing in it for the analyzer.
++	return true;
++}
++
+ GDScriptParser::AnnotationNode *GDScriptParser::parse_annotation(uint32_t p_valid_targets) {
+ 	AnnotationNode *annotation = alloc_node<AnnotationNode>();
+ 
+diff -ru a/modules/gdscript/gdscript_parser.h b/modules/gdscript/gdscript_parser.h
+--- a/modules/gdscript/gdscript_parser.h	2026-12-23 00:06:35.526272768 +0000
++++ b/modules/gdscript/gdscript_parser.h	2026-12-23 00:07:57.255834753 +0000
+@@ -1330,6 +1330,9 @@
+ 	String script_path;
+ 	bool for_completion = false;
+ 	bool parse_body = true;
++	// Toon Tale: set by GDScriptParserRef. Other scripts only look at this one's declarations,
++	// so the bodies of functions with a declared return type are passed over (binary tokens only).
++	bool interface_only = false;
+ 	bool panic_mode = false;
+ 	bool can_break = false;
+ 	bool can_continue = false;
+@@ -1487,6 +1490,7 @@
+ 	ParameterNode *parse_parameter();
+ 	FunctionNode *parse_function(bool p_is_static);
+ 	void parse_function_signature(FunctionNode *p_function, SuiteNode *p_body, const String &p_type);
++	bool skip_function_body(FunctionNode *p_function);
+ 	SuiteNode *parse_suite(const String &p_context, SuiteNode *p_suite = nullptr, bool p_for_lambda = false);
+ 	// Annotations
+ 	AnnotationNode *parse_annotation(uint32_t p_valid_targets);
+diff -ru a/modules/gdscript/gdscript_tokenizer_buffer.h b/modules/gdscript/gdscript_tokenizer_buffer.h
+--- a/modules/gdscript/gdscript_tokenizer_buffer.h	2026-12-23 00:06:35.526440033 +0000
++++ b/modules/gdscript/gdscript_tokenizer_buffer.h	2026-12-23 00:07:57.253180690 +0000
+@@ -69,6 +69,25 @@
+ 	Token _binary_to_token(const uint8_t *p_buffer);
+ 
+ public:
++	// Toon Tale: where the tokenizer is, to look ahead and come back.
++	struct Position {
++		int current = 0;
++		uint32_t current_line = 1;
++		bool multiline_mode = false;
++		List<int> indent_stack;
++		int pending_indents = 0;
++		bool last_token_was_newline = false;
++	};
++	Position get_position() const { return { current, current_line, multiline_mode, indent_stack, pending_indents, last_token_was_newline }; }
++	void set_position(const Position &p_position) {
++		current = p_position.current;
++		current_line = p_position.current_line;
++		multiline_mode = p_position.multiline_mode;
++		indent_stack = p_position.indent_stack;
++		pending_indents = p_position.pending_indents;
++		last_token_was_newline = p_position.last_token_was_newline;
++	}
++
+ 	Error set_code_buffer(const Vector<uint8_t> &p_buffer);
+ 	static Vector<uint8_t> parse_code_string(const String &p_code, CompressMode p_compress_mode);
+ 
