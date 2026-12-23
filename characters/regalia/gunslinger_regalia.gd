@@ -220,6 +220,7 @@ static func _chest(b: Dictionary, q: Dictionary, rank: int) -> void:
 	K.shell(b, Vector3.ZERO, ID, [Vector4(0.092, 0.094, 0.082, -0.007), Vector4(0.07, 0.119, 0.102, -0.007), Vector4(0.03, 0.132, 0.114, -0.007), Vector4(-0.01, 0.132, 0.115, -0.007), Vector4(-0.05, 0.13, 0.113, -0.007), Vector4(-0.122, 0.136, 0.121, -0.007), Vector4(-0.158, 0.128, 0.114, -0.007)],
 		[coat.lightened(0.05), coat.lightened(0.05), coat, coat, coat.darkened(0.06), coat.darkened(0.1), coat.darkened(0.1)], -180.0, 180.0, 16)
 	S.yoke(b, [coat.lightened(0.08), coat.lightened(0.03), coat], edge, 62.0, 152.0 if rank == Regalia.DIVINE else 140.0, 0.006, -0.02, 0.12)
+	S.spine(b, [coat.lightened(0.03), coat, coat.darkened(0.06)], 0.075, 125.0)
 	if rank != Regalia.DIVINE:
 		# The coat's storm cape, over the shoulders behind (and over what is worn beneath).
 		S.coat(b, Vector3(0, 0.13, -0.007), Vector2(0.108, 0.1), Vector2(0.168, 0.152), 0.114, 96.0, 264.0, [coat.lightened(0.1), coat.lightened(0.04), coat], {"rim": edge, "pipe": 0.0055, "folds": 2.0, "deep": -0.014, "n": 12, "rows": 4, "bow": 0.35, "cut": func(x: float) -> float: return 1.0 - 0.2 * absf(x)})
@@ -287,7 +288,7 @@ static func _bandolier(b: Dictionary, q: Dictionary, n: int) -> void:
 	var hide: Color = q.hide
 	var trim: Color = q.lace if q.step != 8 else q.metal
 	S.on(b, S.torso, [Vector2(-50, 0.074), Vector2(-22, 0.03), Vector2(14, -0.026), Vector2(54, -0.092)], 0.032, "strap", [hide.lightened(0.08)], trim, 0.019, {"band": 0.0035, "round": 0.08})
-	S.on(b, S.torso, [Vector2(-140, 0.076), Vector2(-180, 0.02), Vector2(-230, -0.05), Vector2(-300, -0.094)], 0.03, "strap", [hide], trim, 0.01, {"band": 0.0035, "round": 0.08})
+	S.on(b, S.mantled, [Vector2(-140, 0.076), Vector2(-180, 0.02), Vector2(-230, -0.05), Vector2(-300, -0.094)], 0.03, "strap", [hide], trim, 0.007, {"band": 0.0035, "round": 0.08})
 	for k in n:
 		var u := lerpf(0.12, 0.94, float(k) / (n - 1))
 		var spot := Vector2(lerpf(-46, 48, u), lerpf(0.066, -0.084, u))
@@ -612,6 +613,7 @@ static func _belt(b: Dictionary, q: Dictionary, rank: int) -> void:
 		var at := S.round_at(yaw, Vector2(0.157, 0.144), 0.062 + sin(deg_to_rad(yaw)) * 0.026)
 		Tailor.horn(b, [at - Vector3(0, 0.02, 0), at + Vector3(0, 0.012, 0)], [0.0088, 0.0088], [q.trim, metal], false, 5)
 		Tailor.horn(b, [at + Vector3(0, 0.012, 0), at + Vector3(0, 0.028, 0)], [0.008, 0.0], [q.gem, q.gem], step >= 1, 5)
+	S.purse(b, hide, rim, q.gem if step >= 1 else hide.lightened(0.4))
 	for s: float in [-1.0, 1.0]:
 		_holster(b, q, s)
 	_buckle(b, q, rank)
