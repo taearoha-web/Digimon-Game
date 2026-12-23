@@ -61,6 +61,24 @@ const UMBRELLA_CLIPS := {
 	"Block_Attack": [[0.2, Vector3(-0.06, -0.3, 0.6), 6.0, 26.0, 0.0], [0.45, Vector3(-0.02, -0.22, 0.92), 4.0, 14.0, 0.0], [0.7, Vector3(-0.06, -0.28, 0.8), 6.0, 22.0, 0.0]],
 	"Spellcasting": [],
 }
+
+## The mage's staff and the summoner's lantern. [the hand from the right shoulder in arm
+## lengths (+X the hero's left, +Y up, +Z ahead), degrees the head leans ahead, and out to
+## the hero's right]. Carried far enough out that neither the shaft nor what hangs from it
+## comes between the face and whoever stands before the hero, straight on or to a side.
+const STAFF_CARRY := [Vector3(-0.63, -0.51, 0.41), 10.0, 0.0]
+## The casts: a share of the clip before each pose; first and last it is the carry. The
+## head is drawn back, thrust ahead or lifted beside the hero's own head, never across it.
+const STAFF_CLIPS := {
+	"Spellcast_Shoot": [[0.22, Vector3(-0.62, -0.22, 0.12), -14.0, 12.0], [0.4, Vector3(-0.62, -0.12, 0.62), 26.0, 16.0], [0.62, Vector3(-0.61, -0.18, 0.6), 23.0, 14.0]],
+	"Spellcast_Long": [[0.2, Vector3(-0.64, -0.05, 0.16), -10.0, 14.0], [0.42, Vector3(-0.7, 0.12, 0.46), 18.0, 19.0], [0.82, Vector3(-0.7, 0.08, 0.46), 16.0, 18.0]],
+	"Spellcast_Raise": [[0.28, Vector3(-0.67, 0.42, 0.32), 4.0, 16.0], [0.8, Vector3(-0.67, 0.48, 0.32), 6.0, 16.0]],
+}
+## The casts that loop: held steady, the hand rising and sinking by the last number.
+const STAFF_LOOPS := {
+	"Spellcasting": [Vector3(-0.68, -0.1, 0.48), 14.0, 16.0, 0.03],
+	"Cheer": [Vector3(-0.62, 0.34, 0.34), 4.0, 14.0, 0.12],
+}
 ## Set only by tools/bake_weapon_poses.gd. Shipping builds load small baked
 ## arm tracks; creating a hero never performs animation sampling or IK.
 static var authoring := false
@@ -135,7 +153,8 @@ static func _bake(original: AnimationLibrary, skeleton: Skeleton3D, family: Stri
 		var parasol := family == &"parasol" and UMBRELLA_CLIPS.has(String(name))
 		var bow_cheer := family == &"archer" and String(name) == "Cheer"
 		var lord := family == &"darklord" and String(name) in LORD_CLIPS
-		if carry or bow_shot or bow_cheer or spear or bard_song or bard_left or gun or moon or hammer or parasol or lord:
+		var staff := family in [&"mage", &"summoner"] and (STAFF_CLIPS.has(String(name)) or STAFF_LOOPS.has(String(name)))
+		if carry or bow_shot or bow_cheer or spear or bard_song or bard_left or gun or moon or hammer or parasol or lord or staff:
 			library.add_animation(name, _build(source, original, skeleton, family, rig, String(name), carry, bow_shot, spear, bard_song, bard_left))
 	return library
 
@@ -739,6 +758,37 @@ static func _umbrella_hold(skeleton: Skeleton3D, local: Array[Transform3D], rig:
 	_hold(skeleton, local, rig.r, shoulder + body * at * arm_length, (body * turn).orthonormalized(), GearedUmbrella.KIND)
 
 
+## The staff in the right hand for one frame. Held upright in the hero's own frame (a turn
+## of the torso moves the shoulder, not the staff); the left arm keeps the clip's gesture.
+static func _staff_hold(skeleton: Skeleton3D, local: Array[Transform3D], rig: Dictionary, body: Basis, name: String, phase: float, sway: float, moving: bool, carry: bool) -> void:
+	var global := _globals(skeleton, local)
+	var arm_length: float = rig.r.length
+	var at: Vector3 = STAFF_CARRY[0]
+	var lean := Vector2(STAFF_CARRY[1], STAFF_CARRY[2])
+	if carry:
+		at.z += sway * (0.045 if moving else 0.015)
+		lean.x += rad_to_deg(sway * 0.035)
+	elif STAFF_LOOPS.has(name):
+		var loop: Array = STAFF_LOOPS[name]
+		at = (loop[0] as Vector3) + Vector3(0, sway * float(loop[3]), 0)
+		lean = Vector2(loop[1], loop[2]) + Vector2(sway * 2.0, 0)
+	else:
+		var keys: Array = [[0.0] + STAFF_CARRY] + STAFF_CLIPS[name] + [[HAMMER_BACK] + STAFF_CARRY]
+		for k in keys.size() - 1:
+			var a: Array = keys[k]
+			var b: Array = keys[k + 1]
+			if phase <= float(b[0]) or k == keys.size() - 2:
+				var w := smoothstep(0.0, 1.0, clampf((phase - float(a[0])) / maxf(float(b[0]) - float(a[0]), 0.001), 0.0, 1.0))
+				at = (a[1] as Vector3).lerp(b[1], w)
+				lean = Vector2(a[2], a[3]).lerp(Vector2(b[2], b[3]), w)
+				break
+	rig.r["pole"] = body * Vector3(-0.7, -0.9, -0.35)
+	var ahead := deg_to_rad(lean.x)
+	var out := deg_to_rad(lean.y)
+	var axis := Vector3(-sin(out), cos(ahead) * cos(out), sin(ahead) * cos(out))
+	_hold(skeleton, local, rig.r, (global[rig.r.upper] as Transform3D).origin + at * arm_length, _along(axis, Vector3.FORWARD), "staff")
+
+
 static func _build(source: Animation, library: AnimationLibrary, skeleton: Skeleton3D, family: StringName, rig: Dictionary, name: String, carry: bool, bow_shot: bool, spear: bool, bard_song := false, bard_left := false) -> Animation:
 	var result := Animation.new()
 	result.length = source.length
@@ -793,19 +843,16 @@ static func _build(source: Animation, library: AnimationLibrary, skeleton: Skele
 					var bone: int = arm[joint]
 					var turn := Basis(Vector3.RIGHT, sway * amplitude * sign_side)
 					_rotation(skeleton, local, bone, turn * idle_globals[bone].basis)
-			if family in [&"mage", &"summoner", &"priest"]:
+			if family == &"priest":
 				global = _globals(skeleton, local)
 				var shoulder: Vector3 = global[rig.r.upper].origin
-				var target := shoulder + Vector3(-0.16, -0.54, 0.60) * arm_length
-				var pitch := deg_to_rad(12.0) + sway * 0.035
-				var item_basis := _along(Vector3(0, cos(pitch), sin(pitch)), Vector3.FORWARD)
-				if family == &"priest":
-					# The wand's jewelled head stands at the height of the face: carried out at
-					# the hero's right, leaning away from the face and turned to be seen.
-					target = shoulder + PRIEST_WAND.hand * arm_length
-					item_basis = _along(PRIEST_WAND.lean + Vector3(0, 0, sway * 0.035), PRIEST_WAND.side)
+				# The wand's jewelled head stands at the height of the face: carried out at
+				# the hero's right, leaning away from the face and turned to be seen.
+				var target := shoulder + PRIEST_WAND.hand * arm_length
 				target.z += sway * arm_length * (0.045 if moving else 0.015)
-				_hold(skeleton, local, rig.r, target, item_basis, "wand" if family == &"priest" else "staff")
+				_hold(skeleton, local, rig.r, target, _along(PRIEST_WAND.lean + Vector3(0, 0, sway * 0.035), PRIEST_WAND.side), "wand")
+		if family in [&"mage", &"summoner"]:
+			_staff_hold(skeleton, local, rig, body, name, phase, sway, moving, carry)
 		if family == &"darklord" and carry:
 			# The scepter upright in the right hand like a staff; the left forearm
 			# raised level across the body, fist closed: the raven's perch.

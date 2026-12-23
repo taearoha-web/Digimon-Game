@@ -6,6 +6,8 @@ extends Node
 const SIZE := 384
 ## [slot, centre y, view height] as fractions of the hero's height.
 const FRAMES := [["helm", 0.8, 0.44], ["armor", 0.5, 0.5], ["boots", 0.16, 0.36]]
+## Weapons whose show side is not the one turned to the camera at rest: degrees about the shaft.
+const TURNED := {"mage": 76.0, "summoner": 42.0}
 
 
 func _ready() -> void:
@@ -52,6 +54,7 @@ func _ready() -> void:
 	var w := Node3D.new(); vp.add_child(w)
 	var model := WeaponKit.build("divine_%s_%s_200" % [kind, cls]); w.add_child(model)
 	w.rotation_degrees.z = -12.0
+	model.rotation_degrees.y = float(TURNED.get(cls, 0.0))
 	await get_tree().process_frame
 	var box := w.transform * _bounds(w)
 	cam.size = maxf(box.size.x, box.size.y) * 1.1

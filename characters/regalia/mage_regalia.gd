@@ -387,7 +387,7 @@ static func _hat_temple(b: Dictionary, at: Vector3, t: Basis, q: Dictionary) -> 
 	# The veil.
 	var top: Vector3 = path[-2]
 	for s: float in [-1.0, 1.0]:
-		R.sash(b, Tailor.curve([top, top + Vector3(s * 0.05, -0.1, -0.12), top + Vector3(s * 0.075, -0.28, -0.13), top + Vector3(s * 0.12, -0.5, -0.17)], 4), Vector3(1, 0, 0.35 * s), 0.05, [q.pale, q.main, q.second], q.metal, 3.6, Vector3(0, 0.3, -1))
+		R.sash(b, Tailor.curve([top, top + Vector3(s * 0.065, -0.1, -0.12), top + Vector3(s * 0.11, -0.28, -0.13), top + Vector3(s * 0.165, -0.5, -0.17)], 4), Vector3(1, 0, 0.35 * s), 0.042, [q.pale, q.main, q.second], q.metal, 3.6, Vector3(0, 0.3, -1))
 	R.ball(b, path[-1], 0.026, [q.metal], 8, 4)
 	_star(b, path[-1] + t * Vector3(0, 0.045, -0.012), t, 0.034, q, 8, false)
 
@@ -618,7 +618,7 @@ static func _chest_scholar(b: Dictionary, q: Dictionary) -> void:
 	for k in 2:
 		R.petal(b, Vector3(0, 0.086 - 0.02 * k, 0.088 + 0.006 * k), I, 0.1 - 0.026 * k, 0.062 - 0.012 * k, "point", q.pale, [q.pale, (q.pale as Color).darkened(0.08)], 0.006, 0.2, 0.0, 0.0, 4)
 	R.stone(b, Vector3(0, 0.072, 0.108), I, Vector3(0.026, 0.026, 0.013), q.gem, q.metal)
-	var c := _back(0.36, 0.23, 0.22, 52.0, 9, 0.011)
+	var c := _back(0.36, 0.246, 0.252, 52.0, 9, 0.011)
 	R.cloth(b, c, [[0.0, q.main], [0.84, q.deep], [0.84, q.band], [1.0, q.band]], 26, 5, q.lining)
 	R.border(b, c, 0.96, 1.015, q.metal, 0.005, 26)
 
@@ -1128,9 +1128,9 @@ static func _shoulder_arcana(b: Dictionary, q: Dictionary, side: float, at: Vect
 # --- The skirts ----------------------------------------------------------------------
 
 ## A skirt from the waist to [param low] below the hip bone, open in front by
-## [param gap] degrees.
+## [param gap] degrees; it stands off a little there, to clear a lifted knee.
 static func _skirt(low: float, r: Vector2, gap: float, folds: int, deep: float, hem := Callable(), waist := 0.0) -> Dictionary:
-	return R.cut(Vector3(0, 0, -0.005), [Vector4(0.098, 0.138 + waist, 0.12 + waist, 0), Vector4(0.04, lerpf(0.138, r.x, 0.3) + waist, lerpf(0.12, r.y, 0.3) + waist, 0), Vector4(lerpf(0.04, -low, 0.55), lerpf(0.138, r.x, 0.7), lerpf(0.12, r.y, 0.7) - 0.008, 0.008), Vector4(-low, r.x, r.y - 0.016, 0.02)], gap, 360.0 - gap, folds, deep, hem)
+	return R.cut(Vector3(0, 0, -0.005), [Vector4(0.098, 0.138 + waist, 0.12 + waist, 0), Vector4(0.04, lerpf(0.138, r.x, 0.3) + waist, lerpf(0.12, r.y, 0.3) + waist, 0), Vector4(lerpf(0.04, -low, 0.55), lerpf(0.138, r.x, 0.7), lerpf(0.12, r.y, 0.7) - 0.008, 0.008), Vector4(-low, r.x, r.y - 0.016, 0.02)], gap, 360.0 - gap, folds, deep, hem, I, func(d: float) -> float: return 0.042 * pow(maxf(0.0, cos(deg_to_rad(d))), 4.0))
 
 
 static func _belt(b: Dictionary, q: Dictionary) -> void:
@@ -1140,7 +1140,7 @@ static func _belt(b: Dictionary, q: Dictionary) -> void:
 	var top := Vector3(0, 0.092, -0.005)
 	# The under robe.
 	if g >= 1:
-		var under := _skirt(low + 0.022, Vector2(wide - 0.012, wide - 0.02), 22.0, 8, 0.01, func(d: float) -> float: return -0.03 * pow(maxf(0.0, cos(deg_to_rad(d))), 2.0), -0.006)
+		var under := _skirt(low + 0.022, Vector2(wide - 0.012, wide - 0.02), 12.0, 8, 0.01, func(d: float) -> float: return -0.03 * pow(maxf(0.0, cos(deg_to_rad(d))), 2.0), -0.006)
 		var c: Color = q.pale if g not in [ECLIPSE, ARCANA] else q.second
 		if g == TEMPLE:
 			c = q.second
@@ -1244,7 +1244,8 @@ static func _satchel(b: Dictionary, q: Dictionary) -> void:
 
 static func _boots(b: Dictionary, q: Dictionary) -> void:
 	var g: int = q.g
-	var c := Vector3(0, 0, -0.008)
+	# Set low on the shin: a lifted knee keeps the cuff behind the front cloth.
+	var c := Vector3(0, -0.042, -0.017)
 	# The leg in cloth, so the greave sits on something.
 	if g >= 1:
 		var leg := R.cut(c, [Vector4(0.02, 0.06, 0.062, 0), Vector4(-0.03, 0.058, 0.062, 0), Vector4(-0.082, 0.056, 0.062, 0.002)])
@@ -1255,7 +1256,7 @@ static func _boots(b: Dictionary, q: Dictionary) -> void:
 		CHAMPION, STAR, ECLIPSE, ARCANA: hem = func(d: float) -> float: return 0.03 * pow(maxf(0.0, cos(deg_to_rad(d))), 3.0) + 0.012 * absf(cos(deg_to_rad(d * 3.0)))
 		CRYSTAL, ASTROLABE, HEAVEN: hem = func(d: float) -> float: return 0.028 * pow(maxf(0.0, cos(deg_to_rad(d))), 3.0)
 	var flare := 0.066 + 0.0005 * g
-	var cuff := R.cut(c, [Vector4(0.034, 0.058, 0.06, 0), Vector4(0.012, 0.066, 0.068, 0), Vector4(-0.024 - 0.001 * g, flare, flare + 0.004, 0)], -180.0, 180.0, 0, 0.0, hem)
+	var cuff := R.cut(c, [Vector4(0.03, 0.058, 0.058, -0.003), Vector4(0.01, 0.065, 0.066, 0), Vector4(-0.024 - 0.001 * g, flare, flare + 0.004, 0)], -180.0, 180.0, 0, 0.0, hem)
 	var tone: Color = q.pale if g in [NOVICE, CLOUD, HEAVEN] else q.main
 	R.cloth(b, cuff, [[0.0, tone], [1.0, tone if g < 2 else (q.band if g not in [CLOUD, HEAVEN, GALAXY] else q.second)]], 16, 2, null, 0.0)
 	R.border(b, cuff, 0.84, 1.04, q.metal if g > 0 else q.second, 0.005, 16)
