@@ -16,11 +16,11 @@
  * Update: the new build caches everything (reusing unchanged, content-named
  * files from the old cache) before it can replace the build in use. */
 'use strict';
-const BUILD = 'f89572a0b189';
+const BUILD = '56c186e1404e';
 const PREFIX = 'toon-tale-';
 const CACHE = PREFIX + BUILD;
 // [path relative to the scope, bytes (0 = unknown), content-addressed, small/core]
-const FILES = [["./",0,false,true],["accounts.e72d966b1892.css",7674,true,true],["accounts.ed2435ee8c1a.js",72907,true,true],["apple-touch-icon.png?v=1196b39e2aea",82955,true,true],["engine.d0b30e03.gz.wasm",7975981,true,false],["font-fredoka.2ba02e68b152.ttf",159184,true,true],["font-mitr.847340933424.ttf",222116,true,true],["font-noto-sans-thai.5a1c559bb539.ttf",218652,true,true],["icon-512.png?v=1196b39e2aea",567887,true,true],["icon-maskable-192.png?v=1196b39e2aea",74556,true,true],["icon-maskable-512.png?v=1196b39e2aea",430809,true,true],["icon.png?v=1196b39e2aea",93421,true,true],["index.audio.worklet.js",7298,false,true],["index.js",331617,false,true],["manifest.webmanifest?v=23f2bff9c6ec",1298,true,true],["offline.39d027d5591a.js",17395,true,true],["pack_store.7271624fce6e.js",15344,true,true],["session.efd8d5072c18.js",19536,true,true]];
+const FILES = [["./",0,false,true],["accounts.8c5c1ca45a9a.js",74082,true,true],["accounts.e72d966b1892.css",7674,true,true],["apple-touch-icon.png?v=1196b39e2aea",82955,true,true],["engine.d0b30e03.gz.wasm",7975981,true,false],["font-fredoka.2ba02e68b152.ttf",159184,true,true],["font-mitr.847340933424.ttf",222116,true,true],["font-noto-sans-thai.5a1c559bb539.ttf",218652,true,true],["icon-512.png?v=1196b39e2aea",567887,true,true],["icon-maskable-192.png?v=1196b39e2aea",74556,true,true],["icon-maskable-512.png?v=1196b39e2aea",430809,true,true],["icon.png?v=1196b39e2aea",93421,true,true],["index.audio.worklet.js",7298,false,true],["index.js",331617,false,true],["manifest.webmanifest?v=23f2bff9c6ec",1298,true,true],["offline.39d027d5591a.js",17395,true,true],["pack_store.7271624fce6e.js",15344,true,true],["session.a980af294654.js",29183,true,true]];
 const SCOPE = new URL(self.registration.scope);
 const INDEX = new URL('./', SCOPE).href;
 const BY_URL = new Map(), BY_PATH = new Map();
