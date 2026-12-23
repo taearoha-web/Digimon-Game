@@ -21,6 +21,7 @@ varying vec2 v_uv;
 varying float v_part;
 varying float v_fade;
 varying float v_twinkle;
+varying float v_clear;
 
 vec3 orbit(float k, float t) {
 	float ph = k * 2.0944 + phase;
@@ -41,6 +42,10 @@ void vertex() {
 	vec3 v = (MODELVIEW_MATRIX * vec4(c, 1.0)).xyz;
 	float sz = part < 0.5 ? size * 3.4 : (part < 1.5 ? size : size * (0.75 - 0.5 * lag) * trail);
 	v.xy += (UV - 0.5) * sz;
+	// An orb passing before the face goes out until it is past it.
+	vec3 brow = (MODELVIEW_MATRIX * vec4(0.0, head * 0.77, 0.0, 1.0)).xyz;
+	vec3 mid = (MODELVIEW_MATRIX * vec4(c, 1.0)).xyz;
+	v_clear = 1.0 - (1.0 - smoothstep(0.42, 0.72, length(mid.xy - brow.xy))) * smoothstep(-0.05, 0.1, mid.z - brow.z);
 	VERTEX = v;
 	NORMAL = vec3(0.0, 0.0, 1.0);
 	v_uv = UV;
@@ -67,6 +72,8 @@ void fragment() {
 		glow = soft * soft * 0.5 * v_fade;
 		cover = glow * 0.5;
 	}
+	glow *= v_clear;
+	cover *= v_clear;
 	if (glow <= 0.002) {
 		discard;
 	}

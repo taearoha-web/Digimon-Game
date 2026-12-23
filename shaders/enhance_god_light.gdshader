@@ -71,7 +71,7 @@ void fragment() {
 		}
 		vec2 edge = smoothstep(vec2(0.5), vec2(0.38), abs(UV - 0.5));
 		g = ((hug * 1.35 + bloom * 0.45 + rays * 1.1) * breath + stars * 1.3) * edge.x * edge.y;
-		col = mix(color.rgb, white, clamp(hug * 0.65 + stars * 0.8, 0.0, 0.9));
+		col = mix(color.rgb, white, clamp(hug * 0.34 + stars * 0.8, 0.0, 0.9));
 		ALPHA = clamp(g * 0.62, 0.0, 0.95);
 	} else if (v_kind < 1.5) {
 		float f = 1.0 - abs(dot(normalize(NORMAL), normalize(VIEW)));
@@ -79,7 +79,7 @@ void fragment() {
 		float flow = 0.6 + 0.4 * sin(v_p.x * TAU * 9.0 + sin(v_p.y * 11.0 - t * 2.2) * 1.6);
 		g = rim * rim * flow * 1.5 * smoothstep(0.0, 0.1, v_p.y) * smoothstep(1.0, 0.82, v_p.y) * breath;
 		g *= FRONT_FACING ? 1.0 : 0.45;
-		col = mix(color.rgb, white, rim * 0.55);
+		col = mix(color.rgb, white, rim * 0.25);
 		ALPHA = clamp(g * 0.55, 0.0, 0.9);
 	} else {
 		float r = length(v_p);

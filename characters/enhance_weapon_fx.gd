@@ -1,7 +1,9 @@
 class_name EnhanceWeaponFx
 extends RefCounted
-## How a held weapon looks at its own + (ItemData.MAX_PLUS = 15), in the weapon's own
-## colour (the dominant non-dark colour of its materials):
+## How a held weapon looks at its own + (ItemData.MAX_PLUS = 15): its glow in the colour of
+## the outfit it is held with (or, alone, its own: the dominant non-dark colour of its
+## materials), its lightning in the colours that stand out from that (EnhanceFx.sparks_of:
+## one from +10, a second from +13):
 ##   +0..+6   nothing
 ##   +7, +8   a faint glow: a soft fresnel rim overlay (it tints, never whites out)
 ##   +9       a clearer glow
@@ -39,23 +41,30 @@ static var _color_cache := {}
 
 
 ## Dresses [param item] (a held weapon, grip at its origin) for its +[param plus].
-## [param light]: the cheap look of other players in a crowd.
-static func apply(item: Node3D, plus: int, light := false) -> void:
+## [param light]: the cheap look of other players in a crowd. [param tone]: the outfit's
+## colour (transparent: the weapon's own).
+static func apply(item: Node3D, plus: int, light := false, tone := Color(0, 0, 0, 0)) -> void:
 	if item == null or plus < 7:
 		return
 	var meshes := MeshKit.collect_meshes(item)
 	if meshes.is_empty():
 		return
 	var chatur_cls := _chatur_class(item)
-	var bucket := (ChaturGear.glow_of(chatur_cls) if chatur_cls == "darklord" else ChaturGear.color_of(chatur_cls)) if chatur_cls != "" else _bucket(_weapon_color(meshes))
-	if chatur_cls == "" and item.has_meta(&"umbrella"):
+	var bucket := STEEL
+	if tone.a > 0.0:
+		bucket = _bucket(tone) if tone.s >= 0.3 else STEEL
+	elif chatur_cls != "":
+		bucket = ChaturGear.glow_of(chatur_cls) if chatur_cls == "darklord" else ChaturGear.color_of(chatur_cls)
+	elif item.has_meta(&"umbrella"):
 		# A painted silk has every colour in it: its jewel's is the umbrella's own.
 		bucket = _bucket(Color(GearedUmbrella.spec(String(item.name)).gem))
-	var glow := _glow_material(bucket, 1 if plus <= 8 else (2 if plus == 9 else (3 if plus < 15 else 4)))
+	else:
+		bucket = _bucket(_weapon_color(meshes))
+	var level := 1 if plus <= 8 else (2 if plus == 9 else (3 if plus < 15 else 4))
 	for m in meshes:
 		if m.name == ARC_NAME:
 			continue
-		m.material_overlay = glow
+		m.material_overlay = _glow_material(bucket, level, EnhanceFx.is_painted(m))
 	if plus < 10 or GameSettings.quality <= 0:
 		return
 	light = light or MemoryGuard.pressure >= 2
@@ -68,7 +77,9 @@ static func apply(item: Node3D, plus: int, light := false) -> void:
 	var planes := 0
 	if plus >= 15:
 		planes = 1 if light else (CHATUR_RINGS if chatur_cls != "" else RING_PLANES)
-	_add_arcs(item, meshes, bucket, step + (1 if plus >= 15 else 0), strands, planes, light)
+	var body := _weapon_color(meshes)
+	var sparks := EnhanceFx.sparks_on(bucket, body if body != STEEL else Color(0, 0, 0, 0))
+	_add_arcs(item, meshes, sparks, step + (1 if plus >= 15 else 0), strands, planes, light)
 
 
 static func _chatur_class(item: Node3D) -> String:
@@ -231,13 +242,14 @@ static func _bucket(c: Color) -> Color:
 # --- Materials -------------------------------------------------------------------------
 
 ## The glow overlay of a colour at level 1 (+7, +8), 2 (+9), 3 (+10..+14), 4 (+15).
-static func _glow_material(color: Color, level: int) -> ShaderMaterial:
-	var key := "%s|%d" % [color.to_html(false), level]
+static func _glow_material(color: Color, level: int, painted := false) -> ShaderMaterial:
+	var key := "%s|%d|%s" % [color.to_html(false), level, painted]
 	if _glow_cache.has(key):
 		return _glow_cache[key]
 	var m := ShaderMaterial.new()
 	m.shader = GLOW_SHADER
 	m.set_shader_parameter("tint", color)
+	m.set_shader_parameter("painted", 1.0 if painted else 0.0)
 	m.set_shader_parameter("fill", [0.0, 0.035, 0.07, 0.045, 0.05][level])
 	m.set_shader_parameter("rim", [0.0, 0.9, 1.5, 1.0, 1.1][level])
 	m.set_shader_parameter("rim_power", [2.4, 2.2, 1.8, 2.0, 1.9][level])
@@ -249,23 +261,22 @@ static func _glow_material(color: Color, level: int) -> ShaderMaterial:
 	return m
 
 
-## The arc material of a colour at step 0 (+10) .. 5 (+15); [param lite] slow and calm.
-static func _arc_material(color: Color, step: int, lite: bool) -> ShaderMaterial:
-	var key := "%s|%d|%s" % [color.to_html(false), step, lite]
+## The arc material of a pair of lightning colours at step 0 (+10) .. 5 (+15); [param lite] slow and calm.
+static func _arc_material(sparks: Array[Color], step: int, lite: bool) -> ShaderMaterial:
+	var key := "%s|%s|%d|%s" % [sparks[0].to_html(false), sparks[1].to_html(false), step, lite]
 	if _arc_cache.has(key):
 		return _arc_cache[key]
 	var m := ShaderMaterial.new()
 	m.shader = ARC_SHADER
-	# A vivid tint so the arcs read even over a pale blade (a white core alone vanishes on it).
-	var vivid := Color.from_hsv(color.h, maxf(color.s, 0.8), 1.0) if color.s > 0.08 else color
-	m.set_shader_parameter("tint", vivid)
+	m.set_shader_parameter("tint", sparks[0])
+	m.set_shader_parameter("tint_b", sparks[1 if step >= 3 else 0])
 	m.set_shader_parameter("intensity", [1.0, 1.05, 1.1, 1.15, 1.25, 1.3][step])
 	m.set_shader_parameter("density", [0.72, 0.76, 0.8, 0.84, 0.9, 0.94][step])
 	m.set_shader_parameter("rate", 2.5 if lite else [6.0, 7.0, 8.0, 9.5, 11.0, 12.0][step])
 	m.set_shader_parameter("layers", 1.0 if lite or step < 1 else 2.0)
 	m.set_shader_parameter("flicker", 0.2 if lite else 0.55)
 	m.set_shader_parameter("core_width", [0.0034, 0.0036, 0.0038, 0.004, 0.0042, 0.0044][step])
-	m.set_shader_parameter("glow_width", [0.014, 0.0145, 0.015, 0.0155, 0.016, 0.0165][step])
+	m.set_shader_parameter("glow_width", [0.016, 0.017, 0.018, 0.0195, 0.021, 0.0225][step])
 	MaterialKeeper.keep(m)
 	_arc_cache[key] = m
 	return m
@@ -273,7 +284,7 @@ static func _arc_material(color: Color, step: int, lite: bool) -> ShaderMaterial
 
 # --- Arcs ------------------------------------------------------------------------------
 
-static func _add_arcs(item: Node3D, meshes: Array[MeshInstance3D], color: Color, step: int, strands: int, planes: int, lite: bool) -> void:
+static func _add_arcs(item: Node3D, meshes: Array[MeshInstance3D], sparks: Array[Color], step: int, strands: int, planes: int, lite: bool) -> void:
 	var box := _bounds(item, meshes)
 	var scale := _world_scale(item)
 	var c := box.get_center()
@@ -295,7 +306,7 @@ static func _add_arcs(item: Node3D, meshes: Array[MeshInstance3D], color: Color,
 	var arcs := MeshInstance3D.new()
 	arcs.name = ARC_NAME
 	arcs.mesh = mesh
-	arcs.material_override = _arc_material(color, step, lite)
+	arcs.material_override = _arc_material(sparks, step, lite)
 	arcs.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	arcs.gi_mode = GeometryInstance3D.GI_MODE_DISABLED
 	arcs.visibility_range_end = FAR / scale if not lite else FAR * 0.6 / scale

@@ -108,13 +108,17 @@ vec3 vein_vertex(vec3 at, vec3 before, vec3 after, vec2 side_t, vec4 tag, out ve
 // The vein's colour (premultiplied) and alpha across the strip.
 vec4 vein_light(float side, float light, float head) {
 	float d = abs(side * 2.0 - 1.0);
-	float core = 1.0 - smoothstep(0.0, 0.32, d);
+	float core = 1.0 - smoothstep(0.0, 0.26, d);
+	float body = 1.0 - smoothstep(0.2, 0.62, d);
 	float halo = 1.0 - smoothstep(0.05, 1.0, d);
 	halo *= halo;
 	vec3 tint = mix(color_a.rgb, color_b.rgb, head * 0.7);
-	// White-hot only where the surge is; the resting vein keeps the step's colour.
-	vec3 hot = mix(tint, vec3(1.0), 0.25 + 0.55 * head);
-	vec4 glow = vec4((tint * halo * 0.9 + hot * core) * energy * light, clamp((core * 0.7 + halo * 0.35) * light, 0.0, 0.9));
+	// White-hot only in the surge's heart; round it, and all along the resting vein, the
+	// colour lies nearly solid, so it stands out from the feather whatever its paint.
+	vec3 hot = mix(tint, vec3(1.0), 0.05 + 0.6 * head);
+	float solid = clamp(body * light * 2.0, 0.0, 0.94);
+	vec3 paint = mix(tint * halo * 0.6 * energy * light, tint, solid) + hot * core * head * energy * light * 0.5;
+	vec4 glow = vec4(paint, clamp(solid + halo * 0.35 * light * (1.0 - solid), 0.0, 0.95));
 	// Under the light on a pale surface: a wire in the vein's colour with a dark hem, a
 	// little wider than the core, steady while the vein rests.
 	float band = hem * (1.0 - smoothstep(0.5, 0.85, d)) * clamp(light * 3.0, 0.0, 0.9);

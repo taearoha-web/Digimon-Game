@@ -11,6 +11,8 @@ shader_type spatial;
 render_mode unshaded, blend_premul_alpha, depth_draw_never, cull_disabled, skip_vertex_transform, shadows_disabled, fog_disabled;
 
 uniform vec3 tint : source_color = vec3(0.6, 0.85, 1.0);
+// The second colour (from +13): every other bolt, and each runs a little into the other.
+uniform vec3 tint_b : source_color = vec3(0.6, 0.85, 1.0);
 // Overall brightness, and the share of time slots a bolt is lit (0..1).
 uniform float intensity = 1.0;
 uniform float density = 0.7;
@@ -86,6 +88,8 @@ void vertex() {
 void fragment() {
 	float core = 0.0;
 	float glow = 0.0;
+	float mixed = 0.0;
+	float shares = 0.0001;
 	float fl = 1.0 - flicker * 0.55 * h11(floor(TIME * 31.0) + seed * 57.0);
 	if (kind < 0.5) {
 		// Strand space, model units: x across (centre 0), y along the weapon.
@@ -110,9 +114,15 @@ void fragment() {
 			float tc = clamp(t, 0.0, 1.0);
 			float x = bolt(tc, s, 1.0) * amp;
 			float d = length(vec2(q.x - x, (t - tc) * len));
-			float bright = 0.75 + 0.25 * h11(s + 1.3);
-			core += line(d, core_width, aa) * bright;
-			glow += exp(-d / glow_width) * bright;
+			// The current runs from one end to the other within the bolt's short life.
+			float run = fract(TIME * rate * (1.0 - 0.23 * float(k)) + seed * 31.0 + float(k) * 0.5) * 1.5;
+			float strike = exp(-(tc - run) * (tc - run) * 40.0);
+			float bright = 0.7 + 0.2 * h11(s + 1.3) + 0.6 * strike;
+			float near = exp(-d / glow_width);
+			core += line(d, core_width * (1.0 + 0.7 * strike), aa) * bright;
+			glow += near * bright;
+			mixed += near * smoothstep(0.1, 0.9, abs(step(0.5, h11(s + 21.0)) - tc));
+			shares += near;
 			// Two short branches leaving the bolt (one each way).
 			for (int j = 0; j < 2; j++) {
 				float tb = mix(0.18, 0.72, h11(s + 13.0 + float(j) * 4.1));
@@ -156,7 +166,10 @@ void fragment() {
 			float rr = base + bolt(t, s, 1.0) * 0.1;
 			float d = abs(r - rr) * span;
 			core += line(d, core_width * 1.5, aa) * 1.2;
-			glow += exp(-d / (glow_width * 1.3)) * 1.4;
+			float near = exp(-d / (glow_width * 1.3));
+			glow += near * 1.4;
+			mixed += near * mod(float(k), 2.0);
+			shares += near;
 			// A spark flicking outward from the ring.
 			float tb = mix(0.2, 0.8, h11(s + 9.0));
 			float u = (t - tb) * arc * 6.28318 / 0.22;
@@ -172,9 +185,11 @@ void fragment() {
 	}
 	// Premultiplied: the glow also covers a little of what is behind, so a red arc
 	// stays red over green grass (pure addition would turn it yellow).
-	vec3 hot = mix(tint, vec3(1.0), 0.4);
-	float c = min(core, 1.2) * intensity * fl;
+	vec3 hue = mix(tint, tint_b, clamp(mixed / shares, 0.0, 1.0));
+	vec3 hot = mix(hue, vec3(1.0), 0.5);
+	float c = min(core, 1.3) * intensity * fl;
 	float g = min(glow, 1.4) * intensity * fl;
-	ALBEDO = hot * c * 1.5 + tint * g * 1.0;
-	ALPHA = clamp(c * 0.95 + g * 0.65, 0.0, 1.0);
+	float solid = clamp(g * 1.15, 0.0, 0.95);
+	ALBEDO = hue * solid * 1.05 + hot * c * 1.1;
+	ALPHA = clamp(c * 0.9 + solid, 0.0, 1.0);
 }

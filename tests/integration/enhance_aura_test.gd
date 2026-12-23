@@ -11,6 +11,12 @@ var checks := 0
 var failures := 0
 
 
+## How far two colours are apart round the colour wheel (0 .. 0.5).
+func _apart(a: Color, b: Color) -> float:
+	var d := absf(a.h - b.h)
+	return minf(d, 1.0 - d)
+
+
 func check(ok: bool, message: String) -> void:
 	checks += 1
 	if not ok:
@@ -110,7 +116,15 @@ func _ready() -> void:
 	check(EnhanceFx.set_plus(_gear({"weapon": 15, "armor": 0})) == 0, "one piece at +15 alone gives no aura")
 	# The +13 sparks' second colour is the outfit's complement.
 	var green := EnhanceFx.glow_tone(Color("2f7a55"))
-	check(absf(fposmod(EnhanceFx.contrast_of(green).h - green.h, 1.0) - 0.5) < 0.02, "the contrast colour is the complement")
+	check(green.s > 0.4 and green.v == 1.0, "a cloth's glow is its own hue, bright")
+	# The lightning stands out from any glow: two vivid colours, both far from it on the
+	# wheel and from each other.
+	for k in 48:
+		var tone := EnhanceFx.glow_tone(Color.from_hsv(float(k) / 48.0, 0.8, 0.8))
+		var pair := EnhanceFx.sparks_of(tone)
+		check(_apart(pair[0], tone) > 0.16 and _apart(pair[1], tone) > 0.16 and _apart(pair[0], pair[1]) > 0.1 and minf(pair[0].s, pair[1].s) > 0.45,
+			"hue %.2f: lightning of two contrasting colours (%s, %s)" % [tone.h, pair[0].to_html(false), pair[1].to_html(false)])
+	check(EnhanceFx.sparks_of(Color.WHITE)[0].s > 0.7, "a white outfit's lightning is coloured too")
 
 	# Built on a hero: nothing on the body below +10; the orbs from +10, the sparks from
 	# +11 (two colours from +13), the aura at +15, all in the armour's colour; every
@@ -133,12 +147,11 @@ func _ready() -> void:
 			var a: Color = mat.get_shader_parameter("color_a")
 			var b: Color = mat.get_shader_parameter("color_b")
 			check(a.is_equal_approx(b) == (whole < 13), "set +%d: one spark colour below +13, two from +13" % whole)
+			check(_apart(a, h._tone) > 0.16, "set +%d: the sparks stand out from the outfit's glow" % whole)
 		if aura != null:
 			var orbs := h.find_child("Orbs", true, false) as MeshInstance3D
 			var c: Color = (orbs.material_override as ShaderMaterial).get_shader_parameter("color")
-			var cloth := EnhanceFx.glow_tone(HeroVisual._armor_cloth(h.equip.armor))
-			var dh := absf(c.h - cloth.h)
-			check(dh < 0.05 or dh > 0.95, "set +%d: the orbs wear the armour's colour" % whole)
+			check(h._tone.a > 0.0 and _apart(c, h._tone) < 0.05, "set +%d: the orbs wear the outfit's colour" % whole)
 			check(aura.find_children("*", "CPUParticles3D", true, false).is_empty(), "set +%d: no particles in the body effects" % whole)
 			for mi in aura.find_children("*", "MeshInstance3D", true, false):
 				check(not (mi in h._lod_meshes), "set +%d: %s is never flashed or shadowed with the outfit" % [whole, mi.name])
@@ -149,6 +162,35 @@ func _ready() -> void:
 		check((_glowing(h) > 0) == (piece_plus >= 7), "set +%d: pieces glow only from +7 (%d glowing meshes)" % [whole, _glowing(h)])
 		h.queue_free()
 		await get_tree().process_frame
+	# One colour for all of a hero's glow, read off the outfit really worn: weapon, helm, boots
+	# and wings with it, in every class; nothing is dyed over (a painted piece keeps its paint).
+	for cls in ClassData.IDS:
+		for made in [SetGearData, Star500Gear, ChaturGear]:
+			var worn := {}
+			for slot in made.SLOTS:
+				worn[slot] = made.item(String(cls), slot)
+				worn[slot]["plus"] = 15 if not slot in ["ring", "amulet"] else 0
+			if not worn.has("wings"):
+				worn["wings"] = ItemData.wings(RandomNumberGenerator.new(), String(cls), 3)
+				worn.wings["plus"] = 15
+			var h := HeroVisual.new()
+			add_child(h)
+			h.setup(cls, "", true, worn, FaceKit.default_look())
+			var off := 0
+			var glowing := 0
+			for node in h.find_children("*", "MeshInstance3D", true, false):
+				var over := (node as MeshInstance3D).material_overlay as ShaderMaterial
+				if over == null or over.shader not in [EnhanceFx.GLOW_SHADER, EnhanceWeaponFx.GLOW_SHADER]:
+					continue
+				glowing += 1
+				var tint: Color = over.get_shader_parameter("color" if over.shader == EnhanceFx.GLOW_SHADER else "tint")
+				if h._tone.s >= 0.3 and _apart(tint, h._tone) > 0.05:
+					off += 1
+				if (float(over.get_shader_parameter("painted")) > 0.5) != EnhanceFx.is_painted(node):
+					off += 1
+			check(glowing >= 4 and off == 0, "%s %s: every piece glows in the outfit's colour (%d pieces, %d off, %s)" % [cls, made.resource_path.get_file(), glowing, off, h._tone.to_html(false)])
+			h.queue_free()
+			await get_tree().process_frame
 	# The crowd's light dress: no particles, fewer sparks, no forks.
 	var crowd := _hero(_full_set(15), true)
 	await get_tree().process_frame
@@ -203,7 +245,7 @@ func _ready() -> void:
 		await get_tree().process_frame
 	# The two wing looks waiting for the owner's pick (EnhanceFx.WING_STYLE; 0 stays live):
 	# one shared mesh with a pooled shader behind the pair from +10, nothing below.
-	check(EnhanceFx.WING_STYLE == 0, "the live wing look is still the current one")
+	check(EnhanceFx.WING_STYLE == EnhanceFx.WING_SPARK_STYLE, "the live wing look is the running lightning")
 	for style in [1, 2]:
 		EnhanceFx.WING_STYLE = style
 		var looks := []

@@ -337,6 +337,7 @@ func _refresh_chibi() -> void:
 	var armor_nodes: Array = []
 	if armor != null:
 		armor_nodes = _divine_slot(armor) if DivineGearData.is_item(armor) else (_star_armor(armor) if _starish(armor) else _chibi_armor(armor))
+		_tone = _aura_tone(armor, armor_nodes)
 	if DivineGearData.is_item(helm):
 		var crown_nodes := _divine_slot(helm)
 		_glow_piece(crown_nodes, int(helm.get("plus", 0)), Vector3(0,2.2,0), 0.25)
@@ -804,12 +805,15 @@ func _measure_crown() -> float:
 ## The armour's own colour as its enhancement glows (EnhanceFx): the colour of the set's
 ## body effects. Transparent while the armour does not glow.
 var _outfit_color := Color(0, 0, 0, 0)
+## The colour every glow of this hero takes (weapon, wings, helm, boots): the worn armour's
+## (aura_tone); transparent without armour, and each piece then glows in its own.
+var _tone := Color(0, 0, 0, 0)
 
 
 ## Enhancement glow of one worn piece from +7, in its own colour ([param color], or read
 ## from its meshes): an overlay that goes with the meshes when the outfit is re-dressed.
 func _glow_piece(nodes: Array, plus: int, _spot: Vector3, _spread := 0.3, color := Color(0, 0, 0, 0)) -> Color:
-	return EnhanceFx.glow_piece(self, nodes, plus, Vector3.ZERO, 0.3, decor_light, color, _chatur_calm())
+	return EnhanceFx.glow_piece(self, nodes, plus, Vector3.ZERO, 0.3, decor_light, color if color.a > 0.0 else _tone, _chatur_calm())
 
 
 func _chatur_calm() -> bool:
@@ -822,15 +826,44 @@ func _glow_armor(nodes: Array, armor: Variant, spot: Vector3) -> void:
 	_outfit_color = Color(0, 0, 0, 0)
 	if plus < EnhanceFx.GLOW_FROM:
 		return
-	# Its pieces glow in their own colours; the dyed outfit, and so the set's effects, in its cloth's.
-	var cloth := _armor_cloth(armor) if chibi else Color(0, 0, 0, 0)
 	var used := _glow_piece(nodes, plus, spot, 0.4)
-	_outfit_color = EnhanceFx.glow_tone(cloth) if cloth.a > 0.0 else used
+	_outfit_color = _tone if _tone.a > 0.0 else used
 	if chibi and model != null:
 		for node in model.find_children("*", "MeshInstance3D", true, false):
 			var mat := (node as MeshInstance3D).material_override as ShaderMaterial
 			if mat != null and mat.shader == CHIBI_OUTFIT:
 				EnhanceFx.glow_outfit(mat, _outfit_color, plus, _chatur_calm())
+
+
+## The colour the worn armour glows in: read off its painted pieces ([param nodes]), else its
+## cloth's (aura_tone). Only a hero with something at +7 needs one.
+func _aura_tone(armor: Variant, nodes: Array) -> Color:
+	if EnhanceFx.best_plus(equip) < EnhanceFx.GLOW_FROM:
+		return Color(0, 0, 0, 0)
+	if ChaturGear.is_item(armor):
+		# (The class's own colour, as its ring and halo.)
+		return aura_tone(armor)
+	var seen := EnhanceFx.cloth_color(nodes)
+	return EnhanceFx.glow_tone(seen) if seen.a > 0.0 else aura_tone(armor)
+
+
+## The colour [param armor] is dyed in; a pale or a black outfit's light, which is the colour
+## one remembers it by.
+static func aura_tone(armor: Variant) -> Color:
+	var c := _armor_cloth(armor)
+	if c.a <= 0.0 or (c.s >= 0.3 and c.v >= 0.25):
+		return EnhanceFx.glow_tone(c) if c.a > 0.0 else c
+	if DivineGearData.is_item(armor):
+		c = DivineOutfitArt.palette(StarGearData.item_class(armor)).gem
+	elif ChaturGear.is_item(armor):
+		c = ChaturGear.glow_of(ChaturGear.item_class(armor))
+	elif Star500Gear.is_item(armor):
+		c = SetGearData.palette(Star500Gear.item_class(armor)).glow
+	elif Star350Gear.is_item(armor):
+		c = Star350Gear.palette(Star350Gear.item_class(armor)).gem
+	elif SetGearData.is_item(armor):
+		c = SetGearData.palette(SetGearData.item_class(armor)).glow
+	return EnhanceFx.glow_tone(c)
 
 
 ## The cloth colour a chibi's outfit is dyed for [param armor].
@@ -854,7 +887,7 @@ static func _armor_cloth(armor: Variant) -> Color:
 
 ## Wings at +10 and up: a glow behind them and drifting light feathers (EnhanceFx.wing_flair).
 func _wing_flair(back: Node3D, plus: int) -> void:
-	var made := EnhanceFx.wing_flair(back, plus, Vector3.ZERO, decor_light)
+	var made := EnhanceFx.wing_flair(back, plus, Vector3.ZERO, decor_light, _tone)
 	if made != null:
 		_body_nodes.append(made)
 
@@ -871,6 +904,7 @@ func refresh() -> void:
 		if is_instance_valid(n):
 			n.free()
 	_hold_nodes.clear()
+	_tone = Color(0, 0, 0, 0)
 	if chibi:
 		_refresh_chibi()
 		return
@@ -1165,6 +1199,9 @@ func _make_aura() -> void:
 			_body_nodes.append(halo)
 	if color.a == 0.0 or decor_light:
 		return
+	if _tone.a > 0.0:
+		# The sparkles are light of the outfit's too.
+		color = _tone
 	var p := CPUParticles3D.new()
 	p.name = "Aura"
 	var quad := QuadMesh.new()
@@ -1419,7 +1456,7 @@ func _hold(look: String, bone: String, plus := 0, offhand := false) -> void:
 			first = false
 		_emission_point = Vector3.ZERO if kind == "bow" else (WeaponKit.LUTE_ROSETTE if kind == "lute" else (TwinPistols.MUZZLE if kind == TwinPistols.KIND else (TwinCrescents.EDGE if kind == TwinCrescents.KIND else (GearedHammer.HEAD if kind == GearedHammer.KIND else item.transform * GearedUmbrella.tip(look) if kind == GearedUmbrella.KIND else Vector3(bounds.get_center().x, bounds.end.y * 0.94, bounds.get_center().z)))))
 	if plus > 0:
-		EnhanceFx.on_item(item, plus, decor_light)
+		EnhanceFx.on_item(item, plus, decor_light, _tone)
 	_hold_nodes.append(attach)
 	if kind == GearedUmbrella.KIND:
 		umbrella = item

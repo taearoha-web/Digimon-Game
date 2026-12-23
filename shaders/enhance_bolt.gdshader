@@ -4,7 +4,9 @@ shader_type spatial;
 // strips (EnhanceFx._bolt_mesh): each strip is a smooth path; here it becomes a jagged
 // bolt that lives a fraction of a second, goes dark, and strikes again somewhere else
 // (the path turned round the mesh's Y axis and slid along it), with short forks that
-// flash off it. No script runs per frame.
+// flash off it. Each life the current runs: a white-hot head races along the path, its
+// light trailing behind, its colour turning from one of the pair to the other on the way.
+// The bolts never cross the hero's face. No script runs per frame.
 // Per vertex: VERTEX the path point, NORMAL the path's direction, UV (side, t),
 // UV2 (path length, the fork's root t on its bolt or -1 for a bolt), COLOR (seed,
 // the bolt's seed, colour pick a/b, tier: drawn while tier < density).
@@ -24,10 +26,14 @@ uniform float segs = 10.0;
 uniform float spin = 1.0;
 uniform float slide = 0.15;
 uniform float seed = 0.0;
+// The head's middle above the ground and its radius (the mesh's own metres).
+uniform vec2 face = vec2(1.42, 0.52);
 
 varying float v_side;
 varying float v_light;
 varying float v_pick;
+varying float v_t;
+varying float v_run;
 
 float hash1(float n) {
 	return fract(sin(n * 12.9898 + 4.1414) * 43758.5453);
@@ -93,26 +99,45 @@ void vertex() {
 	along = length(along) > 0.00001 ? normalize(along) : vec2(0.0, 1.0);
 	vec2 across = vec2(-along.y, along.x);
 	float taper = is_fork ? 0.75 * (1.0 - 0.75 * UV.y) : 0.6 + 0.4 * sin(3.14159 * UV.y);
-	v0.xy += across * (UV.x * 2.0 - 1.0) * width * taper * lit;
+	// Wider than the bolt itself: the light round it needs the room.
+	v0.xy += across * (UV.x * 2.0 - 1.0) * width * 2.1 * taper * lit;
+	// Clear of the face, whenever the face is seen.
+	vec3 brow = (MODELVIEW_MATRIX * vec4(0.0, face.x, 0.0, 1.0)).xyz;
+	vec3 ahead = normalize((MODELVIEW_MATRIX * vec4(0.0, 0.0, 1.0, 0.0)).xyz);
+	float over = (1.0 - smoothstep(face.y * 0.86, face.y * 1.1, length(v0.xy - brow.xy))) * smoothstep(-0.05, 0.1, v0.z - brow.z);
+	lit *= 1.0 - over * smoothstep(-0.15, 0.3, dot(ahead, normalize(-brow)));
 	VERTEX = v0;
 	NORMAL = vec3(0.0, 0.0, 1.0);
 	v_side = UV.x;
 	// A flash at the start of each life fading out, and a fast flicker on top.
-	float flick = 0.72 + 0.28 * step(0.35, hash1(floor(TIME * 30.0) + s * 91.0));
-	v_light = lit * pow(1.0 - f, 0.55) * flick;
+	float flick = 0.8 + 0.2 * step(0.35, hash1(floor(TIME * 30.0) + s * 91.0));
+	v_light = lit * pow(1.0 - f, 0.45) * flick;
 	v_pick = COLOR.b;
+	v_t = is_fork ? UV2.y : UV.y;
+	v_run = f * 1.9;
 }
 
 void fragment() {
-	if (v_light <= 0.002) {
+	// The current: nothing ahead of the head, a long tail behind it.
+	float back = v_run - v_t;
+	float strike = exp(-back * back * 90.0);
+	float light = v_light * (smoothstep(-0.06, 0.02, back) * exp(-max(back, 0.0) * 1.1) + strike * 0.6);
+	if (light <= 0.004) {
 		discard;
 	}
 	float d = abs(v_side * 2.0 - 1.0);
-	float core = 1.0 - smoothstep(0.0, 0.3, d);
-	float halo = 1.0 - smoothstep(0.05, 1.0, d);
+	float core = 1.0 - smoothstep(0.05, 0.17, d);
+	float body = 1.0 - smoothstep(0.16, 0.5, d);
+	float halo = 1.0 - smoothstep(0.1, 1.0, d);
 	halo *= halo;
-	vec3 tint = mix(color_a.rgb, color_b.rgb, v_pick);
-	vec3 light = (tint * halo * 0.9 + mix(tint, vec3(1.0), 0.65) * core) * energy * v_light;
-	ALBEDO = light;
-	ALPHA = clamp((core * 0.7 + halo * 0.35) * v_light, 0.0, 0.9);
+	// Each bolt runs from its own colour into the other.
+	vec3 tint = mix(color_a.rgb, color_b.rgb, smoothstep(0.15, 0.95, abs(v_pick - v_t)));
+	vec3 hot = mix(tint, vec3(1.0), 0.6 + 0.35 * strike);
+	// Premultiplied, and nearly solid along the bolt: a gold or a pink one keeps its colour
+	// over bright grass instead of washing out in it.
+	vec3 glow = tint * halo * 0.55 * energy;
+	float wrap = clamp(halo * 0.42 * light, 0.0, 0.7);
+	float solid = clamp(body * light * 2.2, 0.0, 0.95);
+	ALBEDO = mix(glow * light, tint * 1.05, solid) + hot * core * light * energy * 0.75;
+	ALPHA = clamp(wrap + solid * (1.0 - wrap) + core * light * 0.5, 0.0, 0.96);
 }

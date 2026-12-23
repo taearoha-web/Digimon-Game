@@ -1,8 +1,12 @@
 class_name EnhanceFx
 extends RefCounted
 ## How enhanced (+N, up to ItemData.MAX_PLUS = 15) gear looks. Nothing shows below +7.
-## Every outfit piece (armour, helm, boots) glows by its own + in its OWN colour (the
-## armour: its outfit's cloth colour; the others sampled from their meshes, piece_color):
+## Every piece glows by its own + in the OUTFIT's colour (HeroVisual.aura_tone: the armour's
+## cloth, or the light of a pale or black one; a piece worn without armour: its own colour,
+## piece_color). The light keeps what it falls on: a painted piece shines in its own paint and
+## only its rim and the running band take the outfit's colour, so no cloth is dyed over.
+## All lightning (body, weapon, wings) runs in the colours that stand out from the outfit's
+## (sparks_of): one from +10, a second from +13.
 ##   +7 / +8   เรืองแสงจาง   a faint glow (a soft rim and veil over the piece, breathing)
 ##   +9        เรืองแสง      the glow clearer
 ##   +10 up    เรืองแสงชัด   clearer still
@@ -11,7 +15,7 @@ extends RefCounted
 ##   +10 ดวงวิญญาณ   three soft orbs drifting slowly round the body, head to feet
 ##   +11 อัสนีจาง     the orbs and a few thin lightning sparks
 ##   +12 อัสนีพันสาย  many sparks, clearer
-##   +13 อัสนีคู่สี    the sparks in the outfit's colour and its complementary colour
+##   +13 อัสนีคู่สี    the sparks in both of the colours that stand out from the outfit's
 ##   +14 อัสนีขีดสุด   brighter, denser, forking
 ##   +15 ออร่าเทพ     all that, and light in the outfit's colour shining out of the hero, in
 ##                   one of three looks (GOD_STYLE, GOD_STYLE_NAMES): A the body radiating
@@ -55,8 +59,6 @@ const GLOW_FROM := 7
 const BODY_FROM := 10
 ## The pieces whose lowest + gives the body effects.
 const SET_SLOTS: Array[String] = ["weapon", "armor", "helm", "boots"]
-## The wing flair's colours at +10 .. +15 (unchanged from before the outfit looks).
-const WING_COLORS: Array[Color] = [Color("ff4a28"), Color("a855ff"), Color("fff0c0"), Color("8a7dff"), Color("2affa0"), Color("ffe08a")]
 
 
 ## How far up the look steps a + is: 0 below +7, then 1 (+7) .. 8 (+15).
@@ -202,12 +204,52 @@ static func glow_tone(c: Color) -> Color:
 	return Color.from_hsv(c.h, clampf(c.s * 1.1, 0.45, 0.88), 1.0)
 
 
-## The complementary glow of [param c] (the +13 sparks' second colour).
-static func contrast_of(c: Color) -> Color:
+## The lightning that stands out from a glow: [up to this hue, the first colour, the second].
+## Chosen by eye: across the wheel from the glow and from each other, all of them vivid.
+const SPARKS: Array = [
+	[0.055, Color("1fe0ff"), Color("8f5bff")],  # red: cyan and violet
+	[0.125, Color("2a9bff"), Color("c04bff")],  # orange: azure and purple
+	[0.2, Color("3f7dff"), Color("ff45c8")],  # gold: blue and magenta
+	[0.29, Color("a64dff"), Color("ff4f8f")],  # lime: violet and rose
+	[0.43, Color("ff43c0"), Color("ffc52e")],  # green: magenta and gold
+	[0.5, Color("ff5a9e"), Color("ffc93a")],  # mint: pink and gold
+	[0.56, Color("ff8f1f"), Color("ff4fb4")],  # sky: orange and pink
+	[0.68, Color("ffc321"), Color("ff5548")],  # blue: gold and scarlet
+	[0.79, Color("ffd92b"), Color("2ff2e4")],  # violet: gold and turquoise
+	[0.9, Color("35f5c0"), Color("ffe04a")],  # magenta: mint and yellow
+	[0.975, Color("22e6f2"), Color("a07bff")],  # pink: turquoise and lilac
+	[1.01, Color("1fe0ff"), Color("8f5bff")],  # red
+]
+## The same for a white or silver glow.
+const SPARKS_SILVER: Array = [Color("2f8cff"), Color("d24dff")]
+
+
+## The two lightning colours of a hero glowing in [param c].
+static func sparks_of(c: Color) -> Array[Color]:
 	var g := glow_tone(c)
+	var out: Array[Color] = [SPARKS_SILVER[0], SPARKS_SILVER[1]]
 	if g.s < 0.3:
-		return Color("ffc860")
-	return Color.from_hsv(fmod(g.h + 0.5, 1.0), maxf(g.s, 0.6), 1.0)
+		return out
+	for row in SPARKS:
+		if g.h < float(row[0]):
+			return [row[1], row[2]]
+	return out
+
+
+## sparks_of the outfit's [param tone] for a piece whose own colour is [param on]: gold wings on
+## a blue outfit would swallow the outfit's gold lightning, so they take their own contrast.
+static func sparks_on(tone: Color, on: Color) -> Array[Color]:
+	var pair := sparks_of(tone)
+	if on.a <= 0.0 or on.s < 0.3 or _hue_apart(pair[0], on) > 0.12:
+		return pair
+	if _hue_apart(pair[1], on) > 0.12:
+		return [pair[1], pair[0]]
+	return sparks_of(on)
+
+
+static func _hue_apart(a: Color, b: Color) -> float:
+	var d := absf(a.h - b.h)
+	return minf(d, 1.0 - d)
 
 
 static var _hist_cache := {}
@@ -243,6 +285,80 @@ static func piece_color(nodes: Array) -> Color:
 	for b in [(best + _BINS - 1) % _BINS, best, (best + 1) % _BINS]:
 		sum += bins[b] * (1.0 if b == best else 0.5)
 	return glow_tone(Color(sum.x / sum.w, sum.y / sum.w, sum.z / sum.w))
+
+
+## The colour an outfit is remembered by: the one that covers most of the cloth of its painted
+## pieces (GearFinish names what each part is made of), by area. White and black cloth name no
+## colour while a tenth of the outfit has one; an outfit of nothing but those takes its metal's
+## and stones'. Transparent when nothing worn is painted (the caller knows the cloth's dye).
+static func cloth_color(nodes: Array) -> Color:
+	var bins := []
+	bins.resize(_BINS * 2 + 2)
+	bins.fill(Vector4.ZERO)
+	for node in nodes:
+		if not (node is Node) or not is_instance_valid(node):
+			continue
+		for m in MeshKit.collect_meshes(node):
+			if m.mesh == null or is_glow_card(m):
+				continue
+			for i in m.mesh.get_surface_count():
+				if GearFinish.is_on(m.get_active_material(i)):
+					var own := _cloth_bins(m.mesh, i)
+					for b in bins.size():
+						bins[b] += own[b]
+	# Cloth in the first half, metal and stones in the second; the last of each: no colour.
+	var plain: float = bins[_BINS].w
+	var colored := [0.0, 0.0]
+	for b in _BINS:
+		colored[0] += bins[b].w
+		colored[1] += bins[_BINS + 1 + b].w
+	if plain + colored[0] + colored[1] <= 0.0:
+		return Color(0, 0, 0, 0)
+	var from := 0 if colored[0] >= (plain + colored[0]) * 0.1 and colored[0] > 0.0 else _BINS + 1
+	var best := -1
+	var most := 0.0
+	for b in _BINS:
+		var w: float = bins[from + b].w + 0.5 * (bins[from + (b + 1) % _BINS].w + bins[from + (b + _BINS - 1) % _BINS].w)
+		if w > most:
+			most = w
+			best = b
+	if best < 0:
+		return Color(0.8, 0.9, 1.0)
+	var sum := Vector4.ZERO
+	for b in [(best + _BINS - 1) % _BINS, best, (best + 1) % _BINS]:
+		sum += bins[from + b] * (1.0 if b == best else 0.4)
+	return Color(sum.x / sum.w, sum.y / sum.w, sum.z / sum.w)
+
+
+static func _cloth_bins(mesh: Mesh, i: int) -> Array:
+	var key := "cloth%d:%d" % [mesh.get_instance_id(), i]
+	if _hist_cache.has(key):
+		return _hist_cache[key]
+	var bins := []
+	bins.resize(_BINS * 2 + 2)
+	bins.fill(Vector4.ZERO)
+	var arrays := MeshArrays.of(mesh, i)
+	var points: PackedVector3Array = arrays[Mesh.ARRAY_VERTEX]
+	var colors: Variant = arrays[Mesh.ARRAY_COLOR]
+	if colors is PackedColorArray and not (colors as PackedColorArray).is_empty():
+		var index: PackedInt32Array = arrays[Mesh.ARRAY_INDEX] if arrays[Mesh.ARRAY_INDEX] is PackedInt32Array else PackedInt32Array()
+		var count := (index.size() if not index.is_empty() else points.size()) / 3
+		var step := maxi(1, count / 700)
+		for t in range(0, count, step):
+			var a := index[t * 3] if not index.is_empty() else t * 3
+			var b := index[t * 3 + 1] if not index.is_empty() else t * 3 + 1
+			var d := index[t * 3 + 2] if not index.is_empty() else t * 3 + 2
+			var c: Color = colors[a]
+			var area := (points[b] - points[a]).cross(points[d] - points[a]).length() * float(step)
+			var hard := absf(c.a - GearFinish.METAL) < 0.03 or absf(c.a - GearFinish.GEM) < 0.03
+			var from := _BINS + 1 if hard else 0
+			var at := from + (_BINS if c.s < 0.22 or c.v < 0.14 else int(c.h * _BINS) % _BINS)
+			var w := area * (0.35 + c.s * c.v)
+			bins[at] += Vector4(c.r * w, c.g * w, c.b * w, w)
+	if _hist_cache.size() > 512:
+		_hist_cache.clear()
+	_hist_cache[key] = bins
+	return bins
 
 
 static func _add_color(bins: Array, c: Color, weight: float) -> void:
@@ -366,7 +482,7 @@ static func _shared(shader: Shader, params: Dictionary) -> ShaderMaterial:
 	return mat
 
 const CALM_GLOW := 0.55
-const CALM_BOLTS := 0.5
+const CALM_BOLTS := 0.78
 const CALM_GOD := 0.6
 
 
@@ -384,22 +500,35 @@ static func glow_strength(plus: int) -> float:
 	return minf(0.8 + 0.025 * float(plus - 10), 0.95)
 
 
-static func glow_material(color: Color, plus: int, calm := false) -> ShaderMaterial:
+## [param painted]: the mesh carries its colours in its vertices (is_painted), so its light
+## is its own paint's.
+static func glow_material(color: Color, plus: int, calm := false, painted := false) -> ShaderMaterial:
 	var c := _quant(glow_tone(color))
 	var s := glow_strength(plus) * (CALM_GLOW if calm else 1.0)
-	return _shared(GLOW_SHADER, {"color": c, "strength": s, "phase": fmod(c.h * 17.0, TAU)})
+	return _shared(GLOW_SHADER, {"color": c, "strength": s, "phase": fmod(c.h * 17.0, TAU), "painted": 1.0 if painted else 0.0})
 
 
-static func wing_glow_material(color: Color, plus: int) -> ShaderMaterial:
+static func wing_glow_material(color: Color, plus: int, painted := false) -> ShaderMaterial:
 	var c := _quant(glow_tone(color))
-	return _shared(GLOW_SHADER, {"color": c, "strength": glow_strength(plus), "phase": fmod(c.h * 17.0, TAU), "edge": WING_EDGE, "sheen": WING_SHEEN})
+	return _shared(GLOW_SHADER, {"color": c, "strength": glow_strength(plus), "phase": fmod(c.h * 17.0, TAU), "edge": WING_EDGE, "sheen": WING_SHEEN, "painted": 1.0 if painted else 0.0})
 
 
-## The look of a held weapon (or shield) at +plus: EnhanceWeaponFx (nothing below +7,
-## a glow in the weapon's own colour at +7/+9, electric arcs from +10, a ring of arcs
-## round the hand at +15). [param light] is the crowd's cheap dressing (HeroVisual.decor_light).
-static func on_item(item: Node3D, plus: int, light := false) -> void:
-	EnhanceWeaponFx.apply(item, plus, light)
+## Whether [param m] wears its colours in its vertices (the regalia's paint, code-drawn gear).
+static func is_painted(m: MeshInstance3D) -> bool:
+	if m.mesh == null or m.mesh.get_surface_count() == 0:
+		return false
+	var mat := m.get_active_material(0)
+	if GearFinish.is_on(mat):
+		return true
+	return mat is BaseMaterial3D and (mat as BaseMaterial3D).vertex_color_use_as_albedo and (mat as BaseMaterial3D).albedo_texture == null
+
+
+## The look of a held weapon (or shield) at +plus: EnhanceWeaponFx (nothing below +7, a glow
+## at +7/+9 in [param tone], the outfit's colour (transparent: the weapon's own), electric
+## arcs from +10, a ring of arcs round the hand at +15). [param light] is the crowd's cheap
+## dressing (HeroVisual.decor_light).
+static func on_item(item: Node3D, plus: int, light := false, tone := Color(0, 0, 0, 0)) -> void:
+	EnhanceWeaponFx.apply(item, plus, light, tone)
 
 
 # --- The outfit pieces -----------------------------------------------------------------
@@ -419,13 +548,12 @@ static func glow_piece(_owner: Node3D, nodes: Array, plus: int, _spot := Vector3
 	if live.is_empty():
 		return Color(0, 0, 0, 0)
 	var tone := glow_tone(color) if color.a > 0.0 else piece_color(live)
-	var overlay := glow_material(tone, plus, calm)
 	var found := false
 	for node in live:
 		for m in MeshKit.collect_meshes(node):
 			if is_glow_card(m):
 				continue
-			m.material_overlay = overlay
+			m.material_overlay = glow_material(tone, plus, calm, is_painted(m))
 			found = true
 	return tone if found else Color(0, 0, 0, 0)
 
@@ -482,13 +610,14 @@ static func _body_bolts(root: Node3D, color: Color, plus: int, head: float, rich
 		forks = 0.0
 	if calm:
 		density *= CALM_BOLTS
-	var other := _quant(contrast_of(color)) if plus >= 13 else _quant(color)
-	var mat := _shared(BOLT_SHADER, {"color_a": _quant(color), "color_b": other, "density": density, "forks": forks,
-		"rate": [5.0, 6.0, 6.5, 7.5][k], "duty": [0.72, 0.78, 0.8, 0.86][k], "amp": [0.04, 0.05, 0.05, 0.06][k],
-		"width": [0.02, 0.026, 0.028, 0.034][k], "energy": [1.35, 1.65, 1.75, 2.15][k] * (0.75 if calm else 1.0), "segs": float(BODY_SEGS),
+	var sparks := sparks_of(color)
+	var mat := _shared(BOLT_SHADER, {"color_a": sparks[0], "color_b": sparks[1 if plus >= 13 else 0], "density": density, "forks": forks,
+		"rate": [5.0, 6.0, 6.5, 7.5][k], "duty": [0.72, 0.78, 0.8, 0.86][k], "amp": [0.05, 0.06, 0.066, 0.078][k],
+		"width": [0.03, 0.037, 0.043, 0.052][k], "energy": [1.35, 1.65, 1.75, 2.15][k] * (0.75 if calm else 1.0), "segs": float(BODY_SEGS),
 		"spin": 1.0, "slide": 0.25, "seed": float(who % 4) * 0.37})
 	var mi := _fx_mesh(root, "Lightning", _body_bolt_mesh(), mat)
-	mi.scale = Vector3(1, head / 1.85, 1)
+	# (Clear of the wide skirts and pauldrons of the finished sets.)
+	mi.scale = Vector3(1.18, head / 1.85, 1.18)
 	return mi
 
 
@@ -507,6 +636,7 @@ static func _god(root: Node3D, color: Color, head: float, rich: bool, calm := fa
 # --- Shared meshes ----------------------------------------------------------------------
 
 const BODY_SEGS := 10
+const GROUND_BOLTS := 9
 static var _meshes := {}
 static var _thin: TorusMesh
 
@@ -596,7 +726,19 @@ static func _body_bolt_mesh() -> ArrayMesh:
 		for k in segs + 1:
 			fork.append(start.lerp(end, float(k) / float(segs)))
 		strips.append({"path": fork, "seed": seed + 1.0 / 64.0, "bolt": seed, "pick": float(m % 2), "tier": tier, "root": float(at) / float(segs)})
-	var mesh := _strip_mesh(strips, segs, AABB(Vector3(-1.1, -0.3, -1.1), Vector3(2.2, 2.7, 2.2)))
+	# The current running out over the ground from under the feet (from +12; all from +13).
+	for m in GROUND_BOLTS:
+		var seed := (float(m) + 0.5) / 97.0 + 0.3
+		var angle := TAU * float(m) / float(GROUND_BOLTS)
+		var bend := rng.randf_range(-0.55, 0.55)
+		var out := rng.randf_range(0.85, 1.12)
+		var path := PackedVector3Array()
+		for k in segs + 1:
+			var t := float(k) / float(segs)
+			var a := angle + bend * t
+			path.append(Vector3(cos(a), 0, sin(a)) * lerpf(0.3, out, t) + Vector3(0, 0.17, 0))
+		strips.append({"path": path, "seed": seed, "bolt": seed, "pick": float(m % 2), "tier": 0.62 + 0.18 * float(m) / float(GROUND_BOLTS), "root": -1.0})
+	var mesh := _strip_mesh(strips, segs, AABB(Vector3(-1.3, -0.3, -1.3), Vector3(2.6, 2.7, 2.6)))
 	_meshes["body_bolts"] = mesh
 	return mesh
 
@@ -765,15 +907,16 @@ static func _god_flame_mesh() -> ArrayMesh:
 
 # --- Wings ------------------------------------------------------------------------------
 
-## Wings at +10 and up get their own flair, in their step's colour (WING_COLORS): a soft
+## Wings at +10 and up get their own flair, in the outfit's colour: a soft
 ## glow spread behind them and light feathers drifting down (+15: every colour of the
 ## rainbow). Returns the holder (the caller frees it with the outfit), or null below +10.
-static func wing_flair(owner: Node3D, plus: int, spot: Vector3, light := false) -> Node3D:
+## [param tone]: the outfit's colour (transparent: the wings' own).
+static func wing_flair(owner: Node3D, plus: int, spot: Vector3, light := false, tone := Color(0, 0, 0, 0)) -> Node3D:
 	if plus < 10:
 		return null
+	var color := glow_tone(tone) if tone.a > 0.0 else piece_color([owner])
 	if WING_STYLE > 0:
-		return _wing_aura(owner, plus, spot, light)
-	var color := WING_COLORS[clampi(plus, 10, 15) - 10]
+		return _wing_aura(owner, plus, spot, light, color)
 	var holder := Node3D.new()
 	holder.name = "WingFlair"
 	holder.position = spot
@@ -813,8 +956,8 @@ static func wing_flair(owner: Node3D, plus: int, spot: Vector3, light := false) 
 	return holder
 
 
-## The two new wing looks (WING_STYLE 1, 2), +10 .. +15, in the step's colour (WING_COLORS):
-## the feathers keep the enhancement glow (glow_material, in the step's colour) and one
+## The two new wing looks (WING_STYLE 1, 2), +10 .. +15, in the outfit's colour:
+## the feathers keep the enhancement glow (glow_material) and one
 ## mesh behind them draws the rest with one pooled shader material (one draw, no
 ## particles, tweens or lights; level 0 .. 1 from +10 to +15):
 ##   1 A รัศมีเทวทูต (shaders/enhance_wing_halo.gdshader): a soft bloom shaped like the
@@ -834,17 +977,15 @@ const WING_FLAME_RIMS: Array[Color] = [Color("b3170a"), Color("5a1aa8"), Color("
 const WING_AURA_AT := Vector3(0, 0.12, -0.3)
 
 
-static func _wing_aura(owner: Node3D, plus: int, spot: Vector3, light: bool) -> Node3D:
+static func _wing_aura(owner: Node3D, plus: int, spot: Vector3, light: bool, color: Color) -> Node3D:
 	var step := clampi(plus, 10, 15) - 10
-	var color := WING_COLORS[step]
 	var holder := Node3D.new()
 	holder.name = "WingFlair"
 	holder.position = spot
 	owner.add_child(holder)
-	var overlay := wing_glow_material(color, plus) if WING_STYLE == WING_SPARK_STYLE else glow_material(color, plus)
 	for m in MeshKit.collect_meshes(owner):
 		if not is_glow_card(m):
-			m.material_overlay = overlay
+			m.material_overlay = wing_glow_material(color, plus, is_painted(m)) if WING_STYLE == WING_SPARK_STYLE else glow_material(color, plus, false, is_painted(m))
 	if WING_STYLE == WING_SPARK_STYLE:
 		_wing_sparks(owner, holder, plus, color, light)
 		return holder
@@ -898,12 +1039,14 @@ static func _wing_sparks(owner: Node3D, holder: Node3D, plus: int, color: Color,
 	var k := clampi(plus, 10, 15) - 10
 	var rich := not light and GameSettings.quality > 0 and MemoryGuard.pressure < 2
 	var veins: int = [5, 6, 7, 8, 9, 10][k] if rich else 5
-	var tone := _quant(color)
-	var other := _quant(contrast_of(color)) if k >= 3 else tone
+	var own := cloth_color([owner])
+	var sparks := sparks_on(color, own if own.a > 0.0 else piece_color([owner]))
+	var tone := sparks[0]
+	var other := sparks[1 if k >= 3 else 0]
 	var look := {"color_a": tone, "color_b": other, "color_hem": _quant(Color.from_hsv(tone.h - (0.04 if tone.h > 0.08 and tone.h < 0.2 else 0.0), maxf(tone.s, 0.85), 0.4)), "density": float(veins) / float(WING_VEINS),
 		"rate": [0.4, 0.42, 0.46, 0.5, 0.56, 0.6][k], "waves": 2.0 if k >= 5 and rich else 1.0, "sweep": 0.3,
 		"rest": [0.16, 0.18, 0.2, 0.22, 0.24, 0.28][k], "energy": [1.3, 1.4, 1.55, 1.7, 1.9, 2.2][k],
-		"width": [0.016, 0.018, 0.02, 0.022, 0.024, 0.027][k], "amp": [0.03, 0.035, 0.04, 0.045, 0.05, 0.055][k],
+		"width": [0.02, 0.023, 0.026, 0.029, 0.032, 0.036][k], "amp": [0.03, 0.035, 0.04, 0.045, 0.05, 0.055][k],
 		"segs": float(BODY_SEGS), "glint": 1.0 if k >= 5 and rich else 0.0}
 	var pair := owner.find_child("Wings_*", true, false) as Node3D
 	if pair == null:

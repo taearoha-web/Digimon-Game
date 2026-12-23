@@ -139,13 +139,18 @@ void fragment() {
 	if (enhance_glow > 0.0) {
 		float facing = clamp(dot(normalize(NORMAL), normalize(VIEW)), 0.0, 1.0);
 		float rim = pow(1.0 - facing, 2.0);
-		float g = enhance_glow * mask * (0.2 + 1.3 * rim) * (0.84 + 0.16 * sin(TIME * 1.6));
+		float g = enhance_glow * mask * (0.84 + 0.16 * sin(TIME * 1.6));
 		// Waves of light running up the whole outfit, feet to head (two bands in flight);
 		// never over the face, the hair or the skin.
 		float h = (INV_VIEW_MATRIX * vec4(VERTEX, 1.0)).y - MODEL_MATRIX[3].y;
 		float wave = pow(0.5 + 0.5 * sin(h * 3.6 - TIME * 3.2), 10.0);
-		float w = enhance_glow * wave * mask * (0.6 + 0.8 * rim);
-		ALBEDO = mix(ALBEDO, enhance_color.rgb, clamp(g * 0.5 + w * 0.35, 0.0, 0.7));
-		EMISSION += enhance_color.rgb * (g + w * 1.6);
+		float w = enhance_glow * wave * mask * (0.35 + 0.65 * rim);
+		// The cloth shines in its own dye, folds and seams kept; the light along its edges
+		// and in the waves is the outfit's colour.
+		// (White cloth is bright already: it takes the light on its edges only.)
+		vec3 dye = ALBEDO;
+		float dim = 1.0 - 0.8 * smoothstep(0.3, 0.75, min(dye.r, min(dye.g, dye.b)));
+		ALBEDO = mix(dye, enhance_color.rgb, clamp(g * rim * 0.45 + w * 0.2, 0.0, 0.5));
+		EMISSION += dye * g * 0.42 * dim + enhance_color.rgb * g * rim * 0.75 + mix(dye * 1.5, enhance_color.rgb, 0.5) * w * 0.7 * (0.4 + 0.6 * dim);
 	}
 }
