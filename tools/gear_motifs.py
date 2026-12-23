@@ -156,16 +156,19 @@ def lunar(p):  # a crescent holding a star, its phases beside it
         p.disc(s * 0.9, 0, 0.055)
 
 
-def priest(p):  # a flowered cross
-    p.poly([(-0.1, -0.95), (0.1, -0.95), (0.08, 0.95), (-0.08, 0.95)])
-    p.poly([(-0.6, 0.18), (0.6, 0.18), (0.6, 0.34), (-0.6, 0.34)])
-    for x, y in ((0, 0.92), (0.6, 0.26), (-0.6, 0.26)):
-        for k in range(3):
-            a = math.atan2(y - 0.26, x) + (k - 1) * 1.2
-            p.disc(x + 0.11 * math.cos(a), y + 0.11 * math.sin(a), 0.1)
-    p.ring(0, 0.26, 0.38, 0.065)
-    for s in (1, -1):
-        leaf(p, 0, -0.85, math.pi / 2 - s * 0.9, 0.6, 0.2)
+def priest(p):  # a cross of lilies in a ring of light
+    p.ring(0, 0, 0.5, 0.05)
+    for k in range(4):
+        a = math.tau * k / 4 + math.pi / 2
+        c, s = math.cos(a), math.sin(a)
+        n = lambda u, v: (c * u - s * v, s * u + c * v)
+        p.poly([n(0.0, 0.07), n(0.62, 0.11), n(0.62, -0.11), n(0.0, -0.07)])
+        leaf(p, *n(0.56, 0), a, 0.42, 0.3)
+        for t in (1, -1):
+            leaf(p, *n(0.6, 0), a + t * 1.15, 0.36, 0.2)
+        leaf(p, 0, 0, a + math.pi / 4, 0.4, 0.17)
+    p.disc(0, 0, 0.13)
+    p.disc(0, 0, 0.06, 0)
 
 
 def bard(p):  # a lyre with a note
