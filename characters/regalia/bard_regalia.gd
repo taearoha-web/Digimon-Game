@@ -142,6 +142,13 @@ static func _cape(b: Dictionary, from: float, to: float, long: float, wide: floa
 	var set := {"from": from, "to": to, "n": 12, "folds": 3.0, "deep": 0.06, "steps": 4, "inset": 0.018}
 	set.merge(o, true)
 	C.robe(b, Vector3.ZERO, I, [Vector4(high + 0.06, 0.074, 0.08, -0.014), Vector4(high + 0.044, 0.14, 0.142, -0.014), Vector4(high - 0.01, 0.178, 0.176, -0.014), Vector4(-0.05, 0.188, 0.182, -0.014), Vector4(-0.05 - long * 0.5, lerpf(0.18, wide, 0.6), lerpf(0.17, wide * 1.08, 0.62), -0.014), Vector4(-0.05 - long, wide, wide * 1.1, -0.014)], ramp, set)
+	_yoke(b, maxf(from, 72.0) - 2.0, minf(to, 288.0) + 2.0, [ramp[0], ramp[0]], o.get("trim"))
+
+
+## The yoke a cape hangs from: it rounds the shoulder blade, over the straps and buckles a
+## body wears of its own.
+static func _yoke(b: Dictionary, from: float, to: float, ramp: Array, trim: Variant) -> void:
+	C.robe(b, Vector3.ZERO, I, [Vector4(0.15, 0.08, 0.084, CZ), Vector4(0.144, 0.114, 0.116, CZ), Vector4(0.13, 0.142, 0.142, CZ), Vector4(0.1, 0.17, 0.168, CZ), Vector4(0.062, 0.184, 0.182, CZ)], ramp, {"from": from, "to": to, "n": maxi(6, int((to - from) / 14.0)), "steps": 4, "trim": trim, "band": 0.009})
 
 
 ## The one cape swung from the left shoulder, its cord and clasp.
@@ -149,6 +156,7 @@ static func _swing(b: Dictionary, q: Dictionary, long: float, wide: float, ramp:
 	var set := {"trim": q.metal, "band": 0.012, "lining": lining, "cut": "slope", "drop": 0.05}
 	set.merge(o, true)
 	_cape(b, 46.0, 164.0, long, wide, ramp, set)
+	_yoke(b, 164.0, 292.0, [ramp[0], ramp[0]], q.metal)
 	StarGearArt._line(b, [Vector3(0.112, 0.056, 0.078), Vector3(0.05, 0.026, 0.13), Vector3(-0.04, 0.034, 0.128), Vector3(-0.1, 0.07, 0.07)], 0.0052, q.metal)
 	C.brooch(b, Vector3(0.108, 0.05, 0.084), Basis(Vector3.UP, 0.75) * Basis(Vector3.RIGHT, -0.2), 0.024, q.metal, q.gem, 8)
 
@@ -177,6 +185,7 @@ static func _chest(b: Dictionary, q: Dictionary) -> void:
 		for k in 3:
 			for s: float in [-1.0, 1.0]:
 				StarGearArt._line(b, [Vector3(s * 0.042, 0.022 - 0.036 * k, 0.122), Vector3(-s * 0.042, -0.012 - 0.036 * k, 0.124)], 0.0042, second.lightened(0.1))
+		_yoke(b, 66.0, 294.0, [coat, coat.darkened(0.06)], coat.darkened(0.32))
 		C.robe(b, Vector3(0, 0.014, 0), Basis(Vector3.BACK, 0.05), [Vector4(0.114, 0.066, 0.068, -0.012), Vector4(0.1, 0.108, 0.106, -0.01), Vector4(0.074, 0.134, 0.128, -0.008), Vector4(0.056, 0.126, 0.12, -0.008)], [second.lightened(0.08), second, second.darkened(0.14)], {"n": 18, "steps": 4, "folds": 5, "deep": 0.04, "gather": 0.6})
 		C.ball(b, Vector3(0.052, 0.072, 0.114), 0.021, second, 7)
 		for k in 2:
@@ -190,8 +199,8 @@ static func _chest(b: Dictionary, q: Dictionary) -> void:
 		for k in 3:
 			C.gem(b, Vector3(0, 0.012 - 0.044 * k, 0.119), I, Vector3(0.018, 0.018, 0.01), q.gem, metal)
 		for s: float in [-1.0, 1.0]:
-			C.robe(b, Vector3.ZERO, I, [Vector4(0.114, 0.058, 0.06, CZ), Vector4(0.094, 0.122, 0.112, CZ), Vector4(0.028, 0.174, 0.152, CZ)], [second.darkened(0.12), second] if s > 0.0 else [coat.darkened(0.12), coat], {"from": 6.0 if s > 0.0 else 180.0, "to": 180.0 if s > 0.0 else 354.0, "n": 16, "steps": 3, "cut": "scallop", "teeth": 4.0, "drop": 0.022, "trim": metal, "band": 0.008, "side": 0.0})
-		C.frill(b, Vector3(0, 0.118, -0.012), I, Vector2(0.062, 0.062), 0.034, 0.022, 9, cream)
+			C.robe(b, Vector3.ZERO, I, [Vector4(0.15, 0.072, 0.076, CZ), Vector4(0.144, 0.112, 0.114, CZ), Vector4(0.126, 0.143, 0.14, CZ), Vector4(0.092, 0.168, 0.16, CZ), Vector4(0.028, 0.188, 0.17, CZ)], [second.darkened(0.12), second] if s > 0.0 else [coat.darkened(0.12), coat], {"from": 6.0 if s > 0.0 else 180.0, "to": 180.0 if s > 0.0 else 354.0, "n": 12, "steps": 5, "cut": "scallop", "teeth": 4.0, "drop": 0.022, "trim": metal, "band": 0.008, "side": 0.0})
+		C.frill(b, Vector3(0, 0.138, -0.012), I, Vector2(0.07, 0.07), 0.034, 0.022, 9, cream)
 		return
 	if t < 7:
 		# The court's player: lapels and jabot, a short cape on the left shoulder.
