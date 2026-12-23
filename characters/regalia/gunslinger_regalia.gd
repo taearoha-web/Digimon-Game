@@ -219,6 +219,9 @@ static func _chest(b: Dictionary, q: Dictionary, rank: int) -> void:
 	var edge: Color = q.metal if step >= 1 else q.lace
 	K.shell(b, Vector3.ZERO, ID, [Vector4(0.092, 0.094, 0.082, -0.007), Vector4(0.07, 0.119, 0.102, -0.007), Vector4(0.03, 0.132, 0.114, -0.007), Vector4(-0.01, 0.132, 0.115, -0.007), Vector4(-0.05, 0.13, 0.113, -0.007), Vector4(-0.122, 0.136, 0.121, -0.007), Vector4(-0.158, 0.128, 0.114, -0.007)],
 		[coat.lightened(0.05), coat.lightened(0.05), coat, coat, coat.darkened(0.06), coat.darkened(0.1), coat.darkened(0.1)], -180.0, 180.0, 16)
+	if rank != Regalia.DIVINE:
+		# The coat's storm cape, over the shoulders behind (and over what is worn beneath).
+		S.coat(b, Vector3(0, 0.13, -0.007), Vector2(0.108, 0.1), Vector2(0.168, 0.152), 0.114, 96.0, 264.0, [coat.lightened(0.1), coat.lightened(0.04), coat], {"rim": edge, "pipe": 0.0055, "folds": 2.0, "deep": -0.014, "n": 12, "rows": 4, "bow": 0.35, "cut": func(x: float) -> float: return 1.0 - 0.2 * absf(x)})
 	# The waistcoat in the open coat, one row of buttons or two.
 	S.patch(b, S.torso, [Vector3(0.09, -30, 30), Vector3(0.05, -29, 29), Vector3(0.0, -25, 25), Vector3(-0.06, -21, 21), Vector3(-0.121, -25, 25)], [q.vest, q.vest, (q.vest as Color).darkened(0.12)], null, 0.004, 0.006, 5)
 	for s: float in ([0.0] if step == 0 else [-1.0, 1.0]):
@@ -351,7 +354,7 @@ static func _comet_breast(b: Dictionary, q: Dictionary) -> void:
 
 ## The divine capelet with its clock.
 static func _hour_breast(b: Dictionary, q: Dictionary) -> void:
-	S.coat(b, Vector3(0, 0.092, -0.006), Vector2(0.104, 0.092), Vector2(0.176, 0.158), 0.094, 40.0, 320.0, [q.coat, q.coat, q.lac[1]], {"rim": q.metal, "band": q.band, "wide": 0.018, "lining": q.lining, "folds": 7, "deep": 0.006, "n": 21, "rows": 2, "cut": _points(7.0, 0.1)})
+	S.coat(b, Vector3(0, 0.134, -0.007), Vector2(0.11, 0.104), Vector2(0.18, 0.166), 0.136, 40.0, 320.0, [q.coat, q.coat, q.lac[1]], {"bow": 0.36, "rim": q.metal, "band": q.band, "wide": 0.018, "lining": q.lining, "folds": 7, "deep": 0.006, "n": 21, "rows": 3, "cut": _points(7.0, 0.1)})
 	_dial(b, S.torso(Vector2(0, -0.022), 0.028), ID, 0.05, q)
 	for s: float in [-1.0, 1.0]:
 		var line := [Vector2(48, 0.03), Vector2(32, -0.026), Vector2(12, -0.03)]
@@ -649,13 +652,13 @@ static func _holster(b: Dictionary, q: Dictionary, s: float) -> void:
 static func _tails(b: Dictionary, q: Dictionary, o: Dictionary) -> void:
 	var coat: Color = q.coat
 	var hem: Vector2 = o.get("hem", Vector2(0.236, 0.232))
-	var from: float = o.get("from", 40.0)
+	var from: float = o.get("from", 52.0)
 	for s: float in [-1.0, 1.0]:
 		var a := from if s > 0.0 else 182.0
 		S.coat(b, Vector3(0, 0.078, -0.005), HIP, hem, o.long, a, a + 178.0 - from, [coat, coat, coat.darkened(0.12)], {"rim": q.lace, "band": q.band if o.get("band", true) else null, "wide": o.get("wide", 0.018), "lining": q.lining, "gap": 0.009, "folds": 3, "deep": 0.013, "n": 10, "rows": 3, "bow": 0.85, "cut": o.get("cut", Callable())})
 		# The front corners turned back on their lining.
 		if o.get("turned", true):
-			S.petal(b, S.round_at(s * (from + 5.0), HIP + Vector2(0.004, 0.004), 0.066), S.facing(s * (from + 9.0), 19.0, s * -5.0), float(o.long) * 0.84, 0.098, [q.lining], q.lace, {"cut": "horn", "bend": 0.12, "rows": 5, "round": 0.08, "band": 0.006})
+			S.petal(b, S.round_at(s * (from + 7.0), HIP + Vector2(0.004, 0.004), 0.066), S.facing(s * (from + 10.0), 19.0, s * -5.0), float(o.long) * 0.8, 0.084, [q.lining], q.lace, {"cut": "horn", "bend": 0.12, "rows": 5, "round": 0.08, "band": 0.006})
 
 
 static func _under(b: Dictionary, q: Dictionary, c: Color, long := 0.1) -> void:
@@ -673,7 +676,7 @@ static func _duster(b: Dictionary, q: Dictionary, rank: int) -> void:
 	var coat: Color = q.coat
 	if step == 0:
 		_under(b, q, q.vest, 0.07)
-		S.coat(b, Vector3(0, 0.078, -0.005), HIP, Vector2(0.206, 0.2), 0.165 + 0.012 * t_of(rank), 44.0, 316.0, [coat, coat, coat.darkened(0.12)], {"rim": q.lace, "lining": q.lining, "gap": 0.011, "folds": 5, "deep": 0.009, "n": 15, "rows": 2, "cut": func(x: float) -> float: return 1.0 - 0.1 * absf(x)})
+		S.coat(b, Vector3(0, 0.078, -0.005), HIP, Vector2(0.206, 0.2), 0.165 + 0.012 * t_of(rank), 50.0, 310.0, [coat, coat, coat.darkened(0.12)], {"rim": q.lace, "lining": q.lining, "gap": 0.011, "folds": 5, "deep": 0.009, "n": 15, "rows": 2, "cut": func(x: float) -> float: return 1.0 - 0.1 * absf(x)})
 		return
 	_under(b, q, q.vest, 0.075)
 	_tails(b, q, {"long": 0.232 if step == 1 else (0.285 if step == 2 else 0.305), "band": step >= 2, "hem": Vector2(0.228, 0.222) if step == 1 else Vector2(0.246, 0.242), "cut": func(x: float) -> float: return 0.94 + 0.06 * absf(x)})
@@ -708,15 +711,15 @@ static func _winter_skirt(b: Dictionary, q: Dictionary) -> void:
 	var coat: Color = q.coat
 	var hem := Vector2(0.24, 0.236)
 	_under(b, q, q.lining, 0.11)
-	S.coat(b, Vector3(0, 0.078, -0.005), HIP, hem, 0.27, 42.0, 318.0, [coat, coat, coat.lightened(0.2)], {"band": q.band, "wide": 0.026, "lining": q.lining, "gap": 0.011, "folds": 5, "deep": 0.006, "n": 25, "rows": 3, "bow": 0.85})
+	S.coat(b, Vector3(0, 0.078, -0.005), HIP, hem, 0.27, 54.0, 306.0, [coat, coat, coat.lightened(0.2)], {"band": q.band, "wide": 0.026, "lining": q.lining, "gap": 0.011, "folds": 5, "deep": 0.006, "n": 25, "rows": 3, "bow": 0.85})
 	var fur: Array = q.fur
 	var path := []
 	for i in 5:
-		path.append(S.round_at(42.0 + i, HIP.lerp(hem, pow(i / 4.0, 0.85)) + Vector2(0.004, 0.004), 0.078 - 0.27 * i / 4.0) + Vector3(0, 0, -0.005))
+		path.append(S.round_at(54.0 + i, HIP.lerp(hem, pow(i / 4.0, 0.85)) + Vector2(0.004, 0.004), 0.078 - 0.27 * i / 4.0) + Vector3(0, 0, -0.005))
 	for i in range(1, 16):
-		path.append(S.round_at(lerpf(46.0, 314.0, i / 16.0), hem + Vector2(0.004, 0.004), -0.192) + Vector3(0, 0, -0.005))
+		path.append(S.round_at(lerpf(58.0, 302.0, i / 16.0), hem + Vector2(0.004, 0.004), -0.192) + Vector3(0, 0, -0.005))
 	for i in 5:
-		path.append(S.round_at(314.0 + i, HIP.lerp(hem, pow(1.0 - i / 4.0, 0.85)) + Vector2(0.004, 0.004), -0.192 + 0.27 * i / 4.0) + Vector3(0, 0, -0.005))
+		path.append(S.round_at(302.0 + i, HIP.lerp(hem, pow(1.0 - i / 4.0, 0.85)) + Vector2(0.004, 0.004), -0.192 + 0.27 * i / 4.0) + Vector3(0, 0, -0.005))
 	var radii := []
 	for i in path.size():
 		radii.append((0.027 if i > 3 and i < path.size() - 4 else 0.019) * (1.0 + 0.1 * (i % 2)))
@@ -746,20 +749,20 @@ static func _wanderer_skirt(b: Dictionary, q: Dictionary) -> void:
 	var hem := Vector2(0.262, 0.266)
 	var long := 0.325
 	_under(b, q, q.lac[1], 0.11)
-	S.coat(b, Vector3(0, 0.074, -0.005), HIP - Vector2(0.003, 0.003), hem, long, 48.0, 312.0, [coat, coat, coat.lerp(q.lining, 0.4)], {"rim": q.metal, "band": q.band, "wide": 0.022, "lining": q.lining, "gap": 0.011, "folds": 6, "deep": 0.013, "n": 24, "rows": 3, "bow": 0.85, "cut": func(x: float) -> float: return 0.8 + 0.16 * (1.0 - absf(x)) - 0.08 * absf(sin(PI * 3.0 * (x + 1.0)))})
+	S.coat(b, Vector3(0, 0.074, -0.005), HIP - Vector2(0.003, 0.003), hem, long, 54.0, 306.0, [coat, coat, coat.lerp(q.lining, 0.4)], {"rim": q.metal, "band": q.band, "wide": 0.022, "lining": q.lining, "gap": 0.011, "folds": 6, "deep": 0.013, "n": 24, "rows": 3, "bow": 0.85, "cut": func(x: float) -> float: return 0.8 + 0.16 * (1.0 - absf(x)) - 0.08 * absf(sin(PI * 3.0 * (x + 1.0)))})
 	for spot: Array in [[76.0, 0.5, 0.026], [112.0, 0.72, 0.03], [146.0, 0.44, 0.022], [172.0, 0.76, 0.034], [204.0, 0.5, 0.026], [236.0, 0.74, 0.03], [278.0, 0.56, 0.024]]:
 		var u: float = spot[1]
 		var yaw: float = spot[0]
 		_star(b, S.round_at(yaw, HIP.lerp(hem, pow(u, 0.85)) + Vector2(0.018, 0.018), 0.074 - long * 0.9 * u), S.facing(yaw, 16.0, yaw), float(spot[2]), 4, q.trim, null, 0.36)
-	_hang(b, [54.0, 100.0], 0.084, 0.16, 0.1, 25.0, [q.lac[2], q.lac[1], q.lac[0]], q.metal, "ogee", 0.012)
+	_hang(b, [64.0, 106.0], 0.084, 0.16, 0.1, 25.0, [q.lac[2], q.lac[1], q.lac[0]], q.metal, "ogee", 0.012)
 	S.petal(b, S.round_at(0.0, HIP, 0.076), S.facing(0.0, 8.0), 0.19, 0.082, [q.band], q.metal, {"cut": "tail", "bend": -0.06, "round": 0.08, "band": 0.007})
 
 
 ## The divine coat: full, pleated, edged in the key of the hours.
 static func _hour_skirt(b: Dictionary, q: Dictionary) -> void:
 	var coat: Color = q.coat
-	S.coat(b, Vector3(0, 0.07, -0.005), Vector2(0.134, 0.122), Vector2(0.19, 0.18), 0.24, -180.0, 180.0, [q.vest, q.band], {"rim": q.metal, "folds": 7, "deep": 0.008, "n": 21, "rows": 1})
-	S.coat(b, Vector3(0, 0.078, -0.005), HIP, Vector2(0.262, 0.262), 0.315, 36.0, 324.0, [coat, coat, coat.darkened(0.06)], {"rim": q.metal, "band": q.band, "wide": 0.028, "lining": q.lining, "gap": 0.011, "folds": 8, "deep": 0.012, "n": 24, "rows": 3, "bow": 0.85, "cut": func(x: float) -> float: return 0.86 + 0.12 * (1.0 - absf(x))})
+	S.coat(b, Vector3(0, 0.07, -0.005), Vector2(0.134, 0.122), Vector2(0.2, 0.2), 0.165, -180.0, 180.0, [q.vest, q.band], {"rim": q.metal, "folds": 7, "deep": 0.008, "n": 21, "rows": 1})
+	S.coat(b, Vector3(0, 0.078, -0.005), HIP, Vector2(0.262, 0.262), 0.315, 48.0, 312.0, [coat, coat, coat.darkened(0.06)], {"rim": q.metal, "band": q.band, "wide": 0.028, "lining": q.lining, "gap": 0.011, "folds": 8, "deep": 0.012, "n": 24, "rows": 3, "bow": 0.85, "cut": func(x: float) -> float: return 0.86 + 0.12 * (1.0 - absf(x))})
 	S.coat(b, Vector3(0, 0.088, -0.005), HIP + Vector2(0.006, 0.006), Vector2(0.222, 0.214), 0.12, 60.0, 300.0, [q.vest, q.vest], {"rim": q.metal, "lining": q.lining, "gap": 0.011, "folds": 6, "deep": 0.007, "n": 24, "rows": 2, "cut": _points(6.0, 0.24)})
 	S.petal(b, S.round_at(0.0, HIP, 0.076), S.facing(0.0, 8.0), 0.21, 0.082, [q.silk, q.lining], q.metal, {"cut": "tail", "bend": -0.05, "round": 0.08, "band": 0.007})
 	for s: float in [-1.0, 1.0]:
@@ -770,8 +773,8 @@ static func _hour_skirt(b: Dictionary, q: Dictionary) -> void:
 static func _steel_skirt(b: Dictionary, q: Dictionary) -> void:
 	_under(b, q, q.vest, 0.1)
 	_tails(b, q, {"long": 0.315, "hem": Vector2(0.256, 0.256), "wide": 0.022, "cut": _points(3.0, 0.16)})
-	_hang(b, [54.0, 98.0, 146.0], 0.084, 0.165, 0.108, 25.0, [q.lac[0], q.lac[1], q.lac[2]], q.metal, "shield", 0.012)
-	_hang(b, [54.0, 98.0, 146.0], 0.086, 0.088, 0.088, 33.0, [q.lac[2], q.lac[1]], q.lace, "ogee", 0.024)
+	_hang(b, [64.0, 106.0, 150.0], 0.084, 0.165, 0.108, 25.0, [q.lac[0], q.lac[1], q.lac[2]], q.metal, "shield", 0.012)
+	_hang(b, [64.0, 106.0, 150.0], 0.086, 0.088, 0.088, 33.0, [q.lac[2], q.lac[1]], q.lace, "ogee", 0.024)
 	S.petal(b, S.round_at(0.0, HIP, 0.076), S.facing(0.0, 8.0), 0.19, 0.084, [q.lac[1], q.lac[2]], q.metal, {"cut": "tail", "bend": -0.06, "round": 0.16, "band": 0.007})
 	_bolt(b, S.round_at(0.0, HIP + Vector2(0, 0.018), 0.044), Vector3(0, -1, 0.1), Vector3.BACK, 0.13, q.metal, Color("6ffaff"))
 
@@ -781,11 +784,11 @@ static func _wind_skirt(b: Dictionary, q: Dictionary) -> void:
 	var coat: Color = q.coat
 	var hem := Vector2(0.25, 0.25)
 	_under(b, q, q.vest, 0.1)
-	S.coat(b, Vector3(0, 0.078, -0.005), HIP, hem, 0.3, 46.0, 314.0, [coat, coat, q.lac[0]], {"rim": q.metal, "lining": q.lining, "gap": 0.011, "folds": 6, "deep": 0.012, "n": 24, "rows": 3, "bow": 0.85, "cut": _points(6.0, 0.12)})
+	S.coat(b, Vector3(0, 0.078, -0.005), HIP, hem, 0.3, 54.0, 306.0, [coat, coat, q.lac[0]], {"rim": q.metal, "lining": q.lining, "gap": 0.011, "folds": 6, "deep": 0.012, "n": 24, "rows": 3, "bow": 0.85, "cut": _points(6.0, 0.12)})
 	for k in 6:
 		var yaw := 62.0 + 47.2 * k
 		S.cloud(b, S.round_at(yaw, hem + Vector2(0.004, 0.004), -0.182 + 0.02 * (k % 2)), S.facing(yaw, 12.0), 0.05, [Color("cdeefa"), Color.WHITE], q.metal, 1.0 if k < 3 else -1.0, 0.0, 9)
-	_hang(b, [50.0, 96.0, 142.0], 0.084, 0.14, 0.1, 27.0, [q.lac[2], q.lac[1], q.lac[0]], q.metal, "petal", 0.012)
+	_hang(b, [62.0, 104.0, 146.0], 0.084, 0.14, 0.1, 27.0, [q.lac[2], q.lac[1], q.lac[0]], q.metal, "petal", 0.012)
 	for s: float in [-1.0, 1.0]:
 		var root := S.round_at(s * 118.0, HIP + Vector2(0.016, 0.016), 0.09)
 		S.sash(b, [root, root + Vector3(s * 0.08, 0.02, -0.05), root + Vector3(s * 0.15, -0.05, -0.1), root + Vector3(s * 0.23, -0.03, -0.14), root + Vector3(s * 0.29, -0.13, -0.17)], Vector3(s * 0.3, 0.42, -0.85), 0.05, 0.095, [q.silk, (q.silk as Color).lightened(0.4)], q.metal, null, 3, 0.0045)
@@ -794,10 +797,10 @@ static func _wind_skirt(b: Dictionary, q: Dictionary) -> void:
 
 ## ★500: three tiers of pearl petals over a jade train.
 static func _pearl_skirt(b: Dictionary, q: Dictionary) -> void:
-	S.coat(b, Vector3(0, 0.074, -0.005), HIP - Vector2(0.004, 0.004), Vector2(0.258, 0.262), 0.32, 40.0, 320.0, [q.lining, q.lining], {"rim": q.metal, "lining": q.band, "gap": 0.011, "folds": 6, "deep": 0.012, "n": 24, "rows": 3, "bow": 0.85, "cut": func(x: float) -> float: return 0.84 + 0.14 * (1.0 - absf(x))})
+	S.coat(b, Vector3(0, 0.074, -0.005), HIP - Vector2(0.004, 0.004), Vector2(0.258, 0.262), 0.32, 54.0, 306.0, [q.lining, q.lining], {"rim": q.metal, "lining": q.band, "gap": 0.011, "folds": 6, "deep": 0.012, "n": 24, "rows": 3, "bow": 0.85, "cut": func(x: float) -> float: return 0.84 + 0.14 * (1.0 - absf(x))})
 	_under(b, q, q.vest, 0.12)
-	_hang(b, [160.0, 118.0, 78.0, 42.0], 0.08, 0.27, 0.15, 21.0, [q.lac[2], q.lac[1], q.lac[0]], q.metal, "petal", 0.006, 0.05)
-	_hang(b, [139.0, 98.0, 58.0], 0.088, 0.14, 0.11, 32.0, [q.vest, q.lac[0]], q.metal, "petal", 0.018)
+	_hang(b, [162.0, 126.0, 92.0, 60.0], 0.08, 0.27, 0.136, 21.0, [q.lac[2], q.lac[1], q.lac[0]], q.metal, "petal", 0.006, 0.05)
+	_hang(b, [144.0, 109.0, 74.0], 0.088, 0.14, 0.11, 32.0, [q.vest, q.lac[0]], q.metal, "petal", 0.018)
 	S.petal(b, S.round_at(0.0, HIP, 0.078), S.facing(0.0, 8.0), 0.2, 0.086, [q.band], q.metal, {"cut": "tail", "bend": -0.06, "round": 0.1, "band": 0.007})
 	for s: float in [-1.0, 1.0]:
 		Couture.tassel(b, S.round_at(s * 22.0, HIP + Vector2(0.02, 0.02), 0.05), Basis(Vector3.BACK, s * 0.1), 0.11, Color(q.lining, 1.0), q.metal)
@@ -807,9 +810,9 @@ static func _pearl_skirt(b: Dictionary, q: Dictionary) -> void:
 static func _thunder_skirt(b: Dictionary, q: Dictionary) -> void:
 	var coat: Color = q.coat
 	_under(b, q, q.lining, 0.12)
-	S.coat(b, Vector3(0, 0.076, -0.005), HIP, Vector2(0.264, 0.264), 0.31, 42.0, 318.0, [coat, coat, coat.lightened(0.05)], {"rim": q.metal, "band": q.band, "wide": 0.024, "lining": q.lining, "gap": 0.011, "folds": 6, "deep": 0.013, "n": 24, "rows": 3, "bow": 0.85, "cut": _points(6.0, 0.2)})
-	_hang(b, [162.0, 120.0, 80.0, 44.0], 0.084, 0.21, 0.116, 25.0, [q.lac[2], q.lac[1], q.lac[0]], q.metal, "ogee", 0.008)
-	_hang(b, [141.0, 100.0, 62.0], 0.09, 0.125, 0.09, 33.0, q.plate, q.trim, "ogee", 0.02)
+	S.coat(b, Vector3(0, 0.076, -0.005), HIP, Vector2(0.264, 0.264), 0.31, 54.0, 306.0, [coat, coat, coat.lightened(0.05)], {"rim": q.metal, "band": q.band, "wide": 0.024, "lining": q.lining, "gap": 0.011, "folds": 6, "deep": 0.013, "n": 24, "rows": 3, "bow": 0.85, "cut": _points(6.0, 0.2)})
+	_hang(b, [162.0, 126.0, 92.0, 60.0], 0.084, 0.21, 0.116, 25.0, [q.lac[2], q.lac[1], q.lac[0]], q.metal, "ogee", 0.008)
+	_hang(b, [144.0, 109.0, 75.0], 0.09, 0.125, 0.09, 33.0, q.plate, q.trim, "ogee", 0.02)
 	S.petal(b, S.round_at(0.0, HIP, 0.078), S.facing(0.0, 8.0), 0.22, 0.09, [q.band], q.metal, {"cut": "tail", "bend": -0.06, "round": 0.1, "band": 0.008})
 	_bolt(b, S.round_at(0.0, HIP + Vector2(0, 0.022), 0.03), Vector3(0, -1, 0.08), Vector3.BACK, 0.13, q.metal, Color("c8ff4a"))
 
@@ -901,8 +904,7 @@ static func _on_hat(yaw: float, up := 0.03, out := 0.012, lean := Basis.IDENTITY
 ## A long plume from the band's left side, sweeping up and back.
 static func _plume(b: Dictionary, q: Dictionary, at: Vector3, long: float, wide: float, fan := 0.0, side := 1.0) -> void:
 	var path := Tailor.curve([at, at + Vector3(side * (0.09 + fan * 0.3), 0.12 - fan * 0.2, -0.06) * long, at + Vector3(side * (0.15 + fan), 0.2 - fan * 0.6, -0.2) * long, at + Vector3(side * (0.16 + fan * 1.2), 0.17 - fan, -0.36) * long, at + Vector3(side * (0.13 + fan * 1.2), 0.07 - fan * 1.2, -0.46) * long], 3)
-	for face: float in [1.0, -1.0]:
-		Couture.plume(b, path, wide, q.plume, Vector3(side * 0.5, 0.75, 0.35) * face, q.metal if face > 0.0 else null)
+	S.plume(b, path, wide, q.plume, Vector3(-0.95, 0, side * -0.3), q.metal, 20.0 * side)
 
 
 static func _helm(b: Dictionary, q: Dictionary, rank: int) -> void:
@@ -1124,7 +1126,7 @@ static func _boots(b: Dictionary, q: Dictionary, rank: int) -> void:
 	# The cuff, turned down over the shin, higher before the knee.
 	var cuff: Color = q.lining if step >= 1 else hide.lightened(0.2)
 	var tip := Basis(Vector3.RIGHT, -0.16)
-	Cuts.band(b, Vector3(0, 0.0, 0), tip, Vector2(0.06, 0.063), [Vector2(0.006, 0.03), Vector2(0.018, 0.034), Vector2(0.022, 0.03), Vector2(0.021, -0.012), Vector2(0.022, -0.022), Vector2(0.008, -0.026)], [hide.darkened(0.3), rim, cuff, cuff, rim, rim.darkened(0.25)], -180, 180, 11)
+	Cuts.band(b, Vector3(0, 0.0, 0), tip, Vector2(0.06, 0.063), [Vector2(0.004, 0.024), Vector2(0.011, 0.028), Vector2(0.015, 0.024), Vector2(0.013, -0.012), Vector2(0.014, -0.021), Vector2(0.003, -0.025)], [hide.darkened(0.3), rim, cuff, cuff, rim, rim.darkened(0.25)], -180, 180, 11)
 	for k in 1 + int(step >= 1):
 		# Straps and their buckles.
 		var y := -0.05 - 0.034 * k
@@ -1140,24 +1142,24 @@ static func _boots(b: Dictionary, q: Dictionary, rank: int) -> void:
 	if step == 0:
 		return
 	# A plate on the cuff with the class's star.
-	var front := Vector3(0, 0.046, 0.082)
+	var front := Vector3(0, 0.036, 0.075)
 	match rank:
 		Regalia.STAR:
-			_fringe(b, Vector3(0, -0.02, 0), Vector2(0.08, 0.083), 0.062, 30.0, 330.0, [hide, hide.lightened(0.24)], 13, tip, 1.05, 0.2)
+			_fringe(b, Vector3(0, -0.02, 0), Vector2(0.073, 0.076), 0.062, 30.0, 330.0, [hide, hide.lightened(0.24)], 13, tip, 1.05, 0.2)
 			S.petal(b, front, S.facing(0.0, 4.0), 0.09, 0.066, [q.lac[0], q.lac[1]], metal, {"cut": "shield", "round": 0.3})
 		Regalia.STAR + 1:
-			S.roll(b, Vector3(0, 0.014, 0.004), Vector2(0.075, 0.077), 0.026, q.fur, 0.0, 0.0, 12, 5)
-			S.petal(b, Vector3(0, 0.0, 0.082), S.facing(0.0, 3.0), 0.12, 0.074, [q.lac[0], q.lac[1], q.lac[2]], q.trim, {"cut": "blade", "round": 0.28})
+			S.roll(b, Vector3(0, 0.014, 0.004), Vector2(0.07, 0.072), 0.02, q.fur, 0.0, 0.0, 12, 5)
+			S.petal(b, Vector3(0, 0.0, 0.076), S.facing(0.0, 3.0), 0.12, 0.066, [q.lac[0], q.lac[1], q.lac[2]], q.trim, {"cut": "blade", "round": 0.28})
 		Regalia.CHATUR:
 			for s: float in [-1.0, 0.0, 1.0]:
-				S.petal(b, S.round_at(s * 46.0, Vector2(0.08, 0.082), 0.05 - 0.01 * absf(s)), S.facing(s * 46.0, 3.0), 0.13 - 0.03 * absf(s), 0.078, [q.lac[2], q.lac[0]] if s == 0.0 else q.plate, metal if s == 0.0 else q.trim, {"cut": "ogee", "round": 0.24, "bend": -0.1})
+				S.petal(b, S.round_at(s * 46.0, Vector2(0.073, 0.075), 0.034 - 0.01 * absf(s)), S.facing(s * 46.0, 3.0), 0.13 - 0.03 * absf(s), 0.078, [q.lac[2], q.lac[0]] if s == 0.0 else q.plate, metal if s == 0.0 else q.trim, {"cut": "ogee", "round": 0.24, "bend": -0.1})
 		Regalia.HEAVEN:
 			for s: float in [-1.0, 0.0, 1.0]:
-				S.petal(b, S.round_at(s * 46.0, Vector2(0.08, 0.082), 0.05 - 0.01 * absf(s)), S.facing(s * 46.0, 3.0), 0.12 - 0.03 * absf(s), 0.082, [q.lac[1], q.lac[0]], metal, {"cut": "petal", "round": 0.22, "bend": -0.1})
+				S.petal(b, S.round_at(s * 46.0, Vector2(0.073, 0.075), 0.034 - 0.01 * absf(s)), S.facing(s * 46.0, 3.0), 0.12 - 0.03 * absf(s), 0.082, [q.lac[1], q.lac[0]], metal, {"cut": "petal", "round": 0.22, "bend": -0.1})
 		_:
-			S.petal(b, front, S.facing(0.0, 4.0), 0.1 if step < 4 else 0.13, 0.076, q.lac if step >= 4 else [q.coat, q.coat], metal, {"cut": "shield", "round": 0.26, "bend": -0.08})
+			S.petal(b, front, S.facing(0.0, 4.0), 0.094 if step < 4 else 0.12, 0.066, q.lac if step >= 4 else [q.coat, q.coat], metal, {"cut": "shield", "round": 0.26, "bend": -0.08})
 	if step >= 2:
-		_star(b, Vector3(0, 0.012, 0.106), S.facing(0.0, 4.0), 0.024 + 0.001 * step, 5 if step < 4 else 6, q.trim, metal)
+		_star(b, Vector3(0, 0.004, 0.097), S.facing(0.0, 4.0), 0.024 + 0.001 * step, 5 if step < 4 else 6, q.trim, metal)
 	if rank in [Regalia.STAR + 2, Regalia.DIVINE, Regalia.SKY, Regalia.HEAVEN]:
 		# Wings at the calf.
 		for s: float in [-1.0, 1.0]:

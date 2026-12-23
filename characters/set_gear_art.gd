@@ -162,10 +162,7 @@ static func build_icon_node(look: String) -> Node3D:
 			else:
 				StarGearArt._boots(b, p, 3, cls)
 				_boots_extras(b, p, cls)
-			StarGearArt._part(b, MeshKit.box(), p.cloth, Vector3(0, -0.07, 0), Vector3(0.105, 0.16, 0.11))
-			StarGearArt._part(b, MeshKit.box(), p.dark, Vector3(0, -0.159, 0.047), Vector3(0.112, 0.031, 0.21))
-			StarGearArt._part(b, MeshKit.box(), p.metal, Vector3(0, -0.132, 0.078), Vector3(0.108, 0.038, 0.13))
-			StarGearArt._line(b, [Vector3(-0.056, -0.142, 0.15), Vector3(0, -0.12, 0.158), Vector3(0.056, -0.142, 0.15)], 0.006, p.glow, true)
+			StarGearArt.icon_foot(b, p.cloth, p.dark, p.metal, p.glow, true)
 			StarGearArt._store(boot_key, b)
 		StarGearArt._attach(root, boot_key)
 		root.rotation_degrees = Vector3(-12, -32, 0)

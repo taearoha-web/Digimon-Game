@@ -544,3 +544,49 @@ static func scroll(b: Dictionary, at: Vector3, basis: Basis, r: float, width: fl
 		var q := r * (1.0 - 0.86 * pow(u, 0.8))
 		path.append(at + basis * Vector3(cos(a) * q, sin(a) * q, r * 0.12 * u))
 	lay(b, path, basis.z, width, "vine", fill, rim, o)
+
+
+## A great feather along [param path], curling over its own face: the blade keeps one axis,
+## [param across], all the way (rolled by [param roll] degrees at the root, less towards the
+## tip), so that it never twists where the path turns down. [param ramp] root to tip; [param shaft] its quill.
+static func plume(b: Dictionary, path: Array, wide: float, ramp: Array, across: Vector3, shaft: Variant = null, roll := 24.0) -> void:
+	var n := path.size() - 1
+	var pts := []
+	var cols := []
+	var up := []
+	var under := []
+	var strip := []
+	var gold := []
+	var lift := []
+	for i in n + 1:
+		var u := float(i) / n
+		var along: Vector3 = ((path[mini(i + 1, n)] as Vector3) - path[maxi(i - 1, 0)]).normalized()
+		var flat := (across - along * across.dot(along)).normalized()
+		var side := flat.rotated(along, deg_to_rad(roll * (1.0 - u)))
+		var face := side.cross(along).normalized()
+		var half := wide * 0.5 * (0.2 + 0.8 * smoothstep(0.0, 0.38, u)) * sqrt(maxf(0.0, 1.0 - pow(u, 3.4)))
+		var barb := 1.1 if i % 2 == 0 else 0.88
+		var tint := Tailor.shade(ramp, u)
+		var row := []
+		var paint := []
+		var hint := []
+		var back := []
+		for x: float in [-1.0, -0.5, 0.0, 0.5, 1.0]:
+			var out := half * (barb if absf(x) == 1.0 and i < n else 1.0)
+			row.append((path[i] as Vector3) + side * x * out - face * wide * 0.16 * x * x * minf(1.0, half / (wide * 0.3)) + along * half * 0.42 * absf(x) * (1.0 - u * u))
+			paint.append([tint, tint.darkened(0.05), tint.lightened(0.3)][int(absf(x) * 2.0)])
+			hint.append(face)
+			back.append(-face)
+		pts.append(row)
+		cols.append(paint)
+		up.append(hint)
+		under.append(back)
+		if shaft is Color:
+			var thin := side * wide * 0.032 * (1.0 - 0.8 * u)
+			strip.append([(path[i] as Vector3) - thin + face * 0.002, (path[i] as Vector3) + thin + face * 0.002])
+			gold.append([shaft, shaft])
+			lift.append([face, face])
+	K.grid(b, pts, cols, up)
+	K.grid(b, pts, cols, under)
+	if shaft is Color:
+		K.grid(b, strip, gold, lift)

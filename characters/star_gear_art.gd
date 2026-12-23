@@ -136,9 +136,7 @@ static func build_icon_node(look: String) -> Node3D:
 			if cls == "parasol" and not Regalia.wears(cls): ParasolGearArt.boots(b, p, StarGearData.index(stars))
 			elif Regalia.wears(cls): Regalia.draw(b, cls, "boots", p, Regalia.STAR + StarGearData.index(stars))
 			else: _boots(b, p, StarGearData.index(stars), cls)
-			_part(b, MeshKit.box(), p.cloth, Vector3(0, -0.07, 0), Vector3(0.105, 0.16, 0.11))
-			_part(b, MeshKit.box(), p.dark, Vector3(0, -0.159, 0.047), Vector3(0.112, 0.031, 0.21))
-			_part(b, MeshKit.box(), p.metal, Vector3(0, -0.132, 0.078), Vector3(0.108, 0.038, 0.13))
+			icon_foot(b, p.cloth, p.dark, p.metal)
 			_store(boot_key, b)
 		_attach(root, boot_key)
 		root.rotation_degrees = Vector3(-12, -32, 0)
@@ -148,6 +146,61 @@ static func build_icon_node(look: String) -> Node3D:
 			root.rotation_degrees = Vector3(-28, 42, 0)  # the band beside its broad parasol
 	root.scale = Vector3.ONE * 5.0
 	return root
+
+
+## The boot itself under a boots piece in its icon (worn, the hero's own foot is there): a
+## shaft, a shaped foot with a cap over the toes, a welt and a sole with its heel; a
+## [param seam] behind the cap if wanted.
+static func icon_foot(b: Dictionary, upper: Color, sole: Color, cap: Color, seam: Variant = null, lit := false) -> void:
+	Tailor.turn(b, Vector3.ZERO, Basis.from_scale(Vector3(1.0, 1.0, 1.06)), [Vector2(0.0, 0.01), Vector2(0.05, 0.008), Vector2(0.052, -0.05), Vector2(0.05, -0.105)], [upper.darkened(0.4), upper.lightened(0.08), upper, upper.darkened(0.1)], 12)
+	# Along the foot from the heel to the toe: z, half its width, its height over the welt.
+	var line := [Vector3(-0.064, 0.022, 0.03), Vector3(-0.054, 0.041, 0.044), Vector3(-0.03, 0.05, 0.056), Vector3(0.012, 0.05, 0.062), Vector3(0.05, 0.051, 0.05), Vector3(0.084, 0.056, 0.036), Vector3(0.112, 0.055, 0.031), Vector3(0.138, 0.044, 0.024), Vector3(0.154, 0.026, 0.014), Vector3(0.16, 0.0, 0.0)]
+	var welt := -0.147
+	var over := func(from: int, to: int, puff: float, tone: Color) -> void:
+		var pts := []
+		var cols := []
+		for i in range(from, to + 1):
+			var at: Vector3 = line[i]
+			var more := puff if at.y > 0.0 else 0.0  # (closed at the tip of the toe)
+			var row := []
+			var tint := []
+			for k in 9:
+				var a := PI * k / 8.0
+				row.append(Vector3(cos(a) * (at.y + more), welt + pow(sin(a), 0.75) * (at.z + more), at.x + (puff if i == to else 0.0)))
+				tint.append(tone.lightened(0.14 * sin(a)))
+			pts.append(row)
+			cols.append(tint)
+		Tailor.sheet(b, pts, cols, Vector3(0, welt, (float(line[from].x) + float(line[to].x)) * 0.5))
+	over.call(0, 5, 0.0, upper)
+	over.call(5, 9, 0.003, cap)
+	if seam is Color:
+		var ridge: Array[Vector3] = []
+		for k in 9:
+			var a := PI * k / 8.0
+			ridge.append(Vector3(cos(a) * 0.06, welt + pow(sin(a), 0.75) * 0.041, 0.084))
+		_line(b, ridge, 0.0055, seam, lit)
+	# The sole follows the foot: rounded edges, the arch lifted off the ground before the heel.
+	var edge: Array[Vector2] = []
+	for at: Vector3 in line:
+		edge.append(Vector2(at.y, at.x))
+	for i in range(line.size() - 1, -1, -1):
+		edge.append(Vector2(-(line[i] as Vector3).y, (line[i] as Vector3).x))
+	edge.append(edge[0])
+	var rings := [[-0.012, 0.0, sole.lightened(0.3)], [0.007, 0.0, sole.lightened(0.3)], [0.009, -0.007, sole.lightened(0.12)], [0.009, -0.018, sole], [0.004, -0.0265, sole.darkened(0.15)], [-0.02, -0.0275, sole.darkened(0.3)], [-0.07, -0.0275, sole.darkened(0.3)]]
+	var pts := []
+	var cols := []
+	for ring: Array in rings:
+		var row := []
+		var tint := []
+		for v in edge:
+			var out := Vector2(v.x, v.y - 0.045)
+			var grown := Vector2(signf(v.x) * maxf(absf(v.x) + float(ring[0]), 0.0), v.y + maxf(float(ring[0]), -0.03) * clampf(out.y / 0.09, -1.0, 1.0))
+			var arch := 0.011 * exp(-pow((v.y - 0.012) / 0.02, 2.0)) if float(ring[1]) < -0.02 else 0.0
+			row.append(Vector3(grown.x, welt + float(ring[1]) + arch, grown.y))
+			tint.append(ring[2])
+		pts.append(row)
+		cols.append(tint)
+	Tailor.sheet(b, pts, cols, Vector3(0, welt - 0.01, 0.045))
 
 
 static func wings(_stars: int, cls := "warrior") -> Node3D:

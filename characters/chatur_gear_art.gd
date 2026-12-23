@@ -211,10 +211,7 @@ static func build_icon_node(look: String) -> Node3D:
 				Regalia.draw(b, cls, "boots", p, Regalia.CHATUR)
 			else:
 				_boots(b, p, cls)
-			_p(b, MeshKit.box(), p.cloth, Vector3(0, -0.07, 0), Vector3(0.105, 0.16, 0.11))
-			_p(b, MeshKit.box(), p.dark, Vector3(0, -0.159, 0.047), Vector3(0.112, 0.031, 0.21))
-			_p(b, MeshKit.box(), p.main, Vector3(0, -0.132, 0.078), Vector3(0.108, 0.038, 0.13))
-			_l(b, [-0.056, -0.142, 0.15, 0, -0.12, 0.158, 0.056, -0.142, 0.15], 0.006, p.metal)
+			StarGearArt.icon_foot(b, p.cloth, p.dark, p.main, p.metal)
 			StarGearArt._store(boot_key, b)
 		StarGearArt._attach(root, boot_key)
 		root.rotation_degrees = Vector3(-12, -32, 0)

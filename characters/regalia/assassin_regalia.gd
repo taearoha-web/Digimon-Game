@@ -717,7 +717,36 @@ const TILT := -8.0
 
 
 static func _brow(yaw: float, up := 0.0, out := 0.0) -> Vector3:
-	return Vector3(0, 0.205, -0.004) + Basis(Vector3.RIGHT, deg_to_rad(TILT)) * S.round_at(yaw, Vector2(0.184 + out, 0.171 + out), up)
+	return Vector3(0, 0.205, -0.004) + Basis(Vector3.RIGHT, deg_to_rad(TILT)) * S.round_at(yaw, Vector2(0.184 + out, 0.171 + out) * _snug(yaw), up)
+
+
+## How close the hair lies at [param yaw]: the parting leaves the left temple hollow.
+static func _snug(yaw: float) -> float:
+	return 1.0 - 0.13 * exp(-pow((wrapf(yaw, -180.0, 180.0) - 52.0) / 36.0, 2.0)) - 0.04 * exp(-pow((wrapf(yaw, -180.0, 180.0) + 52.0) / 36.0, 2.0))
+
+
+## Cuts.band drawn in to the hair (_snug), its hidden inner edges reaching on to it.
+static func _fillet(b: Dictionary, at: Vector3, basis: Basis, r: Vector2, rows: Array, cols: Array, from := -180.0, to := 180.0, n := 20) -> void:
+	var pts := []
+	var tint := []
+	var hints := []
+	for i in rows.size():
+		var row: Vector2 = rows[i]
+		var line := []
+		var paint := []
+		var out := []
+		for k in n + 1:
+			var yaw := lerpf(from, to, float(k) / n)
+			var d := S.round_at(yaw, r * _snug(yaw) + Vector2.ONE * row.x, row.y)
+			line.append(at + basis * d)
+			paint.append(cols[i])
+			var a := deg_to_rad(yaw)
+			var lip := signf(row.y) if i == 0 or i == rows.size() - 1 else 0.4 * signf(row.y)
+			out.append(basis * Vector3(sin(a), lip * 1.6, cos(a)))
+		pts.append(line)
+		tint.append(paint)
+		hints.append(out)
+	K.grid(b, pts, tint, hints)
 
 
 ## A crescent with its horns up: [param from] and [param to] degrees round its centre.
@@ -740,13 +769,13 @@ static func _helm(b: Dictionary, q: Dictionary, rank: int) -> void:
 	var r := Vector2(0.182, 0.169)
 	# The band: cloth tied behind for the plain and the serpent, metal for the rest.
 	if step <= 4:
-		Cuts.band(b, at + Vector3(0, 0, -0.018), tilt, r + Vector2(0.005, 0.021), [Vector2(0.0, 0.018), Vector2(0.006, 0.011), Vector2(0.006, -0.011), Vector2(0.0, -0.018)], [c[0], c[1], c[1], c[2]], -180, 180, 20)
+		_fillet(b, at + Vector3(0, 0, -0.018), tilt, r + Vector2(0.004, 0.021), [Vector2(-0.034, 0.013), Vector2(0.0, 0.019), Vector2(0.006, 0.011), Vector2(0.006, -0.011), Vector2(0.0, -0.019), Vector2(-0.034, -0.013)], [c[2], c[0], c[1], c[1], c[2], c[2]])
 		var knot := at + tilt * Vector3(-0.075, 0.0, -0.2)
 		S.stud(b, knot + Vector3(-0.004, 0, -0.012), S.facing(-163.0), 0.022, c[0])
 		for k in 2:
 			S.sash(b, [knot, knot + Vector3(-0.045 - 0.02 * k, 0.012 - 0.02 * k, -0.04), knot + Vector3(-0.085 + 0.01 * k, -0.04 - 0.035 * k, -0.062), knot + Vector3(-0.15 + 0.06 * k, -0.075 - 0.075 * k, -0.085)], Vector3(-0.45, 0.45, -0.75), 0.03, 0.062, c, metal if step >= 1 else null, null, 3, 0.0045)
 	else:
-		Cuts.band(b, at, tilt, r, [Vector2(0.0, 0.014), Vector2(0.007, 0.008), Vector2(0.004, 0.0), Vector2(0.007, -0.008), Vector2(0.0, -0.014)], [metal.lightened(0.25), metal.lightened(0.1), (q.lac[1] as Color), metal, metal.darkened(0.25)], -140, 140, 18)
+		_fillet(b, at, tilt, r, [Vector2(-0.024, 0.01), Vector2(0.0, 0.014), Vector2(0.007, 0.008), Vector2(0.004, 0.0), Vector2(0.007, -0.008), Vector2(0.0, -0.014), Vector2(-0.024, -0.01)], [metal.darkened(0.3), metal.lightened(0.25), metal.lightened(0.1), (q.lac[1] as Color), metal, metal.darkened(0.25), metal.darkened(0.4)], -140, 140, 18)
 	match rank:
 		Regalia.STAR: _fang_tiara(b, q)
 		Regalia.STAR + 1: _ice_crest(b, q)
@@ -760,7 +789,7 @@ static func _helm(b: Dictionary, q: Dictionary, rank: int) -> void:
 		_:
 			if step == 0:
 				if t_of(rank) >= 1:
-					Cuts.band(b, at, tilt, r + Vector2(0.008, 0.01), [Vector2(0.0, 0.026), Vector2(0.007, 0.02), Vector2(0.008, -0.012), Vector2(0.0, -0.018)], [metal.darkened(0.2), metal.lightened(0.25), metal, metal.darkened(0.25)], -26.0, 26.0, 6)
+					_fillet(b, at, tilt, r + Vector2(0.008, 0.01), [Vector2(0.0, 0.026), Vector2(0.007, 0.02), Vector2(0.008, -0.012), Vector2(0.0, -0.018)], [metal.darkened(0.2), metal.lightened(0.25), metal, metal.darkened(0.25)], -26.0, 26.0, 6)
 				return
 			_guard(b, q)
 			if step >= 2:
