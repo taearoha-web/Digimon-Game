@@ -23,6 +23,10 @@ const MOON_CLIPS := {
 	"Spellcast_Long": [true, true, false], "Spellcast_Raise": [false, false, true],
 }
 
+## The Dark Lord's long chant: the scepter is raised out to his right, clear of his face, and
+## comes back to the clip's own motion at both ends.
+const LORD_CLIPS := ["Spellcast_Long"]
+
 const HAMMER_CARRY := [Vector3(-0.2, -0.74, 0.5), 76.0, 34.0, 25.0]
 
 const HAMMER_CLIPS := {
@@ -130,7 +134,8 @@ static func _bake(original: AnimationLibrary, skeleton: Skeleton3D, family: Stri
 		var hammer := family == &"mechanic" and HAMMER_CLIPS.has(String(name))
 		var parasol := family == &"parasol" and UMBRELLA_CLIPS.has(String(name))
 		var bow_cheer := family == &"archer" and String(name) == "Cheer"
-		if carry or bow_shot or bow_cheer or spear or bard_song or bard_left or gun or moon or hammer or parasol:
+		var lord := family == &"darklord" and String(name) in LORD_CLIPS
+		if carry or bow_shot or bow_cheer or spear or bard_song or bard_left or gun or moon or hammer or parasol or lord:
 			library.add_animation(name, _build(source, original, skeleton, family, rig, String(name), carry, bow_shot, spear, bard_song, bard_left))
 	return library
 
@@ -796,14 +801,26 @@ static func _build(source: Animation, library: AnimationLibrary, skeleton: Skele
 			# raised level across the body, fist closed: the raven's perch.
 			global = _globals(skeleton, local)
 			var shoulder: Vector3 = global[rig.r.upper].origin
-			var target := shoulder + Vector3(-0.16, -0.54, 0.60) * arm_length
+			# (Well out to his right and leaning away, so its head never hangs before his face.)
+			var target := shoulder + Vector3(-0.44, -0.58, 0.46) * arm_length
 			target.z += sway * arm_length * (0.045 if moving else 0.015)
-			var pitch := deg_to_rad(16.0) + sway * 0.035
-			_hold(skeleton, local, rig.r, target, _along(Vector3(0, cos(pitch), sin(pitch)), Vector3.FORWARD), "staff")
+			var pitch := deg_to_rad(9.0) + sway * 0.03
+			_hold(skeleton, local, rig.r, target, _along(Vector3(-0.17, cos(pitch), sin(pitch)), Vector3.FORWARD), "staff")
 			var left: Vector3 = global[rig.l.upper].origin
 			var perch := left + Vector3(-0.22, -0.42, 0.62) * arm_length
 			perch.y += sway * arm_length * (0.02 if moving else 0.008)
 			_hold(skeleton, local, rig.l, perch, _along(Vector3(-0.9, 0.1, 0.4), Vector3.UP), "sword")
+		if family == &"darklord" and name in LORD_CLIPS:
+			var arm: Dictionary = rig.r
+			var own := {}
+			for joint in ["upper", "lower", "hand"]:
+				own[int(arm[joint])] = local[int(arm[joint])].basis.get_rotation_quaternion()
+			var shoulder: Vector3 = global[arm.upper].origin
+			var target := shoulder + body * Vector3(-0.66, -0.2 + 0.05 * sway, 0.4) * arm_length
+			_hold(skeleton, local, arm, target, body * _along(Vector3(-0.26, 1.0, 0.16), Vector3.FORWARD), "staff")
+			var held := smoothstep(0.0, 0.2, phase) * (1.0 - smoothstep(0.84, 1.0, phase))
+			for bone: int in own:
+				local[bone].basis = Basis((own[bone] as Quaternion).slerp(local[bone].basis.get_rotation_quaternion(), held))
 		if family == &"bard" and (carry or bard_song or bard_left):
 			_bard_hold(skeleton, local, rig, body, name, phase, sway, moving, bard_song, bard_left)
 		if family == &"assassin" and carry:

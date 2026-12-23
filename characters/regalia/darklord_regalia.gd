@@ -84,7 +84,9 @@ static func _chest(b: Dictionary, q: Dictionary) -> void:
 	_shirt(b, q, s >= 6 and s != 14)
 	var trims := [[0.006, (q.coat as Color).darkened(0.3)]] if s < 2 else ([[0.006, q.metal]] if s < 10 else [[0.0055, q.metal], [0.012, q.second], [0.004, q.metal]])
 	var open := 24.0 if s < 6 else 38.0
-	K.coat(b, MID, I, [Vector3(0.09, 0.08, 0.072), Vector3(0.06, 0.128, 0.1), Vector3(0.0, 0.142, 0.118), Vector3(-0.06, 0.136, 0.117), Vector3(-0.115, 0.138, 0.118), Vector3(-0.165, 0.131, 0.112)], open, 360.0 - open, [q.coat2, q.coat, q.coat], trims, {"n": 12 if s >= 10 else 10})
+	K.coat(b, MID, I, [Vector3(0.09, 0.08, 0.072), Vector3(0.06, 0.128, 0.1), Vector3(0.0, 0.142, 0.118), Vector3(-0.06, 0.137, 0.117), Vector3(-0.1, 0.133, 0.112), Vector3(-0.165, 0.118, 0.1)], open, 360.0 - open, [q.coat2, q.coat, q.coat], trims, {"n": 12 if s >= 10 else 10})
+	# The yoke behind, high enough to hide whatever hood or fur he wears under it.
+	K.coat(b, MID, I, [Vector3(0.112, 0.084, 0.088), Vector3(0.088, 0.134, 0.121), Vector3(0.04, 0.151, 0.133), Vector3(-0.035, 0.14, 0.119)], 98.0, 262.0, [q.coat2, q.coat], [], {"n": 8, "sides": false})
 	match int(q.rank):
 		0:
 			_mantle(b, q, 2, 10, 0.1, 52, 308)
@@ -121,7 +123,7 @@ static func _chest(b: Dictionary, q: Dictionary) -> void:
 
 
 static func _shirt(b: Dictionary, q: Dictionary, plated: bool) -> void:
-	var rows := [Vector4(0.076, 0.074, 0.076, 0), Vector4(0.046, 0.116, 0.102, 0), Vector4(0.0, 0.129, 0.111, 0), Vector4(-0.06, 0.127, 0.11, 0), Vector4(-0.155, 0.126, 0.107, 0)]
+	var rows := [Vector4(0.076, 0.074, 0.076, 0), Vector4(0.046, 0.116, 0.102, 0), Vector4(0.0, 0.129, 0.111, 0), Vector4(-0.06, 0.127, 0.11, 0), Vector4(-0.155, 0.112, 0.096, 0)]
 	if plated:
 		var c: Color = q.steel
 		H.shell(b, MID, I, rows, [c.lightened(0.14), c.lightened(0.05), c, c.darkened(0.12), c.darkened(0.2)], -58, 58, 10, [[26, 0.018, 20, 0.034, 0.015], [0, -0.07, 14, 0.05, 0.006]])
@@ -192,7 +194,7 @@ static func _mantle(b: Dictionary, q: Dictionary, rows: int, count: int, long: f
 		for c in count - k:
 			var a := deg_to_rad(lerpf(from, to, (c + 0.5) / (count - k)))
 			var out := Vector3(sin(a), 0, cos(a))
-			K.blade(b, Vector3(sin(a) * (0.104 - 0.008 * k), 0.076 + 0.014 * k, cos(a) * (0.078 - 0.006 * k) - 0.012), out * 0.78 - Vector3.UP * 0.62, out * 0.62 + Vector3.UP * 0.78, long * (1.0 + 0.28 * far), 0.07, q.quill, rim, {"rows": 4, "bend": Vector3(0, -0.25, 0), "ridge": 0.14, "edge": 0.0035})
+			K.blade(b, Vector3(sin(a) * (0.104 - 0.008 * k), 0.076 + 0.014 * k, cos(a) * ((0.078 if cos(a) > 0.0 else 0.108) - 0.006 * k) - 0.012), out * 0.78 - Vector3.UP * 0.62, out * 0.62 + Vector3.UP * 0.78, long * (1.0 + 0.28 * far), 0.07, q.quill, rim, {"rows": 4, "bend": Vector3(0, -0.25, 0), "ridge": 0.14, "edge": 0.0035})
 
 
 ## Chains of state from shoulder to shoulder, [param rows] of them.
@@ -374,6 +376,18 @@ static func _skirts(b: Dictionary, q: Dictionary) -> void:
 		K.coat(b, Vector3(0, 0, -0.004), I, [Vector3(0.1, 0.139, 0.112), Vector3(0.055, 0.158, 0.13), Vector3(lerpf(0.055, hem, 0.5), 0.176 + wide * 0.45, 0.152 + wide * 0.4), Vector3(hem, 0.188 + wide, 0.168 + wide * 0.8)], from, to, [q.coat2, q.coat, q.coat], trims, {"n": 10 if s < 10 else (12 if s < 15 else 18), "folds": 3.0 if s >= 10 else 2.5, "deep": 0.01, "lining": q.lining if s != 15 else (q.gem as Color).darkened(0.35), "hem": func(j: float) -> float: return cut.call(j if k == 0 else 1.0 - j)})
 
 
+	# The parting behind is closed by a panel of the under-robe, short enough for his heels.
+	var low := lerpf(0.055, hem, 0.8)
+	var half := gap + (9.0 if gap > 10.0 else 7.0)
+	var under: Color = q.coat2 if s < 6 else q.second
+	K.coat(b, Vector3(0, 0, -0.004), I, [Vector3(0.1, 0.133, 0.106), Vector3(0.055, 0.15, 0.122), Vector3(lerpf(0.055, hem, 0.5), 0.165 + wide * 0.45, 0.141 + wide * 0.4), Vector3(low, 0.174 + wide * 0.8, 0.154 + wide * 0.64)], 180.0 - half, 180.0 + half, [under.darkened(0.12), under.darkened(0.12), under.darkened(0.2)], [] if s < 2 else [[0.006, q.metal]], {"n": 4 if gap < 10.0 else 6, "folds": 1.0 if gap < 10.0 else 2.0, "deep": 0.004, "sides": false})
+
+	if s >= 5:
+		# And its fore part, dark behind the tabard: his thighs keep covered as he strides.
+		var dark := under.darkened(0.42)
+		K.coat(b, Vector3(0, 0, -0.004), I, [Vector3(0.09, 0.139, 0.112), Vector3(0.03, 0.15, 0.128), Vector3(maxf(low + 0.02, -0.125), 0.163, 0.156)], -front - 5.0, front + 5.0, [dark, dark, dark.darkened(0.1)], [[0.005, q.metal]], {"n": 6, "folds": 2.0, "deep": 0.003, "sides": false})
+
+
 ## A sash and belt with its buckle.
 static func _girdle(b: Dictionary, q: Dictionary) -> void:
 	var s: int = q.s
@@ -434,7 +448,7 @@ static func _pauldron(b: Dictionary, q: Dictionary, side: float) -> void:
 			A.raven(b, at, look, 0.175, [q.sheen, q.plume, q.plume], q.metal, q.gem, 0)
 			for k in 3:
 				var x := k - 1.0
-				K.blade(b, at + look * Vector3(x * 0.034, 0.045, -0.02), look * Vector3(x * 0.3, 0.8, -1), look * Vector3(x * 0.5, 1, 0.5), 0.17 - 0.04 * absf(x), 0.06, q.quill, q.metal, {"rows": 4, "bend": Vector3(0, 0.3, 0), "ridge": 0.14, "edge": 0.0045})
+				K.blade(b, at + look * Vector3(x * 0.034, 0.045, -0.02), look * Vector3(x * 0.4, 0.45, -1), look * Vector3(x * 0.5, 1, 0.3), 0.125 - 0.03 * absf(x), 0.055, q.quill, q.metal, {"rows": 4, "bend": Vector3(0, 0.3, 0), "ridge": 0.14, "edge": 0.0045})
 		3:
 			_arm(b, q, side, 0.054, 0.068)
 			_wing_guard(b, q, side, 5, 0.255, 0.1, -4.0, 66.0)
@@ -442,7 +456,7 @@ static func _pauldron(b: Dictionary, q: Dictionary, side: float) -> void:
 		8:
 			_arm(b, q, side, 0.056, 0.082)
 			for k in 3:
-				H.dome(b, Vector3(side * (0.022 - 0.014 * k), -0.036 + 0.026 * k, 0), _out(side, -0.35 - 0.1 * k), Vector3(0.124, 0.1, 0.124) * (1.0 - 0.13 * k), 112, 62 if k < 2 else 88, -4, [q.coat2, q.coat], q.metal, 0.0, 0.16, 12, 2, 0.22, 0.0)
+				H.dome(b, Vector3(side * (0.022 - 0.014 * k), -0.036 + 0.026 * k, 0), _out(side, -0.35 - 0.1 * k), Vector3(0.124, 0.1, 0.124) * (1.0 - 0.13 * k), 128, 62 if k < 2 else 88, -4, [q.coat2, q.coat], q.metal, 0.0, 0.16, 12, 2, 0.22, 0.0)
 			K.stone(b, Vector3(side * 0.055, 0.062, 0), _out(side, -0.95), Vector3(0.018, 0.022, 0.014), q.gem, q.metal, "oval")
 		4:
 			_arm(b, q, side, 0.052, 0.07)
@@ -473,14 +487,14 @@ static func _pauldron_plain(b: Dictionary, q: Dictionary, side: float, steel: Ar
 	if s < 3:
 		# A cap of leather stitched in two layers, plated at Lv.20.
 		_arm(b, q, side, 0.05, 0.056, 0.1)
-		H.dome(b, Vector3(side * 0.01, -0.016, 0), _out(side, -0.35), Vector3(0.082, 0.08, 0.082), 100, 60, -10, [q.coat2, q.coat], (q.coat as Color).darkened(0.35), 8.0, 0.1, 10, 2, 0.2)
-		H.dome(b, Vector3(side * 0.002, 0.0, 0), _out(side, -0.45), Vector3(0.08, 0.078, 0.08), 104, 88, 14, [q.coat2, q.coat] if s < 2 else [q.edge, q.steel], q.metal if s >= 1 else (q.coat as Color).darkened(0.35), 8.0, 0.08, 10, 2, 0.18)
+		H.dome(b, Vector3(side * 0.01, -0.016, 0), _out(side, -0.35), Vector3(0.082, 0.08, 0.082), 124, 60, -10, [q.coat2, q.coat], (q.coat as Color).darkened(0.35), 8.0, 0.1, 10, 2, 0.2)
+		H.dome(b, Vector3(side * 0.002, 0.0, 0), _out(side, -0.45), Vector3(0.08, 0.078, 0.08), 126, 88, 14, [q.coat2, q.coat] if s < 2 else [q.edge, q.steel], q.metal if s >= 1 else (q.coat as Color).darkened(0.35), 8.0, 0.08, 10, 2, 0.18)
 		return
 	_arm(b, q, side, 0.05, 0.058)
 	if s < 6:
 		# Epaulettes over a row of plumes.
 		_plumage(b, q, side, 1, 0.085 + 0.012 * (s - 3))
-		H.dome(b, Vector3(side * 0.004, 0.002, 0), _out(side, -0.5), Vector3(0.088, 0.082, 0.088) * (1.0 + 0.04 * (s - 3)), 106, 88, 12, [q.coat2, q.coat], q.metal, 12.0, 0.1, 11, 3, 0.18)
+		H.dome(b, Vector3(side * 0.004, 0.002, 0), _out(side, -0.5), Vector3(0.088, 0.082, 0.088) * (1.0 + 0.04 * (s - 3)), 126, 88, 12, [q.coat2, q.coat], q.metal, 12.0, 0.1, 11, 3, 0.18)
 		K.stone(b, Vector3(side * 0.062, 0.052, 0), _out(side, -0.75), Vector3(0.012, 0.015, 0.01), q.gem, q.metal, "round")
 		return
 	if s < 9:
@@ -497,14 +511,14 @@ static func _out(side: float, tilt: float) -> Basis:
 ## The coat's sleeve down to the elbow.
 static func _arm(b: Dictionary, q: Dictionary, side: float, r0: float, r1: float, long := 0.135) -> void:
 	var s: int = q.s
-	K.sleeve(b, side, r0, r1, long, [q.coat2, q.coat], [[0.006, q.metal if s >= 2 else (q.coat as Color).darkened(0.3)]] if s < 10 else [[0.005, q.metal], [0.014, q.second], [0.004, q.metal]], q.lining if s >= 10 else null)
+	K.sleeve(b, side, r0 + 0.006, r1 + 0.01, long, [q.coat2, q.coat], [[0.006, q.metal if s >= 2 else (q.coat as Color).darkened(0.3)]] if s < 10 else [[0.005, q.metal], [0.014, q.second], [0.004, q.metal]], q.lining if s >= 10 else null)
 
 
 ## Plates of steel down the arm, [param n] of them, each coming out from under the last.
 static func _lames(b: Dictionary, q: Dictionary, side: float, n: int, k: float, ramp: Array) -> void:
 	for i in range(n - 1, 0, -1):
-		H.dome(b, Vector3(side * 0.02, -0.036, 0) * i, _out(side, -0.36), Vector3(0.076, 0.07, 0.076) * k * (1.0 - 0.075 * i), 104, 46, -6, ramp, q.metal, 18.0, 0.16, 10, 2, 0.17, 0.05)
-	H.dome(b, Vector3(side * 0.006, 0.0, 0), _out(side, -0.46), Vector3(0.076, 0.07, 0.076) * k, 108, 88, 2, ramp, q.metal, 18.0, 0.13, 12, 3, 0.13, 0.08)
+		H.dome(b, Vector3(side * 0.02, -0.036, 0) * i, _out(side, -0.36), Vector3(0.076, 0.07, 0.076) * k * (1.0 - 0.075 * i), 126, 46, -6, ramp, q.metal, 18.0, 0.16, 10, 2, 0.17, 0.05)
+	H.dome(b, Vector3(side * 0.006, 0.0, 0), _out(side, -0.46), Vector3(0.076, 0.07, 0.076) * k, 128, 88, 2, ramp, q.metal, 18.0, 0.13, 12, 3, 0.13, 0.08)
 	K.stone(b, Vector3(side * 0.006, 0.0, 0) + _out(side, -0.46) * (Vector3(0, 0.36, 0.95) * 0.079 * k), _out(side, -0.82), Vector3(0.015, 0.02, 0.012) * k, q.gem, q.metal, "drop")
 
 
@@ -523,7 +537,7 @@ static func _wing_guard(b: Dictionary, q: Dictionary, side: float, n: int, long:
 	for k in n:
 		var u := float(k) / (n - 1)
 		var a := deg_to_rad(lerpf(high, low, u))
-		var d := Vector3(side * cos(a), sin(a), -0.22)
+		var d := Vector3(side * cos(a), sin(a), -0.5)
 		K.blade(b, Vector3(side * (0.02 + 0.035 * u), 0.05 - 0.035 * u, -0.05 + 0.018 * k), d, Vector3(side * 0.3, 0.3, 1), long * (1.0 - 0.42 * u), wide, q.quill, q.metal, {"rows": 5, "bend": Vector3(-side * 0.1, 0.22, 0), "ridge": 0.12, "edge": 0.005})
 
 
