@@ -294,7 +294,7 @@ static func _clock(b: Dictionary, q: Dictionary) -> void:
 ## The orrery: a small sun hung on its rings between two drums of ivory and copper.
 static func _orrery(b: Dictionary, q: Dictionary) -> void:
 	var f: float = q.f
-	var r: float = q.r * 0.96
+	var r: float = q.r * 1.04
 	for x: float in [-1.0, 1.0]:
 		var B := LIE if x > 0.0 else BACK
 		var e := f - (0.0 if x > 0.0 else 0.05)
@@ -304,7 +304,20 @@ static func _orrery(b: Dictionary, q: Dictionary) -> void:
 		var a := TAU * (k + 0.5) / 4.0
 		var d := Vector3(0, cos(a), sin(a)) * r * 0.92
 		K.tube(b, [HEAD + d + Vector3(-0.17, 0, 0), HEAD + d * 1.12, HEAD + d + Vector3(0.2, 0, 0)], [0.019, 0.024, 0.019], [q.metal, q.edge, q.metal], 6)
-	A.ball(b, HEAD, I, Vector3.ONE * 0.1, [(q.gem as Color).lightened(0.55), q.gem, (q.gem as Color).lerp(Color("ff5a14"), 0.4)], true, 12, 7)
+	A.ball(b, HEAD, I, Vector3.ONE * 0.118, [(q.gem as Color).lightened(0.55), q.gem, (q.gem as Color).lerp(Color("ff5a14"), 0.4)], true, 12, 7)
+	for k in 12:
+		# The sun's rays through its girdle of gold, long and short.
+		var a := TAU * (k + 0.5) / 12.0
+		if absf(sin(a)) < 0.3:
+			continue
+		var d := Vector3(sin(a) * 0.32, cos(a), sin(a)).normalized()
+		K.blade(b, HEAD + d * 0.2, d, Vector3(0.94, 0, -0.32), 0.13 if k % 2 == 0 else 0.085, 0.05, [q.metal, q.edge], null, {"shape": "flame", "rows": 4, "ridge": 0.3, "back": true})
+	for x: float in [-1.0, 1.0]:
+		for k in 6:
+			# White enamel petals closing on the sun from either drum.
+			var a := TAU * (k + 0.5) / 6.0
+			var d := Vector3(0, cos(a), sin(a))
+			K.blade(b, HEAD + Vector3(x * (f - (0.15 if x > 0.0 else 0.2)), 0, 0) + d * r * 0.9, Vector3(-x, 0, 0) + d * 0.34, d, 0.13, 0.105, [q.coat, q.coat], q.metal, {"shape": "petal", "rows": 4, "ridge": 0.14, "edge": 0.007, "bend": d * 0.16})
 	H.arc(b, HEAD, I, 0.2, 0.026, 0.012, 0, 360, q.metal, 24)
 	H.arc(b, HEAD, Basis(Vector3.UP, 0.7) * Basis(Vector3.RIGHT, 0.5), 0.165, 0.022, 0.01, 0, 360, q.enamel, 22)
 	H.arc(b, HEAD, Basis(Vector3.UP, -0.8) * Basis(Vector3.RIGHT, -0.4), 0.135, 0.018, 0.009, 0, 360, q.metal, 20)

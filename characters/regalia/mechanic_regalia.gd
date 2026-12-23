@@ -20,7 +20,10 @@ const HIP := Vector3(0, 0, -0.004)
 ## The band's middle and half axes on the head bone, and its lean.
 const BROW := Vector3(-0.004, 0.22, -0.011)
 const HEAD := Vector2(0.177, 0.178)
+## A ring round the whole head: as near the brow, further out behind.
+const RING := Vector2(0.183, 0.194)
 const LEAN := Basis(Vector3(1, 0, 0), Vector3(0, 0.98723, -0.15932), Vector3(0, 0.15932, 0.98723))
+const DEEP := Vector3(0, 0.00255, 0.0158)
 ## The shoulder that carries the engine: his right, clear of the hammer on the left.
 const ENGINE := -1.0
 const TURN := 1.15
@@ -213,6 +216,9 @@ static func _chest(b: Dictionary, q: Dictionary) -> void:
 	var under := [q.steel, q.steel, q.shade] if plate else [q.second, q.second]
 	K.coat(b, MID, I, _rows(-0.003), -gap - 12.0, gap + 12.0, under, [], {"n": 8, "sides": false})
 	K.coat(b, MID, I, _rows(0.003), gap, 360.0 - gap, [(q.coat as Color).lightened(0.08), q.coat, q.coat, q.deep], trim, {"n": 13})
+	# Its back cut wide over the shoulder blades, for whatever hood, blouse, straps or bedroll
+	# is worn under it.
+	K.coat(b, MID, I, [Vector3(0.13, 0.096, 0.094), Vector3(0.116, 0.146, 0.122), Vector3(0.09, 0.164, 0.135), Vector3(0.045, 0.174, 0.139), Vector3(-0.012, 0.156, 0.13), Vector3(-0.05, 0.148, 0.127), Vector3(-0.08, 0.139, 0.118), Vector3(-0.112, 0.13, 0.107), Vector3(-0.165, 0.118, 0.092)], 98.0, 262.0, [(q.coat as Color).lightened(0.08), q.coat, q.coat, q.coat, q.deep], [], {"n": 8, "sides": false})
 	match int(q.rank):
 		0: _chest_baron(b, q)
 		1: _chest_admiral(b, q)
@@ -304,7 +310,7 @@ static func _boiler(b: Dictionary, q: Dictionary) -> void:
 	var s: int = q.s
 	if s < 5 or q.rank in [3, 8]:
 		return
-	var at := Vector3(0, 0.0, -0.13)
+	var at := Vector3(0, 0.0, -0.146)
 	var R := 0.034 + 0.0006 * s
 	var lie := Basis(Vector3.BACK, PI * 0.5)
 	var hull: Color = q.steel if q.rank != 7 else q.enamel
@@ -441,9 +447,12 @@ static func _chest_maker(b: Dictionary, q: Dictionary) -> void:
 ## One of the maker's own arms of brass, risen behind the shoulder with a tool in its claw:
 ## the smith's sledge at his right, the great compasses at his left.
 static func _maker_arm(b: Dictionary, q: Dictionary, x: float) -> void:
-	var root := Vector3(x * 0.085, 0.03, -0.128)
-	var elbow := Vector3(x * 0.27, 0.05, -0.17)
-	var wrist := Vector3(x * 0.315, 0.225, -0.1)
+	# (Held well out and leaning away: the head turns and rocks in every blow, and neither tool
+	# may brush the hair.)
+	var root := Vector3(x * 0.085, 0.03, -0.142)
+	var elbow := Vector3(x * 0.29, 0.03, -0.18)
+	var wrist := Vector3(x * 0.375, 0.185, -0.13)
+	var up := Vector3(x * 0.34, 1, -0.06).normalized()
 	K.tube(b, [root, root.lerp(elbow, 0.5) + Vector3(0, 0.012, -0.012), elbow], [0.025, 0.029, 0.022], [q.steel, q.steel, q.steel], 7)
 	piston(b, root + Vector3(0, -0.034, 0), elbow + Vector3(-x * 0.03, -0.026, 0), 0.012, q, q.metal)
 	A.gear(b, elbow, Basis(Vector3.UP, x * 0.5), 0.042, 0.036, 7, q.metal, q.iron, q.gem)
@@ -455,16 +464,16 @@ static func _maker_arm(b: Dictionary, q: Dictionary, x: float) -> void:
 		K.tube(b, [wrist + d * 0.012, wrist + B.y * 0.024 + d * 0.032, wrist + B.y * 0.054 + d * 0.022], [0.011, 0.01, 0.0], [q.metal, q.edge, q.edge], 5)
 	var grip := wrist + B.y * 0.036
 	if x < 0.0:
-		K.tube(b, [grip - Vector3(0, 0.075, 0), grip + Vector3(0, 0.12, 0)], [0.011], [q.hide], 6)
-		var h := grip + Vector3(0, 0.13, 0)
-		K.lathe(b, h, Basis(Vector3.BACK, PI * 0.5), [[0.076, 0.0, q.metal], [0.072, 0.036, q.edge], [0.05, 0.036, q.metal], [0.05, 0.028, q.steel], [-0.05, 0.028, q.steel], [-0.05, 0.036, q.metal], [-0.072, 0.036, q.edge], [-0.076, 0.0, q.metal]], 7)
+		K.tube(b, [grip - up * 0.075, grip + up * 0.12], [0.011], [q.hide], 6)
+		var h := grip + up * 0.13
+		K.lathe(b, h, along(up) * Basis(Vector3.BACK, PI * 0.5), [[0.076, 0.0, q.metal], [0.072, 0.036, q.edge], [0.05, 0.036, q.metal], [0.05, 0.028, q.steel], [-0.05, 0.028, q.steel], [-0.05, 0.036, q.metal], [-0.072, 0.036, q.edge], [-0.076, 0.0, q.metal]], 7)
 		K.stone(b, h + Vector3(0, 0, 0.028), I, Vector3(0.015, 0.015, 0.009), q.gem, q.metal, "round")
 	else:
-		var top := grip + Vector3(0, 0.15, 0)
+		var top := grip + up * 0.15
 		for y: float in [-1.0, 1.0]:
-			K.blade(b, top, Vector3(y * 0.36, -1, 0), Vector3(0, 0, 1), 0.22, 0.03, [q.metal, q.metal, q.edge], null, {"shape": "sword", "rows": 4, "ridge": 0.3})
+			K.blade(b, top, -up + up.cross(Vector3.BACK) * y * 0.34, Vector3(0, 0, 1), 0.21, 0.03, [q.metal, q.metal, q.edge], null, {"shape": "sword", "rows": 4, "ridge": 0.3})
 		K.lathe(b, top, face(I), [[0.018, 0.0, q.gem], [0.016, 0.014, q.edge], [0.0, 0.026, q.metal], [-0.014, 0.024, q.metal]], 10)
-		H.arc(b, grip + Vector3(0, 0.05, 0), I, 0.066, 0.012, 0.006, 118, 242, q.edge, 8)
+		H.arc(b, grip + up * 0.05, Basis(Vector3.BACK, -x * 0.33), 0.066, 0.012, 0.006, 118, 242, q.edge, 8)
 
 
 # --- The waist and the skirts --------------------------------------------------------------------
@@ -810,8 +819,9 @@ static func _goggles(b: Dictionary, q: Dictionary, lens: float, up := 0.006, out
 
 
 static func _band(b: Dictionary, q: Dictionary, field: Color, fat := 0.007) -> void:
-	var r := HEAD + Vector2(fat, fat)
-	H.shell(b, BROW, LEAN, [Vector4(0.03, r.x, r.y, 0), Vector4(0.024, r.x + 0.013, r.y + 0.013, 0), Vector4(0.015, r.x + 0.007, r.y + 0.007, 0), Vector4(0.015, r.x + 0.006, r.y + 0.006, 0), Vector4(-0.013, r.x + 0.006, r.y + 0.006, 0), Vector4(-0.013, r.x + 0.007, r.y + 0.007, 0), Vector4(-0.021, r.x + 0.013, r.y + 0.013, 0), Vector4(-0.027, r.x, r.y, 0)],
+	# (Deep behind: it holds every head of hair, the curls too.)
+	var r := RING + Vector2(fat, fat)
+	H.shell(b, BROW - DEEP, LEAN, [Vector4(0.03, r.x, r.y, 0), Vector4(0.024, r.x + 0.013, r.y + 0.013, 0), Vector4(0.015, r.x + 0.007, r.y + 0.007, 0), Vector4(0.015, r.x + 0.006, r.y + 0.006, 0), Vector4(-0.013, r.x + 0.006, r.y + 0.006, 0), Vector4(-0.013, r.x + 0.007, r.y + 0.007, 0), Vector4(-0.021, r.x + 0.013, r.y + 0.013, 0), Vector4(-0.027, r.x, r.y, 0)],
 		[q.metal, q.edge, q.metal, field, field, q.metal, q.edge, q.metal], -180, 180, 18)
 
 
@@ -830,7 +840,7 @@ static func _helm(b: Dictionary, q: Dictionary) -> void:
 		0:
 			_band(b, q, q.second)
 			# The stationmaster's kepi, the engine's headlamp over its peak.
-			K.lathe(b, BROW, LEAN, [[0.142, 0.0, q.coat], [0.146, 0.132, q.coat], [0.146, 0.134, q.metal], [0.138, 0.149, q.edge], [0.126, 0.144, q.metal], [0.126, 0.143, q.coat], [0.03, 0.176, q.coat]], 18)
+			K.lathe(b, BROW - DEEP * 0.6, LEAN, [[0.142, 0.0, q.coat], [0.146, 0.132, q.coat], [0.146, 0.134, q.metal], [0.138, 0.149, q.edge], [0.126, 0.144, q.metal], [0.126, 0.143, q.coat], [0.03, 0.188, q.coat]], 18)
 			var c := BROW + LEAN * Vector3(0, 0.1, 0.172)
 			for k in 7:
 				var a := deg_to_rad(-84.0 + 28.0 * k)
@@ -841,7 +851,7 @@ static func _helm(b: Dictionary, q: Dictionary) -> void:
 			_goggles(b, q, 0.041)
 		1:
 			_band(b, q, q.coat)
-			K.lathe(b, BROW, LEAN, [[0.142, 0.0, q.coat], [0.136, 0.07, q.coat], [0.11, 0.122, q.coat], [0.07, 0.158, q.coat], [0.024, 0.176, q.coat]], 16)
+			K.lathe(b, BROW - DEEP * 0.6, LEAN, [[0.142, 0.0, q.coat], [0.136, 0.07, q.coat], [0.11, 0.122, q.coat], [0.07, 0.158, q.coat], [0.024, 0.188, q.coat]], 16)
 			for x: float in [-1.0, 0.0, 1.0]:
 				# Ribs of silver over the leather.
 				K.sash(b, T.curve([BROW + LEAN * Vector3(x * 0.1, 0.03, 0.152), BROW + LEAN * Vector3(x * 0.07, 0.126, 0.09), BROW + LEAN * Vector3(x * 0.055, 0.148, -0.02), BROW + LEAN * Vector3(x * 0.08, 0.04, -0.16)], 2), 0.026, 0.02, [q.steel], q.metal, Vector3(x * 0.3, 1, 0.1), 0.006)
@@ -858,7 +868,7 @@ static func _helm(b: Dictionary, q: Dictionary) -> void:
 			_top_hat(b, q)
 		3:
 			_band(b, q, q.coat)
-			_teeth(b, BROW + LEAN * Vector3(0, 0.022, 0), HEAD, 150, 11, 0.055, 0.15, 0.08, [q.metal, q.metal], q.lining, q.edge)
+			_teeth(b, BROW - DEEP + LEAN * Vector3(0, 0.022, 0), RING, 150, 11, 0.055, 0.15, 0.08, [q.metal, q.metal], q.lining, q.edge)
 			for k in 5:
 				var a := deg_to_rad((k - 2) * 27.3)
 				K.stone(b, BROW + LEAN * Vector3(sin(a) * (HEAD.x + 0.012), 0.075, cos(a) * (HEAD.y + 0.012)), LEAN * Basis(Vector3.UP, a), Vector3(0.014, 0.026, 0.01), q.coat if k % 2 == 1 else q.gem, q.edge, "drop")
@@ -876,7 +886,7 @@ static func _helm(b: Dictionary, q: Dictionary) -> void:
 			_furnace_crown(b, q)
 		5:
 			_band(b, q, q.second)
-			K.lathe(b, BROW, LEAN, [[0.14, 0.0, q.coat], [0.134, 0.07, q.coat], [0.108, 0.122, q.coat], [0.07, 0.158, q.coat], [0.024, 0.176, q.coat]], 16)
+			K.lathe(b, BROW - DEEP * 0.6, LEAN, [[0.14, 0.0, q.coat], [0.134, 0.07, q.coat], [0.108, 0.122, q.coat], [0.07, 0.158, q.coat], [0.024, 0.188, q.coat]], 16)
 			var c := BROW + LEAN * Vector3(0, 0.205, -0.075)
 			propeller(b, c, LEAN, 0.205, 8, [q.second, q.steel, q.enamel], q, 0.24, PI / 8.0)
 			H.arc(b, c, LEAN, 0.118, 0.018, 0.008, 0, 360, q.metal, 22)
@@ -898,10 +908,10 @@ static func _helm_plain(b: Dictionary, q: Dictionary) -> void:
 	var s: int = q.s
 	if s < 3:
 		var strap: Color = q.hide
-		H.shell(b, BROW, LEAN, [Vector4(0.018, HEAD.x, HEAD.y, 0), Vector4(0.012, HEAD.x + 0.009, HEAD.y + 0.009, 0), Vector4(-0.012, HEAD.x + 0.009, HEAD.y + 0.009, 0), Vector4(-0.018, HEAD.x, HEAD.y, 0)], [strap.darkened(0.2), strap.lightened(0.12), strap, strap.darkened(0.25)], -180, 180, 18)
+		H.shell(b, BROW - DEEP, LEAN, [Vector4(0.018, RING.x, RING.y, 0), Vector4(0.012, RING.x + 0.009, RING.y + 0.009, 0), Vector4(-0.012, RING.x + 0.009, RING.y + 0.009, 0), Vector4(-0.018, RING.x, RING.y, 0)], [strap.darkened(0.2), strap.lightened(0.12), strap, strap.darkened(0.25)], -180, 180, 18)
 		if s >= 1:
 			# A soft leather cap, seamed.
-			K.lathe(b, BROW, LEAN, [[0.146, 0.0, strap.lightened(0.1)], [0.142, 0.06, strap.lightened(0.1)], [0.118, 0.128, strap.lightened(0.05)], [0.076, 0.172, strap], [0.036, 0.186, strap], [0.01, 0.18, strap.darkened(0.2)]], 14)
+			K.lathe(b, BROW - DEEP * 0.6, LEAN, [[0.146, 0.0, strap.lightened(0.1)], [0.142, 0.06, strap.lightened(0.1)], [0.118, 0.128, strap.lightened(0.05)], [0.076, 0.172, strap], [0.036, 0.186, strap], [0.01, 0.188, strap.darkened(0.2)]], 14)
 			K.stone(b, BROW + LEAN * Vector3(0, 0.15, 0.0), LEAN * Basis(Vector3.RIGHT, -PI * 0.5), Vector3(0.018, 0.018, 0.012), q.metal, q.metal, "round", 0.5)
 		if s >= 2:
 			_cups(b, q, 0.032, 0, 0.0)
@@ -910,13 +920,13 @@ static func _helm_plain(b: Dictionary, q: Dictionary) -> void:
 	if s < 6:
 		# The foreman's kepi, its badge a cog.
 		_band(b, q, q.second if s >= 4 else q.hide)
-		K.lathe(b, BROW, LEAN, [[0.118, 0.0, q.coat], [0.122, 0.132, q.coat], [0.122, 0.134, q.metal], [0.112, 0.147, q.edge], [0.104, 0.142, q.metal], [0.104, 0.141, q.coat], [0.03, 0.176, q.coat]], 16)
+		K.lathe(b, BROW - DEEP * 0.6, LEAN, [[0.118, 0.0, q.coat], [0.122, 0.132, q.coat], [0.122, 0.134, q.metal], [0.112, 0.147, q.edge], [0.104, 0.142, q.metal], [0.104, 0.141, q.coat], [0.03, 0.188, q.coat]], 16)
 		A.gear(b, BROW + LEAN * Vector3(0, 0.092, 0.166), LEAN, 0.04 + 0.003 * (s - 3), 0.02, 9, q.metal, q.iron, q.gem if s >= 4 else null)
 		_cups(b, q, 0.036, 0 if s < 5 else 1, 0.14)
 		_goggles(b, q, 0.038)
 		return
 	_band(b, q, q.hide)
-	_teeth(b, BROW + LEAN * Vector3(0, 0.022, 0), HEAD, 96.0 if s < 8 else 140.0, 7 if s < 8 else 9, 0.034, 0.085 + 0.011 * (s - 6), 0.08, [q.metal, q.metal], q.hide, q.edge)
+	_teeth(b, BROW - DEEP + LEAN * Vector3(0, 0.022, 0), RING, 96.0 if s < 8 else 140.0, 7 if s < 8 else 9, 0.034, 0.085 + 0.011 * (s - 6), 0.08, [q.metal, q.metal], q.hide, q.edge)
 	A.gear(b, BROW + LEAN * Vector3(0, 0.082 + 0.004 * (s - 6), HEAD.y + 0.014), LEAN, 0.04 + 0.004 * (s - 6), 0.022, 9, q.edge, q.coat, q.gem)
 	_cups(b, q, 0.042, 1 if s < 8 else 2, 0.16 + 0.016 * (s - 6), [q.steel, q.steel] if s < 9 else [q.coat, q.coat])
 	_goggles(b, q, 0.039)
@@ -983,7 +993,7 @@ static func _furnace_crown(b: Dictionary, q: Dictionary) -> void:
 static func _heaven_crown(b: Dictionary, q: Dictionary) -> void:
 	var white := Color(1, 1, 1, (q.coat as Color).a)
 	_band(b, q, q.second)
-	K.lathe(b, BROW, LEAN, [[0.3, 0.0, q.edge], [0.245, 0.01, q.metal], [0.228, 0.024, q.edge], [0.212, 0.018, q.metal], [0.21, 0.034, q.metal], [0.19, 0.04, q.edge], [0.182, 0.036, q.metal], [0.182, 0.035, white], [0.164, 0.082, white], [0.124, 0.125, q.coat], [0.078, 0.152, q.coat], [0.078, 0.156, q.metal], [0.068, 0.166, q.edge], [0.058, 0.162, q.metal], [0.03, 0.17, q.second]], 16)
+	K.lathe(b, BROW - DEEP * 0.6, LEAN, [[0.3, 0.0, q.edge], [0.245, 0.01, q.metal], [0.228, 0.024, q.edge], [0.212, 0.018, q.metal], [0.21, 0.034, q.metal], [0.19, 0.04, q.edge], [0.182, 0.036, q.metal], [0.182, 0.035, white], [0.164, 0.082, white], [0.124, 0.125, q.coat], [0.078, 0.152, q.coat], [0.078, 0.156, q.metal], [0.068, 0.166, q.edge], [0.058, 0.162, q.metal], [0.03, 0.184, q.second]], 16)
 	for k in 7:
 		var a := deg_to_rad((k - 3) * 30.0)
 		var out := LEAN * Vector3(sin(a), 0, cos(a))
@@ -1005,7 +1015,7 @@ static func _heaven_crown(b: Dictionary, q: Dictionary) -> void:
 ## The maker's crown: a tower of cogs in brass and enamel, the wheel of the sun behind it.
 static func _maker_crown(b: Dictionary, q: Dictionary) -> void:
 	_band(b, q, q.steel)
-	_teeth(b, BROW + LEAN * Vector3(0, 0.022, 0), HEAD, 128, 9, 0.05, 0.115, 0.08, [q.metal, q.metal], q.lining, q.edge)
+	_teeth(b, BROW - DEEP + LEAN * Vector3(0, 0.022, 0), RING, 128, 9, 0.05, 0.115, 0.08, [q.metal, q.metal], q.lining, q.edge)
 	var y := 0.07
 	for k in 3:
 		# Three cogs lying one on another, enamel between.
