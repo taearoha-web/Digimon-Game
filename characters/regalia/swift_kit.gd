@@ -171,6 +171,48 @@ static func torso(q: Vector2, lift := 0.0) -> Vector3:
 	return Vector3(sin(a) * (lerpf(TORSO[k][1], TORSO[k + 1][1], u) + lift), q.y, cos(a) * (lerpf(TORSO[k][2], TORSO[k + 1][2], u) + lift) - 0.007)
 
 
+## How far the padded shoulder of the hero's own coat stands out behind the arm, whatever the
+## body and the arm's swing (the bow arm raised brings it round to the shoulder blade): the
+## height, then the reach in millimetres at yaw 60, 70 ... 170.
+const SHOULDER := [[0.15, 98, 98, 98, 98, 98, 98, 98, 98, 98, 98, 98, 98], [0.125, 112, 118, 128, 134, 134, 134, 137, 136, 126, 119, 117, 113],
+	[0.105, 114, 122, 134, 143, 148, 149, 145, 137, 127, 121, 119, 114], [0.085, 118, 132, 147, 156, 161, 162, 154, 145, 134, 123, 118, 113],
+	[0.065, 121, 134, 150, 161, 168, 170, 163, 154, 141, 129, 121, 114], [0.045, 124, 135, 151, 162, 171, 176, 172, 157, 143, 132, 125, 116],
+	[0.025, 127, 137, 149, 158, 166, 171, 167, 153, 145, 133, 127, 118], [0.005, 129, 138, 144, 150, 156, 156, 149, 145, 138, 133, 127, 119],
+	[-0.025, 129, 133, 135, 137, 137, 135, 133, 131, 128, 125, 121, 118]]
+
+
+## The dressed chest where a mantle lies over its shoulders: [method torso], and behind the
+## arms the mantle ([method yoke]).
+static func mantled(q: Vector2, lift := 0.0) -> Vector3:
+	var low := torso(q, lift)
+	var yaw := absf(wrapf(q.x, -180.0, 180.0))
+	if yaw <= 50.0 or q.y <= SHOULDER[-1][0]:
+		return low
+	var y := minf(q.y, SHOULDER[0][0])
+	var k := 0
+	while k < SHOULDER.size() - 2 and y < SHOULDER[k + 1][0]:
+		k += 1
+	var u := inverse_lerp(SHOULDER[k][0], SHOULDER[k + 1][0], y)
+	var f := clampf((yaw - 60.0) / 10.0, 0.0, 11.0)
+	var i := mini(int(f), 10)
+	var reach := lerpf(lerpf(SHOULDER[k][i + 1], SHOULDER[k][i + 2], f - i), lerpf(SHOULDER[k + 1][i + 1], SHOULDER[k + 1][i + 2], f - i), u) * 0.001 + lift
+	var a := deg_to_rad(q.x)
+	var out := Vector3(sin(a) * reach, q.y, cos(a) * reach - 0.007)
+	var blend := smoothstep(50.0, 60.0, yaw) * (1.0 - smoothstep(168.0, 180.0, yaw))
+	return low.lerp(out, blend) if q.y < 0.1 else out
+
+
+## A mantle of cloth over each shoulder and its blade, from [param from] degrees (before the
+## arm) to [param to] (beside the spine), bordered in [param rim]: the padded shoulders of the
+## hero's own coat never show, however the arms are raised.
+static func yoke(b: Dictionary, fill: Array, rim: Variant = null, from := 62.0, to := 164.0, band := 0.007, foot := -0.02) -> void:
+	for s: float in [-1.0, 1.0]:
+		var rows := []
+		for row: Vector3 in [Vector3(0.148, 8, -4), Vector3(0.12, 2, 0), Vector3(0.085, 0, 0), Vector3(0.045, 0, 0), Vector3(0.005, 3, -2), Vector3(foot, 9, -8)]:
+			rows.append(Vector3(row.x, s * (from + row.y), s * (to + row.z)))
+		patch(b, mantled, rows, fill, rim, 0.002, band, 6)
+
+
 ## A ball or an egg, for caps and cops: (yaw, latitude), both in degrees.
 static func ball(at: Vector3, basis: Basis, r: Vector3) -> Callable:
 	return func(q: Vector2, lift := 0.0) -> Vector3:

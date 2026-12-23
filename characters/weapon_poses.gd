@@ -129,7 +129,8 @@ static func _bake(original: AnimationLibrary, skeleton: Skeleton3D, family: Stri
 		var moon := family == &"lunar" and MOON_CLIPS.has(String(name))
 		var hammer := family == &"mechanic" and HAMMER_CLIPS.has(String(name))
 		var parasol := family == &"parasol" and UMBRELLA_CLIPS.has(String(name))
-		if carry or bow_shot or spear or bard_song or bard_left or gun or moon or hammer or parasol:
+		var bow_cheer := family == &"archer" and String(name) == "Cheer"
+		if carry or bow_shot or bow_cheer or spear or bard_song or bard_left or gun or moon or hammer or parasol:
 			library.add_animation(name, _build(source, original, skeleton, family, rig, String(name), carry, bow_shot, spear, bard_song, bard_left))
 	return library
 
@@ -855,6 +856,12 @@ static func _build(source: Animation, library: AnimationLibrary, skeleton: Skele
 				target = _shared_grip(skeleton, local, rig, target, {"r": right_item, "l": bow_basis}, {"r": draw, "l": Vector3.ZERO}, {"r": "sword", "l": "bow"})
 				_hold(skeleton, local, rig.l, target, bow_basis, "bow")
 				_hold(skeleton, local, rig.r, target + draw, right_item, "sword")
+			elif name == "Cheer":
+				# The bow is raised beside the head, never across the face: the hand
+				# goes out to the side and up, and pumps the bow twice.
+				var pump := 0.5 - 0.5 * cos(2.0 * TAU * phase)
+				target = shoulder + Vector3(0.74 - 0.08 * pump, 0.1 + 0.36 * pump, 0.34) * arm_length
+				_hold(skeleton, local, rig.l, target, Basis(Vector3.BACK, -0.2 + 0.1 * pump), "bow")
 			else:
 				_hold(skeleton, local, rig.l, target, bow_basis, "bow")
 		if family == &"lancer":

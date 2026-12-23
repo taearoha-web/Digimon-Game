@@ -135,6 +135,7 @@ static func _chest(b: Dictionary, q: Dictionary, rank: int) -> void:
 	# The bodice, open over the tunic.
 	K.shell(b, Vector3.ZERO, ID, [Vector4(0.092, 0.094, 0.082, -0.007), Vector4(0.07, 0.119, 0.102, -0.007), Vector4(0.03, 0.132, 0.114, -0.007), Vector4(-0.01, 0.132, 0.115, -0.007), Vector4(-0.05, 0.128, 0.112, -0.007), Vector4(-0.122, 0.135, 0.12, -0.007)],
 		[coat.lightened(0.05), coat.lightened(0.05), coat, coat, coat.darkened(0.08), coat.darkened(0.12)], -180.0, 180.0, 16)
+	S.yoke(b, [coat.lightened(0.08), coat, coat.darkened(0.06)], metal if step >= 1 else (q.hide as Color).lightened(0.12))
 	S.patch(b, S.torso, [Vector3(0.09, -34, 34), Vector3(0.045, -27, 27), Vector3(-0.01, -17, 17), Vector3(-0.06, -11, 11), Vector3(-0.12, -13, 13)], [q.vest], metal if step >= 1 else q.hide, 0.003, 0.006, 4)
 	if step == 0:
 		for k in 3:
@@ -210,7 +211,7 @@ static func _hood(b: Dictionary, q: Dictionary, _rank: int) -> void:
 static func _baldric(b: Dictionary, q: Dictionary) -> void:
 	var hide: Color = q.hide
 	S.on(b, S.torso, [Vector2(-42, 0.086), Vector2(-14, 0.036), Vector2(22, -0.03), Vector2(56, -0.1)], 0.026, "strap", [hide], hide.lightened(0.22), 0.01, {"band": 0.003, "round": 0.08})
-	S.on(b, S.torso, [Vector2(-140, 0.084), Vector2(-180, 0.02), Vector2(-235, -0.06), Vector2(-300, -0.108)], 0.026, "strap", [hide], hide.lightened(0.22), 0.008, {"band": 0.003, "round": 0.08})
+	S.on(b, S.mantled, [Vector2(-140, 0.12), Vector2(-164, 0.06), Vector2(-190, 0.0), Vector2(-235, -0.06), Vector2(-300, -0.108)], 0.026, "strap", [hide], hide.lightened(0.22), 0.008, {"band": 0.003, "round": 0.08})
 	S.stone(b, S.torso(Vector2(4, 0.004), 0.014), Basis(Vector3.BACK, 0.75), Vector3(0.03, 0.03, 0.007), q.metal, q.trim, "square")
 
 
@@ -220,18 +221,21 @@ static func _nape(b: Dictionary, q: Dictionary, long: float, n: int, rows: Array
 		for s: float in [-1.0, 1.0]:
 			for k in n:
 				var yaw := s * (163.0 - 27.0 * k - 9.0 * i)
-				S.petal(b, S.round_at(yaw, Vector2(0.112 + 0.008 * i, 0.1 + 0.008 * i), 0.082 + 0.012 * i), S.facing(yaw, 26.0 + 6.0 * i), long * (1.0 - 0.36 * i) * (1.0 - 0.1 * k), 0.088, rows[i], q.metal, {"bend": -0.4, "cut": "petal"})
+				var root := 0.118 + 0.012 * i
+				var end := root - 0.02 - long * (1.0 - 0.36 * i) * (1.0 - 0.1 * k)
+				S.on(b, S.mantled, [Vector2(yaw, root), Vector2(yaw, lerpf(root, end, 0.5)), Vector2(yaw, end)], 0.088, "petal", rows[i], q.metal, 0.006 + 0.004 * i + 0.001 * k, {"round": 0.12})
 
 
 ## Two leaves of cape beside the wing roots, from the shoulders to the knees.
 static func _half_cape(b: Dictionary, q: Dictionary, long: float, hem: float) -> void:
 	for s: float in [-1.0, 1.0]:
 		var from := 104.0 if s > 0.0 else 196.0
-		S.coat(b, Vector3(0, 0.074, -0.012), Vector2(0.126, 0.112), Vector2(hem, hem * 0.95), long, from, from + 60.0, [q.coat], {"rim": q.metal, "band": q.band, "lining": q.lining, "folds": 2, "deep": 0.014, "n": 9, "bow": 0.9, "wide": 0.016})
+		S.coat(b, Vector3(0, 0.03, -0.012), Vector2(0.164, 0.128), Vector2(hem, hem * 0.95), long - 0.044, from, from + 60.0, [q.coat], {"rim": q.metal, "band": q.band, "lining": q.lining, "folds": 2, "deep": 0.014, "n": 9, "bow": 0.9, "wide": 0.016})
 		for row in 2:
 			for k in 3:
 				var yaw := s * (118.0 + 20.0 * k)
-				S.petal(b, S.round_at(yaw, Vector2(0.128 + 0.008 * row, 0.116 + 0.008 * row), 0.05 + 0.032 * row), S.facing(yaw, 22.0 + 6.0 * row), 0.12 - 0.03 * row, 0.058, q.plume if row == 0 else q.down, q.trim if row == 0 else null, {"cut": "feather", "bend": -0.35, "band": 0.004, "rows": 4})
+				var root := 0.08 + 0.036 * row
+				S.on(b, S.mantled, [Vector2(yaw, root), Vector2(yaw, root - 0.05), Vector2(yaw, root - 0.12 + 0.024 * row)], 0.066, "feather", q.plume if row == 0 else q.down, q.trim if row == 0 else null, 0.007 + 0.005 * row, {"band": 0.004, "steps": 2})
 
 
 ## Lv.40-60: two leaves and a stone hold the coat.
@@ -355,12 +359,17 @@ static func _garuda_breast(b: Dictionary, q: Dictionary) -> void:
 		var line := [Vector2(62, 0.07), Vector2(38, 0.02), Vector2(16, -0.034), Vector2(0, -0.066)]
 		S.on(b, S.torso, line if s > 0.0 else _flip(line), 0.026, "strap", [q.band], metal, 0.008, {"band": 0.005, "round": 0.12})
 		var back := [Vector2(118, 0.07), Vector2(140, 0.02), Vector2(162, -0.034), Vector2(180, -0.066)]
-		S.on(b, S.torso, back if s > 0.0 else _flip(back), 0.026, "strap", [q.band], metal, 0.008, {"band": 0.005, "round": 0.12, "steps": 2})
+		S.on(b, S.mantled, back if s > 0.0 else _flip(back), 0.026, "strap", [q.band], metal, 0.006, {"band": 0.005, "round": 0.12, "steps": 2})
 	for row in 2:
 		var n := 11 if row == 0 else 9
 		for k in n:
 			var yaw := (k - (n - 1) * 0.5) * (300.0 / n)
 			var front := 0.5 + 0.5 * cos(deg_to_rad(yaw))
+			if absf(yaw) > 58.0:  # over the mantle's shoulders
+				var root := 0.122 + 0.012 * row
+				var end := root - 0.02 - (0.1 if row == 0 else 0.066)
+				S.on(b, S.mantled, [Vector2(yaw, root), Vector2(yaw, lerpf(root, end, 0.5)), Vector2(yaw, end)], 0.072 if row == 0 else 0.058, "ogee", q.leaf if row == 0 else [Color(q.vest), Color(q.vest)], metal, 0.006 + 0.005 * row, {"band": 0.006, "round": 0.12, "steps": 2})
+				continue
 			S.petal(b, S.round_at(yaw, Vector2(0.112 + 0.006 * row, 0.1 + 0.006 * row), 0.082 + 0.012 * row), S.facing(yaw, 30.0 + 14.0 * row), (0.07 + 0.026 * front) * (1.0 if row == 0 else 0.62), 0.056 if row == 0 else 0.046, q.leaf if row == 0 else [Color(q.vest), Color(q.vest)], metal, {"cut": "ogee", "bend": -0.3, "band": 0.006, "rows": 4})
 	Cuts.band(b, Vector3(0, 0.088, -0.006), ID, Vector2(0.092, 0.08), [Vector2(-0.004, 0.026), Vector2(0.008, 0.016), Vector2(0.018, 0.0), Vector2(0.026, -0.006)], [q.trim, metal, metal, metal.darkened(0.2)], -180, 180, 18)
 	S.stone(b, S.torso(Vector2(0, -0.058), 0.02), Basis(Vector3.RIGHT, 0.02), Vector3(0.05, 0.05, 0.022), q.gem, q.trim, "square")
@@ -490,8 +499,10 @@ static func _belt(b: Dictionary, q: Dictionary, rank: int) -> void:
 	var hide: Color = q.hide
 	var edge: Color = metal if step >= 1 else hide.lightened(0.25)
 	Cuts.band(b, Vector3(0, 0.088, -0.005), ID, Vector2(0.138, 0.125), [Vector2(0.0, 0.028), Vector2(0.008, 0.024), Vector2(0.008, 0.017), Vector2(0.006, 0.017), Vector2(0.009, 0.0), Vector2(0.006, -0.017), Vector2(0.008, -0.017), Vector2(0.008, -0.024), Vector2(0.0, -0.028)], [edge, edge, edge.darkened(0.1), hide, hide.lightened(0.12), hide.darkened(0.1), edge, edge, edge.darkened(0.2)])
-	# The coat's own waist under the belt, so that no gap opens when he bends.
-	S.coat(b, Vector3(0, 0.166, -0.005), Vector2(0.12, 0.109), Vector2(0.134, 0.121), 0.08, -180.0, 180.0, [q.coat], {"n": 14, "rows": 1})
+	# A waistcoat under the coat, up to the ribs: when he draws or bends, the coat slides off it.
+	var under := Vector3(0.008, 0.222, -0.006)
+	Cuts.band(b, under, ID, Vector2(0.107, 0.096), [Vector2(-0.004, 0.003), Vector2(0.004, 0.0), Vector2(0.002, -0.008)], [edge.lightened(0.12), edge, edge.darkened(0.12)], -180.0, 180.0, 14)
+	S.coat(b, under - Vector3(0, 0.008, 0), Vector2(0.108, 0.097), Vector2(0.131, 0.119), 0.13, -180.0, 180.0, [q.band], {"n": 14, "rows": 1, "bow": 1.0})
 	match rank:
 		Regalia.STAR: _dawn_skirt(b, q)
 		Regalia.STAR + 1: _swallow_skirt(b, q)

@@ -5,8 +5,8 @@ extends RefCounted
 ## other, ★100 a wing of cut crystal, ★150 the hawk's own wings, ★200 a black bow within the
 ## crescent of an eclipse. The sets: blades of wind (★250), two nagas guarding a pearl
 ## (★300), cloud and wind-drops (★350), the white stag's antlers (★500), and Garuda with his
-## wings spread (Chatur). Grip at the origin, the limbs along Y, the belly to -x, the
-## string at +x; the upper limb keeps its ornaments close, clear of the face.
+## wings spread (Chatur). Drawn flat: grip at the origin, the limbs along Y, their back to -x, the
+## tips behind it at x 0. [method take] then turns the whole bow the way the archer holds it.
 const S := preload("res://characters/regalia/swift_kit.gd")
 const K := preload("res://characters/regalia/heavy_kit.gd")
 const Cuts := preload("res://characters/regalia/hunt_cuts.gd")
@@ -15,11 +15,67 @@ const Wear := preload("res://characters/regalia/archer_regalia.gd")
 const F := preload("res://characters/regalia/gear_finish.gd")
 const ID := Basis.IDENTITY
 const YEW := Color("8a5228")
-## How far behind the grip the resting string is: where the archer's draw looks for it.
+## How far behind the grip (-z, the arrow leaves along +z) the resting string is: where the
+## archer's draw looks for it.
 const STRING := 0.209
 
 
 static func draw(b: Dictionary, p: Dictionary, rank: int, _cls: String) -> void:
+	var flat := StarGearArt._builder()
+	var string := _flat(flat, p, rank)
+	take(b, flat)
+	cord(b, string[0], string[1], string[2], string[3])
+
+
+## How far the bow leans outward: its share of the height.
+const LEAN := 0.12
+
+
+## From the flat drawing to the hand. The limbs belly outward, to the archer's left (+x), the
+## lower one a little forward and the upper one a little back; the bow leans outward as archers
+## cant it, and the string runs behind the hand, where it is drawn. Beside the face there is
+## only sky: an archer looks past the string, not through the bow.
+static func hold(v: Vector3) -> Vector3:
+	return Vector3(-v.x, v.y, v.z) * turned(v.y) + Vector3(LEAN * v.y, 0, -0.17 * smoothstep(0.1, 0.95, absf(v.y)))
+
+
+## The turn of the bow at the height [param y] (applied from the right: v * basis).
+static func turned(y: float) -> Basis:
+	return Basis(Vector3.UP, deg_to_rad(lerpf(16.0, -24.0, smoothstep(-0.3, 0.42, y))))
+
+
+## Everything drawn flat in [param flat], turned by [method hold] into [param b].
+static func take(b: Dictionary, flat: Dictionary) -> void:
+	for layer: String in ["solid", "glow"]:
+		if int(flat[layer + "_count"]) == 0:
+			continue
+		var arrays: Array = (flat[layer] as SurfaceTool).commit_to_arrays()
+		var at: PackedVector3Array = arrays[Mesh.ARRAY_VERTEX]
+		var normal: PackedVector3Array = arrays[Mesh.ARRAY_NORMAL]
+		var color: PackedColorArray = arrays[Mesh.ARRAY_COLOR]
+		var cloth: PackedVector2Array = arrays[Mesh.ARRAY_TEX_UV] if arrays[Mesh.ARRAY_TEX_UV] != null else PackedVector2Array()
+		var st: SurfaceTool = b[layer]
+		for i in range(0, at.size(), 3):
+			for k: int in [i, i + 2, i + 1]:  # (mirrored: the other way round)
+				var n := normal[k]
+				st.set_color(color[k])
+				n = Vector3(-n.x, n.y, n.z) * turned(at[k].y)
+				st.set_normal(Vector3(n.x, n.y - LEAN * n.x, n.z).normalized())
+				if not cloth.is_empty():
+					st.set_uv(cloth[k])
+				st.add_vertex(hold(at[k]))
+		if not cloth.is_empty():
+			st.set_uv(Vector2.ZERO)
+		b[layer + "_count"] += int(flat[layer + "_count"])
+
+
+## The string between two nocks of the flat drawing.
+static func cord(b: Dictionary, foot: Vector3, tip: Vector3, color: Color, lit: bool) -> void:
+	Tailor.horn(b, [hold(foot), Vector3(0, 0, -STRING), hold(tip)], [0.007, 0.0085, 0.007], [color], lit, 4)
+
+
+## The bow without its string: returns the string's nocks, its colour and whether it shines.
+static func _flat(b: Dictionary, p: Dictionary, rank: int) -> Array:
 	var q := Wear.dress(p, rank)
 	var g := Cuts.grade(rank)
 	q["g"] = g
@@ -77,32 +133,34 @@ static func draw(b: Dictionary, p: Dictionary, rank: int, _cls: String) -> void:
 			fill = [Color("06461a"), Color("0f8a28")]
 			rim = metal
 			vein = q.trim
-	var foot := Vector3(0.17, -1.36 * tall, 0)
-	var tip := Vector3(0.17, 1.24 * tall, 0)
-	var wide := 0.13 + 0.0105 * g
+	var wide := 0.13 + 0.0085 * g
 	for side: float in [-1.0, 1.0]:
-		var path := Tailor.curve(_limb(side, tall, g), 4)
-		var slim := 1.0 if side < 0.0 else 0.78
+		var path := Tailor.curve(limb(side, tall, wide), 4)
+		var slim := 1.0 if side < 0.0 else 0.9
 		S.twice(b, path, Vector3.BACK, wide * slim, "limb", fill, rim, {"band": 0.018 + 0.0014 * g, "round": 0.34, "vein": vein, "rib": 0.2})
 		var n := path.size()
 		if g >= 1:
 			_bind(b, path, int(n * 0.22), wide * slim * 0.52, metal, q.trim)
 			_bind(b, path, int(n * 0.8), wide * slim * 0.36, metal, q.trim)
 		_dress_limb(b, path, side, q, rank, wide * slim)
-	# The string: a cord, then light.
-	var string: Color = Color("f2ead8") if g < 3 else (q.glow as Color).lightened(0.45)
-	Tailor.horn(b, [foot, Vector3(STRING, 0, 0), tip], [0.008, 0.01, 0.008], [string], g >= 3, 4)
 	_riser(b, q, rank)
+	# The string: a cord, then light.
+	return [Vector3(-0.03, -LOWER * tall, 0), Vector3(-0.03, UPPER * tall, 0), Color("f2ead8") if g < 3 else (q.glow as Color).lightened(0.45), g >= 3]
 
 
-## The points of a limb: the lower one bellies out in full; the upper one bends hard below
-## the chin and rises close to the string, beside the face and never across it.
-static func _limb(side: float, tall: float, g: int) -> Array:
-	var deep := 1.0 + 0.02 * g
-	var curl := 0.11 - 0.008 * g if g >= 2 else 0.16
-	var pts := [Vector3(0.0, 0.08, 0), Vector3(-0.165 * deep, 0.23, 0), Vector3(-0.085, 0.42, 0), Vector3(0.085, 0.72, 0), Vector3(0.17, 1.24, 0), Vector3(curl, 1.42 + 0.006 * g, 0)]
+## Where the string is tied, up and down, of the bow's [i]tall[/i]: held below its middle as
+## the great bows of the east are, the lower limb stays off the ground.
+const UPPER := 1.24
+const LOWER := 1.0
+
+
+## The points of a limb. Both leave the hand steeply, belly out and come back to the string;
+## the upper one is at its widest beside the face, and its inner edge stays clear of it.
+static func limb(side: float, tall: float, wide: float) -> Array:
+	var out := 0.245 + wide * 0.45
+	var pts := [Vector3(0.0, 0.08, 0), Vector3(-0.07, 0.26, 0), Vector3(-out * 0.74, 0.44, 0), Vector3(-out, 0.7, 0), Vector3(-out * 0.84, 0.95, 0), Vector3(-0.03, UPPER, 0), Vector3(-0.1, UPPER + 0.18, 0)]
 	if side < 0.0:
-		pts = [Vector3(0.0, 0.08, 0), Vector3(-0.17 * deep, 0.32, 0), Vector3(-0.27 * deep, 0.72, 0), Vector3(-0.1, 1.1, 0), Vector3(0.17, 1.36, 0), Vector3(curl - 0.05, 1.47 + 0.006 * g, 0)]
+		pts = [Vector3(0.0, 0.08, 0), Vector3(-0.07, 0.25, 0), Vector3(-out * 0.74, 0.39, 0), Vector3(-out * 0.98, 0.58, 0), Vector3(-out * 0.82, 0.78, 0), Vector3(-0.03, LOWER, 0), Vector3(-0.09, LOWER + 0.13, 0)]
 	return pts.map(func(v: Vector3) -> Vector3: return Vector3(v.x, v.y * side * tall, 0))
 
 
@@ -124,17 +182,15 @@ static func _on_limb(path: Array, side: float, u: float) -> Array:
 static func _grow(b: Dictionary, path: Array, side: float, n: int, long: float, wide: float, fill: Array, rim: Variant, o := {}) -> void:
 	for k in n:
 		var u := lerpf(float(o.get("from", 0.2)), float(o.get("to", 0.9)), float(k) / maxi(n - 1, 1))
-		if side > 0.0 and n > 4 and k % 2 == 1 and u < 0.7:
-			continue
 		var spot := _on_limb(path, side, u)
 		var along: Vector3 = spot[1]
 		var out: Vector3 = spot[2]
 		var sweep: float = float(o.get("sweep", 0.7)) + 0.5 * u
 		var size := long * (0.72 + 0.42 * sin(PI * clampf(0.1 + u * 0.9, 0.0, 1.0)))
-		if side > 0.0:
-			# Beside the face the leaves lie close along the limb.
-			sweep += 1.15 if u < 0.7 else 0.75
-			size *= 0.54 if u < 0.4 else (0.4 if u < 0.85 else 0.62)
+		if side < 0.0:
+			# Off the ground: shorter towards the foot, and lying further out.
+			size *= 1.0 - 0.34 * u
+			sweep *= 1.0 - 0.3 * u
 		var dir := (out + along * sweep).normalized()
 		S.petal(b, (spot[0] as Vector3) + out * float(o.get("off", 0.02)) + Vector3(0, 0, float(o.get("z", -0.02)) - 0.003 * k), S.aim(dir), size, wide * (size / long), fill, rim, {"cut": o.get("cut", "leaf"), "sway": -side * size * float(o.get("curl", 0.14)), "band": o.get("band", 0.01), "rows": 5, "round": o.get("round", 0.16), "vein": o.get("vein"), "rib": 0.12})
 
@@ -144,6 +200,7 @@ static func _dress_limb(b: Dictionary, path: Array, side: float, q: Dictionary, 
 	var trim: Color = q.trim
 	var tip: Vector3 = path[-1]
 	var ahead: Vector3 = ((path[-1] as Vector3) - path[-3]).normalized()
+	var end := 1.0 if side > 0.0 else (0.72 if rank != Regalia.CHATUR else 0.45)  # (what stands on the lower nock is smaller)
 	match rank:
 		Regalia.STAR:
 			# A second branch wound round the first, in leaf.
@@ -157,46 +214,46 @@ static func _dress_limb(b: Dictionary, path: Array, side: float, q: Dictionary, 
 			Tailor.horn(b, vine, radii, [metal, trim], false, 6)
 			_grow(b, path, side, 5, 0.38, 0.17, q.leaf, metal)
 			_grow(b, path, side, 3, 0.17, 0.09, q.plate, trim, {"from": 0.32, "to": 0.72, "z": 0.05, "sweep": 1.2})
-			S.petal(b, tip, S.aim(ahead + Vector3(0.5, 0, 0)), 0.2, 0.1, q.leaf, metal, {"band": 0.01})
-			S.petal(b, tip, S.aim(ahead + Vector3(-0.6, 0, 0)), 0.15, 0.08, q.plate, trim, {"band": 0.008})
+			S.petal(b, tip, S.aim(ahead + Vector3(0.5, 0, 0)), 0.2 * end, 0.1, q.leaf, metal, {"band": 0.01})
+			S.petal(b, tip, S.aim(ahead + Vector3(-0.6, 0, 0)), 0.15 * end, 0.08, q.plate, trim, {"band": 0.008})
 		Regalia.STAR + 1:
 			_grow(b, path, side, 5, 0.47, 0.155, q.leaf, trim, {"cut": "blade", "round": 0.3, "curl": 0.04, "sweep": 0.85})
 			_grow(b, path, side, 4, 0.22, 0.1, q.plate, trim, {"cut": "blade", "round": 0.3, "curl": 0.0, "z": 0.05, "from": 0.26, "to": 0.76, "sweep": 1.1})
 			for k in 3:
-				S.petal(b, tip, S.aim(ahead + Vector3((k - 1) * 0.6, 0, 0)), 0.26 if k == 1 else 0.17, 0.085, q.leaf, trim, {"cut": "blade", "round": 0.32, "band": 0.008})
+				S.petal(b, tip, S.aim(ahead + Vector3((k - 1) * 0.6, 0, 0)), (0.26 if k == 1 else 0.17) * end, 0.085, q.leaf, trim, {"cut": "blade", "round": 0.32, "band": 0.008})
 		Regalia.STAR + 2:
 			_grow(b, path, side, 7, 0.52, 0.155, q.plume, trim, {"cut": "feather", "sweep": 0.75, "z": -0.03})
 			_grow(b, path, side, 6, 0.27, 0.13, q.down, metal, {"cut": "feather", "sweep": 0.9, "z": 0.05, "from": 0.2, "to": 0.8})
 			_scrolled_tip(b, tip, ahead, side, metal, trim)
 		Regalia.STAR + 3:
 			# The outer crescent, from the hand almost to the tip.
-			var arc := Tailor.curve([_at(path, 0.12), _at(path, 0.3) + Vector3(-0.15, 0, 0), _at(path, 0.52) + Vector3(-0.17 if side < 0.0 else -0.09, 0, 0), _at(path, 0.76) + Vector3(-0.1 if side < 0.0 else -0.05, 0, 0), _at(path, 0.93) + Vector3(-0.08 if side < 0.0 else -0.055, side * 0.06, 0)], 4)
-			S.twice(b, arc, Vector3.BACK, 0.11 if side < 0.0 else 0.075, "spindle", q.plate, trim, {"band": 0.012, "round": 0.22})
+			var arc := Tailor.curve([_at(path, 0.12), _at(path, 0.3) + Vector3(-0.15, 0, 0), _at(path, 0.52) + Vector3(-0.15, 0, 0), _at(path, 0.76) + Vector3(-0.1, 0, 0), _at(path, 0.93) + Vector3(-0.08, side * 0.06, 0)], 4)
+			S.twice(b, arc, Vector3.BACK, 0.11, "spindle", q.plate, trim, {"band": 0.012, "round": 0.22})
 			_grow(b, path, side, 4, 0.24, 0.11, q.leaf, metal, {"cut": "ogee", "sweep": 1.2, "from": 0.3, "to": 0.8, "z": 0.045})
 			for k in 2:
-				S.petal(b, tip, S.aim(ahead + Vector3(0.75 - 1.4 * k, 0, 0)), 0.24, 0.1, q.leaf if k == 0 else q.plate, metal if k == 0 else trim, {"cut": "ogee"})
+				S.petal(b, tip, S.aim(ahead + Vector3(0.75 - 1.4 * k, 0, 0)), 0.24 * end, 0.1, q.leaf if k == 0 else q.plate, metal if k == 0 else trim, {"cut": "ogee"})
 		Regalia.SET:
 			# Three blades of wind leave each limb and curl away.
 			for k in 3:
-				var spot := _on_limb(path, side, (0.24 if side < 0.0 else 0.18) + 0.22 * k)
+				var spot := _on_limb(path, side, 0.24 + 0.22 * k)
 				var along: Vector3 = spot[1]
-				var out: Vector3 = spot[2] * (1.0 if side < 0.0 else 0.4)
-				var long := (0.52 - 0.05 * k) * (1.0 if side < 0.0 else 0.5)
+				var out: Vector3 = spot[2]
+				var long := 0.5 - 0.05 * k
 				var line := Tailor.curve([spot[0], (spot[0] as Vector3) + (out * 0.42 + along * 0.3) * long, (spot[0] as Vector3) + (out * 0.62 + along * 0.72) * long, (spot[0] as Vector3) + (out * 0.42 + along * 1.16) * long], 4)
 				S.twice(b, line, Vector3.BACK, 0.135 - 0.014 * k, "spindle", q.plate if k % 2 == 0 else q.leaf, trim if k % 2 == 0 else metal, {"band": 0.01, "round": 0.2})
 			_grow(b, path, side, 4, 0.22, 0.1, q.leaf, metal, {"cut": "ogee", "z": 0.045, "sweep": 1.2, "from": 0.3, "to": 0.82})
 			S.scroll(b, tip, Basis(Vector3.BACK, 0.0), 0.085, 0.055, q.plate, trim, 1.1, side, PI, {"band": 0.007})
-			S.petal(b, tip, S.aim(ahead + Vector3(0.4, 0, 0)), 0.24, 0.1, q.leaf, metal, {"cut": "ogee"})
+			S.petal(b, tip, S.aim(ahead + Vector3(0.4, 0, 0)), 0.24 * end, 0.1, q.leaf, metal, {"cut": "ogee"})
 		Regalia.DRAGON:
 			_naga(b, path, side, q, wide)
 		Regalia.SKY:
 			for k in 3:
 				var spot := _on_limb(path, side, 0.26 + 0.2 * k)
-				var r := (0.135 - 0.018 * k) * (1.0 if side < 0.0 else 0.56)
+				var r := 0.135 - 0.018 * k
 				for face: float in [1.0, -1.0]:
-					S.cloud(b, (spot[0] as Vector3) + (spot[2] as Vector3) * ((0.055 if side < 0.0 else 0.03) + r * 0.35) + Vector3(0, 0, face * 0.02), ID if face > 0.0 else Basis(Vector3.UP, PI), r, [F.pearl(Color("e8f6ff")), F.pearl(Color.WHITE)], metal, side * face, 0.4 * side, 10)
+					S.cloud(b, (spot[0] as Vector3) + (spot[2] as Vector3) * (0.055 + r * 0.35) + Vector3(0, 0, face * 0.02), ID if face > 0.0 else Basis(Vector3.UP, PI), r, [F.pearl(Color("e8f6ff")), F.pearl(Color.WHITE)], metal, side * face, 0.4 * side, 10)
 			_grow(b, path, side, 4, 0.36, 0.1, q.leaf, trim, {"cut": "blade", "round": 0.3, "curl": 0.1, "sweep": 1.0, "from": 0.34, "to": 0.9, "z": -0.05})
-			S.petal(b, tip, S.aim(ahead), 0.24, 0.1, q.leaf, trim, {"cut": "blade", "round": 0.3})
+			S.petal(b, tip, S.aim(ahead), 0.24 * end, 0.1, q.leaf, trim, {"cut": "blade", "round": 0.3})
 			S.stone(b, tip + Vector3(0, 0, 0.03), ID, Vector3(0.07, 0.09, 0.04), q.gem, trim, "drop")
 		Regalia.HEAVEN:
 			_antler(b, path, side, q)
@@ -205,7 +262,7 @@ static func _dress_limb(b: Dictionary, path: Array, side: float, q: Dictionary, 
 			_grow(b, path, side, 5, 0.25, 0.125, q.plate, trim, {"cut": "ogee", "sweep": 0.95, "z": 0.055, "from": 0.2, "to": 0.76, "band": 0.012})
 			for k in 3:
 				var x := k - 1.0
-				S.petal(b, tip + Vector3(0, 0, 0.01 * (1.0 - absf(x))), S.aim(ahead + Vector3(x * 0.75, 0, 0)), 0.3 if k == 1 else 0.2, 0.12, q.leaf if k == 1 else q.plate, metal if k == 1 else trim, {"cut": "ogee", "sway": -x * 0.05, "band": 0.011})
+				S.petal(b, tip + Vector3(0, 0, 0.01 * (1.0 - absf(x))), S.aim(ahead + Vector3(x * 0.75, 0, 0)), (0.3 if k == 1 else 0.2) * end, 0.12, q.leaf if k == 1 else q.plate, metal if k == 1 else trim, {"cut": "ogee", "sway": -x * 0.05, "band": 0.011})
 		_:
 			var t := rank - Regalia.PLAIN
 			if t < 3:
@@ -219,7 +276,7 @@ static func _dress_limb(b: Dictionary, path: Array, side: float, q: Dictionary, 
 				return
 			if t < 6:
 				_grow(b, path, side, 2 if t < 5 else 3, 0.22, 0.12, q.leaf, metal, {"from": 0.3, "to": 0.62})
-				S.petal(b, tip, S.aim(ahead + Vector3(0.3, 0, 0)), 0.15, 0.09, q.plate, trim, {})
+				S.petal(b, tip, S.aim(ahead + Vector3(0.3, 0, 0)), 0.15 * end, 0.09, q.plate, trim, {})
 				return
 			_grow(b, path, side, 4 if t < 9 else 5, 0.26, 0.13, q.leaf, metal)
 			_grow(b, path, side, 3, 0.15, 0.085, q.plate, trim, {"from": 0.3, "to": 0.7, "z": 0.05, "sweep": 1.2})
@@ -242,22 +299,21 @@ static func _naga(b: Dictionary, path: Array, side: float, q: Dictionary, wide: 
 	var skin := [F.scale(Color("0f8a66")), F.scale(Color("16a47c")), F.scale(Color("52d8ac"))]
 	for k in 7:
 		var spot := _on_limb(path, side, 0.24 + 0.1 * k)
-		var out: Vector3 = spot[2] * (1.0 if side < 0.0 else 0.4)
-		var size := (0.24 - 0.02 * k) * (1.0 if side < 0.0 else 0.62)
+		var out: Vector3 = spot[2]
+		var size := 0.24 - 0.02 * k
 		S.petal(b, (spot[0] as Vector3) + (spot[2] as Vector3) * wide * 0.3, S.aim(out * 0.8 + (spot[1] as Vector3)), size, size * 0.5, q.plate if k % 2 == 0 else [Color("1fae88"), Color("a4fadc")], q.trim if k % 2 == 0 else q.metal, {"cut": "ogee", "rows": 5, "sway": -side * 0.04})
 	var tip: Vector3 = path[-1]
 	var ahead: Vector3 = (tip - path[-3]).normalized()
 	for k in 3:
-		S.petal(b, tip, S.aim(ahead + Vector3((k - 1) * 0.75, 0, 0)), 0.3 if k == 1 else 0.2, 0.11, [Color("17a880"), Color("9cf6d4")], q.metal, {"cut": "ogee", "sway": -(k - 1) * 0.04})
-	var high := 1.0 if side < 0.0 else 0.8
-	var neck := Tailor.curve([Vector3(-0.1, side * 0.24, 0), Vector3(-0.2, side * 0.39 * high, 0), Vector3(-0.33, side * 0.41 * high, 0), Vector3(-0.4, side * 0.31 * high, 0)], 3)
+		S.petal(b, tip, S.aim(ahead + Vector3((k - 1) * 0.75, 0, 0)), (0.3 if k == 1 else 0.2) * (1.0 if side > 0.0 else 0.72), 0.11, [Color("17a880"), Color("9cf6d4")], q.metal, {"cut": "ogee", "sway": -(k - 1) * 0.04})
+	var neck := Tailor.curve([Vector3(-0.25, side * 0.42, 0), Vector3(-0.36, side * 0.49, 0), Vector3(-0.47, side * 0.45, 0), Vector3(-0.51, side * 0.33, 0)], 3)
 	Tailor.horn(b, neck, Cuts.spread([0.05, 0.075, 0.075, 0.062], neck.size(), 1.0), [skin[0], skin[1]], false, 8)
 	for k in 3:
 		var at: Vector3 = neck[2 + 2 * k]
-		S.petal(b, at, S.aim(at - Vector3(-0.25, side * 0.3, 0)), 0.15, 0.08, q.plate, q.trim, {"cut": "ogee", "rows": 4, "sway": -side * 0.03})
+		S.petal(b, at, S.aim(at - Vector3(-0.33, side * 0.33, 0)), 0.15, 0.08, q.plate, q.trim, {"cut": "ogee", "rows": 4, "sway": -side * 0.03})
 	var look := Vector3(0.1, -side, 0).normalized()
 	var up := Vector3(-1, -side * 0.1, 0).normalized()
-	Drake.dragon(b, Vector3(-0.4, side * 0.26 * high, 0), Basis(up.cross(look), up, look), 0.15 if side < 0.0 else 0.125, {"hide": skin[1], "horn": q.metal, "gem": Color("ffd24a"), "fin": Color("8ff2cc")}, 1)
+	Drake.dragon(b, Vector3(-0.51, side * 0.27, 0), Basis(up.cross(look), up, look), 0.14, {"hide": skin[1], "horn": q.metal, "gem": Color("ffd24a"), "fin": Color("8ff2cc")}, 1)
 
 
 ## ★500: the limb puts out the tines of an antler, leaves of jade on their ends.
@@ -265,9 +321,9 @@ static func _antler(b: Dictionary, path: Array, side: float, q: Dictionary) -> v
 	var bone := [F.pearl(Color("fff4dc")), F.pearl(Color("fffdf6")), q.metal]
 	for k in 4:
 		var spot := _on_limb(path, side, [0.22, 0.42, 0.62, 0.8][k])
-		var out: Vector3 = spot[2] * (1.0 if side < 0.0 else 0.34)
+		var out: Vector3 = spot[2]
 		var along: Vector3 = spot[1]
-		var long: float = [0.34, 0.42, 0.36, 0.26][k] * (1.0 if side < 0.0 else 0.56)
+		var long: float = [0.3, 0.4, 0.36, 0.26][k]
 		var at: Vector3 = spot[0]
 		var end := at + (out * 0.62 + along * 0.95) * long
 		S.bough(b, [at, at + (out * 0.55 + along * 0.18) * long, at + (out * 0.78 + along * 0.58) * long, end], 0.04 - 0.004 * k, bone, [[0.45, out * 0.9 + along * 0.1, long * 0.36]] if k < 3 else [], 3, 6)
@@ -276,7 +332,7 @@ static func _antler(b: Dictionary, path: Array, side: float, q: Dictionary) -> v
 	var tip: Vector3 = path[-1]
 	var ahead: Vector3 = (tip - path[-3]).normalized()
 	for k in 3:
-		S.petal(b, tip, S.aim(ahead + Vector3((k - 1) * 0.65, 0, 0)), 0.24 if k == 1 else 0.17, 0.09, q.leaf if k == 1 else [q.lining, F.satin(Color("8fe6c4"))], q.metal, {"cut": "ogee"})
+		S.petal(b, tip, S.aim(ahead + Vector3((k - 1) * 0.65, 0, 0)), (0.24 if k == 1 else 0.17) * (1.0 if side > 0.0 else 0.72), 0.09, q.leaf if k == 1 else [q.lining, F.satin(Color("8fe6c4"))], q.metal, {"cut": "ogee"})
 
 
 ## The riser: the grip in hide or crystal between two collars, and what sits before the hand.
@@ -297,7 +353,7 @@ static func _riser(b: Dictionary, q: Dictionary, rank: int) -> void:
 	if rank not in [Regalia.DRAGON, Regalia.CHATUR]:
 		for side: float in [-1.0, 1.0]:
 			for k in 1 + int(g >= 2) + int(g >= 5):
-				S.petal(b, Vector3(-0.03, side * (0.15 - 0.02 * k), 0.0), S.aim(Vector3(-1.0, side * (0.95 - 0.62 * k), 0)), (0.2 + 0.013 * g) * (1.0 - 0.14 * k), 0.095 + 0.003 * g, q.plate if k % 2 == 0 else q.leaf, trim if k % 2 == 0 else metal, {"cut": "ogee", "sway": side * 0.05, "band": 0.01})
+				S.petal(b, Vector3(-0.03, side * (0.15 - 0.02 * k), 0.0), S.aim(Vector3(-1.0, side * (0.62 - 0.42 * k), 0)), (0.2 + 0.013 * g) * (1.0 - 0.14 * k), 0.095 + 0.003 * g, q.plate if k % 2 == 0 else q.leaf, trim if k % 2 == 0 else metal, {"cut": "ogee", "sway": side * 0.05, "band": 0.01})
 	var hub := Vector3(-0.075, 0, 0)
 	match rank:
 		Regalia.STAR + 2:
@@ -328,7 +384,7 @@ static func _riser(b: Dictionary, q: Dictionary, rank: int) -> void:
 			K.arc(b, Vector3(-0.15, 0.04, -0.01), ID, 0.27, 0.05, 0.02, 90.0 - 235.0, 90.0 - 125.0, metal, 24, true)
 			for side: float in [-1.0, 1.0]:
 				for k in 3:
-					S.petal(b, Vector3(-0.05, side * 0.13, 0.0), S.aim(Vector3(-1.0, side * ((1.3 if side < 0.0 else 0.6) - 0.62 * k), 0)), (0.34 - 0.03 * k) * (1.0 if side < 0.0 else 0.8), 0.12, q.leaf if k % 2 == 0 else q.plate, metal if k % 2 == 0 else trim, {"cut": "ogee", "sway": side * 0.08, "band": 0.012})
+					S.petal(b, Vector3(-0.05, side * 0.13, 0.0), S.aim(Vector3(-1.0, side * (1.0 - 0.45 * k), 0)), 0.36 - 0.03 * k, 0.12, q.leaf if k % 2 == 0 else q.plate, metal if k % 2 == 0 else trim, {"cut": "ogee", "sway": side * 0.08, "band": 0.012})
 			Cuts.hawk(b, Vector3(-0.24, 0.19, 0), Basis(Vector3.UP, -PI * 0.5), 0.2, metal, trim, q.glow, 0)
 			for k in 4:
 				S.petal(b, Vector3(-0.2 + 0.045 * k, 0.27, 0), S.aim(Vector3(0.28 + 0.24 * k, 1.0 - 0.12 * k, 0)), 0.25 - 0.03 * k, 0.095, q.leaf if k % 2 == 0 else q.plate, metal if k % 2 == 0 else trim, {"cut": "ogee", "rows": 5, "band": 0.01})
