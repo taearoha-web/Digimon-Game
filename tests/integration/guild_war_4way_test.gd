@@ -456,6 +456,9 @@ func _resume() -> void:
 	m.gates[1].set_broken_quietly()
 	m._update_breakable()
 	m.castle_owner = 3
+	# The holder stands in the castle it took (everybody comes back where it stood).
+	for i in m.side(3).size():
+		m.side(3)[i].global_position = GuildWarMatch.spawn_slot(3, i, m.side(3).size(), true)
 	m.save_checkpoint()
 	var saved := Game.guildwar_checkpoint()
 	check((saved.scores as Array) == [3, 4, 5, 6] and (saved.gates as Array).size() == 5 and int(saved.owner) == 3, "the checkpoint keeps four scores, five gates and the holder (%s)" % [saved])

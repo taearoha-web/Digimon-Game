@@ -137,11 +137,7 @@ func _build_lobby() -> void:
 		var again := UIUtil.button("ต่อสงครามเดิม · %d : %d · เหลือ %d:%02d\n(กลับเข้าได้อีก %d นาที)" % [saved.us, saved.them, left_sec / 60, left_sec % 60, maxi(1, int(ceil(rejoin / 60.0)))], &"PrimaryButton", Vector2(0, 84))
 		again.name = "ResumeWar"
 		again.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		again.pressed.connect(func():
-			Game.guildwar_resuming = true
-			Game.guildwar_league = {}
-			close_screen()
-			enter_requested.emit())
+		again.pressed.connect(resume_war)
 		actions.add_child(again)
 	# The league war on now: only for the registered hero who made its guild's line-up.
 	var problem := GuildLeague.enter_problem(t)
@@ -388,9 +384,21 @@ func enter_league() -> void:
 	if m.is_empty():
 		Game.say(GuildLeague.enter_problem(), &"warning")
 		return
+	# Cut off in this very round: back to it, the same party in the same place.
+	if Game.guildwar_resumes(m):
+		resume_war()
+		return
 	Game.guildwar_league = m
 	Game.guildwar_resuming = false
 	open_party()
+
+
+## "ต่อสงครามเดิม": the war that was cut off (Game.guildwar_checkpoint), as it stood.
+func resume_war() -> void:
+	Game.guildwar_resuming = true
+	Game.guildwar_league = {}
+	close_screen()
+	enter_requested.emit()
 
 
 ## "ซ้อมรบ": a war of hired guilds that counts nothing in the league.
@@ -532,6 +540,9 @@ func open_party() -> void:
 	var league: Dictionary = Game.guildwar_league
 	candidates = war_mates(Game.guild(), float(league.at)) if not league.is_empty() else ([] as Array[Dictionary])
 	picks = PackedStringArray()
+	# (A reloaded page takes them from the save.)
+	if Game.guildwar_party_picks.is_empty():
+		Game.guildwar_party_picks = PackedStringArray(GuildWarResume.names(Game.profile.get(GuildWarResume.PICKS_KEY)))
 	for name in Game.guildwar_party_picks:
 		if picks.size() < PARTY_SIZE - 1 and candidates.any(func(c): return String(c.name) == name):
 			picks.append(name)
@@ -572,6 +583,8 @@ func clear_picks() -> void:
 ## Goes to war with this party (fewer than four picks is fine: the places stay empty).
 func confirm_party() -> void:
 	Game.guildwar_party_picks = picks.duplicate()
+	Game.profile[GuildWarResume.PICKS_KEY] = Array(picks)
+	Game.mark_dirty()
 	Game.guildwar_party_chosen = true
 	Game.guildwar_resuming = false
 	close_screen()

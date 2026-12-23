@@ -127,7 +127,8 @@ static func travel(league: Dictionary, as_mirror: bool, room: StringName) -> voi
 	last_travel = {"league": league, "mirror": as_mirror, "room": room}
 	Online.travel_room = room
 	Game.guildwar_league = league.duplicate(true)
-	Game.guildwar_resuming = false
+	# (A war the host left goes on from the checkpoint _move_room wrote.)
+	Game.guildwar_resuming = Game.guildwar_resuming and not as_mirror
 	var tree := Engine.get_main_loop() as SceneTree
 	var scene := tree.current_scene if tree != null else null
 	if scene != null and scene.has_method("go"):
@@ -160,8 +161,10 @@ static func go_league(tree: SceneTree) -> String:
 	var m := GuildLeague.enter_match()
 	if m.is_empty():
 		return GuildLeague.enter_problem()
-	Game.guildwar_league = m
-	Game.guildwar_resuming = false
+	# Cut off in this very round: back to it as it stood (or to the party's, if one hosts it).
+	var back := Game.guildwar_resumes(m)
+	Game.guildwar_league = {} if back else m
+	Game.guildwar_resuming = back
 	Game.guildwar_party_chosen = false
 	var scene := tree.current_scene if tree != null else null
 	if scene != null and scene.has_method("go"):

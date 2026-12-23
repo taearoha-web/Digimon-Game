@@ -89,6 +89,8 @@ func _ready() -> void:
 	_reset_round()
 	await _member()
 	_reset_round()
+	await _member_back()
+	_reset_round()
 	await _swaps()
 	await _invites()
 	await _offline()
@@ -313,6 +315,70 @@ func _member() -> void:
 	await seconds(3.4)
 	check(results.size() == 1 and int(results[0].get("placement", 0)) == int(host_end.lg.pl) and int(results[0].kills) == 1, "member: the result screen (the host's placement, its own kills)")
 	await _leave(zone)
+
+
+## A partner's game drops out of the host's war and comes back into it: the hero stands
+## where it stood, unless the castle has changed hands meanwhile (then in its camp).
+func _member_back() -> void:
+	pin(float(at) - 30.0)
+	var stood := SiegeArena.on_floor(SiegeArena.gate_front(0, 1) + Vector3(0, 0, 4.0), 0.3)
+	for round_no in 3:
+		var link := FakeLink.new()
+		Online.use_transport(link)
+		Online._dispatch({"t": "welcome", "you": {"id": "me", "user": "me"}, "players": [_player("p1", "Captain", String(room))],
+			"party": {"id": "party1", "leader": "p1", "members": ["p1", "me"]}})
+		var zone: Zone = await war_zone()
+		var war := zone.gw_match
+		check(war != null and war.mirror, "back %d: in the partner's war" % round_no)
+		Online._dispatch({"t": "host", "zone": String(room), "id": "p1"})
+		zone.sync.update_mode()
+		var st: Dictionary = host_status.duplicate(true)
+		st["oa"] = 2 if round_no == 2 else 0
+		st["o"] = st.oa
+		for k in 2:
+			Online._dispatch({"t": "ent_event", "zone": String(room), "eid": 0, "ev": "gw", "from": "p1", "data": st})
+			await seconds(0.3)
+		check(war.state == "fight" and war.castle_owner == int(st.oa), "back %d: the war runs (%s, holder %d)" % [round_no, war.state, war.castle_owner])
+		var off := zone.hero.global_position.distance_to(stood)
+		if round_no == 1:
+			check(off < 0.5, "back: the hero stands where it stood (%.1f m off)" % off)
+		else:
+			check(off > 20.0, "back %d: the hero starts from its camp (%.1f m off)" % [round_no, off])
+		zone.hero.global_position = stood
+		war._ckpt_timer = 0.0
+		await frames(2)
+		check(Game.profile.get(GuildWarResume.SPOT_KEY) is Dictionary, "back %d: its place is kept" % round_no)
+		if round_no < 2:
+			await _leave(zone)
+			# (The link taken down with the arena still there asked for a war of its own.)
+			Online.travel_room = &""
+			OnlineGuildWar.mirror_wanted(&"")
+			Game.guildwar_resuming = false
+			continue
+		# The host is gone in the middle of the round: the castle, the gates and the falls go
+		# on in this game's own war, the hero with its guild in the castle it holds.
+		st["oa"] = 0
+		st["o"] = 0
+		st["sa"] = [7, 5, 3, 1]
+		Online._dispatch({"t": "ent_event", "zone": String(room), "eid": 0, "ev": "gw", "from": "p1", "data": st})
+		for g in war.gates:
+			g.set_broken_quietly()
+		OnlineGuildWar.last_travel = {}
+		war.mirror_lost()
+		check(not bool(OnlineGuildWar.last_travel.get("mirror", true)) and Game.guildwar_resuming, "host gone: its own war goes on from here")
+		var left := war.time_left
+		zone.queue_free()
+		await frames(3)
+		Online.use_transport(null)
+		zone = await war_zone()
+		war = zone.gw_match
+		check(war != null and not war.mirror and war.resumed and war.league_room == room, "host gone: the round's own war")
+		check(war.castle_owner == 0 and war.score == [7, 5, 3, 1] and war.gates.all(func(g): return g.is_dead()) and absf(war.time_left - left) < 2.0, "host gone: the castle, the falls, the gates, the clock (%d, %s, %.0f / %.0f)" % [war.castle_owner, war.score, war.time_left, left])
+		check(war.side(0).size() == GuildWarData.GUILD_SIDE - 1 and zone.hero.global_position.distance_to(SiegeArena.KEEP_CAMP) < 5.0, "host gone: the hero with its guild in the castle")
+		await _leave(zone)
+		Online.travel_room = &""
+	Game.guildwar_clear_checkpoint()
+	check(not Game.profile.has(GuildWarResume.SPOT_KEY), "back: and gone with the war")
 
 
 # --- Swaps: one war for the room ------------------------------------------------------

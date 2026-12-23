@@ -215,6 +215,8 @@ var resumed := false
 ## (it did not: the hero is dealt into a random party like everybody else).
 var party_picks: Array[int] = []
 var party_chosen := false
+## The party screen's names the line-up was rolled with (they come first in it).
+var rolled_picks: PackedStringArray = []
 ## Every team's parties as roster indices (-1 is the hero), team by team; ours[0] is the hero's.
 var party_plan: Array = [[], []]
 
@@ -250,6 +252,8 @@ var mirror := false
 ## The leader waits for its party (the countdown holds) / a member waits for the leader.
 var hold := false
 var _hold_age := 0.0
+## Where the hero stood in the room's war when it dropped out of it ({owner, at}, {} none).
+var _back_to: Dictionary = {}
 ## A member gives up on a leader that has not started after this many seconds.
 const MIRROR_WAIT := 45.0
 ## A league round fought online (GuildLeague.war_room): the room this war is in ("" for a
@@ -397,6 +401,11 @@ func build(tree: SceneTree = null) -> void:
 	var rng := RandomNumberGenerator.new()
 	var saved := Game.guildwar_checkpoint() if Game.guildwar_resuming else {}
 	Game.guildwar_resuming = false
+	# The line-up is rolled with the picked first: a resume rolls it with the same picks (a
+	# reloaded page has forgotten them).
+	if not (saved.get("line", {}) as Dictionary).is_empty():
+		Game.guildwar_party_picks = PackedStringArray(saved.line.picks)
+	rolled_picks = Game.guildwar_party_picks.duplicate()
 	if saved.is_empty():
 		rng.randomize()
 		roll_seed = int(rng.seed & 0x7fffffff)
@@ -439,7 +448,11 @@ func build(tree: SceneTree = null) -> void:
 			if OnlineGuildWar.mirror_wanted(league_room):
 				GuildLeague.current_match = {}
 				if not saved.is_empty():
+					# (Its own war was the room's until it dropped: back to where it stood.)
+					var stood: Array = (saved.line as Dictionary).get("hero", [])
 					Game.guildwar_clear_checkpoint()
+					if stood.size() == 2:
+						_back_to = {"owner": int(saved.owner), "at": GuildWarResume.place(stood[0], stood[1])}
 				roster = {}
 				mirror = true
 				_build_league_mirror(league_info)
@@ -507,6 +520,7 @@ func build(tree: SceneTree = null) -> void:
 	var party_rng := RandomNumberGenerator.new()
 	party_rng.seed = hash("gw_party|%d" % roll_seed)
 	party_plan = roll_parties_n(_lineup_sizes(), party_picks, party_chosen, party_rng)
+	_take_parties(saved)
 	BurstGuard.clear()
 	# Every other guild's leader plays a tank's build of its own points (GuildWarData.tank_build),
 	# and so does ours when the player picked one of the members instead of the hero. Its
@@ -550,7 +564,11 @@ func build(tree: SceneTree = null) -> void:
 	else:
 		Game.guildwar_clear_checkpoint()
 	if castle_owner == GuildFighter.TEAM_ALLY and is_instance_valid(hero):
-		hero.global_position = hero_camp_now()
+		# With its guild: the holder's fighters stand in the keep (_spawn_lineups,
+		# _raise_castle), whether the throne room's gate still stands or not.
+		hero.global_position = SiegeArena.KEEP_CAMP + Vector3(0, 0.3, 0) if holds_keep() else hero_camp_now()
+	if resumed and not (saved.get("line", {}) as Dictionary).is_empty():
+		GuildWarResume.stand(self, saved.line)
 	zone.banner_requested.emit("สงครามกิลด์ · %s" % " ปะทะ ".join(team_names))
 	if resumed:
 		Game.say("ต่อสงครามเดิม: %s · เหลือเวลา %d นาที — ศึกถูกเก็บไว้ทุก 10 วินาที" % [siege_status(), int(ceil(time_left / 60.0))], &"quest")
@@ -890,7 +908,8 @@ func keeps_inside(t: int) -> bool:
 
 
 ## Picks up a war that was cut off: the clock, the score, the broken gates and the castle's
-## holder come back, everybody starts again from their camp after a short countdown.
+## holder come back, everybody goes on from where they stood (GuildWarResume.stand) after a
+## short countdown; a checkpoint without their places starts them from their camps.
 func _restore(saved: Dictionary) -> void:
 	resumed = true
 	time_left = clampf(float(saved.time_left), 1.0, GuildWarData.DURATION)
@@ -907,12 +926,17 @@ func _restore(saved: Dictionary) -> void:
 func save_checkpoint() -> void:
 	if mirror or spectating():
 		return
+	var order: Array = GuildLeague.current_match.get("guilds", []) if not GuildLeague.current_match.is_empty() else []
+	_write_checkpoint(order, GuildWarResume.pack(self))
+
+
+## `order`: the league round's guilds ([] for a practice war); `line`: GuildWarResume.pack.
+func _write_checkpoint(order: Array, line: Dictionary) -> void:
 	var left: Array = []
 	for g in gates:
 		left.append(0 if g.is_dead() else int(ceil(1000.0 * float(g.hp) / float(maxi(1, g.max_hp)))))
-	var order: Array = GuildLeague.current_match.get("guilds", []) if not GuildLeague.current_match.is_empty() else []
 	Game.guildwar_save_checkpoint(roll_seed, time_left, overtime, score, hero_kills, hero_deaths, started_at, {"gates": left, "owner": castle_owner, "picks": party_picks, "chosen": party_chosen,
-		"league": order, "teams": team_count(), "banked": _banked_now()})
+		"league": order, "teams": team_count(), "banked": _banked_now(), "line": line})
 
 
 ## Each guild's capture count for a checkpoint (the running one included).
@@ -945,6 +969,25 @@ func _take_picks(saved: Dictionary) -> void:
 	for i in roster.ally.size():
 		if party_picks.size() < PARTY_SIZE - 1 and Game.guildwar_party_picks.has(String(roster.ally[i].member.name)):
 			party_picks.append(i)
+
+
+## A resumed war's parties are the ones it had (GuildWarResume), not a new deal.
+func _take_parties(saved: Dictionary) -> void:
+	var line: Dictionary = saved.get("line", {})
+	if line.is_empty():
+		return
+	var lineups: Array = []
+	for t in team_count():
+		lineups.append(_lineup(t))
+	var kept := GuildWarResume.plan(line, lineups, party_chosen)
+	if kept.is_empty():
+		return
+	party_plan = kept
+	if party_chosen:
+		party_picks.clear()
+		for i in party_plan[0][0]:
+			if int(i) >= 0:
+				party_picks.append(int(i))
 
 
 ## Splits `members` into ceil(n / PARTY_SIZE) parties in random order, their sizes at
@@ -1310,6 +1353,9 @@ func _process(delta: float) -> void:
 				save_checkpoint()
 				for f in all_fighters():
 					f.start_fight()
+				if resumed and is_instance_valid(hero):
+					# Back in the middle of it: the same guard the fighters get.
+					hero.grace(GuildFighter.SPAWN_GUARD)
 				_make_plans()
 				_assign_objectives()
 				zone.banner_requested.emit("บุก!!")
@@ -2316,6 +2362,9 @@ func _complete_capture() -> void:
 	AudioManager.play_sfx(&"star_release", -2.0)
 	_assign_objectives()
 	save_checkpoint()
+	if not mirror and not spectating():
+		# Written at once: a page that drops now comes back to the castle it took.
+		Game.save()
 	if overtime:
 		_end()
 
@@ -2628,6 +2677,10 @@ func _tick_mirror(delta: float) -> void:
 		hero_respawn_left -= delta
 		if hero_respawn_left <= 0.0:
 			_respawn_hero()
+	_ckpt_timer -= delta
+	if _ckpt_timer <= 0.0:
+		_ckpt_timer = CHECKPOINT_EVERY
+		GuildWarResume.keep_spot(self)
 	_pulse_crystal(delta)
 	_cull_timer -= delta
 	if _cull_timer <= 0.0:
@@ -2668,6 +2721,14 @@ func mirror_sync(ev: String, d: Dictionary) -> void:
 		if holder >= 0:
 			zone.banner_requested.emit("กิลด์ %s ยึดปราสาทได้!" % team_name(holder))
 			feed.emit("กิลด์ %s ยึดปราสาทได้!" % team_name(holder), holder)
+	if not _back_to.is_empty() and state != "intro":
+		# Back in the war the hero dropped out of: to where it stood, unless the castle has
+		# changed hands since (then from its camp like everyone sent home).
+		if int(_back_to.owner) == castle_owner and is_instance_valid(hero) and not hero.is_dead():
+			hero.velocity = Vector3.ZERO
+			hero.global_position = _back_to.at
+			hero.grace(GuildFighter.SPAWN_GUARD)
+		_back_to = {}
 	var cp: Variant = d.get("cp", [])
 	if cp is Array and (cp as Array).size() >= 3:
 		# (An older leader's fourth field, the switches' barrier, is no more: ignored, as
@@ -2774,6 +2835,9 @@ func _build_league_mirror(info: Dictionary) -> void:
 	BurstGuard.clear()
 	_raise_castle({})
 	Game.guildwar_issue_supply()
+	var spot := GuildWarResume.take_spot(league_room)
+	if not spot.is_empty():
+		_back_to = spot
 	Game.guildwar_clear_checkpoint()
 	hold = false
 	if WorldPresence.clock() < float(started_at):
@@ -2907,4 +2971,13 @@ func _move_room(as_mirror: bool) -> void:
 	if as_mirror:
 		# Its own war ends here (nothing counted): the host's is the round's.
 		Game.guildwar_clear_checkpoint()
+		if resumed and state == "fight":
+			# (The round it was cut off from is back: the hero goes on from where it is.)
+			GuildWarResume.keep_spot(self)
+	elif mirror and state == "fight":
+		# The host is gone in the middle of the round: the castle, its gates and the falls go
+		# on here as they were (who fought beside whom was only in the host's game).
+		roll_seed = randi() & 0x7fffffff
+		_write_checkpoint(league_info.get("guilds", []), {})
+		Game.guildwar_resuming = true
 	OnlineGuildWar.travel({"guilds": league_info.get("guilds", []), "at": int(league_info.get("at", started_at))}, as_mirror, league_room)

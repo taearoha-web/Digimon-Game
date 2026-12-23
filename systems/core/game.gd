@@ -4653,6 +4653,11 @@ func guildwar_save_checkpoint(rng_seed: int, time_left: float, overtime: bool, s
 	flags["gw_r_deaths"] = deaths
 	flags["gw_r_ot"] = 1 if overtime else 0
 	flags["gw_r_at"] = int(Time.get_unix_time_from_system())
+	# Who fights beside whom, and where everybody stood (GuildWarResume).
+	if siege.get("line") is Dictionary:
+		profile[GuildWarResume.KEY] = siege.line
+	else:
+		profile.erase(GuildWarResume.KEY)
 	mark_dirty()
 
 
@@ -4678,7 +4683,18 @@ func guildwar_checkpoint() -> Dictionary:
 			"gates": _guildwar_saved_gates(flags), "owner": clampi(int(flags.get("gw_r_owner", 0)), 0, 4) - 1,
 			"chosen": int(flags.get("gw_r_pc", 0)) == 1, "picks": _guildwar_saved_picks(flags),
 			"league": _guildwar_saved_league(flags), "scores": _guildwar_saved_scores(flags),
-			"banked": [int(flags.get("gw_r_b0", 0)), int(flags.get("gw_r_b1", 0)), int(flags.get("gw_r_b2", 0)), int(flags.get("gw_r_b3", 0))]}
+			"banked": [int(flags.get("gw_r_b0", 0)), int(flags.get("gw_r_b1", 0)), int(flags.get("gw_r_b2", 0)), int(flags.get("gw_r_b3", 0))],
+			"line": GuildWarResume.clean(profile.get(GuildWarResume.KEY))}
+
+
+## Whether the unfinished war is the league round `league` ({guilds, at}): going into that
+## round again is going back to it, not a new war with new parties.
+func guildwar_resumes(league: Dictionary) -> bool:
+	var saved := guildwar_checkpoint()
+	if saved.is_empty() or league.is_empty() or (saved.league as Array).is_empty():
+		return false
+	var order: Array = league.get("guilds", [])
+	return not order.is_empty() and int(saved.league[0]) == int(order[0]) and int(saved.t0) == int(league.get("at", -1))
 
 
 ## The castle's gates in a checkpoint: one value a gate (GW_GATES), or, from a save before
@@ -5332,6 +5348,8 @@ func guildwar_clear_checkpoint() -> void:
 	var flags: Dictionary = profile["flags"]
 	for key in GW_CKPT_KEYS:
 		flags.erase(key)
+	profile.erase(GuildWarResume.KEY)
+	profile.erase(GuildWarResume.SPOT_KEY)
 	mark_dirty()
 
 
