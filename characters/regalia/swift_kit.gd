@@ -237,15 +237,16 @@ static func spine(b: Dictionary, fill: Array, top := 0.1, from := 138.0, foot :=
 ## A small bag on the belt behind the right hip (the belt's frame), over the one that a hero
 ## may carry there himself.
 static func purse(b: Dictionary, hide: Color, rim: Color, stone: Color) -> void:
-	var mid := Vector2(221.0, 0.147)
+	var mid := Vector2(221.0, 0.143)
 	var skin := func(q: Vector2, lift := 0.0) -> Vector3:
 		var a := deg_to_rad(q.x)
-		var r := 0.137 + lift - 0.03 * maxf(pow(absf(q.x - mid.x) / 27.0, 6.0), pow(absf(q.y - mid.y) / 0.046, 6.0))
+		# (outside the coat's back, which hangs over the belt here)
+		var r := 0.166 + lift - 0.04 * maxf(pow(absf(q.x - mid.x) / 25.0, 6.0), pow(absf(q.y - mid.y) / 0.046, 6.0))
 		return Vector3(sin(a) * r, q.y, cos(a) * r - 0.005)
-	var rows := [Vector2(0.193, 20), Vector2(0.187, 25), Vector2(0.166, 27), Vector2(0.13, 27), Vector2(0.104, 26)].map(func(v: Vector2) -> Vector3: return Vector3(v.x, mid.x - v.y, mid.x + v.y))
+	var rows := [Vector2(0.189, 19), Vector2(0.183, 23), Vector2(0.162, 25), Vector2(0.126, 25), Vector2(0.104, 23), Vector2(0.097, 19)].map(func(v: Vector2) -> Vector3: return Vector3(v.x, mid.x - v.y, mid.x + v.y))
 	patch(b, skin, rows, [hide.lightened(0.14), hide, hide.darkened(0.18)], null, 0.0, 0.0, 9)
-	on(b, skin, [Vector2(mid.x, 0.191), Vector2(mid.x, 0.172), Vector2(mid.x, 0.134)], 0.112, "shield", [hide.lightened(0.24), hide.lightened(0.08)], rim, 0.0035, {"band": 0.0045, "round": 0.1})
-	stud(b, skin.call(Vector2(mid.x, 0.147), 0.009), facing(mid.x), 0.0105, stone, 0.6, 6)
+	on(b, skin, [Vector2(mid.x, 0.187), Vector2(mid.x, 0.168), Vector2(mid.x, 0.13)], 0.112, "shield", [hide.lightened(0.24), hide.lightened(0.08)], rim, 0.0035, {"band": 0.0045, "round": 0.1})
+	stud(b, skin.call(Vector2(mid.x, 0.143), 0.009), facing(mid.x), 0.0105, stone, 0.6, 6)
 
 
 ## A ball or an egg, for caps and cops: (yaw, latitude), both in degrees.
