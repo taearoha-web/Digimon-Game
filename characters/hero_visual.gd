@@ -51,7 +51,10 @@ var dressed := 0
 var look: Dictionary = {}
 var model: Node3D
 var anim: AnimationPlayer
-var current: String = ""
+var current: String = "":
+	set(clip):
+		current = clip
+		_lay_lap()
 var busy_until := 0
 
 var _head_bone := -1
@@ -978,6 +981,7 @@ func refresh() -> void:
 	_glow_piece(boot_nodes, int(equip.get("boots", {}).get("plus", 0)), Vector3(0, 0.25, 0), 0.4)
 	_hold_gear()
 	_polish()
+	_lay_lap()
 
 
 static var _outline_material: StandardMaterial3D
@@ -1320,12 +1324,18 @@ func _hold_gear() -> void:
 ## clip's pose (SaddlePose). Safe to call every frame: a rebuilt model gets a new one.
 func set_seated(on: bool) -> void:
 	seated = on
+	_lay_lap()
+
+
+## Long skirts lie over the lap in the saddle, and on the floor too (a stall keeper sits in
+## the same clip); laid once each time the hero sits down and again for every new outfit.
+func _lay_lap() -> void:
+	var on := seated or (current == SaddlePose.CLIP and class_id in SeatedSkirt.ROBED)
 	if _skeleton != null and on and not (is_instance_valid(_saddle) and _saddle.get_parent() == _skeleton):
 		_saddle = SaddlePose.new()
 		_saddle.name = "SaddlePose"
 		_skeleton.add_child(_saddle)
 		_saddle.setup(self, _skeleton, anim)
-	# Long skirts are laid over the lap, once a mount and again for every new outfit.
 	if _lap != (dressed if on else 0):
 		_lap = dressed if on else 0
 		SeatedSkirt.wear(self, on)
