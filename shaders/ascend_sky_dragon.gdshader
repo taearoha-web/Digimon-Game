@@ -84,9 +84,9 @@ void fragment() {
 		rim = 0.0;
 	}
 	col = mix(col, mix(gold.rgb, pale.rgb, 0.6), rim);
-	// Turning to light: it whitens, then goes, the nose first.
+	// Turning to light: it pales, then goes, the nose first.
 	float gone = now.w * 1.5 - along * 0.02;
-	col = mix(col, pale.rgb, smoothstep(0.0, 0.45, gone));
+	col = mix(col, mix(gold.rgb, pale.rgb, 0.5), smoothstep(0.0, 0.5, gone) * 0.6);
 	ALBEDO = col;
-	ALPHA = clamp(a, 0.0, 1.0) * (1.0 - smoothstep(0.45, 1.0, gone));
+	ALPHA = clamp(a, 0.0, 1.0) * (1.0 - smoothstep(0.2, 1.0, gone));
 }

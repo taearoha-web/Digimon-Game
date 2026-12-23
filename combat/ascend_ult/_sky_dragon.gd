@@ -15,7 +15,7 @@ extends Node3D
 ##
 ##   var dragon := SkyDragon.call_up(self, view_yaw, true)   # under a node at the hero's feet
 ##   dragon.fly(clock)                                       # seconds after the release
-##   SkyDragon.stir(art, view_yaw, seconds)                  # the wind-up: it stirs under the soil
+##   SkyDragon.stir(art, at, view_yaw, seconds)              # the wind-up: it stirs under the soil
 ##
 ## Cosmetic only. It frees itself with its parent, and fly() hides it once it has gone.
 
@@ -33,13 +33,24 @@ enum {BODY, FACE, BLADE, BONE, LIGHT}
 
 ## The flight, seen by the camera: x to its right, y up, z towards it, metres from the
 ## hero's feet. Out of the ground beside the hero, up behind him, down on the left, low
-## across the front, round the right and up out of the picture; over, and down on the spot.
+## across the front, round the right and up out of the picture; over, and down just behind
+## the hero, so he stays in front of the head that falls with him.
 const FLIGHT := [
-	Vector3(3.1, -4.0, -0.4), Vector3(3.1, 0.0, -0.7), Vector3(3.3, 3.6, -1.7), Vector3(1.4, 5.2, -4.4),
-	Vector3(-2.8, 4.7, -5.6), Vector3(-6.4, 3.4, -2.8), Vector3(-6.9, 2.3, 1.4), Vector3(-3.6, 1.9, 4.9),
-	Vector3(1.4, 1.9, 5.5), Vector3(5.7, 2.2, 3.2), Vector3(7.1, 4.0, -1.0), Vector3(5.2, 7.4, -4.0),
-	Vector3(2.6, 12.0, -4.4), Vector3(0.6, 15.6, -2.4), Vector3(0.0, 14.6, -0.3), Vector3(0.0, 10.0, 0.0),
-	Vector3(0.0, 5.0, 0.0), Vector3(0.0, 0.0, 0.0), Vector3(0.0, -5.0, 0.0),
+	Vector3(2.7, -4.0, -2.4), Vector3(2.7, 0.0, -2.5), Vector3(3.1, 3.3, -2.8), Vector3(1.2, 4.7, -4.6),
+	Vector3(-2.8, 4.3, -5.3), Vector3(-6.4, 3.3, -2.7), Vector3(-6.9, 2.3, 1.4), Vector3(-3.6, 1.9, 4.9),
+	Vector3(1.4, 1.9, 5.5), Vector3(5.7, 2.4, 3.2), Vector3(7.1, 4.1, -1.0), Vector3(5.4, 7.4, -3.8),
+	Vector3(2.8, 12.0, -4.4), Vector3(0.6, 15.6, -3.0), Vector3(0.0, 14.6, -1.4), Vector3(0.0, 10.0, -1.2),
+	Vector3(0.0, 5.0, -1.1), Vector3(0.0, 0.0, -1.0), Vector3(0.0, -5.0, -1.0),
+]
+## Where its back turns at each: up, leaning into the bend; on the climb and the dive (no
+## up left) towards the camera, so the crown, the eyes and the fins show and not the jaw.
+## It rolls over at the top, out of the picture.
+const BACKS := [
+	Vector3(0.8, 0.0, 0.6), Vector3(0.8, 0.0, 0.6), Vector3(0.75, 0.5, 0.45), Vector3(0.1, 1.0, 0.5),
+	Vector3(0.2, 1.0, 0.55), Vector3(0.5, 1.0, 0.2), Vector3(0.55, 1.0, -0.1), Vector3(0.3, 1.0, -0.45),
+	Vector3(-0.1, 1.0, -0.55), Vector3(-0.45, 1.0, -0.3), Vector3(-0.1, 1.0, 0.35), Vector3(0.35, 0.45, 0.85),
+	Vector3(0.3, 0.0, 1.0), Vector3(1.0, 0.3, 0.3), Vector3(0.4, 0.0, 1.0), Vector3(0.25, 0.0, 1.0),
+	Vector3(0.25, 0.0, 1.0), Vector3(0.25, 0.0, 1.0), Vector3(0.25, 0.0, 1.0),
 ]
 ## [the clock, the point of FLIGHT the nose is at].
 const BEATS := [[0.0, 0.9], [0.14, 2.0], [0.32, 3.4], [0.56, 5.3], [0.82, 7.8], [1.04, 9.9], [1.2, 11.4], [1.34, 13.4], [1.5, 17.0], [1.86, 21.6]]
@@ -59,6 +70,10 @@ var _mats: Array[ShaderMaterial] = []
 var _t := PackedFloat32Array()
 var _m := PackedFloat32Array()
 var _slope := PackedFloat32Array()
+## The wind-up's vein: how long it runs, its metres, its own clock.
+var _stir_for := 0.0
+var _stir_run := 0.0
+var _stirred := 0.0
 
 
 # ---------------------------------------------------------------------------
@@ -74,6 +89,19 @@ static func call_up(parent: Node3D, view_yaw: float, rich := true) -> Node3D:
 	dragon._build(view_yaw, rich and VfxBudget.quality() > 0 and MemoryGuard.pressure < 2)
 	dragon.fly(0.0)
 	return dragon
+
+
+## The wind-up: the dragon stirs under the earth, a vein of molten light that runs round
+## [param at] in a closing spiral, to the spot it will burst from in [param seconds].
+## Under [param parent] (freed with it), one draw.
+static func stir(parent: Node3D, at: Vector3, yaw: float, seconds: float) -> Node3D:
+	var vein: Node3D = new()
+	vein.name = "SkyDragonStir"
+	parent.add_child(vein)
+	vein.top_level = true
+	vein.global_transform = Transform3D(Basis.IDENTITY, at)
+	vein._wake(yaw, maxf(seconds, 0.1))
+	return vein
 
 
 ## The camera's yaw as the flight needs it (0 with no camera: tests).
@@ -107,9 +135,11 @@ func _build(yaw: float, rich: bool) -> void:
 		var want := step * float(i)
 		while at < line.size() - 2 and arc[at + 1] < want:
 			at += 1
-		var here := line[at].lerp(line[at + 1], clampf((want - arc[at]) / maxf(arc[at + 1] - arc[at], 0.0001), 0.0, 1.0))
-		pts.append(turn * here)
-		ups.append(turn * _back(here, want / whole))
+		var between := clampf((want - arc[at]) / maxf(arc[at + 1] - arc[at], 0.0001), 0.0, 1.0)
+		pts.append(turn * line[at].lerp(line[at + 1], between))
+		var leg := (float(at) + between) / 12.0
+		var from := mini(int(leg), BACKS.size() - 2)
+		ups.append(turn * (BACKS[from] as Vector3).normalized().lerp((BACKS[from + 1] as Vector3).normalized(), smoothstep(0.0, 1.0, leg - float(from))).normalized())
 	var beats := BEATS.size()
 	for beat in BEATS:
 		var p := float(beat[1]) * 12.0
@@ -133,16 +163,50 @@ func _build(yaw: float, rich: bool) -> void:
 		_put(aura_mesh(), AURA, path, 3, "SkyDragonAura")
 
 
-## Which way its back turns at [param here]: up, leaning into the turn; on the climb and the
-## dive (no "up" left) outwards from the hero, so the camera sees its flank.
-func _back(here: Vector3, f: float) -> Vector3:
-	var inward := Vector3(-here.x, 0.0, -here.z).limit_length(1.0)
-	var level := Vector3.UP + inward * 0.55
-	if here.y > 5.6 or here.y < 0.6 or f < 0.12:
-		var climb := Vector3(0.75, 0.0, 0.65) if f < 0.5 else Vector3(0.55, 0.0, -0.83)
-		var w := maxf(smoothstep(5.6, 8.5, here.y), 1.0 - smoothstep(0.0, 1.4, here.y) if f < 0.12 or f > 0.8 else 0.0)
-		return level.lerp(climb, w).normalized()
-	return level.normalized()
+func _wake(yaw: float, seconds: float) -> void:
+	var turn := Basis(Vector3.UP, yaw)
+	var line := PackedVector3Array()
+	var goal: Vector3 = FLIGHT[1]
+	var last := atan2(goal.z, goal.x)
+	for i in 241:
+		var f := float(i) / 240.0
+		var a := last - TAU * 1.35 * (1.0 - f)
+		line.append(turn * (Vector3(cos(a), 0.0, sin(a)) * lerpf(9.4, Vector2(goal.x, goal.z).length(), smoothstep(0.35, 1.0, f))))
+	var whole := 0.0
+	for i in 240:
+		whole += line[i].distance_to(line[i + 1])
+	var step := whole / float(MAX_PTS - 1)
+	var pts := PackedVector3Array([line[0]])
+	var ups := PackedVector3Array([Vector3.UP])
+	var run := 0.0
+	for i in 240:
+		run += line[i].distance_to(line[i + 1])
+		if run >= step * float(pts.size()) and pts.size() < MAX_PTS:
+			pts.append(line[i + 1])
+			ups.append(Vector3.UP)
+	while pts.size() < MAX_PTS:
+		pts.append(line[240])
+		ups.append(Vector3.UP)
+	_put(shadow_mesh(), SHADOW, {"pts": pts, "ups": ups, "count": MAX_PTS, "spacing": step, "molten": 1.0}, -1, "SkyDragonVein")
+	_stir_for = seconds
+	_stir_run = whole
+	set_process(true)
+
+
+func _ready() -> void:
+	set_process(_stir_for > 0.0)
+
+
+## Only the vein keeps a clock of its own.
+func _process(delta: float) -> void:
+	_stirred += delta
+	var f := _stirred / _stir_for
+	if f >= 1.08:
+		queue_free()
+		return
+	nose = _stir_run * (0.35 * f + 0.65 * f * f)
+	for mat in _mats:
+		mat.set_shader_parameter("now", Vector4(nose, _stirred, 0.0, maxf(0.0, 0.6 - f * 6.0) + smoothstep(0.94, 1.08, f) * 0.6))
 
 
 func _put(mesh: Mesh, shader: Shader, path: Dictionary, order: int, label: String) -> MeshInstance3D:
@@ -159,6 +223,7 @@ func _put(mesh: Mesh, shader: Shader, path: Dictionary, order: int, label: Strin
 	# Its shape is only known to the shader: a box round the whole flight.
 	node.custom_aabb = AABB(Vector3(-13, -6, -13), Vector3(26, 28, 26))
 	add_child(node)
+	VfxBudget.track_decoration(node)
 	_mats.append(mat)
 	return node
 
