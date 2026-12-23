@@ -105,13 +105,13 @@ func _ready() -> void:
 	_label.font_size = 44
 	_label.outline_size = 12
 	_label.modulate = Color("8ff0ff")
-	_label.position = Vector3(0, LABEL_Y + CostumeArt.plate_lift(_costume_id()), 0)
+	_label.position = Vector3(0, LABEL_Y + _crown_lift(), 0)
 	_label.visibility_range_end = 30.0
 	_label.no_depth_test = true
 	_label.render_priority = 2
 	add_child(_label)
 	_bar = FieldHpBar.new()
-	_bar.position = Vector3(0, BAR_Y, 0)
+	_bar.position = Vector3(0, BAR_Y + visual.crown_lift(LABEL_Y), 0)
 	_bar.visible = false
 	add_child(_bar)
 	refresh()
@@ -184,6 +184,7 @@ func refresh() -> void:
 	elif sig != _equip_sig:
 		_equip_sig = sig
 		visual.set_equipment(_party_equip())
+		_raise_labels(visual.position.y if mount != null else 0.0)
 	mp = minf(mp, float(stats.max_mp))
 	var ratio := float(hp) / float(max_hp) if max_hp > 0 else 1.0
 	max_hp = int(float(stats.max_hp) * (1.0 + _book.total("hp") + legend_aura()))
@@ -489,9 +490,14 @@ func dismount() -> void:
 ## The name label and HP bar ride up with the seat.
 func _raise_labels(lift: float) -> void:
 	if is_instance_valid(_label):
-		_label.position.y = LABEL_Y + lift + CostumeArt.plate_lift(_costume_id())
+		_label.position.y = LABEL_Y + lift + _crown_lift()
 	if is_instance_valid(_bar):
-		_bar.position.y = BAR_Y + lift
+		_bar.position.y = BAR_Y + lift + (visual.crown_lift(LABEL_Y) if is_instance_valid(visual) else 0.0)
+
+
+## How far the label rises over the worn headpiece or the costume's crown.
+func _crown_lift() -> float:
+	return maxf(CostumeArt.plate_lift(_costume_id()), visual.crown_lift(LABEL_Y) if is_instance_valid(visual) else 0.0)
 
 
 ## The clip it stands still in (a stall keeper may sit).

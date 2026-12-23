@@ -741,6 +741,48 @@ func set_equipment(p_equip: Dictionary) -> void:
 	refresh()
 
 
+## How far a name label standing at [param y] over the feet must rise to clear the worn
+## headpiece (a tall crown, horns, a halo); 0 for a bare head or a low hat.
+func crown_lift(y: float) -> float:
+	if _crown_top < 0.0:
+		_crown_top = _measure_crown()
+	return clampf(_crown_top + CROWN_GAP - y, 0.0, CROWN_LIFT_MAX)
+
+
+const CROWN_GAP := 0.14
+const CROWN_LIFT_MAX := 0.95
+var _crown_top := -1.0
+
+
+func _measure_crown() -> float:
+	if _skeleton == null or model == null:
+		return 0.0
+	var top := 0.0
+	for hold in _skeleton.get_children():
+		if not hold is BoneAttachment3D or not String(hold.bone_name) in ["Head", "head"]:
+			continue
+		var bone := _skeleton.find_bone(hold.bone_name)
+		if bone < 0:
+			continue
+		var stand := _skeleton.get_bone_global_rest(bone)
+		var up: Node = _skeleton
+		while up != null and up != self:
+			if up is Node3D:
+				stand = (up as Node3D).transform * stand
+			up = up.get_parent()
+		for mi in hold.find_children("*", "MeshInstance3D", true, false):
+			if (mi as MeshInstance3D).mesh == null:
+				continue
+			var at := Transform3D.IDENTITY
+			var node: Node = mi
+			while node != hold:
+				if node is Node3D:
+					at = (node as Node3D).transform * at
+				node = node.get_parent()
+			top = maxf(top, (stand * at * (mi as MeshInstance3D).mesh.get_aabb()).end.y)
+	return top
+
+
 ## The armour's own colour as its enhancement glows (EnhanceFx): the colour of the set's
 ## body effects. Transparent while the armour does not glow.
 var _outfit_color := Color(0, 0, 0, 0)
@@ -800,6 +842,7 @@ func _wing_flair(back: Node3D, plus: int) -> void:
 
 
 func refresh() -> void:
+	_crown_top = -1.0
 	dressed += 1
 	_face = null
 	for n in _body_nodes:

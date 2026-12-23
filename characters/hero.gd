@@ -210,7 +210,7 @@ func refresh_name_plate() -> void:
 	_name_plate.text = "✦ %s ✦\n%s" % [title, hero_name] if title != "" and not crowned else hero_name
 	MazeCrown.attach_plate(_name_plate, crowned)
 	# A tall headpiece (the sovereign's crown) lifts the plate above it.
-	_name_plate.position.y = NAME_PLATE_Y + CostumeArt.plate_lift(RewardShop.active("costume")) + (visual.position.y if mount != null and is_instance_valid(visual) else 0.0)
+	_name_plate.position.y = _plate_y() + (visual.position.y if mount != null and is_instance_valid(visual) else 0.0)
 
 
 ## Changes the hero's weapon / hat / outfit when the worn items change.
@@ -220,6 +220,13 @@ func _on_inventory_changed() -> void:
 	if sig != _equip_sig:
 		_equip_sig = sig
 		visual.set_equipment(Game.profile.equip)
+		refresh_name_plate()
+
+
+## The name plate's height on foot: clear of the worn headpiece or the costume's crown.
+func _plate_y() -> float:
+	var lift := CostumeArt.plate_lift(RewardShop.active("costume"))
+	return NAME_PLATE_Y + maxf(lift, visual.crown_lift(NAME_PLATE_Y) if is_instance_valid(visual) else 0.0)
 
 
 ## A thin gold ring under the hero's own feet (inside the job ring), so the player finds
@@ -951,7 +958,7 @@ func dismount() -> void:
 		shadow.visible = true
 	visual.position = Vector3(0, visual.position.y, 0)
 	if is_instance_valid(_name_plate):
-		_name_plate.position.y = NAME_PLATE_Y + CostumeArt.plate_lift(RewardShop.active("costume"))
+		_name_plate.position.y = _plate_y()
 	LeaderMark.raise(self, 0.0)
 
 
@@ -978,7 +985,7 @@ func _on_mount_changed() -> void:
 func _ride_step(speed: float) -> void:
 	MountVisual.carry(mount, visual, _facing, speed, move_speed(), RIDE_UPPER)
 	if is_instance_valid(_name_plate):
-		_name_plate.position.y = NAME_PLATE_Y + visual.position.y + CostumeArt.plate_lift(RewardShop.active("costume"))
+		_name_plate.position.y = _plate_y() + visual.position.y
 	# The guild leader's crown (guild war) rides up with the seat.
 	LeaderMark.raise(self, visual.position.y)
 

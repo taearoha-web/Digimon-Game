@@ -4,8 +4,8 @@ extends Node3D
 const FIT := 1.0 / 2.45
 const BACK := Vector3(0.0, 0.57, -0.09)
 const PIVOT := Vector3(0.1, 0.08, -0.12)
-const HALO_AT := Vector3(0.0, 1.22, -0.5)
-const HALO_R := 0.4
+const HALO_AT := Vector3(0.0, 1.2, -0.42)
+const HALO_R := 0.7
 
 const GREAT := 0.8
 
@@ -313,29 +313,27 @@ static func _halo_key(p_cls: String, spin: bool) -> String:
 		return key
 	var b := StarGearArt._builder()
 	var p := palette(p_cls)
-	var r := HALO_R * (1.2 if p_cls == "priest" else 1.0)
+	var r := HALO_R * (1.08 if p_cls == "priest" else 1.0)
 	if spin:
+		# Eight rays stand on the ring and point outward: the head and its crown stay clear.
 		for k in 8:
 			var a := TAU * k / 8.0
 			var long := k % 2 == 0
-			var l := r * (1.5 if long else 0.5)
-			var w := r * (0.4 if long else 0.22)
-			var at := _dir(a) * r * 1.14
+			var l := 0.44 if long else 0.2
+			var w := 0.15 if long else 0.09
+			var at := _dir(a) * (r + 0.05)
 			if long:
 				_lay(b, [Vector2(0, -l * 0.06), Vector2(w * 0.72, l * 0.2), Vector2(0, l * 1.12), Vector2(-w * 0.72, l * 0.2)], at + Vector3(0, 0, 0.004), a, 0.002, p.c if p_cls != "darklord" else p.rim, true)
 			_lay(b, [Vector2(0, 0), Vector2(w * 0.5, l * 0.22), Vector2(0, l), Vector2(-w * 0.5, l * 0.22)], at, a, w * 0.2, p.core if long else p.rim, true)
-		_ring(b, Vector3.ZERO, r * 0.78, 0.012, p.core, true)
+		_ring(b, Vector3.ZERO, r * 0.9, 0.009, p.core, true)
 		if p_cls == "priest":
-			_ring(b, Vector3.ZERO, r * 1.8, 0.016, p.rim, true)
+			_ring(b, Vector3.ZERO, r * 1.34, 0.014, p.rim, true)
 	else:
-		_ring(b, Vector3.ZERO, r, 0.05, p.c if p_cls != "darklord" else p.pale)
-		_ring(b, Vector3(0, 0, -0.012), r * 0.86, 0.016, p.rim, true)
-		_ring(b, Vector3(0, 0, 0.012), r * 0.86, 0.016, p.rim, true)
-		if p_cls == "darklord":
-			_oval(b, Vector3.ZERO, r * 0.74, r * 0.74, p.deep)
-		_star(b, Vector3(0, 0, -0.03), r * 0.42, p.rim)
-		_star(b, Vector3(0, 0, -0.05), r * 0.2, p.core)
-		_star(b, Vector3(0, 0, 0.03), r * 0.42, p.rim)
+		_ring(b, Vector3.ZERO, r, 0.026, p.c if p_cls != "darklord" else p.pale)
+		_ring(b, Vector3(0, 0, -0.012), r - 0.045, 0.01, p.rim, true)
+		_ring(b, Vector3(0, 0, 0.012), r - 0.045, 0.01, p.rim, true)
+		for k in 4:
+			_jewel(b, _dir(TAU * (k + 0.5) / 4.0) * r + Vector3(0, 0, -0.03), 0.075, p.c)
 	StarGearArt._store(key, b)
 	return key
 
