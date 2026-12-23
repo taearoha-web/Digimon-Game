@@ -522,6 +522,8 @@ static func _crown_naga(b: Dictionary, q: Dictionary, t: Basis) -> void:
 static func _chest(b: Dictionary, q: Dictionary) -> void:
 	var g: int = q.g
 	M._bodice(b, _vest(q), q.pale if g != RAVEN else q.second, q.main if g not in [SPECTRE, NAGA] else (q.deep if g == SPECTRE else q.hide), 22.0)
+	if g == TWIG:
+		M._tails(b, q.pale, q.main, 22.0)
 	match g:
 		TWIG: _body_twig(b, q)
 		RAM: _body_ram(b, q)
