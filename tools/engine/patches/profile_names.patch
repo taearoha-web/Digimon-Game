@@ -1,0 +1,11 @@
+--- a/SConstruct	2026-12-23 00:21:57.185251185 +0000
++++ b/SConstruct	2026-12-23 00:21:57.216801202 +0000
+@@ -733,7 +733,7 @@
+         if methods.using_clang(env) and not methods.is_vanilla_clang(env):
+             # Apple Clang, its linker doesn't like -s.
+             env.Append(LINKFLAGS=["-Wl,-S", "-Wl,-x", "-Wl,-dead_strip"])
+-        else:
++        elif "--profiling-funcs" not in env["LINKFLAGS"]:  # Toon Tale: `-s` would drop the names it asks for.
+             env.Append(LINKFLAGS=["-s"])
+ 
+     # Linker needs optimization flags too, at least for Emscripten.
