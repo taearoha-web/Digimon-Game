@@ -24,6 +24,13 @@ const CINCH := 0.8
 ## whole bud is wound from top to hem (radians).
 const LAP := 1.5
 const WIND := 2.4
+## Furled, the edge keeps this much of its petals or scallops: an even hem, no ragged leaves.
+const TUCK := 0.35
+## The upper storeys furl into small fluted bells, one over the other: their half-width, the
+## depth of a flute and how far they are wound.
+const BELL := [[0.0, 0.036], [0.22, 0.09], [0.6, 0.13], [0.9, 0.146], [1.0, 0.158]]
+const FLUTE := 0.13
+const BELL_WIND := 0.9
 
 var _a: Array[PackedVector3Array] = [PackedVector3Array(), PackedVector3Array()]
 var _b: Array[PackedVector3Array] = [PackedVector3Array(), PackedVector3Array()]
@@ -84,22 +91,26 @@ static func open_at(s: Dictionary, a: float, v: float, f: float) -> Vector3:
 	return Vector3(cos(a) * r * float(s.r), float(s.apex) - h * float(s.drop) - sag * float(s.r) + up * float(s.r), sin(a) * r * float(s.r))
 
 
-static func bud(v: float) -> float:
-	for i in BUD.size() - 1:
-		if v <= float(BUD[i + 1][0]):
-			return lerpf(BUD[i][1], BUD[i + 1][1], smoothstep(BUD[i][0], BUD[i + 1][0], v))
-	return BUD[-1][1]
+static func bud(v: float, rows: Array = BUD) -> float:
+	for i in rows.size() - 1:
+		if v <= float(rows[i + 1][0]):
+			return lerpf(rows[i][1], rows[i + 1][1], smoothstep(rows[i][0], rows[i + 1][0], v))
+	return rows[-1][1]
 
 
 static func _wide(s: Dictionary, t: float) -> float:
-	return bud(t) * (0.55 + 0.6 * float(s.r)) * (1.0 if bool(s.main) else 1.06)
+	return bud(t, BUD if bool(s.main) else BELL) * (0.55 + 0.6 * float(s.r)) * (1.0 if bool(s.main) else 1.06)
 
 
 ## The furled silk: panel after panel from the rib at angle [param a] ([param step] to the
 ## next), [param x] across it: out to the fold (0.5), lying over the next panels, and back.
 static func furled_at(s: Dictionary, a: float, step: float, x: float, v: float) -> Vector3:
 	var f := 1.0 - absf(2.0 * x - 1.0)
-	var t := v * lerpf(1.0, _reach(s, f), smoothstep(0.35, 1.0, v))
+	var t := v * lerpf(1.0, lerpf(1.0, _reach(s, f), TUCK), smoothstep(0.35, 1.0, v))
+	if not bool(s.main):
+		var flute := _wide(s, t) * (1.0 - FLUTE * (1.0 - sin(PI * x)) * smoothstep(0.1, 0.5, v))
+		var at := a + x * step + v * BELL_WIND
+		return Vector3(cos(at) * flute, float(s.apex) - 0.01 - t * float(s.len), sin(at) * flute)
 	var round := (LAP * f if x <= 0.5 else lerpf(1.0, LAP, f)) * step
 	var out := 0.8 + 0.2 * (smoothstep(0.05, 0.8, f) if x <= 0.5 else f * f)
 	# The hem opens like a skirt, its folds fluttering out.
@@ -246,7 +257,7 @@ func _crown(s: Dictionary, p: Dictionary, n: int, step: float, shift: float) -> 
 		var tip := open_at(s, a, minf(0.05 + long * 1.35 / float(s.r), 0.6), 0.5)
 		var foot := Vector3(0, float(s.apex) + 0.014, 0) + out * 0.022
 		var fall := (tip + Vector3(0, 0.02, 0) - foot).normalized()
-		var fall_a := (out * 0.42 + Vector3.DOWN).normalized()
+		var fall_a := (out * (0.42 if main else 0.85) + Vector3.DOWN).normalized()
 		_put(leaf, _facing(Vector3(0, float(s.apex) + 0.02, 0) + out * 0.018, fall_a, out, Vector3(long, long, long)), _facing(foot, fall, Vector3.UP, Vector3(long * 1.2, long, long)))
 
 

@@ -135,7 +135,7 @@ static func _collar(b: Dictionary, tall: float, flare: float, gap: float, ramp: 
 
 ## A mantle between two angles round the back (0 in front, the hero's left positive).
 static func _mantle(b: Dictionary, from: float, to: float, long: float, wide: float, ramp: Array, o := {}) -> void:
-	var set := {"from": from, "to": to, "n": 14, "folds": 3.0, "deep": 0.06, "steps": 4}
+	var set := {"from": from, "to": to, "n": 14, "folds": 3.0, "deep": 0.06, "steps": 4, "inset": 0.014}
 	set.merge(o, true)
 	C.robe(b, Vector3.ZERO, I, [Vector4(0.074, 0.1, 0.092, -0.014), Vector4(0.046, 0.152, 0.126, -0.014), Vector4(-0.05, 0.174, 0.16, -0.014), Vector4(-0.05 - long * 0.5, lerpf(0.174, wide, 0.6), lerpf(0.16, wide * 1.06, 0.62), -0.014), Vector4(-0.05 - long, wide, wide * 1.08, -0.014)], ramp, set)
 
@@ -313,7 +313,7 @@ static func _sea(b: Dictionary, q: Dictionary) -> void:
 	var deep: Color = q.second
 	_bodice(b, [q.rich, q.rich, q.silk])
 	for s: float in [1.0, -1.0]:
-		_mantle(b, 70.0 if s > 0.0 else 190.0, 170.0 if s > 0.0 else 290.0, 0.36, 0.27, [deep, q.silk, q.blush], {"trim": q.metal, "band": 0.012, "lining": deep, "folds": 4.0, "deep": 0.08, "cut": "scallop", "teeth": 3.0, "drop": 0.04, "n": 16})
+		_mantle(b, 70.0 if s > 0.0 else 190.0, 170.0 if s > 0.0 else 290.0, 0.36, 0.27, [deep, q.silk, q.blush], {"trim": q.metal, "band": 0.012, "lining": deep, "inset": 0.022, "folds": 4.0, "deep": 0.08, "cut": "scallop", "teeth": 3.0, "drop": 0.04, "n": 16})
 	C.robe(b, Vector3.ZERO, I, [Vector4(0.112, 0.058, 0.06, CZ), Vector4(0.092, 0.096, 0.09, CZ), Vector4(0.046, 0.142, 0.126, CZ)], [q.metal, F.scale(Color("1cb8b0")), F.scale(Color("0d5a80"))], {"n": 30, "steps": 3, "trim": q.metal, "band": 0.013, "line": [F.pearl(Color("f4fffb")), 0.012], "cut": "scallop", "teeth": 10.0, "drop": 0.018, "bite": 1.2})
 	for k in 7:
 		var a := deg_to_rad(-66.0 + 22.0 * k)
@@ -478,7 +478,7 @@ static func _fall_rows(low: float, wide: float, fit := 1.0, top := 0.1) -> Array
 
 ## A skirt from the waist to [param low], open [param gap] degrees either side in front.
 static func _skirt(b: Dictionary, low: float, wide: float, ramp: Array, gap: float, o := {}) -> void:
-	var set := {"from": gap, "to": 360.0 - gap, "n": 28, "steps": 4, "folds": 7, "deep": 0.06}
+	var set := {"from": gap, "to": 360.0 - gap, "n": 28, "steps": 4, "folds": 7, "deep": 0.06, "inset": 0.014}
 	set.merge(o, true)
 	C.robe(b, Vector3.ZERO, I, _fall_rows(low, wide, o.get("slim", 1.0)), ramp, set)
 
@@ -499,11 +499,11 @@ static func _obi(b: Dictionary, q: Dictionary, tall: float, ramp: Array, trim: V
 		C.circlet(b, Vector3(0, 0.092, HZ + 0.002), I, Vector2(0.14, 0.14), 0.01, cord, null, 18)
 
 
-## The band between the legs, from the sash down.
+## The band between the legs, from the sash down: hung off the knees, ending above the shins.
 static func _front(b: Dictionary, long: float, width: Variant, ramp: Array, metal: Color, o := {}, z := 0.114) -> void:
 	var set := {"trim": metal, "edge": 0.009, "bulge": 0.12}
 	set.merge(o, true)
-	C.strip(b, C.fall(Vector3(0, 0.07, z), I, long, 0.075), Vector3(0, 0.1, 1), width, ramp, set)
+	C.strip(b, C.fall(Vector3(0, 0.07, z), I, long * 0.9, 1.6 * long * long), Vector3(0, 0.1, 1), width, ramp, set)
 
 
 static func _bow(b: Dictionary, q: Dictionary, s: float, ramp: Array, inside: Color, o := {}) -> void:
@@ -541,8 +541,8 @@ static func _skirts(b: Dictionary, q: Dictionary) -> void:
 		return
 	if t < 7:
 		# The long kimono, lapped in front, its lining turned out at the hem.
-		_skirt(b, -0.262, 0.226, [blush, light], 16.0, {"slim": 0.94, "steps": 3, "folds": 5, "trim": second, "band": 0.011})
-		_skirt(b, -0.225, 0.238, [silk, rich, rich], 24.0, {"folds": 5, "deep": 0.045, "trim": metal, "band": 0.011, "line": [second, 0.022], "lining": blush, "cut": "back", "drop": 0.03})
+		_skirt(b, -0.262, 0.226, [blush, light], 25.0, {"slim": 0.94, "steps": 3, "folds": 5, "trim": second, "band": 0.011})
+		_skirt(b, -0.225, 0.238, [silk, rich, rich], 30.0, {"folds": 5, "deep": 0.045, "trim": metal, "band": 0.011, "line": [second, 0.022], "lining": blush, "cut": "back", "drop": 0.03})
 		_front(b, 0.29, func(u: float) -> float: return lerpf(0.09, 0.12, u), [q.rose, q.rose], metal, {"end": "round", "tip": 0.015})
 		_obi(b, q, 0.05, [second, q.rose, second.darkened(0.06)], metal, F.satin(q.bloom[0]))
 		B.blossom(b, Vector3(0.0, 0.094, 0.126), I, 0.038, q.bloom, metal, {"trim": metal})
@@ -552,7 +552,7 @@ static func _skirts(b: Dictionary, q: Dictionary) -> void:
 	if t < 10:
 		# Petals over petals, a dancer's skirt that opens as she turns.
 		var long := 0.2 + 0.012 * (t - 7)
-		_skirt(b, -0.262, 0.228, [light, blush], 16.0, {"slim": 0.94, "steps": 3, "folds": 6, "trim": metal, "band": 0.01})
+		_skirt(b, -0.262, 0.228, [light, blush], 25.0, {"slim": 0.94, "steps": 3, "folds": 6, "trim": metal, "band": 0.01})
 		_petals(b, 7, 0.126, 0.074, long + 0.075, 0.156, "round", [q.lining if t != 9 else second, second, second.lightened(0.15)], metal, 27.0)
 		_petals(b, 8, 0.132, 0.078, long, 0.142, "round", [silk, rich, rich], metal, 36.0, 34.0, 326.0)
 		_front(b, 0.3, 0.095, [q.rose, q.rose], metal, {"end": "point", "tip": 0.03})
@@ -565,7 +565,7 @@ static func _skirts(b: Dictionary, q: Dictionary) -> void:
 	match t:
 		10:
 			# A plum blossom upside down: five great petals out of a green cup.
-			_skirt(b, -0.268, 0.226, [q.lining, second], 15.0, {"slim": 0.92, "steps": 3, "folds": 6, "trim": metal, "band": 0.011})
+			_skirt(b, -0.268, 0.226, [q.lining, second], 25.0, {"slim": 0.92, "steps": 3, "folds": 6, "trim": metal, "band": 0.011})
 			for k in 5:
 				var a := deg_to_rad(52.0 + 64.0 * k)
 				C.petal(b, Vector3(sin(a) * 0.12, 0.08, cos(a) * 0.112 + HZ), C.down(Basis(Vector3.UP, a) * Basis(Vector3.RIGHT, -0.42)), 0.345, 0.3, "heart", [silk, rich, blush, light], metal, {"rows": 6, "edge": 0.01, "bulge": 0.13, "notch": 0.07, "lean": 0.03, "curl": 0.02})
@@ -578,12 +578,12 @@ static func _skirts(b: Dictionary, q: Dictionary) -> void:
 			_bow(b, q, 0.19, [second, q.rose, second.lightened(0.12)], q.lining, {"tails": 0.3, "tail": [second, q.rose], "gem": [q.gem2, metal]})
 		11:
 			# Long and slim: moonlit white under a parted blue coat, straight sashes.
-			_skirt(b, -0.274, 0.236, [q.second, F.brocade(Color("f2f7ff")), F.brocade(Color("f2f7ff"))], 12.0, {"slim": 0.95, "steps": 4, "folds": 6, "trim": metal, "band": 0.012, "line": [silk, 0.02]})
+			_skirt(b, -0.274, 0.236, [q.second, F.brocade(Color("f2f7ff")), F.brocade(Color("f2f7ff"))], 25.0, {"slim": 0.95, "steps": 4, "folds": 6, "trim": metal, "band": 0.012, "line": [silk, 0.02]})
 			for s: float in [1.0, -1.0]:
 				_skirt(b, -0.25, 0.268, [silk, rich, rich], 46.0, {"from": 46.0 if s > 0.0 else 194.0, "to": 166.0 if s > 0.0 else 314.0, "n": 14, "folds": 3, "slim": 1.03, "trim": metal, "band": 0.012, "line": [q.second, 0.018], "lining": q.second, "cut": "slope" if s > 0.0 else "rise", "drop": 0.025})
 			_front(b, 0.32, func(u: float) -> float: return lerpf(0.085, 0.12, u), [F.brocade(Color("f2f7ff")), F.brocade(Color("f2f7ff"))], metal, {}, 0.108)
 			for s: float in [-1.0, 1.0]:
-				C.strip(b, C.fall(Vector3(s * 0.062, 0.06, 0.124), Basis(Vector3.UP, s * 0.12) * Basis(Vector3.BACK, s * 0.05), 0.32, 0.07), Vector3(0, 0.1, 1), 0.052, [silk, rich], {"trim": metal, "edge": 0.007, "end": "point", "tip": 0.03, "bulge": 0.16})
+				C.strip(b, C.fall(Vector3(s * 0.062, 0.06, 0.124), Basis(Vector3.UP, s * 0.12) * Basis(Vector3.BACK, s * 0.05), 0.3, 0.13), Vector3(0, 0.1, 1), 0.052, [silk, rich], {"trim": metal, "edge": 0.007, "end": "point", "tip": 0.03, "bulge": 0.16})
 			_petals(b, 7, 0.136, 0.07, 0.1, 0.112, "heart", [q.second, F.brocade(Color("f4f8ff"))], metal, 32.0, 62.0, 298.0, {"rows": 4})
 			_obi(b, q, 0.046, [silk, rich, silk], metal, q.second)
 			B.moon(b, Vector3(0, 0.094, 0.147), I, 0.054, metal, 0.17)
@@ -592,7 +592,7 @@ static func _skirts(b: Dictionary, q: Dictionary) -> void:
 			C.tassel(b, Vector3(0.09, 0.05, 0.112), I, 0.15, q.second, metal)
 		12:
 			# The peacock's train.
-			_skirt(b, -0.27, 0.23, [q.lining, silk], 15.0, {"slim": 0.92, "steps": 3, "folds": 6, "trim": metal, "band": 0.011})
+			_skirt(b, -0.27, 0.23, [q.lining, silk], 25.0, {"slim": 0.92, "steps": 3, "folds": 6, "trim": metal, "band": 0.011})
 			for row in 3:
 				var n: int = [7, 6, 3][row]
 				for k in n:
@@ -609,17 +609,16 @@ static func _skirts(b: Dictionary, q: Dictionary) -> void:
 			_bow(b, q, 0.165, [second, q.rose], q.lining, {"tails": 0.0, "low": 0.7, "gem": [q.gem, metal]})
 		13:
 			# The great sash tied in front; behind, the gown trails.
-			_skirt(b, -0.285, 0.25, [blush, light], 12.0, {"slim": 0.92, "steps": 3, "folds": 6, "trim": metal, "band": 0.011, "cut": "back", "drop": 0.02})
-			_skirt(b, -0.256, 0.262, [silk, rich, rich], 26.0, {"trim": metal, "band": 0.012, "line": [second, 0.026], "folds": 6, "lining": blush})
+			_skirt(b, -0.285, 0.25, [blush, light], 25.0, {"slim": 0.92, "steps": 3, "folds": 6, "trim": metal, "band": 0.011, "cut": "back", "drop": 0.02})
+			_skirt(b, -0.256, 0.262, [silk, rich, rich], 30.0, {"trim": metal, "band": 0.012, "line": [second, 0.026], "folds": 6, "lining": blush})
 			_obi(b, q, 0.05, [second, q.rose, second], metal, F.satin(Color("ffb060")))
 			_front(b, 0.32, func(u: float) -> float: return lerpf(0.1, 0.15, u), [q.rose, q.rose], metal, {"end": "point", "tip": 0.03, "edge": 0.011, "gems": [q.gem2, metal, Vector3(0.026, 0.03, 0.012), 2]}, 0.124)
 			B.bow(b, Vector3(0, 0.082, 0.146), Basis(Vector3.RIGHT, 0.06), 0.132, [F.satin(Color("f0a030")), F.brocade(Color("e88a26"))], F.satin(Color("c8701e")), metal, {"low": 0.86, "rise": 0.22, "gem": [q.gem2, q.pale]})
 			for s: float in [-1.0, 1.0]:
 				C.tassel(b, Vector3(s * 0.1, 0.05, 0.112), Basis(Vector3.BACK, s * 0.12), 0.15, silk, metal)
-			_bow(b, q, 0.12, [silk, rich], second, {"tails": 0.3, "tail": [silk, rich], "wide": 0.085, "low": 0.0})
 		14:
 			# Red pleats under a long white apron of silk.
-			_skirt(b, -0.278, 0.244, [second.darkened(0.1), second, second], 12.0, {"slim": 0.95, "folds": 14, "deep": 0.05, "n": 42, "steps": 3, "trim": metal, "band": 0.011})
+			_skirt(b, -0.278, 0.244, [second.darkened(0.1), second, second], 25.0, {"slim": 0.95, "folds": 14, "deep": 0.05, "n": 42, "steps": 3, "trim": metal, "band": 0.011})
 			for k in 3:
 				var a := deg_to_rad(112.0 + 68.0 * k)
 				C.petal(b, Vector3(sin(a) * 0.132, 0.08, cos(a) * 0.122 + HZ), C.down(Basis(Vector3.UP, a) * Basis(Vector3.RIGHT, -0.4)), 0.35 if k == 1 else 0.3, 0.23, "tongue", [silk, rich, rich], metal, {"rows": 5, "edge": 0.011, "bulge": 0.12})
@@ -633,7 +632,7 @@ static func _skirts(b: Dictionary, q: Dictionary) -> void:
 			_bow(b, q, 0.17, [silk, rich], second, {"tails": 0.33, "tail": [second, q.rose], "low": 0.7, "gem": [q.gem2, metal]})
 		15:
 			# Three falls of petals, from crimson down to snow, rain at their tips.
-			_skirt(b, -0.276, 0.232, [blush, light], 13.0, {"slim": 0.92, "steps": 3, "folds": 6, "trim": metal, "band": 0.01})
+			_skirt(b, -0.276, 0.232, [blush, light], 25.0, {"slim": 0.92, "steps": 3, "folds": 6, "trim": metal, "band": 0.01})
 			_petals(b, 8, 0.124, 0.062, 0.33, 0.16, "heart", [q.bloom[0], blush, light], metal, 26.0, 22.0, 338.0, {"notch": 0.05, "rows": 4})
 			_petals(b, 7, 0.13, 0.07, 0.245, 0.155, "heart", [silk, second, blush], metal, 33.0, 32.0, 328.0, {"notch": 0.05, "rows": 4})
 			_petals(b, 8, 0.134, 0.076, 0.155, 0.13, "heart", [silk, rich, silk], metal, 40.0, 28.0, 332.0, {"notch": 0.05, "rows": 4})
@@ -647,7 +646,7 @@ static func _skirts(b: Dictionary, q: Dictionary) -> void:
 		16:
 			# Layers of evening sky, cloud at the hem.
 			var white := F.satin(Color("f8fbff"))
-			_skirt(b, -0.276, 0.244, [q.second, blush, white], 14.0, {"slim": 0.93, "folds": 8, "deep": 0.08, "steps": 3, "trim": metal, "band": 0.01})
+			_skirt(b, -0.276, 0.244, [q.second, blush, white], 25.0, {"slim": 0.93, "folds": 8, "deep": 0.08, "steps": 3, "trim": metal, "band": 0.01})
 			_skirt(b, -0.175, 0.25, [silk, q.second, blush], 26.0, {"folds": 7, "cut": "scallop", "teeth": 7.0, "drop": 0.05, "trim": metal, "band": 0.01, "deep": 0.08})
 			_petals(b, 8, 0.134, 0.074, 0.14, 0.12, "round", [q.lining, silk, rich], metal, 36.0, 40.0, 320.0, {"rows": 4})
 			_front(b, 0.31, func(u: float) -> float: return lerpf(0.085, 0.12, u), [silk, q.second, blush], metal, {"end": "swallow", "tip": 0.04})
@@ -661,22 +660,21 @@ static func _skirts(b: Dictionary, q: Dictionary) -> void:
 			_bow(b, q, 0.18, [blush, white], q.second, {"tails": 0.34, "tail": [silk, q.second, blush], "rise": 0.5, "low": 0.7, "gem": [q.gem2, metal]})
 		17:
 			# A lotus hung from the waist, jade under pearl.
-			_skirt(b, -0.28, 0.236, [blush, light], 13.0, {"slim": 0.92, "steps": 3, "folds": 6, "trim": metal, "band": 0.011})
-			_petals(b, 9, 0.124, 0.066, 0.335, 0.142, "lotus", [q.lining, second, F.satin(Color("8ae8c4"))], metal, 26.0, 22.0, 338.0, {"rows": 5})
-			_petals(b, 8, 0.13, 0.072, 0.275, 0.146, "lotus", [F.pearl(Color("ffb4cc")), q.pearl, q.pearl], metal, 32.0, 34.0, 326.0, {"rows": 5})
-			_petals(b, 9, 0.136, 0.076, 0.155, 0.11, "lotus", [q.pearl, F.pearl(Color("ffd8e4"))], metal, 38.0, 30.0, 330.0, {"rows": 4, "edge": 0.007})
+			_skirt(b, -0.28, 0.236, [blush, light], 25.0, {"slim": 0.92, "steps": 3, "folds": 6, "trim": metal, "band": 0.011})
+			_petals(b, 9, 0.124, 0.066, 0.335, 0.142, "lotus", [q.lining, second, F.satin(Color("8ae8c4"))], metal, 21.0, 22.0, 338.0, {"rows": 5})
+			_petals(b, 8, 0.13, 0.072, 0.275, 0.146, "lotus", [F.pearl(Color("ffb4cc")), q.pearl, q.pearl], metal, 24.0, 34.0, 326.0, {"rows": 5})
+			_petals(b, 9, 0.136, 0.076, 0.155, 0.11, "lotus", [q.pearl, F.pearl(Color("ffd8e4"))], metal, 31.0, 30.0, 330.0, {"rows": 4, "edge": 0.007})
 			_front(b, 0.32, 0.09, [q.rose, q.rose], metal, {"end": "point", "tip": 0.035, "gems": [q.gem, metal, Vector3(0.024, 0.032, 0.012), 3]}, 0.12)
 			_obi(b, q, 0.044, [second, q.rose, second], metal, q.pearl)
 			B.blossom(b, Vector3(0, 0.094, 0.141), I, 0.05, [F.pearl(Color("ff9ec0")), q.pearl], metal, {"n": 8, "trim": metal, "inner": [F.pearl(Color("ffc0d4")), q.pearl]})
 			for s: float in [-1.0, 1.0]:
-				C.strip(b, C.fall(Vector3(s * 0.066, 0.06, 0.118), Basis(Vector3.UP, s * 0.35) * Basis(Vector3.BACK, s * 0.1), 0.3, 0.09), Vector3(s * 0.3, 0.1, 1), 0.042, [blush, light], {"trim": metal, "edge": 0.006, "end": "point", "tip": 0.025})
-			_bow(b, q, 0.2, [q.pearl, F.pearl(Color("ffdce8"))], second, {"tails": 0.33, "tail": [blush, light], "gem": [q.gem, metal]})
+				C.strip(b, C.fall(Vector3(s * 0.066, 0.06, 0.118), Basis(Vector3.UP, s * 0.35) * Basis(Vector3.BACK, s * 0.1), 0.29, 0.13), Vector3(s * 0.3, 0.1, 1), 0.042, [blush, light], {"trim": metal, "edge": 0.006, "end": "point", "tip": 0.025})
 		_:
 			# The sea drawn up round her: waves under scales, a fish's tail behind.
 			var foam := F.pearl(Color("f4fffb"))
-			_skirt(b, -0.276, 0.234, [second, silk], 13.0, {"slim": 0.92, "steps": 3, "folds": 7, "trim": metal, "band": 0.011})
+			_skirt(b, -0.276, 0.234, [second, silk], 25.0, {"slim": 0.92, "steps": 3, "folds": 7, "trim": metal, "band": 0.011})
 			for s: float in [1.0, -1.0]:
-				_skirt(b, -0.24, 0.262, [second, silk, blush, foam], 40.0, {"from": 40.0 if s > 0.0 else 186.0, "to": 174.0 if s > 0.0 else 320.0, "n": 21, "folds": 3.5, "deep": 0.09, "cut": "scallop", "teeth": 3.5, "drop": 0.05, "trim": metal, "band": 0.012, "slim": 1.0, "lining": second})
+				_skirt(b, -0.24, 0.262, [second, silk, blush, foam], 40.0, {"from": 40.0 if s > 0.0 else 186.0, "to": 174.0 if s > 0.0 else 320.0, "n": 21, "folds": 3.5, "deep": 0.09, "cut": "scallop", "teeth": 3.5, "drop": 0.05, "trim": metal, "band": 0.012, "slim": 1.0, "lining": second, "inset": 0.024})
 			_petals(b, 9, 0.136, 0.076, 0.14, 0.112, "round", [F.scale(Color("0d5a80")), F.scale(Color("1cb8b0"))], metal, 36.0, 40.0, 320.0, {"rows": 4})
 			for s: float in [-1.0, 1.0]:
 				# The tail's two fins, sweeping out and back.
@@ -697,11 +695,12 @@ static func _lean() -> Basis:
 	return Basis(Vector3.RIGHT, deg_to_rad(-8.0))
 
 
-## A circlet on the brow, stones in it.
+## A circlet on the brow, stones in it. A tall one grows upwards: the brows stay clear.
 static func _band(b: Dictionary, q: Dictionary, tall: float, inlay: Variant, stones := [], size := 0.02) -> void:
-	C.circlet(b, BROW, _lean(), Vector2(0.19, 0.18), tall, q.metal, inlay, 24)
+	var at := BROW + Vector3(0, maxf(0.0, tall - 0.011), 0)
+	C.circlet(b, at, _lean(), Vector2(0.19, 0.18), tall, q.metal, inlay, 24)
 	if not stones.is_empty():
-		C.studs(b, BROW, _lean(), Vector2(0.196, 0.186), stones, Vector3(size, size * 1.2, size * 0.5), q.gem, q.metal)
+		C.studs(b, at, _lean(), Vector2(0.196, 0.186), stones, Vector3(size, size * 1.2, size * 0.5), q.gem, q.metal)
 
 
 static func _on(deg: float, y: float, out := 0.212) -> Vector3:
@@ -849,7 +848,7 @@ static func _peony(b: Dictionary, q: Dictionary) -> void:
 ## ★100: a silver fan open behind the head, a crescent moon on the brow.
 static func _moon_fan(b: Dictionary, q: Dictionary) -> void:
 	_band(b, q, 0.018, q.silk, [-60.0, -36.0, 36.0, 60.0])
-	B.fan(b, Vector3(0, 0.21, -0.13), Basis(Vector3.RIGHT, -0.1), 0.2, 0.4, -96.0, 96.0, 16, [[q.silk, q.rich, F.satin(Color("7ab4ff"))], [q.second, F.satin(Color("f6faff")), F.satin(Color("ffffff"))]], q.metal, q.metal, {"fold": 0.03, "sticks": 0.12, "beads": q.gem, "rim": 0.03})
+	B.fan(b, Vector3(0, 0.25, -0.12), Basis(Vector3.RIGHT, -0.1), 0.18, 0.38, -86.0, 86.0, 16, [[q.silk, q.rich, F.satin(Color("7ab4ff"))], [q.second, F.satin(Color("f6faff")), F.satin(Color("ffffff"))]], q.metal, q.metal, {"fold": 0.03, "sticks": 0.12, "beads": q.gem, "rim": 0.03})
 	B.moon(b, _on(0, 0.096, 0.216), _face(0, -0.1), 0.094, q.pale, 0.19)
 	C.gem(b, _on(0, 0.1, 0.22), _face(0, -0.1), Vector3(0.056, 0.056, 0.03), q.gem, q.metal)
 	for s: float in [-1.0, 1.0]:
@@ -864,9 +863,9 @@ static func _moon_fan(b: Dictionary, q: Dictionary) -> void:
 static func _peacock_crown(b: Dictionary, q: Dictionary) -> void:
 	var metal: Color = q.metal
 	_band(b, q, 0.02, q.silk, [-66.0, -44.0, 44.0, 66.0])
-	var c := Vector3(0, 0.23, -0.12)
+	var c := Vector3(0, 0.26, -0.12)
 	for k in 9:
-		var a := deg_to_rad((k - 4) * 22.0)
+		var a := deg_to_rad((k - 4) * 20.0)
 		var turn := Basis(Vector3.RIGHT, -0.12) * Basis(Vector3.BACK, -a)
 		B.eye(b, c + turn * Vector3(0, 0.13, 0.004 * (k % 2)), turn, 0.31 if k % 2 == 0 else 0.25, 0.128, [q.silk, q.second, q.blush] if k % 2 == 0 else [q.lining, q.silk, F.satin(Color("b48aff"))], metal, q.gem, F.gem(Color("3a1a9a")), {"rows": 5, "back": [q.silk, q.second]})
 	for s: float in [-1.0, 1.0]:
@@ -926,12 +925,14 @@ static func _sun(b: Dictionary, q: Dictionary) -> void:
 	var metal: Color = q.metal
 	var red: Color = q.second
 	_band(b, q, 0.019, red, [-56.0, -30.0, 30.0, 56.0])
-	var c := Vector3(0, 0.24, -0.19)
-	C.hoop(b, c, I, 0.205, 0.015, metal, 0.0, 360.0, 26)
-	C.hoop(b, c, I, 0.25, 0.008, red, 0.0, 360.0, 26)
+	var c := Vector3(0, 0.34, -0.17)
+	C.hoop(b, c, I, 0.19, 0.015, metal, 0.0, 360.0, 26)
+	C.hoop(b, c, I, 0.232, 0.008, red, 0.0, 360.0, 26)
 	for k in 16:
 		var long := k % 2 == 0
-		C.petal(b, c + Basis(Vector3.BACK, TAU * k / 16.0) * Vector3(0, 0.215, 0), Basis(Vector3.BACK, TAU * k / 16.0), 0.15 if long else 0.1, 0.06 if long else 0.05, "leaf", [metal, q.pale] if long else [red, F.satin(Color("ff8a94"))], metal, {"both": true, "back": metal, "rows": 4, "edge": 0.007})
+		# (short towards the nape, off the wings' roots)
+		var near := lerpf(1.0, 0.5, smoothstep(0.1, 0.8, -cos(TAU * k / 16.0)))
+		C.petal(b, c + Basis(Vector3.BACK, TAU * k / 16.0) * Vector3(0, 0.2, 0), Basis(Vector3.BACK, TAU * k / 16.0), (0.15 if long else 0.1) * near, 0.06 if long else 0.05, "leaf", [metal, q.pale] if long else [red, F.satin(Color("ff8a94"))], metal, {"both": true, "back": metal, "rows": 4, "edge": 0.007})
 	for k in 3:
 		_stand(b, (k - 1) * 26.0, 0.13 if k == 1 else 0.085, 0.085 if k == 1 else 0.062, "lotus", [q.silk, q.light], metal, {"rows": 5, "bulge": 0.2})
 	C.gem(b, _on(0, 0.05, 0.222), _face(0), Vector3(0.036, 0.05, 0.02), q.gem, q.pale, "drop")
@@ -1011,14 +1012,14 @@ static func _lotus(b: Dictionary, q: Dictionary) -> void:
 		var deg := (k - 4) * 21.0
 		_stand(b, deg, 0.135 - 0.017 * absf(k - 4.0), 0.078, "lotus", [rosy, q.pearl] if k % 2 == 0 else [q.second, F.satin(Color("9af0cc"))], metal, {"rows": 5, "bulge": 0.24, "back": q.pearl}, 8.0)
 	C.gem(b, _on(0, 0.046, 0.226), _face(0), Vector3(0.04, 0.056, 0.022), q.gem, q.pale, "drop")
-	var c := Vector3(0, 0.23, -0.19)
-	C.hoop(b, c, I, 0.222, 0.012, metal, 0.0, 360.0, 28)
+	var c := Vector3(0, 0.33, -0.17)
+	C.hoop(b, c, I, 0.2, 0.012, metal, 0.0, 360.0, 28)
 	for k in 12:
 		if k in [5, 6, 7]:
 			continue
 		var turn := Basis(Vector3.BACK, TAU * k / 12.0)
-		C.petal(b, c + turn * Vector3(0, 0.226, 0), turn, 0.158, 0.112, "lotus", [rosy, q.pearl, q.pearl], metal, {"both": true, "back": [rosy, q.pearl], "rows": 5, "edge": 0.007, "bulge": 0.14})
-		C.gem(b, c + turn * Vector3(0, 0.222, 0.012), turn, Vector3(0.024, 0.03, 0.014), q.gem if k % 2 == 0 else q.gem2, metal, "oval", 6)
+		C.petal(b, c + turn * Vector3(0, 0.204, 0), turn, 0.15 if k not in [4, 8] else 0.105, 0.104, "lotus", [rosy, q.pearl, q.pearl], metal, {"both": true, "back": [rosy, q.pearl], "rows": 5, "edge": 0.007, "bulge": 0.14})
+		C.gem(b, c + turn * Vector3(0, 0.2, 0.012), turn, Vector3(0.024, 0.03, 0.014), q.gem if k % 2 == 0 else q.gem2, metal, "oval", 6)
 	var lean := Basis(Vector3.RIGHT, -0.12)
 	var at := Vector3(0, 0.322, -0.03)
 	C.turn(b, at, lean, [Vector2(0.012, 0.21), Vector2(0.012, 0.0), Vector2(0.06, -0.03)], [metal, metal, metal], 8)
@@ -1040,9 +1041,9 @@ static func _shell(b: Dictionary, q: Dictionary) -> void:
 	var tilt := _lean()
 	_band(b, q, 0.023, deep, [-72.0, -48.0, 48.0, 72.0])
 	# The shell: broad flutes, gold between them.
-	var c := Vector3(0, 0.19, -0.17)
+	var c := Vector3(0, 0.23, -0.15)
 	for k in 9:
-		var a := deg_to_rad((k - 4) * 23.0)
+		var a := deg_to_rad((k - 4) * 21.0)
 		var turn := Basis(Vector3.RIGHT, -0.08) * Basis(Vector3.BACK, -a)
 		var h: float = [0.32, 0.36, 0.4, 0.43, 0.45, 0.43, 0.4, 0.36, 0.32][k]
 		C.petal(b, c + turn * Vector3(0, 0.07, -0.004 * absf(k - 4.0)), turn, h, h * 0.44, "heart", [deep, F.satin(Color("1a90b0")), q.silk, q.blush] if k % 2 == 1 else [q.blush, foam, foam], metal, {"both": true, "back": [deep, q.silk] if k % 2 == 1 else [q.silk, q.blush, foam], "rows": 5, "edge": 0.011, "bulge": 0.22})
