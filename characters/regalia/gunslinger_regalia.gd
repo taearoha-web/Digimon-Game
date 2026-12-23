@@ -219,6 +219,7 @@ static func _chest(b: Dictionary, q: Dictionary, rank: int) -> void:
 	var edge: Color = q.metal if step >= 1 else q.lace
 	K.shell(b, Vector3.ZERO, ID, [Vector4(0.092, 0.094, 0.082, -0.007), Vector4(0.07, 0.119, 0.102, -0.007), Vector4(0.03, 0.132, 0.114, -0.007), Vector4(-0.01, 0.132, 0.115, -0.007), Vector4(-0.05, 0.13, 0.113, -0.007), Vector4(-0.122, 0.136, 0.121, -0.007), Vector4(-0.158, 0.128, 0.114, -0.007)],
 		[coat.lightened(0.05), coat.lightened(0.05), coat, coat, coat.darkened(0.06), coat.darkened(0.1), coat.darkened(0.1)], -180.0, 180.0, 16)
+	S.yoke(b, [coat.lightened(0.08), coat.lightened(0.03), coat], edge, 62.0, 152.0 if rank == Regalia.DIVINE else 140.0, 0.006, -0.02, 0.12)
 	if rank != Regalia.DIVINE:
 		# The coat's storm cape, over the shoulders behind (and over what is worn beneath).
 		S.coat(b, Vector3(0, 0.13, -0.007), Vector2(0.108, 0.1), Vector2(0.168, 0.152), 0.114, 96.0, 264.0, [coat.lightened(0.1), coat.lightened(0.04), coat], {"rim": edge, "pipe": 0.0055, "folds": 2.0, "deep": -0.014, "n": 12, "rows": 4, "bow": 0.35, "cut": func(x: float) -> float: return 1.0 - 0.2 * absf(x)})
