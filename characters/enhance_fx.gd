@@ -35,6 +35,8 @@ const GOD_STYLE_NAMES: Array[String] = ["แสงเทพเจิดจ้า
 static var GOD_STYLE := 0
 
 static var WING_STYLE := 6
+## The whole aura's design: 0 as it was, 1 วงจักรเทพ, 2 เปลววิญญาณ, 3 ริบบิ้นดารา (AuraLook).
+static var LOOK := 0
 const WING_STYLE_NAMES: Array[String] = ["ปีกแสงขนนกร่วง", "รัศมีเทวทูต", "ปีกเพลิงหงส์", "ปีกผลึกเพชร", "ปีกดาราจักร", "ปีกอัสนีเทพ", "ปีกประกายอัสนี"]
 
 const WING_SPARK_STYLE := 6
@@ -399,6 +401,9 @@ static func wing_glow_material(color: Color, plus: int) -> ShaderMaterial:
 ## a glow in the weapon's own colour at +7/+9, electric arcs from +10, a ring of arcs
 ## round the hand at +15). [param light] is the crowd's cheap dressing (HeroVisual.decor_light).
 static func on_item(item: Node3D, plus: int, light := false) -> void:
+	if LOOK > 0:
+		AuraLook.weapon(item, plus)
+		return
 	EnhanceWeaponFx.apply(item, plus, light)
 
 
@@ -419,7 +424,7 @@ static func glow_piece(_owner: Node3D, nodes: Array, plus: int, _spot := Vector3
 	if live.is_empty():
 		return Color(0, 0, 0, 0)
 	var tone := glow_tone(color) if color.a > 0.0 else piece_color(live)
-	var overlay := glow_material(tone, plus, calm)
+	var overlay := AuraLook.hull(plus) if LOOK > 0 else glow_material(tone, plus, calm)
 	var found := false
 	for node in live:
 		for m in MeshKit.collect_meshes(node):
@@ -432,7 +437,7 @@ static func glow_piece(_owner: Node3D, nodes: Array, plus: int, _spot := Vector3
 
 static func glow_outfit(mat: ShaderMaterial, color: Color, plus: int, calm := false) -> void:
 	mat.set_shader_parameter("enhance_color", glow_tone(color))
-	mat.set_shader_parameter("enhance_glow", glow_strength(plus) * (CALM_GLOW if calm else 1.0))
+	mat.set_shader_parameter("enhance_glow", 0.0 if LOOK > 0 else glow_strength(plus) * (CALM_GLOW if calm else 1.0))
 
 
 static func on_body(visual: Node3D, plus: int, light := false, color := Color(0, 0, 0, 0), calm := false) -> Array[Node]:
@@ -444,6 +449,9 @@ static func on_body(visual: Node3D, plus: int, light := false, color := Color(0,
 	visual.add_child(root)
 	made.append(root)
 	var head := 1.85 if bool(visual.get("chibi")) else 2.2
+	if LOOK > 0:
+		AuraLook.body(root, plus, head)
+		return made
 	var rich := not light and MemoryGuard.pressure < 2
 	var tone := glow_tone(color) if color.a > 0.0 else Color(0.8, 0.9, 1.0)
 	_orbs(root, tone, head, rich)
@@ -769,6 +777,12 @@ static func _god_flame_mesh() -> ArrayMesh:
 ## glow spread behind them and light feathers drifting down (+15: every colour of the
 ## rainbow). Returns the holder (the caller frees it with the outfit), or null below +10.
 static func wing_flair(owner: Node3D, plus: int, spot: Vector3, light := false) -> Node3D:
+	if LOOK > 0 and plus >= GLOW_FROM:
+		var made := Node3D.new()
+		made.name = "WingFlair"
+		owner.add_child(made)
+		AuraLook.wings(owner, made, plus)
+		return made
 	if plus < 10:
 		return null
 	if WING_STYLE > 0:

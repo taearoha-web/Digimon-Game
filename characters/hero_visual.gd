@@ -831,6 +831,8 @@ func _glow_armor(nodes: Array, armor: Variant, spot: Vector3) -> void:
 			var mat := (node as MeshInstance3D).material_override as ShaderMaterial
 			if mat != null and mat.shader == CHIBI_OUTFIT:
 				EnhanceFx.glow_outfit(mat, _outfit_color, plus, _chatur_calm())
+				if EnhanceFx.LOOK > 0:
+					(node as MeshInstance3D).material_overlay = AuraLook.hull(plus)
 
 
 ## The cloth colour a chibi's outfit is dyed for [param armor].
@@ -860,6 +862,7 @@ func _wing_flair(back: Node3D, plus: int) -> void:
 
 
 func refresh() -> void:
+	AuraLook.cls = String(class_id)
 	_crown_top = -1.0
 	dressed += 1
 	_face = null
@@ -1126,6 +1129,8 @@ func _make_aura() -> void:
 		for made in EnhanceFx.on_body(self, whole, decor_light, _outfit_color, _chatur_calm()):
 			made.set_meta("far_decor", true)
 			_body_nodes.append(made)
+	if EnhanceFx.LOOK > 0 and whole >= EnhanceFx.BODY_FROM:
+		return
 	var chatur_aura := ChaturGearArt.worn_count(equip, String(class_id)) >= ChaturGearArt.AURA_PIECES
 	if chatur_aura:
 		var god_aura := ChaturGearArt.aura(String(class_id), decor_light)
