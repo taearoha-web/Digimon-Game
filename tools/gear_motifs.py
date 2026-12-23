@@ -171,16 +171,19 @@ def priest(p):  # a cross of lilies in a ring of light
     p.disc(0, 0, 0.06, 0)
 
 
-def bard(p):  # a lyre with a note
+def bard(p):  # a lyre in a wreath of laurel
     for s in (1, -1):
-        pts = [(s * (0.12 + 0.46 * math.sin(math.pi * u) + 0.2 * u), -0.6 + 1.35 * u) for u in [i / 20 for i in range(21)]]
-        p.line(pts, 0.11)
-        p.disc(s * 0.4, 0.78, 0.13)
-        p.line([(s * 0.1, -0.5), (s * 0.1, 0.5)], 0.035)
-    p.line([(-0.5, 0.5), (0.5, 0.5)], 0.08)
-    p.line([(0, -0.5), (0, 0.5)], 0.035)
-    p.poly([(-0.3, -0.56), (0.3, -0.56), (0.2, -0.78), (-0.2, -0.78)])
-    petals(p, 0, -0.9, 5, 0.12, 0.09)
+        pts = [(s * (0.1 + 0.4 * math.sin(math.pi * u) + 0.16 * u), -0.42 + 1.0 * u) for u in [i / 20 for i in range(21)]]
+        p.line(pts, 0.1)
+        p.ring(s * 0.4, 0.62, 0.15, 0.075)
+        p.line([(s * 0.17, -0.34), (s * 0.17, 0.36)], 0.04)
+        for k in range(4):
+            a = math.pi * (1.5 + s * (0.13 + 0.15 * k))
+            leaf(p, 0.72 * math.cos(a), 0.72 * math.sin(a) + 0.02, a + s * (math.pi / 2 - 0.55), 0.3, 0.16)
+    p.line([(-0.42, 0.38), (0.42, 0.38)], 0.075)
+    p.line([(0, -0.34), (0, 0.36)], 0.04)
+    p.poly([(-0.24, -0.38), (0.24, -0.38), (0.15, -0.56), (-0.15, -0.56)])
+    star(p, 0, 0.78, 4, 0.16, 0.05, math.pi / 4)
 
 
 def parasol(p):  # a cherry blossom

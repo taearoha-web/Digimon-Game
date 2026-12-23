@@ -738,12 +738,13 @@ static func petal(b: Dictionary, at: Vector3, basis: Basis, h: float, w: float, 
 		laid.append(weft)
 	sheet(b, pts, cols, basis * Vector3(0, 0, 1), o.get("glow", false), o.get("weave", 1.3), Vector2(0.5, 0.0), laid)
 	if o.get("both", false):
-		var tone: Color = o.get("back", trim if trim is Color else ramp[-1])
+		var tones: Array = o.back if o.get("back") is Array else [o.get("back", trim if trim is Color else ramp[-1])]
 		var behind := []
 		var dye := []
 		for i in range(0, pts.size()):
 			var p: PackedVector3Array = pts[i]
 			var last := p.size() - 1
+			var tone: Color = Tailor.shade(tones, us[i][0]) if tones.size() > 1 else tones[0]
 			behind.append([p[0], p[last / 2] - basis.z * 0.004, p[last]])
 			dye.append([tone, tone.darkened(0.08), tone.darkened(0.04)])
 		sheet(b, behind, dye, basis * Vector3(0, 0, -1), o.get("glow", false))
@@ -945,3 +946,127 @@ static func coil(y0: float, y1: float, r: Vector2, turns: float, a0 := 0.0, n :=
 		var wide := lerpf(r.x, r.y, u)
 		out.append(Vector3(sin(a) * wide, lerpf(y0, y1, u), cos(a) * wide))
 	return out
+
+
+# --- The stage: hats, frills, music -------------------------------------------------------
+
+## A hat's brim round the basis' y axis from a crown [param r0] wide: [param reach] and
+## [param lift] (Callable(radians, 0 in front)) say how far it goes out and turns up.
+## [param top] is its upper cloth, [param under] the side a turned-up flap shows.
+static func brim(b: Dictionary, at: Vector3, basis: Basis, r0: Vector2, reach: Callable, lift: Callable, top: Color, under: Color, trim: Color, n := 28, band := 0.012, curve := 1.7) -> void:
+	for face: float in [1.0, -1.0]:
+		var pts := []
+		var cols := []
+		var outs := []
+		var laid := []
+		for row in ([[0.0, 0], [0.4, 0], [0.75, 0], [-2.0, 0], [-2.0, 1], [-1.0, 2], [1.0, 1]] if face > 0.0 else [[0.0, 0], [0.4, 0], [0.75, 0], [-2.0, 0], [-2.0, 1], [1.0, 1]]):
+			var line: PackedVector3Array = []
+			var tint: PackedColorArray = []
+			var hint: PackedVector3Array = []
+			var weft: PackedVector2Array = []
+			for k in n + 1:
+				var a := TAU * k / n
+				var out: float = reach.call(a)
+				var up: float = lift.call(a)
+				var long := maxf(Vector2(out, up).length(), 0.001)
+				var u: float = row[0]
+				if u < 0.0:
+					u = 1.0 + (u + (1.0 if u == -2.0 else 0.5)) * minf(band / long, 0.4)
+				var d := Vector3(sin(a), 0, cos(a))
+				var h := up * pow(u, curve) + 0.0
+				# (The two faces lie a hair apart, along their own normal.)
+				var slope := Vector2(out, up * curve * pow(maxf(u, 0.05), curve - 1.0)).normalized()
+				var gap := face * 0.0022 * (1.0 - pow(u, 6.0))
+				line.append(at + basis * (Vector3(d.x * (r0.x + out * u - slope.y * gap), h + slope.x * gap, d.z * (r0.y + out * u - slope.y * gap))))
+				hint.append(basis * (Vector3.UP - d * 0.6) * face)
+				weft.append(Vector2(a * (r0.x + 0.05), long * u))
+				var tone: Color = (top if face > 0.0 else under).darkened(0.14 * (1.0 - u))
+				tint.append(tone if int(row[1]) == 0 else trim.lightened(0.12 if int(row[1]) == 2 else 0.0))
+			pts.append(line)
+			cols.append(tint)
+			outs.append(hint)
+			laid.append(weft)
+		sheet(b, pts, cols, outs, false, 1.0, Vector2.ZERO, laid)
+
+
+## A gathered frill round the basis' y axis: jabots, cuffs, ruffs, flounces.
+static func frill(b: Dictionary, at: Vector3, basis: Basis, r: Vector2, out: float, fall: float, waves: int, cloth: Color, trim: Variant = null, from := -180.0, to := 180.0, o := {}) -> void:
+	var set := {"from": from, "to": to, "n": waves * 3, "steps": 2, "folds": float(waves), "deep": float(o.get("deep", 0.13)), "gather": 0.35, "trim": trim, "band": 0.006, "side": 0.0, "shade": 0.26, "lining": cloth.darkened(0.25) if o.get("back", true) else null}
+	set.merge(o, true)
+	robe(b, at, basis, [Vector4(0.0, r.x, r.y, 0), Vector4(-fall * 0.4, r.x + out * 0.7, r.y + out * 0.7, 0), Vector4(-fall, r.x + out, r.y + out, 0)], [cloth.darkened(0.06), cloth, cloth.lightened(0.04)], set)
+
+
+## A gold note [param s] high standing on [param at], [param twin]: two under one beam.
+static func note(b: Dictionary, at: Vector3, basis: Basis, s: float, metal: Color, twin := false) -> void:
+	var span := s * 0.6
+	var tops := []
+	for k in (2 if twin else 1):
+		var foot := at + basis * Vector3((k - 0.5) * span if twin else 0.0, k * s * 0.1, 0)
+		plaque(b, foot, basis * Basis(Vector3.BACK, 0.42), round_line(s * 0.23, s * 0.165, 8), metal, null, s * 0.045, 0.8, true)
+		var stem := foot + basis * Vector3(s * 0.185, s * 0.05, 0)
+		var top := stem + basis * Vector3(0, s * 0.8, 0)
+		Tailor.horn(b, [stem, top], [s * 0.036, s * 0.034], [metal, metal.lightened(0.1)], false, 4)
+		tops.append(top)
+	if twin:
+		var beam_basis := basis * Basis(Vector3.BACK, atan2(0.1, 0.6))
+		K.board(b, (tops[0] + tops[1]) * 0.5 - basis.y * s * 0.05, beam_basis, [Vector2(-span * 0.56, s * 0.08), Vector2(span * 0.56, s * 0.08), Vector2(span * 0.56, -s * 0.08), Vector2(-span * 0.56, -s * 0.08)], [[1.0, 0.0, metal.darkened(0.08)], [0.8, s * 0.04, metal.lightened(0.14)], [0.0, s * 0.04, metal]])
+		K.board(b, (tops[0] + tops[1]) * 0.5 - basis.y * s * 0.05, basis * Basis(Vector3.UP, PI) * Basis(Vector3.BACK, -atan2(0.1, 0.6)), [Vector2(-span * 0.56, s * 0.08), Vector2(span * 0.56, s * 0.08), Vector2(span * 0.56, -s * 0.08), Vector2(-span * 0.56, -s * 0.08)], [[1.0, 0.0, metal.darkened(0.08)], [0.8, s * 0.04, metal.lightened(0.14)], [0.0, s * 0.04, metal]])
+	else:
+		petal(b, tops[0] + basis * Vector3(-s * 0.02, s * 0.02, 0), basis * Basis(Vector3.BACK, -2.35), s * 0.5, s * 0.2, "leaf", [metal, metal.lightened(0.12)], null, {"both": true, "back": metal, "sway": s * 0.2, "rows": 4})
+
+
+## The treble clef, [param s] from its middle to its top.
+static func clef(b: Dictionary, at: Vector3, basis: Basis, s: float, metal: Color, stone: Variant = null) -> void:
+	var line := []
+	for q in [Vector2(0.02, -0.34), Vector2(-0.18, -0.2), Vector2(-0.08, 0.02), Vector2(0.18, 0.0), Vector2(0.32, -0.24), Vector2(0.2, -0.52), Vector2(-0.08, -0.58), Vector2(-0.38, -0.4), Vector2(-0.42, -0.06), Vector2(-0.2, 0.26), Vector2(0.1, 0.52), Vector2(0.22, 0.8), Vector2(0.1, 1.04), Vector2(-0.06, 0.84), Vector2(-0.04, 0.42), Vector2(0.08, -0.3), Vector2(0.14, -0.86), Vector2(-0.02, -1.08), Vector2(-0.2, -0.98)]:
+		line.append(q * s)
+	scroll(b, at, basis, line, s * 0.085, metal, true, 2, 4)
+	if stone is Color:
+		gem(b, at + basis * Vector3(0.03 * s, -0.26 * s, s * 0.06), basis, Vector3(s * 0.26, s * 0.26, s * 0.12), stone, metal)
+
+
+## A lyre [param s] high round its middle: two curling arms, a yoke, strings of light.
+static func lyre(b: Dictionary, at: Vector3, basis: Basis, s: float, metal: Color, stone: Color, light: Color, strings := 4, thick := 0.05) -> void:
+	var fine := s > 0.13
+	for side: float in [-1.0, 1.0]:
+		scroll(b, at, basis, [Vector2(side * 0.04, -0.46) * s, Vector2(side * 0.34, -0.34) * s, Vector2(side * 0.42, -0.02) * s, Vector2(side * 0.26, 0.26) * s, Vector2(side * 0.36, 0.5) * s, Vector2(side * 0.56, 0.46) * s, Vector2(side * 0.52, 0.3) * s], s * thick, metal, fine, 2 if fine else 1, 5 if fine else 4)
+	Tailor.horn(b, [at + basis * Vector3(-0.32 * s, 0.27 * s, 0), at + basis * Vector3(0.32 * s, 0.27 * s, 0)], [s * thick * 0.62, s * thick * 0.62], [metal.lightened(0.1), metal], false, 4)
+	for k in strings:
+		var x := ((k + 0.5) / strings - 0.5) * 0.4 * s
+		Tailor.horn(b, [at + basis * Vector3(x * 0.8, -0.38 * s, 0), at + basis * Vector3(x, 0.27 * s, 0)], [s * 0.011, s * 0.011], [light, light], true, 3)
+	gem(b, at + basis * Vector3(0, -0.42 * s, s * 0.04), basis, Vector3(0.2, 0.2, 0.09) * s, stone, metal)
+
+
+## Piano keys round a disc: an arc of pearl keys between two gold rims with the dark
+## ones laid on them.
+static func keys(b: Dictionary, at: Vector3, basis: Basis, r0: float, r1: float, from: float, to: float, n: int, white: Color, black: Color, metal: Color, lone := 0) -> void:
+	for face: float in [1.0, -1.0]:
+		var pts := []
+		var cols := []
+		for e in 3:
+			var line: PackedVector3Array = []
+			var tint: PackedColorArray = []
+			for k in n * 3 + 1:
+				var key := k / 3
+				var a := deg_to_rad(lerpf(from, to, (key + [0.0, 0.84, 0.92][k % 3]) / n if k < n * 3 else 1.0))
+				var r: float = [r0, r0 + (r1 - r0) * 0.92, r1][e]
+				line.append(at + basis * Vector3(sin(a) * r, cos(a) * r, face * ([0.004, 0.006, 0.0][e])))
+				tint.append(white.darkened(0.45) if k % 3 == 2 else white)
+			pts.append(line)
+			cols.append(tint)
+		sheet(b, pts, cols, basis * Vector3(0, 0, face))
+		for k in n:
+			# (Two and three between the whites, as on the instrument.)
+			if k == 0 or (k + lone) % 7 in [0, 3]:
+				continue
+			var a := deg_to_rad(lerpf(from, to, float(k) / n))
+			var half := deg_to_rad(absf(to - from) / n) * 0.3
+			var line := []
+			for q in [Vector2(-half, 1.0), Vector2(half, 1.0), Vector2(half, 0.42), Vector2(-half, 0.42)]:
+				var r := lerpf(r0, r1, q.y)
+				line.append(Vector2(sin(a + q.x) * r * face, cos(a + q.x) * r))
+			var turned := basis if face > 0.0 else basis * Basis(Vector3.UP, PI)
+			var hub := Vector2(sin(a) * face, cos(a)) * lerpf(r0, r1, 0.7)
+			K.board(b, at + turned * Vector3(0, 0, 0.005), turned, line, [[1.0, 0.0, black.darkened(0.2)], [0.8, 0.007, black.lightened(0.1)], [0.0, 0.007, black]], hub)
+	hoop(b, at, basis, r0, 0.009, metal, from, to, maxi(10, int(n * 1.3)))
+	hoop(b, at, basis, r1, 0.009, metal, from, to, maxi(10, int(n * 1.3)))
