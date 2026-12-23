@@ -18,8 +18,9 @@ const LAP := Vector2(80.0, 128.0)
 ## Over the lap the layers lie apart by up to this much more: a layer cut from few rows runs
 ## straight where the one under it bends, and would sink into it.
 const LOFT := 0.036
-## And by this much more, a layer off the one under it.
-const OVER := 0.02
+## And by this share of its distance to the innermost cloth, up to the second number: the
+## tabs and petals over the skirts too.
+const OVER := Vector2(0.75, 0.042)
 ## And the linings, which face the legs, are tucked this much closer to them.
 const TUCK := 0.014
 const TURNS := 48   ## columns of the table round the hero
@@ -118,7 +119,7 @@ static func bend(mesh: Mesh, hip: Vector3, legs: Array) -> ArrayMesh:
 			var d := z / r
 			var n := normals[i]
 			var ahead := n.x * c + n.z * d
-			off += (clampf(off, 0.0, LOFT) + clampf(off - _at(under, u, down), 0.0, OVER) if ahead > -0.3 else -TUCK) * _lap(turn)
+			off += (clampf(off, 0.0, LOFT) + clampf((off - _at(under, u, down)) * OVER.x, 0.0, OVER.y) if ahead > -0.3 else -TUCK) * _lap(turn)
 			var far := line.x + line.z * off
 			at[i] = Vector3(hip.x + c * far, top + line.y + line.w * off, hip.z + d * far)
 			var across := n.x * d - n.z * c
