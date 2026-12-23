@@ -91,7 +91,7 @@ static func framed(b: Dictionary, map: Callable, line: Array, band: float, high:
 
 ## The back of a shield on [param line] over [param map]: a rolled rim, a dished lining and
 ## two straps across it at the heights [param straps].
-static func back(b: Dictionary, map: Callable, line: Array, rim: Color, lining: Color, strap: Color, straps := [0.24, -0.14]) -> void:
+static func back(b: Dictionary, map: Callable, line: Array, rim: Color, lining: Color, strap: Color, straps := [0.24, -0.14], reach := 0.34) -> void:
 	var n := line.size()
 	var pts := []
 	var cols := []
@@ -115,7 +115,7 @@ static func back(b: Dictionary, map: Callable, line: Array, rim: Color, lining: 
 		var sheet := []
 		var tone := []
 		for k in 5:
-			var x := lerpf(-0.34, 0.34, k / 4.0)
+			var x := lerpf(-reach, reach, k / 4.0)
 			var z := -0.028 - 0.03 * sin(PI * k / 4.0)
 			sheet.append([map.call(Vector3(x, float(y) + 0.035, z)), map.call(Vector3(x, float(y) - 0.035, z))])
 			tone.append([strap.lightened(0.05), strap.darkened(0.1)])
