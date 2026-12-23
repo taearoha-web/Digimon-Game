@@ -117,6 +117,10 @@ jobs:
         env:
           XDG_DATA_HOME: /tmp/toon-ci-world-players
         run: Godot_v4.3-stable_linux.x86_64 --headless --path . res://tests/integration/world_players_test.tscn
+      - name: Arriving in a map (every map through every portal - the hero stands on the map's side of it, clear of all portals and of anything solid, the way on never leads back through one; the village from inside its gate; the portals rest for a moment, then travel once)
+        env:
+          XDG_DATA_HOME: /tmp/toon-ci-arrival
+        run: Godot_v4.3-stable_linux.x86_64 --headless --path . res://tests/integration/arrival_test.tscn
       - name: Mesh copies in memory (the vertices of meshes read lately, never more than the limit, dead meshes first, each mesh its own vertices)
         env:
           XDG_DATA_HOME: /tmp/toon-ci-mesh-arrays

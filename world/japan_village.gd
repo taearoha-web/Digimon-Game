@@ -21,6 +21,9 @@ const RADIUS := 80.0
 ## Where things stand, shared with the zone (NPC spots sit in front of these).
 const START := Vector3(0, 0, 19)
 const GATE := Vector3(0, 0, 70)
+## Where someone coming in from the meadow stands: inside the great gate, its portal (outside,
+## at GATE.z + 4) behind them and the avenue ahead.
+const ARRIVAL := Vector3(0, 0, 60)
 const PLAZA_RADIUS := 14.0
 const SHRINE := Vector3(0, 0, -64)
 ## The shrine hall is built a third larger than the kit's: the end of the grand axis.

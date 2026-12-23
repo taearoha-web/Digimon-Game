@@ -166,6 +166,8 @@ var _wboss: Mob
 var _golden: Mob
 var _golden_window := -1
 var _portal_hold := 0.0
+## Seconds the portals still rest after the hero's arrival.
+var _portal_rest := 0.0
 var _interact_timer := 0.0
 var _start := Vector3.ZERO
 var _kills := 0
@@ -1222,6 +1224,7 @@ func _spawn_hero() -> void:
 		spawn = _spawn_for(String(Game.profile["spawn_override"]))
 		Game.profile["spawn_override"] = ""
 	hero.global_position = spawn + Vector3(0, 0.2, 0)
+	_portal_rest = ARRIVAL_REST
 	hero.set_facing(PI * 0.5 if not (is_town or is_hall) else PI)
 	# Refreshed on the spot (SelfRefresh): back where it stood, unhurt till the map is shown.
 	var place := SelfRefresh.take_place(zone_id)
@@ -1424,12 +1427,25 @@ func entrance() -> Vector3:
 	return _start
 
 
+## A portal takes the hero who stands this near it (metres) for PORTAL_SECONDS.
+const PORTAL_REACH := 2.6
+const PORTAL_SECONDS := 0.45
+## Someone who came through a portal appears this far from it, on the map's side: the way on
+## never leads back through it.
+const ARRIVAL_GAP := 5.5
+## The portals rest this long after an arrival: a thumb still on the stick or a step the
+## wrong way does not send the hero straight back.
+const ARRIVAL_REST := 3.0
+
+
 ## Where to appear after arriving from another zone.
 func _spawn_for(from_zone: String) -> Vector3:
 	for portal in portals:
 		if String(portal.to) == from_zone:
+			if is_town:
+				return JapanVillage.ARRIVAL
 			var p: Vector3 = portal.pos
-			return p + (Vector3(4, 0, 0) if not is_town and p.x < 0 else (Vector3(-4, 0, 0) if not is_town else Vector3(0, 0, 4)))
+			return p - Vector3(p.x, 0, p.z).normalized() * ARRIVAL_GAP
 	return _start
 
 
@@ -1511,11 +1527,14 @@ func _add_npc(role: String, npc_name: String, class_id: StringName, title: Strin
 # ---------------------------------------------------------------------------
 
 func _check_portals(delta: float) -> void:
+	if _portal_rest > 0.0:
+		_portal_rest -= delta
+		return
 	var near := false
 	for portal in portals:
 		var d: Vector3 = hero.global_position - portal.pos
 		d.y = 0.0
-		if d.length() < 2.6:
+		if d.length() < PORTAL_REACH:
 			near = true
 			var reason := ZoneData.access_reason(portal.to, int(Game.profile.level), int(Game.paragon().level))
 			if not reason.is_empty():
@@ -1524,7 +1543,7 @@ func _check_portals(delta: float) -> void:
 				_portal_hold = 0.001
 				continue
 			_portal_hold += delta
-			if _portal_hold > 0.45:
+			if _portal_hold > PORTAL_SECONDS:
 				_portal_hold = 0.0
 				travel_requested.emit(portal.to)
 				return
