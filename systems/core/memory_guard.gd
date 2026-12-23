@@ -16,13 +16,17 @@ extends RefCounted
 
 ## [raise above, drop below] in MB, for phones / browsers and for desktops.
 const VIDEO_PHONE := [135.0, 110.0, 170.0, 145.0]   # level 1 raise/drop, level 2 raise/drop
-const HEAP_PHONE := [250.0, 215.0, 310.0, 275.0]
+## The heap a page reports starts at 320 MB: the game's own engine reserves that at once
+## (tools/engine/build_options.py), a village visit fills 286 of it, and it grows in steps
+## from there (384, 461). A line below 320 would hold every phone at the strictest level.
+const HEAP_PHONE := [390.0, 350.0, 450.0, 410.0]
 ## An iPhone / iPad (Safari or a home-screen app) closes the page much earlier: a
 ## v0.9.4 Dark Lord session was closed at a 199 MB heap and 117 MB of video memory
-## without the guard ever stepping in (its phone lines are 250 / 135), and a native
-## 30-minute soak of the same hunt stays flat, so the budget, not a leak, ran out.
+## without the guard ever stepping in, and a native 30-minute soak of the same hunt stays
+## flat, so the budget, not a leak, ran out. That page also held the whole game pack in
+## memory (163 MB, now on disk: tools/web/pack_store.js), so its heap line was 199 + 139.
 const VIDEO_IOS := [100.0, 85.0, 130.0, 115.0]
-const HEAP_IOS := [175.0, 155.0, 225.0, 200.0]
+const HEAP_IOS := [340.0, 325.0, 400.0, 385.0]
 const VIDEO_DESKTOP := [700.0, 600.0, 1000.0, 880.0]
 const HEAP_DESKTOP := [1400.0, 1200.0, 1900.0, 1700.0]
 const TICK_SECONDS := 2.0

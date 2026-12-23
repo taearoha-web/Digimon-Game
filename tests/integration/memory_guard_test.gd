@@ -63,14 +63,24 @@ func _ready() -> void:
 	for art in [BuffArt, EliteSkillArt, SpellSpectacle, VfxArt, BardSkillArt, ShadowSkillArt, LordSkillArt, SkillInk, ShaderBurst, ThunderStormArt, VfxKit]:
 		art.release_mesh_cache()
 	check(BuffArt._meshes.is_empty() and EliteSkillArt._meshes.is_empty() and SpellSpectacle._tube_meshes.is_empty() and VfxArt._art_meshes.is_empty(), "travel releases the cached skill art meshes")
-	# An iPhone has its own, lower lines: the readings of the v0.9.4 Dark Lord session
-	# that was closed (199 MB heap, 117 MB video) trim the effects there.
+	# What the engine reserves at the start (320 MB) is no pressure, on any phone.
+	for ios in [0, 1]:
+		MemoryGuard.ios_override = ios
+		MemoryGuard.phone_override = 1
+		MemoryGuard.video_mb = 1.0
+		MemoryGuard.heap_mb = 320.0
+		check(MemoryGuard._wanted(2.0) == 0, "the engine's own reserve is no pressure (ios %d)" % ios)
+		MemoryGuard.heap_mb = 461.0
+		check(MemoryGuard._wanted(2.0) == 2, "a heap grown twice is (ios %d)" % ios)
+	MemoryGuard.phone_override = -1
+	# An iPhone has its own, lower lines: the video memory of the v0.9.4 Dark Lord session
+	# that was closed (117 MB) trims the effects there, and so does a heap that grew once.
 	MemoryGuard.ios_override = 1
 	MemoryGuard.video_mb = 117.0
-	MemoryGuard.heap_mb = 199.0
+	MemoryGuard.heap_mb = 384.0
 	MemoryGuard.set_level(MemoryGuard._wanted(2.0), tree)
 	check(MemoryGuard.lines()[0] == MemoryGuard.VIDEO_IOS and MemoryGuard.pressure == 1, "an iPhone trims at the readings of the closed session (%d)" % MemoryGuard.pressure)
-	MemoryGuard.heap_mb = 240.0
+	MemoryGuard.heap_mb = 461.0
 	MemoryGuard.set_level(MemoryGuard._wanted(2.0), tree)
 	check(MemoryGuard.pressure == 2, "and goes strict above its heap line")
 	MemoryGuard.heap_mb = 1.0
