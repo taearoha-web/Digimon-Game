@@ -943,7 +943,7 @@ static func _belt(b: Dictionary, q: Dictionary) -> void:
 	_hips(b, q)
 	# The totem cloth.
 	var fall := low + 0.055 if g > 0 else 0.13
-	var turn := Basis(Vector3.RIGHT, deg_to_rad(-11.0))
+	var turn := Basis(Vector3.RIGHT, deg_to_rad(-23.0))
 	R.petal(b, Vector3(0, 0.082, 0.124), turn, fall, 0.096 + 0.002 * g, {ORACLE: "straight", MIST: "round", SPECTRE: "flame", NAGA: "flame"}.get(g, "point"), q.metal if g > 0 else q.pale, [q.band, q.band] if g > 0 else [q.second, q.second], 0.012, 0.1, 0.0, 0.0, 5, 0.16, q.lining)
 	_totem(b, Vector3(0, 0.082, 0.124) + turn * Vector3(0, -fall * 0.6, 0.02), turn, 0.02 + 0.0012 * g, q, g >= 2)
 	# The girdle.
@@ -1069,16 +1069,16 @@ static func _boots(b: Dictionary, q: Dictionary) -> void:
 		var leg := R.cut(c, [Vector4(0.02, 0.06, 0.062, 0), Vector4(-0.03, 0.058, 0.062, 0), Vector4(-0.082, 0.056, 0.062, 0.002)])
 		R.cloth(b, leg, [[0.0, q.deep], [1.0, q.deep]], 12, 1, null, 0.0)
 	if g in [GROVE, NAGA]:
-		R.petals(b, c + Vector3(0, 0.03, 0), Vector2(0.056, 0.058), 7, -180.0, 180.0, 24.0, 0.072, 0.062, "leaf" if g == GROVE else "flame", q.metal, [GearFinish.satin(Color("1f7a3c")), GearFinish.satin(Color("9ad04a"))] if g == GROVE else [q.second, q.main], 0.01, 0.16, 0.0, 3, 0.18)
+		R.petals(b, c + Vector3(0, 0.01, 0), Vector2(0.056, 0.058), 7, -180.0, 180.0, 15.0, 0.072, 0.062, "leaf" if g == GROVE else "flame", q.metal, [GearFinish.satin(Color("1f7a3c")), GearFinish.satin(Color("9ad04a"))] if g == GROVE else [q.second, q.main], 0.01, 0.16, 0.0, 3, 0.18)
 	elif g in [RAVEN, ELK, FOX]:
-		R.petals(b, c + Vector3(0, 0.03, 0), Vector2(0.056, 0.058), 8, -180.0, 180.0, 28.0, 0.074, 0.055, "leaf", q.fur if g == RAVEN else GearFinish.feather(q.second), [q.fur, q.tip] if g == RAVEN else [GearFinish.feather(q.second), GearFinish.feather(q.pale)], 0.01, 0.16, 0.0, 3, 0.24)
+		R.petals(b, c + Vector3(0, 0.01, 0), Vector2(0.056, 0.058), 8, -180.0, 180.0, 15.0, 0.074, 0.055, "leaf", q.fur if g == RAVEN else GearFinish.feather(q.second), [q.fur, q.tip] if g == RAVEN else [GearFinish.feather(q.second), GearFinish.feather(q.pale)], 0.01, 0.16, 0.0, 3, 0.24)
 	else:
-		R.fur(b, c + Vector3(0, 0.026, 0), Vector2(0.056, 0.058), 9, -180.0, 180.0, 30.0, 0.058 + 0.002 * g, 0.056, q.fur, q.tip)
-	R.band(b, c + Vector3(0, 0.026, 0), I, Vector2(0.057, 0.059), [[0.012, 0.0], [0.0, 0.009], [-0.012, 0.0]], [q.metal if g > 0 else q.second, q.metal if g > 0 else q.second, q.metal if g > 0 else q.second], 14)
+		R.fur(b, c + Vector3(0, 0.008, 0), Vector2(0.056, 0.058), 9, -180.0, 180.0, 17.0, 0.058 + 0.002 * g, 0.056, q.fur, q.tip)
+	R.band(b, c + Vector3(0, 0.008, 0), I, Vector2(0.057, 0.059), [[0.012, 0.0], [0.0, 0.009], [-0.012, 0.0]], [q.metal if g > 0 else q.second, q.metal if g > 0 else q.second, q.metal if g > 0 else q.second], 14)
 	if g >= 2:
 		var plate: Color = q.metal if g not in [WOLF, MOONSTAG, NAGA] else (q.steel if g == WOLF else (GearFinish.pearl(Color("ffffff")) if g == MOONSTAG else q.hide))
 		R.K.dome(b, c + Vector3(0, -0.055, 0), I, Vector3(0.068, 0.08, 0.076), 66.0, 30.0, -34.0, [plate, plate], q.metal, 16.0, 0.08, 8, 3, 0.2, 0.05)
-	var knee := c + Vector3(0, 0.014, 0.07)
+	var knee := c + Vector3(0, -0.004, 0.068)
 	if g >= 3:
 		_totem(b, knee, I, 0.026 + 0.0006 * g, q)
 	else:

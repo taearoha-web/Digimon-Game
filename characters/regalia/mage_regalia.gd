@@ -1185,7 +1185,7 @@ static func _belt(b: Dictionary, q: Dictionary) -> void:
 	# The tabard.
 	if g >= 1:
 		var fall := low + 0.055
-		var turn := Basis(Vector3.RIGHT, deg_to_rad(-11.0))
+		var turn := Basis(Vector3.RIGHT, deg_to_rad(-23.0))
 		R.petal(b, Vector3(0, 0.082, 0.124), turn, fall, 0.098 + 0.002 * g, {TEMPLE: "straight", CLOUD: "round", GALAXY: "shield"}.get(g, "point"), q.metal, [q.band, q.band], 0.012, 0.1, 0.0, 0.0, 6, 0.16, q.lining)
 		if g >= 3:
 			var spot := Vector3(0, 0.082, 0.124) + turn * Vector3(0, -fall * 0.6, 0.02)
@@ -1254,7 +1254,7 @@ static func _boots(b: Dictionary, q: Dictionary) -> void:
 	match g:
 		CHAMPION, STAR, ECLIPSE, ARCANA: hem = func(d: float) -> float: return 0.03 * pow(maxf(0.0, cos(deg_to_rad(d))), 3.0) + 0.012 * absf(cos(deg_to_rad(d * 3.0)))
 		CRYSTAL, ASTROLABE, HEAVEN: hem = func(d: float) -> float: return 0.028 * pow(maxf(0.0, cos(deg_to_rad(d))), 3.0)
-	var flare := 0.074 + 0.0012 * g
+	var flare := 0.066 + 0.0005 * g
 	var cuff := R.cut(c, [Vector4(0.034, 0.058, 0.06, 0), Vector4(0.012, 0.066, 0.068, 0), Vector4(-0.024 - 0.001 * g, flare, flare + 0.004, 0)], -180.0, 180.0, 0, 0.0, hem)
 	var tone: Color = q.pale if g in [NOVICE, CLOUD, HEAVEN] else q.main
 	R.cloth(b, cuff, [[0.0, tone], [1.0, tone if g < 2 else (q.band if g not in [CLOUD, HEAVEN, GALAXY] else q.second)]], 16, 2, null, 0.0)
@@ -1265,7 +1265,7 @@ static func _boots(b: Dictionary, q: Dictionary) -> void:
 		var field: Color = plate if g < 7 else (q.deep if g != HEAVEN else GearFinish.pearl(Color("ffffff")))
 		R.K.dome(b, c + Vector3(0, -0.05, 0), I, Vector3(0.068, 0.085, 0.076), 66.0, 30.0, -34.0, [field, field], q.metal, 16.0, 0.08, 8, 3, 0.2, 0.05)
 	if g >= 1:
-		var knee := c + Vector3(0, -0.004, 0.074)
+		var knee := c + Vector3(0, -0.012, 0.069)
 		match g:
 			GALAXY: _spiral(b, knee, I, 0.026, q, false)
 			CLOUD: R.scroll(b, knee, I, 0.026, 1.4, 0.007, 0.009, q.metal, null, -90.0)
