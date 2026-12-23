@@ -24,7 +24,8 @@ varying vec2 v_piece;
 
 void vertex() {
 	float lt = age - CUSTOM0.w;
-	float gone = smoothstep(life - leave, life, age + (CUSTOM2.w - 0.5) * leave * 0.5);
+	// Each a little earlier or later, all of them down at the end.
+	float gone = smoothstep(life - leave, life - 0.02, age + CUSTOM2.w * leave * 0.45);
 	gone *= gone;
 	vec3 at = CUSTOM0.xyz;
 	vec3 n = NORMAL;
@@ -40,7 +41,6 @@ void vertex() {
 		vec3 wide = off - axis * dot(off, axis);
 		VERTEX = at + off - wide * 0.35 * (1.0 - min(up, 1.0)) - CUSTOM1.xyz * (1.0 - up) * 1.08;
 	} else {
-		float rest = 0.18 * length(VERTEX - at);
 		vec4 f = quake_fly(at, CUSTOM1.xyz, max(lt, 0.0), 0.12);
 		// It tumbles forward, over the axis across its flight.
 		vec3 axis = normalize(vec3(CUSTOM1.z, 0.15 + 0.5 * CUSTOM2.w, -CUSTOM1.x) + vec3(0.001));
@@ -97,7 +97,7 @@ void fragment() {
 		float melt = clamp(warm * (1.18 - 0.3 * UV2.x) - tex.g * 0.34 * (1.0 - warm * 0.4), 0.0, 1.0);
 		col = mix(col, lava(melt), smoothstep(0.08, 0.75, inner) * smoothstep(0.04, 0.25, melt));
 		// Light from the hot ground on its foot.
-		col += vec3(1.0, 0.27, 0.04) * warm * pow(1.0 - UV2.x, 3.0) * 0.3 * (0.4 + 0.6 * (1.0 - d));
+		col += vec3(1.0, 0.27, 0.04) * warm * pow(max(1.0 - UV2.x, 0.0), 3.0) * 0.3 * (0.4 + 0.6 * (1.0 - d));
 	} else {
 		// Crystal: smoky, near black at the foot, amber where the tip lets light through.
 		float glint = texture(grain, UV).r;
@@ -107,7 +107,7 @@ void fragment() {
 		col = mix(deep, amber, smoothstep(0.25, 1.0, UV2.x) * 0.75);
 		col *= 0.75 + 0.5 * smoothstep(0.35, 0.65, glint);
 		// A slanting sheen on the lit faces.
-		float sheen = smoothstep(0.04, 0.0, abs(fract(UV.x * 0.55 + UV.y * 0.45) - 0.5) - 0.07);
+		float sheen = 1.0 - smoothstep(0.07, 0.11, abs(fract(UV.x * 0.55 + UV.y * 0.45) - 0.5));
 		col += vec3(1.0, 0.72, 0.36) * sheen * smoothstep(0.55, 0.8, d) * 0.1;
 		float fresh = exp(-max(v_piece.y, 0.0) * 3.2);
 		float line = 1.0 - smoothstep(edge_width, edge_width + max(px * 1.2, 0.006), edge - px * 0.35);

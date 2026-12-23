@@ -35,7 +35,7 @@ const CRYSTAL := [Color("2c2029"), Color("35262c"), Color("241b26")]
 const GOLD := Color("ffc24a")
 const PALE := Color("ffe9b0")
 const DUST := Color("f0cf94")
-const SMOKE := Color("7d706c")
+const SMOKE := Color("6a5d59")
 const FACE := 9.0
 
 static var _meshes := {}
@@ -108,11 +108,14 @@ static func slash_ring(parent: Node3D, radius: float, seconds: float, tilt := 0.
 	return root
 
 
-## Builds the meshes of the current quality ahead of the cast (a wind-up may call it), so
-## the release does not build them all in its own frame.
-static func warm() -> void:
-	for key in ["eruption_rock", "eruption_ground", "eruption_dust", "blast_ground", "blast_dust", "crater_rock", "crater_ground", "crater_smoke", "trail"]:
+## Builds the meshes of the current quality ahead of the cast, so the release does not build
+## them all in its own frame. A wind-up passes its [param tree]: one mesh a frame.
+static func warm(tree: SceneTree = null) -> void:
+	for key in ["eruption_rock", "eruption_dust", "eruption_ground", "crater_rock", "crater_ground", "crater_smoke", "blast_dust", "blast_ground", "trail"]:
+		var built := _meshes.size()
 		_mesh(key)
+		if tree and _meshes.size() > built:
+			await tree.process_frame
 
 
 # ---------------------------------------------------------------------------
@@ -207,18 +210,18 @@ class Sheet:
 	var c := PackedColorArray()
 	var uv := PackedVector2Array()
 	var uv2 := PackedVector2Array()
-	var a := PackedFloat32Array()
-	var b := PackedFloat32Array()
-	var d := PackedFloat32Array()
+	var a := PackedVector4Array()
+	var b := PackedVector4Array()
+	var d := PackedVector4Array()
 
 	func put(at: Vector3, color: Color, p_uv: Vector2, p_uv2: Vector2, p_a: Vector4, p_b: Vector4, p_d := Vector4.ZERO) -> void:
 		v.append(at)
 		c.append(color)
 		uv.append(p_uv)
 		uv2.append(p_uv2)
-		a.append_array([p_a.x, p_a.y, p_a.z, p_a.w])
-		b.append_array([p_b.x, p_b.y, p_b.z, p_b.w])
-		d.append_array([p_d.x, p_d.y, p_d.z, p_d.w])
+		a.append(p_a)
+		b.append(p_b)
+		d.append(p_d)
 
 	## The bounds are the whole burst's: its pieces fly far from where they are written.
 	func done(top := 12.0) -> ArrayMesh:
@@ -230,9 +233,9 @@ class Sheet:
 		arrays[Mesh.ARRAY_COLOR] = c
 		arrays[Mesh.ARRAY_TEX_UV] = uv
 		arrays[Mesh.ARRAY_TEX_UV2] = uv2
-		arrays[Mesh.ARRAY_CUSTOM0] = a
-		arrays[Mesh.ARRAY_CUSTOM1] = b
-		arrays[Mesh.ARRAY_CUSTOM2] = d
+		arrays[Mesh.ARRAY_CUSTOM0] = a.to_byte_array().to_float32_array()
+		arrays[Mesh.ARRAY_CUSTOM1] = b.to_byte_array().to_float32_array()
+		arrays[Mesh.ARRAY_CUSTOM2] = d.to_byte_array().to_float32_array()
 		var f := Mesh.ARRAY_CUSTOM_RGBA_FLOAT
 		var flags := (f << Mesh.ARRAY_FORMAT_CUSTOM0_SHIFT) | (f << Mesh.ARRAY_FORMAT_CUSTOM1_SHIFT) | (f << Mesh.ARRAY_FORMAT_CUSTOM2_SHIFT)
 		var mesh := ArrayMesh.new()
@@ -285,24 +288,40 @@ class Solid:
 		side = side.normalized() if side.length() > 0.05 else Vector3.RIGHT
 		var rise := nn.cross(side)
 		var shade := tint.darkened(rnd * 0.14)
-		var data: Array = []
-		for i in pts.size():
+		var count := pts.size()
+		# The drawn edges: a point on each and its direction.
+		var from: Array[Vector3] = []
+		var along: Array[Vector3] = []
+		for k: int in lines:
+			var p0: Vector3 = pts[k]
+			from.append(p0)
+			along.append(((pts[(k + 1) % count] as Vector3) - p0).normalized())
+		var turn := atan2(nn.x, nn.z) * wrap
+		var us := PackedVector2Array()
+		var ws := PackedVector2Array()
+		var es := PackedVector4Array()
+		for i in count:
 			var p: Vector3 = pts[i]
-			var e := Vector3(FACE, FACE, FACE)
-			for k in mini(lines.size(), 3):
-				var p0: Vector3 = pts[lines[k]]
-				var p1: Vector3 = pts[(int(lines[k]) + 1) % pts.size()]
-				e[k] = (p - p0).cross((p1 - p0).normalized()).length()
-			var q := p - foot
-			var u := Vector2(p.dot(side), p.dot(rise)) if wrap <= 0.0 else Vector2(p.dot(side) * 0.6 + atan2(nn.x, nn.z) * wrap, q.y)
-			data.append([p, u / CRUST + shift, Vector2(clampf(q.y / tall, 0.0, 1.0) if level < 0.0 else level, float(glow[i]) + kind), Vector4(e.x, e.y, e.z, rnd)])
+			var e := Vector4(FACE, FACE, FACE, rnd)
+			for k in from.size():
+				e[k] = (p - from[k]).cross(along[k]).length()
+			es.append(e)
+			var h := p.y - foot.y
+			us.append((Vector2(p.dot(side), p.dot(rise)) if wrap <= 0.0 else Vector2(p.dot(side) * 0.6 + turn, h)) / CRUST + shift)
+			ws.append(Vector2(clampf(h / tall, 0.0, 1.0) if level < 0.0 else level, float(glow[i]) + kind))
 		var base := Vector4(foot.x, foot.y, foot.z, delay)
-		for i in range(1, pts.size() - 1):
+		for i in range(1, count - 1):
 			# Clockwise from outside.
-			for j in ([0, i, i + 1] if turned else [0, i + 1, i]):
-				var w: Array = data[j]
+			for k in 3:
+				var j := 0 if k == 0 else (i + k - 1 if turned else i + 2 - k)
+				v.append(pts[j])
 				n.append(nn)
-				put(w[0], shade, w[1], w[2], base, move, w[3])
+				c.append(shade)
+				uv.append(us[j])
+				uv2.append(ws[j])
+				a.append(base)
+				b.append(move)
+				d.append(es[j])
 
 
 ## Cards of dust and light.
@@ -559,14 +578,14 @@ static func _eruption_rock(rng: RandomNumberGenerator, share: float) -> ArrayMes
 		var a := 360.0 * (float(i) + 0.5) / plates + rng.randf_range(-12, 12)
 		_plate(s, rng, _on_ring(a, rng.randf_range(4.0, 5.6)), rng.randf_range(1.5, 2.3), rng.randf_range(1.0, 1.5), rng.randf_range(0.25, 0.5), rng.randf_range(0.0, 0.08))
 	# What flies: out and up from the breaks, down again a second later.
-	for st: Array in _stones(rng, int(round(15 * share)), int(round(24 * share))):
+	for st: Array in _stones(int(round(15 * share)), int(round(24 * share))):
 		_chunk(s, rng, st[0], st[1], st[2], st[3], st[4])
 	return s.done()
 
 
 ## The eruption's thrown stones: [from, size, speed, delay, small]. The same list for the
 ## stones and for their shadows on the ground.
-static func _stones(_rng: RandomNumberGenerator, big: int, small: int) -> Array:
+static func _stones(big: int, small: int) -> Array:
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 404
 	var out: Array = []
@@ -592,7 +611,7 @@ static func _eruption_ground(rng: RandomNumberGenerator, share: float) -> ArrayM
 	for i in int(round(7 * share)):
 		var a := 360.0 * i / 7.0 + rng.randf_range(-14, 14) + 20.0
 		_crack(s, rng, _on_ring(a, 2.0), _on_ring(a + rng.randf_range(-16, 16), rng.randf_range(6.0, 8.4)), 0.27, 0.02, 0.85, GOLD, 1)
-	for st: Array in _stones(rng, int(round(15 * share)), 0):
+	for st: Array in _stones(int(round(15 * share)), 0):
 		_shadow(s, st[0], st[1] * 1.7, st[2], st[3])
 	return s.done(1.0)
 
@@ -758,7 +777,7 @@ static func _crater_smoke(rng: RandomNumberGenerator, share: float) -> ArrayMesh
 		var sway := lerpf(0.25, 1.1, smoothstep(0.5, 0.9, t))
 		var at := Vector3(rng.randf_range(-0.2, 0.2), 0.4, -2.6 + rng.randf_range(-0.2, 0.2))
 		var to := Vector3(rng.randf_range(-sway, sway), high, rng.randf_range(-sway, sway) - 0.4)
-		list.append([at, SMOKE.lerp(Color("b8aaa2"), t * 0.6 + rng.randf() * 0.2), 0.06 + (1.0 - t) * 0.35 + rng.randf() * 0.05, 1.9 + rng.randf() * 0.7, to * 1.9, 1.9, wide * 0.45, wide, 1.4, to.z])
+		list.append([at, SMOKE.lerp(Color("9d9089"), t * 0.6 + rng.randf() * 0.2), 0.06 + (1.0 - t) * 0.35 + rng.randf() * 0.05, 1.9 + rng.randf() * 0.7, to * 1.9, 1.9, wide * 0.45, wide, 1.4, to.z])
 	list.sort_custom(func(p, q): return float(p[9]) < float(q[9]))
 	for p in list:
 		s.puff(rng, p[0], p[1], p[2], p[3], p[4], p[5], p[6], p[7], p[8])

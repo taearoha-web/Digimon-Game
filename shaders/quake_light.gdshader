@@ -89,19 +89,21 @@ void fragment() {
 		if (head < 0.0) {
 			discard;
 		}
+		// Out of nothing at its start: the glow must not begin at the ribbon's straight end.
+		float born = smoothstep(0.0, 1.3, v_uv.y);
 		// They close before the scorched ground round them is gone.
 		leaving = smoothstep(0.7, 1.0, leaving);
 		float hot = v_a.z * (1.0 - smoothstep(0.1, cold_at, age / life));
 		float n = texture(grain, vec2(v_uv.y * 0.29, v_uv.x * 0.07 + v_a.z * 3.0)).r;
-		float wide = 0.62 * smoothstep(0.0, 1.6, head) * smoothstep(0.18, 0.85, n) * smoothstep(-0.3, 1.5, v_uv.y) * leaving;
+		float wide = 0.62 * smoothstep(0.0, 1.6, head) * smoothstep(0.18, 0.85, n) * born * leaving;
 		float slit = 1.0 - smoothstep(wide * 0.75, wide + 0.06, x);
 		float rim = 1.0 - smoothstep(wide, wide + 0.3 * leaving + 0.01, x);
 		float fresh = exp(-head * 0.55) + exp(-t * 2.5) * 0.4;
 		float x2 = clamp(hot * (0.62 + 0.4 * n) + fresh * 0.35 + (0.25 - x) * 0.4, 0.0, 1.0);
 		// A dark lip keeps the light readable on bright grass.
-		a = max(rim * 0.72, slit) * v_a.w * smoothstep(0.0, 0.12, leaving);
+		a = max(rim * 0.72, slit) * v_a.w * born * smoothstep(0.0, 0.12, leaving);
 		cover = mix(vec3(0.03, 0.014, 0.01), mix(lava(x2), v_tint * (0.35 + x2), 0.3), slit);
-		light = vec3(1.0, 0.42, 0.08) * (1.0 - smoothstep(0.0, 1.0, x)) * hot * 0.4 * v_a.w * leaving;
+		light = vec3(1.0, 0.42, 0.08) * (1.0 - smoothstep(0.0, 1.0, x)) * hot * 0.4 * v_a.w * born * leaving;
 	} else if (kind < 2.5) {
 		float r = length(v_uv);
 		a = (1.0 - smoothstep(0.35, 1.0, r)) * 0.42 * v_a.w;
@@ -133,7 +135,7 @@ void fragment() {
 		float n = texture(grain, vec2(v_uv.x * 5.0, v_uv.y * 0.4 - p * 0.3)).r;
 		float v = v_uv.y;
 		float front = smoothstep(0.78, 0.94, v) * (1.0 - smoothstep(0.95, 1.0, v));
-		float wake = pow(v, 2.2) * smoothstep(0.25, 0.75, n) * (1.0 - smoothstep(0.9, 1.0, v));
+		float wake = pow(max(v, 0.0), 2.2) * smoothstep(0.25, 0.75, n) * (1.0 - smoothstep(0.9, 1.0, v));
 		float out_ = 1.0 - smoothstep(0.45, 1.0, p);
 		a = clamp(front + wake * 0.6, 0.0, 1.0) * out_ * v_a.w;
 		cover = mix(v_tint, vec3(1.0, 0.96, 0.8), front);
