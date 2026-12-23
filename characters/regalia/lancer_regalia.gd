@@ -348,10 +348,10 @@ static func _pauldron(b: Dictionary, q: Dictionary, side: float) -> void:
 		14:
 			_naga(b, q, spot, lean, side, size)
 		15:
-			# Three thunderbolts for a wing.
+			# Three thunderbolts for a wing, leaping outward, clear of the cheek.
 			for k in 3:
-				var a := deg_to_rad(80.0 - 36.0 * k)
-				D.strike(b, spot.call(0.044 + 0.022 * k, 0.05 - 0.016 * k, -0.03 - 0.008 * k), way.call(cos(a), sin(a), -0.36), way.call(0.34, 0.16, 1.0), [0.3, 0.29, 0.22][k] * size, trim, q.gem, 0.07)
+				var a := deg_to_rad(60.0 - 31.0 * k)
+				D.strike(b, spot.call(0.044 + 0.022 * k, 0.05 - 0.016 * k, -0.03 - 0.008 * k), way.call(cos(a), sin(a), -0.36), way.call(0.34, 0.16, 1.0), [0.26, 0.29, 0.23][k] * size, trim, q.gem, 0.07)
 			_head(b, q, spot, lean, side, size, 0.066, 1)
 		17:
 			_head(b, q, spot, lean, side, size, 0.076, 2)
@@ -411,6 +411,10 @@ static func _belt(b: Dictionary, q: Dictionary) -> void:
 	var tail: float = K.step(g, [[0, 0.085], [2, 0.11], [4, 0.16], [7, 0.18], [9, 0.2], [12, 0.24], [13, 0.31], [14, 0.29], [15, 0.24], [18, 0.31], [19, 0.29]])
 	var wide: float = K.step(g, [[0, 0.168], [4, 0.196], [9, 0.212], [12, 0.226], [13, 0.27], [14, 0.21], [15, 0.24], [18, 0.27], [19, 0.262]])
 	P.skirt(b, 34.0, 326.0, 0.084, tail, r0, Vector2(wide, wide * 0.9), [coat.darkened(0.2), coat, coat.lightened(0.04)], trim if g >= 2 else coat.darkened(0.35), {"folds": 8.0 if g != 14 else 18.0, "deep": 0.009, "band": 0.01 if g >= 2 else 0.006, "cut": "points" if g in [10, 13, 15] else ("petal" if g == 18 else "round"), "points": 8.0, "cols": 18 if g != 14 else 32, "behind": 0.1 if g < 11 else 0.0, "train": K.step(g, [[0, 0.02], [4, 0.04], [11, 0.075], [14, 0.11], [15, 0.08]]), "rows": 3})
+	if g < 12:
+		# A girdle of quilted cloth up under the back plate: he bends, and nothing of the shirt shows.
+		var quilt: Color = coat.lightened(0.05) if g >= 2 else scale.darkened(0.12)
+		K.shell(b, Vector3.ZERO, Basis.IDENTITY, [Vector4(0.19, 0.104, 0.088, -0.012), Vector4(0.162, 0.114, 0.097, -0.012), Vector4(0.15, 0.113, 0.096, -0.012), Vector4(0.126, 0.124, 0.105, -0.011), Vector4(0.114, 0.125, 0.105, -0.01), Vector4(0.08, 0.135, 0.111, -0.008)], [quilt.darkened(0.2), quilt, quilt.darkened(0.2), quilt, quilt.darkened(0.2), quilt.darkened(0.1)], 48.0, 312.0, 20, [])
 	# The scale skirt over it, its hem cut to points.
 	var hem := func(d: float) -> float: return 0.024 * (1.0 - absf(fposmod((d - 26.0) / 22.0, 1.0) - 0.5) * 2.0)
 	var mail: float = K.step(g, [[0, 0.05], [2, 0.07], [4, 0.1], [9, 0.118]])

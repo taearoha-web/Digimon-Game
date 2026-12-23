@@ -171,7 +171,7 @@ static func _bake(original: AnimationLibrary, skeleton: Skeleton3D, family: Stri
 		var source := original.get_animation(name)
 		var carry := String(name) in ["Idle", "Running_A", "Running_B", "Walking_A", "Walking_B", "Fly_Hover", "Fly_Forward"] or (family == &"lancer" and String(name) == "2H_Melee_Idle") or (family in [&"lancer", &"warrior"] and String(name) == "Sit_Floor_Idle")
 		var bow_shot := family == &"archer" and String(name) in ["2H_Ranged_Shoot", "2H_Ranged_Shooting"]
-		var spear := family == &"lancer" and (String(name).begins_with("2H_Melee_") or String(name).begins_with("Martial_") or String(name) in ["Block_Attack", "Blocking"])
+		var spear := family == &"lancer" and (String(name).begins_with("2H_Melee_") or String(name).begins_with("Martial_") or String(name) in ["Block_Attack", "Blocking", "Spellcasting"])
 		# The Bard keeps playing while it casts: both hands on the lute in the stance
 		# clip, the left hand alone on its neck in every other clip it plays (the right
 		# arm keeps its conducting, casting or chopping motion).
@@ -186,9 +186,35 @@ static func _bake(original: AnimationLibrary, skeleton: Skeleton3D, family: Stri
 		var staff := family in [&"mage", &"summoner"] and (STAFF_CLIPS.has(String(name)) or STAFF_LOOPS.has(String(name)))
 		var wall := family == &"defender" and SHIELD_CLIPS.has(String(name))
 		var blade := family == &"warrior" and (String(name) == "Spellcast_Raise" or SWORD_OUT.has(String(name)))
+		var stilled := false
+		if family == &"lancer" and String(name) == "Spellcasting":
+			# (the clip winds his chest, which would lay the right shoulder before the chin)
+			source = _stilled(source, original.get_animation("Idle"), skeleton, 0.85)
+			stilled = true
 		if carry or bow_shot or bow_cheer or spear or bard_song or bard_left or gun or moon or hammer or parasol or lord or staff or wall or blade:
 			library.add_animation(name, _build(source, original, skeleton, family, rig, String(name), carry, bow_shot, spear, bard_song, bard_left))
+			if stilled:
+				# (the libraries hold the arms alone: this one brings its own body along)
+				var whole := library.get_animation(name)
+				for t in source.get_track_count():
+					if source.track_get_type(t) == Animation.TYPE_ROTATION_3D and whole.find_track(source.track_get_path(t), Animation.TYPE_ROTATION_3D) < 0:
+						source.copy_track(t, whole)
 	return library
+
+
+## A copy of [param source] with every bone's turn drawn towards the stance of [param idle]
+## by [param amount].
+static func _stilled(source: Animation, idle: Animation, skeleton: Skeleton3D, amount: float) -> Animation:
+	var result: Animation = source.duplicate(true)
+	var stance := _frame(idle, skeleton, _track_map(idle, skeleton), 0.25)
+	for t in result.get_track_count():
+		var bone := skeleton.find_bone(String(result.track_get_path(t).get_concatenated_subnames()))
+		if bone < 0 or result.track_get_type(t) != Animation.TYPE_ROTATION_3D:
+			continue
+		var goal := stance[bone].basis.get_rotation_quaternion()
+		for k in result.track_get_key_count(t):
+			result.track_set_key_value(t, k, (result.track_get_key_value(t, k) as Quaternion).slerp(goal, amount))
+	return result
 
 
 static func _rig(skeleton: Skeleton3D, corrections: Dictionary, gear_scale: float) -> Dictionary:
@@ -347,6 +373,15 @@ const SPEAR_GRIDS := [
 	[[0.0, 10.0, 20.0, 30.0, 40.0, 50.0, 60.0], [0.0, 10.0, -10.0, 20.0, -20.0, 30.0], [0.0, 0.1, 0.2, 0.3, 0.4, 0.5], [0.62, 0.5, 0.4, 0.3], [0.0]],
 	[[0.0, 15.0, 30.0, 45.0, 60.0], [0.0, -10.0, -20.0, 10.0], [0.0, 0.15, 0.3], [0.62, 0.5], [0.12, 0.25, 0.4]],
 ]
+## The thrust: its turn is counted from the way the hero looks, not from his twisting chest,
+## and as low and as straight as the support arm allows.
+const SPEAR_THRUST := "2H_Melee_Attack_Stab"
+const SPEAR_THRUST_GRIDS := [
+	[[0.0, 5.0, 10.0, 15.0, 20.0, 25.0, 30.0], [0.0, -5.0, -10.0, -15.0, -20.0], [0.0, 0.1, 0.2, 0.3, 0.4], [0.62, 0.5, 0.75], [0.0, 0.12, 0.25]],
+	[[0.0, 10.0, 20.0, 30.0, 40.0, 50.0], [0.0, -10.0, -20.0], [0.0, 0.15, 0.3, 0.45], [0.75, 0.62, 0.5], [0.3, 0.45, 0.6]],
+]
+## In these casts the broad head comes towards the viewer: they keep further off the face.
+const SPEAR_BROAD: Array[String] = [SPEAR_THRUST, "2H_Melee_Attack_Slice", "Spellcasting"]
 ## Above this cost a fighting hold still crosses the face, and the wider grids are tried too.
 const SPEAR_POOR := 130.0
 ## Carrying it, the spear must also leave the face free: these are tried instead, and
@@ -381,7 +416,7 @@ static func _spear_tune(source: Animation, skeleton: Skeleton3D, tracks: Diction
 	# a body whose short arms find no clear hold there tries a wider one.
 	# The boy and the girl keep their first skill swings, whose hands weapon_motion_test measures.
 	var first := name.begins_with("Martial_") and String(rig.get("name", "")) in ["boy", "girl"]
-	for grid in (SPEAR_CARRY_GRIDS if carry else SPEAR_GRIDS):
+	for grid in (SPEAR_CARRY_GRIDS if carry else (SPEAR_THRUST_GRIDS if name == SPEAR_THRUST else SPEAR_GRIDS)):
 		if best_cost < (INF if carry or first else SPEAR_POOR):
 			break
 		for turn in grid[0]:
@@ -422,9 +457,9 @@ static func _spear_tune(source: Animation, skeleton: Skeleton3D, tracks: Diction
 								clearest_value = worst
 								clearest = tune
 							# (a thrust should go forward, not to the side)
-							var cost: float = turn * (2.0 if name == "2H_Melee_Attack_Stab" else 1.0) + absf(lift) + out * 100.0 + (0.62 - grip) * 60.0 + ahead * 60.0
+							var cost: float = turn * (2.0 if name == SPEAR_THRUST else 1.0) + absf(lift) + out * 100.0 + (0.62 - grip) * 60.0 + ahead * 60.0
 							if not first:
-								cost += maxf(0.0, (FACE_CLEARANCE if carry else FACE_CLEARANCE_FIGHT) - face) * 2000.0
+								cost += maxf(0.0, (FACE_CLEARANCE if carry else (0.3 if name in SPEAR_BROAD else FACE_CLEARANCE_FIGHT)) - face) * 2000.0
 							if worst >= SPEAR_CLEARANCE and cost < best_cost:
 								best_cost = cost
 								best = tune
@@ -483,6 +518,15 @@ static func _spear_hold(skeleton: Skeleton3D, local: Array[Transform3D], rig: Di
 	var axis: Vector3 = shaft.call(52.0 + extra_turn, 50.0 + lift) if carry else shaft.call(50.0 + extra_turn, 20.0 + lift)
 	var right := chest.origin + body * (Vector3(-0.20, -0.25, 0.60) if carry else Vector3(-0.45, -0.18, 0.36)) * arm_length
 	right += axis * pulse * 0.10 * arm_length
+	if name == SPEAR_THRUST:
+		# Straight ahead of the hero, whatever way his chest is wound.
+		var wound := rad_to_deg(atan2(body.z.x, body.z.z))
+		var yaw := deg_to_rad(maxf(wound + 50.0, 4.0) + extra_turn)
+		var pitch := deg_to_rad(3.0 + lift)
+		axis = Vector3(sin(yaw) * cos(pitch), sin(pitch), cos(yaw) * cos(pitch))
+	elif name == "Spellcasting":
+		# Held low in both hands, the head drawing a small wave.
+		axis = shaft.call(50.0 + extra_turn, 14.0 + lift + 9.0 * sin(TAU * phase))
 	if name=="Martial_GroundSlam":
 		var gather := smoothstep(0.0,0.25,time)
 		var strike := smoothstep(0.25,0.46,time)
@@ -524,7 +568,7 @@ static func _spear_hold(skeleton: Skeleton3D, local: Array[Transform3D], rig: Di
 	# How far the support hand ended up from the shaft line (reach clamping).
 	var offset: Vector3 = global[rig.l.slot].origin - grip_now
 	var miss := (offset - axis * offset.dot(axis)).length() / arm_length
-	return Vector3(nearest, miss, _face_clearance(global[rig.head], grip_now, axis, float(rig.scale), 0.35 if name.begins_with("Running") else 0.1))
+	return Vector3(nearest, miss, _face_clearance(global[rig.head], grip_now, axis, float(rig.scale), 0.35 if name.begins_with("Running") else (0.3 if name in SPEAR_BROAD else 0.1)))
 
 
 ## How near the carried spear comes to the middle of the face in the picture, from the

@@ -84,7 +84,7 @@ static func draw(b: Dictionary, p: Dictionary, rank: int, _cls: String) -> void:
 	var inlay: Color = steel[2]
 	_shaft(b, q, g, y0)
 	# In a dragon's jaws the blade begins at his teeth, on a narrow tang.
-	var bite: float = {9: 0.27, 12: 0.32, 13: 0.26, 15: 0.29, 16: 0.31, 17: 0.29}.get(g, 0.0)
+	var bite: float = {9: 0.27, 12: 0.28, 13: 0.26, 15: 0.29, 16: 0.31, 17: 0.29}.get(g, 0.0)
 	var rows := _profile(style, y0 + 0.02 if bite == 0.0 else y0 + bite * 0.62, tip, wide, thick)
 	if bite > 0.0:
 		rows.push_front([y0, float(rows[0][1]) * 0.5, float(rows[0][2]) * 0.5, thick])
@@ -258,9 +258,11 @@ static func _head(b: Dictionary, q: Dictionary, g: int, steel: Array, y0: float,
 			for k in 9:
 				var a := deg_to_rad(-104.0 + 26.0 * k)
 				var big := k % 2 == 0
+				# (shorter towards the hands: carried across him, they pass his face)
+				var back := lerpf(1.0, 0.36, smoothstep(30.0, 80.0, absf(rad_to_deg(a))))
 				for face in [1.0, -1.0]:
-					P.tress(b, Vector3(sin(a) * 0.05, y0 + 0.02 + cos(a) * 0.05, 0.004 * face), Vector3(sin(a), cos(a), 0), Vector3(0, 0, face), 0.4 if big else 0.28, 0.13 if big else 0.1, q.fin if big else trim, q.tip if big else trim.lightened(0.15), 0.0, 0.0, {"rows": 3, "rim": trim if big else null, "edge": 0.2, "taper": 0.95})
-			_dragon(b, q, y0, bite, 2)
+					P.tress(b, Vector3(sin(a) * 0.05, y0 + 0.02 + cos(a) * 0.05, 0.004 * face), Vector3(sin(a), cos(a), 0), Vector3(0, 0, face), (0.4 if big else 0.28) * back, 0.13 if big else 0.1, q.fin if big else trim, q.tip if big else trim.lightened(0.15), 0.0, 0.0, {"rows": 3, "rim": trim if big else null, "edge": 0.2, "taper": 0.95})
+			_dragon(b, q, y0, bite, 1)
 		13:
 			# The moon hangs in the glaive's hook, the bat's wing behind.
 			wings.call([34.0, 66.0, 100.0], [0.52, 0.48, 0.36], {"r": 0.018, "sag": 0.34, "claw": 0.16}, -0.06)
@@ -279,7 +281,7 @@ static func _head(b: Dictionary, q: Dictionary, g: int, steel: Array, y0: float,
 			_dragon(b, q, y0, bite, 1, true)
 		16: _coil(b, q, y0)
 		17:
-			fan.call(4, 30.0, 112.0, 0.62, 0.22, 0.16, GearFinish.feather(Color("8fc8ee")), GearFinish.feather(Color.WHITE), -0.3, {"rim": trim, "edge": 0.15, "taper": 0.58, "crease": 0.18, "rows": 3}, 0.03, -0.06)
+			fan.call(4, 26.0, 92.0, 0.6, 0.34, 0.16, GearFinish.feather(Color("8fc8ee")), GearFinish.feather(Color.WHITE), -0.3, {"rim": trim, "edge": 0.15, "taper": 0.58, "crease": 0.18, "rows": 3}, 0.03, -0.06)
 			_dragon(b, q, y0, bite, 2)
 			for face in [0.0, PI]:
 				var turn := Basis(Vector3.UP, face)
@@ -317,13 +319,13 @@ static func _coil(b: Dictionary, q: Dictionary, y0: float) -> void:
 	P.serpent(b, wound[0], wound[1], func(u: float) -> float: return 0.012 + 0.05 * pow(sin(PI * clampf(0.04 + u * 0.7, 0.0, 1.0)), 0.7), q.hide, q.belly, q.fin, q.tip, 2)
 	var look := {"hide": q.hide, "belly": q.belly, "horn": q.horn, "fin": q.fin, "tip": q.tip, "gem": Color("ffd84a")}
 	var neck: Vector3 = (wound[0] as Array)[-1]
-	P.dragon(b, Vector3(0.0, y0 - 0.1, neck.z * 0.4), PROFILE, 0.31, look, {"grand": 2, "glow": true, "jaw": 0.62})
+	P.dragon(b, Vector3(0.0, y0 - 0.1, neck.z * 0.4), PROFILE, 0.28, look, {"grand": 1, "glow": true, "jaw": 0.62})
 	# His fins open behind him; under his chin the claws hold the pearl.
 	for side in [-1.0, 1.0]:
 		for k in 3:
 			var a := deg_to_rad(28.0 + 36.0 * k)
 			for face in [1.0, -1.0]:
-				P.tress(b, Vector3(side * 0.05, y0 - 0.02 * k, 0.01 * face), Vector3(side * sin(a), cos(a), 0), Vector3(0, 0, face), 0.48 - 0.08 * k, 0.15, q.low, q.plate, -0.3 * side * face, 0.0, {"rim": q.trim, "edge": 0.2, "taper": 1.0, "rows": 3})
+				P.tress(b, Vector3(side * 0.05, y0 - 0.02 * k, 0.01 * face), Vector3(side * sin(a), cos(a), 0), Vector3(0, 0, face), [0.44, 0.24, 0.13][k], 0.15, q.low, q.plate, -0.3 * side * face, 0.0, {"rim": q.trim, "edge": 0.2, "taper": 1.0, "rows": 3})
 	var pearl := Vector3(0.2, y0 - 0.12, 0)
 	Tailor.turn(b, pearl, Basis.IDENTITY, [Vector2(0.0, 0.078), Vector2(0.056, 0.055), Vector2(0.078, 0.0), Vector2(0.056, -0.055), Vector2(0.0, -0.078)], [(q.jewel as Color).lightened(0.3), (q.jewel as Color).lightened(0.12), q.jewel, (q.jewel as Color).darkened(0.1), (q.jewel as Color).darkened(0.2)], 8)
 	for k in 3:
