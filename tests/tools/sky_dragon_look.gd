@@ -1,11 +1,12 @@
 extends Node3D
 ## The golden spirit dragon alone (combat/ascend_ult/_sky_dragon.gd), close up, at chosen
-## moments of its flight, and what it is made of.
+## moments of its flight, and what it and the ground's bursts (_quake_kit.gd) are made of.
 ##   xvfb-run -a -s "-screen 0 1280x720x24" godot --rendering-driver opengl3 --path . \
 ##     res://tests/tools/sky_dragon_look.tscn -- OUT_DIR WHERE SHOTS
 ##   WHERE "green" / "dark"; SHOTS "clock:x:y:z:tx:ty:tz:fov" separated by commas: the camera
 ##   at the first point looking at the second; "head" for the second: the dragon's own head.
 const SkyDragon := preload("res://combat/ascend_ult/_sky_dragon.gd")
+const Quake := preload("res://combat/ascend_ult/_quake_kit.gd")
 
 
 func _ready() -> void:
@@ -29,6 +30,9 @@ func _ready() -> void:
 	for part in [["body", SkyDragon.spirit_mesh(true)], ["body, low quality", SkyDragon.spirit_mesh(false)], ["halo", SkyDragon.aura_mesh()], ["shadow", SkyDragon.shadow_mesh()]]:
 		var arrays: Array = (part[1] as ArrayMesh).surface_get_arrays(0)
 		print("MESH %s: %d triangles, %d vertices" % [part[0], arrays[Mesh.ARRAY_INDEX].size() / 3, arrays[Mesh.ARRAY_VERTEX].size()])
+	Quake.warm()
+	for key: String in Quake._meshes:
+		print("MESH ground %s: %d triangles" % [key, ((Quake._meshes[key] as ArrayMesh).surface_get_arrays(0)[Mesh.ARRAY_VERTEX] as PackedVector3Array).size() / 3])
 	var cam := Camera3D.new()
 	add_child(cam)
 	cam.make_current()

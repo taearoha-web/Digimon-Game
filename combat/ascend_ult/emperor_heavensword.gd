@@ -53,9 +53,11 @@ const HERO_HEIGHT := 4.3
 const RISE := 0.34
 
 ## The set pieces' lives (seconds): the spires and cracks cool to dark rock and stand until
-## the crater has opened over them (SPIRES_LEAVE after the slam); the crater outlives the
-## cast (it goes at once with a caster that falls before END).
+## the slam; then the spires sink in SPIRES_SINK and their ground heals in SPIRES_LEAVE,
+## under the crater that opens over it. The crater outlives the cast (it goes at once with a
+## caster that falls before END). The ground never costs more than six draws at a time.
 const SPIRES := 2.4
+const SPIRES_SINK := 0.16
 const SPIRES_LEAVE := 0.5
 const BLAST := 1.1
 const CRATER := 2.3
@@ -77,6 +79,7 @@ var _air_face := 0.0
 var _dragon: Node3D
 var _ring: Node3D
 var _spires: Node3D
+var _sinking := false
 var _after: Array[Node] = []
 
 var gone: bool:
@@ -144,6 +147,10 @@ func _process(delta: float) -> void:
 		_slash += 1
 	if not _slammed and clock >= SLAM:
 		_slam()
+	if _sinking and clock >= SLAM + SPIRES_SINK:
+		_sinking = false
+		_show_piece(_spires, "rock", false)
+		_show_piece(_after[1], "smoke", true)
 	if clock >= END:
 		_stop()
 
@@ -238,9 +245,8 @@ func _slam() -> void:
 	_settle_all()
 	_with_room(func():
 		if shown:
-			if is_instance_valid(_spires):
-				_spires.leave_now(SPIRES_LEAVE)
 			_after = [Quake.blast(_crater(), RADIUS, BLAST, randi() % 100), Quake.crater(_crater(), RADIUS, CRATER, randi() % 100)]
+			_sink_spires()
 		else:
 			VfxKit.slam(_field, center, color, RADIUS)
 		for foe: Node3D in foes.slice(0, 6):
@@ -269,6 +275,31 @@ func _dive_mark() -> void:
 	tween.tween_property(mat, "albedo_color:a", 0.9, 0.08)
 	tween.tween_property(ring, "scale", Vector3(RADIUS * 0.12, RADIUS * 0.05, RADIUS * 0.12), time).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
 	tween.chain().tween_callback(ring.queue_free)
+
+
+## The spires go down as the slam lands: their last dust at once, the stone in a moment,
+## the scorched ground last; the crater's smoke rises when the stone has gone.
+func _sink_spires() -> void:
+	if not is_instance_valid(_spires):
+		return
+	_spires.leave_now(SPIRES_LEAVE)
+	_show_piece(_spires, "dust", false)
+	var rock := _spires.get_node_or_null(^"rock") as MeshInstance3D
+	if rock:
+		var mat := rock.material_override as ShaderMaterial
+		mat.set_shader_parameter("life", _spires.age + SPIRES_SINK)
+		mat.set_shader_parameter("leave", SPIRES_SINK)
+	_show_piece(_after[1], "smoke", false)
+	_sinking = true
+
+
+## One mesh of a burst, shown or not (a piece the budget left out is not there).
+func _show_piece(burst: Variant, piece: String, on: bool) -> void:
+	if not is_instance_valid(burst):
+		return
+	var node := (burst as Node).get_node_or_null(piece) as Node3D
+	if node:
+		node.visible = on
 
 
 ## Where the blast and the crater stand: on the field, at the centre, so they may outlive

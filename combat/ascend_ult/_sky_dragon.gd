@@ -289,7 +289,7 @@ static func _trunk(k: Clay, fine: bool) -> void:
 	var tones := []
 	var turns := PackedFloat32Array()
 	var sides := 14 if fine else 10
-	var steps := 48 if fine else 30
+	var steps := 46 if fine else 30
 	var run := 0.0
 	for i in steps + 1:
 		var s := lerpf(2.5, BODY_END, float(i) / steps)
@@ -529,8 +529,8 @@ static func aura_mesh() -> ArrayMesh:
 	hull.append_array([[BODY_END + 0.8, 1.0, 0.0, 1.15], [BODY_END + 2.0, 1.15, 0.05, 1.4], [BODY_END + 3.4, 0.95, 0.1, 1.15], [BODY_END + 4.5, 0.5, 0.15, 0.6], [BODY_END + 5.2, 0.0, 0.2, 0.0]])
 	for h: Array in hull:
 		var ring := PackedVector3Array()
-		for j in 17:
-			var a := TAU * j / 16.0
+		for j in 15:
+			var a := TAU * j / 14.0
 			ring.append(Vector3(cos(a) * float(h[1]), float(h[2]) + sin(a) * float(h[3]), float(h[0])))
 		rings.append(ring)
 		tones.append(Vector2.ONE)
