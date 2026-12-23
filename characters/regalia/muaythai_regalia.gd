@@ -145,7 +145,7 @@ static func _chest(b: Dictionary, q: Dictionary) -> void:
 ## buckled shoulder or bedroll he wears under it.
 static func _back(b: Dictionary, q: Dictionary) -> void:
 	var skin: Array = [q.silk2, q.silk, q.silk, q.deep] if q.rank != 8 else [q.second, q.second]
-	K.coat(b, MID, I, [Vector3(0.13, 0.096, 0.094), Vector3(0.116, 0.146, 0.122), Vector3(0.09, 0.164, 0.135), Vector3(0.045, 0.174, 0.139), Vector3(-0.012, 0.156, 0.13), Vector3(-0.05, 0.148, 0.127), Vector3(-0.08, 0.142, 0.121), Vector3(-0.112, 0.137, 0.115), Vector3(-0.165, 0.126, 0.104)], 98.0, 262.0, skin, [], {"n": 8, "sides": false})
+	K.coat(b, MID, I, [Vector3(0.13, 0.096, 0.094), Vector3(0.116, 0.146, 0.122), Vector3(0.09, 0.164, 0.135), Vector3(0.045, 0.174, 0.139), Vector3(-0.012, 0.156, 0.13), Vector3(-0.05, 0.148, 0.127), Vector3(-0.08, 0.142, 0.121), Vector3(-0.112, 0.137, 0.115), Vector3(-0.165, 0.126, 0.104), Vector3(-0.225, 0.118, 0.096)], 98.0, 262.0, skin, [], {"n": 8, "sides": false})
 
 
 ## How much wider what lies on the shoulders must go round behind, over the yoke.
@@ -437,7 +437,7 @@ static func _tails(b: Dictionary, q: Dictionary, long: float) -> void:
 static func _gown_skirts(b: Dictionary, q: Dictionary) -> void:
 	for k in 2:
 		var from := 30.0 if k == 0 else 186.0
-		K.coat(b, Vector3(0, 0, -0.004), I, [_at(0.1, 0.012), _at(0.045, 0.014), _at(-0.08, 0.022), _at(-0.225, 0.03)], from, from + 144.0, [q.second, q.second], [[0.0065, q.metal], [0.03, q.silk], [0.005, q.metal]], {"n": 12, "folds": 3.0, "deep": 0.011, "lining": q.bloom.darkened(0.25)})
+		K.coat(b, Vector3(0, 0, -0.004), I, [Vector3(0.15, 0.14, 0.114), _at(0.1, 0.012), _at(0.045, 0.014), _at(-0.08, 0.022), _at(-0.225, 0.03)], from, from + 144.0, [q.second, q.second], [[0.0065, q.metal], [0.03, q.silk], [0.005, q.metal]], {"n": 12, "folds": 3.0, "deep": 0.011, "lining": q.bloom.darkened(0.25)})
 
 
 ## The belt and its buckle, a knotted checked sash before that.

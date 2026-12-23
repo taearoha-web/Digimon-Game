@@ -306,6 +306,17 @@ static func _chest_plain(b: Dictionary, q: Dictionary) -> void:
 
 
 ## The tank on the back that feeds it all, low enough for wings to pass.
+## His drawings, rolled and tucked in the back of the belt (over the bedroll some carry there).
+static func _drawings(b: Dictionary, q: Dictionary) -> void:
+	var from := Vector3(-0.03, 0.124, -0.15)
+	var to := Vector3(-0.158, 0.128, -0.052)
+	var up := (to - from).normalized()
+	var out := Vector3.UP.cross(up).normalized()
+	var half := from.distance_to(to) * 0.5
+	var roll: Color = q.second if q.s >= 3 else (q.hide as Color).lightened(0.1)
+	K.lathe(b, (from + to) * 0.5, Basis(out, up, out.cross(up)), [[half, 0.0, roll.darkened(0.3)], [half, 0.031, roll], [0.03, 0.033, roll], [0.03, 0.036, q.metal], [0.014, 0.036, q.metal], [0.014, 0.033, roll], [-half, 0.031, roll], [-half, 0.0, roll.darkened(0.3)]], 10)
+
+
 static func _boiler(b: Dictionary, q: Dictionary) -> void:
 	var s: int = q.s
 	if s < 5 or q.rank in [3, 8]:
@@ -503,9 +514,11 @@ static func _belt(b: Dictionary, q: Dictionary) -> void:
 	if rank == 4:
 		from = 62.0
 	var trim := [[0.008, (q.hide as Color).darkened(0.1)]] if s < 3 else _border(q, q.second if rank != 8 else q.hide)
+	# (The long robe hangs clear of the heels behind.)
+	var heel := 0.056 if rank == 8 else 0.0
 	for x: float in [-1.0, 1.0]:
 		var a := from if x > 0.0 else 178.5
-		K.coat(b, HIP, I, [_at(0.1, 0.0), _at(0.045, 0.0), _at(lerpf(0.045, foot, 0.5), 0.004), _at(foot, 0.012)], a, a + 178.5 - from + 3.0, [(q.coat as Color).lightened(0.06), q.coat, q.coat, q.deep], trim, {"n": 9 if s < 10 else 11, "folds": 2.5, "deep": 0.004 + 0.0006 * s, "lining": q.lining})
+		K.coat(b, HIP, I, [_at(0.1, 0.0), _at(0.045, 0.0), _at(lerpf(0.045, foot, 0.5), 0.004) + Vector3(0, 0, heel * 0.62), _at(foot, 0.012) + Vector3(0, 0, heel)], a, a + 178.5 - from + 3.0, [(q.coat as Color).lightened(0.06), q.coat, q.coat, q.deep], trim, {"n": 9 if s < 10 else 11, "folds": 2.5, "deep": 0.004 + 0.0006 * s, "lining": q.lining})
 	# The apron of the forge.
 	var long := lerpf(-0.07, foot, 0.55) if s < 10 else foot * 0.86
 	var apron: Color = q.hide if s < 10 else (q.second if rank != 7 else q.steel)
@@ -553,6 +566,7 @@ static func _belt(b: Dictionary, q: Dictionary) -> void:
 				_hips_plates(b, q, [q.steel, q.shade], 2 if s < 8 else 3, 0.085 + 0.006 * (s - 6), 0.096, "tongue")
 	_girdle(b, q)
 	_tools(b, q)
+	_drawings(b, q)
 
 
 ## Plates hung round the hips, open where the apron falls.
@@ -818,10 +832,16 @@ static func _goggles(b: Dictionary, q: Dictionary, lens: float, up := 0.006, out
 	K.tube(b, [BROW + LEAN * Vector3(-0.014, up, HEAD.y + 0.024 + out), BROW + LEAN * Vector3(0.014, up, HEAD.y + 0.024 + out)], [0.009], [q.metal], 6)
 
 
+## The crown of a cap, deep enough behind for a head of curls.
+static func _crown(c: Color) -> Array:
+	return [[0.148, 0.0, c], [0.142, 0.085, c], [0.118, 0.14, c], [0.08, 0.174, c], [0.024, 0.199, c]]
+
+
 static func _band(b: Dictionary, q: Dictionary, field: Color, fat := 0.007) -> void:
 	# (Deep behind: it holds every head of hair, the curls too.)
-	var r := RING + Vector2(fat, fat)
-	H.shell(b, BROW - DEEP, LEAN, [Vector4(0.03, r.x, r.y, 0), Vector4(0.024, r.x + 0.013, r.y + 0.013, 0), Vector4(0.015, r.x + 0.007, r.y + 0.007, 0), Vector4(0.015, r.x + 0.006, r.y + 0.006, 0), Vector4(-0.013, r.x + 0.006, r.y + 0.006, 0), Vector4(-0.013, r.x + 0.007, r.y + 0.007, 0), Vector4(-0.021, r.x + 0.013, r.y + 0.013, 0), Vector4(-0.027, r.x, r.y, 0)],
+	var back := -0.009
+	var r := RING + Vector2(fat + 0.006, fat - back)
+	H.shell(b, BROW - DEEP, LEAN, [Vector4(0.03, r.x, r.y, back), Vector4(0.024, r.x + 0.013, r.y + 0.013, back), Vector4(0.015, r.x + 0.007, r.y + 0.007, back), Vector4(0.015, r.x + 0.006, r.y + 0.006, back), Vector4(-0.013, r.x + 0.006, r.y + 0.006, back), Vector4(-0.013, r.x + 0.007, r.y + 0.007, back), Vector4(-0.021, r.x + 0.013, r.y + 0.013, back), Vector4(-0.027, r.x, r.y, back)],
 		[q.metal, q.edge, q.metal, field, field, q.metal, q.edge, q.metal], -180, 180, 18)
 
 
@@ -840,7 +860,7 @@ static func _helm(b: Dictionary, q: Dictionary) -> void:
 		0:
 			_band(b, q, q.second)
 			# The stationmaster's kepi, the engine's headlamp over its peak.
-			K.lathe(b, BROW - DEEP * 0.6, LEAN, [[0.142, 0.0, q.coat], [0.146, 0.132, q.coat], [0.146, 0.134, q.metal], [0.138, 0.149, q.edge], [0.126, 0.144, q.metal], [0.126, 0.143, q.coat], [0.03, 0.188, q.coat]], 18)
+			K.lathe(b, BROW - DEEP * 1.3, LEAN, [[0.142, 0.0, q.coat], [0.146, 0.132, q.coat], [0.146, 0.134, q.metal], [0.138, 0.149, q.edge], [0.126, 0.144, q.metal], [0.126, 0.143, q.coat], [0.075, 0.178, q.coat], [0.024, 0.199, q.coat]], 18)
 			var c := BROW + LEAN * Vector3(0, 0.1, 0.172)
 			for k in 7:
 				var a := deg_to_rad(-84.0 + 28.0 * k)
@@ -851,10 +871,10 @@ static func _helm(b: Dictionary, q: Dictionary) -> void:
 			_goggles(b, q, 0.041)
 		1:
 			_band(b, q, q.coat)
-			K.lathe(b, BROW - DEEP * 0.6, LEAN, [[0.142, 0.0, q.coat], [0.136, 0.07, q.coat], [0.11, 0.122, q.coat], [0.07, 0.158, q.coat], [0.024, 0.188, q.coat]], 16)
+			K.lathe(b, BROW - DEEP * 1.3, LEAN, _crown(q.coat), 16)
 			for x: float in [-1.0, 0.0, 1.0]:
 				# Ribs of silver over the leather.
-				K.sash(b, T.curve([BROW + LEAN * Vector3(x * 0.1, 0.03, 0.152), BROW + LEAN * Vector3(x * 0.07, 0.126, 0.09), BROW + LEAN * Vector3(x * 0.055, 0.148, -0.02), BROW + LEAN * Vector3(x * 0.08, 0.04, -0.16)], 2), 0.026, 0.02, [q.steel], q.metal, Vector3(x * 0.3, 1, 0.1), 0.006)
+				K.sash(b, T.curve([BROW + LEAN * Vector3(x * 0.1, 0.03, 0.166), BROW + LEAN * Vector3(x * 0.076, 0.124, 0.116), BROW + LEAN * Vector3(x * 0.06, 0.162, 0.02), BROW + LEAN * Vector3(x * 0.06, 0.158, -0.09), BROW + LEAN * Vector3(x * 0.066, 0.124, -0.156), BROW + LEAN * Vector3(x * 0.072, 0.084, -0.192), BROW + LEAN * Vector3(x * 0.08, 0.034, -0.216)], 2), 0.026, 0.02, [q.steel], q.metal, Vector3(x * 0.3, 1, 0.1), 0.006)
 			for x: float in [-1.0, 1.0]:
 				var c := BROW + LEAN * Vector3(x * (HEAD.x + 0.012), 0.012, 0.01)
 				for k in range(4, -1, -1):
@@ -886,7 +906,7 @@ static func _helm(b: Dictionary, q: Dictionary) -> void:
 			_furnace_crown(b, q)
 		5:
 			_band(b, q, q.second)
-			K.lathe(b, BROW - DEEP * 0.6, LEAN, [[0.14, 0.0, q.coat], [0.134, 0.07, q.coat], [0.108, 0.122, q.coat], [0.07, 0.158, q.coat], [0.024, 0.188, q.coat]], 16)
+			K.lathe(b, BROW - DEEP * 1.3, LEAN, _crown(q.coat), 16)
 			var c := BROW + LEAN * Vector3(0, 0.205, -0.075)
 			propeller(b, c, LEAN, 0.205, 8, [q.second, q.steel, q.enamel], q, 0.24, PI / 8.0)
 			H.arc(b, c, LEAN, 0.118, 0.018, 0.008, 0, 360, q.metal, 22)
@@ -908,10 +928,10 @@ static func _helm_plain(b: Dictionary, q: Dictionary) -> void:
 	var s: int = q.s
 	if s < 3:
 		var strap: Color = q.hide
-		H.shell(b, BROW - DEEP, LEAN, [Vector4(0.018, RING.x, RING.y, 0), Vector4(0.012, RING.x + 0.009, RING.y + 0.009, 0), Vector4(-0.012, RING.x + 0.009, RING.y + 0.009, 0), Vector4(-0.018, RING.x, RING.y, 0)], [strap.darkened(0.2), strap.lightened(0.12), strap, strap.darkened(0.25)], -180, 180, 18)
+		H.shell(b, BROW - DEEP, LEAN, [Vector4(0.018, RING.x + 0.012, RING.y + 0.009, -0.009), Vector4(0.012, RING.x + 0.021, RING.y + 0.018, -0.009), Vector4(-0.012, RING.x + 0.021, RING.y + 0.018, -0.009), Vector4(-0.018, RING.x + 0.012, RING.y + 0.009, -0.009)], [strap.darkened(0.2), strap.lightened(0.12), strap, strap.darkened(0.25)], -180, 180, 18)
 		if s >= 1:
 			# A soft leather cap, seamed.
-			K.lathe(b, BROW - DEEP * 0.6, LEAN, [[0.146, 0.0, strap.lightened(0.1)], [0.142, 0.06, strap.lightened(0.1)], [0.118, 0.128, strap.lightened(0.05)], [0.076, 0.172, strap], [0.036, 0.186, strap], [0.01, 0.188, strap.darkened(0.2)]], 14)
+			K.lathe(b, BROW - DEEP * 1.3, LEAN, [[0.15, 0.0, strap.lightened(0.1)], [0.145, 0.078, strap.lightened(0.1)], [0.12, 0.143, strap.lightened(0.05)], [0.078, 0.182, strap], [0.036, 0.199, strap], [0.01, 0.2, strap.darkened(0.2)]], 14)
 			K.stone(b, BROW + LEAN * Vector3(0, 0.15, 0.0), LEAN * Basis(Vector3.RIGHT, -PI * 0.5), Vector3(0.018, 0.018, 0.012), q.metal, q.metal, "round", 0.5)
 		if s >= 2:
 			_cups(b, q, 0.032, 0, 0.0)
@@ -920,7 +940,7 @@ static func _helm_plain(b: Dictionary, q: Dictionary) -> void:
 	if s < 6:
 		# The foreman's kepi, its badge a cog.
 		_band(b, q, q.second if s >= 4 else q.hide)
-		K.lathe(b, BROW - DEEP * 0.6, LEAN, [[0.118, 0.0, q.coat], [0.122, 0.132, q.coat], [0.122, 0.134, q.metal], [0.112, 0.147, q.edge], [0.104, 0.142, q.metal], [0.104, 0.141, q.coat], [0.03, 0.188, q.coat]], 16)
+		K.lathe(b, BROW - DEEP * 1.3, LEAN, [[0.118, 0.0, q.coat], [0.122, 0.132, q.coat], [0.122, 0.134, q.metal], [0.112, 0.147, q.edge], [0.104, 0.142, q.metal], [0.104, 0.148, q.coat], [0.075, 0.178, q.coat], [0.024, 0.199, q.coat]], 16)
 		A.gear(b, BROW + LEAN * Vector3(0, 0.092, 0.166), LEAN, 0.04 + 0.003 * (s - 3), 0.02, 9, q.metal, q.iron, q.gem if s >= 4 else null)
 		_cups(b, q, 0.036, 0 if s < 5 else 1, 0.14)
 		_goggles(b, q, 0.038)
@@ -993,7 +1013,7 @@ static func _furnace_crown(b: Dictionary, q: Dictionary) -> void:
 static func _heaven_crown(b: Dictionary, q: Dictionary) -> void:
 	var white := Color(1, 1, 1, (q.coat as Color).a)
 	_band(b, q, q.second)
-	K.lathe(b, BROW - DEEP * 0.6, LEAN, [[0.3, 0.0, q.edge], [0.245, 0.01, q.metal], [0.228, 0.024, q.edge], [0.212, 0.018, q.metal], [0.21, 0.034, q.metal], [0.19, 0.04, q.edge], [0.182, 0.036, q.metal], [0.182, 0.035, white], [0.164, 0.082, white], [0.124, 0.125, q.coat], [0.078, 0.152, q.coat], [0.078, 0.156, q.metal], [0.068, 0.166, q.edge], [0.058, 0.162, q.metal], [0.03, 0.184, q.second]], 16)
+	K.lathe(b, BROW - DEEP * 1.3, LEAN, [[0.3, 0.0, q.edge], [0.245, 0.01, q.metal], [0.228, 0.024, q.edge], [0.212, 0.018, q.metal], [0.21, 0.034, q.metal], [0.19, 0.04, q.edge], [0.182, 0.036, q.metal], [0.182, 0.035, white], [0.164, 0.088, white], [0.124, 0.139, q.coat], [0.078, 0.174, q.coat], [0.078, 0.178, q.metal], [0.068, 0.188, q.edge], [0.058, 0.184, q.metal], [0.026, 0.2, q.second]], 16)
 	for k in 7:
 		var a := deg_to_rad((k - 3) * 30.0)
 		var out := LEAN * Vector3(sin(a), 0, cos(a))
