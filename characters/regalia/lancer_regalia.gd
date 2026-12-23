@@ -709,6 +709,8 @@ static func _boots(b: Dictionary, q: Dictionary) -> void:
 	if g < 2:
 		var hide := LEATHER.lightened(0.05)
 		K.shell(b, Vector3.ZERO, Basis.IDENTITY, [Vector4(0.006, 0.064, 0.068, 0), Vector4(-0.012, 0.072, 0.076, 0), Vector4(-0.036, 0.066, 0.07, 0), Vector4(-0.1, 0.06, 0.066, 0.002)], [hide.lightened(0.14), hide.lightened(0.05), hide.darkened(0.2), hide.darkened(0.1)], -180.0, 180.0, 12)
+		# (a round heel inside the shoe, so it never gapes behind when the foot bends)
+		K.shell(b, Vector3.ZERO, Basis.IDENTITY, [Vector4(-0.094, 0.057, 0.063, 0.002), Vector4(-0.12, 0.056, 0.062, 0.0), Vector4(-0.142, 0.044, 0.05, -0.002), Vector4(-0.156, 0.022, 0.026, -0.002), Vector4(-0.16, 0.001, 0.001, -0.002)], [hide.darkened(0.12), hide.darkened(0.16), hide.darkened(0.2), hide.darkened(0.24), hide.darkened(0.24)])
 		if g == 1:
 			K.shell(b, Vector3.ZERO, Basis.IDENTITY, [Vector4(-0.03, 0.07, 0.077, 0.002), Vector4(-0.09, 0.066, 0.074, 0.002)], [scale.lightened(0.05), scale.darkened(0.1)], -80.0, 80.0, 8)
 		return
