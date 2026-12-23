@@ -1560,7 +1560,7 @@ func _zones() -> void:
 	await _start(&"warrior")
 	Game.add_exp(2000000)
 	Game.profile.level=100
-	Game.paragon().level=300
+	Game.paragon().level = UnderworldData.ENTRY_STAR  # the highest a map asks for
 	for id in ZoneData.ZONES:
 		if id == &"town" or id == &"arena" or id == &"pvp" or id == &"guildwar" or id == &"tower":
 			continue
@@ -1577,7 +1577,7 @@ func _zones() -> void:
 			check(z.portals.any(func(p): return StringName(p.to) == HeavenRealmData.ID), "the drowned abyss leads to ดินแดนเทวาลัย")
 		for camp in info.camps:
 			for m in camp.monsters:
-				check(MonsterData.MONSTERS.has(m) or StarMonsters.has(m) or DivineRegionData.has_monster(m) or DrownedAbyssData.has_monster(m) or SkyIsleData.has_monster(m) or HeavenMonsters.has_monster(m), "monster %s exists" % m)
+				check(MonsterData.MONSTERS.has(m) or StarMonsters.has(m) or DivineRegionData.has_monster(m) or DrownedAbyssData.has_monster(m) or SkyIsleData.has_monster(m) or HeavenMonsters.has_monster(m) or UnderworldMonsters.has_monster(m), "monster %s exists" % m)
 
 
 func _items() -> void:
