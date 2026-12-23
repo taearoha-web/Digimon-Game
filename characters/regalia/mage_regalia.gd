@@ -550,6 +550,15 @@ static func _back(foot: float, wide: float, out: float, spread := 56.0, folds :=
 	return R.cut(Vector3(0, 0, -0.008), [Vector4(0.088, 0.125, 0.088, 0), Vector4(-0.01, 0.17, 0.14, 0), Vector4(-foot * 0.45, lerpf(0.17, wide, 0.45), lerpf(0.14, out, 0.4), 0), Vector4(-foot * 0.78, lerpf(0.17, wide, 0.8), lerpf(0.14, out, 0.74), 0), Vector4(-foot, wide, out, 0)], 180.0 - spread, 180.0 + spread, folds, deep, hem)
 
 
+## The tails of a short coat with no cape over it, and of the shirt in its opening: they stay
+## in the belt when the hero leans into a run, so the body's own clothes never show there.
+static func _tails(b: Dictionary, tunic: Color, coat: Color, open: float) -> void:
+	var rows := [Vector4(-0.095, 0.133, 0.113, 0), Vector4(-0.138, 0.128, 0.105, 0), Vector4(-0.2, 0.114, 0.086, 0)]
+	var c := Vector3(0, 0, -0.006)
+	R.cloth(b, R.cut(c, rows, open, 360.0 - open), [[0.0, coat.darkened(0.1)], [1.0, coat.darkened(0.2)]], 20, 3, null, 0.0)
+	R.cloth(b, R.cut(c, rows.map(func(v: Vector4) -> Vector4: return Vector4(v.x, v.y - 0.004, v.z - 0.004, v.w)), -open - 10.0, open + 10.0), [[0.0, tunic.darkened(0.08)], [1.0, tunic.darkened(0.16)]], 6, 3, null, 0.0)
+
+
 ## The tunic under everything, open at the throat, and a waistcoat over it.
 static func _bodice(b: Dictionary, q: Dictionary, tunic: Color, coat: Color, open := 24.0) -> void:
 	var c := Vector3(0, 0, -0.006)
@@ -558,6 +567,8 @@ static func _bodice(b: Dictionary, q: Dictionary, tunic: Color, coat: Color, ope
 	R.cloth(b, under, [[0.0, tunic], [1.0, tunic.darkened(0.1)]], 8, 3, null, 0.0)
 	var over := R.cut(c, rows, open, 360.0 - open)
 	R.cloth(b, over, [[0.0, coat], [1.0, coat.darkened(0.12)]], 22, 3, null, 0.0)
+	if q.g == 0:
+		_tails(b, tunic, coat, open)
 	R.edges(b, over, 0.013, q.metal if q.g > 0 else (q.main as Color).darkened(0.3), 0.005, 4)
 
 
@@ -588,7 +599,7 @@ static func _chest(b: Dictionary, q: Dictionary) -> void:
 
 static func _chest_novice(b: Dictionary, q: Dictionary) -> void:
 	_bodice(b, q, q.pale, q.main, 20.0)
-	var m := _mantle(q, 0.012, Vector2(0.17, 0.14), 16.0, func(d: float) -> float: return 0.018 * sin(deg_to_rad(d * 3.0)), 8, 0.007)
+	var m := _mantle(q, 0.012, Vector2(0.186, 0.158), 16.0, func(d: float) -> float: return 0.018 * sin(deg_to_rad(d * 3.0)), 8, 0.007)
 	R.cloth(b, m, [[0.0, q.deep], [0.8, q.main], [1.0, q.main]], 32, 3)
 	R.border(b, m, 0.9, 1.01, (q.second as Color).darkened(0.1), 0.004, 32)
 	# A hood lies on the back.
