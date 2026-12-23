@@ -2,7 +2,7 @@ extends Node3D
 ## ดาบเหินฟ้า's breaking ground (combat/ascend_ult/_quake_kit.gd): each burst over time from
 ## the game's own camera (58 degrees, looking down 24, its farthest distance), a hero in the
 ## middle and foes round it for scale, on a noon meadow or on dark ground at night.
-##   xvfb-run godot --rendering-driver opengl3 --path . res://tests/tools/quake_sheet.tscn -- OUT.jpg bright|dark [burst,burst] [distance] [columns] [quality]
+##   xvfb-run godot --rendering-driver opengl3 --path . res://tests/tools/quake_sheet.tscn -- OUT.jpg bright|dark [burst,burst] [distance[:down]] [columns] [quality] [moment,moment]
 ## Also prints each burst's triangles and draws.
 const Kit := preload("res://combat/ascend_ult/_quake_kit.gd")
 const TILE := Vector2i(480, 270)
@@ -21,7 +21,9 @@ func _ready() -> void:
 	var out: String = args[0]
 	var dark := args.size() > 1 and args[1] == "dark"
 	var only: PackedStringArray = args[2].split(",") if args.size() > 2 and args[2] != "all" else PackedStringArray(["eruption", "blast", "crater", "slash_ring"])
-	var far := float(args[3]) if args.size() > 3 else 10.0
+	var view: PackedStringArray = args[3].split(":") if args.size() > 3 else PackedStringArray(["10"])
+	var far := float(view[0])
+	var down := float(view[1]) if view.size() > 1 else 24.0
 	var cols := int(args[4]) if args.size() > 4 else 4
 	Game.set_process(false)
 	GameSettings.load_settings()
@@ -32,8 +34,8 @@ func _ready() -> void:
 	var cam := Camera3D.new()
 	cam.fov = 58.0
 	add_child(cam)
-	cam.position = Vector3(0, 1.15, 0) + Vector3(0, sin(deg_to_rad(24.0)), cos(deg_to_rad(24.0))) * far
-	cam.rotation.x = deg_to_rad(-24.0)
+	cam.position = Vector3(0, 1.15, 0) + Vector3(0, sin(deg_to_rad(down)), cos(deg_to_rad(down))) * far
+	cam.rotation.x = deg_to_rad(-down)
 	cam.make_current()
 	for i in 6:
 		await get_tree().process_frame
@@ -51,7 +53,10 @@ func _ready() -> void:
 				tris += n
 				draws += 1
 		print("BURST %s: %d triangles, %d draws" % [kind, tris, draws])
-		for t: float in plan[1]:
+		var moments: Array = plan[1]
+		if args.size() > 6:
+			moments = Array(args[6].split(",")).map(func(x): return float(x))
+		for t: float in moments:
 			for node: Node3D in nodes:
 				node.show_at(t)
 			await get_tree().process_frame
@@ -78,24 +83,19 @@ func _cast(kind: String, seconds: float) -> Array:
 		"blast": return [Kit.blast(self, 10.0, seconds, 3)]
 		"crater": return [Kit.crater(self, 10.0, seconds, 3)]
 		"both": return [Kit.blast(self, 10.0, 1.3, 3), Kit.crater(self, 10.0, seconds, 3)]
-	return [Kit.slash_ring(self, 2.4, seconds, 0.35)]
+	return [Kit.slash_ring(self, 2.6, seconds, 0.4)]
 
 
 func _stage(dark: bool) -> void:
 	if dark:
-		Scenery.environment(self, Color("161c34"), Color("222c48"), Color("8090c0"), Color("7f92c8"))
+		Scenery.environment(self, Color("161c34"), Color("222c48"), Color("6c7cb0"), Color("7f92c8"))
 	else:
 		Scenery.environment(self, Color("6db4e8"), Color("cfe6ee"), Color("e2f0f5"), Color("fff0d0"))
-	var sun := DirectionalLight3D.new()
-	sun.rotation_degrees = Vector3(-52, 35, 0)
-	sun.light_energy = 0.35 if dark else 1.0
-	sun.light_color = Color("9fb0e8") if dark else Color("fff1d8")
-	add_child(sun)
 	var ground := MeshInstance3D.new()
 	var plane := PlaneMesh.new()
 	plane.size = Vector2(160, 160)
 	ground.mesh = plane
-	ground.material_override = MeshKit.toon(Color("46506e") if dark else Color("8cc860"))
+	ground.material_override = MeshKit.toon(Color("4a5472") if dark else Color("86b955"))
 	add_child(ground)
 	var hero := HeroVisual.new()
 	add_child(hero)

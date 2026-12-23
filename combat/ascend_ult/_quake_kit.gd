@@ -30,12 +30,12 @@ const GRAIN := preload("res://assets/textures/quake/quake_noise.png")
 const UNIT := 10.0
 ## Metres one tile of the crust's pattern covers.
 const CRUST := 2.6
-const STONE := [Color("6b4a38"), Color("7d5842"), Color("574038"), Color("8a6248")]
+const STONE := [Color("5e473c"), Color("6c5244"), Color("4e3f3a"), Color("765a49")]
 const CRYSTAL := [Color("2c2029"), Color("35262c"), Color("241b26")]
 const GOLD := Color("ffc24a")
 const PALE := Color("ffe9b0")
-const DUST := Color("c89a5e")
-const SMOKE := Color("6d615f")
+const DUST := Color("f0cf94")
+const SMOKE := Color("7d706c")
 const FACE := 9.0
 
 static var _meshes := {}
@@ -82,17 +82,17 @@ static func eruption(parent: Node3D, radius: float, seconds: float, seed_value :
 static func blast(parent: Node3D, radius: float, seconds: float, seed_value := 0) -> Node3D:
 	var root := _burst(parent, "QuakeBlast", radius, seconds, seed_value)
 	var leave := clampf(seconds * 0.3, 0.12, 0.4)
-	_add(root, "ground", _mesh("blast_ground"), _mat(LIGHT, seconds, leave, {"burn": 2.2, "reach": UNIT * 1.08, "ring_time": 0.6}), -1)
-	_add(root, "dust", _mesh("blast_dust"), _mat(CLOUD, seconds, leave, {"fire_at": Vector3(0, 0.4, 0), "fire_reach": 13.0, "fire_color": Color("ffc552")}), 2)
+	_add(root, "ground", _mesh("blast_ground"), _mat(LIGHT, seconds, leave, {"burn": 1.3, "reach": UNIT * 1.08, "ring_time": 0.6}), -1)
+	_add(root, "dust", _mesh("blast_dust"), _mat(CLOUD, seconds, leave, {"fire_at": Vector3(0, 0.4, 0), "fire_reach": 13.0, "fire_color": Color("ffc044")}), 2)
 	return root
 
 
 static func crater(parent: Node3D, radius: float, seconds: float, seed_value := 0) -> Node3D:
 	var root := _burst(parent, "QuakeCrater", radius, seconds, seed_value)
-	var leave := clampf(seconds * 0.3, 0.2, 0.7)
-	_add(root, "rock", _mesh("crater_rock"), _mat(ROCK, seconds, leave, {"heat": 0.9, "cold_at": 1.1, "edge_color": GOLD}))
-	_add(root, "ground", _mesh("crater_ground"), _mat(LIGHT, seconds, leave, {"cold_at": 1.6, "run": 24.0, "burn": 0.8}), -1)
-	_add(root, "smoke", _mesh("crater_smoke"), _mat(CLOUD, seconds, leave, {"fire_at": Vector3(0, 0.2, -2.0), "fire_reach": 2.6, "fire_color": Color("ff9a3a")}), 1)
+	var leave := clampf(seconds * 0.4, 0.25, 1.0)
+	_add(root, "rock", _mesh("crater_rock"), _mat(ROCK, seconds, leave, {"heat": 0.9, "cold_at": 0.75, "edge_color": GOLD}))
+	_add(root, "ground", _mesh("crater_ground"), _mat(LIGHT, seconds, leave, {"cold_at": 0.95, "run": 24.0, "burn": 0.8}), -1)
+	_add(root, "smoke", _mesh("crater_smoke"), _mat(CLOUD, seconds, leave, {"fire_at": Vector3(0, 0.2, -2.0), "fire_reach": 2.6, "fire_color": Color("ff9a3a"), "shade_color": Vector3(0.42, 0.36, 0.36)}), 1)
 	return root
 
 
@@ -253,6 +253,8 @@ class Solid:
 	var kind := 0.0
 	var tall := 1.0
 	var shift := Vector2.ZERO
+	## Its height share when it has no up (a thrown stone), -1: measured from the foot.
+	var level := -1.0
 	## The axis's length for a pattern wrapped round it (0: laid flat on each face).
 	var wrap := 0.0
 
@@ -293,7 +295,7 @@ class Solid:
 				e[k] = (p - p0).cross((p1 - p0).normalized()).length()
 			var q := p - foot
 			var u := Vector2(p.dot(side), p.dot(rise)) if wrap <= 0.0 else Vector2(p.dot(side) * 0.6 + atan2(nn.x, nn.z) * wrap, q.y)
-			data.append([p, u / CRUST + shift, Vector2(clampf(q.y / tall, 0.0, 1.0), float(glow[i]) + kind), Vector4(e.x, e.y, e.z, rnd)])
+			data.append([p, u / CRUST + shift, Vector2(clampf(q.y / tall, 0.0, 1.0) if level < 0.0 else level, float(glow[i]) + kind), Vector4(e.x, e.y, e.z, rnd)])
 		var base := Vector4(foot.x, foot.y, foot.z, delay)
 		for i in range(1, pts.size() - 1):
 			# Clockwise from outside.
@@ -356,12 +358,21 @@ static func _spire(s: Solid, rng: RandomNumberGenerator, at: Vector3, h: float, 
 			var rr: float = r * float(row[1]) * rng.randf_range(0.8, 1.2)
 			ring.append(at + drift + up * h * (float(row[0]) + rng.randf_range(-0.05, 0.05)) + (ax[0] * cos(a) + ax[1] * sin(a)) * rr)
 		rows.append(ring)
-	var tip: Vector3 = at + drift * 1.4 + up * h
+	# A broken top: a slanting edge, not a needle.
+	var cut: Vector3 = (ax[0] * rng.randf_range(-1, 1) + ax[1] * rng.randf_range(-1, 1)).normalized() * r * 0.2
+	var tip_a: Vector3 = at + drift * 1.4 + up * h + cut
+	var tip_b: Vector3 = at + drift * 1.4 + up * h * 0.88 - cut
 	for i in sides:
 		var j := (i + 1) % sides
 		for k in 2:
 			_quad(s, rows[k][i], rows[k][j], rows[k + 1][j], rows[k + 1][i], at + up * h * 0.3)
-		s.face([rows[2][i], rows[2][j], tip], at + up * h * 0.5, [0, 0, 0], [0, 1, 2])
+		var ma: Vector3 = rows[2][i]
+		var mb: Vector3 = rows[2][j]
+		var ta := tip_a if (ma - at - drift).dot(cut) > 0.0 else tip_b
+		var tb := tip_a if (mb - at - drift).dot(cut) > 0.0 else tip_b
+		s.face([ma, mb, ta], at + up * h * 0.5, [0, 0, 0], [0, 2] if ta != tb else [0, 1, 2])
+		if ta != tb:
+			s.face([mb, tb, ta], at + up * h * 0.5, [0, 0, 0], [0, 1])
 	s.wrap = 0.0
 
 
@@ -410,12 +421,15 @@ static func _great(s: Solid, rng: RandomNumberGenerator, at: Vector3, h: float, 
 		s.wrap = r
 		for row in 2:
 			_quad(s, o[row][0], o[row][1], o[row + 1][1], o[row + 1][0], at + up * h * 0.3)
-		s.face([o[2][0], o[2][1], tip], at + up * h * 0.4, [0, 0, 0], [0, 1, 2])
+		var tan: Vector3 = (o[2][1] - o[2][0]).normalized() * r * rng.randf_range(0.1, 0.2)
+		var slant := up * h * rng.randf_range(-0.05, 0.05)
+		var tips: Array = [tip - tan - slant, tip + tan + slant]
+		_quad(s, o[2][0], o[2][1], tips[1], tips[0], at + up * h * 0.4)
 		s.wrap = 0.0
 		for side in 2:
 			for row in 2:
 				s.face([o[row][side], o[row + 1][side], inn[row + 1][side], inn[row][side]], mid, [0.12, 0.12, 0.9, 0.9], [0])
-			s.face([o[2][side], tip, inn[2][side]], mid, [0.1, 0.0, 0.7], [0])
+			s.face([o[2][side], tips[side], inn[2][side]], mid, [0.1, 0.0, 0.7], [0])
 
 
 ## A broken plate of the ground tipped up, molten underneath, pointing away from the middle.
@@ -454,6 +468,7 @@ const _ICO_FACES := [
 ## A thrown boulder (twenty faces) or, small, a splinter (eight).
 static func _chunk(s: Solid, rng: RandomNumberGenerator, at: Vector3, size: float, speed: Vector3, delay: float, small := false) -> void:
 	s.piece(rng, at, delay, Vector4(speed.x, speed.y, speed.z, rng.randf_range(4.0, 9.0)), STONE[rng.randi() % STONE.size()], size * 3.0)
+	s.level = 0.6
 	var stretch := Vector3(rng.randf_range(0.8, 1.25), rng.randf_range(0.65, 0.95), rng.randf_range(0.75, 1.1)) * size
 	if small:
 		var p: Array = []
@@ -464,6 +479,7 @@ static func _chunk(s: Solid, rng: RandomNumberGenerator, at: Vector3, size: floa
 			var k := (i + 1) % 4 + 1
 			s.face([p[0], p[j], p[k]], at, [0, 0, 0], [0, 1, 2])
 			s.face([p[5], p[k], p[j]], at, [0, 0, 0], [1])
+		s.level = -1.0
 		return
 	# A cube-like stone rather than a ball: its corners pulled out, its sides pressed flat.
 	var pts: Array = []
@@ -472,6 +488,7 @@ static func _chunk(s: Solid, rng: RandomNumberGenerator, at: Vector3, size: floa
 		pts.append(at + d * stretch * push * rng.randf_range(0.8, 1.18))
 	for f: Array in _ICO_FACES:
 		s.face([pts[f[0]], pts[f[1]], pts[f[2]]], at, [0, 0, 0], [0, 1, 2])
+	s.level = -1.0
 
 
 ## A crystal blade: a flat six-sided shaft with sharp sides and a slanting tip.
@@ -495,8 +512,17 @@ static func _blade(s: Solid, rng: RandomNumberGenerator, at: Vector3, h: float, 
 	var mid: Vector3 = at + up * h * 0.4
 	for i in 6:
 		var j := (i + 1) % 6
-		s.face([low[i], low[j], high[j], high[i]], mid, [0, 0, 0, 0], [1, 2, 3])
-		s.face([high[i], high[j], tip], mid, [0, 0, 0], [0, 1, 2])
+		# Gold along the two sharp sides and one ridge of each face, up to the tip.
+		var edges: Array = []
+		var up_edges: Array = []
+		if j in [0, 1, 3, 4]:
+			edges.append(1)
+			up_edges.append(1)
+		if i in [0, 1, 3, 4]:
+			edges.append(3)
+			up_edges.append(2)
+		s.face([low[i], low[j], high[j], high[i]], mid, [0, 0, 0, 0], edges)
+		s.face([high[i], high[j], tip], mid, [0, 0, 0], up_edges)
 	s.kind = 0.0
 
 
@@ -505,7 +531,7 @@ static func _blade(s: Solid, rng: RandomNumberGenerator, at: Vector3, h: float, 
 # ---------------------------------------------------------------------------
 
 ## Where the great spires break through: degrees, metres from the middle, height, girth.
-const CLUSTERS := [[-36.0, 7.4, 5.4, 1.15], [46.0, 7.9, 4.5, 1.0], [6.0, 8.8, 3.4, 0.85], [-88.0, 7.8, 3.3, 0.8], [97.0, 8.2, 3.0, 0.8], [-140.0, 7.6, 2.0, 0.7], [150.0, 7.8, 1.9, 0.7]]
+const CLUSTERS := [[-34.0, 7.6, 5.0, 1.75], [44.0, 8.1, 4.1, 1.5], [5.0, 9.2, 3.0, 1.2], [-86.0, 8.0, 2.9, 1.2], [95.0, 8.4, 2.6, 1.15], [-140.0, 7.6, 1.8, 0.9], [150.0, 7.8, 1.7, 0.9]]
 
 
 static func _eruption_rock(rng: RandomNumberGenerator, share: float) -> ArrayMesh:
@@ -526,7 +552,7 @@ static func _eruption_rock(rng: RandomNumberGenerator, share: float) -> ArrayMes
 			var out := (p - at).normalized()
 			var hh := h * rng.randf_range(0.3, 0.62)
 			var up := (Vector3.UP + out * rng.randf_range(0.2, 0.5)).normalized()
-			_spire(s, rng, p, hh, r * rng.randf_range(0.42, 0.62), up, d + 0.03 + rng.randf() * 0.07)
+			_spire(s, rng, p, hh, r * rng.randf_range(0.4, 0.6), up, d + 0.03 + rng.randf() * 0.07)
 	# Broken plates of the ground, low, pointing outwards.
 	var plates := int(round(9 * share))
 	for i in plates:
@@ -559,13 +585,13 @@ static func _stones(_rng: RandomNumberGenerator, big: int, small: int) -> Array:
 
 static func _eruption_ground(rng: RandomNumberGenerator, share: float) -> ArrayMesh:
 	var s := Sheet.new()
-	_disc(s, 9.8, Color("3a2820"), 0.86)
+	_disc(s, 10.4, Color("6a4836"), 1.0)
 	for i in CLUSTERS.size():
 		var c: Array = CLUSTERS[i]
-		_crack(s, rng, _on_ring(c[0] + 14.0, 1.2), _on_ring(c[0], c[1]), 0.62, 0.0, 1.0, GOLD, 2 if share > 0.6 else 1)
+		_crack(s, rng, _on_ring(c[0] + 14.0, 1.2), _on_ring(c[0], c[1]), 0.42, 0.0, 1.0, GOLD, 2 if share > 0.6 else 1)
 	for i in int(round(7 * share)):
 		var a := 360.0 * i / 7.0 + rng.randf_range(-14, 14) + 20.0
-		_crack(s, rng, _on_ring(a, 2.0), _on_ring(a + rng.randf_range(-16, 16), rng.randf_range(6.5, 9.5)), 0.4, 0.02, 0.85, GOLD, 1)
+		_crack(s, rng, _on_ring(a, 2.0), _on_ring(a + rng.randf_range(-16, 16), rng.randf_range(6.0, 8.4)), 0.27, 0.02, 0.85, GOLD, 1)
 	for st: Array in _stones(rng, int(round(15 * share)), 0):
 		_shadow(s, st[0], st[1] * 1.7, st[2], st[3])
 	return s.done(1.0)
@@ -578,10 +604,10 @@ static func _eruption_dust(rng: RandomNumberGenerator, share: float) -> ArrayMes
 		var c: Array = CLUSTERS[i]
 		var at := _on_ring(c[0], c[1])
 		var d := 0.02 + 0.035 * i
-		for k in int(round((6 if i < 3 else 4) * share)):
+		for k in int(round((8 if i < 3 else 6) * share)):
 			var a := rng.randf() * TAU
 			var dir := Vector3(sin(a), 0, cos(a)) + Vector3(at.x, 0, at.z).normalized() * 0.6
-			list.append([at + dir * float(c[3]) + Vector3.UP * 0.5, DUST.darkened(rng.randf() * 0.25), d + rng.randf() * 0.08, rng.randf_range(0.8, 1.3), dir * rng.randf_range(2.5, 6.0) + Vector3.UP * rng.randf_range(0.2, 1.6), 2.6, rng.randf_range(0.5, 0.8), rng.randf_range(1.3, 2.1), 1.5])
+			list.append([at + dir * float(c[3]) + Vector3.UP * 0.5, Color(DUST.darkened(0.1 + rng.randf() * 0.25), 0.8), d + rng.randf() * 0.08, rng.randf_range(0.9, 1.5), dir * rng.randf_range(1.5, 3.8) + Vector3.UP * rng.randf_range(0.2, 1.6), 2.6, rng.randf_range(0.6, 1.0), rng.randf_range(1.5, 2.6), 2.2])
 	list.sort_custom(func(p, q): return (p[0] as Vector3).z < (q[0] as Vector3).z)
 	for p in list:
 		s.puff(rng, p[0], p[1], p[2], p[3], p[4], p[5], p[6], p[7], p[8])
@@ -602,7 +628,7 @@ static func _eruption_dust(rng: RandomNumberGenerator, share: float) -> ArrayMes
 
 static func _blast_ground() -> ArrayMesh:
 	var s := Sheet.new()
-	_disc(s, 9.0, Color("6a4524"), 0.55)
+	_disc(s, 9.4, GOLD, 0.0) # a crater or an eruption scorches the ground, this only lights it
 	var sides := 64
 	for i in sides:
 		var quad: Array = []
@@ -617,38 +643,46 @@ static func _blast_ground() -> ArrayMesh:
 static func _blast_dust(rng: RandomNumberGenerator, share: float) -> ArrayMesh:
 	var s := Cards.new()
 	var list: Array = []
-	# The wall: a front of big puffs that runs out low, a second rank rolling up behind it.
-	var front := int(round(42 * share))
+	# The wall: one low front that runs out fast, hollow behind it. Its puffs keep in line
+	# (nearly one speed) and roll over their own feet; the sheet of _curtain stands in them.
+	var front := int(round(50 * share))
 	for i in front:
 		var a := TAU * (float(i) + rng.randf_range(-0.3, 0.3)) / front
 		var dir := Vector3(sin(a), 0, cos(a))
-		var v := rng.randf_range(25.0, 29.0)
-		list.append([dir * 1.0 + Vector3.UP * rng.randf_range(0.5, 0.9), DUST.lightened(rng.randf() * 0.12), 0.02 + rng.randf() * 0.02, rng.randf_range(0.85, 1.15), dir * v + Vector3.UP * rng.randf_range(0.2, 1.0), 2.9, 0.7, rng.randf_range(1.75, 2.35) / sqrt(share), 1.35])
-	var second := int(round(26 * share))
-	for i in second:
-		var a := TAU * (float(i) + rng.randf_range(-0.4, 0.4)) / second
-		var dir := Vector3(sin(a), 0, cos(a))
-		list.append([dir * 0.8 + Vector3.UP * 0.6, DUST.lightened(0.1 + rng.randf() * 0.15), 0.03 + rng.randf() * 0.04, rng.randf_range(0.8, 1.2), dir * rng.randf_range(17.0, 23.0) + Vector3.UP * rng.randf_range(2.0, 4.6), 2.9, 0.6, rng.randf_range(1.2, 1.8) / sqrt(share), 1.7])
+		var v := rng.randf_range(43.0, 47.0)
+		list.append([dir * 0.6 + Vector3.UP * rng.randf_range(0.3, 0.6), DUST.lightened(rng.randf() * 0.2), 0.02 + rng.randf() * 0.015, rng.randf_range(0.62, 0.85), dir * v + Vector3.UP * rng.randf_range(0.5, 3.0), 4.6, 0.55, rng.randf_range(1.15, 1.85) / sqrt(share), 1.8])
 	# One plume behind the middle.
-	for i in int(round(9 * share)):
-		var at := Vector3(rng.randf_range(-0.8, 0.8), 0.8, -2.0 - rng.randf())
-		list.append([at, DUST.lightened(0.15), 0.02 + rng.randf() * 0.05, rng.randf_range(0.7, 1.1), Vector3(rng.randf_range(-1.6, 1.6), rng.randf_range(6.0, 17.0), rng.randf_range(-3, 0)), 2.6, 0.6, rng.randf_range(1.2, 1.9), 1.5])
+	for i in int(round(8 * share)):
+		var at := Vector3(rng.randf_range(-0.6, 0.6), 0.8, -2.0 - rng.randf())
+		list.append([at, DUST.lightened(0.15), 0.02 + rng.randf() * 0.05, rng.randf_range(0.5, 0.8), Vector3(rng.randf_range(-1.6, 1.6), rng.randf_range(8.0, 20.0), rng.randf_range(-3, 0)), 3.2, 0.5, rng.randf_range(1.0, 1.6), 1.8])
 	list.sort_custom(func(p, q): return (p[0] as Vector3).z < (q[0] as Vector3).z)
 	for p in list:
 		s.puff(rng, p[0], p[1], p[2], p[3], p[4], p[5], p[6], p[7], p[8])
+	_curtain(s)
 	s.card(Vector3.UP * 1.2, PALE, 0.0, 0.26, Vector3.ZERO, 1.0, Vector4(4.0, 9.0, 0, 0), Vector4(2, 0.3, 0, 0))
 	# The fan of needles: thick over the middle, thinner to the sides.
 	for i in int(round(56 * share)):
 		var a := rng.randf() * TAU
 		var open := pow(rng.randf(), 1.5) * 1.25 + 0.06
 		var dir := Vector3(sin(a) * sin(open), cos(open), cos(a) * sin(open))
-		var v := rng.randf_range(16.0, 34.0) * lerpf(1.0, 0.72, open)
-		s.needle(dir * 0.9 + Vector3.UP * 0.4, PALE if i % 3 else GOLD, rng.randf() * 0.07, rng.randf_range(0.34, 0.62), dir * v, rng.randf_range(0.045, 0.1), rng.randf_range(0.07, 0.13), 2.2, 8.0)
+		var v := rng.randf_range(16.0, 36.0) * lerpf(1.0, 0.72, open)
+		s.needle(dir * 0.9 + Vector3.UP * 0.4, PALE if i % 3 else GOLD, rng.randf() * 0.07, rng.randf_range(0.34, 0.62), dir * v, rng.randf_range(0.028, 0.06), rng.randf_range(0.1, 0.2), 1.7, 8.0)
 	for i in int(round(26 * share)):
 		var a := rng.randf() * TAU
 		var dir := Vector3(sin(a), 0, cos(a))
 		s.ember(rng, dir + Vector3.UP * 0.5, GOLD, rng.randf() * 0.05, rng.randf_range(0.6, 1.2), dir * rng.randf_range(5, 16) + Vector3.UP * rng.randf_range(5, 12), rng.randf_range(0.05, 0.11), 1.6, 9.0)
 	return s.done(16.0)
+
+
+## The sheet of dust the wall drags up from the ground, inside its puffs.
+static func _curtain(s: Sheet) -> void:
+	var sides := 48
+	for i in sides:
+		for k in 2:
+			for q in [Vector2(0, 0), Vector2(0, 1), Vector2(1, 1), Vector2(0, 0), Vector2(1, 1), Vector2(1, 0)]:
+				var u: float = (float(i) + q.x) / sides
+				var a := u * TAU
+				s.put(Vector3(sin(a) * 1.4, 0.02, cos(a) * 1.4), Color(DUST, 0.95), Vector2(u, (k + q.y) * 0.5), Vector2(0.02, 0.74), Vector4(42.0, 0, 0, 4.6), Vector4(2.7, 1.5, 0, 0), Vector4(4, 0, 0, 0))
 
 
 # ---------------------------------------------------------------------------
@@ -671,7 +705,12 @@ static func _crater_rock(rng: RandomNumberGenerator, share: float) -> ArrayMesh:
 			var h := tall * (1.0 if k == many / 2 else rng.randf_range(0.4, 0.72))
 			var side := Vector3(-p.z, 0, p.x).normalized() * off * 0.03
 			var up := (_lean(p, rng.randf_range(0.42, 0.85), rng) + side).normalized()
-			_blade(s, rng, p, h, h * rng.randf_range(0.12, 0.17), up, atan2(p.x, p.z) + rng.randf_range(-0.7, 0.7), 0.05 + 0.09 * absf(sin(deg_to_rad(deg) * 0.5)) + rng.randf() * 0.06)
+			_blade(s, rng, p, h, h * rng.randf_range(0.17, 0.24), up, atan2(p.x, p.z) + rng.randf_range(-0.7, 0.7), 0.05 + 0.09 * absf(sin(deg_to_rad(deg) * 0.5)) + rng.randf() * 0.06)
+	# Splinters at their feet.
+	for i in int(round(16 * share)):
+		var p := _on_ring(rng.randf() * 360.0, rng.randf_range(7.4, 9.4))
+		var h := rng.randf_range(0.7, 1.5)
+		_blade(s, rng, p, h, h * rng.randf_range(0.2, 0.28), _lean(p, rng.randf_range(0.2, 0.9), rng, 0.3), rng.randf() * TAU, 0.08 + rng.randf() * 0.14)
 	# The broken floor: low plates and rubble round the middle.
 	var plates := int(round(12 * share))
 	for i in plates:
@@ -697,11 +736,11 @@ static func _debris(big: int, small: int) -> Array:
 
 static func _crater_ground(rng: RandomNumberGenerator, share: float) -> ArrayMesh:
 	var s := Sheet.new()
-	_disc(s, 10.4, Color("33241f"), 0.8)
+	_disc(s, 11.0, Color("5e4232"), 1.0)
 	var many := int(round(12 * share))
 	for i in many:
 		var a := 360.0 * (float(i) + rng.randf_range(-0.25, 0.25)) / many
-		_crack(s, rng, _on_ring(a, rng.randf_range(0.8, 1.6)), _on_ring(a + rng.randf_range(-14, 14), rng.randf_range(9.5, 12.5)), rng.randf_range(0.3, 0.46), 0.0, 1.0, GOLD, 2 if share > 0.6 else 1)
+		_crack(s, rng, _on_ring(a, rng.randf_range(0.8, 1.6)), _on_ring(a + rng.randf_range(-14, 14), rng.randf_range(8.0, 9.8)), rng.randf_range(0.17, 0.3), 0.0, 1.0, GOLD, 2 if share > 0.6 else 1)
 	for st: Array in _debris(int(round(12 * share)), 0):
 		_shadow(s, st[0], st[1] * 1.7, st[2], st[3])
 	return s.done(1.0)
@@ -715,19 +754,20 @@ static func _crater_smoke(rng: RandomNumberGenerator, share: float) -> ArrayMesh
 	for i in many:
 		var t := (float(i) + 0.5) / many
 		var high := lerpf(0.6, 6.4, t)
-		var wide := lerpf(0.55, 1.5, smoothstep(0.45, 0.9, t)) * rng.randf_range(0.85, 1.15) / sqrt(share)
+		var wide := lerpf(0.8, 1.8, smoothstep(0.45, 0.9, t)) * rng.randf_range(0.85, 1.15) / sqrt(share)
 		var sway := lerpf(0.25, 1.1, smoothstep(0.5, 0.9, t))
 		var at := Vector3(rng.randf_range(-0.2, 0.2), 0.4, -2.6 + rng.randf_range(-0.2, 0.2))
 		var to := Vector3(rng.randf_range(-sway, sway), high, rng.randf_range(-sway, sway) - 0.4)
-		list.append([at, SMOKE.lerp(Color("a3938c"), t * 0.6 + rng.randf() * 0.2), 0.06 + (1.0 - t) * 0.35 + rng.randf() * 0.05, 1.9 + rng.randf() * 0.7, to * 1.9, 1.9, wide * 0.45, wide, 1.4, to.z])
+		list.append([at, SMOKE.lerp(Color("b8aaa2"), t * 0.6 + rng.randf() * 0.2), 0.06 + (1.0 - t) * 0.35 + rng.randf() * 0.05, 1.9 + rng.randf() * 0.7, to * 1.9, 1.9, wide * 0.45, wide, 1.4, to.z])
 	list.sort_custom(func(p, q): return float(p[9]) < float(q[9]))
 	for p in list:
 		s.puff(rng, p[0], p[1], p[2], p[3], p[4], p[5], p[6], p[7], p[8])
 	# Dust still lying at the rim, and gold motes going up.
-	for i in int(round(14 * share)):
-		var a := 360.0 * (float(i) + rng.randf_range(-0.3, 0.3)) / 14.0
-		var p := _on_ring(a, rng.randf_range(8.0, 9.6))
-		s.puff(rng, p + Vector3.UP * 0.4, DUST.darkened(0.12), rng.randf() * 0.1, rng.randf_range(0.9, 1.5), p.normalized() * rng.randf_range(1.0, 2.5) + Vector3.UP * 0.4, 1.8, 0.8, rng.randf_range(1.4, 2.0), 0.4)
+	var rim := int(round(20 * share))
+	for i in rim:
+		var a := 360.0 * (float(i) + rng.randf_range(-0.3, 0.3)) / rim
+		var p := _on_ring(a, rng.randf_range(8.2, 9.8))
+		s.puff(rng, p + Vector3.UP * 0.3, Color(DUST.darkened(0.08), 0.7), 0.16 + rng.randf() * 0.1, rng.randf_range(1.2, 2.0), p.normalized() * rng.randf_range(1.0, 2.5) + Vector3.UP * 0.3, 1.8, 1.2, rng.randf_range(2.0, 2.8) / sqrt(share), 0.4)
 	for i in int(round(22 * share)):
 		var p := _on_ring(rng.randf() * 360.0, rng.randf_range(1.5, 9.0))
 		s.ember(rng, p + Vector3.UP * 0.2, GOLD, 0.15 + rng.randf() * 0.7, rng.randf_range(0.9, 1.6), Vector3(rng.randf_range(-0.5, 0.5), rng.randf_range(1.5, 4.0), rng.randf_range(-0.5, 0.5)), rng.randf_range(0.04, 0.08), 0.8, 0.0)
