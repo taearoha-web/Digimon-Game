@@ -11,6 +11,8 @@ extends MultiMeshInstance3D
 ## while their flying copies (fly) are away, then come back.
 
 const HEIGHT := 1.2
+## How far they sink with a hero who sits down on the floor (else they pass before the face).
+const SIT_DROP := 0.5
 const RADIUS := 0.76  # clear of the widest shoulder pieces
 const SPIN := 1.6
 const SIZE := 0.18
@@ -26,6 +28,8 @@ var _time := 0.0
 var _frame := 0
 var _away_until := 0
 var _cheap := false
+## How far they hang below their standing height now (0 .. SIT_DROP).
+var _drop := 0.0
 
 
 static func mesh() -> TorusMesh:
@@ -87,6 +91,8 @@ func _process(delta: float) -> void:
 		return
 	_time += delta
 	_frame += 1
+	var sits := is_instance_valid(_visual) and String(_visual.get("current")) == "Sit_Floor_Idle"
+	_drop = move_toward(_drop, SIT_DROP if sits else 0.0, delta * 1.6)
 	if _cheap and _frame % 2 == 1:
 		return
 	_place()
@@ -99,7 +105,7 @@ func _place() -> void:
 		var a := _time * SPIN + TAU * float(i) / float(maxi(count, 1))
 		var bob := 0.0 if _cheap else 0.08 * sin(_time * 2.3 + float(i) * 1.7)
 		# Rings of a pair sit on two heights, so six read as a crown of bands, not a belt.
-		var y := HEIGHT + (0.16 if i % 2 == 1 else -0.04) + bob
+		var y := HEIGHT - _drop + (0.16 if i % 2 == 1 else -0.04) + bob
 		var at := Vector3(cos(a) * RADIUS, y, sin(a) * RADIUS)
 		# Each band faces outward and rolls along its orbit.
 		var b := Basis(Vector3.UP, -a) * Basis(Vector3.RIGHT, 0.5 + 0.15 * sin(_time * 1.3 + float(i)))
