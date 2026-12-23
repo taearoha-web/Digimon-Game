@@ -16,7 +16,7 @@
  * Update: the new build caches everything (reusing unchanged, content-named
  * files from the old cache) before it can replace the build in use. */
 'use strict';
-const BUILD = '7f41a26b3d28';
+const BUILD = 'cb189c19a839';
 const PREFIX = 'toon-tale-';
 const CACHE = PREFIX + BUILD;
 // [path relative to the scope, bytes (0 = unknown), content-addressed, small/core]
