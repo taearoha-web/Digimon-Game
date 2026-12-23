@@ -161,7 +161,7 @@ check(line > 0, 'the current session keeps its samples');
   const sha256 = text => createHash('sha256').update(text).digest('hex');
   const wait = ms => new Promise(resolve => setTimeout(resolve, ms));
   function phone(shared, options = {}) {
-    let reloads = 0, lost = 0;
+    let reloads = 0, lost = 0, buffers = 0;
     const events = new Map(), docEvents = new Map(), nodes = new Map();
     const make = tag => ({ tag, style: {}, names: new Set(), children: [], classList: { add(name) { nodes.get('body').names.add(name); } },
       append(...list) { this.children.push(...list); }, after(node) { this.next = node; }, addEventListener() {}, setAttribute() {}, focus() {}, remove() {} });
@@ -180,9 +180,10 @@ check(line > 0, 'the current session keeps its samples');
       toonPack: { status: () => ({ mode: 'disk', blocks: 812, ms: 2400, slowest: 31, rescued: 1, reopened: 2, heldBytes: 24.5 * 1048576, error: 'secret' }) } };
     const navigator = { userAgent: 'iPhone OS 18_1', onLine: options.onLine !== false };
     vm.runInNewContext(source, { window, document, navigator, indexedDB, crypto: webcrypto, setTimeout, clearTimeout, TextEncoder, Uint8Array,
+      ArrayBuffer: class { constructor() { buffers++; if (options.noRoom) throw RangeError('Out of memory'); } },
       location: { reload: () => { reloads++; } }, localStorage: map(shared.local), sessionStorage: map(shared.session),
       Date: { now: () => shared.now + Math.round(performance.now()) }, setInterval: () => 1, clearInterval: () => {} });
-    return { window, document, refresh: window.toonRefresh, reloads: () => reloads, lost: () => lost, names: nodes.get('body').names, note: () => nodes.get('h1').next,
+    return { window, document, refresh: window.toonRefresh, reloads: () => reloads, lost: () => lost, buffers: () => buffers, names: nodes.get('body').names, note: () => nodes.get('h1').next,
       leave() { events.get('pagehide')(); }, record: () => JSON.parse(shared.local.get('toon_session_v1')), button: nodes.get('button') };
   }
   const world = () => ({ now: 1000000, local: new Map(), session: new Map(), files: new Map(), cloud: { syncing: false }, ready: true });
@@ -222,6 +223,7 @@ check(line > 0, 'the current session keeps its samples');
   const second = phone(w);
   check(second.refresh.returning.reason === 'heap' && second.refresh.back() === 'r1' && second.names.has('returning') && second.note().textContent.startsWith('กำลังคืนหน่วยความจำ'), 'the next page knows where it comes from and says so');
   check(second.button.hidden, 'a refresh is not offered as an interruption');
+  check(first.buffers() === 0 && await until(() => second.buffers() === 48) && await second.refresh.room === undefined, 'the page that left is collected before the engine starts');
   second.window.toonSession.begin('1', () => 166 * 1048576);
   second.refresh.arrived();
   const now = second.record();
@@ -243,6 +245,11 @@ check(line > 0, 'the current session keeps its samples');
   const late = world();
   late.session.set('toon_self_refresh_v1', JSON.stringify({ id: 'old', at: late.now - 121000 }));
   check(phone(late).refresh.returning === null && !late.session.size, 'a mark older than two minutes is thrown away');
+  const tight = world();
+  tight.session.set('toon_self_refresh_v1', JSON.stringify({ id: 'r4', at: tight.now }));
+  const refused = phone(tight, { noRoom: true });
+  await refused.refresh.room;
+  check(refused.refresh.returning.id === 'r4' && refused.buffers() === 1, 'a browser that refuses the buffers starts the engine all the same');
 
   const f = world(), broken = phone(f, { full: true });
   check(broken.refresh.problem(true) === 'storage', 'without session storage the page never refreshes itself');

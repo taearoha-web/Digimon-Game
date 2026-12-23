@@ -593,7 +593,8 @@
   (async function () {
     try {
       if (Engine.getMissingFeatures({ threads: false }).length) return;
-      if (await allCached() && !started) prewarm();
+      // (A page that refreshed itself starts the engine once the old page is gone: below.)
+      if (await allCached() && !started && !(window.toonRefresh && window.toonRefresh.returning)) prewarm();
     } catch (_) { /* optional */ }
   }());
 
@@ -660,7 +661,7 @@
   if (returning) {
     if (returning.full) document.addEventListener('pointerup', goFullscreen, { once: true });
     if (window.toonOffline) window.toonOffline.gameLoading();
-    start();
+    window.toonRefresh.room.then(start);
   }
 }());
 </script>

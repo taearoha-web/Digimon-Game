@@ -363,9 +363,18 @@
     location.reload();
     setTimeout(() => refreshFailed('reload'), 10000);
   }
+  // WebKit keeps the page that left, its whole heap included, until its collector runs, and
+  // a page that only loads gives it no reason to: measured in WebKitGTK, 600 MB were still
+  // held half a minute later, beside the new page's own. Buffers asked for and dropped make
+  // it run (freed every time, heaps up to 900 MB); never written to, they take no memory.
+  async function makeRoom() {
+    try { for (let i = 0; i < 48; i++) { new ArrayBuffer(64 << 20); await pause(10); } } catch (_) {}
+  }
   const toonRefresh = window.toonRefresh = {
     // The mark of the refresh this page comes from (artifact_shell.html, accounts.js), or null.
     returning: back,
+    // Settled once the page that left has given its memory back: the engine starts after it.
+    room: back ? makeRoom() : Promise.resolve(),
     // Why the page cannot be reopened now ('' = it can). By itself (not `asked` for) only
     // with every file of the game on the device: it never costs a download.
     problem(asked) {
