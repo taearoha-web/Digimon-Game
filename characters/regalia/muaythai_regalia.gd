@@ -459,7 +459,7 @@ static func _knot(b: Dictionary, q: Dictionary) -> void:
 	if s >= 6:
 		for k in [-2, 2, -1, 1, 0]:
 			var a := deg_to_rad(34.0 * k)
-			K.blade(b, at + Vector3(0, -0.012, 0.004), Vector3(sin(a), cos(a), -0.12), Vector3(0, 0.1, -1), 0.082 - 0.006 * absi(k), 0.05, [q.silk if q.rank not in [7, 8] else q.second, field], edge, {"shape": "petal", "rows": 4, "ridge": 0.2, "edge": 0.005})
+			K.blade(b, at + Vector3(0, -0.012, 0.006), Vector3(sin(a), cos(a), 0.2 * cos(a)), Vector3(0, 0.1, -1), 0.082 - 0.006 * absi(k), 0.05, [q.silk if q.rank not in [7, 8] else q.second, field], edge, {"shape": "petal", "rows": 4, "ridge": 0.12, "edge": 0.005})
 	else:
 		for x: float in [-1.0, 1.0]:
 			K.blade(b, at, Vector3(x, 0.22, 0.1), Vector3(x * 0.2, 0.1, -1), 0.07, 0.052, [field, dark], edge, {"shape": "petal", "rows": 4, "ridge": 0.3, "edge": 0.004})

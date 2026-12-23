@@ -18,6 +18,13 @@ const CHATUR := {
 	"defender": 8.0, "assassin": 10.0, "bard": 4.0, "gunslinger": 3.0, "lunar": 14.0, "mechanic": 9.0, "parasol": 13.0,
 }
 
+# The capes (Dark Lord, Muay Thai) hang down the back of the skirts: so much further back on
+# each body [boys, girls], for the cloth to fall behind the skirt and not through it.
+const CAPE := {
+	"darklord": [[-7.0, -7.0, -7.0, -7.0], [-10.0, -22.0, -10.0, -10.0]],
+	"muaythai": [[-10.0, -13.0, -10.0, -11.0], [-15.0, -25.0, -13.0, -14.0]],
+}
+
 
 static func shift_cm(look: Dictionary, cls: String, family: String) -> float:
 	var g := clampi(int(look.get("gender", 0)), 0, 1)
@@ -28,6 +35,9 @@ static func shift_cm(look: Dictionary, cls: String, family: String) -> float:
 		cm += float(row[i])
 	if family == "chatur":
 		cm += float(CHATUR.get(cls, 0.0))
+	var cape: Variant = CAPE.get(cls)
+	if cape is Array and family != "legend":
+		cm += float((cape[g] as Array)[clampi(ChibiBodies.index(look), 0, 3)])
 	return cm
 
 
