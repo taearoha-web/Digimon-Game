@@ -53,8 +53,8 @@ const HERO_HEIGHT := 4.3
 const RISE := 0.34
 
 ## The set pieces' lives (seconds): the spires and cracks cool to dark rock and stand until
-## the crater has opened over them (SPIRES_LEAVE from the slam); the crater outlives the cast (it goes at once
-## with a caster that falls before END).
+## the crater has opened over them (SPIRES_LEAVE after the slam); the crater outlives the
+## cast (it goes at once with a caster that falls before END).
 const SPIRES := 2.4
 const SPIRES_LEAVE := 0.5
 const BLAST := 1.1
@@ -255,11 +255,20 @@ func _slam() -> void:
 	_act(["Martial_GroundSlam", "1H_Melee_Attack_Chop"], 1.6)
 
 
-## Where the warrior will come down: a ring of light on the ground at the centre, closing.
+## Where the warrior will come down: one flat ring of light on the ground, closing on the
+## centre as he falls.
 func _dive_mark() -> void:
-	_with_room(func():
-		VfxKit.impact_ring(_field, center + Vector3.UP * 0.08, light, RADIUS * 0.4, DIVE.y - SLASHES[AIR_SLASHES - 1], light, shade)
-	)
+	if not VfxBudget.can_decorate():
+		return
+	var time := DIVE.y - SLASHES[AIR_SLASHES - 1]
+	var mat := VfxKit._glow(light, 0.0, false)
+	var ring := VfxKit._instance(_field, MeshKit.torus(), mat, center + Vector3.UP * 0.12)
+	VfxBudget.track_decoration(ring)
+	ring.scale = Vector3(RADIUS * 0.45, RADIUS * 0.05, RADIUS * 0.45)
+	var tween := ring.create_tween().set_parallel(true)
+	tween.tween_property(mat, "albedo_color:a", 0.9, 0.08)
+	tween.tween_property(ring, "scale", Vector3(RADIUS * 0.12, RADIUS * 0.05, RADIUS * 0.12), time).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
+	tween.chain().tween_callback(ring.queue_free)
 
 
 ## Where the blast and the crater stand: on the field, at the centre, so they may outlive

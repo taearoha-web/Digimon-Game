@@ -108,7 +108,8 @@ void fragment() {
 		cover = vec3(0.02, 0.014, 0.02);
 	} else if (kind < 3.5) {
 		// The blade's trail: a hard white front that leans back towards the hero, a bright
-		// line where the tip went, amber silk between them that thins to a thread.
+		// line where the tip went, all the way round, amber silk between them that thins
+		// to a thread.
 		float v = v_uv.y;
 		float u = v_uv.x - (1.0 - v) * (1.0 - v) * 0.1;
 		float shown = smoothstep(0.0, 0.1, age) * step(0.0, u);
@@ -119,11 +120,11 @@ void fragment() {
 		float body = smoothstep(inner, inner + 0.3, v) * (1.0 - smoothstep(0.95, 1.0, v));
 		float silk = texture(grain, vec2(u * 0.8 - age * 0.5, v * 1.5)).r * 0.55 + texture(grain, vec2(u * 0.3 - age * 0.25, v * 3.7)).b * 0.75;
 		float strand = smoothstep(0.42, 0.75, silk);
-		float tip = (1.0 - smoothstep(0.012, 0.055, abs(v - 0.925))) * pow(tail, 0.45);
+		float tip = (1.0 - smoothstep(0.022, 0.062, abs(v - 0.925))) * (0.62 + 0.38 * tail) * step(0.001, tail);
 		float thin = (1.0 - smoothstep(0.004, 0.022, abs(v - 0.6 - 0.18 * u))) * tail * 0.8;
 		float front = (1.0 - smoothstep(0.0, 0.05 + 0.05 * v, u)) * smoothstep(0.0, 0.35, v) * (1.0 - smoothstep(0.96, 1.0, v));
 		float sheet = body * pow(tail, 1.1) * (0.4 + 0.6 * strand);
-		float white = clamp(front * 1.2 + tip * tail + thin * 0.5 + sheet * strand * tail * 0.55, 0.0, 1.0);
+		float white = clamp(front * 1.2 + tip * (0.45 + 0.55 * tail) + thin * 0.5 + sheet * strand * tail * 0.55, 0.0, 1.0);
 		a = clamp(max(sheet * 0.85, max(tip, max(front, thin))), 0.0, 1.0) * shown * v_a.w * gone;
 		cover = mix(mix(vec3(0.85, 0.3, 0.04), v_tint, strand * 0.7 + tip), vec3(1.0, 0.96, 0.8), white);
 		light = v_tint * a * 0.25;
