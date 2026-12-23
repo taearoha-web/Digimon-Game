@@ -516,6 +516,16 @@ static func _along(axis: Vector3, right := Vector3.RIGHT) -> Basis:
 const PRIEST_WAND := {"hand": Vector3(-0.36, -0.60, 0.44), "lean": Vector3(-0.42, 1.0, 0.26), "side": Vector3(0.7, 0.0, -0.7)}
 
 
+## The frame of a fist in HandWraps' layout (knuckles along +X on the right hand, mirrored on
+## the left): striking towards [param aim], the back of the hand up and out ([param out]: -1
+## the right hand, 1 the left).
+static func _fist(aim: Vector3, out: float) -> Basis:
+	var x := aim * -out
+	var row := Vector3(-out * 0.75, 0.66, 0)
+	var y := (row - x * row.dot(x)).normalized()
+	return Basis(x, y, x.cross(y))
+
+
 ## Where the Bard holds its lute, per rig kind (the chibi's arms are short for its
 ## torso, the KayKit body's long): "rose" is the rosette from the point between the
 ## shoulders in the chest's frame (skeleton units), "neck" the direction of the neck,
@@ -901,17 +911,22 @@ static func _build(source: Animation, library: AnimationLibrary, skeleton: Skele
 		if family == &"parasol" and (carry or UMBRELLA_CLIPS.has(name)):
 			_umbrella_hold(skeleton, local, rig, body, name, phase, sway, moving, carry)
 		if family == &"muaythai" and carry:
-			# The Muay Thai guard: both fists (in knuckle dusters) up before the chin, elbows in,
-			# knuckles forward, bouncing lightly with the step (nothing is held: the dusters
-			# sit on the fists, WeaponKit / HandWraps).
+			# The Muay Thai guard: both fists (in knuckle dusters) up before the breast, the left
+			# leading, elbows in, bouncing lightly with the step (nothing is held: the dusters
+			# sit on the fists, HandWraps). The wrists stay straight, the backs of the hands turn
+			# up and out; the fists stop short of the chin, so the face is seen.
 			global = _globals(skeleton, local)
 			for side in ["r", "l"]:
 				var arm: Dictionary = rig[side]
 				var out := -1.0 if side == "r" else 1.0
 				var shoulder: Vector3 = global[arm.upper].origin
-				var target := shoulder + Vector3(-out * 0.16, -0.12, 0.5) * arm_length
+				var target := shoulder + (Vector3(-out * 0.1, -0.34, 0.5) if side == "r" else Vector3(-out * 0.14, -0.26, 0.66)) * arm_length
 				target.y += sway * out * arm_length * (0.04 if moving else 0.012)
-				_hold(skeleton, local, arm, target, _along(Vector3(out * 0.25, 1.0, 0.35), Vector3.FORWARD), "sword")
+				var aim := Vector3(-out * 0.2, 0.24, 1.0).normalized()
+				_hold(skeleton, local, arm, target, _fist(aim, out), "wraps")
+				var posed := _globals(skeleton, local)
+				var fore: Vector3 = (posed[arm.hand].origin - posed[arm.lower].origin).normalized()
+				_hold(skeleton, local, arm, target, _fist(aim.lerp(fore, 0.6).normalized(), out), "wraps")
 		if family == &"archer":
 			global = _globals(skeleton, local)
 			var shoulder: Vector3 = global[rig.l.upper].origin

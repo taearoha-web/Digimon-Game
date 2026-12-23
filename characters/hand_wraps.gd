@@ -55,6 +55,9 @@ const KAYKIT_SIZE := 1.25
 ## dragon).
 const ICON_ROTATION := Vector3(0, 28, 90)
 
+## Mirrored in X: the left fist's.
+const FLIP := Transform3D(Vector3(-1, 0, 0), Vector3(0, 1, 0), Vector3(0, 0, 1), Vector3.ZERO)
+
 static var _ring: TorusMesh
 static var _bump: CylinderMesh
 static var _plate: BoxMesh
@@ -151,6 +154,45 @@ static func fit(root: Node3D, hand: Vector3, left: bool, kaykit := false) -> voi
 		at = want - HAND_CENTRE * k
 	var flip := Vector3(-1, 1, 1) if left else Vector3.ONE
 	root.transform = Transform3D(Basis.from_scale(Vector3.ONE * k * flip), at * flip)
+	if left:
+		_mirror(root)
+
+
+## A mirrored node turns a double-sided surface's normals inside out (the left fist would lie
+## in the dark): what hangs under [param root] is mirrored in its mesh as well, so that every
+## surface is drawn the right way round again, in the same place.
+static func _mirror(root: Node3D) -> void:
+	for node in root.find_children("*", "MeshInstance3D", true, false):
+		var part := node as MeshInstance3D
+		if part.has_meta(&"mirrored") or not part.mesh is ArrayMesh:
+			continue
+		part.set_meta(&"mirrored", true)
+		part.mesh = _mirrored(part.mesh)
+		part.transform *= FLIP
+
+
+## [param mesh] mirrored in X, its faces wound the right way round (cached beside it).
+static func _mirrored(mesh: ArrayMesh) -> ArrayMesh:
+	if mesh.has_meta(&"mirrored"):
+		return mesh.get_meta(&"mirrored")
+	var out := ArrayMesh.new()
+	for k in mesh.get_surface_count():
+		var arrays := mesh.surface_get_arrays(k)
+		for layer in [Mesh.ARRAY_VERTEX, Mesh.ARRAY_NORMAL]:
+			var points: PackedVector3Array = arrays[layer]
+			for i in points.size():
+				points[i].x = -points[i].x
+			arrays[layer] = points
+		var order: PackedInt32Array = arrays[Mesh.ARRAY_INDEX] if arrays[Mesh.ARRAY_INDEX] != null else PackedInt32Array(range((arrays[Mesh.ARRAY_VERTEX] as PackedVector3Array).size()))
+		for i in range(0, order.size() - 2, 3):
+			var first := order[i]
+			order[i] = order[i + 1]
+			order[i + 1] = first
+		arrays[Mesh.ARRAY_INDEX] = order
+		out.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays)
+		out.surface_set_material(k, mesh.surface_get_material(k))
+	mesh.set_meta(&"mirrored", out)
+	return out
 
 
 ## The rank (Regalia) and the palette a look is drawn in (wraps_arms.gd).

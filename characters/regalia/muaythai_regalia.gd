@@ -100,7 +100,9 @@ static func _chest(b: Dictionary, q: Dictionary) -> void:
 	var s: int = q.s
 	# The fighter's sleeveless jacket, bare on the breast until he is somebody.
 	var open := 30.0 if s < 3 else 0.0
-	K.coat(b, MID, I, [Vector3(0.088, 0.08, 0.072), Vector3(0.056, 0.123, 0.097), Vector3(0.0, 0.135, 0.111), Vector3(-0.06, 0.131, 0.111), Vector3(-0.115, 0.134, 0.113), Vector3(-0.165, 0.129, 0.109)], open, 360.0 - open, [q.silk2, q.silk, q.silk, q.deep], [[0.01, q.second]] if s < 3 else [[0.006, q.metal]], {"n": 14 if s < 10 else 16, "sides": s < 3})
+	for k in 2:
+		K.coat(b, MID, I, [Vector3(0.088, 0.08, 0.072), Vector3(0.056, 0.123, 0.097), Vector3(0.0, 0.135, 0.111), Vector3(-0.06, 0.131, 0.111), Vector3(-0.115, 0.134, 0.113), Vector3(-0.165, 0.129, 0.109)], [open, 246.0 if q.rank != 8 else 312.0][k], [114.0 if q.rank != 8 else 48.0, 360.0 - open][k], [q.silk2, q.silk, q.silk, q.deep], [[0.01, q.second]] if s < 3 else [[0.006, q.metal]], {"n": 6 if q.rank != 8 else 3, "sides": s < 3})
+	_back(b, q)
 	match int(q.rank):
 		0:
 			_sangwan(b, q)
@@ -139,6 +141,18 @@ static func _chest(b: Dictionary, q: Dictionary) -> void:
 			_chest_plain(b, q)
 
 
+## The back of the jacket, cut wide enough over the shoulder blades for whatever hood, blouse,
+## buckled shoulder or bedroll he wears under it.
+static func _back(b: Dictionary, q: Dictionary) -> void:
+	var skin: Array = [q.silk2, q.silk, q.silk, q.deep] if q.rank != 8 else [q.second, q.second]
+	K.coat(b, MID, I, [Vector3(0.13, 0.096, 0.094), Vector3(0.116, 0.146, 0.122), Vector3(0.09, 0.164, 0.135), Vector3(0.045, 0.174, 0.139), Vector3(-0.012, 0.156, 0.13), Vector3(-0.05, 0.148, 0.127), Vector3(-0.08, 0.142, 0.121), Vector3(-0.112, 0.137, 0.115), Vector3(-0.165, 0.126, 0.104)], 98.0, 262.0, skin, [], {"n": 8, "sides": false})
+
+
+## How much wider what lies on the shoulders must go round behind, over the yoke.
+static func _behind(deg: float) -> Vector2:
+	return Vector2(0.038, 0.022) * smoothstep(84.0, 118.0, absf(deg if deg <= 180.0 else deg - 360.0))
+
+
 static func _chest_plain(b: Dictionary, q: Dictionary) -> void:
 	var s: int = q.s
 	if s < 3:
@@ -165,13 +179,19 @@ static func _chest_plain(b: Dictionary, q: Dictionary) -> void:
 ## The broad collar (krong so): rings of gold and brocade, [param n] leaves hanging from it.
 static func _krongso(b: Dictionary, q: Dictionary, n: int, drop: float, shape: String, ramp: Array, rim: Variant) -> void:
 	var at := Vector3(0, 0, -0.01)
-	for k in n:
-		var deg := lerpf(-132.0, 132.0, float(k) / (n - 1))
+	var all := n + 2 if n > 7 else n
+	for k in all:
+		var deg := (k - (all - 1) / 2.0) * 264.0 / (n - 1)
 		var a := deg_to_rad(deg)
 		var out := Vector3(sin(a), 0, cos(a))
 		var dip := 0.026 * exp(-pow(deg / 34.0, 2.0))
-		K.blade(b, at + Vector3(sin(a) * 0.128, 0.062 - dip, cos(a) * 0.12), out * 0.42 - Vector3.UP, out + Vector3.UP * 0.35, drop * (1.0 + 0.3 * exp(-pow(deg / 30.0, 2.0))), minf(0.074, 0.62 / n), ramp, rim, {"shape": shape, "rows": 4, "ridge": 0.16, "edge": 0.005, "bend": out * 0.05})
-	H.shell(b, at, I, [Vector4(0.1, 0.084, 0.084, 0), Vector4(0.094, 0.099, 0.097, 0), Vector4(0.087, 0.107, 0.104, 0), Vector4(0.087, 0.106, 0.103, 0), Vector4(0.067, 0.13, 0.121, 0), Vector4(0.067, 0.131, 0.123, 0), Vector4(0.058, 0.14, 0.131, 0), Vector4(0.052, 0.136, 0.127, 0)], [q.metal, q.edge, q.metal, q.silk if q.rank not in [1, 7] else q.second, q.silk if q.rank not in [1, 7] else q.second, q.metal, q.edge, q.metal], -180, 180, 16, [], func(d: float) -> float: return 0.026 * exp(-pow(d / 34.0, 2.0)))
+		var wide := _behind(deg)
+		K.blade(b, at + Vector3(sin(a) * (0.128 + wide.x), 0.062 - dip, cos(a) * (0.12 + wide.y)), out * 0.42 - Vector3.UP, out + Vector3.UP * 0.35, drop * (1.0 + 0.3 * exp(-pow(deg / 30.0, 2.0))), minf(0.074, 0.62 / n), ramp, rim, {"shape": shape, "rows": 4, "ridge": 0.16, "edge": 0.005, "bend": out * 0.05})
+	var belt: Color = q.silk if q.rank not in [1, 7] else q.second
+	H.shell(b, at, I, [Vector4(0.1, 0.084, 0.084, 0), Vector4(0.094, 0.099, 0.097, 0), Vector4(0.087, 0.107, 0.104, 0), Vector4(0.087, 0.106, 0.103, 0), Vector4(0.067, 0.13, 0.121, 0), Vector4(0.067, 0.131, 0.123, 0), Vector4(0.058, 0.14, 0.131, 0), Vector4(0.052, 0.136, 0.127, 0)], [q.metal, q.edge, q.metal, belt, belt, q.metal, q.edge, q.metal], -104, 104, 12, [], func(d: float) -> float: return 0.026 * exp(-pow(d / 34.0, 2.0)))
+	# Behind, the ring lies on the back of the jacket.
+	belt = q.second if q.rank != 1 else q.silk
+	H.shell(b, at, I, [Vector4(0.115, 0.147, 0.122, 0), Vector4(0.109, 0.158, 0.133, 0), Vector4(0.102, 0.163, 0.137, 0), Vector4(0.102, 0.162, 0.136, 0), Vector4(0.076, 0.176, 0.147, 0), Vector4(0.076, 0.177, 0.148, 0), Vector4(0.067, 0.185, 0.156, 0), Vector4(0.06, 0.172, 0.14, 0)], [q.metal, q.edge, q.metal, belt, belt, q.metal, q.edge, q.metal], 104, 256, 8)
 
 
 ## The crossed sashes (sangwan), studded at the hips.
@@ -234,7 +254,7 @@ static func _mail(b: Dictionary, q: Dictionary) -> void:
 
 ## The courtier's gown (khrui): sheer white over crimson, broad borders of gold brocade.
 static func _gown(b: Dictionary, q: Dictionary) -> void:
-	K.coat(b, MID, I, [Vector3(0.094, 0.084, 0.076), Vector3(0.062, 0.13, 0.104), Vector3(0.0, 0.144, 0.121), Vector3(-0.06, 0.139, 0.121), Vector3(-0.115, 0.142, 0.122), Vector3(-0.165, 0.137, 0.118)], 36, 324, [q.second, q.second], [[0.0065, q.metal], [0.02, q.silk], [0.005, q.metal]], {"n": 14})
+	K.coat(b, MID, I, [Vector3(0.094, 0.084, 0.076), Vector3(0.062, 0.13, 0.104), Vector3(0.0, 0.144, 0.121), Vector3(-0.06, 0.139, 0.121), Vector3(-0.112, 0.133, 0.112), Vector3(-0.165, 0.123, 0.102)], 36, 324, [q.second, q.second], [[0.0065, q.metal], [0.02, q.silk], [0.005, q.metal]], {"n": 14})
 	K.standing(b, Vector3(0, 0.072, -0.012), I, Vector2(0.092, 0.08), 46, 314, 14, 0.3, func(d: float) -> float: return 0.055 + 0.03 * exp(-pow((absf(d - 180.0) - 88.0) / 40.0, 2.0)), [q.silk], q.silk, q.metal, 0.0065, 20, 1)
 	_sangwan(b, q)
 	_thapsuang(b, q, Vector3(0, -0.026, 0.134), 0.062)
@@ -279,7 +299,8 @@ static func _mane(b: Dictionary, q: Dictionary) -> void:
 		for k in n:
 			var a := deg_to_rad(lerpf(28.0, 332.0, (k + 0.5) / n))
 			var out := Vector3(sin(a), 0, cos(a))
-			K.blade(b, Vector3(sin(a) * (0.108 - 0.01 * r), 0.062 + 0.026 * r, cos(a) * (0.09 - 0.008 * r) - 0.012), out * 0.95 - Vector3.UP * 0.45, out * 0.5 + Vector3.UP * 0.85, 0.105 - 0.012 * r, 0.074, [GearFinish.feather(Color("3a1508")), fur, q.bloom] if r == 0 else [fur, fur, q.bloom], null, {"shape": "flame", "rows": 4, "bend": Vector3(0, -0.22, 0), "ridge": 0.16, "wave": 0.08 * (1 if k % 2 == 0 else -1)})
+			var wide := _behind(rad_to_deg(a))
+			K.blade(b, Vector3(sin(a) * (0.108 - 0.01 * r + wide.x), 0.062 + 0.026 * r, cos(a) * (0.09 - 0.008 * r + wide.y) - 0.012), out * 0.95 - Vector3.UP * 0.45, out * 0.5 + Vector3.UP * 0.85, 0.105 - 0.012 * r, 0.074, [GearFinish.feather(Color("3a1508")), fur, q.bloom] if r == 0 else [fur, fur, q.bloom], null, {"shape": "flame", "rows": 4, "bend": Vector3(0, -0.22, 0), "ridge": 0.16, "wave": 0.08 * (1 if k % 2 == 0 else -1)})
 	K.standing(b, Vector3(0, 0.07, -0.012), I, Vector2(0.092, 0.08), 60, 300, 22, 0.36, func(d: float) -> float:
 		var tooth := 1.0 - absf(fposmod((d - 60.0) / 240.0 * 7.0, 1.0) * 2.0 - 1.0)
 		return (0.075 + 0.075 * exp(-pow((absf(d - 180.0) - 84.0) / 36.0, 2.0))) * (0.55 + 0.45 * pow(tooth, 1.3)), [q.second, q.second], q.lining, q.metal, 0.0065, 28)
@@ -337,9 +358,9 @@ static func _belt(b: Dictionary, q: Dictionary) -> void:
 		if s >= 6:
 			# A narrow tongue of gold cloth over it.
 			_fall(b, q, 0.0, 7.0, lerpf(0.05, foot, 0.62), 0.021, q.silk if rank != 7 else q.second, [[0.006, q.metal]], 0.03)
-	if s >= 5:
+	if s >= 5 and rank != 8:
 		for x: float in [-1.0, 1.0]:
-			_fall(b, q, x * 86.0, 18.0, foot + 0.05, 0.012, q.second if rank != 7 else q.silk, gold, 0.035)
+			_fall(b, q, x * 86.0, 18.0, foot + 0.05, 0.02, q.second if rank != 7 else q.silk, gold, 0.035)
 	match rank:
 		0:
 			_leaves(b, q, [q.second, q.second], 4, 0.125, 0.105, "petal")
@@ -447,7 +468,7 @@ static func _girdle(b: Dictionary, q: Dictionary) -> void:
 		for x: float in [-1.0, 1.0]:
 			K.sash(b, [face, face + Vector3(x * 0.016, -0.035, 0.014), face + Vector3(x * 0.03, -0.085, 0.022), face + Vector3(x * 0.034, -0.12, 0.028)], 0.03, 0.044, [q.second, q.second], q.silk if s > 0 else Color("7a3a24"), Vector3(x * 0.2, 0.1, 1), 0.008)
 		return
-	var r := Vector2(0.142, 0.115)
+	var r := Vector2(0.142, 0.118)
 	H.shell(b, Vector3(0, 0, cz), I, [Vector4(0.126, r.x - 0.002, r.y - 0.002, 0), Vector4(0.119, r.x + 0.011, r.y + 0.011, 0), Vector4(0.111, r.x + 0.006, r.y + 0.006, 0), Vector4(0.111, r.x + 0.005, r.y + 0.005, 0), Vector4(0.077, r.x + 0.008, r.y + 0.008, 0), Vector4(0.077, r.x + 0.009, r.y + 0.009, 0), Vector4(0.069, r.x + 0.015, r.y + 0.015, 0), Vector4(0.062, r.x, r.y, 0)],
 		[q.metal, q.edge, q.metal, q.second, q.second, q.metal, q.edge, q.metal], -180, 180, 14)
 	var face := Vector3(0, 0.094, 0.129)
@@ -477,15 +498,15 @@ static func _armband(b: Dictionary, q: Dictionary, side: float) -> void:
 	var knot := cuff + Vector3(side * 0.05, 0.02, -0.012)
 	var long := 0.7 if s < 3 else (0.85 if s < 10 else 1.0)
 	for k in 2:
-		K.sash(b, T.curve([knot, knot + Vector3(side * 0.03, 0.004 + 0.014 * k, -0.035) * long, knot + Vector3(side * (0.055 + 0.02 * k), -0.05, -0.07) * long, knot + Vector3(side * (0.065 + 0.035 * k), -0.115 + 0.02 * k, -0.08) * long], 2), 0.024, 0.038, [band, band], q.metal if s >= 3 else (band.darkened(0.25)), Vector3(side, 0.2, 0.35), 0.004, 0.02)
+		K.sash(b, T.curve([knot, knot + Vector3(side * 0.034, 0.004 + 0.014 * k, -0.026) * long, knot + Vector3(side * (0.068 + 0.02 * k), -0.05, -0.046) * long, knot + Vector3(side * (0.088 + 0.034 * k), -0.115 + 0.02 * k, -0.05) * long], 2), 0.024, 0.038, [band, band], q.metal if s >= 3 else (band.darkened(0.25)), Vector3(side, 0.2, 0.35), 0.004, 0.02)
 	A.ball(b, knot, I, Vector3.ONE * 0.013, [q.metal if s >= 3 else band], false, 6, 4)
 
 
 ## Two caps of plate over the shoulder, the lower peering out from under the upper.
 static func _cap(b: Dictionary, q: Dictionary, side: float, k: float, over: Array, under: Array, lower := 1) -> void:
 	for i in range(lower, 0, -1):
-		H.dome(b, Vector3(side * 0.018, -0.032, 0) * i, _out(side, -0.36), Vector3(0.078, 0.072, 0.078) * k * (1.0 - 0.06 * i), 108, 46, -6, under, q.metal, 14.0, 0.16, 11, 2, 0.17, 0.0)
-	H.dome(b, Vector3(side * 0.004, 0.0, 0), _out(side, -0.46), Vector3(0.076, 0.071, 0.076) * k, 110, 88, 4, over, q.metal, 14.0, 0.12, 12, 3, 0.14, 0.06)
+		H.dome(b, Vector3(side * 0.018, -0.032, 0) * i, _out(side, -0.36), Vector3(0.078, 0.072, 0.078) * k * (1.0 - 0.06 * i), 126, 46, -6, under, q.metal, 14.0, 0.16, 11, 2, 0.17, 0.0)
+	H.dome(b, Vector3(side * 0.004, 0.0, 0), _out(side, -0.46), Vector3(0.076, 0.071, 0.076) * k, 128, 88, 4, over, q.metal, 14.0, 0.12, 12, 3, 0.14, 0.06)
 	K.stone(b, Vector3(side * 0.004, 0, 0) + _out(side, -0.46) * (Vector3(0, 0.4, 0.93) * 0.079 * k), _out(side, -0.86), Vector3(0.014, 0.019, 0.012) * k, q.gem, q.metal, "drop")
 
 
@@ -493,7 +514,7 @@ static func _cap(b: Dictionary, q: Dictionary, side: float, k: float, over: Arra
 static func _inthanu(b: Dictionary, q: Dictionary, side: float, n: int, long: float, wide: float, ramp: Array, heart: Variant, buds := 1) -> void:
 	for k in n:
 		var a := deg_to_rad(44.0 - 27.0 * k)
-		K.flare(b, Vector3(side * (0.026 + 0.022 * k), 0.052 - 0.024 * k, -0.026 + 0.026 * k), Vector3(side * cos(a), sin(a), -0.14), Vector3(side * 0.34, 0.28, 1), long * (1.0 - 0.2 * k), wide * (1.0 - 0.1 * k), ramp, q.metal, heart, Vector3(-side * 0.26, 0.46 + 0.1 * k, 0), side, buds if k == 0 else 0, 0.0065)
+		K.flare(b, Vector3(side * (0.026 + 0.022 * k), 0.052 - 0.024 * k, -0.026 + 0.026 * k), Vector3(side * cos(a), sin(a), -0.14), Vector3(side * 0.34, 0.28, 1), long * (1.0 - 0.2 * k), wide * (1.0 - 0.1 * k), ramp, q.metal, heart, Vector3(-side * 0.26, 0.46 + 0.1 * k, 0), side, buds if k == 0 else 0, 0.008, true)
 
 
 static func _pauldron(b: Dictionary, q: Dictionary, side: float) -> void:
@@ -515,7 +536,7 @@ static func _pauldron(b: Dictionary, q: Dictionary, side: float) -> void:
 			for k in 4:
 				var u := k / 3.0
 				var a := deg_to_rad(lerpf(70.0, 4.0, u))
-				K.blade(b, Vector3(side * (0.02 + 0.035 * u), 0.054 - 0.035 * u, -0.04 + 0.018 * k), Vector3(side * cos(a), sin(a), -0.2), Vector3(side * 0.3, 0.3, 1), 0.25 * (1.0 - 0.4 * u), 0.09, [q.bloom, q.second, q.second], q.metal, {"rows": 5, "bend": Vector3(-side * 0.12, 0.26, 0), "ridge": 0.12, "edge": 0.0055})
+				K.blade(b, Vector3(side * (0.02 + 0.035 * u), 0.054 - 0.035 * u, -0.04 + 0.018 * k), Vector3(side * cos(a), sin(a), -0.2), Vector3(side * 0.3, 0.3, 1), 0.25 * (1.0 - 0.4 * u), 0.09, [q.bloom, q.second, q.second], q.metal, {"rows": 5, "bend": Vector3(-side * 0.12, 0.26, 0), "ridge": 0.18, "edge": 0.007, "back": true})
 		2:
 			var hide := GearFinish.scale(Color("1c7a6a"))
 			_cap(b, q, side, 1.36, [hide.lightened(0.14), hide, hide.darkened(0.1)], [q.silk, q.silk], 1)
@@ -523,7 +544,7 @@ static func _pauldron(b: Dictionary, q: Dictionary, side: float) -> void:
 		3:
 			_cap(b, q, side, 1.46, gold, cloth, 2)
 			_inthanu(b, q, side, 3, 0.29, 0.115, [q.second, q.second], q.metal, 2)
-			K.flare(b, Vector3(side * 0.03, 0.06, -0.06), Vector3(side * 0.42, 1, -0.4), Vector3(side * 0.4, 0.2, 1), 0.23, 0.09, cloth, q.metal, null, Vector3(-side * 0.16, 0.12, -0.1), side, 1)
+			K.flare(b, Vector3(side * 0.03, 0.06, -0.06), Vector3(side * 0.42, 1, -0.4), Vector3(side * 0.4, 0.2, 1), 0.23, 0.09, cloth, q.metal, null, Vector3(-side * 0.16, 0.12, -0.1), side, 1, 0.007, true)
 		8:
 			K.sleeve(b, side, 0.058, 0.098, 0.15, [q.second, q.second], [[0.0065, q.metal], [0.024, q.silk], [0.005, q.metal]], q.lining)
 			_cap(b, q, side, 1.3, gold, [q.silk, q.silk], 1)
@@ -545,12 +566,12 @@ static func _pauldron(b: Dictionary, q: Dictionary, side: float) -> void:
 				var r: float = [0.062, 0.046, 0.034][k]
 				var a := deg_to_rad([62.0, 24.0, -8.0][k])
 				K.scroll(b, Vector3(side * (0.02 + 0.02 * k), 0.05 - 0.022 * k, -0.01 + 0.03 * k), Vector3(side * cos(a), sin(a), 0.1).normalized(), Vector3(-side * sin(a), cos(a), 0).normalized(), r, 1.25, r * 0.36, [q.metal, q.second, q.edge], 13, 6, r * 1.3)
-			K.flare(b, Vector3(side * 0.03, 0.055, -0.05), Vector3(side * 0.7, 0.8, -0.3), Vector3(side * 0.4, 0.2, 1), 0.26, 0.1, [GearFinish.gem(q.gem).darkened(0.25), GearFinish.gem(q.gem)], q.metal, null, Vector3(-side * 0.2, 0.36, 0), side, 1)
+			K.flare(b, Vector3(side * 0.03, 0.055, -0.05), Vector3(side * 0.7, 0.8, -0.3), Vector3(side * 0.4, 0.2, 1), 0.26, 0.1, [GearFinish.gem(q.gem).darkened(0.25), GearFinish.gem(q.gem)], q.metal, null, Vector3(-side * 0.2, 0.36, 0), side, 1, 0.007, true)
 		6:
 			var white := Color(1, 1, 1, (q.silk as Color).a)
 			for k in 5:
 				# Lotus petals closing over the arm.
-				var a := deg_to_rad(lerpf(-96.0, 96.0, k / 4.0))
+				var a := deg_to_rad(lerpf(-84.0, 60.0, k / 4.0)) * side
 				var out := _out(side, 0.0) * Vector3(sin(a), 0, cos(a))
 				K.blade(b, Vector3(side * 0.01, 0.016, 0) + out * 0.058, out * 0.95 - Vector3.UP * 0.6, out * 0.6 + Vector3.UP, 0.125, 0.112, [q.bloom, q.silk, white], q.metal, {"shape": "petal", "rows": 5, "bend": Vector3(side * 0.04, -0.24, 0), "ridge": 0.12, "edge": 0.0055})
 			_cap(b, q, side, 1.14, [q.second, q.second], [], 0)
@@ -567,7 +588,7 @@ static func _pauldron_plain(b: Dictionary, q: Dictionary, side: float, gold: Arr
 		return
 	if s < 6:
 		# A padded cap of satin edged in metal, a tassel of cord over the arm.
-		H.dome(b, Vector3(side * 0.004, 0.0, 0), _out(side, -0.5), Vector3(0.084, 0.078, 0.084) * (1.0 + 0.035 * (s - 2)), 104, 88, 10, cloth, q.metal if s >= 3 else q.second, 12.0, 0.1, 11, 3, 0.18)
+		H.dome(b, Vector3(side * 0.004, 0.0, 0), _out(side, -0.5), Vector3(0.084, 0.078, 0.084) * (1.0 + 0.035 * (s - 2)), 126, 88, 10, cloth, q.metal if s >= 3 else q.second, 12.0, 0.1, 11, 3, 0.18)
 		if s >= 4:
 			K.stone(b, Vector3(side * 0.066, 0.052, 0), _out(side, -0.75), Vector3(0.014, 0.018, 0.012), q.gem, q.metal, "drop")
 		if s >= 5:
@@ -589,7 +610,7 @@ static func _naga(b: Dictionary, q: Dictionary, side: float) -> void:
 ## The tiger biting down on the shoulder, flames of gold behind its ears.
 static func _tiger_guard(b: Dictionary, q: Dictionary, side: float) -> void:
 	_cap(b, q, side, 1.3, [q.second, q.second], [q.silk, q.silk], 1)
-	K.flare(b, Vector3(side * 0.03, 0.05, -0.055), Vector3(side * 0.62, 0.9, -0.3), Vector3(side * 0.4, 0.2, 1), 0.3, 0.12, [q.second, q.second], q.metal, q.metal, Vector3(-side * 0.22, 0.34, 0), side, 2, 0.007)
+	K.flare(b, Vector3(side * 0.03, 0.05, -0.055), Vector3(side * 0.62, 0.9, -0.3), Vector3(side * 0.4, 0.2, 1), 0.3, 0.12, [q.second, q.second], q.metal, q.metal, Vector3(-side * 0.22, 0.34, 0), side, 2, 0.008, true)
 	K.tiger(b, Vector3(side * 0.092, 0.05, 0.03), Basis(Vector3.UP, side * 0.72) * Basis(Vector3.RIGHT, -0.05), 0.215, _cat(q))
 
 
@@ -751,22 +772,24 @@ static func _naga_crown(b: Dictionary, q: Dictionary) -> void:
 
 ## The courtier's tall white hat (lomphok), gold leaf round its foot, a tier for each honour.
 static func _lomphok(b: Dictionary, q: Dictionary) -> void:
-	var foot := MON + LEAN * Vector3(0, 0.0, 0)
+	# (Deep behind, to hold a head of curls.)
+	var at := MON - LEAN * Vector3(0, 0, 0.02)
+	var foot := MON - LEAN * Vector3(0, 0, 0.008)
+	var r := Vector2(0.189, 0.2)
 	var rows := [[0.45, 0.0, q.edge], [0.4, 0.011, q.metal], [0.38, 0.021, q.edge], [0.37, 0.016, q.metal]]
 	for k in 3:
 		var y := 0.37 - 0.098 * k
-		var r := 0.018 + 0.034 * k
-		rows.append_array([[y, r, q.second], [y - 0.05, r + 0.015, q.second], [y - 0.079, r + 0.03, q.second], [y - 0.079, r + 0.032, q.metal], [y - 0.09, r + 0.041, q.edge], [y - 0.098, r + 0.034, q.metal]])
-	rows.append_array([[0.076, 0.121, q.second], [0.03, 0.158, q.second]])
+		var wide := 0.018 + 0.034 * k
+		rows.append_array([[y, wide, q.second], [y - 0.05, wide + 0.015, q.second], [y - 0.079, wide + 0.03, q.second], [y - 0.079, wide + 0.032, q.metal], [y - 0.09, wide + 0.041, q.edge], [y - 0.098, wide + 0.034, q.metal]])
 	K.lathe(b, foot, LEAN, rows, 14)
-	H.shell(b, MON, LEAN, [Vector4(0.032, HEAD.x - 0.008, HEAD.y - 0.008, 0), Vector4(0.026, HEAD.x + 0.012, HEAD.y + 0.012, 0), Vector4(0.018, HEAD.x + 0.006, HEAD.y + 0.006, 0), Vector4(0.018, HEAD.x + 0.005, HEAD.y + 0.005, 0), Vector4(-0.012, HEAD.x + 0.005, HEAD.y + 0.005, 0), Vector4(-0.012, HEAD.x + 0.006, HEAD.y + 0.006, 0), Vector4(-0.02, HEAD.x + 0.013, HEAD.y + 0.013, 0), Vector4(-0.026, HEAD.x, HEAD.y, 0)],
-		[q.metal, q.edge, q.metal, q.silk, q.silk, q.metal, q.edge, q.metal], -180, 180, 18)
+	H.shell(b, at, LEAN, [Vector4(0.092, 0.112, 0.118, 0), Vector4(0.086, 0.158, 0.168, 0), Vector4(0.06, r.x - 0.005, r.y - 0.005, 0), Vector4(0.026, r.x, r.y, 0), Vector4(0.026, r.x + 0.008, r.y + 0.008, 0), Vector4(0.018, r.x + 0.002, r.y + 0.002, 0), Vector4(0.018, r.x + 0.001, r.y + 0.001, 0), Vector4(-0.012, r.x + 0.001, r.y + 0.001, 0), Vector4(-0.012, r.x + 0.002, r.y + 0.002, 0), Vector4(-0.02, r.x + 0.009, r.y + 0.009, 0), Vector4(-0.026, r.x - 0.004, r.y - 0.004, 0)],
+		[q.second, q.second, q.second, q.second, q.edge, q.metal, q.silk, q.silk, q.metal, q.edge, q.metal], -180, 180, 18)
 	for k in 9:
 		var x := k - 4.0
 		var a := deg_to_rad(x * 40.0)
 		var out := LEAN * Vector3(sin(a), 0, cos(a))
-		K.blade(b, MON + LEAN * Vector3(sin(a) * (HEAD.x + 0.006), 0.016, cos(a) * (HEAD.y + 0.006)), LEAN * Vector3.UP - out * 0.18, out, 0.13 if k == 4 else 0.085, 0.07 if k == 4 else 0.055, [q.metal, q.edge], null, {"shape": "petal", "rows": 4, "ridge": 0.2, "bend": out * 0.12})
-	K.stone(b, MON + LEAN * Vector3(0, 0.03, HEAD.y + 0.022), LEAN, Vector3(0.024, 0.03, 0.018), q.gem, q.metal, "drop")
+		K.blade(b, at + LEAN * Vector3(sin(a) * (r.x + 0.002), 0.016, cos(a) * (r.y + 0.002)), LEAN * Vector3.UP - out * 0.18, out, 0.13 if k == 4 else 0.085, 0.07 if k == 4 else 0.055, [q.metal, q.edge], null, {"shape": "petal", "rows": 4, "ridge": 0.2, "bend": out * 0.12})
+	K.stone(b, at + LEAN * Vector3(0, 0.03, r.y + 0.018), LEAN, Vector3(0.024, 0.03, 0.018), q.gem, q.metal, "drop")
 	_flowers(b, q, false)
 
 

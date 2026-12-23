@@ -120,8 +120,8 @@ static func _cuff(b: Dictionary, q: Dictionary, field: Color, long := 0.07, flar
 	var y := -0.078
 	var r := Vector2(0.076, 0.071)
 	var at := func(u: float, up: float) -> Vector4: return Vector4(y - long * u, r.x + flare * u * u + up, r.y + flare * u * u + up, 0) * g
-	# (Its mouth is closed by a disc of silk ringed in gold: at rest his left wrist is bent
-	# and shows it to the camera.)
+	# (Its mouth is closed by a disc of silk ringed in gold: it shows from behind and in the
+	# clips that bend the wrist.)
 	H.shell(b, _at(q, 0, 0, 0), FIST, [at.call(0.0, -0.008), at.call(0.03, 0.008), at.call(0.16, 0.002), at.call(0.16, 0.001), at.call(0.78, 0.001), at.call(0.78, 0.002), at.call(0.93, 0.01), at.call(1.0, 0.0), at.call(0.93, -0.02), at.call(0.93, -0.021), at.call(0.96, -0.036), at.call(0.96, -0.037), at.call(1.02, -0.045), at.call(0.96, -0.054), at.call(0.96, -0.055), Vector4(y - long * 1.04, 0.001, 0.001, 0) * g],
 		[q.metal, q.edge, q.metal, field, field.darkened(0.08), q.metal, q.edge, q.metal, q.metal, q.silk, q.silk, q.metal, q.edge, q.metal, q.second, q.second], -180, 180, 13)
 
@@ -141,14 +141,14 @@ static func _plate(b: Dictionary, q: Dictionary, field: Color, gem: float, shape
 
 
 ## Flames swept back from the wrist over the forearm, [param n] a side.
-static func _mane(b: Dictionary, q: Dictionary, n: int, long: float, wide: float, ramp: Array, rim: Variant, shape := "flame", from := 26.0, to := 118.0) -> void:
+static func _mane(b: Dictionary, q: Dictionary, n: int, long: float, wide: float, ramp: Array, rim: Variant, shape := "flame", from := 26.0, to := 118.0, lift := 0.0) -> void:
 	var g: float = q.g
 	for x: float in [-1.0, 1.0]:
 		for k in n:
 			var u := float(k) / maxi(n - 1, 1)
 			var a := deg_to_rad(lerpf(from, to, u))
 			var out := FIST * Vector3(x * sin(a), 0, cos(a))
-			K.blade(b, _at(q, x * sin(a) * 0.072, -0.07, cos(a) * 0.066), FIST * Vector3(0, -1, 0) + out * 0.62, out + FIST * Vector3(0, 0.55, 0), long * (1.0 - 0.16 * u) * g, wide * g, ramp, rim, {"shape": shape, "rows": 5, "bend": out * 0.12, "ridge": 0.14, "edge": 0.005 * g})
+			K.blade(b, _at(q, x * sin(a) * (0.072 + lift), -0.07 + lift, cos(a) * (0.066 + lift)), FIST * Vector3(0, -1, 0) + out * (0.62 + lift * 9.0), out + FIST * Vector3(0, 0.55, 0), long * (1.0 - 0.16 * u) * g, wide * g, ramp, rim, {"shape": shape, "rows": 5, "bend": out * 0.12, "ridge": 0.14, "edge": 0.005 * g})
 
 
 # --- The plain ranks -------------------------------------------------------------------------
@@ -249,20 +249,31 @@ static func _king(b: Dictionary, q: Dictionary) -> void:
 	K.flare(b, _at(q, 0, -0.062, 0.076), FIST * Vector3(0, -0.72, 1), FIST * Vector3(0, 1, 0.7), 0.17 * g, 0.092 * g, [q.silk, q.silk2], q.metal, q.metal, FIST * Vector3(0, 0.2, 0.28), 1.0, 1, 0.006 * g)
 
 
-## The courtier's: ivory brocade bound in gold, a row of bells at the wrist.
+## The courtier's: ivory brocade and crimson bound in gold, a golden sun on the back of the
+## hand, a claw of gold flame behind the stone on every knuckle, a row of bells at the wrist.
 static func _bells(b: Dictionary, q: Dictionary) -> void:
 	var g: float = q.g
+	var gold := [q.metal, q.edge]
 	_glove(b, q, q.second)
-	_cord(b, q, 2, q.metal, 0.008)
-	_cuff(b, q, q.silk, 0.085, 0.034)
+	_cuff(b, q, q.silk, 0.085, 0.036)
 	for k in 9:
 		var a := TAU * (k + 0.5) / 9.0
-		A.ball(b, _at(q, sin(a) * 0.108, -0.17, cos(a) * 0.103), FIST, Vector3.ONE * 0.0155 * g, [q.edge, q.metal], false, 6, 4)
-	_bar(b, q, q.metal, 0.028)
-	_gems(b, q, 0.022)
-	_plate(b, q, q.silk, 0.032, "petal")
+		A.ball(b, _at(q, sin(a) * 0.111, -0.17, cos(a) * 0.106), FIST, Vector3.ONE * 0.0165 * g, [q.edge, q.metal], false, 6, 3)
+	_mane(b, q, 3, 0.2, 0.108, [q.silk, q.silk], q.metal, "flame", 20.0, 122.0)
+	_mane(b, q, 2, 0.145, 0.086, [q.second, q.second], q.metal, "petal", 42.0, 104.0, 0.02)
 	for x: float in [-1.0, 1.0]:
-		K.blade(b, _at(q, x * 0.05, 0.004, 0.07), FIST * Vector3(x * 0.8, -1, 0.5), FIST * Vector3(x * 0.5, 0.4, 1), 0.13 * g, 0.066 * g, [q.second, q.second], q.metal, {"shape": "petal", "rows": 5, "bend": FIST * Vector3(-x * 0.1, 0, 0.24), "ridge": 0.14, "edge": 0.005 * g})
+		for k in 4:
+			# The sun's rays, the long ones along the arm and out over the knuckles.
+			var a := deg_to_rad([24.0, 62.0, 104.0, 148.0][k])
+			var d := FIST * Vector3(x * sin(a), cos(a), 0)
+			K.blade(b, _at(q, x * sin(a) * 0.03, -0.012 + cos(a) * 0.036, 0.074), d + FIST * Vector3(0, 0, 0.16 - 0.3 * sin(a)), FIST * Vector3(x * sin(a) * 0.4, 0, 1), [0.098, 0.078, 0.09, 0.125][k] * g, 0.05 * g, gold, null, {"shape": "flame", "rows": 4, "bend": FIST * Vector3(0, 0.1, 0.2), "ridge": 0.26})
+	_bar(b, q, q.metal, 0.03)
+	for k in 4:
+		var x := _knuckle(k)
+		var l := (0.155 if absf(x) < 0.03 else 0.125) * g
+		K.blade(b, _at(q, x, 0.046 - 1.1 * x * x, BAR + 0.018), FIST * Vector3(x * 1.7, 1, 0.34), FIST * Vector3(0, -0.34, 1), l, 0.056 * g, gold, null, {"shape": "flame", "rows": 5, "bend": FIST * Vector3(x * 0.7, 0, 0.5), "ridge": 0.34, "back": true})
+	_gems(b, q, 0.023)
+	_plate(b, q, q.silk, 0.04, "petal")
 
 
 # --- The sets --------------------------------------------------------------------------------
@@ -330,7 +341,7 @@ static func _heaven(b: Dictionary, q: Dictionary) -> void:
 	_glove(b, q, q.second)
 	_cuff(b, q, q.second, 0.08, 0.034)
 	_mane(b, q, 4, 0.17, 0.1, [q.bloom, q.silk, white], q.metal, "petal", 14.0, 142.0)
-	_mane(b, q, 3, 0.11, 0.084, [q.second, q.second], q.metal, "petal", 32.0, 126.0)
+	_mane(b, q, 3, 0.115, 0.084, [q.second, q.second], q.metal, "petal", 32.0, 126.0, 0.018)
 	_bar(b, q, q.metal, 0.03)
 	_claws(b, q, 0.14, 0.024, 0.4, [q.metal, q.edge, Color(1, 1, 1, (q.metal as Color).a)], 6)
 	_plate(b, q, q.silk, 0.036, "petal")
