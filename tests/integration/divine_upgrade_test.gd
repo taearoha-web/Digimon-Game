@@ -472,7 +472,7 @@ func _world_players() -> void:
 		var w := WorldPlayers.work_at(i, t)
 		var sim = WorldGear._sim(i, w)
 		var st := {"worn": {}, "prev": {}, "dv": {}, "wtier": 0, "set": 0, "divine": 0, "mounts": {}, "mount": ""}
-		for ev in sim.events:
+		for ev in sim.events():
 			var slot := String(ev.slot)
 			var had: Array = ((st.worn as Dictionary).get(slot, ["", 0]) as Array).duplicate()
 			var kind := String(ev.kind)

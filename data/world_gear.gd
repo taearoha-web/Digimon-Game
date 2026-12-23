@@ -153,11 +153,18 @@ const SKY_DROP := (Star350Gear.DROP_NORMAL * (1.0 - ELITE_SHARE) + Star350Gear.D
 ## The divine piece's + a set piece asks for (SetGearData.recipe's divine_plus).
 const SET_DIVINE_PLUS := SetGearData.DIVINE_PLUS
 ## Events between two snapshots of the state.
-const SNAP := 24
+const SNAP := 48
 const ENHANCE_SLOTS: Array[String] = ["weapon", "armor", "helm", "boots", "wings"]
 
 const KINDS: Array[String] = ["enhance_ok", "enhance_fail", "set_piece", "set_fail", "divine_piece", "divine_fail", "tier_up", "tier_fail", "wings_up", "wings_fail", "mount_up", "mount_fail", "drop", "spare", "chatur_up", "chatur_fail"]
 static var _sims := {}
+## What the players' events say, each different one once: {kind, slot, from, to, item and the
+## extras of _emit}, and its number by its keys and values. A simulation keeps the numbers
+## alone (Sim.told): 341 players have done 400,000 things by the world's third week and
+## 7,600 more every day, and a Dictionary for each was the biggest thing in an iPhone page's
+## memory (tests/tools/gear_memory.gd).
+static var _tales: Array[Dictionary] = []
+static var _tale_at := {}
 static var _items := {}
 static var _read := {}
 
@@ -203,9 +210,8 @@ static func events(i: int, t0: float, t1: float) -> Array:
 	var a := sim.works.bsearch(w0, false)
 	var b := sim.works.bsearch(w1, false)
 	for k in range(a, b):
-		var ev: Dictionary = sim.events[k]
-		var copy := _public(i, ev)
-		copy["at"] = _time_of(i, float(ev.w), t0, t1, w0, w1)
+		var copy := _public(i, _tales[sim.told[k]])
+		copy["at"] = _time_of(i, sim.works[k], t0, t1, w0, w1)
 		out.append(copy)
 	return out
 
@@ -734,9 +740,9 @@ static func state_at_work(i: int, w: float) -> Dictionary:
 	if hit != null:
 		return hit
 	var snap := mini(n / SNAP, sim.snaps.size() - 1)
-	var st: Dictionary = _copy(sim.snaps[snap])
+	var st := sim.snap(snap)
 	for k in range(snap * SNAP, n):
-		_apply(st, sim.events[k])
+		_apply(st, _tales[sim.told[k]])
 	if _read.size() > 2048:
 		_read.clear()
 	_read[key] = st
@@ -882,9 +888,11 @@ class Sim:
 	## Work at which the divine set's hours are done (the per-kill divine drops start).
 	var divine_done := INF
 	var live := {}
+	## Its events, oldest first: the work of each and what it says (its number in _tales).
 	var works := PackedFloat64Array()
-	var events: Array[Dictionary] = []
-	var snaps: Array = []
+	var told := PackedInt32Array()
+	## The state every SNAP events, as bytes (a state is some twenty Dictionaries and Arrays).
+	var snaps: Array[PackedByteArray] = []
 	var wing_drops := 0
 	var wing_rarity := {}
 	var rides := false
@@ -948,6 +956,29 @@ class Sim:
 	## jewels or materials, a new piece): a trip with nothing new to forge is a look.
 	var fresh := true
 
+	## Event k as a Dictionary of its own: {w, kind, slot, from, to, item, the extras}.
+	func event(k: int) -> Dictionary:
+		var ev := {"w": works[k]}
+		ev.merge(WorldGear._tales[told[k]])
+		return ev
+
+	## All of them (tests).
+	func events() -> Array[Dictionary]:
+		var out: Array[Dictionary] = []
+		for k in told.size():
+			out.append(event(k))
+		return out
+
+	## The latest event's `to`, known only once it was applied.
+	func set_to(to: int) -> void:
+		var ev := WorldGear._tales[told[told.size() - 1]].duplicate()
+		ev.to = to
+		told[told.size() - 1] = WorldGear._tale(ev)
+
+	## Snapshot k as a state of its own.
+	func snap(k: int) -> Dictionary:
+		return bytes_to_var(snaps[k])
+
 
 ## The fixed chunk grid: edges[c] is where chunk c starts (narrow while levelling, wider
 ## later: CHUNK_GROWTH of the work so far, CHUNK_MIN..CHUNK_MAX probe minutes).
@@ -1010,7 +1041,7 @@ static func _new_sim(i: int) -> Sim:
 	sim.eff = WorldPlayers.efficiency(i)
 	sim.job = String(e["class"])
 	sim.live = {"worn": {}, "prev": {}, "dv": {}, "wtier": 0, "set": 0, "divine": 0, "mounts": {}, "mount": "", "liking": hash("wgear_mount|%s" % name)}
-	sim.snaps.append(_copy(sim.live))
+	sim.snaps.append(var_to_bytes(sim.live))
 	# Who takes up mounts, and from which level: drawn as WorldPlayers always has.
 	var mrng := RandomNumberGenerator.new()
 	mrng.seed = hash("mount|%s" % name)
@@ -1119,14 +1150,26 @@ static func _count(rng: RandomNumberGenerator, mean: float) -> int:
 
 
 static func _emit(sim: Sim, w: float, kind: String, slot: String, from: int, to: int, item: String, extra := {}) -> void:
-	var ev := {"w": w, "kind": kind, "slot": slot, "from": from, "to": to, "item": item}
+	var ev := {"kind": kind, "slot": slot, "from": from, "to": to, "item": item}
 	for key in extra:
 		ev[key] = extra[key]
 	_apply(sim.live, ev)
 	sim.works.append(w)
-	sim.events.append(ev)
-	if sim.events.size() % SNAP == 0:
-		sim.snaps.append(_copy(sim.live))
+	sim.told.append(_tale(ev))
+	if sim.told.size() % SNAP == 0:
+		sim.snaps.append(var_to_bytes(sim.live))
+
+
+## The number of what `ev` says in _tales, written down there the first time it is said.
+static func _tale(ev: Dictionary) -> int:
+	var key := ev.keys()
+	key.append_array(ev.values())
+	var hit: Variant = _tale_at.get(key)
+	if hit != null:
+		return hit
+	_tales.append(ev)
+	_tale_at[key] = _tales.size() - 1
+	return _tales.size() - 1
 
 
 ## Applies one event to a state (the simulation and every replay share it).
@@ -1251,17 +1294,6 @@ static func _divine_count(st: Dictionary) -> int:
 	return n
 
 
-static func _copy(st: Dictionary) -> Dictionary:
-	var worn := {}
-	for slot in st.worn:
-		worn[slot] = (st.worn[slot] as Array).duplicate()
-	var prev := {}
-	for slot in st.prev:
-		prev[slot] = (st.prev[slot] as Array).duplicate()
-	return {"worn": worn, "prev": prev, "dv": (st.dv as Dictionary).duplicate(), "wtier": st.wtier, "set": st.set, "divine": st.divine,
-		"mounts": (st.mounts as Dictionary).duplicate(), "mount": st.mount, "liking": st.get("liking", 0)}
-
-
 ## The worth of a worn piece with its + (finds of the level and star tiers compared).
 static func _worn_worth(sim: Sim, slot: String) -> float:
 	var worn: Variant = (sim.live.worn as Dictionary).get(slot)
@@ -1365,16 +1397,16 @@ static func _run_chunk(i: int, sim: Sim, c: int) -> void:
 			if key == "divine":
 				var wear := not worn.has(slot) or String(worn[slot][0]) not in ["set", "divine", DRAGON, HEAVEN, SKY, CHATUR]
 				_emit(sim, at, "divine_piece", slot, int(live.divine), 0, "", {"wear": wear, "key": "divine"})
-				sim.events[-1].to = int(live.divine)
+				sim.set_to(int(live.divine))
 			elif float(f[3]) > _worn_worth(sim, slot):
 				_emit(sim, at, "drop", slot, int(worn[slot][1]) if worn.has(slot) else 0, 0, "", {"key": key})
 			sim.fresh = true
 		elif dw <= tw:
 			dropped = true
 			at = maxf(at, drop_at)
-			var d0 := sim.events.size()
+			var d0 := sim.told.size()
 			_drops(i, sim, at, w0, w1, kills * (1.0 - under), float(share[0]) * float(santa[0]) * (1.0 - under), top, endgame, stars, gm)
-			if sim.events.size() > d0:
+			if sim.told.size() > d0:
 				sim.fresh = true
 			# Spread up to whatever comes next in the stretch.
 			var upto := minf(w1, minf(fw, tw))
@@ -1384,14 +1416,14 @@ static func _run_chunk(i: int, sim: Sim, c: int) -> void:
 			# in order over its trips: what it can pay for at the first, the rest at the
 			# next ones (one forge a stretch, as it always was). What it finds meanwhile
 			# comes after them.
-			var f0 := sim.events.size()
+			var f0 := sim.told.size()
 			if sim.fresh:
 				# Left with tries undone (and so with nothing it can pay for), it only forges
 				# again once something new comes in.
 				sim.fresh = _forge(sim, at, level, stars, sim.credit, at < _even_work(i, sim) if sim.rides else false)
 			sim.credit = 0.0
 			forged = true
-			var n := sim.events.size() - f0
+			var n := sim.told.size() - f0
 			if n > 0:
 				var trips := _trips_in(i, w0, w1)
 				var k := trips.size()
@@ -1408,7 +1440,7 @@ static func _run_chunk(i: int, sim: Sim, c: int) -> void:
 ## Stamps the events from index e0 on evenly between work a and b (a margin of each end
 ## kept clear), in their order; the work of the last one (`at` when there is none).
 static func _stamp(sim: Sim, e0: int, a: float, b: float, at: float, margin := 0.0) -> float:
-	var count := sim.events.size() - e0
+	var count := sim.told.size() - e0
 	if count <= 0:
 		return at
 	if b <= a:
@@ -1418,7 +1450,6 @@ static func _stamp(sim: Sim, e0: int, a: float, b: float, at: float, margin := 0
 	var ws := a
 	for k in count:
 		ws = lo + span * float(k + 1) / float(count + 1)
-		sim.events[e0 + k].w = ws
 		sim.works[e0 + k] = ws
 	return ws
 
@@ -1433,7 +1464,6 @@ static func _stamp_part(sim: Sim, e0: int, e1: int, a: float, b: float, margin: 
 	var ws := a
 	for k in count:
 		ws = lo + span * float(k + 1) / float(count + 1)
-		sim.events[e0 + k].w = ws
 		sim.works[e0 + k] = ws
 	return ws
 
@@ -1452,7 +1482,7 @@ static func _drops(i: int, sim: Sim, at: float, w0: float, w1: float, kills: flo
 			var wear := not worn.has(slot) or String(worn[slot][0]) not in ["set", "divine", DRAGON, HEAVEN, SKY, CHATUR]
 			at += 0.0001
 			_emit(sim, at, "divine_piece", slot, int(live.divine), 0, "", {"wear": wear, "key": "divine"})
-			sim.events[-1].to = int(live.divine)
+			sim.set_to(int(live.divine))
 	# Lv.100 wings of its own class in the star fields; a better pair is worn.
 	# The isle drops none (its kills are left out). Its kills are the stretch's work from
 	# ★300 on; those of the stretch it reaches ★300 in are rolled with the next one, so
@@ -1817,7 +1847,7 @@ static func _forge(sim: Sim, at: float, level: int, stars: int, credit := 1.0, u
 	var try_cap := maxi(1, int(round(200.0 * credit)))
 	var mount_cap := int(round(60.0 * credit))
 	var set_cap := maxi(1, int(ceil(12.0 * credit)))
-	var e0 := sim.events.size()
+	var e0 := sim.told.size()
 	var cls := sim.job
 	var worn: Dictionary = sim.live.worn
 	# (The stars read at the trip itself, as the tier upgrades below: nothing goes on before
@@ -1961,7 +1991,7 @@ static func _forge(sim: Sim, at: float, level: int, stars: int, credit := 1.0, u
 				var hit := GearUpgrade.hits(GearUpgrade.chance(p), rng.randf())
 				if divine and hit:
 					_emit(sim, at, "divine_piece", slot, int(sim.live.divine), 0, "", {"wear": true, "key": "divine", "plus": 0, "up": true})
-					sim.events[-1].to = int(sim.live.divine)
+					sim.set_to(int(sim.live.divine))
 					break
 				elif divine:
 					_emit(sim, at, "divine_fail", slot, p, p, SetBonus.titled(DivineGearData.item_name(cls, slot), DivineGearData.STARS), {"key": key})
@@ -2035,4 +2065,4 @@ static func _forge(sim: Sim, at: float, level: int, stars: int, credit := 1.0, u
 				limited = limited or tries >= try_cap + mount_cap
 	# Something left undone, or a change that may open more (a divine piece at +10 for its
 	# set piece): the next trip forges again. Otherwise it would find nothing to do.
-	return limited or sim.events.size() > e0
+	return limited or sim.told.size() > e0

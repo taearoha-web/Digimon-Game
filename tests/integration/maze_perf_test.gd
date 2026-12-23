@@ -127,7 +127,7 @@ func _gear_key(equip: Dictionary) -> String:
 func _events_key(i: int) -> String:
 	var sim: WorldGear.Sim = WorldGear._sims[i]
 	var parts: PackedStringArray = []
-	for ev in sim.events:
+	for ev in sim.events():
 		parts.append("%.5f|%s|%s|%d|%d|%s|%s" % [float(ev.w), ev.kind, ev.slot, int(ev.from), int(ev.to), ev.item, str(ev.get("key", ""))])
 	return "\n".join(parts)
 

@@ -189,8 +189,8 @@ func _set_rules() -> void:
 		var w := WorldPlayers.work_at(i, _t(45.0))
 		var sim: WorldGear.Sim = WorldGear._sim(i, w)
 		bank_ok = bank_ok and sim.purple >= 0 and sim.pink >= 0 and sim.chaos >= 0 and sim.core >= 0 and sim.scales >= 0 and sim.feather >= 0
-		var st: Dictionary = WorldGear._copy(sim.snaps[0])
-		for ev in sim.events:
+		var st: Dictionary = sim.snap(0)
+		for ev in sim.events():
 			var kind := String(ev.kind)
 			if kind in ["set_piece", "set_fail"]:
 				var at_stars := WorldGear._step_of(float(ev.w))
@@ -374,7 +374,7 @@ func _dragon() -> void:
 		var heaven_on := {}
 		var weapon_at := INF
 		var found := 0
-		for ev in sim.events:
+		for ev in sim.events():
 			# (The forge's events name the piece they raise by its key too.)
 			if String(ev.get("key", "")) in [WorldGear.HEAVEN, WorldGear.SKY] and String(ev.kind) in ["drop", "tier_up"]:
 				# A ชุดเทวาลัย / ชุดมังกรฟ้า piece on (found, or a set piece taken up to it at the
@@ -397,7 +397,7 @@ func _dragon() -> void:
 		own_drop = own_drop and found == sim.dragon_weapons + sim.dragon_wings
 		own_drop = own_drop and (not has_w or float(first.get("weapon", INF)) <= w) and (not has_wi or float(first.get("wings", INF)) <= w)
 		# No set weapon forged and no divine weapon put on over it.
-		for ev in sim.events:
+		for ev in sim.events():
 			if float(ev.w) > weapon_at and String(ev.slot) == "weapon" and (String(ev.kind) in ["set_piece", "set_fail"] or (String(ev.kind) == "divine_piece" and bool(ev.get("wear", false)))):
 				no_set_over = false
 		var equip := WorldGear.equip_at_work(i, w)
@@ -479,13 +479,13 @@ func _heaven() -> void:
 	var set_before := int(live.set)
 	sim.heaven_spare = {"armor": 1}
 	sim.heaven_core = 25
-	var n0 := sim.events.size()
+	var n0 := sim.told.size()
 	WorldGear._heaven_forge(sim, sim.works[sim.works.size() - 1] if not sim.works.is_empty() else 0.0)
 	var worn: Dictionary = live.worn
 	check(String(worn.armor[0]) == WorldGear.HEAVEN and int(worn.armor[1]) == 0, "the armour it found goes on at +0")
-	check(int(live.set) == set_before - (sim.events.size() - n0), "each leaves the 250★ set count (%d -> %d)" % [set_before, int(live.set)])
+	check(int(live.set) == set_before - (sim.told.size() - n0), "each leaves the 250★ set count (%d -> %d)" % [set_before, int(live.set)])
 	check(not live.has("gems") and not live.has("drill"), "no gems or drilled sockets in its state (the gem system is gone)")
-	check(sim.heaven_core == 25 and String(worn.helm[0]) != WorldGear.HEAVEN and sim.events.size() - n0 == 1, "no helm forged: it comes up from the ★350 helm at the forge, the cores kept (%d left)" % sim.heaven_core)
+	check(sim.heaven_core == 25 and String(worn.helm[0]) != WorldGear.HEAVEN and sim.told.size() - n0 == 1, "no helm forged: it comes up from the ★350 helm at the forge, the cores kept (%d left)" % sim.heaven_core)
 	var item := WorldGear._item(who, "armor", WorldGear.HEAVEN)
 	check(Star500Gear.is_item(item) and Star500Gear.item_class(item) == sim.job, "it is its class's ชุดเทวาลัย piece (%s)" % ItemData.name_of(item))
 	WorldGear.clear()
