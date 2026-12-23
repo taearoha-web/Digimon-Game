@@ -300,8 +300,8 @@ static func _phantom(b: Dictionary, q: Dictionary) -> void:
 ## เทพ: the singer of the gods: a mantle of ice silk thrown over wine, strings of light.
 static func _apollo(b: Dictionary, q: Dictionary) -> void:
 	_bodice(b, [q.rich, q.rich, q.coat])
-	_cape(b, 60.0, 164.0, 0.36, 0.262, [q.second, q.second, (q.second as Color).lerp(q.coat, 0.4)], {"trim": q.metal, "band": 0.01, "folds": 4, "deep": 0.075, "lining": q.coat})
-	_cape(b, 196.0, 300.0, 0.3, 0.255, [q.second, q.second, (q.second as Color).lerp(q.coat, 0.4)], {"trim": q.metal, "band": 0.01, "folds": 4, "deep": 0.075, "lining": q.coat})
+	_cape(b, 60.0, 164.0, 0.36, 0.28, [q.second, q.second, (q.second as Color).lerp(q.coat, 0.4)], {"trim": q.metal, "band": 0.01, "folds": 4, "deep": 0.075, "lining": q.coat})
+	_cape(b, 196.0, 300.0, 0.3, 0.27, [q.second, q.second, (q.second as Color).lerp(q.coat, 0.4)], {"trim": q.metal, "band": 0.01, "folds": 4, "deep": 0.075, "lining": q.coat})
 	# Folds from the left shoulder across to the right hip.
 	for k in 4:
 		var u := k / 3.0
@@ -315,7 +315,7 @@ static func _aurora(b: Dictionary, q: Dictionary) -> void:
 	var lights: Array = q.aurora
 	_bodice(b, [q.lining, F.satin(Color("3c1658")), F.satin(Color("2a1040"))])
 	for s: float in [1.0, -1.0]:
-		_cape(b, 58.0 if s > 0.0 else 196.0, 164.0 if s > 0.0 else 302.0, 0.36, 0.27, lights, {"trim": q.metal, "band": 0.011, "folds": 4, "deep": 0.09, "n": 16, "lining": q.lining, "cut": "scallop", "teeth": 2.0, "drop": 0.04})
+		_cape(b, 58.0 if s > 0.0 else 196.0, 164.0 if s > 0.0 else 302.0, 0.36, 0.3, lights, {"trim": q.metal, "band": 0.011, "folds": 4, "deep": 0.09, "n": 16, "lining": q.lining, "cut": "scallop", "teeth": 2.0, "drop": 0.04})
 	_coat(b, 30.0, [q.rich, q.rich, F.satin(Color("8a4af0"))], {"trim": q.metal, "band": 0.009})
 	_lapels(b, 0.08, [lights[3], lights[2], lights[1]], q.metal, -0.12, 0.07)
 	_jabot(b, q, 3, 0.105, q.metal, 0.062, 0.036)
@@ -355,7 +355,7 @@ static func _opera(b: Dictionary, q: Dictionary) -> void:
 	_bodice(b, [q.second, q.rose, q.second])
 	_coat(b, 24.0, [q.rich, q.rich, q.rich], {"trim": q.metal, "band": 0.01})
 	for s: float in [1.0, -1.0]:
-		_cape(b, 62.0 if s > 0.0 else 196.0, 164.0 if s > 0.0 else 298.0, 0.37, 0.262, [q.coat, q.rich, q.rich], {"trim": q.metal, "band": 0.012, "line": [q.second, 0.02], "lining": q.second, "cut": "slope" if s > 0.0 else "rise", "drop": 0.02, "n": 13})
+		_cape(b, 62.0 if s > 0.0 else 196.0, 164.0 if s > 0.0 else 298.0, 0.37, 0.282, [q.coat, q.rich, q.rich], {"trim": q.metal, "band": 0.012, "line": [q.second, 0.02], "lining": q.second, "cut": "slope" if s > 0.0 else "rise", "drop": 0.02, "n": 13})
 	C.plumage(b, Vector3.ZERO, I, [[0.044, 0.172, 0.166, 11, 0.1, 0.074], [0.088, 0.14, 0.132, 9, 0.082, 0.07]], [q.pearl, q.pearl], blush, 46.0, 314.0, 36.0, CZ, 0.012)
 	_lapels(b, 0.076, [q.pearl, q.pearl], q.metal, -0.125, 0.06, [q.gem, Vector3(0.02, 0.026, 0.01)])
 	_jabot(b, q, 3, 0.115, q.metal, 0.064, 0.038)
