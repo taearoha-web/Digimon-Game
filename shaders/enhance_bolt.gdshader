@@ -27,7 +27,7 @@ uniform float spin = 1.0;
 uniform float slide = 0.15;
 uniform float seed = 0.0;
 // The head's middle above the ground and its radius (the mesh's own metres).
-uniform vec2 face = vec2(1.42, 0.52);
+uniform vec2 face = vec2(1.47, 0.6);
 
 varying float v_side;
 varying float v_light;
