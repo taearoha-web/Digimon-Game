@@ -5,12 +5,12 @@ shader_type spatial;
 // depth, so the glassy body blends over them and never over itself.
 render_mode unshaded, cull_back, depth_draw_always, blend_mix, shadows_disabled, fog_disabled;
 #include "ascend_sky_dragon.gdshaderinc"
-uniform vec4 deep : source_color = vec4(0.27, 0.09, 0.02, 1.0);
-uniform vec4 amber : source_color = vec4(0.83, 0.37, 0.05, 1.0);
-uniform vec4 gold : source_color = vec4(1.0, 0.74, 0.2, 1.0);
+uniform vec4 deep : source_color = vec4(0.36, 0.15, 0.03, 1.0);
+uniform vec4 amber : source_color = vec4(0.94, 0.53, 0.09, 1.0);
+uniform vec4 gold : source_color = vec4(1.0, 0.81, 0.3, 1.0);
 // The roots of the hair, the mouth's fire.
-uniform vec4 ember : source_color = vec4(0.62, 0.17, 0.02, 1.0);
-uniform vec4 pale : source_color = vec4(1.0, 0.96, 0.78, 1.0);
+uniform vec4 ember : source_color = vec4(0.79, 0.33, 0.04, 1.0);
+uniform vec4 pale : source_color = vec4(1.0, 0.98, 0.84, 1.0);
 // How much of the body one sees through.
 uniform float glass : hint_range(0.0, 1.0) = 0.34;
 varying float along;
@@ -56,7 +56,7 @@ void fragment() {
 		// Light running down the body, neck to tail.
 		float pulse = smoothstep(0.82, 1.0, sin(along * 0.7 - now.y * 13.0));
 		col = mix(col, gold.rgb, pulse * 0.3);
-		col = mix(col, mix(gold.rgb, pale.rgb, 0.25 + 0.5 * pulse), net * 0.92);
+		col = mix(col, mix(gold.rgb, pale.rgb, 0.4 + 0.5 * pulse), net * 0.95);
 		a = mix(1.0 - glass, 0.96, max(net * 0.85, rim));
 	} else if (part < 1.5) {
 		// The face, the limbs: painted amber, two bands of light.
@@ -71,7 +71,7 @@ void fragment() {
 		float ramp = clamp(0.06 + UV.y * 0.55 + tone * 0.5 + (band - 0.5) * 0.24, 0.0, 1.0);
 		col = mix(mix(ember.rgb, amber.rgb, smoothstep(0.0, 0.45, ramp)), gold.rgb, smoothstep(0.45, 1.0, ramp));
 		col = mix(col, ember.rgb * 0.7, vein * 0.55);
-		col = mix(col, mix(gold.rgb, pale.rgb, 0.35 + 0.5 * UV.y), edge);
+		col = mix(col, mix(gold.rgb, pale.rgb, 0.55 + 0.45 * UV.y), edge);
 		rim *= 0.35;
 	} else if (part < 3.5) {
 		// Horns, fangs, claws.
@@ -83,7 +83,7 @@ void fragment() {
 		col = mix(col, mix(gold.rgb, pale.rgb, tone), smoothstep(0.12, 0.3, tone));
 		rim = 0.0;
 	}
-	col = mix(col, mix(gold.rgb, pale.rgb, 0.6), rim);
+	col = mix(col, mix(gold.rgb, pale.rgb, 0.75), rim);
 	// Turning to light: it pales, then goes, the nose first.
 	float gone = now.w * 1.5 - along * 0.02;
 	col = mix(col, mix(gold.rgb, pale.rgb, 0.5), smoothstep(0.0, 0.5, gone) * 0.6);

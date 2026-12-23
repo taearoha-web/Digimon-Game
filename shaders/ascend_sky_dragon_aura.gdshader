@@ -5,7 +5,7 @@ shader_type spatial;
 // on a sunlit meadow too. The sparks (UV2.x > 0) hang where the dragon passed and go out.
 render_mode unshaded, cull_front, depth_draw_never, blend_mix, shadows_disabled, fog_disabled;
 #include "ascend_sky_dragon.gdshaderinc"
-uniform vec4 glow : source_color = vec4(1.0, 0.5, 0.05, 1.0);
+uniform vec4 glow : source_color = vec4(1.0, 0.68, 0.16, 1.0);
 uniform vec4 hot : source_color = vec4(1.0, 0.9, 0.5, 1.0);
 uniform float strength = 0.8;
 varying float along;

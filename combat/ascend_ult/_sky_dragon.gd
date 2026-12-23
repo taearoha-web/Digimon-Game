@@ -414,7 +414,7 @@ static func _mane(k: Clay, fine: bool) -> void:
 	k.part = BLADE
 	k.opacity = 1.0
 	# [locks, where they root, how far out, their length, their width, tone]
-	var layers := [[17, 3.0, 1.5, 4.1, 0.27, 0.12], [15, 2.65, 1.5, 3.2, 0.26, 0.42], [11, 2.2, 1.25, 2.1, 0.23, 0.8]]
+	var layers := [[16, 3.0, 1.5, 4.1, 0.28, 0.12], [14, 2.65, 1.5, 3.2, 0.26, 0.42], [11, 2.2, 1.25, 2.1, 0.23, 0.8]]
 	for l in layers.size():
 		var row: Array = layers[l]
 		var count := int(row[0]) if fine else int(row[0]) * 3 / 5
@@ -494,7 +494,7 @@ static func _leg(k: Clay, s: float, side: float, fore: bool, fine: bool) -> void
 static func _plume(k: Clay, fine: bool) -> void:
 	k.part = BLADE
 	k.opacity = 1.0
-	var count := 27 if fine else 15
+	var count := 24 if fine else 15
 	for i in count:
 		var ring := i % 3
 		var a := TAU * float(i) / float(count) * 3.0 + float(ring) * 0.7
@@ -506,7 +506,7 @@ static func _plume(k: Clay, fine: bool) -> void:
 		k.phase = k.dice.randf() * 2.0
 		k.blade([out * 0.12 + Vector3(0, 0, z - 0.4), out * wide * 0.6 + Vector3(0, 0, z + long * 0.18), out * wide + curl * 0.3 + Vector3(0, 0, z + long * 0.45),
 				out * wide * 0.72 + curl * 0.9 + Vector3(0, 0, z + long * 0.75), out * wide * 1.05 + curl * 2.0 + Vector3(0, 0, z + long)],
-				(out + Vector3(0, 0, -0.2)).normalized(), 0.26, 0.06, [0.15, 0.45, 0.8][ring], 0.55, 7 if fine else 4)
+				(out + Vector3(0, 0, -0.2)).normalized(), 0.26, 0.06, [0.15, 0.45, 0.8][ring], 0.55, 6 if fine else 4)
 	k.phase = 0.0
 
 
