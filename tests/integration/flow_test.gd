@@ -860,19 +860,11 @@ func _wings() -> void:
 	var values: Array[int] = []
 	for cls in ItemData.WING_INFO:
 		var info: Dictionary = ItemData.WING_INFO[cls]
-		# The capes (the Dark Lord's, the Muay Thai fighter's) are built in code (CapeArt);
-		# every other class has a wing GLB.
-		if CapeArt.wears_cape(cls):
-			var cape := GearKit.wings(cls)
-			check(cape is CapeArt and cape.get_node_or_null("AnimationPlayer") != null, "%s cape has a model" % cls)
-			cape.free()
-		elif cls == "gunslinger":
-			# The gunslinger's devil wings are built in code (GunslingerWingArt).
-			var pair := GearKit.wings(cls)
-			check(pair is GunslingerWingArt and pair.get_node_or_null("AnimationPlayer") != null, "%s wings have a model" % cls)
-			pair.free()
-		else:
-			check(ResourceLoader.exists(GearKit.WING_MODEL % cls), "%s wings have a model" % cls)
+		# Most wings are built in code, some from a GLB, and two classes wear a cape (CapeArt).
+		var pair := GearKit.wings(cls)
+		check((pair is CapeArt) == CapeArt.wears_cape(cls) and pair.find_child("AnimationPlayer", true, false) != null
+			and not pair.find_children("*", "MeshInstance3D", true, false).is_empty(), "%s wings have a model that moves" % cls)
+		pair.free()
 		for i in 60:
 			var w := ItemData.wings(rng, cls)
 			rarities[int(w.rarity)] = true
