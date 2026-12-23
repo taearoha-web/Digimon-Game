@@ -4661,23 +4661,27 @@ func guildwar_save_checkpoint(rng_seed: int, time_left: float, overtime: bool, s
 	mark_dirty()
 
 
-## The unfinished war, or {} when there is none (or it is too old to matter).
 ## Seconds left to rejoin a war that was cut off (0: none to rejoin).
 func guildwar_rejoin_left() -> int:
-	if guildwar_checkpoint().is_empty():
+	if not _guildwar_open():
 		return 0
 	return maxi(0, GW_CKPT_LIFETIME - (int(Time.get_unix_time_from_system()) - int(profile["flags"]["gw_r_at"])))
 
 
-func guildwar_checkpoint() -> Dictionary:
+## Whether an unfinished war can still be gone back to (asked often: reads no file).
+func _guildwar_open() -> bool:
 	if not has_profile:
-		return {}
+		return false
 	var flags: Dictionary = profile.get("flags", {})
-	if not flags.has("gw_r_seed") or not flags.has("gw_r_at"):
+	return flags.has("gw_r_seed") and flags.has("gw_r_at") and int(Time.get_unix_time_from_system()) - int(flags["gw_r_at"]) <= GW_CKPT_LIFETIME
+
+
+## The unfinished war, or {} when there is none (or it is too old to matter).
+func guildwar_checkpoint() -> Dictionary:
+	if not _guildwar_open():
 		return {}
-	if int(Time.get_unix_time_from_system()) - int(flags["gw_r_at"]) > GW_CKPT_LIFETIME:
-		return {}
-	return {"seed": int(flags["gw_r_seed"]), "time_left": float(flags.get("gw_r_time", 0)), "us": int(flags.get("gw_r_us", 0)),
+	var flags: Dictionary = profile["flags"]
+	var saved := {"seed": int(flags["gw_r_seed"]), "time_left": float(flags.get("gw_r_time", 0)), "us": int(flags.get("gw_r_us", 0)),
 			"them": int(flags.get("gw_r_them", 0)), "kills": int(flags.get("gw_r_kills", 0)), "deaths": int(flags.get("gw_r_deaths", 0)),
 			"overtime": int(flags.get("gw_r_ot", 0)) == 1, "t0": int(flags.get("gw_r_t0", 0)),
 			"gates": _guildwar_saved_gates(flags), "owner": clampi(int(flags.get("gw_r_owner", 0)), 0, 4) - 1,
@@ -4685,6 +4689,19 @@ func guildwar_checkpoint() -> Dictionary:
 			"league": _guildwar_saved_league(flags), "scores": _guildwar_saved_scores(flags),
 			"banked": [int(flags.get("gw_r_b0", 0)), int(flags.get("gw_r_b1", 0)), int(flags.get("gw_r_b2", 0)), int(flags.get("gw_r_b3", 0))],
 			"line": GuildWarResume.clean(profile.get(GuildWarResume.KEY))}
+	# The falls since that save was written (GuildWarResume.write_note).
+	GuildWarResume.catch_up(saved)
+	return saved
+
+
+## Back into the unfinished war: the next guild war zone takes it (a yes in time stays in
+## time while the map loads).
+func guildwar_go_back() -> void:
+	if guildwar_checkpoint().is_empty():
+		return
+	profile["flags"]["gw_r_at"] = int(Time.get_unix_time_from_system())
+	guildwar_resuming = true
+	guildwar_league = {}
 
 
 ## Whether the unfinished war is the league round `league` ({guilds, at}): going into that
@@ -5350,6 +5367,7 @@ func guildwar_clear_checkpoint() -> void:
 		flags.erase(key)
 	profile.erase(GuildWarResume.KEY)
 	profile.erase(GuildWarResume.SPOT_KEY)
+	GuildWarResume.drop_note()
 	mark_dirty()
 
 

@@ -264,7 +264,8 @@ func _reload_imported_profile() -> void:
 		_pick_class(Game.slot)
 		return
 	Game.playing = true
-	await go(Game.current_zone, false, true)
+	await go(await _first_map(Game.current_zone), false, true)
+	_tell_war_waits()
 
 ## [param arrival]: a hero was just created in that slot and lands on its circle.
 func _show_title(arrival := 0) -> void:
@@ -348,11 +349,31 @@ func _enter_loaded() -> void:
 	hud.visible = true
 	Game.playing = true
 	BootTrace.mark("enter_world_start")
-	await go(Game.current_zone if Game.current_zone != &"" else &"town", true)
+	await go(await _first_map(Game.current_zone if Game.current_zone != &"" else &"town"), true)
 	BootTrace.mark("enter_world_done")
-	# A guild war cut off a moment ago can be picked up again (Game.GW_CKPT_LIFETIME).
+	_tell_war_waits()
+
+
+## Where a hero just loaded goes first: `to`, or straight back into the guild war it was cut
+## off from (Game.GW_CKPT_LIFETIME) when the player says so on the card (WarReturnCard).
+func _first_map(to: StringName) -> StringName:
+	if Game.guildwar_rejoin_left() <= 0 or ZoneData.access_reason(&"guildwar", int(Game.profile.get("level", 1)), int(Game.paragon().level)) != "":
+		return to
+	_fade.modulate.a = 1.0
+	var card := WarReturnCard.new()
+	add_child(card)
+	var back: bool = await card.answered
+	card.queue_free()
+	if not back:
+		return to
+	Game.guildwar_go_back()
+	return &"guildwar"
+
+
+## Not now: where the war can still be picked up from.
+func _tell_war_waits() -> void:
 	var rejoin := Game.guildwar_rejoin_left()
-	if rejoin > 0:
+	if rejoin > 0 and Game.current_zone != &"guildwar":
 		Game.say("สงครามกิลด์ยังค้างอยู่! กลับเข้าต่อได้อีก %d นาที ที่ผู้บัญชาการสงครามกิลด์ (ปุ่มต่อสงครามเดิม)" % maxi(1, int(ceil(rejoin / 60.0))), &"quest")
 
 

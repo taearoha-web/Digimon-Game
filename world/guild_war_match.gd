@@ -234,6 +234,13 @@ static var next_roster: Dictionary = {}
 
 const CHECKPOINT_EVERY := 10.0
 var _ckpt_timer := CHECKPOINT_EVERY
+## The falls go to a small file of their own as they happen (GuildWarResume.write_note), so
+## a war cut off comes back with the count it had: the hero's within NOTE_SOON seconds,
+## everybody's within NOTE_EVERY.
+const NOTE_SOON := 0.3
+const NOTE_EVERY := 3.0
+var _note_due := false
+var _note_wait := NOTE_EVERY
 var _timer := COUNTDOWN
 var _count := 4
 var _end_timer := 0.0
@@ -451,6 +458,8 @@ func build(tree: SceneTree = null) -> void:
 					# (Its own war was the room's until it dropped: back to where it stood.)
 					var stood: Array = (saved.line as Dictionary).get("hero", [])
 					Game.guildwar_clear_checkpoint()
+					hero_kills = int(saved.kills)
+					hero_deaths = int(saved.deaths)
 					if stood.size() == 2:
 						_back_to = {"owner": int(saved.owner), "at": GuildWarResume.place(stood[0], stood[1])}
 				roster = {}
@@ -1317,6 +1326,12 @@ func _process(delta: float) -> void:
 	team_buff_left = maxf(0.0, team_buff_left - delta)
 	if league_room != &"" and not _moving and state not in ["ending", "done"]:
 		_tick_room(delta)
+	_note_wait -= delta
+	if _note_wait <= 0.0:
+		_note_wait = NOTE_EVERY
+		if _note_due and state == "fight":
+			_note_due = false
+			GuildWarResume.write_note(self)
 	match state:
 		"intro":
 			if hold:
@@ -1593,6 +1608,7 @@ func _on_fell(fighter: GuildFighter, killer: Node) -> void:
 	elif fighter.team != GuildFighter.TEAM_ALLY and (killer == hero or killer == null or (killer is Summon and (killer as Summon).summoner == hero)):
 		by = "คุณ"
 		hero_kills += 1
+		_note_wait = minf(_note_wait, NOTE_SOON)
 		scoring = GuildFighter.TEAM_ALLY
 	if scoring < 0 and team_count() == 2:
 		scoring = 1 - fighter.team
@@ -1600,6 +1616,7 @@ func _on_fell(fighter: GuildFighter, killer: Node) -> void:
 		scoring = -1
 	if scoring >= 0:
 		score[scoring] += 1
+	_note_due = true
 	_tell_commanders(fighter.team, scoring)
 	feed.emit("%s ล้ม %s" % [by, fighter.rival_name], scoring)
 	_after_score()
@@ -1609,6 +1626,8 @@ func _on_hero_died() -> void:
 	if state != "fight":
 		return
 	hero_deaths += 1
+	_note_due = true
+	_note_wait = minf(_note_wait, NOTE_SOON)
 	var killer := _hero_killer if _hero_killer != null and is_instance_valid(_hero_killer) else null
 	var scoring := killer.team if killer != null else (1 if team_count() == 2 else -1)
 	if scoring >= 0 and scoring != GuildFighter.TEAM_ALLY:
@@ -2751,6 +2770,8 @@ func mirror_fell(fighter: GuildFighter, killer: String) -> void:
 		return
 	if killer != "" and killer == Online.my_id():
 		hero_kills += 1
+		_note_due = true
+		_note_wait = minf(_note_wait, NOTE_SOON)
 		feed.emit("คุณ ล้ม %s" % fighter.rival_name, 1 - fighter.team)
 
 
@@ -2837,7 +2858,13 @@ func _build_league_mirror(info: Dictionary) -> void:
 	Game.guildwar_issue_supply()
 	var spot := GuildWarResume.take_spot(league_room)
 	if not spot.is_empty():
-		_back_to = spot
+		hero_kills = int(spot.k)
+		hero_deaths = int(spot.d)
+		if spot.has("at"):
+			_back_to = spot
+		# (Written down again at once: it may drop out again before the next fall.)
+		_ckpt_timer = 0.0
+		_note_due = true
 	Game.guildwar_clear_checkpoint()
 	hold = false
 	if WorldPresence.clock() < float(started_at):
@@ -2971,7 +2998,7 @@ func _move_room(as_mirror: bool) -> void:
 	if as_mirror:
 		# Its own war ends here (nothing counted): the host's is the round's.
 		Game.guildwar_clear_checkpoint()
-		if resumed and state == "fight":
+		if resumed:
 			# (The round it was cut off from is back: the hero goes on from where it is.)
 			GuildWarResume.keep_spot(self)
 	elif mirror and state == "fight":

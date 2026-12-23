@@ -395,8 +395,11 @@ func enter_league() -> void:
 
 ## "ต่อสงครามเดิม": the war that was cut off (Game.guildwar_checkpoint), as it stood.
 func resume_war() -> void:
-	Game.guildwar_resuming = true
-	Game.guildwar_league = {}
+	Game.guildwar_go_back()
+	if not Game.guildwar_resuming:
+		Game.say("หมดเวลากลับเข้าสงครามเดิมแล้ว", &"warning")
+		_build_lobby()
+		return
 	close_screen()
 	enter_requested.emit()
 

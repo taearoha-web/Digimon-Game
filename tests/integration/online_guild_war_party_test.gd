@@ -344,6 +344,9 @@ func _member_back() -> void:
 			check(off < 0.5, "back: the hero stands where it stood (%.1f m off)" % off)
 		else:
 			check(off > 20.0, "back %d: the hero starts from its camp (%.1f m off)" % [round_no, off])
+		check(war.hero_kills == round_no * 2 and war.hero_deaths == round_no, "back %d: its own count goes on (%d, %d)" % [round_no, war.hero_kills, war.hero_deaths])
+		war.hero_kills += 2
+		war.hero_deaths += 1
 		zone.hero.global_position = stood
 		war._ckpt_timer = 0.0
 		await frames(2)
@@ -373,7 +376,7 @@ func _member_back() -> void:
 		zone = await war_zone()
 		war = zone.gw_match
 		check(war != null and not war.mirror and war.resumed and war.league_room == room, "host gone: the round's own war")
-		check(war.castle_owner == 0 and war.score == [7, 5, 3, 1] and war.gates.all(func(g): return g.is_dead()) and absf(war.time_left - left) < 2.0, "host gone: the castle, the falls, the gates, the clock (%d, %s, %.0f / %.0f)" % [war.castle_owner, war.score, war.time_left, left])
+		check(war.castle_owner == 0 and war.hero_kills == 6 and war.hero_deaths == 3 and war.score == [7, 5, 3, 1] and war.gates.all(func(g): return g.is_dead()) and absf(war.time_left - left) < 2.0, "host gone: the castle, the falls, the gates, the clock (%d, %s, %.0f / %.0f)" % [war.castle_owner, war.score, war.time_left, left])
 		check(war.side(0).size() == GuildWarData.GUILD_SIDE - 1 and zone.hero.global_position.distance_to(SiegeArena.KEEP_CAMP) < 5.0, "host gone: the hero with its guild in the castle")
 		await _leave(zone)
 		Online.travel_room = &""

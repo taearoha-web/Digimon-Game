@@ -85,10 +85,14 @@ jobs:
         env:
           XDG_DATA_HOME: /tmp/toon-ci-gw-party
         run: Godot_v4.3-stable_linux.x86_64 --headless --path . res://tests/integration/guild_war_party_test.tscn
-      - name: Guild-war resume (the page thrown away after our guild took the castle, the save read again - the hero stands where it stood with its guild, every party the one it was, the falls and captures kept, from either button of the desk; an older checkpoint, a malformed one, a practice war)
+      - name: Guild-war resume (the page thrown away after our guild took the castle, the save read again - the hero stands where it stood with its guild, every party the one it was, the captures and everybody's falls kept up to the last one before the save, from either button of the desk; an older checkpoint, a malformed one, a practice war)
         env:
           XDG_DATA_HOME: /tmp/toon-ci-gw-resume
         run: Godot_v4.3-stable_linux.x86_64 --headless --audio-driver Dummy --path . res://tests/integration/guild_war_resume_test.tscn
+      - name: Back into a cut-off guild war at the start of play (the card before any map, the castle, falls, party and time on it, its button straight into the same war, not now to the village, out of time, no war no card)
+        env:
+          XDG_DATA_HOME: /tmp/toon-ci-war-return
+        run: Godot_v4.3-stable_linux.x86_64 --headless --audio-driver Dummy --path . res://tests/integration/war_return_test.tscn
       - name: Guild leaders (the player picks who leads each guild - the hero, a member or another of the player's characters; the picker; the save; fallbacks; in the war a picked ally leads, is crowned, tank-built, escorted and takes the altar while the hero cannot; a picked rival leads them; another character fights and leads by AI)
         env:
           XDG_DATA_HOME: /tmp/toon-ci-gw-leaders

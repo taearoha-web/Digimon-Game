@@ -60,8 +60,9 @@ func _drop(zone: Zone) -> void:
 
 
 ## The page is thrown away and opened again: only the save is left.
-func _reload() -> void:
-	check(Game.save(), "the war is saved with the hero")
+func _reload(saved := true) -> void:
+	if saved:
+		check(Game.save(), "the war is saved with the hero")
 	Game.guildwar_party_picks = PackedStringArray()
 	Game.guildwar_party_chosen = false
 	Game.guildwar_resuming = false
@@ -149,6 +150,9 @@ func _league() -> void:
 		m.allies[i].global_position = SiegeArena.on_floor(SiegeArena.gate_front(0, i % 2) + Vector3(float(i % 5) - 2.0, 0, 1.0 + float(i / 5)), 0.3)
 	m.allies[2].kills = 6
 	m.allies[2].deaths = 1
+	m.allies[2].assists = 4
+	m.hero_kills = 20
+	m.hero_deaths = 2
 	var stood := SiegeArena.on_floor(SiegeArena.gate_front(0, 0) + Vector3(3.0, 0, 2.0), 0.3)
 	zone.hero.global_position = stood
 	m.save_checkpoint()
@@ -156,10 +160,26 @@ func _league() -> void:
 	var places := _places(m)
 	var captures := m.captures.duplicate()
 	var third := m.allies[2].rival_name
+	check(Game.save(), "the war is saved with the hero")
+	var t0 := Time.get_ticks_usec()
+	for i in 20:
+		m.save_checkpoint()
+	print("a checkpoint takes %.2f ms" % ((Time.get_ticks_usec() - t0) / 20000.0))
+	# Three more fall to the hero and the hero falls once, and the page is gone before the
+	# save is written again: the count goes on from there all the same.
+	m.set_process(true)
+	for i in 3:
+		m._on_fell(m.side(1)[i], zone.hero)
+	m._on_hero_died()
+	await get_tree().create_timer(0.6).timeout
+	m.set_process(false)
+	var falls := m.score.duplicate()
+	var clock_at := m.time_left
+	check(m.hero_kills == 23 and m.hero_deaths == 3, "three more (%d, %d)" % [m.hero_kills, m.hero_deaths])
 	await _drop(zone)
 
 	for button in ["ResumeWar", "EnterWar"]:
-		_reload()
+		_reload(button != "ResumeWar")
 		var before := entered
 		await _press(button)
 		check(entered == before + 1 and not screen.is_open and Game.guildwar_resuming, "%s goes straight back to the war, no new party asked" % button)
@@ -175,7 +195,9 @@ func _league() -> void:
 		var off := Vector2(back.hero.global_position.x - stood.x, back.hero.global_position.z - stood.z).length()
 		check(off < 0.3, "%s: and the hero with them (%.1f m from where it stood, %.1f m from its camp)" % [button, off, back.hero.global_position.distance_to(GuildWarMatch.hero_camp())])
 		var again: Array = bm.allies.filter(func(f): return f.rival_name == third)
-		check(again.size() == 1 and again[0].kills == 6 and again[0].deaths == 1, "%s: the falls on the board too" % button)
+		check(again.size() == 1 and again[0].kills == 6 and again[0].deaths == 1 and again[0].assists == 4, "%s: the falls on the board too" % button)
+		check(bm.hero_kills == 23 and bm.hero_deaths == 3, "%s: the hero's count goes on, up to the last fall (%d, %d)" % [button, bm.hero_kills, bm.hero_deaths])
+		check(bm.score == falls and absf(bm.time_left - clock_at) < 2.0, "%s: every guild's too, and the clock (%s, %s, %.0f, %.0f)" % [button, bm.score, falls, bm.time_left, clock_at])
 		await _fight(bm)
 		check(bm.state == "fight" and back.hero._invulnerable_until > Time.get_ticks_msec(), "%s: the fight goes on, the hero guarded for a moment like the fighters" % button)
 		await _drop(back)
@@ -206,7 +228,7 @@ func _league() -> void:
 	# Another round is another war.
 	check(not Game.guildwar_resumes({"guilds": [Game.guild(), 2], "at": at + 7200}) and not Game.guildwar_resumes({}), "another round is not this war")
 	Game.guildwar_clear_checkpoint()
-	check(not Game.profile.has(GuildWarResume.KEY) and Game.guildwar_checkpoint().is_empty(), "a finished war leaves nothing behind")
+	check(not FileAccess.file_exists(GuildWarResume.NOTE_PATH % Game.slot) and not Game.profile.has(GuildWarResume.KEY) and Game.guildwar_checkpoint().is_empty(), "a finished war leaves nothing behind")
 	# The picks are offered again by the party screen after a reload.
 	_reload()
 	Game.guildwar_league = {"guilds": [Game.guild(), 2, 3, 4], "at": at}
@@ -227,6 +249,15 @@ func m_count(places: Dictionary) -> int:
 
 
 func _malformed() -> void:
+	# A note of another war, or a broken one, changes nothing.
+	var kept := FileAccess.get_file_as_string(GuildWarResume.NOTE_PATH % Game.slot)
+	var before: Dictionary = Game.guildwar_checkpoint()
+	for text in ["", "{", "[]", "{\"war\": 3}", "{\"war\": \"other\", \"k\": 99, \"d\": 0, \"s\": [9], \"tl\": 1, \"t\": %d}" % int(Time.get_unix_time_from_system()),
+			kept.replace("\"k\":", "\"k\":\"x\",\"kk\":")]:
+		var file := FileAccess.open(GuildWarResume.NOTE_PATH % Game.slot, FileAccess.WRITE)
+		file.store_string(text)
+		file.close()
+		check(int(Game.guildwar_checkpoint().kills) <= int(before.kills), "a note that is not this war's changes nothing: %s" % text.left(40))
 	var good := {"hero": [10, -20], "picks": ["a", "b"], "caps": [1, 0], "sides": [[[["a", 0, 1, 2, 30, 40]]], [[["b", 0, 0, 0]]]]}
 	check(GuildWarResume.clean(good) == good, "a good line-up reads back (%s)" % [GuildWarResume.clean(good)])
 	check(GuildWarResume.clean(JSON.parse_string(JSON.stringify(good))) == good, "and through a save's JSON")

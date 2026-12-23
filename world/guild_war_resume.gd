@@ -8,15 +8,19 @@ extends RefCounted
 ##
 ## {hero: [x, z] ([] fallen), picks: [names], caps: [captures a team],
 ##  sides: [team: [party: [[name, save slot of the player's own character or 0, kills,
-##  deaths, x, z] (no x, z: fallen), ...]]]}; the hero is always the first of our first party
+##  deaths, x, z (none: fallen), assists (none in an older save)], ...]]]}; the hero is always the first of our first party
 ## and is not listed. Places are whole decimetres.
 
 const KEY := "gw_war"
 ## The hero's place in a party member's war (a mirror keeps no checkpoint: the war itself
-## goes on in the host's game): {at: the round, room, owner, x, z, t}.
+## goes on in the host's game) and its own falls dealt and taken: {room, owner, x, z (none:
+## fallen), k, d, t}.
 const SPOT_KEY := "gw_spot"
 ## The last party picked on the party screen (names), offered again after a reload.
 const PICKS_KEY := "gw_picks"
+## The falls as they happen, a tiny file of its own beside the save (the whole save is
+## written every ten seconds): {war, k, d, s: [falls a guild], tl: seconds left, t}.
+const NOTE_PATH := "user://gw_live_%d.json"
 const NAME_MAX := 40
 const MAX_TEAMS := 4
 const MAX_SIDE := 60
@@ -42,6 +46,7 @@ static func pack(war: GuildWarMatch) -> Dictionary:
 			var row: Array = [String(f.member.get("name", "")).left(NAME_MAX), f.alt_slot, f.kills, f.deaths]
 			if not f.is_dead():
 				row.append_array(_spot(f.global_position))
+			row.append(f.assists)
 			(parties[p] as Array).append(row)
 		lines.append(parties)
 	var hero_at: Array = []
@@ -85,7 +90,7 @@ static func clean(v: Variant) -> Dictionary:
 				return {}
 			var rows: Array = []
 			for row in party:
-				if not row is Array or not (row as Array).size() in [4, 6] or not row[0] is String:
+				if not row is Array or not (row as Array).size() in [4, 5, 6, 7] or not row[0] is String:
 					return {}
 				var out: Array = [String(row[0]).left(NAME_MAX)]
 				for k in range(1, (row as Array).size()):
@@ -194,7 +199,8 @@ static func stand(war: GuildWarMatch, line: Dictionary) -> void:
 			if row.size() >= 4:
 				f.kills = maxi(0, row[2])
 				f.deaths = maxi(0, row[3])
-			f.position = place(row[4], row[5]) if row.size() == 6 else GuildWarMatch.spawn_slot(t, i, list.size(), war.keeps_inside(t))
+				f.assists = maxi(0, row[row.size() - 1]) if row.size() % 2 == 1 else 0
+			f.position = place(row[4], row[5]) if row.size() >= 6 else GuildWarMatch.spawn_slot(t, i, list.size(), war.keeps_inside(t))
 	if is_instance_valid(war.hero):
 		var at: Array = line.get("hero", [])
 		war.hero.velocity = Vector3.ZERO
@@ -209,16 +215,17 @@ static func stand(war: GuildWarMatch, line: Dictionary) -> void:
 static func keep_spot(war: GuildWarMatch) -> void:
 	if not Game.has_profile or war.league_room == &"" or not is_instance_valid(war.hero):
 		return
-	if war.hero.is_dead():
-		Game.profile.erase(SPOT_KEY)
-	else:
+	var spot := {"room": String(war.league_room), "owner": war.castle_owner, "k": war.hero_kills, "d": war.hero_deaths, "t": int(Time.get_unix_time_from_system())}
+	if not war.hero.is_dead():
 		var at := _spot(war.hero.global_position)
-		Game.profile[SPOT_KEY] = {"room": String(war.league_room), "owner": war.castle_owner, "x": at[0], "z": at[1], "t": int(Time.get_unix_time_from_system())}
+		spot["x"] = at[0]
+		spot["z"] = at[1]
+	Game.profile[SPOT_KEY] = spot
 	Game.mark_dirty()
 
 
-## The hero's place in the room it dropped out of ({owner, at: Vector3}), {} when it was
-## not there a moment ago (Game.GW_CKPT_LIFETIME). Taken once.
+## The hero in the room it dropped out of ({k, d, and where it stood: owner, at: Vector3}),
+## {} when it was not there a moment ago (Game.GW_CKPT_LIFETIME). Taken once.
 static func take_spot(room: StringName) -> Dictionary:
 	var v: Variant = Game.profile.get(SPOT_KEY) if Game.has_profile else null
 	if v == null:
@@ -226,9 +233,74 @@ static func take_spot(room: StringName) -> Dictionary:
 	Game.profile.erase(SPOT_KEY)
 	if not v is Dictionary or not v.get("room") is String or String(v.room) != String(room):
 		return {}
-	for key in ["owner", "x", "z"]:
-		if not _number(v.get(key)):
-			return {}
 	if not (v.get("t") is int or v.get("t") is float) or absf(Time.get_unix_time_from_system() - float(v.t)) > float(Game.GW_CKPT_LIFETIME):
 		return {}
-	return {"owner": int(v.owner), "at": place(float(v.x), float(v.z))}
+	var note := read_note(String(room))
+	var out := {"k": maxi(int(v.k) if _number(v.get("k")) else 0, int(note.get("k", 0))), "d": maxi(int(v.d) if _number(v.get("d")) else 0, int(note.get("d", 0)))}
+	if _number(v.get("owner")) and _number(v.get("x")) and _number(v.get("z")):
+		out["owner"] = int(v.owner)
+		out["at"] = place(float(v.x), float(v.z))
+	return out
+
+
+# --- The falls as they happen ----------------------------------------------------------
+
+## Which war a note is of: a league round by its room, a practice war by its seed and start.
+static func note_id(room: StringName, war_seed: int, began: int) -> String:
+	return String(room) if room != &"" else "seed%d_%d" % [war_seed, began]
+
+
+static func write_note(war: GuildWarMatch) -> void:
+	if not Game.has_profile or war.spectating():
+		return
+	var file := FileAccess.open(NOTE_PATH % Game.slot, FileAccess.WRITE)
+	if file == null:
+		return
+	file.store_string(JSON.stringify({"war": note_id(war.league_room, war.roll_seed, war.started_at), "k": war.hero_kills, "d": war.hero_deaths,
+		"s": Array(war.score), "tl": int(ceil(war.time_left)), "t": int(Time.get_unix_time_from_system())}))
+	file.close()
+
+
+## The note of war `id` ({k, d, s, tl}), {} when there is none of it or it is too old.
+static func read_note(id: String) -> Dictionary:
+	var path := NOTE_PATH % Game.slot
+	if not FileAccess.file_exists(path):
+		return {}
+	var json := JSON.new()
+	if json.parse(FileAccess.get_file_as_string(path)) != OK or not json.data is Dictionary:
+		return {}
+	var d: Dictionary = json.data
+	if not d.get("war") is String or String(d.war) != id or not d.get("s") is Array or not (d.get("t") is float or d.get("t") is int):
+		return {}
+	if absf(Time.get_unix_time_from_system() - float(d.t)) > float(Game.GW_CKPT_LIFETIME):
+		return {}
+	for key in ["k", "d", "tl"]:
+		if not _number(d.get(key)):
+			return {}
+	var falls: Array = []
+	for v in d.s:
+		falls.append(maxi(0, int(v)) if _number(v) else 0)
+	return {"k": maxi(0, int(d.k)), "d": maxi(0, int(d.d)), "s": falls, "tl": maxi(0, int(d.tl))}
+
+
+static func drop_note() -> void:
+	if FileAccess.file_exists(NOTE_PATH % Game.slot):
+		DirAccess.remove_absolute(ProjectSettings.globalize_path(NOTE_PATH % Game.slot))
+
+
+## A checkpoint brought up to its war's note: falls only ever grow, the clock only runs down.
+static func catch_up(saved: Dictionary) -> void:
+	var league: Array = saved.get("league", [])
+	var note := read_note(note_id(GuildLeague.war_room(int(saved.t0), int(league[0])) if not league.is_empty() else &"", int(saved.seed), int(saved.t0)))
+	if note.is_empty():
+		return
+	saved["kills"] = maxi(int(saved.kills), note.k)
+	saved["deaths"] = maxi(int(saved.deaths), note.d)
+	var scores: Array = saved.scores
+	for t in mini(scores.size(), (note.s as Array).size()):
+		scores[t] = maxi(int(scores[t]), int(note.s[t]))
+	if scores.size() >= 2:
+		saved["us"] = scores[0]
+		saved["them"] = scores[1]
+	if not bool(saved.overtime) and int(note.tl) > 0:
+		saved["time_left"] = minf(float(saved.time_left), float(note.tl))
