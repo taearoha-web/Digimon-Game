@@ -315,3 +315,90 @@ static func sabaton(b: Dictionary, at: Vector3, r: float, z: float, high: float,
 			cols.append(tint)
 			outs.append(out)
 		K.grid(b, pts, cols, outs)
+
+
+## Half the width of the foot inside a shoe, on its inner and outer side, by the distance
+## before the ankle (every hero body's foot, in its Foot bone's frame).
+const FOOT := [[-0.076, 0.0, 0.0], [-0.056, -0.056, 0.04], [-0.01, -0.072, 0.059], [0.03, -0.07, 0.084], [0.07, -0.072, 0.098], [0.112, -0.063, 0.086], [0.136, -0.032, 0.05], [0.146, 0.006, 0.01]]
+
+
+## A closed plate shoe on the foot itself (the Foot bone's frame, [param side] 1 the left):
+## heel, instep and toe in one shell from the ankle down, a gold welt, a sole under it, a
+## second plate over the instep. Options: toe (metres longer in the middle, a point), lite
+## (no instep plate), sole.
+static func shoe(b: Dictionary, side: float, plate: Color, over: Color, trim: Color, o := {}) -> void:
+	var line := []
+	for f in FOOT:
+		line.append(Vector2(f[2], f[0]))
+	for i in range(FOOT.size() - 2, 0, -1):
+		line.append(Vector2(FOOT[i][1], FOOT[i][0]))
+	line.append(line[0])
+	var toe: float = o.get("toe", 0.0)
+	var under: Color = o.get("sole", Color("2c2018"))
+	# The ground runs a little downhill to the toes in the bone's frame.
+	var ground := func(z: float) -> float: return -0.0705 - 0.19 * z
+	var spot := func(v: Vector2, u: float, out: float) -> Vector3:
+		var tip := v + Vector2(0.0, toe * pow(clampf(v.y / 0.144, 0.0, 1.0), 6.0))
+		var from := (v - Vector2(0.006, 0.02)).normalized()
+		var ankle := Vector2(0.002 + from.x * 0.052, from.y * 0.056 + (0.004 if from.y < 0.0 else 0.0))
+		var at := ankle.lerp(tip, pow(u, 0.52)) + from * out
+		var top := 0.03 + 0.004 * from.y
+		return Vector3(at.x * side, lerpf(top, float(ground.call(at.y)) + 0.012, pow(u, 1.5)), at.y)
+	var rows := [[0.0, 0.0, plate.lightened(0.16)], [0.42, 0.001, plate.lightened(0.05)], [0.86, 0.001, plate.darkened(0.12)], [0.86, 0.004, trim.darkened(0.08)], [0.96, 0.0085, trim.lightened(0.16)], [1.0, 0.005, trim.darkened(0.14)]]
+	var pts := []
+	var cols := []
+	var outs := []
+	for r in rows:
+		var row := []
+		var tint := []
+		var out := []
+		for v: Vector2 in line:
+			row.append(spot.call(v, r[0], r[1]))
+			tint.append((r[2] as Color).darkened(0.1 * absf(v.x) / 0.09))
+			var from := (v - Vector2(0.006, 0.02)).normalized()
+			out.append(Vector3(from.x * side, 0.9 - 0.6 * float(r[0]), from.y))
+		pts.append(row)
+		cols.append(tint)
+		outs.append(out)
+	K.grid(b, pts, cols, outs)
+	# The sole: a dark edge under the welt, the tread closed under the foot.
+	var foot := []
+	var dark := []
+	var down := []
+	for r in [[1.0, 0.002, under.lightened(0.08), 0.0], [1.0, -0.013, under.lightened(0.06), -0.8], [0.0, -0.014, under.lightened(0.14), -1.0]]:
+		var row := []
+		var tint := []
+		var out := []
+		for v: Vector2 in line:
+			var edge: Vector3 = spot.call(v, 1.0, 0.003)
+			var from := (v - Vector2(0.006, 0.02)).normalized()
+			var z := lerpf(0.03, edge.z, r[0])
+			row.append(Vector3(lerpf(0.012 * side, edge.x, r[0]), float(ground.call(z)) + 0.012 + float(r[1]), z))
+			tint.append(r[2])
+			out.append(Vector3(from.x * side * (1.0 + float(r[3])), r[3], from.y * (1.0 + float(r[3]))))
+		foot.append(row)
+		dark.append(tint)
+		down.append(out)
+	K.grid(b, foot, dark, down)
+	if o.get("lite", false):
+		return
+	# The instep's own plate, from the greave to the toes' joint.
+	pts = []
+	cols = []
+	outs = []
+	for r in [[0.02, 0.006, over.lightened(0.18)], [0.22, 0.01, over.lightened(0.1)], [0.44, 0.0085, over.lightened(0.02)], [0.44, 0.0085, trim], [0.55, 0.0125, trim.lightened(0.16)], [0.6, 0.004, trim.darkened(0.16)]]:
+		var row := []
+		var tint := []
+		var out := []
+		for i in range(2, line.size() - 3):
+			var v: Vector2 = line[i]
+			var from := (v - Vector2(0.006, 0.02)).normalized()
+			# (it runs further out over the toes than at the sides)
+			var far: float = float(r[0]) * lerpf(0.72, 1.12, clampf(from.y, 0.0, 1.0))
+			row.append(spot.call(v, far, r[1]))
+			tint.append((r[2] as Color).darkened(0.1 * absf(v.x) / 0.09))
+			out.append(Vector3(from.x * side, 0.9 - 0.6 * float(r[0]), from.y))
+		pts.append(row)
+		cols.append(tint)
+		outs.append(out)
+	K.grid(b, pts, cols, outs)

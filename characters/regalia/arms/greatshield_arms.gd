@@ -52,7 +52,7 @@ static func draw(b: Dictionary, p: Dictionary, rank: int, _cls: String) -> void:
 	var made := StarGearArt._builder()
 	_draw(made, q)
 	var size: float = K.step(q.g, [[0, 0.86], [4, 0.82], [9, 0.76], [12, 0.74], [16, 0.78], [17, 0.75], [19, 0.77]])
-	K.add(b, made, Transform3D(Basis.from_scale(Vector3(size, size, 1.0)), Vector3(0, K.step(q.g, [[0, -0.03], [4, -0.07], [9, -0.15], [12, -0.22], [13, -0.2], [16, -0.09], [17, -0.18], [18, -0.23], [19, -0.21]]), 0)))
+	K.add(b, made, Transform3D(Basis.from_scale(Vector3(size, size, 1.0)), Vector3(0, K.step(q.g, [[0, -0.12], [4, -0.17], [9, -0.19], [11, -0.22], [13, -0.2], [15, -0.25], [16, -0.09], [17, -0.2], [18, -0.23], [19, -0.21]]), 0)))
 
 
 static func _draw(b: Dictionary, q: Dictionary) -> void:
@@ -242,7 +242,7 @@ static func _face(b: Dictionary, q: Dictionary, g: int, ground: Callable) -> voi
 					_drum(b, q, AT + Vector3(side * 0.41, -0.06, 0.02), 0.076, 0.6, 0.18, "cone", side)
 		11:
 			F.gate(b, raised, Vector2(0, -0.26), 0.15, 0.46, 0.0, q, false, 3)
-			F.tower(b, ground.call(Vector3(0, 0.52, 0.03)), Basis.IDENTITY, 0.1, 0.18, q, {"high": 0.2, "windows": 3, "sides": 10, "flag": q.cape})
+			F.tower(b, ground.call(Vector3(0, 0.5, 0.03)), Basis.IDENTITY, 0.1, 0.13, q, {"high": 0.15, "windows": 3, "sides": 10})
 			for side in [-1.0, 1.0]:
 				_drum(b, q, AT + Vector3(side * 0.44, -0.12, 0.02), 0.07, 0.5, 0.17, "cone", side)
 				F.tower(b, ground.call(Vector3(side * 0.24, 0.36, 0.04)), Basis.IDENTITY, 0.06, 0.15, q, {"high": 0.13, "windows": 1, "sides": 8, "lite": true, "merlons": 0})

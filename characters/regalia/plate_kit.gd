@@ -383,6 +383,7 @@ static func skirt(b: Dictionary, from: float, to: float, y: float, length: float
 	var cz: float = o.get("cz", -0.008)
 	var rows: int = o.get("rows", 5)
 	var behind: float = o.get("behind", 0.0)
+	var train: float = o.get("train", 0.0)  # stands off behind, for the heels of a long stride
 	var n: int = o.get("cols", maxi(6, roundi(folds * 3.0)))
 	var span := deg_to_rad(absf(to - from)) * (r1.x + r1.y) * 0.5
 	var bx := band / span * 2.0
@@ -411,7 +412,7 @@ static func skirt(b: Dictionary, from: float, to: float, y: float, length: float
 			var wave := cos(PI * folds * (x + 1.0))
 			var off := wave * deep * (0.15 + 1.0 * u)
 			var k := pow(u, curve)
-			line.append(Vector3(sin(a) * (lerpf(r0.x, r1.x, k) + off), y - long * u, cos(a) * (lerpf(r0.y, r1.y, k) + off) + cz))
+			line.append(Vector3(sin(a) * (lerpf(r0.x, r1.x, k) + off), y - long * u, cos(a) * (lerpf(r0.y, r1.y, k) + off) + cz - train * maxf(0.0, -cos(a)) * k))
 			tint.append(trim.darkened(0.08 - 0.08 * wave) if int(row[1]) == 1 or int(col[1]) == 1 else Tailor.shade(ramp, u).darkened(0.13 - 0.13 * wave))
 			out.append(Vector3(sin(a), 0.15, cos(a)))
 		pts.append(line)
@@ -567,10 +568,12 @@ static func blade(b: Dictionary, at: Vector3, basis: Basis, rows: Array, section
 				var r: Array = rows[i]
 				var mid := (float(r[1]) + float(r[2])) * 0.5
 				var half := (float(r[2]) - float(r[1])) * 0.5
+				# A point is a point: no thickness is left where there is no width.
+				var deep := float(r[3]) * (0.1 if half < 0.0005 else 1.0)
 				var line := []
 				var tint := []
 				for q in section:
-					line.append(at + basis * Vector3(mid + side * half * float(q[0]), r[0], float(r[3]) * float(q[1]) * face))
+					line.append(at + basis * Vector3(mid + side * half * float(q[0]), r[0], deep * float(q[1]) * face))
 					var c: Color = q[2]
 					tint.append(c.darkened(0.14) if side * face > 0.0 else c.lightened(0.04))
 				pts.append(line)
@@ -839,3 +842,56 @@ static func winding(from: Vector3, to: Vector3, rx: float, rz: float, turns: flo
 		path.append(c + Vector3(sin(a) * rx, 0, cos(a) * rz) * w)
 		inner.append(c)
 	return [path, inner]
+
+
+# --- The gods' own weapons -------------------------------------------------------
+
+## Hangs a held weapon under [param root], drawn once by [param paint] (a Callable that takes
+## the builder) and kept with the other weapons' meshes.
+static func forge(root: Node3D, key: String, motif: String, paint: Callable) -> void:
+	if not StarGearArt._cache.has(key):
+		var b := StarGearArt._builder()
+		b["motif"] = motif
+		paint.call(b)
+		StarGearArt._store(key, b)
+	StarGearArt._attach(root, key)
+	var made := root.get_child(-1) as MeshInstance3D
+	made.set_meta("divine_gear", true)
+	made.set_meta("polished", true)
+
+
+## A spray of laurel over [param map] along the flat points [param pts]: [param pairs] of
+## leaves [param leaf] long, growing smaller to a single one at the end.
+static func laurel(b: Dictionary, map: Callable, pts: Array, leaf: float, pairs: int, z: float, color: Color, tip: Color) -> void:
+	var line := []
+	for p in pts:
+		line.append(Vector3(p.x, p.y, 0))
+	line = Tailor.curve(line, 4)
+	var n := line.size() - 1
+	for k in pairs:
+		var u := (k + 0.3) / float(pairs)
+		var i := mini(int(u * n), n - 1)
+		var at: Vector3 = (line[i] as Vector3).lerp(line[i + 1], u * n - i)
+		var along: Vector3 = ((line[i + 1] as Vector3) - (line[i] as Vector3)).normalized()
+		var side := Vector3(-along.y, along.x, 0)
+		var s := leaf * (1.0 - 0.3 * u)
+		for way in [-1.0, 1.0]:
+			_leaf(b, map, at, (along + side * way * 0.75).normalized(), s, z, color, tip)
+	var last: Vector3 = line[n]
+	_leaf(b, map, last - ((last - (line[n - 1] as Vector3)).normalized() * leaf * 0.3), (last - (line[n - 1] as Vector3)).normalized(), leaf * 0.8, z, color, tip)
+
+
+## One leaf of it: two facets over a raised rib.
+static func _leaf(b: Dictionary, map: Callable, at: Vector3, dir: Vector3, s: float, z: float, color: Color, tip: Color) -> void:
+	var side := Vector3(-dir.y, dir.x, 0)
+	var spine := []
+	var edge := [[], []]
+	for e in [[0.0, 0.05, 0.0], [0.42, 0.23, 0.12], [1.0, 0.0, 0.03]]:
+		var c := at + dir * s * float(e[0])
+		spine.append(map.call(c + Vector3(0, 0, z + s * float(e[2]) + s * 0.05)))
+		for w in 2:
+			edge[w].append(map.call(c + side * s * float(e[1]) * (1.0 if w == 0 else -1.0) + Vector3(0, 0, z)))
+	var out: Vector3 = (map.call(at + Vector3(0, 0, z + 0.01)) as Vector3) - (map.call(at + Vector3(0, 0, z)) as Vector3)
+	for w in 2:
+		var tone := color.lightened(0.14) if w == 0 else color.darkened(0.1)
+		K.grid(b, [edge[w], spine], [[tone.darkened(0.12), tone, tip], [tone, tone.lightened(0.1), tip]], out)

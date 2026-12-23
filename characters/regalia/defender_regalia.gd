@@ -8,6 +8,8 @@ extends RefCounted
 ## ice, the jade pagoda on its cliff, heaven's pearl domes, and the Guardian of the Four
 ## Quarters under his prang with a ward shield to each. Drawn by Regalia for every tier, in
 ## ChibiGear's bone frames.
+## The outfit has shoes of its own (the part "shoe"), worn on the Foot bones.
+const SHOES := true
 const K := preload("res://characters/regalia/heavy_kit.gd")
 const P := preload("res://characters/regalia/plate_kit.gd")
 const F := preload("res://characters/regalia/fort_kit.gd")
@@ -76,6 +78,7 @@ static func draw(b: Dictionary, part: String, p: Dictionary, rank: int, side: fl
 		"belt": _belt(b, q)
 		"helm": _helm(b, q)
 		"boots": _boots(b, q)
+		"shoe": _shoe(b, q, side)
 		"ring": _ring(b, q)
 		"amulet": _amulet(b, q)
 
@@ -448,7 +451,7 @@ static func _belt(b: Dictionary, q: Dictionary) -> void:
 	var r0 := Vector2(0.134, 0.109)
 	var tail: float = K.step(g, [[0, 0.1], [2, 0.13], [4, 0.17], [7, 0.19], [9, 0.21], [11, 0.24], [13, 0.31], [14, 0.29], [15, 0.26], [18, 0.31], [19, 0.31]])
 	var wide: float = K.step(g, [[0, 0.176], [4, 0.2], [9, 0.216], [11, 0.23], [13, 0.27], [14, 0.22], [15, 0.25], [18, 0.28], [19, 0.28]])
-	P.skirt(b, 32.0, 328.0, 0.084, tail, r0, Vector2(wide, wide * 0.9), [coat.darkened(0.2), coat, coat.lightened(0.04)], trim if g >= 2 else coat.darkened(0.35), {"folds": 9.0 if g != 14 else 16.0, "deep": 0.009, "band": 0.011, "cut": "points" if g == 15 else ("wave" if g == 17 else "round"), "points": 8.0, "cols": 18 if g != 14 else 32, "behind": 0.1, "rows": 3})
+	P.skirt(b, 32.0, 328.0, 0.084, tail, r0, Vector2(wide, wide * 0.9), [coat.darkened(0.2), coat, coat.lightened(0.04)], trim if g >= 2 else coat.darkened(0.35), {"folds": 9.0 if g != 14 else 16.0, "deep": 0.009, "band": 0.011, "cut": "points" if g == 15 else ("wave" if g == 17 else "round"), "points": 8.0, "cols": 18 if g != 14 else 32, "behind": 0.1 if g < 11 else 0.0, "train": K.step(g, [[0, 0.02], [4, 0.04], [11, 0.075], [14, 0.11], [15, 0.08]]), "rows": 3})
 	_hips(b, q)
 	# The banner in front between two narrow ones.
 	var hang := Basis(Vector3.RIGHT, -0.06)
@@ -569,7 +572,7 @@ static func _helm(b: Dictionary, q: Dictionary) -> void:
 	var plate: Color = q.plate
 	var trim: Color = q.trim
 	var tilt := Basis(Vector3.RIGHT, deg_to_rad(-5.0))
-	var at := Vector3(0, 0.2, 0.0 if g < 2 else -0.014)
+	var at := Vector3(0, 0.216 if g < 2 else 0.208, 0.0 if g < 2 else -0.014)
 	var brow := at + tilt * Vector3(0, 0, 0.19)
 	var ring := func(deg: float, y: float, w := 0.196) -> Vector3: return at + tilt * Vector3(sin(deg_to_rad(deg)) * w, y, cos(deg_to_rad(deg)) * (w - 0.006))
 	if g < 2:
@@ -764,7 +767,6 @@ static func _boots(b: Dictionary, q: Dictionary) -> void:
 		[trim, trim.lightened(0.12), trim.darkened(0.14), plate.lightened(0.1), plate, plate.darkened(0.12), trim, trim.lightened(0.12), trim.darkened(0.18)], -full, full, 12, [[0.0, -0.05, 16.0, 0.05, 0.007]])
 	if g < 4:
 		return
-	F.sabaton(b, Vector3(0, -0.167, 0.018), 0.092, 0.108, 0.1, plate, plate.lightened(0.08) if g < 9 else q.low, trim)
 	if g not in [14, 15, 17]:
 		F.battlement(b, Vector3(0, 0.012, 0.002), Basis.IDENTITY, Vector2(0.074 + big, 0.08 + big), 7, Vector3(0.028, 0.017 + 0.0006 * g, 0.01), plate.lightened(0.08), -150.0, 150.0, 6.0)
 	# The kneecap.
@@ -795,6 +797,17 @@ static func _boots(b: Dictionary, q: Dictionary) -> void:
 			18, 19:
 				for k in 2:
 					P.tress(b, Vector3(side * (0.07 + big), -0.002 - 0.028 * k, 0.0), Vector3(side * 0.6, 0.8 - 0.3 * k, -0.66).normalized(), Vector3(side * 0.85, 0.0, 0.5).normalized(), 0.105 - 0.016 * k, 0.046, q.low if g == 19 else q.plate, q.low if g == 19 else q.plate, 0.24 * side, 0.0, {"rows": 3, "rim": trim, "edge": 0.24})
+
+
+## The shoe on the foot (the Foot bone's frame): leather with an iron rim, then a broad
+## square toe of plate.
+static func _shoe(b: Dictionary, q: Dictionary, side: float) -> void:
+	var g: int = q.g
+	if g < 4:
+		var hide := LEATHER.lightened(0.05)
+		F.shoe(b, side, hide, q.plate, hide.darkened(0.3) if g < 2 else GearFinish.metal(Color("7f8892")), {"lite": g < 2})
+		return
+	F.shoe(b, side, q.plate, (q.plate as Color).lightened(0.08) if g < 9 else q.low, q.trim, {"sole": (q.dark as Color).lerp(LEATHER, 0.3)})
 
 
 static func _ring(b: Dictionary, q: Dictionary) -> void:

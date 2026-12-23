@@ -27,6 +27,17 @@ const MOON_CLIPS := {
 ## comes back to the clip's own motion at both ends.
 const LORD_CLIPS := ["Spellcast_Long"]
 
+## The Defender's great shield: the handle from the left shoulder in arm lengths (+X the
+## hero's left, +Y up, +Z ahead). It is carried ahead of the left hip, low enough to look
+## over at a run; braced ("Blocking") or driven home ("Block_Attack") it stands upright
+## before the hero like the wall it is; "Cheer" heaves it twice at his side: [share of the clip, handle, yaw (+ to the left)].
+const SHIELD_CARRY := Vector3(0.16, -0.66, 0.62)
+const SHIELD_CLIPS := {
+	"Blocking": [[0.18, Vector3(-0.42, -0.72, 0.8), 0.0], [0.82, Vector3(-0.42, -0.72, 0.8), 0.0]],
+	"Block_Attack": [[0.2, Vector3(-0.12, -0.62, 0.4), 24.0], [0.45, Vector3(-0.38, -0.62, 0.92), -4.0], [0.7, Vector3(-0.38, -0.68, 0.8), 0.0]],
+	"Cheer": [[0.2, Vector3(0.34, -0.66, 0.6), 12.0], [0.4, Vector3(0.36, -0.44, 0.66), 12.0], [0.6, Vector3(0.34, -0.66, 0.6), 12.0], [0.8, Vector3(0.36, -0.44, 0.66), 12.0]],
+}
+
 const HAMMER_CARRY := [Vector3(-0.2, -0.74, 0.5), 76.0, 34.0, 25.0]
 
 const HAMMER_CLIPS := {
@@ -139,7 +150,7 @@ static func _bake(original: AnimationLibrary, skeleton: Skeleton3D, family: Stri
 	var library := AnimationLibrary.new()
 	for name in original.get_animation_list():
 		var source := original.get_animation(name)
-		var carry := String(name) in ["Idle", "Running_A", "Running_B", "Walking_A", "Walking_B", "Fly_Hover", "Fly_Forward"] or (family == &"lancer" and String(name) == "2H_Melee_Idle")
+		var carry := String(name) in ["Idle", "Running_A", "Running_B", "Walking_A", "Walking_B", "Fly_Hover", "Fly_Forward"] or (family == &"lancer" and String(name) == "2H_Melee_Idle") or (family in [&"lancer", &"warrior"] and String(name) == "Sit_Floor_Idle")
 		var bow_shot := family == &"archer" and String(name) in ["2H_Ranged_Shoot", "2H_Ranged_Shooting"]
 		var spear := family == &"lancer" and (String(name).begins_with("2H_Melee_") or String(name).begins_with("Martial_") or String(name) in ["Block_Attack", "Blocking"])
 		# The Bard keeps playing while it casts: both hands on the lute in the stance
@@ -154,7 +165,8 @@ static func _bake(original: AnimationLibrary, skeleton: Skeleton3D, family: Stri
 		var bow_cheer := family == &"archer" and String(name) == "Cheer"
 		var lord := family == &"darklord" and String(name) in LORD_CLIPS
 		var staff := family in [&"mage", &"summoner"] and (STAFF_CLIPS.has(String(name)) or STAFF_LOOPS.has(String(name)))
-		if carry or bow_shot or bow_cheer or spear or bard_song or bard_left or gun or moon or hammer or parasol or lord or staff:
+		var wall := family == &"defender" and SHIELD_CLIPS.has(String(name))
+		if carry or bow_shot or bow_cheer or spear or bard_song or bard_left or gun or moon or hammer or parasol or lord or staff or wall:
 			library.add_animation(name, _build(source, original, skeleton, family, rig, String(name), carry, bow_shot, spear, bard_song, bard_left))
 	return library
 
@@ -313,7 +325,10 @@ const BOW_DRAW_MAX := 0.121
 const SPEAR_GRIDS := [
 	[[0.0, 10.0, 20.0, 30.0, 40.0], [0.0, 10.0, -10.0, 20.0], [0.0, 0.1, 0.2, 0.3], [0.62, 0.5, 0.4], [0.0]],
 	[[0.0, 10.0, 20.0, 30.0, 40.0, 50.0, 60.0], [0.0, 10.0, -10.0, 20.0, -20.0, 30.0], [0.0, 0.1, 0.2, 0.3, 0.4, 0.5], [0.62, 0.5, 0.4, 0.3], [0.0]],
+	[[0.0, 15.0, 30.0, 45.0, 60.0], [0.0, -10.0, -20.0, 10.0], [0.0, 0.15, 0.3], [0.62, 0.5], [0.12, 0.25, 0.4]],
 ]
+## Above this cost a fighting hold still crosses the face, and the wider grids are tried too.
+const SPEAR_POOR := 130.0
 ## Carrying it, the spear must also leave the face free: these are tried instead, and
 ## FACE_CLEARANCE (held units: the face is about 0.32 across the cheek) is how far the
 ## shaft should pass from the middle of the face, seen from the front and both quarters.
@@ -322,6 +337,8 @@ const SPEAR_CARRY_GRIDS := [
 	[[0.0, 10.0, 20.0, 30.0, 40.0, 50.0, 60.0], [0.0, 10.0, -10.0, 20.0, -20.0, 30.0], [0.0, 0.1, 0.2, 0.3, 0.4, 0.5], [0.62, 0.5, 0.4, 0.3], [0.0]],
 ]
 const FACE_CLEARANCE := 0.36
+## Fighting it may come nearer, for the length of a swing.
+const FACE_CLEARANCE_FIGHT := 0.2
 const FACE_VIEWS := [-45.0, -30.0, 0.0, 30.0, 45.0]
 
 
@@ -343,7 +360,7 @@ static func _spear_tune(source: Animation, skeleton: Skeleton3D, tracks: Diction
 	# The original grid first (the boy, girl and KayKit libraries were baked with it);
 	# a body whose short arms find no clear hold there tries a wider one.
 	for grid in (SPEAR_CARRY_GRIDS if carry else SPEAR_GRIDS):
-		if best_cost < INF:
+		if best_cost < (INF if carry else SPEAR_POOR):
 			break
 		for turn in grid[0]:
 			for lift in grid[1]:
@@ -382,9 +399,9 @@ static func _spear_tune(source: Animation, skeleton: Skeleton3D, tracks: Diction
 							if worst > clearest_value:
 								clearest_value = worst
 								clearest = tune
-							var cost: float = turn + absf(lift) + out * 100.0 + (0.62 - grip) * 60.0 + ahead * 60.0
-							if carry:
-								cost += maxf(0.0, FACE_CLEARANCE - face) * 2000.0
+							# (a thrust should go forward, not to the side)
+							var cost: float = turn * (2.0 if name == "2H_Melee_Attack_Stab" else 1.0) + absf(lift) + out * 100.0 + (0.62 - grip) * 60.0 + ahead * 60.0
+							cost += maxf(0.0, (FACE_CLEARANCE if carry else FACE_CLEARANCE_FIGHT) - face) * 2000.0
 							if worst >= SPEAR_CLEARANCE and cost < best_cost:
 								best_cost = cost
 								best = tune
@@ -484,7 +501,7 @@ static func _spear_hold(skeleton: Skeleton3D, local: Array[Transform3D], rig: Di
 	# How far the support hand ended up from the shaft line (reach clamping).
 	var offset: Vector3 = global[rig.l.slot].origin - grip_now
 	var miss := (offset - axis * offset.dot(axis)).length() / arm_length
-	return Vector3(nearest, miss, _face_clearance(global[rig.head], grip_now, axis, float(rig.scale), 0.35 if name.begins_with("Running") else 0.1) if carry else INF)
+	return Vector3(nearest, miss, _face_clearance(global[rig.head], grip_now, axis, float(rig.scale), 0.35 if name.begins_with("Running") else 0.1))
 
 
 ## How near the carried spear comes to the middle of the face in the picture, from the
@@ -799,6 +816,35 @@ static func _staff_hold(skeleton: Skeleton3D, local: Array[Transform3D], rig: Di
 	_hold(skeleton, local, rig.r, (global[rig.r.upper] as Transform3D).origin + at * arm_length, _along(axis, Vector3.FORWARD), "staff")
 
 
+static func _shield_rest(rig: Dictionary, idle_globals: Array[Transform3D]) -> Basis:
+	return idle_globals[rig.l.slot].basis * (rig.l.correction as Basis) * WeaponGrip.mount("greatshield")
+
+
+## One frame of the Defender's braced shield (SHIELD_CLIPS): upright and square to the
+## front whichever way the torso turns, from the carry and back to it.
+static func _shield_hold(skeleton: Skeleton3D, local: Array[Transform3D], rig: Dictionary, idle_globals: Array[Transform3D], name: String, phase: float) -> void:
+	for bone in rig.l.chain:
+		local[bone].basis = skeleton.get_bone_rest(bone).basis
+	var rest := _shield_rest(rig, idle_globals).get_rotation_quaternion()
+	var keys: Array = [[0.0, SHIELD_CARRY, null]]
+	keys.append_array(SHIELD_CLIPS[name])
+	keys.append([HAMMER_BACK, SHIELD_CARRY, null])
+	var at := SHIELD_CARRY
+	var turn := rest
+	for k in keys.size() - 1:
+		var a: Array = keys[k]
+		var b: Array = keys[k + 1]
+		if phase <= float(b[0]) or k == keys.size() - 2:
+			var w := smoothstep(0.0, 1.0, clampf((phase - float(a[0])) / maxf(float(b[0]) - float(a[0]), 0.001), 0.0, 1.0))
+			at = (a[1] as Vector3).lerp(b[1], w)
+			var from: Quaternion = rest if a[2] == null else Quaternion(Vector3.UP, deg_to_rad(float(a[2])))
+			var to: Quaternion = rest if b[2] == null else Quaternion(Vector3.UP, deg_to_rad(float(b[2])))
+			turn = from.slerp(to, w)
+			break
+	var global := _globals(skeleton, local)
+	_hold(skeleton, local, rig.l, global[rig.l.upper].origin + at * float(rig.r.length), Basis(turn), "greatshield")
+
+
 static func _build(source: Animation, library: AnimationLibrary, skeleton: Skeleton3D, family: StringName, rig: Dictionary, name: String, carry: bool, bow_shot: bool, spear: bool, bard_song := false, bard_left := false) -> Animation:
 	var result := Animation.new()
 	result.length = source.length
@@ -960,10 +1006,11 @@ static func _build(source: Animation, library: AnimationLibrary, skeleton: Skele
 			# face forward as at rest, so it never lies across the arm or the hip.
 			global = _globals(skeleton, local)
 			var shoulder: Vector3 = global[rig.l.upper].origin
-			var target := shoulder + Vector3(0.12, -0.52, 0.64) * arm_length
+			var target := shoulder + SHIELD_CARRY * arm_length
 			target.z += sway * arm_length * (0.03 if moving else 0.01)
-			var shield_basis: Basis = idle_globals[rig.l.slot].basis * (rig.l.correction as Basis) * WeaponGrip.mount("greatshield")
-			_hold(skeleton, local, rig.l, target, shield_basis, "greatshield")
+			_hold(skeleton, local, rig.l, target, _shield_rest(rig, idle_globals), "greatshield")
+		if family == &"defender" and SHIELD_CLIPS.has(name):
+			_shield_hold(skeleton, local, rig, idle_globals, name, phase)
 		for bone in arm_bones:
 			result.rotation_track_insert_key(output_tracks[bone], time, local[bone].basis.get_rotation_quaternion())
 	return result

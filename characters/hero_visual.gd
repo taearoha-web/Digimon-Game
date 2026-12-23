@@ -355,6 +355,17 @@ func _refresh_chibi() -> void:
 			if _starish(boots): cuff.add_child(_crafted_piece("boots", boots))
 			else: _plain_piece(cuff, "boots", boots)
 			boot_nodes.append(cuff.get_parent())
+	# An outfit with shoes of its own (Regalia's part "shoe") wears them on the feet.
+	if boots != null and Regalia.wears(String(class_id)) and Regalia.art(String(class_id)).get_script_constant_map().has("SHOES"):
+		for side in [1.0, -1.0]:
+			var bone := "LeftFoot" if side > 0.0 else "RightFoot"
+			if DivineGearData.is_item(boots):
+				boot_nodes.append(_divine_dye_piece("shoe", bone, boots, side))
+				continue
+			var shoe := _chibi_attach(bone, "ChibiShoe")
+			if _starish(boots): shoe.add_child(_crafted_piece("shoe", boots, side))
+			else: _plain_piece(shoe, "shoe", boots, side)
+			boot_nodes.append(shoe.get_parent())
 	if equip.get("amulet") != null:
 		if _starish(equip.amulet): _star_piece("amulet","Chest",equip.amulet)
 		else: _plain_piece(_chibi_attach("Chest", "ChibiAmulet"), "amulet", equip.amulet)
