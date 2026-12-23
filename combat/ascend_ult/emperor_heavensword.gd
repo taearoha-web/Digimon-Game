@@ -22,6 +22,7 @@ extends "res://combat/ascend_ult/_warrior_lancer_kit.gd"
 ## is set back on the ground. Only the bodies' visuals rise (as SkillFeel's throw does):
 ## positions, collisions and targeting stay on the ground.
 
+const SkyDragon := preload("res://combat/ascend_ult/_sky_dragon.gd")
 const ID := "emperor_heavensword"
 const RADIUS := 10.0
 ## The clock, seconds after the release.
@@ -55,8 +56,7 @@ var _slammed := false
 var _lifted_self := false
 var _air_off := Vector3.ZERO
 var _air_face := 0.0
-var _draft: MeshInstance3D
-var _draft_mat: ShaderMaterial
+var _dragon: Node3D
 
 var gone: bool:
 	get:
@@ -111,9 +111,8 @@ func _process(delta: float) -> void:
 	clock += delta
 	_fly_foes()
 	_fly_self(delta)
-	if _draft_mat:
-		_draft_mat.set_shader_parameter("age", clock)
-		_draft_mat.set_shader_parameter("fade", 1.0 - smoothstep(0.4, 1.0, clock))
+	if _dragon:
+		_dragon.fly(clock)
 	while _slash < SLASHES.size() and clock >= float(SLASHES[_slash]):
 		_aerial(_slash)
 		_slash += 1
@@ -148,9 +147,7 @@ func _launch() -> void:
 		VfxKit.flash(_field, center + Vector3.UP * 1.4 + fwd * 0.6, light, 3.4, 0.3)
 		VfxArt.ribbon_spiral(_field, center, light, 6.5, 2.2, 1.0, RADIUS * 0.32)
 		if shown:
-			_draft = _funnel(self, RADIUS * 0.3, RADIUS * 0.55, 6.5, {"spin": 1.4, "rise": 2.6, "twist": 0.9, "bands": 13.0, "top_soft": 0.55, "foot_soft": 0.1, "gain": 0.55})
-			if _draft:
-				_draft_mat = _draft.material_override as ShaderMaterial
+			_dragon = SkyDragon.call_up(self, SkyDragon.view_yaw(self), own)
 		for foe: Node3D in foes:
 			VfxKit.pillar(_field, foe.global_position, color, 4.8, 0.55, 0.45, light)
 			VfxKit.sparks(_field, foe.global_position + Vector3.UP * 0.3, light, 10, 4.5, 0.45)
