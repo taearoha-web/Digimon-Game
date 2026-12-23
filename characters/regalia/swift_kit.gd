@@ -340,7 +340,7 @@ static func coat(b: Dictionary, at: Vector3, top: Vector2, hem: Vector2, length:
 			var out := []
 			for k in n + 1:
 				var x := float(k) / n
-				line.append(spot.call(u * 0.995, x, -0.005))
+				line.append(spot.call(u * 0.995, x, -float(o.get("gap", 0.005))))
 				tint.append((lining as Color).darkened(0.25 - 0.25 * u))
 				var a := deg_to_rad(lerpf(from, to, x))
 				out.append(basis * Vector3(-sin(a), -0.1, -cos(a)))
