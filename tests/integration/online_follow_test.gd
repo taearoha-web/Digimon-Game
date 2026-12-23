@@ -76,6 +76,12 @@ func _ready() -> void:
 	var hud := HUD.new()
 	add_child(hud)
 	hud.bind(zone)
+	# A hero continued from the title: the HUD was built before the save was read, and no
+	# gold_changed comes with it.
+	hud._gold_label.text = "0"
+	Game.profile.gold = 193557
+	hud._refresh()
+	check(hud._gold_label.text == "193557", "a continued hero's coins show at once (%s)" % hud._gold_label.text)
 	hud._update_online_party()
 	var card: Dictionary = hud._online_cards[0]
 	check((card.card as Control).visible and (card.follow as Button).text == "หยุด", "the card shows หยุด while following")

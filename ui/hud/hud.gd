@@ -525,6 +525,7 @@ func _refresh() -> void:
 	# The portrait captures the actual head gear when its appearance changes,
 	# then displays the cached image without an ongoing 3D render.
 	_refresh_portrait()
+	_refresh_gold()  # a hero continued from the title: no gold_changed comes with it
 	_name_label.text = String(p.name)
 	_update_pet_card()
 	_update_party()
