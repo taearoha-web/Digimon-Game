@@ -282,6 +282,8 @@ static func _add_surface(bins: Array, m: MeshInstance3D, i: int) -> void:
 			_add_color(bins, base, weight)
 		if std.emission_enabled:
 			_add_color(bins, std.emission, weight * 1.5)
+	elif GearFinish.is_on(mat):
+		_add_vertex_colors(bins, m.mesh, i, Color.WHITE, weight)
 	elif mat is ShaderMaterial:
 		for key in ["outfit_color", "albedo", "albedo_color", "color", "base_color", "tint", "body"]:
 			var v: Variant = (mat as ShaderMaterial).get_shader_parameter(key)

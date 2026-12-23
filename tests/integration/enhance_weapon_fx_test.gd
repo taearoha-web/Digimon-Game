@@ -84,6 +84,14 @@ func _ready() -> void:
 		check(tint_red.v > 0.8 and tint_violet.v > 0.8, "the glow colour is bright (non-dark)")
 	else:
 		check(false, "the colour probes glow")
+	# Gear drawn in the worn-gear finish keeps its colours in the vertices: every class's
+	# dragon weapon still glows in a colour of its own, never plain steel.
+	for cls in ClassData.CLASSES:
+		if DragonGearData.weapon_kind(String(cls)) == "":
+			continue
+		var worn := _item(DragonGearData.look_of(DragonGearData.weapon(cls, RandomNumberGenerator.new())))
+		check(EnhanceWeaponFx._weapon_color(MeshKit.collect_meshes(worn)) != EnhanceWeaponFx.STEEL, "%s: the dragon weapon glows in its own colour" % cls)
+		worn.free()
 	(red.item as Node).queue_free()
 	(violet.item as Node).queue_free()
 

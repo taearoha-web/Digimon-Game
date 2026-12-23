@@ -105,23 +105,29 @@ static func _weapon_color(meshes: Array[MeshInstance3D]) -> Color:
 	var hues := {}
 	var grey := 0.0
 	var colored := 0.0
-	for m in meshes:
-		if m.mesh == null or m.name == ARC_NAME:
-			continue
-		for s in m.mesh.get_surface_count():
-			var weight := float(maxi(m.mesh.surface_get_array_len(s), 1))
-			var mat := m.get_active_material(s)
-			for c in _painted_colors(m.mesh, s, mat) if _painted(mat) else _material_colors(mat):
-				var col: Color = c[0]
-				var w: float = weight * float(c[1])
-				if col.v < 0.2:
+	# A weapon's own light names its colour; its plate and cloth only when it has none.
+	for worn in [false, true]:
+		if not hues.is_empty():
+			break
+		for m in meshes:
+			if m.mesh == null or m.name == ARC_NAME:
+				continue
+			for s in m.mesh.get_surface_count():
+				var weight := float(maxi(m.mesh.surface_get_array_len(s), 1))
+				var mat := m.get_active_material(s)
+				if GearFinish.is_on(mat) != worn:
 					continue
-				if col.s < 0.2:
-					grey += w * col.v * 0.45
-					continue
-				var h := int(round(col.h * 24.0)) % 24
-				hues[h] = float(hues.get(h, 0.0)) + w * col.v * (0.4 + col.s)
-				colored += w * col.v * (0.4 + col.s)
+				for c in _painted_colors(m.mesh, s, mat) if _painted(mat) else _material_colors(mat):
+					var col: Color = c[0]
+					var w: float = weight * float(c[1])
+					if col.v < 0.2:
+						continue
+					if col.s < 0.2:
+						grey += w * col.v * 0.45
+						continue
+					var h := int(round(col.h * 24.0)) % 24
+					hues[h] = float(hues.get(h, 0.0)) + w * col.v * (0.4 + col.s)
+					colored += w * col.v * (0.4 + col.s)
 	var out := STEEL
 	if not hues.is_empty() and colored > grey * 0.35:
 		var best := -1
@@ -140,6 +146,8 @@ static func _weapon_color(meshes: Array[MeshInstance3D]) -> Color:
 ## Weapons drawn in code (Arsenal and the star gear) wear one white material and carry
 ## their colours in the vertices.
 static func _painted(mat: Material) -> bool:
+	if GearFinish.is_on(mat):
+		return true
 	return mat is BaseMaterial3D and (mat as BaseMaterial3D).vertex_color_use_as_albedo and (mat as BaseMaterial3D).albedo_texture == null
 
 
@@ -152,7 +160,9 @@ static func _painted_colors(mesh: Mesh, surface: int, mat: Material) -> Array:
 	var colors: PackedColorArray = painted
 	var out := []
 	var n := mini(colors.size(), 160)
-	var share := (4.0 if (mat as BaseMaterial3D).shading_mode == BaseMaterial3D.SHADING_MODE_UNSHADED else 1.0) / n
+	var share := 1.0 / n
+	if mat is BaseMaterial3D:
+		share = (4.0 if (mat as BaseMaterial3D).shading_mode == BaseMaterial3D.SHADING_MODE_UNSHADED else 1.0) / n
 	for i in n:
 		var c := colors[i * colors.size() / n]
 		# Every weapon has gold fittings and leather: they speak only when nothing else does.

@@ -52,6 +52,11 @@ static func feather(c: Color) -> Color:
 	return Color(c, FEATHER)
 
 
+## Whether [param mat] is this finish: its colours are in the vertices.
+static func is_on(mat: Material) -> bool:
+	return mat is ShaderMaterial and (mat as ShaderMaterial).shader == SHADER
+
+
 ## The material of a piece cut for [param motif] (a class's name; "" plain).
 static func material(motif: String) -> ShaderMaterial:
 	if not _materials.has(motif):
