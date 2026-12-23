@@ -22,7 +22,7 @@ static func dress(p: Dictionary, rank: int) -> Dictionary:
 		q.plate = [LEATHER, Color("8d959e"), Color("9fa8b2"), Color("aab6c2"), Color("c6d0da"), Color("ccd4e2"), Color("aebbe0"), Color("f4ead2"), Color("5a2a2a"), Color("f3f4f6")][g]
 		q.trim = [Color("a87a46"), Color("a87a46"), Color("c08a4a"), Color("d09a48"), GOLD, GOLD, GOLD, GOLD, Color("ff9a4a"), Color("ffc94a")][g]
 		q.cape = [Color("b5402c"), Color("b5402c"), Color("b8322c"), RED, RED, RED, RED, RED, RED, RED][g]
-		return q
+		return _finish(q)
 	match rank:
 		Regalia.STAR + 0:
 			q.plate = Color("efb94a"); q.trim = Color("fff1cc"); q.gem = Color("35dca0"); q.dark = Color("1f4a3c")
@@ -42,6 +42,19 @@ static func dress(p: Dictionary, rank: int) -> Dictionary:
 			q.plate = Color("fffaf0"); q.trim = Color("f4bf48"); q.cape = Color("fff3e0"); q.wine = Color("e0463a"); q.mane = Color("f0a030"); q.tip = Color("fffbe6"); q.gem = Color("2fd6a4"); q.fire = true
 		Regalia.CHATUR:
 			q.plate = Color("d3122e"); q.trim = Color("ffc23c"); q.cape = Color("e8162f"); q.wine = Color("4a0512"); q.mane = Color("ff3a1e"); q.tip = Color("ffe27a"); q.gem = Color("fff0b0"); q.dark = Color("2a0a16"); q.fire = true
+	return _finish(q)
+
+
+static func _finish(q: Dictionary) -> Dictionary:
+	var g: int = q.g
+	for key in ["plate", "trim", "fur"]:
+		q[key] = GearFinish.metal(q[key])
+	q.gem = GearFinish.gem(q.gem)
+	if g >= 4:
+		q.cape = GearFinish.tag(q.cape, GearFinish.BROCADE if g >= 9 else GearFinish.SATIN)
+		q.wine = GearFinish.satin(q.wine)
+	for key in ["mane", "tip"]:
+		q[key] = GearFinish.feather(q[key])
 	return q
 
 

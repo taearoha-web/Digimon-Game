@@ -7,7 +7,6 @@ extends RefCounted
 
 const CACHE_LIMIT := 256
 static var _cache: Dictionary = {}
-static var _solid_material: StandardMaterial3D
 static var _glow_material: StandardMaterial3D
 
 
@@ -159,17 +158,14 @@ static func _builder() -> Dictionary:
 	var glow := SurfaceTool.new()
 	solid.begin(Mesh.PRIMITIVE_TRIANGLES)
 	glow.begin(Mesh.PRIMITIVE_TRIANGLES)
-	return {"solid": solid, "glow": glow, "solid_count": 0, "glow_count": 0}
+	# Cloth is measured in UV (metres across and down) for its weave; everything else sits
+	# on the motif's blank corner.
+	solid.set_uv(Vector2.ZERO)
+	return {"solid": solid, "glow": glow, "solid_count": 0, "glow_count": 0, "uv": true}
 
 
 static func _store(key: String, b: Dictionary) -> void:
-	if _solid_material == null:
-		_solid_material = StandardMaterial3D.new()
-		_solid_material.vertex_color_use_as_albedo = true
-		_solid_material.roughness = 0.64
-		_solid_material.metallic = 0.18
-		_solid_material.diffuse_mode = BaseMaterial3D.DIFFUSE_TOON
-		_solid_material.cull_mode = BaseMaterial3D.CULL_DISABLED
+	if _glow_material == null:
 		_glow_material = StandardMaterial3D.new()
 		_glow_material.vertex_color_use_as_albedo = true
 		_glow_material.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
@@ -179,7 +175,7 @@ static func _store(key: String, b: Dictionary) -> void:
 		if b[layer + "_count"] > 0:
 			var st: SurfaceTool = b[layer]
 			st.index()
-			st.set_material(_solid_material if layer == "solid" else _glow_material)
+			st.set_material(GearFinish.material(String(b.get("motif", ""))) if layer == "solid" else _glow_material)
 			st.commit(mesh)
 	if _cache.size() >= CACHE_LIMIT:
 		_cache.erase(_cache.keys()[0])
@@ -201,6 +197,8 @@ static func _part(b: Dictionary, mesh: Mesh, color: Color, pos: Vector3, size: V
 	var normals := basis.inverse().transposed()
 	var layer := "glow" if glow else "solid"
 	var st: SurfaceTool = b[layer]
+	if not glow and b.get("uv", false):
+		st.set_uv(Vector2.ZERO)
 	for surface in mesh.get_surface_count():
 		var arrays := MeshArrays.of(mesh, surface)
 		var vertices: PackedVector3Array = arrays[Mesh.ARRAY_VERTEX]

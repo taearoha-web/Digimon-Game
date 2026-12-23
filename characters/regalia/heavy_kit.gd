@@ -42,6 +42,7 @@ static func grid(b: Dictionary, pts: Array, cols: Array, out: Variant, glow := f
 		normals.append(line)
 	var layer := "glow" if glow else "solid"
 	var st: SurfaceTool = b[layer]
+	var cloth: Array = Tailor.measure(pts) if not glow and b.get("uv", false) else []
 	for i in rows - 1:
 		for j in n - 1:
 			for t in [[[i, j], [i, j + 1], [i + 1, j + 1]], [[i, j], [i + 1, j + 1], [i + 1, j]]]:
@@ -56,8 +57,12 @@ static func grid(b: Dictionary, pts: Array, cols: Array, out: Variant, glow := f
 				for k in order:
 					st.set_color(cols[k[0]][k[1]])
 					st.set_normal(normals[k[0]][k[1]])
+					if not cloth.is_empty():
+						st.set_uv(cloth[k[0]][k[1]])
 					st.add_vertex(pts[k[0]][k[1]])
 				b[layer + "_count"] += 3
+	if not cloth.is_empty():
+		st.set_uv(Vector2.ZERO)
 
 
 ## A shell of plate or cloth round the body: [param rows] hold Vector4(y, radius x, radius

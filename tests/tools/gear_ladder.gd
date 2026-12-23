@@ -64,15 +64,16 @@ func _ready() -> void:
 	get_window().content_scale_size = TILE
 	var env := Environment.new()
 	env.background_mode = Environment.BG_COLOR
-	env.background_color = Color("a9c8e8")
+	env.background_color = Color("8fb0cf")
 	env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
-	env.ambient_light_color = Color(0.95, 0.97, 1.0)
-	env.ambient_light_energy = 0.75
+	env.ambient_light_color = Color(0.86, 0.90, 0.98)
+	env.ambient_light_energy = 0.42  # (the meadow's light at noon, a touch brighter)
 	var world := WorldEnvironment.new()
 	world.environment = env
 	add_child(world)
 	var sun := DirectionalLight3D.new()
-	sun.light_energy = 0.95
+	sun.light_energy = 0.68
+	sun.light_color = Color("fff2dc")
 	add_child(sun)
 	var ground := MeshInstance3D.new()
 	var plane := PlaneMesh.new()
@@ -116,7 +117,7 @@ func _ready() -> void:
 			hero.queue_free()
 			await get_tree().process_frame
 		var sheet := Image.create(TILE.x * COLS, TILE.y * ceili(shots.size() / float(COLS)), false, Image.FORMAT_RGB8)
-		sheet.fill(Color("a9c8e8"))
+		sheet.fill(Color("8fb0cf"))
 		for i in shots.size():
 			sheet.blit_rect(shots[i], Rect2i(Vector2i.ZERO, shots[i].get_size()), Vector2i((i % COLS) * TILE.x, (i / COLS) * TILE.y))
 		sheet.save_jpg(args[0].path_join("ladder_%s.jpg" % cls), 0.86)

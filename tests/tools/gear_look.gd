@@ -39,15 +39,16 @@ func _ready() -> void:
 	get_window().content_scale_size = Vector2i(tile, tile)
 	var env := Environment.new()
 	env.background_mode = Environment.BG_COLOR
-	env.background_color = Color("a9c8e8")
+	env.background_color = Color("8fb0cf")
 	env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
-	env.ambient_light_color = Color(0.95, 0.97, 1.0)
-	env.ambient_light_energy = 0.75
+	env.ambient_light_color = Color(0.86, 0.90, 0.98)
+	env.ambient_light_energy = 0.42  # (the meadow's light at noon, a touch brighter)
 	var world := WorldEnvironment.new()
 	world.environment = env
 	add_child(world)
 	var sun := DirectionalLight3D.new()
-	sun.light_energy = 0.95
+	sun.light_energy = 0.68
+	sun.light_color = Color("fff2dc")
 	add_child(sun)
 	var cam := Camera3D.new()
 	cam.fov = 30

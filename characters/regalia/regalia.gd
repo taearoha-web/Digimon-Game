@@ -32,7 +32,8 @@ static func wears(cls: String) -> bool:
 
 
 static func draw(b: Dictionary, cls: String, part: String, p: Dictionary, rank: int, side := 1.0) -> void:
-	art(cls).draw(b, part, p, rank, side)
+	b["motif"] = cls
+	art(cls).draw(b, part, GearFinish.palette(p), rank, side)
 
 
 ## 0..1 up the whole ladder, for shapes that simply grow with it.

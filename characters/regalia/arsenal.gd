@@ -62,7 +62,8 @@ static func build(look: String) -> Node3D:
 	var key := "arms_%s_%s_%d" % [spec[0], spec[1], spec[2]]
 	if not StarGearArt._cache.has(key):
 		var b := StarGearArt._builder()
-		script.draw(b, spec[3], spec[2], spec[1])
+		b["motif"] = spec[1]
+		script.draw(b, GearFinish.palette(spec[3]), spec[2], spec[1])
 		StarGearArt._store(key, b)
 	StarGearArt._attach(root, key)
 	match String(spec[0]):

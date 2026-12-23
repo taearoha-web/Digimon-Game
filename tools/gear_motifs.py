@@ -1,0 +1,261 @@
+#!/usr/bin/env python3
+"""Draws the woven motif of each class's cloth (assets/textures/gear/<class>.png, 128 px,
+white thread on black, tiling, a half-drop repeat; the tile's corner stays blank: cloth
+without a weave sits on it).  python3 tools/gear_motifs.py [class ...]"""
+import math
+import sys
+from PIL import Image, ImageDraw, ImageFilter
+
+N = 1024
+OUT = 128
+
+
+class Pen:
+    """Unit square round a motif's middle, y up."""
+
+    def __init__(self, d, cx, cy, s):
+        self.d, self.cx, self.cy, self.s = d, cx, cy, s
+
+    def at(self, x, y):
+        return (self.cx + x * self.s, self.cy - y * self.s)
+
+    def poly(self, pts, v=255):
+        self.d.polygon([self.at(*p) for p in pts], fill=v)
+
+    def disc(self, x, y, r, v=255):
+        a, b = self.at(x, y)
+        r *= self.s
+        self.d.ellipse([a - r, b - r, a + r, b + r], fill=v)
+
+    def ring(self, x, y, r, w, v=255, a0=0, a1=360):
+        a, b = self.at(x, y)
+        r *= self.s
+        self.d.arc([a - r, b - r, a + r, b + r], a0, a1, fill=v, width=max(1, int(w * self.s)))
+
+    def line(self, pts, w, v=255):
+        q = [self.at(*p) for p in pts]
+        self.d.line(q, fill=v, width=max(1, int(w * self.s)), joint="curve")
+        r = w * self.s * 0.5
+        for a, b in (q[0], q[-1]):
+            self.d.ellipse([a - r, b - r, a + r, b + r], fill=v)
+
+    def both(self, pts, v=255):
+        self.poly(pts, v)
+        self.poly([(-x, y) for x, y in pts], v)
+
+    def curl(self, x, y, r, w, turn=1, start=0.0, sweep=1.4, v=255):
+        pts = []
+        for i in range(40):
+            u = i / 39
+            a = start + turn * sweep * math.tau * 0.75 * u
+            q = r * (1 - 0.72 * u)
+            pts.append((x + q * math.cos(a), y + q * math.sin(a)))
+        for side in (1, -1):
+            self.line([(px * side, py) for px, py in pts], w, v)
+
+
+def leaf(p, x, y, ang, length, wide, v=255):
+    c, s = math.cos(ang), math.sin(ang)
+    left, right = [], []
+    for i in range(13):
+        u = i / 12
+        h = wide * math.sin(math.pi * u ** 0.8) * 0.5
+        left.append((x + c * length * u - s * h, y + s * length * u + c * h))
+        right.append((x + c * length * u + s * h, y + s * length * u - c * h))
+    p.poly(left + right[::-1], v)
+
+
+def petals(p, x, y, n, length, wide, turn=0.0, v=255, inner=0.0):
+    for k in range(n):
+        a = math.tau * k / n + turn
+        leaf(p, x + inner * math.cos(a), y + inner * math.sin(a), a, length, wide, v)
+
+
+def star(p, x, y, n, r, inner, turn=0.0, v=255):
+    p.poly([(x + (r if k % 2 == 0 else r * inner) * math.sin(math.pi * k / n + turn), y + (r if k % 2 == 0 else r * inner) * math.cos(math.pi * k / n + turn)) for k in range(2 * n)], v)
+
+
+def warrior(p):  # the lion's crown over a flame palmette
+    p.both([(0, 0.95), (0.16, 0.5), (0.34, 0.78), (0.4, 0.36), (0.72, 0.56), (0.56, 0.02), (0, 0.02)])
+    p.poly([(-0.6, -0.06), (0.6, -0.06), (0.52, -0.22), (-0.52, -0.22)])
+    leaf(p, 0, -0.95, math.pi / 2, 0.66, 0.26)
+    for s in (1, -1):
+        leaf(p, 0, -0.9, math.pi / 2 - s * 0.75, 0.62, 0.2)
+        leaf(p, 0, -0.92, math.pi / 2 - s * 1.35, 0.6, 0.16)
+
+
+def defender(p):  # a tower on a shield
+    p.both([(0, 0.92), (0.7, 0.72), (0.66, -0.2), (0, -0.95)])
+    p.both([(0, 0.76), (0.56, 0.6), (0.52, -0.16), (0, -0.76)], 0)
+    p.both([(0, -0.3), (0.26, -0.3), (0.26, 0.22), (0.36, 0.28), (0.36, 0.5), (0.22, 0.5), (0.22, 0.38), (0.1, 0.38), (0.1, 0.5), (0, 0.5)])
+    p.both([(0, -0.3), (0.09, -0.3), (0.09, -0.04), (0, 0.06)], 0)
+
+
+def lancer(p):  # two dragon wings round a lance
+    p.both([(0, 1.0), (0.12, 0.55), (0.05, 0.45), (0.05, -0.95), (0, -1.0)])
+    for s in (1, -1):
+        for k, (a, l) in enumerate([(1.15, 0.92), (0.75, 0.9), (0.32, 0.78), (-0.15, 0.6)]):
+            ang = a if s > 0 else math.pi - a
+            leaf(p, s * 0.08, -0.15 - 0.06 * k, ang, l, 0.2)
+
+
+def archer(p):  # a sprig of leaves
+    p.line([(0, -0.95), (0, 0.5)], 0.06)
+    leaf(p, 0, 0.3, math.pi / 2, 0.68, 0.3)
+    for k, y in enumerate((-0.6, -0.2, 0.2)):
+        for s in (1, -1):
+            leaf(p, 0, y, math.pi / 2 - s * 0.95, 0.66 - 0.08 * k, 0.24)
+
+
+def assassin(p):  # crossed crescents and a dagger
+    for s in (1, -1):
+        for i in range(24):
+            u = i / 23
+            a = math.radians(lerp(-60, 110, u))
+            p.disc(s * (0.1 + 0.62 * math.cos(a)), 0.62 * math.sin(a) - 0.05, 0.1 * math.sin(math.pi * u) + 0.015)
+    p.both([(0, 1.0), (0.12, 0.3), (0, -0.2)])
+    p.poly([(-0.26, -0.24), (0.26, -0.24), (0.2, -0.34), (-0.2, -0.34)])
+    p.line([(0, -0.34), (0, -0.7)], 0.08)
+    p.disc(0, -0.82, 0.09)
+
+
+def gunslinger(p):  # a revolver's cylinder in rope scrolls
+    p.disc(0, 0.1, 0.56)
+    for k in range(6):
+        a = math.tau * k / 6 + math.pi / 6
+        p.disc(0.34 * math.cos(a), 0.1 + 0.34 * math.sin(a), 0.125, 0)
+    star(p, 0, 0.1, 5, 0.17, 0.45, 0, 0)
+    p.curl(0.42, -0.74, 0.3, 0.075, -1, 2.4, 1.2)
+
+
+def mage(p):  # a compass star with small ones
+    star(p, 0, 0, 4, 1.0, 0.16)
+    star(p, 0, 0, 4, 0.52, 0.34, math.pi / 4)
+    p.ring(0, 0, 0.62, 0.05)
+    for s in (1, -1):
+        star(p, s * 0.66, 0.66, 4, 0.2, 0.25)
+        star(p, s * 0.66, -0.66, 4, 0.14, 0.25)
+
+
+def summoner(p):  # antlers over a spirit's paw
+    for s in (1, -1):
+        p.line([(s * 0.1, 0.1), (s * 0.36, 0.42), (s * 0.4, 0.92)], 0.09)
+        p.line([(s * 0.36, 0.42), (s * 0.72, 0.62)], 0.075)
+        p.line([(s * 0.39, 0.66), (s * 0.66, 0.92)], 0.06)
+        p.disc(s * 0.16, -0.22, 0.12)
+        p.disc(s * 0.4, -0.36, 0.11)
+    p.poly([(0.26 * math.cos(t / 20 * math.tau) * (1.1 if t < 10 else 1.35), -0.62 + 0.24 * math.sin(t / 20 * math.tau)) for t in range(20)])
+
+
+def lunar(p):  # a crescent holding a star, its phases beside it
+    p.disc(0, 0, 0.72)
+    p.disc(0.2, 0.14, 0.58, 0)
+    star(p, 0.22, 0.14, 4, 0.36, 0.24)
+    for s in (1, -1):
+        p.disc(0, s * 0.92, 0.075)
+        p.disc(s * 0.9, 0, 0.055)
+
+
+def priest(p):  # a flowered cross
+    p.poly([(-0.1, -0.95), (0.1, -0.95), (0.08, 0.95), (-0.08, 0.95)])
+    p.poly([(-0.6, 0.18), (0.6, 0.18), (0.6, 0.34), (-0.6, 0.34)])
+    for x, y in ((0, 0.92), (0.6, 0.26), (-0.6, 0.26)):
+        for k in range(3):
+            a = math.atan2(y - 0.26, x) + (k - 1) * 1.2
+            p.disc(x + 0.11 * math.cos(a), y + 0.11 * math.sin(a), 0.1)
+    p.ring(0, 0.26, 0.38, 0.065)
+    for s in (1, -1):
+        leaf(p, 0, -0.85, math.pi / 2 - s * 0.9, 0.6, 0.2)
+
+
+def bard(p):  # a lyre with a note
+    for s in (1, -1):
+        pts = [(s * (0.12 + 0.46 * math.sin(math.pi * u) + 0.2 * u), -0.6 + 1.35 * u) for u in [i / 20 for i in range(21)]]
+        p.line(pts, 0.11)
+        p.disc(s * 0.4, 0.78, 0.13)
+        p.line([(s * 0.1, -0.5), (s * 0.1, 0.5)], 0.035)
+    p.line([(-0.5, 0.5), (0.5, 0.5)], 0.08)
+    p.line([(0, -0.5), (0, 0.5)], 0.035)
+    p.poly([(-0.3, -0.56), (0.3, -0.56), (0.2, -0.78), (-0.2, -0.78)])
+    petals(p, 0, -0.9, 5, 0.12, 0.09)
+
+
+def parasol(p):  # a cherry blossom
+    for k in range(5):
+        a = math.tau * k / 5 + math.pi / 2
+        c, s = math.cos(a), math.sin(a)
+        for off in (-0.13, 0.13):
+            p.disc(0.5 * c - s * off, 0.5 * s + c * off, 0.27)
+        leaf(p, 0, 0, a, 0.6, 0.42)
+        p.disc(0.84 * c, 0.84 * s, 0.09, 0)
+    for k in range(5):
+        a = math.tau * k / 5 + math.pi / 2
+        p.line([(0, 0), (0.3 * math.cos(a), 0.3 * math.sin(a))], 0.04, 0)
+    p.disc(0, 0, 0.09, 0)
+
+
+def darklord(p):  # a raven's wings under a black crown
+    p.both([(0, 0.95), (0.12, 0.6), (0.3, 0.84), (0.34, 0.44), (0, 0.44)])
+    for s in (1, -1):
+        for k, (a, l) in enumerate([(0.55, 0.95), (0.18, 0.9), (-0.22, 0.8), (-0.62, 0.66), (-1.05, 0.55)]):
+            leaf(p, s * 0.05, 0.12 - 0.1 * k, a if s > 0 else math.pi - a, l, 0.17)
+    p.both([(0, 0.34), (0.1, 0.1), (0, -0.95)])
+
+
+def muaythai(p):  # kanok flames
+    def kanok(x, y, s, lean, side):
+        pts = []
+        for i in range(17):
+            u = i / 16
+            pts.append((x + side * s * (0.34 * math.sin(math.pi * u) + lean * u * u), y + s * u * 1.0))
+        for i in range(16, -1, -1):
+            u = i / 16
+            pts.append((x + side * s * (-0.16 * math.sin(math.pi * u) + lean * u * u), y + s * u * 1.0))
+        p.poly(pts)
+    kanok(0, -0.3, 1.3, 0.0, 1)
+    kanok(0, -0.3, 1.3, 0.0, -1)
+    for s in (1, -1):
+        kanok(s * 0.3, -0.45, 0.95, 0.34, s)
+        kanok(s * 0.42, -0.75, 0.7, 0.55, s)
+    p.poly([(0, 0.55), (0.1, 0.25), (0, 0.0), (-0.1, 0.25)], 0)
+    p.disc(0, -0.62, 0.17)
+    p.disc(0, -0.62, 0.08, 0)
+
+
+def mechanic(p):  # a cogwheel round a spanner's star
+    for k in range(8):
+        a = math.tau * k / 8
+        c, s = math.cos(a), math.sin(a)
+        p.poly([(0.6 * c - s * 0.13, 0.6 * s + c * 0.13), (0.9 * c - s * 0.09, 0.9 * s + c * 0.09), (0.9 * c + s * 0.09, 0.9 * s - c * 0.09), (0.6 * c + s * 0.13, 0.6 * s - c * 0.13)])
+    p.disc(0, 0, 0.68)
+    p.disc(0, 0, 0.44, 0)
+    star(p, 0, 0, 4, 0.46, 0.4)
+    p.disc(0, 0, 0.09, 0)
+
+
+def lerp(a, b, u):
+    return a + (b - a) * u
+
+
+ALL = dict(warrior=warrior, defender=defender, lancer=lancer, archer=archer, assassin=assassin, gunslinger=gunslinger, mage=mage, summoner=summoner,
+           lunar=lunar, priest=priest, bard=bard, parasol=parasol, darklord=darklord, muaythai=muaythai, mechanic=mechanic)
+
+
+def draw(name):
+    im = Image.new("L", (N, N), 0)
+    d = ImageDraw.Draw(im)
+    s = N * 0.205
+    # Fine vines between the motifs.
+    for x, y in ((0.5, 0.25), (0.0, 0.75), (1.0, 0.75)):
+        ALL[name](Pen(d, x * N, y * N, s))
+    for x, y in ((0.25, 0.5), (0.75, 0.5), (0.25, 0.0), (0.75, 0.0), (0.25, 1.0), (0.75, 1.0)):
+        p = Pen(d, x * N, y * N, N * 0.034)
+        star(p, 0, 0, 4, 1.0, 0.36)
+    im = im.filter(ImageFilter.GaussianBlur(2.0)).resize((OUT, OUT), Image.LANCZOS)
+    im.save("assets/textures/gear/%s.png" % name, optimize=True)
+    return im
+
+
+if __name__ == "__main__":
+    for n in (sys.argv[1:] or ALL):
+        draw(n)

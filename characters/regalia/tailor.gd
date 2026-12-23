@@ -23,13 +23,39 @@ static func sheet(b: Dictionary, pts: Array, cols: Array, inside: Vector3, glow 
 			normal = normal.normalized()
 			line.append(normal if normal.dot(pts[i][j] - inside) >= 0.0 else -normal)
 		normals.append(line)
+	var cloth: Array = measure(pts) if not glow and b.get("uv", false) else []
 	for i in rows - 1:
 		for j in n - 1:
-			_face(b, pts, normals, cols, [[i, j], [i, j + 1], [i + 1, j + 1]], glow)
-			_face(b, pts, normals, cols, [[i, j], [i + 1, j + 1], [i + 1, j]], glow)
+			_face(b, pts, normals, cols, [[i, j], [i, j + 1], [i + 1, j + 1]], glow, cloth)
+			_face(b, pts, normals, cols, [[i, j], [i + 1, j + 1], [i + 1, j]], glow, cloth)
+	if not cloth.is_empty():
+		(b.solid as SurfaceTool).set_uv(Vector2.ZERO)
 
 
-static func _face(b: Dictionary, pts: Array, normals: Array, cols: Array, at: Array, glow: bool) -> void:
+## The cloth of a sheet laid flat, for its weave (GearFinish): metres from the middle column
+## across and from the top row down.
+static func measure(pts: Array) -> Array:
+	var n: int = pts[0].size()
+	var mid := n / 2
+	var out := []
+	for i in pts.size():
+		var line: PackedVector2Array = []
+		line.resize(n)
+		var down: float = 0.0 if i == 0 else (out[i - 1][mid] as Vector2).y + (pts[i][mid] as Vector3).distance_to(pts[i - 1][mid])
+		var x := 0.0
+		line[mid] = Vector2(0, down)
+		for j in range(mid + 1, n):
+			x += (pts[i][j] as Vector3).distance_to(pts[i][j - 1])
+			line[j] = Vector2(x, down)
+		x = 0.0
+		for j in range(mid - 1, -1, -1):
+			x -= (pts[i][j] as Vector3).distance_to(pts[i][j + 1])
+			line[j] = Vector2(x, down)
+		out.append(line)
+	return out
+
+
+static func _face(b: Dictionary, pts: Array, normals: Array, cols: Array, at: Array, glow: bool, cloth := []) -> void:
 	var a: Vector3 = pts[at[0][0]][at[0][1]]
 	var c: Vector3 = pts[at[1][0]][at[1][1]]
 	var d: Vector3 = pts[at[2][0]][at[2][1]]
@@ -44,6 +70,8 @@ static func _face(b: Dictionary, pts: Array, normals: Array, cols: Array, at: Ar
 	for k in at:
 		st.set_color(cols[k[0]][k[1]])
 		st.set_normal(normals[k[0]][k[1]])
+		if not cloth.is_empty():
+			st.set_uv(cloth[k[0]][k[1]])
 		st.add_vertex(pts[k[0]][k[1]])
 	b[layer + "_count"] += 3
 
