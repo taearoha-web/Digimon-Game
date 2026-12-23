@@ -29,6 +29,7 @@ func _ready() -> void:
 	for tier in tiers:
 		for body in bodies:
 			var hero := HeroVisual.new()
+			hero.process_mode = Node.PROCESS_MODE_PAUSABLE  # (this tool runs on while it stands)
 			add_child(hero)
 			var look: Dictionary = FaceKit.default_look().duplicate()
 			look["gender"] = gender
@@ -46,6 +47,9 @@ func _ready() -> void:
 				var skill: Dictionary = casts[name]
 				var time := 0.0
 				hero.release()
+				hero.play("Idle", 0.0)
+				for n in 2:
+					await _step()
 				if skill.has("clip"):
 					time = hero.action(skill.clip)
 				else:
@@ -61,13 +65,14 @@ func _ready() -> void:
 						mask.visible = true
 						_aim(mask.global_position, turn, 6.0, 7.0)
 						var key := "%s %d %d %d" % [name, body, turn, n]
-						if not clear.has(key):
+						var face := mask.global_transform
+						if not clear.has(key) or not (clear[key][1] as Transform3D).origin.distance_to(face.origin) < 0.004 or (clear[key][1] as Transform3D).basis.z.angle_to(face.basis.z) > 0.03:
 							_gear_shown(hero, mask, false)
-							clear[key] = _count(await _shot())
+							clear[key] = [_count(await _shot()), face]
 							_gear_shown(hero, mask, true)
-						if int(clear[key]) < 200:
+						if int(clear[key][0]) < 200:
 							continue  # (the pose itself turns the face away)
-						var share := 100.0 * _count(await _shot()) / float(clear[key])
+						var share := 100.0 * _count(await _shot()) / float(clear[key][0])
 						var f: Array = found[name]
 						f[3] += 1
 						f[4] += int(share < 85.0)
