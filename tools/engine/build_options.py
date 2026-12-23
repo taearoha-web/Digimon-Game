@@ -46,6 +46,9 @@ module_zip_enabled = "no"
 minizip = "no"
 # Brotli stays in: the engine's own fallback font is a WOFF2 file.
 
-# One memory block that is big enough from the start (MiB). The village needs up to 286; every
-# later growth would hold the old and the new block at once, the worst moment on an iPhone.
+# The memory block the engine starts with (MiB). Growing it may need the old and the new block
+# at once, the worst moment on an iPhone, so it should hold what a normal game needs.
+# 320 does not do that yet: the title and the menus fit, but real play has grown it to 384-553
+# (world players' gear, December 2026). Measure a walk through meadow and village before changing
+# it; only the link runs again.
 initial_memory = 320
