@@ -11,9 +11,9 @@ extends MultiMeshInstance3D
 ## while their flying copies (fly) are away, then come back.
 
 const HEIGHT := 1.2
-const RADIUS := 0.56
+const RADIUS := 0.76  # clear of the widest shoulder pieces
 const SPIN := 1.6
-const SIZE := 0.17
+const SIZE := 0.18
 const COLOR := Color("ffb347")
 const GLOW := Color("ff7a1a")
 
