@@ -15,8 +15,22 @@
       return data.schema === 1 && Array.isArray(data.samples) && Array.isArray(data.events) ? data : null;
     } catch (_) { return null; }
   }
+  // The game's own refresh (window.toonRefresh below): the mark of the page before this one,
+  // taken once. A page iOS closes while it loads finds none and opens at the start screen.
+  const REFRESH_KEY = 'toon_self_refresh_v1', REFRESH_TEST = 'toon_self_refresh_test', REFRESH_LIFE_MS = 120000;
+  const back = (() => {
+    try {
+      const mark = JSON.parse(sessionStorage.getItem(REFRESH_KEY));
+      sessionStorage.removeItem(REFRESH_KEY);
+      const age = mark ? Date.now() - mark.at : -1;
+      return mark && typeof mark.id === 'string' && age >= 0 && age < REFRESH_LIFE_MS ? mark : null;
+    } catch (_) { return null; }
+  })();
+  let refresh = 'idle';
   const interrupted = read(KEY);
-  let previous = interrupted && ['running', 'hidden', 'page_hidden'].includes(interrupted.status) ? interrupted : read(PREVIOUS);
+  // A page the game refreshed itself was not interrupted, unless the next one never came up.
+  let previous = interrupted && (['running', 'hidden', 'page_hidden'].includes(interrupted.status) || (interrupted.status === 'refreshed' && !back)) ? interrupted : read(PREVIOUS);
+  const over = () => !current || current.status === 'ended' || current.status === 'refreshed';
   function persist() {
     if (!current) return;
     try {
@@ -34,6 +48,14 @@
     if (current.events.length > MAX_EVENTS) current.events.shift();
     return item;
   }
+  // The game pack on disk (tools/web/pack_store.js): how it is read, and what it holds.
+  function packFacts() {
+    try {
+      const s = window.toonPack.status(), n = value => Number.isFinite(value) ? value : 0;
+      // One short text, a sample each: the record has a fixed size.
+      return { pack: `${/^[a-z]{1,12}$/.test(s.mode) ? s.mode : '?'} blocks=${n(s.blocks)} ms=${n(s.ms)} slowest=${n(s.slowest)} rescued=${n(s.rescued)} reopened=${n(s.reopened)} held=${(n(s.heldBytes) / 1048576).toFixed(1)}M` };
+    } catch (_) { return {}; }
+  }
   function snapshot() {
     if (!current) return;
     let wasmBytes = null;
@@ -48,7 +70,7 @@
       visibility: document.visibilityState, wasmBytes, width: canvas.width, height: canvas.height, ...metrics,
       metricsAgeSeconds: metricsAt ? Math.round((Date.now() - metricsAt) / 1000) : null,
       frameCount: frames.count, framesOver50: frames.over50, framesOver100: frames.over100,
-      maxFrameMs: Math.round(frames.maxMs) });
+      maxFrameMs: Math.round(frames.maxMs), ...packFacts() });
     frames = {count: 0, over50: 0, over100: 0, maxMs: 0};
     if (current.samples.length > MAX_SAMPLES) current.samples.shift();
     current.lastSeenAt = Date.now();
@@ -132,7 +154,7 @@
     persist();
   }
   function frame(timestamp) {
-    if (!current || current.status === 'ended') return;
+    if (over()) return;
     if (document.visibilityState === 'visible' && !reportOpen &&
         !(typeof window.toonCloudModalOpen === 'function' && window.toonCloudModalOpen())) {
       if (previousFrame !== null) {
@@ -189,7 +211,7 @@
     if (!record) return null;
     const last = record.samples.at(-1), first = record.samples[0];
     return { version: record.version, ios: record.ios, standalone: record.standalone, status: record.status,
-      webgl: record.webgl || null, graphicsErrors: record.graphicsErrors || [],
+      refreshed: record.refreshed || null, webgl: record.webgl || null, graphicsErrors: record.graphicsErrors || [],
       seconds: Math.round((record.lastSeenAt - record.startedAt) / 1000),
       errorCount: record.errorCount || 0, warningCount: record.warningCount || 0, lastErrorCategory: record.lastErrorCategory || null,
       contextLost: record.contextLost === true, events: record.events,
@@ -245,6 +267,8 @@
       current.wasDiscarded = document.wasDiscarded === true;
       current.diagnostics = 3;
       current.webgl = webglFacts();
+      // This page is the game's own refresh of the one before: why, and what it held then.
+      if (back) current.refreshed = refreshFacts(back, ((interrupted && interrupted.refreshed && interrupted.refreshed.count) || 0) + 1);
       event('started'); snapshot(); timer = setInterval(snapshot, 30000); keepAwake();
       if (window.requestAnimationFrame) raf = window.requestAnimationFrame(frame);
     },
@@ -272,26 +296,155 @@
     end() { if (current) { current.status = 'ended'; event('engine_exit'); snapshot(); } clearInterval(timer); if (raf !== null) window.cancelAnimationFrame?.(raf); releaseWake(); },
     report, showReport,
   };
+  // --- The game refreshes itself (systems/core/self_refresh.gd) --------------------------
+  // Memory nearly full on an iPhone: at a map change the game saves, hands what a save does
+  // not hold to the next page in a file, and the page reloads and goes straight on.
+  function refreshFacts(from, count) {
+    const number = value => Number.isFinite(value) ? value : null;
+    return { reason: ['heap', 'video', 'grown', 'long', 'asked', 'test'].includes(from.reason) ? from.reason : 'other',
+      seconds: number(from.seconds), heapMB: number(from.heapMB), videoMB: number(from.videoMB), count };
+  }
+  const pause = ms => new Promise(resolve => setTimeout(resolve, ms));
+  const account = () => { try { return JSON.parse(window.toonCloudStatus()); } catch (_) { return {}; } };
+  // The engine copies its files to IndexedDB on its own time and tells nobody when: read
+  // them back until every one is there as the game wrote it ([{path, sha256}]).
+  async function filesStored(files, until) {
+    const db = await new Promise((resolve, reject) => {
+      const open = indexedDB.open('/userfs');
+      open.onupgradeneeded = () => open.transaction.abort();
+      open.onsuccess = () => resolve(open.result);
+      open.onerror = () => reject(new Error('storage'));
+    });
+    try {
+      for (let left = files.slice(); ;) {
+        const store = db.transaction('FILE_DATA', 'readonly').objectStore('FILE_DATA');
+        const rows = await Promise.all(left.map(file => new Promise((resolve, reject) => {
+          const get = store.get(file.path);
+          get.onsuccess = () => resolve(get.result); get.onerror = () => reject(get.error);
+        })));
+        const hashes = await Promise.all(rows.map(async row => row && row.contents
+          ? Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256', row.contents)), n => n.toString(16).padStart(2, '0')).join('') : ''));
+        left = left.filter((file, i) => hashes[i] !== file.sha256);
+        if (!left.length) return true;
+        if (Date.now() > until || refresh !== 'saving') return false;
+        await pause(120);
+      }
+    } finally { db.close(); }
+  }
+  // iOS gives a page's graphics memory back late: hand it over on the way out.
+  function dropGraphics() {
+    window.toonContextLost = () => {};
+    try { document.getElementById('canvas').getContext('webgl2').getExtension('WEBGL_lose_context').loseContext(); } catch (_) {}
+  }
+  function refreshFailed(why) {
+    if (refresh !== 'saving' && refresh !== 'leaving') return; // given up already
+    try { sessionStorage.removeItem(REFRESH_KEY); } catch (_) {}
+    if (current && current.status === 'refreshed') current.status = 'running';
+    refresh = 'failed'; event('refresh_failed', { why }); snapshot();
+  }
+  async function leavePage(job) {
+    if (!await filesStored(job.files, Date.now() + 8000)) return refreshFailed('files');
+    // The account's own copy, and an upload under way: its answer is waited for a moment
+    // (lost, the next page knows the save it sent: accounts.js noteSent).
+    if (window.toonAccountsSettle) await Promise.race([window.toonAccountsSettle(), pause(3000)]);
+    for (const until = Date.now() + 5000; account().syncing && Date.now() < until;) await pause(100);
+    if (refresh !== 'saving') return;
+    if (toonRefresh.problem(true)) return refreshFailed('page');
+    const mark = JSON.stringify({ id: job.id, at: Date.now(), reason: job.reason, seconds: job.seconds, heapMB: job.heapMB, videoMB: job.videoMB,
+      full: !!(document.fullscreenElement || document.webkitFullscreenElement) });
+    sessionStorage.setItem(REFRESH_KEY, mark);
+    if (sessionStorage.getItem(REFRESH_KEY) !== mark) return refreshFailed('storage');
+    refresh = 'leaving';
+    if (current) {
+      const { reason, heapMB, videoMB } = refreshFacts(job, 0);
+      event('self_refresh', { reason, heapMB, videoMB, ...(/^[a-z_0-9]{1,48}$/.test(job.zone) ? { zone: job.zone } : {}) });
+      snapshot(); current.status = 'refreshed'; persist();
+    }
+    location.reload();
+    setTimeout(() => refreshFailed('reload'), 10000);
+  }
+  // WebKit keeps the page that left, its whole heap included, until its collector runs, and
+  // a page that only loads gives it no reason to: measured in WebKitGTK, 600 MB were still
+  // held half a minute later, beside the new page's own. Buffers asked for and dropped make
+  // it run (freed every time, heaps up to 900 MB); never written to, they take no memory.
+  async function makeRoom() {
+    try { for (let i = 0; i < 48; i++) { new ArrayBuffer(64 << 20); await pause(10); } } catch (_) {}
+  }
+  const toonRefresh = window.toonRefresh = {
+    // The mark of the refresh this page comes from (artifact_shell.html, accounts.js), or null.
+    returning: back,
+    // Settled once the page that left has given its memory back: the engine starts after it.
+    room: back ? makeRoom() : Promise.resolve(),
+    // Why the page cannot be reopened now ('' = it can). By itself (not `asked` for) only
+    // with every file of the game on the device: it never costs a download.
+    problem(asked) {
+      if (document.visibilityState !== 'visible') return 'hidden';
+      if (!window.indexedDB || !window.crypto || !crypto.subtle) return 'storage';
+      try { sessionStorage.setItem(REFRESH_KEY + '_probe', '1'); sessionStorage.removeItem(REFRESH_KEY + '_probe'); } catch (_) { return 'storage'; }
+      const cloud = account();
+      if (cloud.conflict || cloud.accountChanged || cloud.authExpired || cloud.modalOpen) return 'account';
+      let ready = false;
+      try { ready = JSON.parse(window.toonOffline.status()).ready === true; } catch (_) {}
+      return ready || (asked && navigator.onLine !== false) ? '' : 'files';
+    },
+    // Testing on a device: sessionStorage.setItem('toon_self_refresh_test', '1') in the
+    // console makes the next map change refresh the page, once.
+    forced() {
+      try { const on = sessionStorage.getItem(REFRESH_TEST) === '1'; sessionStorage.removeItem(REFRESH_TEST); return on ? '1' : ''; }
+      catch (_) { return ''; }
+    },
+    begin(raw) {
+      if (refresh === 'saving' || refresh === 'leaving') return '';
+      refresh = 'saving';
+      leavePage(JSON.parse(raw)).catch(() => refreshFailed('error'));
+      return '';
+    },
+    // 'saving', 'leaving' (the page is about to go), 'failed' or 'idle'.
+    state: () => refresh,
+    cancel() { if (refresh === 'saving') refreshFailed('slow'); return ''; },
+    // The id of the refresh this page comes from, for the game to match with its file.
+    back: () => back ? back.id : '',
+    // The game is back in play: how long the whole refresh took.
+    arrived() {
+      if (back && current) { event('refresh_back', { tookSeconds: Math.round((Date.now() - back.at) / 100) / 10 }); snapshot(); }
+      return '';
+    },
+  };
+  if (back) {
+    // The loading screen without its start button and help: the game goes on by itself.
+    const style = document.createElement('style');
+    style.textContent = 'body.returning #play, body.returning .controls, body.returning .foot, body.returning .eyebrow, body.returning #fs-note, body.returning #session-report, body.returning .lede:not(#returning-note) { display: none; }'
+      + ' body.returning .card { width: min(100%, 480px); grid-template-columns: minmax(0, 1fr); grid-template-areas: "title" "lede" "progress"; }'
+      + ' body:not(.returning) #returning-note { display: none; }';
+    const note = document.createElement('p');
+    note.id = 'returning-note'; note.className = 'lede'; note.textContent = 'กำลังคืนหน่วยความจำ แล้วกลับไปเล่นต่อ';
+    document.head.append(style);
+    document.querySelector('#loader h1').after(note);
+    document.body.classList.add('returning');
+    // The browser may keep the screen on only after a touch.
+    document.addEventListener('pointerup', () => keepAwake(), { capture: true, passive: true });
+  }
   // A primitive boolean avoids serializing the full account state five times per second.
   window.toonRuntimePauseMask = () => (document.visibilityState === 'hidden' ? 1 : 0) |
     (typeof window.toonCloudModalOpen === 'function' && window.toonCloudModalOpen() ? 2 : 0) | (reportOpen ? 4 : 0);
   document.addEventListener('visibilitychange', () => {
-    if (!current || current.status === 'ended') return;
+    if (over()) return;
     const hidden = document.visibilityState === 'hidden';
     previousFrame = null;
     current.status = hidden ? 'hidden' : 'running'; event(hidden ? 'hidden' : 'visible'); snapshot();
     if (hidden) releaseWake(); else keepAwake();
   });
   window.addEventListener('pagehide', () => {
-    if (current && current.status !== 'ended') { current.status = 'page_hidden'; event('pagehide'); snapshot(); }
+    if (!over()) { current.status = 'page_hidden'; event('pagehide'); snapshot(); }
     releaseWake();
+    if (refresh === 'leaving') dropGraphics();
   });
   window.addEventListener('pageshow', () => {
-    if (current && current.status !== 'ended') { current.status = document.visibilityState === 'hidden' ? 'hidden' : 'running'; event('pageshow'); snapshot(); keepAwake(); }
+    if (!over()) { current.status = document.visibilityState === 'hidden' ? 'hidden' : 'running'; event('pageshow'); snapshot(); keepAwake(); }
   });
   window.addEventListener('error', (e) => window.toonSession.error(e.message));
   window.addEventListener('unhandledrejection', (e) => window.toonSession.error(e.reason));
-  document.getElementById('canvas').addEventListener('webglcontextlost', () => { if (current) current.contextLost = true; event('webgl_context_lost'); snapshot(); });
+  document.getElementById('canvas').addEventListener('webglcontextlost', () => { if (refresh === 'leaving') return; if (current) current.contextLost = true; event('webgl_context_lost'); snapshot(); });
   document.getElementById('canvas').addEventListener('webglcontextrestored', () => { event('webgl_context_restored'); previousFrame = null; snapshot(); });
   const button = document.getElementById('session-report');
   if (button) { button.hidden = !previous; button.addEventListener('click', showReport); }

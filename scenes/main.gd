@@ -42,6 +42,10 @@ var _fade: ColorRect
 ## On the fade while a zone builds: where to and how far along (Zone.load_progress).
 var _loading: Label
 var _traveling := false
+## A second line on it while the game comes back from a refresh of its own (SelfRefresh).
+var _loading_note := ""
+## A refresh on the spot waits this long for the loot on the ground to reach the hero.
+const LOOT_WAIT := 4.0
 
 
 func _ready() -> void:
@@ -223,7 +227,12 @@ func _ready() -> void:
 			hud.show_banner("ถึงดาว %d! เปลี่ยนอาชีพขั้นเทพเจ้าได้แล้ว!" % JobData.GOD_STARS)
 			Game.say("ไปหาปรมาจารย์ผู้เปลี่ยนชะตา เพื่อเลื่อนขั้นเป็น \"%s\"" % JobData.god_name(Game.class_id()), &"quest"))
 	BootTrace.mark("main_screens_built")
-	_show_title()
+	# The page reopened itself to give memory back (SelfRefresh): straight on with the game.
+	var note := SelfRefresh.take_return()
+	if note.is_empty() or not Game.load_game(int(note.slot)) or Game.needs_class():
+		_show_title()
+	else:
+		_come_back(note)
 
 
 # ---------------------------------------------------------------------------
@@ -347,6 +356,58 @@ func _enter_loaded() -> void:
 		Game.say("สงครามกิลด์ยังค้างอยู่! กลับเข้าต่อได้อีก %d นาที ที่ผู้บัญชาการสงครามกิลด์ (ปุ่มต่อสงครามเดิม)" % maxi(1, int(ceil(rejoin / 60.0))), &"quest")
 
 
+## The game goes on where it left off before it refreshed itself: no title, the same black
+## loading screen as any trip, the hero on its way (or on the spot) as it was.
+func _come_back(note: Dictionary) -> void:
+	SelfRefresh.restore(note)
+	_loading_note = SelfRefresh.MESSAGE
+	_fade.modulate.a = 1.0
+	_loading.text = SelfRefresh.MESSAGE
+	_loading.visible = true
+	# The page can tell its heap from the first frame on (window.toonHeapBytes).
+	await get_tree().process_frame
+	MemoryGuard.read_now(get_tree())
+	await _enter_loaded()
+	_loading_note = ""
+	SelfRefresh.arrived(note, zone.hero if zone != null else null)
+
+
+## Saves and reopens the page on the spot (the prompt's "รีเฟรชเลย", Game._watch_ios_rest).
+func refresh_here() -> void:
+	if SelfRefresh.problem_here(self) != "":
+		Game.say("ตอนนี้ยังรีเฟรชไม่ได้ เกมจะถามอีกครั้ง", &"warning")
+		return
+	# What lies on the ground flies to the hero by itself; what a full bag leaves there
+	# would be lost.
+	var wait := LOOT_WAIT
+	while wait > 0.0 and not get_tree().get_nodes_in_group("loot").is_empty():
+		wait -= 0.25
+		await get_tree().create_timer(0.25).timeout
+	if not get_tree().get_nodes_in_group("loot").is_empty():
+		Game.say("ยังมีของบนพื้นที่กระเป๋าใส่ไม่พอ เก็บก่อนแล้วค่อยรีเฟรช", &"warning")
+		return
+	if SelfRefresh.problem_here(self) != "":
+		Game.say("ตอนนี้ยังรีเฟรชไม่ได้ เกมจะถามอีกครั้ง", &"warning")
+		return
+	_traveling = true
+	var here := zone
+	here.hero.grace(120.0)
+	await _fade_to(1.0, 0.35)
+	var note := SelfRefresh.place_note(here)
+	note["reason"] = "asked"
+	here.process_mode = Node.PROCESS_MODE_DISABLED
+	_loading.text = SelfRefresh.MESSAGE
+	_loading.visible = true
+	if await SelfRefresh.leave(get_tree(), note):
+		return
+	_loading.visible = false
+	here.process_mode = Node.PROCESS_MODE_INHERIT
+	here.hero.grace(SelfRefresh.ARRIVE_GRACE)
+	Game.say("รีเฟรชไม่สำเร็จ เล่นต่อได้ตามปกติ", &"warning")
+	await _fade_to(0.0, 0.45)
+	_traveling = false
+
+
 func _back_to_title() -> void:
 	Game.playing = false
 	Game.save()
@@ -403,6 +464,9 @@ func go(zone_id: StringName, instant := false, warping := false) -> void:
 		else: return
 	if _traveling:
 		return
+	# Memory nearly full on an iPhone: the page is reopened on this trip (SelfRefresh). Asked
+	# while the old map still stands: a run, a war or a fallen hero say no.
+	var refresh := "" if instant or String(zone_id) == String(Game.current_zone) else SelfRefresh.wanted(self, zone_id)
 	_traveling = true
 	player_card.close_card()
 	var from_zone := String(Game.current_zone)
@@ -415,6 +479,12 @@ func go(zone_id: StringName, instant := false, warping := false) -> void:
 	_clear_zone()
 	await get_tree().process_frame
 	Game.current_zone = zone_id
+	if refresh != "":
+		_loading.text = SelfRefresh.MESSAGE
+		_loading.visible = true
+		if await SelfRefresh.leave(get_tree(), {"reason": refresh, "spawn": "" if warping else from_zone}):
+			return  # the next page builds the map
+		_loading.visible = false
 	Game.save()
 	if from_zone != String(zone_id) and not warping:
 		Game.profile["spawn_override"] = from_zone
@@ -446,11 +516,12 @@ func go(zone_id: StringName, instant := false, warping := false) -> void:
 	# then let two frames draw it once (first-draw shader/texture work) before fading in.
 	if not z.is_built:
 		var where := String(ZoneData.get_zone(zone_id).get("name", ""))
-		_loading.text = "กำลังโหลด %s..." % where
+		var note := "" if _loading_note == "" else "\n" + _loading_note
+		_loading.text = "กำลังโหลด %s...%s" % [where, note]
 		_loading.visible = true
 		z.load_progress.connect(func(share: float, what: String):
 			if is_instance_valid(_loading):
-				_loading.text = "กำลังโหลด %s... %d%%\n%s" % [where, int(share * 100.0), what])
+				_loading.text = "กำลังโหลด %s... %d%%\n%s" % [where, int(share * 100.0), what if note == "" else _loading_note])
 		await z.built
 	_loading.visible = false
 	BootTrace.mark("zone_built")

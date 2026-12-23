@@ -1560,6 +1560,13 @@ static func held_work(i: int) -> float:
 	return float(held.get(String(entry(i).name), 0.0))
 
 
+## The next store() writes the file even if no EXP came in since the last one: a paused
+## schedule resumes from when it was written (SelfRefresh, about to close the page).
+static func touch() -> void:
+	if not paused.is_empty():
+		_bonus_dirty = true
+
+
 ## Writes the party EXP when it changed (Game.save calls this).
 static func store() -> void:
 	if not _bonus_dirty or not persist:

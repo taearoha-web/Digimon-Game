@@ -715,10 +715,16 @@
   window.toonAccountsReady = function () {
     if (readyPromise) return readyPromise;
     readyPromise = new Promise(resolve => { readyResolve = resolve; });
+    // The game refreshed itself (session.js, window.toonRefresh): the same player goes on
+    // with the save it just wrote. No screen to tap, no question, no wait for the network.
+    const returning = !!(window.toonRefresh && window.toonRefresh.returning);
     (async () => {
-      panel('เตรียมการผจญภัย','<p class="ta-intro">กำลังตรวจบัญชีและสำรองตัวละครในเครื่อง…</p>');
+      if (!returning) panel('เตรียมการผจญภัย','<p class="ta-intro">กำลังตรวจบัญชีและสำรองตัวละครในเครื่อง…</p>');
       try {
-        if (!await acquireSaveLock()) {
+        let locked = await acquireSaveLock();
+        // The page before this one may still be letting go of the lock.
+        for (let tries = 0; !locked && returning && tries < 20; tries++) { await new Promise(resolve => setTimeout(resolve,150)); locked = await acquireSaveLock(); }
+        if (!locked) {
           panel('เกมเปิดอยู่ในแท็บอื่น','<p class="ta-intro">กรุณาปิดเกมในแท็บหรือหน้าต่างอื่นก่อน เพื่อป้องกันตัวละครของแต่ละบัญชีเขียนทับกัน หากเบราว์เซอร์นี้ไม่รองรับระบบล็อกเซฟ ให้เปิดด้วย Safari รุ่นปัจจุบัน</p>',[{label:'ปิดแท็บอื่นแล้ว ลองใหม่',run:() => location.reload()}]);
           return;
         }
@@ -727,6 +733,17 @@
         if (staged) { await installBundle(bundleOf(staged.bundle)); await write('activeIdentity',staged.identity); await write('stagedSwitch',null); }
         await preserveActiveFiles(); initDone = true;
         const forceGate = await read('forceGate'), guestMode = await read('guestMode');
+        // A save restored from a backup is asked about first, as on any start.
+        if (returning && !forceGate && !await restoreMarker()) {
+          if (guestMode) return await guest();
+          const last = await read('lastUser'), cached = last && await read(identity(last));
+          if (cached) {
+            // The answer to the last upload may have been lost with the page: the draft
+            // then goes on from it (flush), as after any lost answer.
+            sent = (await read(sentKey(last))) || null;
+            return await finish(last,cached.bundle,cached.revision,!!cached.dirty);
+          }
+        }
         if (navigator.onLine === false) {
           // Offline (airplane mode): no login wall. Continue as the last
           // account or as the local player, whichever was used last.

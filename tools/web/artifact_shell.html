@@ -352,6 +352,7 @@
     statusEl.classList.add('error');
     playBtn.disabled = false;
     playBtn.textContent = 'ลองใหม่';
+    document.body.classList.remove('returning');
   }
 
   // Count compressed bytes while streaming. Avoid keeping a chunk array and a
@@ -592,7 +593,8 @@
   (async function () {
     try {
       if (Engine.getMissingFeatures({ threads: false }).length) return;
-      if (await allCached() && !started) prewarm();
+      // (A page that refreshed itself starts the engine once the old page is gone: below.)
+      if (await allCached() && !started && !(window.toonRefresh && window.toonRefresh.returning)) prewarm();
     } catch (_) { /* optional */ }
   }());
 
@@ -653,5 +655,13 @@
     });
   }
   playBtn.addEventListener('click', start);
+  // The game refreshed itself to give memory back (window.toonRefresh, session.js): it goes
+  // straight on, without a tap. Fullscreen needs one: the first touch brings it back.
+  const returning = window.toonRefresh && window.toonRefresh.returning;
+  if (returning) {
+    if (returning.full) document.addEventListener('pointerup', goFullscreen, { once: true });
+    if (window.toonOffline) window.toonOffline.gameLoading();
+    window.toonRefresh.room.then(start);
+  }
 }());
 </script>

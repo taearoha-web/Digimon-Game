@@ -826,8 +826,7 @@ func _physics_process(delta: float) -> void:
 			# Walking by hand keeps auto on and carries its circle along.
 			set_target(null)
 			_auto_anchor_at(global_position)
-		if Online.follow_id != "":
-			Online.stop_follow("เดินเองแล้ว — หยุดเดินตาม")
+		Online.stop_follow("เดินเองแล้ว — หยุดเดินตาม")
 	if auto and _flat(global_position - _auto_last_pos).length() > AUTO_JUMP:
 		_auto_anchor_at(global_position)
 	_auto_last_pos = global_position
@@ -2104,6 +2103,11 @@ func revive() -> void:
 	visual.release()
 	visual.play("Idle")
 	_invulnerable_until = Time.get_ticks_msec() + 2500
+
+
+## Nothing hurts the hero for `seconds` from now.
+func grace(seconds: float) -> void:
+	_invulnerable_until = Time.get_ticks_msec() + int(seconds * 1000.0)
 
 
 func level_up_fx() -> void:

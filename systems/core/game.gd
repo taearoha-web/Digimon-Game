@@ -70,11 +70,14 @@ const AUTOSAVE_INTERVAL := 10.0
 const AUDIO_STALL_SAVE_SECONDS := 5.0
 ## An iPhone closes the page after 20-35 minutes of play however light the game runs
 ## (five v0.9.4 reports: memory, video memory and the frame rate all steady, then gone).
-## After IOS_REST_SECONDS the game saves and suggests closing and reopening it, once a
-## session, at a moment with no screen open; a fresh page starts the count again.
-const IOS_REST_SECONDS := 20 * 60
+## A map change refreshes the page by itself then (SelfRefresh). For a hero that stays in one
+## map past IOS_REST_SECONDS the game saves and offers the same on the spot, at a moment with
+## no screen open; a fresh page starts the count again.
+const IOS_REST_SECONDS := SelfRefresh.LONG_SECONDS
 ## After the first, the prompt comes back this often while the game stays open.
 const IOS_REST_AGAIN := 5 * 60
+## Not the moment for it (a boss, an open screen): looked at again after this long.
+const REST_RETRY := 15.0
 var _rest_shown := false
 var _rest_next := 0.0
 ## Above the HUD (10) and the travel fade (90).
@@ -159,6 +162,8 @@ func _process(delta: float) -> void:
 		if Time.get_ticks_msec() >= _web_next_sample_msec:
 			_web_next_sample_msec = Time.get_ticks_msec() + 5000
 			_record_web_session_sample()
+			if _render_watch_ok():
+				SelfRefresh.note_base()
 	if _cloud_modal_paused:
 		return
 	# The guild league's frozen rounds: saved, fetched and posted (data/league_rounds.gd).
@@ -1316,16 +1321,17 @@ func _record_web_session_sample() -> void:
 
 
 func _watch_ios_rest() -> void:
-	var up := Time.get_ticks_msec() / 1000.0
+	var up := SelfRefresh.up()
 	if up < float(IOS_REST_SECONDS) or up < _rest_next or not MemoryGuard.ios():
 		return
-	if current_zone == &"guildwar":
-		return  # never in the middle of a war
 	var main := get_tree().current_scene
-	if main == null or not main.has_method("_screen_open") or main.get("zone") == null or bool(main.call("_screen_open")):
-		return
-	if main.has_node("RestPromptLayer"):
+	if main == null or not main.has_method("refresh_here") or main.has_node("RestPromptLayer"):
 		return  # the last one is still up
+	# Never in a war, a run or a boss fight, over an open screen, or where the page could not
+	# come back (SelfRefresh.problem_here): asked again in a while.
+	if SelfRefresh.problem_here(main) != "":
+		_rest_next = up + REST_RETRY
+		return
 	_rest_shown = true
 	_rest_next = up + float(IOS_REST_AGAIN)
 	save()
@@ -1336,13 +1342,21 @@ func _watch_ios_rest() -> void:
 	layer.layer = REST_PROMPT_LAYER
 	layer.process_mode = Node.PROCESS_MODE_ALWAYS
 	main.add_child(layer)
-	await ModalDialog.info(layer, "พักเครื่องสักครู่", "เล่นต่อเนื่องมา %d นาทีแล้ว iPhone มักปิดเกมเองเมื่อเปิดนานเกินครึ่งชั่วโมง\n\nบันทึกเซฟให้แล้ว แนะนำปัดปิดแอปแล้วเปิดใหม่ เกมจะกลับมาเล่นต่อได้ทันทีและไม่หลุดกลางทาง" % int(up / 60.0), "เข้าใจแล้ว")
+	# The game runs on under it: a hero hunting by itself hunts on until somebody answers.
+	var now: bool = await ModalDialog.confirm(layer, "คืนหน่วยความจำ", "เปิดเกมต่อเนื่องมา %d นาทีแล้ว iPhone มักปิดเกมเองเมื่อเปิดนานเกินครึ่งชั่วโมง\n\nรีเฟรชตอนนี้ เกมจะเซฟ โหลดใหม่ แล้วกลับมาที่เดิมเอง" % int(up / 60.0), "รีเฟรชเลย", "ไว้ทีหลัง")
 	if is_instance_valid(layer):
 		layer.queue_free()
+	_rest_next = maxf(_rest_next, SelfRefresh.up() + float(IOS_REST_AGAIN))
+	if now and is_instance_valid(main):
+		main.call("refresh_here")
 
 
 func _watch_audio_stall() -> void:
 	var stalled := AudioServer.get_time_since_last_mix() > AUDIO_STALL_SAVE_SECONDS
+	if SelfRefresh.awaiting_touch:
+		# Back from a refresh of its own, the page is silent until somebody touches it.
+		SelfRefresh.awaiting_touch = stalled
+		return
 	if stalled == _audio_stall_saved:
 		return
 	_audio_stall_saved = stalled
@@ -2264,6 +2278,46 @@ func party_kick(i: int, why := "") -> void:
 	WorldPlayers.resume_schedule(i, WorldPresence.clock())
 	if why != "":
 		say(why, &"info")
+	party_changed.emit()
+	party_roster_changed.emit()
+
+
+## The party for a page that refreshes itself (SelfRefresh): who is in it, in order, their
+## stance and potions, and who is away and why. By name: an index may change with the build.
+func party_note() -> Array:
+	var out := []
+	for i in world_party:
+		var m: Dictionary = _party_members[i]
+		var e := {"name": String(m.get("name", "")), "stance": String(m.get("stance", "follow")),
+			"potions": int(m.get("potions", 0)), "mp_potions": int(m.get("mp_potions", 0))}
+		if party_forge.has(i):
+			e["away"] = (party_forge[i] as Dictionary).duplicate()
+		out.append(e)
+	return out
+
+
+## The party of party_note again, without a word: nobody left it. One whose session ended
+## meanwhile is let go by party_refresh, as always.
+func party_from_note(list: Variant) -> void:
+	if not list is Array:
+		return
+	var t := WorldPresence.clock()
+	for e in list:
+		var i := WorldPlayers.index_of(String(e.get("name", ""))) if e is Dictionary else -1
+		if i < 0 or world_party.has(i) or world_party.size() >= PARTY_MAX:
+			continue
+		var m := WorldPlayers.member(i, t)
+		m["stance"] = String(e.get("stance", "follow")) if STANCES.has(String(e.get("stance", "follow"))) else "follow"
+		m["potions"] = clampi(int(e.get("potions", 0)), 0, WorldPlayers.POTIONS)
+		m["mp_potions"] = clampi(int(e.get("mp_potions", 0)), 0, WorldPlayers.MP_POTIONS)
+		_party_members[i] = m
+		world_party.append(i)
+		if e.get("away") is Dictionary:
+			var away: Dictionary = e.away
+			party_forge[i] = {"trip": int(away.get("trip", -1)), "back": bool(away.get("back", true)), "left": float(away.get("left", t)),
+				"place": String(away.get("place", "town")), "why": String(away.get("why", "forge"))}
+		else:
+			WorldPlayers.pause_schedule(i, t)
 	party_changed.emit()
 	party_roster_changed.emit()
 
