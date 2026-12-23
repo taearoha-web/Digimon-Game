@@ -134,7 +134,7 @@ static func build(look: String) -> Node3D:
 			"crescent": TwinCrescents.into(b, DragonGearData.JADE_LIGHT, DragonGearData.GOLD, p.glow, 3)
 			"umbrella": UmbrellaFrame.draw(b, GearedUmbrella.palette(look), GearedUmbrella.spec(look))
 			"hammer": GearedHammer.ARMS.draw(b, p, Regalia.DRAGON)
-		if kind != "wraps":  # (their arms file draws its own naga)
+		if not (kind in ["wraps", "hammer"]):  # (their arms files draw a dragon of their own)
 			_dragon(b, p, kind)
 			_extras(b, p, kind)
 		StarGearArt._store(key, b)
