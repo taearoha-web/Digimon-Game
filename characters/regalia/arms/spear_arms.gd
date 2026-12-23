@@ -74,8 +74,8 @@ static func draw(b: Dictionary, p: Dictionary, rank: int, _cls: String) -> void:
 	var g: int = q.g
 	var steel := _steel(q)
 	# A long shaft: held across the body, it carries the head clear of the face.
-	var y0: float = K.step(g, [[0, 1.36], [2, 1.46], [4, 1.62], [7, 1.72], [9, 1.9], [11, 1.94], [12, 1.98], [15, 2.0], [16, 1.36], [17, 2.0]])
-	var tip: float = y0 + K.step(g, [[0, 0.46], [2, 0.54], [4, 0.66], [6, 0.72], [9, 0.84], [10, 0.86], [11, 0.92], [13, 0.96], [15, 0.98], [16, 0.78], [17, 0.98], [18, 1.0], [19, 1.04]])
+	var y0: float = K.step(g, [[0, 1.36], [2, 1.46], [4, 1.62], [7, 1.72], [9, 1.9], [11, 1.94], [12, 1.98], [15, 2.0], [16, 1.96], [17, 2.0]])
+	var tip: float = y0 + K.step(g, [[0, 0.46], [2, 0.54], [4, 0.66], [6, 0.72], [9, 0.84], [10, 0.86], [11, 0.92], [13, 0.96], [15, 0.98], [16, 0.92], [17, 0.98], [18, 1.0], [19, 1.04]])
 	var wide: float = K.step(g, [[0, 0.085], [2, 0.1], [4, 0.122], [7, 0.135], [9, 0.155], [10, 0.18], [11, 0.12], [12, 0.18], [13, 0.2], [15, 0.17], [16, 0.16], [17, 0.18], [18, 0.19], [19, 0.15]])
 	var style: String = {10: "leaf", 11: "crystal", 13: "glaive", 15: "bolt", 17: "feather", 18: "lotus", 19: "vajra"}.get(g, "plain" if g < 4 else ("partisan" if g < 9 else "royal"))
 	var thick := 0.042 + 0.0012 * g
@@ -84,7 +84,7 @@ static func draw(b: Dictionary, p: Dictionary, rank: int, _cls: String) -> void:
 	var inlay: Color = steel[2]
 	_shaft(b, q, g, y0)
 	# In a dragon's jaws the blade begins at his teeth, on a narrow tang.
-	var bite: float = {9: 0.25, 12: 0.3, 13: 0.24, 15: 0.27, 16: 0.29, 17: 0.27}.get(g, 0.0)
+	var bite: float = {9: 0.27, 12: 0.32, 13: 0.26, 15: 0.29, 16: 0.31, 17: 0.29}.get(g, 0.0)
 	var rows := _profile(style, y0 + 0.02 if bite == 0.0 else y0 + bite * 0.62, tip, wide, thick)
 	if bite > 0.0:
 		rows.push_front([y0, float(rows[0][1]) * 0.5, float(rows[0][2]) * 0.5, thick])
@@ -143,7 +143,7 @@ static func _shaft(b: Dictionary, q: Dictionary, g: int, y0: float) -> void:
 		ramp.append_array([wind.lightened(0.1), wind.darkened(0.2)])
 	Tailor.turn(b, Vector3.ZERO, Basis.IDENTITY, pts, ramp, 7)
 	var metal: Color = trim if g >= 2 else GearFinish.metal(Color("767e88"))
-	for y in ([0.25, -0.25] if g < 7 or g == 16 else [0.25, -0.25, 1.24, -0.5]):
+	for y in ([0.25, -0.25] if g < 7 else [0.25, -0.25, 1.24, -0.5]):
 		Tailor.turn(b, Vector3(0, y, 0), Basis.IDENTITY, [Vector2(r * 1.05, 0.03), Vector2(r * 1.55, 0.012), Vector2(r * 1.55, -0.012), Vector2(r * 1.05, -0.03)], [metal.lightened(0.15), metal, metal.lightened(0.1), metal.darkened(0.2)], 8)
 	# The butt: an iron shoe, a spike, a stone in a dragon's claws.
 	var foot := 0.05 + 0.0014 * g
@@ -166,7 +166,7 @@ static func _pennon(b: Dictionary, q: Dictionary, g: int, y0: float) -> void:
 	var shade: Color = q.shade
 	var y := y0 - (0.2 if g != 16 else 0.24)
 	Tailor.turn(b, Vector3(0, y, 0), Basis.IDENTITY, [Vector2(0.04, 0.045), Vector2(0.06, 0.02), Vector2(0.06, -0.02), Vector2(0.04, -0.045)], [trim, trim.lightened(0.14), trim, trim.darkened(0.2)], 8)
-	var long: float = K.step(g, [[2, 0.36], [4, 0.46], [7, 0.52], [9, 0.58], [12, 0.62], [15, 0.64], [16, 0.44], [17, 0.64]])
+	var long: float = K.step(g, [[2, 0.36], [4, 0.46], [7, 0.52], [9, 0.58], [12, 0.62], [15, 0.64], [16, 0.56], [17, 0.64]])
 	var wide: float = K.step(g, [[2, 0.09], [4, 0.13], [9, 0.16]])
 	var ramp := [tail, tail, tail.lerp(shade, 0.6), shade]
 	var cut: Dictionary = {"cut": "swallow" if g not in [14, 15, 18] else ("points" if g == 15 else "petal"), "points": 2.0 if g == 15 else 1.0}
@@ -298,21 +298,26 @@ static func _head(b: Dictionary, q: Dictionary, g: int, steel: Array, y0: float,
 		19: _vajra(b, q, steel, y0)
 
 
+## How a head sits on the socket: nose up the blade, crown to -x, and deeper through skull
+## and jaw than a head seen from the front, for a spear shows it from the side.
+const PROFILE := Basis(Vector3(0, 0, -1.12), Vector3(-1.32, 0, 0), Vector3(0, 1, 0))
+
+
 ## A dragon in profile over the socket, the blade out of his jaws: his crown to -x, the side
 ## that rides uppermost when the spear is carried.
 static func _dragon(b: Dictionary, q: Dictionary, y0: float, s: float, grand: int, lit := false) -> void:
 	var look := {"hide": q.hide if int(q.g) != 13 else q.plate, "belly": q.belly, "horn": q.horn, "fin": q.fin, "tip": q.tip, "gem": GearFinish.tag(q.gem, GearFinish.CLOTH)}
-	P.dragon(b, Vector3(0.0, y0 - 0.1, 0), Basis(Vector3(0, 0, -1), Vector3(-1, 0, 0), Vector3(0, 1, 0)), s, look, {"grand": grand, "jaw": 0.5, "glow": lit})
+	P.dragon(b, Vector3(0.0, y0 - 0.1, 0), PROFILE, s, look, {"grand": grand, "jaw": 0.62, "glow": lit})
 
 
 ## The jade dragon: wound up the shaft from the hands to the head, his jaws at the blade's
 ## root, a pearl in the claws under him.
 static func _coil(b: Dictionary, q: Dictionary, y0: float) -> void:
-	var wound := P.winding(Vector3(0, 0.44, 0), Vector3(0, y0 - 0.12, 0), 0.115, 0.115, 2.75, 34, 0.4, func(u: float) -> float: return 0.72 + 0.36 * sin(PI * clampf(u * 0.9, 0.0, 1.0)))
+	var wound := P.winding(Vector3(0, 0.62, 0), Vector3(0, y0 - 0.12, 0), 0.115, 0.115, 3.75, 44, 0.4, func(u: float) -> float: return 0.72 + 0.36 * sin(PI * clampf(u * 0.9, 0.0, 1.0)))
 	P.serpent(b, wound[0], wound[1], func(u: float) -> float: return 0.012 + 0.05 * pow(sin(PI * clampf(0.04 + u * 0.7, 0.0, 1.0)), 0.7), q.hide, q.belly, q.fin, q.tip, 2)
 	var look := {"hide": q.hide, "belly": q.belly, "horn": q.horn, "fin": q.fin, "tip": q.tip, "gem": Color("ffd84a")}
 	var neck: Vector3 = (wound[0] as Array)[-1]
-	P.dragon(b, Vector3(0.0, y0 - 0.1, neck.z * 0.4), Basis(Vector3(0, 0, -1), Vector3(-1, 0, 0), Vector3(0, 1, 0)), 0.29, look, {"grand": 2, "glow": true, "jaw": 0.5})
+	P.dragon(b, Vector3(0.0, y0 - 0.1, neck.z * 0.4), PROFILE, 0.31, look, {"grand": 2, "glow": true, "jaw": 0.62})
 	# His fins open behind him; under his chin the claws hold the pearl.
 	for side in [-1.0, 1.0]:
 		for k in 3:

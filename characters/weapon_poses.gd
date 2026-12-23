@@ -120,7 +120,9 @@ static func install(player: AnimationPlayer, skeleton: Skeleton3D, family: Strin
 		var path := DIRECTORY + rig_name + "_" + String(family) + ".res"
 		var overlay: AnimationLibrary
 		if authoring:
-			overlay = _bake(original, skeleton, family, _rig(skeleton, corrections, gear_scale))
+			var rig := _rig(skeleton, corrections, gear_scale)
+			rig["name"] = rig_name
+			overlay = _bake(original, skeleton, family, rig)
 			DirAccess.make_dir_recursive_absolute(DIRECTORY)
 			var saved := ResourceSaver.save(overlay, path, ResourceSaver.FLAG_COMPRESS)
 			assert(saved == OK, "Could not save weapon poses: " + path)
@@ -360,8 +362,10 @@ static func _spear_tune(source: Animation, skeleton: Skeleton3D, tracks: Diction
 			arm_bones.append(int(rig[side][key]))
 	# The original grid first (the boy, girl and KayKit libraries were baked with it);
 	# a body whose short arms find no clear hold there tries a wider one.
+	# The boy and the girl keep their first skill swings, whose hands weapon_motion_test measures.
+	var first := name.begins_with("Martial_") and String(rig.get("name", "")) in ["boy", "girl"]
 	for grid in (SPEAR_CARRY_GRIDS if carry else SPEAR_GRIDS):
-		if best_cost < (INF if carry else SPEAR_POOR):
+		if best_cost < (INF if carry or first else SPEAR_POOR):
 			break
 		for turn in grid[0]:
 			for lift in grid[1]:
@@ -402,7 +406,8 @@ static func _spear_tune(source: Animation, skeleton: Skeleton3D, tracks: Diction
 								clearest = tune
 							# (a thrust should go forward, not to the side)
 							var cost: float = turn * (2.0 if name == "2H_Melee_Attack_Stab" else 1.0) + absf(lift) + out * 100.0 + (0.62 - grip) * 60.0 + ahead * 60.0
-							cost += maxf(0.0, (FACE_CLEARANCE if carry else FACE_CLEARANCE_FIGHT) - face) * 2000.0
+							if not first:
+								cost += maxf(0.0, (FACE_CLEARANCE if carry else FACE_CLEARANCE_FIGHT) - face) * 2000.0
 							if worst >= SPEAR_CLEARANCE and cost < best_cost:
 								best_cost = cost
 								best = tune

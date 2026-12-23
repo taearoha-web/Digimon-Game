@@ -7,6 +7,8 @@ extends RefCounted
 ## under his hood, the Thunder Dragon forged of bolts, the sky's antlered cloud dragon,
 ## heaven's pearl one in its halo, and Indra's own knight among the claws of the vajra.
 ## Drawn by Regalia for every tier, in ChibiGear's bone frames.
+## The outfit has shoes of its own (the part "shoe"), worn on the Foot bones.
+const SHOES := true
 const K := preload("res://characters/regalia/heavy_kit.gd")
 const P := preload("res://characters/regalia/plate_kit.gd")
 const D := preload("res://characters/regalia/drake_kit.gd")
@@ -75,6 +77,7 @@ static func draw(b: Dictionary, part: String, p: Dictionary, rank: int, side: fl
 		"belt": _belt(b, q)
 		"helm": _helm(b, q)
 		"boots": _boots(b, q)
+		"shoe": _shoe(b, q, side)
 		"ring": _ring(b, q)
 		"amulet": _amulet(b, q)
 
@@ -328,7 +331,7 @@ static func _pauldron(b: Dictionary, q: Dictionary, side: float) -> void:
 			P.stone(b, P.on(spot.call(0.066, 0.05, 0.036), lean * Basis(Vector3.UP, side * 0.9) * Basis(Vector3.RIGHT, -0.5)), Vector2.ZERO, Vector3(0.02, 0.026, 0.02) * size, q.jewel, trim, "drop")
 		11:
 			# The frost serpent's fan, standing like a shell.
-			fan.call([112.0, 86.0, 60.0, 34.0, 8.0], [0.19, 0.24, 0.25, 0.22, 0.17], -0.3, way.call(0.26, 0.1, 1.0), {"r": 0.009, "cup": 0.14, "sag": 0.14, "claw": 0.12})
+			fan.call([96.0, 73.0, 50.0, 27.0, 4.0], [0.16, 0.2, 0.22, 0.21, 0.17], -0.55, way.call(0.26, 0.1, 1.0), {"r": 0.009, "cup": 0.14, "sag": 0.14, "claw": 0.12})
 			for k in 3:
 				K.boss(b, spot.call(0.056 + 0.022 * k, 0.062 - 0.02 * k, 0.012), lean * Basis(Vector3.UP, side * 0.6) * Basis(Vector3.RIGHT, -0.4), (0.024 - 0.004 * k) * size, 0.022 * size, GearFinish.pearl(Color("f2f9ff")), 10)
 		12:
@@ -372,8 +375,8 @@ static func _pauldron(b: Dictionary, q: Dictionary, side: float) -> void:
 			for k in 4:
 				var a := deg_to_rad(88.0 - 30.0 * k)
 				P.tress(b, spot.call(0.054 + 0.014 * k, 0.05 - 0.014 * k, -0.05), way.call(cos(a), sin(a), -0.36), way.call(0.26, 0.15, 1.0), [0.26, 0.3, 0.26, 0.18][k] * size, 0.09 * size, q.plate if k % 2 == 0 else q.low, q.plate if k % 2 == 0 else q.low, -0.2 * side, -0.05, {"rows": 3, "rim": trim, "edge": 0.18, "taper": 1.0, "crease": 0.22})
-			var stand := lean * Basis(Vector3.BACK, -side * 0.62) * Basis(Vector3.RIGHT, 0.24)
-			D.vajra(b, spot.call(0.06, 0.066, 0.016), stand, 0.17 * size, trim, q.plate, q.gem)
+			var stand := lean * Basis(Vector3.BACK, -side * 1.02) * Basis(Vector3.RIGHT, -0.2)
+			D.vajra(b, spot.call(0.076, 0.056, -0.012), stand, 0.145 * size, trim, q.plate, q.gem)
 
 
 ## A dragon's head on the shoulder, looking out and forward.
@@ -407,7 +410,7 @@ static func _belt(b: Dictionary, q: Dictionary) -> void:
 	# The coat, split in front: short for riding, long for the great ones.
 	var tail: float = K.step(g, [[0, 0.085], [2, 0.11], [4, 0.16], [7, 0.18], [9, 0.2], [12, 0.24], [13, 0.31], [14, 0.29], [15, 0.24], [18, 0.31], [19, 0.29]])
 	var wide: float = K.step(g, [[0, 0.168], [4, 0.196], [9, 0.212], [12, 0.226], [13, 0.27], [14, 0.21], [15, 0.24], [18, 0.27], [19, 0.262]])
-	P.skirt(b, 34.0, 326.0, 0.084, tail, r0, Vector2(wide, wide * 0.9), [coat.darkened(0.2), coat, coat.lightened(0.04)], trim if g >= 2 else coat.darkened(0.35), {"folds": 8.0 if g != 14 else 18.0, "deep": 0.009, "band": 0.01 if g >= 2 else 0.006, "cut": "points" if g in [10, 13, 15] else ("petal" if g == 18 else "round"), "points": 8.0, "cols": 18 if g != 14 else 32, "behind": 0.1, "rows": 3})
+	P.skirt(b, 34.0, 326.0, 0.084, tail, r0, Vector2(wide, wide * 0.9), [coat.darkened(0.2), coat, coat.lightened(0.04)], trim if g >= 2 else coat.darkened(0.35), {"folds": 8.0 if g != 14 else 18.0, "deep": 0.009, "band": 0.01 if g >= 2 else 0.006, "cut": "points" if g in [10, 13, 15] else ("petal" if g == 18 else "round"), "points": 8.0, "cols": 18 if g != 14 else 32, "behind": 0.1 if g < 11 else 0.0, "train": K.step(g, [[0, 0.02], [4, 0.04], [11, 0.075], [14, 0.11], [15, 0.08]]), "rows": 3})
 	# The scale skirt over it, its hem cut to points.
 	var hem := func(d: float) -> float: return 0.024 * (1.0 - absf(fposmod((d - 26.0) / 22.0, 1.0) - 0.5) * 2.0)
 	var mail: float = K.step(g, [[0, 0.05], [2, 0.07], [4, 0.1], [9, 0.118]])
@@ -520,7 +523,7 @@ static func _helm(b: Dictionary, q: Dictionary) -> void:
 	var plate: Color = q.plate
 	var trim: Color = q.trim
 	var tilt := Basis(Vector3.RIGHT, deg_to_rad(-6.0))
-	var at := Vector3(0, 0.2, -0.012)
+	var at := Vector3(0, 0.206, -0.012)
 	var ring := func(deg: float, y: float, w := 0.196) -> Vector3: return at + tilt * Vector3(sin(deg_to_rad(deg)) * w, y, cos(deg_to_rad(deg)) * (w - 0.006))
 	if g < 2:
 		# A scout's teal headband, feathers over the ear.
@@ -707,7 +710,7 @@ static func _boots(b: Dictionary, q: Dictionary) -> void:
 		return
 	var big: float = K.step(g, [[2, 0.0], [4, 0.004], [9, 0.008]])
 	var full := 180.0 if g >= 9 else 145.0
-	K.shell(b, Vector3.ZERO, Basis.IDENTITY, [Vector4(0.014, 0.071 + big, 0.077 + big, 0.002), Vector4(-0.004, 0.075 + big, 0.081 + big, 0.002), Vector4(-0.01, 0.07 + big, 0.076 + big, 0.002), Vector4(-0.01, 0.067 + big, 0.073 + big, 0.002), Vector4(-0.05, 0.064 + big, 0.07 + big, 0.002), Vector4(-0.092, 0.063 + big, 0.069 + big, 0.002), Vector4(-0.092, 0.066 + big, 0.073 + big, 0.002), Vector4(-0.101, 0.069 + big, 0.077 + big, 0.002), Vector4(-0.112, 0.065 + big, 0.073 + big, 0.002)],
+	K.shell(b, Vector3.ZERO, Basis.IDENTITY, [Vector4(0.014, 0.071 + big, 0.077 + big, 0.002), Vector4(-0.004, 0.075 + big, 0.081 + big, 0.002), Vector4(-0.01, 0.07 + big, 0.076 + big, 0.002), Vector4(-0.01, 0.068 + big, 0.074 + big, 0.002), Vector4(-0.05, 0.071 + big, 0.074 + big, 0.0), Vector4(-0.092, 0.073 + big, 0.075 + big, 0.0), Vector4(-0.092, 0.075 + big, 0.078 + big, 0.0), Vector4(-0.101, 0.078 + big, 0.082 + big, 0.0), Vector4(-0.112, 0.074 + big, 0.078 + big, 0.0)],
 		[trim, trim.lightened(0.12), trim.darkened(0.14), scale.lightened(0.05), scale, scale.darkened(0.12), trim, trim.lightened(0.12), trim.darkened(0.18)], -full, full, 12)
 	# The knee and the keel under it, one long pointed plate.
 	var shin := P.on(Vector3(0, 0.004, 0.08 + big), Basis(Vector3.RIGHT, -0.06), 0.075)
@@ -718,8 +721,6 @@ static func _boots(b: Dictionary, q: Dictionary) -> void:
 	if g < 4:
 		return
 	P.stone(b, shin, Vector2(0, 0.012), Vector3(0.0115, 0.016, 0.02), q.jewel, trim, "drop")
-	F.sabaton(b, Vector3(0, -0.167, 0.018), 0.093, 0.109, 0.102, plate, plate.lightened(0.08) if g < 9 else q.low, trim, 0.5)
-	D.talons(b, Vector3(0, -0.128, 0.112), 0.04 if g < 9 else 0.044, q.horn)
 	for side in [-1.0, 1.0]:
 		var root := Vector3(side * (0.066 + big), -0.004, -0.004)
 		var facing := Vector3(side * 0.9, 0.0, 0.45).normalized()
@@ -737,6 +738,18 @@ static func _boots(b: Dictionary, q: Dictionary) -> void:
 					var a := deg_to_rad(66.0 - 40.0 * k)
 					ribs.append([Vector3(side * 0.5, sin(a), -cos(a)), [0.12, 0.12, 0.09][k] + 0.002 * (g - 7)])
 				D.web(b, root, facing, ribs, q.web, trim, q.horn, {"r": 0.006, "sag": 0.2})
+
+
+## The shoe on the foot (the Foot bone's frame): leather, then a dragon's foot of plate with
+## its claws over the toes.
+static func _shoe(b: Dictionary, q: Dictionary, side: float) -> void:
+	var g: int = q.g
+	if g < 4:
+		var hide := LEATHER.lightened(0.05)
+		F.shoe(b, side, hide, q.plate, hide.darkened(0.3) if g < 2 else q.trim, {"lite": g < 2})
+		return
+	F.shoe(b, side, q.plate, (q.plate as Color).lightened(0.08) if g < 9 else q.low, q.trim, {"sole": (q.dark as Color).lerp(LEATHER, 0.3)})
+	D.talons(b, Vector3(0.012 * side, -0.04, 0.128), 0.036 if g < 9 else 0.04, q.horn)
 
 
 static func _ring(b: Dictionary, q: Dictionary) -> void:
