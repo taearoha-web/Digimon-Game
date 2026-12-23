@@ -289,7 +289,8 @@ static func cloud(b: Dictionary, map: Callable, s: float, color: Color, edge: Co
 
 ## A broad square steel shoe over the foot: a toe course and an instep course, [param r]
 ## half wide and [param z] long from the ankle.
-static func sabaton(b: Dictionary, at: Vector3, r: float, z: float, high: float, plate: Color, over: Color, trim: Color) -> void:
+static func sabaton(b: Dictionary, at: Vector3, r: float, z: float, high: float, plate: Color, over: Color, trim: Color, full := 0.0) -> void:
+	var bow := 2.6 + 1.6 * full
 	for course in 2:
 		var tone: Color = plate if course == 0 else over
 		var pts := []
@@ -305,8 +306,8 @@ static func sabaton(b: Dictionary, at: Vector3, r: float, z: float, high: float,
 				var a := deg_to_rad(x * (128.0 if course == 0 else 84.0))
 				var c := cos(a)
 				var s := sin(a)
-				var square := pow(pow(absf(c), 2.6) + pow(absf(s), 2.6), -1.0 / 2.6)
-				var u: float = q[1]
+				var square := pow(pow(absf(c), bow) + pow(absf(s), bow), -1.0 / bow)
+				var u: float = lerpf(float(q[1]), pow(float(q[1]), 0.45), full) if int(q[2]) == 0 else float(q[1])
 				line.append(at + Vector3(s * square * (r + lift) * u, high * float(q[0]) + lift, c * square * (z + lift) * u))
 				tint.append((tone.lightened(0.18 * float(q[0])) if int(q[2]) == 0 else (trim.lightened(0.14) if int(q[2]) == 2 else trim.darkened(0.08))).darkened(0.12 * absf(x)))
 				out.append(Vector3(s, 0.5 + 0.8 * float(q[0]), c))
