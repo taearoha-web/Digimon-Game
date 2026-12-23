@@ -50,6 +50,14 @@ const MESH_SHADERS: Array[String] = [
 	"res://shaders/god_arcane_path.gdshader",
 	"res://shaders/god_arcane_glow.gdshader",
 	"res://shaders/god_arcane_veil.gdshader",
+	# ดาบเหินฟ้า's breaking ground (combat/ascend_ult/_quake_kit.gd): rock, dust, flat light.
+	"res://shaders/quake_rock.gdshader",
+	"res://shaders/quake_cloud.gdshader",
+	"res://shaders/quake_light.gdshader",
+	# Its golden dragon (combat/ascend_ult/_sky_dragon.gd): body, halo and sparks, shadow.
+	"res://shaders/ascend_sky_dragon.gdshader",
+	"res://shaders/ascend_sky_dragon_aura.gdshader",
+	"res://shaders/ascend_sky_dragon_shadow.gdshader",
 	# The Summoner's, the Assassin's and the Dark Lord's regular skills (combat/skill_art/_arcana.gd).
 	"res://shaders/arcana_toon.gdshader",
 	"res://shaders/arcana_ink.gdshader",

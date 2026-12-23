@@ -8,6 +8,8 @@ extends Node
 ##     auras every frame, and an expiring buff still takes its aura away
 ##   - every effect shader the newer effects preload is drawn by ShaderWarm while the zone
 ##     loads (no compile on a first cast), and the samples are freed again
+##   - ดาบเหินฟ้า's breaking ground (QuakeKit): each burst is a few draws and a few
+##     thousand triangles at most, fewer at low quality, and frees itself with its budget
 ##   - the village full of players and their pets at medium quality (the phone default):
 ##     the pets out stay under the crowd's cap, other players' pets draw no rim light
 ##     nor ink outline (each a second draw of every mesh) below high quality, each stays a
@@ -47,6 +49,7 @@ func _ready() -> void:
 	MemoryGuard.force(0, get_tree())
 	_shader_coverage()
 	await _shader_warm()
+	await _quake_bursts()
 	await _buff_book()
 	await _class_roles_war()
 	await _village(1)
@@ -66,6 +69,7 @@ const EFFECT_SCRIPTS := [
 	"res://combat/summon_aura.gd", "res://combat/sculpture_art.gd", "res://characters/shadow_wing_art.gd",
 	"res://combat/elite_skill_art.gd", "res://characters/summon.gd",
 	"res://combat/god_art/_kit_melee.gd", "res://combat/god_art/_kit_ranged.gd", "res://combat/god_art/_kit_arcane.gd",
+	"res://combat/ascend_ult/_quake_kit.gd",
 ]
 
 
@@ -105,6 +109,50 @@ func _shader_warm() -> void:
 	await _frames(2)
 	check(field.get_child_count() == 0, "the samples are freed again (%d children, nodes %d -> %d)" % [field.get_child_count(), nodes, int(Performance.get_monitor(Performance.OBJECT_NODE_COUNT))])
 	field.queue_free()
+
+
+# ---------------------------------------------------------------------------
+# The Warrior's breaking ground
+
+const QuakeKit := preload("res://combat/ascend_ult/_quake_kit.gd")
+## Draws and triangles of one burst (the blast and the crater stand together: 5 draws).
+const QUAKE_DRAWS := 3
+const QUAKE_TRIANGLES := 2600
+
+
+func _quake_bursts() -> void:
+	var field := Node3D.new()
+	add_child(field)
+	var was := GameSettings.quality
+	var full := {}
+	for q in [2, 1, 0]:
+		GameSettings.quality = q
+		var before := VfxBudget.counters()
+		await QuakeKit.warm(get_tree())
+		var bursts := {
+			"eruption": QuakeKit.eruption(field, 10.0, 0.25, 1), "blast": QuakeKit.blast(field, 10.0, 0.25, 2),
+			"crater": QuakeKit.crater(field, 10.0, 0.25, 3), "slash_ring": QuakeKit.slash_ring(field, 2.5, 0.25, 0.3)}
+		for kind: String in bursts:
+			var tris := 0
+			var draws := 0
+			for mi: MeshInstance3D in (bursts[kind] as Node3D).find_children("*", "MeshInstance3D", true, false):
+				draws += 1
+				tris += mi.mesh.surface_get_array_len(0) / 3
+			check(draws >= 1 and draws <= QUAKE_DRAWS and tris <= QUAKE_TRIANGLES, "%s at quality %d: %d draws, %d triangles" % [kind, q, draws, tris])
+			if q == 2:
+				full[kind] = tris
+			elif q == 0 and kind != "slash_ring":
+				check(tris < int(full[kind]) * 0.8, "%s is lighter at low quality (%d of %d)" % [kind, tris, full[kind]])
+		await get_tree().create_timer(0.4).timeout
+		await _frames(2)
+		check(field.get_child_count() == 0, "the bursts free themselves (%d left)" % field.get_child_count())
+		check(VfxBudget.counters() == before, "their budget is back %s" % VfxBudget.counters())
+	# Cut short: the caster fell, its field went.
+	QuakeKit.crater(field, 10.0, 5.0, 4)
+	GameSettings.quality = was
+	field.queue_free()
+	await _frames(3)
+	check(int(VfxBudget.counters().decorations) == 0, "a burst freed early gives its budget back")
 
 
 # ---------------------------------------------------------------------------

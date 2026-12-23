@@ -17,11 +17,20 @@ extends "res://combat/ascend_ult/_warrior_lancer_kit.gd"
 ## an AI's through Rival._hit; an AI's ultimate throws AI fighters and monsters into the
 ## air, never a real player (players are never held: they take the blows only).
 ##
+## What one sees (cosmetic only; the dragon in _sky_dragon.gd, the ground in _quake_kit.gd):
+## the cut lets a golden spirit dragon out of the ground, spires of burning rock with it;
+## it circles the fight, wide, while the blade's ring turns round the warrior; it shoots up
+## out of sight and comes down head first with the slam, into a blast of golden dust, and a
+## crown of dark crystal stands round the crater for a moment. One big thing at a time: the
+## ground cools to dark rock while the dragon circles, and nothing else is drawn over it.
+##
 ## Lifetime: a child of the caster's field; the caster falling, leaving, entering a safe
 ## zone or ending its duel stops it at once (no blow after that) and every body it lifted
 ## is set back on the ground. Only the bodies' visuals rise (as SkillFeel's throw does):
 ## positions, collisions and targeting stay on the ground.
 
+const SkyDragon := preload("res://combat/ascend_ult/_sky_dragon.gd")
+const Quake := preload("res://combat/ascend_ult/_quake_kit.gd")
 const ID := "emperor_heavensword"
 const RADIUS := 10.0
 ## The clock, seconds after the release.
@@ -43,6 +52,18 @@ const FOE_HEIGHT := 3.6
 const HERO_HEIGHT := 4.3
 const RISE := 0.34
 
+## The set pieces' lives (seconds): the spires and cracks cool to dark rock and stand until
+## the slam; then the spires sink in SPIRES_SINK and their ground heals in SPIRES_LEAVE,
+## under the crater that opens over it. The crater outlives the cast (it goes at once with a
+## caster that falls before END). The ground never costs more than six draws at a time.
+const SPIRES := 2.4
+const SPIRES_SINK := 0.16
+const SPIRES_LEAVE := 0.5
+const BLAST := 1.1
+const CRATER := 2.3
+## The foes whose cuts are drawn on each aerial slash (each is still struck).
+const CUTS := 3
+
 const MAX_AI_SHOWN := 2
 const AI_SHOWN := &"heavensword_ai_shown"
 
@@ -55,8 +76,11 @@ var _slammed := false
 var _lifted_self := false
 var _air_off := Vector3.ZERO
 var _air_face := 0.0
-var _draft: MeshInstance3D
-var _draft_mat: ShaderMaterial
+var _dragon: Node3D
+var _ring: Node3D
+var _spires: Node3D
+var _sinking := false
+var _after: Array[Node] = []
 
 var gone: bool:
 	get:
@@ -106,19 +130,27 @@ func _process(delta: float) -> void:
 	if done:
 		return
 	if not _caller_ok():
+		for node in _after:
+			if is_instance_valid(node):
+				node.queue_free()
 		_stop()
 		return
 	clock += delta
 	_fly_foes()
 	_fly_self(delta)
-	if _draft_mat:
-		_draft_mat.set_shader_parameter("age", clock)
-		_draft_mat.set_shader_parameter("fade", 1.0 - smoothstep(0.4, 1.0, clock))
+	if is_instance_valid(_dragon):
+		_dragon.fly(clock)
+	if is_instance_valid(_ring) and _body_visual() != null:
+		_ring.position = _body_visual().position + Vector3.UP * 1.1
 	while _slash < SLASHES.size() and clock >= float(SLASHES[_slash]):
 		_aerial(_slash)
 		_slash += 1
 	if not _slammed and clock >= SLAM:
 		_slam()
+	if _sinking and clock >= SLAM + SPIRES_SINK:
+		_sinking = false
+		_show_piece(_spires, "rock", false)
+		_show_piece(_after[1], "smoke", true)
 	if clock >= END:
 		_stop()
 
@@ -141,19 +173,16 @@ func _exit_tree() -> void:
 ## The rising slash: everything round the warrior goes up.
 func _launch() -> void:
 	var foes := _foes(center, RADIUS)
-	var fwd := _forward(yaw)
 	_with_room(func():
-		VfxKit.slash_arc(_field, center + Vector3.UP * 1.7 + fwd * 0.9, yaw, light, 5.2, PI * 0.5)
-		VfxKit.impact_ring(_field, center + Vector3.UP * 0.08, color, RADIUS, 0.55, light, shade)
-		VfxKit.flash(_field, center + Vector3.UP * 1.4 + fwd * 0.6, light, 3.4, 0.3)
-		VfxArt.ribbon_spiral(_field, center, light, 6.5, 2.2, 1.0, RADIUS * 0.32)
 		if shown:
-			_draft = _funnel(self, RADIUS * 0.3, RADIUS * 0.55, 6.5, {"spin": 1.4, "rise": 2.6, "twist": 0.9, "bands": 13.0, "top_soft": 0.55, "foot_soft": 0.1, "gain": 0.55})
-			if _draft:
-				_draft_mat = _draft.material_override as ShaderMaterial
-		for foe: Node3D in foes:
-			VfxKit.pillar(_field, foe.global_position, color, 4.8, 0.55, 0.45, light)
-			VfxKit.sparks(_field, foe.global_position + Vector3.UP * 0.3, light, 10, 4.5, 0.45)
+			_dragon = SkyDragon.call_up(self, SkyDragon.view_yaw(self), own)
+			_spires = Quake.eruption(self, RADIUS, SPIRES, randi() % 100)
+			_ring = Quake.slash_ring(self, 3.3, 1.2, 0.4)
+		else:
+			VfxKit.impact_ring(_field, center + Vector3.UP * 0.08, color, RADIUS, 0.55, light, shade)
+		VfxKit.flash(_field, center + Vector3.UP * 1.4 + _forward(yaw) * 0.6, light, 3.0, 0.25)
+		for foe: Node3D in foes.slice(0, 6):
+			VfxKit.sparks(_field, foe.global_position + Vector3.UP * 0.3, light, 8, 4.5, 0.45)
 	)
 	_sound(SkillSound.star_beat(0), -3.0)
 	_sound(&"skill_wind", -6.0)
@@ -188,16 +217,11 @@ func _aerial(k: int) -> void:
 		spot = center + _air_off + Vector3.UP * HERO_HEIGHT
 		if to.length() > 0.01:
 			_air_face = atan2(to.x, to.z)
-	var ring_yaw := yaw + float(k) * PI * 0.5
 	_with_room(func():
-		VfxKit.slash_arc(_field, center + Vector3.UP * (FOE_HEIGHT + 0.9), ring_yaw, color, RADIUS * 0.85, 0.18 * (1.0 if k % 2 == 0 else -1.0))
-		VfxKit.flash(_field, spot + Vector3.UP * 0.8, light, 1.8, 0.16)
-		for foe: Node3D in live:
-			var at := _air_point(foe)
-			VfxKit.slash_arc(_field, at, _air_face + (0.6 if k % 2 == 0 else -0.6), light, 2.7, 0.7 if k % 2 == 0 else -0.7)
-			VfxKit.impact(_field, at, color, 1.0)
-		if k == AIR_SLASHES - 1:
-			VfxArt.cross_slash(_field, spot + Vector3.UP * 0.6, _air_face, light, 3.2)
+		VfxKit.flash(_field, spot + Vector3.UP * 0.8, light, 1.6, 0.16)
+		# The ring round the warrior is the blade; a cut only sparks where it lands.
+		for i in mini(live.size(), CUTS):
+			VfxKit.impact(_field, _air_point(live[(k + i) % live.size()]), color, 0.9)
 	)
 	if k == AIR_SLASHES - 1:
 		_dive_mark()
@@ -220,14 +244,13 @@ func _slam() -> void:
 			foes.append(foe)
 	_settle_all()
 	_with_room(func():
-		VfxKit.slam(_field, center, color, RADIUS)
-		VfxKit.flash(_field, center + Vector3.UP * 1.0, light, 5.5, 0.35)
-		VfxArt.rays_burst(_field, center + Vector3.UP * 0.6, light, 4.5, 0.4)
-		VfxKit.spikes(_field, center, RADIUS * 0.7, Color("c9b48a"), 12, 1.4, 0.18)
-		VfxKit.impact_ring(_field, center + Vector3.UP * 0.1, light, RADIUS * 1.05, 0.6, light, shade)
-		for foe: Node3D in foes:
-			VfxKit.impact_smoke(_field, foe.global_position + Vector3.UP * 0.2, Color("d9c4a0"), 1.3)
-			VfxKit.impact(_field, _hit_point(foe), color, 1.3)
+		if shown:
+			_after = [Quake.blast(_crater(), RADIUS, BLAST, randi() % 100), Quake.crater(_crater(), RADIUS, CRATER, randi() % 100)]
+			_sink_spires()
+		else:
+			VfxKit.slam(_field, center, color, RADIUS)
+		for foe: Node3D in foes.slice(0, 6):
+			VfxKit.impact(_field, _hit_point(foe), color, 1.2)
 	)
 	_sound(SkillSound.landing(skill), -3.0)
 	_sound(SkillSound.star_beat(0), -4.0)
@@ -238,12 +261,62 @@ func _slam() -> void:
 	_act(["Martial_GroundSlam", "1H_Melee_Attack_Chop"], 1.6)
 
 
-## Where the warrior will come down: a ring of light on the ground at the centre, closing.
+## Where the warrior will come down: one flat ring of light on the ground, closing on the
+## centre as he falls.
 func _dive_mark() -> void:
-	_with_room(func():
-		VfxKit.impact_ring(_field, center + Vector3.UP * 0.08, light, RADIUS * 0.55, DIVE.y - SLASHES[AIR_SLASHES - 1], light, shade)
-		VfxArt.beam(_field, center + Vector3.UP * (HERO_HEIGHT + 2.5), center + Vector3.UP * 0.1, light, 0.6, DIVE.y - SLASHES[AIR_SLASHES - 1] + 0.1)
-	)
+	if not VfxBudget.can_decorate():
+		return
+	var time := DIVE.y - SLASHES[AIR_SLASHES - 1]
+	var mat := VfxKit._glow(light, 0.0, false)
+	var ring := VfxKit._instance(_field, MeshKit.torus(), mat, center + Vector3.UP * 0.12)
+	VfxBudget.track_decoration(ring)
+	ring.scale = Vector3(RADIUS * 0.45, RADIUS * 0.05, RADIUS * 0.45)
+	var tween := ring.create_tween().set_parallel(true)
+	tween.tween_property(mat, "albedo_color:a", 0.9, 0.08)
+	tween.tween_property(ring, "scale", Vector3(RADIUS * 0.12, RADIUS * 0.05, RADIUS * 0.12), time).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
+	tween.chain().tween_callback(ring.queue_free)
+
+
+## The spires go down as the slam lands: their last dust at once, the stone in a moment,
+## the scorched ground last; the crater's smoke rises when the stone has gone.
+func _sink_spires() -> void:
+	if not is_instance_valid(_spires):
+		return
+	_spires.leave_now(SPIRES_LEAVE)
+	_show_piece(_spires, "dust", false)
+	var rock := _spires.get_node_or_null(^"rock") as MeshInstance3D
+	if rock:
+		var mat := rock.material_override as ShaderMaterial
+		mat.set_shader_parameter("life", _spires.age + SPIRES_SINK)
+		mat.set_shader_parameter("leave", SPIRES_SINK)
+	_show_piece(_after[1], "smoke", false)
+	_sinking = true
+
+
+## One mesh of a burst, shown or not (a piece the budget left out is not there).
+func _show_piece(burst: Variant, piece: String, on: bool) -> void:
+	if not is_instance_valid(burst):
+		return
+	var node := (burst as Node).get_node_or_null(piece) as Node3D
+	if node:
+		node.visible = on
+
+
+## Where the blast and the crater stand: on the field, at the centre, so they may outlive
+## the cast. It frees itself after them.
+func _crater() -> Node3D:
+	var spot := Node3D.new()
+	spot.name = "HeavenswordCrater"
+	_field.add_child(spot)
+	spot.global_position = center
+	spot.child_exiting_tree.connect(func(_child: Node): spot.queue_free(), CONNECT_ONE_SHOT)
+	return spot
+
+
+## The sculptures, ahead of the first cast (AscendUlt.warm_class).
+static func warm() -> void:
+	SkyDragon.warm()
+	Quake.warm()
 
 
 # ---------------------------------------------------------------------------
