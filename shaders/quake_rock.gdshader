@@ -75,7 +75,7 @@ void fragment() {
 	vec3 col;
 	if (UV2.y < 1.5) {
 		// Rock: three flat tones, its worn edges a little paler.
-		float band = 0.42 + smoothstep(0.42, 0.5, d) * 0.34 + smoothstep(0.7, 0.78, d) * 0.5;
+		float band = 0.5 + smoothstep(0.42, 0.5, d) * 0.45 + smoothstep(0.7, 0.78, d) * 0.65;
 		vec4 tex = texture(grain, UV);
 		col = v_tint * band * (0.82 + 0.36 * tex.r);
 		float worn = 1.0 - smoothstep(0.02, 0.05 + px, edge);
@@ -84,12 +84,14 @@ void fragment() {
 		// and the inside stay hot longest.
 		float warm = heat * (1.0 - smoothstep(0.1, cold_at, age / life + (v_piece.x - 0.5) * 0.16));
 		float inner = clamp(UV2.y, 0.0, 1.0);
-		float here = warm * mix(1.0, 0.45, UV2.x) * (0.62 + 0.55 * tex.r);
-		float wide = mix(0.03, 0.34, here);
+		// Not everywhere alike: veins and patches, not a net.
+		float vein = smoothstep(0.32, 0.62, texture(grain, UV * 0.37 + vec2(v_piece.x)).r);
+		float here = warm * mix(1.0, 0.4, UV2.x) * (0.3 + 0.75 * vein);
+		float wide = mix(0.02, 0.27, here);
 		float crack = 1.0 - smoothstep(wide * 0.3, wide + 0.02, tex.g);
 		float halo = (1.0 - smoothstep(0.0, 0.75, tex.g)) * here;
 		col = mix(col, vec3(0.012, 0.008, 0.008), (1.0 - smoothstep(0.02, 0.12, tex.g)) * 0.7);
-		col += vec3(1.0, 0.2, 0.03) * halo * 0.35;
+		col += vec3(1.0, 0.2, 0.03) * halo * 0.3;
 		col = mix(col, lava(clamp(here * 1.25, 0.0, 1.0)), crack * smoothstep(0.02, 0.2, here));
 		// Its glowing inside: molten, with a crust that closes over it.
 		float melt = clamp(warm * (1.18 - 0.3 * UV2.x) - tex.g * 0.34 * (1.0 - warm * 0.4), 0.0, 1.0);

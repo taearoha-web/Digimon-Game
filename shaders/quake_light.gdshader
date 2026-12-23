@@ -3,7 +3,7 @@ shader_type spatial;
 // burst leaves on the ground (scorched earth, glowing cracks running outwards, the ring of
 // light, the shadows of its flying stones) and the turning trail of the blade.
 // Pre-multiplied: scorch and shadow cover, light adds.
-//   UV2.x kind: 0 scorch      UV = place / radius
+//   UV2.x kind: 0 scorch      UV = place / radius (COLOR.a 0: its glow alone)
 //               1 crack       UV.x across (-1..1), UV.y metres from its start
 //               2 shadow      UV corner; CUSTOM0 the stone's speed, w its size
 //               3 blade trail UV.x 0 (the blade) .. 1 (the tail), UV.y 0 inside .. 1 tip
@@ -70,28 +70,36 @@ void fragment() {
 		// Scorched earth: ragged, spreading with the burst, hot in the middle for a moment.
 		float r = length(v_uv);
 		float n = texture(grain, v_uv * 1.1).r;
-		float n2 = texture(grain, v_uv * 3.1).b;
+		vec4 fine = texture(grain, v_uv * 3.1);
+		float n2 = fine.b;
 		float grown = 1.0 - exp(-t * 9.0);
 		float edge = r + (n - 0.5) * 0.5 + (n2 - 0.4) * 0.16;
-		a = (1.0 - smoothstep(grown * 0.62, grown * 0.92, edge)) * v_a.w * leaving;
-		a *= 0.72 + 0.28 * n2;
-		cover = v_tint * (0.6 + 0.8 * n2);
-		light = vec3(1.0, 0.34, 0.06) * burn * exp(-t * 3.0) * (1.0 - smoothstep(0.0, 0.75, r)) * (0.4 + n);
+		// It heals from its edge inwards: fading it would leave a dark ghost on the grass.
+		float reach_ = grown * 0.86 * (leaving * 1.3 - 0.3);
+		float within = reach_ - edge;
+		a = smoothstep(0.0, 0.07, within) * v_a.w * (1.0 - smoothstep(0.84, 0.97, r));
+		// Dry earth at the edge, burnt rock inside: warm on any ground.
+		cover = mix(vec3(0.36, 0.19, 0.085), v_tint * (0.95 + 1.0 * n2), smoothstep(0.02, 0.24, within + (n2 - 0.4) * 0.1));
+		// Broken like dry mud.
+		cover *= mix(0.5, 1.0, smoothstep(0.02, 0.2, fine.g));
+		light = vec3(1.0, 0.34, 0.06) * burn * exp(-t * 3.0) * (1.0 - smoothstep(0.0, 0.75, r)) * (0.4 + n) * mix(0.55, 0.2 + 0.8 * a, step(0.01, v_a.w));
 	} else if (kind < 1.5) {
 		float x = abs(v_uv.x);
 		float head = t * run - v_uv.y;
 		if (head < 0.0) {
 			discard;
 		}
+		// They close before the scorched ground round them is gone.
+		leaving = smoothstep(0.7, 1.0, leaving);
 		float hot = v_a.z * (1.0 - smoothstep(0.1, cold_at, age / life));
-		float n = texture(grain, vec2(v_uv.y * 0.21, v_uv.x * 0.1 + v_a.z * 3.0)).r;
-		float wide = 0.44 * smoothstep(0.0, 1.6, head) * (0.7 + 0.6 * n);
+		float n = texture(grain, vec2(v_uv.y * 0.29, v_uv.x * 0.07 + v_a.z * 3.0)).r;
+		float wide = 0.62 * smoothstep(0.0, 1.6, head) * smoothstep(0.18, 0.85, n) * smoothstep(-0.3, 1.5, v_uv.y) * leaving;
 		float slit = 1.0 - smoothstep(wide * 0.75, wide + 0.06, x);
-		float rim = 1.0 - smoothstep(wide, wide + 0.3, x);
+		float rim = 1.0 - smoothstep(wide, wide + 0.3 * leaving + 0.01, x);
 		float fresh = exp(-head * 0.55) + exp(-t * 2.5) * 0.4;
 		float x2 = clamp(hot * (0.62 + 0.4 * n) + fresh * 0.35 + (0.25 - x) * 0.4, 0.0, 1.0);
 		// A dark lip keeps the light readable on bright grass.
-		a = max(rim * 0.72, slit) * v_a.w * leaving;
+		a = max(rim * 0.72, slit) * v_a.w * smoothstep(0.0, 0.12, leaving);
 		cover = mix(vec3(0.03, 0.014, 0.01), mix(lava(x2), v_tint * (0.35 + x2), 0.3), slit);
 		light = vec3(1.0, 0.42, 0.08) * (1.0 - smoothstep(0.0, 1.0, x)) * hot * 0.4 * v_a.w * leaving;
 	} else if (kind < 2.5) {
@@ -99,22 +107,26 @@ void fragment() {
 		a = (1.0 - smoothstep(0.35, 1.0, r)) * 0.42 * v_a.w;
 		cover = vec3(0.02, 0.014, 0.02);
 	} else if (kind < 3.5) {
-		// The blade's trail: a hard bright front, a thin line where the tip went, silk between.
-		float u = v_uv.x;
+		// The blade's trail: a hard white front that leans back towards the hero, a bright
+		// line where the tip went, amber silk between them that thins to a thread.
 		float v = v_uv.y;
-		float shown = smoothstep(0.0, 0.12, age) * (1.0 - smoothstep(life - leave, life, age));
-		float inner = mix(0.0, 0.8, pow(u, 0.6));
-		float body = smoothstep(inner, inner + 0.22, v) * (1.0 - smoothstep(0.93, 1.0, v));
-		float silk = texture(grain, vec2(u * 0.9 - age * 0.6, v * 1.7)).r * 0.6 + texture(grain, vec2(u * 0.35 - age * 0.3, v * 4.3)).b * 0.6;
-		float tail = pow(1.0 - u, 1.7);
-		float tip = (1.0 - smoothstep(0.0, 0.055, abs(v - 0.93))) * pow(1.0 - u, 0.8);
-		float front = (1.0 - smoothstep(0.0, 0.035, u)) * smoothstep(0.02, 0.4, v) * (1.0 - smoothstep(0.95, 1.0, v));
-		float thin = (1.0 - smoothstep(0.0, 0.02, abs(v - 0.55 - 0.2 * u))) * 0.5 * (1.0 - u);
-		float glow = body * tail * (0.28 + 0.75 * smoothstep(0.35, 0.8, silk));
-		a = clamp(glow * 0.75 + tip + front + thin, 0.0, 1.0) * shown * v_a.w;
-		cover = mix(v_tint * 0.85, vec3(1.0, 0.95, 0.78), clamp(tip * 0.8 + front + glow * 0.5 - u * 0.35, 0.0, 1.0));
-		light = v_tint * a * 0.5;
-		a *= 0.8;
+		float u = v_uv.x - (1.0 - v) * (1.0 - v) * 0.1;
+		float shown = smoothstep(0.0, 0.1, age) * step(0.0, u);
+		// It thins out from its tail when the blade stops.
+		float gone = 1.0 - smoothstep(life - leave, life, age);
+		float tail = clamp(1.0 - u / max(gone * smoothstep(-0.05, 0.4, age / life * 4.0), 0.02), 0.0, 1.0);
+		float inner = mix(0.05, 0.86, pow(clamp(v_uv.x, 0.0, 1.0), 0.55));
+		float body = smoothstep(inner, inner + 0.3, v) * (1.0 - smoothstep(0.95, 1.0, v));
+		float silk = texture(grain, vec2(u * 0.8 - age * 0.5, v * 1.5)).r * 0.55 + texture(grain, vec2(u * 0.3 - age * 0.25, v * 3.7)).b * 0.75;
+		float strand = smoothstep(0.42, 0.75, silk);
+		float tip = (1.0 - smoothstep(0.012, 0.055, abs(v - 0.925))) * pow(tail, 0.45);
+		float thin = (1.0 - smoothstep(0.004, 0.022, abs(v - 0.6 - 0.18 * u))) * tail * 0.8;
+		float front = (1.0 - smoothstep(0.0, 0.05 + 0.05 * v, u)) * smoothstep(0.0, 0.35, v) * (1.0 - smoothstep(0.96, 1.0, v));
+		float sheet = body * pow(tail, 1.1) * (0.4 + 0.6 * strand);
+		float white = clamp(front * 1.2 + tip * tail + thin * 0.5 + sheet * strand * tail * 0.55, 0.0, 1.0);
+		a = clamp(max(sheet * 0.85, max(tip, max(front, thin))), 0.0, 1.0) * shown * v_a.w * gone;
+		cover = mix(mix(vec3(0.85, 0.3, 0.04), v_tint, strand * 0.7 + tip), vec3(1.0, 0.96, 0.8), white);
+		light = v_tint * a * 0.25;
 	} else {
 		float p = clamp(t / ring_time, 0.0, 1.0);
 		float n = texture(grain, vec2(v_uv.x * 5.0, v_uv.y * 0.4 - p * 0.3)).r;

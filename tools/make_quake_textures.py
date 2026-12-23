@@ -62,16 +62,17 @@ def puff(seed, px=128, over=2):
     size = np.sqrt(gx * gx + gy * gy + 1.0)
     nx, ny = -gx / size, -gy / size
     # The heap as a whole is round too: part of the normal follows the big ball.
-    nx = np.clip(nx * 0.86 + x * 0.3, -1, 1)
-    ny = np.clip(ny * 0.86 + y * 0.3, -1, 1)
+    nx = np.clip(nx * 0.7 + x * 0.42, -1, 1)
+    ny = np.clip(ny * 0.7 + y * 0.42, -1, 1)
     # A crease lies below its surroundings.
     wide = np.maximum(z, 0.25)
     z = np.maximum(z, 0.25)
     for _ in range(12):
         wide = blur(wide, 2.2)
     open_ = np.clip(0.75 + (z - wide) * 5.5, 0.0, 1.0)
-    rr = np.sqrt(x * x + y * y)
-    alpha = blur(blur(smooth(0.0, 0.62, thick), 2.0), 2.0) * (1.0 - smooth(0.84, 0.98, rr))
+    # Nothing reaches the picture's border.
+    rr = np.sqrt(ax[None, :] ** 2 + ax[:, None] ** 2)
+    alpha = blur(blur(smooth(0.0, 1.05, thick), 2.4), 2.4) * (1.0 - smooth(0.78, 0.94, rr))
     out = np.stack([nx * 0.5 + 0.5, ny * 0.5 + 0.5, open_, alpha], -1)
     # Averaged down with the colours weighted by the alpha.
     a = out[..., 3:4]
