@@ -15,11 +15,20 @@ const LAMP := Vector3(-0.6, 0.85, 0)
 const HOOK := Vector3(-0.6, 1.24, 0)
 const FACE := Basis.IDENTITY
 ## What looks ahead, looks this way: carried, the staff leans its lamp out before the bearer.
-const WARD := Basis(Vector3(0.25, 0, 0.968), Vector3.UP, Vector3(-0.968, 0, 0.25))
+const WARD := Basis(Vector3(0.446, 0, 0.895), Vector3.UP, Vector3(-0.895, 0, 0.446))
+## The arm that carries the lamp stands 12 degrees off the way the bearer looks, outward: the
+## lamp hangs beside the face, never before it.
+const SWING := Transform3D(Vector3(0.9781, 0, 0.2079), Vector3(0, 1, 0), Vector3(-0.2079, 0, 0.9781), Vector3.ZERO)
 
 
-static func draw(b: Dictionary, p: Dictionary, rank: int, _cls: String) -> void:
-	var q := Shaman.dress(p, rank)
+static func draw(to: Dictionary, p: Dictionary, rank: int, _cls: String) -> void:
+	var b := StarGearArt._builder()
+	b["motif"] = to.get("motif", "")
+	_staff(b, Shaman.dress(p, rank), rank)
+	R.K.add(to, b, SWING)
+
+
+static func _staff(b: Dictionary, q: Dictionary, rank: int) -> void:
 	if rank == Regalia.DRAGON:
 		_dragon(b, q)
 		return

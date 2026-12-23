@@ -268,12 +268,19 @@ static func _blossom(b: Dictionary, at: Vector3, basis: Basis, r: float, q: Dict
 
 ## ★100: the frost wolf's own head, worn as a hood, its muzzle over the brow.
 static func _crown_wolf(b: Dictionary, q: Dictionary, t: Basis) -> void:
-	var back := func(d: float) -> float: return 0.2 * pow(maxf(0.0, -cos(deg_to_rad(d)) * 0.62 + 0.38), 1.2)
+	# Long behind, cut high over the brow: the face stays open.
+	var back := func(d: float) -> float: return 0.2 * pow(maxf(0.0, -cos(deg_to_rad(d)) * 0.62 + 0.38), 1.2) - 0.062 * pow(maxf(0.0, cos(deg_to_rad(d))), 0.8)
 	var cap := R.cut(Vector3(0, 0, -0.004), [Vector4(0.39, 0.02, 0.02, -0.02), Vector4(0.374, 0.118, 0.116, -0.016), Vector4(0.306, 0.206, 0.203, -0.009), Vector4(0.215, 0.23, 0.219, -0.004)], -180.0, 180.0, 0, 0.0, back)
 	R.cloth(b, cap, [[0.0, q.fur], [0.5, (q.fur as Color).lerp(q.tip, 0.55)], [1.0, q.tip]], 24, 4, q.lining, 0.0, 0.5)
-	R.fringe(b, cap, 0.9, 20, 0.085, 0.082, (q.fur as Color).lerp(q.tip, 0.4), q.tip, 16.0)
+	R.fringe(b, cap, 0.9, 20, 0.072, 0.082, (q.fur as Color).lerp(q.tip, 0.4), q.tip, 16.0)
+	# Behind, the pelt lies in locks to either side of a dark mane down its middle.
+	for row in 3:
+		for k in 5 - row:
+			var seat := R.seat(cap, 180.0 + (k - 2.0 + 0.5 * row) * 27.0, 0.74 - 0.17 * row, 0.004)
+			var mid := absf(k - 2.0 + 0.5 * row) < 0.6
+			R.lock(b, seat.origin, seat.basis * Basis(Vector3.RIGHT, -0.24), 0.13, 0.085, q.main if mid else q.fur, q.second if mid else q.tip, 0.0, 0.01 * (k - 2.0))
 	# The muzzle, its brows and a shut jaw's teeth along the rim.
-	var skull := HEAD + Vector3(0, 0.085, 0.13)
+	var skull := HEAD + Vector3(0, 0.112, 0.128)
 	var look := Basis(Vector3.RIGHT, 0.24)
 	D.hull(b, skull, look, [[-0.6, 0.72, 0.5, 0.1, -0.34], [-0.1, 0.66, 0.46, 0.06, -0.3], [0.32, 0.42, 0.24, 0.0, -0.26], [0.78, 0.3, 0.14, -0.04, -0.24], [1.02, 0.2, 0.06, -0.06, -0.2], [1.08, 0.02, -0.04, -0.08, -0.12]], 0.13, (q.fur as Color).lerp(q.tip, 0.75), q.tip)
 	R.stone(b, skull + look * Vector3(0, 0.0, 0.142), look * Basis(Vector3.RIGHT, -0.3), Vector3(0.036, 0.028, 0.02), Color("1c2436"), null, "oval", 7)
@@ -377,22 +384,23 @@ static func _rosette(b: Dictionary, at: Vector3, basis: Basis, r: float, q: Dict
 	R.stone(b, at + basis.z * r * 0.12, basis, Vector3(r * 0.66, r * 0.66, r * 0.3), q.gem, q.metal, "oval", 8)
 
 
-## ★250, Spectral Moon: the ghost fox's great mask, antlers of clear spirit-glass, a silver
-## moon behind and fox fire adrift.
+## ★250, Spectral Moon: the ghost fox's great mask, antlers of clear spirit-glass, a slim
+## moon of silver open round a ring of moonlight, and fox fire adrift.
 static func _crown_spectre(b: Dictionary, q: Dictionary, t: Basis) -> void:
 	_browband(b, q, t, 0.042, q.metal, q.band)
 	R.fur(b, HEAD + t * Vector3(0, 0.024, -0.01), BROW * 1.0, 13, 62.0, 298.0, 44.0, 0.09, 0.08, q.fur, q.tip)
-	# A pale full moon behind, a silver shadow closing on one side of it.
-	var moon := HEAD + Vector3(0, 0.17, -0.13)
+	# The moon is open: the head and the hair are seen through it, before and behind.
+	var moon := HEAD + Vector3(0, 0.215, -0.11)
 	for face in 2:
-		R.stone(b, moon + Vector3(0, 0, 0.004 - 0.008 * face), R.turned(180.0 * face), Vector3(0.4, 0.4, 0.05), GearFinish.pearl(Color("bdf6ff")), null, "oval", 20)
-	R.ring(b, moon, I, 0.2, 0.011, 0.016, q.metal, null, true, 28)
-	R.crescent(b, moon + Vector3(0.0, 0.0, 0.012), R.spun(-58.0), 0.212, 0.4, 66.0, 0.05, q.metal, q.main, true, 20)
+		var s := 1.0 - 2.0 * face
+		R.crescent(b, moon, R.turned(180.0 * face) * R.spun(s * -52.0), 0.2, 0.32, 84.0, 0.028, q.metal, GearFinish.pearl(Color("bdf6ff")), false, 20)
+	Weaver.ring(b, moon, I, 0.182, 0.0075, Color("8ff6ff"), true, 0.0, 360.0, 24)
+	R.ball(b, moon + R.spun(-52.0) * Vector3(0, 0.15, 0), 0.034, [GearFinish.pearl(Color("eafcff"))], 9, 6)
 	for s: float in [-1.0, 1.0]:
 		_stag_antler(b, HEAD + Vector3(s * 0.145, 0.04, 0.04), s, 0.34, 0.034, [q.metal, q.gem, q.bone, GearFinish.gem(Color("f2ffff"))], 4)
-		_fire(b, HEAD + Vector3(s * 0.1, 0.36, -0.12), R.spun(s * 22.0), 0.12, q, s * 0.02)
+		_fire(b, moon + R.spun(s * 27.0) * Vector3(0, 0.19, 0), R.spun(s * 22.0), 0.12, q, s * 0.02)
 		R.drop(b, HEAD + Vector3(s * 0.216, 0.0, 0.03), 0.075, q.gem, q.metal)
-	_fire(b, HEAD + Vector3(0, 0.385, -0.12), I, 0.17, q)
+	_fire(b, moon + Vector3(0, 0.185, 0), I, 0.17, q)
 	R.mask(b, HEAD + Vector3(0, 0.1, 0.168), Basis(Vector3.RIGHT, -0.32), 0.135, GearFinish.pearl(Color("eafcff")), q.main, q.metal, q.gem)
 
 
@@ -570,7 +578,7 @@ static func _body_twig(b: Dictionary, q: Dictionary) -> void:
 
 
 static func _body_ram(b: Dictionary, q: Dictionary) -> void:
-	var c := M._back(0.33, 0.215, 0.2, 54.0, 8, 0.011, func(d: float) -> float: return 0.02 * absf(sin(deg_to_rad(d * 5.0))))
+	var c := M._back(0.33, 0.232, 0.234, 54.0, 8, 0.011, func(d: float) -> float: return 0.02 * absf(sin(deg_to_rad(d * 5.0))))
 	_cloak(b, q, c, 24, [[0.0, q.main], [0.8, q.main], [0.8, q.band], [1.0, q.band]], q.second, 4, 0.5, 0.05)
 	_ruff(b, q, 0.092, 1)
 	_lapels(b, q, q.second)
@@ -624,7 +632,7 @@ static func _body_grove(b: Dictionary, q: Dictionary) -> void:
 
 static func _body_wolf(b: Dictionary, q: Dictionary) -> void:
 	# The pelt itself for a cloak: thick white fur in three falls over blue silk.
-	var c := M._back(0.45, 0.27, 0.26, 58.0, 9, 0.014, func(d: float) -> float: return 0.05 * maxf(0.0, -cos(deg_to_rad(d * 3.0))) )
+	var c := M._back(0.45, 0.282, 0.288, 58.0, 9, 0.014, func(d: float) -> float: return 0.05 * maxf(0.0, -cos(deg_to_rad(d * 3.0))) )
 	R.cloth(b, c, [[0.0, q.main], [0.6, q.deep], [0.86, q.second], [1.0, q.pale]], 30, 5, q.second)
 	R.border(b, c, 0.955, 1.015, q.metal, 0.0065, 30)
 	R.edges(b, c, 0.014, q.metal, 0.005, 5)
@@ -680,7 +688,7 @@ static func _body_raven(b: Dictionary, q: Dictionary) -> void:
 
 
 static func _body_oracle(b: Dictionary, q: Dictionary) -> void:
-	var c := M._back(0.44, 0.255, 0.24, 52.0, 8, 0.012)
+	var c := M._back(0.44, 0.272, 0.272, 52.0, 8, 0.012)
 	_cloak(b, q, c, 26, [[0.0, q.main], [0.82, q.main], [0.82, q.band], [1.0, q.band]], q.second, 4, 0.5, 0.072)
 	# A stole over the shoulders, red cords knotted on the breast.
 	var m := M._mantle(q, 0.03, Vector2(0.196, 0.168), 20.0, func(d: float) -> float: return 0.03 * maxf(0.0, -cos(deg_to_rad(d))))
@@ -911,7 +919,7 @@ static func _belt(b: Dictionary, q: Dictionary) -> void:
 	var top := Vector3(0, 0.092, -0.005)
 	_tails(b, q)
 	if g >= 1:
-		var under := M._skirt(low + 0.024, Vector2(wide - 0.012, wide - 0.02), 22.0, 8, 0.01, func(d: float) -> float: return -0.03 * pow(maxf(0.0, cos(deg_to_rad(d))), 2.0), -0.006)
+		var under := M._skirt(low + 0.024, Vector2(wide - 0.012, wide - 0.02), 12.0, 8, 0.01, func(d: float) -> float: return -0.03 * pow(maxf(0.0, cos(deg_to_rad(d))), 2.0), -0.006)
 		var c: Color = q.pale if g not in [RAVEN, ORACLE, NAGA] else q.second
 		R.cloth(b, under, [[0.0, c], [1.0, c]], 20, 2)
 		if g >= 3:
@@ -1064,7 +1072,8 @@ static func _tails(b: Dictionary, q: Dictionary) -> void:
 
 static func _boots(b: Dictionary, q: Dictionary) -> void:
 	var g: int = q.g
-	var c := Vector3(0, 0, -0.008)
+	# Set low on the shin: a lifted knee keeps the cuff behind the front cloth.
+	var c := Vector3(0, -0.042, -0.017)
 	if g >= 1:
 		var leg := R.cut(c, [Vector4(0.02, 0.06, 0.062, 0), Vector4(-0.03, 0.058, 0.062, 0), Vector4(-0.082, 0.056, 0.062, 0.002)])
 		R.cloth(b, leg, [[0.0, q.deep], [1.0, q.deep]], 12, 1, null, 0.0)
