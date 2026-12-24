@@ -146,7 +146,7 @@ func _festival3() -> void:
 	var tried := 0
 	var gains: Array = []
 	for i in WorldPlayers.size():
-		if WorldPlayers.ROSTER[i].has("vet") or WorldPlayers.festival3_minutes(i, end) < 600.0:
+		if WorldPlayers.entry(i).has("vet") or WorldPlayers.festival3_minutes(i, end) < 600.0:
 			continue
 		tried += 1
 		if tried > 6:
@@ -216,7 +216,7 @@ func _festival3() -> void:
 	SantaBox.ai_reset()
 	# Pausing in the hero's party: its festival minutes there do not count twice.
 	for i in WorldPlayers.size():
-		if WorldPlayers.ROSTER[i].has("vet") or WorldPlayers.festival3_minutes(i, end) < 600.0:
+		if WorldPlayers.entry(i).has("vet") or WorldPlayers.festival3_minutes(i, end) < 600.0:
 			continue
 		var mid_t := thai(2026, 11, 27, 12)
 		var full := WorldPlayers.festival3_minutes(i, end)
