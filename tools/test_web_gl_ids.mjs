@@ -2,6 +2,8 @@
 // objects short however many objects a session makes and deletes (tools/engine/patches/
 // emscripten/gl_ids.patch). Emscripten's own never shrink: at the game's 376 objects a frame
 // they took 80 MB more a minute in WebKit until the phone closed the page.
+// And it lets go of a program's shaders once it is linked (shader_sources.patch): the page and
+// the driver kept the source text of every one, 75 MB after a short tour of the maps.
 //   node tools/test_web_gl_ids.mjs [another template.zip]
 import {readFileSync} from 'node:fs';
 import {inflateRawSync} from 'node:zlib';
@@ -63,4 +65,41 @@ const before = GL.vaos.freed.length;
 GL.freeId(GL.vaos, 0);
 const twice = make('vaos'); free('vaos', twice); GL.freeId(GL.vaos, twice); GL.freeId(GL.vaos, 987654321);
 ok(GL.vaos.freed.length === before + 1 && !GL.vaos.freed.includes(0), 'the id 0, an id freed twice and an unknown one are not given out again');
-console.log(`Web GL ids: ${checks} checks passed (${(made / 1e6).toFixed(1)} million objects, ${GL.buffers.length} places for buffers)`);
+// Shaders: created, linked, let go of; the engine deletes them itself much later, or never.
+const fn = name => { const m = js.match(new RegExp(`var ${name}=([\\s\\S]*?);var _`)); ok(m, name + ' is in the engine\'s JavaScript'); return m[1]; };
+const gl = {made: 0, deleted: new Set(), sources: new Map(), errors: 0, linked: true,
+  createShader() { this.made++; const shader = {}; this.sources.set(shader, 40000); return shader; },
+  deleteShader(shader) { if (!this.sources.has(shader)) throw new TypeError('not a shader'); this.deleted.add(shader); },
+  createProgram: () => ({shaders: []}),
+  getAttachedShaders: program => program.shaders.slice(),
+  detachShader(program, shader) { program.shaders = program.shaders.filter(s => s !== shader); if (this.deleted.has(shader)) this.errors++; },
+  getProgramParameter(program, what) { return what === 0x8B82 ? this.linked : 7; }};
+const heap = new Int32Array(4);
+globalThis.GLctx = gl; // the engine's own name for it
+GL.recordError = () => { gl.errors++; };
+const api = new Function('GL', 'GLctx', 'HEAP32', `return {create: ${fn('_glCreateShader')}, remove: ${fn('_glDeleteShader')}, status: ${fn('_glGetProgramiv')}};`)(GL, gl, heap);
+function program() { // as ShaderGLES3::_compile_specialization
+  const id = GL.getNewId(GL.programs), shaders = [api.create(1), api.create(2)];
+  GL.programs[id] = gl.createProgram(); GL.programs[id].shaders = shaders.map(s => GL.shaders[s]);
+  return {id, shaders, held: () => shaders.filter(s => gl.sources.has(GL.shaders[s]) && !gl.deleted.has(GL.shaders[s])).length};
+}
+const one = program();
+api.status(one.id, 0x8B86, 4);
+ok(heap[1] === 7 && one.held() === 2 && GL.programs[one.id].shaders.length === 2, 'asking for anything else than the link lets go of nothing');
+api.status(one.id, 0x8B82, 8);
+ok(heap[2] === 1 && gl.deleted.size === 2 && GL.programs[one.id].shaders.length === 0, 'linked: both shaders are detached and deleted');
+ok(one.shaders.every(s => GL.shaders[s]) && one.shaders.every(s => GL.getNewId(GL.shaders) !== s), 'their ids stay taken');
+api.status(one.id, 0x8B82, 8);
+ok(gl.deleted.size === 2 && gl.errors === 0, 'asking again changes nothing');
+one.shaders.forEach(api.remove);
+ok(gl.errors === 0 && gl.deleted.size === 2 && one.shaders.every(s => GL.shaders[s] === null), 'the engine deletes them itself later: no error, the ids are free');
+gl.linked = false;
+const bad = program();
+api.status(bad.id, 0x8B82, 8);
+ok(heap[2] === 0 && bad.held() === 2, 'not linked: nothing is let go of, the engine deletes them itself');
+bad.shaders.forEach(api.remove);
+ok(gl.deleted.size === 4 && gl.errors === 0, 'as it always did');
+gl.linked = true;
+for (let i = 0; i < 3000; i++) { const p = program(); api.status(p.id, 0x8B82, 8); if (i % 3 === 0) p.shaders.forEach(api.remove); }
+ok(gl.made === gl.deleted.size && gl.errors === 0, 'three thousand programs hold the source of no shader');
+console.log(`Web GL ids and shaders: ${checks} checks passed (${(made / 1e6).toFixed(1)} million objects, ${GL.buffers.length} places for buffers)`);

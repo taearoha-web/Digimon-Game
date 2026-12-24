@@ -49,16 +49,17 @@ if [ ! -d src ]; then
 	tar xzf godot.tar.gz -C src --strip-components=1
 fi
 # Our own changes: to the engine, and to emscripten's library, whose JavaScript ends up in the
-# page. A changed patch first takes its old version out again.
+# page. They go in by name, one on top of the other; when one changed, all come out first.
 apply() { # patches directory
 	mkdir -p "$2/.applied"
+	diff <(cd "$1" && cat ./*.patch) <(cd "$2/.applied" && cat ./*.patch 2> /dev/null) > /dev/null && return
+	for change in $(ls -r "$2/.applied"/*.patch 2> /dev/null); do
+		patch --directory="$2" --strip=1 --reverse --batch < "$change"
+		rm "$change"
+	done
 	for change in "$1"/*.patch; do
-		[ -f "$change" ] || continue
-		kept="$2/.applied/$(basename "$change")"
-		cmp -s "$change" "$kept" && continue
-		if [ -f "$kept" ]; then patch --directory="$2" --strip=1 --reverse --batch < "$kept"; fi
 		patch --directory="$2" --strip=1 --forward --batch < "$change"
-		cp "$change" "$kept"
+		cp "$change" "$2/.applied/"
 	done
 }
 apply "$HERE/patches" src
