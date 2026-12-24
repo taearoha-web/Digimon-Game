@@ -13,7 +13,8 @@ const GOD_STAR := 300
 ## multiplier of its class (star300_skills_test): the warrior's 39 stays over Celestial
 ## Swordfall, the mage's 95 over Judgment Ray, the priest's 51 over Divine Judgment, the
 ## defender's 115 over Judgment Shield, the Dark Lord's 80 over Raven Sovereign, the
-## Muay Thai's 40 over Solar Knee Barrage. Before: warrior 50, lancer 50, mage 62,
+## Muay Thai's 40 over Solar Knee Barrage, the parasol's 60 over the ten seconds
+## of Aurora Ray (its 50 fell short of it, 25 Dec 2026). Before: warrior 50, lancer 50, mage 62,
 ## priest 50 (x its 3.4 band: 2-3x every other class per cast), summoner 50, defender 50,
 ## assassin 50, Dark Lord 92, bard 78, Muay Thai 90 (its Thotsakan form hit 5.7M per cast
 ## on the probe's dummy, 3-5x the other god skills).
@@ -23,7 +24,7 @@ const GOD_MULT := {
 	&"gunslinger": 56.0,
 	&"lunar": 50.0,
 	&"mechanic": 100.0,
-	&"parasol": 50.0,
+	&"parasol": 60.0,
 }
 ## Contact beats of a god-tier cast (StarSkillSequence): four waves and the finale.
 const GOD_BEATS := [0.0, 0.32, 0.64, 0.96, 1.5]
