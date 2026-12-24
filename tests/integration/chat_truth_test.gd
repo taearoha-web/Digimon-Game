@@ -26,6 +26,10 @@ extends Node
 ##   takes it from the game's data: the line's own template (option "raw") holds the
 ##   placeholder it came from (_rule_of), the placeholders' values are checked against the
 ##   data (_rules), and no template of the talks has a digit of its own;
+## - what a line claims in plain words (CLAIMS: a glow, a yesterday, an evening of play, a
+##   fight with the fox) only from one who has it, looked up here and not by the talk's own
+##   conditions: ten minutes, an hour and six hours after the opening every topic is tried
+##   (_young), when nobody has old friends, a second outfit or a glowing set yet;
 ## - gems are gone from the game: asked about them, it never claims any (no gem talk).
 ## A news topic (drop, enhance_ok, enhance_fail) is only opened with that news, and the
 ## old made-up lines never come back. The checks read WorldGear's answers, not how it
@@ -68,9 +72,12 @@ func _ready() -> void:
 	var threads := 0
 	# (TRUTH_DAYS=1: only the festival's evenings and one day, for a quick look)
 	var days := int(OS.get_environment("TRUTH_DAYS")) if OS.get_environment("TRUTH_DAYS") != "" else 14
-	for day in [-3, -2, -1] + range(2, 2 + days):
-		for hour in [11, 13, 19, 21, 23] if day >= 0 else [0]:
-			var t := float(WorldPlayers.START_UNIX) + float(day) * 86400.0 + float(hour) * 3600.0 + rng.randf() * 1800.0
+	# (The field bosses stand and fall as the clock has them: who brought one down is told too.)
+	BossWorld.ai_mode = 1
+	# The young world too: ten minutes, an hour, six, fourteen and 23 hours after the opening.
+	for day in [-3, -2, -1, 0] + range(2, 2 + days):
+		for hour: float in [0] if day < 0 else [0.17, 1, 6, 14, 23] if day == 0 else [11, 13, 19, 21, 23]:
+			var t := float(WorldPlayers.START_UNIX) + float(day) * 86400.0 + hour * 3600.0 + rng.randf() * (1800.0 if day > 0 else 600.0)
 			if day < 0:
 				# Christmas night, the last hour of the year and New Year's afternoon.
 				t = float([Christmas.NIGHT_START + 2 * 3600, Christmas.COUNT_START + 600, Christmas.COUNT_END + 14 * 3600][-day - 1]) + rng.randf() * 1200.0
@@ -83,9 +90,12 @@ func _ready() -> void:
 			if online.size() < 2:
 				continue
 			threads += _threads(online, t, rng)
+			if day == 0:
+				threads += _young(online, t, rng)
 			_singles(online, t, rng)
 			_answers(online, t, rng)
 	WorldPresence.clock_offset = 0.0
+	BossWorld.ai_mode = -1
 	print("chat_truth_test: %d threads, %d lines checked, claims %s" % [threads, lines_checked, stats])
 	check(lines_checked >= 2000, "thousands of lines checked (%d)" % lines_checked)
 	for key in ["Lv", "plus", "drop", "field", "boss"]:
@@ -291,6 +301,74 @@ func _rule_of_single(text: String, values: Dictionary) -> Dictionary:
 	return {}
 
 
+## Words that claim something of the speaker (or of the world) -> what must be so (_has).
+const CLAIMS := {
+	"glow": ["ตัวเรืองแสงด้วย ใคร", "แสงบนตัวเปลี่ยนสี", "ออร่าเปลี่ยนสี", "ออร่าสีเดียวกับชุด", "เสียเพชรกับความสวย"],
+	"seen": ["เห็นคนตัวเรืองแสง"],
+	"days": ["เมื่อวาน", "วันก่อน", "หลายวัน", "ปีที่แล้ว", "ปีก่อน", "มานาน", "ตั้งนาน", "ทุกที", "ทีไร", "เคย!", "เคยเลย", "เคยวิ่ง", "เคยลืม", "เคยกด", "เคยโดนมา", "เคยเหมือน",
+		"ไม่เคยทัน", "ไม่เคยเงียบ", "ได้เพื่อนเยอะ", "ในนี้ได้ทุกวัน", "ซีซัน", "สัปดาห์ก่อน", "สัปดาห์ที่แล้ว", "เพื่อนเก่า", "เทพเจ้ากันเยอะ", "ตลอดเลย"],
+	"hour": ["คิดถึงเกมมาก", "คิดถึงทุกคนแล้ว", "ลืมเวลา", "ไปกินข้าวมา", "กินข้าวเสร็จ", "ในที่สุดก็ได้"],
+	"fox": ["รอบก่อน", "จะไม่ล้มแล้ว"],
+	"stars": ["ดาวขึ้นช้า", "ยิ่งดาวเยอะ"],
+	"nobody": ["ชุดหลายสี", "เปลี่ยนชุดวนไปวนมา", "แต่งตัวไปครึ่งชั่วโมง"],
+}
+
+
+## Whether player state `who` of the group has what a claim of kind `kind` says.
+func _has(kind: String, who: Dictionary, group: Array, t: float) -> bool:
+	var i := int(who.index)
+	match kind:
+		"glow":
+			var g := WorldGear.gear(i, t)
+			return ["weapon", "armor", "helm", "boots", "wings"].any(func(slot): return int(g[slot].plus) >= EnhanceFx.GLOW_FROM)
+		"seen":
+			return group.any(func(o): return int(o.index) != i and _has("glow", o, [], t))
+		"days":
+			return t >= float(WorldPlayers.START_UNIX) + 3.0 * 86400.0
+		"hour":
+			return WorldPlayers.played_minutes(i, t) >= 60.0
+		"fox":
+			return int(who.get("stars", 0)) >= FoxShrineData.ENTRY_STAR and FoxLoot.attends(i, int(FoxShrineData.window_at(t).window) - 1)
+		"stars":
+			return int(who.get("stars", 0)) >= 30
+	return false
+
+
+func _claims(text: String, who: Dictionary, group: Array, t: float) -> void:
+	for kind: String in CLAIMS:
+		for words: String in CLAIMS[kind]:
+			# ("ทุกที่": everywhere)
+			if text.replace("ทุกที่", "").contains(words):
+				_count("claim " + kind)
+				check(_has(kind, who, group, t), "%s (Lv.%d, %.1f h into the world) says \"%s\" (%s)" % [who.name, int(who.level), (t - float(WorldPlayers.START_UNIX)) / 3600.0, text, kind])
+
+
+## Every topic tried by some openers of a young world: nobody tells of what it has not got.
+func _young(online: Array, t: float, rng: RandomNumberGenerator) -> int:
+	var made := 0
+	for topic in ChatTalks.topics():
+		for n in 6:
+			var pool := online.duplicate()
+			pool.shuffle()
+			var group := pool.slice(0, mini(4, pool.size()))
+			var opener: Dictionary = group[0]
+			var lines := ChatThreads.make("world", group, rng, {"online": online.size(), "names": [], "t": t, "topic": topic})
+			if lines.is_empty():
+				continue
+			made += 1
+			var said := String(lines[0].topic)
+			if said in ["god_done", "mentor"]:
+				check(int(opener.stars) >= JobData.GOD_STARS or (said == "mentor" and int(opener.level) >= Game.MAX_LEVEL), "%s opens %s only as one (Lv.%d ★%d)" % [opener.name, said, int(opener.level), int(opener.stars)])
+			if said == "wings":
+				check(int(WorldGear.gear(int(opener.index), t).wings.tier) > 0, "%s talks of its wings with wings" % opener.name)
+			if said == "aura":
+				check(_has("glow", opener, group, t) or _has("seen", opener, group, t), "%s talks of the glow when somebody glows" % opener.name)
+			for line in lines:
+				for text in line.options:
+					_claims(String(text), group[int(line.who)], group, t)
+	return made
+
+
 ## Conversations among the online players; returns how many.
 func _threads(online: Array, t: float, rng: RandomNumberGenerator) -> int:
 	var made := 0
@@ -316,6 +394,7 @@ func _threads(online: Array, t: float, rng: RandomNumberGenerator) -> int:
 		if topic == "wings" and not ctx.has("topic"):
 			check(not (news.get("wings_up", {}) as Dictionary).is_empty() or int((news.gear.get("wings", {}) as Dictionary).get("tier", 0)) > 0, "%s talks of wings only with wings" % opener.name)
 		var vars := ChatThreads.thread_vars(opener, rng, {"names": names, "online": online.size()}, news, t)
+		check(vars.get("%bosskiller", "") != String(opener.name), "%s does not tell of coming too late for the boss it brought down" % opener.name)
 		if topic == "castle":
 			vars.merge(ChatThreads.king_vars(t))
 		for key in vars.keys():
@@ -334,6 +413,7 @@ func _threads(online: Array, t: float, rng: RandomNumberGenerator) -> int:
 			if int(line.get("to", -1)) >= 0 and int(line.to) != int(line.who):
 				people.append(group[int(line.to)])
 			for k2 in line.options.size():
+				_claims(String(line.options[k2]), who, group, t)
 				_verify(String(line.options[k2]), people, t, {"online": online.size(), "topic": topic, "opener": opener, "rule": _rule_of(String(line.raw[k2]), vars)})
 	return made
 
@@ -349,6 +429,7 @@ func _singles(online: Array, t: float, rng: RandomNumberGenerator) -> void:
 				break
 		for k in 4:
 			var text := WorldChat.line_for(s, rng.randi(), t)
+			_claims(text, s, [s], t)
 			_verify(text, [s], t, {"single": true, "rule": _rule_of_single(text, rules)})
 
 

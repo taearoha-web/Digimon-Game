@@ -401,22 +401,22 @@ static func _clean(text: String) -> String:
 
 ## Lines anyone may say (no facts); the scheduled players are out levelling, never in
 ## the village.
-const ANY := ["เพลง%zone เพราะจัง", "วันนี้คนออนเยอะดี อุ่นใจ", "ขอให้วันนี้ดวงดีกันทุกคน", "ใครดรอปของดีเอามาอวดกันบ้างนะ",
-	"ฟาร์มเพลินจนลืมเวลา 555", "พักดื่มน้ำแป๊บ เดี๋ยวมาต่อ", "วันนี้มอนใจดี ล้มง่ายจัง 555"]
+const ANY := ["เพลง%zone เพราะจัง", "มีเพื่อนออนด้วยกันแล้วอุ่นใจดี", "ขอให้วันนี้ดวงดีกันทุกคน", "ใครดรอปของดีเอามาอวดกันบ้างนะ",
+	"{played:60}ฟาร์มเพลินจนลืมเวลา 555", "พักดื่มน้ำแป๊บ เดี๋ยวมาต่อ", "วันนี้มอนใจดี ล้มง่ายจัง 555"]
 ## A player's own news, said now and then while it hunts (NEWS_SHARE).
 const NEWS := ["เมื่อกี้ได้%drop ด้วย", "ตีบวก%eslot ติด +%eto แล้ว!", "ตีบวก%fslot +%fnext ไม่ติด เศร้า", "ได้%wingsnew แล้ว บินสบายเลย",
 	"ทำ%mnew สำเร็จแล้ว!", "อัป%mupname เลเวล %muplv แล้ว", "หลอม%setname ได้ชิ้นที่ %newpiece แล้ว!"]
 const NEWS_SHARE := 0.3
 const LOW := ["{newbie}มือใหม่%kha ฝากตัวด้วย", "{field}%zone มอนเยอะดีจัง", "{newbie}ยังใหม่อยู่%kha กำลังหัดเล่น", "มอนตัวใหญ่ตีไม่ไหวเลย 555",
 	"{field}เก็บเลเวลที่%zone เพลินดี", "{nextskill}อีกนิดจะได้%nextname แล้ว รอเลย", "ตี้ได้ EXP รวมเพิ่ม %pbonus เปอร์เซ็นต์ต่อเพื่อนหนึ่งคน เพิ่งรู้", "รอช่วง %expname อยู่ %exptime"]
-const JOB := ["%job สนุกกว่าที่คิด", "เล่น%job มา ชอบท่ามันมาก", "%job ลง %mystat แล้วตีแรงขึ้นเยอะเลย"]
+const JOB := ["%job สนุกกว่าที่คิด", "เล่น%job มา ชอบท่ามันมาก", "{lvmin:5}%job ลง %mystat แล้วตีแรงขึ้นเยอะเลย"]
 const MID := ["{field}เก็บเลเวลที่%zone อยู่ มอนกำลังดี", "{near100}อีกนิดจะถึง Lv.%maxlv แล้ว", "ตีบวกพลาด %fails รอบแล้ว เศร้า",
-	"{field}ได้%drop จาก%zone ด้วย!", "{nextskill}อีก %nextin เลเวลจะได้%nextname แล้ว", "ช่วง %exptime มี %expname จะรีบเก็บให้คุ้ม", "ตื่นเต้นแทนคนตีบวกทุกทีเลย 555"]
-const HIGH := ["กิลด์ %guild รับสมาชิกตั้งแต่ Lv.%guildlv", "กิลด์วอรอบหน้า %wartime ใครว่างลงชื่อด้วย", "ใส่%mywings บินสบายเลย",
-	"{field}ดาวขึ้นช้าจังที่%zone", "{waiting}อีก %left ดาวจะได้เป็นเทพเจ้า สู้ต่อ", "%guild ต้องชนะกิลด์วอรอบนี้!", "ถึง ★%nexttier เมื่อไหร่จะได้ใส่ชุดใหม่แล้ว"]
-const TOP := ["รับพาเก็บดาว ทักมาได้", "{boss}ล่าบอสที่%zone อยู่ ตามมาได้เลย", "มือใหม่ถามได้นะ ยินดีช่วย", "%guild สู้ ๆ",
-	"{s500}เก็บแก่น%chatur อยู่ ตัวละ %chjewel เปอร์เซ็นต์ ใจต้องนิ่ง", "{chaturhalf}ของ%chatur มี %mychatur ชิ้นแล้ว ค่อย ๆ สะสมไป", "อาวุธ +%mywplus แล้ว ภูมิใจ",
-	"เปลี่ยนชุดแล้วแสงบนตัวเปลี่ยนสีตาม ชอบมาก", "{town}ขี่%mymount วนรอบหมู่บ้านเล่น เพลินดี", "{inunder}%zone น่ากลัวดี แต่ของคุ้ม",
+	"{field}ล่าที่%zone อยู่ เพิ่งได้%drop ด้วย!", "{nextskill}อีก %nextin เลเวลจะได้%nextname แล้ว", "ช่วง %exptime มี %expname จะรีบเก็บให้คุ้ม", "ตื่นเต้นแทนคนตีบวกเลย 555"]
+const HIGH := ["{guild}กิลด์ %guild รับสมาชิกตั้งแต่ Lv.%guildlv", "กิลด์วอรอบหน้า %wartime ใครว่างลงชื่อด้วย", "ใส่%mywings บินสบายเลย",
+	"{field,starmin:30,under500}ดาวขึ้นช้าจังที่%zone", "{waiting}อีก %left ดาวจะได้เป็นเทพเจ้า สู้ต่อ", "{guild}%guild ต้องชนะกิลด์วอรอบหน้าให้ได้!", "ถึง ★%nexttier เมื่อไหร่จะได้ใส่ชุดใหม่แล้ว"]
+const TOP := ["รับพาเก็บดาว ทักมาได้", "{boss}ล่าบอสที่%zone อยู่ ตามมาได้เลย", "มือใหม่ถามได้นะ ยินดีช่วย", "{guild}%guild สู้ ๆ",
+	"{s500}เก็บแก่น%chatur อยู่ ตัวละ %chjewel เปอร์เซ็นต์ ใจต้องนิ่ง", "{chaturhalf}ของ%chatur มี %mychatur ชิ้นแล้ว ค่อย ๆ สะสมไป", "{weapglow}อาวุธ +%mywplus แล้ว ภูมิใจ",
+	"{glow,hasset}เปลี่ยนชุดแล้วแสงบนตัวเปลี่ยนสีตาม ชอบมาก", "{town}ขี่%mymount วนรอบหมู่บ้านเล่น เพลินดี", "{inunder}%zone น่ากลัวดี แต่ของคุ้ม",
 	"{s500}ดาวเต็มแล้ว เหลือแต่ล่าของล้วน ๆ", "{parasol}เล็งให้มอนเรียงแถวแล้วยิง%beam นี่ฟินมาก"]
 ## Hunting on เกาะลอยฟ้าเทพมังกร (ISLE_SHARE of such a player's lines): the isle's drops and
 ## its rare dragon, every number from the game's constants (ChatThreads.isle_vars).
@@ -443,7 +443,7 @@ const STALL_PLAIN := ["AFK อยู่นะ ซื้อของวางเ�
 ## (%leader: whose party, %n: how many, %room: places left, %zone: where it hunts); one
 ## hunting alone who likes parties asks for one (LFG).
 const PARTY_IN := ["{room}ตี้ %leader ฟาร์มที่%zone อยู่ มาเพิ่มได้อีก %room คน", "ไปฟาร์มที่%zone กัน ตี้เรา %n คนแล้ว", "{noheal}ตี้ %leader ขาดฮีล ใครว่างมาหน่อย",
-	"ตีกับตี้ %leader สนุกดี EXP ไหลเลย", "ตี้ %n คนที่%zone เก็บเลเวลไวขึ้นเยอะ", "ไปฟาร์มที่%zone กันต่อนะทุกคน"]
+	"{grows}ตีกับตี้ %leader สนุกดี EXP ไหลเลย", "{grows}ตี้ %n คนที่%zone เก็บ EXP ไวขึ้นเยอะ", "ไปฟาร์มที่%zone กันต่อนะทุกคน"]
 const PARTY_LEAD := ["ตี้ผมฟาร์มที่%zone อยู่ ใคร Lv.%level ใกล้ ๆ มาด้วยกัน", "{room}ไปฟาร์มที่%zone กัน ตี้ %n คนแล้ว ยังรับได้อีก %room คน",
 	"หัวตี้ขอพาไป%zone นะ ตามมาทุกคน"]
 const LFG := ["ใครว่างมาตี้ด้วย Lv.%level", "หาตี้ฟาร์ม%zone ครับ", "ขอเข้าตี้หน่อย Lv.%level %job", "ใครไป%zone ตี้กันไหม", "หาตี้ครับ ฟาร์มคนเดียวช้ามาก"]

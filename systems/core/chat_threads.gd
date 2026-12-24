@@ -50,6 +50,9 @@ const SET_DIVINE_PLUS := 10
 const SET_BONUS_AT := 4
 ## Stars short of ★300 below which "still far" is true.
 const FAR_STARS := 50
+## The last stars to the God step ("almost there"), and how long after it one is a new God.
+const GOD_NEAR := 50
+const GOD_NEW := 20
 
 
 ## Real seconds the news window spans (NEWS_WORLD_HOURS on the world's clock).
@@ -767,7 +770,8 @@ static func thread_vars(s: Dictionary, rng: RandomNumberGenerator, ctx := {}, n 
 		var b := BossWorld.state(field_id, t)
 		out["_boss"] = "up" if bool(b.alive) else "down"
 		if not bool(b.alive):
-			if BossWorld.killer_text(b) != "":
+			# (The one who brought it down does not tell of coming too late for it.)
+			if BossWorld.killer_text(b) != "" and String(b.get("killer", "")) != String(s.get("name", "")):
 				out["%bosskiller"] = BossWorld.killer_text(b)
 			var to_go := float(b.respawn_at) - t
 			if to_go >= 25.0:
@@ -919,7 +923,10 @@ static func _placeholder() -> RegEx:
 ## Whether condition `cond` of a talk's line holds for speaker `me` (news `mine`) in the
 ## talk of `opener`: the talk's own ones, then the speaker's (cond_ok). same / away (in the
 ## opener's place or not), near (the same field), samejob, bossup / bossdown (the opener's
-## field boss stands / was just brought down), plan:x (free to promise x).
+## field boss stands / was just brought down), plan:x (free to promise x), glowseen (someone
+## else in the talk glows), beamseen (a parasol with its beam stands here), and of the opener:
+## oksafe / okluck (its + came on a sure try or on luck), okweap (on its weapon), setpart /
+## setwhole (its set after the piece it tells of), godnear (its last stars to the God step).
 static func _holds(cond: String, me: Dictionary, mine: Dictionary, opener: Dictionary, cast: Dictionary) -> bool:
 	var place := String(me.get("place", ""))
 	var there := String(opener.get("place", ""))
@@ -936,6 +943,30 @@ static func _holds(cond: String, me: Dictionary, mine: Dictionary, opener: Dicti
 			return String((cast.vars as Dictionary).get("_boss", "")) == "up"
 		"bossdown":
 			return String((cast.vars as Dictionary).get("_boss", "")) == "down"
+		"glowseen", "beamseen":
+			for k in (cast.people as Array).size():
+				var other: Dictionary = cast.people[k]
+				if int(other.get("index", -1)) == int(me.get("index", -1)):
+					continue
+				if cond == "beamseen":
+					if place != "" and String(other.get("place", "")) == place and cond_ok("beam", other, {}):
+						return true
+					continue
+				if not (cast.news as Dictionary).has(k):
+					cast.news[k] = news(index_of_state(other), float(cast.t))
+				if cond_ok("glow", other, cast.news[k]):
+					return true
+			return false
+		"oksafe", "okluck", "okweap":
+			var ok: Dictionary = (cast.news[0] as Dictionary).get("enhance_ok", {})
+			if cond == "okweap":
+				return String(ok.get("slot", "")) == "weapon"
+			return not ok.is_empty() and (int(ok.get("to", 0)) <= ChatBrain.SAFE_PLUS) == (cond == "oksafe")
+		"setpart", "setwhole":
+			var piece: Dictionary = (cast.news[0] as Dictionary).get("set_piece", {})
+			return not piece.is_empty() and (int(piece.get("to", 0)) >= SetGearData.SLOTS.size()) == (cond == "setwhole")
+		"godnear":
+			return cond_ok("waiting", opener, {}) and int(opener.get("stars", 0)) >= JobData.GOD_STARS - GOD_NEAR
 	if cond.begins_with("plan:"):
 		var plan := plan_for(int(me.get("index", -1)))
 		return plan == "" or plan == cond.substr(5)
@@ -947,16 +978,63 @@ static func _holds(cond: String, me: Dictionary, mine: Dictionary, opener: Dicti
 ## enter the drowned abyss) / inabyss / isle (can enter เกาะลอยฟ้าเทพมังกร) / inisle / fox (can
 ## enter the nine-tailed fox's shrine) / foxgo (takes part in its window that is on or next) / field (stands in its hunting field) / town /
 ## newbie / guild / set0 (no set piece) / setnear (4-5 of them) / nowings / nomount /
-## boss (hunting bosses now).
+## boss (hunting bosses now) / aged (the world is days old: there is a yesterday to talk
+## of) / grows (still gains EXP) / newgod (just a God) / notisle / foxskip (does not go to the
+## fox's window) / glow, weapglow (a piece, its weapon glows) / beam (a parasol that has its
+## beam) / fullbar (more strikes than slots) / hasbuff / nodrop / failed (a + failed lately) /
+## petwater (its pet is that one) / night. With a number: lvmin:N, starmin:N, played:N (it
+## has played N minutes since it came). What a line claims its speaker has or did needs its
+## condition: in a world minutes old nobody has a glowing set, a yesterday or old friends.
 static func cond_ok(cond: String, me: Dictionary, mine: Dictionary) -> bool:
 	var level := int(me.get("level", 1))
 	var stars := int(me.get("stars", 0)) if level >= Game.MAX_LEVEL else 0
 	var god := level >= Game.MAX_LEVEL and stars >= JobData.GOD_STARS
 	var place := String(me.get("place", ""))
 	var g: Dictionary = mine.get("gear", {})
+	if cond.contains(":"):
+		var least := int(cond.get_slice(":", 1))
+		match cond.get_slice(":", 0):
+			"lvmin":
+				return level >= least
+			"starmin":
+				return stars >= least
+			"played":
+				var i := index_of_state(me)
+				var now := WorldPresence.clock()
+				return (WorldPlayers.played_minutes(i, now) if i >= 0 else (now - float(WorldPlayers.START_UNIX)) / 60.0) >= float(least)
+		return false
 	match cond:
 		"god":
 			return god
+		"newgod":
+			return god and stars <= JobData.GOD_STARS + GOD_NEW
+		"grows":
+			return level < Game.MAX_LEVEL or stars < Game.PARAGON_MAX
+		"notisle":
+			return stars < SkyIsleData.ENTRY_STAR
+		"foxskip":
+			return not cond_ok("foxgo", me, mine)
+		"glow":
+			return WorldGear.ENHANCE_SLOTS.any(func(slot): return int((g.get(slot, {}) as Dictionary).get("plus", 0)) >= EnhanceFx.GLOW_FROM)
+		"weapglow":
+			return int((g.get("weapon", {}) as Dictionary).get("plus", 0)) >= EnhanceFx.GLOW_FROM
+		"beam", "fullbar", "hasbuff":
+			var cls := StringName(me.get("class", ClassData.DEFAULT))
+			var own := ClassData.kit(cls, level, 1 + JobData.adv_for_level(level)).filter(func(k): return int(k.level) <= level and int(k.get("star", 0)) <= stars)
+			if cond == "beam":
+				return own.any(func(k): return k.has("beam"))
+			if cond == "hasbuff":
+				return own.any(func(k): return ClassData.in_buff_slot(k))
+			return own.filter(func(k): return not ClassData.in_buff_slot(k)).size() > ClassData.SLOTS
+		"nodrop":
+			return (mine.get("drop", {}) as Dictionary).is_empty()
+		"failed":
+			return not (mine.get("enhance_fail", {}) as Dictionary).is_empty()
+		"petwater":
+			return PetData.of_player(String(me.get("name", ""))) == "water"
+		"night":
+			var hour := WorldEvents.time_of_day(WorldPresence.clock()) / 3600
+			return hour >= 21 or hour < 5
 		"notgod":
 			return not god
 		"far":
@@ -1042,6 +1120,8 @@ static func cond_ok(cond: String, me: Dictionary, mine: Dictionary) -> bool:
 			return not g.is_empty() and stars >= FoxShrineData.ENTRY_STAR and String((g.get("mount", {}) as Dictionary).get("id", "")) != FoxLoot.MOUNT
 		"hasdrop":
 			return not (mine.get("drop", {}) as Dictionary).is_empty()
+		"aged":
+			return WorldPresence.clock() >= float(WorldPlayers.START_UNIX) + 3.0 * 86400.0
 		"xmas":
 			return Christmas.on(WorldPresence.clock()) and not Christmas.new_year_on(WorldPresence.clock())
 		"wbidle":
