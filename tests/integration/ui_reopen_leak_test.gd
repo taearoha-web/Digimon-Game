@@ -95,6 +95,7 @@ func _ready() -> void:
 		await action.call()
 		await _settle()
 		var before := _counts()
+		var stray := int(Performance.get_monitor(Performance.OBJECT_ORPHAN_NODE_COUNT))
 		var t0 := Time.get_ticks_usec()
 		for i in PASSES:
 			await action.call()
@@ -104,6 +105,13 @@ func _ready() -> void:
 		print("%-22s nodes %+d objects %+d over %d passes, %.0f ms per open+close" % [name, after.x - before.x, after.y - before.y, PASSES, ms])
 		check(after.x - before.x <= NODE_TOLERANCE, "%s: %d nodes left behind after %d open/close passes" % [name, after.x - before.x, PASSES])
 		check(after.y - before.y <= OBJECT_TOLERANCE, "%s: %d objects left behind after %d open/close passes" % [name, after.y - before.y, PASSES])
+		stray = int(Performance.get_monitor(Performance.OBJECT_ORPHAN_NODE_COUNT)) - stray
+		check(stray <= 0, "%s: %d nodes outside the tree after %d passes" % [name, stray, PASSES])
+	# A row that breaks off while it is built is not in the list (and stays behind for good).
+	main.warp.open_warp()
+	var rows: int = main.warp._list.get_children().filter(func(n: Node) -> bool: return not n.is_queued_for_deletion()).size()
+	check(rows == WarpScreen.destinations().size() + 4, "every place of the warp map has its row (%d)" % rows)
+	main.warp.close_warp()
 	print("UI REOPEN LEAK: %d checks, %d failures" % [checks, failures.size()])
 	if failures.is_empty():
 		print("PASS")

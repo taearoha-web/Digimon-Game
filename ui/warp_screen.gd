@@ -120,7 +120,7 @@ func _row(id: StringName, level: int) -> Control:
 		name_label.add_theme_color_override("font_color", Color(1, 1, 1, 0.5))
 	info.add_child(name_label)
 	var detail := "ปลอดภัย · ร้านค้า · เซฟจุดฟื้นฟู" if id == &"town" else "มอนสเตอร์ Lv.%d–%d · บอสประจำแมพ" % [int(z.level[0]), int(z.level[1])]
-	if z.has("star"):
+	if z.has("star") and z.has("gear_star"):
 		detail = "ดาว %d+ · วัตถุดิบสร้างอุปกรณ์ดาว %d" % [int(z.star), int(z.gear_star)]
 	# The two ★200-300 fields: one band, one drop table (EndgameFields).
 	if EndgameFields.has(id):

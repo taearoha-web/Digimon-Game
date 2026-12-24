@@ -14,7 +14,8 @@ const HEIGHT := 92.0
 
 ## Cards still to show: [{item, info}], the next first.
 var queue: Array = []
-## The card on screen ({} between two) and every card shown (tests).
+## The card on screen ({} between two) and the last SHOWN_KEPT cards shown (tests).
+const SHOWN_KEPT := 16
 var current := {}
 var shown: Array = []
 ## How fast the cards run (tests hurry them).
@@ -113,6 +114,8 @@ func _next() -> void:
 		return
 	current = queue.pop_front()
 	shown.append(current)
+	if shown.size() > SHOWN_KEPT:
+		shown.pop_front()
 	var item: Dictionary = current.item
 	var info: Dictionary = current.info
 	var rank := clampi(int(info.get("rank", 0)), 0, WeeklyCollect.PIECES - 1)

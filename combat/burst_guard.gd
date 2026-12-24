@@ -42,5 +42,19 @@ static func forget(victim_id: int) -> void:
 	_windows.erase(victim_id)
 
 
+## Every fighter a window is kept for (Housekeeping looks through them).
+static func keys() -> Array:
+	return _windows.keys()
+
+
+## Drops the window of [param victim_id] when nothing in it counts any more (its last hit is
+## older than BURST_WINDOW, as `take` would find itself); returns whether it did.
+static func expire(victim_id: int) -> bool:
+	var hits: Array = _windows.get(victim_id, [])
+	if not hits.is_empty() and GameClock.now() - float(hits[-1][0]) <= BURST_WINDOW:
+		return false
+	return _windows.erase(victim_id)
+
+
 static func clear() -> void:
 	_windows.clear()

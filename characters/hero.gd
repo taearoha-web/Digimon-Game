@@ -88,6 +88,8 @@ var _pending: Dictionary = {}
 var _attack_timer := 0.0
 var _combo := 0
 var _cast_until := 0
+## The _cast_until a plain swing set: until then the hero is busy, but casts no skill.
+var _swing_until := 0
 var _since_hurt := 99.0
 var _slow_until := 0
 var _reflect_ms := 0
@@ -1148,6 +1150,11 @@ func _skill_range(skill: Dictionary) -> float:
 	return float(skill.get("range", 3.0))
 
 
+## Casting a skill now (a plain swing is none).
+func casting_skill() -> bool:
+	return _cast_until != _swing_until and Time.get_ticks_msec() < _cast_until
+
+
 func _basic_attack() -> void:
 	var attack: Dictionary = Game.class_attack()
 	## ★500 buff: aria_of_eternity — attack speed (AscendBuffsB.attack_rate).
@@ -1160,6 +1167,7 @@ func _basic_attack() -> void:
 	if not ParasolBeam.running(self):
 		visual.action(clip, maxf(visual.anim.get_animation(clip).length / (float(attack.interval) * 0.9), 1.0) if visual.has_clip(clip) else 1.0)
 		_cast_until = Time.get_ticks_msec() + int(float(attack.hit_delay) * 1000.0) + 60
+		_swing_until = _cast_until
 	# The target is held weakly: it can be freed (a summon, a vanished fighter) before the hit lands.
 	var mob_ref: WeakRef = weakref(target)
 	var delay := float(attack.hit_delay)

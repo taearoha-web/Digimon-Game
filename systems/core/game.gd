@@ -152,6 +152,8 @@ func _ready() -> void:
 
 func _process(delta: float) -> void:
 	MemoryGuard.tick(get_tree(), delta)
+	# Every three minutes of play the game tidies itself up, a little a frame.
+	Housekeeping.tick(get_tree(), delta)
 	if OS.has_feature("web"):
 		RenderWatchdog.tick(get_tree(), delta, _render_watch_ok())
 	if OS.has_feature("web"):
@@ -1309,6 +1311,7 @@ func _record_web_session_sample() -> void:
 		"orphans": int(Performance.get_monitor(Performance.OBJECT_ORPHAN_NODE_COUNT)),
 		"fps": Engine.get_frames_per_second(), "quality": GameSettings.quality,
 		"pressure": MemoryGuard.pressure, "pressureRaises": MemoryGuard.raises, "heapMB": MemoryGuard.heap_mb,
+		"sweeps": Housekeeping.sweeps, "sweepPeakUsec": Housekeeping.peak_usec,
 		"scale3d": MemoryGuard.scale_3d, "emitters": get_tree().root.find_children("*", "CPUParticles3D", true, false).size(),
 		"renderFallback": RenderWatchdog.step, "flatScreens": RenderWatchdog.flat_count,
 		"starvedFrames": RenderWatchdog.starved_count, "pixelReads": RenderWatchdog.pixel_reads,
