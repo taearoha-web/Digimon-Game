@@ -195,7 +195,7 @@ static func _rank_power(caster: Variant, p_skill: Dictionary) -> float:
 static func _interval(caster: Variant) -> float:
 	if caster is Hero:
 		var hero := caster as Hero
-		return float(Game.class_data().attack.interval) * (1.0 - hero._haste())
+		return float(Game.class_attack().interval) * (1.0 - hero._haste())
 	if caster is Rival:
 		var rival := caster as Rival
 		var attack: Dictionary = rival.class_data.get("attack", {})

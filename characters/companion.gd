@@ -949,7 +949,8 @@ func _try_skills(distance: float) -> bool:
 ## level, stars or full Chatur set change.
 func _bar_skills() -> Array:
 	var stars := Game.party_stars(member)
-	var full := stars >= ChaturSkillData.STAR and ChaturSkillData.wears_full(_party_profile())
+	# (Asked every step of a fight: only what it wears is read, not its whole sheet.)
+	var full := stars >= ChaturSkillData.STAR and ChaturGear.worn_count(_party_equip(), String(member["class"])) >= ChaturSkillData.FULL
 	var key := [int(member.level), stars, ascended(), full]
 	if key == _loadout_key:
 		return _loadout

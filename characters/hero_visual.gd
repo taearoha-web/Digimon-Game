@@ -502,15 +502,24 @@ func _wing_model(item: Dictionary) -> Node3D:
 		var fresh := dressed > 1 and uid != _legend_uid
 		_legend_uid = uid
 		return LegendWingArt.build(item, decor_light, fresh)
+	var art := _wing_art(item, decor_light, Star350Gear.is_item(equip.get("armor")))
+	if art != null:
+		return art
+	return StarWingData.build(_wing_kind(item)) if StarGearData.is_star(item) else GearKit.wings(_wing_kind(item))
+
+
+## The model of a pair of Dragon God, Chatur or ★500 wings, null for any other (sky: worn
+## over the sky armour).
+static func _wing_art(item: Dictionary, light: bool, sky: bool) -> Node3D:
 	# The 300★ Dragon God wings (the Dark Lord's: a dragon-scale cape with small wings).
 	if DragonGearData.is_wings(item):
-		return DragonWingArt.build(DragonGearData.item_class(item), decor_light, Star350Gear.is_item(equip.get("armor")))
+		return DragonWingArt.build(DragonGearData.item_class(item), light, sky)
 	if ChaturGear.is_wings(item):
-		return ChaturWingArt.build(ChaturGear.item_class(item), decor_light)
+		return ChaturWingArt.build(ChaturGear.item_class(item), light)
 	# The ★500 wings (Star500WingArt; the Dark Lord's and the Muay Thai fighter's: a cape).
 	if Star500Gear.is_wings(item):
-		return Star500WingArt.build(Star500Gear.item_class(item), decor_light)
-	return StarWingData.build(_wing_kind(item)) if StarGearData.is_star(item) else GearKit.wings(_wing_kind(item))
+		return Star500WingArt.build(Star500Gear.item_class(item), light)
+	return null
 
 
 func _wing_class(item: Dictionary) -> String:
@@ -588,6 +597,53 @@ static func _crafted_piece(part: String, item: Dictionary, side := 1.0) -> Node3
 	if SetGearData.is_item(item):
 		return SetGearArt.armor_piece(part, SetGearData.item_class(item), side)
 	return StarGearArt.armor_piece(part, StarGearData.item_class(item), int(item.star_tier), side)
+
+
+## The heavy first-time builds of a character about to be shown, one a step: the meshes of
+## what it wears (kept by their art once made: StarGearArt._cache), its body's scene and
+## what it holds. Each returns a resource or a node to be held until the character stands
+## (a node is then freed). Run one a frame before the character is put in the map, so that
+## putting it there only hangs up what is ready.
+static func dress_ahead(cls: StringName, p_look: Dictionary, p_equip: Dictionary, light := true) -> Array[Callable]:
+	var steps: Array[Callable] = [func() -> Variant: return load(ChibiBodies.path(p_look))]
+	var worn := {"armor": [["chest", 1.0], ["belt", 1.0], ["pauldron", 1.0], ["pauldron", -1.0]], "helm": [["helm", 1.0]],
+		"boots": [["boots", 1.0]], "amulet": [["amulet", 1.0]], "ring": [["ring", 1.0]]}
+	if Regalia.wears(String(cls)) and Regalia.art(String(cls)).get_script_constant_map().has("SHOES"):
+		worn.boots.append_array([["shoe", 1.0], ["shoe", -1.0]])
+	for slot in worn:
+		var item: Variant = p_equip.get(slot)
+		if not _starish(item):
+			continue
+		for part in worn[slot]:
+			steps.append(func() -> Variant: return _crafted_piece(String(part[0]), item, float(part[1])))
+	var wings: Variant = p_equip.get("wings")
+	if wings is Dictionary and not LegendWings.is_item(wings):
+		steps.append(func() -> Variant: return _wing_art(wings, light, Star350Gear.is_item(p_equip.get("armor"))))
+	for look_held in _held_looks(cls, p_equip):
+		steps.append(func() -> Variant: return _held_model(String(look_held), false, light))
+	return steps
+
+
+## The looks a class holds in its hands with `p_equip` (as _hold_gear puts them there).
+static func _held_looks(cls: StringName, p_equip: Dictionary) -> Array[String]:
+	var weapon: Variant = p_equip.get("weapon")
+	var out: Array[String] = [ItemLook.weapon_look(weapon, StringName(ClassData.get_class_data(cls).weapon_kind))]
+	var other: String = {&"warrior": "shield", &"priest": "book", &"summoner": "tome", &"assassin": "dagger"}.get(cls, "")
+	if other == "" or not weapon is Dictionary:
+		return out
+	if DragonGearData.is_weapon(weapon):
+		out.append("dragon_%s_%s" % [other, DragonGearData.item_class(weapon)])
+	elif ChaturGear.is_weapon(weapon):
+		out.append("%s_%s_%s" % [ChaturGear.KEY, other, ChaturGear.item_class(weapon)])
+	elif Star500Gear.is_weapon(weapon):
+		out.append("heaven_%s_%s" % [other, Star500Gear.item_class(weapon)])
+	elif Star350Gear.is_weapon(weapon):
+		out.append("sky_%s_%s" % [other, Star350Gear.item_class(weapon)])
+	elif SetGearData.is_item(weapon):
+		out.append("set_%s_%s" % [other, SetGearData.item_class(weapon)])
+	elif StarGearData.is_star(weapon):
+		out.append("star_%s_%d" % [other, int(weapon.star_tier)])
+	return out
 
 
 func _star_armor(item: Dictionary) -> Array:
@@ -1393,8 +1449,8 @@ func stow_held(on: bool) -> void:
 			(n as Node3D).visible = not on
 
 
-## [param offhand]: a second held piece; the skill emission point stays on the main weapon.
-func _hold(look: String, bone: String, plus := 0, offhand := false) -> void:
+## The model of a held look (the weapon, or what the other hand holds).
+static func _held_model(look: String, offhand: bool, light: bool) -> Node3D:
 	var item: Node3D
 	var kind := StarGearData.kind_from_look(look)
 	if ChaturGearArt.is_look(look):
@@ -1403,7 +1459,7 @@ func _hold(look: String, bone: String, plus := 0, offhand := false) -> void:
 		item = HandWraps.build(look)
 		# The Dragon God's knuckle dusters breathe round both fists.
 		if look.begins_with("dragon_"):
-			DragonGearArt.breath(item, decor_light)
+			DragonGearArt.breath(item, light)
 	elif kind == TwinPistols.KIND and not look.begins_with("dragon_"):
 		item = TwinPistols.build(look)
 	elif kind == TwinCrescents.KIND and not look.begins_with("dragon_"):
@@ -1419,13 +1475,20 @@ func _hold(look: String, bone: String, plus := 0, offhand := false) -> void:
 	elif look.begins_with("dragon_"):
 		item = DragonGearArt.build(look)
 		if not offhand or kind in ["dagger", TwinPistols.KIND, TwinCrescents.KIND]:
-			DragonGearArt.breath(item, decor_light)
+			DragonGearArt.breath(item, light)
 	elif look.begins_with("shield"):
 		item = WeaponKit.shield(look)
 	elif look.begins_with("book_"):
 		item = WeaponKit.book(int(look.trim_prefix("book_")))
 	else:
 		item = WeaponKit.build(look)
+	return item
+
+
+## [param offhand]: a second held piece; the skill emission point stays on the main weapon.
+func _hold(look: String, bone: String, plus := 0, offhand := false) -> void:
+	var kind := StarGearData.kind_from_look(look)
+	var item := _held_model(look, offhand, decor_light)
 	var attach := BoneAttachment3D.new()
 	attach.name = "Held_" + look + ("_l" if offhand and kind in [HandWraps.KIND, TwinPistols.KIND, TwinCrescents.KIND] else "")
 	attach.bone_name = bone

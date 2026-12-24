@@ -472,6 +472,14 @@ static func members_at(guild: int, t: float) -> Array[int]:
 	return out
 
 
+## Whether anyone is in `guild` at time t (members_at not empty), without reading them all.
+static func any_member_at(guild: int, t: float) -> bool:
+	for i in members(guild):
+		if t >= joined_at(i) and level_at(i, t) >= Game.GUILD_LEVEL:
+			return true
+	return false
+
+
 ## The first world player of a class (for tools and tests), -1 if none.
 static func first_of(cls: StringName) -> int:
 	for i in size():
@@ -1661,8 +1669,9 @@ static func state(i: int, t: float = -1.0) -> Dictionary:
 		elif town_time(i, float(s[0]), float(s[1]), t):
 			place = "town"
 			doing = "stall"
-		elif fox_duty(e, p, t) and not MazeWar.in_maze(i, t):
-			# The nine-tailed fox's hour (a stall keeper minds its stall, a racer its maze).
+		elif fox_duty(e, p, t) and fox_attends(i, int(FoxShrineData.window_at(t).window)) and not MazeWar.in_maze(i, t):
+			# The nine-tailed fox's hour (a stall keeper minds its stall, a racer its maze):
+			# whoever stands there is there as the seal breaks, and is paid for it.
 			place = String(FoxShrineData.ID)
 			doing = "fox"
 		else:
@@ -1729,11 +1738,14 @@ static func fox_duty(e: Dictionary, p: Dictionary, t: float) -> bool:
 ## Whether player i stood at the fox's stone as window n opened: what it is paid for
 ## (FoxLoot.attends). Reads nothing of WorldGear, which asks this.
 static func fox_attends(i: int, n: int) -> bool:
+	# The cheap questions first: this is asked of every window since the fox came.
+	if WorldEvents.roll("fox|%s|%d" % [entry(i).name, n]) % 100 >= FOX_SHARE:
+		return false
 	var at := FoxLoot.opens_at(n)
 	var s := session_at(i, at)
-	if s.is_empty() or town_time(i, float(s[0]), float(s[1]), at):
+	if s.is_empty() or MazeWar.in_maze(i, at) or town_time(i, float(s[0]), float(s[1]), at):
 		return false
-	return fox_duty(entry(i), progress_at(i, at), at) and not MazeWar.in_maze(i, at)
+	return fox_duty(entry(i), progress_at(i, at), at)
 
 
 ## When player i last logged off before real time t (0 if never).

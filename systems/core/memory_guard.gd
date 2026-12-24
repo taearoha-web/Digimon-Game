@@ -158,7 +158,7 @@ static func tick(tree: SceneTree, delta: float) -> void:
 		heap_mb = float(raw) / 1048576.0 if (raw is float or raw is int) else 0.0
 	else:
 		heap_mb = float(Performance.get_monitor(Performance.MEMORY_STATIC)) / 1048576.0
-	var wanted := _wanted(step)
+	var wanted := _tidied(_wanted(step), delta)
 	_watch_heat(tree, step)
 	_follow_frame_rate(tree)
 	if ios() and _forced < 0 and wanted < 2 and _frame_rate() < LOW_FPS:
@@ -177,6 +177,32 @@ static func tick(tree: SceneTree, delta: float) -> void:
 static func read_now(tree: SceneTree) -> void:
 	_accum = TICK_SECONDS
 	tick(tree, 0.0)
+
+
+## Close to a line (NEAR_LINE of it) the game is tidied up first (Housekeeping): what nothing
+## uses goes before an effect is trimmed. A line crossed all the same waits for that sweep, a
+## few seconds at most (Housekeeping.FIRST_SECONDS), and only one step up: a reading past the
+## strict line of a game that runs untrimmed is answered at once, and so is read_now.
+## Only a reading that rose since the last one asked for a sweep: a page's heap never gets
+## smaller (an iPhone's 320 MB from the start are near its line for the whole session).
+const NEAR_LINE := 0.92
+static var _near_video := 0.0
+static var _near_heap := 0.0
+
+
+static func _tidied(wanted: int, delta: float) -> int:
+	if _forced >= 0 or pressure >= 2:
+		return wanted
+	var video: Array = lines()[0]
+	var heap: Array = lines()[1]
+	var next := pressure * 2
+	var near_video := video_mb >= float(video[next]) * NEAR_LINE
+	var near_heap := heap_mb >= float(heap[next]) * NEAR_LINE
+	if (near_video and video_mb > _near_video + 1.0) or (near_heap and heap_mb > _near_heap + 1.0):
+		Housekeeping.ask()
+	_near_video = maxf(_near_video, video_mb) if near_video else 0.0
+	_near_heap = maxf(_near_heap, heap_mb) if near_heap else 0.0
+	return pressure if wanted == pressure + 1 and delta > 0.0 and Housekeeping.first() else wanted
 
 
 ## The level the readings ask for, with hysteresis against the current one.

@@ -258,11 +258,19 @@ static func _part(b: Dictionary, mesh: Mesh, color: Color, pos: Vector3, size: V
 		var normal: PackedVector3Array = arrays[Mesh.ARRAY_NORMAL]
 		var indices: PackedInt32Array = arrays[Mesh.ARRAY_INDEX] if arrays[Mesh.ARRAY_INDEX] != null else PackedInt32Array()
 		var count := indices.size() if not indices.is_empty() else vertices.size()
-		for i in count:
-			var idx := indices[i] if not indices.is_empty() else i
-			st.set_color(color)
-			st.set_normal((normals * normal[idx]).normalized() if idx < normal.size() else Vector3.UP)
-			st.add_vertex(xform * vertices[idx])
+		if indices.is_empty():
+			indices = PackedInt32Array(range(count))
+		# Each corner is moved and turned once, then written as often as its triangles ask.
+		var at: PackedVector3Array = xform * vertices
+		var facing := PackedVector3Array()
+		facing.resize(vertices.size())
+		facing.fill(Vector3.UP)
+		for i in mini(normal.size(), vertices.size()):
+			facing[i] = (normals * normal[i]).normalized()
+		st.set_color(color)
+		for idx in indices:
+			st.set_normal(facing[idx])
+			st.add_vertex(at[idx])
 		b[layer + "_count"] += count
 
 

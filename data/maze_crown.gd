@@ -89,6 +89,8 @@ static func champion_of(w: int) -> Dictionary:
 	var ms := Time.get_ticks_msec()
 	if hit is Array and (not (hit[0] as Dictionary).is_empty() or ms - int(hit[1]) < 30000):
 		return (hit[0] as Dictionary).duplicate()
+	if not MazeWar.champion_ready(w):
+		return {}
 	if _cache.size() > 64:
 		_cache.clear()
 	var c: Variant = MazeWar.champion(w)
@@ -232,6 +234,11 @@ static func settle(t := -1.0) -> void:
 	var done := int(d.get("done", -1))
 	if done < last:
 		var from := last if done < 0 else maxi(done + 1, last - MAX_BACK + 1)
+		# A week still being worked out (MazeWar.champion_ready) is settled once it is.
+		for w in range(from, last + 1):
+			if not test_champions.has(w) and not MazeWar.champion_ready(w):
+				expire(t)
+				return
 		for w in range(from, last + 1):
 			var c := champion_of(w)
 			if c.is_empty():
