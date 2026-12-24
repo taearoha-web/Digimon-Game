@@ -224,7 +224,156 @@ func _ready() -> void:
 	# Long lines are cut before they leave.
 	chat.submit("ก".repeat(500), {"index": target, "channel": "direct"})
 	check(String((fake.sent[-1] as Dictionary).text).length() == 200, "a long line is cut to 200 characters")
+	_follow_ups(chat, target)
+	_one_talk()
+	_held_whole()
 	_finish()
+
+
+## The world chat's "แล้วบอสล่ะ" goes to the player who answered last; a new subject does not.
+func _follow_ups(chat: AiChat, target: int) -> void:
+	var first := chat._next_speaker("ยมโลกเข้ายังไง")
+	check(first >= 0 and chat._next_speaker("แล้วบอสล่ะ") == first and chat._next_speaker("มันดรอปอะไร") == first, "a follow-up is answered by the same player")
+	var other := String(WorldPlayers.entry(target).name)
+	check(chat._next_speaker("%s มันอยู่ไหน" % other) == target, "unless it names another")
+	chat._clock += AiChat.FOLLOW_TIME + 1.0
+	check(chat._next_speaker("แล้วบอสล่ะ") == chat.responder("แล้วบอสล่ะ"), "nor after a long while")
+
+
+## Every conversation is one written talk said in its order: its lines answer each other
+## about the same thing, name the one they are said to, and hold nobody to two plans.
+func _one_talk() -> void:
+	var t := 1798114800.0 # Christmas Eve 2026, 19:20 in Thailand
+	WorldPresence.clock_offset = t - WorldPlayers.now()
+	WorldPresence.chat_clock_override = 5000.0
+	ChatThreads.reset()
+	var online: Array = []
+	for i in WorldPlayers.size():
+		var s := WorldPlayers.state(i, t)
+		if bool(s.online):
+			online.append(s)
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 11
+	var names: Array = online.map(func(o): return String(o.name))
+	var topics := {}
+	var sizes := {}
+	var made := 0
+	var named := 0
+	var promised := {}
+	for n in 400:
+		WorldPresence.chat_clock_override += 9.0
+		var people: Array = []
+		while people.size() < 5:
+			var s: Dictionary = online[rng.randi() % online.size()]
+			if not people.has(s):
+				people.append(s)
+		var channel: String = ["world", "world", "world", "guild", "party"][n % 5]
+		var lines := ChatThreads.make(channel, people, rng, {"online": online.size(), "names": names})
+		if lines.is_empty():
+			continue
+		made += 1
+		var topic := String(lines[0].topic)
+		topics[topic] = int(topics.get(topic, 0)) + 1
+		var talk := {}
+		for one in ChatTalks.of(topic):
+			if String(one.id) == String(lines[0].talk):
+				talk = one
+		check(not talk.is_empty(), "the conversation is a written one (%s %s)" % [topic, lines[0].talk])
+		var at := -1
+		var speakers := {}
+		for k in lines.size():
+			var line: Dictionary = lines[k]
+			speakers[int(line.who)] = true
+			line["pick"] = 0
+			check(String(line.topic) == topic and String(line.talk) == String(lines[0].talk), "its lines share their subject (%s)" % topic)
+			# Each line stands in the talk after the one before it.
+			var from := at + 1
+			while from < talk.lines.size() and not (talk.lines[from].say as Array).has(line.raw[0]):
+				from += 1
+			check(from < talk.lines.size(), "and its order (%s)" % line.raw[0])
+			at = from
+			if k > 0:
+				check(int(line.who) != int(lines[k - 1].who), "nobody answers himself (%s)" % line.raw[0])
+			for k2 in line.options.size():
+				if String(line.raw[k2]).contains("%to") and not String(line.raw[k2]).contains("%tonext") and not String(line.raw[k2]).contains("%tostat") and not String(line.raw[k2]).contains("%toskill"):
+					named += 1
+					check(int(line.to) >= 0 and String(line.options[k2]).contains(String(people[int(line.to)].name)), "a line names the one it is said to (%s)" % line.options[k2])
+		sizes[speakers.size()] = int(sizes.get(speakers.size(), 0)) + 1
+		ChatThreads.note(lines, people)
+		for line in lines:
+			var plan := ChatThreads.plan_of(String(line.raw[0]))
+			var i := int(people[int(line.who)].index)
+			var before: Dictionary = promised.get(i, {})
+			if plan == "":
+				continue
+			check(before.is_empty() or String(before.plan) == plan or WorldPresence.chat_clock_override - float(before.at) > ChatThreads.PLAN_KEEP, "a player keeps to its plan (%s)" % line.raw[0])
+			promised[i] = {"plan": plan, "at": WorldPresence.chat_clock_override}
+	print("ai_chat_test: %d conversations, %d subjects, speakers %s, %d lines by name, %d plans" % [made, topics.size(), sizes, named, promised.size()])
+	check(made >= 200 and topics.size() >= 18, "many conversations on many subjects (%d, %d)" % [made, topics.size()])
+	check(int(sizes.get(2, 0)) > 0 and int(sizes.get(3, 0)) > 0, "of two people and of more (%s)" % sizes)
+	check(named >= 100, "people are spoken to by name (%d)" % named)
+	# The same person talks the same way, at any hour; the world has every way of talking.
+	var kinds := {}
+	for s in online:
+		kinds[ChatThreads.persona(s)] = true
+		check(ChatThreads.persona(s) == ChatThreads.persona({"name": s.name}) and ChatMind.voice_of({"name": s.name}) == ChatMind.VOICES[ChatThreads.persona(s)], "%s has one way of talking" % s.name)
+	check(kinds.size() == ChatThreads.PERSONAS.size(), "every way of talking is heard (%s)" % [kinds.keys()])
+	ChatThreads.reset()
+
+
+## In the chat itself a conversation comes whole, close together and with nothing between its
+## lines; with no room left under the rate cap it is not begun.
+func _held_whole() -> void:
+	var t := 1798114800.0
+	WorldPresence.chat_clock_override = 20000.0
+	var said: Array = []
+	var hear := func(who: String, text: String, _c: Color): said.append([WorldPresence.chat_clock_override, who, text])
+	Game.world_chat.connect(hear)
+	Game.channel_chat.connect(func(_ch: String, who: String, text: String, _c: Color): said.append([WorldPresence.chat_clock_override, who, text]))
+	var presence := WorldPresence.new()
+	for i in WorldPlayers.size():
+		var s := WorldPlayers.state(i, t)
+		if bool(s.online):
+			presence._online.append(s)
+	var talks: Array = []
+	var seen := 0
+	for n in 4 * 60 * 14:
+		WorldPresence.chat_clock_override += 0.25
+		var before := said.size()
+		presence.chat_tick(0.25)
+		if presence._talk_n > seen:
+			seen = presence._talk_n
+			var rest: Array = presence._queue.filter(func(q): return int(q.get("talk", 0)) == seen)
+			if not rest.is_empty() and said.size() > before:
+				talks.append({"from": before, "lines": [String(said[before][2])] + rest.map(func(q): return String(q.options[0]))})
+	var whole := 0
+	var cut := 0
+	for talk in talks:
+		if int(talk.from) + talk.lines.size() > said.size():
+			continue
+		whole += 1
+		for k in talk.lines.size():
+			var heard: Array = said[int(talk.from) + k]
+			if String(heard[2]) != String(talk.lines[k]):
+				cut += 1
+				check(false, "line %d of a conversation comes next (%s, heard %s)" % [k + 1, talk.lines[k], heard[2]])
+				break
+			if k > 0:
+				check(float(heard[0]) - float(said[int(talk.from) + k - 1][0]) <= 20.0, "close behind the one before (%s)" % heard[2])
+	check(whole >= 20, "conversations are held in the chat (%d)" % whole)
+	print("ai_chat_test: %d lines in 14 minutes, %d conversations whole, %d cut" % [said.size(), whole, cut])
+	# No room: nothing is begun.
+	presence._queue.clear()
+	presence._posted.clear()
+	for k in WorldPresence.RATE_CAP - 1:
+		presence._posted.append(WorldPresence.chat_clock_override)
+	var had := said.size()
+	var people := presence._online.slice(0, 5)
+	for k in 20:
+		check(not presence._start_thread("world", people), "no conversation is begun without room for all of it")
+	check(said.size() == had and presence._queue.is_empty(), "and none of it is said")
+	presence.free()
+	WorldPresence.chat_clock_override = -1.0
 
 
 func _finish() -> void:

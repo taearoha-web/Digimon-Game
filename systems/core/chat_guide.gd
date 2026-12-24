@@ -51,6 +51,7 @@ const TOPICS := {
 	"fitzone": {"words": ["เก็บดาวที่ไหน", "ฟาร์มดาวที่ไหน", "ไปเก็บดาว", "เก็บดาวตรงไหน", "ที่เก็บดาว", "อัปดาวที่ไหน"]},
 	"nextskill": {"words": ["สกิลต่อไป", "สกิลถัดไป", "สกิลใหม่"], "with": ["กี่", "เลเวล", "เมื่อไหร่", "ตอนไหน", "ได้"]},
 	"entry": {"words": ["เข้าได้กี่ดาว", "เข้าตอนกี่ดาว", "เข้าได้ตอนไหน", "ต้องกี่ดาว", "กี่ดาวถึงเข้า", "กี่ดาวเข้า", "เข้ายังไง", "เข้าไง", "เลเวลเท่าไหร่ถึงเข้า", "เข้าได้กี่เลเวล", "ใช้กี่ดาว"]},
+	"gems": {"words": ["อัญมณี", "เจาะช่อง", "ใส่เจม", "ฝังเจม"]},
 	"newmaps": {"words": ["แมพใหม่", "แผนที่ใหม่", "สนามใหม่", "แมพสวย", "แมพไหนสวย"]},
 }
 ## What was asked of it, the first that fits.
@@ -250,7 +251,7 @@ static func text_of(id: String, facet: String, n: String, h: Dictionary, p: Dict
 		"parasol":
 			if facet == "how" or _has(n, ["ยาก", "เล่นไง"]):
 				return "%sเล่นไม่ยาก ยืนห่าง ๆ ให้มอนเรียงแถวแล้วยิง%sค้าง %s วิ เน้นอัป %s" % [v["%umb"], v["%beam"], v["%beamsecs"], StatBuild.main_stat(&"parasol").to_upper()]
-			return "%s ใช้ร่มเป็นอาวุธ เด่นที่%s ค้าง %s วิทะลุทั้งแถว อยู่ในตี้ก็ช่วยให้เพื่อนหลบเก่งขึ้นด้วย" % [v["%umb"], v["%beam"], v["%beamsecs"]]
+			return "%s ใช้ร่มเป็นอาวุธ เด่นที่%s ค้าง %s วิทะลุทั้งแถว แถมกางร่มกันตัวเองได้ด้วย" % [v["%umb"], v["%beam"], v["%beamsecs"]]
 		"aura":
 			if n.contains("สี"):
 				return "สีแสงไปตามสีชุดที่ใส่อยู่เลย เปลี่ยนชุดแสงก็เปลี่ยนตาม ของต้อง +%s ขึ้นไปถึงจะเรืองแสง" % v["%glow"]
@@ -325,7 +326,7 @@ static func text_of(id: String, facet: String, n: String, h: Dictionary, p: Dict
 		"golden":
 			return ChatFacts.golden(t)
 		"weekjewel":
-			return "เพชรดรอป x2 มีทุกเสาร์อาทิตย์นะ %s" % ("วันนี้มีเลย รีบฟาร์ม" if WorldEvents.is_weekend(t) else "วันนี้ยังไม่ใช่ เก็บแรงไว้ก่อน")
+			return "เพชรดรอป x%d มีทุกเสาร์อาทิตย์นะ %s" % [int(WorldEvents.WEEKEND_JEWEL), "วันนี้มีเลย รีบฟาร์ม" if WorldEvents.is_weekend(t) else "วันนี้ยังไม่ใช่ เก็บแรงไว้ก่อน"]
 		"statup":
 			var who := _hero_class(n, h)
 			return "%sเน้น %s เลย ตีแรงขึ้นชัดสุด ที่เหลือแบ่งลง VIT ไว้กันตายบ้าง" % [String(ClassData.get_class_data(who).get("name", "")), StatBuild.main_stat(who).to_upper()]
@@ -347,6 +348,8 @@ static func text_of(id: String, facet: String, n: String, h: Dictionary, p: Dict
 			if next.is_empty():
 				return "สกิลตามเลเวลของ%sได้ครบแล้วนี่ ที่เหลือเป็นสกิลดาว" % String(ClassData.get_class_data(cls).get("name", ""))
 			return "สกิลต่อไปของ%sคือ %s ได้ตอน Lv.%d" % [String(ClassData.get_class_data(cls).get("name", "")), String(next.name), int(next.level)]
+		"gems":
+			return "ระบบอัญมณีไม่มีแล้วนะ ตอนนี้อัปของด้วยตีบวกกับหลอมชุดแทน"
 		"newmaps":
 			return "ที่ใหม่ ๆ มี%s ★%d %s ★%d กับ%s ★%d สวยคนละแบบ ไปถ่ายรูปได้เลย" % [HeavenRealmData.TITLE, HeavenRealmData.ENTRY_STAR, FoxShrineData.TITLE, FoxShrineData.ENTRY_STAR, UnderworldData.TITLE, UnderworldData.ENTRY_STAR]
 	return ""

@@ -46,6 +46,8 @@ const NEWBIE_LEVEL := 15
 ## A 250★ set piece of the four divine slots is forged from that slot's divine piece at
 ## this + (consumed) and a set core.
 const SET_DIVINE_PLUS := 10
+## The set pieces whose bonus (SetGearData.BONUS) the chat tells of.
+const SET_BONUS_AT := 4
 ## Stars short of ★300 below which "still far" is true.
 const FAR_STARS := 50
 
@@ -200,6 +202,7 @@ static func fixed_vars() -> Dictionary:
 	var out := {
 		"%slots": str(ClassData.SLOTS), "%bslots": str(ClassData.BUFF_SLOTS),
 		"%glow": str(EnhanceFx.GLOW_FROM), "%bodyfx": str(EnhanceFx.BODY_FROM), "%safeplus": str(ChatBrain.SAFE_PLUS),
+		"%setbonusat": str(SET_BONUS_AT), "%weekjewel": str(int(WorldEvents.WEEKEND_JEWEL)), "%guilds": str(WorldPlayers.GUILDS.size()),
 		"%maxstar": str(Game.PARAGON_MAX), "%gwback": str(Game.GW_CKPT_LIFETIME / 60),
 		"%mountn": str(MountData.ALL.size()), "%mountmax": str(MountData.MAX_LEVEL), "%mountpct": MountData.chance_text("dark_steed").trim_suffix("%"),
 		"%steed": String(steed.get("name", "")), "%steedmat": String(ItemData.JEWELS[MountData.mat_of("dark_steed")].name),
@@ -344,7 +347,7 @@ static func _rule_vars(t: float, abyss_mobs: Array) -> Dictionary:
 		"%regleft": str(maxi(1, int(ceil((float(GuildLeague.call_slot(t) - GuildLeague.REGISTER_CLOSE) - t) / 60.0)))),
 		"%setstars": str(SetGearData.STARS),
 		"%setmax": str(SetGearData.SLOTS.size()),
-		"%setbonus": str(int(round(float(SetGearData.BONUS[4].atk) * 100.0))),
+		"%setbonus": str(int(round(float(SetGearData.BONUS[SET_BONUS_AT].atk) * 100.0))),
 		"%craft": str(int(round(SetGearData.CRAFT_CHANCE * 100.0))),
 		"%coreodds": str(snappedf(DrownedAbyssData.SET_CORE_DROP * 100.0, 0.01)),
 		"%jewelx": str(int(round(float(DrownedAbyssData.JEWEL_DROP.purple) / float(ItemData.JEWEL_DROP.purple)))),
@@ -1021,6 +1024,8 @@ static func cond_ok(cond: String, me: Dictionary, mine: Dictionary) -> bool:
 			return not (mine.get("drop", {}) as Dictionary).is_empty()
 		"xmas":
 			return Christmas.on(WorldPresence.clock()) and not Christmas.new_year_on(WorldPresence.clock())
+		"wbidle":
+			return not now_vars(WorldPresence.clock()).has("%wbzone")
 		"xmnight":
 			return Christmas.night_on(WorldPresence.clock())
 		"xmcount":
@@ -1068,23 +1073,31 @@ static func voice(text: String, s: Dictionary, rng: RandomNumberGenerator, raw :
 	if kind == "veteran":
 		# Few words, no fuss.
 		return text.trim_suffix("~").trim_suffix("!").strip_edges()
+	# (a question keeps its own ending wherever its question word stands)
+	var asking := _asking(text)
 	if text == "" or text.length() > 70 or CLOSED.any(func(w): return text.ends_with(w)):
 		return text
 	match kind:
 		"polite":
 			var girl := int(s.get("gender", 0)) == 1
-			var asks := ASKS.any(func(w): return text.ends_with(w)) or text.ends_with("นะ")
-			var name_last := raw.ends_with("%to") or not _thai(text.unicode_at(text.length() - 1))
+			var asks := asking or ASKS.any(func(w): return text.ends_with(w)) or text.ends_with("นะ")
+			var name_last := raw.ends_with("%to") or text.ends_with("ๆ") or not _thai(text.unicode_at(text.length() - 1))
 			return text + (" " if name_last else "") + (("คะ" if asks else "ค่ะ") if girl else "ครับ")
 		"chatty":
 			if text.ends_with("นะ"):
 				return text.trim_suffix("นะ") + "น้า"
-			return text + ("~" if rng.randf() < 0.5 else "!") if not ASKS.any(func(w): return text.ends_with(w)) else text
+			return text + ("~" if rng.randf() < 0.5 else "!") if not asking and not ASKS.any(func(w): return text.ends_with(w)) else text
 		"joker":
 			return text + " 555"
 		"shy":
 			return text + " แหะ ๆ"
 	return text
+
+
+## Whether the last words of `text` ask something ("เอาตัวไหนดี ตัวไหนเก่งสุด").
+static func _asking(text: String) -> bool:
+	var last := text.get_slice(" ", text.get_slice_count(" ") - 1)
+	return ["กี่", "ไหน", "อะไร", "ใคร", "ยังไง", "ไหม", "เท่าไหร่", "ทำไม"].any(func(w): return last.contains(w)) and not last.begins_with("ไม่")
 
 
 static func _shuffle(list: Array, rng: RandomNumberGenerator) -> void:

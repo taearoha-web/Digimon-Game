@@ -829,10 +829,22 @@ static func doing_text(p: Dictionary, rng: RandomNumberGenerator) -> String:
 			return "แวะหมู่บ้านทำธุระแป๊บ เดี๋ยวกลับไปล่าต่อ"
 		"hunt":
 			if here != "":
-				return ["เก็บ%sอยู่ที่%s", "ฟาร์ม%sที่%sอยู่"][rng.randi() % 2] % ["ดาว" if star else "เลเวล", here]
+				return ["เก็บ%sอยู่ที่%s", "ฟาร์ม%sที่%sอยู่"][rng.randi() % 2] % ["ดาว" if star else "เลเวล", here] + _planned(p)
 	if here == "":
 		return "ตอนนี้ไม่ได้ทำอะไร ออฟไลน์อยู่"
 	return "อยู่ที่%s" % here
+
+
+## What it told the chat it would do next (ChatThreads.plan_for).
+static func _planned(p: Dictionary) -> String:
+	match ChatThreads.plan_for(int(p.get("index", -1))):
+		"fox":
+			return " เดี๋ยวจะไปตี%s" % FoxShrineData.BOSS_NAME
+		"wb":
+			return " เดี๋ยวไปบอสโลกต่อ"
+		"war":
+			return " เดี๋ยวไปกิลด์วอต่อ"
+	return ""
 
 
 static func title_text(p: Dictionary) -> String:
@@ -894,9 +906,9 @@ static func small_talk(text: String, p: Dictionary, tone: String, rng: RandomNum
 
 
 ## The heart of a question in the hero's own words ("เธอว่าฟ้าทำไมสีชมพูอ่ะ" -> "ฟ้าสีชมพู"), ""
-## when too little or too much is left, or it holds a number or a link.
-const FILLERS := ["ครับผม", "ครับ", "คับ", "ค่ะ", "คะ", "จ้า", "จ๊ะ", "นะ", "อ่ะ", "อะ", "หรอ", "เหรอ", "ป่ะ", "ป่าว", "หรือเปล่า", "หรือยัง", "ไหม", "มั้ย", "มั๊ย", "ล่ะ", "เธอว่า", "คุณว่า",
-	"นายว่า", "คิดว่า", "ทำไม", "ยังไง", "อย่างไร", "เมื่อไหร่", "เมื่อไร", "ที่ไหน", "เท่าไหร่", "เท่าไร", "อะไร", "ใคร", "ช่วยบอก", "อยากรู้", "ถามหน่อย", "ขอถาม", "รู้จัก", "รู้", "บ้าง", "หน่อย", "แล้ว", "?", "!", "คือ"]
+## when too little or too much is left, or it holds a number or a link. (The longer fillers
+## first: "อะไร" is no "อะ".)
+const FILLERS := ["หรือเปล่า", "เมื่อไหร่", "ถามหน่อย", "เท่าไหร่", "ช่วยบอก", "หน่อยสิ", "หรือยัง", "อยากรู้", "อย่างไร", "เมื่อไร", "ไว้บ้าง", "ครับผม", "คิดว่า", "คุณว่า", "ที่ไหน", "นายว่า", "รู้จัก", "เท่าไร", "เธอว่า", "ใช่ไหม", "ได้ไหม", "ขอถาม", "ยังไง", "หน่อย", "ครับ", "ทำไม", "บ้าง", "ป่าว", "มั้ย", "มั๊ย", "อะไร", "เหรอ", "แล้ว", "กี่", "คับ", "คือ", "ค่ะ", "จ้า", "จ๊ะ", "ป่ะ", "รู้", "ล่ะ", "หรอ", "อ่ะ", "ใคร", "ไหม", "คะ", "นะ", "อะ", "!", "?"]
 
 static func ask_back(text: String, rng: RandomNumberGenerator) -> String:
 	var words := own_words(text)
@@ -928,7 +940,7 @@ static func _digit_rx() -> RegEx:
 # --- Voice -------------------------------------------------------------------------------
 
 static func voice_of(p: Dictionary) -> Dictionary:
-	return VOICES[ChatThreads.persona(p)]
+	return VOICES["polite" if int(p.get("level", Game.MAX_LEVEL)) < ChatThreads.NEWBIE_LEVEL else ChatThreads.persona(p)]
 
 
 ## The reply in the player's own voice: its laugh, now and then its ending; cut to MAX at a
