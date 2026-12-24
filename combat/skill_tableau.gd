@@ -809,7 +809,7 @@ static func creature_mesh(kind: String) -> ArrayMesh:
 				_append(st, sphere, Vector3(side * (0.65 if frog else 0.38), 0.45, z), Vector3(0.26, 0.25 if frog else 0.42, 0.32))
 		if not frog:
 			_append(st, crystal, Vector3(0.15, 1.0, -0.78), Vector3(0.22, 0.63, 0.24))
-	_creatures[species] = st.commit()
+	_creatures[species] = MeshLean.commit(st, true, true)
 	return _creatures[species]
 
 static func _append(st: SurfaceTool, mesh: Mesh, at: Vector3, size: Vector3) -> void:
