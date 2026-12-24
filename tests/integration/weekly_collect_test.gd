@@ -408,7 +408,8 @@ func _ai() -> void:
 			var m := rx.search(line)
 			if m != null:
 				named += 1
-				check(int(m.get_string(2)) == int(WeeklyCollect.ai_counts(i, t)[0]) and m.get_string(1) == String(theme.pieces[0]), "%s tells its true count (%s)" % [s.name, line])
+				var which := (theme.pieces as Array).map(func(p): return String(p)).find(m.get_string(1))
+				check(which >= 0 and int(m.get_string(2)) > 0 and int(m.get_string(2)) == int(WeeklyCollect.ai_counts(i, t)[which]), "%s tells its true count, never none (%s)" % [s.name, line])
 			for k in range(2, WeeklyCollect.PIECES):
 				if line.contains(String(theme.pieces[k])) and not line.contains("ลุ้น") and not line.contains("ใคร"):
 					check(int(WeeklyCollect.ai_counts(i, t)[k]) > 0, "%s only claims a piece it found (%s)" % [s.name, line])
