@@ -39,8 +39,9 @@ var title_screen: CanvasLayer
 var class_screen: CanvasLayer
 
 var _fade: ColorRect
-## On the fade while a zone builds: where to and how far along (Zone.load_progress).
-var _loading: Label
+## On the fade while a zone builds: the map's picture, where to and how far along
+## (Zone.load_progress).
+var _loading: TravelScreen
 var _traveling := false
 ## A second line on it while the game comes back from a refresh of its own (SelfRefresh).
 var _loading_note := ""
@@ -63,16 +64,7 @@ func _ready() -> void:
 	_fade.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_fade.modulate.a = 0.0
 	fade_layer.add_child(_fade)
-	_loading = Label.new()
-	_loading.set_anchors_and_offsets_preset(Control.PRESET_CENTER_BOTTOM)
-	_loading.offset_top = -150
-	_loading.offset_bottom = -90
-	_loading.offset_left = -400
-	_loading.offset_right = 400
-	_loading.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	_loading.add_theme_font_size_override("font_size", 26)
-	_loading.add_theme_color_override("font_color", Color("ffe9a8"))
-	_loading.visible = false
+	_loading = TravelScreen.new()
 	_fade.add_child(_loading)
 	add_child(ToastLayer.new())
 	var flash_layer := CanvasLayer.new()
@@ -389,8 +381,7 @@ func _come_back(note: Dictionary) -> void:
 	var fell := bool(note.get("fell", false))
 	_loading_note = SelfRefresh.FELL_MESSAGE if fell else SelfRefresh.MESSAGE
 	_fade.modulate.a = 1.0
-	_loading.text = _loading_note
-	_loading.visible = true
+	_loading.open(Game.current_zone, _loading_note)
 	# The page can tell its heap from the first frame on (window.toonHeapBytes).
 	await get_tree().process_frame
 	MemoryGuard.read_now(get_tree())
@@ -422,19 +413,18 @@ func refresh_here() -> void:
 	_traveling = true
 	var here := zone
 	here.hero.grace(120.0)
+	_loading.open(here.zone_id, SelfRefresh.MESSAGE)
 	await _fade_to(1.0, 0.35)
 	var note := SelfRefresh.place_note(here)
 	note["reason"] = "asked"
 	here.process_mode = Node.PROCESS_MODE_DISABLED
-	_loading.text = SelfRefresh.MESSAGE
-	_loading.visible = true
 	if await SelfRefresh.leave(get_tree(), note):
 		return
-	_loading.visible = false
 	here.process_mode = Node.PROCESS_MODE_INHERIT
 	here.hero.grace(SelfRefresh.ARRIVE_GRACE)
 	Game.say("รีเฟรชไม่สำเร็จ เล่นต่อได้ตามปกติ", &"warning")
 	await _fade_to(0.0, 0.45)
+	_loading.clear()
 	_traveling = false
 
 
@@ -501,8 +491,9 @@ func go(zone_id: StringName, instant := false, warping := false) -> void:
 	_traveling = true
 	player_card.close_card()
 	var from_zone := String(Game.current_zone)
+	_loading.open(zone_id, _loading_note if refresh == "" else SelfRefresh.MESSAGE)
 	if instant:
-		_fade.modulate.a = 1.0  # black while the zone builds, then it fades in like any other trip
+		_fade.modulate.a = 1.0  # shut while the zone builds, then it fades in like any other trip
 	else:
 		await _fade_to(1.0, 0.35)
 	if dialog.is_open:
@@ -511,11 +502,8 @@ func go(zone_id: StringName, instant := false, warping := false) -> void:
 	await get_tree().process_frame
 	Game.current_zone = zone_id
 	if refresh != "":
-		_loading.text = SelfRefresh.MESSAGE
-		_loading.visible = true
 		if await SelfRefresh.leave(get_tree(), {"reason": refresh, "spawn": "" if warping else from_zone}):
 			return  # the next page builds the map
-		_loading.visible = false
 	Game.save()
 	if from_zone != String(zone_id) and not warping:
 		Game.profile["spawn_override"] = from_zone
@@ -546,15 +534,11 @@ func go(zone_id: StringName, instant := false, warping := false) -> void:
 	# The zone builds a slice per frame behind the black fade (no long freeze); wait for it,
 	# then let two frames draw it once (first-draw shader/texture work) before fading in.
 	if not z.is_built:
-		var where := String(ZoneData.get_zone(zone_id).get("name", ""))
-		var note := "" if _loading_note == "" else "\n" + _loading_note
-		_loading.text = "กำลังโหลด %s...%s" % [where, note]
-		_loading.visible = true
 		z.load_progress.connect(func(share: float, what: String):
 			if is_instance_valid(_loading):
-				_loading.text = "กำลังโหลด %s... %d%%\n%s" % [where, int(share * 100.0), what if note == "" else _loading_note])
+				_loading.progress(share, what if _loading_note == "" else _loading_note))
 		await z.built
-	_loading.visible = false
+	_loading.progress(1.0, "")
 	BootTrace.mark("zone_built")
 	zone = z
 	await get_tree().process_frame
@@ -564,6 +548,7 @@ func go(zone_id: StringName, instant := false, warping := false) -> void:
 	hud.visible = not z.watching()
 	Game.save()
 	await _fade_to(0.0, 0.45)
+	_loading.clear()
 	_traveling = false
 
 

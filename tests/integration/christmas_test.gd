@@ -389,6 +389,17 @@ func _village() -> void:
 			check(verts <= 120 * town.drift_count and town.drifts.mesh.get_surface_count() == 1, "a light mesh, one draw (%d vertices)" % verts)
 			var hits := 0
 			var arrays := town.drifts.mesh.surface_get_arrays(0)
+			# Worked out in parts (DRIFT_PART), it is what it would be all at once.
+			var once := SurfaceTool.new()
+			once.create_from_arrays(arrays)
+			once.generate_normals()
+			var whole := once.commit_to_arrays()
+			var off := 0.0
+			var normals: PackedVector3Array = arrays[Mesh.ARRAY_NORMAL]
+			if whole[Mesh.ARRAY_NORMAL].size() == normals.size():
+				for k in normals.size():
+					off = maxf(off, normals[k].distance_to(whole[Mesh.ARRAY_NORMAL][k]))
+			check(verts > ChristmasTown.DRIFT_PART and whole[Mesh.ARRAY_VERTEX] == arrays[Mesh.ARRAY_VERTEX] and whole[Mesh.ARRAY_INDEX] == arrays[Mesh.ARRAY_INDEX] and off < 0.01, "the drifts in parts are the drifts at once (%d vertices, normals within %.4f)" % [verts, off])
 			var pos: PackedVector3Array = arrays[Mesh.ARRAY_VERTEX]
 			var top := 0.0
 			for p in pos:

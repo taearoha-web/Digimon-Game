@@ -4,6 +4,13 @@ This snapshot includes all changes through 12 October 2026. Read `../START_HERE_
 
 # Toon Tale
 
+## Every map has its own picture while it loads (December 2026)
+
+- **`TravelScreen`** (`ui/travel_screen.gd`, on Main's fade) replaces the black screen of a trip: the map's picture over the whole screen, its name, level and boss (read off `ZoneData` / `MonsterData`), the bar and step of `Zone.load_progress`, sparks and a line of advice, in the start page's colours. A game that comes back by itself shows the picture of the map it goes to with its own line (`SelfRefresh`).
+- **The pictures** (`assets/ui/loading/ZONE.webp`, 1280x640, one per map and one for every guild's hall) are photographs of the real game: `tests/tools/loading_art.tscn` builds each map, puts its boss at its spot and two heroes in the gear of its level in front (`tools/loading_art.json`), `tools/loading_art.py` packs them. A new map needs a shot there; without one the words stand on a dark ground.
+- **Memory**: one picture is held at a time and only while it is seen (`open` / `clear`, loaded past the resource cache), 2.4 MB while it shows.
+- `tests/integration/travel_screen_test.tscn` (CI) checks every map has its picture and that nothing is kept; `tests/tools/travel_shot.tscn` shows the layout at any size.
+
 ## The blacksmith's tier upgrade resets the + (December 2026)
 
 - **A success now gives the new piece at +0** (`GearUpgrade.upgraded`, `Game.upgrade_gear`): every rung (★50→★100→★150→★200→ชุดประจำอาชีพ, ★250→★350, ★350→★500) keeps the piece's uid, lock, where it is (worn stays worn) and its red / mythic grade, but no longer carries its + up, and the price is the new piece's own. Before, a +15 piece stayed +15 and so chained straight to ★500 at 100% a step; now the next step tries again at 20% (+0) until the piece is enhanced anew. A failed try is as before (the materials are lost, the piece stays as it was) and the chance rule is unchanged (20% at +0 to a sure success at +15, ring / amulet always 20%).

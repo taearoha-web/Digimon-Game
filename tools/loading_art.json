@@ -1,0 +1,1075 @@
+{
+ "size": [
+  2560,
+  1280
+ ],
+ "shots": {
+  "town": {
+   "yaw": 0,
+   "at": [
+    0,
+    -13
+   ],
+   "dist": 9,
+   "boss": {
+    "id": "none"
+   },
+   "heroes": [
+    {
+     "cls": "parasol",
+     "tier": "star50",
+     "x": -2.35,
+     "turn": 22,
+     "near": 6.2,
+     "clip": "Idle",
+     "sec": 0.4,
+     "look": {
+      "gender": 1,
+      "body": 1
+     }
+    },
+    {
+     "cls": "warrior",
+     "tier": "star50",
+     "x": 2.35,
+     "turn": -22,
+     "near": 6.2,
+     "clip": "2H_Melee_Idle",
+     "sec": 0.3,
+     "look": {
+      "gender": 0,
+      "body": 0
+     }
+    }
+   ]
+  },
+  "meadow": {
+   "yaw": 0,
+   "heroes": [
+    {
+     "cls": "warrior",
+     "tier": "lv10",
+     "x": -2.35,
+     "turn": 22,
+     "near": 6.2,
+     "clip": "2H_Melee_Idle",
+     "sec": 0.3,
+     "look": {
+      "gender": 0,
+      "body": 1
+     }
+    },
+    {
+     "cls": "archer",
+     "tier": "lv10",
+     "x": 2.35,
+     "turn": -22,
+     "near": 6.2,
+     "clip": "Idle",
+     "sec": 0.4,
+     "look": {
+      "gender": 1,
+      "body": 0
+     }
+    }
+   ],
+   "boss": {
+    "scale": 1.45
+   }
+  },
+  "dark_forest": {
+   "yaw": 0,
+   "heroes": [
+    {
+     "cls": "mage",
+     "tier": "lv50",
+     "x": -2.35,
+     "turn": 22,
+     "near": 6.2,
+     "clip": "Spellcast_Raise",
+     "sec": 0.7,
+     "look": {
+      "gender": 1,
+      "body": 2
+     }
+    },
+    {
+     "cls": "assassin",
+     "tier": "lv50",
+     "x": 2.35,
+     "turn": -22,
+     "near": 6.2,
+     "clip": "Idle",
+     "sec": 0.4,
+     "look": {
+      "gender": 0,
+      "body": 0
+     }
+    }
+   ],
+   "dist": 11,
+   "boss": {
+    "lift": -1.0,
+    "scale": 1.15,
+    "dz": 1.5
+   }
+  },
+  "desert": {
+   "yaw": 270,
+   "heroes": [
+    {
+     "cls": "gunslinger",
+     "tier": "lv50",
+     "x": -2.35,
+     "turn": 22,
+     "near": 6.2,
+     "clip": "Idle",
+     "sec": 0.4,
+     "look": {
+      "gender": 0,
+      "body": 2
+     }
+    },
+    {
+     "cls": "priest",
+     "tier": "lv50",
+     "x": 2.35,
+     "turn": -22,
+     "near": 6.2,
+     "clip": "Idle",
+     "sec": 0.4,
+     "look": {
+      "gender": 1,
+      "body": 1
+     }
+    }
+   ]
+  },
+  "snow": {
+   "yaw": 0,
+   "heroes": [
+    {
+     "cls": "archer",
+     "tier": "lv50",
+     "x": -2.35,
+     "turn": 22,
+     "near": 6.2,
+     "clip": "Idle",
+     "sec": 0.4,
+     "look": {
+      "gender": 1,
+      "body": 1
+     }
+    },
+    {
+     "cls": "defender",
+     "tier": "lv50",
+     "x": 2.35,
+     "turn": -22,
+     "near": 6.2,
+     "clip": "Idle",
+     "sec": 0.4,
+     "look": {
+      "gender": 0,
+      "body": 3
+     }
+    }
+   ]
+  },
+  "volcano": {
+   "yaw": 270,
+   "heroes": [
+    {
+     "cls": "muaythai",
+     "tier": "lv100",
+     "x": -2.35,
+     "turn": 22,
+     "near": 6.2,
+     "clip": "Idle",
+     "sec": 0.4,
+     "look": {
+      "gender": 0,
+      "body": 1
+     }
+    },
+    {
+     "cls": "mage",
+     "tier": "lv100",
+     "x": 2.35,
+     "turn": -22,
+     "near": 6.2,
+     "clip": "Spellcast_Raise",
+     "sec": 0.7,
+     "look": {
+      "gender": 1,
+      "body": 0
+     }
+    }
+   ]
+  },
+  "graveyard": {
+   "yaw": 270,
+   "heroes": [
+    {
+     "cls": "priest",
+     "tier": "lv100",
+     "x": -2.35,
+     "turn": 22,
+     "near": 6.2,
+     "clip": "Idle",
+     "sec": 0.4,
+     "look": {
+      "gender": 1,
+      "body": 0
+     }
+    },
+    {
+     "cls": "darklord",
+     "tier": "lv100",
+     "x": 2.35,
+     "turn": -22,
+     "near": 6.2,
+     "clip": "Idle",
+     "sec": 0.4,
+     "look": {
+      "gender": 0,
+      "body": 1
+     }
+    }
+   ]
+  },
+  "swamp": {
+   "yaw": 180,
+   "heroes": [
+    {
+     "cls": "assassin",
+     "tier": "lv100",
+     "x": -2.35,
+     "turn": 22,
+     "near": 6.2,
+     "clip": "Idle",
+     "sec": 0.4,
+     "look": {
+      "gender": 1,
+      "body": 3
+     }
+    },
+    {
+     "cls": "bard",
+     "tier": "lv100",
+     "x": 2.35,
+     "turn": -22,
+     "near": 6.2,
+     "clip": "Idle",
+     "sec": 0.4,
+     "look": {
+      "gender": 0,
+      "body": 0
+     }
+    }
+   ]
+  },
+  "storm": {
+   "yaw": 270,
+   "heroes": [
+    {
+     "cls": "lancer",
+     "tier": "lv100",
+     "x": -2.35,
+     "turn": 22,
+     "near": 6.2,
+     "clip": "Idle",
+     "sec": 0.4,
+     "look": {
+      "gender": 0,
+      "body": 0
+     }
+    },
+    {
+     "cls": "gunslinger",
+     "tier": "lv100",
+     "x": 2.35,
+     "turn": -22,
+     "near": 6.2,
+     "clip": "Idle",
+     "sec": 0.4,
+     "look": {
+      "gender": 1,
+      "body": 2
+     }
+    }
+   ]
+  },
+  "sky": {
+   "yaw": 90,
+   "heroes": [
+    {
+     "cls": "bard",
+     "tier": "lv100",
+     "x": -2.35,
+     "turn": 22,
+     "near": 6.2,
+     "clip": "Idle",
+     "sec": 0.4,
+     "look": {
+      "gender": 1,
+      "body": 1
+     }
+    },
+    {
+     "cls": "lunar",
+     "tier": "lv100",
+     "x": 2.35,
+     "turn": -22,
+     "near": 6.2,
+     "clip": "Idle",
+     "sec": 0.4,
+     "look": {
+      "gender": 1,
+      "body": 2
+     }
+    }
+   ]
+  },
+  "abyss": {
+   "yaw": 270,
+   "heroes": [
+    {
+     "cls": "darklord",
+     "tier": "lv100",
+     "x": -2.35,
+     "turn": 22,
+     "near": 6.2,
+     "clip": "Idle",
+     "sec": 0.4,
+     "look": {
+      "gender": 0,
+      "body": 2
+     }
+    },
+    {
+     "cls": "priest",
+     "tier": "lv100",
+     "x": 2.35,
+     "turn": -22,
+     "near": 6.2,
+     "clip": "Idle",
+     "sec": 0.4,
+     "look": {
+      "gender": 1,
+      "body": 1
+     }
+    }
+   ],
+   "dist": 10.5,
+   "boss": {
+    "lift": -1.6,
+    "dz": 2.5
+   }
+  },
+  "void": {
+   "yaw": 0,
+   "heroes": [
+    {
+     "cls": "mage",
+     "tier": "star50",
+     "x": -2.35,
+     "turn": 22,
+     "near": 6.2,
+     "clip": "Spellcast_Raise",
+     "sec": 0.7,
+     "look": {
+      "gender": 1,
+      "body": 0
+     }
+    },
+    {
+     "cls": "warrior",
+     "tier": "star50",
+     "x": 2.35,
+     "turn": -22,
+     "near": 6.2,
+     "clip": "2H_Melee_Idle",
+     "sec": 0.3,
+     "look": {
+      "gender": 0,
+      "body": 3
+     }
+    }
+   ]
+  },
+  "tower": {
+   "yaw": 0,
+   "dist": 11,
+   "boss": {
+    "id": "none"
+   },
+   "heroes": [
+    {
+     "cls": "lancer",
+     "tier": "star100",
+     "x": -2.35,
+     "turn": 22,
+     "near": 6.2,
+     "clip": "Idle",
+     "sec": 0.4,
+     "look": {
+      "gender": 1,
+      "body": 1
+     }
+    },
+    {
+     "cls": "lunar",
+     "tier": "star100",
+     "x": 2.35,
+     "turn": -22,
+     "near": 6.2,
+     "clip": "Idle",
+     "sec": 0.4,
+     "look": {
+      "gender": 0,
+      "body": 1
+     }
+    }
+   ]
+  },
+  "pvp": {
+   "yaw": 0,
+   "dist": 11,
+   "boss": {
+    "id": "none"
+   },
+   "heroes": [
+    {
+     "cls": "muaythai",
+     "tier": "star200",
+     "x": -2.2,
+     "turn": 62,
+     "near": 6.2,
+     "clip": "Idle",
+     "sec": 0.4,
+     "look": {
+      "gender": 0,
+      "body": 1
+     }
+    },
+    {
+     "cls": "assassin",
+     "tier": "star200",
+     "x": 2.2,
+     "turn": -62,
+     "near": 6.2,
+     "clip": "Idle",
+     "sec": 0.4,
+     "look": {
+      "gender": 1,
+      "body": 2
+     }
+    }
+   ]
+  },
+  "guildwar": {
+   "yaw": 0,
+   "at": [
+    0,
+    26
+   ],
+   "dist": 8,
+   "boss": {
+    "id": "none"
+   },
+   "heroes": [
+    {
+     "cls": "defender",
+     "tier": "star200",
+     "x": -2.35,
+     "turn": 22,
+     "near": 6.2,
+     "clip": "Idle",
+     "sec": 0.4,
+     "look": {
+      "gender": 0,
+      "body": 0
+     }
+    },
+    {
+     "cls": "archer",
+     "tier": "star200",
+     "x": 2.35,
+     "turn": -22,
+     "near": 6.2,
+     "clip": "Idle",
+     "sec": 0.4,
+     "look": {
+      "gender": 1,
+      "body": 3
+     }
+    }
+   ]
+  },
+  "arena": {
+   "yaw": 270,
+   "dist": 11,
+   "boss": {
+    "id": "none"
+   },
+   "heroes": [
+    {
+     "cls": "warrior",
+     "tier": "lv50",
+     "x": -2.2,
+     "turn": 62,
+     "near": 6.2,
+     "clip": "2H_Melee_Idle",
+     "sec": 0.3,
+     "look": {
+      "gender": 1,
+      "body": 1
+     }
+    },
+    {
+     "cls": "gunslinger",
+     "tier": "lv50",
+     "x": 2.2,
+     "turn": -62,
+     "near": 6.2,
+     "clip": "Idle",
+     "sec": 0.4,
+     "look": {
+      "gender": 0,
+      "body": 2
+     }
+    }
+   ]
+  },
+  "dawn_forest": {
+   "yaw": 0,
+   "side": -1.2,
+   "heroes": [
+    {
+     "cls": "archer",
+     "tier": "star50",
+     "x": -2.35,
+     "turn": 22,
+     "near": 6.2,
+     "clip": "Idle",
+     "sec": 0.4,
+     "look": {
+      "gender": 1,
+      "body": 0
+     }
+    },
+    {
+     "cls": "priest",
+     "tier": "star50",
+     "x": 2.35,
+     "turn": -22,
+     "near": 6.2,
+     "clip": "Idle",
+     "sec": 0.4,
+     "look": {
+      "gender": 0,
+      "body": 1
+     }
+    }
+   ]
+  },
+  "crystal_valley": {
+   "yaw": 180,
+   "heroes": [
+    {
+     "cls": "lunar",
+     "tier": "star50",
+     "x": -2.35,
+     "turn": 22,
+     "near": 6.2,
+     "clip": "Idle",
+     "sec": 0.4,
+     "look": {
+      "gender": 1,
+      "body": 1
+     }
+    },
+    {
+     "cls": "defender",
+     "tier": "star50",
+     "x": 2.35,
+     "turn": -22,
+     "near": 6.2,
+     "clip": "Idle",
+     "sec": 0.4,
+     "look": {
+      "gender": 0,
+      "body": 1
+     }
+    }
+   ]
+  },
+  "sky_citadel": {
+   "yaw": 0,
+   "heroes": [
+    {
+     "cls": "lancer",
+     "tier": "star100",
+     "x": -2.35,
+     "turn": 22,
+     "near": 6.2,
+     "clip": "Idle",
+     "sec": 0.4,
+     "look": {
+      "gender": 0,
+      "body": 2
+     }
+    },
+    {
+     "cls": "bard",
+     "tier": "star100",
+     "x": 2.35,
+     "turn": -22,
+     "near": 6.2,
+     "clip": "Idle",
+     "sec": 0.4,
+     "look": {
+      "gender": 1,
+      "body": 0
+     }
+    }
+   ]
+  },
+  "eclipse_realm": {
+   "yaw": 0,
+   "heroes": [
+    {
+     "cls": "assassin",
+     "tier": "star150",
+     "x": -2.35,
+     "turn": 22,
+     "near": 6.2,
+     "clip": "Idle",
+     "sec": 0.4,
+     "look": {
+      "gender": 1,
+      "body": 1
+     }
+    },
+    {
+     "cls": "darklord",
+     "tier": "star150",
+     "x": 2.35,
+     "turn": -22,
+     "near": 6.2,
+     "clip": "Idle",
+     "sec": 0.4,
+     "look": {
+      "gender": 0,
+      "body": 0
+     }
+    }
+   ]
+  },
+  "lotus_sanctum": {
+   "yaw": 0,
+   "heroes": [
+    {
+     "cls": "priest",
+     "tier": "star200",
+     "x": -2.35,
+     "turn": 22,
+     "near": 6.2,
+     "clip": "Idle",
+     "sec": 0.4,
+     "look": {
+      "gender": 1,
+      "body": 2
+     }
+    },
+    {
+     "cls": "parasol",
+     "tier": "star200",
+     "x": 2.35,
+     "turn": -22,
+     "near": 6.2,
+     "clip": "Idle",
+     "sec": 0.4,
+     "look": {
+      "gender": 1,
+      "body": 0
+     }
+    }
+   ]
+  },
+  "drowned_abyss": {
+   "yaw": 0,
+   "heroes": [
+    {
+     "cls": "gunslinger",
+     "tier": "divine",
+     "x": -2.35,
+     "turn": 22,
+     "near": 6.2,
+     "clip": "Idle",
+     "sec": 0.4,
+     "look": {
+      "gender": 1,
+      "body": 0
+     }
+    },
+    {
+     "cls": "mage",
+     "tier": "divine",
+     "x": 2.35,
+     "turn": -22,
+     "near": 6.2,
+     "clip": "Spellcast_Raise",
+     "sec": 0.7,
+     "look": {
+      "gender": 0,
+      "body": 2
+     }
+    }
+   ]
+  },
+  "sky_dragon_isle": {
+   "yaw": 270,
+   "heroes": [
+    {
+     "cls": "muaythai",
+     "tier": "set",
+     "x": -2.35,
+     "turn": 22,
+     "near": 6.2,
+     "clip": "Idle",
+     "sec": 0.4,
+     "look": {
+      "gender": 1,
+      "body": 1
+     }
+    },
+    {
+     "cls": "lunar",
+     "tier": "set",
+     "x": 2.35,
+     "turn": -22,
+     "near": 6.2,
+     "clip": "Idle",
+     "sec": 0.4,
+     "look": {
+      "gender": 0,
+      "body": 0
+     }
+    }
+   ]
+  },
+  "heaven_realm": {
+   "yaw": 0,
+   "heroes": [
+    {
+     "cls": "bard",
+     "tier": "heaven",
+     "x": -2.35,
+     "turn": 22,
+     "near": 6.2,
+     "clip": "Idle",
+     "sec": 0.4,
+     "look": {
+      "gender": 1,
+      "body": 3
+     }
+    },
+    {
+     "cls": "defender",
+     "tier": "heaven",
+     "x": 2.35,
+     "turn": -22,
+     "near": 6.2,
+     "clip": "Idle",
+     "sec": 0.4,
+     "look": {
+      "gender": 0,
+      "body": 1
+     }
+    }
+   ]
+  },
+  "underworld": {
+   "yaw": 0,
+   "heroes": [
+    {
+     "cls": "darklord",
+     "tier": "chatur",
+     "x": -2.35,
+     "turn": 22,
+     "near": 6.2,
+     "clip": "Idle",
+     "sec": 0.4,
+     "look": {
+      "gender": 0,
+      "body": 1
+     }
+    },
+    {
+     "cls": "summoner",
+     "tier": "chatur",
+     "x": 2.35,
+     "turn": -22,
+     "near": 6.2,
+     "clip": "Idle",
+     "sec": 0.4,
+     "look": {
+      "gender": 1,
+      "body": 1
+     }
+    }
+   ]
+  },
+  "fox_shrine": {
+   "yaw": 0,
+   "boss": {
+    "id": "fox",
+    "turn": 0,
+    "dz": 8
+   },
+   "heroes": [
+    {
+     "cls": "warrior",
+     "tier": "chatur",
+     "x": -2.35,
+     "turn": 22,
+     "near": 6.2,
+     "clip": "2H_Melee_Idle",
+     "sec": 0.3,
+     "look": {
+      "gender": 0,
+      "body": 0
+     }
+    },
+    {
+     "cls": "parasol",
+     "tier": "chatur",
+     "x": 2.35,
+     "turn": -22,
+     "near": 6.2,
+     "clip": "Idle",
+     "sec": 0.4,
+     "look": {
+      "gender": 1,
+      "body": 1
+     }
+    }
+   ]
+  },
+  "raid": {
+   "yaw": 0,
+   "boss": {
+    "id": "raid"
+   },
+   "heroes": [
+    {
+     "cls": "defender",
+     "tier": "star100",
+     "x": -2.35,
+     "turn": 22,
+     "near": 6.2,
+     "clip": "Idle",
+     "sec": 0.4,
+     "look": {
+      "gender": 1,
+      "body": 0
+     }
+    },
+    {
+     "cls": "priest",
+     "tier": "star100",
+     "x": 2.35,
+     "turn": -22,
+     "near": 6.2,
+     "clip": "Idle",
+     "sec": 0.4,
+     "look": {
+      "gender": 0,
+      "body": 2
+     }
+    }
+   ]
+  },
+  "shadow_throne": {
+   "yaw": 270,
+   "boss": {
+    "id": "shadow_queen"
+   },
+   "heroes": [
+    {
+     "cls": "lancer",
+     "tier": "sky",
+     "x": -2.35,
+     "turn": 22,
+     "near": 6.2,
+     "clip": "Idle",
+     "sec": 0.4,
+     "look": {
+      "gender": 1,
+      "body": 2
+     }
+    },
+    {
+     "cls": "mechanic",
+     "tier": "sky",
+     "x": 2.35,
+     "turn": -22,
+     "near": 6.2,
+     "clip": "Idle",
+     "sec": 0.4,
+     "look": {
+      "gender": 0,
+      "body": 1
+     }
+    }
+   ]
+  },
+  "celestial_trial": {
+   "yaw": 0,
+   "boss": {
+    "id": "trial_guardian",
+    "scale": 1.2
+   },
+   "heroes": [
+    {
+     "cls": "warrior",
+     "tier": "heaven",
+     "x": -2.75,
+     "turn": 22,
+     "near": 6.2,
+     "clip": "2H_Melee_Idle",
+     "sec": 0.3,
+     "look": {
+      "gender": 1,
+      "body": 0
+     }
+    },
+    {
+     "cls": "mage",
+     "tier": "heaven",
+     "x": 2.95,
+     "turn": -22,
+     "near": 6.2,
+     "clip": "Idle",
+     "sec": 0.4,
+     "look": {
+      "gender": 1,
+      "body": 1
+     }
+    }
+   ]
+  },
+  "dragon_tomb": {
+   "yaw": 0,
+   "boss": {
+    "id": "dungeon"
+   },
+   "heroes": [
+    {
+     "cls": "mechanic",
+     "tier": "star50",
+     "x": -2.35,
+     "turn": 22,
+     "near": 6.2,
+     "clip": "Idle",
+     "sec": 0.4,
+     "look": {
+      "gender": 0,
+      "body": 0
+     }
+    },
+    {
+     "cls": "archer",
+     "tier": "star50",
+     "x": 2.35,
+     "turn": -22,
+     "near": 6.2,
+     "clip": "Idle",
+     "sec": 0.4,
+     "look": {
+      "gender": 1,
+      "body": 1
+     }
+    }
+   ]
+  },
+  "maze_war": {
+   "yaw": 24,
+   "at": [
+    0,
+    3
+   ],
+   "dist": 14,
+   "boss": {
+    "id": "none"
+   },
+   "heroes": [
+    {
+     "cls": "summoner",
+     "tier": "star200",
+     "x": -2.35,
+     "turn": 22,
+     "near": 6.2,
+     "clip": "Idle",
+     "sec": 0.4,
+     "look": {
+      "gender": 1,
+      "body": 1
+     }
+    },
+    {
+     "cls": "muaythai",
+     "tier": "star200",
+     "x": 2.35,
+     "turn": -22,
+     "near": 6.2,
+     "clip": "Idle",
+     "sec": 0.4,
+     "look": {
+      "gender": 0,
+      "body": 2
+     }
+    }
+   ]
+  },
+  "guild_hall": {
+   "yaw": 0,
+   "dist": 9,
+   "boss": {
+    "id": "none"
+   },
+   "heroes": [
+    {
+     "cls": "bard",
+     "tier": "star200",
+     "x": -2.35,
+     "turn": 22,
+     "look": {
+      "gender": 1,
+      "body": 0
+     },
+     "clip": "Idle",
+     "sec": 0.4
+    },
+    {
+     "cls": "mechanic",
+     "tier": "star200",
+     "x": 2.35,
+     "turn": -22,
+     "look": {
+      "gender": 0,
+      "body": 2
+     },
+     "clip": "Idle",
+     "sec": 0.4
+    }
+   ],
+   "at": [
+    0,
+    -6
+   ]
+  }
+ }
+}

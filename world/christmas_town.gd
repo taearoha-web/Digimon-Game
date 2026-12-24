@@ -801,6 +801,7 @@ func _build_drifts() -> void:
 	rng.seed = 2412
 	var st := SurfaceTool.new()
 	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var all: Array = []
 	var seg := 12
 	# [radius, height] of each ring (a (1 - r²)^1.5 mound), the rim sunk under the ground.
 	var rings := [[0.5, 0.65], [0.84, 0.2], [1.0, -1.0]]
@@ -861,16 +862,51 @@ func _build_drifts() -> void:
 			verts += 1 + seg * rings.size()
 		if added > 0:
 			drift_count += 1
+		if verts >= DRIFT_PART:
+			_add_drifts(all, st)
+			verts = 0
 	if drift_count == 0:
 		return
-	st.generate_normals()
+	if verts > 0:
+		_add_drifts(all, st)
+	var mesh := ArrayMesh.new()
+	mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, all)
 	drifts = MeshInstance3D.new()
 	drifts.name = "SnowDrifts"
-	drifts.mesh = st.commit()
+	drifts.mesh = mesh
 	drifts.material_override = _drift_mat.duplicate()
 	drifts.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	drifts.set_meta("visual_only", true)
 	add_child(drifts)
+
+
+## The drifts are one mesh, worked out this many vertices at a time: a SurfaceTool unfolds
+## what it finds the normals of into 168 bytes a corner, all in one piece. For the whole town
+## at once those pieces were the largest the game asked for (29 MB of a phone's page, which
+## never gets smaller again).
+const DRIFT_PART := 1000
+
+
+## Finishes the lobes in `st` (none shares a vertex with another), puts them behind those in
+## `all` (Mesh.ARRAY_*) and empties `st` for the next.
+static func _add_drifts(all: Array, st: SurfaceTool) -> void:
+	st.generate_normals()
+	var part := st.commit_to_arrays()
+	st.clear()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	if all.is_empty():
+		all.assign(part)
+		return
+	var base := (all[Mesh.ARRAY_VERTEX] as PackedVector3Array).size()
+	var corners: PackedInt32Array = part[Mesh.ARRAY_INDEX]
+	for k in corners.size():
+		corners[k] += base
+	part[Mesh.ARRAY_INDEX] = corners
+	for kind in Mesh.ARRAY_MAX:
+		if part[kind] != null:
+			var grown: Variant = all[kind]
+			grown.append_array(part[kind])
+			all[kind] = grown
 
 
 ## Whether a drift lobe at `c` reaching `reach` m stays off the clear spots and the

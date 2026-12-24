@@ -2253,7 +2253,7 @@ func _japan_village() -> void:
 	await main.go(&"town", true)
 	await _wait(0.4)
 	var back: Vector3 = main.zone.hero.global_position
-	check(back.distance_to(JapanVillage.GATE) < 9.0, "coming back from the meadow lands at the village gate")
+	check(back.distance_to(JapanVillage.ARRIVAL) < 1.0, "coming back from the meadow lands inside the village gate, clear of its portal")
 
 
 func _bag_tools() -> void:

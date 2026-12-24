@@ -46,7 +46,9 @@ func _has_point(point: Vector2) -> bool:
 
 func _gui_input(event: InputEvent) -> void:
 	if event is InputEventScreenTouch:
-		if event.pressed and _touch_index == -1:
+		# A new press always takes over, also from a finger whose release never came (the
+		# browser dropped it): the button stayed dead until the HUD was hidden once.
+		if event.pressed:
 			_touch_index = event.index
 			_press()
 		elif not event.pressed and event.index == _touch_index:

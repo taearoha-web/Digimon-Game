@@ -1079,13 +1079,24 @@ func _face(direction: Vector3, delta: float, rate := 12.0) -> void:
 
 
 func _clamp_to_field() -> void:
-	var flat := Vector2(global_position.x, global_position.z)
-	if field_hall.has_area() and field_hall.has_point(flat):
+	keep_inside(self)
+
+
+## How far past the hero's edge a monster or a companion may stand.
+const EDGE_SLACK := 1.0
+
+
+## The edge of the map holds [param body] (the hero, a monster, a companion): the round
+## edge, or the hall past it (field_hall). It is put back on the edge, however it came past
+## it (a knock-back, a pull, a spot beside a hero at the edge).
+func keep_inside(body: Node3D, slack := 0.0) -> void:
+	var p := body.global_position
+	var limit := field_radius + slack
+	var far := p.x * p.x + p.z * p.z
+	if far <= limit * limit or (field_hall.has_area() and field_hall.has_point(Vector2(p.x, p.z))):
 		return
-	if flat.length() > field_radius:
-		flat = flat.normalized() * field_radius
-		global_position.x = flat.x
-		global_position.z = flat.y
+	var k := limit / sqrt(far)
+	body.global_position = Vector3(p.x * k, p.y, p.z * k)
 
 
 # ---------------------------------------------------------------------------
