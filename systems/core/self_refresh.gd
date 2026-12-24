@@ -16,6 +16,12 @@ extends RefCounted
 ## from the browser's storage as written, and otherwise the trip simply goes on. The page
 ## that comes back is marked once, for two minutes: closed again while loading, the game
 ## opens at its normal start screen.
+##
+## The phone closed the page all the same (or the graphics were lost, the engine stopped, a
+## new version was taken, the player pressed reload): while a hero plays, the page keeps
+## where it is (`keep`, every few seconds, in localStorage: nothing of a save), and the page
+## that opens next goes straight on from there in the same way ("fell"). At most once in a
+## row: a page that was closed again soon after opens at its normal start screen.
 
 # --- When ---------------------------------------------------------------------------
 # What is known:
@@ -61,6 +67,9 @@ const PATH := "user://toon_tale_refresh.json"
 const VERSION := 1
 ## The line under the loading bar, before the page closes and while the map is built again.
 const MESSAGE := "กำลังคืนหน่วยความจำ แล้วกลับไปเล่นต่อ"
+## The same for a hero whose page was closed under it, and what it is told once it is back.
+const FELL_MESSAGE := "กำลังพากลับไปเล่นต่อจากที่ค้างไว้"
+const FELL_TOLD := "หน้าเกมถูกปิดไป พากลับมาเล่นต่อให้แล้ว"
 
 ## The heap in the page's first map (MB; 0 until read).
 static var base_heap := 0.0
@@ -69,6 +78,9 @@ static var returned := false
 ## A page that came back by itself has no sound until the first touch (the browser's rule):
 ## a silent mixer is no sign of trouble until it has run once (Game._watch_audio_stall).
 static var awaiting_touch := false
+## The hero was in a guild war when its page was closed: it goes straight back into it, without
+## the question a normal start asks (Main._first_map; once).
+static var into_war := false
 ## Tests: seconds since the page was opened (-1 reads the clock), and the page's side
 ## ({problem, forced, begin, state, cancel, back, arrived} as in window.toonRefresh).
 static var up_override := -1.0
@@ -253,6 +265,8 @@ static func _stay(why: String) -> bool:
 ## the reload was the game's own, and the slot still holds the very save it left.
 static func take_return() -> Dictionary:
 	var id := _ask("back")
+	if id == FELL:
+		return _fallen()
 	if not FileAccess.file_exists(PATH):
 		return {}
 	var parsed: Variant = JSON.parse_string(FileAccess.get_file_as_string(PATH))
@@ -272,6 +286,7 @@ static func take_return() -> Dictionary:
 static func restore(note: Dictionary) -> void:
 	returned = true
 	awaiting_touch = true
+	into_war = bool(note.get("fell", false)) and String(note.get("zone", "")) == "guildwar"
 	Game.party_from_note(note.get("party", []))
 	Hero.keep_riding = bool(note.get("riding", false))
 	Online.follow_later(String(note.get("follow", "")))
@@ -294,6 +309,8 @@ static func arrived(note: Dictionary, hero: Hero) -> void:
 	if hero == null or not is_instance_valid(hero) or not note.has("pos"):
 		return
 	hero.grace(ARRIVE_GRACE)
+	if String(note.get("zone", "")) != String(Game.current_zone):
+		return
 	if bool(note.get("auto", false)):
 		hero.set_auto(true)
 		if hero.auto and note.get("auto_at") is Array and (note.auto_at as Array).size() == 3:
@@ -320,12 +337,78 @@ static func _vec(list: Array) -> Vector3:
 	return Vector3(float(list[0]), float(list[1]), float(list[2]))
 
 
+# --- After the phone closed the page --------------------------------------------------------
+
+## What `_ask("back")` says on such a page (tools/web/session.js), instead of a refresh's id.
+const FELL := "fell"
+## How often the page is told where the hero is.
+const KEEP_SECONDS := 4.0
+## The hero is back this close to its last save's own time (seconds), or its place is not used.
+const KEEP_AGE := 120
+static var _keep_in := 0.0
+static var _kept := ""
+
+
+## Every frame (Game): where the hero is, for the page that opens if this one is closed.
+static func keep_tick(tree: SceneTree, delta: float) -> void:
+	_keep_in -= delta
+	if _keep_in <= 0.0:
+		_keep_in = KEEP_SECONDS
+		keep(tree)
+
+
+## The same at once (the page is being left). "" on the title and the character select: the
+## next page then opens at its start screen.
+static func keep(tree: SceneTree) -> void:
+	if not (OS.has_feature("web") or page != null):
+		return
+	var note := ""
+	var main := tree.current_scene if tree != null else null
+	if Game.has_profile and Game.playing and not Game.needs_class() and main != null:
+		var zone: Variant = main.get("zone")
+		var data := {"version": VERSION, "slot": Game.slot, "name": String(Game.profile.get("name", "")),
+			"saved_at": int(Game.profile.get("saved_at", 0)), "zone": String(Game.current_zone),
+			"party": Game.party_note(), "riding": Hero.keep_riding, "follow": Online.follow_id}
+		# Between two maps there is no hero to place: the entrance of the map it goes to.
+		if zone is Zone and is_instance_valid(zone) and zone.is_built and zone.zone_id == Game.current_zone \
+				and zone.hero != null and is_instance_valid(zone.hero) and not zone.hero.is_dead() and map_ok(zone.zone_id):
+			data.merge(place_note(zone))
+		note = JSON.stringify(data)
+	if note == _kept:
+		return
+	_kept = note
+	_ask("keep", note)
+
+
+## Where the hero was when the page before this one was closed, {} when that is not known or
+## the slot holds something else by now.
+static func _fallen() -> Dictionary:
+	var json := JSON.new()
+	if json.parse(_ask("kept")) != OK or not json.data is Dictionary:
+		return {}
+	var note: Dictionary = json.data
+	var slot := int(note.get("slot", 0))
+	if int(note.get("version", 0)) != VERSION or slot < 1 or slot > Game.SLOT_COUNT:
+		return {}
+	var hero := Game._read_slot(slot)
+	# "resume": saved while playing (not on the way back to the title).
+	if hero.is_empty() or String(hero.get("name", "")) != String(note.get("name", "")) or not bool(hero.get("resume", false)):
+		return {}
+	note["fell"] = true
+	note["spawn"] = ""
+	# The save is what counts: another map in it, or another time (the online save of another
+	# device), and the hero starts at that map's entrance.
+	if String(hero.get("zone", "")) != String(note.get("zone", "")) or absi(int(hero.get("saved_at", 0)) - int(note.get("saved_at", 0))) > KEEP_AGE:
+		note.erase("pos")
+	return note
+
+
 ## Asks window.toonRefresh (tools/web/session.js); "" where there is none.
 static func _ask(what: String, argument := "") -> String:
 	if page != null:
 		return String(page.call(what) if argument == "" else page.call(what, argument))
 	if not OS.has_feature("web"):
 		return ""
-	var given := JSON.stringify(argument) if what == "begin" else argument
+	var given := JSON.stringify(argument) if what in ["begin", "keep"] else argument
 	var answer: Variant = JavaScriptBridge.eval("window.toonRefresh ? String(window.toonRefresh.%s(%s)) : 'none'" % [what, given], true)
 	return answer if answer is String else "none"

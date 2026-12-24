@@ -28,13 +28,60 @@
   })();
   let refresh = 'idle';
   const interrupted = read(KEY);
+  // --- Back after the page was closed under the player (SelfRefresh in the game) -----------
+  // iOS closes a page without a word, takes its graphics, or drops it while the phone is
+  // locked; a new version, a stopped engine and the player's own reload end one too. While a
+  // hero plays, the game leaves here where it is (toonRefresh.keep: place, map, party, never
+  // a save). The page that opens next goes straight on from there, as after a refresh:
+  // without the start button, the account screen and the title.
+  const KEPT_KEY = 'toon_kept_v1', COMEBACK_KEY = 'toon_comeback_v1';
+  // Opened again this long after: a page that is loaded again in its own tab, or a new one
+  // (the home-screen icon). A page closed by hand and opened anew starts at its start screen.
+  const RELOADED_LIFE_MS = 12 * 3600000, OPENED_LIFE_MS = 30 * 60000;
+  // A page that came back and was closed within this time is not brought back again: whatever
+  // closed it may still be there, and the start screen is always the way out.
+  const SHORT_LIFE_MS = 90000;
+  const fell = (() => {
+    try {
+      const before = Number(localStorage.getItem(COMEBACK_KEY)) || 0;
+      if (back) { localStorage.setItem(COMEBACK_KEY, String(Date.now())); return null; }
+      const kept = JSON.parse(localStorage.getItem(KEPT_KEY));
+      if (!kept || typeof kept.note !== 'string' || !Number.isFinite(kept.at)) return null;
+      const seen = Math.max(kept.at, interrupted ? interrupted.lastSeenAt : 0), age = Date.now() - seen;
+      const type = window.performance?.getEntriesByType?.('navigation')?.[0]?.type;
+      const again = document.wasDiscarded === true || type === 'reload' || type === 'back_forward';
+      if (!(age >= 0 && age < (again ? RELOADED_LIFE_MS : OPENED_LIFE_MS))) return null;
+      if (!again && !(interrupted && ['running', 'hidden'].includes(interrupted.status))) return null;
+      if (before && seen - before < SHORT_LIFE_MS) return null;
+      localStorage.setItem(COMEBACK_KEY, String(Date.now()));
+      return { id: 'fell', fell: true, note: kept.note, full: kept.full === true, awaySeconds: Math.round(age / 1000) };
+    } catch (_) { return null; }
+  })();
   // The game saves at once and leaves its place (Game.page_leaving): called as the page is
   // hidden or closed, when its own loop does not run any more.
   function gameLeaving() {
     if (refresh !== 'idle' && refresh !== 'failed') return; // it has just saved, and reads that back
-    if (!current) return;
+    // A stopped engine is asked nothing more: its last save and its last place belong together.
+    if (!current || stopped || faultAt > aliveAt) return;
     try { if (window.toonLeaving) window.toonLeaving(); } catch (_) {}
     try { if (window.toonAccountsLeaving) window.toonAccountsLeaving(); } catch (_) {}
+  }
+  // The engine's loop has stopped for good (out of memory, a fault inside the engine): the
+  // picture stands still and nothing in the game can say so. Its sample every five seconds
+  // is the sign of life; frames of the page are counted so that a page that was itself held
+  // up or hidden is not mistaken for it.
+  const SILENT_MS = 25000, SILENT_AFTER_FAULT_MS = 9000, SILENT_FRAMES = 60;
+  let quietFrames = 0, aliveAt = 0, faultAt = 0, stopped = false;
+  // Hidden, or a panel of the page over the game: its loop rests, and that is no silence.
+  function engineRests() { quietFrames = 0; if (aliveAt) aliveAt = Date.now(); }
+  function watchEngine() {
+    if (stopped || !aliveAt || (refresh !== 'idle' && refresh !== 'failed')) { quietFrames = 0; return; }
+    quietFrames++;
+    const silent = Date.now() - aliveAt;
+    if (quietFrames < SILENT_FRAMES || silent < (faultAt > aliveAt ? SILENT_AFTER_FAULT_MS : SILENT_MS)) return;
+    stopped = true;
+    event('engine_stopped'); snapshot();
+    if (window.toonEngineStopped) window.toonEngineStopped();
   }
   // A page the game refreshed itself was not interrupted, unless the next one never came up.
   let previous = interrupted && (['running', 'hidden', 'page_hidden'].includes(interrupted.status) || (interrupted.status === 'refreshed' && !back)) ? interrupted : read(PREVIOUS);
@@ -143,6 +190,7 @@
       return;
     }
     const category = errorCategory(message), issue = safeIssue(message);
+    if (['memory_allocation_error', 'wasm_bounds_error', 'runtime_abort'].includes(category)) faultAt = Date.now();
     // A shader that failed to compile is named in the engine's own message (the shader's
     // name and the GLSL line): keep the first few such lines, nothing else.
     if ((issue === 'shader_error' || issue === 'graphics_error') && current) {
@@ -165,6 +213,7 @@
     if (over()) return;
     if (document.visibilityState === 'visible' && !reportOpen &&
         !(typeof window.toonCloudModalOpen === 'function' && window.toonCloudModalOpen())) {
+      watchEngine();
       if (previousFrame !== null) {
         const delta = timestamp - previousFrame;
         if (Number.isFinite(delta) && delta >= 0) {
@@ -174,7 +223,7 @@
         }
       }
       previousFrame = timestamp;
-    } else previousFrame = null;
+    } else { previousFrame = null; engineRests(); }
     raf = window.requestAnimationFrame(frame);
   }
   async function keepAwake() {
@@ -277,6 +326,7 @@
       current.webgl = webglFacts();
       // This page is the game's own refresh of the one before: why, and what it held then.
       if (back) current.refreshed = refreshFacts(back, ((interrupted && interrupted.refreshed && interrupted.refreshed.count) || 0) + 1);
+      if (fell) event('came_back', { awaySeconds: fell.awaySeconds });
       event('started'); snapshot(); timer = setInterval(snapshot, 30000); keepAwake();
       if (window.requestAnimationFrame) raf = window.requestAnimationFrame(frame);
     },
@@ -284,7 +334,7 @@
       try {
         const data = typeof raw === 'string' ? JSON.parse(raw) : raw;
         // An allowlist prevents this hook from copying any player/profile data.
-        metrics = {}; metricsAt = Date.now();
+        metrics = {}; metricsAt = aliveAt = Date.now(); quietFrames = 0;
         for (const key of ['staticBytes', 'videoBytes', 'nodes', 'objects', 'resources', 'orphans', 'loot', 'quality', 'fps', 'auto', 'kills', 'saveAgeSeconds', 'drawCalls', 'triangles', 'renderObjects', 'processMs', 'physicsMs', 'soundPlayRequests', 'audioStreamMode', 'audioStallSeconds', 'paused', 'heroDead', 'screenOpen', 'hot']) {
           if (typeof data[key] === 'boolean' || (typeof data[key] === 'number' && Number.isFinite(data[key]) && data[key] >= 0)) metrics[key] = data[key];
         }
@@ -379,10 +429,11 @@
     try { for (let i = 0; i < 48; i++) { new ArrayBuffer(64 << 20); await pause(10); } } catch (_) {}
   }
   const toonRefresh = window.toonRefresh = {
-    // The mark of the refresh this page comes from (artifact_shell.html, accounts.js), or null.
-    returning: back,
+    // The mark of the refresh this page comes from (artifact_shell.html, accounts.js), or of
+    // the page that was closed under the player ({fell: true}), or null.
+    returning: back || fell,
     // Settled once the page that left has given its memory back: the engine starts after it.
-    room: back ? makeRoom() : Promise.resolve(),
+    room: back || fell ? makeRoom() : Promise.resolve(),
     // Why the page cannot be reopened now ('' = it can). By itself (not `asked` for) only
     // with every file of the game on the device: it never costs a download.
     problem(asked) {
@@ -410,22 +461,34 @@
     // 'saving', 'leaving' (the page is about to go), 'failed' or 'idle'.
     state: () => refresh,
     cancel() { if (refresh === 'saving') refreshFailed('slow'); return ''; },
-    // The id of the refresh this page comes from, for the game to match with its file.
-    back: () => back ? back.id : '',
+    // The id of the refresh this page comes from, for the game to match with its file, or
+    // 'fell': the page before was closed under the player, and `kept` says where it was.
+    back: () => back ? back.id : fell ? fell.id : '',
+    kept: () => fell ? fell.note : '',
+    // Where the hero is now, for the page after this one ('' while none plays).
+    keep(note) {
+      try {
+        if (note) localStorage.setItem(KEPT_KEY, JSON.stringify({ at: Date.now(), full: !!(document.fullscreenElement || document.webkitFullscreenElement), note }));
+        else localStorage.removeItem(KEPT_KEY);
+      } catch (_) { /* The next page opens at its start screen. */ }
+      return '';
+    },
+    // Signed out, or another account from here on: the next page asks who plays.
+    forget() { try { localStorage.removeItem(KEPT_KEY); } catch (_) {} },
     // The game is back in play: how long the whole refresh took.
     arrived() {
       if (back && current) { event('refresh_back', { tookSeconds: Math.round((Date.now() - back.at) / 100) / 10 }); snapshot(); }
       return '';
     },
   };
-  if (back) {
+  if (back || fell) {
     // The loading screen without its start button and help: the game goes on by itself.
     const style = document.createElement('style');
     style.textContent = 'body.returning #play, body.returning .controls, body.returning .foot, body.returning .eyebrow, body.returning #fs-note, body.returning #session-report, body.returning .lede:not(#returning-note) { display: none; }'
       + ' body.returning .card { width: min(100%, 480px); grid-template-columns: minmax(0, 1fr); grid-template-areas: "title" "lede" "progress"; }'
       + ' body:not(.returning) #returning-note { display: none; }';
     const note = document.createElement('p');
-    note.id = 'returning-note'; note.className = 'lede'; note.textContent = 'กำลังคืนหน่วยความจำ แล้วกลับไปเล่นต่อ';
+    note.id = 'returning-note'; note.className = 'lede'; note.textContent = back ? 'กำลังคืนหน่วยความจำ แล้วกลับไปเล่นต่อ' : 'หน้าเกมถูกปิดไป กำลังพากลับไปเล่นต่อจากที่ค้างไว้';
     document.head.append(style);
     document.querySelector('#loader h1').after(note);
     document.body.classList.add('returning');
@@ -438,7 +501,7 @@
   document.addEventListener('visibilitychange', () => {
     if (over()) return;
     const hidden = document.visibilityState === 'hidden';
-    previousFrame = null;
+    previousFrame = null; engineRests();
     if (hidden) gameLeaving();
     current.status = hidden ? 'hidden' : 'running'; event(hidden ? 'hidden' : 'visible'); snapshot();
     if (hidden) releaseWake(); else keepAwake();

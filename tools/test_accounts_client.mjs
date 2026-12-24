@@ -380,6 +380,46 @@ try {
   await page.evaluate(()=>toonOpenAccountPanel());await page.setViewportSize({width:956,height:440});
   if(screenshotDir)await page.screenshot({path:screenshotDir+'/account-landscape.png',fullPage:true});
   ok(await page.locator('.ta-card').evaluate(el=>el.scrollWidth<=el.clientWidth),'landscape card has no horizontal overflow');
+  // The page was closed under the player (session.js, toonRefresh.returning.fell): the next one
+  // goes straight on, with one short look at whether the account has moved on meanwhile.
+  await poll(()=>page.evaluate(()=>{const s=JSON.parse(toonCloudStatus());return !s.pending&&!s.syncing&&!s.conflict;}),'settled before the page is closed');
+  await page.addInitScript(()=>{window.toonRefresh={returning:{id:'fell',fell:true},forget(){localStorage.setItem('forgot','1')}};});
+  const straight=async()=>{const from=Date.now();await page.reload();await page.waitForFunction(()=>window.ready,null,{timeout:14000});return {ms:Date.now()-from,card:await page.locator('.ta-card').count()&&await page.locator('.ta-card').isVisible(),level:(await local(page)).paragon.level};};
+  let fell=await straight();
+  ok(!fell.card&&fell.level===300,'back in without a screen or a tap');
+  await page.route('**/api/account/**',route=>route.abort('failed'));fell=await straight();await page.unroute('**/api/account/**');
+  ok(!fell.card&&fell.level===300,'also while the server cannot be reached');
+  await page.route('**/api/account/**',()=>{});fell=await straight();await page.unroute('**/api/account/**');
+  ok(!fell.card&&fell.level===300&&fell.ms<9000,'and where it never answers, after a few seconds ('+fell.ms+' ms)');
+  // An upload of its own whose answer was lost with the page is not another device's save.
+  await poll(()=>page.evaluate(()=>{const s=JSON.parse(toonCloudStatus());return !s.pending&&!s.syncing&&!s.conflict;}),'settled again');
+  let lost=false;
+  await page.route('**/api/account/save',async route=>{if(route.request().method()==='POST'&&!lost){lost=true;await route.fetch();return;}await route.continue();});
+  await page.evaluate(b=>toonCloudSave(b),JSON.stringify({slots:{'1':sonya(301,10100)},selectedSlot:1}));
+  await poll(()=>two.bundle.slots['1'].paragon.level===301,'the upload arrives, its answer does not');
+  fell=await straight();await page.unroute('**/api/account/save');
+  ok(!fell.card&&fell.level===301,'nor is an own upload whose answer was lost');
+  await poll(()=>page.evaluate(()=>{const s=JSON.parse(toonCloudStatus());return !s.pending&&!s.syncing&&!s.conflict;}),'settled once more');
+  // The game's last save as the page goes (session.js, gameLeaving), nothing to wait for it.
+  // An earlier write is still under way, as after any autosave.
+  await page.evaluate(([early,late])=>{addEventListener('pagehide',()=>{toonCloudSave(early);toonCloudSave(late);toonAccountsLeaving();});},[302,303].map((stars,i)=>JSON.stringify({slots:{'1':sonya(stars,10200+i)},selectedSlot:1})));
+  fell=await straight();
+  ok(!fell.card&&fell.level===303,'a save made as the page goes is there in the next one (★'+fell.level+')');
+  await poll(()=>two.bundle.slots['1'].paragon.level===303,'and is sent online');
+  ok(await page.evaluate(()=>localStorage.getItem('toon_late_save_v1'))===null,'taken once');
+  await page.evaluate(late=>{toonCloudSave(late);toonAccountsLeaving();},JSON.stringify({slots:{'1':sonya(304,10300)},selectedSlot:1}));
+  await page.evaluate(later=>toonCloudSave(later),JSON.stringify({slots:{'1':sonya(305,10400)},selectedSlot:1}));
+  await poll(async()=>two.bundle.slots['1'].paragon.level===305,'hidden, shown again, played on');
+  fell=await straight();
+  ok(!fell.card&&fell.level===305,'the save made on hiding does not come back over a later one');
+  await poll(()=>page.evaluate(()=>{const s=JSON.parse(toonCloudStatus());return !s.pending&&!s.syncing&&!s.conflict;}),'settled after it');
+  two.bundle={slots:{'1':sonya(310,11000)},selectedSlot:1};two.revision++;
+  await page.reload();await page.getByRole('heading',{name:'ยินดีต้อนรับ hero_two'}).waitFor();
+  ok(!(await page.evaluate(()=>window.ready))&&(await page.locator('.ta-body').innerText()).includes('★310'),'played on elsewhere meanwhile: asked, with the newer save');
+  await page.getByRole('button',{name:'เล่นต่อจากเซฟออนไลน์',exact:true}).click();await page.waitForFunction(()=>window.ready);
+  ok((await local(page)).paragon.level===310,'which is then played');
+  await context.clearCookies();await page.reload();await page.locator('.ta-card input').first().waitFor();
+  ok(!(await page.evaluate(()=>window.ready)),'signed out meanwhile: the login screen');
     ok(errors.filter(e=>!e.includes('toonAccountsReady is not defined')).length===0,'no client JavaScript errors');
   console.log('PASS '+checks+' account client browser checks');
 } catch(error) {console.error('UI at failure:',await page.locator('body').innerText());console.error('JS errors:',errors);throw error;} finally {await context.close();await browser.close();await new Promise(resolve=>server.close(resolve));}

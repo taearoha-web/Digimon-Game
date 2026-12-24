@@ -174,7 +174,12 @@ check(line > 0, 'the current session keeps its samples');
       setItem: (key, value) => { if (options.full && key.startsWith('toon_self_refresh')) throw Error('Full'); store.set(key, value); } });
     const request = result => { const r = { result }; setTimeout(() => r.onsuccess?.(), 0); return r; };
     const indexedDB = { open: () => request({ close() {}, transaction: () => ({ objectStore: () => ({ get: path => request(shared.files.get(path)) }) }) }) };
-    const window = { matchMedia: () => ({ matches: false }), addEventListener: (name, cb) => events.set(name, cb), indexedDB, crypto: webcrypto,
+    let frameCallback = null, stoppedTold = 0;
+    if (options.discarded) document.wasDiscarded = true;
+    const window = { performance: { getEntriesByType: () => [{ type: options.opened || 'navigate' }] },
+      requestAnimationFrame: cb => { frameCallback = cb; return 1; }, cancelAnimationFrame() {},
+      toonLeaving: () => { shared.savedOnLeaving = (shared.savedOnLeaving || 0) + 1; }, toonEngineStopped: () => { stoppedTold++; },
+      matchMedia: () => ({ matches: false }), addEventListener: (name, cb) => events.set(name, cb), indexedDB, crypto: webcrypto,
       toonContextLost: () => { lost += 100; }, toonAccountsSettle: async () => { shared.settled = true; },
       toonCloudStatus: () => JSON.stringify(shared.cloud), toonOffline: { status: () => JSON.stringify({ ready: shared.ready }) },
       toonPack: { status: () => ({ mode: 'disk', blocks: 812, ms: 2400, slowest: 31, rescued: 1, reopened: 2, heldBytes: 24.5 * 1048576, error: 'secret' }) } };
@@ -184,7 +189,8 @@ check(line > 0, 'the current session keeps its samples');
       location: { reload: () => { reloads++; } }, localStorage: map(shared.local), sessionStorage: map(shared.session),
       Date: { now: () => shared.now + Math.round(performance.now()) }, setInterval: () => 1, clearInterval: () => {} });
     return { window, document, refresh: window.toonRefresh, reloads: () => reloads, lost: () => lost, buffers: () => buffers, names: nodes.get('body').names, note: () => nodes.get('h1').next,
-      leave() { events.get('pagehide')(); }, record: () => JSON.parse(shared.local.get('toon_session_v1')), button: nodes.get('button') };
+      leave() { events.get('pagehide')(); }, frames(n, ms = 16) { for (let i = 0; i < n; i++) { shared.now += ms; frameCallback?.(shared.now); } }, stoppedTold: () => stoppedTold,
+      visibility(state) { document.visibilityState = state; docEvents.get('visibilitychange')(); }, record: () => JSON.parse(shared.local.get('toon_session_v1')), button: nodes.get('button') };
   }
   const world = () => ({ now: 1000000, local: new Map(), session: new Map(), files: new Map(), cloud: { syncing: false }, ready: true });
   const until = async done => { for (let i = 0; i < 200 && !done(); i++) await wait(10); return done(); };
@@ -262,5 +268,80 @@ check(line > 0, 'the current session keeps its samples');
   slow.refresh.cancel();
   await wait(300);
   check(slow.refresh.state() === 'failed' && slow.reloads() === 0 && slow.record().events.at(-1).type === 'refresh_failed' && slow.record().status === 'running', 'a refresh given up leaves the page as it was');
+
+  // The page is closed under the player: the next one goes on from where the hero was.
+  const note = '{"version":1,"slot":2,"zone":"meadow"}';
+  const played = (options = {}) => {
+    const s = world(), page = phone(s);
+    page.window.toonSession.begin('1', () => null);
+    page.refresh.keep(note);
+    s.now += options.played ?? 600000;
+    page.refresh.keep(note);
+    if (options.hidden) page.visibility('hidden');
+    if (options.left) page.leave();
+    s.now += options.away ?? 5000;
+    return s;
+  };
+  const killed = played(), back = phone(killed);
+  check(back.refresh.returning.fell && back.refresh.back() === 'fell' && back.refresh.kept() === note && back.names.has('returning') && back.note().textContent.startsWith('หน้าเกมถูกปิดไป'), 'a page closed while playing comes back by itself to where it was, and says so');
+  check(await until(() => back.buffers() === 48), 'after the page before it has been collected');
+  back.window.toonSession.begin('1', () => null);
+  check(back.record().events.some(e => e.type === 'came_back' && e.awaySeconds === 5), 'the report says so');
+  const slept = played({ hidden: true, away: 1500000 });
+  check(slept.savedOnLeaving === 1 && phone(slept).refresh.returning.fell, 'closed while hidden for 25 minutes: saved as it was hidden, and back');
+  check(phone(played({ hidden: true, away: 3600000 })).refresh.returning === null, 'opened anew an hour later: the start screen');
+  check(phone(played({ hidden: true, away: 3600000 }), { opened: 'reload' }).refresh.returning.fell, 'loaded again in its own tab an hour later: back');
+  check(phone(played({ hidden: true, away: 13 * 3600000 }), { opened: 'reload' }).refresh.returning === null, 'but not after half a day');
+  check(phone(played({ left: true })).refresh.returning === null, 'closed by hand and opened anew: the start screen');
+  check(phone(played({ left: true }), { opened: 'reload' }).refresh.returning.fell, 'reloaded by hand, or by a new version: back');
+  check(phone(played({ left: true, away: 7200000 }), { discarded: true }).refresh.returning.fell, 'dropped by the browser to save memory: back');
+  // Never in circles.
+  const circle = played();
+  const once = phone(circle);
+  once.window.toonSession.begin('1', () => null); once.refresh.keep(note);
+  circle.now += 30000; once.refresh.keep(note); circle.now += 5000;
+  check(once.refresh.returning.fell && phone(circle).refresh.returning === null, 'closed again within half a minute of coming back: the start screen');
+  const loading = played(); phone(loading); loading.now += 20000;
+  check(phone(loading).refresh.returning === null, 'closed again while still loading: the start screen');
+  const long = played(), lived = phone(long);
+  lived.window.toonSession.begin('1', () => null); long.now += 400000; lived.refresh.keep(note); long.now += 5000;
+  check(phone(long).refresh.returning.fell, 'closed again after minutes of play: back once more');
+  // Nothing to come back to.
+  const title = played(), quit = phone(title); quit.refresh.keep(''); title.now += 200000;
+  check(phone(title, { opened: 'reload' }).refresh.returning === null, 'left at the title: the start screen');
+  const out = played(); phone(out).refresh.forget(); out.now += 200000;
+  check(phone(out, { opened: 'reload' }).refresh.returning === null, 'signed out: the start screen');
+  // The game's own refresh saves by itself: the page does not ask again as it goes.
+  const own = world(), going2 = phone(own);
+  own.files.set('/userfs/slot', contents('s'));
+  going2.window.toonSession.begin('1', () => null);
+  going2.refresh.begin(job('r9', 's'));
+  check(await until(() => going2.reloads() === 1) && (going2.leave(), !own.savedOnLeaving), 'a refresh of its own is not saved over on the way out');
+
+  // The engine stops for good: only the page can tell.
+  const e = world(), dead = phone(e);
+  dead.window.toonSession.begin('1', () => null);
+  dead.frames(3000);
+  check(dead.stoppedTold() === 0, 'an engine that has not said a word yet (still starting) is not given up');
+  dead.window.toonSession.sample({ zone: 'meadow' });
+  for (let i = 0; i < 20; i++) { dead.frames(300); dead.window.toonSession.sample({ zone: 'meadow' }); }
+  check(dead.stoppedTold() === 0, 'nor one that speaks every five seconds');
+  dead.frames(1, 60000);
+  dead.window.toonSession.sample({}); dead.frames(200);
+  dead.window.toonCloudModalOpen = () => true; dead.frames(4000);
+  dead.window.toonCloudModalOpen = () => false; dead.frames(100);
+  check(dead.stoppedTold() === 0, 'one long frame (a map being built) or a panel over the game is no silence');
+  dead.visibility('hidden'); e.now += 3600000; dead.visibility('visible'); dead.frames(100);
+  check(dead.stoppedTold() === 0, 'nor an hour in the pocket');
+  dead.frames(1500);
+  check(dead.stoppedTold() === 1 && dead.record().events.at(-1).type === 'engine_stopped', 'silent for 25 seconds with the page drawing on: stopped');
+  dead.frames(5000);
+  check(dead.stoppedTold() === 1, 'told once');
+  const h = world(), hit = phone(h);
+  hit.window.toonSession.begin('1', () => null); hit.window.toonSession.sample({});
+  hit.frames(10); hit.window.toonSession.error('RuntimeError: memory access out of bounds'); hit.frames(600);
+  check(hit.stoppedTold() === 1, 'after a fault inside the engine, sooner');
+  const saves = h.savedOnLeaving || 0; hit.leave();
+  check((h.savedOnLeaving || 0) === saves, 'and nothing is saved out of a broken engine');
 }
 console.log(`Web session: ${checks} checks passed (mock browser events, not device QA)`);

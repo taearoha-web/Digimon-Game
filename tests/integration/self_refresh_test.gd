@@ -56,6 +56,16 @@ class FakePage:
 		arrivals += 1
 		return ""
 
+	## Where the hero is, for the page after one that was closed under it.
+	var note := ""
+
+	func keep(raw := "") -> String:
+		note = raw
+		return ""
+
+	func kept() -> String:
+		return note
+
 
 func check(ok: bool, message: String) -> void:
 	checks += 1
@@ -86,6 +96,7 @@ func _ready() -> void:
 	await _on_the_spot()
 	await _prompt()
 	await _other_starts()
+	await _fell()
 	_finish()
 
 
@@ -466,5 +477,85 @@ func _other_starts() -> void:
 	await _close_page()
 	await _open_page(id)
 	check(main.title_screen != null and main.zone == null, "a slot that holds another hero is never entered")
+
+
+# --- Closed by the phone -------------------------------------------------------------------
+
+## The page is closed under the hero (memory, a lost picture, a locked phone): the next one
+## goes on from where it was, without the title.
+func _fell() -> void:
+	await _close_page()
+	SelfRefresh.keep(get_tree())
+	check(page.note == "", "nothing is kept for the next page while no hero plays")
+	await _open_page("")
+	Game.new_profile(&"archer", "นักทดสอบ", FaceKit.default_look())
+	Game.profile["level"] = 60
+	Game.profile["gold"] = 777
+	Game.current_zone = &"meadow"
+	(Game.profile["flags"] as Dictionary)[Tutorial.FLAG] = Tutorial.DONE
+	Game.slot = 3
+	Game.save()
+	page.begun = 0
+	main._continue(3)
+	await _travel_done()
+	check(main.zone != null and main.zone.zone_id == &"meadow", "the hero plays in the meadow")
+	if main.zone == null:
+		return
+	var hero: Hero = main.zone.hero
+	hero.set_physics_process(false)
+	var spot: Vector3 = main.zone._start + Vector3(5, 0, -4)
+	spot.y = main.zone.ground_y(spot) if main.zone.has_method("ground_y") else hero.global_position.y
+	hero.global_position = spot
+	hero.auto = true
+	hero._auto_center = spot
+	SelfRefresh.keep(get_tree())
+	check(page.note != "", "the page is told where the hero is")
+	check(page.note.length() < 1200 and not page.note.contains("gold"), "nothing of the save is in it (%d characters)" % page.note.length())
+	# Hidden: the browser calls the game itself (Game.page_leaving), which saves at once.
+	Game.profile["gold"] = 888
+	Game.page_leaving()
+	check(int(Game._read_slot(3).get("gold", 0)) == 888, "leaving the page saves what the last seconds brought")
+	var told: Dictionary = JSON.parse_string(page.note)
+	check(int(told.saved_at) == int(Game.profile.saved_at) and told.zone == "meadow" and told.has("pos"), "and its place with it")
+	var begun := page.begun
+	await _close_page()
+	await _open_page(SelfRefresh.FELL)
+	check(main.title_screen == null and main.zone != null, "the next page shows no title and no character select")
+	if main.zone == null:
+		return
+	check(main.zone.zone_id == &"meadow" and int(Game.profile.gold) == 888 and Game.slot == 3, "the same map, the same hero, nothing lost")
+	check(_flat(main.zone.hero.global_position, spot) < 3.0, "where it stood (%.1f m off)" % _flat(main.zone.hero.global_position, spot))
+	check(main.zone.hero.auto and _flat(main.zone.hero._auto_center, spot) < 1.0, "hunting on by itself round the same spot")
+	check(page.begun == begun and SelfRefresh.awaiting_touch, "no refresh of its own; silence is expected until a touch")
+	# The online save is another device's, further on and elsewhere.
+	SelfRefresh.keep(get_tree())
+	Game.profile["zone"] = "town"
+	Game.current_zone = &"town"
+	Game.save()
+	await _close_page()
+	await _open_page(SelfRefresh.FELL)
+	check(main.zone != null and main.zone.zone_id == &"town" and not main.zone.hero.auto, "a save from another map is what counts: its entrance, no hunting")
+	# Closed in the middle of a guild war: back into it, without the question a normal start asks.
+	Game.profile["level"] = 100
+	Game.guildwar_save_checkpoint(7, 600.0, false, [0, 0], 1, 0, int(Time.get_unix_time_from_system()) - 60)
+	SelfRefresh.restore({"fell": true, "zone": "guildwar"})
+	check(Game.guildwar_rejoin_left() > 0 and SelfRefresh.into_war, "the war it fell out of is still open")
+	check(await main._first_map(&"town") == &"guildwar" and Game.guildwar_resuming and not SelfRefresh.into_war, "it goes straight back into the war")
+	Game.guildwar_resuming = false
+	Game.guildwar_clear_checkpoint()
+	Game.profile["level"] = 60
+	# Another hero in the slot, a note that cannot be read, none at all: the normal start.
+	var note := page.note
+	Game.profile["name"] = "คนอื่น"
+	Game.save()
+	for bad in [note, "{", ""]:
+		await _close_page()
+		page.note = bad
+		await _open_page(SelfRefresh.FELL)
+		check(main.title_screen != null and main.zone == null, "the title for %s" % ("another hero" if bad == note else "a note like '%s'" % bad))
+	# Back at the title by the player's own wish: nothing to come back to.
+	SelfRefresh._kept = "x"
+	SelfRefresh.keep(get_tree())
+	check(page.note == "", "the title keeps no place")
 	main.queue_free()
 	await get_tree().process_frame

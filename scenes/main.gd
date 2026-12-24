@@ -359,6 +359,10 @@ func _enter_loaded() -> void:
 func _first_map(to: StringName) -> StringName:
 	if Game.guildwar_rejoin_left() <= 0 or ZoneData.access_reason(&"guildwar", int(Game.profile.get("level", 1)), int(Game.paragon().level)) != "":
 		return to
+	if SelfRefresh.into_war:
+		SelfRefresh.into_war = false
+		Game.guildwar_go_back()
+		return &"guildwar"
 	_fade.modulate.a = 1.0
 	var card := WarReturnCard.new()
 	add_child(card)
@@ -377,20 +381,25 @@ func _tell_war_waits() -> void:
 		Game.say("สงครามกิลด์ยังค้างอยู่! กลับเข้าต่อได้อีก %d นาที ที่ผู้บัญชาการสงครามกิลด์ (ปุ่มต่อสงครามเดิม)" % maxi(1, int(ceil(rejoin / 60.0))), &"quest")
 
 
-## The game goes on where it left off before it refreshed itself: no title, the same black
+## The game goes on where it left off before it refreshed itself (or the phone closed the
+## page under it): no title, the same black
 ## loading screen as any trip, the hero on its way (or on the spot) as it was.
 func _come_back(note: Dictionary) -> void:
 	SelfRefresh.restore(note)
-	_loading_note = SelfRefresh.MESSAGE
+	var fell := bool(note.get("fell", false))
+	_loading_note = SelfRefresh.FELL_MESSAGE if fell else SelfRefresh.MESSAGE
 	_fade.modulate.a = 1.0
-	_loading.text = SelfRefresh.MESSAGE
+	_loading.text = _loading_note
 	_loading.visible = true
 	# The page can tell its heap from the first frame on (window.toonHeapBytes).
 	await get_tree().process_frame
 	MemoryGuard.read_now(get_tree())
 	await _enter_loaded()
 	_loading_note = ""
+	SelfRefresh.into_war = false
 	SelfRefresh.arrived(note, zone.hero if zone != null else null)
+	if fell:
+		Game.say(SelfRefresh.FELL_TOLD, &"info")
 
 
 ## Saves and reopens the page on the spot (the prompt's "รีเฟรชเลย", Game._watch_ios_rest).

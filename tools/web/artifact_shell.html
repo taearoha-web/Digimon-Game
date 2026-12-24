@@ -494,21 +494,25 @@
   // Reopened after the phone dropped the graphics context: start lighter this time.
   let renderQuality = 1;
   try { if (sessionStorage.getItem('toon-context-lost')) renderQuality = 0; } catch (_) {}
-  // The browser took the game's graphics away (low memory, or the page went to the
-  // background while loading). Reload once by itself; if it happens again soon, ask.
-  window.toonContextLost = function () {
+  // The game cannot go on in this page: the browser took its graphics away (low memory, or
+  // the page went to the background while loading), the game's files cannot be read any more,
+  // or the engine stopped. Open the page again, by itself, straight back into the game
+  // (session.js, `fell`); if it happens again soon, ask first.
+  let reopening = false;
+  function reopen(reason) {
+    if (reopening) return;
+    reopening = true;
+    const key = 'toon-reopened';
     let last = 0;
-    try { last = Number(sessionStorage.getItem('toon-context-lost')) || 0; } catch (_) {}
-    try { sessionStorage.setItem('toon-context-lost', String(Date.now())); } catch (_) {}
-    try { window.toonSession.error('webgl context lost'); } catch (_) {}
+    try { last = Number(sessionStorage.getItem(key)) || 0; sessionStorage.setItem(key, String(Date.now())); } catch (_) {}
     const box = document.createElement('div');
     box.setAttribute('role', 'alert');
     box.style.cssText = 'position:fixed;inset:0;z-index:99999;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:18px;padding:24px;background:rgba(8,12,32,.94);color:#fff;font:600 18px/1.5 "Noto Sans Thai",sans-serif;text-align:center';
     const text = document.createElement('div');
     const again = Date.now() - last < 120000;
     text.textContent = again
-      ? 'เครื่องหน่วยความจำไม่พอสำหรับภาพเกม · ปิดแอป/แท็บอื่นแล้วแตะเพื่อเปิดเกมใหม่'
-      : 'ภาพเกมหลุด กำลังเปิดเกมใหม่ให้อัตโนมัติ…';
+      ? 'เครื่องหน่วยความจำไม่พอสำหรับเกม · ปิดแอป/แท็บอื่นแล้วแตะเพื่อเปิดเกมใหม่'
+      : reason + ' กำลังเปิดเกมใหม่แล้วพากลับไปที่เดิม…';
     box.appendChild(text);
     if (again) {
       const btn = document.createElement('button');
@@ -518,8 +522,26 @@
       box.appendChild(btn);
     }
     document.body.appendChild(box);
-    if (!again) setTimeout(function () { location.reload(); }, 800);
+    // The save is on its way to the browser's storage: give it a moment, not more.
+    const wait = function (ms) { return new Promise(function (done) { setTimeout(done, ms); }); };
+    Promise.all([wait(800), Promise.race([wait(3000), Promise.resolve(window.toonAccountsSettle && window.toonAccountsSettle())])]).then(function () {
+      if (again) return;
+      // Hidden, the new page would lose its graphics as well: open it when it is looked at.
+      if (document.visibilityState === 'visible') { location.reload(); return; }
+      document.addEventListener('visibilitychange', function () { if (document.visibilityState === 'visible') location.reload(); });
+    });
+  }
+  window.toonContextLost = function () {
+    try { sessionStorage.setItem('toon-context-lost', String(Date.now())); } catch (_) {}
+    try { window.toonSession.error('webgl context lost'); } catch (_) {}
+    // Not from inside the engine (a failed read of its files comes from there).
+    setTimeout(function () {
+      try { if (window.toonLeaving) window.toonLeaving(); } catch (_) {}
+      reopen('ภาพเกมหลุด');
+    }, 0);
   };
+  // The engine itself is gone (session.js watchEngine): nothing left to ask for a save.
+  window.toonEngineStopped = function () { reopen('เกมหยุดทำงาน'); };
   function resizeGameCanvas() {
     const canvas = document.getElementById('canvas');
     const width = Math.max(1, window.innerWidth);

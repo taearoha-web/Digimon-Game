@@ -226,11 +226,13 @@
       }).catch(() => resolve(false));
     });
   }
+  // The page after this one is another player's, or asks who plays (session.js, `fell`).
+  const forgetPlace = () => { if (window.toonRefresh && window.toonRefresh.forget) window.toonRefresh.forget(); };
   function accountChanged() {
     state.accountChanged = true; state.conflict = true; state.pending = !!(draft && draft.dirty);
     state.error = 'บัญชีถูกเปลี่ยนในอีกแท็บ เซฟของคุณยังเก็บไว้ในเครื่อง';
     panel('บัญชีเปลี่ยนในอีกแท็บ','<p class="ta-intro">' + escaped(state.error) + ' ปิดแท็บเกมอื่น แล้วเปิดหน้าล็อกอินใหม่เพื่อเลือกบัญชีที่ถูกต้อง</p>',[
-      {label:'เปิดหน้าล็อกอินใหม่',run:async () => { transitioning = true; await writeChain; await write('forceGate',true); location.reload(); }},
+      {label:'เปิดหน้าล็อกอินใหม่',run:async () => { transitioning = true; await writeChain; await write('forceGate',true); forgetPlace(); location.reload(); }},
       ...(started ? [{label:'กลับเข้าเกม เก็บเซฟไว้ในเครื่อง',kind:'secondary',run:closePanel}] : [])
     ]);
   }
@@ -433,7 +435,7 @@
   async function authenticated(user) {
     if (!user || !user.id || !user.username) throw new Error('ข้อมูลบัญชีไม่ถูกต้อง');
     user = {id:String(user.id),username:String(user.username)};
-    if (started) { transitioning = true; await write('forceGate',false); await write('guestMode',false); location.reload(); return; }
+    if (started) { transitioning = true; await write('forceGate',false); await write('guestMode',false); forgetPlace(); location.reload(); return; }
     state.user = user;
     const cloud = await api('save');
     await chooseAccountSave(user,cloud);
@@ -690,7 +692,7 @@
     catch (error) { if (!allowOffline) throw error; }
     await write('forceGate',true);
     await write('lastUser',null);
-   
+    forgetPlace();
     location.reload();
   }
   async function backupPanel() {
@@ -743,6 +745,19 @@
   window.toonAccountsSettle = () => writeChain.catch(() => {});
   window.toonCloudStatus = () => JSON.stringify({...state,modalOpen:state.panelOpen,user:state.user ? {id:state.user.id,username:state.user.username} : null});
   window.toonCloudModalOpen = () => state.panelOpen;
+  // The page was closed under the player, maybe hours ago: has the account been played on
+  // another device since, or is it signed out? One short look; no answer (offline, a slow
+  // network) means going on with this device's save, as offline.
+  async function movedOn(last,cached) {
+    if (navigator.onLine === false) return false;
+    try {
+      const session = await api('session',{timeout:4000});
+      if (!session.user || String(session.user.id) !== String(last.id)) return true;
+      state.user = {id:String(last.id),username:String(last.username)};
+      const cloud = await api('save',{timeout:6000}), revision = Number(cloud.revision) || 0;
+      return revision !== cached.revision && !isOwnUpload(await read(sentKey(last)),bundleOf(cloud.bundle || blank()),revision);
+    } catch (_) { return state.accountChanged; }
+  }
   window.toonAccountsReady = function () {
     if (readyPromise) return readyPromise;
     readyPromise = new Promise(resolve => { readyResolve = resolve; });
@@ -768,12 +783,14 @@
         if (returning && !forceGate && !await restoreMarker()) {
           if (guestMode) return await guest();
           const last = await read('lastUser'), cached = last && await read(identity(last));
-          if (cached) {
+          if (cached && !(window.toonRefresh.returning.fell && await movedOn(last,cached))) {
             // The answer to the last upload may have been lost with the page: the draft
             // then goes on from it (flush), as after any lost answer.
             sent = (await read(sentKey(last))) || null;
             return await finish(last,cached.bundle,cached.revision,!!cached.dirty);
           }
+          if (state.accountChanged) return;
+          state.user = null;
         }
         if (navigator.onLine === false) {
           // Offline (airplane mode): no login wall. Continue as the last
