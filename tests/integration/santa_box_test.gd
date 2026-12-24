@@ -668,7 +668,10 @@ func _ai() -> void:
 		var i := int(who[1])
 		var w := int(gear_box.w)
 		var gained := SantaBox.ai_hunt_minutes(i, w, float(gear_box.p1)) - SantaBox.ai_hunt_minutes(i, w, float(gear_box.p0))
-		check(absf(gained - SantaBox.AI_MINUTES * float(gear_box.m)) < 0.01, "an item x%d hour hunts its weekly pieces N times (%.1f minutes' worth)" % [int(gear_box.m), gained])
+		# (The New Year festival's drop x3 is on the minutes inside it, as on the hero's rolls.)
+		var fest := maxf(0.0, minf(float(gear_box.p1), WorldPlayers.played_minutes(i, float(WorldEvents.FESTIVAL3_END))) - maxf(float(gear_box.p0), WorldPlayers.played_minutes(i, float(WorldEvents.FESTIVAL3_START))))
+		var worth := (SantaBox.AI_MINUTES + fest * (WorldEvents.FESTIVAL3_DROP - 1.0)) * float(gear_box.m)
+		check(absf(gained - worth) < 0.01, "an item x%d hour hunts its weekly pieces N times, the festival's x3 on top (%.1f minutes' worth of %.1f)" % [int(gear_box.m), gained, worth])
 	# The forge's simulation of those hours: the boxes alone (the world players' candies off),
 	# then with the candies they play under from the first one they find (every minute after it:
 	# EXP x Candy.EXP, so that share of the kills, and every find x Candy.DROP), which multiply with a box's N.

@@ -219,7 +219,7 @@ static func fixed_vars() -> Dictionary:
 		"%mazename": MazeWar.TITLE, "%hallmin": str(GuildHallData.BUFF_TIME / 60), "%steward": GuildHallData.STEWARD,
 		"%petfire": String(PetData.PETS.fire.name), "%petwater": String(PetData.PETS.water.name), "%petearth": String(PetData.PETS.earth.name),
 		"%xmgift": ChatFacts.pct(Christmas.gift_chance(WorldPresence.clock())), "%xmboss": str(Christmas.GIFT_BOSS), "%xmneed": str(Christmas.COSTUME_PIECES), "%xmexp": ChatFacts.pct(Christmas.BONUS_EXP),
-		"%x3until": Christmas.date_text(float(WorldEvents.FESTIVAL3_END) - 60.0), "%xmend": Christmas.date_text(float(Christmas.END) - 60.0),
+		"%x3exp": str(int(WorldEvents.FESTIVAL3_EXP)), "%x3drop": str(int(WorldEvents.FESTIVAL3_DROP)), "%x3until": Christmas.date_text(float(WorldEvents.FESTIVAL3_END) - 60.0), "%xmend": Christmas.date_text(float(Christmas.END) - 60.0),
 		"%moonsafe": str(FoxMoves.MOON_SAFE), "%spiritheal": ChatFacts.pct(FoxShrineData.SPIRIT_HEAL),
 	}
 	for kind in ["claw", "tails", "rain", "beam", "spirits", "moon"]:
