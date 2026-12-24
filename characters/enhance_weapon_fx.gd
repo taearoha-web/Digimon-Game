@@ -61,10 +61,11 @@ static func apply(item: Node3D, plus: int, light := false, tone := Color(0, 0, 0
 	else:
 		bucket = _bucket(_weapon_color(meshes))
 	var level := 1 if plus <= 8 else (2 if plus == 9 else (3 if plus < 15 else 4))
+	var past := EnhanceFx.hull(bucket, [7, 9, 12, 15][level - 1], light)
 	for m in meshes:
 		if m.name == ARC_NAME:
 			continue
-		m.material_overlay = _glow_material(bucket, level, EnhanceFx.is_painted(m))
+		m.material_overlay = _glow_material(bucket, level, EnhanceFx.is_painted(m), past)
 	if plus < 10 or GameSettings.quality <= 0:
 		return
 	light = light or MemoryGuard.pressure >= 2
@@ -242,12 +243,13 @@ static func _bucket(c: Color) -> Color:
 # --- Materials -------------------------------------------------------------------------
 
 ## The glow overlay of a colour at level 1 (+7, +8), 2 (+9), 3 (+10..+14), 4 (+15).
-static func _glow_material(color: Color, level: int, painted := false) -> ShaderMaterial:
-	var key := "%s|%d|%s" % [color.to_html(false), level, painted]
+static func _glow_material(color: Color, level: int, painted := false, past: Material = null) -> ShaderMaterial:
+	var key := "%s|%d|%s|%d" % [color.to_html(false), level, painted, past.get_instance_id() if past != null else 0]
 	if _glow_cache.has(key):
 		return _glow_cache[key]
 	var m := ShaderMaterial.new()
 	m.shader = GLOW_SHADER
+	m.next_pass = past
 	m.set_shader_parameter("tint", color)
 	m.set_shader_parameter("painted", 1.0 if painted else 0.0)
 	m.set_shader_parameter("fill", [0.0, 0.035, 0.07, 0.045, 0.05][level])

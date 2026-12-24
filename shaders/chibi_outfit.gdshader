@@ -4,6 +4,8 @@ shader_type spatial;
 // head, hair or hands) and skin-coloured texels are always left alone.
 render_mode diffuse_lambert_wrap, specular_schlick_ggx;
 
+#include "res://shaders/enhance_hot.gdshaderinc"
+
 uniform sampler2D albedo_tex : source_color, filter_linear_mipmap;
 uniform vec4 outfit_color : source_color = vec4(1.0);
 uniform float outfit_amount : hint_range(0.0, 1.0) = 0.0;
@@ -149,8 +151,10 @@ void fragment() {
 		// and in the waves is the outfit's colour.
 		// (White cloth is bright already: it takes the light on its edges only.)
 		vec3 dye = ALBEDO;
+		vec3 hot = e_hot(enhance_color.rgb, 0.35);
+		// (White cloth has no room for more light: it takes the colour instead.)
 		float dim = 1.0 - 0.8 * smoothstep(0.3, 0.75, min(dye.r, min(dye.g, dye.b)));
-		ALBEDO = mix(dye, enhance_color.rgb, clamp(g * rim * 0.45 + w * 0.2, 0.0, 0.5));
-		EMISSION += dye * g * 0.42 * dim + enhance_color.rgb * g * rim * 0.75 + mix(dye * 1.5, enhance_color.rgb, 0.5) * w * 0.7 * (0.4 + 0.6 * dim);
+		ALBEDO = mix(dye, enhance_color.rgb, clamp(g * rim * 0.45 + w * (0.2 + 0.6 * (1.0 - dim)), 0.0, 0.5));
+		EMISSION += dye * g * 0.62 * dim + hot * g * rim * 0.85 + mix(dye * 1.5, hot, 0.65) * w * 1.1 * (0.15 + 0.85 * dim);
 	}
 }

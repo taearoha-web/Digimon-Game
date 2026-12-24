@@ -1,6 +1,6 @@
 extends "res://tests/tools/gear_ladder.gd"
 ## The enhancement auras worn in the real game: one map, its light, one hero.
-##   godot --path . res://tests/tools/aura_looks.tscn -- OUT_PREFIX class tier plus[,plus] tag view[,view] [map] [frames] [gender] [clip:second]
+##   godot --path . res://tests/tools/aura_shots.tscn -- OUT_PREFIX class tier plus[,plus] tag view[,view] [map] [frames] [gender] [clip:second]
 ## Views: back front near game side weapon top. Writes OUT_<look>_<plus>_<view>[_NN].jpg (640 x 640).
 const VIEWS := {"back": [180.0, 6.0, 1.35, 0.3, 40.0], "front": [20.0, 6.0, 1.35, 0.14, 40.0], "near": [-22.0, 3.6, 1.4, 0.08, 40.0],
 	"game": [180.0, 9.0, 1.2, 0.62, 45.0], "side": [90.0, 6.0, 1.3, 0.2, 40.0], "weapon": [-40.0, 3.0, 0.95, 0.15, 40.0], "arm": [20.0, 3.3, 0.95, 0.1, 40.0, -0.8], "orbit": [180.0, 6.2, 1.35, 0.22, 40.0], "top": [30.0, 6.0, 0.9, 0.95, 40.0]}

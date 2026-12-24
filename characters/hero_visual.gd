@@ -1153,6 +1153,11 @@ func _make_aura() -> void:
 		var item: Dictionary = equip[slot]
 		if int(item.get("rarity", 0)) >= 3:
 			color = Color("c46bff")
+	if equip.get("armor") is Dictionary:
+		var glow := EnhanceFx.body_glow(self, int(equip.armor.get("plus", 0)), _outfit_color, decor_light)
+		if glow != null:
+			glow.set_meta("far_decor", true)
+			_body_nodes.append(glow)
 	# The set's body effects come from the whole set: the lowest + of weapon, armour,
 	# helm and boots, from +10, in the armour's colour (each piece glows by its own +).
 	var whole := EnhanceFx.set_plus(equip)

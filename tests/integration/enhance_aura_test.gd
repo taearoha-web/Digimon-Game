@@ -263,7 +263,45 @@ func _ready() -> void:
 			h.queue_free()
 			await get_tree().process_frame
 		check(looks.size() == 2 and looks[0][0] == looks[1][0] and looks[0][1] != looks[1][1], "look %d: the mesh is shared, +10 and +15 differ" % style)
-	EnhanceFx.WING_STYLE = 0
+	EnhanceFx.WING_STYLE = EnhanceFx.WING_SPARK_STYLE
+	# The light a +7 and higher outfit gives off past the hero: a blaze behind the body, and the
+	# wings' and weapon's own outline of light, all in the outfit's colour, stronger each step.
+	var before := -1.0
+	for plus in [6, 7, 9, 10, 13, 15]:
+		var eq := _full_set(plus)
+		eq["wings"] = Star500Gear.item("warrior", "wings")
+		eq["wings"]["plus"] = plus
+		for light in [false, true]:
+			var h := _hero(eq, light)
+			await get_tree().process_frame
+			var blaze := h.find_child("BodyGlow", true, false) as MeshInstance3D
+			check((blaze != null) == (plus >= 7), "+%d: the blaze behind the body %s" % [plus, "burns" if plus >= 7 else "waits for +7"])
+			var outlines := {}
+			for mi in h.find_children("*", "MeshInstance3D", true, false):
+				var ov := (mi as MeshInstance3D).material_overlay
+				if ov != null and ov.next_pass is ShaderMaterial:
+					outlines[(ov.next_pass as ShaderMaterial).shader] = int(outlines.get((ov.next_pass as ShaderMaterial).shader, 0)) + 1
+			var wing: int = outlines.get(EnhanceFx.HULL_WING_SHADER, 0)
+			var blade: int = outlines.get(EnhanceFx.HULL_SHADER, 0)
+			if plus < 7 or light:
+				check(outlines.is_empty(), "+%d%s: no outline of light" % [plus, " in the crowd" if light else ""])
+			else:
+				check(wing >= 1 and wing <= 9 and blade >= 1 and blade <= 3, "+%d: light past the wings (%d) and the weapon (%d), few draws" % [plus, wing, blade])
+			if blaze != null and not light:
+				var mat := blaze.material_override as ShaderMaterial
+				check(blaze.mesh.get_surface_count() == 1 and EnhanceFx.is_glow_card(blaze), "+%d: the blaze is one draw, never flashed or glowed over" % plus)
+				check(_apart(mat.get_shader_parameter("color"), EnhanceFx.glow_tone(h._outfit_color)) < 0.03, "+%d: the blaze is the outfit's colour" % plus)
+				check(float(mat.get_shader_parameter("level")) > before, "+%d: the blaze grows with the step" % plus)
+				before = mat.get_shader_parameter("level")
+			h.queue_free()
+			await get_tree().process_frame
+	var kept := GameSettings.quality
+	GameSettings.quality = 0
+	var plain := _hero(_full_set(15))
+	await get_tree().process_frame
+	check(plain.find_child("BodyGlow", true, false) == null, "lowest quality: no blaze")
+	plain.queue_free()
+	GameSettings.quality = kept
 	# Jewels and feathers fly to the hero from anywhere in the field.
 	var src := FileAccess.get_file_as_string("res://world/loot_drop.gd")
 	check(src.contains("func _lift_off") and src.contains("_magnet = true") and not src.contains("PICKUP_RADIUS"), "jewel and feather drops (every drop) fly to the hero from anywhere")

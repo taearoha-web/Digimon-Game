@@ -10,6 +10,10 @@ extends RefCounted
 ##   +7 / +8   เรืองแสงจาง   a faint glow (a soft rim and veil over the piece, breathing)
 ##   +9        เรืองแสง      the glow clearer
 ##   +10 up    เรืองแสงชัด   clearer still
+## Glow of the cloth's own colour alone looked like a plain outfit from the play camera, so from
+## +7 the light also stands out PAST the hero: a blaze behind the body by the armour's +
+## (body_glow, one card) and an outline of flame past the wings and the weapon (hull), taller
+## and stronger with each step.
 ## The body effects come only from the whole set: the lowest + among the weapon, armour,
 ## helm and boots (set_plus; wings are not counted), in the armour's colour:
 ##   +10 ดวงวิญญาณ   three soft orbs drifting slowly round the body, head to feet
@@ -27,6 +31,9 @@ extends RefCounted
 const GLOW_SHADER := preload("res://shaders/enhance_glow.gdshader")
 const BOLT_SHADER := preload("res://shaders/enhance_bolt.gdshader")
 const ORB_SHADER := preload("res://shaders/enhance_orb.gdshader")
+const HULL_SHADER := preload("res://shaders/enhance_hull.gdshader")
+const HULL_WING_SHADER := preload("res://shaders/enhance_hull_wing.gdshader")
+const HALO_SHADER := preload("res://shaders/enhance_halo.gdshader")
 ## The +15 looks (GOD_STYLE 0, 1, 2).
 const GOD_SHADERS: Array[Shader] = [preload("res://shaders/enhance_god_light.gdshader"),
 	preload("res://shaders/enhance_god_pillar.gdshader"), preload("res://shaders/enhance_god_flame.gdshader")]
@@ -466,8 +473,8 @@ static func _quant(c: Color) -> Color:
 
 ## A pooled shader material: one per shader and parameter set, shared by every hero
 ## wearing that look (they only differ by TIME, so nothing per hero is needed).
-static func _shared(shader: Shader, params: Dictionary) -> ShaderMaterial:
-	var key := "%s|%s" % [shader.resource_path.get_file(), str(params)]
+static func _shared(shader: Shader, params: Dictionary, after: Material = null) -> ShaderMaterial:
+	var key := "%s|%s|%d" % [shader.resource_path.get_file(), str(params), after.get_instance_id() if after != null else 0]
 	var mat: ShaderMaterial = _pool.get(key)
 	if mat != null:
 		return mat
@@ -478,10 +485,11 @@ static func _shared(shader: Shader, params: Dictionary) -> ShaderMaterial:
 	mat.shader = shader
 	for p in params:
 		mat.set_shader_parameter(p, params[p])
+	mat.next_pass = after
 	_pool[key] = mat
 	return mat
 
-const CALM_GLOW := 0.55
+const CALM_GLOW := 0.9
 const CALM_BOLTS := 0.78
 const CALM_GOD := 0.6
 
@@ -508,9 +516,42 @@ static func glow_material(color: Color, plus: int, calm := false, painted := fal
 	return _shared(GLOW_SHADER, {"color": c, "strength": s, "phase": fmod(c.h * 17.0, TAU), "painted": 1.0 if painted else 0.0})
 
 
-static func wing_glow_material(color: Color, plus: int, painted := false) -> ShaderMaterial:
+## [param after]: the light past the feathers' outline (hull), drawn with it.
+static func wing_glow_material(color: Color, plus: int, painted := false, after: Material = null) -> ShaderMaterial:
 	var c := _quant(glow_tone(color))
-	return _shared(GLOW_SHADER, {"color": c, "strength": glow_strength(plus), "phase": fmod(c.h * 17.0, TAU), "edge": WING_EDGE, "sheen": WING_SHEEN, "painted": 1.0 if painted else 0.0})
+	return _shared(GLOW_SHADER, {"color": c, "strength": glow_strength(plus), "phase": fmod(c.h * 17.0, TAU), "edge": WING_EDGE, "sheen": WING_SHEEN, "painted": 1.0 if painted else 0.0}, after)
+
+
+## How far (metres) and how strongly the light stands out past a piece's outline, and how far
+## the light round the body reaches (0 .. 1), at each look step.
+const HULL_SIZE: Array[float] = [0.0, 0.036, 0.05, 0.062, 0.07, 0.078, 0.088, 0.1, 0.115]
+const HULL_STRENGTH: Array[float] = [0.0, 0.8, 0.88, 0.94, 0.96, 0.98, 1.0, 1.0, 1.0]
+const HULL_GROW: Array[float] = [0.0, 0.06, 0.08, 0.1, 0.11, 0.12, 0.135, 0.155, 0.18]
+const HALO_LEVEL: Array[float] = [0.0, 0.05, 0.22, 0.38, 0.48, 0.58, 0.7, 0.84, 1.0]
+
+
+## The light a weapon or (grow) a pair of wings at +plus gives off past its own outline, in
+## [param color] (the body and what it wears have body_glow round them); null below +7,
+## in the crowd ([param light]), at the lowest quality and when memory is short.
+static func hull(color: Color, plus: int, light := false, root := Vector3.ZERO, grow := false) -> ShaderMaterial:
+	var step := aura_step(plus)
+	if step == 0 or light or GameSettings.quality <= 0 or MemoryGuard.pressure >= 2:
+		return null
+	var params := {"color": _quant(glow_tone(color)), "size": HULL_SIZE[step], "strength": HULL_STRENGTH[step]}
+	if grow:
+		params.merge({"root": root.snappedf(0.01), "grow": HULL_GROW[step], "push": 0.3})
+	return _shared(HULL_WING_SHADER if grow else HULL_SHADER, params)
+
+
+## The light round the whole body, from the armour's +7 up: one card behind it.
+static func body_glow(visual: Node3D, plus: int, color: Color, light := false) -> MeshInstance3D:
+	var step := aura_step(plus)
+	if step == 0 or color.a <= 0.0 or GameSettings.quality <= 0:
+		return null
+	var rich := not light and MemoryGuard.pressure < 2
+	var mi := _fx_mesh(visual, "BodyGlow", _halo_mesh(), _shared(HALO_SHADER, {"color": _quant(glow_tone(color)), "level": HALO_LEVEL[step], "rich": 1.0 if rich else 0.0}))
+	mi.scale = Vector3.ONE * ((1.85 if bool(visual.get("chibi")) else 2.2) / 1.85)
+	return mi
 
 
 ## Whether [param m] wears its colours in its vertices (the regalia's paint, code-drawn gear).
@@ -541,7 +582,7 @@ static func can_enhance(item: Dictionary) -> bool:
 	return item.get("kind", "") == "equip" and not (String(item.get("slot", "")) in FIXED_SLOTS)
 
 
-static func glow_piece(_owner: Node3D, nodes: Array, plus: int, _spot := Vector3.ZERO, _spread := 0.3, _light := false, color := Color(0, 0, 0, 0), calm := false) -> Color:
+static func glow_piece(_owner: Node3D, nodes: Array, plus: int, _spot := Vector3.ZERO, _spread := 0.3, light := false, color := Color(0, 0, 0, 0), calm := false) -> Color:
 	if plus < GLOW_FROM:
 		return Color(0, 0, 0, 0)
 	var live: Array = nodes.filter(func(n): return n is Node and is_instance_valid(n))
@@ -870,6 +911,17 @@ static func _god_light_mesh() -> ArrayMesh:
 	return mesh
 
 
+## The card of the light round the body (shaders/enhance_halo.gdshader).
+static func _halo_mesh() -> ArrayMesh:
+	if _meshes.has("halo"):
+		return _meshes.halo
+	var a := _parts()
+	_part_card(a, Vector3(0, 1.65, 0), Vector2(4.0, 4.3), 0)
+	var mesh := _parts_mesh(a, AABB(Vector3(-2.2, -0.9, -2.2), Vector3(4.4, 4.8, 4.4)))
+	_meshes["halo"] = mesh
+	return mesh
+
+
 const PILLAR_HEIGHT := 6.5
 
 
@@ -912,9 +964,12 @@ static func _god_flame_mesh() -> ArrayMesh:
 ## rainbow). Returns the holder (the caller frees it with the outfit), or null below +10.
 ## [param tone]: the outfit's colour (transparent: the wings' own).
 static func wing_flair(owner: Node3D, plus: int, spot: Vector3, light := false, tone := Color(0, 0, 0, 0)) -> Node3D:
-	if plus < 10:
-		return null
 	var color := glow_tone(tone) if tone.a > 0.0 else piece_color([owner])
+	if plus < 10:
+		# The light past the feathers from +7 on; the rest of the flair starts at +10.
+		if plus >= GLOW_FROM:
+			_glow_wings(owner, plus, color, light)
+		return null
 	if WING_STYLE > 0:
 		return _wing_aura(owner, plus, spot, light, color)
 	var holder := Node3D.new()
@@ -977,15 +1032,38 @@ const WING_FLAME_RIMS: Array[Color] = [Color("b3170a"), Color("5a1aa8"), Color("
 const WING_AURA_AT := Vector3(0, 0.12, -0.3)
 
 
+## Where [param node] sits in [param root]'s space.
+static func _within(root: Node, node: Node) -> Transform3D:
+	var at := Transform3D.IDENTITY
+	while node != null and node != root:
+		if node is Node3D:
+			at = (node as Node3D).transform * at
+		node = node.get_parent()
+	return at
+
+
+## The feathers' own glow, and the light standing out past the big ones (a clasp, a gem or the
+## cape under the wings would only cost a draw).
+static func _glow_wings(owner: Node3D, plus: int, color: Color, light: bool) -> void:
+	var sizes := {}
+	var most := 0.0
+	for m in MeshKit.collect_meshes(owner):
+		if not is_glow_card(m):
+			var at := _within(owner, m)
+			sizes[m] = [(at * m.get_aabb()).size.length(), at.affine_inverse().origin]
+			most = maxf(most, sizes[m][0])
+	for m: MeshInstance3D in sizes:
+		var past: Material = hull(color, plus, light, sizes[m][1], true) if sizes[m][0] >= most * 0.6 else null
+		m.material_overlay = wing_glow_material(color, plus, is_painted(m), past)
+
+
 static func _wing_aura(owner: Node3D, plus: int, spot: Vector3, light: bool, color: Color) -> Node3D:
 	var step := clampi(plus, 10, 15) - 10
 	var holder := Node3D.new()
 	holder.name = "WingFlair"
 	holder.position = spot
 	owner.add_child(holder)
-	for m in MeshKit.collect_meshes(owner):
-		if not is_glow_card(m):
-			m.material_overlay = wing_glow_material(color, plus, is_painted(m)) if WING_STYLE == WING_SPARK_STYLE else glow_material(color, plus, false, is_painted(m))
+	_glow_wings(owner, plus, color, light)
 	if WING_STYLE == WING_SPARK_STYLE:
 		_wing_sparks(owner, holder, plus, color, light)
 		return holder
@@ -1005,7 +1083,7 @@ const WING_VEIN_SHADER := preload("res://shaders/enhance_wing_vein.gdshader")
 const CAPE_VEIN_SHADER := preload("res://shaders/enhance_cape_vein.gdshader")
 
 const WING_EDGE := 0.1
-const WING_SHEEN := 0.3
+const WING_SHEEN := 0.75
 
 const WING_VEINS := 10
 

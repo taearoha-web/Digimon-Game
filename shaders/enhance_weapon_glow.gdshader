@@ -5,6 +5,8 @@ shader_type spatial;
 // colour; a slow breath and a light band sliding up the weapon. No script runs per frame.
 render_mode unshaded, blend_add, depth_draw_never, cull_back, shadows_disabled, fog_disabled;
 
+#include "res://shaders/enhance_hot.gdshaderinc"
+
 uniform vec3 tint : source_color = vec3(0.6, 0.85, 1.0);
 uniform float fill = 0.04;
 uniform float rim = 0.45;
@@ -31,6 +33,7 @@ void fragment() {
 	vec3 own = COLOR.rgb;
 	own = max(mix(vec3(dot(own, vec3(0.3, 0.59, 0.11))), own, 1.35), vec3(0.0)) * (1.0 - 0.85 * smoothstep(0.25, 0.75, min(own.r, min(own.g, own.b))));
 	vec3 inner = mix(tint * fill, own * fill * 5.0, painted);
-	ALBEDO = (inner + tint * rim * 0.8 * f + mix(tint, own * 1.4, 0.6 * painted) * band * (0.2 + 0.7 * f)) * b;
+	vec3 hot = e_hot(tint, 0.4);
+	ALBEDO = (inner * 1.35 + mix(tint, hot, 0.5) * rim * f + mix(hot, own * 1.6, 0.35 * painted) * band * (0.4 + 0.6 * f)) * b;
 	ALPHA = 1.0;
 }
