@@ -1018,6 +1018,8 @@ func _on_ai_chat(msg: Dictionary) -> void:
 	if not lines is Array:
 		return
 	var now := chat_clock()
+	if now < ChatTrade.hero_until:
+		return  # The hero asked to buy something: its answers stand by the question.
 	var n := 0
 	for raw in lines:
 		if n >= AI_CHAT_MAX:
