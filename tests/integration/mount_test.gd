@@ -1,6 +1,6 @@
 extends Node3D
 ## Mounts (สัตว์ขี่): crafted from their own material (dropped per kill in every
-## hunting field) plus chaos jewels and levelled to Lv.5 in the menu tab, one picked as
+## hunting field; the nine-tailed fox's for certain by its boss) plus chaos jewels and levelled to Lv.5 in the menu tab, one picked as
 ## active, saved ({id: level}, old lists of ids migrate to Lv.1) and repaired with the
 ## profile. The active mount's HP / ATK / DEF / crit count in the hero's stats ridden or
 ## not. Riding adds the mount's speed; the hero fights from the saddle (attacks, skills,
@@ -34,6 +34,7 @@ func _ready() -> void:
 	Game.profile.hp = 99999
 	_data()
 	_dark_steed("dark_steed")
+	_fox("nine_tail_fox")
 	_drops()
 	_craft()
 	_stats()
@@ -58,7 +59,8 @@ func clear(id: String) -> void:
 
 
 const MATS := {"thunder_wolf": "wolf_fang", "glow_stag": "stag_antler", "griffin": "griffin_plume", "fire_drake": "drake_scale"}
-## The owner's rule for all six: the same drop, price, odds, speed and stats per level.
+## The owner's rule for all seven: the same price, odds, speed and stats per level, and the
+## same drop but the fox's orb, which its boss gives for certain (it wakes 8 times a day).
 const DROP := 0.01
 const CHANCE := 0.01
 const PER_LEVEL := {"hp": 0.10, "atk": 0.05, "def": 0.03, "crit": 0.03}
@@ -118,13 +120,82 @@ func _dark_steed_model(id: String) -> void:
 	lean.free()
 
 
+## จิ้งจอกเก้าหาง: its orb comes from the nine-tailed fox alone, for certain; everything else as
+## the other mounts. Its model (FoxMountModel) is sculpted: nine tails low and wide, which
+## leave the rider's back in sight.
+func _fox(id: String) -> void:
+	check(MountData.ALL.back() == id and not MountData.ORDER.has(id), "%s came last to the list (the world players' materials go by its places)" % id)
+	check(MountData.mat_of(id) == FoxLoot.ORB and MountData.mount_of_mat(FoxLoot.ORB) == id, "its material is the fox's orb")
+	check(MountData.drop_place(id) == FoxShrineData.TITLE, "which drops at the shrine")
+	var roll := RandomNumberGenerator.new()
+	roll.seed = 9
+	var field_orbs := 0
+	for i in 20_000:
+		for item in Zone.mount_mat_drops(1.0, roll):
+			field_orbs += 1 if item.id == FoxLoot.ORB else 0
+	check(field_orbs == 0, "no field drops an orb (%d)" % field_orbs)
+	_fox_model(id)
+
+
+func _fox_model(id: String) -> void:
+	var full := MountVisual.new()
+	add_child(full)
+	full.build(id)
+	var lean := MountVisual.new()
+	lean.merged = true
+	add_child(lean)
+	lean.build(id)
+	check(full.seat != null and full.head != null and full.tail != null and full.legs.size() == 4, "the fox has a seat, a head, tails and four legs")
+	check(full._eyes.size() == 2 and lean._eyes.size() == 2, "it blinks")
+	var near := full.drawn_parts()
+	check(near <= 18 and lean.drawn_parts() <= near, "it draws few meshes (%d, merged %d)" % [near, lean.drawn_parts()])
+	check(is_equal_approx(lean.seat_height(), full.seat_height()) and full.seat_height() > 1.25 and full.seat_height() < 1.75, "the rider sits %.2f m up in both builds" % full.seat_height())
+	for mount: MountVisual in [full, lean]:
+		var whole := mount.drawn_parts()
+		mount.set_far(true)
+		check(mount.drawn_parts() < whole, "far away it drops its bell (%d of %d)" % [mount.drawn_parts(), whole])
+		mount.set_far(false)
+		check(mount.drawn_parts() == whole, "and shows it again up close")
+		mount.set_shadows(false)
+		var casting := 0
+		var low := INF
+		var triangles := 0
+		var tips := {"wide": 0.0, "low": INF, "mid": -INF}
+		for node in mount.find_children("*", "MeshInstance3D", true, false):
+			var mi := node as MeshInstance3D
+			if mi.name == "BlobShadow" or mi.mesh == null:
+				continue
+			casting += 1 if mi.cast_shadow != GeometryInstance3D.SHADOW_CASTING_SETTING_OFF else 0
+			var at := mi.global_transform
+			low = minf(low, (at * mi.mesh.get_aabb()).position.y)
+			var arrays := mi.mesh.surface_get_arrays(0)
+			triangles += (arrays[Mesh.ARRAY_INDEX] as PackedInt32Array).size() / 3
+			if String(mi.name).begins_with("Tails") or String(mi.name).begins_with("Fire"):
+				for v: Vector3 in arrays[Mesh.ARRAY_VERTEX]:
+					var p := at * v - mount.global_position
+					tips.wide = maxf(tips.wide, absf(p.x))
+					tips.low = minf(tips.low, p.y)
+					if absf(p.x) < 0.3:
+						tips.mid = maxf(tips.mid, p.y)
+		check(casting == 0, "the shadow switch reaches every part (%d still cast)" % casting)
+		check(absf(low - mount.global_position.y) < 0.04, "its paws stand on the ground (%.3f)" % (low - mount.global_position.y))
+		check(triangles <= 24_500, "%d triangles" % triangles)
+		check(tips.wide > 0.9 and tips.low > 0.3, "its tails spread wide (%.2f m to a side) and off the ground (%.2f)" % [tips.wide, tips.low])
+		check(tips.mid < mount.seat_height() + 0.25, "behind the rider they stay low (%.2f under a seat at %.2f)" % [tips.mid, mount.seat_height()])
+	full.free()
+	lean.free()
+
+
 func _data() -> void:
-	check(MountData.ORDER.size() == 4 and MountData.ALL.size() == 6 and MountData.MOUNTS.size() == 6, "six mounts, four of them from the fields")
+	check(MountData.ORDER.size() == 4 and MountData.ALL.size() == 7 and MountData.MOUNTS.size() == 7, "seven mounts, four of them from the fields")
 	for id in MountData.ALL:
 		var info := MountData.info(id)
 		check(not info.has("price"), "%s has no gold price" % id)
 		check(is_equal_approx(MountData.speed_bonus(id), SPEED), "%s rides at +75%%" % id)
-		check(is_equal_approx(float(info.drop), DROP), "%s's material drops at 1%%" % id)
+		var certain := id == "nine_tail_fox"
+		check(MountData.sure(id) == certain and is_equal_approx(float(info.drop), 1.0 if certain else DROP), "%s's material drops at %s" % [id, "every kill of its boss" if certain else "1%"])
+		var tells := MountData.drop_text(id)
+		check(tells.contains(MountData.drop_place(id)) and tells.contains("ได้แน่นอน" if certain else "1%") and not (certain and tells.contains("%")), "%s says how it drops (%s)" % [id, tells])
 		check(is_equal_approx(MountData.chance(id), CHANCE) and MountData.chance_text(id) == "1%", "%s succeeds 1%% (%s)" % [id, MountData.chance_text(id)])
 		check(info.color is Color and String(info.name) != "" and String(info.desc) != "", "%s has a name, a line and a card colour" % id)
 		check(MountData.drop_place(id) != "", "%s says where its material drops" % id)

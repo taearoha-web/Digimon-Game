@@ -177,6 +177,7 @@ static func clear() -> void:
 	_fest.clear()
 	_items.clear()
 	_read.clear()
+	FoxLoot.forget_all()
 
 
 # --- The API -----------------------------------------------------------------------
@@ -880,7 +881,7 @@ class Sim:
 	var feather := 0
 	var core := 0
 	var scales := 0
-	var mats := PackedInt32Array([0, 0, 0, 0, 0, 0])
+	var mats := PackedInt32Array([0, 0, 0, 0, 0, 0, 0])
 	## Precomputed finds sorted by work: [w, slot, key, score].
 	var finds: Array = []
 	var find_info := {}
@@ -943,6 +944,13 @@ class Sim:
 	var sky_spare := {}
 	var crng := RandomNumberGenerator.new()
 	var steed_rng := RandomNumberGenerator.new()
+	## The nine-tailed fox (FoxLoot): the tries of its mount on their own rolls, the work at
+	## FoxLoot.OPEN_UNIX (-1: not read), and the next window it took part in with the work it
+	## pays at (fox_n: the first window still to look at; fox_due -1: not looked up).
+	var fox_rng := RandomNumberGenerator.new()
+	var fox_open := -1.0
+	var fox_n := 0
+	var fox_due := -1.0
 	var chatur_core := 0
 	var chatur_spare := {}
 	var csale := 0
@@ -986,6 +994,7 @@ static var _edges := PackedFloat64Array([0.0])
 ## Sim.mats' slot of มังกรฟ้าเทพ's egg (MountData.ALL's fifth).
 const EGG_SLOT := 4
 const STEED_SLOT := 5
+const FOX_SLOT := 6
 
 
 static func _edge(c: int) -> float:
@@ -1026,6 +1035,9 @@ static func _extend(i: int, sim: Sim) -> void:
 		sim.cd_work = -1.0
 		sim.ch_work = -1.0
 		sim.even_work = -1.0
+		sim.fox_open = -1.0
+		sim.fox_due = -1.0
+		FoxLoot.forget(i)
 
 
 static func _new_sim(i: int) -> Sim:
@@ -1038,6 +1050,7 @@ static func _new_sim(i: int) -> Sim:
 	sim.srng.seed = hash("wgear_sky|%s" % name)
 	sim.crng.seed = hash("wgear_chatur|%s" % name)
 	sim.steed_rng.seed = hash("wgear_steed|%s" % name)
+	sim.fox_rng.seed = hash("wgear_fox|%s" % name)
 	sim.eff = WorldPlayers.efficiency(i)
 	sim.job = String(e["class"])
 	sim.live = {"worn": {}, "prev": {}, "dv": {}, "wtier": 0, "set": 0, "divine": 0, "mounts": {}, "mount": "", "liking": hash("wgear_mount|%s" % name)}
@@ -1245,7 +1258,8 @@ static func _best_mount(mounts: Dictionary, liking: int) -> String:
 
 ## The mount (its place in MountData.ALL) its next try goes to with `chaos` jewels to spend,
 ## -1 for none. All being equal, the one it rides, up to the top level, and its first is
-## whichever it has the material of. Before they were (`uneven`): the sky dragon and the
+## whichever it has the material of; the fox beside its own whenever it has an orb (each
+## window it fought in gives one: _fox_prizes). Before they were (`uneven`): the sky dragon and the
 ## dark steed whenever it had an egg or a horn, else the first of ORDER not at the top.
 static func _mount_to_make(sim: Sim, chaos: int, uneven: bool) -> int:
 	var mounts: Dictionary = sim.live.mounts
@@ -1257,7 +1271,7 @@ static func _mount_to_make(sim: Sim, chaos: int, uneven: bool) -> int:
 				break
 	else:
 		var own := MountData.ALL.find(_best_mount(mounts, sim.live.liking))
-		order = [own] if own >= 0 else range(MountData.ALL.size() - 1, -1, -1)
+		order = [own, FOX_SLOT] if own >= 0 else range(MountData.ALL.size() - 1, -1, -1)
 	for k: int in order:
 		var id: String = MountData.ALL[k]
 		var lv := int(mounts.get(id, 0))
@@ -1417,6 +1431,8 @@ static func _run_chunk(i: int, sim: Sim, c: int) -> void:
 			# next ones (one forge a stretch, as it always was). What it finds meanwhile
 			# comes after them.
 			var f0 := sim.told.size()
+			if stars >= FoxShrineData.ENTRY_STAR:
+				_fox_prizes(i, sim, at)
 			if sim.fresh:
 				# Left with tries undone (and so with nothing it can pay for), it only forges
 				# again once something new comes in.
@@ -1696,24 +1712,7 @@ static func _underworld_drops(i: int, sim: Sim, kills: float, w: float) -> void:
 	var cores := _count(rng, kills * ChaturGear.CORE_CHANCE)
 	var rings := _count(rng, kills * ChaturGear.RING_CHANCE * ItemData.OWN_CLASS_DROP)
 	var amulets := _count(rng, kills * ChaturGear.AMULET_CHANCE * ItemData.OWN_CLASS_DROP)
-	var sell := 0
-	if cores > 0:
-		var done := true
-		for slot in CHATUR_ORDER:
-			done = done and String((sim.live.worn.get(slot, [""]) as Array)[0]) == CHATUR
-		if done:
-			sell = cores
-		elif core_trader(i):
-			var srng := RandomNumberGenerator.new()
-			srng.seed = hash("coresale|%d|%d" % [i, sim.chunks])
-			for n in cores:
-				sell += 1 if srng.randf() < CORE_SALE else 0
-	if sell > 0:
-		sim.csale += sell
-		var n := sim.csale_w.size()
-		sim.csale_w.append(maxf(w, sim.csale_w[n - 1]) if n > 0 else w)
-		sim.csale_n.append(sim.csale)
-	sim.chatur_core += cores - sell
+	_keep_cores(i, sim, cores, w, "coresale|%d|%d" % [i, sim.chunks])
 	var pieces := _count(rng, kills * UnderworldData.STAR500_DROP * ItemData.OWN_CLASS_DROP)
 	for n in pieces:
 		var slot := Star500Gear.roll_slot(rng)
@@ -1726,6 +1725,88 @@ static func _underworld_drops(i: int, sim: Sim, kills: float, w: float) -> void:
 		sim.chatur_spare["amulet"] = int(sim.chatur_spare.get("amulet", 0)) + amulets
 	if cores + rings + amulets > 0:
 		sim.fresh = true
+
+
+## The nine-tailed fox's prizes (FoxLoot.rewards) of every window player i took part in that
+## ended by work `at`, its next trip: what the hero gets, at the same odds and under the same
+## Santa box boosts, rolled on the window's own dice (so nothing else it rolls ever shifts).
+## Windows are looked for up to SANTA_WEEKS_AHEAD past the clock, as its boxes are.
+static func _fox_prizes(i: int, sim: Sim, at: float) -> void:
+	if sim.fox_open < 0.0:
+		sim.fox_open = WorldPlayers.work_at(i, float(FoxLoot.OPEN_UNIX))
+	if at < sim.fox_open:
+		return
+	if sim.fox_n == 0:
+		sim.fox_n = FoxLoot.first_window()
+	var last := int(FoxShrineData.window_at(WorldPresence.clock() + SANTA_WEEKS_AHEAD * 7.0 * WorldPlayers.DAY).window)
+	while true:
+		if sim.fox_due < 0.0:
+			var n := FoxLoot.next_window(i, sim.fox_n, last)
+			if n < 0:
+				return
+			sim.fox_n = n
+			sim.fox_due = WorldPlayers.work_at(i, FoxLoot.ends_at(n))
+		if sim.fox_due > at:
+			return
+		_fox_pay(i, sim, sim.fox_n, sim.fox_due)
+		sim.fox_n += 1
+		sim.fox_due = -1.0
+
+
+static func _fox_pay(i: int, sim: Sim, n: int, w: float) -> void:
+	var stars := _step_of(w).y
+	if stars < FoxShrineData.ENTRY_STAR or not ChaturGear.THEMES.has(sim.job):
+		return
+	var roll := RandomNumberGenerator.new()
+	roll.seed = hash("fox_prize|%s|%d" % [WorldPlayers.entry(i).name, n])
+	var box: Array = _box_shares(i, sim, w, w + 0.001) if WeeklyCollect.on(maxf(float(WeeklyCollect.START), WorldPlayers.joined_at(i))) else [1.0, 1.0, 1.0]
+	var jm := int(round(float(box[2])))
+	var gm := float(box[1])
+	if sim.cd_work < 0.0:
+		sim.cd_work = WorldPlayers.work_at(i, float(Candy.FROM))
+	if Candy.ai_on and w >= sim.cd_work:
+		gm *= Candy.DROP
+	sim.mats[FOX_SLOT] += FoxLoot.ORBS
+	sim.purple += int(FoxLoot.DIAMONDS.purple) * jm
+	sim.pink += int(FoxLoot.DIAMONDS.pink) * jm
+	sim.chaos += int(FoxLoot.DIAMONDS.chaos) * jm
+	match FoxLoot.core(stars):
+		ChaturGear.CORE:
+			_keep_cores(i, sim, FoxLoot.CORES * jm, w, "foxcoresale|%d|%d" % [i, n])
+		Star500Gear.CORE:
+			sim.heaven_core += FoxLoot.CORES * jm
+		_:
+			sim.core += FoxLoot.CORES * jm
+	if roll.randf() < SantaBox.scaled(FoxLoot.PIECE_CHANCE, gm):
+		var slot := Star500Gear.roll_slot(roll)
+		sim.heaven_spare[slot] = int(sim.heaven_spare.get(slot, 0)) + 1
+	if roll.randf() < FoxLoot.JEWELRY_CHANCE:
+		var slot: String = ChaturGear.DROP_SLOTS[roll.randi() % ChaturGear.DROP_SLOTS.size()]
+		sim.chatur_spare[slot] = int(sim.chatur_spare.get(slot, 0)) + 1
+	sim.fresh = true
+
+
+## `cores` แก่นอาชีพจตุรเทพ found by work w: kept for the forge, or put up for sale once every
+## piece is made (and some of them by a trader: core_trader, CORE_SALE).
+static func _keep_cores(i: int, sim: Sim, cores: int, w: float, dice: String) -> void:
+	var sell := 0
+	if cores > 0:
+		var done := true
+		for slot in CHATUR_ORDER:
+			done = done and String((sim.live.worn.get(slot, [""]) as Array)[0]) == CHATUR
+		if done:
+			sell = cores
+		elif core_trader(i):
+			var srng := RandomNumberGenerator.new()
+			srng.seed = hash(dice)
+			for n in cores:
+				sell += 1 if srng.randf() < CORE_SALE else 0
+	if sell > 0:
+		sim.csale += sell
+		var n := sim.csale_w.size()
+		sim.csale_w.append(maxf(w, sim.csale_w[n - 1]) if n > 0 else w)
+		sim.csale_n.append(sim.csale)
+	sim.chatur_core += cores - sell
 
 
 static func chatur_cores_for_sale(i: int, w: float) -> int:
@@ -2058,7 +2139,7 @@ static func _forge(sim: Sim, at: float, level: int, stars: int, credit := 1.0, u
 					sim.chaos -= int(step.chaos)
 					at += 0.0001
 					var mname := String(MountData.info(id).name)
-					if rng.randf() < (float(MountData.BEFORE[id].chance) if uneven else MountData.chance(id)):
+					if (sim.fox_rng if k == FOX_SLOT else rng).randf() < (float(MountData.BEFORE[id].chance) if uneven else MountData.chance(id)):
 						_emit(sim, at, "mount_up", "mount", lv, lv + 1, mname, {"id": id})
 					else:
 						_emit(sim, at, "mount_fail", "mount", lv, lv, mname, {"id": id})

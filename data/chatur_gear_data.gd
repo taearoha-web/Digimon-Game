@@ -234,7 +234,7 @@ static func detail_lines(item: Dictionary) -> Array[String]:
 	var slot := String(item.get("slot", ""))
 	var how := ""
 	if DROP_SLOTS.has(slot):
-		how = "ดรอปที่%sเท่านั้น (%s ต่อตัว) · หลอมไม่ได้ · ตีบวกไม่ได้" % [ZONE_TITLE, _pct(RING_CHANCE if slot == "ring" else AMULET_CHANCE)]
+		how = "ดรอปที่%s (%s ต่อตัว) หรือลุ้นจากบอสโลก%s · หลอมไม่ได้ · ตีบวกไม่ได้" % [ZONE_TITLE, _pct(RING_CHANCE if slot == "ring" else AMULET_CHANCE), FoxShrineData.BOSS_NAME]
 	else:
 		how = "หลอมที่ช่างตีเหล็กจาก%s +%d ช่องเดียวกัน + %s %d (โอกาส %s) · ตีบวกได้ถึง +%d" % [
 			Star500Gear.set_label(cls), FORGE_PLUS, CORE_NAME, int(FORGE_CORES.get(slot, 0)), _pct(FORGE_CHANCE), ItemData.MAX_PLUS]
@@ -265,8 +265,8 @@ static func kill_drops(cls: StringName, rng: RandomNumberGenerator) -> Array:
 static func core_help(id: String) -> String:
 	if id != CORE:
 		return ""
-	return "วัตถุดิบหลอม%s ที่ช่างตีเหล็ก ปุ่ม \"ผสมชุดเซต\" ในกระเป๋า: ใช้ชิ้น%s ★%d ของอาชีพตัวเองที่ตีบวกถึง +%d ช่องเดียวกัน · เกราะ/หมวก/รองเท้า %d แก่น · อาวุธ %d แก่น · ปีก %d แก่น · โอกาส %s (พลาดแล้วแก่นหาย ชิ้นเดิมยังอยู่ · สำเร็จแล้วเริ่ม +0) · ดรอปที่%sเท่านั้น %s ต่อตัว" % [
-		"ชุด" + TAG, "ชุด" + Star500Gear.TAG, Star500Gear.STARS, FORGE_PLUS, int(FORGE_CORES.armor), int(FORGE_CORES.weapon), int(FORGE_CORES.wings), _pct(FORGE_CHANCE), ZONE_TITLE, _pct(CORE_CHANCE)]
+	return "วัตถุดิบหลอม%s ที่ช่างตีเหล็ก ปุ่ม \"ผสมชุดเซต\" ในกระเป๋า: ใช้ชิ้น%s ★%d ของอาชีพตัวเองที่ตีบวกถึง +%d ช่องเดียวกัน · เกราะ/หมวก/รองเท้า %d แก่น · อาวุธ %d แก่น · ปีก %d แก่น · โอกาส %s (พลาดแล้วแก่นหาย ชิ้นเดิมยังอยู่ · สำเร็จแล้วเริ่ม +0) · ดรอปที่%s %s ต่อตัว หรือบอสโลก%s (ดาว %d ขึ้นไปได้ %d แก่นแน่นอน)" % [
+		"ชุด" + TAG, "ชุด" + Star500Gear.TAG, Star500Gear.STARS, FORGE_PLUS, int(FORGE_CORES.armor), int(FORGE_CORES.weapon), int(FORGE_CORES.wings), _pct(FORGE_CHANCE), ZONE_TITLE, _pct(CORE_CHANCE), FoxShrineData.BOSS_NAME, STARS, FoxLoot.CORES]
 
 
 static func can_forge_slot(slot: String) -> bool:
@@ -289,7 +289,7 @@ static func source_problem(item: Variant, cls: String) -> String:
 		return "ชิ้นนี้เป็น%sอยู่แล้ว" % ("ชุด" + TAG)
 	var slot := String(piece.get("slot", ""))
 	if DROP_SLOTS.has(slot):
-		return "แหวนและสร้อย%sหลอมไม่ได้ ดรอปที่%sเท่านั้น" % [TAG, ZONE_TITLE]
+		return "แหวนและสร้อย%sหลอมไม่ได้ ดรอปที่%sกับบอสโลก%s" % [TAG, ZONE_TITLE, FoxShrineData.BOSS_NAME]
 	if not Star500Gear.is_item(piece) or not can_forge_slot(slot):
 		return "หลอมได้เฉพาะจากชิ้น%s ★%d (อาวุธ เกราะ หมวก รองเท้า ปีก)" % ["ชุด" + Star500Gear.TAG, Star500Gear.STARS]
 	if not THEMES.has(cls) or String(piece.get("class", "")) != cls:

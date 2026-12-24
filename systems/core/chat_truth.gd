@@ -55,7 +55,7 @@ static func rules() -> Dictionary:
 		EndgameFields.SET_CORE_DROP, EndgameFields.SCALE_NORMAL, EndgameFields.SCALE_ELITE, SkyIsleLoot.WEAPON_DROP, SkyIsleLoot.WING_DROP,
 		SkyIsleLoot.FRAGMENT_DROP, SkyIsleLoot.EGG_DROP, SkyIsleLoot.CHEST_NORMAL, SkyIsleLoot.CHEST_ELITE, WorldEvents.HALLOWEEN_DROP, Christmas.GIFT_DROP, Christmas.BONUS_EXP,
 		WorldEvents.WEEKEND_GOLD - 1.0, WorldEvents.FORGE_BONUS, WorldEvents.FORGE_CAP, WorldEvents.GOLDEN_CHAOS,
-		ChaturGear.FORGE_CHANCE, ChaturGear.CORE_CHANCE, ChaturGear.RING_CHANCE, ChaturGear.AMULET_CHANCE]
+		ChaturGear.FORGE_CHANCE, ChaturGear.CORE_CHANCE, ChaturGear.RING_CHANCE, ChaturGear.AMULET_CHANCE, FoxLoot.PIECE_CHANCE, FoxLoot.JEWELRY_CHANCE]
 	for k in ItemData.JEWEL_DROP:
 		rates.append(float(ItemData.JEWEL_DROP[k]))
 	for k in EndgameFields.JEWEL_DROP:
@@ -91,6 +91,9 @@ static func times(t: float) -> Dictionary:
 	for at in GuildLeague.SLOTS:
 		out["%02d:%02d" % [int(at) / 3600, (int(at) % 3600) / 60]] = true
 	out[GuildLeague.clock_text(GuildLeague.next_slot(t))] = true
+	for k in WorldEvents.DAY / FoxShrineData.PERIOD:
+		var at := WorldEvents.time_of_day(float(FoxShrineData.window_at(t).from) + float(k * FoxShrineData.PERIOD))
+		out["%02d:%02d" % [at / 3600, (at % 3600) / 60]] = true
 	var day := WorldEvents.day_of(t)
 	for d in [day, day + 1]:
 		for w in WorldEvents.rare_windows(d):

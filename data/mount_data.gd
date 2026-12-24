@@ -1,13 +1,14 @@
 class_name MountData
 extends RefCounted
 ## Mounts (สัตว์ขี่): crafted and levelled in the game menu (tab "สัตว์ขี่"), one picked
-## as the active mount. All six are equal: the same speed, the same stats per level, the same
-## drop chance of their material and the same odds and price of every step (SPEED, BONUS,
-## DROP, CHAOS, CHANCE); they differ in their looks and in where their material drops.
+## as the active mount. All seven are equal: the same speed, the same stats per level and the
+## same odds and price of every step (SPEED, BONUS, CHAOS, CHANCE); they differ in their looks
+## and in where their material comes from: DROP a kill in its own place, but จิ้งจอกเก้าหาง's orb,
+## which the world boss gives for certain (its hours are few: FoxShrineData, FoxLoot).
 ## Each has its own material (a stackable "jewel" item, ItemData.JEWELS): the four of ORDER
 ## drop in every hunting field (Zone.mount_mat_drops), มังกรฟ้าเทพ's egg on เกาะลอยฟ้าเทพมังกร
-## (SkyIsleLoot), ม้าทมิฬ's horn in ยมโลก (UnderworldData). Lv.1 is crafted and Lv.2-MAX_LEVEL
-## are upgrades; every step takes one material and CHAOS chaos jewels and succeeds at CHANCE
+## (SkyIsleLoot), ม้าทมิฬ's horn in ยมโลก (UnderworldData), จิ้งจอกเก้าหาง's orb comes from the
+## boss of that name (FoxLoot.ORB). Lv.1 is crafted and Lv.2-MAX_LEVEL are upgrades; every step takes one material and CHAOS chaos jewels and succeeds at CHANCE
 ## (a miss uses them up and keeps the level, Game.craft_mount).
 ## While a mount is the active one its HP / ATK / DEF / crit bonus (BONUS x level) is
 ## part of the hero's stats (HeroStats.compute), ridden or not; riding only adds speed.
@@ -23,8 +24,10 @@ const MAX_LEVEL := 5
 
 ## What every mount shares. Move speed while riding:
 const SPEED := 0.75
-## The chance of its material, a kill where it drops.
+## The chance of its material, a kill where it drops (every mount but the fox: SURE).
 const DROP := 0.01
+## The fox's orb: given to every one who fought the boss, no roll.
+const SURE := 1.0
 ## Chaos jewels of a step (with one material) and its success chance, craft and upgrades alike.
 const CHAOS := 1
 const CHANCE := 0.01
@@ -55,6 +58,10 @@ const MOUNTS := {
 	"dark_steed": {"name": "ม้าทมิฬ", "color": Color("c9a24a"), "mat": "dark_steed_horn",
 		"speed": SPEED, "drop": DROP, "chaos": CHAOS, "chance": CHANCE, "bonus": BONUS,
 		"desc": "ม้าศึกทมิฬเขาเกลียวทองดั่งยูนิคอน ลวดลายทองทั่วกาย ตาแดงดั่งไฟ"},
+	# Its orb (FoxLoot.ORB) comes from the world boss of ศาลเจ้าจิ้งจอกเก้าหาง alone, for certain.
+	"nine_tail_fox": {"name": "จิ้งจอกเก้าหาง", "color": Color("e8573a"), "mat": "fox_orb",
+		"speed": SPEED, "drop": SURE, "chaos": CHAOS, "chance": CHANCE, "bonus": BONUS,
+		"desc": "จิ้งจอกขาวแต้มลายชาดทอง เก้าหางฟูปลายไฟจิ้งจอก กระดิ่งน้อยห้อยคอ"},
 }
 
 ## The day the mounts became equal, and what they took before it ("chaos" jewels and
@@ -73,7 +80,9 @@ const BEFORE := {
 ## the menu's order.
 const ORDER: Array[String] = ["thunder_wolf", "glow_stag", "griffin", "fire_drake"]
 
-const ALL: Array[String] = ["thunder_wolf", "glow_stag", "griffin", "fire_drake", "sky_dragon", "dark_steed"]
+## Every mount in the menu's order. A new one goes last: the world players' materials are kept
+## by place (WorldGear Sim.mats).
+const ALL: Array[String] = ["thunder_wolf", "glow_stag", "griffin", "fire_drake", "sky_dragon", "dark_steed", "nine_tail_fox"]
 const BONUS_ORDER: Array[String] = ["hp", "atk", "def", "crit"]
 
 
@@ -102,6 +111,12 @@ static func mount_of_mat(mat: String) -> String:
 	return ""
 
 
+## Whether a mount's material is certain where it comes from (the world boss's orb) instead of
+## a DROP chance a kill.
+static func sure(id: String) -> bool:
+	return float(MOUNTS.get(id, {}).get("drop", 0.0)) >= SURE
+
+
 ## Where a mount's material drops, for the menu.
 static func drop_place(id: String) -> String:
 	match id:
@@ -109,7 +124,16 @@ static func drop_place(id: String) -> String:
 			return SkyIsleData.TITLE
 		"dark_steed":
 			return UnderworldData.TITLE
+		"nine_tail_fox":
+			return FoxShrineData.TITLE
 	return "ทุกแผนที่ล่า"
+
+
+## The same with its odds: "ดรอปที่ ยมโลก 1%" / "ได้แน่นอนจากบอสที่ ศาลเจ้าจิ้งจอกเก้าหาง".
+static func drop_text(id: String) -> String:
+	if sure(id):
+		return "ได้แน่นอนจากบอสโลกที่ %s" % drop_place(id)
+	return "ดรอปที่ %s %s%% ต่อตัว" % [drop_place(id), String.num(float(info(id).get("drop", 0.0)) * 100.0, 2).trim_suffix(".0")]
 
 
 ## What the step to `level` (1 = craft) takes: {mat: count, chaos: count}.
@@ -119,8 +143,10 @@ static func cost(id: String, level: int) -> Dictionary:
 	return {"mat": 1, "chaos": CHAOS}
 
 
-## The same before EVEN_UNIX.
+## The same before EVEN_UNIX (a mount that came after it: as now).
 static func cost_before(id: String, level: int) -> Dictionary:
+	if not BEFORE.has(id):
+		return cost(id, level)
 	var was: Dictionary = BEFORE[id]
 	var n := 1 if was.has("flat") else level
 	return {"mat": n, "chaos": int(was.chaos) * n}

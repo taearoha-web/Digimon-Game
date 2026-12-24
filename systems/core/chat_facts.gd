@@ -185,6 +185,9 @@ static func item_source(key: String, t: float) -> String:
 			if id == "dark_steed":
 				return "%s ใช้%s 1 กับเพชรชาออส %d ทุกขั้น ทั้งสร้างและอัปเลเวล ติด %s%% เขาดรอปที่%s %s%% ต่อตัว" % [name, String(ItemData.JEWELS[MountData.mat_of(id)].name),
 					int(m.chaos), MountData.chance_text(id).trim_suffix("%"), UnderworldData.TITLE, pct(MountData.DROP)]
+			if id == FoxLoot.MOUNT:
+				return "%s ใช้%s 1 กับเพชรชาออส %d ทุกขั้น ติด %s%% ลูกแก้วได้แน่นอนจากบอสโลกที่%s (★%d)" % [name, FoxLoot.orb_name(), int(m.chaos),
+					MountData.chance_text(id).trim_suffix("%"), FoxShrineData.TITLE, FoxShrineData.ENTRY_STAR]
 			return "%s ทำในเมนูสัตว์ขี่ ใช้%s 1 กับเพชรชาออส %d ทุกขั้น ติด %s%% วัตถุดิบดรอป %s%% ต่อตัว" % [name, String(ItemData.JEWELS[MountData.mat_of(id)].name),
 				int(m.chaos), MountData.chance_text(id).trim_suffix("%"), pct(float(m.drop))]
 		"costume":
@@ -223,6 +226,9 @@ static func jewel_source(id: String, t: float) -> String:
 	var mount := MountData.mount_of_mat(id)
 	if mount == "dark_steed":
 		return "%sดรอปที่%s %s%% ต่อตัว ใช้ทำ%s ครั้งละ 1 อัน" % [name, UnderworldData.TITLE, pct(MountData.DROP), String(MountData.info(mount).name)]
+	if id == FoxLoot.ORB:
+		return "%sได้แน่นอน %d ลูกเมื่อร่วมสู้บอสโลก%s (★%d) อันดับ 1-%d ได้ %s ลูก ใช้ทำสัตว์ขี่ชื่อเดียวกัน" % [name, FoxLoot.ORBS, FoxShrineData.BOSS_NAME,
+			FoxShrineData.ENTRY_STAR, FoxLoot.RANK_ORBS.size(), FoxLoot.rank_text()]
 	if mount != "" and mount != SkyIsleLoot.MOUNT:
 		return "%sดรอปจากมอนตอนล่า %s%% ต่อตัว ใช้ทำ%s" % [name, pct(float(MountData.info(mount).drop)), String(MountData.info(mount).name)]
 	match id:
@@ -273,6 +279,49 @@ static func forge(t: float, plus := -1) -> String:
 	elif WorldEvents.forge_weekend_enabled and t >= float(WorldEvents.FORGE_START) - 14.0 * 86400.0:
 		out += " เสาร์อาทิตย์มี%s +%d%%" % [WorldEvents.NAME_FORGE, int(round(WorldEvents.FORGE_BONUS * 100.0))]
 	return out
+
+
+# --- The nine-tailed fox --------------------------------------------------------------------
+
+## The nine-tailed fox (FoxShrineData, FoxLoot, MountData), asked about in line `n`: when it
+## wakes, what it gives, how its mount is made, or all of it in short.
+static func fox(n: String, t: float) -> String:
+	if FOX_WHEN.any(func(w): return n.contains(String(w))):
+		return fox_when(t)
+	if FOX_LOOT.any(func(w): return n.contains(String(w))):
+		return fox_loot()
+	if FOX_MOUNT.any(func(w): return n.contains(String(w))):
+		return item_source("mount:" + FoxLoot.MOUNT, t)
+	return fox_about(t)
+
+
+const FOX_WHEN := ["กี่โมง", "เมื่อไหร่", "ตอนไหน", "เวลาไหน", "เวลา", "ตื่น", "เกิด", "รอบ", "กี่นาที", "ยังอยู่"]
+const FOX_LOOT := ["ดรอป", "ได้อะไร", "ให้อะไร", "รางวัล", "ของอะไร", "กี่ลูก", "โอกาส"]
+const FOX_MOUNT := ["ขี่", "มอนท์", "ทำยังไง", "สร้าง", "อัปเลเวล"]
+
+
+## "ตอนนี้ตื่นอยู่" / "รอบหน้า 13:00".
+static func fox_next(t: float) -> String:
+	if not FoxShrineData.now(t).is_empty():
+		return "ตอนนี้ตื่นอยู่"
+	var s := WorldEvents.time_of_day(float(FoxShrineData.window_at(t).from))
+	return "รอบหน้า %02d:%02d" % [s / 3600, (s % 3600) / 60]
+
+
+static func fox_when(t: float) -> String:
+	return "%sตื่นทุก %d ชั่วโมงที่%s %s ครั้งละ %d นาที %s" % [FoxShrineData.BOSS_NAME, FoxShrineData.PERIOD / 3600,
+		FoxShrineData.TITLE, FoxShrineData.hours_text(), FoxShrineData.LENGTH / 60, fox_next(t)]
+
+
+static func fox_loot() -> String:
+	return "%sให้%s %d ลูกแน่นอน อันดับ 1-%d ได้ %s เพชรม่วง %d ชมพู %d ชาออส %d แก่นตามดาว %d ลุ้นชุด ★%d %s%% แหวน/สร้อย%s %s%%" % [FoxShrineData.BOSS_NAME,
+		FoxLoot.orb_name(), FoxLoot.ORBS, FoxLoot.RANK_ORBS.size(), FoxLoot.rank_text(), int(FoxLoot.DIAMONDS.purple), int(FoxLoot.DIAMONDS.pink), int(FoxLoot.DIAMONDS.chaos),
+		FoxLoot.CORES, Star500Gear.STARS, pct(FoxLoot.PIECE_CHANCE), ChaturGear.TAG, pct(FoxLoot.JEWELRY_CHANCE)]
+
+
+static func fox_about(t: float) -> String:
+	return "%sเป็นบอสโลกที่%s เข้าได้ที่ ★%d ตื่นทุก %d ชั่วโมง %s ช่วยกันสู้แล้วได้%sไว้ทำสัตว์ขี่แน่นอน" % [FoxShrineData.BOSS_NAME, FoxShrineData.TITLE,
+		FoxShrineData.ENTRY_STAR, FoxShrineData.PERIOD / 3600, fox_next(t), FoxLoot.orb_name()]
 
 
 # --- Events -------------------------------------------------------------------------------

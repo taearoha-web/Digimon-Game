@@ -1,7 +1,7 @@
 class_name MountVisual
 extends Node3D
 ## A ridden mount (MountData): each kind's body is sculpted by its own model file (WolfModel,
-## StagModel, GriffinModel, DrakeModel, SkyDragonModel, DarkSteedModel) with MountSculpt:
+## StagModel, GriffinModel, DrakeModel, SkyDragonModel, DarkSteedModel, FoxMountModel) with MountSculpt:
 ## shared meshes and two shared materials, no lights or particles (glow is unshaded paint). Faces +Z. [member body] carries everything above the legs and bobs; the
 ## rider's hips go on [member seat]. Idle: slow breathing bob, head and tail sway,
 ## wings beat softly. Running: the legs gallop, the body rocks, wings flap hard.
@@ -97,6 +97,7 @@ func build(p_id: String) -> void:
 		"fire_drake": DrakeModel.build(self)
 		"sky_dragon": SkyDragonModel.build(self)
 		"dark_steed": DarkSteedModel.build(self)
+		"nine_tail_fox": FoxMountModel.build(self)
 		_: WolfModel.build(self)
 	var shadow := MeshKit.blob_shadow(self, 0.7)
 	shadow.scale = Vector3(1.6, 2.6, 1.0)

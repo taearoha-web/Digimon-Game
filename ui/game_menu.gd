@@ -1229,10 +1229,11 @@ func _build_chatur_forge(box: VBoxContainer, cls: String) -> void:
 		return
 	box.add_child(UIUtil.label("%s (★%d)" % [ChaturGear.set_label(cls), ChaturGear.STARS], &"HeaderLabel"))
 	var odds := ChaturGear._pct(ChaturGear.FORGE_CHANCE)
-	var intro := UIUtil.label("ขั้นเหนือ%s · สวมใส่ได้ที่ ดาว %d · อาวุธ เกราะ หมวก รองเท้า ปีก หลอมจากชิ้น%s ★%d ของอาชีพตัวเองช่องเดียวกันที่ตีบวกถึง +%d พอดี + %s (เกราะ/หมวก/รองเท้า %d · อาวุธ %d · ปีก %d) โอกาส %s ทุกครั้ง ไม่ใช้อย่างอื่น · พลาดแล้วแก่นหาย ชิ้นเดิมยังอยู่เหมือนเดิม · สำเร็จแล้วชิ้นเดิมกลายเป็นชิ้น%s +0 (ตีบวกใหม่ได้ถึง +%d) · แหวนและสร้อยหลอมไม่ได้ ดรอปที่%s %s ต่อตัว · %sดรอปที่%sเท่านั้น %s ต่อตัว" % [
+	var intro := UIUtil.label("ขั้นเหนือ%s · สวมใส่ได้ที่ ดาว %d · อาวุธ เกราะ หมวก รองเท้า ปีก หลอมจากชิ้น%s ★%d ของอาชีพตัวเองช่องเดียวกันที่ตีบวกถึง +%d พอดี + %s (เกราะ/หมวก/รองเท้า %d · อาวุธ %d · ปีก %d) โอกาส %s ทุกครั้ง ไม่ใช้อย่างอื่น · พลาดแล้วแก่นหาย ชิ้นเดิมยังอยู่เหมือนเดิม · สำเร็จแล้วชิ้นเดิมกลายเป็นชิ้น%s +0 (ตีบวกใหม่ได้ถึง +%d) · แหวนและสร้อยหลอมไม่ได้ ดรอปที่%s %s ต่อตัว · %sดรอปที่%s %s ต่อตัว · ทั้งสองอย่างได้จากบอสโลก%sด้วย (แก่น %d ชิ้นแน่นอน · แหวนหรือสร้อย %s%%)" % [
 		Star500Gear.set_label(cls), ChaturGear.STARS, "ชุด" + Star500Gear.TAG, Star500Gear.STARS, ChaturGear.FORGE_PLUS, ChaturGear.CORE_NAME,
 		int(ChaturGear.FORGE_CORES.armor), int(ChaturGear.FORGE_CORES.weapon), int(ChaturGear.FORGE_CORES.wings), odds, ChaturGear.TAG, ItemData.MAX_PLUS,
-		ChaturGear.ZONE_TITLE, ChaturGear._pct(ChaturGear.RING_CHANCE), ChaturGear.CORE_NAME, ChaturGear.ZONE_TITLE, ChaturGear._pct(ChaturGear.CORE_CHANCE)], &"SmallLabel")
+		ChaturGear.ZONE_TITLE, ChaturGear._pct(ChaturGear.RING_CHANCE), ChaturGear.CORE_NAME, ChaturGear.ZONE_TITLE, ChaturGear._pct(ChaturGear.CORE_CHANCE),
+		FoxShrineData.BOSS_NAME, FoxLoot.CORES, FoxLoot.pct(FoxLoot.JEWELRY_CHANCE)], &"SmallLabel")
 	intro.name = "ChaturIntro"
 	intro.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	box.add_child(intro)
@@ -1265,7 +1266,7 @@ func _build_chatur_forge(box: VBoxContainer, cls: String) -> void:
 		stats.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		col.add_child(stats)
 		if not ChaturGear.can_forge_slot(slot):
-			var only := UIUtil.label("หลอมไม่ได้ · ดรอปที่%sเท่านั้น (%s ต่อตัว)" % [ChaturGear.ZONE_TITLE, ChaturGear._pct(ChaturGear.RING_CHANCE if slot == "ring" else ChaturGear.AMULET_CHANCE)], &"DimLabel")
+			var only := UIUtil.label("หลอมไม่ได้ · ดรอปที่%s (%s ต่อตัว) หรือลุ้นจากบอสโลก%s" % [ChaturGear.ZONE_TITLE, ChaturGear._pct(ChaturGear.RING_CHANCE if slot == "ring" else ChaturGear.AMULET_CHANCE), FoxShrineData.BOSS_NAME], &"DimLabel")
 			only.name = "DropOnly"
 			only.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 			col.add_child(only)
@@ -1558,6 +1559,7 @@ func _refresh_detail() -> void:
 			else Christmas.help(String(item.get("id", ""))) if Christmas.help(String(item.get("id", ""))) != ""
 			else WeeklyCollect.help(String(item.get("id", ""))) if WeeklyCollect.help(String(item.get("id", ""))) != ""
 			else SantaBox.help(String(item.get("id", ""))) if SantaBox.help(String(item.get("id", ""))) != ""
+			else FoxLoot.help(String(item.get("id", ""))) if FoxLoot.help(String(item.get("id", ""))) != ""
 			else Star500Gear.core_help(String(item.get("id", ""))) if Star500Gear.core_help(String(item.get("id", ""))) != ""
 			else ChaturGear.core_help(String(item.get("id", ""))) if ChaturGear.core_help(String(item.get("id", ""))) != ""
 			else ("วัตถุดิบสัตว์ขี่ของ%s: ใช้สร้าง/อัปเลเวลที่เมนู สัตว์ขี่ (ครั้งละ 1 ชิ้น + เพชรชาออส %d เม็ด โอกาสสำเร็จ %s ถ้าพลาดวัตถุดิบกับเพชรจะหายไป)" % [String(MountData.info(for_mount).name), int(MountData.info(for_mount).get("chaos", 0)), MountData.chance_text(for_mount)]) if for_mount != ""
@@ -2569,7 +2571,7 @@ func _build_mounts() -> void:
 	box.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	scroll.add_child(box)
 	box.add_child(UIUtil.label("สัตว์ขี่  %d / %d" % [Game.owned_mounts().size(), MountData.ALL.size()], &"HeaderLabel"))
-	var how := UIUtil.label("ทุกตัวค่าพลังและความเร็วเท่ากัน เลือกตัวที่ชอบได้เลย · สร้างและอัปเลเวลใช้วัตถุดิบของตัวนั้น 1 ชิ้น + เพชรชาออส %d เม็ดต่อครั้ง โอกาสสำเร็จ %d%% ถ้าพลาดวัตถุดิบกับเพชรจะหายไป เลเวลคงเดิม · วัตถุดิบทุกชนิดดรอป %d%% ต่อมอนสเตอร์ในที่ของมัน · ค่าพลังของตัวที่ใช้อยู่นับตลอด ขี่หรือไม่ขี่ก็ได้ และสู้บนหลังได้เลย · เพชรชาออสในกระเป๋า %d เม็ด" % [MountData.CHAOS, roundi(MountData.CHANCE * 100.0), roundi(MountData.DROP * 100.0), Game.jewel_count("chaos")], &"SubHeaderLabel")
+	var how := UIUtil.label("ทุกตัวค่าพลังและความเร็วเท่ากัน เลือกตัวที่ชอบได้เลย · สร้างและอัปเลเวลใช้วัตถุดิบของตัวนั้น 1 ชิ้น + เพชรชาออส %d เม็ดต่อครั้ง โอกาสสำเร็จ %d%% ถ้าพลาดวัตถุดิบกับเพชรจะหายไป เลเวลคงเดิม · วัตถุดิบดรอป %d%% ต่อมอนสเตอร์ในที่ของมัน (%sได้แน่นอนจากบอสโลก) · ค่าพลังของตัวที่ใช้อยู่นับตลอด ขี่หรือไม่ขี่ก็ได้ และสู้บนหลังได้เลย · เพชรชาออสในกระเป๋า %d เม็ด" % [MountData.CHAOS, roundi(MountData.CHANCE * 100.0), roundi(MountData.DROP * 100.0), FoxLoot.orb_name(), Game.jewel_count("chaos")], &"SubHeaderLabel")
 	how.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	box.add_child(how)
 	var active := Game.active_mount()
@@ -2634,7 +2636,7 @@ func _build_mounts() -> void:
 			price.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 			price.add_theme_color_override("font_color", UIPalette.SUCCESS if Game.mount_step_problem(id) == "" else Color("ff8a7a"))
 			col.add_child(price)
-		var where := UIUtil.label("%s · %s ดรอปที่ %s" % [String(info.desc), ItemData.JEWELS[MountData.mat_of(id)].name, MountData.drop_place(id)], &"DimLabel")
+		var where := UIUtil.label("%s · %s %s" % [String(info.desc), ItemData.JEWELS[MountData.mat_of(id)].name, MountData.drop_text(id)], &"DimLabel")
 		where.name = "Where"
 		where.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		col.add_child(where)
