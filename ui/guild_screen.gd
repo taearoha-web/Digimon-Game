@@ -156,6 +156,11 @@ func _build() -> void:
 			view = other
 			_build())
 		head.add_child(tab)
+	var sorts := head
+	# A member's roster: six buttons left no room for the title on any phone, so the two
+	# orders stand on the line below.
+	if mine > 0 and view == "roster":
+		sorts = UIUtil.hbox(14)
 	if view == "roster":
 		for key in SORTS:
 			var pick := UIUtil.button("เรียงตาม%s" % SORTS[key], &"AccentButton" if sort_by == key else &"", Vector2(140, 60))
@@ -163,7 +168,7 @@ func _build() -> void:
 			pick.pressed.connect(func():
 				sort_by = String(key)
 				_build())
-			head.add_child(pick)
+			sorts.add_child(pick)
 	# The weekly guild league (LeagueView), open to everyone.
 	if view != "league":
 		var league := UIUtil.button("ลีกกิลด์", &"AccentButton", Vector2(130, 60))
@@ -192,9 +197,17 @@ func _build() -> void:
 	var status := "คุณอยู่กิลด์ %s · ลงสงครามกิลด์กับเพื่อนร่วมกิลด์ได้ที่ผู้บัญชาการสงครามกิลด์" % WorldPlayers.guild_name(mine) if mine > 0 else "คุณยังไม่มีกิลด์ — เลือกเข้ากิลด์ใดกิลด์หนึ่ง แล้วไปลงสงครามกิลด์กับเพื่อนร่วมกิลด์ได้"
 	if mine == 0 and int(Game.profile.level) < Game.GUILD_LEVEL:
 		status = "เข้ากิลด์ได้ตั้งแต่เลเวล %d (ตอนนี้เลเวล %d) — ดูรายชื่อสมาชิกได้ก่อน" % [Game.GUILD_LEVEL, int(Game.profile.level)]
+	status += " · ในสงครามกิลด์ หัวหน้ากิลด์คนเดียวที่ยึดแท่นปราสาทได้"
 	var line := UIUtil.label(status, &"SmallLabel")
 	line.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	column.add_child(line)
+	if sorts != head:
+		line.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		line.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+		sorts.add_child(line)
+		sorts.move_child(line, 0)
+		column.add_child(sorts)
+	else:
+		column.add_child(line)
 	column.add_child(_legend_row())
 	# The four guilds, two to a row.
 	var t := WorldPresence.clock()
@@ -357,26 +370,28 @@ func _guild_column(g: int, mine: int, t: float) -> Control:
 	col.add_child(top)
 	var name_label := UIUtil.label("กิลด์ %s" % WorldPlayers.guild_name(g), &"SubHeaderLabel")
 	name_label.add_theme_color_override("font_color", WorldPlayers.GUILD_COLORS[g])
-	name_label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	top.add_child(name_label)
-	var member_count := states.size() + alts.size()
-	top.add_child(UIUtil.label("สมาชิก %d คน · ออนไลน์ %d" % [member_count, online], &"SmallLabel"))
 	# One leader a guild, picked by the player (Game.guild_leader_of): by default the hero
-	# leads its own and the other's is its strongest member.
+	# leads its own and the other's is its strongest member. It stands on the guild's own
+	# line, and the two buttons beside each other: with a line and a button more, a phone
+	# showed less than one member of each guild.
 	var lead := Game.guild_leader_of(g, t)
-	var lead_row := UIUtil.hbox(8)
-	col.add_child(lead_row)
-	var lead_label := UIUtil.label("หัวหน้ากิลด์: %s — คนเดียวที่ยึดแท่นปราสาทได้" % Game.guild_leader_label(g, t), &"SmallLabel")
+	var lead_label := UIUtil.label("หัวหน้า: %s" % Game.guild_leader_label(g, t), &"SmallLabel")
 	lead_label.name = "Leader%s" % WorldPlayers.guild_name(g)
 	lead_label.add_theme_color_override("font_color", Color("ffd84a"))
-	lead_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	lead_label.clip_text = true
+	lead_label.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+	lead_label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	lead_label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	lead_row.add_child(lead_label)
-	var pick := UIUtil.button("เลือกหัวหน้ากิลด์", &"AccentButton", Vector2(190, 58))
+	lead_label.size_flags_vertical = Control.SIZE_FILL
+	top.add_child(lead_label)
+	var member_count := states.size() + alts.size()
+	top.add_child(UIUtil.label("สมาชิก %d คน · ออนไลน์ %d" % [member_count, online], &"SmallLabel"))
+	var buttons := UIUtil.hbox(8)
+	var pick := UIUtil.button("เลือกหัวหน้ากิลด์", &"AccentButton", Vector2(180, 58))
 	pick.name = "PickLeader%s" % WorldPlayers.guild_name(g)
 	pick.disabled = states.is_empty() and alts.is_empty() and mine != g
 	pick.pressed.connect(func(): open_leader_picker(g))
-	lead_row.add_child(pick)
 	# Another character of the account leads our guild (it keeps the seat while it is not
 	# played): the one played takes it over only by asking (Game.take_guild_leadership).
 	if mine == g and String(lead.kind) == "alt":
@@ -398,7 +413,10 @@ func _guild_column(g: int, mine: int, t: float) -> Control:
 			if Game.join_guild(g):
 				AudioManager.play_ui(&"ui_open")
 				Game.say("เข้าร่วมกิลด์ %s แล้ว! เพื่อนร่วมกิลด์ %d คนจะลงสงครามกิลด์กับคุณ" % [WorldPlayers.guild_name(g), WorldPlayers.members_at(g, WorldPresence.clock()).size()], &"success"))
-	col.add_child(join)
+	join.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	buttons.add_child(join)
+	buttons.add_child(pick)
+	col.add_child(buttons)
 	var scroll := TouchScroll.new()
 	scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
