@@ -109,6 +109,13 @@ const ZONE_SHADERS := {
 	&"fox_shrine": [
 		"res://shaders/nine_tail_fox.gdshader",
 		"res://shaders/nine_tail_fox_melt.gdshader",
+		"res://shaders/fox_shrine.gdshader",
+		"res://shaders/fox_shrine_tall.gdshader",
+		"res://shaders/fox_shrine_ground.gdshader",
+		"res://shaders/fox_shrine_sky.gdshader",
+		"res://shaders/fox_shrine_far.gdshader",
+		"res://shaders/fox_shrine_fire.gdshader",
+		"res://shaders/fox_shrine_stone.gdshader",
 	],
 }
 ## Effect shaders that particles or multimeshes draw (the instanced variant).
