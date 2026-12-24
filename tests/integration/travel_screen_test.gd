@@ -32,6 +32,15 @@ func _ready() -> void:
 	check(screen.visible and screen._name.text == String(ZoneData.get_zone(&"meadow").name), "it names the map")
 	check("เลเวล 1-6" in screen._over.text and String(MonsterData.get_monster(&"mush_king").name) in screen._over.text, "its level and its boss: " + screen._over.text)
 	check("★300" in TravelScreen.headline(&"heaven_realm"), "a star map its stars")
+	# A browser lends no font: a letter the poster's own do not have is an empty box there.
+	var font := screen._over.get_theme_font("font")
+	for id: StringName in maps:
+		var line := TravelScreen.headline(id) + String(ZoneData.get_zone(id).get("name", ""))
+		var boxes := ""
+		for i in line.length():
+			boxes += line[i] if not font.has_char(line.unicode_at(i)) else ""
+		check(boxes == "", "%s: the poster has every letter of it (%s)" % [id, boxes])
+	check(is_equal_approx(font.get_height(64), TravelScreen.HEAD.get_height(64)), "and its lines are as tall as before")
 	var held: WeakRef = weakref(screen._art.texture)
 	check(held.get_ref() != null, "the picture is there")
 	screen.progress(0.5, "ก")
