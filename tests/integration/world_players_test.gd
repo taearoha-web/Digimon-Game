@@ -446,7 +446,9 @@ func _field() -> void:
 		var bot := node as FieldPlayer
 		check(bot != null and not bot.is_in_group("companions"), "a world player is not the hero's companion")
 		var s := WorldPlayers.state(bot.world_index, WorldPresence.clock())
-		check(String(s.place) == String(zone.zone_id) and int(bot.member.level) == int(s.level), "%s is here at its scheduled level (%s Lv.%d, shown in %s at Lv.%d)" % [bot.member.name, s.place, int(s.level), zone.zone_id, int(bot.member.level)])
+		# (In a young world one may level up between its last look at the clock and this one.)
+		var just := int(WorldPlayers.state(bot.world_index, WorldPresence.clock() - 10.0).level)
+		check(String(s.place) == String(zone.zone_id) and int(bot.member.level) in [int(s.level), just], "%s is here at its scheduled level (%s Lv.%d, shown in %s at Lv.%d)" % [bot.member.name, s.place, int(s.level), zone.zone_id, int(bot.member.level)])
 		var tag := ("[%s] %s" % [WorldPlayers.guild_name(int(s.guild)), s.name]) if int(s.guild) > 0 else "%s Lv." % s.name
 		check(String(bot._label.text).begins_with(tag), "the name tag shows the name, and the guild from Lv.100 (%s)" % bot._label.text)
 		if int(bot.world_index) == int(moment[1]):
