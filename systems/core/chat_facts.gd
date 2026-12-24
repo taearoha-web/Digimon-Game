@@ -385,7 +385,7 @@ static func dragon_hunt(t: float) -> String:
 ## The festivals (EXP x3 / x5): on now, coming or over.
 static func festival(t: float) -> String:
 	if WorldEvents.festival3_on(t):
-		return "%s อยู่ตอนนี้ จบ %s" % [WorldEvents.NAME_FESTIVAL3, DragonHunt.date_text(float(WorldEvents.FESTIVAL3_END))]
+		return "%s อยู่ตอนนี้ จบ %s" % [WorldEvents.NAME_FESTIVAL3, DragonHunt.date_text(float(WorldEvents.FESTIVAL3_END) - 60.0)]
 	if WorldEvents.festival5_on(t):
 		return "%s อยู่ตอนนี้ จบ %s" % [WorldEvents.NAME_FESTIVAL5, DragonHunt.date_text(float(WorldEvents.FESTIVAL5_END))]
 	if WorldEvents.festival_on(t):

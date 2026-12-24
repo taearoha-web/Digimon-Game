@@ -18,9 +18,9 @@ extends RefCounted
 ##   rarely, the costume itself (once a hero: owned already it gives COSTUME_REPEAT pieces).
 ## - The Santa costume (ชุดซานต้า, RewardShop.COSTUMES COSTUME) is exchanged for
 ##   COSTUME_PIECES pieces in the reward shop while the festival runs.
-## - Christmas night (24 Dec 18:00 .. 25 Dec 06:00) and the New Year countdown (31 Dec
-##   23:00 .. 1 Jan 01:00): EXP +50% (BONUS_EXP) ADDED to the evening's x2 like the Loy
-##   Krathong night (WorldEvents.exp_multiplier: x2.5 in the evening hours, x1.5 else).
+## - The New Year countdown (31 Dec 23:00 .. 1 Jan 01:00): EXP +50% (BONUS_EXP), on top of
+##   the New Year festival's x3 (WorldEvents.FESTIVAL3_*, exp_multiplier). There is no
+##   Christmas night bonus: the owner put the festival's EXP x3 and drops x3 in its place.
 ## The gifts open from the bag at any time; nothing of the hero is kept here (the costume is
 ## owned through RewardShop's `own`).
 
@@ -30,9 +30,6 @@ const COLOR := Color("ff5a5a")
 ## 1 Dec 2026 00:00 .. 3 Jan 2027 00:00 Thai time (open to 2 Jan 23:59).
 const START := 1796058000
 const END := 1798909200
-## Christmas night: 24 Dec 2026 18:00 .. 25 Dec 06:00 Thai time.
-const NIGHT_START := 1798110000
-const NIGHT_END := 1798153200
 ## The New Year countdown: 31 Dec 2026 23:00 .. 1 Jan 2027 01:00; midnight NEW_YEAR.
 const COUNT_START := 1798732800
 const COUNT_END := 1798740000
@@ -77,7 +74,8 @@ const GIFT_MP: Array[String] = ["mp_s", "mp_m", "mp_l", "mp_xl", "mp_xxl", "mp_x
 const CHAT := ["เมอร์รี่คริสต์มาสทุกคน!", "หิมะตกในเมืองสวยมากเลย", "ไปถ่ายรูปกับต้นคริสต์มาสที่ลานกลางเมืองกัน",
 	"กล่องของขวัญดรอปจากมอนทุกตัวเลย ล่ากันเถอะ", "ชุดซานต้าน่ารักมาก อยากได้จัง", "ตุ๊กตาหิมะที่ลานกลางเมืองน่ารักมาก",
 	"ปีใหม่นี้ขอให้ตีบวกติดทุกคน", "ชิ้นส่วนชุดซานต้าจากกล่องของขวัญ เก็บไว้แลกชุดที่ร้านแลกของรางวัลนะ"]
-const CHAT_NIGHT := ["คืนคริสต์มาส EXP เพิ่ม %exp เปอร์เซ็นต์ ถึง %until นะ", "เมอร์รี่คริสต์มาส! คืนนี้ล่ายาวเลย", "ไฟต้นคริสต์มาสกระพริบสวยมาก"]
+## While the New Year festival (EXP x3, drops x3: WorldEvents.FESTIVAL3_*) runs.
+const CHAT_X3 := ["EXP x3 ดรอป x3 อยู่นะ รีบล่ากัน", "ช่วงนี้ EXP x3 เลเวลขึ้นไวมาก", "ดรอป x3 ทุกแมพเลย ลุยยาว ๆ", "EXP x3 กับดรอป x3 มีถึง %x3end เลยนะ"]
 const CHAT_COUNT := ["อีกนิดเดียวจะปีใหม่แล้ว!", "ไปนับถอยหลังที่ลานกลางเมืองกัน", "พลุสวยมาก!", "EXP เพิ่ม %exp เปอร์เซ็นต์ ถึง %countend นะ"]
 const CHAT_NEW := ["สวัสดีปีใหม่ %d!" % YEAR, "Happy New Year %d!" % YEAR, "ปีใหม่นี้ขอให้ทุกคนดรอปดี ๆ", "พลุเต็มฟ้าเลย สวัสดีปีใหม่!"]
 ## Lines about the snow lying in the town, only once it does (snow_cover): some once a
@@ -92,7 +90,7 @@ static var enabled := true
 ## Tests pin the clock here (>= 0); otherwise WorldPresence.clock().
 static var test_time := -1.0
 static var _told_open := false
-static var _told_night := false
+static var _told_x3 := false
 static var _told_count := false
 static var _told_new := false
 
@@ -116,25 +114,25 @@ static func on(t := -1.0) -> bool:
 	return _live() and t >= float(START) and t < float(END)
 
 
-static func night_on(t := -1.0) -> bool:
-	t = _t(t)
-	return _live() and t >= float(NIGHT_START) and t < float(NIGHT_END)
-
-
 static func countdown_on(t := -1.0) -> bool:
 	t = _t(t)
 	return _live() and t >= float(COUNT_START) and t < float(COUNT_END)
 
 
-## Christmas night or the countdown: the EXP bonus and the town's held night.
+## The countdown: the EXP bonus and the town's held night.
 static func bonus_on(t := -1.0) -> bool:
-	return night_on(t) or countdown_on(t)
+	return countdown_on(t)
 
 
 ## The EXP the highlights add (0 outside them; WorldEvents.exp_multiplier adds it to the
 ## evening's x2 and multiplies the sum by the festivals').
 static func exp_bonus(t: float) -> float:
 	return BONUS_EXP if bonus_on(t) else 0.0
+
+
+## The chance of a gift box from a kill at t: GIFT_DROP, x3 while the New Year festival runs.
+static func gift_chance(t: float) -> float:
+	return GIFT_DROP * WorldEvents.drop_multiplier(t)
 
 
 ## The town is dressed (snow, the tree, the lights, snowmen) through the whole window.
@@ -192,11 +190,9 @@ static func chip_text(t: float) -> String:
 		if t < float(NEW_YEAR):
 			return "นับถอยหลังสู่ปี %d อีก %s · EXP +50%% · พลุเต็มฟ้า" % [YEAR, WorldEvents._span(float(NEW_YEAR) - t)]
 		return "%s! EXP +50%% เหลือ %s" % [NEW_YEAR_TEXT, WorldEvents._span(float(COUNT_END) - t)]
-	if night_on(t):
-		return "คืนคริสต์มาส: EXP +50%% เหลือ %s" % WorldEvents._span(float(NIGHT_END) - t)
 	# (Short, days alone while there are days: the line reached under the toasts.)
 	var left := float(END) - t
-	return "%s เหลือ %s · กล่องของขวัญ %s%%" % [TITLE, "%d วัน" % int(left / 86400.0) if left >= 86400.0 else WeeklyCollect.left_text(left), ChatFacts.pct(GIFT_DROP)]
+	return "%s เหลือ %s · กล่องของขวัญ %s%%" % [TITLE, "%d วัน" % int(left / 86400.0) if left >= 86400.0 else WeeklyCollect.left_text(left), ChatFacts.pct(gift_chance(t))]
 
 
 ## WorldEvents.current's entries ([] outside the festival).
@@ -205,8 +201,6 @@ static func events(t: float) -> Array[Dictionary]:
 	if not on(t):
 		return out
 	out.append({"id": "xmas", "name_th": TITLE, "until": float(END)})
-	if night_on(t):
-		out.append({"id": "xmas_night", "name_th": "คืนคริสต์มาส EXP +50%", "until": float(NIGHT_END)})
 	if countdown_on(t):
 		out.append({"id": "newyear", "name_th": "นับถอยหลังปีใหม่ EXP +50%", "until": float(COUNT_END)})
 	return out
@@ -353,8 +347,8 @@ static func chat_line(s: Dictionary, seed_value: int, t: float) -> String:
 		return String(CHAT_NEW[pick % CHAT_NEW.size()])
 	if countdown_on(t):
 		return _filled(String(CHAT_COUNT[pick % CHAT_COUNT.size()]))
-	if night_on(t) and pick % 2 == 0:
-		return _filled(String(CHAT_NIGHT[(pick / 2) % CHAT_NIGHT.size()]))
+	if WorldEvents.festival3_on(t) and pick % 3 == 0:
+		return _filled(String(CHAT_X3[(pick / 3) % CHAT_X3.size()]))
 	var cover := snow_cover(t)
 	if cover >= 0.1 and pick % 5 == 1:
 		var lines: Array = CHAT_SNOW + CHAT_SNOW_FULL if cover >= 0.9 else CHAT_SNOW
@@ -363,7 +357,7 @@ static func chat_line(s: Dictionary, seed_value: int, t: float) -> String:
 
 
 static func _filled(line: String) -> String:
-	return line.replace("%exp", ChatFacts.pct(BONUS_EXP)).replace("%until", _hour(NIGHT_END)).replace("%countend", _hour(COUNT_END))
+	return line.replace("%exp", ChatFacts.pct(BONUS_EXP)).replace("%x3end", date_text(float(WorldEvents.FESTIVAL3_END) - 60.0)).replace("%countend", _hour(COUNT_END))
 
 
 static func _exp() -> String:
@@ -379,23 +373,18 @@ static func _hour(unix: int) -> String:
 static func chat_answer(_index: int, t: float) -> String:
 	if not _live() or t >= float(END):
 		return "%sจบไปแล้ว ปีหน้ามาฉลองด้วยกันใหม่นะ" % TITLE if t >= float(END) and _live() else "ตอนนี้ยังไม่มี%sนะ" % TITLE
-	var gift := "กล่องของขวัญดรอป %s%%" % ChatFacts.pct(GIFT_DROP)
-	var night := "คืนคริสต์มาส %s ถึง %s EXP +%s" % [date_text(float(NIGHT_START)), date_text(float(NIGHT_END)), _exp()]
+	var gift := "กล่องของขวัญดรอป %s%%" % ChatFacts.pct(gift_chance(t))
 	var until := date_text(float(END - 60))
 	if t < float(START):
-		return "%s เริ่ม %s ถึง %s %s" % [TITLE, date_text(float(START)), until, night]
+		return "%s เริ่ม %s ถึง %s" % [TITLE, date_text(float(START)), until]
 	if countdown_on(t):
 		return "นับถอยหลังปีใหม่อยู่ EXP +%s ถึง %s พลุที่ลานกลางเมือง %s ถึง %s" % [_exp(), _hour(COUNT_END), gift, until]
-	if night_on(t):
-		return "คืนคริสต์มาส EXP +%s ถึง %s %s ทุกสนามล่า ชิ้นส่วน %d ชิ้นแลกชุดซานต้า" % [_exp(), date_text(float(NIGHT_END)), gift, COSTUME_PIECES]
-	if t < float(NIGHT_START):
-		return "%s ชิ้นส่วน %d ชิ้นแลกชุดซานต้า ถึง %s %s" % [gift, COSTUME_PIECES, until, night]
 	return "%s จากมอนทุกสนามล่า ชิ้นส่วน %d ชิ้นแลกชุดซานต้า ถึง %s นับถอยหลังปีใหม่ %s EXP +%s" % [gift, COSTUME_PIECES, until, date_text(float(COUNT_START)), _exp()]
 
 
 # --- The server's news ------------------------------------------------------------------
 
-## Once a second (Announcer.tick): the opening, Christmas night, the countdown and
+## Once a second (Announcer.tick): the opening, the EXP x3 and drop x3, the countdown and
 ## midnight, once each a run of the game.
 static func tick(t: float) -> void:
 	if not on(t):
@@ -403,9 +392,9 @@ static func tick(t: float) -> void:
 	if not _told_open:
 		_told_open = true
 		Announcer.show(Announcer.clean("%sเริ่มแล้ว! หิมะตกในเมือง กล่องของขวัญดรอปจากมอนทุกสนามล่า ถึง %s" % [TITLE, date_text(float(END - 60))]), "rare")
-	if night_on(t) and not _told_night:
-		_told_night = true
-		Announcer.show(Announcer.clean("เมอร์รี่คริสต์มาส! คืนคริสต์มาส EXP +50% ถึง 06:00"), "rare")
+	if WorldEvents.festival3_on(t) and not _told_x3:
+		_told_x3 = true
+		Announcer.show(Announcer.clean("%s ทุกแมพ! ถึง %s" % [WorldEvents.NAME_FESTIVAL3, date_text(float(WorldEvents.FESTIVAL3_END) - 60.0)]), "rare")
 	if countdown_on(t) and t < float(NEW_YEAR) and not _told_count:
 		_told_count = true
 		Announcer.show(Announcer.clean("นับถอยหลังสู่ปี %d! EXP +50%% ถึง 01:00 พลุเต็มฟ้าที่ลานกลางเมือง" % YEAR), "rare")
@@ -417,6 +406,6 @@ static func tick(t: float) -> void:
 
 static func reset() -> void:
 	_told_open = false
-	_told_night = false
+	_told_x3 = false
 	_told_count = false
 	_told_new = false

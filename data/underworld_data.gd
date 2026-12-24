@@ -139,7 +139,7 @@ static func kill_drops(cls: StringName, boss: bool, fortune: float, rush: float,
 	if boss and ItemData.JEWELS.has(ChaturGear.CORE):
 		out.append(ItemData.jewel(ChaturGear.CORE, SantaBox.jewel_n(BOSS_CORES)))
 	out.append_array(chatur_drops(cls, roll))
-	if roll.randf() < MountData.DROP:
+	if roll.randf() < MountData.DROP * WorldEvents.drop_multiplier(WorldPresence.clock()):
 		out.append(ItemData.jewel(MountData.mat_of("dark_steed")))
 	var piece := star500_drop(cls, boss, roll)
 	if not piece.is_empty():

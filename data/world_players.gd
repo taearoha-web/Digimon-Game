@@ -1024,7 +1024,7 @@ static func work_at_minute(i: int, p: float, upto_week: int) -> float:
 	if not boxes.is_empty() and upto > float(boxes[0][0]):
 		sb = (SantaBox.ai_exp_minutes(boxes, upto, float(ev[2]) if WorldEvents.festival_enabled else INF, float(ev[3]) if WorldEvents.festival_enabled else INF) + _candy_box_minutes(i, boxes, upto)) * eff * (1.0 + WorldParties.taste(i) * WorldParties.EXP_BONUS)
 	var party := own * eff * WorldParties.taste(i) * WorldParties.EXP_BONUS
-	var cd := 0.0 if not Candy.ai_on else maxf(0.0, upto - _candy_from(i) - float(skipped.get(key, 0.0))) * eff * (1.0 + WorldParties.taste(i) * WorldParties.EXP_BONUS) * (Candy.EXP - 1.0)
+	var cd := 0.0 if not Candy.ai_on else (maxf(0.0, upto - _candy_from(i) - float(skipped.get(key, 0.0))) + _candy_fest_minutes(i, upto, key)) * eff * (1.0 + WorldParties.taste(i) * WorldParties.EXP_BONUS) * (Candy.EXP - 1.0)
 	return own * eff + maxf(0.0, bonus_work(i) + head_work(i) + hw + f3 + sb + cd + party)
 
 
@@ -1206,7 +1206,8 @@ static var f3_skipped := {}
 
 ## Probe minutes the candies (Candy) have added to player i by real time t: from the first
 ## one it finds (_candy_from) every minute it plays is under one (it finds more than it
-## eats), EXP x Candy.EXP, its parties' share included as in its own work.
+## eats), EXP x Candy.EXP, its parties' share included as in its own work; inside the third
+## festival FESTIVAL3_EXP times that (the multipliers multiply, as the hero's).
 static func candy_work(i: int, t: float) -> float:
 	if t <= float(Candy.FROM) or not Candy.ai_on:
 		return 0.0
@@ -1220,7 +1221,16 @@ static func candy_work(i: int, t: float) -> float:
 	var played := upto - from - float(skipped.get(key, 0.0))
 	if played <= 0.0:
 		return 0.0
-	return played * efficiency(i) * (1.0 + WorldParties.taste(i) * WorldParties.EXP_BONUS) * (Candy.EXP - 1.0)
+	return (played + _candy_fest_minutes(i, upto, key)) * efficiency(i) * (1.0 + WorldParties.taste(i) * WorldParties.EXP_BONUS) * (Candy.EXP - 1.0)
+
+
+## The minutes under a candy inside the third festival by played minute `upto`, times
+## FESTIVAL3_EXP - 1: a candy's x2 there is on the festival's x3.
+static func _candy_fest_minutes(i: int, upto: float, key: String) -> float:
+	if not WorldEvents.festival_enabled:
+		return 0.0
+	var ev := _event_minutes(i)
+	return maxf(0.0, minf(upto, float(ev[3])) - maxf(_candy_from(i), float(ev[2])) - float(f3_skipped.get(key, 0.0))) * (WorldEvents.FESTIVAL3_EXP - 1.0)
 
 
 ## Kills a minute of play, walks and village trips counted, of a player that earns HAND_EFF
@@ -1230,15 +1240,16 @@ const HAND_EFF := 0.4
 
 
 ## Player i's played minutes when it finds its first candy (from Candy.FROM on), kept per
-## player: Candy.DROP_CHANCE a kill, as the hero's, at its own hands' kills a minute; the
-## roll is its name's.
+## player: Candy.DROP_CHANCE a kill (and the festival's drop x3 as it begins to play), as the
+## hero's, at its own hands' kills a minute; the roll is its name's.
 static func _candy_from(i: int) -> float:
-	var hit: Variant = _cd_from.get(i)
+	var ck := i * 2 + (1 if WorldEvents.festival_enabled else 0)
+	var hit: Variant = _cd_from.get(ck)
 	if hit == null:
 		var roll := float(absi(hash("candy1|%s" % entry(i).name)) % 100000) / 100000.0
-		var kills := ceilf(log(1.0 - roll) / log(1.0 - Candy.DROP_CHANCE))
+		var kills := ceilf(log(1.0 - roll) / log(1.0 - Candy.DROP_CHANCE * WorldEvents.drop_multiplier(maxf(joined_at(i), float(Candy.FROM)))))
 		hit = played_minutes(i, float(Candy.FROM)) + maxf(1.0, kills) / (HAND_KILLS * efficiency(i) / HAND_EFF)
-		_cd_from[i] = hit
+		_cd_from[ck] = hit
 	return float(hit)
 
 
@@ -1302,12 +1313,15 @@ static var _sb_fest := {}
 
 ## The boxes' extra minutes again for the boxed minutes player i played under a candy
 ## (from its first one, candy_work), x (Candy.EXP - 1): a box's N multiplies on top of the
-## candy's x2 (N x 2 in all), as the hero's EXP multipliers do (Game.add_exp) and as the
-## forge's simulation reads those kills (WorldGear.santa_shares: 1 / (N x 2) a minute).
+## candy's x2 (N x 2 in all, and the third festival's x3 on that), as the hero's EXP
+## multipliers do (Game.add_exp) and as the forge's simulation reads those kills
+## (WorldGear.santa_shares: 1 / (N x 2) a minute).
 static func _candy_box_minutes(i: int, boxes: Array, upto: float) -> float:
 	if not Candy.ai_on:
 		return 0.0
 	var from := _candy_from(i)
+	var ev := _event_minutes(i)
+	var more := WorldEvents.FESTIVAL3_EXP - 1.0 if WorldEvents.festival_enabled else 0.0
 	var extra := 0.0
 	for b in boxes:
 		if float(b[0]) >= upto:
@@ -1315,7 +1329,7 @@ static func _candy_box_minutes(i: int, boxes: Array, upto: float) -> float:
 		var a := maxf(float(b[0]), from)
 		var z := minf(float(b[1]), upto)
 		if z > a:
-			extra += (float(b[2]) - 1.0) * (z - a)
+			extra += (float(b[2]) - 1.0) * (z - a + maxf(0.0, minf(z, float(ev[3])) - maxf(a, float(ev[2]))) * more)
 	return extra * (Candy.EXP - 1.0)
 
 

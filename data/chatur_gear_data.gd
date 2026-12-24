@@ -253,11 +253,13 @@ static func core_item(count := 1) -> Dictionary:
 static func kill_drops(cls: StringName, rng: RandomNumberGenerator) -> Array:
 	var out: Array = []
 	var own := StringName(_class(cls))
-	if rng.randf() < CORE_CHANCE:
+	# (No box or candy raises these; the festival's drop x3 does.)
+	var fest := WorldEvents.drop_multiplier(WorldPresence.clock())
+	if rng.randf() < CORE_CHANCE * fest:
 		out.append(core_item(1))
-	if rng.randf() < RING_CHANCE:
+	if rng.randf() < RING_CHANCE * fest:
 		out.append(item(String(ItemData.drop_class(own, rng)), "ring"))
-	if rng.randf() < AMULET_CHANCE:
+	if rng.randf() < AMULET_CHANCE * fest:
 		out.append(item(String(ItemData.drop_class(own, rng)), "amulet"))
 	return out
 

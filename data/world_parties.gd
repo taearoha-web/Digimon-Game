@@ -126,7 +126,7 @@ static func schedule_extra(i: int, t: float) -> float:
 	# The candies (WorldPlayers.candy_work, from Candy.FROM every minute it plays): left out,
 	# a ★230 player read at ★150 was put in a party of a ★150 field.
 	if Candy.ai_on and t > float(Candy.FROM):
-		extra += maxf(0.0, played - WorldPlayers._candy_from(i)) * eff * (1.0 + taste(i) * EXP_BONUS) * (Candy.EXP - 1.0)
+		extra += (maxf(0.0, played - WorldPlayers._candy_from(i)) + WorldPlayers._candy_fest_minutes(i, played, "")) * eff * (1.0 + taste(i) * EXP_BONUS) * (Candy.EXP - 1.0)
 	extra += WorldPlayers.santa_work(i, t) + WorldPlayers.festival3_work(i, t)
 	return extra
 

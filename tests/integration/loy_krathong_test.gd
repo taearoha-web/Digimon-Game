@@ -90,9 +90,9 @@ func _dates() -> void:
 
 
 func _exp() -> void:
-	# The third festival (EXP x3, 23-30 Nov) multiplies all of it.
-	var f := WorldEvents.FESTIVAL3_EXP
-	check(WorldEvents.festival3_on(thai(2026, 11, 24, 19, 30)) and WorldEvents.festival3_on(thai(2026, 11, 25, 19, 30)), "the night falls in the third festival (EXP x3)")
+	# (The third festival, which ran over it, was moved to the New Year: WorldEvents.FESTIVAL3_*.)
+	var f := 1.0
+	check(not WorldEvents.any_festival_on(thai(2026, 11, 24, 19, 30)), "no other festival over the night")
 	check(is_equal_approx(WorldEvents.exp_multiplier(thai(2026, 11, 24, 19, 30)), 3.0 * f), "the night 19:00-21:00: evening x2 + night x2 = x3, the festival's x3 on top (%s)" % WorldEvents.exp_multiplier(thai(2026, 11, 24, 19, 30)))
 	check(is_equal_approx(WorldEvents.exp_multiplier(thai(2026, 11, 24, 22)), 2.0 * f), "21:00-23:00: x2 (x6 with the festival)")
 	check(is_equal_approx(WorldEvents.exp_multiplier(thai(2026, 11, 24, 23, 30)), f) and is_equal_approx(WorldEvents.exp_multiplier(thai(2026, 11, 24, 18)), f), "nothing outside the night (the festival's x3 only)")
@@ -125,9 +125,14 @@ func _drops() -> void:
 	var meadow := ZoneData.get_zone(&"meadow")
 	var counts := [0, 0, 0, 0]
 	var kills := int(round(WeeklyCollect.pace_of(meadow) * 60.0 * 10.0))
+	# (The dice take the running clock's drop bonuses; the base rates are read without them.)
+	WorldEvents.festival_enabled = true
+	var had_offset := WorldPresence.clock_offset
+	WorldPresence.clock_offset = t - WorldPlayers.now()
 	for i in kills:
 		for item in LoyKrathong.kill_drops(meadow, "", 0.0, t, rng):
 			counts[LoyKrathong.MATS.find(String(item.id))] += 1
+	WorldPresence.clock_offset = had_offset
 	print("loy_krathong_test: ten hours in the meadow (%d kills): %s" % [kills, str(counts)])
 	check(absi(int(counts[0]) - 200) < 40 and absi(int(counts[1]) - 80) < 25 and int(counts[2]) > 10 and int(counts[2]) < 45 and int(counts[3]) <= 15, "the dice agree with the rates (%s)" % str(counts))
 	check(LoyKrathong.kill_drops(meadow, "", 0.0, thai(2026, 11, 21, 12), rng).is_empty() and LoyKrathong.kill_drops(meadow, "", 0.0, thai(2026, 11, 27, 12), rng).is_empty(), "nothing before or after the festival")

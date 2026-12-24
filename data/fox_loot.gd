@@ -54,7 +54,7 @@ static func rewards(cls: StringName, stars: int, rank: int, roll: RandomNumberGe
 	var own := String(cls) if ClassData.IDS.has(cls) else "warrior"
 	if roll.randf() < SantaBox.gear(PIECE_CHANCE):
 		items.append(Star500Gear.item(own, Star500Gear.roll_slot(roll)))
-	if roll.randf() < JEWELRY_CHANCE:
+	if roll.randf() < JEWELRY_CHANCE * WorldEvents.drop_multiplier(WorldPresence.clock()):
 		items.append(ChaturGear.item(own, ChaturGear.DROP_SLOTS[roll.randi() % ChaturGear.DROP_SLOTS.size()]))
 	return {"items": items, "gold": GOLD, "ep": EP}
 

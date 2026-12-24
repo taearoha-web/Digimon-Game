@@ -1484,6 +1484,10 @@ static func _run_chunk(i: int, sim: Sim, c: int) -> void:
 	var gm := float(santa[1])
 	var jm := float(santa[2])
 	var jewel_kills := all_kills * float(share[1]) * hunts * jm
+	# (The festival's x3 is on every drop: on the items and materials of the real kills too.)
+	var fest := float(share[1]) / float(share[0])
+	gm *= fest
+	jm *= fest
 	var endgame := top and stars >= ENDGAME_STARS
 	# The maze race (MazeWar): a player in it buys and trades for more jewels to forge up.
 	var driven := top and w0 >= sim.maze_from
@@ -1510,7 +1514,7 @@ static func _run_chunk(i: int, sim: Sim, c: int) -> void:
 	if top and stars >= HeavenRealmData.ENTRY_STAR:
 		_heaven_drops(sim, (w1 - w0) * heaven_share() * (1.0 - under) * KILLS_ENDGAME * float(share[0]) * hunts, gm, jm)
 	if under > 0.0:
-		_underworld_drops(i, sim, (w1 - w0) * under * KILLS_UNDERWORLD * float(share[0]) * hunts, w1)
+		_underworld_drops(i, sim, (w1 - w0) * under * KILLS_UNDERWORLD * float(share[1]) * hunts, w1)
 	sim.fresh = true
 	# The stretch in the order of its work. A stretch without a trip saves its tries for
 	# the next one (credit), so the forge's pace stays as it was.
@@ -1666,9 +1670,10 @@ static func _drops(i: int, sim: Sim, at: float, w0: float, w1: float, kills: flo
 ## The third festival (WorldEvents.FESTIVAL3_*) in the stretch of work w0..w1 of player
 ## i: (the share of the stretch's kills it really made, the share its forge jewels come to).
 ## Inside the festival its work runs FESTIVAL3_EXP times as fast (WorldPlayers.
-## festival3_work) on the same kills, which drop their jewels FESTIVAL3_JEWEL times as
-## often: so a third of the kills (every other drop a third) and the jewels as they were
-## a work, x3 a real minute, as the hero's. (1, 1) outside it. The festival's work is read
+## festival3_work) on the same kills, each of which drops everything FESTIVAL3_DROP times as
+## often: so a third of the kills, and the jewels (the second share; _run_chunk puts the
+## items and materials on it too) as they were a work, x3 a real minute, as the hero's.
+## (1, 1) outside it. The festival's work is read
 ## off the clock (work_at at its start and end), the same on every device.
 static func festival_kill_share(i: int, w0: float, w1: float, sim: Sim = null) -> Array:
 	if not WorldEvents.festival_enabled or w1 <= w0:
@@ -1687,7 +1692,7 @@ static func festival_kill_share(i: int, w0: float, w1: float, sim: Sim = null) -
 	if inside <= 0.0:
 		return [1.0, 1.0]
 	var real := 1.0 / WorldEvents.FESTIVAL3_EXP
-	return [1.0 - inside * (1.0 - real), 1.0 - inside * (1.0 - real * WorldEvents.FESTIVAL3_JEWEL)]
+	return [1.0 - inside * (1.0 - real), 1.0 - inside * (1.0 - real * WorldEvents.FESTIVAL3_DROP)]
 
 
 ## Player i's Santa boxes (SantaBox.ai_plan) in the stretch of work w0..w1: [the share of
@@ -1935,6 +1940,9 @@ static func _fox_pay(i: int, sim: Sim, n: int, w: float) -> void:
 		sim.cd_work = WorldPlayers.candy_from_work(i)
 	if Candy.ai_on and w >= sim.cd_work:
 		gm *= Candy.DROP
+	var fshare := festival_kill_share(i, w, w + 0.001, sim)
+	var fest := float(fshare[1]) / float(fshare[0])
+	gm *= fest
 	sim.mats[FOX_SLOT] += FoxLoot.ORBS
 	sim.purple += int(FoxLoot.DIAMONDS.purple) * jm
 	sim.pink += int(FoxLoot.DIAMONDS.pink) * jm
@@ -1949,7 +1957,7 @@ static func _fox_pay(i: int, sim: Sim, n: int, w: float) -> void:
 	if roll.randf() < SantaBox.scaled(FoxLoot.PIECE_CHANCE, gm):
 		var slot := Star500Gear.roll_slot(roll)
 		sim.heaven_spare[slot] = int(sim.heaven_spare.get(slot, 0)) + 1
-	if roll.randf() < FoxLoot.JEWELRY_CHANCE:
+	if roll.randf() < FoxLoot.JEWELRY_CHANCE * fest:
 		var slot: String = ChaturGear.DROP_SLOTS[roll.randi() % ChaturGear.DROP_SLOTS.size()]
 		sim.chatur_spare[slot] = int(sim.chatur_spare.get(slot, 0)) + 1
 	sim.fresh = true

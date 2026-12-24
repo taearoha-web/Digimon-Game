@@ -54,16 +54,20 @@ const FESTIVAL5_EXP := 5.0
 const FESTIVAL5_JEWEL := 5.0
 const FESTIVAL5_CORE := 5.0
 const NAME_FESTIVAL5 := "เทศกาล EXP x5 + ดรอปเพชร/แก่นเทพ x5"
-## The third festival (เทศกาล EXP x3 + ดรอปเพชร x3 again): from 23 Nov 2026 21:00 Thai time
-## to 30 Nov 21:00, every EXP is tripled (on top of the evening EXP x2) and the forge
-## jewels (purple, pink, chaos) drop three times as often (on top of the weekend rush).
+## The third festival, held again for the reopening (ฉลองปีใหม่ EXP x3 + ดรอป x3; before the
+## reopening it was 23-30 Nov 2026 with the jewels alone): from 25 Dec 2026 00:00 Thai time
+## to the end of New Year's Day (2 Jan 2027 00:00), every EXP is tripled (on top of the
+## evening EXP x2) and EVERY drop chance of a kill is three times as high: items, jewels and
+## materials (drop_multiplier, through SantaBox.gear / jewel, so a candy and a Santa box
+## multiply on top and the cap SantaBox.CHANCE_CAP holds), the skill books, the
+## จตุรเทพ pieces and the dark steed's horn too. Sure counts (a boss's) stay as they are.
 ## The same for everyone, the world players too: their schedule's minutes inside it earn
-## them x3 (WorldPlayers.festival3_work) and their forge (WorldGear) the jewels x3.
-const FESTIVAL3_START := 1795442400
-const FESTIVAL3_END := FESTIVAL3_START + 7 * DAY
+## them x3 (WorldPlayers.festival3_work) and their kills (WorldGear) every find x3.
+const FESTIVAL3_START := 1798131600
+const FESTIVAL3_END := FESTIVAL3_START + 8 * DAY
 const FESTIVAL3_EXP := 3.0
-const FESTIVAL3_JEWEL := 3.0
-const NAME_FESTIVAL3 := "เทศกาล EXP x3 + ดรอปเพชร x3"
+const FESTIVAL3_DROP := 3.0
+const NAME_FESTIVAL3 := "ฉลองปีใหม่ EXP x3 + ดรอป x3"
 ## Tests of the progression maths that run on the real clock switch the festival off.
 static var festival_enabled := true
 ## After the x5 festival (สุดสัปดาห์ตีบวก): from FESTIVAL5_END on, every Saturday and Sunday
@@ -187,7 +191,7 @@ static func boss_zone(t: float) -> StringName:
 ## EXP multiplier at `t`: the evening EXP x2 times the running festival's (x3 or x5).
 ## The Loy Krathong night's x2 (LoyKrathong.exp_bonus) is ADDED to the evening's rather
 ## than multiplied: 19:00-21:00 x3, 21:00-23:00 x2 on that night, never x4. So is the
-## Christmas night's and the New Year countdown's +50% (Christmas.exp_bonus): x2.5 / x1.5.
+## New Year countdown's +50% (Christmas.exp_bonus): x1.5, times the festival's.
 static func exp_multiplier(t: float) -> float:
 	var evening := 1.0 + (EXP_MULT - 1.0 if evening_exp(t) else 0.0) + LoyKrathong.exp_bonus(t) + Christmas.exp_bonus(t)
 	return evening * (FESTIVAL_EXP if festival_on(t) else 1.0) * (FESTIVAL5_EXP if festival5_on(t) else 1.0) * (FESTIVAL3_EXP if festival3_on(t) else 1.0)
@@ -250,9 +254,16 @@ static func halloween_text(t: float) -> String:
 	return "%s เหลือ %s" % [NAME_HALLOWEEN, _span(float(HALLOWEEN_END) - t)] if halloween_on(t) else ""
 
 
-## Forge jewel drop chances: doubled all weekend (Thai time), x3 / x5 during the festivals.
+## Forge jewel drop chances: doubled all weekend (Thai time), x3 / x5 during the first two
+## festivals (the third's x3 is on every drop: drop_multiplier).
 static func jewel_multiplier(t: float) -> float:
-	return (WEEKEND_JEWEL if is_weekend(t) else 1.0) * (FESTIVAL_JEWEL if festival_on(t) else 1.0) * (FESTIVAL5_JEWEL if festival5_on(t) else 1.0) * (FESTIVAL3_JEWEL if festival3_on(t) else 1.0)
+	return (WEEKEND_JEWEL if is_weekend(t) else 1.0) * (FESTIVAL_JEWEL if festival_on(t) else 1.0) * (FESTIVAL5_JEWEL if festival5_on(t) else 1.0)
+
+
+## Every drop chance of a kill at `t`: x3 during the third festival (SantaBox.gear / jewel
+## and the few rolls no box or candy raises: SkillBook, ChaturGear, the dark steed's horn).
+static func drop_multiplier(t: float) -> float:
+	return FESTIVAL3_DROP if festival3_on(t) else 1.0
 
 
 ## The HUD line of the weekend jewel rush ("" on weekdays).

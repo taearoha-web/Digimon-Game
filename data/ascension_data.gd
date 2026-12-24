@@ -255,7 +255,7 @@ static func on_kill(monster_id: StringName, is_boss := false, rng: RandomNumberG
 	if not _counts(monster_id):
 		return
 	var roll := rng.randf() if rng != null else randf()
-	var found := BOSS_TOKENS if is_boss else (1 if roll < TOKEN_CHANCE else 0)
+	var found := BOSS_TOKENS if is_boss else (1 if roll < TOKEN_CHANCE * WorldEvents.drop_multiplier(WorldPresence.clock()) else 0)
 	if found <= 0:
 		return
 	flags[TOKENS_FLAG] = mini(tokens() + found, TOKEN_COUNT)

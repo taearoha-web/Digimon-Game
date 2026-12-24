@@ -79,8 +79,8 @@ func _ready() -> void:
 		for hour: float in [0] if day < 0 else [0.17, 1, 6, 14, 23] if day == 0 else [11, 13, 19, 21, 23]:
 			var t := float(WorldPlayers.START_UNIX) + float(day) * 86400.0 + hour * 3600.0 + rng.randf() * (1800.0 if day > 0 else 600.0)
 			if day < 0:
-				# Christmas night, the last hour of the year and New Year's afternoon.
-				t = float([Christmas.NIGHT_START + 2 * 3600, Christmas.COUNT_START + 600, Christmas.COUNT_END + 14 * 3600][-day - 1]) + rng.randf() * 1200.0
+				# Christmas Day's evening, the last hour of the year and New Year's afternoon.
+				t = float([WorldPlayers.START_UNIX + 12 * 3600, Christmas.COUNT_START + 600, Christmas.COUNT_END + 14 * 3600][-day - 1]) + rng.randf() * 1200.0
 			WorldPresence.clock_offset = t - WorldPlayers.now()
 			var online: Array = []
 			for i in WorldPlayers.size():
@@ -199,7 +199,7 @@ func _rule_values() -> void:
 	check(int(v["%gwback"]) * 60 == Game.GW_CKPT_LIFETIME, "the war can be joined again for %s minutes" % v["%gwback"])
 	check(int(v["%hallmin"]) * 60 == int(GuildHallData.BUFF_TIME) and v["%steward"] == GuildHallData.STEWARD, "the hall's blessing lasts as it says")
 	check(int(v["%moonsafe"]) == FoxMoves.MOON_SAFE and is_equal_approx(float(v["%spiritheal"]), FoxShrineData.SPIRIT_HEAL * 100.0), "the fox's rings and healing are its moves'")
-	check(int(v["%xmneed"]) == Christmas.COSTUME_PIECES and is_equal_approx(float(v["%xmexp"]), Christmas.BONUS_EXP * 100.0) and is_equal_approx(float(v["%xmgift"]), Christmas.GIFT_DROP * 100.0), "the season's numbers are its data's")
+	check(int(v["%xmneed"]) == Christmas.COSTUME_PIECES and is_equal_approx(float(v["%xmexp"]), Christmas.BONUS_EXP * 100.0) and is_equal_approx(float(v["%xmgift"]), Christmas.gift_chance(WorldPresence.clock()) * 100.0), "the season's numbers are its data's")
 	check(Christmas.on(float(Christmas.END) - 60.0) and not Christmas.on(float(Christmas.END) + 60.0) and v["%xmend"] == Christmas.date_text(float(Christmas.END) - 60.0), "the season ends when the talk says (%s)" % v["%xmend"])
 	check(int(v["%wbmin"]) * 60 == WorldEvents.BOSS_LENGTH and int(v["%goldevery"]) * 60 == WorldEvents.GOLDEN_PERIOD, "the world boss and the golden monster keep their times")
 	check(int(v["%setbonus"]) == int(round(float(SetGearData.BONUS[int(v["%setbonusat"])].atk) * 100.0)), "the set bonus is that of its pieces")
@@ -622,7 +622,7 @@ func _verify(text: String, people: Array, t: float, ctx: Dictionary) -> void:
 		var allowed := {str(int(round(Game.PARTY_EXP_BONUS * 100.0))): true, str(int(round(float(SetGearData.BONUS[4].atk) * 100.0))): true,
 			str(int(round(SetGearData.CRAFT_CHANCE * 100.0))): true, str(snappedf(DrownedAbyssData.SET_CORE_DROP * 100.0, 0.01)): true,
 			IsleLuck.percent(SkyIsleLoot.WEAPON_DROP): true, IsleLuck.percent(SkyIsleLoot.WING_DROP): true, IsleLuck.percent(SkyIsleLoot.FRAGMENT_DROP): true, IsleLuck.percent(SkyIsleLoot.EGG_DROP): true,
-			FoxLoot.pct(FoxLoot.PIECE_CHANCE): true, FoxLoot.pct(MountData.chance(FoxLoot.MOUNT)): true, ChatFacts.pct(Christmas.BONUS_EXP): Christmas.night_on(t) or Christmas.countdown_on(t)}
+			FoxLoot.pct(FoxLoot.PIECE_CHANCE): true, FoxLoot.pct(MountData.chance(FoxLoot.MOUNT)): true, ChatFacts.pct(Christmas.BONUS_EXP): Christmas.countdown_on(t), ChatFacts.pct(Christmas.gift_chance(t)): true}
 		check(bool(allowed.get(m.get_string(1), false)) or rule.has(m.get_string(1)) or facts.any(func(f): return (f.fchance as Dictionary).has(m.get_string(1))), "a percentage is the game's (%s)" % tag)
 	if ctx.has("opener") and String(ctx.get("topic", "")) == "boss":
 		for m in (_rx.respawn as RegEx).search_all(text):

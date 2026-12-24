@@ -218,8 +218,8 @@ static func fixed_vars() -> Dictionary:
 		"%wbmin": str(WorldEvents.BOSS_LENGTH / 60), "%golden": WorldEvents.NAME_GOLDEN, "%goldevery": str(WorldEvents.GOLDEN_PERIOD / 60), "%goldmin": str(WorldEvents.GOLDEN_LENGTH / 60),
 		"%mazename": MazeWar.TITLE, "%hallmin": str(GuildHallData.BUFF_TIME / 60), "%steward": GuildHallData.STEWARD,
 		"%petfire": String(PetData.PETS.fire.name), "%petwater": String(PetData.PETS.water.name), "%petearth": String(PetData.PETS.earth.name),
-		"%xmgift": ChatFacts.pct(Christmas.GIFT_DROP), "%xmboss": str(Christmas.GIFT_BOSS), "%xmneed": str(Christmas.COSTUME_PIECES), "%xmexp": ChatFacts.pct(Christmas.BONUS_EXP),
-		"%xmuntil": _clock(float(Christmas.NIGHT_END)), "%xmend": Christmas.date_text(float(Christmas.END) - 60.0),
+		"%xmgift": ChatFacts.pct(Christmas.gift_chance(WorldPresence.clock())), "%xmboss": str(Christmas.GIFT_BOSS), "%xmneed": str(Christmas.COSTUME_PIECES), "%xmexp": ChatFacts.pct(Christmas.BONUS_EXP),
+		"%x3until": Christmas.date_text(float(WorldEvents.FESTIVAL3_END) - 60.0), "%xmend": Christmas.date_text(float(Christmas.END) - 60.0),
 		"%moonsafe": str(FoxMoves.MOON_SAFE), "%spiritheal": ChatFacts.pct(FoxShrineData.SPIRIT_HEAL),
 	}
 	for kind in ["claw", "tails", "rain", "beam", "spirits", "moon"]:
@@ -1133,12 +1133,12 @@ static func cond_ok(cond: String, me: Dictionary, mine: Dictionary) -> bool:
 			return Christmas.on(WorldPresence.clock()) and not Christmas.new_year_on(WorldPresence.clock())
 		"wbidle":
 			return not now_vars(WorldPresence.clock()).has("%wbzone")
-		"xmnight":
-			return Christmas.night_on(WorldPresence.clock())
+		"x3":
+			return WorldEvents.festival3_on(WorldPresence.clock())
 		"xmcount":
 			return Christmas.countdown_on(WorldPresence.clock()) and not Christmas.new_year_on(WorldPresence.clock())
 		"nyeve":
-			return Christmas.on(WorldPresence.clock()) and WorldPresence.clock() < float(Christmas.COUNT_START) and WorldPresence.clock() > float(Christmas.NIGHT_START)
+			return Christmas.on(WorldPresence.clock()) and WorldPresence.clock() < float(Christmas.COUNT_START) and WorldPresence.clock() >= float(WorldPlayers.START_UNIX)
 		"nynew":
 			return Christmas.new_year_on(WorldPresence.clock())
 		"snow":

@@ -141,31 +141,54 @@ func _gates() -> void:
 	Game.profile.level = 1
 
 
-## The third festival (23 Nov 2026 21:00 Thai to 30 Nov 21:00): EXP x3, jewels x3, for
-## the world players too.
+## The New Year festival (25 Dec 2026 00:00 Thai to 1 Jan 23:59): EXP x3 and every drop x3,
+## for the world players too.
 func _festival3() -> void:
-	var start := thai(2026, 11, 23, 21)
-	check(float(WorldEvents.FESTIVAL3_START) == start and WorldEvents.FESTIVAL3_END - WorldEvents.FESTIVAL3_START == 7 * 86400, "the third festival: 23 Nov 21:00 Thai, seven days")
-	check(not WorldEvents.festival3_on(start - 1.0) and WorldEvents.festival3_on(start) and WorldEvents.festival3_on(start + 6.9 * 86400.0) and not WorldEvents.festival3_on(float(WorldEvents.FESTIVAL3_END)), "it runs seven days from its start")
-	check(WorldEvents.NAME_FESTIVAL3 == "เทศกาล EXP x3 + ดรอปเพชร x3", "its name")
-	check(WorldEvents.exp_multiplier(thai(2026, 11, 23, 20, 30)) == 2.0 and WorldEvents.jewel_multiplier(thai(2026, 11, 23, 20, 30)) == 1.0, "before it: the evening's x2 only, jewels x1")
-	check(WorldEvents.exp_multiplier(start) == 3.0 and WorldEvents.jewel_multiplier(start) == 3.0, "21:00 on 23 Nov: EXP x3, jewels x3")
-	check(WorldEvents.exp_multiplier(thai(2026, 11, 26, 10)) == 3.0 and WorldEvents.exp_multiplier(thai(2026, 11, 26, 19, 30)) == 6.0, "EXP x3, x6 in the 19:00-21:00 evening")
-	check(WorldEvents.jewel_multiplier(thai(2026, 11, 26, 10)) == 3.0 and WorldEvents.jewel_multiplier(thai(2026, 11, 28, 10)) == 6.0, "jewels x3, x6 with the weekend rush")
-	check(WorldEvents.exp_multiplier(thai(2026, 11, 30, 20, 59)) == 6.0, "its last evening minute: x6")
+	var start := thai(2026, 12, 25, 0)
+	check(float(WorldEvents.FESTIVAL3_START) == start and float(WorldEvents.FESTIVAL3_END) == thai(2027, 1, 2, 0), "the New Year festival: 25 Dec 00:00 Thai to the end of 1 Jan")
+	check(start <= float(WorldPlayers.START_UNIX) and float(Christmas.NEW_YEAR) < float(WorldEvents.FESTIVAL3_END), "it runs from the opening past midnight of the new year")
+	check(not WorldEvents.festival3_on(start - 1.0) and WorldEvents.festival3_on(start) and WorldEvents.festival3_on(thai(2027, 1, 1, 23, 59)) and not WorldEvents.festival3_on(float(WorldEvents.FESTIVAL3_END)), "on to the minute")
+	check(WorldEvents.NAME_FESTIVAL3 == "ฉลองปีใหม่ EXP x3 + ดรอป x3", "its name")
+	check(WorldEvents.exp_multiplier(thai(2026, 12, 24, 20, 30)) == 2.0 and WorldEvents.drop_multiplier(thai(2026, 12, 24, 20, 30)) == 1.0, "before it: the evening's x2 only, drops x1")
+	check(WorldEvents.exp_multiplier(start) == 3.0 and WorldEvents.drop_multiplier(start) == 3.0, "from its start: EXP x3, drops x3")
+	check(WorldEvents.exp_multiplier(thai(2026, 12, 28, 10)) == 3.0 and WorldEvents.exp_multiplier(thai(2026, 12, 28, 19, 30)) == 6.0, "EXP x3, x6 in the 19:00-21:00 evening")
+	check(WorldEvents.jewel_multiplier(thai(2026, 12, 28, 10)) == 1.0 and WorldEvents.jewel_multiplier(thai(2026, 12, 26, 10)) == 2.0, "the weekend jewel rush stays x2, the festival's x3 multiplies on top (SantaBox.jewel)")
 	var after := float(WorldEvents.FESTIVAL3_END)
-	check(WorldEvents.exp_multiplier(after) == 1.0 and WorldEvents.jewel_multiplier(after) == 1.0 and WorldEvents.exp_multiplier(thai(2026, 12, 2, 10)) == 1.0, "after it: back to normal")
-	var mid := thai(2026, 11, 26, 10)
+	check(WorldEvents.exp_multiplier(after) == 1.0 and WorldEvents.drop_multiplier(after) == 1.0 and WorldEvents.exp_multiplier(thai(2027, 1, 4, 10)) == 1.0, "after it: back to normal")
+	# Every kind of drop chance, at the game's clock.
+	var had := WorldPresence.clock_offset
+	for at in [[thai(2026, 12, 28, 10), 3.0], [after + 3600.0, 1.0]]:
+		WorldPresence.clock_offset = float(at[0]) - WorldPlayers.now()
+		var x := float(at[1])
+		check(is_equal_approx(SantaBox.gear(0.01), 0.01 * x) and is_equal_approx(SantaBox.jewel(0.004), 0.004 * x), "items and jewels x%d" % int(x))
+		check(is_equal_approx(SantaBox.gear(0.9), minf(0.9 * x, 0.95) if x > 1.0 else 0.9) and SantaBox.gear_n(3) == 3 and SantaBox.jewel_n(2) == 2, "never past the cap, a sure count as it is")
+		var roll := RandomNumberGenerator.new()
+		roll.seed = 77
+		var found := {"core": 0, "ring": 0, "horn": 0}
+		var kills := 60000
+		for k in kills:
+			for it in UnderworldData.kill_drops(&"warrior", false, 0.0, 1.0, roll):
+				if String(it.get("id", "")) == ChaturGear.CORE:
+					found.core += int(it.get("count", 1))
+				elif String(it.get("id", "")) == MountData.mat_of("dark_steed"):
+					found.horn += 1
+				elif UnderworldData.is_chatur(it) and String(it.get("slot", "")) == "ring":
+					found.ring += 1
+		for what in [["core", ChaturGear.CORE_CHANCE], ["ring", ChaturGear.RING_CHANCE], ["horn", MountData.DROP]]:
+			var want := float(kills) * float(what[1]) * x
+			check(absf(float(found[what[0]]) - want) < 5.0 * sqrt(want) + 1.0, "ยมโลก: %s x%d (%d of %.0f)" % [what[0], int(x), int(found[what[0]]), want])
+	WorldPresence.clock_offset = had
+	var mid := thai(2026, 12, 28, 10)
 	check(WorldEvents.festival_text(mid) == "%s เหลือ 5 วัน" % WorldEvents.NAME_FESTIVAL3 and WorldEvents.chip_lines(mid)[0] == WorldEvents.festival_text(mid), "the HUD chip: '%s'" % WorldEvents.festival_text(mid))
-	check(WorldEvents.festival_text(start) == "%s เหลือ 7 วัน" % WorldEvents.NAME_FESTIVAL3 and WorldEvents.festival_text(start - 1.0) == "" and WorldEvents.festival_text(after) == "", "7 days left at its start, no chip outside it")
+	check(WorldEvents.festival_text(start) == "%s เหลือ 8 วัน" % WorldEvents.NAME_FESTIVAL3 and WorldEvents.festival_text(start - 1.0) == "" and WorldEvents.festival_text(after) == "", "8 days left at its start, no chip outside it")
 	check(WorldEvents.festival_text(after - 3600.0).ends_with("ชม.") or WorldEvents.festival_text(after - 3600.0).find("นาที") >= 0, "its last hours in hours / minutes ('%s')" % WorldEvents.festival_text(after - 3600.0))
 	var ev: Array = WorldEvents.current(mid).filter(func(e): return String(e.id) == "festival3")
 	check(ev.size() == 1 and float(ev[0].until) == after and String(ev[0].name_th) == WorldEvents.NAME_FESTIVAL3, "in the event list until its end")
-	check(ChatFacts.festival(mid).begins_with(WorldEvents.NAME_FESTIVAL3 + " อยู่ตอนนี้") and ChatFacts.festival(mid).find("30 พ.ย. 21:00") >= 0, "the chat tells it is on until 30 Nov 21:00 ('%s')" % ChatFacts.festival(mid))
-	check(ChatFacts.festival(thai(2026, 11, 23, 12)).find("23 พ.ย. 21:00") >= 0, "and that it starts 23 Nov 21:00 ('%s')" % ChatFacts.festival(thai(2026, 11, 23, 12)))
-	check(RewardShop.event_hours(mid) and not RewardShop.event_hours(thai(2026, 12, 2, 10)), "the event hours of the reward shop")
+	check(ChatFacts.festival(mid).begins_with(WorldEvents.NAME_FESTIVAL3 + " อยู่ตอนนี้") and ChatFacts.festival(mid).find("1 ม.ค. 23:59") >= 0, "the chat tells it is on until 1 Jan 23:59 ('%s')" % ChatFacts.festival(mid))
+	check(ChatFacts.festival(thai(2026, 12, 24, 12)).find("25 ธ.ค. 00:00") >= 0, "and that it starts 25 Dec ('%s')" % ChatFacts.festival(thai(2026, 12, 24, 12)))
+	check(RewardShop.event_hours(mid) and not RewardShop.event_hours(thai(2027, 1, 4, 10)), "the event hours of the reward shop")
 	WorldEvents.festival_enabled = false
-	check(not WorldEvents.festival3_on(mid) and WorldEvents.exp_multiplier(mid) == 1.0 and WorldEvents.jewel_multiplier(mid) == 1.0 and WorldEvents.festival_text(mid) == "" and not WorldEvents.current(mid).any(func(e): return String(e.id) == "festival3"), "festival_enabled = false switches it off")
+	check(not WorldEvents.festival3_on(mid) and WorldEvents.exp_multiplier(mid) == 1.0 and WorldEvents.drop_multiplier(mid) == 1.0 and WorldEvents.festival_text(mid) == "" and not WorldEvents.current(mid).any(func(e): return String(e.id) == "festival3"), "festival_enabled = false switches it off")
 	WorldEvents.festival_enabled = true
 	# The world players: x3 for the festival minutes they play, nothing before it. (Their
 	# Santa boxes, which also run in the festival's last days, are left out here: the
@@ -249,7 +272,7 @@ func _festival3() -> void:
 	for i in WorldPlayers.size():
 		if WorldPlayers.entry(i).has("vet") or WorldPlayers.festival3_minutes(i, end) < 600.0:
 			continue
-		var mid_t := thai(2026, 11, 27, 12)
+		var mid_t := thai(2026, 12, 29, 12)
 		var full := WorldPlayers.festival3_minutes(i, end)
 		WorldPlayers.pause_schedule(i, start + 86400.0)
 		var frozen := WorldPlayers.festival3_minutes(i, mid_t)

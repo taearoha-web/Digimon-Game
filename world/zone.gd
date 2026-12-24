@@ -2393,7 +2393,7 @@ func _drop_loot(mob: Mob) -> void:
 func _book_drop(mob: Mob, from: Vector3) -> void:
 	if is_town or is_pvp or is_tower:
 		return
-	var book := SkillBook.drop_for(int(mob.level), mob.is_boss, _book_rng, 1.0 + _drop_fortune())
+	var book := SkillBook.drop_for(int(mob.level), mob.is_boss, _book_rng, (1.0 + _drop_fortune()) * WorldEvents.drop_multiplier(WorldPresence.clock()))
 	if book.is_empty():
 		return
 	_spawn_loot(book, 0, from)

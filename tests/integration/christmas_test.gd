@@ -1,9 +1,8 @@
 extends Node
 ## เทศกาลคริสต์มาสและปีใหม่ (Christmas; headless):
-## - the window (1 Dec 2026 00:00 to 2 Jan 2027 23:59 Thai), Christmas night (24 Dec 18:00 -
-##   25 Dec 06:00) and the New Year countdown (31 Dec 23:00 - 1 Jan 01:00) to the minute,
-##   festival_enabled = false switching it all off;
-## - the highlights' EXP +50% added to the evening's x2 (x2.5 / x1.5, never x3);
+## - the window (1 Dec 2026 00:00 to 2 Jan 2027 23:59 Thai) and the New Year countdown (31 Dec
+##   23:00 - 1 Jan 01:00) to the minute, festival_enabled = false switching it all off;
+## - no Christmas night bonus; the countdown's EXP +50% on top of the New Year festival's x3;
 ## - gift boxes drop only in the window and only in the hunting grounds (about 5% a kill,
 ##   a boss three), and from real kills in a field;
 ## - opening: the prize table's distribution, one box or all of them, the costume granted
@@ -69,10 +68,8 @@ func _ready() -> void:
 
 func _dates() -> void:
 	check(float(Christmas.START) == thai(2026, 12, 1, 0) and float(Christmas.END) == thai(2027, 1, 3, 0), "1 Dec 2026 00:00 to 2 Jan 2027 23:59 Thai time")
-	check(float(Christmas.NIGHT_START) == thai(2026, 12, 24, 18) and float(Christmas.NIGHT_END) == thai(2026, 12, 25, 6), "Christmas night: 24 Dec 18:00 - 25 Dec 06:00")
 	check(float(Christmas.COUNT_START) == thai(2026, 12, 31, 23) and float(Christmas.NEW_YEAR) == thai(2027, 1, 1, 0) and float(Christmas.COUNT_END) == thai(2027, 1, 1, 1), "the countdown: 31 Dec 23:00 - 1 Jan 01:00, midnight between")
 	check(not Christmas.on(thai(2026, 11, 30, 23, 59)) and Christmas.on(thai(2026, 12, 1, 0)) and Christmas.on(thai(2027, 1, 2, 23, 59)) and not Christmas.on(thai(2027, 1, 3, 0)), "on to the minute")
-	check(not Christmas.night_on(thai(2026, 12, 24, 17, 59)) and Christmas.night_on(thai(2026, 12, 24, 18)) and Christmas.night_on(thai(2026, 12, 25, 5, 59)) and not Christmas.night_on(thai(2026, 12, 25, 6)) and not Christmas.night_on(thai(2026, 12, 23, 20)), "the night, that night only")
 	check(not Christmas.countdown_on(thai(2026, 12, 31, 22, 59)) and Christmas.countdown_on(thai(2026, 12, 31, 23)) and Christmas.countdown_on(thai(2027, 1, 1, 0, 59)) and not Christmas.countdown_on(thai(2027, 1, 1, 1)), "the countdown window")
 	check(not Christmas.new_year_on(thai(2026, 12, 31, 23, 59)) and Christmas.new_year_on(thai(2027, 1, 1, 0)), "the new year from midnight")
 	check(Christmas.burst(thai(2027, 1, 1, 0)) > 0.99 and Christmas.burst(thai(2027, 1, 1, 0, 2)) > 0.0 and Christmas.burst(thai(2027, 1, 1, 0, 4)) == 0.0 and Christmas.burst(thai(2026, 12, 31, 23, 30)) == 0.0, "the big burst right after midnight")
@@ -80,7 +77,7 @@ func _dates() -> void:
 	check(not Christmas.on(thai(2026, 11, 24, 20)) and not LoyKrathong.on(thai(2026, 12, 1, 0)) and not WorldEvents.festival3_on(thai(2026, 12, 1, 0)), "no clash with Loy Krathong or the x3 festival")
 	check(Christmas.window_text() == "1 ธ.ค. 00:00 - 2 ม.ค. 23:59", "the window as the help prints it (%s)" % Christmas.window_text())
 	WorldEvents.festival_enabled = false
-	check(not Christmas.on(thai(2026, 12, 10, 12)) and not Christmas.night_on(thai(2026, 12, 24, 20)) and not Christmas.countdown_on(thai(2026, 12, 31, 23, 30)) and not Christmas.decor_on(thai(2026, 12, 10, 12)), "festival_enabled = false: no festival")
+	check(not Christmas.on(thai(2026, 12, 10, 12)) and not Christmas.countdown_on(thai(2026, 12, 31, 23, 30)) and not Christmas.decor_on(thai(2026, 12, 10, 12)), "festival_enabled = false: no festival")
 	check(Christmas.chip_text(thai(2026, 12, 10, 12)) == "" and Christmas.events(thai(2026, 12, 10, 12)).is_empty(), "and no chip, no events")
 	WorldEvents.festival_enabled = true
 	Christmas.enabled = false
@@ -145,11 +142,11 @@ func _snow_cover() -> void:
 
 
 func _exp() -> void:
-	# 24 Dec 2026 and 31 Dec 2026 are Thursdays: no weekend, no other festival.
-	check(is_equal_approx(WorldEvents.exp_multiplier(thai(2026, 12, 24, 19, 30)), 2.5), "Christmas night in the evening hours: x2 + 50%% = x2.5 (%s)" % WorldEvents.exp_multiplier(thai(2026, 12, 24, 19, 30)))
-	check(is_equal_approx(WorldEvents.exp_multiplier(thai(2026, 12, 24, 18, 30)), 1.5) and is_equal_approx(WorldEvents.exp_multiplier(thai(2026, 12, 25, 3)), 1.5), "the rest of the night x1.5")
-	check(is_equal_approx(WorldEvents.exp_multiplier(thai(2026, 12, 31, 23, 30)), 1.5) and is_equal_approx(WorldEvents.exp_multiplier(thai(2027, 1, 1, 0, 30)), 1.5), "the countdown x1.5")
-	check(is_equal_approx(WorldEvents.exp_multiplier(thai(2026, 12, 25, 6)), 1.0) and is_equal_approx(WorldEvents.exp_multiplier(thai(2027, 1, 1, 1)), 1.0) and is_equal_approx(WorldEvents.exp_multiplier(thai(2026, 12, 20, 12)), 1.0), "nothing outside the highlights")
+	# No Christmas night bonus; the New Year festival's x3 from 25 Dec 00:00 to 1 Jan 23:59.
+	check(is_equal_approx(WorldEvents.exp_multiplier(thai(2026, 12, 24, 19, 30)), 2.0) and is_equal_approx(WorldEvents.exp_multiplier(thai(2026, 12, 24, 23)), 1.0), "24 Dec: the evening's x2 alone, no Christmas night bonus")
+	check(is_equal_approx(WorldEvents.exp_multiplier(thai(2026, 12, 25, 0)), 3.0) and is_equal_approx(WorldEvents.exp_multiplier(thai(2026, 12, 25, 19, 30)), 6.0), "from 25 Dec 00:00: x3, x6 in the evening hours")
+	check(is_equal_approx(WorldEvents.exp_multiplier(thai(2026, 12, 31, 23, 30)), 4.5) and is_equal_approx(WorldEvents.exp_multiplier(thai(2027, 1, 1, 0, 30)), 4.5), "the countdown's +50%% on top of the festival's x3")
+	check(is_equal_approx(WorldEvents.exp_multiplier(thai(2026, 12, 25, 6)), 3.0) and is_equal_approx(WorldEvents.exp_multiplier(thai(2027, 1, 1, 1)), 3.0) and is_equal_approx(WorldEvents.exp_multiplier(thai(2026, 12, 20, 12)), 1.0) and is_equal_approx(WorldEvents.exp_multiplier(thai(2027, 1, 2, 0)), 1.0), "x3 in the New Year festival, nothing outside it")
 	check(is_equal_approx(WorldEvents.exp_multiplier(thai(2026, 12, 20, 19, 30)), 2.0), "another evening keeps its plain x2")
 	check(RewardShop.event_hours(thai(2026, 12, 25, 3)) and RewardShop.event_hours(thai(2026, 12, 31, 23, 30)), "the highlights are event hours for the reward shop's kill points")
 	WorldEvents.festival_enabled = false
@@ -163,6 +160,8 @@ func _drops() -> void:
 	var roll := RandomNumberGenerator.new()
 	roll.seed = 7
 	var inside := thai(2026, 12, 10, 12)
+	# (The dice take the running clock's drop bonuses, WorldEvents.drop_multiplier.)
+	at(inside)
 	var n := 0
 	var kills := 20000
 	for i in kills:
@@ -171,6 +170,14 @@ func _drops() -> void:
 			n += int(item.count)
 	var rate := float(n) / float(kills)
 	check(absf(rate - Christmas.GIFT_DROP) < 0.006, "about %s%% a kill, like the Halloween potion (%.4f)" % [ChatFacts.pct(Christmas.GIFT_DROP), rate])
+	at(thai(2026, 12, 28, 12))
+	n = 0
+	for i in kills:
+		for item in Christmas.kill_drops(field, false, thai(2026, 12, 28, 12), roll):
+			n += int(item.count)
+	rate = float(n) / float(kills)
+	check(absf(rate - Christmas.GIFT_DROP * 3.0) < 0.01 and is_equal_approx(Christmas.gift_chance(thai(2026, 12, 28, 12)), 0.15), "three times as often in the New Year festival (%.4f)" % rate)
+	at(inside)
 	check(is_equal_approx(Christmas.GIFT_DROP, WorldEvents.HALLOWEEN_DROP), "the Halloween potion's rate")
 	var boss := Christmas.kill_drops(field, true, inside, roll)
 	check(boss.size() == 1 and int(boss[0].count) == Christmas.GIFT_BOSS, "a boss gives %d boxes" % Christmas.GIFT_BOSS)
@@ -283,11 +290,11 @@ func _costume() -> void:
 
 func _chat() -> void:
 	var before := thai(2026, 11, 28, 12)
-	check(Christmas.chat_answer(-1, before).contains("1 ธ.ค. 00:00") and Christmas.chat_answer(-1, before).contains("2 ม.ค. 23:59") and Christmas.chat_answer(-1, before).contains("24 ธ.ค. 18:00"), "before: the dates (%s)" % Christmas.chat_answer(-1, before))
+	check(Christmas.chat_answer(-1, before).contains("1 ธ.ค. 00:00") and Christmas.chat_answer(-1, before).contains("2 ม.ค. 23:59") and not Christmas.chat_answer(-1, before).contains("คืนคริสต์มาส"), "before: the dates (%s)" % Christmas.chat_answer(-1, before))
 	var mid := thai(2026, 12, 10, 12)
 	check(Christmas.chat_answer(-1, mid).contains("5%") and Christmas.chat_answer(-1, mid).contains("30"), "in the window: the drop and the costume (%s)" % Christmas.chat_answer(-1, mid))
 	check(Christmas.chat_answer(-1, thai(2027, 1, 4, 12)).contains("จบ"), "after: over")
-	check(Christmas.chat_answer(-1, thai(2026, 12, 24, 20)).contains("06:00") and Christmas.chat_answer(-1, thai(2026, 12, 31, 23, 30)).contains("01:00"), "the highlights' ends")
+	check(Christmas.chat_answer(-1, thai(2026, 12, 25, 20)).contains("15%") and Christmas.chat_answer(-1, thai(2026, 12, 31, 23, 30)).contains("01:00"), "the box at x3 in the New Year festival, the countdown's end")
 	for t in [before, mid, thai(2026, 12, 24, 20), thai(2027, 1, 4, 12)]:
 		check(Christmas.chat_answer(-1, t).length() <= ChatFacts.MAX, "a chat-sized answer (%d)" % Christmas.chat_answer(-1, t).length())
 	check(ChatFacts.jewel_source(Christmas.GIFT, mid) == Christmas.chat_answer(-1, mid), "where the box comes from")
@@ -295,10 +302,10 @@ func _chat() -> void:
 	var who := {"name": "Tor_Warrior", "class": "สายดาบ", "level": 20, "stars": 0, "doing": "hunt", "place": "ป่าเงาม่วง", "guild": "", "inParty": false}
 	var reply := String(ChatBrain.reply({"text": "ชุดซานต้าได้ยังไง", "player": who, "hero": {"name": "QA", "class": "นักเวทย์", "level": 9, "stars": 0}, "history": []}).get("reply", ""))
 	check(reply.contains("ซานต้า") and reply.contains("30"), "a world player asked about the Santa costume answers truthfully (%s)" % reply)
-	check(Christmas.chip_text(mid).contains(Christmas.TITLE) and Christmas.chip_text(thai(2026, 12, 24, 20)).contains("คืนคริสต์มาส") and Christmas.chip_text(thai(2026, 12, 31, 23, 30)).contains("2027") and Christmas.chip_text(thai(2027, 1, 1, 0, 10)).contains(Christmas.NEW_YEAR_TEXT), "the HUD chip through the window")
+	check(Christmas.chip_text(mid).contains(Christmas.TITLE) and not Christmas.chip_text(thai(2026, 12, 24, 20)).contains("EXP") and Christmas.chip_text(thai(2026, 12, 31, 23, 30)).contains("2027") and Christmas.chip_text(thai(2027, 1, 1, 0, 10)).contains(Christmas.NEW_YEAR_TEXT), "the HUD chip through the window")
 	check(Christmas.chip_text(before) == "" and WorldEvents.chip_lines(mid).has(Christmas.chip_text(mid)), "it joins the HUD's lines in the window only")
 	var ids := WorldEvents.current(thai(2026, 12, 24, 20)).map(func(e): return String(e.id))
-	check(ids.has("xmas") and ids.has("xmas_night") and not ids.has("newyear"), "the events list on Christmas night (%s)" % str(ids))
+	check(ids.has("xmas") and not ids.has("xmas_night") and not ids.has("newyear"), "no Christmas night in the events list (%s)" % str(ids))
 	ids = WorldEvents.current(thai(2026, 12, 31, 23, 30)).map(func(e): return String(e.id))
 	check(ids.has("xmas") and ids.has("newyear"), "and in the countdown")
 	check(Christmas.chat_line({"index": 3}, 5, before) == "" and Christmas.chat_line({"index": 3}, 5, mid) != "", "world chat lines in the window only")

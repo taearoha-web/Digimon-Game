@@ -104,6 +104,7 @@ static func exp_mult() -> float:
 	return mult_of("exp")
 
 
+## (gear and jewel below also take the running festival's drop x3, WorldEvents.drop_multiplier.)
 ## A drop chance `c` under a boost of kind `k`: c×N capped at CHANCE_CAP (never lowered).
 static func scaled(c: float, n: float) -> float:
 	if n <= 1.0 or c <= 0.0:
@@ -113,12 +114,12 @@ static func scaled(c: float, n: float) -> float:
 
 ## An equipment / wing drop chance of the hero's own kill.
 static func gear(c: float) -> float:
-	return scaled(c, mult_of("gear") * Candy.drop_mult())
+	return scaled(c, mult_of("gear") * Candy.drop_mult() * WorldEvents.drop_multiplier(WorldPresence.clock()))
 
 
 ## A forge jewel / material drop chance of the hero's own kill.
 static func jewel(c: float) -> float:
-	return scaled(c, mult_of("jewel") * Candy.drop_mult())
+	return scaled(c, mult_of("jewel") * Candy.drop_mult() * WorldEvents.drop_multiplier(WorldPresence.clock()))
 
 
 ## A guaranteed count of stackable drops under a boost of kind `k` ("gear": items such as
@@ -318,6 +319,10 @@ static var ai_on := true
 static func ai_plan(i: int, w: int) -> Array:
 	if w < 0 or not ai_on or not WeeklyCollect.on(WeeklyCollect.week_start(w)):
 		return []
+	# (The plans know the festival's finds: worked out anew when a test switches it.)
+	if _ai_fest_on != WorldEvents.festival_enabled:
+		_ai_fest_on = WorldEvents.festival_enabled
+		ai_reset()
 	var name := String(WorldPlayers.entry(i).name)
 	var mine: Variant = _ai_plans.get(name)
 	if mine is Dictionary:
@@ -368,7 +373,7 @@ static func ai_plan(i: int, w: int) -> Array:
 				continue
 			var m := float(int(need[k]) * n)
 			e = maxf(e, (m - float(u[k])) * float(WeeklyCollect.RATE[k]) / WeeklyCollect.REF_PACE / rate)
-		var x := maxf(_minute_of(base, boosts, e) + AI_EPS, from_p + AI_EPS)
+		var x := maxf(_minute_of(base, _fested(i, boosts), e) + AI_EPS, from_p + AI_EPS)
 		if x > end_p:
 			break
 		var p0 := maxf(x, free)
@@ -415,6 +420,7 @@ static func ai_reset() -> void:
 	_ai_plans.clear()
 	_ai_exp.clear()
 	_ai_from.clear()
+	_ai_fest.clear()
 	WorldPlayers._sb_fest.clear()
 	WorldGear._fest.clear()
 
@@ -472,7 +478,7 @@ static func _minute_of(base: float, boosts: Array, e: float) -> float:
 
 
 ## ai_counts' hunting minutes of week w at played minute `p`: its minutes since the week
-## began, those under its own item boost N times.
+## began, those under its own item boost N times and the New Year festival's three times.
 static func ai_hunt_minutes(i: int, w: int, p: float) -> float:
 	var week := WeeklyCollect.ai_week(i, w)
 	var base := float(week.base)
@@ -484,7 +490,47 @@ static func ai_hunt_minutes(i: int, w: int, p: float) -> float:
 	for b in ai_plan(i, w):
 		if covers(int(b.k), 1):
 			boosts.append([float(b.p0), float(b.p1), float(b.m)])
-	return _hunt_of(base, boosts, p)
+	return _hunt_of(base, _fested(i, boosts), p)
+
+
+## `boosts` ([[p0, p1, N]], in order, one at a time) with the New Year festival's drop x3
+## (WorldEvents.FESTIVAL3_DROP) on player i's minutes inside it, times a box's N where they
+## meet, as on the hero's rolls (gear): again stretches in order that never overlap.
+static func _fested(i: int, boosts: Array) -> Array:
+	if not WorldEvents.festival_enabled:
+		return boosts
+	var f: Variant = _ai_fest.get(i)
+	if f == null:
+		f = [WorldPlayers.played_minutes(i, float(WorldEvents.FESTIVAL3_START)), WorldPlayers.played_minutes(i, float(WorldEvents.FESTIVAL3_END))]
+		_ai_fest[i] = f
+	var fa := float(f[0])
+	var fb := float(f[1])
+	if fb <= fa:
+		return boosts
+	var x := WorldEvents.FESTIVAL3_DROP
+	var out: Array = []
+	var at := fa
+	for b in boosts:
+		var a := float(b[0])
+		var z := float(b[1])
+		var n := float(b[2])
+		if minf(a, fb) > at:
+			out.append([at, minf(a, fb), x])
+		if minf(z, fa) > a:
+			out.append([a, minf(z, fa), n])
+		if minf(z, fb) > maxf(a, fa):
+			out.append([maxf(a, fa), minf(z, fb), n * x])
+		if z > maxf(a, fb):
+			out.append([maxf(a, fb), z, n])
+		at = maxf(at, minf(z, fb))
+	if fb > at:
+		out.append([at, fb, x])
+	return out
+
+
+## Per player: its played minutes at the festival's start and end (_fested).
+static var _ai_fest := {}
+static var _ai_fest_on := true
 
 
 ## Santa boxes AI player i has exchanged this week by t.
