@@ -43,6 +43,9 @@ func _ready() -> void:
 	await _done_never_starts()
 	await _lv6_midway()
 	await _rewards_with_a_full_bag()
+	_closed_while_fallen()
+	_several_levels_at_once()
+	_quest_before_its_map()
 	print("TUTORIAL: %s | %d checks, %d failures" % ["PASS" if failures == 0 else "FAIL", checks, failures])
 	get_tree().quit(0 if failures == 0 else 1)
 
@@ -180,6 +183,58 @@ func _rewards_with_a_full_bag() -> void:
 	Game._daily_chest()
 	check(Game.storage().size() == 2, "so does the daily board's chest (%d)" % Game.storage().size())
 	Game.storage().clear()
+
+
+## The page closed on the defeat screen saves 0 HP: the hero comes back in the village, alive.
+func _closed_while_fallen() -> void:
+	Game.current_zone = &"meadow"
+	Game.profile.hp = 0
+	main._wake_fallen()
+	check(int(Game.profile.hp) > 0 and Game.current_zone == &"town", "a hero saved at 0 HP wakes in the village (hp %d, %s)" % [Game.profile.hp, Game.current_zone])
+	Game.current_zone = &"meadow"
+	var hp := int(Game.profile.hp)
+	main._wake_fallen()
+	check(int(Game.profile.hp) == hp and Game.current_zone == &"meadow", "a living hero goes on where it was")
+
+
+## One reward worth several levels: the points of all of them are told, and the skill that a
+## level on the way opened.
+func _several_levels_at_once() -> void:
+	Game.profile.level = 1
+	Game.profile.exp = 0
+	var points := int(Game.profile.points)
+	var need := 0
+	for lv in range(1, 6):
+		need += HeroStats.exp_to_next(lv)
+	var skill: Dictionary = {}
+	for s in Game.skill_pool():
+		if int(s.level) == 5:
+			skill = s
+	var heard: Array = []
+	var ear := func(text: String, _kind: StringName): heard.append(text)
+	Game.toast.connect(ear)
+	Game.add_exp(int(ceil(need / (WorldEvents.exp_multiplier(WorldPresence.clock())))) + 5)
+	Game.toast.disconnect(ear)
+	var gained := (int(Game.profile.level) - 1) * Game.STAT_POINTS_PER_LEVEL
+	check(int(Game.profile.level) >= 6 and int(Game.profile.points) == points + gained, "several levels at once (Lv.%d, +%d points)" % [Game.profile.level, gained])
+	check(heard.any(func(t): return t.contains("+%d " % gained)), "the points of every level are told (%s)" % [heard])
+	check(not skill.is_empty() and heard.any(func(t): return t.contains(String(skill.name))), "the Lv.5 skill opened on the way is told (%s)" % skill.get("name", "-"))
+
+
+## A quest given before its map lets the hero in says from which level on it does.
+func _quest_before_its_map() -> void:
+	var early := 0
+	for id in QuestData.ORDER:
+		var quest := QuestData.get_quest(id)
+		var opens := int(ZoneData.get_zone(StringName(quest.zone)).level[0])
+		if int(quest.get("star", 0)) > 0 or int(quest.level) - 1 >= opens or opens <= 1:
+			continue
+		early += 1
+		Game.profile.level = opens - 1
+		check(main._not_yet_open(quest).contains(str(opens)), "%s at Lv.%d says its map opens at Lv.%d" % [id, opens - 1, opens])
+		Game.profile.level = opens
+		check(main._not_yet_open(quest) == "", "%s at Lv.%d says nothing" % [id, opens])
+	check(early > 0, "some quests are given a level before their map opens (%d)" % early)
 
 
 ## Lv.6 reached midway: the tutorial ends without a word and the forced guide goes too.

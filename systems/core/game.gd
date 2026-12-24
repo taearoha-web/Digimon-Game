@@ -2134,6 +2134,11 @@ func say(text: String, kind: StringName = &"info") -> void:
 # EXP / level
 # ---------------------------------------------------------------------------
 
+## How many levels the last EXP gave at once (a quest pays several to a new hero):
+## leveled_up comes once, with the last of them.
+var level_gain := 0
+
+
 func add_exp(amount: int) -> void:
 	if amount <= 0 or not has_profile:
 		return
@@ -2147,10 +2152,12 @@ func add_exp(amount: int) -> void:
 		return
 	profile["exp"] += amount
 	var gained := false
+	level_gain = 0
 	while profile["level"] < MAX_LEVEL and profile["exp"] >= HeroStats.exp_to_next(profile["level"]):
 		profile["exp"] -= HeroStats.exp_to_next(profile["level"])
 		profile["level"] += 1
 		profile["points"] += STAT_POINTS_PER_LEVEL
+		level_gain += 1
 		gained = true
 	# The same reward can reach Lv.100 and start earning Paragon immediately.
 	if int(profile["level"]) >= MAX_LEVEL and int(profile["exp"]) > 0:
