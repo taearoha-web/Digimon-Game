@@ -200,7 +200,8 @@ func _on_message(type: String, data: Dictionary) -> void:
 
 
 func _on_request(from: String) -> void:
-	if from == "" or not Game.has_profile:
+	# (Asked again while the card is up: the card answers.)
+	if from == "" or from == asking or not Game.has_profile:
 		return
 	if partner != "" or asking != "" or (busy_check.is_valid() and bool(busy_check.call())):
 		Online.send("trade_answer", {"from": from, "ok": false})

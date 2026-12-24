@@ -164,7 +164,8 @@ func _on_message(type: String, data: Dictionary) -> void:
 
 
 func _on_request(from: String) -> void:
-	if from == "":
+	# (Asked again while the card is up: the card answers.)
+	if from == "" or from == asking:
 		return
 	var problem := duel_problem(from)
 	if problem == "" and (state != "" or asking != "" or (busy_check.is_valid() and bool(busy_check.call()))):
