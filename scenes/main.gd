@@ -55,6 +55,8 @@ func _ready() -> void:
 	add_to_group(&"game_main")
 	GameSettings.load_settings()
 	InputSetup.ensure_defaults()
+	# Before the first text: letters go into atlases of their own size.
+	GlyphRoom.setup(get_window())
 	var fade_layer := CanvasLayer.new()
 	fade_layer.layer = 90
 	add_child(fade_layer)
@@ -525,6 +527,8 @@ func go(zone_id: StringName, instant := false, warping := false) -> void:
 		Game.profile["spawn_override"] = from_zone
 	elif warping:
 		Game.profile["spawn_override"] = ""
+	if zone_id != &"town":
+		GlyphRoom.open_field()
 	var z := Zone.new()
 	z.name = "Zone"
 	z.zone_id = zone_id
