@@ -981,7 +981,7 @@ static func _holds(cond: String, me: Dictionary, mine: Dictionary, opener: Dicti
 ## boss (hunting bosses now) / aged (the world is days old: there is a yesterday to talk
 ## of) / levels (below Lv.100: no stars yet) / grows (still
 ## gains EXP) / newgod (just a God) / notisle / foxskip (does not go to the
-## fox's window) / glow, weapglow (a piece, its weapon glows) / beam (a parasol that has its
+## fox's window) / glow, noglow, weapglow (a piece, none, its weapon glows) / weekday / beam (a parasol that has its
 ## beam) / fullbar (more strikes than slots) / hasbuff / nodrop / failed (a + failed lately) /
 ## petwater (its pet is that one) / night. With a number: lvmin:N, starmin:N, played:N (it
 ## has played N minutes since it came). What a line claims its speaker has or did needs its
@@ -1019,6 +1019,10 @@ static func cond_ok(cond: String, me: Dictionary, mine: Dictionary) -> bool:
 			return not cond_ok("foxgo", me, mine)
 		"glow":
 			return WorldGear.ENHANCE_SLOTS.any(func(slot): return int((g.get(slot, {}) as Dictionary).get("plus", 0)) >= EnhanceFx.GLOW_FROM)
+		"noglow":
+			return not g.is_empty() and not cond_ok("glow", me, mine)
+		"weekday":
+			return not WorldEvents.is_weekend(WorldPresence.clock())
 		"weapglow":
 			return int((g.get("weapon", {}) as Dictionary).get("plus", 0)) >= EnhanceFx.GLOW_FROM
 		"beam", "fullbar", "hasbuff":
