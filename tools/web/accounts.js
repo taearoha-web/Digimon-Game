@@ -12,7 +12,7 @@
   // a bundle from before it has neither field, and keeps having neither.
   const STORAGE_FILE = 'toon_tale_storage.json';
   const CACHE_DB = 'toon_tale_accounts_v1';
-  const CLASS_NAMES = {vagabond:'นักเดินทาง', warrior:'นักรบ', archer:'นักธนู', mage:'นักเวท', priest:'นักบวช', summoner:'นักอัญเชิญ', lancer:'นักหอก', lance:'นักหอก', defender:'สายโล่', assassin:'นักฆ่า', darklord:'ดาร์กลอร์ด', bard:'นักดนตรี', muaythai:'นักมวยประเจียด', gunslinger:'นักแม่นปืน', lunar:'เทพธิดาจันทรา', mechanic:'ช่าง', parasol:'จอมเวทย์ร่ม'};
+  const CLASS_NAMES = {vagabond:'นักเดินทาง', warrior:'สายดาบ', archer:'สายธนู', mage:'นักเวทย์', priest:'นักบวช', summoner:'ผู้เรียกอสูร', lancer:'นักหอก', lance:'นักหอก', defender:'สายโล่', assassin:'นักฆ่า', darklord:'ดาร์กลอร์ด', bard:'นักดนตรี', muaythai:'นักมวยประเจียด', gunslinger:'นักแม่นปืน', lunar:'เทพธิดาจันทรา', mechanic:'ช่าง', parasol:'จอมเวทย์ร่ม'};
   // A request waits longer the more it carries: a full four-character save is
   // close to 1 MB and mobile uplinks are slow. 15 s, plus 1 s per 10 kB, at most 60 s.
   const REQUEST_TIMEOUT_MS = 15000, REQUEST_TIMEOUT_MAX_MS = 60000;
@@ -335,11 +335,14 @@
     state.panelOpen = true;
     window.dispatchEvent(new CustomEvent('toonaccountpanelchange',{detail:{open:true}}));
     overlay.hidden = false;
-    overlay.innerHTML = '<section class="ta-card" role="dialog" aria-modal="true" aria-labelledby="ta-title">' +
+    // (A list of heroes keeps its buttons in sight: ta-long, accounts.css.)
+    overlay.innerHTML = '<section class="ta-card' + (body.includes('ta-heroes') ? ' ta-long' : '') + '" role="dialog" aria-modal="true" aria-labelledby="ta-title">' +
       '<div class="ta-brand"><img src="./icon-512.png" alt="Toon Tale"><div><span class="ta-eyebrow">TOON TALE</span><p>การผจญภัยของคุณ ไปได้ทุกเครื่อง</p></div></div>' +
       '<h2 id="ta-title">' + escaped(title) + '</h2><div class="ta-body">' + body + '</div>' +
       '<p class="ta-feedback" role="status" aria-live="polite"></p><div class="ta-actions"></div>' +
       (opts.foot ? '<p class="ta-foot">' + opts.foot + '</p>' : '') + '</section>';
+    // A new page starts at its top, also when the one before was scrolled down.
+    overlay.scrollTop = 0;
     const actions = overlay.querySelector('.ta-actions');
     buttons.forEach(spec => {
       const button = document.createElement('button'); button.type = 'button'; button.textContent = spec.label;
@@ -418,11 +421,11 @@
     const create = mode === 'register', reset = mode === 'reset-password';
     const title = create ? 'สร้างบัญชีผจญภัย' : reset ? 'ตั้งรหัสผ่านใหม่' : 'เข้าสู่เกมด้วยบัญชี';
     panel(title,'<p class="ta-intro">' + (create ? 'ใช้บัญชีนี้เล่นตัวละครเดิมต่อได้ทุกเครื่อง' : reset ? 'ใช้รหัสกู้บัญชีที่ได้รับตอนสมัคร' : 'ล็อกอินแล้วเล่นตัวละครเดิมต่อจากเซฟออนไลน์') + '</p>' +
-      '<form id="ta-auth-form" autocomplete="on"><label class="ta-label" for="ta-username">ไอดี</label><input id="ta-username" name="username" autocomplete="username" autocapitalize="none" autocorrect="off" spellcheck="false" minlength="3" maxlength="24" required placeholder="เช่น toonhero17">' +
-      (reset ? '<label class="ta-label" for="ta-recovery">รหัสกู้บัญชี</label><input id="ta-recovery" name="recoveryCode" autocomplete="off" autocapitalize="none" spellcheck="false" required>' : '') +
-      '<label class="ta-label" for="ta-password">' + (reset ? 'รหัสผ่านใหม่' : 'รหัสผ่าน') + '</label><div class="ta-password"><input id="ta-password" name="password" type="password" autocomplete="' + (create || reset ? 'new-password' : 'current-password') + '" minlength="10" maxlength="128" required><button type="button" class="ta-eye" aria-label="แสดงรหัสผ่าน">แสดง</button></div>' +
-      (create || reset ? '<label class="ta-label" for="ta-confirm">ยืนยันรหัสผ่าน</label><input id="ta-confirm" type="password" autocomplete="new-password" minlength="10" maxlength="128" required>' : '') +
-      '<p class="ta-hint">ไอดี 3–24 ตัว: a–z, 0–9 หรือ _ · รหัสผ่านอย่างน้อย 10 ตัว</p><button class="ta-button primary ta-submit" type="submit">' + (create ? 'สร้างบัญชี' : reset ? 'บันทึกรหัสผ่านใหม่' : 'เข้าสู่ระบบ') + '</button></form>' +
+      '<form id="ta-auth-form" autocomplete="on"><div class="ta-fields"><div><label class="ta-label" for="ta-username">ไอดี</label><input id="ta-username" name="username" autocomplete="username" autocapitalize="none" autocorrect="off" spellcheck="false" minlength="3" maxlength="24" required placeholder="เช่น toonhero17"></div>' +
+      (reset ? '<div><label class="ta-label" for="ta-recovery">รหัสกู้บัญชี</label><input id="ta-recovery" name="recoveryCode" autocomplete="off" autocapitalize="none" spellcheck="false" required></div>' : '') +
+      '<div><label class="ta-label" for="ta-password">' + (reset ? 'รหัสผ่านใหม่' : 'รหัสผ่าน') + '</label><div class="ta-password"><input id="ta-password" name="password" type="password" autocomplete="' + (create || reset ? 'new-password' : 'current-password') + '" minlength="10" maxlength="128" required><button type="button" class="ta-eye" aria-label="แสดงรหัสผ่าน">แสดง</button></div></div>' +
+      (create || reset ? '<div><label class="ta-label" for="ta-confirm">ยืนยันรหัสผ่าน</label><input id="ta-confirm" type="password" autocomplete="new-password" minlength="10" maxlength="128" required></div>' : '') +
+      '</div><p class="ta-hint">ไอดี 3–24 ตัว: a–z, 0–9 หรือ _ · รหัสผ่านอย่างน้อย 10 ตัว</p><button class="ta-button primary ta-submit" type="submit">' + (create ? 'สร้างบัญชี' : reset ? 'บันทึกรหัสผ่านใหม่' : 'เข้าสู่ระบบ') + '</button></form>' +
       '<div class="ta-auth-links"><button type="button" data-screen="' + (create || reset ? 'login' : 'register') + '">' + (create || reset ? 'กลับเข้าสู่ระบบ' : 'สร้างบัญชีใหม่') + '</button>' + (!reset ? '<button type="button" data-screen="reset-password">ลืมรหัสผ่าน</button>' : '') + '</div>',
       [{label:started ? 'กลับเข้าเกม' : 'เล่นในเครื่องนี้ก่อน',kind:'secondary',run:started ? closePanel : guest}],
       {focus:'#ta-username',foot:'การเล่นในเครื่องเก็บตัวละครไว้ที่เครื่องนี้ คุณสามารถนำเข้าบัญชีภายหลังได้'});
@@ -887,7 +890,7 @@
         + 'border:1px solid rgba(143,240,255,.5);box-shadow:0 8px 30px rgba(0,0,0,.45);font-family:inherit;color:#fff';
       composer.innerHTML = '<div data-title style="font-size:15px;margin:0 2px 8px;color:#8ff0ff"></div>'
         + '<div style="display:flex;gap:8px"><input data-text maxlength="200" enterkeyhint="send" style="flex:1;min-width:0;font-size:17px;padding:10px 12px;border-radius:10px;border:1px solid rgba(255,255,255,.3);background:#0b1430;color:#fff">'
-        + '<button type="submit" style="font-size:16px;padding:0 16px;border-radius:10px;border:0;background:#2bb3ff;color:#04122b;font-weight:700">ส่ง</button>'
+        + '<button type="submit" style="font-size:16px;min-height:44px;padding:0 16px;border-radius:10px;border:0;background:#2bb3ff;color:#04122b;font-weight:700">ส่ง</button>'
         + '<button type="button" data-cancel style="font-size:16px;padding:0 12px;border-radius:10px;border:1px solid rgba(255,255,255,.35);background:transparent;color:#fff">ปิด</button></div>';
       const input = composer.querySelector('[data-text]');
       composer.addEventListener('submit', event => {

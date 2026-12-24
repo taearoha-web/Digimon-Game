@@ -83,15 +83,21 @@ static func item(w: int, g: int) -> Dictionary:
 		"legend_week": w, "legend_guild": g, "look": LOOK}
 
 
-## "ปีกตำนานแห่งกิลด์ Alpha · ฤดูกาลที่ 2970" for tooltips.
+## The number of season `w` as players count it: 1 is the week the game opened
+## (GuildLeague's own week ids count from 1970: "ฤดูกาลที่ 2970").
+static func season(w: int) -> int:
+	return maxi(1, w - GuildLeague.week_of(float(WorldPlayers.START_UNIX)) + 1)
+
+
+## "ปีกตำนานแห่งกิลด์ Alpha · ฤดูกาลที่ 3" for tooltips.
 static func title_of(item: Dictionary) -> String:
-	return "%s %s · ฤดูกาลที่ %d" % [NAME, GuildLeague.name_of(int(item.get("legend_guild", 0))), int(item.get("legend_week", 0))]
+	return "%s %s · ฤดูกาลที่ %d" % [NAME, GuildLeague.name_of(int(item.get("legend_guild", 0))), season(int(item.get("legend_week", 0)))]
 
 
 ## Tooltip lines (ItemData.detail_lines).
 static func detail_lines(item: Dictionary) -> Array[String]:
 	return [
-		"ปีกระดับ%s · รางวัลกิลด์แชมป์ลีกฤดูกาลที่ %d (กิลด์ %s)" % [TAG, int(item.get("legend_week", 0)), GuildLeague.name_of(int(item.get("legend_guild", 0)))],
+		"ปีกระดับ%s · รางวัลกิลด์แชมป์ลีกฤดูกาลที่ %d (กิลด์ %s)" % [TAG, season(int(item.get("legend_week", 0))), GuildLeague.name_of(int(item.get("legend_guild", 0)))],
 		"ออร่าตำนาน: ทุกค่าสถานะ +%d%% ให้ผู้ใส่และปาร์ตี้ในระยะ %d ม." % [int(round(AURA * 100.0)), int(AURA_RANGE)],
 		"ใส่ได้ทุกอาชีพตั้งแต่เลเวล 1 · ถอดหรือเปลี่ยนได้ตามปกติ",
 		"ขาย แลกเปลี่ยน ตั้งแผงไม่ได้ · ฝากคลังรวมให้ตัวละครอื่นในบัญชีได้",
@@ -386,7 +392,7 @@ static func tick(t := -1.0, most := MAX_BACK) -> bool:
 
 
 static func _announce(w: int, h: Dictionary) -> void:
-	var line := "ปีกตำนานฤดูกาลที่ %d: กิลด์ %s → %s%s" % [w, GuildLeague.name_of(int(h.g)), holder_label(h), " (แชมป์ติดต่อกัน %d สัปดาห์ หัวหน้ามอบให้สมาชิก)" % int(h.s) if int(h.s) > 1 else " (หัวหน้ากิลด์)"]
+	var line := "ปีกตำนานฤดูกาลที่ %d: กิลด์ %s → %s%s" % [season(w), GuildLeague.name_of(int(h.g)), holder_label(h), " (แชมป์ติดต่อกัน %d สัปดาห์ หัวหน้ามอบให้สมาชิก)" % int(h.s) if int(h.s) > 1 else " (หัวหน้ากิลด์)"]
 	Game.say(line, &"quest")
 	Game.post_chat("world", ANNOUNCER, line, COLOR)
 
@@ -395,7 +401,7 @@ static func _announce(w: int, h: Dictionary) -> void:
 ## week leaves this one out) and wears it at once.
 static func _award_hero(w: int, g: int, streak: int, by := "") -> void:
 	if account_weeks().has(w):
-		Game.say("ปีกตำนานฤดูกาลที่ %d อยู่กับตัวละครอื่นในบัญชีนี้แล้ว" % w, &"warning")
+		Game.say("ปีกตำนานฤดูกาลที่ %d อยู่กับตัวละครอื่นในบัญชีนี้แล้ว" % season(w), &"warning")
 		return
 	var pair := item(w, g)
 	give_to_hero(pair)

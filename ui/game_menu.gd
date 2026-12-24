@@ -2703,11 +2703,8 @@ func _build_settings() -> void:
 		slider.max_value = 1.0
 		slider.step = 0.05
 		slider.custom_minimum_size = Vector2(420, 40)
-		var bus := AudioServer.get_bus_index(entry[1])
-		slider.value = db_to_linear(AudioServer.get_bus_volume_db(bus)) if bus >= 0 else 1.0
-		slider.value_changed.connect(func(v: float):
-			if bus >= 0:
-				AudioServer.set_bus_volume_db(bus, linear_to_db(maxf(v, 0.001))))
+		slider.value = float(GameSettings.volumes[entry[1]])
+		slider.value_changed.connect(func(v: float): GameSettings.set_volume(entry[1], v))
 		line.add_child(slider)
 	# Camera speed
 	var cam_line := UIUtil.hbox(14)
