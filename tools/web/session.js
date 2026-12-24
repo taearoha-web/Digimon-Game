@@ -41,6 +41,14 @@
   // A page that came back and was closed within this time is not brought back again: whatever
   // closed it may still be there, and the start screen is always the way out.
   const SHORT_LIFE_MS = 90000;
+  // The page before opened this one by its address, because its own reload did not come
+  // (offline.js, leave): the same as a reload.
+  const readdressed = (() => {
+    try {
+      const at = Number(sessionStorage.getItem('toon_readdressed')) || 0; sessionStorage.removeItem('toon_readdressed');
+      return at > 0 && Math.abs(Date.now() - at) < 120000;
+    } catch (_) { return false; }
+  })();
   const fell = (() => {
     try {
       const before = Number(localStorage.getItem(COMEBACK_KEY)) || 0;
@@ -49,7 +57,7 @@
       if (!kept || typeof kept.note !== 'string' || !Number.isFinite(kept.at)) return null;
       const seen = Math.max(kept.at, interrupted ? interrupted.lastSeenAt : 0), age = Date.now() - seen;
       const type = window.performance?.getEntriesByType?.('navigation')?.[0]?.type;
-      const again = document.wasDiscarded === true || type === 'reload' || type === 'back_forward';
+      const again = document.wasDiscarded === true || type === 'reload' || type === 'back_forward' || readdressed;
       if (!(age >= 0 && age < (again ? RELOADED_LIFE_MS : OPENED_LIFE_MS))) return null;
       if (!again && !(interrupted && ['running', 'hidden'].includes(interrupted.status))) return null;
       if (before && seen - before < SHORT_LIFE_MS) return null;

@@ -233,10 +233,36 @@
     if (state.game === 'menu' && !interacted) { applyUpdate(); return; }
     render();
   }
+  // Opens the page again, whatever it takes. A reload that waits for the service worker can
+  // hang before it begins (seen once: eight minutes, the old game playing on under it). It is
+  // asked for again after 6 s, then the page's own address is opened instead, then the same
+  // without the service worker (the next page installs it again; the files it keeps stay).
+  // False when the page is still here after all that; the last attempt is left to go on.
+  let leaving = null;
+  function leave() {
+    const open = () => {
+      // The next page goes back to the game as after a reload (session.js, readdressed).
+      try { sessionStorage.setItem('toon_readdressed', String(Date.now())); } catch (_) {}
+      location.replace(location.href.split('#')[0]);
+    };
+    return leaving = leaving || (async () => {
+      location.reload();
+      await sleep(6000); // the worker itself answers after 4 s at the latest (NAV_TIMEOUT)
+      location.reload();
+      await sleep(6000);
+      open();
+      await sleep(6000);
+      if (navigator.onLine !== false && registration) { try { await Promise.race([registration.unregister(), sleep(2000)]); } catch (_) {} }
+      open();
+      await sleep(10000);
+      leaving = null;
+      return false;
+    })();
+  }
   async function applyUpdate() {
     if (applying) return;
     const waiting = registration && registration.waiting;
-    if (!waiting) { location.reload(); return; }
+    if (!waiting) { leave(); return; }
     applying = true;
     render();
     if (state.game !== 'menu') {
@@ -245,10 +271,14 @@
       // window, which the engine's web build does not hand on: up to ten seconds were lost.)
       try { if (window.toonLeaving) window.toonLeaving(); } catch (_) {}
       await sleep(1200);
-      if (window.toonAccountsSettle) { try { await window.toonAccountsSettle(); } catch (_) {} }
+      if (window.toonAccountsSettle) { try { await Promise.race([window.toonAccountsSettle(), sleep(3000)]); } catch (_) {} }
     }
     waiting.postMessage({type: 'SKIP_WAITING'});
-    setTimeout(() => location.reload(), 4000); // in case controllerchange never arrives
+    await sleep(4000); // in case controllerchange never arrives
+    await leave();
+    // Still the old page: the offer comes back, for another try.
+    applying = false;
+    render();
   }
   async function checkForUpdate() {
     if (!registration) return false;
@@ -320,7 +350,7 @@
       if (!hadController) { hadController = true; return; }
       // The page's own build took over quietly (offerUpdate): fill its cache now.
       if (quiet) { quiet = false; fill().catch(() => {}); return; }
-      if (applying || state.game === 'menu') location.reload();
+      if (applying || state.game === 'menu') leave();
       else { state.update = true; render(); }
     });
     try {
@@ -344,6 +374,7 @@
     gameStopped() { state.game = 'menu'; if (!state.update) resume(); render(); },
     checkForUpdate,
     applyUpdate,
+    leave,
   };
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot, {once: true});
   else boot();
