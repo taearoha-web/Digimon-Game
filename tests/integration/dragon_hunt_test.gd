@@ -229,17 +229,27 @@ func _saves() -> void:
 
 func _world_players() -> void:
 	# The first hunt (27 Nov - 4 Dec 2026) ran before the world (re)opened
-	# (WorldPlayers.START_UNIX, 5 Dec 08:00 Thai): no world player was in the game for it,
+	# (WorldPlayers.START_UNIX, 25 Dec 08:00 Thai): no world player was in the game for it,
 	# so its board holds the hero alone.
 	var old_t := thai(2026, 12, 3, 21)
 	WorldPlayers.ensure_until(old_t)
 	var old_rows := DragonHunt.top(old_t, 10)
 	check(DragonHunt.end_of(0) <= float(WorldPlayers.START_UNIX) and old_rows.size() == 1 and bool(old_rows[0].hero), "no world player in the hunt that ended before the world opened (%d rows)" % old_rows.size())
-	# The world players' part is read off the first hunt after the opening (the same hunt
-	# again four weeks on: 25 Dec - 1 Jan), the same moments shifted by `sh`.
-	var n := DragonHunt.index(float(WorldPlayers.START_UNIX)) + 1
+	# The second (25 Dec 07:40 - 1 Jan) is on when the world opens, twenty minutes into it:
+	# nobody has a point from before the opening.
+	var open := float(WorldPlayers.START_UNIX)
+	check(DragonHunt.is_on(open) and DragonHunt.index(open) == 1 and DragonHunt.start_of(1) == open - 1200.0, "a hunt is on when the world opens")
+	WorldPlayers.ensure_until(open)
+	var early := 0
+	for i in WorldPlayers.size():
+		early += DragonHunt.ai_points(i, 1, open)
+	var open_rows := DragonHunt.top(open, 10)
+	check(early == 0 and open_rows.size() == 1 and bool(open_rows[0].hero), "no points in it yet (%d, %d rows)" % [early, open_rows.size()])
+	# The world players' part is read off the first hunt that starts after the opening (the
+	# same hunt again: 22 - 29 Jan), the same moments shifted by `sh`.
+	var n := DragonHunt.index(open) + 1
 	var sh := DragonHunt.start_of(n) - DragonHunt.start_of(0)
-	check(n == 1 and DragonHunt.start_of(n) > float(WorldPlayers.START_UNIX), "the next hunt starts after the world opened")
+	check(n == 2 and DragonHunt.start_of(n) > open, "the next hunt starts after the world opened")
 	var t := thai(2026, 12, 3, 21) + sh
 	WorldPlayers.ensure_until(t)
 	var windows := DragonHunt.ended_windows(n, t)

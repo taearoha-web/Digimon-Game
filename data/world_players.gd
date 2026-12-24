@@ -24,7 +24,7 @@ extends RefCounted
 ## players who sell the good things they found (StallStock).
 ## Everyone plays the roster's class from Lv.1 (no Vagabond start any more).
 
-## The world (re)opened here (unix seconds; Saturday 5 Dec 2026, 08:00 Thai time, the
+## The world (re)opens here (unix seconds; Friday 25 Dec 2026, 08:00 Thai time, the
 ## owner's fresh start: every player's characters were deleted with it, Game.WORLD_EPOCH):
 ## every world player starts again at Lv.1 in its class with no guild, and the guild
 ## league, the maze war, the world bosses, world gear, stalls and chat all begin again
@@ -32,7 +32,9 @@ extends RefCounted
 ## opening and is dropped with it). Before it the world is closed: nobody is online.
 ## Mirrored in hosting/worker/league.mjs, dungeon.mjs and hosting/accounts/server/accounts.js
 ## (WORLD_EPOCH); their tests read this line.
-const START_UNIX := 1796432400
+const START_UNIX := 1798160400
+const OPEN_DAYS: Array[String] = ["อาทิตย์", "จันทร์", "อังคาร", "พุธ", "พฤหัสบดี", "ศุกร์", "เสาร์"]
+const OPEN_MONTHS: Array[String] = ["ม.ค.", "ก.พ.", "มี.ค.", "เม.ย.", "พ.ค.", "มิ.ย.", "ก.ค.", "ส.ค.", "ก.ย.", "ต.ค.", "พ.ย.", "ธ.ค."]
 ## Schedules run on Thai time.
 const TZ := 7 * 3600
 const DAY := 86400
@@ -305,6 +307,23 @@ static func pick_guild(player_name: String) -> int:
 	var rng := RandomNumberGenerator.new()
 	rng.seed = hash("guild_pick|%s|%s" % [GUILD_PICK_SEED, player_name])
 	return GUILDS[rng.randi_range(0, GUILDS.size() - 1)]
+
+
+## Whether the world is open at time t (the world's clock).
+static func is_open(t: float) -> bool:
+	return t >= float(START_UNIX)
+
+
+## The opening's day and hour as the players read them ("ศุกร์ 25 ธ.ค.", "08:00 น."), worked
+## out from START_UNIX.
+static func open_day_text() -> String:
+	var d := Time.get_datetime_dict_from_unix_time(START_UNIX + TZ)
+	return "%s %d %s" % [OPEN_DAYS[int(d.weekday)], int(d.day), OPEN_MONTHS[int(d.month) - 1]]
+
+
+static func open_hour_text() -> String:
+	var d := Time.get_datetime_dict_from_unix_time(START_UNIX + TZ)
+	return "%02d:%02d น." % [int(d.hour), int(d.minute)]
 
 
 ## The opening's Thai day number.

@@ -70,8 +70,14 @@ export const MAZE_REKILL_MS = 60_000;      // the same killer on the same victim
 export const MAZE_HITS_PER_SECOND = 15;
 export const MAZE_HIT_MAX = 1e9;
 export const MAZE_CHAMPS_MAX = 12;
-/** The world's reopening (WorldPlayers.START_UNIX, ms): kills before it are off the board. */
-export const MAZE_OPEN_MS = 1796432400 * 1000;
+/** The world's opening (WorldPlayers.START_UNIX in the game). A game says in its `hello`
+ * which opening it knows (`w`): one of an older world (a page left open over the
+ * reopening) would bring its old hero, and as a host its old world players and chat, into
+ * the new one, so it is told to reload and closed (OLD_WORLD). */
+export const START_UNIX = 1798160400;
+/** Nothing kept from before it (ms) is shown: maze kills, boss kills, stall lots. */
+export const MAZE_OPEN_MS = START_UNIX * 1000;
+export const OLD_WORLD = 'old_world';
 const DAY_MS = 86_400_000;
 const TZ_MS = 7 * 3_600_000;
 /** The week index of unix ms `ms`: weeks from Monday 00:00 Thai time (GuildLeague.week_of). */
@@ -109,6 +115,9 @@ function str(value, max) {
 }
 
 const finite = value => typeof value === 'number' && Number.isFinite(value);
+
+/** Kept from before the world opened, now that it is open (both ms). */
+const oldWorld = (at, now) => now >= MAZE_OPEN_MS && at < MAZE_OPEN_MS;
 
 function int(value, min, max, fallback) {
   return Number.isInteger(value) && value >= min && value <= max ? value : fallback;
@@ -352,6 +361,14 @@ export class Room {
   }
 
   error(s, code) {this.send(s, {t: 'error', code, text: ERRORS[code] ?? code});}
+
+  /** A game of an older world: told so (`kicked`) and closed for good (a client does not
+   * come back after CLOSE_ELSEWHERE until its page is loaded again). */
+  turnAway(s) {
+    this.send(s, {t: 'kicked', reason: OLD_WORLD});
+    try {s.socket.close(CLOSE_ELSEWHERE, OLD_WORLD);} catch {}
+    this.drop(s);
+  }
 
   /** Online, has said hello, and is not me. Sends the error otherwise. */
   target(s, id) {
@@ -644,10 +661,10 @@ export class Room {
       }
     }
     for (const [zone, boss] of this.bosses) {
-      if (now - boss.at > BOSS_KEEP_MS) {this.bosses.delete(zone); this.bossesChanged = true;}
+      if (now - boss.at > BOSS_KEEP_MS || oldWorld(boss.at, now)) {this.bosses.delete(zone); this.bossesChanged = true;}
     }
     for (const [key, at] of this.aiSold) {
-      if (now - at > AI_STALL_KEEP_MS) {this.aiSold.delete(key); this.aiSoldChanged = true;}
+      if (now - at > AI_STALL_KEEP_MS || oldWorld(at, now)) {this.aiSold.delete(key); this.aiSoldChanged = true;}
     }
   }
 
@@ -660,7 +677,7 @@ export class Room {
     if (!Array.isArray(list)) return;
     const now = this.now();
     for (const e of list.slice(0, AI_STALL_MAX)) {
-      if (!dict(e) || typeof e.key !== 'string' || !AI_STALL_KEY.test(e.key) || !finite(e.at) || now - e.at > AI_STALL_KEEP_MS) continue;
+      if (!dict(e) || typeof e.key !== 'string' || !AI_STALL_KEY.test(e.key) || !finite(e.at) || now - e.at > AI_STALL_KEEP_MS || oldWorld(e.at, now)) continue;
       this.aiSold.set(e.key, Math.min(e.at, now));
     }
   }
@@ -681,7 +698,7 @@ export class Room {
     if (!Array.isArray(list)) return;
     const now = this.now();
     for (const b of list.slice(0, BOSS_ZONES_MAX)) {
-      if (!dict(b) || typeof b.zone !== 'string' || !BOSS_ZONE.test(b.zone) || !finite(b.at) || now - b.at > BOSS_KEEP_MS) continue;
+      if (!dict(b) || typeof b.zone !== 'string' || !BOSS_ZONE.test(b.zone) || !finite(b.at) || now - b.at > BOSS_KEEP_MS || oldWorld(b.at, now)) continue;
       this.bosses.set(b.zone, {at: Math.min(b.at, now), name: str(b.name, AI_SPEAKER_MAX)});
     }
   }
@@ -715,6 +732,7 @@ export class Room {
    * `except` (the sender, whose game counted it already). */
   mazeCredit_(credited, victim, ai, except) {
     const now = this.now();
+    if (now < MAZE_OPEN_MS) return;
     this.mazeRoll();
     const last = this.mazeCredit.get(credited.id) ?? -Infinity;
     if (now - last < MAZE_CREDIT_GAP_MS) return;
@@ -858,6 +876,7 @@ function relay(msg, from) {
 
 const HANDLERS = {
   hello(s, msg) {
+    if (!(Number(msg.w) >= START_UNIX)) {this.turnAway(s); return;}
     const p = s.player ?? {id: s.id, user: s.user, zone: '', pos: [0, 0, 0], yaw: 0, anim: 'idle', hp: 0, max_hp: 0, mount: ''};
     p.id = s.id;
     p.user = s.user;

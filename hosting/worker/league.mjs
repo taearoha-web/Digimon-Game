@@ -7,7 +7,7 @@
  * reads it back: the first result posted for an ended round wins and never changes.
  *
  *   GET  /api/league/rounds?from=<unix>&to=<unix>  -> {rounds: [{at, result}], now}
- *   POST /api/league/round  {at, result}           -> 201 {stored: true,  round}
+ *   POST /api/league/round  {at, result, w}        -> 201 {stored: true,  round}
  *                                                  -> 200 {stored: false, round} (already stored: the stored one)
  *
  * `result` is the shape GuildLeague.sim_round makes: {at, g: guilds, k: falls,
@@ -29,9 +29,9 @@ export function slotSecond(day, k) {
 /** One-off extra league rounds (unix starts) on top of SLOTS: 21 Nov 2026 13:00 Thai (as the game: GuildLeague.EXTRA_ROUNDS). */
 export const EXTRA_ROUNDS = [1795240800];
 export const DURATION = 1200;
-export const START_UNIX = 1796432400;
+export const START_UNIX = 1798160400;
 /** The first league round (the opening day's 18:00 round), as the game's GuildLeague.LEAGUE_START. */
-export const LEAGUE_START = 1796468400;
+export const LEAGUE_START = 1798196400;
 export const GUILDS = [1, 2, 3, 4];
 /** A round may be posted this many seconds before its bell (device clocks drift). */
 export const END_MARGIN = 60;
@@ -176,7 +176,10 @@ async function postRound(request, env, now) {
     return failure(400, 'invalid_json', 'The body is not JSON.');
   }
   if (!body || typeof body !== 'object' || Array.isArray(body)) return failure(400, 'invalid_round', 'Send {at, result}.');
-  for (const key of Object.keys(body)) if (key !== 'at' && key !== 'result') return failure(400, 'invalid_round', `Unknown key ${key}.`);
+  for (const key of Object.keys(body)) if (!['at', 'result', 'w'].includes(key)) return failure(400, 'invalid_round', `Unknown key ${key}.`);
+  // `w`: the opening the game knows (WorldPlayers.START_UNIX). A page left open over the
+  // reopening works its rounds out with the old world's players: not this world's result.
+  if (!(Number(body.w) >= START_UNIX)) return failure(400, 'old_world', 'This game is from before the world reopened. Reload the page.');
   const at = body.at;
   if (!isSlot(at)) return failure(400, 'invalid_round', 'at must be the start of a league round (12:00, 18:00 or 20:30 Thai).');
   if (now < at + DURATION - END_MARGIN) return failure(409, 'round_not_over', 'The round has not ended yet.');

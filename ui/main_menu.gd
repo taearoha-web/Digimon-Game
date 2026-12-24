@@ -33,9 +33,11 @@ var _backup_screen: BackupScreen
 var _panel: PanelContainer
 var _building := false
 ## The world reopened (Game.reopen_notice, shown once) and, until it opens, the countdown
-## (Game.reopen_countdown): a banner under the masthead.
+## (Game.reopen_countdown): a banner under the masthead. A hero made before the opening
+## waits here: the start button shows when it opens and works from that second on.
 var reopen_label: Label
 var _countdown_left := 0.0
+const PLAY_TEXT := "เริ่มผจญภัย"
 
 
 func _ready() -> void:
@@ -126,23 +128,25 @@ func _build_reopen(frame: Control) -> void:
 	reopen_label.offset_top = 40
 	reopen_label.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	frame.add_child(reopen_label)
-	var notice := Game.reopen_notice()
-	if notice != "":
+	var first := Game.reopen_notice() != ""
+	if first:
 		Game.mark_reopen_noticed()
-	reopen_label.set_meta("notice", notice)
+	reopen_label.set_meta("notice", first)
 	_update_reopen()
 
 
 func _update_reopen() -> void:
 	var lines: PackedStringArray = []
-	var notice := String(reopen_label.get_meta("notice", ""))
-	if notice != "":
-		lines.append(notice)
+	if bool(reopen_label.get_meta("notice", false)):
+		lines.append(Game.reopen_text())
 	var countdown := Game.reopen_countdown()
 	if countdown != "":
 		lines.append(countdown)
 	reopen_label.text = "\n".join(lines)
 	reopen_label.visible = not lines.is_empty()
+	if _play != null:
+		_play.disabled = not Game.may_enter()
+		_play.text = PLAY_TEXT if not _play.disabled else "เปิด %s" % WorldPlayers.open_hour_text()
 
 
 func _build_panel(frame: Control) -> void:
@@ -184,10 +188,11 @@ func _build_panel(frame: Control) -> void:
 	_create.name = "CreateButton"
 	_create.pressed.connect(_on_create)
 	row.add_child(_create)
-	_play = UIUtil.button("เริ่มผจญภัย", &"PrimaryButton", Vector2(200, 64))
+	_play = UIUtil.button(PLAY_TEXT, &"PrimaryButton", Vector2(200, 64))
 	_play.name = "PlayButton"
 	_play.pressed.connect(_on_play)
 	row.add_child(_play)
+	_update_reopen()
 
 
 func _outline(label: Label, size: int) -> void:
@@ -296,7 +301,7 @@ func _style_plates() -> void:
 func _process(delta: float) -> void:
 	_countdown_left -= delta
 	if _countdown_left <= 0.0 and reopen_label != null:
-		_countdown_left = 20.0
+		_countdown_left = 0.5
 		_update_reopen()
 	# Plates follow heads that grow in (arrival) and the layout; ten unprojections a frame.
 	if not _plates.is_empty():
@@ -384,7 +389,7 @@ func _on_tap(at: Vector2) -> void:
 
 
 func _on_play() -> void:
-	if _slots.has(_selected) and not bool(_slots[_selected].get("damaged", false)):
+	if Game.may_enter() and _slots.has(_selected) and not bool(_slots[_selected].get("damaged", false)):
 		continue_pressed.emit(_selected)
 
 

@@ -36,7 +36,7 @@ backed, WebSocket Hibernation API), next to the existing D1 account database.
 
 | t | fields | meaning |
 |---|---|---|
-| `hello` | `name, cls, level, stars, look, zone, pos:[x,y,z], yaw, hp, max_hp, mount` | first frame after open; `look` = the character's appearance dict (class, gear ids, colours, wings, plus levels) exactly as the game builds a FieldPlayer look |
+| `hello` | `w, name, cls, level, stars, look, zone, pos:[x,y,z], yaw, hp, max_hp, mount` | first frame after open; `w` = the world's opening this game knows (`WorldPlayers.START_UNIX`): missing or older than the server's (a page left open over a reopening) is answered `kicked` `old_world` and closed with 4000; `look` = the character's appearance dict (class, gear ids, colours, wings, plus levels) exactly as the game builds a FieldPlayer look |
 | `state` | `pos, yaw, anim, hp, max_hp, zone, mount` | movement; `anim` is "idle", "run", "attack", "skill:<id>", "dead" |
 | `look` | `look, level, stars` | gear / appearance changed |
 | `chat` | `ch:"world"\|"party"\|"whisper", text, to?` | `to` = target id for whisper |
@@ -111,7 +111,7 @@ backed, WebSocket Hibernation API), next to the existing D1 account database.
 | `stall_bought` | `seller, lot, item, price` to the buyer (from the seller's `stall_sold`): pay `price`, add `item` |
 | `stall_refuse` | relayed to the buyer with `from` |
 | `error` | `code, text` (Thai, shown to the player) |
-| `kicked` | `reason` |
+| `kicked` | `reason` (`elsewhere`, or `old_world`: reload the page) |
 
 ## Server behaviour in detail
 
@@ -491,7 +491,11 @@ Returns `200 {"rounds": [{"at", "result"}...], "now": <server unix>}` with every
 round whose start is between `from` and `to` (inclusive, in time order, at most 200).
 `to - from` may be at most 21 days. A malformed range is `400 invalid_range`.
 
-### `POST /api/league/round` with `{"at": <unix>, "result": {...}}` (content-type application/json)
+### `POST /api/league/round` with `{"w": <WorldPlayers.START_UNIX>, "at": <unix>, "result": {...}}` (content-type application/json)
+
+- `w` missing or before the server's opening is `400 old_world` (a page left open over a
+  reopening knows another world's castle and guilds). Rounds stored before the opening are
+  never handed out.
 
 - `at` must be a real round start: 12:00, 18:00 or 21:30 Thai time, from the world's
   first round on (`WorldPlayers.START_UNIX`). Otherwise `400 invalid_round`.
@@ -555,12 +559,14 @@ never signed in uses `local:<hero>` and never reaches the server). `secs` is the
 ### `GET /api/dungeon/times?week=<n>`
 
 Returns `200 {"week": n, "times": [entry...], "now": <server unix>}`: the week's stored
-times, fastest first (ties by who posted first), at most 50. A week before the world
+times, fastest first (ties by who posted first), at most 50; a time from before the world
+opened (`START_UNIX`) is never among them and gives way to any new one. A week before the world
 opened or more than one ahead is `400 invalid_week`.
 
-### `POST /api/dungeon/time` with `{"week", "leader", "name", "secs", "classes"}` (content-type application/json)
+### `POST /api/dungeon/time` with `{"w", "week", "leader", "name", "secs", "classes"}` (content-type application/json)
 
-- Checked strictly: only those keys, `week` in range, `leader` 1-64 characters, `secs` an
+- Checked strictly: only those keys, `w` (`WorldPlayers.START_UNIX`) not before the
+  server's opening, `week` in range, `leader` 1-64 characters, `secs` an
   int in 30-3600, exactly four known classes. Otherwise `400 invalid_time`. The body may be
   at most 2 KB (`413`); `name` is cut to 32 characters.
 - The best time per (week, leader) is kept: `201 {"stored": true, "time": entry}` when

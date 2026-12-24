@@ -15,7 +15,7 @@ const icon = await fs.readFile(new URL('../docs/play/icon-512.png',import.meta.u
 const screenshotDir=process.env.TOON_ACCOUNT_SCREENSHOT_DIR;
 if(screenshotDir)await fs.mkdir(screenshotDir,{recursive:true});
 const empty = () => ({slots:{},selectedSlot:1});
-const hero = (name,level,saved_at=100) => ({version:1,world_epoch:1796425200,name,class:'mage',level,gold:300,equip:{},inv:[],saved_at});
+const hero = (name,level,saved_at=100) => ({version:1,world_epoch:1798153200,name,class:'mage',level,gold:300,equip:{},inv:[],saved_at});
 const bundle = (name,level,saved_at=100) => ({slots:{'1':hero(name,level,saved_at)},selectedSlot:1});
 const users = new Map(), sessions = new Map();
 let sequence=0, posts=0, delayedLogout, releaseLogout;
@@ -25,7 +25,7 @@ let dropNextPost = false;
 // the POST, so every compare-and-swap loses.
 let rejectPost = null, driftOnPost = false;
 const headers = [];
-const defender = (level,saved_at) => ({version:1,world_epoch:1796425200,name:'Assotix',class:'defender',level,gold:1200,equip:{},inv:[],party:[{class:'priest',name:'นีน่า',level:level-1}],saved_at});
+const defender = (level,saved_at) => ({version:1,world_epoch:1798153200,name:'Assotix',class:'defender',level,gold:1200,equip:{},inv:[],party:[{class:'priest',name:'นีน่า',level:level-1}],saved_at});
 const server = http.createServer(async (req,res) => {
   function json(status,data) { res.writeHead(status,{'Content-Type':'application/json'});res.end(JSON.stringify(data)); }
   if (req.url === '/accounts.js') {res.setHeader('Content-Type','text/javascript; charset=utf-8');res.end(js);return;}
@@ -304,7 +304,7 @@ try {
   // bundle's "storage" and "storageMigrated": uploaded with the heroes, installed with them,
   // read from the game's files, counted on the choice screens, removed with a bundle without it.
   const STORAGE='toon_tale_storage.json', chaos={kind:'jewel',id:'chaos',count:3}, pink={kind:'jewel',id:'pink',count:2};
-  await page.evaluate(b=>toonCloudSave(b),JSON.stringify({slots:{'1':defender(28,8000)},selectedSlot:1,storage:[chaos],storageMigrated:{'u:old':1},storageEpoch:1796425200}));
+  await page.evaluate(b=>toonCloudSave(b),JSON.stringify({slots:{'1':defender(28,8000)},selectedSlot:1,storage:[chaos],storageMigrated:{'u:old':1},storageEpoch:1798153200}));
   await poll(()=>Array.isArray(two.bundle.storage)&&two.bundle.storage.length===1,'shared storage upload');
   ok(two.bundle.storage[0].id==='chaos'&&two.bundle.storageMigrated['u:old']===1,'the shared storage and its record reach the account');
   await poll(()=>page.evaluate(()=>!JSON.parse(toonCloudStatus()).pending),'shared storage acknowledged');
@@ -315,11 +315,11 @@ try {
   let file=await readFile(page,STORAGE);
   ok(file&&file.version===1&&file.items.length===1&&file.items[0].id==='chaos'&&file.migrated['u:old']===1,'installing the account writes the shared storage file: '+JSON.stringify(file));
   // The game deposits (the storage file and the slot change): the next start sends both.
-  await putFile(page,STORAGE,{version:1,epoch:1796425200,items:[chaos,pink],migrated:{'u:old':1}});await putFile(page,'toon_tale_slot_1.json',defender(29,8200));
+  await putFile(page,STORAGE,{version:1,epoch:1798153200,items:[chaos,pink],migrated:{'u:old':1}});await putFile(page,'toon_tale_slot_1.json',defender(29,8200));
   let cloudBefore2=two.revision;await page.reload();await page.waitForFunction(()=>window.ready);
   ok(two.revision===cloudBefore2+1&&two.bundle.storage.length===2&&two.bundle.storage[1].id==='pink','the shared storage in the game files is uploaded with the heroes');
   // Every hero deleted, the storage kept: the account still counts as holding a save.
-  two.bundle={slots:{},selectedSlot:1,storage:[pink],storageMigrated:{},storageEpoch:1796425200};two.revision++;
+  two.bundle={slots:{},selectedSlot:1,storage:[pink],storageMigrated:{},storageEpoch:1798153200};two.revision++;
   await page.reload();await page.getByRole('heading',{name:'ยินดีต้อนรับ hero_two'}).waitFor();
   ok((await page.locator('.ta-body').innerText()).includes('คลังรวมทุกตัวละคร: 1 ชิ้น'),'an account with only a shared storage is not offered a guest import over it');
   await page.getByRole('button',{name:'เล่นต่อจากเซฟออนไลน์',exact:true}).click();await page.waitForFunction(()=>window.ready);
@@ -380,6 +380,34 @@ try {
   await page.evaluate(()=>toonOpenAccountPanel());await page.setViewportSize({width:956,height:440});
   if(screenshotDir)await page.screenshot({path:screenshotDir+'/account-landscape.png',fullPage:true});
   ok(await page.locator('.ta-card').evaluate(el=>el.scrollWidth<=el.clientWidth),'landscape card has no horizontal overflow');
+  // The world reopened since this device last played: an older page left its draft (closed
+  // before the last upload), its files, a kept copy and a local player's hero behind.
+  const mine=JSON.parse(JSON.stringify(two.bundle));
+  const oldHero=(name,level)=>({...hero(name,level,12000),world_epoch:1798153200-1728000});
+  const oldBundle=(name,level)=>({slots:{'1':oldHero(name,level)},selectedSlot:1,storage:[{kind:'jewel',id:'chaos',count:9}],storageMigrated:{},storageEpoch:1798153200-1728000});
+  const setCache=(key,value)=>page.evaluate(([key,value])=>new Promise((resolve,reject)=>{const r=indexedDB.open('toon_tale_accounts_v1');r.onsuccess=()=>{const db=r.result,tx=db.transaction('records','readwrite');tx.objectStore('records').put(value,key);tx.oncomplete=()=>{db.close();resolve()};tx.onerror=reject};r.onerror=reject}),[key,value]);
+  const oldDevice=async revision=>{
+    await page.evaluate(()=>window.toonAccountsSettle());
+    await setCache('account:'+two.id,{bundle:oldBundle('OldKing',100),revision,dirty:true,savedAt:Date.now()+60000});
+    await setCache('backups:account:'+two.id,[{bundle:oldBundle('OldKept',90),label:'เก่า',savedAt:1}]);
+    await setCache('guest',{bundle:oldBundle('OldGuest',50),revision:0,dirty:false,savedAt:1});
+    await putFile(page,'toon_tale_slot_1.json',oldHero('OldKing',100));
+  };
+  for(const [behind,label] of [[0,'the save it knows'],[1,'a save emptied online since']]) {
+    two.bundle=oldBundle('OldKing',99);two.revision++;const before=posts;
+    await oldDevice(two.revision-behind);
+    await page.reload();await page.waitForFunction(()=>window.ready,null,{timeout:15000});
+    ok(!(await page.evaluate(()=>JSON.parse(toonCloudStatus()).conflict))&&posts===before,'an old world\'s draft on '+label+': no question, nothing sent up');
+    ok(await local(page)===null,'and no old hero is installed');
+    await page.evaluate(()=>toonOpenAccountPanel());
+    ok(!(await page.locator('.ta-card').innerText()).includes('Old'),'nor named on the account screen');
+    await page.getByRole('button',{name:'สำเนาเซฟในเครื่อง'}).click();
+    ok((await page.locator('.ta-card').innerText()).includes('ยังไม่มีสำเนาย้อนหลัง'),'its kept copies are not offered');
+    await page.evaluate(()=>{document.querySelector('#toon-account-layer').hidden=true;});
+    await page.evaluate(b=>toonCloudSave(b),JSON.stringify(bundle('NewHero'+behind,1,20000+behind)));
+    await poll(()=>(two.bundle.slots['1']||{}).name==='NewHero'+behind,'the new hero goes online');
+  }
+  await page.evaluate(b=>toonCloudSave(b),JSON.stringify(mine));
   // The page was closed under the player (session.js, toonRefresh.returning.fell): the next one
   // goes straight on, with one short look at whether the account has moved on meanwhile.
   await poll(()=>page.evaluate(()=>{const s=JSON.parse(toonCloudStatus());return !s.pending&&!s.syncing&&!s.conflict;}),'settled before the page is closed');
@@ -418,6 +446,14 @@ try {
   ok(!(await page.evaluate(()=>window.ready))&&(await page.locator('.ta-body').innerText()).includes('★310'),'played on elsewhere meanwhile: asked, with the newer save');
   await page.getByRole('button',{name:'เล่นต่อจากเซฟออนไลน์',exact:true}).click();await page.waitForFunction(()=>window.ready);
   ok((await local(page)).paragon.level===310,'which is then played');
+  // The same with the page that comes back by itself (a new version taken while playing).
+  await poll(()=>page.evaluate(()=>{const s=JSON.parse(toonCloudStatus());return !s.pending&&!s.syncing;}),'settled');
+  two.bundle=empty();two.revision++;
+  await oldDevice(two.revision);
+  await page.reload();await page.waitForFunction(()=>window.ready,null,{timeout:14000});
+  ok(!(await page.locator('.ta-card').count()&&await page.locator('.ta-card').isVisible())&&await local(page)===null,'coming back by itself with an old world\'s draft: no hero, no question');
+  await page.evaluate(b=>toonCloudSave(b),JSON.stringify({slots:{'1':sonya(310,30000)},selectedSlot:1}));
+  await poll(()=>page.evaluate(()=>{const s=JSON.parse(toonCloudStatus());return !s.pending&&!s.syncing;}),'settled after the old world');
   await context.clearCookies();await page.reload();await page.locator('.ta-card input').first().waitFor();
   ok(!(await page.evaluate(()=>window.ready)),'signed out meanwhile: the login screen');
     ok(errors.filter(e=>!e.includes('toonAccountsReady is not defined')).length===0,'no client JavaScript errors');

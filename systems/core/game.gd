@@ -52,14 +52,14 @@ const LEGACY_SAVE_PATH := "user://toon_tale_save.json"
 const SLOT_COUNT := 10
 const META_PATH := "user://toon_tale_meta.json"
 const SAVE_VERSION := 1
-## The world this game's characters belong to: the reopening of Saturday 5 Dec 2026, 06:00
-## Thai time (WorldPlayers.START_UNIX), when every player's characters were deleted at the
-## owner's order. Every profile is saved with it ("world_epoch"), the shared storage file
+## The world this game's characters belong to: the reopening of Friday 25 Dec 2026 (it opens
+## at 08:00 Thai time, WorldPlayers.START_UNIX; this epoch is 06:00 that day), for which every
+## player's characters were deleted at the owner's order. Every profile is saved with it ("world_epoch"), the shared storage file
 ## and the cloud bundle too ("epoch", "storageEpoch"); a character or storage without it
 ## (or with an older one) is from before the reopening and is removed on start
 ## (reopen_world), refused as a save code and as a backup, dropped by the web page
 ## (tools/web/accounts.js bundleOf) and refused by the server (accounts.js WORLD_EPOCH).
-const WORLD_EPOCH := 1796425200
+const WORLD_EPOCH := 1798153200
 ## This device's record of the reopening: {"epoch": the WORLD_EPOCH it has wiped for,
 ## "noticed": the title's one-time notice shown, "removed": characters it removed}.
 const REOPEN_PATH := "user://toon_tale_world_epoch.json"
@@ -752,8 +752,8 @@ static func old_world(data: Dictionary) -> bool:
 ## another tab wrote later goes too), and the first time on this device also everything
 ## kept beside the characters: the shared storage (คลัง: its items and migration record;
 ## any later file without the current epoch too), the daily backups (SaveBackup: they
-## would bring the old characters back), and the dungeon ranking and league rounds cached
-## on this device. Gold, the reward shop's coins and costumes, pets, mounts, mail and
+## would bring the old characters back), and the dungeon ranking, league rounds, stall lots
+## bought and guild-war notes cached on this device. Gold, the reward shop's coins and costumes, pets, mounts, mail and
 ## legend items all live in the character's profile, so they go with it. The settings
 ## (GameSettings), the last-slot record and the account (the web page's) stay. The world
 ## players' own file resets itself (WorldPlayers.START_UNIX). Returns the number of
@@ -783,7 +783,10 @@ func reopen_world() -> int:
 		DirAccess.remove_absolute(ProjectSettings.globalize_path(SharedStorage.PATH))
 		SharedStorage.read_file()
 	if first:
-		for path in [SharedStorage.BAD_PATH, SharedStorage.BAD_PATH + ".1", DungeonRanking.PATH, LeagueRounds.PATH]:
+		var beside: Array = [SharedStorage.BAD_PATH, SharedStorage.BAD_PATH + ".1", DungeonRanking.PATH, LeagueRounds.PATH, StallSold.PATH, SelfRefresh.PATH]
+		for i in range(1, SLOT_COUNT + 1):
+			beside.append(GuildWarResume.NOTE_PATH % i)
+		for path in beside:
 			if FileAccess.file_exists(path):
 				DirAccess.remove_absolute(ProjectSettings.globalize_path(path))
 		_remove_tree(SaveBackup.ROOT)
@@ -814,15 +817,35 @@ func _write_reopen_record(record: Dictionary) -> void:
 		file.store_string(JSON.stringify(record))
 
 
-## The title's one-time notice of the reopening ("" once shown: mark_reopen_noticed).
-func reopen_notice() -> String:
+## The title's one-time notice of the reopening ("" once shown: mark_reopen_noticed), as it
+## reads at `now` (the world's clock).
+func reopen_notice(now := -1.0) -> String:
 	var record := reopen_record()
 	if int(record.get("epoch", 0)) < WORLD_EPOCH or bool(record.get("noticed", false)):
 		return ""
-	var text := "โลกเปิดใหม่! ตัวละครทั้งหมดถูกรีเซ็ต เริ่มผจญภัยใหม่ได้เลย"
-	if Time.get_unix_time_from_system() < float(WORLD_EPOCH):
-		text += "\nโลกเปิดเสาร์ 5 ธ.ค. 08:00 น. สร้างตัวละครรอได้เลย ผู้เล่นทั้ง 100 คนจะเริ่มเลเวล 1 พร้อมกัน"
-	return text
+	return reopen_text(now)
+
+
+func reopen_text(now := -1.0) -> String:
+	if world_open(now):
+		return "โลกเปิดใหม่! ตัวละครทั้งหมดถูกรีเซ็ต เริ่มผจญภัยใหม่ได้เลย"
+	return "โลกเปิดใหม่! ตัวละครทั้งหมดถูกรีเซ็ต สร้างตัวละครรอได้เลย\nทุกคนเริ่มเลเวล 1 พร้อมกัน %s %s" % [WorldPlayers.open_day_text(), WorldPlayers.open_hour_text()]
+
+
+## Whether the world is open at `now` (from WorldPlayers.START_UNIX on).
+func world_open(now := -1.0) -> bool:
+	return WorldPlayers.is_open(WorldPresence.clock() if now < 0.0 else now)
+
+
+## Tests and desktop runs (TOON_EARLY=1) go in before the opening. The web page has no way
+## in early: the opening is the same for everybody (a browser test moves the page's clock).
+var early_entry := not OS.has_feature("web") and OS.get_environment("TOON_EARLY") == "1"
+
+
+## Whether a hero may go into the world now. Until it opens, a new hero is made and waits at
+## the title (MainMenu).
+func may_enter() -> bool:
+	return early_entry or world_open()
 
 
 func mark_reopen_noticed() -> void:
@@ -836,11 +859,22 @@ func mark_reopen_noticed() -> void:
 ## Before the reopening moment the world is closed (no world player online, no league
 ## round): the title's countdown line, "" once it is open.
 func reopen_countdown(now := -1.0) -> String:
-	var t := Time.get_unix_time_from_system() if now < 0.0 else now
+	var t := WorldPresence.clock() if now < 0.0 else now
 	var left := float(WorldPlayers.START_UNIX) - t
 	if left <= 0.0:
 		return ""
-	return "โลกเปิดใหม่ 08:00 น. (เสาร์ 5 ธ.ค.) · อีก %d ชม. %02d นาที" % [int(left / 3600.0), int(fmod(left, 3600.0) / 60.0)]
+	return "โลกเปิด %s %s · อีก %s" % [WorldPlayers.open_day_text(), WorldPlayers.open_hour_text(), wait_text(left)]
+
+
+## How long is left, rounded up to whole minutes so that it never reads 0 before the time:
+## "9 ชม. 05 นาที", "12 นาที", the last minute in seconds.
+static func wait_text(left: float) -> String:
+	if left <= 60.0:
+		return "%d วินาที" % maxi(1, int(ceil(left)))
+	var minutes := int(ceil(left / 60.0))
+	if minutes < 60:
+		return "%d นาที" % minutes
+	return "%d ชม. %02d นาที" % [minutes / 60, minutes % 60]
 
 
 static func _remove_tree(dir_path: String) -> void:

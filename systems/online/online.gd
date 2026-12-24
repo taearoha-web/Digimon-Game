@@ -766,6 +766,8 @@ func _hello() -> Dictionary:
 		"look": look,
 		# The pet the hero chose (PetData; "" before one): the others' games show it following.
 		"pet": Game.pet_id(),
+		# Which opening of the world this game knows: the room turns an older world's away.
+		"w": WorldPlayers.START_UNIX,
 	}
 	data.merge(_state_now(), true)
 	return data
@@ -1135,7 +1137,10 @@ func _on_chat(msg: Dictionary) -> void:
 
 func _on_kicked(msg: Dictionary) -> void:
 	var reason := str(msg.get("reason", ""))
-	Game.say("บัญชีนี้เข้าเล่นออนไลน์จากที่อื่น จึงตัดการเชื่อมต่อที่นี่" if reason == "elsewhere" else "ถูกตัดการเชื่อมต่อออนไลน์", &"warning")
+	match reason:
+		"elsewhere": Game.say("บัญชีนี้เข้าเล่นออนไลน์จากที่อื่น จึงตัดการเชื่อมต่อที่นี่", &"warning")
+		"old_world": Game.say("โลกเปิดใหม่แล้ว กรุณาโหลดหน้าเกมใหม่เพื่อเล่นต่อ", &"warning")
+		_: Game.say("ถูกตัดการเชื่อมต่อออนไลน์", &"warning")
 	_kicked = true
 	_close_after = true
 

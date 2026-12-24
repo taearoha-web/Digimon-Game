@@ -414,7 +414,7 @@ static func _post_due(link: Object, t: float) -> void:
 		_posted[at] = -1.0
 		return
 	_posted[at] = t
-	var id := int(link.call("send", "POST", API_ROUND, JSON.stringify({"at": at, "result": r})))
+	var id := int(link.call("send", "POST", API_ROUND, JSON.stringify({"at": at, "result": r, "w": WorldPlayers.START_UNIX})))
 	if id >= 0:
 		_pending[id] = {"kind": "post", "at": at}
 

@@ -13,7 +13,7 @@ import {mkdtempSync, writeFileSync, readFileSync, mkdirSync, rmSync} from 'node:
 import {tmpdir} from 'node:os';
 import {join, dirname, resolve} from 'node:path';
 import {fileURLToPath} from 'node:url';
-import {firstRound, DURATION, END_MARGIN} from '../league.mjs';
+import {firstRound, DURATION, END_MARGIN, START_UNIX} from '../league.mjs';
 
 const here = dirname(fileURLToPath(import.meta.url));
 const workerDir = resolve(here, '..');
@@ -103,7 +103,7 @@ function upgradeStatus(cookie) {
   });
 }
 
-const hello = name => ({t: 'hello', name, cls: 'mage', level: 12, stars: 0, look: {class: 'mage'}, zone: 'meadow', pos: [0, 0, 0], yaw: 0, hp: 100, max_hp: 100, mount: ''});
+const hello = name => ({t: 'hello', w: START_UNIX, name, cls: 'mage', level: 12, stars: 0, look: {class: 'mage'}, zone: 'meadow', pos: [0, 0, 0], yaw: 0, hp: 100, max_hp: 100, mount: ''});
 
 try {
   const migrate = spawnSync(wrangler, ['d1', 'migrations', 'apply', 'DB', '--local', '--config', configPath, '--persist-to', persist], {env, encoding: 'utf8', input: 'y\n'});
@@ -130,7 +130,7 @@ try {
     console.log('league e2e skipped: the first round after the reopening is not over yet');
   } else {
     const at = firstRound();
-    const post = result => fetch(`${BASE}/api/league/round`, {method: 'POST', headers: {'content-type': 'application/json'}, body: JSON.stringify({at, result})});
+    const post = result => fetch(`${BASE}/api/league/round`, {method: 'POST', headers: {'content-type': 'application/json'}, body: JSON.stringify({at, result, w: START_UNIX})});
     const first = await post({at, g: [1, 2], k: [3, 4], c: [1, 0], held: 1, own: 0});
     assert.equal(first.status, 201, await first.clone().text());
     const second = await post({at, g: [1, 2], k: [3, 4], c: [0, 1], held: 2, own: 0});

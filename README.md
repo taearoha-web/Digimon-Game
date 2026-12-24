@@ -4,6 +4,13 @@ This snapshot includes all changes through 12 October 2026. Read `../START_HERE_
 
 # Toon Tale
 
+## The world reopens on Friday 25 Dec 2026, 08:00 Thai time (December 2026)
+
+- **Everyone starts again at Lv.1, together.** `WorldPlayers.START_UNIX` = 1798160400 (the opening), `Game.WORLD_EPOCH` = 1798153200 (06:00 that day): characters, shared storage and backups from before it are removed on the device (`Game.reopen_world`), at login (`tools/web/accounts.js`, its cached drafts and kept copies too) and by the server (`old_world`). The world players, guild league, castle, maze, boards and world events are worked out from the opening, so they start from nothing.
+- **Before 08:00** the title says when the world opens (day, hour, countdown: `Game.reopen_text` / `reopen_countdown`, worked out from the constants), a character can be made ahead, and the start button shows "เปิด 08:00 น." until then (`Game.may_enter`; only a desktop run with `TOON_EARLY=1` goes in earlier).
+- **The server counts nothing of the old world**: stored league rounds and dungeon times from before the opening are not handed out, the online room drops the old boss kills, stall lots and maze board, and a page left open from before (its frames and posts carry no `w`) is told to reload.
+- `hosting/DEPLOYMENT.md` has the order of the steps; tests: `world_reopen_test`, `hosting/worker/tests`, `hosting/accounts/tests`, `tools/test_accounts_client.mjs`.
+
 ## The blacksmith's tier upgrade resets the + (December 2026)
 
 - **A success now gives the new piece at +0** (`GearUpgrade.upgraded`, `Game.upgrade_gear`): every rung (★50→★100→★150→★200→ชุดประจำอาชีพ, ★250→★350, ★350→★500) keeps the piece's uid, lock, where it is (worn stays worn) and its red / mythic grade, but no longer carries its + up, and the price is the new piece's own. Before, a +15 piece stayed +15 and so chained straight to ★500 at 100% a step; now the next step tries again at 20% (+0) until the piece is enhanced anew. A failed try is as before (the materials are lost, the piece stays as it was) and the chance rule is unchanged (20% at +0 to a sure success at +15, ring / amulet always 20%).

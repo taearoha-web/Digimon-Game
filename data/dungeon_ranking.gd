@@ -411,6 +411,7 @@ static func _post_due(link: Object, t: float) -> void:
 	var e: Dictionary = local[w].duplicate()
 	e["leader"] = leader_key()
 	e["week"] = w
+	e["w"] = WorldPlayers.START_UNIX
 	_posted[w] = t
 	posts += 1
 	var id := int(link.call("send", "POST", API_TIME, JSON.stringify(e)))

@@ -39,12 +39,12 @@
   const copy = value => JSON.parse(JSON.stringify(value));
   // Character slots per account (Game.SLOT_COUNT in the game, MAX_SLOTS on the server).
   const SLOT_COUNT = 10;
-  // The world reopened (Saturday 5 Dec 2026, 06:00 Thai time: Game.WORLD_EPOCH, the
+  // The world reopened for Friday 25 Dec 2026 (epoch 06:00 Thai time: Game.WORLD_EPOCH, the
   // server's WORLD_EPOCH): every character and shared storage from before it was deleted.
   // A character without this "world_epoch" (or an older one) and a storage without this
   // "storageEpoch" are dropped wherever a bundle is read (bundleOf), so neither an old
   // online save nor an old device save is ever installed, offered or uploaded again.
-  const WORLD_EPOCH = 1796425200;
+  const WORLD_EPOCH = 1798153200;
   // A gem item, or gear carrying gems or sockets (the server refuses them too).
   const gemItem = item => item.kind === 'gem' || Object.prototype.hasOwnProperty.call(item,'gems') || Object.prototype.hasOwnProperty.call(item,'sockets');
   const currentWorld = profile => Number.isFinite(Number(profile.world_epoch)) && Number(profile.world_epoch) >= WORLD_EPOCH;
@@ -111,7 +111,25 @@
   }
   async function read(key) {
     await storage();
-    return request(cacheDB.transaction('records','readonly').objectStore('records').get(key));
+    return currentRecord(key,await request(cacheDB.transaction('records','readonly').objectStore('records').get(key)));
+  }
+  // A record of this device's cache as the reopened world has it (WORLD_EPOCH). An older
+  // page wrote it: a player's draft ('guest', 'account:<id>') loses its old characters and
+  // storage here, so they are never shown, offered, installed or sent up again (a page
+  // closed before its last upload used to bring them back as "a newer save on this
+  // device"). A draft with nothing left is no save waiting to be sent. The kept copies
+  // ('backups:<identity>') of the old world are no longer listed: taking one back would
+  // empty every slot.
+  function currentRecord(key,value) {
+    try {
+      if (value && value.bundle && (key === 'guest' || key.startsWith('account:'))) {
+        const bundle = bundleOf(value.bundle);
+        const same = Object.keys(bundle.slots).length === Object.keys(value.bundle.slots).length && storageCount(bundle) === storageCount(value.bundle);
+        return same ? value : {...value,bundle,dirty:!!value.dirty && hasData(bundle)};
+      }
+      if (key.startsWith('backups:') && Array.isArray(value)) return value.filter(entry => entry && entry.bundle && hasData(bundleOf(entry.bundle)));
+    } catch (_) { /* Not a save this page can read: left as it is. */ }
+    return value;
   }
   async function write(key,value) {
     await storage();
@@ -669,7 +687,7 @@
     if (late && typeof late.key === 'string' && late.draft && late.draft.bundle) {
       const stored = await read(late.key);
       // Kept in IndexedDB as well by now (the page lived on), or not.
-      if (Number(late.draft.savedAt) > (Number(stored && stored.savedAt) || 0)) await write(late.key,{...late.draft,bundle:bundleOf(late.draft.bundle)});
+      if (Number(late.draft.savedAt) > (Number(stored && stored.savedAt) || 0)) { const draft = currentRecord(late.key,late.draft); await write(late.key,{...draft,bundle:bundleOf(draft.bundle)}); }
     }
     try { localStorage.removeItem(LATE_KEY); } catch (_) {}
   }

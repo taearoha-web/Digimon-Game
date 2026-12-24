@@ -5,7 +5,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {Room, CLOSE_ELSEWHERE, CLOSE_IDLE, PARTY_GRACE_MS, INSTANCED_ZONES, PET_SKILLS, PET_ACTS_PER_SECOND, PETS,
   ANNOUNCE_KINDS, ANNOUNCE_ZONES, ANNOUNCE_STARS, ANNOUNCE_CLASSES, ANNOUNCE_PER_MINUTE, ANNOUNCE_GAP_MS, ANNOUNCE_RARE_GAP_MS,
-  BOSS_GAP_MS, BOSS_KEEP_MS, AI_STALL_KEEP_MS, MAZE_CREDIT_GAP_MS, MAZE_REKILL_MS, MAZE_HITS_PER_SECOND, MAZE_OPEN_MS, mazeWeek} from '../online/room.mjs';
+  BOSS_GAP_MS, BOSS_KEEP_MS, AI_STALL_KEEP_MS, MAZE_CREDIT_GAP_MS, MAZE_REKILL_MS, MAZE_HITS_PER_SECOND, MAZE_OPEN_MS, START_UNIX, mazeWeek} from '../online/room.mjs';
 import {readFileSync} from 'node:fs';
 import {WorldRoom, fitAttachment} from '../online/world_room.mjs';
 import worker from '../worker.mjs';
@@ -35,7 +35,7 @@ function world() {
       /** Sends a frame; the clock moves 40 ms so normal tests stay under the rate limit. */
       send(obj) {clock.t += 40; room.message(key, typeof obj === 'string' ? obj : JSON.stringify(obj));},
       hello(extra = {}) {
-        client.send({t: 'hello', name: `Hero ${id}`, cls: 'mage', level: 10, stars: 0, look: {class: 'mage'}, zone: 'meadow', pos: [1, 0, 2], yaw: 0, hp: 100, max_hp: 100, mount: '', ...extra});
+        client.send({t: 'hello', w: START_UNIX, name: `Hero ${id}`, cls: 'mage', level: 10, stars: 0, look: {class: 'mage'}, zone: 'meadow', pos: [1, 0, 2], yaw: 0, hp: 100, max_hp: 100, mount: '', ...extra});
         return client;
       },
       frames(type) {return socket.sent.filter(f => !type || f.t === type);},
@@ -1032,7 +1032,7 @@ test('WorldRoom: hibernation-safe attachments, wake-up rebuild, close, status', 
   dobj.accept(wa, '1', 'alice');
   ctx.acceptWebSocket(wb);
   dobj.accept(wb, '2', 'bob');
-  const hello = name => JSON.stringify({t: 'hello', name, cls: 'mage', level: 5, stars: 0, look: {class: 'mage', big: 'x'.repeat(3000)}, zone: 'meadow', pos: [0, 0, 0], yaw: 0, hp: 1, max_hp: 1, mount: ''});
+  const hello = name => JSON.stringify({t: 'hello', w: START_UNIX, name, cls: 'mage', level: 5, stars: 0, look: {class: 'mage', big: 'x'.repeat(3000)}, zone: 'meadow', pos: [0, 0, 0], yaw: 0, hp: 1, max_hp: 1, mount: ''});
   await dobj.webSocketMessage(wa, hello('Alice'));
   await dobj.webSocketMessage(wb, hello('Bob'));
   await dobj.webSocketMessage(wa, JSON.stringify({t: 'party_invite', to: '2'}));
@@ -1145,7 +1145,7 @@ test('WorldRoom: parties outlive a restart (storage) and members rejoin on recon
   dobj.accept(wa, '1', 'alice');
   ctx.acceptWebSocket(wb);
   dobj.accept(wb, '2', 'bob');
-  const hello = name => JSON.stringify({t: 'hello', name, cls: 'mage', level: 5, stars: 0, look: {}, zone: 'meadow', pos: [0, 0, 0], yaw: 0, hp: 1, max_hp: 1, mount: ''});
+  const hello = name => JSON.stringify({t: 'hello', w: START_UNIX, name, cls: 'mage', level: 5, stars: 0, look: {}, zone: 'meadow', pos: [0, 0, 0], yaw: 0, hp: 1, max_hp: 1, mount: ''});
   await dobj.webSocketMessage(wa, hello('Alice'));
   await dobj.webSocketMessage(wb, hello('Bob'));
   await dobj.webSocketMessage(wa, JSON.stringify({t: 'party_invite', to: '2'}));
@@ -1371,6 +1371,46 @@ test('maze: kills and champions from before the world reopened are off the board
   assert.deepEqual(room.exportMaze().champs, []);
 });
 
+test('the opening the room knows is the game\'s (data/world_players.gd)', () => {
+  const players = readFileSync(new URL('../../../data/world_players.gd', import.meta.url), 'utf8');
+  assert.equal(START_UNIX, Number(players.match(/const START_UNIX := (\d+)/)[1]));
+  assert.equal(MAZE_OPEN_MS, START_UNIX * 1000);
+});
+
+test('a game of an older world is told to reload and closed: it never joins, hosts or talks', () => {
+  const {connect, room} = world();
+  for (const [id, w] of [['1', undefined], ['2', START_UNIX - 1], ['3', 'x']]) {
+    const c = connect(id);
+    c.hello({w});
+    assert.deepEqual(c.last('kicked'), {t: 'kicked', reason: 'old_world'}, String(w));
+    assert.equal(c.socket.closed?.code ?? c.socket.code, 4000, 'closed for good');
+    assert.equal(c.frames('host').length + c.frames('whost').filter(f => f.id === id).length, 0, 'no host');
+  }
+  assert.equal(room.count, 0);
+  const a = connect('4').hello(), b = connect('5').hello({w: START_UNIX + 86400});
+  assert.equal(a.frames('kicked').length + b.frames('kicked').length, 0, 'this world, or a newer one, is let in');
+  assert.equal(room.count, 2);
+});
+
+test('what the room kept of the old world is gone once the new one is open: boss kills, stall lots, maze', () => {
+  const {connect, clock, room} = world();
+  clock.t = MAZE_OPEN_MS - 600_000;
+  const early = connect('1').hello({name: 'Early', zone: 'maze_war'});
+  early.send({t: 'maze_kill', victim: 'Tor_Warrior', ai: true});
+  assert.equal(room.exportMaze().board.length, 0, 'no maze kill counts before the opening');
+  early.zone('meadow');
+  early.send({t: 'boss_kill', zone: 'meadow', by: '', ai: ''});
+  early.send({t: 'ai_stall_buy', key: 'Tor_Warrior|250000|1'});
+  assert.deepEqual([room.exportBosses().length, room.exportAiSold().length], [1, 1]);
+  const kept = [room.exportBosses(), room.exportAiSold()];
+  clock.t = MAZE_OPEN_MS + 1000;
+  room.tick();
+  assert.deepEqual([room.exportBosses().length, room.exportAiSold().length], [0, 0], 'dropped at the opening');
+  room.importBosses(kept[0]);
+  room.importAiSold(kept[1]);
+  assert.deepEqual([room.exportBosses().length, room.exportAiSold().length], [0, 0], 'and not taken back from storage');
+});
+
 test('maze: a character that goes offline (its account plays another) keeps its kills and the week', () => {
   const {connect, clock, room} = world();
   clock.t = MAZE_OPEN_MS + 3_600_000;
@@ -1418,7 +1458,7 @@ test('WorldRoom: the maze\'s board outlives a restart (storage)', async (t) => {
   const wa = fakeWs();
   ctx.acceptWebSocket(wa);
   dobj.accept(wa, '1', 'alice');
-  await dobj.webSocketMessage(wa, JSON.stringify({t: 'hello', name: 'Alice', cls: 'mage', level: 100, stars: 0, look: {}, zone: 'maze_war', pos: [0, 0, 0], yaw: 0, hp: 1, max_hp: 1, mount: ''}));
+  await dobj.webSocketMessage(wa, JSON.stringify({t: 'hello', w: START_UNIX, name: 'Alice', cls: 'mage', level: 100, stars: 0, look: {}, zone: 'maze_war', pos: [0, 0, 0], yaw: 0, hp: 1, max_hp: 1, mount: ''}));
   await dobj.webSocketMessage(wa, JSON.stringify({t: 'maze_kill', victim: 'Tor_Warrior', ai: true}));
   await Promise.resolve();
   assert.equal(store.get('maze').board[0].name, 'Alice', 'stored');
@@ -1452,7 +1492,7 @@ test('WorldRoom: the field bosses\' last kills outlive a restart (storage)', asy
   const wa = fakeWs();
   ctx.acceptWebSocket(wa);
   dobj.accept(wa, '1', 'alice');
-  await dobj.webSocketMessage(wa, JSON.stringify({t: 'hello', name: 'Alice', cls: 'mage', level: 5, stars: 0, look: {}, zone: 'abyss', pos: [0, 0, 0], yaw: 0, hp: 1, max_hp: 1, mount: ''}));
+  await dobj.webSocketMessage(wa, JSON.stringify({t: 'hello', w: START_UNIX, name: 'Alice', cls: 'mage', level: 5, stars: 0, look: {}, zone: 'abyss', pos: [0, 0, 0], yaw: 0, hp: 1, max_hp: 1, mount: ''}));
   await dobj.webSocketMessage(wa, JSON.stringify({t: 'boss_kill', zone: 'abyss', by: '', ai: ''}));
   await Promise.resolve();
   assert.equal(store.get('bosses')[0].zone, 'abyss', 'stored');
