@@ -35,6 +35,40 @@ func _all_skills() -> Array[Dictionary]:
 	return out
 
 
+## The skills that wear dedicated art instead of a recipe row, by catalogue: id -> "star" (the
+## five of a class, god skill last), "ascend" (the Ascension's two) or "chatur" (จตุรเทพ).
+## A skill of no catalogue here is an ordinary one and needs its row, "star" mark or not.
+func _dedicated() -> Dictionary:
+	var out := {}
+	for cls in StarSkillData.IDS:
+		for id in StarSkillData.IDS[cls]:
+			out[String(id)] = "star"
+	for id in AscendSkillData.all_ids():
+		out[String(id)] = "ascend"
+	for id in ChaturSkillData.all_ids():
+		out[String(id)] = "chatur"
+	return out
+
+
+## What a skill with dedicated art lacks of it ("" for nothing): its own colours, its own
+## sign, and the script that draws it where its catalogue has one per skill.
+func _art_gap(skill: Dictionary, kind: String) -> String:
+	var id := String(skill.id)
+	var colors: Dictionary = {"star": StarSkillArt.COLORS, "ascend": AscendSkillData.COLORS, "chatur": ChaturSkillData.COLORS}[kind]
+	if not colors.has(id):
+		return "colours"
+	if not StarSkillArt.MOTIFS.has(id):
+		return "sign (StarSkillArt.MOTIFS)"
+	if StarSkillData.is_god(skill):
+		if GodSkillArt.signature(id) == null:
+			return "script (combat/god_art)"
+	elif kind == "ascend" and StarSignature.script_for(id) == null:
+		return "script (combat/star_art)"
+	if kind == "chatur" and AscendUlt.script_for(skill) == null:
+		return "script (combat/chatur_ult)"
+	return ""
+
+
 func _cast(field: Node3D, skill: Dictionary) -> Dictionary:
 	SkillLayers.reset_crowd()
 	if skill.has("star"):
@@ -59,7 +93,8 @@ func _ready() -> void:
 	# Skill lines: every class has 8 lines (1..3 stages each) and 5 star skills.
 	check(skills.size() >= ClassData.IDS.size() * (8 + 5) + 80, "the catalogue holds every class's skills, stars and gods (%d)" % skills.size())
 	# --- every recipe gets the full stack at high quality ---
-	var recipe_ids := SkillArtDirection.RECIPES.keys()
+	var dedicated := _dedicated()
+	var ordinary := 0
 	var covered := 0
 	var full_layers: Array[String] = SkillLayers.LAYERS.duplicate()
 	for skill in skills:
@@ -70,13 +105,17 @@ func _ready() -> void:
 		check(String(plan.family) in ["ground", "burst", "slash", "swirl", "strike", "shot", "aura"], "%s has a silhouette family" % id)
 		for kind in plan.secondary + plan.afterglow:
 			check(SkillLayers.KINDS.has(kind), "%s uses a known particle kind %s" % [id, kind])
-		if id in recipe_ids:
-			covered += 1
-		elif not skill.has("star"):
-			check(false, "%s has an art-direction recipe row" % id)
-	# Rows of skills the skill lines dropped may stay (HOWTO); every pool skill has one.
-	# Star skills (the 5 per class and the 2 Ascension ones) wear StarSkillArt's look, no row.
-	check(covered >= skills.size() - StarSkillData.IDS.size() * 5 - AscendSkillData.all_ids().size(), "every class skill has a recipe row (%d / %d)" % [covered, recipe_ids.size()])
+		if dedicated.has(id):
+			var gap := _art_gap(skill, dedicated[id])
+			check(gap == "", "%s (%s) has its own art, it lacks its %s" % [id, dedicated[id], gap])
+		else:
+			ordinary += 1
+			covered += int(SkillArtDirection.RECIPES.has(id))
+			check(SkillArtDirection.RECIPES.has(id), "%s has an art-direction recipe row" % id)
+	# Every skill is one or the other: the star, Ascension and จตุรเทพ skills wear their own
+	# art, all the rest a row. (Rows of skills the skill lines dropped may stay: HOWTO.)
+	check(ordinary == skills.size() - dedicated.size(), "every star, Ascension and จตุรเทพ skill is in a class's pool (%d skills, %d with their own art, %d ordinary)" % [skills.size(), dedicated.size(), ordinary])
+	check(covered == ordinary, "every ordinary class skill has a recipe row (%d / %d)" % [covered, ordinary])
 	for palette in SkillArtDirection.PALETTES:
 		check(SkillLayers.PALETTE_ELEMENT.has(palette), "palette %s has an element flavour" % palette)
 	for recipe in SkillArtDirection.RECIPES.values():
