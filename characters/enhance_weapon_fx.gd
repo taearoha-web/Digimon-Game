@@ -105,6 +105,18 @@ static func plan(plus: int, light := false, quality := 2) -> Dictionary:
 
 # --- Colour ----------------------------------------------------------------------------
 
+## Drops the colour worked out for a weapon (or a texture) whose meshes are gone: its ids are
+## never seen again. Returns whether it did (Housekeeping).
+static func forget_color(key: Variant) -> bool:
+	if key is int:
+		return not is_instance_id_valid(key) and _color_cache.erase(key)
+	for part in String(key).split(",", false):
+		for id in part.split(":"):
+			if int(id) != 0 and not is_instance_id_valid(int(id)):
+				return _color_cache.erase(key)
+	return false
+
+
 ## The weapon's dominant non-dark colour (vivid accents count for more than grey
 ## steel); STEEL when nothing coloured is found. Cached per model.
 static func _weapon_color(meshes: Array[MeshInstance3D]) -> Color:
