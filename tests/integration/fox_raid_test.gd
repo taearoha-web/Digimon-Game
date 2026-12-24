@@ -551,7 +551,8 @@ func _gate() -> void:
 	await main.go(FoxShrineData.ID, true)
 	var zone: Zone = main.zone
 	await Probe.floor_under(zone)
-	check(main.hud.fox_panel != null and not main.hud.fox_panel.fighting() and main.hud.fox_panel._clock.text != "", "the HUD has the fox's strip in this map")
+	var strip: FoxRaidPanel = main.hud.fox_panel
+	check(strip != null and not strip.fighting() and strip._clock.text != "", "the HUD has the fox's strip in this map (%s, %s)" % [strip, main.zone.zone_id])
 	Game.profile.gold = 5000
 	zone.hero._invulnerable_until = 0
 	zone.hero.global_position = Vector3(10, 0.1, 0)

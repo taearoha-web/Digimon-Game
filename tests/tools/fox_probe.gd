@@ -9,10 +9,14 @@ extends Node
 ## fox's health and who stands every 15 s, then how long it took, who dealt what, how many
 ## fell. "none": no hero at all (it stands at the gate). Real time: the hero's and the
 ## companions' locks run on the wall clock.
+##   … -- sample PEOPLE [CLASS] [STARS] [SECONDS] [auto|none]
+## the same in about a minute: SECONDS (14) of each phase of the fox, its health lost there
+## a second, and from that how long the whole fight lasts.
 const Dps := preload("res://tests/tools/class_dps_probe.gd")
 
 var main: Node
 var falls := {}
+var sampling := false
 ## kind -> [blows on world players, blows on the hero's side, falls].
 var struck := {}
 
@@ -24,8 +28,9 @@ func _ready() -> void:
 		"attend":
 			attend(int(args[1]) if args.size() > 1 else 16)
 			get_tree().quit()
-		"fight":
-			await fight(int(args[1]), StringName(args[2]) if args.size() > 2 else &"warrior", int(args[3]) if args.size() > 3 else 500, float(args[4]) if args.size() > 4 else 1260.0, args[5] if args.size() > 5 else "auto")
+		"fight", "sample":
+			sampling = args[0] == "sample"
+			await fight(int(args[1]), StringName(args[2]) if args.size() > 2 else &"warrior", int(args[3]) if args.size() > 3 else 500, float(args[4]) if args.size() > 4 else (14.0 if sampling else 1260.0), args[5] if args.size() > 5 else "auto")
 			get_tree().quit()
 
 
@@ -142,6 +147,9 @@ func fight(people: int, cls: StringName, stars: int, seconds: float, how: String
 	var down := {}
 	var hero_falls := 0
 	var was_dead := false
+	if sampling:
+		await _sample(raid, hero, how, seconds)
+		return
 	while is_instance_valid(fox) and not fox.is_dead() and GameClock.now() - from < seconds:
 		await get_tree().create_timer(0.25).timeout
 		if not is_instance_valid(fox):
@@ -174,6 +182,48 @@ func fight(people: int, cls: StringName, stars: int, seconds: float, how: String
 		print("  %2d. %-22s %12d  %.1f%%  %.0f/s" % [r.rank, r.name, r.dealt, 100.0 * r.dealt / fox.max_hp if is_instance_valid(fox) else 0.0, float(r.dealt) / maxf(1.0, took)])
 	print("PAID ", raid.paid)
 	Engine.time_scale = 1.0
+
+
+## `seconds` of each phase: the fox put at its start, 4 s for everyone to be back at it, then
+## what it loses. The blood moon opens the second and the third.
+func _sample(raid: FoxRaid, hero: Hero, how: String, seconds: float) -> void:
+	var fox := raid.mob
+	var steps := [1.0] + FoxMoves.PHASES + [0.0]
+	var total := 0.0
+	var fallen := [0, 0]
+	raid.struck.connect(func(v: Node3D, _k: String): fallen[0 if v is FieldPlayer else 1] += 1 if v.call("is_dead") and not v.is_in_group("summons") else 0)
+	var wall := Time.get_ticks_msec()
+	var game := GameClock.now()
+	for p in 4:
+		if p > 0:
+			fox.hp = int(fox.max_hp * (float(steps[p]) - 0.002))
+			fox._check_phase()
+		var lost := 0.0
+		var from := GameClock.now() + 4.0
+		var before := fox.hp
+		while GameClock.now() - from < seconds:
+			await get_tree().create_timer(0.25).timeout
+			if GameClock.now() < from:
+				before = fox.hp
+			lost = float(before - fox.hp)
+			# Never out of the phase that is measured.
+			if float(fox.hp) / fox.max_hp < float(steps[p + 1]) + 0.01:
+				fox.hp += int(fox.max_hp * 0.03)
+				before += int(fox.max_hp * 0.03)
+			if how == "auto" and not hero.is_dead():
+				if Game.profile.hp < int(hero.stats.max_hp) * 0.4:
+					Game.profile.hp = mini(hero.stats.max_hp, Game.profile.hp + int(hero.stats.max_hp * 0.4 * 0.07))
+				Game.profile.mp = hero.stats.max_mp
+				_hands(hero, raid)
+			elif hero.is_dead() and Game.profile.hp <= 0:
+				Game.profile.hp = hero.stats.max_hp
+				hero.revive()
+		var rate := lost / (GameClock.now() - from)
+		var span := fox.max_hp * (float(steps[p]) - float(steps[p + 1])) / maxf(1.0, rate)
+		total += span
+		print("  phase %d: %.2f M/s, %.0f s for its %.0f%%" % [p, rate / 1.0e6, span, 100.0 * (float(steps[p]) - float(steps[p + 1]))])
+	var took := GameClock.now() - game
+	print("SAMPLE people %d hero %s: %.1f min for %d M health; falls %d world players, %d on the hero's side; clocks %.0f s game, %.0f s wall; blows %s" % [raid.gang.people().size(), how, total / 60.0, fox.max_hp / 1000000, fallen[0], fallen[1], took, (Time.get_ticks_msec() - wall) / 1000.0, str(struck)])
 
 
 ## The hero steps out of a warning like a fair player: seen after half a second.
