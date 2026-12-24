@@ -540,7 +540,7 @@ func _auto_think() -> void:
 			set_target(_auto_leash_pick())
 	elif not _valid_target(target):
 		for mob in mobs_in_range(_auto_radius + 6.0):
-			if _flat(mob.global_position - _auto_center).length() <= _auto_radius + 2.0:
+			if _flat(mob.global_position - _auto_center).length() <= _auto_radius + 2.0 + mob.girth_slack():
 				set_target(mob)
 				break
 	if not _valid_target(target):
@@ -744,7 +744,7 @@ func mobs_in_range(radius := TARGET_RANGE) -> Array[Mob]:
 	var list: Array[Mob] = []
 	for node in get_tree().get_nodes_in_group("mobs"):
 		var mob := node as Mob
-		if mob and not mob.is_dead() and _flat(mob.global_position - global_position).length() <= radius:
+		if mob and not mob.is_dead() and _flat(mob.global_position - global_position).length() <= radius + mob.girth_slack():
 			# A castle gate only while it can be hurt (not one of an open tier, nor ours).
 			if mob is CastleGate and not (mob as CastleGate).open_to(self):
 				continue
@@ -1677,7 +1677,7 @@ func set_raven_mode(value: int) -> void:
 ## anywhere around the hero.
 func raven_target() -> Mob:
 	var own := raven != null and raven.mode == DarkRaven.Mode.AUTO
-	if not own and _valid_target(target) and _flat(target.global_position - global_position).length() <= 16.0:
+	if not own and _valid_target(target) and _flat(target.global_position - global_position).length() <= 16.0 + target.girth_slack():
 		return target
 	var from := raven.global_position if own and raven.is_inside_tree() else global_position
 	var best: Mob = null
@@ -1685,7 +1685,7 @@ func raven_target() -> Mob:
 	for node in get_tree().get_nodes_in_group("mobs"):
 		var mob := node as Mob
 		if mob and _valid_target(mob) and mob.hostile:
-			var reach := _flat(mob.global_position - global_position).length()
+			var reach := _flat(mob.global_position - global_position).length() - mob.girth_slack()
 			if reach > (14.0 if own else 8.0):
 				continue
 			var d := _flat(mob.global_position - from).length()

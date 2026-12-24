@@ -127,7 +127,7 @@ func _ready() -> void:
 	collision_layer = 1 << 2
 	collision_mask = 1 << 0
 	floor_snap_length = 0.5
-	var radius := clampf(float(template.height) * 0.3, 0.35, 1.2)
+	var radius := float(template.girth) * 0.7 if template.has("girth") else clampf(float(template.height) * 0.3, 0.35, 1.2)
 	var shape := CollisionShape3D.new()
 	var capsule := CapsuleShape3D.new()
 	capsule.radius = radius
@@ -143,7 +143,7 @@ func _ready() -> void:
 	elif HeavenMonsters.has_monster(monster_id): DeepMonsterArt.attach(visual, template)
 	var top := visual.height
 	if not GameSettings.world_shadows():
-		MeshKit.blob_shadow(self, clampf(float(template.height) * 0.55, 0.5, 1.6))
+		MeshKit.blob_shadow(self, float(template.girth) if template.has("girth") else clampf(float(template.height) * 0.55, 0.5, 1.6))
 
 	_label = Label3D.new()
 	_label.text = "Lv.%d %s" % [level, template.name]
@@ -171,6 +171,11 @@ func _ready() -> void:
 	_alert.visible = false
 	add_child(_alert)
 	_pick_goal()
+	if rooted():
+		# Its name and health are the raid panel's (FoxRaidPanel): 15 m up nobody would see them.
+		_label.visible = false
+		_bar.scale = Vector3.ONE * 0.001
+		return
 	visual.scale = Vector3.ONE * 0.01
 	create_tween().tween_property(visual, "scale", Vector3.ONE, 0.4).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
 
@@ -186,7 +191,7 @@ func _make_visual() -> MonsterVisual:
 ## Stop distant idle monsters while keeping fights, returning enemies and bosses awake.
 ## How far from home a hostile monster chases (guild-war fighters never give up).
 func _leash() -> float:
-	return LEASH
+	return 200.0 if rooted() else LEASH
 
 
 func set_dormant(on: bool) -> void:
@@ -215,7 +220,35 @@ func hit_point() -> Vector3:
 
 
 func top_point() -> Vector3:
+	if template.has("girth"):
+		return _giant_point()
 	return global_position + Vector3(0, visual.height + 0.35, 0)
+
+
+## A giant's head is far over the screen: its numbers and words float in front of its body,
+## on the side the camera looks at.
+func _giant_point() -> Vector3:
+	var viewport := get_viewport() if is_inside_tree() else null
+	var camera := viewport.get_camera_3d() if viewport != null else null
+	var out := Vector3.BACK
+	if camera != null:
+		out = Vector3(camera.global_position.x - global_position.x, 0.0, camera.global_position.z - global_position.z)
+		out = out.normalized() if out.length_squared() > 0.01 else Vector3.BACK
+	var side := out.rotated(Vector3.UP, PI * 0.5) * randf_range(-2.4, 2.4)
+	return global_position + out * float(template.girth) * 0.9 + side + Vector3(0, float(template.get("hit_y", 4.0)) + randf_range(-0.6, 0.8), 0)
+
+
+## A boss that stands its ground (the nine-tailed fox): it turns but never walks, nothing
+## stuns, freezes, slows or moves it, and FoxRaid makes its moves.
+func rooted() -> bool:
+	return template.has("fox")
+
+
+## How much farther than an ordinary body its flank reaches from its middle: distances
+## measured to a monster's middle (hero.mobs_in_range, a companion's skills) take it off.
+## 0 for everything but a giant.
+func girth_slack() -> float:
+	return maxf(0.0, float(template.girth) - 1.2) if template.has("girth") else 0.0
 
 
 func body_radius() -> float:
@@ -236,7 +269,7 @@ func set_targeted(on: bool) -> void:
 		_ring.material_override = MeshKit.toon(Color("ff5a6e"), {"unshaded": true, "emission": 1.5})
 		_ring.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		_ring.position = Vector3(0, 0.07, 0)
-		var s := clampf(visual.height * 0.9, 0.9, 3.4)
+		var s := float(template.girth) * 1.25 if template.has("girth") else clampf(visual.height * 0.9, 0.9, 3.4)
 		_ring.scale = Vector3(s, 0.4, s)
 		add_child(_ring)
 	if _ring:
@@ -272,6 +305,8 @@ func take_hit(amount: int, crit: bool, _color := Color.WHITE, attacker: Node = n
 
 
 func _credit(attacker: Node, amount: int) -> void:
+	if rooted():
+		FoxRaid.count(self, attacker, amount)
 	# A real player's hit on a monster this game hosts counts for that player (EntitySync).
 	if EntitySync.remote_credit(self, attacker, amount):
 		return
@@ -331,6 +366,8 @@ func taunt(by: Node3D, seconds: float) -> void:
 
 
 func apply_stun(seconds: float) -> void:
+	if rooted():
+		return
 	if is_boss:
 		seconds *= 0.4
 	_stun = maxf(_stun, seconds)
@@ -339,11 +376,15 @@ func apply_stun(seconds: float) -> void:
 
 
 func apply_slow(seconds: float) -> void:
+	if rooted():
+		return
 	_slow = maxf(_slow, seconds)
 
 
 ## Frozen solid (Poseidon's ice): held like a stun, with a frost tint for as long as it lasts.
 func apply_freeze(seconds: float) -> void:
+	if rooted():
+		return
 	if is_boss:
 		seconds *= 0.4
 	_stun = maxf(_stun, seconds)
@@ -425,6 +466,12 @@ func _physics_process(delta: float) -> void:
 	if _victim_timer <= 0.0 or not _alive(_victim):
 		_victim = _pick_victim()
 		_victim_timer = 0.8
+	if rooted():
+		_stand(delta)
+		return
+	if walk_to.is_finite():
+		_walk_on(delta)
+		return
 	var hero_ok: bool = _victim != null
 	var desired := Vector3.ZERO
 	var chase_target: Node3D = null
@@ -478,6 +525,44 @@ func _physics_process(delta: float) -> void:
 	velocity.y = -0.5 if is_on_floor() else velocity.y - _gravity * delta
 	_move()
 	_animate(horizontal, delta, chase_target)
+
+
+## Where the fight sends it whoever is near (FoxRaid: a fox spirit walks to the fox); INF:
+## the monster's own mind.
+var walk_to := Vector3.INF
+## The way a rooted boss faces while a move winds up (FoxRaid), INF: towards its victim.
+var face_dir := Vector3.INF
+const TURN_RATE := 2.6
+
+
+## A rooted boss: always awake, never going home; it turns towards its victim, or the way
+## its move points.
+func _stand(delta: float) -> void:
+	hostile = true
+	var to := face_dir if face_dir.is_finite() else (_victim.global_position - global_position if _victim != null else Vector3.ZERO)
+	if Vector2(to.x, to.z).length_squared() > 0.01:
+		_yaw = lerp_angle(_yaw, atan2(to.x, to.z), 1.0 - exp(-TURN_RATE * delta))
+		visual.rotation.y = _yaw
+	velocity = Vector3(0.0, -0.5 if is_on_floor() else velocity.y - _gravity * delta, 0.0)
+	_move()
+	if GameClock.msec() >= _anim_lock:
+		visual.play("idle")
+
+
+## Straight to walk_to, deaf to everyone.
+func _walk_on(delta: float) -> void:
+	hostile = true
+	var to := walk_to - global_position
+	to.y = 0.0
+	var pace := 0.0 if _stun > 0.0 else _speed * (0.5 if _slow > 0.0 else 1.0)
+	if _stun > 0.0:
+		_stun -= delta
+	var held := _root_until != 0 and GameClock.msec() < _root_until
+	var desired := to.normalized() * pace if to.length() > 0.3 and not held else Vector3.ZERO
+	var horizontal := Vector3(velocity.x, 0, velocity.z).move_toward(desired, 12.0 * delta)
+	velocity = Vector3(horizontal.x, -0.5 if is_on_floor() else velocity.y - _gravity * delta, horizontal.z)
+	_move()
+	_animate(horizontal, delta, null)
 
 
 ## One step of movement (a guild fighter standing still on the floor skips it).
@@ -773,6 +858,13 @@ func _cast_special(starter: Callable, kind: Variant, contact: float) -> void:
 ## Bosses change tactics as they lose health: help arrives at 70%, rage at 40%.
 func _check_phase() -> void:
 	var ratio := float(hp) / float(max_hp)
+	if rooted():
+		# The fox's own steps (FoxMoves.PHASES); FoxRaid answers them.
+		var step := FoxMoves.phase_at(ratio)
+		if step > phase:
+			phase = step
+			phase_changed.emit(self, phase)
+		return
 	var wanted := 2 if ratio < 0.4 else (1 if ratio < 0.7 else 0)
 	if wanted <= phase:
 		return
@@ -893,6 +985,11 @@ func _die() -> void:
 ## After dying the body shrinks away and the node is freed.
 func _vanish() -> void:
 	var tween := create_tween()
+	if rooted():
+		# It breaks up into foxfire (FoxFx.fall): the body stays for it.
+		tween.tween_interval(FoxRaid.FALL_SECS)
+		tween.tween_callback(queue_free)
+		return
 	tween.tween_interval(1.0)
 	tween.tween_property(visual, "scale", Vector3.ONE * 0.01, 0.4)
 	tween.tween_callback(queue_free)

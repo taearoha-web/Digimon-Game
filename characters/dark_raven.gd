@@ -188,7 +188,7 @@ static func pack(tree: SceneTree, at: Vector3, radius: float) -> Array[Mob]:
 		var mob := node as Mob
 		if mob and is_instance_valid(mob) and not mob.is_dead() and mob.hostile:
 			var d := mob.global_position - at
-			if Vector2(d.x, d.z).length() <= radius:
+			if Vector2(d.x, d.z).length() <= radius + mob.girth_slack():
 				out.append(mob)
 	return out
 

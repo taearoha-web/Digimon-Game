@@ -116,7 +116,7 @@ func mirror_state(x: float, z: float, yaw: float, p_hp: int, p_max: int, p_flags
 	elif not angry:
 		hostile = false
 	var acting := (p_flags & EntitySync.F_ACTING) != 0
-	if acting and not _acting and GameClock.msec() >= _anim_lock:
+	if acting and not _acting and not rooted() and GameClock.msec() >= _anim_lock:
 		visual.action("attack", 450)
 		_anim_lock = GameClock.msec() + 450
 	_acting = acting
@@ -135,6 +135,8 @@ func take_hit(amount: int, crit: bool, _color := Color.WHITE, attacker: Node = n
 		return false
 	set_dormant(false)
 	dealt += amount
+	if rooted():
+		FoxRaid.count(self, attacker, amount)
 	if is_instance_valid(sync):
 		sync.forward(self, amount, crit)
 	hp = maxi(1, hp - amount)
@@ -225,6 +227,9 @@ func mirror_phase(p: int) -> void:
 	if p <= phase:
 		return
 	phase = p
+	if rooted():
+		phase_changed.emit(self, p)
+		return
 	var color: Color = template.get("color", Color("ff6a4a"))
 	VfxKit.shockwave(get_parent(), global_position + Vector3(0, 0.1, 0), color, 7.0)
 	BattleVfx.burst(get_parent(), global_position + Vector3(0, 0.6, 0), color, 40, 1.6)

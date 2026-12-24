@@ -1661,6 +1661,10 @@ static func state(i: int, t: float = -1.0) -> Dictionary:
 		elif town_time(i, float(s[0]), float(s[1]), t):
 			place = "town"
 			doing = "stall"
+		elif fox_duty(e, p, t):
+			# The nine-tailed fox's hour (a stall keeper minds its stall).
+			place = String(FoxShrineData.ID)
+			doing = "fox"
 		else:
 			var plan := endgame_plan(i, float(s[0]), int(p.level), int(p.stars), bool(p.divine))
 			place = String(plan.place)
@@ -1703,6 +1707,23 @@ static func state(i: int, t: float = -1.0) -> Dictionary:
 	if not party.is_empty():
 		out["place"] = String(party.zone)
 	return out
+
+
+## Of the players strong enough for the nine-tailed fox (FoxShrineData), the share that
+## goes to a given window of it, each window a roll of its own; they come one by one over
+## the first FOX_COMING seconds of the gathering.
+const FOX_SHARE := 60
+const FOX_COMING := 240
+
+
+## Whether roster entry `e` with progress `p` is at the fox's shrine at t: Lv.100 with
+## the map's stars, and this window is one of its own (a pure function of name and window).
+static func fox_duty(e: Dictionary, p: Dictionary, t: float) -> bool:
+	if int(p.stars) < FoxShrineData.ENTRY_STAR or int(p.level) < Game.MAX_LEVEL or not FoxShrineData.gathering(t):
+		return false
+	var w := FoxShrineData.window_at(t)
+	var roll := WorldEvents.roll("fox|%s|%d" % [e.name, int(w.window)])
+	return roll % 100 < FOX_SHARE and t >= float(w.from) - float(FoxShrineData.GATHER) + float(roll / 100 % FOX_COMING)
 
 
 ## When player i last logged off before real time t (0 if never).

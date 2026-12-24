@@ -39,6 +39,12 @@ const TOWN_LIMITS := [20, 24, 28]
 const TOWN_PRESSURE := [16, 12]
 
 const FIELD_PRESSURE := [5, 4]
+## Shown at once in the nine-tailed fox's map (FoxShrineData), by quality, and under
+## memory pressure: its people are what brings it down.
+const FOX_LIMITS := [12, 16, 20]
+const FOX_PRESSURE := [10, 8]
+## Probes: exactly this many there (-1: the limits above).
+static var fox_crowd := -1
 ## Seconds between two turns of the world chat (randomly 0.6-1.4 times this; the timer
 ## waits while a conversation is still going). A turn is one line, or a conversation
 ## (THREAD_CHANCE: ChatThreads, one opens and 1-3 answer a few seconds apart), now and
@@ -358,7 +364,7 @@ func _apply(states: Array[Dictionary], t: float, initial: bool) -> void:
 		if ka != kb:
 			return ka < kb
 		return (a.party_members as Array).find(int(a.index)) < (b.party_members as Array).find(int(b.index)))
-	var cap := limit_here(zone.is_town)
+	var cap := limit_for(zone)
 	var limit: int = maxi(1, cap - Game.party().size()) if cap > 0 else 0
 	var keep := {}
 	if zone.is_town:
@@ -434,6 +440,20 @@ static func limit_here(town: bool) -> int:
 	return limit
 
 
+## The same for a zone: the nine-tailed fox's map shows its crowd.
+static func limit_for(p_zone: Zone) -> int:
+	if not bool(p_zone.data.get("fox_raid", false)):
+		return limit_here(p_zone.is_town)
+	if limit_here(false) <= 0:
+		return 0
+	if fox_crowd >= 0:
+		return fox_crowd + Game.party().size()
+	var limit := int(FOX_LIMITS[clampi(GameSettings.quality, 0, 2)])
+	if MemoryGuard.pressure > 0:
+		limit = mini(limit, int(FOX_PRESSURE[clampi(MemoryGuard.pressure - 1, 0, 1)]))
+	return limit
+
+
 ## Player i standing here joins the hero's party where it is (Zone._spawn_party): it is
 ## handed over and no longer shown as hunting alone. null when it is not here.
 func adopt(i: int) -> FieldPlayer:
@@ -480,6 +500,11 @@ func _spawn(i: int, t: float, initial: bool, s: Dictionary = {}) -> void:
 		p.global_position = at + Vector3(0, 0.3, 0)
 		if not initial:
 			VfxKit.flash(zone, p.global_position + Vector3(0, 1.0, 0), Color("bfe8ff"), 1.4)
+		return
+	var raid := FoxRaid.of(zone)
+	if initial and raid != null:
+		# The nine-tailed fox's crowd is already round the stone when the hero comes.
+		p.global_position = raid.gang.waiting_spot(p) + Vector3(0, 0.3, 0)
 		return
 	var lead := p.party_leader()
 	if initial and not zone.is_town and lead != null:

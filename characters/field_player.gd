@@ -49,6 +49,9 @@ var _away := false
 var _leaving := false
 ## Running from a fight it was losing until then (ticks), like a player backing off to heal.
 var _flee_until := 0
+## In the nine-tailed fox's map a fallen player is back at the entrance this soon, as the
+## hero is.
+const FOX_BACK := 12.0
 ## Out of potions: walking back to the entrance to go and buy more.
 var _restocking := false
 var _rng := RandomNumberGenerator.new()
@@ -602,6 +605,8 @@ func _ally_hp_ratio() -> float:
 func _in_combat() -> bool:
 	if party_mode:
 		return super._in_combat()
+	if fox_raid() != null and not fox_raid().alive():
+		return false
 	if target != null and is_instance_valid(target):
 		return true
 	for mate in near_mates():
@@ -685,7 +690,7 @@ func _use_potions() -> void:
 		return
 	if _potion_cd > 0.0 or Time.get_ticks_msec() < _cast_until:
 		return
-	if int(member.get("potions", 0)) <= 0 and float(hp) / float(max_hp) < 0.5 and not party_mode:
+	if int(member.get("potions", 0)) <= 0 and float(hp) / float(max_hp) < 0.5 and not party_mode and fox_raid() == null:
 		_restocking = true
 	if float(hp) / float(max_hp) < 0.5 and int(member.get("potions", 0)) > 0:
 		member["potions"] = int(member.potions) - 1
@@ -706,7 +711,7 @@ func _die() -> void:
 	dismount()
 	_dead = true
 	target = null
-	_revive_timer = 6.0
+	_revive_timer = FOX_BACK if fox_raid() != null else 6.0
 	_away = false
 	visual.hold_last_frame("Death_A")
 	_label.text = "%s ล้ม..." % member.name
@@ -721,7 +726,7 @@ func _revive() -> void:
 		member["potions"] = WorldPlayers.POTIONS
 		_label.text = _level_text()
 		return
-	if not _away:
+	if not _away and fox_raid() == null:
 		_away = true
 		visible = false
 		_revive_timer = AWAY_AFTER_FALL
@@ -740,6 +745,9 @@ func _revive() -> void:
 	_label.text = _level_text()
 	_update_bar()
 	_pick_camp()
+	if fox_raid() != null:
+		VfxKit.flash(zone, global_position + Vector3(0, 1.0, 0), Color("bfe8ff"), 1.4)
+		fox_raid().gang.came_back(self)
 
 
 # --- Where it goes -----------------------------------------------------------------
@@ -785,6 +793,11 @@ func _camp_center() -> Vector3:
 func _fight(delta: float) -> Vector3:
 	if party_mode:
 		return super._fight(delta)
+	var raid := fox_raid()
+	if raid != null:
+		# The nine-tailed fox: to its place round it first, then as in any fight.
+		var step := raid.gang.approach(self, delta)
+		return step if step.is_finite() else super._fight(delta)
 	var dodge := _dodge_world_boss(delta)
 	if dodge.is_finite():
 		return dodge
@@ -816,6 +829,8 @@ func _go_shopping() -> void:
 func _pick_target() -> Mob:
 	if party_mode:
 		return super._pick_target()
+	if fox_raid() != null:
+		return fox_raid().gang.target_for(self)
 	if hero.safe_zone or _camp.is_empty() or _fleeing():
 		return null
 	var wboss := _join_world_boss()
@@ -935,6 +950,8 @@ func _dodge_world_boss(delta: float) -> Vector3:
 func _follow(delta: float) -> Vector3:
 	if party_mode:
 		return _party_follow(delta)
+	if fox_raid() != null:
+		return fox_raid().gang.wait(self, delta)
 	var dodge := _dodge_world_boss(delta)
 	if dodge.is_finite():
 		return dodge
@@ -1083,8 +1100,26 @@ func mates() -> Array[FieldPlayer]:
 	return _mates
 
 
-## Its people here who are up and near it (heals and buffs reach them).
+## The raid against the nine-tailed fox when this is its map (FoxRaid), else null.
+func fox_raid() -> FoxRaid:
+	var raid := FoxRaid.active
+	return raid if raid != null and raid.zone == zone and not puppet else null
+
+
+var _fox_mates: Array[FieldPlayer] = []
+var _fox_mates_in := 0.0
+
+
+## Its people here who are up and near it (heals and buffs reach them); against the fox
+## the fighters standing round it, a party's worth.
 func near_mates() -> Array[FieldPlayer]:
+	var raid := fox_raid()
+	if raid != null and not party_mode:
+		var now := GameClock.now()
+		if now >= _fox_mates_in:
+			_fox_mates_in = now + 0.6
+			_fox_mates = raid.gang.mates_of(self, PARTY_NEAR)
+		return _fox_mates.filter(func(m: Variant): return is_instance_valid(m) and not (m as FieldPlayer)._dead)
 	var out: Array[FieldPlayer] = []
 	for mate in mates():
 		if is_instance_valid(mate) and mate.visible and not mate._dead and not mate._away \

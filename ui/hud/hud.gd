@@ -353,6 +353,11 @@ func show_death(visible_flag: bool, title := "คุณพ่ายแพ้…"
 		create_tween().tween_property(_death_panel, "modulate:a", 1.0, 0.6)
 
 
+## The count on the death screen while it is up.
+func death_word(sub: String) -> void:
+	_death_sub.text = sub
+
+
 var _refresh_in := 0.0
 var _timer_elapsed := 0.0
 var _stick_link := Callable()

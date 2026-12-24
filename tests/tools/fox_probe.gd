@@ -1,0 +1,164 @@
+extends Node
+## The nine-tailed fox (FoxShrineData, FoxRaid) measured.
+##   godot --headless --path . res://tests/tools/fox_probe.tscn -- attend [WINDOWS]
+## prints for the next WINDOWS windows of the clock how many world players would be there at
+## its start and in its middle, their levels, stars and classes.
+##   … -- fight PEOPLE [CLASS] [STARS] [SECONDS] [auto|stand|none]
+## runs the real fight in the real map with PEOPLE world players (the real attendees of a
+## window) and the hero as class_dps_probe builds it (CLASS warrior, ★500), on auto: the
+## fox's health and who stands every 15 s, then how long it took, who dealt what, how many
+## fell. "none": no hero at all (it stands at the gate). Real time: the hero's and the
+## companions' locks run on the wall clock.
+const Dps := preload("res://tests/tools/class_dps_probe.gd")
+
+var main: Node
+var falls := {}
+var hits := 0
+
+
+func _ready() -> void:
+	var args := OS.get_cmdline_user_args()
+	ZoneData.ensure()
+	match args[0] if args.size() > 0 else "attend":
+		"attend":
+			attend(int(args[1]) if args.size() > 1 else 16)
+			get_tree().quit()
+		"fight":
+			await fight(int(args[1]), StringName(args[2]) if args.size() > 2 else &"warrior", int(args[3]) if args.size() > 3 else 500, float(args[4]) if args.size() > 4 else 1260.0, args[5] if args.size() > 5 else "auto")
+			get_tree().quit()
+
+
+func attend(windows: int) -> void:
+	var t := WorldPlayers.now()
+	var sums := {}
+	for k in windows:
+		var w := FoxShrineData.window_at(t)
+		var rows := []
+		for moment in [-60.0, 120.0, 600.0]:
+			var here := []
+			for i in WorldPlayers.size():
+				var s := WorldPlayers.state(i, float(w.from) + float(moment))
+				if bool(s.online) and String(s.place) == String(FoxShrineData.ID):
+					here.append(s)
+			rows.append(here)
+		var stars := 0.0
+		for s in rows[1]:
+			stars += float(s.stars)
+		var hour := int(fposmod(float(w.from) + float(WorldPlayers.TZ), 86400.0) / 3600.0)
+		print("WINDOW %d %02d:00 gathering %d, at +2 min %d, at +10 min %d, mean stars %.0f" % [int(w.window), hour, rows[0].size(), rows[1].size(), rows[2].size(), stars / maxf(1.0, rows[1].size())])
+		sums[hour] = int(sums.get(hour, 0)) + rows[1].size()
+		t = float(w.until) + 1.0
+	print("BY HOUR ", sums)
+
+
+func fight(people: int, cls: StringName, stars: int, seconds: float, how: String) -> void:
+	InputSetup.ensure_defaults()
+	GameSettings.load_settings()
+	GameSettings.show_world_players = true
+	GameSettings.quality = 2
+	WorldPresence.enabled = true
+	WorldPresence.fox_crowd = people
+	# The next window with that many attendees, three seconds before its hour.
+	var t := WorldPlayers.now()
+	for k in 40:
+		var w := FoxShrineData.window_at(t)
+		var n := 0
+		for i in WorldPlayers.size():
+			var s := WorldPlayers.state(i, float(w.from) + 60.0)
+			n += 1 if bool(s.online) and String(s.place) == String(FoxShrineData.ID) else 0
+		if n >= people:
+			WorldPresence.clock_offset = float(w.from) - 6.0 - WorldPlayers.now()
+			break
+		t = float(w.until) + 1.0
+	main = (load("res://scenes/main.tscn") as PackedScene).instantiate()
+	add_child(main)
+	await get_tree().create_timer(0.3).timeout
+	if main.title_screen:
+		main.title_screen.queue_free()
+		main.title_screen = null
+	Dps.build(cls, 100, stars)
+	Game.profile.loadout = Dps.ascended_bar(cls, "single") if Game.is_ascended() else Dps.best_bar(cls, "single")
+	Game.profile.hp = 1 << 30
+	await main.go(FoxShrineData.ID, true)
+	await get_tree().create_timer(0.2).timeout
+	var zone: Zone = main.zone
+	var hero := zone.hero
+	Game.profile.hp = hero.stats.max_hp
+	Game.profile.mp = hero.stats.max_mp
+	var raid := FoxRaid.of(zone)
+	hero.global_position = FoxShrineArt.BOSS_POS + Vector3(0, 0.2, 7.5) if how != "none" else zone.entrance()
+	while not raid.alive():
+		await get_tree().create_timer(0.25).timeout
+	var fox := raid.mob
+	print("FIGHT %d world players, hero %s ★%d (%s): fox hp %d def %d" % [raid.gang.people().size(), cls, stars, how, fox.max_hp, int(fox.stats.def)])
+	if how == "auto":
+		hero.set_auto(true)
+	var from := GameClock.now()
+	var said := 0.0
+	var down := {}
+	var hero_falls := 0
+	var was_dead := false
+	while is_instance_valid(fox) and not fox.is_dead() and GameClock.now() - from < seconds:
+		await get_tree().create_timer(0.25).timeout
+		if not is_instance_valid(fox):
+			break
+		var up := 0
+		for p in raid.gang.people():
+			if p._dead and not bool(down.get(p, false)):
+				falls[p.member.name] = int(falls.get(p.member.name, 0)) + 1
+			down[p] = p._dead
+			up += 0 if p._dead else 1
+		if how == "auto":
+			if hero.is_dead() and not was_dead:
+				hero_falls += 1
+			was_dead = hero.is_dead()
+			if not hero.is_dead():
+				# A player's hands: potions, back into the fight after a fall, out of the warnings.
+				if Game.profile.hp < int(hero.stats.max_hp) * 0.4:
+					Game.profile.hp = mini(hero.stats.max_hp, Game.profile.hp + int(hero.stats.max_hp * 0.4 * 0.07))
+				Game.profile.mp = hero.stats.max_mp
+				_hands(hero, raid)
+		if GameClock.now() - from >= said:
+			print("  t %4d s  hp %5.1f%%  phase %d  up %d/%d  casts %d spirits %d" % [int(GameClock.now() - from), 100.0 * fox.hp / fox.max_hp, fox.phase, up, down.size(), raid._ids, raid.spirits.size()])
+			said += 15.0
+	var took := GameClock.now() - from
+	var left := 100.0 * fox.hp / fox.max_hp if is_instance_valid(fox) and not fox.is_dead() else 0.0
+	print("RESULT people %d hero %s: %s after %d s (%.1f min), hp left %.1f%%, hero fell %d, falls %s" % [people, how, "DOWN" if left <= 0.0 else "still up", int(took), took / 60.0, left, hero_falls, str(falls)])
+	var rows := raid.ranking()
+	for r in rows.slice(0, 24):
+		print("  %2d. %-22s %12d  %.1f%%  %.0f/s" % [r.rank, r.name, r.dealt, 100.0 * r.dealt / fox.max_hp if is_instance_valid(fox) else 0.0, float(r.dealt) / maxf(1.0, took)])
+	print("PAID ", raid.paid)
+	Engine.time_scale = 1.0
+
+
+## The hero steps out of a warning like a fair player: seen after half a second.
+var _to := Vector3.INF
+var _seen := -1
+
+
+func _hands(hero: Hero, raid: FoxRaid) -> void:
+	var c := raid.gang._pending()
+	if c.is_empty() or float(c.t) < 0.5:
+		if c.is_empty() and _to.is_finite():
+			_to = Vector3.INF
+			hero.set_auto(true)
+			hero.move_input = Vector2.ZERO
+		return
+	if _seen != int(c.id):
+		_seen = int(c.id)
+		_to = Vector3.INF
+		if FoxGang.danger(c, hero.global_position, 0.6):
+			for step in [2.0, 4.0, 6.0, 9.0, 12.0, 16.0]:
+				for k in 16:
+					var p := hero.global_position + Vector3.BACK.rotated(Vector3.UP, TAU * k / 16.0) * float(step)
+					if not FoxGang.danger(c, p, 0.8) and Vector2(p.x - raid.mob.global_position.x, p.z - raid.mob.global_position.z).length() > 5.4:
+						_to = p
+						break
+				if _to.is_finite():
+					break
+	if _to.is_finite():
+		# Moved at its own pace: 0.25 s a look.
+		var d := _to - hero.global_position
+		d.y = 0.0
+		var pace := float(hero.stats.speed) * 0.25
+		hero.global_position += d.normalized() * minf(pace, d.length())

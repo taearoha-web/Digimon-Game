@@ -429,9 +429,13 @@ func _physics_process(delta: float) -> void:
 	# The dragon tomb's boss (DragonBoss): apart from a marked player, out of the claw's cone.
 	if not escape.is_finite() and DragonBoss.active != null:
 		escape = DragonBoss.danger_escape(global_position, self)
+	# The nine-tailed fox's warnings (FoxGang): out of them, or a stand on safe ground.
+	var fox_step := FoxRaid.active.gang.dodge(self, delta) if FoxRaid.active != null and not hero.safe_zone else Vector3.INF
 	if escape.is_finite():
 		_face(escape, delta, 14.0)
 		desired = escape * float(stats.speed) * 1.25
+	elif fox_step.is_finite():
+		desired = fox_step
 	elif not casting:
 		if target != null and is_instance_valid(target) and not target.is_dead() and not hero.safe_zone:
 			desired = _fight(delta)
@@ -572,7 +576,7 @@ func _pick_target() -> Mob:
 		var mob := node as Mob
 		if mob == null or mob.is_dead():
 			continue
-		var d := _flat(mob.global_position - hero.global_position).length()
+		var d := _flat(mob.global_position - hero.global_position).length() - mob.girth_slack()
 		if d < best_d and (mob.hostile or d < 7.0):
 			best_d = d
 			best = mob
@@ -634,9 +638,22 @@ func _fight(delta: float) -> Vector3:
 			return back.normalized() * float(stats.speed) * 1.2
 	if distance > reach:
 		return to.normalized() * float(stats.speed) * 1.05 * AscendBuffs.run_mult(self) * AscendBuffsB.run_rate(self) ## ★500 buffs: zenith_hawkeye, aria_of_eternity
-	if _try_skills(to.length()):
+	if _try_skills(to.length() - target.girth_slack()):
 		return Vector3.ZERO
 	if _attack_timer <= 0.0:
+		_basic_attack()
+	return Vector3.ZERO
+
+
+## Fights from where it stands: its target in reach is struck, nobody is walked after.
+func strike_in_place(delta: float) -> Vector3:
+	if target == null or not is_instance_valid(target) or target.is_dead() or hero.safe_zone:
+		return Vector3.ZERO
+	var to := _flat(target.global_position - global_position)
+	_face(to, delta, 18.0)
+	if to.length() - target.body_radius() > float((data.attack as Dictionary).range) * 0.85 or Time.get_ticks_msec() < _cast_until:
+		return Vector3.ZERO
+	if not _try_skills(to.length() - target.girth_slack()) and _attack_timer <= 0.0:
 		_basic_attack()
 	return Vector3.ZERO
 
@@ -879,7 +896,7 @@ func _deal(mob: Mob, mult: float, color: Color, _vfx: StringName, melee: bool, s
 func raven_target() -> Mob:
 	if _dead or not is_instance_valid(target) or target.is_dead():
 		return null
-	return target if _flat(target.global_position - global_position).length() <= 16.0 else null
+	return target if _flat(target.global_position - global_position).length() <= 16.0 + target.girth_slack() else null
 
 
 func raven_strike(mob: Mob, group := false) -> void:

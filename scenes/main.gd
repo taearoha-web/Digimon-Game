@@ -595,6 +595,9 @@ func show_ending() -> void:
 func _on_hero_died() -> void:
 	if Game.current_zone == &"guildwar":
 		return  # the war itself brings the hero back to its base (GuildWarMatch)
+	if zone != null and is_instance_valid(zone) and bool(zone.data.get("revive_here", false)):
+		await _rise_at_gate()
+		return
 	var fallen_in := zone
 	# The game runs under the menu: a fall closes it so the player sees what happened.
 	if menu and menu.is_open:
@@ -625,6 +628,38 @@ func _on_hero_died() -> void:
 		return
 	_traveling = false
 	await go(&"town")
+
+
+## Seconds a hero lies before it gets up at the entrance of a "revive_here" map.
+const GATE_COUNT := 5
+
+
+## A fall in a map that keeps its fallen (the nine-tailed fox's): after a short count the
+## hero stands up at the map's entrance with full health, and no gold is lost.
+func _rise_at_gate() -> void:
+	var fallen_in := zone
+	if menu and menu.is_open:
+		menu.close_menu()
+	_close_screens_on_death()
+	hud.show_death(true, "คุณล้มลง!", "ลุกขึ้นที่ทางเข้าในอีก %d วินาที" % GATE_COUNT)
+	for k in GATE_COUNT:
+		await get_tree().create_timer(1.0).timeout
+		hud.death_word("ลุกขึ้นที่ทางเข้าในอีก %d วินาที" % (GATE_COUNT - 1 - k))
+		# Gone meanwhile (a town scroll, the character select): the trip brings the hero up.
+		if zone != fallen_in or not is_instance_valid(fallen_in) or title_screen != null or not Game.playing:
+			break
+	hud.show_death(false)
+	var stats := Game.stats_now()
+	Game.profile.hp = int(stats.max_hp)
+	Game.profile.mp = stats.max_mp
+	if zone != fallen_in or not is_instance_valid(fallen_in) or not is_instance_valid(fallen_in.hero) or title_screen != null or not Game.playing:
+		return
+	var hero := fallen_in.hero
+	hero.global_position = fallen_in.entrance() + Vector3(randf_range(-1.5, 1.5), 0.3, 0.0)
+	hero.velocity = Vector3.ZERO
+	hero.revive()
+	hero.grace(3.0)
+	VfxKit.level_up(fallen_in, hero.global_position)
 
 
 ## The game runs under the shop, the storage and the other desks too: a fall closes the

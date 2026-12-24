@@ -2294,6 +2294,8 @@ func _on_mob_died(mob: Mob) -> void:
 		# Its prizes are FoxRaid's alone: no field loot.
 		FoxRaid.of(self).died(mob)
 		return
+	if mob.monster_id == FoxShrineData.SPIRIT:
+		return
 	# A world player's kill is its own: the hero earns EXP by its share of the damage,
 	# and the kill (loot, quests) only when it dealt most of it.
 	var share := mob.party_share()

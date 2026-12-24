@@ -13,7 +13,7 @@ const MOVES := {
 	"rain": ["ฝนเพลิงจิ้งจอก", 1.8, 0.40],
 	"beam": ["ลำแสงเก้าหางล้างผลาญ", 2.4, 0.85],
 	"spirits": ["ปลุกวิญญาณจิ้งจอก", 2.0, 0.0],
-	"moon": ["จันทร์สีเลือดล้างภพ", 5.0, 0.99],
+	"moon": ["จันทร์สีเลือดล้างภพ", 5.0, 1.25],
 }
 const CLAW_R := 17.0
 const CLAW_HALF := 0.95
@@ -30,6 +30,24 @@ const MOON_R := 60.0
 const MOON_SAFE := 4
 const MOON_SAFE_R := 6.5
 const MOON_SAFE_AT := 21.0
+const SPIRIT_AT := 23.0
+
+## Its health at the start of each phase (1: the first roar and moon, 2: the second, 3: the
+## last rage), and what each phase (0 to 3) does: the order of its moves, the seconds of
+## rest between two, the warning's length and the blow's strength against the table above.
+const PHASES := [0.66, 0.33, 0.15]
+const CYCLES := [
+	["claw", "rain", "tails", "claw", "beam", "rain", "spirits"],
+	["rain", "claw", "beam", "tails", "spirits", "rain", "claw", "beam"],
+	["beam", "tails", "rain", "claw", "spirits", "tails", "beam", "rain"],
+	["claw", "rain", "beam", "tails", "rain", "claw", "beam", "spirits"],
+]
+const REST := [3.2, 2.5, 1.9, 1.1]
+const HASTE := [1.0, 0.94, 0.88, 0.8]
+const FURY := [1.0, 1.06, 1.12, 1.25]
+## How many blows of one move can land on the same body (the tails' strips cross at the
+## fox's feet, the fire falls where people crowd).
+const MOST_HITS := {"rain": 2}
 
 
 static func title(kind: String) -> String:
@@ -67,7 +85,7 @@ static func plan(kind: String, at: Vector3, dir: Vector3, targets: Array, rng: R
 			out.append({"type": "line", "c": c, "dir": d, "len": BEAM_LEN, "w": BEAM_W, "at": 0.0})
 		"spirits":
 			for i in SPIRITS:
-				out.append({"type": "circle", "c": c + d.rotated(Vector3.UP, TAU * float(i) / float(SPIRITS)) * 12.0, "r": 2.0, "at": float(i) * 0.1})
+				out.append({"type": "circle", "c": c + d.rotated(Vector3.UP, TAU * float(i) / float(SPIRITS)) * SPIRIT_AT, "r": 2.0, "at": float(i) * 0.1})
 		"moon":
 			var safe: Array = []
 			var turn := rng.randf() * TAU
@@ -77,25 +95,58 @@ static func plan(kind: String, at: Vector3, dir: Vector3, targets: Array, rng: R
 	return out
 
 
+## The phase a fox with this share of its health left is in.
+static func phase_at(ratio: float) -> int:
+	var n := 0
+	for at in PHASES:
+		if ratio < float(at):
+			n += 1
+	return n
+
+
+## The `n`th move of phase `phase`.
+static func pick(phase: int, n: int) -> String:
+	var cycle: Array = CYCLES[clampi(phase, 0, CYCLES.size() - 1)]
+	return String(cycle[posmod(n, cycle.size())])
+
+
+static func most_hits(kind: String) -> int:
+	return int(MOST_HITS.get(kind, 1))
+
+
+## The seconds from the first blow to the last.
+static func span(shapes: Array) -> float:
+	var last := 0.0
+	for s in shapes:
+		last = maxf(last, float(s.at))
+	return last
+
+
 ## Whether someone standing at `p` is hit by `shape`.
 static func hits(shape: Dictionary, p: Vector3) -> bool:
+	return near(shape, p, 0.0)
+
+
+## Whether `p` is in `shape` or within `margin` metres of its edge (who wants to be sure).
+static func near(shape: Dictionary, p: Vector3, margin: float) -> bool:
 	var c: Vector3 = shape.c
 	var d := Vector2(p.x - c.x, p.z - c.z)
 	match String(shape.type):
 		"circle":
-			return d.length() <= float(shape.r)
+			return d.length() <= float(shape.r) + margin
 		"fan":
 			var f: Vector3 = shape.dir
-			return d.length() <= float(shape.r) and (d.length() < 0.5 or absf(d.angle_to(Vector2(f.x, f.z))) <= float(shape.half))
+			var far := d.length()
+			return far <= float(shape.r) + margin and (far < 0.5 or absf(d.angle_to(Vector2(f.x, f.z))) <= float(shape.half) + margin / maxf(far, 1.0))
 		"line":
 			var l: Vector3 = shape.dir
 			var along := d.dot(Vector2(l.x, l.z))
-			return along >= 0.0 and along <= float(shape.len) and absf(d.cross(Vector2(l.x, l.z))) <= float(shape.w) * 0.5
+			return along >= -margin and along <= float(shape.len) + margin and absf(d.cross(Vector2(l.x, l.z))) <= float(shape.w) * 0.5 + margin
 		"outside":
-			if d.length() > float(shape.r):
+			if d.length() > float(shape.r) + margin:
 				return false
 			for s in shape.safe:
-				if Vector2(p.x - (s[0] as Vector3).x, p.z - (s[0] as Vector3).z).length() <= float(s[1]):
+				if Vector2(p.x - (s[0] as Vector3).x, p.z - (s[0] as Vector3).z).length() <= float(s[1]) - margin:
 					return false
 			return true
 	return false

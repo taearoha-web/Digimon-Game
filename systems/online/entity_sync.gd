@@ -1041,6 +1041,11 @@ func _on_event(data: Dictionary) -> void:
 			var m: Variant = mirrors.get(eid)
 			if m != null and is_instance_valid(m) and m.has_method("mirror_phase"):
 				m.mirror_phase(int(d.get("p", 0)))
+		"fox":
+			# The nine-tailed fox's move, its board, or its fall (FoxRaid).
+			var raid := FoxRaid.of(zone)
+			if raid != null:
+				raid.from_host(d)
 		"hit":
 			if String(d.get("to", "")) == Online.my_id():
 				_hurt_hero(eid, float(d.get("dmg", 0)))

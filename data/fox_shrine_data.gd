@@ -11,6 +11,9 @@ const ID: StringName = &"fox_shrine"
 const TITLE := "ศาลเจ้าจิ้งจอกเก้าหาง"
 const BOSS: StringName = &"nine_tail_fox"
 const BOSS_NAME := "จิ้งจอกเก้าหาง"
+## The small spirits it calls (FoxMoves "spirits"): one that reaches it heals it SPIRIT_HEAL.
+const SPIRIT: StringName = &"fox_spirit"
+const SPIRIT_HEAL := 0.01
 const ENTRY_STAR := 300
 const BOSS_LEVEL := 360
 
@@ -24,6 +27,8 @@ const GATHER := 5 * 60
 const META := "fox_boss"
 ## profile.flags[FLAG]: the last window whose prize the hero was paid.
 const FLAG := "fox_window"
+## profile.flags[DOWN]: the last window whose fox this hero saw fall (it stays down).
+const DOWN := "fox_down"
 const COLOR := Color("ff5a3c")
 const FIRE := Color("7fd8ff")
 
@@ -32,8 +37,10 @@ const LATE_HP := 1.0
 
 const MONSTERS := {
 	&"nine_tail_fox": {"fox": "nine_tail", "name": BOSS_NAME, "model": "remaster/star/Wolf", "height": 15.0, "girth": 5.0, "hit_y": 4.5,
-		"hp": 60.0, "atk": 12.0, "def": 3.4, "speed": 0.0, "aggro": true, "attack": "melee", "boss": true,
+		"hp": 2400.0, "atk": 12.0, "def": 3.4, "speed": 0.0, "aggro": true, "attack": "melee", "boss": true,
 		"color": COLOR, "exp": 1200.0, "gold": 900.0},
+	&"fox_spirit": {"toon": "dawn_spirit_fox", "toon_tint": Color(0.62, 0.95, 1.5), "name": "วิญญาณจิ้งจอก", "model": "dawn/Slime", "height": 2.0, "hover": 0.35,
+		"hp": 2.0, "atk": 1.0, "def": 1.2, "speed": 1.9, "aggro": true, "attack": "melee", "color": FIRE},
 }
 
 
