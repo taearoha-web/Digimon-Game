@@ -227,7 +227,7 @@ static func jewel_source(id: String, t: float) -> String:
 	if mount == "dark_steed":
 		return "%sดรอปที่%s %s%% ต่อตัว ใช้ทำ%s ครั้งละ 1 อัน" % [name, UnderworldData.TITLE, pct(MountData.DROP), String(MountData.info(mount).name)]
 	if id == FoxLoot.ORB:
-		return "%sได้แน่นอน %d ลูกเมื่อร่วมสู้บอสโลก%s (★%d) อันดับ 1-%d ได้ %s ลูก ใช้ทำสัตว์ขี่ชื่อเดียวกัน" % [name, FoxLoot.ORBS, FoxShrineData.BOSS_NAME,
+		return "%sได้แน่นอน %d ลูกเมื่อร่วมสู้บอสโลก%sที่%s (★%d) อันดับ 1-%d ได้ %s ลูก ใช้ทำสัตว์ขี่ชื่อเดียวกัน" % [name, FoxLoot.ORBS, FoxShrineData.BOSS_NAME, FoxShrineData.TITLE,
 			FoxShrineData.ENTRY_STAR, FoxLoot.RANK_ORBS.size(), FoxLoot.rank_text()]
 	if mount != "" and mount != SkyIsleLoot.MOUNT:
 		return "%sดรอปจากมอนตอนล่า %s%% ต่อตัว ใช้ทำ%s" % [name, pct(float(MountData.info(mount).drop)), String(MountData.info(mount).name)]
