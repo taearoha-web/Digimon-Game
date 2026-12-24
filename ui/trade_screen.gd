@@ -206,15 +206,14 @@ func _step_gold(dir: int) -> void:
 
 
 func _refresh_gold() -> void:
-	_my_gold_label.text = "เหรียญที่ให้: %d" % trade.my_gold
+	_my_gold_label.text = "เหรียญที่ให้: %s" % PlayerStall.thousands(trade.my_gold)
 	_step_button.text = "ทีละ %s" % _short(int(GOLD_STEPS[_gold_step]))
 
 
 static func _short(n: int) -> String:
-	if n >= 1000000:
-		return "%dM" % (n / 1000000)
-	if n >= 1000:
-		return "%dK" % (n / 1000)
+	for unit in [[1000000, "ล้าน"], [100000, "แสน"], [10000, "หมื่น"], [1000, "พัน"]]:
+		if n >= int(unit[0]):
+			return "%d %s" % [n / int(unit[0]), unit[1]]
 	return str(n)
 
 
@@ -226,7 +225,7 @@ func _rebuild() -> void:
 	var ys := scrolls.map(func(s): return (s as TouchScroll).retained_vertical_position())
 	var who := OnlineTrade.player_name(trade.partner)
 	_title.text = "แลกเปลี่ยนกับ %s" % who
-	_gold.text = "เหรียญ: %d" % int(Game.profile.gold)
+	_gold.text = "เหรียญ: %s" % PlayerStall.thousands(int(Game.profile.gold))
 	_mine_title.text = "ของคุณ" + (" · ล็อกแล้ว" if trade.my_lock else "")
 	_mine_title.add_theme_color_override("font_color", UIPalette.SUCCESS if trade.my_lock else UIPalette.TEXT)
 	_theirs_title.text = "ของ %s" % who + (" · ล็อกแล้ว" if trade.their_lock else "")
@@ -249,7 +248,7 @@ func _rebuild() -> void:
 		var row := _row(trade.theirs[i], "", Callable())
 		row.name = "Theirs_%d" % i
 		_theirs_box.add_child(row)
-	var gold_line := UIUtil.label("เหรียญที่ได้: %d" % trade.their_gold, &"BoldLabel")
+	var gold_line := UIUtil.label("เหรียญที่ได้: %s" % PlayerStall.thousands(trade.their_gold), &"BoldLabel")
 	gold_line.name = "TheirGold"
 	gold_line.add_theme_color_override("font_color", UIPalette.GOLD)
 	_theirs_box.add_child(gold_line)

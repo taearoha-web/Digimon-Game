@@ -205,7 +205,7 @@ static func progress(id: String, profile: Dictionary) -> String:
 	if row.is_empty():
 		return ""
 	var goal := int(row.goal)
-	return "%d/%d" % [mini(value_of(row.kind, profile), goal), goal]
+	return "%s/%s" % [PlayerStall.thousands(mini(value_of(row.kind, profile), goal)), PlayerStall.thousands(goal)]
 
 
 ## The index (in TABLE) of the chosen title's achievement, -1 for none.

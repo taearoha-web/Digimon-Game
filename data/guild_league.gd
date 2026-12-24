@@ -1223,7 +1223,7 @@ static func claim(t := -1.0) -> String:
 static func reward_text(reward: Dictionary) -> String:
 	var parts: PackedStringArray = []
 	if int(reward.get("gold", 0)) > 0:
-		parts.append("%s ทอง" % GuildScreen._num(int(reward.get("gold", 0))))
+		parts.append("%s เหรียญ" % GuildScreen._num(int(reward.get("gold", 0))))
 	var jewels: Dictionary = reward.get("jewels", {})
 	for id in jewels:
 		parts.append("%s ×%d" % [ItemData.JEWELS[id].name, int(jewels[id])])
@@ -1350,7 +1350,7 @@ static func tick(t := -1.0) -> bool:
 	if hero_champion(t):
 		Game.say("%s กิลด์ของคุณเป็น%s: EXP +%d%% ทั้งสัปดาห์ และร้านลับ%sเปิดแล้ว" % [CROWN, CASTLE_TITLE, int(EXP_BONUS * 100.0), CASTLE_TITLE], &"success")
 	if Game.guild() > 0 and emperor_now(t) == Game.guild():
-		Game.say("กิลด์ของคุณเป็น%s! รับโบนัสเพชรเคออสและตำแหน่งได้ที่หน้าลีกกิลด์" % EMPEROR_TITLE, &"success")
+		Game.say("กิลด์ของคุณเป็น%s! รับโบนัสเพชรชาออสและตำแหน่งได้ที่หน้าลีกกิลด์" % EMPEROR_TITLE, &"success")
 	if not claimable(t).is_empty():
 		Game.say("กิลด์ของคุณติด 3 อันดับแรก! รับรางวัลได้ที่หน้าลีกกิลด์", &"success")
 	# The hero's name plate wears (or drops) the crown.

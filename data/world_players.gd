@@ -2716,7 +2716,7 @@ static func full_set_text(s: Dictionary) -> String:
 	return "ชุดเทพครบ" if stars == DivineGearData.STARS else "ชุด★%d ครบ" % stars
 
 
-const ERRAND_TEXT := {"quest": " · ส่งเควส", "enhance": " · ตีบวก", "skill": " · เรียนสกิล", "guildwar": " · รวมพลสงครามกิลด์"}
+const ERRAND_TEXT := {"quest": " · ส่งเควสต์", "enhance": " · ตีบวก", "skill": " · เรียนสกิล", "guildwar": " · รวมพลสงครามกิลด์"}
 
 
 ## Where a player is, for the guild roster.

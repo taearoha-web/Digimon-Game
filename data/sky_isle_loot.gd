@@ -272,7 +272,7 @@ static func _has_room(item: Dictionary) -> bool:
 static func prize_text(result: Dictionary) -> String:
 	var parts: PackedStringArray = []
 	if int(result.get("gold", 0)) > 0:
-		parts.append("เหรียญทอง +%d" % int(result.gold))
+		parts.append("เหรียญทอง +%s" % PlayerStall.thousands(int(result.gold)))
 	var piles := {}
 	var order: Array = []
 	for item in result.get("items", []):

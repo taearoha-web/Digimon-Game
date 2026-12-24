@@ -228,7 +228,7 @@ func _build_result(result: Dictionary) -> void:
 	column.add_child(bar)
 	var tween := create_tween().set_pause_mode(Tween.TWEEN_PAUSE_PROCESS)
 	tween.tween_property(bar, "value", PvpData.progress(int(result.rp_after)), 0.9).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
-	var rewards := "รางวัล: เหรียญ +%d · EXP +%d" % [int(result.gold), int(result.exp)]
+	var rewards := "รางวัล: เหรียญ +%s · EXP +%s" % [PlayerStall.thousands(int(result.gold)), PlayerStall.thousands(int(result.exp))]
 	if int(result.streak) >= 2:
 		rewards += " · ชนะติด %d" % int(result.streak)
 	column.add_child(UIUtil.label(rewards, &"SubHeaderLabel", HORIZONTAL_ALIGNMENT_CENTER))

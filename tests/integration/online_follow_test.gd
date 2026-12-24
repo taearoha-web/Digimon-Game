@@ -81,7 +81,7 @@ func _ready() -> void:
 	hud._gold_label.text = "0"
 	Game.profile.gold = 193557
 	hud._refresh()
-	check(hud._gold_label.text == "193557", "a continued hero's coins show at once (%s)" % hud._gold_label.text)
+	check(hud._gold_label.text == "193,557", "a continued hero's coins show at once (%s)" % hud._gold_label.text)
 	hud._update_online_party()
 	var card: Dictionary = hud._online_cards[0]
 	check((card.card as Control).visible and (card.follow as Button).text == "หยุด", "the card shows หยุด while following")

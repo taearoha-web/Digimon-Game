@@ -515,7 +515,7 @@ func _build_maze() -> void:
 	for k in range(1, MazeLayout.PLAZAS.size()):
 		var at := MazeLayout.plaza_center(k)
 		var corner := Vector3(-signf(at.x), 0, -signf(at.z)) * (float(MazeLayout.PLAZAS[k][2]) * MazeLayout.CELL * 0.5 - 3.5)
-		_add_warp(at + corner, "วาปกลับเมือง")
+		_add_warp(at + corner, "วาร์ปกลับเมือง")
 
 
 ## The guild war's castle siege: a camp per guild of the war coming (GuildWarMatch.arena_colors:
@@ -627,8 +627,8 @@ func _build_field() -> void:
 	if is_tower:
 		_start = Vector3(0, 0, 0)
 	if not bool(data.get("arena", false)) and not is_tower and not story:
-		_add_warp(_start + Vector3(3.5, 0, -5.0), "วาปกลับเมือง / ข้ามแมพ")
-		_add_warp(Vector3(field_radius - 10.0, 0, -6.0), "วาปกลับเมือง / ข้ามแมพ")
+		_add_warp(_start + Vector3(3.5, 0, -5.0), "วาร์ปกลับเมือง / ข้ามแมพ")
+		_add_warp(Vector3(field_radius - 10.0, 0, -6.0), "วาร์ปกลับเมือง / ข้ามแมพ")
 	_make_weather(StringName(data.get("weather", &"")))
 
 
@@ -675,7 +675,7 @@ func _build_star_field() -> void:
 		var next := ZoneData.get_zone(data.next)
 		portals.append({"to":data.next,"pos":layout.exit,"label":"%s • ดาว %d" % [next.name,int(next.star)],"level":100})
 	for portal in portals: _make_portal(portal)
-	_add_warp(_start + Vector3(3.5,0,-3.5), "วาปกลับเมือง / ข้ามแมพ")
+	_add_warp(_start + Vector3(3.5,0,-3.5), "วาร์ปกลับเมือง / ข้ามแมพ")
 	_make_boundary_walls(55.0)
 	# บทที่ 2 (StoryChapter2): the sanctum's guardian and the abyss exile stand by the
 	# entrance; the throne stage's portal opens in the abyss while the finale is active.
@@ -972,7 +972,7 @@ func _build_town() -> void:
 	add_child(board)
 	board.setup("daily", "กระดานเควสต์รายวัน", &"mage", "งานประจำวัน")
 	npcs.append(board)
-	_add_warp(JapanVillage.WARP, "จุดวาปข้ามแมพ / กลับเมือง")
+	_add_warp(JapanVillage.WARP, "จุดวาร์ปข้ามแมพ / กลับเมือง")
 	# The door to the guild halls at the foot of the keep's steps (members only).
 	var door := HallDoor.new()
 	door.position = JapanVillage.HALL_DOOR
@@ -995,7 +995,7 @@ func _build_hall() -> void:
 	portals = [{"to": &"town", "pos": GuildHall.EXIT, "label": "กลับหมู่บ้าน", "level": 1}]
 	_make_portal(portals[0])
 	await _slice()
-	_add_warp(GuildHall.WARP, "จุดวาปข้ามแมพ / กลับเมือง")
+	_add_warp(GuildHall.WARP, "จุดวาร์ปข้ามแมพ / กลับเมือง")
 	_add_npc("steward", GuildHallData.STEWARD, &"warrior", "พรแห่งโถง · ตารางสงคราม · สมัครรบ", GuildHall.STEWARD, "Knight", GuildHall.STEWARD + Vector3(1.0, 0, 20.0))
 	await _slice()
 	var board := NoticeBoard.new()
@@ -1536,7 +1536,7 @@ func _add_warp(pos: Vector3, title: String) -> void:
 	var stone := WarpStone.new()
 	stone.position = pos
 	add_child(stone)
-	stone.setup("warp", "เสาวาป", &"mage", title)
+	stone.setup("warp", "เสาวาร์ป", &"mage", title)
 	npcs.append(stone)
 
 

@@ -138,7 +138,7 @@ func _lobby(list: VBoxContainer, column: VBoxContainer, note: String) -> void:
 	var stars := int(Game.paragon().level)
 	var preview := DungeonData.rewards(int(Game.profile.level), stars, true, RandomNumberGenerator.new())
 	var first := "เคลียร์แรกของสัปดาห์ (%s): เกล็ดมังกรโบราณ x%d + ขนนก" % ["ยังไม่ได้รับ" if DungeonData.first_of_week_ready() else "รับแล้วสัปดาห์นี้", DungeonData.FIRST_WEEK_SCALES]
-	list.add_child(_card("รางวัล", "%s\nทุกรอบ: เหรียญ %d · EXP %d · เกล็ดมังกรโบราณ x%d-%d (บอสดรอปเสมอ) · เพชรม่วง/ชมพู/ชาออส\nเกล็ดมังกรแลกของเฉพาะดันเจี้ยนได้ที่แท็บ \"แลกเกล็ดมังกร\" · เวลาที่ดีที่สุดของสัปดาห์ติดอันดับ" % [first, int(preview.gold), int(preview.exp), DungeonData.SCALE_MIN, DungeonData.SCALE_MAX]))
+	list.add_child(_card("รางวัล", "%s\nทุกรอบ: เหรียญ %s · EXP %s · เกล็ดมังกรโบราณ x%d-%d (บอสดรอปเสมอ) · เพชรม่วง/ชมพู/ชาออส\nเกล็ดมังกรแลกของเฉพาะดันเจี้ยนได้ที่แท็บ \"แลกเกล็ดมังกร\" · เวลาที่ดีที่สุดของสัปดาห์ติดอันดับ" % [first, PlayerStall.thousands(int(preview.gold)), PlayerStall.thousands(int(preview.exp)), DungeonData.SCALE_MIN, DungeonData.SCALE_MAX]))
 	var names: PackedStringArray = ["คุณ · %s Lv.%d%s" % [String(ClassData.get_class_data(Game.class_id()).get("name", "")), int(Game.profile.level), (" ★%d" % stars) if stars > 0 else ""]]
 	for m in Game.party_here_members():
 		var ms := Game.party_stars(m)
@@ -183,7 +183,7 @@ func _lobby(list: VBoxContainer, column: VBoxContainer, note: String) -> void:
 func _ranking(list: VBoxContainer) -> void:
 	var week := DungeonRanking.week_of()
 	var start := int(GuildLeague.week_start(week))
-	var head := UIUtil.label("สัปดาห์นี้ (เริ่ม%s จันทร์ 00:00) · เวลาเคลียร์ดีที่สุดของหัวปาร์ตี้แต่ละคน · %d อันดับแรก%s" % [UIUtil.format_date(start), DungeonRanking.TOP, "" if DungeonRanking._link() != null else " · ออฟไลน์: แสดงสถิติในเครื่องและปาร์ตี้ผู้เล่นในโลก"], &"SmallLabel")
+	var head := UIUtil.label("สัปดาห์นี้ (เริ่มวันจันทร์ %s เวลาไทย) · เวลาเคลียร์ดีที่สุดของหัวปาร์ตี้แต่ละคน · %d อันดับแรก%s" % [WeeklyCollect.date_text(start), DungeonRanking.TOP, "" if DungeonRanking._link() != null else " · ออฟไลน์: แสดงสถิติในเครื่องและปาร์ตี้ผู้เล่นในโลก"], &"SmallLabel")
 	head.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	list.add_child(head)
 	var board := DungeonRanking.board(week)

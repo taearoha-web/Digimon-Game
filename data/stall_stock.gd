@@ -892,7 +892,7 @@ static func lot_name(i: int, kind: String, pick: int, t: float = -1.0) -> String
 
 
 ## Stall keeper i calls out one of the lots it still has at time t for the world chat
-## ("IronShop_Toy: มี+8 ดาบระดับหายาก Lv.27 ราคา 3,200 แวะดูได้"); "" with nothing left.
+## ("ร้าน IronShop_Toy: มี+8 ดาบระดับหายาก Lv.27 ราคา 3,200 แวะดูได้"); "" with nothing left.
 ## A showpiece it has (is_hot) is called out half the time, as "ของเด่น".
 static func announcement(i: int, t: float = -1.0) -> String:
 	t = _now(t)
@@ -909,7 +909,8 @@ static func announcement(i: int, t: float = -1.0) -> String:
 		what = "%sระดับ%s %s" % [what, ItemData.RARITY_NAMES[clampi(int(item.get("rarity", 2)), 0, ItemData.RARITY_NAMES.size() - 1)], ItemData.level_text(int(item.level))]
 	elif int(item.get("count", 1)) > 1:
 		what = "%s ×%d" % [what, int(item.count)]
-	var shop := name if name.begins_with("ร้าน") else "ร้าน" + name
+	# (A space before a name in Latin letters: "ร้าน PeachyBow".)
+	var shop := name if name.begins_with("ร้าน") else ("ร้าน " if name.unicode_at(0) < 0x0e00 else "ร้าน") + name
 	if bool(e.get("hot", false)):
 		return "%s: มีของเด่น %s ราคา %s แวะดูได้" % [shop, what, _thousands(int(e.price))]
 	return "%s: มี%s ราคา %s แวะดูได้" % [shop, what, _thousands(int(e.price))]

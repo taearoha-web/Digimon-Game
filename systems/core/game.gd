@@ -595,7 +595,7 @@ func advance_problem() -> String:
 	if int(paragon().level) < next_step_stars():
 		return "ต้องดาว %d (ตอนนี้ดาว %d)" % [next_step_stars(), int(paragon().level)]
 	if int(profile["gold"]) < next_step_cost():
-		return "เหรียญไม่พอ ต้องใช้ %d เหรียญ" % next_step_cost()
+		return "เหรียญไม่พอ ต้องใช้ %s เหรียญ" % PlayerStall.thousands(next_step_cost())
 	return ""
 
 
@@ -4248,7 +4248,7 @@ func auto_sell(mask: int, below_level: int) -> Dictionary:
 	if not picked.is_empty():
 		add_gold(total)
 		inventory_changed.emit()
-		say("ขายอัตโนมัติ %d ชิ้น ได้ %d เหรียญ" % [picked.size(), total], &"success")
+		say("ขายอัตโนมัติ %d ชิ้น ได้ %s เหรียญ" % [picked.size(), PlayerStall.thousands(total)], &"success")
 	mark_dirty()
 	return {"count": picked.size(), "gold": total}
 

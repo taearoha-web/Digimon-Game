@@ -807,7 +807,7 @@ func _update_target_frame() -> void:
 
 func _refresh_gold() -> void:
 	if _gold_label and not Game.profile.is_empty():
-		_gold_label.text = "%d" % int(Game.profile.gold)
+		_gold_label.text = PlayerStall.thousands(int(Game.profile.gold))
 
 
 func _refresh_portrait() -> void:

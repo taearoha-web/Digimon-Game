@@ -82,22 +82,22 @@ func _equip() -> void:
 	var w := ItemData.generate(100, "warrior", Game.rng, 4, "weapon")
 	w["plus"] = 10
 	var need := int(StatBuild.need(w, "warrior").points)
-	check(Game.equip_problem(w).begins_with("ต้องอัพ STR"), "short of STR: refused (%s)" % Game.equip_problem(w))
-	check(ItemData.stat_lines(w).back() == "ต้องอัพ STR %d (ขาดอีก %d แต้ม)" % [need, need], "the tooltip line: " + String(ItemData.stat_lines(w).back()))
+	check(Game.equip_problem(w).begins_with("ต้องอัป STR"), "short of STR: refused (%s)" % Game.equip_problem(w))
+	check(ItemData.stat_lines(w).back() == "ต้องอัป STR %d (ขาดอีก %d แต้ม)" % [need, need], "the tooltip line: " + String(ItemData.stat_lines(w).back()))
 	# Each point put in shows at once: what is still lacking goes down one by one.
 	Game.spend_point("str", 1)
-	check(ItemData.stat_lines(w).back() == "ต้องอัพ STR %d (ขาดอีก %d แต้ม)" % [need, need - 1], "one point in: %s" % ItemData.stat_lines(w).back())
+	check(ItemData.stat_lines(w).back() == "ต้องอัป STR %d (ขาดอีก %d แต้ม)" % [need, need - 1], "one point in: %s" % ItemData.stat_lines(w).back())
 	Game.spend_point("str", 1)
-	check(ItemData.stat_lines(w).back() == "ต้องอัพ STR %d (ขาดอีก %d แต้ม)" % [need, need - 2], "two points in: %s" % ItemData.stat_lines(w).back())
-	check(Game.equip_problem(w) == "ต้องอัพ STR %d (ขาดอีก %d แต้ม)" % [need, need - 2], "the refusal says the same: %s" % Game.equip_problem(w))
+	check(ItemData.stat_lines(w).back() == "ต้องอัป STR %d (ขาดอีก %d แต้ม)" % [need, need - 2], "two points in: %s" % ItemData.stat_lines(w).back())
+	check(Game.equip_problem(w) == "ต้องอัป STR %d (ขาดอีก %d แต้ม)" % [need, need - 2], "the refusal says the same: %s" % Game.equip_problem(w))
 	Game.spend_point("str", need - 2)
-	check(ItemData.stat_lines(w).back() == "ต้องอัพ STR %d (ครบแล้ว)" % need, "met: %s" % ItemData.stat_lines(w).back())
+	check(ItemData.stat_lines(w).back() == "ต้องอัป STR %d (ครบแล้ว)" % need, "met: %s" % ItemData.stat_lines(w).back())
 	# The stats page lists, under STR, what asks for it and what each still lacks.
 	var menu := GameMenu.new()
 	Game.profile.equip["weapon"] = w
 	Game.profile.attrs.str = need - 3
 	var line := menu._stat_needs_text("str")
-	check(line.contains(ItemData.name_of(w)) and line.contains("ต้องอัพ STR %d (ขาดอีก 3 แต้ม)" % need), "the stats page under STR: %s" % line)
+	check(line.contains(ItemData.name_of(w)) and line.contains("ต้องอัป STR %d (ขาดอีก 3 แต้ม)" % need), "the stats page under STR: %s" % line)
 	Game.profile.attrs.str = need - 2
 	check(menu._stat_needs_text("str").contains("(ขาดอีก 2 แต้ม)"), "one more point: %s" % menu._stat_needs_text("str"))
 	Game.profile.attrs.str = need
@@ -149,7 +149,7 @@ func _compare() -> void:
 		full[String(n.stat)] = maxi(int(full.get(String(n.stat), 0)), int(n.points))
 	var hp_new := int(round(float(HeroStats.gear_bonus({"class": "warrior", "level": Game.profile.level, "adv": Game.profile.get("adv", 0), "attrs": full, "equip": {"amulet": new}}).get("hp", 0))))
 	check(hp_new > hp_old and joined.contains("HP: เดิม %d → ใหม่ %d (ดีกว่า +%d)" % [hp_old, hp_new, hp_new - hp_old]), "a better amulet still short of its need: old -> new, better (%s)" % joined.replace("\n", " | "))
-	check(n.is_empty() or StatBuild.short_of(Game.profile, new) <= 0 or joined.contains("ค่าของใหม่จะได้เมื่อใส่ได้: ต้องอัพ %s %d (ขาดอีก" % [StatBuild.NAMES[n.stat], int(n.points)]), "and what it still lacks")
+	check(n.is_empty() or StatBuild.short_of(Game.profile, new) <= 0 or joined.contains("ค่าของใหม่จะได้เมื่อใส่ได้: ต้องอัป %s %d (ขาดอีก" % [StatBuild.NAMES[n.stat], int(n.points)]), "and what it still lacks")
 	check(not joined.contains("HP: เดิม %d → ใหม่ 0" % hp_old), "the new piece's HP is not read as 0 while its need isn't met yet")
 	menu._detail.free()
 	menu.free()
