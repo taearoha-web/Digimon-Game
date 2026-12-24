@@ -102,6 +102,8 @@ func _ready() -> void:
 		b.toggle_mode = true
 		b.focus_mode = Control.FOCUS_NONE
 		b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		# (The longest word has the room it needs on the narrow chat of a small phone.)
+		b.size_flags_stretch_ratio = 1.3 if key == "all" else 1.0
 		b.custom_minimum_size = Vector2(0, TAB_HEIGHT)
 		b.clip_text = true
 		b.add_theme_font_size_override("font_size", TAB_FONT)
@@ -225,7 +227,7 @@ func add_channel_line(channel: String, speaker: String, text: String, color: Col
 
 ## Keeps `line` (BBCode) on `channel` and shows it.
 func _add(channel: String, line: String) -> void:
-	_all.append({"channel": channel, "line": line})
+	_all.append({"channel": channel, "line": line, "shown": UIUtil.breakable(line)})
 	# Each channel keeps its own last KEEP lines, so a busy world chat never pushes the
 	# party's lines out of its tab.
 	var count := 0
@@ -342,15 +344,18 @@ func _on_text_input(event: InputEvent) -> void:
 
 func _render() -> void:
 	_history = PackedStringArray()
+	var shown := PackedStringArray()
 	for entry in _all:
 		if tab == "all" or _shows(tab, String(entry.channel)):
 			_history.append(String(entry.line))
+			shown.append(String(entry.shown))
 	if _history.size() > HISTORY:
 		_history = _history.slice(_history.size() - HISTORY)
+		shown = shown.slice(shown.size() - HISTORY)
 	_lines = _history.slice(maxi(0, _history.size() - LINES)) if _history.size() > LINES else _history.duplicate()
 	var keep := _text.get_v_scroll_bar().value
 	_rendering = true
-	_text.text = "\n".join(_history)
+	_text.text = "\n".join(shown)
 	if _held:
 		# Reading back: stay on the same lines while new ones arrive below.
 		_text.get_v_scroll_bar().value = keep

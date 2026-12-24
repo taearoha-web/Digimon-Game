@@ -100,9 +100,9 @@ func _build(note := "") -> void:
 	var tabs := UIUtil.hbox(8)
 	column.add_child(tabs)
 	for entry in TABS:
-		var b := UIUtil.button(String(entry[1]), &"PrimaryButton" if String(entry[0]) == tab else &"", Vector2(0, 50))
+		var b := UIUtil.button(String(entry[1]), &"", Vector2(0, 50))
 		b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		b.disabled = String(entry[0]) == tab
+		UIUtil.mark_tab(b, String(entry[0]) == tab)
 		var id := String(entry[0])
 		b.pressed.connect(func():
 			tab = id

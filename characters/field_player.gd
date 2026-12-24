@@ -345,7 +345,7 @@ func bubble(text: String, share := true) -> void:
 	if share and not puppet and zone != null and is_instance_valid(zone) and zone.presence != null:
 		zone.presence.shared_bubble(world_index, text)
 	if is_instance_valid(_bubble):
-		if _bubble.text == text and not _bubble.is_queued_for_deletion():
+		if String(_bubble.get_meta("said", "")) == text and not _bubble.is_queued_for_deletion():
 			return
 		_bubble.queue_free()
 	_bubble = Label3D.new()
@@ -361,7 +361,8 @@ func bubble(text: String, share := true) -> void:
 	_bubble.render_priority = 3
 	_bubble.width = 520.0
 	_bubble.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	_bubble.text = text
+	_bubble.set_meta("said", text)
+	_bubble.text = UIUtil.breakable(text)
 	add_child(_bubble)
 	var fade := _bubble.create_tween()
 	fade.tween_interval(4.0)

@@ -199,7 +199,7 @@ func _rebuild() -> void:
 	var keep_y := _page_scroll.retained_vertical_position() if is_instance_valid(_page_scroll) else 0
 	_page_scroll = null
 	for key in _tab_buttons:
-		_tab_buttons[key].disabled = key == current_tab
+		UIUtil.mark_tab(_tab_buttons[key], key == current_tab)
 	_mark_pass_tab()
 	UIUtil.clear(_content)
 	_slice_build = keep_y <= 0
@@ -253,7 +253,8 @@ func _mark_tab(id: StringName, text: String, ready: bool) -> void:
 	if b == null:
 		return
 	b.text = text + (" ●" if ready else "")
-	for key in ["font_color", "font_disabled_color", "font_hover_color", "font_pressed_color"]:
+	# (The open tab keeps its white on blue: the red is not read there.)
+	for key in ["font_color", "font_hover_color", "font_pressed_color"]:
 		if ready:
 			b.add_theme_color_override(key, UIPalette.DANGER)
 		else:
