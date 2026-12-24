@@ -125,6 +125,7 @@ func _field() -> void:
 			if String((m as FieldPlayer).member.name) == first[0]:
 				speaker = m
 		check(speaker != null and is_instance_valid(speaker._bubble), "the line is the member's bubble")
+		check(speaker != null and is_instance_valid(speaker._bubble) and speaker._bubble.visibility_range_begin >= 3.0 and speaker._bubble.visibility_range_begin < 6.0, "drawn beside the hero, not right before the camera")
 	await _wait(1.6)
 	check(talk.spoken.size() == 1, "the rate limit holds: no second line within the window (%d)" % talk.spoken.size())
 	Game.profile.hp = max_hp
