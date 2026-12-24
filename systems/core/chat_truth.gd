@@ -188,9 +188,11 @@ static func verify(text: String, ctx: Dictionary) -> Array[String]:
 	var hero_plus := {}
 	for slot in (hero.get("gear", {}) as Dictionary):
 		hero_plus[int(hero.gear[slot].get("plus", 0))] = true
+	# (the + gear glows from and has its aura from)
+	var glow := {EnhanceFx.GLOW_FROM: true, EnhanceFx.BODY_FROM: true} if text.contains("เรืองแสง") or text.contains("ออร่า") else {}
 	for m in _re("plus", "\\+(\\d++)(?![%.]| ?เปอร์เซ็นต์)").search_all(text):
 		var v := int(m.get_string(1))
-		var ok := (forge_rule and v <= ItemData.MAX_PLUS) or hero_plus.has(v) or (not me.is_empty() and ((me.pluses as Dictionary).has(v) or (me.lot_plus as Dictionary).has(v)))
+		var ok := (forge_rule and v <= ItemData.MAX_PLUS) or glow.has(v) or hero_plus.has(v) or (not me.is_empty() and ((me.pluses as Dictionary).has(v) or (me.lot_plus as Dictionary).has(v)))
 		if not ok:
 			bad.append("+%d is not its gear's" % v)
 	# Percentages and prices.

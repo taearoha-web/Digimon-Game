@@ -173,7 +173,7 @@ func submit(text: String, target: Dictionary = {}) -> String:
 	var i := int(target.get("index", -1))
 	if channel == "world" or i < 0:
 		channel = "world"
-		i = responder(text)
+		i = _next_speaker(text)
 		# The real players online hear it too.
 		Online.chat("world", text)
 	var hero_name := String(Game.profile.get("name", "ฮีโร่"))
@@ -224,6 +224,24 @@ func responder(text: String) -> int:
 		return int(gap[a]) < int(gap[b]) or (int(gap[a]) == int(gap[b]) and a < b))
 	var near := online.slice(0, mini(5, online.size()))
 	return near[absi(hash(text)) % near.size()]
+
+
+## Who answers the hero in the world chat: a line that goes on with the last answer ("แล้ว
+## บอสล่ะ", "มันอยู่ไหน") the player who gave it, while it is online; else responder.
+func _next_speaker(text: String) -> int:
+	var i := int(_world_last.get("index", -1))
+	var named := responder(text)
+	if i >= 0 and i != named and _clock - float(_world_last.at) <= FOLLOW_TIME and ChatMind.follows(text) \
+			and not (named >= 0 and text.to_lower().contains(String(WorldPlayers.entry(named).name).to_lower())) \
+			and not WorldPlayers.session_at(i, WorldPresence.clock()).is_empty():
+		named = i
+	_world_last = {"index": named, "at": _clock}
+	return named
+
+
+## Seconds a follow-up in the world chat still goes to the player who answered last.
+const FOLLOW_TIME := 120.0
+var _world_last := {}
 
 
 ## The hero's buy request in the world chat: the keepers who have it answer a few seconds
