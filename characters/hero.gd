@@ -1116,7 +1116,7 @@ func _on_target_lost() -> void:
 func _combat_step(delta: float) -> Vector3:
 	if safe_zone or not _valid_target(target):
 		return Vector3.ZERO
-	var attack: Dictionary = Game.class_data().attack
+	var attack: Dictionary = Game.class_attack()
 	var to := _flat(target.global_position - global_position)
 	var distance := to.length() - target.body_radius()
 	var want_range := float(attack.range)
@@ -1149,7 +1149,7 @@ func _skill_range(skill: Dictionary) -> float:
 
 
 func _basic_attack() -> void:
-	var attack: Dictionary = Game.class_data().attack
+	var attack: Dictionary = Game.class_attack()
 	## ★500 buff: aria_of_eternity — attack speed (AscendBuffsB.attack_rate).
 	_attack_timer = float(attack.interval) * (1.0 - _haste()) / AscendBuffsB.attack_rate(_buffs)
 	_since_hurt = minf(_since_hurt, 1.0)

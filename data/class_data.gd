@@ -779,10 +779,19 @@ static func ai_worth(skill: Dictionary) -> float:
 
 
 static func find_skill(class_id: StringName, skill_id: String) -> Dictionary:
-	for skill in pool(class_id):
-		if skill.id == skill_id:
-			return skill
-	return {}
+	var by: Variant = _by_id.get(class_id)
+	if by == null:
+		by = {}
+		for skill in pool(class_id):
+			if not (by as Dictionary).has(skill.id):
+				by[skill.id] = skill
+		_by_id[class_id] = by
+	var hit: Variant = (by as Dictionary).get(skill_id)
+	return hit if hit != null else {}
+
+
+## Per class: its pool by skill id (find_skill; the pools are made once and stay).
+static var _by_id: Dictionary = {}
 
 
 ## Advancement tier a skill needs: the class's own skills below Lv.20 need none (0),

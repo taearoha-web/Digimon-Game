@@ -178,7 +178,30 @@ static func bonus(profile: Dictionary) -> Dictionary:
 ## Whether [param profile] wears 4 pieces of one [param cls] set of any tier: the class's
 ## own 4-piece line (StarProgression.set_bonus_text; StarProgression.has_full_set).
 static func has_class_line(profile: Dictionary, cls: String) -> bool:
-	var worn_sets := counts(profile.get("equip", {}))
+	var equip: Variant = profile.get("equip", {})
+	if not equip is Dictionary:
+		return false
+	# Asked for by every skill button's cost, cast and blow: kept by what is worn.
+	var key: int = (equip as Dictionary).hash()
+	var by: Variant = _lines.get(key)
+	if by == null:
+		if _lines.size() >= 64:
+			_lines.clear()
+		by = {}
+		_lines[key] = by
+	var hit: Variant = (by as Dictionary).get(cls)
+	if hit == null:
+		hit = _class_line(equip, cls)
+		by[cls] = hit
+	return hit
+
+
+## The worn gear's hash -> class -> has_class_line.
+static var _lines := {}
+
+
+static func _class_line(equip: Variant, cls: String) -> bool:
+	var worn_sets := counts(equip)
 	if int(worn_sets.get(ChaturGear.set_id(cls), 0)) + int(worn_sets.get("heaven_%s_%d" % [cls, Star500Gear.STARS], 0)) >= 4:
 		return true
 	for id in worn_sets:

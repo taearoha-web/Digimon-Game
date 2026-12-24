@@ -175,10 +175,32 @@ static func need(s: Dictionary, cls: Variant, adv := 0) -> Dictionary:
 
 ## The points `profile` still lacks for stage `s` (0 when met or no need).
 static func lacks(profile: Dictionary, s: Dictionary) -> int:
-	var n := need(s, profile.get("class", ""), int(profile.get("adv", 0)))
+	if not is_book(s):
+		return 0
+	var n := _need_of(s, profile.get("class", ""), int(profile.get("adv", 0)))
 	if n.is_empty():
 		return 0
-	return maxi(0, int(n.points) - int(StatBuild.spent(profile).get(String(n.stat), 0)))
+	var attrs: Variant = profile.get("attrs", {})
+	return maxi(0, int(n.points) - (maxi(0, int((attrs as Dictionary).get(n.stat, 0))) if attrs is Dictionary else 0))
+
+
+## need() of a stage of the class's own pool, kept (the HUD asks for every book of the bar
+## many times a second); of any other dict it is worked out. Not to be changed by callers.
+static func _need_of(s: Dictionary, cls: Variant, adv: int) -> Dictionary:
+	var id := String(s.id)
+	if not is_same(s, ClassData.find_skill(StringName(cls), id)):
+		return need(s, cls, adv)
+	var per: Dictionary = _needs.get_or_add(cls, {})
+	var by: Dictionary = per.get_or_add(adv, {})
+	var hit: Variant = by.get(id)
+	if hit == null:
+		hit = need(s, cls, adv)
+		by[id] = hit
+	return hit
+
+
+## class -> job step -> stage id -> need().
+static var _needs := {}
 
 
 static func learned(profile: Dictionary, s: Dictionary) -> bool:

@@ -273,6 +273,11 @@ func class_data() -> Dictionary:
 	return data
 
 
+## The class's basic attack (class_data().attack, without working the bar out).
+func class_attack() -> Dictionary:
+	return JobData.resolve(class_id(), adv()).attack
+
+
 ## Every active skill of the class (the pool the bar is filled from). A class with
 ## skill lines (ClassData.has_lines): its 8 lines at the stage the hero has reached,
 ## then its star skills.
@@ -304,9 +309,25 @@ func passive_pool() -> Array:
 
 ## The bar's skills; a line on the bar is cast at the stage the hero has reached.
 func loadout_skills() -> Array:
-	var out: Array = []
 	var cls := class_id()
-	for id in loadout():
+	var bar := loadout()
+	# Asked for by the HUD, the auto-hunt and every cast: kept while everything it is made
+	# from stays as it is (class, step, level, bar, books, spent points, skill path).
+	var para: Variant = profile.get("paragon")
+	var key := [cls, adv(), int(profile.get("level", 1)), bar, books(), profile.get("attrs"), (para as Dictionary).get("skills") if para is Dictionary else null].hash()
+	if key != _bar_key or _bar_skills.size() != bar.size():
+		_bar_skills = _bar_now(cls, bar)
+		_bar_key = key
+	return _bar_skills.duplicate()
+
+
+var _bar_key := 0
+var _bar_skills: Array = []
+
+
+func _bar_now(cls: StringName, bar: Array) -> Array:
+	var out: Array = []
+	for id in bar:
 		var skill := ClassData.find_skill(cls, String(id))
 		if skill.has("skill_line"):
 			# A read book whose stat need is no longer met (after a stat reset) is skipped:
@@ -2888,8 +2909,14 @@ func skill_rank(skill_id: String) -> int:
 	return int(profile["skills"].get(skill_id, 0))
 
 
+## The hero's stars (paragon().level).
+func stars() -> int:
+	var p: Variant = profile.get("paragon")
+	return int((p as Dictionary).get("level", 0)) if p is Dictionary else 0
+
+
 func skill_unlocked(skill: Dictionary) -> bool:
-	return profile["level"] >= int(skill.level) and class_tier() >= ClassData.skill_tier(skill) and int(paragon().level) >= int(skill.get("star", 0)) and SkillBook.learned(profile, skill) and SkillBook.lacks(profile, skill) <= 0 and (not ChaturSkillData.is_chatur(skill) or ChaturSkillData.wears_full(profile))
+	return profile["level"] >= int(skill.level) and class_tier() >= ClassData.skill_tier(skill) and stars() >= int(skill.get("star", 0)) and SkillBook.learned(profile, skill) and SkillBook.lacks(profile, skill) <= 0 and (not ChaturSkillData.is_chatur(skill) or ChaturSkillData.wears_full(profile))
 
 
 ## 1 the class, then 2..5 for the four advancements (Lv.20/40/60/80); 0 an old Vagabond save.
