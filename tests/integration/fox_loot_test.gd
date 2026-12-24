@@ -79,7 +79,7 @@ func _cores() -> void:
 	for row: Array in [[0, SetGearData.CORE], [300, SetGearData.CORE], [349, SetGearData.CORE], [350, Star500Gear.CORE], [499, Star500Gear.CORE], [500, ChaturGear.CORE], [620, ChaturGear.CORE]]:
 		check(FoxLoot.core(int(row[0])) == String(row[1]), "★%d gets %s" % row)
 		var j := jewels(FoxLoot.rewards(&"warrior", int(row[0]), 0, dice(3)))
-		check(int(j.get(String(row[1]), 0)) == 5 and j.size() == 5, "five of them, and of no other core (%s)" % j)
+		check(int(j.get(String(row[1]), 0)) == 3 and j.size() == 5, "three of them, and of no other core (%s)" % j)
 
 
 ## [kills with a ★500 piece of the own class, with an own-class จตุรเทพ ring / amulet, any other].
@@ -110,7 +110,7 @@ func _odds() -> void:
 	check(absf(share.call(fox, 0) - FoxLoot.PIECE_CHANCE) < 0.01, "a ★500 piece at %.1f%% (%.2f%%)" % [FoxLoot.PIECE_CHANCE * 100.0, share.call(fox, 0) * 100.0])
 	check(absf(share.call(fox, 1) - FoxLoot.JEWELRY_CHANCE) < 0.006, "a ring or an amulet at %.1f%% (%.2f%%)" % [FoxLoot.JEWELRY_CHANCE * 100.0, share.call(fox, 1) * 100.0])
 	check(int(fox[2]) == 0, "all of the own class (%d others)" % fox[2])
-	check(share.call(fox, 0) > share.call(under, 0) * 1.5 and share.call(fox, 1) > share.call(under, 1) * 5.0, "clearly better than an underworld boss")
+	check(share.call(fox, 0) > share.call(under, 0) * 1.15 and share.call(fox, 1) > share.call(under, 1) * 5.0, "better than an underworld boss")
 	for slot in Star500Gear.SLOTS:
 		check(int(slots.get(slot, 0)) > 0, "a %s among them" % slot)
 	check(int(slots.get("ring", 0)) > 0 and int(slots.get("amulet", 0)) > 0, "rings and amulets")
@@ -125,7 +125,7 @@ func _boost() -> void:
 	Game.profile.flags[SantaBox.MULT] = 3
 	check(SantaBox.mult_of("jewel") == 3.0, "a box runs")
 	var j := jewels(FoxLoot.rewards(&"warrior", 500, 1, dice(5)))
-	check(j == {FoxLoot.ORB: 4, "purple": 75, "pink": 36, "chaos": 75, ChaturGear.CORE: 15}, "×3 jewels and cores, never the orb (%s)" % j)
+	check(j == {FoxLoot.ORB: 4, "purple": 75, "pink": 36, "chaos": 75, ChaturGear.CORE: 9}, "×3 jewels and cores, never the orb (%s)" % j)
 	var pieces := 0
 	var roll := dice(6)
 	for i in 4000:
@@ -173,7 +173,7 @@ func _mount() -> void:
 
 func _texts() -> void:
 	var tells := FoxLoot.drop_text()
-	for part: String in [FoxLoot.orb_name() + " 1 ลูกแน่นอน", "4/3/2", "เพชรม่วง 25", "ชมพู 12", "ชาออส 25", "แก่นตามดาว 5 ชิ้น", "500,000", "%s %d" % [RewardShop.POINT_NAME, RewardShop.BOSS_EP], "ชุดดาว 500 40%", ChaturGear.TAG + " 10%"]:
+	for part: String in [FoxLoot.orb_name() + " 1 ลูกแน่นอน", "4/3/2", "เพชรม่วง 25", "ชมพู 12", "ชาออส 25", "แก่นตามดาว 3 ชิ้น", "500,000", "%s %d" % [RewardShop.POINT_NAME, RewardShop.BOSS_EP], "ชุดดาว 500 25%", ChaturGear.TAG + " 5%"]:
 		check(tells.contains(part), "the sign says %s (%s)" % [part, tells])
 	for line in FoxShrineData.sign_board().split("\n"):
 		check(line.length() <= 105, "a line of the sign stays short (%d: %s)" % [line.length(), line])
@@ -198,7 +198,7 @@ func _player(s: Dictionary) -> Dictionary:
 func _chat() -> void:
 	var asks := {
 		"จิ้งจอกเก้าหางเกิดกี่โมง": ["01:00", "22:00"],
-		"จิ้งจอกเก้าหางดรอปอะไร": [FoxLoot.orb_name(), "40%", "10%"],
+		"จิ้งจอกเก้าหางดรอปอะไร": [FoxLoot.orb_name(), "25%", "5%"],
 		"ลูกแก้วจิ้งจอกหาจากไหน": [FoxShrineData.TITLE],
 		"จิ้งจอกเก้าหางอยู่ที่ไหน": [FoxShrineData.TITLE],
 	}
@@ -283,6 +283,7 @@ func _world() -> void:
 	check(windows > strong.size() * 3, "they take part (%d windows of %d players)" % [windows, strong.size()])
 	check(tries > 0 and paid > 0, "and try for the mount (%d tries of %d orbs)" % [tries, paid])
 	print("world: %d players, %d windows, %d orbs earned by their last trip, %d tries" % [strong.size(), windows, paid, tries])
+	_away(strong, before, after)
 	# From nothing and in another order: the same.
 	WorldGear.clear()
 	strong.reverse()
@@ -290,3 +291,38 @@ func _world() -> void:
 		var sim := WorldGear._sim(i, WorldPlayers.work_at(i, after))
 		check(str([WorldGear.gear(i, after), sim.live.mounts, FoxLoot.windows_by(i, after)]) == str(first[i]), "%s: the same on another device" % WorldPlayers.entry(i).name)
 	WorldPresence.clock_offset = 0.0
+
+
+## A player at the stone hunts nothing: the work it stood there (from when it came till the
+## fox slept) is what its stretches leave out, and none before the release.
+func _away(strong: Array[int], before: float, after: float) -> void:
+	var stood := 0.0
+	var played := 0.0
+	for i in strong:
+		var sim := WorldGear._new_sim(i)
+		var early := WorldPlayers.work_at(i, before)
+		var upto := WorldPlayers.work_at(i, after)
+		var out := 0.0
+		var c := 0
+		while WorldGear._edge(c + 1) <= upto:
+			var w0 := WorldGear._edge(c)
+			var w1 := WorldGear._edge(c + 1)
+			var share := WorldGear._fox_away(i, sim, w0, w1)
+			check(share >= 0.0 and share <= 1.0 and (share == 0.0 or w0 > early), "a share, and none before the release (%.3f)" % share)
+			out += share * (w1 - w0)
+			c += 1
+		var end := WorldGear._edge(c)
+		var want := 0.0
+		var n := FoxLoot.first_window()
+		while WorldPlayers.work_at(i, FoxLoot.comes_at(i, n)) < end and FoxLoot.opens_at(n) < after + 7.0 * 86400.0:
+			if FoxLoot.attends(i, n):
+				var came := FoxLoot.comes_at(i, n)
+				check(came >= FoxLoot.opens_at(n) - FoxShrineData.GATHER and came < FoxLoot.opens_at(n), "it comes while they gather")
+				want += maxf(0.0, minf(end, WorldPlayers.work_at(i, FoxLoot.ends_at(n))) - WorldPlayers.work_at(i, maxf(came, float(FoxLoot.OPEN_UNIX))))
+			n += 1
+		out += sim.away_owed
+		check(absf(out - want) < 0.01 * maxf(want, 1.0), "%s: the work it stood at the stone (%.2f, %.2f)" % [WorldPlayers.entry(i).name, out, want])
+		stood += out
+		played += end - WorldPlayers.work_at(i, float(FoxLoot.OPEN_UNIX))
+	check(stood > 0.0, "they do stand there")
+	print("away: %.1f%% of their hunting since the release" % (100.0 * stood / played))
