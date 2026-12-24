@@ -447,6 +447,10 @@ func toggle_auto() -> void:
 	set_auto(not auto)
 
 
+## Whether auto was on when the hero last fell (a map it gets up in turns it on again).
+var auto_at_fall := false
+
+
 func set_auto(on: bool) -> void:
 	if on == auto:
 		return
@@ -550,6 +554,11 @@ func _auto_think() -> void:
 		if gate != null:
 			set_target(gate)
 			_auto_anchor_at(SiegeArena.gate_front(gate.tier, gate.lane))
+		# The nine-tailed fox's map: auto goes to the fox while it is awake, from anywhere.
+		var raid := FoxRaid.active
+		if gate == null and auto and raid != null and raid.zone == field and raid.alive():
+			set_target(raid.mob)
+			_auto_anchor_at(raid.mob.global_position)
 	engaged = _valid_target(target)
 	# (While its own beam burns, auto only fights on beside it: any skill would put it out.)
 	if engaged and _pending.is_empty() and Time.get_ticks_msec() >= _cast_until and mp_rate > 0.12 and not ParasolBeam.running(self):
@@ -2095,6 +2104,7 @@ func _die() -> void:
 	dismount()
 	_enemy_shred_until = 0
 	_enemy_weaken_until = 0
+	auto_at_fall = auto
 	set_auto(false)
 	engaged = false
 	_pending = {}

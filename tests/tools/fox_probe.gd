@@ -17,7 +17,7 @@ const Dps := preload("res://tests/tools/class_dps_probe.gd")
 var main: Node
 var falls := {}
 var sampling := false
-## kind -> [blows on world players, blows on the hero's side, falls].
+## kind -> [blows on world players, blows on the hero's side (its summons and pet too), falls of people].
 var struck := {}
 
 
@@ -138,7 +138,7 @@ func fight(people: int, cls: StringName, stars: int, seconds: float, how: String
 	raid.struck.connect(func(victim: Node3D, kind: String):
 		var row: Array = struck.get(kind, [0, 0, 0])
 		row[0 if victim is FieldPlayer else 1] += 1
-		if victim.call("is_dead"):
+		if victim.call("is_dead") and (victim is FieldPlayer or victim is Hero):
 			row[2] += 1
 		struck[kind] = row)
 	var from := GameClock.now()
@@ -191,7 +191,9 @@ func _sample(raid: FoxRaid, hero: Hero, how: String, seconds: float) -> void:
 	var steps := [1.0] + FoxMoves.PHASES + [0.0]
 	var total := 0.0
 	var fallen := [0, 0]
-	raid.struck.connect(func(v: Node3D, _k: String): fallen[0 if v is FieldPlayer else 1] += 1 if v.call("is_dead") and not v.is_in_group("summons") else 0)
+	raid.struck.connect(func(v: Node3D, _k: String): 
+		if v.call("is_dead") and (v is FieldPlayer or v is Hero):
+			fallen[0 if v is FieldPlayer else 1] += 1)
 	var wall := Time.get_ticks_msec()
 	var game := GameClock.now()
 	for p in 4:
@@ -218,12 +220,13 @@ func _sample(raid: FoxRaid, hero: Hero, how: String, seconds: float) -> void:
 			elif hero.is_dead() and Game.profile.hp <= 0:
 				Game.profile.hp = hero.stats.max_hp
 				hero.revive()
+				hero.set_auto(how == "auto")
 		var rate := lost / (GameClock.now() - from)
 		var span := fox.max_hp * (float(steps[p]) - float(steps[p + 1])) / maxf(1.0, rate)
 		total += span
 		print("  phase %d: %.2f M/s, %.0f s for its %.0f%%" % [p, rate / 1.0e6, span, 100.0 * (float(steps[p]) - float(steps[p + 1]))])
 	var took := GameClock.now() - game
-	print("SAMPLE people %d hero %s: %.1f min for %d M health; falls %d world players, %d on the hero's side; clocks %.0f s game, %.0f s wall; blows %s" % [raid.gang.people().size(), how, total / 60.0, fox.max_hp / 1000000, fallen[0], fallen[1], took, (Time.get_ticks_msec() - wall) / 1000.0, str(struck)])
+	print("SAMPLE people %d hero %s: %.1f min for %d M health; falls %d world players, %d the hero; clocks %.0f s game, %.0f s wall; blows %s" % [raid.gang.people().size(), how, total / 60.0, fox.max_hp / 1000000, fallen[0], fallen[1], took, (Time.get_ticks_msec() - wall) / 1000.0, str(struck)])
 
 
 ## The hero steps out of a warning like a fair player: seen after half a second.

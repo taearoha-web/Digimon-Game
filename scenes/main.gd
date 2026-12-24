@@ -659,6 +659,8 @@ func _rise_at_gate() -> void:
 	hero.velocity = Vector3.ZERO
 	hero.revive()
 	hero.grace(3.0)
+	if hero.auto_at_fall:
+		hero.set_auto(true)
 	VfxKit.level_up(fallen_in, hero.global_position)
 
 

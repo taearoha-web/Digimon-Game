@@ -41,7 +41,7 @@ func _ready() -> void:
 	WorldPresence.enabled = true
 	var w := FoxShrineData.window_at(WorldPlayers.now())
 	hour = float(FoxShrineData.window_at(float(w.until) + 1.0).from)
-	at(-1800.0)
+	at(-1800.0 if String(states[0]) == "calm" else -50.0)
 	Announcer.ticking = false
 	main = (load("res://scenes/main.tscn") as PackedScene).instantiate()
 	add_child(main)
@@ -95,7 +95,7 @@ func shoot(state: String) -> void:
 		"gather":
 			at(-60.0)
 			hero.global_position = Vector3(3, 0.2, 14)
-			await get_tree().create_timer(5.0).timeout
+			await get_tree().create_timer(3.0).timeout
 		"wake":
 			at(-1.0)
 			hero.global_position = Vector3(2, 0.2, 10)
