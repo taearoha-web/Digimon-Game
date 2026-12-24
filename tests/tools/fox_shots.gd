@@ -6,13 +6,13 @@ extends Node3D
 ## Poses: idle claw claw_hit tails tails_hit rain beam spirits moon moon_hit roar rage hurt snap die melt emerge
 ##   (a name with _hit is taken after the release). "all" is every one.
 ## Views: hero (behind a hero standing before its paws, tilted level), field (the other
-##   maps' high fighting camera), game (the shrine's: 25 degrees down, 26 m off, fov 50), flat (12 degrees
+##   maps' high fighting camera), game (the shrine's: 18 degrees down, 27 m off, fov 52), flat (12 degrees
 ##   down, 28 m off, fov 58: all of it in the picture), face, low (from the paws, looking
 ##   up), quarter, side, back, far (30 m), top. "all" is every one. Writes <pose>_<view>.jpg and prints the cost.
 
 const VIEWS := {
 	"hero": [Vector3(0, 5.2, 28.0), Vector3(0, 6.6, 0), 55.0],
-	"game": [Vector3(0, 12.14, 39.06), Vector3(0, 1.15, 15.5), 50.0],
+	"game": [Vector3(0, 9.49, 41.18), Vector3(0, 1.15, 15.5), 52.0],
 	"flat": [Vector3(0, 6.97, 42.89), Vector3(0, 1.15, 15.5), 58.0],
 	"field": [Vector3(0, 17.0, 27.0), Vector3(0, 0.9, 12.0), 40.0],
 	"face": [Vector3(3.2, 9.6, 25.0), Vector3(0, 9.6, 4), 32.0],
