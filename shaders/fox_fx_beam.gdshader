@@ -1,0 +1,141 @@
+shader_type spatial;
+// ลำแสงเก้าหางล้างผลาญ (FoxFx): out of the fox's mouth, down onto the court and along it. One mesh, one
+// draw, drawn from the back to the front: ribbons behind, the white-gold core, the vermilion
+// shell, foxfire ribbons in front, rings running down it, the flower of light at the mouth.
+// Node space: the fox's feet, +Z down the strip.
+//   UV2.x piece: 0 core, 1 shell, 2 ribbon, 3 ring, 4 mouth, 5 streak     UV2.y its phase
+//   UV    tube: round 0..1, along 0..1; ribbon and ring: across -1..1, along / round 0..1; cards: corner
+//   COLOR.r a random number, g ribbon: 0 the far half, 1 the near half
+render_mode unshaded, cull_disabled, blend_premul_alpha, depth_draw_never, shadows_disabled, fog_disabled;
+#include "res://shaders/fox_fx.gdshaderinc"
+uniform vec3 mouth = vec3(0.0, 8.0, 5.0);
+uniform float reach = 62.0;
+uniform float wide = 5.0;
+uniform float life = 1.45;
+varying vec2 v_uv;
+varying vec4 v_a;	// piece, metres along, facing, near fade
+varying vec3 v_b;	// phase, seed, side of the ribbon
+
+vec3 path(float s) {
+	float fall = smoothstep(0.0, 1.0, clamp(s / 17.0, 0.0, 1.0));
+	return vec3(mouth.x * (1.0 - fall), mix(mouth.y, wide * 0.80, fall), mouth.z + s);
+}
+
+float girth(float s) {
+	float g = mix(0.30, 1.0, smoothstep(0.0, 13.0, s));
+	float out_ = 1.0 - smoothstep(life - 0.34, life, age);
+	float beat = 1.0 + 0.05 * sin(s * 0.8 - age * 38.0) + 0.03 * sin(age * 51.0);
+	return wide * g * beat * mix(0.05, 1.0, out_) * smoothstep(0.0, 0.10, age);
+}
+
+void vertex() {
+	float piece = floor(UV2.x + 0.5);
+	float total = reach - mouth.z;
+	vec3 cam = (inverse(MODEL_MATRIX) * vec4(CAMERA_POSITION_WORLD, 1.0)).xyz;
+	v_uv = UV;
+	float s = 0.0;
+	float facing = 1.0;
+	vec3 p;
+	if (piece < 1.5) {
+		s = UV.y * total;
+		float a = UV.x * FULL;
+		vec3 n = vec3(cos(a), sin(a), 0.0);
+		float r = girth(s) * (piece < 0.5 ? 0.56 : 0.96);
+		vec3 c = path(s);
+		p = c + n * r;
+		p.y = max(p.y, 0.15);
+		facing = dot(n, normalize(cam - p));
+	} else if (piece < 2.5) {
+		s = clamp(UV.y * total + UV.x * 0.9, 0.0, total);
+		float a = UV2.y * FULL + s * 0.17 - age * 7.5;
+		vec3 n = vec3(cos(a), sin(a), 0.0);
+		float r = girth(s) * (1.03 + 0.07 * sin(s * 0.5 + UV2.y * 30.0));
+		p = path(s) + n * r;
+		p.y = max(p.y, 0.2);
+		facing = dot(n, normalize(cam - p));
+	} else if (piece < 3.5) {
+		// A ring of light thrown down the beam.
+		float u = fract(UV2.y + age * 1.25);
+		s = u * total;
+		float a = UV.y * FULL;
+		vec3 n = vec3(cos(a), sin(a), 0.0);
+		p = path(s) + n * girth(s) * (1.12 + 0.20 * UV.x) + vec3(0.0, 0.0, UV.x * 0.8);
+		p.y = max(p.y, 0.2);
+	} else if (piece < 4.5) {
+		vec3 view = normalize(cam - mouth);
+		vec3 right = normalize(cross(vec3(0.0, 1.0, 0.0), view));
+		float size = wide * 1.25 * smoothstep(0.0, 0.08, age) * (1.0 + 0.08 * sin(age * 33.0)) * (1.0 - smoothstep(life - 0.3, life, age));
+		p = mouth + (right * UV.x + cross(view, right) * UV.y) * size + view * 1.5;
+	} else {
+		float run = fract(COLOR.r * 7.7 + age * mix(1.1, 2.0, fract(COLOR.r * 3.3)));
+		s = run * total;
+		float a = COLOR.r * 97.0 + s * 0.12;
+		float r = girth(s) * mix(0.9, 1.75, fract(COLOR.r * 13.7));
+		vec3 c = path(s) + vec3(cos(a), sin(a), 0.0) * r;
+		c.y = abs(c.y) + 0.2;
+		vec3 side = normalize(cross(vec3(0.0, 0.0, 1.0), cam - c));
+		p = c + side * UV.x * 0.20 + vec3(0.0, 0.0, UV.y * mix(1.2, 3.2, fract(COLOR.r * 5.1)));
+	}
+	v_a = vec4(piece, s, facing, smoothstep(2.0, 9.0, distance(cam, p)));
+	v_b = vec3(UV2.y, COLOR.r, COLOR.g);
+	VERTEX = p;
+}
+
+void fragment() {
+	float piece = v_a.x;
+	float s = v_a.y;
+	float total = reach - mouth.z;
+	float head = age * 520.0;	// it crosses the court in a tenth of a second
+	float gone = 1.0 - smoothstep(life - 0.22, life, age);
+	float shown = (1.0 - smoothstep(head - 4.0, head, s)) * gone;
+	vec2 uv = v_uv;
+	vec3 col = vec3(1.0);
+	float a = 0.0;
+	if (piece < 0.5) {
+		if (v_a.z < 0.0) discard;
+		float n = texture(grain, vec2(uv.x * 2.0 + s * 0.01, s * 0.045 - age * 3.4)).r;
+		float d = 0.62 + 0.55 * v_a.z + (n - 0.5) * 0.4;
+		col = mix(vec3(1.0, 0.80, 0.38), vec3(1.0, 0.985, 0.92), smoothstep(0.62, 0.92, d));
+		a = 0.97 * shown;
+	} else if (piece < 1.5) {
+		if (v_a.z < 0.0) discard;
+		float rim = 1.0 - v_a.z;
+		float n = texture(grain, vec2(uv.x * 3.0 + s * 0.016, s * 0.036 - age * 2.7)).r;
+		float n2 = texture(grain, vec2(uv.x * 5.0 - s * 0.02, s * 0.09 - age * 4.4)).b;
+		float strand = n * 0.6 + n2 * 0.55;
+		// Dark at the very edge, vermilion, then gold threads that let the core through.
+		float d = 1.0 - smoothstep(0.30, 1.0, rim) * 0.92 + (strand - 0.5) * 0.7;
+		col = fox_ramp(0.0, clamp(d * 0.62, 0.0, 1.0));
+		float veil = smoothstep(0.10, 0.62, rim + (strand - 0.45) * 0.75);
+		a = mix(0.10, 0.96, veil) * shown;
+	} else if (piece < 2.5) {
+		if ((v_a.z < 0.0) != (v_b.z < 0.5)) discard;
+		float v = abs(uv.x);
+		float n = texture(grain, vec2(s * 0.05 - age * 2.2 + v_b.x, uv.x * 0.3)).r;
+		float d = 1.0 - v - (n - 0.38) * 0.9;
+		col = fox_ramp(1.0, d * 0.95 + 0.06);
+		a = smoothstep(0.03, 0.12, d) * shown;
+	} else if (piece < 3.5) {
+		float v = abs(uv.x);
+		float n = texture(grain, vec2(uv.y * 5.0, v_b.x + age * 0.5)).r;
+		float d = 1.0 - v - (n - 0.35) * 0.8;
+		col = fox_ramp(0.0, 0.45 + d * 0.5);
+		a = smoothstep(0.0, 0.2, d) * 0.85 * shown * smoothstep(0.03, 0.12, s / total);
+	} else if (piece < 4.5) {
+		float r = length(uv);
+		float ang = atan(uv.y, uv.x);
+		float f = 0.5 + 0.5 * cos(ang * 9.0 + age * 5.0);
+		float f2 = 0.5 + 0.5 * cos(ang * 9.0 - age * 7.0 + 0.6);
+		float d = max(1.0 - r / (0.48 + 0.46 * f), 1.15 - r / (0.30 + 0.24 * f2));
+		col = fox_ramp(r > 0.62 ? 1.0 : 0.0, clamp(d * 0.9 + 0.30, 0.0, 1.0));
+		a = smoothstep(0.0, 0.10, d) * gone * 0.96;
+	} else {
+		float d = (1.0 - abs(uv.x)) * (1.0 - abs(uv.y));
+		col = fox_ramp(v_b.y > 0.45 ? 1.0 : 0.0, 0.40 + d * 0.6);
+		a = smoothstep(0.02, 0.25, d) * shown;
+	}
+	a = clamp(a * v_a.w, 0.0, 1.0);
+	if (a < 0.004) discard;
+	ALBEDO = col * a;
+	ALPHA = a;
+}
