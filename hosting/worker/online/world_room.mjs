@@ -15,7 +15,9 @@
  *   object restarting (a deploy, an eviction): its members are "away" until they
  *   reconnect (Room PARTY_GRACE_MS);
  * - so are the field bosses' last kills (key BOSSES_KEY, Room boss_kill) and the maze's
- *   weekly board of the real players' kills (key MAZE_KEY, Room maze_kill / maze_down).
+ *   weekly board of the real players' kills (key MAZE_KEY, Room maze_kill / maze_down);
+ * - and a finished trade until both games acknowledged it (a key each, DEAL_PREFIX + id,
+ *   Room trade_ack).
  *
  * A plain class (no `cloudflare:workers` import) so node can load worker.mjs and test it.
  * The Worker (worker.mjs) checks the session cookie and forwards the upgrade request with
@@ -27,6 +29,7 @@ export const PARTIES_KEY = 'parties';
 export const BOSSES_KEY = 'bosses';
 export const MAZE_KEY = 'maze';
 export const AI_STALLS_KEY = 'ai_stalls';
+export const DEAL_PREFIX = 'deal:';
 // serializeAttachment holds at most 2,048 bytes.
 const ATTACHMENT_BYTES = 2000;
 const ENCODER = new TextEncoder();
@@ -50,7 +53,7 @@ export function fitAttachment(record) {
   if (size(smaller) <= ATTACHMENT_BYTES) return smaller;
   if (smaller.p) smaller.p = {...smaller.p, look: {}};
   if (size(smaller) <= ATTACHMENT_BYTES) return smaller;
-  return {k: record.k, id: record.id, user: record.user, at: record.at, on: record.on, wh: record.wh, party: record.party, host: record.host};
+  return {k: record.k, id: record.id, user: record.user, at: record.at, on: record.on, wh: record.wh, ak: record.ak, party: record.party, host: record.host};
 }
 
 export class WorldRoom {
@@ -74,6 +77,9 @@ export class WorldRoom {
         let sold = null;
         try {sold = await ctx.storage.get(AI_STALLS_KEY);} catch {}
         this.room.importAiSold(sold);
+        let deals = null;
+        try {deals = await ctx.storage.list?.({prefix: DEAL_PREFIX});} catch {}
+        this.room.importDeals(deals ? [...deals.values()] : null);
         this.wake();
       });
     } else {
@@ -193,6 +199,14 @@ export class WorldRoom {
       this.room.aiSoldChanged = false;
       try {this.ctx.storage?.put?.(AI_STALLS_KEY, this.room.exportAiSold())?.catch?.(() => {});} catch {}
     }
+    for (const id of this.room.dealsChanged) {
+      const deal = this.room.deals.get(id);
+      try {
+        if (deal) this.ctx.storage?.put?.(DEAL_PREFIX + id, deal)?.catch?.(() => {});
+        else this.ctx.storage?.delete?.(DEAL_PREFIX + id)?.catch?.(() => {});
+      } catch {}
+    }
+    this.room.dealsChanged.clear();
     if (this.room.mazeChanged) {
       this.room.mazeChanged = false;
       try {this.ctx.storage?.put?.(MAZE_KEY, this.room.exportMaze())?.catch?.(() => {});} catch {}

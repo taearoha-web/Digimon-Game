@@ -79,6 +79,13 @@ export function mazeWeek(ms) {
   return Math.floor((Math.floor((ms + TZ_MS) / DAY_MS) + 3) / 7);
 }
 
+/** A finished trade (`trade_done`) is kept until both games said they have it in their save
+ * (`trade_ack`): a phone whose line died just then gets it again on its next hello. */
+export const DEAL_KEEP_MS = 7 * DAY_MS;
+export const DEAL_MAX = 500;
+/** How long after a trade one side's "I no longer have it" still takes the other's back. */
+export const DEAL_UNDO_MS = 10 * 60_000;
+
 export const CLOSE_ELSEWHERE = 4000;
 export const CLOSE_IDLE = 4001;
 
@@ -165,6 +172,12 @@ export class Room {
     this.mazeCredit = new Map(); // credited id -> last credit (ms)
     this.mazePairs = new Map();  // "killer|victim" -> last kill (ms)
     this.mazeHits = new Map();   // sender id -> {sec, n}
+    // Finished trades not yet taken by both: deal id -> {id, at, ab: [a, b], hero, give, owed, acks}
+    // (hero / give / owed by account id; owed: 'done' | 'undo', gone once acknowledged; acks:
+    // whose game acknowledges at all).
+    this.deals = new Map();
+    this.dealsChanged = new Set(); // ids of the deals the wrapper has to store (or delete)
+    this.lastDeal = 0;
   }
 
   /** Connected sockets (one per account). */
@@ -253,6 +266,7 @@ export class Room {
     const party = this.parties.get(s.partyId);
     return {
       k: s.key, id: s.id, user: s.user, at: s.at, on: s.since, p: s.player, zs: s.zoneSeq, host: s.sentHost,
+      ...(s.acks ? {ak: 1} : {}),
       ...(s.sentWhost === undefined ? {} : {wh: s.sentWhost}),
       party: party ? {id: party.id, leader: party.leader, members: party.members.slice(), away: {...party.away}} : null,
       stall: this.stalls.get(s.id) ?? null,
@@ -277,6 +291,7 @@ export class Room {
       sentHost: dict(record.host) ? {zone: record.host.zone ?? null, id: record.host.id ?? null} : {zone: null, id: null},
       since: finite(record.on) ? record.on : finite(record.at) ? record.at : now,
       sentWhost: record.wh === undefined ? undefined : record.wh === null ? null : String(record.wh),
+      acks: record.ak === 1,
     };
     this.seq = Math.max(this.seq, session.zoneSeq);
     if (dict(record.party) && typeof record.party.id === 'string' && Array.isArray(record.party.members)) {
@@ -572,6 +587,52 @@ export class Room {
     if (notify) this.sendTo(trade.a === id ? trade.b : trade.a, {t: 'trade_cancel', from: id});
   }
 
+  /** Both confirmed: each side is told what it gives and gets. A game that acknowledges
+   * trades (hello `acks`) is owed the frame until its `trade_ack`. */
+  closeDeal(trade) {
+    const {a, b} = trade;
+    const id = Math.max(this.lastDeal + 1, Math.floor(this.now() / 10));
+    this.lastDeal = id;
+    const deal = {id, at: this.now(), ab: [a, b], hero: {}, give: {[a]: trade.offer[a], [b]: trade.offer[b]}, owed: {}, acks: []};
+    for (const who of deal.ab) {
+      const s = this.byId.get(who);
+      deal.hero[who] = s?.player?.name ?? '';
+      if (!s?.acks) continue;
+      deal.owed[who] = 'done';
+      deal.acks.push(who);
+    }
+    if (Object.keys(deal.owed).length && this.deals.size < DEAL_MAX) {
+      this.deals.set(id, deal);
+      this.dealsChanged.add(id);
+    }
+    for (const who of deal.ab) this.sendDeal(deal, who, 'done');
+  }
+
+  /** `trade_done` or `trade_undo` of `deal` for `who`. */
+  sendDeal(deal, who, kind) {
+    const other = deal.ab[0] === who ? deal.ab[1] : deal.ab[0];
+    this.sendTo(who, {t: `trade_${kind}`, id: deal.id, with: other, name: deal.hero[other], give: deal.give[who], get: deal.give[other]});
+  }
+
+  /** What `s` is still owed, to the hero that made the trade. */
+  resendDeals(s) {
+    if (!s.acks) return;
+    for (const deal of this.deals.values()) {
+      if (deal.owed[s.id] && deal.hero[s.id] === s.player.name) this.sendDeal(deal, s.id, deal.owed[s.id]);
+    }
+  }
+
+  /** Finished trades still owed to someone, for storage. */
+  importDeals(list) {
+    const now = this.now();
+    for (const deal of Array.isArray(list) ? list : []) {
+      if (!dict(deal) || !Number.isSafeInteger(deal.id) || !finite(deal.at) || !Array.isArray(deal.ab) || !Array.isArray(deal.acks) || !dict(deal.owed) || !dict(deal.give) || !dict(deal.hero)) continue;
+      if (now - deal.at > DEAL_KEEP_MS || this.deals.size >= DEAL_MAX) {this.dealsChanged.add(deal.id); continue;}
+      this.deals.set(deal.id, deal);
+      this.lastDeal = Math.max(this.lastDeal, deal.id);
+    }
+  }
+
   /** Trades, duels and stall purchases end when a player leaves or reconnects elsewhere. */
   endActivities(s) {
     this.endTrade(s.id, true);
@@ -642,6 +703,9 @@ export class Room {
       for (const [id, since] of Object.entries(party.away)) {
         if (now - since > PARTY_GRACE_MS && this.parties.has(party.id)) this.removeMember(party, id);
       }
+    }
+    for (const [id, deal] of this.deals) {
+      if (now - deal.at > DEAL_KEEP_MS) {this.deals.delete(id); this.dealsChanged.add(id);}
     }
     for (const [zone, boss] of this.bosses) {
       if (now - boss.at > BOSS_KEEP_MS) {this.bosses.delete(zone); this.bossesChanged = true;}
@@ -869,11 +933,13 @@ const HANDLERS = {
     p.pet = petId(msg.pet);
     p.party = s.partyId;
     s.player = p;
+    s.acks = msg.acks === true;
     this.applyState(s, msg);
     this.dirty.add(s.key);
     this.broadcast({t: 'join', player: p}, s.id);
     this.syncHosts();
     this.syncWhost();
+    this.resendDeals(s);
   },
 
   state(s, msg) {
@@ -1170,9 +1236,34 @@ const HANDLERS = {
     this.sendTo(other, {t: 'trade_confirm', from: s.id});
     if (trade.confirmed.size < 2) return;
     this.endTrade(s.id, false);
-    const {a, b} = trade;
-    this.sendTo(a, {t: 'trade_done', with: b, give: trade.offer[a], get: trade.offer[b]});
-    this.sendTo(b, {t: 'trade_done', with: a, give: trade.offer[b], get: trade.offer[a]});
+    this.closeDeal(trade);
+  },
+
+  /** The sender's game has `trade_done` / `trade_undo` number `id` in its save. `ok` false:
+   * it no longer had what it gave, so nothing changed there, and the other side (within
+   * DEAL_UNDO_MS) puts its half back too. */
+  trade_ack(s, msg) {
+    const deal = this.deals.get(msg.id);
+    const owed = deal?.owed[s.id];
+    if (!owed) return;
+    const refused = msg.ok === false && msg.undo !== true;
+    // Crossed on the way: it took the trade just before it was called off; the undo stands.
+    if (owed === 'undo' && msg.undo !== true && !refused) return;
+    delete deal.owed[s.id];
+    this.dealsChanged.add(deal.id);
+    if (refused && !deal.void) {
+      deal.void = true;
+      const other = deal.ab[0] === s.id ? deal.ab[1] : deal.ab[0];
+      if (this.now() - deal.at <= DEAL_UNDO_MS) {
+        if (deal.acks.includes(other)) {
+          deal.owed[other] = 'undo';
+          if (this.byId.get(other)?.player?.name === deal.hero[other]) this.sendDeal(deal, other, 'undo');
+        } else {
+          this.sendTo(other, {t: 'trade_cancel', from: s.id, reason: 'missing'});
+        }
+      }
+    }
+    if (!Object.keys(deal.owed).length) this.deals.delete(deal.id);
   },
 
   trade_cancel(s) {
