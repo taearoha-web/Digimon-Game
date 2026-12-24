@@ -4,6 +4,9 @@ extends CanvasLayer
 
 signal closed()
 
+## The text may take this much height before it scrolls.
+const TEXT_MOST := 190.0
+
 var is_open := false
 var _panel: PanelContainer
 var _speaker: Label
@@ -81,7 +84,14 @@ func say(speaker: String, text: String, options: Array = []) -> void:
 				action.call())
 		_buttons.add_child(b)
 	_panel.visible = true
+	_fit_text.call_deferred(_text_scroll.custom_minimum_size.y)
 	UIUtil.pop_in(_panel)
+
+
+## A few more lines than the box holds open it upwards instead of hiding the last one under
+## the edge (a quest's place and reward); a long text still scrolls.
+func _fit_text(least: float) -> void:
+	_text_scroll.custom_minimum_size.y = clampf(_text.get_combined_minimum_size().y + 4.0, least, TEXT_MOST)
 
 
 func close() -> void:

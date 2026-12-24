@@ -292,7 +292,7 @@ func _reward(id: String) -> void:
 	Game.add_exp(int(pay.exp))
 	Game.add_gold(int(pay.gold))
 	for item in pay.items:
-		Game.add_item(item)
+		Game.give_or_store(item)
 	if String(quest.type) == "finale":
 		_finale_rewards()
 	AudioManager.play_sfx(&"quest_complete")

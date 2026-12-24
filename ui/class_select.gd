@@ -12,6 +12,8 @@ signal confirmed(class_id: StringName, hero_name: String, look: Dictionary)
 signal cancelled()
 
 const MAIN_NAMES := {"str": "STR พลัง", "int": "INT ปัญญา", "dex": "DEX ความคล่อง", "vit": "VIT ความทนทาน"}
+## The name of a hero created without one.
+const DEFAULT_NAME := "ฮีโร่"
 var look: Dictionary = FaceKit.hero_look({})
 ## The class picked (one of ClassData.IDS).
 var picked: StringName = ClassData.DEFAULT
@@ -29,6 +31,7 @@ var _class_skills: Label
 var _stage_title: Label
 var _preview: HeroVisual
 var _name_input: LineEdit
+var _asked_name := false
 var _pivot: Node3D
 var _spin_dragging := false
 var _gender_buttons: Array[Button] = []
@@ -57,6 +60,8 @@ func _ready() -> void:
 	title.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	heading.add_child(title)
+	if not pick_only:
+		_build_name_row(heading)
 	var back := UIUtil.button("กลับ", &"GhostButton", Vector2(110, 52))
 	back.name = "Back"
 	back.pressed.connect(func(): cancelled.emit())
@@ -151,22 +156,26 @@ func _ready() -> void:
 		_body_cards.append(card)
 		_body_pics.append(pic)
 		_body_names.append(name_label)
-	right.add_child(UIUtil.label("ชื่อฮีโร่", &"BoldLabel"))
-	_name_input = LineEdit.new()
-	_name_input.max_length = 14
-	_name_input.placeholder_text = "ชื่อที่จะอยู่ในการผจญภัยของคุณ"
-	_name_input.custom_minimum_size = Vector2(0, 58)
-	_name_input.text = "ฮีโร่"
-	right.add_child(_name_input)
-	# The hero then stands on its circle of the character select; play starts from there.
-	var go := UIUtil.button("สร้างฮีโร่!", &"PrimaryButton", Vector2(220, 62))
-	go.name = "Confirm"
-	go.pressed.connect(_on_confirm)
-	right.add_child(go)
 	root.resized.connect(_layout)
 	right.resized.connect(_layout)
 	_layout()
 	_refresh()
+
+
+## The name and the create button stay in the top row: a phone's keyboard covers the lower
+## half of the screen, so the name must be typed above it, and neither has to be scrolled to.
+func _build_name_row(heading: Control) -> void:
+	_name_input = LineEdit.new()
+	_name_input.name = "HeroName"
+	_name_input.max_length = 14
+	_name_input.placeholder_text = "แตะเพื่อตั้งชื่อฮีโร่"
+	_name_input.custom_minimum_size = Vector2(380, 58)
+	heading.add_child(_name_input)
+	# The hero then stands on its circle of the character select; play starts from there.
+	var create := UIUtil.button("สร้างฮีโร่!", &"PrimaryButton", Vector2(210, 58))
+	create.name = "Confirm"
+	create.pressed.connect(_on_confirm)
+	heading.add_child(create)
 
 
 func _layout() -> void:
@@ -231,7 +240,8 @@ static func class_lines(id: StringName) -> Dictionary:
 	var role := ClassRoles.line(id)
 	return {
 		"title": "%s — %s" % [data.name, data.title],
-		"desc": String(data.desc),
+		# The line above already names the class.
+		"desc": String(data.desc).trim_prefix("%s — " % data.name),
 		"role": "บทบาทในปาร์ตี้: " + (role if role != "" else "-"),
 		"main": "ค่าหลัก: %s" % MAIN_NAMES.get(String(data.main), String(data.main).to_upper()),
 		"skills": "สกิลแรก: " + ", ".join(skills),
@@ -254,7 +264,7 @@ func set_body(i: int) -> void:
 func _refresh() -> void:
 	look = FaceKit.hero_look(look)
 	for id in _class_buttons:
-		(_class_buttons[id] as Button).disabled = id == picked
+		_mark_picked(_class_buttons[id], id == picked)
 	var lines := class_lines(picked)
 	_class_title.text = lines.title
 	_class_desc.text = lines.desc
@@ -263,21 +273,28 @@ func _refresh() -> void:
 	_class_skills.text = lines.skills
 	_stage_title.text = String(ClassData.get_class_data(picked).name)
 	for g in _gender_buttons.size():
-		_gender_buttons[g].disabled = int(look.gender) == g
+		_mark_picked(_gender_buttons[g], int(look.gender) == g)
 	for i in _body_cards.size():
 		var on := int(look.body) == i
 		_body_cards[i].set_pressed_no_signal(on)
-		_body_cards[i].disabled = on
-		# The picked card: a gold frame (a disabled button alone reads as unavailable).
-		if on:
-			_body_cards[i].add_theme_stylebox_override("disabled", _picked_card_box())
-		else:
-			_body_cards[i].remove_theme_stylebox_override("disabled")
+		_mark_picked(_body_cards[i], on)
 		_body_names[i].add_theme_color_override("font_color", Color("ffd257") if on else UIPalette.TEXT)
 		_body_names[i].text = ChibiBodies.body_name(int(look.gender), i)
 		_body_pics[i].texture = ChibiBodies.card(int(look.gender), i)
 	_stage.show_hero(picked, {}, "", look)
 	_preview = _stage.visual
+
+
+## The picked class, gender or character: a gold frame and gold text (a disabled button
+## alone reads as unavailable).
+static func _mark_picked(button: Button, on: bool) -> void:
+	button.disabled = on
+	if on:
+		button.add_theme_stylebox_override("disabled", _picked_card_box())
+		button.add_theme_color_override("font_disabled_color", Color("ffd257"))
+	else:
+		button.remove_theme_stylebox_override("disabled")
+		button.remove_theme_color_override("font_disabled_color")
 
 
 static func _picked_card_box() -> StyleBoxFlat:
@@ -305,5 +322,14 @@ func _on_confirm() -> void:
 		return
 	var hero_name := _name_input.text.strip_edges()
 	if hero_name == "":
-		hero_name = "ฮีโร่"
+		# Asked for once; a second press goes on with a plain name (a phone whose keyboard
+		# does not open must still get into the game).
+		if not _asked_name:
+			_asked_name = true
+			Game.say("ตั้งชื่อฮีโร่ก่อนนะ แตะช่องชื่อด้านบน (หรือกดสร้างอีกครั้งเพื่อใช้ชื่อ \"%s\")" % DEFAULT_NAME, &"warning")
+			return
+		hero_name = DEFAULT_NAME
+	elif WorldPlayers.index_of(hero_name) >= 0:
+		Game.say("มีผู้เล่นชื่อ \"%s\" อยู่แล้ว ลองชื่ออื่นนะ" % hero_name, &"warning")
+		return
 	confirmed.emit(picked, hero_name, FaceKit.hero_look(look))

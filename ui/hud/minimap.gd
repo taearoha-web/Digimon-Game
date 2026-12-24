@@ -67,6 +67,11 @@ func _draw() -> void:
 		# when far, so it shows the way).
 		if pet_quest and npc.role == "pet":
 			_dot(c, _to_map(npc.global_position, origin, yaw), Color("ff9a3a"), 6.0, true)
+		elif npc.role == Tutorial.target or (npc.role == "elder" and npc.marker != null and npc.marker.visible):
+			# Where a new hero is sent next, and the elder with a quest to give or to pay: a big
+			# gold diamond, on the rim when far.
+			_dot(c, _to_map(npc.global_position, origin, yaw), Color.WHITE, 8.5, true)
+			_dot(c, _to_map(npc.global_position, origin, yaw), Color("ffc21a"), 6.5, true)
 		else:
 			_dot(c, _to_map(npc.global_position, origin, yaw), Color("ffd84a"), 3.5)
 	for node in zone.get_tree().get_nodes_in_group("mobs"):

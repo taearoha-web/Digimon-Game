@@ -1134,7 +1134,9 @@ func _talk_elder() -> void:
 			if problem != "":
 				dialog.say(name_text, problem)
 				return
-			dialog.say(name_text, "เควสต์: %s\n%s\n\nเป้าหมาย: ปราบ %s จำนวน %d ตัว" % [quest.name, quest.desc, MonsterData.get_monster(StringName(quest.target)).name, int(quest.count)], [
+			dialog.say(name_text, "เควสต์: %s\n%s\nเป้าหมาย: ปราบ%s %d ตัว ที่%s\nรางวัล: EXP %s • เหรียญ %s" % [quest.name, quest.desc,
+				MonsterData.get_monster(StringName(quest.target)).name, int(quest.count), ZoneData.get_zone(StringName(quest.zone)).name,
+				PlayerStall.thousands(int(quest.exp)), PlayerStall.thousands(int(quest.gold))], [
 				{"label": "รับเควสต์", "action": func():
 					Game.set_quest(quest_id, "active", 0)
 					Game.say("รับเควสต์: %s" % quest.name, &"quest")}, {"label": "ไว้ก่อน"}])
@@ -1146,25 +1148,26 @@ func _talk_elder() -> void:
 				{"label": "รับรางวัล", "action": func(): _reward_quest(quest_id)}])
 
 
+## Pays a finished quest; what a full bag cannot take goes to the storage (give_or_store).
 func _reward_quest(quest_id: String) -> void:
 	var quest := QuestData.get_quest(quest_id)
 	Game.set_quest(quest_id, "done")
 	Game.add_exp(int(quest.exp))
 	Game.add_gold(int(quest.gold))
 	for entry in quest.items:
-		Game.add_item(ItemData.potion(String(entry[0]), int(entry[1])))
+		Game.give_or_store(ItemData.potion(String(entry[0]), int(entry[1])))
 	if quest.has("gear"):
 		var rng := RandomNumberGenerator.new()
 		rng.randomize()
 		var item := ItemData.generate(int(quest.gear[0]), Game.class_id(), rng, int(quest.gear[1]), "weapon")
-		Game.add_item(item)
-		Game.say("ได้รับ %s!" % ItemData.name_of(item), &"quest")
+		if Game.give_or_store(item):
+			Game.say("ได้รับ %s!" % ItemData.name_of(item), &"quest")
 	if quest.has("star_gear"):
 		var rng := RandomNumberGenerator.new()
 		rng.randomize()
 		var piece := StarProgression.random_item(Game.class_id(), int(quest.star_gear), rng)
-		Game.add_item(piece)
-		Game.say("ได้รับ %s!" % ItemData.name_of(piece), &"quest")
+		if Game.give_or_store(piece):
+			Game.say("ได้รับ %s!" % ItemData.name_of(piece), &"quest")
 	AudioManager.play_sfx(&"quest_complete")
 	Game.say("เควสต์สำเร็จ! EXP +%d เหรียญ +%d" % [int(quest.exp), int(quest.gold)], &"success")
 	Game.save()

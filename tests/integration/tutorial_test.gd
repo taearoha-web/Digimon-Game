@@ -2,8 +2,8 @@ extends Node
 ## The first five minutes (headless): a fresh Lv.1 hero in the village starts the tutorial
 ## (Tutorial on Main) at step 1 with an online world player force-joined as the guide, who
 ## greets through the world chat; the steps finish from the game state alone (a quest taken,
-## a potion added, the first field, three kills, a quest turned in), each with a banner and a
-## hint toast repeated while pending; the finish gives five potions, marks flags["tut"] 99 and
+## a potion added, the first field, three kills and the quest's count, a quest turned in),
+## each with a hint toast repeated while pending and its villager marked; the finish gives five potions, marks flags["tut"] 99 and
 ## the guide says goodbye and leaves; a Lv.6 hero and a hero with tut 99 never start, and a
 ## hero reaching Lv.6 midway ends it silently.
 ##   godot --headless --path . res://tests/integration/tutorial_test.tscn
@@ -42,6 +42,7 @@ func _ready() -> void:
 	await _lv6_never_starts()
 	await _done_never_starts()
 	await _lv6_midway()
+	await _rewards_with_a_full_bag()
 	print("TUTORIAL: %s | %d checks, %d failures" % ["PASS" if failures == 0 else "FAIL", checks, failures])
 	get_tree().quit(0 if failures == 0 else 1)
 
@@ -106,6 +107,9 @@ func _fresh_hero() -> void:
 	Game.profile.quests["slimes"] = {"status": "active", "progress": 0}
 	await _wait(0.8)
 	check(tut.step == 3 and _count(Tutorial.HINTS[3]) == 1, "an active quest completes step 2")
+	await _wait(0.4)
+	var shop: Npc = main.zone.npcs.filter(func(n: Npc) -> bool: return n.role == "shop")[0]
+	check(Tutorial.target == "shop" and shop.marker.visible, "the shop the step sends to is marked in the village")
 	var before := _hp_potions()
 	await _wait(0.8)
 	check(tut.step == 3, "the starter potions do not finish step 3 by themselves")
@@ -120,8 +124,15 @@ func _fresh_hero() -> void:
 	if expected_guide >= 0:
 		check(_guide_here(), "the guide walks into the field with the hero")
 	Game.profile.kills = int(Game.profile.kills) + 3
+	Game.profile.quests["slimes"]["progress"] = 3
+	await _wait(1.2)
+	var left := toasts.filter(func(t: String) -> bool: return t.contains("สไลม์ชมพู") and t.contains("(3/8)"))
+	check(tut.step == 5 and left.size() == 1, "three kills do not send the hero back with the quest at 3/8: what is left is said once (%s)" % [left])
+	Game.profile.quests["slimes"]["progress"] = 8
+	Game.profile.quests["slimes"]["status"] = "ready"
 	await _wait(0.8)
-	check(tut.step == 6 and _count(Tutorial.HINTS[6]) == 1, "three kills complete step 5")
+	check(tut.step == 6 and _count(Tutorial.HINTS[6]) == 1, "the quest's count full completes step 5")
+	check(Tutorial.target == "elder", "the elder is marked for the way back")
 	before = _hp_potions()
 	Game.profile.quests["slimes"]["status"] = "done"
 	await _wait(0.8)
@@ -153,6 +164,22 @@ func _done_never_starts() -> void:
 	await main.go(&"town", true)
 	await _wait(1.0)
 	check(main.tutorial.step == 0 and Game.party().is_empty() and not toasts.has(Tutorial.HINTS[1]), "a hero with tut 99 never starts the tutorial")
+
+
+## A quest's reward, its gear too, goes to the storage when the bag is full (it was lost).
+func _rewards_with_a_full_bag() -> void:
+	Game.profile.inv.clear()
+	Game.storage().clear()
+	var rng := RandomNumberGenerator.new()
+	while Game.inventory_free() > 0:
+		Game.profile.inv.append(ItemData.generate(1, Game.class_id(), rng, 0, "weapon"))
+	main._reward_quest("mush_king")
+	var kinds := Game.storage().map(func(it: Dictionary) -> String: return String(it.get("kind", "")))
+	check(kinds.count("equip") == 1 and kinds.count("potion") == 2, "a full bag's quest reward waits in the storage (%s)" % [kinds])
+	Game.storage().clear()
+	Game._daily_chest()
+	check(Game.storage().size() == 2, "so does the daily board's chest (%d)" % Game.storage().size())
+	Game.storage().clear()
 
 
 ## Lv.6 reached midway: the tutorial ends without a word and the forced guide goes too.

@@ -1059,7 +1059,7 @@ func _villagers() -> Array:
 		["scholar", StoryChapter2.role_name("scholar"), &"mage", String(StoryChapter2.ROLES.scholar[1]), V.PAGODA + Vector3(-7.0, 0, 9.0), "Mage", V.PAGODA + Vector3(-7.0, 0, 30)],
 		# บททดสอบเทวาลัย (AscensionData): the celestial sage beside the Job Master, ★500.
 		[AscensionData.ROLE, AscensionData.SAGE, &"priest", AscensionData.SAGE_TITLE, V.DOJO + Vector3(-7.5, 0, 9.0), "Mage", V.DOJO + Vector3(-7.5, 0, 20)],
-		["guild", "นายทะเบียนกิลด์", &"warrior", "กิลด์ Alpha · Neverdie", V.GUILD_HALL + Vector3(-3.0, 0, 8.0), "Knight", V.GUILD_HALL + Vector3(-3.0, 0, 30)],
+		["guild", "นายทะเบียนกิลด์", &"warrior", "ดูรายชื่อ · สมัคร · ย้ายกิลด์", V.GUILD_HALL + Vector3(-3.0, 0, 8.0), "Knight", V.GUILD_HALL + Vector3(-3.0, 0, 30)],
 		["guildwar", "ผู้บัญชาการสงครามกิลด์", &"warrior", "ชิงปราสาท ทุกคนในกิลด์ · %d นาที" % int(GuildWarData.DURATION / 60.0), V.GUILD_HALL + Vector3(3.0, 0, 8.0), "Knight", V.GUILD_HALL + Vector3(3.0, 0, 30)],
 		["reward", RewardShop.KEEPER, &"mage", "%s · %s / %s" % [RewardShop.SHOP_NAME, RewardShop.COIN_NAME, RewardShop.POINT_NAME], V.GUILD_HALL + Vector3(9.5, 0, 8.0), "Mage", V.GUILD_HALL + Vector3(9.5, 0, 30)],
 		["tower", "ผู้เฝ้าหอคอยห้วงวิบัติ", &"mage", "หอคอยไม่รู้จบ · ร้านผลึก", V.PAGODA + Vector3(-5.6, 0, 6.2), "Mage", V.PAGODA + Vector3(-17.0, 0, 6.2)],
@@ -1578,6 +1578,8 @@ func _update_interact() -> void:
 		if npc.role == "elder":
 			var quest_id := QuestData.current_quest()
 			npc.marker.visible = quest_id != "" and Game.quest_status(quest_id) in ["new", "ready"] and QuestData.unlock_problem(QuestData.get_quest(quest_id)) == ""
+		if npc.role == "shop":
+			npc.marker.visible = Tutorial.target == "shop"
 		if StoryChapter2.ROLES.has(npc.role):
 			npc.marker.visible = StoryChapter2.marker_for(npc.role)
 		if npc.role == AscensionData.ROLE:

@@ -348,15 +348,21 @@ func set_controls_visible(value: bool) -> void:
 
 func show_banner(text: String) -> void:
 	_banner.text = text
-	# Never over the guild war's board, its rows or the toasts under them.
-	var top := maxf(BANNER_TOP, maxf(GuildWarHud.top_band, ToastLayer.lane_bottom) + 8.0) if _gw_hud != null else BANNER_TOP
-	_banner.offset_top = top
-	_banner.offset_bottom = top + 70.0
+	_banner.offset_top = BANNER_TOP
+	_place_banner()
 	_banner.modulate.a = 0.0
 	var tween := create_tween()
 	tween.tween_property(_banner, "modulate:a", 1.0, 0.4)
 	tween.tween_interval(1.6)
 	tween.tween_property(_banner, "modulate:a", 0.0, 0.6)
+
+
+## Under the guild war's board and the toasts: they come with most banners (a level gained,
+## an advancement) and would cover it. It only ever moves down while it shows.
+func _place_banner() -> void:
+	var top := maxf(_banner.offset_top, maxf(GuildWarHud.top_band, ToastLayer.lane_bottom) + 8.0)
+	_banner.offset_top = top
+	_banner.offset_bottom = top + 70.0
 
 
 func show_death(visible_flag: bool, title := "คุณพ่ายแพ้…", sub := "กำลังกลับหมู่บ้านเพื่อพักฟื้น") -> void:
@@ -386,6 +392,8 @@ func _process(delta: float) -> void:
 	# unnecessary during combat. Accumulate real elapsed time so warning pulses
 	# keep their speed when the render rate changes.
 	_timer_elapsed += delta
+	if _banner.modulate.a > 0.0:
+		_place_banner()
 	_online_in -= delta
 	if _online_in <= 0.0:
 		_online_in = 5.0
