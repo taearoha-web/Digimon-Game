@@ -125,11 +125,11 @@ func _build_lobby() -> void:
 	left.custom_minimum_size = Vector2(380, 0)
 	row.add_child(left)
 	var emblem_row := CenterContainer.new()
-	emblem_row.add_child(_emblem(rp, 150.0))
+	emblem_row.add_child(_emblem(rp, 122.0))
 	left.add_child(emblem_row)
 	var name_label := UIUtil.label(PvpData.rank_name(rp), &"HeaderLabel", HORIZONTAL_ALIGNMENT_CENTER)
 	name_label.add_theme_color_override("font_color", PvpData.tier_of(rp).color)
-	name_label.add_theme_font_size_override("font_size", 40)
+	name_label.add_theme_font_size_override("font_size", 34)
 	left.add_child(name_label)
 	var bar := ProgressBar.new()
 	bar.custom_minimum_size = Vector2(0, 26)
@@ -145,9 +145,15 @@ func _build_lobby() -> void:
 	var rules := UIUtil.label("• ดวลตัวต่อตัวกับผู้เล่น AI เลเวล 100 · 200★ ในสนามโคลีเซียม เวลา %d วินาที (ยิ่งแรงก์สูง ยิ่งใส่ชุด/ปีกดีขึ้น)\n• ชนะ +%d RP (ชนะติดกันได้โบนัส) · แพ้ −%d RP · หมดเวลานับว่าแพ้\n• แพ้แล้วตกได้แค่ดิวิชัน ไม่ตกลีก\n• ห้ามใช้ยา · สกิล ซัมมอน และบัฟใช้ได้เต็มที่\n• ขึ้นลีกใหม่ได้รางวัลเหรียญก้อนใหญ่และอุปกรณ์" % [
 			int(PvpData.TIME_LIMIT), PvpData.rp_change(true, false, 0), -PvpData.rp_change(false, false, 0)], &"SmallLabel")
 	rules.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	left.add_child(rules)
-	left.add_child(UIUtil.spacer(false))
-	var go := UIUtil.button("ท้าดวล!", &"PrimaryButton", Vector2(0, 80))
+	rules.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	# The rules take what is left and scroll when that is too little: the button under
+	# them stood outside the panel on a phone.
+	var rules_scroll := TouchScroll.new()
+	rules_scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	rules_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	rules_scroll.add_child(rules)
+	left.add_child(rules_scroll)
+	var go := UIUtil.button("ท้าดวล!", &"PrimaryButton", Vector2(0, 72))
 	var blocked := int(Game.profile.level) < PvpData.MIN_LEVEL
 	go.disabled = blocked
 	if blocked:

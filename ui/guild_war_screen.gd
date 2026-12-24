@@ -872,7 +872,8 @@ func _refresh_party() -> void:
 			holder.add_child(_badge(Game.class_id()))
 			name_label.text = "%s (คุณ · หัวหน้า)" % String(Game.profile.get("name", "คุณ"))
 			var stars := int(Game.paragon().level)
-			detail.text = "%s · Lv.%d%s" % [String(Game.class_data().name), int(Game.profile.level), " ★%d" % stars if stars > 0 else ""]
+			# The badge shows the class: its name here left the hero's own name cut off.
+			detail.text = "Lv.%d%s" % [int(Game.profile.level), " ★%d" % stars if stars > 0 else ""]
 			card.add_theme_stylebox_override("panel", _card_style(UIPalette.GOLD, true))
 			name_label.add_theme_color_override("font_color", UIPalette.GOLD)
 		elif mate.is_empty():

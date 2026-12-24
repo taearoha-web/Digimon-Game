@@ -352,8 +352,7 @@ func _row(item: Dictionary, action_label: String, action: Callable, lock := "") 
 	var qty := " ×%d" % int(item.count) if ItemData.is_stackable(item) and int(item.get("count", 1)) > 1 else ""
 	var name_label := UIUtil.label(ItemData.name_of(item) + qty, &"BoldLabel")
 	name_label.add_theme_color_override("font_color", ItemData.color_of(item))
-	name_label.clip_text = true
-	name_label.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+	name_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	info.add_child(name_label)
 	var summary := ", ".join(ItemData.stat_lines(item))
 	if item.get("kind", "") == "equip":
@@ -366,8 +365,8 @@ func _row(item: Dictionary, action_label: String, action: Callable, lock := "") 
 	var detail := UIUtil.label(summary, &"SmallLabel")
 	if lock != "":
 		detail.add_theme_color_override("font_color", UIPalette.WARNING)
-	detail.clip_text = true
-	detail.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+	# (Whole, however many lines it takes: what changes hands is read before the lock.)
+	detail.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	info.add_child(detail)
 	if action_label != "":
 		var button := UIUtil.button(action_label, &"PrimaryButton" if action_label == "เสนอ" else &"", Vector2(104, 52))

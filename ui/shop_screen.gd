@@ -338,7 +338,17 @@ func _consign_row(item: Dictionary, index: int) -> Control:
 	consign.pressed.connect(func():
 		AudioManager.play_sfx(&"coin")
 		StallStock.consign(index, clampi(int(_qty.get(key, 1)), 1, stack)))
-	(panel.get_child(0) as Control).add_child(consign)
+	var line := panel.get_child(0) as Control
+	if get_viewport().get_visible_rect().size.x < 1400.0:
+		# A 1280 wide screen (667x375, an iPad): the two buttons one over the other. Side by
+		# side they made both lists wider than the screen and "ปิด" stood half outside.
+		var pair := UIUtil.vbox(6)
+		pair.alignment = BoxContainer.ALIGNMENT_CENTER
+		line.add_child(pair)
+		(line.get_node("Sell") as Control).reparent(pair)
+		pair.add_child(consign)
+	else:
+		line.add_child(consign)
 	if stack > 1:
 		var steps := QTY_STEPS.filter(func(n): return int(n) < stack)
 		steps.append(stack)

@@ -720,7 +720,10 @@ func _build_inventory() -> void:
 	row.add_child(middle)
 	var head := UIUtil.hbox(8)
 	middle.add_child(head)
-	var count_label := UIUtil.label("กระเป๋า (%d/%d)" % [Game.profile.inv.size(), Game.bag_size()], &"SubHeaderLabel")
+	# On a 1280 wide screen (667x375, an iPad) the three columns were 77 too wide, and the
+	# first button of the item stood under the corner's ✕.
+	var narrow := get_viewport().get_visible_rect().size.x < 1400.0
+	var count_label := UIUtil.label(("%d/%d" if narrow else "กระเป๋า (%d/%d)") % [Game.profile.inv.size(), Game.bag_size()], &"SubHeaderLabel")
 	count_label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	head.add_child(count_label)
 	var auto_sell := UIUtil.button("ขายอัตโนมัติ", &"", Vector2(150, 50))
@@ -748,7 +751,7 @@ func _build_inventory() -> void:
 	else:
 		_build_bag_grid(middle)
 	var side := UIUtil.vbox(8)
-	side.custom_minimum_size = Vector2(260, 0)
+	side.custom_minimum_size = Vector2(228 if narrow else 260, 0)
 	row.add_child(side)
 	_actions = UIUtil.vbox(6)
 	side.add_child(_actions)
@@ -1551,6 +1554,10 @@ func _refresh_detail() -> void:
 			sell.disabled = locked
 			sell.pressed.connect(func(): _sell_selected(1))
 			pair.add_child(sell)
+			if get_viewport().get_visible_rect().size.x < 1400.0:
+				# The narrow column of a 1280 wide screen: both words whole.
+				for b in [wear, sell]:
+					b.add_theme_font_size_override("font_size", 16)
 	elif item.get("kind", "") == "jewel":
 		var craft := String(item.get("id", "")) in StarWingData.CRAFT_COST
 		var for_mount := MountData.mount_of_mat(String(item.get("id", "")))
@@ -2814,6 +2821,9 @@ func _build_settings() -> void:
 		GameSettings.screen_shake = on
 		GameSettings.save_settings())
 	box.add_child(shake)
+	# A switch is a thumb high on a phone.
+	for node in box.find_children("*", "CheckButton", true, false):
+		(node as Control).custom_minimum_size.y = 58
 	var save := UIUtil.button("บันทึกเกม", &"PrimaryButton", Vector2(320, 66))
 	save.pressed.connect(func():
 		if Game.save():

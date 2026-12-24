@@ -247,8 +247,8 @@ func _row(item: Dictionary, action_label: String, action: Callable, lock := "") 
 	var detail := UIUtil.label(summary, &"SmallLabel")
 	if lock != "":
 		detail.add_theme_color_override("font_color", UIPalette.WARNING)
-	detail.clip_text = true
-	detail.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+	# (Whole: on a phone one line held the level and half the first stat.)
+	detail.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	info.add_child(detail)
 	var button := UIUtil.button(action_label, &"PrimaryButton", Vector2(110, 52))
 	button.disabled = lock != ""
