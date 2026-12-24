@@ -659,6 +659,9 @@ func _auto_cast(hp_rate: float) -> void:
 			continue
 		if float(cooldowns.get(skill.id, 0.0)) > 0.0 or int(Game.profile.mp) < mp_cost(skill):
 			continue
+		# A skill that needs wings, with none on: the rest of the bar goes on without it.
+		if bool(skill.get("requires_wings", false)) and not visual.has_wings():
+			continue
 		var fx: Dictionary = skill.get("fx", {})
 		# Summon (recall) pulls the whole party in: only ever on the player's own press.
 		if fx.has("recall"):
