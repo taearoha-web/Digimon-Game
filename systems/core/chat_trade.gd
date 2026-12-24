@@ -53,6 +53,12 @@ const SHOP_LEVEL := {"hp_s": 1, "mp_s": 1, "hp_m": 7, "mp_m": 7, "hp_l": 16, "mp
 ## (WorldPresence.chat_clock): no world player asks for something meanwhile.
 static var hero_until := -1.0
 static var _stalls := {}
+## The market being read a little at a time (read_stalls), and when it was last read whole.
+static var _reading := {}
+static var _read_at := -INF
+## Microseconds a frame for it, and seconds after which its keepers may be strangers again.
+const READ_USEC := 7000
+const READ_KEEPS := 3600.0
 
 
 ## What a line asks to buy (ChatItems.parse): {label, kind, ids / slot / bases / class /
@@ -80,7 +86,40 @@ static func stalls(t: float) -> Array:
 		if bool(s.online) and String(s.doing) == "stall":
 			out.append({"index": i, "name": String(s.name), "lots": StallStock.stock(i, t)})
 	_stalls = {"key": key, "list": out}
+	_read_at = t
 	return out
+
+
+## Reads the stalls of about time t until Time.get_ticks_usec() reaches `until`, to be
+## carried on next frame: the moment it read them at once it has them all (stalls, offers and
+## answers of that moment are a look-up), -1.0 before. Right after a start the keepers'
+## forging is not worked out yet (WorldGear): seconds of work a phone cannot do in a frame.
+static func read_stalls(t: float, until: int) -> float:
+	if String(_stalls.get("key", "")) == _market_key(t):
+		return t
+	if _reading.is_empty() or absf(t - float(_reading.t)) > 20.0 or String(_reading.key) != _market_key(float(_reading.t)):
+		_reading = {"t": t, "key": _market_key(t), "next": 0, "list": []}
+	t = float(_reading.t)
+	while int(_reading.next) < WorldPlayers.size():
+		var i := int(_reading.next)
+		if not WorldPlayers.session_at(i, t).is_empty():
+			var s := WorldPlayers.state(i, t)
+			if bool(s.online) and String(s.doing) == "stall":
+				if not SantaBox.prewarm(i, t, until) or not WorldGear.advance(i, WorldPlayers.work_at(i, t), until):
+					return -1.0
+				_reading.list.append({"index": i, "name": String(s.name), "lots": StallStock.stock(i, t)})
+		_reading.next = i + 1
+		if Time.get_ticks_usec() >= until and i + 1 < WorldPlayers.size():
+			return -1.0
+	_stalls = {"key": String(_reading.key), "list": _reading.list}
+	_read_at = t
+	_reading = {}
+	return t
+
+
+## Whether the market was read lately (reading it again costs little).
+static func is_read(t: float) -> bool:
+	return absf(t - _read_at) <= READ_KEEPS
 
 
 static func _market_key(t: float) -> String:

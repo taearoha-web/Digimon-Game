@@ -922,9 +922,12 @@ var _talk_n := 0
 func _start_trade(s: Dictionary) -> bool:
 	if chat_clock() < ChatTrade.hero_until or recent_lines() + ChatTrade.MAX_SELLERS + 2 > RATE_CAP:
 		return false
+	var t := clock()
+	# Right after a start the stalls are read a little each frame first (AiChat); talk on.
+	if not ChatTrade.is_read(t) and ChatTrade.read_stalls(t, Time.get_ticks_usec()) < 0.0:
+		return false
 	var rng := RandomNumberGenerator.new()
 	rng.seed = randi()
-	var t := clock()
 	var want := ChatTrade.wish(s, t, rng)
 	if want.is_empty():
 		return false
