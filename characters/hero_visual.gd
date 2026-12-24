@@ -600,10 +600,10 @@ static func _crafted_piece(part: String, item: Dictionary, side := 1.0) -> Node3
 
 
 ## The heavy first-time builds of a character about to be shown, one a step: the meshes of
-## what it wears (kept by their art once made: StarGearArt._cache), its body's scene and
-## what it holds. Each returns a resource or a node to be held until the character stands
-## (a node is then freed). Run one a frame before the character is put in the map, so that
-## putting it there only hangs up what is ready.
+## what it wears (kept by their art once made: StarGearArt._cache), its body's scene, what
+## it holds and its clips with that in its hands. Each returns a resource or a node to be
+## held until the character stands (a node is then freed). Run one a frame before the
+## character is put in the map, so that putting it there only hangs up what is ready.
 static func dress_ahead(cls: StringName, p_look: Dictionary, p_equip: Dictionary, light := true) -> Array[Callable]:
 	var steps: Array[Callable] = [func() -> Variant: return load(ChibiBodies.path(p_look))]
 	var worn := {"armor": [["chest", 1.0], ["belt", 1.0], ["pauldron", 1.0], ["pauldron", -1.0]], "helm": [["helm", 1.0]],
@@ -621,6 +621,7 @@ static func dress_ahead(cls: StringName, p_look: Dictionary, p_equip: Dictionary
 		steps.append(func() -> Variant: return _wing_art(wings, light, Star350Gear.is_item(p_equip.get("armor"))))
 	for look_held in _held_looks(cls, p_equip):
 		steps.append(func() -> Variant: return _held_model(String(look_held), false, light))
+	steps.append_array(WeaponPoses.ahead(cls, ChibiBodies.path(p_look), ChibiBodies.clips(int(p_look.get("gender", 0)))))
 	return steps
 
 
