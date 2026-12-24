@@ -81,9 +81,13 @@ func show_toast(text: String, kind: StringName = &"info") -> void:
 	if sb:
 		sb.border_color = color
 		panel.add_theme_stylebox_override("panel", sb)
+	# (Nothing of a toast takes a tap: a container's own filter and a ColorRect's do, and
+	# the button under the toast, or the camera drag, was dead while it showed.)
 	var row := HBoxContainer.new()
+	row.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	row.add_theme_constant_override("separation", 12)
 	var dot := ColorRect.new()
+	dot.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	dot.color = color
 	dot.custom_minimum_size = Vector2(10, 10)
 	dot.size_flags_vertical = Control.SIZE_SHRINK_CENTER
