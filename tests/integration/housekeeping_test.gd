@@ -181,6 +181,15 @@ func _moments() -> void:
 	check(Housekeeping.frames == frames_before, "a sweep under way waits too")
 	mob._winding = false
 	mob.is_boss = false
+	# The nine-tailed fox: a move under way, from its first sign to its last blow.
+	var raid := FoxRaid.new()
+	var raid_before := FoxRaid.active
+	FoxRaid.active = raid
+	check(not Housekeeping._boss_warns(tree), "a fox that waits holds nothing up")
+	raid.casts.append({"kind": "claw"})
+	check(Housekeeping._boss_warns(tree), "not while the fox warns of its blow")
+	FoxRaid.active = raid_before
+	raid.free()
 	for i in 2000:
 		if Housekeeping.sweeping():
 			Housekeeping._work(tree, 0.02)
@@ -301,7 +310,7 @@ func _hunt(play: float) -> void:
 		check(absf(times[i] - times[i - 1] - Housekeeping.EVERY) < 45.0, "%.0f s between two sweeps" % (times[i] - times[i - 1]))
 	var over := shares.filter(func(usec: int) -> bool: return usec > SHARE_USEC).size()
 	shares.sort()
-	print("PUT OFF %s" % Housekeeping.waits)
+	print("PUT OFF %s, longest step %s" % [Housekeeping.waits, Housekeeping.longest])
 	print("SHARE of %d frames: half under %d us, 95 in a hundred under %d us, most %d us, over 1 ms %d" % [shares.size(), shares[shares.size() / 2], shares[int(shares.size() * 0.95)], shares.back(), over])
 	check(float(over) <= maxf(2.0, PAUSED_SHARE * shares.size()), "%d of %d frames gave more than a millisecond" % [over, shares.size()])
 	# Flat: from the third sweep on (the first minutes fill the pools and the crowd).

@@ -54,6 +54,8 @@ static var waits := {}
 static var frame_usec := 0
 static var peak_usec := 0
 static var frames := 0
+## The longest single step since the start: [microseconds, what it was looking through].
+static var longest: Array = [0, ""]
 
 ## Seconds of play so far, and since the last sweep began.
 static var _play := 0.0
@@ -144,9 +146,15 @@ static func _work(tree: SceneTree, delta: float) -> void:
 		_jobs = _list()
 		_swept_usec = 0
 		frames = 0
-	while not _jobs.is_empty() and Time.get_ticks_usec() - start < BUDGET_USEC:
+	var at := Time.get_ticks_usec()
+	_note(at - start, "the look round")
+	while not _jobs.is_empty() and at - start < BUDGET_USEC:
 		var job := _jobs[0]
-		if job.step():
+		var done := job.step()
+		var now := Time.get_ticks_usec()
+		_note(now - at, job.what)
+		at = now
+		if done:
 			if job.gone > 0:
 				last[job.what] = job.gone
 			_jobs.pop_front()
@@ -156,6 +164,11 @@ static func _work(tree: SceneTree, delta: float) -> void:
 	frames += 1
 	if _jobs.is_empty():
 		_finish()
+
+
+static func _note(usec: int, what: String) -> void:
+	if usec > int(longest[0]):
+		longest = [usec, what]
 
 
 static func _finish() -> void:
@@ -214,7 +227,7 @@ static func held_by(tree: SceneTree, delta: float) -> String:
 
 ## A boss somewhere in the map is winding up a blow, or its ground warnings lie there.
 static func _boss_warns(tree: SceneTree) -> bool:
-	if is_instance_valid(FoxRaid.active) and not FoxRaid.active._casts.is_empty():
+	if is_instance_valid(FoxRaid.active) and not FoxRaid.active.casts.is_empty():
 		return true
 	for node in tree.get_nodes_in_group("mobs"):
 		var mob := node as Mob
