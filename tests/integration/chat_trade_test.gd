@@ -61,6 +61,7 @@ func _ready() -> void:
 	await _follow_ups()
 	await _one_at_a_time()
 	_players_ask()
+	await _cold_start()
 	_threads()
 	_chatter()
 	_guild_and_party()
@@ -538,6 +539,8 @@ func _lay_out(t: float, items: Array) -> void:
 func _say(chat: AiChat, text: String, target := {"index": -1, "channel": "world"}) -> Array:
 	said.clear()
 	chat.submit(text, target)
+	while not chat._asked.is_empty():
+		chat._process(0.001)
 	for n in 40:
 		chat._process(0.4)
 	return said.filter(func(x): return not String(x.who).contains("ผู้ซื้อQA")).map(func(x): return {"who": x.who, "text": x.text, "channel": x.channel})
@@ -624,6 +627,46 @@ func _one_at_a_time() -> void:
 	WorldPresence.chat_clock_override += 60.0
 	check(presence._online.any(func(s): return presence._start_trade(s)), "a minute later they ask again")
 	presence.free()
+	chat.queue_free()
+	await get_tree().process_frame
+
+
+## Right after a start nobody's forging is worked out: the stalls are read a little each
+## frame, the hero's line stands at once, and the answers are those a read in one go gives.
+func _cold_start() -> void:
+	var chat := AiChat.new()
+	add_child(chat)
+	await get_tree().process_frame
+	WorldPresence.chat_clock_override = 20000.0
+	ChatTrade.hero_until = -1.0
+	WorldGear.clear()
+	ChatTrade._stalls = {}
+	ChatTrade._reading = {}
+	ChatTrade._read_at = -INF
+	var presence := _presence()
+	check(not presence._online.slice(0, 40).any(func(s): return presence._start_trade(s)), "the world players' trades wait for the stalls to be read")
+	presence.free()
+	said.clear()
+	var from := Time.get_ticks_usec()
+	chat.submit("หาซื้อเพชรม่วง", {"index": -1, "channel": "world"})
+	var worst := Time.get_ticks_usec() - from
+	check(said.size() == 1 and String(said[0].text) == "หาซื้อเพชรม่วง" and not chat._asked.is_empty(), "the hero's line stands at once, the stalls are still being read (%s)" % [said])
+	var frames := 0
+	var t := float(ChatTrade._reading.get("t", 0.0))
+	while not chat._asked.is_empty() and frames < 20000:
+		frames += 1
+		var a := Time.get_ticks_usec()
+		chat._process(0.016)
+		worst = maxi(worst, Time.get_ticks_usec() - a)
+	print("chat_trade_test: a cold market read over %d frames in %.0f ms, %.1f ms the longest" % [frames, (Time.get_ticks_usec() - from) / 1000.0, worst / 1000.0])
+	check(frames > 5 and chat._asked.is_empty() and ChatTrade.is_read(t), "it is read over many frames (%d)" % frames)
+	var bit: Array = (ChatTrade._stalls.get("list", []) as Array).duplicate(true)
+	ChatTrade._stalls = {}
+	check(not bit.is_empty() and str(bit) == str(ChatTrade.stalls(t)), "read bit by bit it is the same market (%d stalls)" % bit.size())
+	for n in 60:
+		chat._process(0.4)
+	check(said.size() >= 2 and said.slice(1).all(func(x): return String(x.text).contains("เพชรม่วง")), "and answered (%s)" % [said])
+	ChatTrade.hero_until = -1.0
 	chat.queue_free()
 	await get_tree().process_frame
 
