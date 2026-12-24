@@ -214,8 +214,10 @@ const SPEED := 3.0
 ## level in its field, and at Lv.100 by stars in the star fields. From ★200 the rate is
 ## the ★200-300 hunting ground's (about 1.3x the eclipse realm's ★200 rate at ★200,
 ## rising to about 1.6x by ★300), so the steeper star curve (HeroStats.star_need, 4% more
-## per star past ★200) still takes a real player's weeks.
-const LEVEL_RATE := [[1, 900], [3, 1146], [10, 2465], [18, 5498], [26, 12453], [35, 14066], [46, 18823], [58, 21692], [70, 29115], [82, 26128], [94, 36727], [100, 36727]]
+## per star past ★200) still takes a real player's weeks. Below Lv.10 it is a new hero's
+## own first minutes in the real game (24 Dec 2026: the walk to the elder, the beginner's
+## weapon, Lv.6-7 after five minutes, Lv.10-11 after ten, at 0.4 of the probe's rate).
+const LEVEL_RATE := [[1, 120], [3, 500], [6, 1200], [10, 2465], [18, 5498], [26, 12453], [35, 14066], [46, 18823], [58, 21692], [70, 29115], [82, 26128], [94, 36727], [100, 36727]]
 const STAR_RATE := [[0, 56160], [25, 26488], [75, 46653], [125, 38994], [175, 41755], [199, 41755], [200, 54282], [300, 66808]]
 ## Potions a world player carries out of the village.
 const POTIONS := 20
