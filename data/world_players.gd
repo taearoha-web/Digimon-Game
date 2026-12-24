@@ -2029,8 +2029,8 @@ static func skill_summary(i: int, t: float) -> Dictionary:
 ##   the margin into a chance (trial_chance); a seeded roll of its name and the try's
 ##   number decides (_try_roll). Its hands (trial_hands, by name) and what it learns from
 ##   each failed try (TRIAL_LEARN) count; a chance below TRIAL_MIN_CHANCE is no chance.
-## So the strong pass in a try or two, the weak keep failing until their gear grows, and
-## some never pass. Kept per player (_trial): the tries looked at so far and the work of
+## So the strong pass in a try or two and the weak keep failing until their gear grows
+## (ascension_test prints how many pass by which try). Kept per player (_trial): the tries looked at so far and the work of
 ## its win; a later read only looks at the tries since.
 const TRIAL_PREP_WORK := (AscensionData.HUNT_COUNT + AscensionData.TOKEN_COUNT / AscensionData.TOKEN_CHANCE) / (WorldGear.KILLS_ENDGAME * WorldGear.ELITE_SHARE)
 const TRIAL_EVERY_HOURS := 2.5
