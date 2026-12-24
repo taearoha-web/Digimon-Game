@@ -76,6 +76,10 @@ const AUTO_HOME := 2.5
 ## A move this long in one frame is a teleport, not a step: the circle comes along.
 const AUTO_JUMP := 6.0
 var _auto_last_pos := Vector3.ZERO
+## Seconds auto has found nobody at all in this circle (-1: it has, or the hero was told).
+var _auto_alone := 0.0
+## Told after this long. Where every map is entered, no monster lives inside the circle.
+const AUTO_ALONE := 2.5
 var _auto_ring: MeshInstance3D = null
 var stats: Dictionary = {}
 var cooldowns: Dictionary = {}
@@ -562,9 +566,34 @@ func _auto_think() -> void:
 			set_target(raid.mob)
 			_auto_anchor_at(raid.mob.global_position)
 	engaged = _valid_target(target)
+	_auto_alone_check()
 	# (While its own beam burns, auto only fights on beside it: any skill would put it out.)
 	if engaged and _pending.is_empty() and Time.get_ticks_msec() >= _cast_until and mp_rate > 0.12 and not ParasolBeam.running(self):
 		_auto_cast(hp_rate)
+
+
+## Auto switched on where no monster lives stands still for good: says so once a circle, and
+## what to do. (In a camp waiting for its monsters to come back it says nothing.)
+func _auto_alone_check() -> void:
+	if not auto or _auto_alone < 0.0:
+		return
+	if engaged or _auto_alone_camp():
+		_auto_alone = -1.0
+		return
+	_auto_alone += 0.3
+	if _auto_alone >= AUTO_ALONE and (field == null or field.get("is_pvp") != true):
+		_auto_alone = -1.0
+		Game.say("แถวนี้ไม่มีมอนสเตอร์ เดินไปหาฝูงมอน (จุดแดงบนแผนที่ย่อ) แล้วออโต้จะล่าต่อเอง", &"warning")
+
+
+## Whether a hunting camp of the field reaches into auto's circle.
+func _auto_alone_camp() -> bool:
+	var camps: Variant = field.get("_camps") if field != null else null
+	if camps is Array:
+		for camp in camps:
+			if Vector2(_auto_center.x, _auto_center.z).distance_to(camp.pos) <= _auto_radius + float(camp.radius):
+				return true
+	return false
 
 
 # --- Auto hunting's leash (kept apart from target choice so it filters any picker) ---
@@ -610,6 +639,7 @@ func _auto_anchor_at(pos: Vector3) -> void:
 	_auto_center = Vector3(pos.x, 0.0, pos.z)
 	_auto_radius = AUTO_LEASH
 	_auto_last_pos = global_position
+	_auto_alone = 0.0
 	if is_instance_valid(_auto_ring):
 		_auto_ring.global_position = Vector3(pos.x, global_position.y + 0.05, pos.z)
 

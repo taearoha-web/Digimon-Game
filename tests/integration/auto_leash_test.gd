@@ -95,6 +95,15 @@ func _run(seconds: float, until := Callable()) -> float:
 
 func _leash() -> void:
 	print("== Leash")
+	# Where a map is entered nobody lives inside the circle: auto says so once, and what to do.
+	var told: Array = []
+	var ear := func(text: String, _kind: StringName): if text.contains("ไม่มีมอนสเตอร์"): told.append(text)
+	Game.toast.connect(ear)
+	hero.set_auto(true)
+	await _run(Hero.AUTO_ALONE + 3.0)
+	check(told.size() == 1, "auto with no monster in its circle says so, once (%d)" % told.size())
+	hero.set_auto(false)
+	told.clear()
 	var near := _mob(Vector3(5, 0, 0))
 	var other := _mob(Vector3(-8, 0, 4))
 	var outside := _mob(Vector3(Hero.AUTO_LEASH + 10.0, 0, 0))
@@ -133,6 +142,8 @@ func _leash() -> void:
 	await _run(8.0, func(): return hero.target == null and _flat_dist(hero.global_position, hero._auto_center) <= Hero.AUTO_HOME + 0.5 and hero.velocity.length() < 0.3)
 	await _run(0.5)
 	check(hero.auto and hero.target == null, "with nobody inside the circle auto waits without a target")
+	check(told.is_empty(), "and waits quietly where it has fought")
+	Game.toast.disconnect(ear)
 	check(_flat_dist(hero.global_position, Vector3.ZERO) <= Hero.AUTO_HOME + 0.8, "and the hero walked back to the spot (%.1f m)" % _flat_dist(hero.global_position, Vector3.ZERO))
 	# Carried out of the circle (a dash, a knock-back): it walks back in.
 	hero.global_position = Vector3(Hero.AUTO_LEASH + 3.0, hero.global_position.y, 0)
