@@ -163,7 +163,8 @@ func _fox(finish: bool) -> void:
 			break
 	_sample("fox mid")
 	if finish and is_instance_valid(raid) and raid.alive():
-		raid.mob.take_damage(1.0e15, hero)
+		raid.mob.hp = 1000
+		raid.mob.take_hit(100000, false, Color.WHITE, hero)
 		await _wait(20.0)
 		if raid.alive():
 			failures.append("the fox did not fall")
@@ -182,9 +183,9 @@ func _fight(label: String, keep_alive: bool, length := -1.0) -> void:
 func _census(round_no: int) -> void:
 	var now := {"static": Census.statics(), "members": Census.members(get_tree().root), "kinds": Census.kinds(get_tree().root), "listeners": Census.listeners(get_tree()), "links": Census.connections(get_tree().root)}
 	print("LINKS r%d %d" % [round_no, now.links])
-	print("LOOKS r%d weapon colours %d, weapon glows %d, weapon arcs %d, gear glows %d, veins %d, star gear %d, costumes %d, merged %d, mesh copies %d (%.1f MB), reservations %d | %d sweeps, most %d us" % [round_no,
+	print("LOOKS r%d weapon colours %d, weapon glows %d, weapon arcs %d, gear glows %d, veins %d, star gear %d, costumes %d, merged %d, mesh copies %d (%.1f MB), reservations %d | %d sweeps, most %d us, longest step %s" % [round_no,
 		EnhanceWeaponFx._color_cache.size(), EnhanceWeaponFx._glow_cache.size(), EnhanceWeaponFx._mesh_cache.size(), EnhanceFx._pool.size(), EnhanceFx._vein_meshes.size(),
-		StarGearArt._cache.size(), CostumeArt._meshes.size(), MeshMerge._cache.size(), MeshArrays._cache.size(), MeshArrays._bytes / 1048576.0, VfxBudget.tickets().size(), Housekeeping.sweeps, Housekeeping.peak_usec])
+		StarGearArt._cache.size(), CostumeArt._meshes.size(), MeshMerge._cache.size(), MeshArrays._cache.size(), MeshArrays._bytes / 1048576.0, VfxBudget.tickets().size(), Housekeeping.sweeps, Housekeeping.peak_usec, Housekeeping.longest])
 	print("CLOCK r%d play %.0f s" % [round_no, GameClock.now()])
 	if not _base.is_empty():
 		for part in ["static", "members", "kinds", "listeners"]:

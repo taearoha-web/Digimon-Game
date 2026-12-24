@@ -63,11 +63,19 @@ func _ready() -> void:
 	await _wait(4.0)
 	Engine.time_scale = 0.0
 	var a := await _shot()
-	var again := await _shot()
+	# What moves on the wall clock (the town's turning sign) moves without a sweep too: every
+	# pixel four plain pictures do not agree on is left out of the judgement.
+	var moving := {}
+	for i in 4:
+		_unlike(a, await _shot(), moving)
 	for i in 3:
 		_sweep()
 	var b := await _shot()
-	print("LOOK %s: %d x %d, unlike pixels: %d without a sweep, %d after three (%s)" % [zone_id, a.get_width(), a.get_height(), _unlike(a, again), _unlike(a, b), Housekeeping.last_line])
+	var changed := {}
+	_unlike(a, b, changed)
+	var box := _box(moving, a.get_width()).grow(6)
+	var outside := changed.keys().filter(func(at: int) -> bool: return not box.has_point(Vector2i(at % a.get_width(), at / a.get_width()))).size()
+	print("LOOK %s: %d x %d, moving on their own: %d pixels in %s; changed by three sweeps outside it: %d (%s)" % [Game.current_zone, a.get_width(), a.get_height(), moving.size(), box, outside, Housekeeping.last_line])
 	a.save_png(out.path_join("tidy_%s_before.png" % zone_id))
 	b.save_png(out.path_join("tidy_%s_after.png" % zone_id))
 	Engine.time_scale = 1.0
@@ -80,14 +88,21 @@ func _ready() -> void:
 	get_tree().quit()
 
 
-func _unlike(a: Image, b: Image) -> int:
+## Marks in [param out] the pixels in which the two pictures differ.
+func _unlike(a: Image, b: Image, out: Dictionary) -> void:
 	var x := a.get_data()
 	var y := b.get_data()
-	var n := 0
 	var step := x.size() / (a.get_width() * a.get_height())
 	for i in range(0, x.size(), step):
 		for k in step:
 			if x[i + k] != y[i + k]:
-				n += 1
+				out[i / step] = true
 				break
-	return n
+
+
+func _box(pixels: Dictionary, width: int) -> Rect2i:
+	var box := Rect2i()
+	for at: int in pixels:
+		var one := Rect2i(at % width, at / width, 1, 1)
+		box = one if box.size == Vector2i.ZERO else box.merge(one)
+	return box
