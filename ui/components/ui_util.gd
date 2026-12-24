@@ -96,7 +96,42 @@ static func button(text: String, variation: StringName = &"", min_size := Vector
 	b.custom_minimum_size = min_size
 	b.focus_mode = Control.FOCUS_NONE
 	b.pressed.connect(func(): AudioManager.play_ui(&"ui_click"))
+	any_finger(b)
 	return b
+
+
+## Lets every finger press the button. Godot turns only the first finger on the screen into
+## the mouse and an ordinary Button hears nothing but the mouse: with the left thumb on the
+## stick, a tap of the right one on the menu, a party card or an invitation did nothing. The
+## first finger keeps the way of the mouse (`mouse`), so a tap never counts twice; a finger
+## that slid off, or dragged a list, does not press.
+const FINGER_SLIDE := 30.0
+
+
+static func any_finger(b: BaseButton) -> void:
+	# {mouse: the first finger (or a mouse) holds the button, index: another finger does, at}
+	var held := {"mouse": false, "index": -1, "at": Vector2.ZERO}
+	b.gui_input.connect(func(event: InputEvent):
+		if event is InputEventMouseButton:
+			if (event as InputEventMouseButton).button_index == MOUSE_BUTTON_LEFT:
+				held.mouse = event.is_pressed()
+			return
+		var touch := event as InputEventScreenTouch
+		if touch == null:
+			return
+		var at := b.get_global_transform_with_canvas() * touch.position
+		if touch.pressed:
+			held.index = -1 if held.mouse else touch.index
+			held.at = at
+			return
+		if touch.index != int(held.index):
+			return
+		held.index = -1
+		if b.disabled or at.distance_to(held.at) > FINGER_SLIDE:
+			return
+		if b.toggle_mode:
+			b.button_pressed = b.button_group != null or not b.button_pressed
+		b.pressed.emit())
 
 
 static func icon_button(icon_path: String, min_size := Vector2(72, 72), variation: StringName = &"IconButton") -> Button:
@@ -108,6 +143,7 @@ static func icon_button(icon_path: String, min_size := Vector2(72, 72), variatio
 	b.icon_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	b.focus_mode = Control.FOCUS_NONE
 	b.pressed.connect(func(): AudioManager.play_ui(&"ui_click"))
+	any_finger(b)
 	return b
 
 
@@ -269,13 +305,6 @@ static func format_play_time(seconds: float) -> String:
 	var s := int(seconds)
 	@warning_ignore("integer_division")
 	return "%d:%02d:%02d" % [s / 3600, (s / 60) % 60, s % 60]
-
-
-static func format_date(unix_time: int) -> String:
-	if unix_time <= 0:
-		return "-"
-	var d := Time.get_datetime_dict_from_unix_time(unix_time)
-	return "%04d-%02d-%02d %02d:%02d" % [d.year, d.month, d.day, d.hour, d.minute]
 
 
 ## Translated display name of an element id (&"fire" -> "Fire" / "ไฟ").

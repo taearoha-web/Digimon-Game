@@ -947,7 +947,7 @@ test('the world reopening: characters and storage from before WORLD_EPOCH are re
   assert.deepEqual(cleaned.bundle.storage, []);
   assert.deepEqual(cleaned.bundle.storageMigrated, {});
   assert.equal(currentWorld(cleaned.bundle).changed, false, 'the cleaned save is current');
-  const {register, call} = harness(t);
+  const {register, call, DB} = harness(t);
   const account = await register();
   // An upload from an old game (no world_epoch) is refused; the account itself stays.
   const refused = await call('save', {method: 'POST', cookie: account.cookie, body: {expectedRevision: 0, bundle: bundle(old)}});
@@ -955,6 +955,12 @@ test('the world reopening: characters and storage from before WORLD_EPOCH are re
   assert.equal(refused.body.error.code, 'old_world');
   const saved = await call('save', {method: 'POST', cookie: account.cookie, body: {expectedRevision: 0, bundle: bundle()}});
   assert.equal(saved.status, 200, JSON.stringify(saved.body));
+  // A backup kept of the old world is not taken back: it would only empty the save.
+  DB.sqlite.prepare('INSERT INTO toon_save_snapshots (user_id, revision, bundle, updated_at) VALUES (?, 9, ?, 1)').run(account.body.user.id, JSON.stringify(bundle(old)));
+  const kept = await call('save/restore', {method: 'POST', cookie: account.cookie, body: {expectedRevision: 1, revision: 9}});
+  assert.deepEqual([kept.status, kept.body.error.code], [404, 'snapshot_not_found']);
+  const after = await call('save', {method: 'GET', cookie: account.cookie});
+  assert.deepEqual([after.body.revision, Object.keys(after.body.bundle.slots).length], [1, 1], 'the save stays');
 });
 
 test('the Ascension (adv 6, the ★500 trial) needs 500 stars; adv 7 does not exist', async t => {

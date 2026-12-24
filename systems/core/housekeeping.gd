@@ -261,6 +261,7 @@ static func _list() -> Array[Job]:
 		_unworn("merged gear", func() -> Dictionary: return MeshMerge._cache),
 		_unworn("seated skirts", func() -> Dictionary: return SeatedSkirt._cache),
 		_unworn("ravens", func() -> Dictionary: return DarkRaven._baked),
+		_unworn("weapon poses", func() -> Dictionary: return WeaponPoses._libraries),
 		# Last: the copies of the meshes let go of above go with them.
 		Job.new("mesh copies", MeshArrays.keys, func(id: int) -> int: return int(MeshArrays.expire(id))),
 	]

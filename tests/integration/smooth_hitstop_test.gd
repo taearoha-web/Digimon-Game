@@ -27,6 +27,21 @@ func _ready() -> void:
 	check(HitFeel._last_stop == stamp, "simultaneous hits never extend the slowdown")
 	await get_tree().create_timer(0.1, true, false, true).timeout
 	check(is_equal_approx(Engine.time_scale, saved_scale) and not HitFeel._stopped, "cinematic mode restores the original clock")
+	# The volume sliders are kept: a page opened again sounds as the player left it.
+	var loud := GameSettings.volumes.duplicate()
+	GameSettings.set_volume("SFX", 0.25)
+	GameSettings.set_volume("Music", 0.5)
+	for bus in ["Music", "SFX", "UI"]:
+		AudioServer.set_bus_volume_db(AudioServer.get_bus_index(bus), 0.0)
+	GameSettings.volumes = {"Music": 1.0, "SFX": 1.0}
+	GameSettings._loaded = false
+	GameSettings.load_settings()
+	GameSettings.combat_hitstop = saved
+	check(is_equal_approx(float(GameSettings.volumes.Music), 0.5) and is_equal_approx(float(GameSettings.volumes.SFX), 0.25), "the volumes are read back (%s)" % GameSettings.volumes)
+	for pair in [["Music", 0.5], ["SFX", 0.25], ["UI", 0.25]]:
+		check(is_equal_approx(db_to_linear(AudioServer.get_bus_volume_db(AudioServer.get_bus_index(pair[0]))), pair[1]), "and heard (%s)" % pair[0])
+	for bus: String in loud:
+		GameSettings.set_volume(bus, float(loud[bus]))
 	GameSettings.combat_hitstop = saved
 	Engine.time_scale = saved_scale
 	print("SMOOTH HITSTOP: %s | 5 checks" % ("PASS" if failures == 0 else "FAIL"))

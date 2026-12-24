@@ -28,6 +28,8 @@ func frames(n: int) -> void:
 func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
 	Game.set_process(false)
+	# After the world's opening: before it a hero waits at the title (world_reopen_test).
+	WorldPresence.clock_offset = float(WorldPlayers.START_UNIX) + 86400.0 - WorldPlayers.now()
 	await get_tree().process_frame
 	for i in range(1, Game.SLOT_COUNT + 1):
 		Game.delete_save(i)

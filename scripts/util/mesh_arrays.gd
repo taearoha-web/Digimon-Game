@@ -49,6 +49,15 @@ static func of(source: Variant, surface := 0) -> Array:
 	return arrays
 
 
+## of() for whoever reads a mesh once and keeps what it makes of it (OutfitDye: a hero's body,
+## some 2 MB of vertices nobody asked for again): nothing is kept here.
+static func once(source: Variant, surface := 0) -> Array:
+	if source is Mesh and not _cache.has((source as Mesh).get_instance_id()):
+		reads += 1
+		return (source as Mesh).surface_get_arrays(surface)
+	return of(source, surface)
+
+
 ## SurfaceTool.append_from without the GPU read: [param source] is a Mesh or an arrays Array.
 static func append(st: SurfaceTool, source: Variant, xform: Transform3D, surface := 0) -> void:
 	st.append_from(_Source.new(of(source, surface), _primitive(source, surface)), 0, xform)
@@ -146,11 +155,13 @@ static func expire(id: int) -> bool:
 	return true
 
 
+## What they take: the engine gives an array the next power of two of the bytes it has (16 MB
+## of vertices counted by their own bytes were 21 MB of a phone's page).
 static func _size(arrays: Array) -> int:
 	var n := 0
 	for a in arrays:
-		if a != null:
-			n += a.size() * int(ITEM_BYTES.get(typeof(a), 0))
+		if a != null and not a.is_empty():
+			n += nearest_po2(a.size() * int(ITEM_BYTES.get(typeof(a), 0)))
 	return n
 
 

@@ -509,7 +509,7 @@ func _legend_row() -> Control:
 	if holders.size() > 1:
 		var earlier: PackedStringArray = []
 		for k in range(1, holders.size()):
-			earlier.append("ฤดูกาลที่ %d: %s" % [int(holders[k].w), LegendWings.holder_label({"n": holders[k].n})])
+			earlier.append("ฤดูกาลที่ %d: %s" % [LegendWings.season(int(holders[k].w)), LegendWings.holder_label({"n": holders[k].n})])
 		text += " · ผู้ถือก่อนหน้าในชุดนี้: %s" % ", ".join(earlier)
 	var label := UIUtil.label(text, &"SmallLabel")
 	label.name = "LegendLine"
@@ -523,7 +523,7 @@ func _legend_row() -> Control:
 		hand.name = "HandLegend"
 		hand.pressed.connect(func(): open_legend_picker(int(pending.w)))
 		row.add_child(hand)
-		var note := UIUtil.label("กิลด์ %s เป็นแชมป์ลีกติดต่อกัน %d สัปดาห์ — คุณเป็นหัวหน้ากิลด์ เลือกสมาชิกที่จะรับปีกตำนานฤดูกาลที่ %d (ผู้ที่ถือปีกของชุดนี้อยู่แล้วรับซ้ำไม่ได้)" % [WorldPlayers.guild_name(int(pending.g)), int(pending.s), int(pending.w)], &"SmallLabel")
+		var note := UIUtil.label("กิลด์ %s เป็นแชมป์ลีกติดต่อกัน %d สัปดาห์ — คุณเป็นหัวหน้ากิลด์ เลือกสมาชิกที่จะรับปีกตำนานฤดูกาลที่ %d (ผู้ที่ถือปีกของชุดนี้อยู่แล้วรับซ้ำไม่ได้)" % [WorldPlayers.guild_name(int(pending.g)), int(pending.s), LegendWings.season(int(pending.w))], &"SmallLabel")
 		note.name = "LegendPending"
 		note.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		box.add_child(note)
@@ -538,7 +538,7 @@ func open_legend_picker(w: int) -> void:
 		Game.say("ไม่มีปีกตำนานรอมอบ", &"warning")
 		return
 	var box := UIUtil.vbox(8)
-	var hint := UIUtil.label("%s ฤดูกาลที่ %d · ผู้รับจะได้ใส่ปีกทันที (ถอดเปลี่ยนได้ภายหลัง) · มอบให้ตัวเองได้เมื่อยังไม่มีปีกของแชมป์ชุดนี้" % [LegendWings.NAME, w], &"SmallLabel")
+	var hint := UIUtil.label("%s ฤดูกาลที่ %d · ผู้รับจะได้ใส่ปีกทันที (ถอดเปลี่ยนได้ภายหลัง) · มอบให้ตัวเองได้เมื่อยังไม่มีปีกของแชมป์ชุดนี้" % [LegendWings.NAME, LegendWings.season(w)], &"SmallLabel")
 	hint.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	box.add_child(hint)
 	var scroll := TouchScroll.new()
@@ -596,7 +596,7 @@ func hand_legend(w: int, pick: String, shown: String) -> bool:
 		return false
 	AudioManager.play_ui(&"ui_open")
 	if pick != "":
-		Game.say("มอบ%sฤดูกาลที่ %d ให้ %s แล้ว" % [LegendWings.NAME, w, shown], &"success")
+		Game.say("มอบ%sฤดูกาลที่ %d ให้ %s แล้ว" % [LegendWings.NAME, LegendWings.season(w), shown], &"success")
 	close_legend_picker()
 	_build()
 	return true

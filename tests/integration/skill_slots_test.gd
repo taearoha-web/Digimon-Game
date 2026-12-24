@@ -321,5 +321,56 @@ func _field() -> void:
 	hero.last_cast_id = ""
 	hero._auto_cast(1.0)
 	check(hero.last_cast_id == String(Game.loadout_skills()[8].id), "auto casts the buffs first (%s)" % hero.last_cast_id)
+	# A skill that needs wings, with none on, never holds up the rest of the bar.
+	hero.visual.equip.erase("wings")
+	hero.cooldowns.clear()
+	hero._cast_until = 0
+	hero.last_cast_id = ""
+	for k in [8, 9, 10]:
+		Game.profile.loadout[k] = ""
+	Game.profile.loadout[0] = "heavens_bulwark"
+	Game.profile.loadout[1] = ClassData.rank_id(ClassData.pool(&"defender")[0])
+	var asked: Array[String] = []
+	hero.message.connect(func(text: String): asked.append(text))
+	var foe := Mob.new()
+	foe.setup(&"pink_slime", 1, hero.global_position + Vector3(2, 0, 0), hero)
+	main.zone.add_child(foe)
+	foe.global_position = hero.global_position + Vector3(2, 0, 0)
+	foe.hp = 100000000
+	foe.max_hp = foe.hp
+	hero.set_target(foe)
+	hero._pending = {}
+	hero._auto_cast(1.0)
+	check(not asked.has("ต้องสวมปีกก่อนใช้สกิลนี้"), "auto never asks for wings %s" % [asked])
+	check(not hero._pending.is_empty() or hero.last_cast_id != "", "auto goes on to the next skill of the bar")
+	# Every skill of a full bar gets its turn, the first slots more often (Hero.AUTO_TURN): a
+	# minute of auto by hand, a cast a second, every cooldown at the 5 s cap.
+	Game.profile.loadout = ["", "", "", "", "", "", "", "", "", "", ""]
+	var picked := {}
+	var put := 0
+	for skill in Game.skill_pool():
+		if put < 8 and String(skill.shape) in ["single", "burst", "blast", "fan"] and not bool(skill.get("requires_wings", false)) and Game.skill_unlocked(skill):
+			Game.profile.loadout[put] = ClassData.rank_id(skill)
+			put += 1
+	foe._stun = 9999.0
+	hero.cooldowns.clear()
+	hero._auto_waits.clear()
+	for second in 60:
+		Game.profile.mp = 99999
+		foe.hp = foe.max_hp
+		hero._cast_until = 0
+		hero._pending = {}
+		hero.last_cast_id = ""
+		hero._auto_cast(1.0)
+		var id := String(hero._pending.get("id", ""))
+		if id != "":
+			picked[id] = int(picked.get(id, 0)) + 1
+		for k in hero.cooldowns.keys():
+			hero.cooldowns[k] = maxf(0.0, float(hero.cooldowns[k]) - 1.0)
+		if id != "":
+			hero.cooldowns[id] = 5.0
+		for k in hero._auto_waits.keys():
+			hero._auto_waits[k] = int(hero._auto_waits[k]) - 1000
+	check(put >= 6 and picked.size() == put, "auto gives every one of %d skills its turn %s" % [put, picked])
 	main.queue_free()
 	await _frames(2)

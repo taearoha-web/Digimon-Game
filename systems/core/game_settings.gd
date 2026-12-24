@@ -35,6 +35,9 @@ static var tap_target_mode := 0
 ## "เล่นออนไลน์": meet the real players who are signed in (Online). On by default; off
 ## keeps the game offline (the world players and everything else stay).
 static var online_play := true
+## The volume sliders (settings), 0 to 1, by audio bus: kept, so a page opened again (or one
+## that refreshed itself) sounds as the player left it.
+static var volumes := {"Music": 1.0, "SFX": 1.0}
 ## Settings files older than REV were written while the grey village was chased down
 ## (the web build's threaded cull, fixed in project.godot): their hidden world players
 ## and the watchdog's safe picture came from that bug, so they are not carried over.
@@ -73,6 +76,13 @@ static func load_settings() -> void:
 				online_play = parsed.online_play
 			if parsed.get("high_smooth") is bool:
 				high_smooth = parsed.high_smooth
+			var saved_volumes: Variant = parsed.get("volumes")
+			if saved_volumes is Dictionary:
+				for bus: String in volumes:
+					var v: Variant = (saved_volumes as Dictionary).get(bus)
+					if (v is int or v is float) and is_finite(float(v)):
+						volumes[bus] = clampf(float(v), 0.0, 1.0)
+						apply_volume(bus)
 			var rev: Variant = parsed.get("rev", 1)
 			var current := (rev is int or rev is float) and is_finite(float(rev)) and int(rev) >= REV
 			if current and parsed.get("safe_picture") is bool:
@@ -88,7 +98,22 @@ static func load_settings() -> void:
 static func save_settings() -> void:
 	var file := FileAccess.open(PATH, FileAccess.WRITE)
 	if file:
-		file.store_string(JSON.stringify({"rev": REV, "quality": quality, "camera_speed": camera_speed, "combat_hitstop": combat_hitstop, "ult_cutin": ult_cutin, "screen_shake": screen_shake, "high_smooth": high_smooth, "safe_picture": safe_picture, "show_world_players": show_world_players, "tap_target_mode": tap_target_mode, "online_play": online_play}))
+		file.store_string(JSON.stringify({"rev": REV, "quality": quality, "camera_speed": camera_speed, "combat_hitstop": combat_hitstop, "ult_cutin": ult_cutin, "screen_shake": screen_shake, "high_smooth": high_smooth, "safe_picture": safe_picture, "show_world_players": show_world_players, "tap_target_mode": tap_target_mode, "online_play": online_play, "volumes": volumes}))
+
+
+## Moves a volume slider: heard at once and kept.
+static func set_volume(bus: String, value: float) -> void:
+	volumes[bus] = clampf(value, 0.0, 1.0)
+	apply_volume(bus)
+	save_settings()
+
+
+## (The effects' slider moves the buttons' own sounds too, on their bus "UI".)
+static func apply_volume(bus: String) -> void:
+	for name: String in ([bus, "UI"] if bus == "SFX" else [bus]):
+		var index := AudioServer.get_bus_index(name)
+		if index >= 0:
+			AudioServer.set_bus_volume_db(index, linear_to_db(maxf(float(volumes[bus]), 0.001)))
 
 
 ## The name of the chosen quality as the settings show it (High names its mode).

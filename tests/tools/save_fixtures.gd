@@ -17,7 +17,7 @@ extends Node
 const DEFAULT_OUT := "res://hosting/accounts/tests/fixtures/game_profiles.json"
 const NAMES := {&"vagabond": "Assotix", &"warrior": "บราโว่", &"archer": "ลูน่า", &"mage": "มิกะ", &"priest": "นีน่า",
 	&"summoner": "ไลรา", &"lancer": "เรย์", &"defender": "Assotix", &"assassin": "ยามิ", &"bard": "เมโลดี้", &"muaythai": "สิงห์มวย", &"gunslinger": "ปืนคู่",
-	&"lunar": "จันทรา", &"mechanic": "ช่างเอก"}
+	&"lunar": "จันทรา", &"mechanic": "ช่างเอก", &"parasol": "ร่มแดง"}
 
 var profiles := {}
 ## The shared storage fields of the account bundle after every hero was built.
@@ -229,7 +229,7 @@ func _build_line(cls: StringName) -> void:
 	Game.add_item(ItemData.jewel("wolf_fang", 3))
 	Game.add_item(ItemData.jewel("griffin_plume", 1))
 	Game.add_item(ItemData.jewel("chaos", 25))
-	if Game.craft_mount("thunder_wolf") != "ok" or Game.craft_mount("thunder_wolf") != "ok" or Game.craft_mount("griffin", 0.0) != "ok" or not Game.select_mount("griffin"):
+	if Game.craft_mount("thunder_wolf", 0.0) != "ok" or Game.craft_mount("thunder_wolf", 0.0) != "ok" or Game.craft_mount("griffin", 0.0) != "ok" or not Game.select_mount("griffin"):
 		_fail("%s: mounts" % cls)
 	# A pet chosen at the keeper (PetData; profile "pet"), one of the three by class order.
 	var pet_id: String = PetData.ORDER[ClassData.IDS.find(cls) % PetData.ORDER.size()] if ClassData.IDS.has(cls) else "fire"

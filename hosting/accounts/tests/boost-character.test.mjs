@@ -3,13 +3,14 @@ import assert from 'node:assert/strict';
 import {mkdtempSync, writeFileSync, readFileSync} from 'node:fs';
 import {tmpdir} from 'node:os';
 import {join} from 'node:path';
-import {handleAccountRequest} from '../server/accounts.js';
+import {handleAccountRequest, WORLD_EPOCH} from '../server/accounts.js';
+import {START_UNIX} from '../../worker/league.mjs';
 import {D1Sqlite} from './d1-sqlite.mjs';
 
 // hosting/worker/boost-character.mjs against the production schema, with the Cloudflare
 // REST API answered by the same SQLite D1 stand-in the account tests use.
 const ORIGIN = 'https://toon-tale.example';
-const hero = (name, cls, level) => ({version: 1, class: cls, level, name, hp: 500, mp: 320, gold: 2000, attrs: {},
+const hero = (name, cls, level) => ({version: 1, world_epoch: WORLD_EPOCH, class: cls, level, name, hp: 500, mp: 320, gold: 2000, attrs: {},
   skills: {}, equip: {}, inv: [], storage: [], loadout: ['', '', '', '', '', '', '', ''], zone: 'town', quests: {},
   flags: {}, look: {}, party: [], paragon: {}, play_time: 10});
 let runs = 0;
@@ -110,4 +111,47 @@ test('the owner wipe empties every slot with compare-and-swap and keeps the old 
   assert.ok(snapshots.includes(2), JSON.stringify(snapshots));
   // The account itself still signs in.
   assert.equal((await call('login', {username: 'freshstart', password: 'CuteDragonPass2026!'})).status, 200);
+});
+
+test('reopen-all: a dry run writes nothing; apply empties the old world everywhere and leaves the new one alone', async t => {
+  const fetchBefore = globalThis.fetch, argvBefore = process.argv, logBefore = console.log;
+  const DB = new D1Sqlite();
+  const lines = [];
+  console.log = line => {lines.push(String(line));};
+  t.after(() => { DB.close(); globalThis.fetch = fetchBefore; process.argv = argvBefore; console.log = logBefore; });
+  const old = hero('OldKing', 'warrior', 100), fresh = hero('Fresh', 'parasol', 1);
+  old.world_epoch = WORLD_EPOCH - 1_728_000;
+  const now = START_UNIX - 7200;
+  const put = (id, name, bundle) => {
+    DB.sqlite.prepare('INSERT INTO toon_users VALUES (?, ?, ?, ?, 100000, ?, ?)').run(id, name, 's', 'h', 'r', now);
+    DB.sqlite.prepare('INSERT INTO toon_saves VALUES (?, 7, ?, ?)').run(id, JSON.stringify(bundle), now);
+  };
+  put('a', 'old_only', {slots: {'1': old, '4': {...old, name: 'OldTwo'}}, selectedSlot: 4, storage: [{kind: 'jewel', id: 'chaos', count: 9}], storageMigrated: {k: 1}, storageEpoch: WORLD_EPOCH - 1_728_000});
+  put('b', 'both', {slots: {'1': old, '2': fresh}, selectedSlot: 1});
+  put('c', 'new_only', {slots: {'1': fresh}, selectedSlot: 1, storage: [{kind: 'jewel', id: 'chaos', count: 1}], storageMigrated: {}, storageEpoch: WORLD_EPOCH});
+  const round = DB.sqlite.prepare('INSERT INTO toon_league_rounds VALUES (?, ?, ?)');
+  round.run(START_UNIX - 86400, '{}', now); round.run(START_UNIX + 36000, '{}', now);
+  const time = DB.sqlite.prepare('INSERT INTO toon_dungeon_times VALUES (?, ?, ?, 200, ?, ?)');
+  time.run(2972, 'u:old', 'Old', '[]', START_UNIX - 60); time.run(2972, 'u:new', 'New', '[]', START_UNIX + 60);
+  const saves = () => Object.fromEntries(DB.sqlite.prepare('SELECT user_id, revision, bundle FROM toon_saves').all().map(r => [r.user_id, {revision: r.revision, ...JSON.parse(r.bundle)}]));
+  const count = table => DB.sqlite.prepare(`SELECT count(*) AS n FROM ${table}`).get().n;
+  const before = JSON.stringify(saves());
+
+  await script(DB, 'reopen-all');
+  assert.equal(JSON.stringify(saves()), before, 'a dry run changes no save');
+  assert.deepEqual([count('toon_league_rounds'), count('toon_dungeon_times'), count('toon_save_snapshots')], [2, 2, 0]);
+  assert.ok(lines.some(l => l.includes('2 would be reset (3 character(s))')), lines.join('\n'));
+  assert.ok(lines.some(l => l.startsWith('1 guild league round(s)') && l.includes('would be deleted')), lines.join('\n'));
+
+  await script(DB, 'reopen-all', '--apply');
+  const after = saves();
+  assert.deepEqual([after.a.revision, after.a.slots, after.a.selectedSlot, after.a.storage, after.a.storageMigrated], [8, {}, 1, [], {}]);
+  assert.deepEqual([after.b.revision, Object.keys(after.b.slots), after.b.slots['2'].name, after.b.selectedSlot], [8, ['2'], 'Fresh', 2]);
+  assert.equal(JSON.stringify(after.c), JSON.stringify(JSON.parse(before).c), 'a save of the new world is not touched');
+  assert.deepEqual(DB.sqlite.prepare('SELECT user_id FROM toon_save_snapshots WHERE revision = 7 ORDER BY user_id').all().map(r => r.user_id), ['a', 'b'], 'what it replaced is kept as a snapshot');
+  assert.deepEqual(DB.sqlite.prepare('SELECT at FROM toon_league_rounds').all().map(r => r.at), [START_UNIX + 36000]);
+  assert.deepEqual(DB.sqlite.prepare('SELECT leader FROM toon_dungeon_times').all().map(r => r.leader), ['u:new']);
+  // Once is enough: nothing is left for a second run.
+  await script(DB, 'reopen-all', '--apply');
+  assert.equal(JSON.stringify(saves()), JSON.stringify(after));
 });

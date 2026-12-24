@@ -7,7 +7,7 @@
  * hands the week's list back, fastest first.
  *
  *   GET  /api/dungeon/times?week=<n>                        -> {week, times: [entry...], now}
- *   POST /api/dungeon/time  {week, leader, name, secs, classes} -> 201 {stored: true,  time}
+ *   POST /api/dungeon/time  {week, leader, name, secs, classes, w} -> 201 {stored: true,  time}
  *                                                              -> 200 {stored: false, time} (a faster time was kept)
  *
  * entry: {leader, name, secs, classes: [4 class ids], at}. Kept in the D1 table
@@ -25,7 +25,7 @@ export const NAME_MAX = 32;
 export const TOP = 50;
 export const CLASSES = ['vagabond', 'warrior', 'archer', 'mage', 'priest', 'summoner', 'lancer', 'defender', 'assassin', 'darklord', 'bard', 'muaythai', 'gunslinger', 'lunar', 'mechanic', 'parasol'];
 /** The first week anyone could clear (the world opened, WorldPlayers.START_UNIX). */
-export const START_UNIX = 1796432400;
+export const START_UNIX = 1798160400;
 export const MAX_BODY_BYTES = 2048;
 /** Per IP: [at most, window seconds]. */
 export const LIMITS = {
@@ -66,7 +66,10 @@ export function firstWeek() {
 /** A clean copy of a posted time, or a reason string when it is malformed. */
 export function cleanTime(body, now) {
   if (!body || typeof body !== 'object' || Array.isArray(body)) return 'send an object';
-  for (const key of Object.keys(body)) if (!['week', 'leader', 'name', 'secs', 'classes', 'at'].includes(key)) return `unknown key ${key}`;
+  for (const key of Object.keys(body)) if (!['week', 'leader', 'name', 'secs', 'classes', 'at', 'w'].includes(key)) return `unknown key ${key}`;
+  // `w`: the opening the game knows (WorldPlayers.START_UNIX). A page left open over the
+  // reopening still plays the old world's hero: its times are not this world's.
+  if (!(Number(body.w) >= START_UNIX)) return 'the game is from before the world reopened';
   if (!isInt(body.week, firstWeek(), weekOf(now) + 1)) return 'week out of range';
   if (typeof body.leader !== 'string') return 'leader must be text';
   const leader = body.leader.trim();

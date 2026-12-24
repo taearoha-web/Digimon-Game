@@ -7,7 +7,7 @@ extends RefCounted
 ##
 ## Three sources, merged by board():
 ## - seeded: deterministic world-player parties of the week (seeded from the week alone,
-##   so every device shows the same board and it is never empty). They post nothing.
+##   so every device shows the same board), each from the moment it clears. They post nothing.
 ## - local: this device's best clear a week (the hero's, record_clear), kept in PATH.
 ## - official: what the server keeps (/api/dungeon/times), the best time per leader.
 ## An entry is {leader (account key), name, secs, classes: [4 class ids], at (unix)}.
@@ -181,8 +181,11 @@ static func board(week := -1) -> Array:
 	_ensure()
 	var w := week if week >= 0 else week_of()
 	var best := {}
+	var t := now()
 	for e in seeded(w):
-		_merge(best, e)
+		# A clear later in the week has not happened yet.
+		if float(e.at) <= t:
+			_merge(best, e)
 	for e in official.get(w, []):
 		_merge(best, e)
 	var mine_key := leader_key()
@@ -219,45 +222,48 @@ static func _merge(best: Dictionary, e: Dictionary) -> void:
 		best[key] = e
 
 
-## The deterministic world-player parties of week `w` (the same on every device): SEEDED
-## leaders at Lv.100 with DungeonData.MIN_STARS stars, each with three mates, their times
-## from the party's stars (stronger parties clear faster) and a little luck.
+## The deterministic world-player parties of week `w` (the same on every device and every
+## day of the week): up to SEEDED leaders with three mates, each party with the moment of its
+## clear, all four at Lv.100 with DungeonData.MIN_STARS stars by then; their times from the
+## party's stars (stronger parties clear faster) and a little luck. The players of the week
+## are those who had joined when it began (when the world opened, in its first week).
 static func seeded(w: int) -> Array:
 	if _seed_cache.has(w):
 		return _seed_cache[w]
 	var rng := RandomNumberGenerator.new()
 	rng.seed = hash("tomb|%d" % w)
-	# Mid-week: who is strong enough then.
-	var t := GuildLeague.week_start(w) + 3.5 * 86400.0
+	var week := GuildLeague.week_start(w)
+	var opened := maxf(week, float(WorldPlayers.START_UNIX))
+	var from := maxf(week + 0.2 * 86400.0, opened)
+	var to := week + 6.7 * 86400.0
 	var pool: Array = []
 	for i in WorldPlayers.size():
-		var s := WorldPlayers.state(i, t)
-		if int(s.level) >= DungeonData.MIN_LEVEL and int(s.stars) >= DungeonData.MIN_STARS:
+		if WorldPlayers.joined_at(i) <= opened:
 			pool.append(i)
 	var out: Array = []
 	var used := {}
 	var tries := 0
-	while out.size() < SEEDED and pool.size() >= DungeonData.PARTY_SIZE and tries < SEEDED * 4:
+	while out.size() < SEEDED and pool.size() >= DungeonData.PARTY_SIZE and from < to and tries < SEEDED * 4:
 		tries += 1
-		var lead: int = pool[rng.randi() % pool.size()]
-		if used.has(lead):
-			continue
-		used[lead] = true
-		var members: Array = [lead]
+		var at := rng.randf_range(from, to)
+		var members: Array = []
 		var stars := 0
 		var classes: Array = []
 		var guard := 0
-		while members.size() < DungeonData.PARTY_SIZE and guard < 40:
+		while members.size() < DungeonData.PARTY_SIZE and guard < 12:
 			guard += 1
 			var m: int = pool[rng.randi() % pool.size()]
-			if not members.has(m):
-				members.append(m)
+			if members.has(m) or (members.is_empty() and used.has(m)):
+				continue
+			var p := WorldPlayers.progress_at(m, at)
+			if int(p.level) < DungeonData.MIN_LEVEL or int(p.stars) < DungeonData.MIN_STARS:
+				continue
+			members.append(m)
+			stars += int(p.stars)
+			classes.append(String(WorldPlayers.entry(m)["class"]))
 		if members.size() < DungeonData.PARTY_SIZE:
-			break
-		for m in members:
-			var s := WorldPlayers.state(m, t)
-			stars += int(s.stars)
-			classes.append(String(s["class"]))
+			continue
+		used[members[0]] = true
 		var avg := float(stars) / float(DungeonData.PARTY_SIZE)
 		var secs := 430.0 - minf(avg, 300.0) * 0.7
 		if classes.has("defender"):
@@ -265,9 +271,8 @@ static func seeded(w: int) -> Array:
 		if classes.has("priest"):
 			secs -= 15.0
 		secs += rng.randf_range(-35.0, 55.0)
-		var at := int(GuildLeague.week_start(w) + rng.randf_range(0.2, 6.5) * 86400.0)
-		var s0 := WorldPlayers.state(lead, t)
-		out.append({"leader": "w:" + String(s0.name), "name": String(s0.name), "secs": clampi(int(round(secs)), 150, MAX_SECS), "classes": classes, "at": at})
+		var who := String(WorldPlayers.entry(members[0]).name)
+		out.append({"leader": "w:" + who, "name": who, "secs": clampi(int(round(secs)), 150, MAX_SECS), "classes": classes, "at": int(at)})
 	_seed_cache[w] = out
 	return out
 
@@ -411,6 +416,7 @@ static func _post_due(link: Object, t: float) -> void:
 	var e: Dictionary = local[w].duplicate()
 	e["leader"] = leader_key()
 	e["week"] = w
+	e["w"] = WorldPlayers.START_UNIX
 	_posted[w] = t
 	posts += 1
 	var id := int(link.call("send", "POST", API_TIME, JSON.stringify(e)))

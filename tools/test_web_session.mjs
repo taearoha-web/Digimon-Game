@@ -294,6 +294,12 @@ check(line > 0, 'the current session keeps its samples');
   check(phone(played({ hidden: true, away: 13 * 3600000 }), { opened: 'reload' }).refresh.returning === null, 'but not after half a day');
   check(phone(played({ left: true })).refresh.returning === null, 'closed by hand and opened anew: the start screen');
   check(phone(played({ left: true }), { opened: 'reload' }).refresh.returning.fell, 'reloaded by hand, or by a new version: back');
+  const readdressed = played({ left: true });
+  readdressed.session.set('toon_readdressed', String(readdressed.now - 5000));
+  check(phone(readdressed).refresh.returning.fell && !readdressed.session.has('toon_readdressed'), 'opened by its address after a reload that never came: back, and the mark is used once');
+  const old = played({ left: true });
+  old.session.set('toon_readdressed', String(old.now - 600000));
+  check(phone(old).refresh.returning === null, 'an old mark of that kind says nothing');
   check(phone(played({ left: true, away: 7200000 }), { discarded: true }).refresh.returning.fell, 'dropped by the browser to save memory: back');
   // Never in circles.
   const circle = played();

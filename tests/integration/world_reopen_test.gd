@@ -1,6 +1,7 @@
 extends Node
-## The world reopening (Sunday 22 Nov 2026, 06:00 Thai time: WorldPlayers.START_UNIX =
-## Game.WORLD_EPOCH), the owner's fresh start:
+## The world reopening (Friday 25 Dec 2026: it opens at 08:00 Thai time,
+## WorldPlayers.START_UNIX; characters are wiped by the epoch of 06:00, Game.WORLD_EPOCH),
+## the owner's fresh start:
 ## - a device save from before it (no "world_epoch", or an older one) loses every character,
 ##   the shared storage (คลัง: items, its migration record), the daily backups, the cached
 ##   league rounds and dungeon times; the settings and the last-slot record stay; the title
@@ -9,6 +10,8 @@ extends Node
 ##   starts) is wiped the same way on the next start, and the emptied set goes up;
 ## - a new character, the storage file and the cloud bundle carry the epoch; a save code or
 ##   a backup of an old character is refused;
+## - before the opening a new hero waits at the title: a countdown, the start button shows
+##   the hour and does nothing; it works from the opening's second on, on a title left open;
 ## - the world: exactly the ROSTER's 100 players, no daily newcomers, everyone Lv.1 with no
 ##   guild at the reopening and nobody online before it; no league round, frozen result or
 ##   maze week from before it;
@@ -35,6 +38,7 @@ func _ready() -> void:
 	_epoch_constants()
 	_local_wipe()
 	await _title_after_wipe()
+	await _title_before_and_at_the_opening()
 	_cloud_install_wipe()
 	_new_save_carries_epoch()
 	_old_codes_and_backups()
@@ -79,10 +83,12 @@ func _old_hero(hero_name: String, cls := "warrior", level := 80) -> Dictionary:
 
 
 func _epoch_constants() -> void:
-	check(WorldPlayers.START_UNIX == 1796432400 and Game.WORLD_EPOCH == 1796425200, "the world opens 5 Dec 2026 08:00 Thai (%d); characters were wiped from the 06:00 epoch" % WorldPlayers.START_UNIX)
+	check(WorldPlayers.START_UNIX == 1798160400 and Game.WORLD_EPOCH == 1798153200, "the world opens 25 Dec 2026 08:00 Thai (%d); characters were wiped from the 06:00 epoch" % WorldPlayers.START_UNIX)
 	check(Game.WORLD_EPOCH <= WorldPlayers.START_UNIX, "the save epoch (the wipe) is at or before the world's opening")
 	var thai := Time.get_datetime_dict_from_unix_time(WorldPlayers.START_UNIX + WorldPlayers.TZ)
-	check(int(thai.year) == 2026 and int(thai.month) == 12 and int(thai.day) == 5 and int(thai.hour) == 8 and int(thai.minute) == 0, "08:00 Thai time, 5 Dec (%s)" % str(thai))
+	check(int(thai.year) == 2026 and int(thai.month) == 12 and int(thai.day) == 25 and int(thai.hour) == 8 and int(thai.minute) == 0, "08:00 Thai time, 25 Dec (%s)" % str(thai))
+	check(WorldPlayers.open_day_text() == "ศุกร์ 25 ธ.ค." and WorldPlayers.open_hour_text() == "08:00 น.", "as the players read it (%s %s)" % [WorldPlayers.open_day_text(), WorldPlayers.open_hour_text()])
+	check(WorldPlayers.GUNSLINGER_UNIX < WorldPlayers.START_UNIX and WorldPlayers.PARASOL_UNIX < WorldPlayers.START_UNIX and ClassData.IDS.all(func(id): return WorldPlayers.class_open(id, float(WorldPlayers.START_UNIX))), "every class is open from the first minute")
 
 
 ## The device as an older build left it: characters, the shared storage, backups, the
@@ -98,6 +104,8 @@ func _old_device() -> void:
 	DirAccess.make_dir_recursive_absolute(SaveBackup.ROOT)
 	_write(LeagueRounds.PATH, {"official": {}, "seen": {}})
 	_write(DungeonRanking.PATH, {"local": {}})
+	_write(StallSold.PATH, {"Tor_Warrior|250000|1": Time.get_unix_time_from_system()})
+	_write(GuildWarResume.NOTE_PATH % 2, {"war": 1})
 	_write(Game.META_PATH, {"slot": 2})
 	GameSettings.save_settings()
 	# The device has not seen this reopening yet.
@@ -116,6 +124,7 @@ func _local_wipe() -> void:
 	check(SharedStorage.size() == 0 and SharedStorage.migrated().is_empty(), "the shared storage is emptied (items and record)")
 	check(not DirAccess.dir_exists_absolute(SaveBackup.ROOT), "the daily backups of the old characters are gone")
 	check(not FileAccess.file_exists(LeagueRounds.PATH) and not FileAccess.file_exists(DungeonRanking.PATH), "the league and dungeon caches are gone")
+	check(not FileAccess.file_exists(StallSold.PATH) and not FileAccess.file_exists(GuildWarResume.NOTE_PATH % 2), "the stall lots bought and the guild-war notes are gone")
 	check(FileAccess.file_exists(GameSettings.PATH) and FileAccess.get_file_as_string(GameSettings.PATH) == settings_before, "the settings stay")
 	check(FileAccess.file_exists(Game.META_PATH), "the last-slot record stays")
 	var record := Game.reopen_record()
@@ -150,8 +159,52 @@ func _title_after_wipe() -> void:
 	check(not again.text.contains("รีเซ็ต") and again.text == countdown, "the next title has only the countdown (%s)" % again.text)
 	menu2.queue_free()
 	await get_tree().process_frame
-	check(Game.reopen_countdown(float(WorldPlayers.START_UNIX) - 3600.0 * 2.5).contains("08:00") and Game.reopen_countdown(float(WorldPlayers.START_UNIX) - 3600.0 * 2.5).contains("2 ชม. 30"), "a countdown before 08:00")
-	check(Game.reopen_countdown(float(WorldPlayers.START_UNIX) + 1.0) == "", "no countdown once the world is open")
+	var open := float(WorldPlayers.START_UNIX)
+	check(Game.reopen_countdown(open - 3600.0 * 2.5) == "โลกเปิด ศุกร์ 25 ธ.ค. 08:00 น. · อีก 2 ชม. 30 นาที", "a countdown before 08:00 (%s)" % Game.reopen_countdown(open - 3600.0 * 2.5))
+	check(Game.reopen_countdown(open - 3599.0).ends_with("อีก 1 ชม. 00 นาที") and Game.reopen_countdown(open - 600.0).ends_with("อีก 10 นาที") and Game.reopen_countdown(open - 61.0).ends_with("อีก 2 นาที") and Game.reopen_countdown(open - 59.5).ends_with("อีก 60 วินาที") and Game.reopen_countdown(open - 0.2).ends_with("อีก 1 วินาที"), "to the last second, never 0")
+	check(Game.reopen_countdown(open) == "" and Game.reopen_countdown(open + 1.0) == "", "no countdown once the world is open")
+
+
+## The title an hour before the opening and across it, with a hero made ahead.
+func _title_before_and_at_the_opening() -> void:
+	var was := WorldPresence.clock_offset
+	var open := float(WorldPlayers.START_UNIX)
+	WorldPresence.clock_offset = open - 3600.0 - WorldPlayers.now()
+	check(Game.reopen_text().contains("สร้างตัวละครรอได้เลย") and Game.reopen_text().contains("ศุกร์ 25 ธ.ค. 08:00"), "the notice before it names the day and hour (%s)" % Game.reopen_text())
+	Game.slot = 2
+	Game.new_profile(&"parasol", "Waiting")
+	Game.has_profile = false
+	# This device has the notice still to show.
+	var record := Game.reopen_record()
+	Game._write_reopen_record(record.merged({"noticed": false}, true))
+	var menu := MainMenu.new()
+	add_child(menu)
+	await get_tree().process_frame
+	var played := [0]
+	menu.continue_pressed.connect(func(slot: int): played[0] = slot)
+	menu._selected = 2
+	menu._refresh()
+	var play := menu.find_child("PlayButton", true, false) as Button
+	check(play.visible and play.disabled and play.text == "เปิด 08:00 น.", "the start button waits (%s, disabled %s)" % [play.text, play.disabled])
+	check(menu.reopen_label.text.contains("รีเซ็ต") and menu.reopen_label.text.contains("อีก 1 ชม. 00 นาที"), "the notice and the countdown (%s)" % menu.reopen_label.text)
+	play.pressed.emit()
+	check(played[0] == 0, "nobody goes in before the opening")
+	check(not menu._create.disabled, "a character may be made")
+	Game.early_entry = true
+	menu._update_reopen()
+	check(not play.disabled, "a desktop run's early look (TOON_EARLY=1) goes in")
+	Game.early_entry = false
+	# The same title is still open when the world opens.
+	WorldPresence.clock_offset = open + 0.5 - WorldPlayers.now()
+	menu._process(1.0)
+	check(not play.disabled and play.text == MainMenu.PLAY_TEXT, "at 08:00 the button works by itself (%s)" % play.text)
+	check(menu.reopen_label.text.contains("เริ่มผจญภัยใหม่ได้เลย") and not menu.reopen_label.text.contains("อีก ") and not menu.reopen_label.text.contains("รอได้เลย"), "the notice has turned to the open world (%s)" % menu.reopen_label.text)
+	play.pressed.emit()
+	check(played[0] == 2, "and the hero goes in")
+	menu.queue_free()
+	await get_tree().process_frame
+	Game.delete_save(2)
+	WorldPresence.clock_offset = was
 
 
 ## The web page installs the online save as slot files before the game starts (accounts.js
@@ -237,7 +290,7 @@ func _world_players() -> void:
 			online_before += 1
 	check(lv1 == 100, "everyone is Lv.1 at the reopening (%d)" % lv1)
 	check(guildless == 100, "nobody is in a guild at the reopening (%d)" % guildless)
-	check(online_before == 0, "nobody is online before 06:00 (%d)" % online_before)
+	check(online_before == 0, "nobody is online before 08:00 (%d)" % online_before)
 	check(WorldPlayers.where_text(WorldPlayers.state(0, start - 600.0), start - 600.0) == "รอเปิดโลก", "the roster says the world is not open yet")
 	var online_after := 0
 	for i in 100:
@@ -250,8 +303,8 @@ func _league_and_maze() -> void:
 	var start := WorldPlayers.START_UNIX
 	var first := GuildLeague.next_slot(float(GuildLeague.LEAGUE_START) - 1.0)
 	check(first >= start and first == GuildLeague.LEAGUE_START and GuildLeague.is_round(first), "the first league round is the opening day's 18:00 (%d)" % first)
-	var noon := GuildLeague.next_slot(float(start) - 1.0)
-	check(noon < first and not GuildLeague.is_round(noon), "the opening day's 12:00 is no league round (%d)" % noon)
+	check(GuildLeague.next_slot(float(start)) == first and GuildLeague.live_slot(float(start) + 4.0 * 3600.0 + 60.0) == -1, "from the opening on it is the next round: nothing is on at 12:00")
+	check(GuildLeague.rounds_on(WorldEvents.day_of(float(first))).map(func(r: Dictionary) -> int: return int(r.at)) == [first, first + 9000] and GuildLeague.schedule(GuildLeague.week_of(float(first))).size() == 20, "the day's list has 18:00 and 20:30")
 	check(GuildLeague.holder_after(first - 1) == 0, "nobody holds the castle before the first round")
 	check(not GuildLeague.is_round(1795240800) or 1795240800 >= start, "the extra round of 21 Nov was before it")
 	check(LeagueRounds.clean(start - 3600, {"at": start - 3600, "g": [1, 2, 3, 4], "k": [0, 0, 0, 0], "c": [0, 0, 0, 0], "held": 1, "own": 0}).is_empty(), "a round result from before the reopening is never taken")

@@ -75,8 +75,16 @@ Pages ไม่มี backend `/api/account/*` จึงเล่นเกม/�
 
 ## เปิดโลกใหม่ (ลบตัวละครทุกคน)
 
-โลกเปิดใหม่ อาทิตย์ 22 พ.ย. 2026 เวลา 06:00 น. (WorldPlayers.START_UNIX = Game.WORLD_EPOCH = `WORLD_EPOCH` ใน hosting/accounts/server/accounts.js = 1795302000)
-ตัวละครและคลังรวมที่เซฟก่อนเวลานี้ถูกลบเองทั้งในเครื่อง (Game.reopen_world), ตอนล็อกอิน (tools/web/accounts.js) และเซิร์ฟเวอร์ไม่ส่งคืน/ไม่รับเซฟเก่า (old_world)
-ถ้าต้องการล้างเซฟออนไลน์ทุกบัญชีทันที (ไม่จำเป็น): Actions → "World reopening - remove every account's old characters" รันโหมด dry-run ก่อน แล้ว apply พร้อมพิมพ์ REOPEN
-(หรือ `CLOUDFLARE_API_TOKEN=… CLOUDFLARE_ACCOUNT_ID=… DB_NAME=toon-tale-accounts node hosting/worker/boost-character.mjs reopen-all [--apply]`)
+โลกเปิดใหม่ ศุกร์ 25 ธ.ค. 2026 เวลา 08:00 น. (WorldPlayers.START_UNIX = `START_UNIX` ใน hosting/worker/league.mjs, dungeon.mjs และ online/room.mjs = 1798160400)
+ตัวละครและคลังรวมที่สร้างก่อน 06:00 น. วันนั้น (Game.WORLD_EPOCH = `WORLD_EPOCH` ใน hosting/accounts/server/accounts.js และ tools/web/accounts.js = 1798153200) ถูกลบเองทั้งในเครื่อง (Game.reopen_world), ตอนล็อกอิน (tools/web/accounts.js) และเซิร์ฟเวอร์ไม่ส่งคืน/ไม่รับเซฟเก่า (old_world)
+ตัวละครที่สร้างด้วยบิลด์ใหม่ก่อนเวลาเปิดใช้ได้เลย แต่ปุ่มเล่นรอถึง 08:00 น. (บนเว็บไม่มีทางเข้าก่อน ทุกคนเริ่มพร้อมกัน; รันบนเดสก์ท็อปเข้าก่อนได้ด้วย TOON_EARLY=1 และเทสต์ในเบราว์เซอร์ใช้การเลื่อนนาฬิกาของหน้าเว็บ)
+ผลศึกกิลด์ สถิติเวลาดันเจี้ยน ห้องออนไลน์ (บอสที่ล้ม แผงขายของ เขาวงกต) ของโลกก่อนไม่ถูกนับและไม่ถูกส่งออก หน้าเกมเก่าที่ยังเปิดค้างถูกตัดออกจากห้องออนไลน์พร้อมข้อความให้โหลดใหม่ หน้าเกมกับ worker จึงต้องขึ้นพร้อมกัน
+
+ลำดับตอนเปิดโลกใหม่
+1. ขึ้นบิลด์ใหม่ (หน้าเกม + worker ในครั้งเดียว)
+2. Actions → "World reopening - remove every account's old characters" โหมด dry-run อ่านจำนวนที่จะลบ
+3. รันอีกครั้งโหมด apply พร้อมพิมพ์ REOPEN: ล้างเซฟออนไลน์ทุกบัญชี ผลศึกกิลด์ และสถิติดันเจี้ยนของโลกก่อน (ไม่จำเป็นต่อการเล่น เพราะโค้ดไม่ใช้ของเก่าอยู่แล้ว)
+   (หรือ `CLOUDFLARE_API_TOKEN=… CLOUDFLARE_ACCOUNT_ID=… DB_NAME=toon-tale-accounts node hosting/worker/boost-character.mjs reopen-all [--apply]`)
+4. ตรวจหน้าเกม: ประกาศและตัวนับถอยหลังถูกต้อง ไม่มีตัวละครเก่า สร้างตัวละครใหม่ได้
+
 ทุกเซฟที่เปลี่ยนถูกเก็บเป็น snapshot ก่อน บัญชี รหัสผ่าน และรหัสกู้คืนไม่ถูกแตะ ตัวละครที่สร้างหลังเปิดโลกใหม่ไม่ถูกลบ

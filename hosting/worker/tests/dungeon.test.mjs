@@ -16,7 +16,7 @@ const NOW = START_UNIX + 10 * 86400;
 const WEEK = weekOf(NOW);
 
 function time(extra = {}) {
-  return {week: WEEK, leader: 'u:somebody', name: 'น้องแมว', secs: 271, classes: ['warrior', 'defender', 'priest', 'mage'], ...extra};
+  return {w: START_UNIX, week: WEEK, leader: 'u:somebody', name: 'น้องแมว', secs: 271, classes: ['warrior', 'defender', 'priest', 'mage'], ...extra};
 }
 
 function harness() {
@@ -78,7 +78,7 @@ test('a leader\'s best time a week is kept: a slower post changes nothing, a fas
   const first = await h.post(time());
   assert.equal(first.status, 201);
   assert.equal(first.body.stored, true);
-  const {week: _w, ...stored} = time();
+  const {week: _week, w: _w, ...stored} = time();
   assert.deepEqual(first.body.time, {...stored, at: NOW});
   const slower = await h.post(time({secs: 300, name: 'ช้ากว่า'}), {now: NOW + 60});
   assert.equal(slower.status, 200);
@@ -124,6 +124,8 @@ test('malformed posts are refused and store nothing', async () => {
     ['not json', '{week:'],
     ['array', []],
     ['extra key', time({x: 1})],
+    ['a game of an older world', time({w: START_UNIX - 1})],
+    ['a game that names no world', time({w: undefined})],
     ['no leader', {...time(), leader: undefined}],
     ['leader not text', time({leader: 7})],
     ['empty leader', time({leader: '   '})],

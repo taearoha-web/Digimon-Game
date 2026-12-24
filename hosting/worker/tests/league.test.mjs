@@ -26,7 +26,8 @@ function harness() {
   return {
     DB, env,
     async post(body, {now = AFTER, from = '203.0.113.1', headers = {}} = {}) {
-      const raw = typeof body === 'string' ? body : JSON.stringify(body);
+      // Every game says which opening of the world it knows (`w`).
+      const raw = typeof body === 'string' ? body : JSON.stringify(Array.isArray(body) ? body : {w: START_UNIX, ...body});
       const request = new Request(`${ORIGIN}/api/league/round`, {method: 'POST', body: raw,
         headers: {'content-type': 'application/json', 'cf-connecting-ip': from, ...headers}});
       const answer = await handleLeagueRequest(request, env, {now});
@@ -145,6 +146,17 @@ test('a round still being fought (or in the future) is refused; a small clock ma
   assert.equal((await h.post({at: AT, result: result()}, {now: AT + 60})).status, 409);
   assert.equal((await h.post({at: AT, result: result()}, {now: AT - DAY})).body.error.code, 'round_not_over');
   assert.equal((await h.post({at: AT, result: result()}, {now: AT + DURATION - END_MARGIN})).status, 201);
+});
+
+test('a game of an older world (a page left open over the reopening) cannot post a round', async () => {
+  const h = harness();
+  for (const w of [undefined, null, START_UNIX - 1, 'x']) {
+    const answer = await h.post({at: AT, result: result(), w}, {from: h.nextIp()});
+    assert.equal(answer.status, 400, String(w));
+    assert.equal(answer.body.error.code, 'old_world');
+  }
+  assert.equal(h.DB.sqlite.prepare('SELECT count(*) AS n FROM toon_league_rounds').get().n, 0);
+  assert.equal((await h.post({at: AT, result: result()}, {from: h.nextIp()})).status, 201);
 });
 
 test('malformed posts are refused and store nothing', async () => {

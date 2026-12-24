@@ -30,6 +30,11 @@ const ATTACK_RADIUS := 62.0
 ## The party cards' width and their kick button's size (compact: one name line and the HP).
 const PARTY_CARD_WIDTH := 236.0
 const KICK_SIZE := 24.0
+const WIDE_TAP := preload("res://ui/components/wide_tap.gd")
+## How far around the small round cross and "ตาม" of a party card a thumb still hits them
+## (left, top, right, bottom): the card's height, the gap to the neighbour, the free edge.
+const KICK_REACH := Vector4(3, 8, 14, 8)
+const FOLLOW_REACH := Vector4(8, 8, 2, 8)
 ## The wing / mount chips' height and the "on" (riding) colour.
 const CHIP_HEIGHT := 38.0
 const CHIP_ON := Color(0.78, 0.47, 0.08, 0.95)
@@ -764,6 +769,7 @@ func _build_tracker(frame: Control) -> void:
 		button.visible = false
 		var tab: StringName = e[3]
 		button.pressed.connect(func(): menu_requested.emit(tab))
+		UIUtil.any_finger(button)
 		rows.add_child(button)
 		_event_buttons[e[0]] = button
 	_event_label = UIUtil.label("", &"SmallLabel", HORIZONTAL_ALIGNMENT_RIGHT)
@@ -1030,7 +1036,9 @@ func _build_online_party(column: Control) -> void:
 		tag.visible = false
 		row.add_child(tag)
 		# "ตาม": the hero walks after this member (and fights around them in the fields).
-		var follow := Button.new()
+		var follow := WIDE_TAP.new()
+		follow.reach = FOLLOW_REACH
+		UIUtil.any_finger(follow)
 		follow.name = "Follow"
 		follow.text = "ตาม"
 		follow.focus_mode = Control.FOCUS_NONE
@@ -1047,7 +1055,9 @@ func _build_online_party(column: Control) -> void:
 				Online.set_follow(String(entry.id))
 			_update_online_party())
 		row.add_child(follow)
-		var kick := Button.new()
+		var kick := WIDE_TAP.new()
+		kick.reach = KICK_REACH
+		UIUtil.any_finger(kick)
 		kick.name = "Kick"
 		kick.text = "✕"
 		kick.focus_mode = Control.FOCUS_NONE
@@ -1267,7 +1277,9 @@ func _build_party(column: Control) -> void:
 		row.add_child(stance)
 		# The cross lets this member go (the card itself changes its stance): a small
 		# round button without the theme's button padding (that made each card 60 px tall).
-		var kick := Button.new()
+		var kick := WIDE_TAP.new()
+		kick.reach = KICK_REACH
+		UIUtil.any_finger(kick)
 		kick.name = "Kick"
 		kick.text = "✕"
 		kick.focus_mode = Control.FOCUS_NONE

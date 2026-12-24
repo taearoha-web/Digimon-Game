@@ -40,6 +40,7 @@ func _ready() -> void:
 	await _pile()
 	await _bag_full()
 	await _dead_hero()
+	await _leaving()
 	_world_kill()
 	_fx_cap()
 	print("LOOT MAGNET: %d checks, %d failures" % [checks, failures])
@@ -159,6 +160,30 @@ func _dead_hero() -> void:
 	zone.hero._dead = false
 	var got := await wait_collect(drop)
 	check(bool(got[0]), "back on its feet the hero gets the drop")
+
+
+## Leaving the map takes along what was just won (LootDrop.take_all, main.go).
+func _leaving() -> void:
+	for drop in drops():
+		drop.queue_free()
+	await get_tree().process_frame
+	Game.profile.inv = []
+	var gold := int(Game.profile.gold)
+	zone._spawn_loot({}, 77, far_spot())
+	zone._spawn_loot(ItemData.generate(30, &"warrior", Game.rng, 1, "weapon"), 0, far_spot())
+	LootDrop.take_all(get_tree())
+	check(int(Game.profile.gold) == gold + 77 and Game.profile.inv.size() == 1, "leaving the map: the gold and the item just dropped are kept")
+	check(drops().is_empty(), "leaving the map: nothing is collected twice")
+	while Game.inventory_free() > 0:
+		Game.profile.inv.append(ItemData.generate(5, &"warrior", Game.rng, 0, "weapon"))
+	var full: int = Game.profile.inv.size()
+	zone._spawn_loot(ItemData.generate(30, &"warrior", Game.rng, 1, "helm"), 0, far_spot())
+	LootDrop.take_all(get_tree())
+	check(Game.profile.inv.size() == full and drops().size() == 1, "leaving the map: a full bag still takes nothing")
+	for drop in drops():
+		drop.queue_free()
+	Game.profile.inv = []
+	await get_tree().process_frame
 
 
 ## A monster a world player mostly killed drops nothing for the hero.

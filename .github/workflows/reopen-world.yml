@@ -1,15 +1,18 @@
 name: World reopening - remove every account's old characters (owner only)
 
 # Manual only, and only for people with write access to this repository.
-# The world reopened on Sunday 22 Nov 2026, 06:00 Thai time (WORLD_EPOCH in
-# hosting/accounts/server/accounts.js = Game.WORLD_EPOCH = WorldPlayers.START_UNIX).
-# The game already removes every character from before it on its own (on the device, at
-# login, and the server never hands them out or takes them back), so this is optional: it
-# empties the online saves at once. For every account, each character and the shared
-# storage from before the reopening are removed; characters made since stay, and the
-# account, its password and recovery code are untouched. Each save it changes is kept as a
-# snapshot first, and is written only if the game did not save in between.
+# Which reopening: WORLD_EPOCH in hosting/accounts/server/accounts.js (= Game.WORLD_EPOCH)
+# for the characters, START_UNIX in hosting/worker/league.mjs (= WorldPlayers.START_UNIX,
+# when the world opens) for the old world's league rounds and dungeon times.
+# Publish the new build first: from then on the game removes every older character on its
+# own (on the device, at login, and the server never hands them out or takes them back), so
+# this is optional: it empties the online saves at once. For every account, each character
+# and the shared storage from before the reopening are removed; characters made since stay,
+# and the account, its password and recovery code are untouched. Each save it changes is kept
+# as a snapshot first, and is written only if the game did not save in between. The old
+# world's league rounds and dungeon times are deleted too (the server no longer shows them).
 # Run first with mode "dry-run" (lists what it would do), then "apply" with confirm REOPEN.
+# Run it with the code of the new build (the branch it was published from).
 on:
   workflow_dispatch:
     inputs:

@@ -156,6 +156,7 @@ func _ready() -> void:
 	_check_defender_migration()
 	_check_summoner_migration()
 	_check_unconverted()
+	_check_texts()
 	await _check_screens()
 	print("skill_lines_test: %d checks, %d failures" % [checks, failures])
 	get_tree().quit(1 if failures > 0 else 0)
@@ -439,6 +440,44 @@ func _check_unconverted() -> void:
 			if want.size() < ClassData.SLOTS and Game.skill_unlocked(skill):
 				want.append(String(skill.id))
 		check(Game.loadout() == want, "%s: the bar fills with the first unlocked skills as before" % cls)
+
+
+## Every number a skill's Thai text gives is the number the skill has (the text of a
+## summon's own skills aside).
+func _check_texts() -> void:
+	var rules := {
+		"stun": ["มึน(?:งง)? ([\\d.]+) วิ", 1.0], "slow": ["ช้าลง ([\\d.]+) วิ", 1.0],
+		"rune": ["\\+([\\d.]+)% ต่อนัด", 0.01], "heal": ["ฟื้น(?:ฟู)? HP ([\\d.]+)%(?! (?:ทุก|ให้|ของ))", 0.01],
+		"moon_heal": ["ฟื้น HP ทีม ([\\d.]+)% ·", 0.01], "moon_edge": ["จันทร์ดับ: แรงขึ้น ([\\d.]+)%", 0.01],
+		"shred": ["เกราะ(?:แตก)? ([\\d.]+)% นาน", 0.01], "weaken": ["(?:อ่อนแรง|โจมตีเบาลง) ([\\d.]+)% นาน", 0.01],
+		"buff.atk": ["(?<!ความเร็ว)(?:โจมตี|ATK) \\+([\\d.]+)%", 0.01], "buff.def": ["(?:ป้องกัน|DEF) \\+([\\d.]+)%", 0.01],
+		"buff.crit": ["(?<!แรง)(?:คริ|คริติคอล) \\+([\\d.]+)%", 0.01], "buff.dodge": ["(?:หลบ|หลบหลีก) \\+([\\d.]+)%", 0.01],
+		"buff.speed": ["วิ่งเร็ว \\+([\\d.]+)%", 0.01], "buff.guard": ["ลด(?:ความเสียหาย|ดาเมจ)(?:ที่ได้รับ)? ([\\d.]+)%", 0.01],
+		"buff.reflect": ["สะท้อนความเสียหาย ([\\d.]+)%", 0.01], "buff.shield": ["ดูดซับ ([\\d.]+)%", 0.01],
+		"buff.twin_shot": ["กระสุนคู่ \\(แรงขึ้น ([\\d.]+)%\\)", 0.01], "buff.secs": ["นาน ([\\d.]+) นาที", 60.0],
+	}
+	var finders := {}
+	for key in rules:
+		finders[key] = RegEx.create_from_string(rules[key][0])
+	var read := 0
+	for cls in ClassData.IDS:
+		for skill in ClassData.pool(cls):
+			# (A จตุรเทพ skill's text is written from its own numbers: ChaturSkillData.desc.)
+			if String(skill.shape) == "summon" or skill.has("companion") or ChaturSkillData.is_chatur(skill):
+				continue
+			var fx: Dictionary = skill.get("fx", {})
+			var buff: Dictionary = fx.get("buff", {}) if fx.get("buff") is Dictionary else {}
+			for key in rules:
+				var told: RegExMatch = (finders[key] as RegEx).search(String(skill.desc))
+				if told == null:
+					continue
+				read += 1
+				var has: Variant = buff.get(String(key).trim_prefix("buff.")) if String(key).begins_with("buff.") else fx.get(key)
+				if has is Array:
+					has = has[0]
+				var want := float(told.get_string(1)) * float(rules[key][1])
+				check(has != null and absf(float(has) - want) < 0.0005, "%s %s: its text says %s (%s) and the skill has %s" % [cls, skill.id, key, told.get_string(0), str(has)])
+	check(read > 300, "the texts were read (%d numbers)" % read)
 
 
 func _check_screens() -> void:

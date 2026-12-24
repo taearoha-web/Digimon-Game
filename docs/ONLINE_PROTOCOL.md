@@ -36,7 +36,7 @@ backed, WebSocket Hibernation API), next to the existing D1 account database.
 
 | t | fields | meaning |
 |---|---|---|
-| `hello` | `name, cls, level, stars, look, zone, pos:[x,y,z], yaw, hp, max_hp, mount` | first frame after open; `look` = the character's appearance dict (class, gear ids, colours, wings, plus levels) exactly as the game builds a FieldPlayer look |
+| `hello` | `w, name, cls, level, stars, look, zone, pos:[x,y,z], yaw, hp, max_hp, mount, acks?` | first frame after open; `acks: true` = this game answers a finished trade with `trade_ack` (see Trade); `w` = the world's opening this game knows (`WorldPlayers.START_UNIX`): missing or older than the server's (a page left open over a reopening) is answered `kicked` `old_world` and closed with 4000; `look` = the character's appearance dict (class, gear ids, colours, wings, plus levels) exactly as the game builds a FieldPlayer look |
 | `state` | `pos, yaw, anim, hp, max_hp, zone, mount` | movement; `anim` is "idle", "run", "attack", "skill:<id>", "dead" |
 | `look` | `look, level, stars` | gear / appearance changed |
 | `chat` | `ch:"world"\|"party"\|"whisper", text, to?` | `to` = target id for whisper |
@@ -63,6 +63,7 @@ backed, WebSocket Hibernation API), next to the existing D1 account database.
 | `trade_lock` | | |
 | `trade_confirm` | | both locked, both confirm -> server sends `trade_done` |
 | `trade_cancel` | | |
+| `trade_ack` | `id, ok, undo?` | finished trade `id` is in my save (`ok` false: I no longer had what I gave, nothing changed here); `undo` true answers `trade_undo` (see Trade) |
 | `duel_req` | `to` | |
 | `duel_answer` | `from, ok` | |
 | `pvp_hit` | `to, dmg, crit, skill?, fx?` | attacker-computed raw damage; the victim applies its own defence |
@@ -103,7 +104,8 @@ backed, WebSocket Hibernation API), next to the existing D1 account database.
 | `maze_kill` | `week, name, kills, ago, by, victim, ai` - a real player's kill credited by the server (not to the game that sent it) |
 | `maze_board` | `week, rows: [{name, kills, ago}], champs` - right after `welcome` while the week's board has anyone |
 | `trade_req` / `trade_answer` / `trade_offer` / `trade_lock` / `trade_confirm` / `trade_cancel` | relayed with `from`; the server keeps the trade session state |
-| `trade_done` | `give:{items,gold}, get:{items,gold}` - apply it: remove `give`, add `get` |
+| `trade_done` | `id, with, name, give:{items,gold}, get:{items,gold}` - apply it once: remove `give`, add `get`, answer `trade_ack` |
+| `trade_undo` | the same fields - the other side no longer had its half of trade `id`: put mine back (or never apply it) |
 | `duel_req` / `duel_answer` / `pvp_hit` / `duel_over` | relayed with `from` |
 | `gw_invite` / `gw_answer` / `gw_start` | relayed with `from` within the party |
 | `stall` | `seller, lots` (answer to `stall_view`; also pushed to viewers when the seller re-publishes) |
@@ -111,7 +113,7 @@ backed, WebSocket Hibernation API), next to the existing D1 account database.
 | `stall_bought` | `seller, lot, item, price` to the buyer (from the seller's `stall_sold`): pay `price`, add `item` |
 | `stall_refuse` | relayed to the buyer with `from` |
 | `error` | `code, text` (Thai, shown to the player) |
-| `kicked` | `reason` |
+| `kicked` | `reason` (`elsewhere`, or `old_world`: reload the page) |
 
 ## Server behaviour in detail
 
@@ -169,8 +171,17 @@ clients may ignore.
   `[r, g, b]` / `[r, g, b, a]` numbers, `index` when it is an integer >= 0; `ch` is always
   "world" in the relayed line. A frame with no line left is dropped.
 - **Trade.** A player in a trade or a duel is busy (`error busy`). `trade_done` also
-  carries `with` (the other player's id). A disconnect (or a second socket) sends the
+  carries `with` and `name` (the other player). A disconnect (or a second socket) sends the
   partner `trade_cancel` with `from` = the player who left.
+  A finished trade has a number `id` (they only grow; a save can hold it). The server owes
+  `trade_done` to every side whose `hello` said `acks: true` until its `trade_ack`, and
+  sends it again after each `hello` of the hero (by name) that made the trade: a line that
+  dies as the trade finishes loses and doubles nothing. The game keeps the last number it
+  took in the hero's save, written with the items, so the same trade moves things once.
+  `trade_ack` with `ok` false (the hero no longer had what it gave) calls the trade off: for
+  10 minutes the other side is owed `trade_undo` instead (an older game without `acks` gets
+  `trade_cancel`, reason `missing`). Deals wait at most 7 days, in the Durable Object's
+  storage (key `deal:<id>`), so they survive a deploy.
 - **Duel.** `pvp_hit` is relayed only when `to` is the sender's accepted duel opponent.
   `duel_over` is relayed with `loser` = the sender (whatever it wrote). If a duelist
   drops, the other gets `duel_over {from, loser}` with the dropped player as loser.
@@ -193,6 +204,9 @@ clients may ignore.
   a second, bad JSON and unknown types are dropped silently. Every frame counts as a
   sign of life; a socket silent for 30 s is closed with code 4001 (no `kicked`; reconnect
   as usual). `kicked` is followed by close code 4000; do not reconnect by itself after it.
+  The game goes online again when its player comes back to the page (the account then
+  moves back to this device), and a kick that was waiting for a page that slept is
+  answered the same way.
 - **`error` codes:** `not_online`, `self`, `no_party`, `party_full`, `in_party`,
   `same_party`, `not_leader`, `no_invite`, `no_request`, `busy`, `no_trade`,
   `not_locked`, `no_stall`, `too_large`; `text` is Thai, ready to show.
@@ -491,7 +505,11 @@ Returns `200 {"rounds": [{"at", "result"}...], "now": <server unix>}` with every
 round whose start is between `from` and `to` (inclusive, in time order, at most 200).
 `to - from` may be at most 21 days. A malformed range is `400 invalid_range`.
 
-### `POST /api/league/round` with `{"at": <unix>, "result": {...}}` (content-type application/json)
+### `POST /api/league/round` with `{"w": <WorldPlayers.START_UNIX>, "at": <unix>, "result": {...}}` (content-type application/json)
+
+- `w` missing or before the server's opening is `400 old_world` (a page left open over a
+  reopening knows another world's castle and guilds). Rounds stored before the opening are
+  never handed out.
 
 - `at` must be a real round start: 12:00, 18:00 or 21:30 Thai time, from the world's
   first round on (`WorldPlayers.START_UNIX`). Otherwise `400 invalid_round`.
@@ -555,12 +573,14 @@ never signed in uses `local:<hero>` and never reaches the server). `secs` is the
 ### `GET /api/dungeon/times?week=<n>`
 
 Returns `200 {"week": n, "times": [entry...], "now": <server unix>}`: the week's stored
-times, fastest first (ties by who posted first), at most 50. A week before the world
+times, fastest first (ties by who posted first), at most 50; a time from before the world
+opened (`START_UNIX`) is never among them and gives way to any new one. A week before the world
 opened or more than one ahead is `400 invalid_week`.
 
-### `POST /api/dungeon/time` with `{"week", "leader", "name", "secs", "classes"}` (content-type application/json)
+### `POST /api/dungeon/time` with `{"w", "week", "leader", "name", "secs", "classes"}` (content-type application/json)
 
-- Checked strictly: only those keys, `week` in range, `leader` 1-64 characters, `secs` an
+- Checked strictly: only those keys, `w` (`WorldPlayers.START_UNIX`) not before the
+  server's opening, `week` in range, `leader` 1-64 characters, `secs` an
   int in 30-3600, exactly four known classes. Otherwise `400 invalid_time`. The body may be
   at most 2 KB (`413`); `name` is cut to 32 characters.
 - The best time per (week, leader) is kept: `201 {"stored": true, "time": entry}` when
