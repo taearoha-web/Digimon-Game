@@ -761,7 +761,7 @@ static func _people(first: Dictionary, pool: Array) -> Array:
 	var place := String(first.get("place", ""))
 	others.sort_custom(func(a, b): return (String(a.get("place", "")) == place) and String(b.get("place", "")) != place)
 	if others.size() <= TALKERS:
-		return [first] + others
+		return [first] + _ready_of(others)
 	# Some of the same place, some from elsewhere (one of the first's class with them, when
 	# there is one): who they are decides what they can truly answer.
 	var out: Array = others.slice(0, TALKERS - 2)
@@ -774,7 +774,19 @@ static func _people(first: Dictionary, pool: Array) -> Array:
 			break
 		if not out.has(others[k]):
 			out.append(others[k])
-	return [first] + out
+	return [first] + _ready_of(out)
+
+
+## Those of `list` whose forging is worked out already (WorldGear.warm does it a little each
+## frame): what they have and did is a look-up. In the first moments of a game, when nearly
+## nobody's is, the first COLD_TALKERS of them: a conversation must not stall a phone.
+static func _ready_of(list: Array) -> Array:
+	var t := clock()
+	var warm := list.filter(func(o): return int(o.get("index", -1)) >= 0 and WorldGear.is_warm(int(o.index), WorldPlayers.work_at(int(o.index), t)))
+	return warm if warm.size() >= COLD_TALKERS else list.slice(0, COLD_TALKERS)
+
+
+const COLD_TALKERS := 2
 
 
 ## People a conversation is cast from besides its opener.

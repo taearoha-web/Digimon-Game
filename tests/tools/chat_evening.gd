@@ -26,6 +26,8 @@ func _ready() -> void:
 	var presence := WorldPresence.new()
 	var read_at := -INF
 	var secs := 0.0
+	var took: Array[int] = []
+	var slow: Array[String] = []
 	while said.size() < want and secs < 7200.0:
 		if secs - read_at >= 60.0:
 			read_at = secs
@@ -43,8 +45,20 @@ func _ready() -> void:
 				Game.world_party.assign(team)
 		secs += 0.25
 		WorldPresence.chat_clock_override += 0.25
+		# (what the game's frames do between two of these ticks)
+		for n in 15:
+			WorldGear.warm(WorldPresence.clock(), WorldPresence.WARM_USEC)
+		var began := Time.get_ticks_usec()
 		presence.chat_tick(0.25)
+		took.append(Time.get_ticks_usec() - began)
+		if took[-1] > 30000:
+			slow.append("%.1f:%dms" % [secs, took[-1] / 1000])
 	print("CHAT EVENING: %d lines in %.1f minutes (%.1f a minute)" % [said.size(), secs / 60.0, said.size() / maxf(0.1, secs / 60.0)])
+	var sum: int = took.reduce(func(a, b): return a + b, 0)
+	took.sort()
+	print("  a chat tick: %d usec on average, 99%% under %d, the longest %d (%d ticks)" % [
+		sum / took.size(), took[took.size() * 99 / 100], took[-1], took.size()])
+	print("  ticks over 30 ms (second:ms): ", ", ".join(slow))
 	for ch in ["โลก", "guild", "party"]:
 		print("  %s: %.1f a minute" % [ch, said.filter(func(x): return x[1] == ch).size() / maxf(0.1, secs / 60.0)])
 	for x in said:
