@@ -44,8 +44,8 @@ void fragment() {
 		float seam = line(fract(r / 2.4) * 2.4, 0.03, soft);
 		float side = abs(fract(slab) - 0.5);
 		seam = max(seam, 1.0 - smoothstep(0.03 - soft, 0.03 + soft, (0.5 - side) * 6.2831853 * r / count));
-		col = mix(vec3(0.20, 0.17, 0.40), vec3(0.27, 0.235, 0.50), tone);
-		col = mix(col, vec3(0.215, 0.14, 0.31), awake * 0.75);
+		col = mix(vec3(0.27, 0.24, 0.47), vec3(0.36, 0.33, 0.58), tone);
+		col = mix(col, vec3(0.38, 0.25, 0.42), awake * 0.85);
 		col *= 1.0 - seam * 0.45;
 		polish = 0.7 + 0.3 * tone;
 		// Nine tails sweep out from the heart, swelling and ending in a flame.
@@ -58,11 +58,11 @@ void fragment() {
 		float d = abs(across) - wide;
 		float inside = 1.0 - smoothstep(-soft, soft, d);
 		float tip = smoothstep(-0.02, 0.02, q - 0.70 - 0.055 * sin(across * 2.6 + 0.8) - 0.03 * abs(across));
-		vec3 fur = mix(vec3(0.42, 0.38, 0.66), vec3(0.72, 0.68, 0.92), q);
+		vec3 fur = mix(vec3(0.52, 0.48, 0.74), vec3(0.82, 0.78, 0.98), q);
 		vec3 flame = mix(vec3(0.66, 0.085, 0.055), vec3(0.88, 0.24, 0.08), smoothstep(0.7, 1.0, q));
-		fur = mix(fur, vec3(0.25, 0.13, 0.30), awake * 0.85);
+		fur = mix(fur, vec3(0.46, 0.29, 0.42), awake * 0.85);
 		// Awake, the filled shapes go dark and only the lines burn: warnings must stand out.
-		flame = mix(flame, vec3(0.20, 0.035, 0.07), awake * 0.85);
+		flame = mix(flame, vec3(0.27, 0.06, 0.10), awake * 0.85);
 		vec3 tail = mix(fur, flame, tip);
 		// Strands of fur along the tail.
 		tail *= 0.90 + 0.14 * smoothstep(0.2, 0.8, abs(fract(across / max(wide, 0.2) * 2.5) - 0.5) * 2.0) * (1.0 - tip);
@@ -74,8 +74,8 @@ void fragment() {
 		float drop_q = clamp((r - 26.4) / 4.6, 0.0, 1.0);
 		float drop = 0.95 * sqrt(drop_q) * (1.0 - drop_q) * 2.0;
 		float ember = (1.0 - smoothstep(-soft, soft, abs(between_tails) - drop)) * step(26.4, r) * step(r, 31.0);
-		col = mix(col, vec3(0.16, 0.42, 0.62), ember * 0.75);
-		light += mix(vec3(0.05, 0.16, 0.25), vec3(0.9, 0.34, 0.08), awake) * ember;
+		col = mix(col, mix(vec3(0.16, 0.42, 0.62), vec3(0.50, 0.24, 0.14), awake), ember * mix(0.75, 0.3, awake));
+		light += mix(vec3(0.05, 0.16, 0.25), vec3(0.30, 0.10, 0.02), awake) * ember;
 		// The rings that tell how far the fox reaches.
 		gold = max(gold, line(r - 10.0, 0.07, soft));
 		gold = max(gold, max(line(r - 17.0, 0.16, soft), line(r - 17.55, 0.05, soft)));
@@ -100,7 +100,7 @@ void fragment() {
 		vec3 leafgold = mix(vec3(0.72, 0.50, 0.19), vec3(0.86, 0.72, 0.44), shine);
 		col = mix(col, mix(leafgold, vec3(0.5, 0.12, 0.04), awake), gold);
 		float wave = 0.5 + 0.5 * sin(r * 0.42 - TIME * 2.4);
-		light += gold * mix(vec3(0.17, 0.12, 0.045), vec3(1.10, 0.40, 0.09) * (0.45 + 0.75 * wave * wave), awake);
+		light += gold * mix(vec3(0.17, 0.12, 0.045), vec3(0.86, 0.25, 0.06) * (0.42 + 0.50 * wave * wave), awake);
 	} else {
 		float moss_edge = UV.x + 0.32 * sin(wpos.x * 1.1 + sin(wpos.z * 0.9) * 1.6) * sin(wpos.z * 1.3 + 0.7);
 		float moss = 1.0 - smoothstep(-soft - 0.05, soft + 0.05, moss_edge);
@@ -109,8 +109,8 @@ void fragment() {
 		float rows = r * 0.9;
 		float rake = abs(fract(rows) - 0.5) * 2.0;
 		rake = mix(rake, 0.5, clamp(fwidth(rows) * 1.6, 0.0, 1.0));
-		col = mix(vec3(0.23, 0.21, 0.44), vec3(0.36, 0.33, 0.60), rake);
-		col = mix(col, vec3(0.30, 0.17, 0.32), awake * 0.6);
+		col = mix(vec3(0.27, 0.25, 0.48), vec3(0.40, 0.37, 0.63), rake);
+		col = mix(col, vec3(0.38, 0.23, 0.36), awake * 0.6);
 		vec2 tuft = floor(wpos.xz * 1.7);
 		vec3 green = mix(vec3(0.075, 0.25, 0.24), vec3(0.16, 0.42, 0.33), hash(tuft) * 0.45 + 0.55 * (0.5 + 0.5 * sin(wpos.x * 0.7 + sin(wpos.z * 0.6) * 2.0)));
 		col = mix(col, vec3(0.05, 0.045, 0.11), line(moss_edge - 0.12, 0.13, soft));
