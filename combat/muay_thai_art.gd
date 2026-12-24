@@ -943,6 +943,7 @@ static func mesh(kind: String) -> ArrayMesh:
 		"slabs": _slabs(st)
 		"puffs": _puffs(st)
 		_: _halo(st)
+	st.index()
 	var arrays := st.commit_to_arrays()
 	var tone := float(TONE.get(kind, 1.0))
 	if tone != 1.0:
@@ -950,8 +951,7 @@ static func mesh(kind: String) -> ArrayMesh:
 		for k in colors.size():
 			colors[k].r *= tone
 		arrays[Mesh.ARRAY_COLOR] = colors
-	var result := ArrayMesh.new()
-	result.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays)
+	var result := MeshLean.pack(arrays)
 	_meshes[kind] = result
 	return result
 
@@ -959,10 +959,14 @@ static func mesh(kind: String) -> ArrayMesh:
 ## Drops the cached effect meshes and the idle materials (on travel). Live effects keep their own.
 static func release_mesh_cache() -> void:
 	_meshes.clear()
-	_pool.clear()
+	release_pool()
 	RamakienArt.release_figures()
 	HanumanSculpt.release()
 	Emblems.release()
+
+
+static func release_pool() -> void:
+	_pool.clear()
 
 
 static func _c(heat: float, mask := 1.0) -> Color:

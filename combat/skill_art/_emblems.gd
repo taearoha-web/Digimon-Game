@@ -60,8 +60,7 @@ static func get_mesh(kind: String) -> ArrayMesh:
 		"engine_shield": _shield(st, true)
 		"titan_helm": _titan_helm(st)
 		_: return null
-	var mesh := ArrayMesh.new()
-	mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, st.commit_to_arrays())
+	var mesh := MeshLean.commit(st)
 	_cache[kind] = mesh
 	return mesh
 

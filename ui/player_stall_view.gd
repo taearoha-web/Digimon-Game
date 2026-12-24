@@ -88,7 +88,7 @@ func _refresh() -> void:
 	if not Game.has_profile:
 		return
 	var lots := PlayerStall.lots()
-	_count_label.text = "%d/%d ช่อง · เงิน %s" % [lots.size(), PlayerStall.MAX_LOTS, PlayerStall.thousands(int(Game.profile.gold))]
+	_count_label.text = "%d/%d ช่อง · เหรียญ %s" % [lots.size(), PlayerStall.MAX_LOTS, PlayerStall.thousands(int(Game.profile.gold))]
 	UIUtil.clear(_lots_box)
 	if lots.is_empty():
 		var empty := UIUtil.label("แผงยังว่าง เลือกของจากกระเป๋าทางขวาแล้วกด \"ตั้งขาย\"", &"DimLabel")

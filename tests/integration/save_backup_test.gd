@@ -239,7 +239,7 @@ func _test_screen() -> void:
 	var first := screen._box.get_child(0).find_children("*", "Label", true, false)[0] as Label
 	check(first.text.begins_with(BackupScreen.format_time(int(backups[0].time))) and first.text.ends_with("%d ตัวละคร" % backups[0].slots.size()), "row text: %s" % first.text)
 	check(BackupScreen.reason_text("daily") == "รายวัน" and BackupScreen.reason_text("before-restore") == "ก่อนกู้คืน", "reasons in Thai")
-	check(_buttons(screen, "กู้คืนช่องนี้").is_empty(), "rows start folded")
+	check(_buttons(screen, "กู้คืนจุดนี้").is_empty(), "rows start folded")
 	# Open the newest backup that holds slot 7 (restore_all's before-restore copy has it).
 	var target := {}
 	for entry in backups:
@@ -252,7 +252,7 @@ func _test_screen() -> void:
 	check(toggles.size() == backups.size(), "every row has a toggle")
 	toggles[row_index].pressed.emit()
 	await get_tree().process_frame
-	var per_slot := _buttons(screen, "กู้คืนช่องนี้")
+	var per_slot := _buttons(screen, "กู้คืนจุดนี้")
 	check(per_slot.size() == target.slots.size(), "the open row shows one restore button per hero (%d)" % per_slot.size())
 	check(_buttons(screen, "ซ่อน").size() == 1, "the open row can fold again")
 	var keys: Array = target.slots.keys()

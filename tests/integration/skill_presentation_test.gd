@@ -61,9 +61,6 @@ func _ready() -> void:
 					# Its own set piece (combat/star_art) draws on its own roots (the melee and arcane
 					# signatures under StarContact_<id>_<i>, the ranged ones on GodRangedKit stages).
 					check(fx.find_children("*", "Node3D", true, false).size() > 0,"star signature drew its set piece: "+String(skill.id))
-				elif SkillSignature.owns(skill):
-					# A regular skill with its own set piece (combat/skill_art) draws on its own roots.
-					check(fx.find_children("*", "Node3D", true, false).size() > 0, "skill signature drew its set piece: " + String(skill.id))
 				elif GunslingerSkillArt.owns(skill):
 					# The gunslinger's own rune gunnery (combat/gunslinger_skill_art.gd): its wind-up
 					# glyph and its release roots, every piece a real mesh.
@@ -81,6 +78,20 @@ func _ready() -> void:
 					for root in roots:
 						for mesh in (root as Node).find_children("*", "GeometryInstance3D", true, false):
 							check((mesh is MeshInstance3D and (mesh as MeshInstance3D).mesh != null) or (mesh is MultiMeshInstance3D and (mesh as MultiMeshInstance3D).multimesh != null), "valid parasol geometry: " + String(skill.id))
+				elif LunarSkillArt.owns_line(skill) or MechanicSkillArt.owns(skill) and (not skill.has("star") or MechanicSkillArt.owns_star(skill)):
+					# The Lunar's and the Mechanic's own shows (combat/lunar_skill_art.gd,
+					# mechanic_skill_art.gd; the Mechanic's star skills too): their wind-up and
+					# release roots, every piece a real mesh. A thrown skill's body is its flight.
+					var mark := "Lunar_" if LunarSkillArt.owns(skill) else "Mech_"
+					var art := ("star_" if skill.has("star") else "art_") + String(skill.id)
+					var drawn: bool = LunarSkillArt.has_art(art) if LunarSkillArt.owns(skill) else MechanicSkillArt.has_art(art)
+					var roots := fx.get_children().filter(func(n): return String(n.name).begins_with(mark))
+					var pieces := 0
+					for root in roots:
+						for mesh in (root as Node).find_children("*", "GeometryInstance3D", true, false):
+							pieces += 1
+							check((mesh is MeshInstance3D and (mesh as MeshInstance3D).mesh != null) or (mesh is MultiMeshInstance3D and (mesh as MultiMeshInstance3D).multimesh != null), "valid moon / machine geometry: " + String(skill.id))
+					check(pieces > 0 and (drawn or String(skill.shape) in ["single", "fan", "chain"]), "moon / machine composition exists: %s (%d pieces)" % [skill.id, pieces])
 				elif MuayThaiArt.owns(skill):
 					# The Muay Thai fighter's own layered composition (combat/muay_thai_art.gd).
 					var art := fx.get_node_or_null("MuayArt_" + String(skill.id)) as MuayThaiArt

@@ -66,7 +66,10 @@ func _ready() -> void:
 	check(_drawn(layer), "back in the tree and shown: drawn")
 	page.visible = false
 	await get_tree().process_frame
+	check(rest.resting(layer), "closed again: not drawn")
+	var links := get_signal_connection_list(&"child_order_changed").size()
 	remove_child(layer)
+	check(get_signal_connection_list(&"child_order_changed").size() == links - 1, "a resting layer leaves the tree as any other: nothing of it stays tied")
 	add_child(layer)
 	page.visible = true
 	check(_drawn(layer), "closed while out: drawn when it opens")

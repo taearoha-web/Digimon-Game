@@ -424,7 +424,7 @@ static func mesh(kind: String) -> ArrayMesh:
 		"crown": _crown(st)
 		"blades": _blades(st)
 		"vortex": _vortex(st)
-	var result := st.commit()
+	var result := MeshLean.commit(st)
 	_meshes[kind] = result
 	return result
 

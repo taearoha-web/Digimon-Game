@@ -30,6 +30,7 @@ func watch(layer: CanvasLayer) -> void:
 	layer.visibility_changed.connect(_changed.bind(layer))
 	layer.child_entered_tree.connect(_on_child.bind(layer))
 	layer.child_exiting_tree.connect(func(_n: Node) -> void: _weigh.call_deferred(layer))
+	layer.tree_exiting.connect(_leave.bind(layer))
 	for n in layer.get_children():
 		_follow(n, layer)
 	_weigh.call_deferred(layer)
@@ -59,6 +60,13 @@ func _weigh(layer: CanvasLayer) -> void:
 	var place: Viewport = layer.get_tree().root if draws(layer) else self
 	if layer.custom_viewport != place:
 		layer.custom_viewport = place
+
+
+## A layer unties itself from the viewport it is drawn in: that has to be the one it tied
+## itself to when it came.
+func _leave(layer: CanvasLayer) -> void:
+	if resting(layer):
+		layer.custom_viewport = layer.get_tree().root
 
 
 func resting(layer: CanvasLayer) -> bool:

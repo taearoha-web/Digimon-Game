@@ -135,7 +135,7 @@ static func rows(t: float) -> Array[Dictionary]:
 		var info := Game.slot_info(i)
 		if info.is_empty():
 			continue
-		out.append({"index": -1, "name": String(info.get("name", "")) if String(info.get("name", "")) != "" else "ตัวละครช่อง %d" % i,
+		out.append({"index": -1, "name": String(info.get("name", "")) if String(info.get("name", "")) != "" else "ตัวละครจุดที่ %d" % i,
 			"class": String(info.get("class", ClassData.DEFAULT)), "guild": 0, "level": int(info.get("level", 1)), "stars": int(info.get("stars", 0)),
 			"online": false, "place": "", "alt": true, "slot": i, "damaged": bool(info.get("damaged", false)), "crown": false})
 	out.sort_custom(func(a, b):
@@ -351,7 +351,7 @@ func _row(rank: int, r: Dictionary, t: float) -> Control:
 	if you or alt:
 		who.add_theme_color_override("font_color", UIPalette.GOLD)
 	info.add_child(who)
-	var where := "ตัวละครของคุณ" if you else (("ตัวละครของคุณ · ออฟไลน์ ไม่ได้เล่นอยู่ (ช่องเซฟ %d)%s" % [int(r.slot), " · ไฟล์เซฟเสียหาย" if bool(r.get("damaged", false)) else ""]) if alt \
+	var where := "ตัวละครของคุณ" if you else (("ตัวละครของคุณ · ออฟไลน์ ไม่ได้เล่นอยู่ (จุด %d)%s" % [int(r.slot), " · ไฟล์เซฟเสียหาย" if bool(r.get("damaged", false)) else ""]) if alt \
 		else ("ออนไลน์ · ปาร์ตี้กับคุณ" if Game.in_party(i) else WorldPlayers.where_text(s, t)))
 	var detail := UIUtil.label(where, &"SmallLabel")
 	detail.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART

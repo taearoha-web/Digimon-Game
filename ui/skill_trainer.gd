@@ -103,8 +103,8 @@ func _queue_rebuild() -> void:
 			_rebuild()).call_deferred()
 
 func _rebuild() -> void:
-	_gold.text = "เหรียญ: %d" % int(Game.profile.gold)
-	_info.text = "ท่าใหม่และท่าวิวัฒน์เรียนจากตำรา (ซื้อที่นี่ หรือมอนดรอป) อ่านได้เมื่อเลเวลถึงและอัพค่าพลังถึงเกณฑ์ ดาวสกิลขึ้นเองเมื่อใช้ท่านั้นสู้ (ดาว 4-5 ต้องใช้กับบอสหรือมอนเลเวลใกล้ตัว)\nทุกดาว: ดาเมจ +%d%%  รัศมี +%d%%  คูลดาวน์ -%d%%  ฮีล +%d%%  บัฟ +%d%%  มึน/ช้า/ยั่วยุ/ลดเกราะ/อ่อนแรง +%d%%  MP +%d%%  (ดาว 3 และ 5 เพิ่มเป้า/ลูกธนู)" % [
+	_gold.text = "เหรียญ: %s" % PlayerStall.thousands(int(Game.profile.gold))
+	_info.text = "ท่าใหม่และท่าวิวัฒน์เรียนจากตำรา (ซื้อที่นี่ หรือมอนดรอป) อ่านได้เมื่อเลเวลถึงและอัปค่าพลังถึงเกณฑ์ ดาวสกิลขึ้นเองเมื่อใช้ท่านั้นสู้ (ดาว 4-5 ต้องใช้กับบอสหรือมอนเลเวลใกล้ตัว)\nทุกดาว: ดาเมจ +%d%%  รัศมี +%d%%  คูลดาวน์ -%d%%  ฮีล +%d%%  บัฟ +%d%%  มึน/ช้า/ยั่วยุ/ลดเกราะ/อ่อนแรง +%d%%  MP +%d%%  (ดาว 3 และ 5 เพิ่มเป้า/ลูกธนู)" % [
 			_pct(SkillRank.POWER_PER_STAR), _pct(SkillRank.RADIUS_PER_STAR),
 			_pct(SkillRank.CD_PER_STAR), _pct(SkillRank.HEAL_PER_STAR), _pct(SkillRank.BUFF_PER_STAR), _pct(SkillRank.CONTROL_PER_STAR), _pct(SkillRank.MP_PER_STAR)]
 	_info.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
@@ -225,7 +225,7 @@ func _book_row(stage: Dictionary) -> Control:
 		line.add_child(read)
 		return panel
 	var price := SkillBook.price(stage)
-	var buy := UIUtil.button(("ซื้อและเรียน %d" if why == "" else "ซื้อเก็บ %d") % price, &"PrimaryButton", Vector2(190, 56))
+	var buy := UIUtil.button(("ซื้อและเรียน %s" if why == "" else "ซื้อเก็บ %s") % PlayerStall.thousands(price), &"PrimaryButton", Vector2(190, 56))
 	buy.name = "Buy"
 	buy.disabled = int(Game.profile.gold) < price
 	buy.pressed.connect(func():

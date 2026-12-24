@@ -60,7 +60,10 @@ static func once(source: Variant, surface := 0) -> Array:
 
 ## SurfaceTool.append_from without the GPU read: [param source] is a Mesh or an arrays Array.
 static func append(st: SurfaceTool, source: Variant, xform: Transform3D, surface := 0) -> void:
-	st.append_from(_Source.new(of(source, surface), _primitive(source, surface)), 0, xform)
+	var arrays := of(source, surface)
+	if source is Mesh and (source as Mesh).has_meta(MeshLean.MARK):
+		arrays = MeshLean.whole(arrays)
+	st.append_from(_Source.new(arrays, _primitive(source, surface)), 0, xform)
 
 
 ## SurfaceTool.create_from without the GPU read.
