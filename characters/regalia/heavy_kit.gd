@@ -40,29 +40,10 @@ static func grid(b: Dictionary, pts: Array, cols: Array, out: Variant, glow := f
 			normal = normal.normalized()
 			line.append(normal if normal.dot(hint) >= 0.0 else -normal)
 		normals.append(line)
-	var layer := "glow" if glow else "solid"
-	var st: SurfaceTool = b[layer]
 	var cloth: Array = Tailor.measure(pts) if not glow and b.get("uv", false) else []
-	for i in rows - 1:
-		for j in n - 1:
-			for t in [[[i, j], [i, j + 1], [i + 1, j + 1]], [[i, j], [i + 1, j + 1], [i + 1, j]]]:
-				var a: Vector3 = pts[t[0][0]][t[0][1]]
-				var c: Vector3 = pts[t[1][0]][t[1][1]]
-				var d: Vector3 = pts[t[2][0]][t[2][1]]
-				var flat := (c - a).cross(d - a)
-				if flat.length_squared() < 1.0e-15:
-					continue
-				var face: Vector3 = normals[t[0][0]][t[0][1]] + normals[t[1][0]][t[1][1]] + normals[t[2][0]][t[2][1]]
-				var order: Array = [t[0], t[2], t[1]] if flat.dot(face) > 0.0 else t
-				for k in order:
-					st.set_color(cols[k[0]][k[1]])
-					st.set_normal(normals[k[0]][k[1]])
-					if not cloth.is_empty():
-						st.set_uv(cloth[k[0]][k[1]])
-					st.add_vertex(pts[k[0]][k[1]])
-				b[layer + "_count"] += 3
+	Tailor.weave(b, pts, cols, normals, glow, cloth, 1.0e-15, true)
 	if not cloth.is_empty():
-		st.set_uv(Vector2.ZERO)
+		(b.solid as SurfaceTool).set_uv(Vector2.ZERO)
 
 
 ## A shell of plate or cloth round the body: [param rows] hold Vector4(y, radius x, radius

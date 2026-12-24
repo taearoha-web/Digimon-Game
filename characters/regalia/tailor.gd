@@ -24,10 +24,7 @@ static func sheet(b: Dictionary, pts: Array, cols: Array, inside: Vector3, glow 
 			line.append(normal if normal.dot(pts[i][j] - inside) >= 0.0 else -normal)
 		normals.append(line)
 	var cloth: Array = measure(pts) if not glow and b.get("uv", false) else []
-	for i in rows - 1:
-		for j in n - 1:
-			_face(b, pts, normals, cols, [[i, j], [i, j + 1], [i + 1, j + 1]], glow, cloth)
-			_face(b, pts, normals, cols, [[i, j], [i + 1, j + 1], [i + 1, j]], glow, cloth)
+	weave(b, pts, cols, normals, glow, cloth, 1.0e-14, false)
 	if not cloth.is_empty():
 		(b.solid as SurfaceTool).set_uv(Vector2.ZERO)
 
@@ -55,25 +52,73 @@ static func measure(pts: Array) -> Array:
 	return out
 
 
-static func _face(b: Dictionary, pts: Array, normals: Array, cols: Array, at: Array, glow: bool, cloth := []) -> void:
-	var a: Vector3 = pts[at[0][0]][at[0][1]]
-	var c: Vector3 = pts[at[1][0]][at[1][1]]
-	var d: Vector3 = pts[at[2][0]][at[2][1]]
-	var flat := (c - a).cross(d - a)
-	if flat.length_squared() < 1.0e-14:
-		return
-	# Clockwise seen from the lit side: the material turns the normal of a back face.
-	if flat.dot(normals[at[0][0]][at[0][1]]) > 0.0:
-		at = [at[0], at[2], at[1]]
+## The triangles of a grid of points, two a cell, each clockwise seen from its lit side (the
+## material turns the normal of a back face): the side its first corner's normal looks to, or
+## with [param by_all] its three corners' together. One thinner than [param thin] is left out.
+static func weave(b: Dictionary, pts: Array, cols: Array, normals: Array, glow: bool, cloth: Array, thin: float, by_all: bool) -> void:
 	var layer := "glow" if glow else "solid"
 	var st: SurfaceTool = b[layer]
-	for k in at:
-		st.set_color(cols[k[0]][k[1]])
-		st.set_normal(normals[k[0]][k[1]])
-		if not cloth.is_empty():
-			st.set_uv(cloth[k[0]][k[1]])
-		st.add_vertex(pts[k[0]][k[1]])
-	b[layer + "_count"] += 3
+	var n: int = pts[0].size()
+	var clad := not cloth.is_empty()
+	var made := 0
+	var uq := Vector2.ZERO
+	var ur := Vector2.ZERO
+	for i in pts.size() - 1:
+		var pa: Variant = pts[i]
+		var pb: Variant = pts[i + 1]
+		var na: Variant = normals[i]
+		var nb: Variant = normals[i + 1]
+		var ca: Variant = cols[i]
+		var cb: Variant = cols[i + 1]
+		for j in n - 1:
+			var p0: Vector3 = pa[j]
+			var n0: Vector3 = na[j]
+			var c0: Color = ca[j]
+			# The cell's far corner is in both its triangles.
+			var p2: Vector3 = pb[j + 1]
+			var n2: Vector3 = nb[j + 1]
+			var c2: Color = cb[j + 1]
+			for second in 2:
+				var q: Vector3 = p2 if second == 1 else pa[j + 1]
+				var r: Vector3 = pb[j] if second == 1 else p2
+				var flat := (q - p0).cross(r - p0)
+				if flat.length_squared() < thin:
+					continue
+				var nq: Vector3 = n2 if second == 1 else na[j + 1]
+				var nr: Vector3 = nb[j] if second == 1 else n2
+				var cq: Color = c2 if second == 1 else ca[j + 1]
+				var cr: Color = cb[j] if second == 1 else c2
+				if clad:
+					uq = cloth[i + 1][j + 1] if second == 1 else cloth[i][j + 1]
+					ur = cloth[i + 1][j] if second == 1 else cloth[i + 1][j + 1]
+					st.set_uv(cloth[i][j])
+				st.set_color(c0)
+				st.set_normal(n0)
+				st.add_vertex(p0)
+				if flat.dot(n0 + nq + nr if by_all else n0) > 0.0:
+					if clad:
+						st.set_uv(ur)
+					st.set_color(cr)
+					st.set_normal(nr)
+					st.add_vertex(r)
+					if clad:
+						st.set_uv(uq)
+					st.set_color(cq)
+					st.set_normal(nq)
+					st.add_vertex(q)
+				else:
+					if clad:
+						st.set_uv(uq)
+					st.set_color(cq)
+					st.set_normal(nq)
+					st.add_vertex(q)
+					if clad:
+						st.set_uv(ur)
+					st.set_color(cr)
+					st.set_normal(nr)
+					st.add_vertex(r)
+				made += 3
+	b[layer + "_count"] += made
 
 
 ## [param u] 0..1 along a list of colours.

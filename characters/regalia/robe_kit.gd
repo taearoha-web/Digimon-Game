@@ -48,30 +48,10 @@ static func weave(b: Dictionary, pts: Array, cols: Array, outs: Variant, wrap :=
 ## The same with every point's normal given: a single strip whose two sides lean apart
 ## shines like a rolled hem.
 static func sew(b: Dictionary, pts: Array, cols: Array, normals: Array, glow := false) -> void:
-	var rows := pts.size()
-	var n: int = pts[0].size()
-	var layer := "glow" if glow else "solid"
-	var st: SurfaceTool = b[layer]
 	var cloth: Array = Tailor.measure(pts) if not glow and b.get("uv", false) else []
-	for i in rows - 1:
-		for j in n - 1:
-			for t in [[i, j, i, j + 1, i + 1, j + 1], [i, j, i + 1, j + 1, i + 1, j]]:
-				var a: Vector3 = pts[t[0]][t[1]]
-				var flat := ((pts[t[2]][t[3]] as Vector3) - a).cross((pts[t[4]][t[5]] as Vector3) - a)
-				if flat.length_squared() < 1.0e-15:
-					continue
-				var face: Vector3 = normals[t[0]][t[1]] + normals[t[2]][t[3]] + normals[t[4]][t[5]]
-				for k in ([0, 4, 2] if flat.dot(face) > 0.0 else [0, 2, 4]):
-					var r: int = t[k]
-					var c: int = t[k + 1]
-					st.set_color(cols[r][c])
-					st.set_normal(normals[r][c])
-					if not cloth.is_empty():
-						st.set_uv(cloth[r][c])
-					st.add_vertex(pts[r][c])
-				b[layer + "_count"] += 3
+	Tailor.weave(b, pts, cols, normals, glow, cloth, 1.0e-15, true)
 	if not cloth.is_empty():
-		st.set_uv(Vector2.ZERO)
+		(b.solid as SurfaceTool).set_uv(Vector2.ZERO)
 
 
 # --- Cloth round the body ------------------------------------------------------------
