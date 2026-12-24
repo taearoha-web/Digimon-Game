@@ -294,6 +294,22 @@ func _hero_fight() -> void:
 	check(hero.mobs_in_range(3.4).has(fox), "a melee hero at its flank reaches it")
 	check(fox.top_point().y < 7.0, "damage numbers appear at %.1f m, not over its head" % fox.top_point().y)
 
+	# The landing at the gate is quiet ground; a step on it is not.
+	for step in [0.0, FoxRaid.GATE_PEACE + 2.0]:
+		raid._drop_casts()
+		hero._invulnerable_until = 0
+		hero.global_position = zone.entrance() + Vector3(0, 0.05, -step)
+		Game.profile.hp = hero.stats.max_hp
+		check(raid._places("rain").any(func(at): return FoxRaidTestTools.flat(at - hero.global_position) < 0.5) == (step > 0.0), "the rain %s at the gate (%.0f m in)" % ["passes over who stands" if step == 0.0 else "seeks who left the landing", step])
+		var whole := [{"type": "outside", "c": FoxShrineArt.BOSS_POS, "r": FoxMoves.MOON_R, "safe": [], "at": 0.0}]
+		raid.begin("moon", whole, 1.0, Vector3.BACK)
+		for k in 30:
+			raid._run_casts(0.1)
+		check((int(Game.profile.hp) == int(hero.stats.max_hp)) == (step == 0.0), "the moon %s at the gate (%.0f m in)" % ["spares who stands" if step == 0.0 else "strikes who left the landing", step])
+		if hero.is_dead():
+			hero.revive()
+	Game.profile.hp = hero.stats.max_hp
+
 	# Every move.
 	for kind in FoxMoves.MOVES:
 		if kind == "spirits":

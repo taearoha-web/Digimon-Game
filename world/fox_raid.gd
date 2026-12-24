@@ -481,10 +481,20 @@ func victims() -> Array[Node3D]:
 	if not alive():
 		return out
 	for v in mob._targets():
-		if v.is_in_group("remote_players") or (v is FieldPlayer and (v as FieldPlayer).puppet):
+		if v.is_in_group("remote_players") or (v is FieldPlayer and (v as FieldPlayer).puppet) or at_gate(v):
 			continue
 		out.append(v)
 	return out
+
+
+## The landing before the gate is quiet ground: whoever arrives, or gets up again after a
+## fall, looks round there in peace (nothing reaches the fox from there either).
+const GATE_PEACE := 7.0
+
+
+func at_gate(who: Node3D) -> bool:
+	var d := who.global_position - zone.entrance()
+	return Vector2(d.x, d.z).length() <= GATE_PEACE
 
 
 ## A blow of `share` of the victim's own max HP: raw enough that its DEF leaves that much,
@@ -605,7 +615,7 @@ func _places(kind: String) -> Array:
 	if kind != "rain":
 		return out
 	for v in mob._targets():
-		if not v.is_in_group("summons"):
+		if not v.is_in_group("summons") and not at_gate(v):
 			out.append(v.global_position)
 	for i in range(out.size() - 1, 0, -1):
 		var k := _rng.randi() % (i + 1)

@@ -1568,7 +1568,12 @@ func _zones() -> void:
 		await _wait(0.5)
 		var z: Zone = main.zone
 		check(z != null and z.zone_id == id, "zone %s loads" % id)
-		check(get_tree().get_nodes_in_group("mobs").size() >= 10, "%s camps are populated (%d)" % [id, get_tree().get_nodes_in_group("mobs").size()])
+		var beasts := get_tree().get_nodes_in_group("mobs").size()
+		if id == FoxShrineData.ID:
+			# No camps there: the nine-tailed fox alone, and only in its hours (fox_raid_test).
+			check((beasts > 0) == not FoxShrineData.now(WorldPresence.clock()).is_empty(), "the nine-tailed fox is there in its hours alone (%d)" % beasts)
+		else:
+			check(beasts >= 10, "%s camps are populated (%d)" % [id, beasts])
 		var info := ZoneData.get_zone(id)
 		# The drowned abyss also has its side portal to ดินแดนเทวาลัย (outside the travel chain).
 		var side := 1 if id == DrownedAbyssData.ID else 0
