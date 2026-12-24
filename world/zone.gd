@@ -1992,6 +1992,9 @@ func _tick_naga() -> void:
 	mob.setup(info.monster, int(info.level), spot, hero)
 	mob.template = mob.template.duplicate()
 	mob.template["name"] = LoyKrathong.NAGA_NAME
+	# (Its own body, not the field boss's: CelestialDragonVisual.make looks at these first.)
+	for look in ["toon", "shade", "beast", "yaksha", "naga", "folk", "bird"]:
+		mob.template.erase(look)
 	mob.template["celestial"] = "naga"
 	mob.template["height"] = LoyKrathong.NAGA_HEIGHT
 	mob.template["boss"] = true

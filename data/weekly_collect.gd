@@ -836,8 +836,10 @@ static func chat_line(s: Dictionary, seed_value: int, t: float) -> String:
 	if best < 0:
 		return ["สัปดาห์นี้อีเว้น%s ธีม%s ยังเก็บไม่ได้สักอันเลย" % [NAME, String(th.name)],
 			"ธีม%s สัปดาห์นี้ ใครเก็บ%sได้บ้าง" % [String(th.name), String(th.pieces[PIECES - 1])]][pick % 2]
+	# (Its commonest piece, unless luck gave it only a rarer one.)
+	var have := 0 if int(counts[0]) > 0 else best
 	var lines := [
-		"สัปดาห์นี้ธีม%s เก็บ%sแล้ว %d อัน" % [String(th.name), String(th.pieces[0]), int(counts[0])],
+		"สัปดาห์นี้ธีม%s เก็บ%sแล้ว %d อัน" % [String(th.name), String(th.pieces[have]), int(counts[have])],
 		"อีเว้น%s ธีม%s ลุ้น%sอยู่ ใครมีบ้าง" % [NAME, String(th.name), String(th.pieces[PIECES - 1])],
 	]
 	if best >= 2:
