@@ -3,9 +3,11 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://csfd7ownv4s5a"
-path="res://.godot/imported/chibi_silver_basecolor.jpg-3536c7ddfc1ecd0294c2317db435d849.ctex"
+path.s3tc="res://.godot/imported/chibi_silver_basecolor.jpg-3536c7ddfc1ecd0294c2317db435d849.s3tc.ctex"
+path.etc2="res://.godot/imported/chibi_silver_basecolor.jpg-3536c7ddfc1ecd0294c2317db435d849.etc2.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "e13615478e7bb68e31828ba9255fc252"
@@ -14,11 +16,11 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/models/heroes/chibi_silver_basecolor.jpg"
-dest_files=["res://.godot/imported/chibi_silver_basecolor.jpg-3536c7ddfc1ecd0294c2317db435d849.ctex"]
+dest_files=["res://.godot/imported/chibi_silver_basecolor.jpg-3536c7ddfc1ecd0294c2317db435d849.s3tc.ctex", "res://.godot/imported/chibi_silver_basecolor.jpg-3536c7ddfc1ecd0294c2317db435d849.etc2.ctex"]
 
 [params]
 
-compress/mode=1
+compress/mode=2
 compress/high_quality=false
 compress/lossy_quality=0.7
 compress/hdr_compression=1

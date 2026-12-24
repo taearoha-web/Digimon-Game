@@ -3,19 +3,21 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://bj74e1ak7kq3g"
-path="res://.godot/imported/kaiju_rex_flame.png-dc7d78de1aae0a068f07428eb5b01033.ctex"
+path.s3tc="res://.godot/imported/kaiju_rex_flame.png-dc7d78de1aae0a068f07428eb5b01033.s3tc.ctex"
+path.etc2="res://.godot/imported/kaiju_rex_flame.png-dc7d78de1aae0a068f07428eb5b01033.etc2.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
+"vram_texture": true
 }
 
 [deps]
 
 source_file="res://assets/models/pets/skins/kaiju_rex_flame.png"
-dest_files=["res://.godot/imported/kaiju_rex_flame.png-dc7d78de1aae0a068f07428eb5b01033.ctex"]
+dest_files=["res://.godot/imported/kaiju_rex_flame.png-dc7d78de1aae0a068f07428eb5b01033.s3tc.ctex", "res://.godot/imported/kaiju_rex_flame.png-dc7d78de1aae0a068f07428eb5b01033.etc2.ctex"]
 
 [params]
 
-compress/mode=0
+compress/mode=2
 compress/high_quality=false
 compress/lossy_quality=0.7
 compress/hdr_compression=1

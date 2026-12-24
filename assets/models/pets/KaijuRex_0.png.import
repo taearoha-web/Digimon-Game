@@ -3,9 +3,11 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://b02p28w4kk4l6"
-path="res://.godot/imported/KaijuRex_0.png-76ca067925ffd6cee6fe85bddcf30bce.ctex"
+path.s3tc="res://.godot/imported/KaijuRex_0.png-76ca067925ffd6cee6fe85bddcf30bce.s3tc.ctex"
+path.etc2="res://.godot/imported/KaijuRex_0.png-76ca067925ffd6cee6fe85bddcf30bce.etc2.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "1747ab1582878f7c0b2c7c33f8f3089b"
@@ -14,11 +16,11 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/models/pets/KaijuRex_0.png"
-dest_files=["res://.godot/imported/KaijuRex_0.png-76ca067925ffd6cee6fe85bddcf30bce.ctex"]
+dest_files=["res://.godot/imported/KaijuRex_0.png-76ca067925ffd6cee6fe85bddcf30bce.s3tc.ctex", "res://.godot/imported/KaijuRex_0.png-76ca067925ffd6cee6fe85bddcf30bce.etc2.ctex"]
 
 [params]
 
-compress/mode=0
+compress/mode=2
 compress/high_quality=false
 compress/lossy_quality=0.7
 compress/hdr_compression=1
