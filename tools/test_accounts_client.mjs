@@ -347,6 +347,8 @@ try {
   const sonya=(stars,saved_at)=>({...defender(100,saved_at),name:'ซอนย่า',paragon:{level:stars,exp:0,points:0,spent:stars,alloc:{}}});
   await page.evaluate(b=>toonCloudSave(b),JSON.stringify({slots:{'1':sonya(250,9000)},selectedSlot:1}));
   await poll(()=>two.bundle.slots['1']?.paragon?.level===250,'the upload whose answer is lost reaches the server');
+  // (Before the page knows that its answer is lost, 'online' does nothing: the next try is 30 s off.)
+  await poll(()=>page.evaluate(()=>!JSON.parse(toonCloudStatus()).syncing),'the page knows that its answer is lost');
   await page.evaluate(()=>window.dispatchEvent(new Event('online')));
   await poll(()=>!failGet,'the re-read after the 409 failed');
   await page.unroute('**/api/account/save');
