@@ -49,6 +49,8 @@ const ROW_DEPTH := 3.4
 ## Our rows stand this much behind the hero's spot, the hero at the front and centre.
 const ALLY_SETBACK := 2.4
 const COUNTDOWN := 4.2
+## The most one frame takes off the countdown.
+const COUNT_STEP := 0.1
 ## Seconds on the altar to take the castle. Shorter than a fallen defender's way back
 ## twice over (GuildWarData.RESPAWN at its camp, then the long walk up through the three
 ## gates), so an assault that wins the fight at the altar can finish the count before the
@@ -1349,7 +1351,11 @@ func _process(delta: float) -> void:
 				if lobby_until > 0:
 					return
 				_timer = 0.0
-			_timer -= delta
+			# Nothing is counted behind the loading picture: not before the map stands, and its
+			# first frames are long.
+			if not zone.is_built:
+				return
+			_timer -= minf(delta, COUNT_STEP)
 			var shown := ceili(_timer)
 			if shown < _count and shown >= 1:
 				_count = shown
