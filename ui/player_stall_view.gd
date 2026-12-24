@@ -194,12 +194,25 @@ func _picked() -> Dictionary:
 	return item
 
 
+## The picked thing's button scrolled into view, once the page is laid out.
+func _keep_in_sight(scroll: ScrollContainer, b: Control) -> void:
+	if is_inside_tree():
+		await get_tree().process_frame
+	if is_instance_valid(scroll) and is_instance_valid(b) and scroll.is_ancestor_of(b):
+		scroll.ensure_control_visible(b)
+
+
 func _build_side() -> void:
 	UIUtil.clear(_side)
 	_side.add_child(UIUtil.label("เลือกของจากกระเป๋า", &"BoldLabel"))
 	var scroll := TouchScroll.new()
 	scroll.name = "BagPick"
-	scroll.custom_minimum_size = Vector2(0, 2 * PICK_SIZE.y + 12)
+	# Two rows; once a thing is picked, what its price, count and "ตั้งขาย" leave (one row
+	# at least), so that the button is never pushed out of the panel on a phone.
+	var priced := not _picked().is_empty()
+	scroll.custom_minimum_size = Vector2(0, (1 if priced else 2) * PICK_SIZE.y + (4 if priced else 12))
+	if priced:
+		scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
 	_side.add_child(scroll)
 	var grid := GridContainer.new()
@@ -239,6 +252,8 @@ func _build_side() -> void:
 			view["price"] = PlayerStall.fair_price(fresh)
 			_build_side())
 		grid.add_child(b)
+		if i == int(view.pick):
+			_keep_in_sight.call_deferred(scroll, b)
 	if not any:
 		_side.add_child(UIUtil.label("ไม่มีของที่ตั้งขายได้ในกระเป๋า", &"DimLabel"))
 	var item := _picked()
