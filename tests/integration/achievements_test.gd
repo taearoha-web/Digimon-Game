@@ -201,7 +201,7 @@ func _menu() -> void:
 			titled_earned += 1
 	check(wear.size() == titled_earned and titled_earned > 0, "one wear button per earned titled achievement (%d / %d)" % [wear.size(), titled_earned])
 	var labels: Array[Node] = menu._content.find_children("*", "Label", true, false)
-	check(labels.any(func(l: Node) -> bool: return (l as Label).text.contains("63/") or (l as Label).text.contains("/1000")), "progress text shown")
+	check(labels.any(func(l: Node) -> bool: return (l as Label).text.contains("63/") or (l as Label).text.contains("/1,000")), "progress text shown")
 	(wear[0] as Button).pressed.emit()
 	await settle()
 	check(Achievements.title_of(Game.profile) == "มือใหม่", "the first wear button wears the first title, got %s" % Achievements.title_of(Game.profile))

@@ -119,7 +119,7 @@ static func name_of(value: Dictionary) -> String:
 	return "ตำรา " + String(stage(String(value.get("id", ""))).get("name", "ที่หายไป"))
 
 
-## "ตำราอาชีพ... · ต้องอัพ STR 54 (ขาดอีก 5 แต้ม)" for the bag and the shops (the lack for
+## "ตำราอาชีพ... · ต้องอัป STR 54 (ขาดอีก 5 แต้ม)" for the bag and the shops (the lack for
 ## the hero's own class's books).
 static func desc_of(value: Dictionary) -> String:
 	var s := stage(String(value.get("id", "")))
@@ -135,7 +135,7 @@ static func desc_of(value: Dictionary) -> String:
 	if tier >= 2:
 		text += " (%s)" % JobData.tier_name(StringName(cls), tier)
 	if not n.is_empty():
-		text += " · " + (StatBuild.need_line(String(n.stat), int(n.points), Game.profile) if own else "ต้องอัพ %s %d" % [NAMES[n.stat], int(n.points)])
+		text += " · " + (StatBuild.need_line(String(n.stat), int(n.points), Game.profile) if own else "ต้องอัป %s %d" % [NAMES[n.stat], int(n.points)])
 	return text
 
 
@@ -221,7 +221,7 @@ static func clean_books(raw: Variant, cls: Variant) -> Dictionary:
 	return out
 
 
-## "ต้องอ่านตำรา X" / "ต้องอัพ INT 40 (มี 12)" for a stage the hero can't cast, "".
+## "ต้องอ่านตำรา X" / "ต้องอัป INT 40 (มี 12)" for a stage the hero can't cast, "".
 static func lock_text(profile: Dictionary, s: Dictionary) -> String:
 	if not learned(profile, s):
 		return "ต้องอ่าน%s (ซื้อที่ปรมาจารย์สกิล หรือดรอปจากมอน)" % name_of({"id": String(s.id)})

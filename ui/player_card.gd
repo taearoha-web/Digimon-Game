@@ -112,7 +112,7 @@ func _build() -> void:
 	# The week's หนึ่งในใต้หล้า (MazeCrown): its crown title and costume, and until when.
 	if MazeCrown.ai_holds(i):
 		var crown := MazeCrown.holder()
-		var crown_line := UIUtil.label("%s %s %s · %d ศพ · ชุด%s · %s" % [MazeCrown.CROWN, MazeCrown.TITLE_NAME, MazeCrown.CROWN, int(crown.get("kills", 0)), MazeCrown.COSTUME_NAME, MazeCrown.left_text(int(crown.get("until", 0)))], &"BoldLabel")
+		var crown_line := UIUtil.label("%s %s %s · %d คิล · ชุด%s · %s" % [MazeCrown.CROWN, MazeCrown.TITLE_NAME, MazeCrown.CROWN, int(crown.get("kills", 0)), MazeCrown.COSTUME_NAME, MazeCrown.left_text(int(crown.get("until", 0)))], &"BoldLabel")
 		crown_line.name = "CrownTitle"
 		crown_line.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		crown_line.add_theme_color_override("font_color", MazeCrown.COLOR)

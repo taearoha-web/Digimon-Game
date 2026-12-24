@@ -212,7 +212,7 @@ func _ready() -> void:
 			hud.show_banner("ความสำเร็จ: %s" % String(entry.name)))
 	Game.paragon_leveled.connect(func(level: int):
 		hud.show_banner("ระดับเหนือเลเวล ดาว %d!" % level)
-		Game.say("ได้แต้มพาราก้อน +1 (เมนูตัวละคร)", &"success")
+		Game.say("ได้แต้มดาว +1 ใช้ได้ที่ต้นไม้ดาว (เมนูตัวละคร)", &"success")
 		AudioManager.play_sfx(&"level_up")
 		# ★300 opens the God promotion at the Job Master.
 		if level >= JobData.GOD_STARS and Game.adv() == JobData.GOD_ADV - 1 and Game.class_id() != ClassData.LEGACY:
@@ -625,7 +625,7 @@ func _on_hero_died() -> void:
 	var lost := int(Game.profile.gold * 0.05)
 	Game.add_gold(-lost)
 	if lost > 0:
-		Game.say("เสียเหรียญ %d จากการพ่ายแพ้" % lost, &"warning")
+		Game.say("เสีย %s เหรียญจากการพ่ายแพ้" % PlayerStall.thousands(lost), &"warning")
 	hud.show_death(false)
 	# A trip started meanwhile (a town scroll used from the bag during the pause) finishes
 	# first; forcing a second trip on top of it built two zones at once.
@@ -813,7 +813,7 @@ func _on_npc(role: String) -> void:
 			dialog.say("เจ้าของคลัง", "ของที่ยังไม่ใช้ฝากไว้กับข้าได้ปลอดภัย คลังนี้ใช้ร่วมกันทุกตัวละคร (จุ %d ช่อง) ชุดเกราะและอาวุธของอาชีพอื่นเบิกได้เฉพาะตัวละครอาชีพนั้น หรือจะจ่ายเหรียญขยายกระเป๋าเพิ่มทีละ %d ช่องก็ได้ ตอนนี้กระเป๋ามี %d ช่อง" % [Game.STORAGE_SIZE, Game.BAG_STEP, Game.bag_size()], [
 				{"label": "เปิดคลัง", "action": func(): storage.open_storage()}, {"label": "ไว้ก่อน"}])
 		"skill":
-			dialog.say("ปรมาจารย์สกิล", "ท่าใหม่และท่าวิวัฒน์ต้องเรียนจากตำรา ข้าขายตำราของอาชีพเจ้า หรือจะหาจากมอนสเตอร์ที่ดรอปก็ได้ อ่านได้เมื่อเลเวลถึงและอัพค่าพลังถึงเกณฑ์ ส่วนดาวสกิล 1-5 ขึ้นเองเมื่อใช้ท่านั้นสู้ ดาว 4-5 ต้องใช้กับบอสหรือมอนเลเวลใกล้ตัว", [
+			dialog.say("ปรมาจารย์สกิล", "ท่าใหม่และท่าวิวัฒน์ต้องเรียนจากตำรา ข้าขายตำราของอาชีพเจ้า หรือจะหาจากมอนสเตอร์ที่ดรอปก็ได้ อ่านได้เมื่อเลเวลถึงและอัปค่าพลังถึงเกณฑ์ ส่วนดาวสกิล 1-5 ขึ้นเองเมื่อใช้ท่านั้นสู้ ดาว 4-5 ต้องใช้กับบอสหรือมอนเลเวลใกล้ตัว", [
 				{"label": "ดูตำราและสกิล", "action": func(): trainer.open_trainer()}, {"label": "ไว้ก่อน"}])
 		"registry":
 			dialog.say("นายทะเบียนเกม", "สมุดทะเบียนเล่มนี้จดชื่อทุกคนที่เล่นในโลกนี้ อาชีพ เลเวล กิลด์ และใครออนไลน์อยู่ที่แมพไหนตอนนี้ อยากออกล่ากับใคร ไปหาเขาที่แมพนั้นแล้วแตะที่ตัวเพื่อชวนเข้าปาร์ตี้ (ปาร์ตี้ละ %d คนรวมคุณ แบ่ง EXP กันทุกตัวที่ล้มได้) คนแปลกหน้าจะตอบรับถ้าเลเวลห่างกันไม่เกิน %d (ระดับดาว Lv.100 ด้วยกันชวนกันได้หมด) เพื่อนร่วมกิลด์ตอบรับเสมอ" % [Game.PARTY_SIZE, Game.PARTY_LEVEL_GAP], [
@@ -895,7 +895,7 @@ func _on_npc(role: String) -> void:
 			AudioManager.play_sfx(&"heal")
 			dialog.say("ซิสเตอร์เมตตา", "ขอแสงสว่างคุ้มครองเจ้า... HP และ MP ฟื้นเต็มแล้วจ้ะ ไม่ต้องเสียเงินเลย")
 		"guide":
-			dialog.say("ครูฝึกใจดี", "• แตะปุ่มดาบใหญ่เพื่อล็อกเป้าและโจมตีอัตโนมัติ\n• อาชีพที่เลือกตอนสร้างตัวละครใช้สกิลได้ตั้งแต่เลเวล 1 พอถึงเลเวล %d ไปหาปรมาจารย์ผู้เปลี่ยนชะตาเพื่อเลื่อนขั้นอาชีพ\n• สกิลปลดล็อกตามเลเวล เลือกใส่ช่องสกิล 8 ช่องและช่องบัฟ 3 ช่องได้ที่เมนูสกิล และอัปดาวสกิลที่ปรมาจารย์สกิล\n• เมนูมุมขวาบนใช้อัปแต้มสถานะ จัดแถบสกิล และสวมใส่ไอเทม\n• เสาวาปคริสตัลสีฟ้า (ในเมืองและทุกแมพ) พาไปแมพที่เลเวลถึงหรือกลับเมืองได้ฟรี\n• อยากมีเพื่อนร่วมทาง เดินเข้าไปหาผู้เล่นคนอื่นในแมพแล้วแตะที่ตัวเขาเพื่อชวนเข้าปาร์ตี้ (ปาร์ตี้ละ 3 คนรวมคุณ แบ่ง EXP กัน) ส่วนปุ่มออนไลน์มุมขวาบนบอกว่าใครเล่นอยู่ที่แมพไหน\n• เข้าประตูแสงทางเหนือเพื่อไปล่ามอนสเตอร์ในทุ่งหญ้า" % JobData.TIER_LEVELS[0])
+			dialog.say("ครูฝึกใจดี", "• แตะปุ่มดาบใหญ่เพื่อล็อกเป้าและโจมตีอัตโนมัติ\n• อาชีพที่เลือกตอนสร้างตัวละครใช้ท่าแรกได้ตั้งแต่เลเวล 1 พอถึงเลเวล %d ไปหาปรมาจารย์ผู้เปลี่ยนชะตาเพื่อเลื่อนขั้นอาชีพ\n• ท่าใหม่เรียนจากตำรา (ปรมาจารย์สกิลขาย หรือมอนสเตอร์ดรอป) เมื่อเลเวลและค่าพลังถึง เลือกใส่ช่องสกิล %d ช่องและช่องบัฟ %d ช่องได้ที่เมนูสกิล ส่วนดาวสกิลขึ้นเองเมื่อใช้ท่านั้นสู้บ่อยๆ\n• เมนูมุมขวาบนใช้อัปแต้มสถานะ จัดแถบสกิล และสวมใส่ไอเทม\n• เสาวาร์ปคริสตัลสีฟ้า (ในเมืองและทุกแมพ) พาไปแมพที่เลเวลถึงหรือกลับเมืองได้ฟรี\n• อยากมีเพื่อนร่วมทาง เดินเข้าไปหาผู้เล่นคนอื่นในแมพแล้วแตะที่ตัวเขาเพื่อชวนเข้าปาร์ตี้ (ปาร์ตี้ละ %d คนรวมคุณ แบ่ง EXP กัน) ส่วนปุ่มออนไลน์มุมขวาบนบอกว่าใครเล่นอยู่ที่แมพไหน\n• เข้าประตูแสงทางเหนือเพื่อไปล่ามอนสเตอร์ในทุ่งหญ้า" % [JobData.TIER_LEVELS[0], ClassData.SLOTS, ClassData.BUFF_SLOTS, Game.PARTY_SIZE])
 
 
 ## The keeper of เขาวงกตหนึ่งในใต้หล้า: the rules, this week's board and the way in.
@@ -1083,7 +1083,7 @@ func _talk_daily() -> void:
 		var template := Game.daily_template(entry.id)
 		var target := Game.daily_target(entry)
 		var mark := "[เสร็จ]" if entry.claimed else ("[รับ]" if int(entry.progress) >= target else "[ ]")
-		lines.append("%s %s — %s (%d/%d)" % [mark, template.name, String(template.desc) % target, int(entry.progress), target])
+		lines.append("%s %s — %s (%s/%s)" % [mark, template.name, String(template.desc).replace("%d", PlayerStall.thousands(target)), PlayerStall.thousands(int(entry.progress)), PlayerStall.thousands(target)])
 	var streak := Game.daily_streak()
 	if streak > 0:
 		lines.append("ติดต่อกัน %d วัน (โบนัสรางวัล +%d%%)  ทำครบทั้ง 3 งานรับหีบรางวัลพิเศษ" % [streak, int(minf(float(streak) - 1.0, 6.0) * 10.0)])
@@ -1205,5 +1205,5 @@ func _reward_quest(quest_id: String) -> void:
 		if Game.give_or_store(piece):
 			Game.say("ได้รับ %s!" % ItemData.name_of(piece), &"quest")
 	AudioManager.play_sfx(&"quest_complete")
-	Game.say("เควสต์สำเร็จ! EXP +%d เหรียญ +%d" % [int(quest.exp), int(quest.gold)], &"success")
+	Game.say("เควสต์สำเร็จ! EXP +%s เหรียญ +%s" % [PlayerStall.thousands(int(quest.exp)), PlayerStall.thousands(int(quest.gold))], &"success")
 	Game.save()

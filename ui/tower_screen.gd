@@ -100,7 +100,7 @@ func _build_lobby() -> void:
 	var close := UIUtil.button("ปิด", &"", Vector2(120, 54))
 	close.pressed.connect(close_screen)
 	head.add_child(close)
-	var info := UIUtil.label("ชั้นสูงสุด %d · ปีนมาแล้ว %d ครั้ง\\nทุกชั้นมอนสเตอร์เลเวล 100 เก่งขึ้นเรื่อยๆ ชั้นที่ลงท้าย 0 คือจักรพรรดิห้วงวิบัติพร้อมลูกสมุน · ตายแล้วไม่เสียอะไร เก็บรางวัลที่ได้ไว้ · ชั้น 11, 21, 31... เป็นจุดเริ่มต้นที่ปลดล็อกแล้ว".replace("\\n", "\n") % [int(t.best), int(t.runs)], &"SmallLabel")
+	var info := UIUtil.label("ชั้นสูงสุด %d · ปีนมาแล้ว %d ครั้ง\nทุกชั้นมอนสเตอร์เลเวล 100 เก่งขึ้นเรื่อยๆ ชั้นที่ลงท้าย 0 คือจักรพรรดิห้วงวิบัติพร้อมลูกสมุน · ตายแล้วไม่เสียอะไร เก็บรางวัลที่ได้ไว้ · ชั้น 11, 21, 31... เป็นจุดเริ่มต้นที่ปลดล็อกแล้ว".replace("\n", "\n") % [int(t.best), int(t.runs)], &"SmallLabel")
 	info.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	column.add_child(info)
 	var row := UIUtil.hbox(18)
@@ -132,7 +132,7 @@ func _build_lobby() -> void:
 		close_screen()
 		climb_requested.emit(_start_floor))
 	left.add_child(go)
-	var rewards := UIUtil.label("รางวัลต่อชั้น: เหรียญ %d × เลขชั้น · ผลึก 1 + ชั้น/10 (บอส +6) · EXP พาราก้อนจากมอนสเตอร์ · ดรอปเกียร์มีดาว / ปีก" % 2500, &"SmallLabel")
+	var rewards := UIUtil.label("รางวัลต่อชั้น: เหรียญ %s × เลขชั้น (ชั้นบอส ×3) · ผลึก 1 + ชั้น/10 (บอส +6) · EXP ดาวจากมอนสเตอร์ · ดรอปอุปกรณ์มีดาว / ปีก" % PlayerStall.thousands(TowerData.gold_reward(1)), &"SmallLabel")
 	rewards.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	left.add_child(rewards)
 	_msg = UIUtil.label("", &"BoldLabel")
@@ -150,7 +150,7 @@ func _build_lobby() -> void:
 	var list := UIUtil.vbox(8)
 	list.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	scroll.add_child(list)
-	list.add_child(_shop_row("หีบเกียร์ตำนาน", "เกียร์เลเวล 100 หรือมีดาว (สูงสุด 20 ดาว) ระดับตำนานขึ้นไป (ลุ้นเทพนิยาย) ของสายอาชีพคุณ", TowerData.COST_GEAR, func(): _buy("gear")))
+	list.add_child(_shop_row("หีบอุปกรณ์ตำนาน", "อุปกรณ์เลเวล 100 หรือมีดาว (สูงสุด 20 ดาว) ระดับตำนานขึ้นไป (ลุ้นเทพนิยาย) ของสายอาชีพคุณ", TowerData.COST_GEAR, func(): _buy("gear")))
 	list.add_child(UIUtil.label("สุ่มค่าปีกใหม่ (ชนิดเดิม ค่าสุ่มใหม่ — ผลอาจแย่ลงได้) ราคา %d ผลึก/ครั้ง" % TowerData.COST_REROLL, &"BoldLabel"))
 	_wing_box = UIUtil.vbox(6)
 	list.add_child(_wing_box)
@@ -253,7 +253,7 @@ func show_result(result: Dictionary) -> void:
 		var nb := UIUtil.label("สถิติใหม่! ชั้นสูงสุด %d" % int(result.best), &"HeaderLabel", HORIZONTAL_ALIGNMENT_CENTER)
 		nb.add_theme_color_override("font_color", Color("ffd84a"))
 		column.add_child(nb)
-	column.add_child(UIUtil.label("รางวัลรอบนี้: เหรียญ +%d · ผลึกห้วงวิบัติ +%d (รวม %d)" % [int(result.gold), int(result.shards), int(Game.tower().shards)], &"SubHeaderLabel", HORIZONTAL_ALIGNMENT_CENTER))
+	column.add_child(UIUtil.label("รางวัลรอบนี้: เหรียญ +%s · ผลึกห้วงวิบัติ +%d (รวม %d)" % [PlayerStall.thousands(int(result.gold)), int(result.shards), int(Game.tower().shards)], &"SubHeaderLabel", HORIZONTAL_ALIGNMENT_CENTER))
 	var buttons := UIUtil.hbox(16)
 	buttons.alignment = BoxContainer.ALIGNMENT_CENTER
 	column.add_child(buttons)
