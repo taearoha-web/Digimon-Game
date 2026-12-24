@@ -25,6 +25,11 @@ extends RefCounted
 ## Working a player's forging out from nothing is not free (WorldGear: WorldPresence warms
 ## everyone over the first frames), so while a candidate's forging is not worked out yet
 ## the slot waits (nothing announced, nothing kept) unless `cold` allows the work (tests).
+##
+## Reading everyone's play for a slot in one go is a long frame (30-45 ms on a desktop), so
+## the once-a-second look (Announcer.tick) works the slot now and the next one out a few
+## players at a time (look), the next one long before its first second; at_slot and due work
+## a slot out at once, the same answer.
 
 const SLOT := 12 * 60
 ## About one jackpot in SLOT / CHANCE seconds (40 minutes) while someone hunts there.
@@ -68,6 +73,15 @@ static func _roll(n: int) -> Dictionary:
 	# No real Dragon God drop in the slot: the jackpot is rolled as ever, the weapon and
 	# wings weighed in, but those only ever come from a real drop, so such a roll lets the
 	# slot pass.
+	var asked := _ask(n)
+	if asked.is_empty():
+		return {}
+	return _won(n, asked, hunters_at(float(asked.at)))
+
+
+## What a lucky slot without a real drop gives and when: {what, rate, at}, {} when its roll
+## lets it pass.
+static func _ask(n: int) -> Dictionary:
 	var kinds: Array = []
 	var total := 0.0
 	for k in KINDS:
@@ -88,12 +102,103 @@ static func _roll(n: int) -> Dictionary:
 	if DRAGON_KINDS.any(func(d): return String(d[0]) == String(pick[0])):
 		return {}
 	var at := float(n) * float(SLOT) + float(WorldEvents.roll("isleluck|at|%d" % n) % SLOT)
-	var hunters := hunters_at(at)
+	return {"what": String(pick[0]), "rate": float(pick[1]), "at": at}
+
+
+## The one of `hunters` (hunters_at) slot n's roll goes to.
+static func _won(n: int, asked: Dictionary, hunters: Array) -> Dictionary:
 	if hunters.is_empty():
 		return {}
 	var s: Dictionary = hunters[WorldEvents.roll("isleluck|who|%d" % n) % hunters.size()]
 	var cls := StringName(String(s.get("job", s.get("class", "warrior"))))
-	return {"slot": n, "at": at, "index": int(s.index), "name": String(s.name), "cls": cls, "what": String(pick[0]), "rate": float(pick[1]), "item": Announcer.item_of(String(pick[0]), cls)}
+	return {"slot": n, "at": float(asked.at), "index": int(s.index), "name": String(s.name), "cls": cls, "what": String(asked.what), "rate": float(asked.rate), "item": Announcer.item_of(String(asked.what), cls)}
+
+
+## Microseconds a look (once a second) may spend on slots not known yet.
+const LOOK_USEC := 1500
+## The slots being worked out: slot -> {since (the start of the first look at it), i (next
+## player), wait (players whose forging was not worked out yet), best (the first real drop so
+## far), asked, hunters}.
+static var _jobs := {}
+
+
+## due(from, to) for the once-a-second look: the jackpots of the slots known by now. The
+## slots of this moment and the next one after it are worked out LOOK_USEC a call; a jackpot
+## whose second went by while its slot was still being worked out comes with the look that
+## finishes it (Announcer.LUCK_CATCH_UP late at the most).
+static func look(from: float, to: float) -> Array:
+	if cold:
+		return due(from, to)
+	var until := Time.get_ticks_usec() + LOOK_USEC
+	var out: Array = []
+	var last := int(floor(to / float(SLOT)))
+	for n in _jobs.keys():
+		if int(n) < last - 1:
+			_jobs.erase(n)
+	for n in range(int(floor(from / float(SLOT))), last + 2):
+		var since := maxf(float((_jobs[n] as Dictionary).since), to - Announcer.LUCK_CATCH_UP) if _jobs.has(n) else from
+		if not _known(n, until, from) or n > last:
+			continue
+		var e: Dictionary = _cache[n]
+		if not e.is_empty() and float(e.at) > since and float(e.at) <= to:
+			out.append(e)
+	return out
+
+
+## Works slot n out until Time.get_ticks_usec() reaches `until`: true once it is kept
+## (_cache), the very answer _roll gives. `since`: the start of the look that asks.
+static func _known(n: int, until: int, since: float) -> bool:
+	if _cache.has(n):
+		return true
+	if not _jobs.has(n):
+		if float(WorldEvents.roll("isleluck|%d" % n) % 10000) >= CHANCE * 10000.0:
+			_keep(n, {})
+			return true
+		_jobs[n] = {"since": since, "i": 0, "wait": [], "best": {}, "asked": {}, "hunters": []}
+	var job: Dictionary = _jobs[n]
+	var t0 := float(n) * float(SLOT)
+	var t1 := float(n + 1) * float(SLOT)
+	var size := WorldPlayers.size()
+	if (job.asked as Dictionary).is_empty():
+		while int(job.i) < size:
+			if Time.get_ticks_usec() >= until:
+				return false
+			var i := int(job.i)
+			job.i = i + 1
+			if not _real_of(i, t0, t1, job):
+				(job.wait as Array).append(i)
+		# Those whose forging was not worked out when their turn came, one a look each.
+		for k in (job.wait as Array).size():
+			if Time.get_ticks_usec() >= until:
+				return false
+			var i: int = (job.wait as Array).pop_front()
+			if not _real_of(i, t0, t1, job):
+				(job.wait as Array).append(i)
+		if not (job.wait as Array).is_empty():
+			return false
+		if not (job.best as Dictionary).is_empty():
+			job.best["slot"] = n
+			_keep(n, job.best)
+			return true
+		job.asked = _ask(n)
+		if (job.asked as Dictionary).is_empty():
+			_keep(n, {})
+			return true
+		job.i = 0
+	while int(job.i) < size:
+		if Time.get_ticks_usec() >= until:
+			return false
+		_hunter(int(job.i), float(job.asked.at), job.hunters)
+		job.i = int(job.i) + 1
+	_keep(n, _won(n, job.asked, job.hunters))
+	return true
+
+
+static func _keep(n: int, e: Dictionary) -> void:
+	if _cache.size() > 64:
+		_cache.clear()
+	_cache[n] = e
+	_jobs.erase(n)
 
 
 ## The first Dragon God piece a world player really got in (t0, t1] while hunting on the
@@ -102,40 +207,53 @@ static func _roll(n: int) -> Dictionary:
 ## forging is not worked out (see `cold`). Only a player at ★300 (WorldGear.ISLE_STARS)
 ## who played then is looked at.
 static func real_drop(t0: float, t1: float) -> Dictionary:
-	var w300 := WorldGear.isle_work()
-	var best := {}
+	var found := {"best": {}}
 	for i in WorldPlayers.size():
-		var w1 := WorldPlayers.work_at(i, t1)
-		if w1 < w300 or w1 <= WorldPlayers.work_at(i, t0):
-			continue
-		if not cold and not WorldGear.is_warm(i, w1):
+		if not _real_of(i, t0, t1, found):
 			return WAIT
-		for e in WorldGear.events(i, t0, t1):
-			if String(e.get("key", "")) != WorldGear.DRAGON or not (String(e.kind) in ["drop", "spare"]):
-				continue
-			if not best.is_empty() and float(e.at) >= float(best.at):
-				break
-			var s := WorldPlayers.state(i, float(e.at))
-			if not (bool(s.get("online", false)) and StringName(String(s.get("place", ""))) == SkyIsleData.ID and String(s.get("doing", "")) in ["hunt", "boss"]):
-				continue
-			for k in DRAGON_KINDS:
-				if String(k[2]) == String(e.slot):
-					best = {"at": float(e.at), "index": i, "name": String(s.name), "cls": StringName(String(s.get("job", s.get("class", "warrior")))),
-						"what": String(k[0]), "rate": float(k[1]), "item": WorldGear.piece(i, String(e.slot), WorldGear.DRAGON), "real": true}
+	return found.best
+
+
+## Player i's part of real_drop: its first such drop of (t0, t1] goes to found.best when it
+## came before the one there. False while its forging is not worked out (see `cold`).
+static func _real_of(i: int, t0: float, t1: float, found: Dictionary) -> bool:
+	var w1 := WorldPlayers.work_at(i, t1)
+	if w1 < WorldGear.isle_work() or w1 <= WorldPlayers.work_at(i, t0):
+		return true
+	if not cold and not WorldGear.is_warm(i, w1):
+		return false
+	var best: Dictionary = found.best
+	for e in WorldGear.events(i, t0, t1):
+		if String(e.get("key", "")) != WorldGear.DRAGON or not (String(e.kind) in ["drop", "spare"]):
+			continue
+		if not best.is_empty() and float(e.at) >= float(best.at):
 			break
-	return best
+		var s := WorldPlayers.state(i, float(e.at))
+		if not (bool(s.get("online", false)) and StringName(String(s.get("place", ""))) == SkyIsleData.ID and String(s.get("doing", "")) in ["hunt", "boss"]):
+			continue
+		for k in DRAGON_KINDS:
+			if String(k[2]) == String(e.slot):
+				found.best = {"at": float(e.at), "index": i, "name": String(s.name), "cls": StringName(String(s.get("job", s.get("class", "warrior")))),
+					"what": String(k[0]), "rate": float(k[1]), "item": WorldGear.piece(i, String(e.slot), WorldGear.DRAGON), "real": true}
+		break
+	return true
 
 
 ## The states of the world players hunting on the isle at real time `t`.
 static func hunters_at(t: float) -> Array:
 	var out: Array = []
 	for i in WorldPlayers.size():
-		if WorldPlayers.session_at(i, t).is_empty():
-			continue
-		var s := WorldPlayers.state(i, t)
-		if bool(s.get("online", false)) and StringName(String(s.get("place", ""))) == SkyIsleData.ID and String(s.get("doing", "")) in ["hunt", "boss"]:
-			out.append(s)
+		_hunter(i, t, out)
 	return out
+
+
+## Adds player i's state at `t` to `out` when it hunts on the isle then.
+static func _hunter(i: int, t: float, out: Array) -> void:
+	if WorldPlayers.session_at(i, t).is_empty():
+		return
+	var s := WorldPlayers.state(i, t)
+	if bool(s.get("online", false)) and StringName(String(s.get("place", ""))) == SkyIsleData.ID and String(s.get("doing", "")) in ["hunt", "boss"]:
+		out.append(s)
 
 
 ## The jackpots that fell in (from, to], oldest first.
@@ -155,3 +273,4 @@ static func percent(rate: float) -> String:
 
 static func clear() -> void:
 	_cache.clear()
+	_jobs.clear()

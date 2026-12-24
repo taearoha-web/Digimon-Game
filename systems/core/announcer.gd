@@ -219,7 +219,7 @@ static func tick(t: float) -> void:
 			show(clean(RARE_HERE % [WorldEvents.NAME_RARE, SkyIsleData.TITLE, minutes]), "rare")
 	_tell_fox(t)
 	if _luck_t >= 0.0 and t > _luck_t and t - _luck_t <= LUCK_CATCH_UP:
-		for e in IsleLuck.due(_luck_t, t):
+		for e in IsleLuck.look(_luck_t, t):
 			var item: Dictionary = e.item
 			var who := String(e.name)
 			quietly(func(): SkyIsleLoot.announce(item, who))
