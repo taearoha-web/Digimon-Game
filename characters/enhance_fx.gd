@@ -440,6 +440,12 @@ static func _add_vertex_colors(bins: Array, mesh: Mesh, i: int, tint: Color, wei
 		bins[b] += Vector4(v.x * tint.r, v.y * tint.g, v.z * tint.b, v.w) * weight
 
 
+## Drops the colour of a texture that is gone (its id is never seen again); returns whether
+## it did (Housekeeping).
+static func forget_texture(id: int) -> bool:
+	return not is_instance_id_valid(id) and _tex_cache.erase(id)
+
+
 ## The average colour of a texture (once per texture).
 static func _texture_color(tex: Texture2D) -> Color:
 	var key := tex.get_instance_id()

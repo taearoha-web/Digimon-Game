@@ -133,6 +133,19 @@ static func _drop(id: int) -> void:
 		_cache.erase(id)
 
 
+## Every mesh something is kept for (Housekeeping looks through them).
+static func keys() -> Array:
+	return _cache.keys()
+
+
+## Drops what is kept for a mesh that no longer exists; returns whether it did.
+static func expire(id: int) -> bool:
+	if not _cache.has(id) or (_cache[id][0] as WeakRef).get_ref() != null:
+		return false
+	_drop(id)
+	return true
+
+
 static func _size(arrays: Array) -> int:
 	var n := 0
 	for a in arrays:
