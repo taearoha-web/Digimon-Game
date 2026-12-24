@@ -809,7 +809,7 @@ static func _signature_mesh(recipe: String, count: int, curve: float) -> ArrayMe
 				paths.append(barb)
 		for line in paths:
 			_append_brush(st, line, width)
-	var result := st.commit()
+	var result := MeshLean.commit(st)
 	_art_meshes[key] = result
 	return result
 

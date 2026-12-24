@@ -477,16 +477,12 @@ func _clear_zone() -> void:
 	SeatedSkirt.release_cache()
 	DivineGearArt.release_cache()
 	OutfitDye.clear_cache()
-	# Skill art meshes of every class seen (world players cast theirs too): ~35 MB of
-	# vertex buffers after a field that a village never needs.
-	BuffArt.release_mesh_cache()
-	EliteSkillArt.release_mesh_cache()
-	SpellSpectacle.release_mesh_cache()
-	VfxArt.release_mesh_cache()
-	BardSkillArt.release_mesh_cache()
-	MuayThaiArt.release_mesh_cache()
-	ShadowSkillArt.release_mesh_cache()
-	LordSkillArt.release_mesh_cache()
+	# The skill art of every class (world players cast theirs too) is wanted again in every
+	# zone, the village included, and is warmed there behind the curtain (VfxArt.warm_up,
+	# SpellSpectacle.warm_geometry): MeshLean made it some 7 MB, it stays, and each journey is
+	# shorter by building it. What only the last field cast goes.
+	SignatureKit.release_pool()
+	MuayThaiArt.release_pool()
 	SkillInk.release_mesh_cache()
 	ShaderBurst.release_mesh_cache()
 	ThunderStormArt.release_mesh_cache()

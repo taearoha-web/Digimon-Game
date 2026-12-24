@@ -51,9 +51,15 @@ static func link(mob: Node3D, hero: Node3D, seconds: float) -> TauntChain:
 	parent.add_child(chain)
 	VfxBudget.track_decoration(chain)
 	_active += 1
-	chain.tree_exited.connect(func(): _active = maxi(0, _active - 1), CONNECT_ONE_SHOT)
+	chain.tree_exited.connect(_gone, CONNECT_ONE_SHOT)
 	chain._update()
 	return chain
+
+## The last chain takes the kept lengths with it.
+static func _gone() -> void:
+	_active = maxi(0, _active - 1)
+	if _active == 0:
+		_meshes.clear()
 
 func _process(delta: float) -> void:
 	left -= delta
@@ -94,7 +100,10 @@ func _update() -> void:
 
 ## A unit chain along -Z for a chain about bucket * STEP metres long: a sagging
 ## spine threaded through interlocking links that alternate flat and upright,
-## each about LINK long once scaled to that length. Cached per bucket.
+## each about LINK long once scaled to that length. Cached per bucket while chains are out
+## (a tank's fight pulls through every length; whole and for good, that was 27 MB of
+## vertices). Every second link lies alike, so two are drawn and copied along: a length met
+## for the first time in a fight costs a tenth of drawing a hundred links stroke by stroke.
 static func chain_mesh(bucket := 8) -> ArrayMesh:
 	bucket = clampi(bucket, 1, 40)
 	if _meshes.has(bucket):
@@ -108,21 +117,40 @@ static func chain_mesh(bucket := 8) -> ArrayMesh:
 	for i in 17:
 		var t := float(i) / 16.0
 		spine.append(Vector3(0, -sin(t * PI) * sag, -t))
-	EliteSkillArt._line(st, spine, 0.016, 0.7)
-	for k in count:
+	MeshArrays.append(st, _stroke(spine, 0.016, 0.7), Transform3D.IDENTITY)
+	# The middle of link k.
+	var spot := func(k: int) -> Vector3:
 		var t := (float(k) + 0.5) / float(count)
-		var c := Vector3(0, -sin(t * PI) * sag, -t)
-		var across := Vector3.UP if k % 2 == 0 else Vector3.RIGHT
+		return Vector3(0, -sin(t * PI) * sag, -t)
+	var links := []
+	for turn in 2:
+		var across := Vector3.UP if turn == 0 else Vector3.RIGHT
+		var c: Vector3 = spot.call(turn)
 		var pts := PackedVector3Array()
 		for j in 13:
 			var a := TAU * float(j) / 12.0
 			# Along the chain the link is LINK long (in unit length: LINK / metres).
 			pts.append(c + Vector3.FORWARD * cos(a) * (LINK * 0.5 / metres) + across * sin(a) * 0.075)
-		EliteSkillArt._line(st, pts, 0.026, 1.0 if k % 2 == 0 else 0.4)
-	st.generate_normals()
-	var built := st.commit()
+		links.append(_stroke(pts, 0.026, 1.0 if turn == 0 else 0.4))
+	for k in count:
+		var turn := k % 2
+		MeshArrays.append(st, links[turn], Transform3D(Basis.IDENTITY, spot.call(k) - spot.call(turn)))
+	var built := MeshLean.pack(st.commit_to_arrays())
 	_meshes[bucket] = built
 	return built
+
+## The arrays of one stroke (EliteSkillArt._line's tube) with every corner kept once:
+## elite_skill.gdshader reads no texture coordinates, which alone kept them apart.
+static func _stroke(points: PackedVector3Array, width: float, gold: float) -> Array:
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	EliteSkillArt._line(st, points, width, gold)
+	st.generate_normals()
+	var arrays := st.commit_to_arrays()
+	arrays[Mesh.ARRAY_TEX_UV] = null
+	st.create_from_arrays(arrays)
+	st.index()
+	return st.commit_to_arrays()
 
 ## Two crossed quads along -Z (0..1), 0.34 wide: UV.x across, UV.y 0 at the
 ## foe -> 1 at the shield, for the glow shader.
