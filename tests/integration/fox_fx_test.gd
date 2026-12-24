@@ -123,7 +123,9 @@ func _shapes(label: String) -> void:
 			var step := reach / 24.0
 			for ix in range(-24, 25):
 				for iz in range(-24, 25):
-					var p := FOX_AT + Vector3((ix + 0.13) * step, 0, (iz + 0.29) * step)
+					# Every ninth point looks closely at the fox's feet, where the shapes meet.
+					var by := 0.06 if (ix + iz * 49) % 9 == 0 else step
+					var p := FOX_AT + Vector3((ix + 0.13) * by, 0, (iz + 0.29) * by)
 					var hit := _any(shapes, p)
 					var edge := false
 					for k in 8:
@@ -210,7 +212,7 @@ func _inside(p: Vector2, a: Vector4, b: Vector4) -> float:
 	var ang := atan2(p.x, p.y)
 	if a.x < 1.5:
 		var side := a.z - absf(ang)
-		return minf(a.y - l, l * sin(side) if side < 1.57 else l)
+		return maxf(minf(a.y - l, l * sin(side) if side < 1.57 else l), 0.5 - l)
 	if (b.x > 0.0 and ang < -b.x * 0.5) or (b.y > 0.0 and ang > b.y * 0.5):
 		return -1.0
 	return minf(a.z * 0.5 - absf(p.x), minf(p.y, a.y - p.y))

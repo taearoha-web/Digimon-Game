@@ -75,16 +75,16 @@ void fragment() {
 		col = mix(col, vec3(1.0, 0.36, 0.22), wave * 0.30);
 		// Arrows: in lanes round each safe circle, all pointing in.
 		float ang = atan(to.y, to.x);
-		float lanes = 14.0;
+		float lanes = 10.0;
 		float lane = (fract(ang / FULL * lanes) - 0.5) * 2.0;
 		float half_lane = (out_ + r0) * FULL / lanes * 0.5;
 		float x = abs(lane) * half_lane;
-		float w = min(half_lane * 0.62, 1.35);
-		float run = fract((out_ - x * 0.95) / 5.2 + age * 0.95);
+		float w = min(half_lane * 0.55, 1.7);
+		float run = fract((out_ - x * 0.85) / 6.4 + age * 0.8);
 		float arrow = smoothstep(0.0, 0.04, run) * (1.0 - smoothstep(0.24, 0.30, run)) * (1.0 - smoothstep(w - 0.12, w + px * 0.5, x));
-		arrow *= smoothstep(0.6, 2.0, out_) * (1.0 - smoothstep(15.0, 26.0, out_)) * smoothstep(0.2, 0.7, age) * guide;
-		col = mix(col, vec3(0.80, 0.96, 1.0), arrow * 0.92);
-		a = max(a, arrow * 0.95);
+		arrow *= smoothstep(0.6, 2.0, out_) * mix(1.0, 0.30, smoothstep(7.0, 15.0, out_)) * (1.0 - smoothstep(24.0, 34.0, out_)) * smoothstep(0.2, 0.7, age) * guide;
+		col = mix(col, vec3(0.70, 0.92, 1.0), arrow * 0.90);
+		a = max(a, arrow * 0.92);
 		// The ring that closes on the circle: when it touches, the moon falls.
 		float gap = (1.0 - k) * 11.0;
 		float ring = 1.0 - smoothstep(0.16 + px, 0.34 + px * 1.6, abs(out_ - gap - 0.3));

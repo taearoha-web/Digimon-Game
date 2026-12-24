@@ -226,6 +226,8 @@ void fragment() {
 		float n = texture(grain, vec2(uv.x * 0.10 + seed, h * 0.35 - t * 0.85)).r;
 		float n2 = texture(grain, vec2(uv.x * 0.30, h * 0.6 - t * 1.6)).b;
 		float d = 1.02 - h * 1.05 - (n - 0.32) * (0.5 + 1.1 * h) - (n2 - 0.4) * 0.45 - smoothstep(0.3, 1.0, p) * 1.1;
+		// Its foot licks along the ground, it does not stand on a line.
+		d -= 1.4 * (1.0 - smoothstep(0.0, 0.045, h - (n2 - 0.25) * 0.11));
 		a = smoothstep(0.02, 0.10, d) * (1.0 - smoothstep(0.60, 0.92, p)) * v_b.y * v_power;
 		col = fox_ramp(tone, d * 0.95);
 	} else if (kind < 7.5) {
@@ -252,7 +254,7 @@ void fragment() {
 	} else {
 		float r = length(uv);
 		float ang = atan(uv.y, uv.x);
-		float ray = 0.55 + 0.45 * sin(ang * 7.0 + seed * 20.0) * sin(ang * 4.0 + seed * 9.0);
+		float ray = 0.1 + smoothstep(0.30, 0.68, textureLod(grain, vec2(ang / FULL * 6.0 + seed, seed + p * 0.25), 1.0).r);
 		float d = pow(max(1.0 - r, 0.0), 1.5) * (0.75 + 0.6 * ray) * (1.0 - p) * 1.5;
 		a = smoothstep(0.04, 0.5, d) * v_power * v_b.y;
 		col = fox_ramp(tone, clamp(d * 1.1, 0.0, 1.0));

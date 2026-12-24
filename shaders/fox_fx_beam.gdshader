@@ -1,7 +1,7 @@
 shader_type spatial;
 // ลำแสงเก้าหางล้างผลาญ (FoxFx): out of the fox's mouth, down onto the court and along it. One mesh, one
 // draw, drawn from the back to the front: ribbons behind, the white-gold core, the vermilion
-// shell, foxfire ribbons in front, rings running down it, the flower of light at the mouth.
+// shell, foxfire ribbons in front, rings running down it, the burst of light at the mouth.
 // Node space: the fox's feet, +Z down the strip.
 //   UV2.x piece: 0 core, 1 shell, 2 ribbon, 3 ring, 4 mouth, 5 streak     UV2.y its phase
 //   UV    tube: round 0..1, along 0..1; ribbon and ring: across -1..1, along / round 0..1; cards: corner
@@ -44,7 +44,8 @@ void vertex() {
 		vec3 c = path(s);
 		p = c + n * r;
 		p.y = max(p.y, 0.15);
-		facing = dot(n, normalize(cam - p));
+		// Across the beam only: seen along its length it still has its white heart.
+		facing = dot(n.xy, normalize(cam.xy - p.xy + vec2(0.0001, 0.0)));
 	} else if (piece < 2.5) {
 		s = clamp(UV.y * total + UV.x * 0.9, 0.0, total);
 		float a = UV2.y * FULL + s * 0.17 - age * 7.5;
@@ -137,11 +138,16 @@ void fragment() {
 	} else if (piece < 4.5) {
 		float r = length(uv);
 		float ang = atan(uv.y, uv.x);
-		float f = 0.5 + 0.5 * cos(ang * 9.0 + age * 5.0);
-		float f2 = 0.5 + 0.5 * cos(ang * 9.0 - age * 7.0 + 0.6);
-		float d = max(1.0 - r / (0.48 + 0.46 * f), 1.15 - r / (0.30 + 0.24 * f2));
-		col = fox_ramp(r > 0.62 ? 1.0 : 0.0, clamp(d * 0.9 + 0.30, 0.0, 1.0));
-		a = smoothstep(0.0, 0.10, d) * gone * 0.96;
+		// Spikes of fire of every length, never the same twice; foxfire between them.
+		float turn = ang / FULL;
+		float n = textureLod(grain, vec2(turn * 3.0, age * 1.3), 1.0).r;
+		float n2 = textureLod(grain, vec2(turn * 8.0, 0.5 - age * 2.1), 1.0).b;
+		float n3 = textureLod(grain, vec2(turn * 5.0, 0.2 + age * 1.7), 1.0).r;
+		float d = 1.0 - r / min(0.34 + 0.50 * smoothstep(0.34, 0.68, n) + 0.42 * smoothstep(0.30, 0.62, n2), 1.0);
+		float blue = 0.92 - r / min(0.36 + 0.75 * smoothstep(0.46, 0.72, n3), 1.0);
+		float heart = 1.0 - r / 0.36;
+		col = d > 0.0 ? fox_ramp(0.0, clamp(0.10 + max(d * 1.05, heart * 1.3), 0.0, 1.0)) : fox_ramp(1.0, clamp(blue * 1.2 + 0.2, 0.0, 1.0));
+		a = smoothstep(0.0, 0.07, max(d, blue)) * gone * 0.96;
 	} else {
 		float d = (1.0 - abs(uv.x)) * (1.0 - abs(uv.y));
 		col = fox_ramp(v_b.y > 0.45 ? 1.0 : 0.0, 0.40 + d * 0.6);

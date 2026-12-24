@@ -356,8 +356,8 @@ static func _claw(rng: RandomNumberGenerator, share: float) -> ArrayMesh:
 			var p := _claw_point(i, u)
 			var out := p.normalized()
 			# Three slanting marks side by side: from high on the paw's side down into the floor.
-			var high := (10.5 - 3.4 * i) * pow(1.0 - u, 1.25)
-			var belly := (3.5 - 0.35 * i) * pow(sin(PI * clampf(u, 0.0, 1.0)), 0.8)
+			var high := (13.5 - 4.2 * i) * pow(1.0 - u, 1.25)
+			var belly := (4.9 - 0.5 * i) * pow(sin(PI * clampf(u, 0.0, 1.0)), 0.8)
 			foot.append(p + Vector3.UP * (0.05 + high))
 			edge.append(p + Vector3.UP * (0.05 + high + belly * 0.92) + out * belly * 0.55)
 		s.crescent(foot, edge, d, 0.62, VERMILION, rng.randf(), CLAW_SWEEP, 0.40, 2)
@@ -372,7 +372,7 @@ static func _claw(rng: RandomNumberGenerator, share: float) -> ArrayMesh:
 		var p := _claw_point(i % 3, u)
 		var v := p.normalized() * rng.randf_range(3.0, 11.0) + Vector3(rng.randf_range(-13, -3), rng.randf_range(3.0, 10.0), 0)
 		s.petal(rng, p + Vector3.UP * rng.randf_range(0.4, 2.5), rng.randf_range(0.14, 0.34), 0.02 + u * CLAW_SWEEP, rng.randf_range(0.6, 1.2), FOXFIRE if i % 3 == 0 else VERMILION, v, 1.8, 7.0)
-	return sealed(s, AABB(Vector3(-22, -1, -4), Vector3(44, 16, 28)))
+	return sealed(s, AABB(Vector3(-22, -1, -4), Vector3(44, 22, 30)))
 
 
 static func _claw_rock(rng: RandomNumberGenerator, share: float) -> ArrayMesh:
