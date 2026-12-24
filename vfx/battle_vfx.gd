@@ -232,12 +232,16 @@ static var _others: Array = []
 static var clock_override := -1.0
 
 
-static func damage_number(parent: Node3D, pos: Vector3, text: String, taken: bool, size := 1.0, other := false) -> Label3D:
+static func damage_font() -> FontVariation:
 	if _damage_font == null:
 		# The heading face drawn heavier, so the colour still reads inside the black edge.
 		_damage_font = FontVariation.new()
 		_damage_font.base_font = load("res://ui/theme/fonts/heading_font.tres")
 		_damage_font.variation_embolden = 1.1
+	return _damage_font
+
+
+static func damage_number(parent: Node3D, pos: Vector3, text: String, taken: bool, size := 1.0, other := false) -> Label3D:
 	other = other or dealing_other
 	_bounce_next = false
 	# Small ticks (a burn) still give way when the screen is full; real hits never do.
@@ -259,7 +263,7 @@ static func damage_number(parent: Node3D, pos: Vector3, text: String, taken: boo
 			size *= 1.12
 	elif not taken and number_tint.a > 0.0:
 		color = DAMAGE_DEALT.lerp(number_tint, TINT_SHARE)
-	return _spawn_text(parent, pos, text, color, size, DAMAGE_OUTLINE, DAMAGE_OUTLINE_WIDTH, _damage_font, 2 if other else 1)
+	return _spawn_text(parent, pos, text, color, size, DAMAGE_OUTLINE, DAMAGE_OUTLINE_WIDTH, damage_font(), 2 if other else 1)
 
 
 ## A party member's own number (the damage it takes) in its own colour: drawn as others'.
