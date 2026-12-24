@@ -172,7 +172,7 @@ func _bought(data: Dictionary) -> void:
 	Game.give_or_store(got)
 	Game.save_soon()
 	var seller := Online.display_name(Online.player(from))
-	Game.say("ซื้อ %s จาก %s แล้ว (%s เหรียญ)" % [ItemData.name_of(got), seller, PlayerStall.thousands(price)], &"success")
+	Game.say("ซื้อ %s จาก %s แล้ว (%s เหรียญ)" % [PlayerStall._label(got), seller, PlayerStall.thousands(price)], &"success")
 	if from == seller_id:
 		_lots = _lots.filter(func(e): return int(e.get("lot", -1)) != lot)
 	if is_open:
@@ -237,7 +237,7 @@ func _build() -> void:
 		var info := UIUtil.vbox(0)
 		info.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		line.add_child(info)
-		var name := UIUtil.label(ItemData.name_of(item), &"BoldLabel")
+		var name := UIUtil.label(PlayerStall._label(item), &"BoldLabel")
 		name.add_theme_color_override("font_color", ItemData.color_of(item))
 		name.clip_text = true
 		info.add_child(name)
