@@ -640,6 +640,7 @@
   // or the engine stopped. Open the page again, by itself, straight back into the game
   // (session.js, `fell`); if it happens again soon, ask first.
   let reopening = false;
+  const openAgain = function () { if (window.toonOffline && window.toonOffline.leave) window.toonOffline.leave(); else location.reload(); };
   function reopen(reason) {
     if (reopening) return;
     reopening = true;
@@ -659,7 +660,7 @@
       const btn = document.createElement('button');
       btn.textContent = 'เปิดเกมใหม่';
       btn.style.cssText = 'font:700 20px "Noto Sans Thai",sans-serif;padding:12px 28px;border:0;border-radius:999px;background:#e0a33a;color:#1b1206';
-      btn.addEventListener('click', function () { location.reload(); });
+      btn.addEventListener('click', openAgain);
       box.appendChild(btn);
     }
     document.body.appendChild(box);
@@ -668,8 +669,8 @@
     Promise.all([wait(800), Promise.race([wait(3000), Promise.resolve(window.toonAccountsSettle && window.toonAccountsSettle())])]).then(function () {
       if (again) return;
       // Hidden, the new page would lose its graphics as well: open it when it is looked at.
-      if (document.visibilityState === 'visible') { location.reload(); return; }
-      document.addEventListener('visibilitychange', function () { if (document.visibilityState === 'visible') location.reload(); });
+      if (document.visibilityState === 'visible') { openAgain(); return; }
+      document.addEventListener('visibilitychange', function () { if (document.visibilityState === 'visible') openAgain(); });
     });
   }
   window.toonContextLost = function () {
