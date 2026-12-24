@@ -7,7 +7,7 @@ extends RefCounted
 ##
 ## It takes a party of MIN_PARTY or more: the hero and the world players who joined
 ## (Game.world_party, FieldPlayer party_mode). RUNS_PER_DAY entries a Thai day (the
-## device's date, GoalsData.today), counted when the party goes in. A clear pays once per
+## Thai date, GoalsData.today), counted when the party goes in. A clear pays once per
 ## entry (claim) and the first clear of the day adds the chest (FIRST_CHEST).
 ##
 ## Strength follows the party (scale): the monsters' HP comes from the party's attack

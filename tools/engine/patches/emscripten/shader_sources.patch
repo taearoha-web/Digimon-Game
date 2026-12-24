@@ -1,0 +1,54 @@
+diff -ru b/src/library_webgl.js c/src/library_webgl.js
+--- a/src/library_webgl.js
++++ b/src/library_webgl.js
+@@ -329,6 +329,21 @@
+       (table.freed || (table.freed = [])).push(id);
+     },
+ 
++    // Toon Tale: a linked program does not need its shaders any more, and Godot keeps them for
++    // as long as the program: the page and the graphics driver each held their whole source,
++    // 75 MB for the 2,000 of a short tour of the maps. A stand-in keeps the id until the
++    // engine deletes the shader itself.
++    goneShader: {},
++    freeShaders: (program) => {
++      var shaders = GLctx.getAttachedShaders(program) || [];
++      for (var i = 0; i < shaders.length; i++) {
++        var id = GL.shaders.lastIndexOf(shaders[i]);
++        GLctx.detachShader(program, shaders[i]);
++        GLctx.deleteShader(shaders[i]);
++        if (id > 0) GL.shaders[id] = GL.goneShader;
++      }
++    },
++
+     // The code path for creating textures, buffers, framebuffers and other
+     // objects the same (and not in fast path), so we merge the functions
+     // together.
+@@ -3051,7 +3066,7 @@
+       GL.recordError(0x501 /* GL_INVALID_VALUE */);
+       return;
+     }
+-    GLctx.deleteShader(shader);
++    if (shader != GL.goneShader) GLctx.deleteShader(shader);
+     GL.freeId(GL.shaders, id);
+   },
+ 
+@@ -3373,7 +3388,9 @@
+       }
+       {{{ makeSetValue('p', '0', 'program.maxUniformBlockNameLength', 'i32') }}};
+     } else {
+-      {{{ makeSetValue('p', '0', 'GLctx.getProgramParameter(program, pname)', 'i32') }}};
++      var value = GLctx.getProgramParameter(program, pname);
++      {{{ makeSetValue('p', '0', 'value', 'i32') }}};
++      if (pname == 0x8B82 /* GL_LINK_STATUS */ && value) GL.freeShaders(program);
+     }
+   },
+ 
+@@ -3430,7 +3447,7 @@
+     GL.validateGLObjectID(GL.programs, program, 'glDetachShader', 'program');
+     GL.validateGLObjectID(GL.shaders, shader, 'glDetachShader', 'shader');
+ #endif
+-    GLctx.detachShader(GL.programs[program], GL.shaders[shader]);
++    if (GL.shaders[shader] != GL.goneShader) GLctx.detachShader(GL.programs[program], GL.shaders[shader]);
+   },
+ 
+   glGetShaderPrecisionFormat: (shaderType, precisionType, range, precision) => {

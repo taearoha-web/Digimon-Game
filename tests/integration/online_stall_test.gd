@@ -85,6 +85,19 @@ func _ready() -> void:
 	gold = int(Game.profile.gold)
 	Online._dispatch({"t": "stall_bought", "from": "p2", "seller": "p2", "lot": 9, "item": {"kind": "nonsense"}, "price": 50})
 	check(int(Game.profile.gold) == gold, "an invalid item is neither paid nor taken")
+	# Two offers at once: the gold can only be promised once.
+	Game.profile.gold = 3000
+	Online._dispatch({"t": "stall", "seller": "p2", "lots": [{"lot": 11, "item": bow, "price": 2000}, {"lot": 12, "item": bow, "price": 2000}]})
+	check(stall.buy(11) and not stall.buy(12), "gold promised to one lot does not buy another")
+	Online._dispatch({"t": "stall_refuse", "from": "p2", "lot": 11})
+	check(stall.buy(12), "a refused offer gives it back")
+	Online._dispatch({"t": "stall_bought", "seller": "p2", "lot": 12, "item": bow, "price": 2000})
+	check(int(Game.profile.gold) == 1000 and stall._pending.is_empty(), "bought and paid (%d)" % int(Game.profile.gold))
+	Online._dispatch({"t": "stall", "seller": "p2", "lots": [{"lot": 13, "item": bow, "price": 900}]})
+	check(stall.buy(13), "an offer waits for its answer")
+	Online.disconnected.emit()
+	check(stall.buy(13), "the line dropped: the offer is forgotten")
+	stall._pending.clear()
 	Game.profile.gold = 10
 	Online._dispatch({"t": "stall", "seller": "p2", "lots": [{"lot": 6, "item": bow, "price": 2000}]})
 	check(not stall.buy(6), "not enough gold: no offer")

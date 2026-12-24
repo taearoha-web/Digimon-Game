@@ -10,6 +10,12 @@ This snapshot includes all changes through 12 October 2026. Read `../START_HERE_
 - **Before 08:00** the title says when the world opens (day, hour, countdown: `Game.reopen_text` / `reopen_countdown`, worked out from the constants), a character can be made ahead, and the start button shows "เปิด 08:00 น." until then (`Game.may_enter`; only a desktop run with `TOON_EARLY=1` goes in earlier).
 - **The server counts nothing of the old world**: stored league rounds and dungeon times from before the opening are not handed out, the online room drops the old boss kills, stall lots and maze board, and a page left open from before (its frames and posts carry no `w`) is told to reload.
 - `hosting/DEPLOYMENT.md` has the order of the steps; tests: `world_reopen_test`, `hosting/worker/tests`, `hosting/accounts/tests`, `tools/test_accounts_client.mjs`.
+## Every map has its own picture while it loads (December 2026)
+
+- **`TravelScreen`** (`ui/travel_screen.gd`, on Main's fade) replaces the black screen of a trip: the map's picture over the whole screen, its name, level and boss (read off `ZoneData` / `MonsterData`), the bar and step of `Zone.load_progress`, sparks and a line of advice, in the start page's colours. A game that comes back by itself shows the picture of the map it goes to with its own line (`SelfRefresh`).
+- **The pictures** (`assets/ui/loading/ZONE.webp`, 1280x640, one per map and one for every guild's hall) are photographs of the real game: `tests/tools/loading_art.tscn` builds each map, puts its boss at its spot and two heroes in the gear of its level in front (`tools/loading_art.json`), `tools/loading_art.py` packs them. A new map needs a shot there; without one the words stand on a dark ground.
+- **Memory**: one picture is held at a time and only while it is seen (`open` / `clear`, loaded past the resource cache), 2.4 MB while it shows.
+- `tests/integration/travel_screen_test.tscn` (CI) checks every map has its picture and that nothing is kept; `tests/tools/travel_shot.tscn` shows the layout at any size.
 
 ## The blacksmith's tier upgrade resets the + (December 2026)
 
