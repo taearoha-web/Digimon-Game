@@ -208,7 +208,7 @@ func _ready() -> void:
 	Game.leveled_up.connect(_on_level_up)
 	Game.achievement_earned.connect(func(id: String):
 		var entry := Achievements.entry(id)
-		if not entry.is_empty():
+		if not entry.is_empty() and not Tutorial.leading():
 			hud.show_banner("ความสำเร็จ: %s" % String(entry.name)))
 	Game.paragon_leveled.connect(func(level: int):
 		hud.show_banner("ระดับเหนือเลเวล ดาว %d!" % level)
