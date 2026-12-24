@@ -3,7 +3,9 @@ extends Node
 ## auto was switched on. A target that runs out of it is dropped for the nearest monster
 ## inside, with none the hero walks back to the spot, it never walks out after a target,
 ## walking by hand and teleports move the circle, a faint ring shows it, and following a
-## party member (Hero.follow) keeps its own moving circle with no leash.
+## party member (Hero.follow) keeps its own moving circle with no leash. The edge of the map
+## holds monsters and companions as it holds the hero, and no monster walks for ever at
+## something in its way.
 ##   godot --headless --path . res://tests/integration/auto_leash_test.tscn
 
 var checks := 0
@@ -47,6 +49,7 @@ func _ready() -> void:
 	await _manual_move()
 	await _teleport()
 	await _following()
+	await _edge()
 	field.queue_free()
 	await get_tree().process_frame
 	print("AUTO LEASH: %s | %d checks, %d failures" % ["PASS" if failures == 0 else "FAILED", checks, failures])
@@ -192,4 +195,48 @@ func _following() -> void:
 	hero.follow = null
 	mob.queue_free()
 	lead.queue_free()
+	await _frames(2)
+
+
+func _edge() -> void:
+	print("== The edge of the map holds everybody")
+	hero.field_radius = 40.0
+	hero.global_position = Vector3(0, 0.2, 0)
+	var out := _mob(Vector3(0, 0, -30))
+	out.home = Vector3(0, 0, -30)
+	out.set_physics_process(true)
+	out.global_position = Vector3(0, 0.2, -58)
+	var in_hall := _mob(Vector3(5, 0, -60))
+	in_hall.set_physics_process(true)
+	in_hall._pause = 60.0
+	hero.field_hall = Rect2(2, -70, 10, 40)
+	var buddy := Companion.new()
+	buddy.setup({"class": "warrior", "name": "ขอบสนาม", "level": 30}, 0, hero, field)
+	field.add_child(buddy)
+	buddy.global_position = Vector3(-70, 0.2, 0)
+	await _frames(3)
+	check(_flat_dist(out.global_position, Vector3.ZERO) <= 40.0 + Hero.EDGE_SLACK + 0.01, "a monster thrown out of the map is back on its edge (%.1f m)" % _flat_dist(out.global_position, Vector3.ZERO))
+	check(_flat_dist(buddy.global_position, Vector3.ZERO) <= 40.0 + Hero.EDGE_SLACK + 0.01, "a companion too (%.1f m)" % _flat_dist(buddy.global_position, Vector3.ZERO))
+	check(_flat_dist(in_hall.global_position, Vector3(5, 0, -60)) < 1.0, "the hall past the round edge is part of the map")
+	hero.global_position = Vector3(90, 0.2, 0)
+	await _frames(2)
+	check(_flat_dist(hero.global_position, Vector3.ZERO) <= 40.01, "the hero as before (%.1f m)" % _flat_dist(hero.global_position, Vector3.ZERO))
+	hero.global_position = Vector3(0, 0.2, 30)
+	# A goal past the edge: it gives up after a while and turns to another.
+	out._pause = 0.0
+	out._goal = Vector3(0, 0, -52)
+	out._goal_left = 1.0
+	await _run(1.3)
+	check(out._goal != Vector3(0, 0, -52) and out._pause > 0.0, "a goal it cannot reach is given up")
+	# The same on the way home.
+	out.home = Vector3(0, 0, -25)
+	out.global_position = Vector3(0, 0.2, -38)
+	out._returning = true
+	out._goal_left = 0.3
+	out._speed = 0.0
+	await _run(0.6)
+	check(not out._returning and _flat_dist(out.global_position, out.home) < 1.3, "a way home that is blocked ends at home (%.1f m)" % _flat_dist(out.global_position, out.home))
+	hero.field_hall = Rect2()
+	for node in [out, in_hall, buddy]:
+		node.queue_free()
 	await _frames(2)

@@ -448,6 +448,7 @@ func _physics_process(delta: float) -> void:
 	velocity.z = lerpf(velocity.z, desired.z, 1.0 - exp(-14.0 * delta))
 	velocity.y = -0.5 if is_on_floor() else velocity.y - _gravity * delta
 	move_and_slide()
+	hero.keep_inside(self, Hero.EDGE_SLACK)
 	var speed := Vector3(velocity.x, 0, velocity.z).length()
 	if mount != null:
 		var lift := MountVisual.carry(mount, visual, _facing, speed, float(stats.speed) * (1.0 + MountData.speed_bonus(mount.id)), "Idle")

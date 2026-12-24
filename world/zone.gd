@@ -501,7 +501,6 @@ func _build_pvp() -> void:
 	SpecialStageArt.decorate_pvp(self)
 	await MapDecor.build(self, zone_id, PvpArena.RADIUS, [] as Array[Vector3])
 	_start = Vector3(-PvpArena.SPAWN_X, 0, 0)
-	_make_boundary_walls(PvpArena.RADIUS + 1.5)
 
 
 ## เขาวงกตหนึ่งในใต้หล้า (MazeArena, MazeLayout): the hero comes in at a random spot, a
@@ -525,8 +524,6 @@ func _build_siege() -> void:
 	await MapDecor.build(self, zone_id, SiegeArena.RADIUS, [] as Array[Vector3])
 	var c := SiegeArena.camp(0)
 	_start = Vector3(c.x, 0, c.z)
-	# North of the moat the castle's walls close the field (its hall runs past the round edge).
-	_make_boundary_walls(SiegeArena.RADIUS + 1.5, SiegeArena.MOAT_SOUTH)
 
 
 ## The sky and air of this zone (Scenery.environment / sky_dressing "look").
@@ -623,7 +620,6 @@ func _build_field() -> void:
 		portals.append({"to": next, "pos": Vector3(field_radius - 6.0, 0, 0), "label": "%s (Lv.%d+)" % [next_data.name, int(next_data.level[0])], "level": int(next_data.level[0])})
 	for portal in portals:
 		_make_portal(portal)
-	_make_boundary_walls(field_radius + 1.0)
 	if is_tower:
 		_start = Vector3(0, 0, 0)
 	if not bool(data.get("arena", false)) and not is_tower and not story:
@@ -676,7 +672,6 @@ func _build_star_field() -> void:
 		portals.append({"to":data.next,"pos":layout.exit,"label":"%s • ดาว %d" % [next.name,int(next.star)],"level":100})
 	for portal in portals: _make_portal(portal)
 	_add_warp(_start + Vector3(3.5,0,-3.5), "วาปกลับเมือง / ข้ามแมพ")
-	_make_boundary_walls(55.0)
 	# บทที่ 2 (StoryChapter2): the sanctum's guardian and the abyss exile stand by the
 	# entrance; the throne stage's portal opens in the abyss while the finale is active.
 	if divine:
@@ -960,7 +955,6 @@ func _build_town() -> void:
 	await _slice()
 	portals = [{"to": &"meadow", "pos": JapanVillage.GATE + Vector3(0, 0, 4), "label": "ทุ่งหญ้ามิสต์วูด", "level": 1}]
 	_make_portal(portals[0])
-	_make_boundary_walls(TOWN_RADIUS + 1.0)
 	# Each villager is a dressed character (rig, head, outfit): paced like the rest of the
 	# build, so the village's twelve no longer land in one long frame.
 	for v in villagers:
@@ -1512,24 +1506,6 @@ func _make_portal(portal: Dictionary) -> void:
 	label.visibility_range_begin = 4.0
 	label.visibility_range_end = 24.0
 	holder.add_child(label)
-
-
-## A ring of invisible walls; segments north of `north_open_z` are left out (z below it).
-func _make_boundary_walls(radius: float, north_open_z := -INF) -> void:
-	var body := StaticBody3D.new()
-	body.collision_layer = 1
-	add_child(body)
-	for i in 24:
-		var angle := TAU * i / 24.0
-		if sin(angle) * radius < north_open_z:
-			continue
-		var shape := CollisionShape3D.new()
-		var box := BoxShape3D.new()
-		box.size = Vector3(radius * 0.28, 6.0, 1.0)
-		shape.shape = box
-		shape.position = Vector3(cos(angle), 3.0, sin(angle)) * radius
-		shape.rotation.y = -angle + PI * 0.5
-		body.add_child(shape)
 
 
 func _add_warp(pos: Vector3, title: String) -> void:
