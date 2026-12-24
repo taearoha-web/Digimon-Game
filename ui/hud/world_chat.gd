@@ -119,6 +119,7 @@ func _ready() -> void:
 		b.add_theme_color_override("font_pressed_color", Color(1, 1, 1, 1))
 		b.add_theme_color_override("font_hover_pressed_color", Color(1, 1, 1, 1))
 		b.pressed.connect(set_tab.bind(key))
+		UIUtil.any_finger(b)
 		row.add_child(b)
 		_tabs[key] = b
 	_text = RichTextLabel.new()
