@@ -112,10 +112,38 @@ func _ready() -> void:
 	var rows: int = main.warp._list.get_children().filter(func(n: Node) -> bool: return not n.is_queued_for_deletion()).size()
 	check(rows == WarpScreen.destinations().size() + 4, "every place of the warp map has its row (%d)" % rows)
 	main.warp.close_warp()
+	await _esc_closes()
 	print("UI REOPEN LEAK: %d checks, %d failures" % [checks, failures.size()])
 	if failures.is_empty():
 		print("PASS")
 	get_tree().quit(1 if failures.size() > 0 else 0)
+
+
+func _esc() -> void:
+	var press := InputEventAction.new()
+	press.action = &"ui_cancel"
+	press.pressed = true
+	get_viewport().push_input(press)
+	await _frames(2)
+
+
+## Esc closes what is on top: a question first (as "ยกเลิก"), then the screen under it.
+func _esc_closes() -> void:
+	main.menu.open_menu(&"inventory")
+	var answers: Array[bool] = []
+	var ask := func(): answers.append(await ModalDialog.confirm(main.menu, "?", "?"))
+	ask.call()
+	await _frames(2)
+	await _esc()
+	check(answers == [false] and main.menu.is_open, "Esc answers the question with no, the menu stays (%s)" % [answers])
+	await _esc()
+	check(not main.menu.is_open, "Esc closes the menu")
+	main.warp.open_warp()
+	await _frames(2)
+	await _esc()
+	check(not main._screen_open(), "Esc closes the warp map")
+	await _esc()
+	check(not main._screen_open(), "with nothing open it does nothing")
 
 
 func _screens() -> Dictionary:
