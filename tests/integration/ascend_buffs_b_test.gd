@@ -2,7 +2,8 @@ extends Node3D
 ## The ★500 Ascension buffs of the Priest, Summoner, Defender, Dark Lord and Bard
 ## (AscendBuffsB), cast for real by the hero (StarSkillSequence) and on its party, and on
 ## the AI (a party companion, guild war fighters: Rival._resolve / _hit / _tick_status):
-##   priest   แสงฟื้นต่อเนื่อง   party: 3% max HP every second, statuses cleansed every 5 s
+##   priest   พันธะเทวทูต        party: a quarter of every blow shared out, HP never under 1,
+##                              the Priest takes half for a member at HP 1, heals +20%
 ##   summoner พันธสัญญาไททัน    a Titan for 60 s (meta ascend_titan); every summon +10% ATK /
 ##                              DEF / HP / speed; summons last 1.5x (old ones stretched)
 ##   defender ผู้พิทักษ์ทีม      party: the Defender takes 50% of a member's damage (its own
@@ -52,7 +53,7 @@ func _data() -> void:
 	# 30 Nov 2026 ★500 balance: summon boost 40% -> 10%, the Defender +55% ATK for itself,
 	# dark fire +15% -> +5% damage taken, the aria's songs +50% -> +10%.
 	var want := {
-		&"priest": ["แสงฟื้นต่อเนื่อง", {"regen": 0.03, "cleanse": 5.0}, ["3%", "ทุกวินาที", "ทุก 5 วิ"], true],
+		&"priest": ["พันธะเทวทูต", {"bond": 0.25, "undying": 1.0, "heal_in": 0.2}, ["25%", "70 วิ", "HP 1", "50%", "20%"], true],
 		&"summoner": ["พันธสัญญาไททัน", {"titan": true, "summon_boost": 0.1, "summon_life": 1.5}, ["ไททัน", "+10%", "1.5 เท่า"], false],
 		&"defender": ["ผู้พิทักษ์ทีม", {"def": 0.4, "aegis": 0.5, "regen": 0.03, "atk": 0.55}, ["50%", "+40%", "3%", "+55%"], true],
 		&"darklord": ["เพลิงมืดเผาผลาญ", {"dark_fire": 5.0, "dark_fire_dps": 0.1, "dark_fire_vuln": 0.05}, ["5 วิ", "10%", "+5%"], false],
@@ -62,7 +63,7 @@ func _data() -> void:
 		var skill := buff_skill(cls)
 		var buff: Dictionary = skill.fx.buff
 		check(String(skill.name) == want[cls][0], "%s buff is named %s" % [cls, want[cls][0]])
-		check(float(buff.secs) == 60.0 and not BuffBook.is_song(buff), "%s buff lasts 60 s and is no song" % cls)
+		check(float(buff.secs) == AscendSkillData.buff_secs(cls) and not BuffBook.is_song(buff), "%s buff lasts %d s and is no song" % [cls, int(AscendSkillData.buff_secs(cls))])
 		for key in want[cls][1]:
 			check(buff.get(key) == want[cls][1][key], "%s buff %s = %s" % [cls, key, str(want[cls][1][key])])
 		for n in want[cls][2]:
@@ -183,51 +184,46 @@ func _priest() -> void:
 	await get_tree().process_frame
 	await _cast(hero, &"priest")
 	var id := "halo_of_eternity"
-	check(not _entry(buddy._book.buffs, id).is_empty(), "priest: the party member gets the halo")
-	# Regeneration: 3% of max HP a second.
-	var max_hp := int(hero.stats.max_hp)
-	Game.profile.hp = max_hp / 2
-	buddy.hp = buddy.max_hp / 2
-	AscendBuffsB.tick(hero, 1.0)
-	AscendBuffsB.tick(buddy, 1.0)
-	check(int(Game.profile.hp) == max_hp / 2 + int(ceil(max_hp * 0.03)), "priest: the hero regenerates 3%% a second (%d -> %d of %d)" % [max_hp / 2, int(Game.profile.hp), max_hp])
-	check(buddy.hp == buddy.max_hp / 2 + int(ceil(buddy.max_hp * 0.03)), "priest: the companion regenerates 3%% a second (%d of %d)" % [buddy.hp, buddy.max_hp])
-	AscendBuffsB.tick(hero, 2.0)
-	check(int(Game.profile.hp) == max_hp / 2 + 3 * int(ceil(max_hp * 0.03)), "priest: one tick each second (3 s -> 9%)")
-	# The cleanse: every 5 s (the first came with the first tick).
-	var now := Time.get_ticks_msec()
-	hero._slow_until = now + 30000
-	hero.apply_enemy_debuff("weaken", 0.3, 30.0)
-	hero.apply_enemy_debuff("shred", 0.3, 30.0)
-	AscendBuffsB.set_player_fire(hero, 10.0, 5.0, 0.15)
-	buddy.apply_slow(30.0)
-	AscendBuffsB.tick(hero, 1.5)
-	AscendBuffsB.tick(buddy, 3.5)
-	check(hero.debuff_left("weaken") > 0.0 and hero._slow_until > now, "priest: statuses wait for the next cleanse")
-	AscendBuffsB.tick(hero, 1.6)
-	AscendBuffsB.tick(buddy, 1.6)
-	var t := Time.get_ticks_msec()
-	check(hero._slow_until <= t and hero.debuff_left("weaken") == 0.0 and hero.debuff_left("shred") == 0.0, "priest: the hero's slow, weakness and armour crack are cleansed at 5 s")
-	check(AscendBuffsB.taken_mult(hero) == 1.0 and hero.get_node_or_null("DarkFire") == null or hero.get_node("DarkFire").is_queued_for_deletion(), "priest: dark fire on the hero is cleansed")
-	check(buddy._slow_until <= t, "priest: the companion's slow is cleansed")
-	# The AI: a guild war Priest casts it, its mate gets it; it heals and cleanses a fighter.
+	check(not _entry(buddy._book.buffs, id).is_empty(), "priest: the party member is bound")
+	hero.stats["dodge"] = 0.0
+	hero.stats["def"] = 0.0
+	buddy.stats["dodge"] = 0.0
+	buddy.stats["def"] = 0.0
+	# A quarter of a blow on one goes to the other.
+	var raw := float(hero.stats.max_hp) * 0.2
+	Game.profile.hp = int(hero.stats.max_hp)
+	buddy.hp = buddy.max_hp
+	hero.take_damage(raw, null)
+	var mine := int(hero.stats.max_hp) - int(Game.profile.hp)
+	var its := buddy.max_hp - buddy.hp
+	check(mine > 0 and its > 0 and absf(float(its) / float(mine + its) - 0.25) < 0.04, "priest: the bound member takes a quarter of the hero's blow (%d + %d)" % [mine, its])
+	# Nobody falls while it runs; the Priest takes half of what hits a member at HP 1.
+	Game.profile.hp = int(hero.stats.max_hp)
+	buddy.hp = 1
+	buddy.take_damage(raw, null)
+	check(buddy.hp == 1 and not buddy._dead, "priest: a member at HP 1 does not fall")
+	check(absf(float(int(hero.stats.max_hp) - int(Game.profile.hp)) / raw - 0.5) < 0.08, "priest: the Priest takes half for it (%d of %.0f)" % [int(hero.stats.max_hp) - int(Game.profile.hp), raw])
+	Game.profile.hp = 1
+	hero.take_damage(float(hero.stats.max_hp) * 50.0, null)
+	check(int(Game.profile.hp) == 1 and not hero._dead, "priest: nor does the Priest")
+	# Heals come in a fifth stronger.
+	Game.profile.hp = 1
+	hero._heal(0.2)
+	var strong := int(Game.profile.hp) - 1
+	hero._buffs.clear()
+	Game.profile.hp = 1
+	hero._heal(0.2)
+	check(absf(float(strong) / float(int(Game.profile.hp) - 1) - 1.2) < 0.01, "priest: heals are 20%% stronger under it (%d against %d)" % [strong, int(Game.profile.hp) - 1])
+	# The AI: a guild war Priest casts it, its mate gets it and does not fall under it.
 	var caster := _fighter(field, &"priest", GuildFighter.TEAM_ALLY, Vector3(30, 0, 0), hero, 11)
 	var mate := _fighter(field, &"warrior", GuildFighter.TEAM_ALLY, Vector3(32, 0, 0), hero, 12)
 	await get_tree().process_frame
 	caster._resolve(buff_skill(&"priest"), null, Vector3.ZERO)
 	check(not _entry(caster._buff_art.buffs, id).is_empty(), "priest AI: the caster has the halo")
 	check(not _entry(mate._buff_art.buffs, id).is_empty(), "priest AI: its party mate gets it")
-	mate.hp = mate.max_hp / 2
-	var before := mate.hp
-	mate._stun = 3.0
-	mate._slow = 3.0
-	mate.apply_dark_fire(50.0, 5.0, 0.15, null)
-	mate.apply_burn(50.0, 5.0)
-	mate.apply_shred(0.3, 10.0)
-	mate._tick_status(0.0001)
-	check(mate._stun == 0.0 and mate._slow == 0.0 and mate.dark_fire_left == 0.0 and mate._burn_time == 0.0 and mate.debuff_left("shred") == 0.0, "priest AI: the fighter's stun, slow, burn, dark fire and armour crack are cleansed")
-	mate._tick_status(1.0)
-	check(mate.hp >= before + int(ceil(mate.max_hp * 0.03)) - 1, "priest AI: the fighter regenerates 3%% a second (%d -> %d)" % [before, mate.hp])
+	mate.hp = 1
+	mate.take_damage(float(mate.max_hp) * 50.0, null)
+	check(mate.hp == 1 and not mate.is_dead(), "priest AI: the bound fighter does not fall (HP %d)" % mate.hp)
 	await _clear(field)
 
 

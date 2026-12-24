@@ -95,6 +95,7 @@ func _sell_to(buyer: String, lot: int, offer: int) -> void:
 	if sold.is_empty():
 		Online.send("stall_refuse", {"to": buyer, "lot": lot})
 		return
+	Game.save_soon()
 	Online.send("stall_sold", {"to": buyer, "lot": lot, "item": sold.item, "price": int(sold.price)})
 
 
@@ -169,7 +170,7 @@ func _bought(data: Dictionary) -> void:
 	Game._repair_item(got)
 	Game.add_gold(-price)
 	Game.give_or_store(got)
-	Game.mark_dirty()
+	Game.save_soon()
 	var seller := Online.display_name(Online.player(from))
 	Game.say("ซื้อ %s จาก %s แล้ว (%s เหรียญ)" % [ItemData.name_of(got), seller, PlayerStall.thousands(price)], &"success")
 	if from == seller_id:

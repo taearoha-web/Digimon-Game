@@ -321,5 +321,26 @@ func _field() -> void:
 	hero.last_cast_id = ""
 	hero._auto_cast(1.0)
 	check(hero.last_cast_id == String(Game.loadout_skills()[8].id), "auto casts the buffs first (%s)" % hero.last_cast_id)
+	# A skill that needs wings, with none on, never holds up the rest of the bar.
+	hero.visual.equip.erase("wings")
+	hero.cooldowns.clear()
+	hero._cast_until = 0
+	hero.last_cast_id = ""
+	for k in [8, 9, 10]:
+		Game.profile.loadout[k] = ""
+	Game.profile.loadout[0] = "heavens_bulwark"
+	Game.profile.loadout[1] = ClassData.rank_id(ClassData.pool(&"defender")[0])
+	var asked: Array[String] = []
+	hero.message.connect(func(text: String): asked.append(text))
+	var foe := Mob.new()
+	foe.setup(&"pink_slime", 1, hero.global_position + Vector3(2, 0, 0), hero)
+	main.zone.add_child(foe)
+	foe.hp = 100000000
+	foe.max_hp = foe.hp
+	hero.set_target(foe)
+	hero._pending = {}
+	hero._auto_cast(1.0)
+	check(not asked.has("ต้องสวมปีกก่อนใช้สกิลนี้"), "auto never asks for wings %s" % [asked])
+	check(not hero._pending.is_empty() or hero.last_cast_id != "", "auto goes on to the next skill of the bar")
 	main.queue_free()
 	await _frames(2)
