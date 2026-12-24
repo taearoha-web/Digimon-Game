@@ -339,6 +339,8 @@ check(line > 0, 'the current session keeps its samples');
   check(dead.stoppedTold() === 0, 'one long frame (a map being built) or a panel over the game is no silence');
   dead.visibility('hidden'); e.now += 3600000; dead.visibility('visible'); dead.frames(100);
   check(dead.stoppedTold() === 0, 'nor an hour in the pocket');
+  dead.window.toonSession.sample({}); dead.frames(120); e.now += 3600000; dead.frames(120);
+  check(dead.stoppedTold() === 0, 'nor a computer that slept, or a clock put forward, with the page on show');
   dead.frames(1500);
   check(dead.stoppedTold() === 1 && dead.record().events.at(-1).type === 'engine_stopped', 'silent for 25 seconds with the page drawing on: stopped');
   dead.frames(5000);
