@@ -120,6 +120,14 @@ func _check_create_screen() -> void:
 			check(b.position.x >= -1.0 and b.end.x <= canvas.x + 1.0 and b.size.y >= 44.0, "%s: the %s button is on screen and tappable" % [shape, id])
 		var got := []
 		screen.confirmed.connect(func(cls: StringName, hero_name: String, look: Dictionary): got.append([cls, hero_name, look]))
+		var field: Rect2 = screen._name_input.get_global_rect()
+		check(field.end.y < canvas.y * 0.25, "%s: the name is typed above a phone's keyboard" % shape)
+		check(screen._class_buttons[&"mage"].has_theme_stylebox_override("disabled") and not screen._class_buttons[&"archer"].has_theme_stylebox_override("disabled"), "%s: the picked class wears the gold frame" % shape)
+		screen._on_confirm()
+		check(got.is_empty(), "%s: a hero without a name is asked for one first" % shape)
+		screen._name_input.text = String(WorldPlayers.entry(0).name)
+		screen._on_confirm()
+		check(got.is_empty(), "%s: another player's name is refused" % shape)
 		screen._name_input.text = "เมจน้อย"
 		screen._on_confirm()
 		check(got.size() == 1 and got[0][0] == &"mage" and got[0][1] == "เมจน้อย", "%s: creating sends the picked class" % shape)
