@@ -222,12 +222,15 @@ func _chat() -> void:
 	var right := 0
 	for i in _sample().slice(0, 30):
 		for k in 40:
-			var n := ChatThreads.news(i, _t(0.5 + float(k) * 0.1))
-			var ok: Dictionary = n.get("enhance_ok", {})
+			var t := _t(0.5 + float(k) * 0.1)
+			var ok: Dictionary = ChatThreads.news(i, t).get("enhance_ok", {})
 			if ok.is_empty():
 				continue
 			told += 1
-			right += 1 if _at_forge(i, float(ok.at)) or _at_forge(i, float(ok.at) - 1.0) else 0
+			# (The chat's news comes without the second it happened: the same event, timed.)
+			var ev := WorldGear.last_event(i, t, "enhance_ok", ChatThreads.window())
+			var same: bool = String(ev.get("slot", "")) == String(ok.slot) and int(ev.get("to", -1)) == int(ok.to)
+			right += 1 if same and (_at_forge(i, float(ev.at)) or _at_forge(i, float(ev.at) - 1.0)) else 0
 	check(told > 5 and right == told, "the chat's enhance news is of a + made at the blacksmith (%d / %d)" % [right, told])
 
 
