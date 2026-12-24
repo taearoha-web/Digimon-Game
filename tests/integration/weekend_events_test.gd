@@ -113,14 +113,14 @@ func _hud() -> void:
 	var sun := WorldEvents.weekend_text(thai(2026, 11, 15, 23))
 	check(sun.ends_with("60 นาที"), "Sunday 23:00: an hour left (%s)" % sun)
 	check(WorldEvents.weekend_text(thai(2026, 11, 11, 10)) == "", "no rush line on a Wednesday")
-	var lines := WorldEvents.chip_lines(thai(2026, 11, 14, 10))
+	var lines := _chip(thai(2026, 11, 14, 10))
 	check(lines.size() == 2 and String(lines[0]) == WorldEvents.describe(thai(2026, 11, 14, 10)) and String(lines[1]) == sat, "Saturday chip: the event line and the rush (%s)" % str(lines))
-	lines = WorldEvents.chip_lines(thai(2026, 11, 11, 10))
+	lines = _chip(thai(2026, 11, 11, 10))
 	check(lines.size() == 1 and not String(lines[0]).contains(WorldEvents.NAME_WEEKEND_JEWEL), "Wednesday chip: no rush (%s)" % str(lines))
 	# Halloween keeps its line until it ends (the last Saturday of October).
-	lines = WorldEvents.chip_lines(thai(2026, 10, 31, 10))
+	lines = _chip(thai(2026, 10, 31, 10))
 	check(lines.size() == 3 and String(lines[2]) == WorldEvents.halloween_text(thai(2026, 10, 31, 10)) and String(lines[1]).begins_with(WorldEvents.NAME_WEEKEND_JEWEL), "31 Oct chip: event, rush and Halloween (%s)" % str(lines))
-	lines = WorldEvents.chip_lines(thai(2026, 11, 1, 10))
+	lines = _chip(thai(2026, 11, 1, 10))
 	check(lines.size() == 2 and not lines.any(func(l): return String(l).contains("ฮาโลวีน")), "1 Nov chip: Halloween gone, the rush still on (%s)" % str(lines))
 	# The HUD reads its lines from chip_lines.
 	var src := FileAccess.get_file_as_string("res://ui/hud/hud.gd")
@@ -291,3 +291,9 @@ func _any_plain(zone: Zone) -> Mob:
 		if mob and not mob.has_meta("golden") and not mob.is_boss:
 			return mob
 	return Mob.new()
+
+
+## The chip's lines without the nine-tailed fox's, which has hours of its own on any day
+## (fox_raid_test).
+func _chip(t: float) -> Array:
+	return WorldEvents.chip_lines(t).filter(func(l: Variant) -> bool: return not String(l).contains(FoxShrineData.BOSS_NAME))

@@ -25,6 +25,8 @@ func _ready() -> void:
 	Game.set_process(false)
 	WorldEvents.festival_enabled = false
 	WorldPresence.enabled = false
+	# A calm time, whatever the hour the test runs at: in the fox's own FoxRaid wakes the map.
+	WorldPresence.clock_offset = float(FoxShrineData.window_at(WorldPlayers.now()).until) + 60.0 - WorldPlayers.now()
 	ZoneData.ensure()
 	_builds()
 	await _awake_alone()

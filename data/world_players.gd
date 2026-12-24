@@ -1661,8 +1661,8 @@ static func state(i: int, t: float = -1.0) -> Dictionary:
 		elif town_time(i, float(s[0]), float(s[1]), t):
 			place = "town"
 			doing = "stall"
-		elif fox_duty(e, p, t):
-			# The nine-tailed fox's hour (a stall keeper minds its stall).
+		elif fox_duty(e, p, t) and not MazeWar.in_maze(i, t):
+			# The nine-tailed fox's hour (a stall keeper minds its stall, a racer its maze).
 			place = String(FoxShrineData.ID)
 			doing = "fox"
 		else:
@@ -1724,6 +1724,16 @@ static func fox_duty(e: Dictionary, p: Dictionary, t: float) -> bool:
 	var w := FoxShrineData.window_at(t)
 	var roll := WorldEvents.roll("fox|%s|%d" % [e.name, int(w.window)])
 	return roll % 100 < FOX_SHARE and t >= float(w.from) - float(FoxShrineData.GATHER) + float(roll / 100 % FOX_COMING)
+
+
+## Whether player i stood at the fox's stone as window n opened: what it is paid for
+## (FoxLoot.attends). Reads nothing of WorldGear, which asks this.
+static func fox_attends(i: int, n: int) -> bool:
+	var at := FoxLoot.opens_at(n)
+	var s := session_at(i, at)
+	if s.is_empty() or town_time(i, float(s[0]), float(s[1]), at):
+		return false
+	return fox_duty(entry(i), progress_at(i, at), at) and not MazeWar.in_maze(i, at)
 
 
 ## When player i last logged off before real time t (0 if never).
