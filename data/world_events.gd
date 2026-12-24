@@ -402,7 +402,24 @@ static func rare_text(t: float) -> String:
 	var event := rare_now(t)
 	if event.is_empty() or rare_done(int(event.window)):
 		return ""
-	return "%s ที่%s เหลือ %s" % [NAME_RARE, SkyIsleData.TITLE, _span(float(event.until) - t)]
+	var gate := gate_note(1, SkyIsleData.ENTRY_STAR)
+	return "%s%s เหลือ %s" % [NAME_RARE, gate if gate != "" else " ที่%s" % SkyIsleData.TITLE, _span(float(event.until) - t)]
+
+
+## " (Lv.40+)" or " (ดาว 300+)" while the hero is below what an event's place asks for, ""
+## once it may go in: no HUD line calls a hero to a gate that is closed to it.
+static func gate_note(level: int, star: int) -> String:
+	if not Game.has_profile:
+		return ""
+	if int(Game.paragon().level) < star:
+		return " (ดาว %d+)" % star
+	return " (Lv.%d+)" % level if int(Game.profile.level) < level else ""
+
+
+## The world boss's gate_note.
+static func _boss_gate(zone: StringName) -> String:
+	var z := ZoneData.get_zone(zone)
+	return gate_note(int(z.level[0]), int(z.get("star", 0)))
 
 
 ## The HUD line of the nine-tailed fox (FoxShrineData) from its gathering until its hour
@@ -411,9 +428,10 @@ static func fox_text(t: float) -> String:
 	if not FoxShrineData.gathering(t) or FoxRaid.is_down(int(FoxShrineData.window_at(t).window)):
 		return ""
 	var w := FoxShrineData.window_at(t)
+	var gate := gate_note(1, FoxShrineData.ENTRY_STAR)
 	if t < float(w.from):
-		return "%sตื่นใน %s" % [FoxShrineData.BOSS_NAME, _span(float(w.from) - t)]
-	return "%s ที่%s เหลือ %s" % [FoxShrineData.BOSS_NAME, FoxShrineData.TITLE, _span(float(w.until) - t)]
+		return "%s%sตื่นใน %s" % [FoxShrineData.BOSS_NAME, gate + " " if gate != "" else "", _span(float(w.from) - t)]
+	return "%s%s เหลือ %s" % [FoxShrineData.BOSS_NAME, gate if gate != "" else " ที่%s" % FoxShrineData.TITLE, _span(float(w.until) - t)]
 
 
 static func gold_multiplier(t: float) -> float:
@@ -485,7 +503,7 @@ static func describe(t: float) -> String:
 	var now := current(t)
 	var boss := boss_now(t)
 	if not boss.is_empty():
-		return "%s %s" % [boss.name_th, _span(float(boss.until) - t)]
+		return "%s%s %s" % [boss.name_th, _boss_gate(boss.zone), _span(float(boss.until) - t)]
 	for e in now:
 		if String(e.id) == "exp2":
 			return "%s เหลือ %s" % [e.name_th, _span(float(e.until) - t)]
@@ -493,4 +511,4 @@ static func describe(t: float) -> String:
 	var head := ("%s · " % NAME_GOLD) if is_weekend(t) else ""
 	if next.is_empty():
 		return head.trim_suffix(" · ")
-	return "%s%s ใน %s" % [head, next.name_th, _span(float(next["in"]))]
+	return "%s%s%s ใน %s" % [head, next.name_th, _boss_gate(next.zone) if next.has("zone") else "", _span(float(next["in"]))]

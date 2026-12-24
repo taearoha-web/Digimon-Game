@@ -989,7 +989,7 @@ func _write_hall_notice() -> void:
 	column.add_child(row)
 	var edit := LineEdit.new()
 	edit.name = "NoticeText"
-	edit.placeholder_text = "เช่น นัดรวมพลรอบ 21:30 คืนนี้"
+	edit.placeholder_text = "เช่น นัดรวมพลรอบ 20:30 คืนนี้"
 	edit.max_length = GuildHallData.NOTICE_MAX
 	edit.text = String(Game.profile.get(GuildHallData.NOTICE_KEY, ""))
 	edit.size_flags_horizontal = Control.SIZE_EXPAND_FILL
