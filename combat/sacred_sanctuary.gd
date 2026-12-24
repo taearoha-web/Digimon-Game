@@ -62,7 +62,7 @@ static func visual_of(caster: Node) -> HeroVisual:
 	if caster.get("visual") is HeroVisual:
 		return caster.get("visual") as HeroVisual
 	var rv: Variant = caster.get("_rv")
-	if rv is RivalVisual and is_instance_valid(rv):
+	if is_instance_valid(rv) and rv is RivalVisual:
 		return (rv as RivalVisual).hero_visual
 	return null
 

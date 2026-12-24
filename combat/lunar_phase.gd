@@ -150,5 +150,5 @@ static func sync(unit: Variant) -> void:
 	if visual == null or not is_instance_valid(visual):
 		return
 	var sigil: Variant = visual.get(&"moon_sigil")
-	if sigil is Object and is_instance_valid(sigil) and (sigil as Object).has_method(&"set_side"):
+	if is_instance_valid(sigil) and sigil is Object and (sigil as Object).has_method(&"set_side"):
 		sigil.set_side(shown(unit))

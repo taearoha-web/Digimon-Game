@@ -588,7 +588,7 @@ func _in_own_camp(t: Node3D) -> bool:
 		their = (t as GuildFighter).team
 	elif t is SummonMob:
 		var caster: Variant = (t as SummonMob).caster
-		their = (caster as GuildFighter).team if caster is GuildFighter and is_instance_valid(caster) else TEAM_ENEMY
+		their = (caster as GuildFighter).team if is_instance_valid(caster) and caster is GuildFighter else TEAM_ENEMY
 	if siege != null and is_instance_valid(siege) and their == siege.castle_owner and siege.holds_keep():
 		return keep_shelters(t)
 	return _flat_distance_from(t.global_position, SiegeArena.camp(their)) < SiegeArena.CAMP_RADIUS

@@ -481,18 +481,19 @@ func _foes() -> Array:
 	return out
 
 
+## (_valid first: a target that left the field meanwhile must not reach "is".)
 func _caller_target() -> Node3D:
 	if by_hero:
 		var t: Variant = (caller as Hero).target
-		return t as Node3D if t is Mob and _valid(t) else null
+		return t as Node3D if _valid(t) and t is Mob else null
 	var v: Variant = (caller as Rival)._victim
-	return v as Node3D if v is Node3D and _valid(v) else null
+	return v as Node3D if _valid(v) and v is Node3D else null
 
 
 func _valid(node: Variant) -> bool:
 	if node == null or not is_instance_valid(node) or (node as Node).is_queued_for_deletion():
 		return false
-	if not by_hero and caller is Rival and is_instance_valid(caller):
+	if not by_hero and is_instance_valid(caller) and caller is Rival:
 		return (caller as Rival)._alive(node)
 	return node.has_method("is_dead") and not node.is_dead()
 

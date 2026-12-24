@@ -2335,7 +2335,7 @@ func _start_capture(team: int, who: Node3D) -> void:
 ## the count so far is banked for its guild, which goes on from it next time.
 func _cancel_capture(reason := "") -> void:
 	var who: Variant = capture.get("who")
-	if who is GuildFighter and is_instance_valid(who):
+	if is_instance_valid(who) and who is GuildFighter:
 		(who as GuildFighter).capturing = false
 	var team := int(capture.team)
 	if team >= 0 and team < banked.size():
@@ -2357,7 +2357,7 @@ func banked_capture(team: int) -> float:
 func _complete_capture() -> void:
 	var team := int(capture.team)
 	var who: Variant = capture.get("who")
-	if who is GuildFighter and is_instance_valid(who):
+	if is_instance_valid(who) and who is GuildFighter:
 		(who as GuildFighter).capturing = false
 	capture = {}
 	# A new holder: every guild's count starts over from 0 (none keeps time banked
@@ -2580,7 +2580,7 @@ func _end() -> void:
 	_update_breakable()
 	if not capture.is_empty():
 		var who: Variant = capture.get("who")
-		if who is GuildFighter and is_instance_valid(who):
+		if is_instance_valid(who) and who is GuildFighter:
 			(who as GuildFighter).capturing = false
 		capture = {}
 	for f in all_fighters():

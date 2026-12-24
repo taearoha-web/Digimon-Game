@@ -86,7 +86,7 @@ static func caster_ok(who: Variant, field: Variant, zone: StringName) -> bool:
 static func valid(caster: Node3D, by_hero: bool, node: Variant) -> bool:
 	if node == null or not is_instance_valid(node) or (node as Node).is_queued_for_deletion():
 		return false
-	if not by_hero and caster is Rival and is_instance_valid(caster):
+	if not by_hero and is_instance_valid(caster) and caster is Rival:
 		return (caster as Rival)._alive(node)
 	if node is Mob and (node as Mob).is_dead():
 		return false

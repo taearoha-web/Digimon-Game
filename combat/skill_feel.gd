@@ -216,7 +216,7 @@ static func held_over(p_hero: Node3D) -> void:
 
 static func _camera(p_hero: Node) -> ThirdPersonCamera:
 	var rig: Variant = p_hero.get("camera_rig") if p_hero else null
-	return rig as ThirdPersonCamera if rig is ThirdPersonCamera and is_instance_valid(rig) else null
+	return rig as ThirdPersonCamera if is_instance_valid(rig) and rig is ThirdPersonCamera else null
 
 
 ## Shake amplitude for a tier at the current quality (low quality: heavy hits only).
@@ -403,7 +403,7 @@ func close_combo() -> String:
 	var text := ""
 	if _combo_hits >= COMBO_MIN_HITS and _combo_total > 0 and is_instance_valid(hero):
 		var parent: Variant = hero.get("field")
-		var where := parent as Node3D if parent is Node3D and is_instance_valid(parent) else hero.get_parent() as Node3D
+		var where := parent as Node3D if is_instance_valid(parent) and parent is Node3D else hero.get_parent() as Node3D
 		text = "รวม %d ฮิต %s" % [_combo_hits, group_digits(_combo_total)]
 		if where:
 			var label := BattleVfx.floating_text(where, _combo_pos + Vector3(0, 0.9, 0), text, Color("ffd84a"), 1.3, Color(0.2, 0.06, 0.0), 26)
