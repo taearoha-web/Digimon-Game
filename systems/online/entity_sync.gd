@@ -574,7 +574,8 @@ func _send_snapshot() -> void:
 		var best := INF
 		for p in _member_pos:
 			best = minf(best, Vector2(p.x - mob.global_position.x, p.z - mob.global_position.z).length())
-		if everywhere or best <= NEAR:
+		# (The nine-tailed fox is seen from anywhere in its map, its gate too.)
+		if everywhere or best <= NEAR or mob.rooted():
 			_cands.append([best, eid])
 	if _cands.size() > SNAP_CAP:
 		_cands.sort_custom(func(a: Array, b: Array) -> bool: return float(a[0]) < float(b[0]))

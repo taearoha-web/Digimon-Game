@@ -5,10 +5,10 @@ extends Node
 ##     --path . res://tests/tools/fox_raid_shots.tscn -- OUT [WIDTH HEIGHT [QUALITY]] [state state …]
 ## "cam=PITCH,DISTANCE,FOV,HEIGHT" (more than one allowed): every picture again through that view, to
 ## compare with the map's own; "crowd=N": exactly N world players.
-## States: calm, gather, wake, stand, fight, claw, tails, rain, beam, spirits, moon, rage, down.
+## States: calm, gather, wake, stand, fight, claw, tails, rain, beam, spirits, moon, fallen, rage, down.
 const Dps := preload("res://tests/tools/class_dps_probe.gd")
 const Probe := preload("res://tests/tools/fox_probe.gd")
-const ALL := ["calm", "gather", "wake", "stand", "fight", "claw", "tails", "rain", "beam", "spirits", "moon", "rage", "down"]
+const ALL := ["calm", "gather", "wake", "stand", "fight", "claw", "tails", "rain", "beam", "spirits", "moon", "fallen", "rage", "down"]
 
 var main: Node
 var out := "user://fox_raid"
@@ -120,6 +120,18 @@ func shoot(state: String) -> void:
 					r._rest = 5.0
 					hero.target = fox
 					await get_tree().create_timer(2.5).timeout
+				"fallen":
+					hero.target = fox
+					hero.set_auto(true)
+					await get_tree().create_timer(3.0).timeout
+					hero._invulnerable_until = 0
+					hero.stats["dodge"] = 0.0
+					hero.take_damage(1.0e12)
+					await get_tree().create_timer(1.6).timeout
+					await snap("fallen")
+					await get_tree().create_timer(4.4).timeout
+					await snap("risen")
+					return
 				"rage":
 					fox.hp = int(fox.max_hp * 0.149)
 					await get_tree().create_timer(4.0).timeout
@@ -135,6 +147,11 @@ func shoot(state: String) -> void:
 					var lead := float(c.get("lead", 1.5))
 					await get_tree().create_timer(lead * 0.75).timeout
 					await snap(state + "_warn")
+					if state == "moon":
+						# A hero who read it: in the nearest circle of light in time.
+						var safe: Array = (c.shapes as Array)[0].safe
+						safe.sort_custom(func(a: Array, b: Array) -> bool: return (a[0] as Vector3).distance_to(hero.global_position) < (b[0] as Vector3).distance_to(hero.global_position))
+						hero.global_position = Vector3((safe[0][0] as Vector3).x, hero.global_position.y, (safe[0][0] as Vector3).z)
 					await get_tree().create_timer(lead * 0.25 + 0.25).timeout
 	await snap(state)
 
@@ -151,4 +168,4 @@ func snap(id: String) -> void:
 		get_viewport().get_texture().get_image().save_png("%s/%s%s.png" % [out, id, "" if k == 0 else "_cam%d" % k])
 	view(rig, own)
 	Engine.time_scale = 1.0
-	print("SHOT %s draws %d prims %d" % [id, RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_DRAW_CALLS_IN_FRAME), RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_PRIMITIVES_IN_FRAME)])
+	print("SHOT %s hero %s %d hp, draws %d prims %d" % [id, "down" if main.zone.hero.is_dead() else String(main.zone.hero.visual.anim.current_animation), Game.profile.hp, RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_DRAW_CALLS_IN_FRAME), RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_PRIMITIVES_IN_FRAME)])

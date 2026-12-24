@@ -342,6 +342,15 @@ floors with its own hero and AI party (world players in `Game.world_party`).
   eid seen. The other players keep their mirrors (frames from the new host only) and drop
   the ones the new host does not name within 10 s. When the host leaves and nobody else is
   left (`host` id null) the last player keeps the mirrored monsters the same way.
+- **The nine-tailed fox** (zone `fox_shrine`, FoxRaid): an open zone like any other; its host
+  makes the fox's moves and tells them as `ent_event` `ev` "fox" on the fox's `eid`:
+  `{k, s, l, x, z}` a move (`k` its kind, `l` the seconds of warning, `x, z` its way, `s` its
+  shapes: `["c", at, x, z, r]`, `["f", at, x, z, r, half, dx, dz]`, `["l", at, x, z, len, w, dx, dz]`,
+  `["o", at, x, z, r, [[x, z, r], ...]]`, `at` seconds after the first blow); every game judges
+  its own hero and party against them. Every 2 s `{b, r, n, win}` the damage board: rows
+  `[key, name, dealt, rank]` (`o:<id>` a real player), `r` everyone else's damage, `n` how many
+  fight; `{down}` the window whose fox already fell. Each game pays its own hero when the fox's
+  `dead` comes; a new host carries fox, board and spirits on.
 - **AI world players.** The zone host's game runs them (WorldPresence) and sends
   `wp_snap {zone, ps:[[index, x, z, yaw, anim, flags]]}` 4 times a second (index =
   WorldPlayers roster index; anim "idle"/"run"/"attack"/"skill:<id>"/"dead" (the client

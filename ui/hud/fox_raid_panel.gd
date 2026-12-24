@@ -16,6 +16,8 @@ const RANK_COLORS := [Color("ffd84a"), Color("dfe8f5"), Color("f0a868")]
 const MINE := Color("8fffb0")
 const BOARD_W := 214.0
 const BAR_HIGH := 25.0
+## The figures are thin in the plain font: over a fight they are written in the bold one.
+const BOLD := preload("res://ui/theme/fonts/bold_font.tres")
 ## The strip's top edge: the card's, the fight's bar.
 const TOP := 8.0
 const TOP_FIGHT := 3.0
@@ -87,16 +89,14 @@ class HealthBar:
 		# The move under way: a thin line that closes until it lands.
 		if winding >= 0.0:
 			draw_rect(Rect2(Vector2(0, size.y - 2.0), Vector2(size.x * clampf(winding, 0.0, 1.0), 2.0)), Color("ffe27a"))
-		var font := get_theme_default_font()
-		if font == null:
-			return
-		var fs := 16
+		var font: Font = BOLD
+		var fs := 17
 		var line := size.y * 0.5 + (font.get_ascent(fs) - font.get_descent(fs)) * 0.5
 		for k in 3:
 			var wide := font.get_string_size(texts[k], HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x
 			var at := Vector2([9.0, (size.x - wide) * 0.5, size.x - wide - 9.0][k], line)
-			draw_string_outline(font, at, texts[k], HORIZONTAL_ALIGNMENT_LEFT, -1, fs, 6, Color(0.08, 0.02, 0.06, 0.9))
-			draw_string(font, at, texts[k], HORIZONTAL_ALIGNMENT_LEFT, -1, fs, WARN if k == 2 and hurry else (GOLD if k == 0 else Color.WHITE))
+			draw_string_outline(font, at, texts[k], HORIZONTAL_ALIGNMENT_LEFT, -1, fs, 5, Color(0.12, 0.02, 0.06, 0.95))
+			draw_string(font, at, texts[k], HORIZONTAL_ALIGNMENT_LEFT, -1, fs, Color("ffe27a") if k == 2 and hurry else (Color("fff0c8") if k == 0 else Color.WHITE))
 
 	var _boxes := {}
 
@@ -191,6 +191,7 @@ func _small(parent: Control, color: Color, points: int) -> Label:
 	l.add_theme_constant_override("outline_size", 5)
 	l.add_theme_color_override("font_outline_color", Color(0, 0, 0, 0.85))
 	l.add_theme_font_size_override("font_size", points)
+	l.add_theme_font_override("font", BOLD)
 	parent.add_child(l)
 	return l
 
