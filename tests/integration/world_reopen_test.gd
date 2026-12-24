@@ -303,8 +303,8 @@ func _league_and_maze() -> void:
 	var start := WorldPlayers.START_UNIX
 	var first := GuildLeague.next_slot(float(GuildLeague.LEAGUE_START) - 1.0)
 	check(first >= start and first == GuildLeague.LEAGUE_START and GuildLeague.is_round(first), "the first league round is the opening day's 18:00 (%d)" % first)
-	var noon := GuildLeague.next_slot(float(start) - 1.0)
-	check(noon < first and not GuildLeague.is_round(noon), "the opening day's 12:00 is no league round (%d)" % noon)
+	check(GuildLeague.next_slot(float(start)) == first and GuildLeague.live_slot(float(start) + 4.0 * 3600.0 + 60.0) == -1, "from the opening on it is the next round: nothing is on at 12:00")
+	check(GuildLeague.rounds_on(WorldEvents.day_of(float(first))).map(func(r: Dictionary) -> int: return int(r.at)) == [first, first + 9000] and GuildLeague.schedule(GuildLeague.week_of(float(first))).size() == 20, "the day's list has 18:00 and 20:30")
 	check(GuildLeague.holder_after(first - 1) == 0, "nobody holds the castle before the first round")
 	check(not GuildLeague.is_round(1795240800) or 1795240800 >= start, "the extra round of 21 Nov was before it")
 	check(LeagueRounds.clean(start - 3600, {"at": start - 3600, "g": [1, 2, 3, 4], "k": [0, 0, 0, 0], "c": [0, 0, 0, 0], "held": 1, "own": 0}).is_empty(), "a round result from before the reopening is never taken")
