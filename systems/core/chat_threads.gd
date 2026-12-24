@@ -1,200 +1,46 @@
 class_name ChatThreads
 extends RefCounted
-## Conversations among the world players, made in the game (free, offline): one player
-## opens a topic and one to three others answer within a few seconds, now and then with
-## a word back from the first (2-3 turn exchanges). The topics follow the opener's own
-## state: a newcomer asks for a party or where to level, a mid-level player talks of the
-## field boss, a starred one of the drowned abyss (ห้วงสมุทรอสูร), the 250★ set and
-## mounts, a ★300 player of its God promotion, a guild member of the guild war; stall
-## keepers pitch what they really have (WorldChat.line_for), a player looking to buy a
-## jewel gets the real stalls' answers (ChatTrade). Each player's play style colours its
-## words (voice). WorldPresence schedules the lines (and keeps the rate readable);
-## "guild" and "party" threads run among the hero's guild mates and party members.
+## Conversations among the world players, made in the game (free, offline): whole talks
+## (ChatTalks: an opener, the answers to that very line, a follow-up and a closing) cast
+## with people online who can truly say their lines. The topic follows the opener's own
+## state (topic_for): a newcomer asks how to start, a starred player talks of the field it
+## stands in, the fox about to wake, ★500 gear, its luck at the forge, the season... Each
+## player keeps one way to talk (persona, voice) and one word for itself (pronoun). A talk
+## said lately waits its turn (note), and who promised one thing (a line's "{plan:x}") does
+## not promise another for PLAN_KEEP seconds. WorldPresence says the lines (and keeps the
+## rate readable, a talk whole or not at all); "guild" and "party" talks run among the
+## hero's guild mates and party members.
 ##
-## The players only say true things. A line names the real field, its boss, the
-## speaker's level and stars, class, guild and God title; what it found, enhanced,
-## forged or rode comes from its real gear and the last NEWS_WORLD_HOURS world hours of
-## its gear events (WorldGear: news): "ตีบวกอาวุธ +7 ติดแล้ว" only after that very
-## enhance, "หลอมชุดเซต... ได้ชิ้นที่ 3" only with three pieces, a drop names the real
-## find. The topics drop, enhance_ok, enhance_fail, wings and the set / mount news are
-## opened only with such an event. A line may start with conditions on its speaker
-## ("{god}", "{abyss}", "{set0}"... cond_ok), and a line whose placeholder has no real
-## value for this speaker is never said; what is left is game knowledge read from the
-## game's own constants (rules), feelings, jokes and questions.
+## The players only say true things. A line names the real field, its boss and how that
+## boss stands now (BossWorld), the speaker's level and stars, class, guild and God title;
+## what it found, enhanced, forged or rode comes from its real gear and the last
+## NEWS_WORLD_HOURS world hours of its gear events (WorldGear: news). A line may start with
+## conditions on its speaker ("{god}", "{near}"... cond_ok, _holds), and a line whose
+## placeholder has no real value for this speaker is never said; what is left is game
+## knowledge read from the game's own constants (rule_vars), feelings, jokes and questions.
 
-## Answers after the opening line: 1, 2 or 3, by these chances.
-const REPLY_ODDS := [0.45, 0.4, 0.15]
-## The opener answers back this often (a third turn).
-const BACK_CHANCE := 0.45
 ## Seconds before an answer (one types after the other).
 const GAP := Vector2(1.8, 3.6)
+## How often a line marked "said now and then" (ChatTalks) is said.
+const MAYBE := 0.62
+## A talk held in the last TALK_REST seconds is passed over while another can be held.
+const TALK_REST := 1500.0
+## Seconds a player keeps to what it promised ("{plan:fox}").
+const PLAN_KEEP := 300.0
 ## How far back (world hours) a player's gear events still count as news.
 const NEWS_WORLD_HOURS := 2.0
 
-## Topics: lines that open it, answers to it ("reply") and the opener's word back ("back").
-## Speaker: %me, %to (who it answers), %lv ("Lv.80" / "Lv.100 ★120"), %job, %god, %left
-## (stars to ★300), %guild / %rival, %zone (where it stands), %my... (its own gear:
-## %mymount, %mymountlv, %mypieces, %mywings, %mydplus, %mydrop). The opener's thread:
-## %field / %boss / %respawn (its field, the boss and its respawn minutes), %drop (its
-## latest find), %eslot %efrom %eto (its latest enhance), %fslot %ffrom %fnext %flost
-## %fjewel %fchance %fails (its latest failed try), %newpiece (set piece forged),
-## %mupname %muplv / %mnew (mount levelled / made), %wingsnew, %mat (its
-## mount's material, while it still levels it), %setname. Rules: %abyss %abyssstar %deepmob %godstars
-## %godfee %wbtime %wartime %regmin %setstars %setmax %setbonus %craft %coreodds
-## %jewelx %pbonus %wingdrop %starwing %drake, the nine-tailed fox's %fox... (fox_vars).
-## Also %online and %name2.
-const TOPICS := {
-	# เขาวงกตหนึ่งในใต้หล้า (MazeWar): who leads the week and the speaker's own place, read
-	# off MazeWar.standings (%mzlead %mzleadk, %mzrank %mzkills: only a speaker in the race).
-	"maze": {
-		"open": ["{maze}ใครเข้า%mazeบ้าง ตอนนี้ %mzlead นำอยู่ %mzleadk คิล", "{inmaze}อยู่ใน%mazeนะ ตอนนี้อันดับ %mzrank แล้ว %mzkills คิล",
-			"{maze}สัปดาห์นี้ %mzlead โหดมาก %mzleadk คิลแล้ว ใครจะล้มได้", "{maze}ไปตีบวกเพิ่มก่อน แล้วจะกลับไปแย่งหนึ่งในใต้หล้า ตอนนี้อันดับ %mzrank",
-			"{maze}อยากได้ยศหนึ่งในใต้หล้าจัง ตีบวกเสร็จจะเข้าเขาวงกตอีกรอบ"],
-		"reply": ["{maze}%mzlead เก่งจริง ตอนนี้ %mzleadk คิล", "{maze}ผมอันดับ %mzrank อยู่ %mzkills คิล ยังห่างอีกเยอะ", "{maze}เจอกันในเขาวงกตนะ %to",
-			"{maze}เข้าไปทีไรโดนดักหัวมุมทุกที", "{maze}เจ็บก็วิ่งเข้าที่หลบภัยไว้ก่อน แต่อยู่นานไม่ได้นะ"],
-		"back": ["{maze}สู้ ๆ เดี๋ยวเจอกันข้างใน", "ขอบใจ %to ไว้ไปล่าหัวด้วยกัน"],
-	},
-	"greet": {
-		"open": ["สวัสดีทุกคน~", "หวัดดีชาว%zone", "มาแล้วจ้า วันนี้ออนกันเยอะเลย %online คน", "ดีครับ มาแล้ว", "หวัดดี ใครออนบ้าง", "หวัดดีทุกคน จะเช้าหรือดึกก็ลุย 555"],
-		"reply": ["หวัดดี %to!", "ดีจ้า %to", "ยินดีต้อนรับ %to", "หวัดดี มาล่าด้วยกันไหม %to", "ดีจ้า %to วันนี้ไปไหน", "เย้ %to มาแล้ว"],
-		"back": ["{field}ไปเก็บเวลที่%field ก่อนนะ", "ขอบคุณทุกคน~", "ไว้ตี้กันนะ"],
-	},
-	"party": {
-		"open": ["หาตี้%field ใครว่างบ้าง", "%lv หาปาร์ตี้เก็บเวลที่%field", "%job %lv หาตี้%field ด่วน ๆ", "ใครไป%field บ้าง ไปด้วยกันไหม", "หาเพื่อนตี้ฟาร์ม%field ยาว ๆ"],
-		"reply": ["ไปด้วย ๆ %to รอแป๊บ", "ขอจอยด้วยคน %lv", "เดี๋ยวตามไป ขอเติมยาก่อน", "ตี้เต็มยัง %to", "ไปไม่ได้อ่ะ ขอโทษน้า ไว้รอบหน้านะ", "ลองชวน %name2 ดูสิ"],
-		"back": ["โอเค เชิญเลย %to", "ขอบคุณน้า", "มาเลย รอที่จุดวาป", "ได้ ๆ มาเลย"],
-	},
-	"level": {
-		"open": ["%lv ควรไปเก็บเวลที่ไหนดี", "%job อัปสกิลไหนก่อนดี", "เลเวลขึ้นช้าจัง ทำไงดี", "{newbie}มือใหม่ครับ %field มอนตีเจ็บจัง", "มีทริคประหยัดยาเลือดไหม"],
-		"reply": ["ไป%field เลย มอนกำลังดี", "อัปท่าหลักก่อน แล้วค่อยเก็บท่าเสริม", "ใจเย็น ๆ %to เดี๋ยวก็ขึ้น", "หาตี้สิ ตี้ได้ EXP รวมเพิ่ม %pbonus เปอร์เซ็นต์ต่อเพื่อนหนึ่งคน", "ยาที่แผงในหมู่บ้านถูกกว่าร้านค้านะ", "ใส่ของที่ดรอปให้ครบก่อน %to", "ช่วง %expname %exptime คุ้มสุดนะ"],
-		"back": ["ขอบคุณมากเลย %to", "โอเค จะลองดู", "เข้าใจละ ขอบใจ ๆ"],
-	},
-	"boss": {
-		"open": ["%boss ที่%field ล้มแล้วเกิดใหม่ราว %respawn นาที ใครไปบ้าง", "ใครเห็น%boss ตายยัง", "{field}รอ%boss อยู่ ใครจะมาแย่งไหม 555", "%boss ตีเจ็บมาก ระวังกันด้วย", "บอสโลกมาทุกวัน %wbtime ใครไปบ้าง"],
-		"reply": ["ไปด้วย ๆ ขอเก็บ EXP ด้วย", "เมื่อกี้ได้%mydrop มาเหมือนกัน", "%boss ตีเจ็บนะ ระวังท่าแรง", "จองไว้ก่อน 555", "ไม่ทันแล้วอ่ะ ไว้รอบหน้า", "ใครไปบ้าง เดี๋ยวตามไป"],
-		"back": ["โอเค เจอกันที่%field", "555 ไม่แย่งหรอก ตีด้วยกัน", "ขอบใจ %to", "รีบมานะ"],
-	},
-	"drop": {
-		"open": ["ได้%drop แล้ว!", "เพิ่งดรอป%drop มือสั่นเลย", "วันนี้ดวงดี ได้%drop", "{field}ล่าที่%field อยู่ เพิ่งได้%drop", "ฟาร์มมานาน ในที่สุดก็ได้%drop"],
-		"reply": ["โห ยินดีด้วย %to!", "อยากได้บ้างจัง 555", "ขอแบ่งดวงหน่อย %to", "ขายไหม %to ให้ราคาดี", "อิจฉาเลย", "แคปไว้ยัง 555"],
-		"back": ["ยังไม่ขายนะ เก็บไว้ก่อน 555", "ขอบคุณ ๆ", "ดวงล้วน ๆ 555", "ไว้ได้อีกชิ้นจะเอาไปตั้งแผง"],
-	},
-	"enhance_fail": {
-		"open": ["ตีบวก%fslot จาก +%ffrom ไม่ติด %flost", "ลุ้นตี%fslot +%fnext อยู่ ใครมี%fjewel ขายบ้าง", "ตีบวกพลาด %fails รอบแล้ว ร้องไห้", "ช่างตีเหล็กวันนี้ใจร้ายมาก %fslot +%fnext ไม่ติดเลย"],
-		"reply": ["ใจเย็น ๆ %to ลองใหม่นะ", "เข้าใจเลย ใจหายแทน 555", "ลองไปดูเพชรตามแผงในหมู่บ้านสิ", "+%fnext โอกาสติด %fchance เปอร์เซ็นต์เองนะ สู้ ๆ", "สู้ ๆ %to", "ตีตอนดึกติดง่ายจริงไหมนะ 555"],
-		"back": ["จะลองอีกรอบ ภาวนาด้วย", "ขอบใจนะ %to", "ไม่ไหวละ พักก่อน", "ไปฟาร์มเพชรต่อ T_T"],
-	},
-	"enhance_ok": {
-		"open": ["ตีบวก%eslot +%eto ติดแล้ว!", "%eslot +%efrom ไป +%eto ผ่าน! ช่างตีเหล็กใจดีวันนี้", "ตีบวก%eslot ติด +%eto เลย ดวงมาก", "ในที่สุด%eslot ก็ +%eto ไปล่าต่อ"],
-		"reply": ["ยินดีด้วย %to!", "+%eto โหดมาก แบ่งดวงหน่อย", "เทพจริง %to", "เดี๋ยวขอไปตีบ้าง 555", "ใส่แล้วตีแรงขึ้นเยอะไหม"],
-		"back": ["แรงขึ้นจริง", "ขอบคุณ ๆ", "555 ดวงล้วน ๆ"],
-	},
-	"god_done": {
-		"open": ["{god}เปลี่ยนเป็น%god แล้ว! สกิลเทพสวยมาก", "{god}ในที่สุดก็เป็น%god ★%godstars แล้ว", "{god}สกิลเทพของ%job แรงเกินคาด", "ใครยังไม่ไปเปลี่ยนเทพเจ้า ไปหาปรมาจารย์ผู้เปลี่ยนชะตาได้เลยนะ"],
-		"reply": ["ยินดีด้วย %to โคตรเท่", "ขอดูสกิลเทพหน่อย %to", "{far}ฉันยังอีกไกลเลย 555 %lv เอง", "เทพเจ้าคนที่เท่าไหร่ของเซิร์ฟแล้วเนี่ย", "{notgod}รอฉันด้วย!"],
-		"back": ["เดี๋ยวไปโชว์ที่หมู่บ้าน", "ลุยกันต่อ!", "ขอบคุณทุกคน~"],
-	},
-	"god_soon": {
-		"open": ["{waiting}อีก %left ดาวจะถึง ★%godstars แล้ว อยากเป็นเทพเจ้า", "ใครเป็นเทพเจ้าแห่งอาชีพแล้วบ้าง สกิลเทพแรงไหม", "เปลี่ยนเทพเจ้าค่าธรรมเนียม %godfee ทอง ต้องเก็บเงินแล้ว"],
-		"reply": ["สู้ ๆ %to", "{god}แรงมาก สกิลเทพเคลียร์มอนสบายเลย", "ถึง ★%abyssstar แล้วไปฟาร์ม%abyss ได้นะ", "เปลี่ยนแล้วค่าพลังขึ้นเยอะเลยนะ", "{waiting}ฉันก็รออยู่เหมือนกัน"],
-		"back": ["ลุยต่อ!", "ขอบใจ %to", "ไปเก็บดาวต่อละ"],
-	},
-	"abyss": {
-		"open": ["{abyss}%abyss มอนถึกมาก ใครไปบ้าง", "{abyss}%abyss สวยมาก", "%abyss ดรอปเพชรเยอะจริงไหม", "{inabyss}ฟาร์ม%abyss หาแก่นเทพอยู่ ดรอปยากจัง", "{abyss}%deepmob ถึกมาก ระวังกันด้วย"],
-		"reply": ["ต้อง ★%abyssstar ก่อนนะถึงเข้าได้", "จริง เพชรม่วงกับชาออสร่วงเยอะกว่าสนามทั่วไป %jewelx เท่า", "{abyss}ไปด้วย ๆ ฉัน %lv", "%deepmob ถึกมาก ระวัง", "แก่นเทพดรอปแค่ %coreodds เปอร์เซ็นต์ต่อตัวเอง", "ระวังกันด้วยนะ"],
-		"back": ["{abyss}ไปกัน รอที่ทางเข้า", "ขอบใจ %to", "{inabyss}จะฟาร์มต่ออีกสักพัก"],
-	},
-	"set": {
-		"open": ["หลอม%setname ได้ชิ้นที่ %newpiece แล้ว!", "%setname มี %mypieces ชิ้นแล้ว", "ใครหลอมชุดเซตแล้วบ้าง แก่นเทพหายากมาก", "ชุดเซต %setstars ดาว ใส่ครบ %setmax ชิ้นโหดจริงไหม", "ถ้าได้แก่นเทพ หลอมชิ้นไหนก่อนดี"],
-		"reply": ["ครบ 4 ชิ้นได้พลังโจมตีกับพลังป้องกันเพิ่ม %setbonus เปอร์เซ็นต์", "แก่นเทพดรอปที่%abyss กับ%lotus นะ", "หลอมชิ้นเซตอาวุธ เกราะ หมวก รองเท้า ต้องใช้ชิ้นชุดเทพ +%setdivplus ของช่องนั้นด้วยนะ", "ยินดีด้วย %to!", "{set0}ฉันยังไม่มีชิ้นเซตสักชิ้นเลย 555", "ฉันมี %mypieces ชิ้นแล้ว", "หลอมอาวุธก่อนเลย คุ้มสุด", "หลอมติดแค่ %craft เปอร์เซ็นต์นะ ใจเย็น ๆ"],
-		"back": ["โอเค เดี๋ยวลองดู", "ขอบใจ %to", "{setnear}อีกนิดจะครบแล้ว"],
-	},
-	"mount": {
-		"open": ["ได้%mnew แล้ว วิ่งไวขึ้นเยอะ", "อัป%mupname เลเวล %muplv สำเร็จ!", "ขี่%mymount เลเวล %mymountlv อยู่ วิ่งไวดี", "ใครขี่%drake บ้าง ขอดูหน่อย", "กำลังเก็บ%mat อยู่ ดรอปยากจัง"],
-		"reply": ["เท่มาก %to", "ฉันขี่%mymount เลเวล %mymountlv อยู่", "{nomount}ฉันยังไม่มีสัตว์ขี่เลย 555", "%mymount คือที่สุด", "ยินดีด้วย!"],
-		"back": ["ไว้ขี่ไปให้ดูนะ", "ขอบคุณ ๆ", "ลุยฟาร์มต่อ"],
-	},
-	"wings": {
-		"open": ["ได้%wingsnew แล้ว! บินสบายเลย", "ใส่%mywings อยู่ บินสบายเลย", "อยากได้ปีก ต้องล่าบอส Lv.%wingdrop ใช่ไหม"],
-		"reply": ["ยินดีด้วย %to!", "เท่มาก", "{nowings}ฉันยังไม่มีปีกเลย", "ปีกดรอปจากบอส Lv.%wingdrop นะ", "ถึง ★%starwing ก็หลอมปีกดาวได้นะ"],
-		"back": ["ขอบคุณ ๆ", "บินไปล่าต่อละ"],
-	},
-	"war": {
-		"open": ["{lineup}อีก %warin นาทีกิลด์วอรอบ %wartime แล้ว ตัวจริงมารวมพลหน้าผู้บัญชาการกันนะ", "{lineup}ใครติดตัวจริงรอบ %wartime มาจัดปาร์ตี้หน้าผู้บัญชาการกัน", "{lineup}%rival รอบนี้ไม่รอดแน่", "{guild}กิลด์วอรอบ %wartime อีก %warin นาที ชิงปราสาทกันทั้ง 4 กิลด์"],
-		"reply": ["{lineup}ไปแน่นอน! กำลังไปรวมพล", "{guild}%guild สู้ ๆ", "{guild}%rival เก่งนะ ระวังด้วย", "{notlineup}ฉันไม่ติดตัวจริงรอบนี้ ขอดูอยู่ข้างสนาม 555", "เตรียมยาไว้เยอะ ๆ", "{regopen}ยังลงชื่อได้อีก %regleft นาทีนะ"],
-		"back": ["{lineup}เจอกันที่สนาม", "จัดไป!", "ขอบใจทุกคน"],
-	},
-	"joke": {
-		"open": ["ต้นซากุระกลางหมู่บ้านสวยจัง", "สไลม์ชมพูน่ารักจนไม่อยากตี 555", "ใครเคยลืมใส่อาวุธออกไปล่าบ้าง 555", "ใครเห็นไก่ป่าวิ่งไล่คนบ้าง", "สัตว์เลี้ยงในคอกหมู่บ้านน่ารักจัง", "ใครเคยกดวาร์ปกลับเมืองกลางบอสบ้าง 555"],
-		"reply": ["555 เกิดขึ้นได้", "ฮามาก %to", "555 นึกภาพออกเลย", "แคปไว้ยัง 555", "จริงด้วย 555"],
-		"back": ["555 ใช่ไหมล่ะ", "ขำตัวเอง", "555 ไปล่าต่อละ"],
-	},
-	"help": {
-		"open": ["{stars}ใครว่างช่วยพาเก็บดาวหน่อย", "ขอคนช่วยตี%boss หน่อย", "ใครมียาเลือดขายบ้าง", "ใครรู้ทางไป%field บ้าง"],
-		"reply": ["เดี๋ยวไปช่วย %to", "ว่างอยู่ ไปกัน", "ยาที่แผงในหมู่บ้านถูกกว่าร้านค้านะ", "ไปที่จุดวาปในหมู่บ้านแล้วเลือก%field เลย", "ติดอยู่อ่ะ ขอโทษนะ %to"],
-		"back": ["ขอบคุณมาก %to", "รอที่%field นะ", "เพื่อนกิลด์ดีที่สุด"],
-	},
-	# เกาะลอยฟ้าเทพมังกร (SkyIsleData): where it is, what it drops and the rare dragon, every
-	# number from SkyIsleLoot / SkyIsleData / WorldEvents (rule_vars: %isle %islestar
-	# %isleprev %isleweapon %islewings %dweapon %dwing %dfrag %degg %fragneed %rare
-	# %raretimes %raremin).
-	"isle": {
-		"open": ["{isle}%isle มอนถึกมาก ใครไปบ้าง", "{inisle}ฟาร์ม%isle อยู่ ลุ้น%isleweapon %dweapon เปอร์เซ็นต์ต่อตัว", "%isleweapon ที่%isle ออกยากไหม ใครรู้บ้าง",
-			"{isle}ใครเจอ%rare ที่%isle บ้าง", "%rare โผล่วันละกี่รอบ ใครรู้บ้าง", "%isle เข้ายังไง ใครรู้บ้าง", "{inisle}เห็นลำแสงสีรุ้งเมื่อไหร่รีบวิ่งไปเลย นั่นแหละ%rare"],
-		"reply": ["ต้อง ★%islestar ก่อนนะถึงเข้า%isle ได้", "%isleweapon โอกาส %dweapon เปอร์เซ็นต์ต่อตัว ส่วน%islewings %dwing เปอร์เซ็นต์เอง",
-			"%rare มาวันละ %raretimes รอบ รอบละ %raremin นาที เวลาไม่ซ้ำกันสักวัน", "ทางเข้าอยู่ต่อจาก%isleprev", "ชิ้นส่วนคอสตูมต้องสะสมให้ครบ %fragneed ก่อนถึงแลกชุดได้ โอกาส %dfrag เปอร์เซ็นต์ต่อตัว",
-			"ไข่สัตว์ขี่ที่นั่นโอกาส %degg เปอร์เซ็นต์ต่อตัว ใจเย็น ๆ", "ใครได้แจ็กพอตที่นั่น ประกาศทั้งเซิร์ฟเลยนะ", "{isle}ไปด้วย ๆ ฉัน %lv", "เห็นลำแสงสีรุ้งกลางสนามเมื่อไหร่ นั่นแหละ%rare",
-			"{inisle}อยู่%isle นี่แหละ มาเลย"],
-		"back": ["ขอบใจ %to", "{isle}ไปลุ้นกัน", "{inisle}จะฟาร์มต่ออีกสักพัก", "โอเค เข้าใจละ"],
-	},
-	# The nine-tailed fox (FoxShrineData): its hours, the orb and its mount, every number from
-	# FoxShrineData / FoxLoot / MountData (fox_vars). "{foxgo}": the speaker takes part in the
-	# window that is on or comes next.
-	"fox": {
-		"open": ["%fox ตื่นทุก %foxevery ชั่วโมงที่%foxzone ใครเคยไปบ้าง", "{fox}อีก %foxin นาที%foxจะตื่นแล้ว ใครไปบ้าง", "{fox}%foxตื่นแล้ว! เหลือ %foxleft นาที รีบไปกัน",
-			"{foxgo}รอบ %foxtime จะไปตี%fox ใครไปด้วยบ้าง", "ใครทำสัตว์ขี่%foxติดแล้วบ้าง อยากเห็น", "{fox}%foxorbได้แน่นอนทุกรอบที่ไปสู้ คุ้มดีนะ"],
-		"reply": ["ต้อง ★%foxstar ก่อนนะถึงเข้า%foxzoneได้", "{foxgo}ไปด้วย ฉัน %lv เจอกันที่%foxzone", "ช่วยสู้ก็รับ%foxorb %foxorbs ลูกแน่นอน อันดับ 1 ถึง %foxtop ได้เยอะกว่า",
-			"สัตว์ขี่ตัวนั้นใช้%foxorb 1 ลูกต่อครั้ง ติด %foxodds เปอร์เซ็นต์ ใจเย็น ๆ", "มันตื่นครั้งละ %foxmin นาที อย่าไปสาย", "ลุ้นชุดเทวาลัยจากมันได้ด้วย โอกาส %foxpiece เปอร์เซ็นต์"],
-		"back": ["ขอบใจ %to", "{foxgo}เจอกันที่%foxzone", "โอเค เข้าใจละ"],
-	},
-	# A world player's jackpot on the isle was just announced to the server (IsleLuck;
-	# WorldPresence forces this topic with the winner opening, ctx.vars: %jrate %jitem).
-	"jackpot": {
-		"open": ["ดรอปจริงด้วย!! มือสั่นเลย", "ฟาร์ม%isle มานาน ในที่สุดก็ออก", "ขอบคุณเทพมังกร 555", "แจ็กพอตแตกแล้ว! เห็นประกาศกันไหม"],
-		"reply": ["โห ยินดีด้วย %to!", "ดรอปจริงด้วย อิจฉาเลย", "ขอแบ่งดวงหน่อย %to", "อยากได้บ้างจัง", "{isle}เดี๋ยวตามไปฟาร์ม%isle ด้วย", "โอกาสแค่ %jrate เปอร์เซ็นต์ต่อตัวเองนะ ดวงมาก %to",
-			"แคปไว้ยัง 555", "ขายไหม %to ให้ราคาดี", "ยินดีด้วย %to เห็นประกาศเลย"],
-		"back": ["ขอบคุณทุกคน~", "ดวงล้วน ๆ 555", "ยังไม่ขายนะ 555", "ไปฟาร์มต่อละ"],
-	},
-	# A stall keeper's call (its lines name what it really has: WorldPresence passes them
-	# as ctx.open_lines) and the answers to it.
-	"stall": {
-		"open": [],
-		"reply": ["ราคาเท่าไหร่ %to", "เดี๋ยวแวะไปดูนะ %to", "ลดได้ไหม 555", "ยังอยู่ไหม %to", "ของ %to ดูดีนะ"],
-		"back": ["ยังอยู่จ้า มาเลย", "ต่อราคาได้ลอตละครั้งนะ", "แวะมาดูก่อนได้ ไม่ซื้อไม่ว่า"],
-	},
-	"next": {
-		"open": ["ฟาร์มต่อหรือไปตี%boss ดี", "ไปต่อ%field ไหมทีม", "ใครยาเหลือน้อยบอกนะ", "รอบนี้ฟาร์มลื่นมาก"],
-		"reply": ["ไปตีบอสเลย!", "ฟาร์มต่ออีกนิดก่อน", "ไปต่อเลย พร้อมแล้ว", "ลื่นจริง %to ตีโหด", "ตามหัวหน้าตี้เลย"],
-		"back": ["โอเค ไปกัน", "จัดไป!", "555 ลุย"],
-	},
-}
-## Said when every line of a turn needs a fact this speaker lacks.
-const PLAIN_LINES := {"open": ["สวัสดีทุกคน~"], "reply": ["555 จริง", "เห็นด้วย ๆ", "โอเค ๆ %to"], "back": ["ขอบใจ %to", "555 โอเค"]}
 ## Topics a guild or party chat may open (the world chat may open any).
 const CHANNEL_TOPICS := {
-	"guild": ["help", "war", "boss", "god_done", "god_soon", "abyss", "isle", "fox", "set", "enhance_ok", "enhance_fail", "greet", "drop", "mount", "wings"],
-	"party": ["next", "drop", "joke", "boss", "mount", "enhance_ok", "enhance_fail", "wings"],
+	"guild": ["help", "war", "warback", "castle", "boss", "worldboss", "event", "god_done", "god_soon", "star", "abyss", "isle", "fox", "set", "chatur", "build", "aura",
+		"enhance_ok", "enhance_fail", "greet", "drop", "mount", "wings", "maze", "xmas", "newyear", "chill", "travel"],
+	"party": ["next", "drop", "joke", "chill", "boss", "worldboss", "event", "mount", "build", "pet", "skill", "enhance_ok", "enhance_fail", "wings", "xmas", "newyear"],
 }
-## Words a play style ends some lines with (voice).
-const VOICE := {
-	"hardcore": ["", "", " ลุย", "!"],
-	"casual": ["", " 555", " ~", " ชิล ๆ"],
-	"student": ["", " อ่ะ", " งับ", " เดี๋ยวต้องไปทำการบ้าน"],
-	"night_owl": ["", " (หาว)", " ดึกแล้วยังไม่นอน 555"],
-	"afk": ["", " แวะดูร้านได้นะ"],
-	"newbie": [" ครับ", " (มือใหม่)", ""],
-}
-const VOICE_RATE := 0.35
+## The ways to talk (persona): each player has one, by its name, for good. A shop keeper's
+## and a newcomer's words are their own (voice).
+const PERSONAS: Array[String] = ["chatty", "shy", "veteran", "joker", "polite", "plain"]
+## How often a line takes its speaker's own touch.
+const VOICE_RATE := {"chatty": 0.4, "shy": 0.2, "veteran": 1.0, "joker": 0.25, "polite": 0.65, "plain": 0.0}
 ## A speaker below this level calls itself a newcomer.
 const NEWBIE_LEVEL := 15
 ## A 250★ set piece of the four divine slots is forged from that slot's divine piece at
@@ -320,9 +166,92 @@ static func my_vars(n: Dictionary) -> Dictionary:
 	var drop: Dictionary = n.get("drop", {})
 	if not drop.is_empty() and String(drop.get("item", "")) != "":
 		out["%mydrop"] = String(drop.item)
+	var weapon: Dictionary = g.get("weapon", {})
+	if int(weapon.get("plus", 0)) > 0:
+		out["%mywplus"] = str(int(weapon.plus))
+		out["%myweap"] = String(weapon.get("name", ""))
+	if int(g.get("chatur_pieces", 0)) > 0:
+		out["%mychatur"] = str(int(g.chatur_pieces))
+	var worn := set_words(g)
+	if worn != "":
+		out["%myset"] = worn
 	# The maze race: the week's leader and the speaker's own place (MazeWar.standings).
 	out.merge(n.get("maze", {}), true)
 	return out
+
+
+## The best two sets of gear g wears, in words ("ใส่ชุดเทวาลัย 4 ชิ้น กับจตุรเทพ 2 ชิ้น"), "" for none.
+static func set_words(g: Dictionary) -> String:
+	var parts: PackedStringArray = []
+	for row: Array in [["heaven_pieces", "ชุดเทวาลัย"], ["chatur_pieces", ChaturGear.TAG], ["sky_pieces", "ชุดมังกรฟ้า"], ["divine_pieces", "ชุดเทพ"]]:
+		if parts.size() < 2 and int(g.get(row[0], 0)) > 0:
+			parts.append("%s %d ชิ้น" % [row[1], int(g[row[0]])])
+	return "" if parts.is_empty() else "ใส่" + " กับ".join(parts)
+
+
+static var _fixed := {}
+
+
+## The rules that never change while the game runs, read off its constants once.
+static func fixed_vars() -> Dictionary:
+	if not _fixed.is_empty():
+		return _fixed
+	var steed := MountData.info("dark_steed")
+	var out := {
+		"%slots": str(ClassData.SLOTS), "%bslots": str(ClassData.BUFF_SLOTS),
+		"%glow": str(EnhanceFx.GLOW_FROM), "%bodyfx": str(EnhanceFx.BODY_FROM), "%safeplus": str(ChatBrain.SAFE_PLUS),
+		"%maxstar": str(Game.PARAGON_MAX), "%gwback": str(Game.GW_CKPT_LIFETIME / 60),
+		"%mountn": str(MountData.ALL.size()), "%mountmax": str(MountData.MAX_LEVEL), "%mountpct": MountData.chance_text("dark_steed").trim_suffix("%"),
+		"%steed": String(steed.get("name", "")), "%steedmat": String(ItemData.JEWELS[MountData.mat_of("dark_steed")].name),
+		"%foxmount": String(MountData.info(FoxLoot.MOUNT).get("name", "")),
+		"%chatur": ChaturGear.TAG, "%chstar": str(ChaturGear.STARS), "%chzone": ChaturGear.ZONE_TITLE, "%chplus": str(ChaturGear.FORGE_PLUS),
+		"%chforge": ChatFacts.pct(ChaturGear.FORGE_CHANCE), "%chcorew": str(int(ChaturGear.FORGE_CORES.weapon)), "%chcorea": str(int(ChaturGear.FORGE_CORES.armor)),
+		"%chcoreg": str(int(ChaturGear.FORGE_CORES.wings)), "%chjewel": ChatFacts.pct(ChaturGear.CORE_CHANCE),
+		"%chfull": str(ChaturSkillData.FULL), "%chcd": str(int(ChaturSkillData.CD)),
+		"%umb": String(ClassData.get_class_data(&"parasol").get("name", "")),
+		"%wbmin": str(WorldEvents.BOSS_LENGTH / 60), "%golden": WorldEvents.NAME_GOLDEN, "%goldevery": str(WorldEvents.GOLDEN_PERIOD / 60), "%goldmin": str(WorldEvents.GOLDEN_LENGTH / 60),
+		"%mazename": MazeWar.TITLE, "%hallmin": str(GuildHallData.BUFF_TIME / 60), "%steward": GuildHallData.STEWARD,
+		"%petfire": String(PetData.PETS.fire.name), "%petwater": String(PetData.PETS.water.name), "%petearth": String(PetData.PETS.earth.name),
+		"%xmgift": ChatFacts.pct(Christmas.GIFT_DROP), "%xmboss": str(Christmas.GIFT_BOSS), "%xmneed": str(Christmas.COSTUME_PIECES), "%xmexp": ChatFacts.pct(Christmas.BONUS_EXP),
+		"%xmuntil": _clock(float(Christmas.NIGHT_END)), "%xmend": Christmas.date_text(float(Christmas.END) - 60.0),
+		"%moonsafe": str(FoxMoves.MOON_SAFE), "%spiritheal": ChatFacts.pct(FoxShrineData.SPIRIT_HEAL),
+	}
+	for kind in ["claw", "tails", "rain", "beam", "spirits", "moon"]:
+		out["%mv" + kind] = FoxMoves.title(kind)
+	for skill in ClassData.pool(&"parasol"):
+		if skill.has("beam"):
+			out["%beam"] = String(skill.name)
+			out["%beamsecs"] = str(int((skill.beam as Dictionary).get("secs", 0)))
+			break
+	_fixed = out
+	return out
+
+
+static func _clock(t: float) -> String:
+	var s := WorldEvents.time_of_day(t)
+	return "%02d:%02d" % [s / 3600, (s % 3600) / 60]
+
+
+## What holds at time t alone: the world boss's place and minutes, the evening EXP's end.
+static func now_vars(t: float) -> Dictionary:
+	var out := {}
+	var zone: Dictionary = ZoneData.get_zone(WorldEvents.boss_zone(t))
+	var s := WorldEvents.time_of_day(t)
+	var to_go := (WorldEvents.BOSS_START - s) / 60
+	if to_go >= 1 and to_go <= BOSS_CALL:
+		out["%wbin"] = str(to_go)
+		out["%wbzone"] = String(zone.get("name", ""))
+	var left := (WorldEvents.BOSS_START + WorldEvents.BOSS_LENGTH - s) / 60
+	if s >= WorldEvents.BOSS_START and left >= 2:
+		out["%wbleft"] = str(left)
+		out["%wbzone"] = String(zone.get("name", ""))
+	if WorldEvents.evening_exp(t):
+		out["%expend"] = "%02d:%02d" % [WorldEvents.EXP_END / 3600, (WorldEvents.EXP_END % 3600) / 60]
+	return out
+
+
+## The world boss is talked of from this many minutes before it comes.
+const BOSS_CALL := 25
 
 
 ## Game knowledge from the game's own constants, for the lines that state a rule.
@@ -332,6 +261,8 @@ static func rule_vars(t: float) -> Dictionary:
 	var out := isle_vars()
 	out.merge(fox_vars(t))
 	out.merge(_rule_vars(t, abyss_mobs))
+	out.merge(fixed_vars())
+	out.merge(now_vars(t))
 	return out
 
 
@@ -440,13 +371,30 @@ static func topic_for(channel: String, s: Dictionary, rng: RandomNumberGenerator
 	var stars := int(s.get("stars", 0)) if level >= Game.MAX_LEVEL else 0
 	var guild := int(s.get("guild", 0))
 	var g: Dictionary = n.get("gear", {})
-	var weights := {"greet": 0.8, "joke": 0.8}
+	var now := WorldPresence.clock()
+	var weights := {"greet": 0.7, "joke": 0.8, "chill": 0.5, "event": 0.4, "worldboss": 0.3, "pet": 0.3, "aura": 0.3, "skill": 0.4,
+		"parasol": 0.7 if String(s.get("class", "")) == "parasol" else 0.4, "travel": 0.4, "build": 0.4}
 	if not (n.get("drop", {}) as Dictionary).is_empty():
 		weights["drop"] = 1.2
 	if level < Game.MAX_LEVEL or stars < Game.PARAGON_MAX:
 		weights["party"] = 1.4
 	if level < 60:
 		weights["level"] = 1.3
+	if level < NEWBIE_LEVEL:
+		weights["newbie"] = 1.6
+	if level >= Game.MAX_LEVEL:
+		weights["star"] = 0.7
+		weights["castle"] = 0.3
+	if WorldEvents.evening_exp(now) or WorldEvents.is_weekend(now):
+		weights["event"] = 0.9
+	var called_boss := now_vars(now).has("%wbzone")
+	if called_boss and level >= 20:
+		weights["worldboss"] = 1.8
+	if Christmas.on(now):
+		weights["xmas"] = 1.6
+		if Christmas.new_year_on(now) or Christmas.countdown_on(now):
+			weights.erase("xmas")
+			weights["newyear"] = 2.6
 	if level >= 8:
 		weights["boss"] = 1.3
 	if not (n.get("enhance_fail", {}) as Dictionary).is_empty():
@@ -460,13 +408,17 @@ static func topic_for(channel: String, s: Dictionary, rng: RandomNumberGenerator
 	elif int((g.get("wings", {}) as Dictionary).get("tier", 0)) > 0:
 		weights["wings"] = 0.2
 	if stars >= JobData.GOD_STARS:
-		weights["god_done"] = 1.6
+		weights["god_done"] = 1.2 if stars < ChaturGear.STARS else 0.7
 	elif stars >= 200:
 		weights["god_soon"] = 1.0
 	elif level >= Game.MAX_LEVEL:
 		weights["god_soon"] = 0.3
+	if stars >= JobData.GOD_STARS:
+		weights["mentor"] = 0.4
 	if stars >= 150:
-		weights["abyss"] = 1.0
+		weights["abyss"] = 1.0 if stars < ChaturGear.STARS else 0.6
+	if stars >= ChaturGear.STARS:
+		weights["chatur"] = 1.5
 	if stars >= SkyIsleData.ENTRY_STAR:
 		weights["isle"] = 1.3 if String(s.get("place", "")) == String(SkyIsleData.ID) else 0.9
 	elif stars >= 250:
@@ -483,10 +435,13 @@ static func topic_for(channel: String, s: Dictionary, rng: RandomNumberGenerator
 	var called := GuildLeague.call_slot(WorldPresence.clock()) >= 0
 	if guild > 0 and called:
 		weights["war"] = 0.9
+	if guild > 0:
+		weights["warback"] = 0.2
 	if not (n.get("maze", {}) as Dictionary).is_empty():
 		weights["maze"] = 1.0 + (0.6 if String(s.get("place", "")) == String(MazeWar.ID) else 0.0)
 	if channel == "guild":
 		weights["help"] = 1.0
+		weights["castle"] = 0.9
 		if guild > 0 and called:
 			weights["war"] = 1.8
 	if channel == "party":
@@ -508,64 +463,250 @@ static func topic_for(channel: String, s: Dictionary, rng: RandomNumberGenerator
 	return String(weights.keys()[0])
 
 
+## The talks said lately ({talk id: chat clock}), the ways of saying a line ({raw line: chat
+## clock}) and what players promised ({index: {plan, at}}): note, resting, may_plan.
+static var _held := {}
+static var _raw_said := {}
+static var _plans := {}
+
+
+## Takes down a conversation that is being held (WorldPresence): its talk rests for
+## TALK_REST seconds, each speaker keeps its promise for PLAN_KEEP. `lines`: make's, each
+## with "pick" (the option said).
+static func note(lines: Array, people: Array) -> void:
+	var now := WorldPresence.chat_clock()
+	for line in lines:
+		_held[String(line.talk)] = now
+		var k := int(line.get("pick", 0))
+		if k < 0 or k >= (line.raw as Array).size():
+			continue
+		_raw_said[String(line.raw[k])] = now
+		var plan := plan_of(String(line.raw[k]))
+		var i := int((people[int(line.who)] as Dictionary).get("index", -1))
+		if plan != "" and i >= 0:
+			_plans[i] = {"plan": plan, "at": now}
+
+
+## Seconds since talk `id` was held (INF: not in this run).
+static func rested(id: String) -> float:
+	return WorldPresence.chat_clock() - float(_held[id]) if _held.has(id) and WorldPresence.chat_clock() >= float(_held[id]) else INF
+
+
+## Seconds since the raw line (ChatTalks) was said by anyone (INF: not in this run).
+static func raw_age(raw: String) -> float:
+	return WorldPresence.chat_clock() - float(_raw_said[raw]) if _raw_said.has(raw) and WorldPresence.chat_clock() >= float(_raw_said[raw]) else INF
+
+
+## What player i promised in the last PLAN_KEEP seconds ("fox", "boss", "war"...), "".
+static func plan_for(i: int) -> String:
+	var p: Dictionary = _plans.get(i, {})
+	var now := WorldPresence.chat_clock()
+	return String(p.plan) if not p.is_empty() and now >= float(p.at) and now - float(p.at) <= PLAN_KEEP else ""
+
+
+## The promise a raw line makes ("{foxgo,plan:fox}..." -> "fox"), "" for none.
+static func plan_of(raw: String) -> String:
+	var at := raw.find("plan:")
+	if at < 0 or not raw.begins_with("{"):
+		return ""
+	return raw.substr(at + 5).split("}")[0].split(",")[0]
+
+
+## Forgets the talks, promises and wordings (tests).
+static func reset() -> void:
+	_held.clear()
+	_raw_said.clear()
+	_plans.clear()
+
+
 ## A conversation on `channel` among `people` (player states, people[0] opens it): its
-## lines in order, [{who (index in people), options (texts to say, the first one not
-## said lately wins), delay (seconds after the line before)}]. ctx: {online, names,
-## topic (to force one; a news topic without its news falls back to one of the opener's
-## own), t (real time, WorldPresence.clock() by default), news (the opener's, tests)}.
+## lines in order, [{who (index in people), to (index it speaks to, -1 for all), options
+## (texts to say), raw (each option's line in ChatTalks), delay (seconds after the line
+## before), topic, talk (the talk's id)}]; every line has something true to say. ctx:
+## {online, names, topic (to force one; a news topic without its news falls back to one of
+## the opener's own), t (real time, WorldPresence.clock() by default), news (the opener's,
+## tests), vars (facts of a forced topic), open_lines (a stall keeper's calls)}.
 static func make(channel: String, people: Array, rng: RandomNumberGenerator, ctx := {}) -> Array[Dictionary]:
-	var out: Array[Dictionary] = []
+	var none: Array[Dictionary] = []
 	if people.is_empty():
-		return out
+		return none
 	var t := float(ctx.get("t", -1.0))
 	if t < 0.0:
 		t = WorldPresence.clock()
 	var opener: Dictionary = people[0]
-	var known := {}
 	var opener_news: Dictionary = ctx.get("news", news(index_of_state(opener), t))
-	known[0] = opener_news
-	var vars := thread_vars(opener, rng, ctx, opener_news, t)
-	var topic := String(ctx.get("topic", ""))
-	var open: Array = []
-	if TOPICS.has(topic):
-		open = _options(TOPICS[topic].open if not (TOPICS[topic].open as Array).is_empty() else ctx.get("open_lines", ["สวัสดีทุกคน~"]), opener, {}, vars, rng, opener_news)
-	if open.is_empty():
-		topic = topic_for(channel, opener, rng, opener_news)
-		open = _options(TOPICS[topic].open, opener, {}, vars, rng, opener_news)
-	if open.is_empty():
-		open = _options(PLAIN_LINES.open, opener, {}, vars, rng, opener_news)
-	var lines: Dictionary = TOPICS[topic]
-	out.append({"who": 0, "options": open, "delay": 0.0, "topic": topic})
-	var others := people.size() - 1
-	if others <= 0:
+	var cast := {"people": people, "t": t, "news": {0: opener_news}, "reps": {}, "vars": thread_vars(opener, rng, ctx, opener_news, t),
+		"calls": ctx.get("open_lines", [])}
+	var tried := {}
+	var spare: Array[Dictionary] = []
+	for n in 9:
+		var topic := String(ctx.get("topic", "")) if n == 0 else topic_for(channel, opener, rng, opener_news)
+		if tried.has(topic) or not ChatTalks.has(topic):
+			continue
+		tried[topic] = true
+		var talks: Array = ChatTalks.of(topic).duplicate()
+		_shuffle(talks, rng)
+		var forced := n == 0
+		# Those not held lately first.
+		talks.sort_custom(func(x, y): return rested(String(x.id)) >= TALK_REST and rested(String(y.id)) < TALK_REST)
+		for talk in talks:
+			var fresh := rested(String(talk.id)) >= TALK_REST
+			if not fresh and not forced and not spare.is_empty():
+				break
+			var lines := _hold(topic, talk, cast, rng)
+			if lines.is_empty():
+				continue
+			if fresh or forced:
+				return lines
+			spare = lines
+			break
+	if spare.is_empty():
+		# Nothing of its own fits: a word anyone can say.
+		for talk in ChatTalks.of("greet"):
+			spare = _hold("greet", talk, cast, rng)
+			if not spare.is_empty():
+				break
+	return spare
+
+
+## `talk` cast with the people of `cast` and filled in, [] when it cannot be held truthfully.
+static func _hold(topic: String, talk: Dictionary, cast: Dictionary, rng: RandomNumberGenerator) -> Array[Dictionary]:
+	var out: Array[Dictionary] = []
+	var people: Array = cast.people
+	var first: Dictionary = (talk.lines as Array)[0]
+	var alone := people.size() < 2
+	# (the opener speaks first: without a true opening there is no talk)
+	if _says(first, 0, -1, {"a": 0}, cast).is_empty():
 		return out
-	var r := rng.randf()
-	var replies := 1
-	if r > float(REPLY_ODDS[0]):
-		replies = 2 if r <= float(REPLY_ODDS[0]) + float(REPLY_ODDS[1]) else 3
-	replies = mini(replies, others)
-	var order: Array = range(1, people.size())
-	_shuffle(order, rng)
-	for k in replies:
-		var who: int = order[k]
-		var mine := _known(known, who, people[who], t)
-		var said := _options(lines.reply, people[who], opener, vars, rng, mine)
-		if said.is_empty():
-			said = _options(PLAIN_LINES.reply, people[who], opener, vars, rng, mine)
-		out.append({"who": who, "options": said, "delay": rng.randf_range(GAP.x, GAP.y)})
-	if lines.has("back") and rng.randf() < BACK_CHANCE:
-		var last: Dictionary = people[int(out[-1].who)]
-		var said := _options(lines.back, opener, last, vars, rng, opener_news)
-		if said.is_empty():
-			said = _options(PLAIN_LINES.back, opener, last, vars, rng, opener_news)
-		out.append({"who": 0, "options": said, "delay": rng.randf_range(GAP.x, GAP.y)})
+	var who := {"a": 0}
+	if not alone:
+		var order: Array = range(1, people.size())
+		_shuffle(order, rng)
+		if not _cast_roles(talk, (talk.roles as Array).filter(func(r): return r != "a"), order, who, cast):
+			return out
+		# Someone for the lines said now and then, when there is anyone left.
+		for line in talk.lines:
+			if who.has(line.who):
+				continue
+			for k in order:
+				if not who.values().has(k) and not _says(line, k, 0, who, cast).is_empty():
+					who[line.who] = k
+					break
+	var last := 0
+	var said_above := true
+	for line: Dictionary in talk.lines:
+		var sure: bool = not line.maybe and not line.after
+		var k := int(who.get(line.who, -1))
+		var skip := (k < 0) or (bool(line.after) and not said_above) or (bool(line.maybe) and rng.randf() >= MAYBE)
+		if skip and not sure:
+			said_above = false
+			continue
+		var to := -1
+		if String(line.to) != "":
+			to = int(who.get(line.to, -1))
+		elif k != 0:
+			to = 0
+		elif not out.is_empty():
+			to = last
+		var options := [] if skip else _says(line, k, to, who, cast)
+		if options.is_empty():
+			if sure:
+				return [] as Array[Dictionary]
+			said_above = false
+			continue
+		_shuffle(options, rng)
+		var me: Dictionary = people[k]
+		var plain: bool = String(line.say[0]) == "%call"
+		out.append({"who": k, "to": to, "options": options.map(func(o): return String(o[0]) if plain else voice(String(o[0]), me, rng, String(o[1]))),
+			"raw": options.map(func(o): return o[1]), "delay": 0.0 if out.is_empty() else rng.randf_range(GAP.x, GAP.y), "topic": topic, "talk": talk.id})
+		said_above = true
+		if k != 0:
+			last = k
+		if alone:
+			return out
 	return out
 
 
-static func _known(known: Dictionary, who: int, s: Dictionary, t: float) -> Dictionary:
-	if not known.has(who):
-		known[who] = news(index_of_state(s), t)
-	return known[who]
+## Finds a person for each of `roles` who can say all its sure lines (the first that fits,
+## in `order`).
+static func _cast_roles(talk: Dictionary, roles: Array, order: Array, who: Dictionary, cast: Dictionary) -> bool:
+	if roles.is_empty():
+		# The opener's own sure lines hold too.
+		return (talk.lines as Array).all(func(l): return l.who != "a" or l.maybe or l.after or not _says(l, 0, int(who.get("b", 0)), who, cast).is_empty())
+	var role: String = roles[0]
+	for k in order:
+		if who.values().has(k):
+			continue
+		if (talk.lines as Array).all(func(l): return l.who != role or l.maybe or l.after or not _says(l, k, 0, who, cast).is_empty()):
+			who[role] = k
+			if _cast_roles(talk, roles.slice(1), order, who, cast):
+				return true
+			who.erase(role)
+	return false
+
+
+## What person k can truly say for `line` to person `to` (-1: everyone): [[text, raw]].
+static func _says(line: Dictionary, k: int, to: int, who: Dictionary, cast: Dictionary) -> Array:
+	var out: Array = []
+	var people: Array = cast.people
+	var me: Dictionary = people[k]
+	if not (cast.news as Dictionary).has(k):
+		cast.news[k] = news(index_of_state(me), float(cast.t))
+	var mine: Dictionary = cast.news[k]
+	if not (cast.reps as Dictionary).has(k):
+		cast.reps[k] = person_vars(me, mine)
+	var pair := {}
+	if to >= 0:
+		var them: Dictionary = people[to]
+		if not (cast.news as Dictionary).has(to):
+			cast.news[to] = news(index_of_state(them), float(cast.t))
+		if not (cast.reps as Dictionary).has(to):
+			cast.reps[to] = person_vars(them, cast.news[to])
+		pair = _pair_vars(cast.reps[k], cast.reps[to], String(them.get("name", "")))
+	for role in who:
+		pair["%" + String(role)] = String((people[int(who[role])] as Dictionary).get("name", ""))
+	for raw: String in line.say:
+		if raw == "%call":
+			for call in cast.calls:
+				out.append([String(call), raw])
+			continue
+		var text := raw
+		var ok := true
+		while ok and text.begins_with("{"):
+			var close := text.find("}")
+			for cond in text.substr(1, close - 1).split(","):
+				ok = ok and _holds(String(cond), me, mine, people[0], cast)
+			text = text.substr(close + 1)
+		if not ok:
+			continue
+		text = _apply(text, [pair, cast.reps[k], cast.vars])
+		if text != "":
+			out.append([text, raw])
+	return out
+
+
+## The one it speaks to, as placeholders (%to, %lvto, %jobto, %tostat, %tonext, %tonextlv,
+## %toskill) and what the two make of each other's weapons (%cmpw).
+static func _pair_vars(me: Dictionary, them: Dictionary, name: String) -> Dictionary:
+	var out := {"%to": name if name != "" else "เพื่อน"}
+	for row: Array in [["%lvto", "%lv"], ["%jobto", "%job"], ["%tostat", "%mystat"], ["%tonext", "%nextname"], ["%tonextlv", "%nextlv"], ["%toskill", "%mychskill"]]:
+		if them.has(row[1]):
+			out[row[0]] = them[row[1]]
+	if me.has("%mywplus") and them.has("%mywplus"):
+		var gap := int(them["%mywplus"]) - int(me["%mywplus"])
+		out["%cmpw"] = "โห %s นำไปแล้ว" % name if gap > 0 else "เท่ากันเลย 555 สูสีมาก" if gap == 0 else "อีกนิดเดียวก็ทันแล้ว %s สู้ ๆ" % name
+	return out
+
+
+## The highest-starred hunting field a player may enter (its ★ gate), the field of its level
+## below Lv.100: where it is sent when it asks.
+static func fit_zone(level: int, stars: int) -> StringName:
+	if level >= Game.MAX_LEVEL:
+		if stars >= UnderworldData.ENTRY_STAR:
+			return UnderworldData.ID
+		if stars >= HeavenRealmData.ENTRY_STAR:
+			return HeavenRealmData.ID
+	return WorldPlayers.hunting_zone(level, stars)
 
 
 ## What a thread keeps the same from line to line: the opener's field and its boss, its
@@ -602,44 +743,54 @@ static func thread_vars(s: Dictionary, rng: RandomNumberGenerator, ctx := {}, n 
 	if MountData.exists(ride_id) and not MountData.sure(ride_id) and int(ride.get("level", 0)) < MountData.MAX_LEVEL:
 		out["%mat"] = String(ItemData.JEWELS[MountData.mat_of(ride_id)].name)
 	out.merge(news_vars(n), true)
+	out["%fit"] = String(ZoneData.get_zone(fit_zone(level, stars)).get("name", ""))
+	for tier in [50, 100, 150, 200, SetGearData.STARS, Star350Gear.STARS, Star500Gear.STARS]:
+		if stars < tier:
+			out["%nexttier"] = str(tier)
+			break
+	# How the field's boss stands now: who brought it down, the minutes till it is back.
+	out["_boss"] = ""
+	if respawn > 0.0 and BossWorld.has_boss(field_id):
+		var b := BossWorld.state(field_id, t)
+		out["_boss"] = "up" if bool(b.alive) else "down"
+		if not bool(b.alive):
+			if BossWorld.killer_text(b) != "":
+				out["%bosskiller"] = BossWorld.killer_text(b)
+			var to_go := float(b.respawn_at) - t
+			if to_go >= 25.0:
+				out["%bossin"] = str(maxi(1, int(round(to_go / 60.0))))
+	var war_at := GuildLeague.next_slot(t)
+	out["%warnext"] = GuildLeague.clock_text(war_at)
+	var king := ChatFacts.castle_king(t)
+	if king > 0:
+		out["%king"] = WorldPlayers.guild_name(king)
+	# A stall keeper's place in the market and what it has for sale now.
+	var keeper := index_of_state(s)
+	if keeper >= 0 and String(s.get("doing", "")) == "stall":
+		out["%stallat"] = ChatTrade.where_text(keeper)
+		var goods := ChatFacts.stall(keeper, t)
+		if goods != "":
+			out["%mystock"] = goods
 	# A forced topic's own facts (WorldPresence: a jackpot's item and rate).
 	out.merge(ctx.get("vars", {}), true)
 	return out
 
 
-## Every line of `pool` that holds for `me` (answering `to`; `mine`: its news), filled in
-## and in a random order.
-static func _options(pool: Array, me: Dictionary, to: Dictionary, vars: Dictionary, rng: RandomNumberGenerator, mine := {}) -> Array:
-	var out: Array = []
-	for line in pool:
-		var text := fill(String(line), me, to, vars, mine)
-		if text != "":
-			out.append(voice(text, me, rng))
-	_shuffle(out, rng)
-	return out
-
-
-## A line with its placeholders filled for speaker `me` answering `to` (`mine`: its news),
-## "" when one of its conditions does not hold for `me` or a placeholder has no real value.
-static func fill(line: String, me: Dictionary, to: Dictionary, vars: Dictionary, mine := {}) -> String:
-	while line.begins_with("{"):
-		var close := line.find("}")
-		if close < 0:
-			break
-		for cond in line.substr(1, close - 1).split(","):
-			if not cond_ok(String(cond).strip_edges(), me, mine):
-				return ""
-		line = line.substr(close + 1)
+## What a speaker says of itself, as placeholders: its name for itself (%i), its polite word
+## (%kha, %ka in a question), level, class, guild, place, gear (my_vars), what its class
+## leans on (%mystat) and its next skill (%nextname %nextlv %nextin).
+static func person_vars(me: Dictionary, mine := {}) -> Dictionary:
 	var level := int(me.get("level", 1))
 	var stars := int(me.get("stars", 0)) if level >= Game.MAX_LEVEL else 0
 	var cls := StringName(me.get("class", ClassData.DEFAULT))
 	var guild := int(me.get("guild", 0))
-	var rep := {}
-	rep.merge(vars, true)
-	rep["%me"] = String(me.get("name", ""))
-	rep["%to"] = String(to.get("name", "เพื่อน"))
+	var girl := int(me.get("gender", 0)) == 1
+	var rep := {"%me": String(me.get("name", "")), "%i": pronoun(me), "%kha": "ค่ะ" if girl else "ครับ", "%ka": "คะ" if girl else "ครับ"}
 	rep["%lv"] = "Lv.%d%s" % [level, " ★%d" % stars if stars > 0 else ""]
+	rep["%mystars"] = str(stars)
 	rep["%job"] = String(ClassData.get_class_data(cls).get("name", ""))
+	rep["%myjob"] = rep["%job"]
+	rep["%mystat"] = StatBuild.main_stat(cls).to_upper()
 	rep["%god"] = JobData.god_name(cls if cls != ClassData.LEGACY else ClassData.DEFAULT)
 	rep["%left"] = str(maxi(1, JobData.GOD_STARS - stars))
 	var mine_name := WorldPlayers.guild_name(guild)
@@ -647,22 +798,89 @@ static func fill(line: String, me: Dictionary, to: Dictionary, vars: Dictionary,
 	rep["%rival"] = WorldPlayers.guild_name(GuildLeague.next_rival(guild)) if guild > 0 else "อีกกิลด์"
 	var place := StringName(me.get("place", ""))
 	rep["%zone"] = "หมู่บ้าน" if place == &"town" or place == &"" else String(ZoneData.get_zone(place).get("name", "สนาม"))
+	if ChaturSkillData.NAMES.has(cls):
+		rep["%mychskill"] = String(ChaturSkillData.NAMES[cls])
+	var next := next_skill(cls, level)
+	if not next.is_empty():
+		rep["%nextname"] = "สกิล" + String(next.name)
+		rep["%nextlv"] = str(int(next.level))
+		rep["%nextin"] = str(int(next.level) - level)
 	rep.merge(my_vars(mine), true)
-	return apply(line, rep)
+	return rep
+
+
+## The next skill of class `cls` past `level` ({name, level}), {} when it has them all.
+static func next_skill(cls: StringName, level: int) -> Dictionary:
+	var best := {}
+	for skill in ClassData.pool(cls):
+		var at := int(skill.get("level", 0))
+		if skill.has("star") or skill.has("ascend") or at <= level or at > Game.MAX_LEVEL:
+			continue
+		if best.is_empty() or at < int(best.level):
+			best = {"name": skill.name, "level": at}
+	return best
+
+
+## The word player s says for itself, the same one always.
+static func pronoun(s: Dictionary) -> String:
+	var words: Array = ["เรา", "ฉัน"] if int(s.get("gender", 0)) == 1 else ["ผม", "เรา"]
+	return words[absi(hash(String(s.get("name", "")) + "|i")) % words.size()]
+
+
+## The way player s talks (PERSONAS), the same one always.
+static func persona(s: Dictionary) -> String:
+	return PERSONAS[absi(hash(String(s.get("name", "")) + "|persona")) % PERSONAS.size()]
 
 
 ## `line` with every placeholder of `rep` put in (a whole placeholder only, so %n never
 ## eats %newpiece), "" when a placeholder is left with no value.
 static func apply(line: String, rep: Dictionary) -> String:
+	return _apply(line, [rep])
+
+
+## The same looking through several tables, the first that has the word.
+static func _apply(line: String, reps: Array) -> String:
 	var out := ""
 	var at := 0
 	for m in _placeholder().search_all(line):
 		var key := m.get_string()
-		if not rep.has(key):
+		var value: Variant = null
+		for rep: Dictionary in reps:
+			value = rep.get(key)
+			if value != null:
+				break
+		if value == null:
 			return ""
-		out += line.substr(at, m.get_start() - at) + String(rep[key])
+		var word := String(value)
+		out += line.substr(at, m.get_start() - at)
 		at = m.get_end()
+		if word == "":
+			continue
+		# Written as Thai is: no gap between two Thai words of a clause (names keep theirs), one
+		# between Thai and a Latin name.
+		if out != "" and _thai(out.unicode_at(out.length() - 1)) and _latin(word.unicode_at(0)):
+			out += " "
+		out += word
+		if at < line.length():
+			var next := line.unicode_at(at)
+			if _latin(word.unicode_at(word.length() - 1)) and _thai(next):
+				out += " "
+			elif next == 32 and at + 1 < line.length() and _thai(line.unicode_at(at + 1)) and _thai(word.unicode_at(word.length() - 1)) and not SPACED.has(key):
+				at += 1
 	return out + line.substr(at)
+
+
+## Placeholders that keep the space after them: people's names and names with spaces in them.
+const SPACED: Array[String] = ["%to", "%a", "%b", "%c", "%d", "%me", "%name2", "%leader", "%boss", "%bosskiller", "%mzlead", "%king", "%guild", "%rival", "%deepmob",
+	"%kha", "%ka", "%expname", "%drop", "%mydrop", "%mystock", "%myset", "%cmpw", "%flost"]
+
+
+static func _thai(c: int) -> bool:
+	return c >= 0x0E01 and c <= 0x0E4E
+
+
+static func _latin(c: int) -> bool:
+	return (c >= 65 and c <= 90) or (c >= 97 and c <= 122)
 
 
 static var _rx: RegEx
@@ -673,6 +891,32 @@ static func _placeholder() -> RegEx:
 		_rx = RegEx.new()
 		_rx.compile("%[a-z][a-z0-9]*")
 	return _rx
+
+
+## Whether condition `cond` of a talk's line holds for speaker `me` (news `mine`) in the
+## talk of `opener`: the talk's own ones, then the speaker's (cond_ok). same / away (in the
+## opener's place or not), near (the same field), samejob, bossup / bossdown (the opener's
+## field boss stands / was just brought down), plan:x (free to promise x).
+static func _holds(cond: String, me: Dictionary, mine: Dictionary, opener: Dictionary, cast: Dictionary) -> bool:
+	var place := String(me.get("place", ""))
+	var there := String(opener.get("place", ""))
+	match cond:
+		"same":
+			return place != "" and place == there
+		"away":
+			return place != "" and there != "" and place != there
+		"near":
+			return place != "" and place != "town" and place == there
+		"samejob":
+			return String(me.get("class", "")) == String(opener.get("class", ""))
+		"bossup":
+			return String((cast.vars as Dictionary).get("_boss", "")) == "up"
+		"bossdown":
+			return String((cast.vars as Dictionary).get("_boss", "")) == "down"
+	if cond.begins_with("plan:"):
+		var plan := plan_for(int(me.get("index", -1)))
+		return plan == "" or plan == cond.substr(5)
+	return cond_ok(cond, me, mine)
 
 
 ## Whether condition `cond` holds for speaker state `me` with news `mine`: god / notgod /
@@ -736,6 +980,63 @@ static func cond_ok(cond: String, me: Dictionary, mine: Dictionary) -> bool:
 			return not g.is_empty() and (g.get("mount", {}) as Dictionary).is_empty()
 		"boss":
 			return String(me.get("doing", "")) == "boss"
+		"s500":
+			return stars >= Game.PARAGON_MAX
+		"under500":
+			return level >= Game.MAX_LEVEL and stars < Game.PARAGON_MAX
+		"hunting":
+			return place != "" and place != "town" and String(me.get("doing", "")) in ["hunt", "boss"]
+		"stall":
+			return String(me.get("doing", "")) == "stall"
+		"parasol":
+			return String(me.get("class", "")) == "parasol"
+		"nextskill":
+			return not next_skill(StringName(me.get("class", "")), level).is_empty()
+		"inunder":
+			return place == String(UnderworldData.ID)
+		"foxlast":
+			var i := index_of_state(me)
+			return i >= 0 and stars >= FoxShrineData.ENTRY_STAR and FoxLoot.attends(i, int(FoxShrineData.window_at(WorldPresence.clock()).window) - 1)
+		"chatur0":
+			return stars >= ChaturGear.STARS and not g.is_empty() and int(g.get("chatur_pieces", 0)) == 0
+		"chaturhas":
+			return int(g.get("chatur_pieces", 0)) > 0
+		"chaturhalf":
+			return int(g.get("chatur_pieces", 0)) > 0 and int(g.get("chatur_pieces", 0)) < ChaturSkillData.FULL
+		"chaturfull":
+			return int(g.get("chatur_pieces", 0)) >= ChaturSkillData.FULL
+		"hasset":
+			return set_words(g) != ""
+		"hasweap":
+			return int((g.get("weapon", {}) as Dictionary).get("plus", 0)) > 0
+		"haswings":
+			return int((g.get("wings", {}) as Dictionary).get("tier", 0)) > 0
+		"hasmount":
+			return not (g.get("mount", {}) as Dictionary).is_empty()
+		"ridefox":
+			return String((g.get("mount", {}) as Dictionary).get("id", "")) == FoxLoot.MOUNT
+		"nofox":
+			return not g.is_empty() and stars >= FoxShrineData.ENTRY_STAR and String((g.get("mount", {}) as Dictionary).get("id", "")) != FoxLoot.MOUNT
+		"hasdrop":
+			return not (mine.get("drop", {}) as Dictionary).is_empty()
+		"xmas":
+			return Christmas.on(WorldPresence.clock()) and not Christmas.new_year_on(WorldPresence.clock())
+		"xmnight":
+			return Christmas.night_on(WorldPresence.clock())
+		"xmcount":
+			return Christmas.countdown_on(WorldPresence.clock()) and not Christmas.new_year_on(WorldPresence.clock())
+		"nyeve":
+			return Christmas.on(WorldPresence.clock()) and WorldPresence.clock() < float(Christmas.COUNT_START) and WorldPresence.clock() > float(Christmas.NIGHT_START)
+		"nynew":
+			return Christmas.new_year_on(WorldPresence.clock())
+		"snow":
+			return Christmas.snow_cover(WorldPresence.clock()) >= 0.9
+		"weekjewel":
+			return WorldEvents.is_weekend(WorldPresence.clock()) and is_equal_approx(WorldEvents.jewel_multiplier(WorldPresence.clock()), 2.0)
+		"forgeday":
+			return WorldEvents.forge_weekend_on(WorldPresence.clock())
+		"ranked":
+			return (mine.get("maze", {}) as Dictionary).has("%mzrank")
 		"maze":
 			return not (mine.get("maze", {}) as Dictionary).is_empty()
 		"inmaze":
@@ -750,19 +1051,40 @@ static func _in_lineup(me: Dictionary) -> bool:
 	return doing == "war" or (doing == "errand" and String(me.get("errand", "")) == "guildwar")
 
 
-## A play style's own touch at the end of some lines (a newcomer is polite and humble).
-static func voice(text: String, s: Dictionary, rng: RandomNumberGenerator) -> String:
-	if rng.randf() >= VOICE_RATE or text.ends_with("?"):
+## Words that end a question: a polite speaker's "คะ".
+const ASKS: Array[String] = ["ไหม", "บ้าง", "ไหน", "อะไร", "เท่าไหร่", "ยังไง", "กี่โมง", "ดี", "ทำไง", "ใคร", "เหรอ", "หรือยัง"]
+## Endings that take no more words.
+const CLOSED: Array[String] = ["555", "~", "!", "?", "ครับ", "ค่ะ", "คะ", "จ้า", "น้า", "T_T", "อ่ะ"]
+
+
+## Speaker s's own touch on some lines: its persona's, or a newcomer's politeness.
+static func voice(text: String, s: Dictionary, rng: RandomNumberGenerator, raw := "") -> String:
+	var kind := persona(s)
+	var level := int(s.get("level", 1))
+	if level < NEWBIE_LEVEL:
+		kind = "polite"
+	if rng.randf() >= float(VOICE_RATE[kind]):
 		return text
-	# Its voice: the way it talks (every scheduled player plays hardcore now, each still
-	# talks like the player it is; WorldPlayers' "voice").
-	var style := String(s.get("voice", s.get("style", "")))
-	if int(s.get("level", 1)) < 10:
-		style = "newbie"
-	var ends: Array = VOICE.get(style, ["", " ค่ะ" if int(s.get("gender", 0)) == 1 else " ครับ"])
-	if style == "newbie" and int(s.get("gender", 0)) == 1:
-		ends = [" ค่ะ", " (มือใหม่)", ""]
-	return text + String(ends[rng.randi() % ends.size()])
+	if kind == "veteran":
+		# Few words, no fuss.
+		return text.trim_suffix("~").trim_suffix("!").strip_edges()
+	if text == "" or text.length() > 70 or CLOSED.any(func(w): return text.ends_with(w)):
+		return text
+	match kind:
+		"polite":
+			var girl := int(s.get("gender", 0)) == 1
+			var asks := ASKS.any(func(w): return text.ends_with(w)) or text.ends_with("นะ")
+			var name_last := raw.ends_with("%to") or not _thai(text.unicode_at(text.length() - 1))
+			return text + (" " if name_last else "") + (("คะ" if asks else "ค่ะ") if girl else "ครับ")
+		"chatty":
+			if text.ends_with("นะ"):
+				return text.trim_suffix("นะ") + "น้า"
+			return text + ("~" if rng.randf() < 0.5 else "!") if not ASKS.any(func(w): return text.ends_with(w)) else text
+		"joker":
+			return text + " 555"
+		"shy":
+			return text + " แหะ ๆ"
+	return text
 
 
 static func _shuffle(list: Array, rng: RandomNumberGenerator) -> void:
