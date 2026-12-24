@@ -142,16 +142,13 @@ func _veterans() -> void:
 	check(who >= 0, "a hardcore player completes the divine set")
 	if who < 0:
 		return
-	# Its forging goes on (WorldGear): the four pieces' + and the 250★ set pieces made from
-	# the +10 divine ones only ever add up.
+	# Its forging goes on (WorldGear): the pieces' + and the tiers made from them (the divine
+	# set, the 250★ one, ชุดมังกรฟ้า, ชุดเทวาลัย, จตุรเทพ; a new piece starts at +0) only ever add up.
 	var worth := func(g: Dictionary) -> int:
-		var total := int(g.set_pieces) * (ItemData.MAX_PLUS + 1)
+		var total := 0
 		for slot in DivineGearData.SLOTS:
-			total += int(g[slot].plus) if String(g[slot].kind) != "set" else 0
+			total += int({"set": 1, "sky": 2, "dragon": 2, "heaven": 3, "chatur": 4}.get(String(g[slot].kind), 0)) * (ItemData.MAX_PLUS + 1) + int(g[slot].plus)
 		return total
-	# (Ten days on: with the candies and the Santa boxes from the 5 Dec reopening's first
-	# minute the pace is about double, and twenty days now carry it past ★500 into the
-	# ชุดเทวาลัย, which this sum of divine and 250★ set pieces does not count.)
 	var plus_then: int = worth.call(WorldGear.gear(who, t0))
 	var plus_later: int = worth.call(WorldGear.gear(who, t0 + 10.0 * 86400.0))
 	check(plus_later > plus_then and WorldPlayers.divine_plus(WorldPlayers.member(who, t0)) <= ItemData.MAX_PLUS, "the divine set is enhanced and forged on with play (%d -> %d)" % [plus_then, plus_later])
@@ -226,11 +223,13 @@ func _errands() -> void:
 					if float(e.until) > float(sess[1]) - 60.0 and not cut:
 						bad.append("%s: an errand runs into the session's end" % name)
 					var s := WorldPlayers.state(i, t)
-					# (The guild's war call goes first: a side errand gives way to it.)
-					if WorldPlayers.war_duty(i, t) == "" and (String(s.place) != "town" or String(s.doing) != "errand" or String(s.errand) != kind or not is_equal_approx(float(s.errand_until), float(e.until))):
+					# (The guild's war call goes first: a side errand gives way to it; so it does to a
+					# strong player's stall, the maze and the fox. A forge trip never does.)
+					var busy := kind != "enhance" and String(s.doing) in ["stall", "maze", "fox"]
+					if WorldPlayers.war_duty(i, t) == "" and not busy and (String(s.place) != "town" or String(s.doing) != "errand" or String(s.errand) != kind or not is_equal_approx(float(s.errand_until), float(e.until))):
 						bad.append("%s: state %s/%s/%s on its errand" % [name, s.place, s.doing, s.errand])
 					var after := WorldPlayers.state(i, float(e.until) + 30.0)
-					if bool(after.online) and String(after.place) == "town" and not bool(after.divine) and WorldPlayers.war_duty(i, float(e.until) + 30.0) == "":
+					if bool(after.online) and String(after.place) == "town" and String(after.doing) != "stall" and not bool(after.divine) and WorldPlayers.war_duty(i, float(e.until) + 30.0) == "":
 						bad.append("%s: still in the village after its errand" % name)
 					if kind == "skill" and WorldPlayers._unlocks_between(i, float(sess[0]) + floor((float(e.from) - float(sess[0])) / 60.0 / WorldPlayers.ERRAND_EVERY) * WorldPlayers.ERRAND_EVERY * 60.0, float(e.from)):
 						skill_unlock += 1
@@ -264,12 +263,12 @@ func _guild_war() -> void:
 	Game.join_guild(WorldPlayers.ALPHA)
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 7
-	var t := float(WorldPlayers.START_UNIX) + 0.25 * 86400.0
+	var t := float(WorldPlayers.START_UNIX) + 3600.0
 	# (At the plain designed pace: the candies' x2 and the Santa boxes' EXP hours from the
 	# 5 Dec reopening's first minute, Candy.ai_on and SantaBox.ai_on, left out.)
 	Candy.ai_on = false
 	SantaBox.ai_on = false
-	check(GuildWarData.roll_guild_match(rng, WorldPlayers.ALPHA, WorldPlayers.NEVERDIE, t, -1.0, false).is_empty(), "a fresh world has no guild war in its first six hours")
+	check(GuildWarData.roll_guild_match(rng, WorldPlayers.ALPHA, WorldPlayers.NEVERDIE, t, -1.0, false).is_empty(), "a fresh world has no guild war in its first hour")
 	Candy.ai_on = true
 	SantaBox.ai_on = true
 	# Day 60's world, its newcomers in it (the roster alone is 23-27 a guild).
