@@ -705,7 +705,7 @@ func chat_once() -> void:
 	_flush_queue()
 	if _online.is_empty() or _busy_any() or not _room() or world_chat_relayed():
 		return
-	if chat_clock() < _quiet_until:
+	if chat_clock() < maxf(_quiet_until, ChatTrade.hero_until):
 		return
 	if _stall_announcement():
 		return
@@ -913,31 +913,40 @@ func _hold(channel: String, lines: Array, people: Array, wait: float) -> void:
 var _talk_n := 0
 
 
-## A player (s) looking to buy something that fits its own level asks the world chat; the
-## stalls that have it answer (ChatTrade.answers), or someone says nobody sells it now.
+## A player (s) looking to buy one certain thing that suits it now (ChatTrade.wish: by its
+## class, level, stars and what it lacks) asks the world chat for it by its full name; the
+## stalls that have it answer (ChatTrade.answers), or someone says nobody sells it now, and
+## the buyer closes the talk with a line that fits (ChatTrade.closing). Nothing while the
+## hero's own request is open, or when the rate cap has no room for the whole talk (an answer
+## put off or dropped would read as the answer to something else).
 func _start_trade(s: Dictionary) -> bool:
+	if chat_clock() < ChatTrade.hero_until or recent_lines() + ChatTrade.MAX_SELLERS + 2 > RATE_CAP:
+		return false
 	var rng := RandomNumberGenerator.new()
 	rng.seed = randi()
-	var wants := ["เพชรม่วง", "เพชรชมพู", "ยาเลือด", "ยามานา"]
-	var level := int(s.get("level", 1))
-	if level >= Game.MAX_LEVEL:
-		wants.append_array(["เพชรชาออส", "ปีก", "ยาเลือดมหาเทพ", "ขนนก"])
-	if int(s.get("stars", 0)) >= DrownedAbyssData.ENTRY_STAR:
-		wants.append("แก่นเทพหลอมเซต")
-	if level >= 35:
-		wants.append_array(["เขี้ยวหมาป่าสายฟ้า", "แหวน", "สร้อย"])
-	var item: String = wants[rng.randi() % wants.size()]
-	var asks := ["หาซื้อ%s ครับ" % item, "ใครขาย%s บ้าง" % item, "WTB %s ด่วน" % item, "มีใครขาย%sไหม" % item, "อยากได้%s ใครมีบ้าง" % item]
+	var t := clock()
+	var want := ChatTrade.wish(s, t, rng)
+	if want.is_empty():
+		return false
+	var asking := ChatTrade.wish_lines(want, rng)
+	var asks: Array = asking.lines
+	asks.sort_custom(func(a, b): return hash("%s|%d" % [a, rng.seed]) < hash("%s|%d" % [b, rng.seed]))
 	var text := _fresh_of(asks)
 	var req := ChatTrade.parse(text)
-	if text == "" or req.is_empty():
+	if text == "" or req.is_empty() or req.has("ask"):
 		return false
+	want["req"] = req
 	_say("world", s, text)
 	var at := chat_clock()
-	var t := clock()
-	for a in ChatTrade.answers(req, t, rng.randi(), String(s.name), int(s.index)):
+	var said := ChatTrade.answers(req, t, rng.randi(), String(s.name), int(s.index))
+	for a in said:
 		var who := {"name": String(a.speaker), "index": int(a.index), "guild": 0, "trade": true}
 		_queue.append({"at": at + float(a.delay), "channel": "world", "state": who, "options": [String(a.text)], "put_off": 0})
+	var bye := ChatTrade.closing(s, want, int(asking.budget), said, t)
+	if not bye.is_empty() and rng.randf() < 0.75:
+		if rng.randf() < 0.5:
+			bye.reverse()
+		_queue.append({"at": at + float(said[-1].delay) + rng.randf_range(ChatTrade.NEXT_WAIT.x, ChatTrade.NEXT_WAIT.y), "channel": "world", "state": s, "options": bye, "put_off": 0})
 	_queue.sort_custom(func(a, b): return float(a.at) < float(b.at))
 	return true
 
@@ -948,8 +957,9 @@ func _flush_queue() -> void:
 	var now := chat_clock()
 	while not _queue.is_empty() and float(_queue[0].at) <= now:
 		var e: Dictionary = _queue[0]
-		if String(e.channel) == "world" and world_chat_relayed():
-			# Another game makes the world chat now.
+		if String(e.channel) == "world" and (world_chat_relayed() or now < ChatTrade.hero_until):
+			# Another game makes the world chat now, or the hero asked for something: the talk
+			# that was going on gives way, so every answer stands by its question.
 			_queue.pop_front()
 			continue
 		if not _room():
@@ -1144,6 +1154,8 @@ func _on_ai_chat(msg: Dictionary) -> void:
 	if not lines is Array:
 		return
 	var now := chat_clock()
+	if now < ChatTrade.hero_until:
+		return  # The hero asked to buy something: its answers stand by the question.
 	var n := 0
 	for raw in lines:
 		if n >= AI_CHAT_MAX:
