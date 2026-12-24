@@ -2059,6 +2059,9 @@ func _loyk_drop(mob: Mob, from: Vector3) -> void:
 		_spawn_loot(item, 0, from)
 
 
+## Seconds left of its window below which the golden monster does not come any more.
+const GOLDEN_LATE := 20.0
+
 ## The golden monster (WorldEvents.golden_now): in its window, in every levelling field
 ## (WorldEvents.golden_field), a gilded monster of the field in the window's camp
 ## (WorldEvents.golden_pick), GOLDEN_HP times the HP, named มอนทองคำ, with a sparkle.
@@ -2080,6 +2083,10 @@ func _tick_golden() -> void:
 	if window == _golden_window or int(Game.profile.flags.get(WorldEvents.GOLDEN_FLAG, -1)) == window:
 		return
 	if int(Game.paragon().level) < int(data.get("star", 0)):
+		return
+	# A hero who comes at the very end is not called to one that runs off at once.
+	var left := float(event.until) - WorldPresence.clock()
+	if left < GOLDEN_LATE:
 		return
 	var camp: Dictionary = _camps[WorldEvents.golden_pick(window, zone_id, _camps.size(), 1).x]
 	var ids: Array = camp.monsters
@@ -2106,9 +2113,10 @@ func _tick_golden() -> void:
 	var sparkle := VfxKit.buff_emitter(mob, WorldEvents.GOLDEN_COLOR)
 	sparkle.name = "GoldenSparkle"
 	sparkle.emitting = true
-	var text := "%s ปรากฏตัวที่ %s (%s)! เหลือเวลา 3 นาที" % [WorldEvents.NAME_GOLDEN, String(camp.name), String(data.get("name", ""))]
+	var text := "%s ปรากฏตัวที่ %s (%s)! เหลือเวลา %s" % [WorldEvents.NAME_GOLDEN, String(camp.name), String(data.get("name", "")),
+			"%d นาที" % roundi(left / 60.0) if left >= 90.0 else "%d วินาที" % int(left)]
 	banner_requested.emit("%s ปรากฏตัวแล้ว!" % WorldEvents.NAME_GOLDEN)
-	Game.say(text, &"warning")
+	Game.say(text, &"quest")
 	Game.world_chat.emit("ประกาศ", text, WorldEvents.GOLDEN_COLOR)
 
 

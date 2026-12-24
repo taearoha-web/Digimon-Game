@@ -253,6 +253,21 @@ func _golden() -> void:
 	check(_goldens(zone) == 0 and zone._golden == null, "it runs off when the window ends")
 	zone._tick_golden()
 	check(_goldens(zone) == 0, "nothing between windows")
+	# A hero who comes late is told the time that is left, and not called for the last seconds.
+	var told: Array = []
+	var ear := func(text: String, _kind: StringName): told.append(text)
+	Game.toast.connect(ear)
+	at(WorldEvents.golden_start(n + 2) + float(WorldEvents.GOLDEN_LENGTH) - 10.0)
+	zone._tick_golden()
+	check(_goldens(zone) == 0 and told.is_empty(), "not called to one that runs off in 10 seconds")
+	at(WorldEvents.golden_start(n + 2) + float(WorldEvents.GOLDEN_LENGTH) - 60.0)
+	zone._tick_golden()
+	check(_goldens(zone) == 1 and told.any(func(s: String) -> bool: return s.contains("เหลือเวลา") and (s.contains("60 วินาที") or s.contains("59 วินาที"))), "a minute before the end it says so (%s)" % str(told))
+	Game.toast.disconnect(ear)
+	if zone._golden != null:
+		zone._golden.free()
+		zone._golden = null
+	zone._golden_window = -1
 	# Never in the town or the guild war, even in a window.
 	at(WorldEvents.golden_start(n + 2) + 5.0)
 	var meadow := zone.data
