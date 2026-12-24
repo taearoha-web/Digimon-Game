@@ -713,8 +713,10 @@ func _players_ask() -> void:
 		check(names.has(thing) and ask.contains(thing), "%s asks for one certain thing (%s)" % [s.name, ask])
 		if String(req.get("kind", "")) == "equip":
 			var piece: Dictionary = _things.filter(func(x): return x.name == thing)[0].item
-			check(String(piece.get("class", "")) in ["", String(s["class"])] and int(piece.level) <= int(s.level) + int(s.stars), "that a %s Lv.%d ★%d can wear (%s)" % [s["class"], s.level, s.stars, ask])
-		var priced := said.filter(func(x): return String(x.who) != String(s.name) and String(x.text).contains("ราคา") or String(x.text).contains("ทางนี้"))
+			# (A name stands for a whole tier of levels: the catalogue holds one piece of it.)
+			var fits := int(piece.level) <= int(s.level) + int(s.stars) or int(s.stars) == 0 and int(piece.level) <= Game.MAX_LEVEL and ItemData.tier_for(int(piece.level)) == ItemData.tier_for(int(s.level))
+			check(String(piece.get("class", "")) in ["", String(s["class"])] and fits, "that a %s Lv.%d ★%d can wear (%s)" % [s["class"], s.level, s.stars, ask])
+		var priced := said.filter(func(x): return String(x.who) != String(s.name) and (String(x.text).contains("ราคา") or String(x.text).contains("ทอง") or String(x.text).contains("ทางนี้")))
 		for x in said.slice(1):
 			if String(x.who) != String(s.name):
 				check(String(x.text).contains(String(s.name)) and String(x.text).contains(thing), "%s answers %s about %s (%s)" % [x.who, s.name, thing, x.text])

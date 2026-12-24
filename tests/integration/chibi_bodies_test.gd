@@ -102,6 +102,7 @@ func _ready() -> void:
 	check(screen._stage.visual != null and screen._stage.visual.model.scene_file_path == ChibiBodies.BODIES[0][2].path, "the preview wears the picked character")
 	var got := []
 	screen.confirmed.connect(func(c, n, l): got.append(l))
+	screen._name_input.text = "นักทดสอบ"
 	screen._on_confirm()
 	check(got.size() == 1 and got[0] == {"gender": 0, "body": 2}, "the creator confirms the character (%s)" % [got])
 	screen.queue_free()
