@@ -74,7 +74,8 @@ func _ready() -> void:
 	new_hero()
 	Game.toast.connect(func(text: String, _k: StringName): toasts.append(text))
 	ZoneData.ensure()
-	var w := FoxShrineData.window_at(WorldPlayers.now())
+	# Ten days into the world: its players have the stars the stone asks for.
+	var w := FoxShrineData.window_at(float(WorldPlayers.START_UNIX) + 10.0 * 86400.0)
 	hour = float(FoxShrineData.window_at(float(w.until) + 1.0).from)
 	# "-- gang mirror": only those parts.
 	var only := OS.get_cmdline_user_args()
@@ -124,9 +125,9 @@ func _hours() -> void:
 	check(WorldEvents.current(hour + 60.0).any(func(e): return String(e.id) == "fox") and not WorldEvents.current(hour - 60.0).any(func(e): return String(e.id) == "fox"), "it is an event while it is awake")
 
 
-## Real windows of the clock: who comes, and nobody outside the minutes.
+## Six windows in a row: who comes, and nobody outside the minutes.
 func _attendance() -> void:
-	var t := WorldPlayers.now()
+	var t := hour
 	var least := 1 << 30
 	var ok := true
 	var same := true
