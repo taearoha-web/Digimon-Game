@@ -41,7 +41,8 @@ const NEWS_WORLD_HOURS := 2.0
 ## %mupname %muplv / %mnew (mount levelled / made), %wingsnew, %mat (its
 ## mount's material, while it still levels it), %setname. Rules: %abyss %abyssstar %deepmob %godstars
 ## %godfee %wbtime %wartime %regmin %setstars %setmax %setbonus %craft %coreodds
-## %jewelx %pbonus %wingdrop %starwing %drake. Also %online and %name2.
+## %jewelx %pbonus %wingdrop %starwing %drake, the nine-tailed fox's %fox... (fox_vars).
+## Also %online and %name2.
 const TOPICS := {
 	# เขาวงกตหนึ่งในใต้หล้า (MazeWar): who leads the week and the speaker's own place, read
 	# off MazeWar.standings (%mzlead %mzleadk, %mzrank %mzkills: only a speaker in the race).
@@ -146,6 +147,16 @@ const TOPICS := {
 			"{inisle}อยู่%isle นี่แหละ มาเลย"],
 		"back": ["ขอบใจ %to", "{isle}ไปลุ้นกัน", "{inisle}จะฟาร์มต่ออีกสักพัก", "โอเค เข้าใจละ"],
 	},
+	# The nine-tailed fox (FoxShrineData): its hours, the orb and its mount, every number from
+	# FoxShrineData / FoxLoot / MountData (fox_vars). "{foxgo}": the speaker takes part in the
+	# window that is on or comes next.
+	"fox": {
+		"open": ["%fox ตื่นทุก %foxevery ชั่วโมงที่%foxzone ใครเคยไปบ้าง", "{fox}อีก %foxin นาที%foxจะตื่นแล้ว ใครไปบ้าง", "{fox}%foxตื่นแล้ว! เหลือ %foxleft นาที รีบไปกัน",
+			"{foxgo}รอบ %foxtime จะไปตี%fox ใครไปด้วยบ้าง", "ใครทำสัตว์ขี่%foxติดแล้วบ้าง อยากเห็น", "{fox}%foxorbได้แน่นอนทุกรอบที่ไปสู้ คุ้มดีนะ"],
+		"reply": ["ต้อง ★%foxstar ก่อนนะถึงเข้า%foxzoneได้", "{foxgo}ไปด้วย ฉัน %lv เจอกันที่%foxzone", "ช่วยสู้ก็ได้%foxorb %foxorbs ลูกแน่นอน อันดับ 1 ถึง %foxtop ได้เยอะกว่า",
+			"สัตว์ขี่ตัวนั้นใช้%foxorb 1 ลูกต่อครั้ง ติด %foxodds เปอร์เซ็นต์ ใจเย็น ๆ", "มันตื่นครั้งละ %foxmin นาที อย่าไปสาย", "ลุ้นชุดเทวาลัยจากมันได้ด้วย โอกาส %foxpiece เปอร์เซ็นต์"],
+		"back": ["ขอบใจ %to", "{foxgo}เจอกันที่%foxzone", "โอเค เข้าใจละ"],
+	},
 	# A world player's jackpot on the isle was just announced to the server (IsleLuck;
 	# WorldPresence forces this topic with the winner opening, ctx.vars: %jrate %jitem).
 	"jackpot": {
@@ -171,7 +182,7 @@ const TOPICS := {
 const PLAIN_LINES := {"open": ["สวัสดีทุกคน~"], "reply": ["555 จริง", "เห็นด้วย ๆ", "โอเค ๆ %to"], "back": ["ขอบใจ %to", "555 โอเค"]}
 ## Topics a guild or party chat may open (the world chat may open any).
 const CHANNEL_TOPICS := {
-	"guild": ["help", "war", "boss", "god_done", "god_soon", "abyss", "isle", "set", "enhance_ok", "enhance_fail", "greet", "drop", "mount", "wings"],
+	"guild": ["help", "war", "boss", "god_done", "god_soon", "abyss", "isle", "fox", "set", "enhance_ok", "enhance_fail", "greet", "drop", "mount", "wings"],
 	"party": ["next", "drop", "joke", "boss", "mount", "enhance_ok", "enhance_fail", "wings"],
 }
 ## Words a play style ends some lines with (voice).
@@ -319,6 +330,7 @@ static func rule_vars(t: float) -> Dictionary:
 	# Its everyday monsters (the boss is named only by who hunts there).
 	var abyss_mobs: Array = DrownedAbyssData.NORMALS
 	var out := isle_vars()
+	out.merge(fox_vars(t))
 	out.merge(_rule_vars(t, abyss_mobs))
 	return out
 
@@ -345,6 +357,36 @@ static func isle_vars() -> Dictionary:
 	var prev := StringName(ZoneData.get_zone(SkyIsleData.ID).get("prev", &""))
 	if prev != &"" and prev != &"town" and ZoneData.ZONES.has(prev):
 		out["%isleprev"] = String(ZoneData.ZONES[prev].get("name", ""))
+	return out
+
+
+## What the chat knows of the nine-tailed fox at time t, from the game's own constants: its
+## map and gate, its hours, the orb and the mount made of it. %foxin (minutes to go) only in
+## the last FOX_CALL minutes before it wakes, %foxleft only while it is awake.
+const FOX_CALL := 30
+
+static func fox_vars(t: float) -> Dictionary:
+	var w := FoxShrineData.window_at(t)
+	var s := WorldEvents.time_of_day(float(w.from))
+	var out := {
+		"%fox": FoxShrineData.BOSS_NAME,
+		"%foxzone": FoxShrineData.TITLE,
+		"%foxstar": str(FoxShrineData.ENTRY_STAR),
+		"%foxevery": str(FoxShrineData.PERIOD / 3600),
+		"%foxmin": str(FoxShrineData.LENGTH / 60),
+		"%foxtime": "%02d:%02d" % [s / 3600, (s % 3600) / 60],
+		"%foxorb": FoxLoot.orb_name(),
+		"%foxorbs": str(FoxLoot.ORBS),
+		"%foxtop": str(FoxLoot.RANK_ORBS.size()),
+		"%foxodds": MountData.chance_text(FoxLoot.MOUNT).trim_suffix("%"),
+		"%foxpiece": FoxLoot.pct(FoxLoot.PIECE_CHANCE),
+	}
+	var to_go := FoxShrineData.opens_in(t) / 60.0
+	if to_go >= 1.0 and to_go <= float(FOX_CALL):
+		out["%foxin"] = str(int(to_go))
+	var left := int((float(w.until) - t) / 60.0)
+	if t >= float(w.from) and left >= 2:
+		out["%foxleft"] = str(left)
 	return out
 
 
@@ -429,6 +471,11 @@ static func topic_for(channel: String, s: Dictionary, rng: RandomNumberGenerator
 		weights["isle"] = 1.3 if String(s.get("place", "")) == String(SkyIsleData.ID) else 0.9
 	elif stars >= 250:
 		weights["isle"] = 0.4
+	# The nine-tailed fox: talked of most as it is about to wake and while it is awake.
+	if stars >= FoxShrineData.ENTRY_STAR:
+		weights["fox"] = 2.0 if FoxShrineData.opens_in(WorldPresence.clock()) <= FOX_CALL * 60.0 else 0.5
+	elif stars >= 250:
+		weights["fox"] = 0.2
 	if stars >= 200 or int(g.get("set_pieces", 0)) > 0:
 		weights["set"] = 0.8 + (0.4 if not (n.get("set_piece", {}) as Dictionary).is_empty() else 0.0)
 	# The guild war's talk (recruiting, the call) only in the CALL_AHEAD minutes before a
@@ -548,10 +595,11 @@ static func thread_vars(s: Dictionary, rng: RandomNumberGenerator, ctx := {}, n 
 	out["%online"] = str(int(ctx.get("online", 0))) if int(ctx.get("online", 0)) > 0 else "หลาย"
 	out["%name2"] = String(names[rng.randi() % names.size()]) if not names.is_empty() else "เพื่อน"
 	out["%setname"] = String((n.get("gear", {}) as Dictionary).get("set_name", SetGearData.set_label(String(s.get("job", s.get("class", "warrior"))))))
-	# The material a mount keeper gathers: its own mount's, while there is a level left.
+	# The material a mount keeper gathers: its own mount's, while there is a level left (a
+	# rare drop: not the fox's orb, which is certain).
 	var ride: Dictionary = (n.get("gear", {}) as Dictionary).get("mount", {})
 	var ride_id := String(ride.get("id", ""))
-	if MountData.exists(ride_id) and int(ride.get("level", 0)) < MountData.MAX_LEVEL:
+	if MountData.exists(ride_id) and not MountData.sure(ride_id) and int(ride.get("level", 0)) < MountData.MAX_LEVEL:
 		out["%mat"] = String(ItemData.JEWELS[MountData.mat_of(ride_id)].name)
 	out.merge(news_vars(n), true)
 	# A forced topic's own facts (WorldPresence: a jackpot's item and rate).
@@ -629,7 +677,8 @@ static func _placeholder() -> RegEx:
 
 ## Whether condition `cond` holds for speaker state `me` with news `mine`: god / notgod /
 ## far (★300 still far) / waiting (Lv.100, not yet God) / stars (Lv.100) / abyss (can
-## enter the drowned abyss) / inabyss / isle (can enter เกาะลอยฟ้าเทพมังกร) / inisle / field (stands in its hunting field) / town /
+## enter the drowned abyss) / inabyss / isle (can enter เกาะลอยฟ้าเทพมังกร) / inisle / fox (can
+## enter the nine-tailed fox's shrine) / foxgo (takes part in its window that is on or next) / field (stands in its hunting field) / town /
 ## newbie / guild / set0 (no set piece) / setnear (4-5 of them) / nowings / nomount /
 ## boss (hunting bosses now).
 static func cond_ok(cond: String, me: Dictionary, mine: Dictionary) -> bool:
@@ -657,6 +706,11 @@ static func cond_ok(cond: String, me: Dictionary, mine: Dictionary) -> bool:
 			return stars >= SkyIsleData.ENTRY_STAR
 		"inisle":
 			return place == String(SkyIsleData.ID)
+		"fox":
+			return stars >= FoxShrineData.ENTRY_STAR
+		"foxgo":
+			var i := index_of_state(me)
+			return i >= 0 and stars >= FoxShrineData.ENTRY_STAR and FoxLoot.attends(i, int(FoxShrineData.window_at(WorldPresence.clock()).window))
 		"field":
 			return place != "" and place != "town" and place == String(WorldPlayers.hunting_zone(level, stars))
 		"town":

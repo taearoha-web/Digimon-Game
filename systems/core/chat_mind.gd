@@ -24,13 +24,13 @@ extends RefCounted
 const MAX := 150
 const MAX_ACTS := 3
 ## A line with one of these is about it, not the general one.
-const PRE_COVERS := {"weekly": ["events", "help"], "loyk": ["events", "help"], "xmas": ["events", "help"], "isle": ["events", "help"], "festival": ["events", "help"],
+const PRE_COVERS := {"fox": ["events", "help", "mount"], "weekly": ["events", "help"], "loyk": ["events", "help"], "xmas": ["events", "help"], "isle": ["events", "help"], "festival": ["events", "help"],
 	"dragonhunt": ["events", "help", "isle"], "forge": ["enhance", "help"], "war": ["guild", "help", "events"], "playtime": ["level"]}
 ## Acts with a topic of their own: a "ที่ไหน" beside one asks about it.
-const TOPICAL := ["skill", "guild", "shop", "help", "set", "wings", "mount", "isle", "events", "weekly", "loyk", "xmas", "forge", "war", "pet",
+const TOPICAL := ["fox", "skill", "guild", "shop", "help", "set", "wings", "mount", "isle", "events", "weekly", "loyk", "xmas", "forge", "war", "pet",
 	"festival", "dragonhunt", "duel", "trade", "enhance", "class"]
 ## Words that hold another act's word ("กิล" of "สกิล"): masked out when reading that act.
-const MASKS := {"guild": ["สกิล"], "party": ["ปาร์ตี้ทำ"], "praise": ["เทพเจ้า", "ชุดเทพ", "เทพมังกร"], "leave": ["สบาย"], "sad": ["ฝันดี"], "greet": ["พิทักษ์"]}
+const MASKS := {"fox": ["ชุดจิ้งจอก", "มังกรแก้ว"], "guild": ["สกิล"], "party": ["ปาร์ตี้ทำ"], "praise": ["เทพเจ้า", "ชุดเทพ", "เทพมังกร"], "leave": ["สบาย"], "sad": ["ฝันดี"], "greet": ["พิทักษ์"]}
 ## An act answered covers these (ChatBrain's own answer to them would say the same again).
 const COVERS := {"forge": ["enhance", "help"], "events": ["help"], "festival": ["help", "events"], "war": ["guild", "help"],
 	"dragonhunt": ["isle", "help", "events"], "guildinv": ["guild", "party"], "trade": ["come", "shop"], "doing": ["whereis"],
@@ -57,6 +57,7 @@ const ACTS := [
 	["dragonhunt", ["ล่ามังกร", "แต้มล่า"]],
 	["festival", ["เทศกาล", "exp x3", "exp x5", "festival"]],
 	["forge", ["ตีบวก", "เรทตี", "โอกาสติด", "ติดกี่", "บวกติด", "สุดสัปดาห์ตีบวก", "ตีบวกเรท"]],
+	["fox", ["จิ้งจอก", "เก้าหาง", "9 หาง", "9หาง", "ลูกแก้ว", "nine tail", "ninetail"]],
 	["events", ["อีเวนต์", "อีเว้น", "อีเว้นท์", "บอสโลก", "มอนทอง", "exp x2", "กิจกรรม", "โบนัส"]],
 	["war", ["กิลด์วอ", "วอกิลด์", "รบกิลด์", "ลีก", "ปราสาท", "ใครชนะ", "แชมป์", "วอรอบ"]],
 	["duel", ["ดวล", "ประลอง", "ตีกัน", "สู้กันไหม", "1v1"]],
@@ -78,6 +79,8 @@ const RATE := ["เรท", "กี่%", "กี่เปอร์", "โอก
 const BOSS_UP := ["ใครฆ่า", "ใครล้ม", "ใครปราบ", "ใครตี", "ตายยัง", "ตายแล้ว", "ตายไหม", "เกิดยัง", "เกิดแล้ว", "เกิดไหม", "ยังอยู่", "อยู่ไหม", "เกิดตอนไหน", "เกิดเมื่อไหร่", "โดนล้ม", "ล้มยัง"]
 const PRICE := ["ราคา", "กี่ทอง", "ขายเท่าไหร่", "เท่าไหร่"]
 const LOOT := ["ดรอปอะไร", "ได้อะไร", "ให้อะไร", "ของอะไร", "ดรอป"]
+## Words of the nine-tailed fox as a boss (its mount has the same name).
+const FOX_FIGHT := ["ตี", "สู้", "ปราบ", "ล้ม", "ฆ่า", "ไปด้วย", "คือ", "บอส"]
 const HAVE := ["มีไหม", "มีหรือยัง", "มียัง", "มีป่ะ", "ได้หรือยัง", "ได้ยัง", "มี", "ขี่", "ใส่"]
 ## The hero speaking of itself, and words of its public sheet.
 const ME := ["ฉัน", "ผม", "หนู", "กู", "ข้า", "ของเรา", "เค้า", "ตัวเรา", "เราเก่ง", "เราเลเวล", "ชุดเรา", "อาวุธเรา"]
@@ -333,6 +336,8 @@ static func _act(act: String, r: Dictionary, body: Dictionary, mine: Dictionary,
 			if plus < 0 and not _has(String(r.n), RATE + ["ยังไง", "วิธี", "เรท", "ติด", "คือ", "สอน"]):
 				return {}
 			return {"reply": ChatFacts.forge(t, plus), "topic": act}
+		"fox":
+			return {"reply": ChatFacts.fox(String(r.n), t), "topic": act}
 		"events":
 			if _has(String(r.n), ["มอนทอง"]):
 				return {"reply": ChatFacts.golden(t), "topic": act}
@@ -432,6 +437,8 @@ static func _about_name(f: Dictionary, r: Dictionary, p: Dictionary, mine: Dicti
 			# The sky isle has its own full answer (gate, the owner's drop rates, the rare dragon).
 			if StringName(id) == SkyIsleData.ID:
 				return {"reply": ChatBrain.help_text("isle"), "topic": "zone"}
+			if StringName(id) == FoxShrineData.ID:
+				return {"reply": ChatFacts.fox(n.replace(FoxShrineData.TITLE, ""), t), "topic": "zone"}
 			return {"reply": ChatFacts.zone_info(StringName(id)), "topic": "zone"}
 		"class":
 			var own := String(p.get("class", ""))
@@ -451,6 +458,9 @@ static func _about_item(key: String, name: String, r: Dictionary, p: Dictionary,
 	var g: Dictionary = mine.get("gear", {})
 	var kind := key.split(":")[0]
 	var id := key.substr(key.find(":") + 1)
+	# The fox mount and the world boss share their name: the boss unless the mount is meant.
+	if key == "mount:" + FoxLoot.MOUNT and not _has(n, ChatFacts.FOX_MOUNT + PRICE) and (_has(n, ["บอส"] + ChatFacts.FOX_WHEN + LOOT + BOSS_UP + FOX_FIGHT) or not _has(n, HAVE)):
+		return {"reply": ChatFacts.fox(n, t), "topic": "fox"}
 	var asks_have := _has(n, HAVE) and not _has(n, WHERE + RATE)
 	if asks_have and kind == "mount" and not g.is_empty():
 		var m: Dictionary = g.get("mount", {})

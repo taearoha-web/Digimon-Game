@@ -314,6 +314,8 @@ static func hint(req: Dictionary) -> String:
 						return "เกล็ดบัวดาราดรอปที่%s กับ%s (★%d ขึ้นไป) ใช้หลอมแหวนกับสร้อยชุดเซต ชิ้นละ %d เกล็ด" % [DrownedAbyssData.TITLE, DivineRegionData.TITLE, EndgameFields.ENTRY_STAR, SetGearData.SCALES]
 					"feather":
 						return "ขนนกดรอปในสนามดาว %d ขึ้นไป" % ItemData.FEATHER_STARS
+					FoxLoot.ORB:
+						return ChatFacts.jewel_source(FoxLoot.ORB, WorldPresence.clock())
 					"wolf_fang", "stag_antler", "griffin_plume", "drake_scale":
 						return "%sดรอปจากมอนตอนล่า โอกาสน้อยหน่อย" % String(ItemData.JEWELS[String(ids[0])].name)
 			return "เพชรดรอปจากมอนทุกสนาม ที่%s กับ%s ดรอปเยอะกว่าสนามทั่วไป" % [DrownedAbyssData.TITLE, DivineRegionData.TITLE]

@@ -177,6 +177,7 @@ const TONE_IDLE := {
 }
 ## Words that pick which system a "how do I" line is about, in this order.
 const HELP_TOPICS := [
+	["fox", ["จิ้งจอกเก้าหาง", "ศาลเจ้าจิ้งจอก", "บอสจิ้งจอก", "ลูกแก้วจิ้งจอก"]],
 	["isle", ["เกาะลอยฟ้า", "เทพมังกร", "มังกรแก้ว", "เกาะมังกร", "เจ็ดสี"]],
 	["chatur", ["จตุรเทพ", "ยมโลก", "แก่นอาชีพ"]],
 	# The set rungs above the 250★ set (ชุดมังกรฟ้า ★350, ชุดเทวาลัย ★500), before "set" / "stars".
@@ -637,9 +638,11 @@ static func help_text(topic: String) -> String:
 			var top := GearUpgrade.set_step_from(GearUpgrade.S350, "weapon")
 			return "มังกรฟ้า ★%d ดรอปเกาะลอยฟ้า/อัปจากชุดเซต เพชรอย่างละ %d %s %d ★%d อัปจาก ★%d อย่างละ %d %s ติด %d%% +%d ติดชัวร์ อัปแล้วเริ่ม +0" % [Star350Gear.STARS, int(up.cost.purple), String(ItemData.JEWELS[SkyIsleLoot.EGG].name), int(up.cost[SkyIsleLoot.EGG]), Star500Gear.STARS, Star350Gear.STARS, int(top.cost.purple), String(ItemData.JEWELS[Star500Gear.CORE].name), int(round(GearUpgrade.BASE * 100.0)), GearUpgrade.SURE_PLUS]
 		"chatur":
-			return "จตุรเทพ หลอมจากเทวาลัย +%d ช่องเดียวกัน ใช้%s เกราะ/หมวก/รองเท้า %d อาวุธ %d ปีก %d ติด %d%% พลาดเสียแก่น แก่น/แหวน/สร้อยดรอป%s %d%%" % [ChaturGear.FORGE_PLUS, ChaturGear.CORE_NAME, int(ChaturGear.FORGE_CORES.armor), int(ChaturGear.FORGE_CORES.weapon), int(ChaturGear.FORGE_CORES.wings), int(round(ChaturGear.FORGE_CHANCE * 100.0)), ChaturGear.ZONE_TITLE, int(round(ChaturGear.CORE_CHANCE * 100.0))]
+			return "จตุรเทพ หลอมจากเทวาลัย +%d ช่องเดียวกัน ใช้%s เกราะ/หมวก/รองเท้า %d อาวุธ %d ปีก %d ติด %d%% พลาดเสียแก่น แก่น/แหวน/สร้อยดรอป%s %d%% กับ%s" % [ChaturGear.FORGE_PLUS, ChaturGear.CORE_NAME, int(ChaturGear.FORGE_CORES.armor), int(ChaturGear.FORGE_CORES.weapon), int(ChaturGear.FORGE_CORES.wings), int(round(ChaturGear.FORGE_CHANCE * 100.0)), ChaturGear.ZONE_TITLE, int(round(ChaturGear.CORE_CHANCE * 100.0)), FoxShrineData.BOSS_NAME]
 		"wings":
 			return "ปีกดรอปจากบอส Lv.%d ถึง ★%d หลอมเป็นปีกดาวได้ด้วย%s %d กับ%s %d ติด %d%%" % [ItemData.WING_DROP_LEVEL, StarWingData.REQUIRED_STARS, ItemData.JEWELS.chaos.name, int(StarWingData.CRAFT_COST.chaos), ItemData.JEWELS.feather.name, int(StarWingData.CRAFT_COST.feather), int(round(StarWingData.CRAFT_CHANCE * 100.0))]
+		"fox":
+			return ChatFacts.fox_about(WorldPresence.clock())
 		"mount":
 			return "สัตว์ขี่ทำในเมนูสัตว์ขี่ ทุกตัวค่าพลังเท่ากัน ใช้วัตถุดิบ 1 กับเพชรชาออส %d ต่อครั้ง ติด %d%% อัปได้ถึงเลเวล %d" % [MountData.CHAOS, int(round(MountData.CHANCE * 100.0)), MountData.MAX_LEVEL]
 		"stars":
@@ -658,7 +661,7 @@ static func help_text(topic: String) -> String:
 			return "%s เข้าได้ที่ ★%s %s %s%% %s %s%% ชิ้นส่วนคอสตูมกับไข่สัตว์ขี่ %s%% ต่อตัว %sโผล่วันละ %s รอบ" % [v["%isle"], v["%islestar"], v["%isleweapon"], v["%dweapon"],
 				v["%islewings"], v["%dwing"], v["%dfrag"], v["%rare"], v["%raretimes"]]
 		"events":
-			return "%s ทุกวัน %02d:00-%02d:00 %s เวลา %02d:%02d ในสนามประจำวัน เสาร์อาทิตย์%s" % [WorldEvents.NAME_EXP, WorldEvents.EXP_START / 3600, WorldEvents.EXP_END / 3600, WorldEvents.NAME_BOSS, WorldEvents.BOSS_START / 3600, (WorldEvents.BOSS_START % 3600) / 60, WorldEvents.NAME_GOLD]
+			return "%s ทุกวัน %02d:00-%02d:00 %s เวลา %02d:%02d ในสนามประจำวัน %sตื่นทุก %d ชั่วโมง เสาร์อาทิตย์%s" % [WorldEvents.NAME_EXP, WorldEvents.EXP_START / 3600, WorldEvents.EXP_END / 3600, WorldEvents.NAME_BOSS, WorldEvents.BOSS_START / 3600, (WorldEvents.BOSS_START % 3600) / 60, FoxShrineData.BOSS_NAME, FoxShrineData.PERIOD / 3600, WorldEvents.NAME_GOLD]
 		"skill":
 			return "สกิลอัปกับปรมาจารย์สกิลในหมู่บ้าน ปลดตามเลเวล อัปสกิลหลักก่อน แล้วเลือกใส่ในเมนูสกิล มีช่องสกิล 8 ช่องกับช่องบัฟ 3 ช่อง"
 		"level":

@@ -1229,10 +1229,11 @@ func _build_chatur_forge(box: VBoxContainer, cls: String) -> void:
 		return
 	box.add_child(UIUtil.label("%s (★%d)" % [ChaturGear.set_label(cls), ChaturGear.STARS], &"HeaderLabel"))
 	var odds := ChaturGear._pct(ChaturGear.FORGE_CHANCE)
-	var intro := UIUtil.label("ขั้นเหนือ%s · สวมใส่ได้ที่ ดาว %d · อาวุธ เกราะ หมวก รองเท้า ปีก หลอมจากชิ้น%s ★%d ของอาชีพตัวเองช่องเดียวกันที่ตีบวกถึง +%d พอดี + %s (เกราะ/หมวก/รองเท้า %d · อาวุธ %d · ปีก %d) โอกาส %s ทุกครั้ง ไม่ใช้อย่างอื่น · พลาดแล้วแก่นหาย ชิ้นเดิมยังอยู่เหมือนเดิม · สำเร็จแล้วชิ้นเดิมกลายเป็นชิ้น%s +0 (ตีบวกใหม่ได้ถึง +%d) · แหวนและสร้อยหลอมไม่ได้ ดรอปที่%s %s ต่อตัว · %sดรอปที่%sเท่านั้น %s ต่อตัว" % [
+	var intro := UIUtil.label("ขั้นเหนือ%s · สวมใส่ได้ที่ ดาว %d · อาวุธ เกราะ หมวก รองเท้า ปีก หลอมจากชิ้น%s ★%d ของอาชีพตัวเองช่องเดียวกันที่ตีบวกถึง +%d พอดี + %s (เกราะ/หมวก/รองเท้า %d · อาวุธ %d · ปีก %d) โอกาส %s ทุกครั้ง ไม่ใช้อย่างอื่น · พลาดแล้วแก่นหาย ชิ้นเดิมยังอยู่เหมือนเดิม · สำเร็จแล้วชิ้นเดิมกลายเป็นชิ้น%s +0 (ตีบวกใหม่ได้ถึง +%d) · แหวนและสร้อยหลอมไม่ได้ ดรอปที่%s %s ต่อตัว · %sดรอปที่%s %s ต่อตัว · ทั้งสองอย่างได้จากบอสโลก%sด้วย (แก่น %d ชิ้นแน่นอน · แหวนหรือสร้อย %s%%)" % [
 		Star500Gear.set_label(cls), ChaturGear.STARS, "ชุด" + Star500Gear.TAG, Star500Gear.STARS, ChaturGear.FORGE_PLUS, ChaturGear.CORE_NAME,
 		int(ChaturGear.FORGE_CORES.armor), int(ChaturGear.FORGE_CORES.weapon), int(ChaturGear.FORGE_CORES.wings), odds, ChaturGear.TAG, ItemData.MAX_PLUS,
-		ChaturGear.ZONE_TITLE, ChaturGear._pct(ChaturGear.RING_CHANCE), ChaturGear.CORE_NAME, ChaturGear.ZONE_TITLE, ChaturGear._pct(ChaturGear.CORE_CHANCE)], &"SmallLabel")
+		ChaturGear.ZONE_TITLE, ChaturGear._pct(ChaturGear.RING_CHANCE), ChaturGear.CORE_NAME, ChaturGear.ZONE_TITLE, ChaturGear._pct(ChaturGear.CORE_CHANCE),
+		FoxShrineData.BOSS_NAME, FoxLoot.CORES, FoxLoot.pct(FoxLoot.JEWELRY_CHANCE)], &"SmallLabel")
 	intro.name = "ChaturIntro"
 	intro.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	box.add_child(intro)
@@ -1265,7 +1266,7 @@ func _build_chatur_forge(box: VBoxContainer, cls: String) -> void:
 		stats.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		col.add_child(stats)
 		if not ChaturGear.can_forge_slot(slot):
-			var only := UIUtil.label("หลอมไม่ได้ · ดรอปที่%sเท่านั้น (%s ต่อตัว)" % [ChaturGear.ZONE_TITLE, ChaturGear._pct(ChaturGear.RING_CHANCE if slot == "ring" else ChaturGear.AMULET_CHANCE)], &"DimLabel")
+			var only := UIUtil.label("หลอมไม่ได้ · ดรอปที่%s (%s ต่อตัว) หรือลุ้นจากบอสโลก%s" % [ChaturGear.ZONE_TITLE, ChaturGear._pct(ChaturGear.RING_CHANCE if slot == "ring" else ChaturGear.AMULET_CHANCE), FoxShrineData.BOSS_NAME], &"DimLabel")
 			only.name = "DropOnly"
 			only.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 			col.add_child(only)
