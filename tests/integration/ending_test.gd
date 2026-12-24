@@ -45,6 +45,7 @@ func _ready() -> void:
 	expected_bosses += 1 # the 200-300 star field beyond it (DrownedAbyssData)
 	expected_bosses += 1 # the ★300 isle beyond that (SkyIsleData)
 	expected_bosses += 1 # the ★500 heaven realm off the chain (HeavenRealmData)
+	expected_bosses += 1 # the underworld off the chain (UnderworldData)
 	check(earlier_bosses >= 14 and earlier_bosses == expected_bosses, "all %d earlier field bosses were exercised (%d found)" % [expected_bosses, earlier_bosses])
 	check(ZoneData.get_zone(HeavenRealmData.ID).boss.monster == &"heaven_monkey_king" and int(Game.profile.boss_kills.get("heaven_monkey_king", 0)) == 1, "the heaven realm's Monkey King is among them and counted")
 	check(Game.quest_status("magma") == "ready" and Game.quest_state("magma").progress == 1, "magma quest progress still reaches its turn-in state")
