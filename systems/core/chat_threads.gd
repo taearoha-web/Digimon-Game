@@ -1081,7 +1081,15 @@ static func voice(text: String, s: Dictionary, rng: RandomNumberGenerator, raw :
 		"polite":
 			var girl := int(s.get("gender", 0)) == 1
 			var asks := asking or ASKS.any(func(w): return text.ends_with(w)) or text.ends_with("นะ")
-			var name_last := raw.ends_with("%to") or text.ends_with("ๆ") or not _thai(text.unicode_at(text.length() - 1))
+			if raw.ends_with("%to") and text.contains(" "):
+				# ("ราว 10 นาทีครับ Rex": the polite word stands before the name it ends with)
+				var stem := text.left(text.rfind(" "))
+				if CLOSED.any(func(w): return stem.ends_with(w)):
+					return text
+				var soft := stem.ends_with("นะ") or _asking(stem)
+				return "%s%s%s %s" % [stem, "" if _thai(stem.unicode_at(stem.length() - 1)) and not stem.ends_with("ๆ") else " ",
+					("คะ" if soft else "ค่ะ") if girl else "ครับ", text.substr(text.rfind(" ") + 1)]
+			var name_last := text.ends_with("ๆ") or not _thai(text.unicode_at(text.length() - 1))
 			return text + (" " if name_last else "") + (("คะ" if asks else "ค่ะ") if girl else "ครับ")
 		"chatty":
 			if text.ends_with("นะ"):

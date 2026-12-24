@@ -546,6 +546,11 @@ func _verify(text: String, people: Array, t: float, ctx: Dictionary) -> void:
 			check(int(m.get_string(1)) == maxi(1, int(round(float(z.boss.get("respawn", 0.0)) / 60.0))), "the boss respawn is the field's (%s)" % tag)
 	# Names: fields and bosses (its own), finds / mounts / wings after a claim verb.
 	var rest := text
+	# (its own things may hold a field's name: "โคมยมโลก")
+	for f in facts:
+		for own in (f.named as Dictionary):
+			if String(own) != "":
+				rest = rest.replace(String(own), "#")
 	for z in _zones:
 		if rest.contains(String(z[0])):
 			_count("field")
@@ -578,11 +583,23 @@ func _verify(text: String, people: Array, t: float, ctx: Dictionary) -> void:
 	for title in _gods:
 		if text.contains("เป็น" + String(title)):
 			check(bool(me.god) and _gods[title] == me["class"], "only a God says it is %s (%s)" % [title, tag])
+	# (a skill may hold a guild's name: the summoner's "Alpha Wolves")
+	if _guild_like.is_empty():
+		for cls in ClassData.IDS:
+			for skill in ClassData.pool(cls):
+				if WorldPlayers.GUILDS.any(func(x): return String(skill.name).contains(WorldPlayers.guild_name(x))):
+					_guild_like.append(String(skill.name))
+	var of_guilds := text
+	for skill_name in _guild_like:
+		of_guilds = of_guilds.replace(String(skill_name), "#")
 	for g in WorldPlayers.GUILDS:
 		var gname := WorldPlayers.guild_name(g)
-		if text.contains(gname):
+		if of_guilds.contains(gname):
 			var ok := facts.any(func(f): return int(f.guild) == g or (int(f.guild) > 0 and GuildLeague.next_rivals(int(f.guild), t).has(g)))
 			check(ok or (rule_names.has(gname) and WorldPlayers.guild_name(ChatFacts.castle_king(t)) == gname), "%s is its guild or one it meets (%s)" % [gname, tag])
+
+
+var _guild_like: Array = []
 
 
 func _count(key: String) -> void:
