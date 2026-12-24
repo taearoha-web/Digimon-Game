@@ -365,9 +365,9 @@ func _dragon() -> void:
 		kills += sim.isle_luck
 		got_w += sim.dragon_weapons
 		got_wi += sim.dragon_wings
-		# (A ชุดเทวาลัย weapon from ★500, or a ชุดมังกรฟ้า one from ★350, is worn over it:
+		# (A จตุรเทพ or ชุดเทวาลัย weapon, or a ชุดมังกรฟ้า one from ★350, is worn over it:
 		# those are not counted.)
-		if weapon_key != WorldGear.HEAVEN and weapon_key != WorldGear.SKY:
+		if weapon_key != WorldGear.HEAVEN and weapon_key != WorldGear.SKY and weapon_key != WorldGear.CHATUR:
 			want_holders += 1.0 - exp(-sim.isle_luck * WorldGear.DRAGON_WEAPON_DROP)
 		# Every Dragon God piece of its own, worn or spare, is an event of its own isle kills.
 		var first := {}

@@ -20,6 +20,8 @@ extends Node
 ## - party sizes, failed tries, the boss respawn, the war's next round, percentages;
 ## - เกาะลอยฟ้าเทพมังกร: its gate (★SkyIsleData.ENTRY_STAR), its drop rates (SkyIsleLoot.*_DROP,
 ##   in percent) and the rare dragon's schedule (WorldEvents.RARE_*) are the constants;
+## - ศาลเจ้าจิ้งจอกเก้าหาง: its gate and hours (FoxShrineData), its orbs and odds (FoxLoot) are
+##   the constants;
 ## - gems are gone from the game: asked about them, it never claims any (no gem talk).
 ## A news topic (drop, enhance_ok, enhance_fail) is only opened with that news, and the
 ## old made-up lines never come back. The checks read WorldGear's answers, not how it
@@ -293,6 +295,28 @@ func _facts(s: Dictionary, t: float) -> Dictionary:
 
 
 ## Checks every claim of `text` said by people[0] (people[1]: the opener it answers).
+## What is said of the nine-tailed fox: its next hour, the minutes to go or left, and a promise
+## to come only from a player who takes part in that window (FoxLoot.attends, as the crowd).
+func _fox(text: String, i: int, tag: String) -> void:
+	if not text.contains(FoxShrineData.BOSS_NAME):
+		return
+	_count("fox")
+	var t := WorldPresence.clock()
+	var w := FoxShrineData.window_at(t)
+	if text.contains("จะไปตี" + FoxShrineData.BOSS_NAME) or text.contains("เจอกันที่" + FoxShrineData.TITLE):
+		_count("fox_promise")
+		check(FoxLoot.attends(i, int(w.window)), "who says it comes to the fox does (%s)" % tag)
+	for rule: Array in [["รอบ(?:หน้า)? (\\d\\d:\\d\\d)", func(said: String) -> bool:
+			var s := WorldEvents.time_of_day(float(w.from))
+			return said == "%02d:%02d" % [s / 3600, (s % 3600) / 60]],
+		["อีก (\\d+) นาที", func(said: String) -> bool: return absf(FoxShrineData.opens_in(t) / 60.0 - float(said)) <= 1.5],
+		["เหลือ (\\d+) นาที", func(said: String) -> bool: return t >= float(w.from) and absf((float(w.until) - t) / 60.0 - float(said)) <= 1.5],
+		["ทุก (\\d+) ชั่วโมง", func(said: String) -> bool: return int(said) == FoxShrineData.PERIOD / 3600]]:
+		for m in RegEx.create_from_string(String(rule[0])).search_all(text):
+			_count("fox_time")
+			check((rule[1] as Callable).call(m.get_string(1)), "the fox's hours are the real ones (%s)" % tag)
+
+
 func _verify(text: String, people: Array, t: float, ctx: Dictionary) -> void:
 	lines_checked += 1
 	var facts: Array = people.map(func(p): return _facts(p, t))
@@ -354,7 +378,8 @@ func _verify(text: String, people: Array, t: float, ctx: Dictionary) -> void:
 	for m in (_rx.pct as RegEx).search_all(text):
 		var allowed := {str(int(round(Game.PARTY_EXP_BONUS * 100.0))): true, str(int(round(float(SetGearData.BONUS[4].atk) * 100.0))): true,
 			str(int(round(SetGearData.CRAFT_CHANCE * 100.0))): true, str(snappedf(DrownedAbyssData.SET_CORE_DROP * 100.0, 0.01)): true,
-			IsleLuck.percent(SkyIsleLoot.WEAPON_DROP): true, IsleLuck.percent(SkyIsleLoot.WING_DROP): true, IsleLuck.percent(SkyIsleLoot.FRAGMENT_DROP): true, IsleLuck.percent(SkyIsleLoot.EGG_DROP): true}
+			IsleLuck.percent(SkyIsleLoot.WEAPON_DROP): true, IsleLuck.percent(SkyIsleLoot.WING_DROP): true, IsleLuck.percent(SkyIsleLoot.FRAGMENT_DROP): true, IsleLuck.percent(SkyIsleLoot.EGG_DROP): true,
+			FoxLoot.pct(FoxLoot.PIECE_CHANCE): true, FoxLoot.pct(MountData.chance(FoxLoot.MOUNT)): true}
 		check(allowed.has(m.get_string(1)) or facts.any(func(f): return (f.fchance as Dictionary).has(m.get_string(1))), "a percentage is the game's (%s)" % tag)
 	if ctx.has("opener") and String(ctx.get("topic", "")) == "boss":
 		for m in (_rx.respawn as RegEx).search_all(text):
@@ -368,8 +393,9 @@ func _verify(text: String, people: Array, t: float, ctx: Dictionary) -> void:
 		if rest.contains(String(z[0])):
 			_count("field")
 			var id: StringName = z[1]
-			check(id == SkyIsleData.ID or id == DrownedAbyssData.ID or id == DivineRegionData.ID or facts.any(func(f): return (f.fields as Dictionary).has(id)), "%s is the speaker's field (%s)" % [z[0], tag])
+			check(id == SkyIsleData.ID or id == DrownedAbyssData.ID or id == DivineRegionData.ID or id == FoxShrineData.ID or facts.any(func(f): return (f.fields as Dictionary).has(id)), "%s is the speaker's field (%s)" % [z[0], tag])
 			rest = rest.replace(String(z[0]), "#")
+	_fox(text, int(people[0].get("index", -1)), tag)
 	# The Dragon God's name is also part of his gear's names (อาวุธเทพมังกร, ปีกเทพมังกร)
 	# and of the isle's goods a ★300 stall sells (กล่องสมบัติเทพมังกร): those are items, not
 	# a claim about the boss. (The isle's costume is ชุดคอสตูมมังกรหยก: no เทพมังกร in it.)
