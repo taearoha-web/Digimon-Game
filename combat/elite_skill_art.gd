@@ -496,6 +496,9 @@ static func _ring(st: SurfaceTool, radius: float, height: float, width: float, g
 static func _feather(st: SurfaceTool, at: Vector3, size: Vector3, angles: Vector3, gold := 0.0) -> void:
 	_append(st,BuffArt._grove_leaf_mesh(),at,size,angles,gold)
 
+## Shapes that other shapes and the buffs (BuffArt.mesh_for) are built with: kept exact.
+const BUILT_IN := ["sword", "spear", "greatshield", "bastion", "banners", "helix", "astrolabe", "lotus", "cathedral", "branches", "wings", "rampart", "aegis"]
+
 static func geometry(kind: String) -> ArrayMesh:
 	if _meshes.has(kind):
 		return _meshes[kind]
@@ -767,7 +770,7 @@ static func geometry(kind: String) -> ArrayMesh:
 					_line(st,pts,0.009,0.85 if k%2==0 else 0.4)
 				_append(st,SpellSpectacle._crystal_mesh(),r*1.0+Vector3.UP*0.08,Vector3(0.1,0.26,0.1),Vector3.ZERO,1)
 	st.generate_normals()
-	var mesh := st.commit()
+	var mesh := MeshLean.commit(st, true, kind in BUILT_IN)
 	_meshes[kind]=mesh
 	return mesh
 

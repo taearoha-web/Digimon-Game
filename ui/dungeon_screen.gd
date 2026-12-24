@@ -182,8 +182,7 @@ func _lobby(list: VBoxContainer, column: VBoxContainer, note: String) -> void:
 
 func _ranking(list: VBoxContainer) -> void:
 	var week := DungeonRanking.week_of()
-	var start := int(GuildLeague.week_start(week))
-	var head := UIUtil.label("สัปดาห์นี้ (เริ่มวันจันทร์ %s เวลาไทย) · เวลาเคลียร์ดีที่สุดของหัวปาร์ตี้แต่ละคน · %d อันดับแรก%s" % [WeeklyCollect.date_text(start), DungeonRanking.TOP, "" if DungeonRanking._link() != null else " · ออฟไลน์: แสดงสถิติในเครื่องและปาร์ตี้ผู้เล่นในโลก"], &"SmallLabel")
+	var head := UIUtil.label("สัปดาห์นี้ (%s) · เวลาเคลียร์ดีที่สุดของหัวปาร์ตี้แต่ละคน · %d อันดับแรก%s" % [MazeWar.week_text(week), DungeonRanking.TOP, "" if DungeonRanking._link() != null else " · ออฟไลน์: แสดงสถิติในเครื่องและปาร์ตี้ผู้เล่นในโลก"], &"SmallLabel")
 	head.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	list.add_child(head)
 	var board := DungeonRanking.board(week)

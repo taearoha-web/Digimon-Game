@@ -448,6 +448,7 @@ func _physics_process(delta: float) -> void:
 	velocity.z = lerpf(velocity.z, desired.z, 1.0 - exp(-14.0 * delta))
 	velocity.y = -0.5 if is_on_floor() else velocity.y - _gravity * delta
 	move_and_slide()
+	hero.keep_inside(self, Hero.EDGE_SLACK)
 	var speed := Vector3(velocity.x, 0, velocity.z).length()
 	if mount != null:
 		var lift := MountVisual.carry(mount, visual, _facing, speed, float(stats.speed) * (1.0 + MountData.speed_bonus(mount.id)), "Idle")
@@ -798,7 +799,7 @@ func _basic_attack() -> void:
 
 
 func _judgment_hit(victim: Node3D, skill: Dictionary) -> void:
-	if victim is Mob and is_instance_valid(victim) and not victim.is_dead():
+	if is_instance_valid(victim) and victim is Mob and not victim.is_dead():
 		_deal(victim, float(skill.mult), skill.color, skill.vfx, false, skill)
 
 

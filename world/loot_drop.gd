@@ -200,6 +200,15 @@ func fits() -> bool:
 	return Game.inventory_free() > 0
 
 
+## The hero is leaving the map: what still lies there or is on its way goes into the bag
+## now (it would be gone with the map); only what a full bag can't take is left behind.
+static func take_all(tree: SceneTree) -> void:
+	for node in tree.get_nodes_in_group("loot"):
+		var drop := node as LootDrop
+		if drop != null and not drop.is_queued_for_deletion() and drop.fits():
+			drop._collect()
+
+
 ## Starts the homing flight from wherever it lies in the zone.
 func _lift_off() -> void:
 	_magnet = true

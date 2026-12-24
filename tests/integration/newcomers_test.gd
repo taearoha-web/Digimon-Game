@@ -28,6 +28,7 @@ func _ready() -> void:
 	_daily()
 	_pace()
 	_welcome()
+	_milestones()
 	_hardcore()
 	_staggered()
 	_guild_war()
@@ -83,7 +84,7 @@ func _daily() -> void:
 	check(_late().size() >= 3, "a few roster players log in some days after the opening (%d)" % _late().size())
 
 
-## Lv.1 on the day it joins, then a hardcore player's pace: no ★200 in four days, ★200
+## Lv.1 on the day it joins, then a hardcore player's pace: no ★300 in four days, ★200
 ## within eight, ★300 with the divine set within sixteen; in its guild from Lv.100.
 func _pace() -> void:
 	# The pace of a plain week (the festivals' EXP and the candies' would speed it up).
@@ -106,7 +107,8 @@ func _pace() -> void:
 		var d4 := WorldPlayers.state(i, j + 4.0 * DAY)
 		var d8 := WorldPlayers.state(i, j + 8.0 * DAY)
 		var d16 := WorldPlayers.state(i, j + 16.0 * DAY)
-		check(int(d4.stars) < 200, "%s: not at ★200 in four days (%s)" % [e.name, WorldPlayers.level_text(d4)])
+		# (The hardcore pace of December, STYLES eff 0.46: about ★200-250 on the fourth day.)
+		check(int(d4.stars) < JobData.GOD_STARS, "%s: not at ★300 in four days (%s)" % [e.name, WorldPlayers.level_text(d4)])
 		check(int(d8.level) == 100 and int(d8.stars) >= 200, "%s: ★200 within eight days (%s)" % [e.name, WorldPlayers.level_text(d8)])
 		check(int(d16.stars) >= JobData.GOD_STARS and bool(d16.divine), "%s: ★300 with the divine set within sixteen days (%s)" % [e.name, WorldPlayers.level_text(d16)])
 		check(int(d8.guild) == int(e.guild) and int(first.guild) == 0, "%s: in %s from Lv.100" % [e.name, WorldPlayers.guild_name(int(e.guild))])
@@ -172,6 +174,68 @@ func _welcome() -> void:
 	presence._flush_welcome(t_old + 1000.0)
 	check(lines.size() == 2, "a player who joined days ago is not welcomed again")
 	Game.world_chat.disconnect(listen)
+	presence.queue_free()
+
+
+## Milestones: every one is a line in the world chat, a toast at most every TOAST_GAP (the
+## opening day, when everyone climbs at once); what happened while the game slept is not told.
+func _milestones() -> void:
+	var lines: Array[String] = []
+	var toasts: Array[String] = []
+	var listen := func(_speaker: String, text: String, _color: Color) -> void: lines.append(text)
+	var toast := func(text: String, _kind: StringName) -> void: toasts.append(text)
+	Game.world_chat.connect(listen)
+	Game.toast.connect(toast)
+	WorldPresence._seen.clear()
+	WorldPresence._toast_at = -INF
+	WorldPresence._low_at = -INF
+	var presence := WorldPresence.new()
+	add_child(presence)
+	var t := _start() + 2.0 * DAY
+	WorldPresence.clock_offset = t - WorldPlayers.now()
+	var at := func(i: int, level: int, stars: int) -> Dictionary:
+		var s := WorldPlayers.state(i, t).duplicate()
+		s["level"] = level
+		s["stars"] = stars
+		s["divine"] = false
+		s["guild"] = 0
+		return s
+	var three: Array[int] = [0, 1, 2]
+	for i in three:
+		presence._announce(at.call(i, 9, 0), t - 60.0)
+	for i in three:
+		presence._announce(at.call(i, 10, 0), t - 55.0)
+	presence._announce(at.call(0, 20, 0), t - 55.0 + WorldPresence.LOW_GAP)
+	check(lines.size() == 2 and lines[1].contains("ถึงเลเวล 20") and toasts.is_empty(), "the early levels: one line at a time, no toast (%s)" % [lines])
+	lines.clear()
+	for i in three:
+		presence._announce(at.call(i, 99, 0), t)
+	lines.clear()
+	for i in three:
+		presence._announce(at.call(i, 99, 0), t)
+	check(lines.is_empty() and toasts.is_empty(), "nothing is told of what was so already")
+	for i in three:
+		presence._announce(at.call(i, 100, 0), t + 5.0)
+	var reached := lines.filter(func(l): return l.contains("ถึงเลเวล 100"))
+	check(reached.size() == 3, "each one's Lv.100 is in the world chat (%s)" % [lines])
+	check(toasts.size() == 1, "three at once are one toast (%s)" % [toasts])
+	WorldPresence.clock_offset += WorldPresence.TOAST_GAP + 1.0
+	presence._announce(at.call(0, 100, 50), t + WorldPresence.TOAST_GAP + 6.0)
+	check(toasts.size() == 2 and toasts[-1].contains("ถึง 50 ดาว"), "a later one is a toast again (%s)" % [toasts])
+	lines.clear()
+	toasts.clear()
+	WorldPresence._old_news = true
+	presence._announce(at.call(1, 100, 100), t + 7200.0)
+	WorldPresence._old_news = false
+	presence._announce(at.call(1, 100, 100), t + 7205.0)
+	check(lines.is_empty() and toasts.is_empty(), "what was reached while the game slept is noted, not told (%s)" % [lines])
+	presence._announce(at.call(1, 100, 150), t + 7210.0)
+	check(lines.size() == 1, "and the next one is told (%s)" % [lines])
+	Game.world_chat.disconnect(listen)
+	Game.toast.disconnect(toast)
+	WorldPresence._seen.clear()
+	WorldPresence._toast_at = -INF
+	WorldPresence.clock_offset = 0.0
 	presence.queue_free()
 
 

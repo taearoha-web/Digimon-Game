@@ -76,6 +76,10 @@ const AUTO_HOME := 2.5
 ## A move this long in one frame is a teleport, not a step: the circle comes along.
 const AUTO_JUMP := 6.0
 var _auto_last_pos := Vector3.ZERO
+## Seconds auto has found nobody at all in this circle (-1: it has, or the hero was told).
+var _auto_alone := 0.0
+## Told after this long. Where every map is entered, no monster lives inside the circle.
+const AUTO_ALONE := 2.5
 var _auto_ring: MeshInstance3D = null
 var stats: Dictionary = {}
 var cooldowns: Dictionary = {}
@@ -562,9 +566,34 @@ func _auto_think() -> void:
 			set_target(raid.mob)
 			_auto_anchor_at(raid.mob.global_position)
 	engaged = _valid_target(target)
+	_auto_alone_check()
 	# (While its own beam burns, auto only fights on beside it: any skill would put it out.)
 	if engaged and _pending.is_empty() and Time.get_ticks_msec() >= _cast_until and mp_rate > 0.12 and not ParasolBeam.running(self):
 		_auto_cast(hp_rate)
+
+
+## Auto switched on where no monster lives stands still for good: says so once a circle, and
+## what to do. (In a camp waiting for its monsters to come back it says nothing.)
+func _auto_alone_check() -> void:
+	if not auto or _auto_alone < 0.0:
+		return
+	if engaged or _auto_alone_camp():
+		_auto_alone = -1.0
+		return
+	_auto_alone += 0.3
+	if _auto_alone >= AUTO_ALONE and (field == null or field.get("is_pvp") != true):
+		_auto_alone = -1.0
+		Game.say("แถวนี้ไม่มีมอนสเตอร์ เดินไปหาฝูงมอน (จุดแดงบนแผนที่ย่อ) แล้วออโต้จะล่าต่อเอง", &"warning")
+
+
+## Whether a hunting camp of the field reaches into auto's circle.
+func _auto_alone_camp() -> bool:
+	var camps: Variant = field.get("_camps") if field != null else null
+	if camps is Array:
+		for camp in camps:
+			if Vector2(_auto_center.x, _auto_center.z).distance_to(camp.pos) <= _auto_radius + float(camp.radius):
+				return true
+	return false
 
 
 # --- Auto hunting's leash (kept apart from target choice so it filters any picker) ---
@@ -610,6 +639,7 @@ func _auto_anchor_at(pos: Vector3) -> void:
 	_auto_center = Vector3(pos.x, 0.0, pos.z)
 	_auto_radius = AUTO_LEASH
 	_auto_last_pos = global_position
+	_auto_alone = 0.0
 	if is_instance_valid(_auto_ring):
 		_auto_ring.global_position = Vector3(pos.x, global_position.y + 0.05, pos.z)
 
@@ -647,17 +677,29 @@ func _auto_ring_show(on: bool) -> void:
 ## the song slot is (nearly) empty, so the first song on the bar is the default and a
 ## running song is never cut short, except by a healing song when badly hurt. A skill
 ## whose marks (shred / weaken) are already on the target waits, and is cast only when
-## nothing later on the bar can be.
+## nothing later on the bar can be. The first slots go first, but a skill that could have
+## been cast for AUTO_TURN seconds gets its turn: with every cooldown at 5 s at most
+## (ClassData.SKILL_CD_MAX) the first five slots alone would keep the hero busy for good.
 func _auto_cast(hp_rate: float) -> void:
 	var skills: Array = Game.class_data().skills
 	var crowd := mobs_in_range(7.0).size()
 	var fallback := -1
+	var first := -1
+	var turn := -1
+	var now := Time.get_ticks_msec()
+	var waited := now - int(AUTO_TURN * 1000.0)
 	for k in skills.size():
 		var i := (k + ClassData.SLOTS) % skills.size()
 		var skill: Dictionary = skills[i]
 		if skill.is_empty() or not Game.skill_unlocked(skill):
 			continue
-		if float(cooldowns.get(skill.id, 0.0)) > 0.0 or int(Game.profile.mp) < mp_cost(skill):
+		if float(cooldowns.get(skill.id, 0.0)) > 0.0:
+			_auto_waits.erase(skill.id)
+			continue
+		if int(Game.profile.mp) < mp_cost(skill):
+			continue
+		# A skill that needs wings, with none on: the rest of the bar goes on without it.
+		if bool(skill.get("requires_wings", false)) and not visual.has_wings():
 			continue
 		var fx: Dictionary = skill.get("fx", {})
 		# Summon (recall) pulls the whole party in: only ever on the player's own press.
@@ -705,10 +747,24 @@ func _auto_cast(hp_rate: float) -> void:
 			if fallback < 0:
 				fallback = i
 			continue
-		use_skill(i)
-		return
-	if fallback >= 0:
+		if first < 0:
+			first = i
+		var since := int(_auto_waits.get_or_add(skill.id, now))
+		if since <= waited:
+			waited = since - 1
+			turn = i
+	if turn >= 0:
+		use_skill(turn)
+	elif first >= 0:
+		use_skill(first)
+	elif fallback >= 0:
 		use_skill(fallback)
+
+
+## Seconds a ready skill waits behind the slots before it (_auto_cast).
+const AUTO_TURN := 10.0
+## Skill id -> when auto first found it ready while another went before it (ms).
+var _auto_waits := {}
 
 
 ## A monster tapped on the screen: lock onto it and, by the tap setting
@@ -1079,13 +1135,24 @@ func _face(direction: Vector3, delta: float, rate := 12.0) -> void:
 
 
 func _clamp_to_field() -> void:
-	var flat := Vector2(global_position.x, global_position.z)
-	if field_hall.has_area() and field_hall.has_point(flat):
+	keep_inside(self)
+
+
+## How far past the hero's edge a monster or a companion may stand.
+const EDGE_SLACK := 1.0
+
+
+## The edge of the map holds [param body] (the hero, a monster, a companion): the round
+## edge, or the hall past it (field_hall). It is put back on the edge, however it came past
+## it (a knock-back, a pull, a spot beside a hero at the edge).
+func keep_inside(body: Node3D, slack := 0.0) -> void:
+	var p := body.global_position
+	var limit := field_radius + slack
+	var far := p.x * p.x + p.z * p.z
+	if far <= limit * limit or (field_hall.has_area() and field_hall.has_point(Vector2(p.x, p.z))):
 		return
-	if flat.length() > field_radius:
-		flat = flat.normalized() * field_radius
-		global_position.x = flat.x
-		global_position.z = flat.y
+	var k := limit / sqrt(far)
+	body.global_position = Vector3(p.x * k, p.y, p.z * k)
 
 
 # ---------------------------------------------------------------------------

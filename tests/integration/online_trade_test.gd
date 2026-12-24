@@ -7,7 +7,10 @@ extends Node
 ## offer; closing, the partner's cancel, a zone change and a dropped connection cancel; a
 ## give no longer in the bag aborts with trade_cancel and nothing moves; a full bag spills
 ## into the shared storage (even past its room) and nothing is lost; the partner's abort
-## after we applied puts everything back; requests while busy are declined.
+## after we applied puts everything back; requests while busy are declined; a finished trade
+## with a number is acknowledged, taken once however often it is sent, taken after the line
+## dropped or the window closed, refused (`ok` false) when its give is gone, and put back on
+## `trade_undo`.
 ##   godot --headless --path . res://tests/integration/online_trade_test.tscn
 
 class FakeSocket:
@@ -65,6 +68,7 @@ func _ready() -> void:
 	await _missing()
 	await _overflow()
 	await _undo()
+	await _deals()
 	_offline()
 	print("ONLINE TRADE: %s | %d checks, %d failures" % ["PASS" if failures == 0 else "FAILED", checks, failures])
 	get_tree().quit(1 if failures > 0 else 0)
@@ -307,6 +311,89 @@ func _undo() -> void:
 	# The partner's side found its give missing and aborted: undo ours.
 	Online._dispatch({"t": "trade_cancel", "from": "p2", "reason": "missing"})
 	check(_index_of(mine) >= 0 and _index_of(theirs) < 0 and int(Game.profile.gold) == 1000, "the partner's abort puts everything back")
+
+
+## The frame the server sends for finished trade [param id].
+func _done(id: int, give: Array, got: Array, give_gold := 0, get_gold := 0) -> Dictionary:
+	return JSON.parse_string(JSON.stringify({"t": "trade_done", "id": id, "with": "p2", "name": "Mali",
+		"give": {"items": give, "gold": give_gold}, "get": {"items": got, "gold": get_gold}}))
+
+
+## Lets [param seconds] go by for the trade's own clock.
+func _wait(seconds: float) -> void:
+	for i in ceili(seconds * 10.0):
+		trade._process(0.1)
+
+
+func _deals() -> void:
+	var acks := func(id: int) -> Array: return socket.of("trade_ack").filter(func(f): return int(f.id) == id)
+	Game.profile.inv.clear()
+	Game.profile.gold = 1000
+	Game.profile.flags.erase(OnlineTrade.DEAL_FLAG)
+	Game.profile.flags.erase(OnlineTrade.DEAL_VOID_FLAG)
+	check(Online._hello().get("acks") == true, "the hello says this game acknowledges trades")
+	var mine := _gear(&"warrior", "boots")
+	var theirs := _gear(&"assassin", "ring")
+	Game.add_item(mine)
+	# The line dies between this side's ยืนยัน and the server's verdict: it comes again on the
+	# next connection, with the window long closed.
+	await _open_by_request()
+	trade.offer(_index_of(mine))
+	Online._dispatch({"t": "trade_offer", "from": "p2", "items": [theirs], "gold": 50})
+	Online._dispatch({"t": "trade_lock", "from": "p2"})
+	trade.lock()
+	trade.confirm()
+	Online.disconnected.emit()
+	check(not trade.is_open() and _index_of(mine) >= 0, "the line drops before the verdict: nothing has moved")
+	Online._dispatch(_done(100, [mine], [theirs], 0, 50))
+	check(_index_of(mine) < 0 and _index_of(theirs) >= 0 and int(Game.profile.gold) == 1050, "the verdict sent again is carried out")
+	var saved := Game._read_slot(Game.slot)
+	check(int(saved.flags.get(OnlineTrade.DEAL_FLAG, 0)) == 100 and int(saved.gold) == 1050, "its number is in the save with the items")
+	check(acks.call(100).is_empty(), "the server hears of it only after the save is written")
+	_wait(OnlineTrade.ACK_AFTER + 0.2)
+	check(acks.call(100).size() == 1 and acks.call(100)[0].ok == true, "then it is acknowledged")
+	# Sent once more (the acknowledgement was lost): nothing moves twice.
+	Online._dispatch(_done(100, [mine], [theirs], 0, 50))
+	_wait(0.2)
+	check(int(Game.profile.gold) == 1050 and OnlineTrade._bag_count(theirs) == 1, "a trade sent twice is taken once")
+	check(acks.call(100).size() == 2 and acks.call(100)[1].ok == true, "and acknowledged again")
+	# The window closed as the server was finishing the trade.
+	await _open_by_request()
+	trade.offer(_index_of(theirs))
+	trade.cancel()
+	Online._dispatch(_done(101, [theirs], [mine]))
+	check(_index_of(theirs) < 0 and _index_of(mine) >= 0, "a trade finished as the window closed is carried out too")
+	# In between the hero put the piece away and locked it: it still goes.
+	SharedStorage.items().append(Game.profile.inv[_index_of(mine)])
+	Game.profile.inv.remove_at(_index_of(mine))
+	SharedStorage.items()[-1][ItemData.LOCK_KEY] = true
+	Online._dispatch(_done(102, [mine], [theirs]))
+	check(_index_of(theirs) >= 0 and SharedStorage.items().is_empty(), "a piece moved to the storage meanwhile leaves from there")
+	# It is really gone: refused, once and for all.
+	Online._dispatch(_done(103, [mine], [_gear(&"mage")], 0, 500))
+	_wait(0.2)
+	check(int(Game.profile.gold) == 1050 and Game.profile.inv.size() == 1, "a give that is gone moves nothing")
+	check(acks.call(103).size() == 1 and acks.call(103)[0].ok == false, "and the server hears no")
+	Online._dispatch(_done(103, [mine], [_gear(&"mage")], 0, 500))
+	_wait(0.2)
+	check(int(Game.profile.gold) == 1050 and acks.call(103).size() == 2 and acks.call(103)[1].ok == false, "asked again, the answer is the same")
+	# The other side refused a trade taken here: put back, once.
+	Online._dispatch(_done(104, [theirs], [mine], 100, 0))
+	check(_index_of(mine) >= 0 and int(Game.profile.gold) == 950, "taken")
+	var undo := _done(104, [theirs], [mine], 100, 0)
+	undo["t"] = "trade_undo"
+	Online._dispatch(undo)
+	check(_index_of(theirs) >= 0 and _index_of(mine) < 0 and int(Game.profile.gold) == 1050, "trade_undo puts both halves back")
+	_wait(OnlineTrade.ACK_AFTER + 0.2)
+	check(acks.call(104).any(func(f): return f.get("undo") == true), "the undo is acknowledged")
+	Online._dispatch(undo)
+	check(OnlineTrade._bag_count(theirs) == 1 and int(Game.profile.gold) == 1050, "an undo sent twice is done once")
+	# Called off before it ever came: it never happens, even if the verdict still arrives.
+	undo["id"] = 105
+	Online._dispatch(undo)
+	Online._dispatch(_done(105, [theirs], [mine], 100, 0))
+	check(OnlineTrade._bag_count(theirs) == 1 and _index_of(mine) < 0 and int(Game.profile.gold) == 1050, "a trade called off first never happens")
+	Game.profile.inv.clear()
 
 
 func _offline() -> void:

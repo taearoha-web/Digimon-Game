@@ -50,7 +50,7 @@ const TABLE := [
 	{"id": "t_tutorial", "name": "จบบทเรียน", "desc": "ผ่านบทสอนเล่น", "title": "", "kind": "tutorial", "goal": 1},
 	{"id": "t_chat", "name": "ทักทาย", "desc": "พูดในแชทโลกครั้งแรก", "title": "ช่างคุย", "kind": "chat", "goal": 1},
 	# Appended (a worn title is saved as its index): ★300 and the God promotion.
-	{"id": "t_star300", "name": "ดาว 300", "desc": "ถึงดาว 300 (สูงสุด)", "title": "ดาราอมตะ", "kind": "stars", "goal": 300},
+	{"id": "t_star300", "name": "ดาว 300", "desc": "ถึงดาว 300", "title": "ดาราอมตะ", "kind": "stars", "goal": 300},
 	{"id": "t_god", "name": "เทพเจ้า", "desc": "เปลี่ยนอาชีพขั้นเทพเจ้า (เลเวล 100 ดาว 300)", "title": "เทพเจ้าแห่งอาชีพ", "kind": "god", "goal": 1},
 	# The weekly Castle King's secret shop (GuildLeague.SHOP "crown").
 	{"id": "t_castle_king", "name": "ราชันปราสาท", "desc": "ซื้อตำแหน่งจากร้านลับราชันปราสาท (เฉพาะกิลด์ที่ครองปราสาทหลังรอบชี้ขาด อาทิตย์ 20:30)", "title": "ราชันปราสาท", "kind": "castle_crown", "goal": 1},

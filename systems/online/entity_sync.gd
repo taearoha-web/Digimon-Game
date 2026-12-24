@@ -947,6 +947,9 @@ func pending_damage(eid: int) -> int:
 func _flush_hits() -> void:
 	while not _pending_order.is_empty() and _spend():
 		var eid: int = _pending_order.pop_front()
+		# One that died or left meanwhile took its hits along (_pending alone is told of it).
+		if not _pending.has(eid):
+			continue
 		var p: Dictionary = _pending[eid]
 		_pending.erase(eid)
 		if eid <= 0 or (int(p.dmg) <= 0 and (p.fx as Dictionary).is_empty() and not p.has("ask")):

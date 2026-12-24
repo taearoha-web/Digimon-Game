@@ -297,7 +297,8 @@ func _damage() -> void:
 	f.process_mode = Node.PROCESS_MODE_DISABLED
 	# AI -> hero: ten basic blows in a row (inside a burst window): each the formula's.
 	var crit_mult := HeroStats.CRIT_DAMAGE
-	var base := HeroStats.mitigate(float(f.rstats.atk) * f.war_scale, hero.effective_def())
+	# (What the hero's own guard - gear, star tree - takes off comes on top of its defence.)
+	var base := BuffBook.absorb([], HeroStats.mitigate(float(f.rstats.atk) * f.war_scale, hero.effective_def()), float(hero.stats.get("guard", 0.0)))
 	var hits: Array[int] = []
 	for n in 10:
 		var before := int(Game.profile.hp)

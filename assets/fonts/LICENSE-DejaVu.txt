@@ -45,4 +45,4 @@ Inc., respectively. For further information, contact: fonts at gnome dot
 org.
 
 
-DejaVuSans-Symbols.ttf is a subset of DejaVu Sans (only the symbols the UI uses: stars, dots, check marks, crosses, arrows) so they render on the web, where no system fonts exist.
+DejaVuSans-Symbols.ttf is a subset of DejaVu Sans (only the symbols the UI uses: stars, dots, check marks, crosses, arrows, a crown, a flag) so they render on the web, where no system fonts exist. The corner brackets U+300C and U+300D are not DejaVu's: two plain strokes drawn for the game.

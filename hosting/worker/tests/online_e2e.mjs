@@ -13,7 +13,7 @@ import {mkdtempSync, writeFileSync, readFileSync, mkdirSync, rmSync} from 'node:
 import {tmpdir} from 'node:os';
 import {join, dirname, resolve} from 'node:path';
 import {fileURLToPath} from 'node:url';
-import {firstRound, DURATION, END_MARGIN} from '../league.mjs';
+import {firstRound, DURATION, END_MARGIN, START_UNIX} from '../league.mjs';
 
 const here = dirname(fileURLToPath(import.meta.url));
 const workerDir = resolve(here, '..');
@@ -103,7 +103,7 @@ function upgradeStatus(cookie) {
   });
 }
 
-const hello = name => ({t: 'hello', name, cls: 'mage', level: 12, stars: 0, look: {class: 'mage'}, zone: 'meadow', pos: [0, 0, 0], yaw: 0, hp: 100, max_hp: 100, mount: ''});
+const hello = name => ({t: 'hello', w: START_UNIX, name, cls: 'mage', level: 12, stars: 0, look: {class: 'mage'}, zone: 'meadow', pos: [0, 0, 0], yaw: 0, hp: 100, max_hp: 100, mount: ''});
 
 try {
   const migrate = spawnSync(wrangler, ['d1', 'migrations', 'apply', 'DB', '--local', '--config', configPath, '--persist-to', persist], {env, encoding: 'utf8', input: 'y\n'});
@@ -130,7 +130,7 @@ try {
     console.log('league e2e skipped: the first round after the reopening is not over yet');
   } else {
     const at = firstRound();
-    const post = result => fetch(`${BASE}/api/league/round`, {method: 'POST', headers: {'content-type': 'application/json'}, body: JSON.stringify({at, result})});
+    const post = result => fetch(`${BASE}/api/league/round`, {method: 'POST', headers: {'content-type': 'application/json'}, body: JSON.stringify({at, result, w: START_UNIX})});
     const first = await post({at, g: [1, 2], k: [3, 4], c: [1, 0], held: 1, own: 0});
     assert.equal(first.status, 201, await first.clone().text());
     const second = await post({at, g: [1, 2], k: [3, 4], c: [0, 1], held: 2, own: 0});
@@ -229,13 +229,56 @@ try {
   assert.deepEqual(await c.next('ent_hit'), {t: 'ent_hit', zone: 'field_e2e', eid: 5, dmg: 12, crit: false, from: dave.id});
   c.send({t: 'ai_chat', lines: [{ch: 'world', speaker: 'Mira', text: 'ใครไปลงดันบ้าง', index: 4}]});
   assert.deepEqual(await d.next('ai_chat'), {t: 'ai_chat', lines: [{ch: 'world', speaker: 'Mira', text: 'ใครไปลงดันบ้าง', index: 4}], from: carol.id});
+  // A trade cut off as it finishes: dave's line dies before his game took it. Carol has it;
+  // dave gets it on his next connection, once, and the Durable Object forgets it.
+  const acks = {acks: true};
+  c.send({...hello('Carol'), zone: 'field_e2e', ...acks});
+  d.send({...hello('Dave'), zone: 'field_e2e', ...acks});
+  c.send({t: 'trade_req', to: dave.id});
+  assert.equal((await d.next('trade_req')).from, carol.id);
+  d.send({t: 'trade_answer', from: carol.id, ok: true});
+  assert.equal((await c.next('trade_answer')).ok, true);
+  c.send({t: 'trade_offer', items: [{kind: 'potion', id: 'hp_s', count: 3}], gold: 0});
+  await d.next('trade_offer');
+  d.send({t: 'trade_offer', items: [], gold: 250});
+  await c.next('trade_offer');
+  c.send({t: 'trade_lock'});
+  d.send({t: 'trade_lock'});
+  await c.next('trade_lock');
+  await d.next('trade_lock');
+  c.send({t: 'trade_confirm'});
+  await d.next('trade_confirm');
+  d.send({t: 'trade_confirm'});
+  const done = await c.next('trade_done');
+  assert.deepEqual([done.with, done.name, done.give.items.length, done.get.gold], [dave.id, 'Dave', 1, 250]);
+  c.send({t: 'trade_ack', id: done.id, ok: true});
+  await d.next('trade_done');
+  d.ws.close();
+  await c.next('leave');
+  const d2 = open(dave.cookie);
+  await d2.opened;
+  await d2.next('welcome');
+  d2.send({...hello('Dave'), zone: 'field_e2e', ...acks});
+  const again = await d2.next('trade_done');
+  assert.deepEqual([again.id, again.with, again.give.gold, again.get.items[0].count], [done.id, carol.id, 250, 3]);
+  d2.send({t: 'trade_ack', id: again.id, ok: true});
+  d2.ws.close();
+  await c.next('leave');
+  const d3 = open(dave.cookie);
+  await d3.opened;
+  await d3.next('welcome');
+  d3.send({...hello('Dave'), zone: 'field_e2e', ...acks});
+  await d3.next('host');
+  await new Promise(r => setTimeout(r, 300));
+  assert.equal(d3.inbox.filter(f => f.t === 'trade_done').length, 0, 'taken by both: not sent again');
+  d3.inbox.length = 0;
   // The world host and the zone host leave: dave takes both over.
   c.ws.close();
-  assert.deepEqual(await d.next('whost'), {t: 'whost', id: dave.id});
-  assert.deepEqual(await d.next('host'), {t: 'host', zone: 'field_e2e', id: null});
-  d.ws.close();
+  assert.deepEqual(await d3.next('whost'), {t: 'whost', id: dave.id});
+  assert.deepEqual(await d3.next('host'), {t: 'host', zone: 'field_e2e', id: null});
+  d3.ws.close();
   await waitFor(async () => (await (await fetch(`${BASE}/api/online/status`)).json()).online === 0, 5000, 'everyone gone again');
-  console.log('online e2e: ok (wrangler dev, D1 accounts, league rounds first writer wins, WebSockets: welcome, join, chat, party, host, ent_snap, kick, leave; shared world: zone host without a party, ent_snap / wp_snap / ent_hit, whost, ai_chat)');
+  console.log('online e2e: ok (wrangler dev, D1 accounts, league rounds first writer wins, WebSockets: welcome, join, chat, party, host, ent_snap, kick, leave; shared world: zone host without a party, ent_snap / wp_snap / ent_hit, whost, ai_chat; a trade cut off as it finishes)');
 } finally {
   cleanup();
 }

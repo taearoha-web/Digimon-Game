@@ -85,6 +85,9 @@ const FOLLOW_AGAIN_MS := 90000
 var _follow_trip := 0
 var _retry_in := 0.0
 var _kicked := false
+## When the player last came back to this page (msec; WOKEN after it still counts as just now).
+var _woke_at := -INF
+const WOKEN := 6000.0
 var _close_after := false
 var _state_in := 0.0
 var _beat_in := HEARTBEAT
@@ -114,15 +117,21 @@ func _ready() -> void:
 
 
 ## Back from the background (phone unlocked, app switched back): try again at once
-## instead of waiting out the backoff; the server kept the party for its grace.
+## instead of waiting out the backoff; the server kept the party for its grace. A game that
+## went offline because the account came online on another device is back online too: the
+## device its player has in hand is the one that plays.
 func _notification(what: int) -> void:
 	if what == NOTIFICATION_APPLICATION_FOCUS_IN or what == NOTIFICATION_WM_WINDOW_FOCUS_IN or what == NOTIFICATION_APPLICATION_RESUMED:
-		if _transport == null and not _kicked:
+		_woke_at = float(Time.get_ticks_msec())
+		if _transport == null:
+			_kicked = false
 			_retry_in = 0.0
 			_attempt = 0
 
 
 func _process(delta: float) -> void:
+	if delta >= ASLEEP:
+		_woke_at = float(Time.get_ticks_msec())
 	_tick(delta)
 
 
@@ -766,6 +775,11 @@ func _hello() -> Dictionary:
 		"look": look,
 		# The pet the hero chose (PetData; "" before one): the others' games show it following.
 		"pet": Game.pet_id(),
+		# Which opening of the world this game knows: the room turns an older world's away.
+		"w": WorldPlayers.START_UNIX,
+		# This game answers a finished trade with `trade_ack` (OnlineTrade): the server keeps it
+		# until then.
+		"acks": true,
 	}
 	data.merge(_state_now(), true)
 	return data
@@ -1119,8 +1133,8 @@ func _on_invite(msg: Dictionary) -> void:
 	var who := str(msg.get("name", "")).strip_edges().left(NAME_MAX)
 	if who == "":
 		who = display_name(player(from))
+	# (OnlinePrompt shows it: a toast of the same words would lie over its buttons.)
 	_invite = {"from": from, "name": who}
-	Game.say("%s ชวนคุณเข้าปาร์ตี้" % who, &"quest")
 
 
 func _on_chat(msg: Dictionary) -> void:
@@ -1135,9 +1149,17 @@ func _on_chat(msg: Dictionary) -> void:
 
 func _on_kicked(msg: Dictionary) -> void:
 	var reason := str(msg.get("reason", ""))
-	Game.say("บัญชีนี้เข้าเล่นออนไลน์จากที่อื่น จึงตัดการเชื่อมต่อที่นี่" if reason == "elsewhere" else "ถูกตัดการเชื่อมต่อออนไลน์", &"warning")
-	_kicked = true
 	_close_after = true
+	if reason == "elsewhere" and float(Time.get_ticks_msec()) - _woke_at < WOKEN:
+		# The other device took over while this page slept; its player is here again now.
+		_retry_in = 1.0
+		_attempt = 0
+		return
+	match reason:
+		"elsewhere": Game.say("บัญชีนี้เข้าเล่นออนไลน์จากที่อื่น จึงตัดการเชื่อมต่อที่นี่", &"warning")
+		"old_world": Game.say("โลกเปิดใหม่แล้ว กรุณาโหลดหน้าเกมใหม่เพื่อเล่นต่อ", &"warning")
+		_: Game.say("ถูกตัดการเชื่อมต่อออนไลน์", &"warning")
+	_kicked = true
 
 
 func _is_member(id: String) -> bool:

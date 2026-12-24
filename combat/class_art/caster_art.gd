@@ -828,7 +828,7 @@ static func mesh(kind: String) -> ArrayMesh:
 		"funnel": _funnel(st)
 		"glass": _glass(st)
 		_: _mote(st)
-	var result := st.commit()
+	var result := MeshLean.commit(st)
 	_meshes[kind] = result
 	return result
 

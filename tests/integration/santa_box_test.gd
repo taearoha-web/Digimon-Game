@@ -548,12 +548,14 @@ func _ai() -> void:
 	WorldPlayers.reset_roster()
 	SantaBox.ai_reset()
 	SantaBox.ai_on = true
-	var now := thai(2026, 12, 19, 12)
+	# The week before the world opened, its first week and the one after, read a day later.
+	var first := WeeklyCollect.week_of(float(WorldPlayers.START_UNIX))
+	var weeks := [first - 1, first, first + 1]
+	var now := WeeklyCollect.week_end(first + 1) + 28.0 * 3600.0
 	pin(now)
 	var need: Array = WeeklyCollect.option(WeeklyCollect.SANTA).need
 	var limit := int(WeeklyCollect.option(WeeklyCollect.SANTA).limit)
 	var players := _ai_players(40)
-	var weeks := [1, 2, 3]
 	check(SantaBox.ai_plan(players_first(), 0).is_empty(), "no world player had a box before it came into the game")
 	var boxes := 0
 	var full := 0
@@ -628,7 +630,7 @@ func _ai() -> void:
 	WeeklyCollect._week_minutes.clear()
 	var same := true
 	for i in players.slice(0, 10):
-		for w in [3, 1, 2]:
+		for w in [weeks[2], weeks[0], weeks[1]]:
 			same = same and _plain(SantaBox.ai_plan(i, w)) == String(saved["%d|%d" % [i, w]])
 	check(same, "the same boxes when worked out again, in any order")
 	# The boosts really move its progress, by the right factor.
@@ -668,9 +670,9 @@ func _ai() -> void:
 		var gained := SantaBox.ai_hunt_minutes(i, w, float(gear_box.p1)) - SantaBox.ai_hunt_minutes(i, w, float(gear_box.p0))
 		check(absf(gained - SantaBox.AI_MINUTES * float(gear_box.m)) < 0.01, "an item x%d hour hunts its weekly pieces N times (%.1f minutes' worth)" % [int(gear_box.m), gained])
 	# The forge's simulation of those hours: the boxes alone (the world players' candies off),
-	# then with the candies they play under from Candy.FROM (every minute: EXP x Candy.EXP,
-	# so that share of the kills, and every find x Candy.DROP), which multiply with a box's N.
-	check(float(WorldPlayers.START_UNIX) >= float(Candy.FROM), "the world opens after the candies came in: every minute it plays is under one")
+	# then with the candies they play under from the first one they find (every minute after it:
+	# EXP x Candy.EXP, so that share of the kills, and every find x Candy.DROP), which multiply with a box's N.
+	check(float(WorldPlayers.START_UNIX) >= float(Candy.FROM), "the world opens after the candies came in")
 	Candy.ai_on = false
 	SantaBox.ai_reset()
 	_sim_shares(exp_box, gear_box, jewel_box, who, [1.0, 1.0, 1.0], "the boxes alone")

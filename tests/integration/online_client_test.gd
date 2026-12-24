@@ -454,7 +454,7 @@ func _party(fake: FakeTransport) -> void:
 	add_child(prompt)
 	toasts.clear()
 	Online._dispatch({"t": "party_invite", "from": "p2", "name": "Tor_Warrior"})
-	check(Online.pending_invite().get("from") == "p2" and toasts.any(func(t): return String(t).contains("ชวน")), "an invitation waits, with a toast")
+	check(Online.pending_invite().get("from") == "p2" and toasts.is_empty(), "an invitation waits, no toast over its card")
 	check(prompt.is_showing() and prompt._text.text.contains("Tor_Warrior"), "the invitation card shows")
 	fake.sent.clear()
 	prompt.answer(true)
@@ -526,6 +526,16 @@ func _reconnect(fake: FakeTransport) -> FakeTransport:
 	toasts.clear()
 	Online._dispatch({"t": "kicked", "reason": "elsewhere"})
 	check(not Online.is_online() and Online._kicked and toasts.any(func(t): return String(t).contains("ที่อื่น")), "kicked: offline, told why, no reconnecting")
+	# The player comes back to this device: it is the one that plays now.
+	Online.notification(NOTIFICATION_WM_WINDOW_FOCUS_IN)
+	check(not Online._kicked and Online._retry_in <= 0.0, "coming back to a game that was taken offline elsewhere brings it online again")
+	# The account went online elsewhere while this page slept: the news comes as it wakes up.
+	Online.use_transport(FakeTransport.new())
+	Online.notification(NOTIFICATION_WM_WINDOW_FOCUS_IN)
+	toasts.clear()
+	Online._dispatch({"t": "kicked", "reason": "elsewhere"})
+	check(not Online.is_online() and not Online._kicked and Online._retry_in <= 1.0 and toasts.is_empty(), "kicked while asleep: it connects again as its player is back, no false news")
+	Online._woke_at = -INF
 	Online.use_transport(fake2)
 	Online._dispatch({"t": "welcome", "you": {"id": "me1", "user": "luna"}, "party": null,
 		"players": [_player("p2", "Tor_Warrior", "town", hero.global_position + Vector3(3, 0, 0))]})

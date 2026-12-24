@@ -18,7 +18,10 @@ const BUTTON := Vector2(150, 56)
 var is_open := false
 var seller_id := ""
 var _lots: Array = []
+## Offers sent and not answered yet: "<seller>|<lot>" -> [price, engine seconds].
 var _pending := {}
+## The server forgets an offer the seller has not answered in this long (room.mjs BUY_MS).
+const OFFER_SECONDS := 60.0
 var _root: Control
 var _body: Control
 
@@ -49,6 +52,7 @@ func _ready() -> void:
 	_body = Control.new()
 	panel.add_child(_body)
 	Online.connected.connect(publish)
+	Online.disconnected.connect(func(): _pending.clear())
 	Online.message.connect(_on_message)
 	Game.stall_changed.connect(publish)
 
@@ -91,6 +95,7 @@ func _sell_to(buyer: String, lot: int, offer: int) -> void:
 	if sold.is_empty():
 		Online.send("stall_refuse", {"to": buyer, "lot": lot})
 		return
+	Game.save_soon()
 	Online.send("stall_sold", {"to": buyer, "lot": lot, "item": sold.item, "price": int(sold.price)})
 
 
@@ -114,25 +119,47 @@ func close_screen() -> void:
 	UIUtil.clear(_body)
 
 
+func _key(seller: String, lot: int) -> String:
+	return "%s|%d" % [seller, lot]
+
+
+func _waiting(lot: int) -> bool:
+	return _pending.has(_key(seller_id, lot))
+
+
+## The hero's gold less what its unanswered offers will take.
+func _free_gold() -> int:
+	var now := Time.get_ticks_msec() * 0.001
+	var gold := int(Game.profile.get("gold", 0))
+	for key in _pending.keys():
+		if now - float(_pending[key][1]) > OFFER_SECONDS:
+			_pending.erase(key)
+		else:
+			gold -= int(_pending[key][0])
+	return gold
+
+
 func buy(lot: int) -> bool:
 	var entry := {}
 	for e in _lots:
 		if int(e.get("lot", -1)) == lot:
 			entry = e
-	if entry.is_empty() or _pending.has(lot):
+	var gold := _free_gold()
+	if entry.is_empty() or _waiting(lot):
 		return false
 	var price := int(entry.get("price", 0))
-	if int(Game.profile.get("gold", 0)) < price:
+	if gold < price:
 		Game.say("เงินไม่พอ", &"warning")
 		return false
-	_pending[lot] = true
+	_pending[_key(seller_id, lot)] = [price, Time.get_ticks_msec() * 0.001]
 	Online.send("stall_buy", {"seller": seller_id, "lot": lot, "price": price})
 	return true
 
 
 func _bought(data: Dictionary) -> void:
 	var lot := int(data.get("lot", -1))
-	_pending.erase(lot)
+	var from := String(data.get("seller", data.get("from", "")))
+	_pending.erase(_key(from, lot))
 	var item: Variant = data.get("item")
 	var price := maxi(0, int(data.get("price", 0)))
 	# A reward-shop costume never sells on a stall (PlayerStall refuses to list one).
@@ -143,10 +170,11 @@ func _bought(data: Dictionary) -> void:
 	Game._repair_item(got)
 	Game.add_gold(-price)
 	Game.give_or_store(got)
-	Game.mark_dirty()
-	var seller := Online.display_name(Online.player(String(data.get("seller", data.get("from", "")))))
-	Game.say("ซื้อ %s จาก %s แล้ว (%s เหรียญ)" % [ItemData.name_of(got), seller, PlayerStall.thousands(price)], &"success")
-	_lots = _lots.filter(func(e): return int(e.get("lot", -1)) != lot)
+	Game.save_soon()
+	var seller := Online.display_name(Online.player(from))
+	Game.say("ซื้อ %s จาก %s แล้ว (%s เหรียญ)" % [PlayerStall._label(got), seller, PlayerStall.thousands(price)], &"success")
+	if from == seller_id:
+		_lots = _lots.filter(func(e): return int(e.get("lot", -1)) != lot)
 	if is_open:
 		_build()
 
@@ -163,7 +191,7 @@ func _on_message(type: String, data: Dictionary) -> void:
 		"stall_bought":
 			_bought(data)
 		"stall_refuse":
-			_pending.erase(int(data.get("lot", -1)))
+			_pending.erase(_key(String(data.get("from", "")), int(data.get("lot", -1))))
 			Game.say("ของชิ้นนั้นขายไปแล้ว", &"warning")
 			if is_open:
 				Online.send("stall_view", {"seller": seller_id})
@@ -200,6 +228,7 @@ func _build() -> void:
 	if _lots.is_empty():
 		list.add_child(UIUtil.label("แผงว่าง หรือกำลังโหลด…", &"SmallLabel"))
 		return
+	var free_gold := _free_gold()
 	for entry in _lots:
 		var item: Dictionary = entry.item
 		var row := UIUtil.panel(&"CardPanel")
@@ -208,7 +237,7 @@ func _build() -> void:
 		var info := UIUtil.vbox(0)
 		info.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		line.add_child(info)
-		var name := UIUtil.label(ItemData.name_of(item), &"BoldLabel")
+		var name := UIUtil.label(PlayerStall._label(item), &"BoldLabel")
 		name.add_theme_color_override("font_color", ItemData.color_of(item))
 		name.clip_text = true
 		info.add_child(name)
@@ -217,7 +246,7 @@ func _build() -> void:
 		var lot := int(entry.lot)
 		var b := UIUtil.button("ซื้อ", &"PrimaryButton", BUTTON)
 		b.name = "Buy_%d" % lot
-		b.disabled = _pending.has(lot) or int(Game.profile.get("gold", 0)) < int(entry.price)
+		b.disabled = _waiting(lot) or free_gold < int(entry.price)
 		b.pressed.connect(func(): buy(lot))
 		line.add_child(b)
 		list.add_child(row)

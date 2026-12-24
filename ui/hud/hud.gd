@@ -297,7 +297,9 @@ func bind(p_zone: Zone) -> void:
 	for slot in skill_slots:
 		slot.visible = not town
 	_zone_label.text = String(zone.data.name)
-	show_banner(String(zone.data.name))
+	# The loading picture has just named it; a new hero's first words come alone (Tutorial).
+	if not Tutorial.leading():
+		show_banner(String(zone.data.name))
 	_target_panel.visible = false
 	_death_panel.visible = false
 	_death_title.text = "คุณพ่ายแพ้…"
@@ -348,15 +350,21 @@ func set_controls_visible(value: bool) -> void:
 
 func show_banner(text: String) -> void:
 	_banner.text = text
-	# Never over the guild war's board, its rows or the toasts under them.
-	var top := maxf(BANNER_TOP, maxf(GuildWarHud.top_band, ToastLayer.lane_bottom) + 8.0) if _gw_hud != null else BANNER_TOP
-	_banner.offset_top = top
-	_banner.offset_bottom = top + 70.0
+	_banner.offset_top = BANNER_TOP
+	_place_banner()
 	_banner.modulate.a = 0.0
 	var tween := create_tween()
 	tween.tween_property(_banner, "modulate:a", 1.0, 0.4)
 	tween.tween_interval(1.6)
 	tween.tween_property(_banner, "modulate:a", 0.0, 0.6)
+
+
+## Under the guild war's board and the toasts: they come with most banners (a level gained,
+## an advancement) and would cover it. It only ever moves down while it shows.
+func _place_banner() -> void:
+	var top := maxf(_banner.offset_top, maxf(GuildWarHud.top_band, ToastLayer.lane_bottom) + 8.0)
+	_banner.offset_top = top
+	_banner.offset_bottom = top + 70.0
 
 
 func show_death(visible_flag: bool, title := "คุณพ่ายแพ้…", sub := "กำลังกลับหมู่บ้านเพื่อพักฟื้น") -> void:
@@ -386,6 +394,8 @@ func _process(delta: float) -> void:
 	# unnecessary during combat. Accumulate real elapsed time so warning pulses
 	# keep their speed when the render rate changes.
 	_timer_elapsed += delta
+	if _banner.modulate.a > 0.0:
+		_place_banner()
 	_online_in -= delta
 	if _online_in <= 0.0:
 		_online_in = 5.0
@@ -405,8 +415,8 @@ func _process(delta: float) -> void:
 	if _event_in <= 0.0:
 		_event_in = 1.0
 		var t := WorldPresence.clock()
+		announce.hold = _war() != null or Tutorial.leading() or ToastLayer.hint_up()
 		Announcer.tick(t)
-		announce.hold = _war() != null
 		_update_event_box(t)
 
 
@@ -422,7 +432,7 @@ func _call_to_war(t: float) -> void:
 		return
 	_called = at
 	var left := maxi(1, int(ceil((float(at) - t) / 60.0)))
-	var line := "สงครามกิลด์รอบ %s จะเริ่มในอีก %d นาที — รวมพลที่ผู้บัญชาการสงครามกิลด์ จัดปาร์ตี้ให้พร้อม" % [GuildLeague.clock_text(at), left]
+	var line := "สงครามกิลด์รอบ %s จะเริ่มในอีก %d นาที — %s" % [GuildLeague.clock_text(at), left, "รวมพลที่ผู้บัญชาการสงครามกิลด์ จัดปาร์ตี้ให้พร้อม" if Game.guild() > 0 else GuildLeague.gather_text()]
 	Game.say(line, &"quest")
 	Game.post_chat("world", "ประกาศสงครามกิลด์", line, GuildLeague.CROWN_COLOR)
 

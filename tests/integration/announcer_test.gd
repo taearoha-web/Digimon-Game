@@ -277,7 +277,9 @@ func _isle_players() -> void:
 	var on_isle := 0
 	var endgame := 0
 	var low_ok := true
-	var days := [60.0, 75.0, 90.0, 120.0]
+	# (The days many are between ★300 and ★500; from ★500 on half of these sessions go to
+	# ยมโลก, WorldPlayers.UNDERWORLD_SHARE, so those players are left out of the share.)
+	var days := [4.0, 6.0, 8.0, 12.0]
 	for d in days:
 		for h in [3.0, 9.5, 14.0, 20.0]:
 			var t: float = float(WorldPlayers.START_UNIX) + float(d) * 86400.0 + float(h) * 3600.0
@@ -288,7 +290,7 @@ func _isle_players() -> void:
 				var here := StringName(String(s.place)) == SkyIsleData.ID
 				if here and (int(s.level) < Game.MAX_LEVEL or int(s.stars) < SkyIsleData.ENTRY_STAR):
 					low_ok = false
-				if int(s.level) >= Game.MAX_LEVEL and int(s.stars) >= SkyIsleData.ENTRY_STAR and String(s.doing) in ["hunt", "boss"]:
+				if int(s.level) >= Game.MAX_LEVEL and int(s.stars) >= SkyIsleData.ENTRY_STAR and int(s.stars) < UnderworldData.ENTRY_STAR and String(s.doing) in ["hunt", "boss"]:
 					endgame += 1
 					on_isle += 1 if here else 0
 	check(low_ok, "nobody under ★%d is ever on the isle" % SkyIsleData.ENTRY_STAR)
@@ -304,7 +306,7 @@ func _luck() -> void:
 	IsleLuck.clear()
 	# No WorldPresence warms the world players' forging here: a slot may work it out.
 	IsleLuck.cold = true
-	var t0 := float(WorldPlayers.START_UNIX) + 90.0 * 86400.0
+	var t0 := float(WorldPlayers.START_UNIX) + 12.0 * 86400.0
 	var first := int(t0 / float(IsleLuck.SLOT))
 	var slots := 7 * 86400 / IsleLuck.SLOT
 	var usec := Time.get_ticks_usec()
@@ -436,10 +438,10 @@ func _luck() -> void:
 		real += 1
 		var gear := WorldGear.gear(int(j.index), float(j.at) + 60.0)
 		if String(j.what) == "weapon":
-			# (Over a ชุดเทวาลัย weapon from ★500 it is kept as a spare.)
-			wears = wears and ((String(gear.weapon.kind) == "dragon" and String(gear.weapon.name) == ItemData.name_of(j.item)) or String(gear.weapon.kind) == "heaven")
+			# (Over a ชุดมังกรฟ้า, ชุดเทวาลัย or จตุรเทพ weapon it is kept as a spare.)
+			wears = wears and ((String(gear.weapon.kind) == "dragon" and String(gear.weapon.name) == ItemData.name_of(j.item)) or String(gear.weapon.key) in [WorldGear.SKY, WorldGear.HEAVEN, WorldGear.CHATUR])
 		else:
-			wears = wears and int(gear.wings.tier) in [WorldGear.WTIER_DRAGON, 3, WorldGear.WTIER_HEAVEN]
+			wears = wears and int(gear.wings.tier) in [WorldGear.WTIER_DRAGON, 3, WorldGear.WTIER_HEAVEN, WorldGear.WTIER_CHATUR]
 	check(wears, "each Dragon God jackpot is worn by its winner (%d)" % real)
 	IsleLuck.cold = false
 
@@ -469,7 +471,7 @@ func _truth() -> void:
 	rx.compile("([\\d.]+) เปอร์เซ็นต์")
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 3
-	var t := float(WorldPlayers.START_UNIX) + 90.0 * 86400.0 + 14.0 * 3600.0
+	var t := float(WorldPlayers.START_UNIX) + 12.0 * 86400.0 + 14.0 * 3600.0
 	at(t)
 	var online: Array = []
 	for i in WorldPlayers.size():

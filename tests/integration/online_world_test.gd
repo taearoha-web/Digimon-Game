@@ -382,6 +382,15 @@ func _mirror() -> void:
 	check(wp.mode == WorldPresence.HOST, "handover: this game hosts now (%d)" % wp.mode)
 	check(pa != null and is_instance_valid(pa) and not pa.is_queued_for_deletion() and not pa.puppet and wp.shown.get(a) == pa, "handover: the same body, no longer a puppet")
 	check(pa != null and is_instance_valid(pa) and pa.global_position.distance_to(before) < 0.5, "handover: right where it stood")
+	# (Who hunts with whom is read off the clock, so a party goes on with the new host.)
+	var parties_ok := true
+	for i in wp.shown:
+		var body := wp.shown[i] as FieldPlayer
+		var st := WorldPlayers.state(int(i), WorldPresence.clock())
+		parties_ok = parties_ok and body.ai_party_id == String(st.get("party_id", "")) and (body.ai_party_id == "" or body.ai_leader == int(st.party_leader))
+		for mate in body.mates():
+			parties_ok = parties_ok and not mate.puppet and mate.ai_party_id == body.ai_party_id
+	check(parties_ok, "handover: the world players' parties go on")
 	link.sent.clear()
 	await seconds(0.6)
 	var after := link.frames("wp_snap")

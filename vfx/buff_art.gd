@@ -167,7 +167,7 @@ static func mesh_for(look: Dictionary) -> ArrayMesh:
 		build.begin(Mesh.PRIMITIVE_TRIANGLES)
 		_append_tinted(build,StarGeometry.mesh(star_shapes[id]),Transform3D(Basis.from_scale(Vector3.ONE*0.72),Vector3(0,0.3,0)),0.3)
 		build.generate_normals()
-		_meshes[id]=build.commit()
+		_meshes[id]=MeshLean.commit(build, false)
 		return _meshes[id]
 	var martial_shapes := {"godly_shield":"shield", "triumph_of_valhalla":"crest", "spirit_of_wind":"wind_aura", "valkyrie_blessing":"valkyrie"}
 	if martial_shapes.has(id):
@@ -181,7 +181,7 @@ static func mesh_for(look: Dictionary) -> ArrayMesh:
 			at=Vector3(0,2.1,0); size=Vector3.ONE*0.6
 		_append_tinted(build,MartialGeometry.mesh(martial_shapes[id]),Transform3D(Basis.from_scale(size),at),0.4)
 		build.generate_normals()
-		_meshes[id]=build.commit()
+		_meshes[id]=MeshLean.commit(build, false)
 		return _meshes[id]
 	var elite_shapes := {"godly_shield":"bastion", "triumph_of_valhalla":"banners", "spirit_of_wind":"helix", "magic_overdrive":"astrolabe", "prayer":"lotus", "miracle":"cathedral", "gaia_blessing":"branches", "valkyrie_blessing":"wings", "eternal_aegis":"rampart", "aegis_of_ages":"aegis", "sanctuary_wall":"cathedral"}
 	if elite_shapes.has(id):
@@ -206,7 +206,7 @@ static func mesh_for(look: Dictionary) -> ArrayMesh:
 			size = Vector3(1.35, 1.5, 1.35)
 		_append_tinted(build, EliteSkillArt.geometry(elite_shapes[id]), Transform3D(Basis.from_scale(size), at), 0.3)
 		build.generate_normals()
-		_meshes[id] = build.commit()
+		_meshes[id] = MeshLean.commit(build, false)
 		return _meshes[id]
 	if look.get("shape", "") == "kanok":
 		_meshes[id] = _vow_mesh(look)
@@ -311,7 +311,7 @@ static func mesh_for(look: Dictionary) -> ArrayMesh:
 				else:
 					_append(st, SpellSpectacle._crystal_mesh(), tilted, pos + basis.x * 0.22, Vector3(0.06, 0.22, 0.06))
 	st.generate_normals()
-	var result := st.commit()
+	var result := MeshLean.commit(st, false)
 	_meshes[id] = result
 	return result
 
@@ -348,7 +348,7 @@ static func _vow_mesh(look: Dictionary) -> ArrayMesh:
 		var at := crown + Vector3(sin(a), 0.02, cos(a)) * 0.5
 		for turn in [0.0, PI * 0.5]:
 			_append_arrays(st, flame, Transform3D(Basis(Vector3.UP, a + turn) * Basis.from_scale(Vector3(0.24, 0.36, 1.0)), at))
-	return st.commit()
+	return MeshLean.commit(st, false)
 
 
 ## Appends a painted piece's arrays (vertices, normals, colours) under [param xf].
@@ -359,7 +359,8 @@ static func _append_arrays(st: SurfaceTool, arrays: Array, xf: Transform3D) -> v
 	var has_n: bool = normals is PackedVector3Array and not (normals as PackedVector3Array).is_empty()
 	var has_c: bool = colors is PackedColorArray and not (colors as PackedColorArray).is_empty()
 	var nb := xf.basis.inverse().transposed()
-	for i in verts.size():
+	var order: Variant = arrays[Mesh.ARRAY_INDEX]
+	for i: int in (order if order is PackedInt32Array and not (order as PackedInt32Array).is_empty() else range(verts.size())):
 		st.set_color(colors[i] if has_c else Color(0.5, 1.0, 0.0))
 		st.set_normal((nb * (normals[i] as Vector3)).normalized() if has_n else Vector3.UP)
 		st.add_vertex(xf * verts[i])
@@ -433,7 +434,7 @@ static func _grove_mesh() -> ArrayMesh:
 		var at := Vector3(sin(a) * 1.3, 0.7 + float(i % 3) * 0.56, cos(a) * 1.3)
 		_append_tinted(st, SpellSpectacle._crystal_mesh(), Transform3D(Basis.from_scale(Vector3(0.035, 0.065, 0.035)), at), 0.95, 1.0)
 	st.generate_normals()
-	return st.commit()
+	return MeshLean.commit(st, false)
 
 ## [param mesh]: a Mesh, or the arrays of one (MeshArrays.of).
 static func _append_tinted(st: SurfaceTool, mesh: Variant, transform: Transform3D, gold: float, mote := 0.0) -> void:

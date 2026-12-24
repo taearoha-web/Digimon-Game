@@ -33,7 +33,7 @@ if (!fs.existsSync(path.join(root, 'sw.js'))) {
 }
 const swSource = fs.readFileSync(path.join(root, 'sw.js'), 'utf8');
 const BUILD = swSource.match(/const BUILD = '([0-9a-f]+)'/)[1];
-const NEXT = 'next' + BUILD.slice(4), AGAIN = 'again' + BUILD.slice(5);
+const NEXT = 'next' + BUILD.slice(4), AGAIN = 'again' + BUILD.slice(5), STUCK = 'stuck' + BUILD.slice(5);
 const TYPES = {'.html': 'text/html; charset=utf-8', '.js': 'text/javascript', '.css': 'text/css', '.wasm': 'application/wasm',
   '.png': 'image/png', '.jpg': 'image/jpeg', '.ttf': 'font/ttf', '.webmanifest': 'application/manifest+json'};
 const net = {down: false, next: '', apiDown: false, served: []};
@@ -76,6 +76,7 @@ const server = http.createServer(async (req, res) => {
   // content-named file keeps its name, so the update reuses them.
   if (net.next && (name === 'index.html' || name === 'sw.js')) {
     let text = body.toString('utf8').replaceAll(BUILD, net.next);
+    if (name === 'sw.js' && net.stuck) text = text.replace("if (request.method !== 'GET') return;", "if (request.mode === 'navigate') { event.respondWith(new Promise(() => {})); return; }\n  $&");
     if (name === 'index.html') text = text.replace('<title>Toon Tale</title>', '<title>Toon Tale</title><meta name="toon-test-build" content="' + net.next + '">');
     body = Buffer.from(text);
   }
@@ -130,7 +131,7 @@ page.on('pageerror', error => errors.push(error.message));
 const consoleErrors = [];
 page.on('console', message => { if (message.type() === 'error') consoleErrors.push(message.text()); });
 
-const hero = (name, level, saved_at) => ({version: 1, world_epoch: 1796425200, name, class: 'mage', level, gold: 100, equip: {}, inv: [], saved_at});
+const hero = (name, level, saved_at) => ({version: 1, world_epoch: 1798153200, name, class: 'mage', level, gold: 100, equip: {}, inv: [], saved_at});
 const bundle = (name, level, saved_at) => JSON.stringify({slots: {'1': hero(name, level, saved_at)}, selectedSlot: 1});
 const offline = () => page.evaluate(() => JSON.parse(window.toonOffline.status()));
 const cloud = () => page.evaluate(() => JSON.parse(window.toonCloudStatus()));
@@ -281,6 +282,14 @@ try {
   ok(true, 'a build deployed while closed is applied at the next launch, before play');
   await poll(async () => JSON.stringify(await cacheNames()) === JSON.stringify(['toon-tale-' + AGAIN]), 'only the newest cache', 15000);
   ok((await offline()).build === AGAIN, 'only the newest build remains cached');
+  // 7. The new build's worker never answers the page's reload (it hung so once for minutes):
+  // the page still gets out, past the worker, into that build.
+  net.next = STUCK; net.stuck = true;
+  await page.evaluate(() => window.toonOffline.checkForUpdate()).catch(() => {}); // taken at once: no game runs
+  const asked = Date.now();
+  await poll(() => page.evaluate(v => { const m = document.querySelector('meta[name="toon-test-build"]'); return m && m.content === v; }, STUCK), 'the page leaves although its reload hangs', 60000);
+  ok(Date.now() - asked > 9000, 'a reload that never begins: the page opens its own address past the worker after ' + ((Date.now() - asked) / 1000).toFixed(1) + ' s');
+  net.stuck = false;
   ok(errors.length === 0, 'no page errors' + (errors.length ? ': ' + errors.join(' | ') : ''));
   const network = consoleErrors.filter(text => /net::|Failed to load|Failed to fetch|service ?worker/i.test(text));
   ok(network.length === 0, 'no network or service worker errors in the console' + (network.length ? ': ' + network.join(' | ') : ''));

@@ -15,8 +15,15 @@ const DAILY_POOL := [
 ]
 
 
+## The Thai day ("2026-12-25"), as every other day of the game (WorldEvents.day_of): the
+## daily quests, the raid's and the tomb's entries change at midnight Thai time whatever
+## the device's own time zone.
 static func today() -> String:
-	return Time.get_date_string_from_system()
+	return date_of(WorldPresence.clock())
+
+
+static func date_of(t: float) -> String:
+	return Time.get_date_string_from_unix_time(int(floor(t)) + WorldPlayers.TZ)
 
 
 ## Three template ids chosen by the date (the same all day, the same on every device).
@@ -32,8 +39,10 @@ static func pick_for_date(date: String) -> Array:
 	return picked
 
 
+## (Of the same clock as today(): it was the UTC date a day back, which from midnight to
+## 07:00 Thai time is two Thai days back, so a claim in those hours broke the streak.)
 static func yesterday() -> String:
-	return Time.get_date_string_from_unix_time(int(Time.get_unix_time_from_system()) - 86400)
+	return date_of(WorldPresence.clock() - 86400.0)
 
 
 static func target_for(template: Dictionary, level: int) -> int:

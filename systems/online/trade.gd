@@ -14,6 +14,13 @@ extends Node
 ## saved. Closing the window, changing zone, the partner leaving or the connection dropping
 ## cancels a trade still open. A partner that aborts a trade we already applied (its own
 ## `give` went missing) is undone within UNDO_SECONDS when what we got is still here.
+##
+## A trade cut off as it finished (the line died, or this side closed the window while the
+## server was finishing it) is not lost: every finished trade has a number, the server owes
+## it to both games until each says `trade_ack`, and sends it again on the next connection
+## (`hello` carries `acks`). The numbers taken are in the hero's flags (DEAL_FLAG), written
+## with the same save as the items, so a trade sent twice moves nothing twice. A side that
+## no longer has its `give` acknowledges with `ok` false and the other gets `trade_undo`.
 
 signal opened(partner: String)
 ## The offers, locks or confirmations changed.
@@ -26,6 +33,13 @@ const ASK_SECONDS := 20.0
 const MAX_OFFER := 8
 ## How long after a done trade the partner's abort still undoes it.
 const UNDO_SECONDS := 15.0
+## profile.flags: the number of the last finished trade this hero took (they only grow), and
+## of the last one that was called off (refused here, or put back).
+const DEAL_FLAG := "deal"
+const DEAL_VOID_FLAG := "deal_void"
+## Seconds between taking a trade and telling the server so: the browser has written the save
+## by then (a page killed before that gets the trade again).
+const ACK_AFTER := 4.0
 const LOG_COLOR := Color("8ff0ff")
 const LOG_SPEAKER := "ระบบ"
 ## Item kinds that can change hands; anything else (and anything marked bound / quest)
@@ -58,12 +72,14 @@ var _zone: StringName = &""
 var _applying := false
 var _ask_card: Control
 var _last := {}
+## Finished trades to acknowledge: [{id, ok, undo, in}].
+var _acks: Array = []
 
 
 func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
 	Online.message.connect(_on_message)
-	Online.disconnected.connect(func(): _close("disconnect", false))
+	Online.disconnected.connect(_on_dropped)
 	Online.player_left.connect(func(id: String):
 		if id == partner:
 			Game.say("%s ออกจากเกม — ยกเลิกการแลกเปลี่ยน" % player_name(id), &"warning")
@@ -74,7 +90,8 @@ func _ready() -> void:
 	Game.gold_changed.connect(func(_g): _prune_offer())
 
 
-func _process(_delta: float) -> void:
+func _process(delta: float) -> void:
+	_tick_acks(delta)
 	if partner != "" and Game.current_zone != _zone:
 		Game.say("เปลี่ยนพื้นที่ — ยกเลิกการแลกเปลี่ยน", &"warning")
 		cancel()
@@ -82,6 +99,32 @@ func _process(_delta: float) -> void:
 
 func is_open() -> bool:
 	return partner != ""
+
+
+## The line dropped: an open trade ends. One this side had confirmed may have finished on the
+## server just then; it comes with the next connection.
+func _on_dropped() -> void:
+	_acks.clear()
+	if partner != "" and my_confirm:
+		Game.say("สายหลุดตอนแลกของ — ถ้าอีกฝ่ายยืนยันแล้ว ของจะแลกให้เองเมื่อเชื่อมต่อใหม่", &"warning")
+	_close("disconnect", false)
+
+
+func _ack(id: int, ok: bool, undo := false, wait := ACK_AFTER) -> void:
+	_acks.append({"id": id, "ok": ok, "undo": undo, "in": wait})
+
+
+func _tick_acks(delta: float) -> void:
+	for i in range(_acks.size() - 1, -1, -1):
+		var a: Dictionary = _acks[i]
+		a["in"] = float(a["in"]) - delta
+		if float(a["in"]) > 0.0:
+			continue
+		_acks.remove_at(i)
+		var frame := {"id": int(a.id), "ok": bool(a.ok)}
+		if bool(a.undo):
+			frame["undo"] = true
+		Online.send("trade_ack", frame)
 
 
 static func player_name(id: String) -> String:
@@ -152,6 +195,8 @@ func _on_message(type: String, data: Dictionary) -> void:
 				_undo_last()
 		"trade_done":
 			_apply_done(data)
+		"trade_undo":
+			_on_undo(data)
 
 
 func _on_request(from: String) -> void:
@@ -384,17 +429,24 @@ static func _same(a: Dictionary, b: Dictionary) -> bool:
 
 
 static func _bag_index(item: Dictionary) -> int:
-	var inv: Array = Game.profile.get("inv", [])
-	for i in inv.size():
-		if _same(inv[i], item) and not ItemData.is_locked(inv[i]):
+	return _find(Game.profile.get("inv", []), item)
+
+
+static func _find(list: Array, item: Dictionary, locked_too := false) -> int:
+	for i in list.size():
+		if _same(list[i], item) and (locked_too or not ItemData.is_locked(list[i])):
 			return i
 	return -1
 
 
 static func _bag_count(item: Dictionary) -> int:
+	return _count(Game.profile.get("inv", []), item)
+
+
+static func _count(list: Array, item: Dictionary, locked_too := false) -> int:
 	var n := 0
-	for entry in Game.profile.get("inv", []):
-		if _same(entry, item) and not ItemData.is_locked(entry):
+	for entry in list:
+		if _same(entry, item) and (locked_too or not ItemData.is_locked(entry)):
 			n += int(entry.get("count", 1)) if ItemData.is_stackable(entry) else 1
 	return n
 
@@ -411,8 +463,13 @@ func _offered_count(item: Dictionary) -> int:
 	return int(mine[at].get("count", 1)) if at >= 0 else 0
 
 
-## Why [param give] cannot leave the bag ("" when all of it is there).
-static func missing(give: Dictionary) -> String:
+## Why [param give] cannot leave the bag ("" when all of it is there). [param late]: a trade
+## that comes after the window closed looks in the shared storage too, and past the hero's own
+## lock (the hero agreed to it before moving the item).
+static func missing(give: Dictionary, late := false) -> String:
+	var places: Array = [Game.profile.get("inv", [])]
+	if late:
+		places.append(SharedStorage.items())
 	var want := {}
 	var gear := []
 	for raw in give.get("items", []):
@@ -427,17 +484,21 @@ static func missing(give: Dictionary) -> String:
 		else:
 			gear.append(item)
 	for key in want:
-		if _bag_count(want[key][0]) < int(want[key][1]):
+		var have := 0
+		for list in places:
+			have += _count(list, want[key][0], late)
+		if have < int(want[key][1]):
 			return ItemData.name_of(want[key][0])
 	var used := {}
 	for item in gear:
-		var found := -1
-		var inv: Array = Game.profile.get("inv", [])
-		for i in inv.size():
-			if not used.has(i) and _same(inv[i], item) and not ItemData.is_locked(inv[i]):
-				found = i
-				break
-		if found < 0:
+		var found := ""
+		for p in places.size():
+			var list: Array = places[p]
+			for i in list.size():
+				var at := "%d|%d" % [p, i]
+				if found == "" and not used.has(at) and _same(list[i], item) and (late or not ItemData.is_locked(list[i])):
+					found = at
+		if found == "":
 			return ItemData.name_of(item)
 		used[found] = true
 	if int(give.get("gold", 0)) > int(Game.profile.get("gold", 0)):
@@ -445,26 +506,35 @@ static func missing(give: Dictionary) -> String:
 	return ""
 
 
-## Removes [param item] (a stack's count across its piles, or the piece of gear).
-static func _take_from_bag(item: Dictionary) -> void:
-	var inv: Array = Game.profile.inv
-	if ItemData.is_stackable(item):
-		var left := int(item.get("count", 1))
-		for i in range(inv.size() - 1, -1, -1):
-			if left <= 0:
-				break
-			if _same(inv[i], item) and not ItemData.is_locked(inv[i]):
-				var have := int(inv[i].get("count", 1))
-				if have > left:
-					inv[i]["count"] = have - left
-					left = 0
-				else:
-					inv.remove_at(i)
-					left -= have
-	else:
-		var at := _bag_index(item)
-		if at >= 0:
-			inv.remove_at(at)
+## Removes [param item] (a stack's count across its piles, or the piece of gear) from the
+## bag; [param late] as in missing(): what the bag lacks leaves the shared storage.
+static func _take(item: Dictionary, late := false) -> void:
+	var left := int(item.get("count", 1)) if ItemData.is_stackable(item) else 1
+	left = _take_from(Game.profile.inv, item, left, late)
+	if late and left > 0:
+		_take_from(SharedStorage.items(), item, left, true)
+
+
+## Removes up to [param left] of [param item] from [param list]; returns what is still wanted.
+static func _take_from(list: Array, item: Dictionary, left: int, locked_too := false) -> int:
+	if not ItemData.is_stackable(item):
+		var at := _find(list, item, locked_too)
+		if at < 0:
+			return left
+		list.remove_at(at)
+		return 0
+	for i in range(list.size() - 1, -1, -1):
+		if left <= 0:
+			break
+		if _same(list[i], item) and (locked_too or not ItemData.is_locked(list[i])):
+			var have := int(list[i].get("count", 1))
+			if have > left:
+				list[i]["count"] = have - left
+				left = 0
+			else:
+				list.remove_at(i)
+				left -= have
+	return left
 
 
 ## Puts [param item] in the bag, else the shared storage, else past the storage's room
@@ -479,16 +549,28 @@ static func receive(item: Dictionary) -> String:
 	return "storage"
 
 
+func _flag(key: String) -> int:
+	return int((Game.profile.get("flags", {}) as Dictionary).get(key, 0))
+
+
 func _apply_done(data: Dictionary) -> void:
-	if partner == "":
+	if not Game.has_profile:
 		return
-	# The server names the other player (`with`): a verdict for another trade is not ours.
-	if String(data.get("with", partner)) != partner:
+	var id := int(data.get("id", 0)) if (data.get("id") is int or data.get("id") is float) else 0
+	if id > 0 and id <= _flag(DEAL_FLAG):
+		# Sent again: it is in the save already.
+		_ack(id, id != _flag(DEAL_VOID_FLAG), false, 0.0)
+		return
+	var who := String(data.get("with", partner))
+	# A verdict that comes when the window is closed (or open with someone else): one with a
+	# number was agreed on by this hero and still counts.
+	var late := partner == "" or who != partner
+	if late and id <= 0:
 		return
 	var give: Dictionary = data.get("give", {}) if data.get("give") is Dictionary else {}
 	var got: Dictionary = data.get("get", {}) if data.get("get") is Dictionary else {}
-	var who := partner
-	var lack := missing(give)
+	var who_name := _name_in(data, who)
+	var lack := missing(give, late)
 	var incoming: Array = []
 	for raw in got.get("items", []):
 		if not Game._valid_item(raw) or not tradable(raw):
@@ -500,30 +582,81 @@ func _apply_done(data: Dictionary) -> void:
 	var get_gold := maxi(0, int(got.get("gold", 0)))
 	var give_gold := maxi(0, int(give.get("gold", 0)))
 	if lack != "":
-		Online.send("trade_cancel", {"reason": "missing"})
-		Game.say("แลกไม่สำเร็จ: %s ไม่อยู่ในกระเป๋าแล้ว — ยกเลิกการแลก" % lack, &"warning")
-		_close("abort", false)
+		if id > 0:
+			Game.profile.flags[DEAL_FLAG] = id
+			Game.profile.flags[DEAL_VOID_FLAG] = id
+			Game.save()
+			_ack(id, false, false, 0.0)
+		else:
+			Online.send("trade_cancel", {"reason": "missing"})
+		Game.say(("การแลกกับ %s ที่ยืนยันไว้ไม่สำเร็จ: %s ไม่อยู่แล้ว" % [who_name, lack]) if late else "แลกไม่สำเร็จ: %s ไม่อยู่ในกระเป๋าแล้ว — ยกเลิกการแลก" % lack, &"warning")
+		if not late:
+			_close("abort", false)
 		return
 	_applying = true
 	for raw in give.get("items", []):
-		_take_from_bag(raw)
+		_take(raw, late)
 	var stored := 0
 	for item in incoming:
 		if receive(item) == "storage":
 			stored += 1
 	if get_gold != give_gold:
 		Game.add_gold(get_gold - give_gold)
+	if id > 0:
+		Game.profile.flags[DEAL_FLAG] = id
 	Game.inventory_changed.emit()
 	# The shared storage first, then the hero (Game._commit_storage): a crash between
 	# the two can only leave an item in both places, never in neither.
 	Game._commit_storage(true)
 	_applying = false
-	_last = {"partner": who, "gave": give.duplicate(true), "got": {"items": incoming.duplicate(true), "gold": get_gold}, "at": _now()}
-	var who_name := player_name(who)
-	Game.say("แลกของกับ %s สำเร็จ" % who_name + (" (ของ %d ชิ้นเข้าคลังรวม)" % stored if stored > 0 else ""), &"success")
+	if id > 0:
+		_ack(id, true)
+	_last = {"id": id, "partner": who, "gave": give.duplicate(true), "got": {"items": incoming.duplicate(true), "gold": get_gold}, "at": _now()}
+	Game.say(("การแลกกับ %s ที่ยืนยันไว้สำเร็จแล้ว" if late else "แลกของกับ %s สำเร็จ") % who_name + (" (ของ %d ชิ้นเข้าคลังรวม)" % stored if stored > 0 else ""), &"success")
 	Game.post_chat("world", LOG_SPEAKER, "แลกของกับ %s สำเร็จ" % who_name, LOG_COLOR)
 	AudioManager.play_sfx(&"coin")
-	_close("done", false)
+	if not late:
+		_close("done", false)
+
+
+## The partner's name: from the players online, else the one the server wrote in the frame.
+static func _name_in(data: Dictionary, id: String) -> String:
+	var n := player_name(id)
+	if Online.players().has(id) or not data.get("name") is String:
+		return n
+	var wire := String(data.name).strip_edges().left(Online.NAME_MAX)
+	return wire if wire != "" else n
+
+
+## The server calls off trade `id`: the other side no longer had what it gave. Taken here
+## already: put it back; not taken yet: it never will be.
+func _on_undo(data: Dictionary) -> void:
+	var id := int(data.get("id", 0)) if (data.get("id") is int or data.get("id") is float) else 0
+	if id <= 0 or not Game.has_profile:
+		return
+	var taken := id <= _flag(DEAL_FLAG)
+	if id <= _flag(DEAL_VOID_FLAG):
+		_ack(id, true, true, 0.0)
+		return
+	Game.profile.flags[DEAL_FLAG] = maxi(id, _flag(DEAL_FLAG))
+	Game.profile.flags[DEAL_VOID_FLAG] = id
+	var who := String(data.get("with", ""))
+	if taken:
+		var got: Dictionary = data.get("get", {}) if data.get("get") is Dictionary else {}
+		var items: Array = []
+		for raw in got.get("items", []):
+			if raw is Dictionary:
+				var item: Dictionary = (raw as Dictionary).duplicate(true)
+				Game._repair_item(item)
+				items.append(item)
+		_put_back({"items": items, "gold": maxi(0, int(got.get("gold", 0)))}, data.get("give", {}) if data.get("give") is Dictionary else {}, _name_in(data, who))
+	elif partner != "" and partner == who:
+		Game.say("%s ยกเลิกการแลกเปลี่ยน" % _name_in(data, who), &"warning")
+		_close("cancel", false)
+	if int(_last.get("id", 0)) == id:
+		_last = {}
+	Game.save()
+	_ack(id, true, true)
 
 
 func _now() -> float:
@@ -537,8 +670,12 @@ func _undo_last() -> void:
 	_last = {}
 	if _now() - float(last.at) > UNDO_SECONDS:
 		return
-	var got: Dictionary = last.got
-	var give: Dictionary = last.gave
+	_put_back(last.got, last.gave, player_name(String(last.partner)))
+
+
+## Gives back [param got] (from the bag or the shared storage) and takes [param give] in
+## again; when any of [param got] is gone nothing moves.
+func _put_back(got: Dictionary, give: Dictionary, who_name: String) -> void:
 	var plan := []
 	var inv: Array = Game.profile.inv
 	var store := SharedStorage.items()
@@ -558,35 +695,12 @@ func _undo_last() -> void:
 				break
 			plan.append(item)
 	if plan.size() != got.items.size() or int(Game.profile.gold) < int(got.gold):
-		Game.say("%s ยกเลิกการแลก แต่ของที่ได้มาถูกใช้ไปแล้ว" % player_name(String(last.partner)), &"warning")
+		Game.say("%s ยกเลิกการแลก แต่ของที่ได้มาถูกใช้ไปแล้ว" % who_name, &"warning")
 		return
 	for item in plan:
-		if ItemData.is_stackable(item):
-			var left := int(item.get("count", 1))
-			var from_bag := mini(left, _bag_count(item))
-			if from_bag > 0:
-				var part: Dictionary = item.duplicate()
-				part["count"] = from_bag
-				_take_from_bag(part)
-				left -= from_bag
-			for i in range(store.size() - 1, -1, -1):
-				if left <= 0:
-					break
-				if _same(store[i], item):
-					var have := int(store[i].get("count", 1))
-					if have > left:
-						store[i]["count"] = have - left
-						left = 0
-					else:
-						store.remove_at(i)
-						left -= have
-		elif _bag_index(item) >= 0:
-			inv.remove_at(_bag_index(item))
-		else:
-			for i in store.size():
-				if _same(store[i], item):
-					store.remove_at(i)
-					break
+		var left := _take_from(inv, item, int(item.get("count", 1)) if ItemData.is_stackable(item) else 1)
+		if left > 0:
+			_take_from(store, item, left, true)
 	for raw in give.get("items", []):
 		var back: Dictionary = (raw as Dictionary).duplicate(true)
 		Game._repair_item(back)
@@ -596,7 +710,7 @@ func _undo_last() -> void:
 		Game.add_gold(delta)
 	Game.inventory_changed.emit()
 	Game._commit_storage(true)
-	Game.say("%s ยกเลิกการแลก — คืนของทั้งหมดแล้ว" % player_name(String(last.partner)), &"warning")
+	Game.say("ของที่ %s ตกลงแลกไม่อยู่แล้ว การแลกถูกยกเลิก — คืนของทั้งหมดแล้ว" % who_name, &"warning")
 
 
 func _close(reason: String, tell: bool) -> void:

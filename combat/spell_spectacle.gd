@@ -604,11 +604,7 @@ static func _remember_tube(key: String, mesh: ArrayMesh) -> ArrayMesh:
 
 
 static func _tube_mesh(points: PackedVector3Array, width: float, taper := false) -> ArrayMesh:
-	var mesh := ArrayMesh.new()
-	var arrays := _tube_arrays(points, width, taper)
-	if not (arrays[Mesh.ARRAY_VERTEX] as PackedVector3Array).is_empty():
-		mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays)
-	return mesh
+	return MeshLean.from_arrays(_tube_arrays(points, width, taper))
 
 
 ## The tube's arrays, for copying it into another mesh without a GPU round trip (MeshArrays).

@@ -66,6 +66,8 @@ var _ring: MeshInstance3D
 var _alert: Label3D
 var _gravity: float = float(ProjectSettings.get_setting("physics/3d/default_gravity", 18.0))
 var _goal := Vector3.ZERO
+## Seconds left to reach _goal (or home, _returning): a good half more than the walk takes.
+var _goal_left := 0.0
 var _pause := 0.0
 var _speed := 2.0
 var _dead := false
@@ -404,7 +406,8 @@ func apply_freeze(seconds: float) -> void:
 
 
 func apply_burn(dps: float, seconds: float) -> void:
-	_burn_dps = maxf(_burn_dps, dps)
+	# The stronger of two burns while one is alight; one gone out has no say in the next.
+	_burn_dps = maxf(_burn_dps if _burn_time > 0.0 else 0.0, dps)
 	_burn_time = maxf(_burn_time, seconds)
 
 
@@ -497,6 +500,7 @@ func _physics_process(delta: float) -> void:
 				hostile = false
 				_returning = true
 				_winding = false
+				_goal_left = 4.0 + _flat_distance(home) / maxf(_speed, 0.5)
 			else:
 				chase_target = _victim
 	if _stun <= 0.0:
@@ -509,7 +513,11 @@ func _physics_process(delta: float) -> void:
 		elif _returning:
 			var to_home := home - global_position
 			to_home.y = 0.0
-			if to_home.length() < 1.2:
+			_goal_left -= delta
+			# Something stands in the way (it walked 1.6 times as far by now): straight home.
+			if _goal_left <= 0.0:
+				global_position = home
+			if to_home.length() < 1.2 or _goal_left <= 0.0:
 				_returning = false
 				_threat.clear()
 				hp = max_hp
@@ -533,6 +541,7 @@ func _physics_process(delta: float) -> void:
 	velocity.z = horizontal.z
 	velocity.y = -0.5 if is_on_floor() else velocity.y - _gravity * delta
 	_move()
+	_stay_inside()
 	_animate(horizontal, delta, chase_target)
 
 
@@ -574,12 +583,20 @@ func _walk_on(delta: float) -> void:
 	var horizontal := Vector3(velocity.x, 0, velocity.z).move_toward(desired, 12.0 * delta)
 	velocity = Vector3(horizontal.x, -0.5 if is_on_floor() else velocity.y - _gravity * delta, horizontal.z)
 	_move()
+	_stay_inside()
 	_animate(horizontal, delta, null)
 
 
 ## One step of movement (a guild fighter standing still on the floor skips it).
 func _move() -> void:
 	move_and_slide()
+
+
+## The edge of the map holds a monster as it holds the hero (Hero.keep_inside): knocked out
+## or thrown past it, it would stand where nobody can follow.
+func _stay_inside() -> void:
+	if is_instance_valid(hero) and hero is Hero:
+		(hero as Hero).keep_inside(self, Hero.EDGE_SLACK)
 
 
 func _chase(target: Node3D, delta: float, speed_factor: float) -> Vector3:
@@ -615,7 +632,10 @@ func _wander(delta: float) -> Vector3:
 		return Vector3.ZERO
 	var to_goal := _goal - global_position
 	to_goal.y = 0.0
-	if to_goal.length() < 0.7:
+	# There, or not there in good time (a rock or the edge of the map in the way): it stops
+	# for a while and goes somewhere else.
+	_goal_left -= delta
+	if to_goal.length() < 0.7 or _goal_left <= 0.0:
 		_pause = randf_range(1.5, 4.0)
 		_pick_goal()
 		return Vector3.ZERO
@@ -1021,6 +1041,8 @@ func _flash_alert() -> void:
 func _pick_goal() -> void:
 	var angle := randf() * TAU
 	_goal = home + Vector3(cos(angle), 0, sin(angle)) * randf_range(1.0, 6.0)
+	var way := _flat_distance(_goal) if is_inside_tree() else 12.0
+	_goal_left = 1.5 + 1.6 * way / maxf(_speed, 0.5)
 
 
 func _flat_distance(point: Vector3) -> float:

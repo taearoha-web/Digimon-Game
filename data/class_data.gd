@@ -678,8 +678,8 @@ static func _heals_and_buffs(skill: Dictionary) -> bool:
 
 
 ## The owner's party-buff rule: every class's buffs buff only their caster (and its own
-## summons), EXCEPT the Priest's and the Bard's (songs too) and the Defender's เบ่งเลือด,
-## which reach the whole party. _build_pools marks those buffs "team" (BuffBook.reaches_party);
+## summons), EXCEPT the Priest's and the Bard's (songs too), the Defender's เบ่งเลือด, and the
+## Lunar's and the Mechanic's support buffs (PARTY_BUFF_SKILLS), which reach the whole party. _build_pools marks those buffs "team" (BuffBook.reaches_party);
 ## a stance (self_only) stays the caster's whatever its class.
 const PARTY_BUFF_CLASSES := [&"priest", &"bard"]
 

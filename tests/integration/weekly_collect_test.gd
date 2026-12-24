@@ -328,9 +328,9 @@ func _record() -> void:
 # --- The AI world players ----------------------------------------------------------------
 
 func _ai() -> void:
-	# A Wednesday evening mid-week (week 3), a week and a half after the world players'
-	# world opens (WorldPlayers.START_UNIX, 5 Dec 2026 08:00 Thai): nobody plays before it.
-	var t := thai(2026, 12, 16, 20)
+	# The Wednesday 20:00 of the first whole week after the world players' world opens
+	# (WorldPlayers.START_UNIX): nobody plays before it. Weeks start on Friday 07:40.
+	var t := WeeklyCollect.week_start(WeeklyCollect.week_of(float(WorldPlayers.START_UNIX)) + 1) + 5.0 * DAY + 12.0 * 3600.0 + 1200.0
 	check(t > float(WorldPlayers.START_UNIX) + 7.0 * DAY and WeeklyCollect.week_start(WeeklyCollect.week_of(t)) > float(WorldPlayers.START_UNIX), "a whole week of the world players' play in")
 	pin(t)
 	_hero(80)
@@ -408,7 +408,8 @@ func _ai() -> void:
 			var m := rx.search(line)
 			if m != null:
 				named += 1
-				check(int(m.get_string(2)) == int(WeeklyCollect.ai_counts(i, t)[0]) and m.get_string(1) == String(theme.pieces[0]), "%s tells its true count (%s)" % [s.name, line])
+				var which := (theme.pieces as Array).map(func(p): return String(p)).find(m.get_string(1))
+				check(which >= 0 and int(m.get_string(2)) > 0 and int(m.get_string(2)) == int(WeeklyCollect.ai_counts(i, t)[which]), "%s tells its true count, never none (%s)" % [s.name, line])
 			for k in range(2, WeeklyCollect.PIECES):
 				if line.contains(String(theme.pieces[k])) and not line.contains("ลุ้น") and not line.contains("ใคร"):
 					check(int(WeeklyCollect.ai_counts(i, t)[k]) > 0, "%s only claims a piece it found (%s)" % [s.name, line])

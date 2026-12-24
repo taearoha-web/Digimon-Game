@@ -39,8 +39,9 @@ var title_screen: CanvasLayer
 var class_screen: CanvasLayer
 
 var _fade: ColorRect
-## On the fade while a zone builds: where to and how far along (Zone.load_progress).
-var _loading: Label
+## On the fade while a zone builds: the map's picture, where to and how far along
+## (Zone.load_progress).
+var _loading: TravelScreen
 var _traveling := false
 ## A second line on it while the game comes back from a refresh of its own (SelfRefresh).
 var _loading_note := ""
@@ -63,16 +64,7 @@ func _ready() -> void:
 	_fade.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_fade.modulate.a = 0.0
 	fade_layer.add_child(_fade)
-	_loading = Label.new()
-	_loading.set_anchors_and_offsets_preset(Control.PRESET_CENTER_BOTTOM)
-	_loading.offset_top = -150
-	_loading.offset_bottom = -90
-	_loading.offset_left = -400
-	_loading.offset_right = 400
-	_loading.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	_loading.add_theme_font_size_override("font_size", 26)
-	_loading.add_theme_color_override("font_color", Color("ffe9a8"))
-	_loading.visible = false
+	_loading = TravelScreen.new()
 	_fade.add_child(_loading)
 	add_child(ToastLayer.new())
 	var flash_layer := CanvasLayer.new()
@@ -216,7 +208,7 @@ func _ready() -> void:
 	Game.leveled_up.connect(_on_level_up)
 	Game.achievement_earned.connect(func(id: String):
 		var entry := Achievements.entry(id)
-		if not entry.is_empty():
+		if not entry.is_empty() and not Tutorial.leading():
 			hud.show_banner("ความสำเร็จ: %s" % String(entry.name)))
 	Game.paragon_leveled.connect(func(level: int):
 		hud.show_banner("ระดับเหนือเลเวล ดาว %d!" % level)
@@ -226,6 +218,10 @@ func _ready() -> void:
 		if level >= JobData.GOD_STARS and Game.adv() == JobData.GOD_ADV - 1 and Game.class_id() != ClassData.LEGACY:
 			hud.show_banner("ถึงดาว %d! เปลี่ยนอาชีพขั้นเทพเจ้าได้แล้ว!" % JobData.GOD_STARS)
 			Game.say("ไปหาปรมาจารย์ผู้เปลี่ยนชะตา เพื่อเลื่อนขั้นเป็น \"%s\"" % JobData.god_name(Game.class_id()), &"quest"))
+	# The closed ones take no part in drawing.
+	var rest := LayerRest.new()
+	add_child(rest)
+	rest.watch_all(self)
 	BootTrace.mark("main_screens_built")
 	# The page reopened itself to give memory back (SelfRefresh): straight on with the game.
 	var note := SelfRefresh.take_return()
@@ -348,10 +344,24 @@ func _pick_class(slot: int) -> void:
 func _enter_loaded() -> void:
 	hud.visible = true
 	Game.playing = true
+	_wake_fallen()
 	BootTrace.mark("enter_world_start")
 	await go(await _first_map(Game.current_zone if Game.current_zone != &"" else &"town"), true)
 	BootTrace.mark("enter_world_done")
 	_tell_war_waits()
+
+
+## The page was closed while the hero lay beaten: it wakes in the village with half its
+## health, as after any fall. (It stood in the field with 0 HP and fell again at the first
+## touch, paying gold twice.)
+func _wake_fallen() -> void:
+	if int(Game.profile.get("hp", 1)) > 0:
+		return
+	var stats := Game.stats_now()
+	Game.profile.hp = int(stats.max_hp * 0.5)
+	Game.profile.mp = stats.max_mp
+	if Game.current_zone != &"guildwar" and not bool(ZoneData.get_zone(Game.current_zone).get("revive_here", false)):
+		Game.current_zone = &"town"
 
 
 ## Where a hero just loaded goes first: `to`, or straight back into the guild war it was cut
@@ -389,8 +399,7 @@ func _come_back(note: Dictionary) -> void:
 	var fell := bool(note.get("fell", false))
 	_loading_note = SelfRefresh.FELL_MESSAGE if fell else SelfRefresh.MESSAGE
 	_fade.modulate.a = 1.0
-	_loading.text = _loading_note
-	_loading.visible = true
+	_loading.open(Game.current_zone, _loading_note)
 	# The page can tell its heap from the first frame on (window.toonHeapBytes).
 	await get_tree().process_frame
 	MemoryGuard.read_now(get_tree())
@@ -422,24 +431,24 @@ func refresh_here() -> void:
 	_traveling = true
 	var here := zone
 	here.hero.grace(120.0)
+	_loading.open(here.zone_id, SelfRefresh.MESSAGE)
 	await _fade_to(1.0, 0.35)
 	var note := SelfRefresh.place_note(here)
 	note["reason"] = "asked"
 	here.process_mode = Node.PROCESS_MODE_DISABLED
-	_loading.text = SelfRefresh.MESSAGE
-	_loading.visible = true
 	if await SelfRefresh.leave(get_tree(), note):
 		return
-	_loading.visible = false
 	here.process_mode = Node.PROCESS_MODE_INHERIT
 	here.hero.grace(SelfRefresh.ARRIVE_GRACE)
 	Game.say("รีเฟรชไม่สำเร็จ เล่นต่อได้ตามปกติ", &"warning")
 	await _fade_to(0.0, 0.45)
+	_loading.clear()
 	_traveling = false
 
 
 func _back_to_title() -> void:
 	Game.playing = false
+	LootDrop.take_all(get_tree())
 	Game.save()
 	await _fade_to(1.0, 0.3)
 	_show_title()
@@ -468,16 +477,12 @@ func _clear_zone() -> void:
 	SeatedSkirt.release_cache()
 	DivineGearArt.release_cache()
 	OutfitDye.clear_cache()
-	# Skill art meshes of every class seen (world players cast theirs too): ~35 MB of
-	# vertex buffers after a field that a village never needs.
-	BuffArt.release_mesh_cache()
-	EliteSkillArt.release_mesh_cache()
-	SpellSpectacle.release_mesh_cache()
-	VfxArt.release_mesh_cache()
-	BardSkillArt.release_mesh_cache()
-	MuayThaiArt.release_mesh_cache()
-	ShadowSkillArt.release_mesh_cache()
-	LordSkillArt.release_mesh_cache()
+	# The skill art of every class (world players cast theirs too) is wanted again in every
+	# zone, the village included, and is warmed there behind the curtain (VfxArt.warm_up,
+	# SpellSpectacle.warm_geometry): MeshLean made it some 7 MB, it stays, and each journey is
+	# shorter by building it. What only the last field cast goes.
+	SignatureKit.release_pool()
+	MuayThaiArt.release_pool()
 	SkillInk.release_mesh_cache()
 	ShaderBurst.release_mesh_cache()
 	ThunderStormArt.release_mesh_cache()
@@ -501,21 +506,20 @@ func go(zone_id: StringName, instant := false, warping := false) -> void:
 	_traveling = true
 	player_card.close_card()
 	var from_zone := String(Game.current_zone)
+	_loading.open(zone_id, _loading_note if refresh == "" else SelfRefresh.MESSAGE)
 	if instant:
-		_fade.modulate.a = 1.0  # black while the zone builds, then it fades in like any other trip
+		_fade.modulate.a = 1.0  # shut while the zone builds, then it fades in like any other trip
 	else:
 		await _fade_to(1.0, 0.35)
 	if dialog.is_open:
 		dialog.close()
+	LootDrop.take_all(get_tree())
 	_clear_zone()
 	await get_tree().process_frame
 	Game.current_zone = zone_id
 	if refresh != "":
-		_loading.text = SelfRefresh.MESSAGE
-		_loading.visible = true
 		if await SelfRefresh.leave(get_tree(), {"reason": refresh, "spawn": "" if warping else from_zone}):
 			return  # the next page builds the map
-		_loading.visible = false
 	Game.save()
 	if from_zone != String(zone_id) and not warping:
 		Game.profile["spawn_override"] = from_zone
@@ -546,15 +550,11 @@ func go(zone_id: StringName, instant := false, warping := false) -> void:
 	# The zone builds a slice per frame behind the black fade (no long freeze); wait for it,
 	# then let two frames draw it once (first-draw shader/texture work) before fading in.
 	if not z.is_built:
-		var where := String(ZoneData.get_zone(zone_id).get("name", ""))
-		var note := "" if _loading_note == "" else "\n" + _loading_note
-		_loading.text = "กำลังโหลด %s...%s" % [where, note]
-		_loading.visible = true
 		z.load_progress.connect(func(share: float, what: String):
 			if is_instance_valid(_loading):
-				_loading.text = "กำลังโหลด %s... %d%%\n%s" % [where, int(share * 100.0), what if note == "" else _loading_note])
+				_loading.progress(share, what if _loading_note == "" else _loading_note))
 		await z.built
-	_loading.visible = false
+	_loading.progress(1.0, "")
 	BootTrace.mark("zone_built")
 	zone = z
 	await get_tree().process_frame
@@ -564,6 +564,7 @@ func go(zone_id: StringName, instant := false, warping := false) -> void:
 	hud.visible = not z.watching()
 	Game.save()
 	await _fade_to(0.0, 0.45)
+	_loading.clear()
 	_traveling = false
 
 
@@ -772,27 +773,32 @@ func _on_world_tapped(at: Vector2) -> void:
 
 
 func _on_level_up(level: int) -> void:
+	# Several levels can come at once: what each of them opens is told.
+	var gain := maxi(1, Game.level_gain)
+	var before_level := level - gain
 	hud.show_banner("เลเวลอัป! Lv.%d" % level)
-	Game.say("ได้แต้มสถานะ +%d (เปิดเมนูเพื่อใช้)" % Game.STAT_POINTS_PER_LEVEL, &"success")
+	Game.say("ได้แต้มสถานะ +%d (เปิดเมนูเพื่อใช้)" % (Game.STAT_POINTS_PER_LEVEL * gain), &"success")
 	for skill in Game.skill_pool():
-		if int(skill.level) == level:
+		if int(skill.level) > before_level and int(skill.level) <= level:
 			if Game.skill_unlocked(skill) and int(skill.get("stage", 0)) > 0:
 				# A skill line evolved (ClassData.has_lines): same slot, same stars.
 				var before: Dictionary = ClassData.line_stages(Game.class_id(), ClassData.rank_id(skill))[int(skill.stage) - 1]
 				hud.show_banner("สกิลวิวัฒน์! %s → %s" % [before.name, skill.name])
 				Game.say("สกิล %s วิวัฒน์เป็น %s! (ช่องเดิม ดาวเดิม)" % [before.name, skill.name], &"quest")
 			elif Game.skill_unlocked(skill):
-				Game.say("ปลดล็อกสกิลใหม่: %s! (ใส่ในแถบสกิลได้ที่เมนูสกิล)" % skill.name, &"quest")
+				# It takes an empty slot of its kind by itself (Game.fill_loadout).
+				var on_bar := Game.loadout().has(String(skill.id))
+				Game.say("ปลดล็อกสกิลใหม่: %s! (%s)" % [skill.name, "อยู่ในช่องสกิลแล้ว กดใช้ได้เลย" if on_bar else "ใส่ในแถบสกิลได้ที่เมนูสกิล"], &"quest")
 			elif not SkillBook.is_book(skill):
 				Game.say("สกิล %s ต้อง%s ก่อน — ไปหาปรมาจารย์ผู้เปลี่ยนชะตา" % [skill.name, Game.skill_lock_reason(skill).trim_prefix("ต้อง")], &"quest")
 	# Books whose level has come (SkillBook): the Skill Master sells them.
 	for stage in SkillBook.stages(Game.class_id()):
-		if int(stage.level) == level and not SkillBook.learned(Game.profile, stage):
+		if int(stage.level) > before_level and int(stage.level) <= level and not SkillBook.learned(Game.profile, stage):
 			var why := Game.book_problem(stage)
 			Game.say("ท่า %s เรียนได้แล้วจาก%s (ปรมาจารย์สกิลขาย %d เหรียญ)%s" % [stage.name, SkillBook.name_of({"id": String(stage.id)}), SkillBook.price(stage), "" if why == "" else " · " + why], &"quest")
-	if Game.class_id() != ClassData.LEGACY and Game.adv() < JobData.GOD_ADV and level == Game.next_step_level() and Game.next_step_stars() <= int(Game.paragon().level):
+	if Game.class_id() != ClassData.LEGACY and Game.adv() < JobData.GOD_ADV and level >= Game.next_step_level() and before_level < Game.next_step_level() and Game.next_step_stars() <= int(Game.paragon().level):
 		hud.show_banner("เปลี่ยนอาชีพขั้นต่อไปได้แล้ว!")
-		Game.say("สกิลเลเวล %d ขึ้นไปต้องเปลี่ยนอาชีพ ไปหาปรมาจารย์ผู้เปลี่ยนชะตา" % level, &"quest")
+		Game.say("สกิลเลเวล %d ขึ้นไปต้องเปลี่ยนอาชีพ ไปหาปรมาจารย์ผู้เปลี่ยนชะตา" % Game.next_step_level(), &"quest")
 
 
 # ---------------------------------------------------------------------------
@@ -1000,7 +1006,7 @@ func _write_hall_notice() -> void:
 	column.add_child(row)
 	var edit := LineEdit.new()
 	edit.name = "NoticeText"
-	edit.placeholder_text = "เช่น นัดรวมพลรอบ 21:30 คืนนี้"
+	edit.placeholder_text = "เช่น นัดรวมพลรอบ 20:30 คืนนี้"
 	edit.max_length = GuildHallData.NOTICE_MAX
 	edit.text = String(Game.profile.get(GuildHallData.NOTICE_KEY, ""))
 	edit.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -1122,7 +1128,7 @@ func _show_advance() -> void:
 	var info := Game.next_step()
 	var need := Game.next_step_level()
 	if int(Game.profile.level) < need:
-		dialog.say(speaker, "ขั้นต่อไปของเจ้าคือ \"%s\" ฝึกฝนจนถึงเลเวล %d แล้วมาหาข้า จะได้สกิลชุดใหม่และพลังที่เพิ่มขึ้น" % [info.name, need])
+		dialog.say(speaker, "ขั้นต่อไปของเจ้าคือ \"%s\" ฝึกฝนจนถึงเลเวล %d แล้วมาหาข้า จะได้พลังที่เพิ่มขึ้นและเรียนท่าชุดใหม่ได้" % [info.name, need])
 		return
 	var stars := Game.next_step_stars()
 	if int(Game.paragon().level) < stars:
@@ -1148,8 +1154,30 @@ func _confirm_advance() -> void:
 	if Game.is_god():
 		Game.say("ก้าวสู่ความเป็นเทพ! \"%s\" — %s พลังทุกด้านพุ่งสูงขึ้น" % [Game.class_data().name, Game.class_data().title], &"success")
 	else:
-		Game.say("เปลี่ยนอาชีพแล้ว! พลังและค่าสถานะเพิ่มขึ้น ปลดล็อกสกิลชุดใหม่", &"success")
+		Game.say("เปลี่ยนอาชีพแล้ว! พลังและค่าสถานะเพิ่มขึ้น เรียนท่าชุดใหม่ได้จากตำราที่ปรมาจารย์สกิล", &"success")
 	Game.save()
+
+
+## " (เข้าได้เมื่อถึงเลเวล 7)" when the quest's map does not let the hero in yet: the elder
+## gives the first quest of a map a level early.
+func _not_yet_open(quest: Dictionary) -> String:
+	var zone_id := StringName(quest.zone)
+	if ZoneData.access_reason(zone_id, int(Game.profile.level), int(Game.paragon().level)) == "":
+		return ""
+	var level := int(ZoneData.get_zone(zone_id).get("level", [1, 1])[0])
+	return " (เข้าได้เมื่อถึงเลเวล %d)" % level if int(Game.profile.level) < level else ""
+
+
+## What a quest gives besides EXP and gold (_reward_quest): " • ยาเลือดเล็ก ×5 • อาวุธหายาก Lv.8".
+func _quest_things(quest: Dictionary) -> String:
+	var out := ""
+	for entry in quest.items:
+		out += " • %s ×%d" % [ItemData.name_of(ItemData.potion(String(entry[0]), 1)), int(entry[1])]
+	if quest.has("gear"):
+		out += " • อาวุธ%s Lv.%d" % [ItemData.RARITY_NAMES[int(quest.gear[1])], int(quest.gear[0])]
+	if quest.has("star_gear"):
+		out += " • อุปกรณ์ %d ดาว 1 ชิ้น" % int(quest.star_gear)
+	return out
 
 
 func _talk_elder() -> void:
@@ -1166,37 +1194,41 @@ func _talk_elder() -> void:
 			if problem != "":
 				dialog.say(name_text, problem)
 				return
-			dialog.say(name_text, "เควสต์: %s\n%s\n\nเป้าหมาย: ปราบ %s จำนวน %d ตัว" % [quest.name, quest.desc, MonsterData.get_monster(StringName(quest.target)).name, int(quest.count)], [
+			dialog.say(name_text, "เควสต์: %s\n%s\nเป้าหมาย: ปราบ%s %d ตัว ที่%s%s\nรางวัล: EXP %s • เหรียญ %s%s" % [quest.name, quest.desc,
+				MonsterData.get_monster(StringName(quest.target)).name, int(quest.count), ZoneData.get_zone(StringName(quest.zone)).name, _not_yet_open(quest),
+				PlayerStall.thousands(int(quest.exp)), PlayerStall.thousands(int(quest.gold)), _quest_things(quest)], [
 				{"label": "รับเควสต์", "action": func():
 					Game.set_quest(quest_id, "active", 0)
 					Game.say("รับเควสต์: %s" % quest.name, &"quest")}, {"label": "ไว้ก่อน"}])
 		"active":
 			var progress := int(Game.quest_state(quest_id).get("progress", 0))
-			dialog.say(name_text, "ยังไม่เสร็จนะ... %s %d/%d ตัว สู้ๆ!" % [MonsterData.get_monster(StringName(quest.target)).name, progress, int(quest.count)])
+			dialog.say(name_text, "ยังไม่เสร็จนะ... %s %d/%d ตัว ที่%s%s สู้ๆ!" % [MonsterData.get_monster(StringName(quest.target)).name, progress, int(quest.count),
+				ZoneData.get_zone(StringName(quest.zone)).name, _not_yet_open(quest)])
 		"ready":
 			dialog.say(name_text, "เยี่ยมมาก! เจ้าทำได้จริงๆ นี่คือรางวัลสำหรับ \"%s\"" % quest.name, [
 				{"label": "รับรางวัล", "action": func(): _reward_quest(quest_id)}])
 
 
+## Pays a finished quest; what a full bag cannot take goes to the storage (give_or_store).
 func _reward_quest(quest_id: String) -> void:
 	var quest := QuestData.get_quest(quest_id)
 	Game.set_quest(quest_id, "done")
 	Game.add_exp(int(quest.exp))
 	Game.add_gold(int(quest.gold))
 	for entry in quest.items:
-		Game.add_item(ItemData.potion(String(entry[0]), int(entry[1])))
+		Game.give_or_store(ItemData.potion(String(entry[0]), int(entry[1])))
 	if quest.has("gear"):
 		var rng := RandomNumberGenerator.new()
 		rng.randomize()
 		var item := ItemData.generate(int(quest.gear[0]), Game.class_id(), rng, int(quest.gear[1]), "weapon")
-		Game.add_item(item)
-		Game.say("ได้รับ %s!" % ItemData.name_of(item), &"quest")
+		if Game.give_or_store(item):
+			Game.say("ได้รับ %s!" % ItemData.name_of(item), &"quest")
 	if quest.has("star_gear"):
 		var rng := RandomNumberGenerator.new()
 		rng.randomize()
 		var piece := StarProgression.random_item(Game.class_id(), int(quest.star_gear), rng)
-		Game.add_item(piece)
-		Game.say("ได้รับ %s!" % ItemData.name_of(piece), &"quest")
+		if Game.give_or_store(piece):
+			Game.say("ได้รับ %s!" % ItemData.name_of(piece), &"quest")
 	AudioManager.play_sfx(&"quest_complete")
 	Game.say("เควสต์สำเร็จ! EXP +%s เหรียญ +%s" % [PlayerStall.thousands(int(quest.exp)), PlayerStall.thousands(int(quest.gold))], &"success")
 	Game.save()

@@ -35,6 +35,7 @@ func _ready() -> void:
 	_pass(t)
 	_resets(t)
 	_save(t)
+	_board_day()
 	await _ui(t)
 	DailyPass.test_time = -1.0
 	print("DAILY PASS: %s | %d checks, %d failures" % ["PASS" if failures == 0 else "FAIL", checks, failures])
@@ -96,6 +97,8 @@ func _roll(t: float) -> void:
 	check(DailyPass.target_for(DailyPass.template("d_kills"), 100) > DailyPass.target_for(DailyPass.template("d_kills"), 10), "kill targets scale with the level")
 	var low := DailyPass.roll("d", "Pass QA|warrior", day, 1, false)
 	check(not low.has("d_enhance") and not low.has("d_raid"), "nothing above the level at Lv.1")
+	for id in ["d_raid", "w_raid"]:
+		check(int(DailyPass.template(id).min) >= RaidData.MIN_LEVEL, "%s is drawn only by a hero the raid lets in (Lv.%d)" % [id, RaidData.MIN_LEVEL])
 	var guild_seen := false
 	for d in 30:
 		for id in DailyPass.roll("d", "Pass QA|warrior", day + d, 60, true) + DailyPass.roll("w", "Pass QA|warrior", day + d, 60, true):
@@ -334,6 +337,22 @@ func _save(t: float) -> void:
 	check(Game.load_game(), "loaded")
 	check(JSON.stringify(DailyPass.state()) == before, "the pass survives save and load")
 	check(Game._valid_profile(Game.profile.duplicate(true)), "the loaded save is valid")
+
+
+## The village board's day (GoalsData.today) is Thailand's, whatever hour it is there and
+## through the new year: its streak goes on after midnight too (UTC is still on the day
+## before until 07:00 Thai time).
+func _board_day() -> void:
+	_hero("Board QA")
+	var was := WorldPresence.clock_offset
+	for at in [[2026, 12, 25, 0, "2026-12-25", "2026-12-24"], [2026, 12, 31, 23, "2026-12-31", "2026-12-30"], [2027, 1, 1, 0, "2027-01-01", "2026-12-31"], [2027, 1, 1, 6, "2027-01-01", "2026-12-31"], [2027, 1, 1, 8, "2027-01-01", "2026-12-31"], [2027, 3, 1, 3, "2027-03-01", "2027-02-28"]]:
+		WorldPresence.clock_offset += thai(at[0], at[1], at[2], at[3]) + 60.0 - WorldPresence.clock()
+		check(GoalsData.today() == at[4] and GoalsData.yesterday() == at[5], "%02d:01 Thai time on %s: today %s, yesterday %s" % [at[3], at[4], GoalsData.today(), GoalsData.yesterday()])
+		Game.profile.flags["daily_last"] = at[5]
+		Game.profile.flags["daily_streak"] = 4
+		check(Game.daily_streak() == 4, "yesterday's streak lives on at %02d:01 on %s" % [at[3], at[4]])
+		check(String(Game.daily().date) == at[4], "the board is that day's")
+	WorldPresence.clock_offset = was
 
 
 func _ui(t: float) -> void:

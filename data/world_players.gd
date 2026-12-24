@@ -24,7 +24,7 @@ extends RefCounted
 ## players who sell the good things they found (StallStock).
 ## Everyone plays the roster's class from Lv.1 (no Vagabond start any more).
 
-## The world (re)opened here (unix seconds; Saturday 5 Dec 2026, 08:00 Thai time, the
+## The world (re)opens here (unix seconds; Friday 25 Dec 2026, 08:00 Thai time, the
 ## owner's fresh start: every player's characters were deleted with it, Game.WORLD_EPOCH):
 ## every world player starts again at Lv.1 in its class with no guild, and the guild
 ## league, the maze war, the world bosses, world gear, stalls and chat all begin again
@@ -32,7 +32,9 @@ extends RefCounted
 ## opening and is dropped with it). Before it the world is closed: nobody is online.
 ## Mirrored in hosting/worker/league.mjs, dungeon.mjs and hosting/accounts/server/accounts.js
 ## (WORLD_EPOCH); their tests read this line.
-const START_UNIX := 1796432400
+const START_UNIX := 1798160400
+const OPEN_DAYS: Array[String] = ["อาทิตย์", "จันทร์", "อังคาร", "พุธ", "พฤหัสบดี", "ศุกร์", "เสาร์"]
+const OPEN_MONTHS: Array[String] = ["ม.ค.", "ก.พ.", "มี.ค.", "เม.ย.", "พ.ค.", "มิ.ย.", "ก.ค.", "ส.ค.", "ก.ย.", "ต.ค.", "พ.ย.", "ธ.ค."]
 ## Schedules run on Thai time.
 const TZ := 7 * 3600
 const DAY := 86400
@@ -212,8 +214,10 @@ const SPEED := 3.0
 ## level in its field, and at Lv.100 by stars in the star fields. From ★200 the rate is
 ## the ★200-300 hunting ground's (about 1.3x the eclipse realm's ★200 rate at ★200,
 ## rising to about 1.6x by ★300), so the steeper star curve (HeroStats.star_need, 4% more
-## per star past ★200) still takes a real player's weeks.
-const LEVEL_RATE := [[1, 900], [3, 1146], [10, 2465], [18, 5498], [26, 12453], [35, 14066], [46, 18823], [58, 21692], [70, 29115], [82, 26128], [94, 36727], [100, 36727]]
+## per star past ★200) still takes a real player's weeks. Below Lv.10 it is a new hero's
+## own first minutes in the real game (24 Dec 2026: the walk to the elder, the beginner's
+## weapon, Lv.6-7 after five minutes, Lv.10-11 after ten, at 0.4 of the probe's rate).
+const LEVEL_RATE := [[1, 120], [3, 500], [6, 1200], [10, 2465], [18, 5498], [26, 12453], [35, 14066], [46, 18823], [58, 21692], [70, 29115], [82, 26128], [94, 36727], [100, 36727]]
 const STAR_RATE := [[0, 56160], [25, 26488], [75, 46653], [125, 38994], [175, 41755], [199, 41755], [200, 54282], [300, 66808]]
 ## Potions a world player carries out of the village.
 const POTIONS := 20
@@ -305,6 +309,23 @@ static func pick_guild(player_name: String) -> int:
 	var rng := RandomNumberGenerator.new()
 	rng.seed = hash("guild_pick|%s|%s" % [GUILD_PICK_SEED, player_name])
 	return GUILDS[rng.randi_range(0, GUILDS.size() - 1)]
+
+
+## Whether the world is open at time t (the world's clock).
+static func is_open(t: float) -> bool:
+	return t >= float(START_UNIX)
+
+
+## The opening's day and hour as the players read them ("ศุกร์ 25 ธ.ค.", "08:00 น."), worked
+## out from START_UNIX.
+static func open_day_text() -> String:
+	var d := Time.get_datetime_dict_from_unix_time(START_UNIX + TZ)
+	return "%s %d %s" % [OPEN_DAYS[int(d.weekday)], int(d.day), OPEN_MONTHS[int(d.month) - 1]]
+
+
+static func open_hour_text() -> String:
+	var d := Time.get_datetime_dict_from_unix_time(START_UNIX + TZ)
+	return "%02d:%02d น." % [int(d.hour), int(d.minute)]
 
 
 ## The opening's Thai day number.
@@ -1183,9 +1204,9 @@ static var _f3_cache := {}
 static var f3_skipped := {}
 
 
-## Probe minutes the candies (Candy) have added to player i by real time t: from
-## Candy.FROM every minute it plays is under one (it finds more than it eats), EXP
-## x Candy.EXP, its parties' share included as in its own work.
+## Probe minutes the candies (Candy) have added to player i by real time t: from the first
+## one it finds (_candy_from) every minute it plays is under one (it finds more than it
+## eats), EXP x Candy.EXP, its parties' share included as in its own work.
 static func candy_work(i: int, t: float) -> float:
 	if t <= float(Candy.FROM) or not Candy.ai_on:
 		return 0.0
@@ -1202,13 +1223,30 @@ static func candy_work(i: int, t: float) -> float:
 	return played * efficiency(i) * (1.0 + WorldParties.taste(i) * WorldParties.EXP_BONUS) * (Candy.EXP - 1.0)
 
 
-## Player i's played minutes at Candy.FROM, kept per player.
+## Kills a minute of play, walks and village trips counted, of a player that earns HAND_EFF
+## of the probe's rate: a new hero on auto in the real game, Lv.1-40 (24 Dec 2026).
+const HAND_KILLS := 7.0
+const HAND_EFF := 0.4
+
+
+## Player i's played minutes when it finds its first candy (from Candy.FROM on), kept per
+## player: Candy.DROP_CHANCE a kill, as the hero's, at its own hands' kills a minute; the
+## roll is its name's.
 static func _candy_from(i: int) -> float:
 	var hit: Variant = _cd_from.get(i)
 	if hit == null:
-		hit = played_minutes(i, float(Candy.FROM))
+		var roll := float(absi(hash("candy1|%s" % entry(i).name)) % 100000) / 100000.0
+		var kills := ceilf(log(1.0 - roll) / log(1.0 - Candy.DROP_CHANCE))
+		hit = played_minutes(i, float(Candy.FROM)) + maxf(1.0, kills) / (HAND_KILLS * efficiency(i) / HAND_EFF)
 		_cd_from[i] = hit
 	return float(hit)
+
+
+## Player i's work (work_at_minute) at its first candy: from there on its kills run under
+## one (WorldGear.santa_shares).
+static func candy_from_work(i: int) -> float:
+	var from := _candy_from(i)
+	return work_at_minute(i, from, WeeklyCollect.week_of(maxf(float(WeeklyCollect.START), joined_at(i))) + 1)
 
 
 static var _cd_from := {}
@@ -1263,7 +1301,7 @@ static var _sb_fest := {}
 
 
 ## The boxes' extra minutes again for the boxed minutes player i played under a candy
-## (from Candy.FROM, candy_work), x (Candy.EXP - 1): a box's N multiplies on top of the
+## (from its first one, candy_work), x (Candy.EXP - 1): a box's N multiplies on top of the
 ## candy's x2 (N x 2 in all), as the hero's EXP multipliers do (Game.add_exp) and as the
 ## forge's simulation reads those kills (WorldGear.santa_shares: 1 / (N x 2) a minute).
 static func _candy_box_minutes(i: int, boxes: Array, upto: float) -> float:
@@ -2010,8 +2048,8 @@ static func skill_summary(i: int, t: float) -> Dictionary:
 ##   the margin into a chance (trial_chance); a seeded roll of its name and the try's
 ##   number decides (_try_roll). Its hands (trial_hands, by name) and what it learns from
 ##   each failed try (TRIAL_LEARN) count; a chance below TRIAL_MIN_CHANCE is no chance.
-## So the strong pass in a try or two, the weak keep failing until their gear grows, and
-## some never pass. Kept per player (_trial): the tries looked at so far and the work of
+## So the strong pass in a try or two and the weak keep failing until their gear grows
+## (ascension_test prints how many pass by which try). Kept per player (_trial): the tries looked at so far and the work of
 ## its win; a later read only looks at the tries since.
 const TRIAL_PREP_WORK := (AscensionData.HUNT_COUNT + AscensionData.TOKEN_COUNT / AscensionData.TOKEN_CHANCE) / (WorldGear.KILLS_ENDGAME * WorldGear.ELITE_SHARE)
 const TRIAL_EVERY_HOURS := 2.5

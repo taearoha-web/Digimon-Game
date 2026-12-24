@@ -7,11 +7,13 @@
 //   node boost-character.mjs wipe <dir>                   every character of the fetched save removed (a fresh start)
 //   node boost-character.mjs remove <dir> <names>         only the named characters removed (names comma-separated, each must match one slot)
 //   node boost-character.mjs reopen-all [--apply]         the world reopening (accounts.js WORLD_EPOCH): every account's characters and
-//                                                         shared storage from before it removed; without --apply it only lists what it would do
+//                                                         shared storage from before it removed, and the old world's league rounds and dungeon
+//                                                         times deleted; without --apply it only lists what it would do
 // apply checks the save with the same rules as the game server, keeps a snapshot of the save it
 // replaces, and only writes if nobody saved in between (compare-and-swap on the revision).
 import {readFileSync, writeFileSync} from 'node:fs';
 import {validateBundle, currentWorld, WORLD_EPOCH, SNAPSHOT_PRUNE_SQL} from '../accounts/server/accounts.js';
+import {START_UNIX} from './league.mjs';
 
 const {CLOUDFLARE_API_TOKEN: token, CLOUDFLARE_ACCOUNT_ID: account, DB_NAME: dbName} = process.env;
 if (!token || !account || !dbName) throw new Error('CLOUDFLARE_API_TOKEN, CLOUDFLARE_ACCOUNT_ID and DB_NAME are required');
@@ -110,7 +112,11 @@ if (command === 'fetch') {
   // save it changes is kept as a snapshot first (the last five revisions are kept, like the
   // game's own uploads) and written only if nobody saved in between; run it again for any
   // it skips. The game already drops those characters on its own (Game.WORLD_EPOCH); this
-  // empties them online at once.
+  // empties them online at once. The guild league's rounds and the dragon tomb's clear times
+  // of the old world (before START_UNIX) are deleted as well: the server never shows them
+  // again either way (league.mjs getRounds, dungeon.mjs getTimes). What the online room keeps
+  // in its Durable Object (maze board, boss kills, stall lots) drops itself when the new
+  // Worker starts (room.mjs import*).
   const apply = a === '--apply';
   const now = Math.floor(Date.now() / 1000);
   let after = '', seen = 0, changed = 0, skipped = 0, removed = 0;
@@ -134,6 +140,11 @@ if (command === 'fetch') {
     if (!rows.length) { skipped += 1; console.log(`  ${row.username} saved in between: skipped (run again)`); continue; }
     await query(id, SNAPSHOT_PRUNE_SQL, [row.userId, row.userId, row.userId]);
     changed += 1;
+  }
+  for (const [table, what] of [['toon_league_rounds', 'guild league round(s)'], ['toon_dungeon_times', 'dungeon time(s)']]) {
+    const [old] = await query(id, `SELECT count(*) AS n FROM ${table} WHERE at < ?`, [START_UNIX]);
+    if (apply && old?.n) await query(id, `DELETE FROM ${table} WHERE at < ?`, [START_UNIX]);
+    console.log(`${old?.n ?? 0} ${what} of the old world ${apply ? 'deleted' : 'would be deleted'}`);
   }
   console.log(`${seen} online save(s) read; ${changed} ${apply ? 'reset' : 'would be reset'} (${removed} character(s)); ${skipped} skipped.${apply ? '' : ' Dry run: nothing written (add --apply).'}`);
 } else {

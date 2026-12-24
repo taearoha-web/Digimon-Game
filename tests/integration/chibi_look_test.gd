@@ -214,6 +214,7 @@ func _ready() -> void:
 		check(not screen.has_method(method), "the creator has no %s" % method)
 	var got := []
 	screen.confirmed.connect(func(c, n, l): got.append(l))
+	screen._name_input.text = "นักทดสอบ"
 	screen._on_confirm()
 	check(got.size() == 1 and got[0] == {"gender": 1, "body": 1}, "the creator confirms gender and character only (%s)" % [got])
 	screen.queue_free()

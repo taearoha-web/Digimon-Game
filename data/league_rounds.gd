@@ -351,6 +351,10 @@ static func _busy(kind: String) -> bool:
 static func _fetch(link: Object, t: float) -> void:
 	var w := window(t)
 	_last_fetch = t
+	# Before the league's first round there is none to ask for (the server refuses such a window).
+	if w.x > w.y:
+		_fetch_at = minf(t + FETCH_EVERY, float(w.x) + 1.0)
+		return
 	# Again every FETCH_EVERY, and soon after the next bell (when its result is posted).
 	var live := GuildLeague.live_slot(t)
 	var next_end := float(live if live >= 0 else GuildLeague.next_slot(t)) + GuildWarData.DURATION
@@ -414,7 +418,7 @@ static func _post_due(link: Object, t: float) -> void:
 		_posted[at] = -1.0
 		return
 	_posted[at] = t
-	var id := int(link.call("send", "POST", API_ROUND, JSON.stringify({"at": at, "result": r})))
+	var id := int(link.call("send", "POST", API_ROUND, JSON.stringify({"at": at, "result": r, "w": WorldPlayers.START_UNIX})))
 	if id >= 0:
 		_pending[id] = {"kind": "post", "at": at}
 

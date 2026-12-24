@@ -501,7 +501,6 @@ func _build_pvp() -> void:
 	SpecialStageArt.decorate_pvp(self)
 	await MapDecor.build(self, zone_id, PvpArena.RADIUS, [] as Array[Vector3])
 	_start = Vector3(-PvpArena.SPAWN_X, 0, 0)
-	_make_boundary_walls(PvpArena.RADIUS + 1.5)
 
 
 ## เขาวงกตหนึ่งในใต้หล้า (MazeArena, MazeLayout): the hero comes in at a random spot, a
@@ -525,8 +524,6 @@ func _build_siege() -> void:
 	await MapDecor.build(self, zone_id, SiegeArena.RADIUS, [] as Array[Vector3])
 	var c := SiegeArena.camp(0)
 	_start = Vector3(c.x, 0, c.z)
-	# North of the moat the castle's walls close the field (its hall runs past the round edge).
-	_make_boundary_walls(SiegeArena.RADIUS + 1.5, SiegeArena.MOAT_SOUTH)
 
 
 ## The sky and air of this zone (Scenery.environment / sky_dressing "look").
@@ -623,7 +620,6 @@ func _build_field() -> void:
 		portals.append({"to": next, "pos": Vector3(field_radius - 6.0, 0, 0), "label": "%s (Lv.%d+)" % [next_data.name, int(next_data.level[0])], "level": int(next_data.level[0])})
 	for portal in portals:
 		_make_portal(portal)
-	_make_boundary_walls(field_radius + 1.0)
 	if is_tower:
 		_start = Vector3(0, 0, 0)
 	if not bool(data.get("arena", false)) and not is_tower and not story:
@@ -676,7 +672,6 @@ func _build_star_field() -> void:
 		portals.append({"to":data.next,"pos":layout.exit,"label":"%s • ดาว %d" % [next.name,int(next.star)],"level":100})
 	for portal in portals: _make_portal(portal)
 	_add_warp(_start + Vector3(3.5,0,-3.5), "วาร์ปกลับเมือง / ข้ามแมพ")
-	_make_boundary_walls(55.0)
 	# บทที่ 2 (StoryChapter2): the sanctum's guardian and the abyss exile stand by the
 	# entrance; the throne stage's portal opens in the abyss while the finale is active.
 	if divine:
@@ -960,7 +955,6 @@ func _build_town() -> void:
 	await _slice()
 	portals = [{"to": &"meadow", "pos": JapanVillage.GATE + Vector3(0, 0, 4), "label": "ทุ่งหญ้ามิสต์วูด", "level": 1}]
 	_make_portal(portals[0])
-	_make_boundary_walls(TOWN_RADIUS + 1.0)
 	# Each villager is a dressed character (rig, head, outfit): paced like the rest of the
 	# build, so the village's twelve no longer land in one long frame.
 	for v in villagers:
@@ -1065,7 +1059,7 @@ func _villagers() -> Array:
 		["scholar", StoryChapter2.role_name("scholar"), &"mage", String(StoryChapter2.ROLES.scholar[1]), V.PAGODA + Vector3(-7.0, 0, 9.0), "Mage", V.PAGODA + Vector3(-7.0, 0, 30)],
 		# บททดสอบเทวาลัย (AscensionData): the celestial sage beside the Job Master, ★500.
 		[AscensionData.ROLE, AscensionData.SAGE, &"priest", AscensionData.SAGE_TITLE, V.DOJO + Vector3(-7.5, 0, 9.0), "Mage", V.DOJO + Vector3(-7.5, 0, 20)],
-		["guild", "นายทะเบียนกิลด์", &"warrior", "กิลด์ Alpha · Neverdie", V.GUILD_HALL + Vector3(-3.0, 0, 8.0), "Knight", V.GUILD_HALL + Vector3(-3.0, 0, 30)],
+		["guild", "นายทะเบียนกิลด์", &"warrior", "ดูรายชื่อ · สมัคร · ย้ายกิลด์", V.GUILD_HALL + Vector3(-3.0, 0, 8.0), "Knight", V.GUILD_HALL + Vector3(-3.0, 0, 30)],
 		["guildwar", "ผู้บัญชาการสงครามกิลด์", &"warrior", "ชิงปราสาท ทุกคนในกิลด์ · %d นาที" % int(GuildWarData.DURATION / 60.0), V.GUILD_HALL + Vector3(3.0, 0, 8.0), "Knight", V.GUILD_HALL + Vector3(3.0, 0, 30)],
 		["reward", RewardShop.KEEPER, &"mage", "%s · %s / %s" % [RewardShop.SHOP_NAME, RewardShop.COIN_NAME, RewardShop.POINT_NAME], V.GUILD_HALL + Vector3(9.5, 0, 8.0), "Mage", V.GUILD_HALL + Vector3(9.5, 0, 30)],
 		["tower", "ผู้เฝ้าหอคอยห้วงวิบัติ", &"mage", "หอคอยไม่รู้จบ · ร้านผลึก", V.PAGODA + Vector3(-5.6, 0, 6.2), "Mage", V.PAGODA + Vector3(-17.0, 0, 6.2)],
@@ -1514,24 +1508,6 @@ func _make_portal(portal: Dictionary) -> void:
 	holder.add_child(label)
 
 
-## A ring of invisible walls; segments north of `north_open_z` are left out (z below it).
-func _make_boundary_walls(radius: float, north_open_z := -INF) -> void:
-	var body := StaticBody3D.new()
-	body.collision_layer = 1
-	add_child(body)
-	for i in 24:
-		var angle := TAU * i / 24.0
-		if sin(angle) * radius < north_open_z:
-			continue
-		var shape := CollisionShape3D.new()
-		var box := BoxShape3D.new()
-		box.size = Vector3(radius * 0.28, 6.0, 1.0)
-		shape.shape = box
-		shape.position = Vector3(cos(angle), 3.0, sin(angle)) * radius
-		shape.rotation.y = -angle + PI * 0.5
-		body.add_child(shape)
-
-
 func _add_warp(pos: Vector3, title: String) -> void:
 	var stone := WarpStone.new()
 	stone.position = pos
@@ -1602,6 +1578,8 @@ func _update_interact() -> void:
 		if npc.role == "elder":
 			var quest_id := QuestData.current_quest()
 			npc.marker.visible = quest_id != "" and Game.quest_status(quest_id) in ["new", "ready"] and QuestData.unlock_problem(QuestData.get_quest(quest_id)) == ""
+		if npc.role == "shop":
+			npc.marker.visible = Tutorial.target == "shop"
 		if StoryChapter2.ROLES.has(npc.role):
 			npc.marker.visible = StoryChapter2.marker_for(npc.role)
 		if npc.role == AscensionData.ROLE:
@@ -2014,6 +1992,9 @@ func _tick_naga() -> void:
 	mob.setup(info.monster, int(info.level), spot, hero)
 	mob.template = mob.template.duplicate()
 	mob.template["name"] = LoyKrathong.NAGA_NAME
+	# (Its own body, not the field boss's: CelestialDragonVisual.make looks at these first.)
+	for look in ["toon", "shade", "beast", "yaksha", "naga", "folk", "bird"]:
+		mob.template.erase(look)
 	mob.template["celestial"] = "naga"
 	mob.template["height"] = LoyKrathong.NAGA_HEIGHT
 	mob.template["boss"] = true
@@ -2081,6 +2062,9 @@ func _loyk_drop(mob: Mob, from: Vector3) -> void:
 		_spawn_loot(item, 0, from)
 
 
+## Seconds left of its window below which the golden monster does not come any more.
+const GOLDEN_LATE := 20.0
+
 ## The golden monster (WorldEvents.golden_now): in its window, in every levelling field
 ## (WorldEvents.golden_field), a gilded monster of the field in the window's camp
 ## (WorldEvents.golden_pick), GOLDEN_HP times the HP, named มอนทองคำ, with a sparkle.
@@ -2102,6 +2086,10 @@ func _tick_golden() -> void:
 	if window == _golden_window or int(Game.profile.flags.get(WorldEvents.GOLDEN_FLAG, -1)) == window:
 		return
 	if int(Game.paragon().level) < int(data.get("star", 0)):
+		return
+	# A hero who comes at the very end is not called to one that runs off at once.
+	var left := float(event.until) - WorldPresence.clock()
+	if left < GOLDEN_LATE:
 		return
 	var camp: Dictionary = _camps[WorldEvents.golden_pick(window, zone_id, _camps.size(), 1).x]
 	var ids: Array = camp.monsters
@@ -2128,9 +2116,10 @@ func _tick_golden() -> void:
 	var sparkle := VfxKit.buff_emitter(mob, WorldEvents.GOLDEN_COLOR)
 	sparkle.name = "GoldenSparkle"
 	sparkle.emitting = true
-	var text := "%s ปรากฏตัวที่ %s (%s)! เหลือเวลา 3 นาที" % [WorldEvents.NAME_GOLDEN, String(camp.name), String(data.get("name", ""))]
+	var text := "%s ปรากฏตัวที่ %s (%s)! เหลือเวลา %s" % [WorldEvents.NAME_GOLDEN, String(camp.name), String(data.get("name", "")),
+			"%d นาที" % roundi(left / 60.0) if left >= 90.0 else "%d วินาที" % int(left)]
 	banner_requested.emit("%s ปรากฏตัวแล้ว!" % WorldEvents.NAME_GOLDEN)
-	Game.say(text, &"warning")
+	Game.say(text, &"quest")
 	Game.world_chat.emit("ประกาศ", text, WorldEvents.GOLDEN_COLOR)
 
 

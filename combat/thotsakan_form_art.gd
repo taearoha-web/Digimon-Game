@@ -211,7 +211,7 @@ func _take_sheen() -> void:
 	for mi in _sheened:
 		if is_instance_valid(mi) and (mi as MeshInstance3D).material_overlay == _sheen:
 			var was: Variant = _sheened[mi]
-			(mi as MeshInstance3D).material_overlay = was if was is Material and is_instance_valid(was) else null
+			(mi as MeshInstance3D).material_overlay = was if is_instance_valid(was) and was is Material else null
 	_sheened.clear()
 	_sheen = null
 

@@ -65,12 +65,12 @@ func _api() -> void:
 	check(g.mount is Dictionary and ((g.mount as Dictionary).is_empty() or ((g.mount as Dictionary).has("name") and (g.mount as Dictionary).has("level"))), "mount is {name, level} or {}")
 	var before := WorldGear.gear(i, _t(0.0) - 60.0)
 	check(String(before.armor.name) == "" and int(before.weapon.plus) == 0 and int(before.set_pieces) == 0 and (before.mount as Dictionary).is_empty(), "before the world opens it has only what everyone starts with")
-	# Its first minutes of play (a hardcore player is past Lv.30 an hour in, with the
-	# band's finds: the beginner's weapon is what it sets out with, not what it has then).
+	# Its first minute of play (a hardcore player is Lv.14 after five and past Lv.40 an hour
+	# in, with the band's finds: the beginner's weapon is what it sets out with).
 	var set_out := _t(0.0)
 	while WorldPlayers.played_minutes(i, set_out) <= 0.0 and set_out < _t(2.0):
 		set_out += 60.0
-	set_out += 5.0 * 60.0
+	set_out += 60.0
 	var early := WorldGear.gear(i, set_out)
 	check(WorldPlayers.level_at(i, set_out) <= 10 and String(early.weapon.name).contains("มือใหม่") and int(early.weapon.plus) <= 6, "everyone sets out with the beginner's weapon (Lv.%d: %s)" % [WorldPlayers.level_at(i, set_out), early.weapon])
 	var ev := WorldGear.events(i, _t(0.0), _t(12.0))
@@ -149,7 +149,7 @@ func _progression() -> void:
 							print("plus dropped ", WorldPlayers.entry(i).name, " ", slot, " ", a, " -> ", b)
 					rose += 1 if int(b.plus) > int(a.plus) else 0
 				elif String(a.key) != "":
-					var why := ev.any(func(e): return String(e.slot) == slot and String(e.kind) in ["drop", "set_piece", "divine_piece", "tier_up"])
+					var why := ev.any(func(e): return String(e.slot) == slot and String(e.kind) in ["drop", "set_piece", "divine_piece", "tier_up", "chatur_up"])
 					recorded = recorded and why
 					if not why:
 						print("unrecorded change ", WorldPlayers.entry(i).name, " ", slot, " ", a, " -> ", b)
@@ -516,14 +516,17 @@ func _bench() -> void:
 	WorldGear._new_sim(0)
 	var frames := 0
 	var worst := 0
+	var late := 0
 	while frames < 5000:
 		frames += 1
 		var f0 := Time.get_ticks_usec()
 		var done := WorldGear.warm(t, 1500)
 		var spent := Time.get_ticks_usec() - f0
 		worst = maxi(worst, spent)
+		late += 1 if spent > 5000 else 0
 		if done and frames > n:
 			break
-	print("BENCH world gear: %d players at day 40: cold %.1f ms (%.2f ms a player), cached %.2f ms; a chat line's news %.0f us; warm() %d frames, worst frame %.2f ms" % [n, cold / 1000.0, cold / 1000.0 / n, warm / 1000.0, line, frames, worst / 1000.0])
+	print("BENCH world gear: %d players at day 40: cold %.1f ms (%.2f ms a player), cached %.2f ms; a chat line's news %.0f us; warm() %d frames, %d over 5 ms, worst frame %.2f ms" % [n, cold / 1000.0, cold / 1000.0 / n, warm / 1000.0, line, frames, late, worst / 1000.0])
 	check(warm < cold, "cached reads are cheap")
-	check(worst < 10000, "a warm() frame stays near its budget (%.2f ms)" % (worst / 1000.0))
+	# (A machine busy with other work holds a frame up now and then: the odd one is let by.)
+	check(late * 100 <= frames, "warm() frames stay near their budget (%d of %d over 5 ms, worst %.2f ms)" % [late, frames, worst / 1000.0])

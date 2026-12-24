@@ -20,13 +20,13 @@ const MAX_BUNDLE_BYTES = 1_800_000;
 const MAX_REQUEST_BYTES = MAX_BUNDLE_BYTES + 8192;
 const ENCODER = new TextEncoder();
 const EMPTY_BUNDLE = JSON.stringify({slots: {}, selectedSlot: 1});
-/** The world reopened (Saturday 5 Dec 2026, 06:00 Thai time; the game's Game.WORLD_EPOCH =
- * WorldPlayers.START_UNIX, the test reads data/world_players.gd): every character and
+/** The world reopened for Friday 25 Dec 2026, 08:00 Thai time; the epoch is 06:00 that day
+ * (the game's Game.WORLD_EPOCH; the test reads systems/core/game.gd): every character and
  * shared storage from before it was deleted. A character carries it as "world_epoch", the
  * bundle's shared storage as "storageEpoch". An upload holding a character or a non-empty
  * storage from before it is refused (old_world: an old build or an old device), and a save
  * stored before it is handed out without them (currentWorld). */
-export const WORLD_EPOCH = 1796425200;
+export const WORLD_EPOCH = 1798153200;
 const CLASSES = new Set(['vagabond', 'warrior', 'archer', 'mage', 'priest', 'summoner', 'lancer', 'defender', 'assassin', 'darklord', 'bard', 'muaythai', 'gunslinger', 'lunar', 'mechanic', 'parasol']);
 // Game.PARAGON_MAX (the star cap, ★500) and JobData: four level advancements, then the
 // God promotion (adv 5, "เทพเจ้าแห่ง<อาชีพ>") that needs Lv.100 and 300 stars.
@@ -486,7 +486,7 @@ function validLeague(league) {
 // (LegendWings.STATS / MODELS: keep these equal), it is Lv.1, of no class, mythic (4), and
 // an account may hold one pair of a season across every character, the shared storage and
 // what is worn.
-const LEGEND_FROM_WEEK = 2970;
+const LEGEND_FROM_WEEK = 2973;
 // The 350-star class sets (Star350Gear in the game: keep these equal): the class weapon,
 // armour, helm, boots, ring or amulet, marked star350: 1, Lv.450 (worn from 350 stars),
 // mythic (4), of one class, +0 to +15, and never a star, divine, set, dragon, 500-star or
@@ -953,8 +953,12 @@ async function route(request, env) {
     const {user} = await requireSession(request, db, now);
     const body = await jsonBody(request);
     if (!integer(body.expectedRevision, 0, Number.MAX_SAFE_INTEGER - 1) || !integer(body.revision, 1)) fail(400, 'invalid_revision', 'Send the current revision and the snapshot revision.');
-    const exists = await db.prepare('SELECT 1 FROM toon_save_snapshots WHERE user_id = ? AND revision = ?').bind(user.id, body.revision).first();
-    if (!exists) fail(404, 'snapshot_not_found', 'This backup is no longer available.');
+    const kept = await db.prepare('SELECT bundle FROM toon_save_snapshots WHERE user_id = ? AND revision = ?').bind(user.id, body.revision).first();
+    if (!kept) fail(404, 'snapshot_not_found', 'This backup is no longer available.');
+    // A backup from before the world reopened holds nothing for this world: taking it back
+    // would only empty the save.
+    const left = currentWorld(JSON.parse(kept.bundle));
+    if (left.changed && !Object.keys(left.bundle.slots).length) fail(404, 'snapshot_not_found', 'This backup is from before the world reopened.');
     const result = await db.batch([
       db.prepare(`UPDATE toon_saves SET revision = revision + 1, updated_at = ?, bundle =
         (SELECT bundle FROM toon_save_snapshots WHERE user_id = ? AND revision = ?)

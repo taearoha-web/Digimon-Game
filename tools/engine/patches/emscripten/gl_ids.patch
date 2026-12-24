@@ -1,0 +1,145 @@
+diff -ru a/src/library_webgl.js b/src/library_webgl.js
+--- a/src/library_webgl.js
++++ b/src/library_webgl.js
+@@ -305,13 +305,29 @@
+     },
+     // Get a new ID for a texture/buffer/etc., while keeping the table dense and
+     // fast. Creation is fairly rare so it is worth optimizing lookups later.
++    // Toon Tale: ids are used again. A counter that only goes up made every table as long
++    // as the number of objects of all kinds ever made: with 376 made and deleted a frame,
++    // 80 MB more a minute in Safari, and the phone closed the page after 20-35 minutes.
++    // A freed id waits for about a thousand others, the oldest is taken first.
+     getNewId: (table) => {
+-      var ret = GL.counter++;
++      var ready = table.ready;
++      if (!(ready && ready.length) && table.freed && table.freed.length >= 1024) {
++        ready = table.ready = table.freed.reverse();
++        table.freed = [];
++      }
++      if (ready && ready.length) return ready.pop();
++      var ret = table.length || 1;
+       for (var i = table.length; i < ret; i++) {
+         table[i] = null;
+       }
++      if (ret >= GL.counter) GL.counter = ret + 1;
+       return ret;
+     },
++    freeId: (table, id) => {
++      if (!table[id]) return;
++      table[id] = null;
++      (table.freed || (table.freed = [])).push(id);
++    },
+ 
+     // The code path for creating textures, buffers, framebuffers and other
+     // objects the same (and not in fast path), so we merge the functions
+@@ -1516,7 +1532,7 @@
+       if (!texture) continue;
+       GLctx.deleteTexture(texture);
+       texture.name = 0;
+-      GL.textures[id] = null;
++      GL.freeId(GL.textures, id);
+     }
+   },
+ 
+@@ -1803,7 +1819,7 @@
+ 
+       GLctx.deleteBuffer(buffer);
+       buffer.name = 0;
+-      GL.buffers[id] = null;
++      GL.freeId(GL.buffers, id);
+ 
+ #if FULL_ES2 || LEGACY_GL_EMULATION
+       if (id == GLctx.currentArrayBufferBinding) GLctx.currentArrayBufferBinding = 0;
+@@ -1906,7 +1922,7 @@
+       var query = GL.queries[id];
+       if (!query) continue; // GL spec: "unused names in ids are ignored, as is the name zero."
+       GLctx.disjointTimerQueryExt['deleteQueryEXT'](query);
+-      GL.queries[id] = null;
++      GL.freeId(GL.queries, id);
+     }
+   },
+ 
+@@ -2040,7 +2056,7 @@
+       if (!renderbuffer) continue; // GL spec: "glDeleteRenderbuffers silently ignores 0s and names that do not correspond to existing renderbuffer objects".
+       GLctx.deleteRenderbuffer(renderbuffer);
+       renderbuffer.name = 0;
+-      GL.renderbuffers[id] = null;
++      GL.freeId(GL.renderbuffers, id);
+     }
+   },
+ 
+@@ -3036,7 +3052,7 @@
+       return;
+     }
+     GLctx.deleteShader(shader);
+-    GL.shaders[id] = null;
++    GL.freeId(GL.shaders, id);
+   },
+ 
+   glGetAttachedShaders: (program, maxCount, count, shaders) => {
+@@ -3391,7 +3407,7 @@
+     }
+     GLctx.deleteProgram(program);
+     program.name = 0;
+-    GL.programs[id] = null;
++    GL.freeId(GL.programs, id);
+   },
+ 
+   glAttachShader: (program, shader) => {
+@@ -3597,7 +3613,7 @@
+       if (!framebuffer) continue; // GL spec: "glDeleteFramebuffers silently ignores 0s and names that do not correspond to existing framebuffer objects".
+       GLctx.deleteFramebuffer(framebuffer);
+       framebuffer.name = 0;
+-      GL.framebuffers[id] = null;
++      GL.freeId(GL.framebuffers, id);
+     }
+   },
+ 
+@@ -3663,7 +3679,7 @@
+     for (var i = 0; i < n; i++) {
+       var id = {{{ makeGetValue('vaos', 'i*4', 'i32') }}};
+       GLctx.deleteVertexArray(GL.vaos[id]);
+-      GL.vaos[id] = null;
++      GL.freeId(GL.vaos, id);
+     }
+ #endif
+   },
+diff -ru a/src/library_webgl2.js b/src/library_webgl2.js
+--- a/src/library_webgl2.js
++++ b/src/library_webgl2.js
+@@ -199,7 +199,7 @@
+       var query = GL.queries[id];
+       if (!query) continue; // GL spec: "unused names in ids are ignored, as is the name zero."
+       GLctx.deleteQuery(query);
+-      GL.queries[id] = null;
++      GL.freeId(GL.queries, id);
+     }
+   },
+ 
+@@ -273,7 +273,7 @@
+       if (!sampler) continue;
+       GLctx.deleteSampler(sampler);
+       sampler.name = 0;
+-      GL.samplers[id] = null;
++      GL.freeId(GL.samplers, id);
+     }
+   },
+ 
+@@ -366,7 +366,7 @@
+       if (!transformFeedback) continue; // GL spec: "unused names in ids are ignored, as is the name zero."
+       GLctx.deleteTransformFeedback(transformFeedback);
+       transformFeedback.name = 0;
+-      GL.transformFeedbacks[id] = null;
++      GL.freeId(GL.transformFeedbacks, id);
+     }
+   },
+ 
+@@ -674,7 +674,7 @@
+     }
+     GLctx.deleteSync(sync);
+     sync.name = 0;
+-    GL.syncs[id] = null;
++    GL.freeId(GL.syncs, id);
+   },
+ 
+ #if !WASM_BIGINT

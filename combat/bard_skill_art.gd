@@ -822,14 +822,14 @@ static func mesh(kind: String) -> ArrayMesh:
 		"pips2", "pips3", "pips4", "pips5": _pips(st, int(kind.substr(4)))
 		_: _rosette(st)
 	# Tone the heat down once: additive light near 1.0 turns white on a bright field.
+	st.index()
 	var arrays := st.commit_to_arrays()
 	var colors: PackedColorArray = arrays[Mesh.ARRAY_COLOR]
 	var tone := float(TONE.get(kind.substr(0, 4) if kind.begins_with("pips") else kind, 1.0))
 	for i in colors.size():
 		colors[i].r *= tone
 	arrays[Mesh.ARRAY_COLOR] = colors
-	var result := ArrayMesh.new()
-	result.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays)
+	var result := MeshLean.pack(arrays)
 	_meshes[kind] = result
 	return result
 

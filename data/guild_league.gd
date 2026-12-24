@@ -60,9 +60,9 @@ extends RefCounted
 
 const KEY := "league"
 ## The first league round after the world reopening: the guild wars start with the
-## 18:00 round of the opening day (5 Dec 2026 18:00 Thai; the world itself opens at
+## 18:00 round of the opening day (25 Dec 2026 18:00 Thai; the world itself opens at
 ## WorldPlayers.START_UNIX). Rounds before it never happen. Mirrored in hosting/worker/league.mjs.
-const LEAGUE_START := 1796468400
+const LEAGUE_START := 1798196400
 ## Seconds of the Thai day each round starts: 12:00, 18:00 and 20:30 (slot_start).
 const SLOTS: Array[int] = [12 * 3600, 18 * 3600, 20 * 3600 + 30 * 60]
 ## The last round of the day moved from 21:30 to 20:30 Thai from this Thai day on
@@ -100,11 +100,11 @@ const EXP_BONUS := 0.1
 ## The deciding round (รอบชี้ขาด, is_final): the season's last round counts its placement
 ## and capture points this many times, from season FINAL_FROM_WEEK on (the seasons before
 ## were scored without it and stay as they were). It is the season of the world's first
-## round (week_of(LEAGUE_START): Mon 30 Nov - Sun 6 Dec 2026, its last round the 6 Dec
+## round (week_of(LEAGUE_START): Mon 21 - Sun 27 Dec 2026, its last round the 27 Dec
 ## 20:30 one), so every season of this world has its deciding round; accounts.js
 ## LEGEND_FROM_WEEK keeps the same number (LegendWings.FROM_WEEK).
 const FINAL_MULT := 2
-const FINAL_FROM_WEEK := 2970
+const FINAL_FROM_WEEK := 2973
 const FINAL_TAG := "รอบชี้ขาด ×2"
 ## The week's two titles and the emperor's, who holds both.
 const LEAGUE_TITLE := "แชมป์ลีก"
@@ -190,14 +190,19 @@ static func slot_start(day: int, k: int) -> int:
 
 
 ## The unix starts of every round of Thai day `day` in time order: its SLOTS (the last at
-## OLD_LAST_SLOT before EARLY_FINAL_DAY) and any EXTRA_ROUNDS falling on it.
+## OLD_LAST_SLOT before EARLY_FINAL_DAY) and any EXTRA_ROUNDS falling on it; on the day the
+## world opened only those from LEAGUE_START on.
 static func day_slots(day: int) -> Array[int]:
 	var out: Array[int] = []
 	for k in SLOTS.size():
 		var second := SLOTS[k]
 		if k == SLOTS.size() - 1 and day < EARLY_FINAL_DAY:
 			second = OLD_LAST_SLOT
-		out.append(day * DAY - WorldPlayers.TZ + second)
+		var at := day * DAY - WorldPlayers.TZ + second
+		# Between the world's opening and LEAGUE_START no round is announced, signed up for
+		# or fought: it would count for nothing (is_round).
+		if at < WorldPlayers.START_UNIX or at >= LEAGUE_START:
+			out.append(at)
 	for at in EXTRA_ROUNDS:
 		if WorldEvents.day_of(float(at)) == day and not out.has(at):
 			out.append(at)
@@ -1576,6 +1581,14 @@ static func call_slot(t := -1.0) -> int:
 	return nxt if t >= float(nxt - CALL_AHEAD) and nxt >= LEAGUE_START else -1
 
 
+## Where a called round's people go: the war commander, to get ready for whoever is in a
+## guild; anyone else can only watch (the round once it has begun, from the same screen).
+static func gather_text() -> String:
+	if Game.guild() > 0:
+		return "รวมพลที่ผู้บัญชาการสงครามกิลด์ (หน้าโถงกิลด์)"
+	return "เริ่มแล้วชมได้ที่ผู้บัญชาการสงครามกิลด์ · ลงสนามต้อง Lv.%d และมีกิลด์" % Game.GUILD_LEVEL
+
+
 ## The HUD's countdown line while a round is called (call_slot), "" otherwise.
 static func call_text(t := -1.0) -> String:
 	if t < 0.0:
@@ -1584,11 +1597,13 @@ static func call_text(t := -1.0) -> String:
 	if at < 0:
 		return ""
 	var line := "⚔ สงครามกิลด์รอบ %s เริ่มใน %s" % [clock_text(at), until_text(at, t)]
+	if Game.guild() <= 0:
+		return line + "\n" + gather_text()
 	if t >= float(at - LOBBY_OPEN):
 		line += " · เปิดห้องรอแล้ว"
 	else:
 		line += " · เปิดห้องรอใน %s" % until_text(at - LOBBY_OPEN, t)
-	return line + "\nรวมพลที่ผู้บัญชาการสงครามกิลด์ (หน้าโถงกิลด์)"
+	return line + "\n" + gather_text()
 
 
 ## The round whose waiting room is open at t (from LOBBY_OPEN seconds before its start,

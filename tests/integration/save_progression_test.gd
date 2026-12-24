@@ -16,8 +16,10 @@ func _ready() -> void:
 	_test_invalid_backups()
 	_test_import_destinations()
 	_test_write_failures()
+	_test_save_soon()
 	_test_progression()
 	_test_quest_rewards()
+	_test_daily_board()
 	_test_settings()
 	print("SAVE / PROGRESSION: %d checks, %d failures" % [checks, failures])
 	Game.has_profile = false
@@ -143,6 +145,50 @@ func _test_write_failures() -> void:
 	dir.remove(target_name + ".tmp")
 
 
+## Seconds of play until the hero is saved again after `change` (-1: not within 12).
+func _saved_after(change: Callable, since_last := 0.0) -> float:
+	check(Game.save(), "saved before the next case")
+	Game._autosave_timer = since_last
+	change.call()
+	for i in 120:
+		Game._process(0.1)
+		if not Game._dirty:
+			return (i + 1) * 0.1
+	return -1.0
+
+
+func _test_save_soon() -> void:
+	Game.profile.gold = 100000
+	var gap: float = Game.SAVE_SOON_GAP
+	var plain := _saved_after(func(): Game.add_gold(5))
+	check(absf(plain - Game.AUTOSAVE_INTERVAL) < 0.3, "ordinary changes wait for the ten seconds (%.1f)" % plain)
+	var spent := _saved_after(func(): Game.spend_gold(500))
+	check(absf(spent - gap) < 0.3, "gold spent is saved within the short gap (%.1f)" % spent)
+	var later := _saved_after(func(): Game.spend_gold(500), gap + 1.0)
+	check(later < 0.15, "at once when the last save is a while ago (%.1f)" % later)
+	var disk: Variant = JSON.parse_string(FileAccess.get_file_as_string(Game.save_path()))
+	check(disk is Dictionary and int(disk.gold) == int(Game.profile.gold), "and it is in the file")
+	Game.profile.inv = []
+	var common := {"uid": "soon1", "kind": "equip", "id": "test", "slot": "weapon", "rarity": 1, "level": 1, "price": 1, "plus": 0, "stats": {}}
+	var legend: Dictionary = common.duplicate(true)
+	legend.merge({"uid": "soon2", "rarity": 3}, true)
+	Game.add_item(common)
+	check(not Game._save_soon, "a common drop waits")
+	Game.add_item(legend)
+	check(Game._save_soon, "a legendary drop does not")
+	Game.profile.inv = []
+	# A rain of them shares one save.
+	check(Game.save() and not Game._save_soon, "a save settles the wish")
+	var saves := [0]
+	var count := func(): saves[0] += 1
+	Game.autosaved.connect(count)
+	for i in 100:
+		Game.spend_gold(1)
+		Game._process(0.1)
+	Game.autosaved.disconnect(count)
+	check(saves[0] <= 4 and saves[0] >= 3, "gold spent ten times a second for ten seconds: %d saves" % saves[0])
+
+
 func _test_progression() -> void:
 	Game.new_profile(&"warrior", "ดาวทดสอบ")
 	Game.profile.level = 99
@@ -182,6 +228,22 @@ func _test_quest_rewards() -> void:
 		check(level - int(quest.level) <= 1, "quest %s does not skip progression tiers" % id)
 		check(int(quest.gold) > 0 and int(quest.gold) <= 100000, "quest %s gold stays within late-game upgrade economy" % id)
 	check(QuestData.get_quest("abyss_dragon").exp < HeroStats.exp_to_next(100) * 2, "final reward earns bounded Paragon EXP")
+
+
+## The daily board's targets are set when the day's quests are drawn: a level gained must not
+## unfinish them.
+func _test_daily_board() -> void:
+	Game.new_profile(&"warrior", "รายวัน", FaceKit.default_look())
+	var board := Game.daily()
+	var before: Array = board.quests.map(func(e): return Game.daily_target(e))
+	for entry in board.quests:
+		entry["progress"] = Game.daily_target(entry)
+	Game.profile["level"] = 30
+	check(board.quests.map(func(e): return Game.daily_target(e)) == before, "a level gained moves no daily target")
+	var back: Dictionary = Game.parse_save_text(JSON.stringify(Game.profile))
+	check(Game._valid_profile(back) and Game._repair(back).daily.quests.map(func(e): return Game.daily_target(e)) == before, "the targets survive a save")
+	check(Game.daily_claim_all() == 3, "all three finished before the level are paid after it")
+	Game.delete_save()
 
 
 func _test_settings() -> void:
