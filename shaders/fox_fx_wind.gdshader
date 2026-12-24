@@ -18,6 +18,8 @@ uniform vec3 foot = vec3(0.0);
 uniform float lead = 2.0;
 // 0: comets come out of the sky, 1: off the tail tips.
 uniform float near_by = 0.0;
+// 1: the streams leave the tail tips and run up to the goal (the fox's fall).
+uniform float lift = 0.0;
 uniform float tail_len = 34.0;
 uniform float tail_wide = 4.0;
 varying vec2 v_uv;
@@ -86,14 +88,14 @@ void vertex() {
 		w += normalize(eye) * 0.8;
 		power *= held;
 	} else if (piece < 4.5) {
-		float s = UV.y;
+		float s = mix(lift * k * k, 1.0, UV.y);
 		vec3 mid = mix(c, goal, 0.35) + (c - foot) * vec3(0.55, 0.0, 0.55);
 		vec3 at = bend(c, mid, goal, s);
 		vec3 next = bend(c, mid, goal, s + 0.02);
 		vec3 side = normalize(cross(next - at, CAMERA_POSITION_WORLD - at) + vec3(0.0001, 0.0, 0.0));
 		float sway = sin(s * 9.0 - age * 6.0 + COLOR.r * 20.0) * 0.8 * s * (1.0 - s);
-		w = at + side * (UV.x * CUSTOM0.x * mix(1.0, 0.45, s) * sqrt(smoothstep(0.0, 0.16, s)) + sway);
-		own = s;
+		w = at + side * (UV.x * CUSTOM0.x * mix(1.0, 0.45, s) * sqrt(smoothstep(0.0, 0.16, UV.y)) + sway);
+		own = UV.y;
 		power *= smoothstep(0.0, 0.03, k * 2.4 - s) * held;
 	} else if (piece < 5.5) {
 		vec4 m = mark[i];

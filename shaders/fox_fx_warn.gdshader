@@ -89,7 +89,8 @@ void fragment() {
 		} else if (shape < 1.5) {
 			float ang = atan(p.x, p.y);
 			float side = v_a.z - abs(ang);
-			inside = min(reach - l, side < 1.57 ? l * sin(side) : l);
+			// (Half a metre round its point is hit from any side, as in FoxMoves.hits.)
+			inside = max(min(reach - l, side < 1.57 ? l * sin(side) : l), 0.5 - l);
 			way = l;
 			brush = vec2(ang * l, l);
 		} else {

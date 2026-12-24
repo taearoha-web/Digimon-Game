@@ -2,11 +2,13 @@ extends Node3D
 ## The nine-tailed fox's effects (FoxFx) frame by frame, on the shrine's night floor and on a
 ## bright meadow, from behind a hero and from above: one sheet per move and floor.
 ##   xvfb-run -a -s "-screen 0 1280x720x24" godot --rendering-driver opengl3 --audio-driver Dummy --path . \
-##     res://tests/tools/fox_fx_shots.tscn -- OUT_DIR [claw,tails,rain,beam,spirits,moon,emerge,roar,roar3,fall,seal|all] [night|day|both] [q0|q1|q2] [hero|above|side|both] [big] [at=0.3,0.9,+0.05,...]
+##     res://tests/tools/fox_fx_shots.tscn -- OUT_DIR [claw,tails,rain,beam,spirits,moon,emerge,roar,roar3,fall,seal|all] [night|day|both] [q0|q1|q2] [hero|near|above|side|both] [big] [at=0.3,0.9,+0.05,...]
 ## Times: 0.3 is a share of the warning, +0.2 seconds after the first blow (after the call for
 ## emerge, roar, fall and seal). "big" also saves every frame at full size.
 ## "check" as the move: draws each warning alone from straight above and compares its pixels
 ## with FoxMoves.hits.
+## Views: hero is the shrine's own camera behind a hero (FoxShrineData.zone().camera), near the
+## other maps' closer one.
 ## The clock is stepped by hand, so a frame shows exactly the time asked for.
 const TILE := Vector2i(560, 315)
 const MOVES := ["claw", "tails", "rain", "beam", "spirits", "moon"]
@@ -56,7 +58,7 @@ func _ready() -> void:
 		var a := String(args[i])
 		if a in ["night", "day"]: floors = [a]
 		elif a == "both": pass
-		elif a in ["hero", "above", "side"]: views = [a]
+		elif a in ["hero", "near", "above", "side"]: views = [a]
 		elif a in ["q0", "q1", "q2"]: GameSettings.quality = int(a.substr(1))
 		elif a == "big": big = true
 		elif a.begins_with("at="): times = Array(a.substr(3).split(","))
@@ -164,13 +166,15 @@ func _look(view: String, kind: String) -> void:
 	cam.projection = Camera3D.PROJECTION_PERSPECTIVE
 	cam.fov = 58.0
 	match view:
-		"hero":
+		"hero", "near":
 			var at := hero_at
-			var pitch := deg_to_rad(-15.0)
-			var pivot := at + Vector3.UP * 1.3
+			var own: Dictionary = FoxShrineData.zone().get("camera", {}) if view == "hero" else {"pitch_degrees": -15.0, "distance": 9.0, "base_fov": 58.0, "height_offset": 1.3}
+			var pitch := deg_to_rad(float(own.get("pitch_degrees", -16.0)))
+			var pivot := at + Vector3.UP * float(own.get("height_offset", 3.4))
 			var to := (FOX_AT - at) * Vector3(1, 0, 1)
 			var yaw := atan2(-to.x, -to.z) + 0.10
-			cam.position = pivot + Vector3(0, -sin(pitch), cos(pitch)).rotated(Vector3.UP, yaw) * 9.0
+			cam.fov = float(own.get("base_fov", 57.0))
+			cam.position = pivot + Vector3(0, -sin(pitch), cos(pitch)).rotated(Vector3.UP, yaw) * float(own.get("distance", 29.0))
 			cam.rotation = Vector3(pitch, yaw, 0)
 		"side":
 			cam.position = Vector3(34, 16, 14)

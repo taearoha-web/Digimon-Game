@@ -104,7 +104,7 @@ static func warning_mesh(kind: String, shapes: Array, origin: Vector3, lead: flo
 				a.z = float(sh.half)
 				x1 = a.y * (sin(a.z) if a.z < PI * 0.5 else 1.0)
 				x0 = -x1
-				y0 = minf(0.0, a.y * cos(a.z))
+				y0 = minf(-0.5, a.y * cos(a.z))
 				y1 = a.y
 			"line":
 				type = 2.0
@@ -437,7 +437,7 @@ static func fall(parent: Node3D, fox: Node3D) -> void:
 	var root := _blow(parent, "FoxFall", foot, 0.0, life + 1.8, "fall", 1.0)
 	var goal := foot + Vector3(0, 62, -26)
 	# Its nine tails go first, as streams of light.
-	var mat := K.material(K.WIND, {"lead": 2.6, "foot": foot, "goal": goal, "spot": _spots(fox, _parts("tails"))})
+	var mat := K.material(K.WIND, {"lead": 2.6, "foot": foot, "goal": goal, "lift": 1.0, "spot": _spots(fox, _parts("tails"))})
 	K.layer(root, "Tails", K.mesh("wind_fall"), mat, 2)
 	_petals(root, body_points(fox, [360, 800, 1500][K.level()]), {"life": life, "goal": goal, "heart": part(fox, "chest")}, 1.7, 1.7)
 	shake(root, foot, 0.09, 0.6, 0.06, 200.0)
@@ -460,8 +460,12 @@ static func seal(parent: Node3D, at: Vector3) -> void:
 	root.due.append([1.95, func(): shake(root, foot, 0.08, 0.35, 0.05, 90.0)])
 
 
-## Points all over the fox's body as it stands: along its trunk, its neck and nine tails.
+## Points all over the fox's body as it stands: on its skin (NineTailFoxVisual.skin_points),
+## for any other body along a trunk, a neck and nine tails.
 static func body_points(fox: Node3D, n: int) -> PackedVector3Array:
+	var visual: Variant = fox.get("visual")
+	if visual is Node3D and is_instance_valid(visual) and (visual as Node3D).is_inside_tree() and (visual as Node3D).has_method("skin_points"):
+		return (visual as Node3D).call("skin_points", n)
 	var out := PackedVector3Array()
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 21
