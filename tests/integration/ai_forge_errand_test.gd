@@ -127,7 +127,7 @@ func _trips() -> void:
 		check(is_equal_approx(float(WorldGear.forge_cell(i, WorldGear.FORGE_EARLY)[1]), every) and is_equal_approx(float(WorldGear.forge_cell(i, 0)[1]), every * 0.5), "a new player's first trips come twice as often")
 	check(ok, "each trip lies inside its cell, %.1f-%.1f real minutes long at the player's pace" % [WorldPlayers.ERRAND_MIN, WorldPlayers.ERRAND_MAX])
 	check(hold_ok, "party EXP is held at a trip's start and goes on after it")
-	# Under the candies (every minute played since the 5 Dec reopening, x Candy.EXP the work:
+	# Under the candies (every minute played from the first one found, x Candy.EXP the work:
 	# WorldPlayers.candy_work) a trip is as many real minutes: twice the work, not half the
 	# time (the pace table counts them as it does the Santa boxes' hours).
 	Candy.ai_on = true
@@ -136,7 +136,7 @@ func _trips() -> void:
 	var lengths: Array[String] = []
 	for i in [0, 3, 7]:
 		var speed := WorldPlayers.efficiency(i) * (1.0 + WorldParties.taste(i) * WorldParties.EXP_BONUS) * Candy.EXP
-		var from := WorldPlayers.work_at(i, float(Candy.FROM))
+		var from := WorldPlayers.candy_from_work(i)
 		for k in 20:
 			var win := WorldGear.forge_window(i, k)
 			if float(win[0]) < from:

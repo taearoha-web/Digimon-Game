@@ -670,9 +670,9 @@ func _ai() -> void:
 		var gained := SantaBox.ai_hunt_minutes(i, w, float(gear_box.p1)) - SantaBox.ai_hunt_minutes(i, w, float(gear_box.p0))
 		check(absf(gained - SantaBox.AI_MINUTES * float(gear_box.m)) < 0.01, "an item x%d hour hunts its weekly pieces N times (%.1f minutes' worth)" % [int(gear_box.m), gained])
 	# The forge's simulation of those hours: the boxes alone (the world players' candies off),
-	# then with the candies they play under from Candy.FROM (every minute: EXP x Candy.EXP,
-	# so that share of the kills, and every find x Candy.DROP), which multiply with a box's N.
-	check(float(WorldPlayers.START_UNIX) >= float(Candy.FROM), "the world opens after the candies came in: every minute it plays is under one")
+	# then with the candies they play under from the first one they find (every minute after it:
+	# EXP x Candy.EXP, so that share of the kills, and every find x Candy.DROP), which multiply with a box's N.
+	check(float(WorldPlayers.START_UNIX) >= float(Candy.FROM), "the world opens after the candies came in")
 	Candy.ai_on = false
 	SantaBox.ai_reset()
 	_sim_shares(exp_box, gear_box, jewel_box, who, [1.0, 1.0, 1.0], "the boxes alone")

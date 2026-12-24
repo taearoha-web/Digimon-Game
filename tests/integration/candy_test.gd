@@ -126,33 +126,40 @@ func _eat() -> void:
 
 
 func _ai() -> void:
-	# Candies came in before this world opened: its players eat them from its first minute.
+	# Candies came in before this world opened: each of its players eats them from the first one
+	# it finds, by the hero's own chance a kill (WorldPlayers._candy_from).
 	var from := maxf(float(Candy.FROM), float(WorldPlayers.START_UNIX))
 	var now := from + 3.0 * 86400.0
 	pin(now)
 	WorldPlayers.ensure_until(now)
 	var grew := 0
+	var first: Array[float] = []
 	var before_zero := true
 	var right := true
 	for i in range(0, WorldPlayers.size(), maxi(1, WorldPlayers.size() / 40)):
 		before_zero = before_zero and WorldPlayers.candy_work(i, from - 60.0) == 0.0
-		var played := WorldPlayers.played_minutes(i, now) - WorldPlayers.played_minutes(i, from)
+		first.append(WorldPlayers._candy_from(i) * WorldPlayers.HAND_KILLS * WorldPlayers.efficiency(i) / WorldPlayers.HAND_EFF)
+		var played := WorldPlayers.played_minutes(i, now) - WorldPlayers._candy_from(i)
 		var cw := WorldPlayers.candy_work(i, now)
 		if played > 1.0:
 			grew += 1
 			var want := played * WorldPlayers.efficiency(i) * (1.0 + WorldParties.taste(i) * WorldParties.EXP_BONUS) * (Candy.EXP - 1.0)
 			right = right and absf(cw - want) <= 0.01 * want + 0.01
 	check(before_zero, "no candy work before candies came in")
-	check(grew > 5 and right, "after it, every played minute runs under a candy: EXP x2 (%d players)" % grew)
+	check(grew > 5 and right, "after its first candy, every played minute runs under one: EXP x2 (%d players)" % grew)
+	first.sort()
+	check(first[0] >= 0.99, "nobody finds one before its first kill (%.1f)" % first[0])
+	var mid := first[first.size() / 2]
+	check(mid > 0.35 / Candy.DROP_CHANCE and mid < 1.1 / Candy.DROP_CHANCE, "half of them have it after some %d kills, as the hero would (%.0f)" % [int(0.69 / Candy.DROP_CHANCE), mid])
 	var who := -1
 	for i in WorldPlayers.size():
-		if WorldPlayers.played_minutes(i, now) - WorldPlayers.played_minutes(i, from) > 60.0:
+		if WorldPlayers.played_minutes(i, now) - WorldPlayers._candy_from(i) > 60.0:
 			who = i
 			break
 	check(who >= 0, "a player who played since")
 	if who >= 0:
 		var sim := WorldGear._new_sim(who)
-		var w0 := WorldPlayers.work_at(who, from)
+		var w0 := WorldPlayers.candy_from_work(who)
 		var w1 := WorldPlayers.work_at(who, now)
 		var before := WorldGear.santa_shares(who, WorldGear._new_sim(who), maxf(0.0, w0 - 50.0), w0)
 		check(is_equal_approx(float(before[1]) / float(before[1]), 1.0) and float(before[0]) >= 0.0, "the forge sim reads before (%s)" % [before])

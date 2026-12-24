@@ -1202,9 +1202,9 @@ static var _f3_cache := {}
 static var f3_skipped := {}
 
 
-## Probe minutes the candies (Candy) have added to player i by real time t: from
-## Candy.FROM every minute it plays is under one (it finds more than it eats), EXP
-## x Candy.EXP, its parties' share included as in its own work.
+## Probe minutes the candies (Candy) have added to player i by real time t: from the first
+## one it finds (_candy_from) every minute it plays is under one (it finds more than it
+## eats), EXP x Candy.EXP, its parties' share included as in its own work.
 static func candy_work(i: int, t: float) -> float:
 	if t <= float(Candy.FROM) or not Candy.ai_on:
 		return 0.0
@@ -1221,13 +1221,30 @@ static func candy_work(i: int, t: float) -> float:
 	return played * efficiency(i) * (1.0 + WorldParties.taste(i) * WorldParties.EXP_BONUS) * (Candy.EXP - 1.0)
 
 
-## Player i's played minutes at Candy.FROM, kept per player.
+## Kills a minute of play, walks and village trips counted, of a player that earns HAND_EFF
+## of the probe's rate: a new hero on auto in the real game, Lv.1-40 (24 Dec 2026).
+const HAND_KILLS := 7.0
+const HAND_EFF := 0.4
+
+
+## Player i's played minutes when it finds its first candy (from Candy.FROM on), kept per
+## player: Candy.DROP_CHANCE a kill, as the hero's, at its own hands' kills a minute; the
+## roll is its name's.
 static func _candy_from(i: int) -> float:
 	var hit: Variant = _cd_from.get(i)
 	if hit == null:
-		hit = played_minutes(i, float(Candy.FROM))
+		var roll := float(absi(hash("candy1|%s" % entry(i).name)) % 100000) / 100000.0
+		var kills := ceilf(log(1.0 - roll) / log(1.0 - Candy.DROP_CHANCE))
+		hit = played_minutes(i, float(Candy.FROM)) + maxf(1.0, kills) / (HAND_KILLS * efficiency(i) / HAND_EFF)
 		_cd_from[i] = hit
 	return float(hit)
+
+
+## Player i's work (work_at_minute) at its first candy: from there on its kills run under
+## one (WorldGear.santa_shares).
+static func candy_from_work(i: int) -> float:
+	var from := _candy_from(i)
+	return work_at_minute(i, from, WeeklyCollect.week_of(maxf(float(WeeklyCollect.START), joined_at(i))) + 1)
 
 
 static var _cd_from := {}
@@ -1282,7 +1299,7 @@ static var _sb_fest := {}
 
 
 ## The boxes' extra minutes again for the boxed minutes player i played under a candy
-## (from Candy.FROM, candy_work), x (Candy.EXP - 1): a box's N multiplies on top of the
+## (from its first one, candy_work), x (Candy.EXP - 1): a box's N multiplies on top of the
 ## candy's x2 (N x 2 in all), as the hero's EXP multipliers do (Game.add_exp) and as the
 ## forge's simulation reads those kills (WorldGear.santa_shares: 1 / (N x 2) a minute).
 static func _candy_box_minutes(i: int, boxes: Array, upto: float) -> float:
