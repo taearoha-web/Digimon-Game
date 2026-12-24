@@ -121,6 +121,9 @@ func _flow() -> void:
 	for l in ask.find_children("*", "Label", true, false):
 		card_text += (l as Label).text
 	check(card_text.contains("Mali") and card_text.contains("แลกเปลี่ยน"), "the prompt names the asker in Thai (%s)" % card_text)
+	var sent := socket.sent.size()
+	Online._dispatch({"t": "trade_req", "from": "p2"})
+	check(socket.sent.size() == sent and trade.asking == "p2", "asked again while the card is up: not declined, the card answers")
 	trade.answer(true)
 	await _frames()
 	var answer := socket.last()
