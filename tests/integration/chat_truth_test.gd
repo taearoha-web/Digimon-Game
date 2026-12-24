@@ -310,6 +310,7 @@ const CLAIMS := {
 	"hour": ["คิดถึงเกมมาก", "คิดถึงทุกคนแล้ว", "ลืมเวลา", "ไปกินข้าวมา", "กินข้าวเสร็จ", "ในที่สุดก็ได้"],
 	"fox": ["รอบก่อน", "จะไม่ล้มแล้ว"],
 	"stars": ["ดาวขึ้นช้า", "ยิ่งดาวเยอะ"],
+	"starred": ["เก็บดาวไปเรื่อย", "หาเพื่อนเก็บดาว"],
 	"nobody": ["ชุดหลายสี", "เปลี่ยนชุดวนไปวนมา", "แต่งตัวไปครึ่งชั่วโมง"],
 }
 
@@ -331,6 +332,8 @@ func _has(kind: String, who: Dictionary, group: Array, t: float) -> bool:
 			return int(who.get("stars", 0)) >= FoxShrineData.ENTRY_STAR and FoxLoot.attends(i, int(FoxShrineData.window_at(t).window) - 1)
 		"stars":
 			return int(who.get("stars", 0)) >= 30
+		"starred":
+			return int(who.level) >= Game.MAX_LEVEL and int(who.get("stars", 0)) < Game.PARAGON_MAX
 	return false
 
 

@@ -979,7 +979,8 @@ static func _holds(cond: String, me: Dictionary, mine: Dictionary, opener: Dicti
 ## enter the nine-tailed fox's shrine) / foxgo (takes part in its window that is on or next) / field (stands in its hunting field) / town /
 ## newbie / guild / set0 (no set piece) / setnear (4-5 of them) / nowings / nomount /
 ## boss (hunting bosses now) / aged (the world is days old: there is a yesterday to talk
-## of) / grows (still gains EXP) / newgod (just a God) / notisle / foxskip (does not go to the
+## of) / levels (below Lv.100: no stars yet) / grows (still
+## gains EXP) / newgod (just a God) / notisle / foxskip (does not go to the
 ## fox's window) / glow, weapglow (a piece, its weapon glows) / beam (a parasol that has its
 ## beam) / fullbar (more strikes than slots) / hasbuff / nodrop / failed (a + failed lately) /
 ## petwater (its pet is that one) / night. With a number: lvmin:N, starmin:N, played:N (it
@@ -1008,6 +1009,8 @@ static func cond_ok(cond: String, me: Dictionary, mine: Dictionary) -> bool:
 			return god
 		"newgod":
 			return god and stars <= JobData.GOD_STARS + GOD_NEW
+		"levels":
+			return level < Game.MAX_LEVEL
 		"grows":
 			return level < Game.MAX_LEVEL or stars < Game.PARAGON_MAX
 		"notisle":
