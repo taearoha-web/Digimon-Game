@@ -520,6 +520,7 @@ static func reset() -> void:
 	_held.clear()
 	_raw_said.clear()
 	_plans.clear()
+	_rivals.clear()
 
 
 ## A conversation on `channel` among `people` (player states, people[0] opens it): its
@@ -547,6 +548,8 @@ static func make(channel: String, people: Array, rng: RandomNumberGenerator, ctx
 		if tried.has(topic) or not ChatTalks.has(topic):
 			continue
 		tried[topic] = true
+		if topic == "castle" and not (cast.vars as Dictionary).has("%king"):
+			(cast.vars as Dictionary).merge(king_vars(t))
 		var talks: Array = ChatTalks.of(topic).duplicate()
 		_shuffle(talks, rng)
 		var forced := n == 0
@@ -570,6 +573,13 @@ static func make(channel: String, people: Array, rng: RandomNumberGenerator, ctx
 			if not spare.is_empty():
 				break
 	return spare
+
+
+## The guild holding the castle now (%king), {} when none does. A whole season of wars is
+## worked out for it the first time: only the talk that names it reads it.
+static func king_vars(t: float) -> Dictionary:
+	var king := ChatFacts.castle_king(t)
+	return {"%king": WorldPlayers.guild_name(king)} if king > 0 else {}
 
 
 ## `talk` cast with the people of `cast` and filled in, [] when it cannot be held truthfully.
@@ -764,9 +774,6 @@ static func thread_vars(s: Dictionary, rng: RandomNumberGenerator, ctx := {}, n 
 				out["%bossin"] = str(maxi(1, int(round(to_go / 60.0))))
 	var war_at := GuildLeague.next_slot(t)
 	out["%warnext"] = GuildLeague.clock_text(war_at)
-	var king := ChatFacts.castle_king(t)
-	if king > 0:
-		out["%king"] = WorldPlayers.guild_name(king)
 	# A stall keeper's place in the market and what it has for sale now.
 	var keeper := index_of_state(s)
 	if keeper >= 0 and String(s.get("doing", "")) == "stall":
@@ -798,7 +805,7 @@ static func person_vars(me: Dictionary, mine := {}) -> Dictionary:
 	rep["%left"] = str(maxi(1, JobData.GOD_STARS - stars))
 	var mine_name := WorldPlayers.guild_name(guild)
 	rep["%guild"] = mine_name if mine_name != "" else "กิลด์เรา"
-	rep["%rival"] = WorldPlayers.guild_name(GuildLeague.next_rival(guild)) if guild > 0 else "อีกกิลด์"
+	rep["%rival"] = WorldPlayers.guild_name(_rival(guild)) if guild > 0 else "อีกกิลด์"
 	var place := StringName(me.get("place", ""))
 	rep["%zone"] = "หมู่บ้าน" if place == &"town" or place == &"" else String(ZoneData.get_zone(place).get("name", "สนาม"))
 	if ChaturSkillData.NAMES.has(cls):
@@ -810,6 +817,19 @@ static func person_vars(me: Dictionary, mine := {}) -> Dictionary:
 		rep["%nextin"] = str(int(next.level) - level)
 	rep.merge(my_vars(mine), true)
 	return rep
+
+
+static var _rivals := {}
+
+
+## Whom `guild` meets next (GuildLeague.next_rival, dear to work out), kept for a minute.
+static func _rival(guild: int) -> int:
+	var key := "%d|%d" % [guild, int(GuildLeague.now() / 60.0)]
+	if not _rivals.has(key):
+		if _rivals.size() > 32:
+			_rivals.clear()
+		_rivals[key] = GuildLeague.next_rival(guild)
+	return int(_rivals[key])
 
 
 ## The next skill of class `cls` past `level` ({name, level}), {} when it has them all.

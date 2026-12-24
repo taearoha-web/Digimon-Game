@@ -316,6 +316,8 @@ func _threads(online: Array, t: float, rng: RandomNumberGenerator) -> int:
 		if topic == "wings" and not ctx.has("topic"):
 			check(not (news.get("wings_up", {}) as Dictionary).is_empty() or int((news.gear.get("wings", {}) as Dictionary).get("tier", 0)) > 0, "%s talks of wings only with wings" % opener.name)
 		var vars := ChatThreads.thread_vars(opener, rng, {"names": names, "online": online.size()}, news, t)
+		if topic == "castle":
+			vars.merge(ChatThreads.king_vars(t))
 		for key in vars.keys():
 			if not rules.has(key) and not key in WORLD_KEYS:
 				vars.erase(key)
