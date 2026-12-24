@@ -415,7 +415,7 @@ func _process(delta: float) -> void:
 	if _event_in <= 0.0:
 		_event_in = 1.0
 		var t := WorldPresence.clock()
-		announce.hold = _war() != null or Tutorial.leading()
+		announce.hold = _war() != null or Tutorial.leading() or ToastLayer.hint_up()
 		Announcer.tick(t)
 		_update_event_box(t)
 
