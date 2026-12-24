@@ -47,6 +47,33 @@ func check(ok: bool, message: String) -> void:
 		printerr("FAIL ", message)
 
 
+## The seeded board says nothing that has not happened: a party stands on it from its clear
+## on, everyone in it strong enough by then, and the board of a week stays the same while
+## newcomers join.
+func _seeded_weeks() -> void:
+	var was := WorldPresence.clock_offset
+	var opening := float(WorldPlayers.START_UNIX)
+	var first := GuildLeague.week_of(opening)
+	var go := func(t: float) -> void:
+		WorldPresence.clock_offset += t - WorldPlayers.now()
+	for w in [first, first + 1, first + 3]:
+		var end := GuildLeague.week_start(w) + 7.0 * 86400.0
+		DungeonRanking.reset()
+		go.call(maxf(GuildLeague.week_start(w), opening) + 60.0)
+		var early := DungeonRanking.seeded(w).duplicate(true)
+		check(DungeonRanking.board(w).filter(func(e): return String(e.leader).begins_with("w:")).is_empty() if w == first else true, "week %d: nobody has cleared it as the world opens" % w)
+		DungeonRanking.reset()
+		go.call(end - 3600.0)
+		check(DungeonRanking.seeded(w) == early, "week %d: the same parties on its first and its last day" % w)
+		check(early.all(func(e): return float(e.at) >= maxf(opening, GuildLeague.week_start(w)) and float(e.at) < end), "week %d: every clear is inside the week and after the opening" % w)
+		if w == first + 1:
+			var mid := GuildLeague.week_start(w) + 3.0 * 86400.0
+			go.call(mid)
+			check(early.size() == DungeonRanking.SEEDED and DungeonRanking.board(w).all(func(e): return float(e.at) <= mid), "a clear is on the board only once it happened")
+	DungeonRanking.reset()
+	WorldPresence.clock_offset = was
+
+
 func _ready() -> void:
 	seed(7777)
 	# The clock pinned in the world's second week (WorldPlayers.START_UNIX + 4 days),
@@ -533,6 +560,7 @@ func _ready() -> void:
 	check(DragonBoss.active == null, "cleanup: no dragon left")
 	DungeonRanking.transport = null
 	WorldPresence.clock_offset = 0.0
+	_seeded_weeks()
 	print("DRAGON_TOMB: %d checks, %d failures" % [checks, failures])
 	get_tree().quit(failures)
 
