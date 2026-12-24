@@ -98,5 +98,31 @@ func _ready() -> void:
 	check(not hud.joystick.is_active, "the stick lets go")
 	await tap(0, middle(menu))
 	check(asked == [&"inventory"], "one finger again: once (%s)" % [asked])
+	# What only speaks (toasts, banners, news, a rare find) takes no tap from what it covers.
+	var toasts := ToastLayer.new()
+	add_child(toasts)
+	var under := CanvasLayer.new()
+	under.layer = 60
+	add_child(under)
+	var button := UIUtil.button("ใต้ข้อความ", &"", Vector2(600, 60))
+	under.add_child(button)
+	var pressed := [0]
+	button.pressed.connect(func(): pressed[0] += 1)
+	Game.toast.emit("กระเป๋าเต็ม! ขายหรือฝากของก่อนนะ", &"warning")
+	hud.show_banner("เลเวลอัป! Lv.%d" % 12)
+	for i in 3:
+		await get_tree().process_frame
+	button.global_position = toasts.stack_rect().position
+	await get_tree().process_frame
+	await click(middle(button))
+	check(pressed[0] == 1, "a click goes through a toast to the button under it (%d)" % pressed[0])
+	await tap(0, middle(button))
+	check(pressed[0] == 2, "and a tap (%d)" % pressed[0])
+	var takers: Array[String] = []
+	for root in [toasts, hud.announce, hud.weekly_popup, hud._banner]:
+		for c in ([root] if root is Control else []) + (root as Node).find_children("*", "Control", true, false):
+			if (c as Control).mouse_filter != Control.MOUSE_FILTER_IGNORE:
+				takers.append("%s (%s)" % [(c as Node).get_path().get_concatenated_names().right(60), (c as Node).get_class()])
+	check(takers.is_empty(), "nothing of them listens to the mouse: %s" % [takers])
 	print("HUD TWO FINGERS: %s | %d checks, %d failures" % ["PASS" if failures.is_empty() else "FAIL", checks, failures.size()])
 	get_tree().quit(1 if not failures.is_empty() else 0)
