@@ -21,8 +21,8 @@ const BELL_AT := Vector3(0, 1.17, 0.95)
 
 # Palette. The sun lights the toon paint up by about a half: the white is painted as a warm
 # grey with lilac shadows, so it comes out as cream and not blown out.
-const WHITE := Color("b3a797")
-const WHITE_LOW := Color("958190")
+const WHITE := Color("b9ad9f")
+const WHITE_LOW := Color("9a8695")
 const PEACH := Color("c79a86")
 const RED := Color("aa2a1c")
 const RED_HI := Color("c43e22")
