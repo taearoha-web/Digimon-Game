@@ -15,7 +15,7 @@ static func telegraph(art: StarSkillArt, caster: Node3D, skill: Dictionary, _poi
 	var foe: Variant = caster.get("target")
 	if not (foe is Node3D) or not is_instance_valid(foe):
 		foe = caster.get("_victim")
-	if foe is Node3D and is_instance_valid(foe):
+	if is_instance_valid(foe) and foe is Node3D:
 		var spot := art.to_local((foe as Node3D).global_position) + Vector3.UP * 0.08
 		art.add("reticle", c, spot, Vector3.ONE * 2.6, Vector3.ZERO, time, {"initial": 1.6, "grow_time": 0.9, "fade_in": 0.2, "spin": 1.2, "decay": 0.97, "opacity": 0.8})
 	return true

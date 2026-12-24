@@ -696,7 +696,7 @@ func focus_extra(f: GuildFighter) -> float:
 		if leading_team >= 0 and leading_team != team and f.team == leading_team:
 			extra += 6.0
 		var v: Variant = f._victim
-		if v is GuildFighter and is_instance_valid(v) and (v as GuildFighter).team != team:
+		if is_instance_valid(v) and v is GuildFighter and (v as GuildFighter).team != team:
 			extra += 5.0
 	if main_foe >= 0 and f.team == main_foe:
 		extra += 2.0

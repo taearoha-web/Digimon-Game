@@ -591,7 +591,7 @@ static func can_enhance(item: Dictionary) -> bool:
 static func glow_piece(_owner: Node3D, nodes: Array, plus: int, _spot := Vector3.ZERO, _spread := 0.3, light := false, color := Color(0, 0, 0, 0), calm := false) -> Color:
 	if plus < GLOW_FROM:
 		return Color(0, 0, 0, 0)
-	var live: Array = nodes.filter(func(n): return n is Node and is_instance_valid(n))
+	var live: Array = nodes.filter(func(n): return is_instance_valid(n) and n is Node)
 	if live.is_empty():
 		return Color(0, 0, 0, 0)
 	var tone := glow_tone(color) if color.a > 0.0 else piece_color(live)

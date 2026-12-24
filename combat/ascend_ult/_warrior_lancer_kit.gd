@@ -114,7 +114,7 @@ func _foes(at: Vector3, radius: float) -> Array:
 func _valid(node: Variant) -> bool:
 	if node == null or not is_instance_valid(node) or (node as Node).is_queued_for_deletion():
 		return false
-	if not by_hero and caster is Rival and is_instance_valid(caster):
+	if not by_hero and is_instance_valid(caster) and caster is Rival:
 		return (caster as Rival)._alive(node)
 	return node.has_method("is_dead") and not node.is_dead()
 
@@ -183,7 +183,7 @@ func _body_visual() -> Node3D:
 	if not is_instance_valid(caster):
 		return null
 	var v: Variant = caster.get("visual")
-	return v as Node3D if v is Node3D and is_instance_valid(v) else null
+	return v as Node3D if is_instance_valid(v) and v is Node3D else null
 
 
 ## The caster's HeroVisual (clips, the weapon grip).
@@ -196,7 +196,7 @@ func _hero_visual() -> HeroVisual:
 		var v := (caster as Companion).visual
 		return v if is_instance_valid(v) else null
 	var rv: Variant = caster.get("_rv")
-	if rv is RivalVisual and is_instance_valid(rv):
+	if is_instance_valid(rv) and rv is RivalVisual:
 		return (rv as RivalVisual).hero_visual
 	return null
 
