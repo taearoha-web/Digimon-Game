@@ -105,6 +105,9 @@ const ZONE_SHADERS := {
 		"res://shaders/underworld.gdshader",
 		"res://shaders/underworld_monster.gdshader",
 	],
+	# ศาลเจ้าจิ้งจอกเก้าหาง: the map, the fox and its moves.
+	&"fox_shrine": [
+	],
 }
 ## Effect shaders that particles or multimeshes draw (the instanced variant).
 const INSTANCED_SHADERS: Array[String] = [

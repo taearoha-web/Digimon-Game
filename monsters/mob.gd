@@ -211,7 +211,7 @@ func is_dead() -> bool:
 
 
 func hit_point() -> Vector3:
-	return global_position + Vector3(0, visual.height * 0.55, 0)
+	return global_position + Vector3(0, float(template.get("hit_y", visual.height * 0.55)), 0)
 
 
 func top_point() -> Vector3:
@@ -219,6 +219,9 @@ func top_point() -> Vector3:
 
 
 func body_radius() -> float:
+	# "girth": a giant's own (the nine-tailed fox).
+	if template.has("girth"):
+		return float(template.girth)
 	return clampf(float(template.height) * 0.3, 0.35, 1.2)
 
 

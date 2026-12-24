@@ -77,6 +77,7 @@ const MOODS := {
 	# ดินแดนเทวาลัย: white-gold clouds, a bright noon over the temple, long gold shafts.
 	&"heaven_realm": {"clouds": Color(1.0, 0.97, 0.9, 0.8), "warm": 0.6, "rays": Color(1.0, 0.9, 0.6, 0.34), "ray_count": 7,
 		"shadows": 0.12, "exposure": 1.0, "sky_light": 0.3, "grade": Vector3(1.0, 1.08, 1.16)},
+	&"fox_shrine": {"clouds": Color(0.62, 0.45, 0.8, 0.5), "warm": 0.1, "sky_light": 0.5, "grade": Vector3(1.0, 1.08, 1.12)},
 	&"underworld": {"clouds": Color(0.62, 0.12, 0.1, 0.5), "warm": 0.2, "sky_light": 0.4, "grade": Vector3(1.0, 1.1, 1.1)},
 	# The drowned abyss: no clouds, the surface's light falling as teal shafts.
 	&"drowned_abyss": {"clouds": Color(0.4, 0.85, 0.9, 0.25), "warm": 0.0, "rays": Color(0.45, 0.95, 1.0, 0.36), "ray_count": 7,

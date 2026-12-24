@@ -46,6 +46,8 @@ func setup_mirror(p_sync: EntitySync, p_eid: int, d: Dictionary, p_hero: Node3D)
 			set_meta("golden", int(d.get("win", -1)))
 		"rare":
 			set_meta(RareDragon.META, int(d.get("win", -1)))
+		"fox":
+			set_meta(FoxShrineData.META, int(d.get("win", -1)))
 		# The party raid's and the dragon tomb's bosses wear their own models.
 		"raid_boss":
 			template = RaidData.boss_template(template)

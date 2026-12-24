@@ -35,6 +35,8 @@ var _rise_k := 1.0
 ## The visual a template asks for: a celestial dragon for "celestial" templates, the
 ## sculpted kirin (KirinVisual) for "beast": "kirin", the rig otherwise.
 static func make(parent: Node, template: Dictionary) -> MonsterVisual:
+	if template.has("fox"):
+		return NineTailFoxVisual.make(parent, template)
 	# A body sculpted for this game comes first ("toon": ToonMonsterVisual).
 	if ToonMonsterVisual.look_of(template) != "":
 		return ToonMonsterVisual.make(parent, template)

@@ -97,6 +97,7 @@ func _rebuild() -> void:
 	# ดินแดนเทวาลัย: beyond the ★300 isle, outside the travel chain (HeavenRealmData).
 	_list.add_child(_row(HeavenRealmData.ID, level))
 	_list.add_child(_row(UnderworldData.ID, level))
+	_list.add_child(_row(FoxShrineData.ID, level))
 	# เขาวงกตหนึ่งในใต้หล้า: no field of the chain, open from Lv.100 at any hour.
 	_list.add_child(_row(MazeWar.ID, level))
 
@@ -130,6 +131,8 @@ func _row(id: StringName, level: int) -> Control:
 		detail = "ดาว %d+ · เทพผู้พิทักษ์ Lv.%d–%d" % [HeavenRealmData.ENTRY_STAR, HeavenRealmData.CAMP_MIN, HeavenRealmData.CAMP_MAX]
 	if id == UnderworldData.ID:
 		detail = UnderworldData.warp_text()
+	if id == FoxShrineData.ID:
+		detail = FoxShrineData.warp_text(WorldPresence.clock())
 	if id == MazeWar.ID:
 		detail = "ทุกคนเป็นศัตรู · ตารางฆ่ารายสัปดาห์ · ที่หลบภัย %d แห่ง" % MazeLayout.safe_count()
 	if not open:

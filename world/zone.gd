@@ -99,6 +99,8 @@ var current_interact: Dictionary = {}
 ## upright (streaks stay vertical).
 const WEATHER := {
 	&"snow": [{"amount": 110, "life": 7.0, "size": 0.16, "color": Color(1, 1, 1, 0.7), "dir": Vector3(0.15, -1, 0.05), "spread": 12.0, "speed": [1.6, 2.6], "y": 14.0}],
+	&"fox_shrine": [{"amount": 40, "life": 7.0, "size": Vector2(0.17, 0.12), "color": Color("ff9a5a"), "dir": Vector3(0.5, -1, 0.2), "spread": 30.0, "speed": [0.6, 1.3], "gravity": Vector3(0.3, -0.2, 0.1), "y": 10.0, "scale": [0.6, 1.0]},
+		{"amount": 30, "life": 7.0, "size": 0.16, "color": Color(0.5, 0.85, 1.0, 0.7), "add": true, "dir": Vector3(0, 0.6, 0), "spread": 60.0, "speed": [0.2, 0.7], "y": 1.0, "box": Vector3(26, 0.8, 26), "pulse": true}],
 	&"underworld": [{"amount": 54, "life": 5.0, "size": 0.13, "color": Color(1.0, 0.55, 0.25, 0.8), "add": true, "dir": Vector3(0.1, 1, 0.05), "spread": 22.0, "speed": [0.8, 2.4], "y": 0.4},
 		{"amount": 46, "life": 7.0, "size": 0.1, "color": Color(0.72, 0.66, 0.7, 0.55), "dir": Vector3(0.2, -1, 0.1), "spread": 14.0, "speed": [0.7, 1.4], "y": 12.0}],
 	&"embers": [{"amount": 48, "life": 4.5, "size": 0.12, "color": Color(1.0, 0.72, 0.45, 0.7), "add": true, "dir": Vector3(0.1, 1, 0.1), "spread": 20.0, "speed": [0.8, 2.2], "y": 0.4}],
@@ -374,6 +376,7 @@ func _ready() -> void:
 		pet_crowd.setup(self)
 		add_child(pet_crowd)
 	RareDragon.attach(self)
+	FoxRaid.attach(self)
 	OnlineGuildWar.ensure(get_tree())
 	if EntitySync.supports(self) and not watching():
 		sync = EntitySync.new()
@@ -540,7 +543,7 @@ func _build_field() -> void:
 	var fog: Color = data.get("fog", sky.lerp(Color.WHITE, 0.35))
 	_env = Scenery.environment(self, sky, fog, data.get("ambient", Color(0.9, 0.95, 1.0)), data.get("sun", Color(1.0, 0.96, 0.88)), _sky_look())
 	_ambient_base = _env.environment.ambient_light_energy
-	if StarProgression.is_region(zone_id) or zone_id == DivineRegionData.ID or zone_id == DrownedAbyssData.ID or zone_id == SkyIsleData.ID or zone_id == HeavenRealmData.ID or zone_id == UnderworldData.ID:
+	if StarProgression.is_region(zone_id) or zone_id == DivineRegionData.ID or zone_id == DrownedAbyssData.ID or zone_id == SkyIsleData.ID or zone_id == HeavenRealmData.ID or zone_id == UnderworldData.ID or zone_id == FoxShrineData.ID:
 		await _build_star_field()
 		return
 	var story := bool(data.get("story_stage", false)) or bool(data.get("ascend_trial", false))
@@ -638,6 +641,8 @@ func _build_star_field() -> void:
 	if heaven: layout = HeavenRealmArt.layout()
 	var underworld := zone_id == UnderworldData.ID
 	if underworld: layout = UnderworldArt.layout()
+	var fox := zone_id == FoxShrineData.ID
+	if fox: layout = FoxShrineArt.layout()
 	_start = layout.spawn
 	_boss_spot = layout.boss_pos
 	# Built over a few frames behind the travel fade, like the other fields.
@@ -645,6 +650,7 @@ func _build_star_field() -> void:
 	if isle: await SkyIsleArt.build(self, zone_id, pace)
 	elif heaven: await HeavenRealmArt.build(self, zone_id, pace)
 	elif underworld: await UnderworldArt.build(self, zone_id, pace)
+	elif fox: await FoxShrineArt.build(self, zone_id, pace)
 	elif deep: await DrownedAbyssArt.build(self, zone_id, pace)
 	elif divine: await DivineRegionArt.build(self, zone_id, pace)
 	else: await StarRegionArt.build(self, zone_id, pace)
@@ -728,6 +734,20 @@ func _build_star_field() -> void:
 			plaque.pixel_size = 0.005
 			plaque.visibility_range_end = 32
 			add_child(plaque)
+	if fox:
+		_make_weather(StringName(data.get("weather", &"")))
+		var board := Label3D.new()
+		board.name = "FoxSign"
+		board.text = FoxShrineData.sign_board()
+		board.position = FoxShrineArt.sign_spot() + Vector3(0, 4.6, 0)
+		board.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+		board.font_size = 44
+		board.outline_size = 10
+		board.modulate = Color("ffd9b8")
+		board.pixel_size = 0.005
+		board.visibility_range_end = 32
+		add_child(board)
+		return
 	if int(data.boss.get("star",0)) == 200 or zone_id == &"eclipse_realm":
 		var label := Label3D.new()
 		label.text = ("ลานบัลลังก์ราชันสมุทร • ดาว 200-300 • ดรอปชุดประจำอาชีพ แก่นเทพ เกล็ดบัว" if deep else "วิหารบัวดารา • ดาว 200-300 • ดรอปชุดประจำอาชีพ แก่นเทพ เกล็ดบัว") if deep or divine else "บัลลังก์สุริยคราส • ดาว %d" % int(data.boss.get("star", 0))
@@ -2205,6 +2225,9 @@ func adopt_shared(mob: Mob, kind: String) -> void:
 		"rare":
 			if RareDragon.of(self) != null:
 				RareDragon.of(self).adopt(mob)
+		"fox":
+			if FoxRaid.of(self) != null:
+				FoxRaid.of(self).adopt(mob)
 		_:
 			for camp in _camps:
 				if Vector2(mob.home.x - float(camp.pos.x), mob.home.z - float(camp.pos.y)).length() <= float(camp.radius) + 1.0:
@@ -2267,6 +2290,10 @@ func _on_mob_died(mob: Mob) -> void:
 		_on_naga_died(mob)
 	if mob.has_meta(RareDragon.META) and RareDragon.of(self) != null:
 		RareDragon.of(self).died(mob)
+	if mob.has_meta(FoxShrineData.META) and FoxRaid.of(self) != null:
+		# Its prizes are FoxRaid's alone: no field loot.
+		FoxRaid.of(self).died(mob)
+		return
 	# A world player's kill is its own: the hero earns EXP by its share of the damage,
 	# and the kill (loot, quests) only when it dealt most of it.
 	var share := mob.party_share()

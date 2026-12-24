@@ -252,6 +252,8 @@ static func ensure() -> void:
 	# crystal, outside the travel chain (HeavenRealmData).
 	ZONES[HeavenRealmData.ID] = HeavenRealmData.zone()
 	ZONES[UnderworldData.ID] = UnderworldData.zone()
+	# The world boss's map, open at the fox's hours (FoxShrineData).
+	ZONES[FoxShrineData.ID] = FoxShrineData.zone()
 
 
 static func get_zone(id: StringName) -> Dictionary:

@@ -101,6 +101,7 @@ static func get_monster(id: StringName) -> Dictionary:
 	if SkyIsleData.has_monster(id): return SkyIsleData.monster(id)
 	if HeavenMonsters.has_monster(id): return HeavenMonsters.monster(id)
 	if UnderworldMonsters.has_monster(id): return UnderworldMonsters.monster(id)
+	if FoxShrineData.has_monster(id): return FoxShrineData.monster(id)
 	if StoryChapter2.has_monster(id): return StoryChapter2.monster(id)
 	if AscensionData.has_monster(id): return AscensionData.monster(id)
 	if StarMonsters.has(id): return StarMonsters.get_monster(id)
@@ -137,6 +138,7 @@ const ZONE_TUNING := {
 	# ดินแดนเทวาลัย: above the isle (HeavenRealmData).
 	&"heaven_realm": HeavenRealmData.TUNING,
 	&"underworld": UnderworldData.TUNING,
+	&"fox_shrine": FoxShrineData.TUNING,
 }
 ## Late bosses gained boss health (index 2) when single-target skills began to
 ## out-hit area skills (ClassData.SINGLE_EDGE), so boss fights keep their length.
@@ -147,6 +149,7 @@ const LATE_HP := {
 	&"sky_citadel": 3.5, &"eclipse_realm": 4.0, &"lotus_sanctum": EndgameFields.LATE_HP, &"drowned_abyss": EndgameFields.LATE_HP,
 	&"sky_dragon_isle": SkyIsleData.LATE_HP, &"heaven_realm": HeavenRealmData.LATE_HP,
 	&"underworld": UnderworldData.LATE_HP,
+	&"fox_shrine": FoxShrineData.LATE_HP,
 }
 static var _home_zone := {}
 ## The gems' share of the heroes' fighting, given back to the monsters when the gem system
@@ -195,6 +198,8 @@ static func home_zone(id: StringName) -> StringName:
 		return AscensionData.home_of(id)
 	if UnderworldMonsters.has_monster(id):
 		return UnderworldData.ID
+	if FoxShrineData.has_monster(id):
+		return FoxShrineData.ID
 	if _home_zone.is_empty():
 		ZoneData.ensure()
 		for zone_id in ZoneData.ZONES:

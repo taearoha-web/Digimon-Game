@@ -77,7 +77,7 @@ const THEME_SETS := {
 const ATMOSPHERE := {
 	&"meadow": [0.0019, 0.35], &"digital": [0.0030, 0.0], &"desert": [0.0014, 0.6], &"snow": [0.0016, 0.0],
 	&"volcano": [0.0030, 0.7], &"graveyard": [0.0032, 0.0], &"swamp": [0.0034, 0.2], &"storm": [0.0028, 0.0],
-	&"underworld": [0.003, 0.75], &"sky": [0.0013, 0.5], &"abyss": [0.003, 0.6], &"void": [0.0026, 0.0], &"village": [0.0017, 0.4],
+	&"underworld": [0.003, 0.75], &"fox_shrine": [0.0022, 0.1], &"sky": [0.0013, 0.5], &"abyss": [0.003, 0.6], &"void": [0.0026, 0.0], &"village": [0.0017, 0.4],
 }
 ## The third ground colour per theme: [colour, amount, glow] (see terrain_art.gdshader).
 const ACCENTS := {
@@ -97,7 +97,7 @@ const GROUND_DETAIL := {
 	&"storm": [SurfaceKit.ROCK, 5.0, 0.7, SurfaceKit.DIRT, 0.7], &"sky": [SurfaceKit.GRASS, 5.2, 0.5, SurfaceKit.COBBLE, 0.7],
 	&"abyss": [SurfaceKit.ROCK, 5.0, 0.75, SurfaceKit.DIRT, 0.7], &"void": [SurfaceKit.ROCK, 5.4, 0.5, SurfaceKit.COBBLE, 0.6],
 }
-const MOONS := {&"underworld": Color("ff5a3c"), &"abyss": Color("ff7a66"), &"graveyard": Color("f6f0dc"), &"void": Color("c8b8ff"), &"digital": Color("ece2ff")}
+const MOONS := {&"fox_shrine": Color("fff0dc"), &"underworld": Color("ff5a3c"), &"abyss": Color("ff7a66"), &"graveyard": Color("f6f0dc"), &"void": Color("c8b8ff"), &"digital": Color("ece2ff")}
 
 static var _tuft: ArrayMesh
 static var _terrain_shader: Shader
