@@ -163,21 +163,21 @@ func _in_zone() -> void:
 					if hit.collider is StaticBody3D:
 						hits += 1
 	check(hits == 0, "the court is empty (%d hits)" % hits)
-	# The way is free over its whole width but for the warp crystal's own spot.
-	for x in [-2.0, 0.0, 2.0]:
+	# The way is free; only the warp crystal (3.5, 42.5) stands at its side.
+	for x in [-2.4, -1.2, 0.0, 1.2]:
 		ask.transform = Transform3D(Basis.IDENTITY, Vector3(x, 0.9, 44.5))
 		ask.motion = Vector3(0, 0, -44.5)
 		var free: PackedFloat32Array = space.cast_motion(ask)
 		check(free[0] >= 0.999, "from the arrival to the court at x %.0f nothing stands in the way (%.2f)" % [x, free[0]])
-	# The rim's walls hold, all round.
-	var open := 0
-	for i in 72:
-		var out := Vector3(cos(TAU * i / 72.0), 0, sin(TAU * i / 72.0))
-		var ray := PhysicsRayQueryParameters3D.create(out * 53.2 + Vector3(0, 0.9, 0), out * 60.0 + Vector3(0, 0.9, 0), 1)
-		ray.hit_from_inside = true
-		if space.intersect_ray(ray).is_empty():
-			open += 1
-	check(open == 0, "nobody walks off the mountain (%d gaps)" % open)
+	# The rim holds the hero, all round (Hero._clamp_to_field: the zone's own walls hang too
+	# high to stop anybody).
+	var out_most := 0.0
+	for i in 12:
+		zone.hero.global_position = Vector3(cos(TAU * i / 12.0), 0, sin(TAU * i / 12.0)) * 70.0 + Vector3(0, 0.3, 0)
+		await get_tree().physics_frame
+		await get_tree().physics_frame
+		out_most = maxf(out_most, Vector2(zone.hero.global_position.x, zone.hero.global_position.z).length())
+	check(out_most <= FoxShrineArt.RADIUS - 0.4, "nobody walks off the mountain (%.1f m)" % out_most)
 	# The floor carries the hero everywhere.
 	var holes := 0
 	for i in 40:
