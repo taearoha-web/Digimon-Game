@@ -1407,7 +1407,7 @@ static func hero_makes_side(at: int) -> bool:
 static func rivals_of(g: int, at: int) -> Array[int]:
 	var out: Array[int] = []
 	for o in guilds_at(at):
-		if o != g and not WorldPlayers.members_at(o, float(at)).is_empty():
+		if o != g and WorldPlayers.any_member_at(o, float(at)):
 			out.append(o)
 	return out
 
