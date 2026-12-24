@@ -9,7 +9,7 @@ extends MonsterVisual
 enum Ch { BX, BY, BZ, PITCH, YAW, ROLL, CHEST, CHEST_YAW, NECK, NECK_YAW, HEAD, HEAD_YAW, HEAD_ROLL, JAW, EARS,
 	LX, LY, LZ, LP, RX, RY, RZ, RP, HLX, HLY, HLZ, HRX, HRY, HRZ,
 	SPREAD, REACH, BACK, WAVE, FWD, LIMP, BLAZE, LID, CHARGE, GROW, SHAKE, COUNT }
-const REST := {Ch.HEAD: -7.0, Ch.SPREAD: 1.0, Ch.REACH: 1.0, Ch.BACK: 1.0, Ch.WAVE: 1.0, Ch.GROW: 1.0}
+const REST := {Ch.HEAD: -10.0, Ch.SPREAD: 1.0, Ch.REACH: 1.0, Ch.BACK: 1.0, Ch.WAVE: 1.0, Ch.GROW: 1.0}
 ## Angles in degrees (+ is up / to its left), the rest in mesh metres. What a pose leaves out rests.
 const POSES := {
 	"rest": {},
@@ -44,7 +44,7 @@ const POSES := {
 	"moon": {Ch.PITCH: 40.0, Ch.BY: -2.2, Ch.BZ: -0.4, Ch.CHEST: -22.0, Ch.NECK: 9.0, Ch.HEAD: -33.0, Ch.JAW: 0.12, Ch.EARS: -0.4,
 		Ch.LX: -0.3, Ch.LZ: -1.3, Ch.RX: 0.3, Ch.RZ: -1.3, Ch.HLX: 0.9, Ch.HLZ: 1.9, Ch.HRX: -0.9, Ch.HRZ: 1.9,
 		Ch.SPREAD: 0.6, Ch.REACH: 1.42, Ch.BACK: 0.55, Ch.WAVE: 1.2, Ch.BLAZE: 1.0, Ch.CHARGE: 0.8, Ch.GROW: 1.16},
-	"moon_cry": {Ch.PITCH: 44.0, Ch.BY: -2.1, Ch.BZ: -0.4, Ch.CHEST: -33.0, Ch.NECK: -2.0, Ch.HEAD: -5.0, Ch.JAW: 1.15, Ch.EARS: 0.6,
+	"moon_cry": {Ch.PITCH: 44.0, Ch.BY: -2.1, Ch.BZ: -0.4, Ch.CHEST: -33.0, Ch.NECK: -2.0, Ch.HEAD: -11.0, Ch.JAW: 1.1, Ch.EARS: 0.6,
 		Ch.LX: -0.3, Ch.LZ: -1.4, Ch.RX: 0.3, Ch.RZ: -1.4, Ch.HLX: 0.9, Ch.HLZ: 1.9, Ch.HRX: -0.9, Ch.HRZ: 1.9,
 		Ch.SPREAD: 0.76, Ch.REACH: 1.5, Ch.BACK: 0.45, Ch.WAVE: 2.0, Ch.BLAZE: 1.0, Ch.CHARGE: 1.0, Ch.GROW: 1.2, Ch.SHAKE: 1.0},
 	"roar": {Ch.PITCH: 9.0, Ch.BY: -0.5, Ch.BZ: 0.3, Ch.CHEST: 4.0, Ch.NECK: 2.0, Ch.HEAD: -15.0, Ch.JAW: 1.25, Ch.EARS: 1.0, Ch.LX: 0.5, Ch.LZ: 0.5, Ch.RX: -0.5, Ch.RZ: 0.5,
