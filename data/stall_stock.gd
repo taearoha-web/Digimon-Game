@@ -130,6 +130,9 @@ const KEYWORDS := [
 	["jewel", ["scroll", "crystal", "เวท", "magic", "market"]],
 ]
 
+## Windows whose lots are kept made (lots_for): more than there are stalls at a busy hour,
+## or a buy request, which looks through them all, would make every one again.
+const LOTS_KEPT := 320
 static var _by_name := {}
 static var _sellers := {}
 static var _lots := {}
@@ -382,7 +385,7 @@ static func lots_for(key: String, spec: String, level: int, stars: int, cls: Str
 	# The chat and the stall screen ask often: a window's lots are made once (copies out).
 	var memo := "%s|%s|%d|%d|%s" % [key, spec, level, stars, cls]
 	if not _lots.has(memo):
-		if _lots.size() > 96:
+		if _lots.size() > LOTS_KEPT:
 			_lots.clear()
 		_lots[memo] = _make_lots(key, spec, level, stars, cls)
 	var out: Array[Dictionary] = []
