@@ -131,38 +131,114 @@ static func install(player: AnimationPlayer, skeleton: Skeleton3D, family: Strin
 	var key := cache_key + ":" + String(family)
 	if not _libraries.has(key):
 		var original := player.get_animation_library("")
-		var library := AnimationLibrary.new()
-		var rig_name := rig_name_of(cache_key)
-		var path := DIRECTORY + rig_name + "_" + String(family) + ".res"
-		var overlay: AnimationLibrary
 		if authoring:
+			var rig_name := rig_name_of(cache_key)
 			var rig := _rig(skeleton, corrections, gear_scale)
 			rig["name"] = rig_name
-			overlay = _bake(original, skeleton, family, rig)
+			var overlay := _bake(original, skeleton, family, rig)
+			var path := DIRECTORY + rig_name + "_" + String(family) + ".res"
 			DirAccess.make_dir_recursive_absolute(DIRECTORY)
 			var saved := ResourceSaver.save(overlay, path, ResourceSaver.FLAG_COMPRESS)
 			assert(saved == OK, "Could not save weapon poses: " + path)
+			_libraries[key] = _Merge.new(original, overlay).run()
 		else:
-			overlay = load(path) as AnimationLibrary
-			if overlay == null:
-				push_error("Missing weapon poses: " + path)
+			var work := _merge(family, cache_key, original)
+			if work == null:
 				return
-		for name in original.get_animation_list():
-			var source := original.get_animation(name)
-			if overlay.has_animation(name):
-				var merged := source.duplicate() as Animation
-				var arms := overlay.get_animation(name)
-				for track in arms.get_track_count():
-					var old := merged.find_track(arms.track_get_path(track), arms.track_get_type(track))
-					if old >= 0:
-						merged.remove_track(old)
-					arms.copy_track(track, merged)
-				library.add_animation(name, merged)
-			else:
-				library.add_animation(name, source)
-		_libraries[key] = library
+			_libraries[key] = work.run()
+			_merging = null
 	player.remove_animation_library("")
 	player.add_animation_library("", _libraries[key])
+
+
+## install's work for a class on a body nobody wears yet, in steps short enough to share a
+## frame each (HeroVisual.dress_ahead): a hero put in the map after them finds its library.
+## [param original]: the body's clips. None once the library is there, or while the body is
+## new (its own first clips are made when it is first set up).
+static func ahead(family: StringName, cache_key: String, original: AnimationLibrary) -> Array[Callable]:
+	var steps: Array[Callable] = []
+	var key := cache_key + ":" + String(family)
+	if authoring or _libraries.has(key) or original == null or not original.has_animation("Fly_Hover"):
+		return steps
+	# (the reading alone is the first)
+	steps.append(func() -> Variant: return null if _libraries.has(key) else _merge(family, cache_key, original))
+	for i in MERGE_STEPS:
+		steps.append(func() -> Variant: return _merge_on(key))
+	return steps
+
+
+## Clips a step of [method ahead] merges at most (the largest poses, the umbrella's, are 18
+## clips); what is left after the steps, install() does.
+const MERGE_CLIPS := 3
+const MERGE_STEPS := 6
+## The library being made by steps, one at a time.
+static var _merging: _Merge
+
+
+static func _merge(family: StringName, cache_key: String, original: AnimationLibrary) -> _Merge:
+	var key := cache_key + ":" + String(family)
+	if _merging != null and _merging.key == key and _merging.original == original:
+		return _merging
+	var path := DIRECTORY + rig_name_of(cache_key) + "_" + String(family) + ".res"
+	var overlay := load(path) as AnimationLibrary
+	if overlay == null:
+		push_error("Missing weapon poses: " + path)
+		return null
+	_merging = _Merge.new(original, overlay)
+	_merging.key = key
+	return _merging
+
+
+## Returns the library once it is whole: held by whoever asked, it stays until the hero is there.
+static func _merge_on(key: String) -> Variant:
+	if _merging != null and _merging.key == key:
+		if not _libraries.has(key):
+			if not _merging.some(MERGE_CLIPS):
+				return null
+			_libraries[key] = _merging.library
+		_merging = null
+	return _libraries.get(key)
+
+
+## The body's clips with a class's arms laid over them, clip by clip.
+class _Merge extends RefCounted:
+	var key := ""
+	var original: AnimationLibrary
+	var library := AnimationLibrary.new()
+	var _overlay: AnimationLibrary
+	var _names: Array[StringName] = []
+
+	func _init(p_original: AnimationLibrary, p_overlay: AnimationLibrary) -> void:
+		original = p_original
+		_overlay = p_overlay
+		_names = original.get_animation_list()
+
+	func run() -> AnimationLibrary:
+		some(_names.size())
+		return library
+
+	## Merges up to [param count] clips more; returns whether that was all.
+	func some(count: int) -> bool:
+		while not _names.is_empty():
+			var name := _names[0]
+			var source := original.get_animation(name)
+			if not _overlay.has_animation(name):
+				library.add_animation(name, source)
+				_names.pop_front()
+				continue
+			if count <= 0:
+				return false
+			count -= 1
+			_names.pop_front()
+			var merged := source.duplicate() as Animation
+			var arms := _overlay.get_animation(name)
+			for track in arms.get_track_count():
+				var old := merged.find_track(arms.track_get_path(track), arms.track_get_type(track))
+				if old >= 0:
+					merged.remove_track(old)
+				arms.copy_track(track, merged)
+			library.add_animation(name, merged)
+		return true
 
 
 static func _bake(original: AnimationLibrary, skeleton: Skeleton3D, family: StringName, rig: Dictionary) -> AnimationLibrary:
