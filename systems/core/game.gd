@@ -64,6 +64,9 @@ const WORLD_EPOCH := 1796425200
 ## "noticed": the title's one-time notice shown, "removed": characters it removed}.
 const REOPEN_PATH := "user://toon_tale_world_epoch.json"
 const AUTOSAVE_INTERVAL := 10.0
+## The autosave after something that would hurt to lose (save_soon): the frame after it, but
+## never sooner than this many seconds after the last save.
+const SAVE_SOON_GAP := 3.0
 ## The web audio mixer silent this long while the page is shown: iOS is often about to
 ## close it (a v0.9.4 report: 28 s without a mix, then gone). The game saves at once,
 ## once per silence, and marks it in the session report.
@@ -115,6 +118,8 @@ var current_zone: StringName = &"town"
 var rng := RandomNumberGenerator.new()
 var _autosave_timer := 0.0
 var _dirty := false
+## The next autosave is wanted soon (save_soon).
+var _save_soon := false
 ## Seconds since the AI buyers last looked at the hero's stall (PlayerStall.tick).
 var _stall_timer := 0.0
 ## The browser owns authentication and async uploads. The game only sends
@@ -208,7 +213,8 @@ func _process(delta: float) -> void:
 		_stall_timer = 0.0
 		PlayerStall.tick(WorldPresence.clock())
 	_autosave_timer += delta
-	if _autosave_timer > AUTOSAVE_INTERVAL and _dirty:
+	if _dirty and _autosave_timer > (SAVE_SOON_GAP if _save_soon else AUTOSAVE_INTERVAL):
+		_save_soon = false
 		if save():
 			autosaved.emit()
 		else:
@@ -1068,6 +1074,7 @@ func save() -> bool:
 	_remember_slot()
 	_autosave_timer = 0.0
 	_dirty = false
+	_save_soon = false
 	_queue_cloud_save()
 	# The world players' party EXP is kept with the world, beside the slots.
 	WorldPlayers.store()
@@ -2124,6 +2131,16 @@ func mark_dirty() -> void:
 	_dirty = true
 
 
+## Something was gained or spent that must not be lost if the page goes down (a legendary
+## drop, gold, jewels at the forge): the autosave comes early instead of within ten seconds.
+## Many of them close together share one save (SAVE_SOON_GAP), and the ten seconds start
+## again after it, so this moves a save rather than adding one. A level and a trade save at
+## once by themselves.
+func save_soon() -> void:
+	_dirty = true
+	_save_soon = true
+
+
 func say(text: String, kind: StringName = &"info") -> void:
 	toast.emit(text, kind)
 
@@ -3119,6 +3136,8 @@ func add_gold(amount: int) -> void:
 	profile["gold"] = maxi(0, int(profile["gold"]) + amount)
 	gold_changed.emit(profile["gold"])
 	mark_dirty()
+	if amount < 0:
+		save_soon()
 
 
 func spend_gold(amount: int) -> bool:
@@ -3443,6 +3462,7 @@ func add_item(item: Dictionary) -> bool:
 		if int(item.get("rarity", 0)) >= 4:
 			flag_max("got_mythic", 1)
 		check_achievements()
+		save_soon()
 	inventory_changed.emit()
 	item_gained.emit(item)
 	mark_dirty()
@@ -3478,6 +3498,7 @@ func jewel_count(id: String) -> int:
 
 ## Takes `count` jewels of `id` from the bag (the caller checked there are enough).
 func _spend_jewels(id: String, count: int) -> void:
+	save_soon()
 	var left := count
 	for i in range(profile["inv"].size() - 1, -1, -1):
 		var item: Dictionary = profile["inv"][i]
