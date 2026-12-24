@@ -103,7 +103,7 @@ func _build_lobby(note := "") -> void:
 	var stars := int(Game.paragon().level)
 	var preview := RaidData.rewards(int(Game.profile.level), stars, true, RandomNumberGenerator.new())
 	var chest := "หีบเคลียร์แรกของวัน (%s): " % ("ยังไม่ได้รับ" if RaidData.first_chest_ready() else "รับแล้ววันนี้")
-	var reward_text := chest + "เหรียญ %d · EXP %d · เพชรม่วง/ชมพู/ชาออส · ขนนก (50 ดาว+) · แก่นเทพหลอมเซต (250 ดาว การันตีหีบแรก, รอบสองลุ้น 25%%; 200 ดาวลุ้น)\nรอบที่สองของวัน: ครึ่งหนึ่งของหีบแรก" % [int(preview.gold), int(preview.exp)]
+	var reward_text := chest + "เหรียญ %s · EXP %s · เพชรม่วง/ชมพู/ชาออส · ขนนก (50 ดาว+) · แก่นเทพหลอมเซต (250 ดาว การันตีหีบแรก, รอบสองลุ้น 25%%; 200 ดาวลุ้น)\nรอบที่สองของวัน: ครึ่งหนึ่งของหีบแรก" % [PlayerStall.thousands(int(preview.gold)), PlayerStall.thousands(int(preview.exp))]
 	list.add_child(_card("รางวัล", reward_text))
 	# The party.
 	var names: PackedStringArray = ["คุณ (Lv.%d%s)" % [int(Game.profile.level), (" ★%d" % stars) if stars > 0 else ""]]

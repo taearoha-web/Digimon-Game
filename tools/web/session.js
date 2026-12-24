@@ -76,17 +76,20 @@
   }
   // The engine's loop has stopped for good (out of memory, a fault inside the engine): the
   // picture stands still and nothing in the game can say so. Its sample every five seconds
-  // is the sign of life; frames of the page are counted so that a page that was itself held
-  // up or hidden is not mistaken for it.
+  // is the sign of life; frames of the page are counted, and each adds a second at most, so
+  // that a page that was itself held up or hidden, a computer that slept with the page on
+  // show or a clock put forward is not mistaken for it.
   const SILENT_MS = 25000, SILENT_AFTER_FAULT_MS = 9000, SILENT_FRAMES = 60;
-  let quietFrames = 0, aliveAt = 0, faultAt = 0, stopped = false;
+  let quietFrames = 0, quietMs = 0, quietAt = 0, aliveAt = 0, faultAt = 0, stopped = false;
   // Hidden, or a panel of the page over the game: its loop rests, and that is no silence.
-  function engineRests() { quietFrames = 0; if (aliveAt) aliveAt = Date.now(); }
+  function engineRests() { quietFrames = quietMs = quietAt = 0; if (aliveAt) aliveAt = Date.now(); }
   function watchEngine() {
-    if (stopped || !aliveAt || (refresh !== 'idle' && refresh !== 'failed')) { quietFrames = 0; return; }
+    if (stopped || !aliveAt || (refresh !== 'idle' && refresh !== 'failed')) { quietFrames = quietMs = quietAt = 0; return; }
     quietFrames++;
-    const silent = Date.now() - aliveAt;
-    if (quietFrames < SILENT_FRAMES || silent < (faultAt > aliveAt ? SILENT_AFTER_FAULT_MS : SILENT_MS)) return;
+    const now = Date.now();
+    if (quietAt) quietMs += Math.min(1000, Math.max(0, now - quietAt));
+    quietAt = now;
+    if (quietFrames < SILENT_FRAMES || quietMs < (faultAt > aliveAt ? SILENT_AFTER_FAULT_MS : SILENT_MS)) return;
     stopped = true;
     event('engine_stopped'); snapshot();
     if (window.toonEngineStopped) window.toonEngineStopped();
@@ -342,7 +345,7 @@
       try {
         const data = typeof raw === 'string' ? JSON.parse(raw) : raw;
         // An allowlist prevents this hook from copying any player/profile data.
-        metrics = {}; metricsAt = aliveAt = Date.now(); quietFrames = 0;
+        metrics = {}; metricsAt = aliveAt = Date.now(); quietFrames = quietMs = 0;
         for (const key of ['staticBytes', 'videoBytes', 'nodes', 'objects', 'resources', 'orphans', 'loot', 'quality', 'fps', 'auto', 'kills', 'saveAgeSeconds', 'drawCalls', 'triangles', 'renderObjects', 'processMs', 'physicsMs', 'soundPlayRequests', 'audioStreamMode', 'audioStallSeconds', 'paused', 'heroDead', 'screenOpen', 'hot']) {
           if (typeof data[key] === 'boolean' || (typeof data[key] === 'number' && Number.isFinite(data[key]) && data[key] >= 0)) metrics[key] = data[key];
         }

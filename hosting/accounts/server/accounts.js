@@ -486,7 +486,7 @@ function validLeague(league) {
 // (LegendWings.STATS / MODELS: keep these equal), it is Lv.1, of no class, mythic (4), and
 // an account may hold one pair of a season across every character, the shared storage and
 // what is worn.
-const LEGEND_FROM_WEEK = 2970;
+const LEGEND_FROM_WEEK = 2973;
 // The 350-star class sets (Star350Gear in the game: keep these equal): the class weapon,
 // armour, helm, boots, ring or amulet, marked star350: 1, Lv.450 (worn from 350 stars),
 // mythic (4), of one class, +0 to +15, and never a star, divine, set, dragon, 500-star or

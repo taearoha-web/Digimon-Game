@@ -111,7 +111,7 @@ const POTIONS := {
 	"town_scroll": {"name": "ใบวาร์ปกลับเมือง", "desc": "วาร์ปกลับหมู่บ้านทันที", "town": true, "price": 120, "color": Color("c9ffb0")},
 	# Halloween event drop only (WorldEvents.HALLOWEEN_DROP), never sold in shops.
 	# Every map's monsters drop it (Candy.DROP_CHANCE), never sold in shops.
-	"candy": {"name": "ลูกกวาด", "desc": "EXP x2 + โอกาสดรอปไอเท็มและเพชรทุกชนิด x1.5 นาน 1 ชั่วโมง (นับเวลาจริง ออกจากเกมเวลาก็ยังเดิน · กินได้ทีละเม็ด · ใช้ร่วมกับกล่องซานต้าได้ คูณกัน) · มอนทุกตัวทุกแมพดรอป 1%", "candy": true, "price": 200, "color": Color("ff5f9e")},
+	"candy": {"name": "ลูกกวาด", "desc": "EXP x2 + โอกาสดรอปไอเทมและเพชรทุกชนิด x1.5 นาน 1 ชั่วโมง (นับเวลาจริง ออกจากเกมเวลาก็ยังเดิน · กินได้ทีละเม็ด · ใช้ร่วมกับกล่องซานต้าได้ คูณกัน) · มอนทุกตัวทุกแมพดรอป 1%", "candy": true, "price": 200, "color": Color("ff5f9e")},
 	"halloween": {"name": "น้ำยาฮาโลวีน", "desc": "สุ่ม EXP x2 หรือ x3 + โจมตี 10% + ดรอป 10% นาน 1 ชั่วโมง (นับเวลาจริง ออกจากเกมเวลาก็ยังเดิน)", "exp_boost": true, "price": 500, "color": Color("ff8a1f")},
 }
 ## The Halloween potion: EXP x2 or x3 (an even roll) for EXP_BOOST_TIME seconds.
@@ -683,7 +683,7 @@ static func stat_lines(item: Dictionary) -> Array[String]:
 		lines.append("พลังโจมตี +%d%s" % [int(stats.atk), note])
 	if stats.has("def"): lines.append("พลังป้องกัน +%d" % int(stats.def))
 	if stats.has("hp"): lines.append("HP +%d" % int(stats.hp))
-	if stats.has("matk"): lines.append("พลังโจมตีเวทย์ +%d (ใช้กับสายเวทย์เท่านั้น: จอมเวทย์ นักบวช ผู้อัญเชิญ นักดนตรี)" % int(stats.matk))
+	if stats.has("matk"): lines.append("พลังโจมตีเวทย์ +%d (ใช้กับสายเวทย์เท่านั้น)" % int(stats.matk))
 	if stats.has("mp"): lines.append("MP +%d" % int(stats.mp))
 	if stats.has("crit"): lines.append("คริติคอล +%.1f%%" % (float(stats.crit) * HeroStats.GEAR_CRIT_SCALE * 100.0))
 	# The stat points it needs (StatBuild.need), for the one looking.
@@ -745,5 +745,5 @@ static func detail_lines(item: Dictionary) -> Array[String]:
 	if String(item.get("slot", "")) in HeroStats.OUTFIT_SLOTS:
 		lines.append("ชุดครบ เกราะ+หมวก+รองเท้า: +10 ป้องกัน/HP +10% · +11 15% · +12 20% · +13 25% · +14 30% · +15 50% (นับจาก + ต่ำสุดของ 3 ชิ้น)")
 	if str(item.get("set", "")) != "" and SetBonus.set_of(item) == "":
-		lines.append("เซ็ต: %s (ใส่ 2/3/4 ชิ้นได้โบนัส)" % set_label(item.set))
+		lines.append("เซต: %s (ใส่ 2/3/4 ชิ้นได้โบนัส)" % set_label(item.set))
 	return lines

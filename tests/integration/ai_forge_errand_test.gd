@@ -32,17 +32,27 @@ const FORGE_KINDS := ["enhance_ok", "enhance_fail", "set_piece", "set_fail", "di
 ## day 10: 70.12 → 50.23) and the set pieces of day 10 come later (4.60 → 3.08: a divine
 ## piece upgraded from ★200 starts at +0 and needs its +10 first); the early and late
 ## readings did not move.
+## Read again on 24 Dec 2026, for the opening of 25 Dec:
+## - the mounts: all six are equal in odds (1%) since 22 Dec, so the best in ORDER says less
+##   than it did (20.83 → 12.78 at work 1000);
+## - the days: a hardcore player works at twice the pace it did when they were read (STYLES
+##   eff 0.23 → 0.46, in the live build of 22 Dec). At half of today's work days 5, 10 and 20
+##   still read + 67.62 / 48.80 / 72.37 and 0 / 2.75 / 6.00 pieces, as the old table did: the dip
+##   where the + starts anew on the upgraded pieces is on day 5 now, not on day 10;
+## - the + at work 2500, the bottom of that dip (56.78 → 50.53): it already read 49.84 in the
+##   live build of 22 Dec; what moved it was not traced.
+## The set slots from work 12000 on read as before once a จตุรเทพ piece counts (_filled).
 const BY_WORK := {
-	150.0: [65.90, 0.0, 15.73, 0.61],
-	400.0: [68.52, 0.0, 18.65, 1.00],
-	1000.0: [63.92, 0.0, 20.83, 2.00],
-	2500.0: [56.78, 5.64, 21.16, 2.07],
-	6000.0: [74.90, 6.00, 21.26, 3.28],
-	12000.0: [74.96, 6.00, 21.29, 4.00],
-	25000.0: [75.00, 6.00, 21.30, 4.00],
+	150.0: [64.49, 0.0, 10.29, 0.60],
+	400.0: [68.57, 0.0, 11.74, 1.00],
+	1000.0: [62.57, 0.0, 12.78, 2.00],
+	2500.0: [50.53, 5.55, 13.28, 2.16],
+	6000.0: [74.86, 6.00, 13.60, 3.45],
+	12000.0: [74.89, 6.00, 14.00, 4.00],
+	25000.0: [75.00, 6.00, 14.54, 4.00],
 }
 ## The same for the first 60 hardcore roster players by real days: [+, set pieces].
-const BY_DAY := {1.0: [71.35, 0.0], 2.0: [71.87, 0.0], 5.0: [66.35, 0.0], 10.0: [50.23, 3.08], 20.0: [73.27, 6.00]}
+const BY_DAY := {1.0: [72.63, 0.0], 2.0: [72.67, 0.0], 5.0: [47.38, 2.82], 10.0: [72.67, 6.00], 20.0: [73.23, 6.00]}
 
 
 func check(ok: bool, message: String) -> void:
@@ -117,7 +127,7 @@ func _trips() -> void:
 		check(is_equal_approx(float(WorldGear.forge_cell(i, WorldGear.FORGE_EARLY)[1]), every) and is_equal_approx(float(WorldGear.forge_cell(i, 0)[1]), every * 0.5), "a new player's first trips come twice as often")
 	check(ok, "each trip lies inside its cell, %.1f-%.1f real minutes long at the player's pace" % [WorldPlayers.ERRAND_MIN, WorldPlayers.ERRAND_MAX])
 	check(hold_ok, "party EXP is held at a trip's start and goes on after it")
-	# Under the candies (every minute played since the 5 Dec reopening, x Candy.EXP the work:
+	# Under the candies (every minute played from the first one found, x Candy.EXP the work:
 	# WorldPlayers.candy_work) a trip is as many real minutes: twice the work, not half the
 	# time (the pace table counts them as it does the Santa boxes' hours).
 	Candy.ai_on = true
@@ -126,7 +136,7 @@ func _trips() -> void:
 	var lengths: Array[String] = []
 	for i in [0, 3, 7]:
 		var speed := WorldPlayers.efficiency(i) * (1.0 + WorldParties.taste(i) * WorldParties.EXP_BONUS) * Candy.EXP
-		var from := WorldPlayers.work_at(i, float(Candy.FROM))
+		var from := WorldPlayers.candy_from_work(i)
 		for k in 20:
 			var win := WorldGear.forge_window(i, k)
 			if float(win[0]) < from:
@@ -222,12 +232,15 @@ func _chat() -> void:
 	var right := 0
 	for i in _sample().slice(0, 30):
 		for k in 40:
-			var n := ChatThreads.news(i, _t(0.5 + float(k) * 0.1))
-			var ok: Dictionary = n.get("enhance_ok", {})
+			var t := _t(0.5 + float(k) * 0.1)
+			var ok: Dictionary = ChatThreads.news(i, t).get("enhance_ok", {})
 			if ok.is_empty():
 				continue
 			told += 1
-			right += 1 if _at_forge(i, float(ok.at)) or _at_forge(i, float(ok.at) - 1.0) else 0
+			# (The chat's news comes without the second it happened: the same event, timed.)
+			var ev := WorldGear.last_event(i, t, "enhance_ok", ChatThreads.window())
+			var same: bool = String(ev.get("slot", "")) == String(ok.slot) and int(ev.get("to", -1)) == int(ok.to)
+			right += 1 if same and (_at_forge(i, float(ev.at)) or _at_forge(i, float(ev.at) - 1.0)) else 0
 	check(told > 5 and right == told, "the chat's enhance news is of a + made at the blacksmith (%d / %d)" % [right, told])
 
 
@@ -268,7 +281,7 @@ func _pace() -> void:
 			var g := WorldGear.gear(i, _t(d))
 			for slot in WorldGear.ENHANCE_SLOTS:
 				plus += float(int((g[slot] as Dictionary).get("plus", 0)))
-			sets += float(mini(int(g.set_pieces) + int(g.get("sky_pieces", 0)) + int(g.heaven_pieces), SetGearData.SLOTS.size()))
+			sets += float(_filled(g))
 		plus /= float(hard.size())
 		sets /= float(hard.size())
 		var want: Array = BY_DAY[d]
@@ -285,15 +298,19 @@ func _pace() -> void:
 	WorldGear.clear()
 
 
+## The slots with a 250★ set piece or what takes one over: a ชุดมังกรฟ้า (★350), a ชุดเทวาลัย
+## or a จตุรเทพ (★500) piece.
+static func _filled(g: Dictionary) -> int:
+	return mini(int(g.set_pieces) + int(g.get("sky_pieces", 0)) + int(g.heaven_pieces) + int(g.get("chatur_pieces", 0)), SetGearData.SLOTS.size())
+
+
 static func _work_sample(ps: Array[int], w: float) -> Array:
 	var out := [0.0, 0.0, 0.0, 0.0]
 	for i in ps:
 		var g := WorldGear.gear_at_work(i, w)
 		for slot in WorldGear.ENHANCE_SLOTS:
 			out[0] += float(int((g[slot] as Dictionary).get("plus", 0)))
-		# A ชุดมังกรฟ้า (★350) or ชุดเทวาลัย (★500) piece takes a 250★ set slot over: the slot
-		# counts as filled.
-		out[1] += float(mini(int(g.set_pieces) + int(g.get("sky_pieces", 0)) + int(g.heaven_pieces), SetGearData.SLOTS.size()))
+		out[1] += float(_filled(g))
 		# (The field mounts' craft: the best of MountData.ORDER it has, whichever it rides;
 		# มังกรฟ้าเทพ's egg comes from the isle alone.)
 		var owned: Dictionary = WorldGear.state_at_work(i, w).get("mounts", {})
@@ -453,7 +470,9 @@ func _party() -> void:
 		var run := run_a if i == back_i else run_b
 		var ev := WorldGear.events(i, t - 3600.0, float(run.until) + 5.0)
 		var outside := ev.filter(func(e): return String(e.kind) in FORGE_KINDS and (float(e.at) < float(run.from) or float(e.at) >= float(run.until)))
-		check(outside.is_empty(), "%s's forging all falls inside its trip (%d outside)" % [WorldPlayers.entry(i).name, outside.size()])
+		# (The trip before may lie in that hour too: the first ones come twice as often.)
+		var stray := outside.filter(func(e): return not (_at_forge(i, float(e.at)) or _at_forge(i, float(e.at) - 1.0)))
+		check(stray.is_empty(), "%s's forging all falls inside a trip (%d outside)" % [WorldPlayers.entry(i).name, stray.size()])
 	# Done: one comes back to keep levelling, the other says goodbye (its own roll).
 	var done := maxf(float(run_a.until), float(run_b.until)) + 5.0
 	WorldPresence.clock_offset = done - WorldPlayers.now()

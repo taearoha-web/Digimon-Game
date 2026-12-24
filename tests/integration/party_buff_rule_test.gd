@@ -36,7 +36,10 @@ static func expected(cls: StringName, skill: Dictionary) -> bool:
 	if bool(skill.fx.buff.get("self_only", false)):
 		return false
 	# ★500 buff: aegis_of_eternity (ผู้พิทักษ์ทีม) is a Defender team buff too, like เบ่งเลือด.
-	return cls == &"priest" or cls == &"bard" or String(skill.id) in ["brace", "aegis_of_eternity"]
+	return cls == &"priest" or cls == &"bard" or String(skill.id) in ["brace", "aegis_of_eternity",
+		# The Lunar and the Mechanic: the support buffs their texts promise to the whole party.
+		"lunar_dew", "fullmoon_revival", "moonveil_aegis", "twin_moon_blessing",
+		"steel_plating", "reinforced_frame", "titan_plating", "overdrive", "redline_engine", "god_engine", "war_machine_frame", "eternal_engine"]
 
 
 static func buff_skills(cls: StringName) -> Array:

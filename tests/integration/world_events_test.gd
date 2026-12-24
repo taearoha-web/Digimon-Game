@@ -26,6 +26,7 @@ func _ready() -> void:
 	ZoneData.ensure()
 	_schedule()
 	_festival3()
+	_gates()
 	_exp()
 	await _boss()
 	WorldPresence.clock_offset = 0.0
@@ -108,6 +109,36 @@ func _schedule() -> void:
 	check(line == "EXP x2 ใน 2 ชม.", "17:00 chip: the next event (%s)" % line)
 	line = WorldEvents.describe(thai(2026, 10, 31, 10, 0))
 	check(line.begins_with("โบนัสทอง +20% · ") and line.ends_with("ใน 9 ชม."), "Saturday chip: the gold bonus and the next event (%s)" % line)
+
+
+## The HUD's lines never call a hero to a place that is closed to it: below its level or
+## stars the line says what it asks for; a hero who may go in reads where it is.
+func _gates() -> void:
+	var rare := float(WorldEvents.rare_windows(WorldEvents.day_of(thai(2026, 12, 26, 12)))[0]) + 5.0
+	var fox := FoxShrineData.window_at(thai(2026, 12, 26, 12))
+	var call_t := float(GuildLeague.LEAGUE_START) - 300.0
+	Game.profile.level = 10
+	check(WorldEvents.rare_text(rare).contains("(ดาว %d+)" % SkyIsleData.ENTRY_STAR) and not WorldEvents.rare_text(rare).contains(SkyIsleData.TITLE), "Lv.10: the rare dragon asks for its stars (%s)" % WorldEvents.rare_text(rare))
+	for t in [float(fox.from) - 60.0, float(fox.from) + 60.0]:
+		check(WorldEvents.fox_text(t).contains("(ดาว %d+)" % FoxShrineData.ENTRY_STAR) and not WorldEvents.fox_text(t).contains(FoxShrineData.TITLE), "Lv.10: so does the fox (%s)" % WorldEvents.fox_text(t))
+	check(GuildLeague.call_text(call_t).contains("ชมได้") and GuildLeague.call_text(call_t).contains("Lv.%d" % Game.GUILD_LEVEL) and not GuildLeague.call_text(call_t).contains("รวมพล"), "outside a guild the war's call says it can be watched (%s)" % GuildLeague.call_text(call_t))
+	for d in 7:
+		var t := thai(2026, 12, 25 + d, 19, 35)
+		var z := ZoneData.get_zone(WorldEvents.boss_zone(t))
+		var line := WorldEvents.describe(t)
+		if int(z.get("star", 0)) > 0:
+			check(line.contains("(ดาว %d+)" % int(z.star)), "the world boss of a star field asks for its stars (%s)" % line)
+		else:
+			check(line.contains("(Lv.%d+)" % int(z.level[0])) == (int(z.level[0]) > 10), "the world boss names its field's level to a hero below it (%s)" % line)
+	Game.profile.level = Game.MAX_LEVEL
+	var stars := int(Game.paragon().level)
+	Game.paragon()["level"] = 400
+	check(WorldEvents.rare_text(rare).contains(SkyIsleData.TITLE) and WorldEvents.fox_text(float(fox.from) + 60.0).contains(FoxShrineData.TITLE), "★400: both say where")
+	Game.profile["flags"] = {Game.GUILD_FLAG: 1}
+	check(Game.guild() == 1 and GuildLeague.call_text(call_t).contains("รวมพลที่ผู้บัญชาการสงครามกิลด์"), "a guild's member is called to the commander")
+	Game.profile["flags"] = {}
+	Game.paragon()["level"] = stars
+	Game.profile.level = 1
 
 
 ## The third festival (23 Nov 2026 21:00 Thai to 30 Nov 21:00): EXP x3, jewels x3, for
@@ -441,7 +472,7 @@ func _joiners(zone: Zone, boss: Mob, special: WorldBoss) -> void:
 	p._shout_at = 0.0
 	check(p._pick_target() == boss, "within 40 m it goes for the world boss")
 	check(chat.size() == 1 and String(chat[0][0]) == String(m.name) and WorldEvents.BOSS_SHOUTS.has(String(chat[0][1])), "it shouts about it in the world chat (%s)" % str(chat))
-	check(is_instance_valid(p._bubble) and WorldEvents.BOSS_SHOUTS.has(String(p._bubble.text)), "and over its head")
+	check(is_instance_valid(p._bubble) and WorldEvents.BOSS_SHOUTS.has(String(p._bubble.get_meta("said"))), "and over its head")
 	p._pick_target()
 	p._pick_target()
 	check(chat.size() == 1 and p._shout_at >= Time.get_ticks_msec() * 0.001 + WorldEvents.BOSS_SHOUT_GAP - 1.0, "one shout per 30 s")

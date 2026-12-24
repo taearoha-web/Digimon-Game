@@ -13,16 +13,17 @@ func _ready() -> void:
 	GameSettings.load_settings()
 	EliteSkillArt.warm_geometry()
 	var catalogue: Array[Dictionary] = []
-	# Skill lines moved stages around (some elite skills now unlock at Lv.50-70, some
-	# Lv.80+ stages draw their own signature art): the catalogue is every class skill the
-	# elite art draws, and nearly every Lv.80+ stage is one of them.
+	# The elite art covers the first ten classes; the later ones (Muay Thai, gunslinger, lunar,
+	# mechanic, parasol) are drawn by their own art from their first skill on. Skill lines moved
+	# stages around (some elite skills unlock at Lv.50-70, some Lv.80+ stages never had elite
+	# art): nearly every Lv.80+ stage of a class it covers is one of them.
 	var late := 0
 	for family in ClassData.IDS:
-		for skill in ClassData.pool(family):
-			if skill.has("star"):
-				continue
-			# The gunslinger's skills are all drawn by its own art (GunslingerSkillArt).
-			if int(skill.level)>=80 and not GunslingerSkillArt.owns(skill):
+		var own := ClassData.pool(family).filter(func(s: Dictionary) -> bool: return not s.has("star"))
+		if not own.any(func(s: Dictionary) -> bool: return EliteSkillArt.handles(s)):
+			continue
+		for skill in own:
+			if int(skill.level)>=80:
 				late+=1
 			if EliteSkillArt.handles(skill):
 				catalogue.append(skill)
@@ -36,13 +37,17 @@ func _ready() -> void:
 			var snapshot: Dictionary=skill.duplicate(true)
 			var field := Node3D.new()
 			add_child(field)
-			if String(skill.id) in ["armageddon","judgment_ray"] or SkillSignature.owns(skill):
-				# These keep their own hit/visual clocks (dedicated tests cover damage), or draw their
-				# own signature art (combat/skill_art, covered by the skill_art_* tests).
+			if String(skill.id) in ["armageddon","judgment_ray"]:
+				# These keep their own hit/visual clocks (dedicated tests cover damage).
 				field.queue_free()
 				await field.tree_exited
 				continue
-			SkillShow.play(field,skill,Vector3(0,0,4),Vector3.ZERO)
+			if SkillSignature.owns(skill):
+				# Drawn by its own signature art now (combat/skill_art, the skill_art_* tests): the
+				# elite layer is played by itself.
+				EliteSkillArt.play(field,skill,Vector3(0,0,4),Vector3.ZERO)
+			else:
+				SkillShow.play(field,skill,Vector3(0,0,4),Vector3.ZERO)
 			casts+=1
 			var art := field.get_node_or_null("EliteSkill_"+String(skill.id)) as EliteSkillArt
 			check(art!=null,"runtime routes to new art")
@@ -101,5 +106,6 @@ func _ready() -> void:
 			meteor_field.queue_free()
 			await meteor_field.tree_exited
 		check(VfxBudget.counters()=={"particles":0,"decorations":0,"lights":0},"meteor cleanup under saturation")
+	check(casts>=400,"the elite art was really played (%d casts)"%casts)
 	print("ELITE LIFECYCLE: %s | %d casts, %d checks, %d failures, objects %d -> %d"%["PASS" if failures==0 else "FAIL",casts,checks,failures,baseline,final_count])
 	get_tree().quit(failures)

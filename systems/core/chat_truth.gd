@@ -130,7 +130,7 @@ static func speaker(i: int, t: float) -> Dictionary:
 	if int(wings.get("tier", 0)) > 0:
 		owned[String(wings.name)] = 0
 	var pieces := {int(g.get("set_pieces", 0)): true, int(g.get("divine_pieces", 0)): true}
-	for e in WorldGear.events(i, t - ChatThreads.window(), t):
+	for e in WorldGear.events(i, t - ChatThreads.window(), t, false):
 		for v in [int(e.get("from", 0)), int(e.get("to", 0)), int(e.get("from", 0)) + 1]:
 			pluses[v] = true
 		if String(e.kind) in ["set_piece", "divine_piece"]:

@@ -176,9 +176,9 @@ func _queue_rebuild() -> void:
 			_rebuild()).call_deferred()
 
 func _rebuild() -> void:
-	_gold.text = "เหรียญ: %d" % int(Game.profile.gold)
+	_gold.text = "เหรียญ: %s" % PlayerStall.thousands(int(Game.profile.gold))
 	var cost := Game.bag_expand_cost()
-	_expand.text = "ขยายกระเป๋า +%d (%d)" % [Game.BAG_STEP, cost] if cost > 0 else "กระเป๋าเต็มขนาด"
+	_expand.text = "ขยายกระเป๋า +%d (%s เหรียญ)" % [Game.BAG_STEP, PlayerStall.thousands(cost)] if cost > 0 else "กระเป๋าเต็มขนาด"
 	_expand.disabled = cost <= 0 or int(Game.profile.gold) < cost
 	_bag_title.text = "กระเป๋า (%d/%d) — แตะเพื่อฝาก" % [Game.profile.inv.size(), Game.bag_size()]
 	var stored := Game.storage()
@@ -247,8 +247,8 @@ func _row(item: Dictionary, action_label: String, action: Callable, lock := "") 
 	var detail := UIUtil.label(summary, &"SmallLabel")
 	if lock != "":
 		detail.add_theme_color_override("font_color", UIPalette.WARNING)
-	detail.clip_text = true
-	detail.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+	# (Whole: on a phone one line held the level and half the first stat.)
+	detail.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	info.add_child(detail)
 	var button := UIUtil.button(action_label, &"PrimaryButton", Vector2(110, 52))
 	button.disabled = lock != ""

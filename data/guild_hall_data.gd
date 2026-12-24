@@ -330,10 +330,10 @@ static func set_notice(text: String, t := -1.0) -> String:
 
 
 const AI_NOTICES: Array[String] = [
-	"พี่น้อง %s ทุกคน รอบ %s วันนี้ขอให้ทุกคนที่ติดตัวจริงมาพร้อมกัน ยาเต็มกระเป๋า เราจะเอาปราสาทมาให้ได้!",
+	"พี่น้อง %s ทุกคน รอบ %s นี้ขอให้ทุกคนที่ติดตัวจริงมาพร้อมกัน ยาเต็มกระเป๋า ปราสาทต้องเป็นของเรา!",
 	"ประกาศจากหัวหน้า: ตอนนี้ %s อยู่อันดับ %d ของลีก ใครว่างช่วยกันทำภารกิจกิลด์รายวันด้วย แต้มกิลด์แลกของดีได้",
-	"%s ปราสาทตอนนี้%s — รอบ %s เราจะไปเอาคืน ใครยังไม่ครบ 200 ดาวไปเก็บต่อก่อน แล้วมารวมพลที่โถง",
-	"ขอบคุณทุกคนที่ลงสนามสัปดาห์นี้ %s จะต้องเป็น%s ให้ได้ อย่าลืมมารับพรแห่งโถงก่อนออกล่าทุกครั้ง",
+	"%s ปราสาทตอนนี้%s ใครยังไม่ครบ 200 ดาวไปเก็บต่อก่อน แล้วมารวมพลที่โถง",
+	"ฝากทุกคนช่วยกันลงสนามกิลด์วอ %s จะต้องเป็น%s ให้ได้ อย่าลืมมารับพรแห่งโถงก่อนออกล่าทุกครั้ง",
 	"ใครเจอมือใหม่เข้า %s ช่วยพาเก็บดาวหน่อย ปาร์ตี้ 3 คนแบ่ง EXP กันคุ้มกว่า ส่วนตัวจริงสงคราม ซ้อมกับหุ่นในโถงได้ตลอด",
 	"นัดรวมพล: รอบ %s เวลาไทย ตัวจริงเจอกันหน้าผู้บัญชาการสงครามกิลด์ 10 นาทีก่อนเริ่ม %s สู้ ๆ!",
 	"หัวหน้าฝากไว้: อันดับลีกตอนนี้ %d พรแห่งโถงยังให้ EXP ดีอยู่ ใครกำลังปั้นดาวมานั่งพักก่อนออกไปล่าทุกครั้ง",
@@ -353,13 +353,13 @@ static func ai_notice(g: int, leader: String, t := -1.0) -> String:
 	var next := GuildLeague.next_slot(t)
 	var holder := GuildLeague.holder(w, GuildLeague.real_wars(w) if Game.has_profile else [])
 	var name := WorldPlayers.guild_name(g)
-	var castle := "เป็นของกิลด์ %s" % WorldPlayers.guild_name(holder) if holder > 0 and holder != g else ("เป็นของเราแล้ว" if holder == g else "ยังว่าง")
+	var castle := "เป็นของกิลด์ %s — รอบ %%s เราจะไปชิงมา" % WorldPlayers.guild_name(holder) if holder > 0 and holder != g else ("เป็นของเราแล้ว — รอบ %s เราต้องรักษาไว้ให้ได้" if holder == g else "ยังว่าง — รอบ %s เราจะไปยึดมา")
 	var rank := placement(g, t)
 	var fills: Array = []
 	match AI_NOTICES.find(line):
 		0: fills = [name, GuildLeague.clock_text(next)]
 		1: fills = [name, rank]
-		2: fills = [name, castle, GuildLeague.clock_text(next)]
+		2: fills = [name, castle % GuildLeague.clock_text(next)]
 		3: fills = [name, GuildLeague.LEAGUE_TITLE if rank > 1 else GuildLeague.EMPEROR_TITLE]
 		4: fills = [name]
 		5: fills = [GuildLeague.clock_text(next), name]
@@ -411,13 +411,13 @@ static func mates(g: int, t := -1.0, count := -1) -> Array[int]:
 const CHATTER: Array[String] = [
 	"มารับพรแห่งโถงก่อนออกล่าดีกว่า EXP เพิ่มตั้ง %d%%",
 	"รอบ %s นี้ใครติดตัวจริงบ้าง ไปพร้อมกันนะ",
-	"ปราสาท%s — รอบหน้าเราต้องยึดให้ได้",
+	"ปราสาท%s",
 	"ซ้อมกับหุ่นแล้วได้ DPS เท่าไหร่กันบ้าง 555",
 	"หัวหน้า %s ประกาศไว้ที่กระดาน ไปอ่านกันหน่อย",
 	"%s อันดับ %d ของลีก ยังไหวอยู่ สู้ ๆ",
-	"ใครยังไม่ครบ 200 ดาว เดี๋ยวพาไปสำนักบัวเก็บต่อ",
+	"ใครครบ %d ดาวแล้ว เดี๋ยวพาไป%sเก็บต่อ",
 	"โถงเราสวยสุดในสี่กิลด์เลยว่าไหม",
-	"อย่าลืมภารกิจกิลด์รายวันนะ แต้มใกล้แลกชุดได้แล้ว",
+	"อย่าลืมภารกิจกิลด์รายวันนะ เก็บแต้มไว้แลกชุดกัน",
 	"นั่งพักแป๊บ เดี๋ยวออกไปล่าต่อ",
 ]
 
@@ -432,9 +432,15 @@ static func chatter(i: int, g: int, t := -1.0) -> String:
 	# "Who is in the line-up" only while a round is called (GuildLeague.call_slot).
 	if k == 1 and GuildLeague.call_slot(t) < 0:
 		k = 3
+	# It takes others along only to where it can go itself.
+	if k == 6 and int(WorldPlayers.progress_at(i, t).stars) < EndgameFields.ENTRY_STAR:
+		k = 9
+	# "Read the leader's notice" only once there is one (the hero may lead and not have written).
+	if k == 4 and bool(notice(g, t).empty):
+		k = 9
 	var w := GuildLeague.week_of(t)
 	var holder := GuildLeague.holder(w, GuildLeague.real_wars(w) if Game.has_profile else [])
-	var castle := "เป็นของ %s" % WorldPlayers.guild_name(holder) if holder > 0 and holder != g else ("เป็นของเราอยู่" if holder == g else "ยังว่าง")
+	var castle := "เป็นของ %s รอบหน้าเราต้องยึดให้ได้" % WorldPlayers.guild_name(holder) if holder > 0 and holder != g else ("เป็นของเราอยู่ รอบหน้าต้องรักษาไว้ให้ได้" if holder == g else "ยังไม่มีใครครอง รอบหน้าเราต้องยึดให้ได้")
 	var leader := Game.guild_leader_name(g, t) if Game.has_profile else WorldPlayers.guild_leader(g, t)
 	if leader == "":
 		leader = String(Game.profile.get("name", "")) if Game.has_profile and Game.guild() == g else WorldPlayers.guild_leader(g, t)
@@ -445,4 +451,5 @@ static func chatter(i: int, g: int, t := -1.0) -> String:
 		2: return CHATTER[k] % castle
 		4: return CHATTER[k] % leader
 		5: return CHATTER[k] % [WorldPlayers.guild_name(g), rank]
+		6: return CHATTER[k] % [EndgameFields.ENTRY_STAR, DivineRegionData.TITLE]
 	return CHATTER[k]

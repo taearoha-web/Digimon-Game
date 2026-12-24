@@ -100,11 +100,11 @@ const EXP_BONUS := 0.1
 ## The deciding round (รอบชี้ขาด, is_final): the season's last round counts its placement
 ## and capture points this many times, from season FINAL_FROM_WEEK on (the seasons before
 ## were scored without it and stay as they were). It is the season of the world's first
-## round (week_of(LEAGUE_START): Mon 30 Nov - Sun 6 Dec 2026, its last round the 6 Dec
+## round (week_of(LEAGUE_START): Mon 21 - Sun 27 Dec 2026, its last round the 27 Dec
 ## 20:30 one), so every season of this world has its deciding round; accounts.js
 ## LEGEND_FROM_WEEK keeps the same number (LegendWings.FROM_WEEK).
 const FINAL_MULT := 2
-const FINAL_FROM_WEEK := 2970
+const FINAL_FROM_WEEK := 2973
 const FINAL_TAG := "รอบชี้ขาด ×2"
 ## The week's two titles and the emperor's, who holds both.
 const LEAGUE_TITLE := "แชมป์ลีก"
@@ -1228,7 +1228,7 @@ static func claim(t := -1.0) -> String:
 static func reward_text(reward: Dictionary) -> String:
 	var parts: PackedStringArray = []
 	if int(reward.get("gold", 0)) > 0:
-		parts.append("%s ทอง" % GuildScreen._num(int(reward.get("gold", 0))))
+		parts.append("%s เหรียญ" % GuildScreen._num(int(reward.get("gold", 0))))
 	var jewels: Dictionary = reward.get("jewels", {})
 	for id in jewels:
 		parts.append("%s ×%d" % [ItemData.JEWELS[id].name, int(jewels[id])])
@@ -1355,7 +1355,7 @@ static func tick(t := -1.0) -> bool:
 	if hero_champion(t):
 		Game.say("%s กิลด์ของคุณเป็น%s: EXP +%d%% ทั้งสัปดาห์ และร้านลับ%sเปิดแล้ว" % [CROWN, CASTLE_TITLE, int(EXP_BONUS * 100.0), CASTLE_TITLE], &"success")
 	if Game.guild() > 0 and emperor_now(t) == Game.guild():
-		Game.say("กิลด์ของคุณเป็น%s! รับโบนัสเพชรเคออสและตำแหน่งได้ที่หน้าลีกกิลด์" % EMPEROR_TITLE, &"success")
+		Game.say("กิลด์ของคุณเป็น%s! รับโบนัสเพชรชาออสและตำแหน่งได้ที่หน้าลีกกิลด์" % EMPEROR_TITLE, &"success")
 	if not claimable(t).is_empty():
 		Game.say("กิลด์ของคุณติด 3 อันดับแรก! รับรางวัลได้ที่หน้าลีกกิลด์", &"success")
 	# The hero's name plate wears (or drops) the crown.
@@ -1581,6 +1581,14 @@ static func call_slot(t := -1.0) -> int:
 	return nxt if t >= float(nxt - CALL_AHEAD) and nxt >= LEAGUE_START else -1
 
 
+## Where a called round's people go: the war commander, to get ready for whoever is in a
+## guild; anyone else can only watch (the round once it has begun, from the same screen).
+static func gather_text() -> String:
+	if Game.guild() > 0:
+		return "รวมพลที่ผู้บัญชาการสงครามกิลด์ (หน้าโถงกิลด์)"
+	return "เริ่มแล้วชมได้ที่ผู้บัญชาการสงครามกิลด์ · ลงสนามต้อง Lv.%d และมีกิลด์" % Game.GUILD_LEVEL
+
+
 ## The HUD's countdown line while a round is called (call_slot), "" otherwise.
 static func call_text(t := -1.0) -> String:
 	if t < 0.0:
@@ -1589,11 +1597,13 @@ static func call_text(t := -1.0) -> String:
 	if at < 0:
 		return ""
 	var line := "⚔ สงครามกิลด์รอบ %s เริ่มใน %s" % [clock_text(at), until_text(at, t)]
+	if Game.guild() <= 0:
+		return line + "\n" + gather_text()
 	if t >= float(at - LOBBY_OPEN):
 		line += " · เปิดห้องรอแล้ว"
 	else:
 		line += " · เปิดห้องรอใน %s" % until_text(at - LOBBY_OPEN, t)
-	return line + "\nรวมพลที่ผู้บัญชาการสงครามกิลด์ (หน้าโถงกิลด์)"
+	return line + "\n" + gather_text()
 
 
 ## The round whose waiting room is open at t (from LOBBY_OPEN seconds before its start,

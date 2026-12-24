@@ -21,7 +21,7 @@ static func telegraph(art: StarSkillArt, caster: Node3D, skill: Dictionary, poin
 	var list: Variant = caster.get("_summons")
 	if list is Array and is_instance_valid(parent):
 		for s in list:
-			if s is Node3D and is_instance_valid(s) and not (s as Node).has_meta(ULT.KEEP_META):
+			if is_instance_valid(s) and s is Node3D and not (s as Node).has_meta(ULT.KEEP_META):
 				var kind: Variant = s.get("_kind")
 				var colour: Color = (kind as Dictionary).get("color", ULT.JADE) if kind is Dictionary else ULT.JADE
 				VfxArt.motes(parent, (s as Node3D).global_position + Vector3.UP * 1.2, colour, "star", 10, 0.9, 1.4, minf(time, 1.2))

@@ -262,7 +262,8 @@ func _announce(i: int, t: float) -> void:
 	var text := StallStock.announcement(i, t)
 	var lots := StallStock.stock(i, t)
 	var named := lots.filter(func(e): return text.contains(ItemData.name_of(e.item)) and text.contains(StallStock._thousands(int(e.price))))
-	check(text.begins_with("ร้าน%s: มี" % WorldPlayers.entry(i).name) and text.ends_with("แวะดูได้") and named.size() >= 1, "an announcement names a real lot and its price (%s)" % text)
+	var shop := String(WorldPlayers.entry(i).name)
+	check(text.replace("ร้าน ", "ร้าน").begins_with("ร้าน%s: มี" % shop.trim_prefix("ร้าน")) and text.ends_with("แวะดูได้") and named.size() >= 1, "an announcement names a real lot and its price (%s)" % text)
 	check(text == StallStock.announcement(i, t + 1.0), "the same call for a while")
 	var armor := _keeper("ร้านเกราะเจ๊หมวย")
 	var armor_text := StallStock.announcement(armor, t)
@@ -366,10 +367,10 @@ func _screen(i: int) -> void:
 	check(rows.size() == lots.size() and lots.size() > 0, "every lot of the stall is listed (%d rows, %d lots)" % [rows.size(), lots.size()])
 	var first := rows[0] as Control
 	var button := first.find_child("Buy", true, false) as Button
-	check(button != null and button.text == "ซื้อ %d" % int(lots[0].price), "a lot shows the stall's price (%s)" % (button.text if button else "?"))
+	check(button != null and button.text == "ซื้อ %s" % PlayerStall.thousands(int(lots[0].price)), "a lot shows the stall's price (%s)" % (button.text if button else "?"))
 	var sells := shop.find_children("*", "Button", true, false).filter(func(b): return String(b.name) == "Sell")
 	if not Game.profile.inv.is_empty():
-		check(sells.size() == Game.profile.inv.size() and (sells[0] as Button).text == "ขาย %d" % StallStock.sell_price(Game.profile.inv[0]), "the bag sells at the stall's price")
+		check(sells.size() == Game.profile.inv.size() and (sells[0] as Button).text == "ขาย %s" % PlayerStall.thousands(StallStock.sell_price(Game.profile.inv[0])), "the bag sells at the stall's price")
 	var gold := int(Game.profile.gold)
 	button.pressed.emit()
 	await get_tree().process_frame
@@ -387,7 +388,7 @@ func _screen(i: int) -> void:
 	row = shop.find_children("Lot_%d" % int(left[0].k), "", true, false)[0] as Control
 	var after := int(StallStock.stock(i).filter(func(e): return int(e.k) == int(left[0].k))[0].price)
 	check(StallStock.haggled(i, int(left[0].k)) != 0 and row.find_child("Haggle", true, false) == null and row.find_child("Haggled", true, false) != null, "the haggle is done once")
-	check((row.find_child("Buy", true, false) as Button).text == "ซื้อ %d" % after, "the row shows the haggled price (%d)" % after)
+	check((row.find_child("Buy", true, false) as Button).text == "ซื้อ %s" % PlayerStall.thousands(after), "the row shows the haggled price (%d)" % after)
 	# Consigning from the screen: a piece of gear goes whole, a stack has a stepper.
 	var consigns := shop.find_children("*", "Button", true, false).filter(func(b): return String(b.name) == "Consign")
 	check(consigns.size() == Game.profile.inv.size() and consigns.size() > 0, "every bag slot can be consigned (%d)" % consigns.size())
@@ -399,7 +400,7 @@ func _screen(i: int) -> void:
 	check(gear_at >= 0, "a piece of gear is in the bag")
 	var gear_row := shop.find_child("Bag_%d" % gear_at, true, false) as Control
 	var gear_button := gear_row.find_child("Consign", true, false) as Button
-	check(gear_row.find_child("Qty", true, false) == null and gear_button.text == "ฝากขาย %d" % StallStock.consign_price(Game.profile.inv[gear_at]), "gear has no stepper and goes whole (%s)" % gear_button.text)
+	check(gear_row.find_child("Qty", true, false) == null and gear_button.text == "ฝากขาย %s" % PlayerStall.thousands(StallStock.consign_price(Game.profile.inv[gear_at])), "gear has no stepper and goes whole (%s)" % gear_button.text)
 	var bag_now: int = Game.profile.inv.size()
 	var outstanding := StallStock.consignments().size()
 	gear_button.pressed.emit()
@@ -417,11 +418,11 @@ func _screen(i: int) -> void:
 	var plus := stack_row.find_child("QtyPlus", true, false) as Button
 	var minus := stack_row.find_child("QtyMinus", true, false) as Button
 	var bottle := StallStock.consign_price(ItemData.potion("mp_xl", 1))
-	check(plus != null and minus != null and minus.disabled and stack_button.text == "ฝากขาย ×1 %d" % bottle, "a stack starts at one bottle with a stepper (%s)" % stack_button.text)
+	check(plus != null and minus != null and minus.disabled and stack_button.text == "ฝากขาย ×1 %s" % PlayerStall.thousands(bottle), "a stack starts at one bottle with a stepper (%s)" % stack_button.text)
 	plus.pressed.emit()
-	check(stack_button.text == "ฝากขาย ×5 %d" % (bottle * 5) and (stack_row.find_child("QtyCount", true, false) as Label).text == "×5", "+ steps to 5 bottles (%s)" % stack_button.text)
+	check(stack_button.text == "ฝากขาย ×5 %s" % PlayerStall.thousands(bottle * 5) and (stack_row.find_child("QtyCount", true, false) as Label).text == "×5", "+ steps to 5 bottles (%s)" % stack_button.text)
 	plus.pressed.emit()
-	check(stack_button.text == "ฝากขาย ×10 %d" % (bottle * 10) and plus.disabled, "+ is capped at the stack (%s)" % stack_button.text)
+	check(stack_button.text == "ฝากขาย ×10 %s" % PlayerStall.thousands(bottle * 10) and plus.disabled, "+ is capped at the stack (%s)" % stack_button.text)
 	minus.pressed.emit()
 	outstanding = StallStock.consignments().size()
 	var due_key: String = String(StallStock.consignments()[-1].key) if outstanding > 0 else ""
@@ -431,7 +432,7 @@ func _screen(i: int) -> void:
 	var out := StallStock.consignments().filter(func(e): return String(e.key) != due_key)
 	check(Game.profile.inv.size() == stack_at + 1 and int(Game.profile.inv[stack_at].count) == 5 and out.size() >= 1 and out.any(func(e): return int(e.gold) == bottle * 5), "the button consigns 5 bottles, 5 stay (%s)" % [out])
 	var again := shop.find_child("Bag_%d" % stack_at, true, false) as Control
-	check(again != null and (again.find_child("Consign", true, false) as Button).text == "ฝากขาย ×5 %d" % (bottle * 5) and (again.find_child("QtyPlus", true, false) as Button).disabled, "the rebuilt row keeps the count, now the whole stack")
+	check(again != null and (again.find_child("Consign", true, false) as Button).text == "ฝากขาย ×5 %s" % PlayerStall.thousands(bottle * 5) and (again.find_child("QtyPlus", true, false) as Button).disabled, "the rebuilt row keeps the count, now the whole stack")
 	shop.close_shop()
 	check(not get_tree().paused and not shop.is_open, "the stall closes")
 	# The merchant as before.

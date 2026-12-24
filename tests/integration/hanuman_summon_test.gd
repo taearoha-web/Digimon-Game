@@ -314,6 +314,7 @@ func _guild_war() -> void:
 		f.set_physics_process(false)
 		# No spawn guard: the blows count from the start.
 		f._guard_until = 0
+	hero.grace(0.0)
 	var skill := ClassData.find_skill(MT, ID)
 	var ally: GuildFighter = m.allies[0]
 	var enemies: Array = m.enemies.slice(0, 3)

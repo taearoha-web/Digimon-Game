@@ -288,7 +288,7 @@ static func _spots(fox: Node3D, parts: Array) -> PackedVector3Array:
 ## Where a part of the fox is now (NineTailFoxVisual.part_at), its middle for any other body.
 static func part(fox: Node3D, name: String) -> Vector3:
 	var visual: Variant = fox.get("visual")
-	if visual is Node3D and is_instance_valid(visual) and (visual as Node3D).is_inside_tree() and (visual as Node3D).has_method("part_at"):
+	if is_instance_valid(visual) and visual is Node3D and (visual as Node3D).is_inside_tree() and (visual as Node3D).has_method("part_at"):
 		var p: Vector3 = (visual as Node3D).call("part_at", name)
 		if p.is_finite():
 			return p
@@ -464,7 +464,7 @@ static func seal(parent: Node3D, at: Vector3) -> void:
 ## for any other body along a trunk, a neck and nine tails.
 static func body_points(fox: Node3D, n: int) -> PackedVector3Array:
 	var visual: Variant = fox.get("visual")
-	if visual is Node3D and is_instance_valid(visual) and (visual as Node3D).is_inside_tree() and (visual as Node3D).has_method("skin_points"):
+	if is_instance_valid(visual) and visual is Node3D and (visual as Node3D).is_inside_tree() and (visual as Node3D).has_method("skin_points"):
 		return (visual as Node3D).call("skin_points", n)
 	var out := PackedVector3Array()
 	var rng := RandomNumberGenerator.new()

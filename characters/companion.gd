@@ -799,7 +799,7 @@ func _basic_attack() -> void:
 
 
 func _judgment_hit(victim: Node3D, skill: Dictionary) -> void:
-	if victim is Mob and is_instance_valid(victim) and not victim.is_dead():
+	if is_instance_valid(victim) and victim is Mob and not victim.is_dead():
 		_deal(victim, float(skill.mult), skill.color, skill.vfx, false, skill)
 
 

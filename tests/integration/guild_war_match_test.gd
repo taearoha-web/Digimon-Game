@@ -814,7 +814,8 @@ func _team_buff(m: GuildWarMatch, zone: Zone, hero: Hero, label: String) -> void
 		var skill := {}
 		for cand in side:
 			for sk in cand.class_data.skills:
-				if String(sk.shape) == "self" and sk.get("fx", {}).get("buff") is Dictionary and not sk.fx.has("heal") and not BuffBook.is_song_skill(sk) and cand._knows(sk):
+				if String(sk.shape) == "self" and sk.get("fx", {}).get("buff") is Dictionary and not sk.fx.has("heal") and not BuffBook.is_song_skill(sk) \
+						and not LunarPhase.is_flip(sk) and not SacredSanctuary.is_skill(sk) and cand._knows(sk):  # (those two have rules of their own)
 					f = cand
 					skill = sk
 					break

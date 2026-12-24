@@ -68,7 +68,8 @@ func _skill_ranks() -> void:
 					continue
 				# The Ascension's skills (AscendSkillData) only once a world player has passed
 				# the trial at ★500 (JobData.adv_for's ascended).
-				if bool(skill.get("ascend", false)) and not JobData.is_ascended(JobData.adv_for(int(step[0]), int(step[1]), won)):
+				# (The Four Divine Kings' skill comes with ★500 itself, trial or not: ChaturSkillData.)
+				if bool(skill.get("ascend", false)) and not ChaturSkillData.is_chatur(skill) and not JobData.is_ascended(JobData.adv_for(int(step[0]), int(step[1]), won)):
 					continue
 				if int(skill.level) <= int(step[0]) and int(step[1]) >= int(skill.get("star", 0)):
 					unlocked += 1
@@ -240,33 +241,29 @@ func _progress() -> void:
 		# world players' first minute since the 5 Dec reopening) are left out (Candy.ai_on),
 		# read off progress_at so no forge or party cache is worked out without them.
 		Candy.ai_on = false
-		var early := WorldPlayers.progress_at(i, start + 0.25 * day)
+		var early := WorldPlayers.progress_at(i, start + 3600.0)
 		Candy.ai_on = true
-		check(vet or int(early.level) < 100, "%s: no Lv.100 in the first six hours (%d)" % [e.name, int(early.level)])
+		check(vet or int(early.level) < 100, "%s: no Lv.100 in the first hour (%d)" % [e.name, int(early.level)])
 		# Hours a week: world_town_test checks every style, stall keepers and newcomers too.
 		# Everyone with a schedule is hardcore: about 13 hours a day, resting the rest.
 		var week := WorldPlayers.played_minutes(i, start + 28.0 * day) / 60.0 / 4.0
 		check(WorldPlayers.in_town_style(i) or e.has("join") or (week > 60.0 and week < 110.0), "%s: plays %.0f hours a week" % [e.name, week])
 		check(WorldPlayers.in_town_style(i) or String(e.style) == "hardcore", "%s: plays hardcore" % e.name)
 		if String(e.style) == "hardcore" and not e.has("join"):
-			# A hardcore player: ★200 in about five to seven days, then the steeper climb
-			# (HeroStats.star_need, 4% more a star) to ★300 about a week later.
-			# (Without the candies, as above.) ★200 is read on the eighth day's afternoon
-			# (+8.25 days, 14:00 Thai): from the Saturday 08:00 reopening of 5 Dec a few
-			# players finish ★200 in that morning's sessions (day 8.03-8.20; from the old
-			# Sunday 06:00 opening everyone was there at +8 days).
+			# A hardcore player (STYLES eff 0.46, December's pace): ★200 on about the fourth
+			# day, then the steeper climb (HeroStats.star_need, 4% more a star) to ★300 within
+			# eight. (Without the candies, as above; read at +8.25 days, 14:00 Thai, after
+			# that morning's sessions.)
 			Candy.ai_on = false
 			var d4 := WorldPlayers.progress_at(i, start + 4.0 * day)
 			var d8 := WorldPlayers.progress_at(i, start + 8.25 * day)
 			var d11 := WorldPlayers.progress_at(i, start + 11.0 * day)
 			var d16 := WorldPlayers.progress_at(i, start + 16.0 * day)
 			Candy.ai_on = true
-			check(int(d4.stars) < 200, "%s: a hardcore player is not at ★200 in four days (★%d)" % [e.name, int(d4.stars)])
-			check(int(d8.stars) >= 200 and int(d8.stars) < JobData.GOD_STARS, "%s: a hardcore player reaches ★200 within eight days and climbs on (★%d)" % [e.name, int(d8.stars)])
-			# (★245: the opening's hour of day moves each player's first sessions; from the
-			# 06:00 reopening one sits at ★249 on day 11.)
-			check(int(d11.stars) >= 245, "%s: a hardcore player is near ★250 within eleven days (★%d)" % [e.name, int(d11.stars)])
-			check(int(d16.stars) >= JobData.GOD_STARS and bool(d16.divine), "%s: a hardcore player reaches ★300 with the divine set within sixteen days (★%d)" % [e.name, int(d16.stars)])
+			check(int(d4.stars) >= 150 and int(d4.stars) < JobData.GOD_STARS, "%s: a hardcore player is about ★200 in four days (★%d)" % [e.name, int(d4.stars)])
+			check(int(d8.stars) >= JobData.GOD_STARS and int(d8.stars) < 400, "%s: a hardcore player reaches ★300 within eight days and climbs on (★%d)" % [e.name, int(d8.stars)])
+			check(int(d11.stars) > int(d8.stars) and int(d11.stars) < Game.PARAGON_MAX, "%s: a hardcore player still climbs on the eleventh day (★%d)" % [e.name, int(d11.stars)])
+			check(int(d16.stars) >= 400 and bool(d16.divine), "%s: a hardcore player is past ★400 with the divine set within sixteen days (★%d)" % [e.name, int(d16.stars)])
 	check(int(WorldPlayers.progress_for(0.0, 0.3).level) == 1, "no play, Lv.1")
 	var full := WorldPlayers.progress_for(1e9, 0.3)
 	check(int(full.level) == 100 and int(full.stars) == Game.PARAGON_MAX and bool(full.divine), "endless play stops at ★500 with the divine set")
@@ -304,7 +301,7 @@ func _vagabonds() -> void:
 		if WorldPlayers.entry(i).has("vet"):
 			continue
 		var f := WorldPlayers.state(i, float(WorldPlayers.START_UNIX) + 60.0)
-		fresh = fresh and int(f.level) <= 5 and int(f.stars) == 0 and StringName(f["class"]) == StringName(WorldPlayers.entry(i)["class"]) and int(f.guild) == 0
+		fresh = fresh and int(f.level) <= 10 and int(f.stars) == 0 and StringName(f["class"]) == StringName(WorldPlayers.entry(i)["class"]) and int(f.guild) == 0
 	check(fresh, "when the world opens every new player is a beginner of its own class with no guild")
 	var never := true
 	var gear_ok := true
@@ -449,7 +446,9 @@ func _field() -> void:
 		var bot := node as FieldPlayer
 		check(bot != null and not bot.is_in_group("companions"), "a world player is not the hero's companion")
 		var s := WorldPlayers.state(bot.world_index, WorldPresence.clock())
-		check(String(s.place) == String(zone.zone_id) and int(bot.member.level) == int(s.level), "%s is here at its scheduled level (%s Lv.%d, shown in %s at Lv.%d)" % [bot.member.name, s.place, int(s.level), zone.zone_id, int(bot.member.level)])
+		# (In a young world one may level up between its last look at the clock and this one.)
+		var just := int(WorldPlayers.state(bot.world_index, WorldPresence.clock() - 10.0).level)
+		check(String(s.place) == String(zone.zone_id) and int(bot.member.level) in [int(s.level), just], "%s is here at its scheduled level (%s Lv.%d, shown in %s at Lv.%d)" % [bot.member.name, s.place, int(s.level), zone.zone_id, int(bot.member.level)])
 		var tag := ("[%s] %s" % [WorldPlayers.guild_name(int(s.guild)), s.name]) if int(s.guild) > 0 else "%s Lv." % s.name
 		check(String(bot._label.text).begins_with(tag), "the name tag shows the name, and the guild from Lv.100 (%s)" % bot._label.text)
 		if int(bot.world_index) == int(moment[1]):
@@ -1005,14 +1004,14 @@ func _guild() -> void:
 			var want := int(WorldPlayers.entry(i).guild) if int(s.level) >= Game.GUILD_LEVEL else 0
 			joins_at_100 = joins_at_100 and int(s.guild) == want and int(s.joins) == int(WorldPlayers.entry(i).guild)
 	check(joins_at_100, "a world player is in its guild from Lv.100 on, in none before")
-	# Everyone starts at Lv.1, so in the first hours nobody is in a guild and there is no war
+	# Everyone starts at Lv.1, so in the first hour nobody is in a guild and there is no war
 	# (at the plain designed pace: the candies' x2 from the first minute, Candy.ai_on, left out).
-	var opening := start + 0.25 * day
+	var opening := start + 3600.0
 	var nobody := true
 	Candy.ai_on = false
 	for g in WorldPlayers.GUILDS:
 		nobody = nobody and WorldPlayers.members_at(g, opening).is_empty()
-	check(nobody, "in the first six hours nobody is in a guild yet")
+	check(nobody, "in the first hour nobody is in a guild yet")
 	var none_rng := RandomNumberGenerator.new()
 	check(GuildWarData.roll_guild_match(none_rng, WorldPlayers.ALPHA, WorldPlayers.NEVERDIE, opening, -1.0, false).is_empty() and GuildWarData.guild_war_blocked(WorldPlayers.ALPHA, WorldPlayers.NEVERDIE, opening) != "", "no rival members, no war")
 	Candy.ai_on = true

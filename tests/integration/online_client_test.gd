@@ -454,7 +454,7 @@ func _party(fake: FakeTransport) -> void:
 	add_child(prompt)
 	toasts.clear()
 	Online._dispatch({"t": "party_invite", "from": "p2", "name": "Tor_Warrior"})
-	check(Online.pending_invite().get("from") == "p2" and toasts.any(func(t): return String(t).contains("ชวน")), "an invitation waits, with a toast")
+	check(Online.pending_invite().get("from") == "p2" and toasts.is_empty(), "an invitation waits, no toast over its card")
 	check(prompt.is_showing() and prompt._text.text.contains("Tor_Warrior"), "the invitation card shows")
 	fake.sent.clear()
 	prompt.answer(true)

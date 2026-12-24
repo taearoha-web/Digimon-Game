@@ -8,8 +8,10 @@ extends Control
 ## One picture is held at a time and only while it is seen: `clear` lets it go, so a map never
 ## carries it in the phone's memory. Without a picture everything stands on the dark ground.
 
-## The headings' own font: its figures are as strong as its letters.
+## The headings' own font: its figures are as strong as its letters. It has no ★, and a browser
+## lends none (heading_font).
 const HEAD := preload("res://assets/fonts/Mitr-Medium.ttf")
+const SYMBOLS := preload("res://assets/fonts/DejaVuSans-Symbols.ttf")
 const ART := "res://assets/ui/loading/%s.webp"
 const NIGHT := Color("12030f")
 const CREAM := Color("fff1cf")
@@ -253,10 +255,18 @@ func _fill(node: Control) -> void:
 	add_child(node)
 
 
+## HEAD, with the symbols it lacks.
+static func heading_font() -> FontVariation:
+	var font := FontVariation.new()
+	font.base_font = HEAD
+	font.fallbacks = [SYMBOLS]
+	return font
+
+
 func _line(variation: StringName, font_size: int, color: Color) -> Label:
 	var line := UIUtil.label("", variation)
 	if variation == &"TitleLabel":
-		line.add_theme_font_override("font", HEAD)
+		line.add_theme_font_override("font", heading_font())
 	line.add_theme_font_size_override("font_size", font_size)
 	line.add_theme_color_override("font_color", color)
 	line.add_theme_color_override("font_outline_color", Color(NIGHT, 0.9))

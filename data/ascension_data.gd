@@ -70,10 +70,9 @@ const STEPS := [
 	{"name": "ตราแห่งเทวาลัย", "desc": "เก็บตราเทวาลัย %d ชิ้นจากมอนสเตอร์ในดินแดนเทวาลัย"},
 	{"name": "ลานบททดสอบเทวาลัย", "desc": "เข้าลานบททดสอบเพียงลำพัง แล้วปราบอนันตเทวะ ผู้พิทักษ์เทวาลัย ก่อนมันคลั่ง (%d วินาที)"},
 ]
-## The guardian: tuned as the top star field's boss (home_of), about 1.25x the health of
-## the heaven realm's boss and a softer blow (ascension_test's probe: a ★500 Star500 set
-## with its points spent takes about a fifth of its HP a blow, a third from the heaven
-## boss), so the fight is long rather than a one-shot, with the field bosses'
+## The guardian: tuned as the top star field's boss (home_of), about three quarters of the
+## health of the heaven realm's boss, which a party fights (ascension_test's probe: a ★500
+## Star500 set with its points spent takes about a fifth of its HP a blow), so the fight is long rather than a one-shot, with the field bosses'
 ## light moves (BossAttack sun_pillars / solar_wedge) and the story bosses' telegraphed
 ## nova / lance / rain / veil (StoryBoss, AscendTrial); ten times the design health like
 ## the endgame fields (EndgameFields.TOUGH_HP).

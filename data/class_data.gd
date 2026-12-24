@@ -55,7 +55,7 @@ const CLASSES := {
 		"name": "สายดาบ",
 		"title": "ผู้พิทักษ์แนวหน้า",
 		"badge": "W",
-		"desc": "สายดาบ — ถือดาบและโล่ เลือดเยอะและทนที่สุด สู้ประชิดตัว",
+		"desc": "สายดาบ — ถือดาบและโล่ เลือดเยอะและทนทาน สู้ประชิดตัว ฟันได้ทีละหลายตัว (STR ตีแรง)",
 		"model": "Knight",
 		"weapon": "sword_1handed",
 		"offhand": "shield_badge_color",
@@ -75,7 +75,7 @@ const CLASSES := {
 		"name": "สายธนู",
 		"title": "ผู้พิฆาตระยะไกล",
 		"badge": "A",
-		"desc": "สายธนู — ยิงจากระยะไกล คริติคอลสูง",
+		"desc": "สายธนู — ยิงจากระยะไกล คริติคอลสูง (DEX ตีแรง)",
 		"model": "Ranger",
 		"weapon": "bow_withString",
 		"offhand": "",
@@ -97,7 +97,7 @@ const CLASSES := {
 		"name": "นักเวทย์",
 		"title": "ผู้ควบคุมธาตุ",
 		"badge": "M",
-		"desc": "สายเวท — เวทธาตุทรงพลัง ตีหมู่เก่งที่สุด แต่เลือดน้อย",
+		"desc": "สายเวท — เวทธาตุทรงพลัง ตีหมู่เก่งที่สุด แต่เลือดน้อย (INT ตีแรง)",
 		"model": "Mage",
 		"weapon": "staff",
 		"offhand": "",
@@ -118,7 +118,7 @@ const CLASSES := {
 		"name": "นักบวช",
 		"title": "ผู้รักษาแสงศักดิ์สิทธิ์",
 		"badge": "P",
-		"desc": "สายบวช — รักษาตัวเองและเสริมพลัง ตีด้วยแสงศักดิ์สิทธิ์",
+		"desc": "สายบวช — รักษาตัวเองและเสริมพลัง ตีด้วยแสงศักดิ์สิทธิ์ (INT ตีแรงและฮีลแรง)",
 		"model": "Mage",
 		"weapon": "wand",
 		"offhand": "spellbook_closed",
@@ -223,7 +223,7 @@ const CLASSES := {
 		"name": "ดาร์กลอร์ด",
 		"title": "จอมราชันผู้บัญชาการ",
 		"badge": "K",
-		"desc": "ดาร์กลอร์ด — ราชันผู้บัญชาการแบบ MU Online ถือคทาราชันมือหนึ่ง อีกแขนมีอีกาคู่ใจเกาะอยู่ สั่งให้อีกาพุ่งไปโจมตีเองได้ ใช้พลังมืด ไฟ และสายฟ้า สั่นแผ่นดิน เสริมพลังตัวเอง และวาร์ปเพื่อนทั้งปาร์ตี้มาหาตัวได้ (STR ตีแรง INT เสริมเป็นรอง)",
+		"desc": "ดาร์กลอร์ด — ราชันผู้บัญชาการ ถือคทาราชันมือหนึ่ง อีกแขนมีอีกาคู่ใจเกาะอยู่ สั่งให้อีกาพุ่งไปโจมตีเองได้ ใช้พลังมืด ไฟ และสายฟ้า สั่นแผ่นดิน เสริมพลังตัวเอง และวาร์ปเพื่อนทั้งปาร์ตี้มาหาตัวได้ (STR ตีแรง INT เสริมเป็นรอง)",
 		"model": "Knight",
 		"weapon": "scepter",
 		"offhand": "",
@@ -678,8 +678,8 @@ static func _heals_and_buffs(skill: Dictionary) -> bool:
 
 
 ## The owner's party-buff rule: every class's buffs buff only their caster (and its own
-## summons), EXCEPT the Priest's and the Bard's (songs too) and the Defender's เบ่งเลือด,
-## which reach the whole party. _build_pools marks those buffs "team" (BuffBook.reaches_party);
+## summons), EXCEPT the Priest's and the Bard's (songs too), the Defender's เบ่งเลือด, and the
+## Lunar's and the Mechanic's support buffs (PARTY_BUFF_SKILLS), which reach the whole party. _build_pools marks those buffs "team" (BuffBook.reaches_party);
 ## a stance (self_only) stays the caster's whatever its class.
 const PARTY_BUFF_CLASSES := [&"priest", &"bard"]
 

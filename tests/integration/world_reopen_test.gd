@@ -84,6 +84,7 @@ func _old_hero(hero_name: String, cls := "warrior", level := 80) -> Dictionary:
 
 func _epoch_constants() -> void:
 	check(WorldPlayers.START_UNIX == 1798160400 and Game.WORLD_EPOCH == 1798153200, "the world opens 25 Dec 2026 08:00 Thai (%d); characters were wiped from the 06:00 epoch" % WorldPlayers.START_UNIX)
+	check(GuildLeague.FINAL_FROM_WEEK == GuildLeague.week_of(float(GuildLeague.LEAGUE_START)) and LegendWings.season(LegendWings.FROM_WEEK) == 1, "the first season with a deciding round and wings is the world's first (%d)" % GuildLeague.FINAL_FROM_WEEK)
 	check(Game.WORLD_EPOCH <= WorldPlayers.START_UNIX, "the save epoch (the wipe) is at or before the world's opening")
 	var thai := Time.get_datetime_dict_from_unix_time(WorldPlayers.START_UNIX + WorldPlayers.TZ)
 	check(int(thai.year) == 2026 and int(thai.month) == 12 and int(thai.day) == 25 and int(thai.hour) == 8 and int(thai.minute) == 0, "08:00 Thai time, 25 Dec (%s)" % str(thai))
