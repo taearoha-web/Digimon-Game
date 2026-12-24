@@ -28,7 +28,7 @@ func _ready() -> void:
 	for i in WorldGear._sims:
 		events += (WorldGear._sims[i] as WorldGear.Sim).told.size()
 	print("GEAR MEMORY: %.1f MB for %d players, %d events (%d different), %d ms" % [_mb() - before, n, events, WorldGear._tales.size(), Time.get_ticks_msec() - started])
-	for part in ["works", "told", "snaps", "finds", "find_info", "items", "sb"]:
+	for part in ["works", "told", "snaps", "find_works", "items", "sb"]:
 		var was := _mb()
 		for i in WorldGear._sims:
 			var held: Variant = WorldGear._sims[i].get(part)
@@ -36,12 +36,11 @@ func _ready() -> void:
 			WorldGear._sims[i].set(part, held)
 			held = null
 		print("  Sim.%s %.1f" % [part, was - _mb()])
-	for cache in ["_tale_at", "_tales", "_items", "_read", "_fest", "_sims"]:
+	for cache in ["_tale_at", "_tales", "_read", "_fest", "_sims"]:
 		var was := _mb()
 		match cache:
 			"_tale_at": WorldGear._tale_at.clear()
 			"_tales": WorldGear._tales.clear()
-			"_items": WorldGear._items.clear()
 			"_read": WorldGear._read.clear()
 			"_fest": WorldGear._fest.clear()
 			"_sims": WorldGear._sims.clear()

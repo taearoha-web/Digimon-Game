@@ -165,7 +165,7 @@ static var _sims := {}
 ## memory (tests/tools/gear_memory.gd).
 static var _tales: Array[Dictionary] = []
 static var _tale_at := {}
-static var _items := {}
+## The last state read of each player ([its events by then, the state]), for an even and an odd count.
 static var _read := {}
 
 
@@ -175,7 +175,6 @@ static func clear() -> void:
 	_every.clear()
 	_trip_seed.clear()
 	_fest.clear()
-	_items.clear()
 	_read.clear()
 	FoxLoot.forget_all()
 
@@ -736,17 +735,16 @@ static func mount_at_work(i: int, w: float) -> Dictionary:
 static func state_at_work(i: int, w: float) -> Dictionary:
 	var sim := _sim(i, w)
 	var n := sim.works.bsearch(w, false)
-	var key := n * 4096 + i
-	var hit: Variant = _read.get(key)
-	if hit != null:
-		return hit
-	var snap := mini(n / SNAP, sim.snaps.size() - 1)
+	# The last two of each player's are kept: one place for an even count, one for an odd.
+	var key := i * 2 + (n & 1)
+	var hit: Array = _read.get(key, [])
+	if not hit.is_empty() and int(hit[0]) == n:
+		return hit[1]
+	var snap := mini(n / SNAP, sim.snap_at.size() - 1)
 	var st := sim.snap(snap)
 	for k in range(snap * SNAP, n):
 		_apply(st, _tales[sim.told[k]])
-	if _read.size() > 2048:
-		_read.clear()
-	_read[key] = st
+	_read[key] = [n, st]
 	return st
 
 
@@ -821,15 +819,25 @@ static func _item(i: int, slot: String, key: String) -> Dictionary:
 				return mine
 	var item := _make_item(i, slot, key)
 	if own != null:
+		if per.size() >= ITEMS_KEPT:
+			_shed(own, slot, per)
 		per[key] = item
 	return item
 
 
+## Pieces kept per player and slot: the one it wears and what was asked for lately. (An old
+## one is made again just as it was, from its own seed.)
+const ITEMS_KEPT := 4
+
+
+static func _shed(sim: Sim, slot: String, per: Dictionary) -> void:
+	var worn: Variant = (sim.live.worn as Dictionary).get(slot)
+	for key: String in per.keys():
+		if worn == null or String(worn[0]) != key:
+			per.erase(key)
+
+
 static func _make_item(i: int, slot: String, key: String) -> Dictionary:
-	var ck := "%d|%s|%s" % [i, slot, key]
-	var hit: Variant = _items.get(ck)
-	if hit != null:
-		return hit
 	var e := WorldPlayers.entry(i)
 	var name := String(e.name)
 	var job := StringName(e["class"])
@@ -857,14 +865,15 @@ static func _make_item(i: int, slot: String, key: String) -> Dictionary:
 	elif key.begins_with("s"):
 		item = StarProgression.item(job, int(key.substr(1)), slot, rng)
 	else:
-		var find: Dictionary = _sim(i, 0.0).find_info.get("%s|%s" % [slot, key], {})
-		item = ItemData.generate(int(find.get("level", 1)), job, rng, int(find.get("rarity", 0)), slot)
+		var find := _band(_sim(i, 0.0), slot, key)
+		item = ItemData.generate(find[0], job, rng, find[1], slot)
 		if key == "b0" and slot == "weapon" and item.has("base"):
 			item["name"] = "%s ของมือใหม่" % ItemData.NAMES[item.base][0]
 	item["plus"] = 0
-	if _items.size() > 12000:
-		_items.clear()
-	_items[ck] = item
+	if item.has("uid"):
+		# Its own for good: some looks are drawn from it (ItemLook), so a piece made again
+		# must come back with the one it had.
+		item["uid"] = "%x%04x" % [hash("wgear_uid|%s|%s|%s" % [name, slot, key]), i & 0xFFFF]
 	return item
 
 
@@ -882,9 +891,12 @@ class Sim:
 	var core := 0
 	var scales := 0
 	var mats := PackedInt32Array([0, 0, 0, 0, 0, 0, 0])
-	## Precomputed finds sorted by work: [w, slot, key, score].
-	var finds: Array = []
-	var find_info := {}
+	## Precomputed finds sorted by work: the work of each, and two bytes for what it is, its
+	## slot (ItemData.SLOTS) and its find (_find_key): a list for each cost 17 MB.
+	var find_works := PackedFloat64Array()
+	var find_what := PackedByteArray()
+	## [level, rarity] of the find of each level band, slot after slot (level 0: missed).
+	var bands := PackedByteArray()
 	var next_find := 0
 	## Work at which the divine set's hours are done (the per-kill divine drops start).
 	var divine_done := INF
@@ -892,8 +904,10 @@ class Sim:
 	## Its events, oldest first: the work of each and what it says (its number in _tales).
 	var works := PackedFloat64Array()
 	var told := PackedInt32Array()
-	## The state every SNAP events, as bytes (a state is some twenty Dictionaries and Arrays).
-	var snaps: Array[PackedByteArray] = []
+	## The state every SNAP events (_pack: a state is some twenty Dictionaries and Arrays),
+	## one after the other, and where each begins.
+	var snaps := PackedByteArray()
+	var snap_at := PackedInt32Array()
 	var wing_drops := 0
 	var wing_rarity := {}
 	var rides := false
@@ -992,7 +1006,11 @@ class Sim:
 
 	## Snapshot k as a state of its own.
 	func snap(k: int) -> Dictionary:
-		return bytes_to_var(snaps[k])
+		return WorldGear._unpack(snaps, snap_at[k], live.liking)
+
+	func keep_snap() -> void:
+		snap_at.append(snaps.size())
+		snaps.append_array(WorldGear._pack(live))
 
 
 ## The fixed chunk grid: edges[c] is where chunk c starts (narrow while levelling, wider
@@ -1061,23 +1079,26 @@ static func _new_sim(i: int) -> Sim:
 	sim.fox_rng.seed = hash("wgear_fox|%s" % name)
 	sim.eff = WorldPlayers.efficiency(i)
 	sim.job = String(e["class"])
-	sim.live = {"worn": {}, "prev": {}, "dv": {}, "wtier": 0, "set": 0, "divine": 0, "mounts": {}, "mount": "", "liking": hash("wgear_mount|%s" % name)}
-	sim.snaps.append(var_to_bytes(sim.live))
+	sim.live = {"worn": {}, "dv": {}, "wtier": 0, "set": 0, "divine": 0, "mounts": {}, "mount": "", "liking": hash("wgear_mount|%s" % name)}
+	sim.keep_snap()
 	# Who takes up mounts, and from which level: drawn as WorldPlayers always has.
 	var mrng := RandomNumberGenerator.new()
 	mrng.seed = hash("mount|%s" % name)
 	sim.rides = mrng.randf() < WorldPlayers.MOUNT_SHARE
 	sim.ride_from = mrng.randi_range(WorldPlayers.MOUNT_FROM.x, WorldPlayers.MOUNT_FROM.y)
-	sim.finds = _finds(name, sim)
+	_finds(name, sim)
 	sim.maze_from = MazeWar.drive_from(i)
 	return sim
 
 
 ## Every find player `name` makes on its way, sorted by work.
-static func _finds(name: String, sim: Sim) -> Array:
+## Its finds, worked out for good: into sim.find_works / find_what / bands.
+static func _finds(name: String, sim: Sim) -> void:
 	var out: Array = []
-	for slot in ItemData.SLOTS:
-		for band in 10:
+	sim.bands.resize(ItemData.SLOTS.size() * BANDS * 2)
+	for s in ItemData.SLOTS.size():
+		var slot := ItemData.SLOTS[s]
+		for band in BANDS:
 			var start := float(band * 10 + 1)
 			var rng := WorldPlayers._find_rng(name, slot, "b%d" % band)
 			var at := start + rng.randf() * WorldPlayers.FIND_LEVELS
@@ -1090,16 +1111,17 @@ static func _finds(name: String, sim: Sim) -> Array:
 			if missed:
 				continue
 			var level := clampi(int(at), int(start), int(start) + 9)
-			var key := "b%d" % band
-			sim.find_info["%s|%s" % [slot, key]] = {"level": level, "rarity": rarity, "at": at}
-			out.append([work_of_point(at), slot, key, ItemData.gear_power(level) * ItemData.rarity_mult(rarity, 0.2)])
-		for tier in StarProgression.TIERS:
+			sim.bands[(s * BANDS + band) * 2] = level
+			sim.bands[(s * BANDS + band) * 2 + 1] = rarity
+			out.append([work_of_point(at), s, band])
+		for k in StarProgression.TIERS.size():
+			var tier := int(StarProgression.TIERS[k])
 			var start := float(Game.MAX_LEVEL + int(tier))
 			var rng := WorldPlayers._find_rng(name, slot, "s%d" % tier)
 			var at := start + rng.randf() * WorldPlayers.FIND_STARS
 			if rng.randf() < WorldPlayers.STAR_MISS:
 				continue
-			out.append([work_of_point(at), slot, "s%d" % tier, ItemData.gear_power(Game.MAX_LEVEL + int(tier)) * ItemData.rarity_mult(3, 0.2)])
+			out.append([work_of_point(at), s, BANDS + k])
 	# The divine set as WorldPlayers models it: each piece at its own share of the
 	# divine hours played from ★200 (all four by DIVINE_HOURS).
 	var base := _steps_at(Game.MAX_LEVEL - 1 + WorldPlayers.DIVINE_STARS)
@@ -1107,9 +1129,40 @@ static func _finds(name: String, sim: Sim) -> Array:
 	sim.divine_done = base + need
 	for slot in DivineGearData.SLOTS:
 		var rng := WorldPlayers._find_rng(name, slot, "divine")
-		out.append([base + rng.randf_range(0.12, 1.0) * need, slot, "divine", 0.0])
+		out.append([base + rng.randf_range(0.12, 1.0) * need, ItemData.SLOTS.find(slot), FOUND_DIVINE])
 	out.sort_custom(func(a, b): return float(a[0]) < float(b[0]))
-	return out
+	for f: Array in out:
+		sim.find_works.append(f[0])
+		sim.find_what.append(f[1])
+		sim.find_what.append(f[2])
+
+
+## The level bands of ten (sim.bands), and what find n of a player is: a band's (its number),
+## a star tier's (BANDS + the tier's), or the divine set's.
+const BANDS := 10
+const FOUND_DIVINE := 255
+
+
+static func _find_key(what: int) -> String:
+	if what == FOUND_DIVINE:
+		return "divine"
+	return "b%d" % what if what < BANDS else "s%d" % int(StarProgression.TIERS[what - BANDS])
+
+
+## [level, rarity] of the find behind key "b<band>" of a slot ([1, 0] for one it missed).
+static func _band(sim: Sim, slot: String, key: String) -> Array:
+	var at := (ItemData.SLOTS.find(slot) * BANDS + int(key.substr(1))) * 2
+	if at < 0 or at >= sim.bands.size() or sim.bands[at] == 0:
+		return [1, 0]
+	return [sim.bands[at], sim.bands[at + 1]]
+
+
+## What a find of a level band or star tier is worth at +0.
+static func _find_worth(sim: Sim, slot: String, key: String) -> float:
+	if key.begins_with("s"):
+		return ItemData.gear_power(Game.MAX_LEVEL + int(key.substr(1))) * ItemData.rarity_mult(3, 0.2)
+	var f := _band(sim, slot, key)
+	return ItemData.gear_power(f[0]) * ItemData.rarity_mult(f[1], 0.2)
 
 
 static func _steps_at(k: int) -> float:
@@ -1178,19 +1231,81 @@ static func _emit(sim: Sim, w: float, kind: String, slot: String, from: int, to:
 	sim.works.append(w)
 	sim.told.append(_tale(ev))
 	if sim.told.size() % SNAP == 0:
-		sim.snaps.append(var_to_bytes(sim.live))
+		sim.keep_snap()
 
 
 ## The number of what `ev` says in _tales, written down there the first time it is said.
 static func _tale(ev: Dictionary) -> int:
-	var key := ev.keys()
-	key.append_array(ev.values())
-	var hit: Variant = _tale_at.get(key)
-	if hit != null:
-		return hit
+	# The place it is looked for first; two that fall on the same one stand side by side.
+	var at := ev.hash()
+	while true:
+		var hit: int = _tale_at.get(at, -1)
+		if hit < 0:
+			break
+		if _same_tale(_tales[hit], ev):
+			return hit
+		at += 1
 	_tales.append(ev)
-	_tale_at[key] = _tales.size() - 1
+	_tale_at[at] = _tales.size() - 1
 	return _tales.size() - 1
+
+
+## The same keys in the same order with the same values (of the same types).
+static func _same_tale(a: Dictionary, b: Dictionary) -> bool:
+	return a.keys() == b.keys() and a.values() == b.values()
+
+
+## A state as bytes: two for each number and each word (_word). In the order its Dictionaries
+## are in, so that one read back answers in the same order.
+static func _pack(st: Dictionary) -> PackedByteArray:
+	var out := PackedInt32Array([st.wtier, st.set, st.divine, _word(st.mount), st.worn.size(), st.dv.size(), st.mounts.size()])
+	for slot: String in st.worn:
+		out.append(_word(slot))
+		out.append(_word(st.worn[slot][0]))
+		out.append(st.worn[slot][1])
+	for part: Dictionary in [st.dv, st.mounts]:
+		for key: String in part:
+			out.append(_word(key))
+			out.append(part[key])
+	var bytes := PackedByteArray()
+	bytes.resize(out.size() * 2)
+	for k in out.size():
+		bytes.encode_s16(k * 2, out[k])
+	return bytes
+
+
+## The state _pack wrote at `at`.
+static func _unpack(bytes: PackedByteArray, at: int, liking: int) -> Dictionary:
+	var worn := {}
+	var dv := {}
+	var mounts := {}
+	var st := {"worn": worn, "dv": dv, "wtier": bytes.decode_s16(at), "set": bytes.decode_s16(at + 2), "divine": bytes.decode_s16(at + 4),
+		"mounts": mounts, "mount": _words[bytes.decode_s16(at + 6)], "liking": liking}
+	var k := at + 14
+	for n in bytes.decode_s16(at + 8):
+		worn[_words[bytes.decode_s16(k)]] = [_words[bytes.decode_s16(k + 2)], bytes.decode_s16(k + 4)]
+		k += 6
+	for n in bytes.decode_s16(at + 10):
+		dv[_words[bytes.decode_s16(k)]] = bytes.decode_s16(k + 2)
+		k += 4
+	for n in bytes.decode_s16(at + 12):
+		mounts[_words[bytes.decode_s16(k)]] = bytes.decode_s16(k + 2)
+		k += 4
+	return st
+
+
+## The words of the states (slots, find keys, mounts), each once, and its number.
+static var _words := PackedStringArray()
+static var _word_at := {}
+
+
+static func _word(what: String) -> int:
+	var at: int = _word_at.get(what, -1)
+	if at < 0:
+		at = _words.size()
+		_words.append(what)
+		_word_at[what] = at
+	return at
 
 
 ## Applies one event to a state (the simulation and every replay share it).
@@ -1223,8 +1338,6 @@ static func _apply(st: Dictionary, ev: Dictionary) -> void:
 			var dv: Dictionary = st.dv
 			dv[slot] = int(dv.get(slot, 0)) + 1
 			if bool(ev.get("wear", false)):
-				if worn.has(slot):
-					st.prev[slot] = worn[slot]
 				# A found one comes at +0, and so does one upgraded from the worn ★200 piece.
 				worn[slot] = ["divine", int(ev.get("plus", 0))]
 			st.divine = _divine_count(st)
@@ -1324,13 +1437,7 @@ static func _worn_worth(sim: Sim, slot: String) -> float:
 	var key := String(worn[0])
 	if key == "set" or key == "divine" or key == DRAGON or key == HEAVEN or key == SKY or key == CHATUR:
 		return INF
-	var score := 0.0
-	if key.begins_with("s"):
-		score = ItemData.gear_power(Game.MAX_LEVEL + int(key.substr(1))) * ItemData.rarity_mult(3, 0.2)
-	else:
-		var f: Dictionary = sim.find_info.get("%s|%s" % [slot, key], {})
-		score = ItemData.gear_power(int(f.get("level", 1))) * ItemData.rarity_mult(int(f.get("rarity", 0)), 0.2)
-	return score * (1.0 + HeroStats.PLUS_BONUS * float(int(worn[1])))
+	return _find_worth(sim, slot, key) * (1.0 + HeroStats.PLUS_BONUS * float(int(worn[1])))
 
 
 ## One chunk of play: what its kills bring, then the stretch in the order of its work:
@@ -1406,23 +1513,22 @@ static func _run_chunk(i: int, sim: Sim, c: int) -> void:
 	var at := maxf(w0, sim.last_w)
 	while true:
 		var fw := INF
-		if sim.next_find < sim.finds.size() and float(sim.finds[sim.next_find][0]) < w1:
-			fw = float(sim.finds[sim.next_find][0])
+		if sim.next_find < sim.find_works.size() and sim.find_works[sim.next_find] < w1:
+			fw = sim.find_works[sim.next_find]
 		var tw: float = INF if forged else float(first[0])
 		var dw := INF if dropped else drop_at
 		if fw == INF and tw == INF and dw == INF:
 			break
 		if fw <= dw and fw <= tw:
-			var f: Array = sim.finds[sim.next_find]
+			var slot := ItemData.SLOTS[sim.find_what[sim.next_find * 2]]
+			var key := _find_key(sim.find_what[sim.next_find * 2 + 1])
 			sim.next_find += 1
-			var slot := String(f[1])
-			var key := String(f[2])
 			at = maxf(at, fw)
 			if key == "divine":
 				var wear := not worn.has(slot) or String(worn[slot][0]) not in ["set", "divine", DRAGON, HEAVEN, SKY, CHATUR]
 				_emit(sim, at, "divine_piece", slot, int(live.divine), 0, "", {"wear": wear, "key": "divine"})
 				sim.set_to(int(live.divine))
-			elif float(f[3]) > _worn_worth(sim, slot):
+			elif _find_worth(sim, slot, key) > _worn_worth(sim, slot):
 				_emit(sim, at, "drop", slot, int(worn[slot][1]) if worn.has(slot) else 0, 0, "", {"key": key})
 			sim.fresh = true
 		elif dw <= tw:
