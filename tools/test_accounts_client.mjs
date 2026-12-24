@@ -402,6 +402,7 @@ try {
     await page.evaluate(()=>toonOpenAccountPanel());
     ok(!(await page.locator('.ta-card').innerText()).includes('Old'),'nor named on the account screen');
     await page.getByRole('button',{name:'สำเนาเซฟในเครื่อง'}).click();
+    await page.locator('.ta-card').getByText('ยังไม่มีสำเนาย้อนหลัง').waitFor({timeout:5000}).catch(()=>{}); // (read from the device first)
     ok((await page.locator('.ta-card').innerText()).includes('ยังไม่มีสำเนาย้อนหลัง'),'its kept copies are not offered');
     await page.evaluate(()=>{document.querySelector('#toon-account-layer').hidden=true;});
     await page.evaluate(b=>toonCloudSave(b),JSON.stringify(bundle('NewHero'+behind,1,20000+behind)));
