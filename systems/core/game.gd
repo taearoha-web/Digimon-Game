@@ -1276,7 +1276,14 @@ func _queue_cloud_save() -> void:
 	# "" = a slot file that is not JSON at all: an upload without it would delete it.
 	if bundle == "":
 		return
-	JavaScriptBridge.eval(_cloud_save_script(bundle), true)
+	# Handed over by a plain call: WebKit keeps the text of every script a page was ever given,
+	# so as a script each autosave stayed in the page for good (WebKitGTK: 1.4 MB a minute with
+	# a save of 50 KB, nothing this way).
+	var page: Variant = JavaScriptBridge.get_interface("window")
+	if page == null:
+		JavaScriptBridge.eval(_cloud_save_script(bundle), true)
+	elif JavaScriptBridge.eval("typeof window.toonCloudSave === 'function'", true):
+		page.toonCloudSave(bundle)
 
 
 ## The JSON text of every saved slot, kept from the last read or write with the file's

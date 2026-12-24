@@ -218,6 +218,10 @@ func _ready() -> void:
 		if level >= JobData.GOD_STARS and Game.adv() == JobData.GOD_ADV - 1 and Game.class_id() != ClassData.LEGACY:
 			hud.show_banner("ถึงดาว %d! เปลี่ยนอาชีพขั้นเทพเจ้าได้แล้ว!" % JobData.GOD_STARS)
 			Game.say("ไปหาปรมาจารย์ผู้เปลี่ยนชะตา เพื่อเลื่อนขั้นเป็น \"%s\"" % JobData.god_name(Game.class_id()), &"quest"))
+	# The closed ones take no part in drawing.
+	var rest := LayerRest.new()
+	add_child(rest)
+	rest.watch_all(self)
 	BootTrace.mark("main_screens_built")
 	# The page reopened itself to give memory back (SelfRefresh): straight on with the game.
 	var note := SelfRefresh.take_return()
