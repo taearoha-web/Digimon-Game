@@ -120,14 +120,28 @@ func _build_masthead(frame: Control) -> void:
 func _build_reopen(frame: Control) -> void:
 	reopen_label = UIUtil.label("", &"BoldLabel", HORIZONTAL_ALIGNMENT_CENTER)
 	reopen_label.name = "ReopenNotice"
-	reopen_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	reopen_label.add_theme_color_override("font_color", TitleStage.GOLD)
 	_outline(reopen_label, 6)
-	reopen_label.anchor_left = 0.0
-	reopen_label.anchor_right = 1.0
-	reopen_label.offset_top = 40
+	# A dark plate of the text's own size: the castle and the falls stand right behind it.
+	var plate := StyleBoxFlat.new()
+	plate.bg_color = Color(0.03, 0.06, 0.15, 0.72)
+	plate.set_corner_radius_all(16)
+	plate.border_color = Color(TitleStage.GOLD, 0.45)
+	plate.set_border_width_all(2)
+	plate.content_margin_left = 22
+	plate.content_margin_right = 22
+	plate.content_margin_top = 8
+	plate.content_margin_bottom = 8
+	reopen_label.add_theme_stylebox_override("normal", plate)
 	reopen_label.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	frame.add_child(reopen_label)
+	# (a row over the whole width keeps the plate in the middle, whatever its text)
+	var row := HBoxContainer.new()
+	row.alignment = BoxContainer.ALIGNMENT_CENTER
+	row.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	row.anchor_right = 1.0
+	row.offset_top = 40
+	frame.add_child(row)
+	row.add_child(reopen_label)
 	var first := Game.reopen_notice() != ""
 	if first:
 		Game.mark_reopen_noticed()
