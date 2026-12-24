@@ -204,6 +204,9 @@ clients may ignore.
   a second, bad JSON and unknown types are dropped silently. Every frame counts as a
   sign of life; a socket silent for 30 s is closed with code 4001 (no `kicked`; reconnect
   as usual). `kicked` is followed by close code 4000; do not reconnect by itself after it.
+  The game goes online again when its player comes back to the page (the account then
+  moves back to this device), and a kick that was waiting for a page that slept is
+  answered the same way.
 - **`error` codes:** `not_online`, `self`, `no_party`, `party_full`, `in_party`,
   `same_party`, `not_leader`, `no_invite`, `no_request`, `busy`, `no_trade`,
   `not_locked`, `no_stall`, `too_large`; `text` is Thai, ready to show.

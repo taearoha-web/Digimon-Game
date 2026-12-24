@@ -85,6 +85,9 @@ const FOLLOW_AGAIN_MS := 90000
 var _follow_trip := 0
 var _retry_in := 0.0
 var _kicked := false
+## When the player last came back to this page (msec; WOKEN after it still counts as just now).
+var _woke_at := -INF
+const WOKEN := 6000.0
 var _close_after := false
 var _state_in := 0.0
 var _beat_in := HEARTBEAT
@@ -114,15 +117,21 @@ func _ready() -> void:
 
 
 ## Back from the background (phone unlocked, app switched back): try again at once
-## instead of waiting out the backoff; the server kept the party for its grace.
+## instead of waiting out the backoff; the server kept the party for its grace. A game that
+## went offline because the account came online on another device is back online too: the
+## device its player has in hand is the one that plays.
 func _notification(what: int) -> void:
 	if what == NOTIFICATION_APPLICATION_FOCUS_IN or what == NOTIFICATION_WM_WINDOW_FOCUS_IN or what == NOTIFICATION_APPLICATION_RESUMED:
-		if _transport == null and not _kicked:
+		_woke_at = float(Time.get_ticks_msec())
+		if _transport == null:
+			_kicked = false
 			_retry_in = 0.0
 			_attempt = 0
 
 
 func _process(delta: float) -> void:
+	if delta >= ASLEEP:
+		_woke_at = float(Time.get_ticks_msec())
 	_tick(delta)
 
 
@@ -1138,9 +1147,14 @@ func _on_chat(msg: Dictionary) -> void:
 
 func _on_kicked(msg: Dictionary) -> void:
 	var reason := str(msg.get("reason", ""))
+	_close_after = true
+	if reason == "elsewhere" and float(Time.get_ticks_msec()) - _woke_at < WOKEN:
+		# The other device took over while this page slept; its player is here again now.
+		_retry_in = 1.0
+		_attempt = 0
+		return
 	Game.say("บัญชีนี้เข้าเล่นออนไลน์จากที่อื่น จึงตัดการเชื่อมต่อที่นี่" if reason == "elsewhere" else "ถูกตัดการเชื่อมต่อออนไลน์", &"warning")
 	_kicked = true
-	_close_after = true
 
 
 func _is_member(id: String) -> bool:
