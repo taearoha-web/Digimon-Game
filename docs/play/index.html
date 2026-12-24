@@ -24,7 +24,7 @@
 <style>body{margin:0}[hidden]{display:none!important}</style>
 <script>if(/\.github\.io$/i.test(location.hostname))location.replace("https://toon-tale.taearoha.workers.dev/"+location.search+location.hash);</script>
 <title>Toon Tale</title>
-<link rel="stylesheet" href="accounts.e72d966b1892.css">
+<link rel="stylesheet" href="accounts.19780f9a9d3a.css">
 <style>@font-face{font-family:"Fredoka";src:url("font-fredoka.2ba02e68b152.ttf") format("truetype");font-weight:300 700;font-style:normal;font-display:swap}@font-face{font-family:"Mitr";src:url("font-mitr.847340933424.ttf") format("truetype");font-weight:400 500;font-style:normal;font-display:swap}@font-face{font-family:"Noto Sans Thai";src:url("font-noto-sans-thai.5a1c559bb539.ttf") format("truetype");font-weight:100 900;font-style:normal;font-display:swap}</style>
 <style>
   /* Single, deliberate dark look: the game's own "digital night" palette. */
@@ -322,6 +322,7 @@
   body:not(.playing):has(#help:not([hidden]), #toon-account-layer:not([hidden])) #toon-offline { display: none; }
   /* The account card stands in front of the scene, not of an empty page. */
   body:not(.playing) #toon-account-layer { background: rgba(18, 3, 15, 0.6); }
+  body:not(.playing) #toon-account-layer { --ta-bar: #24091a; }
   body:not(.playing) #toon-account-layer .ta-card { border-color: rgba(255, 201, 60, 0.5); background: linear-gradient(160deg, #3a0d22, #1d0716 70%); }
   body:not(.playing) #toon-account-layer .ta-button.primary { color: #3a0d05; background: linear-gradient(180deg, #ffe48a, #ffb52e); box-shadow: 0 4px 16px rgba(255, 130, 30, 0.35); }
   body:not(.playing) #toon-account-layer .ta-button.secondary { color: var(--cream, #fff1cf); border-color: rgba(255, 201, 60, 0.4); background: #4a1730; }
@@ -346,7 +347,8 @@
     box-shadow: 0 4px 16px rgba(0, 0, 0, 0.4);
     cursor: pointer;
   }
-  body.playing #toon-update { top: auto; bottom: max(8px, env(safe-area-inset-bottom, 0px)); }
+  /* In the game: under the top line, not over the skill row (a tap there opens the game anew). */
+  body.playing #toon-update { top: calc(max(6px, env(safe-area-inset-top, 0px)) + 64px); min-height: 44px; font-size: 13px; }
   #toon-install-hint { display: grid; gap: 4px; padding: 10px 14px; border: 1px solid rgba(255, 201, 60, 0.45); border-radius: 12px; background: rgba(255, 201, 60, 0.08); color: var(--cream); font: 400 13px/1.55 var(--body); }
   #toon-install-hint b { color: #ffd35c; font: 600 15px/1.4 var(--display); }
   @media (prefers-reduced-motion: reduce) {
@@ -401,10 +403,10 @@
         <li><b>หมุนกล้อง</b>ลากนิ้วบนจอครึ่งขวา · ถ่างสองนิ้วเพื่อซูม</li>
         <li><b>โจมตี</b>แตะปุ่มดาบใหญ่มุมขวาล่างเพื่อล็อกเป้าและตีอัตโนมัติ</li>
         <li><b>สกิล</b>สกิล 8 ช่องเรียงแถวเดียวด้านล่าง · บัฟ 3 ช่องขอบทองอยู่เหนือสกิล 1-3 · ยา HP / MP ออโต้ และเปลี่ยนเป้าอยู่แถวเดียวกันทางขวา</li>
-        <li><b>คุย / วาร์ป</b>เดินเข้าใกล้ NPC ประตูแสง หรือคริสตัลวาร์ป แล้วกดปุ่มที่โผล่ขึ้นมา</li>
+        <li><b>คุย / วาร์ป</b>เดินเข้าใกล้ NPC ประตูแสง หรือเสาวาร์ป แล้วกดปุ่มที่โผล่ขึ้นมา</li>
         <li><b>เมนู</b>ปุ่ม ☰ มุมขวาบน (ตัวละคร กระเป๋า สกิล เควสต์) · คอมพิวเตอร์: WASD, Space, สกิล 1-8, บัฟ Z X V, I</li>
       </ul>
-      <p class="foot">ถ้าไม่มีเสียง ให้ปิดโหมดเงียบของ iPhone · เซฟ 10 ช่อง (กดเริ่มเล่นแล้วเลือกช่อง) ใช้ไอดีเดียวเล่นต่อข้ามเครื่องได้ · โมเดล KayKit และ Quaternius (CC0) · เสียงสังเคราะห์ขึ้นเอง · v0.9.4 · build 762cff1d</p>
+      <p class="foot">ถ้าไม่มีเสียง ให้ปิดโหมดเงียบของ iPhone · สร้างฮีโร่ได้ 10 ตัว ใช้ไอดีเดียวเล่นต่อข้ามเครื่องได้ · โมเดล KayKit และ Quaternius (CC0) · เสียงสังเคราะห์ขึ้นเอง · v0.9.4 · build 27daffef</p>
     </div>
   </div>
 </div>
@@ -452,7 +454,7 @@
     'แตะปุ่มดาบใหญ่มุมขวาล่าง ฮีโร่จะล็อกเป้าแล้วตีให้เอง',
     'ลากนิ้วบนจอครึ่งขวาเพื่อหมุนกล้อง ถ่างสองนิ้วเพื่อซูม',
     'ช่องขอบทอง 3 ช่องเหนือสกิลไว้ใส่บัฟ อย่าลืมกดก่อนสู้บอส',
-    'เดินเข้าใกล้คริสตัลวาร์ป แล้วกดปุ่มที่โผล่ขึ้นมาเพื่อข้ามแมพ',
+    'เดินเข้าใกล้เสาวาร์ป แล้วกดปุ่มที่โผล่ขึ้นมาเพื่อข้ามแมพ',
     'ใช้ไอดีเดียวเล่นต่อได้ทั้งมือถือและคอมพิวเตอร์',
   ];
   let turn = Math.floor(Math.random() * tips.length);
@@ -462,15 +464,15 @@
 }());
 </script>
 <script src="loader.92a27617493c.js"></script>
-<script src="accounts.2eba0c750fe4.js"></script>
+<script src="accounts.c298ccb4d24e.js"></script>
 <script src="session.40cac7fb4180.js"></script>
-<script>window.TOON_PACK = {"id":"762cff1d","size":173115792,"pieces":[["pack.0628ae0bf86764e0.wasm",705840],["pack.49bf1b9a29b58404.wasm",1978544],["pack.d79f406998357d24.wasm",4191632],["pack.105f5ac81df7ba5d.wasm",1899360],["pack.2ada7f67a5c2b484.wasm",5691696],["pack.1fda0e8212469597.wasm",1777072],["pack.0abe8c3d78bd74da.wasm",1624240],["pack.978bde5082dce69e.wasm",1708480],["pack.e224e9112b56ac43.wasm",1636528],["pack.cb546ac2e2421d31.wasm",2090192],["pack.afc63e2326322c16.wasm",2321040],["pack.f488dbeb37aadea3.wasm",2467456],["pack.1c4c3a0b576f937f.wasm",1745904],["pack.b7fb40286e8c2127.wasm",1573664],["pack.fddf2e1f81b7e1ee.wasm",2118272],["pack.544f0ee7ce2d63fc.wasm",1959968],["pack.9043c330ab032317.wasm",6293872],["pack.238971beb460b271.wasm",9101424],["pack.27a2a7d16fe8675e.wasm",1600448],["pack.aa8392cfefaeab39.wasm",4689488],["pack.6abc9ee7a4d2cd7f.wasm",6437408],["pack.45a5b497d8fd1c22.wasm",3753536],["pack.a9ffa29b7ac50b29.wasm",7590672],["pack.a6afd53bea6b3873.wasm",2529904],["pack.f5ddf22f8293c189.wasm",8390544],["pack.ec0459e30f3bce65.wasm",3429872],["pack.1018578274c2744b.wasm",8516416],["pack.df14938653aeb3d1.wasm",8430672],["pack.7d3404f4b1c14a8b.wasm",2178112],["pack.370fedab1a6a917d.wasm",6896144],["pack.d85d654254ade132.wasm",4438640],["pack.a49cd00a8e918d37.wasm",4959152],["pack.380a9f02d01c4412.wasm",1620208],["pack.9b53f11f280ad926.wasm",2138880],["pack.5d7789db9beb1032.wasm",2635392],["pack.5f3b3ac0391c2732.wasm",4941424],["pack.7828ea6fae90ae72.wasm",2205648],["pack.0243e8ccee84d955.wasm",2515280],["pack.63836dadc8f84720.wasm",2249456],["pack.cf730882dd2b7dc9.wasm",6667728],["pack.1a6028d5887054e7.wasm",8505312],["pack.62ea12cbd5716ff0.wasm",1796464],["pack.14c75d0707eef855.wasm",1985872],["pack.d7b4cfd198935772.wasm",2283696],["pack.b2e7d5a38e0988e1.wasm",1668448],["pack.2d4ac67eb4ff64ff.wasm",1727424],["pack.65c91aa054746187.wasm",2004448],["pack.1feba614f340b803.wasm",2073200],["pack.6bb1a6b583743255.wasm",1370720]]};</script>
+<script>window.TOON_PACK = {"id":"27daffef","size":173129200,"pieces":[["pack.cb1ad9bed8f6fd58.wasm",705984],["pack.49bf1b9a29b58404.wasm",1978544],["pack.d79f406998357d24.wasm",4191632],["pack.564ec9232483aed8.wasm",1898624],["pack.2ada7f67a5c2b484.wasm",5691696],["pack.1fda0e8212469597.wasm",1777072],["pack.0abe8c3d78bd74da.wasm",1624240],["pack.978bde5082dce69e.wasm",1708480],["pack.e224e9112b56ac43.wasm",1636528],["pack.cb546ac2e2421d31.wasm",2090192],["pack.afc63e2326322c16.wasm",2321040],["pack.f488dbeb37aadea3.wasm",2467456],["pack.1c4c3a0b576f937f.wasm",1745904],["pack.b7fb40286e8c2127.wasm",1573664],["pack.fddf2e1f81b7e1ee.wasm",2118272],["pack.544f0ee7ce2d63fc.wasm",1959968],["pack.e90099ca4cfeabc4.wasm",6293808],["pack.cb1c5df95c12f809.wasm",9101408],["pack.27a2a7d16fe8675e.wasm",1600448],["pack.aa8392cfefaeab39.wasm",4689488],["pack.6abc9ee7a4d2cd7f.wasm",6437408],["pack.45a5b497d8fd1c22.wasm",3753536],["pack.a9ffa29b7ac50b29.wasm",7590672],["pack.a6afd53bea6b3873.wasm",2529904],["pack.f5ddf22f8293c189.wasm",8390544],["pack.ec0459e30f3bce65.wasm",3429872],["pack.1018578274c2744b.wasm",8516416],["pack.df14938653aeb3d1.wasm",8430672],["pack.7d3404f4b1c14a8b.wasm",2178112],["pack.370fedab1a6a917d.wasm",6896144],["pack.d85d654254ade132.wasm",4438640],["pack.a49cd00a8e918d37.wasm",4959152],["pack.380a9f02d01c4412.wasm",1620208],["pack.9b53f11f280ad926.wasm",2138880],["pack.5d7789db9beb1032.wasm",2635392],["pack.5f3b3ac0391c2732.wasm",4941424],["pack.7828ea6fae90ae72.wasm",2205648],["pack.0243e8ccee84d955.wasm",2515280],["pack.63836dadc8f84720.wasm",2249456],["pack.cf730882dd2b7dc9.wasm",6667728],["pack.1a6028d5887054e7.wasm",8505312],["pack.62ea12cbd5716ff0.wasm",1796464],["pack.2ae063e022060815.wasm",1986016],["pack.4850ed5dc11e398a.wasm",2284192],["pack.3e2665430790910f.wasm",1669616],["pack.21cc8f577a682f90.wasm",1727216],["pack.b502e1fd8755a360.wasm",2042624],["pack.ab2c72c8b8fd9522.wasm",1958128],["pack.c500b70416cbe463.wasm",1460096]]};</script>
 <script src="pack_store.7271624fce6e.js"></script>
-<script>window.TOON_OFFLINE = {"build":"75c6b0493114","files":[["./",0,false,true],["accounts.2eba0c750fe4.js",77148,true,true],["accounts.e72d966b1892.css",7674,true,true],["apple-touch-icon.png?v=1196b39e2aea",82955,true,true],["art-land-back.fb7d7cfd252d.webp",117038,true,true],["art-land-flat.79566fb234b8.webp",113222,true,true],["art-land-fly.9240e9d40820.webp",74778,true,true],["art-land-fox.bbe040ae3a3d.webp",108284,true,true],["art-land-front.25f1b6ec605c.webp",273974,true,true],["art-port-back.2dca63257fd8.webp",56600,true,true],["art-port-flat.a43068f16d22.webp",96804,true,true],["art-port-fly.ec3497eb8f1c.webp",92922,true,true],["art-port-fox.68508afe9d32.webp",109024,true,true],["art-port-front.bd605a083bbe.webp",249706,true,true],["engine.8eac718c.gz.wasm",5438299,true,false],["font-fredoka.2ba02e68b152.ttf",159184,true,true],["font-mitr.847340933424.ttf",222116,true,true],["font-noto-sans-thai.5a1c559bb539.ttf",218652,true,true],["icon-512.png?v=1196b39e2aea",567887,true,true],["icon-maskable-192.png?v=1196b39e2aea",74556,true,true],["icon-maskable-512.png?v=1196b39e2aea",430809,true,true],["icon.png?v=1196b39e2aea",93421,true,true],["index.audio.worklet.js",7298,false,true],["loader.92a27617493c.js",303509,true,true],["manifest.webmanifest?v=f0efe77db569",1298,true,true],["offline.99814d5feef8.js",17426,true,true],["pack_store.7271624fce6e.js",15344,true,true],["session.40cac7fb4180.js",34139,true,true]],"total":9044067};</script>
+<script>window.TOON_OFFLINE = {"build":"c99d8c8d50c3","files":[["./",0,false,true],["accounts.19780f9a9d3a.css",8934,true,true],["accounts.c298ccb4d24e.js",78796,true,true],["apple-touch-icon.png?v=1196b39e2aea",82955,true,true],["art-land-back.fb7d7cfd252d.webp",117038,true,true],["art-land-flat.79566fb234b8.webp",113222,true,true],["art-land-fly.9240e9d40820.webp",74778,true,true],["art-land-fox.bbe040ae3a3d.webp",108284,true,true],["art-land-front.25f1b6ec605c.webp",273974,true,true],["art-port-back.2dca63257fd8.webp",56600,true,true],["art-port-flat.a43068f16d22.webp",96804,true,true],["art-port-fly.ec3497eb8f1c.webp",92922,true,true],["art-port-fox.68508afe9d32.webp",109024,true,true],["art-port-front.bd605a083bbe.webp",249706,true,true],["engine.8eac718c.gz.wasm",5438299,true,false],["font-fredoka.2ba02e68b152.ttf",159184,true,true],["font-mitr.847340933424.ttf",222116,true,true],["font-noto-sans-thai.5a1c559bb539.ttf",218652,true,true],["icon-512.png?v=1196b39e2aea",567887,true,true],["icon-maskable-192.png?v=1196b39e2aea",74556,true,true],["icon-maskable-512.png?v=1196b39e2aea",430809,true,true],["icon.png?v=1196b39e2aea",93421,true,true],["index.audio.worklet.js",7298,false,true],["loader.92a27617493c.js",303509,true,true],["manifest.webmanifest?v=f0efe77db569",1298,true,true],["offline.99814d5feef8.js",17426,true,true],["pack_store.7271624fce6e.js",15344,true,true],["session.40cac7fb4180.js",34139,true,true]],"total":9046975};</script>
 <script src="offline.99814d5feef8.js"></script>
 <script>
 (function () {
-  const GODOT_CONFIG = {"args": [], "canvasResizePolicy": 0, "ensureCrossOriginIsolationHeaders": false, "executable": "index", "experimentalVK": true, "fileSizes": {"index.pck": 173115792, "index.wasm": 24404028}, "focusCanvas": true, "gdextensionLibs": []};
+  const GODOT_CONFIG = {"args": [], "canvasResizePolicy": 0, "ensureCrossOriginIsolationHeaders": false, "executable": "index", "experimentalVK": true, "fileSizes": {"index.pck": 173129200, "index.wasm": 24404028}, "focusCanvas": true, "gdextensionLibs": []};
   // Compressed copies: name -> [file OR ordered file array, total bytes, mime]
   const PACKED = {"index.wasm": ["engine.8eac718c.gz.wasm", 5438299, "application/wasm"]};
 
@@ -516,6 +518,8 @@
     statusEl.textContent = 'กำลังโหลด ' + mb(done) + ' / ' + mb(totalPacked) + ' MB';
   }
   function fail(message) {
+    // (The other downloads still running must not write their numbers over the message.)
+    progressShown = false;
     statusEl.textContent = message;
     statusEl.classList.add('error');
     playBtn.disabled = false;
@@ -832,7 +836,7 @@
       });
     }).then(function () {
       window.toonHeapBytes = () => engine.rtenv && engine.rtenv.HEAPU8 ? engine.rtenv.HEAPU8.byteLength : 0;
-      window.toonSession.begin('0.9.4 · build 762cff1d', () => engine.rtenv && engine.rtenv.HEAPU8 ? engine.rtenv.HEAPU8.byteLength : null);
+      window.toonSession.begin('0.9.4 · build 27daffef', () => engine.rtenv && engine.rtenv.HEAPU8 ? engine.rtenv.HEAPU8.byteLength : null);
       resizeGameCanvas();
       document.body.classList.add('playing');
       document.getElementById('loader').remove();
