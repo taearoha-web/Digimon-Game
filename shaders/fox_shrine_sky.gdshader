@@ -64,16 +64,21 @@ void fragment() {
 	if (disc > 0.0) {
 		float seas = noise(q * 2.1 + 4.0) * 0.6 + noise(q * 4.7 + 1.7) * 0.3 + noise(q * 10.0) * 0.1;
 		float dark = smoothstep(0.42, 0.66, seas);
-		vec3 bright = mix(vec3(1.75, 1.60, 1.28), vec3(2.1, 0.62, 0.17), awake);
-		vec3 shade = mix(vec3(0.86, 0.78, 0.86), vec3(0.62, 0.055, 0.05), awake);
+		vec3 bright = mix(vec3(1.50, 1.33, 0.97), vec3(1.55, 0.36, 0.095), awake);
+		vec3 shade = mix(vec3(0.70, 0.60, 0.68), vec3(0.50, 0.045, 0.045), awake);
 		vec3 face = mix(bright, shade, dark * 0.62);
-		// Craters: a lit lip over a shaded bowl.
-		vec2 c = q * 5.0;
-		vec2 id = floor(c);
-		float size = 0.12 + 0.22 * hash(id + 11.0);
-		vec2 bowl = fract(c) - 0.5;
-		float crater = step(0.62, hash(id + 5.0)) * (1.0 - smoothstep(size * 0.8, size, length(bowl)));
-		face = mix(face, shade, crater * (0.28 + 0.22 * clamp(bowl.y / size, -1.0, 1.0)));
+		// Craters strewn in two sizes, no two in a row: a lit lip over a shaded bowl.
+		for (int n = 0; n < 2; n++) {
+			float many = n == 0 ? 3.4 : 7.6;
+			vec2 c = mat2(vec2(0.83, 0.56), vec2(-0.56, 0.83)) * q * many + float(n) * 5.3;
+			vec2 id = floor(c);
+			float size = 0.10 + 0.20 * hash(id + 11.0);
+			vec2 bowl = fract(c) - 0.5 - (vec2(hash(id + 2.0), hash(id + 9.0)) - 0.5) * (0.96 - 2.0 * size);
+			float b = length(bowl) / size;
+			float crater = step(0.52, hash(id + 5.0)) * (1.0 - smoothstep(0.82, 1.0, b));
+			face = mix(face, shade, crater * (0.30 + 0.26 * clamp(bowl.y / size, -1.0, 1.0)));
+			face += bright * 0.10 * step(0.52, hash(id + 5.0)) * smoothstep(0.80, 0.96, b) * (1.0 - smoothstep(0.98, 1.16, b));
+		}
 		face *= 1.0 - 0.28 * smoothstep(0.55, 1.0, r);
 		face += halo * 0.35 * smoothstep(0.86, 1.0, r);
 		col = mix(col, face, disc);

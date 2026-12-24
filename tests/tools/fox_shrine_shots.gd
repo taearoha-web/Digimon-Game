@@ -53,7 +53,7 @@ func _ready() -> void:
 			zone.hero.global_position = Vector3(float(bits[1]), 0.3, float(bits[2]))
 			var rig := zone.camera_rig
 			rig.yaw = deg_to_rad(float(bits[3]))
-			rig.pitch_degrees = float(bits[4]) if bits.size() > 4 else -25.0
+			rig.pitch_degrees = float(bits[4]) if bits.size() > 4 else float((FoxShrineData.zone().camera as Dictionary).pitch_degrees)
 			if bits.size() > 5:
 				rig._target_distance = float(bits[5])
 				rig._arm.spring_length = float(bits[5])

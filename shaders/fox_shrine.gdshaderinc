@@ -1,13 +1,15 @@
 // The shrine's buildings, stones, trees and flowers (FoxShrineArt, FoxShrineKit): colours
 // from the vertices, light from the zone's one moonlight, everything else worked out per
 // vertex, so the pixel work is a stripe and an addition.
-//   UV.x   0 matt · 1 lit paper · 2 foxfire · 3 gold leaf      UV.y  how freely it sways
+//   UV.x   0 matt · 1 lit paper · 2 foxfire · 3 gold leaf · 4 leaves (UV2 counts them)
+//   UV.y   how freely it sways
 //   UV2    stripes: x runs across them, y is their strength
 //   awake  0 the fox sleeps under a silver moon .. 1 it is awake under a blood-red one
 // SEE_THROUGH: what may stand between the game camera and the hero opens there.
 uniform float awake = 0.0;
 varying vec3 glow;
 varying vec2 stripe;
+varying float leafy;
 #ifdef SEE_THROUGH
 varying vec3 wpos;
 #endif
@@ -21,6 +23,7 @@ void vertex() {
 		VERTEX.z += cos(TIME * 0.9 + at.z * 0.31) * 0.035 * UV.y;
 	}
 	stripe = UV2;
+	leafy = step(3.5, kind);
 	COLOR.rgb = pow(COLOR.rgb, vec3(2.2));
 	// The great moon behind the shrine edges everything with its light.
 	vec3 face = normalize((MODEL_MATRIX * vec4(NORMAL, 0.0)).xyz);
@@ -29,7 +32,10 @@ void vertex() {
 	float back = max(dot(face, vec3(0.0, 0.28, -0.96)), 0.0);
 	vec3 moon = mix(vec3(0.55, 0.62, 1.0), vec3(1.0, 0.22, 0.08), awake);
 	glow = moon * edge * edge * (0.10 + 0.55 * back);
-	if (kind > 2.5) {
+	if (kind > 3.5) {
+		// Leaves let the light through.
+		glow += COLOR.rgb * (0.10 + 0.22 * edge);
+	} else if (kind > 2.5) {
 		glow += COLOR.rgb * (0.22 + 0.5 * pow(max(1.0 - abs(face.y - 0.55), 0.0), 6.0)) * mix(vec3(1.0), vec3(1.25, 0.7, 0.5), awake);
 	} else if (kind > 1.5) {
 		float beat = 0.88 + 0.12 * sin(TIME * 3.1 + at.x * 1.7 + at.z * 1.3);
@@ -69,7 +75,16 @@ void fragment() {
 		discard;
 	}
 #endif
-	float gap = 1.0 - stripe.y * smoothstep(0.26, 0.44, abs(fract(stripe.x) - 0.5));
+	float gap;
+	if (leafy > 0.5) {
+		// Leaf over leaf: pointed scales in columns, each a shade of its own.
+		float column = floor(stripe.x);
+		float down = stripe.y + 1.3 * abs(fract(stripe.x) - 0.5) + fract(sin(column * 12.9898) * 437.585);
+		float shade = fract(sin(column * 78.233 + floor(down) * 37.719) * 143.758);
+		gap = (0.74 + 0.40 * shade) * mix(0.70, 1.18, fract(down));
+	} else {
+		gap = 1.0 - stripe.y * smoothstep(0.26, 0.44, abs(fract(stripe.x) - 0.5));
+	}
 	ALBEDO = COLOR.rgb * gap;
 	EMISSION = glow * gap;
 	ROUGHNESS = 1.0;

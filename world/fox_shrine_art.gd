@@ -32,8 +32,8 @@ const FAR := "res://shaders/fox_shrine_far.gdshader"
 const FIRE := "res://shaders/fox_shrine_fire.gdshader"
 const STONE := "res://shaders/fox_shrine_stone.gdshader"
 
-const VERMILION := Color("f0643c")
-const VERMILION_DARK := Color("b83c34")
+const VERMILION := Color("f47448")
+const VERMILION_DARK := Color("c44a3c")
 const LACQUER := Color("2c2036")
 const GOLD := Color("f0bf55")
 const TILE := Color("3d3f6e")
@@ -41,18 +41,18 @@ const TILE_PALE := Color("56598c")
 const WALL := Color("efe4d6")
 const LAMP := Color("ffc06a")
 const LAMP_DEEP := Color("ff8a3c")
-const GRANITE := Color("8a86ab")
-const GRANITE_DARK := Color("5b577f")
+const GRANITE := Color("9994bc")
+const GRANITE_DARK := Color("716c9a")
 const CLIFF := Color("7a6fae")
 const CLIFF_DEEP := Color("51479a")
 const STRAW := Color("ecd9a0")
 const PAPER_WHITE := Color("f7f4ff")
-const BARK := Color("54384a")
-const MAPLE := Color("e24a38")
-const MAPLE_HOT := Color("ff9a48")
-const MAPLE_DEEP := Color("8c2648")
-const LILY := Color("f03338")
-const STEM := Color("3f7a5c")
+const BARK := Color("80586a")
+const MAPLE := Color("ec5a3c")
+const MAPLE_HOT := Color("ffae54")
+const MAPLE_DEEP := Color("a02c54")
+const LILY := Color("ff4a44")
+const STEM := Color("5aa27a")
 const FOXFIRE := Color("7fd8ff")
 
 ## The torii over the arrival and the smaller ones on the way: [z, half width, height].
@@ -71,7 +71,7 @@ static var _materials: Dictionary = {}
 
 
 static func layout(_zone_id: StringName = &"fox_shrine") -> Dictionary:
-	return {"spawn": Vector3(0, 0, 46), "boss_pos": BOSS_POS, "exit": Vector3(0, 0, -52), "camp_positions": [],
+	return {"spawn": Vector3(0, 0, 46), "back": Vector3(-4.7, 0, 44.4), "boss_pos": BOSS_POS, "exit": Vector3(0, 0, -52), "camp_positions": [],
 		"paths": [PackedVector2Array([Vector2(0, 50), Vector2(0, 34), Vector2(0, 18)])]}
 
 
@@ -194,6 +194,8 @@ static func _mat(path: String) -> ShaderMaterial:
 		if path == SKY:
 			material.set_shader_parameter("moon_at", MOON_AT)
 			material.set_shader_parameter("moon_r", MOON_R)
+		# What lies behind is drawn after what stands before it, so its pixels are not painted twice.
+		material.render_priority = 20 if path == SKY else (10 if path == FAR else 0)
 		_materials[path] = material
 	return _materials[path]
 
@@ -206,6 +208,7 @@ static func _ground_mat(court: int) -> ShaderMaterial:
 		material.set_shader_parameter("court", court)
 		material.set_shader_parameter("heart", Vector2(BOSS_POS.x, BOSS_POS.z))
 		material.set_shader_parameter("moon_at", MOON_AT)
+		material.render_priority = 5
 		_materials[key] = material
 	return _materials[key]
 
@@ -371,6 +374,10 @@ static func _cliff(k: Kit, rng: RandomNumberGenerator) -> void:
 			if row > 0:
 				r += rng.randf_range(-1.1, 1.1)
 				y += rng.randf_range(-0.7, 0.7)
+				# It steps back under the stair.
+				if absf(cos(a)) < 0.13 and sin(a) > 0.0:
+					r = RADIUS - 0.4
+					y = float(rows[row][1]) - 3.0
 			line.append(Vector3(cos(a) * r, y, sin(a) * r))
 		points.append(line)
 	for row in rows.size() - 1:
@@ -399,7 +406,7 @@ static func _clouds(k: Kit, rng: RandomNumberGenerator, rich: bool) -> void:
 		var puffs: Array[Vector3] = []
 		for i in count:
 			puffs.append(Vector3((float(i) + rng.randf_range(-0.3, 0.3)) / float(count) * TAU, TAU / float(count) * rng.randf_range(0.55, 1.05), tall * rng.randf_range(0.35, 1.0)))
-		var steps := 288 if rich else 168
+		var steps := 208 if rich else 144
 		k.kind = CLOUD
 		var base := k.v.size()
 		for i in steps + 1:
@@ -438,68 +445,85 @@ static func _clouds(k: Kit, rng: RandomNumberGenerator, rich: bool) -> void:
 		k.ball(Vector3(cos(a) * r, rng.randf_range(-14.0, -11.5), sin(a) * r), Vector3(size * 1.5, size * 0.75, size * 1.2), Color("a894d6"), Color("4c4088"), 9, 5, Basis(Vector3.UP, -a), 0.08, a)
 
 
+## Ranges of mountains behind the clouds, one paler than the other, their crests moonlit.
 static func _ridges(k: Kit, rng: RandomNumberGenerator) -> void:
 	k.kind = Kit.MATT
 	k.sway = 0.0
+	var steps := 144
 	for layer in 2:
-		var radius := 172.0 + 34.0 * float(layer)
-		var peaks := 40 + 6 * layer
-		for i in peaks:
-			var a := TAU * (float(i) + rng.randf_range(-0.3, 0.3)) / float(peaks)
+		var radius := 176.0 + 32.0 * float(layer)
+		var turn := rng.randf() * TAU
+		var heights: Array[float] = []
+		for i in steps:
+			var a := TAU * float(i) / float(steps)
+			var y := 0.0
+			for wave in [[3.0, 1.0], [7.0, 0.55], [17.0, 0.30], [37.0, 0.16]]:
+				y += float(wave[1]) * (1.0 - absf(sin(a * float(wave[0]) * 0.5 * 2.0 + turn * float(wave[0]))))
 			# Low in the north, where the moon stands.
-			var north := maxf(0.0, -sin(a))
-			var h := rng.randf_range(12.0, 30.0) * (1.0 - 0.62 * smoothstep(0.75, 0.97, north)) + 8.0 * float(layer)
-			var half := TAU / float(peaks) * rng.randf_range(0.7, 1.15)
-			var out := Vector3(cos(a), 0, sin(a))
-			var crest := out * (radius - 6.0) + Vector3(0, h - 8.0, 0)
-			var left := Vector3(cos(a - half), 0, sin(a - half)) * radius + Vector3(0, -12, 0)
-			var right := Vector3(cos(a + half), 0, sin(a + half)) * radius + Vector3(0, -12, 0)
-			var mid := out * (radius - 14.0) + Vector3(0, -12, 0)
-			var stone := Color("4a4486") if layer == 0 else Color("6a5a9c")
-			k.tri(left, crest, mid, stone.lightened(0.18), Color("d8d0f4"), stone)
-			k.tri(mid, crest, right, stone.darkened(0.12), Color("a89cd4"), stone.darkened(0.2))
+			var north := smoothstep(0.80, 0.97, -sin(a))
+			heights.append(-6.0 + 9.0 * float(layer) + y * (21.0 + 5.0 * float(layer)) * (1.0 - 0.60 * north))
+		var stone := Color("4d4790") if layer == 0 else Color("7565ac")
+		for i in steps:
+			var j := (i + 1) % steps
+			var da := Vector3(cos(TAU * float(i) / float(steps)), 0, sin(TAU * float(i) / float(steps)))
+			var db := Vector3(cos(TAU * float(j) / float(steps)), 0, sin(TAU * float(j) / float(steps)))
+			var ta := da * radius + Vector3(0, heights[i], 0)
+			var tb := db * radius + Vector3(0, heights[j], 0)
+			# The slope that looks at the moon is the light one.
+			var lit := clampf(0.5 + (heights[j] - heights[i]) * 0.11 * (1.0 if da.x > 0.0 else -1.0), 0.0, 1.0)
+			var crest := stone.lerp(Color("dcd2f6"), 0.18 + 0.6 * lit)
+			var body := stone.darkened(0.25 * (1.0 - lit))
+			var ma := da * (radius - 5.0) + Vector3(0, heights[i] * 0.55 - 9.0, 0)
+			var mb := db * (radius - 5.0) + Vector3(0, heights[j] * 0.55 - 9.0, 0)
+			k.quad(tb, ta, ma, mb, crest, body)
+			k.quad(mb, ma, da * (radius - 9.0) + Vector3(0, -14, 0), db * (radius - 9.0) + Vector3(0, -14, 0), body, stone.lerp(Color("b48acb"), 0.55))
 
 
-## A tall crag standing in the clouds, pines on its ledges and a fall down its face.
+## A tall crag standing in the clouds: buttressed rock, pines and maples on its ledges, and a
+## fall down its face.
 static func _crag(k: Kit, foot: Vector3, wide: float, tall: float, falls: bool, rng: RandomNumberGenerator) -> void:
 	k.at = Transform3D(Basis(Vector3.UP, rng.randf() * TAU), foot)
 	k.kind = Kit.MATT
-	var n := 9
-	var rows := 6
+	var n := 11
+	var waist := [1.0, 0.80, 0.66, 0.60, 0.50, 0.52, 0.36]
+	var rows := waist.size()
+	var ribs: Array[float] = []
+	for i in n:
+		ribs.append(rng.randf_range(0.72, 1.18))
 	var ring: Array = []
 	for r in rows:
 		var t := float(r) / float(rows - 1)
 		var line: Array[Vector3] = []
 		for i in n:
-			var a := TAU * float(i) / float(n)
-			var w := wide * lerpf(1.0, 0.42, pow(t, 0.8)) * rng.randf_range(0.78, 1.12)
-			line.append(Vector3(cos(a) * w, t * tall * rng.randf_range(0.96, 1.04), sin(a) * w * 0.85))
+			var a := TAU * (float(i) + 0.35 * float(r % 2)) / float(n)
+			var w := wide * float(waist[r]) * ribs[(i + r / 3) % n] * rng.randf_range(0.90, 1.10)
+			line.append(Vector3(cos(a) * w, tall * (t + rng.randf_range(-0.045, 0.045)), sin(a) * w * 0.85))
 		ring.append(line)
 	for r in rows - 1:
 		for i in n:
 			var j := (i + 1) % n
 			var t := float(r) / float(rows - 1)
-			var tone := CLIFF.lerp(Color("8d82c0"), t * 0.8).darkened(0.09 * float((i * 5 + r * 3) % 3))
-			var foot_tone := CLIFF_DEEP.lerp(tone, clampf(t * 2.0, 0.25, 1.0))
+			var tone := CLIFF.lerp(Color("a497d8"), t * 0.8).darkened(0.10 * float((i * 5 + r * 3) % 4))
+			var foot_tone := CLIFF_DEEP.lerp(tone, clampf(t * 1.6, 0.2, 1.0))
 			k.tri(ring[r + 1][j], ring[r + 1][i], ring[r][i], tone, tone, foot_tone)
-			k.tri(ring[r + 1][j], ring[r][i], ring[r][j], tone.darkened(0.05), foot_tone, foot_tone)
-	var top := Vector3(0, tall * 1.03, 0)
+			k.tri(ring[r + 1][j], ring[r][i], ring[r][j], tone.darkened(0.12), foot_tone, foot_tone)
+	var top := Vector3(0, tall * 1.07, 0)
 	for i in n:
-		k.tri(ring[rows - 1][i], top, ring[rows - 1][(i + 1) % n], Color("6f8a86"), Color("8fb0a0"), Color("6f8a86"))
-	for i in 7:
-		var a := rng.randf() * TAU
-		var t := rng.randf_range(0.45, 1.0)
-		var r := wide * lerpf(1.0, 0.42, pow(t, 0.8)) * 0.9
-		var red := rng.randf() < 0.4
-		k.ball(Vector3(cos(a) * r, t * tall + 1.0, sin(a) * r * 0.85), Vector3(6.0, 3.4, 5.4) * rng.randf_range(0.6, 1.1), MAPLE.lerp(MAPLE_HOT, 0.4) if red else Color("4f8a7c"), MAPLE_DEEP if red else Color("274a58"), 7, 4)
+		k.tri(ring[rows - 1][i], top, ring[rows - 1][(i + 1) % n], Color("6f8a86"), Color("9fc0ac"), Color("6f8a86"))
+	for i in 9:
+		var row := rng.randi_range(2, rows - 1)
+		var p: Vector3 = ring[row][rng.randi_range(0, n - 1)]
+		var red := i % 3 == 0
+		k.ball(p * Vector3(0.94, 1.0, 0.94) + Vector3(0, 0.8, 0), Vector3(6.4, 3.2, 5.6) * rng.randf_range(0.55, 1.1) * (wide / 15.0), MAPLE.lerp(MAPLE_HOT, 0.4) if red else Color("5c9a88"), MAPLE_DEEP if red else Color("274a58"), 7, 4)
 	k.at = Transform3D.IDENTITY
 	if falls:
 		# The fall faces the shrine.
 		var face := -Vector3(foot.x, 0, foot.z).normalized()
-		_fall(k, foot + face * wide * 0.62 + Vector3(0, tall * 0.93, 0), face, wide * 0.36, tall * 0.92, wide * 0.42)
+		_fall(k, foot + face * wide * 0.46 + Vector3(0, tall * 0.95, 0), face, wide * 0.32, tall * 0.94, wide * 0.52)
 
 
-static func _fall(k: Kit, top: Vector3, face: Vector3, wide: float, drop: float, lean: float) -> void:
+## Falling water; a `thread` of it blows away into nothing, a true fall ends in spray.
+static func _fall(k: Kit, top: Vector3, face: Vector3, wide: float, drop: float, lean: float, thread := false) -> void:
 	var side := Vector3.UP.cross(face).normalized() * wide * 0.5
 	var was := k.kind
 	k.kind = FALL
@@ -509,17 +533,19 @@ static func _fall(k: Kit, top: Vector3, face: Vector3, wide: float, drop: float,
 		var t := float(r) / float(rows - 1)
 		var p := top + face * lean * sqrt(t) - Vector3(0, drop * t, 0)
 		var tone := Color("d8ecff").lerp(Color("9fb4ea"), t)
+		var spread := 1.0 - t * t if thread else 0.8 + 0.6 * t
 		for s in 3:
 			var x := float(s) - 1.0
-			k._p(p + side * x * (0.8 + 0.5 * t) + face * (0.5 * (1.0 - x * x)), face, tone, Vector2((x + 1.0) * 0.5, drop * t))
+			k._p(p + side * x * spread + face * (0.5 * (1.0 - x * x)), face, tone, Vector2((x + 1.0) * 0.5, drop * t))
 	for r in rows - 1:
 		for s in 2:
 			var q := base + r * 3 + s
 			k._face(q, q + 1, q + 4, q + 3)
 	k.kind = Kit.MATT
-	for i in 4:
-		var x := float(i) / 3.0 * 2.0 - 1.0
-		k.ball(top + face * (lean + 1.0) - Vector3(0, drop, 0) + side * x * 1.5, Vector3(1, 0.7, 1) * wide * 0.9, Color("e8f0ff"), Color("8f88d0"), 7, 4)
+	if not thread:
+		for i in 4:
+			var x := float(i) / 3.0 * 2.0 - 1.0
+			k.ball(top + face * (lean + 1.0) - Vector3(0, drop, 0) + side * x * 1.5, Vector3(1, 0.7, 1) * wide * 0.9, Color("e8f0ff"), Color("8f88d0"), 7, 4)
 	k.kind = was
 
 
@@ -541,7 +567,7 @@ static func _isle(k: Kit, p: Vector3, r: float, yaw: float, rng: RandomNumberGen
 	k.roof(Vector3(-r * 0.35, r * 0.46, -r * 0.25), r * 0.8, r * 0.66, r * 0.28, TILE, GOLD, 0.4, 0.16, 4, 2)
 	k.at = Transform3D.IDENTITY
 	var face := -Vector3(p.x, 0, p.z).normalized()
-	_fall(k, p + face * r * 0.9 + Vector3(0, r * 0.02, 0), face, r * 0.24, p.y + 13.0, r * 0.16)
+	_fall(k, p + face * r * 0.9 + Vector3(0, r * 0.02, 0), face, r * 0.26, r * 2.3, r * 0.10, true)
 
 
 # --- Gates --------------------------------------------------------------------------------
@@ -552,11 +578,14 @@ static func _torii(k: Kit, p: Vector3, yaw: float, half: float, h: float, fine :
 	k.at = k.at * _spot(p, yaw)
 	k.kind = Kit.MATT
 	var r := h * 0.062
-	var sides := 14 if fine else 6
+	var sides := 14 if fine else 5
 	for s in [-1.0, 1.0]:
 		var foot := Vector3(s * half * 1.06, 0, 0)
 		var head := Vector3(s * half * 0.94, h * 0.9, 0)
-		k.tube([foot, foot.lerp(head, 0.1), foot.lerp(head, 0.55), head], [r * 1.12, r * 1.06, r, r * 0.92], VERMILION_DARK, sides, VERMILION)
+		if fine:
+			k.tube([foot, foot.lerp(head, 0.1), foot.lerp(head, 0.55), head], [r * 1.12, r * 1.06, r, r * 0.92], VERMILION_DARK, sides, VERMILION)
+		else:
+			k.post(foot, head, r * 1.12, r * 0.92, VERMILION_DARK, sides, VERMILION)
 		k.tube([foot + Vector3(0, -0.1, 0), foot.lerp(head, 0.13)], [r * 1.34, r * 1.26], LACQUER, sides)
 		if fine:
 			k.lathe(foot, [[r * 1.9, 0.0], [r * 1.8, r * 0.5], [r * 1.4, r * 0.62]], GRANITE, 12)
@@ -718,7 +747,7 @@ static func _chochin(k: Kit, p: Vector3, size: float, tone := LAMP_DEEP) -> void
 	k.box(p + Vector3(0, -size * 0.12, 0), Vector3(size * 0.42, size * 0.16, size * 0.42), LACQUER)
 	k.box(p + Vector3(0, -size * 1.62, 0), Vector3(size * 0.38, size * 0.14, size * 0.38), LACQUER)
 	k.kind = Kit.PAPER
-	k.lathe(p + Vector3(0, -size * 1.56, 0), [[size * 0.24, 0.0], [size * 0.52, size * 0.32], [size * 0.58, size * 0.7], [size * 0.5, size * 1.08], [size * 0.22, size * 1.4]], tone, 9, tone.lightened(0.25), false, Basis.IDENTITY, Vector2(4.6 / size, 0.35))
+	k.lathe(p + Vector3(0, -size * 1.56, 0), [[size * 0.24, 0.0], [size * 0.52, size * 0.32], [size * 0.58, size * 0.7], [size * 0.5, size * 1.08], [size * 0.22, size * 1.4]], tone, 8, tone.lightened(0.25), false, Basis.IDENTITY, Vector2(4.6 / size, 0.35))
 	k.kind = Kit.MATT
 
 
@@ -737,6 +766,11 @@ static func _halls(c: Dictionary) -> void:
 		var q := Vector3(s * 76.0, 6.5, -8.0)
 		_mound(k, q, 12.0, 6.5)
 		_pagoda(k, q, atan2(-q.x, -q.z), 9.0, 5, fine)
+	_garland(k)
+	# Maples and pines cling to the cliff, most of them in the south under the arriving eye.
+	for i in 22:
+		var a := PI * 0.5 + (float(i) + 0.5 - 11.0) * 0.105 + signf(float(i) - 10.5) * 0.07
+		_shrub(k, Vector3(cos(a), 0, sin(a)) * (RADIUS + 1.4) + Vector3(0, -1.8 - 1.9 * float((i * 5) % 4), 0), Vector3(4.6, 2.5, 3.8) * (0.75 + 0.14 * float((i * 3) % 5)), i % 3 != 1, a)
 	_add(c, "ShrineHalls", k.mesh(), _mat(TALL))
 	# The balustrade round the rim: nobody walks past it.
 	var rail := Kit.new()
@@ -744,24 +778,125 @@ static func _halls(c: Dictionary) -> void:
 	rail.box(Vector3(0, 0.62, 0), Vector3(0.34, 1.24, 0.34), VERMILION, Basis.IDENTITY, 0.3)
 	rail.box(Vector3(0, 0.05, 0), Vector3(0.62, 0.3, 0.62), GRANITE)
 	rail.kind = Kit.GOLD
-	rail.lathe(Vector3(0, 1.24, 0), [[0.2, 0.0], [0.24, 0.08], [0.14, 0.18], [0.21, 0.32], [0.13, 0.46], [0.0, 0.62]], GOLD, 7)
+	rail.lathe(Vector3(0, 1.24, 0), [[0.24, 0.04], [0.14, 0.18], [0.22, 0.34], [0.0, 0.62]], GOLD, 7)
 	rail.kind = Kit.MATT
 	for y in [1.02, 0.55]:
 		rail.box(Vector3(step * 0.5, y, 0), Vector3(step, 0.13, 0.15), VERMILION, Basis.IDENTITY, 0.25)
 	rail.box(Vector3(step * 0.5, 0.78, 0), Vector3(0.12, 0.4, 0.1), VERMILION)
 	var places: Array[Transform3D] = []
 	for i in 66:
+		if i == 15 or i == 16:
+			continue  # The stair's head: a rope hangs there (_stair).
 		var a := TAU * (float(i) + 0.5) / 66.0
 		places.append(_spot(Vector3(cos(a) * 55.0, 0, sin(a) * 55.0), -a - PI * 0.5 - PI / 66.0))
 	_many(c, "ShrineBalustrade", rail.mesh(), _mat(SOLID), places)
 
 
+## A cushion of leaves, maple red or pine green.
+static func _shrub(k: Kit, p: Vector3, size: Vector3, red: bool, turn: float) -> void:
+	k.kind = Kit.LEAF
+	k.leaf = Vector2(round(size.x * 3.4), size.y * 2.6)
+	k.ball(p, size, MAPLE.lerp(MAPLE_HOT, 0.35) if red else Color("5c9a88"), MAPLE_DEEP if red else Color("274a58"), 8, 5, Basis(Vector3.UP, -turn), 0.10, turn * 9.0)
+	k.leaf = Vector2.ZERO
+	k.kind = Kit.MATT
+
+
+## Paper lanterns on a rope from pole to pole along the northern rim, under the moon.
+static func _garland(k: Kit) -> void:
+	var tops: Array[Vector3] = []
+	for i in 9:
+		var a := -PI * 0.5 + (float(i) - 4.0) * 0.17
+		var foot := Vector3(cos(a), 0, sin(a)) * 55.9
+		k.kind = Kit.MATT
+		k.post(foot - Vector3(0, 0.5, 0), foot + Vector3(0, 5.6, 0), 0.17, 0.12, VERMILION_DARK, 6, VERMILION)
+		k.kind = Kit.GOLD
+		k.lathe(foot + Vector3(0, 5.6, 0), [[0.2, 0.0], [0.26, 0.16], [0.0, 0.5]], GOLD, 6)
+		tops.append(foot + Vector3(0, 5.4, 0))
+	k.kind = Kit.MATT
+	for i in 8:
+		var points: Array = []
+		var radii: Array = []
+		for j in 9:
+			var t := float(j) / 8.0
+			points.append(tops[i].lerp(tops[i + 1], t) - Vector3(0, 4.4 * t * (1.0 - t), 0))
+			radii.append(0.045)
+		k.tube(points, radii, STRAW, 3)
+		for j in [2, 4, 6]:
+			_chochin(k, points[j], 0.8, LAMP_DEEP if j == 4 else Color("ff6a3c"))
+
+
+## The stair the hero has climbed: out of the clouds up to the arrival, a sacred rope across
+## its head. Nobody walks on it (the rim's wall runs before it).
+static func _stair(k: Kit, c: Dictionary) -> void:
+	var half := 5.2
+	var steps := 34
+	var deep := 0.86
+	var fall := 0.41
+	var stone := Color("aaa4d2")
+	k.kind = Kit.MATT
+	for i in steps:
+		var y := -fall * float(i) - 0.02
+		var z := 55.1 + deep * float(i)
+		var tone := stone.darkened(0.06 * float(i % 2) + 0.008 * float(i))
+		var left := -half
+		for band in [[-3.55, VERMILION_DARK.darkened(0.12)], [-3.35, GOLD], [3.35, tone], [3.55, GOLD], [half, VERMILION_DARK.darkened(0.12)]]:
+			var right: float = band[0]
+			k.quad(Vector3(left, y, z), Vector3(right, y, z), Vector3(right, y, z + deep), Vector3(left, y, z + deep), band[1])
+			left = right
+		k.quad(Vector3(-half, y, z + deep), Vector3(half, y, z + deep), Vector3(half, y - fall, z + deep), Vector3(-half, y - fall, z + deep), Color("bcb4e2"), tone.darkened(0.1))
+	var run := deep * float(steps)
+	var foot := -fall * float(steps)
+	for s in [-1.0, 1.0]:
+		# Its walls, with a lacquered rail on posts.
+		var x: float = s * half
+		var a := Vector3(x, 0.45, 55.4)
+		var b := Vector3(x, foot + 0.45, 55.4 + run)
+		var w := Vector3(0.75, 0, 0)
+		k.quad(a - w, a + w, b + w, b - w, GRANITE.lightened(0.12), GRANITE_DARK)
+		k.quad(a + w * s, b + w * s, b + w * s - Vector3(0, 7, 0), a + w * s - Vector3(0, 7, 0), GRANITE_DARK, CLIFF_DEEP)
+		k.quad(b - w * s, a - w * s, a - w * s - Vector3(0, 1.2, 0), b - w * s - Vector3(0, 1.2, 0), GRANITE_DARK)
+		k.post(a + Vector3(0, 1.1, 0), b + Vector3(0, 1.1, 0), 0.13, 0.13, VERMILION, 6)
+		for i in 6:
+			var p := a.lerp(b, (float(i) + 0.6) / 6.0)
+			k.box(p + Vector3(0, 0.55, 0), Vector3(0.3, 1.3, 0.3), VERMILION, Basis.IDENTITY, 0.3)
+			k.kind = Kit.GOLD
+			k.box(p + Vector3(0, 1.28, 0), Vector3(0.36, 0.18, 0.36), GOLD)
+			k.kind = Kit.MATT
+		# The posts that hold the rope.
+		k.box(Vector3(x, 0.2, 54.7), Vector3(1.0, 0.4, 1.0), GRANITE)
+		k.box(Vector3(x, 1.25, 54.7), Vector3(0.52, 2.1, 0.52), VERMILION, Basis.IDENTITY, 0.3)
+		k.kind = Kit.GOLD
+		k.lathe(Vector3(x, 2.3, 54.7), [[0.32, 0.0], [0.38, 0.1], [0.2, 0.24], [0.33, 0.46], [0.2, 0.68], [0.0, 0.92]], GOLD, 9)
+		k.kind = Kit.MATT
+	_shimenawa(k, Vector3(-half, 1.75, 54.7), Vector3(half, 1.75, 54.7), 0.2, 0.32, 3)
+
+
 ## The rock a building stands on, down into the clouds.
 static func _mound(k: Kit, p: Vector3, r: float, top: float) -> void:
 	k.kind = Kit.MATT
+	var rng := RandomNumberGenerator.new()
+	rng.seed = int(p.x * 13.0 + p.z * 7.0) + 4000
 	var foot := Vector3(p.x, 0, p.z)
-	k.lathe(foot, [[r * 1.15, -20.0], [r * 1.22, -9.0], [r * 1.08, top - 3.4], [r * 1.04, top - 0.9]], CLIFF_DEEP, 11, CLIFF.lightened(0.08), true)
-	k.lathe(foot, [[r * 1.04, top - 0.9], [r * 0.99, top], [0.0, top + 0.02]], GRANITE_DARK, 22, GRANITE)
+	var n := 16
+	var rows := [[1.04, top - 0.05], [1.06, top - 1.6], [1.0, top - 6.0], [1.14, top - 11.0], [1.05, minf(top - 16.0, -20.0)]]
+	var ring: Array = []
+	for row in rows.size():
+		var line: Array[Vector3] = []
+		for i in n:
+			var a := TAU * float(i) / float(n)
+			var w := r * float(rows[row][0]) * (1.0 if row == 0 else rng.randf_range(0.88, 1.10))
+			line.append(foot + Vector3(cos(a) * w, float(rows[row][1]) + (0.0 if row == 0 else rng.randf_range(-1.0, 1.0)), sin(a) * w))
+		ring.append(line)
+	for row in rows.size() - 1:
+		for i in n:
+			var j := (i + 1) % n
+			var tone := CLIFF.lightened(0.10).lerp(CLIFF_DEEP, float(row) / 3.0).darkened(0.09 * float((i * 7 + row * 3) % 4))
+			k.tri(ring[row][j], ring[row][i], ring[row + 1][i], tone, tone, tone.darkened(0.14))
+			k.tri(ring[row][j], ring[row + 1][i], ring[row + 1][j], tone.darkened(0.08), tone.darkened(0.2), tone.darkened(0.2))
+	k.lathe(foot, [[r * 1.04, top - 0.05], [0.0, top + 0.02]], GRANITE_DARK, 16, GRANITE)
+	# Shrubs cling to it.
+	for i in 5:
+		_shrub(k, ring[1 + i % 2][(i * 5 + 2) % n], Vector3(4.4, 2.6, 4.4) * rng.randf_range(0.7, 1.15), i % 2 == 0, float(i))
 
 
 static func _bridge(k: Kit, a: Vector3, b: Vector3) -> void:
@@ -878,11 +1013,16 @@ static func _way(c: Dictionary) -> void:
 	for s in [-1.0, 1.0]:
 		for p in [Vector3(22, 0, 27.5), Vector3(33.5, 0, 22), Vector3(39, 0, 11.5), Vector3(41.5, 0, -3), Vector3(41, 0, -18.5), Vector3(37, 0, -33.5), Vector3(26, 0, -45.5), Vector3(11.5, 0, 39.5), Vector3(9.5, 0, 50.5)]:
 			spots.append(Vector3(p.x * s, 0, p.z))
+	for s in [-1.0, 1.0]:
+		for z in [59.0, 66.0]:
+			var p := Vector3(s * 7.0, -0.62 * (z - 55.0) / 1.3 - 0.2, z)
+			lamps.append(_spot(p, 0.0, 1.15))
+			c.lights.append([4, p + Vector3(0, 2.0, 0), 1.8, 1.8, LAMP, 0.5])
 	for p in spots:
 		lamps.append(_spot(p, atan2(-p.x, -12.0 - p.z), 1.0))
 		_solid(c, p.x, p.z, 0.5)
 		c.lights.append([3, p + Vector3(0, 0.04, 0), 1.3, 1.3, Color("0a0820"), 0.7])
-		c.lights.append([2, p + Vector3(0, 0.06, 0), 3.6, 3.6, LAMP_DEEP, 0.34])
+		c.lights.append([2, p + Vector3(0, 0.06, 0), 3.8, 3.8, Color("ffb45a"), 0.36])
 		c.lights.append([4, p + Vector3(0, 1.72, 0), 1.3, 1.3, LAMP, 0.42])
 	_many(c, "ShrineLanterns", toro.mesh(), _mat(SOLID), lamps)
 	# Stone foxes: two great ones keep the court's door, smaller ones the way.
@@ -900,6 +1040,7 @@ static func _way(c: Dictionary) -> void:
 	# The board at the arrival, and garden stones.
 	var k := Kit.new()
 	_board(k, sign_spot())
+	_stair(k, c)
 	c.colliders.append(Vector3(sign_spot().x, sign_spot().z, 1.0))
 	var rng: RandomNumberGenerator = c.rng
 	for bed in BEDS:
@@ -930,9 +1071,9 @@ static func _toro(k: Kit) -> void:
 	k.kind = Kit.MATT
 	for i in 6:
 		var a := TAU * float(i) / 6.0
-		k.post(Vector3(cos(a) * 0.35, 1.54, sin(a) * 0.35), Vector3(cos(a) * 0.35, 2.02, sin(a) * 0.35), 0.055, 0.055, GRANITE_DARK, 4)
+		k.post(Vector3(cos(a) * 0.35, 1.54, sin(a) * 0.35), Vector3(cos(a) * 0.35, 2.02, sin(a) * 0.35), 0.062, 0.062, GRANITE_DARK, 3)
 	k.lathe(Vector3(0, 2.0, 0), [[0.40, 0.0], [0.80, 0.02], [0.74, 0.12], [0.42, 0.3], [0.14, 0.44], [0.1, 0.5]], GRANITE_DARK, 6, GRANITE.lightened(0.12), true)
-	k.ball(Vector3(0, 2.62, 0), Vector3(0.24, 0.32, 0.24), GRANITE.lightened(0.12), GRANITE_DARK, 6, 4)
+	k.lathe(Vector3(0, 2.48, 0), [[0.08, 0.0], [0.13, 0.12], [0.0, 0.32]], GRANITE_DARK, 6, GRANITE.lightened(0.12))
 
 
 ## A seated stone fox about 3 m tall on its plinth, a red bib round its neck and a foxfire
@@ -944,21 +1085,21 @@ static func _stone_fox(k: Kit) -> void:
 	k.box(Vector3(0, 0.82, 0), Vector3(1.55, 0.3, 1.85), GRANITE)
 	var y := Vector3(0, 0.95, 0)
 	# Haunches, body, chest.
-	k.ball(y + Vector3(0, 0.52, -0.34), Vector3(1.24, 1.12, 1.16), pale, low, 12, 8)
-	k.ball(y + Vector3(0, 1.02, 0.02), Vector3(0.94, 1.5, 0.92), pale, low, 12, 8, Basis(Vector3.RIGHT, -0.24))
-	k.ball(y + Vector3(0, 1.3, 0.24), Vector3(0.80, 0.94, 0.70), pale.lightened(0.15), pale, 10, 6)
+	k.ball(y + Vector3(0, 0.52, -0.34), Vector3(1.24, 1.12, 1.16), pale, low, 10, 7)
+	k.ball(y + Vector3(0, 1.02, 0.02), Vector3(0.94, 1.5, 0.92), pale, low, 10, 7, Basis(Vector3.RIGHT, -0.24))
+	k.ball(y + Vector3(0, 1.3, 0.24), Vector3(0.80, 0.94, 0.70), pale.lightened(0.15), pale, 9, 5)
 	for s in [-1.0, 1.0]:
-		k.ball(y + Vector3(s * 0.46, 0.38, -0.12), Vector3(0.52, 0.82, 0.98), pale, low, 9, 6)
-		k.ball(y + Vector3(s * 0.46, 0.1, 0.42), Vector3(0.34, 0.22, 0.5), pale, low, 8, 4)
+		k.ball(y + Vector3(s * 0.46, 0.38, -0.12), Vector3(0.52, 0.82, 0.98), pale, low, 8, 5)
+		k.ball(y + Vector3(s * 0.46, 0.1, 0.42), Vector3(0.34, 0.22, 0.5), pale, low, 6, 4)
 		k.tube([y + Vector3(s * 0.24, 1.0, 0.36), y + Vector3(s * 0.25, 0.5, 0.56), y + Vector3(s * 0.25, 0.1, 0.60)], [0.2, 0.15, 0.13], pale, 8, pale)
-		k.ball(y + Vector3(s * 0.25, 0.09, 0.70), Vector3(0.3, 0.2, 0.40), pale, low, 8, 4)
+		k.ball(y + Vector3(s * 0.25, 0.09, 0.70), Vector3(0.3, 0.2, 0.40), pale, low, 7, 4)
 	# Head: cheeks, muzzle, ears, painted eyes.
 	var head := y + Vector3(0, 2.02, 0.26)
 	k.ball(head, Vector3(0.98, 0.84, 0.86), pale.lightened(0.1), pale, 12, 8)
 	k.tube([head + Vector3(0, -0.08, 0.2), head + Vector3(0, -0.14, 0.52), head + Vector3(0, -0.17, 0.74)], [0.30, 0.19, 0.075], pale.lightened(0.15), 9, Color.WHITE)
 	k.ball(head + Vector3(0, -0.13, 0.76), Vector3(0.14, 0.11, 0.11), LACQUER, LACQUER, 6, 4)
 	for s in [-1.0, 1.0]:
-		k.ball(head + Vector3(s * 0.36, -0.12, 0.08), Vector3(0.42, 0.36, 0.44), pale.lightened(0.12), pale, 8, 5)
+		k.ball(head + Vector3(s * 0.36, -0.12, 0.08), Vector3(0.42, 0.36, 0.44), pale.lightened(0.12), pale, 7, 4)
 		var ear := head + Vector3(s * 0.31, 0.30, -0.02)
 		k.lathe(ear, [[0.21, -0.08], [0.17, 0.18], [0.08, 0.44], [0.0, 0.60]], pale, 7, VERMILION, false, Basis(Vector3.BACK, -s * 0.24))
 		k.lathe(ear + Vector3(0, 0.02, 0.09), [[0.11, 0.0], [0.08, 0.18], [0.0, 0.38]], VERMILION, 5, VERMILION, false, Basis(Vector3.BACK, -s * 0.24))
@@ -1062,20 +1203,24 @@ static func _maple(k: Kit, q: int) -> void:
 	lobes.append([Vector3(-0.10, 0.88, -0.05), Vector3(0.32, 0.20, 0.30)])
 	lobes.append([Vector3(0.13, 0.66, 0.16), Vector3(0.36, 0.22, 0.34)])
 	k.sway = 0.35
-	var cards: int = [14, 26, 34][q]
+	var cards: int = [14, 28, 36][q]
 	for i in lobes.size():
 		var p: Vector3 = lobes[i][0]
 		var size: Vector3 = lobes[i][1]
 		var tone := MAPLE.lerp(MAPLE_HOT, 0.12 + 0.5 * clampf((p.y - 0.5) / 0.4, 0.0, 1.0))
+		k.kind = Kit.LEAF
+		k.leaf = Vector2(round(size.x * 42.0), size.y * 34.0)
 		k.ball(p, size, tone, MAPLE_DEEP, 9, 5, Basis(Vector3.UP, float(i)), 0.10, float(i) * 1.3)
+		k.leaf = Vector2.ZERO
+		k.kind = Kit.MATT
 		for j in cards:
 			# Leaves that stand out of the cloud's skin.
 			var d := Vector3(rng.randf_range(-1, 1), rng.randf_range(-0.7, 1.0), rng.randf_range(-1, 1)).normalized()
 			var at := p + d * size * 0.5 * rng.randf_range(0.92, 1.06)
 			var side := d.cross(Vector3(rng.randf_range(-1, 1), 1.0, rng.randf_range(-1, 1))).normalized()
 			var up := (side.cross(d) * 0.8 + d * 0.7).normalized()
-			var s := rng.randf_range(0.030, 0.052)
-			var hue := tone.lerp(MAPLE_HOT if rng.randf() < 0.45 else MAPLE_DEEP.lerp(MAPLE, 0.5), rng.randf_range(0.2, 0.8)).lightened(0.10 * maxf(d.y, 0.0))
+			var s := rng.randf_range(0.024, 0.043)
+			var hue := MAPLE_DEEP.lerp(tone, clampf(d.y * 0.6 + 0.62, 0.0, 1.0)).lerp(MAPLE_HOT, rng.randf_range(0.05, 0.6))
 			var a0 := k._p(at - up * s * 0.6, d, hue)
 			var a1 := k._p(at - side * s, d, hue)
 			var a2 := k._p(at + up * s * 1.3, d, hue.lightened(0.12))
@@ -1092,7 +1237,7 @@ static func _lilies(c: Dictionary) -> void:
 		_lily(clump, Vector3(cos(a) * 0.30, 0, sin(a) * 0.26), 0.78 + 0.2 * float(i), a, rng, int(c.q) >= 1)
 	var north: Array[Transform3D] = []
 	var south: Array[Transform3D] = []
-	var want: int = [120, 250, 380][int(c.q)]
+	var want: int = [110, 220, 290][int(c.q)]
 	var paths: Array = layout().paths
 	var tries := 0
 	while north.size() + south.size() < want and tries < want * 14:
@@ -1111,7 +1256,7 @@ static func _lilies(c: Dictionary) -> void:
 			var r := bed.z * sqrt(rng.randf_range(0.12, 0.95))
 			p = Vector2(bed.x + cos(a) * r, bed.y + sin(a) * r)
 			# They grow in drifts.
-			if sin(p.x * 0.55 + 1.0) * sin(p.y * 0.5) + 0.35 * sin(p.x * 1.3 + p.y) < -0.12:
+			if sin(p.x * 0.55 + 1.0) * sin(p.y * 0.5) + 0.35 * sin(p.x * 1.3 + p.y) < 0.06:
 				continue
 		if p.length() > 53.6 or _way_distance(p, paths) < 0.7 or p.distance_to(Vector2(BOSS_POS.x, BOSS_POS.z)) < COURT + 0.8:
 			continue
@@ -1137,8 +1282,8 @@ static func _lily(k: Kit, p: Vector3, h: float, turn: float, rng: RandomNumberGe
 	k.kind = Kit.MATT
 	var top := p + Vector3(rng.randf_range(-0.06, 0.06), h, rng.randf_range(-0.06, 0.06))
 	k.sway = 0.0
-	var s0 := k._p(p + Vector3(-0.02, 0, 0), Vector3.BACK, STEM.darkened(0.3), Vector2.ZERO, 0.0)
-	var s1 := k._p(p + Vector3(0.02, 0, 0), Vector3.BACK, STEM.darkened(0.3), Vector2.ZERO, 0.0)
+	var s0 := k._p(p + Vector3(-0.026, 0, 0), Vector3.BACK, STEM.darkened(0.1), Vector2.ZERO, 0.0)
+	var s1 := k._p(p + Vector3(0.026, 0, 0), Vector3.BACK, STEM.darkened(0.1), Vector2.ZERO, 0.0)
 	var s2 := k._p(top + Vector3(0.016, 0, 0), Vector3.BACK, STEM, Vector2.ZERO, 0.8)
 	var s3 := k._p(top + Vector3(-0.016, 0, 0), Vector3.BACK, STEM, Vector2.ZERO, 0.8)
 	k._face(s3, s2, s1, s0)
@@ -1147,9 +1292,9 @@ static func _lily(k: Kit, p: Vector3, h: float, turn: float, rng: RandomNumberGe
 	for i in petals:
 		var a := turn + TAU * float(i) / float(petals)
 		var out := Vector3(cos(a), 0, sin(a))
-		var side := Vector3(-sin(a), 0, cos(a)) * 0.045
-		var b := top + out * 0.13 + Vector3(0, 0.10, 0)
-		var tip := top + out * 0.25 + Vector3(0, 0.02, 0)
+		var side := Vector3(-sin(a), 0, cos(a)) * 0.062
+		var b := top + out * 0.16 + Vector3(0, 0.12, 0)
+		var tip := top + out * 0.31 + Vector3(0, 0.02, 0)
 		var r0 := k._p(top - side * 0.4, Vector3.UP, LILY.darkened(0.25))
 		var r1 := k._p(top + side * 0.4, Vector3.UP, LILY.darkened(0.25))
 		var r2 := k._p(b + side, Vector3.UP, LILY)
@@ -1161,13 +1306,11 @@ static func _lily(k: Kit, p: Vector3, h: float, turn: float, rng: RandomNumberGe
 			var w := a + PI / float(petals)
 			var far := Vector3(cos(w), 0, sin(w))
 			var thin := Vector3(-sin(w), 0, cos(w)) * 0.010
-			var m0 := k._p(top - thin, Vector3.UP, LILY)
-			var m1 := k._p(top + thin, Vector3.UP, LILY)
-			var m2 := k._p(top + far * 0.24 + Vector3(0, 0.12, 0) + thin, Vector3.UP, LILY)
-			var m3 := k._p(top + far * 0.24 + Vector3(0, 0.12, 0) - thin, Vector3.UP, LILY)
-			var m4 := k._p(top + far * 0.33 + Vector3(0, 0.27, 0), Vector3.UP, GOLD)
-			k._face(m0, m3, m2, m1)
-			k.ix.append_array(PackedInt32Array([m3, m4, m2]))
+			var m0 := k._p(top, Vector3.UP, LILY)
+			var m1 := k._p(top + far * 0.24 + Vector3(0, 0.12, 0) + thin, Vector3.UP, LILY)
+			var m2 := k._p(top + far * 0.24 + Vector3(0, 0.12, 0) - thin, Vector3.UP, LILY)
+			var m3 := k._p(top + far * 0.33 + Vector3(0, 0.27, 0), Vector3.UP, GOLD)
+			k.ix.append_array(PackedInt32Array([m0, m2, m1, m2, m3, m1]))
 	k.sway = 0.0
 
 
@@ -1266,7 +1409,7 @@ static func _killing_stone(c: Dictionary) -> void:
 	var custom := PackedFloat32Array()
 	var ix := PackedInt32Array()
 	var lift := Vector3(0, 3.55, 0)
-	var rock := Color("4b4468")
+	var rock := Color("6e6596")
 	for i in pieces.size():
 		var middle := _middle(pieces[i])
 		for face in pieces[i]:

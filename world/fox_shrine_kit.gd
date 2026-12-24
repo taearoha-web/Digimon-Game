@@ -12,6 +12,8 @@ const PAPER := 1.0
 const FIRE := 2.0
 ## Polished gold leaf.
 const GOLD := 3.0
+## A cloud of leaves (`leaf` is set): UV2 counts leaves round it and down it.
+const LEAF := 4.0
 
 var v := PackedVector3Array()
 var n := PackedVector3Array()
@@ -23,6 +25,7 @@ var ix := PackedInt32Array()
 var at := Transform3D.IDENTITY
 var kind := MATT
 var sway := 0.0
+var leaf := Vector2.ZERO
 
 
 func _p(p: Vector3, normal: Vector3, col: Color, stripe := Vector2.ZERO, free := -1.0) -> int:
@@ -102,7 +105,10 @@ func lathe(centre: Vector3, profile: Array, col: Color, sides := 10, top := Colo
 			_p(centre + turn * (out * r1 + Vector3(0, y1, 0)), turn * (out * nb.x + Vector3(0, nb.y, 0)), c1, Vector2(y1 * stripes.x, stripes.y))
 		for i in sides:
 			var k := base + i * 2
-			_face(k, k + 2, k + 3, k + 1)
+			if r0 > 0.0:
+				ix.append_array(PackedInt32Array([k, k + 2, k + 3]))
+			if r1 > 0.0:
+				ix.append_array(PackedInt32Array([k, k + 3, k + 1]))
 
 
 ## A post from `a` to `b`.
@@ -149,11 +155,15 @@ func ball(centre: Vector3, size: Vector3, col: Color, low := Color(0, 0, 0, 0), 
 			var a := TAU * float(k % sides) / float(sides)
 			var d := Vector3(sin(b) * cos(a), cos(b), sin(b) * sin(a))
 			var swell := 1.0 + lumps * sin(a * 3.0 + phase) * sin(b * 3.0 + phase * 1.7)
-			_p(centre + turn * (d * h * swell), turn * (d / h), foot.lerp(col, clampf(d.y * 0.6 + 0.5, 0.0, 1.0)))
+			_p(centre + turn * (d * h * swell), turn * (d / h), foot.lerp(col, clampf(d.y * 0.6 + 0.5, 0.0, 1.0)), Vector2(leaf.x * float(k) / float(sides), leaf.y * float(r) / float(rows)))
 	for r in rows:
 		for k in sides:
 			var q := base + r * (sides + 1) + k
-			_face(q, q + sides + 1, q + sides + 2, q + 1)
+			# Fans at the poles, bands between them.
+			if r < rows - 1:
+				ix.append_array(PackedInt32Array([q, q + sides + 1, q + sides + 2]))
+			if r > 0:
+				ix.append_array(PackedInt32Array([q, q + sides + 2, q + 1]))
 
 
 ## A shrine roof `w` x `d` at its eaves: concave slopes, upswept corners, a gold line along

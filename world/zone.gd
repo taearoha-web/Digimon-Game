@@ -668,7 +668,7 @@ func _build_star_field() -> void:
 		camp["mobs"] = []
 		_camps.append(camp)
 	var prev: StringName = data.prev
-	var back := _start + _start.normalized() * 3.5
+	var back: Vector3 = layout.get("back", _start + _start.normalized() * 3.5)
 	portals = [{"to":prev,"pos":back,"label":String(ZoneData.get_zone(prev).name),"level":100}]
 	if String(data.next) != "":
 		var next := ZoneData.get_zone(data.next)
