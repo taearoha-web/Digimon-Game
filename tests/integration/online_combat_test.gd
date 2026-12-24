@@ -277,6 +277,15 @@ func _mirror() -> void:
 	await seconds(0.25)
 	var outs := link.frames("ent_hit")
 	check(outs.size() == 1 and int(outs[0].eid) == 7 and int(outs[0].dmg) > 0 and String(outs[0].zone) == "meadow", "mirror: the hero's hit goes to the host as ent_hit")
+	# Two monsters hit in one turn, the first dead before it is sent: the other's hit still goes.
+	var sync := EntitySync.current
+	sync._pending_for(901)["dmg"] = 40
+	sync._pending_for(902)["dmg"] = 55
+	sync._pending.erase(901)
+	sync._tokens = EntitySync.BURST
+	sync._flush_hits()
+	var late := link.frames("ent_hit").filter(func(f): return int(f.eid) >= 900)
+	check(late.size() == 1 and int(late[0].eid) == 902 and int(late[0].dmg) == 55, "mirror: a monster's death does not hold up the hits on the others (%s)" % [late])
 	if outs.size() == 1:
 		check(outs[0].has("fx") and float(outs[0].fx.stun) > 1.0, "mirror: a stun rides along with the hit")
 		check(m.hp < 600 and not m.is_dead(), "mirror: the hit shows here at once, the mirror does not die by itself")
