@@ -43,6 +43,8 @@ func profile(cls: StringName) -> void:
 
 func _ready() -> void:
 	Game.set_process(false)
+	# (The plain rates: the New Year festival's drop x3 is world_events_test's.)
+	WorldEvents.festival_enabled = false
 	ZoneData.ensure()
 	check(ZoneData.access_reason(DivineRegionData.ID, 100, 199) != "", "199 stars cannot enter")
 	check(ZoneData.access_reason(DivineRegionData.ID, 99, 200) != "", "level 99 cannot enter")
