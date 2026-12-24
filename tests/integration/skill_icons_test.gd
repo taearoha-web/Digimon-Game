@@ -93,7 +93,7 @@ func _ready() -> void:
 	var shown := trainer.find_children("*", "TextureRect", true, false).size()
 	# (And each skill book not read yet carries its move's.)
 	var books := SkillBook.stages(Game.class_id()).filter(func(s): return not SkillBook.learned(Game.profile, s)).size()
-	check(shown == pool_size + books, "trainer uses the same %d mage illustrations, %d on books (%d)" % [pool_size, books, shown])
+	check(shown == Game.skill_pool().size() + books, "trainer shows an illustration for each of %d mage skills and %d books (%d)" % [Game.skill_pool().size(), books, shown])
 	if not output.is_empty():
 		get_viewport().get_texture().get_image().save_png(output.path_join("skill-trainer.png"))
 	trainer.close_trainer()
