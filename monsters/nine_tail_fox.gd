@@ -23,6 +23,7 @@ extends RefCounted
 const SHADER := preload("res://shaders/nine_tail_fox.gdshader")
 ## Its fall, burning away into foxfire.
 const MELT := preload("res://shaders/nine_tail_fox_melt.gdshader")
+## What a mob's height is measured against (the tips of its tall ears are a metre over).
 const HEIGHT := 15.0
 const TAILS := 9
 ## Points on each tail's curve, root to tip.
@@ -36,7 +37,7 @@ enum { HIP, CHEST, NECK, HEAD, JAW, EAR_L, EAR_R, FL, FL_LOW, FL_PAW, FR, FR_LOW
 ## Where each bone turns, at rest, and the bone it hangs on (the legs are placed by the
 ## paws: NineTailFoxVisual._limb).
 const PIVOT: Array[Vector3] = [Vector3(0, 5.5, -2.9), Vector3(0, 5.5, 0.0), Vector3(0, 6.9, 2.2), Vector3(0, 8.75, 3.0), Vector3(0, 7.85, 5.2),
-	Vector3(1.9, 11.5, 4.3), Vector3(-1.9, 11.5, 4.3),
+	Vector3(1.72, 11.4, 4.7), Vector3(-1.72, 11.4, 4.7),
 	Vector3(1.85, 5.4, 2.3), Vector3(1.85, 2.9, 2.2), Vector3(1.85, 1.0, 2.6), Vector3(-1.85, 5.4, 2.3), Vector3(-1.85, 2.9, 2.2), Vector3(-1.85, 1.0, 2.6),
 	Vector3(1.95, 5.3, -2.9), Vector3(1.95, 3.0, -2.5), Vector3(1.95, 1.0, -3.15), Vector3(-1.95, 5.3, -2.9), Vector3(-1.95, 3.0, -2.5), Vector3(-1.95, 1.0, -3.15)]
 const PARENT: Array[int] = [-1, HIP, CHEST, NECK, HEAD, HEAD, HEAD, CHEST, FL, FL_LOW, CHEST, FR, FR_LOW, HIP, HL, HL_LOW, HIP, HR, HR_LOW]
@@ -58,6 +59,8 @@ const EYE := 2.0
 const FLAME := 3.0
 const MOUTH_IN := 4.0
 const PLAIN := 5.0
+## The ink line: a skin turned inside out, a little larger than what it goes round.
+const LINE := 6.0
 ## What moves a vertex by its CUSTOM1.xyz.
 const BLINK := 1.0
 const BLAZE := 2.0
@@ -67,7 +70,9 @@ const BLINK_IN := 3.0
 const CREAM := Color("fff4e6")
 const CREAM_MID := Color("f7e2d2")
 const CREAM_LOW := Color("e4cbd3")
-const BLUSH := Color("ffb39a")
+const BLUSH := Color("ffb592")
+## The fur in the head's shadow, so that the pale face stands off the pale ruff.
+const DUSK := Color("c9a0b4")
 const RED := Color("e63a26")
 const RED_DK := Color("a81c28")
 const RED_LT := Color("ff7446")
@@ -96,10 +101,12 @@ const LEG_HIND := [
 ## A tail's half thickness along it.
 const BRUSH := [[0.0, 0.42], [1.2, 0.62], [3.4, 1.0], [6.0, 1.42], [8.4, 1.6], [10.2, 1.36], [11.8, 0.92], [13.0, 0.48], [14.0, 0.02]]
 
-const EYE_YAW := 33.0
-const EYE_PITCH := 5.0
-const EYE_W := 0.98
-const EYE_H := 0.94
+const EYE_YAW := 33.5
+const EYE_PITCH := 4.0
+const EYE_W := 0.95
+const EYE_H := 0.68
+## How much an eye climbs toward the temple.
+const EYE_SLANT := 0.31
 
 static var _meshes := {}
 ## lite -> a few hundred of the skin's vertices: [places, bones] (NineTailFoxVisual.skin_points).
@@ -401,7 +408,8 @@ static func _ruff(s: Sculpt) -> void:
 			var f := cos(a)
 			var length := lerpf(1.7, 3.5, smoothstep(-0.5, 0.75, f)) * (1.0 + 0.13 * stray)
 			var tone := CREAM_LOW.lerp(CREAM_MID, 0.1 + 0.2 * h + 0.2 * f)
-			s.lock(c + out * r * 0.9 + axis * 0.25, (out * lerpf(0.42, 0.5, h) - axis * 0.9).normalized(), out, -axis * 0.12 - out * 0.36, length, Vector2(0.72 if not s.lite else 0.95, 0.34), tone, CREAM, 0.35)
+			var dusk := smoothstep(0.25, 0.8, h) * smoothstep(-0.6, 0.3, f)
+			s.lock(c + out * r * 0.9 + axis * 0.25, (out * lerpf(0.42, 0.5, h) - axis * 0.9).normalized(), out, -axis * 0.12 - out * 0.36, length, Vector2(0.72 if not s.lite else 0.95, 0.34), tone.lerp(DUSK, dusk), CREAM.lerp(DUSK, dusk * 0.6), 0.35)
 		if row < 2:
 			s.rig(CHEST, NECK, func(p: Vector3) -> float: return smoothstep(5.6, 8.6, p.y))
 		else:
@@ -414,7 +422,7 @@ static func _ruff(s: Sculpt) -> void:
 
 
 ## The shrine's rope round its neck: a vermilion and a gold strand twisted, a great gold bell
-## at the breast between two red tassels and two folded paper streamers.
+## at the breast between two red tassels.
 static func _rope(s: Sculpt) -> void:
 	var c := Vector3(0, 7.15, 2.65)
 	var axis := Vector3(0, 0.88, 0.48).normalized()
@@ -463,22 +471,6 @@ static func _rope(s: Sculpt) -> void:
 			skirt.append({"c": root + Vector3(side * 0.05, float(k[0]), 0.12), "u": X * float(k[1]), "w": FWD * float(k[1]) * 0.8, "col": tone})
 		s.loft(skirt, 8)
 		s.rig(CHEST, NECK, hang)
-		# The paper streamer: four folds stepping down and out.
-		a = side * 0.95
-		out = X * sin(a) + front * cos(a)
-		var across := axis.cross(out).normalized() * side
-		var top := c + out * 3.02 + Vector3(0, -0.2, 0)
-		for k in 4:
-			var y0 := -0.62 * float(k)
-			var shift := across * 0.34 * float(k) * (1.0 if side > 0.0 else 1.0)
-			var lean := out * (0.16 if k % 2 == 0 else -0.02)
-			var base := s.verts.size()
-			for q: Array in [[-0.36, 0.0], [0.36, 0.0], [0.5, -0.74], [-0.22, -0.74]]:
-				s.verts.append(top + shift + across * float(q[0]) + UP * (y0 + float(q[1])) + (lean if float(q[1]) < 0.0 else Vector3.ZERO) + out * 0.03 * k)
-				s.norms.append((out + UP * (0.45 if k % 2 == 0 else -0.35)).normalized())
-				s.cols.append(Color(1, 1, 1, 1.0 - 0.12 * float(k + (1 if float(q[1]) < 0.0 else 0))))
-			s.idx.append_array([base, base + 1, base + 2, base, base + 2, base + 3])
-		s.rig(CHEST, NECK, hang, FUR, 0.25)
 
 
 # ---------------------------------------------------------------------------
@@ -620,23 +612,33 @@ static func _dir(yaw: float, pitch: float) -> Vector3:
 	return Vector3(sin(y) * cos(p), sin(p), cos(y) * cos(p))
 
 
-## The head's skin in direction `d` from its middle: a wide, flat-crowned skull, full
-## cheeks over a narrow chin, a pointed muzzle whose underside is cut along the mouth's line
-## (the jaw closes on it).
+## The skull's skin in direction `d` from its middle: broad at the cheekbones, just under the
+## eyes, and falling away fast to a narrow jaw (a fox's V from the front).
 static func _head_pt(d: Vector3) -> Vector3:
-	var p := d / sqrt(d.x * d.x / 9.6 + d.y * d.y / (6.3 if d.y > 0.0 else 6.9) + d.z * d.z / 7.0)
-	p.x *= 1.0 - 0.2 * smoothstep(-0.25, -1.0, d.y)
-	var side := 1.0 if d.x >= 0.0 else -1.0
-	var muzzle := exp(-(d - Vector3(0, -0.3, 0.954)).length_squared() / 0.13)
-	var cheek := smoothstep(0.0, 0.25, absf(d.x)) * exp(-(d - Vector3(side * 0.8, -0.4, 0.45)).length_squared() / 0.18)
-	p += Vector3(d.x * 0.6, -0.12, 2.0) * muzzle + Vector3(side * 0.45, -0.15, 0.1) * cheek
-	p.y = lerpf(p.y, maxf(p.y, _mouth(p.z)), smoothstep(0.06, 0.22, muzzle))
+	var p := d / sqrt(d.x * d.x / 7.8 + d.y * d.y / (5.8 if d.y > 0.0 else 6.4) + d.z * d.z / 6.2)
+	p.x *= lerpf(1.0, 0.4, smoothstep(0.1, -2.3, p.y))
+	# Under the muzzle there is only the throat, or it would show in the open mouth.
+	if p.z > 0.0:
+		p.z *= lerpf(1.0, 0.4, smoothstep(-0.9, -1.6, p.y))
 	return p
 
 
-## The height of the mouth's line, `z` metres in front of the head's middle.
+## The muzzle: [metres in front of the head's middle, height of the bridge, half width at the lip].
+const SNOUT := [[1.2, 1.05, 0.86], [1.9, 0.8, 0.92], [2.5, 0.4, 0.86], [3.1, -0.02, 0.75], [3.7, -0.36, 0.63], [4.25, -0.58, 0.51], [4.65, -0.72, 0.4], [4.9, -0.92, 0.25], [5.0, -1.18, 0.02]]
+
+
+## The height of the mouth's line (it climbs toward the cheeks), `z` metres in front of the head's middle.
 static func _mouth(z: float) -> float:
-	return -1.2 - 0.2 * (4.2 - z)
+	return -1.48 + 0.055 * (z - 4.2) * (z - 4.2)
+
+
+## The muzzle's skin `z` metres in front of the head's middle: `t` from the bridge (0) to
+## the lip (1, or -1 on the right): narrow above, wide below.
+static func _snout(z: float, t: float) -> Vector3:
+	var k := MountSculpt.sample(SNOUT, z)
+	var a := absf(t) * PI * 0.5
+	var low := _mouth(z)
+	return HEAD_AT + Vector3(signf(t) * float(k[2]) * pow(sin(a), 1.35), low + (float(k[1]) - low) * pow(maxf(cos(a), 0.0), 1.2), z)
 
 
 static func _face(yaw: float, pitch: float, lift := 0.0) -> Vector3:
@@ -645,8 +647,8 @@ static func _face(yaw: float, pitch: float, lift := 0.0) -> Vector3:
 
 
 static func _head(s: Sculpt) -> void:
-	var rings := 16 if s.lite else 26
-	var sides := 20 if s.lite else 32
+	var rings := 14 if s.lite else 22
+	var sides := 20 if s.lite else 30
 	var rows := []
 	var tones := []
 	for i in rings:
@@ -657,49 +659,59 @@ static func _head(s: Sculpt) -> void:
 			var a := TAU * (float(j) + 0.5) / float(sides)
 			var d := Vector3(sin(th) * cos(a), sin(th) * sin(a), cos(th))
 			row.append(HEAD_AT + _head_pt(d))
-			var blush := exp(-(d - _dir(52.0 * signf(d.x), -20.0)).length_squared() / 0.05)
-			tone.append(CREAM_MID.lerp(CREAM, smoothstep(-0.6, 0.0, d.y)).lerp(CREAM_LOW, smoothstep(-0.45, -0.95, d.y)).lerp(BLUSH, blush * 0.75))
+			var yaw := rad_to_deg(atan2(absf(d.x), d.z))
+			var pitch := rad_to_deg(asin(clampf(d.y, -1.0, 1.0)))
+			# Warm cheeks beside a white muzzle.
+			var cheek := smoothstep(8.0, 34.0, yaw) * smoothstep(120.0, 80.0, yaw) * smoothstep(4.0, -14.0, pitch)
+			tone.append(CREAM_MID.lerp(CREAM, smoothstep(-0.6, 0.0, d.y)).lerp(BLUSH, cheek * 0.9).lerp(RED_LT, cheek * smoothstep(-8.0, -40.0, pitch) * 0.5))
 		rows.append(row)
 		tones.append(tone)
 	s.skin(rows, tones, true, HEAD_AT)
+	# The muzzle, long and slim: a shaded bridge between white sides.
+	rows = []
+	tones = []
+	var along := 9 if s.lite else 13
+	var half := 5 if s.lite else 7
+	for i in along:
+		var u := float(i) / float(along - 1)
+		var z := lerpf(1.2, 5.0, 1.0 - pow(1.0 - u, 1.35))
+		var row := PackedVector3Array()
+		var tone := PackedColorArray()
+		for j in half * 2 + 1:
+			var t := float(j - half) / float(half)
+			row.append(_snout(z, t))
+			tone.append(CREAM.lerp(BLUSH.lerp(CREAM_LOW, 0.35), smoothstep(0.52, 0.12, absf(t)) * smoothstep(4.7, 3.0, z) * 0.85))
+		# Closed underneath, along the lip.
+		for k: float in [0.5, -0.5]:
+			row.append(Vector3(HEAD_AT.x + float(MountSculpt.sample(SNOUT, z)[2]) * k, HEAD_AT.y + _mouth(z) + 0.02, HEAD_AT.z + z))
+			tone.append(CREAM_MID)
+		rows.append(row)
+		tones.append(tone)
+	s.skin(rows, tones, true)
 	s.rig(HEAD)
-	# The palate, under the muzzle.
-	var on := func(q: Vector2) -> Vector3: return _face(q.x, q.y, 0.035)
 	# The nose.
-	var nose := _face(0, -14.0)
-	s.blob(nose + Vector3(0, -0.02, 0.04), X * 0.42, Vector3(0, 0.27, 0.08), Vector3(0, -0.06, 0.26), INK.lightened(0.12), INK, 8 if s.lite else 12, 5 if s.lite else 7)
+	var nose := HEAD_AT + Vector3(0, -0.93, 4.82)
+	s.blob(nose, X * 0.32, Vector3(0, 0.22, 0.07), Vector3(0, -0.06, 0.25), INK.lightened(0.12), INK, 8 if s.lite else 12, 5 if s.lite else 7)
 	s.rig(HEAD, -1, Callable(), PLAIN)
-	s.dome(nose + Vector3(0.12, 0.17, 0.22), Vector3(0.2, 0.7, 1), UP, 0.12, 0.06, 0.02, Color.WHITE, Color.WHITE, 8, 1)
+	s.dome(nose + Vector3(0.1, 0.14, 0.2), Vector3(0.2, 0.7, 1), UP, 0.1, 0.05, 0.02, Color.WHITE, Color.WHITE, 8, 1)
 	s.rig(HEAD, -1, Callable(), PLAIN, 1.0)
-	# The lip: down from the nose, along the mouth's line and up into the cheeks.
-	var lips := []
-	for i in 9:
-		var yaw := 40.0 * float(i) / 8.0
-		lips.append(Vector2(yaw, _lip(minf(yaw, 27.0)) + 0.6 + 11.0 * pow(maxf(float(i) - 4.0, 0.0) / 4.0, 1.7)))
+	# The lip: down from the nose and back along the muzzle, a short line tucked under it.
 	for side: float in [-1.0, 1.0]:
-		var lip := []
-		for q: Vector2 in lips:
-			lip.append(Vector2(q.x * side, q.y))
-		s.stroke(lip, [0.9, 0.9, 0.9, 0.9, 0.9, 0.85, 0.75, 0.55, 0.15], on, HEAD_AT, INK, WINE)
-	s.stroke([Vector2(0, -17.0), Vector2(0, (lips[0] as Vector2).y)], [0.7], on, HEAD_AT, INK, INK)
+		var path := []
+		var radii := []
+		for k: Array in [[4.99, 0.03], [4.88, 0.045], [4.6, 0.05], [4.2, 0.05], [3.7, 0.05], [3.2, 0.045], [2.8, 0.015]]:
+			var z := float(k[0])
+			path.append(HEAD_AT + Vector3(side * float(MountSculpt.sample(SNOUT, z)[2]) * 1.01, _mouth(z) + 0.02, z))
+			radii.append(Vector2(k[1], k[1]))
+		s.strip(path, radii, [INK], 5, UP)
+	s.strip([nose + Vector3(0, -0.15, 0.2), HEAD_AT + Vector3(0, _mouth(4.98) + 0.04, 5.0)], [Vector2(0.04, 0.03)], [INK], 5, FWD)
 	s.rig(HEAD, -1, Callable(), PLAIN)
 	# Two small fangs over it.
 	for side: float in [-1.0, 1.0]:
-		var root := _face(side * 12.0, _lip(12.0), -0.06)
-		s.strip([root + Vector3(0, 0.1, 0), root + Vector3(side * 0.02, -0.14, 0.05), root + Vector3(side * 0.01, -0.4, 0.02)], [Vector2(0.17, 0.12), Vector2(0.15, 0.1), Vector2(0.01, 0.01)], [Color.WHITE, CREAM], 6, FWD)
+		var z := 4.2
+		var root := HEAD_AT + Vector3(side * (float(MountSculpt.sample(SNOUT, z)[2]) - 0.05), _mouth(z), z)
+		s.strip([root + Vector3(0, 0.1, 0), root + Vector3(side * 0.02, -0.14, 0.05), root + Vector3(side * 0.01, -0.42, 0.02)], [Vector2(0.14, 0.12), Vector2(0.12, 0.1), Vector2(0.01, 0.01)], [Color.WHITE, CREAM], 6, FWD)
 	s.rig(HEAD, -1, Callable(), PLAIN, 0.2)
-	# The mask's paint: two flames on each cheek, a dot over each eye.
-	for side: float in [-1.0, 1.0]:
-		for mark: Array in [[Vector2(76, -8), Vector2(62, -18), Vector2(45, -20), 3.4], [Vector2(73, -24), Vector2(60, -32), Vector2(46, -31), 2.9]]:
-			var path := []
-			var widths := []
-			for i in 8:
-				var h := float(i) / 7.0
-				var q := (mark[0] as Vector2).lerp(mark[1], h).lerp((mark[1] as Vector2).lerp(mark[2], h), h)
-				path.append(Vector2(q.x * side, q.y))
-				widths.append(float(mark[3]) * (1.0 - h) * (0.35 + 0.65 * smoothstep(0.0, 0.25, h)) + 0.05)
-			s.stroke(path, widths, on, HEAD_AT, RED, RED_LT)
-	s.rig(HEAD, -1, Callable(), FUR, 0.2)
 	_brow_mark(s)
 	_fluff(s)
 
@@ -728,19 +740,21 @@ static func _brow_mark(s: Sculpt) -> void:
 		s.rig(HEAD, -1, Callable(), float(layer[4]), float(layer[5]))
 
 
-## Cheeks and crest: big locks sweeping out and back, and a flame of hair between the ears.
+## Cheeks and crest: tufts sweeping out and down from under the eyes, each lower one shorter
+## and steeper (the V runs on to the chin), and a flame of hair between the ears.
 static func _fluff(s: Sculpt) -> void:
 	for side: float in [-1.0, 1.0]:
-		var locks := [[88.0, 6.0, 1.9, 0.6, 0.3], [90.0, -12.0, 2.9, 0.8, 0.06], [86.0, -28.0, 3.2, 0.86, -0.28], [74.0, -42.0, 2.6, 0.78, -0.66], [56.0, -54.0, 1.9, 0.68, -1.05]]
+		# [yaw, pitch, length, half width, out, up]
+		var locks := [[84.0, 10.0, 2.0, 0.55, 0.95, 0.16], [84.0, -4.0, 3.0, 0.78, 0.97, -0.14], [80.0, -18.0, 2.5, 0.72, 0.86, -0.46], [70.0, -32.0, 1.7, 0.6, 0.62, -0.78], [54.0, -46.0, 1.1, 0.46, 0.25, -0.96]]
 		if s.lite:
 			locks = [locks[1], locks[2], locks[3]]
 		for k: Array in locks:
 			var d := _dir(side * float(k[0]), float(k[1]))
-			s.lock(HEAD_AT + _head_pt(d) * 0.82, Vector3(side * 0.92, float(k[4]), -0.25).normalized(), Vector3(side * 0.25, 0.25, 0.94).normalized(), Vector3(-side * 0.12, 0.34, -0.2), float(k[2]), Vector2(float(k[3]), 0.42), CREAM_LOW, CREAM, 0.25)
+			s.lock(HEAD_AT + _head_pt(d) * 0.8, Vector3(side * float(k[4]), float(k[5]), -0.16).normalized(), Vector3(side * 0.25, 0.25, 0.94).normalized(), Vector3(-side * 0.06, 0.16, -0.16), float(k[2]), Vector2(float(k[3]), 0.36), BLUSH, CREAM, 0.25)
 		if not s.lite:
-			for k: Array in [[108.0, -4.0, 2.4, 0.75, 0.12], [106.0, -24.0, 2.8, 0.8, -0.2]]:
+			for k: Array in [[108.0, 2.0, 2.3, 0.7, -0.05], [106.0, -18.0, 2.3, 0.7, -0.4]]:
 				var d := _dir(side * float(k[0]), float(k[1]))
-				s.lock(HEAD_AT + _head_pt(d) * 0.86, Vector3(side * 0.8, float(k[4]), -0.6).normalized(), Vector3(side * 0.5, 0.4, 0.7).normalized(), Vector3(-side * 0.1, 0.3, -0.2), float(k[2]), Vector2(float(k[3]), 0.42), CREAM_LOW, CREAM_MID, 0.25)
+				s.lock(HEAD_AT + _head_pt(d) * 0.86, Vector3(side * 0.8, float(k[4]), -0.6).normalized(), Vector3(side * 0.5, 0.4, 0.7).normalized(), Vector3(-side * 0.1, 0.2, -0.2), float(k[2]), Vector2(float(k[3]), 0.42), CREAM_LOW, CREAM_MID, 0.25)
 	# Down the back of the head into the ruff.
 	for row in 3:
 		for side: float in ([0.0] if s.lite else [-1.0, 0.0, 1.0]):
@@ -752,48 +766,47 @@ static func _fluff(s: Sculpt) -> void:
 	s.rig(HEAD)
 
 
-## Half the muzzle's width at the mouth's line: [metres in front of the head's middle, width].
-const MUZZLE := [[1.0, 2.1], [1.6, 1.96], [2.0, 1.45], [2.4, 1.08], [2.8, 0.9], [3.2, 0.78], [3.6, 0.66], [4.0, 0.48], [4.3, 0.26]]
-
-
-## The jaw: cream under, dark within, the tongue on it. Shut, it closes on the muzzle.
+## The jaw: a narrow chin, dark within, the tongue on it. Shut, it closes under the muzzle.
 static func _jaw(s: Sculpt) -> void:
+	var wide := func(z: float) -> float: return float(MountSculpt.sample(SNOUT, z)[2])
 	var rings := []
-	for k: Array in [[1.0, 0.45, 0.2], [1.5, 0.6, 0.42], [2.2, 0.76, 0.56], [2.9, 0.86, 0.54], [3.5, 0.9, 0.46], [3.9, 0.86, 0.34], [4.15, 0.55, 0.18], [4.24, 0.03, 0.02]]:
+	for k: Array in [[1.0, 0.5, 0.15], [1.6, 0.74, 0.38], [2.3, 0.86, 0.5], [3.0, 0.88, 0.52], [3.6, 0.86, 0.48], [4.1, 0.78, 0.4], [4.45, 0.55, 0.24], [4.58, 0.03, 0.02]]:
 		var z := float(k[0])
-		rings.append({"c": HEAD_AT + Vector3(0, _mouth(z) - 0.03, z), "u": X * float(MountSculpt.sample(MUZZLE, z)[1]) * float(k[1]), "w": UP * 0.01, "w2": UP * float(k[2]), "top": WINE, "mid": CREAM_MID, "low": CREAM_MID})
+		rings.append({"c": HEAD_AT + Vector3(0, _mouth(z) - 0.03, z), "u": X * float(wide.call(z)) * float(k[1]), "w": UP * 0.01, "w2": UP * float(k[2]), "top": WINE, "mid": CREAM, "low": CREAM_MID})
 	s.loft(rings, 12 if s.lite else 18)
 	s.rig(JAW)
-	# What shows when it opens: the floor with the tongue, the palate, the throat.
+	# What shows when it opens: the floor, the palate, the tongue.
 	for part in 2:
 		var outline := PackedVector2Array()
 		for side: float in [1.0, -1.0]:
 			for i in 7:
-				var z := lerpf(1.3, 4.1, float(i) / 6.0) if side > 0.0 else lerpf(4.1, 1.3, float(i) / 6.0)
-				outline.append(Vector2(side * float(MountSculpt.sample(MUZZLE, z)[1]) * (0.74 if part == 0 else 0.9), z))
-		var lift := 0.0 if part == 0 else 0.03
-		s.decal(outline, func(q: Vector2) -> Vector3: return HEAD_AT + Vector3(q.x, _mouth(q.y) + lift - 0.015, q.y), HEAD_AT + Vector3(0, -9.0 if part == 0 else 9.0, 2.0), WINE, WINE_DK, 1)
+				var z := lerpf(0.95, 4.42, float(i) / 6.0) if side > 0.0 else lerpf(4.42, 0.95, float(i) / 6.0)
+				outline.append(Vector2(side * float(wide.call(z)) * (0.72 if part == 0 else 0.92), z))
+		var lift := -0.015 if part == 0 else 0.0
+		s.decal(outline, func(q: Vector2) -> Vector3: return HEAD_AT + Vector3(q.x, _mouth(q.y) + lift, q.y), HEAD_AT + Vector3(0, -9.0 if part == 0 else 9.0, 2.0), WINE, WINE_DK, 1)
 		s.rig(JAW if part == 0 else HEAD, -1, Callable(), MOUTH_IN, 0.3)
-	var slope := Vector3(0, 0.2, 1.0).normalized()
-	s.blob(HEAD_AT + Vector3(0, _mouth(2.7) - 0.05, 2.7), X * 0.5, UP * 0.16, slope * 1.15, ROSE, ROSE.darkened(0.2), 10, 4)
-	s.rig(JAW, -1, Callable(), MOUTH_IN, 0.35)
-	s.blob(HEAD_AT + Vector3(0, _mouth(1.7) + 0.05, 1.6), X * 0.95, UP * 0.4, FWD * 0.2, WINE_DK, WINE_DK, 10, 5)
-	s.rig(JAW, HEAD, func(_p: Vector3) -> float: return 0.5, MOUTH_IN, 0.3)
+	s.blob(HEAD_AT + Vector3(0, _mouth(3.0) + 0.03, 3.0), X * 0.36, UP * 0.13, Vector3(0, -0.1, 1.15), ROSE, ROSE.darkened(0.2), 10, 4)
+	s.rig(JAW, -1, Callable(), MOUTH_IN, 1.0)
+	# The cheeks inside, from the upper lip to the lower: they stretch as the jaw drops, so
+	# nothing but the mouth shows in the mouth.
+	var hung := func(p: Vector3) -> float: return 1.0 if p.y > HEAD_AT.y + _mouth(p.z - HEAD_AT.z) - 0.02 else 0.0
 	for side: float in [-1.0, 1.0]:
-		var root := HEAD_AT + Vector3(side * 0.42, _mouth(3.6) - 0.08, 3.6)
-		s.strip([root, root + Vector3(0, 0.22, 0.02), root + Vector3(side * 0.02, 0.4, -0.02)], [Vector2(0.11, 0.1), Vector2(0.08, 0.08), Vector2(0.01, 0.01)], [CREAM, Color.WHITE], 5, FWD)
+		for face: float in [-1.0, 1.0]:
+			var base := s.verts.size()
+			for i in 5:
+				var z := lerpf(1.15, 2.6, float(i) / 4.0)
+				for y: float in [0.0, -0.04]:
+					s.verts.append(HEAD_AT + Vector3(side * float(wide.call(z)) * (0.8 + 0.02 * face), _mouth(z) + y, z))
+					s.norms.append(Vector3(side * face, 0, 0.0))
+					s.cols.append(WINE_DK.lerp(WINE, float(i) / 4.0) if face < 0.0 else RED_DK.lerp(WINE, float(i) / 4.0))
+			for i in 4:
+				var a := base + i * 2
+				s.idx.append_array([a, a + 1, a + 2, a + 2, a + 1, a + 3])
+			s.rig(JAW, HEAD, hung, MOUTH_IN if face < 0.0 else PLAIN, 0.3)
+	for side: float in [-1.0, 1.0]:
+		var root := HEAD_AT + Vector3(side * 0.4, _mouth(3.95) - 0.08, 3.95)
+		s.strip([root, root + Vector3(0, 0.2, 0.02), root + Vector3(side * 0.02, 0.36, -0.02)], [Vector2(0.1, 0.09), Vector2(0.07, 0.07), Vector2(0.01, 0.01)], [CREAM, Color.WHITE], 5, FWD)
 	s.rig(JAW, -1, Callable(), PLAIN, 0.2)
-
-
-## The pitch (degrees) at which the head's skin meets the mouth's line, `yaw` degrees out.
-static func _lip(yaw: float) -> float:
-	var pitch := -14.0
-	while pitch > -60.0:
-		var p := _head_pt(_dir(yaw, pitch))
-		if p.y <= _mouth(p.z) + 0.05:
-			break
-		pitch -= 0.5
-	return pitch
 
 
 # ---------------------------------------------------------------------------
@@ -805,18 +818,18 @@ static func _on_eye(side: float, q: Vector2, lift: float) -> Vector3:
 	return _face(side * (EYE_YAW + rad_to_deg(q.x / 2.95)), EYE_PITCH + rad_to_deg(q.y / 2.7), lift)
 
 
-## The eye's outline at angle `a`: round below, the upper lid cut low toward the nose and
-## swept up to the outer corner (noble, a little stern).
+## The eye's outline at angle `a`: an almond, its inner corner low against the muzzle, the
+## upper lid cut straight over the pupil, the outer corner drawn up toward the ear.
 static func _lid(a: float, k: float) -> Vector2:
 	var c := cos(a)
 	var sn := sin(a)
 	var q := Vector2(c * EYE_W, sn * EYE_H)
 	if sn > 0.0:
-		q.y *= lerpf(0.6, 0.96, smoothstep(-0.9, 0.7, c))
+		q.y *= lerpf(0.62, 1.0, smoothstep(-0.9, 0.6, c))
 	else:
-		q.y *= 0.94
-	q.x += 0.13 * pow(maxf(c, 0.0), 6.0)
-	q.y += q.x * 0.17
+		q.y *= 0.92
+	q.x += 0.16 * pow(maxf(c, 0.0), 6.0) - 0.12 * pow(maxf(-c, 0.0), 6.0)
+	q.y += q.x * EYE_SLANT
 	return q * k
 
 
@@ -832,9 +845,9 @@ static func _eye_layer(s: Sculpt, side: float, shape: Callable, mid: Vector2, li
 			var p := _on_eye(side, q, lift)
 			s.verts.append(p)
 			s.norms.append((p - HEAD_AT).normalized())
-			s.cols.append(low.lerp(top, smoothstep(-0.75, 0.75, q.y / EYE_H)))
+			s.cols.append(low.lerp(top, smoothstep(-0.75, 0.75, (q.y - q.x * EYE_SLANT) / EYE_H)))
 			# Shut: a proud curve of lash on the painted lid, the rest gone behind it.
-			var line := -0.2 + q.x * 0.17 + 0.2 * pow(q.x / EYE_W, 2.0)
+			var line := -0.12 + q.x * EYE_SLANT + 0.12 * pow(q.x / EYE_W, 2.0)
 			var shut := _on_eye(side, Vector2(q.x, line + (q.y - line) * thin), lift)
 			s.shifts.append_array([shut.x - p.x, shut.y - p.y, shut.z - p.z, BLINK if thin > 0.1 else BLINK_IN])
 	for ring in 2:
@@ -849,23 +862,23 @@ static func _eye_layer(s: Sculpt, side: float, shape: Callable, mid: Vector2, li
 
 static func _eye(s: Sculpt, side: float) -> void:
 	# Vermilion on the lid, sweeping out to the temple in a flame, gold along its edge.
-	var line := [Vector2(-1.36, -0.62), Vector2(-1.2, -0.02), Vector2(-0.76, 0.56), Vector2(0.0, 0.98), Vector2(0.8, 1.28), Vector2(1.6, 1.74), Vector2(2.5, 2.66), Vector2(2.24, 1.66), Vector2(1.76, 0.8), Vector2(1.34, 0.1), Vector2(1.0, -0.42), Vector2(0.5, -0.8), Vector2(-0.1, -0.93), Vector2(-0.75, -0.84)]
+	var line := [Vector2(-1.3, -0.86), Vector2(-1.18, -0.3), Vector2(-0.78, 0.16), Vector2(-0.1, 0.62), Vector2(0.65, 1.04), Vector2(1.4, 1.55), Vector2(2.3, 2.45), Vector2(2.08, 1.5), Vector2(1.65, 0.74), Vector2(1.24, 0.12), Vector2(0.84, -0.3), Vector2(0.3, -0.58), Vector2(-0.3, -0.76), Vector2(-0.85, -0.84)]
 	s.decal(PackedVector2Array(line), func(q: Vector2) -> Vector3: return _on_eye(side, q, 0.05), HEAD_AT, RED, RED_LT, 5)
 	s.rig(HEAD, -1, Callable(), FUR, 0.3)
-	s.stroke(line.slice(0, 10), [0.02, 0.05, 0.06, 0.065, 0.065, 0.06, 0.02, 0.05, 0.06, 0.03], func(q: Vector2) -> Vector3: return _on_eye(side, q, 0.085), HEAD_AT, GILT, GILT)
+	s.stroke(line.slice(0, 10), [0.02, 0.05, 0.06, 0.065, 0.065, 0.06, 0.02, 0.05, 0.06, 0.03], func(q: Vector2) -> Vector3: return _on_eye(side, q, 0.07), HEAD_AT, GILT, GILT)
 	s.rig(HEAD, -1, Callable(), GOLD, 0.6)
-	_eye_layer(s, side, func(a: float) -> Vector2: return _lid(a, 1.03 + 0.12 * maxf(sin(a), 0.0) + 0.07 * maxf(cos(a), 0.0)), Vector2.ZERO, 0.09, INK, INK, 0.17)
+	_eye_layer(s, side, func(a: float) -> Vector2: return _lid(a, 1.06 + 0.16 * maxf(sin(a), 0.0) + 0.1 * maxf(cos(a), 0.0)), Vector2.ZERO, 0.1, INK, INK, 0.17)
 	s.rig(HEAD, -1, Callable(), PLAIN)
-	s.stroke([Vector2(0.72, 0.86), Vector2(1.08, 0.86), Vector2(1.42, 1.02), Vector2(1.74, 1.34)], [0.05, 0.13, 0.1, 0.01], func(q: Vector2) -> Vector3: return _on_eye(side, q, 0.095), HEAD_AT, INK, INK)
+	s.stroke([Vector2(0.72, 0.78), Vector2(1.08, 0.78), Vector2(1.42, 0.98), Vector2(1.78, 1.36)], [0.05, 0.13, 0.1, 0.01], func(q: Vector2) -> Vector3: return _on_eye(side, q, 0.105), HEAD_AT, INK, INK)
 	s.rig(HEAD, -1, Callable(), PLAIN)
-	_eye_layer(s, side, func(a: float) -> Vector2: return _lid(a, 0.95) - Vector2(0, 0.02), Vector2.ZERO, 0.12, Color("cf1f22"), Color("ffb02e"), 0.02)
-	_eye_layer(s, side, func(a: float) -> Vector2: return Vector2(cos(a) * 0.68, -0.34 + sin(a) * 0.42), Vector2(0, -0.34), 0.15, Color("ff7a20"), Color("fff08a"), 0.02)
+	_eye_layer(s, side, func(a: float) -> Vector2: return _lid(a, 0.95) - Vector2(0, 0.02), Vector2.ZERO, 0.13, Color("cf1f22"), Color("ffb02e"), 0.02)
+	_eye_layer(s, side, func(a: float) -> Vector2: return Vector2(cos(a) * 0.56, -0.2 + sin(a) * 0.3 + cos(a) * 0.12), Vector2(0, -0.2), 0.16, Color("ff7a20"), Color("fff08a"), 0.02)
 	s.rig(HEAD, -1, Callable(), EYE, 1.0)
-	_eye_layer(s, side, func(a: float) -> Vector2: return Vector2(cos(a) * 0.27, 0.0 + sin(a) * 0.55), Vector2.ZERO, 0.18, WINE_DK, WINE, 0.02)
+	_eye_layer(s, side, func(a: float) -> Vector2: return Vector2(cos(a) * 0.17, 0.0 + sin(a) * 0.45), Vector2.ZERO, 0.18, WINE_DK, WINE, 0.02)
 	s.rig(HEAD, -1, Callable(), PLAIN)
 	# The light in it, toward the same side in both eyes.
-	_eye_layer(s, side, func(a: float) -> Vector2: return Vector2(side * 0.33 + cos(a) * 0.25, 0.27 + sin(a) * 0.24), Vector2(side * 0.33, 0.27), 0.21, Color.WHITE, Color.WHITE, 0.02)
-	_eye_layer(s, side, func(a: float) -> Vector2: return Vector2(-side * 0.36 + cos(a) * 0.12, -0.42 + sin(a) * 0.12), Vector2(-side * 0.36, -0.42), 0.21, Color.WHITE, Color.WHITE, 0.02)
+	_eye_layer(s, side, func(a: float) -> Vector2: return Vector2(side * 0.27 + cos(a) * 0.16, 0.2 + side * 0.09 + sin(a) * 0.15), Vector2(side * 0.27, 0.2 + side * 0.09), 0.21, Color.WHITE, Color.WHITE, 0.02)
+	_eye_layer(s, side, func(a: float) -> Vector2: return Vector2(-side * 0.28 + cos(a) * 0.08, -0.26 - side * 0.1 + sin(a) * 0.08), Vector2(-side * 0.28, -0.26 - side * 0.1), 0.21, Color.WHITE, Color.WHITE, 0.02)
 	s.rig(HEAD, -1, Callable(), PLAIN, 1.0)
 	# The fire that streams from the corner when the eyes blaze (nothing at rest).
 	for k: Array in [[Vector2(0.95, 0.35), Vector3(0.75, 0.62, -0.35), 3.4, 0.42], [Vector2(0.7, 0.65), Vector3(0.45, 0.85, -0.3), 2.5, 0.34], [Vector2(1.0, 0.0), Vector3(0.95, 0.25, -0.35), 2.2, 0.3]]:
@@ -886,13 +899,13 @@ static func _eye(s: Sculpt, side: float) -> void:
 ## A long proud ear: a cupped leaf, rose within, its upper third dipped in vermilion.
 static func _ear(s: Sculpt, side: float) -> void:
 	var bone := EAR_L if side > 0.0 else EAR_R
-	var root := HEAD_AT + _head_pt(_dir(side * 56.0, 50.0)) * 0.84
-	var up := Vector3(side * 0.42, 0.9, -0.12).normalized()
+	var root := HEAD_AT + _head_pt(_dir(side * 75.0, 44.0)) * 0.86
+	var up := Vector3(side * 0.5, 0.86, -0.12).normalized()
 	var out := Vector3(side * 0.42, 0.0, 1.0)
 	out = (out - up * out.dot(up)).normalized()
 	var across := up.cross(out).normalized()
-	var tall := 4.5
-	var shape := [[0.0, 1.0, 0.75], [0.12, 1.32, 0.72], [0.3, 1.4, 0.58], [0.55, 1.08, 0.42], [0.8, 0.56, 0.27], [0.94, 0.2, 0.13], [1.0, 0.015, 0.015]]
+	var tall := 5.6
+	var shape := [[0.0, 1.2, 0.8], [0.12, 1.6, 0.78], [0.3, 1.72, 0.64], [0.55, 1.34, 0.46], [0.8, 0.7, 0.29], [0.94, 0.25, 0.14], [1.0, 0.015, 0.015]]
 	var sides := 12 if s.lite else 20
 	var leaf := func(h: float, a: float, grow: float) -> Vector3:
 		var k := MountSculpt.sample(shape, h)
@@ -929,6 +942,23 @@ static func _ear(s: Sculpt, side: float) -> void:
 		tones.append(tone)
 	s.skin(rows, tones, true)
 	s.rig(bone)
+	# A dark line round it: against the tails behind, every ear keeps its own edge.
+	rows = []
+	tones = []
+	var around := s.verts.size()
+	for i in (7 if s.lite else 10):
+		var h := lerpf(0.04, 1.0, float(i) / float(6 if s.lite else 9))
+		var row := PackedVector3Array()
+		var tone := PackedColorArray()
+		for j in sides:
+			row.append(leaf.call(h, TAU * j / float(sides), 0.17) + up * 0.2 * h)
+			tone.append(WINE_DK)
+		rows.append(row)
+		tones.append(tone)
+	s.skin(rows, tones, true)
+	for i in range(around, s.verts.size()):
+		s.norms[i] = -s.norms[i]
+	s.rig(HEAD, bone, func(p: Vector3) -> float: return smoothstep(0.0, 0.7, (p - root).dot(up)), LINE)
 	# Within: wine at the root, rose, the tip's red.
 	rows = []
 	tones = []

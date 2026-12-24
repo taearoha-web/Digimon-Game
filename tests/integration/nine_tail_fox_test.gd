@@ -1,7 +1,8 @@
 extends Node3D
 ## จิ้งจอกเก้าหาง's body, sculpted and posed in code (NineTailFox, NineTailFoxVisual).
 ## - At every quality: one shared mesh of one surface (one draw), in the triangle budget,
-##   about half of it at the lowest quality; it stands 15 m to the tips of its ears.
+##   about half of it at the lowest quality; it stands 15 m tall, the tips of its
+##   ears a little over.
 ## - Every move winds up, strikes and comes back to rest with finite bones, inside the
 ##   box it is culled by, and never under the ground.
 ## - part_at follows the drawn body: the raised paw, the mouth, the nine tips (the beam's
@@ -86,7 +87,7 @@ func _mesh(q: int) -> int:
 			top = maxf(top, y)
 			low = minf(low, y)
 	check(tails.size() == 9, "q%d: nine tails (%d)" % [q, tails.size()])
-	check(top > 14.0 and top < 16.0, "q%d: 15 m to its ears (%.1f)" % [q, top])
+	check(top > 15.0 and top < 17.0, "q%d: 15 m tall, its ears a little over (%.1f)" % [q, top])
 	check(low > -0.35 and low < 0.3, "q%d: its paws on the ground (%.2f)" % [q, low])
 	check(fox.find_children("*", "Light3D", true, false).is_empty() and fox.find_children("*", "GPUParticles3D", true, false).is_empty(), "q%d: no lights, no particles" % q)
 	check(fox.find_children("*", "GeometryInstance3D", true, false).size() == 1, "q%d: one thing to draw" % q)
@@ -108,7 +109,8 @@ func _sound(fox: NineTailFoxVisual) -> String:
 			return "the skin is lost"
 		if not NineTailFox.BOX.has_point(into * p):
 			return "out of its box at %s" % (into * p)
-		if p.y < -1.2:
+		# (Lying down, the long fur of its breast is under it.)
+		if p.y < -1.5:
 			return "under the ground at %s" % p
 	return ""
 

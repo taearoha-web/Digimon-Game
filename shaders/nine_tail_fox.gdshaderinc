@@ -3,7 +3,7 @@
 // vertex follows two bones (CUSTOM0.xyz) or lies along its tail (CUSTOM0.w = tail + 1: its
 // VERTEX.z is the way along, xy the brush round it). CUSTOM1 shifts a vertex by a morph (the
 // blink, the eyes' fire). UV2 = (paint, own light): 0 fur, 1 gold, 2 eye, 3 flame, 4 the
-// mouth's inside, 5 plain. COLOR.a: 1 still, 0 sways.
+// mouth's inside, 5 plain, 6 the ink line (inside out). COLOR.a: 1 still, 0 sways.
 // Its own toon light, so the fox reads the same under any sky; the rim is the moon's.
 
 const int TAIL_PTS = 7;
@@ -47,7 +47,8 @@ void vertex() {
 	vec3 n = NORMAL;
 	tone = pow(COLOR.rgb, vec3(2.2));
 	paint = UV2;
-	way = vec2(0.0);
+	// In the mouth: how far aside (less 100: it is no tail) and forward.
+	way = UV2.x > 3.5 && UV2.x < 4.5 ? vec2(VERTEX.x - 100.0, VERTEX.z) : vec2(0.0);
 	float loose = 1.0 - COLOR.a;
 	float morph = CUSTOM1.w;
 	if (morph > 2.5) p += CUSTOM1.xyz * blink - n * 0.3 * smoothstep(0.85, 1.0, blink);
@@ -125,9 +126,13 @@ void fragment() {
 		col = mix(base * 1.15, vec3(1.0, 0.72, 0.3), blaze * 0.35);
 		col = mix(col, col * vec3(1.25, 0.55, 0.4) + vec3(0.1, 0.0, 0.0), rage * 0.7);
 	} else if (kind == 4) {
-		// The mouth lit from the throat: ember, then the power itself.
-		col = mix(col, vec3(1.0, 0.16, 0.03), min(charge * 1.5, 1.0));
-		col = mix(col, vec3(1.0, 0.62, 0.2), smoothstep(0.75, 1.0, charge) * 0.85);
+		// The mouth lit from the throat, dark at the lips and the sides: ember, then the
+		// power itself.
+		float heat = smoothstep(9.0, 5.6, way.y) * smoothstep(1.0, 0.15, abs(way.x + 100.0));
+		float power = min(charge * 1.3, 1.0);
+		col = mix(col, vec3(0.8, 0.05, 0.015), power * smoothstep(0.05, 0.45, heat));
+		col = mix(col, vec3(1.0, 0.38, 0.06), power * smoothstep(0.4, 0.7, heat));
+		col = mix(col, vec3(1.0, 0.88, 0.55), smoothstep(0.5, 1.0, charge) * smoothstep(0.62, 0.9, heat));
 	} else if (kind == 3) {
 		float t = breeze;
 		float a = way.y;
@@ -155,6 +160,8 @@ void fragment() {
 	}
 	col = mix(col, glow_color.rgb, glow);
 #ifdef MELT
+	// Both sides are drawn here: the ink line keeps to its own.
+	if (kind == 6 && !FRONT_FACING) discard;
 	float bits = sin(grain.x * 2.3 + sin(grain.y * 1.7) * 1.3) * sin(grain.y * 2.9 + sin(grain.z * 1.9)) * sin(grain.z * 2.1 + grain.x * 0.8);
 	float left = last + bits * 0.16 - melt * 1.15;
 	if (melt > 0.0 && left < 0.0) discard;
