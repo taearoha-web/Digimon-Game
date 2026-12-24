@@ -194,6 +194,8 @@ func _the_arrow_leads() -> void:
 	for s in [2, 3, 4]:
 		Game.profile.flags[Tutorial.POTIONS_FLAG] = _hp_potions()
 		tut.step = s
+		await _wait(tut.TICK + 0.2)
+		check(is_instance_valid(tut._arrow) and tut._arrow.visible, "the arrow of step %d lies before the hero" % s)
 		var left := await _follow(tut, 25.0)
 		check(left <= tut.GuideArrow.ARRIVED + 0.3, "the arrow of step %d leads to the %s (%.1f m left)" % [s, Tutorial.TARGETS[s], left])
 		check(not tut._arrow.visible, "and goes away beside the %s" % Tutorial.TARGETS[s])
