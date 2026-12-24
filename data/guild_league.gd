@@ -1581,6 +1581,14 @@ static func call_slot(t := -1.0) -> int:
 	return nxt if t >= float(nxt - CALL_AHEAD) and nxt >= LEAGUE_START else -1
 
 
+## Where a called round's people go: the war commander, to get ready for whoever is in a
+## guild; anyone else can only watch (the round once it has begun, from the same screen).
+static func gather_text() -> String:
+	if Game.guild() > 0:
+		return "รวมพลที่ผู้บัญชาการสงครามกิลด์ (หน้าโถงกิลด์)"
+	return "เริ่มแล้วชมได้ที่ผู้บัญชาการสงครามกิลด์ · ลงสนามต้อง Lv.%d และมีกิลด์" % Game.GUILD_LEVEL
+
+
 ## The HUD's countdown line while a round is called (call_slot), "" otherwise.
 static func call_text(t := -1.0) -> String:
 	if t < 0.0:
@@ -1589,11 +1597,13 @@ static func call_text(t := -1.0) -> String:
 	if at < 0:
 		return ""
 	var line := "⚔ สงครามกิลด์รอบ %s เริ่มใน %s" % [clock_text(at), until_text(at, t)]
+	if Game.guild() <= 0:
+		return line + "\n" + gather_text()
 	if t >= float(at - LOBBY_OPEN):
 		line += " · เปิดห้องรอแล้ว"
 	else:
 		line += " · เปิดห้องรอใน %s" % until_text(at - LOBBY_OPEN, t)
-	return line + "\nรวมพลที่ผู้บัญชาการสงครามกิลด์ (หน้าโถงกิลด์)"
+	return line + "\n" + gather_text()
 
 
 ## The round whose waiting room is open at t (from LOBBY_OPEN seconds before its start,

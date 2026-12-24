@@ -432,7 +432,7 @@ func _call_to_war(t: float) -> void:
 		return
 	_called = at
 	var left := maxi(1, int(ceil((float(at) - t) / 60.0)))
-	var line := "สงครามกิลด์รอบ %s จะเริ่มในอีก %d นาที — รวมพลที่ผู้บัญชาการสงครามกิลด์ จัดปาร์ตี้ให้พร้อม" % [GuildLeague.clock_text(at), left]
+	var line := "สงครามกิลด์รอบ %s จะเริ่มในอีก %d นาที — %s" % [GuildLeague.clock_text(at), left, "รวมพลที่ผู้บัญชาการสงครามกิลด์ จัดปาร์ตี้ให้พร้อม" if Game.guild() > 0 else GuildLeague.gather_text()]
 	Game.say(line, &"quest")
 	Game.post_chat("world", "ประกาศสงครามกิลด์", line, GuildLeague.CROWN_COLOR)
 
