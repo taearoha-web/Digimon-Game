@@ -18,6 +18,9 @@ const DIRS := 12
 const STEPS := [2.0, 4.0, 6.5, 9.5, 13.0, 17.0]
 ## The loose ring round the stone while it is sealed.
 const RING := Vector2(9.5, 17.0)
+## How far to either side of the south they stand in the fight: before it and at its
+## flanks, nobody behind its tails.
+const ARC := deg_to_rad(100.0)
 ## How many go for one spirit, and at most this share of the crowd in all.
 const PER_SPIRIT := 2
 const HUNT_SHARE := 0.6
@@ -49,7 +52,8 @@ const CLOSE := "เสียดาย! อีกนิดเดียวเอ�
 var raid: FoxRaid
 ## Body id -> its answer to the move under way: {cast, sees, react, goal}.
 var _minds := {}
-## Body id -> {angle, far, until, walk}.
+## Body id -> {ring (its place round the stone), angle (before the fox), far, until, walk};
+## angles from the south.
 var _slots := {}
 ## Body id -> the spirit it goes for.
 var _hunts := {}
@@ -281,8 +285,10 @@ func _slot(who: FieldPlayer) -> Dictionary:
 	if not _slots.has(id):
 		var reach := float((who.data.attack as Dictionary).range)
 		var far := reach * 0.55 if not _ranged(who) else reach * _rng.randf_range(0.55, 0.8)
-		# The golden angle: every newcomer stands in the widest gap.
-		_slots[id] = {"angle": float(_arrived) * 2.39996 + _rng.randf_range(-0.2, 0.2), "far": far, "until": GameClock.now() + _rng.randf_range(8.0, 18.0), "walk": false}
+		# The golden angle: every newcomer stands in the widest gap of the ring round the
+		# stone, and of the arc before the fox.
+		var ring := wrapf(float(_arrived) * 2.39996 + _rng.randf_range(-0.2, 0.2), -PI, PI)
+		_slots[id] = {"ring": ring, "angle": ring * ARC / PI, "far": far, "until": GameClock.now() + _rng.randf_range(8.0, 18.0), "walk": false}
 		_arrived += 1
 	return _slots[id]
 
@@ -296,7 +302,13 @@ func _shift(who: FieldPlayer, place: Dictionary) -> void:
 	if _tank(who):
 		place.angle = raid.mob._yaw + clampf(front, -0.5, 0.5)
 	elif absf(front) < 0.7 and skill_of(who) > 0.35 and raid.mob._victim != who:
-		place.angle = raid.mob._yaw + (1.0 if front >= 0.0 else -1.0) * _rng.randf_range(0.95, 1.5)
+		var side := 1.0 if front >= 0.0 else -1.0
+		var out := raid.mob._yaw + side * _rng.randf_range(0.95, 1.5)
+		if absf(out) > ARC:
+			# That flank is out of the arc: over to the other.
+			out = raid.mob._yaw - side * _rng.randf_range(0.95, 1.5)
+		place.angle = out
+	place.angle = clampf(wrapf(float(place.angle), -PI, PI), -ARC, ARC)
 
 
 ## The fighters round a healer it can reach (its own party first come from the caller).
@@ -322,7 +334,7 @@ func waiting_spot(who: FieldPlayer) -> Vector3:
 	var place := _slot(who)
 	var h := posmod(hash("fox_ring|%s" % String(who.member.get("name", ""))), 1000)
 	var far := lerpf(RING.x, RING.y, float(h) / 999.0)
-	return FoxShrineArt.BOSS_POS + Vector3.BACK.rotated(Vector3.UP, float(place.angle)) * far
+	return FoxShrineArt.BOSS_POS + Vector3.BACK.rotated(Vector3.UP, float(place.ring)) * far
 
 
 ## Nothing to fight: it walks to its place in the ring and stands facing the stone, now
@@ -331,7 +343,7 @@ func wait(who: FieldPlayer, delta: float) -> Vector3:
 	var place := _slot(who)
 	if GameClock.now() > float(place.until):
 		place.until = GameClock.now() + _rng.randf_range(10.0, 24.0)
-		place.angle = float(place.angle) + _rng.randf_range(-0.12, 0.12)
+		place.ring = float(place.ring) + _rng.randf_range(-0.12, 0.12)
 	var to := _flat(waiting_spot(who) - who.global_position)
 	if to.length() < 0.7:
 		who._face(_flat(FoxShrineArt.BOSS_POS - who.global_position), delta, 5.0)

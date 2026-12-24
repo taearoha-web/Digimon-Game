@@ -13,7 +13,7 @@ const MOVES := {
 	"rain": ["ฝนเพลิงจิ้งจอก", 1.8, 0.45],
 	"beam": ["ลำแสงเก้าหางล้างผลาญ", 2.4, 1.0],
 	"spirits": ["ปลุกวิญญาณจิ้งจอก", 2.0, 0.0],
-	"moon": ["จันทร์สีเลือดล้างภพ", 5.0, 1.25],
+	"moon": ["จันทร์สีเลือดล้างภพ", 5.0, 2.5],
 }
 const CLAW_R := 17.0
 const CLAW_HALF := 0.95
@@ -88,7 +88,8 @@ static func plan(kind: String, at: Vector3, dir: Vector3, targets: Array, rng: R
 				out.append({"type": "circle", "c": c + d.rotated(Vector3.UP, TAU * float(i) / float(SPIRITS)) * SPIRIT_AT, "r": 2.0, "at": float(i) * 0.1})
 		"moon":
 			var safe: Array = []
-			var turn := rng.randf() * TAU
+			# Two of them always before it, on the gate's side.
+			var turn := TAU / 8.0 + rng.randf_range(-0.35, 0.35)
 			for i in MOON_SAFE:
 				safe.append([c + Vector3.BACK.rotated(Vector3.UP, turn + TAU * float(i) / float(MOON_SAFE)) * MOON_SAFE_AT, MOON_SAFE_R])
 			out.append({"type": "outside", "c": c, "r": MOON_R, "safe": safe, "at": 0.0})

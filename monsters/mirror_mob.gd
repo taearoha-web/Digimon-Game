@@ -143,7 +143,7 @@ func take_hit(amount: int, crit: bool, _color := Color.WHITE, attacker: Node = n
 	_bar.set_ratio(float(hp) / float(max_hp))
 	_bar.visible = true
 	_bar_until = GameClock.msec() * 0.001 + 6.0
-	BattleVfx.damage_number(get_parent(), top_point(), str(amount) + ("!" if crit else ""), false, 1.35 if crit else 1.0)
+	_number(str(amount) + ("!" if crit else ""), 1.35 if crit else 1.0, attacker)
 	visual.flash(Color(1, 1, 1))
 	if not is_boss and GameClock.msec() >= _anim_lock:
 		visual.action("hurt", 320)

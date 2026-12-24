@@ -263,7 +263,7 @@ func _hero_fight() -> void:
 
 	# Rooted: it turns, nothing else.
 	var hero := zone.hero
-	hero.global_position = FoxShrineArt.BOSS_POS + Vector3(9, 0.05, 0)
+	hero.global_position = FoxShrineArt.BOSS_POS + Vector3(6.5, 0.05, 6.5)
 	fox.hostile = true
 	fox.hp = fox.max_hp - 1000
 	fox.apply_stun(5.0)
@@ -276,7 +276,13 @@ func _hero_fight() -> void:
 		biggest = maxf(biggest, absf(angle_difference(yaw, fox._yaw)))
 		yaw = fox._yaw
 	check(Vector2(fox.global_position.x - FoxShrineArt.BOSS_POS.x, fox.global_position.z - FoxShrineArt.BOSS_POS.z).length() < 0.1, "it never leaves its place")
-	check(absf(angle_difference(fox._yaw, PI * 0.5)) < 0.15 and biggest < 0.12, "it turns to its victim smoothly (%.2f off, at most %.3f a step)" % [angle_difference(fox._yaw, PI * 0.5), biggest])
+	check(absf(angle_difference(fox._yaw, PI * 0.25)) < 0.15 and biggest < 0.12, "it turns to its victim smoothly (%.2f off, at most %.3f a step)" % [angle_difference(fox._yaw, PI * 0.25), biggest])
+	hero.global_position = FoxShrineArt.BOSS_POS + Vector3(9, 0.05, 1.0)
+	await seconds(2.5)
+	check(absf(fox._yaw) <= FoxRaid.LOOK + 0.01 and fox._yaw > 1.1, "but only so far from the gate's side (%.2f)" % fox._yaw)
+	hero.global_position = FoxShrineArt.BOSS_POS + Vector3(1.0, 0.05, -9)
+	await seconds(3.5)
+	check(absf(angle_difference(fox._yaw, PI)) < 0.5, "unless the hero goes behind it (%.2f)" % fox._yaw)
 	check(fox._stun <= 0.0 and fox._slow <= 0.0, "nothing stuns, slows or freezes it")
 	hero.global_position = zone.entrance()
 	for k in 60:
@@ -454,14 +460,20 @@ func _gang() -> void:
 	await seconds(7.0)
 	var angles := {}
 	var reach := 0
+	var behind := 0
 	for p in people:
 		if not is_instance_valid(p) or p._dead:
 			continue
 		var off := p.global_position - raid.mob.global_position
 		reach += 1 if FoxRaidTestTools.flat(off) < 26.0 else 0
 		angles[int(fposmod(atan2(off.x, off.z), TAU) / (TAU / 8.0))] = true
+		behind += 1 if absf(atan2(off.x, off.z)) > FoxGang.ARC + 0.4 else 0
 	check(raid.mob.hp < hp and raid.board.size() >= 8, "they fight it (%d of them on the board)" % raid.board.size())
-	check(reach >= 10 and angles.size() >= 4, "from all round it (%d close, %d of 8 sides)" % [reach, angles.size()])
+	check(reach >= 10 and angles.size() >= 4, "round it (%d close, %d of 8 sides)" % [reach, angles.size()])
+	check(behind <= 1, "and none behind its tails (%d)" % behind)
+	check(absf(raid.mob._yaw) <= FoxRaid.LOOK + 0.02, "it shows them its face (%.2f)" % raid.mob._yaw)
+	var small := FoxRaid.loudness(people[0])
+	check(FoxRaid.loudness(zone.hero) == 1.0 and FoxRaid.loudness(null) == 1.0 and small < 0.5 and FoxRaid.loudness(people[1]) == 0.0, "their numbers are small and few, the hero's are not")
 	# Dodging: a claw at a full crowd, over and over; some are caught, most are not.
 	var caught := [0]
 	var stood := [0]
@@ -682,7 +694,7 @@ func _handover() -> void:
 	check(raid.mob.phase == 2 and absi(raid.mob.hp - 2900000) < 5000 and raid.mob.max_hp == 10000000, "hand-over: with its health and phase (%d, %d)" % [raid.mob.phase, raid.mob.hp])
 	check(raid.dealt_of("w:Nong") == 500000 and raid.dealt_of("me") >= 300000 and raid.my_rank() == 2, "hand-over: the board goes on")
 	check(Vector2(raid.mob.global_position.x, raid.mob.global_position.z + 12.0).length() < 0.3, "hand-over: where it stood")
-	check(raid.spirits.size() == 1 and raid.spirits[0].walk_to.is_finite(), "hand-over: a spirit on its way walks on (%d)" % raid.spirits.size())
+	check(raid.spirits.size() == 1 and is_instance_valid(raid.spirits[0]) and raid.spirits[0].walk_to.is_finite(), "hand-over: a spirit on its way walks on (%d)" % raid.spirits.size())
 	var other := RemoteDouble.new("p3")
 	zone.add_child(other)
 	other.global_position = zone.entrance()

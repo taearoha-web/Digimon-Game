@@ -290,7 +290,7 @@ func take_hit(amount: int, crit: bool, _color := Color.WHITE, attacker: Node = n
 	_bar.set_ratio(float(hp) / float(max_hp))
 	_bar.visible = true
 	_bar_until = GameClock.msec() * 0.001 + 6.0
-	BattleVfx.damage_number(get_parent(), top_point(), str(amount) + ("!" if crit else ""), false, 1.35 if crit else 1.0)
+	_number(str(amount) + ("!" if crit else ""), 1.35 if crit else 1.0, attacker)
 	visual.flash(Color(1, 1, 1))
 	if hp <= 0:
 		_die()
@@ -302,6 +302,15 @@ func take_hit(amount: int, crit: bool, _color := Color.WHITE, attacker: Node = n
 		_anim_lock = GameClock.msec() + 320
 	provoke()
 	return false
+
+
+## The number of a blow by `by` over it. Round a giant with a whole crowd at it only the
+## hero's side's stand at full size (FoxRaid.loudness).
+func _number(text: String, size: float, by: Node) -> void:
+	if rooted():
+		size *= FoxRaid.loudness(by)
+	if size > 0.0:
+		BattleVfx.damage_number(get_parent(), top_point(), text, false, size)
 
 
 func _credit(attacker: Node, amount: int) -> void:
@@ -533,6 +542,8 @@ var walk_to := Vector3.INF
 ## The way a rooted boss faces while a move winds up (FoxRaid), INF: towards its victim.
 var face_dir := Vector3.INF
 const TURN_RATE := 2.6
+## The same with nothing winding up: it follows its victim with its eyes, in no hurry.
+const TURN_IDLE := 1.3
 
 
 ## A rooted boss: always awake, never going home; it turns towards its victim, or the way
@@ -541,7 +552,8 @@ func _stand(delta: float) -> void:
 	hostile = true
 	var to := face_dir if face_dir.is_finite() else (_victim.global_position - global_position if _victim != null else Vector3.ZERO)
 	if Vector2(to.x, to.z).length_squared() > 0.01:
-		_yaw = lerp_angle(_yaw, atan2(to.x, to.z), 1.0 - exp(-TURN_RATE * delta))
+		var want := FoxRaid.look(self, atan2(to.x, to.z))
+		_yaw = lerp_angle(_yaw, want, 1.0 - exp(-(TURN_RATE if _winding else TURN_IDLE) * delta))
 		visual.rotation.y = _yaw
 	velocity = Vector3(0.0, -0.5 if is_on_floor() else velocity.y - _gravity * delta, 0.0)
 	_move()
@@ -772,6 +784,8 @@ func _pick_victim() -> Node3D:
 			continue
 		if _flat_distance(node.global_position) > _leash() + THREAT_REACH:
 			continue
+		if rooted():
+			amount *= FoxRaid.favour(self, node)
 		if amount > best_threat:
 			best_threat = amount
 			best = node
@@ -954,7 +968,7 @@ func _tick_status(delta: float) -> void:
 			hp = maxi(0, hp - amount)
 			_bar.set_ratio(float(hp) / float(max_hp))
 			_bar.visible = true
-			BattleVfx.damage_number(get_parent(), top_point(), str(amount), false, 0.7)
+			_number(str(amount), 0.7, burn_source if is_instance_valid(burn_source) else null)
 			if hp <= 0:
 				_die()
 	## ★500 buff: crown_of_dual_realms — the dark fire's own burn.
@@ -1220,7 +1234,7 @@ func _tick_dark_fire(delta: float) -> void:
 		hp = maxi(0, hp - amount)
 		_bar.set_ratio(float(hp) / float(max_hp))
 		_bar.visible = true
-		BattleVfx.damage_number(get_parent(), top_point(), str(amount), false, 0.7)
+		_number(str(amount), 0.7, dark_fire_source if is_instance_valid(dark_fire_source) else null)
 		if hp <= 0:
 			_die()
 			return

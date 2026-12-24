@@ -338,7 +338,8 @@ func adopt(p_mob: Mob) -> void:
 		_rage()
 	_keep_told_board()
 	_mirrored = false
-	_gather_spirits()
+	# (Its spirits are handed over in the same breath: they are counted when all are here.)
+	_gather_spirits.call_deferred()
 	_grace = 0.0
 	_rest = 1.2
 	_show_awake(true)
@@ -436,8 +437,8 @@ func _run_casts(delta: float) -> void:
 			over.append(c)
 	for c in over:
 		casts.erase(c)
-	if casts.is_empty() and alive():
-		mob.face_dir = Vector3.INF
+	if casts.is_empty() and alive() and not over.is_empty():
+		mob.face_dir = _crowd_way() if leads() and String(over.back().kind) in AT_ALL else Vector3.INF
 		mob._winding = false
 
 
@@ -509,30 +510,93 @@ func blow(victim: Node3D, share: float) -> void:
 	Mob.strike(victim, share * most * (100.0 + maxf(def, 0.0)) / 100.0, mob)
 
 
-## The way a move points: the claw at its victim, the beam at anyone it can see, the tails
-## where most of the fighters stand.
+## How far to either side of the south (+Z: the gate, where everyone comes from) the fox
+## looks, so that its people see its face and not a wall of tails.
+const LOOK := deg_to_rad(80.0)
+## A player this far round stands behind it: then it may turn all the way.
+const BEHIND := deg_to_rad(105.0)
+## The beam seeks someone this near the south first.
+const BEAM_LOOK := deg_to_rad(55.0)
+## After these it looks at everyone, not at one.
+const AT_ALL := ["rain", "spirits", "moon"]
+## Its eyes stay on whom they are on until another's threat is this much more, and the
+## hero's side (a real player, the hero's party) weighs this much more than its due.
+const HOLD := 1.35
+const OURS := 1.5
+
+
+## The yaw it takes when it wants to look `yaw`.
+static func look(m: Mob, yaw: float) -> float:
+	yaw = wrapf(yaw, -PI, PI)
+	if absf(yaw) <= LOOK:
+		return yaw
+	var people: Array = [m.hero]
+	if m.is_inside_tree():
+		people.append_array(m.get_tree().get_nodes_in_group("remote_players"))
+	for who in people:
+		if m._alive(who):
+			var to: Vector3 = (who as Node3D).global_position - m.global_position
+			if absf(atan2(to.x, to.z)) > BEHIND:
+				return yaw
+	return clampf(yaw, -LOOK, LOOK)
+
+
+static func way(yaw: float) -> Vector3:
+	return Vector3(sin(yaw), 0.0, cos(yaw))
+
+
+## How much the threat of `node` weighs with it (Mob._pick_victim).
+static func favour(m: Mob, node: Node3D) -> float:
+	return (1.0 if node.is_in_group("world_players") else OURS) * (HOLD if node == m._victim else 1.0)
+
+
+## The size of the number of a blow by `by` over the fox: a world player's are small, and
+## only a few a second are shown at all.
+static var _hushed_at := -1.0
+
+static func loudness(by: Node) -> float:
+	var who: Node = by if by != null and is_instance_valid(by) else null
+	if who is Summon:
+		who = (who as Summon).summoner
+	if who == null or not is_instance_valid(who) or not who.is_in_group("world_players"):
+		return 1.0
+	var now := GameClock.now()
+	if now >= _hushed_at and now - _hushed_at < 0.3:
+		return 0.0
+	_hushed_at = now
+	return 0.42
+
+
+## The way to the middle of the crowd.
+func _crowd_way() -> Vector3:
+	var sum := Vector3.ZERO
+	for v in mob._targets():
+		var d := v.global_position - mob.global_position
+		d.y = 0.0
+		sum += d.normalized()
+	return way(look(mob, atan2(sum.x, sum.z))) if sum.length() > 0.5 else way(look(mob, mob._yaw))
+
+
+## The way a move points: the claw at its victim, the beam at anyone before it, the tails
+## and the rain where most of the fighters stand; the moon rises over a fox that faces the
+## gate.
 func _aim(kind: String) -> Vector3:
 	var here := mob.global_position
-	var fallback := Vector3(sin(mob._yaw), 0, cos(mob._yaw))
+	if kind == "moon":
+		return Vector3.BACK
+	if kind in ["tails", "rain", "spirits"]:
+		return _crowd_way()
 	var who: Node3D = mob._victim if mob._alive(mob._victim) else null
-	match kind:
-		"beam":
-			var all := mob._targets()
-			if not all.is_empty():
-				who = all[_rng.randi() % all.size()]
-		"tails":
-			var sum := Vector3.ZERO
-			for v in mob._targets():
-				var d := v.global_position - here
-				d.y = 0.0
-				sum += d.normalized()
-			if sum.length() > 0.5:
-				return sum.normalized()
+	if kind == "beam":
+		var before := mob._targets().filter(func(v: Node3D) -> bool:
+			var d := v.global_position - here
+			return absf(atan2(d.x, d.z)) <= BEAM_LOOK)
+		if not before.is_empty():
+			who = before[_rng.randi() % before.size()]
 	if who == null:
-		return fallback
+		return way(look(mob, mob._yaw))
 	var to := who.global_position - here
-	to.y = 0.0
-	return to.normalized() if to.length() > 0.2 else fallback
+	return way(look(mob, atan2(to.x, to.z))) if Vector2(to.x, to.z).length() > 0.2 else way(look(mob, mob._yaw))
 
 
 ## Where the rain falls first: on everyone fighting, in no order.
@@ -567,6 +631,8 @@ func _on_phase(m: Mob, p: int) -> void:
 	gang.phase_talk(p)
 	if not leads():
 		return
+	if casts.is_empty():
+		mob.face_dir = _crowd_way()
 	_turn = 0
 	if p < 3:
 		_first = ["moon"]
@@ -614,7 +680,7 @@ func _gather_spirits() -> void:
 	spirits.clear()
 	for node in get_tree().get_nodes_in_group("mobs"):
 		var m := node as Mob
-		if m != null and m.monster_id == FoxShrineData.SPIRIT and not m.is_dead() and not m.is_queued_for_deletion():
+		if m != null and m.monster_id == FoxShrineData.SPIRIT and not (m is MirrorMob and leads()) and not m.is_dead() and not m.is_queued_for_deletion():
 			m.walk_to = mob.global_position if alive() else FoxShrineArt.BOSS_POS
 			spirits.append(m)
 
