@@ -93,6 +93,7 @@ func _ready() -> void:
 	_party(fake)
 	_malformed(fake)
 	var fake2 := await _reconnect(fake)
+	fake2 = _dead_line(fake2)
 	await _offline_switch(fake2)
 	print("ONLINE CLIENT: %d checks, %d failures" % [checks, failures])
 	if failures == 0:
@@ -529,6 +530,47 @@ func _reconnect(fake: FakeTransport) -> FakeTransport:
 	Online._dispatch({"t": "welcome", "you": {"id": "me1", "user": "luna"}, "party": null,
 		"players": [_player("p2", "Tor_Warrior", "town", hero.global_position + Vector3(3, 0, 0))]})
 	return fake2
+
+
+## A socket that answers `who` like the real room, until the network under it is gone.
+class LineTransport:
+	extends FakeTransport
+	var alive := true
+	var answers := 0
+
+	func answers_who() -> bool:
+		return true
+
+	func send_text(text: String) -> void:
+		super(text)
+		if alive and text.contains("\"who\""):
+			answers += 1
+			inbox.append('{"t":"players","players":[]}')
+
+
+## A phone that left its Wi-Fi: the socket still says it is open, but nothing comes any more.
+func _dead_line(back: FakeTransport) -> FakeTransport:
+	var line := LineTransport.new()
+	Online.use_transport(line)
+	Online._dispatch({"t": "welcome", "you": {"id": "me1", "user": "luna"}, "party": null, "players": []})
+	var drops := int(signals.disconnected)
+	_tick(120.0, 0.1)
+	check(Online.is_online() and int(signals.disconnected) == drops, "a quiet room that answers keeps its line for two minutes")
+	check(line.answers >= 5 and line.answers <= 14, "asked only when it has said nothing for a while (%d times in 120 s)" % line.answers)
+	_tick(30.0, 6.0)
+	check(Online.is_online(), "slow frames are not taken for a dead line")
+	line.alive = false
+	line.inbox.clear()
+	var waited := 0.0
+	while Online.is_online() and waited < 60.0:
+		_tick(0.5, 0.1)
+		waited += 0.5
+	check(not Online.is_online() and waited >= Online.ANSWER_WITHIN and waited <= Online.ASK_AFTER + Online.ANSWER_WITHIN + 1.0, "a dead line is dropped after %.1f s" % waited)
+	check(int(signals.disconnected) == drops + 1 and Online._retry_in > 0.0, "and opened again")
+	Online.use_transport(back)
+	Online._dispatch({"t": "welcome", "you": {"id": "me1", "user": "luna"}, "party": null,
+		"players": [_player("p2", "Tor_Warrior", "town", hero.global_position + Vector3(3, 0, 0))]})
+	return back
 
 
 func _offline_switch(fake: FakeTransport) -> void:

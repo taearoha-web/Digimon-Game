@@ -36,6 +36,14 @@ const STATE_HZ_PHONE := 5.0
 const HEARTBEAT := 2.0
 ## Seconds between two checks of the hero's look (a change sends `look`).
 const LOOK_CHECK := 1.0
+## A phone that changes from Wi-Fi to mobile data (or comes back from its sleep) often keeps
+## a socket that is dead without being told so for minutes: everybody stood still and nothing
+## the hero did arrived. After this long without a word from the room it is asked for the
+## player list (`who`), and with no answer in this time the line is dropped and opened again.
+const ASK_AFTER := 10.0
+const ANSWER_WITHIN := 8.0
+## A frame this long means the page was asleep: ask at once.
+const ASLEEP := 5.0
 ## Seconds between two looks at the account while not connected.
 const STATUS_EVERY := 3.0
 ## How long after a cast the hero's anim says "skill:<id>" (ms).
@@ -81,6 +89,9 @@ var _close_after := false
 var _state_in := 0.0
 var _beat_in := HEARTBEAT
 var _look_in := LOOK_CHECK
+## Seconds since the last frame from the room, and whether it has been asked for one.
+var _quiet := 0.0
+var _asked := false
 var _look_sig := ""
 ## What the last `state` said, quantised (x, y, z, yaw, hp, max_hp) and as text.
 var _q := PackedInt64Array([0, 0, 0, 0, 0, 0])
@@ -611,9 +622,33 @@ func _tick(delta: float) -> void:
 			_kicked = true
 		_drop(not _kicked)
 		return
+	if frames is Array and not (frames as Array).is_empty():
+		_quiet = 0.0
+		_asked = false
+	elif _open and _dead_line(delta):
+		_drop(true)
+		return
 	if _open:
 		_tick_send(delta)
 		_tick_follow()
+
+
+## Whether the open line has fallen silent for good (ASK_AFTER). Only for the real socket and
+## stand-ins that answer like it (answers_who): a test's transport may well say nothing.
+func _dead_line(delta: float) -> bool:
+	if not (_transport is OnlineSocket or _transport.has_method("answers_who")):
+		return false
+	# A long frame (a map being built) is no silence of the room's.
+	_quiet += minf(delta, 0.5)
+	if delta >= ASLEEP and not _asked:
+		_quiet = maxf(_quiet, ASK_AFTER)
+	if not _asked:
+		if _quiet >= ASK_AFTER:
+			_asked = true
+			_quiet = ASK_AFTER
+			send("who")
+		return false
+	return _quiet >= ASK_AFTER + ANSWER_WITHIN
 
 
 func _receive(text: Variant) -> void:
@@ -672,6 +707,8 @@ func _on_open() -> void:
 	_state_in = 0.0
 	_beat_in = HEARTBEAT
 	_look_in = LOOK_CHECK
+	_quiet = 0.0
+	_asked = false
 	send("hello", _hello())
 	connected.emit()
 
