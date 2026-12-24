@@ -41,10 +41,10 @@ const POSES := {
 	"spirits_call": {Ch.PITCH: 10.0, Ch.BY: 0.1, Ch.CHEST: 7.0, Ch.NECK: 10.0, Ch.HEAD: -12.0, Ch.JAW: 0.6, Ch.EARS: 0.2,
 		Ch.SPREAD: 1.2, Ch.REACH: 1.28, Ch.BACK: 0.55, Ch.WAVE: 2.2, Ch.BLAZE: 1.0, Ch.CHARGE: 0.8, Ch.GROW: 1.05},
 	# The moon: sitting up tall, grown with its power, every tail to the sky.
-	"moon": {Ch.PITCH: 40.0, Ch.BY: -2.2, Ch.BZ: -0.4, Ch.CHEST: -16.0, Ch.NECK: 4.0, Ch.HEAD: -34.0, Ch.JAW: 0.15, Ch.EARS: -0.4,
+	"moon": {Ch.PITCH: 40.0, Ch.BY: -2.2, Ch.BZ: -0.4, Ch.CHEST: -22.0, Ch.NECK: 9.0, Ch.HEAD: -33.0, Ch.JAW: 0.12, Ch.EARS: -0.4,
 		Ch.LX: -0.3, Ch.LZ: -1.3, Ch.RX: 0.3, Ch.RZ: -1.3, Ch.HLX: 0.9, Ch.HLZ: 1.9, Ch.HRX: -0.9, Ch.HRZ: 1.9,
 		Ch.SPREAD: 0.6, Ch.REACH: 1.42, Ch.BACK: 0.55, Ch.WAVE: 1.2, Ch.BLAZE: 1.0, Ch.CHARGE: 0.8, Ch.GROW: 1.16},
-	"moon_cry": {Ch.PITCH: 44.0, Ch.BY: -2.1, Ch.BZ: -0.4, Ch.CHEST: -16.0, Ch.NECK: 12.0, Ch.HEAD: -32.0, Ch.JAW: 1.15, Ch.EARS: 0.6,
+	"moon_cry": {Ch.PITCH: 44.0, Ch.BY: -2.1, Ch.BZ: -0.4, Ch.CHEST: -28.0, Ch.NECK: 8.0, Ch.HEAD: -23.0, Ch.JAW: 1.25, Ch.EARS: 0.6,
 		Ch.LX: -0.3, Ch.LZ: -1.4, Ch.RX: 0.3, Ch.RZ: -1.4, Ch.HLX: 0.9, Ch.HLZ: 1.9, Ch.HRX: -0.9, Ch.HRZ: 1.9,
 		Ch.SPREAD: 0.76, Ch.REACH: 1.5, Ch.BACK: 0.45, Ch.WAVE: 2.0, Ch.BLAZE: 1.0, Ch.CHARGE: 1.0, Ch.GROW: 1.2, Ch.SHAKE: 1.0},
 	"roar": {Ch.PITCH: 9.0, Ch.BY: -0.5, Ch.BZ: 0.3, Ch.CHEST: 4.0, Ch.NECK: 2.0, Ch.HEAD: -15.0, Ch.JAW: 1.25, Ch.EARS: 1.0, Ch.LX: 0.5, Ch.LZ: 0.5, Ch.RX: -0.5, Ch.RZ: 0.5,
@@ -648,8 +648,8 @@ func _draw_tails(delta: float, root: Transform3D) -> void:
 				var g := Vector3(sin(flat), 0, -cos(flat)) * (3.5 + 11.0 * u) + Vector3(-cos(flat), 0, -sin(flat)) * sin(u * 4.0 + ph) * 1.3 * u
 				g.y = lerpf(base.y, 1.0 - 0.35 * u, smoothstep(0.0, 0.4, u))
 				p = p.lerp(g if k > 0 else base, limp)
-			# Never under the court.
-			p.y = maxf(p.y, 0.6)
+			# Never under the court, thick as it is there.
+			p.y = maxf(p.y, 0.5 + 1.2 * sin(PI * u))
 			_pts[i * NineTailFox.TAIL_PTS + k] = Vector4(p.x, p.y, p.z, clampf(_open[i], 0.05, 1.0) * lerpf(1.0, 0.92, slam))
 		_side[i] = Vector4(across.x, across.y, across.z, maxf(slam, c[Ch.CHARGE] * 0.6))
 

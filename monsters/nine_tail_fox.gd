@@ -719,7 +719,7 @@ static func _tongue(x: float, y: float, tall: float, wide: float, lean: float) -
 ## The gold flame on the forehead: a tall tongue between two that curl away, edged in red.
 static func _brow_mark(s: Sculpt) -> void:
 	var shapes: Array[PackedVector2Array] = [_tongue(0, -0.95, 2.5, 0.38, 0.0), _tongue(0.72, -0.5, 1.5, 0.22, 0.42), _tongue(-0.72, -0.5, 1.5, -0.22, -0.42)]
-	for layer: Array in [[0.11, 0.05, RED_DK, RED, FUR, 0.35], [0.0, 0.1, GILT_HI, GILT, GOLD, 0.75]]:
+	for layer: Array in [[0.11, 0.05, RED_DK, RED, FUR, 0.35], [0.0, 0.15, GILT_HI, GILT, GOLD, 0.75]]:
 		var lift := float(layer[1])
 		var on := func(q: Vector2) -> Vector3: return _face(rad_to_deg(q.x / 2.6), 31.0 + rad_to_deg(q.y / 2.7), lift)
 		for shape in shapes:
