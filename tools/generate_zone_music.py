@@ -321,6 +321,30 @@ def koto(freq, dur, rng):
     return pluck(freq, dur, rng, bright=1.3, damp=0.9, kmax=30)
 
 
+def shamisen(freq, dur, rng):
+    """A skin-bodied lute: the plectrum's slap, a buzzing string that dies quickly."""
+    n, hold = _hold(dur, 0.12)
+    t = np.arange(n) / RATE
+    K = max(3, min(34, int(NYQ * 0.9 / freq)))
+    ks = np.arange(1, K + 1)
+    x = partials(freq, n, ks, 1.0 / ks ** 0.55 * (1.0 + 0.5 * np.cos(ks * 1.3)), 5.0 + 0.9 * ks, attack=0.0008)
+    slap = bp(rng.uniform(-1, 1, n), 500, 2600) * np.exp(-t * 90) * 1.4
+    return norm((x + slap * np.max(np.abs(x))) * env_adsr(n, 0.001, 0.02, 1.0, 0.12, hold))
+
+
+def shakuhachi(freq, dur, rng, breath=0.5, scoop=0.94):
+    """A bamboo flute: it scoops up into the note, full of breath, and shakes as it holds."""
+    n, hold = _hold(dur, 0.16)
+    t = np.arange(n) / RATE
+    env = env_adsr(n, 0.07, 0.16, 0.86, 0.16, hold)
+    ph = phase_of(freq, n, vib=0.011, vib_rate=5.0, vib_delay=0.32, glide_from=freq * scoop, glide=0.09)
+    x = np.sin(ph) + 0.42 * np.sin(2 * ph) + 0.10 * np.sin(3 * ph) + 0.07 * np.sin(4 * ph)
+    shake = 1.0 - 0.22 * np.clip((t - 0.32) / 0.4, 0, 1) * (0.5 + 0.5 * np.sin(TAU * 5.0 * t))
+    air = bp(rng.uniform(-1, 1, n), freq * 0.9, min(NYQ * 0.9, freq * 3.2), 1)
+    chiff = bp(rng.uniform(-1, 1, n), 1200, 6000, 1) * np.exp(-t * 22)
+    return norm(((x * shake) + air * breath * (0.55 + 0.45 * np.exp(-t * 6)) + chiff * 0.9 * breath) * env)
+
+
 def marimba(freq, dur, rng):
     n, hold = _hold(dur, 0.15)
     return norm(partials(freq, n, [1, 4, 10], [1.0, 0.35, 0.08], [6.0, 13.0, 24.0], attack=0.0015))
@@ -417,6 +441,27 @@ def drum(name, rng, pitch=None):
         f = 55 + 70 * np.exp(-t * 18)
         x = np.sin(TAU * np.cumsum(f) / RATE) * np.exp(-t * 4) + lp(drng.uniform(-1, 1, len(t)), 900) * np.exp(-t * 20) * 0.8
         x += 0.3 * np.sin(TAU * 112 * t) * np.exp(-t * 7)
+    elif name == "odaiko":
+        # The great temple drum: a deep skin that rings on, a wooden shell behind the blow.
+        t = T(1.5)
+        f = 46 + 58 * np.exp(-t * 15)
+        x = np.sin(TAU * np.cumsum(f) / RATE) * np.exp(-t * 2.6) + 0.45 * np.sin(TAU * 74 * t) * np.exp(-t * 5)
+        x += lp(drng.uniform(-1, 1, len(t)), 1100) * np.exp(-t * 26) * 0.9 + 0.2 * np.sin(TAU * 172 * t) * np.exp(-t * 14)
+    elif name == "shime":
+        # The small rope-tightened drum: high, dry, quick.
+        t = T(0.16)
+        f = 420 + 160 * np.exp(-t * 60)
+        x = np.sin(TAU * np.cumsum(f) / RATE) * np.exp(-t * 34) + bp(drng.uniform(-1, 1, len(t)), 900, 5200) * np.exp(-t * 60) * 0.8
+    elif name == "kane":
+        # The hand gong.
+        t = T(0.5)
+        x = np.zeros(len(t))
+        for f, amp, d in ((1960, 1.0, 11), (2790, 0.7, 14), (4180, 0.5, 20), (5400, 0.3, 26)):
+            x += amp * np.sin(TAU * f * t) * np.exp(-t * d)
+    elif name == "hyoshigi":
+        # Two hardwood sticks clapped together.
+        t = T(0.14)
+        x = np.sin(TAU * 1480 * t) * np.exp(-t * 48) + 0.6 * np.sin(TAU * 2310 * t) * np.exp(-t * 60) + hp(drng.uniform(-1, 1, len(t)), 3000) * np.exp(-t * 200) * 0.6
     elif name == "stomp":
         t = T(0.4)
         x = lp(drng.uniform(-1, 1, len(t)), 180) * np.exp(-t * 14) * 1.5 + np.sin(TAU * 58 * t) * np.exp(-t * 12)
@@ -780,6 +825,24 @@ def drums(tr, start_bar, nbars, style, vol=1.0, fills=True, crash_every=8):
             for p in (0.5, 1.5, 2.5, 3.5):
                 tr.hit("snare", t0 + p, 0.22 * vol)
             tr.hit("timpani", t0, 0.6 * vol, pitch=73.4)
+        elif style == "matsuri":             # the festival drums: don, doko don don, kane between
+            for p, v in ((0, 1.0), (1, 0.55), (1.5, 0.6), (2, 0.9), (3, 0.6), (3.5, 0.45)):
+                tr.hit("taiko", t0 + p, v * vol)
+            tr.hit("odaiko", t0, 0.85 * vol)
+            if i % 2 == 1:
+                tr.hit("odaiko", t0 + 2.5, 0.6 * vol)
+            for e in range(16):
+                accent = e % 4 == 0 or e in (3, 6, 11, 14)
+                tr.hit("shime", t0 + e * 0.25, (0.30 if accent else 0.11) * vol)
+            for p in (0.5, 1.5, 2.5, 3.5):
+                tr.hit("kane", t0 + p, 0.12 * vol)
+        elif style == "odaiko":              # one great drum, and its echo
+            tr.hit("odaiko", t0, 1.0 * vol)
+            tr.hit("odaiko", t0 + 1.5, 0.45 * vol)
+            tr.hit("odaiko", t0 + 2, 0.75 * vol)
+            if i % 2 == 1:
+                for k, p in enumerate((3, 3.25, 3.5, 3.75)):
+                    tr.hit("taiko", t0 + p, (0.35 + 0.1 * k) * vol)
         elif style == "coliseum":
             tr.hit("stomp", t0, 1.0 * vol)
             tr.hit("stomp", t0 + 1, 0.9 * vol)
@@ -827,6 +890,9 @@ def fill(tr, bar, style, vol):
     if style in ("rock", "fast", "drive", "tension", "coliseum", "electro", "playful"):
         for k in range(8):
             tr.hit("tom" if k < 6 else "snare", t0 + tr.bpb - 2 + k * 0.25, (0.35 + 0.06 * k) * vol, pitch=[180, 180, 150, 150, 120, 120][k] if k < 6 else None)
+    elif style in ("matsuri", "odaiko"):
+        for k in range(12):
+            tr.hit("taiko" if k % 3 == 0 else "shime", t0 + tr.bpb - 3 + k * 0.25, (0.35 + 0.045 * k) * vol)
     elif style in ("march", "war", "halftime", "ominous"):
         roll(tr, t0 + tr.bpb - 2, 2.0, "snare", 0.15 * vol, 0.6 * vol)
         tr.hit("timpani", t0 + tr.bpb - 1, 0.6 * vol, pitch=65.4)
@@ -1463,6 +1529,77 @@ def heaven_realm():
         tr.note(bell, tr.bar_pos(bar), 1.5, "G4" if bar % 8 == 0 else ("D4" if bar % 4 == 0 else "B3"), 0.13)
     bed(tr, "wind", 0.05)
     return master(tr, 0.3, tone=5200, drive=1.1)
+
+
+@track("fox_shrine", "the nine-tailed fox: a shakuhachi call over one great drum, then festival taiko, shamisen riffs, koto runs and a dark choir under a blood moon", "D miyako-bushi", "4/4 132")
+def fox_shrine():
+    tr = Track("fox_shrine", 132, 40, seed=909)
+    I = prog("D5 D5 Eb D5")
+    A = prog("D5 D5 Gm A5 D5 Eb Gm D5")
+    B = prog("Bb Eb Gm D5 Bb Eb Gm A5")
+    C = prog("D5 Gm Eb D5 Bb Gm Eb D5")
+    call = bars("-:1 D5:2.5 Eb5:.5 | D5:3 -:1 | G5:1.5 Eb5:.5 D5:1 Bb4:1 | A4:3 -:1")
+    mel_a = bars("D5:1.5 Eb5:.5 D5:1 A4:1 | Bb4:1 A4:.5 G4:.5 A4:2 | D5:1 G5:1.5 A5:.5 Bb5:1 | A5:3 G5:.5 Eb5:.5 | D5:1.5 Eb5:.5 G5:1 A5:1 | Bb5:1 A5:.5 G5:.5 A5:1 D6:1 | Bb5:.5 A5:.5 G5:1 Eb5:1 G5:1 | D5:3 -:1")
+    mel_b = bars("D6:2 Bb5:1 A5:1 | G5:3 Bb5:1 | A5:1.5 G5:.5 D5:2 | Eb5:1 D5:3 | D6:2 F6:1 D6:1 | Eb6:3 D6:1 | Bb5:1 A5:1 G5:1 Bb5:1 | A5:4")
+    mel_c = bars("D6:1 D6:.5 Eb6:.5 D6:1 Bb5:1 | A5:1.5 Bb5:.5 A5:1 G5:1 | Bb5:1 D6:1 G6:1.5 Eb6:.5 | D6:3 A5:1 | D6:1 Eb6:.5 D6:.5 Bb5:1 A5:1 | G5:1 A5:.5 Bb5:.5 D6:2 | Eb6:1 D6:1 Bb5:1 A5:1 | D6:3 -:1")
+    riff = bars("D4:.5 D4:.25 D4:.25 Eb4:.5 D4:.5 A3:.5 Bb3:.5 D4:1 | D4:.5 D4:.25 D4:.25 G4:.5 Eb4:.5 D4:.5 Bb3:.5 A3:1 | G4:.5 G4:.25 G4:.25 A4:.5 G4:.5 Eb4:.5 D4:.5 Bb3:1 | A3:.5 A3:.25 A3:.25 Bb3:.5 D4:.5 Eb4:.5 D4:.5 D4:1")
+    run = ("D4", "A4", "Bb4", "D5", "Eb5", "D5", "Bb4", "A4", "D4", "G4", "A4", "Bb4", "D5", "Bb4", "A4", "G4")
+
+    def koto_run(bar, count, vol):
+        for i in range(count):
+            for e, n in enumerate(run):
+                tr.note(koto, tr.bar_pos(bar + i) + e * 0.25, 0.5, n, vol * (1.0 if e % 4 == 0 else 0.7))
+
+    # The call: one drum, wind, the flute alone, the sticks.
+    for i, name in enumerate(I):
+        tr.note(sub, tr.bar_pos(i), 4, chord_notes(name, 2)[0], 0.34, legato=1.02)
+        for n in chord_notes(name, 3)[:2]:
+            tr.note(choir, tr.bar_pos(i), 4, n, 0.09, legato=0.98, dark=True)
+    drums(tr, 0, 4, "odaiko", 0.85, crash_every=0)
+    melody(tr, shakuhachi, call, 0, 0.36, legato=0.98, fx=(0.341, 0.3, 3))
+    for k, p in enumerate((12, 13, 13.75, 14.25, 14.625, 14.9, 15.125, 15.3, 15.45, 15.6, 15.72, 15.84)):
+        tr.hit("hyoshigi", p, 0.16 + 0.018 * k)
+    # The hunt: festival drums, koto runs, the theme.
+    for s in range(2):
+        sb = 4 + s * 8
+        drums(tr, sb, 8, "matsuri", 0.72 + 0.1 * s, crash_every=8)
+        koto_run(sb, 8, 0.12 if s == 0 else 0.08)
+        bass(tr, low_brass, A, sb, 0.34, "ostinato", octave=2)
+        chords(tr, strings if s else pad, A, sb, 0.09, octave=3)
+    melody(tr, shakuhachi, mel_a, 4, 0.38, legato=0.96, fx=(0.227, 0.25, 2))
+    for k in range(2):
+        melody(tr, shamisen, riff, 12 + 4 * k, 0.26, legato=0.9)
+    melody(tr, shakuhachi, mel_a, 12, 0.34, legato=0.96, unison=[(strings, 0, 0.5), (koto, 1, 0.3)])
+    # The moon: the drums fall back, the choir rises, a long roll.
+    chords(tr, choir, B, 20, 0.12, octave=3, dark=True)
+    chords(tr, strings, B, 20, 0.08, octave=3)
+    bass(tr, sub, B, 20, 0.4, "whole", octave=2)
+    arp(tr, koto, B, 20, 0.13, step=0.25, pattern="updown", octave=4)
+    drums(tr, 20, 8, "odaiko", 0.8, fills=False, crash_every=8)
+    melody(tr, shakuhachi, mel_b, 20, 0.34, legato=0.98, fx=(0.341, 0.3, 3), unison=[(choir, 0, 0.35)])
+    roll(tr, tr.bar_pos(26), 8.0, "taiko", 0.08, 0.5, spacing=0.25)
+    roll(tr, tr.bar_pos(27), 4.0, "shime", 0.1, 0.45)
+    # Nine tails: everything at once.
+    drums(tr, 28, 8, "matsuri", 0.95, crash_every=4)
+    drums(tr, 28, 8, "war", 0.4, fills=False, crash_every=0)
+    bass(tr, low_brass, C, 28, 0.42, "ostinato", octave=2)
+    chords(tr, choir, C, 28, 0.12, octave=3, dark=True)
+    for k in range(2):
+        melody(tr, shamisen, riff, 28 + 4 * k, 0.24, legato=0.9)
+    koto_run(28, 8, 0.08)
+    melody(tr, brass, mel_c, 28, 0.32, octave=-1, unison=[(shakuhachi, 1, 0.85), (strings, 0, 0.5)])
+    # The turn back to the call: riff and drums alone, falling away into the first drum.
+    melody(tr, shamisen, riff, 36, 0.32, legato=0.9, unison=[(koto, 1, 0.45)])
+    drums(tr, 36, 3, "matsuri", 0.8, fills=False, crash_every=4)
+    drums(tr, 39, 1, "odaiko", 0.9, fills=False, crash_every=0)
+    for i, name in enumerate(prog("D5 Gm Eb D5")):
+        tr.note(sub, tr.bar_pos(36 + i), 4, chord_notes(name, 2)[0], 0.36, legato=1.0)
+        for n in chord_notes(name, 3)[:2]:
+            tr.note(choir, tr.bar_pos(36 + i), 4, n, 0.09, legato=0.98, dark=True)
+    for bar in (0, 4, 12, 20, 28, 36):
+        tr.note(bell, tr.bar_pos(bar), 1.5, "D3", 0.18)
+    bed(tr, "wind", 0.06)
+    return master(tr, 0.26, tone=4800, drive=1.3)
 
 
 @track("pvp", "coliseum: crowd bed, stomp-stomp-clap, taiko, staccato brass riff, chant hits", "E minor", "4/4 136")
