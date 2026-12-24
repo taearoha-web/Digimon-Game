@@ -175,6 +175,8 @@ func _sec_field() -> void:
 	await main.go(&"meadow", true)
 	await wait(1.2)
 	await shot("field_arrival")
+	await wait(3.0)
+	await shot("field_arrow")
 	main.zone.hero.toggle_auto()
 	for k in 5:
 		await wait(5.0)
