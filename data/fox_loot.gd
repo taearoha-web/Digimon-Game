@@ -19,15 +19,16 @@ const ORBS := 1
 const RANK_ORBS: Array[int] = [3, 2, 1]
 ## Forge jewels (an UnderworldData boss gives 12 / 6 / 12).
 const DIAMONDS := {"purple": 25, "pink": 12, "chaos": 25}
-const CORES := 5
+## Cores, as many as an UnderworldData boss gives.
+const CORES := 3
 const GOLD := 500000
 ## Event points (RewardShop) of every window, as many as the daily world boss gives.
 const EP := RewardShop.BOSS_EP
 ## The ★500 piece of the own class (an UnderworldData boss: 30% for a piece, 19.5% for one of
 ## the own class) and the จตุรเทพ ring or amulet of the own class, one or the other evenly
 ## (an UnderworldData boss: 1% each of any class, 0.6% together for one of the own class).
-const PIECE_CHANCE := 0.4
-const JEWELRY_CHANCE := 0.1
+const PIECE_CHANCE := 0.25
+const JEWELRY_CHANCE := 0.05
 
 
 ## Orbs of a place on the damage board (1 = dealt the most, 0 = not in the first three).
@@ -61,11 +62,14 @@ static func rewards(cls: StringName, stars: int, rank: int, roll: RandomNumberGe
 # --- The world players ------------------------------------------------------------------
 # They earn what the hero earns: a window they took part in (WorldPlayers.fox_attends, the
 # same answer the crowd at the shrine is made of) pays WorldGear the jewels, cores and
-# pieces above and RewardShop its event points, at the window's end.
+# pieces above and RewardShop its event points, at the window's end. As the hero they hunt
+# nothing while they stand there (WorldGear._fox_away: from comes_at to ends_at).
 
 ## Player -> [the next window to look at, the windows it took part in so far, in order].
 static var _seen := {}
 static var _attends := "?"
+## The seconds of the gathering over which the crowd comes (WorldPlayers.FOX_COMING), -1: not read.
+static var _coming := -1
 
 
 ## The real time window n opens and ends at (FoxShrineData.window_at's `from` and `until`).
@@ -106,6 +110,15 @@ static func attends(i: int, n: int) -> bool:
 		return false
 	var p := WorldPlayers.progress_at(i, at)
 	return int(p.level) >= Game.MAX_LEVEL and int(p.stars) >= FoxShrineData.ENTRY_STAR
+
+
+## When world player i comes to the stone for window n it takes part in: one by one over the
+## start of the gathering, by the same roll as the crowd (WorldPlayers.fox_duty).
+static func comes_at(i: int, n: int) -> float:
+	if _coming < 0:
+		_coming = int((load("res://data/world_players.gd") as Script).get_script_constant_map().get("FOX_COMING", 240))
+	var roll := WorldEvents.roll("fox|%s|%d" % [WorldPlayers.entry(i).name, n])
+	return opens_at(n) - float(FoxShrineData.GATHER) + float(roll / 100 % _coming)
 
 
 ## The first window from n on, up to window `last`, that player i took part in; -1 for none.

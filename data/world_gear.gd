@@ -951,6 +951,13 @@ class Sim:
 	var fox_open := -1.0
 	var fox_n := 0
 	var fox_due := -1.0
+	## The window it stands at the stone for next (_fox_away: 0 not looked for yet), from work
+	## away_from to away_to (-1: not looked up), and the work it stood there that no stretch has
+	## left out yet.
+	var away_owed := 0.0
+	var away_n := 0
+	var away_from := 0.0
+	var away_to := -1.0
 	var chatur_core := 0
 	var chatur_spare := {}
 	var csale := 0
@@ -1037,6 +1044,7 @@ static func _extend(i: int, sim: Sim) -> void:
 		sim.even_work = -1.0
 		sim.fox_open = -1.0
 		sim.fox_due = -1.0
+		sim.away_to = -1.0
 		FoxLoot.forget(i)
 
 
@@ -1353,10 +1361,12 @@ static func _run_chunk(i: int, sim: Sim, c: int) -> void:
 			sim.ch_work = WorldPlayers.work_at(i, float(ChaturGear.OPEN_UNIX))
 		under = underworld_share() * clampf((w1 - maxf(w0, sim.ch_work)) / (w1 - w0), 0.0, 1.0)
 	var all_kills := (w1 - w0) * kills_per_minute(level, stars)
-	var kills := all_kills * float(share[0]) * float(santa[0])
+	# (None of them while it stood at the nine-tailed fox's stone.)
+	var hunts := float(santa[0]) * (1.0 - _fox_away(i, sim, w0, w1))
+	var kills := all_kills * float(share[0]) * hunts
 	var gm := float(santa[1])
 	var jm := float(santa[2])
-	var jewel_kills := all_kills * float(share[1]) * float(santa[0]) * jm
+	var jewel_kills := all_kills * float(share[1]) * hunts * jm
 	var endgame := top and stars >= ENDGAME_STARS
 	# The maze race (MazeWar): a player in it buys and trades for more jewels to forge up.
 	var driven := top and w0 >= sim.maze_from
@@ -1381,9 +1391,9 @@ static func _run_chunk(i: int, sim: Sim, c: int) -> void:
 	for k in MountData.ORDER.size():
 		sim.mats[k] += _count(rng, kills * jm * _mount_drop(i, sim, k, w0, w1))
 	if top and stars >= HeavenRealmData.ENTRY_STAR:
-		_heaven_drops(sim, (w1 - w0) * heaven_share() * (1.0 - under) * KILLS_ENDGAME * float(share[0]) * float(santa[0]), gm, jm)
+		_heaven_drops(sim, (w1 - w0) * heaven_share() * (1.0 - under) * KILLS_ENDGAME * float(share[0]) * hunts, gm, jm)
 	if under > 0.0:
-		_underworld_drops(i, sim, (w1 - w0) * under * KILLS_UNDERWORLD * float(share[0]) * float(santa[0]), w1)
+		_underworld_drops(i, sim, (w1 - w0) * under * KILLS_UNDERWORLD * float(share[0]) * hunts, w1)
 	sim.fresh = true
 	# The stretch in the order of its work. A stretch without a trip saves its tries for
 	# the next one (credit), so the forge's pace stays as it was.
@@ -1419,7 +1429,7 @@ static func _run_chunk(i: int, sim: Sim, c: int) -> void:
 			dropped = true
 			at = maxf(at, drop_at)
 			var d0 := sim.told.size()
-			_drops(i, sim, at, w0, w1, kills * (1.0 - under), float(share[0]) * float(santa[0]) * (1.0 - under), top, endgame, stars, gm)
+			_drops(i, sim, at, w0, w1, kills * (1.0 - under), float(share[0]) * hunts * (1.0 - under), top, endgame, stars, gm)
 			if sim.told.size() > d0:
 				sim.fresh = true
 			# Spread up to whatever comes next in the stretch.
@@ -1725,6 +1735,40 @@ static func _underworld_drops(i: int, sim: Sim, kills: float, w: float) -> void:
 		sim.chatur_spare["amulet"] = int(sim.chatur_spare.get("amulet", 0)) + amulets
 	if cores + rings + amulets > 0:
 		sim.fresh = true
+
+
+## The share of the stretch of work w0..w1 player i spent at the nine-tailed fox's stone, in the
+## windows it takes part in from FoxLoot.OPEN_UNIX on: like the hero it hunts nothing there. (Its
+## level and stars still follow its minutes, as in a guild war or the maze: WorldPlayers.) The
+## stretch the release falls in keeps all its kills, its forging may lie before it: the next
+## one makes up for it.
+static func _fox_away(i: int, sim: Sim, w0: float, w1: float) -> float:
+	if _step_of(w1).y < FoxShrineData.ENTRY_STAR:
+		return 0.0
+	if sim.fox_open < 0.0:
+		sim.fox_open = WorldPlayers.work_at(i, float(FoxLoot.OPEN_UNIX))
+	if w1 <= sim.fox_open:
+		return 0.0
+	if sim.away_n == 0:
+		sim.away_n = FoxLoot.first_window()
+	var last := int(FoxShrineData.window_at(WorldPresence.clock() + SANTA_WEEKS_AHEAD * 7.0 * WorldPlayers.DAY).window)
+	var away := sim.away_owed
+	while true:
+		if sim.away_to < 0.0:
+			var n := FoxLoot.next_window(i, sim.away_n, last)
+			if n < 0:
+				break
+			sim.away_n = n
+			sim.away_from = WorldPlayers.work_at(i, maxf(FoxLoot.comes_at(i, n), float(FoxLoot.OPEN_UNIX)))
+			sim.away_to = WorldPlayers.work_at(i, FoxLoot.ends_at(n))
+		away += maxf(0.0, minf(w1, sim.away_to) - maxf(w0, sim.away_from))
+		if sim.away_to > w1:
+			break
+		sim.away_n += 1
+		sim.away_to = -1.0
+	var off := minf(away, w1 - w0) if w0 >= sim.fox_open else 0.0
+	sim.away_owed = away - off
+	return off / (w1 - w0)
 
 
 ## The nine-tailed fox's prizes (FoxLoot.rewards) of every window player i took part in that
