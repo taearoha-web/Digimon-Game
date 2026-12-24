@@ -96,7 +96,7 @@ func _ready() -> void:
 	column.add_child(row)
 	for entry in TABS:
 		var key := String(entry[0])
-		var b := Button.new()
+		var b := ChatTab.new()
 		b.name = "Tab_%s" % key
 		b.text = String(entry[1])
 		b.toggle_mode = true
@@ -620,3 +620,9 @@ static func _lines_that_hold(pool: Array, s: Dictionary, n: Dictionary, rep: Dic
 		if line != "":
 			out.append(line)
 	return out
+
+
+## A tab a thumb can hit: a tap just above its thin plate counts too.
+class ChatTab extends Button:
+	func _has_point(point: Vector2) -> bool:
+		return Rect2(Vector2.ZERO, size).grow_individual(2.0, 14.0, 2.0, 3.0).has_point(point)

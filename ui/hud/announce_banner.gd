@@ -99,7 +99,8 @@ func _next() -> void:
 	var color: Color = Announcer.COLORS.get(kind, Announcer.COLORS.jackpot)
 	_icon.text = String(ICONS.get(kind, "★"))
 	_icon.add_theme_color_override("font_color", color)
-	_label.text = String(current.text)
+	# (The crown's text brings its own crown for the chat: one here.)
+	_label.text = String(current.text).trim_prefix(_icon.text + " ")
 	_label.add_theme_color_override("font_color", color.lightened(0.35))
 	_pill.add_theme_stylebox_override("panel", _style(color))
 	_pill.visible = true

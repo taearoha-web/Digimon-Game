@@ -33,13 +33,13 @@ const ID := "santa_box"
 const NAME := "กล่องซานต้า"
 const TIME := 3600
 const KINDS: Array[String] = ["exp", "gear", "jewel"]
-const KIND_NAMES: Array[String] = ["EXP", "ดรอปไอเท็ม", "ดรอปเพชร"]
+const KIND_NAMES: Array[String] = ["EXP", "ดรอปไอเทม", "ดรอปเพชร"]
 const MULTS: Array[int] = [3, 5, 10]
 ## The odds of each of MULTS (×10 one box in ten, ×3 and ×5 the rest half and half).
 const MULT_ODDS: Array[float] = [0.45, 0.45, 0.10]
 ## The KIND of a box: every kind of KINDS at once.
 const ALL := 3
-const ALL_NAME := "EXP + ดรอปไอเท็ม + ดรอปเพชร"
+const ALL_NAME := "EXP + ดรอปไอเทม + ดรอปเพชร"
 ## A boosted drop chance never goes past this.
 const CHANCE_CAP := 0.95
 ## Each extra copy of a guaranteed equipment piece under an item boost (copies).
@@ -169,7 +169,7 @@ static func minutes_text(seconds: float) -> String:
 	return "%d นาที" % maxi(1, int(ceil(seconds / 60.0)))
 
 
-## The HUD's line of a running boost ("" when none): "กล่องซานต้า: ดรอปไอเท็ม x5 เหลือ 42 นาที".
+## The HUD's line of a running boost ("" when none): "กล่องซานต้า: ดรอปไอเทม x5 เหลือ 42 นาที".
 static func text() -> String:
 	var k := kind()
 	if k == "":
@@ -262,7 +262,7 @@ static func open(r: RandomNumberGenerator = null) -> Dictionary:
 static func help(id: String) -> String:
 	if id != ID:
 		return ""
-	var line := "เปิดแล้วได้บัฟครบทั้ง 3 อย่างพร้อมกัน นาน 1 ชั่วโมง นับเวลาจริง (ออกจากเกมเวลาก็ยังเดิน): EXP ที่ได้รับ, ดรอปไอเท็มทุกชนิด (อุปกรณ์ทุกแบบรวมอุปกรณ์ 500 ดาว ปีก ยา หีบสมบัติ ไข่มังกร และของอีเว้นทั้งหมด เช่น ของสะสมประจำสัปดาห์ กล่องของขวัญคริสต์มาส) และดรอปเพชรทุกชนิด (เพชรตีบวก ขนนก แก่นเทพ เกล็ดบัวดารา ชิ้นส่วนชุดคอสตูมมังกรหยก วัตถุดิบสัตว์ขี่) · ครอบคลุมทุกการดรอปจากมอนสเตอร์ที่เราล้มเอง รวมบอส มอนทองคำ และบอสโลก · ที่สุ่มคือตัวคูณ: x3 โอกาส 45%%, x5 โอกาส 45%%, x10 โอกาส 10%% (ทั้ง 3 อย่างคูณเท่ากัน) · โอกาสดรอปที่คูณแล้วไม่เกิน %d%% · ของที่บอสดรอปแน่นอนได้จำนวนคูณ x3/x5/x10 ส่วนอุปกรณ์ชิ้นที่ได้แน่นอนสุ่มได้เพิ่มอีกสูงสุด 2/4/9 ชิ้น (ชิ้นละ %d%%) · มีบัฟกล่องซานต้าได้ทีละอัน เปิดกล่องใหม่ระหว่างบัฟยังไม่หมดไม่ได้ (กล่องไม่หาย) · ได้จากการแลกที่เมนู \"%s\"" % [int(round(CHANCE_CAP * 100.0)), int(round(COPY_CHANCE * 100.0)), WeeklyCollect.NAME]
+	var line := "เปิดแล้วได้บัฟครบทั้ง 3 อย่างพร้อมกัน นาน 1 ชั่วโมง นับเวลาจริง (ออกจากเกมเวลาก็ยังเดิน): EXP ที่ได้รับ, ดรอปไอเทมทุกชนิด (อุปกรณ์ทุกแบบรวมอุปกรณ์ 500 ดาว ปีก ยา หีบสมบัติ ไข่มังกร และของอีเว้นทั้งหมด เช่น ของสะสมประจำสัปดาห์ กล่องของขวัญคริสต์มาส) และดรอปเพชรทุกชนิด (เพชรตีบวก ขนนก แก่นเทพ เกล็ดบัวดารา ชิ้นส่วนชุดคอสตูมมังกรหยก วัตถุดิบสัตว์ขี่) · ครอบคลุมทุกการดรอปจากมอนสเตอร์ที่เราล้มเอง รวมบอส มอนทองคำ และบอสโลก · ที่สุ่มคือตัวคูณ: x3 โอกาส 45%%, x5 โอกาส 45%%, x10 โอกาส 10%% (ทั้ง 3 อย่างคูณเท่ากัน) · โอกาสดรอปที่คูณแล้วไม่เกิน %d%% · ของที่บอสดรอปแน่นอนได้จำนวนคูณ x3/x5/x10 ส่วนอุปกรณ์ชิ้นที่ได้แน่นอนสุ่มได้เพิ่มอีกสูงสุด 2/4/9 ชิ้น (ชิ้นละ %d%%) · มีบัฟกล่องซานต้าได้ทีละอัน เปิดกล่องใหม่ระหว่างบัฟยังไม่หมดไม่ได้ (กล่องไม่หาย) · ได้จากการแลกที่เมนู \"%s\"" % [int(round(CHANCE_CAP * 100.0)), int(round(COPY_CHANCE * 100.0)), WeeklyCollect.NAME]
 	if left() > 0.0:
 		line += " · ตอนนี้: %s" % text()
 	return line

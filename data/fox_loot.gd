@@ -189,7 +189,7 @@ static func rank_text() -> String:
 
 ## Everything the fox gives, with its counts and odds, in two lines for the sign.
 static func drop_text() -> String:
-	return "%s %d ลูกแน่นอน (อันดับ 1-%d ได้ %s) · เพชรม่วง %d · ชมพู %d · ชาออส %d\n%s · ทอง %s · %s %d · ชุดดาว %d %s%% · แหวน/สร้อย%s %s%%" % [
+	return "%s %d ลูกแน่นอน (อันดับ 1-%d ได้ %s) · เพชรม่วง %d · ชมพู %d · ชาออส %d\n%s · เหรียญ %s · %s %d · ลุ้นตามอาชีพ: ชุดดาว %d %s%% แหวน/สร้อย%s %s%%" % [
 		orb_name(), ORBS, RANK_ORBS.size(), rank_text(), int(DIAMONDS.purple), int(DIAMONDS.pink), int(DIAMONDS.chaos),
 		"แก่นตามดาว %d ชิ้น" % CORES, PlayerStall.thousands(GOLD), RewardShop.POINT_NAME, EP,
 		Star500Gear.STARS, pct(PIECE_CHANCE), ChaturGear.TAG, pct(JEWELRY_CHANCE)]

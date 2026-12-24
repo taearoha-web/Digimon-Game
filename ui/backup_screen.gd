@@ -1,7 +1,7 @@
 class_name BackupScreen
 extends CanvasLayer
 ## The save backups kept on this device (SaveBackup), newest first; each opens to its
-## heroes, one "กู้คืนช่องนี้" per hero, "กู้คืนทั้งหมด" for the whole backup. A restore
+## heroes, one "กู้คืนจุดนี้" per hero, "กู้คืนทั้งหมด" for the whole backup. A restore
 ## is confirmed by tapping the same button again ("แตะอีกครั้งเพื่อยืนยัน"), not by a
 ## dialog. [signal restored] fires after a successful restore so the character select
 ## can put the heroes back on their circles.
@@ -144,7 +144,7 @@ func _backup_row(entry: Dictionary) -> Control:
 	# The shared storage comes back with "กู้คืนทั้งหมด" only; one hero leaves it as it is.
 	var stored := int(entry.get("storage", -1))
 	if stored >= 0:
-		column.add_child(UIUtil.label("คลังรวมทุกตัวละคร %d ชิ้น — กลับมาเมื่อกด \"กู้คืนทั้งหมด\" (กู้ทีละช่องคลังไม่เปลี่ยน)" % stored, &"SmallLabel"))
+		column.add_child(UIUtil.label("คลังรวมทุกตัวละคร %d ชิ้น — กลับมาเมื่อกด \"กู้คืนทั้งหมด\" (กู้ทีละจุดคลังไม่เปลี่ยน)" % stored, &"SmallLabel"))
 	var keys := slots.keys()
 	keys.sort_custom(func(a, b): return int(a) < int(b))
 	for key in keys:
@@ -159,7 +159,7 @@ func _backup_row(entry: Dictionary) -> Control:
 		who.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 		who.add_theme_color_override("font_color", cls.color.lightened(0.35))
 		row.add_child(who)
-		var one := UIUtil.button("กู้คืนช่องนี้", &"GhostButton", Vector2(170, 48))
+		var one := UIUtil.button("กู้คืนจุดนี้", &"GhostButton", Vector2(170, 48))
 		one.pressed.connect(func(): _confirm(one, func(): return SaveBackup.restore(dir, slot), "กู้คืนจุด %d แล้ว" % slot))
 		row.add_child(one)
 	return card

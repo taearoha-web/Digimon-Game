@@ -12,7 +12,7 @@ func setup(p_role: String, p_name: String, _p_class: StringName, p_title := "", 
 	b.commit(self, "Board")
 	JapanKit.collider(self, Vector3(0, 1.3, 0), Vector3(2.4, 2.6, 0.4))
 	var label := Label3D.new()
-	label.text = p_name if p_title == "" else "%s\\n%s" % [p_name, p_title]
+	label.text = p_name if p_title == "" else "%s\n%s" % [p_name, p_title]
 	label.billboard = BaseMaterial3D.BILLBOARD_ENABLED
 	label.pixel_size = 0.0048
 	label.font_size = 40

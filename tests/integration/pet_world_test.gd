@@ -244,7 +244,8 @@ func _village(full: bool) -> void:
 	# The hero's party comes first, whatever the distance.
 	if full:
 		var far_one: FieldPlayer = null
-		for p in players:
+		# (Someone may have left the village meanwhile, to hunt or to rest.)
+		for p in players.filter(func(q): return is_instance_valid(q) and not q.is_queued_for_deletion()):
 			if _flat(p.global_position, hero.global_position) > PetCrowd.VIEW + 5.0:
 				far_one = p
 		if far_one != null:

@@ -476,6 +476,5 @@ static func mesh(kind: String) -> ArrayMesh:
 				var p := Vector3(sin(a)*(0.3+float(i%3)*0.25),float(i%4)*0.25,cos(a)*(0.3+float(i%3)*0.25))
 				MartialGeometry.feather(st,p,p+Vector3(sin(a)*0.20,0.22,cos(a)*0.05),0.06,0.5+float(i%3)*0.24)
 	st.generate_normals()
-	st.index()
-	cache[kind] = st.commit()
+	cache[kind] = MeshLean.commit(st, true, true)
 	return cache[kind]

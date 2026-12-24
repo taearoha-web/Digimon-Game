@@ -927,7 +927,7 @@ class Sim:
 	## EXP or pauses change): the next week to read and the work read up to.
 	var sb: Array = []
 	var sb_week := -2
-	## The work at Candy.FROM (read once; -1: not yet).
+	## The work at its first candy (WorldPlayers.candy_from_work; read once; -1: not yet).
 	var cd_work := -1.0
 	var ch_work := -1.0
 	## The work at MountData.EVEN_UNIX (_even_work).
@@ -1685,10 +1685,10 @@ static func santa_shares(i: int, sim: Sim, w0: float, w1: float) -> Array:
 	if w1 <= w0:
 		return [1.0, 1.0, 1.0]
 	var out := _box_shares(i, sim, w0, w1) if WeeklyCollect.on(maxf(float(WeeklyCollect.START), WorldPlayers.joined_at(i))) else [1.0, 1.0, 1.0]
-	# The candies (Candy): from their start every minute played runs under one, EXP x2 on
+	# The candies (Candy): from its first one every minute played runs under one, EXP x2 on
 	# the same kills (half the kills for that work) and every find x Candy.DROP.
 	if sim.cd_work < 0.0:
-		sim.cd_work = WorldPlayers.work_at(i, float(Candy.FROM))
+		sim.cd_work = WorldPlayers.candy_from_work(i)
 	var cf := clampf((w1 - maxf(w0, sim.cd_work)) / (w1 - w0), 0.0, 1.0) if Candy.ai_on else 0.0
 	if cf > 0.0:
 		out[0] = float(out[0]) * (1.0 - cf * (1.0 - 1.0 / Candy.EXP))
@@ -1916,7 +1916,7 @@ static func _fox_pay(i: int, sim: Sim, n: int, w: float) -> void:
 	var jm := int(round(float(box[2])))
 	var gm := float(box[1])
 	if sim.cd_work < 0.0:
-		sim.cd_work = WorldPlayers.work_at(i, float(Candy.FROM))
+		sim.cd_work = WorldPlayers.candy_from_work(i)
 	if Candy.ai_on and w >= sim.cd_work:
 		gm *= Candy.DROP
 	sim.mats[FOX_SLOT] += FoxLoot.ORBS

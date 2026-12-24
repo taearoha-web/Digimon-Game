@@ -254,6 +254,6 @@ static func mesh(kind: String) -> ArrayMesh:
 				var a := TAU*i/7
 				feather(st,Vector3(sin(a)*0.20,0.15,cos(a)*0.20),Vector3(sin(a)*0.45,2.7+float(i%3)*0.30,cos(a)*0.45),0.18,0.2+float(i%3)*0.25)
 	st.generate_normals()
-	var result := st.commit()
+	var result := MeshLean.commit(st, true, true)
 	cache[kind]=result
 	return result

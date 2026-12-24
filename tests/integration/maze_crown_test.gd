@@ -97,8 +97,8 @@ func _award() -> void:
 	check(_all_crowns() == 1, "exactly one crown costume")
 	check(Achievements.title_of(Game.profile) == MazeCrown.TITLE_NAME and MazeCrown.wears_title(Game.profile), "the title is worn")
 	check(MazeCrown.until_of(Game.profile) == ends and int(MazeCrown.record().wins) == 1 and int(MazeCrown.record().last) == week - 1, "the record: until, wins, last")
-	check(toasts.any(func(s: String): return s.contains("57 ศพ") and s.contains(MazeCrown.TITLE_NAME)), "the hero hears it won (%s)" % [toasts])
-	var line := "%s Crown QA ครองหนึ่งในใต้หล้าประจำสัปดาห์ด้วย 57 ศพ!" % MazeCrown.CROWN
+	check(toasts.any(func(s: String): return s.contains("57 คิล") and s.contains(MazeCrown.TITLE_NAME)), "the hero hears it won (%s)" % [toasts])
+	var line := "%s Crown QA ครองหนึ่งในใต้หล้าประจำสัปดาห์ด้วย 57 คิล!" % MazeCrown.CROWN
 	check(Announcer.history.size() == heard + 1 and String(Announcer.history[-1].text) == line and String(Announcer.history[-1].kind) == "crown", "announced server-wide once: %s" % [Announcer.history.slice(heard)])
 	# The item: the countdown on its tooltip and tile, its name, its icon.
 	var item: Dictionary = Game.equipped(Game.COSTUME_SLOT)
@@ -171,7 +171,7 @@ func _reload() -> void:
 	# A new session (the announcement guard gone): the record alone keeps it from coming twice.
 	MazeCrown.reset_session()
 	check(Game.load_game(1) and _all_crowns() == 1 and int(MazeCrown.record().wins) == 1, "a new session: still one crown")
-	check(Announcer.history.size() == heard and toasts.filter(func(s: String): return s.contains("ศพ")).is_empty(), "nothing announced or toasted again")
+	check(Announcer.history.size() == heard and toasts.filter(func(s: String): return s.contains("คิล")).is_empty(), "nothing announced or toasted again")
 	# A second character of the account never gets it (the champion is this hero's game).
 	Game.slot = 2
 	Game.new_profile(&"mage", "Other QA", FaceKit.default_look())

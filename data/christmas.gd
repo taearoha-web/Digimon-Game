@@ -194,7 +194,9 @@ static func chip_text(t: float) -> String:
 		return "%s! EXP +50%% เหลือ %s" % [NEW_YEAR_TEXT, WorldEvents._span(float(COUNT_END) - t)]
 	if night_on(t):
 		return "คืนคริสต์มาส: EXP +50%% เหลือ %s" % WorldEvents._span(float(NIGHT_END) - t)
-	return "%s เหลือ %s · กล่องของขวัญดรอป %s%%" % [TITLE, WeeklyCollect.left_text(float(END) - t), ChatFacts.pct(GIFT_DROP)]
+	# (Short, days alone while there are days: the line reached under the toasts.)
+	var left := float(END) - t
+	return "%s เหลือ %s · กล่องของขวัญ %s%%" % [TITLE, "%d วัน" % int(left / 86400.0) if left >= 86400.0 else WeeklyCollect.left_text(left), ChatFacts.pct(GIFT_DROP)]
 
 
 ## WorldEvents.current's entries ([] outside the festival).

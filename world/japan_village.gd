@@ -213,12 +213,19 @@ static func low_ball(fine: bool) -> Array:
 ## curtains costs one draw (and one in the shadow pass) instead of three. The vertex alpha
 ## tells them apart: 0.6..1 solid (SurfaceKit.tag), 0.5 glowing, 0..0.4 cloth (how freely it
 ## sways, times 0.4).
+## The batch is used up: its arrays become the mesh's (a copy of each, while the whole
+## village lay there in batches, was the highest point of the page's memory on this map).
 static func one_mesh(b: JapanKit.Batch) -> ArrayMesh:
-	var v := b._verts.duplicate()
-	var n := b._normals.duplicate()
-	var c := b._colors.duplicate()
-	var uv := b._uvs.duplicate()
-	var idx := b._indices.duplicate()
+	var v := b._verts
+	var n := b._normals
+	var c := b._colors
+	var uv := b._uvs
+	var idx := b._indices
+	b._verts = PackedVector3Array()
+	b._normals = PackedVector3Array()
+	b._colors = PackedColorArray()
+	b._uvs = PackedVector2Array()
+	b._indices = PackedInt32Array()
 	for part in [[b._glow_verts, b._glow_normals, b._glow_colors, b._glow_indices, true], [b._cloth_verts, b._cloth_normals, b._cloth_colors, b._cloth_indices, false]]:
 		var pv: PackedVector3Array = part[0]
 		if pv.is_empty():
@@ -345,15 +352,16 @@ static func _at(id: String, pos: Vector3, yaw: float) -> JapanKit.Batch:
 
 
 static func _commit_decor(root: Node3D) -> void:
-	for id in _decor:
+	for id in _decor.keys():
 		var b: JapanKit.Batch = _decor[id]
+		_decor.erase(id)
 		if b.is_empty():
 			continue
 		_commit(b, root, "Decor_" + String(id))
 		_halos.append_array(b.lights)
-	_decor = {}
 	for i in _overheads.size():
 		var ob: JapanKit.Batch = _overheads[i]
+		_overheads[i] = null
 		# Small street detail: drawn to a shorter distance than the buildings, and no
 		# shadow passes of their own (one per piece and split would undo the merging).
 		var line: bool = ob.get_meta("line", false)

@@ -361,7 +361,7 @@ static func craft_problem(slot: String) -> String:
 static func core_help(id: String) -> String:
 	if id != CORE:
 		return ""
-	return "วัตถุดิบ%s (★%d) ที่ช่างตีเหล็ก ปุ่ม \"ผสมชุดเซต\" ในกระเป๋า: อัปเกรดชิ้น★%d เป็น★%d ช่องเดียวกัน อาวุธ %d แก่น · เสื้อ/หมวก/รองเท้า %d แก่น · แหวน/สร้อย %d แก่น + เพชรม่วง/ชมพู/ชาออส อย่างละ %d ต่อครั้ง (พลาดแล้วชิ้นเดิมยังอยู่ สำเร็จแล้วเริ่ม +0) · ผสมปีก %d แก่น + ทอง %s โอกาส %d%% · ดรอปที่%s (มอนทั่วไป %d%% บอส %d%% ได้ %d-%d แก่น)" % ["ชุดเทวาลัย", STARS, Star350Gear.STARS, STARS, int(GearUpgrade.HEAVEN_CORES.weapon), int(GearUpgrade.HEAVEN_CORES.armor), int(GearUpgrade.HEAVEN_CORES.ring), int(GearUpgrade.SET_STEPS[1][2].purple), int(CRAFT_CORES.wings), PlayerStall.thousands(CRAFT_GOLD), int(CRAFT_CHANCE * 100.0), FIELD, int(CORE_CHANCE * 100.0), int(BOSS_CORE_CHANCE * 100.0), int(BOSS_CORES[0]), int(BOSS_CORES[1])]
+	return "วัตถุดิบ%s (★%d) ที่ช่างตีเหล็ก ปุ่ม \"ผสมชุดเซต\" ในกระเป๋า: อัปเกรดชิ้น★%d เป็น★%d ช่องเดียวกัน อาวุธ %d แก่น · เสื้อ/หมวก/รองเท้า %d แก่น · แหวน/สร้อย %d แก่น + เพชรม่วง/ชมพู/ชาออส อย่างละ %d ต่อครั้ง (พลาดแล้วชิ้นเดิมยังอยู่ สำเร็จแล้วเริ่ม +0) · ผสมปีก %d แก่น + %s เหรียญ โอกาส %d%% · ดรอปที่%s (มอนทั่วไป %d%% บอส %d%% ได้ %d-%d แก่น)" % ["ชุดเทวาลัย", STARS, Star350Gear.STARS, STARS, int(GearUpgrade.HEAVEN_CORES.weapon), int(GearUpgrade.HEAVEN_CORES.armor), int(GearUpgrade.HEAVEN_CORES.ring), int(GearUpgrade.SET_STEPS[1][2].purple), int(CRAFT_CORES.wings), PlayerStall.thousands(CRAFT_GOLD), int(CRAFT_CHANCE * 100.0), FIELD, int(CORE_CHANCE * 100.0), int(BOSS_CORE_CHANCE * 100.0), int(BOSS_CORES[0]), int(BOSS_CORES[1])]
 
 
 ## Forges one piece of the hero's class's set: CRAFT_CORES[slot] cores and CRAFT_GOLD,

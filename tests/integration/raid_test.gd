@@ -96,6 +96,8 @@ func _ready() -> void:
 	for c in zone.companions:
 		c.set_physics_process(false)
 		c.stats["dodge"] = 0.0
+		# (Nor the damage cut of their star tree and stats: they stand where the clock has them.)
+		c.stats["guard"] = 0.0
 		c.global_position = hero.global_position + Vector3(-8.0 if zone.companions.find(c) == 0 else 8.0, 0.3, 0)
 	run.set_process(false)
 	run.step(RaidRun.INTRO + 0.1)
@@ -173,7 +175,9 @@ func _ready() -> void:
 	var before := other.hp
 	boss.tick(RaidBoss.TELEGRAPH + 0.1)
 	var plain_loss := float(before - other.hp) / float(other.max_hp)
-	check(plain_loss > 0.6 and plain_loss < 0.8, "a non-tank loses ~70%% (%.2f)" % plain_loss)
+	# (BUSTER_HIT 70% of its HP, less the กำแพงเหล็ก of the Defender in its party, -10%.)
+	var want_loss := RaidBoss.BUSTER_HIT * ClassRoles.taken(other)
+	check(plain_loss > want_loss * 0.85 and plain_loss < want_loss * 1.05, "a non-tank loses ~70%% before its party's guard (%.2f of %.2f)" % [plain_loss, want_loss])
 	other.heal_fraction(1.0)
 	boss.taunt(mover, 4.0)
 	check(boss._victim == mover and boss.is_tank(mover), "the provoke turns the boss and marks the tank")

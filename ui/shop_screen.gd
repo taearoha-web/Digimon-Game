@@ -193,7 +193,7 @@ func _rebuild() -> void:
 	var sell_scroll := _sell_box.get_parent() as TouchScroll
 	var buy_y := buy_scroll.retained_vertical_position()
 	var sell_y := sell_scroll.retained_vertical_position()
-	_gold.text = "เหรียญ: %d" % int(Game.profile.gold)
+	_gold.text = "เหรียญ: %s" % PlayerStall.thousands(int(Game.profile.gold))
 	UIUtil.clear(_buy_box)
 	UIUtil.clear(_sell_box)
 	_bulk_bar.visible = stall < 0
@@ -256,7 +256,7 @@ func _stall_rows() -> void:
 			info.add_child(haggle)
 		else:
 			var off := StallStock.discount(who, k)
-			var said := "ต่อราคาไม่ได้แล้ว" if off <= 0 else "ลดให้แล้ว %d%% (จาก %d)" % [off, int(e.get("base", e.price))]
+			var said := "ต่อราคาไม่ได้แล้ว" if off <= 0 else "ลดให้แล้ว %d%% (จาก %s)" % [off, PlayerStall.thousands(int(e.get("base", e.price)))]
 			var tag := UIUtil.label(said, &"SmallLabel")
 			tag.name = "Haggled"
 			info.add_child(tag)
@@ -327,18 +327,28 @@ func _consign_row(item: Dictionary, index: int) -> Control:
 	var unit := StallStock.consign_price(item)
 	var stack := int(item.get("count", 1)) if ItemData.is_stackable(item) else 1
 	var key := "consign|%s" % String(item.get("id", ""))
-	var consign := UIUtil.button("ฝากขาย %d" % unit, &"", Vector2(150, 56))
+	var consign := UIUtil.button("ฝากขาย %s" % PlayerStall.thousands(unit), &"", Vector2(150, 56))
 	consign.name = "Consign"
 	var full := StallStock.consignments().size() >= StallStock.CONSIGN_MAX or unit <= 0
 	var refresh := func():
 		var n := clampi(int(_qty.get(key, 1)), 1, stack)
 		_qty[key] = n
-		consign.text = "ฝากขาย ×%d %d" % [n, unit * n] if stack > 1 else "ฝากขาย %d" % unit
+		consign.text = "ฝากขาย ×%d %s" % [n, PlayerStall.thousands(unit * n)] if stack > 1 else "ฝากขาย %s" % PlayerStall.thousands(unit)
 		consign.disabled = full
 	consign.pressed.connect(func():
 		AudioManager.play_sfx(&"coin")
 		StallStock.consign(index, clampi(int(_qty.get(key, 1)), 1, stack)))
-	(panel.get_child(0) as Control).add_child(consign)
+	var line := panel.get_child(0) as Control
+	if get_viewport().get_visible_rect().size.x < 1400.0:
+		# A 1280 wide screen (667x375, an iPad): the two buttons one over the other. Side by
+		# side they made both lists wider than the screen and "ปิด" stood half outside.
+		var pair := UIUtil.vbox(6)
+		pair.alignment = BoxContainer.ALIGNMENT_CENTER
+		line.add_child(pair)
+		(line.get_node("Sell") as Control).reparent(pair)
+		pair.add_child(consign)
+	else:
+		line.add_child(consign)
 	if stack > 1:
 		var steps := QTY_STEPS.filter(func(n): return int(n) < stack)
 		steps.append(stack)
@@ -446,7 +456,7 @@ func _bulk_row(item: Dictionary) -> Control:
 	var refresh := func():
 		var n := int(_qty.get(id, 1))
 		var total := ItemData.buy_price(item) * n
-		buy.text = "ซื้อ %d" % total
+		buy.text = "ซื้อ %s" % PlayerStall.thousands(total)
 		buy.disabled = int(Game.profile.gold) < total
 	_stepper(panel.find_child("Info", true, false) as Control, id, QTY_STEPS, refresh)
 	return panel
@@ -483,7 +493,7 @@ func _row(item: Dictionary, price: int, action_label: String, action: Callable) 
 		owner.name = "ClassTag"
 		owner.add_theme_color_override("font_color", ItemData.CLASS_TAG_COLOR)
 		info.add_child(owner)
-	var button := UIUtil.button("%s %d" % [action_label, price], &"PrimaryButton" if action_label == "ซื้อ" else &"", Vector2(150, 56))
+	var button := UIUtil.button("%s %s" % [action_label, PlayerStall.thousands(price)], &"PrimaryButton" if action_label == "ซื้อ" else &"", Vector2(150, 56))
 	button.name = "Buy" if action_label == "ซื้อ" else "Sell"
 	if action_label == "ซื้อ" and int(Game.profile.gold) < price:
 		button.disabled = true

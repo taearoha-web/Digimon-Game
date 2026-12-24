@@ -193,8 +193,8 @@ func _band() -> void:
 	for zone_id in ZoneData.ZONES:
 		var other: Dictionary = ZoneData.ZONES[zone_id]
 		# ดินแดนเทวาลัย (HeavenRealmData) is the next tier, from ★300 toward ★500: its boss
-		# is meant to outclass the Dragon God.
-		if zone_id != ID and zone_id != HeavenRealmData.ID and other.has("boss") and other.has("camps"):
+		# is meant to outclass the Dragon God; so is ยมโลก (UnderworldData), the ★500 field.
+		if zone_id != ID and zone_id not in [HeavenRealmData.ID, UnderworldData.ID] and other.has("boss") and other.has("camps"):
 			var rival := MonsterData.stats_for(StringName(other.boss.monster), int(other.boss.level))
 			check(god.hp > rival.hp and god.atk > rival.atk, "the Dragon God outclasses %s's boss" % zone_id)
 	# The fight itself, for the hero the field is made for: ★300, the 250★ set at +15.

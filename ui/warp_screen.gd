@@ -41,7 +41,7 @@ func _ready() -> void:
 	var title_box := UIUtil.vbox(0)
 	title_box.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	head.add_child(title_box)
-	title_box.add_child(UIUtil.label("เสาวาป — เลือกปลายทาง", &"HeaderLabel"))
+	title_box.add_child(UIUtil.label("เสาวาร์ป — เลือกปลายทาง", &"HeaderLabel"))
 	_here = UIUtil.label("", &"SmallLabel")
 	title_box.add_child(_here)
 	var close := UIUtil.button("ปิด", &"PrimaryButton", Vector2(130, 56))
@@ -141,7 +141,7 @@ func _row(id: StringName, level: int) -> Control:
 	detail_label.clip_text = true
 	detail_label.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 	info.add_child(detail_label)
-	var go := UIUtil.button("วาป" if open and not is_here else ("อยู่ที่นี่" if is_here else "ล็อก"), &"PrimaryButton", Vector2(130, 52))
+	var go := UIUtil.button("วาร์ป" if open and not is_here else ("อยู่ที่นี่" if is_here else "ล็อก"), &"PrimaryButton", Vector2(130, 52))
 	go.disabled = is_here or not open
 	go.pressed.connect(func():
 		close_warp()

@@ -283,7 +283,7 @@ func _quest_card(q: Dictionary) -> Control:
 	bar.value = float(q.progress)
 	bar.show_percentage = false
 	info.add_child(bar)
-	var detail := UIUtil.label("%d/%d · คุณ %d + เพื่อนกิลด์ %d · +%d แต้ม · %s ทอง" % [int(q.progress), int(q.target), int(q.hero), int(q.mates), int(q.points), _num(int(q.gold))], &"SmallLabel")
+	var detail := UIUtil.label("%d/%d · คุณ %d + เพื่อนกิลด์ %d · +%d แต้ม · %s เหรียญ" % [int(q.progress), int(q.target), int(q.hero), int(q.mates), int(q.points), _num(int(q.gold))], &"SmallLabel")
 	detail.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	info.add_child(detail)
 	var claim := UIUtil.button("", &"PrimaryButton", Vector2(110, 58))
@@ -297,7 +297,7 @@ func _quest_card(q: Dictionary) -> Control:
 			var result := Game.guild_quest_claim(int(q.slot))
 			if result == "ok":
 				AudioManager.play_sfx(&"coin")
-				Game.say("รับรางวัลภารกิจกิลด์: +%d แต้มกิลด์ · %s ทอง" % [int(q.points), _num(int(q.gold))], &"success")
+				Game.say("รับรางวัลภารกิจกิลด์: +%d แต้มกิลด์ · %s เหรียญ" % [int(q.points), _num(int(q.gold))], &"success")
 			else:
 				Game.say(result, &"warning")
 			_build())
