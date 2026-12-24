@@ -184,9 +184,9 @@ func _layout() -> void:
 	var portrait := get_viewport().get_visible_rect().size.x < 950.0
 	_body.vertical = portrait
 	_stage.custom_minimum_size = Vector2(270, 240 if portrait else 300)
-	# Eleven classes: three across on a phone (two on the narrowest), six across when wide
-	# (two rows), so the picker stays short.
-	_class_grid.columns = (3 if _options.size.x >= 330.0 else 2) if _options.size.x < 560.0 else 6
+	# Fifteen classes: three across on a narrow page (two on the narrowest), five across when
+	# wide: three full rows, and room for the longest name (เทพธิดาจันทรา).
+	_class_grid.columns = (3 if _options.size.x >= 330.0 else 2) if _options.size.x < 560.0 else 5
 
 
 ## The eleven classes as buttons, and what the picked one is (name, role, main stat, first skills).

@@ -123,6 +123,13 @@ func _check_create_screen() -> void:
 		var field: Rect2 = screen._name_input.get_global_rect()
 		check(field.end.y < canvas.y * 0.25, "%s: the name is typed above a phone's keyboard" % shape)
 		check(screen._class_buttons[&"mage"].has_theme_stylebox_override("disabled") and not screen._class_buttons[&"archer"].has_theme_stylebox_override("disabled"), "%s: the picked class wears the gold frame" % shape)
+		var cut: Array = []
+		for id in screen._class_buttons:
+			var b: Button = screen._class_buttons[id]
+			var room := b.size.x - b.get_theme_stylebox("normal").get_minimum_size().x
+			if b.visible and b.get_theme_font("font").get_string_size(b.text, HORIZONTAL_ALIGNMENT_LEFT, -1, b.get_theme_font_size("font_size")).x > room:
+				cut.append("%s (%d)" % [b.text, int(room)])
+		check(cut.is_empty(), "%s: every class name fits its button (cut: %s)" % [shape, cut])
 		screen._on_confirm()
 		check(got.is_empty(), "%s: a hero without a name is asked for one first" % shape)
 		screen._name_input.text = String(WorldPlayers.entry(0).name)
