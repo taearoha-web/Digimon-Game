@@ -548,12 +548,14 @@ func _ai() -> void:
 	WorldPlayers.reset_roster()
 	SantaBox.ai_reset()
 	SantaBox.ai_on = true
-	var now := thai(2026, 12, 19, 12)
+	# The week before the world opened, its first week and the one after, read a day later.
+	var first := WeeklyCollect.week_of(float(WorldPlayers.START_UNIX))
+	var weeks := [first - 1, first, first + 1]
+	var now := WeeklyCollect.week_end(first + 1) + 28.0 * 3600.0
 	pin(now)
 	var need: Array = WeeklyCollect.option(WeeklyCollect.SANTA).need
 	var limit := int(WeeklyCollect.option(WeeklyCollect.SANTA).limit)
 	var players := _ai_players(40)
-	var weeks := [1, 2, 3]
 	check(SantaBox.ai_plan(players_first(), 0).is_empty(), "no world player had a box before it came into the game")
 	var boxes := 0
 	var full := 0
@@ -628,7 +630,7 @@ func _ai() -> void:
 	WeeklyCollect._week_minutes.clear()
 	var same := true
 	for i in players.slice(0, 10):
-		for w in [3, 1, 2]:
+		for w in [weeks[2], weeks[0], weeks[1]]:
 			same = same and _plain(SantaBox.ai_plan(i, w)) == String(saved["%d|%d" % [i, w]])
 	check(same, "the same boxes when worked out again, in any order")
 	# The boosts really move its progress, by the right factor.

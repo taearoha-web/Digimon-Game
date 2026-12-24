@@ -12,7 +12,7 @@ func _ready() -> void:
 	WorldPlayers.persist = false
 	BossWorld.ai_mode = 1
 	seed(int(OS.get_environment("EVENING_SEED")) if OS.get_environment("EVENING_SEED") != "" else 5)
-	var t0 := float(OS.get_environment("EVENING_AT")) if OS.get_environment("EVENING_AT") != "" else 1798114800.0
+	var t0 := float(OS.get_environment("EVENING_AT")) if OS.get_environment("EVENING_AT") != "" else 1798719600.0
 	var want := int(OS.get_environment("EVENING_LINES")) if OS.get_environment("EVENING_LINES") != "" else 300
 	Game.new_profile(&"mage", "คนอ่าน", FaceKit.default_look())
 	Game.profile.level = 100
