@@ -335,6 +335,30 @@ func _menu_page() -> void:
 	take.pressed.emit()
 	await get_tree().process_frame
 	check(PlayerStall.lots().is_empty() and Game.profile.inv.size() == 2, "taken back from the page")
+	# On a phone (720 units high, a home bar of 40): "ตั้งขาย" stays inside the panel, for a
+	# stack too, and the thing picked stays in sight.
+	Game.profile.inv = [ItemData.potion("hp_m", 9)]
+	for i in 11:
+		Game.profile.inv.append(ItemData.generate(50, &"archer", rng, 2, "weapon"))
+	Game.profile.inv.append(ItemData.jewel("purple", 3))
+	var window := get_window().size
+	get_window().size = Vector2i(844, 390)
+	await get_tree().process_frame
+	menu.find_children("*", "SafeAreaContainer", true, false)[0].add_theme_constant_override("margin_bottom", 56)
+	for pick in [0, 3, 12]:
+		menu.open_stall(pick)
+		for i in 4:
+			await get_tree().process_frame
+		list = menu.find_child("ListButton", true, false)
+		var panel := list.get_parent_control()
+		while not panel is PanelContainer:
+			panel = panel.get_parent_control()
+		var bottom := panel.get_parent_control().get_global_rect().end.y - 12.0
+		check(list.get_global_rect().end.y <= bottom, "ตั้งขาย inside the panel, item %d (%.0f of %.0f)" % [pick, list.get_global_rect().end.y, bottom])
+		var bag := menu.find_child("BagPick", true, false) as ScrollContainer
+		var mark := bag.get_child(0).get_child(pick) as Control
+		check(bag.get_global_rect().grow(1.0).encloses(mark.get_global_rect()), "item %d is in sight (%s in %s)" % [pick, mark.get_global_rect(), bag.get_global_rect()])
+	get_window().size = window
 	menu.close_menu()
 	Game.current_zone = &"guildwar"
 	menu.open_menu(&"inventory")
