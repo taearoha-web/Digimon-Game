@@ -534,6 +534,9 @@ func _build_stat_tools(parent: Control) -> void:
 		var reset := UIUtil.button("คืนแต้มสถานะทั้งหมด (%s)" % ("ฟรีครั้งแรก" if cost == 0 else "%s เหรียญ" % GuildScreen._num(cost)), &"", Vector2(0, 48))
 		reset.name = "StatReset"
 		reset.pressed.connect(func():
+			# (Asked first: a thumb that scrolls the page lands on it, and it cannot be undone.)
+			if not await ModalDialog.confirm(self, "คืนแต้มสถานะทั้งหมด?", "ค่าที่อัปไว้กลับเป็นแต้มว่างทั้งหมด ชิ้นที่ค่าไม่ถึงเกณฑ์จะยังไม่ให้ค่าพลังจนกว่าจะอัปใหม่%s" % ("" if cost == 0 else "\nใช้ %s เหรียญ" % GuildScreen._num(cost)), "คืนแต้ม", "ยกเลิก"):
+				return
 			if Game.attr_reset():
 				Game.say("คืนแต้มสถานะแล้ว", &"success")
 				Game.save()
@@ -605,6 +608,8 @@ func _build_star_tree(parent: Control) -> void:
 		var reset := UIUtil.button("คืนแต้มต้นไม้ดาวทั้งหมด (%s เหรียญ)" % GuildScreen._num(Game.tree_reset_cost()), &"", Vector2(0, 48))
 		reset.name = "TreeReset"
 		reset.pressed.connect(func():
+			if not await ModalDialog.confirm(self, "คืนแต้มต้นไม้ดาวทั้งหมด?", "แต้มดาวที่ใส่ไว้ในต้นไม้ดาวและสายสกิลกลับเป็นแต้มว่างทั้งหมด\nใช้ %s เหรียญ" % GuildScreen._num(Game.tree_reset_cost()), "คืนแต้ม", "ยกเลิก"):
+				return
 			if Game.tree_reset():
 				Game.say("คืนแต้มต้นไม้ดาวแล้ว", &"success")
 			else:

@@ -405,6 +405,11 @@ func _ui() -> void:
 		Game.profile.gold = Game.tree_reset_cost()
 		reset.pressed.emit()
 		await get_tree().process_frame
+		var asked := menu.find_children("*", "ModalDialog", true, false)
+		check(asked.size() == 1 and Game.tree_points() == 0, "the reset asks first")
+		if not asked.is_empty():
+			(asked[0] as ModalDialog)._close(true)
+		await get_tree().process_frame
 		check(StarTree.spent_of(Game.paragon().tree) == 0 and int(Game.profile.gold) == 0 and Game.tree_points() == 50, "the reset button gives every point back for its gold")
 	menu.queue_free()
 	await menu.tree_exited

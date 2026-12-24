@@ -87,7 +87,7 @@ const WHEREIS_STALL := ["อยู่หมู่บ้าน เฝ้าร้
 const SAFE_PLUS := 6
 const ENHANCE := ["ตีบวกถึง +%d ติดชัวร์ หลังจากนั้นลุ้นเอานะ" % SAFE_PLUS, "เก็บเพชรเยอะ ๆ ก่อนค่อยตีนะ"]
 const ENHANCE_NEWS := ["เพิ่งตีบวก%eslot ติด +%eto มา ดีใจสุด ๆ", "เพิ่งตีบวก%fslot +%fnext ไม่ติด เศร้าเลย 555", "ตอนนี้อาวุธ +%wplus เกราะ +%aplus เอง"]
-const SKILL := ["ไปอัปสกิลกับปรมาจารย์สกิลในหมู่บ้านได้เลย", "อัปสกิลหลักก่อน แล้วค่อยเก็บสกิลเสริม", "สกิลใหม่ปลดตามเลเวล อย่าลืมไปหาปรมาจารย์สกิลนะ"]
+const SKILL := ["สกิลใหม่เรียนจากตำรา ซื้อกับปรมาจารย์สกิลในหมู่บ้านได้เลย", "ใช้สกิลหลักบ่อยๆ ดาวสกิลจะขึ้นเอง แล้วค่อยเก็บสกิลเสริม", "สกิลใหม่ปลดตามเลเวล อย่าลืมไปดูตำราที่ปรมาจารย์สกิลนะ"]
 const IDLE := ["อืม ๆ", "จริงเหรอ 555", "ใช่ ๆ", "น่าสนใจนะ", "ฮ่า ๆ เข้าใจเลย"]
 const NO := ["โอเคจ้า ไม่เป็นไร", "ได้ ตามสบายนะ", "โอเค ไว้คราวหน้า"]
 
@@ -674,7 +674,7 @@ static func help_text(topic: String) -> String:
 		"events":
 			return "%s ทุกวัน %02d:00-%02d:00 %s เวลา %02d:%02d ในสนามประจำวัน %sตื่นทุก %d ชั่วโมง เสาร์อาทิตย์%s" % [WorldEvents.NAME_EXP, WorldEvents.EXP_START / 3600, WorldEvents.EXP_END / 3600, WorldEvents.NAME_BOSS, WorldEvents.BOSS_START / 3600, (WorldEvents.BOSS_START % 3600) / 60, FoxShrineData.BOSS_NAME, FoxShrineData.PERIOD / 3600, WorldEvents.NAME_GOLD]
 		"skill":
-			return "สกิลอัปกับปรมาจารย์สกิลในหมู่บ้าน ปลดตามเลเวล อัปสกิลหลักก่อน แล้วเลือกใส่ในเมนูสกิล มีช่องสกิล %d ช่องกับช่องบัฟ %d ช่อง" % [ClassData.SLOTS, ClassData.BUFF_SLOTS]
+			return "สกิลใหม่เรียนจากตำรา ซื้อกับปรมาจารย์สกิลในหมู่บ้านหรือมอนดรอป ปลดตามเลเวล ใช้บ่อยดาวขึ้นเอง ใส่ในเมนูสกิล มีช่องสกิล %d ช่องกับช่องบัฟ %d ช่อง" % [ClassData.SLOTS, ClassData.BUFF_SLOTS]
 		"level":
 			return "เก็บเลเวลในสนามที่ตรงเลเวล ถามเราได้ว่าไปไหนดี ช่วง %s %02d:00-%02d:00 คุ้มสุด เข้าปาร์ตี้แล้วล่าด้วยกัน" % [WorldEvents.NAME_EXP, WorldEvents.EXP_START / 3600, WorldEvents.EXP_END / 3600]
 	return HELP_ANY

@@ -259,7 +259,7 @@ static func text_of(id: String, facet: String, n: String, h: Dictionary, p: Dict
 		"entry":
 			for f in ChatLexicon.find(n, false):
 				if String(f.kind) == "zone" and int(ZoneData.get_zone(StringName(f.id)).get("star", 0)) > 0:
-					return "%sเข้าได้ตอน Lv.%d ★%d เดินไปวาปจากในหมู่บ้านได้เลย" % [String(f.name), Game.MAX_LEVEL, int(ZoneData.get_zone(StringName(f.id)).star)]
+					return "%sเข้าได้ตอน Lv.%d ★%d เดินไปวาร์ปจากในหมู่บ้านได้เลย" % [String(f.name), Game.MAX_LEVEL, int(ZoneData.get_zone(StringName(f.id)).star)]
 			return ""
 		"xmasend":
 			if not Christmas.on(t):
@@ -310,7 +310,7 @@ static func text_of(id: String, facet: String, n: String, h: Dictionary, p: Dict
 			return "หิมะในหมู่บ้านเป็นของเทศกาลคริสต์มาส อยู่ถึง %s ไปเดินเล่นถ่ายรูปได้เลย" % v["%xmend"]
 		"underworld":
 			if facet == "need" or facet == "how":
-				return "%sเข้าได้ตอน ★%d เดินทางจากจุดวาปในหมู่บ้าน ของต้องแน่นหน่อยนะ" % [UnderworldData.TITLE, UnderworldData.ENTRY_STAR]
+				return "%sเข้าได้ตอน ★%d เดินทางจากจุดวาร์ปในหมู่บ้าน ของต้องแน่นหน่อยนะ" % [UnderworldData.TITLE, UnderworldData.ENTRY_STAR]
 			var boss := String(MonsterData.get_monster(UnderworldMonsters.BOSS).get("name", ""))
 			if n.contains("บอส") or n.contains(boss.get_slice(" ", 0)):
 				return "บอส%sคือ%s ล้มแล้วเกิดใหม่ราว %d นาที ให้แก่น%s %d ชิ้น" % [UnderworldData.TITLE, boss, UnderworldData.BOSS_RESPAWN / 60, ChaturGear.TAG, UnderworldData.BOSS_CORES]
