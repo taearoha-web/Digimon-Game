@@ -1,9 +1,12 @@
 extends Node3D
 ## The class signatures of the Archer, the Assassin and the Dark Lord
-## (ClassSignature over SignatureKit): every skill of the three lines and their
-## star skills builds its class layers at high quality, fewer under memory
-## pressure and at low quality (the core still draws), and 150 casts leave no
-## node growth behind (drivers, sheets and emitters go back to their pools).
+## (ClassSignature over SignatureKit). They stay out of a skill with art of its own
+## (combat/skill_art, combat/star_art: GodSkillArt.owns), which every skill of the three
+## classes has today; caster_art_test sees to it that each really shows something. So the
+## class layers are measured with that art put aside (_own_art): every skill and star
+## skill builds them at high quality, fewer under memory pressure and at low quality (the
+## core still draws), and 150 casts leave no node growth behind (drivers, sheets and
+## emitters go back to their pools).
 ## godot --headless --path . res://tests/integration/shadow_art_test.tscn
 const CLASSES := [&"archer", &"assassin", &"darklord"]
 var failures: Array[String] = []
@@ -49,6 +52,18 @@ func _layers(skill: Dictionary, quality: int, pressure: int) -> int:
 	return built
 
 
+## Puts the skills' own art aside, or back: what the class layers draw without it.
+func _own_art(on: bool) -> void:
+	SkillSignature._scripts.clear()
+	StarSignature._scripts.clear()
+	if on:
+		return
+	for cls in CLASSES:
+		for skill in ClassData.pool(cls):
+			SkillSignature._scripts[String(skill.id)] = null
+			StarSignature._scripts[String(skill.id)] = null
+
+
 func _ready() -> void:
 	GameSettings.load_settings()
 	SignatureKit.warm()
@@ -59,16 +74,18 @@ func _ready() -> void:
 		var core_sum := 0
 		var low_sum := 0
 		var skills := ClassData.pool(cls)
-		# Skill lines: 8 lines of 1..3 stages each, 5 star skills and the 2 skills of the
-		# ★500 Ascension (AscendSkillData, star skills too).
+		# Skill lines: 8 lines of 1..3 stages each, 5 star skills, the 2 skills of the
+		# ★500 Ascension (AscendSkillData) and the จตุรเทพ one (star skills too).
 		var ascend := skills.filter(func(s): return bool(s.get("ascend", false))).size()
-		check(skills.size() >= 8 + 5 + 2 + 8 and skills.filter(func(s): return s.has("star")).size() == 5 + 2 and ascend == 2, "%s has its skills, star skills and Ascension skills (%d)" % [cls, skills.size()])
+		check(skills.size() >= 8 + 5 + 3 + 8 and skills.filter(func(s): return s.has("star")).size() == 5 + 3 and ascend == 3, "%s has its skills, star skills and Ascension skills (%d)" % [cls, skills.size()])
 		for skill in skills:
 			check(ClassSignature.handles(skill), "%s %s is a signature skill" % [cls, skill.id])
-			# A god skill with its own signature art (GodSkillArt.owns) draws every beat itself.
+			_own_art(true)
 			if GodSkillArt.owns(skill):
-				check(_layers(skill, 2, 0) == 0, "%s %s: the class layers stay out of its own god art" % [cls, skill.id])
-				continue
+				check(_layers(skill, 2, 0) == 0, "%s %s: the class layers stay out of its own art" % [cls, skill.id])
+			_own_art(false)
+			if GodSkillArt.owns(skill):
+				continue # A god skill's art (combat/god_art) is not put aside.
 			var high := _layers(skill, 2, 0)
 			var mid := _layers(skill, 2, 1)
 			var core := _layers(skill, 2, 2)
@@ -114,6 +131,7 @@ func _ready() -> void:
 	await get_tree().process_frame
 	check(SignatureKit.pooled() == 0, "the pools empty on release (zone change)")
 	field.queue_free()
+	_own_art(true)
 	print("SHADOW ART: %d checks, %d failures, layers %s" % [checks, failures.size(), totals])
 	if failures.is_empty():
 		print("PASS")
