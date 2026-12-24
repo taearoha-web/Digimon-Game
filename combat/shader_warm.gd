@@ -107,6 +107,19 @@ const ZONE_SHADERS := {
 	],
 	# ศาลเจ้าจิ้งจอกเก้าหาง: the map, the fox and its moves.
 	&"fox_shrine": [
+		# Its moves (FoxFx): warnings, blood moon, safe light, wind-ups, blows, beam.
+		"res://shaders/fox_fx_warn.gdshader",
+		"res://shaders/fox_fx_moon.gdshader",
+		"res://shaders/fox_fx_ward.gdshader",
+		"res://shaders/fox_fx_wind.gdshader",
+		"res://shaders/fox_fx_blow.gdshader",
+		"res://shaders/fox_fx_beam.gdshader",
+	],
+}
+## The same for shaders only one zone draws instanced.
+const ZONE_INSTANCED := {
+	&"fox_shrine": [
+		"res://shaders/fox_fx_petal.gdshader",
 	],
 }
 ## Effect shaders that particles or multimeshes draw (the instanced variant).
@@ -150,10 +163,12 @@ static func warm(parent: Node3D, at: Vector3, slicer: SceneTree = null, progress
 	var quad := QuadMesh.new()
 	quad.size = Vector2(0.01, 0.01)
 	var paths: Array = MESH_SHADERS.duplicate()
+	var instanced: Array = INSTANCED_SHADERS.duplicate()
 	var zone_id: Variant = parent.get("zone_id")
 	if zone_id != null:
 		paths.append_array(ZONE_SHADERS.get(StringName(zone_id), []))
-	var total := float(paths.size() + INSTANCED_SHADERS.size())
+		instanced.append_array(ZONE_INSTANCED.get(StringName(zone_id), []))
+	var total := float(paths.size() + instanced.size())
 	var done := 0
 	for path in paths:
 		var mat := _material(path)
@@ -174,7 +189,7 @@ static func warm(parent: Node3D, at: Vector3, slicer: SceneTree = null, progress
 	await FrameSlicer.pace(slicer)
 	if not is_instance_valid(holder):
 		return
-	for path in INSTANCED_SHADERS:
+	for path in instanced:
 		var mat := _material(path)
 		if mat == null:
 			continue
@@ -190,6 +205,8 @@ static func warm(parent: Node3D, at: Vector3, slicer: SceneTree = null, progress
 		holder.add_child(p)
 		last_count += 1
 	holder.get_tree().create_timer(HOLD).timeout.connect(holder.queue_free)
+	if zone_id != null and StringName(zone_id) == &"fox_shrine":
+		await FoxFx.warm(slicer)
 
 
 static func _material(path: String) -> ShaderMaterial:
