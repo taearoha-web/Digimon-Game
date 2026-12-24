@@ -444,7 +444,7 @@ static func _tail_mid(n: int, t: float) -> Vector3:
 	var yaw := u * deg_to_rad(88.0 if above else 82.0)
 	var out := Vector3(sin(yaw), 0, -cos(yaw))
 	var reach := lerpf(0.98, 1.14, wide) if above else lerpf(1.12, 1.22, wide)
-	var rise := (lerpf(0.2, 0.86, wide) if above else lerpf(-0.24, 0.46, wide * wide))
+	var rise := (lerpf(-0.08, 0.86, wide) if above else lerpf(-0.24, 0.46, wide * wide))
 	# A dip out of the dock, a long sweep, the tip curling up.
 	var lift := 0.2 * sin(t * PI * 0.5) - (0.2 if above else 0.26) * sin(t * PI) + rise * pow(t, 1.7) + 0.14 * pow(t, 5.0)
 	return out * reach * (t - 0.12 * t * t * t) + UP * lift
