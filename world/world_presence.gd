@@ -402,6 +402,7 @@ func _apply(states: Array[Dictionary], t: float, initial: bool) -> void:
 			_spawn(i, t, initial, s)
 		else:
 			arrivals.append(i)
+	_arrival_turn += 1
 	if not arrivals.is_empty():
 		_spawn_arrivals(arrivals, t, keep)
 
@@ -414,14 +415,58 @@ static func _unit_of(s: Dictionary) -> int:
 
 ## Building a player (its rig, outfit, gear and glow) is a few milliseconds of work: the
 ## arrivals of one sync come one per frame instead of all in the same frame.
+## A class or gear seen for the first time is far more (its meshes are built then: most of a
+## second for an endgame set), so its pieces are made first, one a frame (HeroVisual.dress_ahead).
+## A later sync takes over from an earlier one still at it.
 func _spawn_arrivals(arrivals: Array[int], t: float, keep: Dictionary) -> void:
+	var turn := _arrival_turn
 	for i in arrivals:
-		if zone == null or not is_instance_valid(zone) or not is_inside_tree() or mode == MIRROR:
+		if turn != _arrival_turn or zone == null or not is_instance_valid(zone) or not is_inside_tree() or mode == MIRROR:
 			return
 		if shown.has(i) and is_instance_valid(shown[i]):
 			continue
-		_spawn(i, t, false, keep[i])
+		var m := WorldPlayers.member(i, t)
+		var made: Array = []
+		_dressing.append(made)
+		for step in HeroVisual.dress_ahead(StringName(m["class"]), WorldPlayers.look(i), WorldPlayers.equip(m)):
+			var t0 := Time.get_ticks_usec()
+			made.append(step.call())
+			if Time.get_ticks_usec() - t0 < DRESS_USEC:
+				continue
+			await get_tree().process_frame
+			await get_tree().process_frame
+			if turn != _arrival_turn or zone == null or not is_instance_valid(zone) or not is_inside_tree() or mode == MIRROR:
+				_let_go(made)
+				return
+		if not (shown.has(i) and is_instance_valid(shown[i])):
+			_spawn(i, t, false, keep[i])
+		_let_go(made)
 		await get_tree().process_frame
+
+
+## A step of an arrival's dressing shorter than this shares its frame with the next.
+const DRESS_USEC := 1000
+var _arrival_turn := 0
+
+
+## What the arrivals being dressed hold (their nodes are in no scene yet).
+var _dressing: Array = []
+
+
+func _let_go(made: Array) -> void:
+	for n in made:
+		if n is Node:
+			(n as Node).free()
+	made.clear()
+	_dressing = _dressing.filter(func(a): return not a.is_empty())
+
+
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_PREDELETE:
+		for made in _dressing:
+			for n in made:
+				if n is Node and is_instance_valid(n):
+					(n as Node).free()
 
 
 ## How many world players this zone shows at once now.
