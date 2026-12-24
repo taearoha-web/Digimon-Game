@@ -36,7 +36,7 @@ void vertex() {
 	}
 	float a = seed * 40.0 + t * mix(2.0, 6.0, seed);
 	float flip = 0.3 + 0.7 * abs(cos(a * 1.2));
-	float size = max(INSTANCE_CUSTOM.z, distance(at, CAMERA_POSITION_WORLD) * 0.0042) * smoothstep(0.0, 0.08, k) * (1.0 - smoothstep(0.75, 1.0, k)) * step(0.0, t);
+	float size = max(INSTANCE_CUSTOM.z, distance(at, CAMERA_POSITION_WORLD) * 0.0042) * smoothstep(0.0, 0.03, k) * (1.0 - smoothstep(0.75, 1.0, k)) * step(0.0, t);
 	vec2 q = vec2(UV.x * flip * 0.62, UV.y) * size;
 	vec3 w = at + INV_VIEW_MATRIX[0].xyz * (q.x * cos(a) - q.y * sin(a)) + INV_VIEW_MATRIX[1].xyz * (q.x * sin(a) + q.y * cos(a));
 	v_uv = UV;

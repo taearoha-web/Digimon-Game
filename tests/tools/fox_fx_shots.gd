@@ -286,6 +286,7 @@ func _check(out: String) -> void:
 			var wards := node.get_node_or_null("Wards") as Node3D
 			if wards != null:
 				wards.visible = false
+				((node.get_node("Flood") as MeshInstance3D).material_override as ShaderMaterial).set_shader_parameter("guide", 0.0)
 			_step(lead * 0.6)
 			var wide := 132.0 if kind in ["moon", "beam"] else 76.0
 			var mid := FOX_AT + (Vector3(0, 0, 28) if kind == "beam" else Vector3.ZERO)

@@ -13,8 +13,8 @@ uniform float reach = 62.0;
 uniform float wide = 5.0;
 uniform float life = 1.45;
 varying vec2 v_uv;
-varying vec4 v_a;	// piece, metres along, facing, near fade
-varying vec3 v_b;	// phase, seed, side of the ribbon
+varying vec4 v_a;	// piece, metres along, facing, metres from the camera
+varying vec4 v_b;	// phase, seed, side of the ribbon, 1: the camera is in the beam
 
 vec3 path(float s) {
 	float fall = smoothstep(0.0, 1.0, clamp(s / 17.0, 0.0, 1.0));
@@ -40,7 +40,7 @@ void vertex() {
 		s = UV.y * total;
 		float a = UV.x * FULL;
 		vec3 n = vec3(cos(a), sin(a), 0.0);
-		float r = girth(s) * (piece < 0.5 ? 0.56 : 0.96);
+		float r = girth(s) * (piece < 0.5 ? 0.50 : 0.98);
 		vec3 c = path(s);
 		p = c + n * r;
 		p.y = max(p.y, 0.15);
@@ -59,7 +59,7 @@ void vertex() {
 		s = u * total;
 		float a = UV.y * FULL;
 		vec3 n = vec3(cos(a), sin(a), 0.0);
-		p = path(s) + n * girth(s) * (1.12 + 0.20 * UV.x) + vec3(0.0, 0.0, UV.x * 0.8);
+		p = path(s) + n * girth(s) * (1.14 + 0.13 * UV.x) + vec3(0.0, 0.0, UV.x * 1.1);
 		p.y = max(p.y, 0.2);
 	} else if (piece < 4.5) {
 		vec3 view = normalize(cam - mouth);
@@ -76,8 +76,10 @@ void vertex() {
 		vec3 side = normalize(cross(vec3(0.0, 0.0, 1.0), cam - c));
 		p = c + side * UV.x * 0.20 + vec3(0.0, 0.0, UV.y * mix(1.2, 3.2, fract(COLOR.r * 5.1)));
 	}
-	v_a = vec4(piece, s, facing, smoothstep(2.0, 9.0, distance(cam, p)));
-	v_b = vec3(UV2.y, COLOR.r, COLOR.g);
+	float along = cam.z - mouth.z;
+	float in_ = step(0.0, along) * step(along, total) * step(length(cam.xy - path(along).xy), girth(along) * 0.95);
+	v_a = vec4(piece, s, facing, distance(cam, p));
+	v_b = vec4(UV2.y, COLOR.r, COLOR.g, in_);
 	VERTEX = p;
 }
 
@@ -95,8 +97,19 @@ void fragment() {
 		if (v_a.z < 0.0) discard;
 		float n = texture(grain, vec2(uv.x * 2.0 + s * 0.01, s * 0.045 - age * 3.4)).r;
 		float d = 0.62 + 0.55 * v_a.z + (n - 0.5) * 0.4;
-		col = mix(vec3(1.0, 0.80, 0.38), vec3(1.0, 0.985, 0.92), smoothstep(0.62, 0.92, d));
+		float vein = texture(grain, vec2(uv.x * 4.0 - s * 0.012, s * 0.022 - age * 2.3)).b;
+		col = mix(vec3(1.0, 0.74, 0.30), vec3(1.0, 0.985, 0.92), smoothstep(0.60, 0.95, d - smoothstep(0.42, 0.62, vein) * 0.35));
 		a = 0.97 * shown;
+	} else if (piece < 1.5 && v_b.w > 0.5) {
+		// From inside: a tunnel of fire rushing past, white where it comes from.
+		if (v_a.z > 0.0) discard;
+		float n = texture(grain, vec2(uv.x * 4.0, s * 0.014 - age * 1.9)).r;
+		float n2 = texture(grain, vec2(uv.x * 11.0, s * 0.03 - age * 3.3)).b;
+		float strand = n * 0.6 + n2 * 0.55;
+		float deep = smoothstep(4.0, 24.0, v_a.w);
+		float d = 0.16 + (strand - 0.30) * 1.15 + deep * 0.34;
+		col = fox_ramp(0.0, clamp(d, 0.0, 1.0));
+		a = clamp(0.22 + (strand - 0.3) * 1.5 + deep * 0.35, 0.0, 0.94) * shown;
 	} else if (piece < 1.5) {
 		if (v_a.z < 0.0) discard;
 		float rim = 1.0 - v_a.z;
@@ -104,9 +117,9 @@ void fragment() {
 		float n2 = texture(grain, vec2(uv.x * 5.0 - s * 0.02, s * 0.09 - age * 4.4)).b;
 		float strand = n * 0.6 + n2 * 0.55;
 		// Dark at the very edge, vermilion, then gold threads that let the core through.
-		float d = 1.0 - smoothstep(0.30, 1.0, rim) * 0.92 + (strand - 0.5) * 0.7;
+		float d = 1.0 - smoothstep(0.12, 0.92, rim) * 0.88 + (strand - 0.5) * 0.9;
 		col = fox_ramp(0.0, clamp(d * 0.62, 0.0, 1.0));
-		float veil = smoothstep(0.10, 0.62, rim + (strand - 0.45) * 0.75);
+		float veil = smoothstep(0.02, 0.46, rim + (strand - 0.42) * 0.9);
 		a = mix(0.10, 0.96, veil) * shown;
 	} else if (piece < 2.5) {
 		if ((v_a.z < 0.0) != (v_b.z < 0.5)) discard;
@@ -134,7 +147,8 @@ void fragment() {
 		col = fox_ramp(v_b.y > 0.45 ? 1.0 : 0.0, 0.40 + d * 0.6);
 		a = smoothstep(0.02, 0.25, d) * shown;
 	}
-	a = clamp(a * v_a.w, 0.0, 1.0);
+	float close = piece > 2.5 && piece < 3.5 ? 12.0 : 7.0;
+	a = clamp(a * smoothstep(2.0, 2.0 + close, v_a.w), 0.0, 1.0);
 	if (a < 0.004) discard;
 	ALBEDO = col * a;
 	ALPHA = a;

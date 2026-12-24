@@ -10,6 +10,8 @@ uniform vec4 safe[4];
 uniform float reach = 60.0;
 uniform float land = 5.0;
 uniform float fade = 1.0;
+// The arrows on the floor.
+uniform float guide = 1.0;
 // 1: the blow itself: the crimson burns white-hot and dies down.
 uniform float blow = 0.0;
 uniform float life = 1.6;
@@ -80,7 +82,7 @@ void fragment() {
 		float w = min(half_lane * 0.62, 1.35);
 		float run = fract((out_ - x * 0.95) / 5.2 + age * 0.95);
 		float arrow = smoothstep(0.0, 0.04, run) * (1.0 - smoothstep(0.24, 0.30, run)) * (1.0 - smoothstep(w - 0.12, w + px * 0.5, x));
-		arrow *= smoothstep(0.6, 2.0, out_) * (1.0 - smoothstep(15.0, 26.0, out_)) * smoothstep(0.2, 0.7, age);
+		arrow *= smoothstep(0.6, 2.0, out_) * (1.0 - smoothstep(15.0, 26.0, out_)) * smoothstep(0.2, 0.7, age) * guide;
 		col = mix(col, vec3(0.80, 0.96, 1.0), arrow * 0.92);
 		a = max(a, arrow * 0.95);
 		// The ring that closes on the circle: when it touches, the moon falls.

@@ -40,6 +40,8 @@ static var _flash_ms := -100000
 static func telegraph(parent: Node3D, kind: String, shapes: Array, lead: float) -> Node3D:
 	if parent == null or not is_instance_valid(parent) or not parent.is_inside_tree() or shapes.is_empty():
 		return null
+	if not K.ready_for_level():
+		_rebuild(parent.get_tree())
 	var last := 0.0
 	for s in shapes:
 		last = maxf(last, float(s.get("at", 0.0)))
@@ -432,9 +434,12 @@ static func fall(parent: Node3D, fox: Node3D) -> void:
 	stop(parent)
 	var foot := Vector3(fox.global_position.x, 0, fox.global_position.z)
 	var life := 4.4
-	var root := K.clock(parent, "FoxFall", foot, 0.0, life + 2.0)
-	var points := body_points(fox, [360, 800, 1500][K.level()])
-	_petals(root, points, {"life": life, "goal": foot + Vector3(0, 62, -26), "heart": part(fox, "chest")}, 1.9)
+	var root := _blow(parent, "FoxFall", foot, 0.0, life + 1.8, "fall", 1.0)
+	var goal := foot + Vector3(0, 62, -26)
+	# Its nine tails go first, as streams of light.
+	var mat := K.material(K.WIND, {"lead": 2.6, "foot": foot, "goal": goal, "spot": _spots(fox, _parts("tails"))})
+	K.layer(root, "Tails", K.mesh("wind_fall"), mat, 2)
+	_petals(root, body_points(fox, [360, 800, 1500][K.level()]), {"life": life, "goal": goal, "heart": part(fox, "chest")}, 1.7, 1.7)
 	shake(root, foot, 0.09, 0.6, 0.06, 200.0)
 
 
@@ -470,16 +475,16 @@ static func body_points(fox: Node3D, n: int) -> PackedVector3Array:
 		var t := rng.randf()
 		var stray := Vector3(rng.randfn(), rng.randfn(), rng.randfn()) * 0.5
 		var p: Vector3
-		if i % 20 < 11:
+		if i % 20 < 8:
 			var tip := part(fox, "tail%d" % (i % 9)) if i < 9 or out.size() < 9 else out[i % 9]
 			if i >= 9:
 				var over := hips.lerp(tip, 0.45) + (hips - chest).normalized() * 3.0
 				p = hips.lerp(over, t).lerp(over.lerp(tip, t), t) + stray * lerpf(1.0, 2.2, sin(t * PI))
 			else:
 				p = tip
-		elif i % 20 < 14:
+		elif i % 20 < 11:
 			p = chest.lerp(head, t) + stray * 3.2
-		elif i % 20 < 18:
+		elif i % 20 < 16:
 			p = hips.lerp(chest, t) + stray * 3.6
 		else:
 			p = hips.lerp(chest, float(rng.randi() % 2)) + (Vector3(ahead.z, 0, -ahead.x) * rng.randf_range(-1.8, 1.8)) + stray
@@ -490,7 +495,7 @@ static func body_points(fox: Node3D, n: int) -> PackedVector3Array:
 
 
 ## A swarm of petals from [param points]: one MultiMesh, everything moved by its shader.
-static func _petals(root: K.Clock, points: PackedVector3Array, params: Dictionary, spread: float) -> void:
+static func _petals(root: K.Clock, points: PackedVector3Array, params: Dictionary, spread: float, size := 1.0) -> void:
 	var mm := MultiMesh.new()
 	mm.transform_format = MultiMesh.TRANSFORM_3D
 	mm.use_custom_data = true
@@ -510,9 +515,10 @@ static func _petals(root: K.Clock, points: PackedVector3Array, params: Dictionar
 		buf[o + 3] = p.x
 		buf[o + 7] = p.y
 		buf[o + 11] = p.z
-		buf[o + 12] = rng.randf() * spread
+		var wait := rng.randf()
+		buf[o + 12] = wait * wait * spread
 		buf[o + 13] = rng.randf()
-		buf[o + 14] = rng.randf_range(0.16, 0.42)
+		buf[o + 14] = rng.randf_range(0.16, 0.42) * size
 		buf[o + 15] = 0.0 if i % 5 == 0 else 1.0
 	mm.buffer = buf
 	var node := MultiMeshInstance3D.new()
@@ -592,3 +598,11 @@ static func warm(slicer: SceneTree = null) -> void:
 		K.mesh(kind)
 		if slicer != null:
 			await FrameSlicer.pace(slicer)
+
+
+## The quality or the memory changed in the middle of the fight: the blows' meshes of the new
+## level are built one a frame while the warning still fills.
+static func _rebuild(tree: SceneTree) -> void:
+	for kind in K.KINDS:
+		K.mesh(kind)
+		await tree.process_frame

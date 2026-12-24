@@ -74,7 +74,7 @@ void fragment() {
 		float n = texture(grain, vec2(v_uv.x * 5.0, h * 0.25 - age * 0.35)).r;
 		float ray = 0.5 + 0.5 * sin(v_uv.x * FULL * 30.0);
 		float d = pow(1.0 - h, 1.6) * (0.55 + 0.6 * n + 0.25 * ray);
-		col = mix(vec3(0.25, 0.62, 1.0), vec3(0.90, 0.99, 1.0), smoothstep(0.25, 0.85, d));
+		col = mix(vec3(0.16, 0.50, 1.0), vec3(0.78, 0.96, 1.0), smoothstep(0.45, 1.05, d));
 		a = clamp(d, 0.0, 1.0) * 0.8;
 	} else if (piece < 1.5) {
 		float x = abs(v_uv.x);
@@ -108,7 +108,7 @@ void fragment() {
 		float rib = smoothstep(0.86, 0.97, seg);
 		float ring = smoothstep(0.90, 0.98, fract(up * 4.0 - age * 1.2));
 		float hit = exp(-age * 4.0);
-		float d = pow(rim, 2.2) * 0.85 + rib * 0.35 + ring * 0.25 + hit * (0.25 + 0.4 * up);
+		float d = pow(rim, 2.2) * 0.85 + rib * 0.35 + ring * 0.25 + hit * 0.30 * up;
 		col = mix(vec3(0.22, 0.58, 1.0), vec3(0.97, 1.0, 1.0), smoothstep(0.35, 0.95, d));
 		a = clamp(0.16 + d * 0.78, 0.0, 0.95);
 	}

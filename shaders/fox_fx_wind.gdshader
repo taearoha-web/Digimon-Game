@@ -76,7 +76,8 @@ void vertex() {
 		} else {
 			power *= smoothstep(0.0, 0.3, u) * smoothstep(0.05, 0.2, k) * held;
 		}
-		w = c + (right * VERTEX.x + up * VERTEX.y) * (r + (UV.y - 0.5) * CUSTOM0.y * (0.35 + u));
+		w = c + (right * VERTEX.x + up * VERTEX.y) * max(r + (UV.y - 0.5) * CUSTOM0.y * (0.35 + u), 0.0);
+		own = -CUSTOM0.z;
 	} else if (piece < 3.5) {
 		vec3 eye = CAMERA_POSITION_WORLD - c;
 		vec3 side = normalize(vec3(eye.z, 0.0, -eye.x) + vec3(0.0001, 0.0, 0.0));
@@ -91,7 +92,7 @@ void vertex() {
 		vec3 next = bend(c, mid, goal, s + 0.02);
 		vec3 side = normalize(cross(next - at, CAMERA_POSITION_WORLD - at) + vec3(0.0001, 0.0, 0.0));
 		float sway = sin(s * 9.0 - age * 6.0 + COLOR.r * 20.0) * 0.8 * s * (1.0 - s);
-		w = at + side * (UV.x * CUSTOM0.x * mix(1.0, 0.45, s) + sway);
+		w = at + side * (UV.x * CUSTOM0.x * mix(1.0, 0.45, s) * sqrt(smoothstep(0.0, 0.16, s)) + sway);
 		own = s;
 		power *= smoothstep(0.0, 0.03, k * 2.4 - s) * held;
 	} else if (piece < 5.5) {
@@ -143,7 +144,7 @@ void vertex() {
 		power *= held * smoothstep(0.1, 0.3, k);
 	}
 	v_a = vec4(piece, CUSTOM0.w, smoothstep(1.5, 7.0, distance(w, CAMERA_POSITION_WORLD)), power);
-	v_b = vec3(own, COLOR.r, k);
+	v_b = vec3(own, COLOR.r, piece > 1.5 && piece < 2.5 ? own : k);
 	if (power < 0.004) {
 		w = c;
 	}
@@ -177,8 +178,18 @@ void fragment() {
 	} else if (piece < 2.5) {
 		float v = abs(uv.y - 0.5) * 2.0;
 		float n = texture(grain, vec2(uv.x * 3.0, age * 0.4)).r;
-		a = (1.0 - smoothstep(0.4, 1.0, v + (n - 0.4) * 0.8)) * 0.85;
-		col = fox_ramp(tone, 0.80 - v * 0.6);
+		if (v_b.z < 0.0) {
+			// The roar: a hard front of air, streaks torn out behind it.
+			float n2 = texture(grain, vec2(uv.x * 9.0, uv.y * 0.22 - age * 0.9)).r;
+			float front = smoothstep(0.80, 0.90, uv.y + (n - 0.5) * 0.10) * (1.0 - smoothstep(0.95, 1.0, uv.y));
+			float torn = pow(uv.y, 1.5) * smoothstep(0.46, 0.66, n2) * (1.0 - smoothstep(0.92, 1.0, uv.y));
+			a = max(front * 0.9, torn * 0.8);
+			col = fox_ramp(tone, 0.30 + front * 0.6 + torn * 0.25);
+		} else {
+			// A stroke of the brush that does not close.
+			a = (1.0 - smoothstep(0.3, 1.0, v + (n - 0.4) * 1.6)) * 0.9 * smoothstep(0.30, 0.52, n + 0.12);
+			col = fox_ramp(tone, 0.80 - v * 0.6);
+		}
 	} else if (piece < 3.5) {
 		float y = uv.y;
 		float x = uv.x + sin(y * 5.0 + seed * 40.0 - age * 9.0) * 0.20 * y;
@@ -191,7 +202,7 @@ void fragment() {
 		float x = abs(uv.x);
 		float n = texture(grain, vec2(uv.x * 0.4 + seed, s * 1.6 - age * 1.4)).r;
 		float d = 1.0 - x - (n - 0.35) * 0.9;
-		a = smoothstep(0.03, 0.14, d) * 0.92;
+		a = smoothstep(0.03, 0.14, d) * 0.92 * smoothstep(0.0, 0.05, s) * (1.0 - smoothstep(0.75, 1.0, s));
 		col = fox_ramp(tone, d * 0.9 + 0.05);
 	} else if (piece < 5.5) {
 		// Head round and white, the trail combed out behind.
