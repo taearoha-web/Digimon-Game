@@ -430,6 +430,7 @@ func refresh_here() -> void:
 
 func _back_to_title() -> void:
 	Game.playing = false
+	LootDrop.take_all(get_tree())
 	Game.save()
 	await _fade_to(1.0, 0.3)
 	_show_title()
@@ -498,6 +499,7 @@ func go(zone_id: StringName, instant := false, warping := false) -> void:
 		await _fade_to(1.0, 0.35)
 	if dialog.is_open:
 		dialog.close()
+	LootDrop.take_all(get_tree())
 	_clear_zone()
 	await get_tree().process_frame
 	Game.current_zone = zone_id
