@@ -4,7 +4,7 @@
 Takes the export in build/web/ (made with the "Web" preset) and writes
 build/web_artifact/ with:
   index.html          our own shell (tools/web/artifact_shell.html)
-  index.js, index.audio.worklet.js   Godot's loader (mobile keyboard compatibility)
+  loader.<hash>.js, index.audio.worklet.js   Godot's loader (mobile keyboard compatibility)
   engine.*.gz.wasm    gzip copy of index.wasm, inflated in the browser (large
                       streams are split into ordered parts of at most 16 MiB)
   pack.*.wasm         index.pck in pieces of a few MB, cut between its files and
@@ -185,7 +185,12 @@ def main() -> None:
             write = "FS.writeFile(path,new Uint8Array(buffer))"
             assert loader.count(write) == 1, "Godot loader changed: copy_to_fs write not found"
             loader = loader.replace(write, "FS.writeFile(path,new Uint8Array(buffer),{canOwn:true})")
-            with open(os.path.join(OUT, name), "w", encoding="utf-8") as f:
+            # Named by its content like the engine it belongs to. The page comes from the
+            # network, everything else from the worker of the build in use (sw.js): as plain
+            # index.js a new page got the old build's loader for its new engine, on the one
+            # start that matters, the first after a release.
+            loader_js = "loader.%s.js" % hashlib.sha256(loader.encode("utf-8")).hexdigest()[:12]
+            with open(os.path.join(OUT, loader_js), "w", encoding="utf-8") as f:
                 f.write(loader)
         else:
             shutil.copy(os.path.join(SRC, name), os.path.join(OUT, name))
@@ -226,6 +231,7 @@ def main() -> None:
         with open(os.path.join(OUT, published_name), "wb") as f:
             f.write(data)
         shell = shell.replace(placeholder, published_name)
+    shell = shell.replace("__LOADER_JS__", loader_js)
     faces = []
     for family, file_name, weights in FONTS:
         with open(os.path.join(ROOT, "assets", "fonts", file_name), "rb") as f:
@@ -405,8 +411,8 @@ HEADERS = """/sw.js
   Cache-Control: no-cache
 /manifest.webmanifest
   Cache-Control: no-cache
-/index.js
-  Cache-Control: no-cache
+/loader.*
+  Cache-Control: public, max-age=31536000, immutable
 /index.audio.worklet.js
   Cache-Control: no-cache
 /*.gz.wasm

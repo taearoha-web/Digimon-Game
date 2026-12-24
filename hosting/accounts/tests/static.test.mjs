@@ -57,6 +57,7 @@ test('the page and manifest revalidate; content-named files are immutable; game 
   assert.equal(script.headers.get('cache-control'), 'public, max-age=31536000, immutable');
   const loader = await serveStatic(new Request(`${ORIGIN}/index.js`), env);
   assert.equal(loader.headers.get('cache-control'), 'no-cache');
+  assert.deepEqual(assetHeaders('/loader.c1bd10921241.js'), {'cache-control': 'public, max-age=31536000, immutable'});
 });
 
 test('missing files and redirects keep their own status and headers', async () => {
@@ -89,6 +90,11 @@ test('the policy names match what package_web.py publishes and its _headers file
   for (const rule of ['/sw.js\n  Cache-Control: no-cache, no-store, must-revalidate', '/*.gz.wasm\n  Cache-Control: public, max-age=31536000, immutable, no-transform']) {
     assert.ok(rules.includes(rule), rule);
   }
+  // The loader goes with the page it was published with: a service worker of the build before
+  // answers any name it knows, and it knew "index.js" (the page itself comes from the network).
+  assert.ok(packager.includes('loader_js = "loader.%s.js"') && !/["'(]index\.js["')]\s*,\s*"w"/.test(packager), 'the loader is named by its content');
+  const shell = readFileSync(new URL('../../../tools/web/artifact_shell.html', import.meta.url), 'utf8');
+  assert.ok(shell.includes('src="__LOADER_JS__"') && !shell.includes('src="index.js"'), 'and the page asks for that name');
   const config = JSON.parse(readFileSync(new URL('../../worker/wrangler.example.jsonc', import.meta.url), 'utf8'));
   for (const path of ['/api/account/*', '/sw.js', '/']) assert.ok(config.assets.run_worker_first.includes(path), path);
 });
