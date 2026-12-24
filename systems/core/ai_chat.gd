@@ -305,7 +305,7 @@ func _trade_follow(text: String, next: Dictionary) -> bool:
 
 
 ## A buy request (or the next line about one) typed to one player, the party or the guild:
-## the first of `who` answers for itself. False when the line is no trade talk.
+## one of `who` answers for itself (the first, or one whose stall has it). False when the line is no trade talk.
 func _ask_trade(text: String, channel: String, who: Array) -> bool:
 	if who.is_empty():
 		return false
@@ -326,6 +326,11 @@ func _ask_trade(text: String, channel: String, who: Array) -> bool:
 		# What this very line is about, and only what the game knows (small talk is ChatMind's).
 		if req.is_empty() or (bool(req.get("unknown", false)) and (req.get("choices", []) as Array).is_empty()):
 			return false
+		# Of several, the one whose stall has it.
+		for o in ChatTrade.offers(req, WorldPresence.clock()):
+			if channel != "direct" and who.has(int(o.index)):
+				i = int(o.index)
+				break
 		line = ChatTrade.answer_of(i, req, WorldPresence.clock(), hero_name, rng)
 		req["at"] = _clock
 		var keeper := ChatTrade.keeper_for(i, req, WorldPresence.clock())

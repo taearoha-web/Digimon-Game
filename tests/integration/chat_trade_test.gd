@@ -581,6 +581,19 @@ func _follow_ups() -> void:
 	check(asked.size() == 1 and String(asked[0].who).begins_with(who) and String(asked[0].text).contains(String(want.name)), "asked directly %s answers about %s (%s)" % [who, want.name, asked])
 	var price := _say(chat, "เท่าไหร่", {"index": keeper, "channel": "direct"})
 	check(price.size() == 1 and String(price[0].text).contains(String(want.name)) and String(price[0].text).contains("ทอง"), "and its price (%s)" % [price])
+	# In the party: the member whose stall has it answers, the others' stalls are named else.
+	var idle := -1
+	for i in WorldPlayers.size():
+		var s := WorldPlayers.state(i, WorldPresence.clock())
+		if idle < 0 and bool(s.online) and String(s.doing) != "stall":
+			idle = i
+	Game.world_party.assign([idle, keeper])
+	var told := _say(chat, "ใครมี%sขายบ้าง" % want.name, {"index": -1, "channel": "party"})
+	check(told.size() == 1 and String(told[0].channel) == "party" and String(told[0].text).contains(String(want.name)) and String(told[0].text).contains("ผู้ซื้อQA"), "in the party one answers about %s (%s)" % [want.name, told])
+	Game.world_party.assign([idle])
+	told = _say(chat, "หาซื้อ%s" % want.name, {"index": -1, "channel": "party"})
+	check(told.size() == 1 and String(told[0].text).contains("เราไม่ได้ขายนะ แต่ร้าน") and String(told[0].text).contains(String(want.name)), "one with no stall names a stall that has it (%s)" % [told])
+	Game.world_party.clear()
 	chat.queue_free()
 	await get_tree().process_frame
 
