@@ -76,7 +76,7 @@ static func _quest_row(scope: String, index: int, entry: Dictionary, changed: Ca
 	if bool(entry.c):
 		title_label.add_theme_color_override("font_color", UIPalette.SUCCESS)
 	col.add_child(title_label)
-	var desc := UIUtil.label(String(row.get("desc", "%d")) % int(entry.t), &"SmallLabel")
+	var desc := UIUtil.label(String(row.get("desc", "%d")).replace("%d", PlayerStall.thousands(int(entry.t))), &"SmallLabel")
 	desc.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	col.add_child(desc)
 	var bar := ProgressBar.new()

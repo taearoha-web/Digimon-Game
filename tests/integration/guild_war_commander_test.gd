@@ -367,7 +367,9 @@ func _in_war() -> void:
 	check(m.phase_name(1) == D.PHASES[d1.phase], "the phase's name for the board")
 	check(m.sides_status().contains("ขั้น: "), "our HUD line shows our phase (%s)" % m.sides_status())
 	check(m.plans_line().contains(m.team_name(1)) and m.plans_line().contains("›"), "the watcher's line shows each guild's plan and phase (%s)" % m.plans_line())
-	check(feed.any(func(t): return t.contains("⚑") and _thai(t)), "the leader announced its plan in Thai in the feed")
+	# Its first order may have come in the war's first frames, before this test listened.
+	var said: Array = feed + Array(m.doctrines[0].orders) + Array(d1.orders)
+	check(said.any(func(t): return t.contains("⚑") and _thai(t)), "the leader announced its plan in Thai in the feed")
 	check(d1.peak_us < 20000, "a think costs little (%d us)" % d1.peak_us)
 	# Hold everything still: only what each check does happens.
 	for f in m.all_fighters():

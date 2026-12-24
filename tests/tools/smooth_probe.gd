@@ -11,6 +11,7 @@ extends Node
 ## lotus_sanctum, ...; the hero hunts on auto), ID+boss (its field boss called), fox (the nine-
 ## tailed fox with `people` world players), guildwar, watch (a 20 v 20 war watched), maze,
 ## tower, pvp, raid, arena, ui (the village with every screen opened and closed).
+## `ios`: the iPhone's own memory lines, the guard left to itself (or held at pressure=0/1/2).
 ## Printed: work median / p95 / p99 / worst, frames over 8 and 12 ms, the share of the nodes'
 ## _physics_process and _process, and "LONG t ms physics process other nodes objects note" for
 ## each of the longest frames.
@@ -85,7 +86,10 @@ func _ready() -> void:
 	GameSettings.show_world_players = not "bare" in flags
 	GameSettings.online_play = false
 	MemoryGuard.phone_override = 1
-	MemoryGuard.force(0, get_tree())
+	if "ios" in flags:
+		MemoryGuard.ios_override = 1
+	if not "ios" in flags or opt.has("pressure"):
+		MemoryGuard.force(int(opt.get("pressure", "0")), get_tree())
 	WorldPresence.enabled = true
 	WorldPlayers.persist = false
 	WorldPresence.clock_offset = float(WorldPlayers.START_UNIX) + float(opt.day) * 86400.0 - WorldPlayers.now()
@@ -178,7 +182,7 @@ func _ready() -> void:
 	_on = false
 	if EngineDebugger.is_active() and "prof" in flags:
 		EngineDebugger.profiler_enable(&"servers", false)
-	_report(what)
+	await _report(what)
 	if "census" in flags or "draw" in flags:
 		_census()
 	if opt.has("shot"):

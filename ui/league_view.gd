@@ -203,7 +203,7 @@ static func _shop_card(e: Dictionary, refresh: Callable) -> Control:
 	label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	line.add_child(label)
 	var problem := GuildLeague.shop_problem(e)
-	var buy := UIUtil.button("%s ทอง" % GuildScreen._num(int(e.price)), &"AccentButton", Vector2(170, 54))
+	var buy := UIUtil.button("%s เหรียญ" % GuildScreen._num(int(e.price)), &"AccentButton", Vector2(170, 54))
 	buy.name = "LeagueBuy_%s" % String(e.id)
 	buy.disabled = problem != ""
 	buy.tooltip_text = problem

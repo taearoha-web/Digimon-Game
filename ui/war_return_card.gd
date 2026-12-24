@@ -79,8 +79,7 @@ static func story(saved: Dictionary) -> Dictionary:
 		"time": "ต่อเวลา" if bool(saved.get("overtime", false)) else "เหลือเวลารบ %d:%02d นาที" % [left / 60, left % 60]}
 
 
-## The theme's fonts with their weight really set: its fonts name the axis by text, which
-## the engine does not read, so Latin letters and digits come out in the thinnest cut.
+## The theme's fonts in a weight of the card's own.
 static func _heavy(path: String, weight: int) -> Font:
 	var font := (load(path) as FontVariation).duplicate() as FontVariation
 	font.variation_opentype = {TextServerManager.get_primary_interface().name_to_tag("wght"): weight}

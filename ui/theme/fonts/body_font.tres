@@ -7,7 +7,7 @@
 [sub_resource type="FontVariation" id="FontVariation_uopr2"]
 base_font = ExtResource("2_q5x65")
 variation_opentype = {
-"wght": 600
+2003265652: 400
 }
 
 [sub_resource type="SystemFont" id="SystemFont_kdnnp"]
@@ -17,5 +17,5 @@ font_names = PackedStringArray("sans-serif", "Noto Sans", "Roboto", "Arial")
 fallbacks = Array[Font]([SubResource("FontVariation_uopr2"), ExtResource("9_sym_b"), SubResource("SystemFont_kdnnp")])
 base_font = ExtResource("1_v6lee")
 variation_opentype = {
-"wght": 650
+2003265652: 600
 }

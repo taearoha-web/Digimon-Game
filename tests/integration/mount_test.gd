@@ -686,7 +686,7 @@ func _menu() -> void:
 	menu._rebuild()
 	await settle()
 	var maxed := _card(menu, "thunder_wolf").find_child("Craft", true, false) as Button
-	check(maxed.text == "MAX" and maxed.disabled, "Lv.5 shows MAX, off")
+	check(maxed.text == "เต็มขั้น" and maxed.disabled, "Lv.5 shows เต็มขั้น, off")
 	check(_card(menu, "thunder_wolf").find_child("Next", true, false) == null, "no next level past Lv.5")
 	var pick := _card(menu, "glow_stag").find_child("Select", true, false) as Button
 	check(pick != null, "an owned, inactive mount has ใช้ตัวนี้")

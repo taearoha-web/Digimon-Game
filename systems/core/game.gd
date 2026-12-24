@@ -601,7 +601,7 @@ func advance_problem() -> String:
 	if int(paragon().level) < next_step_stars():
 		return "ต้องดาว %d (ตอนนี้ดาว %d)" % [next_step_stars(), int(paragon().level)]
 	if int(profile["gold"]) < next_step_cost():
-		return "เหรียญไม่พอ ต้องใช้ %d เหรียญ" % next_step_cost()
+		return "เหรียญไม่พอ ต้องใช้ %s เหรียญ" % PlayerStall.thousands(next_step_cost())
 	return ""
 
 
@@ -1276,7 +1276,14 @@ func _queue_cloud_save() -> void:
 	# "" = a slot file that is not JSON at all: an upload without it would delete it.
 	if bundle == "":
 		return
-	JavaScriptBridge.eval(_cloud_save_script(bundle), true)
+	# Handed over by a plain call: WebKit keeps the text of every script a page was ever given,
+	# so as a script each autosave stayed in the page for good (WebKitGTK: 1.4 MB a minute with
+	# a save of 50 KB, nothing this way).
+	var page: Variant = JavaScriptBridge.get_interface("window")
+	if page == null:
+		JavaScriptBridge.eval(_cloud_save_script(bundle), true)
+	elif JavaScriptBridge.eval("typeof window.toonCloudSave === 'function'", true):
+		page.toonCloudSave(bundle)
 
 
 ## The JSON text of every saved slot, kept from the last read or write with the file's
@@ -2185,6 +2192,11 @@ func say(text: String, kind: StringName = &"info") -> void:
 # EXP / level
 # ---------------------------------------------------------------------------
 
+## How many levels the last EXP gave at once (a quest pays several to a new hero):
+## leveled_up comes once, with the last of them.
+var level_gain := 0
+
+
 func add_exp(amount: int) -> void:
 	if amount <= 0 or not has_profile:
 		return
@@ -2198,10 +2210,12 @@ func add_exp(amount: int) -> void:
 		return
 	profile["exp"] += amount
 	var gained := false
+	level_gain = 0
 	while profile["level"] < MAX_LEVEL and profile["exp"] >= HeroStats.exp_to_next(profile["level"]):
 		profile["exp"] -= HeroStats.exp_to_next(profile["level"])
 		profile["level"] += 1
 		profile["points"] += STAT_POINTS_PER_LEVEL
+		level_gain += 1
 		gained = true
 	# The same reward can reach Lv.100 and start earning Paragon immediately.
 	if int(profile["level"]) >= MAX_LEVEL and int(profile["exp"]) > 0:
@@ -2327,8 +2341,9 @@ func party_dimmed(i: int) -> bool:
 
 
 ## Asks world player i to join. Returns "" when it joins, otherwise why not (offline,
-## party full, too far apart in level for a stranger). `force` skips the asking (tests).
-func party_invite(i: int, force := false) -> String:
+## party full, too far apart in level for a stranger). `force` skips the asking (tests, the
+## tutorial's guide, who says hello itself: `quiet`).
+func party_invite(i: int, force := false, quiet := false) -> String:
 	if not has_profile or i < 0 or i >= WorldPlayers.size():
 		return "ไม่พบผู้เล่น"
 	if world_party.has(i):
@@ -2360,7 +2375,8 @@ func party_invite(i: int, force := false) -> String:
 	# In the party a member levels by the party's shared EXP only (WorldPlayers.add_exp),
 	# not by its own schedule as well.
 	WorldPlayers.pause_schedule(i, t)
-	say("%s เข้าร่วมปาร์ตี้แล้ว!" % s.name, &"success")
+	if not quiet:
+		say("%s เข้าร่วมปาร์ตี้แล้ว!" % s.name, &"success")
 	party_changed.emit()
 	party_roster_changed.emit()
 	return ""
@@ -4305,7 +4321,7 @@ func auto_sell(mask: int, below_level: int) -> Dictionary:
 	if not picked.is_empty():
 		add_gold(total)
 		inventory_changed.emit()
-		say("ขายอัตโนมัติ %d ชิ้น ได้ %d เหรียญ" % [picked.size(), total], &"success")
+		say("ขายอัตโนมัติ %d ชิ้น ได้ %s เหรียญ" % [picked.size(), PlayerStall.thousands(total)], &"success")
 	mark_dirty()
 	return {"count": picked.size(), "gold": total}
 

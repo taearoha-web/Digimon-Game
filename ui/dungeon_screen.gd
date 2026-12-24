@@ -100,9 +100,9 @@ func _build(note := "") -> void:
 	var tabs := UIUtil.hbox(8)
 	column.add_child(tabs)
 	for entry in TABS:
-		var b := UIUtil.button(String(entry[1]), &"PrimaryButton" if String(entry[0]) == tab else &"", Vector2(0, 50))
+		var b := UIUtil.button(String(entry[1]), &"", Vector2(0, 50))
 		b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		b.disabled = String(entry[0]) == tab
+		UIUtil.mark_tab(b, String(entry[0]) == tab)
 		var id := String(entry[0])
 		b.pressed.connect(func():
 			tab = id
@@ -138,7 +138,7 @@ func _lobby(list: VBoxContainer, column: VBoxContainer, note: String) -> void:
 	var stars := int(Game.paragon().level)
 	var preview := DungeonData.rewards(int(Game.profile.level), stars, true, RandomNumberGenerator.new())
 	var first := "เคลียร์แรกของสัปดาห์ (%s): เกล็ดมังกรโบราณ x%d + ขนนก" % ["ยังไม่ได้รับ" if DungeonData.first_of_week_ready() else "รับแล้วสัปดาห์นี้", DungeonData.FIRST_WEEK_SCALES]
-	list.add_child(_card("รางวัล", "%s\nทุกรอบ: เหรียญ %d · EXP %d · เกล็ดมังกรโบราณ x%d-%d (บอสดรอปเสมอ) · เพชรม่วง/ชมพู/ชาออส\nเกล็ดมังกรแลกของเฉพาะดันเจี้ยนได้ที่แท็บ \"แลกเกล็ดมังกร\" · เวลาที่ดีที่สุดของสัปดาห์ติดอันดับ" % [first, int(preview.gold), int(preview.exp), DungeonData.SCALE_MIN, DungeonData.SCALE_MAX]))
+	list.add_child(_card("รางวัล", "%s\nทุกรอบ: เหรียญ %s · EXP %s · เกล็ดมังกรโบราณ x%d-%d (บอสดรอปเสมอ) · เพชรม่วง/ชมพู/ชาออส\nเกล็ดมังกรแลกของเฉพาะดันเจี้ยนได้ที่แท็บ \"แลกเกล็ดมังกร\" · เวลาที่ดีที่สุดของสัปดาห์ติดอันดับ" % [first, PlayerStall.thousands(int(preview.gold)), PlayerStall.thousands(int(preview.exp)), DungeonData.SCALE_MIN, DungeonData.SCALE_MAX]))
 	var names: PackedStringArray = ["คุณ · %s Lv.%d%s" % [String(ClassData.get_class_data(Game.class_id()).get("name", "")), int(Game.profile.level), (" ★%d" % stars) if stars > 0 else ""]]
 	for m in Game.party_here_members():
 		var ms := Game.party_stars(m)

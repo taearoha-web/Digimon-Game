@@ -220,7 +220,7 @@ func bubble(text: String) -> void:
 	b.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	b.render_priority = 3
 	b.visibility_range_end = 26.0
-	b.text = text.left(120)
+	b.text = UIUtil.breakable(text.left(120))
 	add_child(b)
 	var fade := b.create_tween()
 	fade.tween_interval(4.0)

@@ -90,9 +90,11 @@ const BULK := {"purple": [3, 40], "pink": [2, 30], "chaos": [2, 25], "feather": 
 const ISLE_STARS := 300
 ## How often a jewel lot is Christmas's goods while the festival runs.
 const FESTIVE_SHARE := 0.15
-## The potion stalls with a lot of their spare candies (Candy) and its sizes.
+## The potion stalls with a lot of their spare candies (Candy) and its sizes; a lot is no
+## bigger than CANDY_A_DAY for each day the world has been open (nobody has spares sooner).
 const CANDY_SHARE := 0.6
 const CANDY_COUNTS: Array[int] = [3, 5, 10, 20]
+const CANDY_A_DAY := 6.0
 const ISLE_SHARE := 0.08
 const ISLE_GOODS := [["dragon_chest", 0.7], ["dragon_fragment", 0.25], ["sky_dragon_egg", 0.05]]
 const FLAG := "stall|"
@@ -436,7 +438,9 @@ static func _make_lots(key: String, spec: String, level: int, stars: int, cls: S
 		crng.seed = hash("candy|%s" % key)
 		if crng.randf() < CANDY_SHARE:
 			var count: int = CANDY_COUNTS[crng.randi() % CANDY_COUNTS.size()]
-			out[out.size() - 1] = {"item": Candy.item(count), "price": maxi(1, int(round(float(ItemData.POTIONS[Candy.ID].price) * POTION_DISCOUNT * count)))}
+			var spare := int((_window_at(key) - float(WorldPlayers.START_UNIX)) / 86400.0 * CANDY_A_DAY)
+			if count <= spare:
+				out[out.size() - 1] = {"item": Candy.item(count), "price": maxi(1, int(round(float(ItemData.POTIONS[Candy.ID].price) * POTION_DISCOUNT * count)))}
 	var jewels := jewels_for(level, stars)
 	var festive := Christmas.START <= int(_window_at(key)) and int(_window_at(key)) < Christmas.END
 	for n in int(kind.jewels):
@@ -892,7 +896,7 @@ static func lot_name(i: int, kind: String, pick: int, t: float = -1.0) -> String
 
 
 ## Stall keeper i calls out one of the lots it still has at time t for the world chat
-## ("IronShop_Toy: มี+8 ดาบระดับหายาก Lv.27 ราคา 3,200 แวะดูได้"); "" with nothing left.
+## ("ร้าน IronShop_Toy: มี+8 ดาบระดับหายาก Lv.27 ราคา 3,200 แวะดูได้"); "" with nothing left.
 ## A showpiece it has (is_hot) is called out half the time, as "ของเด่น".
 static func announcement(i: int, t: float = -1.0) -> String:
 	t = _now(t)
@@ -909,7 +913,8 @@ static func announcement(i: int, t: float = -1.0) -> String:
 		what = "%sระดับ%s %s" % [what, ItemData.RARITY_NAMES[clampi(int(item.get("rarity", 2)), 0, ItemData.RARITY_NAMES.size() - 1)], ItemData.level_text(int(item.level))]
 	elif int(item.get("count", 1)) > 1:
 		what = "%s ×%d" % [what, int(item.count)]
-	var shop := name if name.begins_with("ร้าน") else "ร้าน" + name
+	# (A space before a name in Latin letters: "ร้าน PeachyBow".)
+	var shop := name if name.begins_with("ร้าน") else ("ร้าน " if name.unicode_at(0) < 0x0e00 else "ร้าน") + name
 	if bool(e.get("hot", false)):
 		return "%s: มีของเด่น %s ราคา %s แวะดูได้" % [shop, what, _thousands(int(e.price))]
 	return "%s: มี%s ราคา %s แวะดูได้" % [shop, what, _thousands(int(e.price))]

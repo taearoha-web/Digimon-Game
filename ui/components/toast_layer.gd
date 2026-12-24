@@ -4,6 +4,12 @@ extends CanvasLayer
 
 const MAX_VISIBLE := 4
 const LIFETIME := 2.6
+## The tutorial's hints (Tutorial.speaking) are whole sentences for one who reads them the
+## first time; a new one takes the place of the last.
+const HINT_LIFETIME := 5.0
+## Kept back while a new hero is led to its first quest (Tutorial.leading), then shown one
+## after the other.
+const HELD_MAX := 4
 ## Where the stack starts (logical px from the top) when nothing reserves the top centre.
 const TOP := 124.0
 ## The gap under a reserved top band (GuildWarHud.top_band: the guild war's board).
@@ -17,6 +23,8 @@ const KIND_COLORS := {
 }
 
 var _stack: VBoxContainer
+var _hint: Control
+var _held: Array = []
 ## The bottom of the toasts on screen while any is up, 0 without (labels that float over
 ## the field keep out of the lane).
 static var lane_bottom := 0.0
@@ -45,6 +53,9 @@ func _ready() -> void:
 ## The toasts' own lane: under the guild war's board and its rows when one is up (never on
 ## top of them), at TOP otherwise.
 func _process(_delta: float) -> void:
+	if not _held.is_empty() and _stack.get_child_count() == 0 and not Tutorial.leading():
+		var next: Array = _held.pop_front()
+		show_toast(next[0], next[1])
 	_stack.offset_top = lane_top()
 	lane_bottom = _stack.get_global_rect().end.y if _stack.get_child_count() > 0 else 0.0
 
@@ -67,6 +78,15 @@ func stack_rect() -> Rect2:
 func show_toast(text: String, kind: StringName = &"info") -> void:
 	if text.strip_edges() == "":
 		return
+	if Tutorial.speaking:
+		if is_instance_valid(_hint):
+			_stack.remove_child(_hint)
+			_hint.queue_free()
+	elif kind != &"warning" and Tutorial.leading():
+		# The world's news ("ประกาศ: …") are in the chat already.
+		if not text.begins_with("ประกาศ") and _held.size() < HELD_MAX:
+			_held.append([text, kind])
+		return
 	# Under a guild war's board two at most, so the lane stays over the field's top half.
 	var cap := MAX_VISIBLE if GuildWarHud.top_band <= 0.0 else 2
 	while _stack.get_child_count() >= cap:
@@ -81,9 +101,13 @@ func show_toast(text: String, kind: StringName = &"info") -> void:
 	if sb:
 		sb.border_color = color
 		panel.add_theme_stylebox_override("panel", sb)
+	# (Nothing of a toast takes a tap: a container's own filter and a ColorRect's do, and
+	# the button under the toast, or the camera drag, was dead while it showed.)
 	var row := HBoxContainer.new()
+	row.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	row.add_theme_constant_override("separation", 12)
 	var dot := ColorRect.new()
+	dot.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	dot.color = color
 	dot.custom_minimum_size = Vector2(10, 10)
 	dot.size_flags_vertical = Control.SIZE_SHRINK_CENTER
@@ -98,9 +122,11 @@ func show_toast(text: String, kind: StringName = &"info") -> void:
 	row.add_child(label)
 	panel.add_child(row)
 	_stack.add_child(panel)
+	if Tutorial.speaking:
+		_hint = panel
 	panel.modulate.a = 0.0
 	var tween := panel.create_tween()
 	tween.tween_property(panel, "modulate:a", 1.0, 0.18)
-	tween.tween_interval(LIFETIME)
+	tween.tween_interval(HINT_LIFETIME if Tutorial.speaking else LIFETIME)
 	tween.tween_property(panel, "modulate:a", 0.0, 0.35)
 	tween.tween_callback(panel.queue_free)

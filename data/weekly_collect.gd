@@ -161,7 +161,7 @@ static func help(id: String) -> String:
 		return ""
 	var now_th := theme_index(week_of(WorldPresence.clock())) if week_of(WorldPresence.clock()) >= 0 else -1
 	var when := "สัปดาห์นี้เป็นธีมนี้ แลกได้เลย" if now_th == th else "ธีมนี้วนกลับมาทุก %d สัปดาห์ เก็บไว้แลกตอนนั้นได้ (ไม่มีวันหมดอายุ)" % THEMES.size()
-	return "ของสะสม%s ธีม \"%s\" ระดับ%s (ชิ้นที่ %d จาก %d): นำไปแลกของรางวัลที่เมนู \"%s\" เช่น ครบ 5 ชิ้นแลกหีบสมบัตินักสะสม (ทอง เพชรชมพู เพชรชาออส ฯลฯ ตามระดับตัวละคร) หรือธรรมดา 2 หายาก 1 ล้ำค่า 1 แลกกล่องซานต้า (ได้ทั้ง EXP ดรอปไอเท็มทุกชนิด และดรอปเพชรทุกชนิด สุ่มคูณ x3/x5/x10 นาน 1 ชั่วโมง) · %s · ชิ้นละ %d แต้มจัดอันดับนักสะสมประจำสัปดาห์ · ขาย เทรด ตั้งร้าน ฝากคลังได้" % [TITLE, String(THEMES[th].name), RANKS[k], k + 1, PIECES, NAME, when, POINTS[k]]
+	return "ของสะสม%s ธีม \"%s\" ระดับ%s (ชิ้นที่ %d จาก %d): นำไปแลกของรางวัลที่เมนู \"%s\" เช่น ครบ 5 ชิ้นแลกหีบสมบัตินักสะสม (เหรียญทอง เพชรชมพู เพชรชาออส ฯลฯ ตามระดับตัวละคร) หรือธรรมดา 2 หายาก 1 ล้ำค่า 1 แลกกล่องซานต้า (ได้ทั้ง EXP ดรอปไอเทมทุกชนิด และดรอปเพชรทุกชนิด สุ่มคูณ x3/x5/x10 นาน 1 ชั่วโมง) · %s · ชิ้นละ %d แต้มจัดอันดับนักสะสมประจำสัปดาห์ · ขาย เทรด ตั้งร้าน ฝากคลังได้" % [TITLE, String(THEMES[th].name), RANKS[k], k + 1, PIECES, NAME, when, POINTS[k]]
 
 
 ## The id of piece k of theme `th`.
@@ -445,7 +445,7 @@ static func rewards(id: String, tier: int, _cls: String) -> Dictionary:
 static func reward_text(r: Dictionary) -> String:
 	var parts: PackedStringArray = []
 	if int(r.get("gold", 0)) > 0:
-		parts.append("ทอง %s" % PlayerStall.thousands(int(r.gold)))
+		parts.append("เหรียญทอง %s" % PlayerStall.thousands(int(r.gold)))
 	for item in r.get("items", []):
 		parts.append("%s ×%d" % [ItemData.name_of(item), int(item.get("count", 1))])
 	return " · ".join(parts)
@@ -836,8 +836,10 @@ static func chat_line(s: Dictionary, seed_value: int, t: float) -> String:
 	if best < 0:
 		return ["สัปดาห์นี้อีเว้น%s ธีม%s ยังเก็บไม่ได้สักอันเลย" % [NAME, String(th.name)],
 			"ธีม%s สัปดาห์นี้ ใครเก็บ%sได้บ้าง" % [String(th.name), String(th.pieces[PIECES - 1])]][pick % 2]
+	# (Its commonest piece, unless luck gave it only a rarer one.)
+	var have := 0 if int(counts[0]) > 0 else best
 	var lines := [
-		"สัปดาห์นี้ธีม%s เก็บ%sแล้ว %d อัน" % [String(th.name), String(th.pieces[0]), int(counts[0])],
+		"สัปดาห์นี้ธีม%s เก็บ%sแล้ว %d อัน" % [String(th.name), String(th.pieces[have]), int(counts[have])],
 		"อีเว้น%s ธีม%s ลุ้น%sอยู่ ใครมีบ้าง" % [NAME, String(th.name), String(th.pieces[PIECES - 1])],
 	]
 	if best >= 2:

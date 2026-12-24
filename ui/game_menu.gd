@@ -199,7 +199,7 @@ func _rebuild() -> void:
 	var keep_y := _page_scroll.retained_vertical_position() if is_instance_valid(_page_scroll) else 0
 	_page_scroll = null
 	for key in _tab_buttons:
-		_tab_buttons[key].disabled = key == current_tab
+		UIUtil.mark_tab(_tab_buttons[key], key == current_tab)
 	_mark_pass_tab()
 	UIUtil.clear(_content)
 	_slice_build = keep_y <= 0
@@ -253,7 +253,8 @@ func _mark_tab(id: StringName, text: String, ready: bool) -> void:
 	if b == null:
 		return
 	b.text = text + (" ●" if ready else "")
-	for key in ["font_color", "font_disabled_color", "font_hover_color", "font_pressed_color"]:
+	# (The open tab keeps its white on blue: the red is not read there.)
+	for key in ["font_color", "font_hover_color", "font_pressed_color"]:
 		if ready:
 			b.add_theme_color_override(key, UIPalette.DANGER)
 		else:
@@ -321,7 +322,7 @@ func _build_character() -> void:
 		left.add_child(block)
 		var line := UIUtil.hbox(10)
 		block.add_child(line)
-		var label := UIUtil.label("%s  %d  (อัพ %d)" % [names[key], int(stats.attrs[key]), int(spent[key])], &"BoldLabel")
+		var label := UIUtil.label("%s  %d  (อัป %d)" % [names[key], int(stats.attrs[key]), int(spent[key])], &"BoldLabel")
 		label.custom_minimum_size = Vector2(250, 0)
 		label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		line.add_child(label)
@@ -412,7 +413,7 @@ static func _stat_amount(text: String) -> int:
 
 
 ## What asks for stat `key`: the worn gear, the read books and the hero's class's books in
-## the bag, each "ต้องอัพ INT 42 (ขาดอีก 5 แต้ม)" while short, the met ones counted.
+## the bag, each "ต้องอัป INT 42 (ขาดอีก 5 แต้ม)" while short, the met ones counted.
 func _stat_needs_text(key: String) -> String:
 	var p := Game.profile
 	var cls := Game.class_id()
@@ -479,8 +480,8 @@ func _exp_text() -> String:
 		var para := Game.paragon()
 		if int(para.level) >= Game.PARAGON_MAX:
 			return "ระดับสูงสุด ดาว %d" % Game.PARAGON_MAX
-		return "ดาว %d  %d / %d" % [int(para.level), int(para.exp), Game.paragon_need()]
-	return "%d / %d" % [p.exp, HeroStats.exp_to_next(p.level)]
+		return "ดาว %d  %s / %s" % [int(para.level), PlayerStall.thousands(int(para.exp)), PlayerStall.thousands(Game.paragon_need())]
+	return "%s / %s" % [PlayerStall.thousands(int(p.exp)), PlayerStall.thousands(HeroStats.exp_to_next(p.level))]
 
 
 ## The two abilities of a stat (StatBuild.BREAKS) and how far its points are from them.
@@ -507,7 +508,7 @@ func _build_stat_tools(parent: Control) -> void:
 		var parts: PackedStringArray = []
 		for key in lack:
 			parts.append("%s %d" % [StatBuild.NAMES[key], int(lack[key])])
-		var warn := UIUtil.label("ของที่ใส่อยู่และตำราที่อ่านแล้วยังขาดแต้ม: %s (ชิ้นที่ขาดไม่ให้ค่าพลัง สกิลที่ขาดใช้ไม่ได้ จนกว่าจะอัพครบ)" % ", ".join(parts), &"SmallLabel")
+		var warn := UIUtil.label("ของที่ใส่อยู่และตำราที่อ่านแล้วยังขาดแต้ม: %s (ชิ้นที่ขาดไม่ให้ค่าพลัง สกิลที่ขาดใช้ไม่ได้ จนกว่าจะอัปครบ)" % ", ".join(parts), &"SmallLabel")
 		warn.name = "GearNeedWarning"
 		warn.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		warn.add_theme_color_override("font_color", UIPalette.WARNING)
@@ -524,7 +525,7 @@ func _build_stat_tools(parent: Control) -> void:
 	var have: PackedStringArray = []
 	for a in abilities:
 		have.append("%s (%s)" % [a[2], a[3]])
-	var ab := UIUtil.label("ความสามารถจากการอัพค่า: " + (", ".join(have) if not have.is_empty() else "ยังไม่มี (อัพค่าใดค่าหนึ่งถึง 100 แต้ม)"), &"SmallLabel")
+	var ab := UIUtil.label("ความสามารถจากการอัปค่า: " + (", ".join(have) if not have.is_empty() else "ยังไม่มี (อัปค่าใดค่าหนึ่งถึง 100 แต้ม)"), &"SmallLabel")
 	ab.name = "StatAbilities"
 	ab.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	box.add_child(ab)
@@ -719,7 +720,10 @@ func _build_inventory() -> void:
 	row.add_child(middle)
 	var head := UIUtil.hbox(8)
 	middle.add_child(head)
-	var count_label := UIUtil.label("กระเป๋า (%d/%d)" % [Game.profile.inv.size(), Game.bag_size()], &"SubHeaderLabel")
+	# On a 1280 wide screen (667x375, an iPad) the three columns were 77 too wide, and the
+	# first button of the item stood under the corner's ✕.
+	var narrow := get_viewport().get_visible_rect().size.x < 1400.0
+	var count_label := UIUtil.label(("%d/%d" if narrow else "กระเป๋า (%d/%d)") % [Game.profile.inv.size(), Game.bag_size()], &"SubHeaderLabel")
 	count_label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	head.add_child(count_label)
 	var auto_sell := UIUtil.button("ขายอัตโนมัติ", &"", Vector2(150, 50))
@@ -747,7 +751,7 @@ func _build_inventory() -> void:
 	else:
 		_build_bag_grid(middle)
 	var side := UIUtil.vbox(8)
-	side.custom_minimum_size = Vector2(260, 0)
+	side.custom_minimum_size = Vector2(228 if narrow else 260, 0)
 	row.add_child(side)
 	_actions = UIUtil.vbox(6)
 	side.add_child(_actions)
@@ -1113,7 +1117,7 @@ func _build_gear_upgrades(box: VBoxContainer, cls: String) -> void:
 func _build_star500_craft(box: VBoxContainer, cls: String) -> void:
 	box.add_child(UIUtil.label("%s (★%d)" % [Star500Gear.set_label(cls), Star500Gear.STARS], &"HeaderLabel"))
 	var core := String(ItemData.JEWELS[Star500Gear.CORE].name)
-	var intro := UIUtil.label("สวมใส่ได้ที่ ดาว %d · ดรอปที่%s (บอสดรอปบ่อย) · อาวุธ เกราะ หมวก รองเท้า แหวน สร้อย อัปเกรดจาก%s ★%d ช่องเดียวกัน (พลาดแล้วชิ้นเดิมยังอยู่ · สำเร็จแล้วชิ้นใหม่เริ่ม +0 ต้องตีบวกใหม่) · ปีกผสมด้วย%s + ทอง โอกาส %d%% (พลาดแล้วแก่นกับทองหาย)" % [Star500Gear.STARS, Star500Gear.FIELD, Star350Gear.set_label(cls), Star350Gear.STARS, core, int(Star500Gear.CRAFT_CHANCE * 100.0)], &"SmallLabel")
+	var intro := UIUtil.label("สวมใส่ได้ที่ ดาว %d · ดรอปที่%s (บอสดรอปบ่อย) · อาวุธ เกราะ หมวก รองเท้า แหวน สร้อย อัปเกรดจาก%s ★%d ช่องเดียวกัน (พลาดแล้วชิ้นเดิมยังอยู่ · สำเร็จแล้วชิ้นใหม่เริ่ม +0 ต้องตีบวกใหม่) · ปีกผสมด้วย%s + เหรียญ โอกาส %d%% (พลาดแล้วแก่นกับเหรียญหาย)" % [Star500Gear.STARS, Star500Gear.FIELD, Star350Gear.set_label(cls), Star350Gear.STARS, core, int(Star500Gear.CRAFT_CHANCE * 100.0)], &"SmallLabel")
 	intro.name = "Star500Intro"
 	intro.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	box.add_child(intro)
@@ -1421,7 +1425,7 @@ func _build_compare(item: Dictionary) -> void:
 		warn.add_theme_color_override("font_color", UIPalette.WARNING)
 		_detail.add_child(warn)
 	if worn != null and not StatBuild.meets(Game.profile, worn):
-		var worn_short := UIUtil.label("ชิ้นที่ใส่อยู่ยังอัพค่าไม่ครบ จึงยังไม่ให้ค่าพลัง (เดิม = 0)", &"SmallLabel")
+		var worn_short := UIUtil.label("ชิ้นที่ใส่อยู่ยังอัปค่าไม่ครบ จึงยังไม่ให้ค่าพลัง (เดิม = 0)", &"SmallLabel")
 		worn_short.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		worn_short.add_theme_color_override("font_color", UIPalette.WARNING)
 		_detail.add_child(worn_short)
@@ -1505,7 +1509,7 @@ func _refresh_detail() -> void:
 		lock_row.add_child(lock_label)
 		_detail.add_child(lock_row)
 	for line in ItemData.detail_lines(item):
-		var detail_label := UIUtil.label(line, &"BoldLabel" if not line.begins_with("เซ็ต") else &"SmallLabel")
+		var detail_label := UIUtil.label(line, &"BoldLabel" if not line.begins_with("เซต") else &"SmallLabel")
 		detail_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		_detail.add_child(detail_label)
 	# An ordinary Lv.1-100 set (a ★50-★500 class set's lines are in detail_lines: SetBonus).
@@ -1544,12 +1548,16 @@ func _refresh_detail() -> void:
 				why.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 				why.add_theme_color_override("font_color", UIPalette.WARNING)
 				target.add_child(why)
-			var sell := UIUtil.button("ล็อกอยู่" if locked else "ขาย +%d" % ItemData.sell_price(item), &"", Vector2(0, 58))
+			var sell := UIUtil.button("ล็อกอยู่" if locked else "ขาย +%s" % PlayerStall.thousands(ItemData.sell_price(item)), &"", Vector2(0, 58))
 			sell.name = "GearSell"
 			sell.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 			sell.disabled = locked
 			sell.pressed.connect(func(): _sell_selected(1))
 			pair.add_child(sell)
+			if get_viewport().get_visible_rect().size.x < 1400.0:
+				# The narrow column of a 1280 wide screen: both words whole.
+				for b in [wear, sell]:
+					b.add_theme_font_size_override("font_size", 16)
 	elif item.get("kind", "") == "jewel":
 		var craft := String(item.get("id", "")) in StarWingData.CRAFT_COST
 		var for_mount := MountData.mount_of_mat(String(item.get("id", "")))
@@ -1949,7 +1957,7 @@ func _confirm_multi_sell() -> void:
 func _add_stack_sell(item: Dictionary, target: Control) -> void:
 	var unit := ItemData.unit_sell_price(item)
 	var stack := int(item.get("count", 1))
-	var sell := UIUtil.button("ขาย +%d" % unit if stack <= 1 else "ขาย... (+%d/ชิ้น)" % unit, &"", Vector2(0, 58))
+	var sell := UIUtil.button("ขาย +%s" % PlayerStall.thousands(unit) if stack <= 1 else "ขาย... (+%s/ชิ้น)" % PlayerStall.thousands(unit), &"", Vector2(0, 58))
 	sell.name = "StackSell"
 	sell.clip_text = true
 	if ItemData.is_locked(item):
@@ -1997,7 +2005,7 @@ func _open_auto_sell() -> void:
 		for i in picked:
 			gold += ItemData.sell_price(Game.profile.inv[i])
 		level_label.text = "ทุกเลเวล" if int(state.level) == 0 else "ต่ำกว่า Lv.%d" % int(state.level)
-		preview.text = "จะขาย %d ชิ้น ได้ %d เหรียญ" % [picked.size(), gold]
+		preview.text = "จะขาย %d ชิ้น ได้ %s เหรียญ" % [picked.size(), PlayerStall.thousands(gold)]
 		sell.text = "ขาย %d ชิ้น" % picked.size()
 		sell.disabled = picked.is_empty()
 	for r in 5:
@@ -2417,13 +2425,13 @@ func _build_quests() -> void:
 		box.add_child(dpanel)
 		var dcol := UIUtil.vbox(2)
 		dpanel.add_child(dcol)
-		var state := "รับรางวัลแล้ว" if entry.claimed else ("เสร็จแล้ว — ไปรับที่กระดาน" if done else "%d / %d" % [int(entry.progress), target])
+		var state := "รับรางวัลแล้ว" if entry.claimed else ("เสร็จแล้ว — ไปรับที่กระดาน" if done else "%s / %s" % [PlayerStall.thousands(int(entry.progress)), PlayerStall.thousands(target)])
 		var dtitle := UIUtil.label("%s — %s" % [template.name, state], &"BoldLabel")
 		if entry.claimed:
 			dtitle.add_theme_color_override("font_color", UIPalette.SUCCESS)
 		dcol.add_child(dtitle)
-		dcol.add_child(UIUtil.label(String(template.desc) % target, &"SmallLabel"))
-		dcol.add_child(UIUtil.label("รางวัล: EXP %d • เหรียญ %d" % [int(reward.exp), int(reward.gold)], &"DimLabel"))
+		dcol.add_child(UIUtil.label(String(template.desc).replace("%d", PlayerStall.thousands(target)), &"SmallLabel"))
+		dcol.add_child(UIUtil.label("รางวัล: EXP %s • เหรียญ %s" % [PlayerStall.thousands(int(reward.exp)), PlayerStall.thousands(int(reward.gold))], &"DimLabel"))
 	box.add_child(UIUtil.label("เควสต์เนื้อเรื่อง (รับจากผู้ใหญ่บ้านในหมู่บ้าน)", &"SubHeaderLabel"))
 	for id in QuestData.ORDER:
 		var quest := QuestData.get_quest(id)
@@ -2432,7 +2440,7 @@ func _build_quests() -> void:
 		box.add_child(panel)
 		var col := UIUtil.vbox(2)
 		panel.add_child(col)
-		var state_text: String = {"new": "ยังไม่ได้รับ", "active": "กำลังทำ", "ready": "เสร็จแล้ว — กลับไปรายงาน", "done": "สำเร็จแล้ว เสร็จแล้ว"}[status]
+		var state_text: String = {"new": "ยังไม่ได้รับ", "active": "กำลังทำ", "ready": "เสร็จแล้ว — กลับไปรายงาน", "done": "สำเร็จแล้ว"}[status]
 		var gate := "ดาว %d+" % int(quest.star) if int(quest.get("star", 0)) > 0 else "Lv.%d+" % int(quest.level)
 		var title := UIUtil.label("%s  (%s)  — %s" % [quest.name, gate, state_text], &"BoldLabel")
 		if status == "done":
@@ -2443,7 +2451,7 @@ func _build_quests() -> void:
 		col.add_child(detail)
 		if status == "active" or status == "ready":
 			col.add_child(UIUtil.label("ความคืบหน้า: %d / %d  (%s)" % [int(Game.quest_state(id).get("progress", 0)), int(quest.count), MonsterData.get_monster(StringName(quest.target)).name], &"DimLabel"))
-		col.add_child(UIUtil.label("รางวัล: EXP %d • เหรียญ %d" % [int(quest.exp), int(quest.gold)], &"DimLabel"))
+		col.add_child(UIUtil.label("รางวัล: EXP %s • เหรียญ %s" % [PlayerStall.thousands(int(quest.exp)), PlayerStall.thousands(int(quest.gold))], &"DimLabel"))
 	# บทที่ 2 (StoryChapter2): the endgame chain from the scholar, ★200 to ★300.
 	box.add_child(UIUtil.label("%s (รับจาก%s ข้างเจดีย์ในหมู่บ้าน · ดาว 200-300)" % [StoryChapter2.TITLE, StoryChapter2.role_name("scholar")], &"SubHeaderLabel"))
 	for id in StoryChapter2.ORDER:
@@ -2464,7 +2472,7 @@ func _build_quests() -> void:
 		if status == "active" or status == "ready":
 			col.add_child(UIUtil.label("ตอนนี้: %s" % StoryChapter2.objective_text(id), &"DimLabel"))
 		var pay := StoryChapter2.reward(id)
-		col.add_child(UIUtil.label("รางวัล: EXP %d • เหรียญ %d • วัตถุดิบจากวิหารบัวดาราและห้วงสมุทรอสูร%s" % [int(pay.exp), int(pay.gold), " • ตำแหน่ง \"%s\" และรัศมีดาวเงา" % StoryChapter2.END_TITLE if id == StoryChapter2.FINALE else ""], &"DimLabel"))
+		col.add_child(UIUtil.label("รางวัล: EXP %s • เหรียญ %s • วัตถุดิบจากวิหารบัวดาราและห้วงสมุทรอสูร%s" % [PlayerStall.thousands(int(pay.exp)), PlayerStall.thousands(int(pay.gold)), " • ตำแหน่ง \"%s\" และรัศมีดาวเงา" % StoryChapter2.END_TITLE if id == StoryChapter2.FINALE else ""], &"DimLabel"))
 
 
 # ---------------------------------------------------------------------------
@@ -2495,10 +2503,10 @@ func _build_achievements() -> void:
 		if done:
 			title.add_theme_color_override("font_color", UIPalette.SUCCESS)
 		col.add_child(title)
-		col.add_child(UIUtil.label("%s  (%d / %d)" % [ach.desc, value, int(ach.goal)], &"SmallLabel"))
+		col.add_child(UIUtil.label("%s  (%s / %s)" % [ach.desc, PlayerStall.thousands(value), PlayerStall.thousands(int(ach.goal))], &"SmallLabel"))
 		var parts: PackedStringArray = []
 		if ach.reward.has("gold"):
-			parts.append("เหรียญ %d" % int(ach.reward.gold))
+			parts.append("เหรียญ %s" % PlayerStall.thousands(int(ach.reward.gold)))
 		col.add_child(UIUtil.label("รางวัล: " + " • ".join(parts), &"DimLabel"))
 
 
@@ -2643,7 +2651,7 @@ func _build_mounts() -> void:
 		var buttons := UIUtil.vbox(6)
 		buttons.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 		line.add_child(buttons)
-		var craft_text := "MAX" if level >= MountData.MAX_LEVEL else ("%s (%s)" % ["อัปเลเวล" if owned else "สร้าง", MountData.chance_text(id)])
+		var craft_text := "เต็มขั้น" if level >= MountData.MAX_LEVEL else ("%s (%s)" % ["อัปเลเวล" if owned else "สร้าง", MountData.chance_text(id)])
 		var craft := UIUtil.button(craft_text, &"PrimaryButton", Vector2(150, 56))
 		craft.name = "Craft"
 		craft.disabled = Game.mount_step_problem(id) != ""
@@ -2813,6 +2821,9 @@ func _build_settings() -> void:
 		GameSettings.screen_shake = on
 		GameSettings.save_settings())
 	box.add_child(shake)
+	# A switch is a thumb high on a phone.
+	for node in box.find_children("*", "CheckButton", true, false):
+		(node as Control).custom_minimum_size.y = 58
 	var save := UIUtil.button("บันทึกเกม", &"PrimaryButton", Vector2(320, 66))
 	save.pressed.connect(func():
 		if Game.save():
@@ -2862,7 +2873,7 @@ func _open_backup() -> void:
 	box.add_child(edit)
 	var destination_row := UIUtil.hbox(12)
 	box.add_child(destination_row)
-	destination_row.add_child(UIUtil.label("นำเข้าไปยังช่อง", &"BoldLabel"))
+	destination_row.add_child(UIUtil.label("นำเข้าลงจุด", &"BoldLabel"))
 	var destination := OptionButton.new()
 	destination.custom_minimum_size = Vector2(370, 56)
 	var suggested := Game.free_slot()
@@ -2870,7 +2881,7 @@ func _open_backup() -> void:
 		suggested = Game.slot
 	for save_slot in range(1, Game.SLOT_COUNT + 1):
 		var info := Game.slot_info(save_slot)
-		var title := "ช่อง %d · ว่าง" % save_slot if info.is_empty() else ("ช่อง %d · เซฟเสียหาย %s" % [save_slot, info.name] if bool(info.get("damaged", false)) else "ช่อง %d · %s Lv.%d" % [save_slot, info.name, info.level])
+		var title := "จุด %d · ว่าง" % save_slot if info.is_empty() else ("จุด %d · เซฟเสียหาย %s" % [save_slot, info.name] if bool(info.get("damaged", false)) else "จุด %d · %s Lv.%d" % [save_slot, info.name, info.level])
 		destination.add_item(title, save_slot)
 	destination.select(suggested - 1)
 	destination_row.add_child(destination)
@@ -2897,11 +2908,11 @@ func _confirm_backup(code: String, target_slot: int) -> void:
 		return
 	var existing := Game.slot_info(target_slot)
 	var cls := JobData.resolve(StringName(info["class"]), int(info.adv))
-	var message := "%s · %s · Lv.%d\nพื้นที่: %s\nเวลาเล่น: %s\n\nปลายทาง: ช่อง %d" % [
+	var message := "%s · %s · Lv.%d\nพื้นที่: %s\nเวลาเล่น: %s\n\nปลายทาง: จุด %d" % [
 		info.name, cls.name, int(info.level), ZoneData.get_zone(StringName(info.zone)).name,
 		UIUtil.format_play_time(float(info.play_time)), target_slot]
 	if not existing.is_empty():
-		message += "\nจะแทนที่ %s (Lv.%d) ในช่องนี้" % [existing.name, int(existing.level)]
+		message += "\nจะแทนที่ %s (Lv.%d) ที่จุดนี้" % [existing.name, int(existing.level)]
 	else:
 		message += " (ว่าง)"
 	var approved: bool = await ModalDialog.confirm(self, "ตรวจสอบเซฟก่อนนำเข้า", message,
@@ -2909,7 +2920,7 @@ func _confirm_backup(code: String, target_slot: int) -> void:
 	if not approved:
 		return
 	if Game.import_code(code, target_slot):
-		Game.say("นำเข้าเซฟช่อง %d สำเร็จ!" % target_slot, &"success")
+		Game.say("นำเข้าเซฟลงจุด %d สำเร็จ!" % target_slot, &"success")
 		close_menu()
 	else:
 		Game.say("นำเข้าไม่สำเร็จ กรุณาตรวจรหัสและพื้นที่จัดเก็บ", &"warning")

@@ -208,16 +208,20 @@ func _ready() -> void:
 	Game.leveled_up.connect(_on_level_up)
 	Game.achievement_earned.connect(func(id: String):
 		var entry := Achievements.entry(id)
-		if not entry.is_empty():
+		if not entry.is_empty() and not Tutorial.leading():
 			hud.show_banner("ความสำเร็จ: %s" % String(entry.name)))
 	Game.paragon_leveled.connect(func(level: int):
 		hud.show_banner("ระดับเหนือเลเวล ดาว %d!" % level)
-		Game.say("ได้แต้มพาราก้อน +1 (เมนูตัวละคร)", &"success")
+		Game.say("ได้แต้มดาว +1 ใช้ได้ที่ต้นไม้ดาว (เมนูตัวละคร)", &"success")
 		AudioManager.play_sfx(&"level_up")
 		# ★300 opens the God promotion at the Job Master.
 		if level >= JobData.GOD_STARS and Game.adv() == JobData.GOD_ADV - 1 and Game.class_id() != ClassData.LEGACY:
 			hud.show_banner("ถึงดาว %d! เปลี่ยนอาชีพขั้นเทพเจ้าได้แล้ว!" % JobData.GOD_STARS)
 			Game.say("ไปหาปรมาจารย์ผู้เปลี่ยนชะตา เพื่อเลื่อนขั้นเป็น \"%s\"" % JobData.god_name(Game.class_id()), &"quest"))
+	# The closed ones take no part in drawing.
+	var rest := LayerRest.new()
+	add_child(rest)
+	rest.watch_all(self)
 	BootTrace.mark("main_screens_built")
 	# The page reopened itself to give memory back (SelfRefresh): straight on with the game.
 	var note := SelfRefresh.take_return()
@@ -340,10 +344,24 @@ func _pick_class(slot: int) -> void:
 func _enter_loaded() -> void:
 	hud.visible = true
 	Game.playing = true
+	_wake_fallen()
 	BootTrace.mark("enter_world_start")
 	await go(await _first_map(Game.current_zone if Game.current_zone != &"" else &"town"), true)
 	BootTrace.mark("enter_world_done")
 	_tell_war_waits()
+
+
+## The page was closed while the hero lay beaten: it wakes in the village with half its
+## health, as after any fall. (It stood in the field with 0 HP and fell again at the first
+## touch, paying gold twice.)
+func _wake_fallen() -> void:
+	if int(Game.profile.get("hp", 1)) > 0:
+		return
+	var stats := Game.stats_now()
+	Game.profile.hp = int(stats.max_hp * 0.5)
+	Game.profile.mp = stats.max_mp
+	if Game.current_zone != &"guildwar" and not bool(ZoneData.get_zone(Game.current_zone).get("revive_here", false)):
+		Game.current_zone = &"town"
 
 
 ## Where a hero just loaded goes first: `to`, or straight back into the guild war it was cut
@@ -430,6 +448,7 @@ func refresh_here() -> void:
 
 func _back_to_title() -> void:
 	Game.playing = false
+	LootDrop.take_all(get_tree())
 	Game.save()
 	await _fade_to(1.0, 0.3)
 	_show_title()
@@ -458,16 +477,12 @@ func _clear_zone() -> void:
 	SeatedSkirt.release_cache()
 	DivineGearArt.release_cache()
 	OutfitDye.clear_cache()
-	# Skill art meshes of every class seen (world players cast theirs too): ~35 MB of
-	# vertex buffers after a field that a village never needs.
-	BuffArt.release_mesh_cache()
-	EliteSkillArt.release_mesh_cache()
-	SpellSpectacle.release_mesh_cache()
-	VfxArt.release_mesh_cache()
-	BardSkillArt.release_mesh_cache()
-	MuayThaiArt.release_mesh_cache()
-	ShadowSkillArt.release_mesh_cache()
-	LordSkillArt.release_mesh_cache()
+	# The skill art of every class (world players cast theirs too) is wanted again in every
+	# zone, the village included, and is warmed there behind the curtain (VfxArt.warm_up,
+	# SpellSpectacle.warm_geometry): MeshLean made it some 7 MB, it stays, and each journey is
+	# shorter by building it. What only the last field cast goes.
+	SignatureKit.release_pool()
+	MuayThaiArt.release_pool()
 	SkillInk.release_mesh_cache()
 	ShaderBurst.release_mesh_cache()
 	ThunderStormArt.release_mesh_cache()
@@ -498,6 +513,7 @@ func go(zone_id: StringName, instant := false, warping := false) -> void:
 		await _fade_to(1.0, 0.35)
 	if dialog.is_open:
 		dialog.close()
+	LootDrop.take_all(get_tree())
 	_clear_zone()
 	await get_tree().process_frame
 	Game.current_zone = zone_id
@@ -605,7 +621,7 @@ func _on_hero_died() -> void:
 	var lost := int(Game.profile.gold * 0.05)
 	Game.add_gold(-lost)
 	if lost > 0:
-		Game.say("เสียเหรียญ %d จากการพ่ายแพ้" % lost, &"warning")
+		Game.say("เสีย %s เหรียญจากการพ่ายแพ้" % PlayerStall.thousands(lost), &"warning")
 	hud.show_death(false)
 	# A trip started meanwhile (a town scroll used from the bag during the pause) finishes
 	# first; forcing a second trip on top of it built two zones at once.
@@ -740,27 +756,32 @@ func _on_world_tapped(at: Vector2) -> void:
 
 
 func _on_level_up(level: int) -> void:
+	# Several levels can come at once: what each of them opens is told.
+	var gain := maxi(1, Game.level_gain)
+	var before_level := level - gain
 	hud.show_banner("เลเวลอัป! Lv.%d" % level)
-	Game.say("ได้แต้มสถานะ +%d (เปิดเมนูเพื่อใช้)" % Game.STAT_POINTS_PER_LEVEL, &"success")
+	Game.say("ได้แต้มสถานะ +%d (เปิดเมนูเพื่อใช้)" % (Game.STAT_POINTS_PER_LEVEL * gain), &"success")
 	for skill in Game.skill_pool():
-		if int(skill.level) == level:
+		if int(skill.level) > before_level and int(skill.level) <= level:
 			if Game.skill_unlocked(skill) and int(skill.get("stage", 0)) > 0:
 				# A skill line evolved (ClassData.has_lines): same slot, same stars.
 				var before: Dictionary = ClassData.line_stages(Game.class_id(), ClassData.rank_id(skill))[int(skill.stage) - 1]
 				hud.show_banner("สกิลวิวัฒน์! %s → %s" % [before.name, skill.name])
 				Game.say("สกิล %s วิวัฒน์เป็น %s! (ช่องเดิม ดาวเดิม)" % [before.name, skill.name], &"quest")
 			elif Game.skill_unlocked(skill):
-				Game.say("ปลดล็อกสกิลใหม่: %s! (ใส่ในแถบสกิลได้ที่เมนูสกิล)" % skill.name, &"quest")
+				# It takes an empty slot of its kind by itself (Game.fill_loadout).
+				var on_bar := Game.loadout().has(String(skill.id))
+				Game.say("ปลดล็อกสกิลใหม่: %s! (%s)" % [skill.name, "อยู่ในช่องสกิลแล้ว กดใช้ได้เลย" if on_bar else "ใส่ในแถบสกิลได้ที่เมนูสกิล"], &"quest")
 			elif not SkillBook.is_book(skill):
 				Game.say("สกิล %s ต้อง%s ก่อน — ไปหาปรมาจารย์ผู้เปลี่ยนชะตา" % [skill.name, Game.skill_lock_reason(skill).trim_prefix("ต้อง")], &"quest")
 	# Books whose level has come (SkillBook): the Skill Master sells them.
 	for stage in SkillBook.stages(Game.class_id()):
-		if int(stage.level) == level and not SkillBook.learned(Game.profile, stage):
+		if int(stage.level) > before_level and int(stage.level) <= level and not SkillBook.learned(Game.profile, stage):
 			var why := Game.book_problem(stage)
 			Game.say("ท่า %s เรียนได้แล้วจาก%s (ปรมาจารย์สกิลขาย %d เหรียญ)%s" % [stage.name, SkillBook.name_of({"id": String(stage.id)}), SkillBook.price(stage), "" if why == "" else " · " + why], &"quest")
-	if Game.class_id() != ClassData.LEGACY and Game.adv() < JobData.GOD_ADV and level == Game.next_step_level() and Game.next_step_stars() <= int(Game.paragon().level):
+	if Game.class_id() != ClassData.LEGACY and Game.adv() < JobData.GOD_ADV and level >= Game.next_step_level() and before_level < Game.next_step_level() and Game.next_step_stars() <= int(Game.paragon().level):
 		hud.show_banner("เปลี่ยนอาชีพขั้นต่อไปได้แล้ว!")
-		Game.say("สกิลเลเวล %d ขึ้นไปต้องเปลี่ยนอาชีพ ไปหาปรมาจารย์ผู้เปลี่ยนชะตา" % level, &"quest")
+		Game.say("สกิลเลเวล %d ขึ้นไปต้องเปลี่ยนอาชีพ ไปหาปรมาจารย์ผู้เปลี่ยนชะตา" % Game.next_step_level(), &"quest")
 
 
 # ---------------------------------------------------------------------------
@@ -788,7 +809,7 @@ func _on_npc(role: String) -> void:
 			dialog.say("เจ้าของคลัง", "ของที่ยังไม่ใช้ฝากไว้กับข้าได้ปลอดภัย คลังนี้ใช้ร่วมกันทุกตัวละคร (จุ %d ช่อง) ชุดเกราะและอาวุธของอาชีพอื่นเบิกได้เฉพาะตัวละครอาชีพนั้น หรือจะจ่ายเหรียญขยายกระเป๋าเพิ่มทีละ %d ช่องก็ได้ ตอนนี้กระเป๋ามี %d ช่อง" % [Game.STORAGE_SIZE, Game.BAG_STEP, Game.bag_size()], [
 				{"label": "เปิดคลัง", "action": func(): storage.open_storage()}, {"label": "ไว้ก่อน"}])
 		"skill":
-			dialog.say("ปรมาจารย์สกิล", "ท่าใหม่และท่าวิวัฒน์ต้องเรียนจากตำรา ข้าขายตำราของอาชีพเจ้า หรือจะหาจากมอนสเตอร์ที่ดรอปก็ได้ อ่านได้เมื่อเลเวลถึงและอัพค่าพลังถึงเกณฑ์ ส่วนดาวสกิล 1-5 ขึ้นเองเมื่อใช้ท่านั้นสู้ ดาว 4-5 ต้องใช้กับบอสหรือมอนเลเวลใกล้ตัว", [
+			dialog.say("ปรมาจารย์สกิล", "ท่าใหม่และท่าวิวัฒน์ต้องเรียนจากตำรา ข้าขายตำราของอาชีพเจ้า หรือจะหาจากมอนสเตอร์ที่ดรอปก็ได้ อ่านได้เมื่อเลเวลถึงและอัปค่าพลังถึงเกณฑ์ ส่วนดาวสกิล 1-5 ขึ้นเองเมื่อใช้ท่านั้นสู้ ดาว 4-5 ต้องใช้กับบอสหรือมอนเลเวลใกล้ตัว", [
 				{"label": "ดูตำราและสกิล", "action": func(): trainer.open_trainer()}, {"label": "ไว้ก่อน"}])
 		"registry":
 			dialog.say("นายทะเบียนเกม", "สมุดทะเบียนเล่มนี้จดชื่อทุกคนที่เล่นในโลกนี้ อาชีพ เลเวล กิลด์ และใครออนไลน์อยู่ที่แมพไหนตอนนี้ อยากออกล่ากับใคร ไปหาเขาที่แมพนั้นแล้วแตะที่ตัวเพื่อชวนเข้าปาร์ตี้ (ปาร์ตี้ละ %d คนรวมคุณ แบ่ง EXP กันทุกตัวที่ล้มได้) คนแปลกหน้าจะตอบรับถ้าเลเวลห่างกันไม่เกิน %d (ระดับดาว Lv.100 ด้วยกันชวนกันได้หมด) เพื่อนร่วมกิลด์ตอบรับเสมอ" % [Game.PARTY_SIZE, Game.PARTY_LEVEL_GAP], [
@@ -870,7 +891,7 @@ func _on_npc(role: String) -> void:
 			AudioManager.play_sfx(&"heal")
 			dialog.say("ซิสเตอร์เมตตา", "ขอแสงสว่างคุ้มครองเจ้า... HP และ MP ฟื้นเต็มแล้วจ้ะ ไม่ต้องเสียเงินเลย")
 		"guide":
-			dialog.say("ครูฝึกใจดี", "• แตะปุ่มดาบใหญ่เพื่อล็อกเป้าและโจมตีอัตโนมัติ\n• อาชีพที่เลือกตอนสร้างตัวละครใช้สกิลได้ตั้งแต่เลเวล 1 พอถึงเลเวล %d ไปหาปรมาจารย์ผู้เปลี่ยนชะตาเพื่อเลื่อนขั้นอาชีพ\n• สกิลปลดล็อกตามเลเวล เลือกใส่ช่องสกิล 8 ช่องและช่องบัฟ 3 ช่องได้ที่เมนูสกิล และอัปดาวสกิลที่ปรมาจารย์สกิล\n• เมนูมุมขวาบนใช้อัปแต้มสถานะ จัดแถบสกิล และสวมใส่ไอเทม\n• เสาวาปคริสตัลสีฟ้า (ในเมืองและทุกแมพ) พาไปแมพที่เลเวลถึงหรือกลับเมืองได้ฟรี\n• อยากมีเพื่อนร่วมทาง เดินเข้าไปหาผู้เล่นคนอื่นในแมพแล้วแตะที่ตัวเขาเพื่อชวนเข้าปาร์ตี้ (ปาร์ตี้ละ 3 คนรวมคุณ แบ่ง EXP กัน) ส่วนปุ่มออนไลน์มุมขวาบนบอกว่าใครเล่นอยู่ที่แมพไหน\n• เข้าประตูแสงทางเหนือเพื่อไปล่ามอนสเตอร์ในทุ่งหญ้า" % JobData.TIER_LEVELS[0])
+			dialog.say("ครูฝึกใจดี", "• แตะปุ่มดาบใหญ่เพื่อล็อกเป้าและโจมตีอัตโนมัติ\n• อาชีพที่เลือกตอนสร้างตัวละครใช้ท่าแรกได้ตั้งแต่เลเวล 1 พอถึงเลเวล %d ไปหาปรมาจารย์ผู้เปลี่ยนชะตาเพื่อเลื่อนขั้นอาชีพ\n• ท่าใหม่เรียนจากตำรา (ปรมาจารย์สกิลขาย หรือมอนสเตอร์ดรอป) เมื่อเลเวลและค่าพลังถึง เลือกใส่ช่องสกิล %d ช่องและช่องบัฟ %d ช่องได้ที่เมนูสกิล ส่วนดาวสกิลขึ้นเองเมื่อใช้ท่านั้นสู้บ่อยๆ\n• เมนูมุมขวาบนใช้อัปแต้มสถานะ จัดแถบสกิล และสวมใส่ไอเทม\n• เสาวาร์ปคริสตัลสีฟ้า (ในเมืองและทุกแมพ) พาไปแมพที่เลเวลถึงหรือกลับเมืองได้ฟรี\n• อยากมีเพื่อนร่วมทาง เดินเข้าไปหาผู้เล่นคนอื่นในแมพแล้วแตะที่ตัวเขาเพื่อชวนเข้าปาร์ตี้ (ปาร์ตี้ละ %d คนรวมคุณ แบ่ง EXP กัน) ส่วนปุ่มออนไลน์มุมขวาบนบอกว่าใครเล่นอยู่ที่แมพไหน\n• เข้าประตูแสงทางเหนือเพื่อไปล่ามอนสเตอร์ในทุ่งหญ้า" % [JobData.TIER_LEVELS[0], ClassData.SLOTS, ClassData.BUFF_SLOTS, Game.PARTY_SIZE])
 
 
 ## The keeper of เขาวงกตหนึ่งในใต้หล้า: the rules, this week's board and the way in.
@@ -968,7 +989,7 @@ func _write_hall_notice() -> void:
 	column.add_child(row)
 	var edit := LineEdit.new()
 	edit.name = "NoticeText"
-	edit.placeholder_text = "เช่น นัดรวมพลรอบ 21:30 คืนนี้"
+	edit.placeholder_text = "เช่น นัดรวมพลรอบ 20:30 คืนนี้"
 	edit.max_length = GuildHallData.NOTICE_MAX
 	edit.text = String(Game.profile.get(GuildHallData.NOTICE_KEY, ""))
 	edit.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -1058,7 +1079,7 @@ func _talk_daily() -> void:
 		var template := Game.daily_template(entry.id)
 		var target := Game.daily_target(entry)
 		var mark := "[เสร็จ]" if entry.claimed else ("[รับ]" if int(entry.progress) >= target else "[ ]")
-		lines.append("%s %s — %s (%d/%d)" % [mark, template.name, String(template.desc) % target, int(entry.progress), target])
+		lines.append("%s %s — %s (%s/%s)" % [mark, template.name, String(template.desc).replace("%d", PlayerStall.thousands(target)), PlayerStall.thousands(int(entry.progress)), PlayerStall.thousands(target)])
 	var streak := Game.daily_streak()
 	if streak > 0:
 		lines.append("ติดต่อกัน %d วัน (โบนัสรางวัล +%d%%)  ทำครบทั้ง 3 งานรับหีบรางวัลพิเศษ" % [streak, int(minf(float(streak) - 1.0, 6.0) * 10.0)])
@@ -1090,7 +1111,7 @@ func _show_advance() -> void:
 	var info := Game.next_step()
 	var need := Game.next_step_level()
 	if int(Game.profile.level) < need:
-		dialog.say(speaker, "ขั้นต่อไปของเจ้าคือ \"%s\" ฝึกฝนจนถึงเลเวล %d แล้วมาหาข้า จะได้สกิลชุดใหม่และพลังที่เพิ่มขึ้น" % [info.name, need])
+		dialog.say(speaker, "ขั้นต่อไปของเจ้าคือ \"%s\" ฝึกฝนจนถึงเลเวล %d แล้วมาหาข้า จะได้พลังที่เพิ่มขึ้นและเรียนท่าชุดใหม่ได้" % [info.name, need])
 		return
 	var stars := Game.next_step_stars()
 	if int(Game.paragon().level) < stars:
@@ -1116,8 +1137,18 @@ func _confirm_advance() -> void:
 	if Game.is_god():
 		Game.say("ก้าวสู่ความเป็นเทพ! \"%s\" — %s พลังทุกด้านพุ่งสูงขึ้น" % [Game.class_data().name, Game.class_data().title], &"success")
 	else:
-		Game.say("เปลี่ยนอาชีพแล้ว! พลังและค่าสถานะเพิ่มขึ้น ปลดล็อกสกิลชุดใหม่", &"success")
+		Game.say("เปลี่ยนอาชีพแล้ว! พลังและค่าสถานะเพิ่มขึ้น เรียนท่าชุดใหม่ได้จากตำราที่ปรมาจารย์สกิล", &"success")
 	Game.save()
+
+
+## " (เข้าได้เมื่อถึงเลเวล 7)" when the quest's map does not let the hero in yet: the elder
+## gives the first quest of a map a level early.
+func _not_yet_open(quest: Dictionary) -> String:
+	var zone_id := StringName(quest.zone)
+	if ZoneData.access_reason(zone_id, int(Game.profile.level), int(Game.paragon().level)) == "":
+		return ""
+	var level := int(ZoneData.get_zone(zone_id).get("level", [1, 1])[0])
+	return " (เข้าได้เมื่อถึงเลเวล %d)" % level if int(Game.profile.level) < level else ""
 
 
 func _talk_elder() -> void:
@@ -1134,15 +1165,16 @@ func _talk_elder() -> void:
 			if problem != "":
 				dialog.say(name_text, problem)
 				return
-			dialog.say(name_text, "เควสต์: %s\n%s\nเป้าหมาย: ปราบ%s %d ตัว ที่%s\nรางวัล: EXP %s • เหรียญ %s" % [quest.name, quest.desc,
-				MonsterData.get_monster(StringName(quest.target)).name, int(quest.count), ZoneData.get_zone(StringName(quest.zone)).name,
+			dialog.say(name_text, "เควสต์: %s\n%s\nเป้าหมาย: ปราบ%s %d ตัว ที่%s%s\nรางวัล: EXP %s • เหรียญ %s" % [quest.name, quest.desc,
+				MonsterData.get_monster(StringName(quest.target)).name, int(quest.count), ZoneData.get_zone(StringName(quest.zone)).name, _not_yet_open(quest),
 				PlayerStall.thousands(int(quest.exp)), PlayerStall.thousands(int(quest.gold))], [
 				{"label": "รับเควสต์", "action": func():
 					Game.set_quest(quest_id, "active", 0)
 					Game.say("รับเควสต์: %s" % quest.name, &"quest")}, {"label": "ไว้ก่อน"}])
 		"active":
 			var progress := int(Game.quest_state(quest_id).get("progress", 0))
-			dialog.say(name_text, "ยังไม่เสร็จนะ... %s %d/%d ตัว สู้ๆ!" % [MonsterData.get_monster(StringName(quest.target)).name, progress, int(quest.count)])
+			dialog.say(name_text, "ยังไม่เสร็จนะ... %s %d/%d ตัว ที่%s%s สู้ๆ!" % [MonsterData.get_monster(StringName(quest.target)).name, progress, int(quest.count),
+				ZoneData.get_zone(StringName(quest.zone)).name, _not_yet_open(quest)])
 		"ready":
 			dialog.say(name_text, "เยี่ยมมาก! เจ้าทำได้จริงๆ นี่คือรางวัลสำหรับ \"%s\"" % quest.name, [
 				{"label": "รับรางวัล", "action": func(): _reward_quest(quest_id)}])
@@ -1169,5 +1201,5 @@ func _reward_quest(quest_id: String) -> void:
 		if Game.give_or_store(piece):
 			Game.say("ได้รับ %s!" % ItemData.name_of(piece), &"quest")
 	AudioManager.play_sfx(&"quest_complete")
-	Game.say("เควสต์สำเร็จ! EXP +%d เหรียญ +%d" % [int(quest.exp), int(quest.gold)], &"success")
+	Game.say("เควสต์สำเร็จ! EXP +%s เหรียญ +%s" % [PlayerStall.thousands(int(quest.exp)), PlayerStall.thousands(int(quest.gold))], &"success")
 	Game.save()

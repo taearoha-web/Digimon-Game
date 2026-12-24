@@ -54,9 +54,9 @@ func stars(cls: StringName) -> Array:
 	return out
 
 
-## The class's two Ascension skills (ultimate, buff).
+## The class's two Ascension skills (ultimate, buff); the จตุรเทพ set's own is not one of them.
 func ascension(cls: StringName) -> Array:
-	return ClassData.pool(cls).filter(func(s: Dictionary) -> bool: return AscendSkillData.is_ascend(s))
+	return ClassData.pool(cls).filter(func(s: Dictionary) -> bool: return AscendSkillData.is_ascend(s) and not ChaturSkillData.is_chatur(s))
 
 
 ## The star skills cast on a real field: the four below the god tier and the Ascension buff.

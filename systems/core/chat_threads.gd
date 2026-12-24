@@ -76,7 +76,7 @@ static func news(i: int, t: float) -> Dictionary:
 	var out := {"gear": WorldGear.gear(i, t), "fails": 0}
 	for kind in ["enhance_ok", "enhance_fail", "set_piece", "divine_piece", "wings_up", "mount_up", "drop"]:
 		out[kind] = {}
-	for e in WorldGear.events(i, t - w, t):
+	for e in WorldGear.events(i, t - w, t, false):
 		var kind := String(e.get("kind", ""))
 		# A second Dragon God piece from the isle is a drop to talk of too (it wears the first).
 		if kind == "spare":

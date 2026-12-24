@@ -37,7 +37,7 @@ static func world_kinds(i: int, t: float, was := PackedStringArray()) -> PackedS
 	var out := PackedStringArray()
 	if i < 0 or i >= WorldPlayers.size():
 		return out
-	if Candy.ai_on and t > float(Candy.FROM) and not WorldPlayers.session_at(i, t).is_empty():
+	if Candy.ai_on and WorldPlayers.played_minutes(i, t) > WorldPlayers._candy_from(i) and not WorldPlayers.session_at(i, t).is_empty():
 		out.append(CANDY)
 	if SantaBox.ai_on:
 		if SantaBox.prewarm(i, t, Time.get_ticks_usec() + PREWARM_USEC):

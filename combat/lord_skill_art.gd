@@ -617,7 +617,7 @@ static func mesh(kind: String) -> ArrayMesh:
 		"shield": _shield(st)
 		"plumes": _plumes(st)
 		"orb": _orb(st)
-	var result := st.commit()
+	var result := MeshLean.commit(st)
 	_meshes[kind] = result
 	return result
 

@@ -43,10 +43,10 @@ const SEND_GAP_MS := 1200
 ## back from the background does not replay what it missed).
 const LUCK_CATCH_UP := 90.0
 const GENERIC_JACKPOT := "%s ได้รับของแจ็กพอตจาก%s!"
-const RARE_HERE := "%s ปรากฏตัวที่%s! เหลือ %d นาที"
+const RARE_HERE := "%s ปรากฏตัวที่%s (ดาว %d+)! เหลือ %d นาที"
 const RARE_SLAIN := "%s ปราบ%sที่%sได้แล้ว!"
 const FOX_GATHER := "บอสโลก %sจะตื่นใน %d นาที! รวมตัวที่%s (ดาว %d+)"
-const FOX_AWAKE := "%sตื่นแล้วที่%s! เหลือ %d นาที"
+const FOX_AWAKE := "%sตื่นแล้วที่%s (ดาว %d+)! เหลือ %d นาที"
 const ASCENDED := "%s ผ่าน%s เปลี่ยนอาชีพขั้นที่ 6 แล้ว!"
 ## tick() looks for world players' passes this often (WorldPlayers.take_ascended).
 const ASCEND_EVERY := 15.0
@@ -216,7 +216,7 @@ static func tick(t: float) -> void:
 		_rare_told = int(event.window)
 		if not WorldEvents.rare_done(int(event.window)):
 			var minutes := maxi(1, int(ceil((float(event.until) - t) / 60.0)))
-			show(clean(RARE_HERE % [WorldEvents.NAME_RARE, SkyIsleData.TITLE, minutes]), "rare")
+			show(clean(RARE_HERE % [WorldEvents.NAME_RARE, SkyIsleData.TITLE, SkyIsleData.ENTRY_STAR, minutes]), "rare")
 	_tell_fox(t)
 	if _luck_t >= 0.0 and t > _luck_t and t - _luck_t <= LUCK_CATCH_UP:
 		for e in IsleLuck.look(_luck_t, t):
@@ -254,7 +254,7 @@ static func _tell_fox(t: float) -> void:
 	_fox_told = n
 	var over := float(w.until) - t
 	if over > 60.0 and not FoxRaid.is_down(n):
-		show(clean(FOX_AWAKE % [FoxShrineData.BOSS_NAME, FoxShrineData.TITLE, int(ceil(over / 60.0))]), "fox")
+		show(clean(FOX_AWAKE % [FoxShrineData.BOSS_NAME, FoxShrineData.TITLE, FoxShrineData.ENTRY_STAR, int(ceil(over / 60.0))]), "fox")
 
 
 ## The world players' jackpots announced since the last call (WorldPresence: the others

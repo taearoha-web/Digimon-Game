@@ -2,7 +2,7 @@ class_name StatBuild
 extends RefCounted
 ## What the stat points a player spends (profile "attrs": STR / INT / DEX / VIT, three a
 ## level and one a star past Lv.100 (points_for): 297 at Lv.100, 797 at ★500) do beyond the base formulas (HeroStats.compute), and what the
-## gear asks of them (the owner's MU-style rule: "ใช้การอัพค่าเพื่อใส่ของ").
+## gear asks of them (the owner's MU-style rule: "ใช้การอัปค่าเพื่อใส่ของ").
 ##
 ## Only the points the player spent count here, not the class's automatic growth per
 ## level or a job advancement's attributes: those are the same for everyone of a class,
@@ -213,15 +213,15 @@ static func usable(profile: Dictionary) -> Dictionary:
 	return out
 
 
-## "ต้องอัพ INT 42 (ขาดอีก 5 แต้ม)" / "ต้องอัพ INT 42 (ครบแล้ว)": a stat need and what
+## "ต้องอัป INT 42 (ขาดอีก 5 แต้ม)" / "ต้องอัป INT 42 (ครบแล้ว)": a stat need and what
 ## `profile` still lacks for it (its own points put in, spent), read fresh each time the
 ## page is built, so every point put in shows at once.
 static func need_line(stat: String, points: int, profile: Dictionary) -> String:
 	var short := maxi(0, points - int(spent(profile).get(stat, 0)))
-	return "ต้องอัพ %s %d (%s)" % [NAMES.get(stat, stat.to_upper()), points, ("ขาดอีก %d แต้ม" % short) if short > 0 else "ครบแล้ว"]
+	return "ต้องอัป %s %d (%s)" % [NAMES.get(stat, stat.to_upper()), points, ("ขาดอีก %d แต้ม" % short) if short > 0 else "ครบแล้ว"]
 
 
-## "ต้องอัพ STR 125 (ขาดอีก 12 แต้ม)" for a piece (with what the viewer lacks), "" for none.
+## "ต้องอัป STR 125 (ขาดอีก 12 แต้ม)" for a piece (with what the viewer lacks), "" for none.
 static func need_text(item: Dictionary, profile: Dictionary) -> String:
 	if profile.is_empty() or not profile.has("class"):
 		return ""
@@ -231,7 +231,7 @@ static func need_text(item: Dictionary, profile: Dictionary) -> String:
 		return ""
 	# Another class's piece: its need alone (this hero can't wear it anyway).
 	if cls != "" and cls != String(profile["class"]):
-		return "ต้องอัพ %s %d" % [NAMES[n.stat], int(n.points)]
+		return "ต้องอัป %s %d" % [NAMES[n.stat], int(n.points)]
 	return need_line(String(n.stat), int(n.points), profile)
 
 

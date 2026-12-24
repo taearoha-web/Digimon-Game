@@ -202,7 +202,7 @@ func _chat() -> void:
 		"ลูกแก้วจิ้งจอกหาจากไหน": [FoxShrineData.TITLE],
 		"จิ้งจอกเก้าหางอยู่ที่ไหน": [FoxShrineData.TITLE],
 	}
-	var t := float(FoxLoot.OPEN_UNIX) + 40000.0
+	var t := maxf(float(FoxLoot.OPEN_UNIX), float(WorldPlayers.START_UNIX)) + 40000.0
 	var said := 0
 	for i in range(0, WorldPlayers.size()):
 		if said >= 12:

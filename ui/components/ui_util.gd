@@ -100,6 +100,73 @@ static func button(text: String, variation: StringName = &"", min_size := Vector
 	return b
 
 
+## `text` with places to break its long Thai phrases: a hair space (a pixel wide) before the
+## words that begin with เ แ โ ไ ใ and before the commonest others. The web engine has no Thai
+## dictionary: a phrase longer than its line was cut inside a word ("ได้" as "ไ" and "ด้"), and
+## now and then a whole line of it was left out. For narrow boxes (chat, speech bubbles);
+## phrases of up to PHRASE letters, and BBCode tags, stay as they are.
+const HAIR := "\u200a"
+const PHRASE := 14
+## (By their first letter.)
+const THAI_WORDS := {0x0e17: ["ที่"], 0x0e02: ["ของ", "ขาย"], 0x0e01: ["กับ", "กว่า"], 0x0e08: ["จาก"], 0x0e16: ["ถึง"], 0x0e14: ["ด้วย"], 0x0e2b: ["หรือ"], 0x0e0b: ["ซึ่ง"], 0x0e2d: ["อยู่", "อย่า"], 0x0e15: ["ต้อง", "ตัวละ", "ตอนนี้"], 0x0e1e: ["พร้อม"], 0x0e1c: ["ผู้"], 0x0e04: ["ความ", "ครับ", "ค่ะ", "คนละ"], 0x0e23: ["ราคา"], 0x0e0a: ["ชุด", "ช่วย"], 0x0e27: ["วันนี้"], 0x0e2a: ["สไลม์"]}
+
+
+static func breakable(text: String) -> String:
+	var out := ""
+	var at := 0
+	while at < text.length():
+		# One run without spaces and tags at a time.
+		var code := text.unicode_at(at)
+		if code == 0x5b:
+			var close := text.find("]", at)
+			close = text.length() - 1 if close < 0 else close
+			out += text.substr(at, close + 1 - at)
+			at = close + 1
+			continue
+		var end := at
+		while end < text.length() and text.unicode_at(end) > 0x20 and text.unicode_at(end) != 0x5b:
+			end += 1
+		if end == at:
+			out += text[at]
+			at += 1
+			continue
+		out += _breakable_phrase(text.substr(at, end - at)) if end - at > PHRASE else text.substr(at, end - at)
+		at = end
+	return out
+
+
+static func _breakable_phrase(phrase: String) -> String:
+	var out := ""
+	var from := 0
+	for i in range(2, phrase.length() - 1):
+		var before := phrase.unicode_at(i - 1)
+		# Only after a Thai letter or sign that ends something (not after a leading vowel).
+		if i - from < 2 or before < 0x0e01 or before > 0x0e4e or (before >= 0x0e40 and before <= 0x0e44):
+			continue
+		var code := phrase.unicode_at(i)
+		var here := false
+		if code >= 0x0e40 and code <= 0x0e44:
+			# (ส before a leading vowel often belongs to it, สไลม์: only after a vowel, บอสเกิด.)
+			var prior := phrase.unicode_at(i - 2)
+			here = before != 0x0e2a or ((prior == 0x0e2d or prior >= 0x0e30) and not phrase.substr(i, 3) == "ไลม")
+		else:
+			for word in THAI_WORDS.get(code, []):
+				if phrase.substr(i, word.length()) == word:
+					here = true
+					break
+		if here:
+			out += phrase.substr(from, i - from) + HAIR
+			from = i
+	return out + phrase.substr(from)
+
+
+## Tab `b` of a row: the chosen one is lit and takes no second tap (switched off alone it
+## read as a tab that is not open yet).
+static func mark_tab(b: Button, chosen: bool, variation: StringName = &"") -> void:
+	b.disabled = chosen
+	b.theme_type_variation = &"ChosenTab" if chosen else variation
+
+
 ## Lets every finger press the button. Godot turns only the first finger on the screen into
 ## the mouse and an ordinary Button hears nothing but the mouse: with the left thumb on the
 ## stick, a tap of the right one on the menu, a party card or an invitation did nothing. The

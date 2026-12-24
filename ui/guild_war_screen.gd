@@ -259,7 +259,7 @@ func _schedule_panel(box: VBoxContainer, t: float) -> void:
 		reg_text = "รอบ %s: 4 กิลด์ชิงปราสาท · อันดับในกิลด์ #%d — %s" % [GuildLeague.clock_text(next), place,
 			"ติดตัวจริง" if place > 0 and place <= GuildWarData.GUILD_SIDE else "ไม่ติด %d อันดับ (ชมการแข่งขันได้)" % GuildWarData.GUILD_SIDE]
 	else:
-		reg_text = "เข้ากิลด์ก่อนจึงสมัครลงสงครามได้"
+		reg_text = "เข้ากิลด์ก่อน จึงสมัครลงสงครามได้"
 	var reg_label := UIUtil.label(reg_text, &"SmallLabel")
 	reg_label.name = "LeagueRank"
 	reg_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
@@ -340,7 +340,7 @@ func _round_row(at: int, t: float) -> Control:
 				var places: PackedStringArray = []
 				var order := GuildLeague.placement(war)
 				for i in order.size():
-					places.append("%d.%s" % [i + 1, WorldPlayers.guild_name(order[i])])
+					places.append("%d. %s" % [i + 1, WorldPlayers.guild_name(order[i])])
 				text += " · %s%s%s" % [" ".join(places), " (ครองปราสาท)" if int(war.held) > 0 else "", " · คุณลงสนาม" if bool(state.get("real", false)) else ""]
 			else:
 				text += " · %s ชนะ%s" % [WorldPlayers.guild_name(int(war.win)), " (ครองปราสาท)" if int(war.held) > 0 else ""]
@@ -465,7 +465,7 @@ func _build_result(result: Dictionary) -> void:
 	for id in jewels:
 		prize += " · %s +%d" % [ItemData.JEWELS[id].name, int(jewels[id])]
 	if int(result.exp) > 0:
-		prize += " · EXP +%d" % int(result.exp)
+		prize += " · EXP +%s" % _commas(int(result.exp))
 	if int(result.get("league", 0)) > 0:
 		prize += " · แต้มลีกกิลด์ +%d" % int(result.league)
 	column.add_child(UIUtil.label("คุณฆ่า %d ครั้ง · ตาย %d ครั้ง   |   รางวัล: %s" % [int(result.kills), int(result.deaths), prize], &"SubHeaderLabel", HORIZONTAL_ALIGNMENT_CENTER))
@@ -872,7 +872,8 @@ func _refresh_party() -> void:
 			holder.add_child(_badge(Game.class_id()))
 			name_label.text = "%s (คุณ · หัวหน้า)" % String(Game.profile.get("name", "คุณ"))
 			var stars := int(Game.paragon().level)
-			detail.text = "%s · Lv.%d%s" % [String(Game.class_data().name), int(Game.profile.level), " ★%d" % stars if stars > 0 else ""]
+			# The badge shows the class: its name here left the hero's own name cut off.
+			detail.text = "Lv.%d%s" % [int(Game.profile.level), " ★%d" % stars if stars > 0 else ""]
 			card.add_theme_stylebox_override("panel", _card_style(UIPalette.GOLD, true))
 			name_label.add_theme_color_override("font_color", UIPalette.GOLD)
 		elif mate.is_empty():

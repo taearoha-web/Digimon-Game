@@ -297,7 +297,9 @@ func bind(p_zone: Zone) -> void:
 	for slot in skill_slots:
 		slot.visible = not town
 	_zone_label.text = String(zone.data.name)
-	show_banner(String(zone.data.name))
+	# The loading picture has just named it; a new hero's first words come alone (Tutorial).
+	if not Tutorial.leading():
+		show_banner(String(zone.data.name))
 	_target_panel.visible = false
 	_death_panel.visible = false
 	_death_title.text = "คุณพ่ายแพ้…"
@@ -413,8 +415,8 @@ func _process(delta: float) -> void:
 	if _event_in <= 0.0:
 		_event_in = 1.0
 		var t := WorldPresence.clock()
+		announce.hold = _war() != null or Tutorial.leading()
 		Announcer.tick(t)
-		announce.hold = _war() != null
 		_update_event_box(t)
 
 
@@ -430,7 +432,7 @@ func _call_to_war(t: float) -> void:
 		return
 	_called = at
 	var left := maxi(1, int(ceil((float(at) - t) / 60.0)))
-	var line := "สงครามกิลด์รอบ %s จะเริ่มในอีก %d นาที — รวมพลที่ผู้บัญชาการสงครามกิลด์ จัดปาร์ตี้ให้พร้อม" % [GuildLeague.clock_text(at), left]
+	var line := "สงครามกิลด์รอบ %s จะเริ่มในอีก %d นาที — %s" % [GuildLeague.clock_text(at), left, "รวมพลที่ผู้บัญชาการสงครามกิลด์ จัดปาร์ตี้ให้พร้อม" if Game.guild() > 0 else GuildLeague.gather_text()]
 	Game.say(line, &"quest")
 	Game.post_chat("world", "ประกาศสงครามกิลด์", line, GuildLeague.CROWN_COLOR)
 
@@ -753,12 +755,12 @@ func _build_tracker(frame: Control) -> void:
 		button.flat = true
 		button.alignment = HORIZONTAL_ALIGNMENT_RIGHT
 		button.focus_mode = Control.FOCUS_NONE
-		button.add_theme_font_size_override("font_size", 14)
+		button.add_theme_font_size_override("font_size", 16)
 		for key in ["font_color", "font_hover_color", "font_pressed_color", "font_focus_color"]:
 			button.add_theme_color_override(key, e[2])
 		button.add_theme_constant_override("outline_size", 4)
 		button.add_theme_color_override("font_outline_color", Color(0, 0, 0, 0.7))
-		button.custom_minimum_size = Vector2(0, 28)
+		button.custom_minimum_size = Vector2(0, 36)
 		var pad := StyleBoxFlat.new()
 		pad.bg_color = Color(1, 1, 1, 0.06)
 		pad.set_corner_radius_all(8)
@@ -815,7 +817,7 @@ func _update_target_frame() -> void:
 
 func _refresh_gold() -> void:
 	if _gold_label and not Game.profile.is_empty():
-		_gold_label.text = "%d" % int(Game.profile.gold)
+		_gold_label.text = PlayerStall.thousands(int(Game.profile.gold))
 
 
 func _refresh_portrait() -> void:
@@ -1333,7 +1335,7 @@ func _build_wing_row(column: Control) -> void:
 	_wing_row.visible = false
 	_gear_row.add_child(_wing_row)
 	# A single chip: it says the pose now ("ปีก · บิน") and a tap moves to the next one.
-	var chip := PanelContainer.new()
+	var chip := TapChip.new()
 	chip.name = "WingChip"
 	chip.custom_minimum_size = Vector2(0, CHIP_HEIGHT)
 	chip.mouse_filter = Control.MOUSE_FILTER_STOP
@@ -1400,7 +1402,7 @@ func _build_mount_row(_column: Control) -> void:
 	_mount_row.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_mount_row.visible = false
 	_gear_row.add_child(_mount_row)
-	_mount_chip = PanelContainer.new()
+	_mount_chip = TapChip.new()
 	_mount_chip.name = "MountChip"
 	_mount_chip.custom_minimum_size = Vector2(76, CHIP_HEIGHT)
 	_mount_chip.mouse_filter = Control.MOUSE_FILTER_STOP
@@ -2058,6 +2060,12 @@ func _unhandled_input(event: InputEvent) -> void:
 			menu_requested.emit(&"character")
 		KEY_J:
 			menu_requested.emit(&"quests")
+
+
+## A chip a thumb can hit: it takes the taps just above and below its thin plate too.
+class TapChip extends PanelContainer:
+	func _has_point(point: Vector2) -> bool:
+		return Rect2(Vector2.ZERO, size).grow_individual(4.0, 10.0, 4.0, 14.0).has_point(point)
 
 
 ## The buff lanes on the field HUD as one compact block: the lanes (own, from friends,

@@ -24,8 +24,9 @@ func _ready() -> void:
 			# The 50 star skills (ten of them 300-star god skills) sit in the pools too; StarSkillSequence choreographs those.
 			if not skill.has("star"):
 				count += 1
-	# 240: the 219 of the eleven classes and the Gunslinger's 21 (its 8 skill lines).
-	check(seen.size() == count and count == 240, "exactly the complete 240-skill catalogue (%d cues, %d skills; a class converted to skill lines drops the skills in no line)" % [seen.size(), count])
+	# 303: the 219 of the first eleven classes and 21 (8 skill lines) of each of the four newer
+	# ones: the Gunslinger, the Lunar, the Mechanic and the umbrella mage.
+	check(seen.size() == count and count == 303, "exactly the complete 303-skill catalogue (%d cues, %d skills; a class converted to skill lines drops the skills in no line)" % [seen.size(), count])
 	for rig in 3:
 		for family in SkillShow.FAMILY_COLORS:
 			var visual := HeroVisual.new()

@@ -289,7 +289,7 @@ func _fuzz() -> void:
 		"stars 300 as a float": func(p): p.paragon["level"] = 300.0,
 		"a float crit stat": func(p): p.equip.ring.stats["crit"] = 0.123,
 		"the guild hall notice": func(p): p[GuildHallData.NOTICE_KEY] = "ก".repeat(GuildHallData.NOTICE_MAX),
-		"a legend wings record": func(p): p[LegendWings.KEY] = {"done": 2970.0, "hold": {"2970": {"g": 1.0, "n": "", "s": 2.0}}, "hand": {"2971": ""}},
+		"a legend wings record": func(p): p[LegendWings.KEY] = {"done": float(LegendWings.FROM_WEEK), "hold": {str(LegendWings.FROM_WEEK): {"g": 1.0, "n": "", "s": 2.0}}, "hand": {str(LegendWings.FROM_WEEK + 1): ""}},
 		"the shop record as floats": func(p): p[RewardShop.KEY]["lc"] = 10.0,
 	}
 	for label in cases:

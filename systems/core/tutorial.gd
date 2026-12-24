@@ -44,8 +44,15 @@ const HINT_QUEST := "ใช้สกิลที่ปุ่มรอบดา�
 const TARGETS := {2: "elder", 3: "shop", 4: "warp", 6: "elder"}
 const FINISH_BANNER := "จบบทสอนเล่น! ของขวัญ: ยาเลือด 5 ขวด"
 
+## The first words stand alone this long at most (the welcome, the way to the elder and its
+## one repetition): after it the rest comes even if the hero has not gone there.
+const LEAD_MAX := 30.0
+
 ## TARGETS of the step in progress, "" for none: the village marks that villager.
 static var target := ""
+## A hint is being said right now: the toast lane shows it alone and longer (ToastLayer).
+static var speaking := false
+static var _lead_left := 0.0
 
 var main: Node
 ## The step in progress, 0 while nothing runs.
@@ -68,10 +75,23 @@ var _quest_told := false
 func _ready() -> void:
 	name = "Tutorial"
 	process_mode = Node.PROCESS_MODE_PAUSABLE
+	_lead_left = LEAD_MAX
+
+
+## A new hero has just arrived and is on the way to its first quest (steps 1 and 2): the
+## middle of the screen tells the welcome and where to go, nothing else. Other toasts and
+## announcements wait (ToastLayer, AnnounceBanner.hold); the chat has them at once.
+static func leading() -> bool:
+	if _lead_left <= 0.0 or not Game.playing or not Game.has_profile or Game.current_zone != &"town":
+		return false
+	var tut := int((Game.profile.get("flags", {}) as Dictionary).get(FLAG, 0))
+	return tut <= 2 and int(Game.profile.get("level", 1)) < START_BELOW
 
 
 func _process(delta: float) -> void:
 	_clock += delta
+	if step == 1 or step == 2:
+		_lead_left -= delta
 	_tick -= delta
 	if _tick > 0.0:
 		return
@@ -82,10 +102,12 @@ func _process(delta: float) -> void:
 
 func _exit_tree() -> void:
 	target = ""
+	_lead_left = 0.0
 
 
 func _run() -> void:
 	if not _in_play():
+		_lead_left = LEAD_MAX
 		if step != 0:
 			_stop()
 		return
@@ -175,7 +197,7 @@ func _greet() -> void:
 		guide = Game.world_party[0]
 	else:
 		var i := pick_guide(WorldPresence.clock())
-		if i >= 0 and Game.party_invite(i, true) == "":
+		if i >= 0 and Game.party_invite(i, true, true) == "":
 			guide = i
 			guide_forced = true
 	flags[GUIDE_FLAG] = guide
@@ -218,7 +240,14 @@ func _check() -> void:
 		_hint_at = -INF
 	if _clock - _hint_at >= HINT_EVERY:
 		_hint_at = _clock
-		Game.say(hint(step), &"info")
+		_say(hint(step))
+
+
+## A hint in the toast lane.
+func _say(text: String) -> void:
+	speaking = true
+	Game.say(text, &"info")
+	speaking = false
 
 
 ## Whether the step is done, read from the game state.
@@ -266,7 +295,7 @@ func _show(s: int) -> void:
 	if text == "":
 		return
 	shown.append(text)
-	Game.say(text, &"info")
+	_say(text)
 	_hint_at = _clock
 	_guide_say(PartyTalk.guide_line(s))
 

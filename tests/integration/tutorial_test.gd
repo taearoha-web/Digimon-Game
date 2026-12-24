@@ -43,6 +43,9 @@ func _ready() -> void:
 	await _done_never_starts()
 	await _lv6_midway()
 	await _rewards_with_a_full_bag()
+	_closed_while_fallen()
+	_several_levels_at_once()
+	_quest_before_its_map()
 	print("TUTORIAL: %s | %d checks, %d failures" % ["PASS" if failures == 0 else "FAIL", checks, failures])
 	get_tree().quit(0 if failures == 0 else 1)
 
@@ -56,6 +59,11 @@ func _new_hero(level := 1) -> void:
 	main._traveling = false
 	await main.go(&"town", true)
 	await _wait(1.0)
+
+
+## The texts in the toast lane, top to bottom.
+func _lane(layer: ToastLayer) -> Array:
+	return layer._stack.get_children().map(func(p: Node) -> String: return (p.get_child(0).get_child(1) as Label).text)
 
 
 func _count(text: String) -> int:
@@ -98,7 +106,22 @@ func _fresh_hero() -> void:
 		check(tut.guide == expected_guide and tut.guide_forced and Game.party().size() == 1 and Game.in_party(expected_guide), "the guide force-joins the party")
 		check(_guide_here(), "the guide walks in the village with the hero")
 		check(chat.has([guide_name, PartyTalk.GUIDE_LINES[1][0]]), "the guide says hello in the world chat")
+	var lane: ToastLayer = null
+	for child in main.get_children():
+		if child is ToastLayer:
+			lane = child
+	# The first words stand alone: what comes by itself waits, what answers the hero does not.
+	check(Tutorial.leading() and _lane(lane) == [Tutorial.HINTS[1]], "the welcome stands alone on arrival (%s)" % str(_lane(lane)))
+	check(main.hud._banner.modulate.a == 0.0, "no map name over the hero's head on the first arrival")
+	Game.say("ได้รับความสำเร็จ: ทดสอบ", &"success")
+	Game.say("ประกาศ: ทดสอบ", &"info")
+	Announcer.show("ทดสอบประกาศ", "rare")
+	Game.say("กระเป๋าเต็ม", &"warning")
+	await get_tree().process_frame
+	check(_lane(lane) == [Tutorial.HINTS[1], "กระเป๋าเต็ม"], "news wait while a new hero is led, warnings do not (%s)" % str(_lane(lane)))
+	check(main.hud.announce.current.is_empty() and chat.has([Announcer.SPEAKER, "ทดสอบประกาศ"]), "an announcement waits too and is in the chat at once")
 	await _wait(Tutorial.GREET_TIME + 0.8)
+	check(_lane(lane).count(Tutorial.HINTS[1]) == 0 and _lane(lane).has(Tutorial.HINTS[2]), "the next hint takes the welcome's place")
 	check(tut.step == 2 and int(Game.profile.flags.tut) == 2 and _count(Tutorial.HINTS[2]) == 1, "the greeting leads to step 2: talk to the elder")
 	# The hint is repeated while the step is pending, rate-limited.
 	tut._hint_at = -INF
@@ -107,6 +130,11 @@ func _fresh_hero() -> void:
 	Game.profile.quests["slimes"] = {"status": "active", "progress": 0}
 	await _wait(0.8)
 	check(tut.step == 3 and _count(Tutorial.HINTS[3]) == 1, "an active quest completes step 2")
+	for toast in lane._stack.get_children():
+		lane._stack.remove_child(toast)
+		toast.queue_free()
+	await _wait(0.3)
+	check(not Tutorial.leading() and _lane(lane) == ["ได้รับความสำเร็จ: ทดสอบ"] or _lane(lane).size() == 1 and lane._held.any(func(h): return h[0] == "ได้รับความสำเร็จ: ทดสอบ"), "what waited comes after it, one at a time (%s, %s)" % [str(_lane(lane)), str(lane._held)])
 	await _wait(0.4)
 	var shop: Npc = main.zone.npcs.filter(func(n: Npc) -> bool: return n.role == "shop")[0]
 	check(Tutorial.target == "shop" and shop.marker.visible, "the shop the step sends to is marked in the village")
@@ -180,6 +208,58 @@ func _rewards_with_a_full_bag() -> void:
 	Game._daily_chest()
 	check(Game.storage().size() == 2, "so does the daily board's chest (%d)" % Game.storage().size())
 	Game.storage().clear()
+
+
+## The page closed on the defeat screen saves 0 HP: the hero comes back in the village, alive.
+func _closed_while_fallen() -> void:
+	Game.current_zone = &"meadow"
+	Game.profile.hp = 0
+	main._wake_fallen()
+	check(int(Game.profile.hp) > 0 and Game.current_zone == &"town", "a hero saved at 0 HP wakes in the village (hp %d, %s)" % [Game.profile.hp, Game.current_zone])
+	Game.current_zone = &"meadow"
+	var hp := int(Game.profile.hp)
+	main._wake_fallen()
+	check(int(Game.profile.hp) == hp and Game.current_zone == &"meadow", "a living hero goes on where it was")
+
+
+## One reward worth several levels: the points of all of them are told, and the skill that a
+## level on the way opened.
+func _several_levels_at_once() -> void:
+	Game.profile.level = 1
+	Game.profile.exp = 0
+	var points := int(Game.profile.points)
+	var need := 0
+	for lv in range(1, 6):
+		need += HeroStats.exp_to_next(lv)
+	var skill: Dictionary = {}
+	for s in Game.skill_pool():
+		if int(s.level) == 5:
+			skill = s
+	var heard: Array = []
+	var ear := func(text: String, _kind: StringName): heard.append(text)
+	Game.toast.connect(ear)
+	Game.add_exp(int(ceil(need / (WorldEvents.exp_multiplier(WorldPresence.clock())))) + 5)
+	Game.toast.disconnect(ear)
+	var gained := (int(Game.profile.level) - 1) * Game.STAT_POINTS_PER_LEVEL
+	check(int(Game.profile.level) >= 6 and int(Game.profile.points) == points + gained, "several levels at once (Lv.%d, +%d points)" % [Game.profile.level, gained])
+	check(heard.any(func(t): return t.contains("+%d " % gained)), "the points of every level are told (%s)" % [heard])
+	check(not skill.is_empty() and heard.any(func(t): return t.contains(String(skill.name))), "the Lv.5 skill opened on the way is told (%s)" % skill.get("name", "-"))
+
+
+## A quest given before its map lets the hero in says from which level on it does.
+func _quest_before_its_map() -> void:
+	var early := 0
+	for id in QuestData.ORDER:
+		var quest := QuestData.get_quest(id)
+		var opens := int(ZoneData.get_zone(StringName(quest.zone)).level[0])
+		if int(quest.get("star", 0)) > 0 or int(quest.level) - 1 >= opens or opens <= 1:
+			continue
+		early += 1
+		Game.profile.level = opens - 1
+		check(main._not_yet_open(quest).contains(str(opens)), "%s at Lv.%d says its map opens at Lv.%d" % [id, opens - 1, opens])
+		Game.profile.level = opens
+		check(main._not_yet_open(quest) == "", "%s at Lv.%d says nothing" % [id, opens])
+	check(early > 0, "some quests are given a level before their map opens (%d)" % early)
 
 
 ## Lv.6 reached midway: the tutorial ends without a word and the forced guide goes too.
