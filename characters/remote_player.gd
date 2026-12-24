@@ -219,6 +219,7 @@ func bubble(text: String) -> void:
 	b.width = 520.0
 	b.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	b.render_priority = 3
+	b.visibility_range_begin = FieldPlayer.BUBBLE_NEAR
 	b.visibility_range_end = 26.0
 	b.text = UIUtil.breakable(text.left(120))
 	add_child(b)

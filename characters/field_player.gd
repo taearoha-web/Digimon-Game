@@ -336,6 +336,10 @@ func _rest_anim() -> String:
 	return "Sit_Floor_Idle" if _sits and keeps_stall() and _flat(stall_at - global_position).length() < 0.8 else "Idle"
 
 
+## A bubble nearer than this to the camera is not drawn (metres).
+const BUBBLE_NEAR := 3.5
+
+
 ## A chat bubble over its head for a few seconds (the world chat's line, WorldPresence).
 ## `share`: the zone host's game also shows it on the other real players' screens
 ## (`wp_event bubble`); the same line already up is not shown twice.
@@ -356,6 +360,8 @@ func bubble(text: String, share := true) -> void:
 	_bubble.modulate = Color("fffbe8")
 	_bubble.outline_modulate = Color(0.1, 0.12, 0.2, 0.95)
 	_bubble.position = Vector3(0, 3.35 + _crown_lift(), 0)
+	# Not over the whole screen when its player stands before the camera.
+	_bubble.visibility_range_begin = BUBBLE_NEAR
 	_bubble.visibility_range_end = 26.0
 	_bubble.no_depth_test = true
 	_bubble.render_priority = 3
