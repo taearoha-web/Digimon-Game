@@ -1133,8 +1133,8 @@ func _on_invite(msg: Dictionary) -> void:
 	var who := str(msg.get("name", "")).strip_edges().left(NAME_MAX)
 	if who == "":
 		who = display_name(player(from))
+	# (OnlinePrompt shows it: a toast of the same words would lie over its buttons.)
 	_invite = {"from": from, "name": who}
-	Game.say("%s ชวนคุณเข้าปาร์ตี้" % who, &"quest")
 
 
 func _on_chat(msg: Dictionary) -> void:

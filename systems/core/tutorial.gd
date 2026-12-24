@@ -5,12 +5,14 @@ extends Node
 ## (Game.party_invite forced, only when the party is empty) and talks through its bubble and
 ## the world chat (PartyTalk.guide_line); every step shows a hint toast, repeated every
 ## HINT_EVERY seconds while the step is pending, and the villager it sends the hero to has a
-## "!" and a gold mark on the minimap (TARGETS). Steps finish from the game state alone:
+## "!", a gold mark on the minimap (TARGETS) and a gold arrow at the hero's feet (GuideArrow,
+## which also shows the way to the first quest's monsters). Steps finish from the game state alone:
 ## 1 greeting, 2 a quest taken, 3 a potion bought, 4 the first field, 5 three kills and the
 ## quest's own count full, 6 a quest turned in, 7 the gift (five potions). flags["tut"] is the step
 ## (0 not started, DONE finished or skipped); a hero reaching Lv.6 ends it silently. It lives
 ## on Main (it survives zone changes) and runs only while a hero is in play.
 
+const GuideArrow := preload("res://world/guide_arrow.gd")
 const FLAG := "tut"
 ## The guide's world index, the kills and the hp potions when steps 5 and 3 began.
 const GUIDE_FLAG := "tut_g"
@@ -27,16 +29,18 @@ const TICK := 0.5
 const HINT_EVERY := 25.0
 ## The greeting step lasts this long before the first task is asked.
 const GREET_TIME := 4.0
+## Step 5: no arrow with a monster this near (metres).
+const CAMP_NEAR := 10.0
 ## The guide says goodbye, then leaves the party this long after the finish.
 const GOODBYE_TIME := 2.5
 const CHAT_COLOR := Color("ffe9a8")
 const HINTS := {
 	1: "มือใหม่ยินดีต้อนรับ! ลากวงกลมซ้ายล่างเพื่อเดิน ลากหน้าจอเพื่อหมุนกล้อง",
-	2: "ไปหาผู้ใหญ่บ้าน (จุดทองใหญ่บนแผนที่ย่อ) แล้วกดปุ่มคุยเพื่อรับเควสต์แรก",
-	3: "ซื้อยาเลือดที่ร้านค้าสัก 2-3 ขวด (จุดทองใหญ่บนแผนที่ย่อ)",
-	4: "ไปทุ่งหญ้ามิสต์วูดด้วยเสาวาร์ปในหมู่บ้าน (จุดทองใหญ่บนแผนที่ย่อ)",
-	5: "เดินไปหาฝูงมอน (จุดแดงบนแผนที่ย่อ) แล้วแตะปุ่มดาบใหญ่ ล้มมอนสเตอร์ 3 ตัว",
-	6: "กลับหมู่บ้านไปส่งเควสต์ที่ผู้ใหญ่บ้าน (จุดทองใหญ่บนแผนที่ย่อ)",
+	2: "เดินตามลูกศรทองไปหาผู้ใหญ่บ้าน แล้วกดปุ่มคุยเพื่อรับเควสต์แรก",
+	3: "เดินตามลูกศรทองไปร้านค้า ซื้อยาเลือดสัก 2-3 ขวด",
+	4: "เดินตามลูกศรทองไปที่เสาวาร์ป แล้วเลือกทุ่งหญ้ามิสต์วูด",
+	5: "เดินตามลูกศรทองไปหาฝูงมอน แล้วแตะปุ่มดาบใหญ่ ล้มมอนสเตอร์ 3 ตัว",
+	6: "เดินตามลูกศรทองกลับหมู่บ้าน ไปส่งเควสต์ที่ผู้ใหญ่บ้าน",
 }
 ## Step 5 once the kills are in and the quest still counts: the quest's own monster.
 const HINT_QUEST := "ใช้สกิลที่ปุ่มรอบดาบได้ด้วย ปราบ%sให้ครบตามเควสต์"
@@ -67,6 +71,9 @@ var _clock := 0.0
 var _tick := 0.0
 var _hint_at := -INF
 var _step_at := 0.0
+var _arrow: Node3D
+var _goal := Vector3.INF
+var _gate := false
 var _guide_gone := false
 var _hero_invited := false
 var _quest_told := false
@@ -85,24 +92,88 @@ static func leading() -> bool:
 	if _lead_left <= 0.0 or not Game.playing or not Game.has_profile or Game.current_zone != &"town":
 		return false
 	var tut := int((Game.profile.get("flags", {}) as Dictionary).get(FLAG, 0))
-	return tut <= 2 and int(Game.profile.get("level", 1)) < START_BELOW
+	return tut <= 2 and (Game.profile.get("quests", {}) as Dictionary).is_empty() and int(Game.profile.get("level", 1)) < START_BELOW
 
 
 func _process(delta: float) -> void:
 	_clock += delta
 	if step == 1 or step == 2:
 		_lead_left -= delta
+	if is_instance_valid(_arrow) or _goal.is_finite():
+		_point()
 	_tick -= delta
 	if _tick > 0.0:
 		return
 	_tick = TICK
 	_run()
-	target = String(TARGETS.get(step, ""))
+	target = _sends_to()
+	_goal = _next_point()
 
 
 func _exit_tree() -> void:
 	target = ""
 	_lead_left = 0.0
+
+
+## The arrow at the hero's feet, once the step asks it to go somewhere.
+func _point() -> void:
+	if not _goal.is_finite() or step == 0 or not _in_play() or not _zone_ready() or not is_instance_valid(main.zone.hero):
+		if is_instance_valid(_arrow):
+			_arrow.visible = false
+		return
+	if not is_instance_valid(_arrow):
+		_arrow = GuideArrow.new()
+		main.zone.add_child(_arrow)
+	_arrow.point(main.zone.hero.global_position, _goal, _gate)
+
+
+## Where the arrow points now: the step's goal, or the next gate on the way to it.
+func _next_point() -> Vector3:
+	_gate = false
+	if step == 0 or not _in_play() or not _zone_ready():
+		return Vector3.INF
+	var goal := goal_at()
+	if not goal.is_finite() or not main.zone.is_town:
+		return goal
+	var next: Vector3 = GuideArrow.way(main.zone.hero.global_position, goal)
+	_gate = next != goal
+	return next
+
+
+## The villager the step sends the hero to: in the village again before the monsters are
+## down (step 5), the warp stone.
+func _sends_to() -> String:
+	return "warp" if step == 5 and Game.current_zone == &"town" else String(TARGETS.get(step, ""))
+
+
+## Where the step sends the hero on this map: the villager of TARGETS (step 6 in the field:
+## the way home), the nearest camp of the quest's monster in step 5 (none once one is
+## near). INF: nowhere.
+func goal_at() -> Vector3:
+	var zone: Zone = main.zone
+	if zone.hero == null or not is_instance_valid(zone.hero):
+		return Vector3.INF
+	var role := _sends_to()
+	if role != "" and zone.is_town:
+		for npc in zone.npcs:
+			if npc.role == role:
+				return npc.global_position
+	if step == 6 and not zone.is_town:
+		for portal in zone.portals:
+			if String(portal.to) == "town":
+				return portal.pos
+	if step != 5 or zone.is_town:
+		return Vector3.INF
+	var prey := StringName(QuestData.get_quest(QuestData.current_quest()).get("target", ""))
+	if zone.hero.mobs_in_range(CAMP_NEAR).any(func(mob: Mob) -> bool: return mob.monster_id == prey):
+		return Vector3.INF
+	var here := zone.hero.global_position
+	var best := Vector3.INF
+	for camp in zone._camps:
+		var at := Vector3(camp.pos.x, 0, camp.pos.y)
+		if (camp.monsters as Array).has(prey) and (not best.is_finite() or here.distance_to(at) < here.distance_to(best)):
+			best = at
+	return best
 
 
 func _run() -> void:
@@ -238,7 +309,7 @@ func _check() -> void:
 	if step == 5 and not _quest_told and _kills() >= KILLS_NEEDED:
 		_quest_told = true
 		_hint_at = -INF
-	if _clock - _hint_at >= HINT_EVERY:
+	if _clock - _hint_at >= HINT_EVERY and not main._screen_open():
 		_hint_at = _clock
 		_say(hint(step))
 
@@ -279,6 +350,8 @@ func _kills() -> int:
 ## The step's hint, with the kill count for step 5, then the quest's.
 func hint(s: int) -> String:
 	var text := String(HINTS.get(s, ""))
+	if s == 5 and Game.current_zone == &"town":
+		return HINTS[4]
 	if s == 5 and Game.has_profile:
 		var id := QuestData.current_quest()
 		if _kills() >= KILLS_NEEDED and Game.quest_status(id) == "active":
@@ -295,8 +368,12 @@ func _show(s: int) -> void:
 	if text == "":
 		return
 	shown.append(text)
-	_say(text)
-	_hint_at = _clock
+	# Over a shop or a dialogue it would cover what the hero reads: said once that is closed.
+	if main._screen_open():
+		_hint_at = -INF
+	else:
+		_say(text)
+		_hint_at = _clock
 	_guide_say(PartyTalk.guide_line(s))
 
 

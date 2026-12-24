@@ -90,7 +90,10 @@ func _ready() -> void:
 	for i in 40:
 		await get_tree().process_frame
 	await RenderingServer.frame_post_draw
-	check(trainer.find_children("*", "TextureRect", true, false).size() == pool_size, "trainer uses the same %d mage illustrations" % pool_size)
+	var shown := trainer.find_children("*", "TextureRect", true, false).size()
+	# (And each skill book not read yet carries its move's.)
+	var books := SkillBook.stages(Game.class_id()).filter(func(s): return not SkillBook.learned(Game.profile, s)).size()
+	check(shown == Game.skill_pool().size() + books, "trainer shows an illustration for each of %d mage skills and %d books (%d)" % [Game.skill_pool().size(), books, shown])
 	if not output.is_empty():
 		get_viewport().get_texture().get_image().save_png(output.path_join("skill-trainer.png"))
 	trainer.close_trainer()

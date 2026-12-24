@@ -128,6 +128,17 @@ func _ready() -> void:
 			for index in indices:
 				drawn_height = maxf(drawn_height, vertices[index].y)
 		check(drawn_height > (2.7 if kind == "treant" else 2.3), "merged totems actually draw their leaves/ears")
+	# The painted marks are white with an alpha: two bytes a dot, the dots and all their
+	# smaller sizes the same as with four.
+	for kind in ["crest_mage", "leaf", "rune"]:
+		var mark := VfxArt.texture(kind).get_image()
+		check(mark.get_format() == Image.FORMAT_LA8 and mark.has_mipmaps(), "%s takes two bytes a dot" % kind)
+		var wide := mark.duplicate() as Image
+		wide.clear_mipmaps()
+		wide.convert(Image.FORMAT_RGBA8)
+		wide.generate_mipmaps()
+		mark.convert(Image.FORMAT_RGBA8)
+		check(mark.get_data() == wide.get_data(), "%s is the same picture as with four" % kind)
 	GameSettings.quality = saved_quality
 	print("VFX MESH CACHE: %s | %d checks, %d failures" % ["PASS" if failures.is_empty() else "FAIL", checks, failures.size()])
 	get_tree().quit(failures.size())

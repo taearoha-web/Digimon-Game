@@ -39,6 +39,7 @@ func _ready() -> void:
 	# A busy moment of the world's third day: plenty of low-level players online.
 	WorldPresence.clock_offset = float(WorldPlayers.START_UNIX) + 2.4 * 86400.0 - WorldPlayers.now()
 	await _fresh_hero()
+	await _the_arrow_leads()
 	await _lv6_never_starts()
 	await _done_never_starts()
 	await _lv6_midway()
@@ -127,7 +128,15 @@ func _fresh_hero() -> void:
 	tut._hint_at = -INF
 	await _wait(0.8)
 	check(_count(Tutorial.HINTS[2]) == 2, "a pending step's hint is repeated (rate-limited)")
+	# Nothing is said over an open screen; it is said once that is closed.
+	main.dialog.say("ผู้ใหญ่บ้าน", "ทดสอบ")
+	tut._hint_at = -INF
+	await _wait(0.8)
+	check(_count(Tutorial.HINTS[2]) == 2, "no hint over an open dialogue")
 	Game.profile.quests["slimes"] = {"status": "active", "progress": 0}
+	await _wait(0.8)
+	check(tut.step == 3 and _count(Tutorial.HINTS[3]) == 0, "the next step waits for it to close too")
+	main.dialog.close()
 	await _wait(0.8)
 	check(tut.step == 3 and _count(Tutorial.HINTS[3]) == 1, "an active quest completes step 2")
 	for toast in lane._stack.get_children():
@@ -174,6 +183,56 @@ func _fresh_hero() -> void:
 		check(not Game.in_party(expected_guide) and Game.party().is_empty(), "the guide leaves the party after the tutorial")
 	await _wait(1.0)
 	check(tut.step == 0 and int(Game.profile.flags.tut) == 99, "a finished tutorial stays finished")
+
+
+## A new hero who does nothing but walk where the gold arrow points comes to the elder, the
+## shop, the warp stone, and in the meadow to the first quest's monsters.
+func _the_arrow_leads() -> void:
+	await _new_hero()
+	var tut: Tutorial = main.tutorial
+	check(not is_instance_valid(tut._arrow) or not tut._arrow.visible, "no arrow while the welcome is read")
+	for s in [2, 3, 4]:
+		Game.profile.flags[Tutorial.POTIONS_FLAG] = _hp_potions()
+		tut.step = s
+		var left := await _follow(tut, 25.0)
+		check(left <= tut.GuideArrow.ARRIVED + 0.3, "the arrow of step %d leads to the %s (%.1f m left)" % [s, Tutorial.TARGETS[s], left])
+		check(not tut._arrow.visible, "and goes away beside the %s" % Tutorial.TARGETS[s])
+	Game.profile.quests["slimes"] = {"status": "active", "progress": 0}
+	tut.step = 4
+	await main.go(&"meadow", true)
+	await _wait(1.0)
+	Game.profile.flags[Tutorial.KILLS_FLAG] = int(Game.profile.kills)
+	check(tut.step == 5 and is_instance_valid(tut._arrow) and tut._arrow.visible, "in the meadow the arrow shows the way to the monsters")
+	await _follow(tut, 25.0)
+	var near: Array = main.zone.hero.mobs_in_range(Tutorial.CAMP_NEAR).map(func(m: Mob) -> StringName: return m.monster_id)
+	check(near.has(&"pink_slime"), "the arrow leads to the first quest's monsters (%s)" % str(near))
+	Game.current_zone = &"town"
+	check(tut._sends_to() == "warp" and tut.hint(5) == Tutorial.HINTS[4], "back in the village too early it sends to the warp stone again")
+	Game.current_zone = &"meadow"
+	tut.step = 6
+	check(tut.goal_at().is_finite() and main.zone.portals.any(func(p): return p.pos == tut.goal_at() and String(p.to) == "town"), "with the quest done it points to the gate home")
+
+
+## Walks where the arrow points until there is none: the metres left to the goal.
+func _follow(tut: Tutorial, seconds: float) -> float:
+	var hero: Hero = main.zone.hero
+	var goal := Vector3.INF
+	# Counted in steps of the game, so a busy machine walks as far.
+	for step in int(seconds * Engine.physics_ticks_per_second):
+		var now := tut.goal_at()
+		goal = now if now.is_finite() else goal
+		if not now.is_finite() or Vector2(goal.x - hero.global_position.x, goal.z - hero.global_position.z).length() <= tut.GuideArrow.ARRIVED - 0.2:
+			break
+		var way := (tut._goal if tut._goal.is_finite() else goal) - hero.global_position
+		way.y = 0.0
+		var local: Vector3 = hero.camera_rig.get_move_basis().inverse() * way.normalized()
+		hero.move_input = Vector2(local.x, local.z)
+		await get_tree().physics_frame
+	hero.move_input = Vector2.ZERO
+	await _wait(tut.TICK + 0.2)
+	if Vector2(goal.x - hero.global_position.x, goal.z - hero.global_position.z).length() > tut.GuideArrow.ARRIVED:
+		print("  stopped at %s, arrow to %s, goal %s" % [hero.global_position, tut._goal, goal])
+	return Vector2(goal.x - hero.global_position.x, goal.z - hero.global_position.z).length()
 
 
 func _lv6_never_starts() -> void:
@@ -259,6 +318,10 @@ func _quest_before_its_map() -> void:
 		check(main._not_yet_open(quest).contains(str(opens)), "%s at Lv.%d says its map opens at Lv.%d" % [id, opens - 1, opens])
 		Game.profile.level = opens
 		check(main._not_yet_open(quest) == "", "%s at Lv.%d says nothing" % [id, opens])
+	for id in QuestData.ORDER:
+		var quest := QuestData.get_quest(id)
+		var told: String = main._quest_things(quest)
+		check(quest.items.all(func(e): return told.contains("%s ×%d" % [ItemData.name_of(ItemData.potion(String(e[0]), 1)), int(e[1])])) and told.contains("อาวุธ") == quest.has("gear") and told.contains("อุปกรณ์") == quest.has("star_gear"), "the offer of %s names all it gives (%s)" % [id, told])
 	check(early > 0, "some quests are given a level before their map opens (%d)" % early)
 
 
