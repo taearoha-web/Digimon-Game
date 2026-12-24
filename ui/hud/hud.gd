@@ -297,7 +297,9 @@ func bind(p_zone: Zone) -> void:
 	for slot in skill_slots:
 		slot.visible = not town
 	_zone_label.text = String(zone.data.name)
-	show_banner(String(zone.data.name))
+	# The loading picture has just named it; a new hero's first words come alone (Tutorial).
+	if not Tutorial.leading():
+		show_banner(String(zone.data.name))
 	_target_panel.visible = false
 	_death_panel.visible = false
 	_death_title.text = "คุณพ่ายแพ้…"
@@ -413,8 +415,8 @@ func _process(delta: float) -> void:
 	if _event_in <= 0.0:
 		_event_in = 1.0
 		var t := WorldPresence.clock()
+		announce.hold = _war() != null or Tutorial.leading()
 		Announcer.tick(t)
-		announce.hold = _war() != null
 		_update_event_box(t)
 
 

@@ -2334,8 +2334,9 @@ func party_dimmed(i: int) -> bool:
 
 
 ## Asks world player i to join. Returns "" when it joins, otherwise why not (offline,
-## party full, too far apart in level for a stranger). `force` skips the asking (tests).
-func party_invite(i: int, force := false) -> String:
+## party full, too far apart in level for a stranger). `force` skips the asking (tests, the
+## tutorial's guide, who says hello itself: `quiet`).
+func party_invite(i: int, force := false, quiet := false) -> String:
 	if not has_profile or i < 0 or i >= WorldPlayers.size():
 		return "ไม่พบผู้เล่น"
 	if world_party.has(i):
@@ -2367,7 +2368,8 @@ func party_invite(i: int, force := false) -> String:
 	# In the party a member levels by the party's shared EXP only (WorldPlayers.add_exp),
 	# not by its own schedule as well.
 	WorldPlayers.pause_schedule(i, t)
-	say("%s เข้าร่วมปาร์ตี้แล้ว!" % s.name, &"success")
+	if not quiet:
+		say("%s เข้าร่วมปาร์ตี้แล้ว!" % s.name, &"success")
 	party_changed.emit()
 	party_roster_changed.emit()
 	return ""
