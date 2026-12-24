@@ -146,7 +146,7 @@ void fragment() {
 		float heat = exp(-t * 2.6);
 		float vein = 1.0 - smoothstep(0.05, 0.10 + 0.32 * heat, fine.g);
 		float hot = clamp(vein * (0.32 + 0.75 * heat) + heat * (1.0 - r) * 0.55, 0.0, 1.0);
-		col = mix(vec3(0.10, 0.03, 0.09) + fine.b * 0.07, fox_ramp(tone, hot), smoothstep(0.06, 0.24, hot));
+		col = mix(vec3(0.13, 0.05, 0.14) + fine.b * 0.10, fox_ramp(tone, hot), smoothstep(0.06, 0.24, hot));
 		// Its lip glows.
 		float lip = 1.0 - smoothstep(0.02, 0.11, in_);
 		col = mix(col, fox_ramp(tone, 0.45 + 0.3 * heat), lip * (0.35 + 0.65 * heat));
@@ -167,10 +167,10 @@ void fragment() {
 		// A brush drawn once round: a solid front, streaks behind it.
 		float n = texture(grain, vec2(uv.x * 6.0 + seed, uv.y * 0.35 - p * 0.3)).r;
 		float n2 = texture(grain, vec2(uv.x * 17.0, uv.y * 0.6 - p * 0.5)).b;
-		float front = smoothstep(0.74, 0.86, uv.y) * (1.0 - smoothstep(0.95, 1.0, uv.y));
+		float front = smoothstep(0.60, 0.74, uv.y + (n - 0.5) * 0.16) * (1.0 - smoothstep(0.95, 1.0, uv.y));
 		float wake = pow(uv.y, 1.8) * smoothstep(0.30, 0.62, n * 0.7 + n2 * 0.4) * (1.0 - smoothstep(0.92, 1.0, uv.y));
 		float out_ = 1.0 - smoothstep(0.4, 1.0, p);
-		float d = clamp(front * 0.85 + wake * 0.6 - p * 0.25, 0.0, 1.0);
+		float d = clamp(front * 0.42 + smoothstep(0.80, 0.90, uv.y) * 0.45 + wake * 0.4 - p * 0.20, 0.0, 1.0);
 		a = clamp(max(front, wake * 0.85), 0.0, 1.0) * out_ * v_power;
 		col = fox_ramp(tone, d);
 	} else if (kind < 3.5) {
@@ -207,10 +207,12 @@ void fragment() {
 			float h = y / top;
 			float mid = f * (0.40 + 0.16 * h) + sin(h * 4.2 + seed * 40.0 + f * 2.0 - t * 11.0) * 0.17 * h;
 			float body = (i == 1 ? 0.62 : 0.40) * sqrt(max(1.0 - h, 0.0)) * (0.62 + 0.38 * smoothstep(0.0, 0.25, h));
-			d = max(d, 1.0 - abs(uv.x - mid) / max(body, 0.02) - 0.25 * h);
+			d = max(d, (1.0 - abs(uv.x - mid) / max(body, 0.02) - 0.25 * h) * step(h, 0.98) - step(0.98, h));
 		}
 		d = d * 0.92 - (n - 0.38) * (0.40 + 1.0 * y) - (n2 - 0.4) * 0.55 - smoothstep(0.35, 1.0, p) * 1.05;
-		a = smoothstep(0.02, 0.08, d) * smoothstep(0.0, 0.05, y + 0.02) * v_b.y * v_power;
+		// Its root is round: it stands on the ground, not on a line.
+		d -= 1.0 - smoothstep(0.0, 0.10, y - 0.09 * uv.x * uv.x - 0.01);
+		a = smoothstep(0.02, 0.08, d) * (1.0 - smoothstep(0.72, 0.96, p)) * v_b.y * v_power;
 		col = fox_ramp(tone, d * 0.95 + 0.06 + (1.0 - y) * 0.12);
 	} else if (kind < 5.5) {
 		// A petal of flame: round below, drawn to a point.
@@ -222,9 +224,9 @@ void fragment() {
 	} else if (kind < 6.5) {
 		float h = uv.y;
 		float n = texture(grain, vec2(uv.x * 0.10 + seed, h * 0.35 - t * 0.85)).r;
-		float n2 = texture(grain, vec2(uv.x * 0.27, h * 0.6 - t * 1.6)).b;
+		float n2 = texture(grain, vec2(uv.x * 0.30, h * 0.6 - t * 1.6)).b;
 		float d = 1.02 - h * 1.05 - (n - 0.32) * (0.5 + 1.1 * h) - (n2 - 0.4) * 0.45 - smoothstep(0.3, 1.0, p) * 1.1;
-		a = smoothstep(0.02, 0.10, d) * v_b.y * v_power;
+		a = smoothstep(0.02, 0.10, d) * (1.0 - smoothstep(0.60, 0.92, p)) * v_b.y * v_power;
 		col = fox_ramp(tone, d * 0.95);
 	} else if (kind < 7.5) {
 		// A fox's tail of flame: long combed strands, vermilion and gold, its tip foxfire.
@@ -243,10 +245,10 @@ void fragment() {
 		float n = texture(grain, vec2(uv.x * 0.4 + seed, uv.y * 1.3 + t * 2.6)).r;
 		float body = 1.0 - smoothstep(0.45, 1.0, x + (n - 0.5) * 0.35);
 		float core = 1.0 - smoothstep(0.10, 0.34, x);
-		float gone = smoothstep(0.25, 1.0, p);
-		float d = body * 0.5 + core * 0.55 + (n - 0.5) * 0.3 - gone * 0.6;
+		float gone = smoothstep(0.35, 1.0, p);
+		float d = body * 0.34 + core * 0.55 + (n - 0.5) * 0.35 - gone * 0.45;
 		col = fox_ramp(tone, clamp(d, 0.0, 1.0));
-		a = clamp(body * 0.75 + core * 0.3, 0.0, 1.0) * (1.0 - gone) * fall * v_b.y * v_power * (1.0 - smoothstep(0.7, 1.0, uv.y));
+		a = clamp(body * 0.85 + core * 0.3, 0.0, 1.0) * (1.0 - gone * gone) * fall * v_b.y * v_power * (1.0 - smoothstep(0.7, 1.0, uv.y));
 	} else {
 		float r = length(uv);
 		float ang = atan(uv.y, uv.x);

@@ -21,7 +21,7 @@ const BLOOD := 2.0
 const GROUP := &"fox_fx"
 
 ## The court's stone: slate violet, a little lighter than the floor so a slab stands out.
-const STONE := [Color("6b6594"), Color("7d76a6"), Color("565080"), Color("8a80ad")]
+const STONE := [Color("6d6888"), Color("7f7a99"), Color("5a5576"), Color("8b84a2")]
 const DUST := Color("b7a5cf")
 const EMBER := Color("ffb84a")
 const FIRE := Color("7fd8ff")
@@ -123,6 +123,11 @@ static func level() -> int:
 	return clampi(VfxBudget.quality() - MemoryGuard.pressure, 0, 2)
 
 
+## Whether the meshes built so far are of the present level.
+static func ready_for_level() -> bool:
+	return _built_for == level()
+
+
 ## The shared mesh of [param kind] at the present level.
 static func mesh(kind: String) -> ArrayMesh:
 	var lv := level()
@@ -142,7 +147,7 @@ static func mesh(kind: String) -> ArrayMesh:
 
 const KINDS: Array[String] = ["claw", "claw_rock", "claw_dust", "tail", "tail_rock", "tail_dust", "rain", "rain_dust",
 	"beam", "beam_ground", "beam_rock", "beam_dust", "gate", "moon", "ward", "wind_claw", "wind_tails", "wind_rain", "wind_beam",
-	"wind_spirits", "wind_moon", "wind_roar", "emerge", "emerge_rock", "emerge_dust", "roar", "seal", "petal"]
+	"wind_spirits", "wind_moon", "wind_roar", "wind_fall", "emerge", "emerge_rock", "emerge_dust", "roar", "fall", "seal", "petal"]
 
 
 static func make(kind: String, rng: RandomNumberGenerator, share: float) -> ArrayMesh:
@@ -166,6 +171,7 @@ static func make(kind: String, rng: RandomNumberGenerator, share: float) -> Arra
 		"emerge_rock": return _emerge_rock(rng, share)
 		"emerge_dust": return _emerge_dust(rng, share)
 		"roar": return _roar(rng, share)
+		"fall": return _fall(rng, share)
 		"seal": return _seal(rng, share)
 		"petal": return _petal()
 	return _wind(kind.trim_prefix("wind_"), rng, share)
@@ -260,10 +266,11 @@ class Paint:
 
 	## A curtain of fire standing on [param pts]; it runs out [param run] metres along each
 	## point's [param go].
-	func curtain(pts: Array, go: Array, height: float, run: float, lean: float, delays: Array, life: float, tone: float, seed_: float, rows := 2, power := 1.0) -> void:
+	func curtain(pts: Array, go: Array, height: float, run: float, lean: float, delays: Array, life: float, tone: float, seed_: float, rows := 2, power := 1.0, round_ := 0.0) -> void:
 		var along := 0.0
 		for i in pts.size() - 1:
-			var l := (pts[i] as Vector3).distance_to(pts[i + 1])
+			# Closed round a middle, its flames meet again after a whole number of patterns.
+			var l := (pts[i] as Vector3).distance_to(pts[i + 1]) if round_ <= 0.0 else round_ / (pts.size() - 1)
 			for r in rows:
 				for q in CELL:
 					var j := i + int(q.x)
@@ -281,7 +288,7 @@ class Paint:
 			pts.append(at + d * r)
 			go.append(d)
 			delays.append(delay)
-		curtain(pts, go, height, run, lean, delays, life, tone, seed_, rows)
+		curtain(pts, go, height, run, lean, delays, life, tone, seed_, rows, 1.0, maxf(10.0, roundf(TAU * (r + run * 0.45) / 10.0) * 10.0))
 
 	func tail(length: float, width: float, delay: float, life: float, tone: float, seed_: float, steps := 26) -> void:
 		for i in steps:
@@ -298,9 +305,13 @@ class Paint:
 
 
 ## The stones written so far take the court's colours (the quake kit's are earth brown).
-static func slate(s: Q.Solid, rng: RandomNumberGenerator) -> void:
+static func slate(s: Q.Solid) -> void:
+	for i in s.d.size():
+		if s.b[i].w > 0.0:
+			# A flying stone shows its faces, not the lines between them.
+			s.d[i] = Vector4(Q.FACE, Q.FACE, Q.FACE, s.d[i].w)
 	for i in range(0, s.c.size(), 3):
-		var lum := s.c[i].get_luminance() / 0.32
+		var lum := s.c[i].get_luminance() / 0.27
 		var c: Color = STONE[(i / 48) % STONE.size()]
 		c = Color(minf(c.r * lum, 1.0), minf(c.g * lum, 1.0), minf(c.b * lum, 1.0))
 		for k in 3:
@@ -344,12 +355,12 @@ static func _claw(rng: RandomNumberGenerator, share: float) -> ArrayMesh:
 			var u := float(k) / n
 			var p := _claw_point(i, u)
 			var out := p.normalized()
-			# High where the paw came from, down into the ground at the end.
-			var belly := pow(sin(PI * clampf(u * 0.94 + 0.03, 0.0, 1.0)), 0.75)
-			var tall := (4.4 + 0.9 * i) * belly * lerpf(1.18, 0.72, u)
-			foot.append(p + Vector3.UP * 0.05 - out * 0.9 * belly)
-			edge.append(p + Vector3.UP * (0.1 + tall) + out * 2.6 * belly)
-		s.crescent(foot, edge, d, 0.62, VERMILION, rng.randf(), CLAW_SWEEP, 0.34, 2)
+			# Three slanting marks side by side: from high on the paw's side down into the floor.
+			var high := (10.5 - 3.4 * i) * pow(1.0 - u, 1.25)
+			var belly := (3.5 - 0.35 * i) * pow(sin(PI * clampf(u, 0.0, 1.0)), 0.8)
+			foot.append(p + Vector3.UP * (0.05 + high))
+			edge.append(p + Vector3.UP * (0.05 + high + belly * 0.92) + out * belly * 0.55)
+		s.crescent(foot, edge, d, 0.62, VERMILION, rng.randf(), CLAW_SWEEP, 0.40, 2)
 	# Foxfire torn loose behind the claws.
 	for i in int(round(20 * share)):
 		var c := i % 3
@@ -378,7 +389,7 @@ static func _claw_rock(rng: RandomNumberGenerator, share: float) -> ArrayMesh:
 		var p := _claw_point(i % 3, u)
 		var v := p.normalized() * rng.randf_range(2.0, 7.0) + Vector3(rng.randf_range(-7, 0), rng.randf_range(6.0, 12.0), 0)
 		Q._chunk(s, rng, p + Vector3.UP * 0.4, rng.randf_range(0.35, 0.75) if i < big else rng.randf_range(0.12, 0.24), v, 0.02 + u * CLAW_SWEEP, i >= big)
-	slate(s, rng)
+	slate(s)
 	return sealed(s, AABB(Vector3(-24, -2, -6), Vector3(48, 14, 34)))
 
 
@@ -448,7 +459,7 @@ static func _tail_rock(rng: RandomNumberGenerator, share: float) -> ArrayMesh:
 		var z := rng.randf_range(6.0, len_)
 		var x := rng.randf_range(-1.2, 1.2)
 		Q._chunk(s, rng, Vector3(x, 0.4, z), rng.randf_range(0.3, 0.6) if i < big else rng.randf_range(0.1, 0.22), Vector3(x * 2.5, rng.randf_range(5, 10), rng.randf_range(0, 4)), 0.02 + z / len_ * TAIL_RUN, i >= big)
-	slate(s, rng)
+	slate(s)
 	return sealed(s, AABB(Vector3(-10, -2, -2), Vector3(20, 14, len_ + 10)))
 
 
@@ -484,7 +495,7 @@ static func _rain(rng: RandomNumberGenerator, share: float) -> ArrayMesh:
 	for i in int(round(7 * share)):
 		var a := TAU * float(i) / (7.0 * share) + 0.3
 		s.flame(rng, way(a) * 1.2, rng.randf_range(0.6, 0.95), rng.randf_range(1.8, 3.2), 0.02, rng.randf_range(0.5, 0.8), FOXFIRE, way(a) * rng.randf_range(4.0, 8.0), Vector2(sin(a), cos(a)) * 0.45)
-	s.flash(Vector3(0, 1.0, 0), 1.6, 4.6, 0.0, 0.2, FOXFIRE, 0.6)
+	s.flash(Vector3(0, 1.0, 0), 1.2, 3.6, 0.0, 0.14, FOXFIRE, 0.6)
 	for i in int(round(20 * share)):
 		var a := rng.randf() * TAU
 		s.petal(rng, way(a) * 0.6 + Vector3.UP * 0.5, rng.randf_range(0.12, 0.30), rng.randf() * 0.03, rng.randf_range(0.55, 1.0), FOXFIRE if i % 4 else VERMILION, way(a) * rng.randf_range(2.0, 8.0) + Vector3.UP * rng.randf_range(4, 11), 1.6, 9.0)
@@ -586,7 +597,7 @@ static func _beam_rock(rng: RandomNumberGenerator, share: float) -> ArrayMesh:
 		var side := 1.0 if i % 2 else -1.0
 		var z := rng.randf_range(10.0, len_)
 		Q._chunk(s, rng, Vector3(side * half_ * 0.8, 0.5, z), rng.randf_range(0.4, 0.8) if i < big else rng.randf_range(0.14, 0.26), Vector3(side * rng.randf_range(2, 7), rng.randf_range(6, 12), rng.randf_range(2, 8)), 0.04 + rng.randf() * 0.5, i >= big)
-	slate(s, rng)
+	slate(s)
 	return sealed(s, AABB(Vector3(-16, -3, -2), Vector3(32, 16, len_ + 18)))
 
 
@@ -640,7 +651,7 @@ static func _moon(rng: RandomNumberGenerator, share: float) -> ArrayMesh:
 	var r := FoxMoves.MOON_R
 	s.ring(Vector3.UP * 0.14, 2.0, r, 9.0, 0.0, 0.9, BLOOD, 72)
 	for p: Vector3 in _spread(int(round(74 * share)), r - 3.0, 5.0):
-		var d := p.length() / 190.0 + rng.randf() * 0.16
+		var d := p.length() / 260.0 + rng.randf() * 0.10
 		s.shaft(p, rng.randf_range(1.0, 2.6), 44.0, d, rng.randf_range(0.5, 0.95), BLOOD, rng.randf(), 0.92)
 	for p: Vector3 in _spread(int(round(120 * share)), r - 2.0, 6.0):
 		var d := p.length() / 190.0 + rng.randf() * 0.25
@@ -723,8 +734,7 @@ static func _wind(kind: String, rng: RandomNumberGenerator, share: float) -> Arr
 			for i in 3:
 				for k in 6:
 					for q in CELL:
-						s._w(7, 0, Vector2(q.x * 2.0 - 1.0, (float(k) + q.y) / 6.0), Vector2(0.55, 5.2), VERMILION, float(i) * 0.5)
-			s.ring(0, 5.0, 0.7, VERMILION, 0.0)
+						s._w(7, 0, Vector2(q.x * 2.0 - 1.0, (float(k) + q.y) / 6.0), Vector2(1.05, 8.0), VERMILION, float(i) * 0.5)
 			s.heart(0, 2.2, 2.5, VERMILION)
 		"tails":
 			for i in 9:
@@ -751,9 +761,13 @@ static func _wind(kind: String, rng: RandomNumberGenerator, share: float) -> Arr
 				s.wisp(i, 1.2, 3.8, FOXFIRE, rng.randf())
 			for i in FoxMoves.SPIRITS:
 				s.strip(5, i, 0.85, FOXFIRE, rng.randf(), 10)
+		"fall":
+			for i in 9:
+				s.strip(4, i, 1.1, FOXFIRE, rng.randf(), 16)
+				s.wisp(i, 1.8, 5.0, FOXFIRE, rng.randf())
 		"roar":
 			for i in 5:
-				s.ring(0, 17.0 + 2.0 * i, 1.5, VERMILION if i % 2 == 0 else FOXFIRE, 0.12 * i, 36, true)
+				s.ring(0, 20.0 + 3.0 * i, 6.5, VERMILION if i % 2 == 0 else FOXFIRE, 0.15 * i, 40, true)
 		_:
 			for i in 9:
 				s.strip(4, i, 0.95, BLOOD, rng.randf(), 14)
@@ -773,6 +787,8 @@ static func _emerge(rng: RandomNumberGenerator, share: float) -> ArrayMesh:
 		s.crooked(rng, way(a) * 2.0, way(a) * rng.randf_range(13, 22), 0.85, 0.02, 2.6, FOXFIRE if i % 3 else VERMILION, 70.0, 0.8, 2.6)
 	s.ring(Vector3.UP * 0.14, 3.0, 54.0, 7.0, 0.04, 1.3, FOXFIRE, 72)
 	s.ring(Vector3.UP * 0.12, 3.0, 30.0, 4.0, 0.22, 1.1, VERMILION, 48)
+	# A wall of foxfire runs out with the shock.
+	s.round_curtain(Vector3.ZERO, 6.0, 5.4, 44.0, 2.4, 0.04, 1.25, FOXFIRE, rng.randf(), 56, 2)
 	# The column: curtains one inside the other, the innermost the tallest.
 	s.round_curtain(Vector3.ZERO, 5.4, 11.0, 3.4, 2.8, 0.0, 1.5, FOXFIRE, rng.randf(), 30)
 	s.round_curtain(Vector3.ZERO, 3.8, 22.0, 1.2, 1.0, 0.05, 1.9, FOXFIRE, rng.randf(), 26, 3)
@@ -798,7 +814,7 @@ static func _emerge_rock(rng: RandomNumberGenerator, share: float) -> ArrayMesh:
 	for i in big + int(round(34 * share)):
 		var a := rng.randf() * TAU
 		Q._chunk(s, rng, way(a) * rng.randf_range(1.0, 3.0) + Vector3.UP * rng.randf_range(1.0, 6.0), rng.randf_range(0.7, 1.7) if i < big else rng.randf_range(0.2, 0.42), way(a) * rng.randf_range(5, 17) + Vector3.UP * rng.randf_range(7, 17), rng.randf() * 0.06, i >= big)
-	slate(s, rng)
+	slate(s)
 	return sealed(s, AABB(Vector3(-42, -5, -42), Vector3(84, 30, 84)))
 
 
@@ -829,6 +845,23 @@ static func _roar(rng: RandomNumberGenerator, share: float) -> ArrayMesh:
 		var a := rng.randf() * TAU
 		s.petal(rng, way(a) * rng.randf_range(4, 9) + Vector3.UP * rng.randf_range(0.5, 9.0), rng.randf_range(0.18, 0.42), rng.randf() * 0.4, rng.randf_range(0.9, 1.7), FOXFIRE if i % 3 == 0 else VERMILION, way(a) * rng.randf_range(10, 28) + Vector3.UP * rng.randf_range(1, 8), 1.6, 2.0)
 	return sealed(s, AABB(Vector3(-48, -1, -48), Vector3(96, 24, 96)))
+
+
+## Where the fox stood: a last ring over the court, foxfire where its paws were, sparks.
+static func _fall(rng: RandomNumberGenerator, share: float) -> ArrayMesh:
+	var s := Paint.new()
+	s.torn(Vector3.ZERO, Vector2(8, 8), 0.0, 0.0, 3.4, FOXFIRE, 0.52)
+	s.ring(Vector3.UP * 0.12, 5.0, 40.0, 5.0, 0.0, 1.6, FOXFIRE, 64)
+	s.round_curtain(Vector3.ZERO, 5.5, 12.0, -1.5, -0.6, 0.0, 2.2, FOXFIRE, rng.randf(), 30, 2)
+	for i in int(round(24 * share)):
+		var a := rng.randf() * TAU
+		var p := way(a) * rng.randf_range(1.0, 7.0)
+		s.flame(rng, p, rng.randf_range(1.0, 1.8), rng.randf_range(3.5, 7.5), rng.randf() * 1.6, rng.randf_range(0.9, 1.5), FOXFIRE if i % 4 else VERMILION, Vector3(0, 0.8, 0))
+	for i in int(round(70 * share)):
+		var a := rng.randf() * TAU
+		s.petal(rng, way(a) * rng.randf_range(1, 4) + Vector3.UP * rng.randf_range(1, 10), rng.randf_range(0.25, 0.6), rng.randf() * 0.4, rng.randf_range(1.6, 3.0), FOXFIRE if i % 4 else VERMILION, way(a) * rng.randf_range(4, 16) + Vector3.UP * rng.randf_range(2, 9), 1.2, 1.2)
+	s.flash(Vector3(0, 6, 0), 4.0, 12.0, 0.0, 0.4, FOXFIRE, 0.45, 0.9)
+	return sealed(s, AABB(Vector3(-42, -1, -42), Vector3(84, 24, 84)))
 
 
 static func _seal(rng: RandomNumberGenerator, share: float) -> ArrayMesh:
