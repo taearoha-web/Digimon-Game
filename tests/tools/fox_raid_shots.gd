@@ -49,6 +49,7 @@ func _ready() -> void:
 	if main.title_screen:
 		main.title_screen.queue_free()
 		main.title_screen = null
+	Game.playing = true
 	Dps.build(&"warrior", 100, 500)
 	Game.profile.name = "ราชาวานร"
 	Game.profile.loadout = Dps.ascended_bar(&"warrior", "single") if Game.is_ascended() else Dps.best_bar(&"warrior", "single")
