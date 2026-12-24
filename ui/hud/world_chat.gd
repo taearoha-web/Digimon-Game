@@ -225,7 +225,7 @@ func add_channel_line(channel: String, speaker: String, text: String, color: Col
 
 ## Keeps `line` (BBCode) on `channel` and shows it.
 func _add(channel: String, line: String) -> void:
-	_all.append({"channel": channel, "line": line})
+	_all.append({"channel": channel, "line": line, "shown": UIUtil.breakable(line)})
 	# Each channel keeps its own last KEEP lines, so a busy world chat never pushes the
 	# party's lines out of its tab.
 	var count := 0
@@ -344,13 +344,16 @@ func _render() -> void:
 	_history = PackedStringArray()
 	for entry in _all:
 		if tab == "all" or _shows(tab, String(entry.channel)):
+	var shown := PackedStringArray()
 			_history.append(String(entry.line))
 	if _history.size() > HISTORY:
 		_history = _history.slice(_history.size() - HISTORY)
+			shown.append(String(entry.shown))
 	_lines = _history.slice(maxi(0, _history.size() - LINES)) if _history.size() > LINES else _history.duplicate()
 	var keep := _text.get_v_scroll_bar().value
+		shown = shown.slice(shown.size() - HISTORY)
 	_rendering = true
-	_text.text = "\n".join(_history)
+	_text.text = "\n".join(shown)
 	if _held:
 		# Reading back: stay on the same lines while new ones arrive below.
 		_text.get_v_scroll_bar().value = keep

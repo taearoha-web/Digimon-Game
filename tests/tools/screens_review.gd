@@ -7,10 +7,15 @@ extends Node
 ##   SMALL    a button less than [constant TAP] canvas units high or wide
 ##   TINY     text below [constant TINY_FONT]
 ##   SPILL    a text or a button that stands outside the panel it belongs to
+##   LOST     a line of a wrapped text that the engine leaves out, as a browser wraps it
+##   SPLIT    a wrapped text cut inside a word (no space for a whole line)
 ##   GLYPH    a character no font of the game has (a white square on a phone)
 ## and every text seen goes into <out>/<tag>_texts.txt for reading.
 ##   xvfb-run -a -s "-screen 0 1600x1000x24" godot --rendering-driver opengl3 --audio-driver Dummy \
 ##     --path . res://tests/tools/screens_review.tscn -- <out_dir> <poor|mid|top> <phone|small|plus|ipad|desk> [filter,filter] [nopic]
+## The editor program wraps Thai with a dictionary that the web engine does not have, so LOST
+## and SPLIT say what a phone shows only with a Godot whose break data is hidden (a copy of the
+## program with "icudt75l/brkitr/" renamed inside); with the dictionary they are not asked.
 ## Headless it does the audit without pictures. With a fresh XDG_DATA_HOME: it writes saves.
 
 ## Canvas sizes (720 logical px on the short side): 844x390 and 932x430 with a notch and a
@@ -439,6 +444,42 @@ func _shown_rect(c: Control) -> Rect2:
 	return r
 
 
+var _dictionary := -1
+
+
+## The lines of [param text] in [param width], as the engine breaks them (start, end, ...).
+func _lines(text: String, font: Font, size: int, width: float, adaptive := true) -> PackedInt32Array:
+	var ts := TextServerManager.get_primary_interface()
+	var rid := ts.create_shaped_text()
+	ts.shaped_text_add_string(rid, text, font.get_rids(), size, font.get_opentype_features())
+	var out := ts.shaped_text_get_line_breaks(rid, width, 0, TextServer.BREAK_MANDATORY | TextServer.BREAK_WORD_BOUND | TextServer.BREAK_TRIM_EDGE_SPACES | (TextServer.BREAK_ADAPTIVE if adaptive else 0))
+	ts.free_rid(rid)
+	return out
+
+
+## What a wrapped text loses, and where it is cut inside a word.
+func _wraps(name: String, c: Control, text: String, font: Font, size: int, width: float) -> void:
+	if width < 8.0:
+		return
+	if _dictionary < 0:
+		_dictionary = 1 if _lines("ทดสอบการตัดคำของข้อความภาษาไทย", font, 18, 60.0, false).size() > 2 else 0
+		print("WRAP the program breaks Thai %s" % ("with a dictionary: not judged" if _dictionary == 1 else "at spaces, like the web engine"))
+	if _dictionary == 1:
+		return
+	for part in text.split("\n"):
+		var lines := _lines(part, font, size, width)
+		var at := 0
+		for k in range(0, lines.size(), 2):
+			var gap := part.substr(at, lines[k] - at)
+			if gap.replace(UIUtil.HAIR, "").strip_edges() != "":
+				_say("LOST", name, "\"%s\" of \"%s\" (%s, %.0f wide, %d px)" % [gap, part.left(60), c.get_class(), width, size])
+			elif k > 0 and gap == "":
+				_say("SPLIT", name, "\"%s|%s\" (%s, %.0f wide, %d px)" % [part.substr(maxi(0, at - 14), mini(14, at)), part.substr(at, 14), c.get_class(), width, size])
+			at = lines[k + 1]
+		if part.substr(at).strip_edges() != "":
+			_say("LOST", name, "\"%s\" at the end of \"%s\" (%s, %.0f wide, %d px)" % [part.substr(at), part.left(60), c.get_class(), width, size])
+
+
 func _in_list(c: Control) -> bool:
 	var p := c.get_parent()
 	while p != null:
@@ -494,10 +535,13 @@ func _audit(name: String) -> void:
 				_texts[text] = name
 			for ch in text:
 				var code := ch.unicode_at(0)
-				if code >= 32 and code != 0x200b and not font.has_char(code):
+				if code >= 32 and code != 0x200a and code != 0x200b and not font.has_char(code):
 					_say("GLYPH", name, "U+%04X '%s' in \"%s\"" % [code, ch, text.left(60)])
 			if size < TINY_FONT:
 				_say("TINY", name, "%d px \"%s\"" % [size, text.left(50)])
+		if text != "" and ((c is Label and (c as Label).autowrap_mode != TextServer.AUTOWRAP_OFF) or c is RichTextLabel):
+			var style := c.get_theme_stylebox("normal")
+			_wraps(name, c, text, font, size, c.size.x - (style.get_minimum_size().x if style != null else 0.0))
 		if c is Label:
 			var l := c as Label
 			if text != "" and (l.clip_text or l.text_overrun_behavior != TextServer.OVERRUN_NO_TRIMMING):

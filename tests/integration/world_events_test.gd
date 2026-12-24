@@ -441,7 +441,7 @@ func _joiners(zone: Zone, boss: Mob, special: WorldBoss) -> void:
 	p._shout_at = 0.0
 	check(p._pick_target() == boss, "within 40 m it goes for the world boss")
 	check(chat.size() == 1 and String(chat[0][0]) == String(m.name) and WorldEvents.BOSS_SHOUTS.has(String(chat[0][1])), "it shouts about it in the world chat (%s)" % str(chat))
-	check(is_instance_valid(p._bubble) and WorldEvents.BOSS_SHOUTS.has(String(p._bubble.text)), "and over its head")
+	check(is_instance_valid(p._bubble) and WorldEvents.BOSS_SHOUTS.has(String(p._bubble.get_meta("said"))), "and over its head")
 	p._pick_target()
 	p._pick_target()
 	check(chat.size() == 1 and p._shout_at >= Time.get_ticks_msec() * 0.001 + WorldEvents.BOSS_SHOUT_GAP - 1.0, "one shout per 30 s")
