@@ -696,6 +696,23 @@ func _close_screens_on_death() -> void:
 			s.close_screen()
 
 
+## Esc on a keyboard closes the screen that is open, as its "ปิด" does. (A sheet, a question
+## and the trade over it answer first; a result waits for one of its own buttons.)
+func _unhandled_input(event: InputEvent) -> void:
+	if _traveling or not event.is_action_pressed("ui_cancel"):
+		return
+	if menu.is_open:
+		menu.close_menu()
+	elif player_card.is_open:
+		player_card.close_card()
+	elif online_screen != null and online_screen.is_open:
+		online_screen.close_screen()
+	elif online_stall != null and online_stall.is_open:
+		online_stall.close_screen()
+	else:
+		_close_screens_on_death()
+
+
 func use_town_scroll() -> void:
 	if zone and not zone.is_town:
 		Game.say("ใช้ใบวาร์ป — กลับหมู่บ้าน", &"info")

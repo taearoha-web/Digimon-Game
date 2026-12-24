@@ -150,3 +150,10 @@ func _show() -> void:
 func _close(confirmed: bool) -> void:
 	closed.emit(count if confirmed else 0)
 	queue_free()
+
+
+## Esc on a keyboard is "ยกเลิก".
+func _unhandled_input(event: InputEvent) -> void:
+	if event.is_action_pressed("ui_cancel"):
+		get_viewport().set_input_as_handled()
+		_close(false)

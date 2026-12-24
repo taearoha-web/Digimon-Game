@@ -65,3 +65,10 @@ func _build(title: String, message: String, confirm_text: String, cancel_text: S
 func _close(confirmed: bool) -> void:
 	closed.emit(confirmed)
 	queue_free()
+
+
+## Esc on a keyboard is "ยกเลิก".
+func _unhandled_input(event: InputEvent) -> void:
+	if event.is_action_pressed("ui_cancel"):
+		get_viewport().set_input_as_handled()
+		_close(false)
