@@ -24,10 +24,11 @@ extends RefCounted
 ## "crown": the week's หนึ่งในใต้หล้า (MazeCrown), read off the clock by every game like the rare dragon.
 ## "ascend": a world player passed บททดสอบเทวาลัย (WorldPlayers.take_ascended, read off its play
 ## the same way on every device, so never relayed).
-const KINDS := ["jackpot", "rare", "crown", "ascend"]
+## "fox": the nine-tailed fox's hour (FoxShrineData), its gathering and its waking.
+const KINDS := ["jackpot", "rare", "crown", "ascend", "fox"]
 ## What an `announce` frame may name, by kind (the server keeps the same lists).
 const WHATS := {"jackpot": ["", "weapon", "wings", "fragment", "egg", "chest"], "rare": ["slain"]}
-const COLORS := {"jackpot": Color("ffd23a"), "rare": Color("7dffd8"), "crown": Color("ffc23a"), "ascend": Color("fff2a8")}
+const COLORS := {"jackpot": Color("ffd23a"), "rare": Color("7dffd8"), "crown": Color("ffc23a"), "ascend": Color("fff2a8"), "fox": Color("ff8a5c")}
 ## The world chat's speaker of a system line (as WorldPresence's server messages).
 const SPEAKER := "ประกาศ"
 const TEXT_MAX := 120
@@ -44,6 +45,8 @@ const LUCK_CATCH_UP := 90.0
 const GENERIC_JACKPOT := "%s ได้รับของแจ็กพอตจาก%s!"
 const RARE_HERE := "%s ปรากฏตัวที่%s! เหลือ %d นาที"
 const RARE_SLAIN := "%s ปราบ%sที่%sได้แล้ว!"
+const FOX_GATHER := "บอสโลก %sจะตื่นใน %d นาที! รวมตัวที่%s (ดาว %d+)"
+const FOX_AWAKE := "%sตื่นแล้วที่%s! เหลือ %d นาที"
 const ASCENDED := "%s ผ่าน%s เปลี่ยนอาชีพขั้นที่ 6 แล้ว!"
 ## tick() looks for world players' passes this often (WorldPlayers.take_ascended).
 const ASCEND_EVERY := 15.0
@@ -58,6 +61,9 @@ static var _sinks: Array[Callable] = []
 static var _heard := {}
 static var _sent_at := -100000
 static var _rare_told := -1
+## The fox's windows whose gathering and waking were told.
+static var _fox_called := -1
+static var _fox_told := -1
 static var _luck_t := -1.0
 static var _luck: Array = []
 static var _names := {}
@@ -211,6 +217,7 @@ static func tick(t: float) -> void:
 		if not WorldEvents.rare_done(int(event.window)):
 			var minutes := maxi(1, int(ceil((float(event.until) - t) / 60.0)))
 			show(clean(RARE_HERE % [WorldEvents.NAME_RARE, SkyIsleData.TITLE, minutes]), "rare")
+	_tell_fox(t)
 	if _luck_t >= 0.0 and t > _luck_t and t - _luck_t <= LUCK_CATCH_UP:
 		for e in IsleLuck.due(_luck_t, t):
 			var item: Dictionary = e.item
@@ -226,6 +233,28 @@ static func tick(t: float) -> void:
 	DragonHunt.tick(t)
 	LoyKrathong.tick(t)
 	Christmas.tick(t)
+
+
+## The nine-tailed fox: its gathering, then its waking, once each a window, to everyone
+## wherever the hero is (a game that opens late in either still hears it, not in its last
+## minute; a hero in the shrine sees the seal break instead, FoxRaid).
+static func _tell_fox(t: float) -> void:
+	if not Game.has_profile or not FoxShrineData.gathering(t):
+		return
+	var w := FoxShrineData.window_at(t)
+	var n := int(w.window)
+	var left := float(w.from) - t
+	if left > 0.0:
+		if _fox_called != n and left > 60.0:
+			_fox_called = n
+			show(clean(FOX_GATHER % [FoxShrineData.BOSS_NAME, int(ceil(left / 60.0)), FoxShrineData.TITLE, FoxShrineData.ENTRY_STAR]), "fox")
+		return
+	if _fox_told == n:
+		return
+	_fox_told = n
+	var over := float(w.until) - t
+	if over > 60.0 and not FoxRaid.is_down(n):
+		show(clean(FOX_AWAKE % [FoxShrineData.BOSS_NAME, FoxShrineData.TITLE, int(ceil(over / 60.0))]), "fox")
 
 
 ## The world players' jackpots announced since the last call (WorldPresence: the others
@@ -244,6 +273,8 @@ static func reset() -> void:
 	_luck.clear()
 	_sent_at = -100000
 	_rare_told = -1
+	_fox_called = -1
+	_fox_told = -1
 	_luck_t = -1.0
 	_ascend_t = -INF
 	WorldPlayers.reset_watch()

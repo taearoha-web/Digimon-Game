@@ -298,7 +298,7 @@ static func forge_text(t: float) -> String:
 ## week's rare collection (WeeklyCollect), the weekend jewel rush and the Halloween event,
 ## each only while it has something to say.
 static func chip_lines(t: float) -> Array:
-	return [festival_text(t), LoyKrathong.chip_text(t), Christmas.chip_text(t), DragonHunt.chip_text(t), WeeklyCollect.chip_text(t), rare_text(t), describe(t), forge_text(t), weekend_text(t), halloween_text(t)].filter(func(line: String): return line != "")
+	return [festival_text(t), LoyKrathong.chip_text(t), Christmas.chip_text(t), DragonHunt.chip_text(t), WeeklyCollect.chip_text(t), rare_text(t), fox_text(t), describe(t), forge_text(t), weekend_text(t), halloween_text(t)].filter(func(line: String): return line != "")
 
 
 ## A levelling field (the golden monster's ground): a field with monster camps, not the
@@ -405,6 +405,17 @@ static func rare_text(t: float) -> String:
 	return "%s ที่%s เหลือ %s" % [NAME_RARE, SkyIsleData.TITLE, _span(float(event.until) - t)]
 
 
+## The HUD line of the nine-tailed fox (FoxShrineData) from its gathering until its hour
+## ends ("" otherwise, and once it fell in front of this hero).
+static func fox_text(t: float) -> String:
+	if not FoxShrineData.gathering(t) or FoxRaid.is_down(int(FoxShrineData.window_at(t).window)):
+		return ""
+	var w := FoxShrineData.window_at(t)
+	if t < float(w.from):
+		return "%sตื่นใน %s" % [FoxShrineData.BOSS_NAME, _span(float(w.from) - t)]
+	return "%s ที่%s เหลือ %s" % [FoxShrineData.BOSS_NAME, FoxShrineData.TITLE, _span(float(w.until) - t)]
+
+
 static func gold_multiplier(t: float) -> float:
 	return WEEKEND_GOLD if is_weekend(t) else 1.0
 
@@ -438,6 +449,9 @@ static func current(t: float) -> Array[Dictionary]:
 	var boss := boss_now(t)
 	if not boss.is_empty():
 		list.append(boss)
+	var fox := FoxShrineData.now(t)
+	if not fox.is_empty():
+		list.append({"id": "fox", "zone": FoxShrineData.ID, "name_th": "%sที่%s" % [FoxShrineData.BOSS_NAME, FoxShrineData.TITLE], "until": float(fox.until)})
 	if is_weekend(t):
 		list.append({"id": "gold", "name_th": NAME_GOLD, "until": _at(t, DAY)})
 	return list

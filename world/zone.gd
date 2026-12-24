@@ -1245,7 +1245,9 @@ func _spawn_hero() -> void:
 		Game.profile["spawn_override"] = ""
 	hero.global_position = spawn + Vector3(0, 0.2, 0)
 	_portal_rest = ARRIVAL_REST
-	hero.set_facing(PI * 0.5 if not (is_town or is_hall) else PI)
+	# Into the fox's map one comes facing its stone, as into a town.
+	var ahead := is_town or is_hall or bool(data.get("fox_raid", false))
+	hero.set_facing(PI if ahead else PI * 0.5)
 	# Refreshed on the spot (SelfRefresh): back where it stood, unhurt till the map is shown.
 	var place := SelfRefresh.take_place(zone_id)
 	if not place.is_empty():
@@ -1278,9 +1280,16 @@ func _spawn_hero() -> void:
 			# the kingdom behind them (the fighting view, tilted down, is as everywhere).
 			# (SiegeLift lengthens the camera's reach only while it is tilted up.)
 			camera_rig.max_pitch = 0.0
+		if bool(data.get("fox_raid", false)):
+			# A foe as tall as a house: seen from a little further off, and the view may be
+			# tilted up to its head and the moon.
+			camera_rig.pitch_degrees = -40.0
+			camera_rig.max_pitch = -6.0
+			camera_rig.distance = 26.0
+			camera_rig.max_distance = 38.0
 	add_child(camera_rig)
 	camera_rig.add_excluded_body(hero)
-	camera_rig.set_yaw_behind(float(place.cam) if not place.is_empty() else (PI * 1.5 if not (is_town or is_hall) else 0.0))
+	camera_rig.set_yaw_behind(float(place.cam) if not place.is_empty() else (0.0 if ahead else PI * 1.5))
 	camera_rig.snap_to_target()
 	hero.camera_rig = camera_rig
 	# A ranked duel ends through PvpMatch, a duel with a real player through OnlineDuel

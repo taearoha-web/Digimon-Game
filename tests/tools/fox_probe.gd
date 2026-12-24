@@ -28,6 +28,38 @@ func _ready() -> void:
 			get_tree().quit()
 
 
+## The map's floor, when its art brings none (the frame's stub): a flat one, to stand on.
+static func floor_under(zone: Zone) -> void:
+	await zone.get_tree().physics_frame
+	var space := zone.hero.get_world_3d().direct_space_state
+	var ray := PhysicsRayQueryParameters3D.create(Vector3(3, 6, 20), Vector3(3, -6, 20), 1)
+	if not space.intersect_ray(ray).is_empty():
+		return
+	print("NO FLOOR in this map: a plain one is laid for the probe")
+	var body := StaticBody3D.new()
+	body.collision_layer = 1
+	body.collision_mask = 0
+	var shape := CollisionShape3D.new()
+	shape.shape = WorldBoundaryShape3D.new()
+	body.add_child(shape)
+	zone.add_child(body)
+	var disc := MeshInstance3D.new()
+	var mesh := CylinderMesh.new()
+	mesh.top_radius = FoxShrineArt.RADIUS
+	mesh.bottom_radius = FoxShrineArt.RADIUS
+	mesh.height = 0.02
+	disc.mesh = mesh
+	disc.position.y = -0.012
+	var mat := StandardMaterial3D.new()
+	mat.albedo_color = Color("4a4470")
+	mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	disc.material_override = mat
+	zone.add_child(disc)
+	for who in [zone.hero] + zone.get_tree().get_nodes_in_group("companions") + zone.get_tree().get_nodes_in_group("world_players"):
+		(who as Node3D).global_position.y = 0.1
+		who.set("velocity", Vector3.ZERO)
+
+
 func attend(windows: int) -> void:
 	var t := WorldPlayers.now()
 	var sums := {}
@@ -80,8 +112,9 @@ func fight(people: int, cls: StringName, stars: int, seconds: float, how: String
 	Game.profile.loadout = Dps.ascended_bar(cls, "single") if Game.is_ascended() else Dps.best_bar(cls, "single")
 	Game.profile.hp = 1 << 30
 	await main.go(FoxShrineData.ID, true)
-	await get_tree().create_timer(0.2).timeout
 	var zone: Zone = main.zone
+	await floor_under(zone)
+	await get_tree().create_timer(0.2).timeout
 	var hero := zone.hero
 	Game.profile.hp = hero.stats.max_hp
 	Game.profile.mp = hero.stats.max_mp

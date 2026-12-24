@@ -102,7 +102,7 @@ func _broadcast() -> void:
 	Announcer.unlisten(sink)
 	Announcer.broadcast("หลังเลิกฟัง")
 	check(heard.size() == 3 + Announcer.LOG_MAX + 5, "a listener that left hears no more")
-	check(Announcer.KINDS == ["jackpot", "rare", "crown", "ascend"], "the four kinds (หนึ่งในใต้หล้า's crown: MazeCrown; a world player's Ascension)")
+	check(Announcer.KINDS == ["jackpot", "rare", "crown", "ascend", "fox"], "the five kinds (หนึ่งในใต้หล้า's crown: MazeCrown; a world player's Ascension)")
 
 
 func _banner() -> void:

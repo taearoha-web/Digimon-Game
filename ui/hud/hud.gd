@@ -161,6 +161,8 @@ var _badge_class: StringName = &""
 var _gw_hud: GuildWarHud
 ## เขาวงกตหนึ่งในใต้หล้า's live board (MazeHud), while the hero is in the maze.
 var maze_hud: MazeHud
+## The nine-tailed fox's strip and board (FoxRaidPanel), in its map only.
+var fox_panel: FoxRaidPanel
 var _party_cards: Array[Dictionary] = []
 ## The pet's chip above the party cards (PetData / Pet): element badge, name and level,
 ## its health, or the seconds until it comes back. Hidden without a pet in this zone.
@@ -308,6 +310,14 @@ func bind(p_zone: Zone) -> void:
 	if maze_hud != null:
 		maze_hud.queue_free()
 		maze_hud = null
+	if fox_panel != null:
+		fox_panel.queue_free()
+		fox_panel = null
+	if FoxRaid.of(zone) != null:
+		fox_panel = FoxRaidPanel.new()
+		fox_panel.name = "FoxRaidPanel"
+		_frame.add_child(fox_panel)
+		fox_panel.bind(FoxRaid.of(zone))
 	if zone.maze_match != null:
 		maze_hud = MazeHud.new()
 		maze_hud.name = "MazeHud"
@@ -480,7 +490,7 @@ func _update_event_box(t: float) -> void:
 	_event_label.text = "\n".join(lines)
 	_event_label.visible = _event_label.text != ""
 	pass_dot.visible = DailyPass.claimable() > 0
-	_event_chip.visible = (_event_label.text != "" or shown > 0) and _war() == null and maze_hud == null
+	_event_chip.visible = (_event_label.text != "" or shown > 0) and _war() == null and maze_hud == null and not (fox_panel != null and fox_panel.fighting())
 	_place_event_chip()
 
 ## The target and boss bars sit between the hero panel and the top-right row, centred in
@@ -500,7 +510,7 @@ func _place_top_center() -> void:
 	if width < 120.0:
 		return
 	var from := roundf((left + right - width) * 0.5)
-	for panel in [_target_panel, _boss_panel, _call_panel]:
+	for panel in [_target_panel, _boss_panel, _call_panel] + ([fox_panel.strip] if fox_panel != null else []):
 		var c := panel as Control
 		if c.anchor_left != 0.0 or c.anchor_right != 0.0 or not is_equal_approx(c.offset_left, from) or not is_equal_approx(c.offset_right, from + width):
 			c.anchor_left = 0.0
@@ -609,6 +619,14 @@ func _update_boss_bar() -> void:
 					and (zone.is_pvp or mob.global_position.distance_to(hero.global_position) < 40.0):
 				boss = mob
 				break
+	if fox_panel != null:
+		# The fox's own strip tells its health; another target's bar goes under it.
+		_boss_panel.hide()
+		fox_panel.strip.offset_top = 8.0 + _call_drop
+		if hero.target != null and is_instance_valid(hero.target) and hero.target.rooted():
+			_target_panel.hide()
+		_target_panel.offset_top = fox_panel.band() + 6.0
+		return
 	_boss_panel.visible = boss != null
 	if boss != null and hero.target == boss:
 		_target_panel.hide()
@@ -635,7 +653,7 @@ func _update_tracker(delta: float) -> void:
 		return
 	_tracker_timer = 0.5
 	# In a guild war its board and lanes own the top centre: no quest lines beside them.
-	if Game.profile.is_empty() or zone.is_town or _war() != null or zone.maze_match != null:
+	if Game.profile.is_empty() or zone.is_town or _war() != null or zone.maze_match != null or (fox_panel != null and fox_panel.fighting()):
 		_tracker.visible = false
 		_place_event_chip()
 		return

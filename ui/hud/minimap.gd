@@ -82,7 +82,11 @@ func _draw() -> void:
 				_dot(c, _to_map(mob.global_position, origin, yaw), Color.WHITE, float(mark[1]) + 2.0, true)
 				_dot(c, _to_map(mob.global_position, origin, yaw), mark[0], mark[1], true)
 				continue
+			if mob.has_meta(FoxShrineData.META):
+				continue
 			_dot(c, _to_map(mob.global_position, origin, yaw), mark[0], mark[1])
+	if FoxRaid.of(zone) != null:
+		_fox(c, _to_map(FoxShrineArt.BOSS_POS, origin, yaw), FoxRaid.of(zone))
 	for buddy in zone.companions:
 		if is_instance_valid(buddy):
 			_dot(c, _to_map(buddy.global_position, origin, yaw), Color("5af0ff") if not buddy.is_dead() else Color("667788"), 4.0)
@@ -109,6 +113,18 @@ func _draw() -> void:
 	draw_colored_polygon(PackedVector2Array([c + dir * 8.0, c - dir * 5.0 + side * 5.0, c - dir * 5.0 - side * 5.0]), Color("ffffff"))
 	if zone.day_night != null:
 		_draw_clock(c)
+
+
+## The nine-tailed fox (a fiery ring as wide as its body) or the stone it sleeps in (a pale
+## diamond), on the rim when far.
+func _fox(c: Vector2, p: Vector2, raid: FoxRaid) -> void:
+	if not raid.alive():
+		_dot(c, p, FoxShrineData.FIRE, 5.5, true)
+		return
+	_dot(c, p, Color.WHITE, 9.5, true)
+	_dot(c, p, FoxShrineData.COLOR, 7.5, true)
+	for s in raid.living_spirits():
+		_dot(c, _to_map(s.global_position, zone.hero.global_position, zone.camera_rig.yaw if zone.camera_rig else 0.0), FoxShrineData.FIRE, 3.5)
 
 
 ## The maze round the hero: its walls (MazeLayout.segments near enough to show) and the
