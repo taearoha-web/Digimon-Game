@@ -100,6 +100,13 @@ static func button(text: String, variation: StringName = &"", min_size := Vector
 	return b
 
 
+## Tab `b` of a row: the chosen one is lit and takes no second tap (switched off alone it
+## read as a tab that is not open yet).
+static func mark_tab(b: Button, chosen: bool, variation: StringName = &"") -> void:
+	b.disabled = chosen
+	b.theme_type_variation = &"ChosenTab" if chosen else variation
+
+
 ## Lets every finger press the button. Godot turns only the first finger on the screen into
 ## the mouse and an ordinary Button hears nothing but the mouse: with the left thumb on the
 ## stick, a tap of the right one on the menu, a party card or an invitation did nothing. The

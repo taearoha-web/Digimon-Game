@@ -36,9 +36,9 @@ static func build(parent: Control, refresh: Callable) -> Control:
 	box.add_child(tabs)
 	for pair in RewardShop.TABS:
 		var id := String(pair[0])
-		var b := UIUtil.button(String(pair[1]), &"PrimaryButton" if id == tab else &"", Vector2(170, 54))
+		var b := UIUtil.button(String(pair[1]), &"", Vector2(170, 54))
 		b.name = "RewardTab_%s" % id
-		b.disabled = id == tab
+		UIUtil.mark_tab(b, id == tab)
 		b.pressed.connect(func():
 			tab = id
 			refresh.call())

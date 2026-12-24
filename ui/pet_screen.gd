@@ -124,7 +124,7 @@ func _build() -> void:
 		column.add_child(tabs)
 		for id in PetData.ORDER:
 			var data := PetData.get_pet(id)
-			var tab := UIUtil.button("%s · %s" % [String(data.name), String(data.element_name)], &"PrimaryButton" if id == shown else &"", Vector2(0, 58))
+			var tab := UIUtil.button("%s · %s" % [String(data.name), String(data.element_name)], &"ChosenTab" if id == shown else &"", Vector2(0, 58))
 			tab.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 			tab.add_theme_color_override("font_color", (data.glow as Color) if id != shown else Color.WHITE)
 			tab.pressed.connect(func(): show_pet(id))

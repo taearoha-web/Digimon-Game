@@ -113,7 +113,11 @@ func _button_set(theme: Theme, type: String, bg: Color, border: Color, font_colo
 	theme.set_stylebox("hover", type, _with_shadow(_box(hover_bg, border.lightened(0.3), 2, radius), 8, 0.35, Vector2(0, 3)))
 	theme.set_stylebox("pressed", type, _box(pressed_bg, border, 2, radius, Vector4(18, 12, 18, 8)))
 	theme.set_stylebox("hover_pressed", type, _box(pressed_bg, border, 2, radius, Vector4(18, 12, 18, 8)))
-	var disabled := _box(Color(bg.r, bg.g, bg.b, 0.35), Color(border.r, border.g, border.b, 0.2), 2, radius)
+	# Switched off: a dark plate with a touch of the button's own colour, no shadow, and a
+	# grey text that is still read (4.5:1 and more, whatever lies under the button): what
+	# stands on it is often the price or the chance the player is saving for.
+	var off := P.BG_DEEP.lerp(Color(bg, 1.0), 0.18)
+	var disabled := _box(Color(off, 0.94), Color(border.r, border.g, border.b, 0.22), 2, radius)
 	theme.set_stylebox("disabled", type, disabled)
 	var focus := _box(Color.TRANSPARENT, P.CYAN, 3, radius + 2)
 	focus.draw_center = false
@@ -124,7 +128,7 @@ func _button_set(theme: Theme, type: String, bg: Color, border: Color, font_colo
 	theme.set_color("font_pressed_color", type, font_color)
 	theme.set_color("font_hover_pressed_color", type, font_color)
 	theme.set_color("font_focus_color", type, font_color)
-	theme.set_color("font_disabled_color", type, Color(font_color.r, font_color.g, font_color.b, 0.4))
+	theme.set_color("font_disabled_color", type, Color(P.TEXT_DIM, 0.82))
 	theme.set_color("icon_normal_color", type, Color.WHITE)
 	theme.set_font("font", type, heading_font)
 	theme.set_font_size("font_size", type, 19)
@@ -163,6 +167,13 @@ func _button_styles(theme: Theme) -> void:
 	theme.set_color("font_pressed_color", "TabButton", Color.WHITE)
 	theme.set_color("font_hover_pressed_color", "TabButton", Color.WHITE)
 	theme.set_font_size("font_size", "TabButton", 17)
+
+	# The chosen one of a row of tabs (UIUtil.mark_tab): lit, though it takes no second tap.
+	theme.add_type("ChosenTab")
+	theme.set_type_variation("ChosenTab", "Button")
+	_button_set(theme, "ChosenTab", Color("19799d"), P.CYAN, Color.WHITE, 16)
+	theme.set_stylebox("disabled", "ChosenTab", _box(Color("19799d"), P.CYAN, 2, 16))
+	theme.set_color("font_disabled_color", "ChosenTab", Color.WHITE)
 
 	theme.add_type("ChoiceButton")
 	theme.set_type_variation("ChoiceButton", "Button")
