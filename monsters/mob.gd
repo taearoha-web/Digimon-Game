@@ -406,7 +406,8 @@ func apply_freeze(seconds: float) -> void:
 
 
 func apply_burn(dps: float, seconds: float) -> void:
-	_burn_dps = maxf(_burn_dps, dps)
+	# The stronger of two burns while one is alight; one gone out has no say in the next.
+	_burn_dps = maxf(_burn_dps if _burn_time > 0.0 else 0.0, dps)
 	_burn_time = maxf(_burn_time, seconds)
 
 

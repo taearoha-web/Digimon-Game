@@ -236,6 +236,14 @@ func _edge() -> void:
 	out._speed = 0.0
 	await _run(0.6)
 	check(not out._returning and _flat_dist(out.global_position, out.home) < 1.3, "a way home that is blocked ends at home (%.1f m)" % _flat_dist(out.global_position, out.home))
+	# A burn that went out has no say in the next, weaker one.
+	out.apply_burn(500.0, 0.1)
+	await _run(0.3)
+	out.apply_burn(5.0, 3.0)
+	check(is_equal_approx(out._burn_dps, 5.0), "a new burn burns with its own strength (%.0f)" % out._burn_dps)
+	out.apply_burn(50.0, 3.0)
+	out.apply_burn(5.0, 3.0)
+	check(is_equal_approx(out._burn_dps, 50.0), "the stronger of two burns at once stays (%.0f)" % out._burn_dps)
 	hero.field_hall = Rect2()
 	for node in [out, in_hall, buddy]:
 		node.queue_free()
