@@ -15,7 +15,10 @@ extends Node
 var failures := 0
 var checks := 0
 var main: Node
-const T_OFFSET := 2.5 * 86400.0 + 8.0 * 3600.0
+## A Wednesday 04:00, two days into the first whole week after the opening (Fri 25 Dec
+## 08:00): enough fights for the board to tell strong from weak, and nobody in the maze is
+## on a forge trip at that minute (WorldPlayers.forge_errand takes it to town).
+const T_OFFSET := 4.5 * 86400.0 + 8.0 * 3600.0
 
 
 class FakeTransport:

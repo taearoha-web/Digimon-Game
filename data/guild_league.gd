@@ -190,14 +190,19 @@ static func slot_start(day: int, k: int) -> int:
 
 
 ## The unix starts of every round of Thai day `day` in time order: its SLOTS (the last at
-## OLD_LAST_SLOT before EARLY_FINAL_DAY) and any EXTRA_ROUNDS falling on it.
+## OLD_LAST_SLOT before EARLY_FINAL_DAY) and any EXTRA_ROUNDS falling on it; on the day the
+## world opened only those from LEAGUE_START on.
 static func day_slots(day: int) -> Array[int]:
 	var out: Array[int] = []
 	for k in SLOTS.size():
 		var second := SLOTS[k]
 		if k == SLOTS.size() - 1 and day < EARLY_FINAL_DAY:
 			second = OLD_LAST_SLOT
-		out.append(day * DAY - WorldPlayers.TZ + second)
+		var at := day * DAY - WorldPlayers.TZ + second
+		# Between the world's opening and LEAGUE_START no round is announced, signed up for
+		# or fought: it would count for nothing (is_round).
+		if at < WorldPlayers.START_UNIX or at >= LEAGUE_START:
+			out.append(at)
 	for at in EXTRA_ROUNDS:
 		if WorldEvents.day_of(float(at)) == day and not out.has(at):
 			out.append(at)

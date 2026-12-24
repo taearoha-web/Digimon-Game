@@ -140,10 +140,11 @@ func _schedule() -> void:
 	var first := WorldEvents.day_of(float(WorldPlayers.START_UNIX))
 	for d in range(first, maxi(first + 10, GuildLeague.EARLY_FINAL_DAY + 3)):
 		var rounds := GuildLeague.rounds_on(d)
-		check(rounds.size() == 3, "three rounds on day %d" % d)
 		var times: Array = rounds.map(func(r): return GuildLeague.clock_text(int(r.at)))
 		var last := "21:30" if d < GuildLeague.EARLY_FINAL_DAY else "20:30"
-		check(times == ["12:00", "18:00", last], "rounds at 12:00, 18:00, %s Thai on day %d (%s)" % [last, d, times])
+		# The opening day's 12:00 comes before the league does (LEAGUE_START).
+		var plan := ["18:00", last] if d == first else ["12:00", "18:00", last]
+		check(times == plan, "rounds at %s Thai on day %d (%s)" % [plan, d, times])
 		for r in rounds:
 			check(WorldEvents.day_of(float(r.at)) == d, "a round is on its own Thai day")
 			check(r.guilds == [1, 2, 3, 4], "one war a round, all four guilds in it")
@@ -155,7 +156,7 @@ func _schedule() -> void:
 	# The one-off extra round: Saturday 21 Nov 2026 13:00 Thai, between that day's 12:00 and 18:00.
 	var extra := 1795240800
 	var xday := WorldEvents.day_of(float(extra))
-	# It came before the reopening (WorldPlayers.START_UNIX, 22 Nov 06:00): no round is
+	# It came before the reopening (WorldPlayers.START_UNIX): no round is
 	# fought before it any more (is_round, as the server's isSlot); the calendar keeps it.
 	check(extra < WorldPlayers.START_UNIX and not GuildLeague.is_round(extra) and not GuildLeague.is_round(extra + 2 * GuildLeague.DAY), "the extra round at 13:00 on 21 Nov was before the reopening: no round; nor 13:00 on other days")
 	check(GuildLeague.day_slots(xday).size() == 4 and GuildLeague.slot_start(xday, 1) == extra, "that day has four rounds, the extra second (%s)" % [GuildLeague.day_slots(xday)])
