@@ -107,6 +107,13 @@ const ZONE_SHADERS := {
 	],
 	# ศาลเจ้าจิ้งจอกเก้าหาง: the map, the fox and its moves.
 	&"fox_shrine": [
+		"res://shaders/fox_shrine.gdshader",
+		"res://shaders/fox_shrine_tall.gdshader",
+		"res://shaders/fox_shrine_ground.gdshader",
+		"res://shaders/fox_shrine_sky.gdshader",
+		"res://shaders/fox_shrine_far.gdshader",
+		"res://shaders/fox_shrine_fire.gdshader",
+		"res://shaders/fox_shrine_stone.gdshader",
 	],
 }
 ## Effect shaders that particles or multimeshes draw (the instanced variant).

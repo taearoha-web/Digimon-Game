@@ -50,6 +50,8 @@ static func zone() -> Dictionary:
 		"level": [100, 100], "music": ID, "ambience": &"fire", "weather": ID,
 		"sky": Color("1c1a4a"), "fog": Color("3a2f6e"), "ambient": Color("b9b4f0"), "sun": Color("dfe4ff"), "ground": Color("3a3560"),
 		"sky_palette": [Color("0a0c2c"), Color("3a2a78"), Color("e8688a")], "sun_size": 0.0, "moon": true,
+		# Lower and longer than the fields' view: the whole fox, its tails and the moon behind it.
+		"face_north": true, "camera": {"pitch_degrees": -25.0, "min_pitch": -56.0, "max_pitch": 2.0, "distance": 26.0, "max_distance": 34.0, "base_fov": 50.0, "far_plane": 300.0},
 		"camps": [], "star": ENTRY_STAR, "divine_region": true, "world_boss": false, "fox_raid": true,
 		"revive_here": true, "prev": &"town", "next": &""}
 
