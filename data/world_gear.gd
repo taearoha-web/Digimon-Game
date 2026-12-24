@@ -948,6 +948,7 @@ class Sim:
 	var isle_luck := 0.0
 	## Isle kills of the stretch it reached ★300 in, rolled with the next stretch.
 	var isle_carry := 0.0
+	var wing_carry := 0.0
 	var dragon_weapons := 0
 	var dragon_wings := 0
 	## ชุดเทวาลัย (HEAVEN): its own rolls, the แก่นเทวาลัย it has and the pieces of its
@@ -1209,6 +1210,12 @@ static func isle_share() -> float:
 static func isle_work() -> float:
 	var steps := WorldPlayers._steps()
 	return steps[mini(Game.MAX_LEVEL - 1 + ISLE_STARS, steps.size() - 1)]
+
+
+## The work at which a player reaches ★1 and the star fields open to it.
+static func star_work() -> float:
+	var steps := WorldPlayers._steps()
+	return steps[mini(Game.MAX_LEVEL, steps.size() - 1)]
 
 
 static func _lerp(table: Array, x: int) -> float:
@@ -1630,6 +1637,15 @@ static func _drops(i: int, sim: Sim, at: float, w0: float, w1: float, kills: flo
 		sim.isle_carry = 0.0
 	if top and stars >= 1 and int(live.wtier) < 2:
 		var field_kills := kills - maxf(0.0, w1 - maxf(w0, isle_work())) * KILLS_ISLE * isle_share() * kill_share
+		# The stretch it reaches ★1 in: only its kills from there on, rolled with the next one,
+		# so nobody has Lv.100 wings at Lv.99.
+		var from := star_work()
+		if w0 < from:
+			sim.wing_carry += field_kills * clampf((w1 - from) / (w1 - w0), 0.0, 1.0)
+			field_kills = 0.0
+		else:
+			field_kills += sim.wing_carry
+			sim.wing_carry = 0.0
 		for n in _count(rng, maxf(0.0, field_kills) * gm * WING_DROP * ItemData.OWN_CLASS_DROP):
 			var r := rng.randf()
 			var rarity := 4 if r < 0.03 else (3 if r < 0.12 else (2 if r < 0.30 else (1 if r < 0.60 else 0)))
