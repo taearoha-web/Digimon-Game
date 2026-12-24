@@ -126,8 +126,8 @@ static func boss_loot(id: StringName) -> String:
 	for s in tab.slots:
 		slots.append(String(ItemData.SLOT_NAMES.get(String(s), s)))
 	var chase: Dictionary = tab.chase[0]
-	return "ดรอป%s ของ%s ลุ้น %s%% ครบ %d ตัวได้แน่" % ["/".join(slots),
-		ItemData.RARITY_NAMES[int(chase.rarity)], pct(float(chase.base)), int(chase.hard)]
+	return drop_now("ดรอป%s ของ%s ลุ้น %s%% ครบ %d ตัวได้แน่" % ["/".join(slots),
+		ItemData.RARITY_NAMES[int(chase.rarity)], pct(float(chase.base)), int(chase.hard)], WorldPresence.clock())
 
 
 ## A field: its levels (or the stars it takes), its monsters and its boss.
@@ -166,9 +166,24 @@ static func field_for(level: int, stars: int) -> String:
 
 # --- Items -------------------------------------------------------------------------------
 
+## An answer that names a drop chance, with the running festival's drop x3 said after it
+## (the chances in the texts are the plain ones).
+static func drop_now(out: String, t: float) -> String:
+	var x := WorldEvents.drop_multiplier(t)
+	if x <= 1.0 or out == "" or out.find("%") < 0:
+		return out
+	return out + " (ตอนนี้ดรอป x%d)" % int(round(x))
+
+
 ## Where item `key` (ChatLexicon.items: "jewel:purple", "potion:hp_s",
 ## "mount:griffin", "costume:sakura", "isle:weapon") comes from, at time t.
 static func item_source(key: String, t: float) -> String:
+	if key.begins_with("jewel:"):
+		return _item_source(key, t)
+	return drop_now(_item_source(key, t), t)
+
+
+static func _item_source(key: String, t: float) -> String:
 	ChatLexicon.ensure()
 	var it: Dictionary = ChatLexicon.items.get(key, {})
 	if it.is_empty():
@@ -219,6 +234,14 @@ static func item_source(key: String, t: float) -> String:
 ## A forge jewel, a mount material, a set material, the isle's goods, a weekly piece or a
 ## Loy Krathong material: where it drops and how often.
 static func jewel_source(id: String, t: float) -> String:
+	var out := _jewel_source(id, t)
+	# The forge jewels say their own multiplier; the events' goods answer with the chance as it is.
+	if ItemData.JEWEL_DROP.has(id) or id.begins_with("wk") or id.begins_with("lk_") or Christmas.is_own_id(id):
+		return out
+	return drop_now(out, t)
+
+
+static func _jewel_source(id: String, t: float) -> String:
 	var j: Dictionary = ItemData.JEWELS.get(id, {})
 	if j.is_empty():
 		return ""
@@ -226,7 +249,7 @@ static func jewel_source(id: String, t: float) -> String:
 	if ItemData.JEWEL_DROP.has(id):
 		var out := "%sดรอปจากมอนทุกสนามเก็บเลเวล %s%% ต่อตัว ที่%sกับ%s %s%%" % [name, pct(float(ItemData.JEWEL_DROP[id])),
 			DrownedAbyssData.TITLE, DivineRegionData.TITLE, pct(float(EndgameFields.JEWEL_DROP[id]))]
-		var mult := WorldEvents.jewel_multiplier(t)
+		var mult := WorldEvents.jewel_multiplier(t) * WorldEvents.drop_multiplier(t)
 		if mult > 1.0:
 			out += " ตอนนี้ดรอป x%d" % int(round(mult))
 		return out
@@ -323,9 +346,11 @@ static func fox_when(t: float) -> String:
 
 
 static func fox_loot() -> String:
+	# (The chances as they are now, the running festival's drop x3 in.)
+	var x := WorldEvents.drop_multiplier(WorldPresence.clock())
 	return "%sให้%s %d ลูกแน่นอน อันดับ 1-%d ได้ %s เพชรม่วง %d ชมพู %d ชาออส %d แก่นตามดาว %d ลุ้นชุด ★%d %s%% แหวน/สร้อย%s %s%%" % [FoxShrineData.BOSS_NAME,
 		FoxLoot.orb_name(), FoxLoot.ORBS, FoxLoot.RANK_ORBS.size(), FoxLoot.rank_text(), int(FoxLoot.DIAMONDS.purple), int(FoxLoot.DIAMONDS.pink), int(FoxLoot.DIAMONDS.chaos),
-		FoxLoot.CORES, Star500Gear.STARS, pct(FoxLoot.PIECE_CHANCE), ChaturGear.TAG, pct(FoxLoot.JEWELRY_CHANCE)]
+		FoxLoot.CORES, Star500Gear.STARS, pct(minf(0.95, FoxLoot.PIECE_CHANCE * x)), ChaturGear.TAG, pct(FoxLoot.JEWELRY_CHANCE * x)]
 
 
 static func fox_about(t: float) -> String:

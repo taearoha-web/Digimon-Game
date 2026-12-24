@@ -55,7 +55,8 @@ static func rules() -> Dictionary:
 		EndgameFields.SET_CORE_DROP, EndgameFields.SCALE_NORMAL, EndgameFields.SCALE_ELITE, SkyIsleLoot.WEAPON_DROP, SkyIsleLoot.WING_DROP,
 		SkyIsleLoot.FRAGMENT_DROP, SkyIsleLoot.EGG_DROP, SkyIsleLoot.CHEST_NORMAL, SkyIsleLoot.CHEST_ELITE, WorldEvents.HALLOWEEN_DROP, Christmas.GIFT_DROP, Christmas.GIFT_DROP * WorldEvents.FESTIVAL3_DROP, Christmas.BONUS_EXP,
 		WorldEvents.WEEKEND_GOLD - 1.0, WorldEvents.FORGE_BONUS, WorldEvents.FORGE_CAP, WorldEvents.GOLDEN_CHAOS,
-		ChaturGear.FORGE_CHANCE, ChaturGear.CORE_CHANCE, ChaturGear.RING_CHANCE, ChaturGear.AMULET_CHANCE, FoxLoot.PIECE_CHANCE, FoxLoot.JEWELRY_CHANCE]
+		ChaturGear.FORGE_CHANCE, ChaturGear.CORE_CHANCE, ChaturGear.RING_CHANCE, ChaturGear.AMULET_CHANCE, FoxLoot.PIECE_CHANCE, FoxLoot.JEWELRY_CHANCE,
+		ChaturGear.CORE_CHANCE * WorldEvents.FESTIVAL3_DROP, FoxLoot.PIECE_CHANCE * WorldEvents.FESTIVAL3_DROP, FoxLoot.JEWELRY_CHANCE * WorldEvents.FESTIVAL3_DROP]
 	for k in ItemData.JEWEL_DROP:
 		rates.append(float(ItemData.JEWEL_DROP[k]))
 	for k in EndgameFields.JEWEL_DROP:

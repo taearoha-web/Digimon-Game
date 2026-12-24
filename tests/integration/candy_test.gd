@@ -136,6 +136,7 @@ func _ai() -> void:
 	var first: Array[float] = []
 	var before_zero := true
 	var right := true
+	var fested := false
 	for i in range(0, WorldPlayers.size(), maxi(1, WorldPlayers.size() / 40)):
 		before_zero = before_zero and WorldPlayers.candy_work(i, from - 60.0) == 0.0
 		first.append(WorldPlayers._candy_from(i) * WorldPlayers.HAND_KILLS * WorldPlayers.efficiency(i) / WorldPlayers.HAND_EFF)
@@ -143,14 +144,19 @@ func _ai() -> void:
 		var cw := WorldPlayers.candy_work(i, now)
 		if played > 1.0:
 			grew += 1
-			var want := played * WorldPlayers.efficiency(i) * (1.0 + WorldParties.taste(i) * WorldParties.EXP_BONUS) * (Candy.EXP - 1.0)
+			# (The New Year festival's EXP x3 multiplies a candy's x2 on the minutes inside it.)
+			var fest := maxf(0.0, minf(WorldPlayers.played_minutes(i, now), WorldPlayers.played_minutes(i, float(WorldEvents.FESTIVAL3_END))) - maxf(WorldPlayers._candy_from(i), WorldPlayers.played_minutes(i, float(WorldEvents.FESTIVAL3_START))))
+			fested = fested or fest > 1.0
+			var want := (played + fest * (WorldEvents.FESTIVAL3_EXP - 1.0)) * WorldPlayers.efficiency(i) * (1.0 + WorldParties.taste(i) * WorldParties.EXP_BONUS) * (Candy.EXP - 1.0)
 			right = right and absf(cw - want) <= 0.01 * want + 0.01
 	check(before_zero, "no candy work before candies came in")
-	check(grew > 5 and right, "after its first candy, every played minute runs under one: EXP x2 (%d players)" % grew)
+	check(grew > 5 and right and fested, "after its first candy, every played minute runs under one: EXP x2, on the festival's x3 (%d players)" % grew)
 	first.sort()
 	check(first[0] >= 0.99, "nobody finds one before its first kill (%.1f)" % first[0])
 	var mid := first[first.size() / 2]
-	check(mid > 0.35 / Candy.DROP_CHANCE and mid < 1.1 / Candy.DROP_CHANCE, "half of them have it after some %d kills, as the hero would (%.0f)" % [int(0.69 / Candy.DROP_CHANCE), mid])
+	# (The world opens inside the New Year festival: its drop x3 is on the candies too.)
+	var odds := Candy.DROP_CHANCE * WorldEvents.drop_multiplier(from)
+	check(is_equal_approx(odds, Candy.DROP_CHANCE * 3.0) and mid > 0.35 / odds and mid < 1.3 / odds, "half of them have it after some %d kills, as the hero would (%.0f)" % [int(0.69 / odds), mid])
 	var who := -1
 	for i in WorldPlayers.size():
 		if WorldPlayers.played_minutes(i, now) - WorldPlayers._candy_from(i) > 60.0:

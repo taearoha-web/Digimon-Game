@@ -195,7 +195,7 @@ func _rule_values() -> void:
 	check(ChatFacts.pct(MountData.chance("dark_steed")) == v["%mountpct"], "the mounts' odds are the forge's (%s%%)" % v["%mountpct"])
 	check(MountData.drop_place("dark_steed").contains(UnderworldData.TITLE), "the dark steed comes from the underworld")
 	check(int(v["%chfull"]) == ChaturSkillData.FULL and int(v["%chcorew"]) == int(ChaturGear.FORGE_CORES.weapon) and int(v["%chcoreg"]) == int(ChaturGear.FORGE_CORES.wings) and int(v["%chcorea"]) == int(ChaturGear.FORGE_CORES.helm), "the จตุรเทพ cores are the forge's")
-	check(is_equal_approx(float(v["%chforge"]), ChaturGear.FORGE_CHANCE * 100.0) and is_equal_approx(float(v["%chjewel"]), ChaturGear.CORE_CHANCE * 100.0) and ChaturGear.CORE_CHANCE == ChaturGear.RING_CHANCE and ChaturGear.RING_CHANCE == ChaturGear.AMULET_CHANCE, "its odds, too (core, ring and amulet drop alike)")
+	check(is_equal_approx(float(v["%chforge"]), ChaturGear.FORGE_CHANCE * 100.0) and is_equal_approx(float(v["%chjewel"]), ChaturGear.CORE_CHANCE * WorldEvents.drop_multiplier(WorldPresence.clock()) * 100.0) and ChaturGear.CORE_CHANCE == ChaturGear.RING_CHANCE and ChaturGear.RING_CHANCE == ChaturGear.AMULET_CHANCE, "its odds, too (core, ring and amulet drop alike)")
 	check(int(v["%gwback"]) * 60 == Game.GW_CKPT_LIFETIME, "the war can be joined again for %s minutes" % v["%gwback"])
 	check(int(v["%hallmin"]) * 60 == int(GuildHallData.BUFF_TIME) and v["%steward"] == GuildHallData.STEWARD, "the hall's blessing lasts as it says")
 	check(int(v["%moonsafe"]) == FoxMoves.MOON_SAFE and is_equal_approx(float(v["%spiritheal"]), FoxShrineData.SPIRIT_HEAL * 100.0), "the fox's rings and healing are its moves'")
@@ -622,7 +622,7 @@ func _verify(text: String, people: Array, t: float, ctx: Dictionary) -> void:
 		var allowed := {str(int(round(Game.PARTY_EXP_BONUS * 100.0))): true, str(int(round(float(SetGearData.BONUS[4].atk) * 100.0))): true,
 			str(int(round(SetGearData.CRAFT_CHANCE * 100.0))): true, str(snappedf(DrownedAbyssData.SET_CORE_DROP * 100.0, 0.01)): true,
 			IsleLuck.percent(SkyIsleLoot.WEAPON_DROP): true, IsleLuck.percent(SkyIsleLoot.WING_DROP): true, IsleLuck.percent(SkyIsleLoot.FRAGMENT_DROP): true, IsleLuck.percent(SkyIsleLoot.EGG_DROP): true,
-			FoxLoot.pct(FoxLoot.PIECE_CHANCE): true, FoxLoot.pct(MountData.chance(FoxLoot.MOUNT)): true, ChatFacts.pct(Christmas.BONUS_EXP): Christmas.countdown_on(t), ChatFacts.pct(Christmas.gift_chance(t)): true}
+			FoxLoot.pct(minf(0.95, FoxLoot.PIECE_CHANCE * WorldEvents.drop_multiplier(t))): true, FoxLoot.pct(MountData.chance(FoxLoot.MOUNT)): true, ChatFacts.pct(Christmas.BONUS_EXP): Christmas.countdown_on(t), ChatFacts.pct(Christmas.gift_chance(t)): true}
 		check(bool(allowed.get(m.get_string(1), false)) or rule.has(m.get_string(1)) or facts.any(func(f): return (f.fchance as Dictionary).has(m.get_string(1))), "a percentage is the game's (%s)" % tag)
 	if ctx.has("opener") and String(ctx.get("topic", "")) == "boss":
 		for m in (_rx.respawn as RegEx).search_all(text):

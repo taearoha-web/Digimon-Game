@@ -99,6 +99,8 @@ func _odds() -> void:
 	var slots := {}
 	var a := dice(11)
 	var b := dice(12)
+	# The plain rates, then the New Year festival's x3.
+	WorldEvents.festival_enabled = false
 	for i in KILLS:
 		var got := FoxLoot.rewards(&"archer", 510, 0, a)
 		_lucky(got.items, "archer", fox)
@@ -110,6 +112,14 @@ func _odds() -> void:
 	check(absf(share.call(fox, 0) - FoxLoot.PIECE_CHANCE) < 0.01, "a ★500 piece at %.1f%% (%.2f%%)" % [FoxLoot.PIECE_CHANCE * 100.0, share.call(fox, 0) * 100.0])
 	check(absf(share.call(fox, 1) - FoxLoot.JEWELRY_CHANCE) < 0.006, "a ring or an amulet at %.1f%% (%.2f%%)" % [FoxLoot.JEWELRY_CHANCE * 100.0, share.call(fox, 1) * 100.0])
 	check(int(fox[2]) == 0, "all of the own class (%d others)" % fox[2])
+	WorldEvents.festival_enabled = true
+	var had := WorldPresence.clock_offset
+	WorldPresence.clock_offset = float(WorldEvents.FESTIVAL3_START) + 86400.0 - WorldPlayers.now()
+	var fest := [0, 0, 0]
+	for i in KILLS:
+		_lucky(FoxLoot.rewards(&"archer", 510, 0, a).items, "archer", fest)
+	WorldPresence.clock_offset = had
+	check(absf(share.call(fest, 0) - FoxLoot.PIECE_CHANCE * 3.0) < 0.015 and absf(share.call(fest, 1) - FoxLoot.JEWELRY_CHANCE * 3.0) < 0.012, "x3 in the New Year festival (%.2f%%, %.2f%%)" % [share.call(fest, 0) * 100.0, share.call(fest, 1) * 100.0])
 	check(share.call(fox, 0) > share.call(under, 0) * 1.15 and share.call(fox, 1) > share.call(under, 1) * 5.0, "better than an underworld boss")
 	for slot in Star500Gear.SLOTS:
 		check(int(slots.get(slot, 0)) > 0, "a %s among them" % slot)
@@ -198,7 +208,7 @@ func _player(s: Dictionary) -> Dictionary:
 func _chat() -> void:
 	var asks := {
 		"จิ้งจอกเก้าหางเกิดกี่โมง": ["01:00", "22:00"],
-		"จิ้งจอกเก้าหางดรอปอะไร": [FoxLoot.orb_name(), "25%", "5%"],
+		"จิ้งจอกเก้าหางดรอปอะไร": [FoxLoot.orb_name(), "%s%%" % ChatFacts.pct(minf(0.95, 0.25 * WorldEvents.drop_multiplier(WorldPresence.clock()))), "%s%%" % ChatFacts.pct(0.05 * WorldEvents.drop_multiplier(WorldPresence.clock()))],
 		"ลูกแก้วจิ้งจอกหาจากไหน": [FoxShrineData.TITLE],
 		"จิ้งจอกเก้าหางอยู่ที่ไหน": [FoxShrineData.TITLE],
 	}

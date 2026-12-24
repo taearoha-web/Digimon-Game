@@ -212,7 +212,7 @@ static func fixed_vars() -> Dictionary:
 		"%foxmount": String(MountData.info(FoxLoot.MOUNT).get("name", "")),
 		"%chatur": ChaturGear.TAG, "%chstar": str(ChaturGear.STARS), "%chzone": ChaturGear.ZONE_TITLE, "%chplus": str(ChaturGear.FORGE_PLUS),
 		"%chforge": ChatFacts.pct(ChaturGear.FORGE_CHANCE), "%chcorew": str(int(ChaturGear.FORGE_CORES.weapon)), "%chcorea": str(int(ChaturGear.FORGE_CORES.armor)),
-		"%chcoreg": str(int(ChaturGear.FORGE_CORES.wings)), "%chjewel": ChatFacts.pct(ChaturGear.CORE_CHANCE),
+		"%chcoreg": str(int(ChaturGear.FORGE_CORES.wings)), "%chjewel": ChatFacts.pct(ChaturGear.CORE_CHANCE * WorldEvents.drop_multiplier(WorldPresence.clock())),
 		"%chfull": str(ChaturSkillData.FULL), "%chcd": str(int(ChaturSkillData.CD)),
 		"%umb": String(ClassData.get_class_data(&"parasol").get("name", "")),
 		"%wbmin": str(WorldEvents.BOSS_LENGTH / 60), "%golden": WorldEvents.NAME_GOLDEN, "%goldevery": str(WorldEvents.GOLDEN_PERIOD / 60), "%goldmin": str(WorldEvents.GOLDEN_LENGTH / 60),
@@ -316,7 +316,7 @@ static func fox_vars(t: float) -> Dictionary:
 		"%foxorbs": str(FoxLoot.ORBS),
 		"%foxtop": str(FoxLoot.RANK_ORBS.size()),
 		"%foxodds": MountData.chance_text(FoxLoot.MOUNT).trim_suffix("%"),
-		"%foxpiece": FoxLoot.pct(FoxLoot.PIECE_CHANCE),
+		"%foxpiece": FoxLoot.pct(minf(0.95, FoxLoot.PIECE_CHANCE * WorldEvents.drop_multiplier(WorldPresence.clock()))),
 	}
 	var to_go := FoxShrineData.opens_in(t) / 60.0
 	if to_go >= 1.0 and to_go <= float(FOX_CALL):

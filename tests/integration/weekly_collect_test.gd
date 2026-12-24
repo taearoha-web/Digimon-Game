@@ -154,6 +154,9 @@ func _drops() -> void:
 	# Rolled kill by kill at the field's real pace, from a newcomer to ★300.
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 20261120
+	# (Read at a plain hour: the dice take the running clock's drop bonuses.)
+	var had_offset := WorldPresence.clock_offset
+	WorldPresence.clock_offset = t - WorldPlayers.now()
 	for id in [&"meadow", &"volcano", &"swamp", &"crystal_valley", &"drowned_abyss", &"sky_dragon_isle"]:
 		var z := ZoneData.get_zone(id)
 		var hours := 60.0
@@ -166,6 +169,7 @@ func _drops() -> void:
 		print("weekly_collect_test: %s %d kills/%.0f h: %s an hour" % [id, kills, hours, per.map(func(v): return String.num(v, 2))])
 		check(per[0] > 6.5 and per[0] < 9.5, "%s: common pieces an hour by real rolls (%.2f)" % [id, per[0]])
 		check(per[4] > 0.15 and per[4] < 0.75, "%s: legendary pieces an hour by real rolls (%.2f)" % [id, per[4]])
+	WorldPresence.clock_offset = had_offset
 	# A full set: the time until all five ranks are found (many players' worth).
 	var total := 0.0
 	var runs := 200
