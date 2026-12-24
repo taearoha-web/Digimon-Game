@@ -3,10 +3,11 @@ extends Node
 ## The first five minutes: a new hero (below Lv.4, profile.flags["tut"] unfinished) is walked
 ## through the village step by step. An online world player joins the party as the guide
 ## (Game.party_invite forced, only when the party is empty) and talks through its bubble and
-## the world chat (PartyTalk.guide_line); every step shows a banner and a hint toast, and the
-## hint is repeated every HINT_EVERY seconds while the step is pending. Steps finish from the
-## game state alone: 1 greeting, 2 a quest taken, 3 a potion bought, 4 the first field,
-## 5 three kills, 6 a quest turned in, 7 the gift (five potions). flags["tut"] is the step
+## the world chat (PartyTalk.guide_line); every step shows a hint toast, repeated every
+## HINT_EVERY seconds while the step is pending, and the villager it sends the hero to has a
+## "!" and a gold mark on the minimap (TARGETS). Steps finish from the game state alone:
+## 1 greeting, 2 a quest taken, 3 a potion bought, 4 the first field, 5 three kills and the
+## quest's own count full, 6 a quest turned in, 7 the gift (five potions). flags["tut"] is the step
 ## (0 not started, DONE finished or skipped); a hero reaching Lv.6 ends it silently. It lives
 ## on Main (it survives zone changes) and runs only while a hero is in play.
 
@@ -30,14 +31,21 @@ const GREET_TIME := 4.0
 const GOODBYE_TIME := 2.5
 const CHAT_COLOR := Color("ffe9a8")
 const HINTS := {
-	1: "มือใหม่ยินดีต้อนรับ! เดินสำรวจหมู่บ้านกับไกด์กันก่อน",
-	2: "คุยกับผู้ใหญ่บ้านรับเควสแรก",
-	3: "ซื้อยาเลือดที่ร้านค้าสัก 2-3 ขวด",
-	4: "ไปสนามแรกทางวาร์ปสโตน",
-	5: "ล้มมอนสเตอร์ 3 ตัว",
-	6: "กลับมาส่งเควสที่ผู้ใหญ่บ้าน",
+	1: "มือใหม่ยินดีต้อนรับ! ลากวงกลมซ้ายล่างเพื่อเดิน ลากหน้าจอเพื่อหมุนกล้อง",
+	2: "ไปหาผู้ใหญ่บ้าน (จุดทองใหญ่บนแผนที่ย่อ) แล้วกดปุ่มคุยเพื่อรับเควสต์แรก",
+	3: "ซื้อยาเลือดที่ร้านค้าสัก 2-3 ขวด (จุดทองใหญ่บนแผนที่ย่อ)",
+	4: "ไปทุ่งหญ้ามิสต์วูดด้วยเสาวาร์ปในหมู่บ้าน (จุดทองใหญ่บนแผนที่ย่อ)",
+	5: "แตะปุ่มดาบใหญ่เพื่อโจมตี ล้มมอนสเตอร์ 3 ตัว",
+	6: "กลับหมู่บ้านไปส่งเควสต์ที่ผู้ใหญ่บ้าน (จุดทองใหญ่บนแผนที่ย่อ)",
 }
+## Step 5 once the kills are in and the quest still counts: the quest's own monster.
+const HINT_QUEST := "ใช้สกิลที่ปุ่มรอบดาบได้ด้วย ปราบ%sให้ครบตามเควสต์"
+## The villager (Npc.role) a step sends the hero to.
+const TARGETS := {2: "elder", 3: "shop", 4: "warp", 6: "elder"}
 const FINISH_BANNER := "จบบทสอนเล่น! ของขวัญ: ยาเลือด 5 ขวด"
+
+## TARGETS of the step in progress, "" for none: the village marks that villager.
+static var target := ""
 
 var main: Node
 ## The step in progress, 0 while nothing runs.
@@ -45,7 +53,7 @@ var step := 0
 ## The guide's world index (-1 none) and whether the tutorial put it in the party.
 var guide := -1
 var guide_forced := false
-## Every banner and hint shown, in order (tests).
+## Every hint shown, in order (tests).
 var shown: Array[String] = []
 var _profile: Dictionary = {}
 var _clock := 0.0
@@ -54,6 +62,7 @@ var _hint_at := -INF
 var _step_at := 0.0
 var _guide_gone := false
 var _hero_invited := false
+var _quest_told := false
 
 
 func _ready() -> void:
@@ -67,6 +76,15 @@ func _process(delta: float) -> void:
 	if _tick > 0.0:
 		return
 	_tick = TICK
+	_run()
+	target = String(TARGETS.get(step, ""))
+
+
+func _exit_tree() -> void:
+	target = ""
+
+
+func _run() -> void:
 	if not _in_play():
 		if step != 0:
 			_stop()
@@ -107,6 +125,7 @@ func _maybe_start() -> void:
 	_profile = Game.profile
 	_guide_gone = false
 	_hero_invited = false
+	_quest_told = false
 	guide = -1
 	guide_forced = false
 	if tut == 0:
@@ -193,6 +212,10 @@ func _check() -> void:
 	if _complete(step, flags):
 		_enter(step + 1)
 		return
+	# The three kills are in, the quest's count is not: say what is left at once.
+	if step == 5 and not _quest_told and _kills() >= KILLS_NEEDED:
+		_quest_told = true
+		_hint_at = -INF
 	if _clock - _hint_at >= HINT_EVERY:
 		_hint_at = _clock
 		Game.say(hint(step), &"info")
@@ -212,29 +235,37 @@ func _complete(s: int, flags: Dictionary) -> bool:
 		4:
 			return Game.current_zone != &"town"
 		5:
-			return int(Game.profile.get("kills", 0)) - int(flags.get(KILLS_FLAG, 0)) >= KILLS_NEEDED
+			# Sent back only with something to turn in (the first quest wants eight).
+			return _kills() >= KILLS_NEEDED and _quest_with(["ready", "done"])
 		6:
 			return _quest_with(["done"])
 	return false
 
 
-## The step's hint, with the kill count for step 5.
+## The hero's kills since step 5 began.
+func _kills() -> int:
+	return int(Game.profile.get("kills", 0)) - int(Game.profile["flags"].get(KILLS_FLAG, 0))
+
+
+## The step's hint, with the kill count for step 5, then the quest's.
 func hint(s: int) -> String:
 	var text := String(HINTS.get(s, ""))
 	if s == 5 and Game.has_profile:
-		var n := int(Game.profile.get("kills", 0)) - int(Game.profile["flags"].get(KILLS_FLAG, 0))
-		text += " (%d/%d)" % [clampi(n, 0, KILLS_NEEDED), KILLS_NEEDED]
+		var id := QuestData.current_quest()
+		if _kills() >= KILLS_NEEDED and Game.quest_status(id) == "active":
+			var quest := QuestData.get_quest(id)
+			return "%s (%d/%d)" % [HINT_QUEST % MonsterData.get_monster(StringName(quest.target)).name,
+					int(Game.quest_state(id).get("progress", 0)), int(quest.count)]
+		text += " (%d/%d)" % [clampi(_kills(), 0, KILLS_NEEDED), KILLS_NEEDED]
 	return text
 
 
-## The banner and the hint of a step, and the guide's line for it.
+## The hint of a step and the guide's line for it.
 func _show(s: int) -> void:
 	var text := hint(s)
 	if text == "":
 		return
 	shown.append(text)
-	if main.hud != null:
-		main.hud.show_banner(text)
 	Game.say(text, &"info")
 	_hint_at = _clock
 	_guide_say(PartyTalk.guide_line(s))
@@ -246,9 +277,7 @@ func _finish() -> void:
 	flags.erase(KILLS_FLAG)
 	flags.erase(POTIONS_FLAG)
 	shown.append(FINISH_BANNER)
-	if main.hud != null:
-		main.hud.show_banner(FINISH_BANNER)
-	Game.add_item(ItemData.potion("hp_s", GIFT))
+	Game.give_or_store(ItemData.potion("hp_s", GIFT))
 	Game.say(FINISH_BANNER, &"success")
 	_guide_say(PartyTalk.guide_line(LAST_STEP + 1))
 	var g := guide
