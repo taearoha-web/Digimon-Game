@@ -135,7 +135,7 @@ const JEWELS := {
 	"pink": {"name": "เพชรชมพู", "color": Color("ff79c6"), "price": 900},
 	"chaos": {"name": "เพชรชาออส", "color": Color("ffd23f"), "price": 1500},
 	"feather": {"name": "ขนนก", "color": Color("bfe6ff"), "price": 4000},
-	# Mount materials (MountData: each mount's own, dropped per kill, MountData.DROP).
+	# Mount materials (MountData: each mount's own; these four drop per kill, MountData.DROP).
 	"wolf_fang": {"name": "เขี้ยวหมาป่าสายฟ้า", "color": Color("8fb0ff"), "price": 3000},
 	"stag_antler": {"name": "เขากวางเรืองแสง", "color": Color("7fe7d8"), "price": 5000},
 	"griffin_plume": {"name": "ขนปีกกริฟฟิน", "color": Color("f2c35a"), "price": 8000},
@@ -160,6 +160,9 @@ const JEWELS := {
 	"dragon_fragment": {"name": "ชิ้นส่วนชุดคอสตูมมังกรหยก", "color": Color("4fe0b0"), "price": 60000},
 	"sky_dragon_egg": {"name": "ไข่มังกรฟ้าเทพ", "color": Color("9af0e0"), "price": 300000},
 	"dark_steed_horn": {"name": "เขาม้าทมิฬ", "color": Color("e0b84a"), "price": 300000},
+	# จิ้งจอกเก้าหาง's orb, from the world boss of ศาลเจ้าจิ้งจอกเก้าหาง alone (FoxLoot): certain
+	# for every one who fought it, so it sells for less than the materials of a rare roll.
+	"fox_orb": {"name": "ลูกแก้วจิ้งจอก", "color": Color("ff8a5c"), "price": 30000},
 	# The weekly rare collection (WeeklyCollect): wk<theme>_<rank>, eight themes of five
 	# pieces from common (0) to legendary (4), coloured by rank (WeeklyCollect.RANK_COLORS / PRICES).
 	"wk0_0": {"name": "ดอกดาวเรือง", "color": Color("9fe8a0"), "price": 3000}, "wk0_1": {"name": "เทียนหอมพราย", "color": Color("6fc0ff"), "price": 8000}, "wk0_2": {"name": "กระทงจิ๋วนำโชค", "color": Color("ffd23a"), "price": 20000}, "wk0_3": {"name": "โคมลอยทองคำ", "color": Color("c46bff"), "price": 50000}, "wk0_4": {"name": "จันทร์เพ็ญแก้ว", "color": Color("ff5a7a"), "price": 150000},

@@ -727,7 +727,8 @@ static func _world_bought(i: int, t: float) -> Dictionary:
 ## What world player i has earned by Thai day of t: league coins from every league round
 ## its guild fought since it reached Lv.100 (its share of the line-up, WORLD_SHARE, by the
 ## guild's place, captures and the castle, like the hero's round_coins) plus the week
-## bonuses, and event points from the world boss and event-hour kills (WORLD_EP a day).
+## bonuses, and event points from the world boss and event-hour kills (WORLD_EP a day) and
+## from the nine-tailed fox's windows it fought in before today (FoxLoot).
 ## {lc, ep}.
 const WORLD_SHARE := 0.8
 const WORLD_EP := 45
@@ -753,7 +754,7 @@ static func world_wallet(i: int, t := -1.0) -> Dictionary:
 		lc += float(guild_week_coins(g, w, t)) * WORLD_SHARE
 		var start := maxf(GuildLeague.week_start(w), float(WorldPlayers.START_UNIX))
 		days += maxi(0, WorldEvents.day_of(end) - WorldEvents.day_of(start) + 1)
-	return {"lc": int(lc), "ep": days * WORLD_EP}
+	return {"lc": int(lc), "ep": days * WORLD_EP + FoxLoot.windows_by(i, float(WorldEvents.day_of(t)) * 86400.0 - float(WorldPlayers.TZ)) * FoxLoot.EP}
 
 
 ## League coins one member of guild g earned in season w by t (every round over, by the

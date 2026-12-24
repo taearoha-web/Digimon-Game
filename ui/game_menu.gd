@@ -1558,6 +1558,7 @@ func _refresh_detail() -> void:
 			else Christmas.help(String(item.get("id", ""))) if Christmas.help(String(item.get("id", ""))) != ""
 			else WeeklyCollect.help(String(item.get("id", ""))) if WeeklyCollect.help(String(item.get("id", ""))) != ""
 			else SantaBox.help(String(item.get("id", ""))) if SantaBox.help(String(item.get("id", ""))) != ""
+			else FoxLoot.help(String(item.get("id", ""))) if FoxLoot.help(String(item.get("id", ""))) != ""
 			else Star500Gear.core_help(String(item.get("id", ""))) if Star500Gear.core_help(String(item.get("id", ""))) != ""
 			else ChaturGear.core_help(String(item.get("id", ""))) if ChaturGear.core_help(String(item.get("id", ""))) != ""
 			else ("วัตถุดิบสัตว์ขี่ของ%s: ใช้สร้าง/อัปเลเวลที่เมนู สัตว์ขี่ (ครั้งละ 1 ชิ้น + เพชรชาออส %d เม็ด โอกาสสำเร็จ %s ถ้าพลาดวัตถุดิบกับเพชรจะหายไป)" % [String(MountData.info(for_mount).name), int(MountData.info(for_mount).get("chaos", 0)), MountData.chance_text(for_mount)]) if for_mount != ""
@@ -2569,7 +2570,7 @@ func _build_mounts() -> void:
 	box.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	scroll.add_child(box)
 	box.add_child(UIUtil.label("สัตว์ขี่  %d / %d" % [Game.owned_mounts().size(), MountData.ALL.size()], &"HeaderLabel"))
-	var how := UIUtil.label("ทุกตัวค่าพลังและความเร็วเท่ากัน เลือกตัวที่ชอบได้เลย · สร้างและอัปเลเวลใช้วัตถุดิบของตัวนั้น 1 ชิ้น + เพชรชาออส %d เม็ดต่อครั้ง โอกาสสำเร็จ %d%% ถ้าพลาดวัตถุดิบกับเพชรจะหายไป เลเวลคงเดิม · วัตถุดิบทุกชนิดดรอป %d%% ต่อมอนสเตอร์ในที่ของมัน · ค่าพลังของตัวที่ใช้อยู่นับตลอด ขี่หรือไม่ขี่ก็ได้ และสู้บนหลังได้เลย · เพชรชาออสในกระเป๋า %d เม็ด" % [MountData.CHAOS, roundi(MountData.CHANCE * 100.0), roundi(MountData.DROP * 100.0), Game.jewel_count("chaos")], &"SubHeaderLabel")
+	var how := UIUtil.label("ทุกตัวค่าพลังและความเร็วเท่ากัน เลือกตัวที่ชอบได้เลย · สร้างและอัปเลเวลใช้วัตถุดิบของตัวนั้น 1 ชิ้น + เพชรชาออส %d เม็ดต่อครั้ง โอกาสสำเร็จ %d%% ถ้าพลาดวัตถุดิบกับเพชรจะหายไป เลเวลคงเดิม · วัตถุดิบดรอป %d%% ต่อมอนสเตอร์ในที่ของมัน (%sได้แน่นอนจากบอสโลก) · ค่าพลังของตัวที่ใช้อยู่นับตลอด ขี่หรือไม่ขี่ก็ได้ และสู้บนหลังได้เลย · เพชรชาออสในกระเป๋า %d เม็ด" % [MountData.CHAOS, roundi(MountData.CHANCE * 100.0), roundi(MountData.DROP * 100.0), FoxLoot.orb_name(), Game.jewel_count("chaos")], &"SubHeaderLabel")
 	how.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	box.add_child(how)
 	var active := Game.active_mount()
@@ -2634,7 +2635,7 @@ func _build_mounts() -> void:
 			price.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 			price.add_theme_color_override("font_color", UIPalette.SUCCESS if Game.mount_step_problem(id) == "" else Color("ff8a7a"))
 			col.add_child(price)
-		var where := UIUtil.label("%s · %s ดรอปที่ %s" % [String(info.desc), ItemData.JEWELS[MountData.mat_of(id)].name, MountData.drop_place(id)], &"DimLabel")
+		var where := UIUtil.label("%s · %s %s" % [String(info.desc), ItemData.JEWELS[MountData.mat_of(id)].name, MountData.drop_text(id)], &"DimLabel")
 		where.name = "Where"
 		where.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		col.add_child(where)
