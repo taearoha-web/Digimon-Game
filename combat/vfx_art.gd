@@ -34,7 +34,8 @@ static func texture(kind: String) -> Texture2D:
 	if _tex.has(kind):
 		return _tex[kind]
 	var size := 160 if kind == "rune" else (192 if kind.begins_with("crest_") else (128 if kind == "rays" else 64))
-	var img := Image.create(size, size, false, Image.FORMAT_RGBA8)
+	# White everywhere, only the alpha is drawn: two bytes a dot say all four would.
+	var img := Image.create(size, size, false, Image.FORMAT_LA8)
 	for y in size:
 		for x in size:
 			var p := Vector2((x + 0.5) / size * 2.0 - 1.0, (y + 0.5) / size * 2.0 - 1.0)
