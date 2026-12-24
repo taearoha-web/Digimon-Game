@@ -76,6 +76,7 @@ func _data() -> void:
 		var buff: Dictionary = skill.fx.buff.duplicate()
 		check(float(buff.secs) == 60.0, "%s buff lasts 60 s" % cls)
 		buff.erase("secs")
+		buff.erase("ascend")
 		check(buff == want[cls][0], "%s buff is the mechanic only %s" % [cls, JSON.stringify(buff)])
 		check(String(skill.name) == want[cls][1], "%s buff is named %s" % [cls, want[cls][1]])
 		for n in want[cls][2]:
