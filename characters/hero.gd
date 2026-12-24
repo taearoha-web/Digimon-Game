@@ -677,17 +677,26 @@ func _auto_ring_show(on: bool) -> void:
 ## the song slot is (nearly) empty, so the first song on the bar is the default and a
 ## running song is never cut short, except by a healing song when badly hurt. A skill
 ## whose marks (shred / weaken) are already on the target waits, and is cast only when
-## nothing later on the bar can be.
+## nothing later on the bar can be. The first slots go first, but a skill that could have
+## been cast for AUTO_TURN seconds gets its turn: with every cooldown at 5 s at most
+## (ClassData.SKILL_CD_MAX) the first five slots alone would keep the hero busy for good.
 func _auto_cast(hp_rate: float) -> void:
 	var skills: Array = Game.class_data().skills
 	var crowd := mobs_in_range(7.0).size()
 	var fallback := -1
+	var first := -1
+	var turn := -1
+	var now := Time.get_ticks_msec()
+	var waited := now - int(AUTO_TURN * 1000.0)
 	for k in skills.size():
 		var i := (k + ClassData.SLOTS) % skills.size()
 		var skill: Dictionary = skills[i]
 		if skill.is_empty() or not Game.skill_unlocked(skill):
 			continue
-		if float(cooldowns.get(skill.id, 0.0)) > 0.0 or int(Game.profile.mp) < mp_cost(skill):
+		if float(cooldowns.get(skill.id, 0.0)) > 0.0:
+			_auto_waits.erase(skill.id)
+			continue
+		if int(Game.profile.mp) < mp_cost(skill):
 			continue
 		# A skill that needs wings, with none on: the rest of the bar goes on without it.
 		if bool(skill.get("requires_wings", false)) and not visual.has_wings():
@@ -738,10 +747,24 @@ func _auto_cast(hp_rate: float) -> void:
 			if fallback < 0:
 				fallback = i
 			continue
-		use_skill(i)
-		return
-	if fallback >= 0:
+		if first < 0:
+			first = i
+		var since := int(_auto_waits.get_or_add(skill.id, now))
+		if since <= waited:
+			waited = since - 1
+			turn = i
+	if turn >= 0:
+		use_skill(turn)
+	elif first >= 0:
+		use_skill(first)
+	elif fallback >= 0:
 		use_skill(fallback)
+
+
+## Seconds a ready skill waits behind the slots before it (_auto_cast).
+const AUTO_TURN := 10.0
+## Skill id -> when auto first found it ready while another went before it (ms).
+var _auto_waits := {}
 
 
 ## A monster tapped on the screen: lock onto it and, by the tap setting
