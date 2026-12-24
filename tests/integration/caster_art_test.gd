@@ -1,8 +1,14 @@
 extends Node3D
-## The caster classes' signature art (CasterArt for the Mage, Priest and Summoner,
-## BardSkillArt for the Bard, both on NaturalArt): every skill builds its class layers
-## at high quality, fewer under memory pressure and on low quality, the art never
-## touches the skill's combat data, and 150 casts leave no nodes or reservations behind.
+## Who draws a skill, and the casters' shared art.
+## - Every active skill of all 15 classes is drawn by somebody: its own signature
+##   (SkillSignature, StarSignature, GodSkillArt), its class's own art file, or the shared
+##   layers; its release really leaves something to see on the field (_everybody_shows).
+## - The shared class layers (CasterArt for the Mage, Priest and Summoner, BardSkillArt for
+##   the Bard, both on NaturalArt) stay out of a skill that has its own art. Today every
+##   skill of these four has one, so the layers themselves are measured on stand-ins: the
+##   same skills under an id without a signature. They build at high quality, fewer under
+##   memory pressure and on low quality, the art never touches the skill's combat data, and
+##   150 casts leave no nodes or reservations behind.
 
 const FAMILIES := [&"mage", &"priest", &"summoner", &"bard"]
 ## These run their own sequences (and dedicated tests); SkillShow skips them.
@@ -32,6 +38,19 @@ func _ready() -> void:
 		# Every class: 8 skill lines (1..3 stages each) and 5 star skills.
 		check(skills.size() - before >= 8 + 5 - SEQUENCES.size(), "%s's skills selected (%d)" % [family, skills.size() - before])
 	check(skills.size() >= FAMILIES.size() * 20, "all four classes' skills selected (%d)" % skills.size())
+	await _everybody_shows()
+	# --- the shared layers: out of a skill with its own art, measured on its stand-in --
+	var stand_ins: Array[Dictionary] = []
+	for skill in skills:
+		if GodSkillArt.owns(skill):
+			check(await _cast(skill) == 0, "%s: the class layers stay out of its own art" % skill.id)
+		if not skill.has("star"):
+			var other: Dictionary = skill.duplicate(true)
+			other["id"] = String(skill.id) + "_qa"
+			SkillShow._families[other.id] = SkillShow.family_of(skill)
+			stand_ins.append(other)
+	skills = stand_ins
+	check(skills.size() >= 60 and not skills.any(func(s: Dictionary) -> bool: return GodSkillArt.owns(s)), "stand-ins nobody else draws (%d)" % skills.size())
 	# --- tiers -------------------------------------------------------------------
 	GameSettings.quality = 2
 	MemoryGuard.pressure = 0
@@ -50,10 +69,6 @@ func _ready() -> void:
 		MemoryGuard.pressure = int(mode[2])
 		var total := 0
 		for skill in skills:
-			# A god skill with its own signature art (GodSkillArt.owns) draws every beat itself.
-			if GodSkillArt.owns(skill):
-				check(await _cast(skill) == 0, "%s: the class layers stay out of its own god art" % skill.id)
-				continue
 			var snapshot: Dictionary = skill.duplicate(true)
 			var layers := await _cast(skill)
 			total += layers
@@ -88,7 +103,7 @@ func _ready() -> void:
 	# --- expiry: the roots free themselves --------------------------------------------
 	var field := Node3D.new()
 	add_child(field)
-	CasterArt.play(field, ClassData.find_skill(&"mage", "fire_ball"), Vector3(0, 0, 4), Vector3.ZERO)
+	CasterArt.play(field, skills.filter(func(s: Dictionary) -> bool: return s.id == "fire_ball_qa")[0], Vector3(0, 0, 4), Vector3.ZERO)
 	var art := field.get_child(0) as CasterArt
 	check(art != null, "a release builds one root")
 	if art:
@@ -99,6 +114,60 @@ func _ready() -> void:
 	await field.tree_exited
 	print("CASTER ART TEST: %d checks, %d failures" % [checks, failures])
 	get_tree().quit(1 if failures > 0 else 0)
+
+
+## Whose art draws [param skill], by the order SkillShow and StarSkillArt ask.
+func _painter(skill: Dictionary) -> String:
+	# (The Muay Thai ★300 turns the fighter himself into the giant: ThotsakanForm.)
+	if skill.has("ascend") or skill.has("chatur") or ParasolBeam.is_beam(skill) or String(skill.id) in SEQUENCES + [ThotsakanForm.ID]:
+		return "own sequence"
+	if SkillSignature.owns(skill): return "SkillSignature"
+	if StarSignature.owns(skill): return "StarSignature"
+	if StarSkillData.is_god(skill) and GodSkillArt.owns(skill): return "GodSkillArt"
+	for own in [MuayThaiArt, GunslingerSkillArt, LunarSkillArt, MechanicSkillArt, ParasolSkillArt]:
+		if own.owns(skill): return String((own as Script).get_global_name())
+	return "shared"
+
+
+## The release of every skill (two beats of a star skill), through the paths the game takes:
+## something to see stands on the field.
+func _everybody_shows() -> void:
+	var by := {}
+	var seen := 0
+	for cls in ClassData.IDS:
+		for skill in ClassData.pool(cls):
+			var painter := _painter(skill)
+			by[painter] = int(by.get(painter, 0)) + 1
+			if painter == "own sequence":
+				continue
+			var field := Node3D.new()
+			add_child(field)
+			SkillShow._recent_shows.clear()
+			if skill.has("star"):
+				for index in 2:
+					StarSkillArt.strike(field, skill, Vector3(0, 0, 4), index, Vector3.ZERO)
+			else:
+				SkillShow.play(field, skill, Vector3(0, 0, 4), Vector3.ZERO)
+			await get_tree().process_frame
+			var drawn := field.find_children("*", "VisualInstance3D", true, false).size()
+			# Thrown and leaping skills carry their picture on the way and at the hit.
+			if drawn == 0 and not skill.has("star") and String(skill.shape) in ["single", "fan", "chain"]:
+				SkillTableau.flight(field, skill, Vector3.UP, Vector3(0, 1, 4), 0.3)
+				SkillTableau.link(field, skill, Vector3.UP, Vector3(0, 1, 4))
+				var way := field.find_children("*", "VisualInstance3D", true, false).size()
+				SkillTableau.contact(field, skill, Vector3(0, 0, 4))
+				await get_tree().process_frame
+				var hit := field.find_children("*", "VisualInstance3D", true, false).size()
+				check(way > 0 and hit > way, "%s %s is seen on its way (%d) and at the hit (%d)" % [cls, skill.id, way, hit])
+				drawn = hit
+			check(drawn > 0, "%s %s is drawn by somebody (%s)" % [cls, skill.id, painter])
+			seen += 1
+			field.queue_free()
+			await field.tree_exited
+	print("SKILLS SHOWN: %d released, painted by %s" % [seen, by])
+	for skill in ClassData.IDS.map(func(cls): return ClassData.pool(cls)).reduce(func(a, b): return a + b, []):
+		if String(skill.get("class", "")) in ["mage", "priest", "summoner", "bard"]:
+			check(_painter(skill) != "shared", "%s has art of its own" % skill.id)
 
 
 ## Casts the skill's art on a fresh field (wind-up, release, one contact; star skills:
