@@ -5,8 +5,9 @@ extends Node
 ##   godot --headless --path . res://tests/integration/font_letters_test.tscn
 const FONTS := ["body_font", "bold_font", "heading_font"]
 const DIRS := ["characters", "combat", "data", "scenes", "systems", "ui", "world"]
-## Letters that are looked for in what players write and never shown, and those without a shape.
-const UNSEEN := {"res://systems/core/chat_items.gd": "⭐"}
+## What phones type most: in the chat, a name or a guild's notice it is a face, not an empty box.
+const TYPED := "😂🤣😍🥰😊😭😘😅😁😢😆😉😎😱😡🙂☺❤💕💖💙⭐☹✌☝"
+## Letters without a shape.
 const SHAPELESS := "\u200b\u200c\u200d\ufeff"
 var failures: Array[String] = []
 var checks := 0
@@ -66,6 +67,10 @@ func _ready() -> void:
 	for id: String in FONTS:
 		var letters := _letters(load("res://ui/theme/fonts/%s.tres" % id))
 		check(letters.size() > 700 and letters.has("ก") and letters.has("★"), "%s has its letters (%d)" % [id, letters.size()])
+		var boxes := ""
+		for i in TYPED.length():
+			boxes += TYPED[i] if not letters.has(TYPED[i]) else ""
+		check(boxes == "", "%s has what phones type (%s)" % [id, boxes])
 		if common.is_empty():
 			common = letters
 		else:
@@ -77,7 +82,7 @@ func _ready() -> void:
 		if letter.unicode_at(0) > 126:
 			known += "\\x{%x}" % letter.unicode_at(0)
 	var strange := RegEx.create_from_string("[^\\x{0}-\\x{7e}%s]" % known)
-	check(strange.is_valid() and strange.search("A ก ★ 「 」 ♛ ⚑ ↔") == null and strange.search("ก⭐") != null, "the search finds a letter no font has")
+	check(strange.is_valid() and strange.search("A ก ★ 「 」 ♛ ⚑ ↔") == null and strange.search("ก🐉") != null, "the search finds a letter no font has")
 	var files := PackedStringArray()
 	for dir: String in DIRS:
 		_files("res://" + dir, files)
@@ -88,7 +93,7 @@ func _ready() -> void:
 		for found in strange.search_all(text):
 			var from := text.rfind("\n", found.get_start()) + 1
 			var letter := found.get_string()
-			if letter in SHAPELESS or letter in String(UNSEEN.get(path, "")):
+			if letter in SHAPELESS:
 				continue
 			if path.ends_with(".gd") and not _in_text(text.substr(from, found.get_start() - from + 1), found.get_start() - from):
 				continue
