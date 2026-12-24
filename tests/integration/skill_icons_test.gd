@@ -86,7 +86,8 @@ func _ready() -> void:
 	var trainer := SkillTrainer.new()
 	add_child(trainer)
 	trainer.open_trainer()
-	for i in 4:
+	# The list grows a few rows a frame (SkillTrainer._rebuild).
+	for i in 40:
 		await get_tree().process_frame
 	await RenderingServer.frame_post_draw
 	check(trainer.find_children("*", "TextureRect", true, false).size() == pool_size, "trainer uses the same %d mage illustrations" % pool_size)
