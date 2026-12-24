@@ -27,12 +27,12 @@ extends RefCounted
 const STRONG := ["หาซื้อ", "อยากซื้อ", "จะซื้อ", "ขอซื้อ", "รับซื้อ", "ตามซื้อ", "ตั้งซื้อ", "ซื้อ", "มีใครขาย", "ใครขาย", "ใครมีขาย", "มีคนขาย", "คนขาย", "หาคนขาย", "ใครปล่อย",
 	"มีใครปล่อย", "ใครมีปล่อย", "ใครแบ่งขาย", "ใครมีแบ่งขาย", "ใครลงขาย", "ใครวางขาย", "ใครตั้งขาย", "มีขาย", "ร้านไหนขาย", "ร้านไหนมี", "แผงไหนมี", "แผงไหนขาย", "ขอแบ่งซื้อ", "wtb", "wanttobuy", "buy", "buying", "lf", "lookingfor", "needtobuy"]
 ## Words that do only when a thing of the game follows ("หา", "มี" and "รับ": opening the line).
-const WEAK := ["อยากได้", "ต้องการ", "ใครมี", "มีใครมี", "ตามหา", "กำลังหา", "มองหา", "หา", "มี", "รับ", "ขอแบ่ง", "อยากหา", "need", "want"]
+const WEAK := ["อยากได้", "ต้องการ", "ใครมี", "ใครพอมี", "พอมี", "มีใครพอมี", "มีใครมี", "ตามหา", "กำลังหา", "มองหา", "หา", "มี", "รับ", "ขอแบ่ง", "อยากหา", "need", "want"]
 const OPENING := ["หา", "มี", "รับ", "need", "want"]
 ## Everyday words of buying: with a thing no table knows they are small talk ("ไปซื้อข้าว").
 const EVERYDAY := ["ซื้อ", "จะซื้อ", "buy", "มีขาย", "คนขาย", "มีคนขาย"]
 ## A line saying one of these buys nothing: it sells, tells, refuses or asks how.
-const NOT_BUYING := ["ไม่ซื้อ", "ไม่อยากซื้อ", "ไม่อยากได้", "ไม่ต้องการ", "ไม่ได้หา", "ไม่ได้ซื้อ", "ไม่หา", "เลิกหา", "เลิกซื้อ", "หยุดหา", "ไม่ขาย", "ไม่มีใครขาย", "ไม่มีคนขาย", "ไม่เห็นใครขาย", "ไม่ต้องซื้อ",
+const NOT_BUYING := ["แหวนแต่งงาน", "แหวนหมั้น", "ไม่ซื้อ", "ไม่อยากซื้อ", "ไม่อยากได้", "ไม่ต้องการ", "ไม่ได้หา", "ไม่ได้ซื้อ", "ไม่หา", "เลิกหา", "เลิกซื้อ", "หยุดหา", "ไม่ขาย", "ไม่มีใครขาย", "ไม่มีคนขาย", "ไม่เห็นใครขาย", "ไม่ต้องซื้อ",
 	"ซื้อมา", "ซื้อแล้ว", "ซื้อไปแล้ว", "ซื้อไป", "เพิ่งซื้อ", "เคยซื้อ", "ได้แล้ว", "ได้มา", "หาได้แล้ว", "หาเจอแล้ว", "ขายไป", "ขายแล้ว", "ขายได้", "ขายหมด", "ขายดี",
 	"ใครซื้อ", "ใครจะซื้อ", "ใครอยากซื้อ", "ใครอยากได้", "ใครต้องการ", "ใครรับซื้อ", "ใครสนใจ", "สนใจ", "ใครเอา", "ใครหา", "ซื้อไหม", "ซื้อมั้ย", "เอาไหม", "เอามั้ย", "รับไหม", "รับมั้ย", "อยากได้ไหม", "อยากได้มั้ย", "wts", "selling", "ขายถูก",
 	"ซื้ออะไร", "ซื้อขาย", "ควรซื้อ", "น่าซื้อ", "ซื้อดีไหม", "ดีไหม", "ดีมั้ย", "ดีกว่า", "คุ้มไหม", "คุ้มมั้ย", "เก็บเงินซื้อ", "เก็บทองซื้อ", "เก็บตังซื้อ", "เงินซื้อ", "ตังซื้อ", "แล้วบ้าง", "แล้วยัง", "หรือยัง", "รึยัง", "ทำไม"]
@@ -45,7 +45,7 @@ const PEOPLE := ["ปาร์ตี้", "ปาตี้", "ตี้", "party
 const PURPOSE := ["ไปทำ", "ไว้ทำ", "มาทำ", "จะทำ", "จะได้ทำ", "ทำ", "ไปตี", "ไว้ตี", "มาตี", "จะตี", "ตีบวก", "ไปหลอม", "ไว้หลอม", "มาหลอม", "จะหลอม", "หลอม", "ไว้อัป", "ไปอัป", "มาอัป", "อัป", "ไปใส่กับ", "ใส่กับ", "ไว้ใส่กับ", "ไปแลก", "ไว้แลก", "มาแลก", "แทน", "ไปลง", "ไว้ลง", "ไปฟาร์ม", "ไว้ฟาร์ม"]
 const SEPARATORS := ["กับ", "และ", "หรือ", "แล้วก็", "and", "or"]
 ## Talk that says nothing about the thing (left out).
-const FILLERS := ["ครับ", "คับ", "ค้าบ", "คร้าบ", "งับ", "ค่ะ", "คะ", "ค่า", "จ้า", "จ้ะ", "จ๊ะ", "จ๋า", "นะ", "น้า", "นะครับ", "นะคะ", "หน่อย", "ที", "ด้วย", "ด่วน", "ด่วนๆ", "บ้าง", "มั่ง", "ไหม", "มั้ย", "มั๊ย", "ไม๊", "ป่าว", "ปะ", "ป่ะ", "เปล่า", "หรือเปล่า", "รึเปล่า", "หรือป่าว", "รึป่าว",
+const FILLERS := ["เหลือ", "เหลืออยู่", "ครับ", "คับ", "ค้าบ", "คร้าบ", "งับ", "ค่ะ", "คะ", "ค่า", "จ้า", "จ้ะ", "จ๊ะ", "จ๋า", "นะ", "น้า", "นะครับ", "นะคะ", "หน่อย", "ที", "ด้วย", "ด่วน", "ด่วนๆ", "บ้าง", "มั่ง", "ไหม", "มั้ย", "มั๊ย", "ไม๊", "ป่าว", "ปะ", "ป่ะ", "เปล่า", "หรือเปล่า", "รึเปล่า", "หรือป่าว", "รึป่าว",
 	"อ่ะ", "อะ", "อ่า", "เลย", "มาก", "มากๆ", "มากเลย", "จัง", "จริงๆ", "สุดๆ", "ๆ", "ใคร", "ใครก็ได้", "มีใคร", "ใครมี", "มีไหม", "มีมั้ย", "มีบ้างไหม", "มี", "ขาย", "ปล่อย", "ปล่อยไหม", "แบ่ง", "ตอนนี้", "วันนี้", "อยู่", "ที่", "ของ", "ให้", "สัก", "ซัก", "ราคา", "ราคาดี", "ราคาถูก", "ถูกๆ", "ถูก", "แพงก็ได้", "เท่าไหร่ก็ได้", "เท่าไหร่", "เท่าไร",
 	"เอา", "ไป", "มา", "ไว้", "ใส่", "ใช้", "กิน", "ตุน", "เยอะ", "เยอะๆ", "ทักมา", "ทัก", "ทักได้", "ทักแชท", "กระซิบมา", "กระซิบ", "ติดต่อ", "พร้อมจ่าย", "จ่ายหนัก", "ไม่เกี่ยงราคา", "ไม่เกี่ยง", "ไม่จำกัด", "ไม่อั้น", "รับ", "หา", "อีก", "เพิ่ม", "ก่อน", "เดี๋ยว", "หมด", "ช่วย", "ผม", "เรา", "ฉัน", "หนู", "พี่", "เพื่อน", "ทุกคน", "ท่านใด", "ท่านไหน", "คนไหน",
 	"อัน", "ชิ้น", "เม็ด", "ขวด", "ลูก", "เล่ม", "คู่", "วง", "เส้น", "ใบ", "กล่อง", "ตัว", "อันนึง", "หนึ่ง", "นึง", "เดียว", "หลาย", "หลายๆ", "ดี", "ดีๆ", "สวย", "สวยๆ", "เท่", "เท่ๆ", "แรง", "แรงๆ", "เทพๆ", "โหดๆ", "เจ๋งๆ", "ระดับ", "เกรด", "แบบ", "ขั้น", "ขึ้นไป", "อย่างน้อย", "เป็นต้นไป", "สำหรับ", "เฉพาะ", "ก็ได้", "ก็", "แหละ", "ล่ะ", "ละ", "โว้ย", "เว้ย", "วะ", "ว่ะ", "ฮะ", "ฮับ", "อ้ะ", "โอเค", "อยาก", "ได้", "ต้องการ", "ซื้อ", "หาอยู่", "ร้าน", "แผง", "ตลาด", "ในตลาด", "หมู่บ้าน", "ยาก", "ยาว", "ยาม", "พยายาม", "ขนาด", "ขนม", "ภูเขา", "เขาว่า", "เขาบอก", "พวกเขา", "ให้เขา", "เสื้อผ้า", "ช่างตีเหล็ก", "น้อง", "พี่ๆ", "สวัสดี", "ดีครับ", "หวัดดี", "ถ้ามี", "ใครพอมี", "พอมี", "พอจะมี", "พอ", "จะ", "รบกวน", "ขอ", "ชั้น", "คุณภาพ", "ใหม่", "มือสอง", "แต่", "เก่า", "พัง", "พอดี", "เงินพร้อม", "ทองพร้อม", "งบ", "จ่าย", "ทอง", "เหรียญ",
@@ -125,6 +125,9 @@ const CLASS_WORDS := {"warrior": ["สายดาบ", "นักดาบ", "�
 	"assassin": ["นักฆ่า", "แอสซาซิน", "สายมีด", "assassin"], "darklord": ["ดาร์กลอร์ด", "ดาร์คลอร์ด", "ดาร์ก", "darklord"], "bard": ["นักดนตรี", "บาร์ด", "สายพิณ", "bard"], "muaythai": ["นักมวยประเจียด", "นักมวย", "มวยไทย", "มวย", "สายมวย", "muaythai"],
 	"gunslinger": ["นักแม่นปืน", "มือปืน", "นักปืน", "กันสลิงเกอร์", "กันเนอร์", "สายปืน", "gunslinger"], "lunar": ["เทพธิดาจันทรา", "เทพจันทรา", "เทพจันทร์", "ลูน่า", "ลูนาร์", "สายจันทร์", "lunar"],
 	"mechanic": ["ช่างกล", "สายช่าง", "อาชีพช่าง", "เมคานิค", "แมคคานิค", "สายค้อน", "ช่าง", "mechanic"], "parasol": ["จอมเวทย์ร่ม", "จอมเวทร่ม", "นักร่ม", "สายร่ม", "อาชีพร่ม", "parasolmage"]}
+## Words for gear of any slot: with a class, a grade, a level or stars they are a request
+## ("ชุดนักดาบ", "อุปกรณ์ Lv.60"), alone they are asked back.
+const SUITS := ["ชุด", "อุปกรณ์", "ไอเทม", "ของสวมใส่", "gear", "equipment"]
 ## Words for things no stall may sell that are not in any table by that name.
 const SPECIALS := [[["มอนท์", "เมาท์", "สัตว์ขี่", "พาหนะ", "mount", "mounts"], "mount", "", "สัตว์ขี่"], [["สัตว์เลี้ยง", "เพ็ท", "เพท", "pet", "pets"], "pet", "", "สัตว์เลี้ยง"],
 	[["คอสตูม", "costume", "ชุดคอสตูม"], "costume", "", "คอสตูม"], [["ปีกตำนาน", "ปีกตำนานแห่งกิลด์", "ปีกกิลด์"], "legend", "", "ปีกตำนานแห่งกิลด์"],
@@ -151,6 +154,9 @@ static var _entries: Array[Dictionary] = []
 static var _goods: Array = []
 static var _by_slot := {}
 static var _by_family := {}
+static var _by_name := {}
+## The pieces a set of words allows (pieces), once worked out.
+static var _pieces := {}
 ## Spaceless word without tone marks -> {t (what it is), word, ...}.
 static var _words := {}
 ## The first letter of a word -> the lengths words starting with it have, longest first.
@@ -193,6 +199,8 @@ static func ensure() -> void:
 	for cls in CLASS_WORDS:
 		for w in CLASS_WORDS[cls]:
 			_word(w, {"t": "class", "class": cls})
+	for w in SUITS:
+		_word(w, {"t": "suit"})
 	for s in SPECIALS:
 		for w in s[0]:
 			_word(w, {"t": "special", "kind": s[1], "id": s[2], "label": s[3]})
@@ -278,7 +286,7 @@ static func _build_gear() -> void:
 static func _gear(name: String, slot: String, base: String, cls: String, family: String, tier := -1) -> void:
 	_entries.append({"name": name, "kind": "equip", "slot": slot, "base": base if slot == "weapon" else slot, "cls": cls, "family": family, "tier": tier})
 	var e: Dictionary = _entries[-1]
-	for pair in [[_by_slot, slot], [_by_family, family]]:
+	for pair in [[_by_slot, slot], [_by_family, family], [_by_name, name]]:
 		if not (pair[0] as Dictionary).has(pair[1]):
 			pair[0][pair[1]] = []
 		(pair[0][pair[1]] as Array).append(e)
@@ -582,6 +590,8 @@ static func _things(words: Array[Dictionary], numbers: Dictionary, strong: bool,
 					part["set_name"] = String(w.set_name)
 			"class":
 				part["class"] = String(w["class"])
+			"suit":
+				part["suit"] = String(w.word)
 			"?":
 				# Unknown letters belong to the thing they stand by ("เพชรดำ", "เพชร ดำ").
 				if String(last.get("t", "")) in ["goods", "piece", "gear", "set", "class", "special"]:
@@ -591,7 +601,9 @@ static func _things(words: Array[Dictionary], numbers: Dictionary, strong: bool,
 		last = w
 	if _named(part) or (parts.is_empty() and not (part.unknown as Array).is_empty()):
 		parts.append(part)
-	elif parts.is_empty() and strong and (part.has("rarity") or part.has("class")):
+	elif parts.is_empty() and firm and part.has("suit") and not (part.has("rarity") or part.has("class") or numbers.has("level") or numbers.has("stars") or STAR_STEPS.has(int(numbers.get("bare", 0)))):
+		return {"kind": "unknown", "label": String(part.suit), "ask": "which", "choices": ["ชุดจตุรเทพ", "ชุดเทวาลัย", "ชุดมังกรฟ้า"]}
+	elif parts.is_empty() and strong and (part.has("rarity") or part.has("class") or numbers.has("level") or numbers.has("stars") or part.has("suit")):
 		# "ของสายธนู", "ของเทพนิยาย": any piece of that class, of that grade.
 		part["slot"] = ""
 		parts.append(part)
@@ -665,6 +677,9 @@ static func _resolve(part: Dictionary, numbers: Dictionary, strong: bool, firm: 
 	if letters.length() < 3:
 		return {}
 	var hits := _entries_with(letters, _entries)
+	if letters.length() < 4:
+		# Three letters are found in names that have nothing to do with them ("บ้าน").
+		hits = hits.filter(func(e): return _skel(e).begins_with(letters))
 	if hits.is_empty():
 		hits = _near(letters, _entries)
 	if not firm:
@@ -791,6 +806,8 @@ static func _resolve_gear(part: Dictionary, unknown: Array, numbers: Dictionary,
 		req["ask"] = "none"
 		req["choices"] = _family_choices(req)
 		return req
+	if not strong and word == "เสื้อ" and not req.has("names") and not req.has("family") and not req.has("level"):
+		return {}  # "อยากได้เสื้อใหม่".
 	if not req.has("names") and pool.size() == 1:
 		req["names"] = [String(pool[0].name)]
 	req["label"] = label_of(req)
@@ -857,15 +874,27 @@ static func pieces(req: Dictionary) -> Array:
 	var names: Array = req.get("names", [])
 	var stars := int(req.get("stars", 0))
 	var tier := int(String(req.get("set", "set-1")).trim_prefix("set")) if req.has("set") else -1
-	var from: Array = _by_slot.get(slot, []) if slot != "" else (_by_family.get(family, []) if family != "" else _entries)
+	if not names.is_empty():
+		var named: Array = []
+		for name in names:
+			named.append_array(_by_name.get(String(name), []))
+		return _allowed(named, slot, bases, cls, family, stars, tier)
+	var key := "%s|%s|%s|%s|%d|%d" % [slot, ",".join(PackedStringArray(bases)), cls, family, stars, tier]
+	if not _pieces.has(key):
+		if _pieces.size() > 200:
+			_pieces.clear()
+		var from: Array = _by_slot.get(slot, []) if slot != "" else (_by_family.get(family, []) if family != "" else _entries)
+		_pieces[key] = _allowed(from, slot, bases, cls, family, stars, tier)
+	return (_pieces[key] as Array).duplicate()
+
+
+static func _allowed(from: Array, slot: String, bases: Array, cls: String, family: String, stars: int, tier: int) -> Array:
 	return from.filter(func(e):
-		if String(e.kind) != "equip" or (family != "" and String(e.family) != family):
+		if String(e.kind) != "equip" or (family != "" and String(e.family) != family) or (slot != "" and String(e.slot) != slot):
 			return false
 		if not bases.is_empty() and String(e.slot) == "weapon" and not bases.has(String(e.base)):
 			return false
 		if cls != "" and String(e.cls) != cls and String(e.cls) != "":
-			return false
-		if not names.is_empty() and not names.has(String(e.name)):
 			return false
 		if tier >= 0 and (int(e.tier) != tier or not ItemData.SET_SLOTS.has(String(e.slot))):
 			return false

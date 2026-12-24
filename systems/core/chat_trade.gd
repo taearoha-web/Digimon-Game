@@ -273,7 +273,7 @@ static func _never_sold(req: Dictionary) -> String:
 				return "%hero %what ซื้อขายกันไม่ได้นะ แลกเองที่ร้านแลกของรางวัล"
 			return "%hero %what ซื้อขายกันไม่ได้นะ ต้องได้มาเอง"
 		"book":
-			return "%hero %what ตามแผงไม่มีขายนะ ซื้อที่ปรมาจารย์สกิลในหมู่บ้าน หรือลุ้นดรอปจากมอน"
+			return "%hero %what ซื้อที่ปรมาจารย์สกิลในหมู่บ้านนะ ขายเฉพาะของอาชีพตัวเอง หรือลุ้นดรอปจากมอนก็ได้"
 		"legend":
 			return "%hero %what ซื้อขายกันไม่ได้นะ เป็นของหัวหน้ากิลด์แชมป์ลีกตอนจบฤดูกาล"
 		"jewel", "potion":
@@ -323,7 +323,7 @@ static func nearest(req: Dictionary, t: float, asker := -1) -> Dictionary:
 				if not sizes.has(String(item.id)):
 					continue
 				far = absf(float(sizes.find(String(item.id)) - sizes.find(String(req.ids[0]))))
-				if far > 2.0:
+				if far > 1.0:
 					continue
 			else:
 				if String(item.slot) != String(req.slot):
@@ -534,7 +534,7 @@ static func _jewel_source(id: String) -> String:
 	if ItemData.JEWEL_DROP.has(id):
 		return "เพชรดรอปจากมอนทุกสนาม ที่%s กับ%s ดรอปเยอะกว่าสนามทั่วไป" % [DrownedAbyssData.TITLE, DivineRegionData.TITLE]
 	if id.begins_with("wk"):
-		return "เป็นของสะสมประจำสัปดาห์ ดรอปช่วงสัปดาห์ที่เป็นธีมของมัน"
+		return "เป็นของสะสมประจำสัปดาห์ ดรอปจากมอนทุกสนามเฉพาะสัปดาห์ที่เป็นธีมของมัน"
 	if id.begins_with("lk_"):
 		return "เป็นของงานลอยกระทง ได้ในช่วงงานเท่านั้น"
 	if Christmas.is_own_id(id):
@@ -626,6 +626,8 @@ static func follow(text: String, last: Dictionary) -> Dictionary:
 	for w in ["แล้ว", "งั้น", "เอา", "โอเค"]:
 		opened = opened.trim_prefix(w).strip_edges()
 	var fresh := ChatItems.parse(opened, true)
+	if ChatItems.parse(opened).is_empty():
+		fresh = _same_set(fresh, last)
 	if not fresh.is_empty():
 		if fresh.has("ask") and bool(fresh.get("unknown", false)):
 			return {}
@@ -666,6 +668,32 @@ static func follow(text: String, last: Dictionary) -> Dictionary:
 	out["count"] = int(numbers.get("count", numbers.get("bare", 0)))
 	if out.do == "take" and int(out.count) == 0 and line.length() > 24:
 		return {}
+	return out
+
+
+## "แล้วสร้อยล่ะ" after a ring of a set: the amulet of that set, for the same class.
+static func _same_set(fresh: Dictionary, last: Dictionary) -> Dictionary:
+	if String(fresh.get("kind", "")) != "equip" or String(last.get("kind", "")) != "equip" or fresh.has("ask") or last.has("ask"):
+		return fresh
+	if ["names", "family", "class", "set"].any(func(k): return fresh.has(k)) or int(fresh.get("stars", 0)) > 0 or int(fresh.get("level", 0)) > 0 or String(fresh.slot) == String(last.get("slot", "")):
+		return fresh
+	var out := fresh.duplicate(true)
+	var names: Array = last.get("names", [])
+	var e := ChatItems.entry_named(String(names[0])) if names.size() == 1 else {}
+	var family := String(e.get("family", last.get("family", "")))
+	var cls := String(e.get("cls", last.get("class", "")))
+	if family != "" and family != "tier":
+		out["family"] = family
+	if cls != "":
+		out["class"] = cls
+	if int(last.get("stars", 0)) > 0:
+		out["stars"] = int(last.stars)
+	var pool := ChatItems.pieces(out)
+	if pool.is_empty():
+		return fresh
+	if pool.size() == 1:
+		out["names"] = [String(pool[0].name)]
+	out["label"] = ChatItems.label_of(out)
 	return out
 
 
@@ -767,7 +795,7 @@ static func answer_of(i: int, req: Dictionary, t: float, hero: String, rng: Rand
 	if found.is_empty():
 		return none_line(req, hero, rng)
 	var said := lot_text(best_lot(found[0], req))
-	var line := _put("%hero เราไม่มีนะ แต่ร้าน %name มี%what ราคา %price อยู่%where", "%what", String(said.what))
+	var line := _put("%hero เราไม่ได้ขายนะ แต่ร้าน %name มี%what ราคา %price อยู่%where", "%what", String(said.what))
 	line = _put(_put(line, "%price", String(said.price)), "%where", where_text(int(found[0].index)))
 	return _put(_put(line, "%name", String(found[0].name)), "%hero", hero if hero != "" else "เพื่อน")
 
