@@ -32,7 +32,7 @@ const TITLE_ID := "t_pass"
 const MAX_TARGET := 1000000000
 
 ## kind: what Game.daily_progress counts; base + per_level x level = the target;
-## min: the lowest level it is drawn at; guild: drawn only for a guild member.
+## min: the lowest level it is drawn at (the raid's is RaidData.MIN_LEVEL); guild: drawn only for a guild member.
 const DAILY_POOL := [
 	{"id": "d_kills", "kind": "kills", "name": "ล่าประจำวัน", "desc": "ปราบมอนสเตอร์ %d ตัว", "base": 30, "per_level": 0.6},
 	{"id": "d_boss", "kind": "boss", "name": "ล้มบอส", "desc": "ปราบบอส %d ตัว", "base": 1, "per_level": 0.0},
@@ -42,7 +42,7 @@ const DAILY_POOL := [
 	{"id": "d_stall", "kind": "stall_sell", "name": "พ่อค้าแผงลอย", "desc": "ขายของจากแผงของฉันได้ %d ชิ้น", "base": 1, "per_level": 0.0},
 	{"id": "d_enhance", "kind": "enhance", "name": "ช่างตีเหล็ก", "desc": "ตีบวกไอเทม %d ครั้ง", "base": 1, "per_level": 0.0, "min": 10},
 	{"id": "d_party", "kind": "party_min", "name": "ล่าด้วยกัน", "desc": "ล่ามอนสเตอร์เป็นปาร์ตี้ %d นาที", "base": 10, "per_level": 0.0},
-	{"id": "d_raid", "kind": "raid", "name": "บุกเรด", "desc": "ผ่านเรดปาร์ตี้ %d ครั้ง", "base": 1, "per_level": 0.0, "min": 20},
+	{"id": "d_raid", "kind": "raid", "name": "บุกเรด", "desc": "ผ่านเรดปาร์ตี้ %d ครั้ง", "base": 1, "per_level": 0.0, "min": 30},
 	{"id": "d_guild_war", "kind": "guild_war", "name": "ศึกกิลด์", "desc": "ร่วมสงครามกิลด์ %d ครั้ง", "base": 1, "per_level": 0.0, "guild": true},
 	{"id": "d_league", "kind": "league", "name": "แต้มลีก", "desc": "ทำแต้มลีกกิลด์ %d แต้ม", "base": 30, "per_level": 0.0, "guild": true},
 	{"id": "d_chat", "kind": "chat", "name": "ทักทายเพื่อน", "desc": "พิมพ์คุยในแชท %d ครั้ง", "base": 3, "per_level": 0.0},
@@ -55,7 +55,7 @@ const WEEKLY_POOL := [
 	{"id": "w_world_boss", "kind": "world_boss", "name": "ศึกบอสโลก", "desc": "ร่วมล้มบอสโลก %d ครั้ง", "base": 1, "per_level": 0.0},
 	{"id": "w_enhance", "kind": "enhance", "name": "ช่างเทพประจำสัปดาห์", "desc": "ตีบวกไอเทม %d ครั้ง", "base": 10, "per_level": 0.0, "min": 10},
 	{"id": "w_party", "kind": "party_min", "name": "เพื่อนร่วมศึก", "desc": "ล่ามอนสเตอร์เป็นปาร์ตี้ %d นาที", "base": 60, "per_level": 0.0},
-	{"id": "w_raid", "kind": "raid", "name": "นักบุกเรด", "desc": "ผ่านเรดปาร์ตี้ %d ครั้ง", "base": 3, "per_level": 0.0, "min": 20},
+	{"id": "w_raid", "kind": "raid", "name": "นักบุกเรด", "desc": "ผ่านเรดปาร์ตี้ %d ครั้ง", "base": 3, "per_level": 0.0, "min": 30},
 	{"id": "w_guild_war", "kind": "guild_war", "name": "ทหารกิลด์", "desc": "ร่วมสงครามกิลด์ %d ครั้ง", "base": 3, "per_level": 0.0, "guild": true},
 	{"id": "w_league", "kind": "league", "name": "ดาวเด่นลีก", "desc": "ทำแต้มลีกกิลด์ %d แต้ม", "base": 150, "per_level": 0.0, "guild": true},
 	{"id": "w_skills", "kind": "skills", "name": "ปรมาจารย์สกิล", "desc": "ใช้สกิล %d ครั้ง", "base": 400, "per_level": 4.0},
