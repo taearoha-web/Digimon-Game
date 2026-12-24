@@ -267,8 +267,8 @@ func _pointing_back() -> Array:
 
 
 func _subjects() -> void:
-	# Christmas Eve 2026, 19:20 in Thailand.
-	var t := 1798114800.0
+	# New Year's Eve 2026, 19:20 in Thailand: a week into the world.
+	var t := 1798719600.0
 	WorldPresence.clock_offset = t - WorldPlayers.now()
 	var people: Array = []
 	for i in WorldPlayers.size():

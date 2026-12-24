@@ -243,7 +243,7 @@ func _follow_ups(chat: AiChat, target: int) -> void:
 ## Every conversation is one written talk said in its order: its lines answer each other
 ## about the same thing, name the one they are said to, and hold nobody to two plans.
 func _one_talk() -> void:
-	var t := 1798114800.0 # Christmas Eve 2026, 19:20 in Thailand
+	var t := 1798719600.0 # New Year's Eve 2026, 19:20 in Thailand: a week into the world
 	WorldPresence.clock_offset = t - WorldPlayers.now()
 	WorldPresence.chat_clock_override = 5000.0
 	ChatThreads.reset()
@@ -324,7 +324,7 @@ func _one_talk() -> void:
 ## In the chat itself a conversation comes whole, close together and with nothing between its
 ## lines; with no room left under the rate cap it is not begun.
 func _held_whole() -> void:
-	var t := 1798114800.0
+	var t := 1798719600.0
 	WorldPresence.chat_clock_override = 20000.0
 	var said: Array = []
 	var hear := func(who: String, text: String, _c: Color): said.append([WorldPresence.chat_clock_override, who, text])
