@@ -48,16 +48,21 @@ if [ ! -d src ]; then
 	mkdir src
 	tar xzf godot.tar.gz -C src --strip-components=1
 fi
-# Our own changes to the engine. A changed patch first takes its old version out again.
-mkdir -p src/.applied
-for change in "$HERE"/patches/*.patch; do
-	[ -f "$change" ] || continue
-	kept="src/.applied/$(basename "$change")"
-	cmp -s "$change" "$kept" && continue
-	if [ -f "$kept" ]; then patch --directory=src --strip=1 --reverse --batch < "$kept"; fi
-	patch --directory=src --strip=1 --forward --batch < "$change"
-	cp "$change" "$kept"
-done
+# Our own changes: to the engine, and to emscripten's library, whose JavaScript ends up in the
+# page. A changed patch first takes its old version out again.
+apply() { # patches directory
+	mkdir -p "$2/.applied"
+	for change in "$1"/*.patch; do
+		[ -f "$change" ] || continue
+		kept="$2/.applied/$(basename "$change")"
+		cmp -s "$change" "$kept" && continue
+		if [ -f "$kept" ]; then patch --directory="$2" --strip=1 --reverse --batch < "$kept"; fi
+		patch --directory="$2" --strip=1 --forward --batch < "$change"
+		cp "$change" "$kept"
+	done
+}
+apply "$HERE/patches" src
+apply "$HERE/patches/emscripten" emsdk/upstream/emscripten
 
 # shellcheck disable=SC1091
 source emsdk/emsdk_env.sh > /dev/null 2>&1
