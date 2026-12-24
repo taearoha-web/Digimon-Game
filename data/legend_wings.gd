@@ -353,10 +353,10 @@ static func _resolve(w: int, t: float) -> Dictionary:
 ## Mints the pairs of every season closed since the last one worked out (at most
 ## MAX_BACK back, from FROM_WEEK): records the holder, gives the hero its pair (toast,
 ## world chat and the popup: Game.legend_wings_awarded) and announces the week's holder.
-## Stops at a season the hero as leader has yet to hand on. Game._process calls it;
-## true when a season was recorded now.
-static func tick(t := -1.0) -> bool:
-	if not Game.has_profile:
+## Stops at a season the hero as leader has yet to hand on. Game._process calls it, a season
+## a frame (`most`: working one out is a long frame); true when a season was recorded now.
+static func tick(t := -1.0, most := MAX_BACK) -> bool:
+	if not Game.has_profile or not GuildLeague.ready():
 		return false
 	if t < 0.0:
 		t = GuildLeague.now()
@@ -364,7 +364,8 @@ static func tick(t := -1.0) -> bool:
 	var last_closed := GuildLeague.week_of(t) - 1
 	var w := maxi(maxi(FROM_WEEK, int(d.get("done", -1)) + 1), last_closed - MAX_BACK + 1)
 	var any := false
-	while w <= last_closed:
+	while w <= last_closed and most > 0:
+		most -= 1
 		var r := _resolve(w, t)
 		if bool(r.get("pending", false)):
 			break

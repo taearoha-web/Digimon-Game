@@ -112,6 +112,11 @@ static func seen_of(at: int) -> Dictionary:
 	return seen.get(at, {})
 
 
+static func any_official() -> bool:
+	_ensure()
+	return not official.is_empty()
+
+
 static func is_official(at: int) -> bool:
 	_ensure()
 	return official.has(at)
@@ -401,6 +406,8 @@ static func _post_due(link: Object, t: float) -> void:
 		if official.has(at):
 			_claimed[at] = true
 	if r.is_empty():
+		if not GuildLeague.ready():
+			return  # its fighters are being read ahead (warm_power): sent once they are
 		GuildLeague.holder_after(at)  # works the round out (and freezes it)
 		r = result_of(at)
 	if r.is_empty():
