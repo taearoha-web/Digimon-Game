@@ -85,6 +85,7 @@ func _ready() -> void:
 	LeagueRounds.transport = null
 	LeagueRounds.reset()
 	var w := GuildLeague.week_of(float(WorldPlayers.START_UNIX) + 21.0 * DAY)
+	_no_answer()
 	_frozen(w)
 	_restart(w)
 	_not_decided(w)
@@ -97,6 +98,18 @@ func _ready() -> void:
 	WorldPresence.clock_offset = 0.0
 	print("LEAGUE FREEZE: %s | %d checks, %d failures" % ["PASS" if failures == 0 else "FAIL", checks, failures])
 	get_tree().quit(0 if failures == 0 else 1)
+
+
+## No server under the page (offline, or a host without the API): an empty or unreadable
+## answer is no answer, and nothing about it reaches the console.
+func _no_answer() -> void:
+	check(LeagueRounds.read_json("") == null and LeagueRounds.read_json(" ") == null and LeagueRounds.read_json("<!doctype html>") == null, "an empty reply and a page are no answer")
+	check(LeagueRounds.read_json("{\"a\": [1]}") == {"a": [1.0]} and LeagueRounds.read_json("7") == 7.0, "a good one is read as before")
+	var before := LeagueRounds.official.duplicate(true)
+	for body in ["", "Not found"]:
+		LeagueRounds._answer({"kind": "get"}, JSON.stringify({"status": 0, "body": body}))
+		DungeonRanking._answer({"kind": "get", "week": 1}, JSON.stringify({"status": 0, "body": body}))
+	check(LeagueRounds.official == before and not LeagueRounds._fetched, "and changes nothing")
 
 
 func _hero(g: int) -> void:

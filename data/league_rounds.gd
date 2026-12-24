@@ -412,12 +412,22 @@ static func _post_due(link: Object, t: float) -> void:
 		_pending[id] = {"kind": "post", "at": at}
 
 
+## JSON from the network, null for anything else. Offline, and from a host without the
+## API, the body is empty or a page: JSON.parse_string would print an engine error each time
+## (two at every start of such a page), which hid real ones.
+static func read_json(text: String) -> Variant:
+	if text.strip_edges() == "":
+		return null
+	var json := JSON.new()
+	return json.data if json.parse(text) == OK else null
+
+
 static func _answer(job: Dictionary, raw: String) -> void:
-	var reply: Variant = JSON.parse_string(raw)
+	var reply: Variant = read_json(raw)
 	if not reply is Dictionary:
 		return
 	var status := int((reply as Dictionary).get("status", 0))
-	var body: Variant = JSON.parse_string(str((reply as Dictionary).get("body", "")))
+	var body: Variant = read_json(str((reply as Dictionary).get("body", "")))
 	if status == 429:
 		_quiet_until = now() + BACK_OFF
 		return

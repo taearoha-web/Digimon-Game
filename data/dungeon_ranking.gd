@@ -419,11 +419,11 @@ static func _post_due(link: Object, t: float) -> void:
 
 
 static func _answer(job: Dictionary, raw: String) -> void:
-	var reply: Variant = JSON.parse_string(raw)
+	var reply: Variant = LeagueRounds.read_json(raw)
 	if not reply is Dictionary:
 		return
 	var status := int((reply as Dictionary).get("status", 0))
-	var body: Variant = JSON.parse_string(str((reply as Dictionary).get("body", "")))
+	var body: Variant = LeagueRounds.read_json(str((reply as Dictionary).get("body", "")))
 	if status == 429:
 		_quiet_until = now() + BACK_OFF
 		return
