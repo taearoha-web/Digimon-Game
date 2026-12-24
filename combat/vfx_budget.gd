@@ -28,6 +28,14 @@ static var _hero_frame := -1
 ## and pass it back on release).
 static var last_from_hero := false
 
+## The reservations held by a node: ticket -> [the node's instance id, kind, amount, whether
+## the hero's room paid]. They end as the node leaves the tree; one whose node was freed
+## without ever entering it would be held for the whole session (the effects of a long
+## evening would get fewer and fewer), so the tidy-up (Housekeeping) hands those back.
+static var _held := {}
+static var _tickets := 0
+enum { PARTICLES, DECORATION, LIGHT }
+
 ## The hero's room: this share of the shared limits, never below the floors.
 const HERO_SHARE := 0.5
 const HERO_DECORATION_FLOOR := 28
@@ -133,7 +141,39 @@ static func track_particles(emitter: CPUParticles3D, requested: int) -> bool:
 	emitter.amount = amount
 	emitter.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	var hero := _charge_particles(amount)
-	emitter.tree_exited.connect(func(): release_particles(amount, hero), CONNECT_ONE_SHOT)
+	_hold(emitter, PARTICLES, amount, hero)
+	return true
+
+
+static func _hold(node: Node, kind: int, amount: int, hero: bool) -> void:
+	_tickets += 1
+	_held[_tickets] = [node.get_instance_id(), kind, amount, hero]
+	node.tree_exited.connect(_let_go.bind(_tickets), CONNECT_ONE_SHOT)
+
+
+static func _let_go(ticket: int) -> void:
+	var held: Array = _held.get(ticket, [])
+	if held.is_empty():
+		return
+	_held.erase(ticket)
+	match int(held[1]):
+		PARTICLES: release_particles(int(held[2]), bool(held[3]))
+		DECORATION: release_decoration(bool(held[3]))
+		LIGHT: free_light()
+
+
+## The tickets of every reservation held by a node now (Housekeeping looks through them).
+static func tickets() -> Array:
+	return _held.keys()
+
+
+## Hands back what ticket [param ticket] holds when its node is gone for good; returns
+## whether it did.
+static func reclaim(ticket: int) -> bool:
+	var held: Array = _held.get(ticket, [])
+	if held.is_empty() or is_instance_id_valid(int(held[0])):
+		return false
+	_let_go(ticket)
 	return true
 
 
@@ -147,7 +187,7 @@ static func can_decorate(cost := 1) -> bool:
 
 static func track_decoration(node: Node) -> void:
 	var hero := _charge_decoration()
-	node.tree_exited.connect(func(): release_decoration(hero), CONNECT_ONE_SHOT)
+	_hold(node, DECORATION, 1, hero)
 
 
 static func can_light() -> bool:
@@ -157,7 +197,7 @@ static func can_light() -> bool:
 static func track_light(node: OmniLight3D) -> void:
 	_lights += 1
 	node.shadow_enabled = false
-	node.tree_exited.connect(func(): _lights = maxi(0, _lights - 1), CONNECT_ONE_SHOT)
+	_hold(node, LIGHT, 1, false)
 
 
 ## Pooled effects (SkillLayerPool, MeleeArt) keep their nodes and borrow budget while

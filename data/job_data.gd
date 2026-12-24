@@ -464,9 +464,14 @@ static func adv_for(level: int, stars: int, ascended := false) -> int:
 static func resolve(class_id: StringName, adv := 0) -> Dictionary:
 	var base: Dictionary = ClassData.CLASSES.get(class_id, ClassData.CLASSES[&"warrior"])
 	adv = clampi(adv, 0, MAX_ADV)
-	var key := "%s|%d" % [class_id, adv]
-	if _cache.has(key):
-		return _cache[key]
+	# By class, then step (read many times a frame: no key to put together).
+	var steps: Variant = _cache.get(class_id)
+	if steps == null:
+		steps = {}
+		_cache[class_id] = steps
+	var hit: Variant = (steps as Dictionary).get(adv)
+	if hit != null:
+		return hit
 	var data := base.duplicate()
 	data["skills"] = ClassData.pool(class_id)
 	if adv > 0 and PATHS.has(class_id):
@@ -497,7 +502,7 @@ static func resolve(class_id: StringName, adv := 0) -> Dictionary:
 		data["def_mult"] = def
 		data["crit_bonus"] = crit
 		data["speed_bonus"] = speed
-	_cache[key] = data
+	steps[adv] = data
 	return data
 
 

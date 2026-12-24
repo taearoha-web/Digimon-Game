@@ -395,22 +395,23 @@ static func _clean(text: String) -> String:
 
 ## Lines anyone may say (no facts); the scheduled players are out levelling, never in
 ## the village.
-const ANY := ["สวัสดีทุกคน", "ใครเห็นบอสสนามบ้าง", "เพลง%zone เพราะจัง", "ใครอยากเพิ่มเพื่อนบ้าง",
-	"ใครอยู่แถวนี้บ้าง", "หิวข้าวแล้ว 555", "มีใครอยากคุยไหม เหงาจัง 555"]
+const ANY := ["เพลง%zone เพราะจัง", "วันนี้คนออนเยอะดี อุ่นใจ", "ขอให้วันนี้ดวงดีกันทุกคน", "ใครดรอปของดีเอามาอวดกันบ้างนะ",
+	"ฟาร์มเพลินจนลืมเวลา 555", "พักดื่มน้ำแป๊บ เดี๋ยวมาต่อ", "วันนี้มอนใจดี ล้มง่ายจัง 555"]
 ## A player's own news, said now and then while it hunts (NEWS_SHARE).
 const NEWS := ["เมื่อกี้ได้%drop ด้วย", "ตีบวก%eslot ติด +%eto แล้ว!", "ตีบวก%fslot +%fnext ไม่ติด เศร้า", "ได้%wingsnew แล้ว บินสบายเลย",
 	"ทำ%mnew สำเร็จแล้ว!", "อัป%mupname เลเวล %muplv แล้ว", "หลอม%setname ได้ชิ้นที่ %newpiece แล้ว!"]
 const NEWS_SHARE := 0.3
-const LOW := ["มีใครพาเก็บเลเวลไหมครับ", "{newbie}มือใหม่ครับ ฝากตัวด้วย", "{field}%zone มอนเยอะดีจัง", "เลเวลขึ้นช้าจัง ทำไงดี",
-	"อาชีพไหนเก่งสุดครับ", "ใครรู้ทางไปสนามถัดไปบ้าง", "ยาเลือดซื้อที่ไหนครับ", "{newbie}ยังใหม่อยู่ครับ",
-	"ใครแนะนำที่เก็บเลเวลหน่อย", "มอนตัวใหญ่ตีไม่ไหวเลย 555"]
-const JOB := ["%job สนุกกว่าที่คิด", "ใครเล่น%job บ้าง แนะนำสกิลหน่อย"]
-const MID := ["ใครไปหอคอยบ้าง ไปด้วยกันไหม", "{field}ใครไป %zone บ้าง ไปด้วยกัน", "{near100}อีกนิดจะถึง Lv.%maxlv แล้ว", "ตีบวกพลาด %fails รอบแล้ว เศร้า",
-	"{field}ได้%drop จาก %zone ด้วย!", "ใครมีเพชรชมพูขายบ้าง"]
-const HIGH := ["กิลด์ %guild รับสมาชิกตั้งแต่ Lv.%guildlv", "กิลด์วอรอบหน้า %wartime ใครว่างลงชื่อด้วย", "ได้%mywings แล้ว บินสบายเลย",
-	"{field}ดาวขึ้นช้าจังที่ %zone", "ใครไปเก็บดาวด้วยกันบ้าง", "%guild ต้องชนะกิลด์วอรอบนี้!"]
-const TOP := ["ชุดเทพครบแล้ว ตอนนี้ตีบวกถึง +%mydplus ใครมีเพชรขายบ้าง", "รับพาเก็บดาว ทักมาได้", "{boss}ล่าบอสที่%zone อยู่ ใครมาด้วยไหม",
-	"มือใหม่มาถามได้นะ ยินดีช่วย", "%guild สู้ ๆ"]
+const LOW := ["{newbie}มือใหม่%kha ฝากตัวด้วย", "{field}%zone มอนเยอะดีจัง", "{newbie}ยังใหม่อยู่%kha กำลังหัดเล่น", "มอนตัวใหญ่ตีไม่ไหวเลย 555",
+	"{field}เก็บเลเวลที่%zone เพลินดี", "{nextskill}อีกนิดจะได้%nextname แล้ว รอเลย", "ตี้ได้ EXP รวมเพิ่ม %pbonus เปอร์เซ็นต์ต่อเพื่อนหนึ่งคน เพิ่งรู้", "รอช่วง %expname อยู่ %exptime"]
+const JOB := ["%job สนุกกว่าที่คิด", "เล่น%job มา ชอบท่ามันมาก", "%job ลง %mystat แล้วตีแรงขึ้นเยอะเลย"]
+const MID := ["{field}เก็บเลเวลที่%zone อยู่ มอนกำลังดี", "{near100}อีกนิดจะถึง Lv.%maxlv แล้ว", "ตีบวกพลาด %fails รอบแล้ว เศร้า",
+	"{field}ได้%drop จาก%zone ด้วย!", "{nextskill}อีก %nextin เลเวลจะได้%nextname แล้ว", "ช่วง %exptime มี %expname จะรีบเก็บให้คุ้ม", "ตื่นเต้นแทนคนตีบวกทุกทีเลย 555"]
+const HIGH := ["กิลด์ %guild รับสมาชิกตั้งแต่ Lv.%guildlv", "กิลด์วอรอบหน้า %wartime ใครว่างลงชื่อด้วย", "ใส่%mywings บินสบายเลย",
+	"{field}ดาวขึ้นช้าจังที่%zone", "{waiting}อีก %left ดาวจะได้เป็นเทพเจ้า สู้ต่อ", "%guild ต้องชนะกิลด์วอรอบนี้!", "ถึง ★%nexttier เมื่อไหร่จะได้ใส่ชุดใหม่แล้ว"]
+const TOP := ["รับพาเก็บดาว ทักมาได้", "{boss}ล่าบอสที่%zone อยู่ ตามมาได้เลย", "มือใหม่ถามได้นะ ยินดีช่วย", "%guild สู้ ๆ",
+	"{s500}เก็บแก่น%chatur อยู่ ตัวละ %chjewel เปอร์เซ็นต์ ใจต้องนิ่ง", "{chaturhalf}ของ%chatur มี %mychatur ชิ้นแล้ว ค่อย ๆ สะสมไป", "อาวุธ +%mywplus แล้ว ภูมิใจ",
+	"เปลี่ยนชุดแล้วแสงบนตัวเปลี่ยนสีตาม ชอบมาก", "{town}ขี่%mymount วนรอบหมู่บ้านเล่น เพลินดี", "{inunder}%zone น่ากลัวดี แต่ของคุ้ม",
+	"{s500}ดาวเต็มแล้ว เหลือแต่ล่าของล้วน ๆ", "{parasol}เล็งให้มอนเรียงแถวแล้วยิง%beam นี่ฟินมาก"]
 ## Hunting on เกาะลอยฟ้าเทพมังกร (ISLE_SHARE of such a player's lines): the isle's drops and
 ## its rare dragon, every number from the game's constants (ChatThreads.isle_vars).
 const ISLE := ["{inisle}ฟาร์ม%isle อยู่ ลุ้น%isleweapon %dweapon เปอร์เซ็นต์ต่อตัว", "{inisle}%islewings โอกาสแค่ %dwing เปอร์เซ็นต์ต่อตัว ใจต้องนิ่ง",
@@ -541,7 +542,11 @@ static func line_for(s: Dictionary, seed_value: int, t := -1.0) -> String:
 	rep["%restock"] = str(int(StallStock.RESTOCK / 3600.0))
 	var field_id := place if place != &"" and place != &"town" else WorldPlayers.hunting_zone(level, stars)
 	rep["%field"] = String(ZoneData.get_zone(field_id).get("name", "สนาม"))
-	rep["%job"] = String(ClassData.get_class_data(StringName(s.get("class", ClassData.DEFAULT))).get("name", ""))
+	for tier in [50, 100, 150, 200, SetGearData.STARS, Star350Gear.STARS, Star500Gear.STARS]:
+		if stars < tier:
+			rep["%nexttier"] = str(tier)
+			break
+	rep.merge(ChatThreads.person_vars(s, n))
 	if leader >= 0 and leader < WorldPlayers.size():
 		rep["%leader"] = String(WorldPlayers.entry(leader).name)
 		rep["%n"] = str(party_n)
@@ -554,7 +559,22 @@ static func line_for(s: Dictionary, seed_value: int, t := -1.0) -> String:
 	var said := _lines_that_hold(pool, s, n, rep, members)
 	if said.is_empty():
 		said = _lines_that_hold(ANY, s, n, rep, members)
-	var line := String(said[rng.randi() % said.size()])
+	return _with_goods(String(said[rng.randi() % said.size()]), s, rng)
+
+
+## A stall keeper's call: what it has, its prices, how its stall works (STALL).
+static func stall_call(s: Dictionary, seed_value: int) -> String:
+	var rng := RandomNumberGenerator.new()
+	rng.seed = seed_value
+	var rep := ChatThreads.rule_vars(WorldPresence.clock())
+	rep["%restock"] = str(int(StallStock.RESTOCK / 3600.0))
+	rep["%zone"] = "หมู่บ้าน"
+	var said := _lines_that_hold(STALL, s, {}, rep, [])
+	return "" if said.is_empty() else _with_goods(String(said[rng.randi() % said.size()]), s, rng)
+
+
+## `line` with the stall goods it names (GOODS_MARK) filled in from the stall's stock.
+static func _with_goods(line: String, s: Dictionary, rng: RandomNumberGenerator) -> String:
 	for key in STALL_GOODS:
 		if line.contains(String(GOODS_MARK[key])):
 			var lot := StallStock.lot_name(int(s.get("index", -1)), STALL_GOODS[key], rng.randi())

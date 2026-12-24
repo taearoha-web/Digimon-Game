@@ -186,11 +186,29 @@ func _exit_tree() -> void:
 func _on_world_line(speaker: String, _text: String, _color: Color) -> void:
 	if Game.has_profile and speaker == String(Game.profile.get("name", "")):
 		_quiet_until = chat_clock() + HERO_QUIET
+		_make_way("world")
 
 
-func _on_channel_line(channel: String, _speaker: String, _text: String, _color: Color) -> void:
+func _on_channel_line(channel: String, speaker: String, _text: String, _color: Color) -> void:
 	if channel == "party":
 		_party_said_at = chat_clock()
+	if Game.has_profile and speaker == String(Game.profile.get("name", "")):
+		_make_way(channel)
+
+
+## The hero spoke on `channel`: the rest of a conversation there waits HERO_QUIET seconds
+## (all of it, so its lines stay together), and the hero's answer is not mixed in with it.
+func _make_way(channel: String) -> void:
+	var first := INF
+	for e in _queue:
+		if String(e.channel) == channel:
+			first = minf(first, float(e.at))
+	var wait := chat_clock() + HERO_QUIET - first
+	if is_inf(first) or wait <= 0.0:
+		return
+	for e in _queue:
+		if String(e.channel) == channel:
+			e.at = float(e.at) + wait
 
 
 ## Microseconds a frame may spend bringing the world players' gear up to now.
@@ -226,18 +244,26 @@ func _process(delta: float) -> void:
 ## next turn of the world, guild and party chats when their timers run out.
 func chat_tick(delta: float) -> void:
 	_flush_queue()
-	if not _busy("world") and not world_chat_relayed():
+	# One conversation at a time over all the channels (the HUD shows them in one box): the
+	# next, on any of them, waits until the last line of this one.
+	if _busy_any():
+		_guild_in -= delta
+		_party_in -= delta
+		_isle_luck()
+		flush_ai_chat()
+		return
+	if _guild_in > 0.0 and _party_in > 0.0 and not world_chat_relayed():
 		_chat_in -= delta
 		if _chat_in <= 0.0:
 			_chat_in = CHAT_EVERY * randf_range(0.6, 1.4)
 			chat_once()
-	if not _busy("guild"):
-		_guild_in -= delta
+	_guild_in -= delta
+	_party_in -= delta
+	if not _busy_any():
 		if _guild_in <= 0.0:
 			_guild_in = randf_range(GUILD_EVERY.x, GUILD_EVERY.y)
 			guild_once()
-	if not _busy("party"):
-		_party_in -= delta
+	if not _busy_any():
 		if _party_in <= 0.0:
 			_party_in = randf_range(PARTY_EVERY.x, PARTY_EVERY.y)
 			party_once()
@@ -402,6 +428,7 @@ func _apply(states: Array[Dictionary], t: float, initial: bool) -> void:
 			_spawn(i, t, initial, s)
 		else:
 			arrivals.append(i)
+	_arrival_turn += 1
 	if not arrivals.is_empty():
 		_spawn_arrivals(arrivals, t, keep)
 
@@ -414,14 +441,58 @@ static func _unit_of(s: Dictionary) -> int:
 
 ## Building a player (its rig, outfit, gear and glow) is a few milliseconds of work: the
 ## arrivals of one sync come one per frame instead of all in the same frame.
+## A class or gear seen for the first time is far more (its meshes are built then: most of a
+## second for an endgame set), so its pieces are made first, one a frame (HeroVisual.dress_ahead).
+## A later sync takes over from an earlier one still at it.
 func _spawn_arrivals(arrivals: Array[int], t: float, keep: Dictionary) -> void:
+	var turn := _arrival_turn
 	for i in arrivals:
-		if zone == null or not is_instance_valid(zone) or not is_inside_tree() or mode == MIRROR:
+		if turn != _arrival_turn or zone == null or not is_instance_valid(zone) or not is_inside_tree() or mode == MIRROR:
 			return
 		if shown.has(i) and is_instance_valid(shown[i]):
 			continue
-		_spawn(i, t, false, keep[i])
+		var m := WorldPlayers.member(i, t)
+		var made: Array = []
+		_dressing.append(made)
+		for step in HeroVisual.dress_ahead(StringName(m["class"]), WorldPlayers.look(i), WorldPlayers.equip(m)):
+			var t0 := Time.get_ticks_usec()
+			made.append(step.call())
+			if Time.get_ticks_usec() - t0 < DRESS_USEC:
+				continue
+			await get_tree().process_frame
+			await get_tree().process_frame
+			if turn != _arrival_turn or zone == null or not is_instance_valid(zone) or not is_inside_tree() or mode == MIRROR:
+				_let_go(made)
+				return
+		if not (shown.has(i) and is_instance_valid(shown[i])):
+			_spawn(i, t, false, keep[i])
+		_let_go(made)
 		await get_tree().process_frame
+
+
+## A step of an arrival's dressing shorter than this shares its frame with the next.
+const DRESS_USEC := 1000
+var _arrival_turn := 0
+
+
+## What the arrivals being dressed hold (their nodes are in no scene yet).
+var _dressing: Array = []
+
+
+func _let_go(made: Array) -> void:
+	for n in made:
+		if n is Node:
+			(n as Node).free()
+	made.clear()
+	_dressing = _dressing.filter(func(a): return not a.is_empty())
+
+
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_PREDELETE:
+		for made in _dressing:
+			for n in made:
+				if n is Node and is_instance_valid(n):
+					(n as Node).free()
 
 
 ## How many world players this zone shows at once now.
@@ -677,9 +748,9 @@ func _server(text: String, kind: StringName, toast := false) -> void:
 ## chat is at its rate cap.
 func chat_once() -> void:
 	_flush_queue()
-	if _online.is_empty() or _busy("world") or not _room() or world_chat_relayed():
+	if _online.is_empty() or _busy_any() or not _room() or world_chat_relayed():
 		return
-	if chat_clock() < _quiet_until:
+	if chat_clock() < maxf(_quiet_until, ChatTrade.hero_until):
 		return
 	if _stall_announcement():
 		return
@@ -706,7 +777,7 @@ func chat_once() -> void:
 ## Now and then a conversation in the hero's guild chat among its online guild mates.
 func guild_once() -> bool:
 	var g := Game.guild() if Game.has_profile else 0
-	if g == 0 or _busy("guild") or not _room():
+	if g == 0 or _busy_any() or not _room():
 		return false
 	var mates := _online.filter(func(o): return int(o.get("guild", 0)) == g and not Game.in_party(int(o.index)))
 	if mates.is_empty():
@@ -716,7 +787,7 @@ func guild_once() -> bool:
 
 ## Now and then a word among the hero's party members (not right after PartyTalk spoke).
 func party_once() -> bool:
-	if not Game.has_profile or Game.world_party.is_empty() or _busy("party") or not _room():
+	if not Game.has_profile or Game.world_party.is_empty() or _busy_any() or not _room():
 		return false
 	if chat_clock() - _party_said_at < PARTY_HUSH:
 		return false
@@ -727,21 +798,56 @@ func party_once() -> bool:
 	return _start_thread("party", _people(members[randi() % members.size()], members))
 
 
-## `first` and up to three others of `pool` (those in the same place first): the people
+## `first` and up to TALKERS others of `pool` (those in the same place first): the people
 ## of a conversation, `first` opening it.
 static func _people(first: Dictionary, pool: Array) -> Array:
 	var others := pool.filter(func(o): return int(o.index) != int(first.index))
 	others.shuffle()
 	var place := String(first.get("place", ""))
 	others.sort_custom(func(a, b): return (String(a.get("place", "")) == place) and String(b.get("place", "")) != place)
-	return [first] + others.slice(0, 3)
+	if others.size() <= TALKERS:
+		return [first] + _ready_of(others)
+	# Some of the same place, some from elsewhere (one of the first's class with them, when
+	# there is one): who they are decides what they can truly answer.
+	var out: Array = others.slice(0, TALKERS - 2)
+	var cls := String(first.get("class", ""))
+	for o in others:
+		if out.size() < TALKERS - 1 and String(o.get("class", "")) == cls and not out.has(o):
+			out.append(o)
+	for k in range(others.size() - 1, 0, -1):
+		if out.size() >= TALKERS:
+			break
+		if not out.has(others[k]):
+			out.append(others[k])
+	return [first] + _ready_of(out)
+
+
+## Those of `list` whose forging is worked out already (WorldGear.warm does it a little each
+## frame): what they have and did is a look-up. In the first moments of a game, when nearly
+## nobody's is, the first COLD_TALKERS of them: a conversation must not stall a phone.
+static func _ready_of(list: Array) -> Array:
+	var t := clock()
+	var warm := list.filter(func(o): return int(o.get("index", -1)) >= 0 and WorldGear.is_warm(int(o.index), WorldPlayers.work_at(int(o.index), t)))
+	return warm if warm.size() >= COLD_TALKERS else list.slice(0, COLD_TALKERS)
+
+
+const COLD_TALKERS := 2
+
+
+## People a conversation is cast from besides its opener.
+const TALKERS := 5
 
 
 ## A world player's jackpot on the isle was just announced (Announcer.take_luck): the
 ## winner and a few others online talk about it in the world chat (ChatThreads topic
 ## "jackpot": congratulations, envy, the real rate). The world host's game makes the lines.
 func _isle_luck() -> void:
-	for e in Announcer.take_luck():
+	_luck.append_array(Announcer.take_luck())
+	if _luck.is_empty() or _busy_any():
+		return
+	var luck := _luck
+	_luck = []
+	for e in luck:
 		if world_chat_relayed() or _online.size() < 2:
 			continue
 		var winner := {}
@@ -754,9 +860,14 @@ func _isle_luck() -> void:
 			"vars": {"%jrate": IsleLuck.percent(float(e.rate)), "%jitem": ItemData.name_of(e.item)}})
 
 
+## Jackpots announced while a conversation was going: talked of once it is over.
+var _luck: Array = []
+
+
 ## Starts a conversation on `channel` among `people` (people[0] opens): the first line
 ## now (after extra.delay seconds when given), the answers queued. `extra` joins the
-## thread's ctx (a forced topic, its vars). False when nothing fresh was left to say.
+## thread's ctx (a forced topic, its vars). All of it or nothing: false when some line has
+## nothing fresh left to say, or the rate cap has no room for the last of them.
 func _start_thread(channel: String, people: Array, extra := {}) -> bool:
 	var rng := RandomNumberGenerator.new()
 	rng.seed = randi()
@@ -766,61 +877,124 @@ func _start_thread(channel: String, people: Array, extra := {}) -> bool:
 	var ctx := {"online": _online.size(), "names": names}
 	ctx.merge(extra, true)
 	var opener: Dictionary = people[0]
-	if String(opener.get("doing", "")) == "stall" and channel == "world" and rng.randf() < 0.6:
-		# Its calls (lines naming what it really has), not the small talk anyone may say.
+	if String(opener.get("doing", "")) == "stall" and channel == "world" and rng.randf() < 0.5:
+		# Its calls (lines naming what it really has), and the answers to a call.
 		var calls: Array = []
 		for k in 4:
-			var call := WorldChat.line_for(opener, randi())
-			if not WorldChat.ANY.has(call) and not calls.has(call):
+			var call := WorldChat.stall_call(opener, randi())
+			if call != "" and not calls.has(call):
 				calls.append(call)
 		if not calls.is_empty():
 			ctx["topic"] = "stall"
 			ctx["open_lines"] = calls
-	var lines := ChatThreads.make(channel, people, rng, ctx)
-	if lines.is_empty():
-		return false
-	var first := _fresh_of(lines[0].options)
-	if first == "":
-		return false
-	var at := chat_clock()
-	if float(extra.get("delay", 0.0)) > 0.0:
-		at += float(extra.delay)
-		_queue.append({"at": at, "channel": channel, "state": opener, "options": [first], "put_off": 0})
-	else:
-		_say(channel, opener, first)
-	for k in range(1, lines.size()):
-		at += float(lines[k].delay)
-		var who: Dictionary = people[int(lines[k].who)]
-		_queue.append({"at": at, "channel": channel, "state": who, "options": lines[k].options, "put_off": 0})
-	_queue.sort_custom(func(a, b): return float(a.at) < float(b.at))
+	for n in THREAD_TRIES:
+		var lines := ChatThreads.make(channel, people, rng, ctx)
+		if lines.is_empty():
+			return false
+		if not _pick_lines(lines) or not _room_for(lines, float(extra.get("delay", 0.0))):
+			continue
+		_hold(channel, lines, people, float(extra.get("delay", 0.0)))
+		return true
+	return false
+
+
+## Conversations tried before a turn is given up.
+const THREAD_TRIES := 3
+
+
+## Settles what each line says: an option nobody said in the last REPEAT_WINDOW seconds, a
+## way of saying it nobody used then either while there is one ("pick" in the line). False
+## when a line has nothing fresh: the conversation would have a hole.
+static func _pick_lines(lines: Array) -> bool:
+	_forget_said()
+	var mine := {}
+	for line in lines:
+		var best := -1
+		for k in (line.options as Array).size():
+			var text := String(line.options[k])
+			if text == "" or _said.has(text) or mine.has(text):
+				continue
+			if ChatThreads.raw_age(String(line.raw[k])) > REPEAT_WINDOW:
+				best = k
+				break
+			if best < 0:
+				best = k
+		if best < 0:
+			return false
+		line["pick"] = best
+		mine[String(line.options[best])] = true
 	return true
 
 
-## A player (s) looking to buy something that fits its own level asks the world chat; the
-## stalls that have it answer (ChatTrade.answers), or someone says nobody sells it now.
+## Whether the whole conversation fits under the rate cap, each line at its own time.
+func _room_for(lines: Array, wait: float) -> bool:
+	var at := chat_clock() + wait
+	for k in lines.size():
+		at += float(lines[k].delay)
+		if k + 1 + _posted.filter(func(p): return at - float(p) <= RATE_WINDOW).size() > RATE_CAP:
+			return false
+	return true
+
+
+## Says the first line (after `wait` seconds when given) and queues the rest; the lines of
+## one conversation carry its number ("talk").
+func _hold(channel: String, lines: Array, people: Array, wait: float) -> void:
+	_talk_n += 1
+	ChatThreads.note(lines, people)
+	var now := chat_clock()
+	var at := now + wait
+	for k in lines.size():
+		var who: Dictionary = people[int(lines[k].who)]
+		var text := String(lines[k].options[int(lines[k].pick)])
+		_said[text] = now
+		at += float(lines[k].delay)
+		if k == 0 and wait <= 0.0:
+			_say(channel, who, text)
+		else:
+			_queue.append({"at": at, "channel": channel, "state": who, "options": [text], "sure": true, "talk": _talk_n, "put_off": 0})
+	_queue.sort_custom(func(a, b): return float(a.at) < float(b.at))
+
+
+var _talk_n := 0
+
+
+## A player (s) looking to buy one certain thing that suits it now (ChatTrade.wish: by its
+## class, level, stars and what it lacks) asks the world chat for it by its full name; the
+## stalls that have it answer (ChatTrade.answers), or someone says nobody sells it now, and
+## the buyer closes the talk with a line that fits (ChatTrade.closing). Nothing while the
+## hero's own request is open, or when the rate cap has no room for the whole talk (an answer
+## put off or dropped would read as the answer to something else).
 func _start_trade(s: Dictionary) -> bool:
+	if chat_clock() < ChatTrade.hero_until or recent_lines() + ChatTrade.MAX_SELLERS + 2 > RATE_CAP:
+		return false
+	var t := clock()
+	# Right after a start the stalls are read a little each frame first (AiChat); talk on.
+	if not ChatTrade.is_read(t) and ChatTrade.read_stalls(t, Time.get_ticks_usec()) < 0.0:
+		return false
 	var rng := RandomNumberGenerator.new()
 	rng.seed = randi()
-	var wants := ["เพชรม่วง", "เพชรชมพู", "ยาเลือด", "ยามานา"]
-	var level := int(s.get("level", 1))
-	if level >= Game.MAX_LEVEL:
-		wants.append_array(["เพชรชาออส", "ปีก", "ยาเลือดมหาเทพ", "ขนนก"])
-	if int(s.get("stars", 0)) >= DrownedAbyssData.ENTRY_STAR:
-		wants.append("แก่นเทพหลอมเซต")
-	if level >= 35:
-		wants.append_array(["เขี้ยวหมาป่าสายฟ้า", "แหวน", "สร้อย"])
-	var item: String = wants[rng.randi() % wants.size()]
-	var asks := ["หาซื้อ%s ครับ" % item, "ใครขาย%s บ้าง" % item, "WTB %s ด่วน" % item, "มีใครขาย%sไหม" % item, "อยากได้%s ใครมีบ้าง" % item]
+	var want := ChatTrade.wish(s, t, rng)
+	if want.is_empty():
+		return false
+	var asking := ChatTrade.wish_lines(want, rng)
+	var asks: Array = asking.lines
+	asks.sort_custom(func(a, b): return hash("%s|%d" % [a, rng.seed]) < hash("%s|%d" % [b, rng.seed]))
 	var text := _fresh_of(asks)
 	var req := ChatTrade.parse(text)
-	if text == "" or req.is_empty():
+	if text == "" or req.is_empty() or req.has("ask"):
 		return false
+	want["req"] = req
 	_say("world", s, text)
 	var at := chat_clock()
-	var t := clock()
-	for a in ChatTrade.answers(req, t, rng.randi(), String(s.name), int(s.index)):
+	var said := ChatTrade.answers(req, t, rng.randi(), String(s.name), int(s.index))
+	for a in said:
 		var who := {"name": String(a.speaker), "index": int(a.index), "guild": 0, "trade": true}
 		_queue.append({"at": at + float(a.delay), "channel": "world", "state": who, "options": [String(a.text)], "put_off": 0})
+	var bye := ChatTrade.closing(s, want, int(asking.budget), said, t)
+	if not bye.is_empty() and rng.randf() < 0.75:
+		if rng.randf() < 0.5:
+			bye.reverse()
+		_queue.append({"at": at + float(said[-1].delay) + rng.randf_range(ChatTrade.NEXT_WAIT.x, ChatTrade.NEXT_WAIT.y), "channel": "world", "state": s, "options": bye, "put_off": 0})
 	_queue.sort_custom(func(a, b): return float(a.at) < float(b.at))
 	return true
 
@@ -831,23 +1005,34 @@ func _flush_queue() -> void:
 	var now := chat_clock()
 	while not _queue.is_empty() and float(_queue[0].at) <= now:
 		var e: Dictionary = _queue[0]
-		if String(e.channel) == "world" and world_chat_relayed():
-			# Another game makes the world chat now.
+		if String(e.channel) == "world" and (world_chat_relayed() or now < ChatTrade.hero_until):
+			# Another game makes the world chat now, or the hero asked for something: the talk
+			# that was going on gives way, so every answer stands by its question.
 			_queue.pop_front()
 			continue
 		if not _room():
 			e.put_off = int(e.put_off) + 1
+			var talk := int(e.get("talk", 0))
 			if int(e.put_off) > MAX_PUT_OFF:
+				# A conversation is not said with a hole in it: its other lines go too.
 				_queue.pop_front()
+				if talk > 0:
+					_queue = _queue.filter(func(q): return int(q.get("talk", 0)) != talk)
 				continue
 			var wait := MIN_GAP
 			if not _posted.is_empty():
 				wait = maxf(MIN_GAP, float(_posted[-1]) + MIN_GAP - now)
+			var late := now + wait - float(e.at)
 			e.at = now + wait
+			if talk > 0:
+				for q in _queue:
+					if q != e and int(q.get("talk", 0)) == talk:
+						q.at = float(q.at) + late
 			_queue.sort_custom(func(a, b): return float(a.at) < float(b.at))
 			return
 		_queue.pop_front()
-		var text := _fresh_of(e.options)
+		# (a conversation's line was settled when it started)
+		var text := String(e.options[0]) if bool(e.get("sure", false)) else _fresh_of(e.options)
 		if text != "":
 			_say(String(e.channel), e.state, text)
 
@@ -855,6 +1040,11 @@ func _flush_queue() -> void:
 ## Whether a conversation on `channel` still has lines to come.
 func _busy(channel: String) -> bool:
 	return _queue.any(func(e): return String(e.channel) == channel)
+
+
+## Whether a conversation on any channel still has lines to come.
+func _busy_any() -> bool:
+	return not _queue.is_empty()
 
 
 ## Whether one more line fits the rate cap now.
@@ -909,13 +1099,19 @@ func _body_of(i: int) -> FieldPlayer:
 	return null
 
 
-## The first of `options` nobody said in the last REPEAT_WINDOW seconds (kept as said
-## now), "" when all were.
-static func _fresh_of(options: Array) -> String:
+## Drops the lines said longer ago than REPEAT_WINDOW.
+static func _forget_said() -> void:
 	var now := chat_clock()
 	for text in _said.keys():
 		if now - float(_said[text]) > REPEAT_WINDOW:
 			_said.erase(text)
+
+
+## The first of `options` nobody said in the last REPEAT_WINDOW seconds (kept as said
+## now), "" when all were.
+static func _fresh_of(options: Array) -> String:
+	var now := chat_clock()
+	_forget_said()
 	for text in options:
 		var line := String(text)
 		if line != "" and not _said.has(line):
@@ -929,9 +1125,7 @@ static func _fresh_of(options: Array) -> String:
 ## players asking the very same thing seconds apart read like bots.
 static func fresh_line(s: Dictionary) -> String:
 	var now := chat_clock()
-	for text in _said.keys():
-		if now - float(_said[text]) > REPEAT_WINDOW:
-			_said.erase(text)
+	_forget_said()
 	for i in REPEAT_TRIES:
 		var text := WorldChat.line_for(s, randi())
 		if not _said.has(text):
@@ -1008,6 +1202,8 @@ func _on_ai_chat(msg: Dictionary) -> void:
 	if not lines is Array:
 		return
 	var now := chat_clock()
+	if now < ChatTrade.hero_until:
+		return  # The hero asked to buy something: its answers stand by the question.
 	var n := 0
 	for raw in lines:
 		if n >= AI_CHAT_MAX:

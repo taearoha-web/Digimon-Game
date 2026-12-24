@@ -22,6 +22,10 @@ extends Node
 ##   in percent) and the rare dragon's schedule (WorldEvents.RARE_*) are the constants;
 ## - ศาลเจ้าจิ้งจอกเก้าหาง: its gate and hours (FoxShrineData), its orbs and odds (FoxLoot) are
 ##   the constants;
+## - a rule's number or name (★, +, pieces, percent, a field, a boss) only when that very line
+##   takes it from the game's data: the line's own template (option "raw") holds the
+##   placeholder it came from (_rule_of), the placeholders' values are checked against the
+##   data (_rules), and no template of the talks has a digit of its own;
 ## - gems are gone from the game: asked about them, it never claims any (no gem talk).
 ## A news topic (drop, enhance_ok, enhance_fail) is only opened with that news, and the
 ## old made-up lines never come back. The checks read WorldGear's answers, not how it
@@ -62,9 +66,14 @@ func _ready() -> void:
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 2026
 	var threads := 0
-	for day in range(2, 16):
-		for hour in [11, 13, 19, 21, 23]:
+	# (TRUTH_DAYS=1: only the festival's evenings and one day, for a quick look)
+	var days := int(OS.get_environment("TRUTH_DAYS")) if OS.get_environment("TRUTH_DAYS") != "" else 14
+	for day in [-3, -2, -1] + range(2, 2 + days):
+		for hour in [11, 13, 19, 21, 23] if day >= 0 else [0]:
 			var t := float(WorldPlayers.START_UNIX) + float(day) * 86400.0 + float(hour) * 3600.0 + rng.randf() * 1800.0
+			if day < 0:
+				# Christmas night, the last hour of the year and New Year's afternoon.
+				t = float([Christmas.NIGHT_START + 2 * 3600, Christmas.COUNT_START + 600, Christmas.COUNT_END + 14 * 3600][-day - 1]) + rng.randf() * 1200.0
 			WorldPresence.clock_offset = t - WorldPlayers.now()
 			var online: Array = []
 			for i in WorldPlayers.size():
@@ -154,14 +163,139 @@ func _rules() -> void:
 	check(not help.contains("ข้างสนามประลอง"), "the guild registrar is not said to stand by the arena")
 	check(ChatBrain.help_text("skill").contains("ปรมาจารย์สกิล"), "skills are learned from the skill master")
 	check(ChatTrade.hint({"kind": "equip", "slot": "wings"}).contains("Lv.%d" % ItemData.WING_DROP_LEVEL), "wings drop from the boss at the wing level")
+	_rule_values()
+	_no_digits()
 	for text in ChatBrain.HELP_TOPICS.map(func(e): return ChatBrain.help_text(String(e[0]))):
 		check(String(text).length() <= 160, "an explanation fits the bubble (%d: %s)" % [String(text).length(), text])
+
+
+## What the talks' rule placeholders stand for, read from where the game itself uses it.
+func _rule_values() -> void:
+	var v := ChatThreads.rule_vars(float(Christmas.START) + 3600.0)
+	var beam := {}
+	for skill in ClassData.pool(&"parasol"):
+		if skill.has("beam"):
+			beam = skill
+			break
+	check(v["%beam"] == String(beam.name) and int(v["%beamsecs"]) == int(beam.beam.secs), "the parasol's beam is its skill's (%s %s)" % [v["%beam"], v["%beamsecs"]])
+	check(int(v["%slots"]) == ClassData.SLOTS and int(v["%bslots"]) == ClassData.BUFF_SLOTS, "the skill slots are the bar's")
+	check(EnhanceFx.GLOW_FROM == int(v["%glow"]) and EnhanceFx.BODY_FROM == int(v["%bodyfx"]), "the glow starts where the effects start")
+	var rides := MountData.ALL.map(func(m): return MountData.info(m))
+	check(rides.size() == int(v["%mountn"]) and rides.all(func(m): return is_equal_approx(float(m.speed), float(rides[0].speed)) and is_equal_approx(float(m.chance), float(rides[0].chance)) and str(m.bonus) == str(rides[0].bonus)), "all %s mounts are equal, as the talk says" % v["%mountn"])
+	check(ChatFacts.pct(MountData.chance("dark_steed")) == v["%mountpct"], "the mounts' odds are the forge's (%s%%)" % v["%mountpct"])
+	check(MountData.drop_place("dark_steed").contains(UnderworldData.TITLE), "the dark steed comes from the underworld")
+	check(int(v["%chfull"]) == ChaturSkillData.FULL and int(v["%chcorew"]) == int(ChaturGear.FORGE_CORES.weapon) and int(v["%chcoreg"]) == int(ChaturGear.FORGE_CORES.wings) and int(v["%chcorea"]) == int(ChaturGear.FORGE_CORES.helm), "the จตุรเทพ cores are the forge's")
+	check(is_equal_approx(float(v["%chforge"]), ChaturGear.FORGE_CHANCE * 100.0) and is_equal_approx(float(v["%chjewel"]), ChaturGear.CORE_CHANCE * 100.0) and ChaturGear.CORE_CHANCE == ChaturGear.RING_CHANCE and ChaturGear.RING_CHANCE == ChaturGear.AMULET_CHANCE, "its odds, too (core, ring and amulet drop alike)")
+	check(int(v["%gwback"]) * 60 == Game.GW_CKPT_LIFETIME, "the war can be joined again for %s minutes" % v["%gwback"])
+	check(int(v["%hallmin"]) * 60 == int(GuildHallData.BUFF_TIME) and v["%steward"] == GuildHallData.STEWARD, "the hall's blessing lasts as it says")
+	check(int(v["%moonsafe"]) == FoxMoves.MOON_SAFE and is_equal_approx(float(v["%spiritheal"]), FoxShrineData.SPIRIT_HEAL * 100.0), "the fox's rings and healing are its moves'")
+	check(int(v["%xmneed"]) == Christmas.COSTUME_PIECES and is_equal_approx(float(v["%xmexp"]), Christmas.BONUS_EXP * 100.0) and is_equal_approx(float(v["%xmgift"]), Christmas.GIFT_DROP * 100.0), "the season's numbers are its data's")
+	check(Christmas.on(float(Christmas.END) - 60.0) and not Christmas.on(float(Christmas.END) + 60.0) and v["%xmend"] == Christmas.date_text(float(Christmas.END) - 60.0), "the season ends when the talk says (%s)" % v["%xmend"])
+	check(int(v["%wbmin"]) * 60 == WorldEvents.BOSS_LENGTH and int(v["%goldevery"]) * 60 == WorldEvents.GOLDEN_PERIOD, "the world boss and the golden monster keep their times")
+	check(int(v["%setbonus"]) == int(round(float(SetGearData.BONUS[int(v["%setbonusat"])].atk) * 100.0)), "the set bonus is that of its pieces")
+	check(int(v["%chstar"]) == ChaturGear.STARS and int(v["%chplus"]) == ChaturGear.FORGE_PLUS and int(v["%maxstar"]) == Game.PARAGON_MAX, "the top stars are the game's")
+	# The world boss's minutes: only while they are so.
+	var day := floorf((float(Christmas.START) + 7.0 * 3600.0) / 86400.0) * 86400.0 - 7.0 * 3600.0
+	for row: Array in [[-600, "%wbin", "10"], [300, "%wbleft", str(WorldEvents.BOSS_LENGTH / 60 - 5)]]:
+		check(String(ChatThreads.now_vars(day + 86400.0 + WorldEvents.BOSS_START + int(row[0])).get(row[1], "")) == row[2], "the world boss's %s is counted" % row[1])
+	check(not ChatThreads.now_vars(day + 86400.0 + 12.0 * 3600.0).has("%wbin"), "and not talked of at noon")
+	for lv in [1, 20, 47, 80, 100]:
+		for st in [0, 120, 260, 300, 420, 500]:
+			var fit := ZoneData.get_zone(ChatThreads.fit_zone(lv, st if lv >= Game.MAX_LEVEL else 0))
+			check(int(fit.get("star", 0)) <= (st if lv >= Game.MAX_LEVEL else 0), "%s lets a Lv.%d ★%d in" % [fit.name, lv, st])
+
+
+## No template says a number or a name of the data by itself.
+func _no_digits() -> void:
+	var digit := RegEx.create_from_string("[0-9]")
+	var talks := 0
+	for topic in ChatTalks.topics():
+		for talk in ChatTalks.of(topic):
+			talks += 1
+			for line in talk.lines:
+				for say in line.say:
+					var bare := _template().sub(String(say), "", true).replace("555", "")
+					# ("ที่ 1", "อันดับ 1": a first place is a first place)
+					check(digit.search(bare.replace("อันดับ 1", "").replace("ที่ 1", "")) == null, "a talk's number is the data's (%s: %s)" % [talk.id, say])
+	check(talks >= 100, "a hundred talks and more (%d)" % talks)
+	for raw in _single_raws():
+		check(digit.search(_template().sub(String(raw), "", true).replace("555", "")) == null, "a line's number is the data's (%s)" % raw)
+
+
+var _tpl: RegEx
+
+func _template() -> RegEx:
+	if _tpl == null:
+		_tpl = RegEx.create_from_string("^\\{[^}]*\\}|%[a-z]+[0-9]*")
+	return _tpl
+
+
+func _single_raws() -> Array:
+	var out: Array = WorldChat.ANY + WorldChat.NEWS + WorldChat.LOW + WorldChat.JOB + WorldChat.MID + WorldChat.HIGH + WorldChat.TOP + WorldChat.ISLE + WorldChat.STALL + WorldChat.STALL_PLAIN + WorldChat.PARTY_IN + WorldChat.PARTY_LEAD + WorldChat.LFG
+	for key in WorldChat.ERRAND:
+		out += WorldChat.ERRAND[key]
+	return out
+
+
+## Placeholders that hold a rule or a fact of the world, not of the speaker (each checked by
+## its own rule here or in _rule_values).
+const WORLD_KEYS := ["%fit", "%nexttier", "%bossin", "%king", "%tonextlv", "%nextlv", "%nextin"]
+
+
+var _key_rx: RegEx
+var _num_rx: RegEx
+## [template, the words between its placeholders] of every single line.
+var _single_bits: Array = []
+
+
+## What the rule placeholders of template `raw` stand for now: {nums: {"7": true}, names: [...]}.
+func _rule_of(raw: String, values: Dictionary) -> Dictionary:
+	var out := {"nums": {}, "names": [], "keys": {}}
+	if _key_rx == null:
+		_key_rx = RegEx.create_from_string("%[a-z]+[0-9]*")
+		_num_rx = RegEx.create_from_string("[0-9]+(?:\\.[0-9]+)?")
+	for m in _key_rx.search_all(raw):
+		var key := m.get_string()
+		if not values.has(key):
+			continue
+		out.keys[key] = true
+		var value := String(values[key])
+		var nums := _num_rx.search_all(value)
+		for n in nums:
+			out.nums[n.get_string()] = true
+		if nums.is_empty():
+			out.names.append(value)
+	return out
+
+
+## The rule placeholders a single line was made of: those of every template it can be.
+func _rule_of_single(text: String, values: Dictionary) -> Dictionary:
+	if _single_bits.is_empty():
+		for raw in _single_raws():
+			var bits: Array = []
+			for piece in _template().sub(String(raw), "\n", true).split("\n"):
+				if String(piece).strip_edges() != "":
+					bits.append(String(piece).strip_edges())
+			_single_bits.append([String(raw), bits])
+	for row in _single_bits:
+		var at := 0
+		var fits := true
+		for bit: String in row[1]:
+			var hit := text.find(bit, at)
+			if hit < 0:
+				fits = false
+				break
+			at = hit + bit.length()
+		if fits:
+			return _rule_of(String(row[0]), values)
+	return {}
 
 
 ## Conversations among the online players; returns how many.
 func _threads(online: Array, t: float, rng: RandomNumberGenerator) -> int:
 	var made := 0
 	var names: Array = online.map(func(o): return String(o.name))
+	var rules := ChatThreads.rule_vars(t)
 	for n in 24:
 		var pool := online.duplicate()
 		pool.shuffle()
@@ -181,21 +315,41 @@ func _threads(online: Array, t: float, rng: RandomNumberGenerator) -> int:
 			check(not (news.get(topic, {}) as Dictionary).is_empty(), "%s opens %s only with that news" % [opener.name, topic])
 		if topic == "wings" and not ctx.has("topic"):
 			check(not (news.get("wings_up", {}) as Dictionary).is_empty() or int((news.gear.get("wings", {}) as Dictionary).get("tier", 0)) > 0, "%s talks of wings only with wings" % opener.name)
+		var vars := ChatThreads.thread_vars(opener, rng, {"names": names, "online": online.size()}, news, t)
+		if topic == "castle":
+			vars.merge(ChatThreads.king_vars(t))
+		for key in vars.keys():
+			if not rules.has(key) and not key in WORLD_KEYS:
+				vars.erase(key)
+		for other in group:
+			var next := ChatThreads.next_skill(StringName(other["class"]), int(other.level))
+			if not next.is_empty():
+				vars["%tonextlv"] = "%s %s" % [vars.get("%tonextlv", ""), int(next.level)]
+				vars["%nextlv"] = vars["%tonextlv"]
 		for k in lines.size():
 			var line: Dictionary = lines[k]
 			var who: Dictionary = group[int(line.who)]
 			var people := [who] if int(line.who) == 0 and k == 0 else [who, opener]
-			for text in line.options:
-				_verify(String(text), people, t, {"online": online.size(), "topic": topic, "opener": opener})
+			# (a line may speak of the one it is said to, too)
+			if int(line.get("to", -1)) >= 0 and int(line.to) != int(line.who):
+				people.append(group[int(line.to)])
+			for k2 in line.options.size():
+				_verify(String(line.options[k2]), people, t, {"online": online.size(), "topic": topic, "opener": opener, "rule": _rule_of(String(line.raw[k2]), vars)})
 	return made
 
 
 ## Single lines (WorldChat.line_for) of every online player.
 func _singles(online: Array, t: float, rng: RandomNumberGenerator) -> void:
+	var rules := ChatThreads.rule_vars(t)
 	for s in online:
+		rules["%nexttier"] = ""
+		for tier in [50, 100, 150, 200, SetGearData.STARS, Star350Gear.STARS, Star500Gear.STARS]:
+			if int(s.get("stars", 0)) < tier:
+				rules["%nexttier"] = str(tier)
+				break
 		for k in 4:
 			var text := WorldChat.line_for(s, rng.randi(), t)
-			_verify(text, [s], t, {"single": true})
+			_verify(text, [s], t, {"single": true, "rule": _rule_of_single(text, rules)})
 
 
 ## Answers to the hero (ChatBrain.reply) about gear and how they are.
@@ -243,7 +397,9 @@ func _facts(s: Dictionary, t: float) -> Dictionary:
 		pluses[p] = true
 		slot_plus[slot] = {p: true}
 	pluses[int(g.get("divine_plus", 0))] = true
-	var pieces := {int(g.get("set_pieces", 0)): true, int(g.get("divine_pieces", 0)): true}
+	var pieces := {}
+	for worn in ["set_pieces", "divine_pieces", "heaven_pieces", "sky_pieces", "chatur_pieces"]:
+		pieces[int(g.get(worn, 0))] = true
 	var mount_lv := {}
 	var named := {}
 	var mount: Dictionary = g.get("mount", {})
@@ -327,13 +483,16 @@ func _verify(text: String, people: Array, t: float, ctx: Dictionary) -> void:
 	for word in BANNED:
 		check(not text.contains(word), "a made-up phrase is gone (%s)" % tag)
 	var stall := String(me.doing) == "stall"
+	# The rules this very line states (_rule_of): their numbers and names are the data's.
+	var rule: Dictionary = (ctx.get("rule", {}) as Dictionary).get("nums", {})
+	var rule_names: Array = (ctx.get("rule", {}) as Dictionary).get("names", [])
 	var rule_lv := [Game.GUILD_LEVEL, Game.MAX_LEVEL, ItemData.WING_DROP_LEVEL]
 	for m in (_rx.lv as RegEx).search_all(text):
 		_count("Lv")
 		var lv := int(m.get_string(1))
 		var st := int(m.get_string(3)) if m.get_string(3) != "" else 0
 		var ok := facts.any(func(f): return int(f.level) == lv and int(f.stars) == st) or (st == 0 and lv in rule_lv)
-		check(ok, "Lv.%d%s is the speaker's own (or a rule's) (%s)" % [lv, " ★%d" % st if st > 0 else "", tag])
+		check(ok or (st == 0 and rule.has(str(lv))), "Lv.%d%s is the speaker's own (or a rule's) (%s)" % [lv, " ★%d" % st if st > 0 else "", tag])
 	var plain := (_rx.lv as RegEx).sub(text, "", true)
 	for m in (_rx.star as RegEx).search_all(plain):
 		var st := int(m.get_string(1))
@@ -341,14 +500,14 @@ func _verify(text: String, people: Array, t: float, ctx: Dictionary) -> void:
 		var at := m.get_start()
 		if (_titled.get(st, []) as Array).any(func(n): return plain.substr(at).begins_with(String(n))):
 			continue
-		check(st in [SkyIsleData.ENTRY_STAR, DrownedAbyssData.ENTRY_STAR, JobData.GOD_STARS, SetGearData.STARS, StarWingData.REQUIRED_STARS, ItemData.FEATHER_STARS] or facts.any(func(f): return int(f.stars) == st), "★%d is a rule's or the speaker's (%s)" % [st, tag])
+		check(st in [SkyIsleData.ENTRY_STAR, DrownedAbyssData.ENTRY_STAR, JobData.GOD_STARS, SetGearData.STARS, StarWingData.REQUIRED_STARS, ItemData.FEATHER_STARS] or rule.has(str(st)) or facts.any(func(f): return int(f.stars) == st), "★%d is a rule's or the speaker's (%s)" % [st, tag])
 	for m in (_rx.left as RegEx).search_all(text):
 		check(int(m.get_string(1)) == maxi(1, JobData.GOD_STARS - int(me.stars)), "the stars it lacks are real (%s)" % tag)
 	if not stall and not ChatBrain.ENHANCE.any(func(x): return text.begins_with(String(x))) and not text.contains("ต้องใช้ชิ้นชุดเทพ +%d" % ChatThreads.SET_DIVINE_PLUS):
 		for m in (_rx.plus as RegEx).search_all(text):
 			_count("plus")
 			var v := int(m.get_string(1))
-			check(facts.any(func(f): return (f.pluses as Dictionary).has(v)), "+%d is in its gear or its enhance news (%s)" % [v, tag])
+			check(rule.has(str(v)) or facts.any(func(f): return (f.pluses as Dictionary).has(v)), "+%d is in its gear or its enhance news (%s)" % [v, tag])
 		for m in (_rx.slot_plus as RegEx).search_all(text):
 			var slot := String(SLOT_OF[m.get_string(1)])
 			var v := int(m.get_string(2))
@@ -358,11 +517,11 @@ func _verify(text: String, people: Array, t: float, ctx: Dictionary) -> void:
 			check(facts.any(func(f): return (f.pieces as Dictionary).has(int(m.get_string(1)))), "piece no. %s is real (%s)" % [m.get_string(1), tag])
 		for m in (_rx.pieces as RegEx).search_all(text):
 			var v := int(m.get_string(2))
-			var rule := m.get_string(1) != "" and v in SetGearData.BONUS.keys() + [SetGearData.SLOTS.size()]
-			check(rule or facts.any(func(f): return (f.pieces as Dictionary).has(v)), "%d pieces are real (%s)" % [v, tag])
+			var of_set := m.get_string(1) != "" and v in SetGearData.BONUS.keys() + [SetGearData.SLOTS.size()]
+			check(of_set or rule.has(str(v)) or facts.any(func(f): return (f.pieces as Dictionary).has(v)), "%d pieces are real (%s)" % [v, tag])
 		for m in (_rx.mountlv as RegEx).search_all(text):
 			_count("mount")
-			check(facts.any(func(f): return (f.mount_lv as Dictionary).has(int(m.get_string(1)))), "mount level %s is real (%s)" % [m.get_string(1), tag])
+			check(rule.has(m.get_string(1)) or facts.any(func(f): return (f.mount_lv as Dictionary).has(int(m.get_string(1)))), "mount level %s is real (%s)" % [m.get_string(1), tag])
 	for m in (_rx.fails as RegEx).search_all(text):
 		check(int(m.get_string(1)) == int(me.fails) or (people.size() > 1 and int(m.get_string(1)) == int(facts[1].fails)), "the failed tries are counted (%s)" % tag)
 	for m in (_rx.party as RegEx).search_all(text):
@@ -379,8 +538,8 @@ func _verify(text: String, people: Array, t: float, ctx: Dictionary) -> void:
 		var allowed := {str(int(round(Game.PARTY_EXP_BONUS * 100.0))): true, str(int(round(float(SetGearData.BONUS[4].atk) * 100.0))): true,
 			str(int(round(SetGearData.CRAFT_CHANCE * 100.0))): true, str(snappedf(DrownedAbyssData.SET_CORE_DROP * 100.0, 0.01)): true,
 			IsleLuck.percent(SkyIsleLoot.WEAPON_DROP): true, IsleLuck.percent(SkyIsleLoot.WING_DROP): true, IsleLuck.percent(SkyIsleLoot.FRAGMENT_DROP): true, IsleLuck.percent(SkyIsleLoot.EGG_DROP): true,
-			FoxLoot.pct(FoxLoot.PIECE_CHANCE): true, FoxLoot.pct(MountData.chance(FoxLoot.MOUNT)): true}
-		check(allowed.has(m.get_string(1)) or facts.any(func(f): return (f.fchance as Dictionary).has(m.get_string(1))), "a percentage is the game's (%s)" % tag)
+			FoxLoot.pct(FoxLoot.PIECE_CHANCE): true, FoxLoot.pct(MountData.chance(FoxLoot.MOUNT)): true, ChatFacts.pct(Christmas.BONUS_EXP): Christmas.night_on(t) or Christmas.countdown_on(t)}
+		check(bool(allowed.get(m.get_string(1), false)) or rule.has(m.get_string(1)) or facts.any(func(f): return (f.fchance as Dictionary).has(m.get_string(1))), "a percentage is the game's (%s)" % tag)
 	if ctx.has("opener") and String(ctx.get("topic", "")) == "boss":
 		for m in (_rx.respawn as RegEx).search_all(text):
 			var o: Dictionary = ctx.opener
@@ -389,11 +548,16 @@ func _verify(text: String, people: Array, t: float, ctx: Dictionary) -> void:
 			check(int(m.get_string(1)) == maxi(1, int(round(float(z.boss.get("respawn", 0.0)) / 60.0))), "the boss respawn is the field's (%s)" % tag)
 	# Names: fields and bosses (its own), finds / mounts / wings after a claim verb.
 	var rest := text
+	# (its own things may hold a field's name: "โคมยมโลก")
+	for f in facts:
+		for own in (f.named as Dictionary):
+			if String(own) != "":
+				rest = rest.replace(String(own), "#")
 	for z in _zones:
 		if rest.contains(String(z[0])):
 			_count("field")
 			var id: StringName = z[1]
-			check(id == SkyIsleData.ID or id == DrownedAbyssData.ID or id == DivineRegionData.ID or id == FoxShrineData.ID or facts.any(func(f): return (f.fields as Dictionary).has(id)), "%s is the speaker's field (%s)" % [z[0], tag])
+			check(rule_names.has(String(z[0])) or id == SkyIsleData.ID or id == DrownedAbyssData.ID or id == DivineRegionData.ID or id == FoxShrineData.ID or facts.any(func(f): return (f.fields as Dictionary).has(id)), "%s is the speaker's field (%s)" % [z[0], tag])
 			rest = rest.replace(String(z[0]), "#")
 	_fox(text, int(people[0].get("index", -1)), tag)
 	# The Dragon God's name is also part of his gear's names (อาวุธเทพมังกร, ปีกเทพมังกร)
@@ -409,7 +573,7 @@ func _verify(text: String, people: Array, t: float, ctx: Dictionary) -> void:
 		if rest.contains(String(boss)):
 			_count("boss")
 			var zones: Array = _bosses[boss]
-			check(facts.any(func(f): return zones.any(func(zone): return (f.fields as Dictionary).has(zone))), "%s is the boss of the speaker's field (%s)" % [boss, tag])
+			check(rule_names.has(String(boss)) or facts.any(func(f): return zones.any(func(zone): return (f.fields as Dictionary).has(zone))), "%s is the boss of the speaker's field (%s)" % [boss, tag])
 	if not stall:
 		for name in _names:
 			for verb in VERBS:
@@ -417,15 +581,27 @@ func _verify(text: String, people: Array, t: float, ctx: Dictionary) -> void:
 					_count("drop" if verb in ["ได้", "ดรอป"] else "named")
 					# A name may be the start of a longer one ("ปีกอาร์เคน" of "ปีกอาร์เคน แห่งตำนาน"):
 					# the speaker's own longer name said in full counts.
-					check(facts.any(func(f): return (f.named as Dictionary).has(String(name)) or (f.named as Dictionary).keys().any(func(k): return String(k).begins_with(String(name)) and text.contains(String(verb) + String(k)))), "%s really has %s (%s)" % [who, name, tag])
+					check(rule_names.has(String(name)) or facts.any(func(f): return (f.named as Dictionary).has(String(name)) or (f.named as Dictionary).keys().any(func(k): return String(k).begins_with(String(name)) and text.contains(String(verb) + String(k)))), "%s really has %s (%s)" % [who, name, tag])
 	for title in _gods:
 		if text.contains("เป็น" + String(title)):
 			check(bool(me.god) and _gods[title] == me["class"], "only a God says it is %s (%s)" % [title, tag])
+	# (a skill may hold a guild's name: the summoner's "Alpha Wolves")
+	if _guild_like.is_empty():
+		for cls in ClassData.IDS:
+			for skill in ClassData.pool(cls):
+				if WorldPlayers.GUILDS.any(func(x): return String(skill.name).contains(WorldPlayers.guild_name(x))):
+					_guild_like.append(String(skill.name))
+	var of_guilds := text
+	for skill_name in _guild_like:
+		of_guilds = of_guilds.replace(String(skill_name), "#")
 	for g in WorldPlayers.GUILDS:
 		var gname := WorldPlayers.guild_name(g)
-		if text.contains(gname):
+		if of_guilds.contains(gname):
 			var ok := facts.any(func(f): return int(f.guild) == g or (int(f.guild) > 0 and GuildLeague.next_rivals(int(f.guild), t).has(g)))
-			check(ok, "%s is its guild or one it meets (%s)" % [gname, tag])
+			check(ok or (rule_names.has(gname) and WorldPlayers.guild_name(ChatFacts.castle_king(t)) == gname), "%s is its guild or one it meets (%s)" % [gname, tag])
+
+
+var _guild_like: Array = []
 
 
 func _count(key: String) -> void:

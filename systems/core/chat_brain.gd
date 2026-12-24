@@ -85,7 +85,7 @@ const WHEREIS_STALL := ["อยู่หมู่บ้าน เฝ้าร้
 ## About enhancing: the rule (ItemData.enhance_chance: sure up to +SAFE_PLUS) and its own
 ## news and gear (only the lines it really has).
 const SAFE_PLUS := 6
-const ENHANCE := ["ตีบวกถึง +6 ติดชัวร์ หลังจากนั้นลุ้นเอานะ", "เก็บเพชรเยอะ ๆ ก่อนค่อยตีนะ"]
+const ENHANCE := ["ตีบวกถึง +%d ติดชัวร์ หลังจากนั้นลุ้นเอานะ" % SAFE_PLUS, "เก็บเพชรเยอะ ๆ ก่อนค่อยตีนะ"]
 const ENHANCE_NEWS := ["เพิ่งตีบวก%eslot ติด +%eto มา ดีใจสุด ๆ", "เพิ่งตีบวก%fslot +%fnext ไม่ติด เศร้าเลย 555", "ตอนนี้อาวุธ +%wplus เกราะ +%aplus เอง"]
 const SKILL := ["ไปอัปสกิลกับปรมาจารย์สกิลในหมู่บ้านได้เลย", "อัปสกิลหลักก่อน แล้วค่อยเก็บสกิลเสริม", "สกิลใหม่ปลดตามเลเวล อย่าลืมไปหาปรมาจารย์สกิลนะ"]
 const IDLE := ["อืม ๆ", "จริงเหรอ 555", "ใช่ ๆ", "น่าสนใจนะ", "ฮ่า ๆ เข้าใจเลย"]
@@ -120,7 +120,7 @@ const PARTY_GREET_MATE := ["หวัดดี %name!", "ดีจ้า %name"]
 const MATE_IDLE := ["จริง 555", "ใช่ ๆ เห็นด้วย", "โอเค ๆ", "555 ใช่เลย", "%name พูดถูก"]
 const GUILD_GREET := ["หวัดดีเพื่อนกิลด์!", "ดีจ้า ชาว %guild", "มาแล้วเหรอ คนของ %guild!", "หวัดดีจ้า ชาว %guild ทุกคน", "ดีจ้าเพื่อน ๆ %guild", "มาแล้ว ๆ ชาว %guild", "หวัดดีทุกคนในกิลด์~"]
 const GUILD_THANKS := ["ยินดีจ้า คนกันเองทั้งนั้น", "เพื่อนกิลด์ช่วยกันอยู่แล้ว", "ไม่เป็นไรเลย กิลด์เดียวกัน"]
-const GUILD_WAR := ["กิลด์วอรอบหน้า %wartime ตัวจริงรวมพลที่ผู้บัญชาการก่อนเริ่ม 10 นาทีนะ", "รอบนี้ %guild ต้องชนะ!", "ถ้าติดตัวจริงก็ไปแน่นอน"]
+const GUILD_WAR := ["กิลด์วอรอบหน้า %wartime ตัวจริงรวมพลที่ผู้บัญชาการก่อนเริ่ม %callmin นาทีนะ", "รอบนี้ %guild ต้องชนะ!", "ถ้าติดตัวจริงก็ไปแน่นอน"]
 const GUILD_SUFFIX := ["%guild สู้ ๆ", "เพื่อนกิลด์ช่วยกันนะ", "ว่าง ๆ มาล่าด้วยกันนะ"]
 const GUILD_SUFFIX_RATE := 0.35
 
@@ -213,6 +213,12 @@ static func reply(body: Dictionary) -> Dictionary:
 	# A new talk (nothing said yet): the hello of an earlier one is forgotten.
 	if history.is_empty():
 		ChatMind.forget_greeting(String(p.get("name", "")))
+	# "แล้วบอสล่ะ", "มันเกิดกี่โมง", "ที่นั่นเข้าได้กี่ดาว": what was talked of just now is put in.
+	var meant := text if mate != "" else ChatMind.resolve(text, history, p, float(body.get("t", WorldPresence.clock())))
+	if meant != text:
+		text = meant
+		body = body.duplicate()
+		body["text"] = meant
 	# The party's / guild's own talk ("บอสมาแล้ว", "ฮีลหน่อย"), unless the line asks about
 	# something by name ("บอสภูเขาน้ำแข็งคือใคร": ChatMind answers it).
 	if (channel == "party" or channel == "guild") and (mate != "" or not ChatMind.names_something(text)):
@@ -237,7 +243,9 @@ static func reply(body: Dictionary) -> Dictionary:
 	var intent := intent_of(text)
 	var out := _answer(intent, text, p, h, history, tone, rng, mine)
 	out["topic"] = intent
-	if String(out.action) == "none" and intent in PLAIN:
+	var words := ChatMind.own_words(text)
+	# (a question asked back in the hero's words stands alone: no other subject after it)
+	if String(out.action) == "none" and intent in PLAIN and not (words != "" and String(out.reply).contains(words)):
 		out.reply = _flavor(String(out.reply), tone, int(body.get("hour", -1)), rng)
 		out.reply = _ask_back(String(out.reply), p, tone, rng)
 	if channel == "guild":
@@ -325,6 +333,7 @@ static func _guild_flavor(reply: String, p: Dictionary, rng: RandomNumberGenerat
 
 static func _fill(line: String, mate: String, p: Dictionary, t := -1.0) -> String:
 	var guild := String(p.get("guild", ""))
+	line = line.replace("%callmin", str(GuildLeague.CALL_AHEAD / 60))
 	if line.contains("%wartime"):
 		line = line.replace("%wartime", GuildLeague.clock_text(GuildLeague.next_slot(t if t >= 0.0 else WorldPresence.clock())))
 	return line.replace("%name", mate if mate != "" else "เพื่อน").replace("%guild", guild if guild != "" else "กิลด์เรา")
@@ -377,7 +386,9 @@ static func _answer(intent: String, text: String, p: Dictionary, h: Dictionary, 
 				return _say(news, rng)
 			return _say(HOWRU, rng)
 		"help":
-			return {"reply": help_text(help_topic(text)), "action": "none"}
+			# A how or a when of something this game does not have: asked back, in its words.
+			var back := ChatMind.ask_back(text, rng) if help_topic(text) == "" and not text.contains("สอน") and not text.contains("แนะนำ") else ""
+			return {"reply": back if back != "" else help_text(help_topic(text)), "action": "none"}
 		"isle":
 			return {"reply": help_text("isle"), "action": "none"}
 		"loyk":
@@ -663,7 +674,7 @@ static func help_text(topic: String) -> String:
 		"events":
 			return "%s ทุกวัน %02d:00-%02d:00 %s เวลา %02d:%02d ในสนามประจำวัน %sตื่นทุก %d ชั่วโมง เสาร์อาทิตย์%s" % [WorldEvents.NAME_EXP, WorldEvents.EXP_START / 3600, WorldEvents.EXP_END / 3600, WorldEvents.NAME_BOSS, WorldEvents.BOSS_START / 3600, (WorldEvents.BOSS_START % 3600) / 60, FoxShrineData.BOSS_NAME, FoxShrineData.PERIOD / 3600, WorldEvents.NAME_GOLD]
 		"skill":
-			return "สกิลอัปกับปรมาจารย์สกิลในหมู่บ้าน ปลดตามเลเวล อัปสกิลหลักก่อน แล้วเลือกใส่ในเมนูสกิล มีช่องสกิล 8 ช่องกับช่องบัฟ 3 ช่อง"
+			return "สกิลอัปกับปรมาจารย์สกิลในหมู่บ้าน ปลดตามเลเวล อัปสกิลหลักก่อน แล้วเลือกใส่ในเมนูสกิล มีช่องสกิล %d ช่องกับช่องบัฟ %d ช่อง" % [ClassData.SLOTS, ClassData.BUFF_SLOTS]
 		"level":
 			return "เก็บเลเวลในสนามที่ตรงเลเวล ถามเราได้ว่าไปไหนดี ช่วง %s %02d:00-%02d:00 คุ้มสุด เข้าปาร์ตี้แล้วล่าด้วยกัน" % [WorldEvents.NAME_EXP, WorldEvents.EXP_START / 3600, WorldEvents.EXP_END / 3600]
 	return HELP_ANY

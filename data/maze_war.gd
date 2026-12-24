@@ -514,9 +514,27 @@ static func warm(budget: int) -> bool:
 		return true
 	var until := Time.get_ticks_usec() + budget
 	var week := week_of(t)
+	# A past week whose champion is waited for goes first (champion_ready).
+	while not _owed.is_empty():
+		if not _sum_up(int(_owed[0]), slot_of(week_end(int(_owed[0]))), until) or not _prepare(slot_of(week_end(int(_owed[0]))), until):
+			return false
+		_owed.remove_at(0)
+		revision += 1
 	var held := _held_set(week)
 	var sum := _sum_of(week, held)
 	var k1 := slot_of(t)
+	if not _sum_up(week, k1, until):
+		return false
+	for k in range(k1, k1 + AHEAD + 1):
+		if not _prepare(k, until):
+			return false
+	return true
+
+
+## Sums the slots of `week` before slot k1, a step at a time (_prepare): true once done.
+static func _sum_up(week: int, k1: int, until: int) -> bool:
+	var held := _held_set(week)
+	var sum := _sum_of(week, held)
 	while int(sum.next) < k1:
 		if not _prepare(int(sum.next), until):
 			return false
@@ -524,10 +542,37 @@ static func warm(budget: int) -> bool:
 		sum.next = int(sum.next) + 1
 		if Time.get_ticks_usec() >= until:
 			return false
-	for k in range(k1, k1 + AHEAD + 1):
-		if not _prepare(k, until):
-			return false
 	return true
+
+
+## The ended weeks warm is asked to work out (champion_ready).
+static var _owed: Array[int] = []
+
+
+## Whether week `week`'s champion (champion) can be read now. A whole week nobody has
+## worked out is a thousand slots of fights, seconds in one go: while the game warms the
+## boards ahead (pace_on) it is left to warm, and false until that is done.
+static func champion_ready(week: int) -> bool:
+	if not pace_on() or not ai_on() or now() < week_end(week) or week_end(week) <= float(OPEN_UNIX):
+		return true
+	var saved: Variant = _data().get("champs", {}).get(str(week)) if Game.has_profile else null
+	if saved != null and not stale_champ(saved) and not _outdone(week, _stored(saved)):
+		return true
+	if saved == null and _champs.has(week) and not _outdone(week, _champs[week]):
+		return true
+	var k1 := slot_of(week_end(week))
+	if int(_sum_of(week, _held_set(week)).next) >= k1 and _slots.has(k1):
+		return true
+	if not _owed.has(week):
+		_owed.append(week)
+		_owed.sort()
+	return false
+
+
+## From now the boards are paced (pace_on), before the first warm of a session: a save just
+## loaded must not work a whole week out.
+static func pace_now() -> void:
+	_warm_ms = Time.get_ticks_msec()
 
 
 static func _add_slot(kills: Dictionary, k: int, held: Dictionary, until: float) -> void:
@@ -793,11 +838,15 @@ static func purge_stale_champs() -> int:
 	return first
 
 
-## The champions of the last `count` ended weeks, newest first: [{week, name, kills, hero, index}].
+## The champions of the last `count` ended weeks, newest first: [{week, name, kills, hero, index}]
+## (without the weeks still being worked out, champion_ready).
 static func champions(count := 8) -> Array:
 	var out: Array = []
 	var w := week_of(now()) - 1
 	while out.size() < count and week_end(w) > float(OPEN_UNIX):
+		if not champion_ready(w):
+			w -= 1
+			continue
 		var c := champion(w)
 		if not c.is_empty():
 			var row := c.duplicate()

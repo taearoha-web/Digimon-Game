@@ -1,5 +1,13 @@
 extends Node3D
 ## Repeated casts must finish naturally, without deleting their scene to hide leaks.
+## The longest a cast of these stands: the priest's sanctuary (its floor holds 10.3 s from
+## the landing). With less, its floor was still there by design and counted as a leak.
+const LONGEST := SacredSanctuary.HOLD + 2.0
+## Rounds of the whole catalogue compared. One more comes before them: it fills the pools and
+## the ring of kept materials, which reach their size within two rounds and stay there.
+const CYCLES := 4
+## What those may still take in the second round (45 measured).
+const WARMUP := 64
 var failures: Array[String] = []
 var snapshots: Array[Dictionary] = []
 var casts := 0
@@ -30,7 +38,7 @@ func _ready() -> void:
 	for family in [&"vagabond", &"warrior", &"archer", &"mage", &"priest", &"summoner", &"lancer"]:
 		for skill in ClassData.pool(family):
 			skills.append(skill)
-	for cycle in 4:
+	for cycle in 1 + CYCLES:
 		for start in range(0, skills.size(), 6):
 			for i in range(start, mini(start + 6, skills.size())):
 				var skill := skills[i]
@@ -43,7 +51,7 @@ func _ready() -> void:
 				BattleVfx.play_impact(field, skill.vfx, Vector3(3, 1, 0))
 				SkillTableau.contact(field, skill, Vector3(3, 0, 0))
 				casts += 1
-			await get_tree().create_timer(10.0).timeout
+			await get_tree().create_timer(LONGEST).timeout
 			await get_tree().process_frame
 			check(field.get_child_count() == 1, "temporary effects left after batch %d cycle %d: %d" % [start, cycle, field.get_child_count() - 1])
 			check(VfxBudget.counters() == {"particles": 0, "decorations": 0, "lights": 0}, "effect reservations remain after expiry")
@@ -56,8 +64,10 @@ func _ready() -> void:
 			"video_bytes": int(Performance.get_monitor(Performance.RENDER_VIDEO_MEM_USED))}
 		snapshots.append(sample)
 		print("SESSION MEMORY: ", JSON.stringify(sample))
-	check(int(snapshots.back().resources) <= int(snapshots[0].resources) + 8, "resources grow after catalogue warmup")
-	check(int(snapshots.back().objects) <= int(snapshots[0].objects) + 16, "objects grow after catalogue warmup")
+	check(int(snapshots[1].objects) <= int(snapshots[0].objects) + WARMUP, "the pools take more than their size: objects %d -> %d" % [snapshots[0].objects, snapshots[1].objects])
+	check(int(snapshots.back().resources) <= int(snapshots[1].resources) + 8, "resources grow after catalogue warmup")
+	check(int(snapshots.back().objects) <= int(snapshots[1].objects) + 8, "objects grow after catalogue warmup: %d -> %d" % [snapshots[1].objects, snapshots.back().objects])
+	check(int(snapshots.back().nodes) <= int(snapshots[1].nodes) + 2, "nodes grow after catalogue warmup")
 	check(int(snapshots.back().orphans) == int(snapshots[0].orphans), "orphan nodes grow during repeated casts")
 	Engine.time_scale = 1.0
 	var args := OS.get_cmdline_user_args()

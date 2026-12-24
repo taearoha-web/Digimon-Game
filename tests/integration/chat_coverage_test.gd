@@ -19,6 +19,12 @@ extends Node
 ## - private details and real money are turned down;
 ## - the unprompted lines (WorldChat.line_for, the stall shouts) pass the same checks;
 ## - a reply takes a phone's frame budget (average and worst time).
+## - every subject of today's game (_subjects: the fox's moves, จตุรเทพ gear, the parasol,
+##   auras, skill slots, mounts, the war return, the castle, the hall, the maze, pets, the
+##   Santa box, the season, ยมโลก, what to raise and where to go) gets an answer on that
+##   subject, asked in several ways; "มัน", "ที่นั่น", "แล้วบอสล่ะ" are read from the lines
+##   before; a question nobody can answer is asked back in the hero's own words.
+## CHAT_SUBJECTS=1 runs that last part alone and prints it.
 ## With CHAT_SAMPLES set, a sample transcript is written to that path.
 ##   godot --headless --path . res://tests/integration/chat_coverage_test.tscn
 var checks := 0
@@ -98,6 +104,11 @@ func _ready() -> void:
 	print("chat_coverage_test: index built in %d ms" % (Time.get_ticks_msec() - t0))
 	_lexicon()
 	_cloud(float(WorldPlayers.START_UNIX) + 4.0 * 86400.0 + 20.0 * 3600.0)
+	_subjects()
+	if OS.get_environment("CHAT_SUBJECTS") != "":
+		print("CHAT SUBJECTS: %s | %d checks, %d failures" % ["PASS" if failures == 0 else "FAILED", checks, failures])
+		get_tree().quit(1 if failures > 0 else 0)
+		return
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 77
 	var spoken := 0
@@ -153,6 +164,165 @@ func _ready() -> void:
 		_debug_top()
 	print("CHAT COVERAGE: %s | %d checks, %d failures" % ["PASS" if failures == 0 else "FAILED", checks, failures])
 	get_tree().quit(1 if failures > 0 else 0)
+
+
+## Questions on each subject of today's game with the words the answer must hold (every one of
+## the list; "a|b": either). Read off the game's data, never written twice.
+func _subject_questions(t: float) -> Array:
+	var v := ChatThreads.fixed_vars()
+	var claw := FoxMoves.title("claw")
+	var tails := FoxMoves.title("tails")
+	var rain := FoxMoves.title("rain")
+	var beam := FoxMoves.title("beam")
+	var spirits := FoxMoves.title("spirits")
+	var moon := FoxMoves.title("moon")
+	var steed := String(MountData.info("dark_steed").name)
+	var fox_mount := String(MountData.info("nine_tail_fox").name)
+	var core := ChaturGear.TAG
+	var forge := "%s%%" % ChatFacts.pct(ChaturGear.FORGE_CHANCE)
+	var drop := "%s%%" % ChatFacts.pct(ChaturGear.CORE_CHANCE)
+	var mount_pct := "%s%%" % ChatFacts.pct(MountData.CHANCE)
+	var mage_skill := String(ChaturSkillData.NAMES[&"mage"])
+	var umb := String(ClassData.get_class_data(&"parasol").name)
+	var secs := "%s วิ" % v["%beamsecs"]
+	var war := GuildLeague.clock_text(GuildLeague.next_slot(t))
+	var king := ChatFacts.castle_king(t)
+	var lord := WorldPlayers.guild_name(king) if king > 0 else "ยังไม่มีกิลด์"
+	var wb := "%02d:%02d" % [WorldEvents.BOSS_START / 3600, (WorldEvents.BOSS_START % 3600) / 60]
+	return [
+		# The fox's moves.
+		["หลบกรงเล็บฉีกจันทร์ยังไง", [claw, "ข้าง|หลัง"]], ["ท่ากรงเล็บจิ้งจอกหลบไงอ่ะ", [claw, "ข้าง|หลัง"]],
+		["เก้าหางฟาดหลบยังไง", [tails, "ช่อง"]], ["ท่าหางฟาดของจิ้งจอกแก้ไง", [tails, "ช่อง"]],
+		["ฝนเพลิงจิ้งจอกหลบยังไง", [rain, "วง"]], ["ฝนไฟจิ้งจอกตกใส่ทำไง", [rain, "วง"]],
+		["ลำแสงเก้าหางหลบยังไง", [beam, "ด้านข้าง"]], ["จิ้งจอกยิงลำแสงใส่ หลบไงดี", [beam, "ด้านข้าง"]],
+		["จิ้งจอกฟื้นเลือดทำไง", [spirits, "วิญญาณ"]], ["ปลุกวิญญาณจิ้งจอกทำยังไง", [spirits, "%d ตัว" % FoxMoves.SPIRITS]],
+		["จันทร์สีเลือดหลบยังไง", [moon, "วงแสง", "%d วง" % FoxMoves.MOON_SAFE]], ["พระจันทร์แดงจิ้งจอกทำไงอ่ะ ตายทุกที", [moon, "วงแสง"]], ["ต้องยืนวงแสงตอนไหน", [moon, "วงแสง"]],
+		["ตีจิ้งจอกเก้าหางยังไงไม่ให้ตาย หลบอะไรบ้าง", ["วงแสง"]], ["สู้จิ้งจอกเก้าหางมีเทคนิคไหม", ["วงแสง"]], ["จิ้งจอกติดสตันไหม", ["สตัน", "ไม่ได้"]],
+		["จิ้งจอกเก้าหางเกิดกี่โมง", ["|".join(_fox_hours())]], ["บอสจิ้งจอกมาตอนไหน", ["|".join(_fox_hours())]],
+		["จิ้งจอกเก้าหางดรอปอะไร", ["แก่น|แหวน|ลูกแก้ว|เพชร"]],
+		# จตุรเทพ.
+		["ชุดจตุรเทพทำยังไง", ["หลอม", forge]], ["จตุรเทพหลอมไง", ["เทวาลัย", "+%d" % ChaturGear.FORGE_PLUS]],
+		["แก่นจตุรเทพหาที่ไหน", [UnderworldData.TITLE, drop]], ["แก่นอาชีพได้จากไหน", [UnderworldData.TITLE]],
+		["จตุรเทพหลอมติดกี่%", [forge]], ["โอกาสหลอมจตุรเทพเท่าไหร่", [forge]], ["แก่นจตุรเทพดรอปยากไหม", [drop]],
+		["หลอมจตุรเทพใช้กี่แก่น", ["%d แก่น" % int(ChaturGear.FORGE_CORES.weapon), "★%d" % ChaturGear.STARS]], ["จตุรเทพใส่ได้กี่ดาว", ["★%d" % ChaturGear.STARS]],
+		["ใส่จตุรเทพครบชุดได้อะไร", ["%d ชิ้น" % ChaturSkillData.FULL, mage_skill]], ["สกิลชุดจตุรเทพของนักบวชคืออะไร", [String(ChaturSkillData.NAMES[&"priest"])]],
+		["จตุรเทพคืออะไร", [core, "★%d" % ChaturGear.STARS]],
+		# The parasol.
+		["จอมเวทย์ร่มคืออาชีพอะไร", [umb, "ร่ม"]], ["ร่มเวทย์ดีไหม", [umb]], ["นักร่มเล่นยังไง", [umb, "มอน"]], ["อาชีพร่มเก่งไหม", [umb]],
+		["ร่มเวทย์ยิงลำแสงได้กี่วิ", [secs]], ["เลเซอร์ร่มค้างนานไหม", [secs]], ["ร่มยิงแล้วเดินได้ไหม", ["เดินได้"]], ["สกิลของร่มมีอะไร", [secs]],
+		# Auras, slots.
+		["ออร่าสีเปลี่ยนยังไง", ["สี", "ชุด"]], ["ของเรืองแสงต้องบวกเท่าไหร่", ["+%d" % EnhanceFx.GLOW_FROM]], ["ทำยังไงให้มีออร่ารอบตัว", ["+%d" % EnhanceFx.BODY_FROM]],
+		["ช่องสกิลมีกี่ช่อง", ["%d ช่อง" % ClassData.SLOTS, "%d ช่อง" % ClassData.BUFF_SLOTS]], ["ช่องบัฟใส่ได้กี่อัน", ["%d ช่อง" % ClassData.BUFF_SLOTS]], ["ใส่สกิลได้กี่ช่อง", ["%d ช่อง" % ClassData.SLOTS]],
+		# Mounts.
+		["ม้าทมิฬหายังไง", [steed, UnderworldData.TITLE]], ["ม้าดำได้จากไหน", [steed, UnderworldData.TITLE]], ["ม้าทมิฬโอกาสติดกี่%", [mount_pct]],
+		["สัตว์ขี่ตัวไหนเร็วสุด", ["เท่ากัน"]], ["มอนท์ตัวไหนดีสุด", ["เท่ากัน"]], ["สัตว์ขี่ทั้งหมดมีกี่ตัว", ["%d ตัว" % MountData.ALL.size()]], ["สัตว์ขี่โอกาสติดเท่าไหร่", [mount_pct]],
+		["สัตว์ขี่แต่ละตัวหาจากไหน", [steed, UnderworldData.TITLE]], ["%sได้จากไหน" % fox_mount, ["จิ้งจอก"]],
+		# Guild: coming back, the castle, the hall.
+		["หลุดกลางกิลด์วอกลับเข้าได้ไหม", ["%d นาที" % (Game.GW_CKPT_LIFETIME / 60), "คิล"]], ["หลุดตอนวอ คิลหายไหม", ["คิล", "ต่อ"]],
+		["ปราสาทเป็นของกิลด์ไหน", [lord]], ["ใครครองปราสาทอยู่", [lord]], ["ชิงปราสาทกี่โมง", [war]],
+		["โถงกิลด์มีอะไร", [GuildHallData.STEWARD, "%d นาที" % (int(GuildHallData.BUFF_TIME) / 60)]], ["พรกิลด์รับยังไง", [GuildHallData.STEWARD]],
+		# The maze.
+		["เขาวงกตเข้ายังไง", ["Lv.%d" % MazeWar.MIN_LEVEL]], ["สงครามเขาวงกตคืออะไร", ["ใต้หล้า"]], ["เขาวงกตได้รางวัลอะไร", ["ใต้หล้า"]], ["ใครนำเขาวงกตอยู่", ["คิล"]],
+		# Pets, the box, the season.
+		["สัตว์เลี้ยงมีตัวไหนบ้าง", ["|".join(PetData.PETS.values().map(func(x): return String(x.name)))]], ["สัตว์เลี้ยงตัวไหนฮีลได้", ["ฮีล"]], ["เลือกเพ็ทตัวไหนดี", ["ฮีล"]],
+		["กล่องซานต้าเปิดได้อะไร", ["สุ่ม", "%d ชั่วโมง" % (SantaBox.TIME / 3600)]], ["กล่องซานต้าหาที่ไหน", ["ร้านแลก"]],
+		["ปีใหม่มีพลุไหม", ["พลุ"]], ["นับถอยหลังปีใหม่กี่โมง", ["ลานกลางเมือง"]], ["เคาท์ดาวน์ที่ไหน", ["ลานกลางเมือง"]],
+		["คริสต์มาสมีอะไรบ้าง", ["คริสต์มาส|ซานต้า|กล่องของขวัญ"]], ["เทศกาลคริสต์มาสถึงวันไหน", ["คริสต์มาส|ถึง"]], ["ทำไมหมู่บ้านมีหิมะ", ["คริสต์มาส"]],
+		# Fields and events.
+		["ยมโลกเข้ายังไง", ["★%d" % UnderworldData.ENTRY_STAR]], ["ยมโลกมีอะไรดี", [core]], ["บอสยมโลกคือใคร", [String(MonsterData.get_monster(UnderworldMonsters.BOSS).name)]],
+		["ดินแดนเทวาลัยเข้าได้กี่ดาว", ["★%d" % HeavenRealmData.ENTRY_STAR]], ["แมพใหม่มีที่ไหนบ้าง", [UnderworldData.TITLE, HeavenRealmData.TITLE]],
+		["บอสโลกมากี่โมง", [wb]], ["วันนี้บอสโลกที่ไหน", [wb]], ["มอนทองโผล่ตอนไหน", ["%d นาที" % (WorldEvents.GOLDEN_PERIOD / 60)]], ["เพชร x2 วันไหน", ["เสาร์อาทิตย์"]],
+		# The hero's own next step (a Lv.47 นักเวทย์).
+		["อัปค่าอะไรดี", ["นักเวทย์", StatBuild.main_stat(&"mage").to_upper()]], ["นักธนูอัปสเตตัสอะไร", [StatBuild.main_stat(&"archer").to_upper()]],
+		["สกิลต่อไปได้ตอนเลเวลเท่าไหร่", ["Lv.%d" % int(ChatThreads.next_skill(&"mage", 47).level)]],
+		["ไปเก็บดาวที่ไหนดี", ["Lv.%d" % Game.MAX_LEVEL]],
+	]
+
+
+func _fox_hours() -> PackedStringArray:
+	var out: PackedStringArray = []
+	for at in range(FoxShrineData.FIRST, 86400, FoxShrineData.PERIOD):
+		out.append("%02d:%02d" % [at / 3600, (at % 3600) / 60])
+	return out
+
+
+## Talks of several lines: [the hero's lines in turn, the words the last answer must hold].
+func _pointing_back() -> Array:
+	var fox := FoxShrineData.BOSS_NAME
+	var hell_boss := String(MonsterData.get_monster(UnderworldMonsters.BOSS).name)
+	var steed := String(MountData.info("dark_steed").name)
+	var core_drop := "%s%%" % ChatFacts.pct(ChaturGear.CORE_CHANCE)
+	var mush := String(MonsterData.get_monster(ZoneData.get_zone(&"plains").boss.monster).name)
+	return [
+		[["ยมโลกเข้ายังไง", "แล้วบอสล่ะ"], [hell_boss]], [["ยมโลกมีอะไรดี", "ที่นั่นเข้าได้กี่ดาว"], ["★%d" % UnderworldData.ENTRY_STAR]],
+		[["ม้าทมิฬหายังไง", "มันติดกี่%"], [steed, "%"]], [["ม้าทมิฬหายังไง", "แล้วโอกาสล่ะ"], [steed, "%"]],
+		[["แก่นจตุรเทพหาที่ไหน", "แล้วโอกาสล่ะ"], [core_drop]], [["จตุรเทพคืออะไร", "อันนั้นใช้กี่แก่น"], ["แก่น", "★%d" % ChaturGear.STARS]],
+		[["%sอยู่ไหน" % mush, "มันดรอปอะไร"], [mush]], [["%sอยู่ไหน" % mush, "แล้วมันเกิดกี่นาที"], [mush]],
+		[["จันทร์สีเลือดหลบยังไง", "แล้วฝนเพลิงล่ะ"], [FoxMoves.title("rain")]],
+		[["จิ้งจอกเก้าหางเกิดกี่โมง", "แล้วบอสโลกล่ะ"], ["%02d:%02d" % [WorldEvents.BOSS_START / 3600, (WorldEvents.BOSS_START % 3600) / 60]]],
+		[["จิ้งจอกเก้าหางเกิดกี่โมง", "แล้วมันดรอปอะไร"], ["แก่น|แหวน|ลูกแก้ว|เพชร"]], [["ศาลเจ้าจิ้งจอกอยู่ไหน", "แล้วบอสล่ะ"], [fox]],
+		[["เพชรม่วงดรอปที่ไหน", "แล้วเพชรชมพูล่ะ"], [String(ItemData.JEWELS.pink.name) if ItemData.JEWELS.has("pink") else "เพชร"]],
+		[["โถงกิลด์มีอะไร", "อันนั้นอยู่นานไหม"], ["%d นาที" % (int(GuildHallData.BUFF_TIME) / 60)]],
+	]
+
+
+func _subjects() -> void:
+	# Christmas Eve 2026, 19:20 in Thailand.
+	var t := 1798114800.0
+	WorldPresence.clock_offset = t - WorldPlayers.now()
+	var people: Array = []
+	for i in WorldPlayers.size():
+		var s := WorldPlayers.state(i, t)
+		if bool(s.online):
+			people.append(s)
+		if people.size() >= 24:
+			break
+	var show := OS.get_environment("CHAT_SUBJECTS") != ""
+	var asked := _subject_questions(t)
+	check(asked.size() >= 80, "at least 80 typed questions on today's subjects (%d)" % asked.size())
+	var k := 0
+	for row in asked:
+		# Each question to three people, in the world, whispered and in the guild.
+		for channel in ["world", "direct", "guild"]:
+			var s: Dictionary = people[k % people.size()]
+			k += 1
+			var out := _ask(s, String(row[0]), [], t, people.size(), channel)
+			_holds(String(out.reply), row[1], "'%s' to %s (%s)" % [row[0], s.name, channel])
+			if show and channel == "direct":
+				print("Q %s\n   %s: %s" % [row[0], s.name, out.reply])
+	for row in _pointing_back():
+		for n in 2:
+			var s: Dictionary = people[k % people.size()]
+			k += 1
+			var history: Array = []
+			var reply := ""
+			for line in row[0]:
+				var out := _ask(s, String(line), history, t, people.size())
+				reply = String(out.reply)
+				_remember(history, "hero", String(line))
+				var about := {}
+				for key in ["topic", "slot"]:
+					if out.has(key):
+						about[key] = out[key]
+				_remember(history, "player", reply, about)
+				if show and n == 0:
+					print("T %s\n   %s: %s" % [line, s.name, reply])
+			_holds(reply, row[1], "%s to %s" % [" / ".join(row[0]), s.name])
+	# What nobody here can know is asked back in the hero's own words.
+	for row in [["ทำไมฟ้าสีชมพูอ่ะ", "ฟ้าสีชมพู"], ["รู้จักวงดนตรีลูกชิ้นไหม", "วงดนตรีลูกชิ้น"], ["จรวดกระดาษพับยังไง", "จรวดกระดาษพับ"], ["ปลาทองที่บ้านว่ายน้ำเร็วไหม", "ปลาทองที่บ้านว่ายน้ำเร็ว"]]:
+		for n in 3:
+			var s: Dictionary = people[k % people.size()]
+			k += 1
+			var out := _ask(s, String(row[0]), [], t, people.size())
+			_holds(String(out.reply), [row[1]], "'%s' is asked back to %s" % [row[0], s.name])
+			if show and n == 0:
+				print("Q %s\n   %s: %s" % [row[0], s.name, out.reply])
+	WorldPresence.clock_offset = 0.0
+
+
+func _holds(reply: String, words: Array, what: String) -> void:
+	for w in words:
+		check(Array(String(w).split("|", false)).any(func(x): return reply.contains(String(x))), "%s speaks of %s: %s" % [what, w, reply])
 
 
 ## The world player's sheet as AiChat sends it.

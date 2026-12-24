@@ -77,6 +77,15 @@ static func boss_info(id: StringName) -> String:
 	return out
 
 
+## How long a field boss stays down ("... เกิดใหม่ราว 2 นาทีหลังโดนล้ม").
+static func boss_again(id: StringName) -> String:
+	ChatLexicon.ensure()
+	var m: Dictionary = ChatLexicon.monsters.get(id, {})
+	if m.is_empty() or (m.boss_of as Array).is_empty():
+		return ""
+	return "%s เกิดใหม่ราว %d นาทีหลังโดนล้ม" % [m.name, maxi(1, int(round(float(ChatLexicon.zones[m.boss_of[0]].get("respawn", 0.0)) / 60.0)))]
+
+
 ## Whether boss `id` stands now (BossWorld.state: the one truth of who brought a field
 ## boss down and when it is back), in its first field (or `zid`): "" when it never fell.
 static func boss_status(id: StringName, t: float, zid := &"") -> String:

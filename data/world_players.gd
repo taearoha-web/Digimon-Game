@@ -472,6 +472,14 @@ static func members_at(guild: int, t: float) -> Array[int]:
 	return out
 
 
+## Whether anyone is in `guild` at time t (members_at not empty), without reading them all.
+static func any_member_at(guild: int, t: float) -> bool:
+	for i in members(guild):
+		if t >= joined_at(i) and level_at(i, t) >= Game.GUILD_LEVEL:
+			return true
+	return false
+
+
 ## The first world player of a class (for tools and tests), -1 if none.
 static func first_of(cls: StringName) -> int:
 	for i in size():

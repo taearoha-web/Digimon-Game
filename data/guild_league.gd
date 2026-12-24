@@ -365,6 +365,88 @@ static func week_power(g: int, at: int) -> float:
 	return p
 
 
+## The guilds' might of the rounds over with no result kept (side_power as week_power reads
+## it), worked out ahead a step at a time for at most `budget` microseconds (Game calls it
+## in turn with the other warm-ups): a guild's might is ten fighters' whole lives, seconds
+## on a cold world when read in one go. The reads later give the very same numbers. True
+## when nothing is left to work out.
+static func warm_power(budget: int) -> bool:
+	if WorldPlayers.size() <= 0:
+		return true
+	var until := Time.get_ticks_usec() + budget
+	if _might.is_empty():
+		var next := _next_might()
+		if next.is_empty():
+			return true
+		var none: Array[int] = []
+		_might = {"g": next[0], "at": next[1], "all": WorldPlayers.members(next[0]), "c": 0, "in": none, "pt": {}, "ids": none, "k": 0, "total": 0.0}
+	var at := float(_might.at)
+	var all: Array[int] = _might.all
+	while int(_might.c) < all.size():
+		var i := all[int(_might.c)]
+		if not SantaBox.prewarm(i, at, until):
+			return false
+		# Who is in the guild then and its rank point (what best_members reads).
+		if at >= WorldPlayers.joined_at(i):
+			var p := WorldPlayers.progress_at(i, at)
+			if int(p.level) >= Game.GUILD_LEVEL:
+				(_might["in"] as Array[int]).append(i)
+				_might.pt[i] = WorldPlayers.rank_point_of(p)
+		_might.c = int(_might.c) + 1
+		if int(_might.c) == all.size():
+			_might.ids = GuildWarData._best_of(_might["in"], _might.pt, GuildWarData.GUILD_SIDE)
+		if Time.get_ticks_usec() >= until:
+			return false
+	var ids: Array[int] = _might.ids
+	while int(_might.k) < ids.size():
+		var i := ids[int(_might.k)]
+		var w := WorldPlayers.work_at(i, at)
+		if not WorldGear.advance(i, w, until) or not WorldPlayers.trial_prewarm(i, w, until):
+			return false
+		_might.total = float(_might.total) + float(WorldPlayers.fighter(i, at).power)
+		_might.k = int(_might.k) + 1
+		if Time.get_ticks_usec() >= until and int(_might.k) < ids.size():
+			return false
+	_power_cache["%d|%d" % [int(_might.g), int(_might.at)]] = _might.total
+	_might = {}
+	return false
+
+
+static var _might := {}
+## The rounds before this one need no might any more (at LeagueRounds.revision _might_rev).
+static var _might_from := 0
+static var _might_rev := -1
+
+
+## The first might a round over without a kept result needs: [guild, at], [] for none.
+static func _next_might() -> Array:
+	if _might_rev != LeagueRounds.revision:
+		_might_rev = LeagueRounds.revision
+		_might_from = 0
+	var last := last_ended(now())
+	var r := _might_from if _might_from > 0 else next_slot(float(LEAGUE_START) - 1.0)
+	while r <= last:
+		if LeagueRounds.result_of(r).is_empty():
+			var start := maxi(int(week_start(week_of(float(r)))), LEAGUE_START)
+			for g in guilds_at(r):
+				for at in [start, r]:
+					var hit: Variant = _power_cache.get("%d|%d" % [g, at])
+					if hit == null:
+						return [g, at]
+					if float(hit) > 0.0:
+						break
+		r = next_slot(float(r))
+		_might_from = r
+	return []
+
+
+## False while the rounds over would have to be worked out from fighters nobody has read yet
+## (warm_power is on it): what can wait (the season's announcement) waits instead of
+## stopping the game. Always true where nothing is warmed (MazeWar.pace_on: tests, tools).
+static func ready() -> bool:
+	return not MazeWar.pace_on() or (_might.is_empty() and _next_might().is_empty())
+
+
 # --- Rounds: one castle war of every guild -----------------------------------------
 
 ## The points of a war's falls and captures (the placement and HOLD come on top).
@@ -628,6 +710,15 @@ static func holder_after(at: int, real: Array = []) -> int:
 		return int(_chain[at])
 	# Walk on from the last round worked out before `at` (or the first round).
 	var r := _chain_last if _chain_last > 0 and _chain_last < at else next_slot(float(LEAGUE_START) - 1.0)
+	# A round the server settled tells its holder by itself (_after): the chain is taken up
+	# at the latest one, and the rounds before it need not be worked out.
+	if LeagueRounds.any_official():
+		var s := at
+		while s > r:
+			if not (LeagueRounds.official_of(s).get("g", []) as Array).is_empty():
+				r = s
+				break
+			s = prev_slot(s)
 	var own := int(_chain.get(r, 0)) if _chain.has(r) else 0
 	if not _chain.has(r):
 		own = _after(round_results(r, 0, all), 0)
@@ -1233,9 +1324,11 @@ static func announce_lines(w: int, real: Array) -> PackedStringArray:
 
 ## Once a season (the first time the game notices it ended: ann): tells the hero who won
 ## the last one's two titles (toast and world chat), the emperor too, and what it means for
-## the hero. True when it announced now.
+## the hero. True when it announced now. (Waits while warm_power is working the rounds out.)
 static func tick(t := -1.0) -> bool:
 	if not Game.has_profile:
+		return false
+	if not ready():
 		return false
 	if t < 0.0:
 		t = now()
@@ -1407,7 +1500,7 @@ static func hero_makes_side(at: int) -> bool:
 static func rivals_of(g: int, at: int) -> Array[int]:
 	var out: Array[int] = []
 	for o in guilds_at(at):
-		if o != g and not WorldPlayers.members_at(o, float(at)).is_empty():
+		if o != g and WorldPlayers.any_member_at(o, float(at)):
 			out.append(o)
 	return out
 

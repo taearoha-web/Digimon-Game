@@ -18,8 +18,11 @@ extends RefCounted
 ## WorldGear through ChatBrain.news_of). A short follow-up ("แล้วล่ะ", "ทำไม", "จริงดิ",
 ## "ที่ไหน", "เท่าไหร่") reads the topic and the name of the player's own last answer
 ## (its history entry keeps them: AiChat._remember). What the game cannot answer is said
-## plainly ("ไม่แน่ใจ"), never guessed. A player's voice (VOICES, by its name) shapes the
-## endings and the laugh, so two players never sound alike.
+## plainly, asking back about the hero's own words (ask_back), never guessed. The subjects of
+## today's game (the fox's moves, จตุรเทพ gear, the parasol, auras, slots, mounts...) are
+## ChatGuide's. "มัน", "ที่นั่น", "แล้วบอสล่ะ" are read as what the last lines were about
+## (resolve). A player's voice (VOICES, by its persona in ChatThreads) shapes the endings and
+## the laugh: the same person talks the same way everywhere.
 
 const MAX := 150
 const MAX_ACTS := 3
@@ -80,6 +83,14 @@ const BOSS_UP := ["ใครฆ่า", "ใครล้ม", "ใครปร�
 const PRICE := ["ราคา", "กี่ทอง", "ขายเท่าไหร่", "เท่าไหร่"]
 const LOOT := ["ดรอปอะไร", "ได้อะไร", "ให้อะไร", "ของอะไร", "ดรอป"]
 ## Words of the nine-tailed fox as a boss (its mount has the same name).
+## Words that stand for what was talked of just now: a thing, a place.
+const THAT := ["ตัวนั้น", "อันนั้น", "ท่านั้น", "ชุดนั้น", "ชิ้นนั้น", "บอสนั้น", "ของนั้น", "เจ้านั่น", "ม้านั้น", "อาชีพนั้น", "มัน"]
+const THERE := ["ที่นั่น", "ที่นั้น", "ตรงนั้น", "แมพนั้น", "สนามนั้น", "ในนั้น"]
+## Words "มัน" is only a part of.
+const NOT_THAT := ["มันส์", "มันมาก", "น้ำมัน", "มันจุก", "วันมัน", "มันฝรั่ง", "กำลังมัน", "โคตรมัน"]
+## What a topic without a name of its own is called by a later line.
+const TOPIC_NAMES := {"isle": "เกาะลอยฟ้าเทพมังกร", "war": "กิลด์วอ", "forge": "ตีบวก", "enhance": "ตีบวก", "wings": "ปีก", "set": "ชุดเซต", "mount": "สัตว์ขี่",
+	"xmas": "คริสต์มาส", "weekly": "ของแรร์สัปดาห์นี้", "dragonhunt": "ล่ามังกร", "pet": "สัตว์เลี้ยง", "skill": "สกิล", "fox": "จิ้งจอกเก้าหาง"}
 const FOX_FIGHT := ["ตี", "สู้", "ปราบ", "ล้ม", "ฆ่า", "ไปด้วย", "คือ", "บอส"]
 const HAVE := ["มีไหม", "มีหรือยัง", "มียัง", "มีป่ะ", "ได้หรือยัง", "ได้ยัง", "มี", "ขี่", "ใส่"]
 ## The hero speaking of itself, and words of its public sheet.
@@ -87,18 +98,18 @@ const ME := ["ฉัน", "ผม", "หนู", "กู", "ข้า", "ขอ�
 const SHEET := ["เลเวล", "ชุด", "อาวุธ", "เกราะ", "เก่ง", "กิลด์", "ใส่", "อาชีพ", "ปีก", "บวก", "คอสตูม", "หน้าตา", "ดาว", "หล่อ", "สวย", "เท่จัง", "เท่ไหม", "ดูเท่", "เท่ดี", "เท่มาก"]
 ## A short line that follows up the player's own last answer.
 const FOLLOW := ["แล้วล่ะ", "ล่ะ", "ละ", "แล้วไง", "อีก", "ทำไม", "จริงเหรอ", "จริงดิ", "จริงหรอ", "จริงป่ะ", "แน่ใจ", "เหรอ", "หรอ", "อันนั้น", "ตัวนั้น", "มันล่ะ", "ต่อสิ", "แล้วยังไง"]
-const QUESTION := ["?", "ไหม", "อะไร", "ยังไง", "ทำไม", "ใคร", "ที่ไหน", "เมื่อไหร่", "กี่", "หรือ", "เหรอ", "หรอ", "มั้ง", "ป่ะ", "เปล่า", "รึ"]
+const QUESTION := ["?", "ไหม", "ไหน", "อะไร", "ยังไง", "ทำไม", "ใคร", "ที่ไหน", "เมื่อไหร่", "กี่", "หรือ", "เหรอ", "หรอ", "มั้ง", "ป่ะ", "เปล่า", "รึ"]
 
-## Voices by a hash of the player's name: its laugh, its polite ending (by gender: 0 boy,
-## 1 girl; "" none) and how often it uses it.
-const VOICES := [
-	{"laugh": "555", "end": ["", ""], "rate": 0.0},
-	{"laugh": "5555", "end": ["ครับ", "ค่ะ"], "rate": 0.5},
-	{"laugh": "ฮ่า ๆ", "end": ["นะ", "นะ"], "rate": 0.35},
-	{"laugh": "555+", "end": ["จ้า", "จ้า"], "rate": 0.3},
-	{"laugh": "อิอิ", "end": ["ฮะ", "คะ"], "rate": 0.25},
-	{"laugh": "55555", "end": ["วะ", "เนอะ"], "rate": 0.2},
-]
+## Voices by the player's persona (ChatThreads.persona: its name's own, for good): its laugh,
+## its ending (by gender: 0 boy, 1 girl; "" none) and how often it uses it.
+const VOICES := {
+	"plain": {"laugh": "555", "end": ["", ""], "rate": 0.0},
+	"polite": {"laugh": "5555", "end": ["ครับ", "ค่ะ"], "rate": 0.6},
+	"veteran": {"laugh": "ฮ่า ๆ", "end": ["นะ", "นะ"], "rate": 0.2},
+	"chatty": {"laugh": "555+", "end": ["จ้า", "จ้า"], "rate": 0.35},
+	"shy": {"laugh": "อิอิ", "end": ["แหะ ๆ", "แหะ ๆ"], "rate": 0.2},
+	"joker": {"laugh": "55555", "end": ["เนอะ", "เนอะ"], "rate": 0.2},
+}
 
 const JOKES := ["ทำไมสไลม์ไม่เคยแพ้ เพราะมันยืดหยุ่นไง 555", "มอนถามว่าทำไมตีแรง ก็บวกมาไง 555", "ตีบวกไม่ติดไม่เป็นไร ใจเราติดคุณแล้ว 555",
 	"ยาเลือดเล็กบอกยาเลือดใหญ่ว่า โตแล้วอย่าลืมกันนะ 555", "ราชาเห็ดยักษ์ขี้เหงา เพราะไม่มีใครอยากเห็ด… เอ้ย เห็นหน้า 555"]
@@ -116,11 +127,14 @@ const MONEY := ["ไม่ซื้อขายด้วยเงินจริ
 const DUEL := "ดวลกันตรง ๆ ไม่ได้นะ ไปลานประลองสิ จับคู่ให้เอง"
 const TRADE_STALL := "แลกของตรง ๆ ไม่ได้นะ แต่ซื้อของในร้านเราได้ แวะดูเลย"
 const TRADE_NONE := "แลกของกับเราตรง ๆ ไม่ได้นะ ถ้าอยากได้ของไปดูร้านในหมู่บ้าน หรือฝากขายที่ร้านก็ได้"
+## A question nothing here answers: the hero's own words back, and what it means by them.
+const ASK_BACK := ["%sเหรอ ขยายความอีกนิดได้ไหม จะได้ตอบถูก", "เรื่อง%sนี่หมายถึงตรงไหนเหรอ", "ที่ว่า%sนี่ หมายถึงในเกมใช่ไหม", "อืม %sเหรอ อันนี้ไม่ชัวร์เลย เล่าเพิ่มหน่อยสิ",
+	"%sนี่ยังไม่เคยเจอเลย ไปเห็นมาจากไหนเหรอ"]
 const UNSURE := ["อันนี้ไม่แน่ใจเลยนะ ไม่อยากตอบมั่ว", "ไม่รู้จริง ๆ ขอไม่เดาดีกว่า", "อันนี้ตอบไม่ได้ ไม่อยากบอกผิด ๆ"]
 const UNKNOWN_NAME := ["ไม่รู้จักชื่อนั้นเลย พิมพ์ชื่อมอนหรือของอีกทีได้ไหม", "ไม่แน่ใจว่าหมายถึงอันไหน ลองพิมพ์ชื่อเต็มอีกทีสิ"]
 const ASKED := ["ถามเรื่องมอน ของดรอป ตีบวก หรืออีเวนต์ได้นะ", "ถ้าเป็นเรื่องในเกมถามมาได้เลย", "อยากรู้เรื่องไหนในเกมบอกได้นะ"]
 const SMALL := ["จริงเหรอ เล่าต่อสิ", "อ๋อ เข้าใจ ๆ", "เหมือนกันเลย", "ใช่ ๆ", "อืม น่าสนใจ", "โอเค ๆ", "งั้นเหรอ", "ฟังอยู่นะ ว่าต่อเลย"]
-const REPEAT := ["ก็บอกไปแล้วไง", "เหมือนเดิมเลยนะ", "ตอบเหมือนเมื่อกี้แหละ"]
+const REPEAT := ["อย่างที่บอกไปเลย", "เหมือนเดิมเลยนะ", "ย้ำอีกทีนะ", "ตามที่บอกเมื่อกี้"]
 
 
 # --- Reading a line -----------------------------------------------------------------------
@@ -174,7 +188,7 @@ static func read(text: String) -> Dictionary:
 ## Whether a line asks about something the game names (a monster, a field, an item...).
 static func names_something(text: String) -> bool:
 	var r := read(text)
-	if not (r.found as Array).is_empty() and bool(r.question):
+	if bool(r.question) and (not (r.found as Array).is_empty() or not ChatGuide.read(String(r.n)).is_empty() or ChatBrain.help_topic(String(r.n)) == "fox"):
 		return true
 	# Several questions in one line ("สวัสดี เลเวลเท่าไหร่ อยู่ไหน").
 	return bool(r.question) and (r.acts as Array).size() >= 2
@@ -201,6 +215,141 @@ static func _acts(r: Dictionary) -> Array:
 	return (r.acts as Array).map(func(a): return String(a.act))
 
 
+# --- What was talked of --------------------------------------------------------------------
+
+## Acts answered beside a ChatGuide subject in one line.
+const BESIDE := ["greet", "name", "playtime", "forge"]
+
+
+## Line `text` with what it points back to put in ("มันเกิดกี่โมง" after a talk of a boss names
+## the boss; "แล้วโอกาสล่ะ" asks its odds; "แล้วจตุรเทพล่ะ" asks of it what was asked before);
+## `text` itself when it says all it means.
+static func resolve(text: String, history: Array, p: Dictionary, t: float) -> String:
+	if history.is_empty() or text.length() > 80:
+		return text
+	var n := ChatLexicon.normalize(text)
+	var back := n.begins_with("แล้ว") or n.ends_with("ล่ะ") or n.ends_with("ละ")
+	var there := ""
+	for w in THERE:
+		if n.contains(String(w)):
+			there = String(w)
+			break
+	var that := ""
+	if there == "" and not _has(n, NOT_THAT):
+		for w in THAT:
+			if n.contains(String(w)):
+				that = String(w)
+				break
+	if not back and there == "" and that == "" and n.length() > 24:
+		return text
+	var own := ChatGuide.read(n)
+	var named := (not own.is_empty() and String(own.id) != "entry") or not ChatLexicon.find(n, false).is_empty()
+	if named:
+		# Its own subject, no question of its own: the one asked before.
+		if back and ChatGuide.facet_of(n) == "" and not _has(n, WHERE + RATE + PRICE + LOOT + BOSS_UP) and n.length() <= 40:
+			var before := _asked_before(history)
+			if before != "":
+				return "%s %s" % [n.trim_prefix("แล้ว").trim_suffix("ล่ะ").trim_suffix("ละ").strip_edges(), before]
+		return text
+	var asks := ChatGuide.facet_of(n) != "" or _has(n, WHERE + RATE + PRICE + LOOT + BOSS_UP)
+	var boss := n.contains("บอส") and not n.contains("บอสโลก")
+	if there == "" and that == "" and not (back and (asks or boss)):
+		return text
+	var last := last_subject(history)
+	if last.is_empty():
+		return text
+	var zone := StringName(last.get("zone", &""))
+	if boss and (back or there != ""):
+		# "แล้วบอสล่ะ": the boss of the place it was about.
+		var there_boss := _boss_of(zone)
+		if there_boss != "":
+			var rest := _rest(n, [there, that, "บอส"])
+			return "%s %s" % [there_boss, "เกิดกี่โมง" if zone == FoxShrineData.ID and rest == "คืออะไร" else rest]
+	if there != "":
+		if zone == &"" or zone == &"town":
+			return text
+		return "%s %s" % [String(ZoneData.get_zone(zone).get("name", "")), _rest(n, [there])]
+	return "%s %s" % [String(last.name), _rest(n, [that])]
+
+
+## A line without the words already answered for and its "แล้ว ... ล่ะ".
+static func _rest(n: String, words: Array) -> String:
+	for w in words:
+		if String(w) != "":
+			n = n.replace(String(w), " ")
+	n = n.strip_edges().trim_prefix("แล้ว").trim_suffix("ล่ะ").trim_suffix("ละ").strip_edges()
+	return n if n != "" else "คืออะไร"
+
+
+## The question words of the hero's line before this one.
+static func _asked_before(history: Array) -> String:
+	for k in range(history.size() - 1, -1, -1):
+		if String(history[k].get("who", "")) != "hero" and String(history[k].get("who", "")) != "user":
+			continue
+		var n := ChatLexicon.normalize(String(history[k].get("text", "")))
+		for w in WHERE + RATE + LOOT + BOSS_UP + PRICE:
+			if n.contains(String(w)):
+				return String(w)
+		var word := ChatGuide.facet_word(n)
+		if word != "":
+			return word
+	return ""
+
+
+## What the last lines were about ({name, zone}): the newest named thing of the last six.
+static func last_subject(history: Array) -> Dictionary:
+	for k in range(history.size() - 1, maxi(-1, history.size() - 7), -1):
+		var line: Dictionary = history[k]
+		var slot: Dictionary = line.get("slot", {})
+		if String(slot.get("name", "")) != "":
+			return {"name": slot.name, "zone": _zone_of(String(slot.get("kind", "")), String(slot.get("id", "")))}
+		var n := ChatLexicon.normalize(String(line.get("text", "")))
+		var guide := ChatGuide.read(n)
+		if not guide.is_empty() and ChatGuide.name_of(String(guide.id)) != "":
+			return {"name": ChatGuide.name_of(String(guide.id)), "zone": ChatGuide.zone_of(String(guide.id))}
+		for f in ChatLexicon.find(n, false):
+			if String(f.name) != "" and String(f.id) != "town":
+				return {"name": f.name, "zone": _zone_of(String(f.kind), String(f.id))}
+		if TOPIC_NAMES.has(String(line.get("topic", ""))):
+			return {"name": TOPIC_NAMES[String(line.topic)], "zone": SkyIsleData.ID if String(line.topic) == "isle" else FoxShrineData.ID if String(line.topic) == "fox" else &""}
+	return {}
+
+
+## The field a named thing is met in.
+static func _zone_of(kind: String, id: String) -> StringName:
+	match kind:
+		"zone", "camp":
+			return StringName(id) if ZoneData.ZONES.has(StringName(id)) else &""
+		"guide":
+			return ChatGuide.zone_of(id)
+		"boss":
+			var of: Array = (ChatLexicon.monsters.get(StringName(id), {}) as Dictionary).get("boss_of", [])
+			return StringName(of[0]) if not of.is_empty() else &""
+		"monster":
+			var homes: Array = (ChatLexicon.monsters.get(StringName(id), {}) as Dictionary).get("homes", [])
+			if not homes.is_empty():
+				var home: Variant = homes[0]
+				return StringName(home.get("zone", "")) if home is Dictionary else StringName(home[0]) if home is Array else StringName(home)
+		"item":
+			return {"mount:sky_dragon": SkyIsleData.ID, "mount:dark_steed": UnderworldData.ID, "mount:nine_tail_fox": FoxShrineData.ID, "isle:weapon": SkyIsleData.ID, "isle:wings": SkyIsleData.ID}.get(id, &"")
+	return &""
+
+
+static func _boss_of(zone: StringName) -> String:
+	if zone == FoxShrineData.ID:
+		return FoxShrineData.BOSS_NAME
+	var boss: Dictionary = ZoneData.get_zone(zone).get("boss", {}) if zone != &"" else {}
+	return String(MonsterData.get_monster(StringName(boss.monster)).get("name", "")) if not boss.is_empty() else ""
+
+
+## Whether a line only makes sense after another ("แล้วบอสล่ะ", "มันอยู่ไหน", "ทำไม").
+static func follows(text: String) -> bool:
+	var n := ChatLexicon.normalize(text)
+	if n.length() > 60:
+		return false
+	return n.begins_with("แล้ว") or n.ends_with("ล่ะ") or _has(n, THERE) or (_has(n, THAT) and not _has(n, NOT_THAT)) or (n.length() <= 30 and _has(n, FOLLOW))
+
+
 # --- Answering ------------------------------------------------------------------------------
 
 ## The answer to the line in `body` ({reply, action, topic, slot}), {} when ChatBrain's own
@@ -214,6 +363,18 @@ static func reply(body: Dictionary, mine: Dictionary, tone: String, rng: RandomN
 	var r := read(text)
 	var acts := _acts(r)
 	var found: Array = r.found
+	# A subject of today's game (ChatGuide), with a hello or another short question beside it.
+	if not ["privacy", "money", "rude"].any(func(a): return acts.has(a)):
+		var told := ChatGuide.answer(String(r.n), h, p, t, rng, (body.get("history", []) as Array).map(func(x): return String(x.get("text", ""))))
+		if not told.is_empty():
+			var beside: Array = [String(told.reply)]
+			for act in acts:
+				if act in BESIDE and not (act == "forge" and String(told.topic) in ["chatur", "chatur_skill", "aura", "steed", "mounts"]):
+					var more := _act(String(act), r, body, mine, tone, rng, t)
+					if not more.is_empty() and String(more.reply) != "":
+						beside.insert(0 if act == "greet" else beside.size(), String(more.reply))
+			told.reply = _join(beside) if (" ".join(beside)).length() <= MAX else String(told.reply)
+			return _finish(told, p, rng)
 	# Lines about the hero's own sheet.
 	if bool(r.me):
 		return _finish(_about_hero(r, p, h, rng), p, rng)
@@ -421,6 +582,10 @@ static func _about_name(f: Dictionary, r: Dictionary, p: Dictionary, mine: Dicti
 				info = ChatFacts.boss_status(StringName(id), t)
 				if info == "":
 					info = ChatFacts.boss_info(StringName(id))
+			elif _has(n, ["กี่นาที", "เกิดใหม่", "กี่วิ", "นานไหม"]) and not _has(n, WHERE + LOOT):
+				var again := ChatFacts.boss_again(StringName(id))
+				if again != "":
+					info = "%s %s" % [again, ChatFacts.boss_status(StringName(id), t)]
 			elif _has(n, LOOT + RATE):
 				var loot := ChatFacts.boss_loot(StringName(id))
 				if loot != "":
@@ -664,10 +829,22 @@ static func doing_text(p: Dictionary, rng: RandomNumberGenerator) -> String:
 			return "แวะหมู่บ้านทำธุระแป๊บ เดี๋ยวกลับไปล่าต่อ"
 		"hunt":
 			if here != "":
-				return ["เก็บ%sอยู่ที่%s", "ฟาร์ม%sที่%sอยู่"][rng.randi() % 2] % ["ดาว" if star else "เลเวล", here]
+				return ["เก็บ%sอยู่ที่%s", "ฟาร์ม%sที่%sอยู่"][rng.randi() % 2] % ["ดาว" if star else "เลเวล", here] + _planned(p)
 	if here == "":
 		return "ตอนนี้ไม่ได้ทำอะไร ออฟไลน์อยู่"
 	return "อยู่ที่%s" % here
+
+
+## What it told the chat it would do next (ChatThreads.plan_for).
+static func _planned(p: Dictionary) -> String:
+	match ChatThreads.plan_for(int(p.get("index", -1))):
+		"fox":
+			return " เดี๋ยวจะไปตี%s" % FoxShrineData.BOSS_NAME
+		"wb":
+			return " เดี๋ยวไปบอสโลกต่อ"
+		"war":
+			return " เดี๋ยวไปกิลด์วอต่อ"
+	return ""
 
 
 static func title_text(p: Dictionary) -> String:
@@ -709,9 +886,14 @@ static func small_talk(text: String, p: Dictionary, tone: String, rng: RandomNum
 	if String(r.n).strip_edges().replace("?", "").replace(".", "").replace("!", "") == "":
 		pool = ["มีอะไรเหรอ พิมพ์มาได้เลยนะ", "หืม? ว่ามาเลย", "ว่าไง มีอะไรให้ช่วยไหม"]
 	elif bool(r.question):
-		for u in UNSURE:
-			for a in ASKED:
-				pool.append("%s %s" % [u, a])
+		var words := own_words(text)
+		if words != "":
+			for a in ASK_BACK:
+				pool.append(String(a) % words)
+		else:
+			for u in UNSURE:
+				for a in ASKED:
+					pool.append("%s %s" % [u, a])
 	else:
 		pool = SMALL.duplicate()
 		var idle := ChatBrain._idle(p, tone, rng)
@@ -723,10 +905,42 @@ static func small_talk(text: String, p: Dictionary, tone: String, rng: RandomNum
 	return String(pool[rng.randi() % pool.size()])
 
 
+## The heart of a question in the hero's own words ("เธอว่าฟ้าทำไมสีชมพูอ่ะ" -> "ฟ้าสีชมพู"), ""
+## when too little or too much is left, or it holds a number or a link. (The longer fillers
+## first: "อะไร" is no "อะ".)
+const FILLERS := ["หรือเปล่า", "เมื่อไหร่", "ถามหน่อย", "เท่าไหร่", "ช่วยบอก", "หน่อยสิ", "หรือยัง", "อยากรู้", "อย่างไร", "เมื่อไร", "ไว้บ้าง", "ครับผม", "คิดว่า", "คุณว่า", "ที่ไหน", "นายว่า", "รู้จัก", "เท่าไร", "เธอว่า", "ใช่ไหม", "ได้ไหม", "ขอถาม", "ยังไง", "หน่อย", "ครับ", "ทำไม", "บ้าง", "ป่าว", "มั้ย", "มั๊ย", "อะไร", "เหรอ", "แล้ว", "กี่", "คับ", "คือ", "ค่ะ", "จ้า", "จ๊ะ", "ป่ะ", "รู้", "ล่ะ", "หรอ", "อ่ะ", "ใคร", "ไหม", "คะ", "นะ", "อะ", "!", "?"]
+
+static func ask_back(text: String, rng: RandomNumberGenerator) -> String:
+	var words := own_words(text)
+	return String(ASK_BACK[rng.randi() % ASK_BACK.size()]) % words if words.length() >= 6 else ""
+
+
+static func own_words(text: String) -> String:
+	var s := text.strip_edges()
+	for w in FILLERS:
+		s = s.replace(String(w), " ")
+	while s.contains("  "):
+		s = s.replace("  ", " ")
+	s = s.strip_edges()
+	if s.length() < 3 or s.length() > 32 or s.contains("http") or s.contains("%") or s.contains("/") or _digit_rx().search(s) != null:
+		return ""
+	return s
+
+
+static var _digits: RegEx
+
+
+static func _digit_rx() -> RegEx:
+	if _digits == null:
+		_digits = RegEx.new()
+		_digits.compile("\\d")
+	return _digits
+
+
 # --- Voice -------------------------------------------------------------------------------
 
 static func voice_of(p: Dictionary) -> Dictionary:
-	return VOICES[absi(hash("voice|" + String(p.get("name", "")))) % VOICES.size()]
+	return VOICES["polite" if int(p.get("level", Game.MAX_LEVEL)) < ChatThreads.NEWBIE_LEVEL else ChatThreads.persona(p)]
 
 
 ## The reply in the player's own voice: its laugh, now and then its ending; cut to MAX at a
@@ -740,8 +954,13 @@ static func _finish(out: Dictionary, p: Dictionary, rng: RandomNumberGenerator) 
 	if String(v.laugh) != "555":
 		text = _laugh_rx().sub(text, String(v.laugh), true)
 	var end := String(v.end[clampi(int(p.get("gender", 0)), 0, 1)])
-	if end != "" and rng.randf() < float(v.rate) and not text.ends_with("?") and not text.ends_with("ไหม") and text.length() < MAX - 6:
-		text = "%s %s" % [text, end]
+	if end != "" and rng.randf() < float(v.rate) and text.length() < MAX - 6 and not ChatThreads.CLOSED.any(func(w): return text.ends_with(w)) \
+			and not ChatThreads.ASKS.any(func(w): return text.ends_with(w)) and not (end in ["นะ", "จ้า", "เนอะ"] and text.ends_with("นะ")):
+		var last := text.unicode_at(text.length() - 1)
+		# (Thai needs no gap before its polite word; a name or a number does)
+		if end == "ค่ะ" and text.ends_with("นะ"):
+			end = "คะ"
+		text += (" " if end == "แหะ ๆ" or last < 0x0E01 or last > 0x0E4E else "") + end
 	out["reply"] = cut(text)
 	if not out.has("action"):
 		out["action"] = "none"

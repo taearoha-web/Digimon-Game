@@ -13,8 +13,10 @@ extends Node
 ## may get one more (follow_chance), never more than MAX_FOLLOW_UPS after one line. The
 ## guild chat reaches the guild's online players: 0-2 of them answer, as guild mates.
 ## Without a party or a guild, a note says so. A buy request in the world chat is answered
-## by the stalls that have it, or by someone saying nobody sells it now (ChatTrade). The
-## answers are made in the game itself (ChatBrain: free, instant, offline): what the line
+## by the stalls that have it, or by someone saying nobody sells it now (ChatTrade); to one
+## player, in the party or the guild the one asked answers for itself (ChatTrade.answer_of),
+## and the hero's next line about it ("เท่าไหร่", "อยู่ตรงไหน") goes to the same keeper about
+## the same thing (_trade_follow). The answers are made in the game itself (ChatBrain: free, instant, offline): what the line
 ## is after and the player's own state decide the reply, and its action: join or leave the
 ## hero's party, or open the player's stall; the game's own rules still decide
 ## (Game.party_invite).
@@ -81,10 +83,17 @@ var _next_thread := 0
 var _posting := false
 ## While true (WorldPresence posting the members' own banter) a party line gets no answer.
 static var hold := false
-## Answers due later (the stalls answering a buy request): [{at, index, speaker, text}].
+## Answers due later (the stalls answering a buy request): [{at, index, speaker, text,
+## channel, seller}].
 var _timed: Array = []
-## The last buy request the hero typed (ChatTrade.parse), {} before any.
+## The last buy request the hero typed in the world chat (ChatTrade.parse), {} before any;
+## with the talk about it: `at` (_clock), `sellers` (the keepers who answered, the latest
+## last).
 var last_trade := {}
+## The same on the other channels: "direct|<i>", "party", "guild".
+var _trades := {}
+## Requests waiting for the stalls to be read (_when_read): {channel: {t, at, go}}.
+var _asked := {}
 
 
 func _ready() -> void:
@@ -171,16 +180,25 @@ func submit(text: String, target: Dictionary = {}) -> String:
 	if channel == "guild":
 		return _submit_guild(text)
 	var i := int(target.get("index", -1))
+	var hero_name := String(Game.profile.get("name", "ฮีโร่"))
+	if channel == "direct" and i >= 0 and _ask_trade(text, "direct", [i]):
+		return ""
 	if channel == "world" or i < 0:
 		channel = "world"
-		i = responder(text)
+		i = _next_speaker(text)
 		# The real players online hear it too.
 		Online.chat("world", text)
-	var hero_name := String(Game.profile.get("name", "ฮีโร่"))
 	# A buy request ("หาซื้อเพชรม่วง", "มีใครขายปีกไหม") is answered by the stalls that have
-	# it, or by someone saying nobody sells it now (ChatTrade).
+	# it, or by someone saying nobody sells it now (ChatTrade); the next line about it by the
+	# same keeper.
 	if channel == "world":
 		var req := ChatTrade.parse(text)
+		if req.is_empty() or req.has("ask"):
+			var next := ChatTrade.follow(text, _open_trade(last_trade))
+			if String(next.get("do", "")) == "new":
+				req = next.req
+			elif not next.is_empty() and _trade_follow(text, next):
+				return ""
 		if not req.is_empty():
 			return _submit_buy(text, req)
 	if i < 0:
@@ -226,16 +244,171 @@ func responder(text: String) -> int:
 	return near[absi(hash(text)) % near.size()]
 
 
+## Who answers the hero in the world chat: a line that goes on with the last answer ("แล้ว
+## บอสล่ะ", "มันอยู่ไหน") the player who gave it, while it is online; else responder.
+func _next_speaker(text: String) -> int:
+	var i := int(_world_last.get("index", -1))
+	var named := responder(text)
+	if i >= 0 and i != named and _clock - float(_world_last.at) <= FOLLOW_TIME and ChatMind.follows(text) \
+			and not (named >= 0 and text.to_lower().contains(String(WorldPlayers.entry(named).name).to_lower())) \
+			and not WorldPlayers.session_at(i, WorldPresence.clock()).is_empty():
+		named = i
+	_world_last = {"index": named, "at": _clock}
+	return named
+
+
+## Seconds a follow-up in the world chat still goes to the player who answered last.
+const FOLLOW_TIME := 120.0
+var _world_last := {}
+
+
 ## The hero's buy request in the world chat: the keepers who have it answer a few seconds
-## apart (at most ChatTrade.MAX_SELLERS), naming the lot, its price and where their stall
-## is (a bubble over the keeper when it stands here); otherwise one says nobody sells it.
+## apart (at most ChatTrade.MAX_SELLERS), naming the hero, the lot, its price and where
+## their stall is (a bubble over the keeper when it stands here); otherwise one says nobody
+## sells it. Answers still to come to an older request are dropped: one request at a time.
 func _submit_buy(text: String, req: Dictionary) -> String:
 	var hero_name := String(Game.profile.get("name", "ฮีโร่"))
 	Game.world_chat.emit(hero_name, text, HERO_COLOR)
+	_drop_timed("world")
 	last_trade = req
-	for a in ChatTrade.answers(req, WorldPresence.clock(), rng.randi(), hero_name):
-		_timed.append({"at": _clock + float(a.delay), "index": int(a.index), "speaker": String(a.speaker), "text": String(a.text)})
+	last_trade["at"] = _clock
+	last_trade["sellers"] = []
+	ChatTrade.hero_until = WorldPresence.chat_clock() + ChatTrade.FIRST_WAIT.y + ChatTrade.CLEAR
+	_when_read("world", _answer_buy.bind(req, rng.randi(), hero_name))
 	return ""
+
+
+## The stalls are read (at time t; the request was typed at `asked`): their answers.
+func _answer_buy(t: float, asked: float, req: Dictionary, seed_value: int, hero_name: String) -> void:
+	var said := ChatTrade.answers(req, t, seed_value, hero_name)
+	# Late ones (a cold start) keep their distance from each other.
+	var late := maxf(0.0, _clock - asked - float(said[0].delay)) if not said.is_empty() else 0.0
+	var wait := 0.0
+	for a in said:
+		wait = asked - _clock + float(a.delay) + late
+		if bool(a.get("instead", false)):
+			# "เอา" after "มีแต่…แทนไหม" is about what that keeper offered.
+			last_trade["instead_by"] = int(a.index)
+			last_trade["instead"] = a.get("req", {})
+		_timed.append({"at": _clock + wait, "index": int(a.index), "speaker": String(a.speaker), "text": String(a.text), "channel": "world", "seller": bool(a.get("seller", false))})
+	ChatTrade.hero_until = WorldPresence.chat_clock() + wait + ChatTrade.CLEAR
+
+
+## Calls `go` (t, when it was asked for, …) once the stalls are read: at once when they are
+## known, otherwise a few frames later (ChatTrade.read_stalls), so asking never stops the game.
+func _when_read(channel: String, go: Callable) -> void:
+	_asked[channel] = {"t": WorldPresence.clock(), "at": _clock, "go": go}
+	_read_on()
+
+
+func _read_on() -> void:
+	var until := Time.get_ticks_usec() + ChatTrade.READ_USEC
+	for channel in _asked.keys():
+		var e: Dictionary = _asked[channel]
+		var t := ChatTrade.read_stalls(float(e.t), until)
+		if t < 0.0:
+			if String(channel) == "world":
+				ChatTrade.hero_until = maxf(ChatTrade.hero_until, WorldPresence.chat_clock() + ChatTrade.CLEAR)
+			return
+		_asked.erase(channel)
+		(e.go as Callable).callv([t, float(e.at)])
+
+
+## The request `trade` while it is still talked about (ChatTrade.TALK_TIME), {} after.
+func _open_trade(trade: Dictionary) -> Dictionary:
+	return trade if not trade.is_empty() and _clock - float(trade.get("at", -INF)) <= ChatTrade.TALK_TIME else {}
+
+
+func _drop_timed(channel: String) -> void:
+	_asked.erase(channel)
+	_timed = _timed.filter(func(e): return String(e.get("channel", "world")) != channel)
+
+
+## The hero's next line in the world chat about the open request ("เท่าไหร่", "เอา 10 เม็ด"):
+## the keeper it is with answers (the one named in the line, otherwise the last who
+## answered, otherwise the first about to). False when no keeper answered it.
+func _trade_follow(text: String, next: Dictionary) -> bool:
+	var sellers: Array = (last_trade.get("sellers", []) as Array).duplicate()
+	for e in _timed:
+		if String(e.get("channel", "")) == "world" and bool(e.get("seller", false)) and sellers.is_empty():
+			sellers.append(int(e.index))
+	var now := WorldPresence.clock()
+	sellers = sellers.filter(func(k): return bool(WorldPlayers.state(int(k), now).online))
+	if sellers.is_empty():
+		return false
+	var i := int(sellers[-1])
+	for k in sellers:
+		if text.to_lower().contains(String(WorldPlayers.entry(int(k)).name).to_lower()):
+			i = int(k)
+	var hero_name := String(Game.profile.get("name", "ฮีโร่"))
+	var about: Dictionary = last_trade.get("instead", last_trade) if i == int(last_trade.get("instead_by", -1)) else last_trade
+	var line := ChatTrade.follow_line(i, next, about, now, hero_name)
+	if line == "":
+		return false
+	Game.world_chat.emit(hero_name, text, HERO_COLOR)
+	_drop_timed("world")
+	last_trade["at"] = _clock
+	var wait := rng.randf_range(ChatTrade.FIRST_WAIT.x, ChatTrade.FIRST_WAIT.y)
+	_timed.append({"at": _clock + wait, "index": i, "speaker": String(WorldPlayers.entry(i).name), "text": line, "channel": "world", "seller": true})
+	ChatTrade.hero_until = WorldPresence.chat_clock() + wait + ChatTrade.CLEAR
+	return true
+
+
+## A buy request (or the next line about one) typed to one player, the party or the guild:
+## one of `who` answers for itself (the first, or one whose stall has it). False when the line is no trade talk.
+func _ask_trade(text: String, channel: String, who: Array) -> bool:
+	if who.is_empty():
+		return false
+	var i := int(who[0])
+	var key := "%s|%d" % [channel, i] if channel == "direct" else channel
+	var open := _open_trade(_trades.get(key, {}))
+	var hero_name := String(Game.profile.get("name", "ฮีโร่"))
+	var req := ChatTrade.parse(text)
+	var line := ""
+	if req.is_empty() or req.has("ask"):
+		var next := ChatTrade.follow(text, open)
+		if String(next.get("do", "")) == "new":
+			req = next.req
+		elif not next.is_empty() and not (open.get("sellers", []) as Array).is_empty():
+			line = ChatTrade.follow_line(i, next, open, WorldPresence.clock(), hero_name, int(open.sellers[-1]))
+			open["at"] = _clock
+	# What this very line is about, and only what the game knows (small talk is ChatMind's).
+	if line == "" and (req.is_empty() or (bool(req.get("unknown", false)) and (req.get("choices", []) as Array).is_empty())):
+		return false
+	if channel == "direct":
+		Game.world_chat.emit(hero_name, "(ถึง %s) %s" % [String(WorldPlayers.entry(i).name), text], HERO_COLOR)
+	_drop_timed(channel)
+	var due := rng.randf_range(ChatTrade.FIRST_WAIT.x, ChatTrade.FIRST_WAIT.y)
+	if line != "":
+		_answer_ask(i, line, text, channel, due)
+	else:
+		_when_read(channel, _find_ask.bind(req, key, text, channel, who, due))
+	return true
+
+
+## The stalls are read: one of `who` answers the request typed to it, its party or its guild.
+func _find_ask(t: float, asked: float, req: Dictionary, key: String, text: String, channel: String, who: Array, due: float) -> void:
+	var i := int(who[0])
+	# Of several, the one whose stall has it.
+	if channel != "direct":
+		for o in ChatTrade.offers(req, t):
+			if who.has(int(o.index)):
+				i = int(o.index)
+				break
+	var line := ChatTrade.answer_of(i, req, t, String(Game.profile.get("name", "ฮีโร่")), rng)
+	req["at"] = _clock
+	var keeper := ChatTrade.keeper_for(i, req, t)
+	req["sellers"] = [] if keeper < 0 else [keeper]
+	_trades[key] = req
+	_answer_ask(i, line, text, channel, maxf(0.0, asked - _clock + due))
+
+
+func _answer_ask(i: int, line: String, text: String, channel: String, due: float) -> void:
+	if channel == "direct":
+		_remember(i, "hero", text)
+	else:
+		_remember_in("%s|%d" % [channel, i], "hero", text)
+	_timed.append({"at": _clock + due, "index": i, "speaker": String(WorldPlayers.entry(i).name), "text": line, "channel": channel, "seller": true})
 
 
 ## Says the answers that are due.
@@ -248,17 +421,36 @@ func _flush_timed() -> void:
 			continue
 		_timed.remove_at(k)
 		var i := int(e.index)
-		Game.world_chat.emit(String(e.speaker), String(e.text), ChatTrade.SELLER_COLOR if i >= 0 else NOTE_COLOR)
+		var channel := String(e.get("channel", "world"))
+		var text := String(e.text)
+		match channel:
+			"party", "guild":
+				_remember_in("%s|%d" % [channel, i], "player", text)
+				var g := WorldPlayers.guild_at(i, int(WorldPlayers.state(i, WorldPresence.clock()).level))
+				_post(channel, String(e.speaker), text, WorldPlayers.GUILD_COLORS.get(g, PLAYER_COLOR))
+			"direct":
+				_remember(i, "player", text)
+				Game.world_chat.emit("%s (ถึงคุณ)" % String(e.speaker), text, PLAYER_COLOR)
+			_:
+				Game.world_chat.emit(String(e.speaker), text, ChatTrade.SELLER_COLOR if i >= 0 else NOTE_COLOR)
+				if i >= 0:
+					_remember(i, "player", text)
+				if bool(e.get("seller", false)) and not last_trade.is_empty():
+					var sellers: Array = last_trade.get("sellers", [])
+					sellers.erase(i)
+					sellers.append(i)
+					last_trade["sellers"] = sellers
 		if i >= 0:
-			_remember(i, "player", String(e.text))
 			var p := _field_player(i)
 			if p != null:
-				p.bubble(String(e.text))
+				p.bubble(text)
+			if channel != "world":
+				replied.emit(i, text, "none")
 
 
 ## Answers still to come (tests).
 func timed_count() -> int:
-	return _timed.size()
+	return _timed.size() + _asked.size()
 
 
 # --- The party and guild chats ----------------------------------------------------------
@@ -277,6 +469,8 @@ func _submit_party(text: String) -> String:
 	if members.is_empty():
 		return ""
 	var who := party_responders(text, members)
+	if _ask_trade(text, "party", who):
+		return ""
 	var thread := _new_thread(MAX_FOLLOW_UPS)
 	var wait := 0.0
 	for i in who:
@@ -318,6 +512,8 @@ func _submit_guild(text: String) -> String:
 			break
 	var order := mates.duplicate()
 	order.sort_custom(func(a: int, b: int) -> bool: return hash("%d|%s" % [a, text]) < hash("%d|%s" % [b, text]))
+	if _ask_trade(text, "guild", who if not who.is_empty() else order):
+		return ""
 	var roll := rng.randf()
 	var count := maxi(who.size(), 0 if roll < 0.15 else (1 if roll < 0.6 else 2))
 	for i in order:
@@ -516,6 +712,11 @@ func request_body(i: int, text: String, channel: String) -> Dictionary:
 
 func _process(delta: float) -> void:
 	_clock += delta
+	if not _asked.is_empty():
+		_read_on()
+	elif not ChatTrade._reading.is_empty():
+		# The world players want to trade (WorldPresence._start_trade): read on for them.
+		ChatTrade.read_stalls(float(ChatTrade._reading.t), Time.get_ticks_usec() + ChatTrade.READ_USEC / 2)
 	if not _timed.is_empty():
 		_flush_timed()
 	if OS.has_feature("web") and not _composing.is_empty():

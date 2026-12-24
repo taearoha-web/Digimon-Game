@@ -583,9 +583,11 @@ func _update_skills() -> void:
 		if skill.is_empty():
 			slot.apply({}, 0.0, 0.0, false, false, 0, false)
 			continue
-		slot.cost = hero.mp_cost(skill)
-		slot.apply(skill, hero.cooldown_ratio(skill), float(hero.cooldowns.get(skill.id, 0.0)), int(Game.profile.mp) >= hero.mp_cost(skill),
-				Game.skill_unlocked(skill), Game.effective_rank(skill), false)
+		var cost := hero.mp_cost(skill)
+		var unlocked := Game.skill_unlocked(skill)
+		slot.cost = cost
+		slot.apply(skill, hero.cooldown_ratio(skill), float(hero.cooldowns.get(skill.id, 0.0)), int(Game.profile.mp) >= cost,
+				unlocked, maxi(1, Game.skill_rank(ClassData.rank_id(skill))) if unlocked else 0, false)
 		slot.set_held(ParasolBeam.left(hero, skill), float((skill.get("beam", {}) as Dictionary).get("secs", 10.0)))
 
 

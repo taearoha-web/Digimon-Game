@@ -153,6 +153,8 @@ func _ready() -> void:
 
 func _process(delta: float) -> void:
 	MemoryGuard.tick(get_tree(), delta)
+	# Every three minutes of play the game tidies itself up, a little a frame.
+	Housekeeping.tick(get_tree(), delta)
 	if OS.has_feature("web"):
 		RenderWatchdog.tick(get_tree(), delta, _render_watch_ok())
 	if OS.has_feature("web"):
@@ -182,20 +184,24 @@ func _process(delta: float) -> void:
 	if _ach_timer >= ACH_INTERVAL:
 		_check_achievements()
 	DailyPass.tick(delta)
-	# เขาวงกตหนึ่งในใต้หล้า: the world players' week worked out ahead, a little a frame.
+	# เขาวงกตหนึ่งในใต้หล้า: the world players' week worked out ahead, a little a frame;
+	# the next guild war's line-ups' gear, and the guilds' might of the rounds over (perf only).
 	MazeWar.warm(1500)
-	# The next guild war's line-ups' gear worked out ahead, a little a frame (perf only).
-	GuildWarData.warm_sides(1000)
+	if GuildLeague.warm_power(1000):
+		GuildWarData.warm_sides(1000)
 	_gq_timer += delta
 	if _gq_timer >= GQ_CHECK_INTERVAL:
 		_gq_timer = 0.0
 		if guild() > 0:
 			_guild_quest_announce()
 		GuildLeague.tick()
-		# The season's Legendary Guild Wings, minted once the season is over.
-		LegendWings.tick()
+		_wings_due = true
+	elif _wings_due:
+		# The season's Legendary Guild Wings, minted once the season is over, one a frame.
+		_wings_due = LegendWings.tick(-1.0, 1)
 		# หนึ่งในใต้หล้า's weekly crown: awarded once, and gone at its end (MazeCrown).
-		MazeCrown.settle()
+		if not _wings_due:
+			MazeCrown.settle()
 	# The hero's stall sells to AI players anywhere, also after the game was closed.
 	_stall_timer += delta
 	if _stall_timer >= PlayerStall.TICK_EVERY:
@@ -297,6 +303,11 @@ func class_data() -> Dictionary:
 	return data
 
 
+## The class's basic attack (class_data().attack, without working the bar out).
+func class_attack() -> Dictionary:
+	return JobData.resolve(class_id(), adv()).attack
+
+
 ## Every active skill of the class (the pool the bar is filled from). A class with
 ## skill lines (ClassData.has_lines): its 8 lines at the stage the hero has reached,
 ## then its star skills.
@@ -328,9 +339,25 @@ func passive_pool() -> Array:
 
 ## The bar's skills; a line on the bar is cast at the stage the hero has reached.
 func loadout_skills() -> Array:
-	var out: Array = []
 	var cls := class_id()
-	for id in loadout():
+	var bar := loadout()
+	# Asked for by the HUD, the auto-hunt and every cast: kept while everything it is made
+	# from stays as it is (class, step, level, bar, books, spent points, skill path).
+	var para: Variant = profile.get("paragon")
+	var key := [cls, adv(), int(profile.get("level", 1)), bar, books(), profile.get("attrs"), (para as Dictionary).get("skills") if para is Dictionary else null].hash()
+	if key != _bar_key or _bar_skills.size() != bar.size():
+		_bar_skills = _bar_now(cls, bar)
+		_bar_key = key
+	return _bar_skills.duplicate()
+
+
+var _bar_key := 0
+var _bar_skills: Array = []
+
+
+func _bar_now(cls: StringName, bar: Array) -> Array:
+	var out: Array = []
+	for id in bar:
 		var skill := ClassData.find_skill(cls, String(id))
 		if skill.has("skill_line"):
 			# A read book whose stat need is no longer met (after a stat reset) is skipped:
@@ -1128,6 +1155,7 @@ func load_game(from_slot := -1) -> bool:
 	_migrate_costume_items()
 	_settle_account_guild()
 	# หนึ่งในใต้หล้า's crown: the weeks ended while away, and every crown past its end.
+	MazeWar.pace_now()
 	MazeCrown.settle()
 	profile_changed.emit()
 	inventory_changed.emit()
@@ -1307,6 +1335,7 @@ func _record_web_session_sample() -> void:
 		"orphans": int(Performance.get_monitor(Performance.OBJECT_ORPHAN_NODE_COUNT)),
 		"fps": Engine.get_frames_per_second(), "quality": GameSettings.quality,
 		"pressure": MemoryGuard.pressure, "pressureRaises": MemoryGuard.raises, "heapMB": MemoryGuard.heap_mb,
+		"sweeps": Housekeeping.sweeps, "sweepPeakUsec": Housekeeping.peak_usec,
 		"scale3d": MemoryGuard.scale_3d, "emitters": get_tree().root.find_children("*", "CPUParticles3D", true, false).size(),
 		"renderFallback": RenderWatchdog.step, "flatScreens": RenderWatchdog.flat_count,
 		"starvedFrames": RenderWatchdog.starved_count, "pixelReads": RenderWatchdog.pixel_reads,
@@ -2912,8 +2941,14 @@ func skill_rank(skill_id: String) -> int:
 	return int(profile["skills"].get(skill_id, 0))
 
 
+## The hero's stars (paragon().level).
+func stars() -> int:
+	var p: Variant = profile.get("paragon")
+	return int((p as Dictionary).get("level", 0)) if p is Dictionary else 0
+
+
 func skill_unlocked(skill: Dictionary) -> bool:
-	return profile["level"] >= int(skill.level) and class_tier() >= ClassData.skill_tier(skill) and int(paragon().level) >= int(skill.get("star", 0)) and SkillBook.learned(profile, skill) and SkillBook.lacks(profile, skill) <= 0 and (not ChaturSkillData.is_chatur(skill) or ChaturSkillData.wears_full(profile))
+	return profile["level"] >= int(skill.level) and class_tier() >= ClassData.skill_tier(skill) and stars() >= int(skill.get("star", 0)) and SkillBook.learned(profile, skill) and SkillBook.lacks(profile, skill) <= 0 and (not ChaturSkillData.is_chatur(skill) or ChaturSkillData.wears_full(profile))
 
 
 ## 1 the class, then 2..5 for the four advancements (Lv.20/40/60/80); 0 an old Vagabond save.
@@ -5252,6 +5287,8 @@ func all_alts() -> Array[Dictionary]:
 
 const GQ_CHECK_INTERVAL := 30.0
 var _gq_timer := 0.0
+## The guilds' check of this half minute still has its wings and crown to look at.
+var _wings_due := false
 ## Today's drawn quests by "guild|day" (the draw never changes within a day).
 var _gq_cache := {}
 

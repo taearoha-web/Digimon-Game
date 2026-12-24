@@ -8,6 +8,13 @@ extends Node
 ## - a keeper who has it answers with the lot, the price and where its stall is (at most
 ##   three), through AiChat a few seconds after the hero's line; nobody has it: one answer
 ##   says so and where it comes from;
+## - whatever is named is what is answered: every piece, potion and material of the game by
+##   its full name, short names and sets, in a market that has them all (_named_things,
+##   _short_names, _one_market), the names a line may mean are asked back (_asked_back), what
+##   nobody may sell is told how it is got, lines that ask for nothing are left alone;
+## - the hero's next line is about the same thing and keeper (_follow_ups), one request is
+##   open at a time (_one_at_a_time), and the world players ask for certain things that
+##   suit them (_players_ask);
 ## - a stall's stock follows its keeper's level and stars (StallStock.lots_for / seller): a
 ##   low-level keeper never lays out high-tier gear, jewels or potions.
 ##   godot --headless --path . res://tests/integration/chat_trade_test.tscn
@@ -45,6 +52,16 @@ func _ready() -> void:
 	_sellers()
 	_nobody()
 	await _through_chat()
+	_named_things()
+	_short_names()
+	_not_requests()
+	_asked_back()
+	_never_sold()
+	_one_market()
+	await _follow_ups()
+	await _one_at_a_time()
+	_players_ask()
+	await _cold_start()
 	_threads()
 	_chatter()
 	_guild_and_party()
@@ -263,6 +280,454 @@ func _through_chat() -> void:
 	check(chat.last_trade.is_empty(), "a greeting is not a buy request")
 	chat.queue_free()
 	await get_tree().process_frame
+
+
+# --- What is named is what is answered ------------------------------------------------------
+
+const PHRASES := ["อยากได้%s", "อยากซื้อ%s", "หาซื้อ%sครับ", "มีใครขาย%sไหม", "ใครมี%sบ้าง", "WTB %s", "รับซื้อ%s", "ใครขาย%sบ้างคะ", "ขอซื้อ%sหน่อย", "ตามหา%sอยู่ค่ะ"]
+var _things: Array[Dictionary] = []
+
+
+## One of everything a player may name: [{item, name, tag (its set), cls, slot}].
+func _catalogue() -> Array[Dictionary]:
+	if not _things.is_empty():
+		return _things
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 21
+	var seen := {}
+	var add := func(item: Dictionary, tag: String) -> void:
+		if not item.is_empty() and not seen.has(_bare(item) + String(item.get("class", ""))):
+			seen[_bare(item) + String(item.get("class", ""))] = true
+			_things.append({"item": item, "name": _bare(item), "tag": tag, "cls": String(item.get("class", "")), "slot": String(item.get("slot", ""))})
+	for id in ItemData.JEWELS:
+		add.call(ItemData.jewel(id), "goods")
+	for id in ItemData.POTIONS:
+		add.call(ItemData.potion(id), "goods")
+	for cls in ClassData.CLASSES:
+		for slot in ItemData.SLOTS:
+			for stars in StarProgression.TIERS:
+				add.call(StarProgression.item(StringName(cls), int(stars), slot, rng), "star%d" % int(stars))
+			add.call(DivineGearData.item(StringName(cls), slot, rng), "divine")
+			add.call(SetGearData.item(String(cls), slot), "set")
+			add.call(Star350Gear.item(String(cls), slot), "sky")
+			add.call(Star500Gear.item(String(cls), slot), "heaven")
+			add.call(ChaturGear.item(String(cls), slot), "chatur")
+			for level in range(5, 100, 10):
+				add.call(ItemData.generate(level, StringName(cls), rng, 2, slot), "tier")
+		add.call(DragonGearData.weapon(StringName(cls), rng), "dragon")
+		add.call(DragonGearData.wings(StringName(cls), rng), "dragon")
+		add.call(ItemData.wings(rng, String(cls), 3), "wings")
+		add.call(StarWingData.item(String(cls), rng), "starwing")
+		add.call(Star500Gear.item(String(cls), "wings"), "heaven")
+		add.call(ChaturGear.item(String(cls), "wings"), "chatur")
+	return _things
+
+
+## A piece's name without its +, stars and grade word.
+static func _bare(item: Dictionary) -> String:
+	var name := ItemData.name_of(item)
+	if name.begins_with("+"):
+		name = name.substr(name.find(" ") + 1)
+	if name.begins_with("★"):
+		name = name.substr(name.find(" ") + 1)
+	for adj in ItemData.RARITY_ADJ:
+		if String(adj) != "":
+			name = name.trim_suffix(" " + String(adj))
+	return name
+
+
+## Everything in the game by its full name, in every way of asking: that and nothing else.
+func _named_things() -> void:
+	var wrong := {}
+	var asked := 0
+	var spent := 0
+	ChatTrade.parse("หาซื้อเพชรม่วง")
+	for thing in _catalogue():
+		var text := String(PHRASES[asked % PHRASES.size()]) % String(thing.name)
+		asked += 1
+		var from := Time.get_ticks_usec()
+		var req := ChatTrade.parse(text)
+		spent += Time.get_ticks_usec() - from
+		if not ChatTrade.matches(req, thing.item):
+			wrong[text] = "not taken for it (%s %s)" % [req.get("label", "-"), req.get("choices", "")]
+			continue
+		for other in _things:
+			if other.name != thing.name and (other.slot == thing.slot or thing.slot == "") and ChatTrade.matches(req, other.item):
+				wrong[text] = "also answered with %s" % other.name
+				break
+	for text in wrong.keys().slice(0, 25):
+		printerr("  ", text, " -> ", wrong[text])
+	check(asked >= 800 and wrong.is_empty(), "every thing by its full name is that thing alone (%d of %d wrong)" % [wrong.size(), asked])
+	var each := float(spent) / 1000.0 / float(asked)
+	print("chat_trade_test: %d names asked for, %.2f ms a line" % [asked, each])
+	check(each < 1.5, "a line is read in a moment (%.2f ms)" % each)
+
+
+## The short names and the ways players write: [what is typed, what it is: goods ids, or
+## the words of a piece {tag, slot, cls, name, base, level, plus, rarity}].
+func _short_names() -> void:
+	var hp := ["hp_s", "hp_m", "hp_l", "hp_xl", "hp_war", "hp_xxl", "hp_god"]
+	var mp := ["mp_s", "mp_m", "mp_l", "mp_xl", "mp_xxl"]
+	var goods := [
+		["อยากได้เพชรม่วง", ["purple"]], ["อยากซื้อเพชรม่วง", ["purple"]], ["หาซื้อม่วง 20 เม็ด", ["purple"]], ["หาซื้อเพชรมวง", ["purple"]], ["หาซื้อเพรชม่วง", ["purple"]], ["wtb purple 20", ["purple"]],
+		["อยากได้ชมพู", ["pink"]], ["หาซื้อเพชร ชมพู", ["pink"]], ["อยากซื้อเพชรชาออส", ["chaos"]], ["หาซื้อชาออส 5", ["chaos"]], ["อยากได้เพชร", ["purple", "pink", "chaos"]],
+		["หาซื้อเพชรม่วงกับเพชรชมพู", ["purple", "pink"]], ["อยากได้ขนนก", ["feather"]], ["ใครขายขนนกบ้าง", ["feather"]], ["อยากได้ขนกริฟฟิน", ["griffin_plume"]],
+		["อยากซื้อแก่นเทพ", ["set_core"]], ["หาซื้อแก่นเซต", ["set_core"]], ["อยากได้แก่นเทวาลัย", ["heaven_core"]], ["หาซื้อแก่นเทวาลัย 3 ชิ้น", ["heaven_core"]], ["หาซื้อแก่นจตุรเทพ", ["chatur_core"]], ["อยากได้แก่นอาชีพจตุรเทพ", ["chatur_core"]],
+		["อยากได้เขากวาง", ["stag_antler"]], ["หาซื้อเขาม้าทมิฬ", ["dark_steed_horn"]], ["หาซื้อเขาม้า", ["dark_steed_horn"]], ["อยากซื้อเขี้ยวหมาป่า", ["wolf_fang"]], ["หาซื้อเกล็ดเพลิง", ["drake_scale"]], ["อยากได้เกล็ดมังกรเพลิง", ["drake_scale"]],
+		["หาซื้อเกล็ดมังกรโบราณ", ["dragon_scale"]], ["หาซื้อเกล็ดบัว", ["lotus_scale"]], ["หาซื้อเกร็ดบัวดารา", ["lotus_scale"]], ["อยากได้ไข่มังกร", ["sky_dragon_egg"]], ["หาซื้อลูกแก้วจิ้งจอก", ["fox_orb"]], ["อยากได้กล่องเทพมังกร", ["dragon_chest"]],
+		["อยากได้ยาเลือด", hp], ["อยากซื้อยามานา", mp], ["หาซื้อยา", hp + mp], ["อยากได้ยาแดงเล็ก", ["hp_s"]], ["หาซื้อยาเลือดใหญ่ 50 ขวด", ["hp_l"]], ["หาซื้อยาเลือดสงคราม", ["hp_war"]], ["อยากได้ยามหาเทพ", ["hp_god"]], ["อยากซื้อยาเลือดเทพ", ["hp_xxl"]],
+		["หาซื้อยามานายักษ์", ["mp_xl"]], ["อยากได้ลูกกวาด", ["candy"]], ["หาซื้อใบวาร์ป", ["town_scroll"]],
+	]
+	for c in goods:
+		var req := ChatTrade.parse(String(c[0]))
+		var got: Array = (req.get("ids", []) as Array).duplicate()
+		var want: Array = (c[1] as Array).duplicate()
+		got.sort()
+		want.sort()
+		check(got == want and not req.has("ask"), "'%s' is %s (%s %s)" % [c[0], want, got, req.get("ask", "")])
+	var pieces := [
+		["อยากได้ดาบจตุรเทพ", {"tag": "chatur", "slot": "weapon", "base": "sword"}], ["อยากซื้อแหวนเทวาลัย", {"tag": "heaven", "slot": "ring"}], ["หาซื้อปีกจตุรเทพ", {"tag": "chatur", "slot": "wings"}],
+		["อยากได้สร้อยจตุรเทพ", {"tag": "chatur", "slot": "amulet"}], ["หาซื้อเกราะเทวาลัย", {"tag": "heaven", "slot": "armor"}], ["หาซื้อแหวนมังกรฟ้า", {"tag": "sky", "slot": "ring"}], ["อยากได้ดาบเทพมังกร", {"tag": "dragon", "slot": "weapon", "base": "sword"}],
+		["หาซื้อปีกเทพมังกร", {"tag": "dragon", "slot": "wings"}], ["หาซื้อแหวนเทวลัย", {"tag": "heaven", "slot": "ring"}], ["อยากได้แหวน เทวาลัย", {"tag": "heaven", "slot": "ring"}], ["หาซื้อแหวนสุริยคราส", {"tag": "star200", "slot": "ring"}],
+		["อยากซื้อหมวกราชันนภา", {"tag": "star150", "slot": "helm"}], ["หาซื้อรองเท้าผลึกคราม", {"tag": "star100", "slot": "boots"}], ["หาซื้อสร้อยอรุณพฤกษา", {"tag": "star50", "slot": "amulet"}],
+		["อยากได้แหวน ★350", {"tag": "sky", "slot": "ring"}], ["หาซื้อแหวนดาว 350", {"tag": "sky", "slot": "ring"}], ["หาซื้อแหวน 350", {"tag": "sky", "slot": "ring"}], ["หาซื้อเกราะ 250 ดาว", {"tag": "set", "slot": "armor"}],
+		["หาซื้ออาวุธสายธนู", {"slot": "weapon", "cls": "archer"}], ["อยากได้อาวุธนักบวชเทวาลัย", {"tag": "heaven", "slot": "weapon", "cls": "priest"}], ["หาซื้อแหวนสายดาบ ★150", {"tag": "star150", "slot": "ring", "cls": "warrior"}],
+		["หาซื้อปีกพฤกษาเทพ", {"name": "ปีกพฤกษาเทพ"}], ["อยากได้ปีกพันดาบ", {"name": "ปีกพันดาบเทวะ"}], ["หาซื้อโล่สุริยคราส", {"name": "โล่ป้อมสุริยคราส"}], ["อยากได้หอกจตุรเทพ", {"tag": "chatur", "slot": "weapon", "base": "spear"}],
+		["หาซื้อแหวนกับสร้อยเทวาลัย", {"tag": "heaven", "slots": ["ring", "amulet"]}], ["หาซื้อเกราะเทวาลัย +15", {"tag": "heaven", "slot": "armor", "plus": 15}], ["หาซื้อดาบ +9 Lv.80", {"slot": "weapon", "base": "sword", "plus": 9, "level": 80}],
+		["อยากได้แหวนระดับเทพนิยาย", {"slot": "ring", "rarity": 4}], ["หาซื้อชุดเทวาลัย", {"tag": "heaven"}], ["หาซื้อชุด 250 ดาว", {"tag": "set"}], ["ใครพอมีแหวนจตุรเทพบ้าง", {"tag": "chatur", "slot": "ring"}], ["อยากได้ปีก", {"slot": "wings"}], ["looking for sword", {"slot": "weapon", "base": "sword"}], ["i want to buy a ring", {"slot": "ring"}],
+	]
+	for c in pieces:
+		var req := ChatTrade.parse(String(c[0]))
+		var bad := ""
+		var right := 0
+		for thing in _catalogue():
+			var item: Dictionary = thing.item
+			# The piece as it is, and forged and levelled as asked: only the asked one will do.
+			var tries: Array = [item]
+			if c[1].has("plus") and String(item.get("kind", "")) == "equip":
+				var forged := item.duplicate(true)
+				forged["plus"] = int(c[1].plus)
+				forged["level"] = int(c[1].get("level", item.level))
+				tries.append(forged)
+			for one in tries:
+				var fits := _is_piece(one, thing, c[1])
+				if fits:
+					right += 1
+				if fits != ChatTrade.matches(req, one) and bad == "":
+					bad = "%s %s" % ["misses" if fits else "takes", ItemData.name_of(one)]
+		check(bad == "" and right > 0 and not req.has("ask"), "'%s' is just that: %s (%s %s, %d fit)" % [c[0], bad, req.get("label", "-"), req.get("ask", ""), right])
+
+
+static func _is_piece(item: Dictionary, thing: Dictionary, want: Dictionary) -> bool:
+	if String(item.get("kind", "")) != "equip":
+		return false
+	return not ((want.has("tag") and thing.tag != want.tag) or (want.has("slot") and thing.slot != want.slot) or (want.has("slots") and not (want.slots as Array).has(thing.slot))
+		or (want.has("cls") and thing.cls != want.cls) or (want.has("name") and thing.name != want.name) or (want.has("base") and String(item.get("base", "")) != want.base)
+		or (want.has("plus") and int(item.get("plus", 0)) != int(want.plus)) or (want.has("level") and int(item.get("level", 0)) != int(want.level)) or (want.has("rarity") and int(item.get("rarity", 0)) != int(want.rarity)))
+
+
+func _not_requests() -> void:
+	for text in ["หาปาร์ตี้ลงดันหน่อย", "หาเพื่อนไปตีบอส", "อยากได้เพื่อน", "ต้องการคนช่วยตีบอส", "ใครมีเวลาบ้าง", "ใครมีเวลายามเย็นไหม", "หากิลด์อยู่ครับ", "ใครมีกิลด์แนะนำบ้าง", "พยายามต่อไป", "ยามเฝ้าประตูอยู่ไหน", "ทางยาวจัง",
+			"ขายเพชรม่วง 10 เม็ด", "ขายดาบ สนใจไหม", "ใครอยากได้แหวนเทวาลัยบ้าง", "ใครรับซื้อเพชรบ้าง", "ได้แหวนเทวาลัยแล้ว", "มีแหวนเทวาลัยแล้ว", "ซื้อเพชรม่วงมาแล้ว", "ไม่อยากได้ดาบ", "ไม่ซื้อนะ", "ไปซื้อข้าวก่อนนะ", "อยากซื้อข้าว", "ไปกินยาก่อน",
+			"ดาบเทวาลัยดรอปที่ไหน", "อยากได้ปีกต้องทำยังไง", "เพชรม่วงใช้ทำอะไร", "แหวนอะไรดี", "ตีบวกแหวนได้ไหม", "the spot was scaled", "i am waiting for the string", "what a potent boss", "ring me later", "หาบอสไม่เจอ", "หาทางออกไม่เจอ", "ใครมีคำถามบ้าง",
+			"อยากได้กำลังใจ", "อยากได้เสื้อใหม่", "อยากได้แหวนแต่งงาน", "อยากได้ขนมปัง", "อยากได้ปีกไก่ทอด", "หายาไม่เจอ", "ใครมีแฟนแล้วบ้าง", "หาทีมลงเขาวงกต", "ต้องการฮีลคนนึง", "วันนี้ยาวแน่", "อยากนอน", "อยากได้เวลเยอะๆ", "มีใครอยู่ไหม", "เขาว่ากันว่าบอสเกิดแล้ว", "แก่นของเกมคือสนุก", "ใครมีดิสกิลด์บ้าง", "ขอบคุณครับ", "ไม่มีเพชรเลย"]:
+		var req := ChatTrade.parse(text)
+		check(req.is_empty(), "'%s' asks to buy nothing (%s %s)" % [text, req.get("label", ""), req.get("ask", "")])
+
+
+## A name that may be several things, or none of the game's: asked back with real names.
+func _asked_back() -> void:
+	var names := {}
+	for thing in _catalogue():
+		names[String(thing.name)] = true
+	for c in [["หาซื้อเขา", ["เขาม้าทมิฬ", "เขากวางเรืองแสง"]], ["อยากได้เกล็ดมังกร", ["เกล็ดมังกรเพลิง", "เกล็ดมังกรโบราณ"]], ["หาซื้อแก่น", ["แก่นเทพหลอมเซต", "แก่นเทวาลัย", "แก่นอาชีพจตุรเทพ"]], ["อยากได้เพชรดำ", ["เพชรม่วง", "เพชรชมพู", "เพชรชาออส"]], ["หาซื้อดาบมังกร", []], ["หาซื้อดาบเทพ", []]]:
+		var req := ChatTrade.parse(String(c[0]))
+		var choices: Array = req.get("choices", [])
+		check(String(req.get("ask", "")) == "which" and choices.size() >= 2 and choices.all(func(n): return names.has(String(n))), "'%s' is asked back with real names (%s)" % [c[0], choices])
+		for n in c[1]:
+			check(choices.has(n), "'%s' may be %s (%s)" % [c[0], n, choices])
+		var lines := ChatTrade.answers(req, -1.0, 4, "ผู้ซื้อQA")
+		check(lines.size() == 1 and String(lines[0].text).contains("ผู้ซื้อQA") and choices.all(func(n): return String(lines[0].text).contains(String(n))) and String(lines[0].text).ends_with("?"), "one asks which (%s)" % [lines.map(func(x): return x.text)])
+		for n in choices:
+			var next := ChatTrade.follow("เอา" + String(n), req)
+			check(String(next.get("do", "")) == "new" and String(next.req.get("label", "")) == String(n), "then '%s' picks it (%s)" % [n, next])
+		var first := ChatTrade.follow("อันแรก", req)
+		check(String(first.get("do", "")) == "new" and String(first.req.get("label", "")) == String(choices[0]), "'อันแรก' picks %s (%s)" % [choices[0], first])
+	# What the game has not at all.
+	var none := ChatTrade.parse("หาซื้อแหวนเทพมังกร")
+	var said := ChatTrade.answers(none, -1.0, 4, "ผู้ซื้อQA")
+	check(said.size() == 1 and String(said[0].text).contains("ไม่มีแหวนเทพมังกร"), "no such ring is said (%s)" % [said.map(func(x): return x.text)])
+
+
+## What no stall may lay out is told how it is got, not "nobody sells it now".
+func _never_sold() -> void:
+	for c in [["หาซื้อม้าทมิฬ", "เมนูสัตว์ขี่"], ["อยากได้กริฟฟิน", "เมนูสัตว์ขี่"], ["มีใครขายจิ้งจอกเก้าหางไหม", "ลูกแก้วจิ้งจอก"], ["หาซื้อสัตว์เลี้ยง", "ผู้ดูแลสัตว์เลี้ยง"], ["หาซื้อคอสตูม", "ร้านแลกของรางวัล"], ["หาซื้อตำรา Brandish", "ปรมาจารย์สกิล"],
+			["หาซื้อลูกแก้วจิ้งจอก", "บอสโลก"], ["หาซื้อเขาม้าทมิฬ", UnderworldData.TITLE], ["หาซื้อใบวาร์ป", "ร้านค้า"], ["อยากได้ดาบจตุรเทพ", ChaturGear.CORE_NAME], ["หาซื้อดาบเทพมังกร", DragonGearData.FIELD], ["หาซื้อปีกตำนานแห่งกิลด์", "กิลด์"]]:
+		var req := ChatTrade.parse(String(c[0]))
+		var lines := ChatTrade.answers(req, -1.0, 2, "ผู้ซื้อQA")
+		var text := String(lines[0].text) if lines.size() == 1 else ""
+		check(text.contains(String(req.get("label", "?"))) and text.contains("ผู้ซื้อQA") and text.contains(String(c[1])) and not text.contains("ไม่มีใครขาย"), "'%s': how it is got (%s)" % [c[0], lines.map(func(x): return x.text)])
+
+
+## A market where every keeper has something else and together they have everything: the
+## answers name what was asked, whoever is asked and however busy the stalls.
+func _one_market() -> void:
+	var t := WorldPresence.clock()
+	_lay_out(t, _catalogue().map(func(x): return x.item))
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 5
+	var sold := 0
+	var wrong := 0
+	var longest := 0
+	var long := ""
+	for n in 260:
+		var thing: Dictionary = _things[rng.randi() % _things.size()]
+		var req := ChatTrade.parse(String(PHRASES[n % PHRASES.size()]) % String(thing.name))
+		for a in ChatTrade.answers(req, t, n, "ผู้ซื้อQA"):
+			var text := String(a.text)
+			if bool(a.get("seller", false)):
+				sold += 1
+			longest = maxi(longest, text.length())
+			if not text.contains("ผู้ซื้อQA") or not text.contains(String(thing.name)):
+				wrong += 1
+				printerr("  %s: %s" % [thing.name, text])
+	check(sold > 150 and wrong == 0, "in a market with everything the answers are the thing asked for (%d answers, %d wrong)" % [sold, wrong])
+	for thing in _things:
+		var req := ChatTrade.parse("หาซื้อ" + String(thing.name))
+		var text := ChatTrade.plain_answer(req, "ชื่อยาวสิบหกตัวนะ", rng)
+		text = ChatTrade.none_line(req, "ชื่อยาวสิบหกตัวนะ", rng) if text == "" else text
+		if text.length() > longest:
+			longest = text.length()
+			long = text
+	check(longest <= 200, "every answer fits a line sent to the others (%d letters: %s)" % [longest, long])
+	# Nobody has it: said by its name, and at most one other thing, openly as another.
+	var rings := _things.filter(func(x): return x.tag == "heaven" and x.slot == "ring")
+	_lay_out(t, _things.filter(func(x): return x.tag == "sky" and x.slot == "ring").map(func(x): return x.item))
+	for ring in rings.slice(0, 5):
+		var lines := ChatTrade.answers(ChatTrade.parse("หาซื้อ" + String(ring.name)), t, 3, "ผู้ซื้อQA")
+		check(lines.size() >= 1 and lines.size() <= 2 and String(lines[0].text).contains("ไม่มีใครขาย" + String(ring.name)), "nobody sells %s is said (%s)" % [ring.name, lines.map(func(x): return x.text)])
+		if lines.size() == 2:
+			var text := String(lines[1].text)
+			var own: Dictionary = ChatTrade.stalls(t).filter(func(x): return int(x.index) == int(lines[1].index))[0]
+			check(text.contains("ไม่มี" + String(ring.name)) and text.contains("มีแต่") and text.contains(ItemData.name_of(own.lots[0].item)), "another ring is offered as another (%s)" % text)
+			check(String(own.lots[0].item["class"]) == String(ring.cls), "that the same class can wear (%s)" % text)
+	# Gear for materials, one jewel for another: never offered.
+	_lay_out(t, [ItemData.jewel("pink", 5), ItemData.potion("hp_l")])
+	check(ChatTrade.answers(ChatTrade.parse("หาซื้อเพชรม่วง"), t, 3, "ผู้ซื้อQA").size() == 1, "no other jewel is offered for a purple one")
+	# As many as asked for come first.
+	_lay_out(t, [ItemData.jewel("purple", 4), ItemData.jewel("purple", 30), ItemData.jewel("purple", 6)])
+	var many := ChatTrade.answers(ChatTrade.parse("หาซื้อเพชรม่วง 20 เม็ด"), t, 3, "ผู้ซื้อQA")
+	check(many.size() == 3 and String(many[0].text).contains("เพชรม่วง 30 เม็ด"), "the stall with 20 answers first (%s)" % [many.map(func(x): return x.text)])
+	# Two things at once: each has its answer.
+	_lay_out(t, [ItemData.jewel("purple", 4), ItemData.jewel("purple", 5), ItemData.jewel("purple", 6), ItemData.jewel("chaos", 6)])
+	var both := ChatTrade.answers(ChatTrade.parse("หาซื้อเพชรม่วงกับชาออส"), t, 3, "ผู้ซื้อQA")
+	check(both.any(func(a): return String(a.text).contains("เพชรม่วง")) and both.any(func(a): return String(a.text).contains("เพชรชาออส")), "both are answered (%s)" % [both.map(func(x): return x.text)])
+	ChatTrade._stalls = {}
+
+
+## The market of time t: `items` one to a keeper (the roster around again), at 100 each.
+func _lay_out(t: float, items: Array) -> void:
+	var keepers := {}
+	for n in items.size():
+		var i := n % WorldPlayers.size()
+		if not keepers.has(i):
+			keepers[i] = {"index": i, "name": String(WorldPlayers.entry(i).name), "lots": []}
+		keepers[i].lots.append({"item": items[n], "price": 100 * maxi(1, int(items[n].get("count", 1))), "k": (keepers[i].lots as Array).size()})
+	ChatTrade._stalls = {"key": ChatTrade._market_key(t), "list": keepers.values()}
+
+
+func _say(chat: AiChat, text: String, target := {"index": -1, "channel": "world"}) -> Array:
+	said.clear()
+	chat.submit(text, target)
+	while not chat._asked.is_empty():
+		chat._process(0.001)
+	for n in 40:
+		chat._process(0.4)
+	return said.filter(func(x): return not String(x.who).contains("ผู้ซื้อQA")).map(func(x): return {"who": x.who, "text": x.text, "channel": x.channel})
+
+
+## The next lines are about the same thing at the same stall, all true now.
+func _follow_ups() -> void:
+	var chat := AiChat.new()
+	add_child(chat)
+	await get_tree().process_frame
+	var want := _wanted()
+	var answers := _say(chat, String(want.text))
+	check(answers.size() >= 1 and (chat.last_trade.sellers as Array).size() >= 1, "somebody sells %s (%s)" % [want.name, answers])
+	var keeper := int(chat.last_trade.sellers[-1])
+	var who := String(WorldPlayers.entry(keeper).name)
+	for line in ["เท่าไหร่", "อยู่ตรงไหน", "มีอีกไหม", "ถูกกว่านี้มีไหม", "เอา 10 อัน"]:
+		var back := _say(chat, line)
+		check(back.size() == 1 and String(back[0].who) == who and String(back[0].text).contains(String(want.name)) and String(back[0].text).contains("ผู้ซื้อQA"), "'%s': %s about %s (%s)" % [line, who, want.name, back])
+	# "ถูกกว่า" is only said of a stall that is.
+	var t := WorldPresence.clock()
+	_lay_out(t, [ItemData.jewel("purple", 6), ItemData.jewel("purple", 40)])
+	var purple := ChatTrade.parse("หาซื้อเพชรม่วง")
+	check(not ChatTrade.follow_line(0, {"do": "cheaper"}, purple, t, "ผู้ซื้อQA").contains("ถูกกว่านะ"), "40 at the same price each are not cheaper than 6")
+	var fair := ChatTrade.follow_line(1, {"do": "cheaper"}, purple, t, "ผู้ซื้อQA")
+	check(fair.contains("ตกเม็ดละ 100 ทอง") and fair.contains("ร้าน %s มีกองเล็กกว่า เพชรม่วง 6 เม็ด ราคา 600 ทอง" % WorldPlayers.entry(0).name), "it says what one costs, and who has a smaller lot (%s)" % fair)
+	ChatTrade._stalls.list[1].lots[0].price = 3000
+	check(ChatTrade.follow_line(0, {"do": "cheaper"}, purple, t, "ผู้ซื้อQA").contains("ร้าน %s ถูกกว่านะ" % WorldPlayers.entry(1).name), "40 at a lower price each are")
+	ChatTrade._stalls = {}
+	# Another thing: asked for now, and asked back and picked.
+	var pink := _say(chat, "แล้วเพชรชมพูล่ะ")
+	check(not pink.is_empty() and pink.all(func(x): return String(x.text).contains("เพชรชมพู")), "'แล้วเพชรชมพูล่ะ' asks for that (%s)" % [pink])
+	var ring := ChatTrade.parse("หาซื้อแหวนราชสีห์สุริยคราส")
+	var next := ChatTrade.follow("แล้วสร้อยล่ะ", ring)
+	check(String(next.get("do", "")) == "new" and Array(next.req.get("names", [])) == ["สร้อยราชสีห์สุริยคราส"], "'แล้วสร้อยล่ะ' after a ring is the amulet of its set (%s)" % [next])
+	for line in ["ไปตีบอสกันไหม", "สวัสดีครับ", "วันนี้เล่นถึงกี่โมง", "เอาไงดีวันนี้ไปลงดันกันดีกว่า"]:
+		check(ChatTrade.follow(line, purple).is_empty(), "'%s' is another talk (%s)" % [line, ChatTrade.follow(line, purple)])
+	var which := _say(chat, "หาซื้อเขา")
+	check(which.size() == 1 and String(which[0].text).contains("เขากวางเรืองแสง"), "'เขา' is asked back (%s)" % [which])
+	var picked := _say(chat, "กวาง")
+	check(not picked.is_empty() and picked.all(func(x): return String(x.text).contains("เขากวางเรืองแสง") and not String(x.text).contains("เขาม้าทมิฬ")), "'กวาง' picks the antler (%s)" % [picked])
+	# To one player: it answers for itself, and then about the same.
+	var asked := _say(chat, String(want.text), {"index": keeper, "channel": "direct"})
+	check(asked.size() == 1 and String(asked[0].who).begins_with(who) and String(asked[0].text).contains(String(want.name)), "asked directly %s answers about %s (%s)" % [who, want.name, asked])
+	var price := _say(chat, "เท่าไหร่", {"index": keeper, "channel": "direct"})
+	check(price.size() == 1 and String(price[0].text).contains(String(want.name)) and String(price[0].text).contains("ทอง"), "and its price (%s)" % [price])
+	# In the party: the member whose stall has it answers, the others' stalls are named else.
+	var idle := -1
+	for i in WorldPlayers.size():
+		var s := WorldPlayers.state(i, WorldPresence.clock())
+		if idle < 0 and bool(s.online) and String(s.doing) != "stall":
+			idle = i
+	Game.world_party.assign([idle, keeper])
+	var told := _say(chat, "ใครมี%sขายบ้าง" % want.name, {"index": -1, "channel": "party"})
+	check(told.size() == 1 and String(told[0].channel) == "party" and String(told[0].text).contains(String(want.name)) and String(told[0].text).contains("ผู้ซื้อQA"), "in the party one answers about %s (%s)" % [want.name, told])
+	Game.world_party.assign([idle])
+	told = _say(chat, "หาซื้อ%s" % want.name, {"index": -1, "channel": "party"})
+	check(told.size() == 1 and String(told[0].text).contains("เราไม่ได้ขายนะ แต่ร้าน") and String(told[0].text).contains(String(want.name)), "one with no stall names a stall that has it (%s)" % [told])
+	Game.world_party.clear()
+	chat.queue_free()
+	await get_tree().process_frame
+
+
+## A second request takes the place of the first, and no world player asks for something, nor
+## goes on with its talk, before the hero's answers are out.
+func _one_at_a_time() -> void:
+	WorldPresence.chat_clock_override = 5000.0
+	var chat := AiChat.new()
+	add_child(chat)
+	await get_tree().process_frame
+	said.clear()
+	chat.submit("หาซื้อเพชรม่วง", {"index": -1, "channel": "world"})
+	chat.submit("หาซื้อเพชรชาออส", {"index": -1, "channel": "world"})
+	for n in 40:
+		chat._process(0.4)
+	var back := said.filter(func(x): return String(x.who) != "ผู้ซื้อQA")
+	check(not back.is_empty() and back.all(func(x): return String(x.text).contains("เพชรชาออส")), "only the latest request is answered (%s)" % [back.map(func(x): return x.text)])
+	var presence := _presence()
+	chat.submit("หาซื้อเพชรม่วง", {"index": -1, "channel": "world"})
+	said.clear()
+	check(not presence._online.slice(0, 40).any(func(s): return presence._start_trade(s)) and said.is_empty(), "no other request opens while the hero's is")
+	presence._queue.append({"at": 0.0, "channel": "world", "state": presence._online[0], "options": ["มีแหวนขาย"], "put_off": 0})
+	presence._flush_queue()
+	check(said.is_empty() and presence._queue.is_empty(), "the talk that was going on gives way")
+	WorldPresence.chat_clock_override += 60.0
+	check(presence._online.any(func(s): return presence._start_trade(s)), "a minute later they ask again")
+	presence.free()
+	chat.queue_free()
+	await get_tree().process_frame
+
+
+## Right after a start nobody's forging is worked out: the stalls are read a little each
+## frame, the hero's line stands at once, and the answers are those a read in one go gives.
+func _cold_start() -> void:
+	var chat := AiChat.new()
+	add_child(chat)
+	await get_tree().process_frame
+	WorldPresence.chat_clock_override = 20000.0
+	ChatTrade.hero_until = -1.0
+	WorldGear.clear()
+	ChatTrade._stalls = {}
+	ChatTrade._reading = {}
+	ChatTrade._read_at = -INF
+	var presence := _presence()
+	check(not presence._online.slice(0, 40).any(func(s): return presence._start_trade(s)), "the world players' trades wait for the stalls to be read")
+	presence.free()
+	said.clear()
+	var from := Time.get_ticks_usec()
+	chat.submit("หาซื้อเพชรม่วง", {"index": -1, "channel": "world"})
+	var worst := Time.get_ticks_usec() - from
+	check(said.size() == 1 and String(said[0].text) == "หาซื้อเพชรม่วง" and not chat._asked.is_empty(), "the hero's line stands at once, the stalls are still being read (%s)" % [said])
+	var frames := 0
+	var t := float(ChatTrade._reading.get("t", 0.0))
+	while not chat._asked.is_empty() and frames < 20000:
+		frames += 1
+		var a := Time.get_ticks_usec()
+		chat._process(0.016)
+		worst = maxi(worst, Time.get_ticks_usec() - a)
+	print("chat_trade_test: a cold market read over %d frames in %.0f ms, %.1f ms the longest" % [frames, (Time.get_ticks_usec() - from) / 1000.0, worst / 1000.0])
+	check(frames > 5 and chat._asked.is_empty() and ChatTrade.is_read(t), "it is read over many frames (%d)" % frames)
+	var bit: Array = (ChatTrade._stalls.get("list", []) as Array).duplicate(true)
+	ChatTrade._stalls = {}
+	check(not bit.is_empty() and str(bit) == str(ChatTrade.stalls(t)), "read bit by bit it is the same market (%d stalls)" % bit.size())
+	for n in 60:
+		chat._process(0.4)
+	check(said.size() >= 2 and said.slice(1).all(func(x): return String(x.text).contains("เพชรม่วง")), "and answered (%s)" % [said])
+	ChatTrade.hero_until = -1.0
+	chat.queue_free()
+	await get_tree().process_frame
+
+
+func _presence() -> WorldPresence:
+	var presence := WorldPresence.new()
+	var t := WorldPresence.clock()
+	for i in WorldPlayers.size():
+		var s := WorldPlayers.state(i, t)
+		if bool(s.online):
+			presence._online.append(s)
+	return presence
+
+
+## The world players ask for one certain thing by its full name, that they can use; the
+## answers are about it and name who asked; the last word fits the answers.
+func _players_ask() -> void:
+	WorldPresence.chat_clock_override = 8000.0
+	ChatTrade.hero_until = -1.0
+	var presence := _presence()
+	var names := {}
+	for thing in _catalogue():
+		names[String(thing.name)] = true
+	seed(12)
+	var talks := 0
+	var closed := 0
+	var kinds := {}
+	for tries in 200:
+		if talks >= 40:
+			break
+		var s: Dictionary = presence._online[randi() % presence._online.size()]
+		said.clear()
+		if String(s.doing) == "stall" or not presence._start_trade(s):
+			continue
+		talks += 1
+		for n in 60:
+			WorldPresence.chat_clock_override += 0.5
+			presence._flush_queue()
+		WorldPresence.chat_clock_override += 70.0
+		var ask := String(said[0].text)
+		var req := ChatTrade.parse(ask)
+		kinds[String(req.get("kind", ""))] = true
+		var thing := String(req.names[0]) if req.has("names") else (ItemData.name_of({"kind": req.kind, "id": req.ids[0]}) if req.has("ids") else "")
+		check(names.has(thing) and ask.contains(thing), "%s asks for one certain thing (%s)" % [s.name, ask])
+		if String(req.get("kind", "")) == "equip":
+			var piece: Dictionary = _things.filter(func(x): return x.name == thing)[0].item
+			check(String(piece.get("class", "")) in ["", String(s["class"])] and int(piece.level) <= int(s.level) + int(s.stars), "that a %s Lv.%d ★%d can wear (%s)" % [s["class"], s.level, s.stars, ask])
+		var priced := said.filter(func(x): return String(x.who) != String(s.name) and String(x.text).contains("ราคา") or String(x.text).contains("ทางนี้"))
+		for x in said.slice(1):
+			if String(x.who) != String(s.name):
+				check(String(x.text).contains(String(s.name)) and String(x.text).contains(thing), "%s answers %s about %s (%s)" % [x.who, s.name, thing, x.text])
+				continue
+			closed += 1
+			var text := String(x.text)
+			check(x == said[-1], "the buyer has the last word (%s)" % text)
+			if text.contains("แวะ") or text.contains("เดินไป") or text.contains("กลับหมู่บ้าน"):
+				check(not priced.is_empty() and priced.any(func(p): return text.contains(String(p.who))), "it goes to one who answered (%s)" % text)
+				check(String(s.place) == "town" or text.contains("กลับหมู่บ้าน"), "from the field only once back (%s, %s)" % [s.place, text])
+	print("chat_trade_test: %d players asked for something, %d had the last word, %s" % [talks, closed, kinds.keys()])
+	check(talks >= 30 and closed >= 15 and kinds.size() >= 2, "the players trade in the chat (%d talks, %d closed, %s)" % [talks, closed, kinds.keys()])
+	presence.free()
 
 
 func _threads() -> void:
