@@ -1151,6 +1151,18 @@ func _not_yet_open(quest: Dictionary) -> String:
 	return " (เข้าได้เมื่อถึงเลเวล %d)" % level if int(Game.profile.level) < level else ""
 
 
+## What a quest gives besides EXP and gold (_reward_quest): " • ยาเลือดเล็ก ×5 • อาวุธหายาก Lv.8".
+func _quest_things(quest: Dictionary) -> String:
+	var out := ""
+	for entry in quest.items:
+		out += " • %s ×%d" % [ItemData.name_of(ItemData.potion(String(entry[0]), 1)), int(entry[1])]
+	if quest.has("gear"):
+		out += " • อาวุธ%s Lv.%d" % [ItemData.RARITY_NAMES[int(quest.gear[1])], int(quest.gear[0])]
+	if quest.has("star_gear"):
+		out += " • อุปกรณ์ %d ดาว 1 ชิ้น" % int(quest.star_gear)
+	return out
+
+
 func _talk_elder() -> void:
 	var quest_id := QuestData.current_quest()
 	if quest_id == "":
@@ -1165,9 +1177,9 @@ func _talk_elder() -> void:
 			if problem != "":
 				dialog.say(name_text, problem)
 				return
-			dialog.say(name_text, "เควสต์: %s\n%s\nเป้าหมาย: ปราบ%s %d ตัว ที่%s%s\nรางวัล: EXP %s • เหรียญ %s" % [quest.name, quest.desc,
+			dialog.say(name_text, "เควสต์: %s\n%s\nเป้าหมาย: ปราบ%s %d ตัว ที่%s%s\nรางวัล: EXP %s • เหรียญ %s%s" % [quest.name, quest.desc,
 				MonsterData.get_monster(StringName(quest.target)).name, int(quest.count), ZoneData.get_zone(StringName(quest.zone)).name, _not_yet_open(quest),
-				PlayerStall.thousands(int(quest.exp)), PlayerStall.thousands(int(quest.gold))], [
+				PlayerStall.thousands(int(quest.exp)), PlayerStall.thousands(int(quest.gold)), _quest_things(quest)], [
 				{"label": "รับเควสต์", "action": func():
 					Game.set_quest(quest_id, "active", 0)
 					Game.say("รับเควสต์: %s" % quest.name, &"quest")}, {"label": "ไว้ก่อน"}])
