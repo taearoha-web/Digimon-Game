@@ -393,7 +393,7 @@ func _short_names() -> void:
 		["หาซื้ออาวุธสายธนู", {"slot": "weapon", "cls": "archer"}], ["อยากได้อาวุธนักบวชเทวาลัย", {"tag": "heaven", "slot": "weapon", "cls": "priest"}], ["หาซื้อแหวนสายดาบ ★150", {"tag": "star150", "slot": "ring", "cls": "warrior"}],
 		["หาซื้อปีกพฤกษาเทพ", {"name": "ปีกพฤกษาเทพ"}], ["อยากได้ปีกพันดาบ", {"name": "ปีกพันดาบเทวะ"}], ["หาซื้อโล่สุริยคราส", {"name": "โล่ป้อมสุริยคราส"}], ["อยากได้หอกจตุรเทพ", {"tag": "chatur", "slot": "weapon", "base": "spear"}],
 		["หาซื้อแหวนกับสร้อยเทวาลัย", {"tag": "heaven", "slots": ["ring", "amulet"]}], ["หาซื้อเกราะเทวาลัย +15", {"tag": "heaven", "slot": "armor", "plus": 15}], ["หาซื้อดาบ +9 Lv.80", {"slot": "weapon", "base": "sword", "plus": 9, "level": 80}],
-		["อยากได้แหวนระดับเทพนิยาย", {"slot": "ring", "rarity": 4}], ["อยากได้ปีก", {"slot": "wings"}], ["looking for sword", {"slot": "weapon", "base": "sword"}], ["i want to buy a ring", {"slot": "ring"}],
+		["อยากได้แหวนระดับเทพนิยาย", {"slot": "ring", "rarity": 4}], ["หาซื้อชุดเทวาลัย", {"tag": "heaven"}], ["หาซื้อชุด 250 ดาว", {"tag": "set"}], ["ใครพอมีแหวนจตุรเทพบ้าง", {"tag": "chatur", "slot": "ring"}], ["อยากได้ปีก", {"slot": "wings"}], ["looking for sword", {"slot": "weapon", "base": "sword"}], ["i want to buy a ring", {"slot": "ring"}],
 	]
 	for c in pieces:
 		var req := ChatTrade.parse(String(c[0]))
@@ -429,7 +429,7 @@ func _not_requests() -> void:
 	for text in ["หาปาร์ตี้ลงดันหน่อย", "หาเพื่อนไปตีบอส", "อยากได้เพื่อน", "ต้องการคนช่วยตีบอส", "ใครมีเวลาบ้าง", "ใครมีเวลายามเย็นไหม", "หากิลด์อยู่ครับ", "ใครมีกิลด์แนะนำบ้าง", "พยายามต่อไป", "ยามเฝ้าประตูอยู่ไหน", "ทางยาวจัง",
 			"ขายเพชรม่วง 10 เม็ด", "ขายดาบ สนใจไหม", "ใครอยากได้แหวนเทวาลัยบ้าง", "ใครรับซื้อเพชรบ้าง", "ได้แหวนเทวาลัยแล้ว", "มีแหวนเทวาลัยแล้ว", "ซื้อเพชรม่วงมาแล้ว", "ไม่อยากได้ดาบ", "ไม่ซื้อนะ", "ไปซื้อข้าวก่อนนะ", "อยากซื้อข้าว", "ไปกินยาก่อน",
 			"ดาบเทวาลัยดรอปที่ไหน", "อยากได้ปีกต้องทำยังไง", "เพชรม่วงใช้ทำอะไร", "แหวนอะไรดี", "ตีบวกแหวนได้ไหม", "the spot was scaled", "i am waiting for the string", "what a potent boss", "ring me later", "หาบอสไม่เจอ", "หาทางออกไม่เจอ", "ใครมีคำถามบ้าง",
-			"อยากได้กำลังใจ", "ใครมีแฟนแล้วบ้าง", "หาทีมลงเขาวงกต", "ต้องการฮีลคนนึง", "วันนี้ยาวแน่", "อยากนอน", "อยากได้เวลเยอะๆ", "มีใครอยู่ไหม", "เขาว่ากันว่าบอสเกิดแล้ว", "แก่นของเกมคือสนุก", "ใครมีดิสกิลด์บ้าง", "ขอบคุณครับ", "ไม่มีเพชรเลย"]:
+			"อยากได้กำลังใจ", "อยากได้เสื้อใหม่", "อยากได้แหวนแต่งงาน", "อยากได้ขนมปัง", "อยากได้ปีกไก่ทอด", "หายาไม่เจอ", "ใครมีแฟนแล้วบ้าง", "หาทีมลงเขาวงกต", "ต้องการฮีลคนนึง", "วันนี้ยาวแน่", "อยากนอน", "อยากได้เวลเยอะๆ", "มีใครอยู่ไหม", "เขาว่ากันว่าบอสเกิดแล้ว", "แก่นของเกมคือสนุก", "ใครมีดิสกิลด์บ้าง", "ขอบคุณครับ", "ไม่มีเพชรเลย"]:
 		var req := ChatTrade.parse(text)
 		check(req.is_empty(), "'%s' asks to buy nothing (%s %s)" % [text, req.get("label", ""), req.get("ask", "")])
 
@@ -477,6 +477,8 @@ func _one_market() -> void:
 	rng.seed = 5
 	var sold := 0
 	var wrong := 0
+	var longest := 0
+	var long := ""
 	for n in 260:
 		var thing: Dictionary = _things[rng.randi() % _things.size()]
 		var req := ChatTrade.parse(String(PHRASES[n % PHRASES.size()]) % String(thing.name))
@@ -484,10 +486,19 @@ func _one_market() -> void:
 			var text := String(a.text)
 			if bool(a.get("seller", false)):
 				sold += 1
+			longest = maxi(longest, text.length())
 			if not text.contains("ผู้ซื้อQA") or not text.contains(String(thing.name)):
 				wrong += 1
 				printerr("  %s: %s" % [thing.name, text])
 	check(sold > 150 and wrong == 0, "in a market with everything the answers are the thing asked for (%d answers, %d wrong)" % [sold, wrong])
+	for thing in _things:
+		var req := ChatTrade.parse("หาซื้อ" + String(thing.name))
+		var text := ChatTrade.plain_answer(req, "ชื่อยาวสิบหกตัวนะ", rng)
+		text = ChatTrade.none_line(req, "ชื่อยาวสิบหกตัวนะ", rng) if text == "" else text
+		if text.length() > longest:
+			longest = text.length()
+			long = text
+	check(longest <= 200, "every answer fits a line sent to the others (%d letters: %s)" % [longest, long])
 	# Nobody has it: said by its name, and at most one other thing, openly as another.
 	var rings := _things.filter(func(x): return x.tag == "heaven" and x.slot == "ring")
 	_lay_out(t, _things.filter(func(x): return x.tag == "sky" and x.slot == "ring").map(func(x): return x.item))
@@ -556,6 +567,11 @@ func _follow_ups() -> void:
 	# Another thing: asked for now, and asked back and picked.
 	var pink := _say(chat, "แล้วเพชรชมพูล่ะ")
 	check(not pink.is_empty() and pink.all(func(x): return String(x.text).contains("เพชรชมพู")), "'แล้วเพชรชมพูล่ะ' asks for that (%s)" % [pink])
+	var ring := ChatTrade.parse("หาซื้อแหวนราชสีห์สุริยคราส")
+	var next := ChatTrade.follow("แล้วสร้อยล่ะ", ring)
+	check(String(next.get("do", "")) == "new" and Array(next.req.get("names", [])) == ["สร้อยราชสีห์สุริยคราส"], "'แล้วสร้อยล่ะ' after a ring is the amulet of its set (%s)" % [next])
+	for line in ["ไปตีบอสกันไหม", "สวัสดีครับ", "วันนี้เล่นถึงกี่โมง", "เอาไงดีวันนี้ไปลงดันกันดีกว่า"]:
+		check(ChatTrade.follow(line, purple).is_empty(), "'%s' is another talk (%s)" % [line, ChatTrade.follow(line, purple)])
 	var which := _say(chat, "หาซื้อเขา")
 	check(which.size() == 1 and String(which[0].text).contains("เขากวางเรืองแสง"), "'เขา' is asked back (%s)" % [which])
 	var picked := _say(chat, "กวาง")
