@@ -3,14 +3,15 @@ extends Node3D
 ## of it for scale, under the shrine's own light.
 ##   xvfb-run -a -s "-screen 0 1280x720x24" godot --rendering-driver opengl3 --audio-driver Dummy --path . \
 ##     res://tests/tools/fox_shots.tscn -- OUT_DIR [QUALITY] [pose,pose...] [view,view...] [day]
-## Poses: idle claw claw_hit tails tails_hit rain beam spirits moon moon_hit roar rage hurt snap die emerge
+## Poses: idle claw claw_hit tails tails_hit rain beam spirits moon moon_hit roar rage hurt snap die melt emerge
 ##   (a name with _hit is taken after the release). "all" is every one.
-## Views: hero (behind a hero standing before its paws, the shrine's camera), field (the other
-##   maps' high fighting camera), face, low (from the paws, looking up), quarter, side, back,
+## Views: hero (behind a hero standing before its paws, tilted level), field (the other
+##   maps' high fighting camera), game (the shrine's fighting camera), face, low (from the paws, looking up), quarter, side, back,
 ##   far (30 m), top. "all" is every one. Writes <pose>_<view>.jpg and prints the cost.
 
 const VIEWS := {
 	"hero": [Vector3(0, 5.2, 28.0), Vector3(0, 6.6, 0), 55.0],
+	"game": [Vector3(0, 12.4, 39.0), Vector3(0, 1.4, 15.4), 50.0],
 	"field": [Vector3(0, 17.0, 27.0), Vector3(0, 0.9, 12.0), 40.0],
 	"face": [Vector3(3.2, 9.6, 25.0), Vector3(0, 9.6, 4), 32.0],
 	"low": [Vector3(3.0, 1.9, 17.0), Vector3(0, 8.0, 2), 62.0],
@@ -22,7 +23,7 @@ const VIEWS := {
 }
 ## pose: [seconds of wind-up shown, seconds after the release or -1].
 const POSES := {"idle": [0.8, -1.0], "claw": [1.4, -1.0], "claw_hit": [1.4, 0.19], "tails": [1.9, -1.0], "tails_hit": [1.9, 0.62], "rain": [1.6, 0.4], "beam": [2.2, -1.0], "beam_hit": [2.2, 0.35],
-	"spirits": [1.8, -1.0], "moon": [3.2, -1.0], "moon_hit": [3.2, 0.5], "roar": [0.8, -1.0], "rage": [1.4, -1.0], "hurt": [0.05, -1.0], "snap": [0.3, -1.0], "die": [1.3, -1.0], "emerge": [1.5, -1.0]}
+	"spirits": [1.8, -1.0], "moon": [3.2, -1.0], "moon_hit": [3.2, 0.5], "roar": [0.8, -1.0], "rage": [1.4, -1.0], "hurt": [0.05, -1.0], "snap": [0.3, -1.0], "die": [1.3, -1.0], "melt": [2.6, -1.0], "emerge": [1.5, -1.0]}
 
 
 func _ready() -> void:
@@ -68,7 +69,7 @@ func _ready() -> void:
 			"rage": fox.set_enraged(true)
 			"hurt": fox.action("hurt")
 			"snap": fox.action("attack", 700)
-			"die": fox.hold("die")
+			"die", "melt": fox.hold("die")
 			"emerge": fox.emerge(2.4)
 			_: fox.move_windup(kind, FoxMoves.lead(kind))
 		await _run(fox, float(spec[0]))

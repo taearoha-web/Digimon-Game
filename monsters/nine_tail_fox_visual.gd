@@ -14,8 +14,8 @@ const REST := {Ch.HEAD: -7.0, Ch.SPREAD: 1.0, Ch.REACH: 1.0, Ch.BACK: 1.0, Ch.WA
 const POSES := {
 	"rest": {},
 	# The claw: reared on the hind legs, the right paw high; swept down and across; followed through.
-	"claw_up": {Ch.PITCH: 30.0, Ch.BY: -0.5, Ch.BZ: -0.6, Ch.CHEST: 9.0, Ch.CHEST_YAW: -14.0, Ch.NECK: -12.0, Ch.HEAD: -26.0, Ch.HEAD_YAW: 8.0, Ch.JAW: 0.5, Ch.EARS: 0.6,
-		Ch.RX: -1.5, Ch.RY: 10.4, Ch.RZ: 1.9, Ch.RP: 62.0, Ch.LX: -0.2, Ch.LY: 4.9, Ch.LZ: 2.0, Ch.LP: -35.0, Ch.SPREAD: 1.06, Ch.REACH: 1.06, Ch.WAVE: 1.3, Ch.BLAZE: 0.7},
+	"claw_up": {Ch.PITCH: 30.0, Ch.BY: -0.5, Ch.BZ: -0.6, Ch.CHEST: 9.0, Ch.CHEST_YAW: -16.0, Ch.NECK: -12.0, Ch.HEAD: -26.0, Ch.HEAD_YAW: 10.0, Ch.JAW: 0.5, Ch.EARS: 0.6,
+		Ch.RX: -3.9, Ch.RY: 10.6, Ch.RZ: 1.6, Ch.RP: 58.0, Ch.LX: -0.2, Ch.LY: 4.9, Ch.LZ: 2.0, Ch.LP: -35.0, Ch.SPREAD: 1.06, Ch.REACH: 1.06, Ch.WAVE: 1.3, Ch.BLAZE: 0.7},
 	"claw_cut": {Ch.PITCH: 12.0, Ch.BY: -0.7, Ch.BZ: 0.7, Ch.CHEST: 2.0, Ch.CHEST_YAW: 2.0, Ch.NECK: -4.0, Ch.HEAD: -14.0, Ch.JAW: 0.7, Ch.EARS: 0.9,
 		Ch.RX: 0.6, Ch.RY: 4.4, Ch.RZ: 5.2, Ch.RP: 25.0, Ch.LX: 0.3, Ch.LY: 1.0, Ch.LZ: 1.6, Ch.SPREAD: 1.1, Ch.REACH: 1.08, Ch.BLAZE: 1.0},
 	"claw_end": {Ch.PITCH: -7.0, Ch.BY: -1.0, Ch.BZ: 1.1, Ch.CHEST: -5.0, Ch.CHEST_YAW: 17.0, Ch.NECK: 6.0, Ch.HEAD: -6.0, Ch.HEAD_YAW: -8.0, Ch.JAW: 0.6, Ch.EARS: 0.9,
@@ -26,10 +26,10 @@ const POSES := {
 	"tails_down": {Ch.PITCH: 2.0, Ch.BY: -1.5, Ch.BZ: -0.2, Ch.NECK: 0.0, Ch.HEAD: -10.0, Ch.JAW: 0.7, Ch.EARS: 1.0, Ch.LX: 0.6, Ch.LZ: 0.8, Ch.RX: -0.6, Ch.RZ: 0.8,
 		Ch.SPREAD: 0.7, Ch.REACH: 1.3, Ch.BACK: 0.75, Ch.WAVE: 0.4, Ch.BLAZE: 1.0, Ch.CHARGE: 0.4},
 	# The rain: the head thrown back, howling at the sky.
-	"rain": {Ch.PITCH: 13.0, Ch.BY: -0.6, Ch.CHEST: 9.0, Ch.NECK: 20.0, Ch.HEAD: 34.0, Ch.JAW: 0.9, Ch.EARS: 1.0, Ch.LZ: 0.2, Ch.RZ: 0.2,
+	"rain": {Ch.PITCH: 13.0, Ch.BY: -0.6, Ch.CHEST: 7.0, Ch.CHEST_YAW: 8.0, Ch.NECK: 14.0, Ch.NECK_YAW: 24.0, Ch.HEAD: 24.0, Ch.HEAD_YAW: 20.0, Ch.JAW: 0.9, Ch.EARS: 1.0, Ch.LZ: 0.2, Ch.RZ: 0.2,
 		Ch.SPREAD: 0.92, Ch.REACH: 1.12, Ch.WAVE: 1.7, Ch.BLAZE: 0.6, Ch.LID: 0.35, Ch.CHARGE: 0.5},
-	"rain_cry": {Ch.PITCH: 16.0, Ch.BY: -0.6, Ch.CHEST: 11.0, Ch.NECK: 22.0, Ch.HEAD: 38.0, Ch.JAW: 1.0, Ch.EARS: 1.0, Ch.LZ: 0.2, Ch.RZ: 0.2,
-		Ch.SPREAD: 1.0, Ch.REACH: 1.18, Ch.WAVE: 2.0, Ch.BLAZE: 1.0, Ch.LID: 0.35, Ch.CHARGE: 1.0, Ch.SHAKE: 1.0},
+	"rain_cry": {Ch.PITCH: 16.0, Ch.BY: -0.6, Ch.CHEST: 9.0, Ch.CHEST_YAW: 8.0, Ch.NECK: 16.0, Ch.NECK_YAW: 26.0, Ch.HEAD: 28.0, Ch.HEAD_YAW: 20.0, Ch.JAW: 1.0, Ch.EARS: 1.0, Ch.LZ: 0.2, Ch.RZ: 0.2,
+		Ch.SPREAD: 1.0, Ch.REACH: 1.18, Ch.WAVE: 2.0, Ch.BLAZE: 1.0, Ch.LID: 0.35, Ch.CHARGE: 0.7, Ch.SHAKE: 1.0},
 	# The beam: crouched, the nine tips round the head, all pointing where it looks.
 	"beam": {Ch.PITCH: -6.0, Ch.BY: -1.5, Ch.BZ: -0.9, Ch.NECK: -2.0, Ch.HEAD: 0.0, Ch.JAW: 0.5, Ch.EARS: 0.8, Ch.LX: 0.6, Ch.LZ: 0.9, Ch.RX: -0.6, Ch.RZ: 0.9, Ch.HLX: 0.4, Ch.HRX: -0.4,
 		Ch.FWD: 1.0, Ch.WAVE: 0.3, Ch.BLAZE: 1.0, Ch.CHARGE: 0.75},
@@ -39,15 +39,15 @@ const POSES := {
 	"spirits": {Ch.PITCH: 7.0, Ch.BY: 0.15, Ch.CHEST: 5.0, Ch.NECK: 8.0, Ch.HEAD: -22.0, Ch.JAW: 0.12, Ch.EARS: -0.3,
 		Ch.SPREAD: 1.14, Ch.REACH: 1.2, Ch.BACK: 0.6, Ch.WAVE: 1.9, Ch.BLAZE: 1.0, Ch.CHARGE: 0.7, Ch.GROW: 1.03},
 	"spirits_call": {Ch.PITCH: 10.0, Ch.BY: 0.1, Ch.CHEST: 7.0, Ch.NECK: 10.0, Ch.HEAD: -12.0, Ch.JAW: 0.6, Ch.EARS: 0.2,
-		Ch.SPREAD: 1.2, Ch.REACH: 1.28, Ch.BACK: 0.55, Ch.WAVE: 2.2, Ch.BLAZE: 1.0, Ch.CHARGE: 1.0, Ch.GROW: 1.05},
+		Ch.SPREAD: 1.2, Ch.REACH: 1.28, Ch.BACK: 0.55, Ch.WAVE: 2.2, Ch.BLAZE: 1.0, Ch.CHARGE: 0.8, Ch.GROW: 1.05},
 	# The moon: sitting up tall, grown with its power, every tail to the sky.
-	"moon": {Ch.PITCH: 40.0, Ch.BY: -2.2, Ch.BZ: -0.4, Ch.CHEST: 6.0, Ch.NECK: -8.0, Ch.HEAD: -12.0, Ch.JAW: 0.25, Ch.EARS: -0.4,
+	"moon": {Ch.PITCH: 40.0, Ch.BY: -2.2, Ch.BZ: -0.4, Ch.CHEST: -16.0, Ch.NECK: 4.0, Ch.HEAD: -34.0, Ch.JAW: 0.15, Ch.EARS: -0.4,
 		Ch.LX: -0.3, Ch.LZ: -1.3, Ch.RX: 0.3, Ch.RZ: -1.3, Ch.HLX: 0.9, Ch.HLZ: 1.9, Ch.HRX: -0.9, Ch.HRZ: 1.9,
-		Ch.SPREAD: 0.8, Ch.REACH: 1.42, Ch.BACK: 0.6, Ch.WAVE: 1.3, Ch.BLAZE: 1.0, Ch.CHARGE: 0.8, Ch.GROW: 1.16},
-	"moon_cry": {Ch.PITCH: 44.0, Ch.BY: -2.1, Ch.BZ: -0.4, Ch.CHEST: 8.0, Ch.NECK: 4.0, Ch.HEAD: 12.0, Ch.JAW: 1.0, Ch.EARS: 0.6,
+		Ch.SPREAD: 0.6, Ch.REACH: 1.42, Ch.BACK: 0.55, Ch.WAVE: 1.2, Ch.BLAZE: 1.0, Ch.CHARGE: 0.8, Ch.GROW: 1.16},
+	"moon_cry": {Ch.PITCH: 44.0, Ch.BY: -2.1, Ch.BZ: -0.4, Ch.CHEST: -16.0, Ch.NECK: 12.0, Ch.HEAD: -32.0, Ch.JAW: 1.15, Ch.EARS: 0.6,
 		Ch.LX: -0.3, Ch.LZ: -1.4, Ch.RX: 0.3, Ch.RZ: -1.4, Ch.HLX: 0.9, Ch.HLZ: 1.9, Ch.HRX: -0.9, Ch.HRZ: 1.9,
-		Ch.SPREAD: 1.05, Ch.REACH: 1.5, Ch.BACK: 0.5, Ch.WAVE: 2.0, Ch.BLAZE: 1.0, Ch.CHARGE: 1.0, Ch.GROW: 1.2, Ch.SHAKE: 1.0},
-	"roar": {Ch.PITCH: 9.0, Ch.BY: -0.5, Ch.BZ: 0.3, Ch.CHEST: 5.0, Ch.NECK: 2.0, Ch.HEAD: 2.0, Ch.JAW: 1.0, Ch.EARS: 1.0, Ch.LX: 0.5, Ch.LZ: 0.5, Ch.RX: -0.5, Ch.RZ: 0.5,
+		Ch.SPREAD: 0.76, Ch.REACH: 1.5, Ch.BACK: 0.45, Ch.WAVE: 2.0, Ch.BLAZE: 1.0, Ch.CHARGE: 1.0, Ch.GROW: 1.2, Ch.SHAKE: 1.0},
+	"roar": {Ch.PITCH: 9.0, Ch.BY: -0.5, Ch.BZ: 0.3, Ch.CHEST: 4.0, Ch.NECK: 2.0, Ch.HEAD: -15.0, Ch.JAW: 1.25, Ch.EARS: 1.0, Ch.LX: 0.5, Ch.LZ: 0.5, Ch.RX: -0.5, Ch.RZ: 0.5,
 		Ch.SPREAD: 1.12, Ch.REACH: 1.16, Ch.WAVE: 2.2, Ch.BLAZE: 1.0, Ch.CHARGE: 0.5, Ch.GROW: 1.04, Ch.SHAKE: 1.0},
 	"roar_in": {Ch.PITCH: -6.0, Ch.BY: -0.9, Ch.BZ: -0.7, Ch.NECK: -10.0, Ch.HEAD: -16.0, Ch.EARS: 0.5, Ch.LID: 0.5, Ch.SPREAD: 0.85, Ch.REACH: 0.95},
 	# A quick snap of the jaws at whoever is close.
@@ -62,9 +62,12 @@ const POSES := {
 ## How a tail leaves the body and rises: outward, back and the bow of its end, point by point.
 const TAIL_OUT := [0.0, 0.09, 0.26, 0.47, 0.68, 0.86, 1.0]
 const TAIL_BACK := [0.0, 0.14, 0.215, 0.225, 0.19, 0.14, 0.1]
-const TAIL_BOW := [0.0, -0.03, -0.07, -0.07, 0.0, 0.11, 0.26]
-const FAN := 100.0
+const TAIL_BOW := [0.0, -0.05, -0.12, -0.13, -0.02, 0.17, 0.38]
+const FAN := 103.0
 enum Ease { SOFT, IN, OUT, BACK }
+## The fall: down in MELT_AFTER seconds, gone MELT_SECS later.
+const MELT_AFTER := 1.2
+const MELT_SECS := 2.6
 
 var mat: ShaderMaterial
 var body_mesh: MeshInstance3D
@@ -100,6 +103,8 @@ var _fall_in := PackedFloat32Array()
 var _down := PackedFloat32Array()
 ## Each tail's share of its length (they unfurl one by one when it emerges).
 var _open := PackedFloat32Array()
+## Seconds since it fell (-1: it stands).
+var _fallen := -1.0
 var _glow_tween: Tween
 var _fire_tween: Tween
 static var _table := {}
@@ -179,6 +184,41 @@ func part_at(part: String) -> Vector3:
 	if body_mesh == null:
 		return p
 	return body_mesh.global_transform * p if is_inside_tree() else body_mesh.transform * p
+
+
+## `n` places scattered over its whole skin as it stands now, in the world (for fire,
+## petals or sparks that rise from the body itself).
+func skin_points(n: int) -> PackedVector3Array:
+	var out := PackedVector3Array()
+	var marks := NineTailFox.marks()
+	var places: PackedVector3Array = marks[0]
+	var bones: PackedVector4Array = marks[1]
+	var to := body_mesh.global_transform if is_inside_tree() else body_mesh.transform
+	for i in n:
+		var k := (i * 89) % places.size()
+		out.append(to * _place(places[k], bones[k]))
+	return out
+
+
+## Where the shader puts a vertex (the sway aside), in the mesh's space.
+func _place(p: Vector3, on: Vector4) -> Vector3:
+	if on.w < 0.5:
+		return (_xf[int(on.x)] * p).lerp(_xf[int(on.y)] * p, on.z)
+	var o := (int(on.w) - 1) * NineTailFox.TAIL_PTS
+	var last := NineTailFox.TAIL_PTS - 1
+	var x := clampf(p.z / NineTailFox.TAIL_LEN, 0.0, 1.0) * last
+	var k := mini(int(x), last - 1)
+	var f := x - k
+	var a := _pts[o + maxi(k - 1, 0)]
+	var b := _pts[o + k]
+	var c := _pts[o + k + 1]
+	var d := _pts[o + mini(k + 2, last)]
+	var at := (b * 2.0 + (c - a) * f + (a * 2.0 - b * 5.0 + c * 4.0 - d) * f * f + (b * 3.0 - a - c * 3.0 + d) * f * f * f) * 0.5
+	var way := (c - a) + (a * 2.0 - b * 5.0 + c * 4.0 - d) * 2.0 * f + (b * 3.0 - a - c * 3.0 + d) * 3.0 * f * f
+	var dir := Vector3(way.x, way.y + 0.0001, way.z).normalized()
+	var side := Vector3(_side[o / NineTailFox.TAIL_PTS].x, _side[o / NineTailFox.TAIL_PTS].y, _side[o / NineTailFox.TAIL_PTS].z)
+	side = (side - dir * dir.dot(side)).normalized()
+	return Vector3(at.x, at.y, at.z) + (side * p.x + dir.cross(side) * p.y) * at.w + dir * maxf(p.z - NineTailFox.TAIL_LEN, 0.0)
 
 
 ## The body's part of a move (FoxMoves.MOVES): the wind-up over `lead` seconds, held at its
@@ -307,13 +347,14 @@ func hold(key: String) -> void:
 		_open.fill(1.0)
 		move = "die"
 		_play([["sag", 0.3, Ease.SOFT], ["fallen", 0.6, Ease.IN]])
+		# It lies a moment, then burns away into foxfire (FoxFx.fall draws the fire).
+		_fallen = 0.0
 
 
 func flash(color := Color(1, 1, 1), duration := 0.16) -> void:
-	if mat == null:
+	# A crowd's blows never stop: one flash at a time, or the fox would only be white.
+	if mat == null or (_glow_tween != null and _glow_tween.is_running()):
 		return
-	if _glow_tween:
-		_glow_tween.kill()
 	mat.set_shader_parameter("glow_color", color)
 	_glow_tween = create_tween()
 	_glow_tween.tween_method(func(k: float) -> void: mat.set_shader_parameter("glow", k), 0.28, 0.0, maxf(duration, 0.05))
@@ -386,6 +427,18 @@ func _process(delta: float) -> void:
 	if model == null or mat == null or has_meta("freeze_expression"):
 		return
 	_draw(minf(delta, 0.1))
+	if _fallen >= 0.0:
+		_burn_away(delta)
+
+
+## The fall's last part. The burning shader is only worn while it burns.
+func _burn_away(delta: float) -> void:
+	_fallen += delta
+	var k := clampf((_fallen - MELT_AFTER) / MELT_SECS, 0.0, 1.0)
+	if k > 0.0 and mat.shader != NineTailFox.MELT:
+		mat.shader = NineTailFox.MELT
+	mat.set_shader_parameter("melt", k)
+	body_mesh.visible = k < 1.0
 
 
 func _advance(delta: float) -> void:
@@ -560,13 +613,13 @@ func _draw_tails(delta: float, root: Transform3D) -> void:
 		var side := lean * Vector3(cos(a), -sin(a), 0)
 		var back := lean * Vector3.FORWARD
 		var base := from + out * 0.6
-		var long := NineTailFox.TAIL_LEN * c[Ch.REACH] * (1.08 - 0.12 * absf(f)) * _open[i]
-		var bow := -f * 0.9 + (0.22 if i % 2 == 0 else -0.22)
-		var ph := float(i) * 1.9
+		var long := NineTailFox.TAIL_LEN * c[Ch.REACH] * (1.2 - 0.18 * absf(f) - (0.06 if i % 2 == 1 else 0.0)) * _open[i]
+		var bow := -f * 0.8 + (0.2 if i % 2 == 0 else -0.2)
+		var ph := float(i) * 0.95
 		var slam := _down[i]
 		var across := side
 		# The beam's ring and the strip this tail strikes.
-		var ra := deg_to_rad(122.0 * f)
+		var ra := deg_to_rad(116.0 * f)
 		var ring := Vector3(sin(ra), cos(ra), 0)
 		var sa := (float(i) - 4.0) * TAU / 13.0
 		var to := Vector3(sin(sa), 0, cos(sa))
@@ -583,7 +636,7 @@ func _draw_tails(delta: float, root: Transform3D) -> void:
 			var u := float(k) / float(last)
 			var w := pow(u, 1.5) * wave
 			var p := base + (out * float(TAIL_OUT[k]) + back * float(TAIL_BACK[k]) * c[Ch.BACK] + side * float(TAIL_BOW[k]) * bow) * long
-			p += side * sin(_breeze * 1.55 - u * 3.4 + ph) * 1.25 * w + back * sin(_breeze * 1.2 - u * 2.8 + ph * 1.3) * 0.9 * w
+			p += side * sin(_breeze * 1.55 - u * 3.4 + ph) * 0.95 * w + back * sin(_breeze * 1.2 - u * 2.8 + ph * 1.3) * 0.9 * w
 			p.x += _turn * 1.6 * u * u
 			if fwd > 0.0:
 				p = _swing(base, p, _ring_pt(k, base, ring) + ring * sin(_breeze * 2.6 + ph - u * 3.0) * 0.5 * u * wave, fwd)
@@ -603,9 +656,9 @@ func _draw_tails(delta: float, root: Transform3D) -> void:
 
 ## Point `k` of a tail curled round the head, its tip pointing forward.
 static func _ring_pt(k: int, base: Vector3, ring: Vector3) -> Vector3:
-	const R := [0.0, 3.4, 7.2, 8.7, 8.3, 7.0, 5.6]
-	const Z := [0.0, -7.2, -4.6, 0.2, 4.6, 8.4, 11.6]
-	return base if k == 0 else Vector3(0, 7.4, Z[k]) + ring * float(R[k])
+	const R := [0.0, 4.0, 8.0, 10.2, 10.2, 8.8, 7.0]
+	const Z := [0.0, -8.0, -7.4, -4.4, -0.4, 3.4, 6.8]
+	return base if k == 0 else Vector3(0, 8.4, Z[k]) + ring * float(R[k])
 
 
 ## From `a` to `b` round `base` (a tail swings, it does not cut through the body).
