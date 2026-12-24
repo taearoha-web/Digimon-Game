@@ -65,7 +65,7 @@ static func rewards(cls: StringName, stars: int, rank: int, roll: RandomNumberGe
 
 ## Player -> [the next window to look at, the windows it took part in so far, in order].
 static var _seen := {}
-static var _attends: Variant = null
+static var _attends := "?"
 
 
 ## The real time window n opens and ends at (FoxShrineData.window_at's `from` and `until`).
@@ -83,19 +83,26 @@ static func first_window() -> int:
 	return n if opens_at(n) >= float(OPEN_UNIX) else n + 1
 
 
-## Whether world player i took part in window n.
+## Whether world player i took part in window n: it stood at the stone as the seal broke, the
+## same answer the crowd there is made of (WorldPlayers.fox_attends if there is one, else its
+## fox_duty; a stall keeper minds its stall). Never asks WorldGear, which asks this.
 static func attends(i: int, n: int) -> bool:
-	if _attends == null:
-		_attends = false
-		var script := load("res://data/world_players.gd") as Script
-		for m in script.get_script_method_list():
-			if String(m.name) == "fox_attends":
-				_attends = script
-	if _attends is Script:
-		return bool((_attends as Script).call("fox_attends", i, n))
-	# (Until the shrine's crowd is merged: online as the seal breaks, and up for it.)
+	if _attends == "?":
+		_attends = ""
+		for m in (load("res://data/world_players.gd") as Script).get_script_method_list():
+			if String(m.name) in ["fox_attends", "fox_duty"] and _attends != "fox_attends":
+				_attends = String(m.name)
+	var them: Script = load("res://data/world_players.gd")
+	if _attends == "fox_attends":
+		return bool(them.call(_attends, i, n))
 	var at := opens_at(n)
-	if WorldPlayers.session_at(i, at).is_empty() or hash("fox|%s|%d" % [WorldPlayers.entry(i).name, n]) % 100 >= 60:
+	var s := WorldPlayers.session_at(i, at)
+	if s.is_empty() or WorldPlayers.town_time(i, float(s[0]), float(s[1]), at):
+		return false
+	var e := WorldPlayers.entry(i)
+	if _attends == "fox_duty":
+		return bool(them.call(_attends, e, WorldPlayers.progress_at(i, at), at))
+	if WorldEvents.roll("fox|%s|%d" % [e.name, n]) % 100 >= 60:
 		return false
 	var p := WorldPlayers.progress_at(i, at)
 	return int(p.level) >= Game.MAX_LEVEL and int(p.stars) >= FoxShrineData.ENTRY_STAR
