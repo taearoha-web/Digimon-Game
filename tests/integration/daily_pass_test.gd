@@ -97,6 +97,8 @@ func _roll(t: float) -> void:
 	check(DailyPass.target_for(DailyPass.template("d_kills"), 100) > DailyPass.target_for(DailyPass.template("d_kills"), 10), "kill targets scale with the level")
 	var low := DailyPass.roll("d", "Pass QA|warrior", day, 1, false)
 	check(not low.has("d_enhance") and not low.has("d_raid"), "nothing above the level at Lv.1")
+	for id in ["d_raid", "w_raid"]:
+		check(int(DailyPass.template(id).min) >= RaidData.MIN_LEVEL, "%s is drawn only by a hero the raid lets in (Lv.%d)" % [id, RaidData.MIN_LEVEL])
 	var guild_seen := false
 	for d in 30:
 		for id in DailyPass.roll("d", "Pass QA|warrior", day + d, 60, true) + DailyPass.roll("w", "Pass QA|warrior", day + d, 60, true):

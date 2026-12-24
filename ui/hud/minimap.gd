@@ -62,16 +62,16 @@ func _draw() -> void:
 	for portal in zone.portals:
 		_dot(c, _to_map(portal.pos, origin, yaw), Color("5ad0ff"), 5.0, true)
 	var pet_quest := zone.is_town and PetData.quest_open(Game.profile)
+	var sent_to: Array[Vector2] = []
 	for npc in zone.npcs:
 		# The pet keeper while the starter quest is open: a big orange diamond (kept on the rim
 		# when far, so it shows the way).
 		if pet_quest and npc.role == "pet":
 			_dot(c, _to_map(npc.global_position, origin, yaw), Color("ff9a3a"), 6.0, true)
 		elif npc.role == Tutorial.target or (npc.role == "elder" and npc.marker != null and npc.marker.visible):
-			# Where a new hero is sent next, and the elder with a quest to give or to pay: a big
-			# gold diamond, on the rim when far.
-			_dot(c, _to_map(npc.global_position, origin, yaw), Color.WHITE, 8.5, true)
-			_dot(c, _to_map(npc.global_position, origin, yaw), Color("ffc21a"), 6.5, true)
+			# Where a new hero is sent next, and the elder with a quest to give or to pay: drawn
+			# last (_sent_to), over every other dot.
+			sent_to.append(_to_map(npc.global_position, origin, yaw))
 		else:
 			_dot(c, _to_map(npc.global_position, origin, yaw), Color("ffd84a"), 3.5)
 	for node in zone.get_tree().get_nodes_in_group("mobs"):
@@ -111,6 +111,8 @@ func _draw() -> void:
 		var ours: GuildFighter = zone.gw_match.ally_leader
 		if ours != null and is_instance_valid(ours) and not ours.is_dead():
 			_dot(c, _to_map(ours.global_position, origin, yaw), LeaderMark.guild_color(GuildFighter.TEAM_ALLY), 6.0, true)
+	for p in sent_to:
+		_sent_to(c, p)
 	# The hero: an arrow showing where they face relative to the camera.
 	var facing := zone.hero._facing - yaw
 	var dir := Vector2(sin(facing), -cos(facing))
@@ -118,6 +120,16 @@ func _draw() -> void:
 	draw_colored_polygon(PackedVector2Array([c + dir * 8.0, c - dir * 5.0 + side * 5.0, c - dir * 5.0 - side * 5.0]), Color("ffffff"))
 	if zone.day_night != null:
 		_draw_clock(c)
+
+
+## The villager to visit next: a big gold diamond with a white rim, as bright on the rim of
+## the map (far away, when it shows the way) as inside it.
+func _sent_to(c: Vector2, p: Vector2) -> void:
+	var at := c + p.limit_length(RADIUS - 12.0)
+	drawn.append([at, 11.0])
+	for ring in [[11.0, Color(0.05, 0.08, 0.2, 0.9)], [9.5, Color.WHITE], [7.0, Color("ffb800")]]:
+		var r := float(ring[0])
+		draw_colored_polygon(PackedVector2Array([at + Vector2(0, -r), at + Vector2(r, 0), at + Vector2(0, r), at + Vector2(-r, 0)]), ring[1])
 
 
 ## The nine-tailed fox (a fiery ring as wide as its body) or the stone it sleeps in (a pale
