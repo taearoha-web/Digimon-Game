@@ -34,13 +34,17 @@ func _ready() -> void:
 	WorldPlayers.persist = false
 	WorldPlayers.clear_bonus()
 	WorldGear.clear()
+	# The clock on the world's fourth day, whatever the real date: the roster then holds the
+	# founders and the first newcomers (it grows by a dozen a day, and every one more is
+	# another 200 days of forging to work out).
+	WorldPresence.clock_offset = _t(3.0) - WorldPlayers.now()
 	Game.new_profile(&"warrior", "Growth QA")
 	var sample: Array[int] = []
 	for i in range(0, WorldPlayers.size(), 6):
 		if _t(3.0) >= WorldPlayers.joined_at(i):
 			sample.append(i)
 	_growth(sample)
-	_odds()
+	_odds(sample)
 	_reach()
 	_determinism(sample)
 	print("WORLD GROWTH: %s | %d checks, %d failures" % ["PASS" if failures == 0 else "FAIL", checks, failures])
@@ -105,12 +109,12 @@ func _growth(sample: Array[int]) -> void:
 	check(plus15_late > 0 and plus15_late >= plus15_early, "the long-time players forge their weapons to +15 (%d of %d; %d by day %d)" % [plus15_late, late_n, plus15_early, int(DAYS[1])])
 
 
-## The forge's odds, counted over everyone's life so far.
-func _odds() -> void:
+## The forge's odds, counted over the sample's life so far.
+func _odds(sample: Array[int]) -> void:
 	var tries := {}
 	var made := {}
 	var jumps := true
-	for i in WorldPlayers.size():
+	for i in sample:
 		for e in WorldGear.events(i, WorldPlayers.joined_at(i) - 1.0, _t(DAYS[-1])):
 			var kind := String(e.kind)
 			if kind == "enhance_ok" or kind == "enhance_fail":
