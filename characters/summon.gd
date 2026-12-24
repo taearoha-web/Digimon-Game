@@ -357,7 +357,7 @@ func _summoner_target() -> Mob:
 		t = (summoner as Rival)._victim
 	elif "target" in summoner:
 		t = summoner.target
-	return t as Mob if t is Mob and _valid(t) else null
+	return t as Mob if is_instance_valid(t) and t is Mob and _valid(t) else null
 
 
 func _summoner_heal(fraction: float) -> void:

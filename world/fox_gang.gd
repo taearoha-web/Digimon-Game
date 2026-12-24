@@ -10,8 +10,8 @@ extends RefCounted
 ## Seconds until a player answers a warning, from the best to the slowest.
 const REACT := Vector2(0.4, 1.0)
 ## The share of warnings a player misreads: the best, the slowest; for the blood moon less.
-const MISREAD := Vector2(0.04, 0.26)
-const MISREAD_MOON := 0.4
+const MISREAD := Vector2(0.05, 0.34)
+const MISREAD_MOON := 0.5
 const DODGE_PACE := 1.25
 const MARGIN := 0.9
 const DIRS := 12

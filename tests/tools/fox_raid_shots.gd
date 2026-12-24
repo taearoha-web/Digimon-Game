@@ -2,7 +2,7 @@ extends Node
 ## Photographs of the nine-tailed fox's fight as the player sees it: the HUD (FoxRaidPanel),
 ## the warnings and the crowd.
 ##   xvfb-run -a -s "-screen 0 1280x720x24" godot --rendering-driver opengl3 --audio-driver Dummy \
-##     --path . res://tests/tools/fox_raid_shots.tscn -- OUT [WIDTH HEIGHT] [state state …]
+##     --path . res://tests/tools/fox_raid_shots.tscn -- OUT [WIDTH HEIGHT [QUALITY]] [state state …]
 ## States: calm, gather, wake, fight, claw, tails, rain, beam, spirits, moon, rage, down.
 const Dps := preload("res://tests/tools/class_dps_probe.gd")
 const Probe := preload("res://tests/tools/fox_probe.gd")
@@ -21,11 +21,14 @@ func _ready() -> void:
 	var wide := int(args[1]) if args.size() > 2 else 1280
 	var high := int(args[2]) if args.size() > 2 else 720
 	get_window().size = Vector2i(wide, high)
-	var states: Array = args.slice(3) if args.size() > 3 else ALL
+	var quality := int(args[3]) if args.size() > 3 and args[3].is_valid_int() else 2
+	var states: Array = Array(args.slice(3)).filter(func(a): return ALL.has(a))
+	if states.is_empty():
+		states = ALL
 	InputSetup.ensure_defaults()
 	GameSettings.load_settings()
 	GameSettings.show_world_players = true
-	GameSettings.quality = 2
+	GameSettings.quality = quality
 	WorldPresence.enabled = true
 	var w := FoxShrineData.window_at(WorldPlayers.now())
 	hour = float(FoxShrineData.window_at(float(w.until) + 1.0).from)
@@ -43,6 +46,10 @@ func _ready() -> void:
 	Game.profile.hp = 1 << 30
 	await main.go(FoxShrineData.ID, true)
 	await Probe.floor_under(main.zone)
+	# The news a jump of the clock brings (seasons, crowns) must not cover the fight.
+	for node in main.find_children("*", "", true, false):
+		if node is ToastLayer:
+			node.set("visible", false)
 	await get_tree().create_timer(1.0).timeout
 	for s in states:
 		await shoot(String(s))

@@ -37,7 +37,7 @@ const LATE_HP := 1.0
 
 const MONSTERS := {
 	&"nine_tail_fox": {"fox": "nine_tail", "name": BOSS_NAME, "model": "remaster/star/Wolf", "height": 15.0, "girth": 5.0, "hit_y": 4.5,
-		"hp": 2400.0, "atk": 12.0, "def": 3.4, "speed": 0.0, "aggro": true, "attack": "melee", "boss": true,
+		"hp": 8400.0, "atk": 12.0, "def": 3.4, "speed": 0.0, "aggro": true, "attack": "melee", "boss": true,
 		"color": COLOR, "exp": 1200.0, "gold": 900.0},
 	&"fox_spirit": {"toon": "dawn_spirit_fox", "toon_tint": Color(0.62, 0.95, 1.5), "name": "วิญญาณจิ้งจอก", "model": "dawn/Slime", "height": 2.0, "hover": 0.35,
 		"hp": 2.0, "atk": 1.0, "def": 1.2, "speed": 1.9, "aggro": true, "attack": "melee", "color": FIRE},

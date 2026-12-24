@@ -30,10 +30,16 @@ const PHASE_TEXT := ["", "จิ้งจอกเก้าหางคำรา
 const SEAL_TEXT := "หมดเวลา! จิ้งจอกเก้าหางกลับเข้าผนึก"
 const FALL_TEXT := "ปราบจิ้งจอกเก้าหางสำเร็จ!"
 
+## A blow of the move `kind` reached `victim` (before its guards).
+signal struck(victim: Node3D, kind: String)
+
 ## The raid of the zone the hero is in (null elsewhere).
 static var active: FoxRaid
 ## The last window whose fox fell in front of this game.
 static var _fallen := -1
+## The fight the hero walked out of: {window, at, ratio, board, fought}. Back in the same
+## window it goes on from there, with its own place on the board.
+static var _left := {}
 
 var zone: Zone
 var mob: Mob
@@ -98,6 +104,10 @@ func _enter_tree() -> void:
 func _exit_tree() -> void:
 	if active == self:
 		active = null
+	if window >= 0 and mob != null and is_instance_valid(mob) and not mob.is_dead():
+		if _mirrored:
+			_keep_told_board()
+		_left = {"window": window, "at": WorldPresence.clock(), "ratio": float(mob.hp) / float(maxi(1, mob.max_hp)), "board": board.duplicate(true), "fought": fought}
 
 
 func _process(delta: float) -> void:
@@ -190,7 +200,9 @@ func _wake(open: Dictionary, t: float) -> void:
 	mob = m
 	zone.add_child(m)
 	m.phase_changed.connect(_on_phase)
-	if not fresh:
+	if int(_left.get("window", -1)) == window:
+		_go_on(t)
+	elif not fresh:
 		_already_fought(late)
 	_show_awake(true)
 	_grace = EMERGE_SECS + 0.8 if fresh else 2.0
@@ -211,6 +223,29 @@ func _emerge() -> void:
 	Game.say(WAKE_TEXT, &"warning")
 	AudioManager.play_sfx(&"cry_roar", 2.0, 0.0, 0.7)
 	AudioManager.play_sfx(&"drum_boom", 0.0, 0.0, 0.8)
+
+
+## Back in a fight walked out of: the fox as it was left, less what the crowd took since
+## (the pace of _already_fought), and the same board.
+func _go_on(t: float) -> void:
+	var kept := _left
+	_left = {}
+	board = (kept.board as Dictionary).duplicate(true)
+	fought = bool(kept.fought)
+	var ratio := float(kept.ratio)
+	var people := gang.people()
+	var left := ratio
+	if people.size() >= LATE_CROWD:
+		left = maxf(minf(ratio, 0.08), ratio - (t - float(kept.at)) * (1.0 - LATE_LEAST) / LATE_SPAN)
+	mob.hp = clampi(int(float(mob.max_hp) * left), 1, mob.max_hp)
+	mob.others_damage = mob.max_hp - mob.hp
+	mob.phase = FoxMoves.phase_at(left)
+	if mob.phase >= 3:
+		_rage()
+	var gone := int(float(mob.max_hp) * (ratio - left))
+	for p in people:
+		var name := String(p.member.get("name", ""))
+		_row("w:" + name, name, "world").dealt += gone / maxi(1, people.size())
 
 
 ## Who comes late: the world players here have been at it since the hour.
@@ -433,6 +468,7 @@ func _land(c: Dictionary, shape: Dictionary, first: bool) -> void:
 			continue
 		hits[id] = int(hits.get(id, 0)) + 1
 		blow(victim, share)
+		struck.emit(victim, kind)
 		if not alive():
 			return
 
@@ -876,21 +912,21 @@ static func unpack(rows: Variant) -> Array:
 	for r in (rows as Array).slice(0, 24):
 		if not (r is Array) or (r as Array).size() < 5:
 			continue
-		var c := Vector3(Online.num(r[2]), 0, Online.num(r[3]))
-		var at := clampf(Online.num(r[1]), 0.0, 6.0)
+		var c := Vector3(Online.num_f(r[2]), 0, Online.num_f(r[3]))
+		var at := clampf(Online.num_f(r[1]), 0.0, 6.0)
 		match String(r[0]):
 			"c":
-				out.append({"type": "circle", "c": c, "r": Online.num(r[4]), "at": at})
+				out.append({"type": "circle", "c": c, "r": Online.num_f(r[4]), "at": at})
 			"f" when (r as Array).size() >= 8:
-				out.append({"type": "fan", "c": c, "r": Online.num(r[4]), "half": Online.num(r[5]), "dir": Vector3(Online.num(r[6]), 0, Online.num(r[7])).normalized(), "at": at})
+				out.append({"type": "fan", "c": c, "r": Online.num_f(r[4]), "half": Online.num_f(r[5]), "dir": Vector3(Online.num_f(r[6]), 0, Online.num_f(r[7])).normalized(), "at": at})
 			"l" when (r as Array).size() >= 8:
-				out.append({"type": "line", "c": c, "len": Online.num(r[4]), "w": Online.num(r[5]), "dir": Vector3(Online.num(r[6]), 0, Online.num(r[7])).normalized(), "at": at})
+				out.append({"type": "line", "c": c, "len": Online.num_f(r[4]), "w": Online.num_f(r[5]), "dir": Vector3(Online.num_f(r[6]), 0, Online.num_f(r[7])).normalized(), "at": at})
 			"o" when (r as Array).size() >= 6 and r[5] is Array:
 				var safe: Array = []
 				for a in r[5]:
 					if a is Array and (a as Array).size() >= 3:
-						safe.append([Vector3(Online.num(a[0]), 0, Online.num(a[1])), Online.num(a[2])])
-				out.append({"type": "outside", "c": c, "r": Online.num(r[4]), "safe": safe, "at": at})
+						safe.append([Vector3(Online.num_f(a[0]), 0, Online.num_f(a[1])), Online.num_f(a[2])])
+				out.append({"type": "outside", "c": c, "r": Online.num_f(r[4]), "safe": safe, "at": at})
 	return out
 
 
@@ -951,7 +987,7 @@ func from_host(d: Dictionary) -> void:
 	var shapes := unpack(d.get("s"))
 	if shapes.is_empty():
 		return
-	begin(kind, shapes, clampf(Online.num(d.get("l", 1.5)), 0.3, 8.0), Vector3(Online.num(d.get("x", 0.0)), 0, Online.num(d.get("z", 1.0))))
+	begin(kind, shapes, clampf(Online.num_f(d.get("l", 1.5)), 0.3, 8.0), Vector3(Online.num_f(d.get("x", 0.0)), 0, Online.num_f(d.get("z", 1.0))))
 
 
 ## The old host's board goes on here: its rows, the hero's own side as "me".

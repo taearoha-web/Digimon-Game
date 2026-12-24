@@ -13,7 +13,8 @@ const Dps := preload("res://tests/tools/class_dps_probe.gd")
 
 var main: Node
 var falls := {}
-var hits := 0
+## kind -> [blows on world players, blows on the hero's side, falls].
+var struck := {}
 
 
 func _ready() -> void:
@@ -87,7 +88,10 @@ func fight(people: int, cls: StringName, stars: int, seconds: float, how: String
 	InputSetup.ensure_defaults()
 	GameSettings.load_settings()
 	GameSettings.show_world_players = true
-	GameSettings.quality = 2
+	# The lightest picture: the fight must keep up with the wall clock (locks run on it).
+	GameSettings.quality = 0
+	Engine.physics_ticks_per_second = 30
+	Engine.max_fps = 30
 	WorldPresence.enabled = true
 	WorldPresence.fox_crowd = people
 	# The next window with that many attendees, three seconds before its hour.
@@ -126,7 +130,14 @@ func fight(people: int, cls: StringName, stars: int, seconds: float, how: String
 	print("FIGHT %d world players, hero %s ★%d (%s): fox hp %d def %d" % [raid.gang.people().size(), cls, stars, how, fox.max_hp, int(fox.stats.def)])
 	if how == "auto":
 		hero.set_auto(true)
+	raid.struck.connect(func(victim: Node3D, kind: String):
+		var row: Array = struck.get(kind, [0, 0, 0])
+		row[0 if victim is FieldPlayer else 1] += 1
+		if victim.call("is_dead"):
+			row[2] += 1
+		struck[kind] = row)
 	var from := GameClock.now()
+	var wall := Time.get_ticks_msec()
 	var said := 0.0
 	var down := {}
 	var hero_falls := 0
@@ -157,6 +168,7 @@ func fight(people: int, cls: StringName, stars: int, seconds: float, how: String
 	var took := GameClock.now() - from
 	var left := 100.0 * fox.hp / fox.max_hp if is_instance_valid(fox) and not fox.is_dead() else 0.0
 	print("RESULT people %d hero %s: %s after %d s (%.1f min), hp left %.1f%%, hero fell %d, falls %s" % [people, how, "DOWN" if left <= 0.0 else "still up", int(took), took / 60.0, left, hero_falls, str(falls)])
+	print("BLOWS (world players, hero's side, falls) %s; wall clock %d s for %d s of game" % [str(struck), (Time.get_ticks_msec() - wall) / 1000, int(took)])
 	var rows := raid.ranking()
 	for r in rows.slice(0, 24):
 		print("  %2d. %-22s %12d  %.1f%%  %.0f/s" % [r.rank, r.name, r.dealt, 100.0 * r.dealt / fox.max_hp if is_instance_valid(fox) else 0.0, float(r.dealt) / maxf(1.0, took)])
