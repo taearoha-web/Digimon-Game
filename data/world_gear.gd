@@ -197,8 +197,10 @@ static func gear(i: int, t: float) -> Dictionary:
 ## The events of player i between real times t0 and t1 (t0 < at <= t1), oldest first:
 ## {at, kind, slot, from, to, item, key (the piece's find key when it has one: DRAGON
 ## for the Dragon God weapon / wings)}. Kinds: KINDS (a Dragon God piece dropped on the
-## isle and put on is a "drop").
-static func events(i: int, t0: float, t1: float) -> Array:
+## isle and put on is a "drop"). Without `timed` they come without their "at": finding the
+## second each happened is nearly all of the cost (some 2 ms each; in a world's first hours a
+## player does dozens of things in the chat's news window).
+static func events(i: int, t0: float, t1: float, timed := true) -> Array:
 	var out: Array = []
 	if t1 <= t0:
 		return out
@@ -211,7 +213,8 @@ static func events(i: int, t0: float, t1: float) -> Array:
 	var b := sim.works.bsearch(w1, false)
 	for k in range(a, b):
 		var copy := _public(i, _tales[sim.told[k]])
-		copy["at"] = _time_of(i, sim.works[k], t0, t1, w0, w1)
+		if timed:
+			copy["at"] = _time_of(i, sim.works[k], t0, t1, w0, w1)
 		out.append(copy)
 	return out
 
