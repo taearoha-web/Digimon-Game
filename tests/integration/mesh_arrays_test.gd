@@ -72,5 +72,13 @@ func _ready() -> void:
 	var big := _mesh(MeshArrays.LIMIT_BYTES / 12 + 9, 5.0)
 	check((MeshArrays.of(big)[Mesh.ARRAY_VERTEX] as PackedVector3Array)[0].x == 5.0, "a mesh bigger than the limit still reads")
 	check(MeshArrays._bytes == _held() and MeshArrays._bytes <= MeshArrays.LIMIT_BYTES, "and is not kept")
+	# A mesh read once for what is made of it leaves nothing behind.
+	MeshArrays.release_cache()
+	before = MeshArrays.reads
+	check((MeshArrays.once(kept[2])[Mesh.ARRAY_VERTEX] as PackedVector3Array)[points - 1].x == 2.0 and MeshArrays.reads == before + 1, "a mesh asked for once reads as itself")
+	check(MeshArrays._cache.is_empty() and MeshArrays._bytes == 0, "and nothing of it is kept")
+	MeshArrays.of(kept[2])
+	MeshArrays.once(kept[2])
+	check(MeshArrays.reads == before + 2 and MeshArrays._cache.size() == 1, "one that is kept anyway is not read again")
 	print("MESH ARRAYS: %s | %d checks, %d failures" % ["PASS" if failures == 0 else "FAIL", checks, failures])
 	get_tree().quit(1 if failures else 0)
