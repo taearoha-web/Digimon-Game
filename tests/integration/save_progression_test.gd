@@ -18,6 +18,7 @@ func _ready() -> void:
 	_test_write_failures()
 	_test_progression()
 	_test_quest_rewards()
+	_test_daily_board()
 	_test_settings()
 	print("SAVE / PROGRESSION: %d checks, %d failures" % [checks, failures])
 	Game.has_profile = false
@@ -182,6 +183,22 @@ func _test_quest_rewards() -> void:
 		check(level - int(quest.level) <= 1, "quest %s does not skip progression tiers" % id)
 		check(int(quest.gold) > 0 and int(quest.gold) <= 100000, "quest %s gold stays within late-game upgrade economy" % id)
 	check(QuestData.get_quest("abyss_dragon").exp < HeroStats.exp_to_next(100) * 2, "final reward earns bounded Paragon EXP")
+
+
+## The daily board's targets are set when the day's quests are drawn: a level gained must not
+## unfinish them.
+func _test_daily_board() -> void:
+	Game.new_profile(&"warrior", "รายวัน", FaceKit.default_look())
+	var board := Game.daily()
+	var before: Array = board.quests.map(func(e): return Game.daily_target(e))
+	for entry in board.quests:
+		entry["progress"] = Game.daily_target(entry)
+	Game.profile["level"] = 30
+	check(board.quests.map(func(e): return Game.daily_target(e)) == before, "a level gained moves no daily target")
+	var back: Dictionary = Game.parse_save_text(JSON.stringify(Game.profile))
+	check(Game._valid_profile(back) and Game._repair(back).daily.quests.map(func(e): return Game.daily_target(e)) == before, "the targets survive a save")
+	check(Game.daily_claim_all() == 3, "all three finished before the level are paid after it")
+	Game.delete_save()
 
 
 func _test_settings() -> void:

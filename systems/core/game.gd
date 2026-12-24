@@ -1658,7 +1658,7 @@ func _valid_profile(data: Dictionary) -> bool:
 		for entry in daily_data.get("quests", []):
 			if not entry is Dictionary or not entry.get("id") is String or daily_template(entry.id).is_empty():
 				return false
-			if not _valid_integer(entry.get("progress", 0)) or not entry.get("claimed", false) is bool:
+			if not _valid_integer(entry.get("progress", 0)) or not _valid_integer(entry.get("target", 0)) or not entry.get("claimed", false) is bool:
 				return false
 	return true
 
@@ -1997,6 +1997,8 @@ func _repair(data: Dictionary) -> Dictionary:
 		data["party"] = []
 	for entry in data.get("daily", {}).get("quests", []):
 		entry["progress"] = int(entry.get("progress", 0))
+		if entry.has("target"):
+			entry["target"] = int(entry["target"])
 		entry["claimed"] = bool(entry.get("claimed", false))
 	var stats := HeroStats.compute(data)
 	data["hp"] = clampi(int(data.hp), 0, int(stats.max_hp)) if has_hp else int(stats.max_hp)
@@ -3152,7 +3154,7 @@ func choose_pet(id: String) -> bool:
 		profile.flags[PetData.QUEST_FLAG] = 1
 		add_gold(PetData.QUEST_GOLD)
 		for pair in PetData.QUEST_ITEMS:
-			add_item(ItemData.potion(String(pair[0]), int(pair[1])))
+			give_or_store(ItemData.potion(String(pair[0]), int(pair[1])))
 		say("เควสต์สำเร็จ: %s! ได้รับ %d เหรียญ และยา" % [PetData.QUEST_NAME, PetData.QUEST_GOLD], &"quest")
 	save()
 	pet_changed.emit()
@@ -4402,7 +4404,7 @@ func daily() -> Dictionary:
 		return current
 	var quests: Array = []
 	for template in GoalsData.pick_for_date(today):
-		quests.append({"id": template.id, "progress": 0, "claimed": false})
+		quests.append({"id": template.id, "progress": 0, "claimed": false, "target": GoalsData.target_for(template, int(profile["level"]))})
 	profile["daily"] = {"date": today, "quests": quests, "zone": String(current_zone)}
 	return profile["daily"]
 
@@ -4414,7 +4416,11 @@ func daily_template(id: String) -> Dictionary:
 	return {}
 
 
+## The entry's own target, set when the day's quests were drawn: a level gained on the way
+## must not move the goal (a finished quest would be unfinished again).
 func daily_target(entry: Dictionary) -> int:
+	if int(entry.get("target", 0)) > 0:
+		return int(entry["target"])
 	return GoalsData.target_for(daily_template(entry.id), int(profile["level"]))
 
 
@@ -4485,9 +4491,13 @@ func _daily_chest() -> void:
 	rng.randomize()
 	var level := int(profile["level"])
 	var item := ItemData.generate(level, class_id(), rng, maxi(2, ItemData.roll_rarity(rng, 0.25)))
-	add_item(item)
-	add_item(ItemData.jewel("purple"))
-	say("หีบรางวัลรายวัน: ได้ %s และ%s" % [ItemData.name_of(item), ItemData.JEWELS.purple.name], &"success")
+	# A full bag sends the chest to the storage; only what really arrived is announced.
+	var got: PackedStringArray = []
+	for prize in [item, ItemData.jewel("purple")]:
+		if give_or_store(prize):
+			got.append(ItemData.name_of(prize))
+	if not got.is_empty():
+		say("หีบรางวัลรายวัน: ได้ %s" % " และ".join(got), &"success")
 
 
 ## Current value of an achievement's counter.
