@@ -307,13 +307,6 @@ static func format_play_time(seconds: float) -> String:
 	return "%d:%02d:%02d" % [s / 3600, (s / 60) % 60, s % 60]
 
 
-static func format_date(unix_time: int) -> String:
-	if unix_time <= 0:
-		return "-"
-	var d := Time.get_datetime_dict_from_unix_time(unix_time)
-	return "%04d-%02d-%02d %02d:%02d" % [d.year, d.month, d.day, d.hour, d.minute]
-
-
 ## Translated display name of an element id (&"fire" -> "Fire" / "ไฟ").
 static func texture_rect(texture: Texture2D, min_size: Vector2) -> TextureRect:
 	var t := TextureRect.new()
