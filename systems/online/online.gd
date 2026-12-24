@@ -766,6 +766,9 @@ func _hello() -> Dictionary:
 		"look": look,
 		# The pet the hero chose (PetData; "" before one): the others' games show it following.
 		"pet": Game.pet_id(),
+		# This game answers a finished trade with `trade_ack` (OnlineTrade): the server keeps it
+		# until then.
+		"acks": true,
 	}
 	data.merge(_state_now(), true)
 	return data

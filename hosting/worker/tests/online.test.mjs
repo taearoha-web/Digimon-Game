@@ -5,7 +5,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {Room, CLOSE_ELSEWHERE, CLOSE_IDLE, PARTY_GRACE_MS, INSTANCED_ZONES, PET_SKILLS, PET_ACTS_PER_SECOND, PETS,
   ANNOUNCE_KINDS, ANNOUNCE_ZONES, ANNOUNCE_STARS, ANNOUNCE_CLASSES, ANNOUNCE_PER_MINUTE, ANNOUNCE_GAP_MS, ANNOUNCE_RARE_GAP_MS,
-  BOSS_GAP_MS, BOSS_KEEP_MS, AI_STALL_KEEP_MS, MAZE_CREDIT_GAP_MS, MAZE_REKILL_MS, MAZE_HITS_PER_SECOND, MAZE_OPEN_MS, mazeWeek} from '../online/room.mjs';
+  BOSS_GAP_MS, BOSS_KEEP_MS, AI_STALL_KEEP_MS, MAZE_CREDIT_GAP_MS, MAZE_REKILL_MS, MAZE_HITS_PER_SECOND, MAZE_OPEN_MS, mazeWeek, DEAL_KEEP_MS} from '../online/room.mjs';
 import {readFileSync} from 'node:fs';
 import {WorldRoom, fitAttachment} from '../online/world_room.mjs';
 import worker from '../worker.mjs';
@@ -567,12 +567,103 @@ test('trade: request, offers unlock, lock, both confirm -> trade_done swapped', 
   assert.deepEqual(b.last('trade_confirm'), {t: 'trade_confirm', from: '1'});
   assert.equal(a.frames('trade_done').length, 0);
   b.send({t: 'trade_confirm'});
-  assert.deepEqual(a.last('trade_done'), {t: 'trade_done', with: '2', give: {items: [sword], gold: 100}, get: {items: [], gold: 400}});
-  assert.deepEqual(b.last('trade_done'), {t: 'trade_done', with: '1', give: {items: [], gold: 400}, get: {items: [sword], gold: 100}});
+  const {id} = a.last('trade_done');
+  assert.ok(Number.isSafeInteger(id) && id > 0 && id < 1e12, 'a finished trade has a number a save can hold');
+  assert.deepEqual(a.last('trade_done'), {t: 'trade_done', id, with: '2', name: 'Hero 2', give: {items: [sword], gold: 100}, get: {items: [], gold: 400}});
+  assert.deepEqual(b.last('trade_done'), {t: 'trade_done', id, with: '1', name: 'Hero 1', give: {items: [], gold: 400}, get: {items: [sword], gold: 100}});
   // The session is over.
   a.send({t: 'trade_offer', items: [], gold: 1});
   assert.equal(a.last('error').code, 'no_trade');
   assert.equal(c.frames('trade_offer').length + c.frames('trade_done').length, 0);
+});
+
+/** Two players who trade `mine` of a for `theirs` of b, up to both confirmed. */
+function deal(a, b, mine, theirs) {
+  a.send({t: 'trade_req', to: b.id});
+  b.send({t: 'trade_answer', from: a.id, ok: true});
+  a.send({t: 'trade_offer', items: [mine], gold: 0});
+  b.send({t: 'trade_offer', items: [theirs], gold: 7});
+  for (const t of ['trade_lock', 'trade_confirm']) {a.send({t}); b.send({t});}
+}
+
+test('trade: a finished trade is owed until both games acknowledged it, to the hero that made it', () => {
+  const {room, connect} = world();
+  const a = connect('1').hello({acks: true});
+  const b = connect('2').hello({acks: true});
+  const x = {id: 'x'}, y = {id: 'y'};
+  deal(a, b, x, y);
+  const {id} = b.last('trade_done');
+  a.send({t: 'trade_ack', id, ok: true});
+  assert.equal(room.deals.size, 1, 'b has not answered yet');
+  // b's line had died as the frame went out: its next connection gets it again.
+  b.close();
+  const other = connect('2').hello({name: 'Another hero', acks: true});
+  assert.equal(other.frames('trade_done').length, 0, 'not to another hero of the account');
+  other.close();
+  const back = connect('2').hello({acks: true});
+  assert.deepEqual(back.last('trade_done'), {t: 'trade_done', id, with: '1', name: 'Hero 1', give: {items: [y], gold: 7}, get: {items: [x], gold: 0}});
+  back.send({t: 'trade_ack', id, ok: true});
+  assert.equal(room.deals.size, 0, 'taken by both: forgotten');
+  back.close();
+  assert.equal(connect('2').hello({acks: true}).frames('trade_done').length, 0, 'never sent again');
+  // The next trade has a greater number.
+  const c = connect('3').hello({acks: true});
+  deal(a, c, x, y);
+  assert.ok(a.last('trade_done').id > id);
+});
+
+test('trade: one side no longer has what it gave: the other side is told to put its half back', () => {
+  const {room, connect} = world();
+  const a = connect('1').hello({acks: true});
+  let b = connect('2').hello({acks: true});
+  const x = {id: 'x'}, y = {id: 'y'};
+  deal(a, b, x, y);
+  const {id} = a.last('trade_done');
+  b.send({t: 'trade_ack', id, ok: true});
+  b.close();                               // gone before the refusal
+  a.send({t: 'trade_ack', id, ok: false});
+  assert.equal(room.deals.size, 1);
+  b = connect('2').hello({acks: true});
+  assert.equal(b.frames('trade_done').length, 0);
+  assert.deepEqual(b.last('trade_undo'), {t: 'trade_undo', id, with: '1', name: 'Hero 1', give: {items: [y], gold: 7}, get: {items: [x], gold: 0}});
+  b.send({t: 'trade_ack', id, ok: true, undo: true});
+  assert.equal(room.deals.size, 0);
+  // Crossing: b's "I have it" is still on the way when the undo goes out.
+  deal(a, b, x, y);
+  const second = a.last('trade_done').id;
+  a.send({t: 'trade_ack', id: second, ok: false});
+  assert.equal(b.last('trade_undo').id, second);
+  b.send({t: 'trade_ack', id: second, ok: true});
+  assert.equal(room.deals.size, 1, 'the undo is still owed');
+  b.send({t: 'trade_ack', id: second, ok: true, undo: true});
+  assert.equal(room.deals.size, 0);
+  // Both lack it: nothing happened on either side, nothing is owed.
+  deal(a, b, x, y);
+  const third = a.last('trade_done').id;
+  a.send({t: 'trade_ack', id: third, ok: false});
+  b.send({t: 'trade_ack', id: third, ok: false});
+  assert.equal(room.deals.size, 0);
+  // An older game (no acks) gets the cancel it knows, and nothing is kept for it.
+  const old = connect('3').hello();
+  deal(a, old, x, y);
+  a.send({t: 'trade_ack', id: a.last('trade_done').id, ok: false});
+  assert.deepEqual(old.last('trade_cancel'), {t: 'trade_cancel', from: '1', reason: 'missing'});
+  assert.equal(room.deals.size, 0);
+  // Not mine, not known, nonsense: ignored.
+  deal(a, b, x, y);
+  old.send({t: 'trade_ack', id: a.last('trade_done').id, ok: false});
+  a.send({t: 'trade_ack', id: 1, ok: false});
+  a.send({t: 'trade_ack'});
+  assert.equal(room.deals.size, 1);
+});
+
+test('trade: a deal nobody comes back for is forgotten after its week', () => {
+  const {room, clock, connect} = world();
+  const a = connect('1').hello({acks: true}), b = connect('2').hello({acks: true});
+  deal(a, b, {id: 'x'}, {id: 'y'});
+  clock.t += DEAL_KEEP_MS + 1;
+  room.tick();
+  assert.equal(room.deals.size, 0);
 });
 
 test('trade: cancel relays and ends, a drop cancels, refusing works, a stale answer fails', () => {
@@ -1166,6 +1257,55 @@ test('WorldRoom: parties outlive a restart (storage) and members rejoin on recon
   ctx2.acceptWebSocket(wb2);
   again.accept(wb2, '2', 'bob');
   assert.deepEqual(wb2.sent.find(f => f.t === 'welcome').party.away, [], 'both back');
+});
+
+test('WorldRoom: a finished trade outlives a restart (storage) until both games have it', async () => {
+  const store = new Map();
+  const pending = [];
+  const ctxWith = () => ({
+    ...fakeCtx(),
+    storage: {
+      alarm: null,
+      async getAlarm() {return this.alarm;},
+      async setAlarm(at) {this.alarm = at;},
+      async get(k) {return store.get(k);},
+      async put(k, v) {store.set(k, JSON.parse(JSON.stringify(v)));},
+      async delete(k) {return store.delete(k);},
+      async list({prefix}) {return new Map([...store].filter(([k]) => k.startsWith(prefix)));},
+    },
+    blockConcurrencyWhile(fn) {const p = fn(); pending.push(p); return p;},
+  });
+  const deals = () => [...store.keys()].filter(k => k.startsWith('deal:'));
+  const join = async (dobj, ctx, id, name) => {
+    const ws = fakeWs();
+    ctx.acceptWebSocket(ws);
+    dobj.accept(ws, id, name.toLowerCase());
+    await dobj.webSocketMessage(ws, JSON.stringify({t: 'hello', name, cls: 'mage', level: 5, stars: 0, look: {}, zone: 'meadow', pos: [0, 0, 0], yaw: 0, hp: 1, max_hp: 1, mount: '', acks: true}));
+    return ws;
+  };
+  const ctx = ctxWith();
+  const dobj = new WorldRoom(ctx, {});
+  await Promise.all(pending);
+  const wa = await join(dobj, ctx, '1', 'Alice'), wb = await join(dobj, ctx, '2', 'Bob');
+  assert.equal(wa.deserializeAttachment().ak, 1, 'the attachment remembers that this game acknowledges trades');
+  const say = (d, ws, msg) => d.webSocketMessage(ws, JSON.stringify(msg));
+  await say(dobj, wa, {t: 'trade_req', to: '2'});
+  await say(dobj, wb, {t: 'trade_answer', from: '1', ok: true});
+  await say(dobj, wa, {t: 'trade_offer', items: [{id: 'x'}], gold: 5});
+  for (const t of ['trade_lock', 'trade_confirm']) {await say(dobj, wa, {t}); await say(dobj, wb, {t});}
+  const {id} = wa.sent.find(f => f.t === 'trade_done');
+  assert.deepEqual(deals(), [`deal:${id}`]);
+  await say(dobj, wa, {t: 'trade_ack', id, ok: true});
+  // The object restarts before bob's phone took it.
+  const ctx2 = ctxWith();
+  const again = new WorldRoom(ctx2, {});
+  await Promise.all(pending);
+  const wa2 = await join(again, ctx2, '1', 'Alice');
+  assert.equal(wa2.sent.filter(f => f.t === 'trade_done').length, 0, 'alice has it already');
+  const wb2 = await join(again, ctx2, '2', 'Bob');
+  assert.deepEqual(wb2.sent.find(f => f.t === 'trade_done'), {t: 'trade_done', id, with: '1', name: 'Alice', give: {items: [], gold: 0}, get: {items: [{id: 'x'}], gold: 5}});
+  await say(again, wb2, {t: 'trade_ack', id, ok: true});
+  assert.deepEqual(deals(), [], 'taken by both: gone from the storage');
 });
 
 test('guild league round rooms: party-scoped, first arrival hosts (the leader does not take over), relays, no pets, invite names the room', () => {
