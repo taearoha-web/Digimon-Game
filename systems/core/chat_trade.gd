@@ -748,15 +748,24 @@ static func follow_line(i: int, f: Dictionary, req: Dictionary, t: float, hero: 
 				values["%unit"] = "ชิ้น" if equip else "กอง"
 			"cheaper":
 				line = "%hero %what %price ตอนนี้ไม่มีแผงไหนถูกกว่านี้แล้ว"
+				if int(lot.item.get("count", 1)) > 1:
+					# Stacks are compared by the piece.
+					var each := _each(lot)
+					line = "%%hero %%what ตก%sละ%s %s ทอง ตอนนี้ไม่มีแผงไหนถูกกว่านี้แล้ว" % [_unit(lot.item), "" if is_equal_approx(each, roundf(each)) else "ราว", StallStock._thousands(int(roundf(each)))]
 				for o in all:
 					var deal := _cheapest_lot(o)
-					if _each(deal) < _each(lot) * 0.995:
+					if _each(deal) < _each(lot) - 0.5:
 						lot = deal
 						keeper = int(o.index)
 				if lot != best_lot(own[0], want):
 					var better := lot_text(lot)
 					line = "%hero ร้าน %name ถูกกว่านะ %what ราคา %price อยู่%where"
 					values.merge({"%name": String(WorldPlayers.entry(keeper).name), "%what": String(better.what), "%price": String(better.price), "%where": where_text(keeper)}, true)
+				elif int(all[0].index) != keeper and bool(all[0].enough) and int(all[0].asks) < int(lot.price):
+					# As dear by the piece, but a smaller lot to pay for.
+					var small := lot_text(best_lot(all[0], want))
+					line += " แต่ร้าน %name มีกองเล็กกว่า %small ราคา %less"
+					values.merge({"%name": String(all[0].name), "%small": String(small.what), "%less": String(small.price)}, true)
 				elif keeper == i and StallStock.can_haggle(i, int(lot.k), t):
 					line += " ลองกดต่อราคาที่แผงดูได้"
 			"take":

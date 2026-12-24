@@ -561,6 +561,8 @@ func _follow_ups() -> void:
 	_lay_out(t, [ItemData.jewel("purple", 6), ItemData.jewel("purple", 40)])
 	var purple := ChatTrade.parse("หาซื้อเพชรม่วง")
 	check(not ChatTrade.follow_line(0, {"do": "cheaper"}, purple, t, "ผู้ซื้อQA").contains("ถูกกว่านะ"), "40 at the same price each are not cheaper than 6")
+	var fair := ChatTrade.follow_line(1, {"do": "cheaper"}, purple, t, "ผู้ซื้อQA")
+	check(fair.contains("ตกเม็ดละ 100 ทอง") and fair.contains("ร้าน %s มีกองเล็กกว่า เพชรม่วง 6 เม็ด ราคา 600 ทอง" % WorldPlayers.entry(0).name), "it says what one costs, and who has a smaller lot (%s)" % fair)
 	ChatTrade._stalls.list[1].lots[0].price = 3000
 	check(ChatTrade.follow_line(0, {"do": "cheaper"}, purple, t, "ผู้ซื้อQA").contains("ร้าน %s ถูกกว่านะ" % WorldPlayers.entry(1).name), "40 at a lower price each are")
 	ChatTrade._stalls = {}
