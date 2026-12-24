@@ -1,0 +1,177 @@
+{
+ "layers": true,
+ "shots": {
+  "land": {
+   "size": [
+    3600,
+    1800
+   ],
+   "eye": [
+    -3.0,
+    1.2,
+    18.5
+   ],
+   "at": [
+    -3.0,
+    4.7,
+    0
+   ],
+   "fov": 44,
+   "fox": [
+    1,
+    1.0,
+    -12,
+    -4
+   ],
+   "pose": "rage",
+   "heroes": [
+    {
+     "cls": "warrior",
+     "x": -0.4,
+     "z": 9.8,
+     "turn": -14,
+     "clip": "2H_Melee_Idle",
+     "sec": 0.3
+    },
+    {
+     "cls": "mage",
+     "look": {
+      "gender": 1,
+      "body": 0
+     },
+     "x": -3.3,
+     "z": 8.3,
+     "turn": 2,
+     "clip": "Spellcast_Raise",
+     "sec": 0.7
+    },
+    {
+     "cls": "parasol",
+     "look": {
+      "gender": 1,
+      "body": 1
+     },
+     "x": 2.5,
+     "z": 9.6,
+     "turn": -34,
+     "clip": "Idle",
+     "sec": 0.4
+    },
+    {
+     "cls": "lunar",
+     "look": {
+      "gender": 1,
+      "body": 2
+     },
+     "x": -6.0,
+     "z": 3.0,
+     "turn": 14,
+     "lift": 3.7,
+     "clip": "Jump_Idle",
+     "sec": 0.2,
+     "layer": "fly"
+    },
+    {
+     "cls": "darklord",
+     "look": {
+      "gender": 0,
+      "body": 1
+     },
+     "x": 6.0,
+     "z": 3.0,
+     "turn": -36,
+     "lift": 3.7,
+     "clip": "Jump_Idle",
+     "sec": 0.2,
+     "layer": "fly"
+    }
+   ]
+  },
+  "port": {
+   "size": [
+    1800,
+    3600
+   ],
+   "eye": [
+    0,
+    1.5,
+    25.5
+   ],
+   "at": [
+    0,
+    8.4,
+    0
+   ],
+   "fov": 66,
+   "fox": [
+    1,
+    0,
+    -7,
+    0
+   ],
+   "pose": "rage",
+   "heroes": [
+    {
+     "cls": "warrior",
+     "x": 0.0,
+     "z": 15.9,
+     "turn": -6,
+     "clip": "2H_Melee_Idle",
+     "sec": 0.3
+    },
+    {
+     "cls": "mage",
+     "look": {
+      "gender": 1,
+      "body": 0
+     },
+     "x": -2.2,
+     "z": 15.0,
+     "turn": 14,
+     "clip": "Spellcast_Raise",
+     "sec": 0.7
+    },
+    {
+     "cls": "parasol",
+     "look": {
+      "gender": 1,
+      "body": 1
+     },
+     "x": 2.0,
+     "z": 15.8,
+     "turn": -20,
+     "clip": "Idle",
+     "sec": 0.4
+    },
+    {
+     "cls": "lunar",
+     "look": {
+      "gender": 1,
+      "body": 2
+     },
+     "x": -3.3,
+     "z": 10.0,
+     "turn": 14,
+     "lift": 4.4,
+     "clip": "Jump_Idle",
+     "sec": 0.2,
+     "layer": "fly"
+    },
+    {
+     "cls": "darklord",
+     "look": {
+      "gender": 0,
+      "body": 1
+     },
+     "x": 3.3,
+     "z": 10.0,
+     "turn": -14,
+     "lift": 4.4,
+     "clip": "Jump_Idle",
+     "sec": 0.2,
+     "layer": "fly"
+    }
+   ]
+  }
+ }
+}

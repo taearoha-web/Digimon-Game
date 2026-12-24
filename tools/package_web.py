@@ -48,13 +48,14 @@ SRC = os.path.join(ROOT, "build", "web")
 OUT = os.path.join(ROOT, "build", "web_artifact")
 SHELL = os.path.join(ROOT, "tools", "web", "artifact_shell.html")
 NOTE_ARTIFACT = "บน iPhone หน้านี้ขยายเต็มจอไม่ได้ (ข้อจำกัดของ Apple) · หมุนเครื่องเป็นแนวนอนเพื่อให้เห็นเกมมากที่สุด"
-NOTE_PAGES = "iPhone: กดปุ่มแชร์ → \"เพิ่มไปยังหน้าจอโฮม\" แล้วเปิดเกมจากไอคอน จะเล่นได้เต็มจอ"
+NOTE_PAGES = "iPhone: เล่นเต็มจอได้ ดูในปุ่มวิธีเล่น"
 TITLE = "Toon Tale"
 ## Where the site is published (link previews need absolute image URLs).
 PAGES_URL = "https://taearoha-web.github.io/Digimon-Game/play/"
 ## The live game with its account, online and league servers (Cloudflare).
 GAME_URL = "https://toon-tale.taearoha.workers.dev/"
-DESCRIPTION = "Toon Tale ผจญภัย ARPG แนวการ์ตูน 10 อาชีพ เล่นบนมือถือได้ทันที ไม่ต้องติดตั้ง"
+DESCRIPTION = "Toon Tale ผจญภัย ARPG แนวการ์ตูน 15 อาชีพ เล่นบนมือถือได้ทันที ไม่ต้องติดตั้ง"
+ART = os.path.join(ROOT, "tools", "web", "art")
 BRANDING = os.path.join(ROOT, "assets", "branding")
 PACKED = {  # Godot file -> (published gzip name, MIME of the inflated data)
     "index.wasm": ("engine.gz.wasm", "application/wasm"),
@@ -147,6 +148,31 @@ def write_pieces(data: bytes, output_dir: str) -> list:
     return pieces
 
 
+def write_art(output_dir: str) -> tuple:
+    """The start page's scene (tools/title_art.py): its pictures, named by their content, the
+    markup that lays them out, and the names of the one-piece pictures by shot."""
+    names = {}
+    for file_name in sorted(os.listdir(ART)):
+        if file_name.endswith(".webp"):
+            with open(os.path.join(ART, file_name), "rb") as f:
+                data = f.read()
+            stem = file_name[:-len(".webp")]
+            names[stem] = "art-%s.%s.webp" % (stem, hashlib.sha256(data).hexdigest()[:12])
+            with open(os.path.join(output_dir, names[stem]), "wb") as f:
+                f.write(data)
+    with open(os.path.join(ART, "layers.json"), encoding="utf-8") as f:
+        shots = json.load(f)
+    markup = []
+    for shot, layers in shots.items():
+        markup.append('<div class="stage %s">' % shot)
+        for layer, (left, top, width, _height) in layers.items():
+            # Only the stage in view is fetched (the other is not displayed, so lazy).
+            markup.append('<div class="layer %s" style="left:%s%%;top:%s%%;width:%s%%"><div><img src="%s" alt="" loading="lazy" draggable="false">%s</div></div>'
+                          % (layer, left, top, width, names["%s-%s" % (shot, layer)], '<b class="eye"></b><b class="eye"></b>' if layer == "fox" else ""))
+        markup.append("</div>")
+    return "".join(markup), {shot: names[shot + "-flat"] for shot in shots}
+
+
 def project_version() -> str:
     with open(os.path.join(ROOT, "project.godot"), encoding="utf-8") as f:
         m = re.search(r'^config/version="([^"]+)"', f.read(), re.M)
@@ -232,6 +258,8 @@ def main() -> None:
             f.write(data)
         shell = shell.replace(placeholder, published_name)
     shell = shell.replace("__LOADER_JS__", loader_js)
+    scene, flats = write_art(OUT)
+    shell = shell.replace("__ART__", scene).replace("__FLAT_LAND__", flats["land"]).replace("__FLAT_PORT__", flats["port"])
     faces = []
     for family, file_name, weights in FONTS:
         with open(os.path.join(ROOT, "assets", "fonts", file_name), "rb") as f:
@@ -426,6 +454,8 @@ HEADERS = """/sw.js
 /session.*
   Cache-Control: public, max-age=31536000, immutable
 /offline.*
+  Cache-Control: public, max-age=31536000, immutable
+/art-*
   Cache-Control: public, max-age=31536000, immutable
 /font-*
   Cache-Control: public, max-age=31536000, immutable

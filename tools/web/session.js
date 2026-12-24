@@ -484,8 +484,7 @@
   if (back || fell) {
     // The loading screen without its start button and help: the game goes on by itself.
     const style = document.createElement('style');
-    style.textContent = 'body.returning #play, body.returning .controls, body.returning .foot, body.returning .eyebrow, body.returning #fs-note, body.returning #session-report, body.returning .lede:not(#returning-note) { display: none; }'
-      + ' body.returning .card { width: min(100%, 480px); grid-template-columns: minmax(0, 1fr); grid-template-areas: "title" "lede" "progress"; }'
+    style.textContent = 'body.returning .go, body.returning #fs-note, body.returning #session-report, body.returning .lede:not(#returning-note), body.returning .stage, body.returning .ember { display: none; }'
       + ' body:not(.returning) #returning-note { display: none; }';
     const note = document.createElement('p');
     note.id = 'returning-note'; note.className = 'lede'; note.textContent = back ? 'กำลังคืนหน่วยความจำ แล้วกลับไปเล่นต่อ' : 'หน้าเกมถูกปิดไป กำลังพากลับไปเล่นต่อจากที่ค้างไว้';

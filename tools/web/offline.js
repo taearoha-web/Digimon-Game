@@ -13,7 +13,6 @@
   const CONFIG = window.TOON_OFFLINE;
   const netFetch = window.fetch.bind(window);
   const CACHE = CONFIG ? 'toon-tale-' + CONFIG.build : '';
-  const HINT_KEY = 'toon_install_hint_v1';
   const state = {phase: CONFIG ? 'idle' : 'unsupported', done: 0, total: 0, ready: false, online: navigator.onLine !== false,
     update: false, game: 'menu', paused: false, persisted: null, sync: '', error: '', shown: []};
   let queuedOffline = false;
@@ -273,17 +272,15 @@
   function iosHint() {
     const ua = navigator.userAgent || '';
     const ios = /iPhone|iPad|iPod/.test(ua) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
-    if (!ios || standalone() || safe(() => localStorage.getItem(HINT_KEY), '1')) return;
-    safe(() => localStorage.setItem(HINT_KEY, String(Date.now())));
+    const help = document.querySelector('#help .foot');
+    if (!ios || standalone() || !help) return;
+    // In the start page's help, not over its picture; the line under the start button points here.
     const hint = el('div', {id: 'toon-install-hint', role: 'note'});
-    hint.append(el('b', {}, 'เล่นได้แม้ไม่มีเน็ต (เช่นบนเครื่องบิน)'),
+    hint.append(el('b', {}, 'เล่นเต็มจอ และเล่นได้แม้ไม่มีเน็ต'),
       el('span', {}, 'แตะปุ่มแชร์ของ Safari (สี่เหลี่ยมมีลูกศรขึ้น) แล้วเลือก “เพิ่มไปยังหน้าจอโฮม”'),
       // iOS keeps a home-screen app's files, login and saves apart from Safari's.
       el('span', {}, 'จากนั้นเปิดเกมจากไอคอนตอนยังมีเน็ต ล็อกอิน แล้วเปิดค้างไว้จนขึ้น “พร้อมเล่นออฟไลน์ ✓”'));
-    const close = el('button', {type: 'button'}, 'เข้าใจแล้ว');
-    close.addEventListener('click', () => hint.remove());
-    hint.appendChild(close);
-    document.body.appendChild(hint);
+    help.before(hint);
   }
   let installPrompt = null;
   window.addEventListener('beforeinstallprompt', event => {
