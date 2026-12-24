@@ -1,10 +1,11 @@
 class_name FoxRaidPanel
 extends Control
-## The HUD of the nine-tailed fox's map (FoxRaid), only there. A slim strip at the top
-## centre: while the fox sleeps, when it wakes and what this map is about; in the fight its
-## name, the time left and how many stand against it, one wide health bar with its steps
-## marked (FoxMoves.PHASES), and under it the move it is winding up. Under the minimap a
-## small board: the three who dealt the most and the hero's own place and share.
+## The HUD of the nine-tailed fox's map (FoxRaid), only there. At the top centre, while the
+## fox sleeps, a card: when it wakes and what this map is about. In the fight one slim bar
+## at the very edge (the fox's head is right under it): its health with its steps marked
+## (FoxMoves.PHASES), its name and the time left written in it, and under it, only while a
+## move winds up, what it is and what to do. Under the minimap a small board: how many
+## fight, the three who dealt the most, the hero's own place and share.
 ## The HUD places the strip (HUD._place_top_center) and hides its own boss bar, the quest
 ## lines and the event box while the fight is on.
 
@@ -14,12 +15,18 @@ const SOFT := Color(1, 1, 1, 0.82)
 const RANK_COLORS := [Color("ffd84a"), Color("dfe8f5"), Color("f0a868")]
 const MINE := Color("8fffb0")
 const BOARD_W := 214.0
+const BAR_HIGH := 25.0
+## The strip's top edge: the card's, the fight's bar.
+const TOP := 8.0
+const TOP_FIGHT := 3.0
 const EVERY := 0.25
 
 var raid: FoxRaid
 ## The strip at the top (the HUD sets its left and right).
 var strip: PanelContainer
 var board: PanelContainer
+var _card_style: StyleBoxFlat
+var _head: HBoxContainer
 var _title: Label
 var _clock: Label
 var _people: Label
@@ -27,6 +34,7 @@ var _bar: HealthBar
 var _word: Label
 var _rows: Array[HBoxContainer] = []
 var _mine: Label
+var _count: Label
 var _in := 0.0
 var _shown_state := ""
 
@@ -37,11 +45,13 @@ class HealthBar:
 	extends Control
 	var ratio := 1.0
 	var trail := 1.0
-	var text := ""
+	## Its name on the left, the share left in the middle, the time on the right.
+	var texts: Array[String] = ["", "", ""]
+	var hurry := false
 	var winding := -1.0
 
 	func _init() -> void:
-		custom_minimum_size = Vector2(0, 17)
+		custom_minimum_size = Vector2(0, BAR_HIGH)
 		mouse_filter = Control.MOUSE_FILTER_IGNORE
 
 	func set_ratio(to: float) -> void:
@@ -78,12 +88,15 @@ class HealthBar:
 		if winding >= 0.0:
 			draw_rect(Rect2(Vector2(0, size.y - 2.0), Vector2(size.x * clampf(winding, 0.0, 1.0), 2.0)), Color("ffe27a"))
 		var font := get_theme_default_font()
-		if font != null and text != "":
-			var fs := 13
-			var wide := font.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x
-			var at := Vector2((size.x - wide) * 0.5, size.y * 0.5 + 5.0)
-			draw_string_outline(font, at, text, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, 5, Color(0, 0, 0, 0.8))
-			draw_string(font, at, text, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, Color.WHITE)
+		if font == null:
+			return
+		var fs := 16
+		var line := size.y * 0.5 + (font.get_ascent(fs) - font.get_descent(fs)) * 0.5
+		for k in 3:
+			var wide := font.get_string_size(texts[k], HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x
+			var at := Vector2([9.0, (size.x - wide) * 0.5, size.x - wide - 9.0][k], line)
+			draw_string_outline(font, at, texts[k], HORIZONTAL_ALIGNMENT_LEFT, -1, fs, 6, Color(0.08, 0.02, 0.06, 0.9))
+			draw_string(font, at, texts[k], HORIZONTAL_ALIGNMENT_LEFT, -1, fs, WARN if k == 2 and hurry else (GOLD if k == 0 else Color.WHITE))
 
 	var _boxes := {}
 
@@ -102,6 +115,7 @@ func _ready() -> void:
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	strip = _card("FoxStrip")
+	_card_style = strip.get_theme_stylebox("panel")
 	strip.anchor_left = 0.33
 	strip.anchor_right = 0.7
 	strip.offset_top = 8
@@ -112,6 +126,7 @@ func _ready() -> void:
 	var head := UIUtil.hbox(8)
 	head.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	col.add_child(head)
+	_head = head
 	_title = _small(head, GOLD, 17)
 	_title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_title.clip_text = true
@@ -146,6 +161,8 @@ func _ready() -> void:
 		who.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 		_small(row, RANK_COLORS[k], 14)
 		_rows.append(row)
+	_count = _small(lines, SOFT, 13)
+	lines.move_child(_count, 0)
 	_mine = _small(lines, MINE, 14)
 	board.visible = false
 
@@ -216,10 +233,27 @@ func refresh() -> void:
 		_calm(t)
 
 
+## The card while it sleeps; in the fight the bar alone, no frame, as high as it goes.
+func _dress(fight: bool) -> void:
+	_bar.visible = fight
+	_head.visible = not fight
+	_card_style.bg_color.a = 0.0 if fight else 0.78
+	_card_style.border_color.a = 0.0 if fight else 0.55
+	_card_style.content_margin_left = 0.0 if fight else 10.0
+	_card_style.content_margin_right = _card_style.content_margin_left
+	_card_style.content_margin_top = 0.0 if fight else 4.0
+	_word.add_theme_font_size_override("font_size", 17 if fight else 14)
+
+
+func top() -> float:
+	return TOP_FIGHT if fighting() else TOP
+
+
 ## Asleep (or fallen): when it wakes, and what to know.
 func _calm(t: float) -> void:
 	board.visible = false
-	_bar.visible = false
+	_dress(false)
+	_word.visible = true
 	var down := FoxRaid.is_down(int(FoxShrineData.window_at(t).window)) and not FoxShrineData.now(t).is_empty()
 	var next := FoxShrineData.opens_in(t)
 	if down:
@@ -240,22 +274,20 @@ func _calm(t: float) -> void:
 
 
 func _fight(t: float) -> void:
-	_bar.visible = true
+	_dress(true)
 	var mob := raid.mob
-	_title.text = FoxShrineData.BOSS_NAME + ["", "", " · เดือดดาล", " · คลั่ง!"][clampi(mob.phase, 0, 3)]
-	_people.text = "สู้อยู่ %d คน" % raid.fighters()
 	var w := FoxShrineData.window_at(t)
 	var left := float(w.until) - t
 	_clock.text = clock_text(left)
-	_clock.add_theme_color_override("font_color", WARN if left < 120.0 else Color.WHITE)
-	_bar.text = "%.1f%%" % (100.0 * float(mob.hp) / float(maxi(1, mob.max_hp)))
+	_bar.hurry = left < 120.0
+	_bar.texts = [FoxShrineData.BOSS_NAME + ["", "", " · เดือดดาล", " · คลั่ง!"][clampi(mob.phase, 0, 3)],
+		"%.1f%%" % (100.0 * float(mob.hp) / float(maxi(1, mob.max_hp))), clock_text(left)]
+	_count.text = "สู้อยู่ %d คน" % raid.fighters()
 	var c: Dictionary = raid.casts.back() if not raid.casts.is_empty() else {}
+	_word.visible = not c.is_empty()
 	if not c.is_empty():
 		_word.text = _hint(String(c.kind))
-		_word.add_theme_color_override("font_color", WARN)
-	else:
-		_word.text = "หลบวงแดงที่พื้น · ตีให้ล้มก่อนหมดเวลา"
-		_word.add_theme_color_override("font_color", SOFT)
+		_word.add_theme_color_override("font_color", Color("ffd0a0"))
 	var rows := raid.ranking()
 	var sum := 0
 	for r in rows:

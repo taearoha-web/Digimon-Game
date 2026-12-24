@@ -498,6 +498,8 @@ static func line_for(s: Dictionary, seed_value: int, t := -1.0) -> String:
 		pool = ERRAND[errand]
 	elif doing == "stall":
 		pool = STALL
+	elif doing == "fox":
+		return FoxGang.world_line(t, rng)
 	elif bool(s.get("divine", false)):
 		pool = TOP
 	elif level >= Game.GUILD_LEVEL:

@@ -663,11 +663,15 @@ func _drop_spirits() -> void:
 
 
 func _drop_casts() -> void:
-	for c in casts:
-		var art: Variant = c.get("art")
-		if art != null and is_instance_valid(art):
-			(art as Node).queue_free()
+	if casts.is_empty():
+		return
+	FoxFx.stop(zone)
 	casts.clear()
+	if alive():
+		mob.face_dir = Vector3.INF
+		mob._winding = false
+		if body() != null:
+			body().stop_move()
 
 
 # --- Who dealt how much --------------------------------------------------------------------

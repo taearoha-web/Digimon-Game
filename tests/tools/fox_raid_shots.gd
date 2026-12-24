@@ -3,14 +3,18 @@ extends Node
 ## the warnings and the crowd.
 ##   xvfb-run -a -s "-screen 0 1280x720x24" godot --rendering-driver opengl3 --audio-driver Dummy \
 ##     --path . res://tests/tools/fox_raid_shots.tscn -- OUT [WIDTH HEIGHT [QUALITY]] [state state …]
-## States: calm, gather, wake, fight, claw, tails, rain, beam, spirits, moon, rage, down.
+## "cam=PITCH,DISTANCE,FOV,HEIGHT" (more than one allowed): every picture again through that view, to
+## compare with the map's own; "crowd=N": exactly N world players.
+## States: calm, gather, wake, stand, fight, claw, tails, rain, beam, spirits, moon, rage, down.
 const Dps := preload("res://tests/tools/class_dps_probe.gd")
 const Probe := preload("res://tests/tools/fox_probe.gd")
-const ALL := ["calm", "gather", "wake", "fight", "claw", "tails", "rain", "beam", "spirits", "moon", "rage", "down"]
+const ALL := ["calm", "gather", "wake", "stand", "fight", "claw", "tails", "rain", "beam", "spirits", "moon", "rage", "down"]
 
 var main: Node
 var out := "user://fox_raid"
 var hour := 0.0
+## The other views asked for: [pitch, distance, fov, height_offset].
+var cams: Array = []
 
 
 func _ready() -> void:
@@ -22,6 +26,11 @@ func _ready() -> void:
 	var high := int(args[2]) if args.size() > 2 else 720
 	get_window().size = Vector2i(wide, high)
 	var quality := int(args[3]) if args.size() > 3 and args[3].is_valid_int() else 2
+	for a in args:
+		if a.begins_with("cam="):
+			cams.append(Array(a.substr(4).split(",")).map(func(v): return float(v)))
+		if a.begins_with("crowd="):
+			WorldPresence.fox_crowd = int(a.substr(6))
 	var states: Array = Array(args.slice(3)).filter(func(a): return ALL.has(a))
 	if states.is_empty():
 		states = ALL
@@ -54,6 +63,16 @@ func _ready() -> void:
 	for s in states:
 		await shoot(String(s))
 	get_tree().quit()
+
+
+func view(rig: ThirdPersonCamera, row: Array) -> void:
+	rig.pitch_degrees = row[0]
+	rig._target_distance = row[1]
+	rig._arm.spring_length = row[1]
+	rig.camera.fov = row[2]
+	rig.global_position.y += float(row[3]) - rig.height_offset
+	rig.height_offset = row[3]
+	rig._apply_rotation()
 
 
 func at(from_hour: float) -> void:
@@ -95,7 +114,12 @@ func shoot(state: String) -> void:
 				"fight":
 					hero.target = fox
 					hero.set_auto(true)
-					await get_tree().create_timer(14.0).timeout
+					await get_tree().create_timer(9.0).timeout
+				"stand":
+					r._drop_casts()
+					r._rest = 5.0
+					hero.target = fox
+					await get_tree().create_timer(2.5).timeout
 				"rage":
 					fox.hp = int(fox.max_hp * 0.149)
 					await get_tree().create_timer(4.0).timeout
@@ -116,7 +140,15 @@ func shoot(state: String) -> void:
 
 
 func snap(id: String) -> void:
-	for k in 2:
-		await RenderingServer.frame_post_draw
-	get_viewport().get_texture().get_image().save_png("%s/%s.png" % [out, id])
+	# The world all but stands still while its pictures are taken.
+	Engine.time_scale = 0.002
+	var rig: ThirdPersonCamera = main.zone.camera_rig
+	var own := [rig.pitch_degrees, rig._target_distance, rig.camera.fov, rig.height_offset]
+	for k in cams.size() + 1:
+		view(rig, own if k == 0 else cams[k - 1])
+		for i in 2:
+			await RenderingServer.frame_post_draw
+		get_viewport().get_texture().get_image().save_png("%s/%s%s.png" % [out, id, "" if k == 0 else "_cam%d" % k])
+	view(rig, own)
+	Engine.time_scale = 1.0
 	print("SHOT %s draws %d prims %d" % [id, RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_DRAW_CALLS_IN_FRAME), RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_PRIMITIVES_IN_FRAME)])

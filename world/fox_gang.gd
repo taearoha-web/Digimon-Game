@@ -36,6 +36,7 @@ const TIPS := [
 	"ทำให้มันมึนหรือแช่แข็งไม่ได้นะ ตีล้วน ๆ",
 ]
 const READY := ["ยาพร้อมแล้ว รอผนึกแตก", "มาครบกันยัง", "จองที่ยืนก่อน", "รอบนี้ต้องล้มให้ได้!"]
+const CALLS := ["อีก %min นาทีจิ้งจอกเก้าหางตื่น ใครดาวถึง %star มารวมกันที่ศาลเจ้า", "ใครจะไปตีจิ้งจอกเก้าหางบ้าง เรารออยู่ที่ศาลเจ้าแล้ว", "ศาลเจ้าจิ้งจอก อีก %min นาทีผนึกแตก"]
 const FIGHT := ["ลุย!", "ตีต่อ อย่าหยุด!", "ดูวงแดงที่พื้นด้วย!", "หางมันยาวมาก ระวังด้านหน้า", "รุมมันเลย!"]
 const MOON := ["พระจันทร์แดง! เข้าวงแสงเร็ว!", "วิ่งเข้าวงแสง!!", "เข้าวงแสงกัน เร็ว ๆ"]
 const SPIRITS := ["วิญญาณมาแล้ว ฆ่าก่อน!", "อย่าให้วิญญาณถึงตัวมัน!"]
@@ -367,6 +368,19 @@ func _speak(p: FieldPlayer, text: String, wide: bool) -> void:
 	if wide:
 		var g := WorldPlayers.guild_at(p.world_index, int(p.member.level))
 		Game.world_chat.emit(String(p.member.name), text, WorldPlayers.GUILD_COLORS.get(g, Color("bfe8ff")))
+
+
+## What someone at the shrine says in the world chat at `t` (WorldChat.line_for).
+static func world_line(t: float, rng: RandomNumberGenerator) -> String:
+	var w := FoxShrineData.window_at(t)
+	var pool: Array = TIPS
+	if t < float(w.from):
+		pool = CALLS
+	elif FoxRaid.is_down(int(w.window)):
+		pool = WON
+	var text := String(pool[rng.randi() % pool.size()])
+	text = text.replace("%star", str(FoxShrineData.ENTRY_STAR))
+	return text.replace("%min", str(maxi(1, int(ceil((float(w.from) - t) / 60.0)))))
 
 
 ## Something true to say now.

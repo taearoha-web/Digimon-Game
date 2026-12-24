@@ -358,7 +358,7 @@ func _hero_fight() -> void:
 	var panel := FoxRaidPanel.new()
 	add_child(panel)
 	panel.bind(raid)
-	check(panel.fighting() and panel._bar.visible and panel._bar.text.ends_with("%") and panel.board.visible, "the panel shows its health and the board")
+	check(panel.fighting() and panel._bar.visible and panel._bar.texts[1].ends_with("%") and panel.board.visible, "the panel shows its health and the board")
 
 	# It falls: paid once.
 	hero.global_position = FoxShrineArt.BOSS_POS + Vector3(0, 0.05, 8.0)

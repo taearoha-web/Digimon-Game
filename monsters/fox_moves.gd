@@ -8,10 +8,10 @@ extends RefCounted
 
 ## kind -> [Thai name, seconds of warning, share of the victim's max HP].
 const MOVES := {
-	"claw": ["กรงเล็บฉีกจันทร์", 1.5, 0.45],
-	"tails": ["เก้าหางฟาดพสุธา", 2.0, 0.60],
-	"rain": ["ฝนเพลิงจิ้งจอก", 1.8, 0.40],
-	"beam": ["ลำแสงเก้าหางล้างผลาญ", 2.4, 0.85],
+	"claw": ["กรงเล็บฉีกจันทร์", 1.5, 0.55],
+	"tails": ["เก้าหางฟาดพสุธา", 2.0, 0.75],
+	"rain": ["ฝนเพลิงจิ้งจอก", 1.8, 0.45],
+	"beam": ["ลำแสงเก้าหางล้างผลาญ", 2.4, 1.0],
 	"spirits": ["ปลุกวิญญาณจิ้งจอก", 2.0, 0.0],
 	"moon": ["จันทร์สีเลือดล้างภพ", 5.0, 1.25],
 }
@@ -72,7 +72,7 @@ static func plan(kind: String, at: Vector3, dir: Vector3, targets: Array, rng: R
 		"claw":
 			out.append({"type": "fan", "c": c, "dir": d, "r": CLAW_R, "half": CLAW_HALF, "at": 0.0})
 		"tails":
-			# Nine strips fanned round the front, one tail after the other from its left to its right.
+			# Nine strips fanned round the front, one tail after the other from its right (the viewer's left) over.
 			for i in 9:
 				out.append({"type": "line", "c": c, "dir": d.rotated(Vector3.UP, (float(i) - 4.0) * TAU / 13.0), "len": TAIL_LEN, "w": TAIL_W, "at": float(i) * TAIL_STEP})
 		"rain":

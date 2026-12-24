@@ -485,7 +485,8 @@ func _update_event_box(t: float) -> void:
 	_call_to_war(t)
 	_update_call(t)
 	for line in [Game.exp_boost_text(), SantaBox.text(), Candy.text(), GuildLeague.chip_text(t), GuildHallData.chip_text(t), boss_line] + WorldEvents.chip_lines(t):
-		if line != "" and not line in page_lines:
+		# In the fox's own map its strip says it already.
+		if line != "" and not line in page_lines and (fox_panel == null or line != WorldEvents.fox_text(t)):
 			lines.append(line)
 	_event_label.text = "\n".join(lines)
 	_event_label.visible = _event_label.text != ""
@@ -622,7 +623,7 @@ func _update_boss_bar() -> void:
 	if fox_panel != null:
 		# The fox's own strip tells its health; another target's bar goes under it.
 		_boss_panel.hide()
-		fox_panel.strip.offset_top = 8.0 + _call_drop
+		fox_panel.strip.offset_top = fox_panel.top() + _call_drop
 		if hero.target != null and is_instance_valid(hero.target) and hero.target.rooted():
 			_target_panel.hide()
 		_target_panel.offset_top = fox_panel.band() + 6.0

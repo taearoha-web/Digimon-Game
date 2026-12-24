@@ -2715,6 +2715,8 @@ static func where_text(s: Dictionary, t: float = -1.0) -> String:
 				return "ออนไลน์ · ลงสงครามกิลด์ชิงปราสาท"
 			"boss":
 				return "ออนไลน์ · ล่าบอสที่ %s" % where
+			"fox":
+				return "ออนไลน์ · รวมตัวสู้%s" % FoxShrineData.BOSS_NAME
 			"help":
 				return "ออนไลน์ · พาเพื่อนเก็บดาวที่ %s" % where
 			"maze":
