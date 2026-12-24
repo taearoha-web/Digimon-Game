@@ -16,8 +16,8 @@ const RANK_COLORS := [Color("ffd84a"), Color("dfe8f5"), Color("f0a868")]
 const MINE := Color("8fffb0")
 const BOARD_W := 214.0
 const BAR_HIGH := 25.0
-## The figures are thin in the plain font: over a fight they are written in the bold one.
-const BOLD := preload("res://ui/theme/fonts/bold_font.tres")
+## The figures are thin in the plain font: over a fight they are written in a heavy cut of it.
+const PLAIN := preload("res://ui/theme/fonts/bold_font.tres")
 ## The strip's top edge: the card's, the fight's bar.
 const TOP := 8.0
 const TOP_FIGHT := 3.0
@@ -89,7 +89,7 @@ class HealthBar:
 		# The move under way: a thin line that closes until it lands.
 		if winding >= 0.0:
 			draw_rect(Rect2(Vector2(0, size.y - 2.0), Vector2(size.x * clampf(winding, 0.0, 1.0), 2.0)), Color("ffe27a"))
-		var font: Font = BOLD
+		var font := FoxRaidPanel.heavy()
 		var fs := 17
 		var line := size.y * 0.5 + (font.get_ascent(fs) - font.get_descent(fs)) * 0.5
 		for k in 3:
@@ -109,6 +109,26 @@ class HealthBar:
 			box.anti_aliasing = true
 			_boxes[c] = box
 		draw_style_box(box, r)
+
+
+static var _heavy: FontVariation
+
+## The theme's bold font names its weight by a tag the text server does not know ("wght"),
+## so its Latin letters and figures come out thin; here the weight is set by its number.
+static func heavy() -> Font:
+	if _heavy == null:
+		var weight := TextServerManager.get_primary_interface().name_to_tag("weight")
+		_heavy = PLAIN.duplicate() as FontVariation
+		_heavy.variation_opentype = {weight: 850}
+		var others: Array[Font] = []
+		for f in PLAIN.fallbacks:
+			var thai := f as FontVariation
+			if thai != null:
+				thai = thai.duplicate() as FontVariation
+				thai.variation_opentype = {weight: 700}
+			others.append(thai if thai != null else f)
+		_heavy.fallbacks = others
+	return _heavy
 
 
 func _ready() -> void:
@@ -191,7 +211,7 @@ func _small(parent: Control, color: Color, points: int) -> Label:
 	l.add_theme_constant_override("outline_size", 5)
 	l.add_theme_color_override("font_outline_color", Color(0, 0, 0, 0.85))
 	l.add_theme_font_size_override("font_size", points)
-	l.add_theme_font_override("font", BOLD)
+	l.add_theme_font_override("font", heavy())
 	parent.add_child(l)
 	return l
 
