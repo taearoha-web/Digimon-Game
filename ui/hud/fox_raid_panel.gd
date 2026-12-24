@@ -113,8 +113,7 @@ class HealthBar:
 
 static var _heavy: FontVariation
 
-## The theme's bold font names its weight by a tag the text server does not know ("wght"),
-## so its Latin letters and figures come out thin; here the weight is set by its number.
+## The theme's bold font, heavier (its Thai too): the board is read at a glance.
 static func heavy() -> Font:
 	if _heavy == null:
 		var weight := TextServerManager.get_primary_interface().name_to_tag("weight")
