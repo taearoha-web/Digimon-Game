@@ -132,7 +132,7 @@ static func drop_place(id: String) -> String:
 ## The same with its odds: "ดรอปที่ ยมโลก 1%" / "ได้แน่นอนจากบอสที่ ศาลเจ้าจิ้งจอกเก้าหาง".
 static func drop_text(id: String) -> String:
 	if sure(id):
-		return "ได้แน่นอนจากบอสโลกที่ %s" % drop_place(id)
+		return "จากบอสโลกที่ %s ได้แน่นอน" % drop_place(id)
 	return "ดรอปที่ %s %s%% ต่อตัว" % [drop_place(id), String.num(float(info(id).get("drop", 0.0)) * 100.0, 2).trim_suffix(".0")]
 
 
