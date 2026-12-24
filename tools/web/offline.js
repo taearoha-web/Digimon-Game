@@ -241,8 +241,10 @@
     applying = true;
     render();
     if (state.game !== 'menu') {
-      // The game saves when it loses focus; give it and the save queue a moment.
-      window.dispatchEvent(new Event('blur'));
+      // The game saves and leaves its place, the new build goes on from there (session.js,
+      // `fell`); give it and the save queue a moment. (It used to be told by a "blur" of the
+      // window, which the engine's web build does not hand on: up to ten seconds were lost.)
+      try { if (window.toonLeaving) window.toonLeaving(); } catch (_) {}
       await sleep(1200);
       if (window.toonAccountsSettle) { try { await window.toonAccountsSettle(); } catch (_) {} }
     }

@@ -147,6 +147,7 @@ func _ready() -> void:
 	channel_chat.connect(func(_channel: String, speaker: String, text: String, color: Color): _on_world_chat(speaker, text, color))
 	world_boss_defeated.connect(_on_world_boss_defeated)
 	(func(): UIUtil.install_discard_holder(get_tree().root)).call_deferred()
+	_listen_to_page()
 	BootTrace.mark("game_ready_end")
 
 
@@ -216,6 +217,27 @@ func _notification(what: int) -> void:
 			save()
 		if OS.has_feature("web"):
 			_poll_cloud_modal()
+
+
+## The web page calls this itself (window.toonLeaving, tools/web/session.js) as it is hidden,
+## closed, reloaded or has lost its graphics: the browser build of the engine sends none of
+## the notifications above, and a hidden page draws no more frames, so nothing would be saved
+## after the last autosave. Runs to the end inside the page's own event.
+var _leaving_callback: Variant = null
+
+
+func _listen_to_page() -> void:
+	if not OS.has_feature("web"):
+		return
+	_leaving_callback = JavaScriptBridge.create_callback(func(_args: Array): page_leaving())
+	var window: Variant = JavaScriptBridge.get_interface("window")
+	if window != null:
+		window.toonLeaving = _leaving_callback
+
+
+func page_leaving() -> void:
+	if has_profile and playing:
+		save()
 
 
 # ---------------------------------------------------------------------------

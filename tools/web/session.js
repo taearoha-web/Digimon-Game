@@ -28,6 +28,14 @@
   })();
   let refresh = 'idle';
   const interrupted = read(KEY);
+  // The game saves at once and leaves its place (Game.page_leaving): called as the page is
+  // hidden or closed, when its own loop does not run any more.
+  function gameLeaving() {
+    if (refresh !== 'idle' && refresh !== 'failed') return; // it has just saved, and reads that back
+    if (!current) return;
+    try { if (window.toonLeaving) window.toonLeaving(); } catch (_) {}
+    try { if (window.toonAccountsLeaving) window.toonAccountsLeaving(); } catch (_) {}
+  }
   // A page the game refreshed itself was not interrupted, unless the next one never came up.
   let previous = interrupted && (['running', 'hidden', 'page_hidden'].includes(interrupted.status) || (interrupted.status === 'refreshed' && !back)) ? interrupted : read(PREVIOUS);
   const over = () => !current || current.status === 'ended' || current.status === 'refreshed';
@@ -431,11 +439,12 @@
     if (over()) return;
     const hidden = document.visibilityState === 'hidden';
     previousFrame = null;
+    if (hidden) gameLeaving();
     current.status = hidden ? 'hidden' : 'running'; event(hidden ? 'hidden' : 'visible'); snapshot();
     if (hidden) releaseWake(); else keepAwake();
   });
   window.addEventListener('pagehide', () => {
-    if (!over()) { current.status = 'page_hidden'; event('pagehide'); snapshot(); }
+    if (!over()) { gameLeaving(); current.status = 'page_hidden'; event('pagehide'); snapshot(); }
     releaseWake();
     if (refresh === 'leaving') dropGraphics();
   });

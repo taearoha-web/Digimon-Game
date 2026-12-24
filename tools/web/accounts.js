@@ -220,7 +220,9 @@
         resolve(true);
         // A live Godot instance owns one origin-wide IDB filesystem. Hold the
         // lock for this document's full lifetime, including background time.
-        await new Promise(release => window.addEventListener('unload',release,{once:true}));
+        // (Not "unload": Chrome refuses it, with an error in the console of every start. A
+        // page that may still come back, persisted, keeps the lock.)
+        await new Promise(release => window.addEventListener('pagehide',event => { if (!event.persisted) release(); }));
       }).catch(() => resolve(false));
     });
   }
@@ -641,6 +643,34 @@
       scheduleUpload();
     } catch (error) { state.error = thaiError(error); }
   };
+  // The page is going (session.js, after the game's last save). The draft queued above and
+  // the engine's own copy of its files take several turns to be stored, and are lost with
+  // the page: up to ten seconds of play on every reload, new version or closed tab. WebKit
+  // drops even what is put into IndexedDB within this very event; localStorage it keeps. The
+  // next page takes the draft from there (takeLateSave).
+  const LATE_KEY = 'toon_late_save_v1';
+  window.toonAccountsLeaving = function () {
+    if (!initDone || transitioning || !draft || !cacheDB) return;
+    const key = state.user ? identity(state.user) : 'guest';
+    try { localStorage.setItem(LATE_KEY,JSON.stringify({key,draft})); }
+    catch (_) { // Full, or refused: Chrome still stores what is committed at once.
+      try {
+        const tx = cacheDB.transaction('records','readwrite');
+        tx.objectStore('records').put(copy(draft),key);
+        if (tx.commit) tx.commit();
+      } catch (_) { /* The next page finds the last save that was stored. */ }
+    }
+  };
+  async function takeLateSave() {
+    let late = null;
+    try { late = JSON.parse(localStorage.getItem(LATE_KEY)); } catch (_) { /* None. */ }
+    if (late && typeof late.key === 'string' && late.draft && late.draft.bundle) {
+      const stored = await read(late.key);
+      // Kept in IndexedDB as well by now (the page lived on), or not.
+      if (Number(late.draft.savedAt) > (Number(stored && stored.savedAt) || 0)) await write(late.key,{...late.draft,bundle:bundleOf(late.draft.bundle)});
+    }
+    try { localStorage.removeItem(LATE_KEY); } catch (_) {}
+  }
   async function logout() {
     feedback('กำลังบันทึกก่อนออกจากบัญชี…',false);
     await writeChain;
@@ -660,6 +690,7 @@
     catch (error) { if (!allowOffline) throw error; }
     await write('forceGate',true);
     await write('lastUser',null);
+   
     location.reload();
   }
   async function backupPanel() {
@@ -728,7 +759,7 @@
           panel('เกมเปิดอยู่ในแท็บอื่น','<p class="ta-intro">กรุณาปิดเกมในแท็บหรือหน้าต่างอื่นก่อน เพื่อป้องกันตัวละครของแต่ละบัญชีเขียนทับกัน หากเบราว์เซอร์นี้ไม่รองรับระบบล็อกเซฟ ให้เปิดด้วย Safari รุ่นปัจจุบัน</p>',[{label:'ปิดแท็บอื่นแล้ว ลองใหม่',run:() => location.reload()}]);
           return;
         }
-        await storage();
+        await storage(); await takeLateSave();
         const staged = await read('stagedSwitch');
         if (staged) { await installBundle(bundleOf(staged.bundle)); await write('activeIdentity',staged.identity); await write('stagedSwitch',null); }
         await preserveActiveFiles(); initDone = true;
