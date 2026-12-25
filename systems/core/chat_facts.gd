@@ -384,9 +384,9 @@ static func events(t: float) -> String:
 
 ## The golden monster (มอนทองคำ): how often, how long, what it pays (WorldEvents).
 static func golden(t: float) -> String:
-	var out := "%sโผล่ทุก %d นาทีในสนามเก็บเลเวล อยู่ %d นาที เลือด x%d ให้ทอง %s ต่อขั้นสนาม เพชรม่วงกับเพชรชมพู ลุ้นเพชรชาออส %s%%" % [
+	var out := "%sโผล่ทุก %d นาทีในสนามเก็บเลเวล อยู่ %d นาที เลือด x%d ให้ทอง %s ถึง %s ตามแมพ เพชรม่วงกับเพชรชมพู ลุ้นเพชรชาออส %s%%" % [
 		WorldEvents.NAME_GOLDEN, WorldEvents.GOLDEN_PERIOD / 60, WorldEvents.GOLDEN_LENGTH / 60, int(WorldEvents.GOLDEN_HP),
-		thousands(WorldEvents.GOLDEN_GOLD), pct(WorldEvents.GOLDEN_CHAOS)]
+		thousands(int(WorldEvents.GOLDEN_GOLD[0][1])), thousands(int(WorldEvents.GOLDEN_GOLD[-1][1])), pct(WorldEvents.GOLDEN_CHAOS)]
 	if not WorldEvents.golden_now(t).is_empty() and out.length() < MAX - 12:
 		out += " ตอนนี้โผล่อยู่"
 	return out

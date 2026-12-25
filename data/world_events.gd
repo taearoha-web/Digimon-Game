@@ -17,10 +17,15 @@ const EXP_MULT := 2.0
 const BOSS_START := 19 * 3600 + 30 * 60
 const BOSS_LENGTH := 20 * 60
 const WEEKEND_GOLD := 1.2
-## World boss over the field's own: HP, gold reward per Lv.10 of the hero, the rarity
-## of the piece it drops into the bag (its moves: WorldBoss).
+## World boss over the field's own: HP, its bounty for a Lv.100 hero (boss_gold: less below
+## it), the forge jewels of each progress band (WeeklyCollect.tier_of: Lv.1-39, Lv.40-99,
+## ★0-99, ★100-199, ★200-299, ★300 on; boss_jewels) and the rarity of the piece it drops
+## into the bag (boss_piece; its moves: WorldBoss). Once a day, so it pays like one.
 const BOSS_HP_SCALE := 3.0
-const BOSS_GOLD_PER_10 := 500
+const BOSS_GOLD := 300000
+const BOSS_GOLD_CURVE := 1.5
+const BOSS_JEWELS := {"purple": [4, 6, 10, 10, 12, 15], "pink": [2, 3, 5, 5, 6, 8], "chaos": [1, 2, 5, 6, 8, 10]}
+const BOSS_CORE_STARS := 200
 const BOSS_DROP_RARITY := 3
 ## World players hunting in the field join in: they go for the boss within this range
 ## and shout one of these lines, each at most every BOSS_SHOUT_GAP seconds.
@@ -91,14 +96,17 @@ const NAME_WEEKEND_JEWEL := "สุดสัปดาห์ดรอปเพช
 ## period, read off the clock so everyone sees the same) a gilded monster of the field
 ## appears in one of its camps for GOLDEN_LENGTH seconds, in every levelling field.
 ## Its start inside the period moves by GOLDEN_STEP steps (0-2 minutes), so two
-## appear 13 to 17 minutes apart. GOLDEN_HP times the HP; it pays GOLDEN_GOLD gold per
-## field tier, a purple and a pink jewel and chaos at GOLDEN_CHAOS.
+## appear 13 to 17 minutes apart. GOLDEN_HP times the HP; it pays golden_gold (about ten
+## minutes of plain hunting in its field: GOLDEN_GOLD's rows, [the field's top level +
+## its stars, gold], linear between them), a purple and a pink jewel and chaos at
+## GOLDEN_CHAOS.
 const GOLDEN_PERIOD := 15 * 60
 const GOLDEN_LENGTH := 3 * 60
 const GOLDEN_STEP := 30
 const GOLDEN_STEPS := 5
 const GOLDEN_HP := 5.0
-const GOLDEN_GOLD := 50000
+const GOLDEN_GOLD := [[6, 3000], [14, 10000], [22, 25000], [30, 40000], [40, 60000], [52, 80000], [64, 100000],
+	[76, 120000], [88, 140000], [100, 160000], [150, 200000], [200, 230000], [250, 260000], [300, 300000]]
 const GOLDEN_CHAOS := 0.25
 const GOLDEN_COLOR := Color("ffd23a")
 const NAME_GOLDEN := "มอนทองคำ"
@@ -338,11 +346,46 @@ static func golden_start(n: int) -> float:
 	return float(n) * float(GOLDEN_PERIOD) + float(GOLDEN_STEP * posmod(n * 7 + 3, GOLDEN_STEPS))
 
 
-## The tier of a field for the golden monster's gold: one per 10 levels of the field's
-## top level (1-10), one more per 20 stars of a ★ region.
-static func golden_tier(zone: Dictionary) -> int:
-	var top := int(zone.get("level", [1, 1])[1])
-	return clampi(int(ceil(float(top) / 10.0)), 1, 10) + int(zone.get("star", 0)) / 20
+## The golden monster's gold in a field, by the field's top level and its stars
+## (GOLDEN_GOLD), in whole thousands.
+static func golden_gold(zone: Dictionary) -> int:
+	var at := int(zone.get("level", [1, 1])[1]) + int(zone.get("star", 0))
+	var lo: Array = GOLDEN_GOLD[0]
+	for hi in GOLDEN_GOLD:
+		if at <= int(hi[0]):
+			var part := float(at - int(lo[0])) / float(maxi(1, int(hi[0]) - int(lo[0])))
+			return int(round(lerpf(float(lo[1]), float(hi[1]), clampf(part, 0.0, 1.0)) / 1000.0)) * 1000
+		lo = hi
+	return int(lo[1])
+
+
+## The world boss's bounty for a hero of `level`: BOSS_GOLD at Lv.100, in whole hundreds.
+static func boss_gold(level: int) -> int:
+	return maxi(100, int(round(float(BOSS_GOLD) * pow(clampf(float(level) / 100.0, 0.01, 1.0), BOSS_GOLD_CURVE) / 100.0)) * 100)
+
+
+## The world boss's jewels {id: count} for a hero: the forge jewels of its band and, from
+## ★BOSS_CORE_STARS on, the core that fits its stars (FoxLoot.core).
+static func boss_jewels(level: int, stars: int) -> Dictionary:
+	var band := WeeklyCollect.tier_of(level, stars)
+	var out := {}
+	for id in BOSS_JEWELS:
+		out[id] = int(BOSS_JEWELS[id][band])
+	if level >= Game.MAX_LEVEL and stars >= BOSS_CORE_STARS:
+		out[FoxLoot.core(stars)] = 1
+	return out
+
+
+## The world boss's sure piece for a hero: of its level, or from ★50 on the ★ gear of the
+## highest tier it can wear (StarProgression).
+static func boss_piece(cls: StringName, level: int, stars: int, roll: RandomNumberGenerator) -> Dictionary:
+	var tier := 0
+	for at in StarProgression.TIERS:
+		if level >= Game.MAX_LEVEL and stars >= int(at):
+			tier = int(at)
+	if tier > 0:
+		return StarProgression.random_item(cls, tier, roll)
+	return ItemData.generate(level, cls, roll, BOSS_DROP_RARITY)
 
 
 ## Camp and monster (index into the camp's list) of window `n` in a field: the same for

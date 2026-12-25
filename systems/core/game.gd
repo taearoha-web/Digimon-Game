@@ -4538,7 +4538,7 @@ func daily_claim_all() -> int:
 			profile["flags"]["daily_last"] = today
 		var bonus := 1.0 + 0.1 * minf(float(daily_streak()) - 1.0, 6.0)
 		entry["claimed"] = true
-		var reward := GoalsData.reward_for(int(profile["level"]))
+		var reward := GoalsData.reward_for(int(profile["level"]), int(paragon().level))
 		add_exp(int(reward.exp * bonus))
 		add_gold(int(reward.gold * bonus))
 		profile["flags"]["dailies"] = int(profile["flags"].get("dailies", 0)) + 1
@@ -4684,6 +4684,20 @@ func pvp_rp() -> int:
 	return int(pvp().rp)
 
 
+## Wins that still pay the star bonus today (Thai day).
+func pvp_bonus_left() -> int:
+	var p := pvp()
+	if int(p.get("day", -1)) != WorldEvents.day_of(WorldPresence.clock()):
+		return PvpData.STAR_WINS
+	return clampi(PvpData.STAR_WINS - int(p.get("day_wins", 0)), 0, PvpData.STAR_WINS)
+
+
+## What the next win's gold and EXP are multiplied by (GoalsData.star_pay while
+## pvp_bonus_left, else 1).
+func pvp_bonus() -> float:
+	return GoalsData.star_pay(int(paragon().level)) if pvp_bonus_left() > 0 else 1.0
+
+
 ## Applies the result of a duel: rank points, gold, EXP and a reward for
 ## reaching a new league. Returns everything the result screen shows.
 func pvp_finish(won: bool, timeout: bool, info: Dictionary, opponent: String) -> Dictionary:
@@ -4705,8 +4719,13 @@ func pvp_finish(won: bool, timeout: bool, info: Dictionary, opponent: String) ->
 		p["streak"] = 0
 	flag_max("pvp_best_step", PvpData.step(after))
 	var level := int(profile.level)
-	var gold := PvpData.gold_reward(level, before, won)
-	var exp_gain := PvpData.exp_reward(level, before, won)
+	# A ★ hero's first wins of the day pay the star bonus (PvpData.STAR_WINS).
+	var bonus := pvp_bonus() if won else 1.0
+	var gold := int(round(PvpData.gold_reward(level, before, won) * bonus))
+	var exp_gain := int(round(PvpData.exp_reward(level, before, won) * bonus))
+	if won:
+		p["day_wins"] = PvpData.STAR_WINS - pvp_bonus_left() + 1
+		p["day"] = WorldEvents.day_of(WorldPresence.clock())
 	var promoted: bool = int(PvpData.place(PvpData.step(after)).tier) > int(PvpData.place(PvpData.step(before)).tier)
 	var item_name := ""
 	if promoted:

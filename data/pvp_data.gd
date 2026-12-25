@@ -105,6 +105,11 @@ static func rp_change(won: bool, timeout: bool, streak: int) -> int:
 	return -10 if timeout else -18
 
 
+## The first wins of a Thai day pay a ★ hero GoalsData.star_pay times the gold and EXP
+## (Game.pvp_bonus); a duel has no daily limit, so the rest pay the plain sum.
+const STAR_WINS := 10
+
+
 static func gold_reward(level: int, rp: int, won: bool) -> int:
 	var base := level * (30 + 10 * step(rp))
 	return base if won else int(base * 0.2)

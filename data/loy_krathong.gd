@@ -108,6 +108,8 @@ const NAGA_LENGTH := 20 * 60
 const NAGA_HP := 4.0
 const NAGA_FLAG := "lk_naga"
 const NAGA_POINTS := 50
+## Its gold per 10 levels of the hero.
+const NAGA_GOLD_PER_10 := 1000
 const NAGA_HEIGHT := 6.5
 const NAGA_COLOR := Color("5cf2d0")
 const NAGA_SHOUTS := ["พญานาคขึ้นมาแล้ว! รุมเลย!", "ขอเกล็ดพญานาคสักเกล็ดเถอะ!", "ระวังหางฟาด!", "ตีพญานาคให้ล้ม ได้ลุ้นไข่มังกร!"]

@@ -86,9 +86,10 @@ static func _quest_row(scope: String, index: int, entry: Dictionary, changed: Ca
 	bar.value = float(entry.p)
 	col.add_child(bar)
 	var level := int(Game.profile.level)
+	var stars := int(Game.paragon().level)
 	col.add_child(UIUtil.label("%s / %s • +%d แต้มบัตร • เหรียญ %s • EXP %s" % [PlayerStall.thousands(int(entry.p)), PlayerStall.thousands(int(entry.t)),
-		DailyPass.WEEKLY_POINTS if weekly else DailyPass.DAILY_POINTS, PlayerStall.thousands(DailyPass.quest_gold(level, weekly)),
-		PlayerStall.thousands(DailyPass.quest_exp(level, weekly))], &"DimLabel"))
+		DailyPass.WEEKLY_POINTS if weekly else DailyPass.DAILY_POINTS, PlayerStall.thousands(DailyPass.quest_gold(level, weekly, stars)),
+		PlayerStall.thousands(DailyPass.quest_exp(level, weekly, stars))], &"DimLabel"))
 	var b := UIUtil.button("รับแล้ว" if bool(entry.c) else ("รับรางวัล" if done else "กำลังทำ"), &"PrimaryButton" if done and not bool(entry.c) else &"", Vector2(140, 56))
 	b.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	b.disabled = bool(entry.c) or not done

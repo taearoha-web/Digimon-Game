@@ -236,12 +236,13 @@ static func progress(kind: String, amount := 1, t := -1.0) -> void:
 				Game.say("ภารกิจ%sสำเร็จ: %s — รับแต้มบัตรที่เมนู \"ภารกิจ & บัตร\"" % ["รายวัน" if scope == "dq" else "รายสัปดาห์", row.name], &"quest")
 
 
-static func quest_gold(level: int, weekly: bool) -> int:
-	return (80 + level * 25) * (4 if weekly else 1)
+## A quest's gold and EXP, more for a ★ hero (GoalsData.star_pay).
+static func quest_gold(level: int, weekly: bool, stars := 0) -> int:
+	return int(round((80 + level * 25) * (4 if weekly else 1) * GoalsData.star_pay(stars)))
 
 
-static func quest_exp(level: int, weekly: bool) -> int:
-	return (int(HeroStats.exp_to_next(level) * 0.04) + 30) * (4 if weekly else 1)
+static func quest_exp(level: int, weekly: bool, stars := 0) -> int:
+	return int(round((int(HeroStats.exp_to_next(level) * 0.04) + 30) * (4 if weekly else 1) * GoalsData.star_pay(stars)))
 
 
 ## Claims a finished quest once: pass points, gold and EXP. scope "d" or "w". "ok" or a reason.
@@ -261,8 +262,9 @@ static func claim_quest(scope: String, index: int, t := -1.0) -> String:
 	var weekly := scope == "w"
 	var level := int(Game.profile.level)
 	_add_points(s, WEEKLY_POINTS if weekly else DAILY_POINTS)
-	Game.add_gold(quest_gold(level, weekly))
-	Game.add_exp(quest_exp(level, weekly))
+	var stars := int(Game.paragon().level)
+	Game.add_gold(quest_gold(level, weekly, stars))
+	Game.add_exp(quest_exp(level, weekly, stars))
 	if not weekly:
 		progress("daily_done", 1, t)
 	Game.mark_dirty()

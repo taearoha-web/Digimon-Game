@@ -322,7 +322,7 @@ static func text_of(id: String, facet: String, n: String, h: Dictionary, p: Dict
 				var today := WorldEvents.time_of_day(t) < WorldEvents.BOSS_START
 				var next := t if today else t + 86400.0
 				head = ("วันนี้ที่%s" if today else "พรุ่งนี้ที่%s") % String(ZoneData.get_zone(WorldEvents.boss_zone(next)).get("name", ""))
-			return "บอสโลกมาทุกวัน %s อยู่ %s นาที %s ยิ่งช่วยกันเยอะยิ่งไว" % ["%02d:%02d" % [WorldEvents.BOSS_START / 3600, (WorldEvents.BOSS_START % 3600) / 60], v["%wbmin"], head]
+			return "บอสโลกมาทุกวัน %s อยู่ %s นาที %s Lv.100 ได้ทอง %s กับเพชรด้วย" % ["%02d:%02d" % [WorldEvents.BOSS_START / 3600, (WorldEvents.BOSS_START % 3600) / 60], v["%wbmin"], head, ChatFacts.thousands(WorldEvents.BOSS_GOLD)]
 		"golden":
 			return ChatFacts.golden(t)
 		"weekjewel":

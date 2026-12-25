@@ -49,8 +49,18 @@ static func target_for(template: Dictionary, level: int) -> int:
 	return maxi(1, int(round(float(template.base) + float(template.per_level) * level)))
 
 
-static func reward_for(level: int) -> Dictionary:
-	return {"exp": int(HeroStats.exp_to_next(level) * 0.3) + 50, "gold": 120 + level * 60}
+## Daily quests and ranked duels pay a ★ hero more: x1 at ★0 up to x10 at ★500.
+const STAR_PAY := 9.0
+
+
+static func star_pay(stars: int) -> float:
+	return 1.0 + STAR_PAY * clampf(float(stars) / float(Game.PARAGON_MAX), 0.0, 1.0)
+
+
+## The town board's reward of one daily quest.
+static func reward_for(level: int, stars := 0) -> Dictionary:
+	var k := star_pay(stars)
+	return {"exp": int(round((int(HeroStats.exp_to_next(level) * 0.3) + 50) * k)), "gold": int(round((120 + level * 60) * k))}
 
 
 # --- Achievements ---------------------------------------------------------------

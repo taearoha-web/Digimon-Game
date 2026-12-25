@@ -151,6 +151,14 @@ const LATE_HP := {
 	&"underworld": UnderworldData.LATE_HP,
 	&"fox_shrine": FoxShrineData.LATE_HP,
 }
+## Gold in the ★ fields, [normal, boss] times the level curve's: a star hero kills far
+## slower than in the Lv.100 void (WorldGear.kills_per_minute), so each kill pays more and an
+## hour of plain hunting never pays less than one in the void. The void's own monsters and
+## the underworld's carry their pay in their templates.
+const STAR_GOLD := {
+	&"dawn_forest": [5.0, 6.0], &"crystal_valley": [5.0, 6.0], &"sky_citadel": [5.5, 7.0], &"eclipse_realm": [6.0, 8.0],
+	&"lotus_sanctum": [7.0, 3.0], &"drowned_abyss": [7.0, 3.0], &"sky_dragon_isle": [5.8, 3.0], &"heaven_realm": [4.8, 3.0],
+}
 static var _home_zone := {}
 ## The gems' share of the heroes' fighting, given back to the monsters when the gem system
 ## was removed, so a fight lasts as long as it did with gems: [monster level, what gems
@@ -227,10 +235,11 @@ static func stats_for(id: StringName, level: int) -> Dictionary:
 	# The gems' share given back (GEM_SHARE): heroes hit and last less without them.
 	# The trial guardian keeps its own strength: it is a gate meant to stop some heroes.
 	var gem := Vector2.ONE if AscensionData.has_monster(id) else gem_share(level)
+	var pay: Array = STAR_GOLD.get(home_zone(id), [1.0, 1.0])
 	return {
 		"hp": maxi(1, int(round((38.0 + eff * eff * 3.0 + eff * 26.0) * float(m.hp) * 1.3 * hp_tune / gem.x))),
 		"atk": maxi(1, int(round((5.0 + eff * 3.1) * float(m.atk) * 1.45 * atk_tune / gem.y))),
 		"def": int(round((1.0 + eff * 1.5) * float(m.def))),
 		"exp": int(round((10.0 + level * 9.0) * 1.15 * (8.0 if boss else 1.0) * float(m.get("exp", 1.0)))),
-		"gold": int(round((3.0 + level * 3.0) * (10.0 if boss else 1.0) * float(m.get("gold", 1.0)))),
+		"gold": int(round((3.0 + level * 3.0) * (10.0 if boss else 1.0) * float(m.get("gold", 1.0)) * float(pay[1 if boss else 0]))),
 	}

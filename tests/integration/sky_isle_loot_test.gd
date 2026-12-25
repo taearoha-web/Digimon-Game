@@ -145,12 +145,20 @@ func _rates() -> void:
 	check(_near(c.scale, KILLS, EndgameFields.SCALE_NORMAL), "Lotus Scales at the Poseidon rate (%d)" % c.scale)
 	check(c.gem == 0, "never a gem (%d)" % c.gem)
 	check(c.potion > 0, "potions drop")
-	# The festival (EXP x5, jewels x5, set core x5) leaves the table as it is: the same dice, the same drops.
+	# The x5 festival (EXP, jewels, set core) leaves the table as it is: the same dice, the
+	# same drops. The New Year one makes every drop three times as likely.
+	WorldPresence.clock_offset = float(WorldEvents.FESTIVAL5_START) + 3600.0 - WorldPlayers.now()
 	WorldEvents.festival_enabled = true
 	var fest := _hunt(60000, false, false, 0.0, 77)
+	WorldPresence.clock_offset = float(WorldEvents.FESTIVAL3_START) + 3600.0 - WorldPlayers.now()
+	var rich := _hunt(60000, false, false, 0.0, 77)
 	WorldEvents.festival_enabled = false
 	var plain := _hunt(60000, false, false, 0.0, 77)
-	check(fest == plain, "the festival on or off: the very same drops (%s / %s)" % [str(fest), str(plain)])
+	WorldPresence.clock_offset = 0.0
+	check(fest == plain, "the x5 festival on or off: the very same drops (%s / %s)" % [str(fest), str(plain)])
+	for id in ["weapon", "wings", "fragment", "egg", "chest"]:
+		var rate: float = {"weapon": SkyIsleLoot.WEAPON_DROP, "wings": SkyIsleLoot.WING_DROP, "fragment": SkyIsleLoot.FRAGMENT_DROP, "egg": SkyIsleLoot.EGG_DROP, "chest": SkyIsleLoot.CHEST_NORMAL}[id]
+		check(_near(rich[id], 60000, rate * WorldEvents.FESTIVAL3_DROP), "the New Year festival: %s x3 (%d of 60000)" % [id, rich[id]])
 	# Drop luck (the item drop boost) raises the Poseidon part only.
 	var lucky := _hunt(KILLS, false, false, 2.0, 5150)
 	check(_near(lucky.weapon, KILLS, SkyIsleLoot.WEAPON_DROP) and _near(lucky.wings, KILLS, SkyIsleLoot.WING_DROP)

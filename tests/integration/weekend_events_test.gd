@@ -158,7 +158,8 @@ func _schedule() -> void:
 			check(not WorldEvents.golden_field(ZoneData.ZONES[id]), "never in the guild war (%s)" % id)
 	for id in StarProgression.REGIONS:
 		check(WorldEvents.golden_field(ZoneData.get_zone(id)), "the ★ region %s has it" % id)
-	check(WorldEvents.golden_tier(ZoneData.get_zone(&"meadow")) == 1 and WorldEvents.golden_tier(ZoneData.get_zone(&"abyss")) == 10, "field tiers: meadow 1, abyss 10")
+	check(WorldEvents.golden_gold(ZoneData.get_zone(&"meadow")) == 3000 and WorldEvents.golden_gold(ZoneData.get_zone(&"abyss")) == 160000, "golden gold: meadow 3,000, abyss 160,000")
+	check(WorldEvents.golden_gold(ZoneData.get_zone(&"lotus_sanctum")) == 300000 and WorldEvents.golden_gold(ZoneData.get_zone(&"underworld")) == 300000, "golden gold: 300,000 at the most, from ★200 on")
 	# Its items: always a purple and a pink jewel, chaos 25%, never a gem (the gem system is gone).
 	var roll := RandomNumberGenerator.new()
 	roll.seed = 5
@@ -229,7 +230,7 @@ func _golden() -> void:
 	zone.items.clear()
 	gold_mob.take_hit(gold_mob.hp, false, Color.WHITE, zone.hero)
 	check(gold_mob.is_dead(), "the hero kills it")
-	var pile := WorldEvents.GOLDEN_GOLD * WorldEvents.golden_tier(zone.data)
+	var pile := WorldEvents.golden_gold(zone.data)
 	check(zone.gold_piles.has(pile), "a pile of %d gold (%s)" % [pile, str(zone.gold_piles)])
 	check(zone.items.any(func(i): return i.get("kind", "") == "jewel" and i.id == "purple") and zone.items.any(func(i): return i.get("kind", "") == "jewel" and i.id == "pink"), "a purple and a pink jewel")
 	check(int(Game.profile.flags.get(WorldEvents.GOLDEN_FLAG, -1)) == n, "the window is spent")

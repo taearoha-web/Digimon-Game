@@ -361,7 +361,11 @@ func _boss() -> void:
 	if Game.has_signal("world_boss_defeated"):
 		Game.connect("world_boss_defeated", func(z: StringName): defeated.append(z))
 	var day := WorldEvents.day_of(WorldPresence.clock())
-	var expected := WorldEvents.BOSS_GOLD_PER_10 * maxi(1, int(Game.profile.level) / 10)
+	var expected := WorldEvents.boss_gold(int(Game.profile.level))
+	var bounty := WorldEvents.boss_jewels(int(Game.profile.level), int(Game.paragon().level))
+	var had := {}
+	for j in bounty:
+		had[j] = Game.jewel_count(String(j))
 	boss.take_hit(boss.hp, false, Color.WHITE, zone.hero)
 	Game.gold_changed.disconnect(tally)
 	Game.item_gained.disconnect(keep)
@@ -370,6 +374,7 @@ func _boss() -> void:
 	check(int(Game.profile.flags.get(WorldEvents.flag_key(day), 0)) == 1, "the day's window is spent (flag %s)" % WorldEvents.flag_key(day))
 	check(paid.has(expected), "the bounty is paid (%s, expected %d)" % [str(paid), expected])
 	var legend := gained.filter(func(i): return String(i.get("kind", "")) == "equip" and int(i.get("rarity", 0)) == WorldEvents.BOSS_DROP_RARITY)
+	check(bounty.size() >= 3 and bounty.keys().all(func(j): return Game.jewel_count(String(j)) >= int(had[j]) + int(bounty[j])), "its jewels are in the bag (%s)" % str(bounty))
 	check(legend.size() >= 1, "a rarity-%d piece lands in the bag (%d gained)" % [WorldEvents.BOSS_DROP_RARITY, gained.size()])
 	check(not legend.is_empty() and Game.profile.inv.has(legend[0]), "the piece is in the bag")
 	check(banners.any(func(b: String): return b.contains(String(source.name)) and b.begins_with("ปราบบอสโลก")), "the banner names the field (%s)" % str(banners))

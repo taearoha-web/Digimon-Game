@@ -76,7 +76,9 @@ static func rules() -> Dictionary:
 	for r in rates:
 		for s in [ChatFacts.pct(float(r)), IsleLuck.percent(float(r)), str(int(round(float(r) * 100.0)))]:
 			pcts[String(s)] = true
-	var prices := {WorldEvents.GOLDEN_GOLD: true}
+	var prices := {WorldEvents.BOSS_GOLD: true}
+	for row in WorldEvents.GOLDEN_GOLD:
+		prices[int(row[1])] = true
 	for id in ItemData.POTIONS:
 		prices[int(ItemData.POTIONS[id].price)] = true
 	_rules = {"levels": levels, "bands": bands, "stars": stars, "pcts": pcts, "prices": prices}

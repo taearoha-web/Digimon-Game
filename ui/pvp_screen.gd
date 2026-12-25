@@ -142,8 +142,9 @@ func _build_lobby() -> void:
 	var total := int(p.wins) + int(p.losses)
 	var rate := int(round(float(p.wins) * 100.0 / float(maxi(1, total))))
 	left.add_child(UIUtil.label("ชนะ %d · แพ้ %d (%d%%) · ชนะติด %d (สูงสุด %d)" % [p.wins, p.losses, rate, p.streak, p.best_streak], &"SmallLabel", HORIZONTAL_ALIGNMENT_CENTER))
-	var rules := UIUtil.label("• ดวลตัวต่อตัวกับผู้เล่น AI เลเวล 100 · 200★ ในสนามโคลีเซียม เวลา %d วินาที (ยิ่งแรงก์สูง ยิ่งใส่ชุด/ปีกดีขึ้น)\n• ชนะ +%d RP (ชนะติดกันได้โบนัส) · แพ้ −%d RP · หมดเวลานับว่าแพ้\n• แพ้แล้วตกได้แค่ดิวิชัน ไม่ตกลีก\n• ห้ามใช้ยา · สกิล ซัมมอน และบัฟใช้ได้เต็มที่\n• ขึ้นลีกใหม่ได้รางวัลเหรียญก้อนใหญ่และอุปกรณ์" % [
-			int(PvpData.TIME_LIMIT), PvpData.rp_change(true, false, 0), -PvpData.rp_change(false, false, 0)], &"SmallLabel")
+	var rules := UIUtil.label("• ดวลตัวต่อตัวกับผู้เล่น AI เลเวล 100 · 200★ ในสนามโคลีเซียม เวลา %d วินาที (ยิ่งแรงก์สูง ยิ่งใส่ชุด/ปีกดีขึ้น)\n• ชนะ +%d RP (ชนะติดกันได้โบนัส) · แพ้ −%d RP · หมดเวลานับว่าแพ้\n• แพ้แล้วตกได้แค่ดิวิชัน ไม่ตกลีก\n• ห้ามใช้ยา · สกิล ซัมมอน และบัฟใช้ได้เต็มที่\n• ขึ้นลีกใหม่ได้รางวัลเหรียญก้อนใหญ่และอุปกรณ์\n• โบนัสดาว: ชนะ %d ครั้งแรกของวันได้เหรียญและ EXP เพิ่มตามดาว สูงสุด x%d (ตอนนี้ x%s · วันนี้เหลือ %d ครั้ง)" % [
+			int(PvpData.TIME_LIMIT), PvpData.rp_change(true, false, 0), -PvpData.rp_change(false, false, 0),
+			PvpData.STAR_WINS, int(1.0 + GoalsData.STAR_PAY), String.num(GoalsData.star_pay(int(Game.paragon().level)), 1), Game.pvp_bonus_left()], &"SmallLabel")
 	rules.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	rules.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	# The rules take what is left and scroll when that is too little: the button under

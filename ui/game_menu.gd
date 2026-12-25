@@ -2419,7 +2419,7 @@ func _build_quests() -> void:
 	box.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	scroll.add_child(box)
 	box.add_child(UIUtil.label("เควสต์รายวัน (รับรางวัลที่กระดานในหมู่บ้าน)", &"SubHeaderLabel"))
-	var reward := GoalsData.reward_for(int(Game.profile.level))
+	var reward := GoalsData.reward_for(int(Game.profile.level), int(Game.paragon().level))
 	var streak := Game.daily_streak()
 	box.add_child(UIUtil.label("ติดต่อกัน %d วัน • โบนัสรางวัล +%d%% • ทำครบ 3 งานรับหีบรางวัล" % [streak, int(minf(maxf(float(streak) - 1.0, 0.0), 6.0) * 10.0)], &"DimLabel"))
 	for entry in Game.daily().quests:

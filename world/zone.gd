@@ -1943,21 +1943,31 @@ func _tick_world_boss() -> void:
 
 
 ## The world boss is down: the day's window is spent (Game.world_boss_defeated for the
-## achievements); the hero that fought it is paid the bounty and a rarity-3 piece for
-## its class goes into the bag (on the ground when the bag is full).
+## achievements); the hero that fought it is paid the bounty (WorldEvents.boss_gold), the
+## forge jewels of its progress (boss_jewels) and a piece for its class goes into the bag
+## (boss_piece; on the ground when the bag is full).
 func _on_world_boss_died(mob: Mob) -> void:
 	Game.profile.flags[WorldEvents.flag_key(int(mob.get_meta("world_boss", 0)))] = 1
 	Game.mark_dirty()
 	if mob.party_share() <= 0.0:
 		return
-	var gold := WorldEvents.BOSS_GOLD_PER_10 * maxi(1, int(Game.profile.level) / 10)
+	var level := int(Game.profile.level)
+	var stars := int(Game.paragon().level)
+	var gold := WorldEvents.boss_gold(level)
 	Game.add_gold(gold)
+	var got: PackedStringArray = ["%s เหรียญ" % PlayerStall.thousands(gold)]
+	# Sure jewels: a Santa jewel boost raises their count, as a boss's.
+	var jewels := WorldEvents.boss_jewels(level, stars)
+	for id in jewels:
+		var jewel := ItemData.jewel(String(id), SantaBox.jewel_n(int(jewels[id])))
+		if Game.give_or_store(jewel):
+			got.append("%s x%d" % [ItemData.name_of(jewel), int(jewel.count)])
 	var zone_name := String(data.get("name", ""))
-	banner_requested.emit("ปราบบอสโลกที่ %s แล้ว! +%d เหรียญ" % [zone_name, gold])
-	Game.say("ปราบบอสโลกที่ %s แล้ว! ได้รับ %d เหรียญ" % [zone_name, gold], &"info")
+	banner_requested.emit("ปราบบอสโลกที่ %s แล้ว! +%s เหรียญ" % [zone_name, PlayerStall.thousands(gold)])
+	Game.say("ปราบบอสโลกที่ %s แล้ว! ได้รับ %s" % [zone_name, " · ".join(got)], &"info")
 	# A Santa item boost (SantaBox.copies) may add copies of the sure piece.
 	for c in SantaBox.copies(rng):
-		var item := ItemData.generate(int(Game.profile.level), ItemData.drop_class(Game.class_id(), rng), rng, WorldEvents.BOSS_DROP_RARITY)
+		var item := WorldEvents.boss_piece(ItemData.drop_class(Game.class_id(), rng), level, stars, rng)
 		if Game.add_item(item):
 			Game.say("บอสโลกทิ้ง %s%s" % [String(item.get("name", "")), _tag_text(item)], &"info")
 		else:
@@ -2027,7 +2037,7 @@ func _on_naga_died(mob: Mob) -> void:
 	if mob.party_share() <= 0.0:
 		return
 	var from := mob.global_position
-	var gold := WorldEvents.BOSS_GOLD_PER_10 * 2 * maxi(1, int(Game.profile.level) / 10)
+	var gold := LoyKrathong.NAGA_GOLD_PER_10 * maxi(1, int(Game.profile.level) / 10)
 	_spawn_loot({}, gold, from)
 	var drops := LoyKrathong.naga_drops(_loyk_rng, true)
 	for item in drops.items:
@@ -2124,7 +2134,7 @@ func _tick_golden() -> void:
 
 
 ## The golden monster is down: its window is spent, and the hero that beat it (most of
-## the damage) gets a pile of gold (GOLDEN_GOLD per field tier), a purple and a pink
+## the damage) gets a pile of gold (WorldEvents.golden_gold), a purple and a pink
 ## jewel and a chaos jewel at GOLDEN_CHAOS (on _event_rng).
 func _on_golden_died(mob: Mob) -> void:
 	Game.profile.flags[WorldEvents.GOLDEN_FLAG] = int(mob.get_meta("golden", -1))
@@ -2137,7 +2147,7 @@ func _on_golden_died(mob: Mob) -> void:
 	Game.daily_progress("golden")
 	DragonHunt.on_golden()
 	var from := mob.global_position
-	var gold := WorldEvents.GOLDEN_GOLD * WorldEvents.golden_tier(data)
+	var gold := WorldEvents.golden_gold(data)
 	_spawn_loot({}, gold, from)
 	for item in golden_drops(_event_rng):
 		_spawn_loot(item, 0, from)

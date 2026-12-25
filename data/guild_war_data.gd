@@ -488,8 +488,9 @@ static func grade_label(grade: int) -> String:
 	return String(GRADE_NAMES.get(grade, "ชุด %d★" % grade))
 
 
-## Gold for a finished war: a flat sum, 10,000,000 for a win and 500,000 for a loss.
-const GOLD_WIN := 10000000
+## Gold for a finished war: a flat sum, 3,000,000 for a win and 500,000 for a loss
+## (three rounds a day, all won, buy about two จตุรเทพ pieces, not the whole set).
+const GOLD_WIN := 3000000
 const GOLD_LOSS := 500000
 static func gold_reward(won: bool) -> int:
 	return GOLD_WIN if won else GOLD_LOSS
