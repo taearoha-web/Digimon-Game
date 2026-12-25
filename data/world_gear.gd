@@ -250,6 +250,9 @@ static func warm(t: float, budget: int) -> bool:
 			_sims[i] = sim
 		_extend(i, sim)
 		while _edge(sim.chunks) <= w:
+			if not _fox_ready(i, sim, start + budget):
+				_warm_next = i
+				return false
 			_run_chunk(i, sim, sim.chunks)
 			sim.chunks += 1
 			if Time.get_ticks_usec() - start > budget:
@@ -274,6 +277,8 @@ static func advance(i: int, w: float, until: int) -> bool:
 		return true
 	_extend(i, sim)
 	while _edge(sim.chunks) <= w:
+		if not _fox_ready(i, sim, until):
+			return false
 		_run_chunk(i, sim, sim.chunks)
 		sim.chunks += 1
 		if Time.get_ticks_usec() >= until and _edge(sim.chunks) <= w:
@@ -1876,7 +1881,7 @@ static func _fox_away(i: int, sim: Sim, w0: float, w1: float) -> float:
 		return 0.0
 	if sim.away_n == 0:
 		sim.away_n = FoxLoot.first_window()
-	var last := int(FoxShrineData.window_at(WorldPresence.clock() + SANTA_WEEKS_AHEAD * 7.0 * WorldPlayers.DAY).window)
+	var last := _fox_last()
 	var away := sim.away_owed
 	while true:
 		if sim.away_to < 0.0:
@@ -1894,6 +1899,29 @@ static func _fox_away(i: int, sim: Sim, w0: float, w1: float) -> float:
 	var off := minf(away, w1 - w0) if w0 >= sim.fox_open else 0.0
 	sim.away_owed = away - off
 	return off / (w1 - w0)
+
+
+## The last window looked for: SANTA_WEEKS_AHEAD past the clock.
+static func _fox_last() -> int:
+	return int(FoxShrineData.window_at(WorldPresence.clock() + SANTA_WEEKS_AHEAD * 7.0 * WorldPlayers.DAY).window)
+
+
+## Looks for the window the next stretch of player i's simulation starts from (what its
+## _fox_away would do at once: the first time, every window since the opening) until
+## Time.get_ticks_usec() reaches `until`: true once that is a look-up, so the stretch is a
+## short step whatever the world's age; false to be carried on later (warm, advance). It only
+## changes when that is read, not what.
+static func _fox_ready(i: int, sim: Sim, until: int) -> bool:
+	if sim.away_to >= 0.0:
+		return true
+	var w1 := _edge(sim.chunks + 1)
+	if _step_of(w1).y < FoxShrineData.ENTRY_STAR:
+		return true
+	if sim.fox_open < 0.0:
+		sim.fox_open = WorldPlayers.work_at(i, float(FoxLoot.OPEN_UNIX))
+	if w1 <= sim.fox_open:
+		return true
+	return FoxLoot.look(i, sim.away_n if sim.away_n > 0 else FoxLoot.first_window(), _fox_last(), until)
 
 
 ## The nine-tailed fox's prizes (FoxLoot.rewards) of every window player i took part in that
