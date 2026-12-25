@@ -34,14 +34,19 @@ const TIERS := {
 	"muaythai": [["", 6.0, 10.0, 18.0, CREST, Vector3(0.14, 0.2, -0.12)], ["Mantle", -4.0, 7.0, 24.0, CREST, Vector3(0.18, 0.08, -0.14)]],
 }
 
+## The hub of the mage's two rings, the great one's size, how far they stand off the feathers
+## behind and before.
+const ARCANE_AT := Vector3(1.3, 1.06, 0.0)
+const ARCANE_R := 0.7
+const ARCANE_FACES := [-0.25, 0.36]
+const SHARD := preload("res://characters/regalia/wings/shard.gd")
+
 const SPINS := {
-	"mage": [[0, "RingA", Vector3(1.3, 1.0, -0.05), 1.0], [0, "RingB", Vector3(1.3, 1.0, -0.08), -1.0]],
+	"mage": [[0, "RingA", ARCANE_AT, 1.0], [0, "RingB", ARCANE_AT, -1.0]],
 	"mechanic": [[0, "Gear", Vector3(0.95, 0.85, -0.09), 1.0]],
 	"parasol": [[0, "Canopy", ParasolWingArt.CHATUR_HUB, 1.0]],
 }
 
-const ARCANE_AT := Vector3(1.3, 1.0, 0.0)
-const ARCANE_R := 0.95
 
 @export var beat := 0.0:
 	set(value):
@@ -275,19 +280,16 @@ static func _spin_key(p_cls: String, ring: String) -> String:
 	match ring:
 		"RingA":
 			var r := ARCANE_R
-			_ring(b, Vector3.ZERO, r, 0.06, p.c, true)
-			_ring(b, Vector3(0, 0, -0.01), r * 0.86, 0.022, WB_GOLD, true)
-			for k in 8:
-				var a := TAU * k / 8.0
-				if k % 2 == 0:
-					_lay(b, Star500WingArt._diamond_pts(0.34, 0.16), _dir(a) * (r - 0.3), a, 0.02, p.core, true)
-				else:
-					_lay(b, [Vector2(-0.03, 0), Vector2(0.03, 0), Vector2(0.03, 0.14), Vector2(-0.03, 0.14)], _dir(a) * (r * 0.88), a, 0.01, p.g, true)
+			for z: float in ARCANE_FACES:
+				var at := Vector3(0, 0, z)
+				_ring(b, at, r, 0.036, WB_GOLD, true)
+				for k in 4:
+					_lay(b, Star500WingArt._diamond_pts(0.4, 0.17), at + _dir(TAU * k / 4.0) * (r - 0.14), TAU * k / 4.0, 0.02, p.core, true)
 		"RingB":
-			var r := ARCANE_R * 0.56
-			_ring(b, Vector3.ZERO, r, 0.035, p.g, true)
-			_star(b, Vector3.ZERO, r * 0.95, p.c)
-			_star(b, Vector3(0, 0, -0.02), r * 0.5, p.core)
+			var r := ARCANE_R * 0.58
+			for z: float in ARCANE_FACES:
+				_wb_ring(b, Vector3(0, 0, z), r, 0.024, p.pale)
+				_star(b, Vector3(0, 0, z), r * 0.98, p.pale)
 		"Canopy":
 			ParasolWingArt.chatur_canopy(b)
 		"Gear":
@@ -396,28 +398,32 @@ static func _gale(b: Dictionary, p: Dictionary, i: int) -> void:
 	_jewel(b, wrist + Vector3(0, 0, -0.1), 0.15, bright)
 
 
+## Mage: great feathers of cut night-violet crystal on a gold arm, spreading from the
+## two rings of the arcana (RingA and RingB, turning on both faces) with the eye at their hub.
 static func _arcane(b: Dictionary, p: Dictionary) -> void:
-	var c := ARCANE_AT
-	StarGearArt._line(b, [Vector3.ZERO, Vector3(0.5, 0.5, 0), c - Vector3(0.6, 0.45, 0)], 0.035, p.bone)
-	for k in 7:
-		var f := k / 6.0
-		var a := lerpf(-0.4, 2.5, f)
-		var l := 0.85 + 1.35 * pow(sin(clampf((f + 0.16) * 0.86, 0.0, 1.0) * PI), 1.3)
-		_crystal(b, p, c + _dir(a) * (ARCANE_R + 0.1) + Vector3(0, 0, 0.01 * k), a, l, lerpf(0.66, 0.52, f), k)
-		if k < 6:
-			var m := a + 2.9 / 12.0
-			_lay(b, Star500WingArt._diamond_pts(0.6, 0.24), c + _dir(m) * (ARCANE_R + 0.06) + Vector3(0, 0, -0.03), m, 0.03, WB_GOLD)
-	for z in [-0.15, 0.04]:
-		var eye: Vector3 = SPINS["mage"][0][2] + Vector3(0, -0.4, z)
-		_lay(b, Star500WingArt._leaf_pts(0.8, 0.5), eye, 0.0, 0.03, WB_GOLD)
-		_lay(b, Star500WingArt._leaf_pts(0.58, 0.3), eye + Vector3(0, 0.11, signf(z + 0.05) * 0.02), 0.0, 0.03, (p.c as Color).darkened(0.35))
-		_lay(b, Star500WingArt._diamond_pts(0.36, 0.14), eye + Vector3(0, 0.24, signf(z + 0.05) * 0.045), 0.0, 0.01, p.core, true)
-
-
-static func _crystal(b: Dictionary, p: Dictionary, root: Vector3, a: float, l: float, w: float, k: int) -> void:
+	var elbow := Vector3(0.56, 0.5, -0.02)
+	var hub := ARCANE_AT
+	var hand := hub + Vector3(0.16, 0.1, 0)
 	var c: Color = p.c
-	var dark: Color = c.lerp(p.deep, 0.75) if k % 2 == 0 else c.lerp(p.deep, 0.45)
-	_wb_plume(b, root, a, l, w, 0.0, 5, [p.rim, dark, c.lerp(p.pale, 0.25), p.pale, p.core], 7, 0.34)
+	var night := c.darkened(0.72)
+	for k in 8:
+		var f := k / 7.0
+		var a := lerpf(0.36, 2.5, pow(f, 0.92))
+		var l := lerpf(2.55, 1.6, f) * (1.0 + 0.12 * sin(PI * f))
+		var dark := night if k % 2 == 0 else c.darkened(0.45)
+		SHARD.draw(b, hand.lerp(elbow, f * 0.9) + Vector3(0, 0, 0.02 + 0.014 * k), a, l, lerpf(0.62, 0.5, f), [dark, dark.lerp(c, 0.65), c.lerp(p.pale, 0.45)], TRIM if k % 2 == 0 else p.rim, CORE, 0.045)
+	for k in 6:
+		var f := k / 5.0
+		var root := hand.lerp(Vector3(0.12, 0.08, 0), f * 0.95)
+		for z: float in [-0.09, 0.22]:
+			SHARD.draw(b, root + Vector3(0, 0, z), lerpf(0.5, 2.72, f), lerpf(1.25, 0.8, f), 0.42, [c.darkened(0.3), c, p.pale], TRIM, CORE, 0.035, [signf(z)])
+	_gold_arm(b, [Vector3(0, 0, -0.1), elbow + Vector3(0, 0, -0.12), hub + Vector3(0, 0, -0.14), hand + Vector3(0, 0, -0.12)], 0.05)
+	_ribbon(b, [Vector3(0, 0, -0.156), elbow + Vector3(0, 0, -0.176), hub + Vector3(0, 0, -0.196)], [0.02, 0.02, 0.02], [0.02, 0.02, 0.02], p.core, p.core, true)
+	for z: float in ARCANE_FACES:
+		var eye := hub + Vector3(0, -0.3, z + signf(z) * 0.03)
+		_lay(b, Star500WingArt._leaf_pts(0.6, 0.4), eye, 0.0, 0.03, TRIM)
+		_lay(b, Star500WingArt._leaf_pts(0.44, 0.25), eye + Vector3(0, 0.08, signf(z) * 0.02), 0.0, 0.03, c.darkened(0.35))
+		_lay(b, Star500WingArt._diamond_pts(0.28, 0.12), eye + Vector3(0, 0.17, signf(z) * 0.045), 0.0, 0.01, p.core, true)
 
 
 static func _seraph(b: Dictionary, p: Dictionary, i: int) -> void:
@@ -935,9 +941,17 @@ static func _wrist_star(b: Dictionary, p: Dictionary, at: Vector3, s: float) -> 
 		_star(b, at + Vector3(0, 0, z * 1.25), s * 0.5, p.core)
 
 
+## The arm every pair hangs on: gold, its bare stretch from the shoulder to the wrist under a
+## few short feathers on both faces (from the front it would stick out beside the neck); not
+## [param lit], only on the front (the mechanic's gear turns behind).
 static func _arm(b: Dictionary, p: Dictionary, elbow: Vector3, wrist: Vector3, thick: float, lit := true) -> void:
 	var hand := wrist + (wrist - elbow).normalized() * 0.1
-	StarGearArt._line(b, [Vector3.ZERO, elbow, wrist, hand], thick, p.bone)
+	StarGearArt._line(b, [Vector3.ZERO, elbow, wrist, hand], thick * 0.8, TRIM)
+	for k in 4:
+		var f := k / 3.0
+		var at := wrist.lerp(elbow, f * 1.6) if f < 0.625 else elbow.lerp(Vector3(0.06, 0.04, 0), (f - 0.625) / 0.375)
+		for z: float in ([-thick - 0.02, thick + 0.02] if lit else [thick + 0.02]):
+			_wb_plume(b, at + Vector3(0, 0.03, z * (1.0 + 0.12 * k)), lerpf(1.75, 2.75, f), lerpf(0.72, 0.5, f), 0.36, 0.0, 0, [TRIM, p.deep, p.c], 5, 0.3, 0.0, 0.025)
 	if lit:
 		for z in [-thick * 0.8, thick * 0.8]:
 			StarGearArt._line(b, [Vector3(0, 0, z), elbow + Vector3(0, 0, z), wrist + Vector3(0, 0, z)], thick * 0.35, p.rim, true)

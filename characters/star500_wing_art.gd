@@ -10,10 +10,12 @@ extends Node3D
 ##   warrior   a sunburst of gold sword-feathers with burning fullers over crimson coverts
 ##   archer    long emerald leaves streaming back in layers, gold-veined, loose leaves on a gust
 ##   lancer    tall royal-blue lance feathers with gold lightning spearheads, bolts between
-##   mage      no feathers: rays of floating violet crystal shards, broken apart, pink-cored
+##   mage      overlapping feathers of cut violet crystal, a constellation strung across them
+##             (regalia/wings/mage_heaven.gd)
 ##   priest    a seraph's six wings: a raised dawn-gold pair, the great snow pair, a lowered pair
 ##             (regalia/wings/priest_heaven.gd)
-##   summoner  a great silver crescent moon with teal spirit veils hanging and swaying
+##   summoner  nine fox tails of teal spirit silk streaming from a great silver crescent
+##             (regalia/wings/summoner_heaven.gd)
 ##   defender  tall pearl shields fanned from a castle wall of towers (regalia/wings/defender_heaven.gd)
 ##   assassin  saw-edged black-violet scythe blades swept out and down, rimmed in crimson
 ##   bard      a gold lyre before a body of pearl and rose feathers, strings of light
@@ -147,9 +149,6 @@ func _make(light: bool) -> void:
 			var holder := Node3D.new()
 			holder.name = "Wing" + ("R" if side > 0 else "L")
 			StarGearArt._attach(holder, _wing_key())
-			var ways := vein_ways(cls)
-			if not ways.is_empty():
-				holder.get_child(0).set_meta(EnhanceFx.WING_WAYS, ways)
 			_fit.add_child(holder)
 			_wings.append(holder)
 	if cls != "darklord":
@@ -221,9 +220,9 @@ func _wing_key() -> String:
 	match cls:
 		"archer": _gale(b, p, t)
 		"lancer": _thunder(b, p, t)
-		"mage": _cosmos(b, p, t)
+		"mage": preload("res://characters/regalia/wings/mage_heaven.gd").draw(b, p, t)
 		"priest": preload("res://characters/regalia/wings/priest_heaven.gd").draw(b, p, t)
-		"summoner": _moon(b, p, t)
+		"summoner": preload("res://characters/regalia/wings/summoner_heaven.gd").draw(b, p, t)
 		"defender": preload("res://characters/regalia/wings/defender_heaven.gd").draw(b)
 		"assassin": _night(b, p, t)
 		"bard": preload("res://characters/regalia/wings/bard_heaven.gd").draw(b, p, t)
@@ -326,175 +325,6 @@ static func _thunder(b: Dictionary, p: Dictionary, t: Array) -> void:
 		_lay(b, _leaf_pts(0.48 * 1.12, 0.24), root - _dir(a) * 0.02, a, 0.002, p.gold, true)
 		_lay(b, _leaf_pts(0.48, 0.2), root, a, 0.03, p.edge if k % 2 == 0 else p.metal)
 
-const COSMOS_RAYS := 7
-const COSMOS_CUTS := [[0.0, 0.2], [0.28, 0.58], [0.66, 1.0]]
-
-
-static func _cosmos_ray(k: int) -> Array:
-	var f := k / float(COSMOS_RAYS - 1)
-	var a := lerpf(0.1, 2.15, f)
-	return [WRIST + _dir(a) * 0.36 + Vector3(0, 0, 0.012 * k), a, lerpf(1.75, 1.25, f) + 0.25 * sin(f * PI)]
-
-
-static func _cosmos_low(k: int) -> Array:
-	var f := k / 3.0
-	var a := lerpf(2.4, 2.95, f)
-	return [WRIST.lerp(ELBOW, f * 0.85) + _dir(a) * 0.15 + Vector3(0, 0, 0.12), a, lerpf(1.05, 0.7, f)]
-
-
-static func vein_ways(p_cls: String) -> Array:
-	var ways := []
-	match p_cls:
-		"mage":
-			for k in COSMOS_RAYS:
-				var ray := _cosmos_ray(k)
-				var from: float = COSMOS_CUTS[k % 2][0] + 0.02
-				ways.append(PackedVector3Array([ray[0] + _dir(ray[1]) * float(ray[2]) * from, ray[0] + _dir(ray[1]) * float(ray[2]) * 0.96]))
-			for k in [0, 2]:
-				var low := _cosmos_low(k)
-				ways.append(PackedVector3Array([low[0] + _dir(low[1]) * float(low[2]) * 0.04, low[0] + _dir(low[1]) * float(low[2]) * 0.96]))
-		"summoner":
-			for lane in 3:
-				var across: float = [0.5, 0.2, 0.8][lane]
-				for horn: float in [-1.0, 1.0]:
-					var way := PackedVector3Array()
-					for i in 13:
-						var u := 0.5 + horn * lerpf(0.03 + 0.05 * lane, 0.47 - 0.035 * lane, i / 12.0)
-						way.append(MOON_AT + _dir(lerpf(MOON_ARC.x, MOON_ARC.y, u)) * (MOON_R + across * _moon_width(u)))
-					ways.append(way)
-	return ways
-
-
-## Mage (จักรวาลทิพย์): no feathers at all: rays of violet crystal shards floating
-## apart, each broken in three with starlight between, burning pink at the tips, round
-## a tilted orbit at the wrist.
-static func _cosmos(b: Dictionary, p: Dictionary, t: Array) -> void:
-	_arm(b, p, "mage", ELBOW, WRIST, 0.03)
-	for k in COSMOS_RAYS:
-		var ray := _cosmos_ray(k)
-		var a: float = ray[1]
-		var d := _dir(a)
-		var length: float = ray[2]
-		var root: Vector3 = ray[0]
-		for s in 3:
-			var c: Array = COSMOS_CUTS[s]
-			_crystal(b, t, root + d * length * float(c[0]), a, length * (float(c[1]) - float(c[0])), lerpf(0.15, 0.32, s / 2.0), s)
-	for k in 4:
-		var low := _cosmos_low(k)
-		var a: float = low[1]
-		var d := _dir(a)
-		var length: float = low[2]
-		var root: Vector3 = low[0]
-		_crystal(b, t, root, a, length * 0.42, 0.16, 0)
-		_crystal(b, t, root + d * length * 0.48, a, length * 0.54, 0.27, 2)
-	# One ring more, of gold-tipped shards standing in the gaps between the rays.
-	for k in COSMOS_RAYS - 1:
-		var f := (k + 0.5) / float(COSMOS_RAYS - 1)
-		var a := lerpf(0.1, 2.15, f)
-		var from := (1.75 + (1.25 - 1.75) * f + 0.25 * sin(f * PI)) * 0.62 + 0.36
-		var at := WRIST + _dir(a) * from + Vector3(0, 0, 0.09)
-		_lay(b, _blade_pts(0.46, 0.2), at - _dir(a) * 0.02, a, 0.05, Color("ffd257"))
-		_lay(b, _blade_pts(0.36, 0.12), at + _dir(a) * 0.03, a, 0.11, t[2], true)
-	# Small crystals over the arm, and stars among the shards.
-	for k in 3:
-		var f := k / 2.0
-		_crystal(b, t, WRIST.lerp(Vector3(0.1, 0.06, 0), 0.3 + 0.55 * f) + Vector3(0, 0, -0.06), lerpf(1.3, 2.2, f), lerpf(0.42, 0.32, f), 0.2, 1)
-	for at in [Vector3(1.55, 2.05, -0.08), Vector3(2.35, 1.35, -0.08), Vector3(2.4, 0.35, -0.08), Vector3(1.7, -0.45, -0.08), Vector3(1.9, 0.95, -0.1)]:
-		SetGearArt._spark(b, at, 0.09, p.gold)
-
-
-const MOON_AT := Vector3(0.9, 0.82, -0.04)
-const MOON_R := 1.0
-const MOON_ARC := Vector2(-0.35, 2.6)
-
-
-static func _moon_width(u: float) -> float:
-	return 0.004 + 0.48 * sin(u * PI)
-
-
-## The middle of the crescent's waist, [param u] of the way from its upper horn.
-static func _moon_mid(u: float) -> Vector3:
-	return MOON_AT + _dir(lerpf(MOON_ARC.x, MOON_ARC.y, u)) * (MOON_R + _moon_width(u) * 0.5)
-
-
-## Summoner (จันทราทิพย์): a great broad crescent moon of silver round the wrist for a
-## wing, wide spirit veils hanging from it in two layers, with little moons beside.
-static func _moon(b: Dictionary, p: Dictionary, t: Array) -> void:
-	var c := MOON_AT
-	_arm(b, p, "summoner", Vector3(0.45, 0.42, -0.02), c, 0.03)
-	var r := MOON_R
-	var pts: Array[Vector3] = []
-	var outer: Array = []
-	var inner: Array = []
-	var rim: Array = []
-	var rim_in: Array = []
-	for i in 21:
-		var u := i / 20.0
-		pts.append(c + _dir(lerpf(MOON_ARC.x, MOON_ARC.y, u)) * r)
-		outer.append(_moon_width(u))
-		inner.append(0.015)
-		rim.append(_moon_width(u) + 0.04 * sqrt(sin(u * PI)))
-		rim_in.append(0.002 + 0.045 * sqrt(sin(u * PI)))
-	_ribbon(b, pts, rim, rim_in, p.gold, p.gold, true)
-	_sheet(b, pts, outer, inner, t[0], Color("ffffff"), 0.03)
-	# A dark inlay down the crescent's middle and phases of the moon along it.
-	var inlay: Array[Vector3] = []
-	var thin: Array = []
-	for i in 17:
-		var u := lerpf(0.1, 0.9, i / 16.0)
-		inlay.append(c + _dir(lerpf(MOON_ARC.x, MOON_ARC.y, u)) * (r + _moon_width(u) * 0.52))
-		thin.append(0.075 * sin(PI * i / 16.0) + 0.002)
-	_sheet(b, inlay, thin, thin, t[1], (t[1] as Color).lerp(t[2], 0.35), 0.036)
-	for k in 5:
-		var u := 0.26 + 0.12 * k
-		_oval(b, c + _dir(lerpf(MOON_ARC.x, MOON_ARC.y, u)) * (r + _moon_width(u) * 0.52) + Vector3(0, 0, -0.045), 0.055 - 0.008 * absf(k - 2.0), 0.055 - 0.008 * absf(k - 2.0), t[2], true)
-	# Wide spirit veils from the crescent's lower half: the long deep ones behind, the
-	# short pale ones between them in front.
-	for k in 4:
-		var f := k / 3.0
-		_veil(b, p, _moon_mid(lerpf(0.5, 0.9, f)), 0.56, lerpf(1.15, 1.4, sin(f * PI)), lerpf(0.34, 0.02, f), k, [(t[1] as Color).darkened(0.35), t[1], t[2]], 0.09)
-	for k in 3:
-		var f := k / 2.0
-		_veil(b, p, _moon_mid(lerpf(0.58, 0.85, f)), 0.42, lerpf(0.8, 0.96, sin(f * PI)), lerpf(0.24, 0.02, f), k + 3, [t[1], (t[2] as Color).lerp(t[0], 0.4), Color("ffffff")], -0.06)
-	# Two little moons and stars in the hollow.
-	for m in [[Vector3(2.25, 1.75, -0.06), 0.16], [Vector3(-0.05, 1.45, 0.02), 0.12]]:
-		var mc: Vector3 = m[0]
-		var mr: float = m[1]
-		var arc: Array[Vector3] = []
-		var mw: Array = []
-		for i in 9:
-			var u := i / 8.0
-			arc.append(mc + _dir(lerpf(0.2, 3.0, u)) * mr)
-			mw.append(mr * 0.45 * sin(u * PI) + 0.005)
-		_ribbon(b, arc, mw, [0.004, 0.004, 0.004, 0.004, 0.004, 0.004, 0.004, 0.004, 0.004], t[0], p.gold, true)
-	for at in [c + Vector3(0.45, 0.35, -0.08), c + Vector3(0.55, -0.3, -0.08), c + Vector3(0.15, 0.6, -0.08)]:
-		SetGearArt._spark(b, at, 0.07, t[2])
-
-
-## One wide veil hanging from [param top], drifting [param drift] outwards, cut to a swallow
-## tail; a gold hem and a bead of light at each point.
-static func _veil(b: Dictionary, p: Dictionary, top: Vector3, wide: float, long: float, drift: float, seed: int, ramp: Array, z: float) -> void:
-	var pts := []
-	var cols := []
-	const ACROSS := [-1.0, -0.88, -0.45, 0.0, 0.45, 0.88, 1.0]
-	const TAIL := [1.0, 1.02, 0.9, 0.78, 0.9, 1.02, 1.0]
-	for u: float in [0.0, 0.2, 0.42, 0.64, 0.84, 0.94, 0.955, 1.0]:
-		var line := []
-		var tint := []
-		for j in ACROSS.size():
-			var v: float = ACROSS[j]
-			var down := long * u * lerpf(1.0, TAIL[j], u)
-			var wave := 0.035 * cos(v * PI * 1.5 + seed) * u
-			line.append(top + Vector3(v * wide * 0.5 * lerpf(0.35, 1.05, pow(u, 0.6)) + drift * u * u + 0.05 * sin(u * 4.0 + seed) * u, -down, lerpf(-0.01, z + 0.004 * seed, minf(u * 1.6, 1.0)) + wave))
-			var fill := Tailor.shade(ramp, u)
-			fill = fill.lightened(0.16) if j % 2 == 0 else fill.darkened(0.1)
-			tint.append(p.gold if u > 0.95 or j == 0 or j == 6 else fill)
-		pts.append(line)
-		cols.append(tint)
-	Tailor.sheet(b, pts, cols, top + Vector3(0, -long * 0.5, 4.0))
-	for j in [1, 5]:
-		_oval(b, pts[-1][j] + Vector3(0, -0.03, -0.01), 0.035, 0.045, ramp[2], true)
-
 
 ## Assassin (ราตรีทิพย์): tattered night blades of black violet, saw-edged and curved
 ## like scythes, sweeping out and down, rimmed in crimson light, a crest of them raised
@@ -568,14 +398,6 @@ static func _lance(b: Dictionary, p: Dictionary, t: Array, root: Vector3, a: flo
 	var head := root + d * l * 0.7
 	_lay(b, _diamond_pts(l * 0.32, w * 1.05), head, a, w * 0.14, p.metal)
 	_lay(b, _diamond_pts(l * 0.22, w * 0.55), head + d * l * 0.04, a, w * 0.2, t[2], true)
-
-
-## A crystal shard, faceted, with a core of light: [param s] 0 a small bright splinter
-## near the arm, 1 violet, 2 the great deep-violet shard at the tip burning pink.
-static func _crystal(b: Dictionary, t: Array, root: Vector3, a: float, l: float, w: float, s: int) -> void:
-	var color: Color = [(t[0] as Color).lerp(t[2], 0.3), t[0], (t[0] as Color).lerp(t[1], 0.45)][s]
-	_lay(b, _blade_pts(l, w), root, a, w * 0.36, color)
-	_lay(b, _blade_pts(l * 0.72, w * 0.5), root + _dir(a) * l * 0.14, a, w * 0.5, t[2] if s > 0 else Color.WHITE, true)
 
 
 ## A night blade: saw-edged along its leading side, curved like a scythe ([param bend]),
