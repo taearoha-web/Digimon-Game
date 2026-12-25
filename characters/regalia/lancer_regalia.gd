@@ -669,15 +669,18 @@ static func _hood(b: Dictionary, q: Dictionary, at: Vector3, tilt: Basis, ring: 
 ## Heaven's halo: a gold ring of pearl scales behind the crown.
 static func _halo(b: Dictionary, q: Dictionary, at: Vector3, tilt: Basis) -> void:
 	var trim: Color = q.trim
-	var hub := at + tilt * Vector3(0, 0.13, -0.18)
-	K.arc(b, hub, tilt, 0.17, 0.018, 0.01, -180.0, 180.0, trim, 26)
-	K.arc(b, hub, tilt, 0.148, 0.01, 0.006, -180.0, 180.0, q.gem, 24, false, true)
+	# Open below: a whole ring lay across the hair from behind.
+	var hub := at + tilt * Vector3(0, 0.155, -0.18)
+	K.arc(b, hub, tilt, 0.19, 0.018, 0.01, -126.0, 126.0, trim, 22)
+	K.arc(b, hub, tilt, 0.168, 0.01, 0.006, -126.0, 126.0, q.gem, 20, false, true)
 	for k in 12:
+		if k in [5, 6, 7]:
+			continue
 		var a := TAU * k / 12.0
 		var dir := tilt * Vector3(sin(a), cos(a), 0)
 		var big := k % 3 == 0
 		for face in [1.0, -1.0]:
-			P.tress(b, hub + dir * 0.172, dir, tilt * Vector3(0, 0, face), 0.12 if big else 0.07, 0.056 if big else 0.044, q.low if big else q.plate, q.low if big else q.plate, 0.0, 0.0, {"rows": 2, "rim": trim, "edge": 0.22, "taper": 0.9})
+			P.tress(b, hub + dir * 0.192, dir, tilt * Vector3(0, 0, face), 0.12 if big else 0.07, 0.056 if big else 0.044, q.low if big else q.plate, q.low if big else q.plate, 0.0, 0.0, {"rows": 2, "rim": trim, "edge": 0.22, "taper": 0.9})
 
 
 ## Indra's crown: a tall gold mitre whose claws close over the lightning, the crossed vajra
@@ -693,8 +696,9 @@ static func _mitre(b: Dictionary, q: Dictionary, at: Vector3, tilt: Basis, ring:
 	P.stone(b, P.on(ring.call(0.0, 0.034, 0.21), tilt), Vector2.ZERO, Vector3(0.018, 0.028, 0.022), q.jewel, trim, "drop")
 	Tailor.turn(b, at + Vector3(0, 0.1, -0.02), tilt, [Vector2(0.036, 0.13), Vector2(0.05, 0.122), Vector2(0.044, 0.106), Vector2(0.044, 0.106), Vector2(0.062, 0.074), Vector2(0.076, 0.066), Vector2(0.074, 0.05), Vector2(0.074, 0.05), Vector2(0.104, 0.016), Vector2(0.12, 0.008), Vector2(0.112, -0.006)], [trim, trim.lightened(0.18), trim.darkened(0.12), q.plate, q.plate, trim.lightened(0.18), trim.darkened(0.12), q.low, q.low, trim.lightened(0.18), trim.darkened(0.15)], 12)
 	D.vajra(b, at + Vector3(0, 0.24, -0.032), tilt, 0.19, trim, q.plate, q.gem, 4, 6)
-	_cross(b, q, at + tilt * Vector3(0, 0.16, -0.19), tilt * Basis(Vector3.BACK, PI * 0.25), 0.25)
-	K.arc(b, at + tilt * Vector3(0, 0.16, -0.19), tilt, 0.15, 0.018, 0.01, -180.0, 180.0, trim, 24)
+	# The crossed vajra stands over the crown, not on the back of the hair.
+	_cross(b, q, at + tilt * Vector3(0, 0.25, -0.17), tilt * Basis(Vector3.BACK, PI * 0.25), 0.25)
+	K.arc(b, at + tilt * Vector3(0, 0.25, -0.17), tilt, 0.15, 0.018, 0.01, -180.0, 180.0, trim, 24)
 
 
 # --- The legs --------------------------------------------------------------------

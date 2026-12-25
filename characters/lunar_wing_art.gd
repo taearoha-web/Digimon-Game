@@ -19,7 +19,7 @@ const VIOLET := Color("9a7aff")
 const NIGHT := Color("3a2a78")
 const GOLD := Color("ffd86a")
 
-const HALO_AT := Vector3(0.0, 0.98, -0.62)
+const HALO_AT := Vector3(0.0, 1.2, -0.55)
 
 @export var beat := 0.0:
 	set(value):
@@ -103,7 +103,7 @@ func _make(light: bool) -> void:
 		aura.name = "Aura"
 		aura.mesh = GunslingerWingArt.aura_mesh(tier)
 		aura.material_override = GunslingerWingArt.aura_material(still)
-		aura.position = HALO_AT + Vector3(0, 0.0, 0.04) if tier == "heaven" else Vector3(0, 0.25, -0.5)
+		aura.position = HALO_AT + Vector3(0, 0.0, 0.04) if tier == "heaven" else Vector3(0, 0.62, -0.5)
 		aura.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		aura.set_meta("no_outline", true)
 		_fit.add_child(aura)
@@ -133,6 +133,8 @@ uniform vec4 star_col : source_color = vec4(1.0, 1.0, 1.0, 1.0);
 uniform float sheen = 0.4;
 uniform float stars = 0.0;
 uniform float motion = 1.0;
+// What the feathers turned from the light keep: a clean tint of the pair's own, never grey.
+uniform vec3 shade_col = vec3(0.80, 0.77, 0.98);
 varying vec3 v_pos;
 
 float hash(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
@@ -143,10 +145,12 @@ void vertex() {
 
 void fragment() {
 	vec3 n = normalize(NORMAL);
-	float facing = clamp(abs(dot(n, normalize(VIEW))), 0.0, 1.0);
+	// (The left wing is the right one mirrored: the engine's side of its normals is the far one.)
+	n *= sign(dot(n, VIEW) + 0.0001);
+	float facing = clamp(dot(n, normalize(VIEW)), 0.0, 1.0);
 	float key = smoothstep(-0.3, 0.9, dot(n, normalize(vec3(0.3, 0.8, 0.5))));
 	float t = TIME * motion;
-	vec3 col = COLOR.rgb * mix(0.74, 1.0, smoothstep(0.05, 0.6, facing)) * mix(0.9, 1.05, key);
+	vec3 col = COLOR.rgb * mix(shade_col, vec3(1.0), smoothstep(0.05, 0.6, facing)) * mix(mix(shade_col, vec3(1.0), 0.6), vec3(1.05), key);
 	float along = UV.y;
 	if (along > 0.0) {
 		// The moonlight sheen: a soft band sweeping out along the wing, brightest mid-feather.
@@ -442,28 +446,34 @@ static func harness_mesh(p_tier := "lv100") -> ArrayMesh:
 	return mesh
 
 
+## The ★500's halo: the crescent moon as an arch over the head, its horns down either side
+## of the hair, in two hair-fine arches of light with the moon's phases as pearls.
 static func halo_mesh() -> ArrayMesh:
 	if _meshes.has("halo"):
 		return _meshes["halo"]
 	var st := SurfaceTool.new()
 	st.begin(Mesh.PRIMITIVE_TRIANGLES)
-	var r := 0.56
-	var centre := Vector3.ZERO
-	var hollow := Vector3(0.16, 0.12, 0.0)
+	var r := 0.8
+	var hollow := Vector3(0.0, -0.13, 0.0)
+	var inner := r * 0.87
+	var open := GunslingerWingArt.HALO_OPEN
 	var segs := 28
+	var rim := func(u: float) -> Array:
+		var a := deg_to_rad(90.0 + open * u)
+		var out := Vector3(cos(a), sin(a), 0) * r
+		var low := hollow + Vector3(cos(a), sin(a), 0) * inner
+		return [out, out.lerp(low, 1.0 - pow(absf(u), 4.0))]
 	for i in segs:
-		var a0 := deg_to_rad(lerpf(-10.0, 280.0, float(i) / segs))
-		var a1 := deg_to_rad(lerpf(-10.0, 280.0, float(i + 1) / segs))
-		var d0 := Vector3(cos(a0), sin(a0), 0)
-		var d1 := Vector3(cos(a1), sin(a1), 0)
-		for p in [centre + d0 * r, centre + d1 * r, hollow + d1 * r * 0.84, centre + d0 * r, hollow + d1 * r * 0.84, hollow + d0 * r * 0.84]:
+		var p0: Array = rim.call(float(i) / segs * 2.0 - 1.0)
+		var p1: Array = rim.call(float(i + 1) / segs * 2.0 - 1.0)
+		for p in [p0[0], p1[0], p1[1], p0[0], p1[1], p0[1]]:
 			GunslingerWingArt._vx(st, p, Vector3.BACK, GOLD, Vector2(0.0, 0.0))
-	GunslingerWingArt._ring(st, Vector3.ZERO, r * 1.12, 0.012, Color("fff6dc"), 0.0, 4.0, 48)
-	GunslingerWingArt._ring(st, Vector3.ZERO, r * 1.22, 0.008, VIOLET, 0.5, 5.0, 48)
-	for k in 8:
-		var a := PI * 0.5 + TAU * float(k) / 8.0
-		var at := Vector3(cos(a), sin(a), 0) * r * 1.22
-		GunslingerWingArt._ball(st, at, 0.03 if k % 2 == 0 else 0.02, Color("fff6dc") if k % 2 == 0 else Color("d8c8ff"), Vector2(float(k) / 8.0, 5.0))
+	GunslingerWingArt._arch(st, r * 1.1, 0.012, Color("fff6dc"), 0.0, 4.0)
+	GunslingerWingArt._arch(st, r * 1.2, 0.008, VIOLET, 0.5, 5.0)
+	for k in 7:
+		var a := PI * 0.5 + deg_to_rad(open - 6.0) * (float(k) / 3.0 - 1.0)
+		var at := Vector3(cos(a), sin(a), 0) * r * 1.2
+		GunslingerWingArt._ball(st, at, 0.032 if k % 2 == 1 else 0.02, Color("fff6dc") if k % 2 == 1 else Color("d8c8ff"), Vector2(float(k) / 8.0, 5.0))
 	var mesh := st.commit()
 	_meshes["halo"] = mesh
 	return mesh

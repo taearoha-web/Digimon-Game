@@ -19,8 +19,9 @@ static func draw(b: Dictionary, star: bool) -> void:
 	var rim: Variant = GOLD if star else null
 	var wrist: Vector3 = Rig.arm(0.7)
 	if star:
-		Weaver.moon(b, wrist + Vector3(0.0, 0.1, -0.15), Basis(Vector3.BACK, 0.55), 0.78, 0.3, GOLD, false, 104.0, 0.06, Color("fff4d0"), 28)
-		Weaver.ring(b, wrist + Vector3(0.0, 0.1, -0.15), Basis.IDENTITY, 0.88, 0.035, MOON, true, 0.0, 360.0, 30)
+		# Out by the wrist: nearer in, the two rings crossed the hair from behind.
+		Weaver.moon(b, wrist + Vector3(0.44, 0.3, -0.15), Basis(Vector3.BACK, 0.55), 0.66, 0.3, GOLD, false, 104.0, 0.06, Color("fff4d0"), 28)
+		Weaver.ring(b, wrist + Vector3(0.44, 0.3, -0.15), Basis.IDENTITY, 0.75, 0.035, MOON, true, 0.0, 360.0, 30)
 	var n := 9 if star else 8
 	for k in n:
 		var u := float(k) / (n - 1)

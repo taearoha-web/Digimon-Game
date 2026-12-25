@@ -738,15 +738,17 @@ static func _prang(b: Dictionary, q: Dictionary, at: Vector3, tilt: Basis, brow:
 			var out := tilt * Vector3(sin(a), 0, cos(a))
 			P.tress(b, ring.call(deg, 0.012, 0.2), (Vector3.UP - out * 0.12).normalized(), out, [0.14, 0.1, 0.085, 0.07, 0.056][k], [0.066, 0.05, 0.046, 0.042, 0.036][k], q.low, (q.low as Color).lightened(0.15), 0.0, 0.0, {"rim": trim, "edge": 0.26, "rows": 3, "crease": 0.16})
 	star(b, P.on(brow + tilt * Vector3(0, 0.03, 0.022), tilt), Vector2.ZERO, 0.034, 0.0, trim, q.gem)
-	var hub := at + Vector3(0, 0.17, -0.185)
-	K.arc(b, hub, tilt, 0.15, 0.018, 0.01, -180.0, 180.0, trim, 24)
-	K.arc(b, hub, tilt, 0.132, 0.01, 0.006, -180.0, 180.0, q.jewel, 24)
+	var hub := at + Vector3(0, 0.2, -0.185)
+	K.arc(b, hub, tilt, 0.17, 0.018, 0.01, -124.0, 124.0, trim, 20)
+	K.arc(b, hub, tilt, 0.152, 0.01, 0.006, -124.0, 124.0, q.jewel, 20)
 	for k in 8:
+		if k == 4:
+			continue
 		var a := TAU * k / 8.0
 		var dir := tilt * Vector3(sin(a), cos(a), 0)
 		var big := k % 2 == 0
 		for face in [1.0, -1.0]:
-			P.tress(b, hub + dir * (0.13 if big else 0.15), dir, tilt * Vector3(0, 0, face), 0.19 if big else 0.085, 0.07 if big else 0.04, q.low if big else trim, q.plate if big else trim.lightened(0.2), 0.0, 0.0, {"rows": 3, "rim": trim if big else null, "edge": 0.22, "taper": 1.0, "belly": 0.25})
+			P.tress(b, hub + dir * (0.15 if big else 0.17), dir, tilt * Vector3(0, 0, face), 0.19 if big else 0.085, 0.07 if big else 0.04, q.low if big else trim, q.plate if big else trim.lightened(0.2), 0.0, 0.0, {"rows": 3, "rim": trim if big else null, "edge": 0.22, "taper": 1.0, "belly": 0.25})
 
 
 # --- The legs --------------------------------------------------------------------

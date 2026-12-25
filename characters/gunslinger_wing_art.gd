@@ -129,7 +129,7 @@ func _make(light: bool) -> void:
 		aura.name = "Aura"
 		aura.mesh = aura_mesh(tier)
 		aura.material_override = aura_material(still)
-		aura.position = HALO_AT + Vector3(0, 0.0, 0.04) if tier == "heaven" else Vector3(0, 0.25, -0.5)
+		aura.position = HALO_AT + Vector3(0, 0.0, 0.04) if tier == "heaven" else Vector3(0, 0.62, -0.5)
 		aura.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		aura.set_meta("no_outline", true)
 		_fit.add_child(aura)
@@ -173,7 +173,8 @@ func _place() -> void:
 # ---------------------------------------------------------------------------
 
 ## The runes: unshaded vertex colours; UV.y the kind (0 steady, 1 a pulse running along
-## UV.x, 2 a drifting mote, 3 a rising ember, 4 / 5 turning about the mesh's origin), UV2
+## UV.x, 2 a drifting mote, 3 a rising ember, 4 / 5 swaying about the mesh's origin, one
+## against the other: the ★500 halos, open below so nothing crosses the hair), UV2
 ## a mote's centre.
 const GLOW_SHADER := """
 shader_type spatial;
@@ -201,7 +202,7 @@ void vertex() {
 		VERTEX.xy = UV2 + (VERTEX.xy - UV2) * sz + drift * life;
 		v_life = life;
 	} else if (UV.y > 3.5) {
-		float a = t * (UV.y > 4.5 ? -0.22 : 0.3);
+		float a = sin(t * 0.55) * (UV.y > 4.5 ? -0.2 : 0.16);
 		VERTEX.xy = mat2(vec2(cos(a), sin(a)), vec2(-sin(a), cos(a))) * VERTEX.xy;
 	}
 }
@@ -286,8 +287,11 @@ const SCALLOP := 0.09
 ## The membrane's billow: its middle bellies back by this share of a panel's span.
 const BILLOW := 0.07
 const VIOLET := Color("b25cff")
-## The ★500 sigil's centre (in Fit space): behind the head.
-const HALO_AT := Vector3(0.0, 0.74, -0.62)
+## The ★500 sigil's centre (in Fit space): behind and above the head, so that from the play
+## camera (behind and above the hero) the head stands in its empty middle.
+const HALO_AT := Vector3(0.0, 1.2, -0.55)
+## A ★500 halo is an arch: this many degrees down each side from its top, then open.
+const HALO_OPEN := 116.0
 
 
 ## Finger tips by tier (the wing's x out, y up; z a little back), first finger highest.
@@ -352,32 +356,33 @@ static func _trace(f: Callable, from: float, to: float, steps: int) -> Array:
 
 
 ## The ★500's great rune sigil (one glow surface, upright about its origin): two rings
-## and a dial of rays turning one way, six lit chambers the other.
+## and a dial of rays swaying one way, five lit chambers the other.
 static func halo_mesh() -> ArrayMesh:
 	if _meshes.has("halo"):
 		return _meshes["halo"]
 	var st := SurfaceTool.new()
 	st.begin(Mesh.PRIMITIVE_TRIANGLES)
-	# A revolver's cylinder of light framing the head (nothing crosses it): two gold rings
-	# with a dial of rays outside them, and six lit chambers turning the other way.
-	var r := 0.62
-	_ring(st, Vector3.ZERO, r, 0.03, GOLD, 0.0, 4.0, 40)
-	_ring(st, Vector3.ZERO, r * 1.24, 0.022, Color("ffe89a"), 0.0, 4.0, 40)
-	for k in 24:
-		var a := TAU * float(k) / 24.0
+	# A revolver's cylinder of light framing the head (nothing crosses it): two gold arches
+	# with a dial of rays outside them, and lit chambers swaying the other way.
+	var r := 0.76
+	_arch(st, r, 0.03, GOLD, 0.0, 4.0)
+	_arch(st, r * 1.2, 0.022, Color("ffe89a"), 0.0, 4.0)
+	for k in 17:
+		var a := PI * 0.5 + deg_to_rad(HALO_OPEN) * (float(k) / 8.0 - 1.0)
 		var d := Vector3(cos(a), sin(a), 0)
 		var l := 0.2 if k % 2 == 0 else 0.1
-		_tube(st, [d * (r * 1.24), d * (r * 1.24 + l * 0.3), d * (r * 1.24 + l)], [0.02, 0.034 if k % 2 == 0 else 0.022, 0.002], GOLD if k % 2 == 0 else VIOLET, 4, Vector2(float(k) / 24.0, 4.0), 4.0)
-	for k in 6:
-		var a := PI * 0.5 + TAU * float(k) / 6.0
-		var at := Vector3(cos(a), sin(a), 0) * r * 1.12
+		_tube(st, [d * (r * 1.2), d * (r * 1.2 + l * 0.3), d * (r * 1.2 + l)], [0.02, 0.034 if k % 2 == 0 else 0.022, 0.002], GOLD if k % 2 == 0 else VIOLET, 4, Vector2(float(k) / 24.0, 4.0), 4.0)
+	for k in 5:
+		var a := PI * 0.5 + deg_to_rad(HALO_OPEN - 14.0) * (float(k) / 2.0 - 1.0)
+		var at := Vector3(cos(a), sin(a), 0) * r * 1.1
 		_ball(st, at, 0.06, RUNE if k % 2 == 0 else Color("fff3c4"), Vector2(float(k) / 6.0, 5.0))
 	var mesh := st.commit()
 	_meshes["halo"] = mesh
 	return mesh
 
 
-## The additive glow behind the pair: a soft disc (and on the ★500, a crown of rays).
+## The additive glow behind the pair: a soft ring of light (and on the ★500, a crown of
+## rays). Its middle is empty: the hair in front of it keeps its own colour from behind.
 static func aura_mesh(p_tier: String) -> ArrayMesh:
 	var key := "aura_" + p_tier
 	if _meshes.has(key):
@@ -386,14 +391,18 @@ static func aura_mesh(p_tier: String) -> ArrayMesh:
 	st.begin(Mesh.PRIMITIVE_TRIANGLES)
 	var heaven := p_tier == "heaven"
 	var inner := Color("ffe6a0", 0.2) if heaven else Color("4dffc0", 0.15)
-	var radius := 1.3 if heaven else 1.6
+	var radius := 1.45 if heaven else 1.7
+	var hollow := 0.66
 	var n := 24
 	for k in n:
 		var a0 := TAU * float(k) / n
 		var a1 := TAU * float(k + 1) / n
-		var outer := Color(inner.r, inner.g, inner.b, 0.0)
-		for v in [[Vector3.ZERO, inner], [Vector3(cos(a0), sin(a0), 0) * radius, outer], [Vector3(cos(a1), sin(a1), 0) * radius, outer]]:
-			_vx(st, v[0], Vector3.BACK, v[1], Vector2(0.0, 0.0))
+		var none := Color(inner.r, inner.g, inner.b, 0.0)
+		var d0 := Vector3(cos(a0), sin(a0), 0)
+		var d1 := Vector3(cos(a1), sin(a1), 0)
+		for band in [[hollow, none, hollow + 0.2, inner], [hollow + 0.2, inner, radius, none]]:
+			for v in [[d0, 0], [d0, 2], [d1, 2], [d0, 0], [d1, 2], [d1, 0]]:
+				_vx(st, v[0] * float(band[v[1]]), Vector3.BACK, band[int(v[1]) + 1], Vector2(0.0, 0.0))
 	if heaven:
 		# A crown of rays fanning up behind the head (held still, only flickering, so none
 		# sweeps across the wings).
@@ -405,7 +414,7 @@ static func aura_mesh(p_tier: String) -> ArrayMesh:
 			var tip := Color(c.r, c.g, c.b, 0.0)
 			var d := Vector3(cos(a), sin(a), 0)
 			var side := Vector3(-d.y, d.x, 0)
-			for v in [[d * 0.72 + side * w, c], [d * l, tip], [d * 0.72 - side * w, c]]:
+			for v in [[d * 0.86 + side * w, c], [d * l, tip], [d * 0.86 - side * w, c]]:
 				_vx(st, v[0], Vector3.BACK, v[1], Vector2(float(k) / 13.0, 0.0))
 	var mesh := st.commit()
 	_meshes[key] = mesh
@@ -459,6 +468,18 @@ static func _ring(st: SurfaceTool, at: Vector3, radius: float, thick: float, col
 		var a := TAU * float(k) / float(segs)
 		path.append(at + Vector3(cos(a), sin(a), 0) * radius)
 	_tube(st, path, [thick], color, 4, Vector2(phase, phase + 1.0), kind)
+
+
+## An open ring standing round the head, HALO_OPEN degrees down each side from its top.
+static func _arch(st: SurfaceTool, radius: float, thick: float, color: Color, phase := 0.0, kind := 4.0, segs := 28) -> void:
+	var path: Array = []
+	var radii: Array = []
+	for k in segs + 1:
+		var u := float(k) / segs * 2.0 - 1.0
+		var a := PI * 0.5 + deg_to_rad(HALO_OPEN) * u
+		path.append(Vector3(cos(a), sin(a), 0) * radius)
+		radii.append(thick * (1.0 - 0.75 * pow(absf(u), 5.0)))
+	_tube(st, path, radii, color, 4, Vector2(phase, phase + 1.0), kind)
 
 
 ## A small rune mote (an octahedron) the glow shader drifts and fades: [param kind] 2 a

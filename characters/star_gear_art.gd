@@ -228,7 +228,7 @@ static func _store(key: String, b: Dictionary) -> void:
 		if b[layer + "_count"] > 0:
 			var st: SurfaceTool = b[layer]
 			st.index()
-			st.set_material(GearFinish.material(String(b.get("motif", ""))) if layer == "solid" else _glow_material)
+			st.set_material(GearFinish.material(GearFinish.motif_of(key, b)) if layer == "solid" else _glow_material)
 			st.commit(mesh)
 	if _cache.size() >= CACHE_LIMIT:
 		_cache.erase(_cache.keys()[0])

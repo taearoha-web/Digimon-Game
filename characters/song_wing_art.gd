@@ -57,8 +57,22 @@ static func dress(root: Node3D, star: bool) -> void:
 			if source != null and PARTS.has(source.resource_name) and PARTS[source.resource_name].has("star" if star else "song"):
 				mi.set_surface_override_material(i, material(source.resource_name, star, still))
 				dressed = true
+			elif source != null and source.resource_name == "strings":
+				mi.set_surface_override_material(i, _strings())
 		if dressed:
 			mi.custom_aabb = BOUNDS
+
+
+## The strings of the lyre behind the head: a breath of light, for from behind (as the hero is
+## played) seven bright lines lay over the hair.
+static func _strings() -> StandardMaterial3D:
+	if not _materials.has("strings"):
+		var mat := StandardMaterial3D.new()
+		mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+		mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+		mat.albedo_color = Color(1.0, 0.9, 0.66, 0.2)
+		_materials["strings"] = mat
+	return _materials["strings"]
 
 
 ## Draws the feather and the glow shader once, out of sight, so the first Bard with wings

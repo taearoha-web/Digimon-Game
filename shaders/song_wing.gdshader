@@ -7,7 +7,7 @@ shader_type spatial;
 // inside a fine gold filigree. motion = 0 holds everything still.
 // UV.x = root -> tip; UV.y = across (0 leading edge, 0.5 shaft, 1 trailing edge)
 // plus 2 x the feather's number.
-render_mode cull_disabled, diffuse_toon, specular_disabled;
+render_mode cull_disabled, specular_disabled;
 uniform vec4 root_color : source_color = vec4(1.0, 0.97, 0.93, 1.0);
 uniform vec4 tip_color : source_color = vec4(0.94, 0.69, 0.56, 1.0);
 // The very tip (alpha: how much of it).
@@ -72,4 +72,12 @@ void fragment() {
 	}
 	ALBEDO = col;
 	EMISSION = light + col * lift;
+}
+
+// The engine's soft toon light, and what of the sun comes through a feather turned from it:
+// its own blush, so the back of the pair (seen in play) never greys. The lit side is as it was.
+void light() {
+	float lit = smoothstep(-1.0, 1.0, dot(NORMAL, LIGHT));
+	vec3 own = ALBEDO / max(max(ALBEDO.r, max(ALBEDO.g, ALBEDO.b)), 0.02);
+	DIFFUSE_LIGHT += (vec3(lit) + own * own * (1.0 - lit) * 0.6) * ATTENUATION * LIGHT_COLOR / PI;
 }

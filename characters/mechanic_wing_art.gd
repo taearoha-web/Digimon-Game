@@ -21,7 +21,7 @@ const FURNACE := Color("ff8a2a")
 const STEAM := Color("f4efe6")
 const GOLD := Color("ffd060")
 
-const HALO_AT := Vector3(0.0, 0.98, -0.62)
+const HALO_AT := Vector3(0.0, 1.2, -0.55)
 
 @export var beat := 0.0:
 	set(value):
@@ -107,7 +107,7 @@ func _make(light: bool) -> void:
 		aura.name = "Aura"
 		aura.mesh = GunslingerWingArt.aura_mesh(tier)
 		aura.material_override = GunslingerWingArt.aura_material(still)
-		aura.position = HALO_AT + Vector3(0, 0.0, 0.04) if tier == "heaven" else Vector3(0, 0.25, -0.5)
+		aura.position = HALO_AT + Vector3(0, 0.0, 0.04) if tier == "heaven" else Vector3(0, 0.62, -0.5)
 		aura.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		aura.set_meta("no_outline", true)
 		_fit.add_child(aura)
@@ -150,6 +150,7 @@ static func body_material(p_tier: String, still := false) -> ShaderMaterial:
 		mat.set_shader_parameter("star_col", look.hub)
 		mat.set_shader_parameter("sheen", look.sheen)
 		mat.set_shader_parameter("stars", 0.0)
+		mat.set_shader_parameter("shade_col", Vector3(0.96, 0.80, 0.62))
 		mat.set_shader_parameter("motion", 0.0 if still else 1.0)
 		MaterialKeeper.keep(mat)
 		_mats[key] = mat
@@ -430,6 +431,8 @@ static func harness_mesh(p_tier := "lv100") -> ArrayMesh:
 	return mesh
 
 
+## The ★500's halo: the great gear of the sky as an open arch round the head, a small gear
+## with the furnace's heart meshed into its top.
 static func halo_mesh() -> ArrayMesh:
 	if _meshes.has("halo"):
 		return _meshes["halo"]
@@ -437,16 +440,16 @@ static func halo_mesh() -> ArrayMesh:
 	body.begin(Mesh.PRIMITIVE_TRIANGLES)
 	var glow := SurfaceTool.new()
 	glow.begin(Mesh.PRIMITIVE_TRIANGLES)
-	var r := 0.58
-	_rim(glow, r, r * 0.86, 24, GOLD, Vector2(0.0, 4.0))
-	GunslingerWingArt._ring(glow, Vector3.ZERO, r * 0.8, 0.012, Color("fff0c0"), 0.0, 4.0, 48)
-	for k in 6:
-		var a := TAU * float(k) / 6.0
-		var d := Vector3(cos(a), sin(a), 0)
-		GunslingerWingArt._tube(glow, [d * r * 0.3, d * r * 0.84], [0.014], Color("ffc070"), 4, Vector2(float(k) / 6.0, 4.0), 4.0)
-	_rim(glow, r * 0.34, r * 0.25, 12, Color("ffb040"), Vector2(0.0, 5.0))
-	GunslingerWingArt._ball(body, Vector3.ZERO, 0.08, Star500Gear.GOLD.darkened(0.2))
-	GunslingerWingArt._ball(glow, Vector3(0, 0, -0.03), 0.06, FURNACE, Vector2(0.0, 0.0))
+	var r := 0.92
+	_rim(glow, r, r * 0.86, 24, GOLD, Vector2(0.0, 4.0), GunslingerWingArt.HALO_OPEN)
+	GunslingerWingArt._arch(glow, r * 0.81, 0.012, Color("fff0c0"), 0.0, 4.0)
+	var top := Vector3(0, r * 0.93, -0.03)
+	_rim(glow, 0.2, 0.13, 10, Color("ffb040"), Vector2(0.0, 0.0), 180.0, top)
+	for k in 5:
+		var a := TAU * float(k) / 5.0 + PI * 0.5
+		GunslingerWingArt._tube(glow, [top, top + Vector3(cos(a), sin(a), 0) * 0.14], [0.014], Color("ffc070"), 4)
+	GunslingerWingArt._ball(body, top, 0.08, Star500Gear.GOLD.darkened(0.2))
+	GunslingerWingArt._ball(glow, top + Vector3(0, 0, -0.03), 0.06, FURNACE, Vector2(0.0, 0.0))
 	body.index()
 	glow.index()
 	var mesh := body.commit()
@@ -455,9 +458,12 @@ static func halo_mesh() -> ArrayMesh:
 	return mesh
 
 
-static func _rim(st: SurfaceTool, r: float, inner: float, teeth: int, color: Color, uv: Vector2) -> void:
+static func _rim(st: SurfaceTool, r: float, inner: float, teeth: int, color: Color, uv: Vector2, open := 180.0, at := Vector3.ZERO) -> void:
 	var segs := teeth * 4
 	for k in segs:
+		var mid := absf(wrapf(360.0 * (float(k) + 0.5) / float(segs) - 90.0, -180.0, 180.0))
+		if mid > open:
+			continue
 		var a0 := TAU * float(k) / float(segs)
 		var a1 := TAU * float(k + 1) / float(segs)
 		var tooth := (k % 4) in [1, 2]
@@ -466,6 +472,6 @@ static func _rim(st: SurfaceTool, r: float, inner: float, teeth: int, color: Col
 		var d1 := Vector3(cos(a1), sin(a1), 0)
 		for face in [-1.0, 1.0]:
 			var n := Vector3(0, 0, face)
-			var z := n * 0.012
+			var z := at + n * 0.012
 			for p in [d0 * inner + z, d0 * outer + z, d1 * outer + z, d0 * inner + z, d1 * outer + z, d1 * inner + z]:
 				GunslingerWingArt._vx(st, p, n, color, uv)

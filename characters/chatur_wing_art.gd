@@ -4,8 +4,11 @@ extends Node3D
 const FIT := 1.0 / 2.45
 const BACK := Vector3(0.0, 0.57, -0.09)
 const PIVOT := Vector3(0.1, 0.08, -0.12)
-const HALO_AT := Vector3(0.0, 1.2, -0.42)
-const HALO_R := 0.7
+## The halo stands behind and above the head, an arch open below: from the play camera
+## (behind and above the hero) the head is in its empty middle and nothing crosses the hair.
+const HALO_AT := Vector3(0.0, 1.22, -0.46)
+const HALO_R := 0.8
+const HALO_OPEN := 118.0
 
 const GREAT := 0.8
 
@@ -20,7 +23,7 @@ const TIERS := {
 	"warrior": [["", -6.0, 13.0, 24.0, GREAT, PIVOT], ["Up", -4.0, 7.0, 22.0, GREAT, PIVOT], ["Low", -8.0, 20.0, 26.0, GREAT, PIVOT]],
 	"archer": [["", -6.0, 14.0, 26.0, GREAT, PIVOT], ["Tail", -2.0, 22.0, 30.0, GREAT, PIVOT]],
 	"mage": [["", -4.0, 10.0, 24.0, GREAT, PIVOT]],
-	"priest": [["", -6.0, 14.0, 26.0, GREAT, PIVOT], ["Up", 0.0, 7.0, 20.0, GREAT * 0.95, Vector3(0.12, 0.26, -0.1)], ["Low", -4.0, 21.0, 30.0, GREAT * 0.95, Vector3(0.12, -0.04, -0.1)]],
+	"priest": [["", -6.0, 14.0, 26.0, GREAT, PIVOT], ["Up", -9.0, 7.0, 20.0, GREAT * 0.95, Vector3(0.12, 0.26, -0.1)], ["Low", -4.0, 21.0, 30.0, GREAT * 0.95, Vector3(0.12, -0.04, -0.1)]],
 	"summoner": [["", -4.0, 12.0, 26.0, GREAT, PIVOT], ["Hind", 0.0, 22.0, 30.0, GREAT, PIVOT]],
 	"lancer": [["", -4.0, 11.0, 24.0, GREAT, PIVOT], ["Low", -6.0, 20.0, 28.0, GREAT, PIVOT]],
 	"defender": [["", -6.0, 11.0, 26.0, GREAT, PIVOT], ["Ice", -2.0, 6.0, 22.0, GREAT, PIVOT]],
@@ -198,15 +201,15 @@ func _glow_quad(color: Color) -> MeshInstance3D:
 		mat.blend_mode = BaseMaterial3D.BLEND_MODE_ADD
 		mat.cull_mode = BaseMaterial3D.CULL_DISABLED
 		mat.albedo_texture = VfxKit.soft_dot()
-		mat.albedo_color = Color(color.r, color.g, color.b, 0.26)
+		mat.vertex_color_use_as_albedo = true
+		mat.albedo_color = Color(color.r, color.g, color.b, 0.36)
 		mat.depth_draw_mode = BaseMaterial3D.DEPTH_DRAW_DISABLED
 		MaterialKeeper.keep(mat)
 		_glow_mats[key] = mat
-	var quad := QuadMesh.new()
-	quad.size = Vector2(1.5, 1.5) if _cape != null else Vector2(3.4, 2.6)
 	var mi := MeshInstance3D.new()
 	mi.name = "Glow"
-	mi.mesh = quad
+	mi.mesh = Star500WingArt.glow_mesh(Vector2(2.2, 2.2) if _cape != null else Vector2(3.4, 2.7), 0.62, Vector2(0.0, 0.1))
+	mi.set_meta("glow_card", true)
 	mi.material_override = _glow_mats[key]
 	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	mi.set_meta("no_outline", true)
@@ -221,8 +224,9 @@ func _place() -> void:
 	if _fit == null:
 		return
 	if _halo != null:
-		_halo.scale = Vector3.ONE * lerpf(1.0, 0.6, fold)
-		_halo_spin.rotation.z = turn * PI * 0.5
+		_halo.scale = Vector3.ONE * lerpf(1.0, 0.86, fold)
+		# The rays sway over the arch; turning they swept across the hair and the neck.
+		_halo_spin.rotation.z = sin(turn * TAU) * 0.14
 	if _glow != null:
 		_glow.scale = Vector3.ONE * (1.0 + 0.07 * beat) * lerpf(1.0, 0.55, fold)
 	for spin in _spins:
@@ -242,6 +246,7 @@ static func _tier_key(p_cls: String, i: int) -> String:
 	if StarGearArt._cache.has(key):
 		return key
 	var b := StarGearArt._builder()
+	b["motif"] = GearFinish.wing(Color.WHITE.lerp(Color.from_hsv((palette(p_cls).rim as Color).h if p_cls == "darklord" else ChaturGear.color_of(p_cls).h, 0.62, 1.0), 0.42))
 	_cut(b, palette(p_cls), p_cls, i)
 	StarGearArt._store(key, b)
 	return key
@@ -313,27 +318,27 @@ static func _halo_key(p_cls: String, spin: bool) -> String:
 		return key
 	var b := StarGearArt._builder()
 	var p := palette(p_cls)
-	var r := HALO_R * (1.08 if p_cls == "priest" else 1.0)
+	var r := HALO_R
 	if spin:
-		# Eight rays stand on the ring and point outward: the head and its crown stay clear.
-		for k in 8:
-			var a := TAU * k / 8.0
-			var long := k % 2 == 0
-			var l := 0.44 if long else 0.2
+		# Seven rays stand on the arch and point outward: the head and its crown stay clear.
+		for k in 7:
+			var a := deg_to_rad(HALO_OPEN - 16.0) * (k / 3.0 - 1.0)
+			var long := k % 2 == 1
+			var l := 0.46 if long else 0.22
 			var w := 0.15 if long else 0.09
 			var at := _dir(a) * (r + 0.05)
 			if long:
 				_lay(b, [Vector2(0, -l * 0.06), Vector2(w * 0.72, l * 0.2), Vector2(0, l * 1.12), Vector2(-w * 0.72, l * 0.2)], at + Vector3(0, 0, 0.004), a, 0.002, p.c if p_cls != "darklord" else p.rim, true)
 			_lay(b, [Vector2(0, 0), Vector2(w * 0.5, l * 0.22), Vector2(0, l), Vector2(-w * 0.5, l * 0.22)], at, a, w * 0.2, p.core if long else p.rim, true)
-		_ring(b, Vector3.ZERO, r * 0.9, 0.009, p.core, true)
+		Star500WingArt.arch(b, r * 0.92, 0.009, p.core, true, HALO_OPEN - 8.0)
 		if p_cls == "priest":
-			_ring(b, Vector3.ZERO, r * 1.34, 0.014, p.rim, true)
+			Star500WingArt.arch(b, r * 1.3, 0.014, p.rim, true, HALO_OPEN - 24.0)
 	else:
-		_ring(b, Vector3.ZERO, r, 0.026, p.c if p_cls != "darklord" else p.pale)
-		_ring(b, Vector3(0, 0, -0.012), r - 0.045, 0.01, p.rim, true)
-		_ring(b, Vector3(0, 0, 0.012), r - 0.045, 0.01, p.rim, true)
-		for k in 4:
-			_jewel(b, _dir(TAU * (k + 0.5) / 4.0) * r + Vector3(0, 0, -0.03), 0.075, p.c)
+		Star500WingArt.arch(b, r, 0.028, p.c if p_cls != "darklord" else p.pale, false, HALO_OPEN)
+		Star500WingArt.arch(b, r - 0.045, 0.01, p.rim, true, HALO_OPEN, -0.012)
+		Star500WingArt.arch(b, r - 0.045, 0.01, p.rim, true, HALO_OPEN, 0.012)
+		for a: float in [-HALO_OPEN, -45.0, 45.0, HALO_OPEN]:
+			_jewel(b, _dir(deg_to_rad(a)) * r + Vector3(0, 0, -0.03), 0.075, p.c)
 	StarGearArt._store(key, b)
 	return key
 
@@ -348,17 +353,19 @@ static func _blaze(b: Dictionary, p: Dictionary, i: int) -> void:
 			_great_sword(b, p, wrist + Vector3(0.05, -0.12, -0.03), 1.62, 2.8, 0.48)
 		_:
 			_gold_arm(b, [Vector3.ZERO, elbow, wrist], 0.055)
-			_great_sword(b, p, wrist, 0.96, 3.1, 0.52)
+			_great_sword(b, p, wrist, 0.96, 3.1, 0.52, true)
 			for k in 4:
 				var f := k / 3.0
 				_plume(b, p, wrist.lerp(Vector3(0.12, 0.1, 0), f) + Vector3(0, 0, 0.05 + 0.012 * k), lerpf(2.05, 2.85, f), lerpf(1.8, 1.1, f), 0.36, 0.1, p.deep, p.c, 6, 1, 0.3, 0.0, FIRE)
-			for k in 4:
-				var f := k / 3.0
-				_gilt(b, "leaf", wrist.lerp(Vector3(0.1, 0.06, 0), 0.05 + 0.9 * f) + Vector3(0, 0, -0.06 - 0.004 * k), lerpf(1.3, 2.45, f), lerpf(0.82, 0.55, f), 0.32, p.c if k % 2 == 0 else p.deep)
+			for k in 3:
+				var f := k / 2.0
+				_gilt(b, "leaf", wrist.lerp(Vector3(0.1, 0.06, 0), 0.12 + 0.7 * f) + Vector3(0, 0, -0.06 - 0.004 * k), lerpf(1.3, 2.35, f), lerpf(0.78, 0.5, f), 0.27, p.c if k % 2 == 0 else p.deep)
 			_jewel(b, wrist + Vector3(0, 0, -0.09), 0.17, p.c)
 
 
-static func _great_sword(b: Dictionary, p: Dictionary, root: Vector3, a: float, l: float, w: float) -> void:
+## One of the great swords of flame; [param guard_on]: the gold flames of its guard (the
+## middle sword alone wears them: on all three they crowded the shoulders).
+static func _great_sword(b: Dictionary, p: Dictionary, root: Vector3, a: float, l: float, w: float, guard_on := false) -> void:
 	var d := _dir(a)
 	_lay(b, Star500WingArt._blade_pts(l * 1.04, w * 1.3), root - d * l * 0.02, a, 0.002, p.rim, true)
 	_lay(b, Star500WingArt._blade_pts(l, w), root + Vector3(0, 0, 0.001), a, w * 0.03, TRIM)
@@ -366,7 +373,7 @@ static func _great_sword(b: Dictionary, p: Dictionary, root: Vector3, a: float, 
 	_lay(b, Star500WingArt._blade_pts(l * 0.78, w * 0.4), root + d * l * 0.1, a, w * 0.3, FIRE, true)
 	_vein(b, root + d * l * 0.16, root + d * l * 0.84, w * 0.14, p.core, w * 0.31)
 	var guard := root + d * l * 0.1
-	for s in [1.0, -1.0]:
+	for s: float in ([1.0, -1.0] if guard_on else []):
 		_kranok(b, guard + Vector3(0, 0, -0.02), a + s * 1.25, w * 0.95, s)
 	_lay(b, Star500WingArt._diamond_pts(w * 0.62, w * 0.4), guard - d * w * 0.24, a, w * 0.3, p.core, true)
 

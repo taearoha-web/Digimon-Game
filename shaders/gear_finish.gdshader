@@ -7,11 +7,15 @@ shader_type spatial;
 // Metal is lit by a painted sky (dark ground, bright horizon, pale zenith) looked up by the
 // world-space reflection, so gold turns with the camera like gold and needs no probe.
 // WebGL2 / Compatibility safe: one small texture, no screen or depth reads.
-render_mode cull_disabled, diffuse_lambert_wrap, specular_disabled;
+render_mode cull_disabled, specular_disabled;
 uniform sampler2D motif : hint_default_black, filter_linear_mipmap, repeat_enable;
 uniform vec3 thread = vec3(1.0, 0.80, 0.36);
 uniform float tile = 6.5;    // motifs a metre of cloth
 uniform float glint = 1.0;   // the slow light that runs over metal and stones (0: still)
+// A wing's feathers are thin: the sun comes through them, so the side turned from it glows
+// in the feather's own colour (a white one's in white_shade) instead of sinking to grey.
+uniform float thin = 0.0;
+uniform vec3 white_shade = vec3(1.0, 0.90, 0.76);
 varying vec3 v_at;
 
 void vertex() {
@@ -26,6 +30,13 @@ void fragment() {
 	vec3 c = COLOR.rgb;
 	float a = COLOR.a;
 	vec3 n = normalize(NORMAL);
+	if (thin > 0.0) {
+		// The left wing is the right one's mesh mirrored and an outline may be wound either
+		// way, so the engine's guess at the side seen turned half the feathers' normals away
+		// from the eye: they were lit from behind (the grey ones). The side seen faces the eye.
+		n *= sign(dot(n, VIEW) + 0.0001);
+		NORMAL = n;
+	}
 	float ndv = clamp(dot(n, VIEW), 0.0, 1.0);
 	float edge = 1.0 - ndv;
 	vec3 lit = vec3(0.0);
@@ -97,4 +108,17 @@ void fragment() {
 	ALBEDO = c;
 	EMISSION = lit * 0.55;
 	ROUGHNESS = 1.0;
+}
+
+// The engine's wrapped lambert at full roughness, and what comes through a feather.
+void light() {
+	float wrap = max(0.0, (dot(NORMAL, LIGHT) + 1.0) * 0.25);
+	vec3 d = vec3(wrap);
+	if (thin > 0.0) {
+		vec3 own = ALBEDO / max(max(ALBEDO.r, max(ALBEDO.g, ALBEDO.b)), 0.02);
+		own *= own;
+		own = mix(own, white_shade, smoothstep(0.45, 0.95, min(own.r, min(own.g, own.b))));
+		d += own * (0.5 - wrap) * thin;
+	}
+	DIFFUSE_LIGHT += d * ATTENUATION * LIGHT_COLOR / PI;
 }

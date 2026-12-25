@@ -42,7 +42,9 @@ const EMPEROR := preload("res://characters/regalia/wings/emperor_wings.gd")
 const EMPEROR_SIZE := 0.72
 const EMPEROR_PIVOT := Vector3(0.14, 0.14, -0.18)
 const GREAT := 0.95
-const HALO_AT := Vector3(0.0, 0.95, -0.32)
+const HALO_AT := Vector3(0.0, 1.2, -0.46)
+## The halo is an arch round the head: this many degrees down each side, then open.
+const HALO_OPEN := 118.0
 ## The arm of the right wing (x out, y up): shoulder, elbow, wrist.
 const ELBOW := Vector3(0.45, 0.42, -0.02)
 const WRIST := Vector3(0.95, 0.92, -0.05)
@@ -80,6 +82,7 @@ var _wings: Array[Node3D] = []
 var _halo: Node3D
 var _cape: CapeArt
 static var _glow_mats := {}
+static var _glow_meshes := {}
 
 
 ## The pair as worn by class [param p_cls]. [param light]: a crowd's light dress (no motes).
@@ -155,7 +158,7 @@ func _make(light: bool) -> void:
 	if cls != "darklord":
 		_halo = Node3D.new()
 		_halo.name = "Halo"
-		_halo.position = HALO_AT if cls != "muaythai" else Vector3(0.0, 0.62, -0.3)
+		_halo.position = HALO_AT
 		StarGearArt._attach(_halo, _halo_key())
 		_fit.add_child(_halo)
 		_fit.add_child(_glow_quad(p.glow))
@@ -191,21 +194,49 @@ func _glow_quad(color: Color) -> MeshInstance3D:
 		mat.blend_mode = BaseMaterial3D.BLEND_MODE_ADD
 		mat.cull_mode = BaseMaterial3D.CULL_DISABLED
 		mat.albedo_texture = VfxKit.soft_dot()
-		mat.albedo_color = Color(color.r, color.g, color.b, 0.32)
+		mat.vertex_color_use_as_albedo = true
+		mat.albedo_color = Color(color.r, color.g, color.b, 0.44)
 		mat.no_depth_test = false
 		mat.depth_draw_mode = BaseMaterial3D.DEPTH_DRAW_DISABLED
 		MaterialKeeper.keep(mat)
 		_glow_mats[key] = mat
-	var quad := QuadMesh.new()
-	quad.size = Vector2(2.6, 2.0) if cls != "muaythai" else Vector2(1.2, 1.2)
 	var mi := MeshInstance3D.new()
 	mi.name = "Glow"
-	mi.mesh = quad
+	mi.mesh = glow_mesh(Vector2(2.8, 2.4), 0.62, Vector2(0.0, 0.1))
+	mi.set_meta("glow_card", true)
 	mi.material_override = _glow_mats[key]
 	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	mi.set_meta("no_outline", true)
-	mi.position = Vector3(0, 0.55, -0.36) if cls != "muaythai" else Vector3(0, 0.6, -0.32)
+	mi.position = Vector3(0, 0.7, -0.4)
 	return mi
+
+
+## A soft light of [param size] behind the head with an empty middle of radius [param hole]
+## round [param at]: additive light in front of the hair (the play camera stands behind the
+## hero) washed it out grey. The texture's own falloff is kept, a little stronger at the rim.
+static func glow_mesh(size: Vector2, hole: float, at: Vector2) -> ArrayMesh:
+	var key := "glow|%s|%.2f|%s" % [size, hole, at]
+	if not _glow_meshes.has(key):
+		var st := SurfaceTool.new()
+		st.begin(Mesh.PRIMITIVE_TRIANGLES)
+		var n := 24
+		var rows := [[], [], []]
+		for k in n + 1:
+			var d := Vector2(sin(TAU * k / n), cos(TAU * k / n))
+			rows[0].append([at + d * hole, 0.0])
+			rows[1].append([at + d * (hole + 0.26), 1.0])
+			rows[2].append([d * size * 0.5, 1.0])
+		for i in 2:
+			for k in n:
+				for v in [rows[i][k], rows[i + 1][k], rows[i + 1][k + 1], rows[i][k], rows[i + 1][k + 1], rows[i][k + 1]]:
+					var p: Vector2 = v[0]
+					st.set_color(Color(1, 1, 1, v[1]))
+					st.set_normal(Vector3.FORWARD)
+					st.set_uv(Vector2(0.5, 0.5) + p / size * 0.9)
+					st.add_vertex(Vector3(p.x, p.y, 0.0))
+		st.index()
+		_glow_meshes[key] = st.commit()
+	return _glow_meshes[key]
 
 
 ## The right wing (the left is the same mesh mirrored), baked once a class: the class's
@@ -716,21 +747,49 @@ static func _stroke(b: Dictionary, from: Vector3, to: Vector3, w: float, color: 
 	_ribbon(b, [from + off, from.lerp(to, 0.5) + off, to + off], [w * 0.3, w * 0.5, w * 0.1], [w * 0.3, w * 0.5, w * 0.1], color, color, true)
 
 
-## The halo between the wings: a gold ring of rays round a jade ring and the sigil.
+## The halo between the wings: an arch of gold round the head, pearl and jade within it,
+## rays standing off it and the class's sigil at its top. Open below: from the play camera
+## the head stands in its empty middle and nothing crosses the hair.
 func _halo_key() -> String:
 	var key := "heavenhalo_" + cls
 	if StarGearArt._cache.has(key):
 		return key
 	var b := StarGearArt._builder()
 	var p := Star500GearArt.palette(cls)
-	var r := 0.3 if cls != "muaythai" else 0.26
-	StarGearArt._ring_at(b, Vector3.ZERO, r, 0.03, p.gold, Vector3(90, 0, 0), true)
-	StarGearArt._ring_at(b, Vector3.ZERO, r * 0.82, 0.016, p.jade, Vector3(90, 0, 0), true)
-	StarGearArt._ring_at(b, Vector3.ZERO, r * 0.9, 0.022, p.metal, Vector3(90, 0, 0))
-	Star500GearArt._rays(b, p, Vector3(0, 0, -0.01), r * 1.08, r * 0.42, 24, r * 0.035)
-	SetGearArt._sigil(b, p, cls, Vector3(0, 0, 0.02), r * 0.32)
+	var r := 0.8
+	arch(b, r, 0.03, p.gold, true)
+	arch(b, r - 0.055, 0.02, p.metal, false)
+	arch(b, r - 0.095, 0.012, p.jade, true)
+	for k in 15:
+		var a := deg_to_rad(HALO_OPEN - 6.0) * (k / 7.0 - 1.0)
+		var long := k % 2 == 1
+		if k == 7:
+			continue
+		var l := 0.3 if long else 0.16
+		_lay(b, _diamond_pts(l, 0.075 if long else 0.055), _dir(a) * (r + 0.045), a, 0.016, p.gold if long else p.edge, long)
+	for s in [-1.0, 1.0]:
+		_lay(b, _diamond_pts(0.2, 0.11), _dir(s * deg_to_rad(HALO_OPEN)) * r - _dir(s * deg_to_rad(HALO_OPEN + 90.0)) * -0.02, s * deg_to_rad(HALO_OPEN + 90.0), 0.03, p.jade, true)
+	var top := Vector3(0, r + 0.09, 0)
+	StarGearArt._ring_at(b, top, 0.14, 0.022, p.gold, Vector3(90, 0, 0), true)
+	for z in [-0.02, 0.02]:
+		SetGearArt._sigil(b, p, cls, top + Vector3(0, 0, z), 0.12)
 	StarGearArt._store(key, b)
 	return key
+
+
+## An open ring of radius [param r] in the wings' plane, [param open] degrees down each side
+## from its top, thinning to its ends.
+static func arch(b: Dictionary, r: float, w: float, color: Color, glow: bool, open := HALO_OPEN, z := 0.0, n := 30) -> void:
+	var pts: Array[Vector3] = []
+	var ws: Array = []
+	for k in n + 1:
+		var u := float(k) / n * 2.0 - 1.0
+		pts.append(_dir(deg_to_rad(open) * u) * r + Vector3(0, 0, z))
+		ws.append(w * (1.0 - 0.7 * pow(absf(u), 5.0)))
+	if glow:
+		_ribbon(b, pts, ws, ws, color, color, true)
+	else:
+		_sheet(b, pts, ws, ws, color, color, 0.01)
 
 
 ## Places the wings for the current beat and fold (the left one mirrors the right).
@@ -739,7 +798,7 @@ func _place() -> void:
 		_cape.billow = clampf(0.14 + 0.82 * air + 0.08 * beat, 0.0, 1.0)
 		_cape.fold = fold
 	if _halo != null:
-		_halo.scale = Vector3.ONE * lerpf(1.0, 0.6, fold)
+		_halo.scale = Vector3.ONE * lerpf(1.0, 0.86, fold)
 	if _fit == null or _wings.size() < 2:
 		return
 	var emperor := cls == "darklord"

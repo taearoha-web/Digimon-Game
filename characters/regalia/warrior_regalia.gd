@@ -803,7 +803,7 @@ static func _crest(b: Dictionary, q: Dictionary) -> void:
 	var line := []
 	for k in n + 1:
 		var u := float(k) / n
-		var a := deg_to_rad(lerpf(44.0, 196.0, u))
+		var a := deg_to_rad(lerpf(44.0, 196.0 if not q.fire else 172.0, u))
 		var up := Vector3(0, sin(a), cos(a))
 		line.append([Vector3(0, 0.155 + sin(a) * 0.184, cos(a) * 0.184 - 0.012), up, tall * (0.42 + 0.58 * sin(PI * pow(u, 0.62))) * (1.0 - 0.3 * u)])
 	var red: Color = GearFinish.feather(q.cape)
@@ -812,7 +812,16 @@ static func _crest(b: Dictionary, q: Dictionary) -> void:
 	if q.fire:
 		root = q.mane
 		tip = q.tip
-	P.crest(b, line, 0.036, root, tip, 0.7, 0.26)
+	P.crest(b, line, 0.036 if not q.fire else 0.05, root, tip, 0.7, 0.26 if not q.fire else 0.42)
+	if q.fire:
+		# A mane, not a plate: a lower crest of flame leans out on either side, so the
+		# helm has a body from behind too, where the play camera stands.
+		for side: float in [-1.0, 1.0]:
+			var flank := []
+			for k in range(1, line.size() - 1):
+				var lean := ((line[k][1] as Vector3) + Vector3(side * 0.95, 0, 0)).normalized()
+				flank.append([(line[k][0] as Vector3) + Vector3(side * 0.036, -0.004, 0), lean, float(line[k][2]) * 0.66])
+			P.crest(b, flank, 0.034, Color("a80f14"), root, 1.0, 0.52, Vector3(1, -side * 0.95, 0).normalized())
 	var ridge := []
 	var radii := []
 	for q2 in line:
