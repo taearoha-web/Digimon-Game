@@ -41,6 +41,7 @@ func _ready() -> void:
 	await _title_before_and_at_the_opening()
 	_cloud_install_wipe()
 	_new_save_carries_epoch()
+	_storage_on_another_device()
 	_old_codes_and_backups()
 	_world_players()
 	_league_and_maze()
@@ -117,13 +118,16 @@ func _local_wipe() -> void:
 	_old_device()
 	check(Game.has_save(1) and Game.has_save(2) and Game.has_save(3), "the old characters are on the device")
 	check(DirAccess.dir_exists_absolute(SaveBackup.ROOT) and not SaveBackup.list().is_empty(), "with a daily backup of them")
+	check(SaveBackup.list().any(func(entry: Dictionary) -> bool: return (entry.slots as Dictionary).has("3")), "of all three")
 	var settings_before := FileAccess.get_file_as_string(GameSettings.PATH)
 	var removed := Game.reopen_world()
 	SharedStorage.read_file()
 	check(removed == 3, "every character from before the reopening removed (%d)" % removed)
 	check(not Game.any_save() and Game.free_slot() == 1, "no character left; the first slot is free")
 	check(SharedStorage.size() == 0 and SharedStorage.migrated().is_empty(), "the shared storage is emptied (items and record)")
-	check(not DirAccess.dir_exists_absolute(SaveBackup.ROOT), "the daily backups of the old characters are gone")
+	var old_copies := SaveBackup.list().filter(func(entry: Dictionary) -> bool:
+		return (entry.slots as Dictionary).keys().any(func(i: String) -> bool: return Game.old_world(_read(String(entry.dir).path_join(Game.save_path(int(i)).get_file())))))
+	check(old_copies.is_empty(), "the backups of the old characters are gone (%s)" % str(old_copies))
 	check(not FileAccess.file_exists(LeagueRounds.PATH) and not FileAccess.file_exists(DungeonRanking.PATH), "the league and dungeon caches are gone")
 	check(not FileAccess.file_exists(StallSold.PATH) and not FileAccess.file_exists(GuildWarResume.NOTE_PATH % 2), "the stall lots bought and the guild-war notes are gone")
 	check(FileAccess.file_exists(GameSettings.PATH) and FileAccess.get_file_as_string(GameSettings.PATH) == settings_before, "the settings stay")
@@ -244,6 +248,29 @@ func _new_save_carries_epoch() -> void:
 	var bundle := Game.build_cloud_bundle()
 	check(int((bundle.slots as Dictionary)["1"].world_epoch) == Game.WORLD_EPOCH and int(bundle.storageEpoch) == Game.WORLD_EPOCH, "the cloud bundle carries the epoch")
 	check(Game.load_game(1) and Game.has_profile and String(Game.profile.name) == "NewWorld", "it loads")
+
+
+## A player's own save opened on a device (or a browser with cleared site data) that has no
+## record of the reopening: the page installs characters and storage first, then the game
+## starts. The storage of the new world must stay, whatever it holds (★500 and the rest).
+func _storage_on_another_device() -> void:
+	var goods: Array = [ItemData.potion("hp_s", 7)]
+	for cls in ClassData.IDS:
+		for slot in ["weapon", "armor", "helm", "boots", "ring", "amulet", "wings"]:
+			for made: Dictionary in [Star500Gear.item(String(cls), slot), Star500Gear.item(String(cls), slot).merged({"plus": ItemData.MAX_PLUS}, true), ChaturGear.item(String(cls), slot)]:
+				if not made.is_empty():
+					goods.append(made)
+	_write(SharedStorage.PATH, {"version": 1, "epoch": Game.WORLD_EPOCH, "items": goods, "migrated": {}})
+	var backup := SaveBackup.backup_now("daily")
+	DirAccess.remove_absolute(ProjectSettings.globalize_path(Game.REOPEN_PATH))
+	check(Game.reopen_world() == 0 and Game.has_save(1), "a new device keeps the character of the new world")
+	SharedStorage.read_file()
+	check(goods.size() > 300 and SharedStorage.size() == goods.size(), "and every one of the %d stored items (%d)" % [goods.size(), SharedStorage.size()])
+	check((Game.build_cloud_bundle().storage as Array).size() == goods.size(), "what goes up online holds them too")
+	check(backup != "" and DirAccess.dir_exists_absolute(backup), "a backup of the new world stays")
+	check(int(Game.reopen_record().get("epoch", 0)) == Game.WORLD_EPOCH, "the device now has its record")
+	_write(SharedStorage.PATH, {"version": 1, "epoch": Game.WORLD_EPOCH, "items": [ItemData.potion("hp_s", 2)], "migrated": {}})
+	SharedStorage.read_file()
 
 
 func _old_codes_and_backups() -> void:

@@ -237,6 +237,20 @@ static func reset_daily_cache() -> void:
 	_last_daily = ""
 
 
+## Removes every backup that holds a character from before the world reopened
+## (Game.reopen_world); the new world's own backups stay.
+static func remove_old_world() -> void:
+	for name in _backup_names():
+		var dir := ROOT.path_join(name)
+		for i in range(1, Game.SLOT_COUNT + 1):
+			var text := _file_text(dir.path_join(Game.save_path(i).get_file()))
+			var parsed: Variant = Game.parse_save_text(text) if text != "" else null
+			if parsed is Dictionary and Game.old_world(parsed):
+				_remove_dir(dir)
+				break
+	reset_daily_cache()
+
+
 static func _slot_text(slot: int) -> String:
 	return _file_text(Game.save_path(slot))
 
