@@ -2584,7 +2584,7 @@ func _build_mounts() -> void:
 	box.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	scroll.add_child(box)
 	box.add_child(UIUtil.label("สัตว์ขี่  %d / %d" % [Game.owned_mounts().size(), MountData.ALL.size()], &"HeaderLabel"))
-	var how := UIUtil.label("ทุกตัวค่าพลังและความเร็วเท่ากัน เลือกตัวที่ชอบได้เลย · สร้างและอัปเลเวลใช้วัตถุดิบของตัวนั้น 1 ชิ้น + เพชรชาออส %d เม็ดต่อครั้ง โอกาสสำเร็จ %d%% ถ้าพลาดวัตถุดิบกับเพชรจะหายไป เลเวลคงเดิม · วัตถุดิบดรอป %d%% ต่อมอนสเตอร์ในที่ของมัน (%sได้แน่นอนจากบอสโลก) · ค่าพลังของตัวที่ใช้อยู่นับตลอด ขี่หรือไม่ขี่ก็ได้ และสู้บนหลังได้เลย · เพชรชาออสในกระเป๋า %d เม็ด" % [MountData.CHAOS, roundi(MountData.CHANCE * 100.0), roundi(MountData.DROP * 100.0), FoxLoot.orb_name(), Game.jewel_count("chaos")], &"SubHeaderLabel")
+	var how := UIUtil.label("ความเร็วเท่ากันทุกตัว · ค่าพลังตัวทั่วไปเท่ากันหมด %sแกร่งกว่า และ%sแกร่งที่สุด · สร้างและอัปเลเวลใช้วัตถุดิบของตัวนั้น 1 ชิ้น + เพชรชาออส %d เม็ดต่อครั้ง โอกาสสำเร็จ %d%% ถ้าพลาดวัตถุดิบกับเพชรจะหายไป เลเวลคงเดิม · วัตถุดิบดรอป %d%% ต่อมอนสเตอร์ในที่ของมัน (%sได้แน่นอนจากบอสโลก) · ค่าพลังของตัวที่ใช้อยู่นับตลอด ขี่หรือไม่ขี่ก็ได้ และสู้บนหลังได้เลย · เพชรชาออสในกระเป๋า %d เม็ด" % [MountData.info("dark_steed").name, MountData.info("nine_tail_fox").name, MountData.CHAOS, roundi(MountData.CHANCE * 100.0), roundi(MountData.DROP * 100.0), FoxLoot.orb_name(), Game.jewel_count("chaos")], &"SubHeaderLabel")
 	how.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	box.add_child(how)
 	var active := Game.active_mount()
@@ -2631,6 +2631,12 @@ func _build_mounts() -> void:
 		if id == active:
 			title.add_theme_color_override("font_color", UIPalette.SUCCESS)
 		col.add_child(title)
+		if MountData.beats_text(id) != "":
+			var beats := UIUtil.label(MountData.beats_text(id), &"SmallLabel")
+			beats.name = "Beats"
+			beats.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+			beats.add_theme_color_override("font_color", UIPalette.GOLD)
+			col.add_child(beats)
 		var now := UIUtil.label("ตอนนี้: " + (MountData.bonus_text(id, level) if owned else "ยังไม่มี"), &"SmallLabel")
 		now.name = "Now"
 		now.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART

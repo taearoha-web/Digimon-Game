@@ -1,16 +1,18 @@
 class_name MountData
 extends RefCounted
 ## Mounts (สัตว์ขี่): crafted and levelled in the game menu (tab "สัตว์ขี่"), one picked
-## as the active mount. All seven are equal: the same speed, the same stats per level and the
-## same odds and price of every step (SPEED, BONUS, CHAOS, CHANCE); they differ in their looks
-## and in where their material comes from: DROP a kill in its own place, but จิ้งจอกเก้าหาง's orb,
-## which the world boss gives for certain (its hours are few: FoxShrineData, FoxLoot).
+## as the active mount. All seven share the speed and the odds and price of every step (SPEED,
+## CHAOS, CHANCE). The five ordinary ones are equal in stats too; the two that are hard to get
+## start further up (HEAD_START, worth): ม้าทมิฬ at Lv.1 is better than any ordinary one at Lv.5,
+## จิ้งจอกเก้าหาง than a ม้าทมิฬ one level above it. The material comes from a mount's own place,
+## DROP a kill, but จิ้งจอกเก้าหาง's orb, which the world boss gives for certain (its hours are
+## few: FoxShrineData, FoxLoot).
 ## Each has its own material (a stackable "jewel" item, ItemData.JEWELS): the four of ORDER
 ## drop in every hunting field (Zone.mount_mat_drops), มังกรฟ้าเทพ's egg on เกาะลอยฟ้าเทพมังกร
 ## (SkyIsleLoot), ม้าทมิฬ's horn in ยมโลก (UnderworldData), จิ้งจอกเก้าหาง's orb comes from the
 ## boss of that name (FoxLoot.ORB). Lv.1 is crafted and Lv.2-MAX_LEVEL are upgrades; every step takes one material and CHAOS chaos jewels and succeeds at CHANCE
 ## (a miss uses them up and keeps the level, Game.craft_mount).
-## While a mount is the active one its HP / ATK / DEF / crit bonus (BONUS x level) is
+## While a mount is the active one its HP / ATK / DEF / crit bonus (BONUS x worth) is
 ## part of the hero's stats (HeroStats.compute), ridden or not; riding only adds speed.
 ## Riding: the hero moves faster and fights from the saddle (attacks, skills, auto
 ## hunting and hits keep it riding, weapon in hand; SaddlePose keeps the legs seated
@@ -33,6 +35,8 @@ const CHAOS := 1
 const CHANCE := 0.01
 ## Stat shares per level: hp / atk / def multiply the stat, crit adds crit chance.
 const BONUS := {"hp": 0.10, "atk": 0.05, "def": 0.03, "crit": 0.03}
+## The levels a hard one is ahead of an ordinary mount from its Lv.1 on (none: 0).
+const HEAD_START := {"dark_steed": 5.0, "nine_tail_fox": 6.5}
 
 ## id -> name, mat (its material, an ItemData.JEWELS id), what it is and the colour of its
 ## card in the menu; speed, drop, chaos, chance and bonus are the shared ones above.
@@ -64,9 +68,9 @@ const MOUNTS := {
 		"desc": "จิ้งจอกขาวแต้มลายชาดทอง เก้าหางฟูปลายไฟจิ้งจอก กระดิ่งน้อยห้อยคอ"},
 }
 
-## The day the mounts became equal, and what they took before it ("chaos" jewels and
-## materials times the level of the step): a mount made before keeps its level, the world
-## players' (WorldGear) as the players' own.
+## The day the mounts became equal in price and odds, and what they took before it ("chaos"
+## jewels and materials times the level of the step): a mount made before keeps its level, the
+## world players' (WorldGear) as the players' own.
 const EVEN_UNIX := 1797941700
 const BEFORE := {
 	"thunder_wolf": {"drop": 0.01, "chaos": 5, "chance": 1.0},
@@ -76,6 +80,9 @@ const BEFORE := {
 	"sky_dragon": {"drop": 0.005, "chaos": 20, "chance": 0.20},
 	"dark_steed": {"drop": 0.01, "chaos": 1, "chance": 0.01, "flat": true},
 }
+## The moment the hard ones got their HEAD_START: the world players' tries go by it from then
+## on (WorldGear), the ones before it stay as they were made.
+const RANK_UNIX := 1798185600
 ## The mounts whose material every hunting field drops (Zone.mount_mat_drops), in
 ## the menu's order.
 const ORDER: Array[String] = ["thunder_wolf", "glow_stag", "griffin", "fire_drake"]
@@ -162,15 +169,33 @@ static func chance_text(id: String) -> String:
 	return "%d%%" % roundi(chance(id) * 100.0)
 
 
+## What a mount at `level` is worth, in levels of an ordinary one (0 = not owned): the higher
+## the better, and equal ones are equally good.
+static func worth(id: String, level: int) -> float:
+	if not exists(id) or level <= 0:
+		return 0.0
+	return float(mini(level, MAX_LEVEL)) + float(HEAD_START.get(id, 0.0))
+
+
+## What one of the hard mounts beats, for its card ("" for an ordinary one).
+static func beats_text(id: String) -> String:
+	match id:
+		"dark_steed":
+			return "Lv.1 แกร่งกว่าสัตว์ขี่ทั่วไป Lv.%d" % MAX_LEVEL
+		"nine_tail_fox":
+			return "แกร่งกว่า%sที่สูงกว่า 1 เลเวล" % String(MOUNTS.dark_steed.name)
+	return ""
+
+
 ## Stat shares of a mount at `level` (0 = not owned: {}): {hp, atk, def, crit}.
 static func bonus(id: String, level: int) -> Dictionary:
 	var out := {}
-	if not exists(id) or level <= 0:
+	var steps := worth(id, level)
+	if steps <= 0.0:
 		return out
-	level = mini(level, MAX_LEVEL)
 	var per: Dictionary = MOUNTS[id].bonus
 	for key in per:
-		out[key] = float(per[key]) * level
+		out[key] = float(per[key]) * steps
 	return out
 
 

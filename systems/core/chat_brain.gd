@@ -655,7 +655,8 @@ static func help_text(topic: String) -> String:
 		"fox":
 			return ChatFacts.fox_about(WorldPresence.clock())
 		"mount":
-			return "สัตว์ขี่ทำในเมนูสัตว์ขี่ ทุกตัวค่าพลังเท่ากัน ใช้วัตถุดิบ 1 กับเพชรชาออส %d ต่อครั้ง ติด %d%% อัปได้ถึงเลเวล %d" % [MountData.CHAOS, int(round(MountData.CHANCE * 100.0)), MountData.MAX_LEVEL]
+			return "สัตว์ขี่ทำในเมนูสัตว์ขี่ ใช้วัตถุดิบ 1 กับเพชรชาออส %d ต่อครั้ง ติด %d%% อัปได้ถึงเลเวล %d แรงสุดคือ%s รองมาคือ%s ที่เหลือพลังเท่ากัน" % [
+				MountData.CHAOS, int(round(MountData.CHANCE * 100.0)), MountData.MAX_LEVEL, String(MountData.info("nine_tail_fox").name), String(MountData.info("dark_steed").name)]
 		"stars":
 			return "ดาว ★ ได้หลัง Lv.%d เก็บ EXP ต่อเหมือนเลเวล ได้แต้มดาวมาอัปสเตตัส ดาวเยอะถึงเข้าสนามดาวได้" % Game.MAX_LEVEL
 		"guild":

@@ -828,7 +828,7 @@ func _mount_data() -> void:
 		var mt := WorldPlayers.mount_of(top)
 		check(mt == WorldPlayers.mount_of(top.duplicate()), "%s: the same mount every time" % e.name)
 		var last_tier := -1
-		var last_level := 0
+		var last_worth := 0.0
 		var steady := true
 		for step in [[40, 0], [55, 0], [70, 0], [85, 0], [100, 0], [100, 30], [100, 80], [100, 140], [100, 200], [100, 300]]:
 			var at := WorldPlayers.mount_of({"name": e.name, "level": step[0], "stars": step[1]})
@@ -836,12 +836,13 @@ func _mount_data() -> void:
 				steady = steady and last_tier < 0
 				continue
 			kinds[at.id] = true
-			# (All mounts are equal: the level is what gets better.)
+			# (What it rides only gets better: MountData.worth, whichever mount and level.)
 			var tier := MountData.ALL.find(String(at.id))
-			steady = steady and int(at.level) >= last_level
+			var worth := MountData.worth(String(at.id), int(at.level))
+			steady = steady and worth >= last_worth
 			check(MountData.exists(String(at.id)) and int(at.level) >= 1 and int(at.level) <= MountData.MAX_LEVEL, "%s: a real mount at Lv.1-5 (%s)" % [e.name, str(at)])
 			last_tier = tier
-			last_level = int(at.level)
+			last_worth = worth
 		check(steady, "%s: its mount only gets better as it progresses" % e.name)
 		if not mt.is_empty():
 			owners += 1
@@ -859,8 +860,7 @@ func _mount_data() -> void:
 			often += 1
 	var share := float(owners) / WorldPlayers.size()
 	check(share > 0.4 and share < 0.8, "a share of the endgame players own a mount (%d of %d)" % [owners, WorldPlayers.size()])
-	# The mounts are forged for real (WorldGear); all being equal, each rides its favourite
-	# of those at its highest level.
+	# The mounts are forged for real (WorldGear); each rides its best, of equal ones its favourite.
 	check(kinds.size() >= 2 and drakes < owners, "more than one kind of mount on the way up, the drake not for every rider even at ★300 (%s, %d drakes of %d riders)" % [str(kinds.keys()), drakes, owners])
 	check(never >= 5 and rarely >= 5 and often >= 20, "some never ride, some rarely, many often (%d / %d / %d)" % [never, rarely, often])
 	# A month in, some veterans already ride (state of the schedule now).

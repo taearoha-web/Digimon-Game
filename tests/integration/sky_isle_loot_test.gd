@@ -6,7 +6,7 @@ extends Node3D
 ## treasure chests (their drop, their published odds, opening one or a stack, a full bag
 ## and storage lose nothing, the save stays valid); 49 fragments refuse and 50 make the
 ## costume item (never sold for coins, never on an AI world player); the egg crafts the
-## mount มังกรฟ้าเทพ (the fastest, the best bonus, its egg in no other field's roll) and a
+## mount มังกรฟ้าเทพ (as good as the fields' four, its egg in no other field's roll) and a
 ## hero rides it; jackpots, and only jackpots, are announced; icons, the bag's actions and
 ## the reward shop's card.
 ##   godot --headless --path . res://tests/integration/sky_isle_loot_test.tscn
@@ -365,6 +365,7 @@ func _egg_and_mount() -> void:
 	check(MountData.ALL.has(SkyIsleLoot.MOUNT) and not MountData.ORDER.has(SkyIsleLoot.MOUNT), "the sky dragon is in the menu, not in the every-field list")
 	for id in MountData.ORDER:
 		check(is_equal_approx(float(info.speed), MountData.speed_bonus(id)) and MountData.bonus(SkyIsleLoot.MOUNT, 5) == MountData.bonus(id, 5), "as fast and as strong as %s" % id)
+	check(MountData.worth(SkyIsleLoot.MOUNT, 5) < MountData.worth("dark_steed", 1), "an ordinary mount: the dark steed Lv.1 is better than it at Lv.5")
 	var roll := RandomNumberGenerator.new()
 	roll.seed = 3
 	var eggs := 0

@@ -34,6 +34,7 @@ func _ready() -> void:
 	_views()
 	_maps()
 	_dragon()
+	_mounts()
 	_heaven()
 	_bench()
 	_festival()
@@ -349,6 +350,78 @@ func _maps() -> void:
 				elif StringName(s.place) == DivineRegionData.ID:
 					lotus += 1
 	check(abyss > 20 and lotus > 20, "★200+ players hunt both endgame maps (abyss %d, sanctum %d)" % [abyss, lotus])
+
+
+## What a mount keeper makes and rides (WorldGear._mount_to_make, _best_mount): an orb goes into
+## the fox and a horn into the dark steed whenever it has one, else it levels the one it rides,
+## its best (MountData.worth), and no ordinary one beside a hard one. The tries before
+## MountData.RANK_UNIX (and EVEN_UNIX) go by the rules of their day, so none is ever rewritten.
+func _mounts() -> void:
+	var steed := "dark_steed"
+	var fox := "nine_tail_fox"
+	var bag := func(ids: Array) -> PackedInt32Array:
+		var mats := PackedInt32Array()
+		for id in MountData.ALL:
+			mats.append(1 if ids.has(id) else 0)
+		return mats
+	var every: Array = MountData.ALL.duplicate()
+	var no_orb: Array = every.filter(func(id): return id != fox)
+	var field: Array = no_orb.filter(func(id): return id != steed)
+	# [mounts it has, materials it has, its next try now, while all were equal, before that]
+	for row: Array in [
+		[{}, every, fox, fox, "sky_dragon"],
+		[{}, no_orb, steed, steed, "sky_dragon"],
+		[{}, ["griffin"], "griffin", "griffin", ""],
+		[{"griffin": 3}, every, fox, "griffin", "sky_dragon"],
+		[{"griffin": 3}, no_orb, steed, "griffin", "sky_dragon"],
+		[{"griffin": 3}, field, "griffin", "griffin", "sky_dragon"],
+		[{"griffin": 3}, ["griffin", "thunder_wolf"], "griffin", "griffin", "thunder_wolf"],
+		[{"griffin": 3, steed: 1}, every, fox, "griffin", "sky_dragon"],
+		[{"griffin": 3, steed: 1}, field, "", "griffin", "sky_dragon"],
+		[{"griffin": 5, steed: 5}, [steed, "griffin"], "", "", ""],
+		[{steed: 4, fox: 5}, every, steed, "", "sky_dragon"],
+		[{steed: 5, fox: 5}, every, "", "", "sky_dragon"],
+	]:
+		var sim := WorldGear.Sim.new()
+		sim.live = {"mounts": row[0], "liking": 7}
+		sim.mats = bag.call(row[1])
+		for era: Array in [[row[2], false, true, "now"], [row[3], false, false, "while all were equal"]] + ([[row[4], true, false, "before that"]] if String(row[4]) != "" else []):
+			var k := WorldGear._mount_to_make(sim, 100, era[1], era[2])
+			var got := MountData.ALL[k] if k >= 0 else ""
+			check(got == String(era[0]), "%s, with %s and materials of %s it tries %s (%s)" % [era[3], row[0], row[1], era[0], got])
+		check(WorldGear._mount_to_make(sim, 0, false, true) < 0, "and nothing without a chaos jewel")
+	# The real ones, played from the opening on.
+	var t := _t(40.0)
+	var tries := {}
+	var by_rule := true
+	var rides_best := true
+	var riders := 0
+	for i in _players(40):
+		var w := WorldPlayers.work_at(i, t)
+		var st := WorldGear.state_at_work(i, w)
+		var sim := WorldGear._sim(i, w)
+		if not sim.rides:
+			continue
+		var ranked := WorldPlayers.work_at(i, float(MountData.RANK_UNIX))
+		check(is_equal_approx(WorldGear._rank_work(i, sim), ranked), "%s knows its work at that moment" % WorldPlayers.entry(i).name)
+		var has := {}
+		for ev in sim.events():
+			if not String(ev.kind) in ["mount_up", "mount_fail"]:
+				continue
+			var id := String(ev.id)
+			tries[id] = int(tries.get(id, 0)) + 1
+			# (A stretch the moment falls in keeps the rule it began with.)
+			if float(ev.w) > ranked + WorldGear.CHUNK_MAX and not id in [steed, fox]:
+				by_rule = by_rule and WorldGear._best_mount(has, sim.live.liking) in ["", id]
+			if String(ev.kind) == "mount_up":
+				has[id] = int(ev.to)
+		if (st.mounts as Dictionary).is_empty():
+			continue
+		riders += 1
+		var worth := MountData.worth(String(st.mount), int(st.mounts[st.mount]))
+		rides_best = rides_best and (st.mounts as Dictionary).keys().all(func(id): return MountData.worth(String(id), int(st.mounts[id])) <= worth)
+	check(riders > 5 and rides_best, "every one of %d riders rides its best" % riders)
+	check(by_rule and int(tries.get(steed, 0)) > 0 and int(tries.get(fox, 0)) > 0, "they try for the hard ones, and level an ordinary one only while it is their best (%s)" % [tries])
 
 
 ## เกาะลอยฟ้าเทพมังกร: the ★300 players really hunt the Dragon God's weapon and wings. Each

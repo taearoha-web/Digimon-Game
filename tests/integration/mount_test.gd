@@ -35,6 +35,7 @@ func _ready() -> void:
 	Game.profile.level = 60
 	Game.profile.hp = 99999
 	_data()
+	_ranks()
 	_dark_steed("dark_steed")
 	_fox("nine_tail_fox")
 	_drops()
@@ -61,11 +62,16 @@ func clear(id: String) -> void:
 
 
 const MATS := {"thunder_wolf": "wolf_fang", "glow_stag": "stag_antler", "griffin": "griffin_plume", "fire_drake": "drake_scale"}
-## The owner's rule for all seven: the same price, odds, speed and stats per level, and the
-## same drop but the fox's orb, which its boss gives for certain (it wakes 8 times a day).
+## The owner's rule for all seven: the same price, odds and speed, and the same drop but the
+## fox's orb, which its boss gives for certain (it wakes 8 times a day). The five ordinary ones
+## have the same stats per level; the two hard ones the same again, so many levels ahead (AHEAD).
 const DROP := 0.01
 const CHANCE := 0.01
 const PER_LEVEL := {"hp": 0.10, "atk": 0.05, "def": 0.03, "crit": 0.03}
+const AHEAD := {"dark_steed": 5.0, "nine_tail_fox": 6.5}
+const STEED := "dark_steed"
+const FOX := "nine_tail_fox"
+const ORDINARY: Array[String] = ["thunder_wolf", "glow_stag", "griffin", "fire_drake", "sky_dragon"]
 const SPEED := 0.75
 
 
@@ -122,8 +128,7 @@ func _dark_steed_model(id: String) -> void:
 	lean.free()
 
 
-## จิ้งจอกเก้าหาง: its orb comes from the nine-tailed fox alone, for certain; everything else as
-## the other mounts. Its model (FoxMountModel) is sculpted: nine tails low and wide, which
+## จิ้งจอกเก้าหาง: its orb comes from the nine-tailed fox alone, for certain. Its model (FoxMountModel) is sculpted: nine tails low and wide, which
 ## leave the rider's back in sight.
 func _fox(id: String) -> void:
 	check(MountData.ALL.back() == id and not MountData.ORDER.has(id), "%s came last to the list (the world players' materials go by its places)" % id)
@@ -206,7 +211,7 @@ func _data() -> void:
 			var got := MountData.bonus(id, n)
 			check(got.size() == PER_LEVEL.size(), "%s Lv.%d: four stats" % [id, n])
 			for key in PER_LEVEL:
-				check(is_equal_approx(float(got[key]), float(PER_LEVEL[key]) * n), "%s Lv.%d %s" % [id, n, key])
+				check(is_equal_approx(float(got[key]), float(PER_LEVEL[key]) * (n + float(AHEAD.get(id, 0.0)))), "%s Lv.%d %s" % [id, n, key])
 		check(MountData.cost(id, 0).is_empty() and MountData.cost(id, MountData.MAX_LEVEL + 1).is_empty(), "%s has no step below 1 or past Lv.5" % id)
 		check(MountData.bonus(id, 0).is_empty(), "an uncrafted %s gives nothing" % id)
 		var item := ItemData.jewel(MountData.mat_of(id))
@@ -222,6 +227,57 @@ func _data() -> void:
 		var zone := ZoneData.get_zone(zone_id)
 		if not zone.is_empty():
 			check(MountData.zone_allows(zone), "riding allowed in %s" % zone_id)
+
+
+## Whether a mount's bonus beats another's in every one of the four stats.
+func _beats(a: String, a_level: int, b: String, b_level: int) -> bool:
+	var x := MountData.bonus(a, a_level)
+	var y := MountData.bonus(b, b_level)
+	return PER_LEVEL.keys().all(func(key): return float(x[key]) > float(y[key]) + 0.0001)
+
+
+## The owner's order: ม้าทมิฬ Lv.1 beats every ordinary mount at Lv.5, จิ้งจอกเก้าหาง at Lv.n a
+## ม้าทมิฬ at Lv.n+1; a level more is always better; the ordinary ones are equal. The hero's
+## stats and the world players' choice go by the same worth.
+func _ranks() -> void:
+	var top := MountData.MAX_LEVEL
+	check(ORDINARY + [STEED, FOX] == Array(MountData.ALL), "five ordinary mounts and two hard ones")
+	for id in ORDINARY:
+		check(_beats(STEED, 1, id, top), "the dark steed Lv.1 beats %s Lv.%d in all four stats" % [id, top])
+		for n in range(1, top + 1):
+			check(MountData.bonus(id, n) == MountData.bonus("thunder_wolf", n) and MountData.worth(id, n) == float(n), "%s Lv.%d is as good as any ordinary one" % [id, n])
+		check(MountData.beats_text(id) == "", "%s's card claims nothing" % id)
+	for n in range(1, top):
+		check(_beats(FOX, n, STEED, n + 1), "the fox Lv.%d beats the dark steed Lv.%d in all four stats" % [n, n + 1])
+	check(_beats(FOX, top, STEED, top), "and at the top the fox is the best of all")
+	for id in MountData.ALL:
+		for n in range(2, top + 1):
+			check(_beats(id, n, id, n - 1) and MountData.worth(id, n) > MountData.worth(id, n - 1), "%s Lv.%d is better than Lv.%d" % [id, n, n - 1])
+		check(MountData.worth(id, 0) == 0.0 and MountData.worth(id, top + 1) == MountData.worth(id, top), "%s is worth nothing uncrafted, and no more past the top" % id)
+	check(MountData.worth("no_such_mount", 5) == 0.0 and MountData.bonus("no_such_mount", 5).is_empty(), "an unknown mount is worth nothing")
+	check(MountData.beats_text(STEED).contains("Lv.1 ") and MountData.beats_text(STEED).contains("Lv.%d" % top) and MountData.beats_text(FOX).contains(String(MountData.info(STEED).name)), "the hard ones' cards say what they beat (%s / %s)" % [MountData.beats_text(STEED), MountData.beats_text(FOX)])
+	# The hero's own stats, in the same order.
+	var order := [["thunder_wolf", 5], [STEED, 1], [STEED, 2], [FOX, 1], [STEED, 3], [FOX, 2], [STEED, 4], [FOX, 3], [STEED, 5], [FOX, 4], [FOX, 5]]
+	var last := {}
+	for row: Array in order:
+		var p: Dictionary = Game.profile.duplicate(true)
+		p["mounts"] = {row[0]: row[1]}
+		p["mount"] = row[0]
+		var s := HeroStats.compute(p)
+		check(last.is_empty() or (int(s.max_hp) > int(last.max_hp) and float(s.atk) > float(last.atk) and float(s.def) > float(last.def) and float(s.crit) > float(last.crit)), "%s Lv.%d makes a stronger hero than the one before it (HP %d, crit %.3f)" % [row[0], row[1], int(s.max_hp), float(s.crit)])
+		last = s
+	# A world player rides its best by the same worth; its liking only parts equal ones.
+	var liked := {}
+	for liking in 40:
+		for k in range(1, order.size()):
+			var a: Array = order[k - 1]
+			var b: Array = order[k]
+			if a[0] != b[0]:
+				check(WorldGear._best_mount({a[0]: a[1], b[0]: b[1]}, liking) == b[0], "a world player rides %s Lv.%d, not %s Lv.%d" % [b[0], b[1], a[0], a[1]])
+		check(WorldGear._best_mount({"griffin": 4, "thunder_wolf": 5, "fire_drake": 4}, liking) == "thunder_wolf", "of ordinary ones the highest")
+		liked[WorldGear._best_mount({"griffin": 4, "thunder_wolf": 4, "sky_dragon": 4, "glow_stag": 2}, liking)] = true
+	check(liked.size() == 3 and not liked.has("glow_stag"), "of equal ones the one it likes (%s)" % [liked.keys()])
+	check(WorldGear._best_mount({}, 1) == "" and WorldGear._best_mount({"griffin": 0}, 1) == "", "and none with none")
 
 
 ## The per-kill drop roll every hunting field makes (Zone._drop_jewels).
@@ -338,7 +394,8 @@ func _stats() -> void:
 	var cases := []
 	for id in MountData.ALL:
 		for n in [1, 3, 5]:
-			cases.append([id, n, {"hp": 0.10 * n, "atk": 0.05 * n, "def": 0.03 * n, "crit": 0.03 * n}])
+			var steps := float(n) + float(AHEAD.get(id, 0.0))
+			cases.append([id, n, {"hp": 0.10 * steps, "atk": 0.05 * steps, "def": 0.03 * steps, "crit": 0.03 * steps}])
 	for c in cases:
 		var q: Dictionary = p.duplicate(true)
 		q["mounts"] = {c[0]: c[1]}
@@ -651,7 +708,10 @@ func _menu() -> void:
 		var cost := card.find_child("Cost", true, false) as Label
 		check(cost != null and cost.text.contains("0/1") and cost.text.contains("เพชรชาออส 0/1"), "%s cost shows owned/needed (%s)" % [id, cost.text if cost else ""])
 		check(cost != null and cost.text.contains("โอกาสสำเร็จ %d%%" % roundi(CHANCE * 100.0)), "%s card shows its success chance" % id)
-		check(card.find_child("Next", true, false) != null, "%s shows the next level's stats" % id)
+		var next := card.find_child("Next", true, false) as Label
+		check(next != null and next.text.contains("HP +%s%%" % String.num(10.0 * (1.0 + float(AHEAD.get(id, 0.0))), 1).trim_suffix(".0")), "%s shows the next level's stats (%s)" % [id, next.text if next else ""])
+		var beats := card.find_child("Beats", true, false) as Label
+		check((beats != null and beats.text == MountData.beats_text(id)) if AHEAD.has(id) else beats == null, "%s's card says what it beats, an ordinary one's nothing" % id)
 		for label in card.find_children("*", "Label", true, false):
 			check(not (label as Label).text.contains("เหรียญ"), "%s card shows no gold price" % id)
 	give("wolf_fang", 1)

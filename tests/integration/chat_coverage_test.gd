@@ -215,7 +215,7 @@ func _subject_questions(t: float) -> Array:
 		["ช่องสกิลมีกี่ช่อง", ["%d ช่อง" % ClassData.SLOTS, "%d ช่อง" % ClassData.BUFF_SLOTS]], ["ช่องบัฟใส่ได้กี่อัน", ["%d ช่อง" % ClassData.BUFF_SLOTS]], ["ใส่สกิลได้กี่ช่อง", ["%d ช่อง" % ClassData.SLOTS]],
 		# Mounts.
 		["ม้าทมิฬหายังไง", [steed, UnderworldData.TITLE]], ["ม้าดำได้จากไหน", [steed, UnderworldData.TITLE]], ["ม้าทมิฬโอกาสติดกี่%", [mount_pct]],
-		["สัตว์ขี่ตัวไหนเร็วสุด", ["เท่ากัน"]], ["มอนท์ตัวไหนดีสุด", ["เท่ากัน"]], ["สัตว์ขี่ทั้งหมดมีกี่ตัว", ["%d ตัว" % MountData.ALL.size()]], ["สัตว์ขี่โอกาสติดเท่าไหร่", [mount_pct]],
+		["สัตว์ขี่ตัวไหนเร็วสุด", ["เท่ากัน"]], ["มอนท์ตัวไหนดีสุด", [fox_mount, steed]], ["สัตว์ขี่ตัวไหนเก่งสุด", [fox_mount, steed]], ["ม้าทมิฬเก่งไหม", ["เลเวล 1 ก็", "ตัวทั่วไปเลเวล %d" % MountData.MAX_LEVEL, fox_mount]], ["จิ้งจอกเก้าหางเก่งกว่าม้าทมิฬไหม", [steed, "แพ้แค่%s|เป็นรองแค่%s" % [fox_mount, fox_mount]]], ["สัตว์ขี่ทั้งหมดมีกี่ตัว", ["%d ตัว" % MountData.ALL.size()]], ["สัตว์ขี่โอกาสติดเท่าไหร่", [mount_pct]],
 		["สัตว์ขี่แต่ละตัวหาจากไหน", [steed, UnderworldData.TITLE]], ["%sได้จากไหน" % fox_mount, ["จิ้งจอก"]],
 		# Guild: coming back, the castle, the hall.
 		["หลุดกลางกิลด์วอกลับเข้าได้ไหม", ["%d นาที" % (Game.GW_CKPT_LIFETIME / 60), "คิล"]], ["หลุดตอนวอ คิลหายไหม", ["คิล", "ต่อ"]],

@@ -45,9 +45,9 @@ const GRADE_NAMES := {50: "ชุด 50★ + ปีก Lv.100", 100: "ชุด 
 
 const GUILDS := ["อัศวินอรุณ", "เงาจันทรา", "มังกรเพลิง", "สายฟ้าฟ้าคราม", "ราชสีห์ทอง", "หมาป่าพายุ", "ผีเสื้อราตรี", "ดาบนภา"]
 
-## The mounts a hired fighter of each gear grade may ride ([id, level] each): all mounts
-## being equal (MountData), the better the gear the higher the level. Its stats count by the
-## same rule as everyone's (profile mounts / mount, HeroStats.mount_bonus).
+## The mounts a hired fighter of each gear grade may ride ([id, level] each): ordinary ones,
+## equal to each other (MountData), so the better the gear the higher the level. Its stats
+## count by the same rule as everyone's (profile mounts / mount, HeroStats.mount_bonus).
 const GRADE_MOUNTS := {
 	50: [["thunder_wolf", 1], ["glow_stag", 1], ["thunder_wolf", 2]],
 	100: [["thunder_wolf", 2], ["glow_stag", 2], ["griffin", 2]],
