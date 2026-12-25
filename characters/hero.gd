@@ -1413,6 +1413,8 @@ func _cast_now(skill: Dictionary) -> void:
 	last_cast_id=String(skill.id)
 	if not echo:
 		cooldowns[skill.id] = cooldown_of(skill)
+		# (A cast longer than its own cooldown never shows auto a cooldown: its turn ends here.)
+		_auto_waits.erase(skill.id)
 	_since_hurt = minf(_since_hurt, 1.0)
 	if not echo:
 		skill_fired.emit(Game.class_data().skills.find(skill))

@@ -35,6 +35,14 @@ const JUMP := 4.0
 ## A lone foe is worth ten seconds when it outlasts this many plain attacks.
 const STURDY := 8.0
 const TICK_KEY := "beam_tick"
+## Auto hunting and the AIs leave the beam alone this long after one is over, for each other
+## attack on the bar and at most: it burns longer than its cooldown, so it would be ready
+## again the moment it ends and the rest of the bar would never be cast.
+const REST_EACH := 4.0
+const REST_MAX := 20.0
+## A beam fired by auto or an AI goes out by itself once nobody stood in it this long.
+const IDLE := 1.5
+const OVER_KEY := &"beam_over"
 
 ## Every beam that burns now, by its caster's instance id.
 static var _live := {}
@@ -63,6 +71,7 @@ var _at := Vector3.ZERO
 var _over := false
 var _voice: AudioStreamPlayer
 var _sung := false
+var _idle := 0.0
 
 
 # --- Asking ----------------------------------------------------------------------
@@ -196,9 +205,23 @@ static func sturdy(unit: Node3D, target: Node3D) -> bool:
 	return float(mob.hp) > HeroStats.mitigate(atk, float(mob.stats.get("def", 0.0))) * STURDY
 
 
-## Ten seconds of beam are for foes in a line or one that lasts; never while one burns.
+## Whether the rest of the bar had its time since the last beam (REST_EACH, REST_MAX).
+static func rested(unit: Node) -> bool:
+	if not unit.has_meta(OVER_KEY):
+		return true
+	var others := 99
+	if unit is Hero:
+		others = 0
+		for other in Game.class_data().skills:
+			if not (other as Dictionary).is_empty() and float(other.get("mult", 0.0)) > 0.0 and not is_beam(other) and Game.skill_unlocked(other):
+				others += 1
+	return Time.get_ticks_msec() - int(unit.get_meta(OVER_KEY)) >= int(minf(REST_EACH * others, REST_MAX) * 1000.0)
+
+
+## Ten seconds of beam are for foes in a line or one that lasts; never while one burns, nor
+## before the rest of the bar had its time.
 static func worth_casting(unit: Node3D, p_skill: Dictionary, target: Node3D) -> bool:
-	if running(unit) or target == null or not is_instance_valid(target):
+	if running(unit) or target == null or not is_instance_valid(target) or not rested(unit):
 		return false
 	return sturdy(unit, target) or in_line(unit, p_skill, target) >= 2
 
@@ -300,6 +323,8 @@ func _let_go() -> void:
 	_over = true
 	if is_instance_valid(caster):
 		_live.erase(caster.get_instance_id())
+		if deals:
+			caster.set_meta(OVER_KEY, Time.get_ticks_msec())
 		BeamPose.hold(_visual(), false)
 		_umbrella_open(false)
 		if caster is Hero and deals and caster.is_inside_tree():
@@ -483,12 +508,21 @@ func _next_foe() -> Node3D:
 
 # --- Striking ----------------------------------------------------------------------
 
+## Fired by auto hunting or an AI, not held by a player's own hand.
+func _by_itself() -> bool:
+	return not caster is Hero or (caster as Hero).auto
+
+
 func _strike() -> void:
 	var from := caster.global_position
 	var hit := []
 	for foe in foes(caster, length):
 		if on_strip((foe as Node3D).global_position, body_of(foe), from, yaw, length, width):
 			hit.append(foe)
+	_idle = _idle + tick if hit.is_empty() else 0.0
+	if _idle >= IDLE and _by_itself():
+		finish()
+		return
 	var color: Color = skill.get("color", Color.WHITE)
 	var vfx := StringName(skill.get("vfx", &"light"))
 	for foe in hit:
