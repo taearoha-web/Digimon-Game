@@ -170,20 +170,22 @@ func _stock_by_level() -> void:
 				seen[String(item.id)] = true
 	check(bool(seen.get("star_gear", false)) and bool(seen.get("wings", false)) and bool(seen.get("mythic", false)), "a ★250 keeper lays out star gear, wings and mythic pieces (%s)" % [seen.keys()])
 	check(seen.has("set_core") and seen.has("chaos") and seen.has("hp_god"), "and set cores, chaos jewels and the god potion (%s)" % [seen.keys()])
-	# The real keepers early in the world are low level: their stalls follow.
+	# The real keepers early in the world: their stalls follow their level (at the festival's
+	# EXP x3 the first of them reach Lv.100 and their first stars on the first day).
 	var t := float(WorldPlayers.START_UNIX) + 0.3 * 86400.0
 	var keepers := 0
 	for i in WorldPlayers.size():
 		if not WorldPlayers.in_town_style(i):
 			continue
 		var who := StallStock.seller(i, t)
-		check(int(who.level) < Game.MAX_LEVEL, "%s is still under Lv.100 on the first day (Lv.%d)" % [WorldPlayers.entry(i).name, int(who.level)])
+		var stars := int(who.get("stars", 0))
+		check(stars < SetGearData.STARS, "%s has no set stars on the first day (★%d)" % [WorldPlayers.entry(i).name, stars])
 		for e in StallStock.full_stock(i, t):
 			var item: Dictionary = e.item
 			if String(item.get("kind", "")) == "equip":
-				check(int(item.level) <= int(who.level) and String(item.slot) != "wings", "%s (Lv.%d) sells %s Lv.%d" % [WorldPlayers.entry(i).name, int(who.level), item.name, int(item.level)])
+				check(int(item.level) <= StallStock.gear_cap(int(who.level), stars) and (String(item.slot) != "wings" or int(who.level) >= Game.MAX_LEVEL), "%s (Lv.%d ★%d) sells %s Lv.%d" % [WorldPlayers.entry(i).name, int(who.level), stars, item.name, int(item.level)])
 			elif String(item.get("kind", "")) == "jewel":
-				check(not high_jewels.has(String(item.id)), "%s (Lv.%d) has no %s" % [WorldPlayers.entry(i).name, int(who.level), item.id])
+				check(not high_jewels.has(String(item.id)) or int(who.level) >= Game.MAX_LEVEL, "%s (Lv.%d) has no %s" % [WorldPlayers.entry(i).name, int(who.level), item.id])
 		keepers += 1
 	check(keepers >= 10, "every keeper checked (%d)" % keepers)
 

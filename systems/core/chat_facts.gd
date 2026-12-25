@@ -379,7 +379,9 @@ static func events(t: float) -> String:
 		var part := "ตอนนี้มี " + " · ".join(now.slice(0, k))
 		if (part + " " + out).length() <= MAX:
 			return part + " " + out
-	return "ตอนนี้มี " + " · ".join(now)
+	# Not even one name beside the whole text: the name and the daily hours alone.
+	return "ตอนนี้มี %s ส่วนทุกวันมี %s %02d:00-%02d:00 กับ%s %02d:%02d" % [now[0], WorldEvents.NAME_EXP, WorldEvents.EXP_START / 3600, WorldEvents.EXP_END / 3600,
+		WorldEvents.NAME_BOSS, WorldEvents.BOSS_START / 3600, (WorldEvents.BOSS_START % 3600) / 60]
 
 
 ## The golden monster (มอนทองคำ): how often, how long, what it pays (WorldEvents).

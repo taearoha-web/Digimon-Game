@@ -77,7 +77,7 @@ const STEPS := [
 ## nova / lance / rain / veil (StoryBoss, AscendTrial); ten times the design health like
 ## the endgame fields (EndgameFields.TOUGH_HP).
 const MONSTERS := {
-	&"trial_guardian": {"toon": "trial_guardian", "name": BOSS_NAME, "model": "remaster/big/Demon_void_emperor", "height": 7.8, "hp": 11.0, "atk": 2.8, "def": 3.4, "speed": 3.0,
+	&"trial_guardian": {"toon": "trial_guardian", "name": BOSS_NAME, "model": "remaster/big/Demon_void_emperor", "height": 7.8, "hp": 13.2, "atk": 2.8, "def": 3.4, "speed": 3.0,
 		"aggro": true, "attack": "melee", "boss": true, "tint": Color(2.1, 1.75, 0.95), "color": Color("ffd86a"),
 		"behavior": "sun_pillars", "behavior2": "solar_wedge", "exp": 6.0, "gold": 10.0},
 }

@@ -57,7 +57,7 @@ const YAWN_SLOT := 6
 ## Blows on one foe before he leaps to the next (when there is another).
 const HITS_PER_FOE := 2
 const SWEEP := 5.0
-const SWEEP_SHARE := 0.8
+const SWEEP_SHARE := 0.6
 const MAX_SWEEP := 7
 const KICK_METRES := 1.2
 const FINAL_STUN := 1.5

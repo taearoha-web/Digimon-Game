@@ -180,7 +180,7 @@ func _subject_questions(t: float) -> Array:
 	var fox_mount := String(MountData.info("nine_tail_fox").name)
 	var core := ChaturGear.TAG
 	var forge := "%s%%" % ChatFacts.pct(ChaturGear.FORGE_CHANCE)
-	var drop := "%s%%" % ChatFacts.pct(ChaturGear.CORE_CHANCE)
+	var drop := "%s%%" % ChatFacts.pct(ChaturGear.CORE_CHANCE * WorldEvents.drop_multiplier(WorldPresence.clock()))
 	var mount_pct := "%s%%" % ChatFacts.pct(MountData.CHANCE)
 	var mage_skill := String(ChaturSkillData.NAMES[&"mage"])
 	var umb := String(ClassData.get_class_data(&"parasol").name)
@@ -207,6 +207,7 @@ func _subject_questions(t: float) -> Array:
 		["หลอมจตุรเทพใช้กี่แก่น", ["%d แก่น" % int(ChaturGear.FORGE_CORES.weapon), "★%d" % ChaturGear.STARS]], ["จตุรเทพใส่ได้กี่ดาว", ["★%d" % ChaturGear.STARS]],
 		["ใส่จตุรเทพครบชุดได้อะไร", ["%d ชิ้น" % ChaturSkillData.FULL, mage_skill]], ["สกิลชุดจตุรเทพของนักบวชคืออะไร", [String(ChaturSkillData.NAMES[&"priest"])]],
 		["จตุรเทพคืออะไร", [core, "★%d" % ChaturGear.STARS]],
+		["สกิลไหนแรงสุด", ["จตุรเทพ", "%d ชิ้น" % ChaturSkillData.FULL, "★500"]], ["ท่าไหนแรงที่สุดอ่ะ", ["จตุรเทพ", "★500"]], ["สกิล ★500 กับ ★300 อันไหนแรงกว่า", ["★500", "★300"]],
 		# The parasol.
 		["จอมเวทย์ร่มคืออาชีพอะไร", [umb, "ร่ม"]], ["ร่มเวทย์ดีไหม", [umb]], ["นักร่มเล่นยังไง", [umb, "มอน"]], ["อาชีพร่มเก่งไหม", [umb]],
 		["ร่มเวทย์ยิงลำแสงได้กี่วิ", [secs]], ["เลเซอร์ร่มค้างนานไหม", [secs]], ["ร่มยิงแล้วเดินได้ไหม", ["เดินได้"]], ["สกิลของร่มมีอะไร", [secs]],
@@ -251,7 +252,7 @@ func _pointing_back() -> Array:
 	var fox := FoxShrineData.BOSS_NAME
 	var hell_boss := String(MonsterData.get_monster(UnderworldMonsters.BOSS).name)
 	var steed := String(MountData.info("dark_steed").name)
-	var core_drop := "%s%%" % ChatFacts.pct(ChaturGear.CORE_CHANCE)
+	var core_drop := "%s%%" % ChatFacts.pct(ChaturGear.CORE_CHANCE * WorldEvents.drop_multiplier(WorldPresence.clock()))
 	var mush := String(MonsterData.get_monster(ZoneData.get_zone(&"plains").boss.monster).name)
 	return [
 		[["ยมโลกเข้ายังไง", "แล้วบอสล่ะ"], [hell_boss]], [["ยมโลกมีอะไรดี", "ที่นั่นเข้าได้กี่ดาว"], ["★%d" % UnderworldData.ENTRY_STAR]],
