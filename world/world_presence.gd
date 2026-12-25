@@ -457,7 +457,7 @@ func _spawn_arrivals(arrivals: Array[int], t: float, keep: Dictionary) -> void:
 		var m := WorldPlayers.member(i, t)
 		var made: Array = []
 		_dressing.append(made)
-		for step in HeroVisual.dress_ahead(StringName(m["class"]), WorldPlayers.look(i), WorldPlayers.equip(m)):
+		for step in HeroVisual.dress_ahead(StringName(m["class"]), WorldPlayers.look(i), WorldPlayers.equip(m), true, String(RewardShop.world_cosmetics(i, t).cos)):
 			var t0 := Time.get_ticks_usec()
 			made.append(step.call())
 			if Time.get_ticks_usec() - t0 < DRESS_USEC:
