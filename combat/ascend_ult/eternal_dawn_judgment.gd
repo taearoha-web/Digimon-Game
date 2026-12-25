@@ -7,13 +7,12 @@ extends Node3D
 ## them; each guarded member is saved at most once a cast.
 ##
 ##   descent   DESCEND_AT s after the release: every foe within the skill's radius of the
-##             aimed point takes DESCENT_SHARE of the skill's whole multiplier (and its fx:
+##             aimed point takes DESCENT_SHARE, the skill's whole multiplier (and its fx:
 ##             the 1.5 s stun).
 ##   revive    a guarded member's fall (Hero / Companion / Rival / GuildFighter _die call
 ##             spare first) is turned into REVIVE_HP of max HP; next frame foes within
-##             REVIVE_RADIUS m of them take REVIVE_SHARE (no fx). A foe takes at most
-##             REVIVE_POOL from the explosions of one cast (two of them), so the descent and
-##             the explosions together never pass the whole multiplier on one target.
+##             REVIVE_RADIUS m of them take REVIVE_SHARE (no fx), on top of the descent. A
+##             foe takes at most REVIVE_POOL from the explosions of one cast (two of them).
 ##
 ## Who is guarded: the hero's cast, the hero and its companions (in a guild war only its own
 ## party: GuildWarMatch.buff_reaches); an AI player's, itself, and for a guild fighter its
@@ -29,7 +28,7 @@ extends Node3D
 const ID := "eternal_dawn_judgment"
 const WARD := 10.0
 const DESCEND_AT := 0.55
-const DESCENT_SHARE := 0.6
+const DESCENT_SHARE := 1.0
 const REVIVE_SHARE := 0.2
 const REVIVE_POOL := 0.4
 const REVIVE_HP := 0.3
@@ -90,7 +89,7 @@ func begin_ally(ally: Companion, p_skill: Dictionary, aim: Vector3, _target: Mob
 
 
 func begin_rival(rival: Rival, p_skill: Dictionary, aim: Vector3, _target: Node3D) -> void:
-	var mult := float(p_skill.get("mult", 0.0)) * HeroStats.SKILL_POWER * SkillRank.power(rival.skill_rank(p_skill))
+	var mult := float(p_skill.get("mult", 0.0)) * HeroStats.SKILL_POWER * SkillRank.power(rival.skill_rank(p_skill)) * SkillLadder.share_of(rival, p_skill)
 	_start(rival, p_skill, aim, mult, false)
 
 
@@ -104,7 +103,8 @@ func _start(who: Node3D, p_skill: Dictionary, aim: Vector3, mult: float, hero_si
 	_zone = Game.current_zone
 	center = Vector3(aim.x, who.global_position.y, aim.z)
 	shown = own or (VfxBudget.quality() > 0 and _shown_count() < MAX_AI_SHOWN)
-	_beat_fx = {"id": ID + "_revive", "name": String(skill.get("name", "")), "class": &"priest", "star": 0, "shape": "blast", "level": 100, "color": GOLD, "vfx": &"light", "fx": {}}
+	_beat_fx = {"id": ID + "_revive", "name": String(skill.get("name", "")), "class": &"priest", "star": 0, "shape": "blast", "level": 100, "color": GOLD, "vfx": &"light", "fx": {},
+		SkillLadder.PVP_KEY: float(skill.get(SkillLadder.PVP_KEY, 1.0))}
 	_yaw = _caster_yaw()
 	_live.append(weakref(self))
 	global_position = center

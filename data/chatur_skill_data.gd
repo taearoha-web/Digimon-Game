@@ -7,12 +7,6 @@ const STAR := 500
 const CHATUR_TIER := 5
 const FULL := 7
 
-const POWER := 1.6
-
-const TUNE := {
-	&"mage": 0.85, &"lancer": 1.0, &"archer": 1.3, &"warrior": 1.3, &"summoner": 0.7, &"muaythai": 0.8, &"darklord": 0.7,
-	&"priest": 0.7, &"bard": 0.7, &"defender": 0.75, &"assassin": 0.75, &"gunslinger": 0.7, &"lunar": 0.75, &"mechanic": 0.75, &"parasol": 0.75,
-}
 const MP := 480
 const CD := 120.0
 const REACH := 12.0
@@ -102,16 +96,12 @@ static func pool(cls: StringName) -> Array:
 	var skill := god.duplicate(true)
 	skill.erase("dash")
 	skill.merge({"id": id, "name": NAMES[cls], "desc": desc(cls), "star": STAR, "ascend": true, KEY: true,
-		"mp": MP, "cd": CD, "mult": float(god.mult) * power(cls), "shape": "burst", "radius": REACH, "range": REACH,
+		"mp": MP, "cd": CD, "mult": SkillLadder.great(cls, SkillLadder.CHATUR), SkillLadder.PVP_KEY: SkillLadder.pvp(cls, SkillLadder.CHATUR), "shape": "burst", "radius": REACH, "range": REACH,
 		"art": String(AscendSkillData.GOD_OF.get(cls, god.get("id", ""))), "icon": "star", "color": Color(COLORS[id][0]),
 		"fx": (FX[cls][1] as Dictionary).duplicate(true)}, true)
 	out.append(skill)
 	_pools[cls] = out
 	return out
-
-
-static func power(cls: StringName) -> float:
-	return POWER * float(TUNE.get(cls, 1.0))
 
 
 static func desc(cls: StringName) -> String:

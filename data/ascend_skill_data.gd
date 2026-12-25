@@ -8,7 +8,7 @@ extends RefCounted
 ## (WorldPlayers.ascended_at, JobData.adv_for's ascended), never by ★500 alone.
 ##
 ## The ultimate is built on the class's god skill (same gesture, animation and shape,
-## GOD_BEATS waves and finale) with ULT_POWER its TOTAL multiplier, more MP and a long
+## GOD_BEATS waves and finale) with its own TOTAL multiplier (SkillLadder), more MP and a long
 ## cooldown; its art (combat/god_art/<id>.gd) plays the class's god art under the
 ## Ascension's own heavens (AscendSkillArt). The buff is a star buff (shape "self", never a
 ## god-tier attack: StarSkillData.is_god) under the party-buff rule (BuffBook.reaches_party:
@@ -21,24 +21,6 @@ const STAR := 500
 static func buff_secs(cls: StringName) -> float:
 	return float(BUFF_SECS_OF.get(cls, BUFF_SECS))
 
-## The ultimate's TOTAL multiplier over its class's god skill (tuned as the god one).
-const ULT_POWER := 1.45
-## Per class, the ultimate's power over ULT_POWER (ult_power; 1.0 when not listed): the
-## ★500 step's own lever (30 Nov 2026 balance, class_dps_probe ★500 against the role
-## bands): the archer, warrior and lancer hit harder, the summoner, Muay Thai, Dark Lord,
-## supports and the defender softer. Capped by duels: an ultimate's cast on the probe's
-## dummy reaches a ★500 PvP foe at about a tenth (duel_probe), so none goes much past
-## 1.6M there (60% of a ★500 hero's ~210k HP); the mage's 0.85 keeps Cosmos Genesis at
-## about that. 0.7 is the floor that keeps an ultimate above its god skill (ascension_test),
-## except the assassin's execute (timeless_night_execution): it ignores all DEF, so on a
-## ★500 hero (DEF ~60k) its 1.0 landed 220k+ from full HP in one slash (a one-shot,
-## duel_probe probe_assassin vs the Muay Thai); at 0.26 it sits under its god skill's
-## multiplier, as an unarmoured blow (0.26 with Hero.EXECUTE_PVP_IGNORE: about 60% of a
-## ★500 hero from full HP).
-const ULT_TUNE := {
-	&"mage": 0.85, &"lancer": 1.0, &"archer": 1.3, &"warrior": 1.3, &"summoner": 0.7, &"muaythai": 0.8, &"darklord": 0.7,
-	&"priest": 0.7, &"bard": 0.7, &"defender": 0.75, &"assassin": 0.26, &"gunslinger": 0.7, &"lunar": 0.75, &"mechanic": 0.75, &"parasol": 0.75,
-}
 const ULT_MP := 420
 const ULT_CD := 90.0
 const BUFF_MP := 320
@@ -100,13 +82,13 @@ const DESCS := {
 		"สกิลเทวาลัย • ปลายหอกทะลวงทุกเกราะ ทุกการโจมตีเจาะเกราะ 40% (ไม่สนป้องกันของเป้าหมาย 40%) และโจมตี +25% นาน 1 นาที (เฉพาะตัว)"],
 	&"mage": ["สกิลเทวาลัย • เปิดประตูมิติ 6 บานล้อมพื้นที่เป้า ยิงลูกเวทรัว 12 ระลอกใน 3 วิ สลับไฟ น้ำแข็ง สายฟ้า ใส่ศัตรูทุกตัวในวงรัศมี 8 ม. (โดนครบ 12 ระลอกเท่ากับพลังสกิลเต็ม) ไฟเผาต่อ 2 วิ น้ำแข็งช้าลง 1.5 วิ สายฟ้าระลอกสุดท้ายมึน 1 วิ",
 		"สกิลเทวาลัย • เวทสะท้อนก้อง โจมตีเวทย์ +60% ทุกสกิลที่ร่ายมีโอกาส 60% ร่ายซ้ำทันทีฟรี (ไม่ใช้ MP ไม่ติดคูลดาวน์ แรงเต็ม) ร่ายซ้ำไม่ซ้ำต่อ ไม่รวมสกิลเทวาลัยและบัฟ นาน 1 นาที (เฉพาะตัว)"],
-	&"priest": ["สกิลเทวาลัย • เทวทูตผู้พิทักษ์ลงมาพร้อมแสงศักดิ์สิทธิ์ ทำดาเมจหมู่ 60% ของพลังสกิล มึน 1.5 วิ แล้วคุ้มครองทีม 10 วิ: ใครจะล้มจะฟื้นทันทีด้วย HP 30% (คนละ 1 ครั้ง) พร้อมระเบิดแสงรอบตัว 5 ม. ดาเมจ 20% ของพลังสกิล (ศัตรูแต่ละตัวโดนระเบิดได้ไม่เกิน 2 ครั้ง)",
+	&"priest": ["สกิลเทวาลัย • เทวทูตผู้พิทักษ์ลงมาพร้อมแสงศักดิ์สิทธิ์ ทำดาเมจหมู่เต็ม 100% ของพลังสกิล มึน 1.5 วิ แล้วคุ้มครองทีม 10 วิ: ใครจะล้มจะฟื้นทันทีด้วย HP 30% (คนละ 1 ครั้ง) พร้อมระเบิดแสงรอบตัว 5 ม. ดาเมจ 20% ของพลังสกิล (ศัตรูแต่ละตัวโดนระเบิดได้ไม่เกิน 2 ครั้ง)",
 		"สกิลเทวาลัย • เส้นแสงทองผูกทั้งทีมไว้ด้วยกัน ไกลแค่ไหนในแผนที่เดียวกันก็ผูกถึง นาน 70 วิ: ใครโดนตี 25% ของดาเมจแบ่งเฉลี่ยให้คนอื่นที่ผูกอยู่รับแทน · HP ไม่ลดต่ำกว่า 1 ไม่ตายจนกว่าบัฟหมด · ระหว่างที่เพื่อนเหลือ HP 1 นักบวชรับดาเมจแทน 50% ของที่เพื่อนโดน · รับการฮีลแรงขึ้น 20% (ในสงครามกิลด์: ปาร์ตี้ของคุณ)"],
 	&"summoner": ["สกิลเทวาลัย • อสูรอัญเชิญทุกตัวของคุณพุ่งเข้าหลอมรวมเป็นอสูรไคเมร่ายักษ์ ทุบพื้นที่เป้าหมายครั้งเดียว ดาเมจ 80% ของพลังสกิล +10% ต่ออสูรที่หลอม (สูงสุด 4 ตัว = 120%) มึน 2 วิ เกราะแตก 25% นาน 8 วิ อสูรที่หลอมจะหายไป (ไททันไม่ถูกหลอม ไม่มีอสูรก็ใช้ได้)",
 		"สกิลเทวาลัย • เรียกไททันยักษ์มาสู้เคียงข้าง 1 นาที อสูรที่อัญเชิญไว้ทุกตัว (ไททันด้วย) โจมตี ป้องกัน HP และความเร็ว +10% และอยู่นานขึ้น 1.5 เท่า (ตัวที่อัญเชิญระหว่างบัฟด้วย) นาน 1 นาที"],
 	&"defender": ["สกิลเทวาลัย • กำแพงโล่เทวะยักษ์ผุดขึ้นตรงหน้า แล้วดันไปข้างหน้า 10 เมตร ศัตรูที่ชนโดน 25% ของพลังและถูกดันติดกำแพงไป จบด้วยโล่ล้มทับบดขยี้ 75% ดาเมจคิดจาก ATK 50% + DEF 50% (นับ DEF ปัจจุบันรวมบัฟ สูงสุด 3 เท่าของ ATK) มึน 2.5 วิ ศัตรูหันมาโจมตีคุณ 5 วิ",
 		"สกิลเทวาลัย • ผู้พิทักษ์รับความเสียหายแทนเพื่อนร่วมทีม 50% (รับผ่านเกราะของตัวเอง) ป้องกันทั้งทีม +40% ผู้พิทักษ์โจมตี +55% และฟื้น HP 3% ของ HP สูงสุดทุกวินาที นาน 1 นาที (ทั้งทีม)"],
-	&"assassin": ["สกิลเทวาลัย • หายตัวไปโผล่หลังเป้าหมายเดียว (ไม่มีเป้าจะเลือกศัตรูใกล้สุดในระยะ) แล้วประหารด้วยคมเดียว เจาะเกราะ 100% (ผู้เล่น 90%) ยิ่งเลือดเป้าหมายน้อยยิ่งแรง x1 ตอนเลือดเต็ม ไต่ขึ้นต่อเนื่องถึง x3 เมื่อเลือดต่ำกว่า 30% เลือดไหล 8 วิ เกราะแตก 25% นาน 8 วิ",
+	&"assassin": ["สกิลเทวาลัย • หายตัวไปโผล่หลังเป้าหมาย (ไม่มีเป้าจะเลือกศัตรูใกล้สุดในระยะ) แล้วประหารด้วยคมเดียว เจาะเกราะ 30% ยิ่งเลือดเป้าหมายน้อยยิ่งแรง x1 ตอนเลือดเต็ม ไต่ขึ้นถึง x1.5 เมื่อเลือดต่ำกว่า 30% ราตรีที่เปิดออกฟันศัตรูอื่นรอบเป้าหมายรัศมี 10 เมตร ตัวละ 80% (ไม่เกิน 9 ตัว) เป้าหมาย เลือดไหล 8 วิ เกราะแตก 25% นาน 8 วิ",
 		"สกิลเทวาลัย • สังหารศัตรูแล้วพุ่งเข้าหาศัตรูที่ใกล้ที่สุดในระยะ 10 เมตรทันที (กำแพงขวางได้) ตีเป้านั้นครั้งถัดไปคริแน่นอน (พุ่งได้ทุก 0.3 วิ) นาน 1 นาที (เฉพาะตัว)"],
 	&"darklord": ["สกิลเทวาลัย • ทำสัญญาโลหิต จ่าย HP 20% ของ HP ปัจจุบัน (ไม่มีวันตาย เหลืออย่างน้อย 1) ระเบิดโลหิตรอบตัวรัศมี 10 เมตร 3 ระลอก (30% / 30% / 40%) ยิ่งจ่ายมากยิ่งแรง: พลัง 50% บวก 2.5% ต่อ HP สูงสุดที่จ่ายทุก 1% (เต็ม 100% เมื่อร่ายตอน HP เต็ม) จากนั้น 10 วิ ทุกการโจมตีดูดเลือด 20% ของดาเมจ",
 		"สกิลเทวาลัย • ทุกการโจมตีจุดเพลิงมืดใส่ศัตรู 5 วิ ไหม้ 10% ของพลังโจมตีต่อวิ และศัตรูที่ติดเพลิงมืดรับความเสียหายจากทุกแหล่ง +5% นาน 1 นาที (เฉพาะตัว)"],
@@ -236,7 +218,7 @@ static func pool(cls: StringName) -> Array:
 	# The ultimate: the god skill's body, the Ascension's power.
 	var ult := god.duplicate(true)
 	ult.merge({"id": IDS[cls][0], "name": NAMES[cls][0], "desc": DESCS[cls][0], "star": STAR, "ascend": true,
-		"mp": ULT_MP, "cd": ULT_CD, "mult": float(god.mult) * ult_power(cls), "radius": maxf(float(god.get("radius", 9.0)), 10.0),
+		"mp": ULT_MP, "cd": ULT_CD, "mult": SkillLadder.great(cls, SkillLadder.ULT), SkillLadder.PVP_KEY: SkillLadder.pvp(cls, SkillLadder.ULT), "radius": maxf(float(god.get("radius", 9.0)), 10.0),
 		"range": maxf(float(god.get("range", 12.0)), 13.0), "art": GOD_OF[cls], "icon": "star", "color": Color(COLORS[IDS[cls][0]][0])}, true)
 	# "own_fx": an ultimate with mechanics of its own (AscendUlt) keeps only its own effects.
 	var own_fx := bool(ULT_FX[cls].get("own_fx", false))
@@ -259,12 +241,6 @@ static func pool(cls: StringName) -> Array:
 	out.append(buff)
 	_pools[cls] = out
 	return out
-
-
-## The ultimate's TOTAL multiplier over its class's god skill: ULT_POWER times the
-## class's ULT_TUNE.
-static func ult_power(cls: StringName) -> float:
-	return ULT_POWER * float(ULT_TUNE.get(cls, 1.0))
 
 
 ## One of the Ascension's skills (ultimate or buff).

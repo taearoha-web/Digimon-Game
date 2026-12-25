@@ -5,12 +5,11 @@ extends RefCounted
 ## available: the unlock level for a line's first stage, the evolution level after.
 
 ## [single-target, area] damage factors (ClassData.skill_tune) of the stages available
-## at Lv.1-35 / Lv.36-75 / Lv.76-100 (and the star skills). Measured with
+## at Lv.1-35 / Lv.36-75 / Lv.76-100. Measured with
 ## tests/tools/class_dps_probe.tscn at Lv.26 (snow), Lv.70 (storm) and Lv.100 ★200
 ## (lotus_sanctum) so the class's DPS stayed where it was before the rework.
 ## Retuned 30 Nov 2026 to its role band (damage 0.85-1.15 of M, ClassData.TUNE); the
-## fourth pair tunes the star skills (★50-★300, the ★500 ultimate) apart from the
-## Lv.76-100 kit. Uncapped class_dps_probe (single-target bursts on the bar, the lone
+## star skills have their own table (SkillLadder). Uncapped class_dps_probe (single-target bursts on the bar, the lone
 ## dummy pinned), single/pack x M, before -> after:
 ##   Lv.60 0.81/0.73 -> 0.90/0.83
 ##   ★200 0.85/0.65 -> 0.80/0.99
@@ -19,7 +18,7 @@ extends RefCounted
 ## Before: [[3.0, 0.62], [1.0, 2.3], [1.1, 1.28]].
 ## Lv.1-35 area 0.62 -> 1.05 for its Lv.60 pack: Lv.26 (snow) stands high on a pack for it
 ## (1.10 / 1.47 x M, measured 30 Nov 2026), the cost of the Lv.60 band.
-const TUNE := [[3.0, 1.05], [1.5, 2.5], [1.6, 1.85], [0.85, 1.3]]
+const TUNE := [[3.0, 1.05], [1.5, 2.5], [1.6, 1.85]]
 
 ## The 8 lines in bar order, each its stage ids, first stage first. A line's id is
 ## its first stage's id: the bar slot and the skill's star rank are kept under it.

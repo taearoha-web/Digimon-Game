@@ -872,7 +872,7 @@ func _resolve(skill: Dictionary, target: Node3D, aim: Vector3) -> void:
 		return
 	var color: Color = skill.color
 	# Skills hit with the same SKILL_POWER as the hero's own (and its star rank's power).
-	var mult := float(skill.get("mult", 0.0)) * HeroStats.SKILL_POWER * SkillRank.power(skill_rank(skill)) * (SkillPath.mult(_profile, skill) if faithful else 1.0)
+	var mult := float(skill.get("mult", 0.0)) * HeroStats.SKILL_POWER * SkillRank.power(skill_rank(skill)) * (SkillPath.mult(_profile, skill) if faithful else 1.0) * SkillLadder.share_of(self, skill)
 	var field := get_parent()
 	var shape := String(skill.shape)
 	var fx: Dictionary = skill.get("fx", {})

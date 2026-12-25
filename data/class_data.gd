@@ -896,30 +896,25 @@ const AREA_SHARE := 0.7
 ## Per-class damage tuning, measured with tests/tools/class_dps_probe.tscn
 ## (real-time fights against one target and a pack of six, each class with its
 ## strongest bar): [single-target, area] factors for skills unlocked at Lv.1-35,
-## Lv.36-75 and Lv.76-100, and (a fourth pair, the skill lines' TUNE) the star skills.
+## Lv.36-75 and Lv.76-100 (the star skills have their own table, SkillLadder).
 ## The role bands (the owner's call, 30 Nov 2026), at Lv.60, ★200, ★300 and ★500, each
 ## against M, the median of the eight damage classes (warrior, archer, mage, lancer,
 ## assassin, Muay Thai, Dark Lord, summoner; the gunslinger is a ninth damage class, measured
 ## against the same M), single and pack apart: a damage class
 ## 0.85-1.15 M (the single-target ones a little higher on one target, the area ones on
 ## a pack), the supports (priest, bard) 0.65-0.75 M, the tank (defender) 0.70-0.80 M.
-## Each band is the lever of its stage: Lv.1-35 / Lv.36-75 pairs for Lv.60, the Lv.76-100
-## and star pairs for ★200, StarSkillData.GOD_MULT for ★300, AscendSkillData.ULT_TUNE for
-## ★500.
+## The pairs are the levers of Lv.60 and Lv.100, SkillLadder the one of every star step.
 const TUNE := {
 }
 const AREA_SHAPES := ["burst", "blast", "fan", "chain"]
 
 
-## The tuning factor of a class's skill: its band (by unlock level; star
-## skills belong to the last band) and whether it strikes one target or an area.
-## A class whose TUNE has a fourth pair tunes its star skills (★50-★300, and the ★500
-## ultimate built on the god skill) by that pair instead of the Lv.76-100 one, so the
-## star skills' power per cast is set apart from the regular kit's sustained damage.
-static func skill_tune(cls: StringName, level: int, star: bool, shape: String) -> float:
+## The tuning factor of a class's skill: its band (by unlock level) and whether it strikes
+## one target or an area. The star skills are not tuned by it (SkillLadder).
+static func skill_tune(cls: StringName, level: int, shape: String) -> float:
 	var area := shape in AREA_SHAPES
 	var table: Array = _lines_of(cls).TUNE if has_lines(cls) else TUNE.get(cls, [[1.0, 1.0], [1.0, 1.0], [1.0, 1.0]])
-	var band := (3 if table.size() > 3 else 2) if star else (2 if level > 75 else (1 if level > 35 else 0))
+	var band := 2 if level > 75 else (1 if level > 35 else 0)
 	return float(table[band][1 if area else 0]) * (AREA_SHARE if area else SINGLE_EDGE)
 
 
@@ -931,7 +926,7 @@ static func damage_curve(level: int) -> float:
 
 
 static func _sk(cls: StringName, id: String, name: String, desc: String, level: int, mp: int, cd: float, shape: String, mult: float, extra := {}) -> Dictionary:
-	mult *= damage_curve(level) * skill_tune(cls, level, false, shape)
+	mult *= damage_curve(level) * skill_tune(cls, level, shape)
 	var melee := cls == &"vagabond" or cls == &"warrior" or cls == &"lancer" or cls == &"defender" or cls == &"assassin" or cls == &"darklord" or cls == &"muaythai" or cls == &"mechanic"
 	var caster := cls == &"mage" or cls == &"priest" or cls == &"summoner" or cls == &"bard" or cls == &"gunslinger" or cls == &"lunar" or cls == &"parasol"
 	var skill := {"id": id, "name": name, "desc": desc, "level": level, "mp": mp, "cd": cd, "shape": shape, "mult": mult}

@@ -138,9 +138,7 @@ func _catalogue() -> void:
 	var s := god()
 	check(not s.is_empty() and StarSkillData.is_god(s) and String(s.shape) == "burst", "the god skill is still a god-tier burst")
 	check(int(s.mp) == 300 and is_equal_approx(float(s.cd), 60.0), "MP 300, cooldown 60 s (mp %d cd %.0f)" % [int(s.mp), float(s.cd)])
-	# The 30 Nov 2026 balance: GOD_MULT 40 x the Muay Thai star area pair (was 56.7).
-	var want := float(StarSkillData.GOD_MULT[&"muaythai"]) * ClassData.skill_tune(&"muaythai", 100, true, "burst")
-	check(absf(float(s.mult) - want) < 0.05 and absf(want - 21.0) < 0.05, "its total multiplier is 21.0 (%.2f)" % float(s.mult))
+	check(is_equal_approx(float(s.mult), SkillLadder.great(&"muaythai", SkillLadder.GOD)), "its total multiplier is its step of the ladder (%.2f)" % float(s.mult))
 	check(String(s.desc).contains("แปลงร่างเป็นทศกัณฐ์") and String(s.desc).contains("20 วิ") and String(s.desc).contains("หมัดยักษ์") and String(s.desc).contains("ติดไฟ"), "the Thai description tells the form")
 	check(s.fx.has("combo_power") and s.fx.has("stun") and s.fx.has("burn"), "finisher keeps stun, burn and combo_power")
 	check(ThotsakanForm.handles(s) and not ThotsakanForm.handles(ClassData.find_skill(MT, "heavenly_master_fist")), "the form is three_realms_fist's own (not the ★500 ult built from it)")
@@ -283,13 +281,13 @@ func _form_and_balance() -> void:
 	print("BALANCE pack of 5: each %.0f vs old %.0f -> x%.2f; pack %.0f vs old %.0f -> x%.2f" % [others, old_each, ratio_each, pack, _sum(old_five), ratio_pack])
 	check(ratio_each > 0.8 and ratio_each < 1.2, "each foe of a pack (not even targeted) takes about the old area's (x%.2f)" % ratio_each)
 	check(ratio_pack > 0.8 and ratio_pack < 1.2, "the pack takes about the old area's total (x%.2f)" % ratio_pack)
-	# In the form every normal attack hits x3: the hero's own blow and the spirit's punch.
+	# In the form the hero's own normal attack hits x3 (the plain fight runs on past the form).
 	ThotsakanForm.basic_power = 3.0
 	check(is_equal_approx(ThotsakanForm.basic_mult(null), 1.0), "no form: normal attacks at x1")
 	var tri := await _fight(1, true)
 	var gain := float(tri.lost[0]) - float(one.lost[0])
 	print("BASIC x3: form at x3 %.0f vs x1 %.0f (+%.0f); plain hits %.0f" % [float(tri.lost[0]), float(one.lost[0]), gain, float(plain.lost[0])])
-	check(gain > 1.6 * float(plain.lost[0]), "normal attacks in the form hit x3: the foe takes over twice the plain hits more (+%.0f vs plain %.0f)" % [gain, float(plain.lost[0])])
+	check(gain > 1.2 * float(plain.lost[0]), "normal attacks in the form hit x3: the foe takes well over the plain hits more (+%.0f vs plain %.0f)" % [gain, float(plain.lost[0])])
 	check(VfxBudget.counters() == {"particles": 0, "decorations": 0, "lights": 0}, "fights leave nothing behind %s" % VfxBudget.counters())
 
 

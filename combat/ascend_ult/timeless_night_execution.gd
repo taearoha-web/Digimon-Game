@@ -5,22 +5,24 @@ const Kit := preload("res://combat/ascend_ult/_ult_kit.gd")
 ## AscendUlt.
 ##
 ## The assassin melts into shadow (VANISH s), blinks to the far side of ONE foe (BLINK_AT)
-## and executes it with a single slash (SLASH_AT), then the night closes (END).
+## and executes it with a single slash (SLASH_AT); the night the slash opens cuts every other
+## foe round it, then closes (END).
 ##
 ## The foe: the caster's own target when it stands within reach (skill range + REACH_PAD),
 ## else the nearest enemy within that reach; with none the assassin only blinks in place
 ## (no hit).
 ##
-## Damage: the skill's whole multiplier (god mult x ULT_POWER, the hero's rank power; an
-## AI's x SKILL_POWER as Rival._resolve) times hp_scale(the foe's HP share just before the
-## slash): x1 at full HP rising smoothly to x3 at LOW (30%) and below,
-##     s = clamp((1 - hp) / (1 - LOW), 0, 1),  scale = 1 + 2 x s^2 (3 - 2 s)
-## (x1.31 at 85%, x2 at 65%, x2.69 at 45%, x3 at 30% and under).
-## The slash ignores 100% of a monster's DEF and Hero.EXECUTE_PVP_IGNORE (90%) of a
-## player's (the hero, a Rival or guild fighter): the hero's goes through Hero._deal with the
-## skill's "ignore_def" mark (no mitigation); an AI's raises its blow by exactly what the
-## victim's own DEF would take off ((100 + DEF after pierce) / 100, HeroStats.mitigate), so
-## it lands as if unarmoured too. Its effects (bleed, armour crack) follow the slash.
+## Damage: the skill's whole multiplier (SkillLadder, the hero's rank power; an AI's x
+## SKILL_POWER as Rival._resolve) times hp_scale(the foe's HP share just before the slash):
+## x1 at full HP rising smoothly to x1.5 (PEAK) at LOW (30%) and below,
+##     s = clamp((1 - hp) / (1 - LOW), 0, 1),  scale = 1 + (PEAK - 1) x s^2 (3 - 2 s)
+## and NIGHT_SHARE of the multiplier on each other foe (MAX_NIGHT of them, the nearest
+## first) within the skill's radius of it: the strongest cast of the class below the Chatur
+## skill on one foe and on a pack alike (SkillLadder).
+## Every blow ignores PIERCE (30%) of the DEF, a monster's and a player's alike: the hero's
+## goes through Hero._deal with the skill's "ignore_def" mark; an AI's is raised by exactly
+## what that share of the victim's DEF would take off (pierce_through). Its effects (bleed,
+## armour crack) follow the slash, not the night.
 ##
 ## Lifetime: a child of the caster's field; it stops at once (no slash after that, the
 ## caster shown again) when the caster is freed, falls, leaves the field or the duel ends.
@@ -30,7 +32,10 @@ const BLINK_AT := 0.24
 const SLASH_AT := 0.42
 const END := 0.95
 const LOW := 0.3
-const PEAK := 3.0
+const PEAK := 1.5
+const PIERCE := 0.3
+const NIGHT_SHARE := 0.8
+const MAX_NIGHT := 9
 ## Reach beyond the skill's range for the foe.
 const REACH_PAD := 3.0
 ## How far beyond the foe's body the assassin reappears.
@@ -64,6 +69,7 @@ var _field: Node
 var _hidden := false
 var _blinked := false
 var _strike: Dictionary = {}
+var _night: Dictionary = {}
 var _from := Vector3.ZERO
 
 
@@ -83,9 +89,11 @@ func begin_hero(hero: Hero, data: Dictionary, _aim: Vector3, aimed: Mob) -> void
 	skill = data
 	_field = hero.field
 	total_mult = float(data.get("mult", 0.0)) * hero.rank_mult(data)
-	# The hit ignores the foe's DEF (Hero._deal_now reads "ignore_def").
+	# The hit ignores PIERCE of the foe's DEF (Hero._deal_now reads "ignore_def").
 	_strike = data.duplicate()
-	_strike["ignore_def"] = true
+	_strike["ignore_def"] = PIERCE
+	_night = _strike.duplicate()
+	_night["fx"] = {}
 	target = _pick(aimed)
 	_begin()
 
@@ -97,6 +105,7 @@ func begin_ally(ally: Companion, data: Dictionary, _aim: Vector3, aimed: Mob) ->
 	_field = ally.field
 	total_mult = Kit.ally_total(ally, data)
 	_strike = Kit.strike(data, data.get("fx", {}))
+	_night = Kit.strike(data, {})
 	target = _pick(aimed)
 	_begin()
 
@@ -106,7 +115,7 @@ func begin_rival(rival: Rival, data: Dictionary, _aim: Vector3, aimed: Node3D) -
 	by_hero = false
 	skill = data
 	_field = rival.get_parent()
-	total_mult = float(data.get("mult", 0.0)) * HeroStats.SKILL_POWER * SkillRank.power(rival.skill_rank(data))
+	total_mult = float(data.get("mult", 0.0)) * HeroStats.SKILL_POWER * SkillRank.power(rival.skill_rank(data)) * SkillLadder.share_of(rival, data)
 	target = _pick(aimed)
 	_begin()
 
@@ -341,26 +350,51 @@ func _slash() -> void:
 	_room(func(): _slash_art(at, yaw, scale))
 	_sound(SkillSound.landing(skill), -3.0)
 	_sound(&"crit", -2.0)
-	if caster is Hero:
-		last.mult = mult
-		var hero := caster as Hero
-		VfxBudget.hero_begin()
-		hero._deal(target as Mob, mult, CRIMSON, &"dark", false, _strike)
-		VfxBudget.hero_end()
-	elif by_hero:
-		var through := pierce_through(caster, target)
-		last.mult = mult * through
-		Kit.deal(caster, by_hero, target, mult * through, CRIMSON, _strike)
-	else:
-		var rival := caster as Rival
-		var through := pierce_through(rival, target)
-		last.mult = mult * through
-		rival._hit(target, mult * through, CRIMSON, skill.get("fx", {}))
+	# (Found before the slash: a foe it fells still opens the night on those round it.)
+	var round := _round_foes()
+	last.mult = _cut(target, mult, _strike)
 	if not _alive(target):
 		BattleVfx.floating_text(_field, at + Vector3.UP * 1.3, "ประหาร!", CRIMSON, 1.0)
+	last["night"] = 0
+	for i in round.size():
+		var foe: Node3D = round[i]
+		if not _alive(foe):
+			continue
+		dealt[foe.get_instance_id()] = NIGHT_SHARE
+		if i < 5:
+			var cut := _hit_point(foe)
+			_room(func(): VfxKit.slash_arc(_field, cut, yaw + PI * 0.5 + 0.6 * float(i), CRIMSON, 2.6, 0.35))
+		_cut(foe, total_mult * NIGHT_SHARE, _night)
+		last.night += 1
 
 
-## What an AI's blow is raised by so the victim's own DEF takes nothing off (its
+## One blow of the night on [param foe] ([param blow]: its effects); its whole multiplier.
+func _cut(foe: Node3D, mult: float, blow: Dictionary) -> float:
+	if caster is Hero:
+		VfxBudget.hero_begin()
+		(caster as Hero)._deal(foe as Mob, mult, CRIMSON, &"dark", false, blow)
+		VfxBudget.hero_end()
+		return mult
+	mult *= pierce_through(caster, foe)
+	if by_hero:
+		Kit.deal(caster, by_hero, foe, mult, CRIMSON, blow)
+	else:
+		(caster as Rival)._hit(foe, mult, CRIMSON, skill.get("fx", {}) if foe == target else {})
+	return mult
+
+
+## The other foes the night cuts: within the skill's radius of the executed one.
+func _round_foes() -> Array:
+	var at := target.global_position
+	var out: Array = []
+	for foe: Node3D in Kit.foes(caster, by_hero):
+		if foe != target and _alive(foe) and _flat(foe.global_position - at).length() <= float(skill.get("radius", 10.0)) + _body(foe):
+			out.append(foe)
+	out.sort_custom(func(a, b): return _flat(a.global_position - at).length_squared() < _flat(b.global_position - at).length_squared())
+	return out.slice(0, MAX_NIGHT)
+
+
+## What an AI's blow is raised by so PIERCE of the victim's own DEF takes nothing off (its
 ## take_damage mitigates by HeroStats.mitigate on ClassRoles.pierced DEF).
 static func pierce_through(rival: Node, victim: Node) -> float:
 	if victim == null or not is_instance_valid(victim) or victim.is_in_group("remote_players"):
@@ -371,10 +405,7 @@ static func pierce_through(rival: Node, victim: Node) -> float:
 	elif victim.get("stats") is Dictionary:
 		defence = float((victim.get("stats") as Dictionary).get("def", 0.0))
 	var armour := maxf(ClassRoles.pierced(rival, defence), 0.0)
-	# A player (the hero, another fighter) keeps 1 - Hero.EXECUTE_PVP_IGNORE of its DEF.
-	if victim is Hero or victim is Rival:
-		return (100.0 + armour) / (100.0 + armour * (1.0 - Hero.EXECUTE_PVP_IGNORE))
-	return (100.0 + armour) / 100.0
+	return (100.0 + armour) / (100.0 + armour * (1.0 - PIERCE))
 
 
 static func _hp_share(node: Node3D) -> float:
@@ -430,6 +461,8 @@ func _slash_art(at: Vector3, yaw: float, scale: float) -> void:
 		_cut_line(at, yaw)
 	var ground := Vector3(at.x, target.global_position.y + 0.08, at.z)
 	VfxKit.impact_ring(_field, ground, CRIMSON, 2.2 + 1.4 * heavy, 0.45, PALE, NIGHT)
+	# The night opens as far as it cuts.
+	VfxKit.impact_ring(_field, ground, NIGHT.lightened(0.2), float(skill.get("radius", 10.0)), 0.6, CRIMSON, NIGHT)
 
 
 ## A thin white-hot line across the foe (perpendicular to the blink), opening then fading.

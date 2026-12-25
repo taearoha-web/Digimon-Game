@@ -64,7 +64,7 @@ func _setup_ally(ally: Companion, p_skill: Dictionary) -> void:
 
 func _setup_rival(rival: Node3D, p_skill: Dictionary) -> void:
 	var rank := int(rival.call("skill_rank", p_skill)) if rival.has_method("skill_rank") else 1
-	_setup(rival, p_skill, false, float(p_skill.get("mult", 0.0)) * HeroStats.SKILL_POWER * SkillRank.power(rank))
+	_setup(rival, p_skill, false, float(p_skill.get("mult", 0.0)) * HeroStats.SKILL_POWER * SkillRank.power(rank) * SkillLadder.share_of(rival as Rival, p_skill))
 
 
 func _exit_tree() -> void:

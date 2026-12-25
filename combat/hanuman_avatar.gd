@@ -10,7 +10,9 @@ extends Node3D
 ##
 ## Damage: the skill's whole multiplier, as the old blast dealt to each target, spread over
 ## his blows: REGULAR blows of REGULAR_SHARE and the slam's FINAL_SHARE (TOTAL_SHARE in all) on
-## a fixed clock of SLOT seconds a blow, so the total holds whatever the leaps. The
+## a fixed clock of SLOT seconds a blow, so the total holds whatever the leaps. Each blow
+## also sweeps the other foes within SWEEP m of the one struck (MAX_SWEEP of them) for
+## SWEEP_SHARE of it, so on a pack he is worth a ★200 blast too (SkillLadder). The
 ## caller deals every blow: the hero's through Hero._deal (kill credit, drops, combo, the
 ## coliseum and online duels' PvpProxy, the guild war's fighters, the hit-heal), an AI
 ## fighter's through Rival._hit (its war scale, BurstGuard, the hero's defence). He is not a
@@ -54,6 +56,9 @@ const REACH_ALT := 3.0
 const YAWN_SLOT := 6
 ## Blows on one foe before he leaps to the next (when there is another).
 const HITS_PER_FOE := 2
+const SWEEP := 5.0
+const SWEEP_SHARE := 0.8
+const MAX_SWEEP := 7
 const KICK_METRES := 1.2
 const FINAL_STUN := 1.5
 const FINAL_KICK := 4.0
@@ -535,19 +540,34 @@ func _blow(share: float, kind: String, final: bool) -> void:
 		_sound(SkillSound.landing(skill), -3.0)
 		_sound(SkillSound.star_beat(0), -4.0)
 	var mult := total_mult * share
+	var swept := _swept(foe)
 	if by_hero:
 		var hero := caller as Hero
 		var mob := foe as Mob
 		VfxBudget.hero_begin()
 		hero._deal(mob, mult, GOLD, &"light", false, _strike_final if final else _strike)
+		for other in swept:
+			if _valid(other):
+				hero._deal(other as Mob, mult * SWEEP_SHARE, GOLD, &"light", false, _strike)
 		VfxBudget.hero_end()
 		if is_instance_valid(mob) and not mob.is_dead() and (final or kind == "kick"):
 			MuayThai.kick(mob, from, FINAL_KICK if final else KICK_METRES, hero)
 	else:
 		var rival := caller as Rival
 		rival._hit(foe, mult, GOLD, {})
+		for other in swept:
+			if _valid(other):
+				rival._hit(other, mult * SWEEP_SHARE, GOLD, {})
 		if final and _valid(foe):
 			MuayThai.kick(foe, from, FINAL_KICK, rival)
+
+
+## The foes a blow on [param foe] sweeps: the others within SWEEP of it, nearest first.
+func _swept(foe: Node3D) -> Array:
+	var at := foe.global_position
+	var out := _foes().filter(func(o: Node3D): return o != foe and _flat(o.global_position - at).length() <= SWEEP + _body(o))
+	out.sort_custom(func(a, b): return _flat(a.global_position - at).length_squared() < _flat(b.global_position - at).length_squared())
+	return out.slice(0, MAX_SWEEP)
 
 
 func _yawn_stars(at: Vector3) -> void:

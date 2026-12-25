@@ -30,7 +30,7 @@ static func total(caster: Node3D, by_hero: bool, skill: Dictionary) -> float:
 		return float(skill.get("mult", 0.0)) * (caster as Hero).rank_mult(skill)
 	if caster is Companion:
 		return ally_total(caster as Companion, skill)
-	return float(skill.get("mult", 0.0)) * HeroStats.SKILL_POWER * SkillRank.power((caster as Rival).skill_rank(skill))
+	return float(skill.get("mult", 0.0)) * HeroStats.SKILL_POWER * SkillRank.power((caster as Rival).skill_rank(skill)) * SkillLadder.share_of(caster as Rival, skill)
 
 
 static func ally_total(ally: Companion, skill: Dictionary) -> float:

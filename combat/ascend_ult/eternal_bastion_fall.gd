@@ -141,7 +141,7 @@ func begin_rival(rival: Rival, data: Dictionary, aim: Vector3, target: Node3D) -
 	by_hero = false
 	skill = data
 	_field = rival.get_parent()
-	total_mult = float(data.get("mult", 0.0)) * HeroStats.SKILL_POWER * SkillRank.power(rival.skill_rank(data))
+	total_mult = float(data.get("mult", 0.0)) * HeroStats.SKILL_POWER * SkillRank.power(rival.skill_rank(data)) * SkillLadder.share_of(rival, data)
 	def_factor = factor(float(rival.rstats.get("atk", 1.0)) * rival._atk_boost, float(rival.stats.get("def", 0.0)))
 	var to := Vector3(aim.x - rival.global_position.x, 0, aim.z - rival.global_position.z)
 	if target != null and is_instance_valid(target):

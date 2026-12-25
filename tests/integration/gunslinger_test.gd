@@ -110,7 +110,7 @@ func _registration() -> void:
 		check(String(skill.name) != "" and String(skill.desc) != "", "%s has its Thai name and description" % skill.id)
 	var asc := AscendSkillData.pool(GS)
 	check(asc.size() == 2 and String(asc[0].id) == "chrono_six_judgment" and String(asc[1].id) == "eternal_chamber", "its Ascension skills")
-	check(float(asc[0].mult) > god_mult * AscendSkillData.ULT_POWER * 0.69, "the ultimate sits above the god skill (x%.1f vs x%.1f)" % [float(asc[0].mult), god_mult])
+	check(float(asc[0].mult) > god_mult * 1.3, "the ultimate sits above the god skill (x%.1f vs x%.1f)" % [float(asc[0].mult), god_mult])
 	check(AscendUlt.handles(asc[0]) and GodSkillArt.signature("chrono_six_judgment") != null and GodSkillArt.signature("heavens_barrel_judgment") != null, "the ultimate plays its own script, the god skill and the ultimate have their art")
 	check(StarSignature.owns(asc[1]) and bool(asc[1].fx.buff.get("self_only", false)) and float(asc[1].fx.buff.rune_eternal) > 0.0, "the eternal chamber: its art, the shooter's own")
 	# The class's own art: one function per skill.

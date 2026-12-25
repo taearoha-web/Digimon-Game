@@ -8,20 +8,19 @@ extends RefCounted
 ## stances (Virtuoso, Maestro's Fervor) are gone; their points are refunded.
 
 ## [single-target, area] damage factors (ClassData.skill_tune) of the stages available
-## at Lv.1-35 / Lv.36-75 / Lv.76-100 (and the star skills). Measured with
+## at Lv.1-35 / Lv.36-75 / Lv.76-100. Measured with
 ## tests/tools/class_dps_probe.tscn at Lv.26 (snow), Lv.70 (storm) and Lv.100 ★200
 ## (lotus_sanctum) so the class's DPS stayed where it was before the rework (a support
 ## class: about half the median, the owner's call).
 ## Retuned 30 Nov 2026 to its role band (support 0.65-0.75 of M, ClassData.TUNE); the
-## fourth pair tunes the star skills (★50-★300, the ★500 ultimate) apart from the
-## Lv.76-100 kit. Uncapped class_dps_probe (single-target bursts on the bar, the lone
+## star skills have their own table (SkillLadder). Uncapped class_dps_probe (single-target bursts on the bar, the lone
 ## dummy pinned), single/pack x M, before -> after:
 ##   Lv.60 0.57/0.69 -> 0.73/0.70
 ##   ★200 0.50/0.46 -> 0.71/0.69
 ##   ★300 0.45/0.29 -> 0.66/0.70
 ##   ★500 0.50/0.51 -> 0.74/0.73
 ## Before: [[0.914, 0.632], [0.49, 0.82], [0.49, 0.413]].
-const TUNE := [[0.914, 0.632], [1.4, 0.78], [0.96, 0.78], [0.9, 0.7]]
+const TUNE := [[0.914, 0.632], [1.4, 0.78], [0.96, 0.78]]
 
 ## The 8 lines in bar order, each its stage ids, first stage first. A line's id is
 ## its first stage's id: the bar slot and the skill's star rank are kept under it.
@@ -82,19 +81,19 @@ static func skills() -> Array:
 		# 3 area + armour crack: Discord -> Shattering Rhapsody (70) -> Grand Dissonance (90)
 		ClassData._sk(b, "discord", "Discord", "ดีดเสียงไม่ประสาน คลื่นเสียงเพี้ยนระเบิดใส่ฝูงศัตรู เกราะแตก 15% นาน 8 วินาที", 10, 14, 9.0, "blast", 2.4, {"radius": 4.2, "range": 10.0, "hit_delay": 0.45, "anim": "Spellcast_Shoot", "fx": {"shred": [0.15, 8.0]}, "vfx": &"debuff", "color": disso, "icon": "nova"}),
 		ClassData._sk(b, "shattering_rhapsody", "Shattering Rhapsody", "ราพโซดีสายฟ้าฟาดตามจังหวะถล่มฝูงศัตรู เกราะแตก 22% นาน 8 วินาที และช้าลง 3 วินาที", 70, 70, 13.0, "blast", 5.0, {"radius": 6.0, "range": 11.0, "hit_delay": 0.55, "anim": "Spellcast_Long", "fx": {"shred": [0.22, 8.0], "slow": 3.0}, "vfx": &"thunder", "color": tempest, "icon": "bolt"}),
-		ClassData._sk(b, "grand_dissonance", "Grand Dissonance", "มหาเสียงไม่ประสานถล่มพื้นที่กว้าง ศัตรูเกราะแตก 25% และอ่อนแรง 20% นาน 8 วินาที", 90, 96, 15.0, "blast", 6.4, {"radius": 7.0, "range": 11.0, "hit_delay": 0.6, "anim": "Spellcast_Long", "fx": {"shred": [0.25, 8.0], "weaken": [0.2, 8.0]}, "vfx": &"debuff", "color": disso, "icon": "nova"}),
+		ClassData._sk(b, "grand_dissonance", "Grand Dissonance", "มหาเสียงไม่ประสานถล่มพื้นที่กว้าง ศัตรูเกราะแตก 25% และอ่อนแรง 20% นาน 8 วินาที", 90, 96, 15.0, "blast", 6.5, {"radius": 7.0, "range": 11.0, "hit_delay": 0.6, "anim": "Spellcast_Long", "fx": {"shred": [0.25, 8.0], "weaken": [0.2, 8.0]}, "vfx": &"debuff", "color": disso, "icon": "nova"}),
 		# 4 weaken: Sorrow Note -> Lament (60)
 		ClassData._sk(b, "sorrow_note", "Sorrow Note", "โน้ตเศร้าสร้อยพุ่งใส่ศัตรูตัวเดียว ศัตรูอ่อนแรง โจมตีเบาลง 15% นาน 6 วินาที", 15, 16, 8.0, "single", 1.9, note.merged({"range": 10.0, "hit_delay": 0.3, "fx": {"weaken": [0.15, 6.0]}, "vfx": &"debuff", "color": sorrow, "icon": "light"})),
 		ClassData._sk(b, "lament", "Lament", "บทเพลงคร่ำครวญถล่มฝูงศัตรู ศัตรูช้าลง 3 วินาทีและอ่อนแรง โจมตีเบาลง 20% นาน 8 วินาที", 60, 54, 12.0, "blast", 4.4, {"radius": 5.2, "range": 11.0, "hit_delay": 0.5, "anim": "Spellcast_Long", "fx": {"slow": 3.0, "weaken": [0.2, 8.0]}, "vfx": &"debuff", "color": sorrow, "icon": "nova"}),
 		# 5 chain: Echo Chain -> Eternal Echo (80)
 		ClassData._sk(b, "echo_chain", "Echo Chain", "โน้ตก้องสะท้อนกระโดดไปหาศัตรูสูงสุด 5 ตัว", 20, 20, 9.0, "chain", 3.0, {"hits": 5, "range": 10.0, "hit_delay": 0.3, "anim": "Spellcast_Shoot", "vfx": &"light", "color": aqua, "icon": "bolt"}),
-		ClassData._sk(b, "eternal_echo", "Eternal Echo", "เสียงก้องนิรันดร์ โน้ตสะท้อนกระโดดไปหาศัตรูสูงสุด 8 ตัว", 80, 90, 13.0, "chain", 4.8, {"hits": 8, "range": 12.0, "hit_delay": 0.3, "anim": "Spellcast_Shoot", "vfx": &"light", "color": aqua, "icon": "bolt"}),
+		ClassData._sk(b, "eternal_echo", "Eternal Echo", "เสียงก้องนิรันดร์ โน้ตสะท้อนกระโดดไปหาศัตรูสูงสุด 8 ตัว", 80, 90, 13.0, "chain", 8.0, {"hits": 8, "range": 12.0, "hit_delay": 0.3, "anim": "Spellcast_Shoot", "vfx": &"light", "color": aqua, "icon": "bolt"}),
 		# 6 ward song: Iron Ballad -> Sanctuary Serenade (64)
 		ClassData._sk(b, "iron_ballad", "Iron Ballad", "เพลง: บัลลาดเหล็กกล้า ฟื้นฟู HP 15% ทั้งปาร์ตี้ DEF +30% ลดความเสียหายที่ได้รับ 8% นาน 1 นาที", 30, 26, 30.0, "self", 0.0, {"fx": {"heal": 0.15, "buff": {"def": 0.3, "guard": 0.08, "song": true, "secs": 60.0}}, "anim": "Cheer", "vfx": &"heal", "color": gilt, "icon": "shield"}),
 		ClassData._sk(b, "sanctuary_serenade", "Sanctuary Serenade", "เพลง: เซเรเนดแห่งวิหาร ฟื้นฟู HP 25% ทั้งปาร์ตี้ DEF +40% ลดความเสียหายที่ได้รับ 12% โล่ดูดซับ 10% ของ HP นาน 1 นาที", 64, 70, 40.0, "self", 0.0, {"fx": {"heal": 0.25, "buff": {"def": 0.4, "guard": 0.12, "shield": 0.1, "song": true, "secs": 60.0}}, "anim": "Cheer", "vfx": &"heal", "color": aqua, "icon": "shield"}),
 		# 7 area + stun: Slumber Lullaby -> Thunder Crescendo (92)
 		ClassData._sk(b, "slumber_lullaby", "Slumber Lullaby", "เพลงกล่อมนิทราโปรยโน้ตลงพื้นที่ ศัตรูหลับมึนงง 1.8 วินาที", 40, 40, 14.0, "blast", 3.6, {"radius": 5.5, "range": 11.0, "hit_delay": 0.5, "anim": "Spellcast_Long", "fx": {"stun": 1.8}, "vfx": &"aura", "color": dream, "icon": "rain"}),
-		ClassData._sk(b, "thunder_crescendo", "Thunder Crescendo", "เครสเชนโดสายฟ้า กลองฟ้าคำรามรอบตัว ศัตรูมึนงง 1.2 วินาทีและอ่อนแรง 24% นาน 8 วินาที", 92, 104, 14.0, "burst", 5.6, {"radius": 8.0, "hit_delay": 0.45, "anim": "1H_Melee_Attack_Chop", "fx": {"stun": 1.2, "weaken": [0.24, 8.0]}, "vfx": &"thunder", "color": tempest, "icon": "nova"}),
+		ClassData._sk(b, "thunder_crescendo", "Thunder Crescendo", "เครสเชนโดสายฟ้า กลองฟ้าคำรามรอบตัว ศัตรูมึนงง 1.2 วินาทีและอ่อนแรง 24% นาน 8 วินาที", 92, 104, 14.0, "burst", 7.5, {"radius": 8.0, "hit_delay": 0.45, "anim": "1H_Melee_Attack_Chop", "fx": {"stun": 1.2, "weaken": [0.24, 8.0]}, "vfx": &"thunder", "color": tempest, "icon": "nova"}),
 		# 8 ultimate: Grand Finale (50)
-		ClassData._sk(b, "grand_finale", "Grand Finale", "มหาคอนเสิร์ตปิดม่าน เวทีแสงและเสียงระเบิดถล่มพื้นที่กว้างมาก ศัตรูมึนงง 1.5 วินาที เกราะแตก 20% และอ่อนแรง 20% นาน 8 วินาที", 50, 60, 18.0, "blast", 5.4, {"radius": 9.5, "range": 12.0, "hit_delay": 0.9, "anim": "Spellcast_Long", "fx": {"stun": 1.5, "shred": [0.2, 8.0], "weaken": [0.2, 8.0]}, "vfx": &"light", "color": rose, "icon": "nova"}),
+		ClassData._sk(b, "grand_finale", "Grand Finale", "มหาคอนเสิร์ตปิดม่าน เวทีแสงและเสียงระเบิดถล่มพื้นที่กว้างมาก ศัตรูมึนงง 1.5 วินาที เกราะแตก 20% และอ่อนแรง 20% นาน 8 วินาที", 50, 60, 18.0, "blast", 3.9, {"radius": 9.5, "range": 12.0, "hit_delay": 0.9, "anim": "Spellcast_Long", "fx": {"stun": 1.5, "shred": [0.2, 8.0], "weaken": [0.2, 8.0]}, "vfx": &"light", "color": rose, "icon": "nova"}),
 	]

@@ -74,7 +74,7 @@ func begin_ally(ally: Companion, p_skill: Dictionary, aim: Vector3, _target: Mob
 
 
 func begin_rival(rival: Rival, p_skill: Dictionary, aim: Vector3, _target: Node3D) -> void:
-	var mult := float(p_skill.get("mult", 0.0)) * HeroStats.SKILL_POWER * SkillRank.power(rival.skill_rank(p_skill))
+	var mult := float(p_skill.get("mult", 0.0)) * HeroStats.SKILL_POWER * SkillRank.power(rival.skill_rank(p_skill)) * SkillLadder.share_of(rival, p_skill)
 	_start(rival, p_skill, aim, mult, false, rival._summons)
 
 

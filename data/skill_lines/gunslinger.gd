@@ -13,7 +13,7 @@ extends RefCounted
 ## bullet time, the six rounds).
 
 ## [single-target, area] damage factors (ClassData.skill_tune) of the stages available
-## at Lv.1-35 / Lv.36-75 / Lv.76-100 (and the star skills: the fourth pair). Set with
+## at Lv.1-35 / Lv.36-75 / Lv.76-100 (the star skills: SkillLadder). Set with
 ## tests/tools/class_dps_probe.tscn (probe_gunslinger) to the damage band (0.85-1.15 of
 ## M, the median of the eight damage classes, ClassData.TUNE) at Lv.60, ★200, ★300 and
 ## ★500, single and pack. Measured 1 Dec 2026 (60 s a stage; M from the same runs: Lv.60
@@ -22,7 +22,7 @@ extends RefCounted
 ##   Lv.60 1.04 / 0.95   ★200 1.05 / 0.94   ★300 1.10 / 0.94   ★500 1.14 / 1.00
 ## (the god skill's StarSkillData.GOD_MULT 56, the ultimate's AscendSkillData.ULT_TUNE 0.7: its
 ## floor, and the ★500 buff's twin round 0.1 are the ★300 / ★500 levers).
-const TUNE := [[0.6, 0.75], [0.5, 0.75], [0.95, 0.62], [1.05, 1.12]]
+const TUNE := [[0.6, 0.75], [0.5, 0.75], [0.95, 0.62]]
 
 ## The 8 lines in bar order, each its stage ids, first stage first.
 const LINES := [
@@ -66,7 +66,7 @@ static func skills() -> Array:
 		# 2 chain, ricochet: กระสุนสะท้อน -> พายุกระสุนสะท้อน (60) -> กระสุนสะท้อนไร้สิ้นสุด (90)
 		ClassData._sk(g, "ricochet_shot", "กระสุนสะท้อน", "กระสุนรูนสะท้อนกระโดดไปหาศัตรู 3 ตัว (กระสุนรูนในลูกโม่: สะท้อนเพิ่มนัดละ 1 ตัว)", 5, 12, 6.0, "chain", 2.6, {"hits": 3, "range": 11.0, "hit_delay": 0.25, "anim": "Spellcast_Shoot", "fx": {"rune": 0.03, "rune_bounce": 1}, "vfx": &"impact", "color": gold, "icon": "bolt"}),
 		ClassData._sk(g, "ricochet_storm", "พายุกระสุนสะท้อน", "กระสุนรูนคู่สะท้อนไปหาศัตรู 5 ตัว (กระสุนรูนในลูกโม่: สะท้อนเพิ่มนัดละ 1 ตัว)", 60, 58, 10.0, "chain", 5.2, {"hits": 5, "range": 12.0, "hit_delay": 0.28, "anim": "Spellcast_Shoot", "fx": {"rune": 0.03, "rune_bounce": 1}, "vfx": &"impact", "color": gold, "icon": "bolt"}),
-		ClassData._sk(g, "infinite_ricochet", "กระสุนสะท้อนไร้สิ้นสุด", "กระสุนรูนสะท้อนไม่รู้จบ กระโดดไปหาศัตรู 7 ตัว ศัตรูเกราะแตก 15% นาน 6 วินาที (กระสุนรูนในลูกโม่: สะท้อนเพิ่มนัดละ 1 ตัว)", 90, 98, 12.0, "chain", 6.4, {"hits": 7, "range": 13.0, "hit_delay": 0.3, "anim": "Spellcast_Shoot", "fx": {"rune": 0.03, "rune_bounce": 1, "shred": [0.15, 6.0]}, "vfx": &"impact", "color": gold, "icon": "bolt"}),
+		ClassData._sk(g, "infinite_ricochet", "กระสุนสะท้อนไร้สิ้นสุด", "กระสุนรูนสะท้อนไม่รู้จบ กระโดดไปหาศัตรู 7 ตัว ศัตรูเกราะแตก 15% นาน 6 วินาที (กระสุนรูนในลูกโม่: สะท้อนเพิ่มนัดละ 1 ตัว)", 90, 98, 12.0, "chain", 16.0, {"hits": 7, "range": 13.0, "hit_delay": 0.3, "anim": "Spellcast_Shoot", "fx": {"rune": 0.03, "rune_bounce": 1, "shred": [0.15, 6.0]}, "vfx": &"impact", "color": gold, "icon": "bolt"}),
 		# 3 spinning barrage: ระบำปืนคู่ -> วอลทซ์ห่ากระสุน (60) -> เรเควียมพายุลูกโม่ (85)
 		ClassData._sk(g, "twin_spin", "ระบำปืนคู่", "หมุนตัวกระหน่ำยิงปืนคู่รอบทิศ (ใช้กระสุนรูน: +5% ต่อนัด)", 10, 16, 8.0, "burst", 2.8, {"radius": 4.5, "special": "spin", "hit_delay": 0.35, "anim": "2H_Melee_Attack_Spin", "fx": {"rune": 0.05}, "color": rune, "icon": "spin"}),
 		ClassData._sk(g, "barrage_waltz", "วอลทซ์ห่ากระสุน", "หมุนตัววอลทซ์ยิงห่ากระสุนรอบตัว ศัตรูช้าลง 2 วินาที (ใช้กระสุนรูน: +5% ต่อนัด)", 60, 60, 11.0, "burst", 6.6, {"radius": 6.0, "special": "spin", "hit_delay": 0.4, "anim": "2H_Melee_Attack_Spin", "fx": {"rune": 0.05, "slow": 2.0}, "color": rune, "icon": "spin"}),
@@ -74,10 +74,10 @@ static func skills() -> Array:
 		# 4 glyph rain: ฝนกระสุนวงเวท -> วงเวทห่ากระสุน (70) -> สามวงเวทถล่ม (90)
 		ClassData._sk(g, "glyph_rain", "ฝนกระสุนวงเวท", "ยิงขึ้นฟ้าเปิดวงเวท กระสุนรูนตกลงมาเป็นฝนถล่มพื้นที่เป้าหมาย", 15, 20, 10.0, "blast", 3.4, {"radius": 4.5, "range": 11.0, "special": "rain", "hit_delay": 0.45, "anim": "Spellcast_Raise", "vfx": &"impact", "color": glyph, "icon": "rain"}),
 		ClassData._sk(g, "glyph_downpour", "วงเวทห่ากระสุน", "วงเวทยักษ์กลางฟ้าเทห่ากระสุนรูนลงพื้นที่กว้าง ศัตรูช้าลง 3 วินาที", 70, 74, 15.0, "blast", 12.0, {"radius": 8.0, "range": 12.0, "special": "rain", "hit_delay": 0.5, "anim": "Spellcast_Raise", "fx": {"slow": 3.0}, "vfx": &"impact", "color": glyph, "icon": "rain"}),
-		ClassData._sk(g, "triple_glyph", "สามวงเวทถล่ม", "วงเวทสามชั้นซ้อนกลางฟ้า เทห่ากระสุนรูนถล่มพื้นที่กว้าง ศัตรูเกราะแตก 20% นาน 8 วินาที", 90, 104, 17.0, "blast", 14.5, {"radius": 8.5, "range": 12.0, "special": "rain", "hit_delay": 0.55, "anim": "Spellcast_Long", "fx": {"shred": [0.2, 8.0]}, "vfx": &"impact", "color": glyph, "icon": "rain"}),
+		ClassData._sk(g, "triple_glyph", "สามวงเวทถล่ม", "วงเวทสามชั้นซ้อนกลางฟ้า เทห่ากระสุนรูนถล่มพื้นที่กว้าง ศัตรูเกราะแตก 20% นาน 8 วินาที", 90, 104, 17.0, "blast", 19.0, {"radius": 8.5, "range": 12.0, "special": "rain", "hit_delay": 0.55, "anim": "Spellcast_Long", "fx": {"shred": [0.2, 8.0]}, "vfx": &"impact", "color": glyph, "icon": "rain"}),
 		# 5 gun kata, the dash: ปืนกาตะ -> กาตะเงามนตรา (80)
 		ClassData._sk(g, "gun_kata", "ปืนกาตะ", "ร่างมนตราพุ่งทะลวงฝูงศัตรูด้วยท่าปืนกาตะ ยิงใส่ศัตรู 4 ตัวที่ผ่าน (กระสุนรูน: ยิงเพิ่มทุก 2 นัด)", 20, 24, 9.0, "fan", 3.6, {"hits": 4, "range": 10.0, "hit_delay": 0.3, "anim": "Dualwield_Melee_Attack_Chop", "fx": {"rune": 0.03, "rune_bounce": 1}, "vfx": &"impact", "color": violet, "icon": "triple"}),
-		ClassData._sk(g, "phantom_kata", "กาตะเงามนตรา", "ร่างเงามนตราสามร่างพุ่งร่ายกาตะทะลวงฝูงศัตรู ยิงใส่ศัตรู 7 ตัว ศัตรูช้าลง 2 วินาที (กระสุนรูน: ยิงเพิ่มทุก 2 นัด)", 80, 86, 12.0, "fan", 6.0, {"hits": 7, "range": 12.0, "hit_delay": 0.35, "anim": "Dualwield_Melee_Attack_Chop", "fx": {"rune": 0.03, "rune_bounce": 1, "slow": 2.0}, "vfx": &"impact", "color": violet, "icon": "triple"}),
+		ClassData._sk(g, "phantom_kata", "กาตะเงามนตรา", "ร่างเงามนตราสามร่างพุ่งร่ายกาตะทะลวงฝูงศัตรู ยิงใส่ศัตรู 7 ตัว ศัตรูช้าลง 2 วินาที (กระสุนรูน: ยิงเพิ่มทุก 2 นัด)", 80, 86, 12.0, "fan", 8.0, {"hits": 7, "range": 12.0, "hit_delay": 0.35, "anim": "Dualwield_Melee_Attack_Chop", "fx": {"rune": 0.03, "rune_bounce": 1, "slow": 2.0}, "vfx": &"impact", "color": violet, "icon": "triple"}),
 		# 6 the draw: ชักปืนไว -> สมาธิตาเหยี่ยว (60) -> วิญญาณนักแม่นปืน (90)
 		ClassData._sk(g, "quick_draw", "ชักปืนไว", "ชักปืนไวดั่งสายฟ้า บรรจุกระสุนรูนเต็มลูกโม่ทันที โจมตี +20% คริติคอล +10% นาน 1 นาที (เฉพาะตัว)", 30, 24, 28.0, "self", 0.0, {"fx": {"load": 6, "buff": {"atk": 0.2, "crit": 0.1, "secs": 60.0}}, "anim": "Cheer", "vfx": &"aura", "color": gold, "icon": "boots"}),
 		ClassData._sk(g, "deadeye_focus", "สมาธิตาเหยี่ยว", "จิตนิ่งดั่งเหยี่ยว บรรจุกระสุนรูนเต็มลูกโม่ โจมตี +45% คริติคอล +15% นาน 1 นาที (เฉพาะตัว)", 60, 50, 34.0, "self", 0.0, {"fx": {"load": 6, "buff": {"atk": 0.45, "crit": 0.15, "secs": 60.0}}, "anim": "Cheer", "vfx": &"aura", "color": gold, "icon": "boots"}),
@@ -87,7 +87,7 @@ static func skills() -> Array:
 		ClassData._sk(g, "bullet_time_execution", "ประหารกาลเวลา", "หยุดกาลเวลาแล้วยิงประหารศัตรูตัวเดียว มึนงง 1 วินาที ถ้า HP ศัตรูต่ำกว่า 35% แรงขึ้น 80% (ใช้กระสุนรูน: +6% ต่อนัด)", 76, 80, 11.0, "single", 15.0, {"range": 12.0, "projectile": false, "hit_delay": 0.55, "anim": "Spellcast_Shoot", "fx": {"rune": 0.06, "stun": 1.0, "execute": [0.35, 0.8]}, "vfx": &"light", "color": violet, "icon": "light"}),
 		# 8 ultimate, all six rounds: พิพากษาหกนัด (50) -> ลูกโม่วันสิ้นโลก (100)
 		ClassData._sk(g, "six_rune_judgment", "พิพากษาหกนัด", "รัวกระสุนรูนหกนัดใส่ศัตรูตัวเดียวในพริบตา ยิ่งบรรจุไว้มากยิ่งแรง (ใช้กระสุนรูน: +10% ต่อนัด)", 50, 60, 15.0, "single", 24.0, _x(shot, {"range": 12.0, "hit_delay": 0.6, "anim": "Spellcast_Long", "fx": {"rune": 0.1}, "vfx": &"light", "color": rune, "icon": "meteor"})),
-		ClassData._sk(g, "revolver_apocalypse", "ลูกโม่วันสิ้นโลก", "ลูกโม่มนตรายักษ์หมุนกลางฟ้า ยิงกระสุนรูนถล่มพื้นที่กว้างมาก ศัตรูมึนงง 1 วินาที (ใช้กระสุนรูน: +10% ต่อนัด)", 100, 170, 20.0, "blast", 20.0, {"radius": 10.0, "range": 13.0, "hit_delay": 0.9, "anim": "Spellcast_Long", "fx": {"rune": 0.1, "stun": 1.0}, "vfx": &"light", "color": rune, "icon": "meteor"}),
+		ClassData._sk(g, "revolver_apocalypse", "ลูกโม่วันสิ้นโลก", "ลูกโม่มนตรายักษ์หมุนกลางฟ้า ยิงกระสุนรูนถล่มพื้นที่กว้างมาก ศัตรูมึนงง 1 วินาที (ใช้กระสุนรูน: +10% ต่อนัด)", 100, 170, 20.0, "blast", 48.0, {"radius": 10.0, "range": 13.0, "hit_delay": 0.9, "anim": "Spellcast_Long", "fx": {"rune": 0.1, "stun": 1.0}, "vfx": &"light", "color": rune, "icon": "meteor"}),
 	]
 
 

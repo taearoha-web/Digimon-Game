@@ -14,7 +14,7 @@ extends Node
 ## built (MuayThai.finisher, combo_power) like the old god skill's last beat.
 ##
 ## Damage (per target in reach, the same TOTAL as the old five-beat god skill): the skill's
-## multiplier M (21.0 since the 30 Nov 2026 balance, was 56.7; x star rank) is split into PUNCH_SHARE for the punches, divided over
+## multiplier M (SkillLadder; x star rank) is split into PUNCH_SHARE for the punches, divided over
 ## the punches the fighter can throw in SECS at its attack speed when the form begins
 ## ([member planned]), and FINISH_SHARE for the finisher (which grows by the spent combo,
 ## x1.4 at the full 20 stacks the punches always reach). Punches the fighter never threw
@@ -118,9 +118,9 @@ static func active(caster: Variant) -> bool:
 	return form != null and form.clock >= 0.0 and form.clock < SECS
 
 
-## In the form every normal attack hits BASIC_POWER times as hard: the fighter's own blow
-## on its target (Hero / Rival basic attack, basic_mult) and the spirit's punch round it
-## (punch_mult). A static var so a test can weigh the form at x1 against the old skill.
+## In the form every normal attack of the fighter (Hero / Rival basic attack, basic_mult)
+## hits BASIC_POWER times as hard; the spirit's punches round it are the skill's own
+## multiplier (punch_mult). A static var so a test can weigh the form at x1.
 static var basic_power := 3.0
 
 
@@ -368,7 +368,7 @@ func _exit_tree() -> void:
 
 ## Damage of one punch on each foe in reach (a multiplier on ATK).
 func punch_mult() -> float:
-	return power * HeroStats.SKILL_POWER * PUNCH_SHARE / float(maxi(planned, 1)) * basic_power
+	return power * HeroStats.SKILL_POWER * PUNCH_SHARE / float(maxi(planned, 1))
 
 
 ## The finisher's share: its own and every punch not thrown.
@@ -491,4 +491,4 @@ func _slam(body: Node3D) -> void:
 		var rival := body as Rival
 		var fx: Dictionary = skill.get("fx", {})
 		for victim in foes(rival, finish_radius):
-			rival._hit(victim, power * HeroStats.SKILL_POWER * share, color, fx)
+			rival._hit(victim, power * HeroStats.SKILL_POWER * share * SkillLadder.share_of(rival, skill), color, fx)

@@ -212,7 +212,9 @@ func _cast_and_fight() -> void:
 	ref_mob.taken = before
 	var ratio := float(total) / (float(reference) / float(samples))
 	print("hanuman total %d vs one-target old total %.0f: ratio %.3f" % [total, float(reference) / float(samples), ratio])
-	check(ratio > 0.9 and ratio < 1.1, "total damage within 10%% of the old skill's (ratio %.3f)" % ratio)
+	# Each blow in full on the foe he strikes and SWEEP_SHARE of it on the others by it.
+	var most := (1.0 + HanumanAvatar.SWEEP_SHARE * (mobs.size() - 1)) * 1.1
+	check(ratio > 0.9 + HanumanAvatar.SWEEP_SHARE and ratio <= most, "his blows sweep the pack: x%.2f of one blast on one foe (at most x%.2f)" % [ratio, most])
 	hero.stats.crit = crit
 	field.queue_free()
 	await field.tree_exited

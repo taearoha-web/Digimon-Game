@@ -1,8 +1,8 @@
 extends RefCounted
 ## จอมเวทย์ร่ม (Parasol): a caster whose magic umbrella flings petals and rainbow light,
 ## shelters its bearer and, opened wide, fires a straight beam held for ten seconds
-## ("beam": ParasolBeam). [single, area] tuning per level band, the last for the star skills.
-const TUNE := [[1.15, 0.85], [1.1, 0.85], [1.05, 0.85], [0.95, 0.9]]
+## ("beam": ParasolBeam). [single, area] tuning per level band.
+const TUNE := [[1.15, 0.85], [1.1, 0.85], [1.05, 0.85]]
 
 const LINES := [
 	["petal_bolt", "rainbow_bolt", "celestial_petal"],
@@ -44,16 +44,16 @@ static func skills() -> Array:
 		ClassData._sk(p, "hundred_blossom_vortex", "วังวนร้อยบุปผา", "วังวนดอกไม้ร้อยพันธุ์หมุนขึ้นฟ้ารอบตัว ศัตรูมึนงง 1 วินาที ช้าลง 3 วินาที", 85, 92, 13.0, "burst", 9.6, {"radius": 7.0, "hit_delay": 0.45, "anim": "2H_Melee_Attack_Spin", "fx": {"stun": 1.0, "slow": 3.0}, "vfx": &"light", "color": violet, "icon": "spin"}),
 		ClassData._sk(p, "flying_parasol", "ร่มบินวน", "ปล่อยร่มเวทย์บินหมุนไปชนศัตรู 4 ตัวแล้ววนกลับเข้ามือ", 15, 20, 9.0, "chain", 3.3, {"hits": 4, "range": 11.0, "hit_delay": 0.3, "anim": "Spellcast_Shoot", "vfx": &"light", "color": red, "icon": "bolt"}),
 		ClassData._sk(p, "twin_parasols", "ร่มคู่ร่ายรำ", "ร่มเวทย์คู่แดงฟ้าบินไขว้ชนศัตรู 6 ตัว ศัตรูอ่อนแรง 10% นาน 6 วินาที", 70, 70, 11.0, "chain", 5.6, {"hits": 6, "range": 12.0, "hit_delay": 0.32, "anim": "Spellcast_Shoot", "fx": {"weaken": [0.1, 6.0]}, "vfx": &"light", "color": sky, "icon": "bolt"}),
-		ClassData._sk(p, "nine_parasols", "นพเก้าร่มสวรรค์", "ร่มเวทย์เก้าสีบินกวาดศัตรู 9 ตัว ศัตรูอ่อนแรง 15% นาน 8 วินาที", 90, 96, 13.0, "chain", 7.0, {"hits": 9, "range": 12.5, "hit_delay": 0.35, "anim": "Spellcast_Raise", "fx": {"weaken": [0.15, 8.0]}, "vfx": &"light", "color": gold, "icon": "bolt"}),
+		ClassData._sk(p, "nine_parasols", "นพเก้าร่มสวรรค์", "ร่มเวทย์เก้าสีบินกวาดศัตรู 9 ตัว ศัตรูอ่อนแรง 15% นาน 8 วินาที", 90, 96, 13.0, "chain", 15.5, {"hits": 9, "range": 12.5, "hit_delay": 0.35, "anim": "Spellcast_Raise", "fx": {"weaken": [0.15, 8.0]}, "vfx": &"light", "color": gold, "icon": "bolt"}),
 		ClassData._sk(p, "petal_rain", "ฝนบุปผาเวท", "โยนร่มขึ้นฟ้าโปรยฝนกลีบดอกไม้เวทลงพื้นที่เป้าหมาย ศัตรูช้าลง 2 วินาที", 20, 24, 10.0, "blast", 3.5, {"radius": 5.0, "range": 11.0, "hit_delay": 0.5, "anim": "Spellcast_Raise", "fx": {"slow": 2.0}, "vfx": &"light", "color": petal, "icon": "meteor"}),
-		ClassData._sk(p, "star_petal_rain", "ฝนดาวบุปผา", "ร่มยักษ์บนฟ้าโปรยดาวและกลีบดอกไม้ถล่มพื้นที่กว้าง ศัตรูมึนงง 1 วินาที ช้าลง 3 วินาที", 80, 86, 15.0, "blast", 11.8, {"radius": 7.5, "range": 12.0, "hit_delay": 0.6, "anim": "Spellcast_Raise", "fx": {"stun": 1.0, "slow": 3.0}, "vfx": &"light", "color": violet, "icon": "meteor"}),
+		ClassData._sk(p, "star_petal_rain", "ฝนดาวบุปผา", "ร่มยักษ์บนฟ้าโปรยดาวและกลีบดอกไม้ถล่มพื้นที่กว้าง ศัตรูมึนงง 1 วินาที ช้าลง 3 วินาที", 80, 86, 15.0, "blast", 9.0, {"radius": 7.5, "range": 12.0, "hit_delay": 0.6, "anim": "Spellcast_Raise", "fx": {"stun": 1.0, "slow": 3.0}, "vfx": &"light", "color": violet, "icon": "meteor"}),
 		ClassData._sk(p, "rain_dance", "ระบำเรียกฝน", "ร่ายรำกับร่มเรียกพลังสายฝน พลังโจมตี +25% วิ่งเร็ว +10% นาน 1 นาที (เฉพาะตัว)", 30, 24, 30.0, "self", 0.0, {"fx": {"buff": {"atk": 0.25, "speed": 0.1, "secs": 60.0}}, "anim": "Cheer", "vfx": &"aura", "color": sky, "icon": "bless"}),
 		ClassData._sk(p, "rainbow_waltz", "วอลทซ์สายรุ้ง", "สายรุ้งพันรอบร่ม พลังโจมตี +40% คริติคอล +8% วิ่งเร็ว +10% นาน 1 นาที (เฉพาะตัว)", 60, 50, 34.0, "self", 0.0, {"fx": {"buff": {"atk": 0.4, "crit": 0.08, "speed": 0.1, "secs": 60.0}}, "anim": "Cheer", "vfx": &"aura", "color": petal, "icon": "bless"}),
 		ClassData._sk(p, "sky_dancer", "นางรำเหนือเมฆา", "ร่ายรำเหนือเมฆ พลังโจมตี +55% คริติคอล +12% วิ่งเร็ว +15% นาน 1 นาที (เฉพาะตัว)", 84, 84, 40.0, "self", 0.0, {"fx": {"buff": {"atk": 0.55, "crit": 0.12, "speed": 0.15, "secs": 60.0}}, "anim": "Cheer", "vfx": &"aura", "color": gold, "icon": "bless"}),
 		ClassData._sk(p, "prism_ray", "ลำแสงร่มสายรุ้ง", "กางร่มเล็งไปข้างหน้าแล้วยิงลำแสงสายรุ้งค้าง 10 วินาที เป็นแนวตรงทะลุศัตรูทุกตัวในแนว (เดินช้าลงขณะยิง กดซ้ำหรือใช้สกิลอื่นเพื่อหยุด)", 40, 50, 22.0, "beam", 14.0, {"range": 12.0, "beam": {"secs": 10.0, "tick": 0.5, "len": 13.0, "w": 1.1}, "hit_delay": 0.4, "anim": "Spellcasting", "vfx": &"light", "color": sky, "icon": "bolt"}),
 		ClassData._sk(p, "aurora_ray", "มหาลำแสงออโรร่า", "ร่มเวทย์กางเต็มวง ยิงลำแสงออโรร่าขนาดยักษ์ค้าง 10 วินาที เป็นแนวตรงทะลุศัตรูทุกตัวในแนว เกราะแตก 15% ตลอดที่โดนยิง (เดินช้าลงขณะยิง กดซ้ำหรือใช้สกิลอื่นเพื่อหยุด)", 76, 100, 24.0, "beam", 36.0, {"range": 14.0, "beam": {"secs": 10.0, "tick": 0.5, "len": 16.0, "w": 1.7}, "hit_delay": 0.5, "anim": "Spellcasting", "fx": {"shred": [0.15, 2.0]}, "vfx": &"light", "color": violet, "icon": "bolt"}),
 		ClassData._sk(p, "grand_parasol", "ร่มยักษ์ครอบฟ้า", "ร่มเวทย์ยักษ์หล่นจากฟ้าครอบศัตรูในพื้นที่เป้าหมาย มึนงง 1.2 วินาที", 50, 54, 14.0, "blast", 11.0, {"radius": 7.0, "range": 11.0, "hit_delay": 0.6, "anim": "Spellcast_Raise", "fx": {"stun": 1.2}, "vfx": &"light", "color": red, "icon": "meteor"}),
-		ClassData._sk(p, "blossom_heaven", "สวรรค์หมื่นบุปผา", "ฟ้าทั้งผืนกลายเป็นร่มสวรรค์ กลีบดอกไม้หมื่นกลีบกับแสงรุ้งถล่มพื้นที่กว้างมาก ศัตรูมึนงง 1.5 วินาที อ่อนแรง 15% นาน 8 วินาที", 100, 160, 20.0, "blast", 19.0, {"radius": 10.0, "range": 13.0, "hit_delay": 0.9, "anim": "Spellcast_Long", "fx": {"stun": 1.5, "weaken": [0.15, 8.0]}, "vfx": &"light", "color": gold, "icon": "meteor"}),
+		ClassData._sk(p, "blossom_heaven", "สวรรค์หมื่นบุปผา", "ฟ้าทั้งผืนกลายเป็นร่มสวรรค์ กลีบดอกไม้หมื่นกลีบกับแสงรุ้งถล่มพื้นที่กว้างมาก ศัตรูมึนงง 1.5 วินาที อ่อนแรง 15% นาน 8 วินาที", 100, 160, 20.0, "blast", 38.0, {"radius": 10.0, "range": 13.0, "hit_delay": 0.9, "anim": "Spellcast_Long", "fx": {"stun": 1.5, "weaken": [0.15, 8.0]}, "vfx": &"light", "color": gold, "icon": "meteor"}),
 	]
 
 

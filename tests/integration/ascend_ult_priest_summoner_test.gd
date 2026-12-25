@@ -162,12 +162,12 @@ func _data() -> void:
 		check(not ult.is_empty() and AscendUlt.handles(ult), "%s plays by its own script" % pair[1])
 		check(String(ult.name) == pair[2] and String(ult.desc).begins_with("สกิลเทวาลัย • "), "%s: its new Thai name and description (%s)" % [pair[1], ult.name])
 		var god: Dictionary = StarSkillData.pool(pair[0])[4]
-		check(absf(float(ult.mult) - float(god.mult) * AscendSkillData.ult_power(pair[0])) < 0.001, "%s keeps the Ascension's total multiplier" % pair[1])
+		check(is_equal_approx(float(ult.mult), SkillLadder.great(pair[0], SkillLadder.ULT)) and float(ult.mult) > float(god.mult), "%s: its step of the ladder, above the god skill" % pair[1])
 	var priest := ClassData.find_skill(&"priest", PRIEST)
-	check(String(priest.desc).contains("60%") and String(priest.desc).contains("30%") and String(priest.desc).contains("10 วิ") and String(priest.desc).contains("20%"), "the priest's text names its numbers")
+	check(String(priest.desc).contains("100%") and String(priest.desc).contains("30%") and String(priest.desc).contains("10 วิ") and String(priest.desc).contains("20%"), "the priest's text names its numbers")
 	var summ := ClassData.find_skill(&"summoner", SUMMONER)
 	check(String(summ.desc).contains("80%") and String(summ.desc).contains("+10%") and String(summ.desc).contains("120%"), "the summoner's text names its formula")
-	check(EternalDawnJudgment.DESCENT_SHARE + EternalDawnJudgment.REVIVE_POOL <= 1.0 + EPS and EternalDawnJudgment.DESCENT_SHARE >= 0.5, "the ward's budget: descent a solid share, all within the total")
+	check(_near(EternalDawnJudgment.DESCENT_SHARE, 1.0) and EternalDawnJudgment.REVIVE_POOL <= 0.4 + EPS, "the descent is the whole multiplier, the explosions at most 40%% on top")
 	check(_near(PrimordialBeastCourt.share_for(0), 0.8) and _near(PrimordialBeastCourt.share_for(2), 1.0) and _near(PrimordialBeastCourt.share_for(4), 1.2) and _near(PrimordialBeastCourt.share_for(9), 1.2), "the fusion's formula: 0.8 + 0.1 a summon, capped at four")
 
 
@@ -194,7 +194,7 @@ func _priest_hero() -> void:
 	w.set_process(false)
 	_run(w, EternalDawnJudgment.DESCEND_AT + 0.05)
 	check(w.descended, "the angel descends")
-	check(_shares(hero.log, a, total).size() == 1 and _near(_sum(_shares(hero.log, a, total)), EternalDawnJudgment.DESCENT_SHARE), "the descent strikes the aimed foe for 60%% (%s)" % str(_shares(hero.log, a, total)))
+	check(_shares(hero.log, a, total).size() == 1 and _near(_sum(_shares(hero.log, a, total)), EternalDawnJudgment.DESCENT_SHARE), "the descent strikes the aimed foe in full (%s)" % str(_shares(hero.log, a, total)))
 	check(_near(_sum(_shares(hero.log, b, total)), EternalDawnJudgment.DESCENT_SHARE), "and every foe in the radius")
 	check(not hero.log.has(far.get_instance_id()) and not hero.log.has(d.get_instance_id()), "never a foe outside it")
 	check(w.covers(hero) and w.covers(c1) and w.covers(c2) and not w.covers(a), "the hero and its companions are guarded, a monster is not")
@@ -215,7 +215,7 @@ func _priest_hero() -> void:
 	await _frames()
 	check(w.saves == 3 and _near(_sum(_shares(hero.log, d, total)), EternalDawnJudgment.REVIVE_POOL), "a foe never takes more than 40%% from the explosions")
 	for mob in [a, b, d, far]:
-		check(_sum(_shares(hero.log, mob, total)) <= 1.0 + EPS, "a foe never takes more than the whole multiplier (%.3f)" % _sum(_shares(hero.log, mob, total)))
+		check(_sum(_shares(hero.log, mob, total)) <= 1.0 + EternalDawnJudgment.REVIVE_POOL + EPS, "a foe never takes more than the whole and the explosions' pool (%.3f)" % _sum(_shares(hero.log, mob, total)))
 	# Once each: the second fall is real.
 	c1.take_damage(1.0e12, a)
 	check(c1.is_dead() and w.saves == 3, "a companion is saved once a cast: the second fall is real")
@@ -301,7 +301,7 @@ func _priest_ai() -> void:
 		return
 	w.set_process(false)
 	_run(w, EternalDawnJudgment.DESCEND_AT + 0.05)
-	check(_near(_sum(_shares(rival.log, hero, total)), EternalDawnJudgment.DESCENT_SHARE), "its descent strikes the hero for 60%% (%s)" % str(_shares(rival.log, hero, total)))
+	check(_near(_sum(_shares(rival.log, hero, total)), EternalDawnJudgment.DESCENT_SHARE), "its descent strikes the hero in full (%s)" % str(_shares(rival.log, hero, total)))
 	check(w.covers(rival) and not w.covers(hero), "it guards its own side, not the hero")
 	rival.take_hit(rival.hp + 1000, false, Color.WHITE, hero)
 	check(not rival.is_dead() and not rival.duel_over and rival.hp == maxi(1, int(round(float(rival.max_hp) * EternalDawnJudgment.REVIVE_HP))), "the AI's fall is turned into 30%% HP (%d / %d)" % [rival.hp, rival.max_hp])

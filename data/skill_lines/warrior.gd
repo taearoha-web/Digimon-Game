@@ -5,19 +5,18 @@ extends RefCounted
 ## available: the unlock level for a line's first stage, the evolution level after.
 
 ## [single-target, area] damage factors (ClassData.skill_tune) of the stages available
-## at Lv.1-35 / Lv.36-75 / Lv.76-100 (and the star skills). Measured with
+## at Lv.1-35 / Lv.36-75 / Lv.76-100. Measured with
 ## tests/tools/class_dps_probe.tscn at Lv.26 (snow), Lv.70 (storm) and Lv.100 ★200
 ## (lotus_sanctum) so the class's DPS stayed where it was before the rework.
 ## Retuned 30 Nov 2026 to its role band (damage 0.85-1.15 of M, ClassData.TUNE); the
-## fourth pair tunes the star skills (★50-★300, the ★500 ultimate) apart from the
-## Lv.76-100 kit. Uncapped class_dps_probe (single-target bursts on the bar, the lone
+## star skills have their own table (SkillLadder). Uncapped class_dps_probe (single-target bursts on the bar, the lone
 ## dummy pinned), single/pack x M, before -> after:
 ##   Lv.60 1.01/0.99 -> 1.04/1.04
 ##   ★200 0.98/0.96 -> 0.97/0.94
 ##   ★300 1.21/1.02 -> 1.08/1.04
 ##   ★500 1.10/0.80 -> 1.08/0.72
 ## Before: [[1.016, 1.6], [1.2, 0.85], [1.149, 1.183]].
-const TUNE := [[1.016, 1.6], [1.2, 0.85], [0.75, 1.4], [1.149, 1.33]]
+const TUNE := [[1.016, 1.6], [1.2, 0.85], [0.75, 1.4]]
 
 ## The 8 lines in bar order, each its stage ids, first stage first. A line's id is
 ## its first stage's id: the bar slot and the skill's star rank are kept under it.
@@ -73,9 +72,9 @@ static func skills() -> Array:
 		ClassData._sk(w, "bone_crash", "Bone Crash", "ทุบพื้นถล่มศัตรูรอบตัว มึนงง 1.2 วินาที", 60, 58, 12.0, "burst", 4.8, {"radius": 5.2, "fx": {"stun": 1.2}, "vfx": &"impact", "color": Color("ff8a4a"), "icon": "spin"}),
 		ClassData._sk(w, "double_crash", "Double Crash", "กระแทกสองครั้งติด ศัตรูรอบตัวบาดเจ็บหนัก มึนงง 1.2 วินาที", 80, 80, 11.0, "burst", 9.5, {"radius": 5.5, "fx": {"stun": 1.2}, "vfx": &"impact", "color": Color("ff7a3a"), "icon": "spin"}),
 		# 5 long reach: Sword Blast -> Piercing (60) -> Divine Piercing (90)
-		ClassData._sk(w, "sword_blast", "Sword Blast", "ปล่อยคลื่นดาบพุ่งไปไกลใส่ศัตรู", 20, 24, 8.0, "single", 9.5, {"range": 9.0, "projectile": true, "vfx": &"impact", "color": Color("ffb04a"), "icon": "sword"}),
-		ClassData._sk(w, "piercing", "Piercing", "ดาบพุ่งทะลวงศัตรู 6 ตัวต่อเนื่อง", 60, 62, 12.0, "chain", 5.5, {"hits": 6, "range": 9.0, "vfx": &"slash", "color": Color("ffd27a"), "icon": "sword"}),
-		ClassData._sk(w, "divine_piercing", "Divine Piercing", "ดาบศักดิ์สิทธิ์พุ่งไปที่ศัตรู 8 ทิศ", 90, 100, 14.0, "fan", 5.5, {"hits": 8, "range": 12.0, "vfx": &"light", "color": Color("fff0a0"), "icon": "triple"}),
+		ClassData._sk(w, "sword_blast", "Sword Blast", "ปล่อยคลื่นดาบพุ่งไปไกลใส่ศัตรู", 20, 24, 8.0, "single", 7.5, {"range": 9.0, "projectile": true, "vfx": &"impact", "color": Color("ffb04a"), "icon": "sword"}),
+		ClassData._sk(w, "piercing", "Piercing", "ดาบพุ่งทะลวงศัตรู 6 ตัวต่อเนื่อง", 60, 62, 12.0, "chain", 18.5, {"hits": 6, "range": 9.0, "vfx": &"slash", "color": Color("ffd27a"), "icon": "sword"}),
+		ClassData._sk(w, "divine_piercing", "Divine Piercing", "ดาบศักดิ์สิทธิ์พุ่งไปที่ศัตรู 8 ทิศ", 90, 100, 14.0, "fan", 15.0, {"hits": 8, "range": 12.0, "vfx": &"light", "color": Color("fff0a0"), "icon": "triple"}),
 		# 6 attack buff: Concentration -> Berserker (60) -> Triumph of Valhalla (96)
 		ClassData._sk(w, "concentration", "Concentration", "ATK +30% คริติคอล +15% นาน 1 นาที", 30, 24, 30.0, "self", 0.0, {"fx": {"buff": {"atk": 0.3, "crit": 0.15, "secs": 60.0}}, "color": Color("ffb04a"), "icon": "roar"}),
 		ClassData._sk(w, "berserker", "Berserker", "ATK +55% วิ่งเร็ว +15% นาน 1 นาที", 60, 44, 36.0, "self", 0.0, {"fx": {"buff": {"atk": 0.55, "speed": 0.15, "secs": 60.0}}, "color": Color("ff4a3a"), "icon": "roar"}),

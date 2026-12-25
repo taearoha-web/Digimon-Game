@@ -27,7 +27,7 @@ static func hero_total(hero: Hero, skill: Dictionary) -> float:
 
 
 static func rival_total(rival: Rival, skill: Dictionary) -> float:
-	return float(skill.get("mult", 0.0)) * HeroStats.SKILL_POWER * SkillRank.power(rival.skill_rank(skill))
+	return float(skill.get("mult", 0.0)) * HeroStats.SKILL_POWER * SkillRank.power(rival.skill_rank(skill)) * SkillLadder.share_of(rival, skill)
 
 
 static func ally_total(ally: Companion, skill: Dictionary) -> float:
@@ -132,7 +132,8 @@ static func hit_point(node: Node3D) -> Vector3:
 ## carrying only [param fx].
 static func strike(skill: Dictionary, fx: Dictionary) -> Dictionary:
 	return {"id": String(skill.get("id", "")), "name": String(skill.get("name", "")), "class": skill.get("class", &""),
-		"star": 0, "shape": "single", "level": 40, "mult": 1.0, "color": skill.get("color", Color.WHITE), "vfx": &"light", "fx": fx}
+		"star": 0, "shape": "single", "level": 40, "mult": 1.0, "color": skill.get("color", Color.WHITE), "vfx": &"light", "fx": fx,
+		SkillLadder.PVP_KEY: float(skill.get(SkillLadder.PVP_KEY, 1.0))}
 
 
 ## One blow of [param mult] (a share of the whole) on [param foe]. The hero's goes through

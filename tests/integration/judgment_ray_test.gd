@@ -33,11 +33,11 @@ func _ready() -> void:
 	Game.profile.loadout[0]="judgment_ray"
 	TestHero.ready_skills()
 	var skill:=ClassData.find_skill(&"mage","judgment_ray")
-	# Class balance scales the multiplier (ClassData.skill_tune); the base design stays 24.
+	# Class balance scales the multiplier (ClassData.skill_tune); the base design is 21.5.
 	# Skill lines: Judgment Ray is the Lv.90 last stage of the Fire Bolt line (mana in step).
-	var tune:=ClassData.skill_tune(&"mage",int(skill.level),false,"single")
+	var tune:=ClassData.skill_tune(&"mage",int(skill.level),"single")
 	check(skill.shape=="single" and not skill.projectile,"one target; no travelling projectile")
-	check(ClassData.line_of(&"mage","judgment_ray")=="fire_bolt" and int(skill.level)==90 and int(skill.mp)>=100 and is_equal_approx(float(skill.cd),minf(12.0,ClassData.SKILL_CD_MAX)) and is_equal_approx(skill.mult,24.0*ClassData.damage_curve(int(skill.level))*tune),"Lv.90 stage: its mana, cooldown and damage curve (mp %d)"%int(skill.mp))
+	check(ClassData.line_of(&"mage","judgment_ray")=="fire_bolt" and int(skill.level)==90 and int(skill.mp)>=100 and is_equal_approx(float(skill.cd),minf(12.0,ClassData.SKILL_CD_MAX)) and is_equal_approx(skill.mult,21.5*ClassData.damage_curve(int(skill.level))*tune),"Lv.90 stage: its mana, cooldown and damage curve (mp %d)"%int(skill.mp))
 	var field:=Node3D.new()
 	add_child(field)
 	var hero:=Hero.new()
@@ -82,9 +82,9 @@ func _ready() -> void:
 	seq.set_process(false)
 	seq._process(0.25)
 	check(mobs[0].hits==1 and mobs[1].hits==0,"pillar deals exactly one hit; adjacent enemy untouched")
-	# Rank one at ATK 100 on DEF 0: the base design 24 on the stage's damage curve, rolled
+	# Rank one at ATK 100 on DEF 0: the base design 21.5 on the stage's damage curve, rolled
 	# 92-108% (the stage's level comes from its line: it was Lv.96 before skill lines).
-	var design:=24.0*ClassData.damage_curve(int(skill.level))*100.0
+	var design:=21.5*ClassData.damage_curve(int(skill.level))*100.0
 	check(mobs[0].damage>=int(design*0.92*HeroStats.SKILL_POWER*tune)-1 and mobs[0].damage<=int(design*1.08*HeroStats.SKILL_POWER*tune)+1,"real single hit retains expected rank-one damage roll (%d)"%mobs[0].damage)
 	check(seq.art._beam.visible and is_equal_approx(seq.art._beam.scale.y,JudgmentRayArt.HEIGHT),"pillar reaches ground on the damage frame")
 	seq._process(0.4)

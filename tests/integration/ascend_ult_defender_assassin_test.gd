@@ -90,15 +90,15 @@ func _data() -> void:
 	check(AscendUlt.handles(wall) and AscendUlt.handles(cut), "both ultimates play through their own scripts")
 	check(String(wall.name) == "กำแพงโล่ถล่ม" and String(cut.name) == "ประหารเลือดพร่อง", "the new names (%s, %s)" % [wall.name, cut.name])
 	check(String(wall.desc).begins_with("สกิลเทวาลัย • ") and String(cut.desc).begins_with("สกิลเทวาลัย • "), "the descriptions keep their prefix")
-	check(String(wall.desc).contains("10 เมตร") and String(wall.desc).contains("DEF 50%") and String(cut.desc).contains("x3") and String(cut.desc).contains("30%") and String(cut.desc).contains("เจาะเกราะ 100%"), "the descriptions name the numbers")
+	check(String(wall.desc).contains("10 เมตร") and String(wall.desc).contains("DEF 50%") and String(cut.desc).contains("x1.5") and String(cut.desc).contains("30%") and String(cut.desc).contains("เจาะเกราะ 30%"), "the descriptions name the numbers")
 	check(is_equal_approx(AscendUlt.lead(wall), Wall.LEAD) and is_equal_approx(AscendUlt.lead(cut), Cut.LEAD), "their own cast locks")
 	check(is_equal_approx(Wall.CONTACT_SHARE + Wall.CRUSH_SHARE, 1.0), "the wall's two hits share the whole multiplier")
 	# The DEF factor: half ATK, half DEF, DEF counted up to 3x ATK.
 	check(is_equal_approx(Wall.factor(1000.0, 1000.0), 1.0) and is_equal_approx(Wall.factor(1000.0, 0.0), 0.5) and is_equal_approx(Wall.factor(1000.0, 2000.0), 1.5), "factor = 0.5 + 0.5 DEF/ATK")
 	check(is_equal_approx(Wall.factor(1000.0, 1.0e7), 2.0), "DEF is capped at 3x ATK (x2.0 at most)")
-	# The HP curve: x1 at full, smooth, x3 at 30% and under.
-	check(is_equal_approx(Cut.hp_scale(1.0), 1.0) and is_equal_approx(Cut.hp_scale(0.3), 3.0) and is_equal_approx(Cut.hp_scale(0.05), 3.0), "x1 at full HP, x3 at 30% and under")
-	check(is_equal_approx(Cut.hp_scale(0.65), 2.0), "x2 half way (65%%): %.3f" % Cut.hp_scale(0.65))
+	# The HP curve: x1 at full, smooth, PEAK at 30% and under.
+	check(is_equal_approx(Cut.hp_scale(1.0), 1.0) and is_equal_approx(Cut.hp_scale(0.3), Cut.PEAK) and is_equal_approx(Cut.hp_scale(0.05), Cut.PEAK), "x1 at full HP, x1.5 at 30% and under")
+	check(is_equal_approx(Cut.hp_scale(0.65), 1.25), "x1.25 half way (65%%): %.3f" % Cut.hp_scale(0.65))
 	var prev := 0.0
 	var smooth := true
 	for i in 101:
@@ -252,6 +252,7 @@ func _cut_hero() -> void:
 	var hero: RecHero = parts[1]
 	var a := _mob(field, hero, Vector3(5, 0, 0))
 	var other := _mob(field, hero, Vector3(6, 0, 3))
+	var beyond := _mob(field, hero, Vector3(5, 0, 24))
 	hero.target = a
 	await get_tree().process_frame
 	var skill := hero._ranked(ClassData.find_skill(&"assassin", CUT))
@@ -264,11 +265,12 @@ func _cut_hero() -> void:
 	check(await _until_done(field, CUT), "the execution frees itself")
 	check(hero.visual.visible, "and shows again")
 	check(_hits(hero, a) == 1 and absf(_sum(hero, a) - full) <= full * 0.001, "ONE slash on the aimed foe at full HP: x1 (%.2f of %.2f)" % [_sum(hero, a), full])
-	check(_hits(hero, other) == 0, "single target: nobody else is hit")
+	check(_hits(hero, other) == 1 and absf(_sum(hero, other) - full * Cut.NIGHT_SHARE) <= full * 0.001, "the night cuts the foe beside it for 80%% (%.2f of %.2f)" % [_sum(hero, other), full])
+	check(_hits(hero, beyond) == 0, "never one outside its 10 m")
 	check(hero.global_position.x > a.global_position.x + 0.5, "the assassin stands behind its foe (x %.2f)" % hero.global_position.x)
 	await _free(field)
 	# The HP curve on the hit (cast straight at the release).
-	for pair in [[0.5, Cut.hp_scale(0.5)], [0.2, 3.0], [0.3, 3.0], [0.9, Cut.hp_scale(0.9)]]:
+	for pair in [[0.5, Cut.hp_scale(0.5)], [0.2, Cut.PEAK], [0.3, Cut.PEAK], [0.9, Cut.hp_scale(0.9)]]:
 		parts = _field(&"assassin")
 		field = parts[0]
 		hero = parts[1]
@@ -280,24 +282,28 @@ func _cut_hero() -> void:
 		await _until_done(field, CUT)
 		check(absf(_sum(hero, a) - full * float(pair[1])) <= full * 0.002, "at %d%% HP: x%.3f (%.2f)" % [int(float(pair[0]) * 100.0), float(pair[1]), _sum(hero, a) / full])
 		await _free(field)
-	# All of its DEF ignored: an armoured foe takes the slash in full; an ordinary hit on it
-	# (the control) is all but stopped.
+	# 30% of its DEF ignored: on an armoured foe the slash lands 1.4 times what an ordinary hit
+	# (the control) does.
 	parts = _field(&"assassin")
 	field = parts[0]
 	hero = parts[1]
 	a = _mob(field, hero, Vector3(4, 0, 0))
-	a.stats.def = 1000000.0
+	a.stats.def = 20000.0
 	hero.target = a
 	await get_tree().process_frame
+	hero.stats["crit"] = -1.0
 	var before := a.hp
+	var bare := skill.duplicate()
+	bare["fx"] = {}
+	hero._deal(a, full, Color.WHITE, &"light", false, bare)
+	var plain := before - a.hp
+	a.hp = a.max_hp
 	AscendUlt.hero_cast(hero, skill, hero.global_position, a)
 	await _until_done(field, CUT)
-	var dealt := before - a.hp
-	var raw := float(hero.stats.atk) * full * HeroStats.SKILL_POWER
-	check(dealt >= int(raw * 0.85), "the slash ignores the foe's DEF (%d of ~%d raw)" % [dealt, int(raw)])
-	before = a.hp
-	hero._deal(a, full, Color.WHITE, &"light", false, skill)
-	check(before - a.hp < int(raw * 0.01), "the control hit without the mark is mitigated (%d)" % (before - a.hp))
+	var dealt := a.max_hp - a.hp
+	# (1 / 0.7 of it, both rolled within 8%.)
+	var ratio := float(dealt) / maxf(float(plain), 1.0)
+	check(ratio > 1.2 and ratio < 1.7, "the slash ignores 30%% of the foe's DEF (x%.2f of an ordinary hit: %d, %d)" % [ratio, dealt, plain])
 	await _free(field)
 	# No target: the nearest foe within reach; nothing at all out of reach.
 	parts = _field(&"assassin")
@@ -309,7 +315,7 @@ func _cut_hero() -> void:
 	await get_tree().process_frame
 	AscendUlt.hero_cast(hero, skill, hero.global_position, null)
 	await _until_done(field, CUT)
-	check(_hits(hero, near) == 1 and _hits(hero, far) == 0, "no target: the nearest foe in reach is executed")
+	check(absf(_sum(hero, near) - full) <= full * 0.002 and _sum(hero, far) < full, "no target: the nearest foe in reach is executed")
 	await _free(field)
 	parts = _field(&"assassin")
 	field = parts[0]
@@ -435,9 +441,9 @@ func _ai() -> void:
 	whole = float(skill.mult) * HeroStats.SKILL_POWER * SkillRank.power(rival.skill_rank(skill))
 	var through := Cut.pierce_through(rival, hero)
 	print("  AI cut: hero DEF %.0f, after the AI's pierce %.0f" % [hero.effective_def(), ClassRoles.pierced(rival, hero.effective_def())])
-	# On a player the slash ignores Hero.EXECUTE_PVP_IGNORE (90%) of the DEF, not all of it.
+	# On a player too the slash ignores PIERCE (30%) of the DEF.
 	var kept := ClassRoles.pierced(rival, hero.effective_def())
-	check(is_equal_approx(through, (100.0 + kept) / (100.0 + kept * (1.0 - Hero.EXECUTE_PVP_IGNORE))) and through > 1.5, "the AI's slash is raised past 90%% of the hero's DEF (x%.2f)" % through)
+	check(is_equal_approx(through, (100.0 + kept) / (100.0 + kept * (1.0 - Cut.PIERCE))) and through > 1.2, "the AI's slash is raised past 30%% of the hero's DEF (x%.2f)" % through)
 	check(AscendUlt.rival_cast(rival, skill, hero.global_position, hero), "an AI fighter's cast plays the execution")
 	await _until_done(field, CUT)
 	check(rival.log.size() == 1 and rival.log[0].victim == hero, "one slash, on the hero only (%d)" % rival.log.size())

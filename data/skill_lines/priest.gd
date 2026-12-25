@@ -7,12 +7,11 @@ extends RefCounted
 ## AI buff kit find it by line id.
 
 ## [single-target, area] damage factors (ClassData.skill_tune) of the stages available
-## at Lv.1-35 / Lv.36-75 / Lv.76-100 (and the star skills). Measured with
+## at Lv.1-35 / Lv.36-75 / Lv.76-100. Measured with
 ## tests/tools/class_dps_probe.tscn at Lv.26 (snow), Lv.70 (storm) and Lv.100 ★200
 ## (lotus_sanctum) so the class's DPS stayed where it was before the rework.
 ## Retuned 30 Nov 2026 to its role band (support 0.65-0.75 of M, ClassData.TUNE); the
-## fourth pair tunes the star skills (★50-★300, the ★500 ultimate) apart from the
-## Lv.76-100 kit. Uncapped class_dps_probe (single-target bursts on the bar, the lone
+## star skills have their own table (SkillLadder). Uncapped class_dps_probe (single-target bursts on the bar, the lone
 ## dummy pinned), single/pack x M, before -> after:
 ##   Lv.60 0.48/0.60 -> 0.53/0.67
 ##   ★200 0.60/1.03 -> 0.44/0.69
@@ -22,7 +21,7 @@ extends RefCounted
 ## Single stays below its band (0.4-0.55): its kit strikes areas and chains, and a
 ## stronger Divine Judgment / Judgement (the single stages) made it the per-cast outlier
 ## again (balance_probe: 146-310% of a normal monster in one cast at storm / abyss).
-const TUNE := [[1.8, 1.6], [1.7, 1.6], [4.0, 4.3], [2.0, 1.35]]
+const TUNE := [[1.8, 1.6], [1.7, 1.6], [4.0, 4.3]]
 
 ## The 8 lines in bar order, each its stage ids, first stage first. A line's id is
 ## its first stage's id: the bar slot and the skill's star rank are kept under it.
@@ -65,7 +64,7 @@ static func skills() -> Array:
 		# 1 single: Holy Bolt -> Judgement (60) -> Divine Judgment (90)
 		ClassData._sk(p, "holy_bolt", "Holy Bolt", "ลำแสงศักดิ์สิทธิ์โจมตีศัตรูตัวเดียว", 1, 10, 3.0, "single", 3.2, {"color": Color("fff2a0"), "icon": "light"}),
 		ClassData._sk(p, "judgement_light", "Judgement", "แสงพิพากษาผ่าลงใส่ศัตรูตัวเดียว", 60, 70, 12.0, "single", 10.0, {"projectile": false, "vfx": &"light", "color": Color("fff0a0"), "icon": "nova"}),
-		ClassData._sk(p, "divine_judgment", "Divine Judgment", "คำพิพากษาแห่งสวรรค์ผ่าลงศัตรูตัวเดียว มึนงง 1.5 วินาที", 90, 110, 16.0, "single", 15.0, {"projectile": false, "fx": {"stun": 1.5}, "vfx": &"light", "color": Color("ffe08a"), "icon": "nova"}),
+		ClassData._sk(p, "divine_judgment", "Divine Judgment", "คำพิพากษาแห่งสวรรค์ผ่าลงศัตรูตัวเดียว มึนงง 1.5 วินาที", 90, 110, 16.0, "single", 12.5, {"projectile": false, "fx": {"stun": 1.5}, "vfx": &"light", "color": Color("ffe08a"), "icon": "nova"}),
 		# 2 heal: Healing -> Hand of God (60) -> Prayer (90)
 		ClassData._sk(p, "healing", "Healing", "ฟื้นฟู HP ของตัวเอง 40%", 5, 14, 9.0, "self", 0.0, {"fx": {"heal": 0.4}, "vfx": &"heal", "anim": "Spellcast_Raise", "color": Color("6dff9a"), "icon": "heal"}),
 		ClassData._sk(p, "hand_of_god", "Hand of God", "มือพระเจ้า ฟื้นฟู HP 90%", 60, 80, 24.0, "self", 0.0, {"fx": {"heal": 0.9}, "vfx": &"heal", "anim": "Spellcast_Raise", "color": Color("d8ffe0"), "icon": "heal"}),
@@ -79,7 +78,7 @@ static func skills() -> Array:
 		ClassData._sk(p, "chain_lightning", "Chain Lightning", "สายฟ้าสวรรค์ฟาดศัตรู 8 ตัว", 60, 70, 11.0, "chain", 5.5, {"hits": 8, "color": Color("fff06a"), "icon": "bolt"}),
 		# 5 slow: Holy Mind -> Glacial Spike (60)
 		ClassData._sk(p, "holy_mind", "Holy Mind", "จิตศักดิ์สิทธิ์ ทำร้ายและทำให้ศัตรูช้าลง 4 วินาที", 20, 20, 10.0, "single", 3.4, {"fx": {"slow": 4.0}, "color": Color("ffe9a0"), "icon": "light"}),
-		ClassData._sk(p, "glacial_spike", "Glacial Spike", "หอกน้ำแข็งแทงพื้น ศัตรูช้าลง", 60, 56, 14.0, "blast", 6.0, {"radius": 6.0, "fx": {"slow": 4.0}, "vfx": &"frost", "color": Color("aaf0ff"), "icon": "ice"}),
+		ClassData._sk(p, "glacial_spike", "Glacial Spike", "หอกน้ำแข็งแทงพื้น ศัตรูช้าลง", 60, 56, 14.0, "blast", 8.5, {"radius": 6.0, "fx": {"slow": 4.0}, "vfx": &"frost", "color": Color("aaf0ff"), "icon": "ice"}),
 		# 6 buff: Holy Reflection -> Blessing Aura (64) -> Miracle (96)
 		ClassData._sk(p, "holy_reflection", "Holy Reflection", "โล่แสงสะท้อน DEF +45% นาน 1 นาที", 30, 28, 30.0, "self", 0.0, {"fx": {"buff": {"def": 0.45, "secs": 60.0}}, "anim": "Spellcast_Raise", "color": Color("fff0a0"), "icon": "shield"}),
 		ClassData._sk(p, "blessing_aura", "Blessing Aura", "ATK +50% DEF +40% นาน 1 นาที", 64, 84, 40.0, "self", 0.0, {"fx": {"buff": {"atk": 0.5, "def": 0.4, "secs": 60.0}}, "anim": "Spellcast_Raise", "color": Color("ffe27a"), "icon": "bless"}),
@@ -87,7 +86,7 @@ static func skills() -> Array:
 		# 7 holy area: Extinction (40) -> Heaven Light (70) -> Last Judgement (100)
 		ClassData._sk(p, "extinction", "Extinction", "คลื่นแสงล้างบาปรอบตัว ฟื้นฟู HP 10%", 40, 46, 14.0, "burst", 5.2, {"radius": 6.5, "fx": {"heal": 0.1}, "vfx": &"light", "color": Color("fff0a0"), "icon": "nova"}),
 		ClassData._sk(p, "heaven_light", "Heaven Light", "แสงสวรรค์ถล่มรอบตัว ฟื้นฟู HP 15%", 70, 90, 14.0, "burst", 10.5, {"radius": 8.0, "fx": {"heal": 0.15}, "vfx": &"light", "color": Color("fff0a0"), "icon": "nova"}),
-		ClassData._sk(p, "last_judgement", "Last Judgement", "การพิพากษาครั้งสุดท้ายถล่มพื้นที่ ศัตรูมึนงง 2 วินาที", 100, 180, 24.0, "blast", 24.0, {"radius": 12.0, "fx": {"stun": 2.0}, "vfx": &"light", "color": Color("ffd36b"), "icon": "nova"}),
+		ClassData._sk(p, "last_judgement", "Last Judgement", "การพิพากษาครั้งสุดท้ายถล่มพื้นที่ ศัตรูมึนงง 2 วินาที", 100, 180, 24.0, "blast", 19.5, {"radius": 12.0, "fx": {"stun": 2.0}, "vfx": &"light", "color": Color("ffd36b"), "icon": "nova"}),
 		# 8 ultimate: Summon Muspell (50)
 		ClassData._sk(p, "summon_muspell", "Summon Muspell", "เรียกวิญญาณพิทักษ์ผู้ยิ่งใหญ่มาช่วยรบนาน 2 นาทีหรือจนกว่าจะถูกสังหาร (ใหญ่ขึ้นตามดาวสกิล)", 50, 76, 36.0, "summon", 4.4, {"summon": {"kind": "muspell", "count": 1, "secs": 120.0, "interval": 1.2}, "color": Color("aaf0ff"), "icon": "nova"}),
 	]
