@@ -4,7 +4,9 @@ extends Node
 ##
 ## A hunting field full of AI world players fights for a while at iPhone settings (low /
 ## medium quality, MemoryGuard pressure 1 and 2, a phone running warm), and their casts
-## keep the shared decorative budget (VfxBudget) full. Then the hero casts every skill on
+## keep the shared decorative budget (VfxBudget) full: besides what they cast on their own,
+## they cast on a beat counted in frames until it is full (_beat), so a slow machine, whose
+## fights are slower than its clock, sees the same crowd. Then the hero casts every skill on
 ## its bar, for the classes, away from the others: each cast must draw visible effect
 ## pieces near the hero and its target, and at least a quarter of what the same skill draws
 ## on an empty field (there it also spends the free shared budget; in the crowd only the
@@ -28,6 +30,10 @@ const NEAR := 9.0
 const CLEAR := 26.0
 ## Seconds the AI players fight before the hero casts.
 const FIGHT_SECONDS := 8.0
+## The budget is looked at every BEAT frames of the fight, at least MIN_SAMPLES times
+## however long that takes (a slow machine draws few frames in FIGHT_SECONDS).
+const BEAT := 6
+const MIN_SAMPLES := 40
 
 ## Visible pieces every hero cast must draw (crowd or not).
 const MIN_PIECES := 3
@@ -46,6 +52,11 @@ var _alone_own := {}
 var _watched: Array = []
 var _hero: Hero
 var _focus := Vector3.ZERO
+## The other players casting on the beat (_beat; empty on the empty field), and whose turn it is.
+var _crowd: Array = []
+var _turn := 0
+## The looks at the shared budget while the hero cast, and those that found it full.
+var _busy := Vector2i.ZERO
 
 
 func check(ok: bool, message: String) -> void:
@@ -150,21 +161,23 @@ func _scenario(label: String, quality: int, pressure: int, hot: bool, classes: A
 		_hero.raven.process_mode = Node.PROCESS_MODE_DISABLED
 	# The AI world players hunt and cast for a while.
 	var players := _players()
+	_crowd = players if crowd else []
 	var peak := {"particles": 0, "decorations": 0}
 	var hero_peak := 0
 	var full_samples := 0
 	var samples := 0
 	var end := Time.get_ticks_msec() + int(FIGHT_SECONDS * 1000.0)
-	while Time.get_ticks_msec() < end:
-		await frames(6)
+	while Time.get_ticks_msec() < end or samples < MIN_SAMPLES:
+		await frames(BEAT)
 		var c := VfxBudget.counters()
 		var h := VfxBudget.hero_counters()
 		peak.particles = maxi(peak.particles, int(c.particles))
 		peak.decorations = maxi(peak.decorations, int(c.decorations))
 		hero_peak = maxi(hero_peak, int(h.particles) + int(h.decorations))
 		samples += 1
-		if int(c.decorations) + 3 > VfxBudget.decoration_limit():
+		if _full():
 			full_samples += 1
+		_beat()
 	print("hero_vfx_priority_test: %s: %d players fought %.0f s; limits particles %d decorations %d (hero's room %d / %d); peak %d / %d; budget (nearly) full in %d of %d samples" % [
 		label, players.size(), FIGHT_SECONDS, VfxBudget.particle_limit(), VfxBudget.decoration_limit(), VfxBudget.hero_particle_room(), VfxBudget.hero_decoration_room(),
 		peak.particles, peak.decorations, full_samples, samples])
@@ -178,6 +191,7 @@ func _scenario(label: String, quality: int, pressure: int, hot: bool, classes: A
 	var total := 0
 	var casts := 0
 	var fewest := 1 << 30
+	_busy = Vector2i.ZERO
 	for cls in classes:
 		_hero_profile(cls)
 		for skill in Game.class_data().skills:
@@ -200,7 +214,8 @@ func _scenario(label: String, quality: int, pressure: int, hot: bool, classes: A
 				check(_own.size() * 4 >= int(_alone_own[key]) * 3, "%s: %s's %s draws its own signature in the crowd as on an empty field (%d of %d pieces)" % [label, cls, skill.id, _own.size(), int(_alone_own[key])])
 			elif crowd and _alone.has(key):
 				check(shown * 4 >= int(_alone[key]), "%s: %s's %s draws at least a quarter of what it draws on an empty field (%d of %d)" % [label, cls, skill.id, shown, int(_alone[key])])
-	print("hero_vfx_priority_test: %s: %d hero casts, %.1f visible pieces each, fewest %d" % [label, casts, float(total) / maxf(1.0, casts), fewest])
+	print("hero_vfx_priority_test: %s: %d hero casts, %.1f visible pieces each, fewest %d; shared budget (nearly) full in %d of %d looks meanwhile" % [label, casts, float(total) / maxf(1.0, casts), fewest, _busy.x, _busy.y])
+	_crowd = []
 	# Leaving the zone gives every reservation back, the hero's room too.
 	zone.queue_free()
 	await frames(4)
@@ -209,6 +224,31 @@ func _scenario(label: String, quality: int, pressure: int, hot: bool, classes: A
 	check(VfxBudget.counters().particles == 0 and VfxBudget.counters().decorations == 0, "%s: the zone change returns every reservation (%s)" % [label, VfxBudget.counters()])
 	check(VfxBudget.hero_counters() == {"particles": 0, "decorations": 0}, "%s: and the hero's room (%s)" % [label, VfxBudget.hero_counters()])
 	check(pool == null or pool.active_count() == 0, "%s: no pooled layer still plays" % label)
+
+
+## Whether the shared budget is (nearly) full: not counting the hero's room.
+func _full() -> bool:
+	return int(VfxBudget.counters().decorations) - int(VfxBudget.hero_counters().decorations) + 3 > VfxBudget.decoration_limit()
+
+
+## The crowd's beat: the other players who are not casting already start the next attack
+## skill of their bar, one after another, until the shared budget is full. The casts are
+## the game's own (FieldPlayer._cast at what it fights); only when they come is the test's.
+func _beat() -> void:
+	for k in _crowd.size():
+		if _full():
+			return
+		_turn += 1
+		if not is_instance_valid(_crowd[_turn % _crowd.size()]):
+			continue
+		var p: FieldPlayer = _crowd[_turn % _crowd.size()]
+		if p.is_queued_for_deletion() or p._dead or p.keeps_stall() or Time.get_ticks_msec() < p._cast_until or ParasolBeam.running(p):
+			continue
+		var skills: Array = p._bar_skills().filter(func(s): return float(s.get("mult", 0.0)) > 0.0 and not AscendSkillData.is_ascend(s) and not ParasolBeam.is_beam(s))
+		if skills.is_empty():
+			continue
+		p.mp = maxf(p.mp, 100000.0)
+		p._cast(skills[(_turn / _crowd.size()) % skills.size()])
 
 
 func _players() -> Array:
@@ -242,9 +282,14 @@ func _cast(zone: Zone, skill: Dictionary) -> int:
 			_watched.append(n)
 	_hero._cast(skill)
 	var end := Time.get_ticks_msec() + int((float(skill.get("hit_delay", 0.4)) + 1.1) * 1000.0)
+	var frame := 0
 	while Time.get_ticks_msec() < end:
 		await get_tree().process_frame
 		_look()
+		frame += 1
+		if frame % BEAT == 0:
+			_busy += Vector2i(1 if _full() else 0, 1)
+			_beat()
 	await seconds(0.2)
 	return _seen.size()
 
