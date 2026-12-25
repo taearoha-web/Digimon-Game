@@ -23,6 +23,9 @@ func check(ok: bool, message: String) -> void:
 func _ready() -> void:
 	WorldPlayers.clear_bonus()
 	WorldPlayers.reset_roster()
+	# The plain pace: with the New Year festival's x3 (_festival) the months below find
+	# every player at ★500 in full gear.
+	WorldEvents.festival_enabled = false
 	_api()
 	_determinism()
 	_progression()
@@ -33,6 +36,7 @@ func _ready() -> void:
 	_dragon()
 	_heaven()
 	_bench()
+	_festival()
 	for message in failed:
 		print("FAILED: ", message)
 	print("WORLD GEAR: %s | %d checks, %d failures" % ["PASS" if failures == 0 else "FAIL", checks, failures])
@@ -233,6 +237,31 @@ func _set_rules() -> void:
 			if String(e.kind) == "set_piece":
 				seen_used = seen_used or String(e.get("used", "")) != ""
 	check(seen_used, "a set_piece event says what it used")
+
+
+## The New Year festival's EXP x3 and drop x3 are in the gear too: further along after its
+## first days than without it, the power never falling from day to day.
+func _festival() -> void:
+	var who := _players(6)
+	var plain: Array[float] = []
+	WorldGear.clear()
+	for i in who:
+		plain.append(float(WorldPlayers.fighter(i, _t(3.0)).power))
+	WorldEvents.festival_enabled = true
+	WorldGear.clear()
+	var ahead := 0
+	var steady := true
+	for k in who.size():
+		var last := 0.0
+		for d: float in [1.0, 3.0, 8.0]:
+			var power := float(WorldPlayers.fighter(who[k], _t(d)).power)
+			steady = steady and power >= last
+			last = power
+			if d == 3.0 and power > plain[k]:
+				ahead += 1
+	check(ahead == who.size() and steady, "the festival's x3: stronger after three days than without it (%d / %d), never weaker the next day" % [ahead, who.size()])
+	WorldEvents.festival_enabled = false
+	WorldGear.clear()
 
 
 ## Stronger gear makes a really stronger fighter.
