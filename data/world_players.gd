@@ -545,14 +545,26 @@ static func _cache_cap(floor_size: int, per: int) -> int:
 	return maxi(floor_size, per * _all.size())
 
 
+## Room for one more entry in a cache of at most `cap`: the oldest go, two at most a call.
+## Emptying a full one freed tens of thousands of small Arrays at once, some 12 to 15 ms in
+## the middle of a frame (MazeWar.warm, GuildWarData.warm_sides); an entry let go is worked out
+## again when it is asked for, the very same.
+static func _make_room(cache: Dictionary, cap: int) -> void:
+	for n in 2:
+		if cache.size() <= cap:
+			return
+		for oldest in cache:
+			cache.erase(oldest)
+			break
+
+
 static func sessions_on(i: int, day: int) -> Array:
 	var key := day * 65536 + i
 	var hit: Variant = _sessions.get(key)
 	if hit != null:
 		return hit
 	var out := _make_sessions(i, day)
-	if _sessions.size() > _cache_cap(12000, 8):
-		_sessions.clear()
+	_make_room(_sessions, _cache_cap(12000, 8))
 	_sessions[key] = out
 	return out
 
@@ -671,8 +683,8 @@ static func played_minutes(i: int, t: float, keep := true) -> float:
 	var hit: Variant = _minutes_cache.get(key)
 	if hit != null and float(hit[0]) == t:
 		return float(hit[1])
-	if keep and _minutes_cache.size() > _cache_cap(6000, 8):
-		_minutes_cache.clear()
+	if keep:
+		_make_room(_minutes_cache, _cache_cap(6000, 8))
 	# A session can run past midnight (never past the next one), so the two latest days
 	# are cut at w and every earlier day counts whole.
 	var first := day_of(float(START_UNIX)) - 1
@@ -1142,8 +1154,7 @@ static func halloween_work(i: int, t: float) -> float:
 	var upto := minf(float(paused[key]) if paused.has(key) else played_minutes(i, t), last)
 	var played := maxf(0.0, upto - from - float(hw_skipped.get(key, 0.0)))
 	var work := played * efficiency(i) * halloween_share(i) * HALLOWEEN_EXTRA
-	if _hw_cache.size() > _cache_cap(512, 2):
-		_hw_cache.clear()
+	_make_room(_hw_cache, _cache_cap(512, 2))
 	_hw_cache[cache_key] = [t, work]
 	return work
 
@@ -1178,8 +1189,7 @@ static func festival3_work(i: int, t: float) -> float:
 		return float(hit[1])
 	var played := festival3_minutes(i, t)
 	var work := played * efficiency(i) * (1.0 + WorldParties.taste(i) * WorldParties.EXP_BONUS) * (WorldEvents.FESTIVAL3_EXP - 1.0)
-	if _f3_cache.size() > _cache_cap(512, 2):
-		_f3_cache.clear()
+	_make_room(_f3_cache, _cache_cap(512, 2))
 	_f3_cache[cache_key] = [t, work]
 	return work
 

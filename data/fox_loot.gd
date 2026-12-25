@@ -123,25 +123,39 @@ static func comes_at(i: int, n: int) -> float:
 
 ## The first window from n on, up to window `last`, that player i took part in; -1 for none.
 static func next_window(i: int, n: int, last: int) -> int:
+	look(i, n, last)
+	var got: PackedInt32Array = (_seen[i] as Array)[1]
+	if got.is_empty() or got[got.size() - 1] < n:
+		return -1
+	var at: int = got[got.bsearch(n)]
+	return at if at <= last else -1
+
+
+## Goes through the windows next_window(i, n, last) needs, one at a time, until
+## Time.get_ticks_usec() reaches `until` (-1: all of them): true once that read is a look-up,
+## false to be carried on later. A player's first read goes through every window since the
+## opening, all those before it reached the fox's stars too: months of them are tens of
+## milliseconds, more than a frame has (WorldGear._fox_ready).
+static func look(i: int, n: int, last: int, until := -1) -> bool:
 	var mine: Array = _seen.get(i, [])
 	if mine.is_empty():
 		mine = [first_window(), PackedInt32Array()]
 		_seen[i] = mine
 	var got: PackedInt32Array = mine[1]
-	if got.is_empty() or got[got.size() - 1] < n:
-		var k: int = mine[0]
-		var found := false
-		while k <= last and not found:
-			if attends(i, k):
-				got.append(k)
-				found = k >= n
-			k += 1
-		mine[0] = k
-		mine[1] = got
-		if not found:
-			return -1
-	var at: int = got[got.bsearch(n)]
-	return at if at <= last else -1
+	if not got.is_empty() and got[got.size() - 1] >= n:
+		return true
+	var k: int = mine[0]
+	var found := false
+	var out_of_time := false
+	while k <= last and not found and not out_of_time:
+		if attends(i, k):
+			got.append(k)
+			found = k >= n
+		k += 1
+		out_of_time = until >= 0 and Time.get_ticks_usec() >= until
+	mine[0] = k
+	mine[1] = got
+	return found or k > last
 
 
 ## How many windows player i was paid for by real time t.
