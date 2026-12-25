@@ -34,7 +34,9 @@ func _ready() -> void:
 		# candies and Santa boxes from the 5 Dec reopening's first minute double it.)
 		var w := WorldPlayers.work_at(i, t0)
 		var room := WorldGear.forge_hold(i, w) - w
-		if bool(s.online) and WorldPlayers.played_minutes(i, t0 + 3.0 * 3600.0) > WorldPlayers.played_minutes(i, t0) + 30.0 and not WorldParties.refuses(i, t0) \
+		# (And one with stars left to earn: by its third day the New Year festival's x3 has
+		# taken some to ★500.)
+		if bool(s.online) and int(s.stars) < Game.PARAGON_MAX - 50 and WorldPlayers.played_minutes(i, t0 + 3.0 * 3600.0) > WorldPlayers.played_minutes(i, t0) + 30.0 and not WorldParties.refuses(i, t0) \
 				and room >= 40.0 * 20000.0 / WorldPlayers.rate(int(s.level), int(s.stars)):
 			who = i
 			break
@@ -56,9 +58,11 @@ func _ready() -> void:
 	var before := WorldPlayers.state(who, t1)
 	var point0 := int(before.level) + int(before.stars)
 	var lvl := int(before.level)
+	# (Some 1.6 stars' worth where a star takes more than the 40 x 20000.)
+	var each := maxf(20000.0, float(HeroStats.star_need(int(before.stars))) / 25.0 if lvl >= Game.MAX_LEVEL else 0.0)
 	for k in 40:
 		var now_s := WorldPlayers.state(who, t1)
-		WorldPlayers.add_exp(who, 20000.0, int(now_s.level), int(now_s.stars))
+		WorldPlayers.add_exp(who, each, int(now_s.level), int(now_s.stars))
 		lvl = int(WorldPlayers.state(who, t1).level)
 	var after := WorldPlayers.state(who, t1)
 	check(int(after.level) + int(after.stars) > point0, "the party's shared EXP levels it (Lv.%d+★%d -> Lv.%d+★%d)" % [int(before.level), int(before.stars), int(after.level), int(after.stars)])

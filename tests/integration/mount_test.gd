@@ -26,6 +26,8 @@ func settle() -> void:
 
 func _ready() -> void:
 	await get_tree().process_frame
+	# (The plain drop rates: the New Year festival's x3 is world_events_test's.)
+	WorldEvents.festival_enabled = false
 	InputSetup.ensure_defaults()
 	Game.set_process(false)
 	GameSettings.load_settings()
