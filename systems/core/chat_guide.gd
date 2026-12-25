@@ -195,11 +195,13 @@ static func other_ways(id: String, facet: String, n: String) -> Array:
 		"slots":
 			return ["ใส่สกิลได้ %s ช่อง แล้วบัฟมีช่องของตัวเองอีก %s ช่อง ไม่ต้องแย่งกัน" % [v["%slots"], v["%bslots"]]]
 		"steed":
+			if _has(n, ["เก่ง", "แรง", "กว่า", "ดีไหม"]):
+				return ["%s แค่เลเวล 1 ก็แรงกว่าตัวทั่วไปเลเวล %s แล้ว แพ้แค่%s ส่วนความเร็วเท่ากันทุกตัว" % [v["%steed"], v["%mountmax"], v["%foxmount"]]]
 			if facet != "odds":
 				return ["%sต้องไปหา%sที่%s ★%d ก่อน แล้วเอามาทำในเมนูสัตว์ขี่ ติด %s%% ต่อครั้ง" % [v["%steed"], v["%steedmat"], MountData.drop_place("dark_steed"), UnderworldData.ENTRY_STAR, v["%mountpct"]]]
 		"mounts":
 			if not facet in ["where", "how", "odds"]:
-				return ["ไม่มีตัวไหนเก่งกว่ากันนะ %s ตัวเร็วเท่ากันหมด พลังก็เท่ากัน ดูที่หน้าตาล้วน ๆ" % v["%mountn"]]
+				return ["แรงสุดคือ%s รองมาก็%s แค่เลเวล 1 ก็ชนะตัวทั่วไปเลเวล %s แล้ว ส่วนความเร็ว %s ตัวเท่ากันหมด" % [v["%foxmount"], v["%steed"], v["%mountmax"], v["%mountn"]]]
 		"warback":
 			return ["ยังกลับเข้าไปได้นะ มีเวลา %s นาที เข้าเกมมาแล้วกดปุ่มกลับเข้าสงคราม คิลเดิมไม่หาย นับต่อเลย" % v["%gwback"]]
 	return []
@@ -270,13 +272,13 @@ static func text_of(id: String, facet: String, n: String, h: Dictionary, p: Dict
 		"steed":
 			if facet == "odds":
 				return "%sทำติด %s%% ต่อครั้ง ส่วน%sดรอป%s ก็ยากเหมือนกัน เผื่อใจไว้" % [v["%steed"], v["%mountpct"], v["%steedmat"], MountData.drop_text("dark_steed").trim_prefix("ดรอป").replace("ที่ ", "ที่")]
-			return "%sทำจาก%s ดรอปที่%s เข้าได้ตอน ★%d ทำติด %s%% ความเร็วกับพลังเท่าสัตว์ขี่ตัวอื่น" % [v["%steed"], v["%steedmat"], MountData.drop_place("dark_steed"), UnderworldData.ENTRY_STAR, v["%mountpct"]]
+			return "%sทำจาก%s ดรอปที่%s เข้าได้ตอน ★%d ทำติด %s%% เลเวล 1 ก็ชนะตัวทั่วไปเลเวล %s เป็นรองแค่%s" % [v["%steed"], v["%steedmat"], MountData.drop_place("dark_steed"), UnderworldData.ENTRY_STAR, v["%mountpct"], v["%mountmax"], v["%foxmount"]]
 		"mounts":
 			if facet in ["where", "how"]:
 				return "วัตถุดิบดรอปในสนามล่าทั่วไป %d ตัว ที่เหลือ%s" % [MountData.ALL.filter(func(m): return MountData.drop_place(m) == "ทุกแผนที่ล่า").size(), _far_mounts()]
 			if facet == "odds":
 				return "ทุกตัวทำติดครั้งละ %s%% เท่ากันหมด อัปได้ถึงเลเวล %s พลาดเสียวัตถุดิบ" % [v["%mountpct"], v["%mountmax"]]
-			return "มี %s ตัว ความเร็วกับพลังเท่ากันหมด ทำติด %s%% ทุกตัว เลือกตัวที่ชอบได้เลย" % [v["%mountn"], v["%mountpct"]]
+			return "มี %s ตัว เร็วเท่ากันหมด ทำติด %s%% ทุกตัว พลัง%sแรงสุด รองมาคือ%s ที่เหลือเท่ากัน เลือกตัวที่ชอบได้เลย" % [v["%mountn"], v["%mountpct"], v["%foxmount"], v["%steed"]]
 		"warback":
 			return "หลุดกลางกิลด์วอไม่เป็นไร เข้าเกมใหม่กดปุ่มกลับเข้าสงคราม ภายใน %s นาที คิลที่ทำไว้นับต่อจากเดิม" % v["%gwback"]
 		"castle":

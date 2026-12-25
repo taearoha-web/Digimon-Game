@@ -191,7 +191,19 @@ func _rule_values() -> void:
 	check(int(v["%slots"]) == ClassData.SLOTS and int(v["%bslots"]) == ClassData.BUFF_SLOTS, "the skill slots are the bar's")
 	check(EnhanceFx.GLOW_FROM == int(v["%glow"]) and EnhanceFx.BODY_FROM == int(v["%bodyfx"]), "the glow starts where the effects start")
 	var rides := MountData.ALL.map(func(m): return MountData.info(m))
-	check(rides.size() == int(v["%mountn"]) and rides.all(func(m): return is_equal_approx(float(m.speed), float(rides[0].speed)) and is_equal_approx(float(m.chance), float(rides[0].chance)) and str(m.bonus) == str(rides[0].bonus)), "all %s mounts are equal, as the talk says" % v["%mountn"])
+	check(rides.size() == int(v["%mountn"]) and rides.all(func(m): return is_equal_approx(float(m.speed), float(rides[0].speed)) and is_equal_approx(float(m.chance), float(rides[0].chance))), "all %s mounts are as fast and as hard to make, as the talk says" % v["%mountn"])
+	# In strength the fox is first, then the steed, the others equal (every one of the stats).
+	var steed := "dark_steed"
+	var plain := MountData.ALL.filter(func(m): return m != steed and m != FoxLoot.MOUNT)
+	var most := int(v["%mountmax"])
+	var beats := func(a: String, la: int, b: String, lb: int) -> bool:
+		var x := MountData.bonus(a, la)
+		var y := MountData.bonus(b, lb)
+		return x.keys().all(func(k): return float(x[k]) > float(y[k]))
+	check(v["%steed"] == String(MountData.info(steed).name) and v["%foxmount"] == String(MountData.info(FoxLoot.MOUNT).name) and most == MountData.MAX_LEVEL, "the talk names them and the top level right")
+	check(plain.all(func(m): return beats.call(steed, 1, m, most)), "a new dark steed beats the others at level %d, as the talk says" % most)
+	check(range(1, most).all(func(n): return beats.call(FoxLoot.MOUNT, n, steed, n + 1)) and beats.call(FoxLoot.MOUNT, most, steed, most), "and the fox a dark steed one level above it")
+	check(plain.all(func(m): return range(1, most + 1).all(func(n): return MountData.bonus(m, n) == MountData.bonus(plain[0], n))), "the other %d are equal" % plain.size())
 	check(ChatFacts.pct(MountData.chance("dark_steed")) == v["%mountpct"], "the mounts' odds are the forge's (%s%%)" % v["%mountpct"])
 	check(MountData.drop_place("dark_steed").contains(UnderworldData.TITLE), "the dark steed comes from the underworld")
 	check(int(v["%chfull"]) == ChaturSkillData.FULL and int(v["%chcorew"]) == int(ChaturGear.FORGE_CORES.weapon) and int(v["%chcoreg"]) == int(ChaturGear.FORGE_CORES.wings) and int(v["%chcorea"]) == int(ChaturGear.FORGE_CORES.helm), "the จตุรเทพ cores are the forge's")

@@ -61,9 +61,11 @@ extends RefCounted
 ##      while a set piece waits for its divine piece's +10, that piece first; a failed try
 ##      uses up the jewels and keeps the grade, as at the hero's forge, so a + never drops);
 ##   3. the mount (MountData.cost / chance), for the players who take up mounts
-##      (WorldPlayers.MOUNT_SHARE): as all mounts are equal, the one it has the highest
-##      level of, up to the top; before MountData.EVEN_UNIX (they were not) the wolf to
-##      Lv.5, then the stag, the griffin, the drake, at what they took then (cost_before);
+##      (WorldPlayers.MOUNT_SHARE): the fox and the dark steed whenever it has an orb or a
+##      horn, else the one it rides, its best (MountData.worth), up to the top; before
+##      MountData.RANK_UNIX (all were equal) the one it had the highest level of first;
+##      before EVEN_UNIX the wolf to Lv.5, then the stag, the griffin, the drake, at what
+##      they took then (cost_before);
 ##   4. from ★100 the 100★ wings (a chaos jewel and a feather, StarWingData.CRAFT_CHANCE).
 ## * The maze race (MazeWar, from its opening): a player who takes part (MazeWar.interested)
 ##   is keener from then on, at Lv.100: MazeWar.JEWEL_DRIVE times the jewels and feathers.
@@ -937,6 +939,8 @@ class Sim:
 	var ch_work := -1.0
 	## The work at MountData.EVEN_UNIX (_even_work).
 	var even_work := -1.0
+	## The work at MountData.RANK_UNIX (_rank_work).
+	var rank_work := -1.0
 	var sb_cover := -INF
 	## The played minute the last box read ends at, and what the work was read with.
 	var last_t1 := -INF
@@ -1069,6 +1073,7 @@ static func _extend(i: int, sim: Sim) -> void:
 		sim.cd_work = -1.0
 		sim.ch_work = -1.0
 		sim.even_work = -1.0
+		sim.rank_work = -1.0
 		sim.fox_open = -1.0
 		sim.fox_due = -1.0
 		sim.away_to = -1.0
@@ -1374,30 +1379,33 @@ static func _apply(st: Dictionary, ev: Dictionary) -> void:
 			st.mount = _best_mount(st.mounts, int(st.get("liking", 0)))
 
 
-## The mount it rides: of those at the highest level it has (all mounts are equal) the one
-## it likes best (`liking`, its own for good).
-static func _best_mount(mounts: Dictionary, liking: int) -> String:
+## The mount it rides: of those worth the most it has (MountData.worth) the one it likes best
+## (`liking`, its own for good). Not `ranked`: as it chose while all were equal, by level alone.
+static func _best_mount(mounts: Dictionary, liking: int, ranked := true) -> String:
 	var best := ""
-	var best_level := 0
+	var best_worth := 0.0
 	var best_like := 0
 	for m in MountData.ALL:
 		var level := int(mounts.get(m, 0))
-		if level <= 0 or level < best_level:
+		var worth := MountData.worth(m, level) if ranked else float(level)
+		if worth <= 0.0 or worth < best_worth:
 			continue
 		var like := hash("%d|%s" % [liking, m])
-		if level > best_level or like > best_like:
+		if worth > best_worth or like > best_like:
 			best = m
-			best_level = level
+			best_worth = worth
 			best_like = like
 	return best
 
 
 ## The mount (its place in MountData.ALL) its next try goes to with `chaos` jewels to spend,
-## -1 for none. All being equal, the one it rides, up to the top level, and its first is
-## whichever it has the material of; the fox beside its own whenever it has an orb (each
-## window it fought in gives one: _fox_prizes). Before they were (`uneven`): the sky dragon and the
-## dark steed whenever it had an egg or a horn, else the first of ORDER not at the top.
-static func _mount_to_make(sim: Sim, chaos: int, uneven: bool) -> int:
+## -1 for none. The fox whenever it has an orb (each window it fought in gives one: _fox_prizes),
+## the dark steed whenever it has a horn, then the one it rides, up to the top level (an ordinary
+## one is no use beside a hard one); its first is whichever it has the material of, the hard ones
+## first. While all were equal (not `ranked`): the one of its highest level, then the fox. Before
+## that (`uneven`): the sky dragon and the dark steed whenever it had an egg or a horn, else the
+## first of ORDER not at the top.
+static func _mount_to_make(sim: Sim, chaos: int, uneven: bool, ranked: bool) -> int:
 	var mounts: Dictionary = sim.live.mounts
 	var order: Array = [EGG_SLOT, STEED_SLOT]
 	if uneven:
@@ -1406,8 +1414,10 @@ static func _mount_to_make(sim: Sim, chaos: int, uneven: bool) -> int:
 				order.append(k)
 				break
 	else:
-		var own := MountData.ALL.find(_best_mount(mounts, sim.live.liking))
-		order = [own, FOX_SLOT] if own >= 0 else range(MountData.ALL.size() - 1, -1, -1)
+		var own := MountData.ALL.find(_best_mount(mounts, sim.live.liking, ranked))
+		order = range(MountData.ALL.size() - 1, -1, -1)
+		if own >= 0:
+			order = [FOX_SLOT, STEED_SLOT, own] if ranked else [own, FOX_SLOT]
 	for k: int in order:
 		var id: String = MountData.ALL[k]
 		var lv := int(mounts.get(id, 0))
@@ -1419,11 +1429,18 @@ static func _mount_to_make(sim: Sim, chaos: int, uneven: bool) -> int:
 	return -1
 
 
-## Player i's work when the mounts became equal (MountData.EVEN_UNIX).
+## Player i's work when the mounts became equal in price and odds (MountData.EVEN_UNIX).
 static func _even_work(i: int, sim: Sim) -> float:
 	if sim.even_work < 0.0:
 		sim.even_work = WorldPlayers.work_at(i, float(MountData.EVEN_UNIX))
 	return sim.even_work
+
+
+## Player i's work when the hard mounts got their head start (MountData.RANK_UNIX).
+static func _rank_work(i: int, sim: Sim) -> float:
+	if sim.rank_work < 0.0:
+		sim.rank_work = WorldPlayers.work_at(i, float(MountData.RANK_UNIX))
+	return sim.rank_work
 
 
 ## The drop chance of the material of MountData.ALL[k] over the work w0-w1: before the
@@ -1571,7 +1588,7 @@ static func _run_chunk(i: int, sim: Sim, c: int) -> void:
 			if sim.fresh:
 				# Left with tries undone (and so with nothing it can pay for), it only forges
 				# again once something new comes in.
-				sim.fresh = _forge(sim, at, level, stars, sim.credit, at < _even_work(i, sim) if sim.rides else false)
+				sim.fresh = _forge(sim, at, level, stars, sim.credit, sim.rides and at < _even_work(i, sim), sim.rides and at >= _rank_work(i, sim))
 			sim.credit = 0.0
 			forged = true
 			var n := sim.told.size() - f0
@@ -2127,8 +2144,9 @@ static func _set_slot(sim: Sim, level: int, stars: int) -> String:
 
 ## The forge of a stretch with trips (credit: the stretches' worth of tries since the last
 ## trip; the tries of one stretch are those the forge always had: 12 set tries, 200 steps up
-## to +9, 60 for the mount, 200 more from +9). `uneven`: before MountData.EVEN_UNIX.
-static func _forge(sim: Sim, at: float, level: int, stars: int, credit := 1.0, uneven := false) -> bool:
+## to +9, 60 for the mount, 200 more from +9). `uneven`: before MountData.EVEN_UNIX; `ranked`:
+## from RANK_UNIX on (a stretch goes by the moment of its first trip).
+static func _forge(sim: Sim, at: float, level: int, stars: int, credit := 1.0, uneven := false, ranked := true) -> bool:
 	var rng := sim.rng
 	var try_cap := maxi(1, int(round(200.0 * credit)))
 	var mount_cap := int(round(60.0 * credit))
@@ -2333,7 +2351,7 @@ static func _forge(sim: Sim, at: float, level: int, stars: int, credit := 1.0, u
 			# The mount: every try takes its material and chaos jewels (what the set needs kept).
 			if sim.rides and level >= sim.ride_from:
 				while tries < try_cap * (pass_n + 1) + mount_cap:
-					var k := _mount_to_make(sim, sim.chaos - keep_c, uneven)
+					var k := _mount_to_make(sim, sim.chaos - keep_c, uneven, ranked)
 					if k < 0:
 						break
 					tries += 1
