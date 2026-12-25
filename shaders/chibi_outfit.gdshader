@@ -121,7 +121,10 @@ void fragment() {
 	}
 	float lum = dot(base, vec3(0.299, 0.587, 0.114));
 	// Keep the folds and seams: the new colour follows the old brightness.
-	vec3 dyed = outfit_color.rgb * (0.35 + lum * 1.45);
+	// (On white and pastel cloth the dark jacket under it would show through as grey: there
+	// the folds are lighter.)
+	float pale = smoothstep(0.42, 0.75, min(outfit_color.r, min(outfit_color.g, outfit_color.b)));
+	vec3 dyed = outfit_color.rgb * (mix(0.35, 0.66, pale) + lum * mix(1.45, 0.8, pale));
 	ALBEDO = mix(base, dyed, mask);
 	if (part_masks_enabled) {
 		float glove = parts.r * gloves_amount;

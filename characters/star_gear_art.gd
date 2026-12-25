@@ -228,7 +228,14 @@ static func _store(key: String, b: Dictionary) -> void:
 		if b[layer + "_count"] > 0:
 			var st: SurfaceTool = b[layer]
 			st.index()
-			st.set_material(GearFinish.material(String(b.get("motif", ""))) if layer == "solid" else _glow_material)
+			var look: Material = GearFinish.material(String(b.get("motif", ""))) if layer == "solid" else _glow_material
+			if b.has("worn"):
+				var arrays := st.commit_to_arrays()
+				SlimFit.fit(arrays, b.worn, b.side)
+				mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays)
+				mesh.surface_set_material(mesh.get_surface_count() - 1, look)
+				continue
+			st.set_material(look)
 			st.commit(mesh)
 	if _cache.size() >= CACHE_LIMIT:
 		_cache.erase(_cache.keys()[0])

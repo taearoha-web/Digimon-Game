@@ -335,10 +335,18 @@ func _refresh_chibi() -> void:
 	var boots: Variant = equip.get("boots")
 	_dress_chibi(armor)
 	var armor_nodes: Array = []
-	if armor != null:
+	# A costume with an outfit of its own is seen instead of what the hero wears.
+	var garbed := CostumeOutfit.has(costume)
+	if garbed:
+		armor_nodes = _wear_garb(["chest", "belt", "pauldron"] + ([] if equip.get("wings") is Dictionary else ["back"]))
+		if EnhanceFx.best_plus(equip) >= EnhanceFx.GLOW_FROM:
+			_tone = EnhanceFx.glow_tone(CostumeOutfit.palette(costume).get("light", RewardShop.COSTUMES[costume].cloth))
+	elif armor != null:
 		armor_nodes = _divine_slot(armor) if DivineGearData.is_item(armor) else (_star_armor(armor) if _starish(armor) else _chibi_armor(armor))
 		_tone = _aura_tone(armor, armor_nodes)
-	if DivineGearData.is_item(helm):
+	if garbed:
+		_glow_piece(_wear_garb(["helm"]), int(helm.get("plus", 0)) if helm is Dictionary else 0, Vector3(0, 2.2, 0), 0.25)
+	elif DivineGearData.is_item(helm):
 		var crown_nodes := _divine_slot(helm)
 		_glow_piece(crown_nodes, int(helm.get("plus", 0)), Vector3(0,2.2,0), 0.25)
 	elif helm != null:
@@ -353,7 +361,9 @@ func _refresh_chibi() -> void:
 	if costume != "" and RewardShop.COSTUMES.has(costume):
 		_wear_costume()
 	var boot_nodes: Array = []
-	if DivineGearData.is_item(boots):
+	if garbed:
+		boot_nodes = _wear_garb(["boots", "shoe"])
+	elif DivineGearData.is_item(boots):
 		boot_nodes = _divine_slot(boots)
 	elif boots != null:
 		for side in ["Left", "Right"]:
@@ -362,7 +372,7 @@ func _refresh_chibi() -> void:
 			else: _plain_piece(cuff, "boots", boots)
 			boot_nodes.append(cuff.get_parent())
 	# An outfit with shoes of its own (Regalia's part "shoe") wears them on the feet.
-	if boots != null and Regalia.wears(String(class_id)) and Regalia.art(String(class_id)).get_script_constant_map().has("SHOES"):
+	if boots != null and not garbed and Regalia.wears(String(class_id)) and Regalia.art(String(class_id)).get_script_constant_map().has("SHOES"):
 		for side in [1.0, -1.0]:
 			var bone := "LeftFoot" if side > 0.0 else "RightFoot"
 			if DivineGearData.is_item(boots):
@@ -372,10 +382,10 @@ func _refresh_chibi() -> void:
 			if _starish(boots): shoe.add_child(_crafted_piece("shoe", boots, side))
 			else: _plain_piece(shoe, "shoe", boots, side)
 			boot_nodes.append(shoe.get_parent())
-	if equip.get("amulet") != null:
+	if equip.get("amulet") != null and not garbed:
 		if _starish(equip.amulet): _star_piece("amulet","Chest",equip.amulet)
 		else: _plain_piece(_chibi_attach("Chest", "ChibiAmulet"), "amulet", equip.amulet)
-	if _starish(equip.get("ring")): _star_piece("ring","LeftHand",equip.ring)
+	if _starish(equip.get("ring")) and not garbed: _star_piece("ring","LeftHand",equip.ring)
 	_glow_armor(armor_nodes, armor, Vector3(0, 1.1, 0))
 	_glow_piece(boot_nodes, int(equip.get("boots", {}).get("plus", 0)), Vector3(0, 0.3, 0), 0.4)
 	var wings: Variant = equip.get("wings")
@@ -604,12 +614,15 @@ static func _crafted_piece(part: String, item: Dictionary, side := 1.0) -> Node3
 ## it holds and its clips with that in its hands. Each returns a resource or a node to be
 ## held until the character stands (a node is then freed). Run one a frame before the
 ## character is put in the map, so that putting it there only hangs up what is ready.
-static func dress_ahead(cls: StringName, p_look: Dictionary, p_equip: Dictionary, light := true) -> Array[Callable]:
+static func dress_ahead(cls: StringName, p_look: Dictionary, p_equip: Dictionary, light := true, p_costume := "") -> Array[Callable]:
 	var steps: Array[Callable] = [func() -> Variant: return load(ChibiBodies.path(p_look))]
 	var worn := {"armor": [["chest", 1.0], ["belt", 1.0], ["pauldron", 1.0], ["pauldron", -1.0]], "helm": [["helm", 1.0]],
 		"boots": [["boots", 1.0]], "amulet": [["amulet", 1.0]], "ring": [["ring", 1.0]]}
 	if Regalia.wears(String(cls)) and Regalia.art(String(cls)).get_script_constant_map().has("SHOES"):
 		worn.boots.append_array([["shoe", 1.0], ["shoe", -1.0]])
+	if CostumeOutfit.has(p_costume):
+		steps.append_array(CostumeOutfit.ahead(p_costume, p_equip.get("wings") is Dictionary))
+		worn = {}
 	for slot in worn:
 		var item: Variant = p_equip.get(slot)
 		if not _starish(item):
@@ -710,6 +723,9 @@ func _chibi_armor(armor: Dictionary) -> Array:
 ## Recolours the outfit for the armour tier (no armour: the model's own colours).
 func _dress_chibi(armor: Variant) -> void:
 	var boots: Variant = equip.get("boots")
+	if CostumeOutfit.has(costume):
+		armor = null
+		boots = null
 	var divine_armor := DivineGearData.is_item(armor)
 	var divine_boots := DivineGearData.is_item(boots)
 	for node in model.find_children("*", "MeshInstance3D", true, false):
@@ -768,9 +784,20 @@ func _dress_chibi(armor: Variant) -> void:
 			mat.set_shader_parameter("boots_color", DivineOutfitArt.palette(StarGearData.item_class(boots)).boots)
 			mat.set_shader_parameter("boots_amount", 0.96)
 		if GameSettings.quality > 0:
-			mat.next_pass = StorybookFinish.outline(0.012 * _gear_scale)
+			mat.next_pass = StorybookFinish.body_outline(0.012 * _gear_scale)
 		mi.material_override = mat
 		mi.set_meta("polished", true)
+
+
+## The costume's outfit (CostumeOutfit): its [param parts], each on its bone, as the armour's
+## pieces are. Returns what holds them.
+func _wear_garb(parts: Array) -> Array:
+	var nodes: Array = []
+	for m in CostumeOutfit.mounts(costume, parts):
+		var frame := _chibi_attach(m[0], "ChibiGarb_" + String(m[1]))
+		frame.add_child(CostumeOutfit.piece(costume, m[1], m[2]))
+		nodes.append(frame.get_parent())
+	return nodes
 
 
 ## The reward-shop costume's own pieces (CostumeArt): one mesh on each bone it dresses

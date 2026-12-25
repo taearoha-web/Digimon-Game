@@ -33,6 +33,9 @@ static func wears(cls: String) -> bool:
 
 static func draw(b: Dictionary, cls: String, part: String, p: Dictionary, rank: int, side := 1.0) -> void:
 	b["motif"] = cls
+	if SlimFit.takes(part):
+		b["worn"] = part
+		b["side"] = side
 	art(cls).draw(b, part, GearFinish.palette(p), rank, side)
 
 

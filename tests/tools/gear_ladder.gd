@@ -1,7 +1,7 @@
 extends Node3D
 ## The gear ladder of a class on one sheet: every tier worn in full (weapon, armour, wings),
 ## front and back, from the first weapon to the Chatur set.
-##   xvfb-run godot --rendering-driver opengl3 --path . res://tests/tools/gear_ladder.tscn -- OUT_DIR class[,class] [tier,tier]
+##   xvfb-run godot --rendering-driver opengl3 --path . res://tests/tools/gear_ladder.tscn -- OUT_DIR class[,class] [tier,tier] [nowings]
 ## Writes OUT_DIR/ladder_<class>.jpg.
 const TIERS := ["lv10", "lv50", "lv100", "star50", "star100", "star150", "star200", "divine", "set", "dragon", "sky", "heaven", "chatur"]
 const NAMES := {"lv10": "Lv.10", "lv50": "Lv.50", "lv100": "Lv.100", "star50": "★50", "star100": "★100", "star150": "★150", "star200": "★200", "divine": "เทพ", "set": "เซ็ต ★250", "dragon": "มังกร ★300", "sky": "นภา ★350", "heaven": "เทวาลัย ★500", "chatur": "จตุรเทพ"}
@@ -100,7 +100,10 @@ func _ready() -> void:
 			add_child(hero)
 			var look: Dictionary = FaceKit.default_look().duplicate()
 			look["gender"] = i % 2
-			hero.setup(StringName(cls), "", true, gear(cls, tiers[i]), look)
+			var worn := gear(cls, tiers[i])
+			if args.size() > 3 and args[3] == "nowings":
+				worn.erase("wings")
+			hero.setup(StringName(cls), "", true, worn, look)
 			await get_tree().create_timer(0.45).timeout
 			for yaw in [30.0, 180.0]:
 				var mid := Vector3(0, 1.3, 0)

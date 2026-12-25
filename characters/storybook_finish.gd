@@ -4,6 +4,8 @@ extends RefCounted
 ## textures, transparency and skinning stay intact in the Compatibility renderer.
 
 static var _materials: Dictionary = {}
+const BODY_INK := preload("res://shaders/body_ink.gdshader")
+static var _body_outlines := {}
 static var _outlines: Dictionary = {}
 const CACHE_LIMIT := 384
 
@@ -13,6 +15,7 @@ static func release_cache() -> void:
 	# the last scene using them is gone. Live meshes own their overrides directly.
 	_materials.clear()
 	_outlines.clear()
+	_body_outlines.clear()
 
 
 ## Several older outfit/monster palettes used HDR tints. Keep their hue while
@@ -36,6 +39,20 @@ static func outline(width := 0.012) -> StandardMaterial3D:
 			_outlines.erase(_outlines.keys()[0])
 		_outlines[key] = mat
 	return _outlines[key]
+
+
+## The outline of a hero's sculpted body (body_ink.gdshader): the same line, but none of it
+## comes through the skin of the face.
+static func body_outline(width := 0.012) -> ShaderMaterial:
+	var key := "body%.4f" % width
+	if not _body_outlines.has(key):
+		var mat := ShaderMaterial.new()
+		mat.shader = BODY_INK
+		mat.set_shader_parameter("width", snappedf(width, 0.0001))
+		if _body_outlines.size() >= 32:
+			_body_outlines.erase(_body_outlines.keys()[0])
+		_body_outlines[key] = mat
+	return _body_outlines[key]
 
 
 static func material(source: StandardMaterial3D, tint := Color.WHITE, width := 0.0, glossy := false) -> StandardMaterial3D:
