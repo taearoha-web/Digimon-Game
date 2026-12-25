@@ -1367,9 +1367,10 @@ func _lowest_near(own_ratio: float) -> float:
 ## Rival's own rule scored a buff 6 (below nearly every attack, 3 + its multiplier, so
 ## a buff only went out while nothing was in reach), cast it only within 16 m, and not
 ## at all while ANY buff ran on the fighter (a party mate's buff blocked its own); heals
-## that also buff were held back for a hurt ally. Both guilds share this rule.
+## that also buff were held back for a hurt ally. Both guilds share this rule. The score
+## stands over the strongest attack's (SkillLadder's highest multiplier, 156).
 const UPKEEP_RANGE := 25.0
-const UPKEEP_SCORE := 100.0
+const UPKEEP_SCORE := 200.0
 
 
 func _upkeep_score(skill: Dictionary, distance: float) -> float:

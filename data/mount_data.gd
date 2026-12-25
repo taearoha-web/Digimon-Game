@@ -82,7 +82,7 @@ const BEFORE := {
 }
 ## The moment the hard ones got their HEAD_START: the world players' tries go by it from then
 ## on (WorldGear), the ones before it stay as they were made.
-const RANK_UNIX := 1798207200
+const RANK_UNIX := 1798208400
 ## The mounts whose material every hunting field drops (Zone.mount_mat_drops), in
 ## the menu's order.
 const ORDER: Array[String] = ["thunder_wolf", "glow_stag", "griffin", "fire_drake"]

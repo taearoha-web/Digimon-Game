@@ -191,6 +191,9 @@ static func table(skill: Dictionary) -> Array:
 			# Its number is the whole of the held beam on one foe (ParasolBeam).
 			label = "ดาเมจรวม %d วิ (%%ATK)" % int(skill.beam.secs)
 		rows.append([label, _each(func(r): return "%d%%" % int(round(hit_percent(skill, r))))])
+	# (The great star skills land less on another player: SkillLadder.PVP.)
+	if skill.has(SkillLadder.PVP_KEY) and float(skill[SkillLadder.PVP_KEY]) < 1.0:
+		rows.append(["ดาเมจต่อผู้เล่น", _each(func(_r): return "%d%%" % int(round(float(skill[SkillLadder.PVP_KEY]) * 100.0)))])
 	if fx.get("burn") is Array:
 		rows.append(["ไฟเผา/วิ (%ATK)", _each(func(r): return "%d%%" % int(round(float(fx.burn[0]) * power(r) * 100.0)))])
 	if shape in ["chain", "fan"] and skill.has("hits"):

@@ -28,14 +28,14 @@ const GREAT := {
 	&"warrior": [44.0, 54.0, 80.0, 102.0], &"archer": [40.0, 50.0, 76.0, 98.0], &"mage": [40.0, 52.0, 68.0, 88.0],
 	&"priest": [56.0, 70.0, 92.0, 118.0], &"summoner": [25.0, 62.0, 98.0, 118.0], &"lancer": [44.0, 56.0, 80.0, 104.0],
 	&"defender": [42.0, 66.0, 76.0, 138.0], &"assassin": [40.0, 48.0, 62.0, 134.0], &"darklord": [44.0, 54.0, 72.0, 94.0],
-	&"bard": [40.0, 50.0, 68.0, 90.0], &"muaythai": [32.0, 38.0, 84.0, 132.0], &"gunslinger": [38.0, 46.0, 104.0, 122.0],
+	&"bard": [40.0, 50.0, 68.0, 90.0], &"muaythai": [32.0, 38.0, 100.0, 156.0], &"gunslinger": [38.0, 46.0, 104.0, 122.0],
 	&"lunar": [42.0, 52.0, 84.0, 110.0], &"mechanic": [44.0, 64.0, 96.0, 126.0], &"parasol": [50.0, 57.0, 90.0, 116.0],
 }
 ## What of it lands on another player (★200, ★300, ★500, Chatur): the ladder rises there
 ## too, but one cast never fells a fighter of equal gear from full HP.
 const PVP := [1.0, 0.9, 0.8, 0.75]
 ## The Muay Thai's own: its combo comes on top (MuayThai.finisher).
-const PVP_OWN := {&"muaythai": [1.0, 0.9, 0.6, 0.6]}
+const PVP_OWN := {&"muaythai": [1.0, 0.9, 0.5, 0.5]}
 ## The skill's own key for that share, when below 1.
 const PVP_KEY := "pvp"
 

@@ -25,7 +25,7 @@ extends RefCounted
 ## Before: [[1.0, 1.15], [1.05, 0.82], [1.75, 0.9]].
 ## Its Lv.76-100 area went 1.55 -> 1.3 after the ★200 run above (Muay King must stay under
 ## Thunder Elbow per multiplier, flow_test): a pack a little lower than measured there.
-const TUNE := [[1.0, 1.15], [0.9, 0.76], [0.75, 1.3]]
+const TUNE := [[1.0, 1.15], [0.9, 0.76], [0.75, 1.15]]
 
 ## The 8 lines in bar order, each its stage ids, first stage first.
 const LINES := [
@@ -71,15 +71,15 @@ static func skills() -> Array:
 		# 3 ring throw: ขว้างประเจียด -> วงประเจียดคู่ (60) -> พายุวงมนตรา (90)
 		ClassData._sk(c, "ring_throw", "ขว้างประเจียด", "ขว้างวงประเจียดเรืองแสงพุ่งไปกระทบศัตรู 3 ตัวต่อเนื่องแล้วบินกลับมาที่แขน", 10, 16, 9.0, "chain", 2.8, {"hits": 3, "range": 10.0, "rings": true, "anim": "Dualwield_Melee_Attack_Chop", "vfx": &"fire", "color": gold, "icon": "ring"}),
 		ClassData._sk(c, "twin_rings", "วงประเจียดคู่", "ขว้างวงประเจียดสองวงกระทบศัตรู 5 ตัวต่อเนื่องแล้วบินกลับ ติดไฟ 3 วินาที", 60, 60, 12.0, "chain", 6.0, {"hits": 5, "range": 11.0, "rings": true, "fx": {"burn": [0.25, 3.0]}, "anim": "Dualwield_Melee_Attack_Chop", "vfx": &"fire", "color": ember, "icon": "ring"}),
-		ClassData._sk(c, "mantra_storm", "พายุวงมนตรา", "วงประเจียดทุกวงพุ่งออกไปรอบทิศ กระทบศัตรูได้ 6 ตัวแล้วบินกลับ ติดไฟ 4 วินาที", 90, 100, 14.0, "fan", 8.5, {"hits": 6, "range": 12.0, "rings": true, "fx": {"burn": [0.3, 4.0]}, "anim": "2H_Melee_Attack_Spin", "vfx": &"fire", "color": sun, "icon": "ring"}),
+		ClassData._sk(c, "mantra_storm", "พายุวงมนตรา", "วงประเจียดทุกวงพุ่งออกไปรอบทิศ กระทบศัตรูได้ 6 ตัวแล้วบินกลับ ติดไฟ 4 วินาที", 90, 100, 14.0, "fan", 9.2, {"hits": 6, "range": 12.0, "rings": true, "fx": {"burn": [0.3, 4.0]}, "anim": "2H_Melee_Attack_Spin", "vfx": &"fire", "color": sun, "icon": "ring"}),
 		# 4 moves enemies: ถีบ -> จับทุ่ม (70) -> ถีบพสุธา (90)
 		ClassData._sk(c, "push_kick", "ถีบ", "ถีบศัตรูตัวเดียวกระเด็นถอยหลัง 4 เมตร มึนงง 0.6 วินาที (ถีบหัวหน้ากิลด์ตกแท่นได้)", 15, 18, 10.0, "single", 2.6, {"fx": {"kick": 4.0, "stun": 0.6}, "anim": "Block_Attack", "vfx": &"impact", "color": gold, "icon": "kick"}),
 		ClassData._sk(c, "body_throw", "จับทุ่ม", "จับศัตรูทุ่มลงพื้นกระเด็นออกไป 3 เมตร มึนงง 2 วินาที (ทุ่มหัวหน้ากิลด์ตกแท่นได้)", 70, 70, 12.0, "single", 10.0, {"fx": {"kick": 3.0, "stun": 2.0}, "anim": "Dualwield_Melee_Attack_Chop", "vfx": &"impact", "color": ember, "icon": "kick"}),
-		ClassData._sk(c, "earth_kick", "ถีบพสุธา", "ถีบพื้นสะเทือน ศัตรูรอบตัวกระเด็นออกไป 5 เมตร มึนงง 0.8 วินาที", 90, 90, 14.0, "burst", 13.5, {"radius": 5.5, "fx": {"kick": 5.0, "stun": 0.8}, "anim": "Block_Attack", "vfx": &"impact", "color": blaze, "icon": "kick"}),
+		ClassData._sk(c, "earth_kick", "ถีบพสุธา", "ถีบพื้นสะเทือน ศัตรูรอบตัวกระเด็นออกไป 5 เมตร มึนงง 0.8 วินาที", 90, 90, 14.0, "burst", 14.9, {"radius": 5.5, "fx": {"kick": 5.0, "stun": 0.8}, "anim": "Block_Attack", "vfx": &"impact", "color": blaze, "icon": "kick"}),
 		# 5 spin around self: เตะกวาด -> วงหมุนเพลิง (60) -> วงล้อมมังกรไฟ (80)
 		ClassData._sk(c, "sweep_kick", "เตะกวาด", "หมุนตัวเตะกวาดศัตรูรอบตัว", 20, 22, 9.0, "burst", 3.0, {"radius": 4.5, "special": "spin", "anim": "2H_Melee_Attack_Spin", "vfx": &"impact", "color": gold, "icon": "spin"}),
 		ClassData._sk(c, "flame_ring_spin", "วงหมุนเพลิง", "วงประเจียดหมุนลุกเป็นไฟรอบตัว เผาศัตรูรอบตัว ติดไฟ 4 วินาที", 60, 60, 12.0, "burst", 7.5, {"radius": 6.0, "special": "spin", "rings": true, "fx": {"burn": [0.35, 4.0]}, "anim": "2H_Melee_Attack_Spin", "vfx": &"fire", "color": ember, "icon": "spin"}),
-		ClassData._sk(c, "fire_dragon_circle", "วงล้อมมังกรไฟ", "มังกรไฟวนล้อมรอบตัว เผาศัตรูรอบตัว ติดไฟ 5 วินาที มึนงง 1 วินาที", 80, 85, 13.0, "burst", 5.5, {"radius": 7.0, "special": "spin", "rings": true, "fx": {"burn": [0.4, 5.0], "stun": 1.0}, "anim": "2H_Melee_Attack_Spin", "vfx": &"fire", "color": blaze, "icon": "spin"}),
+		ClassData._sk(c, "fire_dragon_circle", "วงล้อมมังกรไฟ", "มังกรไฟวนล้อมรอบตัว เผาศัตรูรอบตัว ติดไฟ 5 วินาที มึนงง 1 วินาที", 80, 85, 13.0, "burst", 5.8, {"radius": 7.0, "special": "spin", "rings": true, "fx": {"burn": [0.4, 5.0], "stun": 1.0}, "anim": "2H_Melee_Attack_Spin", "vfx": &"fire", "color": blaze, "icon": "spin"}),
 		# 6 ritual buff: ไหว้ครู -> รำมวยบูชาครู (60) -> มงคลศักดิ์สิทธิ์ (96)
 		ClassData._sk(c, "wai_khru", "ไหว้ครู", "ไหว้ครูก่อนชก ATK +30% และตีแล้วฟื้นเลือดเพิ่ม 3% ของดาเมจ นาน 1 นาที (เฉพาะตัว)", 30, 24, 30.0, "self", 0.0, {"fx": {"buff": {"atk": 0.3, "hit_heal": 0.03, "secs": 60.0, "self_only": true}}, "anim": "Cheer", "color": gold, "icon": "bless"}),
 		ClassData._sk(c, "ram_muay", "รำมวยบูชาครู", "รำมวยบูชาครู ATK +55% วิ่งเร็ว +10% ตีแล้วฟื้นเลือดเพิ่ม 5% ของดาเมจ นาน 1 นาที (เฉพาะตัว)", 60, 44, 36.0, "self", 0.0, {"fx": {"buff": {"atk": 0.55, "speed": 0.1, "hit_heal": 0.05, "secs": 60.0, "self_only": true}}, "anim": "Cheer", "color": ember, "icon": "bless"}),
