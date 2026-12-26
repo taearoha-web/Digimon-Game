@@ -328,11 +328,8 @@ static func build_icon_node(id: String) -> Node3D:
 const COSTUME_ICON_VIEW := {
 	"kitsune": [-24.0, 1.58, 2.95], "royal": [-28.0, 1.76, 2.3], "celestial": [-18.0, 1.76, 2.62],
 	"shadow": [-24.0, 1.84, 2.85], "midnight": [-24.0, 1.66, 2.9], "sakura": [-24.0, 1.64, 2.75],
-	"seafoam": [-16.0, 1.72, 2.6],
-	"dragon_god": [-128.0, 1.95, 2.95],
-	"loykrathong": [-20.0, 1.95, 2.72],
-	"santa": [-20.0, 1.72, 2.36],
-	"maze_sovereign": [-28.0, 1.82, 2.75],
+	"seafoam": [-16.0, 1.72, 2.6], "dragon_god": [-12.0, 1.98, 3.3], "loykrathong": [-20.0, 1.95, 2.72],
+	"santa": [-20.0, 1.72, 2.36], "maze_sovereign": [-18.0, 2.05, 3.1],
 }
 
 

@@ -2,6 +2,10 @@
 """Draws the woven motif of each class's cloth, and of a costume's (assets/textures/gear/<name>.png, 128 px,
 white thread on black, tiling, a half-drop repeat; the tile's corner stays blank: cloth
 without a weave sits on it).  python3 tools/gear_motifs.py [class ...]"""
+"""Draws the woven motif of each class's cloth, and of the costumes that have their own
+(assets/textures/gear/<class>.png, 128 px, white thread on black, tiling, a half-drop
+repeat; the tile's corner stays blank: cloth without a weave sits on it).
+python3 tools/gear_motifs.py [class ...]"""
 import math
 import sys
 from PIL import Image, ImageDraw, ImageFilter
@@ -336,11 +340,49 @@ def lerp(a, b, u):
     return a + (b - a) * u
 
 
+def dragon_god(p):  # a lucky cloud: three curls over a trailing tail (the jade dragon's costume)
+    for x, y, r, turn, start in ((-0.4, 0.02, 0.36, 1, 0.0), (0.42, 0.02, 0.36, -1, math.pi), (0.0, 0.42, 0.42, 1, -0.5)):
+        pts = []
+        for i in range(36):
+            u = i / 35
+            a = start + turn * 1.35 * math.tau * u
+            q = r * (1 - 0.8 * u)
+            pts.append((x + q * math.cos(a), y + q * math.sin(a)))
+        p.line(pts, 0.13)
+    p.line([(-0.86, -0.36), (-0.4, -0.42), (0.1, -0.34), (0.5, -0.42), (0.9, -0.34)], 0.12)
+    p.line([(-0.4, -0.66), (0.0, -0.74), (0.46, -0.64)], 0.1)
+
+
+def maze_sovereign(p):  # the emperor's roundel: a dragon coiled round the sun
+    p.ring(0, 0, 1.0, 0.07)
+    body = []
+    for i in range(80):
+        u = i / 79
+        a = -0.6 + 1.3 * math.tau * u
+        q = 0.34 + 0.38 * u ** 0.8
+        body.append((q * math.cos(a), q * math.sin(a), 0.04 + 0.09 * math.sin(math.pi * min(1.0, u * 1.02) ** 1.5)))
+    for x, y, r in body:
+        p.disc(x, y, r)
+    # The back's flames, outward, and four clawed legs.
+    for i in range(30, 76, 5):
+        x, y, r = body[i]
+        a = math.atan2(y, x)
+        leaf(p, x + r * 0.6 * math.cos(a), y + r * 0.6 * math.sin(a), a - 0.7, 0.17, 0.1)
+    hx, hy, _ = body[-1]
+    a = math.atan2(hy, hx) + math.pi * 0.5
+    c, s = math.cos(a), math.sin(a)
+    head = [(-0.16, 0.13), (0.04, 0.16), (0.2, 0.08), (0.34, 0.1), (0.36, -0.01), (0.18, -0.03), (0.3, -0.12), (0.06, -0.14), (-0.14, -0.1)]
+    p.poly([(hx + 1.25 * (c * x - s * y), hy + 1.25 * (s * x + c * y)) for x, y in head])
+    for lift in (0.5, 0.95):
+        leaf(p, hx - 0.1 * c, hy - 0.1 * s, a + math.pi - lift, 0.36, 0.09)
+    p.disc(0, 0, 0.16)
+
+
 ALL = dict(warrior=warrior, defender=defender, lancer=lancer, archer=archer, assassin=assassin, gunslinger=gunslinger, mage=mage, summoner=summoner,
            lunar=lunar, priest=priest, bard=bard, parasol=parasol, darklord=darklord, muaythai=muaythai, mechanic=mechanic)
 ALL.update(sakura=sakura, midnight=midnight, kitsune=kitsune)
 ALL.update(seafoam=seafoam, royal=royal, shadow=shadow)
-ALL.update(celestial=celestial, loykrathong=loykrathong, santa=santa)
+ALL.update(celestial=celestial, loykrathong=loykrathong, santa=santa, dragon_god=dragon_god, maze_sovereign=maze_sovereign)
 
 
 def draw(name):
