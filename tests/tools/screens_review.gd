@@ -211,9 +211,15 @@ func _steps() -> Array:
 				["worn", func():
 					menu._selected_index = -1
 					menu._selected_slot = "weapon"
-					menu._refresh_detail()], ["multi", func(): menu._set_multi_sell(true)], ["autosell", func():
+					menu._refresh_detail()], ["multi", func(): menu._set_multi_sell(true)], ["loot_rules", func():
 					menu._set_multi_sell(false)
-					menu._open_auto_sell()]]
+					menu._open_loot_rules()]]
+			more.append(["loot_rules_mix", func():
+				LootRules.recommend()
+				LootRules.set_value("w100_x", LootRules.LEAVE)
+				(menu.find_child("LootRulesView", true, false) as LootRulesView).open_tab("gear")])
+			for page in ["star", "wings", "potion", "jewel", "more"]:
+				more.append(["loot_rules_" + page, func(): (menu.find_child("LootRulesView", true, false) as LootRulesView).open_tab(page)])
 		out.append(["menu_" + String(id), func(): menu.open_menu(id), shut, more])
 	out.append(["forge", func():
 		menu.forge_mode = true

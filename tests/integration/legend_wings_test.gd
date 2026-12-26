@@ -452,7 +452,10 @@ func _refusals() -> void:
 	check(not StallStock.consign(at) and Game.profile.inv.has(pair), "and to take it on consignment")
 	check(PlayerStall.list_item(at, 1000) == -1 and Game.profile.inv.has(pair) and PlayerStall.lots().is_empty(), "the hero's own stall refuses it")
 	check(not OnlineTrade.tradable(pair), "a trade refuses it")
-	check(Game.auto_sell_indices(31, 0).is_empty(), "the bulk sale leaves it")
+	for key in LootRules.keys("wings"):
+		LootRules.set_value(key, LootRules.SELL)
+	check(LootRules.bag_sale().is_empty() and LootRules.takes(pair), "no rule sells it or leaves it behind")
+	LootRules.reset()
 	var toasts: Array = []
 	var hook := func(text: String, _k: StringName): toasts.append(text)
 	Game.toast.connect(hook)

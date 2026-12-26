@@ -738,16 +738,12 @@ func _build_inventory() -> void:
 	var count_label := UIUtil.label(("%d/%d" if narrow else "กระเป๋า (%d/%d)") % [Game.profile.inv.size(), Game.bag_size()], &"SubHeaderLabel")
 	count_label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	head.add_child(count_label)
-	var auto_sell := UIUtil.button("ขายอัตโนมัติ", &"", Vector2(150, 50))
-	auto_sell.add_theme_font_size_override("font_size", 18)
-	auto_sell.pressed.connect(_open_auto_sell)
-	head.add_child(auto_sell)
-	auto_sell.visible = not forge_mode
-	var filter := UIUtil.button("ตัวกรองเก็บของ", &"", Vector2(160, 50))
-	filter.add_theme_font_size_override("font_size", 18)
-	filter.pressed.connect(_open_loot_filter)
-	head.add_child(filter)
-	filter.visible = not forge_mode
+	var rules := UIUtil.button("เก็บ/ขายอัตโนมัติ", &"", Vector2(200, 50))
+	rules.name = "LootRules"
+	rules.add_theme_font_size_override("font_size", 18)
+	rules.pressed.connect(_open_loot_rules)
+	head.add_child(rules)
+	rules.visible = not forge_mode
 	if forge_mode:
 		var toggle := UIUtil.button("กลับไปกระเป๋า" if set_craft_open else "ผสมชุดเซต", &"" if set_craft_open else &"PrimaryButton", Vector2(170, 50))
 		toggle.name = "SetCraftToggle"
@@ -1992,154 +1988,15 @@ func _add_stack_sell(item: Dictionary, target: Control) -> void:
 	target.add_child(sell)
 
 
-const LEVEL_STEPS := [0, 10, 20, 30, 40, 50, 60, 70, 80, 90, 100, 110, 120]
-
-
-## Auto-sell: pick the grades and a level limit, see what would go, sell it all.
-func _open_auto_sell() -> void:
+## What the hero does with each kind of drop, and the bag's sale by the same rules.
+func _open_loot_rules() -> void:
 	UIUtil.clear(_content)
-	var flags: Dictionary = Game.profile.flags
-	var state := {"mask": int(flags.get("autosell_mask", 3)), "level": int(flags.get("autosell_level", 0))}
-	var box := UIUtil.vbox(12)
-	box.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	_content.add_child(box)
-	box.add_child(UIUtil.label("ขายอัตโนมัติ", &"HeaderLabel"))
-	box.add_child(UIUtil.label("1. เลือกเกรดที่จะขาย (เรียงจากต่ำสุดไปสูงสุด)", &"BoldLabel"))
-	var grades := UIUtil.hbox(8)
-	box.add_child(grades)
-	var level_row := UIUtil.hbox(10)
-	var level_label := UIUtil.label("", &"SubHeaderLabel")
-	var preview := UIUtil.label("", &"BoldLabel")
-	var sell := UIUtil.button("", &"PrimaryButton", Vector2(320, 64))
-	var refresh := func():
-		var picked := Game.auto_sell_indices(int(state.mask), int(state.level))
-		var gold := 0
-		for i in picked:
-			gold += ItemData.sell_price(Game.profile.inv[i])
-		level_label.text = "ทุกเลเวล" if int(state.level) == 0 else "ต่ำกว่า Lv.%d" % int(state.level)
-		preview.text = "จะขาย %d ชิ้น ได้ %s เหรียญ" % [picked.size(), PlayerStall.thousands(gold)]
-		sell.text = "ขาย %d ชิ้น" % picked.size()
-		sell.disabled = picked.is_empty()
-	for r in 5:
-		var chip := _grade_toggle(r, (int(state.mask) >> r) & 1 == 1, "ขาย", "ไม่ขาย")
-		chip.toggled.connect(func(on: bool):
-			state["mask"] = (int(state.mask) | (1 << r)) if on else (int(state.mask) & ~(1 << r))
-			refresh.call())
-		grades.add_child(chip)
-	box.add_child(UIUtil.label("2. เลเวลของไอเทม", &"BoldLabel"))
-	box.add_child(level_row)
-	var minus := UIUtil.button("−", &"", Vector2(72, 60))
-	var plus := UIUtil.button("+", &"", Vector2(72, 60))
-	level_label.custom_minimum_size = Vector2(220, 0)
-	level_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	minus.pressed.connect(func():
-		state["level"] = LEVEL_STEPS[maxi(0, LEVEL_STEPS.find(int(state.level)) - 1)]
-		refresh.call())
-	plus.pressed.connect(func():
-		state["level"] = LEVEL_STEPS[mini(LEVEL_STEPS.size() - 1, LEVEL_STEPS.find(int(state.level)) + 1)]
-		refresh.call())
-	level_row.add_child(minus)
-	level_row.add_child(level_label)
-	level_row.add_child(plus)
-	box.add_child(_other_class_toggle(refresh))
-	var keep := UIUtil.label("ไม่ขายเสมอ: ของที่สวมอยู่ ของที่ตีบวกแล้ว และปีก · ของอาชีพอื่นเก็บไว้ตั้งขายบนแผง เว้นแต่เปิดขายอัตโนมัติ", &"DimLabel")
-	keep.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	box.add_child(keep)
-	box.add_child(preview)
-	var buttons := UIUtil.hbox(10)
-	box.add_child(buttons)
-	sell.pressed.connect(func():
-		Game.auto_sell(int(state.mask), int(state.level))
+	var view := LootRulesView.new()
+	view.name = "LootRulesView"
+	view.closed.connect(func():
 		_selected_index = -1
 		_rebuild())
-	buttons.add_child(sell)
-	var back := UIUtil.button("กลับ", &"", Vector2(160, 64))
-	back.pressed.connect(_rebuild)
-	buttons.add_child(back)
-	refresh.call()
-
-
-## Pickup filter: which grades of dropped gear the hero picks up.
-func _open_loot_filter() -> void:
-	UIUtil.clear(_content)
-	var box := UIUtil.vbox(12)
-	box.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	_content.add_child(box)
-	box.add_child(UIUtil.label("ตัวกรองเก็บของ", &"HeaderLabel"))
-	box.add_child(UIUtil.label("เลือกเกรดอุปกรณ์ที่จะเก็บเมื่อมอนสเตอร์ดรอป (เรียงจากต่ำสุดไปสูงสุด)", &"BoldLabel"))
-	var grades := UIUtil.hbox(8)
-	box.add_child(grades)
-	for r in 5:
-		var chip := _grade_toggle(r, (Game.loot_mask() >> r) & 1 == 1, "เก็บ", "ไม่เก็บ")
-		chip.toggled.connect(func(on: bool):
-			Game.set_loot_mask((Game.loot_mask() | (1 << r)) if on else (Game.loot_mask() & ~(1 << r))))
-		grades.add_child(chip)
-	var quick := UIUtil.hbox(8)
-	box.add_child(quick)
-	for spec in [["เก็บทุกเกรด", 31], ["ดี ขึ้นไป", 30], ["หายาก ขึ้นไป", 28], ["ในตำนาน ขึ้นไป", 24]]:
-		var b := UIUtil.button(String(spec[0]), &"", Vector2(0, 54))
-		b.add_theme_font_size_override("font_size", 18)
-		b.pressed.connect(func():
-			Game.set_loot_mask(int(spec[1]))
-			_open_loot_filter())
-		quick.add_child(b)
-	box.add_child(_other_class_toggle(Callable()))
-	var note := UIUtil.label("ยา เพชร ตำรา เหรียญ และปีก เก็บเสมอ · ของเกรดที่ปิดไว้จะไม่ดรอปให้เก็บ (ใช้กับของทุกอาชีพ)", &"DimLabel")
-	note.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	box.add_child(note)
-	var back := UIUtil.button("กลับ", &"PrimaryButton", Vector2(200, 64))
-	back.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
-	back.pressed.connect(_rebuild)
-	box.add_child(back)
-
-
-## "ขายของอาชีพอื่นอัตโนมัติ" (Game.sells_other_class, off by default): another class's
-## gear is sold when picked up and by the bulk auto-sell; off, it is kept for the stall.
-func _other_class_toggle(changed: Callable) -> Control:
-	var row := UIUtil.hbox(10)
-	var chip := Button.new()
-	chip.name = "AutoSellOtherClass"
-	chip.toggle_mode = true
-	chip.button_pressed = Game.sells_other_class()
-	chip.custom_minimum_size = Vector2(150, 56)
-	chip.add_theme_font_size_override("font_size", 18)
-	chip.text = "เปิด" if chip.button_pressed else "ปิด"
-	var label := UIUtil.label("ขายของอาชีพอื่นอัตโนมัติ", &"BoldLabel")
-	label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	chip.toggled.connect(func(on: bool):
-		Game.set_sells_other_class(on)
-		chip.text = "เปิด" if on else "ปิด"
-		if changed.is_valid():
-			changed.call())
-	row.add_child(chip)
-	row.add_child(label)
-	return row
-
-
-## A grade chip in its rarity colour that switches between [param on_text] and [param off_text].
-func _grade_toggle(rarity: int, on: bool, on_text: String, off_text: String) -> Button:
-	var chip := Button.new()
-	chip.toggle_mode = true
-	chip.custom_minimum_size = Vector2(150, 74)
-	chip.add_theme_font_size_override("font_size", 18)
-	var color: Color = ItemData.RARITY_COLORS[rarity]
-	var paint := func(state: bool):
-		chip.text = "%s\n%s" % [ItemData.RARITY_NAMES[rarity], ("✔ " + on_text) if state else ("✖ " + off_text)]
-		var style := StyleBoxFlat.new()
-		style.bg_color = Color(color, 0.85) if state else Color(0.12, 0.14, 0.22, 0.9)
-		style.set_corner_radius_all(12)
-		style.set_border_width_all(3)
-		style.border_color = color
-		for key in ["normal", "hover", "pressed", "focus", "hover_pressed"]:
-			chip.add_theme_stylebox_override(key, style)
-		var text_color := Color("1a1a24") if state else color
-		for key in ["font_color", "font_hover_color", "font_pressed_color", "font_focus_color", "font_hover_pressed_color"]:
-			chip.add_theme_color_override(key, text_color)
-	chip.button_pressed = on
-	paint.call(on)
-	chip.toggled.connect(func(state: bool): paint.call(state))
-	return chip
+	_content.add_child(view)
 
 
 ## Lv.100 wings + a chaos jewel + a feather: a try at the class's 100★ wings.

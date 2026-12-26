@@ -156,7 +156,7 @@ func _drops() -> void:
 		piece = Star350Gear.drop(rng, &"lancer", true, false)
 	check(not piece.is_empty() and Star350Gear.is_item(piece[0]) and SkyIsleLoot.is_jackpot(piece[0]), "a dropped piece is a ★350 piece and a jackpot")
 	if not piece.is_empty():
-		check(Game.keeps_loot(piece[0]) and Game.pickup_sale(piece[0]) == 0, "it is always picked up, never auto-sold")
+		check(LootRules.takes(piece[0]) and LootRules.pickup_sale(piece[0]) == 0 and LootRules.key_of(piece[0]).trim_suffix("_x") == "s350", "it is picked up and kept, under a rule of its own")
 	# The isle's kills roll it.
 	var any := false
 	rng.seed = 99

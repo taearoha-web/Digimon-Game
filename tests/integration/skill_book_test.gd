@@ -191,7 +191,7 @@ func _item() -> void:
 	var warrior_buyer := {"cls": "warrior", "online": true, "eff": 40, "name": "w"}
 	check(PlayerStall.interest(b, warrior_buyer) > 0.0 and PlayerStall.interest(b, archer_buyer) == 0.0, "only its class's players want it")
 	check(ItemData.class_tag(b, "warrior") == "" and ItemData.class_tag(b, "archer") != "", "another class's book is tagged (%s)" % ItemData.class_tag(b, "archer"))
-	check(Game.keeps_loot(b), "the pickup filter keeps books")
+	check(LootRules.takes(b) and LootRules.pickup_sale(b) == 0, "a book is picked up and kept")
 
 
 func _stacking() -> void:

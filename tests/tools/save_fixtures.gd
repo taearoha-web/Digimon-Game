@@ -204,7 +204,8 @@ func _build_line(cls: StringName) -> void:
 	Game.flag_add("gw_played")
 	Game.profile.flags["arena_day"] = GoalsData.today()
 	Game.profile.flags["wing_mode"] = 1
-	Game.set_loot_mask(5)
+	Game.profile.flags["loot_mask"] = 5
+	LootRules.set_value("w100_x", LootRules.SELL)
 	Game.profile["spawn_override"] = ""
 	Game.profile["deaths"] = 2
 	Game.profile["hp"] = maxi(1, int(Game.profile.hp) - 17)

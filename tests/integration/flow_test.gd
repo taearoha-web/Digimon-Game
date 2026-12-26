@@ -2283,24 +2283,34 @@ func _bag_tools() -> void:
 	Game.profile.inv.append(locked_item)
 	Game.profile.inv.append(ItemData.wings(rng, "warrior", 0))
 	Game.profile.inv.append(ItemData.potion("hp_s", 5))
-	var common_good := 0b00011
-	var picked := Game.auto_sell_indices(common_good, 30)
+	check(LootRules.bag_sale().is_empty(), "nothing is set to sell at first")
+	LootRules.set_spares_better(false)
+	for r in 2:
+		LootRules.set_value("g%d" % r, LootRules.SELL)
+	LootRules.set_level_limit(30)
+	var picked := LootRules.bag_sale()
 	check(picked.size() == 2, "common + good gear below Lv.30: two pieces (%d)" % picked.size())
-	check(Game.auto_sell_indices(common_good, 0).size() == 4, "any level: four pieces")
-	check(Game.auto_sell_indices(31, 0).size() == 10, "every grade sells the ten plain pieces, never enhanced, locked gear or wings")
+	LootRules.set_level_limit(0)
+	check(LootRules.bag_sale().size() == 4, "any level: four pieces")
+	for r in 5:
+		LootRules.set_value("g%d" % r, LootRules.SELL)
+	check(LootRules.bag_sale().size() == 10, "every grade sells the ten plain pieces, never enhanced, locked gear or wings")
+	LootRules.set_level_limit(30)
 	var gold_before := int(Game.profile.gold)
 	var expect := 0
-	for i in Game.auto_sell_indices(31, 30):
+	for i in LootRules.bag_sale():
 		expect += ItemData.sell_price(Game.profile.inv[i])
-	var result := Game.auto_sell(31, 30)
+	var result := LootRules.sell_bag()
 	check(int(result.count) == 5 and int(Game.profile.gold) == gold_before + expect and int(result.gold) == expect, "auto-sell sells them all and pays their price")
 	check(Game.profile.inv.size() == 9 and Game.profile.inv.any(func(it): return int(it.get("plus", 0)) == 3) and Game.profile.inv.any(func(it): return it.get("slot", "") == "wings"), "the kept items stay in the bag")
-	check(int(Game.profile.flags.autosell_mask) == 31 and int(Game.profile.flags.autosell_level) == 30, "the auto-sell choice is remembered")
+	check(int(Game.profile.flags.lr_g4) == LootRules.SELL and LootRules.level_limit() == 30, "the auto-sell choice is remembered")
 	check(Game.save_code_roundtrip(), "the save code survives the new settings")
-	# Pickup filter: switched-off grades are left behind, potions and wings never.
-	Game.set_loot_mask(0b11100)
-	check(not Game.keeps_loot(ItemData.generate(10, &"warrior", rng, 1, "armor")) and Game.keeps_loot(ItemData.generate(10, &"warrior", rng, 3, "armor")), "the filter keeps only the chosen grades")
-	check(Game.keeps_loot(ItemData.potion("hp_s", 1)) and Game.keeps_loot(ItemData.wings(rng, "warrior", 0)), "potions and wings are always picked up")
+	# What is set to "ไม่เก็บ" does not drop.
+	LootRules.reset()
+	for r in 2:
+		LootRules.set_value("g%d" % r, LootRules.LEAVE)
+	check(not LootRules.takes(ItemData.generate(10, &"warrior", rng, 1, "armor")) and LootRules.takes(ItemData.generate(10, &"warrior", rng, 3, "armor")), "only the chosen grades drop")
+	check(LootRules.takes(ItemData.potion("hp_s", 1)) and LootRules.takes(ItemData.wings(rng, "warrior", 0)), "potions and wings follow their own rules")
 	await main.go(&"meadow", true)
 	await _wait(0.4)
 	var zone: Zone = main.zone
@@ -2310,7 +2320,7 @@ func _bag_tools() -> void:
 	zone._spawn_loot({}, 30, zone.hero.global_position)
 	await _wait(0.1)
 	check(get_tree().get_nodes_in_group("loot").size() == before + 2, "a common drop is left out, a mythic drop and gold appear")
-	Game.set_loot_mask(31)
+	LootRules.reset()
 	# Selling from the bag keeps the selection on the next item.
 	main.menu.open_menu(&"inventory")
 	main.menu._selected_index = 0

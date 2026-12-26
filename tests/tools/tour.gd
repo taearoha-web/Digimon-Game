@@ -680,12 +680,9 @@ func _bag() -> void:
 	main.menu._refresh_detail()
 	await _wait(0.6)
 	await _shot("bag_selected")
-	main.menu._open_auto_sell()
+	main.menu._open_loot_rules()
 	await _wait(0.4)
-	await _shot("bag_auto_sell")
-	main.menu._open_loot_filter()
-	await _wait(0.4)
-	await _shot("bag_loot_filter")
+	await _shot("bag_loot_rules")
 
 
 ## Key art for the game icon and link preview: the hero in wings and top gear
