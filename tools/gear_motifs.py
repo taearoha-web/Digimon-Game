@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Draws the woven motif of each class's cloth (assets/textures/gear/<class>.png, 128 px,
+"""Draws the woven motif of each class's cloth, and of a costume's (assets/textures/gear/<name>.png, 128 px,
 white thread on black, tiling, a half-drop repeat; the tile's corner stays blank: cloth
 without a weave sits on it).  python3 tools/gear_motifs.py [class ...]"""
 import math
@@ -239,12 +239,49 @@ def mechanic(p):  # a cogwheel round a spanner's star
     p.disc(0, 0, 0.09, 0)
 
 
+def celestial(p):  # a guiding star between two feathers
+    star(p, 0, 0.08, 4, 0.92, 0.15)
+    star(p, 0, 0.08, 4, 0.5, 0.3, math.pi / 4)
+    for s in (1, -1):
+        for k in range(3):
+            a = -0.62 - 0.36 * k
+            leaf(p, s * 0.13, -0.42 - 0.05 * k, a if s > 0 else math.pi - a, 0.62 - 0.12 * k, 0.15)
+        p.disc(s * 0.62, 0.52, 0.06)
+
+
+def loykrathong(p):  # the rice-offering bud (phum khao bin) in its flames
+    def ogee(w, h, y0, v):
+        pts = [(w * (math.sin(math.pi * u ** 0.62) ** 0.9 if 0 < u < 1 else 0), y0 + h * u) for u in [i / 24 for i in range(25)]]
+        p.poly(pts + [(-x, y) for x, y in pts[::-1]], v)
+    ogee(0.6, 1.95, -0.98, 255)
+    ogee(0.47, 1.6, -0.84, 0)
+    for s in (1, -1):
+        leaf(p, 0, -0.62, math.pi / 2 - s * 0.62, 0.72, 0.26)
+    leaf(p, 0, -0.55, math.pi / 2, 1.12, 0.3)
+    p.disc(0, -0.3, 0.07, 0)
+    for s in (1, -1):
+        leaf(p, s * 0.6, -0.5, math.pi / 2 - s * 0.35, 0.5, 0.17)
+
+
+def santa(p):  # a snowflake
+    for k in range(6):
+        a = math.tau * k / 6 + math.pi / 2
+        c, s = math.cos(a), math.sin(a)
+        p.line([(0, 0), (0.86 * c, 0.86 * s)], 0.1)
+        for r, l in ((0.42, 0.27), (0.64, 0.2)):
+            for t in (1, -1):
+                p.line([(r * c, r * s), (r * c + l * math.cos(a + t * 0.9), r * s + l * math.sin(a + t * 0.9))], 0.075)
+        p.disc(0.92 * c, 0.92 * s, 0.075)
+    star(p, 0, 0, 6, 0.3, 0.6, math.pi / 6)
+
+
 def lerp(a, b, u):
     return a + (b - a) * u
 
 
 ALL = dict(warrior=warrior, defender=defender, lancer=lancer, archer=archer, assassin=assassin, gunslinger=gunslinger, mage=mage, summoner=summoner,
-           lunar=lunar, priest=priest, bard=bard, parasol=parasol, darklord=darklord, muaythai=muaythai, mechanic=mechanic)
+           lunar=lunar, priest=priest, bard=bard, parasol=parasol, darklord=darklord, muaythai=muaythai, mechanic=mechanic,
+           celestial=celestial, loykrathong=loykrathong, santa=santa)
 
 
 def draw(name):

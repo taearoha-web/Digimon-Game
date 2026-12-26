@@ -364,10 +364,12 @@ func _costume() -> void:
 	check(RewardShop.wear_from_bag(index) == "ok" and RewardShop.worn_costume() == LoyKrathong.COSTUME, "worn from the costume slot")
 	check(LoyKrathong.hero_splendour() >= 35, "it counts on the stage")
 	var parts := CostumeArt.parts(LoyKrathong.COSTUME)
-	var built := parts.size() == 5
+	var built := parts.size() == 3
 	for p in parts:
 		built = built and CostumeArt.mesh_of(LoyKrathong.COSTUME, String(p[1]), false) != null
-	check(built and CostumeArt.MOTES.has(LoyKrathong.COSTUME), "its art: crown, sabai, belt, armlets, candle motes")
+	check(built and CostumeArt.MOTES.has(LoyKrathong.COSTUME), "its swaying art: flower strings, sabai end, belt tails, candle motes")
+	var dress: Array = CostumeOutfit.art(LoyKrathong.COSTUME).PARTS if CostumeOutfit.has(LoyKrathong.COSTUME) else []
+	check(["chest", "belt", "pauldron", "helm", "boots", "shoe", "back"].all(func(p: String) -> bool: return p in dress), "its court dress: chada, sabai and collar, armlets, skirt, slippers, krathong")
 	# The points path on a fresh record.
 	RewardShop.take_off_costume()
 	var shop := RewardShop.data()

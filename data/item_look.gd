@@ -326,11 +326,11 @@ static func build_icon_node(id: String) -> Node3D:
 ## ears, the horns and the halo above). The hero is dressed once it is in the tree.
 ## costume id: [turn (degrees), frame centre height, frame size] in the icon.
 const COSTUME_ICON_VIEW := {
-	"kitsune": [-125.0, 1.66, 2.1], "royal": [-140.0, 1.66, 2.15], "celestial": [-135.0, 1.8, 2.3], "shadow": [-120.0, 1.68, 2.3],
+	"kitsune": [-125.0, 1.66, 2.1], "royal": [-140.0, 1.66, 2.15], "celestial": [-18.0, 1.76, 2.62], "shadow": [-120.0, 1.68, 2.3],
 	"midnight": [-145.0, 1.7, 2.2], "sakura": [-140.0, 1.64, 2.05], "seafoam": [-30.0, 1.7, 2.0],
 	"dragon_god": [-128.0, 1.95, 2.95],
-	"loykrathong": [-25.0, 1.72, 2.35],
-	"santa": [-30.0, 1.72, 2.3],
+	"loykrathong": [-20.0, 1.95, 2.72],
+	"santa": [-20.0, 1.72, 2.36],
 	"maze_sovereign": [-28.0, 1.82, 2.75],
 }
 
