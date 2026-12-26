@@ -12,9 +12,19 @@ uniform sampler2D motif : hint_default_black, filter_linear_mipmap, repeat_enabl
 uniform vec3 thread = vec3(1.0, 0.80, 0.36);
 uniform float tile = 6.5;    // motifs a metre of cloth
 uniform float glint = 1.0;   // the slow light that runs over metal and stones (0: still)
+// A costume's tails, fins and long capes (CostumeArt) sway as costume.gdshaderinc's do: UV2.x
+// how free a point is, UV2.y its piece's phase. Everything else has no UV2 and stands still.
+uniform vec3 sway_amp = vec3(0.0);
+uniform float sway_speed = 1.6;
+uniform float sway_lag = 2.0;
 varying vec3 v_at;
 
 void vertex() {
+	if (UV2.x > 0.0) {
+		float t = TIME * sway_speed + UV2.y;
+		float f = UV2.x;
+		VERTEX += vec3(sin(t - f * sway_lag), sin(t * 1.3 - f * sway_lag + 1.1), sin(t * 0.85 - f * sway_lag + 2.0)) * sway_amp * f * f;
+	}
 	v_at = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
 }
 
