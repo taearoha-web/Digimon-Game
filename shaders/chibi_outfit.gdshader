@@ -59,7 +59,8 @@ float skin_likeness(vec3 c) {
 }
 
 vec3 apply_look(vec3 base, float skin_texel, vec2 uv) {
-	vec2 area = texture(look_mask, uv).rg;
+	vec3 mask = texture(look_mask, uv).rgb;
+	vec2 area = mask.rg;
 	float lum = dot(base, vec3(0.299, 0.587, 0.114));
 	float mx = max(base.r, max(base.g, base.b));
 	float mn = min(base.r, min(base.g, base.b));
@@ -97,6 +98,11 @@ vec3 apply_look(vec3 base, float skin_texel, vec2 uv) {
 	glow_iris *= core;
 	skin *= 1.0 - glow_iris;
 	c = mix(c, eye_color.rgb * (0.3 + lum * 2.0), iris);
+	// Bodies without hair bones (tools/chibi_hair_mask.py): B is the hair's own mean brightness,
+	// so light and dark hair take a colour alike and keep their strands.
+	float own_hair = smoothstep(0.04, 0.10, mask.b) * hair_amount;
+	c = mix(c, hair_color.rgb * clamp(0.22 + 0.78 * lum / max(mask.b, 0.08), 0.3, 1.4), own_hair);
+	skin *= 1.0 - own_hair;
 	// Skin tone by ratio to the texture's own skin, keeping its shading.
 	c = mix(c, min(base / SKIN_REF * skin_color.rgb, vec3(1.0)), skin * skin_amount);
 	return c;
@@ -110,6 +116,9 @@ void fragment() {
 		base = apply_look(base, skin_texel, UV);
 	}
 	float mask = outfit_area * cloth_texel * outfit_amount;
+	if (look_enabled) {
+		mask *= 1.0 - smoothstep(0.04, 0.10, texture(look_mask, UV).b);
+	}
 	vec3 active_parts = vec3(0.0);
 	vec3 parts = vec3(0.0);
 	if (part_masks_enabled) {
