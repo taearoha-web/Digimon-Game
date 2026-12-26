@@ -353,9 +353,9 @@ func cast_glow(color: Color, amount: float) -> void:
 		_cast_mat.blend_mode = BaseMaterial3D.BLEND_MODE_ADD
 	_cast_mat.albedo_color = Color(color.r, color.g, color.b, clampf(amount, 0.0, 1.0) * 0.5)
 	for mi in _flash_targets():
-		var mesh := mi as MeshInstance3D
-		if is_instance_valid(mesh) and mesh.material_overlay == null:
-			mesh.material_overlay = _cast_mat
+		# (Something hung on a bone may be gone: socket.)
+		if is_instance_valid(mi) and (mi as MeshInstance3D).material_overlay == null:
+			(mi as MeshInstance3D).material_overlay = _cast_mat
 
 
 ## Where the cast gathers, in this node's space: "mouth" (the head, a little forward)
@@ -396,6 +396,8 @@ func flash(color := Color(1, 1, 1), duration := 0.16) -> void:
 		_tween.kill()
 	_end_flash()
 	for mi in meshes:
+		if not is_instance_valid(mi):
+			continue
 		var mesh := mi as MeshInstance3D
 		if mesh.material_overlay != null and mesh.material_overlay != overlay:
 			_flash_restore[mesh] = mesh.material_overlay

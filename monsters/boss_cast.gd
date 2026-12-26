@@ -285,7 +285,8 @@ func release() -> void:
 		VfxKit.shockwave(parent, _feet() * Vector3(1, 0, 1) + Vector3(0, mob.global_position.y + 0.08, 0), color, _radius * 1.1)
 		if motes == "crackle":
 			VfxKit.lightning(parent, mob.top_point() + Vector3(0.3, 9.0, 0.2), mob.top_point(), color)
-	mob.visual.flash(color.lerp(Color.WHITE, 0.5), 0.25)
+	# (An acting body keeps its colours through the blow: BossActs.)
+	mob.visual.flash(color.lerp(Color.WHITE, 0.5) if acts == null else color.darkened(0.6), 0.25)
 	var cam := _camera()
 	if cam != null:
 		var dir := (mob.hero.global_position - mob.global_position) * Vector3(1, 0, 1)
