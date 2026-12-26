@@ -1003,6 +1003,9 @@ test('a storage wiped by the reopening bug comes back once, without doubles', as
   for (let i = 0; i < 12; i++) await save(world([], [potion(5)], {gold: 2000 + i, inv: [potion(5), gear('a4')]}));
   await save(world([gear('n1'), potion(2)], [potion(3), gear('a4')]));
   assert.equal((await recover(revision - 1)).status, 409, 'a stale page takes nothing');
+  // The account's own list of kept saves says what the storage held in each.
+  const history = await call('save/history', {cookie: account.cookie});
+  assert.deepEqual(history.body.snapshots.map(row => row.storage), [2, 0, 0, 0, 0, 6]);
   assert.equal((await call('save/recover-storage', {method: 'POST', body: {expectedRevision: revision}})).status, 401);
   // The page asks long after the loss: only the snapshots from before the fix count.
   clock = (STORAGE_LOSS_UNTIL + 2 * 86400) * 1000;
@@ -1028,6 +1031,51 @@ test('a storage wiped by the reopening bug comes back once, without doubles', as
   assert.deepEqual((await call('save/recover-storage', {method: 'POST', cookie: other.cookie, body: {expectedRevision: 0}})).body.recovered, 0);
 });
 
+test('the wiped storage of a player who hunted on comes back over the API, with its gear and stacks', async t => {
+  const {register, call} = harness(t);
+  let clock = (WORLD_EPOCH + 10 * 3600) * 1000;
+  t.mock.method(Date, 'now', () => clock);
+  const account = await register();
+  let revision = 0;
+  const post = (path, more) => call(path, {method: 'POST', cookie: account.cookie, body: {expectedRevision: revision, ...more}});
+  const save = async (storage, inv) => {
+    const saved = await post('save', {bundle: {slots: {'1': {...sample(), inv}}, selectedSlot: 1, storageEpoch: WORLD_EPOCH, storage, storageMigrated: {}}});
+    assert.equal(saved.status, 200, JSON.stringify(saved.body));
+    revision = saved.body.revision;
+    clock += 10_000;
+  };
+  const potions = count => ['hp_s', 'hp_m', 'hp_l', 'mp_s', 'mp_m'].map(id => ({kind: 'potion', id, count}));
+  await save([star350Piece({class: 'warrior', uid: 'w1'}), star350Piece({class: 'warrior', uid: 'w2'}), ...potions(20)], potions(30));
+  clock = (WORLD_EPOCH + 23 * 3600) * 1000;
+  for (let i = 0; i < 9; i++) await save([], potions(100 + i));
+  clock = (STORAGE_LOSS_UNTIL + 6 * 3600) * 1000;
+  for (let i = 0; i < 9; i++) await save([], potions(300 + i));
+  const back = await post('save/recover-storage');
+  assert.equal(back.status, 200, JSON.stringify(back.body));
+  assert.deepEqual(back.body.bundle.storage.map(item => item.uid ?? item.count), ['w1', 'w2', 20, 20, 20, 20, 20]);
+  assert.deepEqual(back.body.bundle.slots['1'].inv.map(item => item.count), [308, 308, 308, 308, 308]);
+  revision = back.body.revision;
+  assert.equal((await post('save/recover-storage')).body.recovered, 0, 'once');
+});
+
+test('a wiped storage comes back to a player who hunted on after the loss', () => {
+  const mats = ['griffin', 'wolf', 'slime', 'bat', 'fox', 'boar'];
+  const mat = (id, count) => ({kind: 'material', id, count});
+  const gear = uid => ({kind: 'equip', uid, slot: 'ring'});
+  const world = (storage, inv = []) => ({slots: {'1': {inv}}, storage});
+  const names = list => list.map(item => item.uid ?? `${item.id}x${item.count}`);
+  const before = world([gear('a'), gear('b'), ...mats.map(id => mat(id, 50))], mats.map(id => mat(id, 100)));
+  // More of every material in the bag than the bag and the storage held together.
+  const hunted = mats.map(id => mat(id, 400));
+  assert.deepEqual(names(lostStorage(world([], hunted), before)), ['a', 'b', ...mats.map(id => `${id}x50`)]);
+  assert.deepEqual(names(lostStorage(world([gear('new'), mat('wolf', 3)], hunted), before)), ['a', 'b', ...mats.map(id => `${id}x50`)]);
+  // One of the two was taken out before the wipe: it stays where it is, and so do the stacks
+  // that may have been taken out with it.
+  assert.deepEqual(names(lostStorage(world([], [gear('a'), ...hunted]), before)), ['b']);
+  // Both taken out: a storage emptied by hand.
+  assert.deepEqual(lostStorage(world([], [gear('a'), gear('b'), ...hunted]), before), []);
+});
+
 test('a storage that was used, not wiped, gives nothing back', () => {
   const potion = count => ({kind: 'potion', id: 'hp_l', count});
   const gear = uid => ({kind: 'equip', uid, slot: 'ring'});
@@ -1037,7 +1085,7 @@ test('a storage that was used, not wiped, gives nothing back', () => {
   assert.deepEqual(lostStorage(world([], [gear('a'), gear('b'), gear('c')]), before), [], 'moved to the bags');
   assert.deepEqual(lostStorage(world([], [gear('a')], {equip: {ring: gear('b')}, stall: {lots: [{item: gear('c')}]}}), before), [], 'worn and on the stall');
   assert.deepEqual(lostStorage(world([], [potion(5)]), before).map(item => item.uid ?? item.count), ['a', 'b', 'c', 10], 'wiped');
-  assert.deepEqual(lostStorage(world([], [potion(8)]), before).map(item => item.uid ?? item.count), ['a', 'b', 'c', 7], 'some of it found again');
+  assert.deepEqual(lostStorage(world([], [potion(8)]), before).map(item => item.uid ?? item.count), ['a', 'b', 'c', 10], 'wiped, and more potions found since');
   assert.deepEqual(lostStorage(world([]), world([])), []);
   assert.deepEqual(lostStorage(world([], [], {rshop: {cos: 'sakura'}}), world([{kind: 'costume', id: 'sakura', rarity: 1}])), [], 'worn');
 });

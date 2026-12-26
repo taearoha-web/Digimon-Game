@@ -852,22 +852,30 @@ function countItems(bundle) {
 
 /** What the account held in the storage of [before] and has nowhere in [now]. Only for a
  * storage that was wiped: nothing of it is in the storage now, and most of it is nowhere (one
- * that was only used, or moved to the bags, gives []). What was used up or sold out of the
- * bags since is not counted as lost from the storage beyond what the storage held. */
+ * that was only used, or moved to the bags, gives []). Gear tells best: a piece has its own
+ * uid. Stacks do not, and a player who hunted on after the wipe has more of them in the bags
+ * than ever, which once made a wiped storage look like one moved to the bags, and nothing
+ * came back. So a storage with gear in it is judged by its gear alone; and with every piece
+ * of it nowhere, nothing was taken out before the wipe: its stacks come back whole. */
 export function lostStorage(now, before) {
   const kept = (Array.isArray(before.storage) ? before.storage : []).filter(dictionary);
   const stored = new Set((Array.isArray(now.storage) ? now.storage : []).filter(dictionary).map(itemKey));
   if (!kept.length || kept.some(item => typeof item.uid === 'string' && stored.has(itemKey(item)))) return [];
-  const missing = countItems(before);
-  for (const [key, count] of countItems(now)) if (missing.has(key)) missing.set(key, missing.get(key) - count);
+  const missing = countItems(before), have = countItems(now);
+  for (const [key, count] of have) if (missing.has(key)) missing.set(key, missing.get(key) - count);
+  const gear = kept.filter(item => itemKey(item).startsWith('u:'));
+  const gone = gear.filter(item => !have.has(itemKey(item))).length;
+  const whole = gear.length > 0 && gone === gear.length;
   const lost = [];
   for (const item of kept) {
-    const key = itemKey(item), count = Math.min(itemCount(item), missing.get(key) ?? 0);
+    const key = itemKey(item);
+    if (whole && 'count' in item) { lost.push(item); continue; }
+    const count = Math.min(itemCount(item), missing.get(key) ?? 0);
     if (count <= 0) continue;
     missing.set(key, missing.get(key) - count);
     lost.push('count' in item ? {...item, count} : item);
   }
-  return lost.length * 2 >= kept.length ? lost : [];
+  return (gear.length ? gone * 2 >= gear.length : lost.length * 2 >= kept.length) ? lost : [];
 }
 
 async function recoverStorage(db, user, expectedRevision, now) {
@@ -1043,8 +1051,11 @@ async function route(request, env) {
   }
   if (path === '/api/account/save/history' && method === 'GET') {
     const {user} = await requireSession(request, db, now);
-    const result = await db.prepare(`SELECT revision, updated_at FROM toon_save_snapshots WHERE user_id = ? ORDER BY revision DESC LIMIT ${SNAPSHOT_MAX}`).bind(user.id).all();
-    return response({userId: user.id, snapshots: result.results.map(row => ({revision: row.revision, updatedAt: new Date(row.updated_at * 1000).toISOString()}))});
+    // (storage: how many entries the shared storage held; null in a save from before the world
+    // reopened, or from before there was one.)
+    const result = await db.prepare(`SELECT revision, updated_at, CASE WHEN json_extract(bundle, '$.storageEpoch') >= ? THEN json_array_length(bundle, '$.storage') END AS storage
+      FROM toon_save_snapshots WHERE user_id = ? ORDER BY revision DESC LIMIT ${SNAPSHOT_MAX}`).bind(WORLD_EPOCH, user.id).all();
+    return response({userId: user.id, snapshots: result.results.map(row => ({revision: row.revision, updatedAt: new Date(row.updated_at * 1000).toISOString(), storage: row.storage ?? null}))});
   }
   if (path === '/api/account/save/restore' && method === 'POST') {
     const {user} = await requireSession(request, db, now);
