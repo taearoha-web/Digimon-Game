@@ -260,6 +260,10 @@ func _steps() -> Array:
 		menu.open_menu(&"settings")
 		menu._open_backup(), shut])
 	out.append(["online", func(): main.online_screen.open_screen(), func(): main.online_screen.close_screen()])
+	out.append(["online_players", _open_online, func():
+		main.online_screen.close_screen()
+		Online.use_transport(null)])
+	out.append(["friends", _open_friends, func(): main.friends_screen.close_screen(), [["asks", func(): main.friends_screen._turn_to("asks")], ["find", func(): main.friends_screen._turn_to("find")]]])
 	out.append(["qty", func(): QtyPicker.pick(main.hud, "ขายยาเลือดเล็ก", 9999, func(n: int) -> String: return "ได้ %s เหรียญ" % PlayerStall.thousands(n * 5), "ขาย"), func(): _free_class("QtyPicker")])
 	out.append(["ending", func(): main.show_ending(), func(): _free_class("EndingScreen")])
 	out.append(["death", func(): main.hud.show_death(true), func(): main.hud.show_death(false)])
@@ -300,6 +304,43 @@ func _open_player_card() -> void:
 func _open_war_card() -> void:
 	Game.guildwar_save_checkpoint(7, 1432.0, false, [128, 96, 141, 77], 34, 12, int(WorldPlayers.now()), {"owner": 2, "teams": 4, "league": [4, 1, 2, 3]})
 	add_child(WarReturnCard.new())
+
+
+class Line:
+	extends RefCounted
+	func send_text(_text: String) -> void:
+		pass
+	func poll() -> Array:
+		return []
+
+
+## The real players online, one of them a friend and one asked.
+func _open_online() -> void:
+	Online.use_transport(Line.new())
+	var all: Array = []
+	for p in [["x1", "MoonlightWarrior", "warrior", 100, 250, "town"], ["x4", "มะลิซ้อน", "bard", 57, 0, "celestial_temple"], ["x5", "ผู้กล้าแห่งดวงดาว", "darklord", 77, 0, "town"]]:
+		all.append({"id": p[0], "user": p[1], "name": p[1], "cls": p[2], "level": p[3], "stars": p[4], "zone": p[5], "look": {}, "pos": [0, 0, 0]})
+	Online._dispatch({"t": "welcome", "you": {"id": "me", "user": "me"}, "players": all})
+	Online._dispatch({"t": "friends", "friends": [{"id": "x1", "name": "MoonlightWarrior", "online": true}], "asks": [], "asked": [{"id": "x4", "name": "มะลิซ้อน", "online": true}]})
+	main.online_screen.open_screen()
+
+
+## Friends of both kinds, online and not, and requests both ways.
+func _open_friends() -> void:
+	var t := WorldPresence.clock()
+	Game.profile.erase(Friends.KEY)
+	for i in WorldPlayers.size():
+		if t >= WorldPlayers.joined_at(i) and i % 5 == 0 and Friends.list().size() < 9:
+			Friends.befriend(i, t)
+		elif t >= WorldPlayers.joined_at(i) and i % 5 == 1 and Friends.asked().size() < 2:
+			Friends.ask(i, t)
+	var f := Online.friends
+	f.ready_now = true
+	Online._players["x1"] = Online._norm_player({"id": "x1", "name": "MoonlightWarrior", "cls": "warrior", "level": 100, "stars": 250, "zone": "celestial_temple"})
+	Online._players["x4"] = Online._norm_player({"id": "x4", "name": "มะลิซ้อน", "cls": "bard", "level": 57, "zone": "town"})
+	f.list = f._cards_of([{"id": "x1", "name": "MoonlightWarrior", "cls": "warrior", "level": 100, "stars": 250, "online": true}, {"id": "x2", "name": "น้องพลอย", "cls": "priest", "level": 48, "ago": 7300}])
+	f.asks = f._cards_of([{"id": "x3", "name": "กล้าหาญ99", "cls": "darklord", "level": 77, "ago": 400}])
+	main.friends_screen.open_screen()
 
 
 func _open_trade() -> void:

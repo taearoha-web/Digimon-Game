@@ -1089,6 +1089,7 @@ function relay(msg, from) {
 const HANDLERS = {
   hello(s, msg) {
     if (!(Number(msg.w) >= START_UNIX)) {this.turnAway(s); return;}
+    const first = !s.player;
     const p = s.player ?? {id: s.id, user: s.user, zone: '', pos: [0, 0, 0], yaw: 0, anim: 'idle', hp: 0, max_hp: 0, mount: ''};
     p.id = s.id;
     p.user = s.user;
@@ -1103,6 +1104,11 @@ const HANDLERS = {
     s.acks = msg.acks === true;
     this.applyState(s, msg);
     this.dirty.add(s.key);
+    if (first && this.friends.has(s.id)) {
+      // Stored as here now: a room restarted before it leaves would only know its last visit.
+      this.friends.get(s.id).card = this.friendCardOf(p);
+      this.friendsChanged.add(s.id);
+    }
     this.broadcast({t: 'join', player: p}, s.id);
     this.syncHosts();
     this.syncWhost();

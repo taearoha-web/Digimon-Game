@@ -40,7 +40,8 @@ static func page_url() -> String:
 
 func open(p_url: String) -> Error:
 	url = p_url
-	_ws.inbound_buffer_size = 1 << 16
+	# (the welcome of a full room and a long friends list come together)
+	_ws.inbound_buffer_size = 1 << 18
 	_ws.outbound_buffer_size = 1 << 16
 	var err := _ws.connect_to_url(url)
 	if err != OK:

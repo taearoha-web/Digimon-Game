@@ -311,7 +311,10 @@ func _real() -> void:
 	var row: Node = _rows(screen)[0]
 	check(_text(row, "Status").contains("ผู้เล่นจริง · ออนไลน์") and _text(row, "Who").contains("Lv.41"), "its row: %s" % _text(row, "Status"))
 	# It leaves: offline, how long ago; back after a while: told once.
+	f.list.p2.at -= 3 * 3600 * 1000
+	Online._dispatch({"t": "look", "id": "p2", "look": {}, "level": 43, "stars": 0})
 	Online._dispatch({"t": "leave", "id": "p2"})
+	check(f.ago(f.list.p2) < 5.0 and int(f.card("p2").level) == 43, "last seen as it left, not as its card came")
 	screen._fill()
 	check(f.online_count() == 0 and _text(_rows(screen)[0], "Status").contains("ออฟไลน์"), "gone: %s" % _text(_rows(screen)[0], "Status"))
 	toasts.clear()

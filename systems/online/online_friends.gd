@@ -33,9 +33,7 @@ func _ready() -> void:
 	Online.message.connect(_on_message)
 	Online.disconnected.connect(_on_disconnected)
 	Online.player_joined.connect(_on_joined)
-	Online.player_left.connect(func(_id: String):
-		if ready_now:
-			changed.emit())
+	Online.player_left.connect(_on_left)
 
 
 func has(id: String) -> bool:
@@ -110,6 +108,16 @@ func _on_disconnected() -> void:
 	changed.emit()
 
 
+## A friend leaving is only told by the room's own `leave`: last seen now, as it was then.
+func _on_left(id: String) -> void:
+	if not ready_now:
+		return
+	if list.has(id):
+		list[id]["ago"] = 0.0
+		list[id]["at"] = Time.get_ticks_msec()
+	changed.emit()
+
+
 func _on_joined(id: String) -> void:
 	if not ready_now:
 		return
@@ -124,6 +132,13 @@ func _on_joined(id: String) -> void:
 
 
 func _on_message(type: String, msg: Dictionary) -> void:
+	# What a friend is now is what its card says once it has left.
+	if type == "look" or type == "join":
+		var from: Variant = msg.get("player") if type == "join" else msg
+		var id := Online.id_of(from.get("id")) if from is Dictionary else ""
+		if list.has(id) and Online.players().has(id):
+			for key in ["name", "cls", "level", "stars"]:
+				list[id][key] = Online.players()[id][key]
 	if type != "friends":
 		return
 	if _account != Online.my_id():

@@ -483,7 +483,7 @@ keeps nothing and shows the last `friends` frame.
   frame (also an `ok` that is not a boolean) is dropped silently.
 - **Storage.** One key per account in the Durable Object's storage, `friend:<account id>`: its
   friends' ids, the asks both ways with their times, and its last card. Only accounts with a
-  friend or an ask have one. Written when a list changes and when the player leaves, never on
+  friend or an ask have one. Written when a list changes, at the first `hello` and when the player leaves, never on
   `state` / `look`; after a restart with players online (a deploy) the card of one who does not
   come back is therefore the one from its last change or leave. If the lists cannot be read
   when the room starts, no `friends` is sent and the three frames are ignored until the alarm

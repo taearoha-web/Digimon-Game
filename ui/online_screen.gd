@@ -201,13 +201,15 @@ func _row(p: Dictionary) -> Control:
 	info.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	line.add_child(info)
 	var stars := int(p.stars)
-	var who := UIUtil.label("%s  Lv.%d%s  ·  %s" % [Online.display_name(p), int(p.level), " ★%d" % stars if stars > 0 else "", data.name], &"BoldLabel")
+	var who := UIUtil.label("%s  Lv.%d%s" % [Online.display_name(p), int(p.level), " ★%d" % stars if stars > 0 else ""], &"BoldLabel")
 	who.clip_text = true
 	who.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 	if member:
 		who.add_theme_color_override("font_color", Color("7dff8a"))
 	info.add_child(who)
-	var where := UIUtil.label("ผู้เล่นจริง · %s%s%s" % [zone_name(String(p.zone)), " · ปาร์ตี้ของคุณ" if member else "", " · เพื่อน" if Online.friends.has(id) else ""], &"SmallLabel")
+	var where := UIUtil.label("%s · %s%s%s" % [data.name, zone_name(String(p.zone)), " · ปาร์ตี้ของคุณ" if member else "", " · เพื่อน" if Online.friends.has(id) else ""], &"SmallLabel")
+	where.clip_text = true
+	where.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 	where.add_theme_color_override("font_color", Color("6dffd0"))
 	info.add_child(where)
 	var whisper := UIUtil.button("กระซิบ", &"", BUTTON)
@@ -231,7 +233,7 @@ func _row(p: Dictionary) -> Control:
 			Online.invite(id)
 			Game.say("ส่งคำชวนเข้าปาร์ตี้ถึง %s แล้ว" % Online.display_name(p), &"info"))
 		line.add_child(invite)
-	var trade := UIUtil.button("ขอแลกของ", &"", BUTTON)
+	var trade := UIUtil.button("แลกของ", &"", BUTTON)
 	trade.name = "Trade"
 	trade.pressed.connect(func():
 		Online.send("trade_req", {"to": id})
@@ -249,7 +251,8 @@ func _row(p: Dictionary) -> Control:
 		close_screen()
 		stall_requested.emit(id))
 	line.add_child(stall)
-	line.add_child(FriendsScreen.add_button_real(id, func(): _dirty = true, BUTTON))
+	if not Online.friends.has(id):
+		line.add_child(FriendsScreen.add_button_real(id, func(): _dirty = true, BUTTON))
 	return panel
 
 

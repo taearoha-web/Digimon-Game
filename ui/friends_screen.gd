@@ -26,7 +26,7 @@ const BUTTON := Vector2(150, 52)
 ## Rows of the finding page at most.
 const FOUND_MAX := 30
 const ON := Color("6dff9a")
-const OFF := Color("8593a8")
+const OFF := Color("a3b0c4")
 const REAL := Color("6dffd0")
 
 var is_open := false
@@ -241,7 +241,7 @@ func _fill_friends(t: float) -> void:
 		if int(a.power) != int(b.power):
 			return int(a.power) > int(b.power)
 		return String(a.name) < String(b.name))
-	_note.text = "เพื่อนชวนเข้าปาร์ตี้ได้จากทุกที่ ไม่ต้องเดินไปหา"
+	_note.text = "ชวนเพื่อนเข้าปาร์ตี้ได้จากทุกที่ ไม่ต้องเดินไปหา · เลเวลห่างกันไม่เกิน %d หรือ Lv.%d ด้วยกัน" % [Game.PARTY_LEVEL_GAP, Game.MAX_LEVEL]
 	if total == 0:
 		_empty("ยังไม่มีเพื่อน กด \"หาเพื่อนใหม่\" ด้านบน หรือแตะที่ตัวผู้เล่นในแมพแล้วกด \"เพิ่มเพื่อน\"")
 	elif rows.is_empty():
@@ -393,6 +393,7 @@ func _row(c: Dictionary, under: String, color: Color) -> HBoxContainer:
 	status.clip_text = true
 	status.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 	status.add_theme_color_override("font_color", color)
+	status.add_theme_font_size_override("font_size", 18)
 	info.add_child(status)
 	return line
 
