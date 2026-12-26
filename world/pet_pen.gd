@@ -11,8 +11,8 @@ extends Node3D
 ## the camera their skeletons stop) and are not drawn past VIEW_RANGE.
 
 ## Middle of the pen and its half size (x, z) in village coordinates.
-const CENTER := Vector3(-63.0, 0.0, 8.5)
-const HALF := Vector2(5.5, 4.0)
+const CENTER := TownPlan.PET_PEN
+const HALF := Vector2(7.5, 5.5)
 ## The gate: a gap in the east fence (toward the street and the keeper).
 const GATE_HALF := 1.1
 ## Where the keeper stands (outside the gate) and the spot it faces.

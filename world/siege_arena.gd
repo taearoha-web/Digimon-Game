@@ -1280,7 +1280,7 @@ static func _camp_ring(color: Color) -> ArrayMesh:
 	for k in 3:
 		for e in [-1.0, 1.0]:
 			b.box(Vector3(float(e) * 0.95, 0.05, 15.6 + 1.7 * float(k)), Vector3(2.6, 0.02, 0.62), color.lightened(0.1), Vector3(0, float(e) * 40.0, 0))
-	return JapanVillage.one_mesh(b)
+	return JapanKit.one_mesh(b)
 
 
 ## A flat round of plain paint (no grain).

@@ -112,7 +112,7 @@ var _party_said_at := -INF
 var _stall_said_at := -STALL_ANNOUNCE
 ## The online players' states at the last check (the world chat's speakers).
 var _online: Array[Dictionary] = []
-## Stall (JapanVillage.STALLS index) -> the world player keeping it.
+## Stall (TownPlan.STALLS index) -> the world player keeping it.
 var _stalls := {}
 
 ## Online roles of this zone's world players (see the top).
@@ -401,7 +401,7 @@ func _apply(states: Array[Dictionary], t: float, initial: bool) -> void:
 		# places for the errand runners; the errand runners fill the rest of the limit.
 		var keepers := here.filter(func(s): return String(s.doing) == "stall")
 		var runners := here.filter(func(s): return String(s.doing) == "errand")
-		var seats := mini(limit, mini(JapanVillage.STALLS.size(), limit - mini(ERRAND_SEATS, runners.size())))
+		var seats := mini(limit, mini(TownPlan.STALLS.size(), limit - mini(ERRAND_SEATS, runners.size())))
 		for k in mini(seats, keepers.size()):
 			keep[int(keepers[k].index)] = keepers[k]
 		for k in mini(limit - keep.size(), runners.size()):
@@ -602,14 +602,14 @@ func _spawn(i: int, t: float, initial: bool, s: Dictionary = {}) -> void:
 func _give_stall(p: FieldPlayer) -> bool:
 	if not zone.is_town:
 		return false
-	var n := JapanVillage.STALLS.size()
+	var n := TownPlan.STALLS.size()
 	var first := hash("stall|%s" % p.member.name) % n
 	for k in n:
 		var at := (first + k) % n
 		if not _stalls.has(at):
 			_stalls[at] = p.world_index
-			p.stall_at = JapanVillage.STALLS[at]
-			p.stall_face = JapanVillage.stall_face(p.stall_at)
+			p.stall_at = TownPlan.STALLS[at]
+			p.stall_face = TownPlan.stall_face(p.stall_at)
 			return true
 	return false
 

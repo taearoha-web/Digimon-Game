@@ -1,8 +1,7 @@
 class_name PropDressing
 extends RefCounted
 ## Visual-only props that make a place look lived in: ruins and standing stones in the
-## hunting fields, toadstools at tree feet, lily pads and reeds along the brook, potted
-## plants and lantern posts along the village streets, lily pads on the village pond,
+## hunting fields, toadstools at tree feet, lily pads and reeds along the brook,
 ## torches, weapon racks and guild-coloured banners round the guild war's castle,
 ## fallen petals, lily pads and wayside shrines in the Lotus Sanctum, and shells,
 ## starfish and sea grass in the Drowned Abyss.
@@ -485,126 +484,6 @@ static func stream_bank(parent: Node3D, theme: StringName, clear: Array[Vector3]
 	place(h, "lily_bloom", blooms, pt, 45.0)
 	place(h, "reeds", reeds, [], 45.0)
 	place(h, "toadstools", shrooms, [], 40.0)
-
-
-# ---------------------------------------------------------------------------
-# The village
-# ---------------------------------------------------------------------------
-
-## Potted plants, bonsai, crate stacks, lantern posts and signposts along the edges of
-## the village streets, and lily pads on the pond. Each spot keeps 1.2 m off every
-## collider under the village (buildings, walls, booths, props), 5.5 m off the
-## villagers' and stalls' `yards` circles (where the hero walks up to talk) and off the
-## street middles. Visual only.
-static func village(zone: Node3D, yards: Array[Vector3]) -> void:
-	var village_root := zone.get_node_or_null("Village") as Node3D
-	var h := holder(zone)
-	var rng := RandomNumberGenerator.new()
-	rng.seed = 90517
-	var boxes := _collider_boxes(village_root) if village_root else []
-	var blocked: Array[Vector3] = []
-	for y in yards:
-		blocked.append(Vector3(y.x, y.y, y.z + 2.5))
-	# The plaza, the gate, the warp crystal and notice board, the pond (its own pads).
-	blocked.append(Vector3(0, 0, JapanVillage.PLAZA_RADIUS + 2.0))
-	blocked.append(Vector3(JapanVillage.GATE.x, JapanVillage.GATE.z, 9.0))
-	blocked.append(Vector3(JapanVillage.WARP.x, JapanVillage.WARP.z, 3.0))
-	blocked.append(Vector3(JapanVillage.NOTICE.x, JapanVillage.NOTICE.z, 3.0))
-	blocked.append(Vector3(JapanVillage.POND.x, JapanVillage.POND.z, 10.0))
-	blocked.append(Vector3(JapanVillage.START.x, JapanVillage.START.z, 4.0))
-	var streets := JapanVillage.paths()
-	var kinds := ["potted_plant", "lantern_post", "bonsai_pot", "potted_plant", "crates", "lantern_post"]
-	var by_kind: Dictionary = {}
-	for k in kinds:
-		by_kind[k] = [] as Array[Transform3D]
-	by_kind["signpost"] = [] as Array[Transform3D]
-	var spacing: float = [14.0, 7.0, 5.5][_q()]
-	var placed: Array[Vector3] = []
-	var n := 0
-	for line in streets:
-		for i in line.size() - 1:
-			var a: Vector2 = line[i]
-			var b: Vector2 = line[i + 1]
-			var length := a.distance_to(b)
-			var along := (b - a) / maxf(length, 0.01)
-			var side := Vector2(-along.y, along.x)
-			var t := 3.0
-			while t < length - 3.0:
-				for s in [-1.0, 1.0]:
-					# Just past the kerb (VillageGround.STREET_HALF), as close as it fits.
-					var p := Vector2.INF
-					for off in [3.8, 4.8, 5.8, 6.8]:
-						var q: Vector2 = a + along * t + side * s * off
-						var d := JapanVillage.district_at(Vector3(q.x, 0, q.y))
-						if d.is_empty() or String(d.id) in ["farm", "grove", "plaza"]:
-							continue
-						if q.length() > JapanVillage.RADIUS - 5.0 or path_distance(q, streets) < 3.5:
-							continue
-						if is_free(q, 1.2, blocked) and clear_of_boxes(q, 0.9, boxes) and is_free(q, spacing * 0.6, placed):
-							p = q
-							break
-					if p == Vector2.INF:
-						continue
-					var d := JapanVillage.district_at(Vector3(p.x, 0, p.y))
-					var kind: String = kinds[n % kinds.size()]
-					if String(d.id) != "market" and kind == "crates":
-						kind = "potted_plant"
-					n += 1
-					var face := atan2(-side.x * s, -side.y * s)
-					by_kind[kind].append(Transform3D(Basis(Vector3.UP, face + rng.randf_range(-0.3, 0.3)).scaled(Vector3.ONE * rng.randf_range(0.9, 1.1)), Vector3(p.x, 0, p.y)))
-					placed.append(Vector3(p.x, p.y, 0.0))
-				t += spacing
-	# Signposts at the crossings of the main streets (just off the corner).
-	for at in [Vector2(5.4, 45.4), Vector2(-5.4, -5.4 - JapanVillage.PLAZA_RADIUS), Vector2(-JapanVillage.POND.x * -1.0 + 5.4, JapanVillage.CROSS_Z + 5.4)]:
-		if is_free(at, 1.0, blocked) and clear_of_boxes(at, 1.0, boxes) and path_distance(at, streets) >= 3.5:
-			by_kind["signpost"].append(Transform3D(Basis(Vector3.UP, rng.randf() * TAU), Vector3(at.x, 0, at.y)))
-	for k in by_kind:
-		place(h, k, by_kind[k], [], 55.0)
-	# Lily pads and blooms on the pond (JapanVillage._south: water 7.8 x 5.8 m).
-	var pads: Array[Transform3D] = []
-	var blooms: Array[Transform3D] = []
-	for i in count(12.0, 4):
-		var a := rng.randf() * TAU
-		var r := sqrt(rng.randf()) * 0.82
-		var p := Vector3(JapanVillage.POND.x + cos(a) * r * 7.0, 0.09, JapanVillage.POND.z + sin(a) * r * 5.0)
-		var xf := Transform3D(Basis(Vector3.UP, rng.randf() * TAU).scaled(Vector3(1, 1, 1) * rng.randf_range(0.5, 0.8)), p)
-		(blooms if i % 3 == 0 else pads).append(xf)
-	place(h, "lily", pads, [], 45.0)
-	place(h, "lily_bloom", blooms, [], 45.0)
-
-
-## Every collider under `root` as a flat footprint: [inverse transform, half size
-## (x, z)] (cylinders and spheres as their square).
-static func _collider_boxes(root: Node3D) -> Array:
-	var out: Array = []
-	for node in root.find_children("*", "CollisionShape3D", true, false):
-		var cs := node as CollisionShape3D
-		var xf := Transform3D.IDENTITY
-		var n: Node = cs
-		while n != null and n != root.get_parent():
-			if n is Node3D:
-				xf = (n as Node3D).transform * xf
-			n = n.get_parent()
-		var half := Vector2(0.6, 0.6)
-		if cs.shape is BoxShape3D:
-			var size := (cs.shape as BoxShape3D).size
-			half = Vector2(size.x, size.z) * 0.5
-		elif cs.shape is CylinderShape3D:
-			half = Vector2.ONE * (cs.shape as CylinderShape3D).radius
-		elif cs.shape is SphereShape3D:
-			half = Vector2.ONE * (cs.shape as SphereShape3D).radius
-		out.append([xf.affine_inverse(), half])
-	return out
-
-
-## True when the flat point keeps `margin` off every footprint of [method _collider_boxes].
-static func clear_of_boxes(p: Vector2, margin: float, boxes: Array) -> bool:
-	for box in boxes:
-		var local: Vector3 = (box[0] as Transform3D) * Vector3(p.x, 0.5, p.y)
-		var half: Vector2 = box[1]
-		if absf(local.x) < half.x + margin and absf(local.z) < half.y + margin:
-			return false
-	return true
 
 
 # ---------------------------------------------------------------------------

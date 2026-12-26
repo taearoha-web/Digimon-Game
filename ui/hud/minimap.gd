@@ -57,7 +57,7 @@ func _draw() -> void:
 		var p := _to_map(Vector3(camp.pos.x, 0, camp.pos.y), origin, yaw)
 		_ring(c, p, float(camp.radius) * RADIUS / WORLD_RADIUS, Color(0.5, 1.0, 0.6, 0.35))
 	if zone.is_town:
-		for district in JapanVillage.DISTRICTS:
+		for district in TownPlan.DISTRICTS:
 			_district(c, district, origin, yaw)
 	for portal in zone.portals:
 		_dot(c, _to_map(portal.pos, origin, yaw), Color("5ad0ff"), 5.0, true)

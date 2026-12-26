@@ -478,22 +478,22 @@ static func stall_spot(i: int) -> Vector3:
 			var p := node as FieldPlayer
 			if p != null and is_instance_valid(p) and p.world_index == i and p.stall_at.is_finite():
 				return p.stall_at
-	var n := JapanVillage.STALLS.size()
-	return JapanVillage.STALLS[hash("stall|%s" % WorldPlayers.entry(i).name) % n]
+	var n := TownPlan.STALLS.size()
+	return TownPlan.STALLS[hash("stall|%s" % WorldPlayers.entry(i).name) % n]
 
 
 ## A village spot in words: the market street and its side (where every stall is), the
 ## plaza and its side, or the street it is on.
 static func place_words(spot: Vector3) -> String:
 	var flat := Vector2(spot.x, spot.z)
-	if String(JapanVillage.district_at(spot).get("id", "")) == "market":
+	if String(TownPlan.district_at(spot).get("id", "")) == "market":
 		return "ถนนตลาดฝั่ง" + ("เหนือ" if spot.z < 0.0 else "ใต้")
 	var side := ""
 	if absf(spot.x) >= absf(spot.z):
 		side = "ตะวันออก" if spot.x > 0.0 else "ตะวันตก"
 	else:
 		side = "ใต้" if spot.z > 0.0 else "เหนือ"
-	if flat.length() < JapanVillage.PLAZA_RADIUS + 1.0:
+	if flat.length() < TownPlan.PLAZA_RADIUS + 1.0:
 		return "ลานกลางหมู่บ้านฝั่ง" + side
 	match side:
 		"ตะวันออก":

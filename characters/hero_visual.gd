@@ -338,7 +338,7 @@ func _refresh_chibi() -> void:
 	# A costume with an outfit of its own is seen instead of what the hero wears.
 	var garbed := CostumeOutfit.has(costume)
 	if garbed:
-		armor_nodes = _wear_garb(["chest", "belt", "pauldron"] + ([] if equip.get("wings") is Dictionary else ["back"]))
+		armor_nodes = _wear_garb(["chest", "belt", "pauldron", "held_r", "held_l"] + ([] if equip.get("wings") is Dictionary else ["back"]))
 		if EnhanceFx.best_plus(equip) >= EnhanceFx.GLOW_FROM:
 			_tone = EnhanceFx.glow_tone(CostumeOutfit.palette(costume).get("light", RewardShop.COSTUMES[costume].cloth))
 	elif armor != null:
@@ -775,8 +775,9 @@ func _dress_chibi(armor: Variant) -> void:
 			elif tier >= 7 and not divine_armor:
 				mat.set_shader_parameter("glow_color", ChibiGear.cloth(tier) * 0.35)
 		# A reward-shop costume dyes the whole outfit over whatever armour is worn.
-		if costume != "" and RewardShop.COSTUMES.has(costume):
-			var c: Dictionary = RewardShop.COSTUMES[costume]
+		# So does a villager's outfit.
+		if costume != "" and (RewardShop.COSTUMES.has(costume) or CostumeOutfit.has(costume)):
+			var c: Dictionary = RewardShop.COSTUMES[costume] if RewardShop.COSTUMES.has(costume) else CostumeOutfit.art(costume).CLOTH
 			mat.set_shader_parameter("outfit_color", c.cloth)
 			mat.set_shader_parameter("outfit_amount", 0.92)
 			mat.set_shader_parameter("sheen", float(c.sheen))

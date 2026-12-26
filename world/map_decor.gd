@@ -10,7 +10,7 @@ const FILES := {
 	&"sky": "fields_c", &"abyss": "fields_c", &"void": "fields_c",
 	&"dawn_forest": "star_fields", &"crystal_valley": "star_fields", &"sky_citadel": "star_fields", &"eclipse_realm": "star_fields",
 	&"lotus_sanctum": "realms", &"drowned_abyss": "realms", &"sky_dragon_isle": "realms", &"heaven_realm": "realms", &"underworld": "realms",
-	&"town": "town", &"guildwar": "town", &"hall": "town",
+	&"guildwar": "town", &"hall": "town",
 	&"arena": "stages", &"tower": "stages", &"pvp": "stages", &"maze": "stages", &"raid": "stages", &"dungeon": "stages", &"story": "stages",
 }
 

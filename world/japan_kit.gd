@@ -1086,3 +1086,157 @@ static func woodpile(b: Batch, w: float) -> void:
 	for x in [-0.5, 0.5]:
 		b.cyl(Vector3(x * (w + 1.4), 0.45, 0.2), 0.36, 0.9, Color("7a5a38"), Vector3.ZERO, 8)
 		b.cyl(Vector3(x * (w + 1.4), 0.62, 0.2), 0.37, 0.06, Color("3a3028"), Vector3.ZERO, 8)
+
+
+# --- A batch as one surface -------------------------------------------------------------------
+
+## The village's batch: a small ball (the hundreds of blossoms, finials and fruit) is drawn
+## with fewer faces than the kit's, which nobody can tell at its size.
+class LightBatch extends Batch:
+	func ball(pos: Vector3, size: Vector3, color: Color, glow := false) -> void:
+		var big := maxf(size.x, maxf(size.y, size.z))
+		if big > 1.3:
+			super(pos, size, color, glow)
+		else:
+			add(JapanKit.low_ball(big > 0.45), JapanKit.place(pos, size, Vector3.ZERO), color, glow)
+
+
+static var _low_balls: Array = []
+
+
+static func low_ball(fine: bool) -> Array:
+	if _low_balls.is_empty():
+		for spec in [[6, 2], [8, 4]]:
+			var m := SphereMesh.new()
+			m.radius = 0.5
+			m.height = 1.0
+			m.radial_segments = spec[0]
+			m.rings = spec[1]
+			_low_balls.append(m.get_mesh_arrays())
+	return _low_balls[1 if fine else 0]
+
+
+## A batch's solid, glowing and cloth parts as ONE surface, so a lit building with its
+## curtains costs one draw (and one in the shadow pass) instead of three. The vertex alpha
+## tells them apart: 0.6..1 solid (SurfaceKit.tag), 0.5 glowing, 0..0.4 cloth (how freely it
+## sways, times 0.4).
+## The batch is used up: its arrays become the mesh's (a copy of each, while the whole
+## village lay there in batches, was the highest point of the page's memory on this map).
+static func one_mesh(b: Batch) -> ArrayMesh:
+	var v := b._verts
+	var n := b._normals
+	var c := b._colors
+	var uv := b._uvs
+	var idx := b._indices
+	b._verts = PackedVector3Array()
+	b._normals = PackedVector3Array()
+	b._colors = PackedColorArray()
+	b._uvs = PackedVector2Array()
+	b._indices = PackedInt32Array()
+	for part in [[b._glow_verts, b._glow_normals, b._glow_colors, b._glow_indices, true], [b._cloth_verts, b._cloth_normals, b._cloth_colors, b._cloth_indices, false]]:
+		var pv: PackedVector3Array = part[0]
+		if pv.is_empty():
+			continue
+		var base := v.size()
+		var pc: PackedColorArray = (part[2] as PackedColorArray).duplicate()
+		for i in pc.size():
+			pc[i].a = 0.5 if part[4] else pc[i].a * 0.4
+		var pi: PackedInt32Array = (part[3] as PackedInt32Array).duplicate()
+		for i in pi.size():
+			pi[i] += base
+		v.append_array(pv)
+		n.append_array(part[1])
+		c.append_array(pc)
+		idx.append_array(pi)
+	uv.resize(v.size())
+	var mesh := ArrayMesh.new()
+	if v.is_empty():
+		return mesh
+	var a := []
+	a.resize(Mesh.ARRAY_MAX)
+	a[Mesh.ARRAY_VERTEX] = v
+	a[Mesh.ARRAY_NORMAL] = n
+	a[Mesh.ARRAY_COLOR] = c
+	a[Mesh.ARRAY_TEX_UV] = uv
+	a[Mesh.ARRAY_INDEX] = idx
+	mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, a)
+	mesh.surface_set_material(0, village_material())
+	return mesh
+
+
+static var _village_mat: ShaderMaterial
+
+## toon_surface (the textured kinds, the festival's snow) with the glowing parts lit by
+## themselves and the cloth of cloth_sway, for [method one_mesh].
+const VILLAGE_SHADER := """
+shader_type spatial;
+render_mode diffuse_toon, specular_disabled, cull_disabled;
+#include "res://shaders/surface_detail.gdshaderinc"
+#include "res://shaders/town_snow.gdshaderinc"
+varying vec3 world_pos;
+varying vec3 world_normal;
+
+void vertex() {
+	world_pos = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
+	world_normal = normalize(mat3(MODEL_MATRIX) * NORMAL);
+	if (COLOR.a < 0.45) {
+		float free = COLOR.a * 2.5;
+		float front = sin(TIME * 0.3 + world_pos.x * 0.02 + world_pos.z * 0.015) * 0.5 + 0.5;
+		float wave = sin(TIME * 2.2 + world_pos.x * 0.8 + world_pos.y * 1.6 + world_pos.z * 0.5);
+		float ripple = sin(TIME * 5.06 + world_pos.y * 5.0 + world_pos.x * 2.0) * 0.3;
+		float amount = 0.14 * free * free * (0.5 + front * 0.7);
+		VERTEX.z += (wave + ripple) * amount;
+		VERTEX.x += cos(TIME * 1.54 + world_pos.z * 1.1) * amount * 0.35;
+	}
+}
+
+void fragment() {
+	vec3 c = COLOR.rgb;
+	if (!OUTPUT_IS_SRGB) {
+		c = mix(pow((c + vec3(0.055)) * (1.0 / 1.055), vec3(2.4)), c * (1.0 / 12.92), lessThan(c, vec3(0.04045)));
+	}
+	ROUGHNESS = 1.0;
+	if (COLOR.a > 0.55) {
+		if (surface_amount > 0.0) {
+			int kind = int(round((1.0 - COLOR.a) * 16.0));
+			if (kind == 1) {
+				c = sd_apply(c, sd_tex(UV / 1.7, SD_WOOD), 0.8);
+			} else if (kind == 2) {
+				c = sd_apply(c, sd_box(world_pos, world_normal, SD_ROCK, 4.0), 0.15);
+			} else if (kind == 3) {
+				c = sd_apply(c, sd_tex(UV / 2.4, SD_STONE_WALL), 0.85);
+			} else if (kind == 4) {
+				c = sd_apply(c, sd_tex(UV / 2.2, SD_ROOF), 0.9);
+			} else if (kind == 5) {
+				c = sd_apply(c, sd_box(world_pos, world_normal, SD_ROCK, 3.0), 0.4);
+			}
+		}
+		if (snow_line > 0.0) {
+			float up = smoothstep(0.55, 0.85, world_normal.y);
+			if (up > 0.0) {
+				vec2 q = ts_lift(world_pos);
+				float d = snow_line - ts_field(q) + 0.05;
+				c = mix(c, ts_color(q, d), up * smoothstep(-0.008, 0.008, d));
+			}
+		}
+		ALBEDO = c;
+	} else if (COLOR.a > 0.45) {
+		// Lit paper: rounder than a flat glow, with faint ribs.
+		float round_off = mix(0.74, 1.08, smoothstep(0.15, 0.95, abs(dot(normalize(NORMAL), normalize(VIEW)))));
+		ALBEDO = vec3(0.0);
+		EMISSION = c * round_off * (0.95 + 0.05 * step(0.3, fract(world_pos.y * 11.0)));
+	} else {
+		ALBEDO = c;
+	}
+}
+"""
+
+
+static func village_material() -> ShaderMaterial:
+	if _village_mat == null:
+		var shader := Shader.new()
+		shader.code = VILLAGE_SHADER
+		_village_mat = ShaderMaterial.new()
+		_village_mat.shader = shader
+		SurfaceKit.prepare(_village_mat)
+	return _village_mat

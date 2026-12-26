@@ -115,7 +115,7 @@ func _ready() -> void:
 
 
 ## The village from above: the whole map (orthographic, north up), then a high camera over
-## the plaza and each district (JapanVillage.DISTRICTS when the layout names them, else
+## the plaza and each district (TownPlan.DISTRICTS when the layout names them, else
 ## the eight points of the compass). Nothing is culled by distance for these.
 func _overview(zone: Zone) -> void:
 	get_window().size = Vector2i(1600, 1000)
@@ -127,7 +127,7 @@ func _overview(zone: Zone) -> void:
 	zone.add_child(cam)
 	cam.far = 600.0
 	cam.current = true
-	var r := JapanVillage.RADIUS
+	var r := TownPlan.RADIUS
 	cam.projection = Camera3D.PROJECTION_ORTHOGONAL
 	cam.size = r * 2.3
 	cam.look_at_from_position(Vector3(0, 160, 0.01), Vector3.ZERO, Vector3(0, 0, -1))
@@ -139,7 +139,7 @@ func _overview(zone: Zone) -> void:
 	await _wait(0.6)
 	await _shot("whole_from_south")
 	var spots: Array = []
-	var consts := (JapanVillage as Script).get_script_constant_map()
+	var consts := (TownPlan as Script).get_script_constant_map()
 	if consts.has("DISTRICTS"):
 		for d in consts["DISTRICTS"]:
 			spots.append([String(d.id), Vector3(d.center.x, 0, d.center.y)])

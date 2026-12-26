@@ -382,12 +382,9 @@ func _sleigh(b: DecorKit.Brush, bulbs: Array) -> void:
 ## The buildings whose front eaves carry lights: [place, yaw, half the eave's length, its
 ## height, how far it stands out].
 static func _eave_list() -> Array:
-	var V := JapanVillage
+	var V := TownPlan
 	var out: Array = []
-	for spec in [[V.SHOP, 0.0, 5.0, 3.1, 4.05], [V.FORGE, 0.0, 4.8, 3.1, 4.15], [V.TEA_HOUSE, 0.0, 5.0, 3.1, 4.05], [V.IZAKAYA, PI, 4.8, 3.1, 4.15], [V.SWEETS, PI, 5.3, 3.1, 4.15],
-			[V.KURA, PI, 4.1, 4.62, 3.45], [V.DOJO, 0.0, 8.0, 4.42, 5.45], [V.ELDER_HOUSE, PI, 5.2, 3.55, 4.3],
-			[Vector3(-11, 0, 26), PI * 0.5, 4.6, 3.32, 3.9], [Vector3(-11, 0, 54), PI * 0.5, 4.5, 3.32, 3.8], [Vector3(11, 0, 26), -PI * 0.5, 4.5, 3.32, 3.8], [Vector3(11, 0, 54), -PI * 0.5, 4.6, 3.32, 3.9],
-			[Vector3(-28, 0, 28), 0.0, 4.3, 3.32, 3.6], [Vector3(-46, 0, 28), 0.0, 4.3, 3.32, 3.6]]:
+	for spec in [[V.SHOP, 0.0, 4.0, 3.9, 3.6], [V.FORGE, 0.0, 4.0, 3.9, 3.6], [V.REGISTRY, PI, 4.0, 3.9, 3.6], [V.INN, PI, 4.0, 3.9, 3.6]]:
 		out.append(spec)
 	return out
 
@@ -425,19 +422,17 @@ func _strands(b: JapanKit.Batch, bulbs: Array) -> void:
 		_string(b, bulbs, top + Vector3(cos(a), 0, sin(a)) * 0.6, end, 12, 0.6, i)
 
 
-## Bulbs along every lantern line over the streets (JapanVillage's _overhead_line posts).
+## Bulbs along every lantern line over the streets (TownPlan's _overhead_line posts).
 func _street_strings(b: JapanKit.Batch, bulbs: Array) -> void:
 	var lines: Array = []
 	for dir in [Vector3.FORWARD, Vector3.BACK, Vector3.LEFT, Vector3.RIGHT]:
 		var across := Vector3(dir.z, 0, -dir.x)
-		var at: Vector3 = dir * (JapanVillage.PLAZA_RADIUS + 1.2)
+		var at: Vector3 = dir * (TownPlan.PLAZA_RADIUS + 1.2)
 		lines.append([at - across * 6.6, at + across * 6.6])
 	for x in [24.0, 41.5, 65.5]:
-		lines.append([Vector3(x, 0, -JapanVillage.STALL_ROW - 0.6), Vector3(x, 0, JapanVillage.STALL_ROW + 0.6)])
+		lines.append([Vector3(x, 0, -TownPlan.STALL_ROW - 0.6), Vector3(x, 0, TownPlan.STALL_ROW + 0.6)])
 	for x in [-26.0, -44.0, -58.0]:
 		lines.append([Vector3(x, 0, -4.7), Vector3(x, 0, 4.7)])
-	for x in [26.0, 54.0, -26.0, -42.0, -54.0]:
-		lines.append([Vector3(x, 0, JapanVillage.CROSS_Z - 4.7), Vector3(x, 0, JapanVillage.CROSS_Z + 4.7)])
 	for z in [22.0, 30.0, 45.5, 56.0, 64.0]:
 		lines.append([Vector3(-4.3, 0, z), Vector3(4.3, 0, z)])
 	for z in [-28.0, -40.0, -52.0]:
@@ -446,7 +441,7 @@ func _street_strings(b: JapanKit.Batch, bulbs: Array) -> void:
 		var pair: Array = lines[i]
 		var a: Vector3 = pair[0]
 		var c: Vector3 = pair[1]
-		# Looped along the lantern arch's bowed beam (JapanVillage.arch_y).
+		# Looped along the lantern arch's bowed beam (TownPlan.arch_y).
 		_string(b, bulbs, a, c, int(clampf(a.distance_to(c) / 0.95, 6.0, 14.0)), -1.0, i)
 
 
@@ -454,13 +449,13 @@ func _street_strings(b: JapanKit.Batch, bulbs: Array) -> void:
 ## under the lantern arch between the two feet).
 func _string(b: JapanKit.Batch, bulbs: Array, from: Vector3, to: Vector3, count: int, sag: float, shift: int) -> void:
 	var seg := count + 1
-	var prev := from if sag >= 0.0 else from + Vector3(0, JapanVillage.arch_y(0.0, 1.0) - 0.2, 0)
+	var prev := from if sag >= 0.0 else from + Vector3(0, 4.4 - 0.2, 0)
 	for s in range(1, seg + 1):
 		var t := float(s) / float(seg)
 		var at := from.lerp(to, t) - Vector3(0, sin(t * PI) * sag, 0)
 		if sag < 0.0:
 			at = from.lerp(to, t)
-			at.y = JapanVillage.arch_y(t, from.distance_to(to)) - 0.2 - 0.2 * absf(sin(t * PI * 3.0))
+			at.y = (4.4 + sin(t * PI) * 0.8) - 0.2 - 0.2 * absf(sin(t * PI * 3.0))
 		var d := at - prev
 		_wires.box((at + prev) * 0.5, Vector3(0.025, 0.025, d.length()), Color("1e2a22"), Vector3(-rad_to_deg(atan2(d.y, Vector2(d.x, d.z).length())), rad_to_deg(atan2(d.x, d.z)), 0))
 		if s < seg:
@@ -689,7 +684,7 @@ static func _value(x: float, y: float) -> float:
 static func _field_values() -> PackedFloat32Array:
 	if _field_sorted.is_empty():
 		var out := PackedFloat32Array()
-		var r := JapanVillage.RADIUS
+		var r := TownPlan.RADIUS
 		var x := -r
 		while x <= r:
 			var z := -r
@@ -769,7 +764,7 @@ func _drift_clear() -> Array[Vector3]:
 			out.append(Vector3(spot.x, spot.z, 2.0))
 			var yard: Vector3 = spot + (v[6] - spot).normalized() * 2.0
 			out.append(Vector3(yard.x, yard.z, 2.0))
-	var V := JapanVillage
+	var V := TownPlan
 	for p in [V.START, V.WARP, V.NOTICE]:
 		out.append(Vector3(p.x, p.z, 2.6))
 	out.append(Vector3(V.GATE.x, V.GATE.z + 4.0, 5.0))
@@ -780,7 +775,7 @@ func _drift_clear() -> Array[Vector3]:
 		out.append(Vector3(p.x, p.z, 1.6))
 	out.append(Vector3(SLEIGH.x, SLEIGH.z, 1.8))
 	out.append(Vector3(TREE_AT.x, TREE_AT.z, 3.2))
-	out.append(Vector3(V.POND.x, V.POND.z, 9.5))
+	out.append(Vector3(V.LAKE.x, V.LAKE.z, V.LAKE_R + 1.0))
 	return out
 
 
@@ -796,7 +791,7 @@ func _build_drifts() -> void:
 		_drift_mat = ShaderMaterial.new()
 		_drift_mat.shader = shader
 	var clear := _drift_clear()
-	var streets := JapanVillage.paths()
+	var streets := TownPlan.paths()
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 2412
 	var st := SurfaceTool.new()

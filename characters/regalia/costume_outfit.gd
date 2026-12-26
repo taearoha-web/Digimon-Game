@@ -12,15 +12,26 @@ extends RefCounted
 ## same kits as the class outfits (Regalia). "back" is worn only without wings or a cape.
 ## What sways (tails, long capes, ribbons) and the drifting motes are CostumeArt's.
 const PATH := "res://characters/regalia/costumes/%s_costume.gd"
+## The villagers' outfits (Npc) are worn the same way: costume id "npc_<role>", one script a
+## villager, res://characters/npc/<role>.gd. Beside PALETTE, PARTS, MOTIF and draw it has
+##   const LOOK := {"gender": 0, "body": 1, "npc_paint": {"skin_tone": Color, "hair_tint": Color, "eye_tint": Color}}
+##   const CLOTH := {"cloth": Color, "sheen": 0.2, "glow": Color}   (the body's own clothes)
+##   const SIZE := 1.0       (a child .8, a giant 1.15)
+##   const IDLE := "Idle"    (the clip it stands in)
+## and may use the parts "held_r" and "held_l": what the hands hold.
+const NPC := "npc_"
+const NPC_PATH := "res://characters/npc/%s.gd"
 const BONES := {"chest": ["Chest"], "belt": ["Hips"], "helm": ["Head"], "back": ["Chest"],
-	"pauldron": ["LeftUpperArm", "RightUpperArm"], "boots": ["LeftLowerLeg", "RightLowerLeg"], "shoe": ["LeftFoot", "RightFoot"]}
+	"pauldron": ["LeftUpperArm", "RightUpperArm"], "boots": ["LeftLowerLeg", "RightLowerLeg"], "shoe": ["LeftFoot", "RightFoot"],
+	"held_r": ["RightHand"], "held_l": ["LeftHand"]}
 
 static var _arts := {}
 
 
 static func art(id: String) -> Script:
 	if not _arts.has(id):
-		_arts[id] = load(PATH % id) if id != "" and ResourceLoader.exists(PATH % id) else null
+		var path := NPC_PATH % id.trim_prefix(NPC) if id.begins_with(NPC) else PATH % id
+		_arts[id] = load(path) if id != "" and ResourceLoader.exists(path) else null
 	return _arts[id]
 
 

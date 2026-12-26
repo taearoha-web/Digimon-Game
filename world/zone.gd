@@ -29,7 +29,7 @@ const FIELD_RADIUS := 52.0
 ## The hunting fields (Lv.1 meadow to the Lv.100 void) are wider, with their outer camps
 ## (ZoneData.OUTER_CAMPS); the tower and the arena keep FIELD_RADIUS.
 const HUNT_RADIUS := 74.0
-const TOWN_RADIUS := JapanVillage.RADIUS
+const TOWN_RADIUS := TownPlan.RADIUS
 const SAFE_START_RADIUS := 14.0
 const SPAWN_INTERVAL := 1.6
 const DROP_RATE_GEAR := 0.14
@@ -896,14 +896,12 @@ func _build_town() -> void:
 	var look := {"theme": &"village", "palette": [Color("6fa8dc"), Color("b6d4ea"), Color("f3e9dc")], "sun_size": 1.1,
 		"sun_color": Color("fff0d5"), "cloud_range": Vector2(100.0, 150.0), "cloud_height": Vector2(12.0, 24.0)}
 	_env = Scenery.environment(self, Color("a7cddd"), Color("e7e4d7"), Color("c2d2df"), Color("fff0d5"), look)
-	_start = JapanVillage.START
+	_start = TownPlan.START
 	await _slice()
-	# Dark-gray Japanese stone paving; gardens and the meadow beyond stay grass.
-	var green := JapanVillage.green_areas()
-	var streets := JapanVillage.paths()
-	VillageGround.build(self, 140.0, TOWN_RADIUS, green, streets, Vector3(0, 0, JapanVillage.PLAZA_RADIUS))
+	var town := await TownBuild.build(self, rng, get_tree() if staged and is_inside_tree() else null)
+	var clear := town.clear
+	TownGround.build(self, town.green)
 	await _slice()
-	var clear := JapanVillage.build(self, rng)
 	# The pet pen with its wandering pets (the pet keeper stands at its gate).
 	pet_pen = PetPen.build(self, rng, clear)
 	var villagers := _villagers()
@@ -913,38 +911,25 @@ func _build_town() -> void:
 		var spot: Vector3 = v[4]
 		var yard: Vector3 = spot + (v[6] - spot).normalized()
 		clear.append(Vector3(yard.x, yard.z, 3.0))
-	var yards: Array[Vector3] = []
-	for stall in JapanVillage.STALLS:
+	for stall in TownPlan.STALLS:
 		clear.append(Vector3(stall.x, stall.z, 1.6))
-		yards.append(Vector3(stall.x, stall.z, 1.6))
-	clear.append(Vector3(JapanVillage.HALL_DOOR.x, JapanVillage.HALL_DOOR.z, 3.0))
-	yards.append(Vector3(JapanVillage.HALL_DOOR.x, JapanVillage.HALL_DOOR.z, 3.0))
-	for v in villagers:
-		var spot: Vector3 = v[4]
-		yards.append(Vector3(spot.x, spot.z, 3.0))
-		var yard: Vector3 = spot + (v[6] - spot).normalized()
-		yards.append(Vector3(yard.x, yard.z, 3.0))
+	clear.append(Vector3(TownPlan.HALL_DOOR.x, TownPlan.HALL_DOOR.z, 3.0))
 	await _slice()
 	# The Christmas festival's snowmen (ChristmasTown) kept clear.
 	if Christmas.decor_on():
 		clear.append_array(ChristmasTown.clear_spots())
-	await MapDecor.build(self, zone_id, TOWN_RADIUS, clear)
-	await Scenery.populate(self, &"village", rng, TOWN_RADIUS, clear, 0.7, true, get_tree() if staged else null,
-		VillageGround.grows.bind(TOWN_RADIUS, green, streets))
-	# Potted plants, lantern posts, crates and signposts along the streets (visual only).
-	PropDressing.village(self, yards)
+	await TownGround.plant(self, rng, clear, get_tree() if staged else null)
 	await _slice()
 	# The Christmas and New Year festival: snow, the tree, the lights, fireworks (ChristmasTown).
 	if Christmas.decor_on():
 		ChristmasTown.build(self)
 		await _slice()
-	WorldArt.landscape(self, &"meadow", TOWN_RADIUS, 2)
-	Scenery.sky_dressing(self, &"village", look, TOWN_RADIUS, 2)
+	TownSky.build(self, look)
 	await _slice()
 	_petals()
-	await JapanVillage.life(self, rng, get_tree() if staged and is_inside_tree() else null)
+	await town.life()
 	await _slice()
-	portals = [{"to": &"meadow", "pos": JapanVillage.GATE + Vector3(0, 0, 4), "label": "ทุ่งหญ้ามิสต์วูด", "level": 1}]
+	portals = [{"to": &"meadow", "pos": TownPlan.GATE + Vector3(0, 0, 4), "label": "ทุ่งหญ้ามิสต์วูด", "level": 1}]
 	_make_portal(portals[0])
 	# Each villager is a dressed character (rig, head, outfit): paced like the rest of the
 	# build, so the village's twelve no longer land in one long frame.
@@ -952,15 +937,16 @@ func _build_town() -> void:
 		_add_npc(v[0], v[1], v[2], v[3], v[4], v[5], v[6])
 		await _slice()
 	var board := NoticeBoard.new()
-	board.position = JapanVillage.NOTICE
-	board.rotation.y = atan2(_start.x - JapanVillage.NOTICE.x, _start.z - JapanVillage.NOTICE.z)
+	board.position = TownPlan.NOTICE
+	board.rotation.y = atan2(_start.x - TownPlan.NOTICE.x, _start.z - TownPlan.NOTICE.z)
 	add_child(board)
 	board.setup("daily", "กระดานเควสต์รายวัน", &"mage", "งานประจำวัน")
 	npcs.append(board)
-	_add_warp(JapanVillage.WARP, "จุดวาร์ปข้ามแมพ / กลับเมือง")
+	_add_warp(TownPlan.WARP, "จุดวาร์ปข้ามแมพ / กลับเมือง")
 	# The door to the guild halls at the foot of the keep's steps (members only).
 	var door := HallDoor.new()
-	door.position = JapanVillage.HALL_DOOR
+	door.position = TownPlan.HALL_DOOR
+	door.rotation.y = -PI * 0.75
 	add_child(door)
 	door.setup("hall_door", "ประตูโถงกิลด์", &"warrior", "เฉพาะสมาชิกกิลด์")
 	npcs.append(door)
@@ -1032,35 +1018,39 @@ func hall_mates() -> Array[HallMate]:
 	return out
 
 
-## The villagers: role, name, class, title, where they stand, model, the point they face.
-## Each stands at its own building in its district, facing the street.
+## The villagers: role, name, class, title, where they stand, "" (their looks are the
+## role's, Npc), the point they face. The services of every day stand round the plaza, the
+## others before their own buildings in their quarters (TownPlan).
 func _villagers() -> Array:
-	var V := JapanVillage
+	var P := TownPlan
+	var tree := Vector3.ZERO
+	var square := P.PORTALS
+	var across := Vector3(0.707, 0, -0.707)
 	return [
-		["elder", "ผู้ใหญ่บ้านโชคดี", &"warrior", "ผู้ให้เควสต์", V.ELDER_HOUSE + Vector3(0, 0, -7.4), "Mage", V.ELDER_HOUSE + Vector3(0, 0, -20)],
-		["job", "ปรมาจารย์ผู้เปลี่ยนชะตา", &"warrior", "เลื่อนขั้นอาชีพ (Lv.%d)" % JobData.TIER_LEVELS[0], V.DOJO + Vector3(-2.5, 0, 9.0), "Knight", V.DOJO + Vector3(-2.5, 0, 20)],
-		["skill", "ปรมาจารย์สกิล", &"mage", "ฝึกและอัปสกิล", V.DOJO + Vector3(2.5, 0, 9.0), "Mage", V.DOJO + Vector3(2.5, 0, 20)],
-		["shop", "พ่อค้าเก่งกาจ", &"archer", "ร้านค้า", V.SHOP + Vector3(1.0, 0, 5.8), "Rogue", V.SHOP + Vector3(1.0, 0, 20)],
-		["forge", "ช่างตีเหล็กหนวดแดง", &"warrior", "ตีบวก / ผสมชุดเซต", V.FORGE + Vector3(0, 0, 5.8), "Barbarian", V.FORGE + Vector3(0, 0, 20)],
-		["storage", "เจ้าของคลัง", &"warrior", "ฝากของ / ขยายกระเป๋า", V.KURA + Vector3(-3.0, 0, -5.2), "Rogue", V.KURA + Vector3(-3.0, 0, -20)],
-		["registry", "นายทะเบียนเกม", &"archer", "ทะเบียนผู้เล่น · ใครอยู่ไหน", V.IZAKAYA + Vector3(-2.0, 0, -5.4), "Ranger", V.IZAKAYA + Vector3(-2.0, 0, -20)],
-		["arena", "ผู้ดูแลสนามประลอง", &"warrior", "สนามประลอง 3 รอบ", V.RING + Vector3(-4.0, 0, -9.0), "Barbarian", V.RING + Vector3(-4.0, 0, -30)],
-		["pvp", "ผู้จัดการลีกจัดอันดับ", &"warrior", "ดวลผู้เล่น AI · ไต่แรงก์", V.RING + Vector3(4.0, 0, -9.0), "Knight", V.RING + Vector3(4.0, 0, -30)],
-		# บทที่ 2 (StoryChapter2): the star scholar reads the sky beside the pagoda.
-		["scholar", StoryChapter2.role_name("scholar"), &"mage", String(StoryChapter2.ROLES.scholar[1]), V.PAGODA + Vector3(-7.0, 0, 9.0), "Mage", V.PAGODA + Vector3(-7.0, 0, 30)],
+		["elder", "ผู้ใหญ่บ้านโชคดี", &"warrior", "ผู้ให้เควสต์", P.before(P.ELDER_HOUSE), "", tree],
+		["healer", "ซิสเตอร์เมตตา", &"priest", "รักษาฟรี", P.before(P.HEAL_SPRING), "", tree],
+		["storage", "เจ้าของคลัง", &"warrior", "ฝากของ / ขยายกระเป๋า", P.before(P.VAULT), "", tree],
+		["reward", RewardShop.KEEPER, &"mage", "%s · %s / %s" % [RewardShop.SHOP_NAME, RewardShop.COIN_NAME, RewardShop.POINT_NAME], P.before(P.REWARD_HOUSE), "", tree],
+		["guide", "ครูฝึกใจดี", &"mage", "แนะนำการเล่น", P.START + Vector3(4.6, 0, 2.6), "", P.START],
+		["shop", "พ่อค้าเก่งกาจ", &"archer", "ร้านค้า", P.SHOP + Vector3(0, 0, 5.6), "", P.SHOP + Vector3(0, 0, 20)],
+		["forge", "ช่างตีเหล็กหนวดแดง", &"warrior", "ตีบวก / ผสมชุดเซต", P.FORGE + Vector3(0, 0, 5.6), "", P.FORGE + Vector3(0, 0, 20)],
+		["registry", "นายทะเบียนเกม", &"archer", "ทะเบียนผู้เล่น · ใครอยู่ไหน", P.REGISTRY + Vector3(0, 0, -5.6), "", P.REGISTRY + Vector3(0, 0, -20)],
+		["job", "ปรมาจารย์ผู้เปลี่ยนชะตา", &"warrior", "เลื่อนขั้นอาชีพ (Lv.%d)" % JobData.TIER_LEVELS[0], P.ACADEMY_COURT + Vector3(-6.0, 0, -6.0), "", P.ACADEMY_COURT + Vector3(20, 0, -3)],
+		["skill", "ปรมาจารย์สกิล", &"mage", "ฝึกและอัปสกิล", P.ACADEMY_COURT + Vector3(-6.0, 0, 6.0), "", P.ACADEMY_COURT + Vector3(20, 0, 3)],
 		# บททดสอบเทวาลัย (AscensionData): the celestial sage beside the Job Master, ★500.
-		[AscensionData.ROLE, AscensionData.SAGE, &"priest", AscensionData.SAGE_TITLE, V.DOJO + Vector3(-7.5, 0, 9.0), "Mage", V.DOJO + Vector3(-7.5, 0, 20)],
-		["guild", "นายทะเบียนกิลด์", &"warrior", "ดูรายชื่อ · สมัคร · ย้ายกิลด์", V.GUILD_HALL + Vector3(-3.0, 0, 8.0), "Knight", V.GUILD_HALL + Vector3(-3.0, 0, 30)],
-		["guildwar", "ผู้บัญชาการสงครามกิลด์", &"warrior", "ชิงปราสาท ทุกคนในกิลด์ · %d นาที" % int(GuildWarData.DURATION / 60.0), V.GUILD_HALL + Vector3(3.0, 0, 8.0), "Knight", V.GUILD_HALL + Vector3(3.0, 0, 30)],
-		["reward", RewardShop.KEEPER, &"mage", "%s · %s / %s" % [RewardShop.SHOP_NAME, RewardShop.COIN_NAME, RewardShop.POINT_NAME], V.GUILD_HALL + Vector3(9.5, 0, 8.0), "Mage", V.GUILD_HALL + Vector3(9.5, 0, 30)],
-		["tower", "ผู้เฝ้าหอคอยห้วงวิบัติ", &"mage", "หอคอยไม่รู้จบ · ร้านผลึก", V.PAGODA + Vector3(-5.6, 0, 6.2), "Mage", V.PAGODA + Vector3(-17.0, 0, 6.2)],
-		["raid", RaidData.KEEPER, &"warrior", "%s · วันละ %d รอบ" % [RaidData.SHORT, RaidData.RUNS_PER_DAY], V.PAGODA + Vector3(-5.6, 0, 10.4), "Knight", V.PAGODA + Vector3(-17.0, 0, 10.4)],
-		["dungeon", DungeonData.KEEPER, &"mage", "%s · ปาร์ตี้ %d คน Lv.%d" % [DungeonData.SHORT, DungeonData.PARTY_SIZE, DungeonData.SHOWN_MIN_LEVEL], V.PAGODA + Vector3(-5.6, 0, 14.6), "Mage", V.PAGODA + Vector3(-17.0, 0, 14.6)],
-		["pet", PetScreen.KEEPER, &"archer", "เลือกสัตว์เลี้ยงคู่ใจ", PetPen.KEEPER, "Ranger", PetPen.KEEPER_FACE],
-		# เขาวงกตหนึ่งในใต้หล้า (MazeWar): its keeper by the sparring ring.
-		["maze", "ผู้เฝ้าเขาวงกต", &"warrior", "%s · ฆ่าแข่งรายสัปดาห์" % MazeWar.TITLE, V.RING + Vector3(-12.0, 0, 7.0), "Knight", V.RING + Vector3(-12.0, 0, -12.0)],
-		["healer", "ซิสเตอร์เมตตา", &"priest", "รักษาฟรี", Vector3(-5.2, 0, -18.4), "Mage", Vector3(0, 0, -18.4)],
-		["guide", "ครูฝึกใจดี", &"mage", "แนะนำการเล่น", V.START + Vector3(4.0, 0, -2.0), "Ranger", V.START + Vector3(0, 0, 6)],
+		[AscensionData.ROLE, AscensionData.SAGE, &"priest", AscensionData.SAGE_TITLE, P.ACADEMY_COURT + Vector3(1.0, 0, -9.5), "", P.ACADEMY_COURT + Vector3(1.0, 0, 20)],
+		# บทที่ 2 (StoryChapter2): the star scholar reads the sky before the star temple.
+		["scholar", StoryChapter2.role_name("scholar"), &"mage", String(StoryChapter2.ROLES.scholar[1]), P.TEMPLE_COURT + Vector3(-5.5, 0, -5.0), "", P.TEMPLE_COURT + Vector3(-5.5, 0, 30)],
+		["tower", "ผู้เฝ้าหอคอยห้วงวิบัติ", &"mage", "หอคอยไม่รู้จบ · ร้านผลึก", P.gate_keeper("tower"), "", square],
+		["raid", RaidData.KEEPER, &"warrior", "%s · วันละ %d รอบ" % [RaidData.SHORT, RaidData.RUNS_PER_DAY], P.gate_keeper("raid"), "", square],
+		["dungeon", DungeonData.KEEPER, &"mage", "%s · ปาร์ตี้ %d คน Lv.%d" % [DungeonData.SHORT, DungeonData.PARTY_SIZE, DungeonData.SHOWN_MIN_LEVEL], P.gate_keeper("dungeon"), "", square],
+		# เขาวงกตหนึ่งในใต้หล้า (MazeWar)
+		["maze", "ผู้เฝ้าเขาวงกต", &"warrior", "%s · ฆ่าแข่งรายสัปดาห์" % MazeWar.TITLE, P.gate_keeper("maze"), "", square],
+		["arena", "ผู้ดูแลสนามประลอง", &"warrior", "สนามประลอง 3 รอบ", P.RING + Vector3(-8.5, 0, -8.5) + across * 5.0, "", tree],
+		["pvp", "ผู้จัดการลีกจัดอันดับ", &"warrior", "ดวลผู้เล่น AI · ไต่แรงก์", P.RING + Vector3(-8.5, 0, -8.5) - across * 5.0, "", tree],
+		["guild", "นายทะเบียนกิลด์", &"warrior", "ดูรายชื่อ · สมัคร · ย้ายกิลด์", P.HALL_DOOR + across * 5.0, "", tree],
+		["guildwar", "ผู้บัญชาการสงครามกิลด์", &"warrior", "ชิงปราสาท ทุกคนในกิลด์ · %d นาที" % int(GuildWarData.DURATION / 60.0), P.HALL_DOOR - across * 5.0, "", tree],
+		["pet", PetScreen.KEEPER, &"archer", "เลือกสัตว์เลี้ยงคู่ใจ", PetPen.KEEPER, "", PetPen.KEEPER_FACE],
 	]
 
 
@@ -1455,7 +1445,7 @@ func _spawn_for(from_zone: String) -> Vector3:
 	for portal in portals:
 		if String(portal.to) == from_zone:
 			if is_town:
-				return JapanVillage.ARRIVAL
+				return TownPlan.ARRIVAL
 			var p: Vector3 = portal.pos
 			return p - Vector3(p.x, 0, p.z).normalized() * ARRIVAL_GAP
 	return _start

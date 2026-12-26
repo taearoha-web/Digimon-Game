@@ -1,15 +1,13 @@
 extends RefCounted
-## The extra decoration of the village, the castle siege's field and the guild halls
+## The extra decoration of the castle siege's field and the guild halls
 ## (MapDecor). What belongs to the Christmas festival alone is in [ChristmasTown].
 ##
-## A set piece here is one surface ([method JapanVillage.one_mesh]) plus one for its soft
-## light, so a whole district's dressing costs two draws.
+## A set piece here is one surface ([method JapanKit.one_mesh]) plus one for its soft
+## light, so a whole side's dressing costs two draws.
 
 
 static func build(k: DecorKit) -> void:
 	match k.zone_id:
-		&"town":
-			await _town(k)
 		&"guildwar":
 			await _siege(k)
 		&"hall":
@@ -23,7 +21,7 @@ static func _site(k: DecorKit, label: String, draw: Callable, view := 90.0) -> M
 	draw.call(b)
 	if b.is_empty():
 		return null
-	var mesh := JapanVillage.one_mesh(b)
+	var mesh := JapanKit.one_mesh(b)
 	var soft := DecorKit.Brush.new()
 	soft._veil = b._veil
 	soft._run = b._run
@@ -52,60 +50,6 @@ const FLOWERS: Array[Color] = [Color("f06a94"), Color("fff2f6"), Color("f9b8d0")
 
 
 ## True while the festival's snow lies thick: the lamps, beds and pond wear winter.
-static func _winter() -> bool:
-	return Christmas.snow_cover() > 0.5
-
-
-static func _town(k: DecorKit) -> void:
-	var winter := _winter()
-	_site(k, "TownHeart", func(b): _town_heart(k, b, winter), 95.0)
-	await k.pace()
-	_site(k, "TownAvenue", func(b): _town_avenue(k, b, winter), 80.0)
-	await k.pace()
-	_site(k, "TownShrine", func(b): _town_shrine(k, b, winter), 85.0)
-	await k.pace()
-	_site(k, "TownEast", func(b): _town_east(k, b, winter), 80.0)
-	await k.pace()
-	_site(k, "TownWest", func(b): _town_west(k, b, winter), 80.0)
-	await k.pace()
-	_site(k, "TempleHill", func(b): _temple_hill(k, b, winter), 0.0)
-
-
-## A way lamp at `p`: in winter a snow lantern (a drum of packed snow, an amber glow in its
-## open waist, a round snow cap), otherwise a paper floor lamp under a tiled cap. A warm pool
-## of light on the street's side of it (`face`).
-static func _way_lamp(b: DecorKit.Brush, p: Vector3, face: Vector3, winter: bool) -> void:
-	if winter:
-		b.cyl(p + Vector3(0, 0.12, 0), 0.4, 0.26, SNOW, Vector3.ZERO, 6)
-		b.add(JapanKit.arrays("cyl5"), JapanKit.place(p + Vector3(0, 0.47, 0), Vector3(0.52, 0.5, 0.52), Vector3.ZERO), Color("ffc04a"), true)
-		for i in 3:
-			var a := TAU * (float(i) + 0.25) / 3.0
-			b.box(p + Vector3(cos(a) * 0.29, 0.46, sin(a) * 0.29), Vector3(0.09, 0.48, 0.09), SNOW, Vector3(0, -rad_to_deg(a), 0))
-		b.add(JapanVillage.low_ball(true), JapanKit.place(p + Vector3(0, 0.78, 0), Vector3(0.94, 0.44, 0.94), Vector3.ZERO), SNOW, false, Callable(), 0)
-		b.shape("rock", p + Vector3(0, 1.02, 0), Vector3.ONE * 0.16, Color("e0283c"), Vector3.ZERO, false, 0)
-	else:
-		b.box(p + Vector3(0, 0.07, 0), Vector3(0.44, 0.14, 0.44), Color("5a5650"))
-		b.box(p + Vector3(0, 0.39, 0), Vector3(0.27, 0.5, 0.27), Color("ffdf9a"), Vector3.ZERO, true)
-		b.box(p + Vector3(0, 0.39, 0), Vector3(0.31, 0.05, 0.31), JapanKit.WOOD_DARK)
-		b.roof(p + Vector3(0, 0.74, 0), 0.6, 0.6, 0.2, JapanKit.TILE_DARK, 0.0)
-	b.pool(p + face * 0.45 + Vector3(0, 0.06, 0), 1.7, WARM, 0.42 if winter else 0.26, 10)
-
-
-## Way lamps along both sides of a street from a to b, `half` off its middle.
-static func _lamp_row(k: DecorKit, b: DecorKit.Brush, from: Vector3, to: Vector3, half: float, step: float, winter: bool, skip := Callable()) -> void:
-	var dir := (to - from).normalized()
-	var side := Vector3(-dir.z, 0, dir.x)
-	var count := maxi(1, int(from.distance_to(to) / (step if k.q > 0 else step * 2.0)))
-	for i in count + 1:
-		var mid := from.lerp(to, float(i) / float(count))
-		for s in [-1.0, 1.0]:
-			var p: Vector3 = mid + side * (float(s) * half)
-			if skip.is_valid() and skip.call(p):
-				continue
-			_way_lamp(b, p, -side * float(s), winter)
-
-
-## One flower standing at `p`: a red star of leaves in winter (poinsettia), else a bloom.
 static func _flower(k: DecorKit, b: DecorKit.Brush, p: Vector3, color: Color, winter: bool) -> void:
 	var s := k.rng.randf_range(0.85, 1.2)
 	b.shape("rock", p + Vector3(0, 0.12, 0), Vector3(0.44, 0.3, 0.44) * s, Color("3f7a3c") if not winter else Color("2c6238"), Vector3(0, k.rng.randf() * 90.0, 0), false, 0)
@@ -121,129 +65,6 @@ static func _flower(k: DecorKit, b: DecorKit.Brush, p: Vector3, color: Color, wi
 
 ## The plaza: four crescent flower beds inside the kerb, a low ring of blooms on the great
 ## tree's lower step, way lamps round the ring; the avenue's first stretch.
-static func _town_heart(k: DecorKit, b: DecorKit.Brush, winter: bool) -> void:
-	for quarter in 4:
-		var mid := TAU * (float(quarter) + 0.5) / 4.0
-		var steps := 9 if k.q > 0 else 5
-		for i in steps:
-			var a := mid + deg_to_rad(lerpf(-12.5, 12.5, float(i) / float(steps - 1)))
-			var out := Vector3(cos(a), 0, sin(a))
-			var yaw := -rad_to_deg(a)
-			var w := 25.0 / float(steps - 1) * 0.2269 + 0.06
-			b.box(out * 12.35 + Vector3(0, 0.19, 0), Vector3(0.24, 0.38, w), Color("8f8b84"), Vector3(0, yaw, 0))
-			b.box(out * 13.05 + Vector3(0, 0.15, 0), Vector3(1.25, 0.3, w + 0.05), Color("4c6a3a") if not winter else Color("5a4a3a"), Vector3(0, yaw, 0))
-			for row in 2:
-				var at := Vector3(cos(a + 0.012 * float(row)), 0, sin(a + 0.012 * float(row))) * (12.72 + 0.55 * float(row))
-				_flower(k, b, at + Vector3(0, 0.3, 0), FLOWERS[(i / 2 + row * 2 + quarter) % FLOWERS.size()], winter)
-		# A lamp at each end of the bed.
-		for e in [-1.0, 1.0]:
-			var a: float = mid + deg_to_rad(16.5) * float(e)
-			var out := Vector3(cos(a), 0, sin(a))
-			_way_lamp(b, out * 12.7, -out, winter)
-	if not Christmas.decor_on():
-		# Azaleas round the great sakura's terrace.
-		for i in (26 if k.q > 0 else 13):
-			var a := TAU * float(i) / (26.0 if k.q > 0 else 13.0)
-			_flower(k, b, Vector3(cos(a) * 3.82, 0.5, sin(a) * 3.82), [Color("f06a94"), Color("ffe3ec"), Color("e84a78")][i % 3], false)
-	# Warm light under the eight stone lanterns.
-	for i in 8:
-		var a := TAU * (float(i) + 0.5) / 8.0
-		b.pool(Vector3(cos(a) * 7.0, 0.05, sin(a) * 7.0), 2.1, WARM, 0.3, 12)
-	_lamp_row(k, b, Vector3(0, 0, 18.4), Vector3(0, 0, 33.4), 2.95, 3.0, winter)
-	_lamp_row(k, b, Vector3(16.5, 0, 0), Vector3(23.0, 0, 0), 2.95, 3.2, winter)
-	_lamp_row(k, b, Vector3(-16.5, 0, 0), Vector3(-23.0, 0, 0), 2.95, 3.2, winter)
-	_lamp_row(k, b, Vector3(0, 0, -16.5), Vector3(0, 0, -20.0), 2.95, 3.2, winter)
-	# Two stone foxes keep the grand torii.
-	for s in [-1.0, 1.0]:
-		_fox(b, Vector3(s * 5.3, 0, -23.4), 0.0, s)
-
-
-## A stone fox (kitsune) in a red bib on a plinth, looking along `yaw` (0: south).
-static func _fox(b: DecorKit.Brush, p: Vector3, yaw: float, side: float) -> void:
-	b.xform = Transform3D(Basis(Vector3.UP, yaw), p)
-	var stone := Color("ece8e0")
-	b.box(Vector3(0, 0.2, 0), Vector3(1.3, 0.4, 1.5), Color("77736c"))
-	b.box(Vector3(0, 0.62, 0), Vector3(0.96, 0.5, 1.16), Color("8f8b84"))
-	b.box(Vector3(0, 0.92, 0), Vector3(1.14, 0.12, 1.34), Color("a39f97"))
-	# Sitting: haunches, chest, forelegs, head, ears, a brushed-up tail.
-	b.shape("rock", Vector3(0, 1.26, -0.18), Vector3(0.62, 0.66, 0.78), stone, Vector3.ZERO, false, 0)
-	b.limb([Vector3(0, 1.2, -0.1), Vector3(0, 1.62, 0.1), Vector3(0, 1.98, 0.2)], 0.28, 0.17, stone, false, 7)
-	for s in [-1.0, 1.0]:
-		b.limb([Vector3(s * 0.13, 1.6, 0.24), Vector3(s * 0.14, 1.2, 0.34), Vector3(s * 0.14, 0.99, 0.38)], 0.08, 0.075, stone, false, 5)
-		b.cone(Vector3(s * 0.13, 2.4, 0.17), 0.09, 0.34, stone, Vector3(-6, 0, -s * 9.0))
-	b.shape("rock", Vector3(0, 2.12, 0.26), Vector3(0.44, 0.4, 0.44), stone, Vector3.ZERO, false, 0)
-	b.cone(Vector3(0, 2.05, 0.54), 0.13, 0.42, stone, Vector3(97, 0, 0))
-	b.shape("rock", Vector3(0, 2.06, 0.74), Vector3.ONE * 0.08, Color("2a2224"))
-	b.limb([Vector3(side * 0.1, 1.12, -0.5), Vector3(side * 0.24, 1.5, -0.78), Vector3(side * 0.2, 1.95, -0.72), Vector3(side * 0.06, 2.3, -0.5)], 0.13, 0.2, stone, false, 6)
-	b.cone(Vector3(side * 0.0, 2.52, -0.42), 0.2, 0.42, Color("e8553a"), Vector3(14, 0, 6))
-	b.shape("dome", Vector3(0, 1.5, 0.17), Vector3(0.6, 0.62, 0.56), Color("d3202f"), Vector3(24, 0, 0), false, 0)
-	b.shape("rock", Vector3(0, 1.66, 0.42), Vector3.ONE * 0.14, JapanKit.GOLD)
-	b.xform = Transform3D.IDENTITY
-
-
-## The avenue from the cross street to the great gate, its foxes, and the road past it.
-static func _town_avenue(k: DecorKit, b: DecorKit.Brush, winter: bool) -> void:
-	_lamp_row(k, b, Vector3(0, 0, 46.6), Vector3(0, 0, 64.6), 2.95, 3.0, winter)
-	for s in [-1.0, 1.0]:
-		_fox(b, Vector3(s * 7.6, 0, 74.2), 0.0, s)
-		# Flower barrows either side of the crossing.
-		_barrow(k, b, Vector3(s * 6.6, 0, 46.8), -s * 0.7, winter)
-	# The road past the gate: beds of flowers in long stripes, lamps between them.
-	for s in [-1.0, 1.0]:
-		for i in (4 if k.q > 0 else 2):
-			var x: float = s * (6.5 + 2.4 * float(i))
-			b.box(Vector3(x, 0.1, 83.5), Vector3(1.6, 0.2, 9.0), Color("4c7a3a"))
-			for j in 9:
-				_flower(k, b, Vector3(x + k.rng.randf_range(-0.4, 0.4), 0.18, 79.8 + 0.95 * float(j)), FLOWERS[i % FLOWERS.size()], winter)
-	_lamp_row(k, b, Vector3(0, 0, 78.0), Vector3(0, 0, 88.0), 3.6, 5.0, winter)
-
-
-## A two-wheeled flower barrow.
-static func _barrow(k: DecorKit, b: DecorKit.Brush, p: Vector3, yaw: float, winter: bool) -> void:
-	var turn := Basis(Vector3.UP, yaw)
-	b.xform = Transform3D(turn, p)
-	b.box(Vector3(0, 0.66, 0), Vector3(1.0, 0.34, 1.7), Color("a86a3c"))
-	b.box(Vector3(0, 0.84, 0), Vector3(1.12, 0.08, 1.82), Color("6b4430"))
-	for s in [-1.0, 1.0]:
-		b.ring(Vector3(s * 0.6, 0.46, 0.1), 0.4, 0.07, Color("4a3024"), Vector3(0, 0, 90))
-		b.box(Vector3(s * 0.6, 0.46, 0.1), Vector3(0.05, 0.74, 0.06), Color("8a5a38"))
-		b.box(Vector3(s * 0.6, 0.46, 0.1), Vector3(0.05, 0.06, 0.74), Color("8a5a38"))
-		b.limb([Vector3(s * 0.42, 0.62, -0.8), Vector3(s * 0.42, 0.5, -1.5)], 0.045, 0.045, Color("6b4430"), false, 4)
-	for i in 3:
-		for j in 5:
-			_flower(k, b, Vector3(-0.32 + 0.32 * float(i), 0.8, -0.66 + 0.33 * float(j)), FLOWERS[(i + j) % FLOWERS.size()], winter)
-	b.xform = Transform3D.IDENTITY
-
-
-## The shrine's approach: way lamps up to the steps, light under the stone lanterns, a
-## sacred rope across the grand torii, bonfires before the hall.
-static func _town_shrine(k: DecorKit, b: DecorKit.Brush, winter: bool) -> void:
-	_lamp_row(k, b, Vector3(0, 0, -25.5), Vector3(0, 0, -53.5), 2.75, 4.0, winter)
-	for z in [-27.0, -31.0, -39.0, -43.0, -51.0, -55.0]:
-		for x in [-4.4, 4.4]:
-			b.pool(Vector3(x, 0.06, z), 1.8, WARM, 0.26, 10)
-	# The rope of the grand torii: twisted straw, tassels and paper lightning.
-	var rope: Array = []
-	for i in 13:
-		var t := float(i) / 12.0
-		rope.append(Vector3(lerpf(-3.1, 3.1, t), 6.35 - 0.55 * sin(t * PI), -21.75))
-	for i in 12:
-		var fat := 0.1 + 0.12 * sin((float(i) + 0.5) / 12.0 * PI)
-		b.limb([rope[i], rope[i + 1]], fat, fat * 1.05, Color("e8cf8a") if i % 2 else Color("d6b866"), false, 5)
-	for i in [2, 4, 6, 8, 10]:
-		var p: Vector3 = rope[i]
-		b.cone(p - Vector3(0, 0.44, 0), 0.13, 0.5, Color("e2c67c"))
-		if i < 10:
-			var m: Vector3 = (rope[i] + rope[i + 1]) * 0.5 - Vector3(0, 0.3, 0)
-			b.box(m, Vector3(0.18, 0.26, 0.02), Color("fdfbf4"), Vector3(0, 0, 18))
-			b.box(m - Vector3(-0.07, 0.24, 0), Vector3(0.18, 0.26, 0.02), Color("fdfbf4"), Vector3(0, 0, -14))
-	# Fire baskets before the shrine's steps.
-	for s in [-1.0, 1.0]:
-		_fire_basket(b, Vector3(s * 4.6, 0, -53.6), 1.0)
-		_fox(b, Vector3(s * 3.4, 0, -55.6), 0.0, s)
-
-
-## An iron fire basket on three legs.
 static func _fire_basket(b: DecorKit.Brush, p: Vector3, s: float) -> void:
 	var iron := Color("2c2a2e")
 	for i in 3:
@@ -270,33 +91,6 @@ static func _flame(b: DecorKit.Brush, p: Vector3, s: float) -> void:
 
 ## The market street and the arena quarter: way lamps by the shop fronts, big standing
 ## parasols, sacks and pots of the shops; light under the cross street's lanterns.
-static func _town_east(k: DecorKit, b: DecorKit.Brush, winter: bool) -> void:
-	_lamp_row(k, b, Vector3(21.0, 0, 40), Vector3(54.0, 0, 40), 2.95, 4.2, winter)
-	_lamp_row(k, b, Vector3(27.0, 0, 0), Vector3(63.0, 0, 0), 2.7, 6.0, winter)
-	for spec in [[Vector3(20.6, 0, -9.6), Color("d8303a")], [Vector3(48.4, 0, -9.9), Color("2f7a8a")], [Vector3(20.6, 0, 9.8), Color("e8a030")], [Vector3(47.6, 0, 10.0), Color("d8508a")]]:
-		_parasol(b, spec[0], spec[1], 1.0)
-	# The ring's festival: fire baskets at its two far corners.
-	for x in [-1.0, 1.0]:
-		_fire_basket(b, Vector3(40.0 + x * 8.9, 0, 59.6), 0.9)
-	# The guild keep's stairs: two great pots of flowers.
-	for s in [-1.0, 1.0]:
-		_pot(k, b, Vector3(40.0 + s * 7.4, 0, 36.6), winter)
-
-
-## A great paper parasol standing open on a stone foot: ribs, a painted ring, a gold tip.
-static func _parasol(b: DecorKit.Brush, p: Vector3, color: Color, s: float) -> void:
-	b.cyl(p + Vector3(0, 0.14, 0) * s, 0.42 * s, 0.28 * s, Color("7f7d76"), Vector3.ZERO, 8)
-	b.cyl(p + Vector3(0, 1.4, 0) * s, 0.05 * s, 2.6 * s, JapanKit.WOOD_DARK, Vector3.ZERO, 5)
-	b.cone(p + Vector3(0, 2.72, 0) * s, 1.62 * s, 0.62 * s, color)
-	b.cone(p + Vector3(0, 2.79, 0) * s, 1.12 * s, 0.5 * s, Color("fdf3dc"))
-	b.cone(p + Vector3(0, 2.85, 0) * s, 0.82 * s, 0.42 * s, color)
-	b.shape("rock", p + Vector3(0, 3.1, 0) * s, Vector3.ONE * 0.18 * s, JapanKit.GOLD)
-	for i in 8:
-		var a := TAU * (float(i) + 0.5) / 8.0
-		b.shape("rock", p + Vector3(cos(a) * 1.5, 2.36, sin(a) * 1.5) * s, Vector3(0.07, 0.22, 0.07) * s, JapanKit.GOLD)
-
-
-## A tall glazed pot heaped with flowers.
 static func _pot(k: DecorKit, b: DecorKit.Brush, p: Vector3, winter: bool) -> void:
 	b.cyl(p + Vector3(0, 0.12, 0), 0.46, 0.24, Color("5c5a58"))
 	b.shape("rock", p + Vector3(0, 0.62, 0), Vector3(1.1, 1.0, 1.1), Color("2f5f9a"), Vector3.ZERO, false, 0)
@@ -309,46 +103,6 @@ static func _pot(k: DecorKit, b: DecorKit.Brush, p: Vector3, winter: bool) -> vo
 
 ## The training quarter, the homes and the koi pond: way lamps, fire baskets before the
 ## dojo, lotus and floating lanterns on the water, irises on the bank.
-static func _town_west(k: DecorKit, b: DecorKit.Brush, winter: bool) -> void:
-	_lamp_row(k, b, Vector3(-27.0, 0, 0), Vector3(-54.0, 0, 0), 2.95, 4.5, winter)
-	_lamp_row(k, b, Vector3(-21.0, 0, 40), Vector3(-54.0, 0, 40), 2.95, 4.2, winter,
-		func(p: Vector3) -> bool: return p.z > 41.0 and absf(p.x + 30.0) < 3.4)
-	_lamp_row(k, b, Vector3(-30, 0, 43.8), Vector3(-30, 0, 46.8), 2.8, 3.0, winter)
-	for s in [-1.0, 1.0]:
-		_fire_basket(b, Vector3(-32.0 + s * 9.6, 0, -4.9), 1.0)
-	var c := JapanVillage.POND
-	for i in (13 if k.q > 0 else 6):
-		var a := TAU * (float(i) + k.rng.randf_range(-0.3, 0.3)) / 13.0
-		if absf(sin(a)) > 0.93:
-			continue
-		var u := k.rng.randf_range(0.5, 0.84)
-		var p := c + Vector3(cos(a) * 7.0 * u, 0.2, sin(a) * 5.2 * u)
-		if i % 3 == 0:
-			# A lantern afloat: a lit box on a little raft.
-			b.box(p, Vector3(0.62, 0.07, 0.62), Color("8a5a38"))
-			b.box(p + Vector3(0, 0.26, 0), Vector3(0.38, 0.44, 0.38), Color("ffcf7a"), Vector3(0, 15.0 * i, 0), true)
-			b.box(p + Vector3(0, 0.5, 0), Vector3(0.44, 0.05, 0.44), Color("c8302a"), Vector3(0, 15.0 * i, 0))
-			b.pool(p + Vector3(0, 0.02, 0), 1.6, Color("ffb050"), 0.4, 10)
-		else:
-			for j in 3:
-				var q := p + Vector3(k.rng.randf_range(-0.6, 0.6), 0.005 * j, k.rng.randf_range(-0.5, 0.5))
-				b.cyl(q, k.rng.randf_range(0.26, 0.42), 0.03, [Color("4a8a4a"), Color("5f9f52"), Color("3f7a48")][j], Vector3.ZERO, 8)
-			if i % 2 == 0:
-				_lotus(b, p + Vector3(0, 0.05, 0), 0.42, Color("f58ab4"))
-	for i in (12 if k.q > 0 else 5):
-		var a := TAU * (float(i) + 0.5) / 12.0
-		if absf(sin(a)) > 0.86:
-			continue
-		var p := c + Vector3(cos(a) * 9.0, 0, sin(a) * 6.9)
-		for j in 5:
-			var lean := Vector3(k.rng.randf_range(-0.22, 0.22), 0, k.rng.randf_range(-0.22, 0.22))
-			b.limb([p + lean, p + lean * 1.7 + Vector3(0, 0.75, 0)], 0.035, 0.012, Color("4a8a46"), false, 3)
-			if j % 2 == 0:
-				b.shape("rock", p + lean * 1.75 + Vector3(0, 0.82, 0), Vector3(0.2, 0.26, 0.2), Color("7a5ad0") if j else Color("f2ecff"))
-	_parasol(b, Vector3(-41.5, 0, 53.2), Color("d8303a"), 0.9)
-
-
-## An open lotus on `p`, `s` across half.
 static func _lotus(b: DecorKit.Brush, p: Vector3, s: float, color: Color) -> void:
 	for ring in 2:
 		for i in 6:
@@ -361,161 +115,6 @@ static func _lotus(b: DecorKit.Brush, p: Vector3, s: float, color: Color) -> voi
 
 ## The hill's height over (x, z): terraces climbing north of the shrine, highest at the
 ## west and the east, a saddle in the middle where the shrine's own roof stands before it.
-static func _hill_y(x: float, z: float) -> float:
-	var back := clampf((-z - 86.0) / 34.0, 0.0, 1.0)
-	var edge := clampf((74.0 - absf(x)) / 26.0, 0.0, 1.0)
-	var crest := 15.0 + 9.0 * exp(-pow((x + 36.0) / 17.0, 2.0)) + 8.0 * exp(-pow((x - 40.0) / 16.0, 2.0)) - 3.0 * exp(-pow(x / 12.0, 2.0))
-	var y := pow(back, 0.85) * crest * smoothstep(0.0, 1.0, edge) + 0.6 * sin(x * 0.31) * back
-	var step := 4.4
-	var level := floorf(y / step)
-	return lerpf(y, (level + smoothstep(0.35, 0.75, y / step - level)) * step, 0.75)
-
-
-## A green hill of terraces past the hedge: a stair of vermilion torii winding up to a golden
-## temple, a waterfall beside it, a pagoda over the pines and clouds of sakura.
-static func _temple_hill(k: DecorKit, b: DecorKit.Brush, winter: bool) -> void:
-	# The ground, flat-shaded: moss on the levels, rock on the steps.
-	var grass := [Color("6f9a4e"), Color("8fb662")] if not winter else [Color("d4e1f4"), Color("eaf2fd")]
-	var stone := [Color("6f7a58"), Color("5f6656")] if not winter else [Color("8c9dc4"), Color("7a8cb8")]
-	var nx := 34 if k.q > 0 else 20
-	var nz := 12 if k.q > 0 else 8
-	for i in nx:
-		for j in nz:
-			var x0 := lerpf(-76.0, 76.0, float(i) / nx)
-			var x1 := lerpf(-76.0, 76.0, float(i + 1) / nx)
-			var z0 := lerpf(-84.0, -126.0, float(j) / nz)
-			var z1 := lerpf(-84.0, -126.0, float(j + 1) / nz)
-			var p := [Vector3(x0, _hill_y(x0, z0), z0), Vector3(x1, _hill_y(x1, z0), z0), Vector3(x1, _hill_y(x1, z1), z1), Vector3(x0, _hill_y(x0, z1), z1)]
-			for f in [[0, 1, 2], [0, 2, 3]]:
-				_face(b, p[f[0]], p[f[1]], p[f[2]], grass[0].lerp(grass[1], k.rng.randf()), stone[0].lerp(stone[1], k.rng.randf()))
-	# The torii stair: S-bends up the western shoulder.
-	var way: Array = []
-	for i in 40:
-		var t := float(i) / 39.0
-		var z := lerpf(-85.0, -113.0, t)
-		var x := -34.0 + 15.0 * sin(t * PI * 2.2) * (1.0 - 0.35 * t)
-		way.append(Vector3(x, _hill_y(x, z), z))
-	for i in way.size():
-		var p: Vector3 = way[i]
-		var ahead: Vector3 = way[mini(i + 1, 39)] - way[maxi(i - 1, 0)]
-		var yaw := rad_to_deg(atan2(ahead.x, ahead.z))
-		b.box(p + Vector3(0, 0.15, 0), Vector3(2.6, 0.5, 1.5), Color("b9b2a6"), Vector3(0, yaw, 0))
-		if i % 2 == 0 or k.q > 0:
-			_mini_torii(b, p, yaw, 1.25)
-	# The golden temple at the stair's head, on its stone terrace.
-	var top := Vector3(-34.0, _hill_y(-34.0, -119.0), -120.0)
-	_golden_temple(b, top)
-	# The eastern pagoda.
-	b.xform = Transform3D(Basis(Vector3.UP, 0.5).scaled(Vector3.ONE * 1.15), Vector3(57.0, _hill_y(57.0, -112.0) - 0.4, -112.0))
-	JapanKit.pagoda(b)
-	b.xform = Transform3D.IDENTITY
-	# The waterfall: two leaps between boulders into a pool with a red bridge.
-	var fx := 35.0
-	var lip := _hill_y(fx, -118.0) + 1.0
-	for s in [-1.0, 1.0]:
-		for i in 7:
-			var t := float(i) / 6.0
-			b.rock(Vector3(fx + s * (4.4 + 1.5 * t + k.rng.randf_range(-0.4, 0.8)), lerpf(lip - 0.5, 0.6, t), lerpf(-111.0, -92.0, t)), Vector3(k.rng.randf_range(4.0, 6.5), k.rng.randf_range(4.0, 6.5), k.rng.randf_range(4.0, 6.0)), Color("77708a").lerp(Color("8d8698"), k.rng.randf()), Vector3(0, k.rng.randf() * 90.0, k.rng.randf_range(-14.0, 14.0)))
-	b.box(Vector3(fx, lip * 0.5 - 1.0, -112.0), Vector3(9.5, lip, 6.0), Color("5c566c"))
-	b.box(Vector3(fx, lip * 0.25 - 0.8, -104.0), Vector3(10.0, lip * 0.5, 12.0), Color("665f78"))
-	b.flow([Vector3(fx, lip + 0.2, -114.0), Vector3(fx, lip, -109.4), Vector3(fx, lip * 0.75, -108.6), Vector3(fx, lip * 0.48, -108.4), Vector3(fx, lip * 0.45, -98.2)], 6.4, Color("bfe6fa"), 0.7)
-	b.flow([Vector3(fx, lip * 0.45, -98.2), Vector3(fx, lip * 0.3, -97.3), Vector3(fx, 0.5, -97.0)], 7.4, Color("d4f0ff"), 0.9)
-	b.shape("dome", Vector3(fx, 0.0, -92.5), Vector3(21.0, 0.7, 13.0), Color("4a9ac0"), Vector3.ZERO, false, 0)
-	b.pool(Vector3(fx, 1.0, -95.2), 5.5, Color("e8f8ff"), 0.5)
-	b.shaft(Vector3(fx, 0.5, -96.0), 4.6, 6.0, 7.0, Color("dff4ff"), 0.22)
-	# Sakura clouds and pines on the terraces (off the stair, the temple and the water).
-	var trees := k.n(74, 24)
-	for i in trees:
-		var x := k.rng.randf_range(-70.0, 70.0)
-		var z := k.rng.randf_range(-88.0, -122.0) if i > trees / 3 else k.rng.randf_range(-84.5, -87.0)
-		if absf(x - fx) < 10.5 or (Vector2(x + 34.0, z + 120.0).length() < 12.0) or Vector2(x - 57.0, z + 112.0).length() < 6.5:
-			continue
-		var near := false
-		for p in way:
-			near = near or Vector2(p.x - x, p.z - z).length() < 3.2
-		if near:
-			continue
-		var foot := Vector3(x, _hill_y(x, z) - 0.2, z)
-		var s := k.rng.randf_range(0.85, 1.35)
-		if i % (2 if winter else 3) == 0:
-			for j in 3:
-				b.cone(foot + Vector3(0, (1.9 + 1.5 * float(j)) * s, 0), (1.9 - 0.45 * float(j)) * s, 2.5 * s, Color("2c6248").lerp(Color("3f7a56"), 0.4 * j))
-		else:
-			var pink := Color("f59ac0").lerp(Color("ffd0e0"), k.rng.randf())
-			b.limb([foot, foot + Vector3(0.3, 1.6, 0) * s, foot + Vector3(0.1, 2.8, 0.2) * s], 0.3 * s, 0.16 * s, Color("5a3c34"), false, 5)
-			b.shape("rock", foot + Vector3(0, 3.7, 0) * s, Vector3(4.6, 2.9, 4.4) * s, pink, Vector3(0, i * 40.0, 4), false, 0)
-			b.shape("rock", foot + Vector3(1.5, 3.0, 0.7) * s, Vector3(2.8, 2.0, 2.7) * s, pink.darkened(0.08), Vector3(0, i * 70.0, 0), false, 0)
-			b.shape("rock", foot + Vector3(-1.3, 3.2, -0.3) * s, Vector3(2.9, 2.1, 2.8) * s, pink.lightened(0.15), Vector3(0, i * 25.0, 0), false, 0)
-
-
-## One flat triangle: `flat` paint where it lies level, `steep` where it stands.
-static func _face(b: DecorKit.Brush, p0: Vector3, p1: Vector3, p2: Vector3, flat: Color, steep: Color) -> void:
-	var n := (p2 - p0).cross(p1 - p0).normalized()
-	if n.y < 0.0:
-		# Wound the way it faces: a back face would be lit from below.
-		n = -n
-		var last := p2
-		p2 = p1
-		p1 = last
-	var c := SurfaceKit.tag(steep.lerp(flat, smoothstep(0.42, 0.7, n.y)), SurfaceKit.KIND_NONE)
-	n = (n + Vector3(0, 0.15, 0.2)).normalized()
-	var base := b._verts.size()
-	for p in [p0, p1, p2]:
-		b._verts.append(p)
-		b._normals.append(n)
-		b._colors.append(c)
-		b._uvs.append(Vector2.ZERO)
-	b._indices.append_array(PackedInt32Array([base, base + 1, base + 2]))
-
-
-static func _mini_torii(b: DecorKit.Brush, p: Vector3, yaw: float, s: float) -> void:
-	b.xform = Transform3D(Basis(Vector3.UP, deg_to_rad(yaw)).scaled(Vector3.ONE * s), p)
-	var red := Color("e2472c")
-	for x in [-1.05, 1.05]:
-		b.box(Vector3(x, 1.35, 0), Vector3(0.24, 2.7, 0.24), red)
-	b.box(Vector3(0, 2.2, 0), Vector3(2.5, 0.18, 0.2), red)
-	b.box(Vector3(0, 2.72, 0), Vector3(3.0, 0.22, 0.3), red)
-	b.box(Vector3(0, 2.88, 0), Vector3(3.3, 0.12, 0.4), Color("2c2430"))
-	b.xform = Transform3D.IDENTITY
-
-
-## A two-storeyed golden hall under sweeping dark roofs, on a stone terrace.
-static func _golden_temple(b: DecorKit.Brush, p: Vector3) -> void:
-	b.xform = Transform3D(Basis.from_scale(Vector3.ONE * 1.25), p)
-	var gold := Color("f0c044")
-	b.box(Vector3(0, 0.3, 0), Vector3(15.0, 3.4, 10.5), Color("8f8a92"))
-	b.box(Vector3(0, 2.05, 0), Vector3(15.6, 0.3, 11.1), Color("b6b0a8"))
-	for i in 5:
-		b.box(Vector3(0, 0.4 * float(i), 7.3 - 0.45 * float(i)), Vector3(3.6, 0.42, 0.6), Color("b6b0a8"))
-	b.box(Vector3(0, 4.0, 0), Vector3(9.6, 3.6, 6.4), gold)
-	for x in [-5.0, -3.0, -1.0, 1.0, 3.0, 5.0]:
-		b.cyl(Vector3(x, 4.0, 4.0), 0.2, 3.7, Color("d8452e"), Vector3.ZERO, 6)
-	for x in [-3.0, 0.0, 3.0]:
-		b.box(Vector3(x, 3.9, 3.24), Vector3(1.5, 2.2, 0.08), Color("ffe6a0"), Vector3.ZERO, true)
-		b.box(Vector3(x, 3.9, 3.3), Vector3(0.08, 2.2, 0.08), Color("6b3a24"))
-	b.box(Vector3(0, 5.95, 0), Vector3(11.6, 0.3, 8.8), Color("c8402c"))
-	b.roof(Vector3(0, 6.9, 0), 15.2, 11.6, 1.7, Color("3a4a5c"), 0.62)
-	b.box(Vector3(0, 8.4, 0), Vector3(6.6, 2.4, 4.4), gold)
-	for x in [-1.9, 0.0, 1.9]:
-		b.box(Vector3(x, 8.4, 2.24), Vector3(1.0, 1.4, 0.08), Color("ffe6a0"), Vector3.ZERO, true)
-	b.box(Vector3(0, 7.6, 2.9), Vector3(7.8, 0.14, 0.14), Color("d8452e"))
-	b.roof(Vector3(0, 10.5, 0), 10.8, 8.6, 2.0, Color("3a4a5c"), 0.45)
-	b.box(Vector3(0, 11.6, 0), Vector3(5.6, 0.36, 0.5), gold)
-	for e in [-1.0, 1.0]:
-		b.cone(Vector3(e * 2.7, 12.2, 0), 0.32, 1.1, gold, Vector3(0, 0, e * 18.0))
-		for z in [-1.0, 1.0]:
-			b.shape("rock", Vector3(e * 7.4, 6.25, z * 5.6), Vector3.ONE * 0.5, gold)
-			b.shape("rock", Vector3(e * 5.2, 9.7, z * 4.1), Vector3.ONE * 0.44, gold)
-	b.xform = Transform3D.IDENTITY
-
-
-# ---------------------------------------------------------------------------
-# The castle siege
-# ---------------------------------------------------------------------------
-
-## The siege's dressing: each camp's own war gear outside its curtain, the wreckage of old
-## assaults off the roads, fire bowls round the plaza, lotus and floating lanterns on the
-## moat, arms and firelight in the castle's yards, and the town burning beyond the walls.
 static func _siege(k: DecorKit) -> void:
 	var colors := GuildWarMatch.arena_colors()
 	var camps := clampi(colors.size(), 2, SiegeArena.CAMPS.size())

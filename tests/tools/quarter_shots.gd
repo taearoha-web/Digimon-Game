@@ -1,0 +1,107 @@
+extends Node3D
+## Pictures of the town's quarters built alone (TownBuild), in seconds, for working on them.
+##   xvfb-run -a -s "-screen 0 1600x1000x24" godot --rendering-driver opengl3 --audio-driver Dummy \
+##     --path . res://tests/tools/quarter_shots.tscn -- OUT.png QUARTER[,QUARTER|all] [VIEW ...]
+## VIEW: "eye:x,z,yaw" the game's own camera behind a hero standing there (yaw in degrees, 0
+## looks north, 90 west); "high:x,z,dist,yaw" from above; "at:ex,ey,ez,tx,ty,tz" free. Several
+## views make a sheet, two a row. HOUR=21 in the environment: that hour's light. TRIS=1
+## prints each piece's triangles.
+
+
+func _ready() -> void:
+	var args := OS.get_cmdline_user_args()
+	Game.set_process(false)
+	GameSettings.load_settings()
+	GameSettings.quality = 2
+	var size := Vector2i(1280, 720)
+	get_window().size = size
+	get_window().content_scale_size = size
+	var look := {"theme": &"village", "palette": [Color("6fa8dc"), Color("b6d4ea"), Color("f3e9dc")], "sun_size": 1.1, "sun_color": Color("fff0d5")}
+	Scenery.environment(self, Color("a7cddd"), Color("e7e4d7"), Color("c2d2df"), Color("fff0d5"), look)
+	var t := TownBuild.new()
+	t.zone = self
+	t.root = Node3D.new()
+	add_child(t.root)
+	t._body = StaticBody3D.new()
+	t.root.add_child(t._body)
+	var ids: Array = TownBuild.QUARTERS if args[1] == "all" else Array(args[1].split(","))
+	for id in ids:
+		var t0 := Time.get_ticks_msec()
+		var before := t.root.get_child_count()
+		await (load(TownBuild.PATH % id) as Script).build(t)
+		var tris := 0
+		var verts := 0
+		for i in range(before, t.root.get_child_count()):
+			var node := t.root.get_child(i)
+			var n := 0
+			var vn := 0
+			if node is MeshInstance3D and (node as MeshInstance3D).mesh != null:
+				n = _tris((node as MeshInstance3D).mesh)
+				vn = _verts((node as MeshInstance3D).mesh)
+			elif node is MultiMeshInstance3D and (node as MultiMeshInstance3D).multimesh.mesh != null:
+				n = _tris((node as MultiMeshInstance3D).multimesh.mesh) * (node as MultiMeshInstance3D).multimesh.instance_count
+			tris += n
+			verts += vn
+			if OS.has_environment("TRIS"):
+				print("  %-28s %7d" % [node.name, n])
+		print("QUARTER %s: %d nodes, %d triangles, %d vertices, %d ms" % [id, t.root.get_child_count() - before, tris, verts, Time.get_ticks_msec() - t0])
+		if (load(TownBuild.PATH % id) as Script).get_script_method_list().any(func(m: Dictionary) -> bool: return m.name == "life"):
+			await (load(TownBuild.PATH % id) as Script).life(t)
+	t._glow()
+	TownGround.build(self, t.green)
+	TownPlan.survey(t.solids)
+	if OS.has_environment("HOUR"):
+		DayNight.fixed_hour = float(OS.get_environment("HOUR"))
+	var hero := HeroVisual.new()
+	add_child(hero)
+	hero.setup(&"mage", "", true, {}, {"gender": 1, "body": 0, "style": 0})
+	var cam := Camera3D.new()
+	cam.fov = 60
+	cam.far = 500
+	add_child(cam)
+	var views: Array = Array(args.slice(2))
+	if views.is_empty():
+		views = ["high:0,0,60,0"]
+	var shots: Array[Image] = []
+	for view: String in views:
+		var kind := view.get_slice(":", 0)
+		var n := Array(view.get_slice(":", 1).split(",")).map(func(s: String) -> float: return float(s))
+		match kind:
+			"eye":
+				var back := Vector3(0, 0, 1).rotated(Vector3.UP, deg_to_rad(n[2]))
+				var at := Vector3(n[0], 0, n[1])
+				hero.position = at
+				hero.rotation.y = deg_to_rad(n[2]) + PI
+				cam.look_at_from_position(at + back * 7.4 + Vector3(0, 5.2, 0), at + Vector3(0, 1.3, 0))
+			"high":
+				var back := Vector3(0, 0, 1).rotated(Vector3.UP, deg_to_rad(n[3] if n.size() > 3 else 0.0))
+				var at := Vector3(n[0], 0, n[1])
+				cam.look_at_from_position(at + back * float(n[2]) * 0.8 + Vector3(0, float(n[2]) * 0.6, 0), at + Vector3(0, 2, 0))
+			_:
+				cam.look_at_from_position(Vector3(n[0], n[1], n[2]), Vector3(n[3], n[4], n[5]))
+		for i in 4:
+			await get_tree().process_frame
+		await RenderingServer.frame_post_draw
+		shots.append(get_viewport().get_texture().get_image())
+	var cols := 1 if shots.size() == 1 else 2
+	var sheet := Image.create(size.x * cols, size.y * int(ceil(shots.size() / float(cols))), false, Image.FORMAT_RGB8)
+	for i in shots.size():
+		shots[i].convert(Image.FORMAT_RGB8)
+		sheet.blit_rect(shots[i], Rect2i(Vector2i.ZERO, size), Vector2i(i % cols, i / cols) * size)
+	sheet.save_png(args[0])
+	print("SHEET ", args[0])
+	get_tree().quit()
+
+
+func _tris(mesh: Mesh) -> int:
+	var n := 0
+	for i in mesh.get_surface_count():
+		n += (mesh as ArrayMesh).surface_get_array_index_len(i) / 3 if mesh is ArrayMesh else 0
+	return n
+
+
+func _verts(mesh: Mesh) -> int:
+	var n := 0
+	for i in mesh.get_surface_count():
+		n += (mesh as ArrayMesh).surface_get_array_len(i) if mesh is ArrayMesh else 0
+	return n

@@ -24,7 +24,7 @@ static var _shader: Shader
 ## Lays the ground over [-half_size, half_size]² and the flat floor body.
 ## `village_radius`: the village's radius (paving stops VERGE inside it). `green`: (x, z,
 ## radius) circles that stay grass (gardens, ponds, fields, groves). `streets`: the street
-## centre lines (JapanVillage.paths()); the first one carries the tactile guide strip.
+## centre lines (TownPlan.paths()); the first one carries the tactile guide strip.
 ## `plaza`: (x, z, radius) of the fan-paved plaza (radius 0: none).
 static func build(parent: Node3D, half_size: float, village_radius: float, green: Array[Vector3],
 		streets: Array[PackedVector2Array], plaza := Vector3.ZERO) -> MeshInstance3D:

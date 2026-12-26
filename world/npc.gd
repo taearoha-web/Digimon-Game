@@ -69,7 +69,12 @@ func setup(p_role: String, p_name: String, p_class: StringName, p_title := "", p
 	display_name = p_name
 	visual = HeroVisual.new()
 	add_child(visual)
-	visual.setup(p_class, p_model, false, {}, p_look)
+	# A villager with an outfit of its own (characters/npc/<role>.gd) is a chibi like the heroes.
+	var art := CostumeOutfit.art(CostumeOutfit.NPC + role)
+	if art != null:
+		dress(visual, role, p_class)
+	else:
+		visual.setup(p_class, p_model, false, {}, p_look)
 	visual.add_to_group("anim_lod")
 	var label := Label3D.new()
 	label.text = p_name if p_title == "" else "%s\n%s" % [p_name, p_title]
@@ -80,7 +85,7 @@ func setup(p_role: String, p_name: String, p_class: StringName, p_title := "", p
 	label.modulate = Color("fff2c0")
 	# Over a hat the label rides above the hat's own top (an eboshi stands far taller
 	# than a headband), never lower than the usual hatted height.
-	label.position = Vector3(0, maxf(3.05, _headwear_top() + 0.34) if p_look.has("npc_hat") else 2.75, 0)
+	label.position = Vector3(0, maxf(2.6, visual.head_top() + 0.34) if art != null else (maxf(3.05, _headwear_top() + 0.34) if p_look.has("npc_hat") else 2.75), 0)
 	label.visibility_range_end = 22.0
 	add_child(label)
 	marker = Label3D.new()
@@ -95,6 +100,17 @@ func setup(p_role: String, p_name: String, p_class: StringName, p_title := "", p
 	marker.visible = false
 	add_child(marker)
 	MeshKit.blob_shadow(self, 0.8)
+
+
+## Dresses `body` as the villager `id` (characters/npc/<id>.gd): its body, outfit, size and
+## the clip it stands in.
+static func dress(body: HeroVisual, id: String, cls: StringName = &"warrior") -> void:
+	var art := CostumeOutfit.art(CostumeOutfit.NPC + id)
+	body.costume = CostumeOutfit.NPC + id
+	body.setup(cls, "", false, {}, art.LOOK)
+	body.scale = Vector3.ONE * float(art.SIZE)
+	if String(art.IDLE) != "Idle":
+		body.play(String(art.IDLE))
 
 
 ## Top (local y, metres) of the JapanKit hat worn on the head bone, from the hat

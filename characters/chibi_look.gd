@@ -68,7 +68,10 @@ static func paint(look: Dictionary) -> Dictionary:
 
 
 ## The palette colour of a tint value, or null for the original (0).
-static func tint(key: String, value: int) -> Variant:
+static func tint(key: String, value: Variant) -> Variant:
+	# A set NPC names its colour itself.
+	if value is Color:
+		return value
 	if value <= 0:
 		return null
 	match key:
@@ -83,14 +86,20 @@ static func set_material(mat: ShaderMaterial, look: Dictionary, gender: int) -> 
 	var p := paint(look)
 	var on := false
 	for pair in [["skin_tone", "skin"], ["hair_tint", "hair"], ["eye_tint", "eye"]]:
-		var color: Variant = tint(pair[0], int(p.get(pair[0], 0)))
+		var color: Variant = tint(pair[0], p.get(pair[0], 0))
 		if color is Color:
 			mat.set_shader_parameter(pair[1] + "_color", color)
 			mat.set_shader_parameter(pair[1] + "_amount", 1.0)
 			on = true
 	if on:
-		mat.set_shader_parameter("look_mask", load(MASKS[clampi(gender, 0, 1)]))
+		mat.set_shader_parameter("look_mask", load(mask_path(look, gender)))
 		mat.set_shader_parameter("look_enabled", true)
+
+
+## The hair and eye mask of a look's body: "<body>_look_mask.png" beside it.
+static func mask_path(look: Dictionary, gender: int) -> String:
+	var own := ChibiBodies.path(look).get_basename() + "_look_mask.png"
+	return own if ResourceLoader.exists(own) else MASKS[clampi(gender, 0, 1)]
 
 
 ## The accessory on the head frame (head-bone space: +y up, +z the face; the head

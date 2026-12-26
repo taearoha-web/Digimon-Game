@@ -1,6 +1,6 @@
 class_name HallDoor
 extends Npc
-## The door to the guild halls at the foot of the village keep (JapanVillage.GUILD_HALL):
+## The door to the guild halls at the foot of the village keep (TownPlan.GUILD_HALL):
 ## a roofed gate with the four guilds' colours on its plaque. Talking to it takes a guild
 ## member into its own guild's hall (GuildHallData.enter_problem); anyone else is turned
 ## away in Thai (Main._on_npc "hall_door").
