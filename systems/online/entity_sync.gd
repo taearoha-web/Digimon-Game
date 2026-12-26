@@ -204,22 +204,11 @@ static func remote_struck(victim: Node, raw: float, source: Node) -> void:
 ## A monster starts a telegraphed move: [param circles] are [position, radius, seconds]
 ## (the danger circles), [param clip] the animation, [param title] the move's name;
 ## [param cast_key] a boss's cast (BossCast: the mirrors play the same wind-up) and
-## [param windup] its seconds to the first blow. A move started by code that passes no
-## key (StarAttack, DivineAttack) takes the one Mob._begin_slam left on the boss
-## (meta PENDING_CAST).
+## [param windup] its seconds to the first blow.
 static func cast(mob: Node, circles: Array, clip := "attack", title := "", cast_key := "", windup := 0.0) -> void:
 	if not hosting() or mob == null or not is_instance_valid(mob) or not mob.has_meta("eid"):
 		return
-	if cast_key == "" and mob.has_meta(PENDING_CAST):
-		var pending: Dictionary = mob.get_meta(PENDING_CAST)
-		cast_key = String(pending.get("bc", ""))
-		windup = float(pending.get("w", 0.0))
-		if title == "":
-			title = String(pending.get("n", ""))
 	current._send_cast(mob as Mob, circles, clip, title, cast_key, windup)
-
-
-const PENDING_CAST := "pending_boss_cast"
 
 
 ## The name of whoever [param node] is, for the war feed ("" when not a real player).

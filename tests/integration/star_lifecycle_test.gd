@@ -28,16 +28,16 @@ func _ready()->void:
 	Game.paragon().level=200;zone._tick_boss(1)
 	check(is_instance_valid(zone._boss),"final boss appears at star 200")
 	zone._boss.set_physics_process(false);zone.hero.set_physics_process(false)
-	zone._boss._victim=zone.hero;StarAttack.start(zone._boss,true)
-	var attack:StarAttack
+	zone._boss._victim=zone.hero;BossAttack.start(zone._boss,"eclipse_crown")
+	var attack:BossAttack
 	for child in zone._boss.get_children():
-		if child is StarAttack: attack=child;break
-	check(attack!=null and attack.points.size()==8,"eclipse boss eight locked warning circles")
+		if child is BossAttack: attack=child;break
+	check(attack!=null and attack.shots.size()==8,"eclipse boss eight locked warning circles")
 	if attack:
 		attack.set_process(false)
-		var locked:=attack.points.duplicate()
+		var locked:=attack.shots.duplicate(true)
 		zone.hero.position+=Vector3(5,0,3)
-		check(attack.points==locked,"warning circles do not chase moving player")
+		check(attack.shots==locked,"warning circles do not chase moving player")
 		zone._boss._stun=1.0;attack._process(0.01)
 		check(attack.is_queued_for_deletion(),"stun cancels enemy attack")
 	zone.queue_free();await zone.tree_exited;await get_tree().process_frame

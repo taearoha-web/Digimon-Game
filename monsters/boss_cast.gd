@@ -33,8 +33,8 @@ const META := "boss_cast"
 ## motes: "inhale" (into the mouth), "converge" (into the chest), "rise" (up from the
 ## ground), "spikes" (crystals rising round the boss), "spiral" (up round the body),
 ## "swirl" (a closing whirl), "orbit" (shards circling), "crackle" (sparks shooting up and
-## lightning off the body). Keys are BossAttack moves, the star kings' and the lotus
-## queen's first specials, and the scripted bosses' moves ("<boss>_<kind>").
+## lightning off the body). Keys are BossAttack moves and the scripted bosses' moves
+## ("<boss>_<kind>").
 const LOOKS := {
 	"spore_bloom": ["raise", "rise"], "cap_stomp": ["crouch", "rise"],
 	"flame_breath": ["rear", "inhale"], "flame_fan": ["rear", "inhale"],
@@ -56,7 +56,7 @@ const LOOKS := {
 	"slam": ["crouch", "converge"],
 	"root_ring": ["crouch", "spiral"], "crystal_fault": ["crouch", "spikes"],
 	"sun_lances": ["raise", "rise"], "eclipse_crown": ["raise", "converge"],
-	"lotus_judgment": ["raise", "spiral"], "star_special": ["raise", "converge"],
+	"lotus_judgment": ["raise", "spiral"],
 	"raid_buster": ["rear", "converge"], "raid_rain": ["raise", "rise"], "raid_nova": ["crouch", "converge"],
 	"tomb_cone": ["rear", "inhale"], "tomb_spread": ["raise", "orbit"],
 	"world_stomp": ["crouch", "swirl"], "world_beam": ["rear", "converge"], "world_summon": ["raise", "spiral"],
@@ -67,12 +67,6 @@ const LOOKS := {
 ## scripted bosses pass their own titles).
 const EXTRA := {
 	"slam": {"style": "", "th": ""},
-	"root_ring": {"style": "verdant", "th": "วงรากราชันพฤกษา"},
-	"crystal_fault": {"style": "ice", "th": "รอยแยกผลึกคราม"},
-	"sun_lances": {"style": "light", "th": "หอกสุริยันพิพากษา"},
-	"eclipse_crown": {"style": "eclipse", "th": "มงกุฎสุริยคราส"},
-	"lotus_judgment": {"style": "lotus", "th": "บัวดาราพิพากษา"},
-	"star_special": {"style": "light", "th": ""},
 	"raid_buster": {"style": "blood"}, "raid_rain": {"style": "blood"}, "raid_nova": {"style": "blood"},
 	"tomb_cone": {"style": "claw"}, "tomb_spread": {"style": "eyes"},
 	"world_stomp": {"style": ""}, "world_beam": {"style": ""}, "world_summon": {"style": "light"},
@@ -100,6 +94,10 @@ var windup := 1.0
 var age := 0.0
 var released := false
 var released_at := -1.0
+## The boss's own art (BossActs), null: the shared aura.
+var acts: BossActs
+## The danger circles of the move, as BossAttack's shots (pos, r, at).
+var shots: Array = []
 ## Seconds into the cast when the gather ends and the hold begins.
 var hold_at := 0.7
 var lite := false
@@ -138,6 +136,8 @@ static func begin(p_mob: Mob, host: Node, p_key: String, p_windup: float, opts :
 	cast.clip = String(opts.get("clip", spec.clip))
 	cast.title = String(opts.get("title", spec.title))
 	cast.color = opts.get("color", spec.color) if opts.has("color") or cast.style != "" else p_mob.template.get("color", Color("ff6a4a"))
+	cast.shots = opts.get("shots", [])
+	cast.acts = BossActs.of_mob(p_mob)
 	cast.name = "BossCast"
 	p_mob.set_meta(META, weakref(cast))
 	(host if host != null and is_instance_valid(host) else p_mob).add_child(cast)
@@ -169,8 +169,8 @@ static func cancel_on(p_mob: Node) -> void:
 ## {style, color, title, pose, motes, clip} of a cast key.
 static func look(p_key: String) -> Dictionary:
 	var out := {"style": "", "color": Color("ff6a4a"), "title": "", "pose": "rear", "motes": "converge", "clip": "attack"}
-	if BossAttack.MOVES.has(p_key):
-		var move: Dictionary = BossAttack.MOVES[p_key]
+	if BossAttack.is_move(p_key):
+		var move := BossAttack.info_of(p_key)
 		out.style = String(move.style)
 		out.title = String(move.th)
 		out.clip = String(move.get("clip", "attack"))
@@ -181,6 +181,8 @@ static func look(p_key: String) -> Dictionary:
 		out.color = BossAttack.STYLE_COLORS[out.style]
 	elif EXTRA_COLORS.has(out.style):
 		out.color = EXTRA_COLORS[out.style]
+	if BossActs.info(p_key).has("color"):
+		out.color = BossActs.info(p_key).color
 	var l: Array = LOOKS.get(p_key, ["rear", "converge"])
 	out.pose = String(l[0])
 	out.motes = String(l[1])
@@ -197,10 +199,15 @@ func _ready() -> void:
 	lite = not VfxBudget.can_decorate(4)
 	if not lite:
 		VfxBudget.track_decoration(self)
+	if mob.visual is ToonMonsterVisual:
+		(mob.visual as ToonMonsterVisual).cast_key = key
 	mob.visual.cast_windup(hold_at, windup - hold_at, clip, pose)
-	_build_rune()
-	if not lite:
+	var keep: Array = ["rune", "ring", "motes", "orb"] if acts == null else acts.aura(key)
+	_build_rune(keep)
+	if not lite and "motes" in keep:
 		_build_motes()
+	if acts != null:
+		acts.windup(self)
 	# The banner comes on the first frame (a label made and freed in one frame trips the renderer).
 	var cam := _camera()
 	if cam != null:
@@ -245,6 +252,8 @@ func _process(delta: float) -> void:
 		mob.visual.position.x = sin(age * 61.0 + _shake_seed) * q
 		mob.visual.position.z = cos(age * 53.0 + _shake_seed) * q
 	_tick_rune(charge, held)
+	if acts != null:
+		acts.tick(self, charge, held)
 	if _multi != null:
 		_tick_motes(charge, held)
 	if motes == "crackle" and not lite and held:
@@ -269,7 +278,7 @@ func release() -> void:
 	mob.visual.position.z = 0.0
 	mob.visual.cast_release(RELEASE)
 	var parent := mob.get_parent() as Node3D
-	if parent != null:
+	if parent != null and not (acts != null and acts.release(self)):
 		var at := _gather_point()
 		VfxKit.flash(parent, at, color, clampf(_height * 0.6, 1.8, 4.0), 0.3)
 		VfxKit.shockwave(parent, _feet() * Vector3(1, 0, 1) + Vector3(0, mob.global_position.y + 0.08, 0), color, _radius * 1.1)
@@ -328,21 +337,24 @@ func _gather_point() -> Vector3:
 # a kindling orb where the charge gathers) and the motes.
 # ---------------------------------------------------------------------------
 
-func _build_rune() -> void:
-	var ring := VfxKit.torus_mesh(0.93, 1.0, 40, 4)
-	var outer := _part(ring, _mat(color, 0.85, false))
-	outer.position.y = 0.07
-	_rune.append(outer)
-	var inner := _part(ring, _mat(color.lightened(0.25), 0.85, false))
-	inner.position.y = 0.08
-	_rune.append(inner)
+func _build_rune(keep: Array) -> void:
+	if "rune" in keep:
+		var ring := VfxKit.torus_mesh(0.93, 1.0, 40, 4)
+		var outer := _part(ring, _mat(color, 0.85, false))
+		outer.position.y = 0.07
+		_rune.append(outer)
+		var inner := _part(ring, _mat(color.lightened(0.25), 0.85, false))
+		inner.position.y = 0.08
+		_rune.append(inner)
 	if lite:
 		return
-	var fill := _part(VfxKit._disc_mesh(), _mat(color, 0.18))
-	fill.position.y = 0.05
-	_rune.append(fill)
-	_rising = _part(VfxKit.torus_mesh(0.9, 1.0, 32, 4), _mat(color.lightened(0.15), 0.8, false))
-	if motes in ["inhale", "converge"]:
+	if "rune" in keep:
+		var fill := _part(VfxKit._disc_mesh(), _mat(color, 0.18))
+		fill.position.y = 0.05
+		_rune.append(fill)
+	if "ring" in keep:
+		_rising = _part(VfxKit.torus_mesh(0.9, 1.0, 32, 4), _mat(color.lightened(0.15), 0.8, false))
+	if "orb" in keep and motes in ["inhale", "converge"]:
 		_orb = _part(_mesh("orb"), _mat(color.lightened(0.3), 0.92, false))
 		_orb.scale = Vector3.ONE * 0.01
 	for r in _rune:

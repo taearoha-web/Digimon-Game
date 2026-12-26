@@ -51,7 +51,7 @@ func maps()->void:
 		zone.hero.global_position=zone._boss_spot+Vector3(0,0,9)
 		overview.size=24;overview.position=zone._boss_spot+Vector3(9,12,18);overview.look_at(zone._boss_spot+Vector3(0,2,0))
 		if zone._boss:
-			zone._boss.set_physics_process(false);zone._boss._victim=zone.hero;StarAttack.start(zone._boss,true)
+			zone._boss.set_physics_process(false);zone._boss._victim=zone.hero;BossAttack.start(zone._boss)
 		await get_tree().create_timer(0.4).timeout
 		await capture("boss-"+String(id))
 		hud.queue_free();zone.queue_free();await zone.tree_exited

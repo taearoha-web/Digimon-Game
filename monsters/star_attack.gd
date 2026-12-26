@@ -1,11 +1,10 @@
 class_name StarAttack
 extends Node
 ## Owner-bound, dodgeable attacks: warnings lock their positions before impact.
-## The region kings' moves live here (and their plain blow); ordinary and elite
-## monsters run their own signature move instead (MonsterMove, StarMoves).
+## The region kings' plain blow (their signature moves are BossAttack's); ordinary and
+## elite monsters run their own signature move instead (MonsterMove, StarMoves).
 var mob: Mob
 var victim: WeakRef
-var special := false
 var age := 0.0
 var contact := 0.70
 var end := 1.5
@@ -18,16 +17,14 @@ var behavior := ""
 var warned: Node3D
 var seed_skill: Dictionary
 
-static func start(actor: Mob, boss_move := false) -> void:
+static func start(actor: Mob) -> void:
 	if not actor._alive(actor._victim): return
-	if not boss_move and MonsterMove.start(actor, 2.4): return
+	if MonsterMove.start(actor, 2.4): return
 	var attack := StarAttack.new()
 	attack.mob=actor
 	attack.victim=weakref(actor._victim)
-	attack.special=boss_move
 	actor._winding=true
 	actor._attack_timer=2.4 if not actor.is_boss else 1.8
-	if boss_move: actor._slam_timer=8.0
 	actor.add_child(attack)
 
 func _ready() -> void:
@@ -37,19 +34,7 @@ func _ready() -> void:
 	behavior=String(mob.template.get("behavior","cleave"))
 	var motif: String = {"root_ring":"lionfang_cleave","crystal_fault":"crystal_prison","sun_lances":"dawn_salvation","eclipse_crown":"eclipse_sovereign"}.get(behavior,"crown_breaker")
 	seed_skill={"id":motif,"star":50,"radius":3.0,"color":mob.template.get("color",Color.ORANGE),"class":&"warrior","shape":"blast"}
-	if special:
-		contact=1.25; end=2.05; radius=3.0
-		match behavior:
-			"root_ring":
-				for i in 6: points.append(origin+Vector3(cos(TAU*i/6.0),0,sin(TAU*i/6.0))*5.5)
-			"crystal_fault":
-				for i in 3: points.append(origin+forward*(3.0+i*4.0))
-			"sun_lances":
-				for ally in mob._targets().slice(0,3): points.append(ally.global_position*Vector3(1,0,1))
-			_:
-				radius=2.5
-				for i in 8: points.append(origin+Vector3(cos(TAU*i/8.0),0,sin(TAU*i/8.0))*6.5)
-	elif String(mob.template.attack)=="ranged":
+	if String(mob.template.attack)=="ranged":
 		contact=1.0;radius=2.3
 		points.append(target.global_position*Vector3(1,0,1))
 	else:
@@ -63,6 +48,7 @@ func _ready() -> void:
 		var circles: Array = []
 		for spot in points: circles.append([spot, radius, contact])
 		EntitySync.cast(mob, circles)
+	if mob.visual is ToonMonsterVisual: (mob.visual as ToonMonsterVisual).lands_in=contact
 	mob.visual.action("attack",int(end*1000.0))
 	mob._anim_lock=GameClock.msec()+int(end*1000.0)
 
@@ -72,8 +58,11 @@ func _process(delta: float) -> void:
 	age+=delta
 	if not fired and age>=contact:
 		fired=true
-		if special: StarSkillArt.strike(mob.get_parent(),seed_skill,origin,0,origin-forward)
+		var acts:=BossActs.of_mob(mob)
 		for spot in points:
+			if acts!=null:
+				acts.blow(mob,spot)
+				continue
 			var contact_skill := seed_skill.duplicate()
 			contact_skill.id="arcane_prism"
 			StarSkillArt.strike(mob.get_parent(),contact_skill,spot,1,origin)
@@ -81,7 +70,7 @@ func _process(delta: float) -> void:
 		for ally in mob._targets():
 			for spot in points:
 				if ((ally.global_position-spot)*Vector3(1,0,1)).length()<=radius:
-					Mob.strike(ally, float(mob.stats.atk)*mob._atk_scale*(1.65 if special else 1.0), mob)
+					Mob.strike(ally, float(mob.stats.atk)*mob._atk_scale, mob)
 					break
 	if age>=end: queue_free()
 

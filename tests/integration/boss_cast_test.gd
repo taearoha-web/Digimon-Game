@@ -1,9 +1,8 @@
 extends Node3D
 ## Every boss special is cast (BossCast): a wind-up that fills the telegraph before the
 ## first blow, then a release, with its Thai name over the boss. For every BossAttack move
-## of every field boss, Poseidon, the Dragon God and the rare prism dragon, the star kings'
-## and the lotus queen's first specials, the generic slam, a story boss's moves and a
-## kirin's horn charge: the body is posed during the wind-up and no damage lands before
+## of every field boss, Poseidon, the Dragon God, the rare prism dragon, the star kings
+## and the lotus queen, the generic slam, a story boss's moves and a kirin's horn charge: the body is posed during the wind-up and no damage lands before
 ## the release; the release comes at the move's own first impact (timings unchanged); the
 ## boss is back at rest afterwards (no tilt, no scale, the clip not frozen, not winding,
 ## no cast left); a stun mid-wind-up snaps it back; a mirror replays the same cast from
@@ -13,8 +12,8 @@ var checks := 0
 var failures := 0
 
 const BOSSES := [&"mush_king", &"fire_dragon", &"sand_dragon", &"yeti_king", &"magma_dragon", &"bone_lord",
-	&"toad_king", &"storm_dragon", &"gold_dragon", &"abyss_dragon", &"void_emperor", &"tidal_tyrant", &"dragon_god", &"prism_dragon"]
-const KINGS := [&"dawn_ancient_stag", &"crystal_horn_king", &"sky_celestial_king", &"eclipse_sovereign", &"lotus_seraph"]
+	&"toad_king", &"storm_dragon", &"gold_dragon", &"abyss_dragon", &"void_emperor", &"tidal_tyrant", &"dragon_god", &"prism_dragon",
+	&"dawn_ancient_stag", &"crystal_horn_king", &"sky_celestial_king", &"eclipse_sovereign", &"lotus_seraph"]
 
 class Victim:
 	extends Node3D
@@ -56,6 +55,8 @@ func make_boss(id: StringName, victim: Victim, at := Vector3.ZERO) -> Mob:
 ## shader poses of the eastern dragons and the kirin).
 func pose_offset(v: MonsterVisual) -> float:
 	var off := absf(v.rotation.x) + absf(v.position.y) + (v.scale - Vector3.ONE).length()
+	if v is ToonMonsterVisual:
+		off += (v as ToonMonsterVisual).act_amount()
 	var mat: ShaderMaterial = v.get("mat") as ShaderMaterial if v.get("mat") is ShaderMaterial else null
 	if mat != null:
 		for key in ["reach", "rise", "rear", "head_pitch", "lunge"]:
@@ -114,7 +115,7 @@ func run_cast(mob: Mob, victim: Victim, label: String, starter: Callable, expect
 	check(ok, "%s: back at rest afterwards (casting %s, tilt %.3f, lift %.3f, scale %s, winding %s, cast %s)" % [label, mob.visual.casting, mob.visual.rotation.x, mob.visual.position.y, mob.visual.scale, mob._winding, BossCast.of(mob)])
 	check(released_ms >= start_ms, "%s: timing sane" % label)
 	for child in mob.get_children():
-		if child is BossAttack or child is StarAttack or child is DivineAttack:
+		if child is BossAttack:
 			child.free()
 
 
@@ -130,8 +131,9 @@ func _ready() -> void:
 	for id in BOSSES:
 		var mob: Mob = await make_boss(id, victim)
 		var moves: Array[String] = [String(mob.template.behavior)]
-		if BossAttack.MOVES.has(String(mob.template.get("behavior2", ""))):
-			moves.append(String(mob.template.behavior2))
+		for second in ["behavior2", "special2"]:
+			if BossAttack.MOVES.has(String(mob.template.get(second, ""))):
+				moves.append(String(mob.template[second]))
 		for move in moves:
 			check(BossCast.LOOKS.has(move), "%s has its own cast look" % move)
 			await run_cast(mob, victim, "%s %s" % [id, move], func():
@@ -144,21 +146,6 @@ func _ready() -> void:
 				check(cast != null and is_equal_approx(cast.windup, maxf(first, BossCast.MIN_WINDUP)), "%s: the wind-up is the move's own time to its first blow (%.2f)" % [move, first])
 				check(cast != null and cast.get_parent() == attack, "%s: the cast belongs to the move (ends with it)" % move)
 			)
-		mob.queue_free()
-		await get_tree().process_frame
-
-	# The star kings' and the lotus queen's first specials (StarAttack / DivineAttack).
-	for id in KINGS:
-		var mob: Mob = await make_boss(id, victim)
-		mob._boss_moves = 0
-		await run_cast(mob, victim, "%s first special" % id, func():
-			mob._begin_slam()
-			var cast := BossCast.of(mob)
-			var move := cast.get_parent() if cast != null else null
-			check(move is StarAttack or move is DivineAttack, "%s: cast on its own special's node" % id)
-			if move != null:
-				check(is_equal_approx(cast.windup, float(move.get("contact"))), "%s: wind-up = the special's contact (%.2f)" % [id, float(move.get("contact"))])
-		)
 		mob.queue_free()
 		await get_tree().process_frame
 

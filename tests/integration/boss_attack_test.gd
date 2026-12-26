@@ -225,7 +225,7 @@ func run_runtime() -> void:
 	await get_tree().process_frame
 
 
-## The star kings and the lotus queen open with their first move, then take turns.
+## The star kings and the lotus queen take turns with both moves from the start.
 func run_alternation() -> void:
 	var target := Victim.new()
 	add_child(target)
@@ -236,12 +236,13 @@ func run_alternation() -> void:
 		for i in 4:
 			actor._winding = false
 			actor._begin_slam()
-			var last := actor.get_child(actor.get_child_count() - 1)
-			kinds.append("boss:" + (last as BossAttack).move if last is BossAttack else ("divine" if last is DivineAttack else ("star" if last is StarAttack else "?")))
-			last.free()
-		var first := "divine" if DivineRegionData.has_monster(id) else "star"
-		var second := "boss:" + String(actor.template.special2)
-		check(kinds == [first, second, first, second], "%s alternates its two signature moves (%s)" % [id, kinds])
+			var last := actor.get_child(actor.get_child_count() - 1) as BossAttack
+			kinds.append(last.move if last != null else "?")
+			if last != null:
+				last.free()
+		var first := String(actor.template.behavior)
+		var second := String(actor.template.special2)
+		check(kinds == [second, first, second, first], "%s alternates its two signature moves (%s)" % [id, kinds])
 		actor.free()
 	target.free()
 	await get_tree().process_frame

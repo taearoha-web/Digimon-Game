@@ -19,8 +19,8 @@ func check(ok: bool, note: String) -> void:
 	checks += 1
 	if not ok: failures += 1; printerr("FAIL ", note)
 
-func begin(actor: Actor, special := false) -> DivineAttack:
-	DivineAttack.start(actor, special)
+func begin(actor: Actor) -> DivineAttack:
+	DivineAttack.start(actor)
 	var attack := actor.get_child(actor.get_child_count() - 1) as DivineAttack
 	attack.set_process(false)
 	return attack
@@ -66,12 +66,14 @@ func _ready() -> void:
 	await get_tree().process_frame
 	check(target.hits == 1 and not actor._winding, "stun cancels pending hit and unlocks actor")
 	actor._stun = 0.0
-	attack = begin(actor, true)
-	check(attack.points.size() == 6 and attack.contact >= 1.2, "six petals with a readable boss windup")
+	BossAttack.start(actor, "lotus_judgment")
+	var ring := actor.get_child(actor.get_child_count() - 1) as BossAttack
+	ring.set_process(false)
+	check(ring.shots.size() == 6 and ring.last_impact >= 1.2, "six petals with a readable boss windup")
 	target.position = Vector3.ZERO
-	attack._process(attack.contact + 0.1)
+	ring._process(ring.last_impact + 0.1)
 	check(target.hits == 1, "boss ring leaves a real safe center")
-	attack.queue_free()
+	ring.free()
 	await get_tree().process_frame
 	await clear_effects()
 	attack = begin(actor)

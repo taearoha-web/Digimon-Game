@@ -107,6 +107,8 @@ var _atk_scale := 1.0
 var _base_speed := 2.0
 var _barrage_timer := 9.0
 var _boss_moves := 0
+## Seconds its roar still holds it where it stands.
+var _roaring := 0.0
 var _dormant := false
 
 
@@ -532,6 +534,9 @@ func _physics_process(delta: float) -> void:
 			desired = _wander(delta) * speed_factor
 	if self is Rival:
 		desired *= ParasolBeam.pace(self)
+	if _roaring > 0.0:
+		_roaring -= delta
+		desired = Vector3.ZERO
 	if _root_until != 0 and GameClock.msec() < _root_until:
 		desired = Vector3.ZERO
 		velocity.x = 0.0
@@ -668,9 +673,11 @@ func _begin_attack(in_reach := true) -> void:
 		return
 	_winding = true
 	visual.flash(Color(1.0, 0.25, 0.2), WINDUP)
-	var squash := create_tween()
-	squash.tween_property(visual, "scale", Vector3(1.12, 0.88, 1.12), WINDUP * 0.8)
-	squash.tween_property(visual, "scale", Vector3.ONE, 0.12)
+	# A boss draws back its own way (BossActs); the others gather and spring.
+	if not (visual is ToonMonsterVisual and (visual as ToonMonsterVisual).swing_windup(WINDUP)):
+		var squash := create_tween()
+		squash.tween_property(visual, "scale", Vector3(1.12, 0.88, 1.12), WINDUP * 0.8)
+		squash.tween_property(visual, "scale", Vector3.ONE, 0.12)
 	get_tree().create_timer(WINDUP).timeout.connect(_strike, CONNECT_ONE_SHOT)
 
 
@@ -682,6 +689,9 @@ func _strike() -> void:
 	var victim := _victim
 	visual.action("attack", 450)
 	_anim_lock = GameClock.msec() + 450
+	var acts := BossActs.of_mob(self)
+	if acts != null:
+		acts.blow(self, victim.global_position)
 	var raw := float(stats.atk) * _atk_scale * randf_range(0.9, 1.1)
 	if String(template.attack) == "ranged":
 		var color: Color = template.get("color", Color("ff9a5a"))
@@ -825,21 +835,9 @@ func _nearest_victim() -> Node3D:
 
 
 func _begin_slam() -> void:
-	# The star kings and the lotus queen take turns with a second signature move
-	# (template "special2", a BossAttack move), their first move opening the fight.
-	var second := String(template.get("special2", ""))
-	if BossAttack.MOVES.has(second) and (StarMonsters.has(monster_id) or DivineRegionData.has_monster(monster_id)):
-		_boss_moves += 1
-		if _boss_moves % 2 == 0:
-			BossAttack.start(self, second)
-			return
-	if DivineRegionData.has_monster(monster_id):
-		_cast_special(func(): DivineAttack.start(self, true), DivineAttack, 1.3)
-		return
-	if StarMonsters.has(monster_id):
-		_cast_special(func(): StarAttack.start(self, true), StarAttack, 1.25)
-		return
-	if BossAttack.has_moves(template):
+	# A boss with its own acts goes through its kit (BossActs.kit, BossAttack.pick).
+	var acts := BossActs.of_mob(self)
+	if BossAttack.has_moves(template) or (acts != null and not acts.kit(template).is_empty()):
 		BossAttack.start(self)
 		return
 	_winding = true
@@ -867,28 +865,6 @@ func _begin_slam() -> void:
 		, CONNECT_ONE_SHOT)
 
 
-## A star king's or the lotus queen's first special (StarAttack / DivineAttack, started
-## by [param starter]) cast like the BossAttack moves (BossCast): the cast is a child of
-## the move's node, its wind-up the move's own time to contact (its "contact", else
-## [param contact]). The cast key rides to the mirrors on the move's cast event.
-func _cast_special(starter: Callable, kind: Variant, contact: float) -> void:
-	var key := String(template.get("behavior", ""))
-	if not BossCast.LOOKS.has(key):
-		key = "star_special"
-	var spec := BossCast.look(key)
-	set_meta(EntitySync.PENDING_CAST, {"bc": key, "w": contact, "n": spec.title})
-	var before := get_child_count()
-	starter.call()
-	remove_meta(EntitySync.PENDING_CAST)
-	if get_child_count() <= before:
-		return
-	var move := get_child(get_child_count() - 1)
-	if not is_instance_of(move, kind):
-		return
-	var at: Variant = move.get("contact")
-	BossCast.begin(self, move, key, float(at) if at is float else contact)
-
-
 ## Bosses change tactics as they lose health: help arrives at 70%, rage at 40%.
 func _check_phase() -> void:
 	var ratio := float(hp) / float(max_hp)
@@ -903,6 +879,8 @@ func _check_phase() -> void:
 	if wanted <= phase:
 		return
 	phase = wanted
+	_roar()
+	var learned := BossAttack.learns(self, phase)
 	_barrage_timer = 2.5
 	var color: Color = template.get("color", Color("ff6a4a"))
 	VfxKit.shockwave(get_parent(), global_position + Vector3(0, 0.1, 0), color, 7.0)
@@ -912,7 +890,11 @@ func _check_phase() -> void:
 		_speed *= 1.25
 		visual.flash(Color(1.0, 0.2, 0.15), 1.0)
 		BattleVfx.floating_text(get_parent(), top_point() + Vector3(0, 0.9, 0), "คลั่ง!", Color("ff4a4a"), 1.5)
-		if BossAttack.has_moves(template) and BossAttack.MOVES.has(String(template.get("behavior2", ""))):
+		if learned != "":
+			_boss_moves = 0
+			_slam_timer = minf(_slam_timer, 2.0)
+			Game.say("%s คลั่งแล้ว! ท่าไม้ตาย \"%s\"" % [String(template.name), BossAttack.title(learned)], &"warning")
+		elif BossAttack.has_moves(template) and BossAttack.MOVES.has(String(template.get("behavior2", ""))):
 			_boss_moves = 0
 			_slam_timer = minf(_slam_timer, 2.0)
 			Game.say("%s คลั่งแล้ว! ท่าใหม่ \"%s\"" % [String(template.name), BossAttack.title(String(template.behavior2))], &"warning")
@@ -920,12 +902,31 @@ func _check_phase() -> void:
 			Game.say("%s คลั่งแล้ว! ระวังอุกกาบาต" % String(template.name), &"warning")
 	else:
 		BattleVfx.floating_text(get_parent(), top_point() + Vector3(0, 0.9, 0), "เรียกพวก!", Color("ffd84a"), 1.4)
-		if BossAttack.has_moves(template) and BossAttack.MOVES.has(String(template.get("behavior3", ""))):
+		if learned != "":
+			_boss_moves = 0
+			_slam_timer = minf(_slam_timer, 2.5)
+			Game.say("%s ร้องเรียกลูกสมุน! ท่าใหม่ \"%s\"" % [String(template.name), BossAttack.title(learned)], &"warning")
+		elif BossAttack.has_moves(template) and BossAttack.MOVES.has(String(template.get("behavior3", ""))):
 			_slam_timer = minf(_slam_timer, 2.5)
 			Game.say("%s ร้องเรียกลูกสมุน! ท่าใหม่ \"%s\"" % [String(template.name), BossAttack.title(String(template.behavior3))], &"warning")
 		else:
 			Game.say("%s ร้องเรียกลูกสมุน!" % String(template.name), &"warning")
 	phase_changed.emit(self, phase)
+
+
+## A boss with its own acts stands and roars as it wakes and as it rages; nothing it does
+## starts meanwhile (a move already winding up goes on, and there is no roar).
+func _roar() -> void:
+	if _dead or _winding or not visual is ToonMonsterVisual:
+		return
+	var secs := (visual as ToonMonsterVisual).roar()
+	if secs <= 0.0:
+		return
+	BossActs.of_mob(self).roar(self, phase)
+	_roaring = secs
+	_anim_lock = maxi(_anim_lock, GameClock.msec() + int(secs * 1000.0))
+	_attack_timer = maxf(_attack_timer, secs)
+	_slam_timer = maxf(_slam_timer, secs)
 
 
 ## Warning circles drop around the victim; whoever stays inside is hit.
@@ -1030,6 +1031,8 @@ func _vanish() -> void:
 
 
 func _flash_alert() -> void:
+	if is_boss:
+		_roar()
 	_alert.visible = true
 	_alert.scale = Vector3.ONE * 0.2
 	var tween := create_tween()

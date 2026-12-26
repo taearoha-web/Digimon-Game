@@ -230,6 +230,7 @@ func mirror_phase(p: int) -> void:
 	if rooted():
 		phase_changed.emit(self, p)
 		return
+	_roar()
 	var color: Color = template.get("color", Color("ff6a4a"))
 	VfxKit.shockwave(get_parent(), global_position + Vector3(0, 0.1, 0), color, 7.0)
 	BattleVfx.burst(get_parent(), global_position + Vector3(0, 0.6, 0), color, 40, 1.6)
@@ -267,7 +268,14 @@ func mirror_cast(d: Dictionary) -> void:
 		var opts := {"clip": String(d.get("a", "attack"))}
 		if d.has("n"):
 			opts["title"] = String(d.get("n", "")).trim_suffix("!")
+		var landing: Array = []
+		if circles is Array:
+			for c in circles:
+				if c is Array and (c as Array).size() >= 4:
+					landing.append({"pos": Vector3(float(c[0]), 0.0, float(c[1])), "r": clampf(float(c[2]), 0.3, 30.0), "at": clampf(float(c[3]), 0.1, 6.0)})
+		opts["shots"] = landing
 		if BossCast.begin(self, null, cast_key, windup, opts) != null:
+			_mirror_blows(cast_key, landing)
 			return
 	visual.flash(Color(1.0, 0.3, 0.2), first)
 	visual.action(String(d.get("a", "attack")), int((last + 0.4) * 1000.0))
@@ -275,3 +283,22 @@ func mirror_cast(d: Dictionary) -> void:
 	var title := String(d.get("n", ""))
 	if title != "":
 		BattleVfx.floating_text(parent, top_point() + Vector3(0, 0.9, 0), title, Color("ffb3a0"), 1.1)
+
+
+## A boss with its own art (BossActs): each blow of the host's move lands here too, in its
+## time, for the eyes only (the host counts the damage).
+func _mirror_blows(cast_key: String, landing: Array) -> void:
+	var acts := BossActs.of_mob(self)
+	if acts == null or landing.is_empty():
+		return
+	var blows := create_tween()
+	var order := range(landing.size())
+	order.sort_custom(func(a: int, b: int) -> bool: return float(landing[a].at) < float(landing[b].at))
+	var now := 0.0
+	for i: int in order:
+		if float(landing[i].at) > now:
+			blows.tween_interval(float(landing[i].at) - now)
+			now = float(landing[i].at)
+		blows.tween_callback(func() -> void:
+			if not _dead and is_inside_tree():
+				acts.strike(get_parent() as Node3D, cast_key, landing[i], i, self))

@@ -47,8 +47,13 @@ const MOVES := {
 	# Cast with the celestial dragon's breath (skill1) and heaven's call (skill2), CelestialDragonVisual.
 	"dragon_breath": {"th": "ลมหายใจเทพมังกร", "style": "dragonfire", "slow": 0.0, "clip": "skill1"},
 	"heavens_fall": {"th": "อัสนีสวรรค์ถล่ม", "style": "heaven", "slow": 2.0, "clip": "skill2"},
-	# Second signature moves of the star-region kings and the lotus queen (their templates'
-	# "special2"; Mob._begin_slam alternates them with the first, StarAttack / DivineAttack).
+	# The signature moves of the star-region kings and the lotus queen, then their second ones
+	# (their templates' "special2"; both are theirs from the first blow of the fight, _opens).
+	"root_ring": {"th": "วงรากราชันพฤกษา", "style": "verdant", "slow": 0.0},
+	"crystal_fault": {"th": "รอยแยกผลึกคราม", "style": "ice", "slow": 0.0},
+	"sun_lances": {"th": "หอกสุริยันพิพากษา", "style": "light", "slow": 0.0},
+	"eclipse_crown": {"th": "มงกุฎสุริยคราส", "style": "eclipse", "slow": 0.0},
+	"lotus_judgment": {"th": "บัวดาราพิพากษา", "style": "lotus", "slow": 0.0},
 	"stone_thorns": {"th": "หนามศิลาพฤกษา", "style": "verdant", "slow": 1.5},
 	"frost_crown": {"th": "มงกุฎน้ำแข็งคราม", "style": "ice", "slow": 2.0},
 	"radiant_wings": {"th": "ปีกสุริยะพิพากษา", "style": "light", "slow": 0.0},
@@ -86,32 +91,68 @@ static func has_moves(template: Dictionary) -> bool:
 	return MOVES.has(String(template.get("behavior", "")))
 
 
+## A move of the table above or one of a boss's own ("<look>:<move>", BossActs.moves).
+static func is_move(move_id: String) -> bool:
+	return MOVES.has(move_id) or not BossActs.info(move_id).is_empty()
+
+
+static func info_of(move_id: String) -> Dictionary:
+	return MOVES[move_id] if MOVES.has(move_id) else BossActs.info(move_id)
+
+
 static func title(move_id: String) -> String:
-	return String(MOVES.get(move_id, {}).get("th", move_id))
+	return String(info_of(move_id).get("th", move_id))
+
+
+## The move a boss with its own acts learns as phase [param phase] begins ("" none).
+static func learns(actor: Mob, p_phase: int) -> String:
+	var acts := BossActs.of_mob(actor)
+	if acts == null:
+		return ""
+	var kit := acts.kit(actor.template)
+	var at := p_phase + _opens(actor) - 1
+	return kit[at] if p_phase > 0 and at < kit.size() else ""
+
+
+## How many moves of its kit a boss opens the fight with.
+static func _opens(actor: Mob) -> int:
+	return 2 if bool(actor.template.get("alternate", false)) or actor.template.has("special2") else 1
+
+
+## A boss with its own acts (BossActs.kit): one more move each phase, the newest first.
+static func _pick_kit(actor: Mob, kit: Array[String]) -> String:
+	var open := clampi(actor.phase + _opens(actor), 1, kit.size())
+	actor._boss_moves += 1
+	return kit[posmod(open - actor._boss_moves, open)]
 
 
 ## The move for this slam: phase 2 alternates the enraged variant with the base one
 ## ("alternate" bosses, like Poseidon, take turns with both from the start).
 static func pick(actor: Mob) -> String:
+	var acts := BossActs.of_mob(actor)
+	if acts != null:
+		var kit := acts.kit(actor.template)
+		if not kit.is_empty():
+			return _pick_kit(actor, kit)
 	var base := String(actor.template.get("behavior", ""))
-	var alt := String(actor.template.get("behavior2", ""))
+	var alt := String(actor.template.get("behavior2", actor.template.get("special2", "")))
 	var third := String(actor.template.get("behavior3", ""))
 	if actor.phase >= 1 and MOVES.has(third) and MOVES.has(alt):
 		actor._boss_moves += 1
 		return [base, third, alt][actor._boss_moves % 3]
-	if (actor.phase >= 2 or bool(actor.template.get("alternate", false))) and MOVES.has(alt):
+	if (actor.phase >= 2 or _opens(actor) > 1) and MOVES.has(alt):
 		actor._boss_moves += 1
 		return alt if actor._boss_moves % 2 == 1 else base
 	return base
 
 
-## [param forced] casts that move instead of the template's (a star king's "special2").
+## [param forced] casts that move instead of the template's.
 static func start(actor: Mob, forced := "") -> void:
 	if not actor._alive(actor._victim):
 		return
 	var attack := BossAttack.new()
 	attack.mob = actor
-	attack.move = forced if MOVES.has(forced) else pick(actor)
+	attack.move = forced if is_move(forced) else pick(actor)
 	actor._winding = true
 	# A faster boss (MonsterData "slam_every": the rare dragon) keeps its own rhythm, quicker still enraged.
 	var every := float(actor.template.get("slam_every", Mob.SLAM_INTERVAL))
@@ -150,11 +191,11 @@ func _ready() -> void:
 		var circles: Array = []
 		for shot in shots:
 			circles.append([shot.pos, float(shot.r), float(shot.at)])
-		EntitySync.cast(mob, circles, String(info.get("clip", "attack")), title(move) if MOVES.has(move) else "", move if MOVES.has(move) else "", first)
+		EntitySync.cast(mob, circles, String(info.get("clip", "attack")), title(move) if is_move(move) else "", move if is_move(move) else "", first)
 	mob._anim_lock = GameClock.msec() + int((last_impact + 0.4) * 1000.0)
 	# A boss's move is cast (BossCast): the wind-up fills the telegraph up to the first
 	# blow, its name rides over the boss. The plain monsters' moves (MobAttack) just strike.
-	if MOVES.has(move) and BossCast.begin(mob, self, move, first) != null:
+	if is_move(move) and BossCast.begin(mob, self, move, first, {"shots": shots}) != null:
 		return
 	mob.visual.flash(Color(1.0, 0.3, 0.2), first)
 	mob.visual.action(String(info.get("clip", "attack")), int((last_impact + 0.4) * 1000.0))
@@ -163,11 +204,19 @@ func _ready() -> void:
 
 ## Hooks for the plain-monster version (MobAttack).
 func _info() -> Dictionary:
-	return MOVES[move]
+	return info_of(move)
 
 
 func _build(origin: Vector3, forward: Vector3, hero_pos: Vector3, heading: Vector3, rng: RandomNumberGenerator) -> Array[Dictionary]:
-	return plan(move, origin, forward, hero_pos, heading, rng)
+	if not MOVES.has(move):
+		return BossActs.of(move.get_slice(":", 0)).plan(move, origin, forward, hero_pos, heading, rng)
+	var out := plan(move, origin, forward, hero_pos, heading, rng)
+	if move == "sun_lances":
+		# A lance over each of three who fight it.
+		for ally in mob._targets().slice(0, 3):
+			if _flat(ally.global_position, hero_pos) > 0.5:
+				out.append(_shot(ally.global_position * Vector3(1, 0, 1), 3.0, 1.25, 1.65, 0))
+	return out
 
 
 func _announce() -> void:
@@ -261,6 +310,9 @@ func _flat(a: Vector3, b: Vector3) -> float:
 ## Strike effects use the budget-gated VfxKit / BattleVfx helpers only.
 func _strike_vfx(shot: Dictionary) -> void:
 	var parent := mob.get_parent()
+	var acts := BossActs.of_mob(mob)
+	if acts != null and is_move(move) and acts.strike(parent, move, shot, shots.find(shot), mob):
+		return
 	var pos: Vector3 = shot.pos
 	var r: float = shot.r
 	var color: Color = STYLE_COLORS[style]
@@ -330,6 +382,20 @@ static func plan(move_id: String, o: Vector3, f: Vector3, h: Vector3, heading: V
 	var side := Vector3(-f.z, 0, f.x)
 	var reach := (h - o).length()
 	match move_id:
+		"root_ring":
+			for p in _ring(o, 5.5, 6, 0.0, []):
+				out.append(_shot(p, 3.0, 1.25, 1.65, 0))
+		"crystal_fault":
+			for i in 3:
+				out.append(_shot(o + f * (3.0 + 4.0 * i), 3.0, 1.25, 1.65, 0))
+		"sun_lances":
+			out.append(_shot(h, 3.0, 1.25, 1.65, 0))
+		"eclipse_crown":
+			for p in _ring(o, 6.5, 8, 0.0, []):
+				out.append(_shot(p, 2.5, 1.25, 1.65, 0))
+		"lotus_judgment":
+			for p in _ring(o, 6.0, 6, float(rng.randi() % 2) * PI / 6.0, []):
+				out.append(_shot(p, 2.1, 1.3, 1.55, 0))
 		"spore_bloom":
 			for p in _around(h, 4, 2.5, 5.5, rng):
 				out.append(_shot(p, 2.3, 1.3, 1.1, 0))
