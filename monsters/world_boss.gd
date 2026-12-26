@@ -239,6 +239,7 @@ func _check_roar() -> void:
 	var color: Color = mob.template.get("color", Color("ff6a4a"))
 	VfxKit.shockwave(zone, mob.global_position + Vector3(0, 0.1, 0), color, 7.0)
 	mob.visual.flash(Color(1.0, 0.2, 0.15), 1.0)
+	mob._roar()
 	BattleVfx.floating_text(zone, mob.top_point() + Vector3(0, 0.9, 0), "คำราม!", Color("ff4a4a"), 1.5)
 	zone.banner_requested.emit(ROAR_TEXT)
 	Game.say(ROAR_TEXT, &"warning")

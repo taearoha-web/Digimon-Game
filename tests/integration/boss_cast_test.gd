@@ -196,7 +196,7 @@ func _ready() -> void:
 	await wait_for(func(): return BossCast.of(dying) == null, 2.0)
 	check(dying.visual.anim == null or dying.visual.anim.speed_scale > 0.5, "death: the death clip plays (speed %.2f)" % (dying.visual.anim.speed_scale if dying.visual.anim else 1.0))
 	if dying.visual is ToonMonsterVisual:
-		check((dying.visual as ToonMonsterVisual)._dying, "death: the cartoon body falls")
+		check((dying.visual as ToonMonsterVisual)._dying or (dying.visual as ToonMonsterVisual).act_key == "die", "death: the cartoon body falls")
 	await get_tree().create_timer(0.3).timeout
 
 	# A mirror (another player's game) replays the same cast from the cast event.

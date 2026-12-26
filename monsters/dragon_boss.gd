@@ -168,6 +168,7 @@ func begin_crystals() -> void:
 	_clear_shapes()
 	_winding = false
 	BossCast.cancel_on(self)
+	_roar()
 	_raise_crystals()
 	var parent := get_parent() as Node3D
 	VfxKit.shockwave(parent, global_position + Vector3(0, 0.1, 0), CRYSTAL_COLOR, 9.0)

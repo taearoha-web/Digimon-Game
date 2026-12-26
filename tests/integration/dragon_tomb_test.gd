@@ -55,7 +55,7 @@ func _seeded_weeks() -> void:
 	var opening := float(WorldPlayers.START_UNIX)
 	var first := GuildLeague.week_of(opening)
 	var go := func(t: float) -> void:
-		WorldPresence.clock_offset += t - WorldPlayers.now()
+		WorldPresence.clock_offset = t - WorldPlayers.now()
 	for w in [first, first + 1, first + 3]:
 		var end := GuildLeague.week_start(w) + 7.0 * 86400.0
 		DungeonRanking.reset()

@@ -167,6 +167,7 @@ func enter_phase_two() -> void:
 	visual.flash(Color(1.0, 0.2, 0.2), 1.2)
 	BattleVfx.floating_text(parent, top_point() + Vector3(0, 0.9, 0), "ตื่นเต็มพลัง!", Color("ff5a5a"), 1.6)
 	Game.screen_flash.emit(Color(1.0, 0.15, 0.2), 0.35)
+	_roar()
 	_banner("ช่วงที่ 2! %s ตื่นเต็มพลัง — โจมตีแรงขึ้น ระวังวงเลือด" % RaidData.BOSS_NAME)
 	summon_adds()
 	phase_changed.emit(self, phase)
@@ -181,6 +182,7 @@ func enrage() -> void:
 	_haste *= ENRAGE_HASTE
 	_speed *= 1.3
 	visual.flash(Color(1.0, 0.1, 0.1), 2.0)
+	_roar()
 	VfxKit.shockwave(get_parent(), global_position + Vector3(0, 0.1, 0), Color("ff0a2a"), 12.0)
 	Game.screen_flash.emit(Color(1.0, 0.05, 0.1), 0.5)
 	_banner("%s คลั่งสุดขีด! (หมดเวลา) โจมตีแรง x%d" % [RaidData.BOSS_NAME, int(ENRAGE_ATK)])

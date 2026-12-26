@@ -33,9 +33,10 @@ var look := ""
 var _poses := {}
 
 
-## The acts of a body, null when it has none of its own.
+## The acts of a body, null when it has none of its own (the name may come from another
+## player's game, a move's key: only a plain one is looked for).
 static func of(p_look: String) -> BossActs:
-	if p_look == "":
+	if not p_look.is_valid_identifier():
 		return null
 	if not _made.has(p_look):
 		var path := DIR + p_look + ".gd"
