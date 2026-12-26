@@ -327,6 +327,14 @@ function validateProfile(profile) {
         || ('got' in hunt && !integer(hunt.got, 0, 2 ** 7 - 1))
         || ['pts', 'kills', 'golden'].some(key => key in hunt && !integer(hunt[key], 0, 10000000))) fail(400, 'invalid_save', 'The dragon hunt record is invalid.');
   }
+  // The hero's friends among the world players (Friends in the game): {list, asked}, each
+  // {name: unix time}.
+  if ('friends' in profile) {
+    const book = profile.friends;
+    if (!dictionary(book) || Object.entries(book).some(([key, names]) => !['list', 'asked'].includes(key) || !dictionary(names)
+        || Object.keys(names).length > (key === 'list' ? 100 : 50)
+        || Object.entries(names).some(([name, at]) => !name || name.length > 24 || !integer(at, 0, 100000000000)))) fail(400, 'invalid_save', 'The friends list is invalid.');
+  }
   // The field bosses the hero saw fall (BossWorld in the game): {zone: {at, by}}.
   if ('bossw' in profile && !validBossWorld(profile.bossw)) fail(400, 'invalid_save', 'The field boss record is invalid.');
   // The maze war's record (MazeWar in the game): the hero's kills a week and the champions seen.

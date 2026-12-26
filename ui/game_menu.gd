@@ -11,6 +11,8 @@ signal raid_requested()
 signal dungeon_requested()
 ## เขาวงกตหนึ่งในใต้หล้า from its board tab: Main sends the hero in.
 signal maze_requested()
+## The friends page from the menu: Main opens it.
+signal friends_requested()
 
 ## The event pages (DragonHunt, WeeklyCollect): not in the tab bar, opened
 ## from their lines in the HUD's event box under the minimap while the event runs.
@@ -94,6 +96,13 @@ func _ready() -> void:
 		b.pressed.connect(func(): show_tab(StringName(tab[0])))
 		tabs.add_child(b)
 		_tab_buttons[StringName(tab[0])] = b
+	var friends := UIUtil.button("เพื่อน", &"", Vector2(0, 54 if TABS.size() <= 8 else 46))
+	friends.name = "FriendsButton"
+	friends.add_theme_color_override("font_color", Color("6dff9a"))
+	friends.pressed.connect(func():
+		close_menu()
+		friends_requested.emit())
+	tabs.add_child(friends)
 	var raid := UIUtil.button(RaidData.SHORT, &"", Vector2(0, 54))
 	raid.add_theme_color_override("font_color", Color("ff9aa6"))
 	raid.pressed.connect(func():

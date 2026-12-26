@@ -16,6 +16,7 @@ var registry: RegistryScreen
 var player_card: PlayerCard
 ## The real players online (Online) and a real player's party invitation.
 var online_screen: OnlineScreen
+var friends_screen: FriendsScreen
 var online_stall: OnlineStall
 var online_prompt: OnlinePrompt
 var ai_chat: AiChat
@@ -149,6 +150,20 @@ func _ready() -> void:
 	ai_chat = AiChat.new()
 	add_child(ai_chat)
 	online_screen.whisper_requested.connect(func(id: String): ai_chat.talk_whisper(id))
+	friends_screen = FriendsScreen.new()
+	add_child(friends_screen)
+	friends_screen.talk_requested.connect(func(i: int): ai_chat.talk_to(i))
+	friends_screen.whisper_requested.connect(func(id: String): ai_chat.talk_whisper(id))
+	friends_screen.player_requested.connect(func(id: String): online_screen.open_player(id))
+	friends_screen.counted.connect(hud.show_friends)
+	friends_screen.accepted.connect(player_card.friend_accepted)
+	registry.friends_requested.connect(func(): friends_screen.open_screen())
+	online_screen.friends_requested.connect(func(): friends_screen.open_screen())
+	menu.friends_requested.connect(func(): friends_screen.open_screen())
+	hud.friends_requested.connect(func():
+		if not _screen_open():
+			player_card.close_card()
+			friends_screen.open_screen("asks" if not Online.friends.asks.is_empty() else "friends"))
 	# The chat chip types to the HUD chat's tab: โลก / ปาร์ตี้ / กิลด์ (ทั้งหมด: the world).
 	hud.chat_requested.connect(func():
 		if not _screen_open():
@@ -692,6 +707,8 @@ func _close_screens_on_death() -> void:
 		warp.close_warp()
 	if registry != null and registry.is_open:
 		registry.close_screen()
+	if friends_screen != null and friends_screen.is_open:
+		friends_screen.close_screen()
 	if guild_screen != null and guild_screen.is_open:
 		guild_screen.close_screen()
 	if pet_screen != null and pet_screen.is_open:
@@ -746,7 +763,7 @@ func _open_menu(tab: StringName) -> void:
 func _screen_open() -> bool:
 	return menu.is_open or shop.is_open or trainer.is_open or storage.is_open or warp.is_open or pvp_screen.is_open or guildwar_screen.is_open \
 		or guild_screen.is_open or registry.is_open or tower_screen.is_open or (raid_screen != null and raid_screen.is_open) or (dungeon_screen != null and dungeon_screen.is_open) or (pet_screen != null and pet_screen.is_open) or dialog.is_open or trade_screen.is_open or _traveling \
-		or (online_screen != null and online_screen.is_open) or (online_stall != null and online_stall.is_open)
+		or (online_screen != null and online_screen.is_open) or (online_stall != null and online_stall.is_open) or (friends_screen != null and friends_screen.is_open)
 
 
 ## Walk up to a world player and tap them: their card, to ask them into the party.
@@ -833,7 +850,7 @@ func _on_npc(role: String) -> void:
 			dialog.say("ปรมาจารย์สกิล", "ท่าใหม่และท่าวิวัฒน์ต้องเรียนจากตำรา ข้าขายตำราของอาชีพเจ้า หรือจะหาจากมอนสเตอร์ที่ดรอปก็ได้ อ่านได้เมื่อเลเวลถึงและอัปค่าพลังถึงเกณฑ์ ส่วนดาวสกิล 1-5 ขึ้นเองเมื่อใช้ท่านั้นสู้ ดาว 4-5 ต้องใช้กับบอสหรือมอนเลเวลใกล้ตัว", [
 				{"label": "ดูตำราและสกิล", "action": func(): trainer.open_trainer()}, {"label": "ไว้ก่อน"}])
 		"registry":
-			dialog.say("นายทะเบียนเกม", "สมุดทะเบียนเล่มนี้จดชื่อทุกคนที่เล่นในโลกนี้ อาชีพ เลเวล กิลด์ และใครออนไลน์อยู่ที่แมพไหนตอนนี้ อยากออกล่ากับใคร ไปหาเขาที่แมพนั้นแล้วแตะที่ตัวเพื่อชวนเข้าปาร์ตี้ (ปาร์ตี้ละ %d คนรวมคุณ แบ่ง EXP กันทุกตัวที่ล้มได้) คนแปลกหน้าจะตอบรับถ้าเลเวลห่างกันไม่เกิน %d (ระดับดาว Lv.100 ด้วยกันชวนกันได้หมด) เพื่อนร่วมกิลด์ตอบรับเสมอ" % [Game.PARTY_SIZE, Game.PARTY_LEVEL_GAP], [
+			dialog.say("นายทะเบียนเกม", "สมุดทะเบียนเล่มนี้จดชื่อทุกคนที่เล่นในโลกนี้ อาชีพ เลเวล กิลด์ และใครออนไลน์อยู่ที่แมพไหนตอนนี้ อยากออกล่ากับใคร ไปหาเขาที่แมพนั้นแล้วแตะที่ตัวเพื่อชวนเข้าปาร์ตี้ (ปาร์ตี้ละ %d คนรวมคุณ แบ่ง EXP กันทุกตัวที่ล้มได้) ถูกใจใครก็กดเพิ่มเพื่อนไว้ จะได้เห็นว่าเขาออนไลน์อยู่ไหนและชวนได้จากทุกที่ คนแปลกหน้าจะตอบรับถ้าเลเวลห่างกันไม่เกิน %d (ระดับดาว Lv.100 ด้วยกันชวนกันได้หมด) เพื่อนร่วมกิลด์ตอบรับเสมอ" % [Game.PARTY_SIZE, Game.PARTY_LEVEL_GAP], [
 				{"label": "เปิดทะเบียน", "action": func(): registry.open_screen()}, {"label": "ดูคนที่ออนไลน์", "action": func(): registry.open_screen("online")}, {"label": "ไว้ก่อน"}])
 		"daily":
 			_talk_daily()

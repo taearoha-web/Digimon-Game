@@ -110,10 +110,15 @@ var _invite := {}
 ## Frames sent and received this session (the settings / tests).
 var frames_out := 0
 var frames_in := 0
+## The real players who are the hero's friends (OnlineFriends).
+var friends: OnlineFriends
 
 
 func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
+	friends = OnlineFriends.new()
+	friends.name = "Friends"
+	add_child(friends)
 
 
 ## Back from the background (phone unlocked, app switched back): try again at once

@@ -15,8 +15,10 @@ signal whisper_requested(id: String)
 signal registry_requested()
 ## The hero wants to see player id's stall (OnlineStall).
 signal stall_requested(id: String)
+## The friends page instead (FriendsScreen).
+signal friends_requested()
 
-const BUTTON := Vector2(124, 52)
+const BUTTON := Vector2(118, 52)
 const CLASS_BADGE := 34.0
 
 var is_open := false
@@ -57,6 +59,7 @@ func _ready() -> void:
 	Online.party_changed.connect(func(): _dirty = true)
 	Online.disconnected.connect(func(): _dirty = true)
 	Online.connected.connect(func(): _dirty = true)
+	Online.friends.changed.connect(func(): _dirty = true)
 
 
 func open_screen() -> void:
@@ -106,6 +109,12 @@ func _build() -> void:
 	title.name = "OnlineTitle"
 	title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	head.add_child(title)
+	var friends := UIUtil.button("เพื่อน", &"", Vector2(140, 60))
+	friends.name = "Friends"
+	friends.pressed.connect(func():
+		close_screen()
+		friends_requested.emit())
+	head.add_child(friends)
 	var registry := UIUtil.button("ทะเบียนเกม", &"", Vector2(170, 60))
 	registry.name = "Registry"
 	registry.pressed.connect(func():
@@ -187,19 +196,7 @@ func _row(p: Dictionary) -> Control:
 	panel.add_child(line)
 	var cls := StringName(String(p.cls)) if String(p.cls) != "" else StringName(String((p.look as Dictionary).get("class", ClassData.DEFAULT)))
 	var data := ClassData.get_class_data(cls)
-	var badge := PanelContainer.new()
-	badge.custom_minimum_size = Vector2(CLASS_BADGE, CLASS_BADGE)
-	badge.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	var style := StyleBoxFlat.new()
-	style.bg_color = data.color
-	style.set_corner_radius_all(int(CLASS_BADGE * 0.5))
-	style.set_border_width_all(2)
-	style.border_color = Color("7dff8a") if member else Color.WHITE
-	badge.add_theme_stylebox_override("panel", style)
-	var letter := UIUtil.label(String(data.badge), &"HudLabel", HORIZONTAL_ALIGNMENT_CENTER)
-	letter.add_theme_font_size_override("font_size", 14)
-	badge.add_child(letter)
-	line.add_child(badge)
+	line.add_child(class_badge(cls, Color("7dff8a") if member else Color.WHITE))
 	var info := UIUtil.vbox(0)
 	info.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	line.add_child(info)
@@ -210,10 +207,7 @@ func _row(p: Dictionary) -> Control:
 	if member:
 		who.add_theme_color_override("font_color", Color("7dff8a"))
 	info.add_child(who)
-	# A league round's room (GuildLeague.war_room) reads as the guild war.
-	var shown_zone := "guildwar" if String(p.zone).begins_with(GuildLeague.ROOM_PREFIX) else String(p.zone)
-	var zone_name := String(ZoneData.get_zone(StringName(shown_zone)).get("name", shown_zone)) if shown_zone != "" else "-"
-	var where := UIUtil.label("ผู้เล่นจริง · %s%s" % [zone_name, " · ปาร์ตี้ของคุณ" if member else ""], &"SmallLabel")
+	var where := UIUtil.label("ผู้เล่นจริง · %s%s%s" % [zone_name(String(p.zone)), " · ปาร์ตี้ของคุณ" if member else "", " · เพื่อน" if Online.friends.has(id) else ""], &"SmallLabel")
 	where.add_theme_color_override("font_color", Color("6dffd0"))
 	info.add_child(where)
 	var whisper := UIUtil.button("กระซิบ", &"", BUTTON)
@@ -255,4 +249,32 @@ func _row(p: Dictionary) -> Control:
 		close_screen()
 		stall_requested.emit(id))
 	line.add_child(stall)
+	line.add_child(FriendsScreen.add_button_real(id, func(): _dirty = true, BUTTON))
 	return panel
+
+
+## The round badge of class `cls` with its letter, edged in `edge`.
+static func class_badge(cls: StringName, edge: Color) -> Control:
+	var data := ClassData.get_class_data(cls)
+	var badge := PanelContainer.new()
+	badge.custom_minimum_size = Vector2(CLASS_BADGE, CLASS_BADGE)
+	badge.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	var style := StyleBoxFlat.new()
+	style.bg_color = data.color
+	style.set_corner_radius_all(int(CLASS_BADGE * 0.5))
+	style.set_border_width_all(2)
+	style.border_color = edge
+	badge.add_theme_stylebox_override("panel", style)
+	var letter := UIUtil.label(String(data.badge), &"HudLabel", HORIZONTAL_ALIGNMENT_CENTER)
+	letter.add_theme_font_size_override("font_size", 14)
+	badge.add_child(letter)
+	return badge
+
+
+## The name of a real player's zone id as shown: a league round's room
+## (GuildLeague.war_room) reads as the guild war.
+static func zone_name(id: String) -> String:
+	if id == "":
+		return "-"
+	var shown := "guildwar" if id.begins_with(GuildLeague.ROOM_PREFIX) else id
+	return String(ZoneData.get_zone(StringName(shown)).get("name", shown))

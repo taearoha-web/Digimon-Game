@@ -12,6 +12,8 @@ extends CanvasLayer
 signal menu_requested(tab: StringName)
 ## The online count was tapped: open the game registry.
 signal registry_requested()
+## The friends chip was tapped (FriendsScreen).
+signal friends_requested()
 ## The chat chip: type a line to the world chat (AiChat).
 signal chat_requested()
 ## A tap on the 3D world that did not turn the camera (Zone.player_at picks who is there).
@@ -146,6 +148,8 @@ var _target_bar: ProgressBar
 var _target_hp: Label
 var _gold_label: Label
 var _online_label: Label
+var _friends_label: Label
+var _friends_dot: Label
 var world_chat: WorldChat
 var _online_in := 0.0
 var _zone_label: Label
@@ -972,6 +976,14 @@ func update_online() -> void:
 		_online_label.text = "ออนไลน์ %d" % (WorldPresence.online_count() + 1 + Online.players().size())
 
 
+## How many friends are online now and how many ask to be one (FriendsScreen.counted).
+func show_friends(online: int, waiting: int) -> void:
+	if _friends_label == null:
+		return
+	_friends_label.text = "เพื่อน %d" % online if online > 0 else "เพื่อน"
+	_friends_dot.visible = waiting > 0
+
+
 ## The real party's cards (Online), under the world players': the same compact card with
 ## the class badge, name and level, a "ผู้เล่นจริง" tag and the HP their game reports; the
 ## leader sees a cross to let a member go. Hidden without a real party.
@@ -1670,6 +1682,24 @@ func _build_top_right(frame: Control) -> void:
 	_online_label = UIUtil.label("", &"HudLabel")
 	online_row.add_child(_online_label)
 	row.add_child(online)
+	# The friends online now, with a red dot while someone waits for an answer.
+	var friends := UIUtil.panel(&"HudPanel")
+	friends.name = "FriendsChip"
+	friends.mouse_filter = Control.MOUSE_FILTER_STOP
+	friends.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	friends.gui_input.connect(_tap(func(): friends_requested.emit()))
+	var friends_row := UIUtil.hbox(6)
+	friends_row.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	friends.add_child(friends_row)
+	_friends_label = UIUtil.label("เพื่อน", &"HudLabel")
+	_friends_label.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	friends_row.add_child(_friends_label)
+	_friends_dot = UIUtil.label("●", &"HudLabel")
+	_friends_dot.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_friends_dot.add_theme_color_override("font_color", UIPalette.DANGER)
+	_friends_dot.visible = false
+	friends_row.add_child(_friends_dot)
+	row.add_child(friends)
 	var money := UIUtil.panel(&"HudPanel")
 	money.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	money.size_flags_vertical = Control.SIZE_SHRINK_CENTER

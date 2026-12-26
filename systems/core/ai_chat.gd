@@ -693,6 +693,7 @@ func request_body(i: int, text: String, channel: String) -> Dictionary:
 			"inParty": Game.in_party(i),
 			"divine": bool(s.get("divine", false)),
 			"online": bool(s.get("online", false)),
+			"friend": "yes" if Friends.has(i) else ("full" if Friends.is_full() and not Friends.is_asked(i) else ""),
 		},
 		"hero": {
 			"name": String(Game.profile.get("name", "")),
@@ -799,6 +800,10 @@ func _act(i: int, action: String) -> void:
 			if Game.in_party(i):
 				var s := WorldPlayers.state(i, WorldPresence.clock())
 				Game.party_kick(i, "%s ออกจากปาร์ตี้แล้ว" % s.name)
+		"befriend":
+			if not Friends.has(i):
+				var why := Friends.befriend(i)
+				Game.say(why if why != "" else "เป็นเพื่อนกับ %s แล้ว" % WorldPlayers.entry(i).name, &"warning" if why != "" else &"success")
 		"open_stall":
 			var s := WorldPlayers.state(i, WorldPresence.clock())
 			var main := get_parent()

@@ -61,8 +61,9 @@ static func withdraw(card: Control) -> void:
 
 
 ## Shows [param text] with two buttons; [param answer] gets true / false once (false when
-## [param seconds] pass). Returns the card (withdraw it to take the question back silently).
-func ask(text: String, yes_text: String, no_text: String, seconds: float, answer: Callable) -> Control:
+## [param seconds] pass; with [param can_wait] the card just goes then and nothing is answered).
+## Returns the card (withdraw it to take the question back silently).
+func ask(text: String, yes_text: String, no_text: String, seconds: float, answer: Callable, can_wait := false) -> Control:
 	_build()
 	var card := PanelContainer.new()
 	card.theme_type_variation = &"GlassPanel"
@@ -96,15 +97,20 @@ func ask(text: String, yes_text: String, no_text: String, seconds: float, answer
 		answer.call(ok)
 	yes.pressed.connect(finish.bind(true))
 	no.pressed.connect(finish.bind(false))
-	clock.text = "ตอบภายใน %d วินาที" % int(ceil(seconds))
+	var clock_text := "ตอบทีหลังได้ที่ปุ่ม เพื่อน · ปิดเองใน %d วินาที" if can_wait else "ตอบภายใน %d วินาที"
+	clock.text = clock_text % int(ceil(seconds))
 	var timer := Timer.new()
 	timer.wait_time = 1.0
 	timer.autostart = true
 	card.add_child(timer)
 	timer.timeout.connect(func():
 		state.left = float(state.left) - 1.0
-		clock.text = "ตอบภายใน %d วินาที" % maxi(0, int(ceil(float(state.left))))
+		clock.text = clock_text % maxi(0, int(ceil(float(state.left))))
 		if float(state.left) <= 0.0:
-			finish.call(false))
+			if can_wait:
+				state.done = true
+				withdraw(card)
+			else:
+				finish.call(false))
 	AudioManager.play_ui(&"ui_open")
 	return card

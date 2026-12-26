@@ -28,10 +28,10 @@ const MAX := 150
 const MAX_ACTS := 3
 ## A line with one of these is about it, not the general one.
 const PRE_COVERS := {"fox": ["events", "help", "mount"], "weekly": ["events", "help"], "krathong": ["events", "help", "shop", "trade"], "xmas": ["events", "help"], "isle": ["events", "help"], "festival": ["events", "help"],
-	"dragonhunt": ["events", "help", "isle"], "forge": ["enhance", "help"], "war": ["guild", "help", "events"], "playtime": ["level"]}
+	"dragonhunt": ["events", "help", "isle"], "forge": ["enhance", "help"], "war": ["guild", "help", "events"], "playtime": ["level"], "friend": ["help", "party", "love", "come", "guild", "online"]}
 ## Acts with a topic of their own: a "ที่ไหน" beside one asks about it.
 const TOPICAL := ["fox", "skill", "guild", "shop", "help", "set", "wings", "mount", "isle", "events", "weekly", "krathong", "xmas", "forge", "war", "pet",
-	"festival", "dragonhunt", "duel", "trade", "enhance", "class"]
+	"festival", "dragonhunt", "duel", "trade", "enhance", "class", "friend"]
 ## Words that hold another act's word ("กิล" of "สกิล"): masked out when reading that act.
 const MASKS := {"fox": ["ชุดจิ้งจอก", "มังกรแก้ว"], "guild": ["สกิล"], "party": ["ปาร์ตี้ทำ"], "praise": ["เทพเจ้า", "ชุดเทพ", "เทพมังกร"], "leave": ["สบาย"], "sad": ["ฝันดี"], "greet": ["พิทักษ์"]}
 ## An act answered covers these (ChatBrain's own answer to them would say the same again).
@@ -52,6 +52,8 @@ const ACTS := [
 	["cute", ["น่ารัก", "สวยจัง", "สวยมาก", "หล่อจัง", "หล่อมาก", "ชุดสวย", "ชุดเท่", "เท่จัง", "เท่มาก", "หน้าตาดี"]],
 	["sorry", ["ขอโทษ", "โทษที", "ขอโทด", "ซอรี่"]],
 	["laugh", ["555", "ฮ่า", "ขำ", "ตลก", "อิอิ"]],
+	["friend", ["เพิ่มเพื่อน", "แอดเพื่อน", "แอดหน่อย", "ขอแอด", "แอดได้ไหม", "แอดกัน", "แอดเรา", "แอดมา", "แอดไป", "รับแอด", "แอดเฟรน", "add friend", "เป็นเพื่อนกัน", "เป็นเพื่อนกับ",
+		"เป็นเพื่อนได้ไหม", "เป็นเพื่อนด้วย", "ขอเป็นเพื่อน", "อยากเป็นเพื่อน", "หาเพื่อน", "ระบบเพื่อน", "หน้าเพื่อน", "ลบเพื่อน"]],
 	["name", ["ชื่ออะไร", "ชื่อไร", "เรียกว่าอะไร", "ชื่อเล่น"]],
 	["pet", ["สัตว์เลี้ยง", "เพ็ท", "เพท"]],
 	["playtime", ["เล่นมานาน", "เล่นมากี่", "เล่นนาน", "เล่นกี่ชั่วโมง", "เล่นมากี่วัน", "เริ่มเล่นเมื่อไหร่", "เล่นมาตั้งแต่"]],
@@ -124,6 +126,10 @@ const SORRY := ["ไม่เป็นไรเลย", "ไม่ถือ ๆ"
 const LAUGH := ["%laugh", "%laugh ขำด้วย", "%laugh ใช่ ๆ", "ฮา ๆ"]
 const PRIVACY := ["เรื่องส่วนตัวขอไม่บอกนะ คุยเรื่องในเกมกันดีกว่า", "อันนี้ขอเก็บไว้นะ ข้อมูลส่วนตัวไม่บอกใครเลย", "ขอไม่ให้ข้อมูลส่วนตัวนะ ในเกมคุยได้ทุกเรื่อง"]
 const MONEY := ["ไม่ซื้อขายด้วยเงินจริงนะ ผิดกฎแล้วอันตรายด้วย", "เงินจริงไม่เอาด้วยนะ ซื้อขายในเกมด้วยทองดีกว่า"]
+## Asked to be friends, and yes (AiChat does it: Friends.befriend); already so; the hero's list full.
+const FRIEND_YES := ["ได้เลย รับแอดแล้วนะ", "ยินดีเลย เป็นเพื่อนกันแล้วนะ", "รับแอดแล้ว ไว้ชวนไปล่าด้วยกันนะ"]
+const FRIEND_ALREADY := ["เราเป็นเพื่อนกันอยู่แล้วนี่นา", "เป็นเพื่อนกันแล้วนะ ดูในหน้าเพื่อนได้เลย"]
+const FRIEND_FULL := "รายชื่อเพื่อนของคุณเต็มแล้วนะ ต้องลบใครออกก่อน"
 const DUEL := "ดวลกันตรง ๆ ไม่ได้นะ ไปลานประลองสิ จับคู่ให้เอง"
 const TRADE_STALL := "แลกของตรง ๆ ไม่ได้นะ แต่ซื้อของในร้านเราได้ แวะดูเลย"
 const TRADE_NONE := "แลกของกับเราตรง ๆ ไม่ได้นะ ถ้าอยากได้ของไปดูร้านในหมู่บ้าน หรือฝากขายที่ร้านก็ได้"
@@ -514,6 +520,16 @@ static func _act(act: String, r: Dictionary, body: Dictionary, mine: Dictionary,
 			if mine_row != "" and (out + " " + mine_row).length() <= MAX:
 				out += " " + mine_row
 			return {"reply": out, "topic": act}
+		"friend":
+			if i < 0 or _has(String(r.n), WHERE + ["ยังไง", "วิธี", "ทำไง", "ตรงไหน", "ระบบเพื่อน", "หน้าเพื่อน", "ลบเพื่อน", "คืออะไร"]):
+				return {"reply": ChatBrain.help_text("friend"), "topic": act}
+			if String(p.get("friend", "")) == "yes":
+				return _say(FRIEND_ALREADY, rng, act)
+			if String(p.get("friend", "")) == "full":
+				return {"reply": FRIEND_FULL, "topic": act}
+			var yes := _say(FRIEND_YES, rng, act)
+			yes["action"] = "befriend"
+			return yes
 		"duel":
 			return {"reply": DUEL, "topic": act}
 		"trade":

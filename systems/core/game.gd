@@ -1565,6 +1565,9 @@ func _valid_profile(data: Dictionary) -> bool:
 	# The dragon hunt week's record (DragonHunt).
 	if data.has(DragonHunt.KEY) and not DragonHunt.valid(data[DragonHunt.KEY]):
 		return false
+	# The hero's friends among the world players (Friends).
+	if data.has(Friends.KEY) and not Friends.valid(data[Friends.KEY]):
+		return false
 	for value in data.get("ach", {}).values():
 		if not value is bool:
 			return false
@@ -1971,6 +1974,7 @@ func _repair(data: Dictionary) -> Dictionary:
 	PlayerStall.repair(data)
 	DailyPass.repair(data)
 	DragonHunt.repair(data)
+	Friends.repair(data)
 	MazeWar.repair(data)
 	# The four guilds: every hero from before them leaves its guild once and picks again
 	# at the guild registrar (everything else stays).
@@ -2351,8 +2355,8 @@ func party_invite(i: int, force := false, quiet := false) -> String:
 		if not mate and not party_levels_ok(int(s.level), int(profile.level)):
 			return "%s: เลเวลห่างกันเกินไป ไว้คราวหน้านะ" % s.name
 		# In a party of world players (WorldParties) it comes alone, leaving its party; now
-		# and then it would rather stay with them (a guild mate always comes).
-		if not mate and WorldParties.refuses(i, t):
+		# and then it would rather stay with them (a guild mate or a friend always comes).
+		if not mate and not Friends.has(i) and WorldParties.refuses(i, t):
 			return "%s: ขอโทษนะ ตอนนี้ตี้กับ%sอยู่ ไว้คราวหน้านะ" % [s.name, _ai_party_names(s)]
 	var m := WorldPlayers.member(i, t)
 	m["stance"] = "follow"

@@ -2809,7 +2809,12 @@ static func where_text(s: Dictionary, t: float = -1.0) -> String:
 	var seen := float(s.get("last_seen", 0.0))
 	if seen <= 0.0:
 		return "ยังไม่เคยเข้าเกม" if t >= joined_at(int(s.get("index", 0))) else "ผู้เล่นใหม่ เข้าเกมเร็ว ๆ นี้"
-	var ago := int((t - seen) / 60.0)
+	return away_text(t - seen)
+
+
+## "ออฟไลน์" with how long ago (seconds) the player was last in the game.
+static func away_text(seconds: float) -> String:
+	var ago := int(seconds / 60.0)
 	if ago < 60:
 		return "ออฟไลน์ · %d นาทีก่อน" % maxi(1, ago)
 	if ago < 60 * 24:

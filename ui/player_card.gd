@@ -11,6 +11,7 @@ signal closed()
 ## How near the hero must be to talk to someone (metres).
 const RANGE := 12.0
 const YES := ["ได้เลย ไปด้วยกัน!", "โอเค ลุยกัน!", "ยินดีเลย ไปกัน!", "จัดไป!"]
+const FRIENDS := ["รับแอดแล้วนะ!", "เป็นเพื่อนกันแล้ว!", "ยินดีที่ได้เป็นเพื่อนกัน!"]
 const BYE := ["ไว้เจอกันใหม่นะ!", "ขอบคุณที่ชวนนะ!", "ไปล่าต่อแล้วนะ!"]
 
 var is_open := false
@@ -40,6 +41,13 @@ func _ready() -> void:
 	Game.party_roster_changed.connect(func():
 		if is_open:
 			_build())
+
+
+## A player said yes to being friends (FriendsScreen): the one on the card says so too.
+func friend_accepted(i: int) -> void:
+	if is_open and is_instance_valid(player) and player.world_index == i:
+		player.say(FRIENDS[randi() % FRIENDS.size()], Color("8ff0ff"))
+		_build()
 
 
 ## Whether `p` stands close enough to the hero to be talked to.
@@ -185,6 +193,7 @@ func _build() -> void:
 	talk.name = "Talk"
 	talk.pressed.connect(talk_to)
 	talk_row.add_child(talk)
+	talk_row.add_child(FriendsScreen.add_button(i, _build, Vector2(180, 60)))
 	if String(s.get("doing", "")) == "stall" and not member:
 		var wares := UIUtil.button("ดูร้าน", &"PrimaryButton", Vector2(200, 60))
 		wares.name = "Stall"

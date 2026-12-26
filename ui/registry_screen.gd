@@ -11,12 +11,14 @@ extends CanvasLayer
 ## pinned above every page.
 
 signal closed()
+## The friends page instead (FriendsScreen).
+signal friends_requested()
 
 const REFRESH := 10.0
 ## Rows of one page (the best first). The hero, its other characters and its party are
 ## pinned on top of every page besides.
 const PAGE_ROWS := 50
-const FILTERS := [["all", "ทั้งหมด"], ["online", "ออนไลน์"], ["alpha", "Alpha"], ["neverdie", "Neverdie"], ["titan", "Titan"], ["3dlnw", "3DLnw"], ["party", "ปาร์ตี้"]]
+const FILTERS := [["all", "ทั้งหมด"], ["online", "ออนไลน์"], ["alpha", "Alpha"], ["neverdie", "Neverdie"], ["titan", "Titan"], ["3dlnw", "3DLnw"], ["party", "ปาร์ตี้"], ["friends", "เพื่อน"]]
 
 var is_open := false
 var filter := "all"
@@ -155,6 +157,7 @@ func _shows(r: Dictionary) -> bool:
 		"titan": return int(r.guild) == WorldPlayers.TITAN
 		"3dlnw": return int(r.guild) == WorldPlayers.LNW
 		"party": return bool(r.get("you", false)) or (not bool(r.get("alt", false)) and Game.in_party(int(r.index)))
+		"friends": return Friends.has(int(r.index))
 	return true
 
 
@@ -216,6 +219,12 @@ func _chrome() -> void:
 	_title = UIUtil.label("", &"HeaderLabel")
 	_title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	head.add_child(_title)
+	var friends := UIUtil.button("เพื่อน", &"", Vector2(140, 60))
+	friends.name = "Friends"
+	friends.pressed.connect(func():
+		close_screen()
+		friends_requested.emit())
+	head.add_child(friends)
 	var close := UIUtil.button("ปิด", &"PrimaryButton", Vector2(140, 60))
 	close.pressed.connect(close_screen)
 	head.add_child(close)
@@ -370,4 +379,6 @@ func _row(rank: int, r: Dictionary, t: float) -> Control:
 		button.pressed.connect(func(): Game.party_kick(i, "%s ออกจากปาร์ตี้แล้ว" % r.name))
 		button.name = "Party_%d" % i
 		line.add_child(button)
+	if not you and not alt:
+		line.add_child(FriendsScreen.add_button(i, func(): _fill(true)))
 	return panel
