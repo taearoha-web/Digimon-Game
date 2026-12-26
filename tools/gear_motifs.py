@@ -340,8 +340,7 @@ ALL = dict(warrior=warrior, defender=defender, lancer=lancer, archer=archer, ass
            lunar=lunar, priest=priest, bard=bard, parasol=parasol, darklord=darklord, muaythai=muaythai, mechanic=mechanic)
 ALL.update(sakura=sakura, midnight=midnight, kitsune=kitsune)
 ALL.update(seafoam=seafoam, royal=royal, shadow=shadow)
-           lunar=lunar, priest=priest, bard=bard, parasol=parasol, darklord=darklord, muaythai=muaythai, mechanic=mechanic,
-           celestial=celestial, loykrathong=loykrathong, santa=santa)
+ALL.update(celestial=celestial, loykrathong=loykrathong, santa=santa)
 
 
 def draw(name):
