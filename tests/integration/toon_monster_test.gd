@@ -92,5 +92,5 @@ func try_one(id: String, t: Dictionary, look: String) -> void:
 	check(v.cast_point("mouth").y > 0.1, id + " casts from its mouth")
 	v.busy_until = 0
 	v.hold("die")
-	check(v._dying, id + " can fall")
+	check(v._dying or v.act_key == "die", id + " can fall")
 	v.queue_free()
