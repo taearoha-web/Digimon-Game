@@ -41,7 +41,7 @@ func _ready() -> void:
 	# A Lv.100 player with a few dozen stars, online for the next few hours.
 	var who := -1
 	var t0 := 0.0
-	for day in [3.0, 4.0, 5.0, 6.0, 8.0]:
+	for day in [1.0, 0.5, 1.5, 2.0, 3.0, 4.0, 5.0, 6.0, 8.0]: # (EXP x3 at the opening: most pass these stars early)
 		t0 = float(WorldPlayers.START_UNIX) + day * 86400.0 + 20.0 * 3600.0
 		WorldPresence.clock_offset = t0 - WorldPlayers.now()
 		for i in WorldPlayers.size():
