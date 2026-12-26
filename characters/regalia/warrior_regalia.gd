@@ -40,7 +40,7 @@ static func dress(p: Dictionary, rank: int) -> Dictionary:
 		Regalia.STAR + 0:
 			q.plate = Color("c88a35"); q.trim = Color("f2c658"); q.gem = Color("1fd68c"); q.dark = Color("123c30"); q.coat = Color("0e5a44"); q.enamel = Color("0f6a4c"); q.cape = Color("a81a22"); q.fur = Color("f0b848")
 		Regalia.STAR + 1:
-			q.plate = Color("93b4d6"); q.trim = Color("e4f0fa"); q.gem = Color("36c8ff"); q.mane = Color("6f9ccc"); q.tip = Color("eaf6ff"); q.cape = Color("b01a34"); q.coat = Color("1d4488"); q.enamel = Color("1f5fb0"); q.dark = Color("172a55"); q.fur = Color("dfe9f4"); q.wine = Color("4a0a20")
+			q.plate = Color("93b4d6"); q.trim = Color("e4f0fa"); q.gem = Color("36c8ff"); q.mane = Color("6f9ccc"); q.tip = Color("eaf6ff"); q.cape = Color("2566bc"); q.coat = Color("1d4488"); q.enamel = Color("1f5fb0"); q.dark = Color("172a55"); q.fur = Color("dfe9f4"); q.wine = Color("142c62")
 		Regalia.STAR + 2:
 			q.plate = Color("2a56a8"); q.trim = Color("e6a636"); q.gem = Color("56d8ff"); q.cape = Color("b81a26"); q.coat = Color("16306e"); q.enamel = Color("b81a26"); q.dark = Color("16244c"); q.mane = Color("b4681e"); q.tip = Color("ffd07a")
 		Regalia.STAR + 3:
