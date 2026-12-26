@@ -6,8 +6,9 @@ extends RefCounted
 ## wings and an aura:
 ##   kitsune    nine lush fox tails fanned behind the hips (vermilion into cream, swaying;
 ##              low to both sides under gear wings), the mask's cords, foxfire wisps
-##   celestial  small white feathered wings (left off under gear wings), a starlit
-##              shoulder capelet with a gold star clasp, a bright halo, twinkling stars
+##   celestial  an angel of the stars (outfit: celestial_costume.gd); here a starlit cape under
+##              its own great wings (a short mantle under gear wings), two ribbons of
+##              starlight behind the hair, twinkling stars
 ##   royal      (RoyalCostume) the mantle of state: crimson velvet bordered in ermine and
 ##              gold, to the heels (a train from the belt under gear wings)
 ##   shadow     (ShadowCostume) bat wings veined with light (left off under gear wings), a
@@ -20,14 +21,13 @@ extends RefCounted
 ##              wings), star drops at the temples, a few faint stars
 ##   (each stands on a whole outfit of its own: regalia/costumes/<id>_costume.gd)
 ##   loykrathong the Loy Krathong festival's costume (LoyKrathong, exchanged for pieces or
-##              festival points): a gold lotus crown with a tiered spire and ear ornaments,
-##              a gold sabai across the chest with a jewelled collar and a hanging end, a
-##              gold belt with a ruby buckle and a silk front panel, gold armlets, little
-##              krathong candle lights drifting round
-##   santa      the Christmas festival's costume (Christmas, gift boxes or pieces): a red
-##              Santa hat with a fluffy white brim and a drooping tip with a pompom, a white
-##              fur collar with gold buttons down the front, a black belt with a gold
-##              buckle over a fur hem, fur cuffs, snowflakes drifting down round the wearer
+##              festival points): Thai court dress (outfit: loykrathong_costume.gd); here
+##              the flower strings of its chada, the end of the sabai down the back, silk
+##              tails from the belt, little krathong candle lights drifting round
+##   santa      the Christmas festival's costume (Christmas, gift boxes or pieces): the grand
+##              winter coat (outfit: santa_costume.gd); here the hat's drooping tip with its
+##              pompom, the tails of the wreath's bow, snowflakes drifting down round the
+##              wearer
 ##   maze_sovereign เทพราชันหนึ่งในใต้หล้า, หนึ่งในใต้หล้า's crown (MazeCrown, a week's reward): an
 ##              imperial crown of gold sun-flames over black velvet with the imperial jade,
 ##              a pearl finial, crown wings and jade ear tassels; a breathing sun halo
@@ -74,16 +74,17 @@ const PARTS := {
 	"sakura": [["Head", "head"], ["Hips", "obi"]],
 	"midnight": [["Head", "head"], ["Chest", "back"]],
 	"dragon_god": [["Head", "head"], ["Chest", "back"], ["Hips", "tail"], ["LeftUpperArm", "arm_l"], ["RightUpperArm", "arm_r"]],
-	"loykrathong": [["Head", "head"], ["Chest", "back"], ["Hips", "belt"], ["LeftUpperArm", "arm_l"], ["RightUpperArm", "arm_r"]],
+	"loykrathong": [["Head", "head"], ["Chest", "back"], ["Hips", "belt"]],
 	"maze_sovereign": [["Head", "head"], ["Chest", "back"], ["Hips", "belt"], ["LeftUpperArm", "arm_l"], ["RightUpperArm", "arm_r"]],
-	"santa": [["Head", "head"], ["Chest", "back"], ["Hips", "belt"], ["LeftUpperArm", "arm_l"], ["RightUpperArm", "arm_r"]],
+	"santa": [["Head", "head"], ["Chest", "back"]],
 }
 ## Each layer's look: sway (tip offset in model units), speed and lag down the piece,
 ## glow share, and for the cloth sheets the pattern, trim and lining (costume.gdshaderinc).
 const STYLE := {
 	"kitsune": {"solid": {"sway": Vector3(0.034, 0.014, 0.024), "speed": 1.3, "lag": 2.4, "fur": 1.0}},
-	"celestial": {"solid": {"sway": Vector3(0.0, 0.012, -0.018), "speed": 1.1, "lag": 1.0, "glow": 0.03},
-		"sheet": {"pattern": 2.0, "trim": Color("ffd56a"), "trim_width": 0.06, "lining": Color("cfd6ff"), "speck": Color("ffe28a"), "glow": 0.08, "sway": Vector3(0.004, 0.0, -0.01), "speed": 1.3}},
+	"celestial": {"solid": {"sway": Vector3(0.012, 0.0, -0.02), "speed": 1.2, "lag": 1.6, "glow": 0.03},
+		"sheet": {"pattern": 2.0, "trim": Color("f6dfa8"), "trim_width": 0.022, "lining": Color("aebcf2"), "speck": Color("ffe9a8"), "glow": 0.06, "sway": Vector3(0.01, 0.0, -0.028), "speed": 1.15, "lag": 2.4},
+		"sheet2": {"trim": Color("f6dfa8"), "trim_width": 0.05, "lining": Color("c9d8ff"), "sway": Vector3(0.012, 0.0, -0.02), "speed": 1.2, "lag": 1.6}},
 	"royal": {"finish": {"sway": Vector3(0.01, 0.0, 0.034), "speed": 1.2, "lag": 2.6}},
 	"shadow": {"finish": {"sway": Vector3(0.0, 0.03, 0.055), "speed": 1.5, "lag": 1.1}},
 	"seafoam": {"finish": {"sway": Vector3(0.022, 0.02, 0.05), "speed": 1.5, "lag": 2.6}},
@@ -94,11 +95,11 @@ const STYLE := {
 	"dragon_god": {"solid": {"sway": Vector3(0.05, 0.016, 0.02), "speed": 1.15, "lag": 3.0, "glow": 0.05},
 		"sheet": {"pattern": 4.0, "trim": Color("ffd24a"), "trim_width": 0.05, "lining": Color("0d4a40"), "speck": Color("b8ffe0"), "sway": Vector3(0.01, 0.0, -0.03), "speed": 1.2, "lag": 2.6, "glow": 0.04},
 		"sheet2": {"pattern": 4.0, "trim": Color("ffd24a"), "trim_width": 0.11, "lining": Color("0d4a40"), "speck": Color("b8ffe0"), "glow": 0.04}},
-	"loykrathong": {"solid": {"sway": Vector3(0.006, 0.0, -0.012), "speed": 1.4, "lag": 1.6, "glow": 0.06},
-		"sheet": {"pattern": 0.0, "trim": Color("e8264a"), "trim_width": 0.07, "lining": Color("c98a18"), "sway": Vector3(0.008, 0.0, -0.022), "speed": 1.3, "lag": 2.2, "glow": 0.08},
-		"sheet2": {"pattern": 0.0, "trim": Color("ffcf3a"), "trim_width": 0.16, "lining": Color("8a1428"), "sway": Vector3(0.01, 0.0, 0.016), "speed": 1.5, "lag": 1.8}},
-	# Santa's hat tip and pompom sway a little.
-	"santa": {"solid": {"sway": Vector3(0.012, 0.0, -0.016), "speed": 1.6, "lag": 2.2, "glow": 0.04}},
+	"loykrathong": {"solid": {"sway": Vector3(0.012, 0.0, -0.026), "speed": 1.3, "lag": 2.2, "glow": 0.05},
+		"sheet": {"trim": Color("a8142e"), "trim_width": 0.045, "lining": Color("c98a18"), "sway": Vector3(0.012, 0.0, -0.026), "speed": 1.3, "lag": 2.2, "glow": 0.05},
+		"sheet2": {"trim": Color("f3c257"), "trim_width": 0.05, "lining": Color("8a1428"), "sway": Vector3(0.014, 0.0, -0.024), "speed": 1.4, "lag": 1.8}},
+	"santa": {"solid": {"sway": Vector3(0.014, 0.0, -0.022), "speed": 1.5, "lag": 2.0, "glow": 0.04},
+		"sheet": {"trim": Color("f3c257"), "trim_width": 0.05, "lining": Color("7a0a1c"), "sway": Vector3(0.014, 0.0, -0.022), "speed": 1.5, "lag": 2.0}},
 	# The sovereign: glints sweep up its gold (shimmer) and its halo and gems breathe (pulse).
 	"maze_sovereign": {"solid": {"sway": Vector3(0.012, 0.0, 0.016), "speed": 1.3, "lag": 1.6, "glow": 0.07, "shimmer": 0.9, "pulse": 0.35},
 		"sheet": {"pattern": 5.0, "trim": Color("e0a32a"), "trim_width": 0.055, "lining": Color("8a1022"), "speck": Color("d9a030"), "sway": Vector3(0.012, 0.0, -0.034), "speed": 1.1, "lag": 2.6, "glow": 0.05, "shimmer": 0.6},
@@ -123,9 +124,9 @@ const MOTES := {
 	"maze_sovereign": {"n": 2, "shape": 5.0, "align": 1.0, "color": Color("ffd24a"), "size": 0.74, "r": [0.46, 0.52], "y": [0.35, 1.0], "orbit": 1.0, "bob": 0.08, "additive": 1.0},
 }
 
-## How far a costume's headpiece lifts the name plates above it (the sovereign's crown and
-## finial stand past where the plates sit).
-const PLATE_LIFT := {"maze_sovereign": 0.5}
+## How far a costume's headpiece lifts the name plates above it (crowns, a halo, the hat's
+## tip stand past where the plates sit).
+const PLATE_LIFT := {"maze_sovereign": 0.5, "loykrathong": 0.62, "celestial": 0.4, "santa": 0.2}
 
 static var _meshes := {}
 static var _materials := {}
@@ -181,9 +182,9 @@ static func mesh_of(id: String, part: String, winged: bool) -> ArrayMesh:
 		"sakura": _sakura(b, part)
 		"midnight": _midnight(b, part, winged)
 		"dragon_god": _dragon(b, part, winged)
-		"loykrathong": _loykrathong(b, part)
+		"loykrathong": _loykrathong(b, part, winged)
 		"maze_sovereign": _sovereign(b, part, winged)
-		"santa": _santa(b, part)
+		"santa": _santa(b, part, winged)
 	var mesh := _commit(b)
 	if _meshes.size() >= CACHE_LIMIT:
 		_meshes.erase(_meshes.keys()[0])
@@ -683,50 +684,33 @@ const HOLY_WHITE := Color("fbfaff")
 static func _celestial(b: Dictionary, part: String, winged: bool) -> void:
 	match part:
 		"head":
-			# The halo: a bright ring with six little stars, floating over the crown.
-			var at := Vector3(0, 1.12, -0.05)
-			var tilt := Basis(Vector3.RIGHT, deg_to_rad(-14.0))
-			_prim(b, "glow", MeshKit.torus(), Color("ffc83a"), at, Vector3(0.4, 0.3, 0.4), Vector3.ZERO, Vector2.ZERO, tilt)
-			_prim(b, "glow", MeshKit.torus(), Color("fff4c8"), at + Vector3(0, 0.006, 0), Vector3(0.37, 0.1, 0.37), Vector3.ZERO, Vector2.ZERO, tilt)
-			for k in 8:
-				var a := TAU * float(k) / 8.0
-				var p := at + tilt * Vector3(cos(a) * 0.2, 0, sin(a) * 0.2)
-				_flat(b, "glow", _star(0.045 if k % 2 == 0 else 0.03, 0.014, 4), Transform3D(Basis.IDENTITY, p + Vector3(0, 0.01, 0)), 0.008, Color.WHITE, Color("ffe07a"))
-			# Little wings at the temples.
+			# Ribbons of starlight from the circlet, falling behind the hair.
 			for side in [-1.0, 1.0]:
-				var root := Vector3(side * 0.235, 0.82, -0.04)
-				for k in 3:
-					var dir := Vector3(side * 0.55, 1.0 - 0.3 * k, -0.45).normalized()
-					var xf := Transform3D(_along(dir) * Basis(Vector3.UP, side * 1.2), root)
-					_flat(b, "solid", _leaf(0.14 - 0.028 * k, 0.05), xf, 0.007, HOLY_WHITE, [HOLY_WHITE, HOLY_WHITE, Color("eef0ff"), Color("ffeab0"), HOLY_GOLD, Color("ffeab0"), Color("eef0ff"), HOLY_WHITE])
+				_ribbon(b, "sheet2", [Vector3(side * 0.085, 0.855, -0.14), Vector3(side * 0.12, 0.8, -0.205), Vector3(side * 0.15, 0.68, -0.235), Vector3(side * 0.165, 0.52, -0.23)], 0.026, 0.044,
+					[Color("fff6dc"), HOLY_WHITE, Color("c6d6fd")], side)
+				_flat(b, "solid", _star(0.03, 0.01, 4), Transform3D(Basis(Vector3.UP, side * 0.4), Vector3(side * 0.165, 0.5, -0.23)), 0.008, Color("fff6c8"), HOLY_GOLD, Vector2(1.0, side))
 		"back":
-			_capelet(b, "sheet", 0.62, 0.17, 1.4, 0.115, 0.215, Color("f4f2ff"), Color("dcdcff"), 5.0, 0.1)
-			# A gold star clasp at the throat.
-			_flat(b, "glow", _star(0.042, 0.018, 5), Transform3D(Basis.IDENTITY, Vector3(0, 0.575, 0.128)), 0.012, Color("fff6c8"), HOLY_GOLD)
-			if not winged:
-				for side in [-1.0, 1.0]:
-					_feather_wing(b, side)
+			# The night still on the robe: long under its own wings, a short mantle under the gear's.
+			if winged:
+				_capelet(b, "sheet", 0.6, 0.2, 1.25, 0.125, 0.225, HOLY_WHITE, Color("c3d3fc"), 5.0, 0.1)
+			else:
+				_long_cape(b, "sheet", 0.585, 0.5, 0.25, 0.47, HOLY_WHITE, Color("a3bbf8"), 3.0)
 
 
-## One small feathered wing on the back (side -1 / 1): long flight feathers fanned out
-## and up, a row of shorter coverts over them.
-static func _feather_wing(b: Dictionary, side: float) -> void:
-	var root := Vector3(side * 0.045, 0.555, -0.085)
-	var across := Vector3(side, 0.0, -0.32).normalized()
-	var up := Vector3(0, 1, -0.22).normalized()
-	var rows := [[7, 1.0, 0.0, Color("e4e7ff")], [5, 0.62, -0.012, Color("f4f2ff")]]
-	for row in rows:
-		var count: int = row[0]
-		for k in count:
-			var f := float(k) / float(count - 1)
-			var ang := deg_to_rad(lerpf(78.0, -22.0, f))
-			var dir := (across * cos(ang) + up * sin(ang)).normalized()
-			var length: float = (0.16 + 0.12 * sin(PI * clampf(f * 1.1, 0.0, 1.0))) * float(row[1])
-			var at := root + dir * 0.02 + across.cross(up) * float(row[2]) * side
-			var xf := _plane(at, dir.cross(across.cross(up)), dir)
-			var tipc := Color("ffe6a0") if row[1] > 0.9 else Color("e8eaff")
-			var col: Color = row[3]
-			_flat(b, "solid", _leaf(length, 0.05), xf, 0.008, col, [col, HOLY_WHITE, HOLY_WHITE, HOLY_WHITE.lerp(tipc, 0.5), tipc, HOLY_WHITE.lerp(tipc, 0.5), HOLY_WHITE, HOLY_WHITE], _hang(root, 0.3, 0.0))
+## A ribbon through [param ctrl], [param w0] to [param w1] wide, its face turned back; it
+## hangs free from its first point.
+static func _ribbon(b: Dictionary, layer: String, ctrl: Array, w0: float, w1: float, tints: Array, phase := 0.0) -> void:
+	var path := _spline(ctrl, 5)
+	var last := path.size() - 1
+	_surface(b, layer, path.size(), 3,
+		func(u: float, v: float) -> Vector3:
+			var f := v * last
+			var i := mini(int(f), last - 1)
+			var end := smoothstep(0.92, 1.0, v) * absf(u - 0.5) * 0.05
+			return (path[i] as Vector3).lerp(path[i + 1], f - i) + Vector3((u - 0.5) * lerpf(w0, w1, v), -end, -0.008 * cos((u - 0.5) * PI)),
+		func(_u: float, v: float) -> Color: return Tailor.shade(tints, v),
+		func(_u: float, v: float) -> Vector2: return Vector2(pow(v, 1.3), phase),
+		func(_p: Vector3) -> Vector3: return Vector3.FORWARD)
 
 
 # --- Royal (ราชันทองคำ) --------------------------------------------------------------------
@@ -1139,130 +1123,40 @@ static func _dragon_arm(b: Dictionary, side: float) -> void:
 # --- Loy Krathong (ชุดลอยกระทง) ------------------------------------------------------------
 
 const THAI_GOLD := Color("ffcf3a")
-const THAI_GOLD_DEEP := Color("c98a18")
-const THAI_GOLD_LIGHT := Color("fff0a8")
-const THAI_RUBY := Color("e8264a")
-const THAI_LOTUS := Color("ff8fc8")
-const THAI_LOTUS_DEEP := Color("e8508f")
+const THAI_CRIMSON := Color("b01230")
+const THAI_LEAF := Color("2a8a68")
 
 
-static func _loykrathong(b: Dictionary, part: String) -> void:
+## What sways on the court dress (CostumeOutfit draws the rest): the flower strings (uba) of
+## the chada, the long end of the sabai down the back, the silk tails of the belt.
+static func _loykrathong(b: Dictionary, part: String, winged: bool) -> void:
 	match part:
 		"head":
-			_lk_crown(b)
+			for k in 2:
+				var top := Vector3(-0.226 - 0.012 * k, 0.838, 0.034 - 0.03 * k)
+				var long: float = [0.2, 0.155][k]
+				var free := _drop(top.y, long, 0.4 * k)
+				for i in 6:
+					var u := (i + 0.5) / 6.0
+					_prim(b, "glow", _dot(), Color("fff6e4") if i % 2 == 0 else Color("f3c257"), top - Vector3(0.006 * u, u * long * 0.72, 0), Vector3.ONE * (0.021 if i % 2 == 0 else 0.014), Vector3.ZERO, free)
+				for i in 3:
+					var way := Basis(Vector3.UP, TAU * i / 3.0) * Basis(Vector3.RIGHT, 0.24)
+					_flat(b, "solid", _leaf(0.05, 0.03), Transform3D(way * Basis(Vector3.BACK, PI), top - Vector3(0.006, long * 0.74, 0)), 0.006, Color("ff9cc4"), Color("ff6fa8"), free)
 		"back":
-			_lk_sabai(b)
+			var long := 0.2 if winged else 0.42
+			_ribbon(b, "sheet", [Vector3(0.1, 0.6, -0.075), Vector3(0.105, 0.545, -0.118), Vector3(0.1, 0.56 - long * 0.5, -0.15), Vector3(0.094, 0.56 - long, -0.185)], 0.088, 0.112,
+				[Color("ffe2a0"), Color("f8cf80"), Color("ffe9b4")])
+			_fringe_of(b, Vector3(0.094, 0.555 - long, -0.185), 0.1, 5, THAI_GOLD)
 		"belt":
-			_lk_belt(b)
-		"arm_l", "arm_r":
-			var side := 1.0 if part == "arm_l" else -1.0
-			var at := Vector3(side * 0.162, 0.565, 0.022)
-			var turn := Basis(Vector3.FORWARD, side * deg_to_rad(26.0))
-			# A gold armlet (พาหุรัด) with a flame-shaped kanok point rising from it.
-			_prim(b, "solid", MeshKit.torus(), THAI_GOLD, at, Vector3(0.092, 0.2, 0.088), Vector3.ZERO, Vector2.ZERO, turn)
-			var tip := at + turn * Vector3(side * 0.03, 0.01, 0.04)
-			var xf := _plane(tip, turn * Vector3(1, 0, 0), turn * Vector3(0, 1, 0), 1.0)
-			_flat(b, "solid", _leaf(0.06, 0.038), xf, 0.006, THAI_GOLD, THAI_GOLD_DEEP)
-			_prim(b, "glow", _dot(), THAI_RUBY, tip + turn * Vector3(0, 0.014, 0.006), Vector3.ONE * 0.018)
+			for side in [-1.0, 1.0]:
+				_ribbon(b, "sheet2", [Vector3(side * 0.095, 0.395, -0.1), Vector3(side * 0.125, 0.32, -0.155), Vector3(side * 0.14, 0.22, -0.185), Vector3(side * 0.16, 0.115, -0.2)], 0.046, 0.066,
+					[THAI_LEAF, THAI_LEAF, Color("35a880")] if side < 0.0 else [THAI_CRIMSON, THAI_CRIMSON, Color("dc4a66")], side)
 
 
-## The lotus crown: a gold band round the head ringed with lotus petals, a tiered spire
-## (ยอดชฎา) rising from a lotus bud, gems, and gold ear ornaments (กรรเจียก) at the sides.
-static func _lk_crown(b: Dictionary) -> void:
-	var c := Vector3(0, 0.955, -0.01)
-	var tilt := Basis(Vector3.RIGHT, deg_to_rad(-8.0))
-	var at := func(p: Vector3) -> Vector3: return c + tilt * p
-	_prim(b, "solid", MeshKit.cylinder(), THAI_GOLD, at.call(Vector3(0, 0.0, 0)), Vector3(0.262, 0.05, 0.25), Vector3.ZERO, Vector2.ZERO, tilt)
-	_prim(b, "solid", MeshKit.torus(), THAI_GOLD_DEEP, at.call(Vector3(0, -0.024, 0)), Vector3(0.276, 0.18, 0.264), Vector3.ZERO, Vector2.ZERO, tilt)
-	# Lotus petals round the band, pink tipped, pointing up and out.
-	for k in 10:
-		var a := TAU * float(k) / 10.0
-		var dir := Vector3(sin(a), 0, cos(a))
-		var base: Vector3 = at.call(dir * 0.12 + Vector3(0, 0.03, 0))
-		var up := (tilt * (Vector3.UP + dir * 0.45)).normalized()
-		var xf := _plane(base, tilt * Vector3(cos(a), 0, -sin(a)), up, 1.0)
-		_flat(b, "solid", _leaf(0.085, 0.05), xf, 0.007, THAI_LOTUS if k % 2 == 0 else THAI_GOLD_LIGHT, THAI_GOLD_DEEP)
-		_prim(b, "glow", _dot(), [THAI_RUBY, Color("2fd8a8")][k % 2], at.call(dir * 0.133 + Vector3(0, 0.0, 0)), Vector3(0.022, 0.022, 0.012), Vector3.ZERO, Vector2.ZERO, Basis(Vector3.UP, a))
-	# The spire: a lotus bud on a cap, then five gold tiers narrowing to a fine point.
-	_prim(b, "solid", MeshKit.hemisphere(), THAI_GOLD, at.call(Vector3(0, 0.03, 0)), Vector3(0.2, 0.12, 0.19), Vector3.ZERO, Vector2.ZERO, tilt)
-	var y := 0.09
-	for k in 5:
-		var w := lerpf(0.13, 0.045, float(k) / 4.0)
-		_prim(b, "solid", MeshKit.cylinder(), THAI_GOLD if k % 2 == 0 else THAI_GOLD_LIGHT, at.call(Vector3(0, y, 0)), Vector3(w, 0.028, w), Vector3.ZERO, Vector2.ZERO, tilt)
-		y += 0.034
-	_prim(b, "solid", MeshKit.cone(), THAI_GOLD, at.call(Vector3(0, y + 0.06, 0)), Vector3(0.036, 0.13, 0.036), Vector3.ZERO, Vector2.ZERO, tilt)
-	_prim(b, "glow", _dot(), Color("fff6d8"), at.call(Vector3(0, y + 0.13, 0)), Vector3.ONE * 0.024)
-	_prim(b, "glow", _dot(), THAI_RUBY, at.call(Vector3(0, 0.07, 0.112)), Vector3(0.034, 0.04, 0.02))
-	# Gold flowers on the band over each temple, a tassel of beads hanging from each.
-	for side in [-1.0, 1.0]:
-		var root: Vector3 = at.call(Vector3(side * 0.128, 0.0, 0.05))
-		for k in 5:
-			var a := TAU * float(k) / 5.0
-			var xf := _plane(root + Vector3(side * 0.008, 0, 0), Vector3(0, cos(a), sin(a)), Vector3(side, 0, 0).cross(Vector3(0, cos(a), sin(a))), 1.0)
-			_flat(b, "solid", _leaf(0.034, 0.024), Transform3D(xf.basis, root + Vector3(0, cos(a), sin(a)) * 0.004 + Vector3(side * 0.01, 0, 0)), 0.004, THAI_LOTUS, THAI_GOLD_DEEP)
-		_prim(b, "glow", _dot(), THAI_GOLD_LIGHT, root + Vector3(side * 0.016, 0, 0), Vector3.ONE * 0.022)
-		var pts := _bezier(root, root + Vector3(side * 0.01, -0.03, 0.01), root + Vector3(side * 0.012, -0.07, 0.0), root + Vector3(side * 0.01, -0.1, -0.005), 6)
-		_sweep(b, "solid", pts, 5, func(_t: float) -> float: return 0.006, func(t: float) -> Color: return THAI_GOLD.lerp(THAI_GOLD_DEEP, t),
-			func(t: float) -> Vector2: return Vector2(t, side))
-		_prim(b, "glow", _dot(), THAI_RUBY, pts[pts.size() - 1], Vector3.ONE * 0.02, Vector3.ZERO, Vector2(1.0, side))
-
-
-## The gold sabai (สไบ): a sash wound from the right hip over the left shoulder, a broad
-## gold collar (สังวาล) with a pendant, and the sabai's long end hanging down the back.
-static func _lk_sabai(b: Dictionary) -> void:
-	var centre := Vector3(0, 0.52, 0.035)
-	var tilt := Basis(Vector3.FORWARD, deg_to_rad(-34.0))
-	# The band round the torso, in the tilted plane (ellipse round the chest).
-	_surface(b, "sheet", 33, 4,
-		func(u: float, v: float) -> Vector3:
-			var a := v * TAU + PI
-			var r := Vector3(sin(a) * 0.14, (u - 0.5) * 0.08, cos(a) * 0.132)
-			return centre + tilt * r,
-		func(u: float, _v: float) -> Color: return THAI_GOLD.lerp(THAI_GOLD_DEEP, absf(u - 0.5) * 0.8),
-		func(_u: float, _v: float) -> Vector2: return Vector2.ZERO,
-		func(p: Vector3) -> Vector3: return Vector3(p.x - centre.x, 0.0, p.z - centre.z))
-	# The hanging end, from the back of the left shoulder down past the waist.
-	var top := centre + tilt * Vector3(0.05, 0.0, -0.12)
-	_surface(b, "sheet", 12, 4,
-		func(u: float, v: float) -> Vector3:
-			var w := lerpf(0.07, 0.085, v)
-			return top + Vector3((u - 0.5) * w + v * 0.02, -v * 0.3, -0.02 - v * 0.05),
-		func(_u: float, v: float) -> Color: return THAI_GOLD.lerp(THAI_GOLD_LIGHT, v * 0.4),
-		func(_u: float, v: float) -> Vector2: return Vector2(v, 0.6),
-		func(_p: Vector3) -> Vector3: return Vector3(0, 0, -1))
-	# A fringe of gold beads at its end.
-	for k in 5:
-		var x := lerpf(-0.04, 0.045, float(k) / 4.0)
-		_prim(b, "solid", _dot(), THAI_GOLD_DEEP, top + Vector3(x + 0.02, -0.31, -0.07), Vector3.ONE * 0.016, Vector3.ZERO, Vector2(1.0, 0.6))
-	# The collar: a gold crescent across the chest with rubies, a pendant in the middle.
-	var collar := _bezier(Vector3(-0.1, 0.6, 0.1), Vector3(-0.06, 0.55, 0.15), Vector3(0.06, 0.55, 0.15), Vector3(0.1, 0.6, 0.1), 9)
-	_sweep(b, "solid", collar, 6, func(t: float) -> float: return 0.012 - 0.004 * absf(t - 0.5), func(_t: float) -> Color: return THAI_GOLD, func(_t: float) -> Vector2: return Vector2.ZERO)
-	for k in [2, 4, 6]:
-		_prim(b, "glow", _dot(), THAI_RUBY if k != 4 else Color("2fd8a8"), collar[k] + Vector3(0, -0.006, 0.01), Vector3.ONE * 0.02)
-	var pendant := Vector3(0, 0.525, 0.152)
-	var pxf := _plane(pendant, Vector3.RIGHT, Vector3(0, -1, 0.15), 1.0)
-	_flat(b, "solid", _leaf(0.05, 0.04), pxf, 0.008, THAI_GOLD, THAI_GOLD_DEEP)
-	_prim(b, "glow", _dot(), THAI_RUBY, pendant + Vector3(0, -0.02, 0.008), Vector3(0.022, 0.026, 0.014))
-
-
-## The belt (เข็มขัด): a gold band round the waist, a jewelled buckle, and the front panel
-## (ชายไหว) hanging from it in gold-trimmed silk.
-static func _lk_belt(b: Dictionary) -> void:
-	_prim(b, "solid", MeshKit.cylinder(), THAI_GOLD, Vector3(0, 0.392, 0.035), Vector3(0.29, 0.05, 0.266))
-	_prim(b, "solid", MeshKit.torus(), THAI_GOLD_DEEP, Vector3(0, 0.374, 0.035), Vector3(0.298, 0.08, 0.274))
-	var buckle := Vector3(0, 0.392, 0.172)
-	_prim(b, "solid", _dot(), THAI_GOLD, buckle, Vector3(0.09, 0.07, 0.03))
-	_prim(b, "glow", _dot(), THAI_RUBY, buckle + Vector3(0, 0, 0.014), Vector3(0.038, 0.034, 0.016))
-	for side in [-1.0, 1.0]:
-		_prim(b, "glow", _dot(), Color("2fd8a8"), buckle + Vector3(side * 0.03, 0, 0.01), Vector3.ONE * 0.016)
-	_surface(b, "sheet2", 9, 4,
-		func(u: float, v: float) -> Vector3:
-			var w := lerpf(0.09, 0.07, v)
-			var point := (1.0 - absf(u * 2.0 - 1.0)) * 0.03 * smoothstep(0.8, 1.0, v)
-			return buckle + Vector3((u - 0.5) * w, -0.03 - v * 0.17 - point, 0.002 - v * 0.012),
-		func(_u: float, v: float) -> Color: return THAI_RUBY.lerp(Color("b81a3a"), v),
-		func(_u: float, v: float) -> Vector2: return Vector2(v, 0.0),
-		func(_p: Vector3) -> Vector3: return Vector3(0, 0, 1))
+## Little gold drops along the foot of a hanging cloth.
+static func _fringe_of(b: Dictionary, at: Vector3, width: float, n: int, color: Color) -> void:
+	for k in n:
+		_prim(b, "solid", _dot(), color, at + Vector3(width * ((k + 0.5) / n - 0.5), -0.008, 0), Vector3(0.012, 0.022, 0.012), Vector3.ZERO, Vector2(1.0, 0.0))
 
 
 # --- Sovereign of all under heaven (เทพราชันหนึ่งในใต้หล้า, MazeCrown) -------------------------
@@ -1478,86 +1372,33 @@ static func _dragon_horn_gold(b: Dictionary, ctrl: Array, fat: float) -> void:
 
 # --- Santa (ชุดซานต้า, Christmas) ------------------------------------------------------------
 
-const SANTA_RED := Color("d8202f")
+const SANTA_RED := Color("d2202f")
 const SANTA_RED_DEEP := Color("9a1020")
 const FUR := Color("fbfbff")
-const FUR_SHADE := Color("dfe6f2")
-const SANTA_BLACK := Color("1e1a1c")
 const SANTA_GOLD := Color("ffcf3a")
+## Where the hat's tip comes out of its gold ring (santa_costume.gd draws the cap).
+const SANTA_TIP := Vector3(0.104, 1.086, -0.046)
 
 
-static func _santa(b: Dictionary, part: String) -> void:
+## What sways on the winter coat (CostumeOutfit draws the rest): the tip of the hat with its
+## pompom and bell, the tails of the wreath's bow (short ones under gear wings).
+static func _santa(b: Dictionary, part: String, winged: bool) -> void:
 	match part:
 		"head":
-			_santa_hat(b)
+			var pts := _spline([SANTA_TIP - Vector3(0.012, 0.01, 0), SANTA_TIP + Vector3(0.062, 0.022, -0.012), SANTA_TIP + Vector3(0.122, -0.026, -0.024), SANTA_TIP + Vector3(0.15, -0.105, -0.03)], 4)
+			_sweep(b, "solid", pts, 9, func(t: float) -> float: return lerpf(0.048, 0.022, pow(t, 1.1)),
+				func(t: float) -> Color: return SANTA_RED.lerp(SANTA_RED_DEEP, t * 0.3),
+				func(t: float) -> Vector2: return Vector2(t * t, 0.0))
+			var tip: Vector3 = pts[pts.size() - 1] + Vector3(0.004, -0.022, 0)
+			_prim(b, "solid", MeshKit.torus(), SANTA_GOLD, tip + Vector3(-0.003, 0.018, 0), Vector3(0.056, 0.05, 0.056), Vector3.ZERO, Vector2(1.0, 0.0))
+			_prim(b, "solid", _dot(), FUR, tip + Vector3(0, -0.014, 0), Vector3.ONE * 0.08, Vector3.ZERO, Vector2(1.0, 0.0))
+			for k in 9:
+				var d := Vector3(sin(k * 2.4) * sqrt(1.0 - pow(k / 4.5 - 0.9, 2.0)), 0.9 - k / 4.5, cos(k * 2.4) * sqrt(1.0 - pow(k / 4.5 - 0.9, 2.0)))
+				_prim(b, "solid", _dot(), FUR, tip + Vector3(0, -0.014, 0) + d * 0.022, Vector3.ONE * 0.05, Vector3.ZERO, Vector2(1.0, 0.0))
 		"back":
-			_santa_collar(b)
-		"belt":
-			_santa_belt(b)
-		"arm_l", "arm_r":
-			var side := 1.0 if part == "arm_l" else -1.0
-			var at := Vector3(side * 0.16, 0.56, 0.022)
-			var turn := Basis(Vector3.FORWARD, side * deg_to_rad(26.0))
-			# A fluffy fur cuff: a fat white torus with a few tufts round it.
-			_prim(b, "solid", MeshKit.torus(), FUR, at, Vector3(0.112, 0.36, 0.106), Vector3.ZERO, Vector2.ZERO, turn)
-			for k in 6:
-				var a := TAU * float(k) / 6.0
-				_prim(b, "solid", _dot(), FUR if k % 2 == 0 else FUR_SHADE, at + turn * Vector3(cos(a) * 0.05, 0.0, sin(a) * 0.048), Vector3.ONE * 0.034)
-
-
-## The Santa hat: a red cap over the head under a fat fur brim, its tip curving up, back
-## and over to one side, a white pompom at the end.
-static func _santa_hat(b: Dictionary) -> void:
-	var c := Vector3(0, 0.948, -0.012)
-	var tilt := Basis(Vector3.RIGHT, deg_to_rad(-10.0)) * Basis(Vector3.FORWARD, deg_to_rad(-6.0))
-	var at := func(p: Vector3) -> Vector3: return c + tilt * p
-	_prim(b, "solid", MeshKit.hemisphere(), SANTA_RED, at.call(Vector3(0, 0.012, 0)), Vector3(0.262, 0.2, 0.25), Vector3.ZERO, Vector2.ZERO, tilt)
-	# The tip: a sweep from the crown, up and back, flopping down over the left side.
-	var root: Vector3 = at.call(Vector3(0, 0.08, 0))
-	var pts := _bezier(root, root + Vector3(0.0, 0.12, -0.03), root + Vector3(0.1, 0.17, -0.08), root + Vector3(0.17, 0.07, -0.1), 12)
-	_sweep(b, "solid", pts, 9, func(t: float) -> float: return lerpf(0.105, 0.022, pow(t, 0.8)),
-		func(t: float) -> Color: return SANTA_RED.lerp(SANTA_RED_DEEP, t * 0.45),
-		func(t: float) -> Vector2: return Vector2(t * t, 0.0))
-	# The pompom, swaying with the tip's end.
-	var tip: Vector3 = pts[pts.size() - 1]
-	_prim(b, "solid", _dot(), FUR, tip + Vector3(0.012, -0.02, 0), Vector3.ONE * 0.075, Vector3.ZERO, Vector2(1.0, 0.0))
-	for k in 5:
-		var a := TAU * float(k) / 5.0
-		_prim(b, "solid", _dot(), FUR_SHADE, tip + Vector3(0.012 + cos(a) * 0.026, -0.02 + sin(a) * 0.026, 0.012), Vector3.ONE * 0.032, Vector3.ZERO, Vector2(1.0, 0.0))
-	# The fur brim: a fat ring with fluffy tufts all round.
-	_prim(b, "solid", MeshKit.torus(), FUR, at.call(Vector3(0, -0.004, 0)), Vector3(0.29, 0.5, 0.278), Vector3.ZERO, Vector2.ZERO, tilt)
-	for k in 14:
-		var a := TAU * float(k) / 14.0
-		var p: Vector3 = at.call(Vector3(sin(a) * 0.14, -0.004 + 0.012 * float(k % 2), cos(a) * 0.134))
-		_prim(b, "solid", _dot(), FUR if k % 3 != 0 else FUR_SHADE, p, Vector3.ONE * 0.05)
-	# A little gold holly-berry pin at the front of the brim.
-	_prim(b, "glow", _dot(), Color("ff3040"), at.call(Vector3(0.035, 0.012, 0.15)), Vector3.ONE * 0.022)
-	_prim(b, "glow", _dot(), Color("ff3040"), at.call(Vector3(0.012, 0.024, 0.152)), Vector3.ONE * 0.02)
-	var leaf_xf := _plane(at.call(Vector3(-0.012, 0.016, 0.152)), Vector3(1, 0.3, 0).normalized(), Vector3(-0.3, 1, 0).normalized(), 1.0)
-	_flat(b, "solid", _leaf(0.05, 0.026), leaf_xf, 0.004, Color("2f9a4a"), Color("1a6a30"))
-
-
-## The fur collar round the neck, a fur strip down the front with gold buttons.
-static func _santa_collar(b: Dictionary) -> void:
-	_prim(b, "solid", MeshKit.torus(), FUR, Vector3(0, 0.625, 0.03), Vector3(0.25, 0.55, 0.24))
-	for k in 12:
-		var a := TAU * float(k) / 12.0
-		_prim(b, "solid", _dot(), FUR if k % 2 == 0 else FUR_SHADE, Vector3(sin(a) * 0.118, 0.62 + 0.01 * float(k % 2), 0.03 + cos(a) * 0.112), Vector3.ONE * 0.05)
-	# The front strip of fur from the collar to the belt, three gold buttons on it.
-	_prim(b, "solid", MeshKit.box(), FUR, Vector3(0, 0.5, 0.15), Vector3(0.05, 0.2, 0.024), Vector3(-8, 0, 0))
-	for k in 3:
-		_prim(b, "glow", _dot(), SANTA_GOLD, Vector3(0, 0.565 - 0.055 * float(k), 0.163 + 0.004 * float(k)), Vector3(0.026, 0.026, 0.014))
-
-
-## The black belt with its gold buckle, over a fur hem round the hips.
-static func _santa_belt(b: Dictionary) -> void:
-	_prim(b, "solid", MeshKit.cylinder(), SANTA_BLACK, Vector3(0, 0.395, 0.035), Vector3(0.292, 0.05, 0.268))
-	var buckle := Vector3(0, 0.395, 0.17)
-	_prim(b, "solid", MeshKit.box(), SANTA_GOLD, buckle, Vector3(0.075, 0.06, 0.016))
-	_prim(b, "solid", MeshKit.box(), SANTA_BLACK, buckle + Vector3(0, 0, 0.006), Vector3(0.045, 0.032, 0.012))
-	_prim(b, "glow", _dot(), Color("fff0a0"), buckle + Vector3(0.026, 0.02, 0.01), Vector3.ONE * 0.012)
-	# The hem: a ring of fur tufts lower down.
-	_prim(b, "solid", MeshKit.torus(), FUR, Vector3(0, 0.3, 0.035), Vector3(0.31, 0.45, 0.29))
-	for k in 14:
-		var a := TAU * float(k) / 14.0
-		_prim(b, "solid", _dot(), FUR if k % 2 == 0 else FUR_SHADE, Vector3(sin(a) * 0.15, 0.298 - 0.008 * float(k % 2), 0.035 + cos(a) * 0.142), Vector3.ONE * 0.048)
+			for side in [-1.0, 1.0]:
+				var top := Vector3(side * 0.02, 0.42, -0.16) if winged else Vector3(side * 0.018, 0.332, -0.172)
+				var long := 0.15 if winged else 0.24
+				_ribbon(b, "sheet", [top, top + Vector3(side * 0.03, -long * 0.3, -0.03), top + Vector3(side * 0.052, -long * 0.68, -0.045), top + Vector3(side * 0.088, -long, -0.05)], 0.034, 0.066,
+					[SANTA_RED, SANTA_RED, SANTA_RED_DEEP], side)
+				_prim(b, "solid", _dot(), SANTA_GOLD, top + Vector3(side * 0.088, -long - 0.014, -0.05), Vector3.ONE * 0.03, Vector3.ZERO, Vector2(1.0, side))
