@@ -3421,6 +3421,36 @@ func _commit_storage(storage_first: bool) -> void:
 		_queue_cloud_save()
 
 
+## Puts [param amount] of this hero's gold into the shared storage (at most what the hero
+## carries). It is only moved, never earned or spent: no quest or record counts it.
+## Returns what moved.
+func deposit_gold(amount: int) -> int:
+	if not has_profile:
+		return 0
+	var moved := mini(amount, mini(int(profile["gold"]), MAX_SAVE_NUMBER - SharedStorage.gold()))
+	if moved <= 0:
+		return 0
+	SharedStorage.add_gold(moved)
+	profile["gold"] = int(profile["gold"]) - moved
+	_commit_storage(true)
+	gold_changed.emit(profile["gold"])
+	return moved
+
+
+## The other way: gold out of the shared storage into this hero's hand. Returns what moved.
+func withdraw_gold(amount: int) -> int:
+	if not has_profile:
+		return 0
+	var moved := mini(amount, mini(SharedStorage.gold(), MAX_SAVE_NUMBER - int(profile["gold"])))
+	if moved <= 0:
+		return 0
+	profile["gold"] = int(profile["gold"]) + moved
+	SharedStorage.add_gold(-moved)
+	_commit_storage(false)
+	gold_changed.emit(profile["gold"])
+	return moved
+
+
 func _stack_into(list: Array, item: Dictionary) -> bool:
 	if ItemData.is_stackable(item):
 		for existing in list:

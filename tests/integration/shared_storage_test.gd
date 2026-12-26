@@ -5,6 +5,7 @@ extends Node
 ## Game.give_or_store fills it, it survives saving, loading and deleting heroes, rides
 ## in the cloud bundle, and the old per-hero storages move in once: nothing lost, nothing
 ## doubled on a second load, a restored old backup or an old save code imported again.
+## It holds gold too: moved in and out by any hero, never made, lost or counted as earned.
 ## Run with an isolated user directory:
 ## XDG_DATA_HOME=$(mktemp -d) godot --headless --path . res://tests/integration/shared_storage_test.tscn
 
@@ -34,6 +35,8 @@ func _ready() -> void:
 	_test_migration()
 	_test_overflow_migration()
 	_test_backups()
+	_test_gold()
+	await _test_gold_screen()
 	print("SHARED STORAGE: %d checks, %d failures" % [checks, failures])
 	if failures == 0:
 		print("PASS")
@@ -48,6 +51,7 @@ func _reset() -> void:
 		Game.delete_save(i)
 	SharedStorage.items().clear()
 	SharedStorage.migrated().clear()
+	SharedStorage.add_gold(-SharedStorage.gold())
 	SharedStorage.store()
 
 
@@ -381,3 +385,147 @@ func _test_backups() -> void:
 	check(SaveBackup.restore_all(dir) and _count("pink") == 7, "restore all puts the shared storage back with the heroes")
 	SharedStorage.read_file()
 	check(_count("pink") == 7, "on disk too")
+
+
+func _write_storage_file(data: Dictionary) -> void:
+	var file := FileAccess.open(SharedStorage.PATH, FileAccess.WRITE)
+	file.store_string(JSON.stringify(data))
+	file.close()
+
+
+## Gold in the storage: any hero puts it in and takes it out, nothing appears or vanishes.
+func _test_gold() -> void:
+	print("== Gold in the shared storage")
+	_reset()
+	_hero(1, &"warrior", "เศรษฐีคลัง")
+	Game.profile["gold"] = 250000000
+	var told: Array = []
+	var listen := func(value: int): told.append(value)
+	Game.gold_changed.connect(listen)
+	Game.save()
+	var before := Game.profile.duplicate(true)
+	check(SharedStorage.gold() == 0 and Game.withdraw_gold(10) == 0, "an empty storage has no gold to give")
+	check(Game.deposit_gold(0) == 0 and Game.deposit_gold(-50) == 0 and Game.withdraw_gold(-50) == 0 and told.is_empty(), "nothing and less than nothing do nothing")
+	check(Game.deposit_gold(200000000) == 200000000 and int(Game.profile.gold) == 50000000 and SharedStorage.gold() == 200000000, "200 million go in")
+	check(told == [50000000], "gold_changed is told once, with what is left in hand: %s" % str(told))
+	check(Game.deposit_gold(999999999) == 50000000 and int(Game.profile.gold) == 0 and SharedStorage.gold() == 250000000, "at most what the hero carries")
+	var changed: Array = Game.profile.keys().filter(func(key): return Game.profile[key] != before.get(key))
+	changed.erase("saved_at")
+	check(changed == ["gold"], "no quest, achievement or record counts moved gold: %s" % str(changed))
+	var disk: Variant = JSON.parse_string(FileAccess.get_file_as_string(SharedStorage.PATH))
+	check(disk is Dictionary and int(disk.get("gold", -1)) == 250000000, "written to the file at once")
+	check(int(Game._read_slot(1).get("gold", -1)) == 0, "and the hero's own save says the same")
+	SharedStorage.read_file()
+	check(SharedStorage.gold() == 250000000, "a fresh read of the file has it")
+	# Another hero of the account takes it.
+	_hero(2, &"archer", "ธนูยืมเงิน")
+	Game.profile["gold"] = 40
+	check(Game.withdraw_gold(1000000) == 1000000 and int(Game.profile.gold) == 1000040 and SharedStorage.gold() == 249000000, "the archer takes a million of the warrior's gold")
+	check(Game.load_game(1) and int(Game.profile.gold) == 0 and SharedStorage.gold() == 249000000, "back on the warrior: the same storage")
+	check(Game.load_game(2) and int(Game.profile.gold) == 1000040, "the archer kept the million")
+	Game.profile["gold"] = Game.MAX_SAVE_NUMBER - 5
+	check(Game.withdraw_gold(100) == 5 and int(Game.profile.gold) == Game.MAX_SAVE_NUMBER and SharedStorage.gold() == 248999995, "a hero never holds more than a save may")
+	SharedStorage.add_gold(Game.MAX_SAVE_NUMBER)
+	check(SharedStorage.gold() == Game.MAX_SAVE_NUMBER and Game.deposit_gold(100) == 0 and int(Game.profile.gold) == Game.MAX_SAVE_NUMBER, "nor does the storage: a full one takes nothing")
+	Game.gold_changed.disconnect(listen)
+	# The cloud bundle carries it; the storage stays when heroes go.
+	SharedStorage.add_gold(-SharedStorage.gold())
+	SharedStorage.add_gold(777)
+	SharedStorage.store()
+	check(Game.build_cloud_bundle().get("storageGold") == 777, "build_cloud_bundle has storageGold")
+	var text: Variant = JSON.parse_string(Game.cloud_bundle_json())
+	check(text is Dictionary and int(text.get("storageGold", -1)) == 777, "cloud_bundle_json too")
+	SharedStorage.add_gold(1)
+	check(Game.build_cloud_bundle().get("storageGold") == 777, "only what is written to the file is sent")
+	SharedStorage.store()
+	Game.delete_save(2)
+	SharedStorage.read_file()
+	check(SharedStorage.gold() == 778, "deleting a hero keeps it")
+	# A file from before the storage held gold; one with a bad sum; one of the old world.
+	var potion := ItemData.potion("hp_s", 5)
+	_write_storage_file({"version": 1, "epoch": Game.WORLD_EPOCH, "items": [potion], "migrated": {}})
+	check(SharedStorage.read_file() and SharedStorage.gold() == 0 and _count("hp_s") == 5, "a file without gold reads as none, its items stay")
+	for bad: Variant in [-5, 1.5, "มาก", Game.MAX_SAVE_NUMBER * 10, null, []]:
+		_write_storage_file({"version": 1, "epoch": Game.WORLD_EPOCH, "gold": bad, "items": [potion], "migrated": {}})
+		check(not SharedStorage.read_file() and SharedStorage.gold() == 0 and _count("hp_s") == 5 and FileAccess.file_exists(SharedStorage.BAD_PATH), "gold %s: none, the items stay, the file is kept aside" % str(bad))
+		DirAccess.remove_absolute(ProjectSettings.globalize_path(SharedStorage.BAD_PATH))
+	_write_storage_file({"version": 1, "epoch": Game.WORLD_EPOCH - 1, "gold": 5000, "items": [potion], "migrated": {}})
+	check(SharedStorage.read_file() and SharedStorage.gold() == 0 and SharedStorage.size() == 0, "gold from before the world reopened went with the old world")
+	# Backups: like the items, it comes back with "restore all" alone.
+	_reset()
+	_hero(1, &"warrior", "สำรองเหรียญ")
+	Game.profile["gold"] = 900
+	Game.deposit_gold(600)
+	var dir := SaveBackup.backup_now("manual")
+	check(SaveBackup.list()[0].get("storage_gold", -1) == 600, "the backup index tells the gold")
+	Game.deposit_gold(300)
+	check(SaveBackup.restore(dir, 1) and SharedStorage.gold() == 900, "restoring one hero leaves the storage's gold")
+	check(SaveBackup.restore_all(dir) and SharedStorage.gold() == 600, "restore all puts it back")
+	check(Game.load_game(1) and int(Game.profile.gold) == 300, "with the gold the hero held then")
+
+
+## The money strip and the amount picker of the storage screen.
+func _test_gold_screen() -> void:
+	print("== The storage screen's money strip")
+	_reset()
+	_hero(1, &"warrior", "หน้าคลังเหรียญ")
+	Game.profile["gold"] = 384512937
+	var screen := StorageScreen.new()
+	add_child(screen)
+	screen.open_storage()
+	await get_tree().process_frame
+	check(screen._gold.text == "384,512,937" and screen._stored_gold.text == "0", "the strip shows both sums: %s / %s" % [screen._gold.text, screen._stored_gold.text])
+	check(not screen._deposit_gold.disabled and screen._withdraw_gold.disabled, "nothing to take out yet")
+	var picker := func() -> GoldPicker:
+		for child in screen._root.get_children():
+			if child is GoldPicker and not child.is_queued_for_deletion():
+				return child
+		return null
+	var press := func(p: GoldPicker, wanted: String): (p.find_child(wanted, true, false) as Button).pressed.emit()
+	screen._deposit_gold.pressed.emit()
+	var p: GoldPicker = picker.call()
+	check(p != null and p.amount == 384512937, "ฝากเหรียญ opens the picker on everything")
+	press.call(p, "GoldPart25")
+	check(p.amount == 96128234 and p._field.text == "96,128,234", "25%%: %s" % p._field.text)
+	press.call(p, "GoldPart50")
+	check(p.amount == 192256468, "50%%: %d" % p.amount)
+	press.call(p, "GoldPart75")
+	check(p.amount == 288384702, "75%%: %d" % p.amount)
+	press.call(p, "GoldStepPlus10000000")
+	check(p.amount == 298384702, "+10 ล้าน: %d" % p.amount)
+	press.call(p, "GoldStepMinus100000000")
+	check(p.amount == 198384702, "−100 ล้าน: %d" % p.amount)
+	p._read_field("150,000,000")
+	check(p.amount == 150000000 and p._line.text.contains("234,512,937") and p._confirm.text.contains("150,000,000"), "typed with commas: %s · %s" % [p._line.text, p._confirm.text])
+	p._read_field("99999999999999999999")
+	check(p.amount == 384512937, "typing more than there is gives all of it")
+	p._read_field("")
+	check(p.amount == 0 and p._confirm.disabled, "an empty box cannot be confirmed")
+	p._read_field("150000000")
+	press.call(p, "GoldConfirm")
+	await get_tree().process_frame
+	check(SharedStorage.gold() == 150000000 and int(Game.profile.gold) == 234512937, "ฝาก moves it")
+	check(screen._gold.text == "234,512,937" and screen._stored_gold.text == "150,000,000" and not screen._withdraw_gold.disabled, "and the strip follows")
+	screen._withdraw_gold.pressed.emit()
+	p = picker.call()
+	check(p != null and p.amount == 150000000, "ถอนเหรียญ opens on all the storage holds")
+	press.call(p, "GoldCancel")
+	await get_tree().process_frame
+	check(SharedStorage.gold() == 150000000 and picker.call() == null, "ยกเลิก moves nothing")
+	screen._withdraw_gold.pressed.emit()
+	p = picker.call()
+	press.call(p, "GoldConfirm")
+	await get_tree().process_frame
+	check(SharedStorage.gold() == 0 and int(Game.profile.gold) == 384512937, "ถอนทั้งหมด takes it all back")
+	screen._deposit_gold.pressed.emit()
+	screen.close_storage()
+	await get_tree().process_frame
+	check(picker.call() == null and SharedStorage.gold() == 0, "closing the storage closes the picker without a move")
+	Game.profile["gold"] = 0
+	screen.open_storage()
+	await get_tree().process_frame
+	check(screen._deposit_gold.disabled and screen._withdraw_gold.disabled, "no gold anywhere: both buttons are off")
+	check(GoldPicker.steps_for(9) == [1, 10] and GoldPicker.steps_for(384512937) == [10000000, 100000000], "the steps fit the sum")
+	screen.close_storage()
+	screen.queue_free()
+	_reset()

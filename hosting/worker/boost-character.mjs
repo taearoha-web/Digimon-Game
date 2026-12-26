@@ -83,6 +83,7 @@ if (command === 'fetch') {
     next.slots = {};
     next.selectedSlot = 1;
     next.storage = [];
+    next.storageGold = 0;
     next.storageMigrated = {};
     next.storageEpoch = WORLD_EPOCH;
   } else {

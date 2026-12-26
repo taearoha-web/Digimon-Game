@@ -10,8 +10,8 @@ extends Node
 ##     res://tests/tools/save_fixtures.tscn -- [OUT_FILE]
 ##
 ## OUT_FILE defaults to res://hosting/accounts/tests/fixtures/game_profiles.json.
-## "storage" and "storageMigrated" are the shared storage (SharedStorage) as the bundle
-## carries it, filled by the heroes' deposits.
+## "storage", "storageGold" and "storageMigrated" are the shared storage (SharedStorage) as
+## the bundle carries it, filled by the heroes' deposits.
 ## hosting/accounts/tests/account.test.mjs replays that file against the server.
 
 const DEFAULT_OUT := "res://hosting/accounts/tests/fixtures/game_profiles.json"
@@ -38,6 +38,7 @@ func _ready() -> void:
 		"classes": [String(ClassData.LEGACY)] + Array(ClassData.IDS).map(func(id): return String(id)),
 		"profiles": profiles,
 		"storage": shared.get("storage", []),
+		"storageGold": shared.get("storageGold", 0),
 		"storageMigrated": shared.get("storageMigrated", {}),
 		"storageEpoch": shared.get("storageEpoch", 0),
 	}
@@ -139,9 +140,12 @@ func _build_shared_storage() -> void:
 		if not Game.deposit_item(0):
 			_fail("shared storage: a deposit failed")
 			return
+	Game.add_gold(250000)
+	if Game.deposit_gold(200000) != 200000:
+		_fail("shared storage: the gold was not taken in")
 	var bundle := Game.build_cloud_bundle()
-	shared = {"storage": bundle.storage, "storageMigrated": bundle.storageMigrated, "storageEpoch": bundle.get("storageEpoch", 0)}
-	if not SharedStorage.valid({"items": shared.storage, "migrated": shared.storageMigrated}):
+	shared = {"storage": bundle.storage, "storageGold": bundle.get("storageGold", 0), "storageMigrated": bundle.storageMigrated, "storageEpoch": bundle.get("storageEpoch", 0)}
+	if not SharedStorage.valid({"items": shared.storage, "gold": shared.storageGold, "migrated": shared.storageMigrated}):
 		_fail("shared storage: the game refuses its own storage")
 	Game.delete_save(1)
 

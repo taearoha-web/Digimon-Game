@@ -226,7 +226,10 @@ func _steps() -> Array:
 	out.append(["shop", func(): main.shop.open_shop(), func(): main.shop.close_shop()])
 	out.append(["shop_stall", func(): main.shop.open_stall(3), func(): main.shop.close_shop()])
 	out.append(["trainer", func(): main.trainer.open_trainer(), func(): main.trainer.close_trainer()])
-	out.append(["storage", func(): main.storage.open_storage(), func(): main.storage.close_storage()])
+	out.append(["storage", func(): main.storage.open_storage(), func(): main.storage.close_storage(), [["gold", func():
+		Game.add_gold(384512900)
+		Game.deposit_gold(250000000)
+		main.storage._move_gold(true)]]])
 	out.append(["warp", func(): main.warp.open_warp(), func(): main.warp.close_warp()])
 	out.append(["registry", func(): main.registry.open_screen(), func(): main.registry.close_screen()])
 	out.append(["pvp", func(): main.pvp_screen.open_lobby(), func(): main.pvp_screen.close_screen(), [["result", func(): main.pvp_screen.show_result(

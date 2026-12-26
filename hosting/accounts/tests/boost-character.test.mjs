@@ -97,7 +97,7 @@ test('the owner wipe empties every slot with compare-and-swap and keeps the old 
   const dir = mkdtempSync(join(tmpdir(), 'wipe-'));
   await script(DB, 'fetch', 'freshstart', dir);
   // A save from the game in between wins: nothing is removed.
-  await call('save', {expectedRevision: 1, bundle: {slots, selectedSlot: 1}}, cookie);
+  await call('save', {expectedRevision: 1, bundle: {slots, selectedSlot: 1, storage: [], storageGold: 5000, storageMigrated: {}, storageEpoch: WORLD_EPOCH}}, cookie);
   await assert.rejects(script(DB, 'wipe', dir), /changed while/);
   assert.equal(Object.keys((await call('save', undefined, cookie)).body.bundle.slots).length, 2);
 
@@ -107,6 +107,7 @@ test('the owner wipe empties every slot with compare-and-swap and keeps the old 
   assert.equal(after.revision, 3);
   assert.deepEqual(after.bundle.slots, {});
   assert.equal(after.bundle.selectedSlot, 1);
+  assert.equal(after.bundle.storageGold, 0);
   const snapshots = (await call('save/history', undefined, cookie)).body.snapshots.map(s => s.revision);
   assert.ok(snapshots.includes(2), JSON.stringify(snapshots));
   // The account itself still signs in.

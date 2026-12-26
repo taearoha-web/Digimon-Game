@@ -271,6 +271,60 @@ test('the shared storage is saved with the characters, validated, and never drop
   assert.deepEqual(restored.body.bundle.storageMigrated, {'u:u1': 1});
 });
 
+// Gold in the shared storage ("storageGold"). A page from before it sends the items without
+// it: the gold the account holds stays; a page that knows it decides.
+test('the gold in the shared storage is saved, validated, and not wiped by an old page', async t => {
+  const {register, call, DB} = harness(t);
+  const account = await register();
+  const shared = (gold, level = 12) => ({...bundle(sample(level)), storage: [{kind: 'potion', id: 'hp_s', count: 5}], storageMigrated: {}, ...(gold === undefined ? {} : {storageGold: gold})});
+  let revision = 0;
+  const save = async (value, status = 200) => {
+    const result = await call('save', {method: 'POST', cookie: account.cookie, body: {expectedRevision: revision, bundle: value}});
+    assert.equal(result.status, status, JSON.stringify(result.body));
+    if (status === 200) revision = result.body.revision;
+    return result;
+  };
+  const online = async () => (await call('save', {cookie: account.cookie})).body.bundle;
+  // An old page on an account without stored gold: no field appears.
+  await save(shared(undefined));
+  assert.equal('storageGold' in await online(), false);
+  await save(shared(250_000_000));
+  assert.deepEqual(await online(), shared(250_000_000), 'round-trips unchanged');
+  // The old page plays on and uploads twice: its heroes are taken, the gold stays.
+  await save(shared(undefined, 20));
+  await save(shared(undefined, 21));
+  let now = await online();
+  assert.deepEqual([now.storageGold, now.slots['1'].level], [250_000_000, 21]);
+  // A page that knows the field takes gold out, down to none.
+  await save(shared(1_000, 21));
+  assert.equal((await online()).storageGold, 1_000);
+  await save(shared(0, 21));
+  await save(shared(undefined, 22));
+  assert.equal((await online()).storageGold ?? 0, 0, 'taken out stays taken out');
+  for (const bad of [-1, 1.5, '5', null, true, [], {}, 1_000_000_000_001]) {
+    const refused = await save(shared(bad), 400);
+    assert.equal(refused.body.error.code, 'invalid_save', JSON.stringify(bad));
+  }
+  await save(shared(1_000_000_000_000));
+  // A stale old page gets the usual conflict, not the gold.
+  const stale = await call('save', {method: 'POST', cookie: account.cookie, body: {expectedRevision: 1, bundle: shared(undefined)}});
+  assert.deepEqual([stale.status, stale.body.error.code], [409, 'save_conflict']);
+  // The history tells the gold of each copy; a restore brings that copy's gold, like its items.
+  const history = (await call('save/history', {cookie: account.cookie})).body.snapshots;
+  const rich = history.find(row => row.gold === 250_000_000);
+  assert.ok(rich, JSON.stringify(history));
+  const restored = await call('save/restore', {method: 'POST', cookie: account.cookie, body: {expectedRevision: revision, revision: rich.revision}});
+  assert.equal(restored.status, 200, JSON.stringify(restored.body));
+  assert.equal(restored.body.bundle.storageGold, 250_000_000);
+  revision = restored.body.revision;
+  // Gold a save from the old world holds is not kept.
+  const old = {...shared(9_000), storageEpoch: WORLD_EPOCH - 1};
+  DB.sqlite.prepare('UPDATE toon_saves SET bundle = ? WHERE user_id = ?').run(JSON.stringify(old), account.body.user.id);
+  assert.equal((await online()).storageGold, 0, 'nor handed out');
+  await save(shared(undefined));
+  assert.equal((await online()).storageGold ?? 0, 0);
+});
+
 test('logout revokes current device only; expired sessions are rejected', async t => {
   const {register, call, DB} = harness(t);
   const account = await register();
@@ -936,16 +990,19 @@ test('the world reopening: characters and storage from before WORLD_EPOCH are re
   assert.throws(() => validateBundle(bundle(old)), /before the world reopened/);
   assert.throws(() => validateBundle(bundle({...sample(), world_epoch: WORLD_EPOCH - 1})), /before the world reopened/);
   assert.throws(() => validateBundle({slots: {}, selectedSlot: 1, storage: [{kind: 'jewel', id: 'chaos', count: 2}], storageMigrated: {}}), /shared storage is from before/);
+  assert.throws(() => validateBundle({slots: {}, selectedSlot: 1, storage: [], storageGold: 5, storageMigrated: {}}), /shared storage is from before/);
   assert.doesNotThrow(() => validateBundle({slots: {}, selectedSlot: 1, storage: [], storageMigrated: {}}), 'an empty storage needs no epoch');
+  assert.doesNotThrow(() => validateBundle({slots: {}, selectedSlot: 1, storage: [], storageGold: 0, storageMigrated: {}}), 'nor one without gold');
   assert.doesNotThrow(() => validateBundle(bundle()));
   // A save stored before the reopening is handed out without its old characters and storage.
-  const stored = {slots: {'1': old, '2': sample(30, 'ใหม่')}, selectedSlot: 1, storage: [{kind: 'jewel', id: 'chaos', count: 2}], storageMigrated: {k: 1}};
+  const stored = {slots: {'1': old, '2': sample(30, 'ใหม่')}, selectedSlot: 1, storage: [{kind: 'jewel', id: 'chaos', count: 2}], storageGold: 700, storageMigrated: {k: 1}};
   const cleaned = currentWorld(stored);
   assert.ok(cleaned.changed);
   assert.deepEqual(Object.keys(cleaned.bundle.slots), ['2']);
   assert.equal(cleaned.bundle.selectedSlot, 2);
   assert.deepEqual(cleaned.bundle.storage, []);
   assert.deepEqual(cleaned.bundle.storageMigrated, {});
+  assert.equal(cleaned.bundle.storageGold, 0);
   assert.equal(currentWorld(cleaned.bundle).changed, false, 'the cleaned save is current');
   const {register, call, DB} = harness(t);
   const account = await register();

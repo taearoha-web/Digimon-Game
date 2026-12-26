@@ -5,10 +5,14 @@ class_name SharedStorage
 ## everyone but only a hero of that class takes it out (Game.withdraw_item, lock_reason);
 ## jewels, potions and gear for any class go to anyone.
 ##
-## The file is {"version", "epoch", "items", "migrated"}. The cloud bundle carries it as
-## three top-level fields, "storage" (the items), "storageMigrated" (the record below) and
-## "storageEpoch" (Game.WORLD_EPOCH: a storage from before the world reopened, without it,
-## is read as empty and removed by Game.reopen_world).
+## It holds gold too (gold(), Game.deposit_gold / withdraw_gold), for any hero to take.
+##
+## The file is {"version", "epoch", "gold", "items", "migrated"}. The cloud bundle carries it
+## as four top-level fields, "storage" (the items), "storageGold", "storageMigrated" (the
+## record below) and "storageEpoch" (Game.WORLD_EPOCH: a storage from before the world
+## reopened, without it, is read as empty and removed by Game.reopen_world). A file without
+## "gold" is from before the storage held any: 0. An upload without "storageGold" (a page
+## from before it) keeps what the online save holds (hosting/accounts, tools/web/accounts.js).
 ##
 ## Before this storage each hero had its own (profile.storage, at most LEGACY_SIZE).
 ## migrate_slots moves those items in, losing nothing: the shared list may then hold
@@ -36,10 +40,12 @@ const MAX_KEYS := 4000
 const LOCK_TEXT := "อาชีพอื่น ใช้ไม่ได้"
 
 static var _items: Array = []
+static var _gold := 0
 static var _migrated: Dictionary = {}
 static var _loaded := false
 ## The committed file's items and record as JSON (what the cloud bundle sends).
 static var _items_json := "[]"
+static var _gold_committed := 0
 static var _migrated_json := "{}"
 
 
@@ -51,6 +57,17 @@ static func items() -> Array:
 
 static func size() -> int:
 	return items().size()
+
+
+## The gold lying in the storage.
+static func gold() -> int:
+	_ensure()
+	return _gold
+
+
+## Changes the stored gold by [param delta] (Game.deposit_gold / withdraw_gold commit it).
+static func add_gold(delta: int) -> void:
+	_gold = clampi(gold() + delta, 0, Game.MAX_SAVE_NUMBER)
 
 
 ## True when a new entry has no room (a stack joining a pile still fits).
@@ -92,8 +109,10 @@ static func key_of(item: Dictionary) -> String:
 static func read_file() -> bool:
 	_loaded = true
 	_items = []
+	_gold = 0
 	_migrated = {}
 	_items_json = "[]"
+	_gold_committed = 0
 	_migrated_json = "{}"
 	if not FileAccess.file_exists(PATH):
 		return true
@@ -112,11 +131,13 @@ static func read_file() -> bool:
 		return false
 	if dropped > 0:
 		_keep_aside()
-		push_warning("SharedStorage: %d item(s) failed the save check and were left out; the file was kept as %s" % [dropped, BAD_PATH])
+		push_warning("SharedStorage: %d entries failed the save check and were left out; the file was kept as %s" % [dropped, BAD_PATH])
 	# From before the world reopened (Game.WORLD_EPOCH): its items went with the old world.
 	if file_epoch_of(parsed) < Game.WORLD_EPOCH:
 		return dropped <= 0
 	_items = parsed.get("items", [])
+	_gold = int(parsed.get("gold", 0))
+	_gold_committed = _gold
 	for item in _items:
 		Game._repair_item(item)
 	for key in parsed.get("migrated", {}):
@@ -126,6 +147,8 @@ static func read_file() -> bool:
 	return dropped <= 0
 
 
+## Makes a file that failed the check a valid one: the good items, gold and record keys
+## stay. Returns how many entries (items, or the gold) were left out.
 static func salvage(data: Dictionary) -> int:
 	if not Game._valid_integer(data.get("version", VERSION), 1, VERSION):
 		data["version"] = VERSION
@@ -139,6 +162,9 @@ static func salvage(data: Dictionary) -> int:
 			else:
 				dropped += 1
 	data["items"] = kept
+	if not Game._valid_integer(data.get("gold", 0)):
+		data["gold"] = 0
+		dropped += 1
 	var record: Variant = data.get("migrated", {})
 	var keys := {}
 	if record is Dictionary:
@@ -171,9 +197,9 @@ static func file_epoch_of(data: Dictionary) -> int:
 	return int(e) if e is int or e is float else 0
 
 
-## The file holds a list of valid items (at most MAX_ITEMS) and a record of keys.
+## The file holds a list of valid items (at most MAX_ITEMS), a sum of gold and a record of keys.
 static func valid(data: Dictionary) -> bool:
-	if not Game._valid_integer(data.get("version", VERSION), 1, VERSION):
+	if not Game._valid_integer(data.get("version", VERSION), 1, VERSION) or not Game._valid_integer(data.get("gold", 0)):
 		return false
 	var list: Variant = data.get("items", [])
 	var record: Variant = data.get("migrated", {})
@@ -205,7 +231,7 @@ static func store() -> bool:
 	_ensure()
 	var items_text := JSON.stringify(_items)
 	var record_text := JSON.stringify(_migrated)
-	var text := "{\"version\":%d,\"epoch\":%d,\"items\":%s,\"migrated\":%s}" % [VERSION, Game.WORLD_EPOCH, items_text, record_text]
+	var text := "{\"version\":%d,\"epoch\":%d,\"gold\":%d,\"items\":%s,\"migrated\":%s}" % [VERSION, Game.WORLD_EPOCH, _gold, items_text, record_text]
 	var file := FileAccess.open(PATH + ".tmp", FileAccess.WRITE)
 	if file == null:
 		return false
@@ -217,20 +243,22 @@ static func store() -> bool:
 	if error != OK or dir == null or dir.rename((PATH + ".tmp").get_file(), PATH.get_file()) != OK:
 		return false
 	_items_json = items_text
+	_gold_committed = _gold
 	_migrated_json = record_text
 	return true
 
 
-## The cloud bundle fields as JSON text: ,"storage":[...],"storageMigrated":{...},"storageEpoch":n
+## The cloud bundle fields as JSON text:
+## ,"storage":[...],"storageGold":n,"storageMigrated":{...},"storageEpoch":n
 static func bundle_fields_json() -> String:
 	_ensure()
-	return ",\"storage\":%s,\"storageMigrated\":%s,\"storageEpoch\":%d" % [_items_json, _migrated_json, Game.WORLD_EPOCH]
+	return ",\"storage\":%s,\"storageGold\":%d,\"storageMigrated\":%s,\"storageEpoch\":%d" % [_items_json, _gold_committed, _migrated_json, Game.WORLD_EPOCH]
 
 
-## The two cloud bundle fields (Game.build_cloud_bundle): the committed file's data.
+## The same cloud bundle fields (Game.build_cloud_bundle): the committed file's data.
 static func bundle_fields() -> Dictionary:
 	_ensure()
-	return {"storage": JSON.parse_string(_items_json), "storageMigrated": JSON.parse_string(_migrated_json), "storageEpoch": Game.WORLD_EPOCH}
+	return {"storage": JSON.parse_string(_items_json), "storageGold": _gold_committed, "storageMigrated": JSON.parse_string(_migrated_json), "storageEpoch": Game.WORLD_EPOCH}
 
 
 ## Adds a whole entry (stackables join their pile). False when there is no room.

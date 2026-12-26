@@ -11,7 +11,8 @@ const MAX_INV = 108;
 // The storage every character shares (SharedStorage in the game): a top-level list of
 // items. SharedStorage.SIZE (150) is the room for deposits; the game moves the old
 // per-character storages (80 each) in without losing any, so it may hold up to
-// 150 + 10 * 80. "storageMigrated" records the moved items ({key: count}).
+// 150 + 10 * 80. "storageMigrated" records the moved items ({key: count}), "storageGold"
+// the gold lying in it (as much as one character may carry).
 const MAX_SHARED_STORAGE = 950;
 const MAX_STORAGE_KEYS = 4000;
 // D1 limits each row / string to approximately 2 MB. Leave space for revision,
@@ -682,6 +683,7 @@ function validateSharedStorage(bundle) {
   if ((bundle.storage ?? []).some(item => star350Gear(item) && !validStar350Gear(item))) fail(400, 'invalid_save', 'A 350-star set item in the shared storage is invalid.');
   if ((bundle.storage ?? []).some(item => weeklyPiece(item) && !validWeeklyPiece(item))) fail(400, 'invalid_save', 'A weekly collection piece in the shared storage is invalid.');
   if ((bundle.storage ?? []).some(item => loyKrathongItem(item) && !validLoyKrathongItem(item))) fail(400, 'invalid_save', 'A Loy Krathong item in the shared storage is invalid.');
+  if ('storageGold' in bundle && !integer(bundle.storageGold)) fail(400, 'invalid_save', 'The gold in the shared storage is invalid.');
   if ('storageMigrated' in bundle) {
     const record = bundle.storageMigrated;
     if (!dictionary(record) || Object.keys(record).length > MAX_STORAGE_KEYS
@@ -708,6 +710,8 @@ export function currentWorld(bundle) {
   if (!(Number.isSafeInteger(bundle.storageEpoch) && bundle.storageEpoch >= WORLD_EPOCH)) {
     if (Array.isArray(bundle.storage) && bundle.storage.length > 0) changed = true;
     if (dictionary(bundle.storageMigrated) && Object.keys(bundle.storageMigrated).length > 0) changed = true;
+    if (bundle.storageGold > 0) changed = true;
+    if ('storageGold' in bundle) next.storageGold = 0;
     if ('storage' in bundle || changed) {
       next.storage = [];
       next.storageMigrated = {};
@@ -727,7 +731,7 @@ function validateWorld(bundle) {
   }
   if ('storageEpoch' in bundle && !Number.isSafeInteger(bundle.storageEpoch)) fail(400, 'invalid_save', 'The shared storage epoch is invalid.');
   const current = Number.isSafeInteger(bundle.storageEpoch) && bundle.storageEpoch >= WORLD_EPOCH;
-  if (!current && ((bundle.storage ?? []).length > 0 || Object.keys(bundle.storageMigrated ?? {}).length > 0)) {
+  if (!current && ((bundle.storage ?? []).length > 0 || bundle.storageGold > 0 || Object.keys(bundle.storageMigrated ?? {}).length > 0)) {
     fail(400, 'old_world', 'This shared storage is from before the world reopened. Reload the page to update the game.');
   }
 }
@@ -744,6 +748,7 @@ export function validateBundle(bundle) {
   validateWorld(bundle);
   const kept = {slots: bundle.slots, selectedSlot: bundle.selectedSlot};
   if ('storage' in bundle) kept.storage = bundle.storage;
+  if ('storageGold' in bundle) kept.storageGold = bundle.storageGold;
   if ('storageMigrated' in bundle) kept.storageMigrated = bundle.storageMigrated;
   if ('storageEpoch' in bundle) kept.storageEpoch = bundle.storageEpoch;
   const serialized = JSON.stringify(kept);
@@ -1028,8 +1033,15 @@ async function route(request, env) {
     const {user} = await requireSession(request, db, now);
     const body = await jsonBody(request, MAX_REQUEST_BYTES);
     if (!integer(body.expectedRevision, 0, Number.MAX_SAFE_INTEGER - 1)) fail(400, 'invalid_revision', 'Send the last loaded save revision.');
-    const bundle = validateBundle(body.bundle);
+    let bundle = validateBundle(body.bundle);
     const revision = body.expectedRevision + 1;
+    // A game from before the shared storage held gold sends its items without "storageGold":
+    // the gold the replaced save holds stays (read at the revision the update below replaces).
+    if ('storage' in body.bundle && !('storageGold' in body.bundle)) {
+      const held = await db.prepare(`SELECT json_extract(bundle, '$.storageGold') AS gold FROM toon_saves
+        WHERE user_id = ? AND revision = ? AND json_extract(bundle, '$.storageEpoch') >= ?`).bind(user.id, body.expectedRevision, WORLD_EPOCH).first();
+      if (held?.gold > 0) bundle = validateBundle({...body.bundle, storageGold: held.gold});
+    }
     // A game from before the shared storage sends no "storage": it must never replace
     // a save that has one (that would drop every character's stored items).
     const sendsStorage = 'storage' in body.bundle ? 1 : 0;
@@ -1060,10 +1072,11 @@ async function route(request, env) {
   if (path === '/api/account/save/history' && method === 'GET') {
     const {user} = await requireSession(request, db, now);
     // (storage: how many entries the shared storage held; null in a save from before the world
-    // reopened, or from before there was one.)
-    const result = await db.prepare(`SELECT revision, updated_at, CASE WHEN json_extract(bundle, '$.storageEpoch') >= ? THEN json_array_length(bundle, '$.storage') END AS storage
-      FROM toon_save_snapshots WHERE user_id = ? ORDER BY revision DESC LIMIT ${SNAPSHOT_MAX}`).bind(WORLD_EPOCH, user.id).all();
-    return response({userId: user.id, snapshots: result.results.map(row => ({revision: row.revision, updatedAt: new Date(row.updated_at * 1000).toISOString(), storage: row.storage ?? null}))});
+    // reopened, or from before there was one. gold: what lay in it.)
+    const result = await db.prepare(`SELECT revision, updated_at, CASE WHEN json_extract(bundle, '$.storageEpoch') >= ? THEN json_array_length(bundle, '$.storage') END AS storage,
+      CASE WHEN json_extract(bundle, '$.storageEpoch') >= ? THEN json_extract(bundle, '$.storageGold') END AS gold
+      FROM toon_save_snapshots WHERE user_id = ? ORDER BY revision DESC LIMIT ${SNAPSHOT_MAX}`).bind(WORLD_EPOCH, WORLD_EPOCH, user.id).all();
+    return response({userId: user.id, snapshots: result.results.map(row => ({revision: row.revision, updatedAt: new Date(row.updated_at * 1000).toISOString(), storage: row.storage ?? null, gold: row.gold ?? 0}))});
   }
   if (path === '/api/account/save/restore' && method === 'POST') {
     const {user} = await requireSession(request, db, now);

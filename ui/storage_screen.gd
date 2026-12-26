@@ -1,6 +1,6 @@
 class_name StorageScreen
 extends CanvasLayer
-## The warehouse keeper: park bag items in the storage every hero shares
+## The warehouse keeper: park bag items and gold in the storage every hero shares
 ## (SharedStorage), take them back out, and buy more bag slots. Gear of another class
 ## is listed greyed out with "อาชีพอื่น ใช้ไม่ได้" and cannot be taken out.
 
@@ -15,6 +15,9 @@ var _store_box: VBoxContainer
 var _bag_title: Label
 var _store_title: Label
 var _gold: Label
+var _stored_gold: Label
+var _deposit_gold: Button
+var _withdraw_gold: Button
 var _expand: Button
 var _deposit_mats: Button
 var _deposit_all: Button
@@ -51,9 +54,6 @@ func _ready() -> void:
 	var title := UIUtil.label("คลังเก็บของ", &"HeaderLabel")
 	title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	head.add_child(title)
-	_gold = UIUtil.label("", &"SubHeaderLabel")
-	_gold.add_theme_color_override("font_color", UIPalette.GOLD)
-	head.add_child(_gold)
 	_expand = UIUtil.button("", &"", Vector2(250, 60))
 	_expand.pressed.connect(func():
 		if Game.expand_bag():
@@ -62,6 +62,7 @@ func _ready() -> void:
 	var close := UIUtil.button("ปิด", &"PrimaryButton", Vector2(140, 60))
 	close.pressed.connect(close_storage)
 	head.add_child(close)
+	column.add_child(_money_strip())
 	var row := UIUtil.hbox(14)
 	row.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	column.add_child(row)
@@ -97,6 +98,72 @@ func _ready() -> void:
 	store_bar.add_child(_withdraw_all)
 	Game.inventory_changed.connect(_queue_rebuild)
 	Game.gold_changed.connect(func(_g): _queue_rebuild())
+
+
+## The gold in hand on the left, the gold in the storage on the right, and between them the
+## two buttons that move it.
+func _money_strip() -> Control:
+	var strip := UIUtil.panel(&"CardPanel")
+	strip.name = "MoneyStrip"
+	var skin := strip.get_theme_stylebox("panel", &"CardPanel").duplicate() as StyleBoxFlat
+	if skin != null:
+		skin.bg_color = UIPalette.CARD.lerp(UIPalette.GOLD, 0.08)
+		skin.border_color = UIPalette.GOLD.darkened(0.25)
+		skin.set_border_width_all(2)
+		skin.content_margin_top = 6
+		skin.content_margin_bottom = 6
+		strip.add_theme_stylebox_override("panel", skin)
+	var line := UIUtil.hbox(12)
+	strip.add_child(line)
+	_gold = _purse(line, "เหรียญในมือ", false)
+	_deposit_gold = UIUtil.button("ฝากเหรียญ  ▶", &"PrimaryButton", Vector2(176, 56))
+	_deposit_gold.name = "DepositGold"
+	_deposit_gold.pressed.connect(func(): _move_gold(true))
+	line.add_child(_deposit_gold)
+	_withdraw_gold = UIUtil.button("◀  ถอนเหรียญ", &"AccentButton", Vector2(176, 56))
+	_withdraw_gold.name = "WithdrawGold"
+	_withdraw_gold.pressed.connect(func(): _move_gold(false))
+	line.add_child(_withdraw_gold)
+	_stored_gold = _purse(line, "เหรียญในคลัง · ทุกตัวละครใช้ร่วมกัน", true)
+	return strip
+
+
+## One side of the strip: the coin, what it is and the sum. Returns the sum's label.
+func _purse(line: HBoxContainer, what: String, right: bool) -> Label:
+	var side := UIUtil.hbox(10)
+	side.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	side.alignment = BoxContainer.ALIGNMENT_END if right else BoxContainer.ALIGNMENT_BEGIN
+	line.add_child(side)
+	var coin := UIUtil.texture_rect(load(GoldPicker.COIN), Vector2(40, 40))
+	var texts := UIUtil.vbox(0)
+	texts.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	texts.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	var align := HORIZONTAL_ALIGNMENT_RIGHT if right else HORIZONTAL_ALIGNMENT_LEFT
+	var title := UIUtil.label(what, &"SmallLabel", align)
+	title.clip_text = true
+	title.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+	texts.add_child(title)
+	var sum := UIUtil.label("0", &"SubHeaderLabel", align)
+	sum.add_theme_color_override("font_color", UIPalette.GOLD)
+	texts.add_child(sum)
+	for part: Control in ([texts, coin] if right else [coin, texts]):
+		side.add_child(part)
+	return sum
+
+
+## ฝากเหรียญ / ถอนเหรียญ: how much, then the move (Game.deposit_gold / withdraw_gold).
+func _move_gold(into_store: bool) -> void:
+	var hand := int(Game.profile.gold)
+	var stored := SharedStorage.gold()
+	var n: int = await GoldPicker.pick(_root, "ฝากเหรียญเข้าคลังรวม" if into_store else "ถอนเหรียญจากคลังรวม", hand if into_store else stored,
+		func(c: int): return "ในมือจะมี %s · ในคลังจะมี %s" % [PlayerStall.thousands(hand - c if into_store else hand + c), PlayerStall.thousands(stored + c if into_store else stored - c)],
+		"ฝาก" if into_store else "ถอน")
+	if n <= 0 or not is_open:
+		return
+	var moved := Game.deposit_gold(n) if into_store else Game.withdraw_gold(n)
+	if moved > 0:
+		AudioManager.play_sfx(&"coin")
+		Game.say(("ฝาก %s เหรียญเข้าคลังรวมแล้ว ทุกตัวละครถอนไปใช้ได้" if into_store else "ถอน %s เหรียญจากคลังรวมแล้ว") % PlayerStall.thousands(moved), &"success")
 
 
 ## A row of bulk buttons between a list's title and its scroll.
@@ -153,6 +220,9 @@ func open_storage() -> void:
 
 func close_storage() -> void:
 	is_open = false
+	for child in _root.get_children():
+		if child is GoldPicker:
+			(child as GoldPicker)._close(false)
 	_root.visible = false
 	# A closed screen keeps nothing: its lists are built again when it opens.
 	UIUtil.clear(_bag_box)
@@ -176,7 +246,10 @@ func _queue_rebuild() -> void:
 			_rebuild()).call_deferred()
 
 func _rebuild() -> void:
-	_gold.text = "เหรียญ: %s" % PlayerStall.thousands(int(Game.profile.gold))
+	_gold.text = PlayerStall.thousands(int(Game.profile.gold))
+	_stored_gold.text = PlayerStall.thousands(SharedStorage.gold())
+	_deposit_gold.disabled = int(Game.profile.gold) <= 0
+	_withdraw_gold.disabled = SharedStorage.gold() <= 0
 	var cost := Game.bag_expand_cost()
 	_expand.text = "ขยายกระเป๋า +%d (%s เหรียญ)" % [Game.BAG_STEP, PlayerStall.thousands(cost)] if cost > 0 else "กระเป๋าเต็มขนาด"
 	_expand.disabled = cost <= 0 or int(Game.profile.gold) < cost
