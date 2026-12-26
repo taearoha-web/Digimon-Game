@@ -217,6 +217,11 @@ static func _builder() -> Dictionary:
 	return {"solid": solid, "glow": glow, "solid_count": 0, "glow_count": 0, "uv": true}
 
 
+## What else of a pair of wings WingDye copies: like GearFinish.WINGS, its vertices are
+## remembered as it is made, not read back from the GPU for the dye.
+const DYED: Array[String] = ["cape_fan_", "chaturhalo_", "heavenhalo_", "dragonwing_"]
+
+
 static func _store(key: String, b: Dictionary) -> void:
 	if _glow_material == null:
 		_glow_material = StandardMaterial3D.new()
@@ -224,6 +229,7 @@ static func _store(key: String, b: Dictionary) -> void:
 		_glow_material.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 		_glow_material.cull_mode = BaseMaterial3D.CULL_DISABLED
 	var mesh := ArrayMesh.new()
+	var wings := (GearFinish.WINGS + DYED).any(func(mark: String) -> bool: return key.begins_with(mark))
 	for layer in ["solid", "glow"]:
 		if b[layer + "_count"] > 0:
 			var st: SurfaceTool = b[layer]
@@ -234,6 +240,12 @@ static func _store(key: String, b: Dictionary) -> void:
 				SlimFit.fit(arrays, b.worn, b.side)
 				mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays)
 				mesh.surface_set_material(mesh.get_surface_count() - 1, look)
+				continue
+			if wings:
+				var arrays := st.commit_to_arrays()
+				mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays)
+				mesh.surface_set_material(mesh.get_surface_count() - 1, look)
+				MeshArrays.remember(mesh, arrays, mesh.get_surface_count() - 1)
 				continue
 			st.set_material(look)
 			st.commit(mesh)

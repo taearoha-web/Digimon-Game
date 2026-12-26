@@ -56,7 +56,10 @@ static func corners(list: Array) -> int:
 ## What dress_ahead makes for a hero is what dressing him then takes.
 func _ahead(id: StringName, item: Dictionary, worn: Dictionary, what: String) -> void:
 	StarGearArt.release_cache()
+	var reads := MeshArrays.reads
 	var made: Array = HeroVisual.dress_ahead(id, FaceKit.default_look(), {"wings": item, "armor": worn}).map(func(step: Callable) -> Variant: return step.call())
+	# (Up to four small parts of some are made elsewhere, and read once.)
+	check(MeshArrays.reads - reads <= 4, "%s: dyed without reading the pair back from the GPU (%d surfaces read)" % [what, MeshArrays.reads - reads])
 	var keys := StarGearArt._cache.keys()
 	var art := HeroVisual._wing_art(item, true, worn, id)
 	check(StarGearArt._cache.keys() == keys, what + ": dressed ahead, nothing left to make")
