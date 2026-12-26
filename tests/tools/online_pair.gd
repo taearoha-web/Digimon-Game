@@ -159,6 +159,19 @@ func _run() -> void:
 	check(await _until(func(): return Online.in_party()), "in a party together")
 	check(Online.is_leader() == (role == "a"), "led by the one who asked")
 	await _meet("party")
+	# --- Friends: asked, answered, both lists the server's ---
+	var pals := Online.friends
+	check(await _until(func(): return pals.ready_now) and pals.list.is_empty(), "the server knows friends, none yet")
+	if role == "a":
+		check(pals.ask(other) == "", "asked to be friends")
+		check(await _until(func(): return pals.is_asked(other)), "waiting for the answer")
+	else:
+		check(await _until(func(): return pals.asks.has(other)) and pals._cards.has(other), "the request comes, with its card")
+		pals.answer(other, true)
+	check(await _until(func(): return pals.has(other)), "friends")
+	check(pals.is_here(other) and pals.online_count() == 1 and pals.asks.is_empty() and pals.asked.is_empty(), "online, nothing left to answer")
+	check(String(pals.card(other).name) == ("ไททัน" if role == "a" else "ลูน่า") and int(pals.card(other).level) == 24, "with its name and level (%s Lv.%d)" % [pals.card(other).name, int(pals.card(other).level)])
+	await _meet("friends")
 	# --- A trade ---
 	var trade: OnlineTrade = main.trade
 	if role == "a":
@@ -220,7 +233,6 @@ func _run() -> void:
 		check([int(Game.profile.level), float(Game.profile.get("exp", 0))] != exp_before, "and the one who hit it is paid")
 	await _meet("hunted")
 	# --- A duel ---
-	tough = false
 	var duel: OnlineDuel = main.duel
 	if role == "a":
 		duel.request(other)
@@ -232,6 +244,8 @@ func _run() -> void:
 	var results: Array = []
 	duel.finished.connect(func(r: Dictionary): results.append(r))
 	await _meet("fight")
+	# (until now the field's monsters could still take a hero during the count)
+	tough = false
 	if role == "a":
 		for i in 40:
 			if not duel.is_active():
@@ -239,22 +253,25 @@ func _run() -> void:
 			duel.send_hit(100000, false)
 			await _secs(0.25)
 	check(await _until(func(): return not duel.is_active(), 30.0), "the duel ends")
+	tough = true
 	check(results.size() == 1 and String(results[0].result) == ("win" if role == "a" else "lose"), "with one winner (%s)" % str(results))
 	await _secs(5.0)
 	check(not hero.is_dead(), "and the loser stands again")
-	tough = true
 	await _meet("duelled")
 	# --- The line drops, and comes back ---
 	if role == "b":
 		(Online._transport as OnlineSocket)._ws.close(-1)
 		check(await _until(func(): return not Online.is_online()), "the line is gone")
+		check(pals.has(other) and not pals.is_here(other), "a friend's name stays, its status is not known")
 		await _secs(3.0)
 		await _connect()
 		check(await _until(func(): return Online.in_party()), "back in the party after the drop")
 		check(await _until(func(): return Online.remote_node(other) != null), "and the friend is seen again")
+		check(await _until(func(): return pals.ready_now and pals.is_here(other)), "still friends by the server's list")
 	else:
 		check(await _until(func(): return Online.party_away().has(other) or not Online.players().has(other)), "the friend is gone for the moment")
 		check(Online.in_party(), "the party waits")
+		check(pals.has(other) and (pals.is_here(other) or pals.ago(pals.card(other)) < 10.0), "the friend was here seconds ago")
 		check(await _until(func(): return Online.players().has(other) and not Online.party_away().has(other)), "the friend is back")
 	check(Online.is_leader() == (role == "a"), "the leader is still the leader")
 	await _secs(8.0)
@@ -283,3 +300,7 @@ func _run() -> void:
 		check(mobs >= alive - 4, "and they are all still there (%d of %d)" % [mobs, alive])
 		check(presence.mode != WorldPresence.MIRROR and presence.shown.values().all(func(p): return is_instance_valid(p) and not (p as FieldPlayer).puppet), "the world players here are its own now (%d, %d before)" % [presence.shown.size(), ais])
 	await _meet("end")
+	if role == "a":
+		pals.remove(other)
+	check(await _until(func(): return pals.list.is_empty()), "no longer friends, on both sides")
+	await _meet("parted")
