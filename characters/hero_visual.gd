@@ -512,20 +512,21 @@ func _wing_model(item: Dictionary) -> Node3D:
 		var fresh := dressed > 1 and uid != _legend_uid
 		_legend_uid = uid
 		return LegendWingArt.build(item, decor_light, fresh)
-	return _wing_art(item, decor_light, equip.get("armor"), class_id)
+	return _wing_art(item, decor_light, WingDye.source(costume, equip.get("armor")), class_id)
 
 
-## The model of a pair of wings, in the colours of the armour it is worn with (WingDye).
+## The model of a pair of wings, in the colours of the armour or costume it is worn with
+## ([param armor]: WingDye.source).
 static func _wing_art(item: Dictionary, light: bool, armor: Variant, cls: StringName) -> Node3D:
 	# The 300★ Dragon God wings (the Dark Lord's: a dragon-scale cape with small wings).
 	if DragonGearData.is_wings(item):
 		var own := String(DragonGearData.item_class(item))
 		return WingDye.wear(DragonWingArt.build(own, light, Star350Gear.is_item(armor)), own, "dragon", armor)
 	if ChaturGear.is_wings(item):
-		return ChaturWingArt.build(ChaturGear.item_class(item), light)
+		return WingDye.wear(ChaturWingArt.build(ChaturGear.item_class(item), light), ChaturGear.item_class(item), "chatur", armor)
 	# The ★500 wings (Star500WingArt; the Dark Lord's and the Muay Thai fighter's: a cape).
 	if Star500Gear.is_wings(item):
-		return Star500WingArt.build(Star500Gear.item_class(item), light)
+		return WingDye.wear(Star500WingArt.build(Star500Gear.item_class(item), light), String(Star500Gear.item_class(item)), "heaven", armor)
 	var kind := _kind_of_wings(item, cls)
 	var star := StarGearData.is_star(item)
 	return WingDye.wear(StarWingData.build(kind) if star else GearKit.wings(kind), kind, "star" if star else "lv100", armor)
@@ -634,10 +635,11 @@ static func dress_ahead(cls: StringName, p_look: Dictionary, p_equip: Dictionary
 			steps.append(func() -> Variant: return _crafted_piece(String(part[0]), item, float(part[1])))
 	var wings: Variant = p_equip.get("wings")
 	if wings is Dictionary and not LegendWings.is_item(wings):
-		if WingDye.armor_tier(p_equip.get("armor")) != "":
+		var colours: Variant = WingDye.source(p_costume, p_equip.get("armor"))
+		if WingDye.armor_tier(colours) != "":
 			# The pair itself in one frame, its dye in the next.
 			steps.append(func() -> Variant: return _wing_art(wings, light, null, cls))
-		steps.append(func() -> Variant: return _wing_art(wings, light, p_equip.get("armor"), cls))
+		steps.append(func() -> Variant: return _wing_art(wings, light, colours, cls))
 	for look_held in _held_looks(cls, p_equip):
 		steps.append(func() -> Variant: return _held_model(String(look_held), false, light))
 	steps.append_array(WeaponPoses.ahead(cls, ChibiBodies.path(p_look), ChibiBodies.clips(int(p_look.get("gender", 0)))))

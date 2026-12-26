@@ -11,6 +11,8 @@ extends RefCounted
 ## pair, no draw call more), a dyed material here; both are shared by every wearer.
 ## Wings worn with an armour that is not in LOOKS, with none, or in an icon keep their own
 ## colours, and so do the pairs that belong to a set (★500, Chaturapak; Dragon God with ★250).
+## Under a costume with an outfit of its own (CostumeOutfit) every pair but the Legendary
+## Guild Wings takes the costume's colours (COSTUMES) instead: the armour is not seen then.
 
 ## An armour's dye, by class: [colour, light, accent, metal ("" gold stays), deep ("" a dark
 ## shade of the colour)]. Read off the armour as painted (characters/regalia/*_regalia.gd).
@@ -90,6 +92,20 @@ const LOOKS := {
 		"set": ["e0587e", "fdf0f3", "f8a8c4", "", "b02c50"], "sky": ["e29cd4", "fdf2f8", "7cc0f4", "", "a07cdc"],
 		"heaven": ["f0a8bc", "fbf2ec", "4cbc98"]},
 }
+## A costume's dye, for the wings of every class: as LOOKS.
+const COSTUMES := {
+	"sakura": ["f0588c", "fff0f5", "ffb0d0", "", "a81c56"],
+	"midnight": ["2f3c94", "dfe6ff", "8ea6ff", "d3dcf2", "141a4c"],
+	"kitsune": ["e2441e", "fff6ea", "ff9a4a", "", "8e1c14"],
+	"seafoam": ["35b4cf", "effcfb", "ff8272", "e4ebf3", "1b7f9e"],
+	"royal": ["b4132f", "fff6e6", "2f62d8", "", "5e0a1e"],
+	"shadow": ["5f38b4", "d8c6ff", "ff3ecb", "8f7ad0", "1f1238"],
+	"celestial": ["9dbdf4", "ffffff", "c0b4f4", "", "4c66c0"],
+	"loykrathong": ["0f7a52", "fff2d6", "ff8fbc", "", "0a3f2c"],
+	"santa": ["bd1026", "ffffff", "1c8a4c", "", "640616"],
+	"dragon_god": ["12997c", "f1fff6", "7dffd8", "", "0a4a50"],
+	"maze_sovereign": ["b82a1e", "ffe0a0", "1fb583", "", "1a151f"],
+}
 ## The second colour of a class's art, as spans of hue: of its Lv.100 and ★100 pairs, and
 ## where another art of the class has its own (cls_star, cls_dragon).
 const JADE := [[0.37, 0.5]]
@@ -111,8 +127,16 @@ static var _materials := {}
 static var _looks := {}
 
 
-## The dye key of an armour for [param cls]'s wings ("" for one that leaves them as they are).
+## What a pair of wings takes its colours from: the costume's id under a costume that hides
+## the armour, else the armour.
+static func source(costume: String, armor: Variant) -> Variant:
+	return costume if CostumeOutfit.has(costume) else armor
+
+
+## The dye key of what source() gave ("" for one that leaves the wings as they are).
 static func armor_tier(armor: Variant) -> String:
+	if armor is String and COSTUMES.has(armor):
+		return "costume_%s" % armor
 	if not armor is Dictionary:
 		return ""
 	if ChaturGear.is_item(armor):
@@ -128,12 +152,12 @@ static func armor_tier(armor: Variant) -> String:
 	return "star%d" % int(armor.star_tier) if StarGearData.is_star(armor) else ""
 
 
-## [param root], a pair of [param cls]'s wings just built ([param art]: "lv100", "star" or
-## "dragon"), in the colours of [param armor]. Returns it.
+## [param root], a pair of [param cls]'s wings just built ([param art]: "lv100", "star",
+## "dragon", "heaven" or "chatur"), in the colours of [param armor] (source()). Returns it.
 static func wear(root: Node3D, cls: String, art: String, armor: Variant) -> Node3D:
 	var tier := armor_tier(armor)
 	# (The Dragon God's pair is drawn for the ★250 set, and the fighter's has a sky robe of its own.)
-	if root == null or tier == "" or (art == "dragon" and (tier == "set" or (cls == "muaythai" and tier == "sky"))):
+	if root == null or tier == "" or (art in ["heaven", "chatur"] and not armor is String) or (art == "dragon" and (tier == "set" or (cls == "muaythai" and tier == "sky"))):
 		return root
 	var look := _look(cls, tier, art)
 	if look.is_empty():
@@ -164,7 +188,7 @@ static func _look(cls: String, tier: String, art: String) -> Dictionary:
 	var key := "%s_%s_%s" % [cls, tier, art]
 	if not _looks.has(key):
 		var rows: Dictionary = LOOKS.get(cls, {})
-		var row: Array = rows.get(tier, rows.get("%s %s" % [tier, art], []))
+		var row: Array = COSTUMES.get(tier.trim_prefix("costume_"), rows.get(tier, rows.get("%s %s" % [tier, art], [])))
 		if row.is_empty() and tier == "chatur":
 			var c := ChaturGear.color_of(cls)
 			row = [c.to_html(false), c.lerp(Color.WHITE, 0.8).to_html(false), ChaturGear.glow_of(cls).to_html(false)]

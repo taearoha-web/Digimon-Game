@@ -54,7 +54,7 @@ func _ready() -> void:
 				hero.anim.pause()
 			var yaw := float(view[0])
 			var mid := Vector3(0, 1.2, 0)
-			cam.position = mid + Vector3(sin(deg_to_rad(yaw)), 0.2, cos(deg_to_rad(yaw))) * 5.6
+			cam.position = mid + Vector3(sin(deg_to_rad(yaw)), 0.2, cos(deg_to_rad(yaw))) * 6.9
 			cam.look_at(mid)
 			sun.rotation_degrees = Vector3(-35, yaw + 25, 0)
 			await RenderingServer.frame_post_draw

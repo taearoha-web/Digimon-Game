@@ -2,7 +2,8 @@ extends Node
 ## Wings wear the colours of the armour they are worn with (WingDye): for every class, tier of
 ## armour and pair, the same shapes and draw calls as the undyed pair, one mesh shared by
 ## every wearer and already made by HeroVisual.dress_ahead; and own colours with no armour,
-## a plain one, or in an icon.
+## a plain one, or in an icon. Under a costume that hides the armour every pair takes the
+## costume's colours, but for the Legendary Guild Wings.
 ##   XDG_DATA_HOME=$(mktemp -d) godot --headless --path . res://tests/integration/wing_dye_test.tscn
 const ARMORS := ["star50", "star100", "star150", "star200", "divine", "set", "sky", "heaven", "chatur"]
 
@@ -34,6 +35,11 @@ static func meshes(root: Node3D) -> Array:
 		return mat == null or mat.shader != CapeArt.SHADER).map(func(m: MeshInstance3D) -> Mesh: return m.mesh)
 
 
+## The materials of a pair whose colour is not in the mesh (the assassin's and the bard's).
+static func paints(root: Node3D) -> Array:
+	return root.find_children("*", "MeshInstance3D", true, false).map(func(m: MeshInstance3D) -> Material: return m.get_active_material(0) if m.mesh != null and m.mesh.get_surface_count() > 0 else null)
+
+
 static func surfaces(list: Array) -> int:
 	return list.reduce(func(n: int, m: Mesh) -> int: return n + (m.get_surface_count() if m != null else 0), 0)
 
@@ -58,6 +64,28 @@ func _ahead(id: StringName, item: Dictionary, worn: Dictionary, what: String) ->
 	for thing in made:
 		if thing is Node:
 			thing.free()
+
+
+func _costumes(rng: RandomNumberGenerator) -> void:
+	for costume: String in RewardShop.COSTUMES:
+		check(CostumeOutfit.has(costume) and WingDye.COSTUMES.has(costume), costume + ": an outfit of its own, and its colours for the wings")
+		check(WingDye.source(costume, armor("mage", "sky", rng)) == costume and WingDye.source("", 3) == 3, costume + ": seen instead of the armour")
+	for id in ClassData.IDS:
+		var cls := String(id)
+		var pairs := {"Lv.100": ItemData.wings(rng, cls, 3), "star": StarWingData.item(cls, rng, 4), "dragon": DragonGearData.wings(cls, rng), "heaven": Star500Gear.item(cls, "wings"), "chatur": ChaturGear.item(cls, "wings")}
+		for kind in pairs:
+			StarGearArt.release_cache()
+			var bare := HeroVisual._wing_art(pairs[kind], true, null, id)
+			var seen := {}
+			for costume in ["shadow", "sakura"]:
+				var worn := HeroVisual._wing_art(pairs[kind], true, WingDye.source(costume, armor(cls, "sky", rng)), id)
+				var what := "%s %s under %s" % [cls, kind, costume]
+				check(surfaces(meshes(worn)) == surfaces(meshes(bare)) and corners(meshes(worn)) == corners(meshes(bare)), what + ": the same shapes and draw calls")
+				seen[[meshes(worn), paints(worn)]] = true
+				worn.free()
+			# (The Dark Lord's and the fighter's capes are cloth: dyed in their shader.)
+			check(seen.size() == 2 and not seen.has([meshes(bare), paints(bare)]) or cls in ["darklord", "muaythai"], "%s %s: colours of its own under each costume" % [cls, kind])
+			bare.free()
 
 
 func _ready() -> void:
@@ -93,6 +121,7 @@ func _ready() -> void:
 			_ahead(id, item, armor(cls, "sky" if kind == "dragon" else "star100", rng), "%s %s" % [cls, kind])
 			check(meshes(own) == bare, "%s %s: the undyed pair is left alone" % [cls, kind])
 			own.free()
+	_costumes(rng)
 	took.sort()
 	print("BENCH a pair put on in a new dye: %.1f ms, the slowest of %d %.1f ms" % [took[took.size() / 2], took.size(), took[-1]])
 	print("WING DYE: %s | %d checks, %d failures" % ["PASS" if failures == 0 else "FAIL", checks, failures])
