@@ -401,10 +401,11 @@
   // deleted the shared storage and sent the empty one up. The server looks for what it held
   // in the account's kept saves and puts it back, once (hosting/accounts recoverStorage).
   // It never holds the player up: no answer means playing on, and the next start asks again
-  // (a game that refreshed itself only until the first answer).
+  // (a game that refreshed itself only until the first answer; "2": the server finds more
+  // since 26 Dec 2026, so every device asks again).
   const STORAGE_RECOVERY_UNTIL = (WORLD_EPOCH + 60 * 86400) * 1000;
   async function recoverStorage(user,held,revision) {
-    const refreshed = !!(window.toonRefresh && window.toonRefresh.returning), key = 'storageAsked:' + (user ? user.id : '');
+    const refreshed = !!(window.toonRefresh && window.toonRefresh.returning), key = 'storageAsked2:' + (user ? user.id : '');
     if (!user || navigator.onLine === false || state.offline || Date.now() > STORAGE_RECOVERY_UNTIL || (refreshed && await read(key))) return null;
     let found = null;
     try {
@@ -778,6 +779,16 @@
     }));
     panel('สำเนาเซฟในเครื่อง','<p class="ta-intro">เลือกดูตัวละครก่อนนำกลับมาใช้ สำเนาแยกตามบัญชี และเก็บล่าสุดได้ 12 ชุดบนเครื่องนี้</p>',buttons.concat([{label:'กลับ',kind:'quiet',run:window.toonOpenAccountPanel}]));
   }
+  // The saves the server keeps of this account, and what the shared storage held in each.
+  async function historyPanel() {
+    feedback('กำลังดูประวัติเซฟออนไลน์…',false);
+    const found = await api('save/history');
+    const rows = (found.snapshots || []).map(row => {
+      const at = new Date(row.updatedAt).toLocaleString('th-TH',{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'});
+      return '<div class="ta-hero"><div><strong>' + escaped(at) + '</strong><small>' + (row.storage == null ? 'ไม่มีข้อมูลคลังรวม' : 'คลังรวม ' + escaped(row.storage) + ' ช่อง') + '</small></div></div>';
+    }).join('');
+    panel('ประวัติเซฟออนไลน์','<p class="ta-intro">เซิร์ฟเวอร์เก็บเซฟล่าสุดไม่กี่ครั้ง และเซฟสุดท้ายของแต่ละวัน</p>' + (rows ? '<div class="ta-heroes">' + rows + '</div>' : '<p class="ta-empty">ยังไม่มีเซฟที่เก็บไว้</p>'),[{label:'กลับ',run:window.toonOpenAccountPanel}]);
+  }
   window.toonOpenAccountPanel = function () {
     if (!initDone || transitioning) return;
     if (state.accountChanged) { accountChanged(); return; }
@@ -788,6 +799,7 @@
       {label:'กลับเข้าเกม',run:closePanel},
       {label:'สำเนาเซฟในเครื่อง',kind:'secondary',run:backupPanel},
       ...(current ? [
+        {label:'ประวัติเซฟออนไลน์',kind:'secondary',run:historyPanel},
         {label:state.conflict ? 'เลือกเซฟที่จะใช้' : 'ส่งเซฟออนไลน์ตอนนี้',kind:'secondary',run:async () => { if (state.conflict) await showConflict(conflictSave || await api('save')); else { await flush(); if (!state.panelOpen || state.conflict) return; feedback(state.pending ? state.error || 'ยังส่งไม่ได้ เซฟในเครื่องยังอยู่' : 'บันทึกออนไลน์แล้ว',state.pending); } }},
         {label:'ออกจากบัญชี / เปลี่ยนบัญชี',kind:'quiet',run:logout}
       ] : [{label:'เข้าสู่ระบบ / สร้างบัญชี',kind:'secondary',run:() => credentialsScreen()}])
