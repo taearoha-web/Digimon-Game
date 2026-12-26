@@ -1,6 +1,6 @@
 extends Node
 ## Every kind of item the game makes for a ★300 hero (drops, star / divine / set / Dragon
-## God gear, the blacksmith's tier upgrades (GearUpgrade), sky isle chests and rare drops, weekly collection and Loy Krathong rewards,
+## God gear, the blacksmith's tier upgrades (GearUpgrade), sky isle chests and rare drops, weekly collection rewards,
 ## legend wings, costumes, stones) that the game's own save check accepts, written as JSON
 ## for a differential check against the account server (hosting/accounts validateBundle):
 ##
@@ -63,12 +63,6 @@ func _ready() -> void:
 			for o in WeeklyCollect.OPTIONS:
 				for it in WeeklyCollect.rewards(String(o.id), tier, String(cls)).get("items", []):
 					_add(it, "wcol_reward")
-			for k in 4:
-				for it in LoyKrathong.rewards(k, tier, String(cls)).get("items", []):
-					_add(it, "lk_reward")
-		for i in 10:
-			for it in LoyKrathong.rare_roll(rng).get("items", []):
-				_add(it, "lk_rare")
 	for w in [LegendWings.FROM_WEEK, LegendWings.FROM_WEEK + 3, 2980]:
 		for g in range(1, 5):
 			_add(LegendWings.item(w, g), "legend")

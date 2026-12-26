@@ -91,7 +91,7 @@ const GOODS := [
 	[["ไข่มังกร", "ไข่มังกรฟ้า", "dragonegg"], "jewel", ["sky_dragon_egg"], "", true], [["ไข่", "egg"], "jewel", ["sky_dragon_egg", "wk2_4"], "ไข่", false],
 	[["กล่องเทพมังกร", "กล่องมังกร", "กล่องสมบัติ", "dragonchest"], "jewel", ["dragon_chest"], "", true],
 	[["ชิ้นส่วนมังกรหยก", "ชิ้นส่วนชุดมังกรหยก", "ชิ้นส่วนมังกร"], "jewel", ["dragon_fragment"], "", true],
-	[["ชิ้นส่วน"], "jewel", ["dragon_fragment", "xm_piece", "lk_piece"], "ชิ้นส่วนชุด", false],
+	[["ชิ้นส่วน"], "jewel", ["dragon_fragment", "xm_piece"], "ชิ้นส่วนชุด", false],
 	[["ของทำมอนท์", "ของมอนท์", "วัตถุดิบมอนท์", "ของทำสัตว์ขี่", "ของสัตว์ขี่", "วัตถุดิบสัตว์ขี่", "วัตถุดิบทำสัตว์ขี่", "วัตถุดิบทำมอนท์"], "jewel", ["wolf_fang", "stag_antler", "griffin_plume", "drake_scale"], "วัตถุดิบสัตว์ขี่", true],
 ]
 ## Slot words and weapon words: [words, slot, bases].
@@ -242,7 +242,7 @@ static func _goods_entry(kind: String, id: String) -> void:
 	_entries.append({"name": name, "kind": kind, "id": id})
 	_goods.append(_entries[-1])
 	_word(name, {"t": "goods", "kind": kind, "ids": [id], "label": name, "open": true, "head": false})
-	if not id.begins_with("wk") and not id.begins_with("lk_"):
+	if not id.begins_with("wk"):
 		_word(id.replace("_", ""), {"t": "goods", "kind": kind, "ids": [id], "label": name, "open": true, "head": false})
 
 
@@ -481,6 +481,9 @@ static func _whole(words: Array[Dictionary]) -> Array[Dictionary]:
 ## What a line asks to buy (see the top), or {} when it is not a buy request. `context`:
 ## a buy talk is open, so "แล้วเพชรชมพูล่ะ" asks for that too, and a name alone does.
 static func parse(text: String, context := false) -> Dictionary:
+	# Goods of the past festival are nobody's to sell: ChatBrain says so.
+	if ChatBrain.KRATHONG.any(func(w): return text.contains(String(w))):
+		return {}
 	var numbers := {}
 	var s := _numbers(prep(text), numbers)
 	if s == "":
@@ -820,9 +823,9 @@ static func _from_entries(hits: Array, typed: String, numbers: Dictionary, base:
 	var kinds := {}
 	for e in hits:
 		kinds[String(e.kind)] = true
-	# The week's and the festivals' pieces come after what is always there.
+	# The week's pieces come after what is always there.
 	if hits.size() > 1 and kinds.size() == 1 and kinds.has("jewel"):
-		var usual := hits.filter(func(e): return not String(e.id).begins_with("wk") and not String(e.id).begins_with("lk_"))
+		var usual := hits.filter(func(e): return not String(e.id).begins_with("wk"))
 		if not usual.is_empty():
 			hits = usual
 	var first: Dictionary = hits[0]

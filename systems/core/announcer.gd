@@ -231,7 +231,6 @@ static func tick(t: float) -> void:
 		for i in WorldPlayers.take_ascended(t):
 			show(clean(ASCENDED % [String(WorldPlayers.entry(i).name), AscensionData.TITLE]), "ascend")
 	DragonHunt.tick(t)
-	LoyKrathong.tick(t)
 	Christmas.tick(t)
 
 
@@ -280,5 +279,4 @@ static func reset() -> void:
 	WorldPlayers.reset_watch()
 	relay = true
 	DragonHunt.reset()
-	LoyKrathong.reset()
 	Christmas.reset()

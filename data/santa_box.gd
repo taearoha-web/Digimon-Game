@@ -8,8 +8,7 @@ extends RefCounted
 ##   "gear"  every ITEM drop of the hero's own kills ×N (gear): equipment of every table
 ##           (fields, ★ regions, the endgame maps, the sky isle, ดินแดนเทวาลัย's ★500 gear,
 ##           boss chase pieces), wings, potions, the sky isle's chests and eggs, and the
-##           event items (the weekly pieces, Christmas gift boxes, Loy Krathong materials,
-##           Halloween potions),
+##           event items (the weekly pieces, Christmas gift boxes, Halloween potions),
 ##   "jewel" every JEWEL / MATERIAL drop ×N (jewel): forge jewels,
 ##           feathers, set cores, แก่นเทวาลัย, Lotus Scales, the Dragon God
 ##           fragments, mount materials and the tower's shards

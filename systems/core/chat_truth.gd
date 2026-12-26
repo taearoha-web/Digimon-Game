@@ -105,7 +105,7 @@ static func times(t: float) -> Dictionary:
 	var dates: Array = [DragonHunt.date_text(DragonHunt.next_start(t)), DragonHunt.date_text(DragonHunt.end_of(DragonHunt.index(t))),
 		DragonHunt.date_text(float(WorldEvents.FESTIVAL_END)), DragonHunt.date_text(float(WorldEvents.FESTIVAL5_START)), DragonHunt.date_text(float(WorldEvents.FESTIVAL5_END)),
 		DragonHunt.date_text(float(WorldEvents.FESTIVAL3_START)), DragonHunt.date_text(float(WorldEvents.FESTIVAL3_END) - 60.0),
-		LoyKrathong.chat_answer(-1, t), WeeklyCollect.chat_answer(-1, t), ChatBrain.help_text("events"),
+		WeeklyCollect.chat_answer(-1, t), ChatBrain.help_text("events"),
 		Christmas.chat_answer(-1, t), Christmas.chip_text(t), "18:00 06:00 23:00 01:00 23:59 00:00"]
 	for d in dates:
 		for m in _re("hhmm", "(\\d\\d):(\\d\\d)").search_all(String(d)):

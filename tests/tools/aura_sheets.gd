@@ -282,7 +282,7 @@ func _costume_cells() -> Array:
 		if bool(c.get("crown", false)):
 			need = "แชมป์เขาวงกตหนึ่งในใต้หล้าประจำสัปดาห์"
 		elif c.has("festival"):
-			need = "แลก %d ชิ้นส่วนลอยกระทง ช่วงเทศกาล" % int(c.get("fragments", 0))
+			need = "แลก %d %s ช่วงเทศกาล" % [int(c.get("fragments", 0)), String(ItemData.JEWELS[RewardShop.fragment_id(c)].name)]
 		elif c.has("fragments"):
 			need = "แลก %d ชิ้นส่วนชุดคอสตูมมังกรหยก (เกาะลอยฟ้า)" % int(c.fragments)
 		else:

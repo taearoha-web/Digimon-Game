@@ -203,7 +203,7 @@ func _save_and_cloud() -> void:
 	SharedStorage.items().clear()
 	var piece := _gear(3, "save", "boots")
 	ItemData.set_locked(piece, true)
-	var stack := ItemData.jewel("lk_leaf", 3) if ItemData.JEWELS.has("lk_leaf") else ItemData.jewel("chaos", 3)
+	var stack := ItemData.jewel("wk0_0", 3)
 	ItemData.set_locked(stack, true)
 	Game.profile.inv.append_array([piece, stack])
 	var stored := _gear(1, "save-store")

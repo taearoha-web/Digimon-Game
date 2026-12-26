@@ -1,10 +1,9 @@
 class_name DragonHunt
 extends RefCounted
 ## ล่ามังกรแก้วเจ็ดสี, the rainbow dragon hunt week: from START (27 Nov 2026 07:40 Thai
-## time, a week after the x5 festival ends, WorldEvents.FESTIVAL5_END + 7 days, so it does
-## not clash with Loy Krathong, LoyKrathong 22-26 Nov) for LENGTH (seven days), and again
-## every EVERY (four weeks). Read off the clock like every world event, so
-## every device runs the same hunts.
+## time, a week after the x5 festival ends, WorldEvents.FESTIVAL5_END + 7 days) for LENGTH
+## (seven days), and again every EVERY (four weeks). Read off the clock like every world
+## event, so every device runs the same hunts.
 ##
 ## - The rare dragon (WorldEvents.rare_*, RareDragon) comes twice as often: a Thai day
 ##   whose noon falls in a hunt has twice its windows (rare_mult, WorldEvents.rare_count).

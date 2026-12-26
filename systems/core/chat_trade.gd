@@ -317,7 +317,7 @@ static func _never_sold(req: Dictionary) -> String:
 			return "%hero %what ซื้อขายกันไม่ได้นะ เป็นของหัวหน้ากิลด์แชมป์ลีกตอนจบฤดูกาล"
 		"jewel", "potion":
 			var ids: Array = req.get("ids", [])
-			if ids.size() == 1 and (NEVER_ON_STALLS.has(String(ids[0])) or String(ids[0]).begins_with("lk_")):
+			if ids.size() == 1 and NEVER_ON_STALLS.has(String(ids[0])):
 				return "%hero %what ตามแผงไม่มีขายนะ " + source(req)
 		"equip":
 			if String(req.get("slot", "")) in ["ring", "amulet"] and int(req.get("plus", 0)) > 0:
@@ -574,8 +574,6 @@ static func _jewel_source(id: String) -> String:
 		return "เพชรดรอปจากมอนทุกสนาม ที่%s กับ%s ดรอปเยอะกว่าสนามทั่วไป" % [DrownedAbyssData.TITLE, DivineRegionData.TITLE]
 	if id.begins_with("wk"):
 		return "เป็นของสะสมประจำสัปดาห์ ดรอปจากมอนทุกสนามเฉพาะสัปดาห์ที่เป็นธีมของมัน"
-	if id.begins_with("lk_"):
-		return "เป็นของงานลอยกระทง ได้ในช่วงงานเท่านั้น"
 	if Christmas.is_own_id(id):
 		return "ได้ในช่วง%sเท่านั้น" % Christmas.TITLE
 	return ""

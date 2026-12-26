@@ -65,11 +65,10 @@ const COSTUMES := {
 	"celestial": {"name": "ชุดเทวดาแสงดาว", "cloth": Color("f2f0ff"), "sheen": 0.6, "glow": Color(0.3, 0.3, 0.45), "desc": "ปีกเทวดาคู่ใหญ่ขนเรืองแสงขอบทอง · รัศมีดวงตะวันหลังศีรษะกับมงกุฎดาวแปดแฉก · เสื้อคลุมขาวไล่สีฟ้าปักดาวทองกับไหล่ขนนกซ้อนชั้น · ผ้าคลุมหลังโปรยประกายดาว · ดาวระยิบรอบตัว", "lc": 900, "ep": 300},
 	# เกาะลอยฟ้าเทพมังกร only (SkyIsleLoot.COSTUME): not sold for coins. `fragments`: how
 	# many ชิ้นส่วนชุดคอสตูมมังกรหยก (SkyIsleLoot.FRAGMENT) the exchange takes, here or from the bag.
-	# The Loy Krathong festival's costume (LoyKrathong.COSTUME): `frag_id` names the piece the
-	# exchange takes (else SkyIsleLoot.FRAGMENT); `festival` keeps it to the festival's days.
-	"loykrathong": {"name": "ชุดลอยกระทง", "cloth": Color("b51c3a"), "sheen": 0.6, "glow": Color(0.3, 0.16, 0.02), "desc": "ชฎาทองยอดแหลมซ้อนกลีบบัวกับกรรเจียกจอนและอุบะ · สไบทองจีบพาดไหล่ใต้กรองศอประดับพลอย · อินทรธนูกนกกับพาหุรัดทอง · ผ้านุ่งยกทองจีบหน้านางกับเข็มขัดหัวพลอย · กระทงใบตองกลีบบัวจุดเทียนกลางหลัง · ดวงไฟกระทงน้อยลอยวนรอบตัว · แลกด้วยชิ้นส่วนหรือแต้มลอยกระทงช่วงเทศกาลเท่านั้น", "lc": 0, "ep": 0, "fragments": 30, "frag_id": "lk_piece", "festival": "loyk"},
 	# The Christmas and New Year festival's costume (Christmas.COSTUME): pieces from the gift
 	# boxes, exchanged only while the festival runs (or the rare box that holds it whole).
+	# `frag_id` names the piece the exchange takes (else SkyIsleLoot.FRAGMENT); `festival`
+	# keeps it to the festival's days.
 	"santa": {"name": "ชุดซานต้า", "cloth": Color("bf1628"), "sheen": 0.35, "glow": Color(0.22, 0.04, 0.04), "desc": "หมวกซานต้าขอบขนเฟอร์ปลายพู่ห้อยประดับฮอลลี่ · เสื้อโค้ตยาวกำมะหยี่แดงปักเกล็ดหิมะทองขอบขนขาว · ผ้าคลุมไหล่กับโบว์เขียวและกระดิ่งทอง · บูตดำขอบขนปุย · พวงมาลัยคริสต์มาสบนเกล็ดหิมะแก้วกับดาวทองกลางหลัง · เกล็ดหิมะโปรยรอบตัว · แลกด้วยชิ้นส่วนชุดซานต้า 30 ชิ้นช่วงเทศกาลคริสต์มาสและปีใหม่ หรือลุ้นจากกล่องของขวัญ", "lc": 0, "ep": 0, "fragments": 30, "frag_id": "xm_piece", "festival": "xmas"},
 	"dragon_god": {"name": "ชุดคอสตูมมังกรหยก", "cloth": Color("1f9c86"), "sheen": 0.65, "glow": Color(0.05, 0.3, 0.22), "desc": "เขามังกรทองแตกกิ่งกับหงอนและครีบหยก · ชุดเกล็ดหยกปกไหมลายเมฆประดับมุกมังกร · หัวมังกรหยกบนบ่าทั้งสอง · ชายผ้าไหมลายเมฆมงคลขลิบทอง · มังกรหยกทะยานจากเมฆขึ้นเหนือบ่า (เมื่อไม่ใส่ปีก) · หางมังกรยาวกับริบบิ้นไหมพลิ้วไหว · มังกรวิญญาณตัวน้อยบินวนรอบตัว · แลกด้วยชิ้นส่วนจากเกาะลอยฟ้าเทพมังกรเท่านั้น", "lc": 0, "ep": 0, "fragments": 50},
 	# หนึ่งในใต้หล้า's crown (MazeCrown.COSTUME_ID): never sold nor exchanged (`crown`), won by
@@ -239,7 +238,7 @@ static func boss_defeated(t := -1.0) -> int:
 
 ## Whether the event hours (EXP x2 evening or the festival) run at t.
 static func event_hours(t: float) -> bool:
-	return WorldEvents.evening_exp(t) or WorldEvents.any_festival_on(t) or LoyKrathong.night_on(t) or Christmas.bonus_on(t)
+	return WorldEvents.evening_exp(t) or WorldEvents.any_festival_on(t) or Christmas.bonus_on(t)
 
 
 ## A kill at t (Game.report_kill): KILL_EP during the event hours, KILL_CAP a Thai day.
@@ -329,7 +328,7 @@ static func price_text(e: Dictionary) -> String:
 	if bool(e.get("crown", false)):
 		return "รางวัลผู้ครอง%s (อันดับ 1 ยอดสังหาร%sประจำสัปดาห์) · ไม่มีขาย" % [MazeCrown.TITLE_NAME, MazeWar.TITLE]
 	if fragments_of(e) > 0:
-		var where := LoyKrathong.TITLE if String(e.get("festival", "")) == "loyk" else (Christmas.TITLE if String(e.get("festival", "")) == "xmas" else "ดรอปที่%s" % SkyIsleData.TITLE)
+		var where := Christmas.TITLE if String(e.get("festival", "")) == "xmas" else "ดรอปที่%s" % SkyIsleData.TITLE
 		return "แลกด้วยชิ้นส่วน %d ชิ้น (มี %d) · %s" % [fragments_of(e), Game.jewel_count(fragment_id(e)) if Game.has_profile else 0, where]
 	if int(e.get("lc", 0)) > 0:
 		parts.append("%d %s" % [int(e.lc), COIN_NAME])
@@ -609,8 +608,6 @@ static func problem(tab: String, id: String, t := -1.0) -> String:
 		return "แลกครบ %d ครั้งของสัปดาห์นี้แล้ว" % int(e.limit)
 	if tab in ["stone", "costume"] and Game.inventory_free() <= 0 and Game.storage().size() >= Game.STORAGE_SIZE:
 		return "กระเป๋าและคลังเต็ม"
-	if String(e.get("festival", "")) == "loyk" and not LoyKrathong.on():
-		return "แลกได้เฉพาะช่วง%s" % LoyKrathong.TITLE
 	if String(e.get("festival", "")) == "xmas" and not Christmas.on():
 		return "แลกได้เฉพาะช่วง%s (%s)" % [Christmas.TITLE, Christmas.window_text()]
 	if fragments_of(e) > Game.jewel_count(fragment_id(e)):

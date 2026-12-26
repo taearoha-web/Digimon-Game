@@ -74,7 +74,7 @@ const THEMES_FLAG := "wcol_themes"
 
 ## Theme of week n: THEMES[n % size]. Names of the five pieces, common first.
 const THEMES: Array[Dictionary] = [
-	{"name": "ราตรีลอยกระทง", "color": Color("ffb03a"), "pieces": ["ดอกดาวเรือง", "เทียนหอมพราย", "กระทงจิ๋วนำโชค", "โคมลอยทองคำ", "จันทร์เพ็ญแก้ว"]},
+	{"name": "ราตรีโคมทอง", "color": Color("ffb03a"), "pieces": ["ดอกดาวเรือง", "เทียนหอมพราย", "ดอกบัวนำโชค", "โคมลอยทองคำ", "จันทร์เพ็ญแก้ว"]},
 	{"name": "ราตรีดาวตก", "color": Color("8fa8ff"), "pieces": ["ฝุ่นดาว", "เศษดาวตก", "ผลึกดาวหาง", "หัวใจอุกกาบาต", "ดาวเหนือนิรันดร์"]},
 	{"name": "เปลวเพลิงฟีนิกซ์", "color": Color("ff6a3d"), "pieces": ["ขี้เถ้าเพลิง", "ขนนกฟีนิกซ์", "เปลวไฟนิรันดร์", "น้ำตาฟีนิกซ์", "ไข่ฟีนิกซ์ทองคำ"]},
 	{"name": "สมบัติใต้สมุทร", "color": Color("5ad8d0"), "pieces": ["เปลือกหอยสังข์", "เกล็ดนางเงือก", "ปะการังเลือด", "ไข่มุกราตรี", "ตรีศูลจ้าวสมุทร"]},
@@ -113,9 +113,9 @@ static var _alts := {}
 static var _alts_for := ""
 ## How often (ms) the other slots' files are looked at again (the boards are read often).
 const ALT_CHECK_MS := 2000
-## The records account_alts reads from another slot's save (this one, LoyKrathong's and
-## DragonHunt's), each repaired the way its own module repairs a save.
-const ALT_KEYS: Array[String] = ["wcol", "loyk", "dhunt"]
+## The records account_alts reads from another slot's save (this one and DragonHunt's),
+## each repaired the way its own module repairs a save.
+const ALT_KEYS: Array[String] = ["wcol", "dhunt"]
 
 
 # --- The week ----------------------------------------------------------------------------
@@ -742,7 +742,7 @@ static func hero_rank(t: float) -> int:
 ## `key` (one of ALT_KEYS): [{slot, name, rec}], by slot. Their files are read once per
 ## change (Game._slot_stamp), looked at every ALT_CHECK_MS at most, and all again once the
 ## character played changes; a damaged or empty slot has none. The event boards
-## (WeeklyCollect, LoyKrathong, DragonHunt) list them under their own names, so a
+## (WeeklyCollect, DragonHunt) list them under their own names, so a
 ## character not played keeps its points and its place on them.
 static func account_alts(key: String) -> Array:
 	var out: Array = []
@@ -789,7 +789,6 @@ static func _alt(i: int) -> Dictionary:
 			if raw.get(key) is Dictionary:
 				holder[key] = (raw[key] as Dictionary).duplicate(true)
 		repair(holder)
-		LoyKrathong.repair(holder)
 		DragonHunt.repair(holder)
 		alt = {"name": String(raw.get("name", "")), "recs": holder}
 	_alts[i] = {"stamp": stamp, "alt": alt, "ms": ms}

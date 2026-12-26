@@ -101,7 +101,6 @@ const COSTUMES := {
 	"royal": ["b4132f", "fff6e6", "2f62d8", "", "5e0a1e"],
 	"shadow": ["5f38b4", "d8c6ff", "ff3ecb", "8f7ad0", "1f1238"],
 	"celestial": ["9dbdf4", "ffffff", "c0b4f4", "", "4c66c0"],
-	"loykrathong": ["0f7a52", "fff2d6", "ff8fbc", "", "0a3f2c"],
 	"santa": ["bd1026", "ffffff", "1c8a4c", "", "640616"],
 	"dragon_god": ["12997c", "f1fff6", "7dffd8", "", "0a4a50"],
 	"maze_sovereign": ["b82a1e", "ffe0a0", "1fb583", "", "1a151f"],

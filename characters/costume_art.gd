@@ -20,10 +20,6 @@ extends RefCounted
 ##   midnight   a wide cape of the night sky cut like a bat's wings (a capelet under gear
 ##              wings), star drops at the temples, a few faint stars
 ##   (each stands on a whole outfit of its own: regalia/costumes/<id>_costume.gd)
-##   loykrathong the Loy Krathong festival's costume (LoyKrathong, exchanged for pieces or
-##              festival points): Thai court dress (outfit: loykrathong_costume.gd); here
-##              the flower strings of its chada, the end of the sabai down the back, silk
-##              tails from the belt, little krathong candle lights drifting round
 ##   santa      the Christmas festival's costume (Christmas, gift boxes or pieces): the grand
 ##              winter coat (outfit: santa_costume.gd); here the hat's drooping tip with its
 ##              pompom, the tails of the wreath's bow, snowflakes drifting down round the
@@ -71,7 +67,6 @@ const PARTS := {
 	"sakura": [["Head", "head"], ["Hips", "obi"]],
 	"midnight": [["Head", "head"], ["Chest", "back"]],
 	"dragon_god": [["Head", "head"], ["Hips", "tail"]],
-	"loykrathong": [["Head", "head"], ["Chest", "back"], ["Hips", "belt"]],
 	"maze_sovereign": [["Head", "head"], ["Chest", "back"], ["Hips", "belt"]],
 	"santa": [["Head", "head"], ["Chest", "back"]],
 }
@@ -90,9 +85,6 @@ const STYLE := {
 	"midnight": {"solid": {"sway": Vector3(0.012, 0.0, -0.012), "speed": 1.5, "lag": 2.0, "glow": 0.06},
 		"sheet": {"pattern": 1.0, "trim": Color("c4cdea"), "trim_width": 0.02, "lining": Color("5a50b4"), "speck": Color("f4f8ff"), "sway": Vector3(0.012, 0.0, -0.034), "speed": 1.15, "lag": 2.6, "glow": 0.05}},
 	"dragon_god": {"finish": {"sway": Vector3(0.05, 0.016, 0.02), "speed": 1.15, "lag": 3.0}},
-	"loykrathong": {"solid": {"sway": Vector3(0.012, 0.0, -0.026), "speed": 1.3, "lag": 2.2, "glow": 0.05},
-		"sheet": {"trim": Color("a8142e"), "trim_width": 0.045, "lining": Color("c98a18"), "sway": Vector3(0.012, 0.0, -0.026), "speed": 1.3, "lag": 2.2, "glow": 0.05},
-		"sheet2": {"trim": Color("f3c257"), "trim_width": 0.05, "lining": Color("8a1428"), "sway": Vector3(0.014, 0.0, -0.024), "speed": 1.4, "lag": 1.8}},
 	"santa": {"solid": {"sway": Vector3(0.014, 0.0, -0.022), "speed": 1.5, "lag": 2.0, "glow": 0.04},
 		"sheet": {"trim": Color("f3c257"), "trim_width": 0.05, "lining": Color("7a0a1c"), "sway": Vector3(0.014, 0.0, -0.022), "speed": 1.5, "lag": 2.0}},
 	# The sovereign: glints sweep up its gold (shimmer) and its halo and gems breathe (pulse).
@@ -108,8 +100,6 @@ const MOTES := {
 	"seafoam": {"n": 6, "shape": 3.0, "color": Color("d4fbff"), "size": 0.13, "r": [0.32, 0.48], "y_lo": 0.05, "y_hi": 1.1, "rise": 0.1, "orbit": 0.25, "drift": 0.05, "additive": 0.5},
 	"midnight": {"n": 4, "shape": 1.0, "color": Color("bcd0ff"), "size": 0.12, "r": [0.4, 0.5], "y": [0.45, 1.1], "orbit": 0.2, "twinkle": 1.0, "additive": 1.0},
 	# Little spirit dragons flying head first round the wearer (shape 5, aligned to their path).
-	# Little krathong candle lights drifting round the wearer.
-	"loykrathong": {"n": 5, "shape": 0.0, "color": Color("ffc46a"), "size": 0.16, "r": [0.4, 0.5], "y": [0.25, 0.95], "orbit": 0.35, "bob": 0.05, "additive": 1.0},
 	"dragon_god": {"n": 3, "shape": 5.0, "align": 1.0, "color": Color("7dffd0"), "size": 0.62, "r": [0.42, 0.52], "y": [0.22, 0.54], "orbit": 1.25, "bob": 0.07, "additive": 1.0},
 	# Snowflakes drifting down round Santa (shape 6, a six-rayed flake turning slowly).
 	"santa": {"n": 9, "shape": 6.0, "color": Color("e8f4ff"), "size": 0.13, "r": [0.3, 0.55], "y_lo": -0.02, "y_hi": 1.2, "rise": -0.06, "orbit": 0.12, "drift": 0.05, "spin": 0.6, "additive": 0.6},
@@ -119,7 +109,7 @@ const MOTES := {
 
 ## How far a costume's headpiece lifts the name plates above it (crowns, a halo, the hat's
 ## tip stand past where the plates sit).
-const PLATE_LIFT := {"maze_sovereign": 0.5, "loykrathong": 0.62, "celestial": 0.4, "santa": 0.2}
+const PLATE_LIFT := {"maze_sovereign": 0.5, "celestial": 0.4, "santa": 0.2}
 
 static var _meshes := {}
 static var _materials := {}
@@ -175,7 +165,6 @@ static func mesh_of(id: String, part: String, winged: bool) -> ArrayMesh:
 		"sakura": _sakura(b, part)
 		"midnight": _midnight(b, part, winged)
 		"dragon_god": _dragon(b, part)
-		"loykrathong": _loykrathong(b, part, winged)
 		"maze_sovereign": _sovereign(b, part, winged)
 		"santa": _santa(b, part, winged)
 	var mesh := _commit(b)
@@ -586,12 +575,6 @@ static func _star(outer: float, inner: float, points := 5, turn := 0.0) -> Array
 		var r := outer if i % 2 == 0 else inner
 		out.append(Vector2(cos(a) * r, sin(a) * r))
 	return out
-
-
-## A feather / leaf: pointed at the tip, rounder at the base, `length` along +y.
-static func _leaf(length: float, width: float) -> Array:
-	return [Vector2(0, 0), Vector2(width * 0.45, length * 0.18), Vector2(width * 0.5, length * 0.45), Vector2(width * 0.34, length * 0.75),
-		Vector2(0, length), Vector2(-width * 0.34, length * 0.75), Vector2(-width * 0.5, length * 0.45), Vector2(-width * 0.45, length * 0.18)]
 
 
 static func _crescent(r: float, thin := 0.55, n := 12) -> Array:
@@ -1016,45 +999,6 @@ static func _dragon_tail(b: Dictionary) -> void:
 			Court.strip(k, fall, Vector3(side * 0.35, 0.15, -1), func(u: float) -> float: return lerpf(0.04, 0.085, u), [q.snow, q.snow, q.foam], {"trim": q.metal, "edge": 0.006, "bulge": 0.16, "end": "swallow", "tip": 0.035, "cols": 3}),
 		_hang(Vector3(0, 0.37, -0.09), 0.62, 0.4))
 	b["sweeps"] = 1
-
-
-# --- Loy Krathong (ชุดลอยกระทง) ------------------------------------------------------------
-
-const THAI_GOLD := Color("ffcf3a")
-const THAI_CRIMSON := Color("b01230")
-const THAI_LEAF := Color("2a8a68")
-
-
-## What sways on the court dress (CostumeOutfit draws the rest): the flower strings (uba) of
-## the chada, the long end of the sabai down the back, the silk tails of the belt.
-static func _loykrathong(b: Dictionary, part: String, winged: bool) -> void:
-	match part:
-		"head":
-			for k in 2:
-				var top := Vector3(-0.226 - 0.012 * k, 0.838, 0.034 - 0.03 * k)
-				var long: float = [0.2, 0.155][k]
-				var free := _drop(top.y, long, 0.4 * k)
-				for i in 6:
-					var u := (i + 0.5) / 6.0
-					_prim(b, "glow", _dot(), Color("fff6e4") if i % 2 == 0 else Color("f3c257"), top - Vector3(0.006 * u, u * long * 0.72, 0), Vector3.ONE * (0.021 if i % 2 == 0 else 0.014), Vector3.ZERO, free)
-				for i in 3:
-					var way := Basis(Vector3.UP, TAU * i / 3.0) * Basis(Vector3.RIGHT, 0.24)
-					_flat(b, "solid", _leaf(0.05, 0.03), Transform3D(way * Basis(Vector3.BACK, PI), top - Vector3(0.006, long * 0.74, 0)), 0.006, Color("ff9cc4"), Color("ff6fa8"), free)
-		"back":
-			var long := 0.2 if winged else 0.42
-			_ribbon(b, "sheet", [Vector3(0.1, 0.6, -0.075), Vector3(0.105, 0.545, -0.118), Vector3(0.1, 0.56 - long * 0.5, -0.15), Vector3(0.094, 0.56 - long, -0.185)], 0.088, 0.112,
-				[Color("ffe2a0"), Color("f8cf80"), Color("ffe9b4")])
-			_fringe_of(b, Vector3(0.094, 0.555 - long, -0.185), 0.1, 5, THAI_GOLD)
-		"belt":
-			for side in [-1.0, 1.0]:
-				_ribbon(b, "sheet2", [Vector3(side * 0.095, 0.395, -0.1), Vector3(side * 0.125, 0.32, -0.155), Vector3(side * 0.14, 0.22, -0.185), Vector3(side * 0.16, 0.115, -0.2)], 0.046, 0.066,
-					[THAI_LEAF, THAI_LEAF, Color("35a880")] if side < 0.0 else [THAI_CRIMSON, THAI_CRIMSON, Color("dc4a66")], side)
-
-
-## Little gold drops along the foot of a hanging cloth.
-static func _fringe_of(b: Dictionary, at: Vector3, width: float, n: int, color: Color) -> void:
-	for k in n:
-		_prim(b, "solid", _dot(), color, at + Vector3(width * ((k + 0.5) / n - 0.5), -0.008, 0), Vector3(0.012, 0.022, 0.012), Vector3.ZERO, Vector2(1.0, 0.0))
 
 
 # --- Sovereign of all under heaven (เทพราชันหนึ่งในใต้หล้า, MazeCrown): what sways of maze_sovereign_costume.gd ---

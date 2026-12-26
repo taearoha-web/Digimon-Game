@@ -27,10 +27,10 @@ extends RefCounted
 const MAX := 150
 const MAX_ACTS := 3
 ## A line with one of these is about it, not the general one.
-const PRE_COVERS := {"fox": ["events", "help", "mount"], "weekly": ["events", "help"], "loyk": ["events", "help"], "xmas": ["events", "help"], "isle": ["events", "help"], "festival": ["events", "help"],
+const PRE_COVERS := {"fox": ["events", "help", "mount"], "weekly": ["events", "help"], "krathong": ["events", "help", "shop", "trade"], "xmas": ["events", "help"], "isle": ["events", "help"], "festival": ["events", "help"],
 	"dragonhunt": ["events", "help", "isle"], "forge": ["enhance", "help"], "war": ["guild", "help", "events"], "playtime": ["level"]}
 ## Acts with a topic of their own: a "ที่ไหน" beside one asks about it.
-const TOPICAL := ["fox", "skill", "guild", "shop", "help", "set", "wings", "mount", "isle", "events", "weekly", "loyk", "xmas", "forge", "war", "pet",
+const TOPICAL := ["fox", "skill", "guild", "shop", "help", "set", "wings", "mount", "isle", "events", "weekly", "krathong", "xmas", "forge", "war", "pet",
 	"festival", "dragonhunt", "duel", "trade", "enhance", "class"]
 ## Words that hold another act's word ("กิล" of "สกิล"): masked out when reading that act.
 const MASKS := {"fox": ["ชุดจิ้งจอก", "มังกรแก้ว"], "guild": ["สกิล"], "party": ["ปาร์ตี้ทำ"], "praise": ["เทพเจ้า", "ชุดเทพ", "เทพมังกร"], "leave": ["สบาย"], "sad": ["ฝันดี"], "greet": ["พิทักษ์"]}
@@ -364,6 +364,9 @@ static func reply(body: Dictionary, mine: Dictionary, tone: String, rng: RandomN
 	var r := read(text)
 	var acts := _acts(r)
 	var found: Array = r.found
+	# The naga of a line about the past festival is not the one there is.
+	if acts.has("krathong"):
+		found = found.filter(func(f): return String(f.id) != "celestial_naga")
 	# A subject of today's game (ChatGuide), with a hello or another short question beside it.
 	if not ["privacy", "money", "rude"].any(func(a): return acts.has(a)):
 		var told := ChatGuide.answer(String(r.n), h, p, t, rng, (body.get("history", []) as Array).map(func(x): return String(x.get("text", ""))))

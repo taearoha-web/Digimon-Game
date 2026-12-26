@@ -682,6 +682,7 @@ func _decode_import(code: String) -> Dictionary:
 	if json.parse(decoded) != OK:
 		return {}
 	var parsed: Variant = json.data
+	LoyKrathongSaves.clean_profile(parsed)
 	if not parsed is Dictionary or not _valid_profile(parsed):
 		return {}
 	# A code of a character from before the world reopened: that character is gone.
@@ -928,14 +929,14 @@ func _read_slot_json(for_slot: int) -> Variant:
 
 ## A save's JSON text parsed. Godot writes a NaN or infinite float as a bare nan / inf,
 ## which no JSON reader accepts: one such number made a whole hero unreadable. Those
-## numbers are read as 0 (salvage then checks the field like any other).
+## numbers are read as 0 (salvage then checks the field like any other). What a past
+## festival left in the save goes here, before any check (LoyKrathongSaves).
 static func parse_save_text(text: String) -> Variant:
 	var json := JSON.new()
-	if json.parse(text) == OK:
-		return json.data
-	if _NON_FINITE.search(text) and json.parse(_NON_FINITE.sub(text, "$1 0", true)) == OK:
-		return json.data
-	return null
+	if json.parse(text) != OK and not (_NON_FINITE.search(text) and json.parse(_NON_FINITE.sub(text, "$1 0", true)) == OK):
+		return null
+	LoyKrathongSaves.clean_profile(json.data)
+	return json.data
 
 
 ## A bare nan / inf where a JSON value starts (after ':' '[' or ','). Only tried when
@@ -1590,9 +1591,6 @@ func _valid_profile(data: Dictionary) -> bool:
 	# The week's rare collection record (WeeklyCollect).
 	if data.has(WeeklyCollect.KEY) and not WeeklyCollect.valid(data[WeeklyCollect.KEY]):
 		return false
-	# The Loy Krathong festival's record (LoyKrathong).
-	if data.has(LoyKrathong.KEY) and not LoyKrathong.valid(data[LoyKrathong.KEY]):
-		return false
 	if data.has("gw_last"):
 		var last: Variant = data.gw_last
 		if not last is Dictionary or not last.get("rows", []) is Array or (last.get("rows", []) as Array).size() > 200:
@@ -1991,7 +1989,6 @@ func _repair(data: Dictionary) -> Dictionary:
 	RewardShop.repair(data)
 	MazeCrown.repair(data)
 	WeeklyCollect.repair(data)
-	LoyKrathong.repair(data)
 	# Recover overflow stranded by saves from before the Lv.100 handoff fix.
 	if int(data.level) == MAX_LEVEL and int(data.exp) > 0:
 		var para: Dictionary = data.paragon

@@ -3,13 +3,18 @@ extends RefCounted
 ## Achievements that grant a title shown above the hero's head (Hero's name plate) and
 ## listed in the menu's "ตำแหน่ง" tab. Earned ones are kept in Game.profile.ach (id ->
 ## true, next to the rewarded GoalsData.ACHIEVEMENTS); the chosen title is
-## Game.profile.flags["title"] = the index of its achievement in TABLE (flags hold
+## Game.profile.flags["title"] = the number of its achievement (saved_index; flags hold
 ## integers only). Game._check_achievements calls check_all every couple of seconds,
 ## at level-up and before a save, and passes what the profile does not hold ("live").
 ##
 ## kind: what value_of() measures; goal: the value needed; title: optional, what it grants.
 
 const TITLE_FLAG := "title"
+## A title's saved number is its index in TABLE (saved_index), but the two rows once at
+## GONE_AT (the pageant of a festival no longer in the game) are left out of the count: the
+## rows after them keep the number saves and older clients know them by.
+const GONE_AT := 36
+const GONE := 2
 ## Sticky counters check_all keeps in the flags for things that are not saved otherwise:
 ## the party (the members are not saved), haggles and consignments (StallStock drops
 ## those keys when a window ends or a lot is paid), the hero's first world-chat line
@@ -69,9 +74,6 @@ const TABLE := [
 	# eight themes (WeeklyCollect.SETS_FLAG / THEMES_FLAG).
 	{"id": "t_wcol", "name": "นักสะสมของแรร์", "desc": "แลกหีบสมบัตินักสะสม (ครบชุด 5 แบบของอีเว้นสะสมของแรร์ประจำสัปดาห์)", "title": "นักสะสมของแรร์", "kind": "wcol_sets", "goal": 1},
 	{"id": "t_wcol_all", "name": "ตำนานนักสะสม", "desc": "แลกหีบสมบัตินักสะสมครบทั้ง 8 ธีม", "title": "ตำนานนักสะสม", "kind": "wcol_themes", "goal": 8},
-	# The Loy Krathong festival's pageant winners (LoyKrathong.settle: flags lk_queen / lk_king).
-	{"id": "t_lk_queen", "name": "นางนพมาศ ๒๕๖๙", "desc": "ชนะการประกวดนางนพมาศ เทศกาลลอยกระทง ๒๕๖๙", "title": "นางนพมาศ ๒๕๖๙", "kind": "lk_queen", "goal": 1},
-	{"id": "t_lk_king", "name": "หนุ่มลอยกระทง ๒๕๖๙", "desc": "ชนะการประกวดหนุ่มลอยกระทง เทศกาลลอยกระทง ๒๕๖๙", "title": "หนุ่มลอยกระทง ๒๕๖๙", "kind": "lk_king", "goal": 1},
 	# หนึ่งในใต้หล้า: the week's most kills in เขาวงกตหนึ่งในใต้หล้า (MazeCrown). `timed`: worn
 	# only while the crown lasts (MazeCrown.title_valid), until the end of the next week.
 	{"id": "t_maze_crown", "name": "หนึ่งในใต้หล้า", "desc": "ครองอันดับ 1 ยอดสังหารประจำสัปดาห์ที่เขาวงกตหนึ่งในใต้หล้า (ตำแหน่งใช้ได้ถึงสิ้นสัปดาห์ถัดไป ชนะอีกได้อีก)", "title": "หนึ่งในใต้หล้า", "kind": "maze_crown", "goal": 1, "timed": true},
@@ -131,8 +133,6 @@ static func value_of(kind: String, profile: Dictionary) -> int:
 		"tomb_fast": return int(flags.get(DungeonData.F_FAST, 0))
 		"dragon_hunt": return int(flags.get(DragonHunt.TOP_FLAG, 0))
 		"wcol_sets": return int(flags.get(WeeklyCollect.SETS_FLAG, 0))
-		"lk_queen": return int(flags.get(LoyKrathong.QUEEN_FLAG, 0))
-		"lk_king": return int(flags.get(LoyKrathong.KING_FLAG, 0))
 		"maze_crown":
 			var crown: Variant = profile.get(MazeCrown.KEY)
 			return mini(1, int((crown as Dictionary).get("wins", 0))) if crown is Dictionary else 0
@@ -208,9 +208,23 @@ static func progress(id: String, profile: Dictionary) -> String:
 	return "%s/%s" % [PlayerStall.thousands(mini(value_of(row.kind, profile), goal)), PlayerStall.thousands(goal)]
 
 
+## The number the achievement at index is saved under as the chosen title.
+static func saved_index(index: int) -> int:
+	return index if index < GONE_AT else index + GONE
+
+
+## Whether a saved title is one of the two that are gone (GONE_AT).
+static func is_gone(saved: int) -> bool:
+	return saved >= GONE_AT and saved < GONE_AT + GONE
+
+
 ## The index (in TABLE) of the chosen title's achievement, -1 for none.
 static func title_index(profile: Dictionary) -> int:
 	var k := int(profile.get("flags", {}).get(TITLE_FLAG, -1))
+	if is_gone(k):
+		return -1
+	if k > GONE_AT:
+		k -= GONE
 	return k if k >= 0 and k < TABLE.size() else -1
 
 
@@ -246,5 +260,5 @@ static func set_title(profile: Dictionary, index: int) -> bool:
 		return true
 	if index >= TABLE.size() or not is_earned(TABLE[index].id, profile) or String(TABLE[index].title) == "" or not wearable(TABLE[index], profile):
 		return false
-	profile["flags"][TITLE_FLAG] = index
+	profile["flags"][TITLE_FLAG] = saved_index(index)
 	return true

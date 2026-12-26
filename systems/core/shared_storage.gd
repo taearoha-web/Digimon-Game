@@ -101,6 +101,9 @@ static func read_file() -> bool:
 	var text := file.get_as_text() if file != null and file.get_length() <= Game.MAX_SAVE_BYTES * 2 else ""
 	var parsed: Variant = JSON.parse_string(text) if text != "" else null
 	var dropped := -1
+	# A past festival's items go before the check, so they never set the file aside.
+	if parsed is Dictionary:
+		LoyKrathongSaves.clean_items(parsed.get("items"))
 	if parsed is Dictionary and not valid(parsed):
 		dropped = salvage(parsed)
 	if not parsed is Dictionary or not valid(parsed):

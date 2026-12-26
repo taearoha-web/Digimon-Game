@@ -94,7 +94,7 @@ func _rules() -> void:
 	check(Achievements.index_of("missing") == -1, "missing index")
 	# หนึ่งในใต้หล้า (MazeCrown): appended last, a timed title worn only while its crown lasts.
 	var crown := Achievements.index_of(MazeCrown.ACH_ID)
-	check(crown > Achievements.index_of("t_lk_king") and bool(Achievements.TABLE[crown].get("timed", false)), "the crown title is appended and timed")
+	check(crown == Achievements.TABLE.size() - 1 and bool(Achievements.TABLE[crown].get("timed", false)), "the crown title is appended and timed")
 	var q := {"ach": {MazeCrown.ACH_ID: true}, "flags": {}, MazeCrown.KEY: {"done": 1, "until": int(MazeCrown.now()) + 3600, "wins": 1, "last": 1}}
 	check(Achievements.value_of("maze_crown", q) == 1 and Achievements.set_title(q, crown) and Achievements.title_of(q) == MazeCrown.TITLE_NAME, "worn while it lasts")
 	q[MazeCrown.KEY]["until"] = int(MazeCrown.now()) - 1

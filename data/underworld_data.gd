@@ -176,7 +176,7 @@ static func is_event_item(item: Dictionary) -> bool:
 		"potion":
 			return id == Candy.ID or id == "halloween"
 		"jewel":
-			return Christmas.is_own_id(id) or id.begins_with("lk_") or id.begins_with("wk")
+			return Christmas.is_own_id(id) or id.begins_with("wk")
 	return false
 
 

@@ -268,7 +268,7 @@ static func _grant(c: Dictionary, ends: int, renew: bool, t: float) -> void:
 	Game.profile.ach[ACH_ID] = true
 	if not Game.profile.get("flags") is Dictionary:
 		Game.profile["flags"] = {}
-	Game.profile.flags[Achievements.TITLE_FLAG] = Achievements.index_of(ACH_ID)
+	Game.profile.flags[Achievements.TITLE_FLAG] = Achievements.saved_index(Achievements.index_of(ACH_ID))
 	if not _renew_costume(ends, t):
 		RewardShop.give_worn(crown_item(ends))
 	var kills := int(c.get("kills", 0))

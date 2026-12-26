@@ -2,7 +2,7 @@ class_name WeeklyDropPopup
 extends Control
 ## The weekly rare collection's drop pop-up (WeeklyCollect.picked): a card that pops in a
 ## little under the hero (Hud places it) when the hero picks up a piece, with its
-## icon in a glow of its rank's colour, its rank and theme ("ของแรร์ตำนาน · ราตรีลอยกระทง"), the piece's name
+## icon in a glow of its rank's colour, its rank and theme ("ของแรร์ตำนาน · ราตรีโคมทอง"), the piece's name
 ## and how much of the week's set the hero carries ("ครบชุด 3/5 แบบ"). It stays HOLD
 ## seconds and fades; several in a row wait their turn (QUEUE_MAX, the same piece adds up
 ## instead of queueing twice). It takes no input. Made by Hud (one, kept for the session).

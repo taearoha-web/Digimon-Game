@@ -74,7 +74,7 @@ func _dates() -> void:
 	check(not Christmas.new_year_on(thai(2026, 12, 31, 23, 59)) and Christmas.new_year_on(thai(2027, 1, 1, 0)), "the new year from midnight")
 	check(Christmas.burst(thai(2027, 1, 1, 0)) > 0.99 and Christmas.burst(thai(2027, 1, 1, 0, 2)) > 0.0 and Christmas.burst(thai(2027, 1, 1, 0, 4)) == 0.0 and Christmas.burst(thai(2026, 12, 31, 23, 30)) == 0.0, "the big burst right after midnight")
 	check(Christmas.fireworks_on(thai(2026, 12, 31, 23, 30)) and not Christmas.fireworks_on(thai(2026, 12, 24, 20)), "fireworks in the countdown only")
-	check(not Christmas.on(thai(2026, 11, 24, 20)) and not LoyKrathong.on(thai(2026, 12, 1, 0)) and not WorldEvents.festival3_on(thai(2026, 12, 1, 0)), "no clash with Loy Krathong or the x3 festival")
+	check(not Christmas.on(thai(2026, 11, 24, 20)) and not WorldEvents.festival3_on(thai(2026, 12, 1, 0)), "no clash with the x3 festival")
 	check(Christmas.window_text() == "1 ธ.ค. 00:00 - 2 ม.ค. 23:59", "the window as the help prints it (%s)" % Christmas.window_text())
 	WorldEvents.festival_enabled = false
 	check(not Christmas.on(thai(2026, 12, 10, 12)) and not Christmas.countdown_on(thai(2026, 12, 31, 23, 30)) and not Christmas.decor_on(thai(2026, 12, 10, 12)), "festival_enabled = false: no festival")
