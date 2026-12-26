@@ -245,7 +245,8 @@ func _process(delta: float) -> void:
 	var charge := clampf(age / maxf(hold_at, 0.05), 0.0, 1.0)
 	var held := age >= hold_at
 	var pulse := 0.5 + 0.5 * sin(age * (22.0 if held else 9.0))
-	mob.visual.cast_glow(color, lerpf(0.1, 0.75, charge) + (0.25 * pulse if held else 0.0))
+	# A body that acts the move out must stay readable: it only takes a tint.
+	mob.visual.cast_glow(color, (lerpf(0.1, 0.75, charge) + (0.25 * pulse if held else 0.0)) * (1.0 if acts == null else 0.4))
 	# The held breath quivers (the node's x/z only; its y, tilt and scale are the pose's).
 	if held:
 		var q := 0.035 * minf(_height, 6.0) * 0.25
@@ -256,7 +257,7 @@ func _process(delta: float) -> void:
 		acts.tick(self, charge, held)
 	if _multi != null:
 		_tick_motes(charge, held)
-	if motes == "crackle" and not lite and held:
+	if acts == null and motes == "crackle" and not lite and held:
 		_crackle -= delta
 		if _crackle <= 0.0:
 			_crackle = 0.18
