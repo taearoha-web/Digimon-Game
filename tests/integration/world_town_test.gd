@@ -29,7 +29,11 @@ func _ready() -> void:
 	_clock()
 	for from_day in [0.0, 30.0]:
 		_busy(from_day, 14.0)
+	# (The levels are checked at the plain designed pace: the New Year festival's EXP x3 runs
+	# from the opening's first minute, WorldEvents.FESTIVAL3_START, and is left out.)
+	WorldEvents.festival_enabled = false
 	_veterans()
+	WorldEvents.festival_enabled = true
 	_errands()
 	_newcomers()
 	_guild_war()
@@ -265,12 +269,15 @@ func _guild_war() -> void:
 	rng.seed = 7
 	var t := float(WorldPlayers.START_UNIX) + 3600.0
 	# (At the plain designed pace: the candies' x2 and the Santa boxes' EXP hours from the
-	# 5 Dec reopening's first minute, Candy.ai_on and SantaBox.ai_on, left out.)
+	# reopening's first minute, Candy.ai_on and SantaBox.ai_on, and the New Year festival's
+	# x3 left out.)
 	Candy.ai_on = false
 	SantaBox.ai_on = false
+	WorldEvents.festival_enabled = false
 	check(GuildWarData.roll_guild_match(rng, WorldPlayers.ALPHA, WorldPlayers.NEVERDIE, t, -1.0, false).is_empty(), "a fresh world has no guild war in its first hour")
 	Candy.ai_on = true
 	SantaBox.ai_on = true
+	WorldEvents.festival_enabled = true
 	# Day 60's world, its newcomers in it (the roster alone is 23-27 a guild).
 	WorldPlayers.ensure_until(float(WorldPlayers.START_UNIX) + 60.0 * 86400.0)
 	t = float(WorldPlayers.START_UNIX) + 20.0 * 86400.0
