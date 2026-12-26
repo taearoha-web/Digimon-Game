@@ -76,6 +76,9 @@ backed, WebSocket Hibernation API), next to the existing D1 account database.
 | `stall_buy` | `seller, lot, price` | buy a lot (the buyer has the gold; it is taken on `stall_bought`) |
 | `stall_sold` | `to, lot, item, price` | seller's answer: the lot is gone from my stall and I got the gold |
 | `stall_refuse` | `to, lot` | seller's answer: already sold / unlisted |
+| `friend_req` | `to` | ask a player who is online now to be friends; if that player already asked me we are friends at once (see Friends) |
+| `friend_answer` | `from, ok:bool` | my answer to a waiting ask; the asker need not be online |
+| `friend_del` | `id` | end a friendship (for both sides), or take back my own waiting ask |
 
 ## Server -> client
 
@@ -112,6 +115,7 @@ backed, WebSocket Hibernation API), next to the existing D1 account database.
 | `stall_buy` | relayed to the seller with `from` |
 | `stall_bought` | `seller, lot, item, price` to the buyer (from the seller's `stall_sold`): pay `price`, add `item` |
 | `stall_refuse` | relayed to the buyer with `from` |
+| `friends` | `friends:[card], asks:[card], asked:[card]` - the whole of my lists: right after `welcome` (empty ones too) and after every change; `asks` = who asked me, `asked` = whom I asked, both still unanswered; card = `{id, name, cls, level, stars, online, ago}` (see Friends) |
 | `error` | `code, text` (Thai, shown to the player) |
 | `kicked` | `reason` (`elsewhere`, or `old_world`: reload the page) |
 
@@ -209,7 +213,8 @@ clients may ignore.
   answered the same way.
 - **`error` codes:** `not_online`, `self`, `no_party`, `party_full`, `in_party`,
   `same_party`, `not_leader`, `no_invite`, `no_request`, `busy`, `no_trade`,
-  `not_locked`, `no_stall`, `too_large`; `text` is Thai, ready to show.
+  `not_locked`, `no_stall`, `too_large`, `friend_gone`, `friend_already`, `friend_full`,
+  `friend_asks_full`; `text` is Thai, ready to show.
 - **Hibernation.** The room sleeps when nobody sends anything and wakes up with the
   same sockets, players, parties, hosts and stalls (positions come back with the next
   `state`; a very large `look` or stall may need the client's next `look` /
@@ -449,6 +454,40 @@ real player is everyone's foe.
   storage key `maze`.
 - The world players' kills are not the server's: every game works them out alike
   (MazeWar.sim); the hero's own are in its save.
+
+## Friends (real players)
+
+Friendships are between accounts, whichever hero is played. The server keeps them; a game
+keeps nothing and shows the last `friends` frame.
+
+- **Lists.** Every connection gets `friends` once, as the frame after `welcome` (so before
+  the client's own `hello` is answered), also when all three lists are empty: that is how a
+  game knows the server has friends. After every change each side that is connected gets its
+  whole lists again; nothing else is sent, so a refusal, an ended friendship or an ask taken
+  back shows only as someone missing from the list. Each list is in the order it grew.
+- **Cards.** `name` is the hero's name from the last `hello`, `level` / `stars` the latest from
+  `hello` / `look`; `online` is true for a player with a hello, `ago` the whole seconds since it
+  left (0 while online). There is no zone and no account name in a card: an online friend is in
+  `players` anyway. A friend coming or going sends no `friends`: follow `join` / `leave` (and
+  `look`), and count `ago` on by yourself.
+- **Asking.** `friend_req` to someone who asked me makes us friends at once. To someone I
+  already asked, or to myself: nothing happens and nothing is sent. `friend_answer` works while
+  the asker is offline (it finds out from its next first `friends`). A refused player may ask
+  again. An ask nobody answers is dropped after 30 days (`FRIEND_ASK_KEEP_MS`), on both sides.
+- **Errors.** `friend_gone`: the player asked is not online, or the ask answered is not there
+  (any more). `friend_already`: we are friends. `friend_full`: one side has 100 friends
+  (`FRIENDS_MAX`), when asking and when saying yes (the ask then waits on). `friend_asks_full`:
+  50 asks (`FRIEND_ASKS_MAX`) of mine or to that player wait already, or I made 100 new asks this
+  hour (`FRIEND_ASKS_PER_HOUR`, so a loop of asking and taking back cannot use up the free
+  tier's storage writes). `friend_del` of someone in neither list is no error. A malformed
+  frame (also an `ok` that is not a boolean) is dropped silently.
+- **Storage.** One key per account in the Durable Object's storage, `friend:<account id>`: its
+  friends' ids, the asks both ways with their times, and its last card. Only accounts with a
+  friend or an ask have one. Written when a list changes and when the player leaves, never on
+  `state` / `look`; after a restart with players online (a deploy) the card of one who does not
+  come back is therefore the one from its last change or leave. If the lists cannot be read
+  when the room starts, no `friends` is sent and the three frames are ignored until the alarm
+  has read them (then everyone connected gets `friends`), so nothing is written over them.
 
 ## Pets (real players' pets fighting together)
 
