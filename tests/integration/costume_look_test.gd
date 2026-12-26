@@ -63,12 +63,27 @@ func _catalogue() -> void:
 		var bones := []
 		for spec in CostumeArt.parts(String(id)):
 			bones.append(String(spec[0]))
+		# The rest of a whole outfit (CostumeOutfit) is worn in the gear's place.
+		if CostumeOutfit.has(String(id)):
+			for m in CostumeOutfit.mounts(String(id), ["chest", "belt", "pauldron", "helm", "boots", "shoe", "back"]):
+				bones.append(String(m[0]))
 		check(bones.has("Head") and bones.size() >= 2, "costume %s dresses the head and at least one more bone (%s)" % [id, bones])
 	var tails := CostumeArt.mesh_of("kitsune", "tails", false)
 	check(tails != null and int(tails.get_meta("sweeps", 0)) == 9, "the kitsune has nine tails (%d)" % (int(tails.get_meta("sweeps", 0)) if tails else -1))
-	var horns := CostumeArt.mesh_of("shadow", "head", false)
-	check(horns != null and int(horns.get_meta("sweeps", 0)) == 2, "the shadow demon has two horns")
-	check(CostumeArt.mesh_of("shadow", "tail", false) != null and int(CostumeArt.mesh_of("shadow", "tail", false).get_meta("sweeps", 0)) == 1, "and one tail")
+	# The shadow demon's horns stand high over either side of the head (radius 0.2).
+	var helm := CostumeOutfit.piece("shadow", "helm", 1.0)
+	var left := 0
+	var right := 0
+	for mi in helm.find_children("*", "MeshInstance3D", true, false):
+		for i in (mi as MeshInstance3D).mesh.get_surface_count():
+			for at: Vector3 in (mi as MeshInstance3D).mesh.surface_get_arrays(i)[Mesh.ARRAY_VERTEX]:
+				if at.y > 0.45:
+					left += int(at.x > 0.15)
+					right += int(at.x < -0.15)
+	helm.free()
+	check(left > 20 and right > 20, "the shadow demon has two horns (%d, %d)" % [left, right])
+	var tail := CostumeArt.mesh_of("shadow", "tail", false)
+	check(tail != null and int(tail.get_meta("sweeps", 0)) == 1, "and one tail")
 	check(CostumeArt.mesh_of("kitsune", "tails", false) == tails, "a part's mesh is built once and shared")
 
 

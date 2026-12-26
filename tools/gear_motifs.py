@@ -271,6 +271,31 @@ def kitsune(p):  # the fox's jewel in its three tongues of fire
     p.curl(0.66, -0.52, 0.2, 0.08, 1, 1.4, 1.2)
 
 
+def seafoam(p):  # a scallop shell with a pearl at its hinge
+    for k in range(7):
+        leaf(p, 0, -0.5, math.radians(90 + (k - 3) * 21), 1.36 - 0.07 * abs(k - 3), 0.36)
+    for k in range(6):
+        a = math.radians(90 + (k - 2.5) * 21)
+        p.line([(0.3 * math.cos(a), -0.5 + 0.3 * math.sin(a)), (1.2 * math.cos(a), -0.5 + 1.2 * math.sin(a))], 0.045, 0)
+    p.disc(0, -0.58, 0.27, 0)
+    p.disc(0, -0.58, 0.18)
+
+
+def royal(p):  # the lily of a crown
+    leaf(p, 0, -0.18, math.radians(90), 1.16, 0.46)
+    p.both([(0.1, -0.16), (0.2, 0.22), (0.42, 0.5), (0.72, 0.46), (0.84, 0.16), (0.7, -0.02), (0.6, 0.12), (0.62, 0.26), (0.48, 0.28), (0.36, 0.06), (0.32, -0.16)])
+    p.poly([(-0.42, -0.2), (0.42, -0.2), (0.42, -0.36), (-0.42, -0.36)])
+    p.poly([(-0.08, -0.36), (0.08, -0.36), (0.16, -0.8), (0, -1.0), (-0.16, -0.8)])
+    p.both([(0.14, -0.4), (0.3, -0.42), (0.46, -0.78), (0.3, -0.72)])
+
+
+def shadow(p):  # an eye between horns, a spade under it
+    p.both([(0.1, 0.24), (0.42, 0.3), (0.66, 0.56), (0.6, 0.98), (0.86, 0.62), (0.8, 0.2), (0.5, 0.0), (0.2, 0.02)])
+    p.poly([(-0.56, -0.12), (0, 0.18), (0.56, -0.12), (0, -0.42)])
+    p.poly([(0, 0.1), (0.1, -0.12), (0, -0.34), (-0.1, -0.12)], 0)
+    p.poly([(0, -0.5), (0.2, -0.7), (0, -1.04), (-0.2, -0.7)])
+
+
 def lerp(a, b, u):
     return a + (b - a) * u
 
@@ -278,6 +303,7 @@ def lerp(a, b, u):
 ALL = dict(warrior=warrior, defender=defender, lancer=lancer, archer=archer, assassin=assassin, gunslinger=gunslinger, mage=mage, summoner=summoner,
            lunar=lunar, priest=priest, bard=bard, parasol=parasol, darklord=darklord, muaythai=muaythai, mechanic=mechanic)
 ALL.update(sakura=sakura, midnight=midnight, kitsune=kitsune)
+ALL.update(seafoam=seafoam, royal=royal, shadow=shadow)
 
 
 def draw(name):

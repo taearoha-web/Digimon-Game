@@ -15,7 +15,7 @@ const FEATHER := 0.44
 const SHADER := preload("res://shaders/gear_finish.gdshader")
 const MOTIF := "res://assets/textures/gear/%s.png"
 ## The embroidery's thread where it is not gold.
-const THREADS := {"midnight": Color("dfe8ff")}
+const THREADS := {"midnight": Color("dfe8ff"), "seafoam": Color("f6fbff"), "shadow": Color("ff4fd8")}
 
 ## How much of the sun comes through a wing's feather.
 const THIN := 0.8
