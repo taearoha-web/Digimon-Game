@@ -17,7 +17,9 @@
  * - so are the field bosses' last kills (key BOSSES_KEY, Room boss_kill) and the maze's
  *   weekly board of the real players' kills (key MAZE_KEY, Room maze_kill / maze_down);
  * - and a finished trade until both games acknowledged it (a key each, DEAL_PREFIX + id,
- *   Room trade_ack).
+ *   Room trade_ack);
+ * - and the players' friends (a key per account that has any, FRIEND_PREFIX + account id,
+ *   Room friend_req): written when a list changes and when the player leaves.
  *
  * A plain class (no `cloudflare:workers` import) so node can load worker.mjs and test it.
  * The Worker (worker.mjs) checks the session cookie and forwards the upgrade request with
@@ -30,6 +32,7 @@ export const BOSSES_KEY = 'bosses';
 export const MAZE_KEY = 'maze';
 export const AI_STALLS_KEY = 'ai_stalls';
 export const DEAL_PREFIX = 'deal:';
+export const FRIEND_PREFIX = 'friend:';
 // serializeAttachment holds at most 2,048 bytes.
 const ATTACHMENT_BYTES = 2000;
 const ENCODER = new TextEncoder();
@@ -80,11 +83,21 @@ export class WorldRoom {
         let deals = null;
         try {deals = await ctx.storage.list?.({prefix: DEAL_PREFIX});} catch {}
         this.room.importDeals(deals ? [...deals.values()] : null);
+        await this.loadFriends();
         this.wake();
       });
     } else {
       this.wake();
     }
+  }
+
+  /** The players' friends. Until they could be read the room does without them (friendsOn):
+   * lists begun from nothing would be stored over the real ones. The alarm tries again. */
+  async loadFriends() {
+    this.room.friendsOn = false;
+    let books = null;
+    try {books = await this.ctx.storage.list?.({prefix: FRIEND_PREFIX});} catch {return;}
+    this.room.importFriends(books ? [...books.values()] : null);
   }
 
   /** Rebuilds the room from the sockets that survived (hibernation). */
@@ -169,6 +182,7 @@ export class WorldRoom {
   }
 
   async alarm() {
+    if (!this.room.friendsOn) await this.loadFriends();
     this.room.tick();
     this.flush();
     if (this.room.count || this.room.parties.size) await this.ctx.storage.setAlarm(Date.now() + ALARM_MS);
@@ -207,6 +221,14 @@ export class WorldRoom {
       } catch {}
     }
     this.room.dealsChanged.clear();
+    for (const id of this.room.friendsChanged) {
+      const book = this.room.exportFriends(id);
+      try {
+        if (book) this.ctx.storage?.put?.(FRIEND_PREFIX + id, book)?.catch?.(() => {});
+        else this.ctx.storage?.delete?.(FRIEND_PREFIX + id)?.catch?.(() => {});
+      } catch {}
+    }
+    this.room.friendsChanged.clear();
     if (this.room.mazeChanged) {
       this.room.mazeChanged = false;
       try {this.ctx.storage?.put?.(MAZE_KEY, this.room.exportMaze())?.catch?.(() => {});} catch {}

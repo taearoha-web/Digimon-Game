@@ -7,7 +7,8 @@
  * every `from` / `user` / `id` the room sends out is taken from the connection, never
  * from the frame. The room keeps who is online, their last hello / state / look, the
  * parties, the zone hosts (zone-wide in open zones, per party in INSTANCED_ZONES), the
- * world host (AI world chat), trades, duels, guild-war invites and the players' stalls.
+ * world host (AI world chat), trades, duels, guild-war invites, the players' stalls and
+ * their friends.
  *
  * Persistence: the wrapper reads `takeDirty()` after each call and stores
  * `exportSession(key)` with the socket (hibernation); `restore()` + `finishRestore()`
@@ -92,6 +93,16 @@ export const DEAL_MAX = 500;
 /** How long after a trade one side's "I no longer have it" still takes the other's back. */
 export const DEAL_UNDO_MS = 10 * 60_000;
 
+/** Friends (friend_req / friend_answer / friend_del): real players' accounts, each list this
+ * long, and this many asks waiting each way; an ask nobody answers goes after its month. */
+export const FRIENDS_MAX = 100;
+export const FRIEND_ASKS_MAX = 50;
+export const FRIEND_ASK_KEEP_MS = 30 * DAY_MS;
+/** New asks one account may make in an hour. Every change of the lists is a storage write
+ * and starts with an ask, so one game asking and taking back in a loop cannot use up the
+ * day's writes of the whole room (free tier). */
+export const FRIEND_ASKS_PER_HOUR = 100;
+
 export const CLOSE_ELSEWHERE = 4000;
 export const CLOSE_IDLE = 4001;
 
@@ -110,6 +121,10 @@ const ERRORS = {
   not_locked: 'ต้องล็อกทั้งสองฝ่ายก่อนยืนยัน',
   no_stall: 'ผู้เล่นคนนี้ไม่ได้เปิดแผงขายของ',
   too_large: 'ข้อมูลใหญ่เกินไป',
+  friend_gone: 'ผู้เล่นไม่ได้ออนไลน์ หรือคำขอเป็นเพื่อนไม่มีแล้ว',
+  friend_already: 'เป็นเพื่อนกันอยู่แล้ว',
+  friend_full: `รายชื่อเพื่อนเต็มแล้ว ของคุณหรือของอีกฝ่าย (${FRIENDS_MAX} คน)`,
+  friend_asks_full: 'คำขอเป็นเพื่อนที่รอตอบมีมากเกินไปแล้ว ไว้ลองใหม่ภายหลัง',
 };
 
 const dict = value => value !== null && typeof value === 'object' && !Array.isArray(value);
@@ -142,6 +157,9 @@ function ref(value) {
 }
 
 const idOf = value => (typeof value === 'string' ? str(value, 64) : Number.isSafeInteger(value) ? String(value) : '');
+
+/** Lists with nobody in them (Room.friends): not kept. */
+const noFriends = book => !book.friends.size && !book.asks.size && !book.asked.size;
 
 function frameTooLarge(text) {
   if (text.length > MAX_FRAME_BYTES) return true;          // every UTF-16 unit is >= 1 UTF-8 byte
@@ -187,6 +205,13 @@ export class Room {
     this.deals = new Map();
     this.dealsChanged = new Set(); // ids of the deals the wrapper has to store (or delete)
     this.lastDeal = 0;
+    // Account id -> {friends: Set(id), asks: Map(from -> at), asked: Map(to -> at), card: {name,
+    // cls, level, stars, seen}}: only accounts with a friend or an ask. Both sides of a
+    // friendship or an ask hold it, so whoever is in a list has a card.
+    this.friends = new Map();
+    this.friendsChanged = new Set(); // ids of the accounts the wrapper has to store (or delete)
+    this.friendsOn = true;           // false while the wrapper could not read them
+    this.friendRate = new Map();     // asker id -> {hour, n}: its new asks this hour
   }
 
   /** Connected sockets (one per account). */
@@ -196,6 +221,7 @@ export class Room {
 
   connect(key, socket, {id, user}) {
     id = String(id);
+    this.pruneFriendAsks();   // nobody ticks an empty room: asks may have run out meanwhile
     const old = this.byId.get(id);
     const session = {
       key, socket, id, user: String(user), at: this.now(), lastSeen: this.now(), rate: {sec: -1, count: 0},
@@ -230,6 +256,7 @@ export class Room {
     }
     this.dirty.add(key);
     this.send(session, {t: 'welcome', you: {id, user: session.user}, players: this.playerList(id), party: this.partyView(session.partyId)});
+    if (this.friendsOn) this.sendFriends(id);   // empty too: the game learns this server has friends
     if (this.bosses.size) this.send(session, {t: 'boss_state', bosses: this.bossList()});
     if (this.aiSold.size) this.send(session, {t: 'ai_stall_state', keys: [...this.aiSold.keys()]});
     this.mazeRoll();
@@ -679,6 +706,11 @@ export class Room {
     this.dirty.delete(s.key);
     if (this.byId.get(s.id) !== s) return;
     this.byId.delete(s.id);
+    if (s.player && this.friends.has(s.id)) {
+      // As its friends see it until it is back; level and last seen are only stored now.
+      this.friends.get(s.id).card = this.friendCardOf(s.player);
+      this.friendsChanged.add(s.id);
+    }
     this.endActivities(s);
     if (s.partyId) this.markAway(s);
     if (this.stalls.delete(s.id)) this.pushStall(s.id, []);
@@ -730,6 +762,122 @@ export class Room {
     for (const [key, at] of this.aiSold) {
       if (now - at > AI_STALL_KEEP_MS || oldWorld(at, now)) {this.aiSold.delete(key); this.aiSoldChanged = true;}
     }
+    this.pruneFriendAsks();
+    const hour = Math.floor(now / 3_600_000);
+    for (const [id, rate] of this.friendRate) if (rate.hour !== hour) this.friendRate.delete(id);
+  }
+
+  // ---------------------------------------------------------------- friends
+
+  /** What is kept of a player to show its friends while it is away. */
+  friendCardOf(p) {return {name: p.name, cls: p.cls, level: p.level, stars: p.stars, seen: this.now()};}
+
+  /** The account's lists, begun for a player here (`s`) that had none. */
+  friendBook(s) {
+    if (!this.friends.has(s.id)) this.friends.set(s.id, {friends: new Set(), asks: new Map(), asked: new Map(), card: this.friendCardOf(s.player)});
+    return this.friends.get(s.id);
+  }
+
+  /** The whole of an account's lists as its game gets them: someone here as it is now, the
+   * others by their last card. */
+  friendLists(id) {
+    const now = this.now();
+    const card = who => {
+      const p = this.byId.get(who)?.player;
+      const c = p ?? this.friends.get(who).card;
+      return {id: who, name: c.name, cls: c.cls, level: c.level, stars: c.stars, online: !!p, ago: p ? 0 : Math.max(0, Math.floor((now - c.seen) / 1000))};
+    };
+    const book = this.friends.get(id);
+    return {
+      t: 'friends',
+      friends: book ? [...book.friends].map(card) : [],
+      asks: book ? [...book.asks.keys()].map(card) : [],
+      asked: book ? [...book.asked.keys()].map(card) : [],
+    };
+  }
+
+  sendFriends(id) {
+    if (this.byId.has(id)) this.sendTo(id, this.friendLists(id));
+  }
+
+  /** The lists of these accounts changed: stored again (an empty one goes), and sent to
+   * those connected. */
+  friendsTouched(ids) {
+    for (const id of ids) {
+      const book = this.friends.get(id);
+      const p = this.byId.get(id)?.player;
+      if (p) book.card = this.friendCardOf(p);
+      if (noFriends(book)) this.friends.delete(id);
+      this.friendsChanged.add(id);
+    }
+    for (const id of ids) this.sendFriends(id);
+  }
+
+  /** Ends the ask from `from` to `to`. */
+  dropFriendAsk(from, to) {
+    this.friends.get(to).asks.delete(from);
+    this.friends.get(from).asked.delete(to);
+  }
+
+  friendsFull(...ids) {return ids.some(id => (this.friends.get(id)?.friends.size ?? 0) >= FRIENDS_MAX);}
+
+  /** `s` says yes to the ask of `from`, who need not be here. */
+  befriend(s, from) {
+    if (this.friendsFull(s.id, from)) {this.error(s, 'friend_full'); return;}   // the ask waits on
+    this.dropFriendAsk(from, s.id);
+    this.friends.get(s.id).friends.add(from);
+    this.friends.get(from).friends.add(s.id);
+    this.friendsTouched([s.id, from]);
+  }
+
+  /** Forgets the asks nobody answered in FRIEND_ASK_KEEP_MS. */
+  pruneFriendAsks() {
+    const now = this.now();
+    const touched = new Set();
+    for (const [to, book] of this.friends) {
+      for (const [from, at] of book.asks) {
+        if (now - at <= FRIEND_ASK_KEEP_MS) continue;
+        this.dropFriendAsk(from, to);
+        touched.add(from).add(to);
+      }
+    }
+    if (touched.size) this.friendsTouched(touched);
+  }
+
+  /** One account's lists and card, for storage; null when it has none left. */
+  exportFriends(id) {
+    const book = this.friends.get(id);
+    return book ? {id, friends: [...book.friends], asks: [...book.asks], asked: [...book.asked], card: {...book.card}} : null;
+  }
+
+  /** Every account's lists from storage. */
+  importFriends(list) {
+    const now = this.now();
+    for (const rec of Array.isArray(list) ? list : []) {
+      if (!dict(rec) || typeof rec.id !== 'string' || !rec.id || !dict(rec.card)) continue;
+      const asks = value => new Map((Array.isArray(value) ? value : [])
+        .filter(e => Array.isArray(e) && typeof e[0] === 'string' && e[0] !== rec.id && finite(e[1])).map(([id, at]) => [id, Math.min(at, now)]));
+      this.friends.set(rec.id, {
+        friends: new Set((Array.isArray(rec.friends) ? rec.friends : []).filter(id => typeof id === 'string' && id !== rec.id)),
+        asks: asks(rec.asks), asked: asks(rec.asked),
+        card: {
+          name: str(rec.card.name, NAME_MAX), cls: str(rec.card.cls, 24) || 'warrior', level: int(rec.card.level, 1, 1000, 1),
+          stars: int(rec.card.stars, 0, 100_000, 0), seen: finite(rec.card.seen) ? Math.min(rec.card.seen, now) : now,
+        },
+      });
+    }
+    // Only what both sides hold counts: whoever is in a list has a card and can be let go.
+    const touched = new Set();
+    for (const [id, book] of this.friends) {
+      for (const [mine, theirs] of [['friends', 'friends'], ['asks', 'asked'], ['asked', 'asks']]) {
+        for (const who of book[mine].keys()) if (!this.friends.get(who)?.[theirs].has(id)) {book[mine].delete(who); touched.add(id);}
+      }
+      if (noFriends(book)) touched.add(id);
+    }
+    this.friendsOn = true;
+    this.friendsTouched(touched);
+    this.pruneFriendAsks();
+    for (const id of this.byId.keys()) this.sendFriends(id);   // read late: those here have none yet
   }
 
   /** The lots bought from the world players' stalls, for storage. */
@@ -1403,6 +1551,56 @@ const HANDLERS = {
     const buys = this.buys.get(s.id);
     if (!buys?.delete(lotKey(buyer, lot))) return;
     this.sendTo(buyer, {t: 'stall_refuse', from: s.id, lot});
+  },
+
+  friend_req(s, msg) {
+    const to = idOf(msg.to);
+    if (!this.friendsOn || !to || to === s.id) return;
+    const mine = this.friends.get(s.id);
+    if (mine?.friends.has(to)) {this.error(s, 'friend_already'); return;}
+    if (mine?.asked.has(to)) return;
+    const other = this.byId.get(to);
+    if (!other?.player) {this.error(s, 'friend_gone'); return;}
+    if (mine?.asks.has(to)) {this.befriend(s, to); return;}
+    if (this.friendsFull(s.id, to)) {this.error(s, 'friend_full'); return;}
+    const hour = Math.floor(this.now() / 3_600_000);
+    const rate = this.friendRate.get(s.id);
+    const made = rate?.hour === hour ? rate.n : 0;
+    if ((mine?.asked.size ?? 0) >= FRIEND_ASKS_MAX || (this.friends.get(to)?.asks.size ?? 0) >= FRIEND_ASKS_MAX || made >= FRIEND_ASKS_PER_HOUR) {
+      this.error(s, 'friend_asks_full');
+      return;
+    }
+    this.friendRate.set(s.id, {hour, n: made + 1});
+    this.friendBook(s).asked.set(to, this.now());
+    this.friendBook(other).asks.set(s.id, this.now());
+    this.friendsTouched([s.id, to]);
+  },
+
+  friend_answer(s, msg) {
+    const from = idOf(msg.from);
+    // A malformed `ok` is no answer: taken for a no, it would throw the ask away.
+    if (!this.friendsOn || !from || typeof msg.ok !== 'boolean') return;
+    if (!this.friends.get(s.id)?.asks.has(from)) {this.error(s, 'friend_gone'); return;}
+    if (msg.ok) {this.befriend(s, from); return;}
+    this.dropFriendAsk(from, s.id);
+    this.friendsTouched([s.id, from]);
+  },
+
+  /** Ends a friendship, or takes back the sender's own ask. Neither there: the other side was
+   * first, and what the sender wanted is so already. */
+  friend_del(s, msg) {
+    const id = idOf(msg.id);
+    const mine = this.friends.get(s.id);
+    if (!id || !mine) return;
+    if (mine.friends.has(id)) {
+      mine.friends.delete(id);
+      this.friends.get(id).friends.delete(s.id);
+    } else if (mine.asked.has(id)) {
+      this.dropFriendAsk(s.id, id);
+    } else {
+      return;
+    }
+    this.friendsTouched([s.id, id]);
   },
 };
 

@@ -5,7 +5,8 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {Room, CLOSE_ELSEWHERE, CLOSE_IDLE, PARTY_GRACE_MS, INSTANCED_ZONES, PET_SKILLS, PET_ACTS_PER_SECOND, PETS,
   ANNOUNCE_KINDS, ANNOUNCE_ZONES, ANNOUNCE_STARS, ANNOUNCE_CLASSES, ANNOUNCE_PER_MINUTE, ANNOUNCE_GAP_MS, ANNOUNCE_RARE_GAP_MS,
-  BOSS_GAP_MS, BOSS_KEEP_MS, AI_STALL_KEEP_MS, MAZE_CREDIT_GAP_MS, MAZE_REKILL_MS, MAZE_HITS_PER_SECOND, MAZE_OPEN_MS, START_UNIX, mazeWeek, DEAL_KEEP_MS} from '../online/room.mjs';
+  BOSS_GAP_MS, BOSS_KEEP_MS, AI_STALL_KEEP_MS, MAZE_CREDIT_GAP_MS, MAZE_REKILL_MS, MAZE_HITS_PER_SECOND, MAZE_OPEN_MS, START_UNIX, mazeWeek, DEAL_KEEP_MS,
+  FRIENDS_MAX, FRIEND_ASKS_MAX, FRIEND_ASK_KEEP_MS, FRIEND_ASKS_PER_HOUR} from '../online/room.mjs';
 import {readFileSync} from 'node:fs';
 import {WorldRoom, fitAttachment} from '../online/world_room.mjs';
 import worker from '../worker.mjs';
@@ -440,12 +441,12 @@ test('open zones: ent_* and wp_* go from the zone host to everyone in the zone, 
 test('world host: the player online the longest; whost on connect and on change; ai_chat only from it, capped', () => {
   const {clock, connect} = world();
   const a = connect('1');
-  assert.deepEqual(a.socket.sent.map(f => f.t), ['welcome', 'whost'], 'whost right after welcome');
+  assert.deepEqual(a.socket.sent.map(f => f.t), ['welcome', 'friends', 'whost'], 'whost right after welcome and the friends');
   assert.deepEqual(a.last('whost'), {t: 'whost', id: null}, 'nobody has said hello yet');
   a.hello();
   assert.deepEqual(a.last('whost'), {t: 'whost', id: '1'});
   const b = connect('2');
-  assert.deepEqual(b.socket.sent.map(f => f.t), ['welcome', 'whost']);
+  assert.deepEqual(b.socket.sent.map(f => f.t), ['welcome', 'friends', 'whost']);
   assert.deepEqual(b.last('whost'), {t: 'whost', id: '1'});
   b.hello();
   const c = connect('3').hello({zone: 'forest'});
@@ -487,7 +488,7 @@ test('world host: the player online the longest; whost on connect and on change;
   // A second socket of the world host keeps it world host.
   clearAll(a, b, c);
   const a2 = connect('1');
-  assert.deepEqual(a2.socket.sent.map(f => f.t), ['welcome', 'whost', 'host']);
+  assert.deepEqual(a2.socket.sent.map(f => f.t), ['welcome', 'friends', 'whost', 'host']);
   assert.deepEqual(a2.last('whost'), {t: 'whost', id: '1'});
   assert.equal(b.frames('whost').length + c.frames('whost').length, 0);
   // The world host drops: the next longest online takes over, everyone is told.
@@ -1648,4 +1649,407 @@ test('WorldRoom: the field bosses\' last kills outlive a restart (storage)', asy
   again.accept(wb, '2', 'bob');
   const book = wb.sent.find(f => f.t === 'boss_state');
   assert.equal(book?.bosses?.[0]?.name, 'Alice', 'the kill is still known after the restart');
+});
+
+// ------------------------------------------------------------------ friends
+
+/** The ids of the last `friends` frame: [friends, asks, asked]. */
+function lists(client) {
+  const f = client.last('friends');
+  return [f.friends, f.asks, f.asked].map(cards => cards.map(c => c.id));
+}
+
+/** a asks b, b accepts. */
+function befriend(a, b) {
+  a.send({t: 'friend_req', to: b.id});
+  b.send({t: 'friend_answer', from: a.id, ok: true});
+}
+
+/** What the wrapper would store of every account. */
+const kept = room => JSON.parse(JSON.stringify([...room.friends.keys()].map(id => room.exportFriends(id))));
+
+test('friends: the lists come once right after welcome on every connection, empty ones too', () => {
+  const {connect} = world();
+  const a = connect('1');
+  assert.deepEqual(a.socket.sent.slice(0, 2).map(f => f.t), ['welcome', 'friends']);
+  assert.deepEqual(a.last('friends'), {t: 'friends', friends: [], asks: [], asked: []});
+  a.hello();
+  a.hello({level: 11});
+  assert.equal(a.frames('friends').length, 1, 'a hello again does not repeat it');
+  const b = connect('2').hello();
+  befriend(a, b);
+  const a2 = connect('1');
+  assert.deepEqual(a2.socket.sent.slice(0, 2).map(f => f.t), ['welcome', 'friends'], 'a second socket of the account gets them too');
+  assert.deepEqual(lists(a2), [['2'], [], []]);
+  a2.hello();
+  assert.equal(a2.frames('friends').length, 1);
+});
+
+test('friends: ask, accept, refuse; the cards say who, never where', () => {
+  const {connect} = world();
+  const a = connect('1').hello({name: 'Mira', cls: 'archer', level: 42, stars: 7});
+  const b = connect('2').hello();
+  const c = connect('3').hello();
+  clearAll(a, b, c);
+  a.send({t: 'friend_req', to: '2', from: '3', id: '3', name: 'spoof'});
+  assert.deepEqual(b.last('friends'), {t: 'friends', friends: [], asks: [{id: '1', name: 'Mira', cls: 'archer', level: 42, stars: 7, online: true, ago: 0}], asked: []});
+  assert.deepEqual(lists(a), [[], [], ['2']]);
+  assert.equal(c.frames().length, 0, 'nobody else hears of it');
+  b.send({t: 'friend_answer', from: '1', ok: true});
+  assert.deepEqual([lists(a), lists(b)], [[['2'], [], []], [['1'], [], []]]);
+  a.send({t: 'friend_req', to: '3'});
+  c.send({t: 'friend_answer', from: '1', ok: false});
+  assert.deepEqual([lists(a), lists(c)], [[['2'], [], []], [[], [], []]], 'refused: gone on both sides');
+  assert.deepEqual([a, b, c].map(x => x.frames('error').length), [0, 0, 0]);
+  // A refused one may be asked again; an ask is answered once.
+  a.send({t: 'friend_req', to: '3'});
+  assert.deepEqual(lists(c), [[], ['1'], []]);
+  c.send({t: 'friend_answer', from: '1', ok: true});
+  c.send({t: 'friend_answer', from: '1', ok: true});
+  assert.equal(c.last('error').code, 'friend_gone');
+  c.send({t: 'friend_answer', from: '2', ok: true});
+  assert.equal(c.frames('error').length, 2, 'nobody can say yes to an ask that was never made');
+  assert.deepEqual(lists(c), [['1'], [], []]);
+});
+
+test('friends: asking someone who asked me makes us friends at once; asking twice changes nothing', () => {
+  const {room, connect} = world();
+  const a = connect('1').hello(), b = connect('2').hello();
+  a.send({t: 'friend_req', to: '2'});
+  const before = kept(room);
+  clearAll(a, b);
+  a.send({t: 'friend_req', to: '2'});
+  assert.equal(a.frames().length + b.frames().length, 0, 'the ask already waits: no error, no frame');
+  assert.deepEqual(kept(room), before);
+  b.send({t: 'friend_req', to: '1'});
+  assert.deepEqual([lists(a), lists(b)], [[['2'], [], []], [['1'], [], []]]);
+  a.send({t: 'friend_req', to: '2'});
+  assert.equal(a.last('error').code, 'friend_already');
+  assert.match(a.last('error').text, /[ก-๙]/);
+  clearAll(a, b);
+  a.send({t: 'friend_req', to: '1'});
+  assert.equal(a.frames().length, 0, 'asking myself is ignored');
+  a.send({t: 'friend_req', to: '77'});
+  assert.equal(a.last('error').code, 'friend_gone');
+  connect('3');
+  a.send({t: 'friend_req', to: '3'});
+  assert.equal(a.frames('error').length, 2, 'connected without a hello is not online yet');
+});
+
+test('friends: either side ends it, an ask can be taken back, nobody is told more than their list', () => {
+  const {room, connect} = world();
+  const a = connect('1').hello(), b = connect('2').hello();
+  for (const [x, y] of [[a, b], [b, a]]) {
+    befriend(a, b);
+    clearAll(a, b);
+    x.send({t: 'friend_del', id: y.id});
+    assert.deepEqual([a, b].map(c => c.frames().map(f => f.t)), [['friends'], ['friends']]);
+    assert.deepEqual([lists(a), lists(b)], [[[], [], []], [[], [], []]]);
+    assert.equal(room.friends.size, 0, 'nothing left: nothing kept');
+  }
+  a.send({t: 'friend_req', to: '2'});
+  b.send({t: 'friend_del', id: '1'});
+  assert.deepEqual(lists(b), [[], ['1'], []], 'only the one who asked takes an ask back');
+  clearAll(a, b);
+  a.send({t: 'friend_del', id: '2'});
+  assert.deepEqual([a, b].map(c => c.frames().map(f => f.t)), [['friends'], ['friends']]);
+  assert.deepEqual([lists(a), lists(b)], [[[], [], []], [[], [], []]]);
+  clearAll(a, b);
+  a.send({t: 'friend_del', id: '2'});
+  assert.equal(a.frames().length + b.frames().length, 0, 'gone already: nothing to say');
+  b.send({t: 'friend_answer', from: '1', ok: true});
+  assert.equal(b.last('error').code, 'friend_gone', 'a yes to an ask taken back');
+  // Also while the other one is away.
+  befriend(a, b);
+  b.close();
+  a.send({t: 'friend_del', id: '2'});
+  assert.deepEqual(lists(a), [[], [], []]);
+  assert.deepEqual(lists(connect('2')), [[], [], []]);
+});
+
+test('friends: an ask is answered while the asker is away; an away card is the last one seen', () => {
+  const {clock, connect} = world();
+  const a = connect('1').hello({name: 'Mira', level: 10});
+  const b = connect('2').hello(), c = connect('3').hello();
+  a.send({t: 'friend_req', to: '2'});
+  a.send({t: 'friend_req', to: '3'});
+  a.send({t: 'look', look: {}, level: 12, stars: 3});
+  a.close();
+  pass(clock, 90_000, b, c);
+  b.send({t: 'friend_answer', from: '1', ok: true});
+  c.send({t: 'friend_answer', from: '1', ok: false});
+  const card = b.last('friends').friends[0];
+  assert.ok(card.ago >= 90 && card.ago <= 93, `${card.ago} s ago`);
+  assert.deepEqual(card, {id: '1', name: 'Mira', cls: 'mage', level: 12, stars: 3, online: false, ago: card.ago}, 'the level it left with');
+  assert.deepEqual(lists(c), [[], [], []]);
+  const back = connect('1');
+  assert.deepEqual(lists(back), [['2'], [], []], 'the asker hears of it when it is back');
+  back.hello({name: 'Mira2', level: 13});
+  b.send({t: 'friend_req', to: '3'});
+  assert.deepEqual(b.last('friends').friends[0], {id: '1', name: 'Mira2', cls: 'mage', level: 13, stars: 0, online: true, ago: 0});
+  // Everything a game needs to follow who is here comes with join / leave.
+  clearAll(b);
+  back.close();
+  assert.equal(b.frames('leave').length, 1);
+  assert.equal(b.frames('friends').length, 0);
+});
+
+test('friends: at most FRIENDS_MAX friends on either side', () => {
+  const {room, connect} = world();
+  const a = connect('1').hello(), b = connect('2').hello(), c = connect('3').hello(), d = connect('4').hello();
+  const card = {name: 'x', cls: 'mage', level: 1, stars: 0, seen: 0};
+  const crowd = Array.from({length: FRIENDS_MAX - 1}, (_, i) => `f${i}`);
+  room.importFriends([{id: '1', friends: crowd, asks: [], asked: [], card}, ...crowd.map(id => ({id, friends: ['1'], asks: [], asked: [], card}))]);
+  c.send({t: 'friend_req', to: '1'});
+  a.send({t: 'friend_req', to: '4'});
+  befriend(a, b);
+  assert.equal(lists(a)[0].length, FRIENDS_MAX);
+  a.send({t: 'friend_answer', from: '3', ok: true});
+  assert.equal(a.last('error').code, 'friend_full');
+  assert.deepEqual(lists(a)[1], ['3'], 'the ask waits on');
+  d.send({t: 'friend_answer', from: '1', ok: true});
+  assert.equal(d.last('error').code, 'friend_full', 'the other side is full');
+  const e = connect('5').hello();
+  e.send({t: 'friend_req', to: '1'});
+  a.send({t: 'friend_req', to: '5'});
+  assert.deepEqual([e, a].map(x => x.last('error').code), ['friend_full', 'friend_full']);
+  a.send({t: 'friend_del', id: 'f0'});
+  a.send({t: 'friend_answer', from: '3', ok: true});
+  assert.ok(lists(a)[0].includes('3') && lists(a)[0].length === FRIENDS_MAX, 'room again');
+});
+
+test('friends: at most FRIEND_ASKS_MAX asks waiting each way, and a loop of asks is stopped', () => {
+  const {clock, connect} = world();
+  const a = connect('1').hello();
+  for (let i = 0; i < FRIEND_ASKS_MAX; i++) {
+    const other = connect(`x${i}`).hello();
+    a.send({t: 'friend_req', to: other.id});
+    connect(`y${i}`).hello().send({t: 'friend_req', to: '1'});
+  }
+  assert.deepEqual(lists(a).map(l => l.length), [0, FRIEND_ASKS_MAX, FRIEND_ASKS_MAX]);
+  assert.equal(a.frames('error').length, 0);
+  const b = connect('2').hello();
+  a.send({t: 'friend_req', to: '2'});
+  assert.equal(a.last('error').code, 'friend_asks_full', 'mine');
+  b.send({t: 'friend_req', to: '1'});
+  assert.equal(b.last('error').code, 'friend_asks_full', 'theirs');
+  a.send({t: 'friend_req', to: 'y0'});
+  assert.equal(lists(a)[0].length, 1, 'someone who asked me is still taken');
+  // Asking and taking back in a loop: stopped after FRIEND_ASKS_PER_HOUR, for an hour.
+  const c = connect('3').hello(), d = connect('4').hello();
+  for (let i = 0; i < FRIEND_ASKS_PER_HOUR; i++) {
+    c.send({t: 'friend_req', to: '4'});
+    c.send({t: 'friend_del', id: '4'});
+  }
+  assert.equal(c.frames('error').length, 0);
+  c.close();
+  const again = connect('3').hello();
+  again.send({t: 'friend_req', to: '4'});
+  assert.equal(again.last('error').code, 'friend_asks_full', 'a new connection does not start the count again');
+  pass(clock, 3_600_000, again, d);
+  again.send({t: 'friend_req', to: '4'});
+  assert.deepEqual(lists(d), [[], ['3'], []]);
+});
+
+test('friends: an ask nobody answered in 30 days is dropped, friends stay', () => {
+  const {room, clock, connect} = world();
+  const a = connect('1').hello(), b = connect('2').hello(), c = connect('3').hello();
+  befriend(a, c);
+  a.send({t: 'friend_req', to: '2'});
+  for (const x of [a, b, c]) x.close();
+  clock.t += FRIEND_ASK_KEEP_MS - 60_000;
+  const a2 = connect('1').hello(), b2 = connect('2').hello();
+  assert.deepEqual([lists(a2), lists(b2)], [[['3'], [], ['2']], [[], ['1'], []]], 'still waiting');
+  a2.clear();
+  b2.clear();
+  pass(clock, 70_000, a2, b2);
+  assert.deepEqual([a2.frames('friends').length, b2.frames('friends').length], [1, 1], 'both sides hear of it');
+  assert.deepEqual([lists(a2), lists(b2)], [[['3'], [], []], [[], [], []]]);
+  b2.send({t: 'friend_answer', from: '1', ok: true});
+  assert.equal(b2.last('error').code, 'friend_gone');
+  assert.deepEqual([...room.friends.keys()].sort(), ['1', '3']);
+  // The month ends while nobody is here: gone from the first list sent.
+  b2.send({t: 'friend_req', to: '1'});
+  a2.close();
+  b2.close();
+  clock.t += FRIEND_ASK_KEEP_MS + 1000;
+  assert.deepEqual(lists(connect('1')), [['3'], [], []]);
+});
+
+test('friends: hostile and malformed frames change nothing', () => {
+  const {room, connect} = world();
+  const a = connect('1').hello(), b = connect('2').hello(), c = connect('3').hello();
+  befriend(a, b);
+  c.send({t: 'friend_req', to: '1'});
+  const before = kept(room);
+  room.friendsChanged.clear();
+  clearAll(a, b, c);
+  const junk = [undefined, null, '', ' ', 1.5, NaN, true, [], ['2'], {}, {id: '2'}, '\u0000'];
+  for (const x of junk) {
+    a.send({t: 'friend_req', to: x});
+    a.send({t: 'friend_answer', from: x, ok: true});
+    a.send({t: 'friend_del', id: x});
+    if (x !== true) a.send({t: 'friend_answer', from: '3', ok: x});
+  }
+  for (const ok of ['true', 1, 0, 'yes']) a.send({t: 'friend_answer', from: '3', ok});
+  assert.deepEqual([a, b, c].map(x => x.frames().length), [0, 0, 0]);
+  for (const id of ['__proto__', 'constructor', 'x'.repeat(500)]) {
+    a.send({t: 'friend_req', to: id});
+    a.send({t: 'friend_answer', from: id, ok: true});
+    a.send({t: 'friend_del', id});
+  }
+  assert.ok(a.frames().every(f => f.code === 'friend_gone'));
+  // Nobody acts for another: the ask of 3 is to 1, the friendship is of 1 and 2.
+  b.send({t: 'friend_answer', from: '3', ok: true, id: '1', you: '1'});
+  c.send({t: 'friend_del', id: '2', from: '1'});
+  c.send({t: 'friend_answer', from: '1', ok: true});
+  assert.deepEqual(kept(room).map(r => ({...r, card: 0})), before.map(r => ({...r, card: 0})));
+  assert.equal(room.friendsChanged.size, 0, 'nothing to store');
+  // Before its hello a socket can do nothing.
+  const d = connect('4');
+  d.send({t: 'friend_req', to: '1'});
+  assert.equal(room.friends.has('4'), false);
+});
+
+test('friends: damaged or one-sided records in the storage are left out', () => {
+  const {room, connect} = world();
+  const card = {name: 'Mira', cls: 'mage', level: 9, stars: 0, seen: 5000};
+  room.importFriends([null, 5, {id: 7, card}, {id: 'x'}, {id: '9', friends: 'no', asks: {}, asked: [['1']], card: {level: 'high'}},
+    {id: '1', friends: ['2', '3', '1', 4], asks: [['5', 1000], ['6', 'x']], asked: [], card},
+    {id: '2', friends: ['1'], asks: [], asked: [], card},
+    {id: '5', friends: [], asks: [], asked: [['1', 1000]], card}]);
+  assert.deepEqual(lists(connect('1')), [['2'], ['5'], []]);
+  assert.deepEqual([...room.friends.keys()].sort(), ['1', '2', '5']);
+  assert.deepEqual([...room.friendsChanged].sort(), ['1', '9'], 'the mended ones are stored again');
+  room.importFriends(null);
+  assert.equal(room.friends.size, 3);
+});
+
+/** A WorldRoom over a storage that outlives it, every write noted; `start()` is a restart. */
+function friendsWorld() {
+  const clock = {t: 1_000_000};
+  const store = new Map();
+  const writes = [];
+  const fail = {list: false};
+  let ctx, dobj;
+  const boot = async () => {
+    let ready;
+    ctx.blockConcurrencyWhile = fn => {ready = fn();};
+    dobj = new WorldRoom(ctx, {}, {now: () => clock.t});
+    await ready;
+  };
+  const world = {
+    clock, store, writes, fail,
+    keys: () => [...store.keys()].filter(k => k.startsWith('friend:')).sort(),
+    get dobj() {return dobj;},
+    /** Every socket is gone, the storage stays (a deploy). */
+    async start() {
+      ctx = {
+        ...fakeCtx(),
+        storage: {
+          alarm: null,
+          async getAlarm() {return this.alarm;},
+          async setAlarm(at) {this.alarm = at;},
+          async get(k) {return store.get(k);},
+          async put(k, v) {writes.push(k); store.set(k, structuredClone(v));},
+          async delete(k) {writes.push(`-${k}`); return store.delete(k);},
+          async list({prefix}) {
+            if (fail.list) throw new Error('storage');
+            return new Map([...store].filter(([k]) => k.startsWith(prefix)));
+          },
+        },
+      };
+      await boot();
+    },
+    /** The object wakes up over the same sockets (hibernation). */
+    wake: boot,
+    async join(id, name, extra = {}) {
+      const ws = fakeWs();
+      ctx.acceptWebSocket(ws);
+      dobj.accept(ws, id, name.toLowerCase());
+      await world.say(ws, {t: 'hello', w: START_UNIX, name, cls: 'mage', level: 5, stars: 0, look: {}, zone: 'meadow', pos: [0, 0, 0], yaw: 0, hp: 1, max_hp: 1, mount: '', ...extra});
+      return ws;
+    },
+    async say(ws, msg) {clock.t += 40; await dobj.webSocketMessage(ws, JSON.stringify(msg));},
+    last: ws => ws.sent.filter(f => f.t === 'friends').at(-1),
+  };
+  return world;
+}
+
+test('WorldRoom: friends and asks outlive a restart (storage) and a sleep; empty lists leave no key', async () => {
+  const w = friendsWorld();
+  await w.start();
+  let a = await w.join('1', 'Alice', {level: 30}), b = await w.join('2', 'Bob'), c = await w.join('3', 'Cat');
+  assert.deepEqual(w.writes, [], 'nothing is kept of an account without a friend or an ask');
+  await w.say(a, {t: 'friend_req', to: '2'});
+  await w.say(b, {t: 'friend_answer', from: '1', ok: true});
+  await w.say(c, {t: 'friend_req', to: '1'});
+  assert.deepEqual(w.keys(), ['friend:1', 'friend:2', 'friend:3']);
+  await w.dobj.webSocketClose(a, 1001, 'bye');
+  // Asleep and awake again over the same sockets: no frame, the lists are there.
+  b.sent.length = 0;
+  await w.wake();
+  assert.equal(b.sent.filter(f => f.t === 'friends').length, 0);
+  await w.say(b, {t: 'friend_req', to: '3'});
+  assert.deepEqual([w.last(b).friends.map(f => f.id), w.last(b).asked.map(f => f.id)], [['1'], ['3']]);
+  // The object restarts (a deploy).
+  await w.start();
+  w.clock.t += 60_000;
+  b = await w.join('2', 'Bob');
+  assert.deepEqual(b.sent.slice(0, 2).map(f => f.t), ['welcome', 'friends']);
+  assert.deepEqual(w.last(b).friends, [{id: '1', name: 'Alice', cls: 'mage', level: 30, stars: 0, online: false, ago: 60}]);
+  a = await w.join('1', 'Alice');
+  assert.deepEqual(w.last(a).asks.map(f => f.id), ['3']);
+  await w.say(a, {t: 'friend_answer', from: '3', ok: false});
+  await w.say(a, {t: 'friend_del', id: '2'});
+  await w.say(b, {t: 'friend_del', id: '3'});
+  assert.deepEqual(w.keys(), [], 'nothing left, no key left');
+  await w.start();
+  assert.deepEqual(w.last(await w.join('2', 'Bob')), {t: 'friends', friends: [], asks: [], asked: []});
+});
+
+test('WorldRoom: `state` frames write no friends; a change writes both sides, leaving writes the card', async () => {
+  const w = friendsWorld();
+  await w.start();
+  const a = await w.join('1', 'Alice'), b = await w.join('2', 'Bob'), c = await w.join('3', 'Cat');
+  await w.say(a, {t: 'friend_req', to: '2'});
+  assert.deepEqual(w.writes.splice(0).sort(), ['friend:1', 'friend:2']);
+  await w.say(b, {t: 'friend_answer', from: '1', ok: true});
+  assert.deepEqual(w.writes.splice(0).sort(), ['friend:1', 'friend:2']);
+  for (let i = 0; i < 100; i++) {
+    await w.say(a, {t: 'state', pos: [i, 0, 0], yaw: 0, anim: 'run', hp: 1, max_hp: 1, zone: i % 10 ? 'meadow' : 'forest', mount: ''});
+    await w.say(a, {t: 'look', look: {}, level: 6 + i, stars: 1});
+    await w.say(a, {t: 'friend_req', to: '2'});
+  }
+  assert.deepEqual(w.writes, [], 'moving, levelling and asks that change nothing');
+  await w.dobj.webSocketClose(a, 1001, 'bye');
+  await w.dobj.webSocketClose(c, 1001, 'bye');
+  assert.deepEqual(w.writes, ['friend:1']);
+  assert.deepEqual(w.store.get('friend:1').card, {name: 'Alice', cls: 'mage', level: 105, stars: 1, seen: w.clock.t});
+});
+
+test('WorldRoom: friends that cannot be read are not written over; the alarm reads them again', async () => {
+  const w = friendsWorld();
+  await w.start();
+  let a = await w.join('1', 'Alice'), b = await w.join('2', 'Bob');
+  await w.say(a, {t: 'friend_req', to: '2'});
+  await w.say(b, {t: 'friend_req', to: '1'});
+  const stored = JSON.stringify([...w.store]);
+  w.fail.list = true;
+  await w.start();
+  a = await w.join('1', 'Alice');
+  const c = await w.join('3', 'Cat');
+  assert.equal(w.last(a), undefined, 'the game is not told of friends there are none of');
+  await w.say(a, {t: 'friend_req', to: '3'});
+  await w.say(a, {t: 'friend_answer', from: '3', ok: true});
+  await w.say(a, {t: 'friend_del', id: '2'});
+  await w.dobj.alarm();
+  assert.equal(JSON.stringify([...w.store]), stored);
+  assert.equal(a.sent.filter(f => f.t === 'error').length, 0);
+  w.fail.list = false;
+  await w.dobj.alarm();
+  assert.deepEqual(w.last(a).friends.map(f => f.id), ['2']);
+  assert.deepEqual(w.last(c), {t: 'friends', friends: [], asks: [], asked: []});
+  await w.say(a, {t: 'friend_req', to: '3'});
+  assert.deepEqual(w.keys(), ['friend:1', 'friend:2', 'friend:3']);
 });
