@@ -19,7 +19,7 @@ const hero = (name,level,saved_at=100) => ({version:1,world_epoch:1798153200,nam
 const bundle = (name,level,saved_at=100) => ({slots:{'1':hero(name,level,saved_at)},selectedSlot:1});
 const users = new Map(), sessions = new Map();
 let sequence=0, posts=0, delayedLogout, releaseLogout;
-let dropNextPost = false;
+let dropNextPost = false, recoverable = null;
 // rejectPost: the production validator's answer to a save it refuses (e.g. a class
 // it does not know). driftOnPost: another device commits between the GET and
 // the POST, so every compare-and-swap loses.
@@ -56,6 +56,14 @@ const server = http.createServer(async (req,res) => {
     if(data.expectedRevision!==current.revision)return failure(409,'save_conflict','A newer save exists. Load it before saving again.');
     current.bundle=data.bundle;current.revision++;
     return json(200,{revision:current.revision,updatedAt:Date.now()});
+  }
+  if(route==='save/recover-storage') {
+    // recoverable: what the server finds in the account's kept saves (recoverStorage). 'lost': it does it, the answer never arrives.
+    if(data.expectedRevision!==current.revision)return failure(409,'save_conflict','A newer save exists.');
+    const found=recoverable;if(!found)return json(200,{userId:current.id,revision:current.revision,recovered:0});
+    recoverable=null;current.bundle={...current.bundle,storage:found.items,storageMigrated:{},storageEpoch:1798153200};current.revision++;
+    if(found.answer==='lost')return res.destroy();
+    return json(200,{userId:current.id,revision:current.revision,bundle:current.bundle,recovered:found.items.length});
   }
   failure(404,'missing','Missing');
 });
@@ -455,6 +463,23 @@ try {
   ok(!(await page.locator('.ta-card').count()&&await page.locator('.ta-card').isVisible())&&await local(page)===null,'coming back by itself with an old world\'s draft: no hero, no question');
   await page.evaluate(b=>toonCloudSave(b),JSON.stringify({slots:{'1':sonya(310,30000)},selectedSlot:1}));
   await poll(()=>page.evaluate(()=>{const s=JSON.parse(toonCloudStatus());return !s.pending&&!s.syncing;}),'settled after the old world');
+  // A shared storage the reopening bug emptied: the server finds it, the player is told, and
+  // the game starts with it. Also when the answer is lost on the way.
+  await page.addInitScript(()=>{if(localStorage.getItem('started'))window.toonRefresh={returning:null,forget(){}};});
+  await page.evaluate(()=>localStorage.setItem('started','1'));
+  for(const answer of ['given','lost']){
+    two.bundle={...two.bundle,storage:[]};two.revision++;
+    recoverable={answer,items:[{kind:'equip',uid:'r1'},{kind:'equip',uid:'r2'}]};
+    await page.reload();await page.getByRole('button',{name:'เล่นต่อจากเซฟออนไลน์',exact:true}).click();
+    await page.getByRole('heading',{name:'ของในคลังกลับมาแล้ว'}).waitFor();
+    ok((await page.locator('.ta-body').innerText()).includes('2 ช่อง')&&!(await page.evaluate(()=>window.ready)),'the storage found again is announced ('+answer+')');
+    await page.getByRole('button',{name:'เข้าเกม',exact:true}).click();await page.waitForFunction(()=>window.ready);
+    ok((await readFile(page,'toon_tale_storage.json')).items.length===2,'and is in the game\'s files ('+answer+')');
+    await page.evaluate(b=>toonCloudSave(b),JSON.stringify({slots:{'1':sonya(310,31000)},selectedSlot:1,storage:[{kind:'equip',uid:'r1'},{kind:'equip',uid:'r2'}],storageMigrated:{},storageEpoch:1798153200}));
+    await poll(()=>page.evaluate(()=>{const s=JSON.parse(toonCloudStatus());return !s.pending&&!s.syncing&&!s.conflict;}),'played on without a question ('+answer+')');
+    ok(two.bundle.storage.length===2,'and stays online ('+answer+')');
+  }
+  await page.evaluate(()=>localStorage.removeItem('started'));
   await context.clearCookies();await page.reload();await page.locator('.ta-card input').first().waitFor();
   ok(!(await page.evaluate(()=>window.ready)),'signed out meanwhile: the login screen');
     ok(errors.filter(e=>!e.includes('toonAccountsReady is not defined')).length===0,'no client JavaScript errors');

@@ -819,6 +819,97 @@ function snapshotStatements(db, userId, revision, now) {
   ];
 }
 
+// Until 26 Dec 2026 07:00 Thai time a game that started on a device without its own note of
+// the world's reopening deleted the shared storage of the new world and sent the empty one
+// up. The snapshots from before still hold it: what the account had in it, and has nowhere
+// now, comes back, once per account (recoverStorage).
+export const STORAGE_LOSS_UNTIL = WORLD_EPOCH + 25 * 3600;
+const RECOVERY_KEPT_SECONDS = 90 * 86400;
+
+/** What tells one item from another: a gear's uid, a costume's id, else all of it but how many. */
+function itemKey(item) {
+  if (typeof item.uid === 'string' && item.uid !== '') return `u:${item.uid}`;
+  if (costumeItem(item)) return `c:${item.id}`;
+  const {count, locked, lock, ...rest} = item;
+  return `k:${JSON.stringify(Object.fromEntries(Object.keys(rest).sort().map(key => [key, rest[key]])))}`;
+}
+const itemCount = item => Number.isFinite(Number(item.count ?? 1)) ? Math.max(1, Math.floor(Number(item.count ?? 1))) : 1;
+
+/** How many of each item (itemKey) the bundle holds anywhere: bags, worn, stalls, storage. */
+function countItems(bundle) {
+  const have = new Map();
+  const add = item => {if (dictionary(item)) have.set(itemKey(item), (have.get(itemKey(item)) ?? 0) + itemCount(item));};
+  for (const profile of Object.values(dictionary(bundle.slots) ? bundle.slots : {})) {
+    if (!dictionary(profile)) continue;
+    for (const list of [profile.inv, profile.storage]) if (Array.isArray(list)) list.forEach(add);
+    if (dictionary(profile.equip)) Object.values(profile.equip).forEach(add);
+    if (dictionary(profile.stall) && Array.isArray(profile.stall.lots)) profile.stall.lots.forEach(lot => add(lot?.item));
+    if (dictionary(profile.rshop) && typeof profile.rshop.cos === 'string' && profile.rshop.cos !== '') add({kind: 'costume', id: profile.rshop.cos});
+  }
+  if (Array.isArray(bundle.storage)) bundle.storage.forEach(add);
+  return have;
+}
+
+/** What the account held in the storage of [before] and has nowhere in [now]. Only for a
+ * storage that was wiped: nothing of it is in the storage now, and most of it is nowhere (one
+ * that was only used, or moved to the bags, gives []). What was used up or sold out of the
+ * bags since is not counted as lost from the storage beyond what the storage held. */
+export function lostStorage(now, before) {
+  const kept = (Array.isArray(before.storage) ? before.storage : []).filter(dictionary);
+  const stored = new Set((Array.isArray(now.storage) ? now.storage : []).filter(dictionary).map(itemKey));
+  if (!kept.length || kept.some(item => typeof item.uid === 'string' && stored.has(itemKey(item)))) return [];
+  const missing = countItems(before);
+  for (const [key, count] of countItems(now)) if (missing.has(key)) missing.set(key, missing.get(key) - count);
+  const lost = [];
+  for (const item of kept) {
+    const key = itemKey(item), count = Math.min(itemCount(item), missing.get(key) ?? 0);
+    if (count <= 0) continue;
+    missing.set(key, missing.get(key) - count);
+    lost.push('count' in item ? {...item, count} : item);
+  }
+  return lost.length * 2 >= kept.length ? lost : [];
+}
+
+async function recoverStorage(db, user, expectedRevision, now) {
+  const mark = `storage-recovered:${await sha256(user.id)}`;
+  const nothing = {userId: user.id, revision: expectedRevision, recovered: 0};
+  // Also what a repeated request gets whose first answer was lost: the page reads the save again.
+  const held = await db.prepare('SELECT revision FROM toon_saves WHERE user_id = ?').bind(user.id).first();
+  if ((held?.revision ?? 0) !== expectedRevision) await conflict(db, user.id);
+  if (await db.prepare('SELECT 1 AS done FROM toon_rate_limits WHERE bucket = ?').bind(mark).first()) return nothing;
+  const kept = await db.prepare(`SELECT revision FROM toon_save_snapshots
+    WHERE user_id = ? AND updated_at <= ? AND json_extract(bundle, '$.storageEpoch') >= ? AND json_array_length(bundle, '$.storage') > 0
+    ORDER BY revision DESC`).bind(user.id, STORAGE_LOSS_UNTIL, WORLD_EPOCH).all();
+  if (!kept.results.length) return nothing;
+  const save = await db.prepare('SELECT revision, bundle FROM toon_saves WHERE user_id = ?').bind(user.id).first();
+  if (!save || save.revision !== expectedRevision) await conflict(db, user.id);
+  const bundle = currentWorld(JSON.parse(save.bundle)).bundle;
+  let lost = [];
+  for (const {revision} of kept.results) {
+    const row = await db.prepare('SELECT bundle FROM toon_save_snapshots WHERE user_id = ? AND revision = ?').bind(user.id, revision).first();
+    lost = row ? lostStorage(bundle, currentWorld(JSON.parse(row.bundle)).bundle) : [];
+    if (lost.length) break;
+  }
+  if (!lost.length) return nothing;
+  const storage = Array.isArray(bundle.storage) ? [...bundle.storage] : [];
+  for (const item of lost) {
+    const pile = 'count' in item ? storage.findIndex(entry => dictionary(entry) && 'count' in entry && itemKey(entry) === itemKey(item)) : -1;
+    if (pile >= 0) storage[pile] = {...storage[pile], count: itemCount(storage[pile]) + item.count};
+    else storage.push(item);
+  }
+  const next = validateBundle({...bundle, storage, storageMigrated: bundle.storageMigrated ?? {}, storageEpoch: WORLD_EPOCH});
+  const result = await db.batch([
+    db.prepare(`UPDATE toon_saves SET revision = revision + 1, bundle = ?, updated_at = ?
+      WHERE user_id = ? AND revision = ? AND NOT EXISTS (SELECT 1 FROM toon_rate_limits WHERE bucket = ?)
+      RETURNING revision`).bind(next, now, user.id, expectedRevision, mark),
+    db.prepare(`INSERT OR IGNORE INTO toon_rate_limits (bucket, count, expires_at)
+      SELECT ?, 1, ? FROM toon_saves WHERE user_id = ? AND revision = ? AND bundle = ?`).bind(mark, now + RECOVERY_KEPT_SECONDS, user.id, expectedRevision + 1, next),
+    ...snapshotStatements(db, user.id, expectedRevision + 1, now),
+  ]);
+  if (!result[0].results.length) await conflict(db, user.id);
+  return {userId: user.id, revision: result[0].results[0].revision, bundle: JSON.parse(next), recovered: lost.length, updatedAt: new Date(now * 1000).toISOString()};
+}
+
 async function conflict(db, userId) {
   const current = await db.prepare('SELECT revision, updated_at FROM toon_saves WHERE user_id = ?').bind(userId).first();
   fail(409, 'save_conflict', 'A newer save exists. Load it before saving again.', {
@@ -943,6 +1034,12 @@ async function route(request, env) {
       await conflict(db, user.id);
     }
     return response({revision: result[1].results[0].revision, updatedAt: new Date(now * 1000).toISOString()});
+  }
+  if (path === '/api/account/save/recover-storage' && method === 'POST') {
+    const {user} = await requireSession(request, db, now);
+    const body = await jsonBody(request);
+    if (!integer(body.expectedRevision, 0, Number.MAX_SAFE_INTEGER - 1)) fail(400, 'invalid_revision', 'Send the last loaded save revision.');
+    return response(await recoverStorage(db, user, body.expectedRevision, now));
   }
   if (path === '/api/account/save/history' && method === 'GET') {
     const {user} = await requireSession(request, db, now);
