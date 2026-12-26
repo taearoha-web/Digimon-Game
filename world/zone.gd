@@ -2262,8 +2262,9 @@ func _drop_loot(mob: Mob) -> void:
 		if table:
 			_boss_chase(mob, from, class_id, loot)
 		if int(mob.level) >= ItemData.WING_DROP_LEVEL and rng.randf() < SantaBox.gear(float(loot.get("boss_wing", WING_DROP_RATE)) * luck):
-			_spawn_loot(ItemData.wings(rng, String(ItemData.drop_class(class_id, rng))), 0, from)
-			Game.say("ปีกเทพตกจากบอส!", &"quest")
+			var pair := ItemData.wings(rng, String(ItemData.drop_class(class_id, rng)))
+			_spawn_loot(pair, 0, from)
+			_tell_drop(pair, "ปีกเทพตกจากบอส!")
 		if int(loot.get("boss_shards", 0)) > 0:
 			var n := SantaBox.jewel_n(rng.randi_range(int(loot.boss_shards) / 2, int(loot.boss_shards)))
 			Game.tower_add_shards(n)
@@ -2284,8 +2285,9 @@ func _drop_loot(mob: Mob) -> void:
 		Game.tower_add_shards(1)
 		BattleVfx.floating_text(self, from + Vector3(0, 1.6, 0), "ผลึกห้วงวิบัติ +1", Color("c58aff"), 0.9)
 	if float(loot.get("wing", 0.0)) > 0.0 and rng.randf() < SantaBox.gear(float(loot.wing) * luck):
-		_spawn_loot(ItemData.wings(rng, String(ItemData.drop_class(class_id, rng))), 0, from)
-		Game.say("ปีกเทพตกจากมอนสเตอร์!", &"quest")
+		var pair := ItemData.wings(rng, String(ItemData.drop_class(class_id, rng)))
+		_spawn_loot(pair, 0, from)
+		_tell_drop(pair, "ปีกเทพตกจากมอนสเตอร์!")
 
 
 ## Skill books (SkillBook.drop_for): any field's monster may drop a book of any class
@@ -2298,7 +2300,7 @@ func _book_drop(mob: Mob, from: Vector3) -> void:
 	if book.is_empty():
 		return
 	_spawn_loot(book, 0, from)
-	Game.say("%sตกแล้ว!" % ItemData.name_of(book), &"quest")
+	_tell_drop(book, "%sตกแล้ว!" % ItemData.name_of(book))
 
 
 ## Forge jewels: every monster of a levelling field may drop a purple, a pink and a
@@ -2314,16 +2316,17 @@ func _drop_jewels(from: Vector3) -> void:
 	for item in jewel_drops(data, _drop_fortune(), rush, rng):
 		_spawn_loot(item, 0, from)
 		if String(item.id) == DrownedAbyssData.SET_CORE:
-			Game.say("%sตกแล้ว! วัตถุดิบหายากสำหรับผสมชุดเซตที่ช่างตีเหล็ก" % ItemData.name_of(item), &"quest")
+			_tell_drop(item, "%sตกแล้ว! วัตถุดิบหายากสำหรับผสมชุดเซตที่ช่างตีเหล็ก" % ItemData.name_of(item))
 	if rng.randf() < SantaBox.jewel(ItemData.feather_chance(int(data.get("star", 0))) * luck):
-		_spawn_loot(ItemData.jewel("feather"), 0, from)
-		Game.say("ขนนกตกแล้ว! เอาไปตีปีก 100 ดาวที่ช่างตีเหล็ก", &"quest")
+		var feather := ItemData.jewel("feather")
+		_spawn_loot(feather, 0, from)
+		_tell_drop(feather, "ขนนกตกแล้ว! เอาไปตีปีก 100 ดาวที่ช่างตีเหล็ก")
 	# Mount materials (MountData: drop per kill, each mount its own), on _event_rng
 	# so the zone's seeded rolls stay put.
 	for item in mount_mat_drops(_drop_fortune(), _event_rng):
 		_spawn_loot(item, 0, from)
 		var mount := MountData.mount_of_mat(String(item.id))
-		Game.say("%sตกแล้ว! เอาไปสร้าง/อัปเลเวล%sที่เมนู สัตว์ขี่" % [ItemData.name_of(item), String(MountData.info(mount).name)], &"quest")
+		_tell_drop(item, "%sตกแล้ว! เอาไปสร้าง/อัปเลเวล%sที่เมนู สัตว์ขี่" % [ItemData.name_of(item), String(MountData.info(mount).name)])
 	# Halloween: every monster may drop a Halloween potion. Its own RNG, so the
 	# event leaves the zone's seeded rolls as they are.
 	if WorldEvents.halloween_on(WorldPresence.clock()) and _event_rng.randf() < SantaBox.gear(WorldEvents.HALLOWEEN_DROP):
@@ -2349,6 +2352,8 @@ func _weekly_drop(mob: Mob, from: Vector3) -> void:
 	if is_town or is_pvp or is_tower:
 		zone = {}
 	for item in WeeklyCollect.kill_drops(zone, kind, _drop_fortune(), WorldPresence.clock(), _weekly_rng):
+		if not LootRules.takes(item):
+			continue
 		if WeeklyCollect.rank_of(item) == WeeklyCollect.PIECES - 1:
 			var drop := LootDrop.new()
 			drop.setup(item, 0, hero, from)
@@ -2392,7 +2397,7 @@ func _boss_chase(mob: Mob, from: Vector3, class_id: StringName, loot: Dictionary
 	var won := BossLootData.roll_chases(mob.monster_id, Game.boss_pity(), _gear_level(mob, loot), class_id, rng)
 	for item in won:
 		_spawn_loot(item, 0, from)
-		Game.say("%s มอบ %s ที่รอคอย!" % [String(mob.template.name), ItemData.name_of(item)], &"quest")
+		_tell_drop(item, "%s มอบ %s ที่รอคอย!" % [String(mob.template.name), ItemData.name_of(item)])
 	if won.is_empty():
 		Game.say("โชคสะสม: อีก %d ครั้งจะได้ของหายากแน่นอน" % BossLootData.kills_left(mob.monster_id, Game.boss_pity()), &"info")
 
@@ -2404,20 +2409,21 @@ func _endgame_loot(mob: Mob, from: Vector3) -> void:
 	for item in EndgameFields.kill_drops(Game.class_id(), mob.is_boss, elite, _drop_fortune(), rng):
 		_spawn_loot(item, 0, from)
 		if DivineGearData.is_item(item):
-			Game.say("ชุดประจำอาชีพ 200 ดาวตกแล้ว! (ใช้ +10 ผสมชุดเซต 250 ดาว)%s" % _tag_text(item), &"quest")
+			_tell_drop(item, "ชุดประจำอาชีพ 200 ดาวตกแล้ว! (ใช้ +10 ผสมชุดเซต 250 ดาว)%s" % _tag_text(item))
 		elif item.get("kind", "") == "jewel" and String(item.get("id", "")) == EndgameFields.SCALE:
-			Game.say("%sตกแล้ว! ใช้ผสมแหวน/สร้อยชุดเซต 250 ดาวที่ช่างตีเหล็ก" % ItemData.name_of(item), &"quest")
+			_tell_drop(item, "%sตกแล้ว! ใช้ผสมแหวน/สร้อยชุดเซต 250 ดาวที่ช่างตีเหล็ก" % ItemData.name_of(item))
 		elif item.get("slot", "") == "wings":
-			Game.say("ปีกเทพตกจากบอส!" if mob.is_boss else "ปีกเทพตกจากมอนสเตอร์!", &"quest")
+			_tell_drop(item, "ปีกเทพตกจากบอส!" if mob.is_boss else "ปีกเทพตกจากมอนสเตอร์!")
 
 
 ## เกาะลอยฟ้าเทพมังกร: SkyIsleLoot.kill_drops with a line for the rare ones. A jackpot
-## (the Dragon God weapon, the 300★ wings, the egg) always lands whatever the pickup
-## filter says, under a tall gold beam, with the finder's own fanfare, and the whole
+## (the Dragon God weapon, the 300★ wings, the egg) lands under a tall gold beam, with the finder's own fanfare, and the whole
 ## server is told (SkyIsleLoot.announce).
 func _sky_isle_loot(mob: Mob, from: Vector3) -> void:
 	var elite := bool(mob.template.get("elite", false))
 	for item in SkyIsleLoot.kill_drops(Game.class_id(), mob.is_boss, elite, _drop_fortune(), rng):
+		if not LootRules.takes(item):
+			continue
 		if SkyIsleLoot.is_jackpot(item):
 			var drop := LootDrop.new()
 			drop.setup(item, 0, hero, from)
@@ -2431,38 +2437,39 @@ func _sky_isle_loot(mob: Mob, from: Vector3) -> void:
 		if item.get("kind", "") == "jewel":
 			match String(item.get("id", "")):
 				SkyIsleLoot.CHEST:
-					Game.say("%sตกแล้ว! เปิดได้จากกระเป๋า" % ItemData.name_of(item), &"quest")
+					_tell_drop(item, "%sตกแล้ว! เปิดได้จากกระเป๋า" % ItemData.name_of(item))
 				SkyIsleLoot.FRAGMENT:
-					Game.say("%sตกแล้ว! สะสมครบ %d ชิ้นแลกชุดคอสตูมมังกรหยก (มี %d + ที่เพิ่งตก)" % [ItemData.name_of(item), SkyIsleLoot.COSTUME_FRAGMENTS, SkyIsleLoot.fragments()], &"quest")
+					_tell_drop(item, "%sตกแล้ว! สะสมครบ %d ชิ้นแลกชุดคอสตูมมังกรหยก (มี %d + ที่เพิ่งตก)" % [ItemData.name_of(item), SkyIsleLoot.COSTUME_FRAGMENTS, SkyIsleLoot.fragments()])
 				EndgameFields.SCALE:
-					Game.say("%sตกแล้ว! ใช้ผสมแหวน/สร้อยชุดเซต 250 ดาวที่ช่างตีเหล็ก" % ItemData.name_of(item), &"quest")
+					_tell_drop(item, "%sตกแล้ว! ใช้ผสมแหวน/สร้อยชุดเซต 250 ดาวที่ช่างตีเหล็ก" % ItemData.name_of(item))
 		elif DivineGearData.is_item(item):
-			Game.say("ชุดประจำอาชีพ 200 ดาวตกแล้ว! (ใช้ +10 ผสมชุดเซต 250 ดาว)%s" % _tag_text(item), &"quest")
+			_tell_drop(item, "ชุดประจำอาชีพ 200 ดาวตกแล้ว! (ใช้ +10 ผสมชุดเซต 250 ดาว)%s" % _tag_text(item))
 
 
 ## ดินแดนเทวาลัย: HeavenRealmData.kill_drops with a line for the rare ones. A ★500 gear
-## piece (Star500Gear, when that module is in the game) lands under a gold beam whatever
-## the pickup filter says.
+## piece (Star500Gear, when that module is in the game) lands under a gold beam.
 func _heaven_loot(mob: Mob, from: Vector3) -> void:
 	var elite := bool(mob.template.get("elite", false))
 	for item in HeavenRealmData.kill_drops(Game.class_id(), mob.is_boss, elite, _drop_fortune(), rng):
+		if not LootRules.takes(item):
+			continue
 		if HeavenRealmData.is_star500_item(item):
 			var drop := LootDrop.new()
 			drop.setup(item, 0, hero, from)
 			add_child(drop)
 			VfxKit.loot_beam(drop, Color("ffe08a"), 10.0)
 			BattleVfx.floating_text(self, from + Vector3(0, 2.4, 0), "อุปกรณ์ 500 ดาว! %s" % ItemData.name_of(item), Color("ffe08a"), 1.5)
-			Game.say("อุปกรณ์ 500 ดาวตกแล้ว! %s" % ItemData.name_of(item), &"quest")
+			_tell_drop(item, "อุปกรณ์ 500 ดาวตกแล้ว! %s" % ItemData.name_of(item))
 			continue
 		_spawn_loot(item, 0, from)
 		if item.get("kind", "") == "jewel":
 			match String(item.get("id", "")):
 				HeavenRealmData.SET_CORE:
-					Game.say("%sตกแล้ว! วัตถุดิบหายากสำหรับผสมชุดเซตที่ช่างตีเหล็ก" % ItemData.name_of(item), &"quest")
+					_tell_drop(item, "%sตกแล้ว! วัตถุดิบหายากสำหรับผสมชุดเซตที่ช่างตีเหล็ก" % ItemData.name_of(item))
 				EndgameFields.SCALE:
-					Game.say("%sตกแล้ว! ใช้ผสมแหวน/สร้อยชุดเซต 250 ดาวที่ช่างตีเหล็ก" % ItemData.name_of(item), &"quest")
+					_tell_drop(item, "%sตกแล้ว! ใช้ผสมแหวน/สร้อยชุดเซต 250 ดาวที่ช่างตีเหล็ก" % ItemData.name_of(item))
 		elif item.get("slot", "") == "wings":
-			Game.say("ปีกเทพตกจากบอส!" if mob.is_boss else "ปีกเทพตกจากมอนสเตอร์!", &"quest")
+			_tell_drop(item, "ปีกเทพตกจากบอส!" if mob.is_boss else "ปีกเทพตกจากมอนสเตอร์!")
 
 
 func _underworld_loot(mob: Mob, from: Vector3) -> void:
@@ -2470,7 +2477,7 @@ func _underworld_loot(mob: Mob, from: Vector3) -> void:
 		return
 	var rush := WorldEvents.jewel_multiplier(WorldPresence.clock())
 	for item in UnderworldData.kill_drops(Game.class_id(), mob.is_boss, _drop_fortune(), rush, rng):
-		if not UnderworldData.is_allowed(item):
+		if not UnderworldData.is_allowed(item) or not LootRules.takes(item):
 			continue
 		if UnderworldData.is_chatur(item):
 			var drop := LootDrop.new()
@@ -2478,7 +2485,7 @@ func _underworld_loot(mob: Mob, from: Vector3) -> void:
 			add_child(drop)
 			VfxKit.loot_beam(drop, Color("ff5a3c"), 10.0)
 			BattleVfx.floating_text(self, from + Vector3(0, 2.4, 0), "%sตกแล้ว!" % ItemData.name_of(item), Color("ffb070"), 1.5)
-			Game.say("%sตกแล้ว! ของชุด%sจาก%s" % [ItemData.name_of(item), ChaturGear.TAG, UnderworldData.TITLE], &"quest")
+			_tell_drop(item, "%sตกแล้ว! ของชุด%sจาก%s" % [ItemData.name_of(item), ChaturGear.TAG, UnderworldData.TITLE])
 			continue
 		if UnderworldData.is_star500(item):
 			var piece := LootDrop.new()
@@ -2486,7 +2493,7 @@ func _underworld_loot(mob: Mob, from: Vector3) -> void:
 			add_child(piece)
 			VfxKit.loot_beam(piece, Star500Gear.COLOR, 10.0)
 			BattleVfx.floating_text(self, from + Vector3(0, 2.4, 0), "%sตกแล้ว!" % ItemData.name_of(item), Star500Gear.COLOR, 1.5)
-			Game.say("%sตกแล้ว! ชุดดาว %d จาก%s" % [ItemData.name_of(item), Star500Gear.STARS, UnderworldData.TITLE], &"quest")
+			_tell_drop(item, "%sตกแล้ว! ชุดดาว %d จาก%s" % [ItemData.name_of(item), Star500Gear.STARS, UnderworldData.TITLE])
 			continue
 		if UnderworldData.is_steed_horn(item):
 			var horn := LootDrop.new()
@@ -2495,7 +2502,7 @@ func _underworld_loot(mob: Mob, from: Vector3) -> void:
 			var gold := MountData.info("dark_steed").color as Color
 			VfxKit.loot_beam(horn, gold, 10.0)
 			BattleVfx.floating_text(self, from + Vector3(0, 2.4, 0), "%sตกแล้ว!" % ItemData.name_of(item), gold, 1.5)
-			Game.say("%sตกแล้ว! ใช้ทำ%sในเมนูสัตว์ขี่" % [ItemData.name_of(item), String(MountData.info("dark_steed").name)], &"quest")
+			_tell_drop(item, "%sตกแล้ว! ใช้ทำ%sในเมนูสัตว์ขี่" % [ItemData.name_of(item), String(MountData.info("dark_steed").name)])
 			continue
 		_spawn_loot(item, 0, from)
 	for item in underworld_event_drops(WorldPresence.clock(), _event_rng):
@@ -2529,11 +2536,14 @@ func _star_loot(mob: Mob, from: Vector3) -> void:
 	elif rng.randf() < SantaBox.gear((STAR_GEAR_ELITE if elite else STAR_GEAR_NORMAL) * (1.0 + _drop_fortune())):
 		pieces = 1
 	# A boss's three are sure pieces: a Santa item boost may add copies of each (SantaBox.copies).
+	var fallen := 0
 	for i in pieces:
 		for c in (SantaBox.copies(rng) if mob.is_boss else 1):
-			_spawn_loot(StarProgression.random_item(ItemData.drop_class(Game.class_id(), rng),stars,rng),0,from)
-	if pieces > 0 and mob.is_boss:
-		Game.say("บอสมอบอุปกรณ์ดาว %d %d ชิ้น!" % [stars, pieces],&"quest")
+			var piece := StarProgression.random_item(ItemData.drop_class(Game.class_id(), rng),stars,rng)
+			_spawn_loot(piece,0,from)
+			fallen += 1 if LootRules.takes(piece) else 0
+	if fallen > 0 and mob.is_boss:
+		Game.say("บอสมอบอุปกรณ์ดาว %d %d ชิ้น!" % [stars, fallen],&"quest")
 	if rng.randf() < SantaBox.gear(0.35) or mob.is_boss:
 		_spawn_loot(ItemData.potion("hp_xl" if rng.randf()<0.55 else "mp_xl",SantaBox.gear_n(3) if mob.is_boss else 1),0,from)
 	_star_wing_drop(mob, from)
@@ -2548,8 +2558,9 @@ const STAR_WING_BOSS := 0.6
 func _star_wing_drop(mob: Mob, from: Vector3) -> void:
 	var chance := SantaBox.gear((STAR_WING_BOSS if mob.is_boss else STAR_WING_DROP) * (1.0 + _drop_fortune()))
 	if rng.randf() < chance:
-		_spawn_loot(ItemData.wings(rng, String(ItemData.drop_class(Game.class_id(), rng))), 0, from)
-		Game.say("ปีกเทพตกจากบอส!" if mob.is_boss else "ปีกเทพตกจากมอนสเตอร์!", &"quest")
+		var pair := ItemData.wings(rng, String(ItemData.drop_class(Game.class_id(), rng)))
+		_spawn_loot(pair, 0, from)
+		_tell_drop(pair, "ปีกเทพตกจากบอส!" if mob.is_boss else "ปีกเทพตกจากมอนสเตอร์!")
 
 
 ## Gear level of a drop. Star zones (the Lv.100 void and tower) drop gear above
@@ -2590,9 +2601,15 @@ static func _tag_text(item: Dictionary) -> String:
 	return " (%s)" % tag if tag != "" else ""
 
 
+## A line about a drop: only for one the player's rules let fall (LootRules).
+func _tell_drop(item: Dictionary, text: String) -> void:
+	if LootRules.takes(item):
+		Game.say(text, &"quest")
+
+
 func _spawn_loot(item: Dictionary, gold: int, from: Vector3) -> void:
-	# Gear of grades switched off in the pickup filter is left behind.
-	if gold <= 0 and not item.is_empty() and not Game.keeps_loot(item):
+	# What the player's rules leave behind does not drop (LootRules).
+	if gold <= 0 and not LootRules.takes(item):
 		return
 	var drop := LootDrop.new()
 	drop.setup(item, gold, hero, from)

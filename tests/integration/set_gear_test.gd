@@ -252,7 +252,9 @@ func _craft() -> void:
 		stock()
 		check(Game.craft_set_piece(slot, 0.0) == "ok", "the core makes the %s" % slot)
 	check(_set_pieces(Game.profile.inv).size() == 7, "seven pieces in the bag")
-	check(Game.auto_sell_indices(31, 0).all(func(i): return not SetGearData.is_item(Game.profile.inv[i])), "auto-sell never sells a set piece")
+	LootRules.set_value("g4", LootRules.SELL)
+	check(LootRules.bag_sale().all(func(i): return not SetGearData.is_item(Game.profile.inv[i])), "the grades' rules never sell a set piece")
+	LootRules.reset()
 	# A full bag sends the piece to storage (Game.give_or_store); spare jewels keep
 	# their stacks so spending them frees no slot.
 	stock(2)

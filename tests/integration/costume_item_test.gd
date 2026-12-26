@@ -204,12 +204,15 @@ func _refusals() -> void:
 	stall_save["lots"] = [{"lot": 1, "item": item.duplicate(), "price": 100, "listed_at": 0.0}]
 	check(not PlayerStall.valid(stall_save), "a stall save holding a costume is refused")
 	# Auto-sell at every grade and level never picks it, nor the worn one.
-	for mask in [31, 1 << int(item.rarity)]:
-		check(not Game.auto_sell_indices(mask, 0).has(at), "auto-sell (mask %d) never picks the costume" % mask)
-	Game.auto_sell(31, 0)
+	for tab in LootRules.TABS:
+		for key in LootRules.keys(String(tab[0])):
+			LootRules.set_value(key, LootRules.SELL)
+	check(not LootRules.bag_sale().has(at), "auto-sell never picks the costume")
+	LootRules.sell_bag()
 	check(RewardShop.bag_index("sakura") >= 0 and RewardShop.active("costume") == "kitsune", "after auto-selling everything the costumes are still there")
 	at = RewardShop.bag_index("sakura")
-	check(Game.keeps_loot(item), "the loot filter has nothing to say about it")
+	check(LootRules.takes(item) and LootRules.key_of(item) == "", "the loot rules have nothing to say about it")
+	LootRules.reset()
 	check(Game.enhance_item(item) != "ok" and Game.equip_problem(item) == "", "the forge refuses it, the costume slot takes it")
 	# No stats: worn or not, the hero's numbers are the same.
 	var with := HeroStats.compute(Game.profile)

@@ -4277,92 +4277,10 @@ func withdraw_all() -> Dictionary:
 	return {"moved": moved, "left": left}
 
 
-## Bag items auto-sell would sell: unworn gear of the chosen grades (bit per
-## rarity in [param mask]) below [param below_level] (0 = any level). Enhanced
-## gear and wings are always kept, and so is gear of other classes
-## (kept for the stall) unless "ขายของอาชีพอื่นอัตโนมัติ" is on (sells_other_class).
-func auto_sell_indices(mask: int, below_level: int) -> Array[int]:
-	var out: Array[int] = []
-	var other_ok := sells_other_class()
-	for i in profile["inv"].size():
-		var item: Dictionary = profile["inv"][i]
-		if item.get("kind", "") != "equip" or item.get("slot", "") == "wings" or SetGearData.is_item(item) or DragonGearData.is_item(item) or Star500Gear.is_item(item) or ChaturGear.is_item(item) or Star350Gear.is_item(item):
-			continue
-		if (not other_ok and is_other_class(item)) or ItemData.is_locked(item):
-			continue
-		if int(item.get("plus", 0)) > 0:
-			continue
-		if (mask >> clampi(int(item.get("rarity", 0)), 0, 4)) & 1 == 0:
-			continue
-		if below_level > 0 and int(item.get("level", 1)) >= below_level:
-			continue
-		out.append(i)
-	return out
-
-
-## Sells everything [method auto_sell_indices] picks. Returns {count, gold}.
-func auto_sell(mask: int, below_level: int) -> Dictionary:
-	var picked := auto_sell_indices(mask, below_level)
-	var total := 0
-	for k in range(picked.size() - 1, -1, -1):
-		total += ItemData.sell_price(profile["inv"][picked[k]])
-		profile["inv"].remove_at(picked[k])
-	profile.flags["autosell_mask"] = mask
-	profile.flags["autosell_level"] = below_level
-	if not picked.is_empty():
-		add_gold(total)
-		inventory_changed.emit()
-		say("ขายอัตโนมัติ %d ชิ้น ได้ %s เหรียญ" % [picked.size(), PlayerStall.thousands(total)], &"success")
-	mark_dirty()
-	return {"count": picked.size(), "gold": total}
-
-
-## Grades of dropped gear the hero picks up (bit per rarity; all by default).
-func loot_mask() -> int:
-	return int(profile.get("flags", {}).get("loot_mask", 31))
-
-
-func set_loot_mask(mask: int) -> void:
-	profile.flags["loot_mask"] = clampi(mask, 0, 31)
-	mark_dirty()
-
-
-## "ขายของอาชีพอื่นอัตโนมัติ" (off by default, so the pieces can go on the stall): gear
-## of another class is sold to the merchant the moment it is picked up (wings and
-## enhanced gear excepted: pickup_sale), and the bulk auto-sell takes it too.
-const AUTOSELL_OTHER_FLAG := "autosell_other"
-
-
-func sells_other_class() -> bool:
-	return int(profile.get("flags", {}).get(AUTOSELL_OTHER_FLAG, 0)) == 1
-
-
-func set_sells_other_class(on: bool) -> void:
-	profile.flags[AUTOSELL_OTHER_FLAG] = 1 if on else 0
-	mark_dirty()
-
-
 ## True for gear locked to another class than the hero's (ItemData.gear_class).
 func is_other_class(item: Dictionary) -> bool:
 	var locked := ItemData.gear_class(item)
 	return locked != "" and locked != String(profile.get("class", ""))
-
-
-## Gold a picked-up [param item] is sold for at once (sells_other_class), 0 to keep it.
-func pickup_sale(item: Dictionary) -> int:
-	if not has_profile or not sells_other_class() or not is_other_class(item) or item.get("slot", "") == "wings" or DragonGearData.is_item(item) or Star500Gear.is_item(item) or ChaturGear.is_item(item) or Star350Gear.is_item(item):
-		return 0
-	if int(item.get("plus", 0)) > 0:
-		return 0
-	return ItemData.sell_price(item)
-
-
-## Whether a drop is kept: potions, jewels, gold and wings always are; gear only
-## when its grade is switched on in the pickup filter (gear of every class alike).
-func keeps_loot(item: Dictionary) -> bool:
-	if item.get("kind", "") != "equip" or item.get("slot", "") == "wings" or DragonGearData.is_item(item) or Star500Gear.is_item(item) or ChaturGear.is_item(item) or Star350Gear.is_item(item):
-		return true
-	return (loot_mask() >> clampi(int(item.get("rarity", 0)), 0, 4)) & 1 == 1
 
 
 func buy_item(item: Dictionary) -> bool:

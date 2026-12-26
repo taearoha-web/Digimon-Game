@@ -373,7 +373,7 @@ func died(m: Mob) -> void:
 	var drops: Array = SkyIsleLoot.rare_drops(Game.class_id(), zone._event_rng)
 	prizes.append({"window": win, "items": drops})
 	for item in drops:
-		if not item is Dictionary or (item as Dictionary).is_empty():
+		if not item is Dictionary or (item as Dictionary).is_empty() or not LootRules.takes(item):
 			continue
 		zone._spawn_loot(item, 0, from)
 		if SkyIsleLoot.is_jackpot(item):

@@ -40,6 +40,8 @@ var _fly_from := Vector3.ZERO
 var _fly_t := 0.0
 var _fly_time := FLY_MIN
 var _fly_side := Vector3.ZERO
+var _sale_check := 0.0
+var _sells := false
 
 
 func setup(p_item: Dictionary, p_gold: int, p_hero: Node3D, from: Vector3) -> void:
@@ -189,7 +191,8 @@ func _hero_ok() -> bool:
 	return hero != null and is_instance_valid(hero) and hero.is_inside_tree() and not hero.is_dead()
 
 
-## True when the bag can take this drop now (gold always; a stackable onto its stack).
+## True when the bag can take this drop now (gold always; a stackable onto its stack; one
+## that is sold on the spot needs no room: LootRules, looked up once a second).
 func fits() -> bool:
 	if gold > 0 or item.is_empty():
 		return true
@@ -197,7 +200,12 @@ func fits() -> bool:
 		for existing in Game.profile.get("inv", []):
 			if existing.get("kind", "") == item.get("kind", "") and existing.get("id") == item.get("id"):
 				return true
-	return Game.inventory_free() > 0
+	if Game.inventory_free() > 0:
+		return true
+	if _age >= _sale_check:
+		_sale_check = _age + 1.0
+		_sells = LootRules.pickup_sale(item) > 0
+	return _sells
 
 
 ## The hero is leaving the map: what still lies there or is on its way goes into the bag
@@ -275,6 +283,7 @@ static func _bag_full_toast() -> void:
 func _collect() -> void:
 	var parent := get_parent() as Node3D
 	var fx := take_fx()
+	var price := LootRules.pickup_sale(item) if gold <= 0 else 0
 	if gold > 0:
 		Game.add_gold(gold)
 		Game.daily_progress("gold", gold)
@@ -282,13 +291,14 @@ func _collect() -> void:
 			BattleVfx.floating_text(parent, global_position + Vector3(0, 0.8, 0), "+%d เหรียญ" % gold, Color("ffd84a"), 0.8)
 		if fx:
 			AudioManager.play_sfx(&"coin", -4.0)
-	elif Game.pickup_sale(item) > 0:
-		# "ขายของอาชีพอื่นอัตโนมัติ" is on: another class's piece is sold on the spot.
-		var price := Game.pickup_sale(item)
+	elif price > 0:
+		# The player's rules (LootRules) sell it on the spot.
 		Game.add_gold(price)
+		if String(item.get("kind", "")) == "jewel" and not WeeklyCollect.is_piece(item):
+			Game.guild_quest_progress("jewels", int(item.get("count", 1)))
 		if parent != null:
 			BattleVfx.floating_text(parent, global_position + Vector3(0, 0.9, 0),
-					"ขาย %s +%d เหรียญ" % [ItemData.name_of(item), price], ItemData.CLASS_TAG_COLOR, 0.85)
+					"ขาย %s +%s เหรียญ" % [ItemData.name_of(item), PlayerStall.thousands(price)], ItemData.CLASS_TAG_COLOR, 0.85)
 		if fx:
 			AudioManager.play_sfx(&"coin", -4.0)
 	else:

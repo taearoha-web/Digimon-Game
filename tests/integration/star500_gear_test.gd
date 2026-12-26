@@ -297,9 +297,11 @@ func _craft() -> void:
 func _rules() -> void:
 	_hero(&"lancer", 500)
 	var it := Star500Gear.item("mage", "helm")
-	check(Game.keeps_loot(it) and Game.pickup_sale(it) == 0, "a piece is always picked up and never auto-sold")
+	check(LootRules.takes(it) and LootRules.pickup_sale(it) == 0 and LootRules.key_of(it) == "s500_x", "a piece is picked up and kept, under a rule of its own")
 	Game.add_item(it)
-	check(not Game.auto_sell_indices(31, 100000).has(Game.profile.inv.find(it)), "never bulk-sold")
+	LootRules.set_value("g4_x", LootRules.SELL)
+	check(not LootRules.bag_sale().has(Game.profile.inv.find(it)), "the grades' rules never sell it")
+	LootRules.reset()
 	check(ItemData.sell_price(it) > 0, "it can be sold one by one")
 	var wings := Star500Gear.item("lancer", "wings")
 	check(not StarWingData.can_craft(wings), "the ★500 wings are no material for the 100★ wings")

@@ -22,9 +22,8 @@ extends RefCounted
 ## under the Legendary Guild Wings (LegendWings.STATS: the best 100★ pair at +15 and a
 ## tenth more, any class, plus the party aura) at every equal +.
 ##
-## Both drop at +0, go up to +15 like any weapon / wings, are never sold
-## in bulk (Game.auto_sell_indices, pickup_sale) and are always picked up
-## (Game.keeps_loot); they trade, go on a stall and into the storage as the 250★ set
+## Both drop at +0, go up to +15 like any weapon / wings, and are
+## picked up and kept unless the player's rules say otherwise (LootRules); they trade, go on a stall and into the storage as the 250★ set
 ## pieces do. valid() is the save check (Game._valid_item; accounts.js validDragonGear
 ## keeps the same fixed fields).
 

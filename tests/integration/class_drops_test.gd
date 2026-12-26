@@ -170,7 +170,7 @@ func _label_and_guard() -> void:
 	check(Game.storage_lock(SharedStorage.items()[stored]) != "", "and only an archer takes it back out")
 
 
-## Auto-sell: other-class gear is kept unless "ขายของอาชีพอื่นอัตโนมัติ" is on.
+## Auto-sell: gear of the hero's own class and of the others have rules of their own.
 func _auto_sell() -> void:
 	Game.new_profile(&"warrior", "Autosell QA")
 	Game.profile.level = 60
@@ -180,18 +180,24 @@ func _auto_sell() -> void:
 	var sword := ItemData.generate(20, &"warrior", rng, 0, "weapon")
 	var cape := ItemData.wings(rng, "mage", 0)
 	Game.profile.inv = [bow, sword, cape]
-	check(not Game.sells_other_class(), "ขายของอาชีพอื่นอัตโนมัติ is off by default")
-	check(Game.auto_sell_indices(31, 0) == [1], "bulk auto-sell keeps the other class's piece for the stall")
-	check(Game.pickup_sale(bow) == 0, "nothing is sold on pickup while the option is off")
-	Game.set_sells_other_class(true)
-	check(Game.auto_sell_indices(31, 0) == [0, 1], "with the option on, bulk auto-sell takes it too")
-	check(Game.pickup_sale(bow) == ItemData.sell_price(bow) and Game.pickup_sale(sword) == 0, "with the option on, another class's piece sells on pickup")
-	check(Game.pickup_sale(cape) == 0, "wings are never sold off on their own")
-	Game.set_sells_other_class(false)
-	check(int(Game.profile.flags.get(Game.AUTOSELL_OTHER_FLAG, -1)) == 0, "the choice is kept in the flags")
-	# The pickup filter applies to every class alike, it does not single them out.
-	Game.set_loot_mask(31)
-	check(Game.keeps_loot(bow), "another class's piece is picked up like any other")
+	check(LootRules.bag_sale().is_empty() and LootRules.pickup_sale(bow) == 0, "nothing is sold before the player says so")
+	LootRules.set_spares_better(false)
+	LootRules.set_value("g0", LootRules.SELL)
+	check(LootRules.bag_sale() == [1] and LootRules.pickup_sale(bow) == 0, "the rule of the hero's own class leaves the other class's piece for the stall")
+	LootRules.set_value("g0_x", LootRules.SELL)
+	check(LootRules.bag_sale() == [0, 1], "with the other classes' rule set, their piece goes too")
+	check(LootRules.pickup_sale(bow) == ItemData.sell_price(bow), "and sells the moment it is picked up")
+	check(LootRules.pickup_sale(cape) == 0, "wings follow their own rule")
+	LootRules.set_value("w100_x", LootRules.LEAVE)
+	check(not LootRules.takes(cape) and LootRules.takes(ItemData.wings(rng, "warrior", 0)), "another class's wings are left behind, the hero's own are not")
+	LootRules.reset()
+	check(LootRules.takes(cape) and LootRules.takes(bow), "another class's piece is picked up like any other")
+	# A hero of the old filter keeps what it was told.
+	Game.profile.flags["autosell_other"] = 1
+	Game.profile.flags["loot_mask"] = 0b11110
+	check(LootRules.value("g0") == LootRules.LEAVE and LootRules.value("g0_x") == LootRules.LEAVE and LootRules.value("g1_x") == LootRules.SELL and LootRules.value("g1") == LootRules.KEEP, "the old filter's choices still count")
+	check(LootRules.value("w100_x") == LootRules.KEEP and LootRules.value("j_chaos") == LootRules.KEEP, "and touch nothing it never touched")
+	LootRules.reset()
 
 
 ## The bag's detail panel shows the tag in a muted colour, and the grid marks the slot.

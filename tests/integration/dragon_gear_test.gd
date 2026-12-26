@@ -329,15 +329,16 @@ func _rules() -> void:
 	var junk := ItemData.generate(90, &"warrior", rng, 4, "weapon")
 	for item in [own, other, wings, junk]:
 		Game.add_item(item)
-	var picked := Game.auto_sell_indices(31, 0)
-	check(picked.size() == 1 and is_same(Game.profile.inv[picked[0]], junk), "auto-sell takes the mythic junk and never the dragon gear")
-	Game.set_sells_other_class(true)
-	check(Game.auto_sell_indices(31, 0).size() == 1, "nor with ขายของอาชีพอื่นอัตโนมัติ on")
-	check(Game.pickup_sale(other) == 0 and Game.pickup_sale(wings) == 0, "another class's dragon gear is never sold on pickup")
-	Game.set_sells_other_class(false)
-	Game.set_loot_mask(0)
-	check(Game.keeps_loot(own) and Game.keeps_loot(other) and Game.keeps_loot(wings) and not Game.keeps_loot(junk), "the pickup filter always keeps the dragon gear")
-	Game.set_loot_mask(31)
+	LootRules.set_spares_better(false)
+	for r in 5:
+		LootRules.set_value("g%d" % r, LootRules.SELL)
+		LootRules.set_value("g%d_x" % r, LootRules.SELL)
+	var picked := LootRules.bag_sale()
+	check(picked.size() == 1 and is_same(Game.profile.inv[picked[0]], junk), "the grades' rules take the mythic junk and never the dragon gear")
+	check(LootRules.pickup_sale(other) == 0 and LootRules.pickup_sale(wings) == 0, "nor another class's on pickup")
+	LootRules.set_value("dragon_x", LootRules.LEAVE)
+	check(LootRules.takes(own) and not LootRules.takes(other) and LootRules.takes(wings), "the dragon weapon and wings have rules of their own")
+	LootRules.reset()
 	# It trades, sells and goes on a stall like the 250★ set pieces.
 	var set_piece := SetGearData.item("warrior", "weapon")
 	for item in [own, wings]:
