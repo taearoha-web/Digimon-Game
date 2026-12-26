@@ -397,7 +397,38 @@
     if (!hasHeroes(bundle)) return '<p class="ta-empty">ยังไม่มีตัวละคร</p>' + stored;
     return '<div class="ta-heroes">' + Object.entries(bundle.slots).map(([slot,p]) => '<div class="ta-hero"><span class="ta-slot">' + escaped(slot) + '</span><div><strong>' + escaped(p.name || 'นักผจญภัย') + '</strong><small>' + escaped(CLASS_NAMES[p.class] || p.class || 'ตัวละคร') + ' · เลเวล ' + escaped(p.level || 1) + escaped(starsText(p)) + escaped(savedText(p)) + '</small></div></div>').join('') + '</div>' + stored;
   }
+  // A game that started on a device without its own note of the world's reopening once
+  // deleted the shared storage and sent the empty one up. The server looks for what it held
+  // in the account's kept saves and puts it back, once (hosting/accounts recoverStorage).
+  // It never holds the player up: no answer means playing on, and the next start asks again
+  // (a game that refreshed itself only until the first answer).
+  const STORAGE_RECOVERY_UNTIL = (WORLD_EPOCH + 60 * 86400) * 1000;
+  async function recoverStorage(user,held,revision) {
+    const refreshed = !!(window.toonRefresh && window.toonRefresh.returning), key = 'storageAsked:' + (user ? user.id : '');
+    if (!user || navigator.onLine === false || state.offline || Date.now() > STORAGE_RECOVERY_UNTIL || (refreshed && await read(key))) return null;
+    let found = null;
+    try {
+      found = await api('save/recover-storage',{method:'POST',body:JSON.stringify({expectedRevision:revision}),timeout:refreshed ? 6000 : 12000});
+      await write(key,true);
+    } catch (error) {
+      if (error.code === 'account_changed' || error.status === 401) throw error;
+      if (error.status && error.status !== 409) return null;
+      // No answer, or the browser asked twice: the server may have done it all the same. Its
+      // save then is ahead of this one (nothing here waits to be sent), and is the one to play.
+      try { found = await api('save',{timeout:6000}); } catch (_) { return null; }
+      if (Number(found.revision) <= revision) return null;
+      const newer = bundleOf(found.bundle);
+      if ((newer.storage || []).length <= (held.storage || []).length) return {bundle:newer,revision:Number(found.revision)};
+      found.recovered = 1;
+    }
+    if (!(found.recovered > 0)) return null;
+    const bundle = bundleOf(found.bundle);
+    await new Promise(resolve => panel('ของในคลังกลับมาแล้ว','<p class="ta-intro">ของที่หายไปจากคลังรวมเพราะข้อผิดพลาดของเกม กลับมาอยู่ในคลังแล้ว ตอนนี้ในคลังมี <strong>' + escaped((bundle.storage || []).length) + ' ช่อง</strong> ขออภัยที่ทำให้ตกใจ</p>' + summaries(bundle),[{label:'เข้าเกม',run:async () => resolve()}]));
+    return {bundle,revision:Number(found.revision)};
+  }
   async function finish(user,bundle,revision,pending = false) {
+    const recovered = pending ? null : await recoverStorage(user,bundle,revision);
+    if (recovered) { bundle = recovered.bundle; revision = recovered.revision; }
     state.user = user; state.revision = revision; state.pending = pending; state.conflict = false; state.authExpired = false; state.accountChanged = false; state.error = '';
     draft = {bundle:copy(bundle),revision,dirty:pending,savedAt:Date.now()};
     await write(identity(user),draft);

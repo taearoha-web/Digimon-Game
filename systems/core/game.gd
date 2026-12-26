@@ -755,9 +755,9 @@ static func old_world(data: Dictionary) -> bool:
 
 ## The reopening on this device: every character slot from before WORLD_EPOCH is deleted
 ## (its file, its .damaged.json copy; checked on every start, so a slot an old build or
-## another tab wrote later goes too), and the first time on this device also everything
-## kept beside the characters: the shared storage (คลัง: its items and migration record;
-## any later file without the current epoch too), the daily backups (SaveBackup: they
+## another tab wrote later goes too), and so is a shared storage without the current epoch
+## (คลัง: its items and migration record). The first time on this device also everything else
+## kept beside the characters: the backups holding its characters (SaveBackup: they
 ## would bring the old characters back), and the dungeon ranking, league rounds, stall lots
 ## bought and guild-war notes cached on this device. Gold, the reward shop's coins and costumes, pets, mounts, mail and
 ## legend items all live in the character's profile, so they go with it. The settings
@@ -785,7 +785,10 @@ func reopen_world() -> int:
 		DirAccess.remove_absolute(ProjectSettings.globalize_path(LEGACY_SAVE_PATH))
 	var record := reopen_record()
 	var first := int(record.get("epoch", 0)) < WORLD_EPOCH
-	if FileAccess.file_exists(SharedStorage.PATH) and (first or SharedStorage.file_epoch() < WORLD_EPOCH):
+	# Judged by its own epoch, never by this device's record: the web page installs the online
+	# save before the game starts, so a browser without the record yet (another phone, cleared
+	# site data) already holds the new world's storage. It was once deleted here for that.
+	if FileAccess.file_exists(SharedStorage.PATH) and SharedStorage.file_epoch() < WORLD_EPOCH:
 		DirAccess.remove_absolute(ProjectSettings.globalize_path(SharedStorage.PATH))
 		SharedStorage.read_file()
 	if first:
@@ -795,8 +798,7 @@ func reopen_world() -> int:
 		for path in beside:
 			if FileAccess.file_exists(path):
 				DirAccess.remove_absolute(ProjectSettings.globalize_path(path))
-		_remove_tree(SaveBackup.ROOT)
-		SaveBackup.reset_daily_cache()
+		SaveBackup.remove_old_world()
 		record = {"epoch": WORLD_EPOCH, "noticed": false, "removed": removed}
 	elif removed > 0:
 		record["removed"] = int(record.get("removed", 0)) + removed
@@ -881,18 +883,6 @@ static func wait_text(left: float) -> String:
 	if minutes < 60:
 		return "%d นาที" % minutes
 	return "%d ชม. %02d นาที" % [minutes / 60, minutes % 60]
-
-
-static func _remove_tree(dir_path: String) -> void:
-	var dir := DirAccess.open(dir_path)
-	if dir == null:
-		return
-	for sub in dir.get_directories():
-		_remove_tree(dir_path.path_join(sub))
-	for name in dir.get_files():
-		dir.remove(name)
-	DirAccess.remove_absolute(ProjectSettings.globalize_path(dir_path))
-
 
 
 func save_path(for_slot := -1) -> String:
