@@ -502,24 +502,23 @@ func _wing_model(item: Dictionary) -> Node3D:
 		var fresh := dressed > 1 and uid != _legend_uid
 		_legend_uid = uid
 		return LegendWingArt.build(item, decor_light, fresh)
-	var art := _wing_art(item, decor_light, Star350Gear.is_item(equip.get("armor")))
-	if art != null:
-		return art
-	return StarWingData.build(_wing_kind(item)) if StarGearData.is_star(item) else GearKit.wings(_wing_kind(item))
+	return _wing_art(item, decor_light, equip.get("armor"), class_id)
 
 
-## The model of a pair of Dragon God, Chatur or ★500 wings, null for any other (sky: worn
-## over the sky armour).
-static func _wing_art(item: Dictionary, light: bool, sky: bool) -> Node3D:
+## The model of a pair of wings, in the colours of the armour it is worn with (WingDye).
+static func _wing_art(item: Dictionary, light: bool, armor: Variant, cls: StringName) -> Node3D:
 	# The 300★ Dragon God wings (the Dark Lord's: a dragon-scale cape with small wings).
 	if DragonGearData.is_wings(item):
-		return DragonWingArt.build(DragonGearData.item_class(item), light, sky)
+		var own := String(DragonGearData.item_class(item))
+		return WingDye.wear(DragonWingArt.build(own, light, Star350Gear.is_item(armor)), own, "dragon", armor)
 	if ChaturGear.is_wings(item):
 		return ChaturWingArt.build(ChaturGear.item_class(item), light)
 	# The ★500 wings (Star500WingArt; the Dark Lord's and the Muay Thai fighter's: a cape).
 	if Star500Gear.is_wings(item):
 		return Star500WingArt.build(Star500Gear.item_class(item), light)
-	return null
+	var kind := _kind_of_wings(item, cls)
+	var star := StarGearData.is_star(item)
+	return WingDye.wear(StarWingData.build(kind) if star else GearKit.wings(kind), kind, "star" if star else "lv100", armor)
 
 
 func _wing_class(item: Dictionary) -> String:
@@ -534,8 +533,12 @@ func _wing_class(item: Dictionary) -> String:
 
 ## Which class model a pair of wings shows (old items fall back to this hero's class).
 func _wing_kind(item: Dictionary) -> String:
+	return _kind_of_wings(item, class_id)
+
+
+static func _kind_of_wings(item: Dictionary, cls: StringName) -> String:
 	var kind := String(item.get("wing", ""))
-	return kind if ItemData.WING_INFO.has(kind) else String(class_id)
+	return kind if ItemData.WING_INFO.has(kind) else String(cls)
 
 
 func _chibi_attach(bone: String, node_name: String) -> Node3D:
@@ -618,7 +621,10 @@ static func dress_ahead(cls: StringName, p_look: Dictionary, p_equip: Dictionary
 			steps.append(func() -> Variant: return _crafted_piece(String(part[0]), item, float(part[1])))
 	var wings: Variant = p_equip.get("wings")
 	if wings is Dictionary and not LegendWings.is_item(wings):
-		steps.append(func() -> Variant: return _wing_art(wings, light, Star350Gear.is_item(p_equip.get("armor"))))
+		if WingDye.armor_tier(p_equip.get("armor")) != "":
+			# The pair itself in one frame, its dye in the next.
+			steps.append(func() -> Variant: return _wing_art(wings, light, null, cls))
+		steps.append(func() -> Variant: return _wing_art(wings, light, p_equip.get("armor"), cls))
 	for look_held in _held_looks(cls, p_equip):
 		steps.append(func() -> Variant: return _held_model(String(look_held), false, light))
 	steps.append_array(WeaponPoses.ahead(cls, ChibiBodies.path(p_look), ChibiBodies.clips(int(p_look.get("gender", 0)))))
