@@ -307,7 +307,7 @@ func _costume() -> void:
 	var cloth: Color = RewardShop.COSTUMES.royal.cloth
 	check(mat != null and mat.get_shader_parameter("outfit_color") == cloth, "the costume dyes the chibi outfit")
 	check(float(mat.get_shader_parameter("outfit_amount")) > 0.9 and mat.get_shader_parameter("glow_color") == RewardShop.COSTUMES.royal.glow, "with its sheen and glow")
-	var acc := v.model.find_child("ChibiCostume", true, false)
+	var acc := v.model.find_child("ChibiGarb_helm", true, false)
 	check(acc != null and acc.get_child_count() > 0, "the costume's head piece is built (crown)")
 	# Over armour the costume still wins; taking it off brings the armour's cloth back.
 	var rng := RandomNumberGenerator.new()
@@ -321,11 +321,11 @@ func _costume() -> void:
 	await get_tree().process_frame
 	mat = _body_material(v)
 	check(mat.get_shader_parameter("outfit_color") == ChibiGear.cloth(ItemLook.tier_of(armor)), "without the costume the armour's cloth shows")
-	check(v.model.find_child("ChibiCostume", true, false) == null, "and the accessory is gone")
+	check(v.model.find_children("ChibiCostume*", "", true, false).is_empty() and v.model.find_children("ChibiGarb_*", "", true, false).is_empty(), "and the costume's pieces are gone")
 	# Every costume renders on every class body with its own accessory.
 	for id in RewardShop.COSTUMES:
 		v.set_costume(String(id))
-		check(v.model.find_child("ChibiCostume", true, false) != null and _body_material(v).get_shader_parameter("outfit_color") == RewardShop.COSTUMES[id].cloth, "costume %s renders" % id)
+		check(v.model.find_child("ChibiGarb_helm", true, false) != null and _body_material(v).get_shader_parameter("outfit_color") == RewardShop.COSTUMES[id].cloth, "costume %s renders" % id)
 	v.set_costume("sakura")
 	for cls in [&"mage", &"priest", &"bard"]:
 		var other := HeroVisual.new()
