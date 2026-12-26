@@ -333,12 +333,26 @@ func _fragments() -> void:
 	check(SkyIsleLoot.exchange_costume() == "มีแล้ว", "once a hero, like every costume")
 	check(RewardShop.wear("costume", SkyIsleLoot.COSTUME) == "ok" and RewardShop.worn_costume() == SkyIsleLoot.COSTUME, "it is worn in the costume slot")
 	check(ItemData.sell_price(RewardShop.costume_item(SkyIsleLoot.COSTUME)) == 0, "never sold")
-	# Its look: five bones dressed, a long swaying tail, spirit dragons round the wearer.
-	var parts := CostumeArt.parts(SkyIsleLoot.COSTUME)
-	check(parts.size() == 5, "the costume dresses five bones (%d)" % parts.size())
+	# Its look: a whole outfit from head to shoe and a dragon behind, a long swaying tail,
+	# spirit dragons round the wearer.
+	var bones := {}
+	for m in CostumeOutfit.mounts(SkyIsleLoot.COSTUME, ["chest", "belt", "pauldron", "helm", "boots", "shoe", "back"]):
+		bones[String(m[1]) + String(m[0])] = true
+	check(CostumeOutfit.has(SkyIsleLoot.COSTUME) and bones.size() == 10, "the costume dresses the whole body (%d pieces)" % bones.size())
 	var tail := CostumeArt.mesh_of(SkyIsleLoot.COSTUME, "tail", false)
 	check(tail != null and int(tail.get_meta("sweeps", 0)) == 1, "one dragon tail")
-	check(CostumeArt.mesh_of(SkyIsleLoot.COSTUME, "head", false) != null and int(CostumeArt.mesh_of(SkyIsleLoot.COSTUME, "head", false).get_meta("sweeps", 0)) == 6, "two antlers of three branches")
+	# The antlers stand high over either side of the head (radius 0.2), of three tines each.
+	var helm := CostumeOutfit.piece(SkyIsleLoot.COSTUME, "helm", 1.0)
+	var left := 0
+	var right := 0
+	for mi in helm.find_children("*", "MeshInstance3D", true, false):
+		for i in (mi as MeshInstance3D).mesh.get_surface_count():
+			for at: Vector3 in (mi as MeshInstance3D).mesh.surface_get_arrays(i)[Mesh.ARRAY_VERTEX]:
+				if at.y > 0.5:
+					left += int(at.x > 0.12)
+					right += int(at.x < -0.12)
+	helm.free()
+	check(left > 60 and right > 60 and CostumeOutfit.art(SkyIsleLoot.COSTUME).TINES.size() == 3, "two antlers of three tines (%d, %d)" % [left, right])
 	check(CostumeArt.MOTES.has(SkyIsleLoot.COSTUME) and float(CostumeArt.MOTES[SkyIsleLoot.COSTUME].shape) == 5.0, "spirit dragons fly round the wearer")
 	check(RewardShop.take_off_costume() == "ok", "and taken off again")
 

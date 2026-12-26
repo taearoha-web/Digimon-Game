@@ -25,22 +25,19 @@ extends RefCounted
 ##              Santa hat with a fluffy white brim and a drooping tip with a pompom, a white
 ##              fur collar with gold buttons down the front, a black belt with a gold
 ##              buckle over a fur hem, fur cuffs, snowflakes drifting down round the wearer
-##   maze_sovereign เทพราชันหนึ่งในใต้หล้า, หนึ่งในใต้หล้า's crown (MazeCrown, a week's reward): an
-##              imperial crown of gold sun-flames over black velvet with the imperial jade,
-##              a pearl finial, crown wings and jade ear tassels; a breathing sun halo
-##              behind the head; a gold scale mantle with a high collar over a long black
-##              brocade cape of gold dragon roundels; dragon-head gold pauldrons; a jade
-##              belt with a sun buckle, a front panel and jade disc pendants; glints that
-##              sweep up the gold; two golden dragons circling
-##   dragon_god the isle-only costume (SkyIsleLoot, exchanged for fragments): gold dragon
-##              antlers, a jade crest and ear fins, the dragon pearl on the brow, a long
-##              scaled tail with gold dorsal spikes and a fin fan that sways, a scale
-##              mantle with a spiked collar, gold clasps and chains (and a pointed scale
-##              cape without gear wings), scale pauldrons, little spirit dragons flying round
+##   maze_sovereign เทพราชันหนึ่งในใต้หล้า, หนึ่งในใต้หล้า's crown (MazeCrown, a week's reward;
+##              the rest is MazeSovereignCostume): strands of jade beads from the crown over
+##              the ears, a long black mantle with a golden dragon coiled on it (left off
+##              under gear wings), jade discs and tassels at the belt, two golden dragons
+##              circling
+##   dragon_god the isle-only costume (SkyIsleLoot, exchanged for fragments; the rest is
+##              DragonGodCostume): silk ribbons from the ear fins, a long scaled tail with a
+##              crest and silk ends that sway, little spirit dragons flying round
 ##
 ## Everything is authored in the chibi's model space (x side, y up 0..1, z front) and
 ## HeroVisual mounts each part on its bone with the bone's rest undone. One mesh per
-## bone, at most four surfaces (solid, sheet, sheet2, glow), cached for every wearer;
+## bone, at most four surfaces (solid, sheet, sheet2, glow; or "finish", what goes with a
+## whole outfit and is drawn in the gear's own finish), cached for every wearer;
 ## the costume shaders (shaders/costume*.gdshader) sway tails, ribbons and capes from
 ## the vertex data alone, so nothing runs per frame in script. The motes (motes()) are
 ## one mesh of camera-facing quads moved by their shader: left off at the lowest
@@ -51,6 +48,9 @@ const SOLID := preload("res://shaders/costume_solid.gdshader")
 const SHEET := preload("res://shaders/costume_sheet.gdshader")
 const OUTLINE := preload("res://shaders/costume_outline.gdshader")
 const MOTE := preload("res://shaders/costume_mote.gdshader")
+const Court := preload("res://characters/regalia/court_kit.gd")
+const Regal := preload("res://characters/regalia/regal_kit.gd")
+const Loong := preload("res://characters/regalia/costumes/loong_kit.gd")
 const LAYERS: Array[String] = ["solid", "sheet", "sheet2", "glow"]
 ## The body's outline width in model units (HeroVisual: 0.012 x its gear scale).
 const OUTLINE_WIDTH := 0.0045
@@ -67,9 +67,9 @@ const PARTS := {
 	"seafoam": [["Head", "head"], ["Chest", "back"], ["LeftUpperArm", "arm_l"], ["RightUpperArm", "arm_r"]],
 	"sakura": [["Head", "head"], ["Hips", "obi"]],
 	"midnight": [["Head", "head"], ["Chest", "back"]],
-	"dragon_god": [["Head", "head"], ["Chest", "back"], ["Hips", "tail"], ["LeftUpperArm", "arm_l"], ["RightUpperArm", "arm_r"]],
+	"dragon_god": [["Head", "head"], ["Hips", "tail"]],
 	"loykrathong": [["Head", "head"], ["Chest", "back"], ["Hips", "belt"], ["LeftUpperArm", "arm_l"], ["RightUpperArm", "arm_r"]],
-	"maze_sovereign": [["Head", "head"], ["Chest", "back"], ["Hips", "belt"], ["LeftUpperArm", "arm_l"], ["RightUpperArm", "arm_r"]],
+	"maze_sovereign": [["Head", "head"], ["Chest", "back"], ["Hips", "belt"]],
 	"santa": [["Head", "head"], ["Chest", "back"], ["Hips", "belt"], ["LeftUpperArm", "arm_l"], ["RightUpperArm", "arm_r"]],
 }
 ## Each layer's look: sway (tip offset in model units), speed and lag down the piece,
@@ -89,18 +89,14 @@ const STYLE := {
 	"midnight": {"solid": {"glow": 0.06},
 		"sheet": {"pattern": 1.0, "trim": Color("c9d4ff"), "trim_width": 0.03, "lining": Color("3a2a6a"), "speck": Color("eaf0ff"), "sway": Vector3(0.01, 0.0, -0.03), "speed": 1.15, "lag": 2.6},
 		"sheet2": {"pattern": 1.0, "trim": Color("c9d4ff"), "trim_width": 0.12, "lining": Color("2a1f55"), "speck": Color("eaf0ff")}},
-	"dragon_god": {"solid": {"sway": Vector3(0.05, 0.016, 0.02), "speed": 1.15, "lag": 3.0, "glow": 0.05},
-		"sheet": {"pattern": 4.0, "trim": Color("ffd24a"), "trim_width": 0.05, "lining": Color("0d4a40"), "speck": Color("b8ffe0"), "sway": Vector3(0.01, 0.0, -0.03), "speed": 1.2, "lag": 2.6, "glow": 0.04},
-		"sheet2": {"pattern": 4.0, "trim": Color("ffd24a"), "trim_width": 0.11, "lining": Color("0d4a40"), "speck": Color("b8ffe0"), "glow": 0.04}},
+	"dragon_god": {"finish": {"sway": Vector3(0.05, 0.016, 0.02), "speed": 1.15, "lag": 3.0}},
 	"loykrathong": {"solid": {"sway": Vector3(0.006, 0.0, -0.012), "speed": 1.4, "lag": 1.6, "glow": 0.06},
 		"sheet": {"pattern": 0.0, "trim": Color("e8264a"), "trim_width": 0.07, "lining": Color("c98a18"), "sway": Vector3(0.008, 0.0, -0.022), "speed": 1.3, "lag": 2.2, "glow": 0.08},
 		"sheet2": {"pattern": 0.0, "trim": Color("ffcf3a"), "trim_width": 0.16, "lining": Color("8a1428"), "sway": Vector3(0.01, 0.0, 0.016), "speed": 1.5, "lag": 1.8}},
 	# Santa's hat tip and pompom sway a little.
 	"santa": {"solid": {"sway": Vector3(0.012, 0.0, -0.016), "speed": 1.6, "lag": 2.2, "glow": 0.04}},
 	# The sovereign: glints sweep up its gold (shimmer) and its halo and gems breathe (pulse).
-	"maze_sovereign": {"solid": {"sway": Vector3(0.012, 0.0, 0.016), "speed": 1.3, "lag": 1.6, "glow": 0.07, "shimmer": 0.9, "pulse": 0.35},
-		"sheet": {"pattern": 5.0, "trim": Color("e0a32a"), "trim_width": 0.055, "lining": Color("8a1022"), "speck": Color("d9a030"), "sway": Vector3(0.012, 0.0, -0.034), "speed": 1.1, "lag": 2.6, "glow": 0.05, "shimmer": 0.6},
-		"sheet2": {"pattern": 4.0, "trim": Color("fff0a0"), "trim_width": 0.1, "lining": Color("5a1a10"), "speck": Color("fff3b0"), "glow": 0.06, "shimmer": 0.8}},
+	"maze_sovereign": {"finish": {"sway": Vector3(0.012, 0.0, -0.034), "speed": 1.1, "lag": 2.6}},
 }
 ## The drifting motes: how many, the quad shape (costume_mote.gdshader), colour, size in
 ## metres, the ring they keep (model units) and how they move.
@@ -114,11 +110,11 @@ const MOTES := {
 	# Little spirit dragons flying head first round the wearer (shape 5, aligned to their path).
 	# Little krathong candle lights drifting round the wearer.
 	"loykrathong": {"n": 5, "shape": 0.0, "color": Color("ffc46a"), "size": 0.16, "r": [0.4, 0.5], "y": [0.25, 0.95], "orbit": 0.35, "bob": 0.05, "additive": 1.0},
-	"dragon_god": {"n": 3, "shape": 5.0, "align": 1.0, "color": Color("7dffd0"), "size": 0.62, "r": [0.4, 0.5], "y": [0.3, 1.0], "orbit": 1.25, "bob": 0.07, "additive": 1.0},
+	"dragon_god": {"n": 3, "shape": 5.0, "align": 1.0, "color": Color("7dffd0"), "size": 0.62, "r": [0.42, 0.52], "y": [0.22, 0.54], "orbit": 1.25, "bob": 0.07, "additive": 1.0},
 	# Snowflakes drifting down round Santa (shape 6, a six-rayed flake turning slowly).
 	"santa": {"n": 9, "shape": 6.0, "color": Color("e8f4ff"), "size": 0.13, "r": [0.3, 0.55], "y_lo": -0.02, "y_hi": 1.2, "rise": -0.06, "orbit": 0.12, "drift": 0.05, "spin": 0.6, "additive": 0.6},
 	# Two golden imperial dragons circling the sovereign.
-	"maze_sovereign": {"n": 2, "shape": 5.0, "align": 1.0, "color": Color("ffd24a"), "size": 0.74, "r": [0.46, 0.52], "y": [0.35, 1.0], "orbit": 1.0, "bob": 0.08, "additive": 1.0},
+	"maze_sovereign": {"n": 2, "shape": 5.0, "align": 1.0, "color": Color("ffd24a"), "size": 0.74, "r": [0.46, 0.52], "y": [0.24, 0.5], "orbit": 1.0, "bob": 0.08, "additive": 1.0},
 }
 
 ## How far a costume's headpiece lifts the name plates above it (the sovereign's crown and
@@ -178,7 +174,7 @@ static func mesh_of(id: String, part: String, winged: bool) -> ArrayMesh:
 		"seafoam": _seafoam(b, part)
 		"sakura": _sakura(b, part)
 		"midnight": _midnight(b, part, winged)
-		"dragon_god": _dragon(b, part, winged)
+		"dragon_god": _dragon(b, part)
 		"loykrathong": _loykrathong(b, part)
 		"maze_sovereign": _sovereign(b, part, winged)
 		"santa": _santa(b, part)
@@ -251,9 +247,12 @@ static func _material(id: String, layer: String, outlined: bool) -> ShaderMateri
 	if _materials.has(key):
 		return _materials[key]
 	var style: Dictionary = (STYLE.get(id, {}) as Dictionary).get(layer if layer != "glow" else "solid", {})
-	var mat := ShaderMaterial.new()
-	mat.shader = SOLID if layer == "solid" or layer == "glow" else SHEET
+	var mat := GearFinish.material(id).duplicate() as ShaderMaterial if layer == "finish" else ShaderMaterial.new()
 	_sway_params(mat, style)
+	if layer == "finish":
+		_materials[key] = mat
+		return mat
+	mat.shader = SOLID if layer == "solid" or layer == "glow" else SHEET
 	mat.set_shader_parameter("glow", 1.1 if layer == "glow" else float(style.get("glow", 0.0)))
 	mat.set_shader_parameter("shimmer", float(style.get("shimmer", 0.0)))
 	mat.set_shader_parameter("pulse", float(style.get("pulse", 0.0)))
@@ -316,12 +315,40 @@ static func _commit(b: Dictionary) -> ArrayMesh:
 			var st: SurfaceTool = b[layer]
 			st.commit(mesh)
 			layers.append(layer)
+	if b.has("finish"):
+		mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, b.finish)
+		layers.append("finish")
 	if layers.is_empty():
 		return null
 	mesh.set_meta("layers", layers)
 	# How many tubes went in (tails, horns, cords): the tests count the nine tails by it.
 	mesh.set_meta("sweeps", int(b.get("sweeps", 0)))
 	return mesh
+
+
+## The "finish" layer: what [param paint] draws with the gear's own kits (into StarGearArt's
+## builder, in the frame of the bone at [param origin]), in the gear's own finish, so it is of
+## one piece with the outfit (CostumeOutfit). [param free]: a point's sway data, as above.
+static func _finished(b: Dictionary, origin: Vector3, paint: Callable, free: Callable) -> void:
+	var k := StarGearArt._builder()
+	paint.call(k)
+	var st: SurfaceTool = k.solid
+	st.index()
+	var arrays := st.commit_to_arrays()
+	var at: PackedVector3Array = arrays[Mesh.ARRAY_VERTEX]
+	var loose := PackedVector2Array()
+	loose.resize(at.size())
+	for i in at.size():
+		loose[i] = free.call(at[i])
+		at[i] += origin
+	arrays[Mesh.ARRAY_VERTEX] = at
+	arrays[Mesh.ARRAY_TEX_UV2] = loose
+	b["finish"] = arrays
+
+
+## The colours a costume's outfit is cut in, for the pieces that hang from it.
+static func _worn(id: String) -> Dictionary:
+	return CostumeOutfit.art(id).dress(GearFinish.palette(CostumeOutfit.palette(id)))
 
 
 ## One triangle, wound so its front faces where the vertex normals point.
@@ -995,146 +1022,46 @@ static func _midnight(b: Dictionary, part: String, winged: bool) -> void:
 			_flat(b, "glow", _star(0.018, 0.007, 4), Transform3D(Basis.IDENTITY, Vector3(0.105, 0.575, 0.128)), 0.005, Color.WHITE, MOON)
 
 
-# --- Dragon god (ชุดคอสตูมมังกรหยก, เกาะลอยฟ้าเทพมังกร) ----------------------------------------------
+# --- Dragon god (ชุดคอสตูมมังกรหยก, เกาะลอยฟ้าเทพมังกร): what sways of dragon_god_costume.gd -----------
 
-const JADE := Color("1fae8f")
-const JADE_DEEP := Color("0c5f58")
-const JADE_LIGHT := Color("8ff2cf")
-const JADE_GLOW := Color("7dffd0")
-const DRAGON_GOLD := Color("ffcf3a")
-const DRAGON_GOLD_DEEP := Color("c98a18")
-const HORN_TIP := Color("fff3c0")
-
-
-static func _dragon(b: Dictionary, part: String, winged: bool) -> void:
+static func _dragon(b: Dictionary, part: String) -> void:
 	match part:
-		"head": _dragon_head(b)
-		"back": _dragon_back(b, winged)
+		"head": _dragon_mane(b)
 		"tail": _dragon_tail(b)
-		"arm_l", "arm_r": _dragon_arm(b, 1.0 if part == "arm_l" else -1.0)
 
 
-## A horn tube from root to tip: dark gold into a pale tip, ringed like a real horn.
-static func _dragon_horn(b: Dictionary, ctrl: Array, fat: float, rings: float, glow_tip := false) -> void:
-	_sweep(b, "solid", _spline(ctrl, 4), 8,
-		func(t: float) -> float: return fat * pow(1.0 - t, 0.8) + 0.003,
-		func(t: float) -> Color: return DRAGON_GOLD_DEEP.lerp(DRAGON_GOLD, smoothstep(0.1, 0.6, t)).darkened(0.25 * smoothstep(0.3, 0.0, absf(fmod(t * rings, 1.0) - 0.5)) * (1.0 - t)).lerp(HORN_TIP, smoothstep(0.7, 1.0, t)),
-		func(_t: float) -> Vector2: return Vector2.ZERO,
-		func(_a: float, t: float) -> float: return 1.0 + 0.09 * smoothstep(0.55, 0.0, absf(fmod(t * rings, 1.0) - 0.5)) * (1.0 - t))
-	if glow_tip:
-		_prim(b, "glow", _dot(), JADE_GLOW, ctrl[ctrl.size() - 1], Vector3.ONE * 0.026)
+## The mane's silk: two ribbons from behind each ear fin, down past the shoulders.
+static func _dragon_mane(b: Dictionary) -> void:
+	var q := _worn("dragon_god")
+	_finished(b, Vector3.ZERO, func(k: Dictionary) -> void:
+		for side: float in [-1.0, 1.0]:
+			for i in 2:
+				var fall := Tailor.curve([Vector3(side * 0.196, 0.83, -0.035), Vector3(side * (0.235 + 0.05 * i), 0.79 + 0.02 * i, -0.1), Vector3(side * (0.262 + 0.075 * i), 0.66, -0.165 - 0.02 * i), Vector3(side * (0.245 + 0.085 * i), 0.5 - 0.03 * i, -0.2), Vector3(side * (0.275 + 0.115 * i), 0.36 + 0.05 * i, -0.25)], 3)
+				Court.strip(k, fall, Vector3(side * 0.7, 0.2, -0.7), func(u: float) -> float: return lerpf(0.022, 0.05, u), [[q.sea, q.white][i], [q.plain, q.wave][i]], {"trim": q.metal, "edge": 0.004, "bulge": 0.16, "end": "swallow", "tip": 0.03}),
+		_drop(0.82, 0.46, 0.6))
 
 
-static func _dragon_head(b: Dictionary) -> void:
-	var fin_rim := [JADE_DEEP, JADE, JADE, DRAGON_GOLD, DRAGON_GOLD, DRAGON_GOLD, JADE, JADE]
-	for side in [-1.0, 1.0]:
-		# Eastern antlers: a beam rising back with two tines, gold into pale tips.
-		_dragon_horn(b, [Vector3(side * 0.1, 0.93, 0.0), Vector3(side * 0.16, 1.0, -0.03), Vector3(side * 0.205, 1.09, -0.08), Vector3(side * 0.215, 1.19, -0.125), Vector3(side * 0.18, 1.275, -0.13)], 0.034, 7.0, true)
-		_dragon_horn(b, [Vector3(side * 0.172, 1.02, -0.04), Vector3(side * 0.205, 1.085, 0.015), Vector3(side * 0.21, 1.15, 0.05)], 0.02, 3.0)
-		_dragon_horn(b, [Vector3(side * 0.21, 1.13, -0.1), Vector3(side * 0.27, 1.18, -0.115), Vector3(side * 0.315, 1.25, -0.105)], 0.018, 3.0)
-		# Dragon ears: a fin behind each temple.
-		var ear := Vector3(side * 0.185, 0.875, -0.03)
-		var out := Vector3(side * 0.75, 0.38, -0.55).normalized()
-		_flat(b, "solid", _leaf(0.15, 0.085), _plane(ear, Vector3(0, 0.75, 0.65), out), 0.012, JADE_LIGHT, fin_rim)
-	# The crest: fins down the middle of the head from the brow to the nape.
-	var plates := 5
-	for k in plates:
-		var th := deg_to_rad(lerpf(18.0, 128.0, float(k) / float(plates - 1)))
-		var out := Vector3(0, cos(th), -sin(th))
-		var at := Vector3(0, 0.86, -0.005) + Vector3(0, out.y * 0.142, out.z * 0.17)
-		var tall := 0.115 - 0.012 * absf(float(k) - 1.0)
-		_flat(b, "solid", _leaf(tall, 0.075), _plane(at, Vector3(0, sin(th), cos(th)), out + Vector3(0, -0.1, -0.45)), 0.009, JADE_LIGHT, fin_rim)
-	# The dragon pearl on the brow in a gold setting.
-	var tilt := Basis(Vector3.RIGHT, deg_to_rad(-20.0))
-	_flat(b, "solid", [Vector2(0, 0.046), Vector2(0.03, 0), Vector2(0, -0.034), Vector2(-0.03, 0)], Transform3D(tilt, Vector3(0, 0.878, 0.204)), 0.006, DRAGON_GOLD, DRAGON_GOLD_DEEP)
-	_prim(b, "glow", _dot(), JADE_GLOW, Vector3(0, 0.88, 0.214), Vector3(0.034, 0.04, 0.02), Vector3.ZERO, Vector2.ZERO, tilt)
-
-
+## The tail: jade scales, a crest of flames, a flame of fins at its end; and two silk ends
+## that fall from the belt behind.
 static func _dragon_tail(b: Dictionary) -> void:
-	# Out of the hips, down and back, then curling to one side and up.
-	var ctrl := [Vector3(0, 0.3, -0.055), Vector3(0, 0.25, -0.17), Vector3(0.02, 0.165, -0.3), Vector3(0.085, 0.105, -0.43),
-		Vector3(0.19, 0.105, -0.525), Vector3(0.3, 0.17, -0.545), Vector3(0.365, 0.285, -0.5), Vector3(0.37, 0.4, -0.42)]
-	var pts := _spline(ctrl, 6)
-	var phase := 0.4
-	var radius := func(t: float) -> float: return lerpf(0.056, 0.012, pow(t, 0.8)) * (0.7 + 0.3 * smoothstep(0.0, 0.08, t))
-	_sweep(b, "solid", pts, 8, radius,
-		func(t: float) -> Color:
-			# Rows of scales: each row dark at its root, light at its edge.
-			var row := fmod(t * 14.0, 1.0)
-			return JADE_DEEP.lerp(JADE, smoothstep(0.0, 0.5, row)).lerp(JADE_LIGHT, smoothstep(0.6, 1.0, row) * 0.7),
-		func(t: float) -> Vector2: return Vector2(t, phase),
-		func(a: float, t: float) -> float:
-			var row: float = floor(t * 14.0)
-			return 1.0 + (0.1 * maxf(0.0, sin(a * 4.0 + row * PI)) + 0.05) * smoothstep(0.0, 0.7, fmod(t * 14.0, 1.0)) * (1.0 - t * 0.5))
-	# Dorsal spikes along the top of the tail, gold, smaller towards the tip.
-	var n := pts.size()
-	var spikes := 9
-	for k in spikes:
-		var t := lerpf(0.06, 0.86, float(k) / float(spikes - 1))
-		var i := clampi(int(round(t * float(n - 1))), 1, n - 2)
-		var p: Vector3 = pts[i]
-		var tg := ((pts[i + 1] as Vector3) - (pts[i - 1] as Vector3)).normalized()
-		var up := Vector3.UP - tg * Vector3.UP.dot(tg)
-		up = up.normalized() if up.length() > 0.05 else Vector3.BACK
-		var lean := (up - tg * 0.45).normalized()
-		var h := lerpf(0.07, 0.03, t)
-		var r: float = radius.call(float(i) / float(n - 1))
-		_prim(b, "solid", MeshKit.cone(), DRAGON_GOLD, p + up * (r * 0.9) + lean * h * 0.5, Vector3(0.016 + r * 0.5, h, 0.03 + r * 0.25), Vector3.ZERO, Vector2(float(i) / float(n - 1), phase), _along(lean) * Basis(Vector3.UP, atan2(tg.x, tg.z)))
-	# The tip: a fan of three fins, gold at the root into glowing jade, round a pearl.
-	var tip: Vector3 = pts[n - 1]
-	var dir := (tip - (pts[n - 3] as Vector3)).normalized()
-	var across := dir.cross(Vector3.UP).normalized()
-	var free := Vector2(1.0, phase)
-	var lift := across.cross(dir).normalized()
-	# Two fans crossed like an arrow's fletching, so the tip reads from every side.
-	for fan in [across, lift]:
-		var axis: Vector3 = fan
-		for f in [-1.0, 0.0, 1.0]:
-			var fd: Vector3 = (dir + axis * f * 0.7).normalized()
-			_flat(b, "solid", _leaf(0.2 - 0.04 * absf(f), 0.1), _plane(tip - dir * 0.015, axis, fd), 0.008, JADE_LIGHT, [DRAGON_GOLD, DRAGON_GOLD, JADE, JADE, JADE_LIGHT, JADE, JADE, DRAGON_GOLD], free)
-	_prim(b, "solid", _dot(), DRAGON_GOLD, tip - dir * 0.02, Vector3(0.06, 0.03, 0.06), Vector3.ZERO, free, _along(dir))
-	_prim(b, "glow", _dot(), JADE_GLOW, tip + dir * 0.012, Vector3.ONE * 0.044, Vector3.ZERO, free)
-
-
-static func _dragon_back(b: Dictionary, winged: bool) -> void:
-	# The scale mantle over the shoulders, its hem cut into scale points; without gear
-	# wings a pointed scale cape hangs below it.
-	_capelet(b, "sheet2", 0.635, 0.15, 1.7, 0.108, 0.215, JADE, JADE_DEEP, 7.0, 0.16)
-	if not winged:
-		_long_cape(b, "sheet", 0.6, 0.4, 0.28, 0.5, JADE, JADE_DEEP, 3.0)
-	# A high collar of scale spikes behind the neck.
-	for k in 5:
-		var a := deg_to_rad(lerpf(-62.0, 62.0, float(k) / 4.0))
-		var at := Vector3(sin(a) * 0.125, 0.645, 0.03 - cos(a) * 0.12)
-		var out := Vector3(sin(a) * 0.55, 1.0, -cos(a) * 0.55).normalized()
-		_prim(b, "solid", MeshKit.cone(), DRAGON_GOLD if k % 2 == 0 else JADE, at + out * 0.035, Vector3(0.04, 0.09 - 0.012 * absf(float(k) - 2.0), 0.022), Vector3.ZERO, Vector2.ZERO, _along(out) * Basis(Vector3.UP, a))
-	# Gold clasps with gems joined by a double chain, a dragon pearl hanging in the middle.
-	for side in [-1.0, 1.0]:
-		var at := Vector3(side * 0.094, 0.562, 0.112)
-		_prim(b, "solid", MeshKit.cylinder(), DRAGON_GOLD, at, Vector3(0.056, 0.014, 0.056), Vector3(78, 0, 0))
-		_prim(b, "solid", MeshKit.cylinder(), DRAGON_GOLD_DEEP, at + Vector3(0, 0, -0.004), Vector3(0.07, 0.01, 0.07), Vector3(78, 0, 0))
-		_prim(b, "glow", _dot(), JADE_GLOW, at + Vector3(0, 0.002, 0.011), Vector3(0.03, 0.03, 0.016))
-	for drop in [0.0, 0.03]:
-		var d: float = drop
-		var chain := _bezier(Vector3(-0.09, 0.556 - d * 0.3, 0.118), Vector3(-0.04, 0.53 - d, 0.142), Vector3(0.04, 0.53 - d, 0.142), Vector3(0.09, 0.556 - d * 0.3, 0.118), 8)
-		_sweep(b, "solid", chain, 5, func(_t: float) -> float: return 0.0055, func(_t: float) -> Color: return DRAGON_GOLD, func(_t: float) -> Vector2: return Vector2.ZERO)
-	_prim(b, "solid", MeshKit.cylinder(), DRAGON_GOLD, Vector3(0, 0.498, 0.142), Vector3(0.052, 0.01, 0.056), Vector3(90, 0, 0))
-	_prim(b, "glow", _dot(), JADE_GLOW, Vector3(0, 0.498, 0.148), Vector3(0.032, 0.036, 0.022))
-
-
-static func _dragon_arm(b: Dictionary, side: float) -> void:
-	var at := Vector3(side * 0.16, 0.6, 0.02)
-	var turn := Basis(Vector3.FORWARD, side * deg_to_rad(26.0))
-	# Three overlapping scale plates, gold rimmed, a horn spike on top and a jade gem.
-	for k in 3:
-		var drop := float(k)
-		var plate := at + turn * Vector3(side * 0.022 * drop, -0.016 * drop, 0)
-		# Each plate: a jade dome over a wider, flatter gold one that shows as its rim.
-		_prim(b, "solid", _dot(), JADE.lerp(JADE_DEEP, 0.3 * drop), plate + turn * Vector3(0, 0.004, 0), Vector3(0.125 + 0.012 * drop, 0.075 - 0.01 * drop, 0.115 + 0.01 * drop), Vector3.ZERO, Vector2.ZERO, turn)
-		_prim(b, "solid", _dot(), DRAGON_GOLD if k != 1 else DRAGON_GOLD_DEEP, plate, Vector3(0.142 + 0.012 * drop, 0.036, 0.132 + 0.01 * drop), Vector3.ZERO, Vector2.ZERO, turn)
-	var lean := (turn * Vector3(side * 0.5, 1.0, 0)).normalized()
-	_prim(b, "solid", MeshKit.cone(), HORN_TIP, at + turn * Vector3(0, 0.03, 0) + lean * 0.042, Vector3(0.034, 0.085, 0.034), Vector3.ZERO, Vector2.ZERO, _along(lean))
-	_prim(b, "glow", _dot(), JADE_GLOW, at + turn * Vector3(side * 0.066, 0.004, 0.0), Vector3(0.022, 0.03, 0.03))
+	var q := _worn("dragon_god")
+	_finished(b, Vector3.ZERO, func(k: Dictionary) -> void:
+		var path := Tailor.curve([Vector3(0.03, 0.37, -0.09), Vector3(-0.01, 0.29, -0.22), Vector3(-0.1, 0.175, -0.31), Vector3(-0.24, 0.11, -0.35), Vector3(-0.39, 0.13, -0.33), Vector3(-0.5, 0.235, -0.27), Vector3(-0.515, 0.37, -0.22)], 5)
+		var last := path.size() - 1
+		var radii := []
+		for i in last + 1:
+			var u := float(i) / last
+			radii.append(lerpf(0.056, 0.014, pow(u, 0.9)) * (0.75 + 0.25 * smoothstep(0.0, 0.1, u)))
+		Loong.body(k, path, radii, q.dragon, func(_i: int) -> Vector3: return Vector3(0, -1, 0.12), 13, 1.7, 9)
+		var tip: Vector3 = path[last]
+		var dir := (tip - (path[last - 2] as Vector3)).normalized()
+		Loong.tail_flame(k, tip, dir, Vector3(0.35, 0, 1).normalized(), 0.2, q.dragon)
+		Court.ball(k, tip + dir * 0.012, 0.02, q.metal, 8)
+		for side: float in [-1.0, 1.0]:
+			var fall := Tailor.curve([Vector3(side * 0.075, 0.405, -0.115), Vector3(side * 0.12, 0.31, -0.2), Vector3(side * 0.165, 0.18, -0.225), Vector3(side * 0.2, 0.06, -0.255)], 3)
+			Court.strip(k, fall, Vector3(side * 0.35, 0.15, -1), func(u: float) -> float: return lerpf(0.04, 0.085, u), [q.snow, q.snow, q.foam], {"trim": q.metal, "edge": 0.006, "bulge": 0.16, "end": "swallow", "tip": 0.035, "cols": 3}),
+		_hang(Vector3(0, 0.37, -0.09), 0.62, 0.4))
+	b["sweeps"] = 1
 
 
 # --- Loy Krathong (ชุดลอยกระทง) ------------------------------------------------------------
@@ -1266,215 +1193,96 @@ static func _lk_belt(b: Dictionary) -> void:
 		func(_p: Vector3) -> Vector3: return Vector3(0, 0, 1))
 
 
-# --- Sovereign of all under heaven (เทพราชันหนึ่งในใต้หล้า, MazeCrown) -------------------------
-
-const IMP_GOLD := Color("ffcf3a")
-const IMP_GOLD_DEEP := Color("b8740e")
-const IMP_GOLD_LIGHT := Color("fff0a0")
-const IMP_BLACK := Color("1c1622")
-const IMP_BLACK_2 := Color("2f2438")
-const IMP_JADE := Color("46f0b0")
-const IMP_JADE_DEEP := Color("118a64")
-const IMP_RED := Color("e0233c")
-const IMP_PEARL := Color("fff8e6")
-## The halo's gold: deeper than the crown's so its glow reads as light, not a yellow plate.
-const HALO_GOLD := Color("e09a22")
-
+# --- Sovereign of all under heaven (เทพราชันหนึ่งในใต้หล้า, MazeCrown): what sways of maze_sovereign_costume.gd ---
 
 static func _sovereign(b: Dictionary, part: String, winged: bool) -> void:
 	match part:
-		"head":
-			_sov_crown(b)
-			_sov_halo(b)
+		"head": _sov_beads(b)
 		"back":
-			_sov_back(b, winged)
-		"belt":
-			_sov_belt(b)
-		"arm_l", "arm_r":
-			_sov_arm(b, 1.0 if part == "arm_l" else -1.0)
+			if not winged:
+				_sov_mantle(b)
+		"belt": _sov_tassels(b)
 
 
-## A flame / sun-ray point `h` tall and `w` wide at its foot, curling to its tip.
-static func _flame(h: float, w: float) -> Array:
-	return [Vector2(0, 0), Vector2(w * 0.5, h * 0.08), Vector2(w * 0.56, h * 0.32), Vector2(w * 0.36, h * 0.56),
-		Vector2(w * 0.2, h * 0.78), Vector2(0, h), Vector2(-w * 0.2, h * 0.78), Vector2(-w * 0.36, h * 0.56),
-		Vector2(-w * 0.56, h * 0.32), Vector2(-w * 0.5, h * 0.08)]
+## The crown's strands of beads, over the ears: the face stays free.
+static func _sov_beads(b: Dictionary) -> void:
+	var q := _worn("maze_sovereign")
+	_finished(b, Vector3.ZERO, func(g: Dictionary) -> void:
+		for side: float in [-1.0, 1.0]:
+			for k in 3:
+				var a := side * deg_to_rad(86.0 + 17.0 * k)
+				var top := Vector3(sin(a) * 0.196, 0.884 - 0.03 * (1.0 - cos(a)), 0.034 + cos(a) * 0.186)
+				var long: float = [0.13, 0.165, 0.2][k]
+				Regal.tube(g, [top, top - Vector3(0, long * 0.5, 0), top - Vector3(0, long, 0)], [0.003, 0.003, 0.003], [q.metal], 3)
+				for j in 5:
+					Court.ball(g, top - Vector3(0, long * (j + 0.5) / 5.0, 0), 0.0115 if j % 2 == 0 else 0.008, q.stone if j % 2 == 0 else q.edge, 5)
+				Court.tassel(g, top - Vector3(0, long, 0), Basis.IDENTITY, 0.05, q.fire, q.metal),
+		func(p: Vector3) -> Vector2: return Vector2(clampf((0.88 - p.y) / 0.25, 0.0, 1.0) * 0.45, signf(p.x)))
 
 
-## The imperial crown: a black velvet cap in a gold band, seven gold sun-flames round the
-## front (jade and ruby at their feet), the great imperial jade in a sun setting on the
-## brow, a finial with a glowing pearl, two gold crown wings at the back and jade bead
-## tassels over the ears.
-static func _sov_crown(b: Dictionary) -> void:
-	var c := Vector3(0, 0.965, -0.012)
-	var tilt := Basis(Vector3.RIGHT, deg_to_rad(-9.0))
-	var at := func(p: Vector3) -> Vector3: return c + tilt * p
-	_prim(b, "solid", MeshKit.hemisphere(), IMP_BLACK_2, at.call(Vector3(0, 0.03, 0)), Vector3(0.236, 0.21, 0.226), Vector3.ZERO, Vector2.ZERO, tilt)
-	_prim(b, "solid", MeshKit.cylinder(), IMP_GOLD, at.call(Vector3(0, 0.014, 0)), Vector3(0.268, 0.062, 0.256), Vector3.ZERO, Vector2.ZERO, tilt)
-	_prim(b, "solid", MeshKit.cylinder(), IMP_GOLD_DEEP, at.call(Vector3(0, -0.017, 0)), Vector3(0.282, 0.016, 0.27), Vector3.ZERO, Vector2.ZERO, tilt)
-	# A gold ridge over the cap from the brow to the nape.
-	var ridge := []
-	for k in 7:
-		var th := deg_to_rad(lerpf(-70.0, 70.0, float(k) / 6.0))
-		ridge.append(at.call(Vector3(0, 0.03 + cos(th) * 0.108, sin(th) * 0.118)))
-	_sweep(b, "solid", ridge, 5, func(_t: float) -> float: return 0.011, func(_t: float) -> Color: return IMP_GOLD, func(_t: float) -> Vector2: return Vector2.ZERO)
-	# Seven sun-flames round the front half, the middle one tallest.
-	for k in 7:
-		var s := (float(k) - 3.0) / 3.0
-		var a := s * deg_to_rad(96.0)
-		var dir := Vector3(sin(a), 0, cos(a))
-		var base: Vector3 = at.call(dir * 0.129 + Vector3(0, 0.03, 0))
-		var h := lerpf(0.16, 0.075, absf(s))
-		var up := (tilt * (Vector3.UP + dir * 0.28)).normalized()
-		var xf := _plane(base, tilt * Vector3(cos(a), 0, -sin(a)), up, 1.0)
-		_flat(b, "solid", _flame(h, 0.07 - 0.012 * absf(s)), xf, 0.008, IMP_GOLD_LIGHT, IMP_GOLD_DEEP)
-		_prim(b, "glow", _dot(), IMP_JADE if k % 2 == 1 else IMP_RED, at.call(dir * 0.138 + Vector3(0, 0.016, 0)), Vector3(0.024, 0.026, 0.014), Vector3.ZERO, Vector2.ZERO, Basis(Vector3.UP, a))
-	# The imperial jade on the brow, in a gold sun.
-	var brow: Vector3 = at.call(Vector3(0, 0.078, 0.142))
-	var face := _plane(brow, Vector3.RIGHT, tilt * Vector3(0, 1, -0.25), 1.0)
-	_flat(b, "solid", _star(0.052, 0.034, 12), face, 0.01, IMP_GOLD_LIGHT, IMP_GOLD_DEEP)
-	_prim(b, "glow", _dot(), IMP_JADE, brow + tilt * Vector3(0, 0.0, 0.014), Vector3(0.042, 0.048, 0.022), Vector3.ZERO, Vector2.ZERO, tilt)
-	# A gold sun with a ruby at the back of the band, for the view from behind.
-	var nape: Vector3 = at.call(Vector3(0, 0.05, -0.136))
-	var back := _plane(nape, Vector3.LEFT, tilt * Vector3(0, 1, 0.25), 1.0)
-	_flat(b, "solid", _star(0.046, 0.03, 10), back, 0.01, IMP_GOLD_LIGHT, IMP_GOLD_DEEP)
-	_prim(b, "glow", _dot(), IMP_RED, nape + tilt * Vector3(0, 0.0, -0.014), Vector3(0.034, 0.036, 0.018), Vector3.ZERO, Vector2.ZERO, tilt)
-	# The finial: a gold bead, a spike and the glowing pearl.
-	_prim(b, "solid", _dot(), IMP_GOLD, at.call(Vector3(0, 0.15, 0)), Vector3(0.06, 0.05, 0.06))
-	_prim(b, "solid", MeshKit.cone(), IMP_GOLD, at.call(Vector3(0, 0.205, 0)), Vector3(0.032, 0.1, 0.032), Vector3.ZERO, Vector2.ZERO, tilt)
-	_prim(b, "glow", _dot(), IMP_PEARL, at.call(Vector3(0, 0.262, 0)), Vector3.ONE * 0.034)
-	# Crown wings at the back, gold rimmed in black, rising out to the sides.
-	for side in [-1.0, 1.0]:
-		var root: Vector3 = at.call(Vector3(side * 0.09, 0.07, -0.1))
-		var out := (tilt * Vector3(side * 0.85, 0.55, -0.3)).normalized()
-		var xf := _plane(root, out, tilt * Vector3(0, 0.3, -1.0), 1.0)
-		var wing := [Vector2(0, -0.03), Vector2(0.06, -0.04), Vector2(0.13, -0.036), Vector2(0.19, -0.01), Vector2(0.205, 0.04), Vector2(0.17, 0.075), Vector2(0.09, 0.07), Vector2(0, 0.04)]
-		_flat(b, "solid", wing, xf, 0.008, IMP_GOLD, [IMP_GOLD_DEEP, IMP_GOLD_DEEP, IMP_GOLD, IMP_GOLD_LIGHT, IMP_GOLD_LIGHT, IMP_GOLD, IMP_GOLD_DEEP, IMP_GOLD_DEEP], _hang(root, 0.22, side))
-		# A jade bead tassel over each ear: a gold cord, two jade beads, a red tassel.
-		var top: Vector3 = at.call(Vector3(side * 0.136, -0.012, 0.035))
-		var cord := _bezier(top, top + Vector3(side * 0.012, -0.03, 0.006), top + Vector3(side * 0.016, -0.08, 0.0), top + Vector3(side * 0.014, -0.13, -0.006), 6)
-		_sweep(b, "solid", cord, 4, func(_t: float) -> float: return 0.0055, func(t: float) -> Color: return IMP_GOLD.lerp(IMP_GOLD_DEEP, t), func(t: float) -> Vector2: return Vector2(t, side))
-		_prim(b, "glow", _dot(), IMP_JADE, cord[4], Vector3.ONE * 0.03, Vector3.ZERO, Vector2(0.8, side))
-		_prim(b, "solid", MeshKit.cone(), IMP_RED, cord[5] + Vector3(0, -0.014, 0), Vector3(0.026, 0.04, 0.026), Vector3(180, 0, 0), Vector2(1.0, side))
+## The long mantle: black silk, a golden dragon winding down it after the sun's pearl, waves
+## of jade over the golden hem, vermilion inside.
+static func _sov_mantle(b: Dictionary) -> void:
+	var q := _worn("maze_sovereign")
+	_finished(b, Vector3.ZERO, func(g: Dictionary) -> void:
+		var rows := [Vector4(0.614, 0.108, 0.114, 0.02), Vector4(0.59, 0.168, 0.152, 0.02), Vector4(0.5, 0.186, 0.182, 0.02), Vector4(0.35, 0.222, 0.23, 0.02), Vector4(0.2, 0.262, 0.275, 0.02), Vector4(0.04, 0.31, 0.33, 0.02)]
+		Court.robe(g, Vector3.ZERO, Basis.IDENTITY, rows, [q.black, q.black], {"from": 104.0, "to": 256.0, "n": 40, "steps": 7, "folds": 5.0, "deep": 0.04, "gather": 0.2, "trim": q.metal, "band": 0.018, "side": 0.016, "line": [q.sea, 0.036], "lining": q.fire, "inset": 0.02, "weave": 0.55, "cut": "scallop", "teeth": 5.0, "drop": 0.02})
+		# On the cloth: x along it from the middle, y the height, out from it.
+		var on := func(x: float, y: float, out: float) -> Vector3:
+			var k := 0
+			while k < rows.size() - 2 and y < (rows[k + 1] as Vector4).x:
+				k += 1
+			var r: Vector4 = (rows[k] as Vector4).lerp(rows[k + 1], clampf(inverse_lerp((rows[k] as Vector4).x, (rows[k + 1] as Vector4).x, y), 0.0, 1.0))
+			var a := x / r.z
+			return Vector3(-sin(a) * (r.y + out), y, r.w - cos(a) * (r.z + out))
+		# The imperial roundel, in relief: coiled round the pearl it guards.
+		var dragon: Dictionary = (q.dragon as Dictionary).duplicate()
+		dragon["coat"] = [GearFinish.scale(Color("d58a1a")), GearFinish.scale(Color("f7bb3a")), GearFinish.scale(Color("ffca52"))]
+		dragon["belly"] = GearFinish.metal(Color("c98a2c"))
+		dragon["mane"] = GearFinish.satin(Color("e2521c"))
+		dragon["tip"] = GearFinish.satin(Color("ffd05a"))
+		var flat := Tailor.curve([Vector3(-0.2, 0.15, 0), Vector3(-0.115, 0.1, 0), Vector3(0.02, 0.09, 0), Vector3(0.14, 0.14, 0), Vector3(0.178, 0.25, 0), Vector3(0.115, 0.36, 0), Vector3(-0.015, 0.39, 0), Vector3(-0.13, 0.35, 0), Vector3(-0.14, 0.26, 0), Vector3(-0.075, 0.222, 0)], 4)
+		var last := flat.size() - 1
+		var path := flat.map(func(v: Vector3) -> Vector3: return on.call(v.x, v.y, 0.022))
+		var radii := []
+		for i in last + 1:
+			radii.append(0.008 + 0.021 * pow(sin(PI * clampf(float(i) / last * 0.7 + 0.03, 0.0, 1.0)), 0.8))
+		var skin := func(p: Vector3) -> Vector3: return Vector3(p.x, 0.0, p.z - 0.02).normalized()
+		Loong.body(g, path, radii, dragon, Loong.bends(path, Vector3(0, -0.1, 0)), 13, 2.0, 7)
+		var tail: Vector3 = path[0]
+		Loong.tail_flame(g, tail, (tail - (path[2] as Vector3)).normalized(), skin.call(tail), 0.1, dragon)
+		for leg in [[10, Vector3(0.03, -0.06, 0), Vector3(0.09, -0.055, 0)], [18, Vector3(0.05, 0.05, 0), Vector3(0.065, 0.105, 0)], [26, Vector3(-0.045, 0.045, 0), Vector3(-0.1, 0.06, 0)]]:
+			var from: Vector3 = flat[leg[0]]
+			var knee: Vector3 = from + leg[1]
+			var foot: Vector3 = from + leg[2]
+			var reach: Vector3 = (foot - knee).normalized() * 0.03
+			var toe: Vector3 = foot + reach
+			Loong.leg(g, on.call(from.x, from.y, 0.02), on.call(knee.x, knee.y, 0.022), on.call(foot.x, foot.y, 0.02), (on.call(toe.x, toe.y, 0.022) as Vector3) - on.call(foot.x, foot.y, 0.02), 0.012, dragon)
+		var head: Vector3 = path[last]
+		var z := (head - (path[last - 2] as Vector3)).normalized()
+		var x := skin.call(head) as Vector3
+		z = (z + x * 0.3).normalized()
+		x = (x - z * x.dot(z)).normalized()
+		Loong.head(g, head + z * 0.03, Basis(x, z.cross(x), z), 0.092, dragon, {"locks": 3})
+		var pearl: Vector3 = on.call(0.08, 0.3, 0.012)
+		Loong.tail_flame(g, pearl, Vector3(0, 1, 0), skin.call(pearl), 0.075, {"mane": q.fire, "tip": dragon.tip, "horn": q.metal})
+		Court.ball(g, pearl, 0.026, q.gem, 8),
+		_drop(0.56, 0.52, 0.0))
 
 
-## The sun halo behind the head: a ring with sixteen rays (long and short), glowing and
-## breathing (the glow layer's pulse).
-static func _sov_halo(b: Dictionary) -> void:
-	var hc := Vector3(0, 0.93, -0.235)
-	var tilt := Basis(Vector3.RIGHT, deg_to_rad(8.0))
-	var ring := []
-	for k in 25:
-		var a := TAU * float(k) / 24.0
-		ring.append(hc + tilt * Vector3(cos(a) * 0.235, sin(a) * 0.235, 0))
-	_sweep(b, "glow", ring, 4, func(_t: float) -> float: return 0.0075, func(_t: float) -> Color: return HALO_GOLD, func(_t: float) -> Vector2: return Vector2.ZERO)
-	for k in 16:
-		var a := TAU * float(k) / 16.0
-		var long := k % 2 == 0
-		var dir := Vector3(cos(a), sin(a), 0)
-		var root := hc + tilt * (dir * 0.245)
-		var xf := Transform3D(tilt * Basis(Vector3.BACK, a - PI * 0.5), root)
-		var h := 0.1 if long else 0.05
-		var w := 0.022 if long else 0.018
-		_flat(b, "glow", [Vector2(0, 0), Vector2(w * 0.5, h * 0.2), Vector2(0, h), Vector2(-w * 0.5, h * 0.2)], xf, 0.003, HALO_GOLD.lightened(0.3) if long else HALO_GOLD, HALO_GOLD)
-
-
-## The back: a gold scale mantle with a high flared collar, a long black brocade cape
-## worked with gold dragon roundels (a short mantle only under gear wings), gold
-## dragon-eye clasps and double chains, and the sun medallion with a jade pearl on the chest.
-static func _sov_back(b: Dictionary, winged: bool) -> void:
-	_capelet(b, "sheet2", 0.64, 0.15, 1.78, 0.11, 0.228, IMP_GOLD_LIGHT, IMP_GOLD, 9.0, 0.14)
-	if not winged:
-		_long_cape(b, "sheet", 0.61, 0.56, 0.32, 0.66, IMP_BLACK_2, IMP_BLACK, 0.0)
-	# The standing collar, flaring out behind the neck.
-	_surface(b, "sheet2", 4, 15,
-		func(u: float, v: float) -> Vector3:
-			var phi := (u * 2.0 - 1.0) * 1.3
-			var rad := lerpf(0.1, 0.16, v * v)
-			var lift := 0.15 - 0.05 * absf(u * 2.0 - 1.0)
-			return Vector3(sin(phi) * rad * 1.08, 0.62 + v * lift, 0.03 - cos(phi) * rad),
-		func(_u: float, v: float) -> Color: return IMP_GOLD_DEEP.lerp(IMP_GOLD, v),
-		func(_u: float, _v: float) -> Vector2: return Vector2.ZERO,
-		func(p: Vector3) -> Vector3: return Vector3(p.x, 0.0, p.z - 0.03))
-	for side in [-1.0, 1.0]:
-		var at := Vector3(side * 0.094, 0.563, 0.112)
-		_prim(b, "solid", MeshKit.cylinder(), IMP_GOLD, at, Vector3(0.06, 0.014, 0.06), Vector3(78, 0, 0))
-		_prim(b, "glow", _dot(), IMP_RED, at + Vector3(0, 0.002, 0.011), Vector3(0.032, 0.03, 0.016))
-	for drop in [0.0, 0.032]:
-		var d: float = drop
-		var chain := _bezier(Vector3(-0.09, 0.556 - d * 0.3, 0.118), Vector3(-0.04, 0.53 - d, 0.143), Vector3(0.04, 0.53 - d, 0.143), Vector3(0.09, 0.556 - d * 0.3, 0.118), 8)
-		_sweep(b, "solid", chain, 4, func(_t: float) -> float: return 0.0055, func(_t: float) -> Color: return IMP_GOLD, func(_t: float) -> Vector2: return Vector2.ZERO)
-	# The sun medallion on the chest: gold rays, a dark ring and the glowing jade pearl.
-	var med := Vector3(0, 0.49, 0.152)
-	var mxf := _plane(med, Vector3.RIGHT, Vector3(0, 1, 0.12), 1.0)
-	_flat(b, "solid", _star(0.056, 0.036, 12), mxf, 0.01, IMP_GOLD_LIGHT, IMP_GOLD_DEEP)
-	_flat(b, "solid", _ellipse(0.03, 0.03, 10), Transform3D(mxf.basis, med + mxf.basis.z * 0.008), 0.004, IMP_BLACK_2, IMP_GOLD_DEEP)
-	_prim(b, "glow", _dot(), IMP_JADE, med + mxf.basis.z * 0.016, Vector3(0.036, 0.036, 0.02), Vector3.ZERO, Vector2.ZERO, mxf.basis)
-
-
-## The belt: black lacquer in gold rims set with jade plaques, a gold sun buckle with a
-## jade eye, a black brocade front panel hanging to the knees, and a jade disc pendant
-## with a red tassel swinging at each hip.
-static func _sov_belt(b: Dictionary) -> void:
-	_prim(b, "solid", MeshKit.cylinder(), IMP_BLACK_2, Vector3(0, 0.392, 0.035), Vector3(0.292, 0.058, 0.268))
-	for y in [0.42, 0.364]:
-		_prim(b, "solid", MeshKit.cylinder(), IMP_GOLD, Vector3(0, y, 0.035), Vector3(0.3, 0.012, 0.276))
-	for k in 8:
-		var a := deg_to_rad(lerpf(-150.0, 150.0, (float(k) + 0.5) / 8.0))
-		if absf(a) < 0.3:
-			continue
-		var p := Vector3(sin(a) * 0.148, 0.392, 0.035 + cos(a) * 0.136)
-		_prim(b, "solid", MeshKit.box(), IMP_JADE.lerp(IMP_JADE_DEEP, 0.35), p, Vector3(0.03, 0.034, 0.012), Vector3.ZERO, Vector2.ZERO, Basis(Vector3.UP, a))
-	var buckle := Vector3(0, 0.392, 0.174)
-	var bxf := _plane(buckle, Vector3.RIGHT, Vector3.UP, 1.0)
-	_flat(b, "solid", _star(0.05, 0.036, 10), bxf, 0.012, IMP_GOLD_LIGHT, IMP_GOLD_DEEP)
-	_prim(b, "glow", _dot(), IMP_JADE, buckle + Vector3(0, 0, 0.014), Vector3(0.034, 0.03, 0.016))
-	_surface(b, "sheet", 9, 4,
-		func(u: float, v: float) -> Vector3:
-			var w := lerpf(0.1, 0.085, v)
-			var point := (1.0 - absf(u * 2.0 - 1.0)) * 0.035 * smoothstep(0.8, 1.0, v)
-			return buckle + Vector3((u - 0.5) * w, -0.036 - v * 0.19 - point, -0.004 - v * 0.014),
-		func(_u: float, v: float) -> Color: return IMP_BLACK_2.lerp(IMP_BLACK, v),
-		func(_u: float, v: float) -> Vector2: return Vector2(v, 0.0),
-		func(_p: Vector3) -> Vector3: return Vector3(0, 0, 1))
-	for side in [-1.0, 1.0]:
-		var top := Vector3(side * 0.14, 0.372, 0.075)
-		var cord := _bezier(top, top + Vector3(side * 0.012, -0.03, 0.006), top + Vector3(side * 0.018, -0.06, 0.004), top + Vector3(side * 0.02, -0.085, 0.0), 5)
-		var phase := 0.7 if side > 0.0 else 1.9
-		_sweep(b, "solid", cord, 4, func(_t: float) -> float: return 0.0055, func(_t: float) -> Color: return IMP_GOLD, func(t: float) -> Vector2: return Vector2(t * 0.6, phase))
-		var disc: Vector3 = cord[4] + Vector3(0, -0.032, 0)
-		var dxf := _plane(disc, Vector3(0, 0, 1), Vector3.UP, 1.0)
-		_flat(b, "solid", _ellipse(0.032, 0.032, 10), dxf, 0.008, IMP_JADE, IMP_JADE_DEEP, Vector2(0.75, phase))
-		_prim(b, "solid", MeshKit.cone(), IMP_RED, disc + Vector3(0, -0.062, 0), Vector3(0.03, 0.06, 0.03), Vector3(180, 0, 0), Vector2(1.0, phase))
-
-
-## A gold dragon-head pauldron: three layered plates (black lacquer under gold), a dragon
-## head looking out from the shoulder with jade eyes and horns swept back.
-static func _sov_arm(b: Dictionary, side: float) -> void:
-	var at := Vector3(side * 0.16, 0.602, 0.02)
-	var turn := Basis(Vector3.FORWARD, side * deg_to_rad(26.0))
-	for k in 3:
-		var drop := float(k)
-		var plate := at + turn * Vector3(side * 0.024 * drop, -0.017 * drop, 0)
-		_prim(b, "solid", _dot(), IMP_BLACK_2 if k == 1 else IMP_GOLD, plate + turn * Vector3(0, 0.004, 0), Vector3(0.128 + 0.012 * drop, 0.072 - 0.01 * drop, 0.118 + 0.01 * drop), Vector3.ZERO, Vector2.ZERO, turn)
-		_prim(b, "solid", _dot(), IMP_GOLD_DEEP if k != 0 else IMP_GOLD_LIGHT, plate, Vector3(0.145 + 0.012 * drop, 0.034, 0.134 + 0.01 * drop), Vector3.ZERO, Vector2.ZERO, turn)
-	var head := at + turn * Vector3(side * 0.02, 0.045, 0.018)
-	var look := (turn * Vector3(side * 0.9, 0.05, 0.6)).normalized()
-	var up := (turn * Vector3.UP).normalized()
-	_prim(b, "solid", _dot(), IMP_GOLD, head, Vector3(0.06, 0.05, 0.062), Vector3.ZERO, Vector2.ZERO, _along(look))
-	_prim(b, "solid", MeshKit.cone(), IMP_GOLD_LIGHT, head + look * 0.05, Vector3(0.042, 0.07, 0.034), Vector3.ZERO, Vector2.ZERO, _along(look))
-	var across := look.cross(up).normalized()
-	for s in [-1.0, 1.0]:
-		_prim(b, "glow", _dot(), IMP_JADE, head + look * 0.02 + up * 0.018 + across * s * 0.02, Vector3.ONE * 0.016)
-		var root: Vector3 = head + up * 0.02 + across * s * 0.016
-		_dragon_horn_gold(b, [root, root - look * 0.03 + up * 0.035, root - look * 0.075 + up * 0.05 + across * s * 0.01, root - look * 0.11 + up * 0.045 + across * s * 0.02], 0.011)
-
-
-static func _dragon_horn_gold(b: Dictionary, ctrl: Array, fat: float) -> void:
-	_sweep(b, "solid", _spline(ctrl, 2), 5,
-		func(t: float) -> float: return fat * pow(1.0 - t, 0.8) + 0.002,
-		func(t: float) -> Color: return IMP_GOLD_DEEP.lerp(IMP_GOLD_LIGHT, t),
-		func(_t: float) -> Vector2: return Vector2.ZERO)
+## A jade disc on a cord of gold over a vermilion tassel, at each side of the knee cover.
+static func _sov_tassels(b: Dictionary) -> void:
+	var q := _worn("maze_sovereign")
+	_finished(b, Vector3.ZERO, func(k: Dictionary) -> void:
+		for side: float in [-1.0, 1.0]:
+			var turn := Basis(Vector3.UP, side * 0.62)
+			var top := Vector3(side * 0.092, 0.372, 0.142)
+			Court.strip(k, [top, top + turn * Vector3(0, -0.03, 0.006), top + turn * Vector3(0, -0.062, 0.01)], turn.z, 0.01, [q.fire, q.fire], {"trim": q.metal, "edge": 0.002, "bulge": 0.3})
+			var disc := top + turn * Vector3(0, -0.085, 0.014)
+			Court.hoop(k, disc, turn, 0.021, 0.01, q.stone, 0.0, 360.0, 16)
+			Court.ball(k, disc, 0.009, q.metal, 6)
+			Court.tassel(k, disc - turn * Vector3(0, 0.03, 0), turn, 0.09, q.fire, q.metal),
+		func(p: Vector3) -> Vector2: return Vector2(clampf((0.37 - p.y) / 0.22, 0.0, 1.0) * 0.6, signf(p.x) + 0.8))
 
 
 # --- Santa (ชุดซานต้า, Christmas) ------------------------------------------------------------
