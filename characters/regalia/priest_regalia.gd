@@ -796,6 +796,8 @@ static func _skirts(b: Dictionary, q: Dictionary) -> void:
 
 # --- Head --------------------------------------------------------------------------------
 
+## How far down each side (degrees from its top) a halo behind the crown reaches.
+const HALO_OPEN := 122.0
 const BROW := Vector3(0, 0.2, 0.004)
 
 
@@ -835,9 +837,9 @@ static func _head(b: Dictionary, q: Dictionary) -> void:
 	var metal: Color = q.metal
 	var pale: Color = q.pale
 	var tilt := Basis(Vector3.RIGHT, deg_to_rad(-8.0))
-	# The haloes ride high behind the crown, their feet at the nape: the wings' roots, a
-	# hand's breadth lower, stay in the open.
-	var halo := Vector3(0, 0.3, -0.2)
+	# The haloes ride high behind the crown, arches open below (HALO_OPEN down each side): in
+	# play the camera is behind the hero, and a whole ring crossed the hair at the nape.
+	var halo := Vector3(0, 0.335, -0.2)
 	var back := Basis(Vector3.RIGHT, -0.06).scaled(Vector3.ONE * 0.86)
 	if t < 2:
 		C.robe(b, BROW, tilt, [Vector4(0.018, 0.184, 0.174, 0), Vector4(0.0, 0.194, 0.184, 0), Vector4(-0.018, 0.186, 0.176, 0)], [white, white, white.darkened(0.1)], {"n": 26, "steps": 3})
@@ -877,8 +879,10 @@ static func _head(b: Dictionary, q: Dictionary) -> void:
 			if t >= 8:
 				_stand(b, s * 74.0, h * 0.48, 0.1, "leaf", [metal, pale], metal, {"sway": s * 0.03, "edge": 0.007})
 		if t == 9:
-			C.hoop(b, halo, back, 0.262, 0.008, metal, 0.0, 360.0, 28)
+			C.hoop(b, halo, back, 0.262, 0.008, metal, -HALO_OPEN, HALO_OPEN, 22)
 			for k in 12:
+				if k in [5, 6, 7]:
+					continue
 				C.beam(b, halo, back, TAU * k / 12.0, 0.27, (0.075 if k % 2 == 0 else 0.05) * _low(TAU * k / 12.0), 0.044, metal if k % 2 == 0 else pale)
 		return
 	match t:
@@ -896,9 +900,11 @@ static func _head(b: Dictionary, q: Dictionary) -> void:
 				_stand(b, s * 50.0, 0.12, 0.12, "lotus", [metal, pale], metal, {"edge": 0.008})
 				C.gem(b, _on_stand(s * 50.0, 0.052), _face(s * 50.0), Vector3(0.028, 0.036, 0.014), q.gem, metal, "drop")
 			_stand(b, 180.0, 0.17, 0.18, "lancet", [rich, rich], metal, {"back": q.accent, "edge": 0.012}, 0.012, 0.0, Vector2(0.19, 0.186))
-			C.hoop(b, halo, back, 0.27, 0.011, metal, 0.0, 360.0, 30)
-			C.hoop(b, halo, back, 0.3, 0.004, pale, 0.0, 360.0, 30)
+			C.hoop(b, halo, back, 0.27, 0.011, metal, -HALO_OPEN, HALO_OPEN, 24)
+			C.hoop(b, halo, back, 0.3, 0.004, pale, -HALO_OPEN, HALO_OPEN, 24)
 			for k in 8:
+				if k in [3, 4, 5]:
+					continue
 				var a := TAU * k / 8.0
 				C.gem(b, halo + back * Vector3(sin(a) * 0.27, cos(a) * 0.27, 0.008), back * Basis(Vector3.BACK, -a), Vector3(0.026, 0.026, 0.012), q.gem if k % 2 == 0 else q.gem2, metal)
 		11:
@@ -939,11 +945,15 @@ static func _head(b: Dictionary, q: Dictionary) -> void:
 				C.gem(b, _on_stand(s * 40.0, 0.078), _face(s * 40.0), Vector3(0.03, 0.044, 0.015), q.gem, metal, "drop")
 				_stand(b, s * 78.0, 0.13, 0.11, "lancet", [q.accent, rich], metal, {"back": q.accent, "sway": s * 0.03, "edge": 0.01})
 			_lappets(b, q, 0.24, 0.054, [q.lining, rich])
-			C.hoop(b, halo, back, 0.268, 0.012, metal, 0.0, 360.0, 32)
+			C.hoop(b, halo, back, 0.268, 0.012, metal, -HALO_OPEN, HALO_OPEN, 24)
 			for k in 16:
+				if k in [6, 7, 8, 9, 10]:
+					continue
 				var great := k % 2 == 0
 				C.beam(b, halo, back, TAU * k / 16.0, 0.276, (0.135 if great else 0.08) * _low(TAU * k / 16.0), 0.062 if great else 0.044, metal if great else pale)
 			for k in 8:
+				if k in [3, 4, 5]:
+					continue
 				var a := TAU * k / 8.0
 				C.gem(b, halo + back * Vector3(sin(a) * 0.268, cos(a) * 0.268, 0.01), back * Basis(Vector3.BACK, -a), Vector3(0.03, 0.03, 0.014), q.gem, metal)
 		14:
@@ -997,9 +1007,11 @@ static func _head(b: Dictionary, q: Dictionary) -> void:
 				var x := _stand(b, deg, high, 0.07, "spear", [q.glass[(k + 3) % 6], (q.glass[(k + 3) % 6] as Color).lightened(0.35)], metal, {"edge": 0.007, "bulge": 0.34, "back": metal})
 				if k == 2:
 					_window(b, x * Vector3(0, 0.03, 0.026), x.basis, 0.011, 0.03, 6, q, 0.008)
-			_window(b, halo, back, 0.215, 0.3, 12, q, 0.03, true, 0.0, 360.0, 0.009)
-			C.hoop(b, halo, back, 0.21, 0.01, metal, 0.0, 360.0, 28)
+			_window(b, halo, back, 0.215, 0.3, 8, q, 0.03, true, -120.0, 120.0, 0.009)
+			C.hoop(b, halo, back, 0.21, 0.01, metal, -HALO_OPEN, HALO_OPEN, 22)
 			for k in 12:
+				if k in [5, 6, 7]:
+					continue
 				C.beam(b, halo, back, TAU * k / 12.0, 0.305, 0.075 * _low(TAU * k / 12.0), 0.034, metal)
 		17:
 			# Six small wings of pearl folded round the brow, two rings of light.
@@ -1015,8 +1027,10 @@ static func _head(b: Dictionary, q: Dictionary) -> void:
 			C.gem(b, x * Vector3(0, 0.1, 0.03), x.basis, Vector3(0.03, 0.03, 0.015), q.gem, metal)
 			for s: float in [-1.0, 1.0]:
 				_stand(b, s * 25.0, 0.115, 0.08, "lotus", [q.pearl, q.pearl], metal, {"edge": 0.007, "back": metal})
-			C.hoop(b, halo, back, 0.25, 0.012, metal, 0.0, 360.0, 30)
+			C.hoop(b, halo, back, 0.25, 0.012, metal, -HALO_OPEN, HALO_OPEN, 24)
 			for k in 12:
+				if k in [5, 6, 7]:
+					continue
 				var a := TAU * k / 12.0
 				if k % 3 == 0:
 					C.gem(b, halo + back * Vector3(sin(a) * 0.25, cos(a) * 0.25, 0.006), back * Basis(Vector3.BACK, -a), Vector3(0.044, 0.056, 0.02), q.gem, metal)
@@ -1069,16 +1083,19 @@ static func _brahma_crown(b: Dictionary, q: Dictionary, halo: Vector3, back: Bas
 	for s: float in [-1.0, 1.0]:
 		_kranok(b, Vector3(s * 0.2, 0.15, 0.05), Basis(Vector3.UP, s * 0.75), 0.21, s * 0.22, metal, s, q.dark)
 		C.tassel(b, Vector3(s * 0.202, 0.145, 0.056), I, 0.085, F.satin(Color("fff2d0")), metal)
-	# The wheel: glass, lotus and beams.
-	_window(b, halo, back, 0.21, 0.27, 8, q, 0.0, true, 0.0, 360.0, 0.008)
-	C.hoop(b, halo, back, 0.207, 0.011, metal, 0.0, 360.0, 30)
+	# The wheel: glass, lotus and beams (clear of the wings' upper blades, which cut half of it away).
+	halo += Vector3(0, 0.01, -0.07)
+	_window(b, halo, back, 0.23, 0.29, 6, q, 0.0, true, -HALO_OPEN, HALO_OPEN, 0.008)
+	C.hoop(b, halo, back, 0.227, 0.011, metal, -HALO_OPEN, HALO_OPEN, 24)
 	for k in 16:
+		if k in [6, 7, 8, 9, 10]:
+			continue
 		var a := TAU * k / 16.0
 		var great := k % 4 == 0
 		if k % 2 == 1:
-			C.petal(b, halo + back * Vector3(sin(a) * 0.272, cos(a) * 0.272, -0.002), back * Basis(Vector3.BACK, -a), 0.11 * _low(a), 0.092, "lotus", [q.dark, F.satin(Color("c02a50"))], metal, {"both": true, "back": metal, "edge": 0.009, "rows": 4})
+			C.petal(b, halo + back * Vector3(sin(a) * 0.292, cos(a) * 0.292, -0.002), back * Basis(Vector3.BACK, -a), 0.11 * _low(a), 0.092, "lotus", [q.dark, F.satin(Color("c02a50"))], metal, {"both": true, "back": metal, "edge": 0.009, "rows": 4})
 		else:
-			C.beam(b, halo, back, a, 0.272, (0.2 if great else 0.15) * _low(a), 0.078 if great else 0.06, metal, pale)
+			C.beam(b, halo, back, a, 0.292, (0.2 if great else 0.15) * _low(a), 0.078 if great else 0.06, metal, pale)
 
 
 # --- Boots, ring, amulet --------------------------------------------------------------------

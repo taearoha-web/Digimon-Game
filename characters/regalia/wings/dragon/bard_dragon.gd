@@ -47,8 +47,9 @@ static func draw(b: Dictionary) -> void:
 		var u := 0.24 + 0.15 * k
 		var d := (Web.along(neck, u + 0.04) - Web.along(neck, u - 0.04)).normalized()
 		var out := Vector3(-d.y, d.x, 0)
-		var long: float = [0.36, 0.5, 0.6, 0.52, 0.4][k]
-		Web.tusk(b, Web.along(neck, u), (out * 0.9 - d * 0.45).normalized(), out * 0.6 - d, long, 0.1, [GOLD, JADE[1], JADE[1], JADE[2]])
+		# (Swept up the neck: leaning in, they lay across the hair from behind.)
+		var long: float = [0.26, 0.38, 0.52, 0.52, 0.4][k]
+		Web.tusk(b, Web.along(neck, u), (out * 0.5 + d * 0.85).normalized(), out + d * 0.3, long, 0.1, [GOLD, JADE[1], JADE[1], JADE[2]])
 	# The clef over the strings, a note on each of the outer panels.
 	for face: float in [-1.0, 1.0]:
 		var line := []

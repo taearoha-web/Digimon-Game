@@ -228,7 +228,7 @@ static func _store(key: String, b: Dictionary) -> void:
 		if b[layer + "_count"] > 0:
 			var st: SurfaceTool = b[layer]
 			st.index()
-			var look: Material = GearFinish.material(String(b.get("motif", ""))) if layer == "solid" else _glow_material
+			var look: Material = GearFinish.material(GearFinish.motif_of(key, b)) if layer == "solid" else _glow_material
 			if b.has("worn"):
 				var arrays := st.commit_to_arrays()
 				SlimFit.fit(arrays, b.worn, b.side)

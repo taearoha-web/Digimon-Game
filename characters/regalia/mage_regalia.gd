@@ -486,21 +486,23 @@ static func _diadem(b: Dictionary, q: Dictionary) -> void:
 	R.stone(b, at + t * Vector3(0, 0.018, 0.216), t, Vector3(0.04, 0.054, 0.022), q.gem, q.metal, "drop")
 	for s: float in [-1.0, 1.0]:
 		R.stone(b, at + t * (R.turned(s * 42.0) * Vector3(0, 0.0, 0.214)), t * R.turned(s * 42.0), Vector3(0.026, 0.026, 0.014), q.gem2, q.metal, "oval", 8)
-	# The armillary: a great ring of days, its ecliptic, long rays between.
-	var sun := Vector3(0, 0.27, -0.215)
-	R.ring(b, sun, I, 0.232, 0.017, 0.011, q.metal, GearFinish.pearl(Color("ffffff")), true, 32)
-	R.ring(b, sun, Basis.from_euler(Vector3(1.05, 0.0, 0.35)), 0.206, 0.0085, 0.008, q.metal, null, true, 24)
-	R.ring(b, sun, Basis.from_euler(Vector3(-1.05, 0.0, -0.35)), 0.206, 0.0085, 0.008, q.metal, null, true, 24)
+	# The armillary over the crown: a great ring of days standing clear round the hair, its
+	# two ecliptics level above the head (upright behind it they caged the hair in play).
+	var sun := Vector3(0, 0.36, -0.16)
+	R.ring(b, sun, I, 0.262, 0.017, 0.011, q.metal, GearFinish.pearl(Color("ffffff")), true, 32, -124.0, 124.0)
+	var globe := Vector3(0, 0.485, -0.04)
+	R.ring(b, globe, Basis.from_euler(Vector3(1.36, 0.0, 0.3)), 0.176, 0.0085, 0.008, q.metal, null, true, 24)
+	R.ring(b, globe, Basis.from_euler(Vector3(1.78, 0.0, -0.3)), 0.176, 0.0085, 0.008, q.metal, null, true, 24)
 	for k in 12:
 		if k in [5, 6, 7]:
 			continue
 		var turn := R.spun(30.0 * k)
 		var big := k % 3 == 0
-		R.leaf(b, sun + turn * Vector3(0, 0.244, 0), turn, 0.13 if big else 0.07, 0.046 if big else 0.034, "point", q.metal, [GearFinish.pearl(Color("ffffff")), q.second] if big else [q.metal, q.metal], 0.0, 0.2, 0.0, 0.0, 3, 0.24, q.metal)
+		R.leaf(b, sun + turn * Vector3(0, 0.274, 0), turn, 0.13 if big else 0.07, 0.046 if big else 0.034, "point", q.metal, [GearFinish.pearl(Color("ffffff")), q.second] if big else [q.metal, q.metal], 0.0, 0.2, 0.0, 0.0, 3, 0.24, q.metal)
 		if big:
-			R.stone(b, sun + turn * Vector3(0, 0.232, 0.01), turn, Vector3(0.028, 0.028, 0.014), q.gem, q.metal, "oval", 8)
+			R.stone(b, sun + turn * Vector3(0, 0.262, 0.01), turn, Vector3(0.028, 0.028, 0.014), q.gem, q.metal, "oval", 8)
 	# The star that never touches the head.
-	var high := Vector3(0, 0.47, -0.03)
+	var high := Vector3(0, 0.485, -0.04)
 	Weaver.star(b, high, I, 0.062, 8, q.metal, false, 0.34, 0.3, 1.5, 1.25)
 	R.ball(b, high, 0.024, [GearFinish.pearl(Color("ffffff"))], 8, 5)
 

@@ -17,6 +17,11 @@ const MOTIF := "res://assets/textures/gear/%s.png"
 ## The embroidery's thread where it is not gold.
 const THREADS := {}
 
+## How much of the sun comes through a wing's feather.
+const THIN := 0.8
+## What the keys of baked wings begin with (StarGearArt._cache).
+const WINGS: Array[String] = ["wing|", "steel_wing|", "archer_wing_", "heavenwing_", "chaturwing_", "chaturspin_", "dragonpair|", "clockwork|", "gunslinger_wing_"]
+
 static var _materials := {}
 
 
@@ -57,13 +62,33 @@ static func is_on(mat: Material) -> bool:
 	return mat is ShaderMaterial and (mat as ShaderMaterial).shader == SHADER
 
 
-## The material of a piece cut for [param motif] (a class's name; "" plain).
+## The motif of a wing (StarGearArt's builder: b["motif"] = GearFinish.wing(tint)): the plain
+## finish with the sun coming through its thin feathers; white ones shade to [param tint].
+static func wing(tint := Color(1.0, 0.90, 0.76)) -> String:
+	return "wing#" + tint.to_html(false)
+
+
+## The motif a mesh is stored with: its builder's own, or a wing's for every pair of wings.
+static func motif_of(key: String, b: Dictionary) -> String:
+	if b.has("motif"):
+		return String(b.motif)
+	for mark: String in WINGS:
+		if key.begins_with(mark):
+			return wing()
+	return ""
+
+
+## The material of a piece cut for [param motif] (a class's name; "" plain; wing()).
 static func material(motif: String) -> ShaderMaterial:
 	if not _materials.has(motif):
 		var mat := ShaderMaterial.new()
 		mat.shader = SHADER
-		if motif != "" and ResourceLoader.exists(MOTIF % motif):
+		if motif != "" and not motif.contains("#") and ResourceLoader.exists(MOTIF % motif):
 			mat.set_shader_parameter("motif", load(MOTIF % motif))
+		if motif.begins_with("wing#"):
+			var w := Color(motif.trim_prefix("wing#"))
+			mat.set_shader_parameter("thin", THIN)
+			mat.set_shader_parameter("white_shade", Vector3(w.r, w.g, w.b))
 		if THREADS.has(motif):
 			var t: Color = THREADS[motif]
 			mat.set_shader_parameter("thread", Vector3(t.r, t.g, t.b))

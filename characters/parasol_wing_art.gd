@@ -32,7 +32,7 @@ const GOLD := Color("ffd878")
 const BAMBOO := Color("d9a45c")
 const SKY := Color("7ad8ff")
 const VIOLET := Color("b48aff")
-const HALO_AT := Vector3(0.0, 1.2, -0.5)
+const HALO_AT := Vector3(0.0, 1.2, -0.55)
 ## Panel grid: along the ribs and across.
 const ALONG := 7
 const ACROSS := 4
@@ -104,7 +104,7 @@ func _make(light: bool) -> void:
 		aura.name = "Aura"
 		aura.mesh = GunslingerWingArt.aura_mesh(tier)
 		aura.material_override = GunslingerWingArt.aura_material(still)
-		aura.position = HALO_AT + Vector3(0, 0, 0.04) if tier == "heaven" else Vector3(0, 0.25, -0.5)
+		aura.position = HALO_AT + Vector3(0, 0, 0.04) if tier == "heaven" else Vector3(0, 0.62, -0.5)
 		_dress(aura)
 	_place()
 	var player := AnimationPlayer.new()
@@ -156,10 +156,10 @@ uniform float prism = 0.3;
 uniform float scales = 0.0;
 uniform float motion = 1.0;
 
-// A canopy that turns about the mesh's own origin (UV2.y 2: the ★500's halo).
+// A canopy that sways about the mesh's own origin (UV2.y 2: the ★500's halo).
 void vertex() {
 	if (UV2.y > 1.5) {
-		float a = TIME * motion * 0.35;
+		float a = sin(TIME * motion * 0.55) * 0.16;
 		VERTEX.xy = mat2(vec2(cos(a), sin(a)), vec2(-sin(a), cos(a))) * VERTEX.xy;
 	}
 }
@@ -524,8 +524,8 @@ static func harness_mesh(p_tier := "lv100") -> ArrayMesh:
 	return mesh
 
 
-## The ★500 pair's halo: the rim of a great open parasol turning behind the head, its
-## panels in the colours of the rainbow, in a counter-turning ring of petals.
+## The ★500 pair's halo: the rim of a great open parasol standing round the head, open
+## below, its panels in the colours of the rainbow, in an arch of petals swaying against it.
 static func halo_mesh() -> ArrayMesh:
 	if _meshes.has("halo"):
 		return _meshes["halo"]
@@ -534,29 +534,32 @@ static func halo_mesh() -> ArrayMesh:
 	var glow := SurfaceTool.new()
 	glow.begin(Mesh.PRIMITIVE_TRIANGLES)
 	var tints := [Color("ffa6c2"), Color("ffce96"), Color("fff0a8"), Color("b0f4cc"), Color("96deff"), Color("c8b0ff")]
-	var n := 12
+	var n := 14
+	var from := deg_to_rad(90.0 - GunslingerWingArt.HALO_OPEN)
+	var sweep := deg_to_rad(GunslingerWingArt.HALO_OPEN * 2.0)
 	for i in n:
 		var c: Color = tints[i % 6]
 		for step in 4:
 			var row := []
 			for t: float in [step / 4.0, (step + 1) / 4.0]:
-				var a := TAU * (i + t) / n
+				var a := from + sweep * (i + t) / n
 				var d := Vector3(cos(a), sin(a), 0)
-				row.append([d * 0.5, Color("fffaf0"), Vector2(t, 0.3)])
-				row.append([d * (0.7 - 0.045 * sin(PI * t)), c, Vector2(t, 1.0)])
+				row.append([d * 0.72, Color("fffaf0"), Vector2(t, 0.3)])
+				row.append([d * (0.92 - 0.045 * sin(PI * t)), c, Vector2(t, 1.0)])
 			for k in [0, 1, 3, 0, 3, 2]:
 				GunslingerWingArt._vx(body, row[k][0], Vector3.BACK, row[k][1], row[k][2], Vector2(i, 2.0))
-		var a := TAU * i / float(n)
+	for i in n + 1:
+		var a := from + sweep * i / float(n)
 		var d := Vector3(cos(a), sin(a), 0)
-		for v in [[0.49, -0.011], [0.75, -0.008], [0.75, 0.008], [0.49, -0.011], [0.75, 0.008], [0.49, 0.011]]:
+		for v in [[0.71, -0.011], [0.97, -0.008], [0.97, 0.008], [0.71, -0.011], [0.97, 0.008], [0.71, 0.011]]:
 			GunslingerWingArt._vx(body, d * float(v[0]) + Vector3(-d.y, d.x, 0) * float(v[1]) + Vector3(0, 0, -0.006), Vector3.BACK, GOLD, Vector2(0.0, 0.0), Vector2(0.0, 2.0))
-	GunslingerWingArt._ring(glow, Vector3.ZERO, 0.5, 0.014, GOLD, 0.0, 4.0, 36)
-	GunslingerWingArt._ring(glow, Vector3.ZERO, 0.86, 0.008, Color("fff0b8"), 0.5, 5.0, 36)
-	for k in 8:
-		var a := TAU * k / 8.0
+	GunslingerWingArt._arch(glow, 0.72, 0.014, GOLD, 0.0, 4.0)
+	GunslingerWingArt._arch(glow, 1.06, 0.008, Color("fff0b8"), 0.5, 5.0)
+	for k in 7:
+		var a := PI * 0.5 + deg_to_rad(GunslingerWingArt.HALO_OPEN - 8.0) * (k / 3.0 - 1.0)
 		var d := Vector3(cos(a), sin(a), 0)
 		var side := Vector3(-d.y, d.x, 0)
-		for v in [d * 0.79, d * 0.87 + side * 0.035, d * 0.96, d * 0.79, d * 0.96, d * 0.87 - side * 0.035]:
+		for v in [d * 0.99, d * 1.07 + side * 0.035, d * 1.16, d * 0.99, d * 1.16, d * 1.07 - side * 0.035]:
 			GunslingerWingArt._vx(glow, v, Vector3.BACK, PETAL if k % 2 == 0 else SKY, Vector2(k / 8.0, 5.0))
 	body.index()
 	glow.index()
