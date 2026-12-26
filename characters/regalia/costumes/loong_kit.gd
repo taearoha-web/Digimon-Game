@@ -1,8 +1,7 @@
 extends RefCounted
-## The eastern dragon the two rarest costumes share (the jade dragon god, the sovereign of
-## the maze): its head with antlers, whiskers and a mane of flames, its scaled body with a
-## crest, its claws, and the lucky clouds it flies through. On top of the class kits; same
-## builder and frames as Tailor ([param basis]: x across, y up, z the way it looks).
+## The eastern dragon of the sovereign of the maze's costume: its head with antlers and a mane
+## of flames, its scaled body with a crest, its claws. On top of the class kits; same builder
+## and frames as Tailor ([param basis]: x across, y up, z the way it looks).
 const C := preload("res://characters/regalia/court_kit.gd")
 const R := preload("res://characters/regalia/regal_kit.gd")
 const D := preload("res://characters/regalia/drake_kit.gd")
@@ -11,10 +10,9 @@ const FANG := Color("fffaf0")
 
 
 ## A dragon's head, [param s] about half its length. [param q]: hide, belly, horn (antlers,
-## brows, whiskers), mane, tip (the mane's ends), gem (its eyes). [param o]: fine (the great
-## one: whiskers, a second row of mane), jaw (how far it opens, radians), locks.
+## brows), mane, tip (the mane's ends), gem (its eyes). [param o]: jaw (how far it opens,
+## radians), locks.
 static func head(b: Dictionary, at: Vector3, basis: Basis, s: float, q: Dictionary, o := {}) -> void:
-	var fine: bool = o.get("fine", false)
 	var hide: Color = q.hide
 	var horn: Color = q.horn
 	var spot := func(x: float, y: float, z: float) -> Vector3: return at + basis * Vector3(x, y, z) * s
@@ -31,25 +29,17 @@ static func head(b: Dictionary, at: Vector3, basis: Basis, s: float, q: Dictiona
 		# The antler, with one tine.
 		var root := Vector3(side * 0.2, 0.36, -0.05)
 		var path := [root, Vector3(side * 0.34, 0.72, -0.4), Vector3(side * 0.42, 0.9, -0.85), Vector3(side * 0.38, 1.3, -1.2)]
-		S.bough(b, path.map(func(v: Vector3) -> Vector3: return spot.call(v.x, v.y, v.z)), 0.115 * s, [horn.darkened(0.15), horn, horn.lightened(0.3)], [[0.42, way.call(side * 0.5, 0.95, 0.15), 0.5 * s], [0.7, way.call(side * 0.9, 0.35, -0.6), 0.36 * s]] if fine else [[0.45, way.call(side * 0.5, 0.95, 0.1), 0.45 * s]], 3 if fine else 2, 6 if fine else 5)
+		S.bough(b, path.map(func(v: Vector3) -> Vector3: return spot.call(v.x, v.y, v.z)), 0.115 * s, [horn.darkened(0.15), horn, horn.lightened(0.3)], [[0.45, way.call(side * 0.5, 0.95, 0.1), 0.45 * s]], 2, 5)
 		# The mane: flames swept back from the cheek and the nape.
-		var locks: int = o.get("locks", 4 if fine else 3)
+		var locks: int = o.get("locks", 3)
 		for k in locks:
 			var a := deg_to_rad(lerpf(72.0, -58.0, float(k) / maxi(locks - 1, 1)))
 			var out: Vector3 = way.call(side * cos(a), sin(a), 0.0)
 			var root_at: Vector3 = spot.call(side * 0.3 * cos(a), 0.08 + 0.28 * sin(a), -0.3)
-			R.blade(b, root_at, out * 0.75 + way.call(0, 0.12, -1.0), out + way.call(0, 0, 0.55), (1.15 - 0.1 * absf(k - 1.0)) * s, 0.4 * s, [q.mane, q.mane, q.tip], null, {"shape": "flame", "rows": 4, "bend": out * 0.12 + way.call(0, 0.3, 0.05), "ridge": 0.24, "back": fine})
-		if fine:
-			# The whisker, a long S from the lip.
-			var line := [Vector3(side * 0.24, 0.12, 0.98), Vector3(side * 0.62, 0.16, 1.06), Vector3(side * 0.9, -0.06, 0.7), Vector3(side * 1.12, -0.34, 0.5), Vector3(side * 1.42, -0.3, 0.52), Vector3(side * 1.56, -0.06, 0.6)]
-			var smooth := Tailor.curve(line.map(func(v: Vector3) -> Vector3: return spot.call(v.x, v.y, v.z)), 3)
-			R.tube(b, smooth, R.taper(smooth.size(), 0.055 * s, 0.7, 0.012 * s), [horn, horn.lightened(0.25)], 5)
+			R.blade(b, root_at, out * 0.75 + way.call(0, 0.12, -1.0), out + way.call(0, 0, 0.55), (1.15 - 0.1 * absf(k - 1.0)) * s, 0.4 * s, [q.mane, q.mane, q.tip], null, {"shape": "flame", "rows": 4, "bend": out * 0.12 + way.call(0, 0.3, 0.05), "ridge": 0.24})
 	# The crest between the antlers and the beard under the jaw.
-	for k in (3 if fine else 1):
-		R.blade(b, spot.call(0, 0.4 - 0.08 * k, -0.12 - 0.22 * k), way.call(0, 0.8, -1.0), way.call(0, 1.0, 0.8), (0.95 - 0.1 * k) * s, 0.34 * s, [q.mane, q.mane, q.tip], null, {"shape": "flame", "rows": 4, "bend": way.call(0, 0.35, 0.0), "ridge": 0.3, "back": fine})
-	for k in (3 if fine else 1):
-		var x := (k - 1.0) * 0.16 if fine else 0.0
-		R.blade(b, spot.call(x, -0.32, 0.42 - 0.1 * absf(x) * 6.0), way.call(x * 1.6, -1.0, -0.35), way.call(x, 0.2, 1.0), 0.62 * s, 0.24 * s, [q.mane, q.tip], null, {"shape": "flame", "rows": 3, "bend": way.call(0, 0.1, -0.25), "ridge": 0.25, "back": fine})
+	R.blade(b, spot.call(0, 0.4, -0.12), way.call(0, 0.8, -1.0), way.call(0, 1.0, 0.8), 0.95 * s, 0.34 * s, [q.mane, q.mane, q.tip], null, {"shape": "flame", "rows": 4, "bend": way.call(0, 0.35, 0.0), "ridge": 0.3})
+	R.blade(b, spot.call(0, -0.32, 0.42), way.call(0, -1.0, -0.35), way.call(0, 0.2, 1.0), 0.62 * s, 0.24 * s, [q.mane, q.tip], null, {"shape": "flame", "rows": 3, "bend": way.call(0, 0.1, -0.25), "ridge": 0.25})
 
 
 ## Its body along [param path]: scales over a pale belly that looks to [param belly_to]
@@ -106,15 +96,3 @@ static func leg(b: Dictionary, from: Vector3, knee: Vector3, to: Vector3, dir: V
 		var a := (k - 1.5) * 0.5
 		var out := (d * cos(a) + x * sin(a)).normalized() if k < 3 else (-d * 0.7 - up * 0.6).normalized()
 		Tailor.horn(b, [to, to + out * r * 1.5 + up * r * 0.6, to + out * r * 2.7 - up * r * 0.5], [r * 0.5, r * 0.42, 0.0004], [q.horn, (q.horn as Color).lightened(0.3)], false, 5)
-
-
-## A lucky cloud facing +z, [param r] high: a great curl between two lesser ones over its
-## trailing tail, bordered in [param rim]; both faces with [param both].
-static func cloud(b: Dictionary, at: Vector3, basis: Basis, r: float, fill: Array, rim: Color, hand := 1.0, both := false) -> void:
-	for face in (2 if both else 1):
-		var turned := basis if face == 0 else basis * Basis(Vector3.UP, PI)
-		var h := hand if face == 0 else -hand
-		S.petal(b, at + turned * Vector3(-h * r * 0.2, -r * 0.42, -r * 0.05), turned * Basis(Vector3.BACK, h * PI * 0.5), r * 2.5, r * 0.62, fill, rim, {"cut": "leaf", "round": 0.1, "band": r * 0.09, "rows": 6, "sway": -h * r * 0.35})
-		S.cloud(b, at + turned * Vector3(-h * r * 0.95, -r * 0.22, r * 0.02), turned, r * 0.5, fill, rim, h, 0.4, 9)
-		S.cloud(b, at + turned * Vector3(h * r * 0.72, -r * 0.2, r * 0.04), turned, r * 0.56, fill, rim, -h, 2.6, 9)
-		S.cloud(b, at + turned * Vector3(-h * r * 0.1, r * 0.12, r * 0.08), turned, r * 0.76, fill, rim, h, 0.0, 11)

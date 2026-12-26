@@ -34,8 +34,8 @@ extends RefCounted
 ##              under gear wings), jade discs and tassels at the belt, two golden dragons
 ##              circling
 ##   dragon_god the isle-only costume (SkyIsleLoot, exchanged for fragments; the rest is
-##              DragonGodCostume): silk ribbons from the ear fins, a long scaled tail with a
-##              crest and silk ends that sway, little spirit dragons flying round
+##              DragonGodCostume): jade drops under the ear fins, two broad silk ends that
+##              fall from the belt, glints of jade
 ##
 ## Everything is authored in the chibi's model space (x side, y up 0..1, z front) and
 ## HeroVisual mounts each part on its bone with the bone's rest undone. One mesh per
@@ -70,7 +70,7 @@ const PARTS := {
 	"seafoam": [["Head", "head"], ["Chest", "back"]],
 	"sakura": [["Head", "head"], ["Hips", "obi"]],
 	"midnight": [["Head", "head"], ["Chest", "back"]],
-	"dragon_god": [["Head", "head"], ["Hips", "tail"]],
+	"dragon_god": [["Head", "head"], ["Hips", "sash"]],
 	"loykrathong": [["Head", "head"], ["Chest", "back"], ["Hips", "belt"]],
 	"maze_sovereign": [["Head", "head"], ["Chest", "back"], ["Hips", "belt"]],
 	"santa": [["Head", "head"], ["Chest", "back"]],
@@ -89,7 +89,7 @@ const STYLE := {
 		"sheet": {"sway": Vector3(0.026, 0.0, -0.034), "speed": 1.4, "lag": 2.2, "trim": Color("f0b850"), "trim_width": 0.045}},
 	"midnight": {"solid": {"sway": Vector3(0.012, 0.0, -0.012), "speed": 1.5, "lag": 2.0, "glow": 0.06},
 		"sheet": {"pattern": 1.0, "trim": Color("c4cdea"), "trim_width": 0.02, "lining": Color("5a50b4"), "speck": Color("f4f8ff"), "sway": Vector3(0.012, 0.0, -0.034), "speed": 1.15, "lag": 2.6, "glow": 0.05}},
-	"dragon_god": {"finish": {"sway": Vector3(0.05, 0.016, 0.02), "speed": 1.15, "lag": 3.0}},
+	"dragon_god": {"finish": {"sway": Vector3(0.014, 0.0, -0.026), "speed": 1.2, "lag": 2.4}},
 	"loykrathong": {"solid": {"sway": Vector3(0.012, 0.0, -0.026), "speed": 1.3, "lag": 2.2, "glow": 0.05},
 		"sheet": {"trim": Color("a8142e"), "trim_width": 0.045, "lining": Color("c98a18"), "sway": Vector3(0.012, 0.0, -0.026), "speed": 1.3, "lag": 2.2, "glow": 0.05},
 		"sheet2": {"trim": Color("f3c257"), "trim_width": 0.05, "lining": Color("8a1428"), "sway": Vector3(0.014, 0.0, -0.024), "speed": 1.4, "lag": 1.8}},
@@ -107,13 +107,12 @@ const MOTES := {
 	"shadow": {"n": 7, "shape": 4.0, "color": Color(0.55, 0.16, 0.85, 0.9), "size": 0.42, "r": [0.16, 0.3], "y_lo": 0.0, "y_hi": 0.34, "rise": 0.17, "orbit": 0.35, "drift": 0.03, "additive": 0.35},
 	"seafoam": {"n": 6, "shape": 3.0, "color": Color("d4fbff"), "size": 0.13, "r": [0.32, 0.48], "y_lo": 0.05, "y_hi": 1.1, "rise": 0.1, "orbit": 0.25, "drift": 0.05, "additive": 0.5},
 	"midnight": {"n": 4, "shape": 1.0, "color": Color("bcd0ff"), "size": 0.12, "r": [0.4, 0.5], "y": [0.45, 1.1], "orbit": 0.2, "twinkle": 1.0, "additive": 1.0},
-	# Little spirit dragons flying head first round the wearer (shape 5, aligned to their path).
 	# Little krathong candle lights drifting round the wearer.
 	"loykrathong": {"n": 5, "shape": 0.0, "color": Color("ffc46a"), "size": 0.16, "r": [0.4, 0.5], "y": [0.25, 0.95], "orbit": 0.35, "bob": 0.05, "additive": 1.0},
-	"dragon_god": {"n": 3, "shape": 5.0, "align": 1.0, "color": Color("7dffd0"), "size": 0.62, "r": [0.42, 0.52], "y": [0.22, 0.54], "orbit": 1.25, "bob": 0.07, "additive": 1.0},
+	"dragon_god": {"n": 7, "shape": 1.0, "color": Color("a6ffe0"), "size": 0.15, "r": [0.36, 0.52], "y": [0.2, 1.1], "orbit": 0.3, "bob": 0.04, "twinkle": 1.0, "additive": 1.0},
 	# Snowflakes drifting down round Santa (shape 6, a six-rayed flake turning slowly).
 	"santa": {"n": 9, "shape": 6.0, "color": Color("e8f4ff"), "size": 0.13, "r": [0.3, 0.55], "y_lo": -0.02, "y_hi": 1.2, "rise": -0.06, "orbit": 0.12, "drift": 0.05, "spin": 0.6, "additive": 0.6},
-	# Two golden imperial dragons circling the sovereign.
+	# Two golden imperial dragons circling the sovereign, head first (shape 5, aligned to their path).
 	"maze_sovereign": {"n": 2, "shape": 5.0, "align": 1.0, "color": Color("ffd24a"), "size": 0.74, "r": [0.46, 0.52], "y": [0.24, 0.5], "orbit": 1.0, "bob": 0.08, "additive": 1.0},
 }
 
@@ -980,42 +979,31 @@ static func _midnight(b: Dictionary, part: String, winged: bool) -> void:
 
 static func _dragon(b: Dictionary, part: String) -> void:
 	match part:
-		"head": _dragon_mane(b)
-		"tail": _dragon_tail(b)
+		"head": _dragon_drops(b)
+		"sash": _dragon_sash(b)
 
 
-## The mane's silk: two ribbons from behind each ear fin, down past the shoulders.
-static func _dragon_mane(b: Dictionary) -> void:
+## A jade drop and its tassel under each ear fin.
+static func _dragon_drops(b: Dictionary) -> void:
 	var q := _worn("dragon_god")
 	_finished(b, Vector3.ZERO, func(k: Dictionary) -> void:
 		for side: float in [-1.0, 1.0]:
-			for i in 2:
-				var fall := Tailor.curve([Vector3(side * 0.196, 0.83, -0.035), Vector3(side * (0.235 + 0.05 * i), 0.79 + 0.02 * i, -0.1), Vector3(side * (0.262 + 0.075 * i), 0.66, -0.165 - 0.02 * i), Vector3(side * (0.245 + 0.085 * i), 0.5 - 0.03 * i, -0.2), Vector3(side * (0.275 + 0.115 * i), 0.36 + 0.05 * i, -0.25)], 3)
-				Court.strip(k, fall, Vector3(side * 0.7, 0.2, -0.7), func(u: float) -> float: return lerpf(0.022, 0.05, u), [[q.sea, q.white][i], [q.plain, q.wave][i]], {"trim": q.metal, "edge": 0.004, "bulge": 0.16, "end": "swallow", "tip": 0.03}),
-		_drop(0.82, 0.46, 0.6))
+			var at := Vector3(side * 0.212, 0.8, 0.0)
+			Court.ball(k, at, 0.013, q.metal, 7)
+			Court.ball(k, at - Vector3(0, 0.03, 0), 0.02, q.gem, 9)
+			Court.tassel(k, at - Vector3(0, 0.05, 0), Basis.IDENTITY, 0.1, q.plain, q.metal),
+		_drop(0.8, 0.16, 0.6))
 
 
-## The tail: jade scales, a crest of flames, a flame of fins at its end; and two silk ends
-## that fall from the belt behind.
-static func _dragon_tail(b: Dictionary) -> void:
+## Two broad silk ends that fall from the belt behind, white into sea green.
+static func _dragon_sash(b: Dictionary) -> void:
 	var q := _worn("dragon_god")
 	_finished(b, Vector3.ZERO, func(k: Dictionary) -> void:
-		var path := Tailor.curve([Vector3(0.03, 0.37, -0.09), Vector3(-0.01, 0.29, -0.22), Vector3(-0.1, 0.175, -0.31), Vector3(-0.24, 0.11, -0.35), Vector3(-0.39, 0.13, -0.33), Vector3(-0.5, 0.235, -0.27), Vector3(-0.515, 0.37, -0.22)], 5)
-		var last := path.size() - 1
-		var radii := []
-		for i in last + 1:
-			var u := float(i) / last
-			radii.append(lerpf(0.056, 0.014, pow(u, 0.9)) * (0.75 + 0.25 * smoothstep(0.0, 0.1, u)))
-		Loong.body(k, path, radii, q.dragon, func(_i: int) -> Vector3: return Vector3(0, -1, 0.12), 13, 1.7, 9)
-		var tip: Vector3 = path[last]
-		var dir := (tip - (path[last - 2] as Vector3)).normalized()
-		Loong.tail_flame(k, tip, dir, Vector3(0.35, 0, 1).normalized(), 0.2, q.dragon)
-		Court.ball(k, tip + dir * 0.012, 0.02, q.metal, 8)
 		for side: float in [-1.0, 1.0]:
-			var fall := Tailor.curve([Vector3(side * 0.075, 0.405, -0.115), Vector3(side * 0.12, 0.31, -0.2), Vector3(side * 0.165, 0.18, -0.225), Vector3(side * 0.2, 0.06, -0.255)], 3)
-			Court.strip(k, fall, Vector3(side * 0.35, 0.15, -1), func(u: float) -> float: return lerpf(0.04, 0.085, u), [q.snow, q.snow, q.foam], {"trim": q.metal, "edge": 0.006, "bulge": 0.16, "end": "swallow", "tip": 0.035, "cols": 3}),
-		_hang(Vector3(0, 0.37, -0.09), 0.62, 0.4))
-	b["sweeps"] = 1
+			var fall := Tailor.curve([Vector3(side * 0.05, 0.405, -0.13), Vector3(side * 0.085, 0.31, -0.2), Vector3(side * 0.125, 0.18, -0.235), Vector3(side * 0.165, 0.05, -0.265)], 3)
+			Court.strip(k, fall, Vector3(side * 0.3, 0.15, -1), func(u: float) -> float: return lerpf(0.05, 0.105, u), [q.snow, q.snow, q.foam, q.rich], {"trim": q.metal, "edge": 0.0075, "bulge": 0.16, "end": "swallow", "tip": 0.045, "cols": 3})
+		Court.brooch(k, Vector3(0, 0.4, -0.142), Basis(Vector3.UP, PI), 0.036, q.metal, q.gem, 8),
+		_hang(Vector3(0, 0.4, -0.13), 0.4, 0.3))
 
 
 # --- Loy Krathong (ชุดลอยกระทง) ------------------------------------------------------------

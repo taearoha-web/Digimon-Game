@@ -1,13 +1,12 @@
 extends RefCounted
-## ชุดคอสตูมมังกรหยก, the jade dragon god of the sky islands: a coat of jade scales tipped in
-## gold under a cloud collar of white silk, the dragon's pearl on the chest, carved jade
-## dragons on the shoulders, branching golden antlers over a crest and ear fins, silk panels
-## with cloud borders; behind him a jade dragon rises out of the clouds and looks over his
-## shoulder. Its long tail and its ribbons are CostumeArt's.
+## ชุดคอสตูมมังกรหยก, the jade dragon god of the sky islands: a robe of white silk under a
+## mantle of great jade scales rimmed in gold, the dragon's pearl on the chest, three jade
+## plates and a golden horn on each shoulder, branching golden antlers over a crest and ear
+## fins, silk that falls into sea green; behind him a pair of a dragon's wings, jade fins on
+## golden bones. The silk that hangs from it is CostumeArt's.
 const C := preload("res://characters/regalia/court_kit.gd")
 const R := preload("res://characters/regalia/regal_kit.gd")
 const D := preload("res://characters/regalia/drake_kit.gd")
-const L := preload("res://characters/regalia/costumes/loong_kit.gd")
 const Fort := preload("res://characters/regalia/fort_kit.gd")
 const F := preload("res://characters/regalia/gear_finish.gd")
 
@@ -34,8 +33,9 @@ static func dress(p: Dictionary) -> Dictionary:
 	q["low"] = F.metal(Color("0b6670"))
 	q["mailed"] = F.scale(Color("1aa88a"))
 	q["pearl"] = F.pearl(Color("e9fff6"))
-	# The living dragon: jade scales, a cream belly, a mane from teal to mint.
-	q["dragon"] = {"hide": F.gem(Color("1ca585")), "coat": [F.scale(Color("0f8f86")), F.scale(Color("22b48e")), F.scale(Color("16907c"))], "belly": Color("f3f0cf"), "horn": p.metal, "mane": F.feather(Color("0d7f86")), "tip": F.feather(Color("b4ffe2")), "gem": F.gem(Color("ffd23c"))}
+	# Polished jade, lit from its upper edge.
+	q["jade"] = [F.pearl(Color("1a9c84")), F.pearl(Color("3fd0ab")), F.pearl(Color("b8ffe6"))]
+	q["shell"] = [F.pearl(Color("0c7a74")), F.pearl(Color("1fae90")), F.pearl(Color("6fe8c6"))]
 	return q
 
 
@@ -48,51 +48,52 @@ static func draw(b: Dictionary, part: String, p: Dictionary, side: float) -> voi
 		"helm": _antlers(b, q)
 		"boots": _greave(b, q, side)
 		"shoe": _shoe(b, q, side)
-		"back": _dragon(b, q)
+		"back": _wings(b, q)
 
 
-## The scale coat, the cloud collar and the pearl.
+## The white robe, its jade lapels, the mantle of scales and the pearl.
 static func _coat(b: Dictionary, q: Dictionary) -> void:
 	var gold: Color = q.metal
-	var bodice := [Vector4(0.086, 0.074, 0.072, CZ), Vector4(0.045, 0.109, 0.101, CZ), Vector4(-0.02, 0.124, 0.122, CZ), Vector4(-0.075, 0.13, 0.13, CZ), Vector4(-0.13, 0.133, 0.139, CZ)]
-	C.robe(b, Vector3.ZERO, I, bodice, [q.mailed, q.mailed, F.scale(Color("0f7f80"))], {"n": 20, "steps": 5})
-	# The under-collar, crossed left over right, and a low standing one round the nape.
+	C.robe(b, Vector3.ZERO, I, [Vector4(0.086, 0.074, 0.072, CZ), Vector4(0.045, 0.109, 0.101, CZ), Vector4(-0.02, 0.124, 0.122, CZ), Vector4(-0.075, 0.13, 0.13, CZ), Vector4(-0.13, 0.133, 0.139, CZ)], [q.snow, q.snow, q.foam], {"n": 20, "steps": 5})
+	# The lapels, crossed left over right.
 	for s: float in [-1.0, 1.0]:
-		var lift := 0.003 if s > 0.0 else 0.0
-		var path := Tailor.curve([Vector3(s * 0.05, 0.13, -0.06), Vector3(s * 0.076, 0.112, 0.024), Vector3(s * 0.046, 0.076, 0.088 + lift), Vector3(-s * 0.02, 0.022, 0.125 + lift)], 3)
-		C.strip(b, path, [Vector3(s, 0.4, -0.2), Vector3(s, 0.5, 0.4), Vector3(s * 0.5, 0.4, 1), Vector3(0, 0.1, 1)], 0.036, [q.white, q.wave], {"trim": gold, "edge": 0.005, "bulge": 0.12})
-	C.robe(b, Vector3(0, 0, -0.01), I, [Vector4(0.07, 0.108, 0.102, 0), Vector4(0.112, 0.101, 0.098, 0), Vector4(0.138, 0.108, 0.106, 0)], [q.rich, q.rich], {"from": 58.0, "to": 302.0, "n": 14, "steps": 2, "trim": gold, "band": 0.007, "lining": q.white})
-	# The cloud collar: eight lobes over the shoulders, a second line of jade inside the gold.
+		var lift := 0.004 if s > 0.0 else 0.0
+		var path := Tailor.curve([Vector3(s * 0.05, 0.13, -0.06), Vector3(s * 0.078, 0.112, 0.026), Vector3(s * 0.054, 0.062, 0.098 + lift), Vector3(s * 0.012, -0.012, 0.128 + lift), Vector3(-s * 0.056, -0.1, 0.128 + lift)], 3)
+		C.strip(b, path, [Vector3(s, 0.4, -0.2), Vector3(s, 0.5, 0.4), Vector3(s * 0.5, 0.4, 1), Vector3(0, 0.1, 1), Vector3(-s * 0.3, 0.05, 1)], 0.042, [q.rich, q.rich], {"trim": gold, "edge": 0.0065, "bulge": 0.12})
+	C.robe(b, Vector3(0, 0, -0.01), I, [Vector4(0.07, 0.108, 0.102, 0), Vector4(0.112, 0.101, 0.098, 0), Vector4(0.146, 0.114, 0.11, 0)], [q.white, q.snow], {"from": 58.0, "to": 302.0, "n": 14, "steps": 2, "trim": gold, "band": 0.008, "lining": q.plain})
+	# The yoke: a collar of jade cut in clouds, lined in gold, closed under the pearl.
 	var lobes := func(f: float, _a: float) -> float:
-		var x := fposmod(f * 7.0, 1.0) * 2.0 - 1.0
+		var x := fposmod(f * 9.0, 1.0) * 2.0 - 1.0
 		return 0.62 * sqrt(maxf(0.0, 1.0 - x * x)) + 0.38 * maxf(0.0, 1.0 - absf(x) * 2.6)
-	C.robe(b, Vector3.ZERO, I, [Vector4(0.096, 0.092, 0.086, CZ), Vector4(0.068, 0.134, 0.114, CZ), Vector4(0.03, 0.158, 0.136, CZ)], [q.snow, q.snow], {"from": 24.0, "to": 336.0, "n": 42, "steps": 2, "cut": lobes, "drop": 0.036, "bite": 1.0, "trim": gold, "band": 0.007, "line": [q.plain, 0.008], "lining": q.wave})
+	C.robe(b, Vector3.ZERO, I, [Vector4(0.124, 0.092, 0.09, CZ), Vector4(0.096, 0.142, 0.118, CZ), Vector4(0.056, 0.16, 0.136, CZ), Vector4(0.024, 0.16, 0.138, CZ)], [q.jade[1], q.jade[1], q.jade[0]], {"from": 30.0, "to": 330.0, "n": 45, "steps": 3, "cut": lobes, "drop": 0.034, "bite": 1.0, "trim": gold, "band": 0.008, "line": [q.pearl, 0.007], "lining": q.plain})
 	# The dragon's pearl in a wreath of golden clouds.
-	var at := Vector3(0, 0.0, 0.134)
+	var at := Vector3(0, -0.004, 0.142)
 	for s: float in [-1.0, 1.0]:
-		C.scroll(b, at + Vector3(0, 0.0, -0.002), I, [Vector2(s * 0.012, -0.034), Vector2(s * 0.04, -0.026), Vector2(s * 0.052, 0.004), Vector2(s * 0.034, 0.024), Vector2(s * 0.022, 0.008)], 0.0075, gold, true, 3, 5)
-		R.blade(b, at + Vector3(s * 0.03, -0.006, -0.004), Vector3(s, 0.32, -0.25), Vector3(s * 0.2, 0, 1), 0.062, 0.024, [gold, q.edge], null, {"shape": "flame", "rows": 4, "bend": Vector3(0, 0.25, -0.1), "ridge": 0.25})
-	R.kanok(b, at + Vector3(0, 0.016, -0.004), Vector3(0, 1, -0.1), Vector3(0, 0.1, 1), 0.052, 0.036, [gold, q.edge], null, 0.0)
-	C.ball(b, at + Vector3(0, -0.004, 0.012), 0.027, q.gem, 12)
-	for s: float in [-1.0, 0.0, 1.0]:
-		Tailor.horn(b, [at + Vector3(s * 0.012, -0.044, 0.004), at + Vector3(s * 0.03, -0.024, 0.026), at + Vector3(s * 0.02, -0.006, 0.037)], [0.006, 0.0055, 0.0006], [gold, q.edge], false, 5)
-	C.tassel(b, at + Vector3(0, -0.044, 0.004), I, 0.06, q.wave, gold)
+		C.scroll(b, at + Vector3(0, 0.0, -0.002), I, [Vector2(s * 0.012, -0.04), Vector2(s * 0.046, -0.03), Vector2(s * 0.06, 0.004), Vector2(s * 0.04, 0.028), Vector2(s * 0.026, 0.01)], 0.0085, gold, true, 3, 5)
+		R.blade(b, at + Vector3(s * 0.034, 0.0, -0.004), Vector3(s, 0.5, -0.3), Vector3(s * 0.2, 0, 1), 0.078, 0.03, [gold, q.edge], null, {"shape": "flame", "rows": 4, "bend": Vector3(0, 0.25, -0.1), "ridge": 0.25})
+	R.kanok(b, at + Vector3(0, 0.02, -0.004), Vector3(0, 1, -0.1), Vector3(0, 0.1, 1), 0.062, 0.042, [gold, q.edge], null, 0.0)
+	C.hoop(b, at, I, 0.034, 0.007, q.edge, 0.0, 360.0, 18)
+	C.ball(b, at + Vector3(0, 0, 0.01), 0.031, q.gem, 12)
+	C.tassel(b, at + Vector3(0, -0.044, 0.0), I, 0.06, q.plain, gold)
 
 
-# --- Shoulders: a carved jade dragon on each, over scales and a silk sleeve ----------------
+# --- Shoulders: three jade plates one under the other, a golden horn, a silk sleeve --------
 
 static func _arm(b: Dictionary, q: Dictionary, side: float) -> void:
 	var gold: Color = q.metal
 	var along := Basis(Vector3.BACK, side * 0.5)
 	var root := Vector3(side * 0.004, 0.004, -0.02)
-	# The sleeve: white silk, its wide cuff bordered in clouds.
-	C.robe(b, root, along, [Vector4(0.02, 0.05, 0.052, 0), Vector4(-0.03, 0.062, 0.064, 0), Vector4(-0.09, 0.066, 0.07, 0), Vector4(-0.135, 0.086, 0.09, 0)], [q.snow, q.snow, q.foam], {"n": 18, "steps": 3, "folds": 6.0, "deep": 0.04, "trim": gold, "band": 0.009, "line": [q.plain, 0.012], "lining": q.wave, "cut": "scallop", "teeth": 6.0, "drop": 0.014})
-	# Two courses of scales under the dragon.
-	var shoulder := Basis(Vector3.BACK, -side * 0.34) * Basis(Vector3.UP, side * PI * 0.5)
-	for k in 2:
-		C.cap(b, Vector3(side * (0.018 - 0.008 * k), -0.012 + 0.012 * k, -0.016), shoulder, Vector3(0.096 - 0.012 * k, 0.088 - 0.008 * k, 0.098 - 0.012 * k), 112.0, 80.0, [-26.0, 0.0][k], [q.mailed, q.mailed], gold, 16.0, {"band": 0.12, "rows": 3, "n": 12})
-	var look := Basis(Vector3.UP, side * 0.62) * Basis(Vector3.RIGHT, 0.16)
-	L.head(b, Vector3(side * 0.034, 0.1, 0.012), look, 0.098, q.dragon, {"jaw": 0.55})
+	# The sleeve: white silk, its wide cuff bordered in jade.
+	C.robe(b, root, along, [Vector4(0.02, 0.05, 0.052, 0), Vector4(-0.03, 0.062, 0.064, 0), Vector4(-0.09, 0.066, 0.07, 0), Vector4(-0.14, 0.092, 0.096, 0)], [q.snow, q.snow, q.white], {"n": 18, "steps": 3, "folds": 6.0, "deep": 0.04, "trim": gold, "band": 0.009, "line": [q.rich, 0.022], "lining": q.plain})
+	var shoulder := Basis(Vector3.BACK, -side * 0.3) * Basis(Vector3.UP, side * PI * 0.5)
+	for k in 3:
+		var big: float = [0.88, 0.94, 1.0][k]
+		C.cap(b, Vector3(side * (0.03 - 0.008 * k), -0.05 + 0.026 * k, -0.016), shoulder, Vector3(0.116, 0.1, 0.116) * big, 128.0, [44.0, 52.0, 88.0][k], [-22.0, -14.0, -2.0][k], [q.shell, q.jade, q.jade][k], gold, 24.0, {"band": [0.2, 0.18, 0.12][k], "rows": 4, "n": 14, "flare": 0.1})
+	# The horn: a flame of gold that rises from under the upper plate, a jade one before it.
+	var top := Vector3(side * 0.05, 0.062, -0.016)
+	R.blade(b, top, Vector3(side * 0.75, 1.0, -0.2), Vector3(side * 0.25, 0.1, 1), 0.17, 0.062, [gold.darkened(0.12), gold, q.edge], null, {"shape": "flame", "rows": 5, "bend": Vector3(-side * 0.22, 0.12, 0), "ridge": 0.24, "back": true})
+	R.blade(b, top + Vector3(side * 0.018, -0.006, 0.006), Vector3(side * 1.0, 0.62, -0.1), Vector3(side * 0.2, 0.1, 1), 0.125, 0.05, [q.jade[0], q.jade[1], q.jade[2]], gold, {"shape": "flame", "rows": 5, "bend": Vector3(-side * 0.1, 0.2, 0), "ridge": 0.2, "edge": 0.005, "back": true})
+	C.gem(b, Vector3(side * 0.108, 0.03, 0.058), Basis(Vector3.UP, side * 1.0), Vector3(0.036, 0.044, 0.02), q.gem, gold, "drop")
 
 
 # --- Hips: the belt, silk panels with cloud borders, tassets of scales ------------------------
@@ -109,17 +110,14 @@ static func _skirts(b: Dictionary, q: Dictionary) -> void:
 	C.robe(b, Vector3.ZERO, I, [Vector4(0.13, 0.116, 0.112, HZ), Vector4(0.08, 0.132, 0.126, HZ), Vector4(0.0, 0.152, 0.146, HZ), Vector4(-0.13, 0.184, 0.182, HZ), Vector4(-0.236, 0.21, 0.212, HZ)], [q.snow, q.snow, q.snow, F.brocade(Color("7fe6c4")), F.brocade(Color("27b592"))], {"from": 30.0, "to": 330.0, "n": 42, "steps": 4, "folds": 7.0, "deep": 0.05, "cut": clouds, "drop": 0.022, "bite": 4.0, "trim": gold, "band": 0.011, "side": 0.009, "line": [q.deep, 0.02], "lining": q.wave, "inset": 0.012})
 	# The coat's tail behind: a panel of deep jade with golden clouds.
 	C.strip(b, C.lay([Vector4(0.13, 0.116, 0.112, HZ), Vector4(0.08, 0.132, 0.126, HZ), Vector4(0.0, 0.152, 0.146, HZ), Vector4(-0.13, 0.184, 0.182, HZ), Vector4(-0.236, 0.21, 0.212, HZ)], 180.0, 0.1, 0.27, 0.014, 7), Vector3(0, 0.1, -1), func(u: float) -> float: return lerpf(0.1, 0.15, u), [q.night, q.rich], {"trim": gold, "edge": 0.009, "bulge": 0.1, "end": "round", "tip": 0.04, "cols": 4})
-	# Tassets of scales over each hip, two deep.
+	# Three great scales over each hip.
 	for s: float in [-1.0, 1.0]:
 		for k in 3:
-			var deg: float = [58.0, 96.0, 134.0][k]
-			var a := deg_to_rad(s * deg)
-			for row in 2:
-				var out := 0.012 + 0.006 * row
-				var at := Vector3(sin(a) * (0.132 + out), 0.094 - 0.058 * (1 - row), cos(a) * (0.126 + out) + HZ)
-				C.petal(b, at, C.down(Basis(Vector3.UP, a) * Basis(Vector3.RIGHT, -0.2)), 0.086, 0.088, "lotus", [F.scale(Color("0f7f80"))] if row == 0 else [q.mailed], gold, {"edge": 0.007, "bulge": 0.2, "rows": 5})
-	# The front panel, embroidered, a jade pendant over it.
-	C.strip(b, C.fall(Vector3(0, 0.09, 0.118), I, 0.27, 0.105, 0.0, 7), Vector3(0, 0.1, 1), func(u: float) -> float: return lerpf(0.078, 0.1, u), [q.snow, q.snow, F.brocade(Color("5fdcb4"))], {"trim": gold, "edge": 0.009, "bulge": 0.12, "end": "round", "tip": 0.03, "cols": 4, "weave": 1.3})
+			var a := deg_to_rad(s * [62.0, 98.0, 134.0][k])
+			var at := Vector3(sin(a) * 0.148, 0.094, cos(a) * 0.14 + HZ)
+			C.petal(b, at, C.down(Basis(Vector3.UP, a) * Basis(Vector3.RIGHT, -0.2)), [0.13, 0.15, 0.13][k], 0.106, "lotus", q.jade if k == 1 else q.shell, gold, {"edge": 0.009, "bulge": 0.2, "rows": 6})
+	# The front panel, deep jade on the white, embroidered.
+	C.strip(b, C.fall(Vector3(0, 0.09, 0.12), I, 0.275, 0.105, 0.0, 7), Vector3(0, 0.1, 1), func(u: float) -> float: return lerpf(0.084, 0.108, u), [q.rich, q.rich, q.night], {"trim": gold, "edge": 0.0095, "bulge": 0.12, "end": "point", "tip": 0.045, "cols": 4, "weave": 1.3})
 	# The belt: jade between gold, a wheel of clouds for its buckle.
 	C.robe(b, Vector3.ZERO, I, [Vector4(0.134, 0.133, 0.137, HZ + 0.004), Vector4(0.1, 0.141, 0.142, HZ + 0.002), Vector4(0.07, 0.14, 0.138, HZ)], [q.deep, q.plain, q.deep], {"n": 22, "steps": 2})
 	for y in [0.132, 0.072]:
@@ -203,22 +201,48 @@ static func _shoe(b: Dictionary, q: Dictionary, side: float) -> void:
 	C.scroll(b, Vector3(side * 0.012, -0.055, 0.132), Basis(Vector3.UP, PI * 0.5 * side), [Vector2(-side * 0.0, 0.0), Vector2(-side * 0.022, 0.012), Vector2(-side * 0.026, 0.036), Vector2(-side * 0.008, 0.044), Vector2(side * 0.0, 0.03)], 0.009, q.metal, true, 3, 6)
 
 
-# --- The jade dragon behind him ---------------------------------------------------------------------
+# --- The dragon's wings ------------------------------------------------------------------------------
 
-## It rises out of the cloud his own tail (CostumeArt) comes from, sweeps wide on the left
-## and looks ahead over the shoulder: one dragon round him. Points are the model's.
-static func _dragon(b: Dictionary, q: Dictionary) -> void:
-	var dragon: Dictionary = q.dragon
-	var o := Vector3(0, 0.51, 0.04)
-	var ctrl := [Vector3(-0.1, 0.37, -0.2), Vector3(0.0, 0.42, -0.25), Vector3(0.16, 0.47, -0.25), Vector3(0.35, 0.51, -0.21), Vector3(0.49, 0.62, -0.16), Vector3(0.485, 0.78, -0.14), Vector3(0.375, 0.875, -0.14), Vector3(0.325, 0.98, -0.1), Vector3(0.375, 1.07, -0.03)]
-	var path := Tailor.curve(ctrl.map(func(v: Vector3) -> Vector3: return v - o), 5)
-	var n := path.size()
-	var radii := []
-	for i in n:
-		var u := float(i) / (n - 1)
-		radii.append(lerpf(0.05, 0.037, smoothstep(0.3, 1.0, u)))
-	L.body(b, path, radii, dragon, L.bends(path, Vector3(0, -0.2, 0.3)), 12, 1.8, 8)
-	var look := Basis(Vector3.UP, 0.2) * Basis(Vector3.RIGHT, 0.14)
-	L.head(b, (path[n - 1] as Vector3) + look * Vector3(0, 0.0, 0.05), look, 0.112, dragon, {"fine": true})
-	L.cloud(b, Vector3(-0.07, 0.35, -0.29) - o, Basis(Vector3.UP, PI), 0.095, [q.white, q.white], q.metal, 1.0)
-	L.cloud(b, Vector3(0.44, 0.45, -0.2) - o, Basis(Vector3.UP, 0.2), 0.06, [q.white, q.white], q.metal, 1.0, true)
+## On each side a golden arm, a great fin of jade spread from its wrist, blades of cut jade
+## laid over the arm, and a lesser fin below; the pearl among clouds where they meet.
+static func _wings(b: Dictionary, q: Dictionary) -> void:
+	var gold: Color = q.metal
+	var skin := F.pearl(Color("1fb897"))
+	var rim := F.pearl(Color("e4fff4"))
+	for s: float in [-1.0, 1.0]:
+		var x := Vector3(s * 0.93, 0.0, -0.36).normalized()
+		var y := Vector3(0, 0.98, -0.18).normalized()
+		var z := x.cross(y).normalized() * s
+		var root := Vector3(s * 0.05, 0.03, -0.158)
+		var way := func(deg: float) -> Vector3: return x * cos(deg_to_rad(deg)) + y * sin(deg_to_rad(deg))
+		var spot := func(v: Vector3) -> Vector3: return root + x * v.x + y * v.y + z * v.z
+		var arm := Tailor.curve([Vector3(0, 0, 0), Vector3(0.07, 0.12, 0), Vector3(0.17, 0.22, 0), Vector3(0.28, 0.27, 0)], 4)
+		var wrist: Vector3 = spot.call(Vector3(0.28, 0.27, 0))
+		# The lesser fin first, behind the great one.
+		D.web(b, spot.call(Vector3(0.03, 0.0, -0.012)), z, [[way.call(14.0), 0.27], [way.call(-12.0), 0.31], [way.call(-38.0), 0.31], [way.call(-64.0), 0.27]], F.pearl(Color("15989a")), rim, gold, {"r": 0.008, "sag": 0.2, "cells": 4, "cup": 0.05, "tip": F.pearl(Color("7ce9d6"))})
+		D.web(b, wrist, z, [[way.call(74.0), 0.33], [way.call(46.0), 0.4], [way.call(18.0), 0.42], [way.call(-10.0), 0.4], [way.call(-38.0), 0.38], [way.call(-66.0), 0.36], [way.call(-96.0), 0.33], [way.call(-128.0), 0.33]], skin, rim, gold, {"r": 0.0105, "sag": 0.17, "cells": 5, "cup": 0.05, "tip": F.pearl(Color("9ff7dc"))})
+		# Plumes of white silk and mint over the arm, two rows, long at the wrist.
+		for face: float in [1.0, -1.0]:
+			for row in 2:
+				var n: int = [9, 8][row]
+				for k in n:
+					var u := float(k) / (n - 1)
+					var f := lerpf(0.08, 1.0, u) * (arm.size() - 1)
+					var i := mini(int(f), arm.size() - 2)
+					var at: Vector3 = (arm[i] as Vector3).lerp(arm[i + 1], f - i)
+					var turn := deg_to_rad(lerpf(-104.0, 34.0, pow(u, 1.3)))
+					R.blade(b, spot.call(at + Vector3(0, 0, face * (0.012 + 0.009 * row + 0.002 * (k % 2)))), x * cos(turn) + y * sin(turn), z * face, lerpf([0.13, 0.075][row], [0.235, 0.13][row], u), [0.072, 0.058][row], [[F.pearl(Color("3fd0ab")), q.pearl, F.pearl(Color("ffffff"))], q.jade][row], gold, {"shape": "feather", "rows": 4, "ridge": 0.1, "edge": 0.005, "bend": z * face * 0.06 + y * 0.05})
+		var line := arm.map(func(v: Vector3) -> Vector3: return spot.call(v))
+		R.tube(b, line, range(line.size()).map(func(i: int) -> float: return 0.026 - 0.007 * i / line.size()), [gold.darkened(0.1), gold, q.edge], 8, {"ring": 0.05})
+		# The claw at the wrist, a stone set on either face of it.
+		Tailor.horn(b, [wrist, wrist + way.call(100.0) * 0.07 as Vector3, wrist + way.call(128.0) * 0.13 as Vector3], [0.02, 0.014, 0.0006], [gold, q.edge], false, 6)
+		for face: float in [1.0, -1.0]:
+			C.brooch(b, wrist + z * face * 0.02, Basis(x * s * face, y, z * face), 0.034, gold, q.gem, 8, F.gem(Color("0f8f78")))
+	# Where they meet.
+	var hub := Vector3(0, 0.03, -0.172)
+	var back := Basis(Vector3.UP, PI)
+	for s: float in [-1.0, 1.0]:
+		C.scroll(b, hub, back, [Vector2(s * 0.016, -0.05), Vector2(s * 0.06, -0.04), Vector2(s * 0.08, 0.004), Vector2(s * 0.056, 0.036), Vector2(s * 0.036, 0.012)], 0.011, gold, true, 3, 6)
+		C.scroll(b, hub, back, [Vector2(s * 0.01, -0.06), Vector2(s * 0.034, -0.1), Vector2(s * 0.014, -0.135), Vector2(s * 0.002, -0.11)], 0.009, gold, true, 3, 5)
+	R.kanok(b, hub + Vector3(0, 0.03, 0), Vector3(0, 1, -0.05), Vector3(0, 0.05, -1), 0.1, 0.062, [gold, q.edge], null, 0.0)
+	C.brooch(b, hub, back, 0.05, gold, q.gem, 10, F.gem(Color("0f8f78")))

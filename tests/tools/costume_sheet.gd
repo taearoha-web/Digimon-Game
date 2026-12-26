@@ -1,8 +1,8 @@
 extends "res://tests/tools/gear_ladder.gd"
 ## Every reward-shop costume as worn, a row each: front, three quarters, back, and running.
 ##   xvfb-run godot --rendering-driver opengl3 --path . res://tests/tools/costume_sheet.tscn -- OUT.jpg id[,id]|all class tier [wings] [gender] [body]
-## tier "none": over no gear at all.
-const SIZE := Vector2i(420, 440)
+## tier "none": over no gear at all. CLOSE=1 in the environment: twice as big, from nearer.
+var SIZE := Vector2i(420, 440) * (2 if OS.has_environment("CLOSE") else 1)
 
 
 func _ready() -> void:
@@ -54,7 +54,7 @@ func _ready() -> void:
 				hero.anim.pause()
 			var yaw := float(view[0])
 			var mid := Vector3(0, 1.2, 0)
-			cam.position = mid + Vector3(sin(deg_to_rad(yaw)), 0.2, cos(deg_to_rad(yaw))) * 6.9
+			cam.position = mid + Vector3(sin(deg_to_rad(yaw)), 0.2, cos(deg_to_rad(yaw))) * (5.2 if OS.has_environment("CLOSE") else 6.9)
 			cam.look_at(mid)
 			sun.rotation_degrees = Vector3(-35, yaw + 25, 0)
 			await RenderingServer.frame_post_draw
