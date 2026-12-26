@@ -60,12 +60,17 @@ limit. Larger saves return HTTP 413 before a DB write. Normal game profiles are
 much smaller. Clients should also use the game's complete profile validator
 before applying downloaded character slots.
 
-The storage every character shares is two optional top-level fields: `storage`, a
+The storage every character shares is three optional top-level fields: `storage`, a
 list of at most 950 item objects (150 room plus ten old 80-item storages moved in),
-and `storageMigrated`, `{key: count}` of at most 4000 keys (the old per-character
-items already moved in). A bundle without them is kept without them. A bundle that
-sends no `storage` cannot replace a save that has one: HTTP 409 `client_outdated`
-(a game from before the shared storage would drop every stored item).
+`storageGold`, the gold lying in it (an integer from 0 to 1,000,000,000,000, as a
+character's own), and `storageMigrated`, `{key: count}` of at most 4000 keys (the old
+per-character items already moved in). A bundle without them is kept without them. A
+bundle that sends no `storage` cannot replace a save that has one: HTTP 409
+`client_outdated` (a game from before the shared storage would drop every stored item).
+A bundle that sends `storage` without `storageGold` (a page from before the storage held
+gold) is saved with the `storageGold` of the save it replaces. Items or gold need the
+current `storageEpoch` (HTTP 400 `old_world`). `GET save/history` rows carry `storage`
+(slots used, null for none) and `gold`.
 
 A new account has revision 0, empty slots, selected slot 1 and null update time.
 Uploads use an atomic SQLite compare-and-swap against `expectedRevision`. Success

@@ -53,6 +53,7 @@ static func backup_now(reason := "daily") -> String:
 	if shared != "":
 		var parsed_shared: Variant = JSON.parse_string(shared)
 		index["storage"] = (parsed_shared.get("items", []) as Array).size() if parsed_shared is Dictionary and parsed_shared.get("items") is Array else 0
+		index["storage_gold"] = int(parsed_shared.get("gold", 0)) if parsed_shared is Dictionary and Game._valid_integer(parsed_shared.get("gold", 0)) else 0
 		if not _write_text(dir.path_join(SharedStorage.PATH.get_file()), shared):
 			_remove_dir(dir)
 			return ""
@@ -64,7 +65,7 @@ static func backup_now(reason := "daily") -> String:
 
 
 ## Every backup, newest first: {dir, time, reason, slots: {"1": {name, class, level, adv}},
-## storage: items in the shared storage copy (-1 when the backup has none)}.
+## storage: items in the shared storage copy (-1 when the backup has none), storage_gold}.
 static func list() -> Array[Dictionary]:
 	var out: Array[Dictionary] = []
 	var names := Array(_backup_names())
@@ -75,7 +76,8 @@ static func list() -> Array[Dictionary]:
 		if not parsed is Dictionary or not parsed.get("slots") is Dictionary:
 			continue
 		out.append({"dir": dir, "time": int(parsed.get("time", 0)), "reason": String(parsed.get("reason", "manual")), "slots": parsed.slots,
-			"storage": int(parsed.get("storage", 0)) if FileAccess.file_exists(dir.path_join(SharedStorage.PATH.get_file())) else -1})
+			"storage": int(parsed.get("storage", 0)) if FileAccess.file_exists(dir.path_join(SharedStorage.PATH.get_file())) else -1,
+			"storage_gold": int(parsed.get("storage_gold", 0))})
 	return out
 
 
@@ -123,7 +125,10 @@ static func restore_all(dir: String) -> bool:
 			ok = false
 	if shared != "":
 		if _write_slot_file(SharedStorage.PATH, shared):
+			# Written again in full: a copy from before the storage held gold then says 0
+			# itself, and the web page does not take the online save's gold for it.
 			SharedStorage.read_file()
+			SharedStorage.store()
 		else:
 			ok = false
 	if not restored.is_empty():

@@ -333,6 +333,50 @@ try {
   await page.getByRole('button',{name:'เล่นต่อจากเซฟออนไลน์',exact:true}).click();await page.waitForFunction(()=>window.ready);
   file=await readFile(page,STORAGE);
   ok(file&&file.items.length===1&&file.items[0].id==='pink'&&!(await hasFile(page,'toon_tale_slot_1.json')),'only the storage is installed');
+  // The gold lying in it ("storageGold") goes the same ways: up with an autosave, down into
+  // another device's file, and up from the game's files.
+  const EPOCH=1798153200, shared=(level,saved_at,gold)=>({slots:{'1':defender(level,saved_at)},selectedSlot:1,storage:[pink],storageMigrated:{},storageEpoch:EPOCH,...(gold===undefined?{}:{storageGold:gold})});
+  const settledPage=()=>poll(()=>page.evaluate(()=>{const s=JSON.parse(toonCloudStatus());return !s.pending&&!s.syncing;}),'settled');
+  await page.evaluate(b=>toonCloudSave(b),JSON.stringify(shared(29,8210,250000000)));
+  await poll(()=>two.bundle.storageGold===250000000,'the stored gold reaches the account');await settledPage();
+  const secondContext=await browser.newContext({viewport:{width:430,height:932}});const second=await secondContext.newPage();
+  await second.goto(url);await second.locator('#ta-username').waitFor();
+  await form(second,'hero_two',two.password);await second.getByRole('heading',{name:'ยินดีต้อนรับ hero_two'}).waitFor();
+  ok((await second.locator('.ta-body').innerText()).includes('คลังรวมทุกตัวละคร: 1 ชิ้น · 250,000,000 เหรียญ'),'another device shows the stored gold');
+  await second.getByRole('button',{name:'เล่นต่อจากเซฟออนไลน์',exact:true}).click();await second.waitForFunction(()=>window.ready);
+  file=await readFile(second,STORAGE);
+  ok(file&&file.gold===250000000&&file.items.length===1&&file.epoch===EPOCH,'and writes it into its game file: '+JSON.stringify(file));
+  // It takes some out (its hero is richer, the storage poorer).
+  await second.evaluate(b=>toonCloudSave(b),JSON.stringify(shared(29,8220,100000000)));
+  await poll(()=>two.bundle.storageGold===100000000,'gold taken out on the second device');
+  await poll(()=>second.evaluate(()=>!JSON.parse(toonCloudStatus()).pending),'second settled');await secondContext.close();
+  // The game's file holds more than the last draft (closed right after a deposit): it is sent.
+  await page.reload();await page.getByRole('heading',{name:'ยินดีต้อนรับ hero_two'}).waitFor();
+  await page.getByRole('button',{name:'เล่นต่อจากเซฟออนไลน์',exact:true}).click();await page.waitForFunction(()=>window.ready);
+  await putFile(page,STORAGE,{version:1,epoch:EPOCH,gold:100000700,items:[pink],migrated:{}});await putFile(page,'toon_tale_slot_1.json',defender(29,8230));
+  await page.reload();await page.waitForFunction(()=>window.ready);
+  ok(two.bundle.storageGold===100000700&&two.bundle.storage.length===1,'gold in the game files goes up with the heroes: '+two.bundle.storageGold);
+  // A draft an older page left (no word of gold): its heroes go up, the stored gold stays.
+  const putCache=(key,value)=>page.evaluate(([key,value])=>new Promise((resolve,reject)=>{const r=indexedDB.open('toon_tale_accounts_v1');r.onsuccess=()=>{const db=r.result,tx=db.transaction('records','readwrite');tx.objectStore('records').put(value,key);tx.oncomplete=()=>{db.close();resolve()};tx.onerror=reject};r.onerror=reject}),[key,value]);
+  const oldDraft=async(level,saved_at)=>{
+    await settledPage();await page.evaluate(()=>window.toonAccountsSettle());
+    await putCache('account:'+two.id,{bundle:shared(level,saved_at),revision:two.revision,dirty:true,savedAt:Date.now()+60000});
+    await putFile(page,'toon_tale_slot_1.json',defender(level,saved_at));await putFile(page,STORAGE,{version:1,epoch:EPOCH,items:[pink],migrated:{}});
+  };
+  await oldDraft(30,8240);await page.reload();await page.waitForFunction(()=>window.ready);
+  ok(two.bundle.slots['1'].level===30&&two.bundle.storageGold===100000700,'an older page\'s draft does not empty the storage of its gold: '+two.bundle.storageGold);
+  file=await readFile(page,STORAGE);
+  ok(file&&file.gold===100000700,'and the game starts with it');
+  // Taking it all out is a real 0, and a sum that is no number is left to the server to know.
+  await page.evaluate(b=>toonCloudSave(b),JSON.stringify(shared(30,8250,0)));
+  await poll(()=>two.bundle.storageGold===0,'all the gold taken out');await settledPage();
+  await page.evaluate(b=>toonCloudSave(b),JSON.stringify(shared(30,8260,-5)));
+  await poll(()=>two.bundle.slots['1'].saved_at===8260,'saved');await settledPage();
+  ok(!('storageGold' in two.bundle),'a bad sum is not sent');
+  // Gold from before the world reopened is none.
+  await page.evaluate(b=>toonCloudSave(b),JSON.stringify({...shared(30,8270,900),storageEpoch:EPOCH-1}));
+  await poll(()=>two.bundle.slots['1'].saved_at===8270,'saved');await settledPage();
+  ok(two.bundle.storageGold===0&&two.bundle.storage.length===0,'an old world\'s gold does not go up');
   // A bundle from before the shared storage has none: the file goes with it.
   two.bundle=bundle('Assotix',30,8300);two.bundle.slots['1'].class='defender';two.revision++;
   await page.reload();await page.getByRole('heading',{name:'ยินดีต้อนรับ hero_two'}).waitFor();
@@ -455,6 +499,23 @@ try {
   ok(!(await page.evaluate(()=>window.ready))&&(await page.locator('.ta-body').innerText()).includes('★310'),'played on elsewhere meanwhile: asked, with the newer save');
   await page.getByRole('button',{name:'เล่นต่อจากเซฟออนไลน์',exact:true}).click();await page.waitForFunction(()=>window.ready);
   ok((await local(page)).paragon.level===310,'which is then played');
+  // Back in with the draft of a page from before the storage held gold: the online save is
+  // asked what gold there is. No answer: uploads say nothing of it, so the server keeps its own.
+  const before310={slots:{'1':sonya(310,11000)},selectedSlot:1,storage:[pink],storageMigrated:{},storageEpoch:EPOCH};
+  const olderPage=async()=>{
+    await settledPage();await page.evaluate(()=>window.toonAccountsSettle());
+    two.bundle={...before310,storageGold:5000};
+    await setCache('account:'+two.id,{bundle:before310,revision:two.revision,dirty:false,savedAt:Date.now()+60000});
+    await putFile(page,'toon_tale_slot_1.json',sonya(310,11000));await putFile(page,STORAGE,{version:1,epoch:EPOCH,items:[pink],migrated:{}});
+  };
+  await olderPage();fell=await straight();
+  ok(!fell.card&&(await readFile(page,STORAGE)).gold===5000,'an older page\'s draft taken over by this one finds the stored gold online');
+  await olderPage();await page.route('**/api/account/save',route=>route.request().method()==='GET'?route.abort('failed'):route.continue());
+  fell=await straight();await page.unroute('**/api/account/save');
+  ok(!fell.card&&(await readFile(page,STORAGE)).gold===0,'without an answer the game starts all the same');
+  await page.evaluate(b=>toonCloudSave(b),JSON.stringify({...before310,slots:{'1':sonya(310,11100)},storageGold:0}));
+  await poll(()=>two.bundle.slots['1'].saved_at===11100,'played on');await settledPage();
+  ok(!('storageGold' in two.bundle)&&two.bundle.storage.length===1,'and its uploads do not call the storage empty of gold');
   // The same with the page that comes back by itself (a new version taken while playing).
   await poll(()=>page.evaluate(()=>{const s=JSON.parse(toonCloudStatus());return !s.pending&&!s.syncing;}),'settled');
   two.bundle=empty();two.revision++;

@@ -144,7 +144,8 @@ func _backup_row(entry: Dictionary) -> Control:
 	# The shared storage comes back with "กู้คืนทั้งหมด" only; one hero leaves it as it is.
 	var stored := int(entry.get("storage", -1))
 	if stored >= 0:
-		column.add_child(UIUtil.label("คลังรวมทุกตัวละคร %d ชิ้น — กลับมาเมื่อกด \"กู้คืนทั้งหมด\" (กู้ทีละจุดคลังไม่เปลี่ยน)" % stored, &"SmallLabel"))
+		var coins := int(entry.get("storage_gold", 0))
+		column.add_child(UIUtil.label("คลังรวมทุกตัวละคร %d ชิ้น%s — กลับมาเมื่อกด \"กู้คืนทั้งหมด\" (กู้ทีละจุดคลังไม่เปลี่ยน)" % [stored, " · %s เหรียญ" % PlayerStall.thousands(coins) if coins > 0 else ""], &"SmallLabel"))
 	var keys := slots.keys()
 	keys.sort_custom(func(a, b): return int(a) < int(b))
 	for key in keys:

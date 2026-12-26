@@ -8,8 +8,9 @@
   // restored from an offline backup since this page last cleared it, see restoreMarker.
   const RESTORE_MARKER = FILE_ROOT + '/backups/restored.json';
   // The storage every character shares (the game's SharedStorage.PATH). The bundle
-  // carries it as "storage" (items) and "storageMigrated" (the old storages moved in);
-  // a bundle from before it has neither field, and keeps having neither.
+  // carries it as "storage" (items), "storageGold" (the gold lying in it) and
+  // "storageMigrated" (the old storages moved in); a bundle from before it has none of
+  // these fields, and keeps having none.
   const STORAGE_FILE = 'toon_tale_storage.json';
   const CACHE_DB = 'toon_tale_accounts_v1';
   const CLASS_NAMES = {vagabond:'นักเดินทาง', warrior:'สายดาบ', archer:'สายธนู', mage:'นักเวทย์', priest:'นักบวช', summoner:'ผู้เรียกอสูร', lancer:'นักหอก', lance:'นักหอก', defender:'สายโล่', assassin:'นักฆ่า', darklord:'ดาร์กลอร์ด', bard:'นักดนตรี', muaythai:'นักมวยประเจียด', gunslinger:'นักแม่นปืน', lunar:'เทพธิดาจันทรา', mechanic:'ช่าง', parasol:'จอมเวทย์ร่ม'};
@@ -26,10 +27,16 @@
   // may hold one of them at revision + 1. That is this device's own save, not another
   // device's, and must not stop the sync or be offered as "a newer save".
   let sent = null;
+  // The save being played came without a word of the storage's gold (lacksGold) and the online
+  // one could not be asked: until the player puts some in, uploads say nothing of it either.
+  let goldUnknown = false;
   const SENT_MAX = 3;
   const sentKey = user => 'sent:' + identity(user);
-  const isOwnUpload = (record,serverBundle,revision) => !!record && Number(record.revision) + 1 === revision
-    && Array.isArray(record.bundles) && record.bundles.some(b => equal(b,serverBundle));
+  function isOwnUpload(record,serverBundle,revision) {
+    if (!record || Number(record.revision) + 1 !== revision || !Array.isArray(record.bundles)) return false;
+    const online = withGold(copy(serverBundle));
+    return record.bundles.some(b => equal(withGold(copy(b),online),online));
+  }
   function noteSent(bundle,revision) {
     if (!sent || sent.revision !== revision) sent = {revision,bundles:[]};
     if (!sent.bundles.some(b => equal(b,bundle))) sent.bundles = sent.bundles.concat([bundle]).slice(-SENT_MAX);
@@ -79,16 +86,26 @@
       bundle.storage = current ? copy(value.storage) : [];
       bundle.storageMigrated = current && record && typeof record === 'object' && !Array.isArray(record) ? copy(record) : {};
       bundle.storageEpoch = WORLD_EPOCH;
+      if (Number.isSafeInteger(value.storageGold) && value.storageGold >= 0) bundle.storageGold = current ? value.storageGold : 0;
     }
     return bundle;
   }
   function storageCount(bundle) { return Array.isArray(bundle.storage) ? bundle.storage.length : 0; }
+  // A bundle written by a page from before the storage held gold says nothing of it. It was
+  // played on from the online save, so the gold that one holds is its gold (the server
+  // keeps it the same way when such a page uploads). Without this it would read as none,
+  // and the next upload would empty the storage of it.
+  function lacksGold(bundle) { return Array.isArray(bundle.storage) && !Object.prototype.hasOwnProperty.call(bundle,'storageGold'); }
+  function withGold(bundle,online) {
+    if (lacksGold(bundle)) bundle.storageGold = (online && online.storageGold) || 0;
+    return bundle;
+  }
   function escaped(value) {
     return String(value == null ? '' : value).replace(/[&<>"']/g, char => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[char]));
   }
   function hasHeroes(bundle) { return Object.keys(bundle.slots).length > 0; }
-  // Heroes, or items in the shared storage (kept even when every hero was deleted).
-  function hasData(bundle) { return hasHeroes(bundle) || storageCount(bundle) > 0; }
+  // Heroes, or items or gold in the shared storage (kept even when every hero was deleted).
+  function hasData(bundle) { return hasHeroes(bundle) || storageCount(bundle) > 0 || bundle.storageGold > 0; }
   function newest(bundle) { return Math.max(0, ...Object.values(bundle.slots).map(p => Number(p.saved_at) || 0)); }
   function request(req) { return new Promise((resolve,reject) => { req.onsuccess = () => resolve(req.result); req.onerror = () => reject(req.error); }); }
   function completed(tx) { return new Promise((resolve,reject) => { tx.oncomplete = resolve; tx.onerror = () => reject(tx.error); tx.onabort = () => reject(tx.error || new Error('บันทึกในเครื่องไม่สำเร็จ')); }); }
@@ -124,7 +141,7 @@
     try {
       if (value && value.bundle && (key === 'guest' || key.startsWith('account:'))) {
         const bundle = bundleOf(value.bundle);
-        const same = Object.keys(bundle.slots).length === Object.keys(value.bundle.slots).length && storageCount(bundle) === storageCount(value.bundle);
+        const same = Object.keys(bundle.slots).length === Object.keys(value.bundle.slots).length && storageCount(bundle) === storageCount(value.bundle) && (bundle.storageGold || 0) === (value.bundle.storageGold || 0);
         return same ? value : {...value,bundle,dirty:!!value.dirty && hasData(bundle)};
       }
       if (key.startsWith('backups:') && Array.isArray(value)) return value.filter(entry => entry && entry.bundle && hasData(bundleOf(entry.bundle)));
@@ -160,7 +177,7 @@
     if (shared && shared.contents) {
       try {
         const file = JSON.parse(decoder.decode(shared.contents));
-        if (file && Array.isArray(file.items)) { bundle.storage = file.items; bundle.storageMigrated = file.migrated && typeof file.migrated === 'object' && !Array.isArray(file.migrated) ? file.migrated : {}; bundle.storageEpoch = Number(file.epoch) || 0; }
+        if (file && Array.isArray(file.items)) { bundle.storage = file.items; bundle.storageMigrated = file.migrated && typeof file.migrated === 'object' && !Array.isArray(file.migrated) ? file.migrated : {}; bundle.storageEpoch = Number(file.epoch) || 0; if ('gold' in file) bundle.storageGold = file.gold; }
       } catch (_) { /* The game keeps an unreadable storage file aside itself. */ }
     }
     return bundleOf(bundle);
@@ -196,7 +213,7 @@
     store.delete(FILE_ROOT + '/toon_tale_save.json');
     // The shared storage goes with the characters it belongs to (or away with them).
     const storagePath = FILE_ROOT + '/' + STORAGE_FILE;
-    if (Array.isArray(bundle.storage)) store.put({timestamp:now,mode:33188,contents:encoder.encode(JSON.stringify({version:1,epoch:WORLD_EPOCH,items:bundle.storage,migrated:bundle.storageMigrated || {}}))},storagePath);
+    if (Array.isArray(bundle.storage)) store.put({timestamp:now,mode:33188,contents:encoder.encode(JSON.stringify({version:1,epoch:WORLD_EPOCH,gold:bundle.storageGold || 0,items:bundle.storage,migrated:bundle.storageMigrated || {}}))},storagePath);
     else store.delete(storagePath);
     store.delete(storagePath + '.tmp');
     store.put({timestamp:now,mode:33188,contents:encoder.encode(JSON.stringify({slot:bundle.selectedSlot}))},FILE_ROOT + '/toon_tale_meta.json');
@@ -392,8 +409,9 @@
     if (at < 1e9) return '';
     try { return ' · บันทึก ' + new Date(at * 1000).toLocaleString('th-TH',{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'}); } catch (_) { return ''; }
   }
+  function goldText(gold) { return gold > 0 ? ' · ' + escaped(Number(gold).toLocaleString('en-US')) + ' เหรียญ' : ''; }
   function summaries(bundle) {
-    const stored = Array.isArray(bundle.storage) ? '<p class="ta-hint ta-storage">คลังรวมทุกตัวละคร: ' + escaped(storageCount(bundle)) + ' ชิ้น</p>' : '';
+    const stored = Array.isArray(bundle.storage) ? '<p class="ta-hint ta-storage">คลังรวมทุกตัวละคร: ' + escaped(storageCount(bundle)) + ' ชิ้น' + goldText(bundle.storageGold) + '</p>' : '';
     if (!hasHeroes(bundle)) return '<p class="ta-empty">ยังไม่มีตัวละคร</p>' + stored;
     return '<div class="ta-heroes">' + Object.entries(bundle.slots).map(([slot,p]) => '<div class="ta-hero"><span class="ta-slot">' + escaped(slot) + '</span><div><strong>' + escaped(p.name || 'นักผจญภัย') + '</strong><small>' + escaped(CLASS_NAMES[p.class] || p.class || 'ตัวละคร') + ' · เลเวล ' + escaped(p.level || 1) + escaped(starsText(p)) + escaped(savedText(p)) + '</small></div></div>').join('') + '</div>' + stored;
   }
@@ -430,6 +448,7 @@
   async function finish(user,bundle,revision,pending = false) {
     const recovered = pending ? null : await recoverStorage(user,bundle,revision);
     if (recovered) { bundle = recovered.bundle; revision = recovered.revision; }
+    goldUnknown = !!user && lacksGold(bundle);
     state.user = user; state.revision = revision; state.pending = pending; state.conflict = false; state.authExpired = false; state.accountChanged = false; state.error = '';
     draft = {bundle:copy(bundle),revision,dirty:pending,savedAt:Date.now()};
     await write(identity(user),draft);
@@ -494,8 +513,9 @@
     await chooseAccountSave(user,cloud);
   }
   async function chooseAccountSave(user,cloud) {
-    const serverBundle = bundleOf(cloud.bundle || blank()), revision = Number(cloud.revision) || 0;
+    const serverBundle = withGold(bundleOf(cloud.bundle || blank())), revision = Number(cloud.revision) || 0;
     const cached = await read(identity(user));
+    if (cached && cached.bundle) withGold(cached.bundle,serverBundle);
     state.user = user; state.revision = revision;
     if (cached && cached.dirty) {
       // The server holds this device's own last upload (its answer was lost): the draft
@@ -593,7 +613,7 @@
   async function showConflict(cloud,beforeStart = false,note = '',restored = null) {
     state.conflict = true; state.pending = true; conflictSave = cloud;
     if (note) state.error = note;
-    const local = copy(draft.bundle), server = bundleOf(cloud.bundle || blank()), revision = Number(cloud.revision) || 0;
+    const server = withGold(bundleOf(cloud.bundle || blank())), local = withGold(copy(draft.bundle),server), revision = Number(cloud.revision) || 0;
     // The copy saved last (the heroes' saved_at) is offered first: a local save newer than
     // the online one is not "a newer save from another device".
     const localFirst = !!restored || newest(local) > newest(server);
@@ -665,7 +685,8 @@
         if (error.status === 409) {
           try {
             const latest = await api('save');
-            const server = bundleOf(latest.bundle || blank());
+            const server = withGold(bundleOf(latest.bundle || blank()));
+            withGold(draft.bundle,server); if (lastOutgoing) withGold(lastOutgoing,server);
             if (equal(server,draft.bundle) || (lastOutgoing && equal(server,lastOutgoing)) || isOwnUpload(sent,server,Number(latest.revision))) {
               const same = equal(server,draft.bundle);
               state.revision = latest.revision; state.pending = !same; state.error = '';
@@ -691,6 +712,7 @@
     try {
       const bundle = bundleOf(serializedBundle);
       if (!initDone || transitioning) return;
+      if (goldUnknown && !(bundle.storageGold > 0)) delete bundle.storageGold; else goldUnknown = false;
       if (!state.user) { draft = {bundle,revision:0,dirty:false,savedAt:Date.now()}; queueWrite('guest',draft).catch(error => { state.error = thaiError(error); }); return; }
       draft = {bundle,revision:state.revision,dirty:true,savedAt:Date.now()};
       state.pending = true;
@@ -766,7 +788,8 @@
           {label:'ยืนยันใช้สำเนานี้และเปิดใหม่',run:async () => {
             transitioning = true; await writeChain;
             await backup(owner,current,'ก่อนนำสำเนากลับมาใช้');
-            const selected = bundleOf(entry.bundle);
+            // (A copy from before the storage held gold: none, as its heroes' own gold is from then.)
+            const selected = withGold(bundleOf(entry.bundle));
             await write(owner,{bundle:selected,revision,dirty:!!state.user,savedAt:Date.now()});
             await write('stagedSwitch',{identity:owner,bundle:selected});
             // On the next gate, the normal revision check handles an update
@@ -785,7 +808,7 @@
     const found = await api('save/history');
     const rows = (found.snapshots || []).map(row => {
       const at = new Date(row.updatedAt).toLocaleString('th-TH',{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'});
-      return '<div class="ta-hero"><div><strong>' + escaped(at) + '</strong><small>' + (row.storage == null ? 'ไม่มีข้อมูลคลังรวม' : 'คลังรวม ' + escaped(row.storage) + ' ช่อง') + '</small></div></div>';
+      return '<div class="ta-hero"><div><strong>' + escaped(at) + '</strong><small>' + (row.storage == null ? 'ไม่มีข้อมูลคลังรวม' : 'คลังรวม ' + escaped(row.storage) + ' ช่อง' + goldText(row.gold)) + '</small></div></div>';
     }).join('');
     panel('ประวัติเซฟออนไลน์','<p class="ta-intro">เซิร์ฟเวอร์เก็บเซฟล่าสุดไม่กี่ครั้ง และเซฟสุดท้ายของแต่ละวัน</p>' + (rows ? '<div class="ta-heroes">' + rows + '</div>' : '<p class="ta-empty">ยังไม่มีเซฟที่เก็บไว้</p>'),[{label:'กลับ',run:window.toonOpenAccountPanel}]);
   }
@@ -822,6 +845,16 @@
       return revision !== cached.revision && !isOwnUpload(await read(sentKey(last)),bundleOf(cloud.bundle || blank()),revision);
     } catch (_) { return state.accountChanged; }
   }
+  // The draft of a page from before the storage held gold, taken over by this one without a
+  // look at the online save: what gold does that hold? Asked once; the drafts written from
+  // now on say it themselves. No answer: goldUnknown.
+  async function askGold(last,cached) {
+    if (navigator.onLine === false) return;
+    try {
+      const cloud = await api('save',{timeout:6000}), revision = Number(cloud.revision) || 0, online = bundleOf(cloud.bundle || blank());
+      if (String(cloud.userId) === String(last.id) && (revision === cached.revision || isOwnUpload(sent,online,revision))) withGold(cached.bundle,online);
+    } catch (_) { /* Signed out or offline: this device's save goes on. */ }
+  }
   window.toonAccountsReady = function () {
     if (readyPromise) return readyPromise;
     readyPromise = new Promise(resolve => { readyResolve = resolve; });
@@ -851,6 +884,7 @@
             // The answer to the last upload may have been lost with the page: the draft
             // then goes on from it (flush), as after any lost answer.
             sent = (await read(sentKey(last))) || null;
+            if (lacksGold(cached.bundle)) await askGold(last,cached);
             return await finish(last,cached.bundle,cached.revision,!!cached.dirty);
           }
           if (state.accountChanged) return;
