@@ -116,6 +116,9 @@ static func ensure() -> void:
 					_add(short, "monster", String(mid), mname)
 					break
 	_add("เมือง", "zone", "town", "หมู่บ้าน")
+	# The one naga there is.
+	if monsters.has(&"celestial_naga"):
+		_add("พญานาค", "monster", "celestial_naga", String(monsters[&"celestial_naga"].name))
 	for mid in monsters:
 		var m: Dictionary = monsters[mid]
 		var kind := "boss" if not (m.boss_of as Array).is_empty() else "monster"
@@ -123,7 +126,7 @@ static func ensure() -> void:
 		_add(String(mid).replace("_", " "), kind, String(mid), String(m.name))
 	for id in ItemData.JEWELS:
 		_item(String(ItemData.JEWELS[id].name), "jewel", String(id))
-		if not String(id).begins_with("wk") and not String(id).begins_with("lk_"):
+		if not String(id).begins_with("wk"):
 			_add(String(id).replace("_", " "), "item", "jewel:" + String(id), String(ItemData.JEWELS[id].name))
 	for id in ItemData.POTIONS:
 		_item(String(ItemData.POTIONS[id].name), "potion", String(id))

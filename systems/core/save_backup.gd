@@ -100,6 +100,8 @@ static func restore_all(dir: String) -> bool:
 	if dir.begins_with(ROOT + "/") and FileAccess.file_exists(dir.path_join(SharedStorage.PATH.get_file())):
 		shared = _file_text(dir.path_join(SharedStorage.PATH.get_file()))
 		var parsed: Variant = JSON.parse_string(shared)
+		if parsed is Dictionary:
+			LoyKrathongSaves.clean_items(parsed.get("items"))  # as SharedStorage.read_file does
 		if not parsed is Dictionary or not SharedStorage.valid(parsed):
 			return false
 	var texts: Dictionary = {}

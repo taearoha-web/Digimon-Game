@@ -78,6 +78,7 @@ static func move(src: Dictionary, dst: Dictionary, names: String) -> Dictionary:
 		if free == "":
 			return {"error": "the destination has no free slot for %s" % bits[0]}
 		var hero: Dictionary = from[found[0]]
+		LoyKrathongSaves.clean_profile(hero)
 		if not Game._valid_profile(hero):
 			return {"error": "%s does not pass the game's save check" % bits[0]}
 		# Leader picks named the old account's slots: the destination's setup sets them again.

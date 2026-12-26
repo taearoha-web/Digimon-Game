@@ -113,6 +113,7 @@ static func setup(bundle: Dictionary, assign: String, mount := "", mount_level :
 			picks[str(g)] = "" if String(leaders[g]) == String(s) else Game.alt_pick(int(leaders[g]))
 		hero["guild_leaders"] = picks
 	for s in slots:
+		LoyKrathongSaves.clean_profile(slots[s])
 		if slots[s] is Dictionary and not Game._valid_profile(slots[s]):
 			return {"error": "slot %s does not pass the game's save check after the change" % s}
 	for g in leaders:

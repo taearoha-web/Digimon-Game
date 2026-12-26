@@ -487,12 +487,6 @@ static func line_for(s: Dictionary, seed_value: int, t := -1.0) -> String:
 		var santa := SantaBox.chat_line(s, seed_value, t)
 		if santa != "":
 			return santa
-	# During the Loy Krathong festival (LoyKrathong.chat_line) a player now and then makes a
-	# wish, talks of the pier, the moon, the night and the Naga. Its own roll, too.
-	if float(hash(seed_value * 4637 + 41) % 1000) < LoyKrathong.CHAT_SHARE * 1000.0:
-		var loyk := LoyKrathong.chat_line(s, seed_value, t)
-		if loyk != "":
-			return loyk
 	# During the Christmas and New Year festival (Christmas.chat_line): greetings, the snow,
 	# the tree, the countdown. Its own roll, too.
 	if float(hash(seed_value * 5153 + 61) % 1000) < Christmas.CHAT_SHARE * 1000.0:

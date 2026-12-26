@@ -255,7 +255,7 @@ func _expiry() -> void:
 	Game.profile.inv.append(MazeCrown.crown_item(ends))
 	RewardShop.data()["cos"] = MazeCrown.COSTUME_ID
 	RewardShop.data()["cx"] = ends
-	Game.profile.flags[Achievements.TITLE_FLAG] = Achievements.index_of(MazeCrown.ACH_ID)
+	Game.profile.flags[Achievements.TITLE_FLAG] = Achievements.saved_index(Achievements.index_of(MazeCrown.ACH_ID))
 	check(Game.save() and Game.load_game(1), "a stale save loads")
 	check(_all_crowns() == 0 and Achievements.title_index(Game.profile) < 0, "and the expired crown is gone on load")
 	# A forged end further ahead than any crown lasts goes as well.

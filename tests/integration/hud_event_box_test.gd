@@ -1,6 +1,6 @@
 extends Node
 ## The HUD's event box under the minimap (HUD._update_event_box): the events with a page
-## (the Dragon Hunt, the weekly collection, Loy Krathong, Christmas) are buttons that show
+## (the Dragon Hunt, the weekly collection, Christmas) are buttons that show
 ## only while their event runs and open their page; the menu's tab bar no longer has them
 ## (GameMenu.EVENT_PAGES); the action buttons sit in a row above the skills.
 
@@ -28,13 +28,12 @@ func _ready() -> void:
 	var asked: Array[StringName] = []
 	hud.menu_requested.connect(func(tab: StringName): asked.append(tab))
 	var b: Dictionary = hud._event_buttons
-	check(b.has(&"hunt") and b.has(&"weekly") and b.has(&"loyk") and b.has(&"xmas"), "one button per event with a page")
-	# 27 Nov 2026 12:00: the Dragon Hunt and the weekly collection run; Loy Krathong is over.
+	check(b.has(&"hunt") and b.has(&"weekly") and b.has(&"xmas"), "one button per event with a page")
+	# 27 Nov 2026 12:00: the Dragon Hunt and the weekly collection run.
 	var t := thai(2026, 11, 27, 12)
 	hud._update_event_box(t)
 	check((b.hunt as Button).visible and (b.hunt as Button).text.begins_with(DragonHunt.NAME), "the Dragon Hunt's button shows while it runs (%s)" % (b.hunt as Button).text)
 	check((b.weekly as Button).visible and (b.weekly as Button).text.contains(WeeklyCollect.NAME), "the weekly collection's button shows")
-	check(not (b.loyk as Button).visible and LoyKrathong.chip_text(t) == "", "Loy Krathong is over: no button")
 	check(not (b.xmas as Button).visible, "Christmas not started: no button")
 	check(not hud._event_label.text.contains(DragonHunt.NAME) and not hud._event_label.text.contains(WeeklyCollect.NAME), "an event with a button is not repeated as a plain line")
 	check(hud._event_chip.visible, "the box shows")

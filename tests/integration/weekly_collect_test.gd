@@ -75,7 +75,7 @@ func _week() -> void:
 	check(not WeeklyCollect.on(start - 1.0) and WeeklyCollect.week_of(start - 1.0) == -1 and WeeklyCollect.on(start) and WeeklyCollect.week_of(start) == 0, "off before the start, week 0 from it")
 	check(WeeklyCollect.week_of(thai(2026, 11, 27, 7, 39)) == 0 and WeeklyCollect.week_of(thai(2026, 11, 27, 7, 40)) == 1, "the reset is Friday 07:40 Thai time")
 	check(WeeklyCollect.week_start(1) == thai(2026, 11, 27, 7, 40) and WeeklyCollect.week_end(1) == thai(2026, 12, 4, 7, 40), "week 1 runs 27 Nov to 4 Dec 07:40")
-	check(String(WeeklyCollect.theme(0).name) == "ราตรีลอยกระทง", "the first week (with Loy Krathong, 24 Nov 2026) is ราตรีลอยกระทง")
+	check(String(WeeklyCollect.theme(0).name) == "ราตรีโคมทอง", "the first week is ราตรีโคมทอง")
 	var seen := {}
 	for w in WeeklyCollect.THEMES.size():
 		seen[String(WeeklyCollect.theme(w).name)] = true
@@ -85,9 +85,9 @@ func _week() -> void:
 		check((th.pieces as Array).size() == WeeklyCollect.PIECES, "%s has five pieces" % th.name)
 	var mid := thai(2026, 11, 22, 10)
 	var chip := WeeklyCollect.chip_text(mid)
-	check(chip.contains("ราตรีลอยกระทง") and chip.contains("เหลือ 4 วัน"), "the HUD chip names the theme and counts the week down (%s)" % chip)
+	check(chip.contains("ราตรีโคมทอง") and chip.contains("เหลือ 4 วัน"), "the HUD chip names the theme and counts the week down (%s)" % chip)
 	check(WorldEvents.chip_lines(mid).has(chip), "the HUD event chip shows it")
-	check(WorldEvents.current(mid).any(func(e): return String(e.id) == "weekly" and float(e.until) == WeeklyCollect.week_end(0) and String(e.name_th).contains("ราตรีลอยกระทง")), "WorldEvents.current lists the week's theme")
+	check(WorldEvents.current(mid).any(func(e): return String(e.id) == "weekly" and float(e.until) == WeeklyCollect.week_end(0) and String(e.name_th).contains("ราตรีโคมทอง")), "WorldEvents.current lists the week's theme")
 	check(WeeklyCollect.chip_text(thai(2026, 11, 18, 10)) == "" and not WorldEvents.current(thai(2026, 11, 18, 10)).any(func(e): return String(e.id) == "weekly"), "nothing before the start")
 	check(WeeklyCollect.chip_text(thai(2026, 11, 27, 7, 50)).contains(String(WeeklyCollect.theme(1).name)), "the next week shows the next theme")
 	WorldEvents.festival_enabled = false

@@ -1,7 +1,7 @@
 extends Node
 ## ล่ามังกรแก้วเจ็ดสี, the dragon hunt week after the x5 festival (DragonHunt; headless):
-## - the dates: 27 Nov 2026 07:40 to 4 Dec 07:40 Thai time (a week after the x5 festival,
-##   clear of Loy Krathong), again every four weeks;
+## - the dates: 27 Nov 2026 07:40 to 4 Dec 07:40 Thai time (a week after the x5 festival),
+##   again every four weeks;
 ## - the rare dragon twice as often on the hunt's days (still never close together, one
 ##   number each), the plain schedule outside them and with the switch off;
 ## - hunt points: a real kill of the dragon on the isle, a real golden monster in a

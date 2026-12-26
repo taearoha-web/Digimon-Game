@@ -229,6 +229,11 @@ func _subject_questions(t: float) -> Array:
 		["กล่องซานต้าเปิดได้อะไร", ["สุ่ม", "%d ชั่วโมง" % (SantaBox.TIME / 3600)]], ["กล่องซานต้าหาที่ไหน", ["ร้านแลก"]],
 		["ปีใหม่มีพลุไหม", ["พลุ"]], ["นับถอยหลังปีใหม่กี่โมง", ["ลานกลางเมือง"]], ["เคาท์ดาวน์ที่ไหน", ["ลานกลางเมือง"]],
 		["คริสต์มาสมีอะไรบ้าง", ["คริสต์มาส|ซานต้า|กล่องของขวัญ"]], ["เทศกาลคริสต์มาสถึงวันไหน", ["คริสต์มาส|ถึง"]], ["ทำไมหมู่บ้านมีหิมะ", ["คริสต์มาส"]],
+		# The past festival and its goods: over and not in the game any more, to a buyer too; the
+		# naga there is stays one of the monsters.
+		["ลอยกระทงมีเมื่อไหร่", ["ลอยกระทง", "จบไปแล้ว", "ไม่มี"]], ["ทำกระทงยังไง", ["จบไปแล้ว", "ไม่มี"]], ["นางนพมาศคือใคร", ["จบไปแล้ว", "ไม่มี"]],
+		["เกล็ดพญานาคดรอปที่ไหน", ["จบไปแล้ว", "ไม่มี"]], ["หาซื้อกระทงทองคำ", ["จบไปแล้ว", "ไม่มี"]], ["ชุดลอยกระทงแลกที่ไหน", ["จบไปแล้ว", "ไม่มี"]],
+		["พญานาคอยู่ไหน", [String(MonsterData.get_monster(&"celestial_naga").name), HeavenRealmData.TITLE]],
 		# Fields and events.
 		["ยมโลกเข้ายังไง", ["★%d" % UnderworldData.ENTRY_STAR]], ["ยมโลกมีอะไรดี", [core]], ["บอสยมโลกคือใคร", [String(MonsterData.get_monster(UnderworldMonsters.BOSS).name)]],
 		["ดินแดนเทวาลัยเข้าได้กี่ดาว", ["★%d" % HeavenRealmData.ENTRY_STAR]], ["แมพใหม่มีที่ไหนบ้าง", [UnderworldData.TITLE, HeavenRealmData.TITLE]],
@@ -309,6 +314,7 @@ func _subjects() -> void:
 				if show and n == 0:
 					print("T %s\n   %s: %s" % [line, s.name, reply])
 			_holds(reply, row[1], "%s to %s" % [" / ".join(row[0]), s.name])
+	check(ChatTrade.parse("หาซื้อกระทงทองคำ").is_empty() and ChatTrade.parse("มีใครขายใบตองไหม").is_empty(), "the past festival's goods are no stall's business")
 	# What nobody here can know is asked back in the hero's own words.
 	for row in [["ทำไมฟ้าสีชมพูอ่ะ", "ฟ้าสีชมพู"], ["รู้จักวงดนตรีลูกชิ้นไหม", "วงดนตรีลูกชิ้น"], ["จรวดกระดาษพับยังไง", "จรวดกระดาษพับ"], ["ปลาทองที่บ้านว่ายน้ำเร็วไหม", "ปลาทองที่บ้านว่ายน้ำเร็ว"]]:
 		for n in 3:

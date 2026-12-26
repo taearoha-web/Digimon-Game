@@ -310,20 +310,6 @@ def celestial(p):  # a guiding star between two feathers
         p.disc(s * 0.62, 0.52, 0.06)
 
 
-def loykrathong(p):  # the rice-offering bud (phum khao bin) in its flames
-    def ogee(w, h, y0, v):
-        pts = [(w * (math.sin(math.pi * u ** 0.62) ** 0.9 if 0 < u < 1 else 0), y0 + h * u) for u in [i / 24 for i in range(25)]]
-        p.poly(pts + [(-x, y) for x, y in pts[::-1]], v)
-    ogee(0.6, 1.95, -0.98, 255)
-    ogee(0.47, 1.6, -0.84, 0)
-    for s in (1, -1):
-        leaf(p, 0, -0.62, math.pi / 2 - s * 0.62, 0.72, 0.26)
-    leaf(p, 0, -0.55, math.pi / 2, 1.12, 0.3)
-    p.disc(0, -0.3, 0.07, 0)
-    for s in (1, -1):
-        leaf(p, s * 0.6, -0.5, math.pi / 2 - s * 0.35, 0.5, 0.17)
-
-
 def santa(p):  # a snowflake
     for k in range(6):
         a = math.tau * k / 6 + math.pi / 2
@@ -382,7 +368,7 @@ ALL = dict(warrior=warrior, defender=defender, lancer=lancer, archer=archer, ass
            lunar=lunar, priest=priest, bard=bard, parasol=parasol, darklord=darklord, muaythai=muaythai, mechanic=mechanic)
 ALL.update(sakura=sakura, midnight=midnight, kitsune=kitsune)
 ALL.update(seafoam=seafoam, royal=royal, shadow=shadow)
-ALL.update(celestial=celestial, loykrathong=loykrathong, santa=santa, dragon_god=dragon_god, maze_sovereign=maze_sovereign)
+ALL.update(celestial=celestial, santa=santa, dragon_god=dragon_god, maze_sovereign=maze_sovereign)
 
 
 def draw(name):

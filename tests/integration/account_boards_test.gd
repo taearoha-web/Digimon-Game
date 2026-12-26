@@ -1,17 +1,16 @@
 extends Node
 ## The event boards count every character of the account, as หนึ่งในใต้หล้า does
-## (account_characters_test): the weekly rare collection's top collectors (WeeklyCollect),
-## the Loy Krathong pageant (LoyKrathong.standings) and the dragon hunt's top hunters
-## (DragonHunt.top) list a character not played now under its own name, by the record in
-## its own save, tagged as the player's offline character, each character once; its place
-## stays its own (the pageant's prize and title come the next time it is played, even
-## after the festival), and the one played is ranked among them.
+## (account_characters_test): the weekly rare collection's top collectors (WeeklyCollect)
+## and the dragon hunt's top hunters (DragonHunt.top) list a character not played now under
+## its own name, by the record in its own save, tagged as the player's offline character,
+## each character once; its place stays its own (its prizes wait in its own save until it
+## is played), and the one played is ranked among them.
 ##   XDG_DATA_HOME=$(mktemp -d) godot --headless --path . res://tests/integration/account_boards_test.tscn
 var failures := 0
 var checks := 0
 var base_offset := 0.0
 
-const A_NAME := "นางนพมาศออฟไลน์"
+const A_NAME := "ตัวที่ออฟไลน์"
 const B_NAME := "ตัวที่เล่นอยู่"
 
 
@@ -32,10 +31,8 @@ func _ready() -> void:
 	_reset()
 	_weekly()
 	_dragon_hunt()
-	_pageant()
 	_reset()
 	WorldPresence.clock_offset = base_offset
-	LoyKrathong.test_time = -1.0
 	DragonHunt.test_time = -1.0
 	print("ACCOUNT BOARDS: %s | %d checks, %d failures" % ["PASS" if failures == 0 else "FAIL", checks, failures])
 	get_tree().quit(0 if failures == 0 else 1)
@@ -46,12 +43,10 @@ func _reset() -> void:
 	for i in range(1, Game.SLOT_COUNT + 1):
 		Game.delete_save(i)
 	WeeklyCollect.reset_alts()
-	LoyKrathong.reset()
 
 
 func _at(t: float) -> void:
 	WorldPresence.clock_offset += t - WorldPresence.clock()
-	LoyKrathong.test_time = t
 	DragonHunt.test_time = t
 
 
@@ -140,6 +135,9 @@ func _dragon_hunt() -> void:
 	check(text.contains(A_NAME + " — 9000 แต้ม" + MazeBoardView.MINE_TAG), "the hunt page tags A")
 	page.free()
 	box.free()
+	# B's claims are B's alone: A's save stays as it was.
+	DragonHunt.claim_all(t)
+	check(DragonHunt.claimable(t) == 0 and int(Game._read_slot(1)[DragonHunt.KEY].got) == 1, "A's save untouched while B is played")
 	# The previous hunt's record is not this hunt's.
 	var old: Dictionary = Game._read_slot(1)
 	old[DragonHunt.KEY] = {"n": n - 1, "pts": 9000, "got": 0, "kills": 0, "golden": 0}
@@ -157,52 +155,4 @@ func _dragon_hunt() -> void:
 	check(DragonHunt.claimable(t) == DragonHunt.MILESTONES.size() - 1, "A can claim what it reached, the first already claimed (%d)" % DragonHunt.claimable(t))
 	var b := _rows_of(DragonHunt.top(t, 100000), B_NAME)
 	check(b.size() == 1 and bool(b[0].mine) and not bool(b[0].hero) and int(b[0].pts) == 300, "B offline keeps its points (%s)" % [b])
-	_reset()
-
-
-## A and B both walk the girls' stage; B is played at the result; A, played the day after
-## the festival, still gets the crown it won.
-func _pageant() -> void:
-	_at(float(LoyKrathong.RESULT_AT) - 7200.0)
-	_hero(1, A_NAME, 1)
-	Game.profile[LoyKrathong.KEY] = {"day": -1, "n": 0, "fl": 0, "pts": 15, "pg": 5000, "pgd": 1, "pgg": 1, "got": 0}
-	check(Game.save(), "A saved")
-	_hero(2, B_NAME, 1)
-	Game.profile[LoyKrathong.KEY] = {"day": -1, "n": 0, "fl": 0, "pts": 15, "pg": 4000, "pgd": 1, "pgg": 1, "got": 0}
-	check(Game.save(), "B saved and played")
-	var rows := LoyKrathong.standings(1)
-	var a := _rows_of(rows, A_NAME)
-	var b := _rows_of(rows, B_NAME)
-	check(a.size() == 1 and int(a[0].rank) == 1 and bool(a[0].mine) and not bool(a[0].hero) and int(a[0].slot) == 1, "A, not played, leads the stage with its votes (%s)" % [a])
-	check(b.size() == 1 and int(b[0].rank) == 2 and bool(b[0].hero), "B second (%s)" % [b])
-	check(LoyKrathong.hero_rank() == 2, "B's own place is 2")
-	check(_rows_of(LoyKrathong.standings(0), A_NAME).is_empty(), "A is not on the boys' stage")
-	check(String(LoyKrathong.standings(1)[0].name) == A_NAME and LoyKrathong.result_text().contains(A_NAME), "the result names A")
-	var box := VBoxContainer.new()
-	var page := LoyKrathongView._pageant(LoyKrathong.now(), func(): pass)
-	check(_labels(page).contains(A_NAME + " — 5,000 โหวต" + MazeBoardView.MINE_TAG), "the pageant page tags A (%s)" % _labels(page))
-	page.free()
-	box.free()
-	# The result while B is played: B gets the second place's prize, no title; once.
-	_at(float(LoyKrathong.RESULT_AT) + 60.0)
-	LoyKrathong.tick(LoyKrathong.now())
-	check(int(LoyKrathong.peek().got) & LoyKrathong.GOT_PRIZE != 0 and not Game.profile.flags.has(LoyKrathong.QUEEN_FLAG), "B settled at second place, no title")
-	var pieces := Game.jewel_count(LoyKrathong.PIECE)
-	check(LoyKrathong.settle() == "", "settled once")
-	LoyKrathong.tick(LoyKrathong.now())
-	check(Game.jewel_count(LoyKrathong.PIECE) == pieces, "no second prize")
-	check(Game.save(), "B saved")
-	var saved_a: Dictionary = Game._read_slot(1)
-	check(int(saved_a[LoyKrathong.KEY].got) & LoyKrathong.GOT_PRIZE == 0, "A's save untouched while B is played")
-	# A played the day after the festival: it gets the title and the first place's prize.
-	_at(float(LoyKrathong.END) + 86400.0)
-	check(Game.load_game(1), "A loads")
-	check(LoyKrathong.hero_rank() == 1, "A's place is 1")
-	LoyKrathong.tick(LoyKrathong.now())
-	check(Game.profile.flags.has(LoyKrathong.QUEEN_FLAG) and int(LoyKrathong.peek().got) & LoyKrathong.GOT_PRIZE != 0, "A gets the queen's title after the festival")
-	check(Game.jewel_count(LoyKrathong.PIECE) == 10, "and the first place's prize (%d)" % Game.jewel_count(LoyKrathong.PIECE))
-	LoyKrathong.tick(LoyKrathong.now())
-	check(Game.jewel_count(LoyKrathong.PIECE) == 10, "once")
-	var bb := _rows_of(LoyKrathong.standings(1), B_NAME)
-	check(bb.size() == 1 and bool(bb[0].mine) and not bool(bb[0].hero) and int(bb[0].rank) == 2, "B stays second, offline (%s)" % [bb])
 	_reset()

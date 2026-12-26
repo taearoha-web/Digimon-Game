@@ -146,6 +146,7 @@ static func boost_bundle(bundle: Dictionary, wanted: String, cls := "", create :
 		return {"error": "expected exactly one character named %s%s, found %d" % [wanted, "" if cls == "" else " (" + cls + ")", found.size()]}
 	var slot_key := found[0]
 	var raw: Dictionary = bundle.slots[slot_key]
+	LoyKrathongSaves.clean_profile(raw)
 	if not Game._valid_profile(raw):
 		return {"error": "the saved character does not pass the game's save check"}
 	var keep := [Game.profile, Game.has_profile]

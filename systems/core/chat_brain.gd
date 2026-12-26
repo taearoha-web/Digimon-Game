@@ -19,6 +19,9 @@ extends RefCounted
 ## and the answers are a teammate's (a priest offers to heal) or a guild mate's; a line from
 ## another member never carries an action.
 
+## The words of the Loy Krathong festival: over and no longer in the game, and heroes may
+## still ask about it or for its goods (answered with KRATHONG_GONE).
+const KRATHONG := ["ลอยกระทง", "กระทง", "นพมาศ", "ใบตอง", "เกล็ดพญานาค"]
 ## Words that mark what a line is about, checked in this order.
 const INTENTS := [
 	["bot", ["บอท", "bot", "เป็นคนจริง", "คนจริงไหม", "ai ", " ai", "เอไอ"]],
@@ -27,11 +30,10 @@ const INTENTS := [
 	["howru", ["เป็นยังไงบ้าง", "เป็นไงบ้าง", "สบายดีไหม", "สบายดีมั้ย", "เป็นไงมั่ง", "เหนื่อยไหม"]],
 	# เกาะลอยฟ้าเทพมังกร and its rare dragon (help_text "isle": the game's own numbers).
 	["isle", ["เกาะลอยฟ้า", "เทพมังกร", "มังกรแก้ว", "เกาะมังกร", "เจ็ดสี"]],
-	# The weekly rare collection (WeeklyCollect.chat_answer: the theme and its own finds).
-	# The Loy Krathong festival (LoyKrathong.chat_answer: dates, the pier, the night, the Naga).
-	["loyk", ["ลอยกระทง", "กระทง", "พญานาค", "นพมาศ", "โคมลอย", "ใบตอง"]],
+	["krathong", KRATHONG],
 	# The Christmas and New Year festival (Christmas.chat_answer: dates, gifts, the costume).
 	["xmas", ["คริสต์มาส", "คริสมาส", "ซานต้า", "ซานตา", "กล่องของขวัญ", "ปีใหม่", "เคาท์ดาวน์", "นับถอยหลัง"]],
+	# The weekly rare collection (WeeklyCollect.chat_answer: the theme and its own finds).
 	["weekly", ["ของแรร์", "สะสมของ", "สะสมแรร์", "ธีมสัปดาห์", "ธีมอะไร", "อีเว้นสัปดาห์", "อีเว้นประจำสัปดาห์", "อีเวนต์สัปดาห์"]],
 	["help", ["วิธี", "ยังไง", "ทำไง", "ทำยังไง", "สอนหน่อย", "แนะนำหน่อย", "คืออะไร", "กี่โมง", "เมื่อไหร่", "ตอนไหน", "เวลาไหน", "อีเวนต์", "อีเว้นท์", "อีเว้น", "บอสโลก", "exp x2"]],
 	["party", ["ปาร์ตี้", "ปาตี้", "ตี้", "party", "ไปด้วยกัน", "ไปด้วยไหม", "ไปล่าด้วย", "ล่าด้วยกัน", "เก็บเลเวลด้วย", "เข้ากลุ่ม", "จอยกัน", "จอยไหม"]],
@@ -88,6 +90,7 @@ const SAFE_PLUS := 6
 const ENHANCE := ["ตีบวกถึง +%d ติดชัวร์ หลังจากนั้นลุ้นเอานะ" % SAFE_PLUS, "เก็บเพชรเยอะ ๆ ก่อนค่อยตีนะ"]
 const ENHANCE_NEWS := ["เพิ่งตีบวก%eslot ติด +%eto มา ดีใจสุด ๆ", "เพิ่งตีบวก%fslot +%fnext ไม่ติด เศร้าเลย 555", "ตอนนี้อาวุธ +%wplus เกราะ +%aplus เอง"]
 const SKILL := ["สกิลใหม่เรียนจากตำรา ซื้อกับปรมาจารย์สกิลในหมู่บ้านได้เลย", "ใช้สกิลหลักบ่อยๆ ดาวสกิลจะขึ้นเอง แล้วค่อยเก็บสกิลเสริม", "สกิลใหม่ปลดตามเลเวล อย่าลืมไปดูตำราที่ปรมาจารย์สกิลนะ"]
+const KRATHONG_GONE := ["งานลอยกระทงจบไปแล้วจ้า ตอนนี้ไม่มีในเกมแล้วนะ", "ลอยกระทงจบไปแล้ว ในเกมไม่มีงานนี้แล้วล่ะ", "เรื่องลอยกระทงไม่มีในเกมแล้วนะ งานจบไปแล้ว"]
 const IDLE := ["อืม ๆ", "จริงเหรอ 555", "ใช่ ๆ", "น่าสนใจนะ", "ฮ่า ๆ เข้าใจเลย"]
 const NO := ["โอเคจ้า ไม่เป็นไร", "ได้ ตามสบายนะ", "โอเค ไว้คราวหน้า"]
 
@@ -391,8 +394,8 @@ static func _answer(intent: String, text: String, p: Dictionary, h: Dictionary, 
 			return {"reply": back if back != "" else help_text(help_topic(text)), "action": "none"}
 		"isle":
 			return {"reply": help_text("isle"), "action": "none"}
-		"loyk":
-			return {"reply": LoyKrathong.chat_answer(int(p.get("index", -1)), float(mine.get("t", WorldPresence.clock()))), "action": "none"}
+		"krathong":
+			return _say(KRATHONG_GONE, rng)
 		"xmas":
 			return {"reply": Christmas.chat_answer(int(p.get("index", -1)), float(mine.get("t", WorldPresence.clock()))), "action": "none"}
 		"weekly":

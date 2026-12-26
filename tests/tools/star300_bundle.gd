@@ -1,8 +1,8 @@
 extends Node
 ## A full late-game account (ten Lv.100 ★300 God heroes with full bags, Dragon God gear
 ## worn at +15, sky isle chests / fragments / eggs, the sky dragon mount, costumes as
-## items and worn, the weekly collection and Loy Krathong records and stacks, the dragon
-## hunt, a legend wings pair, stall lots...) as the exact cloud bundle the game uploads
+## items and worn, the weekly collection record and stacks, the dragon hunt,
+## a legend wings pair, stall lots...) as the exact cloud bundle the game uploads
 ## (Game.cloud_bundle_json), written to OUT_FILE for the account server's validateBundle:
 ##
 ##   XDG_DATA_HOME=$(mktemp -d) godot --headless --path . res://tests/tools/star300_bundle.tscn -- OUT.json
@@ -136,16 +136,6 @@ func _build(cls: StringName, slot: int) -> void:
 		WeeklyCollect.picked(WeeklyCollect.piece(th_now, k, 5))
 	for o in WeeklyCollect.OPTIONS:
 		print(cls, " wcol ", o.id, ": ", WeeklyCollect.exchange(String(o.id), t))
-	# Loy Krathong: record and stacks, krathongs, the costume.
-	var lk_t := float(LoyKrathong.START) + 3600.0 * 20.0
-	LoyKrathong.data()
-	for k in LoyKrathong.MATS.size():
-		Game.add_item(LoyKrathong.mat(k, 30))
-	for k in 4:
-		print(cls, " krathong ", k, ": ", LoyKrathong.craft(k, lk_t))
-	Game.add_item(ItemData.jewel(LoyKrathong.PIECE, 40))
-	LoyKrathong.add_points(5000)
-	print(cls, " lk costume: ", LoyKrathong.exchange_costume("pieces", lk_t))
 	# Dragon hunt.
 	DragonHunt.state(float(DragonHunt.START) + 3600.0)
 	DragonHunt.add_points(3000, "test", float(DragonHunt.START) + 3600.0)

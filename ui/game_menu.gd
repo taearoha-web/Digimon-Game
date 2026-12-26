@@ -12,9 +12,9 @@ signal dungeon_requested()
 ## เขาวงกตหนึ่งในใต้หล้า from its board tab: Main sends the hero in.
 signal maze_requested()
 
-## The event pages (DragonHunt, WeeklyCollect, LoyKrathong): not in the tab bar, opened
+## The event pages (DragonHunt, WeeklyCollect): not in the tab bar, opened
 ## from their lines in the HUD's event box under the minimap while the event runs.
-const EVENT_PAGES := [["hunt", DragonHuntView.TAB_NAME], ["weekly", WeeklyCollect.NAME], ["loyk", LoyKrathongView.TAB_NAME]]
+const EVENT_PAGES := [["hunt", DragonHuntView.TAB_NAME], ["weekly", WeeklyCollect.NAME]]
 const TABS := [
 	["character", "ตัวละคร"], ["inventory", "กระเป๋า"], ["skills", "สกิล"], ["quests", "เควสต์"], ["pass", "ภารกิจ & บัตร"], ["achievements", "ความสำเร็จ"], ["titles", "ตำแหน่ง"], ["mounts", "สัตว์ขี่"], ["league", "ลีกกิลด์"], ["reward", RewardShop.SHOP_NAME], ["maze", MazeBoardView.TAB_NAME], ["settings", "ตั้งค่า"],
 ]
@@ -232,7 +232,6 @@ func _rebuild() -> void:
 			page.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 			_content.add_child(page)
 			_page_scroll = WeeklyCollectView.build(page, _queue_rebuild) as TouchScroll
-		&"loyk": _page_scroll = LoyKrathongView.build(_content, _queue_rebuild, close_menu)
 		&"maze": _page_scroll = MazeBoardView.build(_content, _queue_rebuild, func():
 			close_menu()
 			maze_requested.emit())
@@ -245,7 +244,6 @@ func _rebuild() -> void:
 func _mark_pass_tab() -> void:
 	_mark_tab(DailyPassView.TAB_ID, DailyPassView.TAB_NAME, Game.has_profile and DailyPass.claimable() > 0)
 	_mark_tab(DragonHuntView.TAB_ID, DragonHuntView.TAB_NAME, Game.has_profile and DragonHunt.claimable() > 0)
-	_mark_tab(LoyKrathongView.TAB_ID, LoyKrathongView.TAB_NAME, Game.has_profile and LoyKrathong.on() and LoyKrathong.entry_problem() == "")
 
 
 func _mark_tab(id: StringName, text: String, ready: bool) -> void:

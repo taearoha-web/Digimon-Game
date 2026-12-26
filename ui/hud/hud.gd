@@ -133,7 +133,6 @@ var _event_label: Label
 ## The events with a page: [id, chip text (t), colour, menu page]. Their line in the event
 ## box is a button that opens the page; it shows only while the event runs.
 var EVENT_BUTTONS := [
-	[&"loyk", LoyKrathong.chip_text, LoyKrathong.COLOR, &"loyk"],
 	[&"hunt", DragonHunt.chip_text, DragonHunt.COLOR, &"hunt"],
 	[&"weekly", WeeklyCollect.chip_text, WeeklyCollect.COLOR, &"weekly"],
 	[&"xmas", Christmas.chip_text, Christmas.COLOR, &"reward"],
@@ -496,7 +495,7 @@ func _update_event_box(t: float) -> void:
 			shown += 1
 			var dot := " ●" if e[0] == &"hunt" and Game.has_profile and DragonHunt.claimable() > 0 else ""
 			button.text = text + dot + "  ›"
-	var page_lines := [LoyKrathong.chip_text(t), DragonHunt.chip_text(t), WeeklyCollect.chip_text(t), Christmas.chip_text(t)]
+	var page_lines := [DragonHunt.chip_text(t), WeeklyCollect.chip_text(t), Christmas.chip_text(t)]
 	_call_to_war(t)
 	_update_call(t)
 	for line in [Game.exp_boost_text(), SantaBox.text(), Candy.text(), GuildLeague.chip_text(t), GuildHallData.chip_text(t), boss_line] + WorldEvents.chip_lines(t):
