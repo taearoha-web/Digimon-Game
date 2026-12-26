@@ -239,12 +239,45 @@ def mechanic(p):  # a cogwheel round a spanner's star
     p.disc(0, 0, 0.09, 0)
 
 
+# The reward-shop costumes' own (characters/regalia/costumes).
+
+def sakura(p):  # a cherry blossom, its petals notched, two loose ones beside it
+    for k in range(5):
+        a = math.tau * k / 5 + math.pi / 2
+        c, s = math.cos(a), math.sin(a)
+        for off in (-0.1, 0.1):
+            leaf(p, 0.1 * c, 0.1 * s, a - off * 1.7, 0.72, 0.42)
+        p.poly([(0.58 * c, 0.58 * s), (0.95 * c - s * 0.16, 0.95 * s + c * 0.16), (0.95 * c + s * 0.16, 0.95 * s - c * 0.16)], 0)
+        p.line([(0.12 * c, 0.12 * s), (0.38 * c, 0.38 * s)], 0.045, 0)
+        p.disc(0.4 * c, 0.4 * s, 0.05, 0)
+    p.disc(0, 0, 0.09, 0)
+    leaf(p, 0.78, -0.86, 0.7, 0.34, 0.2)
+    leaf(p, -0.92, 0.62, 2.0, 0.3, 0.18)
+
+
+def midnight(p):  # a bat flying across the crescent
+    p.disc(-0.04, 0.06, 0.86)
+    p.disc(0.2, 0.2, 0.7, 0)
+    p.both([(0, 0.18), (0.07, 0.3), (0.12, 0.17), (0.3, 0.38), (0.74, 0.34), (0.6, 0.12), (0.5, -0.06), (0.36, 0.04), (0.24, -0.12), (0.13, 0.0), (0, -0.22)])
+    star(p, 0.42, 0.78, 4, 0.2, 0.26)
+
+
+def kitsune(p):  # the fox's jewel in its three tongues of fire
+    for a, long, wide in ((90, 1.0, 0.62), (142, 0.86, 0.5), (38, 0.86, 0.5)):
+        leaf(p, 0, -0.42, math.radians(a), long, wide)
+    p.disc(0, -0.36, 0.42)
+    p.disc(0, -0.34, 0.31, 0)
+    p.disc(0, -0.34, 0.2)
+    p.curl(0.66, -0.52, 0.2, 0.08, 1, 1.4, 1.2)
+
+
 def lerp(a, b, u):
     return a + (b - a) * u
 
 
 ALL = dict(warrior=warrior, defender=defender, lancer=lancer, archer=archer, assassin=assassin, gunslinger=gunslinger, mage=mage, summoner=summoner,
            lunar=lunar, priest=priest, bard=bard, parasol=parasol, darklord=darklord, muaythai=muaythai, mechanic=mechanic)
+ALL.update(sakura=sakura, midnight=midnight, kitsune=kitsune)
 
 
 def draw(name):

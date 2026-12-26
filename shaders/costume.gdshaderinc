@@ -50,6 +50,8 @@ uniform vec4 speck_color : source_color = vec4(1.0, 1.0, 1.0, 1.0);
 // Glints sweeping up the warm (gold) colours of the piece, and a slow breathing of its glow.
 uniform float shimmer = 0.0;
 uniform float pulse = 0.0;
+// Strands of fur along a tail (uv.x round it, uv.y down it), its tip breaking into locks.
+uniform float fur = 0.0;
 
 varying vec3 tint;
 varying vec2 cloth;
@@ -134,6 +136,11 @@ void fragment() {
 	if (!FRONT_FACING && pattern > 0.0) {
 		c = mix(lining_color.rgb, c, 0.15);
 		lit *= 0.3;
+	}
+	if (fur > 0.0 && cloth.y > 0.0) {
+		float lock = abs(fract(cloth.x * 9.0 + sin(cloth.y * 11.0) * 0.35) - 0.5) * 2.0;
+		float hair = abs(fract(cloth.x * 31.0 + sin(cloth.y * 17.0 + cloth.x * 40.0) * 0.4) - 0.5) * 2.0;
+		c *= 1.0 + fur * ((lock - 0.55) * 0.26 + (hair - 0.5) * 0.14) * smoothstep(0.0, 0.2, cloth.y);
 	}
 	if (shimmer > 0.0) {
 		float warm = smoothstep(0.25, 0.55, c.r - c.b) * smoothstep(0.3, 0.6, c.r);

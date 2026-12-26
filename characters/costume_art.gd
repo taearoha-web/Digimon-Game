@@ -4,18 +4,19 @@ extends RefCounted
 ## primitives, sweeps and sheets: every costume dyes the outfit (HeroVisual) and adds
 ## layers on several bones, so it still reads on a hero in the 250-star set with big
 ## wings and an aura:
-##   kitsune    nine fluffy fox tails fanned behind the hips (cream tips, swaying), big
-##              fox ears with cream insides, a fur ruff round the neck, foxfire wisps
+##   kitsune    nine lush fox tails fanned behind the hips (vermilion into cream, swaying;
+##              low to both sides under gear wings), the mask's cords, foxfire wisps
 ##   celestial  small white feathered wings (left off under gear wings), a starlit
 ##              shoulder capelet with a gold star clasp, a bright halo, twinkling stars
 ##   royal      a red velvet cape with ermine trim (a short ermine mantle under gear
 ##              wings), gold clasps and chain, a jewelled crown, gold fringed epaulettes
 ##   shadow     a demon tail with a glowing spade tip, big curled horns, purple smoke
 ##   seafoam    a fin crest and ear fins, scallop-shell pauldrons with pearls, bubbles
-##   sakura     a blossoming sakura branch hair ornament with tassels, an obi with a big
-##              bow and ribbon tails at the back, falling petals
-##   midnight   a starry night cape (a capelet under gear wings) with a high collar,
-##              crescent horns, a gold crescent moon pin, a few faint stars
+##   sakura     strands of blossoms hanging by the cheeks, the long ends of the great bow,
+##              falling petals
+##   midnight   a wide cape of the night sky cut like a bat's wings (a capelet under gear
+##              wings), star drops at the temples, a few faint stars
+##   (these three stand on a whole outfit of their own: regalia/costumes/<id>_costume.gd)
 ##   loykrathong the Loy Krathong festival's costume (LoyKrathong, exchanged for pieces or
 ##              festival points): a gold lotus crown with a tiered spire and ear ornaments,
 ##              a gold sabai across the chest with a jewelled collar and a hanging end, a
@@ -60,7 +61,7 @@ const BOUNDS := AABB(Vector3(-0.9, -0.3, -0.9), Vector3(1.8, 1.9, 1.8))
 
 ## The bones each costume dresses and the part built on each.
 const PARTS := {
-	"kitsune": [["Head", "head"], ["Chest", "ruff"], ["Hips", "tails"]],
+	"kitsune": [["Head", "head"], ["Hips", "tails"]],
 	"celestial": [["Head", "head"], ["Chest", "back"]],
 	"royal": [["Head", "head"], ["Chest", "back"], ["LeftUpperArm", "arm_l"], ["RightUpperArm", "arm_r"]],
 	"shadow": [["Head", "head"], ["Hips", "tail"]],
@@ -75,7 +76,7 @@ const PARTS := {
 ## Each layer's look: sway (tip offset in model units), speed and lag down the piece,
 ## glow share, and for the cloth sheets the pattern, trim and lining (costume.gdshaderinc).
 const STYLE := {
-	"kitsune": {"solid": {"sway": Vector3(0.03, 0.012, 0.022), "speed": 1.35, "lag": 2.4}},
+	"kitsune": {"solid": {"sway": Vector3(0.034, 0.014, 0.024), "speed": 1.3, "lag": 2.4, "fur": 1.0}},
 	"celestial": {"solid": {"sway": Vector3(0.0, 0.012, -0.018), "speed": 1.1, "lag": 1.0, "glow": 0.03},
 		"sheet": {"pattern": 2.0, "trim": Color("ffd56a"), "trim_width": 0.06, "lining": Color("cfd6ff"), "speck": Color("ffe28a"), "glow": 0.08, "sway": Vector3(0.004, 0.0, -0.01), "speed": 1.3}},
 	"royal": {"solid": {"sway": Vector3(0.006, 0.0, 0.008), "speed": 2.0, "lag": 1.0, "glow": 0.05},
@@ -85,10 +86,9 @@ const STYLE := {
 	"seafoam": {"solid": {"glow": 0.1},
 		"sheet": {"sway": Vector3(0.006, 0.006, -0.012), "speed": 1.7, "lag": 1.5, "glow": 0.06, "lining": Color("a6ecf6"), "trim": Color("f2feff"), "trim_width": 0.06}},
 	"sakura": {"solid": {"sway": Vector3(0.014, 0.0, -0.014), "speed": 1.5, "lag": 2.0},
-		"sheet": {"sway": Vector3(0.02, 0.0, -0.03), "speed": 1.4, "lag": 2.2, "trim": Color("ffd24a"), "trim_width": 0.07, "lining": Color("ffd0e2")}},
-	"midnight": {"solid": {"glow": 0.06},
-		"sheet": {"pattern": 1.0, "trim": Color("c9d4ff"), "trim_width": 0.03, "lining": Color("3a2a6a"), "speck": Color("eaf0ff"), "sway": Vector3(0.01, 0.0, -0.03), "speed": 1.15, "lag": 2.6},
-		"sheet2": {"pattern": 1.0, "trim": Color("c9d4ff"), "trim_width": 0.12, "lining": Color("2a1f55"), "speck": Color("eaf0ff")}},
+		"sheet": {"sway": Vector3(0.026, 0.0, -0.034), "speed": 1.4, "lag": 2.2, "trim": Color("f0b850"), "trim_width": 0.045}},
+	"midnight": {"solid": {"sway": Vector3(0.012, 0.0, -0.012), "speed": 1.5, "lag": 2.0, "glow": 0.06},
+		"sheet": {"pattern": 1.0, "trim": Color("c4cdea"), "trim_width": 0.02, "lining": Color("5a50b4"), "speck": Color("f4f8ff"), "sway": Vector3(0.012, 0.0, -0.034), "speed": 1.15, "lag": 2.6, "glow": 0.05}},
 	"dragon_god": {"solid": {"sway": Vector3(0.05, 0.016, 0.02), "speed": 1.15, "lag": 3.0, "glow": 0.05},
 		"sheet": {"pattern": 4.0, "trim": Color("ffd24a"), "trim_width": 0.05, "lining": Color("0d4a40"), "speck": Color("b8ffe0"), "sway": Vector3(0.01, 0.0, -0.03), "speed": 1.2, "lag": 2.6, "glow": 0.04},
 		"sheet2": {"pattern": 4.0, "trim": Color("ffd24a"), "trim_width": 0.11, "lining": Color("0d4a40"), "speck": Color("b8ffe0"), "glow": 0.04}},
@@ -171,7 +171,7 @@ static func mesh_of(id: String, part: String, winged: bool) -> ArrayMesh:
 		return _meshes[key]
 	var b := _builder()
 	match id:
-		"kitsune": _kitsune(b, part)
+		"kitsune": _kitsune(b, part, winged)
 		"celestial": _celestial(b, part, winged)
 		"royal": _royal(b, part, winged)
 		"shadow": _shadow(b, part)
@@ -257,6 +257,7 @@ static func _material(id: String, layer: String, outlined: bool) -> ShaderMateri
 	mat.set_shader_parameter("glow", 1.1 if layer == "glow" else float(style.get("glow", 0.0)))
 	mat.set_shader_parameter("shimmer", float(style.get("shimmer", 0.0)))
 	mat.set_shader_parameter("pulse", float(style.get("pulse", 0.0)))
+	mat.set_shader_parameter("fur", float(style.get("fur", 0.0)))
 	if layer == "sheet" or layer == "sheet2":
 		mat.set_shader_parameter("pattern", float(style.get("pattern", 0.0)))
 		mat.set_shader_parameter("trim_color", style.get("trim", Color.WHITE))
@@ -407,7 +408,9 @@ static func _surface(b: Dictionary, layer: String, rows: int, cols: int, pos: Ca
 
 ## A tube along `pts` (sides around), radius(t), colour(t), sway data free(t) and an
 ## optional ridge(angle, t) multiplier for tufts; the first ring is closed with a cap.
-static func _sweep(b: Dictionary, layer: String, pts: Array, sides: int, radius: Callable, color: Callable, free: Callable, ridge := Callable()) -> void:
+## locks: every other strand of the skin runs this far ahead of its neighbour in colour, so
+## a coat's colours meet in tongues.
+static func _sweep(b: Dictionary, layer: String, pts: Array, sides: int, radius: Callable, color: Callable, free: Callable, ridge := Callable(), locks := 0.0) -> void:
 	var rows := pts.size()
 	var tangent := []
 	for i in rows:
@@ -437,7 +440,7 @@ static func _sweep(b: Dictionary, layer: String, pts: Array, sides: int, radius:
 			var m: float = ridge.call(a, t) if ridge.is_valid() else 1.0
 			P.append((pts[i] as Vector3) + dir * r * m)
 			N.append(dir)
-			C.append(col)
+			C.append(col if locks == 0.0 or k % 2 == 0 else color.call(clampf(t + locks * (1.0 if k % 4 == 1 else 0.6), 0.0, 1.0)))
 			U.append(Vector2(float(k) / float(sides), t))
 			F.append(fr)
 	_grid(b, layer, rows, cols, P, N, C, U, F)
@@ -576,66 +579,71 @@ static func _crescent(r: float, thin := 0.55, n := 12) -> Array:
 	return out
 
 
+## A cord hanging from `top`, swaying from its root: sway data for what is threaded on it
+## at u (0..1) is Vector2(u, phase), its place _on_cord(top, length, u).
+static func _cord(b: Dictionary, top: Vector3, length: float, phase: float, thick: float, color: Color, low: Color) -> void:
+	var pts := []
+	for i in 7:
+		pts.append(_on_cord(top, length, i / 6.0))
+	# (On the glow layer, which has no outline: a line round a thread would drown it.)
+	_sweep(b, "glow", pts, 5, func(_t: float) -> float: return thick, func(t: float) -> Color: return color.lerp(low, t),
+		func(t: float) -> Vector2: return Vector2(t, phase))
+
+
+static func _on_cord(top: Vector3, length: float, u: float) -> Vector3:
+	return top + Vector3(signf(top.x) * 0.02 * sin(PI * u), -length * u, -0.012 * u)
+
+
 # --- Kitsune (จิ้งจอกเก้าหาง) ------------------------------------------------------------
 
-const FOX := Color("f47a26")
-const FOX_DEEP := Color("d85a16")
-const FOX_LIGHT := Color("ff9d4a")
-const FOX_CREAM := Color("fff3e2")
-const FOX_TIP := Color("4a2414")
+const FOX_EMBER := Color("bc6038")
+const FOX := Color("ea9460")
+const FOX_LIGHT := Color("f6b283")
+const FOX_PEACH := Color("ffd9b6")
+const FOX_CREAM := Color("fffaf2")
+const FOX_CORD := Color("d8281c")
 
 
-static func _kitsune(b: Dictionary, part: String) -> void:
+static func _kitsune(b: Dictionary, part: String, winged: bool) -> void:
 	match part:
 		"head":
-			for side in [-1.0, 1.0]:
-				var base := Vector3(side * 0.142, 0.915, -0.005)
-				var tilt := Basis(Vector3.FORWARD, side * deg_to_rad(20.0)) * Basis(Vector3.UP, side * deg_to_rad(-14.0)) * Basis(Vector3.RIGHT, deg_to_rad(-8.0))
-				var outer := [Vector2(-0.07, 0), Vector2(-0.058, 0.08), Vector2(-0.03, 0.16), Vector2(0, 0.205), Vector2(0.03, 0.16), Vector2(0.058, 0.08), Vector2(0.07, 0)]
-				var rims := []
-				for q in outer:
-					rims.append(FOX_TIP if q.y > 0.15 else (FOX_DEEP if q.y < 0.01 else FOX))
-				_flat(b, "solid", outer, Transform3D(tilt, base), 0.026, FOX_LIGHT, rims)
-				var inner := []
-				for q in outer:
-					inner.append(Vector2(q.x * 0.6, q.y * 0.7 + 0.012))
-				_flat(b, "solid", inner, Transform3D(tilt, base + tilt * Vector3(0, 0, 0.018)), 0.01, FOX_CREAM, Color("ffd2b8"))
-				# A tuft of cream fur at the ear's root.
-				_prim(b, "solid", MeshKit.cone(), FOX_CREAM, base + tilt * Vector3(side * 0.02, 0.02, 0.03), Vector3(0.05, 0.07, 0.03), Vector3.ZERO, Vector2.ZERO, tilt * Basis(Vector3.FORWARD, side * 0.5))
-		"ruff":
-			var n := 18
-			for k in n:
-				var a := TAU * float(k) / float(n)
-				var ring := Vector3(sin(a) * 0.118, 0.585, 0.035 + cos(a) * 0.104)
-				var out := Vector3(sin(a), -0.55, cos(a) * 0.9)
-				var col := FOX_CREAM if k % 2 == 0 else Color("ffe6c8")
-				_prim(b, "solid", MeshKit.cone(), col, ring + out.normalized() * 0.03, Vector3(0.062, 0.085, 0.045), Vector3.ZERO, Vector2.ZERO, _along(out) * Basis(Vector3.UP, a))
-			_prim(b, "solid", MeshKit.torus(), FOX_CREAM, Vector3(0, 0.592, 0.035), Vector3(0.27, 0.32, 0.245))
-			# A red tassel cord with a little gold bell at the throat.
-			_prim(b, "solid", MeshKit.torus(), Color("d8243a"), Vector3(0, 0.565, 0.04), Vector3(0.26, 0.12, 0.24), Vector3(8, 0, 0))
-			_prim(b, "solid", _dot(), Color("ffd24a"), Vector3(0, 0.535, 0.158), Vector3.ONE * 0.034)
+			# The mask's two cords behind the left ear, a gold bead and a tassel on each.
+			for k in 2:
+				var top := Vector3(0.238 - 0.012 * k, 0.845, 0.03 - 0.034 * k)
+				var long := 0.15 + 0.04 * k
+				var phase := 0.9 * k
+				_cord(b, top, long, phase, 0.0055, Color("a81c12"), Color("a81c12"))
+				var low := _on_cord(top, long, 0.72)
+				_prim(b, "solid", _dot(), Color("ffc93e"), low, Vector3.ONE * 0.026, Vector3.ZERO, Vector2(0.72, phase))
+				_prim(b, "solid", MeshKit.cone(), FOX_CORD, low + Vector3(0, -0.046, -0.004), Vector3(0.034, 0.076, 0.034), Vector3.ZERO, Vector2(1.0, phase))
 		"tails":
-			var root := Vector3(0, 0.305, -0.055)
+			# Four to each side and the ninth trailing low between them, so that from behind the
+			# head and the shoulders stay in sight. Under wings they lie lower still.
+			var root := Vector3(0, 0.33, -0.085)
 			for k in 9:
-				var s := (float(k) - 4.0) / 4.0
-				var th := s * deg_to_rad(88.0)
-				var length := 0.47 - 0.07 * absf(s)
-				var outward := Vector3(sin(th), cos(th), 0)
-				var p0 := root + Vector3(s * 0.025, -0.01 * absf(s), 0)
-				# Every other tail sits further back, so the fan layers instead of fusing.
-				var depth := -0.19 - 0.05 * (1.0 - absf(s)) - (0.07 if k % 2 == 1 else 0.0)
-				var curl := Vector3(-sin(th) * 0.09, 0.03 - 0.04 * absf(s), depth + 0.07)
-				var pts := _bezier(p0, p0 + Vector3(s * 0.03, -0.06, -0.13), p0 + outward * length * 0.66 + Vector3(0, 0, depth),
-					p0 + outward * length + curl, 13)
-				var fat := 0.058 - 0.008 * absf(s)
-				var phase := float(k) * 0.71
-				_sweep(b, "solid", pts, 10,
-					func(t: float) -> float: return maxf(0.016, fat * pow(maxf(sin(PI * pow(t, 0.72)), 0.0), 0.62)),
-					func(t: float) -> Color:
-						var c := FOX_DEEP.lerp(FOX, smoothstep(0.0, 0.25, t)).lerp(FOX_LIGHT, smoothstep(0.35, 0.62, t) * 0.6)
-						return c.lerp(FOX_CREAM, smoothstep(0.66, 0.8, t)),
+				var hand := 1.0 if k % 2 == 0 else -1.0
+				var i := k / 2
+				var th: float = deg_to_rad(([96.0, 80.0, 112.0, 130.0] if winged else [27.0, 55.0, 82.0, 108.0])[i % 4] as float) * hand
+				var length: float = ([0.6, 0.52, 0.52, 0.42] if winged else [0.86, 0.8, 0.72, 0.6])[i % 4]
+				var fat: float = [0.098, 0.102, 0.098, 0.088][i % 4]
+				var depth := -0.17 - 0.07 * (i % 2) - (0.02 if hand > 0.0 else 0.0)
+				var out := Vector3(sin(th), cos(th), 0)
+				# The belly of the S bows downwards and out, the tip turns up again.
+				var bow := Vector3(cos(th), -sin(th), 0) * hand
+				var belly := 0.12 + 0.03 * i
+				var tip := 0.1 + 0.05 * i
+				var ctrl := [root + Vector3(hand * 0.03, 0.0, 0.03), root + Vector3(hand * 0.05, -0.03, depth * 0.7) + out * length * 0.12,
+					root + out * length * 0.42 + bow * length * belly + Vector3(0, 0, depth * 1.15), root + out * length * 0.72 + bow * length * belly * 0.7 + Vector3(0, 0, depth * 1.1),
+					root + out * length * 0.93 - bow * length * tip * 0.3 + Vector3(0, 0, depth), root + out * length * 1.02 - bow * length * tip * 1.7 + Vector3(0, 0, depth * 0.9)]
+				if k == 8:
+					ctrl = [root, root + Vector3(0.03, -0.07, -0.1), root + Vector3(0.09, -0.15, -0.2), root + Vector3(0.07, -0.2, -0.32), root + Vector3(-0.06, -0.17, -0.4), root + Vector3(-0.17, -0.04, -0.4)]
+					fat = 0.086
+				var phase := k * 0.71
+				_sweep(b, "solid", _spline(ctrl, 3), 14,
+					func(t: float) -> float: return maxf(0.003, fat * (0.28 + 0.72 * smoothstep(0.0, 0.56, t)) * pow(1.0 - pow(t, 4.0), 0.85)),
+					func(t: float) -> Color: return FOX_EMBER.lerp(FOX, smoothstep(0.02, 0.3, t)).lerp(FOX_LIGHT, smoothstep(0.3, 0.56, t)).lerp(FOX_PEACH, smoothstep(0.6, 0.72, t)).lerp(FOX_CREAM, smoothstep(0.7, 0.78, t)),
 					func(t: float) -> Vector2: return Vector2(t, phase),
-					func(a: float, t: float) -> float: return 1.0 + 0.16 * cos(5.0 * a + t * 9.0 + phase) * smoothstep(0.12, 0.4, t))
+					func(a: float, t: float) -> float: return 1.0 + 0.15 * absf(cos(3.5 * a + t * 4.0 + phase)) * smoothstep(0.1, 0.4, t), 0.09)
 
 
 # --- Celestial (เทวดาแสงดาว) ---------------------------------------------------------------
@@ -888,13 +896,11 @@ static func _seafoam(b: Dictionary, part: String) -> void:
 const PETAL := Color("ffb6d3")
 const PETAL_EDGE := Color("ff86b6")
 const PETAL_HEART := Color("fff2f7")
-const BARK := Color("5b3a2a")
 const OBI := Color("e23f78")
-const OBI_LIGHT := Color("ff7fac")
 
 
 ## A five-petal blossom facing `normal` at `at`.
-static func _blossom(b: Dictionary, at: Vector3, normal: Vector3, size: float, turn := 0.0) -> void:
+static func _blossom(b: Dictionary, at: Vector3, normal: Vector3, size: float, turn := 0.0, free := Vector2.ZERO) -> void:
 	var n := normal.normalized()
 	var x := n.cross(Vector3.UP if absf(n.y) < 0.9 else Vector3.RIGHT).normalized()
 	var y := n.cross(x).normalized()
@@ -902,97 +908,81 @@ static func _blossom(b: Dictionary, at: Vector3, normal: Vector3, size: float, t
 		var a := turn + TAU * float(k) / 5.0
 		var dir := x * cos(a) + y * sin(a)
 		var xf := _plane(at + dir * size * 0.08 + n * 0.004 * float(k % 2), dir.cross(n), dir, size)
-		_flat(b, "solid", _ellipse(0.42, 0.6, 10, 0.35).map(func(q: Vector2) -> Vector2: return q + Vector2(0, 0.55)), xf, 0.05, PETAL_HEART, PETAL_EDGE.lerp(PETAL, 0.4))
-	_prim(b, "glow", _dot(), Color("ffd84a"), at + n * size * 0.06, Vector3.ONE * size * 0.38)
+		_flat(b, "solid", _ellipse(0.42, 0.6, 8, 0.35).map(func(q: Vector2) -> Vector2: return q + Vector2(0, 0.55)), xf, 0.05, PETAL_HEART, PETAL_EDGE.lerp(PETAL, 0.4), free)
+	_prim(b, "solid", _dot(), Color("ffc93e"), at + n * size * 0.06, Vector3.ONE * size * 0.38, Vector3.ZERO, free)
 
 
 static func _sakura(b: Dictionary, part: String) -> void:
 	match part:
 		"head":
-			var ctrl := [Vector3(-0.1, 0.985, 0.1), Vector3(-0.19, 0.945, 0.03), Vector3(-0.255, 0.87, -0.05), Vector3(-0.27, 0.78, -0.11)]
-			var twig := _spline(ctrl, 4)
-			_sweep(b, "solid", twig, 6, func(t: float) -> float: return lerpf(0.013, 0.006, t), func(_t: float) -> Color: return BARK, func(_t: float) -> Vector2: return Vector2.ZERO)
-			var spots := [[0.0, 0.066], [0.3, 0.08], [0.55, 0.072], [0.8, 0.064], [1.0, 0.05]]
-			var centre := Vector3(0, 0.75, -0.02)
-			for k in spots.size():
-				var at: Vector3 = twig[int(round(float(spots[k][0]) * float(twig.size() - 1)))]
-				var out := (at - centre).normalized()
-				_blossom(b, at + out * 0.018, out + Vector3(0, 0.0, 0.35), float(spots[k][1]), float(k) * 0.9)
-			for k in 2:
-				var at: Vector3 = twig[4 + k * 5]
-				var out := (at - centre).normalized()
-				var xf := _plane(at + out * 0.01, out.cross(Vector3.UP), Vector3(0, -0.4, 1.0) if k == 0 else Vector3(0, 0.8, -0.6), 1.0)
-				_flat(b, "solid", _leaf(0.06, 0.03), xf, 0.005, Color("9be27e"), Color("5aa84a"))
-			# Two tassels of pink cord with a bead, hanging from the branch.
-			for k in 2:
-				var top: Vector3 = twig[twig.size() - 2 - k * 3] + Vector3(-0.012, -0.01, 0)
-				var pts := _bezier(top, top + Vector3(-0.01, -0.05, 0), top + Vector3(-0.012, -0.1, 0.0), top + Vector3(-0.008, -0.15 + 0.03 * k, 0.0), 7)
-				var phase := float(k) * 1.3
-				_sweep(b, "solid", pts, 5, func(_t: float) -> float: return 0.0055, func(t: float) -> Color: return OBI_LIGHT.lerp(OBI, t),
-					func(t: float) -> Vector2: return Vector2(t, phase))
-				_prim(b, "solid", _dot(), Color("ffd24a"), pts[pts.size() - 1], Vector3.ONE * 0.022, Vector3.ZERO, Vector2(1.0, phase))
+			# Strands of the hair pin beside the cheeks: two under the bough, one across.
+			for k in 3:
+				var hand := -1.0 if k == 2 else 1.0
+				var top := Vector3(hand * (0.25 - 0.012 * k), 0.86 - 0.01 * k, 0.045 - 0.04 * (k % 2))
+				var long: float = [0.21, 0.16, 0.18][k]
+				var phase := k * 1.3
+				_cord(b, top, long, phase, 0.004, Color("c08a34"), Color("c08a34"))
+				for i in 3:
+					var u: float = [0.16, 0.5, 0.86][i]
+					_blossom(b, _on_cord(top, long, u), Vector3(hand * 0.6, 0.1, 0.9), 0.034 - 0.003 * i, i * 0.7, Vector2(u, phase))
+				_prim(b, "glow", _dot(), Color("d0417c"), _on_cord(top, long, 1.0) + Vector3(0, -0.026, 0), Vector3(0.022, 0.036, 0.022), Vector3.ZERO, Vector2(1.0, phase))
 		"obi":
-			# The obi round the waist, a gold cord, and the big bow at the back.
-			_prim(b, "solid", MeshKit.cylinder(), OBI, Vector3(0, 0.392, 0.035), Vector3(0.292, 0.066, 0.268))
-			_prim(b, "solid", MeshKit.torus(), Color("ffd24a"), Vector3(0, 0.392, 0.035), Vector3(0.302, 0.09, 0.278))
-			_prim(b, "solid", MeshKit.torus(), PETAL_HEART, Vector3(0, 0.425, 0.035), Vector3(0.296, 0.06, 0.272))
-			_prim(b, "solid", MeshKit.torus(), PETAL_HEART, Vector3(0, 0.359, 0.035), Vector3(0.296, 0.06, 0.272))
-			var knot := Vector3(0, 0.4, -0.112)
-			for side in [-1.0, 1.0]:
-				var loop_at := knot + Vector3(side * 0.085, 0.03, -0.022)
-				var turn := Basis(Vector3.FORWARD, side * deg_to_rad(-22.0))
-				_prim(b, "solid", MeshKit.sphere_low(), OBI_LIGHT, loop_at, Vector3(0.15, 0.1, 0.05), Vector3.ZERO, Vector2.ZERO, turn)
-				_prim(b, "solid", MeshKit.torus(), OBI, loop_at + Vector3(0, 0, -0.012), Vector3(0.15, 0.3, 0.1), Vector3.ZERO, Vector2.ZERO, turn * Basis(Vector3.RIGHT, PI * 0.5))
-				# A ribbon tail hanging down from the knot.
-				_surface(b, "sheet", 10, 4,
+			# The long ends of the bow, from its knot nearly to the heels.
+			for k in 4:
+				var hand := 1.0 if k % 2 == 0 else -1.0
+				var under := k > 1
+				var knot := Vector3(hand * 0.022, 0.375, -0.262 if under else -0.284)
+				var fall := 0.33 if under else 0.255
+				var away := 0.17 if under else 0.075
+				_surface(b, "sheet", 12, 6,
 					func(u: float, v: float) -> Vector3:
-						var w := lerpf(0.05, 0.064, v)
-						var vcut := (1.0 - absf(u * 2.0 - 1.0)) * 0.035 * smoothstep(0.85, 1.0, v)
-						return knot + Vector3(side * (0.018 + v * 0.05) + (u - 0.5) * w, -0.02 - v * 0.21 + vcut, -0.03 - v * 0.035),
-					func(_u: float, v: float) -> Color: return OBI.lerp(OBI_LIGHT, v * 0.5),
-					func(_u: float, v: float) -> Vector2: return Vector2(v, side * 0.8),
+						var w := lerpf(0.05, 0.12, pow(v, 0.7))
+						# The end is cut like a petal: round, notched in the middle.
+						var hem := v * (1.0 - 0.13 * smoothstep(0.75, 1.0, v) * (pow(absf(u * 2.0 - 1.0), 2.0) + 0.9 * maxf(0.0, 1.0 - absf(u * 2.0 - 1.0) * 2.6)))
+						var fold := sin(u * PI * 3.0) * 0.012 * sin(PI * minf(v * 1.4, 1.0))
+						return knot + Vector3(hand * away * pow(v, 0.8) + (u - 0.5) * w, -hem * fall, -0.05 * sin(PI * v * 0.8) - 0.015 * v + fold),
+					func(_u: float, v: float) -> Color: return Color("b01f5c").lerp(OBI, smoothstep(0.0, 0.4, v)).lerp(PETAL, smoothstep(0.35, 0.8, v)).lerp(PETAL_HEART, smoothstep(0.75, 1.0, v)),
+					func(_u: float, v: float) -> Vector2: return Vector2(v, hand * 0.8 + (0.6 if under else 0.0)),
 					func(_p: Vector3) -> Vector3: return Vector3(0, 0, -1))
-			_prim(b, "solid", MeshKit.sphere_low(), OBI, knot + Vector3(0, 0.01, -0.03), Vector3(0.062, 0.07, 0.05))
-			_prim(b, "glow", _dot(), Color("ffd24a"), knot + Vector3(0, 0.01, -0.056), Vector3(0.026, 0.026, 0.014))
 
 
 # --- Midnight (ราตรีสีนิล) -------------------------------------------------------------------
 
-const NIGHT := Color("1d2048")
-const NIGHT_DEEP := Color("0b0c24")
-const MOON := Color("ffe28a")
-const SILVER := Color("c9d4ff")
+const NIGHT := Color("38438f")
+const NIGHT_HEM := Color("8c88d2")
+const SILVER := Color("d3dcf2")
 
 
 static func _midnight(b: Dictionary, part: String, winged: bool) -> void:
 	match part:
 		"head":
-			for side in [-1.0, 1.0]:
-				# Slim crescents rising from the crown, their tips turned towards each other.
-				var ctrl := [Vector3(side * 0.09, 0.935, 0.03), Vector3(side * 0.145, 1.0, 0.01), Vector3(side * 0.16, 1.075, -0.03),
-					Vector3(side * 0.13, 1.135, -0.05), Vector3(side * 0.075, 1.16, -0.04)]
-				_sweep(b, "solid", _spline(ctrl, 4), 8,
-					func(t: float) -> float: return 0.032 * pow(1.0 - t, 0.85) + 0.003,
-					func(t: float) -> Color: return Color("2a2e66").lerp(Color("aab6f2"), smoothstep(0.05, 0.55, t)).lerp(Color("f6f8ff"), smoothstep(0.65, 1.0, t)),
-					func(_t: float) -> Vector2: return Vector2.ZERO)
-				_flat(b, "glow", _star(0.022, 0.009, 4), Transform3D(Basis.IDENTITY, Vector3(side * 0.112, 0.94, 0.07)), 0.006, Color.WHITE, SILVER)
+			# Star drops on fine chains behind the temples.
+			for k in 4:
+				var hand := 1.0 if k % 2 == 0 else -1.0
+				var top := Vector3(hand * (0.236 if k < 2 else 0.226), 0.86, 0.03 if k < 2 else -0.02)
+				var long := 0.17 if k < 2 else 0.12
+				var phase := k * 0.8
+				_cord(b, top, long, phase, 0.003, Color("a4b0d0"), Color("a4b0d0"))
+				var low := _on_cord(top, long, 1.0)
+				_flat(b, "glow", _star(0.03, 0.011, 4), Transform3D(Basis(Vector3.UP, hand * 0.7), low + Vector3(0, -0.02, 0)), 0.008, Color.WHITE, SILVER, Vector2(1.0, phase))
+				_prim(b, "glow", _dot(), Color("8fb4e8"), _on_cord(top, long, 0.5), Vector3.ONE * 0.018, Vector3.ZERO, Vector2(0.5, phase))
 		"back":
-			# A high collar behind the neck, then the night cape (a capelet under wings).
-			_surface(b, "sheet2", 5, 17,
+			# The night sky from shoulder to heel: ribs run to the points of the hem like the
+			# fingers of a bat's wing. Under wings it is cut off below the shoulder blades.
+			var ribs := 4.0 if winged else 6.0
+			var long := 0.21 if winged else 0.555
+			var wide := 0.215 if winged else 0.47
+			_surface(b, "sheet", 9 if winged else 18, 25 if winged else 31,
 				func(u: float, v: float) -> Vector3:
-					var phi := (u * 2.0 - 1.0) * 1.45
-					var rad := lerpf(0.112, 0.17, v * v)
-					var tooth := 0.02 * absf(sin(u * PI * 5.0)) * v
-					return Vector3(sin(phi) * rad * 1.05, 0.585 + v * 0.13 + tooth, 0.035 - cos(phi) * rad),
-				func(_u: float, v: float) -> Color: return NIGHT_DEEP.lerp(NIGHT, v),
-				func(_u: float, _v: float) -> Vector2: return Vector2.ZERO,
-				func(p: Vector3) -> Vector3: return Vector3(p.x, 0.0, p.z - 0.035))
-			if winged:
-				_capelet(b, "sheet", 0.615, 0.22, 1.35, 0.112, 0.22, NIGHT, NIGHT_DEEP, 4.0, 0.14)
-			else:
-				_long_cape(b, "sheet", 0.6, 0.52, 0.3, 0.58, NIGHT, NIGHT_DEEP, 3.0)
-			_flat(b, "glow", _crescent(0.036), Transform3D(Basis(Vector3.FORWARD, deg_to_rad(-25.0)), Vector3(0.07, 0.545, 0.132)), 0.01, Color("fff4c8"), MOON)
-			_flat(b, "glow", _star(0.018, 0.007, 4), Transform3D(Basis.IDENTITY, Vector3(0.105, 0.575, 0.128)), 0.005, Color.WHITE, MOON)
+					var s := u * 2.0 - 1.0
+					var web := absf(sin(PI * u * ribs))
+					var vv := v * (1.0 - (0.3 if winged else 0.15) * web * smoothstep(0.5, 1.0, v))
+					var half := lerpf(0.15, wide, pow(vv, 0.75))
+					var round_ := lerpf(0.09, 0.12, vv) * (1.0 - s * s)
+					return Vector3(s * half, 0.605 - vv * (long - 0.05 * s * s) + 0.012 * s * s, -0.03 - round_ - 0.1 * smoothstep(0.0, 0.55, vv * long / 0.555) - 0.07 * vv * long / 0.555 + web * 0.03 * smoothstep(0.08, 0.6, vv)),
+				func(_u: float, v: float) -> Color: return NIGHT.lerp(NIGHT_HEM, smoothstep(0.35, 1.0, v)),
+				func(_u: float, v: float) -> Vector2: return Vector2(pow(v, 1.2) * (0.5 if winged else 1.0), 0.0),
+				func(p: Vector3) -> Vector3: return Vector3(p.x * 0.3, 0.0, -1.0))
 
 
 # --- Dragon god (ชุดคอสตูมมังกรหยก, เกาะลอยฟ้าเทพมังกร) ----------------------------------------------
