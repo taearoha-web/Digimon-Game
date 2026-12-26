@@ -57,6 +57,7 @@ func _ready() -> void:
 
 ## Kept on its feet between the steps: the field's monsters hunt the hero while it waits.
 var tough := true
+var _fallen: Hero = null
 
 
 func _process(_delta: float) -> void:
@@ -65,6 +66,16 @@ func _process(_delta: float) -> void:
 	var hero: Hero = main.zone.hero
 	if hero != null and is_instance_valid(hero) and not hero.is_dead():
 		Game.profile["hp"] = int(hero.stats.get("max_hp", 1))
+		# (A bare Lv.24 mage has 390 HP and one dash takes 316 of it: two in one frame are a fall.)
+		hero._invulnerable_until = Time.get_ticks_msec() + 500
+	elif hero != null and is_instance_valid(hero) and hero != _fallen:
+		# A fall between the steps sends the hero to the village and spoils the rest: say why.
+		_fallen = hero
+		var near: Array = []
+		for m in get_tree().get_nodes_in_group("mobs"):
+			if is_instance_valid(m) and (m as Node3D).global_position.distance_to(hero.global_position) < 12.0:
+				near.append("%s %.1f m" % [m.name, (m as Node3D).global_position.distance_to(hero.global_position)])
+		print("[%s] the hero fell in %s (max hp %d, duel %s), near: %s, last said: %s" % [role, main.zone.zone_id, int(hero.stats.get("max_hp", 1)), main.duel.state, near, said.slice(-4)])
 
 
 func _secs(s: float) -> void:

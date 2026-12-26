@@ -419,6 +419,15 @@ func _summons() -> void:
 	var wolverine := ClassData.find_skill(&"archer", "recall_wolverine")
 	check(Game.equip_skill("recall_wolverine", 0), "summon skill can be put on the bar")
 	var before := get_tree().get_nodes_in_group("mobs").size()
+	# Beside a monster: where the map lets the hero in, none may stand within the wolves' reach.
+	var prey: Mob = null
+	for node in get_tree().get_nodes_in_group("mobs"):
+		var m := node as Mob
+		if m != null and not m.is_dead() and (prey == null or m.global_position.distance_to(hero.global_position) < prey.global_position.distance_to(hero.global_position)):
+			prey = m
+	if prey != null:
+		print("  the nearest monster stands %.1f m from the entrance" % prey.global_position.distance_to(hero.global_position))
+		hero.global_position = prey.global_position + Vector3(3.0, 0.3, 0.0)
 	hero.cooldowns.clear()
 	hero.use_skill(0)
 	await _wait(0.9)
