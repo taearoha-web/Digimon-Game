@@ -307,7 +307,7 @@ static func text_of(id: String, facet: String, n: String, h: Dictionary, p: Dict
 				return "ตายบ่อยเอา%s มันฮีลเราได้ ชอบแรงเอา%s ชอบถึกเอา%s" % [names[1], names[0], names[2]]
 			return "สัตว์เลี้ยงมี %d ตัว %s กับ %s ช่วยตีและมีท่าเพิ่มตามเลเวลเรา" % [PetData.PETS.size(), " ".join(names.slice(0, 2)), names[2]]
 		"santabox":
-			return _santa()
+			return _santa(facet)
 		"newyear":
 			if t >= float(Christmas.END):
 				return "ปีใหม่ผ่านไปแล้วนะ ไว้ปีหน้ามานับถอยหลังด้วยกันใหม่"
@@ -376,8 +376,12 @@ static func _maze(facet: String, n: String, t: float) -> String:
 	return "%s เข้าได้ตอน Lv.%d ใครคิลเยอะสุดในสัปดาห์ได้ยศหนึ่งในใต้หล้า ข้างในตีกันได้หมด" % [MazeWar.TITLE, MazeWar.MIN_LEVEL]
 
 
-static func _santa() -> String:
-	return "กล่องซานต้าแลกในร้านแลกของรางวัล เปิดแล้วสุ่มได้ %s อย่างใดอย่างหนึ่ง คูณ %s นาน %d ชั่วโมง โชคดีได้ครบทุกอย่าง" % [" ".join(SantaBox.KIND_NAMES), " หรือ ".join(SantaBox.MULTS.map(func(x): return str(int(x)))), SantaBox.TIME / 3600]
+static func _santa(facet: String) -> String:
+	var need: Array = WeeklyCollect.option(WeeklyCollect.SANTA).need
+	var price := "แลกที่เมนู%s ใช้ของธรรมดา %d หายาก %d ล้ำค่า %d แลกได้ไม่จำกัด" % [WeeklyCollect.NAME, int(need[0]), int(need[1]), int(need[2])]
+	if facet in ["where", "how", "need", "price"]:
+		return "กล่องซานต้า%s" % price
+	return "กล่องซานต้าเปิดแล้วได้ %s ครบทั้ง 3 อย่าง สุ่มคูณ %s นาน %d ชั่วโมง" % [" ".join(SantaBox.KIND_NAMES), " หรือ ".join(SantaBox.MULTS.map(func(x): return str(int(x)))), SantaBox.TIME / 3600]
 
 
 ## The seconds between a fox move's warning and its blow ("1.5").

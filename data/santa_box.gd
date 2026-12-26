@@ -274,8 +274,8 @@ static func help(id: String) -> String:
 ## * The exchange: of the weekly pieces it finds (WeeklyCollect.ai_counts) a world player
 ##   exchanges only Santa boxes (the other options are not modelled for them), as soon as
 ##   it holds the cost (WeeklyCollect option SANTA: 2 common, 1 rare, 1 precious; the
-##   pieces it has found this week, less the boxes it already took) and at most the
-##   option's limit (3) a week. Box n of week w comes at the played minute its pieces
+##   pieces it has found this week, less the boxes it already took), and at most AI_BOXES
+##   a week (their own habit: the exchange itself has no limit). Box n of week w comes at the played minute its pieces
 ##   reach n times the cost (worked out backwards from ai_counts' own formula: exact,
 ##   no search), and never before AI_FROM, when the box came into the game.
 ## * The opening: it opens each box as it gets it, one at a time (a box got while one runs
@@ -296,6 +296,7 @@ static func help(id: String) -> String:
 ## ai_plan(i, w) is the week's boxes; they only depend on the schedule, so a moment read
 ## later never changes what an earlier one said.
 const AI_MINUTES := 60.0
+const AI_BOXES := 3
 ## The moment the Santa box came into the game (29 Nov 2026, 08:00 Thai time): no world
 ## player exchanged one before it (the option was not there), so what they had reached
 ## before stays as it was; pieces found earlier in the week count towards the cost.
@@ -303,16 +304,15 @@ const AI_FROM := 1795914000
 ## The played minutes past the cost's exact minute it is exchanged at (rounding room).
 const AI_EPS := 0.001
 static var _ai_plans := {}
-## The exchange's cost and limit (WeeklyCollect option SANTA), read once; the rng the
+## The exchange's cost (WeeklyCollect option SANTA), read once; the rng the
 ## plans roll on (seeded afresh for each week).
 static var _need: Array = []
-static var _limit := 0
 static var _rng := RandomNumberGenerator.new()
 ## Whether the world players use Santa boxes at all (tests compare a world without them).
 static var ai_on := true
 
 
-## AI player i's Santa boxes of week w (the exchange's week): [{n (1..limit), x (the
+## AI player i's Santa boxes of week w (the exchange's week): [{n (1..AI_BOXES), x (the
 ## played minute it was exchanged), p0, p1 (the played minutes of its hour), k (KINDS
 ## index), m (N), w}], in order. [] outside the weekly collection.
 static func ai_plan(i: int, w: int) -> Array:
@@ -357,14 +357,13 @@ static func ai_plan(i: int, w: int) -> Array:
 	if _need.is_empty():
 		var opt := WeeklyCollect.option(WeeklyCollect.SANTA)
 		_need = opt.need
-		_limit = int(opt.limit)
 	var need: Array = _need
 	var u: Array = week.u
 	var rate := float(week.rate)
 	# The week's boxes roll in turn on one rng of the player and the week.
 	var r := _rng
 	r.seed = hash("santa_ai|%s" % key)
-	for n in range(1, _limit + 1):
+	for n in range(1, AI_BOXES + 1):
 		# The hunting minutes (ai_counts' `minutes`) at which every piece of the cost is in.
 		var e := 0.0
 		for k in WeeklyCollect.PIECES:

@@ -12,6 +12,7 @@ var _panel: PanelContainer
 static func confirm(parent: Node, title: String, message: String, confirm_text := "Yes", cancel_text := "No",
 		danger := false) -> bool:
 	var dialog := ModalDialog.new()
+	dialog._cover_screen(parent)
 	parent.add_child(dialog)
 	dialog._build(title, message, confirm_text, cancel_text, danger)
 	var result: bool = await dialog.closed
@@ -20,9 +21,16 @@ static func confirm(parent: Node, title: String, message: String, confirm_text :
 
 static func info(parent: Node, title: String, message: String, ok_text := "OK") -> void:
 	var dialog := ModalDialog.new()
+	dialog._cover_screen(parent)
 	parent.add_child(dialog)
 	dialog._build(title, message, ok_text, "", false)
 	await dialog.closed
+
+
+## Asked from inside a list or a card (a Container lays its children out, a button is
+## small), the dialog stands free of it, over the whole screen.
+func _cover_screen(parent: Node) -> void:
+	top_level = parent is Container or parent is BaseButton
 
 
 func _build(title: String, message: String, confirm_text: String, cancel_text: String, danger: bool) -> void:

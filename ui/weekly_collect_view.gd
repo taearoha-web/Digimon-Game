@@ -4,7 +4,7 @@ extends RefCounted
 ## (GameMenu "weekly"): the week's theme with a live countdown to the Friday 07:40 reset,
 ## its five pieces (icon, rank, how many the hero carries, about how many an hour of
 ## hunting finds), the exchange (a card an option: what it takes, what it gives a hero of
-## this band, how often it is left this week, "แลก"), the week's top collectors (the hero
+## this band, "แลก" and "แลกหมด" for all the pieces allow), the week's top collectors (the hero
 ## among the AI world players) and the hero's pieces of other themes (when they count
 ## again). `refresh` rebuilds the page after an exchange.
 
@@ -71,7 +71,7 @@ static func build(parent: Control, refresh: Callable) -> Control:
 	for k in WeeklyCollect.PIECES:
 		row.add_child(_piece_card(th, k))
 	# The exchange.
-	var band := UIUtil.label("แลกของรางวัล · รางวัลตามระดับของคุณ: %s" % WeeklyCollect.TIER_NAMES[tier], &"BoldLabel")
+	var band := UIUtil.label("แลกของรางวัล ไม่จำกัดจำนวนครั้ง · รางวัลตามระดับของคุณ: %s" % WeeklyCollect.TIER_NAMES[tier], &"BoldLabel")
 	band.name = "WeeklyTier"
 	band.add_theme_color_override("font_color", WeeklyCollect.COLOR.lightened(0.3))
 	box.add_child(band)
@@ -156,7 +156,7 @@ static func _option_card(e: Dictionary, th: int, tier: int, refresh: Callable) -
 	var text := UIUtil.vbox(2)
 	text.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	var used := WeeklyCollect.used(id)
-	var head := UIUtil.label("%s · แลกแล้ว %d/%d สัปดาห์นี้" % [String(e.name), used, int(e.limit)], &"BoldLabel")
+	var head := UIUtil.label(String(e.name) + (" · แลกแล้ว %d%s ครั้งสัปดาห์นี้" % [used, "+" if used >= WeeklyCollect.EX_MAX else ""] if used > 0 else ""), &"BoldLabel")
 	head.add_theme_color_override("font_color", WeeklyCollect.COLOR.lightened(0.35) if id == "set" else Color("e6ecff"))
 	head.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	text.add_child(head)
@@ -178,7 +178,35 @@ static func _option_card(e: Dictionary, th: int, tier: int, refresh: Callable) -
 		else:
 			Game.say(result, &"warning")
 		refresh.call())
-	line.add_child(buy)
+	var most := WeeklyCollect.most(id)
+	if most < 2:
+		line.add_child(buy)
+		return panel
+	# Every exchange the pieces allow, in one go.
+	var buttons := UIUtil.hbox(8)
+	buttons.add_child(buy)
+	line.add_child(buttons)
+	var all := UIUtil.button("แลกหมด ×%d" % most, &"PrimaryButton", Vector2(132, 54))
+	all.name = "WeeklyAll_%s" % id
+	all.add_theme_font_size_override("font_size", 17)
+	all.disabled = WeeklyCollect.problem(id, -1.0, most) != ""
+	all.pressed.connect(func():
+		var gains := WeeklyCollect.reward_text(WeeklyCollect.times_over(r, most))
+		var spent: PackedStringArray = []
+		for k in WeeklyCollect.PIECES:
+			if int(need[k]) > 0:
+				spent.append("%s ×%d" % [String(WeeklyCollect.THEMES[th].pieces[k]), int(need[k]) * most])
+		var ok: bool = await ModalDialog.confirm(all, "แลก %s %d ครั้ง?" % [String(e.name), most], "ใช้ %s\nได้ %s" % [" · ".join(spent), gains], "แลกเลย", "ยกเลิก")
+		if not ok or not is_instance_valid(all) or not all.is_inside_tree():
+			return
+		var result := WeeklyCollect.exchange(id, -1.0, most)
+		if result == "ok":
+			AudioManager.play_sfx(&"confirm_big")
+			Game.say("แลก %s %d ครั้งแล้ว! %s" % [String(e.name), most, gains], &"success")
+		else:
+			Game.say(result, &"warning")
+		refresh.call())
+	buttons.add_child(all)
 	return panel
 
 

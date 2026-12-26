@@ -14,7 +14,7 @@ extends Node3D
 ##   pieces and the Christmas boxes, a boss's sure counts x N and the extra copies of a
 ##   sure piece;
 ## - the world players (ai): they exchange Santa boxes from their weekly pieces at the
-##   cost and the limit, open them one at a time in their own play hours, and the boost
+##   cost, at most AI_BOXES a week, open them one at a time in their own play hours, and the boost
 ##   really moves their EXP, their weekly pieces and their gear simulation, the same
 ##   every time.
 ##   XDG_DATA_HOME=$(mktemp -d) godot --headless --path . res://tests/integration/santa_box_test.tscn
@@ -96,7 +96,7 @@ func _exchange() -> void:
 	pin(t)
 	_hero(100)
 	var e := WeeklyCollect.option(WeeklyCollect.SANTA)
-	check(String(e.get("name", "")) == "กล่องซานต้า" and e.get("need") == [2, 1, 1, 0, 0] and int(e.get("limit", 0)) == 3, "the option: 2 common + 1 rare + 1 precious, 3 a week")
+	check(String(e.get("name", "")) == "กล่องซานต้า" and e.get("need") == [2, 1, 1, 0, 0] and not e.has("limit"), "the option: 2 common + 1 rare + 1 precious, as often as the pieces last")
 	check(WeeklyCollect.OPTIONS.size() == 7 and String(WeeklyCollect.OPTIONS[0].id) == "set" and String(WeeklyCollect.OPTIONS[5].id) == "p0", "the six options before it stay")
 	for tier in WeeklyCollect.TIER_NAMES.size():
 		var r := WeeklyCollect.rewards(WeeklyCollect.SANTA, tier, "mage")
@@ -111,8 +111,20 @@ func _exchange() -> void:
 		check(WeeklyCollect.exchange(WeeklyCollect.SANTA) == "ok", "exchange %d" % (n + 1))
 		check(WeeklyCollect.owned(th, 0) == int(before[0]) - 2 and WeeklyCollect.owned(th, 1) == int(before[1]) - 1 and WeeklyCollect.owned(th, 2) == int(before[2]) - 1 and WeeklyCollect.owned(th, 3) == int(before[3]), "it takes exactly 2 / 1 / 1 pieces")
 		check(Game.jewel_count(SantaBox.ID) == n + 1, "and gives one box (%d)" % Game.jewel_count(SantaBox.ID))
-	check(WeeklyCollect.used(WeeklyCollect.SANTA) == 3 and WeeklyCollect.problem(WeeklyCollect.SANTA).contains("ครบ 3"), "the weekly limit of 3: " + WeeklyCollect.problem(WeeklyCollect.SANTA))
-	check(WeeklyCollect.exchange(WeeklyCollect.SANTA) != "ok" and WeeklyCollect.owned(th, 0) == 3 and Game.jewel_count(SantaBox.ID) == 3, "a fourth is refused, nothing taken")
+	check(WeeklyCollect.used(WeeklyCollect.SANTA) == 3 and WeeklyCollect.problem(WeeklyCollect.SANTA) == "" and WeeklyCollect.most(WeeklyCollect.SANTA) == 1, "no weekly limit: a fourth is open while the pieces last")
+	Game.add_item(WeeklyCollect.piece(th, 0, 60))
+	Game.add_item(WeeklyCollect.piece(th, 1, 40))
+	Game.add_item(WeeklyCollect.piece(th, 2, 24))
+	check(WeeklyCollect.most(WeeklyCollect.SANTA) == 25, "the pieces allow 25 more (%d)" % WeeklyCollect.most(WeeklyCollect.SANTA))
+	check(WeeklyCollect.exchange(WeeklyCollect.SANTA, -1.0, 26) != "ok" and Game.jewel_count(SantaBox.ID) == 3, "26 in one go is refused, nothing taken")
+	check(WeeklyCollect.exchange(WeeklyCollect.SANTA, -1.0, 25) == "ok" and Game.jewel_count(SantaBox.ID) == 28 and WeeklyCollect.used(WeeklyCollect.SANTA) == 28, "25 in one go: 28 boxes")
+	check(WeeklyCollect.owned(th, 0) == 13 and WeeklyCollect.owned(th, 1) == 16 and WeeklyCollect.owned(th, 2) == 0 and WeeklyCollect.owned(th, 3) == 1, "for exactly 25 times the cost")
+	# The record's count stops where the save check does.
+	(WeeklyCollect.data().ex as Dictionary)[WeeklyCollect.SANTA] = WeeklyCollect.EX_MAX
+	Game.add_item(WeeklyCollect.piece(th, 2, 1))
+	check(WeeklyCollect.exchange(WeeklyCollect.SANTA) == "ok" and WeeklyCollect.used(WeeklyCollect.SANTA) == WeeklyCollect.EX_MAX and Game._valid_profile(Game.profile), "past %d the count stands still and the save stays valid" % WeeklyCollect.EX_MAX)
+	(WeeklyCollect.data().ex as Dictionary)[WeeklyCollect.SANTA] = 3
+	Game._spend_jewels(SantaBox.ID, 26)
 	var saved: Dictionary = Game.profile.duplicate(true)
 	check(Game._valid_profile(saved), "the record with santa is a valid save")
 	WeeklyCollect.repair(saved)
@@ -554,7 +566,7 @@ func _ai() -> void:
 	var now := WeeklyCollect.week_end(first + 1) + 28.0 * 3600.0
 	pin(now)
 	var need: Array = WeeklyCollect.option(WeeklyCollect.SANTA).need
-	var limit := int(WeeklyCollect.option(WeeklyCollect.SANTA).limit)
+	var limit := SantaBox.AI_BOXES
 	var players := _ai_players(40)
 	check(SantaBox.ai_plan(players_first(), 0).is_empty(), "no world player had a box before it came into the game")
 	var boxes := 0

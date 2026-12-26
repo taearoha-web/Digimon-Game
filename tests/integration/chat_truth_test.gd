@@ -338,7 +338,8 @@ func _has(kind: String, who: Dictionary, group: Array, t: float) -> bool:
 		"days":
 			return t >= float(WorldPlayers.START_UNIX) + 3.0 * 86400.0
 		"hour":
-			return WorldPlayers.played_minutes(i, t) >= 60.0
+			# (By the clock that ran on since `t`: a line is held to the moment it was said.)
+			return WorldPlayers.played_minutes(i, maxf(t, WorldPresence.clock())) >= 60.0
 		"fox":
 			return int(who.get("stars", 0)) >= FoxShrineData.ENTRY_STAR and FoxLoot.attends(i, int(FoxShrineData.window_at(t).window) - 1)
 		"stars":

@@ -218,8 +218,21 @@ func _steps() -> Array:
 				LootRules.recommend()
 				LootRules.set_value("w100_x", LootRules.LEAVE)
 				(menu.find_child("LootRulesView", true, false) as LootRulesView).open_tab("gear")])
+			more.append(["loot_rules_ask", func():
+				var view := menu.find_child("LootRulesView", true, false) as LootRulesView
+				view.open_tab("star")
+				(view.find_child("Seg_s500", true, false).get_node("Sell") as Button).pressed.emit()])
+			more.append(["loot_rules_asked", func():
+				for dialog in menu.find_children("*", "ModalDialog", true, false):
+					dialog.queue_free()])
 			for page in ["star", "wings", "potion", "jewel", "more"]:
 				more.append(["loot_rules_" + page, func(): (menu.find_child("LootRulesView", true, false) as LootRulesView).open_tab(page)])
+		if id == &"weekly":
+			more = [["pieces", func():
+				var th := WeeklyCollect.theme_index(WeeklyCollect.week_of(WorldPresence.clock()))
+				for k in WeeklyCollect.PIECES:
+					Game.add_item(WeeklyCollect.piece(th, k, [40, 22, 14, 6, 3][k]))
+				menu._rebuild()], ["all", func(): (menu.find_child("WeeklyAll_santa", true, false) as Button).pressed.emit()]]
 		out.append(["menu_" + String(id), func(): menu.open_menu(id), shut, more])
 	out.append(["forge", func():
 		menu.forge_mode = true

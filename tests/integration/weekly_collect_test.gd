@@ -11,7 +11,7 @@ extends Node
 ##   a few hours, the legendary piece a real hunt; elites, bosses, the golden monster and
 ##   the world boss roll more; nothing outside the event;
 ## - the exchange: takes the week's pieces and gives the reward once (gold and items by
-##   the hero's band), the weekly limit, nothing for pieces of another theme, a full bag
+##   the hero's band), no weekly limit (many in one go), nothing for pieces of another theme, a full bag
 ##   refused with nothing taken, the title for the first set;
 ## - the record: points for a picked-up piece of the week only, the drop pop-up, a new
 ##   week starts it over, Game._valid_profile / _repair, a JSON round trip;
@@ -268,11 +268,16 @@ func _exchange() -> void:
 	# Singles.
 	check(WeeklyCollect.exchange("p0") == "ok" and WeeklyCollect.owned(th, 0) == 0 and WeeklyCollect.used("p0") == 1, "three common pieces for the small bag")
 	check(WeeklyCollect.exchange("p0") != "ok", "and not again without pieces")
-	# The weekly limit.
+	# No weekly limit: as often as the pieces last, one by one or all in one go.
 	_give(th, [0, 0, 0, 0, 5])
-	for n in 2:
+	for n in 3:
 		check(WeeklyCollect.exchange("p4") == "ok", "a legendary piece for the gold box (%d)" % n)
-	check(WeeklyCollect.problem("p4").contains("ครบ") and WeeklyCollect.exchange("p4") != "ok" and WeeklyCollect.owned(th, 4) == 3, "the week's limit holds and keeps the pieces")
+	gold = int(Game.profile.gold)
+	chaos = _count("jewel", "chaos")
+	var one := WeeklyCollect.rewards("p4", WeeklyCollect.hero_tier(), "warrior")
+	check(WeeklyCollect.most("p4") == 2 and WeeklyCollect.exchange("p4", -1.0, 2) == "ok" and WeeklyCollect.used("p4") == 5 and WeeklyCollect.owned(th, 4) == 0, "the last two in one go: 5 this week")
+	check(int(Game.profile.gold) == gold + 2 * int(one.gold) and _count("jewel", "chaos") == chaos + 2 * int(one.items[0].count), "and both rewards are paid")
+	check(WeeklyCollect.problem("p4").contains("ไม่พอ"), "then the pieces are out")
 	# A full bag: refused, nothing taken. Two precious pieces, so using one frees no slot.
 	_give(th, [0, 0, 2, 0, 0])
 	var rng := RandomNumberGenerator.new()
@@ -287,7 +292,7 @@ func _exchange() -> void:
 	check(WeeklyCollect.problem("p2").contains("กระเป๋า") and WeeklyCollect.exchange("p2") != "ok" and WeeklyCollect.owned(th, 2) == 2 and Game.profile.inv.size() == before, "a full bag: refused, the piece stays")
 	# A new week starts the record over.
 	pin(t + 7.0 * DAY)
-	check(WeeklyCollect.used("set") == 0 and WeeklyCollect.points() == 0, "a new week: the limits and points start over")
+	check(WeeklyCollect.used("set") == 0 and WeeklyCollect.points() == 0, "a new week: the counts and points start over")
 	pin(t)
 
 

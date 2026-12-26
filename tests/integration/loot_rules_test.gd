@@ -270,7 +270,11 @@ func _answer(yes: bool) -> void:
 	await get_tree().process_frame
 	for node in get_tree().root.find_children("*", "Control", true, false):
 		if node is ModalDialog:
+			var screen := get_viewport().get_visible_rect()
+			check((node as Control).get_global_rect().is_equal_approx(screen), "the question covers the screen, not a row of the list (%s)" % (node as Control).get_global_rect())
 			var buttons := (node as Node).find_children("*", "Button", true, false)
+			for b in buttons:
+				check(screen.encloses((b as Control).get_global_rect()), "its %s button is on the screen" % (b as Button).text)
 			for b in buttons:
 				var cancel := (b as Button).text == "ยกเลิก"
 				if cancel != yes and (b as Button).text != "":

@@ -22,7 +22,7 @@ extends RefCounted
 ##
 ## The exchange (OPTIONS, the menu's "สะสมของแรร์" tab, WeeklyCollectView) takes pieces of
 ## the CURRENT week's theme for a reward that grows with the hero's progress (tier_of:
-## six bands from a newcomer to ★300; rewards), each a limited number of times a week.
+## six bands from a newcomer to ★300; rewards), as often as the pieces last (most).
 ## Pieces of other weeks stay in the bag as collectibles: they sell and trade, and count
 ## again when their theme comes round (every THEMES.size() weeks); nothing expires.
 ##
@@ -84,18 +84,20 @@ const THEMES: Array[Dictionary] = [
 	{"name": "วิหารสายฟ้า", "color": Color("ffe45a"), "pieces": ["ประกายสายฟ้า", "ขนอินทรีพายุ", "ผลึกเมฆฝน", "กลองเทพสายฟ้า", "หัวใจพายุนิรันดร์"]},
 ]
 
-## The exchange: what each option takes (pieces of the week's theme by rank) and how many
-## times a week it may be made. Rewards: rewards(id, tier, cls).
+## The exchange: what each option takes (pieces of the week's theme by rank), as often as
+## the pieces last. Rewards: rewards(id, tier, cls).
 const OPTIONS: Array[Dictionary] = [
-	{"id": "set", "name": "หีบสมบัตินักสะสม", "need": [1, 1, 1, 1, 1], "limit": 3},
-	{"id": "p4", "name": "กล่องแรร์ทองคำ", "need": [0, 0, 0, 0, 1], "limit": 2},
-	{"id": "p3", "name": "ถุงสมบัติมหัศจรรย์", "need": [0, 0, 0, 1, 0], "limit": 4},
-	{"id": "p2", "name": "กล่องสมบัติล้ำค่า", "need": [0, 0, 1, 0, 0], "limit": 6},
-	{"id": "p1", "name": "ถุงเพชรหายาก", "need": [0, 2, 0, 0, 0], "limit": 8},
-	{"id": "p0", "name": "ถุงเพชรนักสะสม", "need": [3, 0, 0, 0, 0], "limit": 10},
+	{"id": "set", "name": "หีบสมบัตินักสะสม", "need": [1, 1, 1, 1, 1]},
+	{"id": "p4", "name": "กล่องแรร์ทองคำ", "need": [0, 0, 0, 0, 1]},
+	{"id": "p3", "name": "ถุงสมบัติมหัศจรรย์", "need": [0, 0, 0, 1, 0]},
+	{"id": "p2", "name": "กล่องสมบัติล้ำค่า", "need": [0, 0, 1, 0, 0]},
+	{"id": "p1", "name": "ถุงเพชรหายาก", "need": [0, 2, 0, 0, 0]},
+	{"id": "p0", "name": "ถุงเพชรนักสะสม", "need": [3, 0, 0, 0, 0]},
 	# The Santa box (SantaBox): one box, the same at every band.
-	{"id": "santa", "name": "กล่องซานต้า", "need": [2, 1, 1, 0, 0], "limit": 3},
+	{"id": "santa", "name": "กล่องซานต้า", "need": [2, 1, 1, 0, 0]},
 ]
+## The count of an option's exchanges in the week's record stops here (valid, accounts.js).
+const EX_MAX := 1000
 ## The option whose reward is one Santa box (SantaBox), the same at every band.
 const SANTA := "santa"
 ## The six progress bands (tier_of) and their names.
@@ -451,8 +453,31 @@ static func reward_text(r: Dictionary) -> String:
 	return " · ".join(parts)
 
 
-## Why option `id` cannot be made now ("" when it can).
-static func problem(id: String, t := -1.0) -> String:
+## How many times option `id` can be made with the week's pieces in the bag.
+static func most(id: String, t := -1.0) -> int:
+	var e := option(id)
+	if e.is_empty() or not Game.has_profile:
+		return 0
+	var th := theme_index(week_of(WorldPresence.clock() if t < 0.0 else t))
+	var out := 1000000
+	for k in PIECES:
+		if int(e.need[k]) > 0:
+			out = mini(out, owned(th, k) / int(e.need[k]))
+	return out
+
+
+## A reward `times` over.
+static func times_over(r: Dictionary, times: int) -> Dictionary:
+	var items: Array = []
+	for item in r.items:
+		var more := (item as Dictionary).duplicate()
+		more["count"] = int(more.get("count", 1)) * times
+		items.append(more)
+	return {"gold": int(r.gold) * times, "items": items}
+
+
+## Why option `id` cannot be made now (`times` in one go; "" when it can).
+static func problem(id: String, t := -1.0, times := 1) -> String:
 	if not Game.has_profile:
 		return "ยังไม่มีตัวละคร"
 	if t < 0.0:
@@ -462,13 +487,11 @@ static func problem(id: String, t := -1.0) -> String:
 	var e := option(id)
 	if e.is_empty():
 		return "ไม่มีรายการนี้"
-	if used(id, t) >= int(e.limit):
-		return "แลกครบ %d ครั้งของสัปดาห์นี้แล้ว" % int(e.limit)
 	var th := theme_index(week_of(t))
 	var need: Array = e.need
 	for k in PIECES:
-		if owned(th, k) < int(need[k]):
-			return "%sไม่พอ (มี %d/%d)" % [String(THEMES[th].pieces[k]), owned(th, k), int(need[k])]
+		if owned(th, k) < int(need[k]) * times:
+			return "%sไม่พอ (มี %d/%d)" % [String(THEMES[th].pieces[k]), owned(th, k), int(need[k]) * times]
 	var r := rewards(id, hero_tier(), String(Game.class_id()))
 	var new_stacks := 0
 	for item in r.items:
@@ -477,19 +500,20 @@ static func problem(id: String, t := -1.0) -> String:
 	# Stacks the exchange empties make room too.
 	var freed := 0
 	for k in PIECES:
-		if int(need[k]) > 0 and owned(th, k) == int(need[k]):
+		if int(need[k]) > 0 and owned(th, k) == int(need[k]) * times:
 			freed += 1
 	if Game.inventory_free() + freed < new_stacks:
 		return "กระเป๋าไม่พอ (ต้องว่าง %d ช่อง)" % new_stacks
 	return ""
 
 
-## Makes option `id`: takes its pieces of the week's theme, gives the reward (gold to the
-## purse, items to the bag) and counts it against the week's limit. "ok" or the problem.
-static func exchange(id: String, t := -1.0) -> String:
+## Makes option `id` (`times` in one go): takes its pieces of the week's theme, gives the
+## reward (gold to the purse, items to the bag) and counts it. "ok" or the problem.
+static func exchange(id: String, t := -1.0, times := 1) -> String:
 	if t < 0.0:
 		t = WorldPresence.clock()
-	var why := problem(id, t)
+	times = maxi(times, 1)
+	var why := problem(id, t, times)
 	if why != "":
 		return why
 	var e := option(id)
@@ -497,18 +521,18 @@ static func exchange(id: String, t := -1.0) -> String:
 	var need: Array = e.need
 	for k in PIECES:
 		if int(need[k]) > 0:
-			Game._spend_jewels(piece_id(th, k), int(need[k]))
+			Game._spend_jewels(piece_id(th, k), int(need[k]) * times)
 	var d := data(t)
 	var ex: Dictionary = d.get("ex", {})
-	ex[id] = int(ex.get(id, 0)) + 1
+	ex[id] = mini(int(ex.get(id, 0)) + times, EX_MAX)
 	d["ex"] = ex
-	var r := rewards(id, hero_tier(), String(Game.class_id()))
+	var r := times_over(rewards(id, hero_tier(), String(Game.class_id())), times)
 	if int(r.gold) > 0:
 		Game.add_gold(int(r.gold))
 	for item in r.items:
 		Game.give_or_store((item as Dictionary).duplicate())
 	if id == "set":
-		Game.profile.flags[SETS_FLAG] = int(Game.profile.flags.get(SETS_FLAG, 0)) + 1
+		Game.profile.flags[SETS_FLAG] = int(Game.profile.flags.get(SETS_FLAG, 0)) + times
 		Game.profile.flags[THEMES_FLAG] = int(Game.profile.flags.get(THEMES_FLAG, 0)) | (1 << th)
 		Game.check_achievements()
 	Game.inventory_changed.emit()
@@ -561,7 +585,7 @@ static func valid(v: Variant) -> bool:
 				if not value is Dictionary or (value as Dictionary).size() > 16:
 					return false
 				for id in value:
-					if not id is String or String(id).length() > 16 or not _int_ok(value[id], 0.0, 1000.0):
+					if not id is String or String(id).length() > 16 or not _int_ok(value[id], 0.0, float(EX_MAX)):
 						return false
 			_:
 				return false
