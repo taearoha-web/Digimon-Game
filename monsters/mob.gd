@@ -553,7 +553,8 @@ func _physics_process(delta: float) -> void:
 ## Where the fight sends it whoever is near (FoxRaid: a fox spirit walks to the fox); INF:
 ## the monster's own mind.
 var walk_to := Vector3.INF
-## The way a rooted boss faces while a move winds up (FoxRaid), INF: towards its victim.
+## The way a boss faces while a move winds up (a rooted one: FoxRaid; one that acts its
+## move out: BossAttack), INF: towards its victim.
 var face_dir := Vector3.INF
 const TURN_RATE := 2.6
 ## The same with nothing winding up: it follows its victim with its eyes, in no hurry.
@@ -618,7 +619,9 @@ func _chase(target: Node3D, delta: float, speed_factor: float) -> Vector3:
 			_barrage_timer = 9.0 if phase == 1 else 6.0
 			_meteor_barrage(target)
 	if to.length_squared() > 0.01:
-		_yaw = lerp_angle(_yaw, atan2(to.x, to.z), 1.0 - exp(-9.0 * delta))
+		# A boss that acts its move out keeps to the way it laid its circles.
+		var way := face_dir if face_dir.is_finite() else to
+		_yaw = lerp_angle(_yaw, atan2(way.x, way.z), 1.0 - exp(-9.0 * delta))
 		visual.rotation.y = _yaw
 	# Dashing / leaping monsters start their move from farther away.
 	var trigger := maxf(reach, MobAttack.trigger_range(template)) if MobAttack.knows(template) else reach

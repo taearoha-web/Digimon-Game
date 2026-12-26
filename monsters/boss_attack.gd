@@ -85,6 +85,8 @@ var warned: Node3D
 var hit_counts := {}
 var hit_waves := {}
 var puddles: Array[Dictionary] = []
+## Its caster faces the way the circles were laid until the last of them has landed.
+var _held := false
 
 
 static func has_moves(template: Dictionary) -> bool:
@@ -176,6 +178,9 @@ func _ready() -> void:
 	var rng := RandomNumberGenerator.new()
 	rng.randomize()
 	shots = _build(origin, forward, hero_pos, heading, rng)
+	if is_move(move) and mob.visual is ToonMonsterVisual and BossActs.of_mob(mob) != null:
+		mob.face_dir = forward
+		_held = true
 	var first := 99.0
 	for shot in shots:
 		last_impact = maxf(last_impact, float(shot.at))
@@ -252,12 +257,18 @@ func _exit_tree() -> void:
 	if is_instance_valid(warned):
 		warned.queue_free()
 	if is_instance_valid(mob) and not released:
-		mob._winding = false
+		_let_go()
 
 
 func _release() -> void:
 	released = true
+	_let_go()
+
+
+func _let_go() -> void:
 	mob._winding = false
+	if _held:
+		mob.face_dir = Vector3.INF
 
 
 func _land(shot: Dictionary) -> void:
