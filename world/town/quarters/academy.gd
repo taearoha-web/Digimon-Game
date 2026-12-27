@@ -55,10 +55,12 @@ static func _school(t: TownBuild) -> void:
 
 ## The gate, the statues, the circle of magic, the three keepers' places, the two yards.
 static func _court(t: TownBuild) -> void:
-	var near := {"view": TownBuild.NEAR + 10.0}
+	var near := {"view": TownBuild.NEAR + 20.0}
+	var over := {"view": TownBuild.NEAR + 20.0, "open": true}
 	var flat := {"view": TownBuild.NEAR + 10.0, "shadow": false}
 	t.piece("AcademyGate", Vector3(-61.5, 0, 0), EAST, func(k: TownKit) -> void: Yard.gate(k), {"view": TownBuild.FAR, "open": true})
-	t.sign("สถาบันเวทและยุทธ์", Vector3(-61.5 + 0.40, 4.33, 0), EAST, 1.35)
+	# Out of the way when the camera passes under it.
+	t.sign("สถาบันเวทและยุทธ์", Vector3(-61.5 + 0.40, 4.33, 0), EAST, 1.35).visibility_range_begin = 5.5
 	for s: float in [-1.0, 1.0]:
 		t.solid(Vector3(-61.5, 0, s * 4.35), Vector3(1.8, 5.0, 1.8))
 		t.solid(Vector3(-61.5, 0, s * 7.75), Vector3(1.0, 3.0, 1.0))
@@ -78,17 +80,17 @@ static func _court(t: TownBuild) -> void:
 
 	var dojo := C + Vector3(-10.6, 0, -8.3)
 	t.piece("AcademyDojo", dojo, EAST, func(k: TownKit) -> void: Yard.dojo(k), near)
-	t.piece("AcademyDojoRoof", dojo + Vector3(0, 3.32, 0), EAST, func(k: TownKit) -> void: Yard.dojo_roof(k), {"open": true})
+	t.piece("AcademyDojoRoof", dojo + Vector3(0, 3.32, 0), EAST, func(k: TownKit) -> void: Yard.dojo_roof(k), over)
 	t.solid(dojo, Vector3(3.8, 3.0, 5.2))
 	var desk := C + Vector3(-10.4, 0, 8.2)
 	t.piece("AcademyLectern", desk, EAST, func(k: TownKit) -> void: Yard.lectern(k), near)
-	t.piece("AcademyCanopy", desk + Vector3(0, 3.42, 0), EAST, func(k: TownKit) -> void: Yard.canopy(k), {"open": true})
+	t.piece("AcademyCanopy", desk + Vector3(0, 3.42, 0), EAST, func(k: TownKit) -> void: Yard.canopy(k), over)
 	t.solid_round(desk, 2.6)
 	var shrine := C + Vector3(2.6, 0, -13.6)
 	t.piece("AcademyShrine", shrine, 0.0, func(k: TownKit) -> void: Yard.star_shrine(k), near)
 	t.piece("AcademyShrineDome", shrine + Vector3(0, 3.32, 0), 0.0, func(k: TownKit) -> void:
-		Arcane.star_dome(k, Vector3.ZERO, 2.1, 1.6, 26, 18, 5, Color("3440b0"), Color("6a78ee")), {"open": true})
-	t.solid_round(shrine, 2.2)
+		Arcane.star_dome(k, Vector3.ZERO, 2.1, 1.6, 26, 18, 5, Color("43419c"), Color("7a84f0")), over)
+	t.solid_round(shrine, 2.0)
 
 	var yard := C + Vector3(6.6, 0, -7.6)
 	t.piece("AcademyTraining", yard, 0.0, func(k: TownKit) -> void: Yard.training(k), {"view": TownBuild.NEAR, "size": 0.88})
@@ -177,6 +179,9 @@ static func _gardens(t: TownBuild) -> void:
 			lamps.append(TownBuild.put(x, s * 5.0, 1.0, s))
 		for a: float in [0.95, 2.02]:
 			lamps.append(TownBuild.put(C.x + cos(a) * 13.6, s * sin(a) * 13.6, 1.0, a))
+		# Where the promenade comes into the court.
+		for x: float in [-85.8, -77.6]:
+			lamps.append(TownBuild.put(x, s * 21.0, 1.0, x))
 	t.scatter("AcademyLamps", func(k: TownKit) -> void: k.lamp(Vector3.ZERO, 3.5, LAMP, Color("9c98ec")), lamps, {"view": TownBuild.NEAR + 15.0})
 	for p in lamps:
 		t.solid_round(p.origin, 0.3)

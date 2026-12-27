@@ -207,7 +207,7 @@ static func moon_lamp(k: TownKit, foot: Vector3, h := 3.4, col := MOONLIGHT, met
 		k.lathe(foot + Vector3(0, h * 0.5, 0), [[0.06, -0.08], [0.13, 0.0], [0.06, 0.08]], GOLD, 6)
 		ring(k, foot + Vector3(0, h, 0), b, 0.44, 0.095, GOLD, 12, 5, -PI * 1.22, PI * 0.36, 0.92))
 	k.of(TownKit.MAGIC, func() -> void: k.ball(foot + Vector3(0, h, 0) + b * Vector3(0.06, 0, 0), Vector3.ONE * 0.46, col.lightened(0.45), col, 8, 6))
-	k.light(foot + Vector3(0, h, 0), col, 1.15)
+	k.light(foot + Vector3(0, h, 0), col, 0.85)
 
 
 ## A flame-shaped tree, `h` high, strung with small lights.
@@ -349,9 +349,9 @@ static func bed_arc(k: TownKit, r0: float, r1: float, a0: float, a1: float, col 
 			k.ball(p * (r0 + r1) * 0.5 + Vector3(0, h * 1.24 + 0.16, 0), Vector3.ONE * 0.42, GOLD, Color(0, 0, 0, 0), 7, 4))
 	var n := maxi(2, int((a1 - a0) * r1 / 1.15))
 	for i in n:
-		var a := lerpf(a0, a1, (i + 0.5) / n)
+		var a := lerpf(a0 + 0.02, a1 - 0.02, (i + 0.5) / n)
 		var w := (a1 - a0) * r1 / n
-		k.foliage(Vector3(cos(a), 0, sin(a)) * (r0 + r1) * 0.5 + Vector3(0, h * 0.72, 0), Vector3((r1 - r0) * 0.92, 0.62 + 0.12 * (i % 2), w * 1.25), green, low, 5.0, -a, 7, 4)
+		k.foliage(Vector3(cos(a), 0, sin(a)) * (r0 + r1) * 0.5 + Vector3(0, h * 0.72, 0), Vector3((r1 - r0) * 0.92, 0.62 + 0.12 * (i % 2), w * 1.15), green, low, 5.0, -a, 7, 4)
 
 
 ## The same bed laid straight along x, `w` long and `d` deep.
@@ -364,7 +364,7 @@ static func bed(k: TownKit, centre: Vector3, w: float, d: float, col := TownKit.
 			k.ball(centre + Vector3(s * w * 0.5, h * 1.24 + 0.16, 0), Vector3.ONE * 0.42, GOLD, Color(0, 0, 0, 0), 7, 4))
 	var n := maxi(2, int(w / 1.15))
 	for i in n:
-		k.foliage(centre + Vector3((i + 0.5) * w / n - w * 0.5, h * 0.72, 0), Vector3(w / n * 1.25, 0.62 + 0.12 * (i % 2), d * 0.92), green, low, 5.0, 0.0, 7, 4)
+		k.foliage(centre + Vector3(((i + 0.5) / n - 0.5) * (w - 0.5), h * 0.72, 0), Vector3(w / n * 1.15, 0.62 + 0.12 * (i % 2), d * 0.92), green, low, 5.0, 0.0, 7, 4)
 
 
 ## A tuft of flowers for a bed (scattered): `cols` by turns, `tall` spires of bells between.

@@ -51,14 +51,15 @@ static func _temple(t: TownBuild) -> void:
 
 ## The moon gate, the compass, the scholar's telescope and chart, the orrery.
 static func _court(t: TownBuild) -> void:
-	var near := {"view": TownBuild.NEAR + 10.0}
+	var near := {"view": TownBuild.NEAR + 20.0}
 	t.piece("TempleGate", Vector3(0, 0, GATE_Z), 0.0, func(k: TownKit) -> void: Yard.moon_gate(k), {"view": TownBuild.FAR, "open": true})
-	t.sign("วิหารดวงดาว", Vector3(0, 4.98, GATE_Z + 0.31), 0.0, 1.3)
+	# Out of the way when the camera passes under it.
+	t.sign("วิหารดวงดาว", Vector3(0, 4.98, GATE_Z + 0.31), 0.0, 1.3).visibility_range_begin = 5.5
 	for s: float in [-1.0, 1.0]:
 		t.solid(Vector3(s * 4.2, 0, GATE_Z), Vector3(1.9, 4.0, 1.9))
 	t.piece("TempleCompass", C + Vector3(0, 0, 1.0), 0.0, func(k: TownKit) -> void: Yard.compass(k), {"view": TownBuild.NEAR + 10.0, "shadow": false})
-	var glass := C + Vector3(-8.4, 0, -8.6)
-	var table := C + Vector3(-8.7, 0, -4.4)
+	var glass := C + Vector3(-9.1, 0, -8.9)
+	var table := C + Vector3(-5.2, 0, -8.1)
 	t.piece("TempleTelescope", glass, 0.0, func(k: TownKit) -> void:
 		Yard.telescope(k)
 		k.on(table - glass, 0.0, func() -> void: Yard.chart_table(k)), near)
@@ -75,7 +76,7 @@ static func _way(t: TownBuild) -> void:
 			k.on(Vector3(s * POOL.x, 0, 0), 0.0, func() -> void: Yard.star_pool(k, 4.4, 19.0, 0 if s < 0.0 else 3)), {"view": TownBuild.NEAR + 20.0, "shadow": false})
 	for s: float in [-1.0, 1.0]:
 		t.solid(Vector3(s * POOL.x, 0, POOL.z), Vector3(4.4, 1.0, 19.0))
-	t.piece("TemplePylons", Vector3(0, 0, -43.4), 0.0, func(k: TownKit) -> void:
+	t.piece("TemplePylons", Vector3(0, 0, -45.2), 0.0, func(k: TownKit) -> void:
 		for s: float in [-1.0, 1.0]:
 			Yard.pylon(k, Vector3(s * 5.6, 0, 0), s > 0.0)
 			k.on(Vector3(s * 5.6, 0, 2.7), 0.0, func() -> void:
@@ -83,17 +84,17 @@ static func _way(t: TownBuild) -> void:
 				k.of(TownKit.GOLD, func() -> void: Arcane.ring(k, Vector3(0, 0.34, 0), Arcane.FLOOR, 1.35, 0.045, Temple.GOLD, 20, 4))
 				k.foliage(Vector3(0, 0.26, 0), Vector3(2.2, 0.5, 2.2), Color("a4e082"), Color("5fae6c"), 5.0, 0.0, 10, 4)), {"view": TownBuild.NEAR + 20.0})
 	for s: float in [-1.0, 1.0]:
-		t.solid(Vector3(s * 5.6, 0, -43.4), Vector3(1.2, 5.0, 1.2))
-		t.solid_round(Vector3(s * 5.6, 0, -40.7), 1.35, 1.0)
+		t.solid(Vector3(s * 5.6, 0, -45.2), Vector3(1.2, 5.0, 1.2))
+		t.solid_round(Vector3(s * 5.6, 0, -42.5), 1.35, 1.0)
 	var o := {"view": TownBuild.FAR}
 	var west := Vector3(-16.0, 0, -47.0)
 	t.piece("TempleObservatory", west, PI * 0.5, func(k: TownKit) -> void:
 		Temple.moon_house(k, 1.0, true, Temple.ROOF, Color("c8a8ff"))
-		Halls.stepping(k, 0.0, 4.0, 12.0), o)
+		Halls.stepping(k, 0.0, 4.0, 11.6), o)
 	var east := Vector3(16.0, 0, -47.0)
 	t.piece("TempleCandles", east, -PI * 0.5, func(k: TownKit) -> void:
 		Temple.moon_house(k, -1.0, false, Temple.PLUM, Color("ffb0d8"))
-		Halls.stepping(k, 0.0, 4.0, 12.0)
+		Halls.stepping(k, 0.0, 4.0, 11.6)
 		for i in 5:
 			Yard.candle(k, Vector3(-1.7 - 0.45 * (i % 3), 0.02, 3.6 + 0.4 * (i / 3))), o)
 	for h: Array in [[west, 1.0], [east, -1.0]]:
@@ -127,7 +128,7 @@ static func _gardens(t: TownBuild) -> void:
 		for i in 7:
 			var a := i * TAU / 6.0
 			var r := 0.72 if i < 6 else 0.0
-			spots.append(TownBuild.put(s * 5.6 + cos(a) * r, -40.7 + sin(a) * r, 1.15, i * 1.7, 0.40))
+			spots.append(TownBuild.put(s * 5.6 + cos(a) * r, -42.5 + sin(a) * r, 1.15, i * 1.7, 0.40))
 	t.scatter("TempleFlowers", func(k: TownKit) -> void:
 		Arcane.tuft(k, [Color("ffffff"), Color("a8c8ff"), Color("ffd8f0")], Color("a8b0ff")), spots)
 

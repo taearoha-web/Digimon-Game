@@ -34,7 +34,7 @@ static func moon_gate(k: TownKit) -> void:
 		# Crystals growing at its feet.
 		for i in 4:
 			k.crystal(Vector3(s * (5.3 + 0.32 * i), -0.05, 0.25 * (i % 2)), 0.17 + 0.05 * ((i + 1) % 2), 1.3 - 0.28 * i, Temple.LIGHTS[i % 4], Basis(Vector3.BACK, -s * (0.12 + 0.1 * i)))
-		k.lantern(Vector3(s * 2.75, 5.85, 0), Color("cfe0ff"), 1.3)
+		k.lantern(Vector3(s * 2.75, 5.85, 0), Color("cfe0ff"), 1.1)
 	k.of(TownKit.PAINT, func() -> void:
 		k.box(Vector3(0, 5.0, 0.18), Vector3(4.1, 0.95, 0.14), NIGHT, Basis.IDENTITY, 0.25)
 		for s: float in [-1.0, 1.0]:
@@ -117,7 +117,7 @@ static func candle(k: TownKit, at: Vector3) -> void:
 	k.of(TownKit.GOLD, func() -> void: k.lathe(at, [[0.10, 0.0], [0.24, 0.06], [0.22, 0.12], [0.0, 0.10]], GOLD, 8))
 	k.of(TownKit.PAINT, func() -> void: k.lathe(at + Vector3(0, 0.08, 0), [[0.10, 0.0], [0.10, 0.26], [0.0, 0.26]], Color("fff6e6"), 7, Color("ffffff")))
 	k.of(TownKit.MAGIC, func() -> void: k.lathe(at + Vector3(0, 0.36, 0), [[0.0, 0.0], [0.065, 0.08], [0.0, 0.26]], Color("ffb84a"), 5, Color("fff6c0")))
-	k.light(at + Vector3(0, 0.48, 0), Color("ffd08a"), 0.8)
+	k.light(at + Vector3(0, 0.48, 0), Color("ffd08a"), 0.6)
 
 
 ## The great compass of the court, 7.4 m in radius, all flat: moons in all their phases
@@ -182,7 +182,7 @@ static func telescope(k: TownKit) -> void:
 		k.post(foot + aim * Vector3(0.36, 0.9, 0), foot + aim * Vector3(0.44, 1.9, 0), 0.07, 0.08, GOLD, 6)
 		Arcane.ring(k, Vector3(0, 1.95, 0) + aim * Vector3(-0.48, 0, 0), Basis(Vector3.UP, 0.75 + PI * 0.5), 0.34, 0.04, GOLD, 14, 4))
 	k.of(TownKit.MAGIC, func() -> void: k.lathe(foot, [[0.44, 3.95], [0.0, 4.08]], Color("6fa8ff"), 12, Color("e8f8ff"), true, aim))
-	k.light(foot + aim * Vector3(0, 4.2, 0), Color("b8dcff"), 1.4)
+	k.light(foot + aim * Vector3(0, 4.2, 0), Color("b8dcff"), 0.7)
 
 
 ## The scholar's table: a chart of the stars let into its top, scrolls, a candle, a globe.
@@ -223,7 +223,7 @@ static func orrery_stand(k: TownKit) -> void:
 			var out := Vector3(cos(a), sin(a), 0)
 			k.post(Vector3(0, 2.6, 0) + out * 0.42, Vector3(0, 2.6, 0) + out * (0.72 if i % 2 else 0.62), 0.05, 0.005, GOLD, 4))
 	k.of(TownKit.MAGIC, func() -> void: k.ball(Vector3(0, 2.6, 0), Vector3.ONE * 0.9, Color("fff6c8"), Color("ffc04a"), 12, 8))
-	k.light(Vector3(0, 2.6, 0), Color("ffe08a"), 2.2)
+	k.light(Vector3(0, 2.6, 0), Color("ffe08a"), 1.2)
 
 
 ## The orrery's planets on their gold arms, round the sun at (0, 0, 0).

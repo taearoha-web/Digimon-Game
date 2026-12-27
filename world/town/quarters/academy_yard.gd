@@ -197,7 +197,7 @@ static func lectern(k: TownKit) -> void:
 	k.crystal(Vector3(0, 0.3, 0.1), 0.34, 1.1, Color("8a6cff"))
 	k.of(TownKit.GOLD, func() -> void: k.lathe(Vector3(0, 0.95, 0.1), [[0.2, 0.0], [0.5, 0.18], [0.44, 0.22]], GOLD, 10))
 	Arcane.open_book(k, Vector3(0, 1.42, 0.12), Basis(Vector3.RIGHT, 0.55), 1.9, Color("3f55d8"), Color("fff6d8"))
-	k.light(Vector3(0, 1.9, 0.2), Color("fff0b8"), 1.8)
+	k.light(Vector3(0, 1.9, 0.2), Color("fff0b8"), 1.1)
 	for i in 5:
 		Arcane.rune(k, Vector3(-0.8 + i * 0.4, 2.35 + 0.22 * sin(i * 1.9), 0.0), Basis(Vector3.UP, (i - 2) * -0.15), 0.42, i + 1, [RUNE, Color("ffe07a"), Color("d8a0ff")][i % 3])
 
@@ -244,7 +244,7 @@ static func star_shrine(k: TownKit) -> void:
 		Arcane.star(k, Vector3(0, 2.05, 0.06), Basis.IDENTITY, 0.72, 0.27, 5, Color("fff0a8"), Color("ffcf5c"), 0.14)
 		Arcane.star(k, Vector3(0, 2.05, -0.06), Basis(Vector3.UP, PI), 0.72, 0.27, 5, Color("fff0a8"), Color("ffcf5c"), 0.14))
 	k.of(TownKit.GOLD, func() -> void: Arcane.ring(k, Vector3(0, 2.05, 0), Basis.IDENTITY, 0.98, 0.05, GOLD, 24, 4))
-	k.light(Vector3(0, 2.05, 0.1), Color("ffe7a0"), 2.2)
+	k.light(Vector3(0, 2.05, 0.1), Color("ffe7a0"), 1.3)
 	for s: float in [-1.0, 1.0]:
 		for i in 3:
 			k.crystal(Vector3(s * (2.25 + 0.28 * i), -0.05, 0.9 - i * 0.55), 0.14 + 0.05 * (i % 2), 0.6 + 0.5 * ((i + 1) % 2), [Color("ffd98a"), Color("b184ff"), Color("8fc4ff")][i], Basis(Vector3.BACK, -s * 0.22))
@@ -275,7 +275,7 @@ static func training(k: TownKit) -> void:
 
 ## A straw man on a post: a painted face, a bucket helmet, a shield or a sword.
 static func dummy(k: TownKit, which: int) -> void:
-	var straw := Color("f2cf82")
+	var straw := Color("f3dcaa")
 	k.of(TownKit.PAINT, func() -> void:
 		k.lathe(Vector3.ZERO, [[0.42, 0.0], [0.38, 0.12], [0.1, 0.2], [0.09, 0.8]], TownKit.TIMBER, 8)
 		k.lathe(Vector3(0, 0.62, 0), [[0.26, 0.0], [0.42, 0.24], [0.40, 0.62], [0.18, 0.86]], straw.darkened(0.12), 10, straw.lightened(0.1))
@@ -316,7 +316,7 @@ static func rune_stones(k: TownKit) -> void:
 			Arcane.rune(k, out * 2.35 + Vector3(0, h * 0.54, 0) + turn * Vector3(0, 0, s * 0.235), turn * Basis(Vector3.UP, 0.0 if s > 0.0 else PI), 0.62, i, [RUNE, Color("d8a0ff"), Color("ffe07a")][i % 3])
 	k.of(TownKit.PAINT, func() -> void: k.lathe(Vector3.ZERO, [[0.55, 0.0], [0.5, 0.16], [0.26, 0.3], [0.24, 0.62], [0.5, 0.82], [0.5, 0.9], [0.0, 0.9]], Color("d6cfee"), 10, WALL))
 	k.shard(Vector3(0, 1.75, 0), 0.34, 1.3, Color("8a6cff"))
-	k.light(Vector3(0, 1.75, 0), Color("c0a8ff"), 2.0)
+	k.light(Vector3(0, 1.75, 0), Color("c0a8ff"), 1.2)
 
 
 ## Six books flying in a ring, pages open, a rune over each (it turns: life).
