@@ -557,6 +557,8 @@ func _bosses_loot_dailies() -> void:
 		boosted += 1 if ItemData.roll_rarity(rng, 0.3) == 4 else 0
 	check(plain <= 25 and boosted > 100 and boosted < 600, "mythic is very rare on monsters (%d/5000) and findable from bosses (%d/5000)" % [plain, boosted])
 	var zone := await _start(&"warrior")
+	# (The companion's blows would carry the boss past a phase between two of the test's.)
+	Game.dismiss_party()
 	await main.go(&"meadow", true)
 	await _wait(0.5)
 	var field: Zone = main.zone
@@ -1134,6 +1136,8 @@ func _tower() -> void:
 	await main.go(&"tower", true, true)
 	await _wait(0.5)
 	var zone: Zone = main.zone
+	# (Bare at level 100: on a busy machine the first monsters would fell the hero before the test does.)
+	zone.hero._invulnerable_until = Time.get_ticks_msec() + 60000
 	check(zone.is_tower and zone.tower_run != null and zone.tower_run.floor_no == 1, "the tower starts at floor 1")
 	await _wait(4.2)
 	var mobs := get_tree().get_nodes_in_group("mobs")
