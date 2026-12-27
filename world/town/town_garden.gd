@@ -67,8 +67,12 @@ func lay(parent: Node3D, p_rng: RandomNumberGenerator, clear: Array[Vector3], tr
 	await meadow(tree)
 
 
-## Marks the circles that are to stay clear, and what is solid in the town.
+## Marks what the quarters have put on the ground, the circles that are to stay clear, and what
+## is solid in the town.
 func mark(clear: Array[Vector3]) -> void:
+	var built := TownGround.built()
+	if built.size() == taken.size():
+		taken = built.duplicate()
 	for c in clear:
 		_stamp(Vector2(c.x, c.y), c.z)
 	for s: Array in TownPlan.solids:
@@ -244,7 +248,7 @@ func bushes() -> void:
 			var q := p + Vector2.from_angle(rng.randf() * TAU) * rng.randf_range(1.6, 3.2)
 			if rng.randf() < 0.5 * share and q.length() < 143.0:
 				_bush(q, rng.randf_range(0.8, 1.5))
-	for i in int(1150 * share):
+	for i in int(1050 * share):
 		var p := Vector2(rng.randf_range(-138.0, 138.0), rng.randf_range(-138.0, 138.0))
 		var off := TownGround.off(p)
 		if drift.get_noise_2dv(p * 1.4 + Vector2(60, 0)) > (0.10 if off < 6.0 else 0.17) and p.length() < 141.0:
@@ -266,7 +270,7 @@ func _bush(p: Vector2, size: float) -> void:
 func meadow(tree: SceneTree) -> void:
 	var places: Array = []
 	var share := GameSettings.density_scale()
-	var step := 2.4
+	var step := 2.5
 	var n := int(284.0 / step)
 	for j in n:
 		for i in n:
@@ -277,7 +281,7 @@ func meadow(tree: SceneTree) -> void:
 			var thick := drift.get_noise_2dv(p)
 			var many := smoothstep(-0.02, 0.16, drift.get_noise_2d(p.x * 1.1 + 200.0, p.y * 1.1))
 			# More where it is seen from near, but only a little right beside a street.
-			var chance := 0.50 + thick * 0.9 + many * 0.25 + (0.38 if off < 8.0 else 0.0)
+			var chance := 0.47 + thick * 0.9 + many * 0.25 + (0.38 if off < 8.0 else 0.0)
 			if rng.randf() > (minf(chance, 0.34) if off < 2.3 else chance) * share:
 				continue
 			var kind := 1 if rng.randf() < (0.5 if thick > 0.10 else 0.12) else 0

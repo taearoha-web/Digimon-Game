@@ -36,7 +36,7 @@ void fragment() {
 	if (t.a < mix(0.5, 0.24, clamp(-VERTEX.z / 34.0, 0.0, 1.0))) {
 		discard;
 	}
-	vec3 c = tint * mix(vec3(0.50, 0.62, 0.62), vec3(1.42, 1.32, 0.98), t.r);
+	vec3 c = tint * mix(vec3(0.66, 0.76, 0.72), vec3(1.42, 1.32, 0.98), t.r);
 	c = mix(c, flower * (0.42 + 0.66 * t.r), t.g);
 	c = mix(c, vec3(1.0, 0.66, 0.12) * t.r, t.b);
 	if (snow_line > 0.0) {

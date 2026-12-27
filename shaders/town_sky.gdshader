@@ -6,6 +6,10 @@ render_mode diffuse_lambert, specular_disabled, cull_disabled, fog_disabled;
 //   UV.x = 10: a bird (VERTEX its shape, UV2.x how far out on the wing, UV2.y its flock)
 #include "res://shaders/town_far.gdshaderinc"
 
+// The colour of the air between here and there, by the hour (TownSky): thicker than the fog,
+// which knows nothing of how far away the mountains really are.
+uniform vec3 air : source_color = vec3(0.6, 0.85, 0.95);
+
 varying vec3 glow;
 varying vec2 grid;
 varying flat int kind;
@@ -28,8 +32,8 @@ void vertex() {
 	}
 	vec3 eye = normalize(CAMERA_POSITION_WORLD - VERTEX);
 	COLOR.rgb = pow(COLOR.rgb, vec3(2.2));
-	// The blue air between here and there (the fog would wash the peaks into the sky).
-	COLOR.rgb = mix(COLOR.rgb, vec3(0.50, 0.76, 0.98), 0.70 * smoothstep(110.0, 470.0, distance(CAMERA_POSITION_WORLD, VERTEX)));
+	float haze = 1.0 - exp(-0.0024 * distance(CAMERA_POSITION_WORLD, VERTEX));
+	COLOR.rgb *= 1.0 - haze;
 	float edge = 1.0 - abs(dot(NORMAL, eye));
 	glow = COLOR.rgb * (0.14 + 0.08 * max(NORMAL.y, 0.0) + 0.12 * edge * edge);
 	if (kind == 4) {
@@ -47,6 +51,7 @@ void vertex() {
 	} else if (kind == 8) {
 		glow = COLOR.rgb * (0.45 + 0.8 * edge * edge);
 	}
+	glow += air * haze;
 	VERTEX = bring_near(VERTEX, CAMERA_POSITION_WORLD, PROJECTION_MATRIX);
 }
 

@@ -20,8 +20,8 @@ const ISLANDS := [
 ## down; the cream at the horizon is painted before it (the veil's haze).
 const LOOK := {"theme": &"village", "palette": [Color("1f7ff0"), Color("8fdcf5"), Color("b8f1f3")], "sun_size": 1.1, "sun_color": Color("fff0d5"),
 	"cloud_range": Vector2(100.0, 150.0), "cloud_height": Vector2(12.0, 24.0)}
-const ROCK := Color("ecbb9c")
-const ROCK_DEEP := Color("8a62c8")
+const ROCK := Color("eec8ae")
+const ROCK_DEEP := Color("9474d0")
 
 
 ## The town's WorldEnvironment and sun.
@@ -60,12 +60,18 @@ static func build(parent: Node3D, look: Dictionary) -> void:
 	var veil := _veil(rng)
 	holder.add_child(veil)
 	_sun(holder, look)
-	# The only thing here that has to be told the hour, now and then.
+	# The one thing the shaders have to be told, now and then: the hour's air (DayNight grades
+	# the fog) and whether it is night.
 	var clock := Timer.new()
 	clock.name = "Clock"
-	clock.wait_time = 3.0
+	clock.wait_time = 0.5
 	clock.autostart = true
-	var tell := func() -> void: (veil.material_override as ShaderMaterial).set_shader_parameter("night", DayNight.night_light(DayNight.hour()))
+	var env := parent.get_children().filter(func(n: Node) -> bool: return n is WorldEnvironment)
+	var tell := func() -> void:
+		(veil.material_override as ShaderMaterial).set_shader_parameter("night", DayNight.night_light(DayNight.hour()))
+		if not env.is_empty():
+			var fog: Color = (env[0] as WorldEnvironment).environment.fog_light_color
+			mat.set_shader_parameter("air", Color(fog.r * 0.82, fog.g * 0.98, minf(fog.b * 1.10, 1.0)))
 	clock.timeout.connect(tell)
 	tell.call()
 	holder.add_child(clock)

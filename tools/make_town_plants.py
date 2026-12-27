@@ -50,7 +50,7 @@ class Card:
             dome = 1 - 0.45 * abs(x / W * 2 - 1) ** 2.2
             h = rng.uniform(low, high) * dome
             lean = np.clip(rng.normal(0, 10) + (x / W - 0.5) * 20, -x + 5, W - x - 5)
-            self.blade(x, lean, h, wide * rng.uniform(0.8, 1.25), tone * rng.uniform(0.86, 1.12))
+            self.blade(x, lean, h, wide * rng.uniform(0.8, 1.25), tone * rng.uniform(0.86, 1.12), rng.uniform(0, 9))
 
     def daisy(self, x, y, r, tilt=0.62):
         n = 8
