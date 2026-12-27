@@ -12,9 +12,11 @@ const PLACES := [
 
 
 static func build(t: TownBuild) -> void:
+	TownKit.weld = true
 	for place in PLACES:
 		await place.build(t)
 		await t.pace()
+	TownKit.weld = false
 
 
 static func life(t: TownBuild) -> void:

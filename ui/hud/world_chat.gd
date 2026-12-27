@@ -403,6 +403,12 @@ static func _clean(text: String) -> String:
 ## the village.
 const ANY := ["เพลง%zone เพราะจัง", "มีเพื่อนออนด้วยกันแล้วอุ่นใจดี", "ขอให้วันนี้ดวงดีกันทุกคน", "ใครดรอปของดีเอามาอวดกันบ้างนะ",
 	"{played:60}ฟาร์มเพลินจนลืมเวลา 555", "พักดื่มน้ำแป๊บ เดี๋ยวมาต่อ", "วันนี้มอนใจดี ล้มง่ายจัง 555"]
+## What anyone may tell of the town (TOWN_SHARE): its places, the way to each and what there
+## is to see are read off the town's plan (TownGuide.vars).
+const TOWN := ["เมืองใหม่กว้างมาก แตะแผนที่เล็กในเมืองแล้วกดไปทันทีสิ ไม่ต้องเดิน", "ใครยังไม่เคยไป%tnlake บ้าง มี%tslake นะ อยู่%twlake ของเมือง",
+	"ถ้าจะถ่ายรูปในเมือง ลอง%tntemple ดู มี%tstemple", "%tnlavender อยู่%twlavender ของเมือง เดินเล่นเพลินดี", "จาก%ttreeไป%twforest จะเจอ%tnforest นะ",
+	"หลงทางในเมืองให้กดเดินไปในแผนที่เมือง มีลูกศรทองพาไปเลย", "แผงขายของของผู้เล่นอยู่ที่%tnmarket ทั้งหมดเลยนะ", "ชอบ%tnflowers มี%tsflowers"]
+const TOWN_SHARE := 0.08
 ## A player's own news, said now and then while it hunts (NEWS_SHARE).
 const NEWS := ["เมื่อกี้ได้%drop ด้วย", "ตีบวก%eslot ติด +%eto แล้ว!", "ตีบวก%fslot +%fnext ไม่ติด เศร้า", "ได้%wingsnew แล้ว บินสบายเลย",
 	"ทำ%mnew สำเร็จแล้ว!", "อัป%mupname เลเวล %muplv แล้ว", "หลอม%setname ได้ชิ้นที่ %newpiece แล้ว!"]
@@ -452,6 +458,7 @@ const ERRAND := {
 	"quest": ["ส่งเควสก่อนนะ", "แวะส่งเควสที่ผู้ใหญ่บ้าน เดี๋ยวกลับไปล่าต่อ", "รับเควสใหม่แล้ว ไปต่อกัน", "เควสนี้ให้ของดีด้วย"],
 	"enhance": ["ตีบวก%eslot ติด +%eto แล้ว!", "ตีบวก%fslot จาก +%ffrom ไม่ติด %flost", "ลุ้นตีบวกอยู่ ขอให้ติดที", "%eslot +%efrom ไป +%eto ผ่าน! ไปล่าต่อ"],
 	"skill": ["เรียนท่าใหม่เสร็จแล้ว", "ได้ท่าใหม่แล้ว ไปลองของที่%field", "แวะหาปรมาจารย์สกิลมา ได้ตำราเรียบร้อย"],
+	"stroll": ["เดินเที่ยวเมืองอยู่ ตอนนี้อยู่%strollat", "พักจากล่ามอน มาเดินเล่นแถว%strollat", "แวะมาดู%strollat แป๊บนึง เดี๋ยวกลับไปล่าต่อ"],
 }
 ## Stand-ins for the stall goods while the other placeholders are filled.
 const GOODS_MARK := {"%gear": "<<gear>>", "%potion": "<<potion>>", "%jewel": "<<jewel>>"}
@@ -493,6 +500,11 @@ static func line_for(s: Dictionary, seed_value: int, t := -1.0) -> String:
 		var xmas := Christmas.chat_line(s, seed_value, t)
 		if xmas != "":
 			return xmas
+	# Now and then somebody tells of the town. Its own roll, too.
+	if doing != "stall" and float(hash(seed_value * 4241 + 17) % 1000) < TOWN_SHARE * 1000.0:
+		var of_town := _lines_that_hold(TOWN, s, {}, ChatThreads.rule_vars(t), [])
+		if not of_town.is_empty():
+			return String(of_town[absi(hash(seed_value * 37 + 11)) % of_town.size()])
 	var pool: Array = []
 	var errand := String(s.get("errand", ""))
 	if doing == "errand" and ERRAND.has(errand):
@@ -536,6 +548,8 @@ static func line_for(s: Dictionary, seed_value: int, t := -1.0) -> String:
 	rep["%zone"] = "หมู่บ้าน" if place == &"town" or place == &"" else String(ZoneData.get_zone(place).get("name", "สนาม"))
 	if guild != "":
 		rep["%guild"] = guild
+	if int(s.get("sight", -1)) >= 0:
+		rep["%strollat"] = String(TownPlan.district(String(TownPlan.SIGHTS[int(s.sight)].id)).name)
 	rep["%level"] = str(level)
 	rep["%guildlv"] = str(Game.GUILD_LEVEL)
 	rep["%maxlv"] = str(Game.MAX_LEVEL)

@@ -14,11 +14,11 @@ const ROSES: Array[Color] = [Color("ff86a8"), Color("fff0f4"), Color("ff6f92")]
 const LOOKOUTS := [Vector3(114.6, 0, -23.5), Vector3(-61.8, 0, 95.6), Vector3(-83.4, 0, -76.0)]
 const SHRINES := [Vector3(114.6, 0, 21.5), Vector3(-81.6, 0, 81.0)]
 ## The arches: where on the way, and which way it runs there.
-const ARCHES := [[Vector3(90.6, 0, 48.1), Vector3(-12, 0, 18)], [Vector3(27.6, 0, 98.1), Vector3(-20, 0, 4)], [Vector3(-43.6, 0, -86.7), Vector3(18, 0, -10)]]
+const ARCHES := [[Vector3(85.6, 0, 55.6), Vector3(-12, 0, 18)], [Vector3(27.6, 0, 98.1), Vector3(-20, 0, 4)], [Vector3(-43.6, 0, -86.7), Vector3(18, 0, -10)]]
 ## The signposts: where, what each looks at, and [name, x of the arrow's point] of its boards.
 const POSTS := [
-	[Vector3(112.8, 0, -14.5), Vector3(108, 0, -14.5), "ท่าเรือเหาะ", 1.0, "ทุ่งลาเวนเดอร์", -1.0],
-	[Vector3(-26.6, 0, 103.4), Vector3(-27.6, 0, 98), "สวนสายรุ้ง", 1.0, "ถนนประตูเมือง", -1.0],
+	[Vector3(112.8, 0, -14.5), Vector3(108, 0, -14.5), "ทุ่งลาเวนเดอร์", 1.0, "ท่าเรือเหาะ", -1.0],
+	[Vector3(-28.6, 0, 103.0), Vector3(-29.4, 0, 97.8), "สวนสายรุ้ง", 1.0, "ถนนประตูเมือง", -1.0],
 	[Vector3(-94.0, 0, 41.0), Vector3(-87, 0, 41), "สถาบันเวท", 1.0, "ทะเลสาบ", -1.0],
 ]
 const STONES := Vector3(-107, 0, 48)
@@ -26,7 +26,7 @@ const RUIN := Vector3(-104, 0, -44)
 const CHAPEL := Vector3(-47, 0, -103)
 const WATCH := Vector3(40, 0, -107)
 ## The brook: from its spring outside the way, under the bridge, to a pool inside it.
-const BROOK: Array[Vector3] = [Vector3(-32.0, 0, 111.5), Vector3(-31.4, 0, 107.5), Vector3(-30.0, 0, 103.0), Vector3(-30.6, 0, 98.0), Vector3(-29.0, 0, 93.0), Vector3(-29.6, 0, 89.4)]
+const BROOK: Array[Vector3] = [Vector3(-24.4, 0, 113.0), Vector3(-23.8, 0, 109.0), Vector3(-22.4, 0, 104.4), Vector3(-23.0, 0, 99.2), Vector3(-21.4, 0, 94.2), Vector3(-22.0, 0, 90.6)]
 
 
 static func build(t: TownBuild) -> void:
@@ -36,19 +36,16 @@ static func build(t: TownBuild) -> void:
 		for i in 5:
 			var a := PI * (1.1 + 0.2 * i)
 			t.solid(Kit.spot(p, yaw, cos(a) * 3.7, sin(a) * 3.7), Vector3(2.4, 1.1, 0.4), yaw - a - PI * 0.5)
-		t.lawn(p.x, p.z, 5.0)
 		t.keep(p.x, p.z, 6.0)
 	for p: Vector3 in SHRINES:
 		t.piece("CrystalShrine", p, Kit.inward(p), _shrine, {"view": 80.0})
 		t.solid_round(p, 1.1)
-	var n := 0
 	for a in ARCHES:
 		var along: Vector3 = a[1]
 		var yaw := atan2(along.x, along.z)
 		t.piece("RoseArch", a[0], yaw, _rose_arch, {"view": 95.0, "open": true})
 		for s: float in [-1.0, 1.0]:
 			t.solid_round(Kit.spot(a[0], yaw, s * 4.3, 0), 0.6)
-		n += 1
 	await t.pace()
 	for s in POSTS:
 		var p: Vector3 = s[0]
@@ -80,11 +77,10 @@ static func build(t: TownBuild) -> void:
 		t.solid_round(Kit.spot(STONES, turn, sin(a) * 5.6, cos(a) * 5.6), 0.8)
 	t.solid_round(STONES, 1.0)
 	for r: Vector3 in [CHAPEL, WATCH, RUIN, STONES]:
-		t.lawn(r.x, r.z, 8.0)
 		t.keep(r.x, r.z, 8.5)
-	_meadow(t, "MeadowWest", RUIN, 11.0, 24)
-	_meadow(t, "MeadowSouthWest", STONES, 11.5, 24)
-	_meadow(t, "MeadowNorth", CHAPEL, 11.0, 24)
+	_meadow(t, "MeadowWest", RUIN, 11.0, 15)
+	_meadow(t, "MeadowSouthWest", STONES, 11.5, 15)
+	_meadow(t, "MeadowNorth", CHAPEL, 11.0, 15)
 
 
 # --- Along the way ----------------------------------------------------------------------------
@@ -95,10 +91,10 @@ static func _lookout(k: TownKit) -> void:
 		var a := PI * (0.98 + 1.04 * i / 8.0)
 		return Vector3(cos(a), 0, sin(a)) * 3.8
 	k.of(TownKit.PAINT, func() -> void:
-		k.lathe(Vector3.ZERO, [[4.1, 0.0], [4.05, 0.05], [0.0, 0.055]], TownKit.MARBLE_LOW, 20, TownKit.MARBLE, true)
+		k.lathe(Vector3.ZERO, [[4.1, 0.0], [4.05, 0.05], [0.0, 0.055]], TownKit.MARBLE_LOW, 16, TownKit.MARBLE, true)
 		for i in 9:
 			var p: Vector3 = post_at.call(i)
-			k.lathe(p, [[0.2, 0.0], [0.11, 0.18], [0.14, 0.5], [0.1, 0.86]], TownKit.MARBLE_LOW, 6, TownKit.MARBLE)
+			k.lathe(p, [[0.2, 0.0], [0.11, 0.2], [0.12, 0.86]], TownKit.MARBLE_LOW, 5, TownKit.MARBLE)
 		for y: float in [0.25, 0.95]:
 			var pts := []
 			var rad := []
@@ -145,7 +141,7 @@ static func _shrine(k: TownKit) -> void:
 	k.of(TownKit.PAINT, func() -> void:
 		for x: float in [-0.95, -0.75, 0.85]:
 			k.lathe(Vector3(x, 0.34, 0.75), [[0.06, 0.0], [0.055, 0.22], [0.0, 0.22]], Color("fff6e6"), 6))
-	k.flowers(Vector3(0.35, 0.33, 0.8), 0.3, [Color("ff9ab8"), Color("ffffff"), Color("ffe27a")], 5, 0.35, 2)
+	Kit.tuft(k, Vector3(0.35, 0.33, 0.8), 0.3, [Color("ff9ab8"), Color("ffffff"), Color("ffe27a")], 5, 0.35, 2)
 	for s: float in [-1.0, 1.0]:
 		k.foliage(Vector3(s * 1.75, 0.3, 0.2), Vector3(1.1, 0.8, 1.0), Kit.LEAF, Kit.LEAF_LOW, 3.0, s, 7, 4)
 
@@ -164,20 +160,20 @@ static func _rose_arch(k: TownKit) -> void:
 		for z: float in [-0.34, 0.34]:
 			var pts := []
 			var rad := []
-			for i in 13:
-				pts.append((bow.call(i / 12.0) as Vector3) + Vector3(0, 0, z))
+			for i in 10:
+				pts.append((bow.call(i / 9.0) as Vector3) + Vector3(0, 0, z))
 				rad.append(0.06)
 			k.tube(pts, rad, GOLD_TRIM, 4))
-	for i in 15:
-		var w := (i + 0.5) / 15.0
+	for i in 12:
+		var w := (i + 0.5) / 12.0
 		var p: Vector3 = bow.call(w)
-		var s := 1.0 + 0.22 * sin(i * 2.3)
-		k.foliage(p, Vector3(s, s * 0.8, s), Kit.LEAF, Kit.LEAF_LOW, 3.0, i, 7, 4)
-		for j in 4:
-			var z := -1.0 if j == 3 else 1.0
+		var s := 1.25 + 0.2 * sin(i * 2.3)
+		k.foliage(p, Vector3(s, s * 0.75, s * 0.85), Kit.LEAF, Kit.LEAF_LOW, 3.0, i, 6, 4)
+		for j in 3:
+			var z := -1.0 if j == 2 else 1.0
 			var a := i * 1.3 + j * 2.1
 			var d := Vector3(cos(a) * 0.6, sin(a) * 0.45, z * 0.8).normalized()
-			Kit.bloom(k, p + d * s * 0.45, 0.21, ROSES[(i + j) % 3], d)
+			Kit.bloom(k, p + d * s * 0.42, 0.25, ROSES[(i + j) % 3], d)
 	for s: float in [-1.0, 1.0]:
 		k.foliage(Vector3(s * 4.55, 0.55, 0.35), Vector3(1.2, 1.3, 1.1), Kit.LEAF, Kit.LEAF_LOW, 3.0, s, 7, 4)
 		for j in 4:
@@ -193,9 +189,9 @@ static func _signpost(k: TownKit) -> void:
 			k.box(Vector3(s * 0.25, y, 0.1), Vector3(2.0, 0.44, 0.09), b[2])
 			k.tri(Vector3(s * 1.25, y + 0.32, 0.13), Vector3(s * 1.25 + s * 0.42, y, 0.13), Vector3(s * 1.25, y - 0.32, 0.13), b[2], b[2], b[2]))
 	k.of(TownKit.GOLD, func() -> void: k.ball(Vector3(0, 3.22, 0), Vector3(0.3, 0.38, 0.3), GOLD_TRIM, Color(0, 0, 0, 0), 7, 5))
-	k.lantern(Vector3(-0.55, 3.1, 0.05), TownKit.WARM_LIGHT, 1.0)
-	k.of(TownKit.GOLD, func() -> void: k.post(Vector3(0, 3.0, 0.02), Vector3(-0.6, 3.12, 0.05), 0.03, 0.03, GOLD_TRIM, 3))
-	k.flowers(Vector3(0.2, 0, 0.45), 0.55, [Color("ff9ab8"), Color("ffffff"), Color("ffe27a")], 6, 0.42, 5)
+	k.lantern(Vector3(-1.05, 3.42, 0.05), TownKit.WARM_LIGHT, 1.0)
+	k.of(TownKit.GOLD, func() -> void: k.post(Vector3(0, 3.0, 0.02), Vector3(-1.1, 3.44, 0.05), 0.035, 0.03, GOLD_TRIM, 3))
+	Kit.tuft(k, Vector3(0.2, 0, 0.45), 0.55, [Color("ff9ab8"), Color("ffffff"), Color("ffe27a")], 6, 0.42, 5)
 
 
 ## The brook from its spring to its pool, and the bridge the promenade crosses it by.
@@ -242,7 +238,7 @@ static func _brook(t: TownBuild) -> void:
 			var p: Vector3 = line[1 + (i * 2) % (line.size() - 2)]
 			if absf(p.z) < 4.6:
 				continue
-			k.flowers(p + Vector3(1.75 if i % 2 else -1.75, 0, 0), 0.5, [Color("8a9aff"), Color("ffffff"), Color("c79aff")], 4, 0.75, i)
+			Kit.tuft(k, p + Vector3(1.75 if i % 2 else -1.75, 0, 0), 0.5, [Color("8a9aff"), Color("ffffff"), Color("c79aff")], 4, 0.75, i)
 		# The bridge: planks level with the way, humped parapets of ivory.
 		k.on(Vector3.ZERO, yaw, func() -> void:
 			k.on(Vector3(0, 0.07, 0), PI * 0.5, func() -> void: Kit.deck(k, Vector3.ZERO, 4.6, 7.4, Color("dcae7c")))
@@ -262,13 +258,10 @@ static func _brook(t: TownBuild) -> void:
 					k.tube(top, rad, TownKit.MARBLE, 5)
 					for z: float in [-2.8, 2.8]:
 						k.lathe(Vector3(s * 3.75, 0, z), [[0.36, 0.0], [0.3, 0.2], [0.27, 0.95], [0.38, 1.05], [0.0, 1.2]], TownKit.MARBLE_LOW, 8, TownKit.MARBLE))
-				k.lamp(Vector3(s * 3.75, 1.1, 2.8 * s), 1.6)), {"view": 85.0})
+				k.lamp(Vector3(s * 3.75, 1.1, 2.8 * s), 1.7, TownKit.WARM_LIGHT, Color("b4a8d4"))), {"view": 85.0})
 	for s: float in [-1.0, 1.0]:
 		t.solid(Kit.spot(c, yaw, s * 3.75, 0), Vector3(0.5, 1.2, 5.8), yaw)
 	t.solid_round(BROOK[0] + Vector3(0, 0, 1.0), 1.9)
-	t.lawn(BROOK[0].x, BROOK[0].z, 5.0)
-	t.lawn(BROOK[2].x, BROOK[2].z + 1.5, 4.0)
-	t.lawn(BROOK[5].x, BROOK[5].z, 4.0)
 	for p: Vector3 in BROOK:
 		t.keep(p.x, p.z, 4.0)
 
@@ -332,7 +325,7 @@ static func _watch_tower(k: TownKit) -> void:
 
 ## Two broken arches of an older town, roses all over them.
 static func _ruin(k: TownKit) -> void:
-	var old := Color("d6cfdc")
+	var old := Color("ece6f0")
 	for s: float in [-1.0, 1.0]:
 		k.block(Vector3(s * 2.7, 0.35, 0), Vector3(1.5, 0.7, 1.4), old.darkened(0.12), TownKit.STONE)
 		k.block(Vector3(s * 2.7, 2.1, 0), Vector3(1.05, 2.8, 1.05), old, TownKit.STONE, 0.95)
@@ -363,7 +356,7 @@ static func _ruin(k: TownKit) -> void:
 
 ## Eight old stones in a ring, runes alight on them, and a crystal hanging over the altar.
 static func _stones(k: TownKit) -> void:
-	var rock := Color("c4bdd0")
+	var rock := Color("e6e0ee")
 	for i in 8:
 		# The way in is open.
 		if i == 0:
@@ -371,7 +364,7 @@ static func _stones(k: TownKit) -> void:
 		var a := TAU * i / 8.0
 		var h := 3.4 + 0.9 * sin(i * 2.3)
 		k.on(Vector3(sin(a) * 5.6, 0, cos(a) * 5.6), Basis(Vector3.UP, a + PI) * Basis(Vector3(0, 0, 1), 0.05 * sin(i * 3.1)), func() -> void:
-			k.block(Vector3(0, h * 0.5 - 0.1, 0), Vector3(1.45, h, 0.85), rock, TownKit.PAINT, 0.74, 0.3)
+			k.block(Vector3(0, h * 0.5 - 0.1, 0), Vector3(1.45, h, 0.85), rock, TownKit.PAINT, 0.74, 0.22)
 			k.foliage(Vector3(0, h - 0.05, 0), Vector3(1.2, 0.34, 0.8), Color("a8d87a"), Kit.LEAF_LOW, 3.0, i, 7, 4)
 			k.of(TownKit.MAGIC, func() -> void:
 				var glow: Color = [Color("6fe4ff"), Color("9ad0ff"), Color("b79aff")][i % 3]

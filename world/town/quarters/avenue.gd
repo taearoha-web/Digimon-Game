@@ -69,8 +69,8 @@ static func _towers(k: TownKit) -> void:
 		k.of(TownKit.GOLD, func() -> void:
 			for y: Array in [[3.34, 0.9, 0.12], [3.02, 5.6, 0.1], [3.52, 9.7, 0.14], [3.52, 11.4, 0.12]]:
 				Kit.lathe(k, at, [[y[0], float(y[1]) - float(y[2])], [float(y[0]) + 0.12, y[1]], [y[0], float(y[1]) + float(y[2])]], TownKit.TRIM_GOLD, 20))
-		for i in 8:
-			var a := TAU * (i + 0.5) / 8.0
+		for i in 6:
+			var a := TAU * i / 6.0
 			Kit.pane(k, at + Vector3(sin(a), 0, cos(a)) * 3.48 + Vector3(0, 10.05, 0), Basis(Vector3.UP, a), 0.9, 1.15, Color("8a6ab8"))
 		k.hat(at + Vector3(0, 11.6, 0), 4.5, 8.2, azure, 0.0, 0.0, 20)
 		# A long pennant at the tip.
@@ -159,7 +159,7 @@ static func crest(k: TownKit, centre: Vector3, turn: Basis, r: float) -> void:
 ## Wall and hedge a little way out from the towers.
 static func _walls(k: TownKit) -> void:
 	for s: float in [-1.0, 1.0]:
-		var n := 6
+		var n := 5
 		for i in n:
 			var a := _wall_at(s, float(i) / n)
 			var b := _wall_at(s, float(i + 1) / n)
@@ -171,7 +171,7 @@ static func _walls(k: TownKit) -> void:
 				k.of(TownKit.PAINT, func() -> void: k.box(Vector3(0, 1.58, 0), Vector3(long + 0.1, 0.18, 1.0), TownKit.IVORY))
 				for j in 2:
 					Kit.cloud(k, Vector3((j - 0.5) * long * 0.5, 1.9 + 0.2 * sin(i * 2.0 + j), 0), Vector3(long * 0.62, 1.9, 1.7), [Color("4fae72"), Color("86d070"), Color("c8f090")], 9, 5, i + j * 1.7, 2.0)
-					for q in 5:
+					for q in 4:
 						var u := q * 2.4 + i
 						Kit.bloom(k, Vector3((j - 0.5) * long * 0.5 + cos(u) * long * 0.22, 2.2 + 0.35 * sin(u), 0.78 * (1.0 if q % 2 else -1.0)), 0.22, [Color("fff2f6"), Color("ff8fb8")][q % 2], Vector3(0, 0.4, 1.0 if q % 2 else -1.0).normalized()))
 			k.on(b, turn, func() -> void:
@@ -261,18 +261,16 @@ static func _blossom_tree(k: TownKit, tones: Array, seed_value: int) -> void:
 	for c: Array in [[0.1, 6.7, 0.5, 2.3], [1.7, 5.7, -0.5, 1.75], [-1.8, 5.8, 0.0, 1.8], [0.2, 6.6, 2.4, 1.55], [-0.3, 5.7, -1.4, 1.6]]:
 		var centre := Vector3(c[0], c[1], c[2])
 		var size := Vector3(2.0, 1.55, 2.0) * float(c[3])
-		Kit.cloud(k, centre, size, tones, 9, 6, float(c[0]) * 2.0 + seed_value, 1.9)
+		Kit.cloud(k, centre, size, tones, 9, 6, float(c[0]) * 2.0 + seed_value, 3.4)
 		Kit.fringe(k, centre, size, 22, 0.55, [tones[0], tones[1], (tones[1] as Color).lerp(tones[2], 0.6)], rng, -0.6)
 	for p: Array in [[1.9, 4.9, 0.4, 1.3], [-2.1, 5.0, 0.7, 1.5], [0.7, 5.7, 2.6, 1.1], [-0.6, 5.7, 2.4, 1.4], [-1.2, 4.9, -1.2, 1.2]]:
 		Kit.strand(k, Vector3(p[0], p[1], p[2]), p[3], (tones[0] as Color).darkened(0.06), tones[2], 0.34)
 
 
-## Threads of flowers and little lights over the walk, high enough to walk and look under.
+## Threads of little lights over the walk, high enough to walk and look under.
 static func _garlands(k: TownKit) -> void:
-	for z: float in [54.6, 78.2]:
-		Kit.garland(k, Vector3(-5.6, 7.0, z), Vector3(5.6, 7.0, z), 0.5, [Color("ff8fb8"), Color("fff2f6"), Color("ffd35c"), Color("fff2f6")], 0.11, 30)
-	for z: float in [48.7, 60.5, 72.3, 84.1, 95.4]:
-		Kit.bulbs(k, Vector3(-6.0, 6.4, z), Vector3(6.0, 6.4, z), [Color("ffd98a"), Color("fff0c0"), Color("ffc8ec")], 0.35, 0.22)
+	for z: float in [48.7, 72.3, 95.4]:
+		Kit.bulbs(k, Vector3(-6.0, 6.9, z), Vector3(6.0, 6.9, z), [Color("ffd98a"), Color("fff0c0"), Color("ffc8ec")], 0.35, 0.22)
 
 
 ## Where the channels begin and end: round marble basins, water welling up in them.
@@ -313,26 +311,26 @@ static func _garden(t: TownBuild) -> void:
 ## The plinth both heroes stand on, `k` ends on its top.
 static func _plinth(k: TownKit, gem: Color) -> void:
 	k.of(TownKit.PAINT, func() -> void:
-		Kit.lathe(k, Vector3.ZERO, [[1.75, 0.0], [1.75, 0.22], [1.45, 0.3], [1.3, 0.45], [1.22, 1.35], [1.45, 1.5], [1.45, 1.66], [1.2, 1.7], [0.0, 1.71]], TownKit.MARBLE_LOW, 14, TownKit.IVORY))
+		Kit.lathe(k, Vector3.ZERO, [[1.75, 0.0], [1.75, 0.22], [1.4, 0.36], [1.22, 1.35], [1.45, 1.5], [1.45, 1.66], [0.0, 1.71]], TownKit.MARBLE_LOW, 14, TownKit.IVORY))
 	k.of(TownKit.GOLD, func() -> void:
 		Kit.lathe(k, Vector3.ZERO, [[1.45, 1.5], [1.53, 1.58], [1.45, 1.66]], TownKit.TRIM_GOLD, 14)
 		Kit.medal(k, Vector3(0, 0.92, 1.28), Basis.IDENTITY, Kit.star_line(0.42, 8, 0.62), Vector2.ZERO, 0.08, TownKit.TRIM_GOLD, Color("fff0b0")))
 	k.shard(Vector3(0, 0.92, 1.38), 0.15, 0.5, gem)
-	for i in 9:
-		var a := TAU * i / 9.0
+	for i in 8:
+		var a := TAU * i / 8.0
 		Kit.cushion(k, Vector3(cos(a) * 1.95, 0.12, sin(a) * 1.95), Vector3(1.25, 0.65, 1.0), [Color("fff2f6"), Color("9ec8ff")] if i % 2 else [Color("ffd35c"), Color("ff8fb8")], 5, 0.19, i)
 
 
 ## The body of a stone hero: boots, a coat, a round chibi head. Its feet stand at y 1.7.
 static func _figure(k: TownKit, coat: float) -> void:
-	var stone := Color("f4eef8")
-	var low := Color("c4bada")
+	var stone := Color("fffaf0")
+	var low := Color("d6cad6")
 	k.of(TownKit.PAINT, func() -> void:
 		for s: float in [-1.0, 1.0]:
 			Kit.lathe(k, Vector3(s * 0.27, 1.7, 0.02), [[0.24, 0.0], [0.26, 0.16], [0.18, 0.34], [0.2, 0.8]], low, 8, stone)
 			k.ball(Vector3(s * 0.28, 1.82, 0.16), Vector3(0.38, 0.28, 0.6), stone, low, 7, 4)
 		Kit.lathe(k, Vector3(0, 2.2, 0), [[0.4 + coat, 0.0], [0.44 + coat * 0.6, 0.12], [0.34, 0.62], [0.4, 0.95], [0.38, 1.12], [0.16, 1.26]], low, 12, stone)
-		k.ball(Vector3(0, 3.98, 0.02), Vector3(1.24, 1.16, 1.14), stone, Color("ded4ea"), 12, 8)
+		k.ball(Vector3(0, 3.98, 0.02), Vector3(1.24, 1.16, 1.14), stone, Color("ece2ea"), 12, 8)
 		# Eyes at rest, a small smile.
 		for s: float in [-1.0, 1.0]:
 			k.tube([Vector3(s * 0.12, 3.98, 0.585), Vector3(s * 0.22, 3.92, 0.575), Vector3(s * 0.33, 3.99, 0.535)], [0.022, 0.03, 0.022], Color("8a7aa8"), 4)
@@ -343,8 +341,8 @@ static func _figure(k: TownKit, coat: float) -> void:
 static func _knight(k: TownKit) -> void:
 	_plinth(k, Color("ff7f9e"))
 	_figure(k, 0.06)
-	var stone := Color("f4eef8")
-	var low := Color("c4bada")
+	var stone := Color("fffaf0")
+	var low := Color("d6cad6")
 	k.of(TownKit.PAINT, func() -> void:
 		for s: float in [-1.0, 1.0]:
 			k.ball(Vector3(s * 0.5, 3.22, 0), Vector3(0.52, 0.44, 0.5), stone, low, 8, 5)
@@ -371,8 +369,8 @@ static func _knight(k: TownKit) -> void:
 static func _mage(k: TownKit) -> void:
 	_plinth(k, Color("7fe8ff"))
 	_figure(k, 0.34)
-	var stone := Color("f4eef8")
-	var low := Color("c4bada")
+	var stone := Color("fffaf0")
+	var low := Color("d6cad6")
 	k.of(TownKit.PAINT, func() -> void:
 		k.tube([Vector3(-0.38, 3.2, 0.02), Vector3(-0.66, 2.9, 0.2), Vector3(-0.8, 3.1, 0.42)], [0.15, 0.17, 0.12], stone, 7)
 		k.tube([Vector3(0.38, 3.2, 0.02), Vector3(0.7, 3.2, 0.3), Vector3(0.62, 3.62, 0.62)], [0.15, 0.17, 0.12], stone, 7)
@@ -439,11 +437,11 @@ static func _cart(k: TownKit, i: int) -> void:
 ## Beds along the walk between the gate and the first homes.
 static func _beds(k: TownKit) -> void:
 	for s: float in [-1.0, 1.0]:
-		for i in 14:
-			var z := 105.6 + i * 0.98
+		for i in 12:
+			var z := 105.7 + i * 1.14
 			if absf(z - 114.4) < 0.4:
 				continue
-			Kit.cushion(k, Vector3(s * (4.5 + 0.12 * sin(i * 2.2)), 0.1, z), Vector3(1.05, 0.6 + 0.16 * sin(i * 1.7), 1.1), [[Color("ff8fb8"), Color("fff2f6")], [Color("ffd35c"), Color("fff7e0")], [Color("c39bff"), Color("ffc8ec")], [Color("ff9f6e"), Color("ffe0a0")]][(i / 2) % 4], 6, 0.19, i)
+			Kit.cushion(k, Vector3(s * (4.5 + 0.12 * sin(i * 2.2)), 0.1, z), Vector3(1.05, 0.6 + 0.16 * sin(i * 1.7), 1.25), [[Color("ff8fb8"), Color("fff2f6")], [Color("ffd35c"), Color("fff7e0")], [Color("c39bff"), Color("ffc8ec")], [Color("ff9f6e"), Color("ffe0a0")]][(i / 2) % 4], 6, 0.19, i)
 		k.of(TownKit.PAINT, func() -> void: k.box(Vector3(s * 3.86, 0.08, 112.0), Vector3(0.2, 0.2, 14.0), TownKit.IVORY, Basis.IDENTITY, 0.1))
 
 

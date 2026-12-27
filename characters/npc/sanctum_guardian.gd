@@ -28,7 +28,7 @@ static func draw(b: Dictionary, part: String, p: Dictionary, side: float) -> voi
 			G.Gown._wrap(b, [[[jade, jade], p.metal]], 0.034)
 			C.ring(b, Vector3(0, 0, G.CZ), I, 0.082, Vector2(0.098, 0.092), 11, 0.07, 0.062, "lotus", [F.satin(p.dark), jade, F.satin(p.mist)], p.metal, -0.95, -180.0, 180.0, {"rows": 3, "edge": 0.006}, true)
 			C.circlet(b, Vector3(0, 0.096, G.CZ), I, Vector2(0.09, 0.086), 0.014, p.metal, p.dark, 18)
-			C.robe(b, Vector3(0, 0, -0.012), I, [Vector4(0.05, 0.134, 0.124, 0), Vector4(0.1, 0.122, 0.116, 0), Vector4(0.158, 0.136, 0.13, 0)], [ivory, F.satin(p.mist)], {"from": 36.0, "to": 324.0, "n": 16, "steps": 2, "trim": p.metal, "band": 0.007, "lining": jade})
+			C.robe(b, Vector3(0, 0, -0.012), I, [Vector4(0.05, 0.134, 0.124, 0), Vector4(0.1, 0.122, 0.116, 0), Vector4(0.158, 0.136, 0.13, 0)], [ivory, F.satin(p.mist)], {"from": 36.0, "to": 324.0, "n": 16, "steps": 2, "trim": p.metal, "band": 0.007, "lining": jade, "inset": 0.012})
 			C.gem(b, Vector3(0, 0.03, 0.142), Basis(Vector3.RIGHT, -0.2), Vector3(0.034, 0.05, 0.02), p.gem, p.metal, "drop", 8)
 		"belt":
 			_gown(b, p, ivory, jade)

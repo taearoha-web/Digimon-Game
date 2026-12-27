@@ -1,6 +1,6 @@
 extends RefCounted
-## หมู่บ้านเห็ดริมทะเลสาบ: a village of mushroom houses round a shining lake. Over the water, at
-## the end of the way from the plaza, stands the giant red mushroom (three storeys, an outer
+## หมู่บ้านเห็ดริมทะเลสาบ: a village of mushroom houses round a shining lake. Over the water,
+## beside the willow as one comes from the plaza, stands the giant red mushroom (three storeys, an outer
 ## stair); on the north shore the twins with their bridge; an island with a willow and the
 ## moon lantern in the middle, a waterfall in the north-west, jetties, boats and a
 ## fisherman's hut on stilts. The lake is solid; the ring of flagstones round it is walked.
@@ -82,7 +82,7 @@ static func _lake(t: TownBuild) -> void:
 		k.flowers(Vector3(-2.0, 3.9, 1.5), 1.2, PINKS, 8, 0.5, 3)
 		k.light(Vector3(-3.0, 2.8, 3.0), Color("8fe9ff"), 1.6))
 	t.solid_round(L + FALLS + Vector3(-1.5, 0, -1.3), 3.8)
-	t.piece("Island", L, 0.0, _island, {"view": TownBuild.SKYLINE})
+	t.piece("Island", L, 0.0, _island)
 
 
 ## The island: a mound with a weeping willow and the crescent moon that lights the lake.
@@ -97,8 +97,8 @@ static func _island(k: TownKit) -> void:
 		k.tube([Vector3(-1.2, 0.5, -0.6), Vector3(-1.5, 1.5, -0.7), Vector3(-1.0, 2.8, -0.5), top], [0.62, 0.42, 0.36, 0.2], TownKit.BARK, 8, TownKit.BARK.lightened(0.16))
 		for b: Array in [[Vector3(1.3, 5.3, 0.6)], [Vector3(-2.5, 5.0, 0.7)], [Vector3(-0.9, 5.4, -2.1)]]:
 			k.tube([Vector3(-1.0, 2.8, -0.5), (Vector3(-0.9, 4.2, -0.4)).lerp(b[0], 0.45), b[0]], [0.24, 0.16, 0.06], TownKit.BARK, 5))
-	var leaf := Color("b9f08c")
-	var low := Color("46b08a")
+	var leaf := Color("dcf8b4")
+	var low := Color("7fcfa0")
 	for p: Array in [[Vector3(-0.7, 6.0, -0.4), 3.6, 2.2], [Vector3(1.0, 5.5, 0.6), 2.6, 1.8], [Vector3(-2.4, 5.3, 0.6), 2.6, 1.8], [Vector3(-0.8, 5.5, -2.0), 2.6, 1.8]]:
 		k.foliage(p[0], Vector3(p[1], p[2], p[1]), leaf, low, 2.4, (p[0] as Vector3).x, 9, 5)
 	var free := k.sway
@@ -107,11 +107,11 @@ static func _island(k: TownKit) -> void:
 		var a := TAU * i / 26.0
 		# The curtain opens to the south-east, where the moon hangs.
 		var ahead := absf(angle_difference(a, 0.75))
-		var r := 2.5 + 0.5 * sin(i * 2.3)
+		var r := 2.3 + 0.35 * sin(i * 2.3)
 		var long := 3.6 + 0.9 * sin(i * 1.7)
 		if ahead < 0.95:
 			long = 1.5
-		var foot := Vector3(-0.7 + cos(a) * r, 5.7 - long * 0.5, -0.4 + sin(a) * r)
+		var foot := Vector3(-0.7 + cos(a) * r, 5.95 - long * 0.5, -0.4 + sin(a) * r)
 		k.foliage(foot, Vector3(0.5, long, 0.5), leaf.lightened(0.1), low, 4.0, i * 1.3, 5, 5)
 	k.sway = free
 	# The moon on its curl of gold.
@@ -131,8 +131,9 @@ static func _island(k: TownKit) -> void:
 ## The landmark: a red mushroom of three storeys, 15 m high, with small ones grown on it, a
 ## stair winding round it and balconies under its lanterns.
 static func _giant(t: TownBuild) -> void:
-	var at := L + Vector3(-19.0, 0, 19.0)
-	t.piece("GiantMushroom", at, PI * 0.75, func(k: TownKit) -> void:
+	# Beside the willow as one comes in from the plaza, not behind it.
+	var at := L + Vector3(-26.5, 0, 11.5)
+	t.piece("GiantMushroom", at, PI * 0.63, func(k: TownKit) -> void:
 		var wall := [[3.75, 0.0], [3.35, 0.8], [3.0, 2.2], [2.85, 4.6], [2.65, 6.6], [2.4, 8.4], [2.5, 9.6], [3.1, 10.6]]
 		House.stem(k, wall, House.PLASTER, 20, 0.6)
 		House.cap(k, Vector3(0, 9.5, 0), 7.2, 5.8, House.RED, {"neck": 2.7, "lean": Vector3(0.9, 0.2, -0.4), "sides": 32, "rows": 10, "full": 0.80, "phase": 1.0, "droop": 0.12, "dormers": [[-0.62, 0.22, 0.62], [0.5, 0.30, 0.62], [2.4, 0.3, 0.6]]})
@@ -170,8 +171,8 @@ static func _giant(t: TownBuild) -> void:
 			k.of(TownKit.PAINT, func() -> void: k.post(hook, hook - Vector3(0, long, 0), 0.018, 0.018, Color("7d553c"), 3))
 			k.lantern(hook - Vector3(0, long, 0), [TownKit.WARM_LIGHT, Color("ff9fc8"), Color("8fe9e0")][i % 3], 1.35)
 		House.mailbox(k, Vector3(-1.9, 0, 5.4), 0.3, House.RED)
-		k.barrel(House.on_wall(wall, -0.62, 0.0, 0.8))
-		k.crate(House.on_wall(wall, -1.25, 0.0, 1.0), 0.8, 0.4), {"view": TownBuild.SKYLINE})
+		k.barrel(House.on_wall(wall, -0.62, 0.0, 0.8), 0.4, 0.95, House.PLANK)
+		k.crate(House.on_wall(wall, -1.25, 0.0, 1.0), 0.8, 0.4, House.PLANK), {"view": TownBuild.SKYLINE})
 	t.solid_round(at, 4.6, 6.0)
 
 
@@ -238,8 +239,8 @@ static func _twins(t: TownBuild) -> void:
 		k.bunting(a_at + Vector3(1.5, 4.7, 1.2), b_at + Vector3(-3.6, 4.0, 2.4), [Color("ff8fbf"), Color("ffd977"), Color("7fe0d2"), Color("bd9aff")], 0.5)
 		House.mailbox(k, a_at + Vector3(-1.4, 0, 3.0), -0.2, House.VIOLET)
 		House.washing(k, b_at + Vector3(4.0, 0, 2.4), b_at + Vector3(7.6, 0, 1.4), [Color("ffffff"), Color("ff9fb8"), Color("8fd0ff")])
-		k.bench(b_at + Vector3(-1.9, 0, 3.6), Basis(Vector3.UP, -0.4), 1.6)
-		k.barrel(a_at + Vector3(2.2, 0, 1.3), 0.38, 0.85))
+		k.bench(b_at + Vector3(-1.9, 0, 3.6), Basis(Vector3.UP, -0.4), 1.6, House.PLANK)
+		k.barrel(a_at + Vector3(2.2, 0, 1.3), 0.38, 0.85, House.PLANK))
 	t.solid_round(at + a_at, 2.3)
 	t.solid_round(at + b_at, 3.1)
 
@@ -264,8 +265,8 @@ static func _honey(t: TownBuild) -> void:
 		House.window(k, House.on_wall(wall, -2.5, 1.7), House.turn_to(-2.5), 0.46, House.FRAME, PINKS)
 		House.creeper(k, wall, -0.45, 0.2, -0.50, 3.0, SUNNY, 6)
 		House.mailbox(k, Vector3(-1.9, 0, 4.4), 0.2, House.HONEY)
-		k.barrel(Vector3(-3.0, 0, 2.2))
-		k.barrel(Vector3(-3.6, 0, 1.5), 0.34, 0.75)
+		k.barrel(Vector3(-3.0, 0, 2.2), 0.4, 0.95, House.PLANK)
+		k.barrel(Vector3(-3.6, 0, 1.5), 0.34, 0.75, House.PLANK)
 		k.of(TownKit.PAINT, func() -> void: k.ball(Vector3(-3.0, 1.0, 2.2), Vector3(0.7, 0.4, 0.7), Color("ff9a4a"), Color("e0662a"), 8, 4)))
 	t.solid_round(at, 3.3)
 	t.solid_round(at + Vector3(4.0, 0, 1.2).rotated(Vector3.UP, -PI * 0.5 - 0.15), 1.3)
@@ -311,8 +312,8 @@ static func _pagoda(t: TownBuild) -> void:
 		for i in 5:
 			var a := -1.2 + 0.6 * i
 			k.lantern(Vector3(sin(a) * 3.6, 2.62, cos(a) * 3.6), [TownKit.WARM_LIGHT, Color("8fe9e0")][i % 2], 0.8)
-		k.crate(Vector3(-2.6, 0, 1.9), 0.75, 0.3)
-		k.crate(Vector3(-3.3, 0, 1.4), 0.6, 0.8)
+		k.crate(Vector3(-2.6, 0, 1.9), 0.75, 0.3, House.PLANK)
+		k.crate(Vector3(-3.3, 0, 1.4), 0.6, 0.8, House.PLANK)
 		House.mailbox(k, Vector3(1.7, 0, 3.3), -0.2, House.TEAL))
 	t.solid_round(at, 2.6)
 
@@ -353,7 +354,7 @@ static func _rosy(t: TownBuild) -> void:
 			House.door(k, House.on_wall(slim, 0.0, 0.0, 0.08), Basis.IDENTITY, 0.75, Color("ffb648"), House.FRAME, 1)
 			House.window(k, House.on_wall(slim, 0.0, 2.5), Basis.IDENTITY, 0.32))
 		House.washing(k, Vector3(3.2, 0, 1.6), Vector3(6.6, 0, 0.8), [Color("fff0a8"), Color("ffffff"), Color("ff9fb8")])
-		k.bench(Vector3(-2.2, 0, 2.9), Basis(Vector3.UP, -0.5), 1.5))
+		k.bench(Vector3(-2.2, 0, 2.9), Basis(Vector3.UP, -0.5), 1.5, House.PLANK))
 	t.solid_round(at, 2.7)
 	t.solid_round(at + Vector3(-4.6, 0, 0.6).rotated(Vector3.UP, PI - 0.1), 1.5)
 
@@ -377,7 +378,7 @@ static func _hut(t: TownBuild) -> void:
 				House.chimney(k, Vector3(0.9, 3.4, -0.7), 0.9, Vector3(0.2, 0, 0), House.RED, 0.26))
 			k.rail(Vector3(-2.2, 1.2, 2.2), Vector3(-2.2, 1.2, -2.2), 0.8)
 			k.rail(Vector3(2.2, 1.2, 2.2), Vector3(2.2, 1.2, -2.2), 0.8)
-			k.barrel(Vector3(1.7, 1.2, 1.3), 0.32, 0.7)
+			k.barrel(Vector3(1.7, 1.2, 1.3), 0.32, 0.7, House.PLANK)
 			# The rod over the water, a line of fish drying.
 			k.of(TownKit.PAINT, func() -> void:
 				k.tube([Vector3(-2.1, 1.7, 1.0), Vector3(-3.3, 2.9, 1.3), Vector3(-4.6, 3.3, 1.6)], [0.05, 0.035, 0.015], House.FRAME, 4)
@@ -546,8 +547,8 @@ static func _green(t: TownBuild) -> void:
 	t.scatter("LakeTufts", func(k: TownKit) -> void: Wild.tuft(k, Color("4fa75a"), Color("b7ea7a"), PINKS), tufts)
 	t.scatter("LakeToadstools", func(k: TownKit) -> void: Wild.toadstools(k, House.RED[0]), stools)
 	t.scatter("LakeBushes", func(k: TownKit) -> void:
-		k.foliage(Vector3(0, 0.45, 0), Vector3(1.7, 1.2, 1.5), Color("8fdc74"), Color("3f9a5a"), 2.6, 0.0, 8, 5)
-		k.foliage(Vector3(0.75, 0.3, 0.35), Vector3(1.1, 0.8, 1.0), Color("a6e882"), Color("4aa55e"), 2.8, 1.0, 7, 4)
+		k.foliage(Vector3(0, 0.45, 0), Vector3(1.7, 1.2, 1.5), Color("c4f4a4"), Color("74c084"), 3.4, 0.0, 8, 5)
+		k.foliage(Vector3(0.75, 0.3, 0.35), Vector3(1.1, 0.8, 1.0), Color("d2f8ae"), Color("80ca8a"), 3.6, 1.0, 7, 4)
 		for i in 7:
 			var a := i * 2.4
 			k.flower(Vector3(cos(a) * 0.7, 0.62 + 0.3 * sin(i * 1.7), sin(a) * 0.62), 0.17, PINKS[i % 3], Color("ffe27a"), Basis(Vector3(sin(a), 0, -cos(a)), 0.9)), bushes, {"shadow": true})
@@ -567,13 +568,13 @@ static func _taken(t: TownBuild, p: Vector2, room: float) -> bool:
 	return false
 
 
-## The ducks swim round the island, all on one slowly turning node.
+## A family of ducks swims in a slow round before the falls, all on one turning node.
 static func life(t: TownBuild) -> void:
-	var family := t.piece("Ducks", L + Vector3(0, 0.08, 0), 0.0, func(k: TownKit) -> void:
-		Wild.duck(k, Vector3(7.2, 0, 0), PI, 1.25, Color("ffffff"), Color("ffffff"))
+	var family := t.piece("Ducks", L + Vector3(-6.3, 0.08, -3.4), 0.0, func(k: TownKit) -> void:
+		Wild.duck(k, Vector3(2.4, 0, 0), PI, 1.25, Color("ffffff"), Color("ffffff"))
 		for i in 4:
-			var a := 0.22 + i * 0.13
-			Wild.duck(k, Vector3(cos(a) * (7.2 + 0.25 * sin(i * 2.0)), 0, sin(a) * 7.2), PI - a, 0.62, Color("ffe27a"), Color("ffe88f"))
-		Wild.duck(k, Vector3(-5.6, 0, 2.6), 0.4, 1.15, Color("c9a58a"), Color("2f9a7a")), {"view": TownBuild.NEAR, "shadow": false})
-	var swim := family.create_tween().set_loops()
-	swim.tween_property(family, "rotation:y", TAU, 150.0).from(0.0)
+			var a := 0.46 + i * 0.33
+			var r := 2.4 + 0.22 * sin(i * 2.0)
+			Wild.duck(k, Vector3(cos(a) * r, 0, sin(a) * r), PI - a, 0.62, Color("ffe27a"), Color("ffe88f"))
+		Wild.duck(k, Vector3(-1.7, 0, -1.5), PI - atan2(-1.5, -1.7), 1.15, Color("d8bca0"), Color("4fc49a")), {"view": TownBuild.NEAR, "shadow": false})
+	family.create_tween().set_loops().tween_property(family, "rotation:y", TAU, 70.0).from(0.0)

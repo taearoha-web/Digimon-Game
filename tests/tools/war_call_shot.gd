@@ -26,8 +26,11 @@ func _ready() -> void:
 	Game.playing = true
 	await main.go(&"town", true)
 	var hero: Hero = main.zone.hero
-	var npc := JapanVillage.GUILD_HALL + Vector3(3, 0, 8)
-	hero.global_position = npc + Vector3(0, 0.3, 18)
+	var commander := TownGuide.place("guildwar")
+	var npc: Vector3 = commander.at
+	# Off to the side of the crowd, looking at it.
+	main.zone.jump_to(npc.lerp(TownPlan.RING, 0.55) + Vector3(6, 0, -6), npc)
+	hero.set_target(null)
 	await get_tree().create_timer(6.0).timeout
 	var gathered := 0
 	for n in get_tree().get_nodes_in_group(&"world_players"):

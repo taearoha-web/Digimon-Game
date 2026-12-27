@@ -438,9 +438,33 @@ func _village() -> void:
 			check(hits == 0, "no drift under a villager (%d)" % hits)
 			at(thai(2026, 12, 31, 23, 30))
 			town._update(Christmas.now())
-		var nodes := _count(town)
-		check(nodes <= 44, "few nodes (%d)" % nodes)
+		var shapes := town.find_children("*", "CollisionShape3D", true, false).size()
+		var nodes := _count(town) - shapes
+		check(nodes <= 44 and shapes == town.solids.size(), "few nodes (%d, and %d shapes)" % [nodes, shapes])
 		_costs(town, "medium")
+		# The fireworks: no more sparks than the old village had, and every burst goes up in the
+		# sky the player looks at, over the roofs and inside the game's picture.
+		var quads: int = town.fireworks.mesh.surface_get_array_len(0) / 4
+		check(quads == ChristmasTown.FIREWORKS[1] * ChristmasTown.SPARKS[1] * 2 and quads <= 400 and ChristmasTown.FIREWORKS.max() == 8 and ChristmasTown.SPARKS.max() == 48, "as many sparks as before (%d)" % quads)
+		var cam := get_viewport().get_camera_3d()
+		check(cam != null, "somebody looks")
+		if cam != null:
+			var was := town._skies.duplicate()
+			for i in 60:
+				town._fly(0.1)
+			var out: Array = []
+			var moved := 0
+			for k in ChristmasTown.FIREWORKS[1]:
+				var sky: Vector4 = town._skies[k]
+				var to := Vector3(sky.x, sky.y, sky.z) - cam.global_position
+				var ahead := -cam.global_basis.z
+				var side := absf(wrapf(atan2(to.x, to.z) - atan2(ahead.x, ahead.z), -PI, PI))
+				var up := atan2(to.y, Vector2(to.x, to.z).length())
+				if side > 0.65 or up < 0.1 or up > 0.29:
+					out.append([side, up])
+				if sky != was[k]:
+					moved += 1
+			check(out.is_empty() and moved == ChristmasTown.FIREWORKS[1], "each new burst is seen %s (%d went up anew)" % [str(out), moved])
 		# Midnight: the banner and the big burst.
 		var banners: Array = []
 		zone.banner_requested.connect(func(text: String): banners.append(text))
@@ -470,7 +494,6 @@ func _village() -> void:
 	# The richest dressing keeps to the budgets too.
 	if town != null:
 		zone.remove_child(town)
-		check(is_same(TownPlan.solids, town.bare), "the ways are the bare town's again without it")
 		town.free()
 		var from := Time.get_ticks_msec()
 		town = ChristmasTown.build(zone)
@@ -520,8 +543,11 @@ func _dressing(zone: Zone, town: ChristmasTown) -> void:
 	var flying := town.decor.get_node_or_null("SleighFlight/FlyingSleigh") as MeshInstance3D
 	check(flying != null and flying.position.y > 7.5, "the sleigh flies over the lamps")
 	# On the ground: every solid piece off the ways, and off everyone's front.
-	var mine: Array = town.dressed.slice(town.bare.size())
-	check(is_same(TownPlan.solids, town.dressed) and mine.size() >= 40, "the world players know what stands there (%d pieces)" % mine.size())
+	# (The zone surveys the town once more when all of it stands, by the shapes it finds.)
+	var mine: Array = town.solids
+	var bare: Array = TownPlan.solids.filter(func(s: Array) -> bool: return not mine.any(func(m: Array) -> bool: return m.size() == s.size() and (m[0] as Vector2).distance_to(s[0]) < 0.01 and (m[1] as Vector2).is_equal_approx(s[1]) if m[1] is Vector2 and s[1] is Vector2 else m.size() == s.size() and (m[0] as Vector2).distance_to(s[0]) < 0.01))
+	check(mine.size() >= 40 and TownPlan.solids.size() - bare.size() == mine.size(), "the world players know what stands there (%d pieces, %d known)" % [mine.size(), TownPlan.solids.size() - bare.size()])
+	var whole := TownPlan.solids
 	var free: Array[Vector3] = [Vector3(TownPlan.START.x, TownPlan.START.z, 3.0), Vector3(TownPlan.ARRIVAL.x, TownPlan.ARRIVAL.z, 3.0), Vector3(TownPlan.WARP.x, TownPlan.WARP.z, 2.6),
 		Vector3(TownPlan.NOTICE.x, TownPlan.NOTICE.z, 2.6), Vector3(TownPlan.HALL_DOOR.x, TownPlan.HALL_DOOR.z, 3.0), Vector3(TownPlan.GATE.x, TownPlan.GATE.z + 4.0, 5.0)]
 	for spot in TownPlan.STALLS:
@@ -559,10 +585,10 @@ func _dressing(zone: Zone, town: ChristmasTown) -> void:
 	for v in zone.call("_villagers"):
 		goals.append(v[4] + (v[6] - v[4]).normalized() * 2.0)
 	var plain: Array[float] = []
-	TownPlan.survey(town.bare)
+	TownPlan.survey(bare)
 	for g in goals:
 		plain.append(_way_length(TownPlan.START, g) + _way_length(TownPlan.ARRIVAL, g))
-	TownPlan.survey(town.dressed)
+	TownPlan.survey(whole)
 	var worst := 0.0
 	var stuck := 0
 	for i in goals.size():

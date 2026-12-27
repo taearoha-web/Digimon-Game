@@ -14,10 +14,10 @@ extends Node3D
 ##     (shaders/town_snow.gdshaderinc) whitens what lies below the global `snow_line`; soft
 ##     drifts (one mesh, DRIFTS by quality, none while memory is strict) rise on the lawns
 ##     where the ground has gone white. The line only rises, so what has appeared stays;
-##   - in the New Year countdown (Christmas.fireworks_on) fireworks round the Tree of Light
-##     (one mesh of sparks moved by its shader, FIREWORKS bursts by the quality setting), a
-##     countdown sign before the tree, always on the camera's side of it, and at midnight a
-##     big burst, "สวัสดีปีใหม่ 2027" on the sign and on the screen (the zone's banner).
+##   - in the New Year countdown (Christmas.fireworks_on) fireworks in the sky the player
+##     looks at (one mesh of sparks moved by its shader, FIREWORKS bursts by the quality
+##     setting), a countdown sign before the tree, always on the camera's side of it, and at
+##     midnight a big burst, "สวัสดีปีใหม่ 2027" on the sign and on the screen (the zone's banner).
 ## Everything is code-built: a few merged meshes of the town's own material, a few meshes of
 ## twinkling glow quads for every bulb, no lights, no particles; the script only looks at
 ## the clock once a second.
@@ -32,19 +32,24 @@ const LIES := 0.38
 const SNOW: Array[int] = [220, 520, 1000]
 const SNOW_BOX := Vector3(46.0, 26.0, 46.0)
 ## Snow drifts by quality, and how far out from the plaza they lie.
-const DRIFTS: Array[int] = [28, 44, 57]
+const DRIFTS: Array[int] = [28, 42, 52]
 const DRIFT_RADIUS := 62.0
 ## A drift rises once the ground under it is this far into the snow (field units).
 const DRIFT_LAG := 0.02
-## Firework bursts by quality, sparks a burst. They burst in a ring round the tree, never in
-## its crown, low enough for the game's camera to see those before it.
+## Firework bursts by quality, sparks a burst. Each goes up in the sky the player looks at when
+## it starts (this far off, this many radians beside the middle of the picture and over the
+## horizon) and stays where it is: the town is far too wide for bursts over its middle alone.
 const FIREWORKS: Array[int] = [3, 5, 8]
 const SPARKS: Array[int] = [28, 40, 48]
-const FIREWORK_CENTER := Vector3.ZERO
-const FIREWORK_RING := Vector2(46.0, 92.0)
-const FIREWORK_HEIGHT := Vector2(18.0, 32.0)
-## The countdown sign hangs this far from the trunk, this high.
-const SIGN_OUT := 13.6
+const FIREWORK_FAR := Vector2(62.0, 104.0)
+const FIREWORK_SIDE := Vector2(0.10, 0.62)
+const FIREWORK_UP := Vector2(0.13, 0.25)
+## Seconds a burst takes, from its rise to its last spark; about half of it in the big burst.
+const FIREWORK_TIME := 3.6
+## The countdown sign hangs this far before the camera, but between the trunk and the lamps
+## (metres from the trunk), under the strings of bulbs, this high.
+const SIGN_AHEAD := 14.0
+const SIGN_OUT := Vector2(3.8, 17.0)
 const SIGN_UP := 6.0
 
 static var current: ChristmasTown = null
@@ -62,6 +67,10 @@ var zone: Node3D
 var decor: Node3D
 var snow: MeshInstance3D
 var fireworks: MeshInstance3D
+## How far each burst has come (0..1); where it bursts, and its colour (w).
+var _shells := PackedFloat32Array()
+var _skies := PackedVector4Array()
+var _boost := 0.0
 ## The bulbs' glow round the tree; the other neighbourhoods' share its material.
 var lights: MeshInstance3D
 var drifts: MeshInstance3D
@@ -73,9 +82,9 @@ var bulb_count := 0
 var _tick := 0.0
 var _night := -1.0
 var _told_new := false
-## TownPlan.solids without the dressing's, and with them.
-var bare: Array = []
-var dressed: Array = []
+## What is solid of it, in the form of TownPlan.solids. The zone learns of it with everything
+## else that stands (TownPlan.standing), so the world players walk round it.
+var solids: Array = []
 
 
 ## Dresses the village zone (only while Christmas.decor_on).
@@ -93,8 +102,6 @@ func _enter_tree() -> void:
 
 
 func _exit_tree() -> void:
-	if is_same(TownPlan.solids, dressed):
-		TownPlan.survey(bare)
 	if current == self:
 		current = null
 		# The lying snow belongs to this village only.
@@ -120,10 +127,7 @@ func _build() -> void:
 	t.root.add_child(t._body)
 	Dress.build(t)
 	decor = t.root
-	# The world players walk round what stands here as round the town itself.
-	bare = TownPlan.solids
-	dressed = bare + t.solids
-	TownPlan.survey(dressed)
+	solids = t.solids
 	_twinkles(t._halos)
 	_build_flight()
 	_build_snow()
@@ -459,7 +463,7 @@ func _drift_clear() -> Array[Vector3]:
 		out.append(Vector3(p.x, p.z, 1.5))
 	out.append(Vector3(P.LAKE.x, P.LAKE.z, P.LAKE_R + 1.0))
 	out.append(Vector3(P.PET_PEN.x, P.PET_PEN.z, 9.0))
-	for s in P.solids:
+	for s: Array in P.solids + solids:
 		var c: Vector2 = s[0]
 		if c.length() < DRIFT_RADIUS + 8.0:
 			out.append(Vector3(c.x, c.y, float(s[1]) + 0.3 if s.size() == 2 else (s[1] as Vector2).length() + 0.1))
@@ -623,31 +627,21 @@ static func _set_line(value: float) -> void:
 const FIRE_SHADER := """
 shader_type spatial;
 render_mode unshaded, blend_add, depth_draw_never, cull_disabled, skip_vertex_transform, shadows_disabled, fog_disabled;
-uniform vec3 center = vec3(0.0);
-uniform vec2 ring = vec2(46.0, 92.0);
-uniform vec2 height = vec2(18.0, 32.0);
+uniform float shell[8];
+uniform vec4 sky[8];
 uniform float radius = 13.0;
-uniform float period = 3.6;
-uniform float active = 8.0;
 uniform float boost = 0.0;
 varying vec3 col;
 varying float alpha;
-vec3 hash3(float n) {
-	return fract(sin(vec3(n, n + 1.31, n + 2.77)) * vec3(43758.5453, 22578.1459, 19642.349));
-}
 vec3 hue(float h) {
 	return clamp(abs(mod(h * 6.0 + vec3(0.0, 4.0, 2.0), 6.0) - 3.0) - 1.0, 0.0, 1.0);
 }
 void vertex() {
-	float k = floor(UV2.x);
-	float per = mix(period, period * 0.55, boost) * (0.85 + 0.3 * fract(k * 0.618));
-	float t = TIME / per + fract(k * 0.371);
-	float cyc = floor(t);
-	float f = fract(t);
-	vec3 h = hash3(k * 17.0 + cyc * 3.1);
-	float way = (h.x + k * 0.618) * 6.2832;
-	vec3 c = center + vec3(cos(way), 0.0, sin(way)) * mix(ring.x, ring.y, h.z) + vec3(0.0, mix(height.x, height.y, h.y), 0.0);
-	float rad = radius * (0.7 + 0.6 * fract(h.x * 7.0)) * (1.0 + 0.6 * boost);
+	int k = int(UV2.x);
+	float f = shell[k];
+	vec3 c = sky[k].xyz;
+	float tone = sky[k].w;
+	float rad = radius * (0.7 + 0.6 * fract(tone * 7.0)) * (1.0 + 0.6 * boost);
 	vec3 pos;
 	float s = UV2.y;
 	float lift = 0.22;
@@ -664,21 +658,20 @@ void vertex() {
 		s *= 1.0 - COLOR.b * 0.35;
 		pos = c + VERTEX * rad * e + vec3(0.0, -5.0 * u * u, 0.0);
 		alpha = pow(1.0 - u, 1.3) * (0.7 + 0.3 * sin(TIME * 31.0 + COLOR.g * 60.0));
-		col = mix(hue(h.z), hue(fract(h.z + 0.45)), step(0.62, COLOR.g));
+		col = mix(hue(tone), hue(fract(tone + 0.45)), step(0.62, COLOR.g));
 		col = mix(col, vec3(1.0), smoothstep(0.12, 0.0, u) * 0.8);
 		alpha *= 1.0 - COLOR.b * 0.5;
 	}
-	alpha *= step(k + 0.5, active);
 	vec4 view = VIEW_MATRIX * vec4(pos, 1.0);
-	view.xy += (UV - 0.5) * s;
+	// Far off a spark keeps its size on the screen.
+	view.xy += (UV - 0.5) * s * clamp(-view.z / 40.0, 1.0, 3.0);
 	VERTEX = view.xyz;
 	NORMAL = vec3(0.0, 0.0, 1.0);
 }
 void fragment() {
 	float d = length(UV - 0.5);
-	float a = pow(smoothstep(0.5, 0.0, d), 1.5) * alpha;
-	ALBEDO = mix(col, vec3(1.0), smoothstep(0.15, 0.0, d)) * a;
-	ALPHA = a;
+	ALBEDO = mix(col, vec3(1.0), 0.8 * smoothstep(0.17, 0.0, d));
+	ALPHA = (0.55 * pow(smoothstep(0.5, 0.0, d), 2.0) + 0.6 * smoothstep(0.17, 0.03, d)) * alpha;
 }
 """
 
@@ -729,15 +722,44 @@ func _build_fireworks() -> void:
 	fireworks.name = "Fireworks"
 	fireworks.mesh = st.commit()
 	fireworks.material_override = _fire_mat.duplicate()
-	(fireworks.material_override as ShaderMaterial).set_shader_parameter("center", FIREWORK_CENTER)
-	(fireworks.material_override as ShaderMaterial).set_shader_parameter("ring", FIREWORK_RING)
-	(fireworks.material_override as ShaderMaterial).set_shader_parameter("height", FIREWORK_HEIGHT)
-	(fireworks.material_override as ShaderMaterial).set_shader_parameter("active", float(bursts))
 	fireworks.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	fireworks.custom_aabb = AABB(Vector3(-120, -10, -120), Vector3(240, 90, 240))
+	fireworks.custom_aabb = AABB(Vector3(-280, -10, -280), Vector3(560, 110, 560))
 	fireworks.set_meta("visual_only", true)
 	fireworks.visible = false
 	add_child(fireworks)
+	_shells.resize(FIREWORKS.max())
+	_skies.resize(FIREWORKS.max())
+	for k in _shells.size():
+		_shells[k] = float(k) / float(bursts)
+		_skies[k] = _aim(k)
+	_fly(0.0)
+
+
+## Where burst `k` goes up next: in the sky ahead of whoever looks, to either side in turn,
+## so that the tree in the middle of the plaza stays between them.
+func _aim(k: int) -> Vector4:
+	var cam := get_viewport().get_camera_3d() if is_inside_tree() else null
+	var eye := cam.global_position if cam != null else TownPlan.START + Vector3(0, 3.3, 8.4)
+	var ahead := -cam.global_basis.z if cam != null else Vector3.FORWARD
+	var way := atan2(ahead.x, ahead.z) + randf_range(FIREWORK_SIDE.x, FIREWORK_SIDE.y) * (1.0 if k % 2 == 0 else -1.0)
+	var far := randf_range(FIREWORK_FAR.x, FIREWORK_FAR.y)
+	return Vector4(eye.x + sin(way) * far, eye.y + tan(randf_range(FIREWORK_UP.x, FIREWORK_UP.y)) * far, eye.z + cos(way) * far, randf())
+
+
+## Every burst a little further; one that is out goes up anew somewhere else.
+func _fly(delta: float) -> void:
+	var fresh := delta <= 0.0
+	for k in _shells.size():
+		var pace := FIREWORK_TIME * (0.85 + 0.3 * fposmod(k * 0.618, 1.0)) * lerpf(1.0, 0.55, _boost)
+		_shells[k] += delta / pace
+		if _shells[k] >= 1.0:
+			_shells[k] = 0.0
+			_skies[k] = _aim(k)
+			fresh = true
+	var mat := fireworks.material_override as ShaderMaterial
+	mat.set_shader_parameter("shell", _shells)
+	if fresh:
+		mat.set_shader_parameter("sky", _skies)
 
 
 func _build_sign() -> void:
@@ -745,11 +767,11 @@ func _build_sign() -> void:
 	sign_label.name = "NewYearSign"
 	sign_label.billboard = BaseMaterial3D.BILLBOARD_ENABLED
 	sign_label.font_size = 110
-	sign_label.pixel_size = 0.0092
-	sign_label.outline_size = 24
+	sign_label.pixel_size = 0.0082
+	sign_label.outline_size = 40
 	sign_label.modulate = Color("ffe066")
-	sign_label.outline_modulate = Color("7a1020")
-	sign_label.position = Vector3(0, SIGN_UP, SIGN_OUT)
+	sign_label.outline_modulate = Color("4a0a24")
+	sign_label.position = Vector3(0, SIGN_UP, SIGN_OUT.y)
 	sign_label.visibility_range_end = 140.0
 	sign_label.no_depth_test = false
 	sign_label.visible = false
@@ -761,6 +783,8 @@ func _build_sign() -> void:
 func _process(delta: float) -> void:
 	if sign_label.visible:
 		_turn_sign(delta)
+	if fireworks != null and fireworks.visible:
+		_fly(minf(delta, 0.1))
 	_tick -= delta
 	if _tick > 0.0:
 		return
@@ -773,9 +797,11 @@ func _turn_sign(delta: float) -> void:
 	var cam := get_viewport().get_camera_3d()
 	if cam == null:
 		return
-	var here := atan2(sign_label.position.x, sign_label.position.z)
-	var a := lerp_angle(here, atan2(cam.global_position.x, cam.global_position.z), minf(1.0, delta * 2.5))
-	sign_label.position = Vector3(sin(a) * SIGN_OUT, SIGN_UP, cos(a) * SIGN_OUT)
+	var eye := Vector2(cam.global_position.x, cam.global_position.z)
+	var at := Vector2(sign_label.position.x, sign_label.position.z)
+	var a := lerp_angle(atan2(at.x, at.y), atan2(eye.x, eye.y), minf(1.0, delta * 2.5))
+	var out := lerpf(at.length(), clampf(eye.length() - SIGN_AHEAD, SIGN_OUT.x, SIGN_OUT.y), minf(1.0, delta * 2.5))
+	sign_label.position = Vector3(sin(a) * out, SIGN_UP, cos(a) * out)
 
 
 ## The bulbs follow the night, the fireworks and the sign the countdown; at midnight the
@@ -797,9 +823,8 @@ func _update(now: float) -> void:
 	if fireworks != null:
 		fireworks.visible = on_now
 		if on_now:
-			var burst := Christmas.burst(now)
-			var mat := fireworks.material_override as ShaderMaterial
-			mat.set_shader_parameter("boost", burst)
+			_boost = Christmas.burst(now)
+			(fireworks.material_override as ShaderMaterial).set_shader_parameter("boost", _boost)
 	sign_label.visible = on_now
 	if on_now:
 		if now < float(Christmas.NEW_YEAR):

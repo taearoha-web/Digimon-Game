@@ -5,13 +5,13 @@ extends RefCounted
 
 ## The street's colours, red at the plaza to violet at the lantern tree.
 const RAINBOW: Array[Color] = [Color("ff5560"), Color("ff8a3c"), Color("ffcb3d"), Color("86dc58"), Color("38cfc0"), Color("4f9cff"), Color("a56dff")]
-const IRON := Color("4a4668")
-const IRON_LIGHT := Color("8f8cb8")
+const IRON := Color("6d659c")
+const IRON_LIGHT := Color("a9a5d2")
 const LEAF := Color("b4ec7c")
 const LEAF_LOW := Color("5cb862")
 ## Timber in a story: warm, never black.
-const WOOD := Color("b87c4e")
-const WOOD_LOW := Color("8f5a3c")
+const WOOD := Color("cb9060")
+const WOOD_LOW := Color("9c6644")
 const PETALS: Array[Color] = [Color("ff7fa6"), Color("fff0f6"), Color("ffcf4f"), Color("ff9a5a"), Color("c69bff")]
 
 
@@ -201,28 +201,44 @@ static func bush(k: TownKit, c: Vector3, size: Vector3, cols: Array, blooms := 6
 ## A planter under a window: a painted box, leaves and flowers falling over its edge.
 static func flower_box(k: TownKit, pos: Vector3, yaw: float, w: float, cols: Array, box_col := WOOD, seed_value := 0.0) -> void:
 	k.on(pos, yaw, func() -> void:
-		k.foliage(Vector3(0, 0.08, 0.24), Vector3(w * 1.05, 0.46, 0.56), LEAF, LEAF_LOW, 5.0, seed_value, 7, 3)
 		k.of(TownKit.PAINT, func() -> void:
 			plate(k, Vector3(0, -0.14, 0.38), w, 0.28, box_col.lightened(0.1), box_col.darkened(0.12))
 			for s: float in [-1.0, 1.0]:
 				k.quad(Vector3(s * w * 0.5, 0, 0), Vector3(s * w * 0.5, 0, 0.38), Vector3(s * w * 0.5, -0.28, 0.38), Vector3(s * w * 0.5, -0.28, 0), box_col.darkened(0.1))
-			var n := maxi(3, int(w / 0.3))
+			var n := int(w / 0.13)
+			for i in n:
+				var x := ((float(i) + 0.5) / n - 0.5) * w * 1.04
+				var up := 1.0 if i % 2 else -0.75
+				leaf(k, Vector3(x, 0.02, 0.32 if i % 2 else 0.4), Vector3(sin(i * 5.3 + seed_value) * 0.5, up, 0.25).normalized(), Vector3(0, 0.4, 1).normalized(), 0.36 + 0.08 * sin(i * 3.1), LEAF.lerp(LEAF_LOW, 0.5 + 0.5 * sin(i * 4.1 + seed_value)))
+			n = maxi(3, int(w / 0.27))
 			for i in n:
 				var x := (float(i) + 0.5) / n - 0.5
-				posy(k, Vector3(x * w, 0.12 + 0.13 * sin(i * 2.3 + seed_value), 0.46 + 0.05 * cos(i * 1.7)), Vector3(0.15 * sin(i * 1.3), 0.45, 1.0).normalized(), 0.15, cols[i % cols.size()])))
+				posy(k, Vector3(x * w, 0.13 + 0.14 * sin(i * 2.3 + seed_value), 0.46 + 0.05 * cos(i * 1.7)), Vector3(0.15 * sin(i * 1.3), 0.45, 1.0).normalized(), 0.16, cols[i % cols.size()])))
 
 
-## A climbing plant up a wall facing +z: clouds of leaves from `a` to `b`, flowers on them.
-static func vine(k: TownKit, a: Vector3, b: Vector3, yaw: float, width: float, cols: Array, n := 3, seed_value := 0.0) -> void:
-	for i in n:
-		var t := (float(i) + 0.5) / n
-		var p := a.lerp(b, t) + Vector3(sin(i * 2.1 + seed_value) * width * 0.25, 0, 0)
-		k.on(p, yaw, func() -> void:
-			var s := width * (1.0 - 0.3 * t)
-			k.foliage(Vector3(0, 0, 0.05), Vector3(s, a.distance_to(b) / n * 1.35, 0.5), LEAF, LEAF_LOW, 5.0, i * 1.3, 7, 5)
-			k.of(TownKit.PAINT, func() -> void:
-				for f in 3:
-					posy(k, Vector3(sin(f * 2.2 + i) * s * 0.34, cos(f * 2.9 + i) * 0.35, 0.3), Vector3(0, 0.25, 1).normalized(), 0.13, cols[(f + i) % cols.size()])))
+## One leaf: a bent diamond from `p` along `way`, looking `out`.
+static func leaf(k: TownKit, p: Vector3, way: Vector3, out: Vector3, long: float, col: Color) -> void:
+	var side := way.cross(out).normalized() * long * 0.36
+	var mid := p + way * long * 0.45 + out * long * 0.16
+	k.quad(p + way * long, mid + side, p, mid - side, col.lightened(0.18), col.darkened(0.12))
+
+
+## A climbing plant up a wall facing +z, from `a` to `b`: leaves over leaves, flowers on them.
+static func vine(k: TownKit, a: Vector3, b: Vector3, yaw: float, width: float, cols: Array, n := 46, seed_value := 0.0) -> void:
+	var free := k.sway
+	k.sway = 0.5
+	k.of(TownKit.PAINT, func() -> void:
+		for i in n:
+			var t := (float(i) + 0.5) / n
+			var wide := width * (0.62 + 0.38 * sin(t * 9.0 + seed_value)) * (1.0 - 0.35 * t)
+			var x := sin(i * 12.99 + seed_value) * wide * 0.5 + sin(t * 5.0 + seed_value) * width * 0.16
+			k.on(a.lerp(b, t), yaw, func() -> void:
+				var p := Vector3(x, 0.0, 0.07 + 0.09 * absf(sin(i * 3.7)))
+				var a2 := sin(i * 7.3) * 1.1
+				leaf(k, p + Vector3(0, 0.12, 0), Vector3(sin(a2), -cos(a2), 0.25).normalized(), Vector3(0, 0.3, 1).normalized(), 0.36 + 0.1 * sin(i * 5.1), LEAF.lerp(LEAF_LOW, 0.5 + 0.5 * sin(i * 4.1)))
+				if i % 4 == 1:
+					posy(k, p + Vector3(0.1, 0, 0.12), Vector3(0, 0.25, 1).normalized(), 0.15, cols[(i / 4) % cols.size()])))
+	k.sway = free
 
 
 ## A terracotta pot with a plant.
@@ -278,7 +294,7 @@ static func hip(k: TownKit, c: Vector3, w: float, d: float, h: float, tw: float,
 				return place.call(s.x, s.y, t), cols[0], cols[1], Vector2(roundf(long / 0.62), h * 1.25 / 0.5)))
 	k.of(TownKit.PAINT, func() -> void:
 		k.quad(c + Vector3(-tw * 0.5, h, -td * 0.5), c + Vector3(tw * 0.5, h, -td * 0.5), c + Vector3(tw * 0.5, h, td * 0.5), c + Vector3(-tw * 0.5, h, td * 0.5), (cols[1] as Color).lightened(0.1))
-		k.quad(c + Vector3(-w * 0.5, -0.02, w * 0.0 + d * 0.5), c + Vector3(w * 0.5, -0.02, d * 0.5), c + Vector3(w * 0.5, -0.02, -d * 0.5), c + Vector3(-w * 0.5, -0.02, -d * 0.5), (cols[0] as Color).darkened(0.45))
+		k.quad(c + Vector3(-w * 0.5, -0.02, d * 0.5), c + Vector3(w * 0.5, -0.02, d * 0.5), c + Vector3(w * 0.5, -0.02, -d * 0.5), c + Vector3(-w * 0.5, -0.02, -d * 0.5), (cols[0] as Color).darkened(0.45))
 		for s: Vector2 in [Vector2(-1, 1), Vector2(1, 1), Vector2(1, -1), Vector2(-1, -1)]:
 			var pts := []
 			for j in rows + 1:
@@ -459,19 +475,35 @@ static func board(k: TownKit, c: Vector3, w: float, h: float, col: Color, frame 
 			k.ball(c + (q[i] as Vector3), Vector3.ONE * 0.2, frame, Color(0, 0, 0, 0), 5, 3))
 
 
-## A string of paper lanterns from `a` to `b`, `n` of them; `tone` (0..1) picks its colour.
-static func garland(k: TownKit, a: Vector3, b: Vector3, sag: float, n: int, cols: Array, size := 1.0, glow_every := 3) -> void:
-	var pts := []
-	var rad := []
-	var spot := func(t: float) -> Vector3: return a.lerp(b, t) - Vector3(0, sag * 4.0 * t * (1.0 - t), 0)
-	for i in 9:
-		pts.append(spot.call(i / 8.0))
-		rad.append(0.028)
-	k.of(TownKit.PAINT, func() -> void: k.tube(pts, rad, TownKit.TIMBER_LOW, 3))
-	for i in n:
-		var t := (float(i) + 0.5) / n
-		var shape := [0, 1, 0, 2][i % 4] as int
-		paper(k, spot.call(t), size * (1.0 + 0.12 * sin(i * 2.6)), cols[i % cols.size()], shape, i % glow_every == 1, 0.14, 6)
+## The skin of a paper lantern 1 m high and wide, white: MultiMesh instances give it its
+## colour and shape. Ribs show as rows of light and shade.
+static func lantern_skin(k: TownKit) -> void:
+	k.sway = 0.7
+	k.of(TownKit.WINDOW, func() -> void:
+		var sides := 7
+		var rows := [[0.24, 0.45, 1.0], [0.45, 0.27, 0.94], [0.505, 0.02, 1.0], [0.43, -0.28, 0.9], [0.24, -0.45, 0.82]]
+		var base := k.v.size()
+		for r: Array in rows:
+			for i in sides + 1:
+				var a := TAU * i / sides
+				var out := Vector3(cos(a), 0, sin(a))
+				k._p(out * float(r[0]) + Vector3(0, r[1], 0), (out + Vector3(0, float(r[1]), 0)).normalized(), Color(r[2], r[2], r[2]))
+		for j in rows.size() - 1:
+			for i in sides:
+				var q := base + j * (sides + 1) + i
+				k._face(q, q + sides + 1, q + sides + 2, q + 1))
+
+
+## What is gold on that lantern: its caps, its cord and the tassel.
+static func lantern_gold(k: TownKit) -> void:
+	k.sway = 0.7
+	k.of(TownKit.GOLD, func() -> void:
+		k.lathe(Vector3.ZERO, [[0.37, 0.39], [0.10, 0.57]], Color("ffc84a"), 7)
+		k.lathe(Vector3.ZERO, [[0.09, -0.57], [0.37, -0.39]], Color("ffb63c"), 7)
+		for a: float in [0.0, PI * 0.5]:
+			var out := Vector3(cos(a), 0, sin(a))
+			k.tri(Vector3(0, -0.5, 0), Vector3(0, -0.95, 0) + out * 0.1, Vector3(0, -0.95, 0) - out * 0.1, Color("ffd766"), Color("ff8a5a"), Color("ff8a5a"))
+			k.tri(Vector3(0, 0.85, 0), Vector3(0, 0.5, 0) + out * 0.03, Vector3(0, 0.5, 0) - out * 0.03, WOOD_LOW, WOOD_LOW, WOOD_LOW))
 
 
 # --- Goods --------------------------------------------------------------------------------------
@@ -542,10 +574,22 @@ static func cat(k: TownKit, foot: Vector3, yaw: float, fur: Color, sitting := tr
 			k.ball(head + Vector3(0, -0.04, 0.13), Vector3(0.1, 0.07, 0.06), belly, belly, 5, 3)))
 
 
-## For a front that lies in shade all day (the street's south side looks north): its paint
-## gets the soft light of its own that leaves have (the shader's kind 4, a leaf's middle).
-static func lift(k: TownKit) -> void:
-	for i in k.uv.size():
-		if k.uv[i].x == TownKit.PAINT and k.uv2[i] == Vector2.ZERO:
+## For walls that lie in shade: their paint becomes the shader's kind 4 at the lightest spot
+## of a leaf, a fifth lighter and with a soft light of its own. The south side's fronts look
+## north, so all of it but its sunny backs; of the north side only the `backs`.
+static func lift(k: TownKit, backs := false) -> void:
+	var paint := PackedByteArray()
+	for u in k.uv:
+		paint.append(1 if u.x == TownKit.PAINT else 0)
+	for t in range(0, k.ix.size(), 3):
+		var a := k.ix[t]
+		var b := k.ix[t + 1]
+		var c := k.ix[t + 2]
+		if paint[a] == 0:
+			continue
+		var flat := k.n[a].is_equal_approx(k.n[b]) and k.n[a].is_equal_approx(k.n[c])
+		if (not flat or k.n[a].z > -0.35) if backs else (flat and k.n[a].z > 0.35):
+			continue
+		for i: int in [a, b, c]:
 			k.uv[i].x = TownKit.LEAF
-			k.uv2[i] = Vector2(1.5, 0.3)
+			k.uv2[i] = Vector2(12.5, 0.02)

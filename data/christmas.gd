@@ -79,7 +79,7 @@ const CHAT := ["เมอร์รี่คริสต์มาสทุกค�
 	"เห็นซานต้าขี่เลื่อนบินรอบต้นคริสต์มาสหรือยัง น่ารักมาก"]
 ## While the New Year festival (EXP x3, drops x3: WorldEvents.FESTIVAL3_*) runs.
 const CHAT_X3 := ["EXP x3 ดรอป x3 อยู่นะ รีบล่ากัน", "ช่วงนี้ EXP x3 เลเวลขึ้นไวมาก", "ดรอป x3 ทุกแมพเลย ลุยยาว ๆ", "EXP x3 กับดรอป x3 มีถึง %x3end เลยนะ"]
-const CHAT_COUNT := ["อีกนิดเดียวจะปีใหม่แล้ว!", "ไปนับถอยหลังที่ลานกลางเมืองกัน", "พลุสวยมาก!", "EXP เพิ่ม %exp เปอร์เซ็นต์ ถึง %countend นะ"]
+const CHAT_COUNT := ["อีกนิดเดียวจะปีใหม่แล้ว!", "ไปนับถอยหลังที่ลานพฤกษาแสงกัน", "พลุสวยมาก!", "EXP เพิ่ม %exp เปอร์เซ็นต์ ถึง %countend นะ"]
 const CHAT_NEW := ["สวัสดีปีใหม่ %d!" % YEAR, "Happy New Year %d!" % YEAR, "ปีใหม่นี้ขอให้ทุกคนดรอปดี ๆ", "พลุเต็มฟ้าเลย สวัสดีปีใหม่!"]
 ## Lines about the snow lying in the town, only once it does (snow_cover): some from a tenth
 ## of its full cover, the rest once it is all but there. It is a dusting (patches on the
@@ -382,7 +382,7 @@ static func chat_answer(_index: int, t: float) -> String:
 	if t < float(START):
 		return "%s เริ่ม %s ถึง %s" % [TITLE, date_text(float(START)), until]
 	if countdown_on(t):
-		return "นับถอยหลังปีใหม่อยู่ EXP +%s ถึง %s พลุที่ลานกลางเมือง %s ถึง %s" % [_exp(), _hour(COUNT_END), gift, until]
+		return "นับถอยหลังปีใหม่อยู่ EXP +%s ถึง %s พลุที่ลานพฤกษาแสง %s ถึง %s" % [_exp(), _hour(COUNT_END), gift, until]
 	return "%s จากมอนทุกสนามล่า ชิ้นส่วน %d ชิ้นแลกชุดซานต้า ถึง %s นับถอยหลังปีใหม่ %s EXP +%s" % [gift, COSTUME_PIECES, until, date_text(float(COUNT_START)), _exp()]
 
 
@@ -401,7 +401,7 @@ static func tick(t: float) -> void:
 		Announcer.show(Announcer.clean("%s ทุกแมพ! ถึง %s" % [WorldEvents.NAME_FESTIVAL3, date_text(float(WorldEvents.FESTIVAL3_END) - 60.0)]), "rare")
 	if countdown_on(t) and t < float(NEW_YEAR) and not _told_count:
 		_told_count = true
-		Announcer.show(Announcer.clean("นับถอยหลังสู่ปี %d! EXP +50%% ถึง 01:00 พลุเต็มฟ้าที่ลานกลางเมือง" % YEAR), "rare")
+		Announcer.show(Announcer.clean("นับถอยหลังสู่ปี %d! EXP +50%% ถึง 01:00 พลุเต็มฟ้าที่ลานพฤกษาแสง" % YEAR), "rare")
 	if new_year_on(t) and not _told_new:
 		_told_new = true
 		_told_count = true

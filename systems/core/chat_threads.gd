@@ -33,8 +33,8 @@ const NEWS_WORLD_HOURS := 2.0
 ## Topics a guild or party chat may open (the world chat may open any).
 const CHANNEL_TOPICS := {
 	"guild": ["help", "war", "warback", "castle", "boss", "worldboss", "event", "god_done", "god_soon", "star", "abyss", "isle", "fox", "set", "chatur", "build", "aura",
-		"enhance_ok", "enhance_fail", "greet", "drop", "mount", "wings", "maze", "xmas", "newyear", "chill", "travel"],
-	"party": ["next", "drop", "joke", "chill", "boss", "worldboss", "event", "mount", "build", "pet", "skill", "enhance_ok", "enhance_fail", "wings", "xmas", "newyear"],
+		"enhance_ok", "enhance_fail", "greet", "drop", "mount", "wings", "maze", "xmas", "newyear", "chill", "travel", "town"],
+	"party": ["next", "drop", "joke", "chill", "boss", "worldboss", "event", "mount", "build", "pet", "skill", "enhance_ok", "enhance_fail", "wings", "xmas", "newyear", "town"],
 }
 ## The ways to talk (persona): each player has one, by its name, for good. A shop keeper's
 ## and a newcomer's words are their own (voice).
@@ -229,6 +229,7 @@ static func fixed_vars() -> Dictionary:
 			out["%beam"] = String(skill.name)
 			out["%beamsecs"] = str(int((skill.beam as Dictionary).get("secs", 0)))
 			break
+	out.merge(TownGuide.vars())
 	_fixed = out
 	return out
 
@@ -379,7 +380,7 @@ static func topic_for(channel: String, s: Dictionary, rng: RandomNumberGenerator
 	var g: Dictionary = n.get("gear", {})
 	var now := WorldPresence.clock()
 	var weights := {"greet": 0.7, "joke": 0.8, "chill": 0.5, "event": 0.4, "worldboss": 0.3, "pet": 0.3, "aura": 0.3, "skill": 0.4,
-		"parasol": 0.7 if String(s.get("class", "")) == "parasol" else 0.4, "travel": 0.4, "build": 0.4}
+		"parasol": 0.7 if String(s.get("class", "")) == "parasol" else 0.4, "travel": 0.4, "build": 0.4, "town": 0.5}
 	if not (n.get("drop", {}) as Dictionary).is_empty():
 		weights["drop"] = 1.2
 	if level < Game.MAX_LEVEL or stars < Game.PARAGON_MAX:

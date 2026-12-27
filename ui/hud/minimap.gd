@@ -2,7 +2,8 @@ class_name Minimap
 extends Control
 ## Round radar in the corner: the hero in the middle, monsters (red), the boss
 ## (big gold), the golden monster (gold), the rare dragon (a jade diamond, on the rim when far), your companion (cyan), portals (blue) and villagers (yellow);
-## in the village each district's outline in its own colour.
+## in the village each district's outline in its own colour, and a tap on it opens the town
+## map (HUD.town_map_requested).
 ## The map turns with the camera so "up" is where you are looking.
 
 const RADIUS := 66.0
@@ -120,6 +121,21 @@ func _draw() -> void:
 	draw_colored_polygon(PackedVector2Array([c + dir * 8.0, c - dir * 5.0 + side * 5.0, c - dir * 5.0 - side * 5.0]), Color("ffffff"))
 	if zone.day_night != null:
 		_draw_clock(c)
+	if zone.is_town:
+		_draw_map_tag(c)
+
+
+## "แผนที่เมือง" on a small gold-rimmed pill over the map: it opens at a tap.
+func _draw_map_tag(c: Vector2) -> void:
+	var font := get_theme_default_font()
+	if font == null:
+		return
+	var text := "แผนที่เมือง"
+	var width := font.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, 13).x
+	var pill := Rect2(c.x - width * 0.5 - 8.0, c.y - RADIUS - 4.0, width + 16.0, 19.0)
+	draw_rect(pill, Color(0.03, 0.05, 0.14, 0.82))
+	draw_rect(pill, Color("f5d692"), false, 1.5)
+	draw_string(font, pill.position + Vector2(8.0, 14.5), text, HORIZONTAL_ALIGNMENT_LEFT, -1, 13, Color("ffe9a8"))
 
 
 ## The villager to visit next: a big gold diamond with a white rim, as bright on the rim of

@@ -11,8 +11,10 @@ const TILE := "res://assets/textures/town/ground_tile.png"
 ## As many lawns as the shader has room for.
 const LAWNS := 32
 
-## The distance to the paving every metre (see [method off]), and half the side it covers.
+## The distance to the paving every metre (see [method off]), the meadow's and the flowers'
+## colours every 6 m, and half the side they cover.
 static var _off := PackedByteArray()
+static var _tints := PackedByteArray()
 static var _half := 144.0
 
 
@@ -50,6 +52,7 @@ static func build(parent: Node3D, green: Array[Vector3]) -> MeshInstance3D:
 static func _land() -> ArrayMesh:
 	var mesh := load(LAND) as ArrayMesh
 	_off = mesh.get_meta("off")
+	_tints = mesh.get_meta("tints")
 	_half = mesh.get_meta("half")
 	return mesh
 
@@ -67,6 +70,17 @@ static func off(p: Vector2) -> float:
 	return (_off[z * side + x] - 40) * 0.1
 
 
-## Trees, bushes, grass and flowers where nothing stands (`clear`) and nothing is paved.
-static func plant(_parent: Node3D, _rng: RandomNumberGenerator, _clear: Array[Vector3], _tree: SceneTree = null) -> void:
-	pass
+## The meadow's colour at `p`, and the flowers' (a: how many grow there).
+static func tints(p: Vector2) -> Array[Color]:
+	if _tints.is_empty():
+		_land()
+	var x := clampi(int(round((p.x + _half) / 6.0)), 0, 48)
+	var z := clampi(int(round((p.y + _half) / 6.0)), 0, 48)
+	var i := (z * 49 + x) * 7
+	return [Color8(_tints[i], _tints[i + 1], _tints[i + 2]), Color8(_tints[i + 3], _tints[i + 4], _tints[i + 5], _tints[i + 6])]
+
+
+## Trees, bushes, grass and flowers where nothing stands (`clear`) and nothing is paved
+## (TownGarden).
+static func plant(parent: Node3D, rng: RandomNumberGenerator, clear: Array[Vector3], tree: SceneTree = null) -> void:
+	await TownGarden.new().lay(parent, rng, clear, tree)

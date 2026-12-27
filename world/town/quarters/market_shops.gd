@@ -22,7 +22,6 @@ static func store_body(k: TownKit) -> void:
 		M.pane(k, Vector3(x, 4.35, 4.03), 0.0, 1.0, 1.6)
 	for z: float in [-1.8, 1.6]:
 		M.pane(k, Vector3(4.8, 4.35, z), PI * 0.5, 0.9, 1.5)
-	M.pane(k, Vector3(1.0, 4.3, -3.95), PI, 1.0, 1.6)
 	M.pane(k, Vector3(-1.4, 1.2, -3.95), PI, 1.0, 1.6)
 	k.gable_wall(Vector3(1.0, 6.6, 0), 7.6, 4.6, 4.0, TownKit.CREAM.lightened(0.25))
 	k.gable_wall(Vector3(1.0, 6.6, 0), 7.6, 4.6, -3.9, TownKit.CREAM)
@@ -78,11 +77,11 @@ static func store_front(k: TownKit) -> void:
 			for s: float in [-1.0, 1.0]:
 				M.disc(k, Vector3(0, -1.2, s * 0.68), Basis(Vector3.UP, 0.0 if s > 0.0 else PI), 0.34, TownKit.TRIM_GOLD.lightened(0.3), TownKit.TRIM_GOLD, 10)))
 	M.fruit_stand(k, Vector3(2.9, 0, FRONT + 1.25), 0.0, [Color("ff5a4e"), Color("ffb43c"), Color("8fd64f")])
-	k.barrel(Vector3(-1.55, 0, FRONT + 0.55), 0.42, 0.95)
+	k.barrel(Vector3(-1.55, 0, FRONT + 0.55), 0.42, 0.95, M.WOOD)
 	M.cat(k, Vector3(-1.55, 0.95, FRONT + 0.55), 0.5, Color("f0a050"))
 	M.sack(k, Vector3(-2.3, 0, FRONT + 0.95), 1.0, Color("ead6a8"), Color("ffcf6a"))
 	M.sack(k, Vector3(-2.95, 0, FRONT + 1.0), 0.85, Color("ead6a8"), Color("d2643c"))
-	M.vine(k, Vector3(-4.6, 0.3, 4.1), Vector3(-4.4, 5.4, 3.95), -0.35, 1.5, [M.PETALS[1], M.PETALS[0]], 4, 2.0)
+	M.vine(k, Vector3(-4.6, 0.3, 4.1), Vector3(-4.4, 5.4, 3.95), -0.35, 1.5, [M.PETALS[1], M.PETALS[0]], 60, 2.0)
 	M.pot(k, Vector3(5.0, 0, FRONT + 0.5), 0.42, [M.PETALS[2], M.PETALS[3]])
 	M.paper(k, Vector3(-0.95, 3.5, FRONT + 1.2), 0.75, M.RAINBOW[0], 0, true)
 	M.paper(k, Vector3(1.1, 3.5, FRONT + 1.2), 0.75, M.RAINBOW[1], 0, true)
@@ -163,14 +162,14 @@ static func forge_front(k: TownKit) -> void:
 	for i in 4:
 		_sword(k, Vector3(-4.35 + i * 0.1, 0.62, FRONT + 0.85 + 0.12 * (i % 2)), 1.25, Basis(Vector3(0, 0, 1), -0.32 + i * 0.2), M.RAINBOW[(i * 2) % 7])
 	for i in 2:
-		var c := Vector3(-3.35 + i * 0.0, 1.55 + i * 1.35, FRONT + 0.06)
+		var c := Vector3(-3.35, 1.55 + i * 1.35, FRONT + 0.06)
 		k.of(TownKit.PAINT, func() -> void: M.disc(k, c + Vector3(0, 0, 0.08), Basis.IDENTITY, 0.5, ([Color("4f9cff"), Color("ff5a5f")][i] as Color).lightened(0.15), [Color("4f9cff"), Color("ff5a5f")][i], 10))
 		k.of(TownKit.GOLD, func() -> void:
 			M.ring(k, c + Vector3(0, 0, 0.08), Basis.IDENTITY, 0.52, 0.07, TownKit.TRIM_GOLD, 10)
 			k.ball(c + Vector3(0, 0, 0.12), Vector3(0.26, 0.26, 0.2), TownKit.TRIM_GOLD, Color(0, 0, 0, 0), 6, 4))
 	for i in 5:
 		k.of(TownKit.GOLD if i > 2 else TownKit.PAINT, func() -> void:
-			k.box(Vector3(0.62 + 0.3 * (i % 3) - 0.0, 0.1 + 0.2 * int(i / 3), FRONT + 0.85), Vector3(0.24, 0.16, 0.56), [M.IRON_LIGHT, Color("ffc85a")][int(i > 2)], Basis.IDENTITY, 0.2, 0.8))
+			k.box(Vector3(0.62 + 0.3 * (i % 3), 0.1 + 0.2 * int(i / 3), FRONT + 0.85), Vector3(0.24, 0.16, 0.56), [M.IRON_LIGHT, Color("ffc85a")][int(i > 2)], Basis.IDENTITY, 0.2, 0.8))
 	for x: float in [-2.75, 0.55]:
 		M.paper(k, Vector3(x, 3.75, FRONT + 0.5), 0.8, M.RAINBOW[0].lerp(M.RAINBOW[1], 0.4), 1, true)
 
@@ -297,7 +296,7 @@ static func alchemy_front(k: TownKit) -> void:
 		k.of(TownKit.GOLD, func() -> void: k.lathe(Vector3(0, -0.24, 0), [[0.2, 0.0], [0.24, 0.1], [0.05, 0.24]], TownKit.TRIM_GOLD, 8)))
 	for i in 4:
 		M.toadstool(k, Vector3([-3.6, -4.25, -2.65, 4.55][i], 0, FRONT + [0.1, -0.6, 0.45, 0.4][i]), [0.52, 0.36, 0.32, 0.48][i], [0.95, 0.6, 0.5, 0.85][i], [Color("a56dff"), Color("5fe0b0"), Color("ff7ac8"), Color("5fe0b0")][i], i)
-	M.vine(k, Vector3(-3.6, 0.6, 2.2), Vector3(-3.4, 5.6, 2.1), -0.75, 1.7, [Color("c69bff"), Color("fff0f6")], 4, 1.0)
+	M.vine(k, Vector3(-3.6, 0.6, 2.2), Vector3(-3.4, 5.6, 2.1), -0.75, 1.7, [Color("c69bff"), Color("fff0f6")], 54, 1.0)
 	for x: float in [-2.2, 0.4]:
 		M.paper(k, Vector3(x, 3.05, 4.3), 0.75, M.RAINBOW[3] if x < 0.0 else M.RAINBOW[6], 0, true)
 
@@ -308,14 +307,18 @@ static func alchemy_front(k: TownKit) -> void:
 static func registry_body(k: TownKit) -> void:
 	var blue: Array = TownKit.ROOFS.azure
 	k.block(Vector3(0, 0.25, 0), Vector3(10.2, 0.5, 8.0), TownKit.MARBLE_LOW)
-	k.block(Vector3(0, 2.6, -0.1), Vector3(9.4, 4.3, 7.4), TownKit.MARBLE.lightened(0.2))
+	k.block(Vector3(0, 2.6, -0.1), Vector3(9.4, 4.3, 7.4), Color("cfe0ff"), TownKit.PAINT)
 	k.of(TownKit.PAINT, func() -> void:
 		for x: float in [-4.6, -2.95, 2.95, 4.6]:
-			k.box(Vector3(x, 2.6, FRONT - 0.1), Vector3(0.5, 4.3, 0.3), Color("ffffff"), Basis.IDENTITY, 0.1)
+			k.box(Vector3(x, 2.6, FRONT - 0.08), Vector3(0.5, 4.3, 0.36), Color("ffffff"), Basis.IDENTITY, 0.1)
 		for s: float in [-1.0, 1.0]:
 			for z: float in [-3.4, 0.0, 3.4]:
-				k.box(Vector3(s * 4.72, 2.6, z), Vector3(0.24, 4.3, 0.5), Color("ffffff"), Basis.IDENTITY, 0.1))
+				k.box(Vector3(s * 4.72, 2.61, z * 1.04), Vector3(0.24, 4.28, 0.5), Color("ffffff"), Basis.IDENTITY, 0.1))
 	M.band(k, Vector3(0, 4.85, -0.05), 10.0, 7.9, Color("ffffff"), 0.34)
+	k.of(TownKit.GOLD, func() -> void:
+		for s: float in [-1.0, 1.0]:
+			M.plate(k, Vector3(s * 3.78, 4.3, FRONT - 0.08), 1.3, 0.08, TownKit.TRIM_GOLD)
+			M.plate(k, Vector3(s * 1.9, 4.3, FRONT - 0.08), 1.7, 0.08, TownKit.TRIM_GOLD))
 	for s: float in [-1.0, 1.0]:
 		M.pane(k, Vector3(s * 3.78, 1.25, FRONT - 0.1), 0.0, 1.05, 2.5, Color("3f78d6"), Color("fff0b8"))
 		for z: float in [-1.7, 1.7]:
@@ -323,7 +326,7 @@ static func registry_body(k: TownKit) -> void:
 	M.pane(k, Vector3(0, 1.25, -3.8), PI, 1.05, 2.5, Color("3f78d6"), Color("fff0b8"))
 	M.hip(k, Vector3(0, 5.0, -0.05), 10.6, 8.5, 2.7, 6.0, 4.0, blue)
 	# The attic with the clock, its own steep roof, the quill.
-	k.block(Vector3(0, 7.2, 0.6), Vector3(3.6, 3.6, 3.6), TownKit.MARBLE.lightened(0.2))
+	k.block(Vector3(0, 7.2, 0.6), Vector3(3.6, 3.6, 3.6), Color("cfe0ff"), TownKit.PAINT)
 	for x: float in [-1.0, 1.0]:
 		k.of(TownKit.PAINT, func() -> void: k.box(Vector3(x * 1.7, 7.2, 2.35), Vector3(0.36, 3.6, 0.3), Color("ffffff"), Basis.IDENTITY, 0.1))
 	M.band(k, Vector3(0, 9.05, 0.6), 4.2, 4.2, Color("ffffff"), 0.3)
@@ -411,9 +414,13 @@ static func _quill(k: TownKit, foot: Vector3, h: float, turn: Basis, col: Color,
 ## and a round oriel at the corner.
 static func inn_body(k: TownKit) -> void:
 	var amber: Array = TownKit.ROOFS.amber
-	var wall := Color("fff0d2")
+	var wall := Color("ffeabc")
 	k.block(Vector3(0, 0.25, 0), Vector3(10.0, 0.5, 7.8), TownKit.ROCK)
-	k.block(Vector3(0, 1.95, -0.1), Vector3(9.6, 3.1, 7.6), Color("e8d8c4"))
+	k.block(Vector3(0, 2.2, -0.1), Vector3(9.6, 2.6, 7.6), Color("ffe2b4"), TownKit.PAINT)
+	k.block(Vector3(0, 0.75, -0.1), Vector3(9.7, 0.7, 7.7), Color("fff0dc"))
+	k.of(TownKit.PAINT, func() -> void:
+		for x: float in [-4.7, -1.55, 1.55, 4.7]:
+			M.beam(k, Vector3(x, 1.0, FRONT - 0.1), Vector3(x, 3.45, FRONT - 0.1), 0.26, M.WOOD, 0.12))
 	M.band(k, Vector3(0, 3.55, 0.0), 10.0, 8.0, M.WOOD)
 	k.block(Vector3(0, 5.0, 0.05), Vector3(9.8, 2.8, 7.9), wall, TownKit.PAINT)
 	M.timber(k, Vector3(-1.95, 3.68, 4.0), 5.9, 2.75, 3)
@@ -431,8 +438,8 @@ static func inn_body(k: TownKit) -> void:
 	for x: float in [-3.4, -0.5]:
 		M.pane(k, Vector3(x, 7.05, 4.17), 0.0, 1.0, 1.6)
 	M.pane(k, Vector3(-5.0, 7.05, 1.4), -PI * 0.5, 1.0, 1.6)
-	M.pane(k, Vector3(-1.95, 7.05, -3.95), PI, 1.0, 1.6)
-	M.pane(k, Vector3(2.5, 4.25, -3.9), PI, 1.0, 1.6)
+	M.pane(k, Vector3(2.5, 1.3, -3.9), PI, 1.1, 1.7)
+	M.pane(k, Vector3(-2.4, 1.3, -3.9), PI, 1.1, 1.7)
 	k.gable_wall(Vector3(-1.95, 9.2, 0), 6.1, 4.3, 4.15, wall)
 	k.gable_wall(Vector3(-1.95, 9.2, 0), 6.1, 4.3, -3.95, wall)
 	M.porthole(k, Vector3(-1.95, 10.2, 4.2), 0.0, 0.6, M.WOOD, TownKit.WARM_LIGHT, false)
@@ -465,12 +472,12 @@ static func inn_front(k: TownKit) -> void:
 		M.flower_box(k, Vector3(x, 4.35, 4.72), 0.0, 1.3, [M.PETALS[3], M.PETALS[1], M.PETALS[0]], M.WOOD, x + 1.0)
 	M.flower_box(k, Vector3(-1.95, 7.2, 4.85), 0.0, 2.6, [M.PETALS[0], M.PETALS[2]], M.WOOD, 4.0)
 	# The round oriel at the corner with its little hat.
-	k.tower(Vector3(3.05, 3.75, 4.0), [[1.05, 0.0], [1.05, 2.4]], Color("fff6e4"), TownKit.PAINT, 10)
+	k.tower(Vector3(3.05, 3.75, 4.0), [[1.05, 0.0], [1.05, 2.4]], Color("fff0c8"), TownKit.PAINT, 10)
 	k.of(TownKit.PAINT, func() -> void: k.lathe(Vector3(3.05, 3.75, 4.0), [[0.0, -0.75], [0.4, -0.6], [0.95, -0.12], [1.14, -0.08], [1.14, 0.1]], M.WOOD, 10))
 	for a: float in [-0.95, 0.0, 0.95]:
 		k.on(Vector3(3.05, 4.25, 4.0), a, func() -> void: M.pane(k, Vector3(0, 0, 1.02), 0.0, 0.62, 1.45))
 	k.hat(Vector3(3.05, 6.1, 4.0), 1.4, 1.9, TownKit.ROOFS.amber, 0.0, 0.0, 10)
-	M.board(k, Vector3(-1.95, 6.05, 4.2), 3.6, 0.78, Color("6e3a2a"))
+	M.board(k, Vector3(-1.95, 6.02, 4.86), 3.6, 0.78, Color("6e3a2a"))
 	# A barrel with a mug on it over the street.
 	M.arm(k, Vector3(1.35, 6.0, FRONT + 0.1), 2.1, func() -> void:
 		k.tower(Vector3(0, -2.35, 0), [[0.5, 0.0], [0.62, 0.5], [0.5, 1.0]], Color("b9774a"), TownKit.WOOD, 10)
@@ -483,15 +490,15 @@ static func inn_front(k: TownKit) -> void:
 			for i in 5:
 				var a := i * 1.26
 				k.ball(Vector3(cos(a) * 0.24, -0.5, sin(a) * 0.24), Vector3(0.42, 0.34, 0.42), Color("ffffff"), Color("fff0d8"), 6, 4)))
-	k.barrel(Vector3(-1.75, 0, FRONT + 0.6), 0.44, 1.0)
-	k.barrel(Vector3(-1.35, 0, FRONT + 1.3), 0.38, 0.85)
+	k.barrel(Vector3(-1.75, 0, FRONT + 0.6), 0.44, 1.0, M.WOOD)
+	k.barrel(Vector3(-1.35, 0, FRONT + 1.3), 0.38, 0.85, M.WOOD)
 	k.bench(Vector3(3.2, 0, FRONT + 0.75), Basis.IDENTITY, 2.2, M.WOOD.lightened(0.1))
 	M.pot(k, Vector3(4.75, 0, FRONT + 0.6), 0.42, [M.PETALS[0], M.PETALS[1]])
 	M.sack(k, Vector3(-4.6, 0, FRONT + 0.7), 1.0)
-	k.crate(Vector3(-3.85, 0, FRONT + 0.75), 0.72, 0.25)
+	k.crate(Vector3(-3.85, 0, FRONT + 0.75), 0.72, 0.25, M.WOOD)
 	for x: float in [-1.1, 1.1]:
 		M.paper(k, Vector3(x, 3.45, FRONT + 0.65), 0.85, Color("ffb03c"), 0, true)
-	M.vine(k, Vector3(4.6, 0.4, FRONT + 0.05), Vector3(4.55, 3.2, FRONT + 0.1), 0.0, 1.1, [M.PETALS[4], M.PETALS[1]], 3, 1.0)
+	M.vine(k, Vector3(4.6, 0.4, FRONT + 0.05), Vector3(4.55, 3.2, FRONT + 0.1), 0.0, 1.1, [M.PETALS[4], M.PETALS[1]], 34, 1.0)
 
 
 # --- ร้านขนม: the sweet shop --------------------------------------------------------------------

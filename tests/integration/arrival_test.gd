@@ -60,7 +60,7 @@ func _check_map(id: StringName, froms: Array) -> void:
 		for other in zone.portals:
 			var d := _flat(at).distance_to(_flat(other.pos))
 			check(d >= Zone.PORTAL_REACH + 2.0, "%s from %s: %.1f m clear of the portal to %s" % [id, portal.to, d, other.to])
-			var near := _passes(at, JapanVillage.START if zone.is_town else Vector3.ZERO, other.pos)
+			var near := _passes(at, TownPlan.START if zone.is_town else Vector3.ZERO, other.pos)
 			check(near >= Zone.PORTAL_REACH + 1.0, "%s from %s: the way into the map keeps off the portal to %s (%.1f m)" % [id, portal.to, other.to, near])
 		var solid := _solid_at(zone, at)
 		check(solid == "", "%s from %s: nothing solid where the hero appears (%s)" % [id, portal.to, solid])
@@ -73,7 +73,7 @@ func _walk_village() -> void:
 	var trips: Array[StringName] = []
 	zone.travel_requested.connect(func(to: StringName): trips.append(to))
 	var gate := _flat(zone.portals[0].pos)
-	check(zone.hero.global_position.z < JapanVillage.GATE.z - 4.0, "the hero appears inside the village gate (z %.1f)" % zone.hero.global_position.z)
+	check(zone.hero.global_position.z < TownPlan.GATE.z - 4.0, "the hero appears inside the village gate (z %.1f)" % zone.hero.global_position.z)
 	check(cos(zone.hero.facing()) < -0.9, "and faces the village")
 	# Straight on into the village.
 	var from := zone.hero.global_position

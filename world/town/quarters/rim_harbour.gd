@@ -43,9 +43,8 @@ static func life(t: TownBuild) -> void:
 	if ship != null:
 		var turn := Kit.inward(TownPlan.HARBOUR) - 0.12
 		var screw := t.piece("Propeller", Vector3(6.75, 1.25, 0).rotated(Vector3.UP, turn), 0.0, _propeller, {"parent": ship, "view": 110.0, "shadow": false})
-		screw.basis = Basis(Vector3.UP, turn)
-		var spin := screw.create_tween().set_loops()
-		spin.tween_method(func(a: float) -> void: screw.basis = Basis(Vector3.UP, turn) * Basis(Vector3.RIGHT, a), 0.0, TAU, 3.2)
+		screw.rotation = Vector3(0, turn, 0)
+		screw.create_tween().set_loops().tween_property(screw, "rotation:x", TAU, 3.2).from(0.0)
 		_bob(ship, 0.45, 4.2)
 	var far := t.root.get_node_or_null("SkyBalloon") as Node3D
 	if far != null:
@@ -347,13 +346,13 @@ static func _balloon(k: TownKit) -> void:
 static func _clouds(k: TownKit) -> void:
 	var puffs := [
 		[-26, -20, 7.0], [-21, -24, 9.0], [-15, -21.5, 6.5], [-10, -25, 8.5], [-4, -22.5, 6.0], [2, -26.5, 9.0], [8, -23, 6.5], [14, -25.5, 9.0], [20, -21.5, 7.5], [25, -17, 7.0],
-		[-29, -27, 11.0], [-17, -31, 12.0], [-5, -32, 11.0], [8, -32, 12.0], [20, -29, 11.0], [15.5, -19.0, 4.5], [-13.5, -18.0, 4.0]]
+		[-27, -27, 11.0], [-9, -31, 12.0], [18, -29, 11.0], [15.5, -19.0, 4.5], [-13.5, -18.0, 4.0]]
 	var i := 0
 	for p in puffs:
 		var s: float = p[2]
-		k.ball(Vector3(p[0], 0.1 + 0.05 * s, p[1]), Vector3(s, s * 0.42, s * 0.8), Color("ffffff"), Color("c3d3f2"), 10, 6, Basis(Vector3.UP, i), 0.06, i)
+		k.ball(Vector3(p[0], 0.1 + 0.05 * s, p[1]), Vector3(s, s * 0.42, s * 0.8), Color("f4f7ff"), Color("a8bfec"), 9, 5, Basis(Vector3.UP, i), 0.06, i)
 		if i % 2 == 0:
-			k.ball(Vector3(p[0] + s * 0.3, 0.22 * s, p[1] + s * 0.05), Vector3(s, s * 0.7, s * 0.8) * 0.5, Color("ffffff"), Color("d8e2f8"), 8, 5, Basis(Vector3.UP, i), 0.06, i)
+			k.ball(Vector3(p[0] + s * 0.3, 0.22 * s, p[1] + s * 0.05), Vector3(s, s * 0.7, s * 0.8) * 0.5, Color("f8faff"), Color("bccdf2"), 7, 5, Basis(Vector3.UP, i), 0.06, i)
 		i += 1
 
 
@@ -569,6 +568,8 @@ static func _kiosk(k: TownKit) -> void:
 	k.block(Vector3(0, 2.2, -0.4), Vector3(2.9, 2.0, 1.4), IVORY, TownKit.PAINT)
 	k.of(TownKit.WINDOW, func() -> void: k.panel(Vector3(0, 1.3, 0.32), Basis.IDENTITY, 1.9, 1.6, Color("fff2d0"), Color("ffdca0")))
 	k.rim(Vector3(0, 1.3, 0.3), Basis.IDENTITY, 1.9, 1.6, 0.08, 0.1, BEAM)
+	for s: float in [-1.0, 1.0]:
+		k.window(Vector3(s * 1.46, 1.6, -0.4), Basis(Vector3.UP, s * PI * 0.5), 0.8, 1.1, BEAM)
 	k.of(TownKit.PAINT, func() -> void:
 		k.box(Vector3(0, 1.25, 0.9), Vector3(3.2, 0.12, 1.0), BEAM.lightened(0.15))
 		for x: float in [-1.4, 1.4]:
@@ -588,5 +589,5 @@ static func _kiosk(k: TownKit) -> void:
 		k.box(Vector3(0, 4.45, -0.3), Vector3(0.8, 0.2, 0.3), GOLD_TRIM)
 		k.post(Vector3(0, 3.8, -0.3), Vector3(0, 4.7, -0.3), 0.05, 0.05, GOLD_TRIM, 4)
 		k.tri(Vector3(0.7, 5.05, -0.3), Vector3(1.35, 5.45, -0.3), Vector3(1.35, 4.65, -0.3), GOLD_TRIM, GOLD_TRIM, GOLD_TRIM))
-	k.flowers(Vector3(-1.2, 1.3, 1.1), 0.22, [Kit.ROSE, Color("fff0a0")], 4, 0.32, 1)
+	Kit.tuft(k, Vector3(-1.2, 1.3, 1.1), 0.22, [Kit.ROSE, Color("fff0a0")], 4, 0.32, 1)
 	k.lantern(Vector3(1.4, 3.0, 1.35), TownKit.WARM_LIGHT, 1.0)

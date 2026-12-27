@@ -6,11 +6,14 @@ extends RefCounted
 const Kit := preload("res://world/town/quarters/rim_kit.gd")
 const Lavender := preload("res://world/town/quarters/rim_lavender.gd")
 const GOLD_TRIM := TownKit.TRIM_GOLD
+const BARK := Color("b28c6a")
 const RAINBOW: Array[Color] = [Color("ff5a6a"), Color("ff9a3c"), Color("ffe04a"), Color("ffffff"), Color("6ab8ff"), Color("9a7aff"), Color("ff8ad0")]
 ## The bands are arcs round this spot (x, z in the place's own measures).
 const HUB := Vector2(0.0, 5.0)
 const FIRST := 9.0
 const BAND := 1.42
+## Each band stands so much higher than the one before it (metres), so all seven show.
+const RISE := 0.10
 const HOUSE := Vector2(-10.5, -17.5)
 const GAZEBO := Vector2(11.5, -15.5)
 
@@ -35,9 +38,8 @@ static func build(t: TownBuild) -> void:
 	for s: float in [-1.0, 1.0]:
 		t.solid_round(Kit.spot(c, yaw, s * 2.6, -0.4), 0.45)
 	t.solid(Kit.spot(c, yaw, 0, -0.7), Vector3(1.8, 1.4, 0.8), yaw)
-	for r in [Vector3(0, -8, 16), Vector3(14, -4, 11), Vector3(-14, -4, 11), Vector3(0, -2, 8)]:
+	for r in [Vector3(0, -9, 14.5), Vector3(14, -5, 11), Vector3(-14, -4, 11), Vector3(0, -2, 8), Vector3(0, -16, 12)]:
 		var p := Kit.spot(c, yaw, r.x, r.y)
-		t.lawn(p.x, p.z, r.z)
 		t.keep(p.x, p.z, r.z + 1.0)
 
 
@@ -58,8 +60,8 @@ static func _bands(t: TownBuild, c: Vector3, yaw: float) -> void:
 	for i in RAINBOW.size():
 		var r := FIRST + i * BAND
 		var line := []
-		for p: Vector3 in Kit.arc(HUB.x, HUB.y, r, PI * 0.985, PI * 2.015, 1.05):
-			if not _path(p) and p.z < 5.2:
+		for p: Vector3 in Kit.arc(HUB.x, HUB.y, r, PI * 0.985, PI * 2.015, 1.46):
+			if not _path(p) and p.z < 4.4 and absf(p.x) < 17.4:
 				line.append(p)
 				continue
 			if line.size() > 2:
@@ -70,7 +72,7 @@ static func _bands(t: TownBuild, c: Vector3, yaw: float) -> void:
 	t.piece("RainbowBeds", c, yaw, func(k: TownKit) -> void:
 		for row in rows:
 			var col := RAINBOW[row[1]]
-			Kit.row(k, row[0], BAND * 0.99, 0.36, Kit.LEAF_LOW.lightened(0.1), Kit.LEAF.lerp(col, 0.62), 3.4), {"view": 130.0, "shadow": false})
+			Kit.row(k, row[0], BAND * 0.99, 0.28 + RISE * row[1], Kit.LEAF_LOW.lightened(0.1), Kit.LEAF.lerp(col, 0.62), 3.4), {"view": 130.0, "shadow": false})
 	var places: Array[Transform3D] = []
 	var tints: Array[Color] = []
 	for row in rows:
@@ -79,27 +81,32 @@ static func _bands(t: TownBuild, c: Vector3, yaw: float) -> void:
 		for i in line.size() - 1:
 			for j in 2:
 				var p: Vector3 = (line[i] as Vector3).lerp(line[i + 1], 0.25 + 0.5 * j)
-				places.append(TownBuild.put(p.x + t.rng.randf_range(-0.2, 0.2), p.z + t.rng.randf_range(-0.2, 0.2), t.rng.randf_range(0.9, 1.2), t.rng.randf() * TAU, 0.16))
+				places.append(TownBuild.put(p.x + t.rng.randf_range(-0.36, 0.36), p.z + t.rng.randf_range(-0.36, 0.36), t.rng.randf_range(0.95, 1.25), t.rng.randf() * TAU, 0.06 + RISE * 0.9 * row[1]))
 				tints.append(col.lightened(t.rng.randf_range(0.0, 0.25)))
 	Kit.grow(t, "Tulips", c, yaw, _tulips, places, {"view": 72.0, "tints": tints})
 
 
-## A clump of tulip heads (white: each clump is tinted).
+## A clump of tulip heads (white: each clump is tinted): cups of four petals.
 static func _tulips(k: TownKit) -> void:
 	k.sway = 1.0
-	k.of(TownKit.PAINT, func() -> void:
-		for i in 5:
-			var a := i * 2.4
-			var at := Vector3(cos(a), 0, sin(a)) * (0.12 + 0.12 * i) + Vector3(0, 0.34 + 0.13 * float((i * 2) % 3), 0)
-			var r := 0.15 + 0.015 * (i % 3)
-			for q in 4:
-				var b := a + TAU * q / 4.0
-				var out := Vector3(cos(b), 0, sin(b))
-				var side := Vector3(-sin(b), 0, cos(b)) * r * 0.95
-				var tip := at + out * r * 0.75 + Vector3(0, r * 2.3, 0)
-				var belly := at + out * r * 1.05 + Vector3(0, r * 0.95, 0)
-				k.tri(at, belly - side, belly + side, Color("d8d8d8"), Color("f4f4f4"), Color("e4e4e4"))
-				k.tri(belly + side, belly - side, tip, Color("e4e4e4"), Color("f4f4f4"), Color("ffffff")))
+	k.kind = TownKit.PAINT
+	for i in 6:
+		var a := i * 2.4
+		var at := Vector3(cos(a), 0, sin(a)) * (0.10 + 0.115 * i) + Vector3(0, 0.26 + 0.13 * float((i * 2) % 3), 0)
+		var r := 0.135 + 0.015 * (i % 3)
+		var lean := Vector3(cos(a), 0, sin(a)) * 0.05
+		var base := k._p(at, Vector3.UP, Color("c4c4c4"))
+		for q in 4:
+			var b := a + TAU * q / 4.0
+			var out := Vector3(cos(b), 0, sin(b))
+			k._p(at + lean * 0.4 + out * r + Vector3(0, r * 0.85, 0), (out + Vector3.UP * 0.6).normalized(), Color("e6e6e6"))
+		for q in 4:
+			var b := a + TAU * (q + 0.5) / 4.0
+			var out := Vector3(cos(b), 0, sin(b))
+			k._p(at + lean + out * r * 0.86 + Vector3(0, r * 2.35, 0), (out + Vector3.UP).normalized(), Color("ffffff"))
+		for q in 4:
+			var next := (q + 1) % 4
+			k.ix.append_array(PackedInt32Array([base, base + 1 + next, base + 1 + q, base + 1 + q, base + 1 + next, base + 5 + q]))
 
 
 # --- The heart --------------------------------------------------------------------------------
@@ -123,10 +130,10 @@ static func _heart(k: TownKit) -> void:
 		for j in 3:
 			var a := i * 1.7 + j * 2.1
 			var at := p + Vector3(cos(a) * 0.26, sin(a) * 0.26, 0.36)
-			Kit.bloom(k, at, 0.29 - 0.035 * j, [Color("f0688c"), Color("ffc2d4"), Color("ff92ae"), Color("fff0ee"), Color("e8506e")][n % 5], Vector3(cos(a) * 0.4, sin(a) * 0.4, 1.0).normalized(), TownKit.WINDOW)
+			Kit.bloom(k, at, 0.29 - 0.035 * j, [Color("ff7a9c"), Color("ffc8d8"), Color("ff9cb8"), Color("fff4ee"), Color("ff6286")][n % 5], Vector3(cos(a) * 0.4, sin(a) * 0.4, 1.0).normalized(), TownKit.MAGIC)
 			n += 1
 		if i % 2 == 0:
-			Kit.bloom(k, p + Vector3(0, 0.05, -0.38), 0.26, Color("ff9ab8"), Vector3(0, 0.1, -1))
+			Kit.bloom(k, p + Vector3(0, 0.05, -0.38), 0.26, Color("ff9ab8"), Vector3(0, 0.1, -1), TownKit.MAGIC)
 	# Bulbs of light on the inner edge, a crystal where the lobes meet.
 	for i in range(3, line.size() - 3, 4):
 		var p: Vector3 = (pts[i] as Vector3).lerp(Vector3(0, 3.2, 0), 0.2)
@@ -233,7 +240,7 @@ static func _glass_house(k: TownKit) -> void:
 	for s: float in [-1.0, 1.0]:
 		var foot := Vector3(s * 1.75, 0, 3.1)
 		k.of(TownKit.PAINT, func() -> void: k.lathe(foot, [[0.3, 0.0], [0.42, 0.55], [0.46, 0.6], [0.38, 0.55]], Color("e8845a"), 9, Color("ffb08a")))
-		k.of(TownKit.PAINT, func() -> void: k.post(foot + Vector3(0, 0.5, 0), foot + Vector3(0, 1.3, 0), 0.07, 0.05, TownKit.BARK, 5))
+		k.of(TownKit.PAINT, func() -> void: k.post(foot + Vector3(0, 0.5, 0), foot + Vector3(0, 1.3, 0), 0.07, 0.05, BARK, 5))
 		k.foliage(foot + Vector3(0, 1.75, 0), Vector3(1.15, 1.15, 1.15), Color("9ae07a"), Kit.LEAF_LOW, 3.0, s, 8, 5)
 		k.of(TownKit.PAINT, func() -> void:
 			for i in 7:
@@ -314,7 +321,7 @@ static func _things(k: TownKit) -> void:
 				k.ball(Vector3(s * 0.8, 1.75, 0.05), Vector3(0.6, 0.45, 0.45), Color("ffffff"), Color("dfe8ff"), 8, 5))
 		Kit.board(k, Vector3(0, 1.02, 0.02), Basis.IDENTITY, 3.1, 0.8, Color("e0608f"))
 		for i in 6:
-			k.flowers(Vector3(-1.6 + i * 0.64, 0, 0.35), 0.35, RAINBOW, 4, 0.45, i * 3))
+			Kit.tuft(k, Vector3(-1.6 + i * 0.64, 0, 0.35), 0.35, RAINBOW, 4, 0.45, i * 3))
 	_sunflowers(k)
 	# Benches that look at the rainbow, a watering can, baskets of cut flowers.
 	for s: float in [-1.0, 1.0]:
@@ -351,7 +358,7 @@ static func _sunflowers(k: TownKit) -> void:
 				k.tri(at, at + out * 1.1 - Vector3(0, 0.2, 0), at + out * 0.55 + side, Kit.LEAF_LOW, Kit.LEAF, Kit.LEAF))
 		k.sway = 1.4
 		var c := foot + Vector3(lean * 2.0, h + 0.1, 0.1)
-		k.of(TownKit.PAINT, func() -> void:
+		k.of(TownKit.WINDOW, func() -> void:
 			for ring in 2:
 				for i in 12:
 					var a := TAU * (i + ring * 0.5) / 12.0
@@ -359,6 +366,7 @@ static func _sunflowers(k: TownKit) -> void:
 					var side := Vector3(-sin(a), 0, cos(a)) * 0.2
 					var r := 1.02 - ring * 0.16
 					var y := 0.02 + ring * 0.07
-					k.tri(c + face * (d * 0.36 - side + Vector3(0, y, 0)), c + face * (d * r + Vector3(0, y + 0.1, 0)), c + face * (d * 0.36 + side + Vector3(0, y, 0)), Color("ffb01e"), Color("ffe65a"), Color("ffb01e"))
-			k.lathe(c, [[0.5, 0.0], [0.46, 0.14], [0.26, 0.2], [0.0, 0.19]], Color("7a4a2a"), 10, Color("b8783c"), false, face, Vector2(6.0, 0.3)))
+					k.tri(c + face * (d * 0.36 - side + Vector3(0, y, 0)), c + face * (d * r + Vector3(0, y + 0.1, 0)), c + face * (d * 0.36 + side + Vector3(0, y, 0)), Color("ffc02e"), Color("fff07a"), Color("ffc02e")))
+		k.of(TownKit.PAINT, func() -> void:
+			k.lathe(c, [[0.5, 0.0], [0.46, 0.14], [0.26, 0.2], [0.0, 0.19]], Color("9a6236"), 10, Color("d0924c"), false, face, Vector2(6.0, 0.3)))
 	k.sway = 0.0

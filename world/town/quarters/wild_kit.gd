@@ -210,7 +210,8 @@ static func boat(k: TownKit, length: float, wide: float, col: Color, trim := Tow
 					for d in 3:
 						var p: Vector3 = shape.call(u * shrink, s * shrink, d * 0.5)
 						if skin == 1:
-							p.y = maxf(p.y, 0.10)
+							# The planking inside keeps clear of the hull, most at the keel.
+							p = Vector3(p.x * (1.0 - 0.16 * d), maxf(p.y, 0.10), p.z * (1.0 - 0.07 * d))
 						var tone: Color = [col.lightened(0.08), col, col.darkened(0.3)][d] if skin == 0 else PLANK.lightened(0.22 - 0.1 * d)
 						k._p(p, Vector3(s * (1.0 if skin == 0 else -1.0), 0.35, 0.3 * u), tone)
 				for j in rows:
@@ -219,7 +220,7 @@ static func boat(k: TownKit, length: float, wide: float, col: Color, trim := Tow
 						k._face(q, q + 1, q + 4, q + 3)
 		k.quad(Vector3(-wide * 0.3, 0.11, -length * 0.36), Vector3(wide * 0.3, 0.11, -length * 0.36), Vector3(wide * 0.3, 0.11, length * 0.36), Vector3(-wide * 0.3, 0.11, length * 0.36), PLANK.lightened(0.05))
 		for z: float in [-0.22, 0.24]:
-			k.box(Vector3(0, 0.34, z * length), Vector3(wide * 0.86, 0.07, 0.3), PLANK.lightened(0.25)))
+			k.box(Vector3(0, 0.34, z * length), Vector3(wide * 0.70, 0.07, 0.3), PLANK.lightened(0.25)))
 	k.of(TownKit.GOLD, func() -> void:
 		for s: float in [-1.0, 1.0]:
 			var pts := []
@@ -235,7 +236,7 @@ static func duck(k: TownKit, pos: Vector3, yaw: float, size: float, col: Color, 
 	k.on(pos, yaw, func() -> void:
 		k.of(TownKit.PAINT, func() -> void:
 			k.ball(Vector3(0, 0.12, 0), Vector3(0.44, 0.38, 0.72), col, col.darkened(0.12), 8, 5)
-			k.tri(Vector3(-0.12, 0.2, -0.28), Vector3(0, 0.42, -0.52), Vector3(0.12, 0.2, -0.28), col, col.lightened(0.1), col)
+			k.tri(Vector3(-0.12, 0.2, -0.28), Vector3(0, 0.31, -0.47), Vector3(0.12, 0.2, -0.28), col, col.lightened(0.1), col)
 			for s: float in [-1.0, 1.0]:
 				k.ball(Vector3(s * 0.2, 0.17, -0.06), Vector3(0.12, 0.22, 0.46), col.darkened(0.07), col.darkened(0.16), 6, 4)
 				k.ball(Vector3(s * 0.09, 0.56, 0.36), Vector3.ONE * 0.055, Color("2a2036"), Color("2a2036"), 5, 3)

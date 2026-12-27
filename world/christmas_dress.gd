@@ -16,10 +16,11 @@ const RED := Art.RED
 ## the south steps of the Tree of Light; the second on the lawn by the avenue's end.
 const SNOWMEN: Array = [
 	[-3.75, 9.35, 0.32, 1.0, Color("e0202f"), 0], [3.75, 9.3, -0.32, 0.92, Color("3f78ea"), 1], [4.95, 9.95, -0.5, 0.58, Color("ffb52e"), 1],
-	[9.2, 31.4, -0.55, 1.0, Color("23a05a"), 0], [10.8, 30.7, -0.75, 0.62, Color("ff7fae"), 1],
+	[7.2, 30.9, -0.45, 1.0, Color("23a05a"), 0], [8.0, 29.7, -0.6, 0.62, Color("ff7fae"), 1],
 ]
 ## Candy canes with a lantern: [x, z, the way they bend (yaw)].
-const CANE_RING := 22.5
+const CANE_RING := 21.0
+const CANE_WIDE := 0.21
 const CANE_X := 3.45
 const CANE_ROWS: Array[float] = [48.2, 60.5, 72.3, 84.1, 96.2]
 ## Little firs (x, z, size).
@@ -33,9 +34,10 @@ const FIRS: Array[Vector3] = [
 const FLAKE_X := 4.05
 const FLAKE_ROWS: Array[float] = [-53.0, -59.0, -65.0]
 const PALACES: Array[Vector3] = [Vector3(10.2, 0, -29.2), Vector3(-10.2, 0, -29.2)]
-## The sleigh waits on the lawn south-west of the plaza, a few steps from the start.
-const SLEIGH := Vector3(-11.6, 0, 29.4)
-const SLEIGH_YAW := 1.95
+## The sleigh waits on the lawn south-west of the plaza, a few steps from the start, and
+## leaves the short way over the lawn to the vault free (as the snowmen do to the other side).
+const SLEIGH := Vector3(-15.2, 0, 28.0)
+const SLEIGH_YAW := 1.2
 ## Its twin flies round the Tree of Light: how far out, how high, and one round in seconds.
 const FLIGHT_R := 20.6
 const FLIGHT_UP := 9.3
@@ -57,17 +59,6 @@ static func build(t: TownBuild) -> void:
 	_south(t)
 	_streets(t)
 	_many(t)
-
-
-## A solid pillar standing in the body itself: no node of its own (there are fifty).
-static func _pillar(t: TownBuild, pos: Vector3, r: float, h := 4.0) -> void:
-	var shape := CylinderShape3D.new()
-	shape.radius = r
-	shape.height = h
-	var id := t._body.create_shape_owner(t._body)
-	t._body.shape_owner_set_transform(id, Transform3D(Basis.IDENTITY, Vector3(pos.x, pos.y + h * 0.5, pos.z)))
-	t._body.shape_owner_add_shape(id, shape)
-	t.solids.append([Vector2(pos.x, pos.z), r])
 
 
 ## Circles (x, z, radius) that what grows keeps off.
@@ -95,17 +86,30 @@ static func clear_spots() -> Array[Vector3]:
 
 # --- The Tree of Light ------------------------------------------------------------------------
 
+## The crown's clouds and, about where they grow (Heart._crown), the smaller ones that bud out
+## of each: (middle, how far out its leaves reach).
+static func _leaves() -> Array[Vector4]:
+	var out: Array[Vector4] = []
+	for c in Heart.CROWN:
+		out.append(Vector4(c.x, c.y, c.z, c.w * 1.1))
+		var full := smoothstep(17.0, 23.0, c.y)
+		for turn: float in [-0.8, 0.95]:
+			var b := atan2(c.z, c.x) + turn
+			var far := c.w * (0.84 + 0.18 * full)
+			out.append(Vector4(c.x + cos(b) * far, c.y + 0.6 - 0.6 * full, c.z + sin(b) * far, c.w * (0.51 + 0.2 * full) * 1.1))
+	return out
+
+
 ## How far out the crown's leaves reach at height `y` in direction `a`: the clouds of
-## Heart.CROWN and what buds out of them, measured from the trunk.
-static func _reach(y: float, a: float) -> float:
+## Heart.CROWN and what buds out of them (`leaves`, see _leaves), measured from the trunk.
+static func _reach(leaves: Array[Vector4], y: float, a: float) -> float:
 	var dir := Vector2(cos(a), sin(a))
 	var best := 0.0
-	for c in Heart.CROWN:
-		var w := c.w * 1.1
-		var h := (y - c.y) / (c.w * Heart.CROWN_FLAT * 1.08)
+	for c in leaves:
+		var h := (y - c.y) / (c.w * 0.75)
 		if absf(h) >= 1.0:
 			continue
-		var r := w * sqrt(1.0 - h * h)
+		var r := c.w * sqrt(1.0 - h * h)
 		var middle := Vector2(c.x, c.z)
 		var on := middle.dot(dir)
 		var off := middle - dir * on
@@ -116,36 +120,39 @@ static func _reach(y: float, a: float) -> float:
 
 ## `count` places on a spiral up the crown from `low` to `high`, `turns` round it, lying on
 ## the leaves.
-static func _spiral(low: float, high: float, turns: float, count: int, start: float, out: float) -> Array:
+static func _spiral(leaves: Array[Vector4], low: float, high: float, turns: float, count: int, start: float, out: float) -> Array:
 	var reach := PackedFloat32Array()
 	for i in count:
 		var u := float(i) / (count - 1)
-		reach.append(_reach(lerpf(low, high, u), start + u * turns * TAU))
+		reach.append(_reach(leaves, lerpf(low, high, u), start + u * turns * TAU))
 	var pts := []
+	# The widest of its neighbours a sixteenth of a turn either way, then their mean: the
+	# thread spans the gaps between the clouds.
+	var near := maxi(1, roundi(float(count) / turns / 20.0))
 	for i in count:
-		# The widest of its neighbours, then a mean: the thread spans the gaps between clouds.
 		var sum := 0.0
-		for j in range(-2, 3):
+		for j in range(-near, near + 1):
 			var most := 0.0
-			for m in range(-2, 3):
+			for m in range(-near, near + 1):
 				most = maxf(most, reach[clampi(i + j + m, 0, count - 1)])
-			sum += most
+			sum += most / float(near * 2 + 1)
 		var u := float(i) / (count - 1)
 		var a := start + u * turns * TAU
-		pts.append(Vector3(cos(a) * (sum / 5.0 + out), lerpf(low, high, u), sin(a) * (sum / 5.0 + out)))
+		pts.append(Vector3(cos(a) * (sum + out), lerpf(low, high, u), sin(a) * (sum + out)))
 	return pts
 
 
 static func _tree(t: TownBuild) -> void:
 	t.piece("ChristmasCrown", Vector3.ZERO, 0.0, func(k: TownKit) -> void:
 		# Two threads wind up it half a turn apart: coloured bulbs, and golden tinsel.
-		var bulbs := _spiral(11.9, 30.2, 4.0, 164, 0.4, 0.3)
+		var leaves := _leaves()
+		var bulbs := _spiral(leaves, 11.9, 30.2, 4.0, 164, 0.4, 0.3)
 		for i in bulbs.size():
 			var col: Color = Art.BULBS[i % Art.BULBS.size()]
 			Art.bulb(k, bulbs[i], lerpf(0.38, 0.27, float(i) / bulbs.size()), col)
 			if i % 2 == 0:
 				k.light(bulbs[i], col, 2.9)
-		var tinsel := _spiral(12.6, 30.6, 4.0, 96, 0.4 + PI, 0.1)
+		var tinsel := _spiral(leaves, 12.6, 30.6, 4.0, 96, 0.4 + PI, 0.1)
 		var rad := []
 		for i in tinsel.size():
 			rad.append(0.2 if i % 2 else 0.13)
@@ -155,7 +162,7 @@ static func _tree(t: TownBuild) -> void:
 			var u := (i + 0.5) / 19.0
 			var a := i * 2.39996 + 0.5
 			var y := lerpf(13.2, 27.5, u)
-			var r := _reach(y, a) + 0.1
+			var r := _reach(leaves, y, a) + 0.1
 			if r > 1.0:
 				Art.bauble(k, Vector3(cos(a) * r, y + 0.9, sin(a) * r), 0.0, lerpf(0.86, 0.6, u), Art.BULBS[(i * 2 + i / 3) % 5], 7, false)
 		# The great star, two crossed, so it is a star from everywhere.
@@ -278,7 +285,7 @@ static func _plaza(t: TownBuild) -> void:
 		for i in 3:
 			_snowman(k, i), {"view": 70.0})
 	for s in SNOWMEN:
-		_pillar(t, Vector3(s[0], 0, s[1]), 0.62 * float(s[3]), 1.8)
+		t.solid_round(Vector3(s[0], 0, s[1]), 0.62 * float(s[3]), 1.8)
 
 
 static func _snowman(k: TownKit, i: int) -> void:
@@ -333,8 +340,8 @@ static func _ring(k: TownKit, r: float, y: float, n: int, bow: float, shift: int
 static func _south(t: TownBuild) -> void:
 	t.piece("MistletoeArch", ARCH, 0.0, func(k: TownKit) -> void: Art.arch(k, ARCH_HALF, ARCH_SPRING), {"open": true, "view": TownBuild.FAR})
 	for s: float in [-1.0, 1.0]:
-		_pillar(t, ARCH + Vector3(s * ARCH_HALF, 0, 0), 0.6)
-		_pillar(t, ARCH + Vector3(s * (ARCH_HALF + 0.92), 0, -0.1), 0.55, 0.8)
+		t.solid_round(ARCH + Vector3(s * ARCH_HALF, 0, 0), 0.6)
+		t.solid_round(ARCH + Vector3(s * (ARCH_HALF + 0.92), 0, -0.1), 0.55, 0.8)
 	t.piece("Sleigh", SLEIGH, SLEIGH_YAW, Art.sleigh, {"view": 80.0})
 	t.solid(SLEIGH, Vector3(2.0, 1.6, 7.8), SLEIGH_YAW)
 	t.piece("LawnSnowmen", Vector3(SNOWMEN[3][0], 0, SNOWMEN[3][1]), 0.0, func(k: TownKit) -> void:
@@ -438,7 +445,7 @@ static func _streets(t: TownBuild) -> void:
 static func _canes() -> Array[Transform3D]:
 	var out: Array[Transform3D] = []
 	for q in 4:
-		for f: float in [-0.21, 0.21]:
+		for f: float in [-CANE_WIDE, CANE_WIDE]:
 			var a := PI * 0.25 + q * PI * 0.5 + f
 			out.append(TownBuild.put(cos(a) * CANE_RING, sin(a) * CANE_RING, 1.25, PI - a))
 	for z in CANE_ROWS:
@@ -451,22 +458,22 @@ static func _many(t: TownBuild) -> void:
 	var canes := _canes()
 	_group(t, "CandyCanes", Art.cane, canes, 26.0, 60.0)
 	for c in canes:
-		_pillar(t, c.origin, 0.28, 2.6)
+		t.solid_round(c.origin, 0.28, 2.6)
 	var firs: Array[Transform3D] = []
 	for i in FIRS.size():
 		firs.append(TownBuild.put(FIRS[i].x, FIRS[i].y, FIRS[i].z, i * 1.7))
-		_pillar(t, Vector3(FIRS[i].x, 0, FIRS[i].y), 0.62 * FIRS[i].z, 2.6)
+		t.solid_round(Vector3(FIRS[i].x, 0, FIRS[i].y), 0.62 * FIRS[i].z, 2.6)
 	_group(t, "LittleFirs", Art.fir, firs, 24.0, 62.0)
 	var flakes: Array[Transform3D] = []
 	for z in FLAKE_ROWS:
 		for s: float in [-1.0, 1.0]:
 			flakes.append(TownBuild.put(s * FLAKE_X, z, 0.62, s * -0.35))
-			_pillar(t, Vector3(s * FLAKE_X, 0, z), 0.5, 1.8)
+			t.solid_round(Vector3(s * FLAKE_X, 0, z), 0.5, 1.8)
 	_group(t, "IceFlakes", Art.ice_flake, flakes, 40.0, 60.0)
 	var palaces: Array[Transform3D] = []
 	for p in PALACES:
 		palaces.append(TownBuild.put(p.x, p.z, 1.0, 0.45 * -signf(p.x)))
-		_pillar(t, p, 1.7, 3.0)
+		t.solid_round(p, 1.7, 3.0)
 	_group(t, "IcePalaces", Art.ice_palace, palaces, 40.0, 60.0)
 
 

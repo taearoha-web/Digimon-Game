@@ -509,8 +509,30 @@ static func material(open := false) -> ShaderMaterial:
 	return _open if open else _material
 
 
+## Joins the corners a piece's shapes share (same place, colour and normal) before a mesh is
+## made: about a fifth fewer to hold and to draw, some milliseconds more to build.
+static var weld := false
+
+
+## Packed as imported models are (MeshLean: 24 bytes a corner instead of 40): the whole town
+## stays in a phone's memory.
 func mesh() -> ArrayMesh:
-	var out := super()
-	if out != null:
-		out.surface_set_material(0, material())
+	if v.is_empty():
+		return null
+	var arrays := []
+	arrays.resize(Mesh.ARRAY_MAX)
+	arrays[Mesh.ARRAY_VERTEX] = v
+	arrays[Mesh.ARRAY_NORMAL] = n
+	arrays[Mesh.ARRAY_COLOR] = c
+	arrays[Mesh.ARRAY_TEX_UV] = uv
+	arrays[Mesh.ARRAY_TEX_UV2] = uv2
+	arrays[Mesh.ARRAY_INDEX] = ix
+	if weld:
+		var tool := SurfaceTool.new()
+		tool.create_from_arrays(arrays)
+		tool.deindex()
+		tool.index()
+		arrays = tool.commit_to_arrays()
+	var out := MeshLean.pack(arrays)
+	out.surface_set_material(0, material())
 	return out

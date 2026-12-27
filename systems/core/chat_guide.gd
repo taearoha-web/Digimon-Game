@@ -69,6 +69,10 @@ const FACETS := [
 
 ## The subject and facet of normalized line `n` ({id, facet}), {} for none.
 static func read(n: String) -> Dictionary:
+	# Where something is in the town, how to get about it, its pretty places.
+	var place := TownGuide.read(n)
+	if not place.is_empty():
+		return place
 	for id: String in TOPICS:
 		var topic: Dictionary = TOPICS[id]
 		if not _has(n, topic.words):
@@ -100,6 +104,8 @@ static func facet_word(n: String) -> String:
 
 ## What a later line calls subject `id` by, in words that read as that subject again.
 static func name_of(id: String) -> String:
+	if id.begins_with("town:"):
+		return TownGuide.name_of(id)
 	match id:
 		"fox_claw", "fox_tails", "fox_rain", "fox_beam", "fox_spirits", "fox_moon":
 			return FoxMoves.title(id.trim_prefix("fox_"))
@@ -157,14 +163,22 @@ static func answer(n: String, h: Dictionary, p: Dictionary, t: float, rng: Rando
 	if got.is_empty():
 		return {}
 	var id := String(got.id)
+	if id.begins_with("town:"):
+		return _way_of_saying(TownGuide.answers(id), id, rng, heard)
 	var said := text_of(id, String(got.facet), n, h, p, t)
 	if said == "":
 		return {}
-	var ways: Array = [said] + other_ways(id, String(got.facet), n)
+	return _way_of_saying([said] + other_ways(id, String(got.facet), n), id, rng, heard)
+
+
+## One of the `ways` to say the answer about subject `id`, one not heard lately first.
+static func _way_of_saying(ways: Array, id: String, rng: RandomNumberGenerator, heard: Array) -> Dictionary:
+	if ways.is_empty():
+		return {}
 	var fresh := ways.filter(func(w): return not heard.any(func(x): return String(x).contains(String(w).left(24))))
 	if not fresh.is_empty():
 		ways = fresh
-	said = String(ways[rng.randi() % ways.size()])
+	var said := String(ways[rng.randi() % ways.size()])
 	return {"reply": ChatMind.cut(said), "action": "none", "topic": id, "slot": {"kind": "guide", "id": id, "name": name_of(id)}}
 
 
@@ -311,7 +325,7 @@ static func text_of(id: String, facet: String, n: String, h: Dictionary, p: Dict
 		"newyear":
 			if t >= float(Christmas.END):
 				return "ปีใหม่ผ่านไปแล้วนะ ไว้ปีหน้ามานับถอยหลังด้วยกันใหม่"
-			return "นับถอยหลังปีใหม่ที่ลานกลางเมือง %s ถึง %s มีพลุด้วย ช่วงนั้น EXP เพิ่ม %s%%" % [Christmas.date_text(float(Christmas.COUNT_START)), Christmas.date_text(float(Christmas.COUNT_END)), v["%xmexp"]]
+			return "นับถอยหลังปีใหม่ที่ลานพฤกษาแสง %s ถึง %s มีพลุด้วย ช่วงนั้น EXP เพิ่ม %s%%" % [Christmas.date_text(float(Christmas.COUNT_START)), Christmas.date_text(float(Christmas.COUNT_END)), v["%xmexp"]]
 		"snow":
 			if not Christmas.on(t):
 				return "ช่วงนี้ในหมู่บ้านไม่มีหิมะนะ มีหิมะตลอดที่%s" % String(ZoneData.get_zone(&"snow").get("name", ""))

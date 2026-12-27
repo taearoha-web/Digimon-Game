@@ -5,11 +5,23 @@ extends Node3D
 ## VIEW: "eye:x,z,yaw" the game's own camera behind a hero standing there (yaw in degrees, 0
 ## looks north, 90 west); "high:x,z,dist,yaw" from above; "at:ex,ey,ez,tx,ty,tz" free. Several
 ## views make a sheet, two a row. HOUR=21 in the environment: that hour's light. TRIS=1
-## prints each piece's triangles. PLANT=1 the planting, SKY=1 the sky and the grading, NPCS=1
-## the villagers. PLANT=1 plants the meadow (TownGround.plant), SKY=1 adds the
-## sky and the land beyond the town (TownSky). XMAS=1 the Christmas dressing and its snow, on
-## the first day of the new town (27 December, full cover), and what it costs; XMAS=ny the
-## last seconds of the year.
+## prints each piece's triangles. MEM=1 the graphics memory each step takes. PLANT=1 plants the
+## meadow (TownGround.plant), SKY=1 adds the sky and the land beyond the town (TownSky), NPCS=1
+## the villagers. XMAS=1 the Christmas dressing and its snow, on the first day of the new town
+## (27 December, full cover), and what it costs; XMAS=ny the last seconds of the year.
+
+
+var _held := Vector2.ZERO
+
+
+## MEM=1: megabytes of buffers and textures since the last call.
+func _mem(what: String) -> void:
+	if not OS.has_environment("MEM"):
+		return
+	var now := Vector2(RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_BUFFER_MEM_USED),
+		RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TEXTURE_MEM_USED)) / 1048576.0
+	print("MEM %-10s buffers %5.1f MB, textures %5.1f MB" % [what, now.x - _held.x, now.y - _held.y])
+	_held = now
 
 
 func _ready() -> void:
@@ -20,8 +32,8 @@ func _ready() -> void:
 	var size := Vector2i(1280, 720)
 	get_window().size = size
 	get_window().content_scale_size = size
-	var look := {"theme": &"village", "palette": [Color("6fa8dc"), Color("b6d4ea"), Color("f3e9dc")], "sun_size": 1.1, "sun_color": Color("fff0d5")}
-	Scenery.environment(self, Color("a7cddd"), Color("e7e4d7"), Color("c2d2df"), Color("fff0d5"), look)
+	TownSky.air(self)
+	_mem("start")
 	var t := TownBuild.new()
 	t.zone = self
 	t.root = Node3D.new()
@@ -51,13 +63,16 @@ func _ready() -> void:
 		print("QUARTER %s: %d nodes, %d triangles, %d vertices, %d ms" % [id, t.root.get_child_count() - before, tris, verts, Time.get_ticks_msec() - t0])
 		if (load(TownBuild.PATH % id) as Script).get_script_method_list().any(func(m: Dictionary) -> bool: return m.name == "life"):
 			await (load(TownBuild.PATH % id) as Script).life(t)
+		_mem(id)
 	t._glow()
 	var ground_from := Time.get_ticks_msec()
 	TownGround.build(self, t.green)
 	print("GROUND %d ms" % (Time.get_ticks_msec() - ground_from))
 	TownPlan.survey(t.solids)
+	_mem("ground")
 	if OS.has_environment("PLANT"):
 		await _plant(t)
+		_mem("plant")
 	if OS.has_environment("XMAS"):
 		var now := float(Christmas.NEW_YEAR) - (30.0 if OS.get_environment("XMAS") == "ny" else 5.0 * 86400.0 - 36000.0)
 		Christmas.test_time = now
@@ -65,9 +80,10 @@ func _ready() -> void:
 		var town := ChristmasTown.build(self)
 		print("XMAS %d ms, %d bulbs, %d drifts" % [Time.get_ticks_msec() - from, town.bulb_count, town.drift_count])
 		_cost(town)
+		_mem("xmas")
 	if OS.has_environment("SKY"):
 		var sky_from := Time.get_ticks_msec()
-		TownSky.build(self, look)
+		TownSky.build(self, TownSky.LOOK)
 		print("SKY %d ms" % (Time.get_ticks_msec() - sky_from))
 		for node in ["SkyDressing/FarLand", "SkyDressing/Veil"]:
 			print("  %s: %d triangles" % [node, _tris((get_node(node) as MeshInstance3D).mesh)])
@@ -78,8 +94,10 @@ func _ready() -> void:
 		DayNight.attach(self, get_children().filter(func(n: Node) -> bool: return n is WorldEnvironment)[0], TownPlan.RADIUS, 1.0)
 	if OS.has_environment("HOUR"):
 		DayNight.fixed_hour = float(OS.get_environment("HOUR"))
+	_mem("sky")
 	if OS.has_environment("NPCS"):
 		_people()
+		_mem("villagers")
 	var hero := HeroVisual.new()
 	add_child(hero)
 	hero.setup(&"mage", "", true, {}, {"gender": 1, "body": 0, "style": 0})

@@ -6,13 +6,14 @@ extends RefCounted
 const Kit := preload("res://world/town/quarters/rim_kit.gd")
 const IVORY := TownKit.IVORY
 const GOLD_TRIM := TownKit.TRIM_GOLD
+const BARK := Color("b28c6a")
 const WOOD := Color("b98052")
 const LILAC := Color("cba4f6")
 const LILAC_LOW := Color("9c70dc")
 ## The rows are arcs round this spot (x, z in the place's own measures).
 const HUB := Vector2(-46.0, -9.0)
 ## Where no lavender grows: [x, z, radius].
-const FREE := [[9.0, -17.5, 5.6], [-12.0, -7.0, 5.4], [14.5, -2.0, 4.6], [-7.0, 1.4, 2.9], [-5.6, -3.4, 2.3], [2.0, -1.0, 3.4], [5.6, 4.2, 2.2]]
+const FREE := [[9.0, -17.5, 5.6], [-12.0, -7.0, 5.4], [14.5, -2.0, 4.6], [-10.6, 1.9, 2.9], [-7.4, -2.2, 2.2], [2.0, -1.0, 3.4], [-2.2, 4.9, 2.4]]
 
 
 static func build(t: TownBuild) -> void:
@@ -25,25 +26,22 @@ static func build(t: TownBuild) -> void:
 	await t.pace()
 	t.piece("LavenderThings", c, yaw, _things, {"view": 70.0})
 	t.piece("SwingTree", Kit.spot(c, yaw, 14.5, -2.0), yaw, _swing_tree, {"open": true, "view": 100.0})
-	t.sign("ทุ่งลาเวนเดอร์", Kit.spot(c, yaw, 5.6, 4.32, 1.5), yaw, 0.9)
+	t.sign("ทุ่งลาเวนเดอร์", Kit.spot(c, yaw, -2.2, 5.02, 1.5), yaw, 0.9)
 	t.solid_round(Kit.spot(c, yaw, 9.0, -17.5), 3.3)
 	t.solid(Kit.spot(c, yaw, -12.0, -7.0), Vector3(5.6, 4.0, 4.6), yaw + 0.55)
 	t.solid_round(Kit.spot(c, yaw, 14.5, -2.0), 0.7)
-	t.solid(Kit.spot(c, yaw, -7.0, 1.4), Vector3(3.2, 1.6, 1.9), yaw + 0.35)
-	t.solid(Kit.spot(c, yaw, -5.6, -3.4), Vector3(2.8, 1.2, 0.8), yaw + 0.3)
-	for r in [Vector3(0, -12, 17), Vector3(12, -6, 12), Vector3(-10, -6, 11)]:
+	t.solid(Kit.spot(c, yaw, -10.6, 1.9), Vector3(3.2, 1.6, 1.9), yaw + 0.35)
+	t.solid(Kit.spot(c, yaw, -7.4, -2.2), Vector3(2.8, 1.2, 0.8), yaw + 0.3)
+	for r in [Vector3(0, -12, 17), Vector3(12, -6, 12), Vector3(-10, -6, 10)]:
 		var p := Kit.spot(c, yaw, r.x, r.y)
-		t.lawn(p.x, p.z, r.z)
 		t.keep(p.x, p.z, r.z + 1.0)
 
 
 static func life(t: TownBuild) -> void:
 	var yaw := Kit.inward(TownPlan.LAVENDER)
 	var sails := t.piece("WindmillSails", Kit.spot(TownPlan.LAVENDER, yaw, 9.0, -17.5) + Basis(Vector3.UP, yaw) * Vector3(0, 8.7, 3.55), 0.0, _sails, {"view": TownBuild.SKYLINE})
-	var turn := Basis(Vector3.UP, yaw)
-	sails.basis = turn
-	var spin := sails.create_tween().set_loops()
-	spin.tween_method(func(a: float) -> void: sails.basis = turn * Basis(Vector3(0, 0, 1), -a), 0.0, TAU, 22.0)
+	sails.rotation = Vector3(0, yaw, 0)
+	sails.create_tween().set_loops().tween_property(sails, "rotation:z", -TAU, 22.0).from(0.0)
 
 
 # --- The field --------------------------------------------------------------------------------
@@ -56,7 +54,7 @@ static func _field(t: TownBuild, c: Vector3, yaw: float) -> void:
 		if i == 8:
 			continue
 		var line := []
-		for p: Vector3 in Kit.arc(HUB.x, HUB.y, r, 0.36, -0.52, 1.25):
+		for p: Vector3 in Kit.arc(HUB.x, HUB.y, r, 0.36, -0.52, 1.2):
 			# The promenade's edge slants across the front.
 			var edge := 4.3 + 0.17 * p.x
 			var ok := p.z < edge and p.z > -27.0
@@ -73,7 +71,7 @@ static func _field(t: TownBuild, c: Vector3, yaw: float) -> void:
 			rows.append(line)
 	t.piece("LavenderRows", c, yaw, func(k: TownKit) -> void:
 		for line in rows:
-			Kit.row(k, line, 1.6, 0.62, Color("7fa868"), LILAC, 3.0), {"view": 125.0, "shadow": false})
+			Kit.row(k, line, 1.6, 0.78, Color("8cc07a"), LILAC, 3.0), {"view": 125.0, "shadow": false})
 	var places: Array[Transform3D] = []
 	var tints: Array[Color] = []
 	for line in rows:
@@ -81,7 +79,7 @@ static func _field(t: TownBuild, c: Vector3, yaw: float) -> void:
 			for half: float in [0.25, 0.75]:
 				var p: Vector3 = (line[i] as Vector3).lerp(line[i + 1], half)
 				var a := t.rng.randf() * TAU
-				places.append(TownBuild.put(p.x + t.rng.randf_range(-0.15, 0.15), p.z + t.rng.randf_range(-0.15, 0.15), t.rng.randf_range(0.85, 1.2), a, 0.3))
+				places.append(TownBuild.put(p.x + t.rng.randf_range(-0.15, 0.15), p.z + t.rng.randf_range(-0.15, 0.15), t.rng.randf_range(0.95, 1.3), a, 0.36))
 				tints.append(Color("ffffff").lerp([Color("ffd2f2"), Color("d8c8ff"), Color("c4d0ff")][t.rng.randi() % 3], 0.7))
 	Kit.grow(t, "LavenderSpikes", c, yaw, _spikes, places, {"view": 62.0, "tints": tints})
 
@@ -89,10 +87,10 @@ static func _field(t: TownBuild, c: Vector3, yaw: float) -> void:
 ## A tuft of lavender spikes.
 static func _spikes(k: TownKit) -> void:
 	k.sway = 1.4
-	for i in 9:
+	for i in 8:
 		var a := i * 2.4
 		var out := Vector3(cos(a), 0, sin(a))
-		var root := out * (0.08 + 0.06 * i)
+		var root := out * (0.08 + 0.065 * i)
 		var tip := out * (0.16 + 0.09 * i) + Vector3(0, 0.98 - 0.045 * i, 0)
 		var side := Vector3(-sin(a), 0, cos(a)) * 0.075
 		var mid := root.lerp(tip, 0.55)
@@ -205,14 +203,14 @@ static func _cottage(k: TownKit) -> void:
 
 static func _things(k: TownKit) -> void:
 	# The name: a board under a little roof, lavender at its feet.
-	k.on(Vector3(5.6, 0, 4.2), 0.0, func() -> void:
+	k.on(Vector3(-2.2, 0, 4.9), 0.0, func() -> void:
 		k.of(TownKit.PAINT, func() -> void:
 			for s: float in [-1.0, 1.0]:
 				k.lathe(Vector3(s * 1.75, 0, 0), [[0.16, 0.0], [0.11, 0.4], [0.1, 2.15]], WOOD, 6, WOOD.lightened(0.15)))
 		Kit.board(k, Vector3(0, 1.5, 0), Basis.IDENTITY, 3.0, 0.8, Color("9a78e0"))
 		k.on(Vector3(0, 2.1, 0), PI * 0.5, func() -> void: k.gable(Vector3.ZERO, 0.4, 3.4, 0.4, [Color("a582ea"), Color("d6bcff")], GOLD_TRIM, 0.2, 0.12))
-		for x in 7:
-			k.foliage(Vector3(-1.8 + x * 0.6, 0.25, 0.1 * sin(x * 2.0)), Vector3(0.75, 0.75, 0.7), LILAC, Color("7fa868"), 3.4, x, 6, 4))
+		for x in 5:
+			k.foliage(Vector3(-1.7 + x * 0.85, 0.25, 0.1 * sin(x * 2.0)), Vector3(0.75, 0.75, 0.7), LILAC, Color("7fa868"), 3.4, x, 6, 4))
 	_wagon(k)
 	_hives(k)
 	# The clearing: a bench among the rows, looking at the mill, and stepping stones to it.
@@ -247,7 +245,7 @@ static func butterfly(k: TownKit, at: Vector3, r: float, col: Color, turn := 0.0
 
 
 static func _wagon(k: TownKit) -> void:
-	k.on(Vector3(-7.0, 0, 1.4), 0.35, func() -> void:
+	k.on(Vector3(-10.6, 0, 1.9), 0.35, func() -> void:
 		k.block(Vector3(0, 0.95, 0), Vector3(3.0, 0.14, 1.5), WOOD, TownKit.WOOD)
 		k.of(TownKit.WOOD, func() -> void:
 			for s: float in [-1.0, 1.0]:
@@ -285,7 +283,7 @@ static func wheel(k: TownKit, centre: Vector3, r: float, col: Color, rim := Town
 
 ## Straw hives on a bench and a pot of honey.
 static func _hives(k: TownKit) -> void:
-	k.on(Vector3(-5.6, 0, -3.4), 0.3, func() -> void:
+	k.on(Vector3(-7.4, 0, -2.2), 0.3, func() -> void:
 		k.of(TownKit.PAINT, func() -> void:
 			k.box(Vector3(0, 0.5, 0), Vector3(3.0, 0.12, 0.85), WOOD.lightened(0.1))
 			for x: float in [-1.2, 1.2]:
@@ -307,16 +305,16 @@ static func _hives(k: TownKit) -> void:
 ## The blossom tree with the swing on its long bough.
 static func _swing_tree(k: TownKit) -> void:
 	k.of(TownKit.PAINT, func() -> void:
-		k.tube([Vector3(0, -0.1, 0), Vector3(0.15, 1.2, 0), Vector3(-0.1, 3.0, 0.1), Vector3(0.3, 5.2, 0)], [0.85, 0.52, 0.42, 0.26], TownKit.BARK, 8, TownKit.BARK.lightened(0.15))
-		k.tube([Vector3(-0.1, 2.9, 0.1), Vector3(-1.4, 3.9, 0.5), Vector3(-4.2, 4.3, 0.9)], [0.32, 0.24, 0.12], TownKit.BARK, 6, TownKit.BARK.lightened(0.15))
-		k.tube([Vector3(0, 3.4, 0), Vector3(1.4, 4.6, -0.4), Vector3(2.6, 5.2, -0.5)], [0.28, 0.2, 0.1], TownKit.BARK, 6)
+		k.tube([Vector3(0, -0.1, 0), Vector3(0.15, 1.2, 0), Vector3(-0.1, 3.0, 0.1), Vector3(0.3, 5.2, 0)], [0.85, 0.52, 0.42, 0.26], BARK, 8, BARK.lightened(0.15))
+		k.tube([Vector3(-0.1, 2.9, 0.1), Vector3(-1.4, 3.9, 0.5), Vector3(-4.2, 4.3, 0.9)], [0.32, 0.24, 0.12], BARK, 6, BARK.lightened(0.15))
+		k.tube([Vector3(0, 3.4, 0), Vector3(1.4, 4.6, -0.4), Vector3(2.6, 5.2, -0.5)], [0.28, 0.2, 0.1], BARK, 6)
 		for i in 5:
 			var a := i * 1.256
-			k.tube([Vector3(cos(a) * 0.4, 0.4, sin(a) * 0.4), Vector3(cos(a) * 1.2, 0.02, sin(a) * 1.2)], [0.24, 0.05], TownKit.BARK, 5))
+			k.tube([Vector3(cos(a) * 0.4, 0.4, sin(a) * 0.4), Vector3(cos(a) * 1.2, 0.02, sin(a) * 1.2)], [0.24, 0.05], BARK, 5))
 	var pink := Color("ffb8e4")
 	var low := Color("c878d8")
 	for p in [[0.3, 7.0, 0.0, 4.4, 3.4], [-1.9, 6.0, 0.7, 3.2, 2.4], [-4.0, 5.3, 0.9, 2.6, 1.9], [2.4, 6.0, -0.5, 3.2, 2.5], [0.4, 5.9, 1.9, 2.9, 2.1], [0.2, 6.0, -2.0, 3.0, 2.2], [-1.0, 8.0, 0.2, 2.6, 1.9]]:
-		k.foliage(Vector3(p[0], p[1], p[2]), Vector3(p[3], p[4], p[3]), pink, low, 2.4, p[0], 10, 6)
+		k.foliage(Vector3(p[0], p[1], p[2]), Vector3(p[3], p[4], p[3]), pink, low, 2.4, p[0], 9, 5)
 	k.wisteria(Vector3(-5.0, 4.8, 1.0), Vector3(-1.6, 4.9, 1.6), 1.5, Color("ffc4ea"), Color("fff0ff"), 6)
 	k.wisteria(Vector3(1.2, 5.2, 1.6), Vector3(3.4, 5.4, 0.4), 1.4, Color("ffc4ea"), Color("fff0ff"), 4)
 	# The swing: ropes wound with blossom, a broad seat with a cushion.

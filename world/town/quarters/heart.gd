@@ -54,8 +54,8 @@ static func _pavilions(t: TownBuild) -> void:
 	t.piece("Vault", P.VAULT, face.call(P.VAULT), Houses.vault)
 	t.piece("RewardHouse", P.REWARD_HOUSE, face.call(P.REWARD_HOUSE), Houses.reward)
 	t.piece("RewardAwning", P.REWARD_HOUSE, face.call(P.REWARD_HOUSE), Houses.reward_awning, {"open": true})
-	for s: Array in [[P.ELDER_HOUSE, "บ้านผู้ใหญ่บ้าน", Vector3(-1.9, 3.22, 3.66), 0.62, Color("fff0c0")], [P.HEAL_SPRING, "น้ำพุรักษา", Vector3(0, 4.36, 4.72), 0.72, Color("fff6d8")],
-			[P.VAULT, "คลังสมบัติ", Vector3(0, 4.78, 5.12), 0.8, Color("ffe28a")], [P.REWARD_HOUSE, "ร้านรางวัล", Vector3(0, 4.97, 4.12), 1.0, Color("ff6fa6")]]:
+	for s: Array in [[P.ELDER_HOUSE, "บ้านผู้ใหญ่บ้าน", Vector3(-1.9, 3.1, 3.86), 0.85, Color("fff0c0")], [P.HEAL_SPRING, "น้ำพุรักษา", Vector3(0, 4.36, 4.72), 0.72, Color("fff6d8")],
+			[P.VAULT, "คลังสมบัติ", Vector3(0, 4.76, 5.2), 0.85, Color("ffe28a")], [P.REWARD_HOUSE, "ร้านรางวัล", Vector3(0, 4.97, 4.12), 1.0, Color("ff6fa6")]]:
 		var house: Vector3 = s[0]
 		var turn: float = face.call(house)
 		t.sign(s[1], house + (s[2] as Vector3).rotated(Vector3.UP, turn), turn, s[3], s[4])
@@ -101,7 +101,7 @@ const LAMP_RING := 19.6
 
 ## A tall lamp, a banner of the town's tree on one side, a basket of flowers on the other.
 static func _plaza_lamp(k: TownKit) -> void:
-	k.lamp(Vector3.ZERO, 6.0, TownKit.WARM_LIGHT, Color("7a6aa8"))
+	k.lamp(Vector3.ZERO, 6.0, TownKit.WARM_LIGHT, Color("d9cdea"))
 	Kit.cushion(k, Vector3(0, 0.18, 0), Vector3(1.5, 0.55, 1.5), [Color("ff8fb8"), Color("fff2f6"), Color("ffd35c")], 11, 0.2, 3)
 	k.of(TownKit.GOLD, func() -> void:
 		for s: float in [-1.0, 1.0]:
@@ -134,13 +134,15 @@ static func _well(k: TownKit) -> void:
 		Kit.lathe(k, Vector3.ZERO, [[0.8, 1.38], [0.85, 1.44], [0.74, 1.49]], TownKit.TRIM_GOLD, 12))
 	k.of(TownKit.MAGIC, func() -> void:
 		Kit.ring(k, Vector3(0, 0.46, 0), 0.0, 1.42, Color("d8fff6"), Color("5fd0ee"), 14)
-		Kit.lathe(k, Vector3.ZERO, [[0.86, 0.46], [0.9, 0.9], [0.86, 1.3], [0.74, 1.44]], Color("86e8f2"), 10, Color("eafffb"))
-		Kit.lathe(k, Vector3(0, 1.4, 0), [[0.46, 0.06], [0.46, 0.4], [0.36, 0.68]], Color("a8f2f4"), 8, Color("f4fffd")))
+		Kit.ring(k, Vector3(0, 1.45, 0), 0.0, 0.72, Color("d8fff6"), Color("5fd0ee"), 12)
+		Kit.ring(k, Vector3(0, 2.08, 0), 0.0, 0.36, Color("d8fff6"), Color("5fd0ee"), 8))
+	Kit.arcs(k, Vector3.ZERO, 0.74, 1.46, 1.14, 0.47, 9)
+	Kit.arcs(k, Vector3.ZERO, 0.38, 2.1, 0.6, 1.47, 6, 0.04)
 	k.shard(Vector3(0, 2.55, 0), 0.2, 0.85, Color("7fe8ff"))
 	k.light(Vector3(0, 2.5, 0), Color("9ff0ff"), 1.0)
 	for i in 10:
 		var a := TAU * i / 10.0
-		Kit.cushion(k, Vector3(cos(a) * 2.05, 0.12, sin(a) * 2.05), Vector3(1.25, 0.62 + 0.12 * sin(i * 2.0), 0.95), [Color("ff8fb8"), Color("fff2f6")] if i % 2 else [Color("ffd35c"), Color("ffb08a")], 5, 0.2, i)
+		Kit.cushion(k, Vector3(cos(a) * 2.05, 0.12, sin(a) * 2.05), Vector3(1.25, 0.62 + 0.12 * sin(i * 2.0), 0.95), [Color("ff8fb8"), Color("fff2f6")] if i % 2 else [Color("ffd35c"), Color("ffb08a")], 8, 0.2, i)
 
 
 ## A garden of crystals in a round bed, half ringed by a marble bench facing the tree (+z).
@@ -191,15 +193,15 @@ static func _garlands(k: TownKit) -> void:
 ## The crown's colours at height `y`: under, side and top of a cloud there: fresh jade, then
 ## gold-green, blossom gold, and pink at the very top.
 static func _tones(y: float) -> Array:
-	var under := [Color("3cb89a"), Color("6cc684"), Color("c4d06c"), Color("f4cc78"), Color("ffb09c"), Color("f392c0")]
-	var side := [Color("74dcaa"), Color("a8e67e"), Color("eaec80"), Color("ffe296"), Color("ffcdb8"), Color("ffb2d6")]
+	var under := [Color("3cb89a"), Color("74cc88"), Color("b8dc6c"), Color("ffd27e"), Color("ffb2b4"), Color("f48ac0")]
+	var side := [Color("74dcaa"), Color("a8e67e"), Color("e4ea70"), Color("ffe590"), Color("ffcac4"), Color("ffaad4")]
 	var at := clampf((y - 11.0) / 18.5, 0.0, 1.0) * (side.size() - 1)
 	var low := int(minf(at, side.size() - 2))
 	var mid: Color = (side[low] as Color).lerp(side[low + 1], at - low)
 	var foot: Color = (under[low] as Color).lerp(under[low + 1], at - low)
 	var next := mini(low + 1, side.size() - 1)
 	var top: Color = (side[next] as Color).lerp(side[mini(low + 2, side.size() - 1)], at - low)
-	return [foot, mid, top.lightened(0.2)]
+	return [foot, mid, top.lightened(0.16)]
 
 
 ## The knots of one strand of the trunk: from a root's tip up through the trunk into a bough.
@@ -337,19 +339,33 @@ static func _crown(k: TownKit) -> void:
 		var centre := Vector3(c.x, c.y, c.z)
 		var size := Vector3(c.w * 2.0, c.w * 2.0 * CROWN_FLAT, c.w * 2.0)
 		var tones := _tones(c.y + 1.7 * sin(i * 2.4))
-		Kit.cloud(k, centre, size, tones, 11, 7, i * 1.3, 1.15)
+		Kit.cloud(k, centre, size, tones, 11, 7, i * 1.3, 2.1)
 		var gold := (tones[1] as Color).lerp(Color("ffe88a"), 0.45)
-		Kit.fringe(k, centre, size, 60, 1.0, [tones[1], tones[1], tones[2], tones[2], gold], rng, -0.5, 6)
+		Kit.fringe(k, centre, size, 55, 1.0, [tones[1], tones[1], tones[2], tones[2], gold], rng, -0.5, 12)
 		# Smaller clouds bud out of it, away from the trunk and upward.
 		var a := atan2(c.z, c.x)
 		for j in 2:
 			var b := a + (0.95 if j else -0.8) + rng.randf_range(-0.25, 0.25)
-			var r := c.w * rng.randf_range(0.42, 0.6)
-			var p := centre + Vector3(cos(b), 0, sin(b)) * c.w * 0.84 + Vector3(0, rng.randf_range(-0.5, 1.7), 0)
+			# Larger ones toward the top, so the crown is a dome and not a cone.
+			var full := smoothstep(17.0, 23.0, c.y)
+			var r := c.w * (rng.randf_range(0.42, 0.6) + 0.2 * full)
+			var p := centre + Vector3(cos(b), 0, sin(b)) * c.w * (0.84 + 0.18 * full) + Vector3(0, rng.randf_range(-0.5, 1.7) - 0.6 * full, 0)
 			var small := _tones(p.y + 1.2)
 			var s := Vector3(r * 2.0, r * 1.6, r * 2.0)
-			Kit.cloud(k, p, s, small, 8, 5, i + j * 2.1, 1.3)
+			Kit.cloud(k, p, s, small, 8, 5, i + j * 2.1, 2.1)
 			Kit.fringe(k, p, s, 14, 0.85, [small[1], small[2], small[2]], rng, -0.4, 8)
+		# Fruit of light under its edge: golden, and at night the crown's own stars.
+		var toward := a + 0.25 * sin(i * 5.0)
+		var fruit := centre + Vector3(cos(toward), 0, sin(toward)) * c.w * 0.98 + Vector3(0, -0.62 * c.w * CROWN_FLAT * 0.55, 0)
+		k.of(TownKit.MAGIC, func() -> void: k.ball(fruit, Vector3(0.62, 0.78, 0.62), Color("fff6c0"), Color("ffc84a"), 6, 4))
+		k.light(fruit, Color("ffe08a"), 1.1)
+	# Low boughs hang into the picture on both sides, leaving the heart free in front.
+	for e: Array in [[0.35, 11.9, 10.2, 2.5], [0.02, 12.6, 9.6, 1.9], [-0.55, 12.2, 10.3, 2.3], [2.72, 12.0, 10.1, 2.5], [3.12, 12.7, 9.5, 1.9], [3.7, 12.1, 10.4, 2.4], [4.72, 11.6, 10.2, 2.4]]:
+		var p := Vector3(cos(e[0]) * float(e[1]), e[2], sin(e[0]) * float(e[1]))
+		var tones := _tones(12.6 + sin(float(e[0]) * 7.0))
+		var s := Vector3(2.0, 1.7, 2.0) * float(e[3])
+		Kit.cloud(k, p, s, tones, 9, 5, float(e[0]) * 3.0, 2.2)
+		Kit.fringe(k, p, s, 20, 0.9, [tones[1], tones[2], tones[1]], rng, -0.6, 10)
 	# The dark inside, so no sky shows through between the storeys.
 	Kit.cloud(k, Vector3(0, 15.4, 0), Vector3(14.0, 8.0, 14.0), [Color("2a8a78"), Color("4aa870"), Color("7cc46c")], 10, 5, 0.4, 0.9)
 	Kit.cloud(k, Vector3(0, 21.6, 0), Vector3(7.6, 8.6, 7.6), [Color("8fae58"), Color("d8c060"), Color("ffcf80")], 8, 5, 1.4, 0.9)
@@ -358,7 +374,7 @@ static func _crown(k: TownKit) -> void:
 ## What throws the crown's shadow: the clouds with few faces.
 static func _shade(k: TownKit) -> void:
 	for c in CROWN:
-		k.ball(Vector3(c.x, c.y, c.z), Vector3(1.75, 1.75 * CROWN_FLAT, 1.75) * c.w, TownKit.GRASS, TownKit.GRASS, 7, 4)
+		k.ball(Vector3(c.x, c.y, c.z), Vector3(1.75, 1.75 * CROWN_FLAT, 1.75) * c.w, TownKit.GRASS, TownKit.GRASS, 6, 3)
 
 
 ## What hangs from the crown: curtains of wisteria, crystals and lanterns on long threads.
@@ -388,11 +404,16 @@ static func _drops(k: TownKit) -> void:
 
 # --- What moves -------------------------------------------------------------------------------
 
-## A ring of crystals and leaves of light turns slowly round the trunk.
+## A ring of crystals and leaves of light turns slowly round the trunk; so do the coin on the
+## vault and the star on the reward shop.
 static func life(t: TownBuild) -> void:
 	var halo := t.piece("TreeHalo", Vector3(0, 6.6, 0), 0.0, _halo, {"open": true, "shadow": false})
 	var turn := halo.create_tween().set_loops()
 	turn.tween_property(halo, "rotation:y", TAU, 48.0).from(0.0)
+	# The vault's great coin and the star over the reward shop.
+	for s: Array in [["VaultCoin", TownPlan.VAULT + Vector3(0, 9.95, 0), Houses.vault_coin, 14.0], ["RewardStar", TownPlan.REWARD_HOUSE + Vector3(0, 9.3, 0), Houses.reward_star, 18.0]]:
+		var node := t.piece(s[0], s[1], 0.0, s[2])
+		node.create_tween().set_loops().tween_property(node, "rotation:y", TAU, float(s[3])).from(0.0)
 
 
 static func _halo(k: TownKit) -> void:
