@@ -41,18 +41,23 @@ const FORGE_KINDS := ["enhance_ok", "enhance_fail", "set_piece", "set_fail", "di
 ##   where the + starts anew on the upgraded pieces is on day 5 now, not on day 10;
 ## - the + at work 2500, the bottom of that dip (56.78 → 50.53): it already read 49.84 in the
 ##   live build of 22 Dec; what moved it was not traced.
+## Read again on 27 Dec 2026 (the live build of 26 Dec read the same):
+## - the mounts (12.78 → 10.68 at work 1000): of equally strong ones a world player rides the
+##   one it likes, no longer the last in ORDER (WorldGear._best_mount);
+## - the days: EXP and drops are x3 from the opening until New Year (WorldEvents), so the
+##   dip of the upgraded pieces falls on day 2 and all six pieces are there by day 5.
 ## The set slots from work 12000 on read as before once a จตุรเทพ piece counts (_filled).
 const BY_WORK := {
-	150.0: [64.49, 0.0, 10.29, 0.60],
-	400.0: [68.57, 0.0, 11.74, 1.00],
-	1000.0: [62.57, 0.0, 12.78, 2.00],
-	2500.0: [50.53, 5.55, 13.28, 2.16],
-	6000.0: [74.86, 6.00, 13.60, 3.45],
-	12000.0: [74.89, 6.00, 14.00, 4.00],
-	25000.0: [75.00, 6.00, 14.54, 4.00],
+	150.0: [65.49, 0.0, 9.59, 0.64],
+	400.0: [65.61, 0.0, 9.93, 1.00],
+	1000.0: [66.89, 0.0, 10.68, 2.00],
+	2500.0: [51.29, 5.37, 10.95, 2.11],
+	6000.0: [74.86, 6.00, 11.30, 3.40],
+	12000.0: [75.00, 6.00, 11.63, 4.00],
+	25000.0: [75.00, 6.00, 12.00, 4.00],
 }
 ## The same for the first 60 hardcore roster players by real days: [+, set pieces].
-const BY_DAY := {1.0: [72.63, 0.0], 2.0: [72.67, 0.0], 5.0: [47.38, 2.82], 10.0: [72.67, 6.00], 20.0: [73.23, 6.00]}
+const BY_DAY := {1.0: [72.68, 0.0], 2.0: [58.60, 5.08], 5.0: [75.00, 6.00], 10.0: [74.95, 6.00], 20.0: [75.00, 6.00]}
 
 
 func check(ok: bool, message: String) -> void:

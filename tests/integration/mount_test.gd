@@ -302,8 +302,9 @@ func _drops() -> void:
 				lucky += 1
 	check(absf(float(lucky) - 2000.0) < 300.0, "fortune raises the drops like the jewels (+100%%: %d fangs in 100K)" % lucky)
 	var src := FileAccess.get_file_as_string("res://world/zone.gd")
-	var body := src.substr(src.find("func _drop_jewels"), 1800)
-	check(body.contains("mount_mat_drops(") and body.contains("Game.say("), "the jewel drop path rolls the materials and toasts them")
+	var from := src.find("func _drop_jewels")
+	var body := src.substr(from, src.find("\nfunc ", from) - from)
+	check(body.contains("mount_mat_drops(") and body.contains("_tell_drop(item, \"%sตกแล้ว! เอาไปสร้าง/อัปเลเวล%s"), "the jewel drop path rolls the materials and toasts them")
 
 
 func _craft() -> void:
