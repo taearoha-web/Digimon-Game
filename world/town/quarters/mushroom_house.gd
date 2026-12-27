@@ -181,6 +181,7 @@ static func window(k: TownKit, pos: Vector3, turn: Basis, r: float, frame := FRA
 static func door(k: TownKit, pos: Vector3, turn: Basis, r: float, col: Color, frame := FRAME, steps := 2) -> void:
 	var mid := pos + turn * Vector3(0, r + 0.12, 0)
 	var facing := turn * Vector3(0, 0, 1)
+	var thick := clampf(r * r, 0.45, 1.0)
 	k.of(TownKit.WOOD, func() -> void:
 		var hub := k._p(mid + facing * 0.08, facing, col.lightened(0.14), Vector2(20.0, r))
 		for i in 17:
@@ -189,7 +190,7 @@ static func door(k: TownKit, pos: Vector3, turn: Basis, r: float, col: Color, fr
 		for i in 16:
 			k.ix.append_array(PackedInt32Array([hub, hub + 1 + i, hub + 2 + i])))
 	k.of(TownKit.PAINT, func() -> void:
-		k.lathe(mid, [[r * 0.97, 0.06], [r + 0.03, 0.26], [r + 0.20, 0.24], [r + 0.27, -0.45]], frame, 15, Color(0, 0, 0, 0), false, _out(turn))
+		k.lathe(mid, [[r * 0.97, 0.06], [r + 0.03, 0.10 + 0.16 * thick], [r + 0.20 * thick, 0.08 + 0.16 * thick], [r + 0.26 * thick, -0.45 * thick]], frame, 15, Color(0, 0, 0, 0), false, _out(turn))
 		for i in steps:
 			k.lathe(pos + facing * 0.12, [[r * 1.05 + 0.34 * (steps - i), 0.12 * i - 0.02], [r * 1.02 + 0.34 * (steps - i), 0.12 * (i + 1)], [0.0, 0.12 * (i + 1) + 0.01]], Wild.STONE_LOW, 14, Wild.STONE_COL.lightened(0.2), true))
 	k.of(TownKit.GOLD, func() -> void:
