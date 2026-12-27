@@ -210,7 +210,7 @@ static func moon_lamp(k: TownKit, foot: Vector3, h := 3.4, col := MOONLIGHT, met
 	k.light(foot + Vector3(0, h, 0), col, 1.15)
 
 
-## A flame-shaped tree, `h` high.
+## A flame-shaped tree, `h` high, strung with small lights.
 static func cypress(k: TownKit, foot: Vector3, h: float, r: float, col: Color, top: Color, phase := 0.0) -> void:
 	k.of(TownKit.PAINT, func() -> void: k.post(foot, foot + Vector3(0, h * 0.2, 0), r * 0.22, r * 0.18, TownKit.BARK, 6))
 	var was := k.kind
@@ -230,6 +230,12 @@ static func cypress(k: TownKit, foot: Vector3, h: float, r: float, col: Color, t
 		for i in sides:
 			var q := base + j * (sides + 1) + i
 			k._face(q, q + 1, q + sides + 2, q + sides + 1)
+	k.kind = TownKit.MAGIC
+	for i in 9:
+		var t := 0.16 + 0.088 * i
+		var a := i * 2.4 + phase
+		var rad := r * 1.04 * lerpf(float(shape[int(t * rows)]), float(shape[int(t * rows) + 1]), fposmod(t * rows, 1.0))
+		k.ball(foot + Vector3(cos(a) * rad + sin(t * 3.0 + phase) * r * 0.16 * t, h * (0.08 + 0.92 * t), sin(a) * rad), Vector3.ONE * 0.2, Color("fffbe0"), Color("ffe08a"), 5, 3)
 	k.kind = was
 
 
