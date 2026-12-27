@@ -38,6 +38,10 @@ static func elder(k: TownKit) -> void:
 	k.window(Vector3(-1.9, 3.55, 3.52), UP, 1.3, 1.35, DARK)
 	Kit.window_box(k, Vector3(-1.9, 3.42, 3.56), UP, 1.9, [Color("ff7f9e"), Color("fff2f6"), Color("ffd35c")], 2)
 	Kit.star(k, Vector3(-1.9, 6.35, 3.62), UP, 0.5)
+	k.of(TownKit.PAINT, func() -> void: k.box(Vector3(-1.9, 3.1, 3.76), Vector3(3.0, 0.62, 0.1), Color("9a5f3e"), UP, 0.08))
+	k.of(TownKit.GOLD, func() -> void:
+		for y: float in [-0.33, 0.33]:
+			k.box(Vector3(-1.9, 3.1 + y, 3.78), Vector3(3.14, 0.07, 0.14), TownKit.TRIM_GOLD))
 	k.door(Vector3(-1.9, 0.55, 3.2), UP, 1.5, 2.2, Color("3f9a92"), TownKit.TRIM_GOLD, DARK)
 	Kit.wreath(k, Vector3(-1.9, 2.0, 3.32), UP, 0.34, [Color("ff7f9e"), Color("ffd35c")])
 	k.of(TownKit.PAINT, func() -> void:
@@ -107,8 +111,9 @@ static func spring(k: TownKit) -> void:
 	k.of(TownKit.MAGIC, func() -> void:
 		Kit.ring(k, Vector3(0, 1.08, 0), 0.0, 1.2, Color("f4fffb"), Color("b8fff2"), 20)
 		Kit.ring(k, Vector3(0, 1.08, 0), 1.2, 2.3, Color("b8fff2"), aqua, 20)
-		# A second bowl and the veil of water from it.
-		Kit.lathe(k, Vector3.ZERO, [[0.92, 1.1], [1.02, 1.6], [0.98, 2.02], [0.86, 2.14]], Color("8ff6ea"), 14, Color("e8fffb")))
+		Kit.ring(k, Vector3(0, 2.17, 0), 0.0, 0.88, Color("f4fffb"), aqua, 12))
+	# The water falls from the upper bowl in arcs.
+	Kit.arcs(k, Vector3.ZERO, 0.9, 2.18, 1.5, 1.1, 12, 0.06)
 	k.of(TownKit.PAINT, func() -> void:
 		Kit.lathe(k, Vector3.ZERO, [[0.3, 1.0], [0.24, 1.5], [0.4, 1.9], [0.95, 2.1], [0.98, 2.18], [0.8, 2.16]], white, 14))
 	# The healing drop over it, a leaf of light either side.
@@ -169,6 +174,10 @@ static func spring_top(k: TownKit) -> void:
 	k.of(TownKit.GOLD, func() -> void: Kit.medal(k, Vector3(0, 5.2, 4.86), UP, Kit.star_line(0.95, 8, 0.6), Vector2.ZERO, 0.2, TownKit.TRIM_GOLD, Color("fff0b0")))
 	k.shard(Vector3(0, 5.2, 5.05), 0.36, 1.15, aqua)
 	k.light(Vector3(0, 5.2, 5.2), aqua, 1.0)
+	k.of(TownKit.PAINT, func() -> void: k.box(Vector3(0, 4.38, 4.6), Vector3(2.8, 0.56, 0.12), Color("2a9aa8"), UP, 0.08))
+	k.of(TownKit.GOLD, func() -> void:
+		for y: float in [-0.3, 0.3]:
+			k.box(Vector3(0, 4.38 + y, 4.62), Vector3(2.94, 0.07, 0.16), TownKit.TRIM_GOLD))
 	# Garlands between the columns, open in front.
 	for i in 8:
 		if i == 1:
@@ -217,7 +226,6 @@ static func vault(k: TownKit) -> void:
 				pts.append(out * 4.47 * cos(b) + Vector3(0, 4.97 + 2.92 * sin(b), 0))
 			k.tube(pts, [0.1, 0.1, 0.09, 0.08, 0.07, 0.06, 0.05], gold, 5)
 		Kit.lathe(k, Vector3(0, 7.75, 0), [[0.95, 0.0], [1.0, 0.16], [0.5, 0.36], [0.4, 0.7], [0.62, 0.85], [0.3, 0.95]], gold, 12))
-	Kit.coin(k, Vector3(0, 9.95, 0), UP, 1.3, 0.16)
 	# The great round door.
 	k.on(Vector3(0, 2.35, 4.4), 0.0, func() -> void:
 		var facing := Basis(Vector3.RIGHT, PI * 0.5)
@@ -245,6 +253,15 @@ static func vault(k: TownKit) -> void:
 		k.banner(Vector3(sin(a) * 5.0, 4.4, cos(a) * 5.0), Basis(Vector3.UP, a), 1.1, 2.9, Color("6a45c8"))
 		Kit.coin(k, Vector3(sin(a) * 5.06, 3.4, cos(a) * 5.06), Basis(Vector3.UP, a), 0.34, 0.05)
 		k.on(Vector3(s * 2.75, 0, 5.75), s * -0.5, func() -> void: _chest(k, int(s) + 2))
+
+
+## The coin on the vault's roof and the star on the reward shop's (they turn, heart.gd).
+static func vault_coin(k: TownKit) -> void:
+	Kit.coin(k, Vector3.ZERO, UP, 1.35, 0.18)
+
+
+static func reward_star(k: TownKit) -> void:
+	Kit.star(k, Vector3.ZERO, UP, 1.45, Color("ffd35c"), TownKit.MAGIC)
 
 
 ## A shingled dome over `centre`, `r` wide and `h` high.
@@ -320,22 +337,21 @@ static func reward(k: TownKit) -> void:
 			k.box(turn * Vector3(0, 5.6, w * 0.25 + 0.1), Vector3(1.2, 0.09, w * 0.5 + 0.2), ribbon, turn))
 	# The bow, and the star over it.
 	k.of(TownKit.PAINT, func() -> void:
-		for part: Array in [[0.0, 2.9, 1.7, 0.42, 1.35], [PI * 0.5, 2.5, 1.5, 0.5, 1.2]]:
+		for part: Array in [[0.0, 3.0, 1.75, 0.6, 1.3], [PI * 0.5, 2.3, 1.35, 0.35, 1.1]]:
 			for s: float in [-1.0, 1.0]:
 				var turn := Basis(Vector3.UP, float(part[0])) * Basis(Vector3.BACK, s * float(part[3]))
 				var at := Vector3(0, 6.05, 0) + turn * Vector3(s * float(part[1]) * 0.52, 0.1, 0)
-				k.ball(at, Vector3(part[1], part[2], part[4]), ribbon.lightened(0.2), Color("f0a83c"), 10, 6, turn)
+				k.ball(at, Vector3(part[1], part[2], part[4]), Color("fff2b8"), Color("ffc850"), 10, 6, turn)
 				# The hollow of the loop.
 				for z: float in [-1.0, 1.0]:
-					k.ball(at + turn * Vector3(s * 0.25, 0, z * float(part[4]) * 0.36), Vector3(float(part[1]) * 0.55, float(part[2]) * 0.5, float(part[4]) * 0.4), Color("e08a34"), Color("c8702c"), 8, 4, turn)
+					k.ball(at + turn * Vector3(s * 0.25, 0, z * float(part[4]) * 0.36), Vector3(float(part[1]) * 0.55, float(part[2]) * 0.5, float(part[4]) * 0.4), Color("ffb84a"), Color("f0983a"), 8, 4, turn)
 		# Its tails, down over the lid.
 		for s: float in [-1.0, 1.0]:
 			for z: float in [-1.0, 1.0]:
 				k.quad(Vector3(s * 0.3, 6.2, z * 0.4), Vector3(s * 1.2, 6.2, z * 0.2), Vector3(s * 2.8, 5.66, z * 2.6), Vector3(s * 1.7, 5.66, z * 3.2), ribbon.lightened(0.15), ribbon))
 	k.of(TownKit.PAINT, func() -> void: k.ball(Vector3(0, 6.2, 0), Vector3(1.4, 1.25, 1.4), Color("fff0b0"), ribbon, 10, 6))
 	k.of(TownKit.PAINT, func() -> void: k.post(Vector3(0, 6.6, 0), Vector3(0, 8.0, 0), 0.1, 0.07, cream, 6))
-	Kit.star(k, Vector3(0, 9.0, 0), UP, 1.35, Color("ffd35c"), TownKit.MAGIC)
-	k.light(Vector3(0, 9.0, 0), Color("ffe08a"), 2.2)
+	k.light(Vector3(0, 9.3, 0), Color("ffe08a"), 1.8)
 	# Little stars dotted over the lid.
 	for f in 4:
 		var turn := Basis(Vector3.UP, f * PI * 0.5)

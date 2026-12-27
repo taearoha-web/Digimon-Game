@@ -81,6 +81,16 @@ static func _house(k: TownKit, s: Dictionary) -> void:
 			k.gable_wall(Vector3.ZERO, deep, rise, wide * 0.5, wall)
 			k.gable_wall(Vector3.ZERO, deep, rise, -wide * 0.5, wall)
 			k.gable(Vector3.ZERO, deep, wide, rise, cols, TownKit.TRIM_GOLD, 0.34, 0.55))
+	# Windows in the walls to both sides, and high in the gable of a long house.
+	for side: float in [-1.0, 1.0]:
+		var turn := Basis(Vector3.UP, side * PI * 0.5)
+		if not (more.has("wing") and side > 0.0):
+			Kit.pane(k, Vector3(side * w * 0.5, 1.2, -0.2), turn, 1.0, 1.4, DARK)
+			Kit.window_box(k, Vector3(side * w * 0.5, 1.08, -0.2), turn, 1.4, blooms, 8)
+		if high > 0.0:
+			Kit.pane(k, Vector3(side * wide * 0.5, low + 0.8, 0), turn, 0.9, 1.2, DARK)
+		if s.roof[2] == "side":
+			Kit.pane(k, Vector3(side * wide * 0.5, top + rise * 0.18, 0), turn, 0.95, 1.2, DARK)
 	# The door, its step and two pots.
 	var dx: float = s.door[0]
 	k.door(Vector3(dx, 0.3, front), UP, 1.25, 2.2, s.door[1], TownKit.TRIM_GOLD, DARK)

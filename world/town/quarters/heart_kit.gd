@@ -193,8 +193,8 @@ static func bloom(k: TownKit, centre: Vector3, r: float, col: Color, out := Vect
 
 
 ## A cushion of leaves with blooms on it (a tuft, a box of flowers, a border).
-static func cushion(k: TownKit, centre: Vector3, size: Vector3, cols: Array, blooms: int, r := 0.13, seed_value := 0, green := Color("98dc78")) -> void:
-	k.foliage(centre, size, green, green.darkened(0.24), 3.2, seed_value * 0.7, 7, 3)
+static func cushion(k: TownKit, centre: Vector3, size: Vector3, cols: Array, blooms: int, r := 0.13, seed_value := 0, green := Color("b2ea8e")) -> void:
+	k.foliage(centre, size, green, green.darkened(0.22), 6.5, seed_value * 0.7, 7, 3)
 	for i in blooms:
 		var a := i * 2.4 + seed_value
 		var far := sqrt((i + 0.5) / blooms) * 0.92
@@ -289,21 +289,33 @@ static func bulbs(k: TownKit, a: Vector3, b: Vector3, cols: Array, sag := 0.5, s
 
 ## A climbing plant over a wall: a stem through `pts` (flat against a wall facing `out`),
 ## leaves and blooms on it.
-static func climber(k: TownKit, pts: Array, out: Vector3, cols: Array, spread := 0.5, seed_value := 0, green := Color("90d874")) -> void:
+static func climber(k: TownKit, pts: Array, out: Vector3, cols: Array, spread := 0.5, seed_value := 0, green := Color("a8e688")) -> void:
 	var line := smooth(pts, 2)
 	var rad := []
 	for i in line.size():
 		rad.append(lerpf(0.07, 0.025, float(i) / line.size()))
 	k.of(TownKit.PAINT, func() -> void: k.tube(line, rad, TownKit.TIMBER_LOW, 4))
 	var across := out.cross(Vector3.UP).normalized()
+	var was := k.kind
 	for i in line.size():
 		var p: Vector3 = line[i]
 		var a := i * 2.1 + seed_value
-		var off := across * cos(a) * spread * 0.45 + Vector3(0, sin(a) * spread * 0.3, 0)
-		k.foliage(p + off + out * 0.05, Vector3(spread * 1.55, spread * 1.7, spread * 1.4), green.lightened(0.1), green.darkened(0.2), 4.0, a, 7, 4)
+		# Leaves laid over the wall like tiles, each a little out of line.
+		k.kind = TownKit.LEAF
+		for j in 9:
+			var b := j * 2.4 + a
+			var far := spread * (0.25 + 0.95 * sqrt((j + 0.5) / 9.0))
+			var spot := p + across * cos(b) * far + Vector3(0, sin(b) * far * 0.8 + spread * 0.3, 0) + out * (0.16 - 0.10 * far / spread)
+			var face := (out + across * 0.45 * cos(b) + Vector3(0, 0.35 * sin(b * 1.7), 0)).normalized()
+			var along := (Vector3.DOWN + across * 0.9 * cos(b * 1.3)).normalized()
+			along = (along - face * along.dot(face)).normalized()
+			var tone := green.darkened(0.16 * absf(sin(b * 2.1))).lerp(Color("d6f59a"), 0.35 * absf(cos(b)))
+			leaf(k, spot, face, along, spread * 1.05, spread * 0.8, tone.darkened(0.12), tone.lightened(0.1), Vector2(j * 7.0 + i + 0.5, 0.5 + 0.3 * sin(b)), 0.5)
+		k.kind = TownKit.PAINT
 		for j in 2:
 			var b := a + j * 2.7
-			bloom(k, p + off + out * spread * 0.62 + across * cos(b) * spread * 0.45 + Vector3(0, sin(b) * spread * 0.4, 0), 0.15, cols[(i + j) % cols.size()], (out + Vector3(0, 0.3, 0)).normalized())
+			bloom(k, p + out * 0.26 + across * cos(b) * spread * 0.6 + Vector3(0, sin(b) * spread * 0.5, 0), 0.18, cols[(i + j) % cols.size()], (out + Vector3(0, 0.3, 0)).normalized())
+	k.kind = was
 
 
 # --- Water ------------------------------------------------------------------------------------
@@ -319,6 +331,16 @@ static func ring(k: TownKit, centre: Vector3, r0: float, r1: float, inner: Color
 	for i in sides:
 		var q := base + i * 2
 		k.ix.append_array(PackedInt32Array([q, q + 1, q + 3, q, q + 3, q + 2]))
+
+
+## Water falling in `n` thin arcs from a bowl's rim (`r0`, `y0`) out to `r1`, `y1`.
+static func arcs(k: TownKit, centre: Vector3, r0: float, y0: float, r1: float, y1: float, n: int, thick := 0.05) -> void:
+	k.of(TownKit.MAGIC, func() -> void:
+		for i in n:
+			var a := TAU * (i + 0.5) / n
+			var out := Vector3(cos(a), 0, sin(a))
+			var mid := lerpf(r0, r1, 0.62)
+			k.tube([centre + out * r0 + Vector3(0, y0, 0), centre + out * mid + Vector3(0, y0 + 0.02, 0), centre + out * lerpf(mid, r1, 0.75) + Vector3(0, lerpf(y0, y1, 0.42), 0), centre + out * r1 + Vector3(0, y1, 0)], [thick, thick * 1.3, thick * 1.2, thick * 0.8], Color("f0fffd"), 4, Color("a8f0f4")))
 
 
 # --- Small windows and roofs ------------------------------------------------------------------
