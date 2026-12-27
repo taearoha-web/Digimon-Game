@@ -1652,6 +1652,27 @@ func set_far(far: bool) -> void:
 		_restore_far_decor()
 
 
+var _rested := {}
+
+
+## Put away, not drawn at all (a villager on the far side of the town): the meshes that bend
+## with the skeleton come off their nodes until somebody comes near again. Such a node holds
+## a bent copy of the whole body in video memory (450 KB of a chibi) whether it is visible or
+## not. The meshes themselves stay loaded, so coming back takes no time.
+func rest(on: bool) -> void:
+	if on:
+		for node in find_children("*", "MeshInstance3D", true, false):
+			var mi := node as MeshInstance3D
+			if mi.skin != null and mi.mesh != null:
+				_rested[mi] = mi.mesh
+				mi.mesh = null
+		return
+	for mi in _rested:
+		if is_instance_valid(mi) and (mi as MeshInstance3D).mesh == null:
+			(mi as MeshInstance3D).mesh = _rested[mi]
+	_rested.clear()
+
+
 ## True while the phone's cheap far state is on (decoration hidden, overlays off).
 var far_light := false
 
