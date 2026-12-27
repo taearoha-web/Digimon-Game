@@ -62,6 +62,15 @@ var role := "elder"
 var display_name := ""
 var visual: HeroVisual
 var marker: Label3D
+var _label: Label3D
+## The class of a villager who still has nothing on (`later`); empty once dressed.
+var _undressed := &""
+
+
+## Set before setup: a villager far from where the hero comes in. It stands there unseen and is
+## dressed by dress_now: step by step while the hero already plays (Zone._wardrobe), or at once
+## when somebody comes near first (set_far).
+var later := false
 
 
 func setup(p_role: String, p_name: String, p_class: StringName, p_title := "", p_model := "", p_look := {}) -> void:
@@ -70,13 +79,12 @@ func setup(p_role: String, p_name: String, p_class: StringName, p_title := "", p
 	visual = HeroVisual.new()
 	add_child(visual)
 	# A villager with an outfit of its own (characters/npc/<role>.gd) is a chibi like the heroes.
-	var art := CostumeOutfit.art(CostumeOutfit.NPC + role)
-	if art != null:
-		dress(visual, role, p_class)
-	else:
+	var chibi := ResourceLoader.exists(CostumeOutfit.NPC_PATH % role)
+	if not chibi:
 		visual.setup(p_class, p_model, false, {}, p_look)
-	visual.add_to_group("anim_lod")
+		visual.add_to_group("anim_lod")
 	var label := Label3D.new()
+	_label = label
 	label.text = p_name if p_title == "" else "%s\n%s" % [p_name, p_title]
 	label.billboard = BaseMaterial3D.BILLBOARD_ENABLED
 	label.pixel_size = 0.0048
@@ -85,7 +93,7 @@ func setup(p_role: String, p_name: String, p_class: StringName, p_title := "", p
 	label.modulate = Color("fff2c0")
 	# Over a hat the label rides above the hat's own top (an eboshi stands far taller
 	# than a headband), never lower than the usual hatted height.
-	label.position = Vector3(0, maxf(2.6, visual.head_top() + 0.34) if art != null else (maxf(3.05, _headwear_top() + 0.34) if p_look.has("npc_hat") else 2.75), 0)
+	label.position = Vector3(0, 2.6 if chibi else (maxf(3.05, _headwear_top() + 0.34) if p_look.has("npc_hat") else 2.75), 0)
 	label.visibility_range_end = 22.0
 	add_child(label)
 	marker = Label3D.new()
@@ -100,6 +108,43 @@ func setup(p_role: String, p_name: String, p_class: StringName, p_title := "", p
 	marker.visible = false
 	add_child(marker)
 	MeshKit.blob_shadow(self, 0.8)
+	if chibi:
+		_undressed = p_class
+		if later:
+			visible = false
+			process_mode = Node.PROCESS_MODE_DISABLED
+		else:
+			dress_now()
+
+
+## Puts a chibi villager's clothes on, if they are not on yet.
+func dress_now() -> void:
+	if _undressed == &"":
+		return
+	dress(visual, role, _undressed)
+	_undressed = &""
+	visual.add_to_group("anim_lod")
+	# The name rides above whatever is on the head.
+	_label.position.y = maxf(2.6, visual.head_top() + 0.34)
+	if not visible:
+		visual.rest(true)
+
+
+## All it takes to dress the villager `id`, in steps of a frame each: its script, its body and
+## every piece of its clothes, kept ready for `done`, the last step. The first step returns
+## the others.
+static func steps(id: String, done: Callable) -> Array[Callable]:
+	var costume := CostumeOutfit.NPC + id
+	var held := []
+	return [func() -> Array[Callable]:
+		var art := CostumeOutfit.art(costume)
+		var out: Array[Callable] = [func() -> void: held.append(load(ChibiBodies.path(art.LOOK)))]
+		for piece in CostumeOutfit.ahead(costume, false):
+			out.append(func() -> void: (piece.call() as Node).free())
+		out.append(func() -> void:
+			done.call()
+			held.clear())
+		return out]
 
 
 ## Dresses `body` as the villager `id` (characters/npc/<id>.gd): its body, outfit, size and
@@ -156,6 +201,8 @@ func set_far(far: bool) -> void:
 		return
 	visible = not far
 	process_mode = Node.PROCESS_MODE_DISABLED if far else Node.PROCESS_MODE_INHERIT
+	if not far:
+		dress_now()
 	if visual != null:
 		visual.rest(far)
 
