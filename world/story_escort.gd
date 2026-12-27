@@ -19,14 +19,15 @@ var _bar: FieldHpBar
 var _dead := false
 
 
-func setup(hero_stats: Dictionary, look: Dictionary) -> void:
+## He wears what he wears as a villager (characters/npc/abyss_exile.gd); `_look` is the look
+## the talk window draws him with.
+func setup(hero_stats: Dictionary, _look: Dictionary) -> void:
 	max_hp = maxi(1, int(round(float(hero_stats.get("max_hp", 1000)) * HP_OF_HERO)))
 	hp = max_hp
 	stats = {"def": float(hero_stats.get("def", 0.0)) * DEF_OF_HERO}
 	visual = HeroVisual.new()
 	add_child(visual)
-	var own := look.duplicate()
-	visual.setup(&"archer", String(own.get("npc_outfit", ["Rogue"])[0]), false, {}, own)
+	Npc.dress(visual, "abyss_exile", &"archer")
 	visual.add_to_group("anim_lod")
 
 

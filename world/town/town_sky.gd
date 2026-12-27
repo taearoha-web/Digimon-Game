@@ -16,8 +16,20 @@ const ISLANDS := [
 	[163.0, 186.0, 29.0, 12.0, 19.0, "tower", 24.0],
 	[206.0, 170.0, 60.0, 8.0, 14.0, "crystal", 32.0],
 ]
+## The town's sky, light and air (Zone._build_town): rich azure overhead, pale turquoise low
+## down; the cream at the horizon is painted before it (the veil's haze).
+const LOOK := {"theme": &"village", "palette": [Color("1f7ff0"), Color("8fdcf5"), Color("b8f1f3")], "sun_size": 1.1, "sun_color": Color("fff0d5"),
+	"cloud_range": Vector2(100.0, 150.0), "cloud_height": Vector2(12.0, 24.0)}
 const ROCK := Color("d9b8a6")
 const ROCK_DEEP := Color("7a62ac")
+
+
+## The town's WorldEnvironment and sun.
+static func air(parent: Node3D) -> WorldEnvironment:
+	var env := Scenery.environment(parent, Color("8fd8f5"), Color("def5f0"), Color("c2d2df"), Color("fff0d5"), LOOK)
+	# The land beyond has its own blue air: the sky itself stays clear.
+	env.environment.fog_sky_affect = 0.0
+	return env
 
 
 static func build(parent: Node3D, look: Dictionary) -> void:
@@ -305,6 +317,17 @@ static func _veil(rng: RandomNumberGenerator) -> MeshInstance3D:
 			uv.append(at[i])
 			uv2.append(Vector2(kind, own))
 		ix.append_array(PackedInt32Array([base, base + 1, base + 2, base, base + 2, base + 3]))
+	# The warm haze low over the horizon, behind the mountains.
+	var ring := 24
+	for i in ring:
+		for band: Array in [[-24.0, 22.0, 1.0, 1.0], [22.0, 56.0, 1.0, 0.34], [56.0, 104.0, 0.34, 0.0]]:
+			var p := []
+			for q: Array in [[i, 0], [i + 1, 0], [i + 1, 1], [i, 1]]:
+				var a := TAU * float(q[0]) / ring
+				p.append(Vector3(cos(a) * 530.0, band[q[1]], sin(a) * 530.0))
+			var low := Color(1.0, 0.955, 0.84, float(band[2]) * 0.80)
+			var top := Color(1.0, 0.975, 0.90, float(band[3]) * 0.80)
+			quad.call(p, [low, low, top, top], [Vector2.ZERO, Vector2.ZERO, Vector2.ZERO, Vector2.ZERO], 4.0, 1.0)
 	# The rainbow, from the lake over to the glowing wood.
 	var middle := Vector3(-214.0, -22.0, -40.0)
 	var across := Vector3(0.18, 0, -0.98).normalized()
@@ -325,7 +348,7 @@ static func _veil(rng: RandomNumberGenerator) -> MeshInstance3D:
 		var a := TAU * (i + rng.randf_range(-0.3, 0.3)) / many
 		var r := rng.randf_range(205.0, 235.0) if high else rng.randf_range(300.0, 345.0)
 		var wide := rng.randf_range(62.0, 92.0) if high else rng.randf_range(100.0, 170.0)
-		var y := rng.randf_range(66.0, 108.0) if high else rng.randf_range(24.0, 62.0)
+		var y := rng.randf_range(112.0, 168.0) if high else rng.randf_range(24.0, 58.0)
 		var way := Vector3(cos(a), 0, sin(a))
 		var side := Vector3(-way.z, 0, way.x) * wide * 0.5 * (1.0 if rng.randf() < 0.5 else -1.0)
 		var tall := Vector3(0, wide * 0.25, 0)

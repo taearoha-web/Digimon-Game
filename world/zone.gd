@@ -914,9 +914,7 @@ func is_flashing() -> bool:
 
 
 func _build_town() -> void:
-	var look := {"theme": &"village", "palette": [Color("6fa8dc"), Color("b6d4ea"), Color("f3e9dc")], "sun_size": 1.1,
-		"sun_color": Color("fff0d5"), "cloud_range": Vector2(100.0, 150.0), "cloud_height": Vector2(12.0, 24.0)}
-	_env = Scenery.environment(self, Color("a7cddd"), Color("e7e4d7"), Color("c2d2df"), Color("fff0d5"), look)
+	_env = TownSky.air(self)
 	_start = TownPlan.START
 	await _slice()
 	var town := await TownBuild.build(self, rng, get_tree() if staged and is_inside_tree() else null)
@@ -945,7 +943,7 @@ func _build_town() -> void:
 	if Christmas.decor_on():
 		ChristmasTown.build(self)
 		await _slice()
-	TownSky.build(self, look)
+	TownSky.build(self, TownSky.LOOK)
 	await _slice()
 	_petals()
 	await town.life()
@@ -975,6 +973,7 @@ func _build_town() -> void:
 	TownPlan.survey(town.solids + TownPlan.standing(self, town._body))
 	await _slice()
 	TownPlan.learn_ways()
+	await TownFolk.build(town)
 
 
 ## The guild hall (GuildHall): the room in the guild's colours, the steward, the notice
