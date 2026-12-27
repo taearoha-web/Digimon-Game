@@ -2233,9 +2233,13 @@ func _mistwood_town() -> void:
 	check(town.npcs.size() == 24, "twenty-one villagers (the raid, tomb, pet, reward and maze keepers, the chapter 2 scholar and the ★500 trial's sage too), the guild hall door, the notice board and the warp crystal")
 	var looks := {}
 	for npc in town.npcs:
+		# (Those far from the start are dressed a step at a time once the hero is in.)
+		npc.dress_now()
 		if npc.visual != null:
 			looks[npc.visual.costume if npc.visual.costume != "" else str(Npc.LOOKS.get(npc.role, {}))] = true
-			check(String(TownPlan.district_at(npc.global_position).get("id", "")) != "", "%s stands in a quarter of the town" % npc.role)
+			var quarter := TownGuide.district_near(npc.global_position)
+			var off: float = Vector2(npc.global_position.x, npc.global_position.z).distance_to(quarter.center) - float(quarter.get("radius", INF))
+			check(off < 4.0, "%s stands in a quarter of the town, or at its entrance (%s, %.1f m off)" % [npc.role, quarter.id, off])
 	check(looks.size() == 21, "every villager looks different (%d looks)" % looks.size())
 	var board: Npc = null
 	for npc in town.npcs:

@@ -9,6 +9,7 @@ extends Node3D
 ## planting, SKY=1 the sky and the grading, NPCS=1 the villagers, SNOW=0.6 the festival's
 ## snow line. XMAS=1 the Christmas dressing and its snow, on the first day of the new town
 ## (27 December, full cover), and what it costs; XMAS=ny the last seconds of the year.
+## SMALL=1 half the size, for a flight of many views.
 
 
 var _held := Vector2.ZERO
@@ -30,6 +31,8 @@ func _ready() -> void:
 	GameSettings.load_settings()
 	GameSettings.quality = 2
 	var size := Vector2i(1280, 720)
+	if OS.has_environment("SMALL"):
+		size /= 2
 	get_window().size = size
 	get_window().content_scale_size = size
 	TownSky.air(self)
