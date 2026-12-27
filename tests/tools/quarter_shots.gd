@@ -5,8 +5,9 @@ extends Node3D
 ## VIEW: "eye:x,z,yaw" the game's own camera behind a hero standing there (yaw in degrees, 0
 ## looks north, 90 west); "high:x,z,dist,yaw" from above; "at:ex,ey,ez,tx,ty,tz" free. Several
 ## views make a sheet, two a row. HOUR=21 in the environment: that hour's light. TRIS=1
-## prints each piece's triangles. MEM=1 the graphics memory each step takes. PLANT=1 the planting, SKY=1 the sky and the grading, NPCS=1
-## the villagers.
+## prints each piece's triangles, MEM=1 the graphics memory each step takes. PLANT=1 the
+## planting, SKY=1 the sky and the grading, NPCS=1 the villagers, SNOW=0.6 the festival's
+## snow line.
 
 
 var _held := Vector2.ZERO
@@ -71,6 +72,8 @@ func _ready() -> void:
 	if OS.has_environment("PLANT"):
 		await _plant(t)
 		_mem("plant")
+	if OS.has_environment("HOUR"):
+		DayNight.fixed_hour = float(OS.get_environment("HOUR"))
 	if OS.has_environment("SKY"):
 		var sky_from := Time.get_ticks_msec()
 		TownSky.build(self, TownSky.LOOK)
@@ -79,11 +82,9 @@ func _ready() -> void:
 			print("  %s: %d triangles" % [node, _tris((get_node(node) as MeshInstance3D).mesh)])
 		# Graded as the zone is, so HOUR shows too.
 		SkyArt.dress(self, &"town", &"village", TownPlan.RADIUS)
-		if OS.has_environment("HOUR"):
-			DayNight.fixed_hour = float(OS.get_environment("HOUR"))
 		DayNight.attach(self, get_children().filter(func(n: Node) -> bool: return n is WorldEnvironment)[0], TownPlan.RADIUS, 1.0)
-	if OS.has_environment("HOUR"):
-		DayNight.fixed_hour = float(OS.get_environment("HOUR"))
+	if OS.has_environment("SNOW"):
+		RenderingServer.global_shader_parameter_set("snow_line", float(OS.get_environment("SNOW")))
 	_mem("sky")
 	if OS.has_environment("NPCS"):
 		_people()

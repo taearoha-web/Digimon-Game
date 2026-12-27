@@ -8,6 +8,8 @@ render_mode diffuse_lambert, specular_disabled, cull_disabled, depth_draw_never,
 //   UV2.y below 1: hangs on the island that bobs with that number (town_sky)
 #include "res://shaders/town_far.gdshaderinc"
 
+// 0 by day, 1 at night (TownSky): the clouds darken, the rainbow and the haze go.
+uniform float night = 0.0;
 uniform sampler2D clouds : source_color, filter_linear_mipmap, repeat_disable;
 
 varying flat int kind;
@@ -55,6 +57,10 @@ void fragment() {
 		c = mix(vec3(1.0), band, 0.62);
 		a *= smoothstep(0.0, 0.2, s) * (1.0 - smoothstep(0.8, 1.0, s));
 	}
+	if (kind > 2) {
+		a *= 1.0 - night * (kind == 3 ? 1.0 : 0.88);
+	}
+	c *= mix(vec3(1.0), vec3(0.20, 0.25, 0.42), night);
 	// Lit as if it all looked up, from whichever side it is seen.
 	NORMAL = normalize((VIEW_MATRIX * vec4(0.0, 1.0, 0.0, 0.0)).xyz);
 	ALBEDO = c;

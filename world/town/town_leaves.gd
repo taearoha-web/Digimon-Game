@@ -18,14 +18,17 @@ func _p(at: Vector3, normal: Vector3, grid: Vector2, kind: float, shade: float) 
 	return v.size() - 1
 
 
-## A picture standing on the ground, facing `turn` (its UV from the upper left corner).
-func card(foot: Vector3, turn: float, wide: float, tall: float, mirrored: bool) -> void:
+## A picture standing on the ground across `turn`, its top leaning over by `lean`; `half` of
+## the two there are of every plant (its UV from the upper left corner).
+func card(foot: Vector3, turn: float, wide: float, tall: float, lean: Vector2, half: int, mirrored: bool) -> void:
 	var side := Vector3(cos(turn), 0, sin(turn)) * wide * 0.5
-	var u := 1.0 if mirrored else 0.0
-	var a := _p(foot - side, Vector3.UP, Vector2(u, 1.0), 0.0, 1.0)
-	_p(foot + side, Vector3.UP, Vector2(1.0 - u, 1.0), 0.0, 1.0)
-	_p(foot + side + Vector3(0, tall, 0), Vector3.UP, Vector2(1.0 - u, 0.0), 0.0, 1.0)
-	_p(foot - side + Vector3(0, tall, 0), Vector3.UP, Vector2(u, 0.0), 0.0, 1.0)
+	var top := foot + Vector3(lean.x, tall, lean.y)
+	var l := half * 0.5 + (0.5 if mirrored else 0.0)
+	var r := half * 0.5 + (0.0 if mirrored else 0.5)
+	var a := _p(foot - side, Vector3.UP, Vector2(l, 1.0), 0.0, 1.0)
+	_p(foot + side, Vector3.UP, Vector2(r, 1.0), 0.0, 1.0)
+	_p(top + side, Vector3.UP, Vector2(r, 0.0), 0.0, 1.0)
+	_p(top - side, Vector3.UP, Vector2(l, 0.0), 0.0, 1.0)
 	ix.append_array(PackedInt32Array([a, a + 1, a + 2, a, a + 2, a + 3]))
 
 
