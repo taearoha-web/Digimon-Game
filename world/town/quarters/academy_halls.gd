@@ -5,7 +5,7 @@ extends RefCounted
 
 const Arcane := preload("res://world/town/quarters/arcane_shapes.gd")
 const GOLD := Color("ffcf5c")
-const WALL := Color("fffaf0")
+const WALL := Color("fdf6fa")
 const FOOT := Color("b6aede")
 const TRIM := Color("fff8ea")
 const AZURE := [Color("4f7cf4"), Color("a4c8ff")]
@@ -77,7 +77,7 @@ static func rose(k: TownKit, centre: Vector3, r: float) -> void:
 ## with a star clock, buttresses, banners, half-round steps.
 static func hall(k: TownKit) -> void:
 	k.block(Vector3(0, 0.45, 0), Vector3(13.3, 0.9, 14.6), FOOT)
-	k.block(Vector3(0, 4.4, 0), Vector3(12.6, 7.4, 14.0), WALL)
+	k.block(Vector3(0, 4.4, 0), Vector3(12.6, 7.4, 14.0), WALL, TownKit.PAINT)
 	k.of(TownKit.PAINT, func() -> void:
 		k.box(Vector3(0, 8.1, 0), Vector3(13.1, 0.34, 14.5), TRIM)
 		for i in 3:
@@ -85,6 +85,14 @@ static func hall(k: TownKit) -> void:
 	k.gable(Vector3(0, 8.2, 0), 12.6, 14.0, 7.4, AZURE, GOLD, 0.34, 0.6)
 	k.gable_wall(Vector3(0, 8.2, 0), 12.6, 7.4, 7.0, WALL)
 	rose(k, Vector3(0, 3.75, 7.06), 3.05)
+	# Gold lines and scattered stars on the plaster between the rose and the buttresses.
+	k.of(TownKit.GOLD, func() -> void:
+		for s: float in [-1.0, 1.0]:
+			for x: float in [4.2, 5.62]:
+				Arcane.stroke(k, Vector3(0, 0, 7.03), Basis.IDENTITY, Vector2(s * x, 1.1), Vector2(s * x, 7.7), 0.05, GOLD)
+			for p: Array in [[3.5, 7.1, 0.2], [2.7, 7.55, 0.13], [3.75, 1.3, 0.16], [3.85, 6.2, 0.11], [1.2, 7.7, 0.12]]:
+				Arcane.star(k, Vector3(s * float(p[0]), p[1], 7.04), Basis.IDENTITY, p[2], float(p[2]) * 0.36, 4, GOLD, GOLD.darkened(0.2), 0.02)
+		Arcane.stroke(k, Vector3(0, 0, 7.03), Basis.IDENTITY, Vector2(-5.62, 7.72), Vector2(5.62, 7.72), 0.05, GOLD))
 	k.on(Vector3(0, 0.5, 7.16), 0.0, func() -> void:
 		k.door(Vector3.ZERO, Basis.IDENTITY, 2.0, 2.75, DOOR, GOLD, TRIM)
 		k.of(TownKit.GOLD, func() -> void: Arcane.star(k, Vector3(0, 3.05, 0.2), Basis.IDENTITY, 0.42, 0.17, 8, GOLD, GOLD.darkened(0.2), 0.1)))
@@ -104,27 +112,32 @@ static func hall(k: TownKit) -> void:
 		k.of(TownKit.PAINT, func() -> void: k.lathe(Vector3(s * 5.3, 0, 8.3), [[0.52, 0.0], [0.5, 0.24], [0.24, 0.5], [0.2, 1.15], [0.62, 1.5], [0.62, 1.62], [0.0, 1.55]], Color("bfb6e6"), 10, TRIM))
 		k.of(TownKit.GOLD, func() -> void: Arcane.ring(k, Vector3(s * 5.3, 1.6, 8.3), Arcane.FLOOR, 0.62, 0.06, GOLD, 12, 4))
 		k.of(TownKit.MAGIC, func() -> void: k.lathe(Vector3(s * 5.3, 1.5, 8.3), [[0.42, 0.0], [0.46, 0.25], [0.2, 0.75], [0.0, 1.15]], Color("4f7cff"), 7, Color("c8f2ff"), false, Basis.IDENTITY))
-		k.light(Vector3(s * 5.3, 2.0, 8.3), Color("8fb4ff"), 1.5)
+		k.light(Vector3(s * 5.3, 2.0, 8.3), Color("8fb4ff"), 1.0)
 
 
 ## A wing of classrooms `w` metres wide, its front at z 0: tall windows between buttresses
 ## under a low sweeping roof.
 static func wing(k: TownKit, w: float, windows: int, roof: Array) -> void:
 	k.block(Vector3(0, 0.4, -3.5), Vector3(w + 0.3, 0.8, 7.5), FOOT)
-	k.block(Vector3(0, 2.7, -3.5), Vector3(w, 3.8, 7.0), WALL)
+	k.block(Vector3(0, 2.7, -3.5), Vector3(w, 3.8, 7.0), WALL, TownKit.PAINT)
 	k.of(TownKit.PAINT, func() -> void: k.box(Vector3(0, 4.55, 0.05), Vector3(w + 0.2, 0.26, 0.3), TRIM))
 	k.on(Vector3(0, 4.6, -3.5), PI * 0.5, func() -> void: k.gable(Vector3.ZERO, 7.0, w, 4.0, roof, GOLD, 0.3, 0.5))
 	var step := w / windows
 	for i in windows:
 		var x := -w * 0.5 + step * (i + 0.5)
 		lancet(k, Vector3(x, 1.05, 0.02), Basis.IDENTITY, 1.25, 3.0, GLASS[2] if i % 2 else GLASS[0], Color("fff0c0") if i % 2 else GLASS[3])
+	# Wisteria spilling from the eaves over every second window.
+	for i in windows:
+		if i % 2 == 0:
+			k.wisteria(Vector3(-w * 0.5 + step * i + 0.35, 4.75, 0.5), Vector3(-w * 0.5 + step * (i + 1) - 0.35, 4.75, 0.5), 1.25, Color("e0c4ff"), Color("a88cf0"), 5)
 	for i in windows + 1:
 		buttress(k, Vector3(-w * 0.5 + step * i, 0, 0.35), 3.7, 0.55, 0.8)
 
 
 ## A round tower: walls to `h`, gold bands, windows climbing round it, its cone `cone` high.
 static func round_tower(k: TownKit, r: float, h: float, cone: float, roof: Array, windows := 4) -> void:
-	k.tower(Vector3.ZERO, [[r * 1.14, 0.0], [r * 1.08, 0.9], [r * 1.0, 1.0], [r * 0.95, h * 0.72], [r * 1.08, h * 0.80], [r * 1.10, h]], WALL, TownKit.STONE, 16)
+	k.tower(Vector3.ZERO, [[r * 1.14, 0.0], [r * 1.08, 0.9], [r * 1.0, 1.0], [r * 0.95, h * 0.72], [r * 1.08, h * 0.80], [r * 1.10, h]], WALL, TownKit.PAINT, 16)
+	k.tower(Vector3.ZERO, [[r * 1.17, 0.0], [r * 1.11, 0.92]], FOOT, TownKit.STONE, 16)
 	k.of(TownKit.PAINT, func() -> void: k.lathe(Vector3.ZERO, [[r * 1.12, 0.92], [r * 1.16, 1.0], [r * 1.02, 1.12]], TRIM, 16))
 	k.of(TownKit.GOLD, func() -> void:
 		Arcane.ring(k, Vector3(0, h * 0.71, 0), Arcane.FLOOR, r * 0.97, 0.09, GOLD, 18, 4)
@@ -133,6 +146,9 @@ static func round_tower(k: TownKit, r: float, h: float, cone: float, roof: Array
 		var a := -0.9 + i * 1.8 / maxi(1, windows - 1)
 		var out := Vector3(sin(a), 0, cos(a))
 		lancet(k, out * r * 1.09 + Vector3(0, h * 0.845, 0), Basis(Vector3.UP, a), r * 0.24, h * 0.115 + 0.35, GLASS[2], Color("fff0c0"))
+	# Lancets lower down on the sides the street does not see.
+	for a: float in [-1.9, 1.9, PI]:
+		lancet(k, Vector3(sin(a), 0, cos(a)) * r * 0.99 + Vector3(0, h * 0.36, 0), Basis(Vector3.UP, a), r * 0.36, h * 0.2, GLASS[0], GLASS[3])
 	k.hat(Vector3(0, h, 0), r * 1.36, cone, roof, r * 0.10, 2.4, 16)
 
 
@@ -182,6 +198,8 @@ static func main_tower(k: TownKit) -> void:
 static func twin_towers(k: TownKit) -> void:
 	k.on(Vector3(-3.35, 0, 0), 0.0, func() -> void: round_tower(k, 2.3, 10.4, 5.6, AZURE))
 	k.on(Vector3(3.35, 0, -0.6), 0.0, func() -> void: round_tower(k, 1.85, 6.6, 4.4, VIOLET, 3))
+	k.on(Vector3(3.35, 0, -0.6) + Vector3(sin(1.15), 0, cos(1.15)) * 1.98, 1.15, func() -> void: ivy(k, Vector3.ZERO, 5.0))
+	k.on(Vector3(-3.35, 0, 0) + Vector3(sin(-1.0), 0, cos(-1.0)) * 2.45, -1.0, func() -> void: ivy(k, Vector3.ZERO, 5.6))
 	lancet(k, Vector3(-3.35, 1.5, 2.36), Basis.IDENTITY, 1.1, 2.7, GLASS[0], GLASS[3])
 	k.door(Vector3(3.35, 0, 1.44), Basis.IDENTITY, 1.1, 2.2, DOOR, GOLD, TRIM)
 	# The bridge: an arch, a walk with a rail, a little roof on posts.
@@ -208,14 +226,38 @@ static func ivy(k: TownKit, foot: Vector3, h: float, col := Color("86cc7c"), blo
 			k.ball(foot + Vector3(sin(i * 2.6) * 0.42, h * (0.12 + 0.14 * i), 0.36), Vector3.ONE * 0.2, bloom, bloom.darkened(0.12), 5, 3))
 
 
+## The timber of a plain wall `w` wide and `h` high: a sill, two posts `from` the middle and
+## a brace leaning on each.
+static func braces(k: TownKit, foot: Vector3, turn: Basis, w: float, h: float, from: float, beam: Color) -> void:
+	k.of(TownKit.PAINT, func() -> void:
+		for s: float in [-1.0, 1.0]:
+			Arcane.stroke(k, foot + turn.z * 0.05, turn, Vector2(s * from, 0), Vector2(s * from, h), 0.2, beam)
+			Arcane.stroke(k, foot + turn.z * 0.045, turn, Vector2(s * (w * 0.5 - 0.2), 0.1), Vector2(s * (from + 0.1), h * 0.62), 0.17, beam)
+		Arcane.stroke(k, foot + turn.z * 0.055, turn, Vector2(-w * 0.5, h - 0.08), Vector2(w * 0.5, h - 0.08), 0.22, beam))
+
+
 ## A window box in flower under a window at `centre`.
 static func window_box(k: TownKit, centre: Vector3, turn: Basis, w: float, cols: Array) -> void:
-	k.of(TownKit.PAINT, func() -> void: k.box(centre + turn * Vector3(0, -0.22, 0.2), Vector3(w, 0.26, 0.32), TownKit.TIMBER, turn))
 	k.of(TownKit.PAINT, func() -> void:
-		for i in 5:
-			var p := centre + turn * Vector3((i - 2.0) * w * 0.2, 0.0 + 0.05 * (i % 2), 0.24)
-			k.ball(p - Vector3(0, 0.05, 0), Vector3.ONE * 0.3, TownKit.GRASS, TownKit.GRASS_LOW, 5, 3)
-			k.ball(p + Vector3(0, 0.10, 0.04), Vector3.ONE * 0.22, cols[i % cols.size()], Color(0, 0, 0, 0), 5, 3))
+		k.box(centre + turn * Vector3(0, -0.22, 0.2), Vector3(w, 0.26, 0.32), TownKit.TIMBER, turn)
+		k.ball(centre + turn * Vector3(0, -0.04, 0.22), Vector3(w * 1.02, 0.34, 0.42), Color("a4e082"), Color("5fae6c"), 6, 3, turn)
+		for i in 4:
+			k.ball(centre + turn * Vector3((i - 1.5) * w * 0.25, 0.10 + 0.05 * (i % 2), 0.28), Vector3.ONE * 0.24, cols[i % cols.size()], Color(0, 0, 0, 0), 5, 3))
+
+
+## A small round-topped lit window with a cross of bars and a sill, lighter than TownKit's.
+static func pane(k: TownKit, centre: Vector3, turn: Basis, w: float, h: float, frame: Color, glass: Color) -> void:
+	k.of(TownKit.WINDOW, func() -> void: k.panel(centre + turn.z * 0.02, turn, w, h, glass.lightened(0.12), glass.darkened(0.12)))
+	k.of(TownKit.PAINT, func() -> void:
+		var pts := []
+		var rad := []
+		for p in TownKit.arch_line(w + 0.07, h + 0.035, 6):
+			pts.append(centre + turn * Vector3(p.x, p.y, 0.04))
+			rad.append(0.085)
+		k.tube(pts, rad, frame, 4)
+		Arcane.stroke(k, centre + turn.z * 0.05, turn, Vector2(0, 0), Vector2(0, h), 0.07, frame)
+		Arcane.stroke(k, centre + turn.z * 0.05, turn, Vector2(-w * 0.5, h * 0.42), Vector2(w * 0.5, h * 0.42), 0.07, frame)
+		k.box(centre + turn * Vector3(0, -0.06, 0.10), Vector3(w + 0.3, 0.11, 0.28), frame.lightened(0.1), turn))
 
 
 ## A storybook house `w` wide and `d` deep, front at z d/2. Options: "wall", "roof", "beam",
@@ -243,7 +285,7 @@ static func house(k: TownKit, w: float, d: float, o := {}) -> void:
 		k.box(Vector3(0, h + rise * 0.5, f + 0.03), Vector3(w * 0.44, 0.16, 0.12), beam)
 		for s: float in [-1.0, 1.0]:
 			k.tube([Vector3(s * w * 0.40, h + 0.1, f + 0.04), Vector3(s * w * 0.26, h + rise * 0.24, f + 0.04), Vector3(s * w * 0.20, h + rise * 0.5, f + 0.04)], [0.08, 0.08, 0.08], beam, 4))
-	k.window(Vector3(0, h + rise * 0.14, f), Basis.IDENTITY, 1.0, rise * 0.30, beam, GLASS[2])
+	pane(k, Vector3(0, h + rise * 0.14, f), Basis.IDENTITY, 1.0, rise * 0.30, beam, GLASS[2])
 	k.of(TownKit.GOLD, func() -> void: Arcane.star(k, Vector3(0, h + rise * 0.64, f + 0.05), Basis.IDENTITY, 0.30, 0.12, 5, GOLD, GOLD.darkened(0.2), 0.05))
 	# The door under its own small roof, a lantern beside it.
 	var door_x: float = o.get("door", 0.0)
@@ -255,24 +297,33 @@ static func house(k: TownKit, w: float, d: float, o := {}) -> void:
 		var x := door_x + s * w * 0.31
 		if absf(x) > w * 0.42:
 			continue
-		k.window(Vector3(x, 1.05, f), Basis.IDENTITY, 1.05, 1.4, beam, GLASS[2])
+		pane(k, Vector3(x, 1.05, f), Basis.IDENTITY, 1.05, 1.4, beam, GLASS[2])
 		window_box(k, Vector3(x, 1.0, f), Basis.IDENTITY, 1.35, cols)
 	for s: float in [-1.0, 1.0]:
-		k.window(Vector3(s * w * 0.5, 1.1, 0), Basis(Vector3.UP, s * PI * 0.5), 1.05, 1.4, beam, GLASS[2])
+		var side := Basis(Vector3.UP, s * PI * 0.5)
+		pane(k, Vector3(s * w * 0.5, 1.1, 0), side, 1.15, 1.45, beam, GLASS[2])
+		window_box(k, Vector3(s * w * 0.5, 1.05, 0), side, 1.4, cols)
+		braces(k, Vector3(s * w * 0.5, 0.6, 0), side, d, h - 0.6, 1.0, beam)
+	var back := Basis(Vector3.UP, PI)
+	for s: float in [-1.0, 1.0]:
+		pane(k, Vector3(s * w * 0.2, 1.1, -f), back, 0.95, 1.35, beam, GLASS[2])
+	pane(k, Vector3(0, h + rise * 0.16, -f), back, 0.9, rise * 0.28, beam, GLASS[2])
+	braces(k, Vector3(0, 0.6, -f), back, w, h - 0.6, w * 0.2 + 0.8, beam)
+	ivy(k, Vector3(w * 0.40, 0, -f - 0.14), h * 0.9)
 	if o.has("turret"):
 		var s: float = o.turret
 		k.on(Vector3(s * w * 0.5, 0, f - 0.3), 0.0, func() -> void:
 			k.tower(Vector3.ZERO, [[1.35, 0.0], [1.25, 0.6], [1.15, 0.7], [1.12, h + 1.3]], wall, TownKit.STONE, 12)
 			for i in 3:
 				var a := (i - 1) * 0.85 + s * 0.45
-				k.window(Vector3(sin(a), 0, cos(a)) * 1.12 + Vector3(0, h - 0.35, 0), Basis(Vector3.UP, a), 0.62, 1.15, beam, GLASS[3] if i == 1 else GLASS[2])
-			k.window(Vector3(sin(s * 0.3), 0, cos(s * 0.3)) * 1.13 + Vector3(0, 1.0, 0), Basis(Vector3.UP, s * 0.3), 0.7, 1.2, beam, GLASS[2])
+				pane(k, Vector3(sin(a), 0, cos(a)) * 1.12 + Vector3(0, h - 0.35, 0), Basis(Vector3.UP, a), 0.62, 1.15, beam, GLASS[3] if i == 1 else GLASS[2])
+			pane(k, Vector3(sin(s * 0.3), 0, cos(s * 0.3)) * 1.13 + Vector3(0, 1.0, 0), Basis(Vector3.UP, s * 0.3), 0.7, 1.2, beam, GLASS[2])
 			k.hat(Vector3(0, h + 1.3, 0), 1.75, 3.4, o.get("cone", VIOLET), 0.35, 1.0 + s, 12))
 	if o.has("dormer"):
 		for s: float in [-1.0, 1.0]:
 			k.on(Vector3(s * w * 0.30, h + rise * 0.20, 0.0), s * PI * 0.5, func() -> void:
 				k.block(Vector3(0, 0.5, 0.0), Vector3(1.3, 1.5, 1.3), wall, TownKit.PAINT)
-				k.window(Vector3(0, 0.15, 0.66), Basis.IDENTITY, 0.8, 1.0, beam, GLASS[2])
+				pane(k, Vector3(0, 0.15, 0.66), Basis.IDENTITY, 0.8, 1.0, beam, GLASS[2])
 				k.gable_wall(Vector3(0, 1.25, 0), 1.3, 0.9, 0.65, wall)
 				Arcane.little_roof(k, Vector3(0, 1.2, -0.1), 1.8, 1.8, 1.1, roof))
 	if o.has("chimney"):

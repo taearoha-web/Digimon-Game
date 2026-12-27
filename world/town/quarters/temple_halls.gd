@@ -55,7 +55,7 @@ static func house(k: TownKit) -> void:
 			Arcane.ring(k, Vector3(s * 8.7, 2.75, 10.4), Basis.IDENTITY, 0.86, 0.15, GOLD, 18, 5, PI * 0.72, PI * 2.1, 0.95)
 			Arcane.star(k, Vector3(s * 8.7, 0.85, 11.52), Basis.IDENTITY, 0.5, 0.19, 8, GOLD, GOLD.darkened(0.2), 0.06))
 		k.of(TownKit.MAGIC, func() -> void: k.ball(Vector3(s * 8.7, 2.78, 10.4), Vector3.ONE * 1.12, Color("f4f8ff"), Color("a8c8ff"), 12, 8))
-		k.light(Vector3(s * 8.7, 2.78, 10.4), Color("c8dcff"), 2.4)
+		k.light(Vector3(s * 8.7, 2.78, 10.4), Color("c8dcff"), 1.2)
 	# The body and its front: windows, the door of night.
 	slab(k, Vector3(0, 3.3, -1.4), Vector3(16.4, 4.6, 9.8), Color("e6dff4"))
 	for s: float in [-1.0, 1.0]:
@@ -144,7 +144,7 @@ static func wings(k: TownKit) -> void:
 			Arcane.star_dome(k, Vector3(0, 4.5, 0), 2.45, 2.2, 18, 16, 5, NIGHT_LOW, Color("6f80f0"))
 			k.of(TownKit.PAINT, func() -> void: k.lathe(Vector3(0, 0.45, 0), [[0.7, 0.0], [0.6, 0.15], [0.34, 0.3], [0.3, 0.8], [0.6, 1.0], [0.6, 1.1], [0.0, 1.1]], SHADE, 10, MARBLE))
 			k.shard(Vector3(0, 2.5, 0), 0.42, 1.5, LIGHTS[0] if s < 0.0 else LIGHTS[1])
-			k.light(Vector3(0, 2.5, 0), LIGHTS[0] if s < 0.0 else LIGHTS[1], 1.2)
+			k.light(Vector3(0, 2.5, 0), LIGHTS[0] if s < 0.0 else LIGHTS[1], 0.9)
 			k.of(TownKit.GOLD, func() -> void:
 				for f in 2:
 					Arcane.star(k, Vector3(0, 7.75, 0), Basis(Vector3.UP, PI * f), 0.6, 0.22, 8, GOLD, GOLD.darkened(0.2), 0.12)))
@@ -231,7 +231,7 @@ static func moon_house(k: TownKit, side: float, glass: bool, roof: Array, bloom:
 		Arcane.little_roof(k, Vector3(0, 2.6, 0.45), 2.2, 1.2, 0.9, roof)
 		k.of(TownKit.GOLD, func() -> void: Arcane.ring(k, Vector3(0, 2.86, 1.08), Basis.IDENTITY, 0.22, 0.07, GOLD, 10, 4, PI * 0.3, PI * 1.7, 1.0)))
 	for a: float in [-0.95, 0.95]:
-		k.window(Vector3(sin(a) * 2.93, 1.15, cos(a) * 2.93), Basis(Vector3.UP, a), 0.95, 1.5, beam, LIGHTS[2])
+		Halls.pane(k, Vector3(sin(a) * 2.93, 1.15, cos(a) * 2.93), Basis(Vector3.UP, a), 0.95, 1.5, beam, LIGHTS[2])
 		Halls.window_box(k, Vector3(sin(a) * 2.93, 1.1, cos(a) * 2.93), Basis(Vector3.UP, a), 1.2, [bloom, Color("ffffff"), Color("a8c4ff")])
 	# The hall.
 	k.on(Vector3(side * 4.3, 0, -0.5), 0.0, func() -> void:
@@ -240,7 +240,7 @@ static func moon_house(k: TownKit, side: float, glass: bool, roof: Array, bloom:
 		k.gable(Vector3(0, 2.7, 0), 4.3, 4.7, 2.9, roof, GOLD, 0.34, 0.45)
 		k.gable_wall(Vector3(0, 2.7, 0), 4.3, 2.9, 2.35, MARBLE)
 		k.of(TownKit.PAINT, func() -> void: k.box(Vector3(0, 2.72, 2.38), Vector3(4.4, 0.2, 0.16), beam))
-		k.window(Vector3(0, 0.95, 2.36), Basis.IDENTITY, 1.5, 1.6, beam, LIGHTS[2])
+		Halls.pane(k, Vector3(0, 0.95, 2.36), Basis.IDENTITY, 1.5, 1.6, beam, LIGHTS[2])
 		Halls.window_box(k, Vector3(0, 0.9, 2.36), Basis.IDENTITY, 1.8, [Color("ffffff"), bloom, Color("a8c4ff")])
 		k.of(TownKit.WINDOW, func() -> void: Arcane.band(k, Vector3(0, 3.75, 2.40), Basis.IDENTITY, 0.0, 0.45, Color("fff0c0"), LIGHTS[2], 14))
 		k.of(TownKit.GOLD, func() -> void:
