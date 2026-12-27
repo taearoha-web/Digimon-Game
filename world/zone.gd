@@ -1235,8 +1235,9 @@ func _spawn_hero() -> void:
 	camera_rig.target = hero
 	BattleVfx.text_scale = 1.0 if is_town or is_hall else 1.8
 	if is_town or is_hall:
-		camera_rig.pitch_degrees = -22.0
-		camera_rig.distance = 8.0
+		# In the town a level look: the great tree, the towers and the sky islands stand high.
+		camera_rig.pitch_degrees = -12.0 if is_town else -22.0
+		camera_rig.distance = 8.6 if is_town else 8.0
 		camera_rig.max_distance = 15.0
 		camera_rig.height_offset = 1.5
 	else:
