@@ -41,7 +41,7 @@ void fragment() {
 	c = mix(c, vec3(1.0, 0.66, 0.12) * t.r, t.b);
 	if (snow_line > 0.0) {
 		float d = snow_line - ts_field(at.xz) + 0.04;
-		c = mix(c, ts_color(at.xz, d), 0.7 * high * smoothstep(-0.008, 0.008, d));
+		c = mix(c, ts_color(at.xz, d), 0.5 * high * smoothstep(-0.008, 0.008, d));
 	}
 	// Cards take the light of the ground they stand on, from either side.
 	NORMAL = normalize((VIEW_MATRIX * vec4(0.0, 1.0, 0.0, 0.0)).xyz);

@@ -126,8 +126,8 @@ func trees() -> void:
 	_body.name = "Trunks"
 	_body.collision_layer = 1
 	root.add_child(_body)
-	var most := int(108 * (0.5 + 0.5 * GameSettings.density_scale()))
-	for i in 1500:
+	var most := int(84 * (0.5 + 0.5 * GameSettings.density_scale()))
+	for i in 4000:
 		if places.size() >= most:
 			break
 		var p := Vector2.from_angle(rng.randf() * TAU) * sqrt(rng.randf()) * 127.0
@@ -248,7 +248,7 @@ func bushes() -> void:
 			var q := p + Vector2.from_angle(rng.randf() * TAU) * rng.randf_range(1.6, 3.2)
 			if rng.randf() < 0.5 * share and q.length() < 143.0:
 				_bush(q, rng.randf_range(0.8, 1.5))
-	for i in int(1050 * share):
+	for i in int(1900 * share):
 		var p := Vector2(rng.randf_range(-138.0, 138.0), rng.randf_range(-138.0, 138.0))
 		var off := TownGround.off(p)
 		if drift.get_noise_2dv(p * 1.4 + Vector2(60, 0)) > (0.10 if off < 6.0 else 0.17) and p.length() < 141.0:
@@ -270,7 +270,7 @@ func _bush(p: Vector2, size: float) -> void:
 func meadow(tree: SceneTree) -> void:
 	var places: Array = []
 	var share := GameSettings.density_scale()
-	var step := 2.5
+	var step := 2.2
 	var n := int(284.0 / step)
 	for j in n:
 		for i in n:
@@ -395,9 +395,9 @@ static func _clump_mesh() -> ArrayMesh:
 ## A bush: three leafy heads.
 static func _bush_mesh() -> ArrayMesh:
 	var m := TownLeaves.new()
-	m.crown(Vector3(0, 0.46, 0), Vector3(1.32, 1.14, 1.24), 8, 3, 0.0, 10.5, 0.70)
-	m.crown(Vector3(0.60, 0.33, 0.12), Vector3(1.06, 0.88, 1.04), 6, 2, 1.3, 10.5, 0.62)
-	m.crown(Vector3(-0.58, 0.37, -0.06), Vector3(1.10, 0.94, 1.08), 6, 2, 2.6, 10.5, 0.62)
+	m.crown(Vector3(0, 0.46, 0), Vector3(1.32, 1.14, 1.24), 9, 3, 0.0, 10.5, 0.70)
+	m.crown(Vector3(0.60, 0.33, 0.12), Vector3(1.06, 0.88, 1.04), 7, 2, 1.3, 10.5, 0.62)
+	m.crown(Vector3(-0.58, 0.37, -0.06), Vector3(1.10, 0.94, 1.08), 7, 2, 2.6, 10.5, 0.62)
 	return m.mesh()
 
 

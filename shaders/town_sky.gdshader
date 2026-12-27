@@ -6,6 +6,9 @@ render_mode diffuse_lambert, specular_disabled, cull_disabled, fog_disabled;
 //   UV.x = 10: a bird (VERTEX its shape, UV2.x how far out on the wing, UV2.y its flock)
 #include "res://shaders/town_far.gdshaderinc"
 
+// The festival's snow, on the trees on the hills (see town_snow.gdshaderinc).
+global uniform float snow_line;
+
 // The colour of the air between here and there, by the hour (TownSky): thicker than the fog,
 // which knows nothing of how far away the mountains really are.
 uniform vec3 air : source_color = vec3(0.6, 0.85, 0.95);
@@ -32,6 +35,9 @@ void vertex() {
 	}
 	vec3 eye = normalize(CAMERA_POSITION_WORLD - VERTEX);
 	COLOR.rgb = pow(COLOR.rgb, vec3(2.2));
+	if (kind == 4) {
+		COLOR.rgb = mix(COLOR.rgb, vec3(0.86, 0.91, 1.0), clamp(snow_line * 1.3, 0.0, 1.0) * smoothstep(0.35, 0.75, NORMAL.y));
+	}
 	float haze = 1.0 - exp(-0.0024 * distance(CAMERA_POSITION_WORLD, VERTEX));
 	COLOR.rgb *= 1.0 - haze;
 	float edge = 1.0 - abs(dot(NORMAL, eye));
