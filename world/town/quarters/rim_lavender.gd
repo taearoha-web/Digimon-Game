@@ -6,6 +6,7 @@ extends RefCounted
 const Kit := preload("res://world/town/quarters/rim_kit.gd")
 const IVORY := TownKit.IVORY
 const GOLD_TRIM := TownKit.TRIM_GOLD
+const BARK := Color("b28c6a")
 const WOOD := Color("b98052")
 const LILAC := Color("cba4f6")
 const LILAC_LOW := Color("9c70dc")
@@ -56,7 +57,7 @@ static func _field(t: TownBuild, c: Vector3, yaw: float) -> void:
 		if i == 8:
 			continue
 		var line := []
-		for p: Vector3 in Kit.arc(HUB.x, HUB.y, r, 0.36, -0.52, 1.25):
+		for p: Vector3 in Kit.arc(HUB.x, HUB.y, r, 0.36, -0.52, 1.5):
 			# The promenade's edge slants across the front.
 			var edge := 4.3 + 0.17 * p.x
 			var ok := p.z < edge and p.z > -27.0
@@ -73,7 +74,7 @@ static func _field(t: TownBuild, c: Vector3, yaw: float) -> void:
 			rows.append(line)
 	t.piece("LavenderRows", c, yaw, func(k: TownKit) -> void:
 		for line in rows:
-			Kit.row(k, line, 1.6, 0.62, Color("7fa868"), LILAC, 3.0), {"view": 125.0, "shadow": false})
+			Kit.row(k, line, 1.6, 0.62, Color("9ccc7c"), LILAC, 3.0), {"view": 125.0, "shadow": false})
 	var places: Array[Transform3D] = []
 	var tints: Array[Color] = []
 	for line in rows:
@@ -89,10 +90,10 @@ static func _field(t: TownBuild, c: Vector3, yaw: float) -> void:
 ## A tuft of lavender spikes.
 static func _spikes(k: TownKit) -> void:
 	k.sway = 1.4
-	for i in 9:
+	for i in 8:
 		var a := i * 2.4
 		var out := Vector3(cos(a), 0, sin(a))
-		var root := out * (0.08 + 0.06 * i)
+		var root := out * (0.08 + 0.065 * i)
 		var tip := out * (0.16 + 0.09 * i) + Vector3(0, 0.98 - 0.045 * i, 0)
 		var side := Vector3(-sin(a), 0, cos(a)) * 0.075
 		var mid := root.lerp(tip, 0.55)
@@ -307,12 +308,12 @@ static func _hives(k: TownKit) -> void:
 ## The blossom tree with the swing on its long bough.
 static func _swing_tree(k: TownKit) -> void:
 	k.of(TownKit.PAINT, func() -> void:
-		k.tube([Vector3(0, -0.1, 0), Vector3(0.15, 1.2, 0), Vector3(-0.1, 3.0, 0.1), Vector3(0.3, 5.2, 0)], [0.85, 0.52, 0.42, 0.26], TownKit.BARK, 8, TownKit.BARK.lightened(0.15))
-		k.tube([Vector3(-0.1, 2.9, 0.1), Vector3(-1.4, 3.9, 0.5), Vector3(-4.2, 4.3, 0.9)], [0.32, 0.24, 0.12], TownKit.BARK, 6, TownKit.BARK.lightened(0.15))
-		k.tube([Vector3(0, 3.4, 0), Vector3(1.4, 4.6, -0.4), Vector3(2.6, 5.2, -0.5)], [0.28, 0.2, 0.1], TownKit.BARK, 6)
+		k.tube([Vector3(0, -0.1, 0), Vector3(0.15, 1.2, 0), Vector3(-0.1, 3.0, 0.1), Vector3(0.3, 5.2, 0)], [0.85, 0.52, 0.42, 0.26], BARK, 8, BARK.lightened(0.15))
+		k.tube([Vector3(-0.1, 2.9, 0.1), Vector3(-1.4, 3.9, 0.5), Vector3(-4.2, 4.3, 0.9)], [0.32, 0.24, 0.12], BARK, 6, BARK.lightened(0.15))
+		k.tube([Vector3(0, 3.4, 0), Vector3(1.4, 4.6, -0.4), Vector3(2.6, 5.2, -0.5)], [0.28, 0.2, 0.1], BARK, 6)
 		for i in 5:
 			var a := i * 1.256
-			k.tube([Vector3(cos(a) * 0.4, 0.4, sin(a) * 0.4), Vector3(cos(a) * 1.2, 0.02, sin(a) * 1.2)], [0.24, 0.05], TownKit.BARK, 5))
+			k.tube([Vector3(cos(a) * 0.4, 0.4, sin(a) * 0.4), Vector3(cos(a) * 1.2, 0.02, sin(a) * 1.2)], [0.24, 0.05], BARK, 5))
 	var pink := Color("ffb8e4")
 	var low := Color("c878d8")
 	for p in [[0.3, 7.0, 0.0, 4.4, 3.4], [-1.9, 6.0, 0.7, 3.2, 2.4], [-4.0, 5.3, 0.9, 2.6, 1.9], [2.4, 6.0, -0.5, 3.2, 2.5], [0.4, 5.9, 1.9, 2.9, 2.1], [0.2, 6.0, -2.0, 3.0, 2.2], [-1.0, 8.0, 0.2, 2.6, 1.9]]:

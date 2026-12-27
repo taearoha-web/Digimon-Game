@@ -111,13 +111,15 @@ static func row(k: TownKit, line: Array, wide: float, high: float, low: Color, t
 		var side := Vector3(-ahead.z, 0, ahead.x)
 		if i > 0:
 			run += p.distance_to(line[i - 1])
-		var ends := 0.45 if i == 0 or i == n - 1 else 1.0
+		# Both ends slope to the ground, all leaves.
+		var last := i == 0 or i == n - 1
+		var ends := 0.25 if last else 1.0
 		var lump := (1.0 + 0.10 * sin(run * 2.1 + p.x)) * ends
 		for j in 5:
 			var s: float = shape[j][0]
 			var y: float = shape[j][1]
 			var normal := (side * s * 1.6 + Vector3(0, 0.25 + y, 0)).normalized()
-			k._p(p + side * s * wide * (0.94 + 0.06 * lump) + Vector3(0, y * high * lump, 0), normal, low.lerp(top, y), Vector2(run * dense, (j * 0.5) * dense * 0.6), y * 0.8)
+			k._p(p + side * s * wide * (0.94 + 0.06 * lump) + Vector3(0, y * high * lump, 0), normal, low.lerp(top, y * y * (0.15 if last else 1.0)), Vector2(run * dense, (j * 0.5) * dense * 0.6), y * 0.8)
 	for i in n - 1:
 		for j in 4:
 			var q := base + i * 5 + j
@@ -208,10 +210,42 @@ static func roses(k: TownKit, points: Array, size: float, cols: Array, out := Ve
 		i += 1
 
 
-## A round full blossom looking along `out`: outer petals as a saucer, a darker heart.
+## A blossom of five round petals looking along `out`, with a bud in its heart.
 static func bloom(k: TownKit, centre: Vector3, r: float, col: Color, out := Vector3.UP, kind := TownKit.PAINT) -> void:
 	var turn := Basis(Quaternion(Vector3.UP, out)) if out.dot(Vector3.UP) > -0.99 else Basis(Vector3.RIGHT, PI)
-	k.of(kind, func() -> void: k.lathe(centre, [[r, r * 0.1], [r * 0.6, r * 0.42], [0.0, r * 0.26]], col.lightened(0.25), 6, col.darkened(0.16), true, turn))
+	var was := k.kind
+	k.kind = kind
+	var spin := centre.x * 7.0 + centre.y * 5.0
+	var hub := k._p(centre + turn * Vector3(0, r * 0.05, 0), out, col.darkened(0.22))
+	for i in 10:
+		var a := spin + TAU * i / 10.0
+		var d := Vector3(cos(a), 0, sin(a))
+		var far := 1.0 if i % 2 else 0.72
+		k._p(centre + turn * (d * r * far + Vector3(0, r * (0.32 if i % 2 else 0.2), 0)), out + turn * d * 0.35, col.lightened(0.30) if i % 2 else col)
+	var bud := k._p(centre + turn * Vector3(0, r * 0.5, 0), out, col.lightened(0.35))
+	for i in 4:
+		var a := spin + TAU * i / 4.0
+		var d := Vector3(cos(a), 0, sin(a))
+		k._p(centre + turn * (d * r * 0.42 + Vector3(0, r * 0.22, 0)), out + turn * d, col.darkened(0.06))
+	for i in 10:
+		k.ix.append_array(PackedInt32Array([hub, hub + 1 + i, hub + 1 + (i + 1) % 10]))
+	for i in 4:
+		k.ix.append_array(PackedInt32Array([bud, bud + 1 + i, bud + 1 + (i + 1) % 4]))
+	k.kind = was
+
+
+## A tuft of `n` meadow flowers on thin stems, `h` high.
+static func tuft(k: TownKit, foot: Vector3, spread: float, cols: Array, n := 6, h := 0.5, seed_value := 0) -> void:
+	for i in n:
+		var a := i * 2.4 + seed_value
+		var out := Vector3(cos(a), 0, sin(a))
+		var top := foot + out * spread * sqrt((i + 0.5) / n) + Vector3(0, h * (0.75 + 0.35 * sin(a * 5.0)), 0)
+		var side := Vector3(-out.z, 0, out.x) * 0.035
+		var low := foot + out * spread * 0.7 * sqrt((i + 0.5) / n)
+		k.of(TownKit.PAINT, func() -> void:
+			k.tri(low - side, top, low + side, LEAF_LOW, LEAF, LEAF_LOW)
+			k.tri(low, low + out * 0.16 + Vector3(0, h * 0.45, 0) + side, low + out * 0.05 + side * 2.0, LEAF_LOW, LEAF, LEAF_LOW))
+		bloom(k, top, 0.15 + 0.04 * cos(a * 3.0), cols[i % cols.size()], (Vector3.UP + out * 0.4).normalized())
 
 
 ## A floor of planks `sx` by `sz` on the ground, the planks lying along x.
