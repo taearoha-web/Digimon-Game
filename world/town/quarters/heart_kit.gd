@@ -130,7 +130,7 @@ static func cloud(k: TownKit, centre: Vector3, size: Vector3, tones: Array, side
 				p.y *= 0.62
 			var up := clampf(d.y * 0.62 + 0.42 + 0.12 * sin(a * 3.0 + phase * 1.3), 0.0, 1.0)
 			var tone := under.lerp(mid, up * 2.0) if up < 0.5 else mid.lerp(top, up * 2.0 - 1.0)
-			k._p(centre + p, d / h, tone, Vector2(across * float(j) / float(sides), down * float(r) / float(rows)), 0.8)
+			k._p(centre + p, d / h, tone, Vector2(across * float(j) / float(sides) + 0.45 * sin((j % sides) * 1.7 + r * 2.9 + phase), down * float(r) / float(rows) + 0.6 * sin((j % sides) * 2.3 + r * 1.3 + phase)), 0.8)
 	for r in rows:
 		for j in sides:
 			var q := base + r * (sides + 1) + j
@@ -316,6 +316,24 @@ static func climber(k: TownKit, pts: Array, out: Vector3, cols: Array, spread :=
 			var b := a + j * 2.7
 			bloom(k, p + out * 0.26 + across * cos(b) * spread * 0.6 + Vector3(0, sin(b) * spread * 0.5, 0), 0.18, cols[(i + j) % cols.size()], (out + Vector3(0, 0.3, 0)).normalized())
 	k.kind = was
+
+
+## The strips of wall that close the slit between straight walls and the sagging eaves of a
+## TownKit.gable of the same measures (`w` across, `d` along the ridge, `rise`, `swoop`, `over`).
+static func eaves(k: TownKit, centre: Vector3, w: float, d: float, rise: float, tone: Color, swoop := 0.34, over := 0.5) -> void:
+	var t := over / (w * 0.5 + over)
+	var low := rise * (t - swoop * sin(t * PI) * 0.5) + swoop * 0.5 * pow(1.0 - t, 4.0)
+	for s: float in [-1.0, 1.0]:
+		var base := k.v.size()
+		for i in 5:
+			var u := float(i) * 0.5 - 1.0
+			var foot := centre + Vector3(s * w * 0.5, 0, u * d * 0.5)
+			var lift := u * d * 0.5 / (d * 0.5 + over)
+			k._p(foot, Vector3(s, 0, 0), tone)
+			k._p(foot + Vector3(0, low + 0.1 * rise * lift * lift - 0.05, 0), Vector3(s, 0, 0), tone.darkened(0.3))
+		for i in 4:
+			var q := base + i * 2
+			k.ix.append_array(PackedInt32Array([q + 2, q + 3, q + 1, q + 2, q + 1, q]) if s > 0.0 else PackedInt32Array([q, q + 1, q + 3, q, q + 3, q + 2]))
 
 
 # --- Water ------------------------------------------------------------------------------------
