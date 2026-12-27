@@ -164,10 +164,12 @@ func _chat() -> void:
 	check(said.size() >= 5, "after the window the lines come back (%d)" % said.size())
 	Game.world_chat.disconnect(record)
 	presence.free()
-	# A field speaker never says a village-only line.
+	# A field speaker never says a village-only line. (Anyone may tell of the town's sights,
+	# WorldChat.TOWN: one of its quarters is a village of mushroom houses.)
 	var village := 0
+	var lake := String(TownPlan.district("lake").name)
 	for seed_value in 400:
-		var line := WorldChat.line_for({"level": 6, "place": &"meadow"}, seed_value)
+		var line := WorldChat.line_for({"level": 6, "place": &"meadow"}, seed_value).replace(lake, "")
 		if line.contains("หมู่บ้าน"):
 			village += 1
 	check(village == 0, "a low-level player in a field never talks about the village (%d)" % village)
