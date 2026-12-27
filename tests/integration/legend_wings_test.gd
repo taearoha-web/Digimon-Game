@@ -286,7 +286,7 @@ func _hero_leader() -> void:
 	check(_pairs().size() == 1, "exactly one pair was minted (%d)" % _pairs().size())
 	check(Game.profile.inv.has(old), "the old wings went to the bag")
 	check(LegendWings.hold_of(W0) == {"g": WorldPlayers.ALPHA, "n": "", "s": 1}, "the record names the hero as the holder (%s)" % [LegendWings.hold_of(W0)])
-	check(awarded.size() == 1 and awarded[0].text.contains("หัวหน้ากิลด์") and awarded[0].text.contains(LegendWings.WEAR_TEXT), "the letter popup came once, in Thai")
+	check(awarded.size() == 1 and awarded[0].text.contains("หัวหน้ากิลด์") and awarded[0].text.contains(LegendWings.WEAR_TEXT), "the letter came once, in Thai")
 	check(not LegendWings.tick() and _pairs().size() == 1, "a second tick mints nothing more")
 	check(LegendWings.line_now().contains("Alpha") and LegendWings.line_now().contains("(คุณ)"), "the line names Alpha and the hero (%s)" % LegendWings.line_now())
 	# No lock: it comes off and goes back on like any wings.

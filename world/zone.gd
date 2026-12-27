@@ -2391,7 +2391,6 @@ func _drop_loot(mob: Mob) -> void:
 		_spawn_loot(ItemData.potion(("hp_" if rng.randf() < 0.6 else "mp_") + tier, 1), 0, from)
 	if float(loot.get("shard", 0.0)) > 0.0 and rng.randf() < SantaBox.jewel(float(loot.shard) * luck):
 		Game.tower_add_shards(1)
-		BattleVfx.floating_text(self, from + Vector3(0, 1.6, 0), "ผลึกห้วงวิบัติ +1", Color("c58aff"), 0.9)
 	if float(loot.get("wing", 0.0)) > 0.0 and rng.randf() < SantaBox.gear(float(loot.wing) * luck):
 		var pair := ItemData.wings(rng, String(ItemData.drop_class(class_id, rng)))
 		_spawn_loot(pair, 0, from)
@@ -2467,7 +2466,6 @@ func _weekly_drop(mob: Mob, from: Vector3) -> void:
 			drop.setup(item, 0, hero, from)
 			add_child(drop)
 			VfxKit.loot_beam(drop, WeeklyCollect.RANK_COLORS[WeeklyCollect.PIECES - 1], 10.0)
-			BattleVfx.floating_text(self, from + Vector3(0, 2.4, 0), "ของแรร์ระดับตำนาน! %s" % ItemData.name_of(item), WeeklyCollect.COLOR, 1.5)
 			Game.screen_flash.emit(WeeklyCollect.COLOR, 0.2)
 			Announcer.broadcast(WeeklyCollect.jackpot_text(String(Game.profile.get("name", "")), item), "jackpot")
 			continue
@@ -2537,7 +2535,6 @@ func _sky_isle_loot(mob: Mob, from: Vector3) -> void:
 			drop.setup(item, 0, hero, from)
 			add_child(drop)
 			VfxKit.loot_beam(drop, Color("ffd84a"), 10.0)
-			BattleVfx.floating_text(self, from + Vector3(0, 2.4, 0), "แจ็กพอต! %s" % ItemData.name_of(item), Color("ffd84a"), 1.5)
 			SkyIsleLoot.celebrate(item)
 			SkyIsleLoot.announce(item)
 			continue
@@ -2566,7 +2563,6 @@ func _heaven_loot(mob: Mob, from: Vector3) -> void:
 			drop.setup(item, 0, hero, from)
 			add_child(drop)
 			VfxKit.loot_beam(drop, Color("ffe08a"), 10.0)
-			BattleVfx.floating_text(self, from + Vector3(0, 2.4, 0), "อุปกรณ์ 500 ดาว! %s" % ItemData.name_of(item), Color("ffe08a"), 1.5)
 			_tell_drop(item, "อุปกรณ์ 500 ดาวตกแล้ว! %s" % ItemData.name_of(item))
 			continue
 		_spawn_loot(item, 0, from)
@@ -2592,7 +2588,6 @@ func _underworld_loot(mob: Mob, from: Vector3) -> void:
 			drop.setup(item, 0, hero, from)
 			add_child(drop)
 			VfxKit.loot_beam(drop, Color("ff5a3c"), 10.0)
-			BattleVfx.floating_text(self, from + Vector3(0, 2.4, 0), "%sตกแล้ว!" % ItemData.name_of(item), Color("ffb070"), 1.5)
 			_tell_drop(item, "%sตกแล้ว! ของชุด%sจาก%s" % [ItemData.name_of(item), ChaturGear.TAG, UnderworldData.TITLE])
 			continue
 		if UnderworldData.is_star500(item):
@@ -2600,7 +2595,6 @@ func _underworld_loot(mob: Mob, from: Vector3) -> void:
 			piece.setup(item, 0, hero, from)
 			add_child(piece)
 			VfxKit.loot_beam(piece, Star500Gear.COLOR, 10.0)
-			BattleVfx.floating_text(self, from + Vector3(0, 2.4, 0), "%sตกแล้ว!" % ItemData.name_of(item), Star500Gear.COLOR, 1.5)
 			_tell_drop(item, "%sตกแล้ว! ชุดดาว %d จาก%s" % [ItemData.name_of(item), Star500Gear.STARS, UnderworldData.TITLE])
 			continue
 		if UnderworldData.is_steed_horn(item):
@@ -2609,7 +2603,6 @@ func _underworld_loot(mob: Mob, from: Vector3) -> void:
 			add_child(horn)
 			var gold := MountData.info("dark_steed").color as Color
 			VfxKit.loot_beam(horn, gold, 10.0)
-			BattleVfx.floating_text(self, from + Vector3(0, 2.4, 0), "%sตกแล้ว!" % ItemData.name_of(item), gold, 1.5)
 			_tell_drop(item, "%sตกแล้ว! ใช้ทำ%sในเมนูสัตว์ขี่" % [ItemData.name_of(item), String(MountData.info("dark_steed").name)])
 			continue
 		_spawn_loot(item, 0, from)

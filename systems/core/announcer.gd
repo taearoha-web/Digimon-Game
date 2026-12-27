@@ -1,9 +1,7 @@
 class_name Announcer
 extends RefCounted
-## Server-wide announcements (a jackpot drop on เกาะลอยฟ้าเทพมังกร, the rare dragon): a
-## banner that slides across the top of the HUD (AnnounceBanner: gold for a jackpot, jade
-## for the rare dragon, queued when several arrive, with a short fanfare) and a system
-## line in the world chat, for everyone playing.
+## Server-wide announcements (a jackpot drop on เกาะลอยฟ้าเทพมังกร, the rare dragon): a system
+## line in the world chat, for everyone playing. Nothing pops up on the screen.
 ##
 ## Who hears what:
 ## - broadcast(text, kind) shows it in this game. A jackpot of the hero's own
@@ -32,7 +30,7 @@ const COLORS := {"jackpot": Color("ffd23a"), "rare": Color("7dffd8"), "crown": C
 ## The world chat's speaker of a system line (as WorldPresence's server messages).
 const SPEAKER := "ประกาศ"
 const TEXT_MAX := 120
-## The last announcements, newest last (tests and the banner's late joiners).
+## The last announcements, newest last (tests).
 const LOG_MAX := 20
 ## A relayed announcement of one player is heard at most this often (the server's own
 ## limit is tighter; this holds when it is not).
@@ -54,10 +52,9 @@ const ASCEND_EVERY := 15.0
 ## False while the announcement on its way is somebody else's (a world player's, or one
 ## that came over the network): it is shown here and never sent on.
 static var relay := true
-## false: tick() tells nothing (tests that count objects must not get a timed banner).
+## false: tick() tells nothing (tests that count objects must not get a timed line).
 static var ticking := true
 static var history: Array = []
-static var _sinks: Array[Callable] = []
 static var _heard := {}
 static var _sent_at := -100000
 static var _rare_told := -1
@@ -80,27 +77,12 @@ static func broadcast(text: String, kind := "jackpot") -> void:
 		_send_jackpot(line)
 
 
-## In this game only: the banner (every listener) and the world chat's system line.
+## In this game only: the world chat's system line.
 static func show(text: String, kind: String) -> void:
 	history.append({"text": text, "kind": kind, "at": Time.get_ticks_msec()})
 	while history.size() > LOG_MAX:
 		history.pop_front()
 	Game.world_chat.emit(SPEAKER, text, COLORS.get(kind, COLORS.jackpot))
-	for sink in _sinks.duplicate():
-		if sink.is_valid():
-			sink.call(text, kind)
-		else:
-			_sinks.erase(sink)
-
-
-## The HUD's banner listens here: sink(text, kind).
-static func listen(sink: Callable) -> void:
-	if not _sinks.has(sink):
-		_sinks.append(sink)
-
-
-static func unlisten(sink: Callable) -> void:
-	_sinks.erase(sink)
 
 
 ## One line of plain text: no control characters, at most TEXT_MAX characters.

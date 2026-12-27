@@ -3,8 +3,8 @@ extends Node
 ## The first five minutes: a new hero (below Lv.4, profile.flags["tut"] unfinished) is walked
 ## through the village step by step. An online world player joins the party as the guide
 ## (Game.party_invite forced, only when the party is empty) and talks through its bubble and
-## the world chat (PartyTalk.guide_line); every step shows a hint toast, repeated every
-## HINT_EVERY seconds while the step is pending, and the villager it sends the hero to has a
+## the world chat (PartyTalk.guide_line); every step says its hint there too (SPEAKER), again
+## every HINT_EVERY seconds while the step is pending, and the villager it sends the hero to has a
 ## "!", a gold mark on the minimap (TARGETS) and a gold arrow at the hero's feet (GuideArrow,
 ## which also shows the way to the first quest's monsters). Steps finish from the game state alone:
 ## 1 greeting, 2 a quest taken, 3 a potion bought, 4 the first field, 5 three kills and the
@@ -48,15 +48,11 @@ const HINT_QUEST := "ใช้สกิลที่ปุ่มรอบดา�
 const TARGETS := {2: "elder", 3: "shop", 4: "warp", 6: "elder"}
 const FINISH_BANNER := "จบบทสอนเล่น! ของขวัญ: ยาเลือด 5 ขวด"
 
-## The first words stand alone this long at most (the welcome, the way to the elder and its
-## one repetition): after it the rest comes even if the hero has not gone there.
-const LEAD_MAX := 30.0
+## Whose name the hints stand under in the world chat.
+const SPEAKER := "แนะนำ"
 
 ## TARGETS of the step in progress, "" for none: the village marks that villager.
 static var target := ""
-## A hint is being said right now: the toast lane shows it alone and longer (ToastLayer).
-static var speaking := false
-static var _lead_left := 0.0
 
 var main: Node
 ## The step in progress, 0 while nothing runs.
@@ -82,23 +78,10 @@ var _quest_told := false
 func _ready() -> void:
 	name = "Tutorial"
 	process_mode = Node.PROCESS_MODE_PAUSABLE
-	_lead_left = LEAD_MAX
-
-
-## A new hero has just arrived and is on the way to its first quest (steps 1 and 2): the
-## middle of the screen tells the welcome and where to go, nothing else. Other toasts and
-## announcements wait (ToastLayer, AnnounceBanner.hold); the chat has them at once.
-static func leading() -> bool:
-	if _lead_left <= 0.0 or not Game.playing or not Game.has_profile or Game.current_zone != &"town":
-		return false
-	var tut := int((Game.profile.get("flags", {}) as Dictionary).get(FLAG, 0))
-	return tut <= 2 and (Game.profile.get("quests", {}) as Dictionary).is_empty() and int(Game.profile.get("level", 1)) < START_BELOW
 
 
 func _process(delta: float) -> void:
 	_clock += delta
-	if step == 1 or step == 2:
-		_lead_left -= delta
 	if is_instance_valid(_arrow) or _goal.is_finite():
 		_point()
 	_tick -= delta
@@ -112,7 +95,6 @@ func _process(delta: float) -> void:
 
 func _exit_tree() -> void:
 	target = ""
-	_lead_left = 0.0
 
 
 ## The arrow at the hero's feet, once the step asks it to go somewhere.
@@ -178,7 +160,6 @@ func goal_at() -> Vector3:
 
 func _run() -> void:
 	if not _in_play():
-		_lead_left = LEAD_MAX
 		if step != 0:
 			_stop()
 		return
@@ -314,11 +295,9 @@ func _check() -> void:
 		_say(hint(step))
 
 
-## A hint in the toast lane.
+## A hint in the world chat (nothing pops up over the field).
 func _say(text: String) -> void:
-	speaking = true
-	Game.say(text, &"info")
-	speaking = false
+	Game.world_chat.emit(SPEAKER, text, CHAT_COLOR)
 
 
 ## Whether the step is done, read from the game state.
@@ -384,7 +363,7 @@ func _finish() -> void:
 	flags.erase(POTIONS_FLAG)
 	shown.append(FINISH_BANNER)
 	Game.give_or_store(ItemData.potion("hp_s", GIFT))
-	Game.say(FINISH_BANNER, &"success")
+	_say(FINISH_BANNER)
 	_guide_say(PartyTalk.guide_line(LAST_STEP + 1))
 	var g := guide
 	var leaves := guide_forced and not _hero_invited

@@ -303,17 +303,13 @@ func _record() -> void:
 	pin(t)
 	_hero(45)
 	var th := WeeklyCollect.theme_index(WeeklyCollect.week_of(t))
-	var heard: Array = []
-	var sink := func(item: Dictionary, info: Dictionary): heard.append([item, info])
-	WeeklyCollect.listen(sink)
 	var item := WeeklyCollect.piece(th, 3)
 	Game.add_item(item)
 	WeeklyCollect.picked(item)
 	check(WeeklyCollect.points() == WeeklyCollect.POINTS[3] and int(WeeklyCollect.data().got[3]) == 1, "a picked-up piece of the week scores its points")
-	check(heard.size() == 1 and int(heard[0][1].rank) == 3 and int(heard[0][1].kinds) == 1 and int(heard[0][1].have) == 1, "the pop-up hears it with the set progress")
+	check(WeeklyCollect.owned(th, 3) == 1 and WeeklyCollect.kinds_owned(th) == 1, "and counts to the week's set")
 	WeeklyCollect.picked(WeeklyCollect.piece(posmod(th + 3, 8), 4))
 	check(WeeklyCollect.points() == WeeklyCollect.POINTS[3], "another theme's piece scores nothing")
-	WeeklyCollect.unlisten(sink)
 	Game.profile.flags[WeeklyCollect.SETS_FLAG] = 2
 	Game.profile.flags[WeeklyCollect.THEMES_FLAG] = 0xFF
 	WeeklyCollect.data()["ex"] = {"set": 2, "p1": 4, "gone": 1}
@@ -467,16 +463,3 @@ func _ui() -> void:
 	check(again != null and again.disabled, "and the button is off without a set")
 	menu.close_menu()
 	menu.queue_free()
-	var popup := WeeklyDropPopup.new()
-	popup.size = Vector2(WeeklyDropPopup.WIDTH, WeeklyDropPopup.HEIGHT)
-	add_child(popup)
-	await get_tree().process_frame
-	var item := WeeklyCollect.piece(th, 4)
-	Game.add_item(item)
-	WeeklyCollect.picked(item)
-	WeeklyCollect.picked(WeeklyCollect.piece(th, 0))
-	WeeklyCollect.picked(WeeklyCollect.piece(th, 0))
-	check(popup.shown.size() == 1 and popup.queue.size() == 1 and int(popup.queue[0].item.count) == 2, "the pop-up shows one at a time and adds up the same piece")
-	check((popup.find_child("PieceName", true, false) as Label).text.contains(ItemData.name_of(item)), "it names the piece")
-	popup.queue_free()
-	await get_tree().process_frame

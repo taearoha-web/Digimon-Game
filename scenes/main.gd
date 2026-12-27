@@ -70,7 +70,9 @@ func _ready() -> void:
 	fade_layer.add_child(_fade)
 	_loading = TravelScreen.new()
 	_fade.add_child(_loading)
-	add_child(ToastLayer.new())
+	var answers := ToastLayer.new()
+	answers.in_screen = _in_screen
+	add_child(answers)
 	var flash_layer := CanvasLayer.new()
 	flash_layer.layer = 80
 	add_child(flash_layer)
@@ -84,7 +86,6 @@ func _ready() -> void:
 		create_tween().tween_property(_flash, "color:a", 0.0, 0.35))
 	Game.ending_requested.connect(show_ending)
 	Game.profile_imported.connect(_reload_imported_profile, CONNECT_DEFERRED)
-	Game.legend_wings_awarded.connect(show_legend_letter)
 	hud = HUD.new()
 	hud.visible = false
 	add_child(hud)
@@ -233,17 +234,11 @@ func _ready() -> void:
 	trade.busy_check = duel.is_active
 	duel.busy_check = trade.is_open
 	Game.leveled_up.connect(_on_level_up)
-	Game.achievement_earned.connect(func(id: String):
-		var entry := Achievements.entry(id)
-		if not entry.is_empty() and not Tutorial.leading():
-			hud.show_banner("ความสำเร็จ: %s" % String(entry.name)))
 	Game.paragon_leveled.connect(func(level: int):
-		hud.show_banner("ระดับเหนือเลเวล ดาว %d!" % level)
 		Game.say("ได้แต้มดาว +1 ใช้ได้ที่ต้นไม้ดาว (เมนูตัวละคร)", &"success")
 		AudioManager.play_sfx(&"level_up")
 		# ★300 opens the God promotion at the Job Master.
 		if level >= JobData.GOD_STARS and Game.adv() == JobData.GOD_ADV - 1 and Game.class_id() != ClassData.LEGACY:
-			hud.show_banner("ถึงดาว %d! เปลี่ยนอาชีพขั้นเทพเจ้าได้แล้ว!" % JobData.GOD_STARS)
 			Game.say("ไปหาปรมาจารย์ผู้เปลี่ยนชะตา เพื่อเลื่อนขั้นเป็น \"%s\"" % JobData.god_name(Game.class_id()), &"quest"))
 	# The closed ones take no part in drawing.
 	var rest := LayerRest.new()
@@ -575,7 +570,9 @@ func go(zone_id: StringName, instant := false, warping := false) -> void:
 		if not dialog.is_open:
 			dialog.say(speaker, text))
 	z.dungeon_finished.connect(func(result: Dictionary): dungeon_screen.show_result(result))
-	z.banner_requested.connect(func(text: String): hud.show_banner(text))
+	z.banner_requested.connect(func(text: String):
+		if _fight_word(text):
+			hud.show_banner(text))
 	# The zone builds a slice per frame behind the black fade (no long freeze); wait for it,
 	# then let two frames draw it once (first-draw shader/texture work) before fading in.
 	if not z.is_built:
@@ -601,27 +598,6 @@ func _fade_to(alpha: float, duration: float) -> void:
 	var tween := create_tween()
 	tween.tween_property(_fade, "modulate:a", alpha, duration)
 	await tween.finished
-
-
-## The letter that comes with a pair of the Legendary Guild Wings (LegendWings): who gave
-## it and why, the pair's name and that it is worn for good.
-func show_legend_letter(item: Dictionary, text: String) -> void:
-	var box := UIUtil.vbox(10)
-	var title := UIUtil.label(ItemData.name_of(item), &"SubHeaderLabel")
-	title.add_theme_color_override("font_color", LegendWings.COLOR)
-	title.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	box.add_child(title)
-	var body := UIUtil.label(text, &"BoldLabel")
-	body.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	body.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	box.add_child(body)
-	for line in ItemData.detail_lines(item):
-		var row := UIUtil.label(line, &"SmallLabel")
-		row.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-		box.add_child(row)
-	var view := get_viewport().get_visible_rect().size
-	var sheet := OverlaySheet.open(hud, "จดหมายจากลีกกิลด์", box, Vector2(minf(720.0, maxf(420.0, view.x - 60.0)), minf(520.0, maxf(360.0, view.y - 60.0))))
-	sheet.name = "LegendLetter"
 
 
 func show_ending() -> void:
@@ -820,6 +796,23 @@ func _screen_open() -> bool:
 		or (online_screen != null and online_screen.is_open) or (online_stall != null and online_stall.is_open) or (friends_screen != null and friends_screen.is_open)
 
 
+## A screen the player presses things in is up: their answers show there (ToastLayer).
+func _in_screen() -> bool:
+	return not Game.playing or player_card.is_open or (_screen_open() and not _traveling)
+
+
+## Nothing is told over the field while the hero walks and hunts. What a fight it chose to
+## enter runs by still shows: the count-in and the result, a trial's or a dungeon's calls.
+## (The guild war and the maze have their boards.)
+func _fight_word(text: String) -> bool:
+	if text.is_valid_int() or text.ends_with("!!") or duel.is_active() or OnlineDuel.RESULTS.values().has(text):
+		return true
+	var data: Dictionary = zone.data if zone != null else {}
+	if data.get("guildwar", false) or data.get("maze", false):
+		return false
+	return ["arena", "pvp", "tower", "ascend_trial", "story_stage"].any(func(key): return bool(data.get(key, false)))
+
+
 ## Walk up to a world player and tap them: their card, to ask them into the party.
 func _on_world_tapped(at: Vector2) -> void:
 	if zone == null or not zone.is_built or _screen_open() or not is_instance_valid(zone.hero) or zone.hero.is_dead():
@@ -851,14 +844,12 @@ func _on_level_up(level: int) -> void:
 	# Several levels can come at once: what each of them opens is told.
 	var gain := maxi(1, Game.level_gain)
 	var before_level := level - gain
-	hud.show_banner("เลเวลอัป! Lv.%d" % level)
 	Game.say("ได้แต้มสถานะ +%d (เปิดเมนูเพื่อใช้)" % (Game.STAT_POINTS_PER_LEVEL * gain), &"success")
 	for skill in Game.skill_pool():
 		if int(skill.level) > before_level and int(skill.level) <= level:
 			if Game.skill_unlocked(skill) and int(skill.get("stage", 0)) > 0:
 				# A skill line evolved (ClassData.has_lines): same slot, same stars.
 				var before: Dictionary = ClassData.line_stages(Game.class_id(), ClassData.rank_id(skill))[int(skill.stage) - 1]
-				hud.show_banner("สกิลวิวัฒน์! %s → %s" % [before.name, skill.name])
 				Game.say("สกิล %s วิวัฒน์เป็น %s! (ช่องเดิม ดาวเดิม)" % [before.name, skill.name], &"quest")
 			elif Game.skill_unlocked(skill):
 				# It takes an empty slot of its kind by itself (Game.fill_loadout).
@@ -872,7 +863,6 @@ func _on_level_up(level: int) -> void:
 			var why := Game.book_problem(stage)
 			Game.say("ท่า %s เรียนได้แล้วจาก%s (ปรมาจารย์สกิลขาย %d เหรียญ)%s" % [stage.name, SkillBook.name_of({"id": String(stage.id)}), SkillBook.price(stage), "" if why == "" else " · " + why], &"quest")
 	if Game.class_id() != ClassData.LEGACY and Game.adv() < JobData.GOD_ADV and level >= Game.next_step_level() and before_level < Game.next_step_level() and Game.next_step_stars() <= int(Game.paragon().level):
-		hud.show_banner("เปลี่ยนอาชีพขั้นต่อไปได้แล้ว!")
 		Game.say("สกิลเลเวล %d ขึ้นไปต้องเปลี่ยนอาชีพ ไปหาปรมาจารย์ผู้เปลี่ยนชะตา" % Game.next_step_level(), &"quest")
 
 
@@ -1145,7 +1135,6 @@ func _talk_pet_keeper() -> void:
 ## The pet was chosen at the keeper: it comes out at once and walks with the hero.
 func _on_pet_chosen(id: String) -> void:
 	var pet := PetData.get_pet(id)
-	hud.show_banner("ได้สัตว์เลี้ยง: %s!" % String(pet.name))
 	Game.say("%s จะเดินตามคุณทุกแมพและช่วยสู้อัตโนมัติ" % String(pet.name), &"success")
 	if zone != null and is_instance_valid(zone.hero):
 		var fresh := zone.spawn_pet()
@@ -1215,7 +1204,6 @@ func _confirm_advance() -> void:
 		return
 	VfxKit.level_up(zone, zone.hero.global_position)
 	AudioManager.play_sfx(&"quest_complete")
-	hud.show_banner("เปลี่ยนอาชีพ: %s!" % Game.class_data().name)
 	if Game.is_god():
 		Game.say("ก้าวสู่ความเป็นเทพ! \"%s\" — %s พลังทุกด้านพุ่งสูงขึ้น" % [Game.class_data().name, Game.class_data().title], &"success")
 	else:

@@ -1163,10 +1163,16 @@ func _on_kicked(msg: Dictionary) -> void:
 		_attempt = 0
 		return
 	match reason:
-		"elsewhere": Game.say("บัญชีนี้เข้าเล่นออนไลน์จากที่อื่น จึงตัดการเชื่อมต่อที่นี่", &"warning")
-		"old_world": Game.say("โลกเปิดใหม่แล้ว กรุณาโหลดหน้าเกมใหม่เพื่อเล่นต่อ", &"warning")
-		_: Game.say("ถูกตัดการเชื่อมต่อออนไลน์", &"warning")
+		"elsewhere": _note("บัญชีนี้เข้าเล่นออนไลน์จากที่อื่น จึงตัดการเชื่อมต่อที่นี่")
+		"old_world": _note("โลกเปิดใหม่แล้ว กรุณาโหลดหน้าเกมใหม่เพื่อเล่นต่อ")
+		_: _note("ถูกตัดการเชื่อมต่อออนไลน์")
 	_kicked = true
+
+
+## What the player must be able to read again later: in the world chat too.
+func _note(text: String) -> void:
+	Game.say(text, &"warning")
+	Game.post_chat("world", OnlineTrade.LOG_SPEAKER, text, OnlineTrade.LOG_COLOR)
 
 
 func _is_member(id: String) -> bool:

@@ -106,8 +106,6 @@ const TIER_NAMES: Array[String] = ["มือใหม่ (ต่ำกว่า
 ## Tests of the progression maths switch every event off with WorldEvents.festival_enabled;
 ## this switches only the weekly collection off.
 static var enabled := true
-## The HUD's drop pop-up listens here: sink(item, info) for a piece the hero picked up.
-static var _sinks: Array[Callable] = []
 ## Per AI player and week: its played minutes at the week's start.
 static var _week_minutes := {}
 ## The other save slots' event records (account_alts), by slot: {stamp, ms, name, recs}.
@@ -322,7 +320,7 @@ static func points(t := -1.0) -> int:
 
 
 ## A piece the hero picked up (LootDrop): its points for the week (a piece of the week's
-## theme only) and the drop pop-up.
+## theme only).
 static func picked(item: Dictionary) -> void:
 	if not Game.has_profile or not is_piece(item):
 		return
@@ -336,21 +334,6 @@ static func picked(item: Dictionary) -> void:
 		got[at.y] = int(got[at.y]) + count
 		d["got"] = got
 		Game.mark_dirty()
-	var info := {"rank": at.y, "have": owned(at.x, at.y), "kinds": kinds_owned(at.x), "theme": String(THEMES[at.x].name)}
-	for sink in _sinks.duplicate():
-		if sink.is_valid():
-			sink.call(item, info)
-		else:
-			_sinks.erase(sink)
-
-
-static func listen(sink: Callable) -> void:
-	if not _sinks.has(sink):
-		_sinks.append(sink)
-
-
-static func unlisten(sink: Callable) -> void:
-	_sinks.erase(sink)
 
 
 ## How many of piece k of theme `th` the hero carries (the bag).

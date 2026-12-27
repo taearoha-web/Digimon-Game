@@ -177,8 +177,8 @@ func _welcome() -> void:
 	presence.queue_free()
 
 
-## Milestones: every one is a line in the world chat, a toast at most every TOAST_GAP (the
-## opening day, when everyone climbs at once); what happened while the game slept is not told.
+## Milestones: every one is a line in the world chat and never a toast; what happened while
+## the game slept is not told.
 func _milestones() -> void:
 	var lines: Array[String] = []
 	var toasts: Array[String] = []
@@ -187,7 +187,6 @@ func _milestones() -> void:
 	Game.world_chat.connect(listen)
 	Game.toast.connect(toast)
 	WorldPresence._seen.clear()
-	WorldPresence._toast_at = -INF
 	WorldPresence._low_at = -INF
 	var presence := WorldPresence.new()
 	add_child(presence)
@@ -218,12 +217,9 @@ func _milestones() -> void:
 		presence._announce(at.call(i, 100, 0), t + 5.0)
 	var reached := lines.filter(func(l): return l.contains("ถึงเลเวล 100"))
 	check(reached.size() == 3, "each one's Lv.100 is in the world chat (%s)" % [lines])
-	check(toasts.size() == 1, "three at once are one toast (%s)" % [toasts])
-	WorldPresence.clock_offset += WorldPresence.TOAST_GAP + 1.0
-	presence._announce(at.call(0, 100, 50), t + WorldPresence.TOAST_GAP + 6.0)
-	check(toasts.size() == 2 and toasts[-1].contains("ถึง 50 ดาว"), "a later one is a toast again (%s)" % [toasts])
+	presence._announce(at.call(0, 100, 50), t + 186.0)
+	check(lines[-1].contains("ถึง 50 ดาว") and toasts.is_empty(), "and the stars too, none of them on the screen (%s)" % [toasts])
 	lines.clear()
-	toasts.clear()
 	WorldPresence._old_news = true
 	presence._announce(at.call(1, 100, 100), t + 7200.0)
 	WorldPresence._old_news = false
@@ -234,7 +230,6 @@ func _milestones() -> void:
 	Game.world_chat.disconnect(listen)
 	Game.toast.disconnect(toast)
 	WorldPresence._seen.clear()
-	WorldPresence._toast_at = -INF
 	WorldPresence.clock_offset = 0.0
 	presence.queue_free()
 

@@ -85,6 +85,7 @@ func _ready() -> void:
 	await get_tree().process_frame
 	check(asked.is_empty(), "a finger that slid off the button does not press it (%s)" % [asked])
 	# An event button of the box under the minimap.
+	hud._open_events(true)
 	hud._update_event_box(float(Time.get_unix_time_from_datetime_dict({"year": 2026, "month": 11, "day": 27, "hour": 12, "minute": 0, "second": 0}) - WorldPlayers.TZ))
 	for i in 2:
 		await get_tree().process_frame
@@ -98,8 +99,10 @@ func _ready() -> void:
 	check(not hud.joystick.is_active, "the stick lets go")
 	await tap(0, middle(menu))
 	check(asked == [&"inventory"], "one finger again: once (%s)" % [asked])
-	# What only speaks (toasts, banners, news, a rare find) takes no tap from what it covers.
+	# What only speaks (an answer in a screen, a fight's word) takes no tap from what it covers.
 	var toasts := ToastLayer.new()
+	var screen := [false]
+	toasts.in_screen = func() -> bool: return screen[0]
 	add_child(toasts)
 	var under := CanvasLayer.new()
 	under.layer = 60
@@ -108,7 +111,16 @@ func _ready() -> void:
 	under.add_child(button)
 	var pressed := [0]
 	button.pressed.connect(func(): pressed[0] += 1)
+	Game.toast.emit("เขากวางเรืองแสงตกแล้ว!", &"item")
+	check(toasts._stack.get_child_count() == 0, "nothing pops up over the field")
+	screen[0] = true
+	toasts._pressed_at = -INF
+	Game.toast.emit("ประกาศ: ข่าว", &"info")
+	check(toasts._stack.get_child_count() == 0, "nor over a screen by itself")
+	await tap(1, Vector2(700, 40))
+	Game.toast.emit("เหรียญไม่พอ", &"warning")
 	Game.toast.emit("กระเป๋าเต็ม! ขายหรือฝากของก่อนนะ", &"warning")
+	check(toasts._stack.get_child_count() == 1, "what was pressed in a screen is answered there, one line")
 	hud.show_banner("เลเวลอัป! Lv.%d" % 12)
 	for i in 3:
 		await get_tree().process_frame
@@ -119,10 +131,14 @@ func _ready() -> void:
 	await tap(0, middle(button))
 	check(pressed[0] == 2, "and a tap (%d)" % pressed[0])
 	var takers: Array[String] = []
-	for root in [toasts, hud.announce, hud.weekly_popup, hud._banner]:
+	for root in [toasts, hud._banner]:
 		for c in ([root] if root is Control else []) + (root as Node).find_children("*", "Control", true, false):
 			if (c as Control).mouse_filter != Control.MOUSE_FILTER_IGNORE:
 				takers.append("%s (%s)" % [(c as Node).get_path().get_concatenated_names().right(60), (c as Node).get_class()])
 	check(takers.is_empty(), "nothing of them listens to the mouse: %s" % [takers])
+	screen[0] = false
+	await get_tree().process_frame
+	await get_tree().process_frame
+	check(toasts._stack.get_child_count() == 0, "back in the field it is gone at once")
 	print("HUD TWO FINGERS: %s | %d checks, %d failures" % ["PASS" if failures.is_empty() else "FAIL", checks, failures.size()])
 	get_tree().quit(1 if not failures.is_empty() else 0)

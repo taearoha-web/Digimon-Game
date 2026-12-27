@@ -367,7 +367,6 @@ func _revive() -> void:
 
 func level_up_fx() -> void:
 	VfxKit.level_up(field, global_position)
-	BattleVfx.floating_text(field, global_position + Vector3(0, 3.1, 0), "เลเวลอัป!", Color("8ff0ff"), 1.3)
 	refresh()
 
 

@@ -1,8 +1,7 @@
 extends Node
 ## Server-wide announcements and the living isle (headless):
-## - Announcer.broadcast: the kinds, plain one-line text, the world chat's system line;
-## - AnnounceBanner: one line at a time, the queue (order, cap, no doubles), the colours,
-##   a long line scrolling, the hold switch, its strip clear of the HUD's other pieces;
+## - Announcer.broadcast: the kinds, plain one-line text, the world chat's system line,
+##   nothing on the screen;
 ## - the online relay: the hero's jackpot goes out as fields only, exactly the frame the
 ##   worker's node test relays (hosting/worker/tests/announce_fixture.json), and the
 ##   server's frame becomes a Thai line written here; hostile frames change nothing;
@@ -66,7 +65,6 @@ func _ready() -> void:
 	ZoneData.ensure()
 	Game.world_chat.connect(func(speaker: String, text: String, color: Color): chat.append([speaker, text, color]))
 	_broadcast()
-	await _banner()
 	_relay()
 	_isle_players()
 	_luck()
@@ -79,113 +77,29 @@ func _ready() -> void:
 func _broadcast() -> void:
 	Announcer.reset()
 	chat.clear()
-	var heard: Array = []
-	var sink := func(text: String, kind: String): heard.append([text, kind])
-	Announcer.listen(sink)
-	Announcer.listen(sink)
+	var toasts: Array = []
+	var toast := func(text: String, _kind: StringName): toasts.append(text)
+	Game.toast.connect(toast)
+	var heard := func(i: int) -> Array: return [Announcer.history[i].text, Announcer.history[i].kind]
 	Announcer.broadcast("ลูน่า ได้รับ ดาบเทพมังกร จากเกาะลอยฟ้าเทพมังกร!")
-	check(heard.size() == 1 and heard[0][1] == "jackpot", "a listener hears it once, a jackpot by default")
-	check(chat.size() == 1 and chat[0][0] == Announcer.SPEAKER and chat[0][1] == heard[0][0] and chat[0][2] == Announcer.COLORS.jackpot, "a gold system line in the world chat")
+	check(Announcer.history.size() == 1 and heard.call(0)[1] == "jackpot", "told once, a jackpot by default")
+	check(chat.size() == 1 and chat[0][0] == Announcer.SPEAKER and chat[0][1] == heard.call(0)[0] and chat[0][2] == Announcer.COLORS.jackpot, "a gold system line in the world chat")
 	Announcer.broadcast("มังกรมาแล้ว", "rare")
-	check(heard.size() == 2 and heard[1][1] == "rare" and chat[1][2] == Announcer.COLORS.rare and Announcer.COLORS.rare != Announcer.COLORS.jackpot, "the rare dragon's is jade")
+	check(Announcer.history.size() == 2 and heard.call(1)[1] == "rare" and chat[1][2] == Announcer.COLORS.rare and Announcer.COLORS.rare != Announcer.COLORS.jackpot, "the rare dragon's is jade")
 	Announcer.broadcast("x", "gm")
 	Announcer.broadcast("", "jackpot")
 	Announcer.broadcast("   \n\t ", "rare")
-	check(heard.size() == 2 and chat.size() == 2, "an unknown kind or an empty text is not shown")
+	check(Announcer.history.size() == 2 and chat.size() == 2, "an unknown kind or an empty text is not shown")
 	Announcer.broadcast("บรรทัดแรก\nบรรทัดสอง\t" + "ก".repeat(400))
-	var long := String(heard[2][0])
+	var long := String(heard.call(2)[0])
 	check(not long.contains("\n") and not long.contains("\t") and long.length() <= Announcer.TEXT_MAX, "one plain line, at most %d characters (%d)" % [Announcer.TEXT_MAX, long.length()])
 	check(Announcer.history.size() == 3 and String(Announcer.history[-1].text) == long, "kept in the history")
 	for i in Announcer.LOG_MAX + 5:
 		Announcer.show("ข่าว %d" % i, "jackpot")
 	check(Announcer.history.size() == Announcer.LOG_MAX, "the history is capped")
-	Announcer.unlisten(sink)
-	Announcer.broadcast("หลังเลิกฟัง")
-	check(heard.size() == 3 + Announcer.LOG_MAX + 5, "a listener that left hears no more")
+	check(toasts.is_empty(), "nothing of it pops up on the screen (%s)" % [toasts])
+	Game.toast.disconnect(toast)
 	check(Announcer.KINDS == ["jackpot", "rare", "crown", "ascend", "fox"], "the five kinds (หนึ่งในใต้หล้า's crown: MazeCrown; a world player's Ascension)")
-
-
-func _banner() -> void:
-	Announcer.reset()
-	var strip := AnnounceBanner.new()
-	strip.size = Vector2(HUD.ANNOUNCE_WIDTH, AnnounceBanner.HEIGHT)
-	strip.position = Vector2(200, 84)
-	add_child(strip)
-	strip.speed = 6.0
-	# The first frames after loading are long ones: let them pass before timing a slide.
-	for i in 5:
-		await get_tree().process_frame
-	check(strip.mouse_filter == Control.MOUSE_FILTER_IGNORE and strip.clip_contents, "the strip takes no touches and clips its line")
-	Announcer.broadcast("ก ได้รับ อาวุธเทพมังกร!")
-	check(String(strip.current.get("text", "")) == "ก ได้รับ อาวุธเทพมังกร!" and strip.queue.is_empty(), "an announcement starts at once on a free strip")
-	check(strip._icon.text == AnnounceBanner.ICONS.jackpot and strip._pill.visible, "a jackpot's star")
-	var border := (strip._pill.get_theme_stylebox("panel") as StyleBoxFlat).border_color
-	check(border == Announcer.COLORS.jackpot, "gold for a jackpot")
-	Announcer.broadcast("มังกรแก้วเจ็ดสี ปรากฏตัวแล้ว!", "rare")
-	Announcer.broadcast("ข ได้รับ ปีกเทพมังกร!")
-	Announcer.broadcast("ข ได้รับ ปีกเทพมังกร!")
-	Announcer.broadcast("ก ได้รับ อาวุธเทพมังกร!")
-	check(strip.queue.size() == 2 and String(strip.queue[0].kind) == "rare", "the next ones wait in order; the same line is not queued twice")
-	# Once it has slid in it rests inside the strip.
-	var area := strip.get_global_rect()
-	for i in 400:
-		if absf(strip.pill_rect().get_center().x - area.get_center().x) < 2.0:
-			break
-		await get_tree().process_frame
-	var pill := strip.pill_rect()
-	check(pill.size.x > 0.0 and pill.position.x >= area.position.x - 1.0 and pill.end.x <= area.end.x + 1.0 and absf(pill.get_center().x - area.get_center().x) < 4.0, "held in the middle of its strip (%s in %s)" % [pill, area])
-	for i in 2000:
-		if String(strip.current.get("kind", "")) == "rare":
-			break
-		await get_tree().process_frame
-	check(String(strip.current.get("kind", "")) == "rare" and strip._icon.text == AnnounceBanner.ICONS.rare, "then the rare dragon's turn")
-	border = (strip._pill.get_theme_stylebox("panel") as StyleBoxFlat).border_color
-	check(border == Announcer.COLORS.rare, "jade for the rare dragon")
-	for i in 4000:
-		if strip.current.is_empty() and strip.queue.is_empty():
-			break
-		await get_tree().process_frame
-	check(strip.current.is_empty() and strip.queue.is_empty() and not strip._pill.visible and strip.shown.size() == 3, "all three were shown, the strip is empty again (%d)" % strip.shown.size())
-	# A flood: at most QUEUE_MAX wait.
-	strip.hold = true
-	for i in AnnounceBanner.QUEUE_MAX + 7:
-		Announcer.show("แจ็กพอตที่ %d" % i, "jackpot")
-	check(strip.current.is_empty() and strip.queue.size() == AnnounceBanner.QUEUE_MAX, "held back: nothing starts, at most %d wait" % AnnounceBanner.QUEUE_MAX)
-	check(String(strip.queue[-1].text).ends_with("%d" % (AnnounceBanner.QUEUE_MAX + 6)), "the newest are kept")
-	strip.hold = false
-	await get_tree().process_frame
-	await get_tree().process_frame
-	check(not strip.current.is_empty(), "released: the next one starts")
-	strip.queue.clear()
-	for i in 2000:
-		if strip.current.is_empty():
-			break
-		await get_tree().process_frame
-	# A line wider than the strip scrolls across instead of stopping in the middle.
-	strip.size.x = 260.0
-	Announcer.show("ผู้เล่นชื่อยาวมาก ได้รับ อาวุธเทพมังกรแห่งตำนานสายฟ้า จากเกาะลอยฟ้าเทพมังกร!", "jackpot")
-	await get_tree().process_frame
-	check(strip._pill.size.x > strip.size.x, "a long line is wider than a narrow strip")
-	var first_x := strip._pill.position.x
-	for i in 2000:
-		if strip._pill.position.x < 0.0:
-			break
-		await get_tree().process_frame
-	check(strip._pill.position.x < first_x and strip._pill.position.x < 0.0 and strip._pill.visible, "so it scrolls across")
-	# Its place on a phone (1558 x 720 canvas): clear of the toasts, the chip, the skills and the chat.
-	var frame := Vector2(1558, 720)
-	var rect := Rect2((frame.x - HUD.ANNOUNCE_WIDTH) * 0.5, HUD.ANNOUNCE_TOP, HUD.ANNOUNCE_WIDTH, AnnounceBanner.HEIGHT)
-	check(rect.end.y + 16.0 <= HUD.BANNER_TOP + 16.0, "above the zone banner")
-	AnnounceBanner.band_bottom = rect.end.y + 16.0
-	check(ToastLayer.lane_top() >= rect.end.y + 16.0, "the toasts start under a banner that is up")
-	AnnounceBanner.band_bottom = 0.0
-	check(ToastLayer.lane_top() == ToastLayer.TOP, "and where they always did without one")
-	check(not rect.intersects(HUD.event_chip_rect(frame, 0.0, Vector2(420, 90))) and rect.end.y < HUD.TRACKER_TOP, "clear of the tracker and the event chip")
-	check(rect.end.y < frame.y * 0.5, "in the top half: nowhere near the skill buttons or the chat")
-	strip.queue_free()
-	await get_tree().process_frame
-	Announcer.show("ไม่มีแถบแล้ว", "jackpot")
-	check(true, "an announcement without a banner is harmless")
 
 
 func _relay() -> void:

@@ -1,19 +1,16 @@
 class_name ToastLayer
 extends CanvasLayer
-## Stacked, auto-dismissing notifications driven by Game.toast.
+## The answers to what the player pressed in a menu, a shop or another screen (Game.toast):
+## one short line at the top of that screen, gone by itself. Nothing ever pops up over the
+## play field: drops, levels, points, the server's news and the like are silent there (the
+## bag, the menu and the world chat have them).
 
-const MAX_VISIBLE := 4
-const LIFETIME := 2.6
-## The tutorial's hints (Tutorial.speaking) are whole sentences for one who reads them the
-## first time; a new one takes the place of the last.
-const HINT_LIFETIME := 5.0
-## Kept back while a new hero is led to its first quest (Tutorial.leading) and while a hint
-## is up, then shown one after the other.
-const HELD_MAX := 4
-## Where the stack starts (logical px from the top) when nothing reserves the top centre.
-const TOP := 124.0
-## The gap under a reserved top band (GuildWarHud.top_band: the guild war's board).
-const BAND_GAP := 8.0
+const LIFETIME := 2.2
+## A line answers a press this recent (seconds); anything later came by itself.
+const ANSWER_FOR := 4.0
+## Where the line starts (logical px from the top).
+const TOP := 10.0
+const WIDTH := 460.0
 const KIND_COLORS := {
 	&"info": Color("34e0ff"),
 	&"success": Color("5ad17a"),
@@ -22,12 +19,10 @@ const KIND_COLORS := {
 	&"item": Color("ff8fb1"),
 }
 
+## Whether a screen is open (Main); the play field answers false.
+var in_screen := Callable()
 var _stack: VBoxContainer
-static var _hint: Control
-var _held: Array = []
-## The bottom of the toasts on screen while any is up, 0 without (labels that float over
-## the field keep out of the lane).
-static var lane_bottom := 0.0
+var _pressed_at := -1.0e9
 
 
 func _ready() -> void:
@@ -40,65 +35,50 @@ func _ready() -> void:
 	_stack = VBoxContainer.new()
 	_stack.anchor_left = 0.5
 	_stack.anchor_right = 0.5
-	_stack.offset_left = -300
-	_stack.offset_right = 300
+	_stack.offset_left = -WIDTH * 0.5
+	_stack.offset_right = WIDTH * 0.5
 	_stack.offset_top = TOP
 	_stack.alignment = BoxContainer.ALIGNMENT_BEGIN
-	_stack.add_theme_constant_override("separation", 8)
 	_stack.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	root.add_child(_stack)
 	Game.toast.connect(show_toast)
 
 
-## The toasts' own lane: under the guild war's board and its rows when one is up (never on
-## top of them), at TOP otherwise.
+func _input(event: InputEvent) -> void:
+	if event is InputEventScreenTouch or event is InputEventMouseButton or event is InputEventKey:
+		_pressed_at = _now()
+
+
+static func _now() -> float:
+	return Time.get_ticks_msec() * 0.001
+
+
+## The player pressed something in an open screen a moment ago and waits for its answer.
+func answering() -> bool:
+	return _now() - _pressed_at <= ANSWER_FOR and in_screen.is_valid() and bool(in_screen.call())
+
+
+## Back in the field: a line still up goes with its screen.
 func _process(_delta: float) -> void:
-	if not _held.is_empty() and _stack.get_child_count() == 0 and not Tutorial.leading() and not hint_up():
-		var next: Array = _held.pop_front()
-		show_toast(next[0], next[1])
-	_stack.offset_top = lane_top()
-	lane_bottom = _stack.get_global_rect().end.y if _stack.get_child_count() > 0 else 0.0
+	if _stack.get_child_count() > 0 and not (in_screen.is_valid() and bool(in_screen.call())):
+		_clear()
 
 
-func _exit_tree() -> void:
-	lane_bottom = 0.0
+func _clear() -> void:
+	for child in _stack.get_children():
+		_stack.remove_child(child)
+		child.queue_free()
 
 
-static func lane_top() -> float:
-	var top := maxf(TOP, GuildWarHud.top_band + BAND_GAP) if GuildWarHud.top_band > 0.0 else TOP
-	# A server-wide announcement is up (AnnounceBanner): the toasts start under its strip.
-	return maxf(top, AnnounceBanner.band_bottom + BAND_GAP) if AnnounceBanner.band_bottom > 0.0 else top
-
-
-## A hint of the tutorial is on screen: the news let it be read (loot and warnings do not wait).
-static func hint_up() -> bool:
-	return is_instance_valid(_hint)
-
-
-## The stack's rect on screen (tests).
+## The line's rect on screen (tests).
 func stack_rect() -> Rect2:
 	return _stack.get_global_rect()
 
 
 func show_toast(text: String, kind: StringName = &"info") -> void:
-	if text.strip_edges() == "":
+	if text.strip_edges() == "" or not answering():
 		return
-	if Tutorial.speaking:
-		if hint_up():
-			if _hint.get_parent() != null:
-				_hint.get_parent().remove_child(_hint)
-			_hint.queue_free()
-	elif kind != &"warning" and (Tutorial.leading() or (hint_up() and kind != &"item")):
-		# The world's news ("ประกาศ: …") are in the chat already.
-		if not text.begins_with("ประกาศ") and _held.size() < HELD_MAX:
-			_held.append([text, kind])
-		return
-	# Under a guild war's board two at most, so the lane stays over the field's top half.
-	var cap := MAX_VISIBLE if GuildWarHud.top_band <= 0.0 else 2
-	while _stack.get_child_count() >= cap:
-		var oldest := _stack.get_child(0)
-		_stack.remove_child(oldest)
-		oldest.queue_free()
+	_clear()
 	var panel := PanelContainer.new()
 	panel.theme_type_variation = &"ToastPanel"
 	panel.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -106,33 +86,22 @@ func show_toast(text: String, kind: StringName = &"info") -> void:
 	var color: Color = KIND_COLORS.get(kind, KIND_COLORS[&"info"])
 	if sb:
 		sb.border_color = color
+		sb.content_margin_top = 6
+		sb.content_margin_bottom = 6
 		panel.add_theme_stylebox_override("panel", sb)
-	# (Nothing of a toast takes a tap: a container's own filter and a ColorRect's do, and
-	# the button under the toast, or the camera drag, was dead while it showed.)
-	var row := HBoxContainer.new()
-	row.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	row.add_theme_constant_override("separation", 12)
-	var dot := ColorRect.new()
-	dot.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	dot.color = color
-	dot.custom_minimum_size = Vector2(10, 10)
-	dot.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	row.add_child(dot)
+	# (Nothing of it takes a tap: the button under it works while it shows.)
 	var label := Label.new()
 	label.text = text
 	label.theme_type_variation = &"BoldLabel"
+	label.add_theme_font_size_override("font_size", 16)
 	label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	label.custom_minimum_size = Vector2(420, 0)
 	label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	row.add_child(label)
-	panel.add_child(row)
+	label.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	panel.add_child(label)
 	_stack.add_child(panel)
-	if Tutorial.speaking:
-		_hint = panel
 	panel.modulate.a = 0.0
 	var tween := panel.create_tween()
-	tween.tween_property(panel, "modulate:a", 1.0, 0.18)
-	tween.tween_interval(HINT_LIFETIME if Tutorial.speaking else LIFETIME)
-	tween.tween_property(panel, "modulate:a", 0.0, 0.35)
+	tween.tween_property(panel, "modulate:a", 1.0, 0.12)
+	tween.tween_interval(LIFETIME)
+	tween.tween_property(panel, "modulate:a", 0.0, 0.3)
 	tween.tween_callback(panel.queue_free)

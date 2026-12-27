@@ -75,6 +75,8 @@ const SKILL_ROW_RIGHT := -194.0
 const TRACKER_TOP := 252.0
 const TRACKER_RIGHT := -6.0
 const EVENT_CHIP_GAP := 6.0
+## The open list of events starts under the top row.
+const EVENT_LIST_TOP := 92.0
 ## What the raven mode button announces for each mode (DarkRaven.Mode).
 const RAVEN_MODE_TIPS := ["โจมตีเดี่ยว จิกเป้าหมายของเราแรงขึ้น", "โจมตีหมู่ จิกทีละกลุ่มรอบเป้าหมาย", "ออโต้ เลือกเหยื่อเองและจิกเป็นกลุ่มเมื่อศัตรูรวมตัว"]
 
@@ -119,20 +121,19 @@ var _portrait: HeroPortrait
 var _badge_panel: PanelContainer
 var _target_panel: PanelContainer
 var _boss_panel: PanelContainer
-## The guild war's 10-minute call (GuildLeague.call_text) at the top centre of the screen.
-var _call_panel: PanelContainer
-var _call_title: Label
-var _call_sub: Label
-## How far the call pushes the target / boss bars down while it shows.
-var _call_drop := 0.0
 var _timers: TimerBars
 var _tracker: Label
 ## The zone / countdown banner's top (logical px) when no guild war board is up.
 const BANNER_TOP := 174.0
 var _tracker_timer := 0.0
 ## World event chip under the tracker (WorldEvents.describe), refreshed once a second
-## and placed by _place_event_chip under however many tracker lines there are.
+## and placed by _place_event_chip under however many tracker lines there are. One small
+## button ("กิจกรรม 9 ›"); the list opens beside it when the player asks for it and never
+## lies over the skill buttons (event_list_rect).
 var _event_chip: PanelContainer
+var _event_list: PanelContainer
+var _event_head: Button
+var _event_open := false
 var _event_label: Label
 ## The events with a page: [id, chip text (t), colour, menu page]. Their line in the event
 ## box is a button that opens the page; it shows only while the event runs.
@@ -156,13 +157,6 @@ var world_chat: WorldChat
 var _online_in := 0.0
 var _zone_label: Label
 var _banner: Label
-## Server-wide announcements (Announcer): a strip under the top bars, above the toasts.
-var announce: AnnounceBanner
-## The weekly rare collection's drop pop-up (WeeklyDropPopup) and its top (share of the height).
-var weekly_popup: WeeklyDropPopup
-const WEEKLY_POPUP_TOP := 0.6
-const ANNOUNCE_TOP := 80.0
-const ANNOUNCE_WIDTH := 760.0
 var _death_panel: ColorRect
 var _death_title: Label
 var _death_sub: Label
@@ -207,7 +201,6 @@ var _party_indent: MarginContainer
 var _chat_height := WorldChat.HEIGHT
 
 
-var _save_label: Label
 ## The red dot on the menu button (DailyPass.claimable).
 var pass_dot: Label
 
@@ -238,8 +231,6 @@ func _ready() -> void:
 	_build_top_right(_frame)
 	_build_action_buttons(_frame)
 	_build_banner(_frame)
-	_build_announce(_frame)
-	_build_weekly_popup(_frame)
 	_build_world_chat(_frame)
 	_frame.resized.connect(_layout_actions)
 	_layout_actions()
@@ -254,25 +245,7 @@ func _ready() -> void:
 	Game.inventory_changed.connect(_refresh_portrait)
 	# The costume slot (RewardShop) dresses the portrait too.
 	Game.cosmetics_changed.connect(_refresh_portrait)
-	_save_label = UIUtil.label("บันทึกอัตโนมัติ", &"SmallLabel")
-	_save_label.modulate.a = 0.0
-	_save_label.anchor_left = 1.0
-	_save_label.anchor_right = 1.0
-	_save_label.offset_left = -270.0
-	_save_label.offset_right = -140.0
-	_save_label.offset_top = 70.0
-	_save_label.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_frame.add_child(_save_label)
-	Game.autosaved.connect(_flash_saved)
-	Game.toast.connect(func(text: String, _k: StringName): pass)
 	_refresh_gold()
-
-
-func _flash_saved() -> void:
-	var tw := create_tween()
-	tw.tween_property(_save_label, "modulate:a", 0.85, 0.2)
-	tw.tween_interval(1.2)
-	tw.tween_property(_save_label, "modulate:a", 0.0, 0.6)
 
 
 func bind(p_zone: Zone) -> void:
@@ -305,9 +278,7 @@ func bind(p_zone: Zone) -> void:
 	for slot in skill_slots:
 		slot.visible = not town
 	_zone_label.text = String(zone.data.name)
-	# The loading picture has just named it; a new hero's first words come alone (Tutorial).
-	if not Tutorial.leading():
-		show_banner(String(zone.data.name))
+	_open_events(false)
 	_target_panel.visible = false
 	_death_panel.visible = false
 	_death_title.text = "คุณพ่ายแพ้…"
@@ -356,6 +327,7 @@ func set_controls_visible(value: bool) -> void:
 			hero.move_input = Vector2.ZERO
 
 
+## One line of the fight going on (Main._fight_word says which), gone by itself.
 func show_banner(text: String) -> void:
 	_banner.text = text
 	_banner.offset_top = BANNER_TOP
@@ -367,10 +339,9 @@ func show_banner(text: String) -> void:
 	tween.tween_property(_banner, "modulate:a", 0.0, 0.6)
 
 
-## Under the guild war's board and the toasts: they come with most banners (a level gained,
-## an advancement) and would cover it. It only ever moves down while it shows.
+## Under the guild war's board. It only ever moves down while it shows.
 func _place_banner() -> void:
-	var top := maxf(_banner.offset_top, maxf(GuildWarHud.top_band, ToastLayer.lane_bottom) + 8.0)
+	var top := maxf(_banner.offset_top, GuildWarHud.top_band + 8.0)
 	_banner.offset_top = top
 	_banner.offset_bottom = top + 70.0
 
@@ -423,7 +394,6 @@ func _process(delta: float) -> void:
 	if _event_in <= 0.0:
 		_event_in = 1.0
 		var t := WorldPresence.clock()
-		announce.hold = _war() != null or Tutorial.leading() or ToastLayer.hint_up()
 		Announcer.tick(t)
 		_update_event_box(t)
 
@@ -432,8 +402,8 @@ func _process(delta: float) -> void:
 static var _called := -1
 
 
-## The war's call (GuildLeague.CALL_AHEAD before a round): told once, a toast and the
-## world chat, so whoever sees it can come and get ready at the war commander.
+## The war's call (GuildLeague.CALL_AHEAD before a round): told once in the
+## world chat, so whoever reads it can come and get ready at the war commander.
 func _call_to_war(t: float) -> void:
 	var at := GuildLeague.call_slot(t)
 	if at < 0 or at == _called:
@@ -441,48 +411,7 @@ func _call_to_war(t: float) -> void:
 	_called = at
 	var left := maxi(1, int(ceil((float(at) - t) / 60.0)))
 	var line := "สงครามกิลด์รอบ %s จะเริ่มในอีก %d นาที — %s" % [GuildLeague.clock_text(at), left, "รวมพลที่ผู้บัญชาการสงครามกิลด์ จัดปาร์ตี้ให้พร้อม" if Game.guild() > 0 else GuildLeague.gather_text()]
-	Game.say(line, &"quest")
 	Game.post_chat("world", "ประกาศสงครามกิลด์", line, GuildLeague.CROWN_COLOR)
-
-
-## The war's call at the top centre: the round and its countdown big, where to gather
-## smaller; hidden outside GuildLeague.call_slot, in the guild war and in the maze.
-func _update_call(t: float) -> void:
-	var text := GuildLeague.call_text(t)
-	var show := text != "" and _war() == null and maze_hud == null
-	_call_panel.visible = show
-	_call_drop = (_call_panel.size.y + 6.0) if show else 0.0
-	if not show:
-		return
-	var lines := text.split("\n")
-	var first := String(lines[0]).split(" · ", true, 1)
-	_call_title.text = String(first[0])
-	_call_sub.text = " · ".join(PackedStringArray(([String(first[1])] if first.size() > 1 else []) + (Array(lines.slice(1)))))
-
-
-func _build_call(frame: Control) -> void:
-	_call_panel = UIUtil.panel(&"HudPanel")
-	_call_panel.name = "WarCall"
-	_call_panel.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_call_panel.anchor_left = 0.5
-	_call_panel.anchor_right = 0.5
-	_call_panel.offset_left = -260
-	_call_panel.offset_right = 260
-	_call_panel.offset_top = 8
-	_call_panel.grow_horizontal = Control.GROW_DIRECTION_BOTH
-	_call_panel.visible = false
-	frame.add_child(_call_panel)
-	var col := UIUtil.vbox(2)
-	col.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_call_panel.add_child(col)
-	_call_title = UIUtil.label("", &"HudLabel", HORIZONTAL_ALIGNMENT_CENTER)
-	_call_title.add_theme_font_size_override("font_size", 22)
-	_call_title.add_theme_color_override("font_color", Color("ffd84a"))
-	col.add_child(_call_title)
-	_call_sub = UIUtil.label("", &"SmallLabel", HORIZONTAL_ALIGNMENT_CENTER)
-	_call_sub.add_theme_font_size_override("font_size", 15)
-	_call_sub.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	col.add_child(_call_sub)
 
 
 ## The event box under the minimap at time t: the events with a page as buttons, the
@@ -506,16 +435,20 @@ func _update_event_box(t: float) -> void:
 			button.text = text + dot + "  ›"
 	var page_lines := [DragonHunt.chip_text(t), WeeklyCollect.chip_text(t), Christmas.chip_text(t)]
 	_call_to_war(t)
-	_update_call(t)
 	for line in [Game.exp_boost_text(), SantaBox.text(), Candy.text(), GuildLeague.chip_text(t), GuildHallData.chip_text(t), boss_line] + WorldEvents.chip_lines(t):
 		# In the fox's own map its strip says it already.
 		if line != "" and not line in page_lines and (fox_panel == null or line != WorldEvents.fox_text(t)):
 			lines.append(line)
 	_event_label.text = "\n".join(lines)
 	_event_label.visible = _event_label.text != ""
+	_event_head.text = "ซ่อนกิจกรรม" if _event_open else "กิจกรรม %d  ›" % (shown + lines.size())
 	pass_dot.visible = DailyPass.claimable() > 0
 	_event_chip.visible = (_event_label.text != "" or shown > 0) and _war() == null and maze_hud == null and not (fox_panel != null and fox_panel.fighting())
+	_event_list.visible = _event_open and _event_chip.visible
+	_tracker.modulate.a = 0.0 if _event_list.visible else 1.0
+	_zone_label.modulate.a = _tracker.modulate.a
 	_place_event_chip()
+
 
 ## The target and boss bars sit between the hero panel and the top-right row, centred in
 ## the gap and never wider than it (they ran under the gold and online chips on a phone).
@@ -534,7 +467,7 @@ func _place_top_center() -> void:
 	if width < 120.0:
 		return
 	var from := roundf((left + right - width) * 0.5)
-	for panel in [_target_panel, _boss_panel, _call_panel] + ([fox_panel.strip] if fox_panel != null else []):
+	for panel in [_target_panel, _boss_panel] + ([fox_panel.strip] if fox_panel != null else []):
 		var c := panel as Control
 		if c.anchor_left != 0.0 or c.anchor_right != 0.0 or not is_equal_approx(c.offset_left, from) or not is_equal_approx(c.offset_right, from + width):
 			c.anchor_left = 0.0
@@ -648,7 +581,7 @@ func _update_boss_bar() -> void:
 	if fox_panel != null:
 		# The fox's own strip tells its health; another target's bar goes under it.
 		_boss_panel.hide()
-		fox_panel.strip.offset_top = fox_panel.top() + _call_drop
+		fox_panel.strip.offset_top = fox_panel.top()
 		if hero.target != null and is_instance_valid(hero.target) and hero.target.rooted():
 			_target_panel.hide()
 		_target_panel.offset_top = fox_panel.band() + 6.0
@@ -657,10 +590,10 @@ func _update_boss_bar() -> void:
 	if boss != null and hero.target == boss:
 		_target_panel.hide()
 	elif boss != null:
-		_target_panel.offset_top = 92.0 + _call_drop
+		_target_panel.offset_top = 92.0
 	else:
-		_target_panel.offset_top = 8.0 + _call_drop
-	_boss_panel.offset_top = 8.0 + _call_drop
+		_target_panel.offset_top = 8.0
+	_boss_panel.offset_top = 8.0
 	if boss == null:
 		return
 	var phase_text: String = ["", "  (เรียกพวก)", "  (คลั่ง!)"][clampi(boss.phase, 0, 2)]
@@ -707,6 +640,15 @@ func _update_tracker(delta: float) -> void:
 	_place_event_chip()
 
 
+## The player opens or closes the list of events (a new map closes it).
+func _open_events(on: bool) -> void:
+	if on == _event_open:
+		return
+	_event_open = on
+	_event_in = 0.0
+	_event_chip.reset_size()
+
+
 ## The event chip sits under the tracker's lines, however many there are (or where
 ## the tracker starts when the town hides it), so it never covers the daily text.
 func _place_event_chip() -> void:
@@ -716,6 +658,17 @@ func _place_event_chip() -> void:
 	var rect := event_chip_rect(_frame.size, tracker_height, _event_chip.get_combined_minimum_size())
 	_event_chip.offset_top = rect.position.y
 	_event_chip.offset_bottom = rect.position.y
+	if _event_list.visible:
+		var right := minf(rect.position.x, minimap.global_position.x - _frame.global_position.x) if minimap != null and minimap.visible else rect.position.x
+		var box := event_list_rect(Rect2(right, rect.position.y, 0.0, rect.size.y), _event_list.get_combined_minimum_size())
+		_event_list.position = box.position
+		_event_list.size = box.size
+
+
+## Where the open list goes: beside its button and the minimap, growing up from the
+## button, so that it never lies over the action buttons below (nor over the top row).
+static func event_list_rect(chip: Rect2, list_size: Vector2) -> Rect2:
+	return Rect2(chip.position.x - EVENT_CHIP_GAP - list_size.x, maxf(EVENT_LIST_TOP, chip.end.y - list_size.y), list_size.x, list_size.y)
 
 
 ## Where the event chip goes in a safe frame of [param frame_size]: right-aligned with
@@ -753,10 +706,32 @@ func _build_tracker(frame: Control) -> void:
 	style.content_margin_left = 12
 	style.content_margin_right = 12
 	_event_chip.add_theme_stylebox_override("panel", style)
+	_event_list = PanelContainer.new()
+	_event_list.name = "EventList"
+	_event_list.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var solid := style.duplicate() as StyleBoxFlat
+	solid.bg_color.a = 0.9
+	_event_list.add_theme_stylebox_override("panel", solid)
 	var rows := VBoxContainer.new()
 	rows.add_theme_constant_override("separation", 2)
 	rows.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_event_chip.add_child(rows)
+	_event_list.add_child(rows)
+	_event_head = Button.new()
+	_event_head.name = "EventHead"
+	_event_head.flat = true
+	_event_head.alignment = HORIZONTAL_ALIGNMENT_RIGHT
+	_event_head.focus_mode = Control.FOCUS_NONE
+	_event_head.custom_minimum_size = Vector2(0, 34)
+	for st in ["normal", "hover", "pressed", "focus"]:
+		_event_head.add_theme_stylebox_override(st, StyleBoxEmpty.new())
+	_event_head.add_theme_font_size_override("font_size", 16)
+	for key in ["font_color", "font_hover_color", "font_pressed_color", "font_focus_color"]:
+		_event_head.add_theme_color_override(key, UIPalette.GOLD)
+	_event_head.pressed.connect(func():
+		_open_events(not _event_open)
+		_update_event_box(WorldPresence.clock()))
+	UIUtil.any_finger(_event_head)
+	_event_chip.add_child(_event_head)
 	for e in EVENT_BUTTONS:
 		var button := Button.new()
 		button.name = "Event_" + String(e[0])
@@ -788,6 +763,8 @@ func _build_tracker(frame: Control) -> void:
 	rows.add_child(_event_label)
 	_event_chip.visible = false
 	frame.add_child(_event_chip)
+	_event_list.visible = false
+	frame.add_child(_event_list)
 
 
 func _build_boss_bar(frame: Control) -> void:
@@ -1984,7 +1961,6 @@ func _small_button(icon_path: String, accent: Color, center_rel: Vector2) -> Tou
 
 func _build_banner(frame: Control) -> void:
 	_build_boss_bar(frame)
-	_build_call(frame)
 	_banner = UIUtil.label("", &"TitleLabel", HORIZONTAL_ALIGNMENT_CENTER)
 	_banner.add_theme_font_size_override("font_size", 28)
 	_banner.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
@@ -1997,33 +1973,6 @@ func _build_banner(frame: Control) -> void:
 	_banner.offset_bottom = BANNER_TOP + 70.0
 	_banner.modulate.a = 0.0
 	frame.add_child(_banner)
-
-
-## The weekly rare collection's drop pop-up (WeeklyDropPopup): centred a little under the
-## hero, clear of the toasts at the top, the joystick and the skill buttons.
-func _build_weekly_popup(frame: Control) -> void:
-	weekly_popup = WeeklyDropPopup.new()
-	weekly_popup.anchor_left = 0.5
-	weekly_popup.anchor_right = 0.5
-	weekly_popup.anchor_top = WEEKLY_POPUP_TOP
-	weekly_popup.anchor_bottom = WEEKLY_POPUP_TOP
-	weekly_popup.offset_left = -WeeklyDropPopup.WIDTH * 0.5
-	weekly_popup.offset_right = WeeklyDropPopup.WIDTH * 0.5
-	weekly_popup.offset_bottom = WeeklyDropPopup.HEIGHT
-	frame.add_child(weekly_popup)
-
-
-## The announcement strip: centred, never wider than the gap between the hero panel and
-## the top-right column, so it stays clear of both on a phone.
-func _build_announce(frame: Control) -> void:
-	announce = AnnounceBanner.new()
-	announce.anchor_left = 0.5
-	announce.anchor_right = 0.5
-	announce.offset_left = -ANNOUNCE_WIDTH * 0.5
-	announce.offset_right = ANNOUNCE_WIDTH * 0.5
-	announce.offset_top = ANNOUNCE_TOP
-	announce.offset_bottom = ANNOUNCE_TOP + AnnounceBanner.HEIGHT
-	frame.add_child(announce)
 
 
 func _build_death_overlay() -> void:

@@ -357,8 +357,8 @@ static func _resolve(w: int, t: float) -> Dictionary:
 
 
 ## Mints the pairs of every season closed since the last one worked out (at most
-## MAX_BACK back, from FROM_WEEK): records the holder, gives the hero its pair (toast,
-## world chat and the popup: Game.legend_wings_awarded) and announces the week's holder.
+## MAX_BACK back, from FROM_WEEK): records the holder, gives the hero its pair (told
+## in the world chat; Game.legend_wings_awarded) and announces the week's holder.
 ## Stops at a season the hero as leader has yet to hand on. Game._process calls it, a season
 ## a frame (`most`: working one out is a long frame); true when a season was recorded now.
 static func tick(t := -1.0, most := MAX_BACK) -> bool:
@@ -408,6 +408,7 @@ static func _award_hero(w: int, g: int, streak: int, by := "") -> void:
 	var why := "หัวหน้ากิลด์ %s (%s) มอบปีกตำนานให้คุณ (แชมป์ลีกติดต่อกัน %d สัปดาห์)" % [GuildLeague.name_of(g), by, streak] if streak > 1 else "กิลด์ %s เป็นแชมป์ลีก คุณในฐานะหัวหน้ากิลด์ได้รับปีกตำนาน" % GuildLeague.name_of(g)
 	var text := "%s\n%s\nใส่ให้แล้วทันที — %s" % [why, title_of(pair), WEAR_TEXT]
 	Game.say("ได้รับ %s! ใส่ให้แล้ว" % NAME, &"success")
+	Game.post_chat("world", ANNOUNCER, text.replace("\n", " · "), COLOR)
 	Game.legend_wings_awarded.emit(pair, text)
 
 

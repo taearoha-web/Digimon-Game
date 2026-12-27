@@ -30,7 +30,7 @@ func _settle() -> void:
 	# Longer than a toast lives (ToastLayer: fade in, LIFETIME, fade out), so a toast that a
 	# timed check (achievements, the daily pass, the league) raised mid-pass is gone before
 	# the count and is never mistaken for a leak.
-	await get_tree().create_timer(maxf(2.5, 0.18 + ToastLayer.LIFETIME + 0.35 + 0.4)).timeout
+	await get_tree().create_timer(maxf(2.5, 0.12 + ToastLayer.LIFETIME + 0.3 + 0.4)).timeout
 	await _frames(4)
 	# A toast a timer raised during that wait (a quest or event notice) would still be on
 	# screen at the count: wait for every toast to fade before counting.

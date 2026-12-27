@@ -124,6 +124,9 @@ func _bag_full() -> void:
 	while Game.inventory_free() > 0:
 		Game.add_item(ItemData.generate(10, &"warrior", rng, 0, "boots"))
 	toasts.clear()
+	var told: Array[String] = []
+	var hear := func(_speaker: String, text: String, _color: Color): told.append(text)
+	Game.world_chat.connect(hear)
 	LootDrop._full_toast_at = -100.0
 	var item := ItemData.generate(30, &"warrior", rng, 2, "helm")
 	zone._spawn_loot(item, 0, far_spot())
@@ -134,9 +137,9 @@ func _bag_full() -> void:
 		await get_tree().process_frame
 	check(keep_ref.get_ref() != null and not drop._magnet, "with the bag full the gear stays on the ground")
 	check(not Game.profile.inv.has(item), "the gear is not in the full bag")
-	check(toasts.any(func(t): return String(t).contains("กระเป๋าเต็ม")), "a bag-full toast says so (%s)" % str(toasts))
-	var said := toasts.filter(func(t): return String(t).contains("กระเป๋าเต็ม")).size()
-	check(said == 1, "the bag-full toast is not spammed (%d)" % said)
+	var said := told.filter(func(t): return String(t).contains("กระเป๋าเต็ม")).size()
+	check(said == 1 and toasts.is_empty(), "a full bag is one line of the chat, nothing on the screen (%d, %s)" % [said, toasts])
+	Game.world_chat.disconnect(hear)
 	# A stack the bag already holds still flies in.
 	var pink := Game.jewel_count("pink")
 	check(pink > 0 and Game.inventory_free() == 0, "the full bag holds a pink stack")

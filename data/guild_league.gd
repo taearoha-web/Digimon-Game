@@ -1565,8 +1565,8 @@ static func room_round(room: Variant) -> Dictionary:
 	return {"at": at, "guild": g}
 
 
-## The call to arms: the next round is told this long before it starts (the HUD's
-## countdown, call_text) and its line-ups gather at the war commander in the village
+## The call to arms: the next round is told this long before it starts (the world
+## chat, HUD) and its line-ups gather at the war commander in the village
 ## (WorldPlayers.war_duty); the waiting room opens later (LOBBY_OPEN).
 const CALL_AHEAD := 600
 
@@ -1587,23 +1587,6 @@ static func gather_text() -> String:
 	if Game.guild() > 0:
 		return "รวมพลที่ผู้บัญชาการสงครามกิลด์ (หน้าโถงกิลด์)"
 	return "เริ่มแล้วชมได้ที่ผู้บัญชาการสงครามกิลด์ · ลงสนามต้อง Lv.%d และมีกิลด์" % Game.GUILD_LEVEL
-
-
-## The HUD's countdown line while a round is called (call_slot), "" otherwise.
-static func call_text(t := -1.0) -> String:
-	if t < 0.0:
-		t = now()
-	var at := call_slot(t)
-	if at < 0:
-		return ""
-	var line := "⚔ สงครามกิลด์รอบ %s เริ่มใน %s" % [clock_text(at), until_text(at, t)]
-	if Game.guild() <= 0:
-		return line + "\n" + gather_text()
-	if t >= float(at - LOBBY_OPEN):
-		line += " · เปิดห้องรอแล้ว"
-	else:
-		line += " · เปิดห้องรอใน %s" % until_text(at - LOBBY_OPEN, t)
-	return line + "\n" + gather_text()
 
 
 ## The round whose waiting room is open at t (from LOBBY_OPEN seconds before its start,

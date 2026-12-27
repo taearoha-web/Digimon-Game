@@ -116,12 +116,11 @@ func _schedule() -> void:
 func _gates() -> void:
 	var rare := float(WorldEvents.rare_windows(WorldEvents.day_of(thai(2026, 12, 26, 12)))[0]) + 5.0
 	var fox := FoxShrineData.window_at(thai(2026, 12, 26, 12))
-	var call_t := float(GuildLeague.LEAGUE_START) - 300.0
 	Game.profile.level = 10
 	check(WorldEvents.rare_text(rare).contains("(ดาว %d+)" % SkyIsleData.ENTRY_STAR) and not WorldEvents.rare_text(rare).contains(SkyIsleData.TITLE), "Lv.10: the rare dragon asks for its stars (%s)" % WorldEvents.rare_text(rare))
 	for t in [float(fox.from) - 60.0, float(fox.from) + 60.0]:
 		check(WorldEvents.fox_text(t).contains("(ดาว %d+)" % FoxShrineData.ENTRY_STAR) and not WorldEvents.fox_text(t).contains(FoxShrineData.TITLE), "Lv.10: so does the fox (%s)" % WorldEvents.fox_text(t))
-	check(GuildLeague.call_text(call_t).contains("ชมได้") and GuildLeague.call_text(call_t).contains("Lv.%d" % Game.GUILD_LEVEL) and not GuildLeague.call_text(call_t).contains("รวมพล"), "outside a guild the war's call says it can be watched (%s)" % GuildLeague.call_text(call_t))
+	check(GuildLeague.gather_text().contains("ชมได้") and GuildLeague.gather_text().contains("Lv.%d" % Game.GUILD_LEVEL) and not GuildLeague.gather_text().contains("รวมพล"), "outside a guild the war's call says it can be watched (%s)" % GuildLeague.gather_text())
 	for d in 7:
 		var t := thai(2026, 12, 25 + d, 19, 35)
 		var z := ZoneData.get_zone(WorldEvents.boss_zone(t))
@@ -135,7 +134,7 @@ func _gates() -> void:
 	Game.paragon()["level"] = 400
 	check(WorldEvents.rare_text(rare).contains(SkyIsleData.TITLE) and WorldEvents.fox_text(float(fox.from) + 60.0).contains(FoxShrineData.TITLE), "★400: both say where")
 	Game.profile["flags"] = {Game.GUILD_FLAG: 1}
-	check(Game.guild() == 1 and GuildLeague.call_text(call_t).contains("รวมพลที่ผู้บัญชาการสงครามกิลด์"), "a guild's member is called to the commander")
+	check(Game.guild() == 1 and GuildLeague.gather_text().contains("รวมพลที่ผู้บัญชาการสงครามกิลด์"), "a guild's member is called to the commander")
 	Game.profile["flags"] = {}
 	Game.paragon()["level"] = stars
 	Game.profile.level = 1

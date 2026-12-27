@@ -333,9 +333,6 @@ func _ai_trial() -> void:
 		var t_win := _time_of_work(who, win)
 		check(not WorldPlayers.ascended_at(who, t_win - 120.0) and WorldPlayers.ascended_at(who, t_win + 120.0), "ascended_at follows its play in real time")
 		Announcer.reset()
-		var heard: Array = []
-		var sink := func(text: String, kind: String): heard.append([text, kind])
-		Announcer.listen(sink)
 		for _k in int(ceil(float(WorldPlayers.size()) / float(WorldPlayers.WATCH_SLICE))) + 1:
 			WorldPlayers.take_ascended(t_win - 120.0)
 		var told: Array[int] = []
@@ -351,8 +348,7 @@ func _ai_trial() -> void:
 			Announcer._ascend_t = -INF
 			Announcer.tick(t_win + 120.0)
 		var line := Announcer.ASCENDED % [String(e.name), AscensionData.TITLE]
-		check(heard.any(func(h): return String(h[0]) == Announcer.clean(line) and String(h[1]) == "ascend"), "the world chat announces: %s" % line)
-		Announcer.unlisten(sink)
+		check(Announcer.history.any(func(h): return String(h.text) == Announcer.clean(line) and String(h.kind) == "ascend"), "the world chat announces: %s" % line)
 		Announcer.reset()
 	WorldEvents.festival_enabled = was_festival
 

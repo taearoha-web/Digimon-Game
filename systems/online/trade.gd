@@ -107,6 +107,7 @@ func _on_dropped() -> void:
 	_acks.clear()
 	if partner != "" and my_confirm:
 		Game.say("สายหลุดตอนแลกของ — ถ้าอีกฝ่ายยืนยันแล้ว ของจะแลกให้เองเมื่อเชื่อมต่อใหม่", &"warning")
+		Game.post_chat("world", LOG_SPEAKER, "สายหลุดตอนแลกของ — ถ้าอีกฝ่ายยืนยันแล้ว ของจะแลกให้เองเมื่อเชื่อมต่อใหม่", LOG_COLOR)
 	_close("disconnect", false)
 
 

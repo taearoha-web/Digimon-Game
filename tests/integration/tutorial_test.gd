@@ -3,7 +3,7 @@ extends Node
 ## (Tutorial on Main) at step 1 with an online world player force-joined as the guide, who
 ## greets through the world chat; the steps finish from the game state alone (a quest taken,
 ## a potion added, the first field, three kills and the quest's count, a quest turned in),
-## each with a hint toast repeated while pending and its villager marked; the finish gives five potions, marks flags["tut"] 99 and
+## each with a hint in the world chat, repeated while pending and its villager marked; the finish gives five potions, marks flags["tut"] 99 and
 ## the guide says goodbye and leaves; a Lv.6 hero and a hero with tut 99 never start, and a
 ## hero reaching Lv.6 midway ends it silently.
 ##   godot --headless --path . res://tests/integration/tutorial_test.tscn
@@ -62,13 +62,8 @@ func _new_hero(level := 1) -> void:
 	await _wait(1.0)
 
 
-## The texts in the toast lane, top to bottom.
-func _lane(layer: ToastLayer) -> Array:
-	return layer._stack.get_children().map(func(p: Node) -> String: return (p.get_child(0).get_child(1) as Label).text)
-
-
 func _count(text: String) -> int:
-	return toasts.filter(func(t: String) -> bool: return t.begins_with(text)).size()
+	return chat.filter(func(c: Array) -> bool: return c[0] == Tutorial.SPEAKER and String(c[1]).begins_with(text)).size()
 
 
 func _hp_potions() -> int:
@@ -100,7 +95,7 @@ func _fresh_hero() -> void:
 		check(bool(s.online) and (int(s.guild) == 0 or not free_online), "the guide is an online player, without a guild when one is online (%s Lv.%d)" % [s.name, int(s.level)])
 	await _new_hero()
 	check(int(Game.profile.flags.get("tut", 0)) == 1 and tut.step == 1, "a fresh Lv.1 hero in the village starts step 1 (flag %s)" % str(Game.profile.flags.get("tut")))
-	check(toasts.has(Tutorial.HINTS[1]) and tut.shown.size() == 1, "step 1 shows its hint")
+	check(_count(Tutorial.HINTS[1]) == 1 and tut.shown.size() == 1, "step 1 shows its hint")
 	var guide_name := ""
 	if expected_guide >= 0:
 		guide_name = String(WorldPlayers.entry(expected_guide).name)
@@ -111,18 +106,15 @@ func _fresh_hero() -> void:
 	for child in main.get_children():
 		if child is ToastLayer:
 			lane = child
-	# The first words stand alone: what comes by itself waits, what answers the hero does not.
-	check(Tutorial.leading() and _lane(lane) == [Tutorial.HINTS[1]], "the welcome stands alone on arrival (%s)" % str(_lane(lane)))
-	check(main.hud._banner.modulate.a == 0.0, "no map name over the hero's head on the first arrival")
+	# Nothing stands over the field, on arrival or after.
 	Game.say("ได้รับความสำเร็จ: ทดสอบ", &"success")
-	Game.say("ประกาศ: ทดสอบ", &"info")
 	Announcer.show("ทดสอบประกาศ", "rare")
 	Game.say("กระเป๋าเต็ม", &"warning")
 	await get_tree().process_frame
-	check(_lane(lane) == [Tutorial.HINTS[1], "กระเป๋าเต็ม"], "news wait while a new hero is led, warnings do not (%s)" % str(_lane(lane)))
-	check(main.hud.announce.current.is_empty() and chat.has([Announcer.SPEAKER, "ทดสอบประกาศ"]), "an announcement waits too and is in the chat at once")
+	check(lane != null and lane._stack.get_child_count() == 0 and main.hud._banner.modulate.a == 0.0, "nothing pops up over the field")
+	check(chat.has([Announcer.SPEAKER, "ทดสอบประกาศ"]), "an announcement is in the chat")
+	check(not main._fight_word("หมู่บ้าน") and not main._fight_word("ปราบบอสโลกแล้ว! +5,000 เหรียญ") and main._fight_word("3") and main._fight_word("บุก!!"), "the banner is only for a fight's own words")
 	await _wait(Tutorial.GREET_TIME + 0.8)
-	check(_lane(lane).count(Tutorial.HINTS[1]) == 0 and _lane(lane).has(Tutorial.HINTS[2]), "the next hint takes the welcome's place")
 	check(tut.step == 2 and int(Game.profile.flags.tut) == 2 and _count(Tutorial.HINTS[2]) == 1, "the greeting leads to step 2: talk to the elder")
 	# The hint is repeated while the step is pending, rate-limited.
 	tut._hint_at = -INF
@@ -139,12 +131,6 @@ func _fresh_hero() -> void:
 	main.dialog.close()
 	await _wait(0.8)
 	check(tut.step == 3 and _count(Tutorial.HINTS[3]) == 1, "an active quest completes step 2")
-	for toast in lane._stack.get_children():
-		lane._stack.remove_child(toast)
-		toast.queue_free()
-	await _wait(0.3)
-	check(not Tutorial.leading() and _lane(lane) == ["ได้รับความสำเร็จ: ทดสอบ"] or _lane(lane).size() == 1 and lane._held.any(func(h): return h[0] == "ได้รับความสำเร็จ: ทดสอบ"), "what waited comes after it, one at a time (%s, %s)" % [str(_lane(lane)), str(lane._held)])
-	await _wait(0.4)
 	var shop: Npc = main.zone.npcs.filter(func(n: Npc) -> bool: return n.role == "shop")[0]
 	check(Tutorial.target == "shop" and shop.marker.visible, "the shop the step sends to is marked in the village")
 	var before := _hp_potions()
@@ -157,13 +143,13 @@ func _fresh_hero() -> void:
 	await _wait(1.0)
 	check(tut.step == 5 and Game.current_zone == &"meadow", "the first field completes step 4")
 	check(_count(Tutorial.HINTS[4]) == 1 and tut.guide_forced == (expected_guide >= 0), "the trip between zones keeps the tutorial's state")
-	check(_count(Tutorial.HINTS[5]) == 1 and toasts.has(Tutorial.HINTS[5] + " (0/3)"), "step 5 counts the kills in its hint")
+	check(_count(Tutorial.HINTS[5]) == 1 and _count(Tutorial.HINTS[5] + " (0/3)") == 1, "step 5 counts the kills in its hint")
 	if expected_guide >= 0:
 		check(_guide_here(), "the guide walks into the field with the hero")
 	Game.profile.kills = int(Game.profile.kills) + 3
 	Game.profile.quests["slimes"]["progress"] = 3
 	await _wait(1.2)
-	var left := toasts.filter(func(t: String) -> bool: return t.contains("สไลม์ชมพู") and t.contains("(3/8)"))
+	var left := chat.filter(func(c: Array) -> bool: return c[0] == Tutorial.SPEAKER and String(c[1]).contains("สไลม์ชมพู") and String(c[1]).contains("(3/8)"))
 	check(tut.step == 5 and left.size() == 1, "three kills do not send the hero back with the quest at 3/8: what is left is said once (%s)" % [left])
 	Game.profile.quests["slimes"]["progress"] = 8
 	Game.profile.quests["slimes"]["status"] = "ready"
@@ -174,7 +160,7 @@ func _fresh_hero() -> void:
 	Game.profile.quests["slimes"]["status"] = "done"
 	await _wait(0.8)
 	check(tut.step == 0 and int(Game.profile.flags.tut) == 99, "a quest turned in finishes the tutorial (flag %s)" % str(Game.profile.flags.get("tut")))
-	check(_hp_potions() == before + 5 and toasts.has(Tutorial.FINISH_BANNER), "the finish gives five potions and says so")
+	check(_hp_potions() == before + 5 and _count(Tutorial.FINISH_BANNER) == 1, "the finish gives five potions and says so")
 	check(not Game.profile.flags.has("tut_k") and not Game.profile.flags.has("tut_p"), "the step counters are cleared")
 	if expected_guide >= 0:
 		var goodbye := chat.filter(func(line: Array) -> bool: return line[0] == guide_name and PartyTalk.GUIDE_LINES[7].has(line[1]))
@@ -239,20 +225,22 @@ func _follow(tut: Tutorial, seconds: float) -> float:
 
 func _lv6_never_starts() -> void:
 	toasts.clear()
+	chat.clear()
 	await _new_hero(6)
 	check(main.tutorial.step == 0 and int(Game.profile.flags.get("tut", 0)) == 99, "a Lv.6 hero never starts the tutorial")
-	check(Game.party().is_empty() and not toasts.has(Tutorial.HINTS[1]), "no guide and no hint for a Lv.6 hero")
+	check(Game.party().is_empty() and _count(Tutorial.HINTS[1]) == 0, "no guide and no hint for a Lv.6 hero")
 
 
 func _done_never_starts() -> void:
 	toasts.clear()
+	chat.clear()
 	Game.new_profile(ClassData.DEFAULT, "มือเก่า", FaceKit.default_look())
 	Game.profile.flags["tut"] = 99
 	Game.profile.hp = Game.stats_now().max_hp
 	main._traveling = false
 	await main.go(&"town", true)
 	await _wait(1.0)
-	check(main.tutorial.step == 0 and Game.party().is_empty() and not toasts.has(Tutorial.HINTS[1]), "a hero with tut 99 never starts the tutorial")
+	check(main.tutorial.step == 0 and Game.party().is_empty() and _count(Tutorial.HINTS[1]) == 0, "a hero with tut 99 never starts the tutorial")
 
 
 ## A quest's reward, its gear too, goes to the storage when the bag is full (it was lost).
@@ -330,6 +318,7 @@ func _quest_before_its_map() -> void:
 ## Lv.6 reached midway: the tutorial ends without a word and the forced guide goes too.
 func _lv6_midway() -> void:
 	toasts.clear()
+	chat.clear()
 	await _new_hero()
 	var tut: Tutorial = main.tutorial
 	check(tut.step == 1, "another fresh hero starts the tutorial again")
@@ -337,4 +326,4 @@ func _lv6_midway() -> void:
 	Game.profile.level = 6
 	await _wait(0.8)
 	check(tut.step == 0 and int(Game.profile.flags.tut) == 99, "reaching Lv.6 ends the tutorial silently")
-	check(not toasts.has(Tutorial.FINISH_BANNER) and (not forced or Game.party().is_empty()), "no finish banner, and the forced guide leaves")
+	check(not _count(Tutorial.FINISH_BANNER) == 1 and (not forced or Game.party().is_empty()), "no finish banner, and the forced guide leaves")

@@ -677,25 +677,20 @@ func _by_the_warp(p: FieldPlayer) -> Vector3:
 	return TownPlan.WARP + Vector3(2.4, 0, float(hash("warp|%s" % p.member.name) % 5) * 0.9 - 1.8)
 
 
-## A world player's milestone is a toast at most this often (real seconds), the rest are told
-## in the world chat alone: on the opening day a hundred players climb at once (a toast every
-## 50 seconds for hours), and their news must not cover the hero's own toasts.
-const TOAST_GAP := 180.0
 ## The levels before Lv.100 are a line in the world chat at most this often (five a minute
 ## in the first half hour would push what people say out of the box).
 const LOW_GAP := 30.0
 ## Not looked at the world players for longer than this (the phone slept, the login screen
 ## stood open): what they reached meanwhile is old news, noted and not told line by line.
 const NEWS_FRESH := 180.0
-static var _toast_at := -INF
 static var _low_at := -INF
 static var _looked_at := -INF
 ## True while _apply goes through states after such a pause.
 static var _old_news := false
 
 
-## A server message when someone reaches a milestone (only for progress seen happening):
-## the big ones also as a toast (TOAST_GAP), every one in the world chat.
+## A server message when someone reaches a milestone (only for progress seen happening),
+## in the world chat.
 func _announce(s: Dictionary, t: float) -> void:
 	var i := int(s.index)
 	var plus := WorldPlayers.divine_plus(s)
@@ -722,21 +717,21 @@ func _announce(s: Dictionary, t: float) -> void:
 				if absf(t - _low_at) < LOW_GAP:
 					continue
 				_low_at = t
-			_server("%s ถึงเลเวล %d แล้ว!" % [tag, lv], &"info", lv >= Game.GUILD_LEVEL)
+			_server("%s ถึงเลเวล %d แล้ว!" % [tag, lv])
 	if int(was[0]) < Game.GUILD_LEVEL and int(now[0]) >= Game.GUILD_LEVEL and int(s.joins) > 0:
-		_server("%s เข้าร่วมกิลด์ %s แล้ว!" % [s.name, WorldPlayers.guild_name(int(s.joins))], &"quest", true)
+		_server("%s เข้าร่วมกิลด์ %s แล้ว!" % [s.name, WorldPlayers.guild_name(int(s.joins))])
 	for st in ANNOUNCE_STARS:
 		if int(was[1]) < st and int(now[1]) >= st:
-			_server("%s ถึง %d ดาวแล้ว!" % [tag, st], &"quest", true)
+			_server("%s ถึง %d ดาวแล้ว!" % [tag, st])
 	if int(now[0]) >= Game.MAX_LEVEL and int(was[1]) < JobData.GOD_STARS and int(now[1]) >= JobData.GOD_STARS:
-		_server("%s เปลี่ยนอาชีพขั้นเทพเจ้า เป็น%sแล้ว!" % [tag, JobData.god_name(StringName(s["class"]))], &"quest", true)
+		_server("%s เปลี่ยนอาชีพขั้นเทพเจ้า เป็น%sแล้ว!" % [tag, JobData.god_name(StringName(s["class"]))])
 	if not bool(was[2]) and bool(now[2]):
-		_server("%s ได้ชุดเทพประจำอาชีพครบชุดแล้ว!" % tag, &"quest", true)
+		_server("%s ได้ชุดเทพประจำอาชีพครบชุดแล้ว!" % tag)
 	if plus > int(was[3]) and plus >= 5:
-		_server("%s ตีบวกชุดเทพ +%d สำเร็จ!" % [tag, plus], &"quest", plus >= 9)
+		_server("%s ตีบวกชุดเทพ +%d สำเร็จ!" % [tag, plus])
 
 
-## Newcomers are welcomed in the world chat (and a toast) once each, the first time this
+## Newcomers are welcomed in the world chat once each, the first time this
 ## game sees them log in (or within WELCOME_RECENT real seconds of it), at most one
 ## welcome every WELCOME_GAP seconds of the world clock (the rest wait their turn, at most
 ## WELCOME_WAIT of them; sync lets one out).
@@ -771,14 +766,11 @@ static func next_welcome(t: float) -> String:
 func _flush_welcome(t: float) -> void:
 	var text := next_welcome(t)
 	if text != "":
-		_server(text, &"info", true)
+		_server(text)
 
 
-func _server(text: String, kind: StringName, toast := false) -> void:
+func _server(text: String) -> void:
 	Game.world_chat.emit("ประกาศ", text, Color("ffd24a"))
-	if toast and absf(clock() - _toast_at) >= TOAST_GAP:
-		_toast_at = clock()
-		Game.say("ประกาศ: " + text, kind)
 
 
 ## One turn of the world chat: a conversation among the online players (ChatThreads), a

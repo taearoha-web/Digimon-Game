@@ -295,9 +295,6 @@ func _steps() -> Array:
 	out.append(["war_card", _open_war_card, func():
 		Game.profile.flags.erase("gw_r_seed")
 		_free_class("WarReturnCard")])
-	out.append(["letter", func():
-		var pair := LegendWings.item(GuildLeague.week_of(WorldPlayers.now()), WorldPlayers.ALPHA)
-		main.show_legend_letter(pair, "กิลด์ Alpha เป็นแชมป์ลีกประจำสัปดาห์ หัวหน้ากิลด์มอบปีกคู่นี้ให้คุณ ขอบคุณที่สู้มาด้วยกันทุกศึก"), func(): _free_class("OverlaySheet")])
 	out.append(["trade", _open_trade, func():
 		main.trade_screen.close_screen()
 		main.trade_screen.trade.partner = ""

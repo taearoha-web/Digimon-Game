@@ -2281,7 +2281,6 @@ func grace(seconds: float) -> void:
 
 func level_up_fx() -> void:
 	VfxKit.level_up(field, global_position)
-	BattleVfx.floating_text(field, global_position + Vector3(0, 3.0, 0), "เลเวลอัป!", Color("ffe27a"), 1.5)
 	AudioManager.play_sfx(&"level_up")
 
 

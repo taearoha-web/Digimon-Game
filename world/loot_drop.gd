@@ -182,7 +182,7 @@ func _process(delta: float) -> void:
 	if not _landed or not _hero_ok() or _age - _landed_at < _rest:
 		return
 	if not fits():
-		_bag_full_toast()
+		_tell_bag_full()
 		return
 	_lift_off()
 
@@ -272,12 +272,12 @@ static func take_fx() -> bool:
 	return true
 
 
-static func _bag_full_toast() -> void:
+static func _tell_bag_full() -> void:
 	var now := Time.get_ticks_msec() * 0.001
 	if now - _full_toast_at < FULL_TOAST_GAP:
 		return
 	_full_toast_at = now
-	Game.say("กระเป๋าเต็ม! ของยังตกอยู่ที่พื้น ว่างช่องเมื่อไรจะบินมาเก็บเอง", &"warning")
+	Game.post_chat("world", "ระบบ", "กระเป๋าเต็ม! ของยังตกอยู่ที่พื้น ว่างช่องเมื่อไรจะบินมาเก็บเอง", Color("ffd84a"))
 
 
 func _collect() -> void:
@@ -287,8 +287,6 @@ func _collect() -> void:
 	if gold > 0:
 		Game.add_gold(gold)
 		Game.daily_progress("gold", gold)
-		if parent != null:
-			BattleVfx.floating_text(parent, global_position + Vector3(0, 0.8, 0), "+%d เหรียญ" % gold, Color("ffd84a"), 0.8)
 		if fx:
 			AudioManager.play_sfx(&"coin", -4.0)
 	elif price > 0:
@@ -296,9 +294,6 @@ func _collect() -> void:
 		Game.add_gold(price)
 		if String(item.get("kind", "")) == "jewel" and not WeeklyCollect.is_piece(item):
 			Game.guild_quest_progress("jewels", int(item.get("count", 1)))
-		if parent != null:
-			BattleVfx.floating_text(parent, global_position + Vector3(0, 0.9, 0),
-					"ขาย %s +%s เหรียญ" % [ItemData.name_of(item), PlayerStall.thousands(price)], ItemData.CLASS_TAG_COLOR, 0.85)
 		if fx:
 			AudioManager.play_sfx(&"coin", -4.0)
 	else:
@@ -311,19 +306,15 @@ func _collect() -> void:
 			_landed = true
 			_age = 0.0
 			_landed_at = 0.0
-			_bag_full_toast()
+			_tell_bag_full()
 			return
 		var qty := int(item.get("count", 1))
 		# A weekly rare-collection piece (WeeklyCollect) is no forge jewel for the guild
-		# quest: it counts for the week's collectors and shows its pop-up instead.
+		# quest: it counts for the week's collectors instead.
 		if WeeklyCollect.is_piece(item):
 			WeeklyCollect.picked(item)
 		elif String(item.get("kind", "")) == "jewel":
 			Game.guild_quest_progress("jewels", qty)
-		if parent != null:
-			var tag := ItemData.class_tag(item, String(Game.class_id()))
-			BattleVfx.floating_text(parent, global_position + Vector3(0, 0.9, 0),
-					ItemData.name_of(item) + (" x%d" % qty if qty > 1 else "") + ("\n(%s)" % tag if tag != "" else ""), ItemData.color_of(item), 0.85)
 		if fx:
 			AudioManager.play_sfx(&"pickup", -2.0)
 	if fx and parent != null:

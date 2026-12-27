@@ -32,6 +32,19 @@ func _ready() -> void:
 	# 27 Nov 2026 12:00: the Dragon Hunt and the weekly collection run.
 	var t := thai(2026, 11, 27, 12)
 	hud._update_event_box(t)
+	check(hud._event_chip.visible and hud._event_head.text.begins_with("กิจกรรม ") and not hud._event_list.visible, "one small button until the player opens it (%s)" % hud._event_head.text)
+	await get_tree().process_frame
+	var closed := hud._event_chip.get_combined_minimum_size()
+	check(closed.x < 200.0 and closed.y <= 64.0, "it stays small (%s)" % closed)
+	hud._event_head.pressed.emit()
+	hud._update_event_box(t)
+	check(hud._event_list.visible, "a tap opens the list")
+	await get_tree().process_frame
+	await get_tree().process_frame
+	var list := hud._event_list.get_global_rect()
+	check(not list.intersects(hud._event_chip.get_global_rect()) and list.position.y >= hud._top_row.get_global_rect().end.y, "beside its button, under the top row (%s, %s)" % [list, hud._event_chip.get_global_rect()])
+	for c: Control in ([hud.target_button, hud.auto_button, hud.hp_potion, hud.mp_potion, hud.attack_button] as Array) + hud.skill_slots:
+		check(not list.intersects(c.get_global_rect()), "the open list does not lie over %s (%s, %s)" % [c.name, list, c.get_global_rect()])
 	check((b.hunt as Button).visible and (b.hunt as Button).text.begins_with(DragonHunt.NAME), "the Dragon Hunt's button shows while it runs (%s)" % (b.hunt as Button).text)
 	check((b.weekly as Button).visible and (b.weekly as Button).text.contains(WeeklyCollect.NAME), "the weekly collection's button shows")
 	check(not (b.xmas as Button).visible, "Christmas not started: no button")
@@ -51,6 +64,8 @@ func _ready() -> void:
 	hud._update_event_box(t)
 	check(not (b.hunt as Button).visible or DragonHunt.chip_text(t) != "", "the hunt's button follows its window")
 	check(not (b.xmas as Button).visible, "Christmas over: its button is gone")
+	hud._event_head.pressed.emit()
+	check(not hud._event_open and not hud._event_list.visible, "and a second tap closes it")
 	# The menu: the event pages open by id but are not in the tab bar.
 	for e in GameMenu.EVENT_PAGES:
 		check(not GameMenu.TABS.any(func(tab): return tab[0] == e[0]), "%s is not in the tab bar" % e[0])

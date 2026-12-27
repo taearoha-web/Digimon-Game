@@ -35,6 +35,8 @@ const MAX_HIT_FACTOR := 5.0
 const NO_DUEL_ZONES: Array[StringName] = [&"town", &"pvp", &"guildwar", &"tower"]
 const RING_COLOR := Color("ffcf5a")
 const LOG_COLOR := Color("ffb46a")
+## How it ended, told on the screen (Main lets these words through).
+const RESULTS := {"win": "ชนะการประลอง!", "lose": "พ่ายแพ้ในการประลอง", "draw": "เสมอ!"}
 
 ## True while a duel owns the hero's fall (Zone does not send it home: holds_death).
 static var _holding := false
@@ -378,18 +380,18 @@ func _end(result: String, reason: String, fell: bool) -> void:
 		"disconnect": why = " (หลุดการเชื่อมต่อ)"
 	match result:
 		"win":
-			_banner("ชนะการประลอง!")
+			_banner(RESULTS.win)
 			Game.say("คุณชนะการประลองกับ %s%s" % [who, why], &"success")
 			Game.post_chat("world", OnlineTrade.LOG_SPEAKER, "%s ชนะการประลองกับ %s%s" % [me, who, why], LOG_COLOR)
 			AudioManager.play_sfx(&"quest_complete")
 			if is_instance_valid(hero):
 				hero.level_up_fx()
 		"lose":
-			_banner("พ่ายแพ้ในการประลอง")
+			_banner(RESULTS.lose)
 			Game.say("คุณแพ้การประลองกับ %s%s — ไม่เสียค่าประสบการณ์" % [who, why], &"warning")
 			Game.post_chat("world", OnlineTrade.LOG_SPEAKER, "%s ชนะการประลองกับ %s%s" % [who, me, why], LOG_COLOR)
 		"draw":
-			_banner("เสมอ!")
+			_banner(RESULTS.draw)
 			Game.say("หมดเวลา — เสมอกับ %s" % who, &"info")
 			Game.post_chat("world", OnlineTrade.LOG_SPEAKER, "%s กับ %s ประลองกันเสมอ" % [me, who], LOG_COLOR)
 		"cancel":
