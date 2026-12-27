@@ -79,6 +79,20 @@ func _ready() -> void:
 			await _shot("market_" + w[2])
 		get_tree().quit()
 		return
+	# "facing" as the seventh argument: the plaza from the start (the notice board on the right,
+	# the warp crystal on the left), then those two and the guild halls' key-crystal as the
+	# hero sees them whom the town map's "ไปทันที" has just put before them.
+	if args.size() > 6 and args[6] == "facing":
+		zone.jump_to(TownPlan.START, Vector3.ZERO)
+		await _wait(1.5)
+		await _shot("facing_start")
+		for id: String in ["daily", "warp", "hall_door"]:
+			var p := TownGuide.place(id)
+			zone.jump_to(p.stand, p.look)
+			await _wait(1.5)
+			await _shot("facing_" + id)
+		get_tree().quit()
+		return
 	# "fly" as the seventh argument: wings / cape in their flying mode ("ลอย").
 	if args.size() > 6 and args[6] == "fly":
 		zone.hero.set_wing_mode(HeroVisual.WING_FLY)

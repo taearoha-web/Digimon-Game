@@ -243,7 +243,7 @@ func _errands() -> void:
 			t += 30.0
 	print("errands: %d in three days for a third of the scheduled players %s, %.1f%% of their online time in the village, %d skill errands at an unlock" % [count, kinds, 100.0 * town_minutes / maxf(1.0, online_minutes), skill_unlock])
 	check(bad.is_empty(), "errands are short, of a real kind, spaced out and inside the session (%s)" % [bad.slice(0, 6)])
-	check(count >= 50 and kinds.size() == 3, "scheduled players run errands of every kind (%d, %s)" % [count, kinds])
+	check(count >= 50 and kinds.size() == WorldPlayers.ERRAND_KINDS.size(), "scheduled players run errands of every kind (%d, %s)" % [count, kinds])
 	check(town_minutes / maxf(1.0, online_minutes) < 0.06, "the errands are a small part of the session (%.1f%%)" % (100.0 * town_minutes / maxf(1.0, online_minutes)))
 	check(skill_unlock > 0, "a new skill brings a skill errand (%d)" % skill_unlock)
 

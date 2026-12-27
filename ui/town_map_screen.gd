@@ -110,13 +110,17 @@ func _ready() -> void:
 	_list.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_scroll.add_child(_list)
 	safe.resized.connect(_fit)
+	_root.resized.connect(_fit)
 
 
 ## The map as big a square as the screen leaves beside the words' column.
 func _fit() -> void:
 	if view == null or not is_open:
 		return
-	var room := (_root.get_child(1) as Control).size - Vector2(16, 16)
+	# (The container itself grows with the map in it: a screen that got lower would never tell.)
+	var safe := _root.get_child(1) as SafeAreaContainer
+	var room := _root.size - Vector2(safe.get_theme_constant("margin_left") + safe.get_theme_constant("margin_right"),
+		safe.get_theme_constant("margin_top") + safe.get_theme_constant("margin_bottom"))
 	var edge := (_row.get_parent() as Control).get_theme_stylebox("panel").get_minimum_size() + Vector2(6, 6)
 	var side := floorf(minf(room.y - edge.y, room.x - edge.x - SIDE - GAP))
 	view.custom_minimum_size = Vector2(side, side)
@@ -158,9 +162,9 @@ func choose(id: String) -> void:
 		UIUtil.mark_tab(_buttons[id], true)
 	view.choose(id)
 	_title.text = String(p.title)
-	_what.text = UIUtil.breakable(String(p["for"]))
+	_what.text = String(p["for"])
 	var far := roundi(TownPlan.walk_length(zone.hero.global_position, p.stand))
-	_where.text = UIUtil.breakable("%s · ห่าง %d ม." % [TownGuide.where_text(p), far])
+	_where.text = "%s\nห่าง %d ม." % [TownGuide.where_text(p), far]
 
 
 func _go(way: Signal) -> void:

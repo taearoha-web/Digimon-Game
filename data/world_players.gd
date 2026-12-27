@@ -827,7 +827,9 @@ static func town_time(i: int, _s0: float, _s1: float, _t: float) -> bool:
 ## the town ("stroll") to one of its sights (TownPlan.SIGHTS, "sight" of the errand).
 const ERRAND_EVERY := 70.0
 const ERRAND_CHANCE := 0.35
-const STROLL_CHANCE := 0.4
+## Of those errands so many are quests, so many lessons, and the rest strolls.
+const QUEST_SHARE := 0.32
+const SKILL_SHARE := 0.2
 const ERRAND_MIN := 2.5
 const ERRAND_MAX := 4.0
 const ERRAND_KINDS: Array[String] = ["quest", "enhance", "skill", "stroll"]
@@ -915,9 +917,7 @@ static func _side_errand(i: int, s0: float, s1: float, t: float) -> Dictionary:
 	if _unlocks_between(i, s0 + float(slot) * ERRAND_EVERY * 60.0, from):
 		kind = "skill"
 	elif roll < ERRAND_CHANCE:
-		kind = "quest" if pick < 0.65 else "skill"
-	elif roll < ERRAND_CHANCE + STROLL_CHANCE:
-		kind = "stroll"
+		kind = "quest" if pick < QUEST_SHARE else ("skill" if pick < QUEST_SHARE + SKILL_SHARE else "stroll")
 	else:
 		return {}
 	# Never over a forge trip, nor right next to one (its work from 8 minutes before the
