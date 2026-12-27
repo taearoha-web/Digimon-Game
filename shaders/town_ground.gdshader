@@ -215,6 +215,8 @@ void fragment() {
 	vec4 t = texture(tile, at * 0.25);
 	vec3 c;
 	float trodden = 0.0;
+	// Metres into the paving (below 0 on grass); a kerb stone counts as its rim.
+	float edge = 0.0;
 	float paved = 0.0;
 	// Cobbles, needed for the streets and round a medallion.
 	float tone = t.g;
@@ -250,6 +252,7 @@ void fragment() {
 			}
 		}
 		paved = min(fill(inside, px), fill(lawn, px));
+		edge = min(inside, lawn);
 		vec3 grass = vec3(0.0);
 		if (paved < 1.0) {
 			// Two greens over one another in broad strokes, blades in the light.
@@ -337,16 +340,23 @@ void fragment() {
 			c = mix(c, floor_col, paved);
 		}
 	}
-	// Christmas snow (town_snow): the streets' trodden middles last.
+	// Christmas snow (town_snow), a dusting: patches on the lawns, a bank of it swept to the
+	// kerbs; the streets and the mosaics stay clear but for a breath along their sides.
+	float shine = 0.0;
 	if (snow_line > 0.0) {
-		float d = snow_line - ts_field(at) - trodden * 0.05;
-		float s = smoothstep(-0.008, 0.008, d);
-		vec3 snow = mix(ts_color(at, d), vec3(0.6, 0.65, 0.75), trodden * 0.3);
-		float worn = trodden * smoothstep(0.15, 0.75, ts_value(at * 0.8 + vec2(3.0, 9.0)) * 0.65 + ts_value(at * 2.7) * 0.35);
-		c = mix(c, snow, s * (1.0 - trodden * 0.2 - worn * 0.45));
+		float grain = ts_value(at * 1.7) - 0.5;
+		float bank = (1.0 - paved) * smoothstep(-1.9, -0.15, edge) * (0.11 + 0.16 * grain);
+		float d = snow_line - 0.02 - ts_field(at) + bank * ts_full() - paved * 0.08 + grain * 0.035 + (t.b - 0.5) * 0.05;
+		float s = smoothstep(-0.012, 0.022, d) * (1.0 - smoothstep(0.05, 0.9, edge));
+		// The snow is a few fingers deep: a blue shade at its foot.
+		c *= 1.0 - (1.0 - paved) * 0.30 * smoothstep(-0.05, -0.005, d);
+		// Frost on the tips of the grass round a patch.
+		s = max(s, (1.0 - paved) * ts_full() * smoothstep(-0.16, 0.0, d) * smoothstep(0.52, 0.8, t.b) * 0.5);
+		c = mix(c, ts_color(at, d) * (0.94 + 0.12 * t.b), s);
+		shine = s * ts_glint(at, px);
 	}
 	ALBEDO = c;
 	// The sky's light on a floor that looks straight up into it (as on the town's roofs).
-	EMISSION = c * 0.16;
+	EMISSION = c * 0.16 + vec3(1.5 * shine);
 	ROUGHNESS = 1.0;
 }

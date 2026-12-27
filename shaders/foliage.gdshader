@@ -54,7 +54,7 @@ void fragment() {
 	if (snow_line > 0.0) {
 		float up = smoothstep(0.3, 0.75, up_facing);
 		vec2 q = ts_lift(foliage_position);
-		float d = snow_line - ts_field(q) + 0.03;
+		float d = snow_line - mix(ts_field(q), ts_value(q * 1.3), 0.5);
 		ALBEDO = mix(ALBEDO, ts_color(q, d), up * smoothstep(-0.008, 0.008, d));
 	}
 	ROUGHNESS = 1.0;
