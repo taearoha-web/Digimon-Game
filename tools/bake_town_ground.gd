@@ -20,21 +20,21 @@ const OUT := "res://assets/textures/town/"
 const KERB := 0.42
 
 ## Meadow greens (sRGB) and what each district lays over them: [grass, stone, flowers].
-const GREENS: Array[Color] = [Color("8fc262"), Color("b2cf66"), Color("6fb278")]
+const GREENS: Array[Color] = [Color("a4cc78"), Color("c3d67c"), Color("8cc08e")]
 const LOOKS := {
-	"plaza": [Color("9fca6c"), Color("f3dfbd"), Color("ff9ac2")],
-	"market": [Color("b3c65e"), Color("f2d0a0"), Color("ffb347")],
-	"academy": [Color("82bb90"), Color("cfd3ec"), Color("8fa2ff")],
-	"temple": [Color("b4d3ae"), Color("ebe3f3"), Color("d9b8ff")],
-	"portals": [Color("76bfa4"), Color("cdc9ea"), Color("66e0ff")],
-	"arena": [Color("a9c268"), Color("ecc6b2"), Color("ff7d86")],
-	"lake": [Color("90c886"), Color("ecdcb4"), Color("ffffff")],
-	"forest": [Color("4f9f8e"), Color("b7c7b4"), Color("7ff0e0")],
-	"avenue": [Color("a2cd70"), Color("f7d9c8"), Color("ff8fc4")],
-	"harbour": [Color("92c69a"), Color("dcdfe8"), Color("9ad8ff")],
+	"plaza": [Color("aed082"), Color("f2e0c6"), Color("ff9ac2")],
+	"market": [Color("bfcf78"), Color("f1d4ae"), Color("ffb347")],
+	"academy": [Color("98c6a4"), Color("cfd3ec"), Color("8fa2ff")],
+	"temple": [Color("bedab8"), Color("ebe3f3"), Color("d9b8ff")],
+	"portals": [Color("8cc8b0"), Color("cdc9ea"), Color("66e0ff")],
+	"arena": [Color("bacb80"), Color("ecc6b2"), Color("ff7d86")],
+	"lake": [Color("a3ce98"), Color("ecdcb4"), Color("ffffff")],
+	"forest": [Color("62aa9c"), Color("b7c7b4"), Color("7ff0e0")],
+	"avenue": [Color("b2d286"), Color("f7d9c8"), Color("ff8fc4")],
+	"harbour": [Color("a4cfaa"), Color("dcdfe8"), Color("9ad8ff")],
 	"lavender": [Color("a390d2"), Color("e6d6e6"), Color("c19bff")],
 	"orchard": [Color("d3c453"), Color("f3d79c"), Color("ffcf4a")],
-	"flowers": [Color("b2d274"), Color("f5d6cf"), Color("ff86b4")],
+	"flowers": [Color("bed68a"), Color("f5d6cf"), Color("ff86b4")],
 }
 
 var _groups: Array = []
@@ -140,7 +140,6 @@ var _uv2 := PackedVector2Array()
 var _extra := PackedFloat32Array()
 var _ix := PackedInt32Array()
 var _wide := FastNoiseLite.new()
-var _hills := FastNoiseLite.new()
 
 
 func _put(p: Vector3, normal: Vector3, col: Color, uv: Vector2, kind: float, own: float, stone: Color, bloom: Color) -> int:
@@ -157,9 +156,6 @@ func _put(p: Vector3, normal: Vector3, col: Color, uv: Vector2, kind: float, own
 func _land() -> void:
 	_wide.seed = 5
 	_wide.frequency = 0.011
-	_hills.seed = 11
-	_hills.frequency = 0.0085
-	_hills.fractal_octaves = 3
 	var axis: Array[float] = []
 	for a: float in [330.0, 296.0, 264.0, 236.0, 212.0, 192.0, 176.0, 163.0, 153.0]:
 		axis.append(-a)
@@ -175,7 +171,7 @@ func _land() -> void:
 			if p.length() > FAR:
 				p = p.normalized() * FAR
 			var look := _look(p)
-			_put(Vector3(p.x, _height(p), p.y), _slope(p), look[0], Vector2.ZERO, 0.0, 0.0, look[1], look[2])
+			_put(Vector3(p.x, TownHills.height(p), p.y), TownHills.slope(p), look[0], Vector2.ZERO, 0.0, 0.0, look[1], look[2])
 	for i in m - 1:
 		for j in m - 1:
 			var a := i * m + j
@@ -216,13 +212,13 @@ func _land() -> void:
 func _look(p: Vector2) -> Array:
 	var w := _wide.get_noise_2dv(p)
 	var grass := GREENS[0].lerp(GREENS[1], smoothstep(-0.05, 0.4, w)).lerp(GREENS[2], smoothstep(0.05, 0.45, -w))
-	var stone := Color("f4e0c0")
+	var stone := Color("f1e0c8")
 	var bloom := Color("fff2b8").lerp(Color("ffffff"), smoothstep(-0.2, 0.2, w))
 	bloom.a = 0.55 + 0.45 * smoothstep(-0.1, 0.35, _wide.get_noise_2d(p.x * 2.0 + 90.0, p.y * 2.0))
 	var past := p.length() - 146.0
 	if past > 0.0:
 		# The hills: deeper, bluer green with the distance.
-		return [grass.lerp(Color("79bd84"), smoothstep(0.0, 90.0, past) * 0.7), stone, bloom]
+		return [grass.lerp(Color("8cc695"), smoothstep(0.0, 90.0, past) * 0.7), stone, bloom]
 	for d: Dictionary in TownPlan.DISTRICTS:
 		var out := 0.0
 		if d.has("radius"):
@@ -240,20 +236,6 @@ func _look(p: Vector2) -> Array:
 		bloom = bloom.lerp(tint[2], k)
 		bloom.a = lerpf(many, 1.0 if field else 0.8, k)
 	return [grass, stone, bloom]
-
-
-## Flat where the hero walks; beyond, the meadow rises in long low hills.
-func _height(p: Vector2) -> float:
-	var past := p.length() - 147.0
-	if past <= 0.0:
-		return 0.0
-	var roll := _hills.get_noise_2dv(p) * 0.5 + 0.5
-	return smoothstep(0.0, 70.0, past) * (1.5 + 13.0 * roll) + smoothstep(60.0, 190.0, past) * 9.0 * roll
-
-
-func _slope(p: Vector2) -> Vector3:
-	var e := 4.0
-	return Vector3(_height(p - Vector2(e, 0)) - _height(p + Vector2(e, 0)), 2.0 * e, _height(p - Vector2(0, e)) - _height(p + Vector2(0, e))).normalized()
 
 
 ## The laid border: stones along the line where the paving ends (the zero line of the field,
