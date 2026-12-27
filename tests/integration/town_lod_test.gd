@@ -170,10 +170,17 @@ func _ready() -> void:
 		await get_tree().process_frame
 		presence.sync(false)
 		var first := get_tree().get_nodes_in_group("world_players").size()
-		for i in 6:
+		# (An outfit seen for the first time is made ahead, a piece every other frame.)
+		var later := first
+		var most := 0
+		var frames := 0
+		while later < first + 4 and frames < 400:
 			await get_tree().process_frame
-		var later := get_tree().get_nodes_in_group("world_players").size()
-		check(first <= 2 and later > first, "arrivals come one per frame (%d after the sync, %d six frames on, %d before)" % [first, later, shown_before])
+			frames += 1
+			var now := get_tree().get_nodes_in_group("world_players").size()
+			most = maxi(most, now - later)
+			later = now
+		check(first <= 2 and later > first and most <= 1, "arrivals come one per frame (%d after the sync, %d more in %d frames, at most %d in one; %d before)" % [first, later - first, frames, most, shown_before])
 	await _nothing_hides_the_hero(zone)
 	print("TOWN LOD: %s | %d checks, %d failures" % ["PASS" if failures == 0 else "FAILED", checks, failures])
 	get_tree().quit(1 if failures > 0 else 0)
