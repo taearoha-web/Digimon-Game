@@ -86,6 +86,10 @@ func enter(id: String) -> bool:
 		hero.visible = false
 	if id == String(FoxShrineData.ID):
 		FoxShrineArt.set_awake(main.zone, true, true)
+	# (No arrow to the pet keeper in the town's picture.)
+	if main.zone.get("pet_quest_arrow") != null:
+		main.zone.set_process(false)
+		main.zone.pet_quest_arrow.visible = false
 	cam = Camera3D.new()
 	cam.far = 900.0
 	main.zone.add_child(cam)

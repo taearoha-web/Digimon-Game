@@ -40,6 +40,13 @@ const SESSION_SHADERS: Array[String] = [
 	"res://shaders/foliage.gdshader",
 	"res://shaders/terrain_art.gdshader",
 	"res://shaders/rock.gdshader",
+	# The town, where every session begins.
+	"res://shaders/town.gdshader",
+	"res://shaders/town_ground.gdshader",
+	"res://shaders/town_leaves.gdshader",
+	"res://shaders/town_meadow.gdshader",
+	"res://shaders/town_water.gdshader",
+	"res://shaders/town_veil.gdshader",
 ]
 
 static var _started := false
@@ -64,6 +71,11 @@ static func begin(tree: SceneTree, stage: Node3D = null) -> void:
 		await _draw_shaders(tree, stage)
 	FrameSlicer.begin()
 	await VfxArt.warm_textures(tree)
+	# The pattern books of the townspeople's clothes (some 40 ms each to read), one at a time.
+	for role in Zone._villagers().map(func(v: Array) -> String: return v[0]) + (TownFolk.WALKS + TownFolk.STANDS).map(func(w: Array) -> String: return w[0]):
+		CostumeOutfit.art(CostumeOutfit.NPC + role)
+		for i in PACE_FRAMES:
+			await tree.process_frame
 
 
 static func _draw_shaders(tree: SceneTree, stage: Node3D) -> void:

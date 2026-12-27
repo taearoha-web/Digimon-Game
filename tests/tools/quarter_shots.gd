@@ -5,9 +5,9 @@ extends Node3D
 ## VIEW: "eye:x,z,yaw" the game's own camera behind a hero standing there (yaw in degrees, 0
 ## looks north, 90 west); "high:x,z,dist,yaw" from above; "at:ex,ey,ez,tx,ty,tz" free. Several
 ## views make a sheet, two a row. HOUR=21 in the environment: that hour's light. TRIS=1
-## prints each piece's triangles. MEM=1 the graphics memory each step takes. PLANT=1 plants the
-## meadow (TownGround.plant), SKY=1 adds the sky and the land beyond the town (TownSky), NPCS=1
-## the villagers. XMAS=1 the Christmas dressing and its snow, on the first day of the new town
+## prints each piece's triangles, MEM=1 the graphics memory each step takes. PLANT=1 the
+## planting, SKY=1 the sky and the grading, NPCS=1 the villagers, SNOW=0.6 the festival's
+## snow line. XMAS=1 the Christmas dressing and its snow, on the first day of the new town
 ## (27 December, full cover), and what it costs; XMAS=ny the last seconds of the year.
 
 
@@ -73,6 +73,8 @@ func _ready() -> void:
 	if OS.has_environment("PLANT"):
 		await _plant(t)
 		_mem("plant")
+	if OS.has_environment("HOUR"):
+		DayNight.fixed_hour = float(OS.get_environment("HOUR"))
 	if OS.has_environment("XMAS"):
 		var now := float(Christmas.NEW_YEAR) - (30.0 if OS.get_environment("XMAS") == "ny" else 5.0 * 86400.0 - 36000.0)
 		Christmas.test_time = now
@@ -89,11 +91,9 @@ func _ready() -> void:
 			print("  %s: %d triangles" % [node, _tris((get_node(node) as MeshInstance3D).mesh)])
 		# Graded as the zone is, so HOUR shows too.
 		SkyArt.dress(self, &"town", &"village", TownPlan.RADIUS)
-		if OS.has_environment("HOUR"):
-			DayNight.fixed_hour = float(OS.get_environment("HOUR"))
 		DayNight.attach(self, get_children().filter(func(n: Node) -> bool: return n is WorldEnvironment)[0], TownPlan.RADIUS, 1.0)
-	if OS.has_environment("HOUR"):
-		DayNight.fixed_hour = float(OS.get_environment("HOUR"))
+	if OS.has_environment("SNOW"):
+		RenderingServer.global_shader_parameter_set("snow_line", float(OS.get_environment("SNOW")))
 	_mem("sky")
 	if OS.has_environment("NPCS"):
 		_people()
@@ -168,6 +168,15 @@ func _people() -> void:
 	door.position = TownPlan.HALL_DOOR
 	door.rotation.y = -PI * 0.75
 	add_child(door)
+	var board := NoticeBoard.new()
+	board.position = TownPlan.NOTICE
+	board.rotation.y = atan2(TownPlan.START.x - TownPlan.NOTICE.x, TownPlan.START.z - TownPlan.NOTICE.z)
+	add_child(board)
+	board.setup("daily", "กระดานเควสต์รายวัน", &"mage", "งานประจำวัน")
+	var stone := WarpStone.new()
+	stone.position = TownPlan.WARP
+	add_child(stone)
+	stone.setup("warp", "เสาวาร์ป", &"mage", "จุดวาร์ปข้ามแมพ / กลับเมือง")
 	door.setup("hall_door", "ประตูโถงกิลด์", &"warrior", "เฉพาะสมาชิกกิลด์")
 
 

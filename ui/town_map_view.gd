@@ -21,6 +21,8 @@ var _land: ArrayMesh
 var _pins: ArrayMesh
 ## Place id -> where its pin stands (px).
 var spots := {}
+## Quarter id -> the middle of its name (px).
+var names := {}
 var _you: Control
 var _tick := 0.0
 var _laid := Vector2.ZERO
@@ -118,10 +120,53 @@ func _lay() -> void:
 				at[i] = at[i].clamp(half[i], size - half[i])
 			if not moved and turn > 20:
 				break
+		var taken: Array[Rect2] = []
 		for i in ids.size():
 			spots[ids[i]] = at[i] - Vector2(0, 11)
+			taken.append(pin_box(ids[i]))
+		_lay_names(taken)
 	_pin_up()
 	queue_redraw()
+
+
+## What pin `id` covers with its name under it (px).
+func pin_box(id: String) -> Rect2:
+	var half := maxf(_label_width(String(TownGuide.place(id).name), FONT) * 0.5 + 2.0, PIN + 2.0)
+	return Rect2((spots[id] as Vector2) - Vector2(half, PIN + 2.0), Vector2(half * 2.0, PIN * 2.0 + FONT + 7.0))
+
+
+## What the name of quarter `id` covers (px).
+func name_box(id: String) -> Rect2:
+	var room := Vector2(_label_width(String(TownPlan.district(id).name), NAME_FONT) + 8.0, NAME_FONT + 7.0)
+	return Rect2((names[id] as Vector2) - room * 0.5, room)
+
+
+## Writes every quarter's name on the nearest clear ground to its spot, off the pins, the
+## other names and the picture's edge.
+func _lay_names(taken: Array[Rect2]) -> void:
+	names.clear()
+	var picture := Rect2(Vector2.ZERO, size).grow(-3.0)
+	for d in TownPlan.DISTRICTS:
+		var id := String(d.id)
+		var home := size * 0.5 + _name_spot(d) * _scale()
+		names[id] = home
+		var room := name_box(id).size
+		var least := INF
+		var best := home
+		for y in range(-9, 10):
+			for x in range(-9, 10):
+				var middle := home + Vector2(x * 10.0, y * 7.0)
+				var box := Rect2(middle - room * 0.5, room)
+				if not picture.encloses(box):
+					continue
+				var cost := absf(x * 10.0) + absf(y * 7.0) * 1.3
+				for other in taken:
+					cost += box.intersection(other).get_area() * 4.0
+				if cost < least:
+					least = cost
+					best = middle
+		names[id] = best
+		taken.append(name_box(id))
 
 
 func _pin_up() -> void:
@@ -169,7 +214,7 @@ func _draw() -> void:
 			var r: Rect2 = d.rect
 			draw_rect(Rect2(size * 0.5 + r.position * _scale(), r.size * _scale()), Color.WHITE, false, 4.0)
 	for d in TownPlan.DISTRICTS:
-		_name(font, String(d.name), size * 0.5 + _name_spot(d) * _scale(), NAME_FONT, (d.color as Color).lightened(0.55), TownGuide.VIEW + String(d.id) == chosen)
+		_name(font, String(d.name), names.get(String(d.id), size * 0.5), NAME_FONT, (d.color as Color).lightened(0.55), TownGuide.VIEW + String(d.id) == chosen)
 	if _pins != null:
 		draw_mesh(_pins, null)
 	for p in TownGuide.places():
@@ -191,13 +236,13 @@ static func _name_spot(d: Dictionary) -> Vector2:
 		"portals":
 			return Vector2(66, -44)
 		"arena":
-			return Vector2(76, 106)
+			return Vector2(92, 108)
 		"forest":
 			return Vector2(-66, -92)
 		"lake":
 			return Vector2(-66, 95)
 		"avenue":
-			return Vector2(0, 66)
+			return Vector2(0, 84)
 	return (d.center as Vector2) + Vector2(0, 15)
 
 

@@ -2,7 +2,7 @@ shader_type spatial;
 render_mode diffuse_lambert, specular_disabled;
 // The town's trees, bushes and hedges (TownGarden), each a MultiMesh of one mesh (TownLeaves).
 // COLOR is the plant's own green (or pink, or gold), INSTANCE_CUSTOM the colour of its
-// blossom and, in a, how much of it is in flower; COLOR.a below 0.5: without its stone.
+// blossom and, in a, how much of it is in flower.
 //   UV2.x  2 a crown of leaves (UV counts them) · 4 a mossy stone · 5 bark
 //   UV2.y  how light it is painted
 // SEE_HERO: what may stand between the game camera and the hero opens there.
@@ -23,9 +23,6 @@ void vertex() {
 	shade = UV2.y;
 	tint = pow(COLOR.rgb, vec3(2.2));
 	flower = vec4(pow(INSTANCE_CUSTOM.rgb, vec3(2.2)), INSTANCE_CUSTOM.a);
-	if (kind == 4 && COLOR.a < 0.5) {
-		VERTEX = vec3(0.0);
-	}
 	if (fade_at > 0.0) {
 		VERTEX *= 1.0 - smoothstep(fade_at * 0.76, fade_at, distance(MODEL_MATRIX[3].xyz, CAMERA_POSITION_WORLD));
 	}
@@ -81,7 +78,7 @@ void fragment() {
 		}
 		own = 0.30;
 	} else if (kind == 4) {
-		c = mix(vec3(0.46, 0.43, 0.52) * shade, tint * 0.85, smoothstep(0.35, 0.75, up));
+		c = mix(vec3(0.46, 0.43, 0.52) * shade, vec3(0.16, 0.36, 0.10), smoothstep(0.35, 0.75, up));
 	} else {
 		c = mix(vec3(0.24, 0.13, 0.09), vec3(0.42, 0.25, 0.16), shade);
 	}

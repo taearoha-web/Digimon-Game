@@ -33,7 +33,7 @@ const LOOKS := {
 	"forest": [Color("62aa9c"), Color("b7c7b4"), Color("7ff0e0")],
 	"avenue": [Color("b2d286"), Color("f7d9c8"), Color("ff8fc4")],
 	"harbour": [Color("a4cfaa"), Color("dcdfe8"), Color("9ad8ff")],
-	"lavender": [Color("a390d2"), Color("e6d6e6"), Color("c19bff")],
+	"lavender": [Color("a9cf8f"), Color("e6d6e6"), Color("c19bff")],
 	"orchard": [Color("d3c453"), Color("f3d79c"), Color("ffcf4a")],
 	"flowers": [Color("bed68a"), Color("f5d6cf"), Color("ff86b4")],
 }
@@ -212,6 +212,9 @@ func _land() -> void:
 			var b: Color = look[2]
 			tints.append_array(PackedByteArray([g.r8, g.g8, g.b8, b.r8, b.g8, b.b8, b.a8]))
 	mesh.set_meta("tints", tints)
+	# What stands on it is another tool's (tools/bake_town_footprint.gd): carried over.
+	if ResourceLoader.exists("res://assets/textures/town/ground_land.res"):
+		mesh.set_meta("built", load("res://assets/textures/town/ground_land.res").get_meta("built", PackedByteArray()))
 	mesh.set_meta("half", HALF)
 	ResourceSaver.save(mesh, OUT + "ground_land.res", ResourceSaver.FLAG_COMPRESS)
 

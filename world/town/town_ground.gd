@@ -15,6 +15,8 @@ const LAWNS := 32
 ## colours every 6 m, and half the side they cover.
 static var _off := PackedByteArray()
 static var _tints := PackedByteArray()
+## Where the quarters have put something on the ground (see [method built]).
+static var _built := PackedByteArray()
 static var _half := 144.0
 
 
@@ -53,6 +55,7 @@ static func _land() -> ArrayMesh:
 	var mesh := load(LAND) as ArrayMesh
 	_off = mesh.get_meta("off")
 	_tints = mesh.get_meta("tints")
+	_built = mesh.get_meta("built", PackedByteArray())
 	_half = mesh.get_meta("half")
 	return mesh
 
@@ -68,6 +71,14 @@ static func off(p: Vector2) -> float:
 	if x < 0 or z < 0 or x >= side or z >= side:
 		return 21.0
 	return (_off[z * side + x] - 40) * 0.1
+
+
+## Every square metre round the middle (288 x 288): 1 where a quarter has something on the
+## ground (tools/bake_town_footprint.gd).
+static func built() -> PackedByteArray:
+	if _off.is_empty():
+		_land()
+	return _built
 
 
 ## The meadow's colour at `p`, and the flowers' (a: how many grow there).

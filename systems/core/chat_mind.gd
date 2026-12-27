@@ -33,7 +33,7 @@ const PRE_COVERS := {"fox": ["events", "help", "mount"], "weekly": ["events", "h
 const TOPICAL := ["fox", "skill", "guild", "shop", "help", "set", "wings", "mount", "isle", "events", "weekly", "krathong", "xmas", "forge", "war", "pet",
 	"festival", "dragonhunt", "duel", "trade", "enhance", "class", "friend"]
 ## Words that hold another act's word ("กิล" of "สกิล"): masked out when reading that act.
-const MASKS := {"fox": ["ชุดจิ้งจอก", "มังกรแก้ว"], "guild": ["สกิล"], "party": ["ปาร์ตี้ทำ"], "praise": ["เทพเจ้า", "ชุดเทพ", "เทพมังกร"], "leave": ["สบาย"], "sad": ["ฝันดี"], "greet": ["พิทักษ์"]}
+const MASKS := {"privacy": ["ผู้ใหญ่บ้าน", "หมู่บ้าน"], "fox": ["ชุดจิ้งจอก", "มังกรแก้ว"], "guild": ["สกิล"], "party": ["ปาร์ตี้ทำ"], "praise": ["เทพเจ้า", "ชุดเทพ", "เทพมังกร"], "leave": ["สบาย"], "sad": ["ฝันดี"], "greet": ["พิทักษ์"]}
 ## An act answered covers these (ChatBrain's own answer to them would say the same again).
 const COVERS := {"forge": ["enhance", "help"], "events": ["help"], "festival": ["help", "events"], "war": ["guild", "help"],
 	"dragonhunt": ["isle", "help", "events"], "guildinv": ["guild", "party"], "trade": ["come", "shop"], "doing": ["whereis"],
