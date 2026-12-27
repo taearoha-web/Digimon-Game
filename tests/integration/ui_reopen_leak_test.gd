@@ -78,6 +78,13 @@ func _ready() -> void:
 	main.hud.visible = true
 	await main.go(&"town", true)
 	await _frames(10)
+	# (The villagers far from the start are dressed a step at a time once the hero is in, and
+	# the townsfolk after them: all of it before the counting.)
+	for i in 6000:
+		if main.zone._wardrobe.is_empty():
+			break
+		await _frames(1)
+	check(main.zone._wardrobe.is_empty(), "every villager is dressed")
 	# Effect materials are held in a bounded ring (MaterialKeeper) so their shaders stay
 	# compiled; fill it first, or the healer's glow would read as growth.
 	for i in MaterialKeeper.RING_SIZE + 8:

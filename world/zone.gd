@@ -939,6 +939,7 @@ func _build_town() -> void:
 	_start = TownPlan.START
 	await _slice()
 	var town := await TownBuild.build(self, rng, get_tree() if staged and is_inside_tree() else null)
+	town.root.set_meta("zone_id", &"town")
 	var clear := town.clear
 	TownGround.build(self, town.green)
 	await _slice()
