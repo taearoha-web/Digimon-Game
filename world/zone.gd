@@ -947,7 +947,6 @@ func _build_town() -> void:
 	await _slice()
 	_petals()
 	await town.life()
-	await TownFolk.build(town)
 	await _slice()
 	portals = [{"to": &"meadow", "pos": TownPlan.GATE + Vector3(0, 0, 4), "label": "ทุ่งหญ้ามิสต์วูด", "level": 1}]
 	_make_portal(portals[0])
@@ -974,6 +973,7 @@ func _build_town() -> void:
 	TownPlan.survey(town.solids + TownPlan.standing(self, town._body))
 	await _slice()
 	TownPlan.learn_ways()
+	await TownFolk.build(town)
 
 
 ## The guild hall (GuildHall): the room in the guild's colours, the steward, the notice
