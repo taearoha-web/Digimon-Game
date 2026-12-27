@@ -193,8 +193,8 @@ static func bloom(k: TownKit, centre: Vector3, r: float, col: Color, out := Vect
 
 
 ## A cushion of leaves with blooms on it (a tuft, a box of flowers, a border).
-static func cushion(k: TownKit, centre: Vector3, size: Vector3, cols: Array, blooms: int, r := 0.13, seed_value := 0, green := Color("8ad46e")) -> void:
-	k.foliage(centre, size, green, green.darkened(0.3), 3.2, seed_value * 0.7, 8, 4)
+static func cushion(k: TownKit, centre: Vector3, size: Vector3, cols: Array, blooms: int, r := 0.13, seed_value := 0, green := Color("98dc78")) -> void:
+	k.foliage(centre, size, green, green.darkened(0.24), 3.2, seed_value * 0.7, 7, 3)
 	for i in blooms:
 		var a := i * 2.4 + seed_value
 		var far := sqrt((i + 0.5) / blooms) * 0.92
@@ -234,7 +234,7 @@ static func garland(k: TownKit, a: Vector3, b: Vector3, sag: float, cols: Array,
 	var was := k.kind
 	k.kind = TownKit.LEAF
 	var base := k.v.size()
-	k.tube(pts, rad, Color("5fae55"), 5, Color("5fae55"))
+	k.tube(pts, rad, Color("8ccf6c"), 5, Color("8ccf6c"))
 	for i in range(base, k.v.size()):
 		k.uv2[i] = Vector2((i - base) % 6, floorf((i - base) / 6.0) * 1.6)
 	k.kind = TownKit.PAINT
@@ -289,8 +289,8 @@ static func bulbs(k: TownKit, a: Vector3, b: Vector3, cols: Array, sag := 0.5, s
 
 ## A climbing plant over a wall: a stem through `pts` (flat against a wall facing `out`),
 ## leaves and blooms on it.
-static func climber(k: TownKit, pts: Array, out: Vector3, cols: Array, spread := 0.5, seed_value := 0, green := Color("84d06c")) -> void:
-	var line := smooth(pts, 3)
+static func climber(k: TownKit, pts: Array, out: Vector3, cols: Array, spread := 0.5, seed_value := 0, green := Color("90d874")) -> void:
+	var line := smooth(pts, 2)
 	var rad := []
 	for i in line.size():
 		rad.append(lerpf(0.07, 0.025, float(i) / line.size()))
@@ -300,7 +300,7 @@ static func climber(k: TownKit, pts: Array, out: Vector3, cols: Array, spread :=
 		var p: Vector3 = line[i]
 		var a := i * 2.1 + seed_value
 		var off := across * cos(a) * spread * 0.45 + Vector3(0, sin(a) * spread * 0.3, 0)
-		k.foliage(p + off + out * 0.05, Vector3(spread * 1.3, spread * 1.15, spread * 1.3), green.lightened(0.1), green.darkened(0.25), 4.0, a, 7, 4)
+		k.foliage(p + off + out * 0.05, Vector3(spread * 1.55, spread * 1.7, spread * 1.4), green.lightened(0.1), green.darkened(0.2), 4.0, a, 7, 4)
 		for j in 2:
 			var b := a + j * 2.7
 			bloom(k, p + off + out * spread * 0.62 + across * cos(b) * spread * 0.45 + Vector3(0, sin(b) * spread * 0.4, 0), 0.15, cols[(i + j) % cols.size()], (out + Vector3(0, 0.3, 0)).normalized())
@@ -319,6 +319,56 @@ static func ring(k: TownKit, centre: Vector3, r0: float, r1: float, inner: Color
 	for i in sides:
 		var q := base + i * 2
 		k.ix.append_array(PackedInt32Array([q, q + 1, q + 3, q, q + 3, q + 2]))
+
+
+# --- Small windows and roofs ------------------------------------------------------------------
+
+## A round-topped lit window for upper floors: a flat frame and cross bars (35 triangles;
+## TownKit.window has 140).
+static func pane(k: TownKit, centre: Vector3, turn: Basis, w: float, h: float, frame: Color, glass := TownKit.WARM_LIGHT) -> void:
+	k.of(TownKit.WINDOW, func() -> void: k.panel(centre + turn * Vector3(0, 0, 0.03), turn, w, h, glass.lightened(0.12), glass.darkened(0.12)))
+	k.of(TownKit.PAINT, func() -> void:
+		var inner := TownKit.arch_line(w, h, 8)
+		var outer := TownKit.arch_line(w + 0.2, h + 0.1, 8)
+		var front := turn * Vector3(0, 0, 1)
+		var base := k.v.size()
+		for i in inner.size():
+			k._p(centre + turn * Vector3(inner[i].x, inner[i].y, 0.1), front, frame)
+			k._p(centre + turn * Vector3(outer[i].x, outer[i].y, 0.05), front, frame.lightened(0.12))
+		for i in inner.size() - 1:
+			var q := base + i * 2
+			k.ix.append_array(PackedInt32Array([q, q + 2, q + 3, q, q + 3, q + 1]))
+		for bar: Array in [[0.0, h * 0.48, 0.03, h * 0.48], [0.0, h * 0.44, w * 0.5, 0.03], [0.0, -0.05, w * 0.5 + 0.12, 0.06]]:
+			var c := centre + turn * Vector3(bar[0], bar[1], 0.09)
+			var x: Vector3 = turn * Vector3(bar[2], 0, 0)
+			var y: Vector3 = turn * Vector3(0, bar[3], 0)
+			k.quad(c - x + y, c + x + y, c + x - y, c - x - y, frame))
+
+
+## A small gabled roof (a dormer, a porch) like TownKit.gable, its front at +z: 50 triangles.
+static func cap(k: TownKit, centre: Vector3, w: float, d: float, h: float, cols: Array, over := 0.3) -> void:
+	var hw := w * 0.5 + over
+	var front := d * 0.5 + over
+	var line := [Vector2(hw, 0.0), Vector2(hw * 0.5, h * 0.40), Vector2(0.0, h)]
+	var long := Vector2(hw, h).length() / 0.5
+	for s: float in [-1.0, 1.0]:
+		var was := k.kind
+		k.kind = TownKit.SHINGLE
+		var base := k.v.size()
+		for i in 3:
+			var p: Vector2 = line[i]
+			var f := i / 2.0
+			for z: float in [-d * 0.5, front]:
+				k._p(centre + Vector3(p.x * s, p.y, z), Vector3(s * h, hw, 0).normalized(), (cols[0] as Color).lerp(cols[1], f), Vector2(z / 0.6, (1.0 - f) * long))
+		for i in 2:
+			var q := base + i * 2
+			if s > 0.0:
+				k._face(q, q + 1, q + 3, q + 2)
+			else:
+				k._face(q + 1, q, q + 2, q + 3)
+		k.kind = TownKit.GOLD
+		k.tube(line.map(func(p: Vector2) -> Vector3: return centre + Vector3(p.x * s, p.y, front)), [0.07, 0.07, 0.07], TownKit.TRIM_GOLD, 4)
+		k.kind = was
 
 
 # --- Ornaments --------------------------------------------------------------------------------
@@ -404,8 +454,8 @@ static func window_box(k: TownKit, centre: Vector3, turn: Basis, w: float, cols:
 
 ## A clay pot (or marble urn) with a cushion of flowers.
 static func pot(k: TownKit, foot: Vector3, r: float, cols: Array, seed_value := 0, col := Color("d98a5e")) -> void:
-	k.of(TownKit.PAINT, func() -> void: lathe(k, foot, [[r * 0.6, 0.0], [r * 0.95, r * 0.9], [r * 1.08, r * 1.15], [r * 0.9, r * 1.2]], col.darkened(0.12), 9, col.lightened(0.1)))
-	cushion(k, foot + Vector3(0, r * 1.35, 0), Vector3(r * 2.3, r * 1.5, r * 2.3), cols, 7, r * 0.42, seed_value)
+	k.of(TownKit.PAINT, func() -> void: lathe(k, foot, [[r * 0.6, 0.0], [r * 0.95, r * 0.9], [r * 1.08, r * 1.15], [r * 0.9, r * 1.2]], col.darkened(0.12), 7, col.lightened(0.1)))
+	cushion(k, foot + Vector3(0, r * 1.35, 0), Vector3(r * 2.3, r * 1.5, r * 2.3), cols, 6, r * 0.45, seed_value)
 
 
 ## Dark beams on a wall of half timber: the frame `w` x `h` standing at `foot` (its middle),

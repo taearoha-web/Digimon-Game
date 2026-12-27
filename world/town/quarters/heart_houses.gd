@@ -57,7 +57,7 @@ static func elder(k: TownKit) -> void:
 		_clock(k, Vector3(-1.84, 6.42, 0), Basis(Vector3.UP, -PI * 0.5), 0.82)
 		k.window(Vector3(0, 2.0, 1.5), UP, 0.8, 1.5, DARK)
 		Kit.window_box(k, Vector3(0, 1.88, 1.5), UP, 1.2, [Color("ffd35c"), Color("ff9f6e")], 7)
-		k.window(Vector3(-1.02, 4.45, 1.02), Basis(Vector3.UP, -PI * 0.25), 0.5, 0.7, DARK, TownKit.WARM_LIGHT, false))
+		Kit.pane(k, Vector3(-1.02, 4.45, 1.02), Basis(Vector3.UP, -PI * 0.25), 0.5, 0.7, DARK))
 	# Between wing and turret: a window over a bench among roses.
 	k.window(Vector3(1.0, 1.35, 1.92), UP, 1.2, 1.5, DARK)
 	Kit.window_box(k, Vector3(1.0, 1.24, 1.95), UP, 1.7, [Color("ff7f9e"), Color("fff2f6"), Color("c39bff")], 5)
@@ -65,9 +65,9 @@ static func elder(k: TownKit) -> void:
 	# A dormer, and the chimney of a house where something is always on the hearth.
 	k.on(Vector3(1.4, 4.35, 0.9), 0.0, func() -> void:
 		k.block(Vector3(0, 0.6, 0), Vector3(1.4, 1.2, 1.4), wall, TownKit.PAINT)
-		k.window(Vector3(0, 0.2, 0.7), UP, 0.75, 0.95, DARK, TownKit.WARM_LIGHT, false)
+		Kit.pane(k, Vector3(0, 0.2, 0.7), UP, 0.75, 0.95, DARK)
 		k.gable_wall(Vector3(0, 1.15, 0), 1.4, 1.1, 0.7, wall)
-		k.gable(Vector3(0, 1.15, 0), 1.4, 1.5, 1.2, amber, TownKit.TRIM_GOLD, 0.3, 0.3))
+		Kit.cap(k, Vector3(0, 1.15, 0), 1.4, 1.5, 1.2, amber))
 	k.block(Vector3(-3.4, 6.2, -2.0), Vector3(1.0, 5.0, 1.0), TownKit.ROCK, TownKit.STONE, 0.86)
 	k.of(TownKit.PAINT, func() -> void:
 		k.box(Vector3(-3.4, 8.7, -2.0), Vector3(1.15, 0.24, 1.15), TownKit.ROCK_LOW)
@@ -339,8 +339,16 @@ static func reward(k: TownKit) -> void:
 	# Little stars dotted over the lid.
 	for f in 4:
 		var turn := Basis(Vector3.UP, f * PI * 0.5)
-		for x in [-2.9, -1.7, 1.7, 2.9]:
-			Kit.star(k, turn * Vector3(x, 4.95, w * 0.5 + 0.47), turn, 0.26, cream, TownKit.PAINT)
+		for x in [-3.2, -2.3, 2.3, 3.2]:
+			Kit.star(k, turn * Vector3(x, 4.95, w * 0.5 + 0.47), turn, 0.28, cream, TownKit.PAINT)
+	# The name board on the lid.
+	k.of(TownKit.PAINT, func() -> void:
+		k.box(Vector3(0, 4.95, w * 0.5 + 0.56), Vector3(3.4, 0.86, 0.08), Color("fffaf4"), UP, 0.04))
+	k.of(TownKit.GOLD, func() -> void:
+		for y: float in [-0.43, 0.43]:
+			k.box(Vector3(0, 4.95 + y, w * 0.5 + 0.58), Vector3(3.5, 0.08, 0.12), ribbon)
+		for s: float in [-1.0, 1.0]:
+			k.box(Vector3(s * 1.72, 4.95, w * 0.5 + 0.58), Vector3(0.08, 0.9, 0.12), ribbon))
 	# The shop front: a mint door between two round windows full of prizes, candy canes.
 	k.door(Vector3(0, 0.36, w * 0.5 + 0.06), UP, 1.5, 2.3, Color("4fc4b0"), ribbon, cream)
 	Kit.star(k, Vector3(0, 2.05, w * 0.5 + 0.16), UP, 0.3)

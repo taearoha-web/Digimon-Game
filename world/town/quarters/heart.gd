@@ -54,6 +54,11 @@ static func _pavilions(t: TownBuild) -> void:
 	t.piece("Vault", P.VAULT, face.call(P.VAULT), Houses.vault)
 	t.piece("RewardHouse", P.REWARD_HOUSE, face.call(P.REWARD_HOUSE), Houses.reward)
 	t.piece("RewardAwning", P.REWARD_HOUSE, face.call(P.REWARD_HOUSE), Houses.reward_awning, {"open": true})
+	for s: Array in [[P.ELDER_HOUSE, "บ้านผู้ใหญ่บ้าน", Vector3(-1.9, 3.22, 3.66), 0.62, Color("fff0c0")], [P.HEAL_SPRING, "น้ำพุรักษา", Vector3(0, 4.36, 4.72), 0.72, Color("fff6d8")],
+			[P.VAULT, "คลังสมบัติ", Vector3(0, 4.78, 5.12), 0.8, Color("ffe28a")], [P.REWARD_HOUSE, "ร้านรางวัล", Vector3(0, 4.97, 4.12), 1.0, Color("ff6fa6")]]:
+		var house: Vector3 = s[0]
+		var turn: float = face.call(house)
+		t.sign(s[1], house + (s[2] as Vector3).rotated(Vector3.UP, turn), turn, s[3], s[4])
 	var yaw: float = face.call(P.ELDER_HOUSE)
 	t.solid(P.ELDER_HOUSE + Vector3(0, 0, 0.2).rotated(Vector3.UP, yaw), Vector3(9.4, 5.0, 7.4), yaw)
 	t.solid_round(P.HEAL_SPRING, 5.4)
