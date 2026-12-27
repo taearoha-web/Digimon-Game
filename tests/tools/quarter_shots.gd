@@ -5,7 +5,8 @@ extends Node3D
 ## VIEW: "eye:x,z,yaw" the game's own camera behind a hero standing there (yaw in degrees, 0
 ## looks north, 90 west); "high:x,z,dist,yaw" from above; "at:ex,ey,ez,tx,ty,tz" free. Several
 ## views make a sheet, two a row. HOUR=21 in the environment: that hour's light. TRIS=1
-## prints each piece's triangles. PLANT=1 plants the meadow (TownGround.plant), SKY=1 adds the
+## prints each piece's triangles. PLANT=1 the planting, SKY=1 the sky and the grading, NPCS=1
+## the villagers. PLANT=1 plants the meadow (TownGround.plant), SKY=1 adds the
 ## sky and the land beyond the town (TownSky).
 
 
@@ -68,11 +69,13 @@ func _ready() -> void:
 		DayNight.attach(self, get_children().filter(func(n: Node) -> bool: return n is WorldEnvironment)[0], TownPlan.RADIUS, 1.0)
 	if OS.has_environment("HOUR"):
 		DayNight.fixed_hour = float(OS.get_environment("HOUR"))
+	if OS.has_environment("NPCS"):
+		_people()
 	var hero := HeroVisual.new()
 	add_child(hero)
 	hero.setup(&"mage", "", true, {}, {"gender": 1, "body": 0, "style": 0})
 	var cam := Camera3D.new()
-	cam.fov = 60
+	cam.fov = 58
 	cam.far = 500
 	add_child(cam)
 	var views: Array = Array(args.slice(2))
@@ -88,7 +91,7 @@ func _ready() -> void:
 				var at := Vector3(n[0], 0, n[1])
 				hero.position = at
 				hero.rotation.y = deg_to_rad(n[2]) + PI
-				cam.look_at_from_position(at + back * 7.4 + Vector3(0, 5.2, 0), at + Vector3(0, 1.3, 0))
+				cam.look_at_from_position(at + back * 8.41 + Vector3(0, 3.29, 0), at + Vector3(0, 1.5, 0))
 			"high":
 				var back := Vector3(0, 0, 1).rotated(Vector3.UP, deg_to_rad(n[3] if n.size() > 3 else 0.0))
 				var at := Vector3(n[0], 0, n[1])
@@ -120,6 +123,23 @@ func _plant(t: TownBuild) -> void:
 	var from := Time.get_ticks_msec()
 	await TownGround.plant(self, t.rng, clear)
 	print("PLANT %d ms" % (Time.get_ticks_msec() - from))
+
+
+## The villagers and the guild halls' door, as the zone stands them.
+func _people() -> void:
+	var zone := Zone.new()
+	for v in zone._villagers():
+		var npc := Npc.new()
+		npc.position = v[4]
+		add_child(npc)
+		npc.setup(v[0], v[1], v[2], v[3], v[5], Npc.LOOKS.get(v[0], {}))
+		npc.face(v[6])
+	zone.free()
+	var door := HallDoor.new()
+	door.position = TownPlan.HALL_DOOR
+	door.rotation.y = -PI * 0.75
+	add_child(door)
+	door.setup("hall_door", "ประตูโถงกิลด์", &"warrior", "เฉพาะสมาชิกกิลด์")
 
 
 func _tris(mesh: Mesh) -> int:
