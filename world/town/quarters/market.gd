@@ -11,12 +11,14 @@ const Houses := preload("res://world/town/quarters/market_houses.gd")
 static func build(t: TownBuild) -> void:
 	await _shops(t)
 	await _houses(t)
-	_entry(t)
+	var papers := []
+	_entry(t, papers)
 	_stalls(t)
-	_posts(t)
+	_posts(t, papers)
 	await t.pace()
-	_lanterns(t)
-	_square(t)
+	_strings(t, papers)
+	_square(t, papers)
+	_papers(t, papers)
 
 
 ## The dragon breathes: up and down, slowly.
@@ -55,69 +57,138 @@ static func _houses(t: TownBuild) -> void:
 	]:
 		var yaw := PI if float(h[2]) > 0.0 else 0.0
 		var at := Vector3(h[1], 0, h[2])
-		t.piece(h[0], at, yaw, _side(h[3], yaw))
+		t.piece(h[0], at, yaw, _side(h[3], yaw), {"open": true})
 		t.solid(at, Vector3(h[4], 7.0, 7.6), yaw)
 		await t.pace()
 
 
 ## The rainbow at the plaza's end with the market's name, read from both sides.
-static func _entry(t: TownBuild) -> void:
+static func _entry(t: TownBuild, papers: Array) -> void:
 	var at := Vector3(41.2, 0, 0)
 	t.piece("RainbowGate", at, -PI * 0.5, Street.rainbow_gate, {"open": true, "view": TownBuild.SKYLINE})
 	for s: float in [-1.0, 1.0]:
-		t.sign("ตลาดโคมรุ้ง", at + Vector3(s * (0.1 if s > 0.0 else 0.29), 5.35, 0), s * PI * 0.5, 1.9)
+		t.sign("ตลาดโคมรุ้ง", at + Vector3(s * (0.1 if s > 0.0 else 0.29), 5.75, 0), s * PI * 0.5, 1.8)
 		t.solid_round(at + Vector3(0, 0, s * 7.1), 1.3)
+		papers.append([at + Vector3(-0.1, 5.2, s * 3.45), 0.85, (M.RAINBOW[0] if s < 0.0 else M.RAINBOW[4]).lightened(0.2), 0])
 
 
 ## A carpet for every stall, red at the plaza to violet at the far end.
 static func _stalls(t: TownBuild) -> void:
-	for half in 2:
-		var middle := Vector3(57.7 if half == 0 else 84.0, 0, 0)
-		t.piece("StallCarpets", middle, 0.0, func(k: TownKit) -> void:
-			for p in TownPlan.STALLS:
-				if (p.x > 72.0) == (half == 1):
-					Street.carpet(k, p - middle, M.rainbow((p.x - 46.4) / 42.6), p.x), {"view": TownBuild.NEAR, "shadow": false})
+	var places: Array[Transform3D] = []
+	var tints: Array[Color] = []
 	for p in TownPlan.STALLS:
+		places.append(TownBuild.put(p.x, p.z, 1.0, p.x))
+		tints.append(M.rainbow((p.x - 46.4) / 42.6).lightened(0.24))
 		t.keep(p.x, p.z, 1.6)
+	_many(t, "StallCarpets", Street.carpet, places, tints, TownBuild.FAR)
+	_many(t, "StallCarpetTrims", Street.carpet_trim, places, [], TownBuild.NEAR)
 
 
-## Lantern posts between the stalls, out of the walkway.
-static func _posts(t: TownBuild) -> void:
-	for pair: Array in [["PostsWest", 64.0], ["PostsEast", 84.0], ["PostsEnd", 97.6]]:
-		t.piece(pair[0], Vector3(pair[1], 0, 0), 0.0, func(k: TownKit) -> void:
-			var tone := (float(pair[1]) - 46.4) / 51.0
-			for s: float in [-1.0, 1.0]:
-				Street.lantern_post(k, Vector3(0, 0, s * 6.35), -s, [M.rainbow(tone), M.rainbow(tone + 0.17), M.rainbow(tone - 0.17)]), {"view": TownBuild.NEAR})
+## Lantern posts between the stalls, out of the walkway; their lanterns go into `papers`.
+static func _posts(t: TownBuild, papers: Array) -> void:
+	var places: Array[Transform3D] = []
+	for spot: Vector2 in [Vector2(64.0, 6.35), Vector2(84.0, 6.35), Vector2(99.6, 8.2)]:
 		for s: float in [-1.0, 1.0]:
-			t.solid_round(Vector3(pair[1], 0, s * 6.35), 0.6, 2.0)
+			var x := spot.x
+			var at := TownBuild.put(x, s * spot.y, 1.0, PI if s > 0.0 else 0.0)
+			places.append(at)
+			t.solid_round(at.origin, 0.6, 2.0)
+			for i in 3:
+				var hook: Array = Street.POST_HOOKS[i]
+				papers.append([at * (hook[0] as Vector3), float(hook[1]), M.rainbow((x - 46.4) / 51.0 + [0.0, 0.17, -0.17][i]).lightened(0.2), 0 if i == 0 else 1])
+	_many(t, "LanternPosts", Street.lantern_post, places, [], TownBuild.NEAR + 16.0)
 
 
 ## Strings of lanterns zigzag from roof to roof, each in its own colour of the rainbow, and
-## the paper dragon under them.
-static func _lanterns(t: TownBuild) -> void:
+## the paper dragon under them; `papers` gets the lanterns.
+static func _strings(t: TownBuild, papers: Array) -> void:
 	var strings := 12
-	for part in 3:
-		var middle := Vector3(46.0 + (part * 4 + 2) * 4.3, 0, 0)
-		t.piece("Lanterns", middle, 0.0, func(k: TownKit) -> void:
-			for i in range(part * 4, part * 4 + 4):
-				var side := -1.0 if i % 2 == 0 else 1.0
-				var a := Vector3(46.0 + i * 4.3, 7.1, side * 11.2) - middle
-				var b := Vector3(46.0 + (i + 1) * 4.3, 7.1, -side * 11.2) - middle
-				var col := M.rainbow(float(i) / (strings - 1))
-				M.garland(k, a, b, 0.75, 10, [col, col.lightened(0.35)], 1.05, 4), {"open": true, "shadow": false})
-	t.piece("PaperDragon", Vector3(70.0, 8.0, 0), 0.0, Street.dragon, {"open": true})
+	var middle := Vector3(71.8, 0, 0)
+	t.piece("LanternStrings", middle, 0.0, func(k: TownKit) -> void:
+		for i in strings:
+			var side := -1.0 if i % 2 == 0 else 1.0
+			var a := Vector3(46.0 + i * 4.3, 7.6, side * 11.2)
+			var b := Vector3(46.0 + (i + 1) * 4.3, 7.6, -side * 11.2)
+			var col := M.rainbow(float(i) / (strings - 1))
+			var spot := func(u: float) -> Vector3: return a.lerp(b, u) - Vector3(0, 0.75 * 4.0 * u * (1.0 - u), 0)
+			var line := []
+			var thick := []
+			for j in 9:
+				line.append((spot.call(j / 8.0) as Vector3) - middle)
+				thick.append(0.028)
+			k.of(TownKit.PAINT, func() -> void: k.tube(line, thick, M.WOOD_LOW, 3))
+			for j in 11:
+				papers.append([(spot.call((j + 0.5) / 11.0) as Vector3) - Vector3(0, 0.45, 0), 0.72 + 0.1 * sin(j * 2.6 + i), col.lightened(0.45 if j % 2 else 0.2), [0, 1, 0, 2][j % 4]])
+				# Two lit ones a string, never two in a row along the street: their pools of
+				# light on the ground at night lie scattered.
+				if j == (i * 4 + 1) % 5 or j == 6 + (i * 3 + 2) % 5:
+					k.light((papers[-1][0] as Vector3) - middle, col.lerp(TownKit.WARM_LIGHT, 0.35), 0.8), {"open": true, "shadow": false})
+	t.piece("PaperDragon", Vector3(70.0, 8.2, 1.4), 0.0, Street.dragon, {"open": true})
+
+
+## All the paper lanterns of the street, [middle, size, colour, shape] each, two draws a half.
+static func _papers(t: TownBuild, papers: Array) -> void:
+	for half in 2:
+		var places: Array[Transform3D] = []
+		var tints: Array[Color] = []
+		for p: Array in papers:
+			var at: Vector3 = p[0]
+			if (at.x > 70.0) != (half == 1):
+				continue
+			var shape: Vector3 = [Vector3(1.0, 0.94, 1.0), Vector3(0.74, 1.25, 0.74), Vector3(1.28, 0.78, 1.28)][p[3]]
+			places.append(Transform3D(Basis(Vector3.UP, at.x + at.z).scaled(shape * float(p[1])), at))
+			tints.append(p[2])
+		_many(t, "LanternPaper", M.lantern_skin, places, tints, TownBuild.FAR, true)
+		_many(t, "LanternGold", M.lantern_gold, places, [], TownBuild.NEAR + 16.0, true)
+
+
+## One mesh at many places as one draw, each with its own colour (`tints`, empty: none).
+static func _many(t: TownBuild, node_name: String, draw: Callable, places: Array[Transform3D], tints: Array, view: float, open := false) -> void:
+	var kit := TownKit.new()
+	draw.call(kit)
+	var mm := MultiMesh.new()
+	mm.transform_format = MultiMesh.TRANSFORM_3D
+	mm.use_colors = not tints.is_empty()
+	mm.mesh = kit.mesh()
+	mm.instance_count = places.size()
+	var middle := (places[0].origin + places[-1].origin) * 0.5
+	for i in places.size():
+		mm.set_instance_transform(i, Transform3D(places[i].basis, places[i].origin - middle))
+		if mm.use_colors:
+			mm.set_instance_color(i, tints[i])
+	var mmi := MultiMeshInstance3D.new()
+	mmi.name = node_name
+	mmi.multimesh = mm
+	mmi.position = middle
+	if open:
+		mmi.material_override = TownKit.material(true)
+	mmi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	mmi.visibility_range_end = view * GameSettings.view_scale()
+	t.root.add_child(mmi)
 
 
 ## The round square at the street's end: the lantern tree in its fountain.
-static func _square(t: TownBuild) -> void:
+static func _square(t: TownBuild, papers: Array) -> void:
 	var at := Vector3(104.0, 0, 0)
 	t.piece("LanternTree", at, 0.0, Street.tree_foot, {"view": TownBuild.SKYLINE})
 	t.piece("LanternTreeCrown", at, 0.0, Street.tree_crown, {"view": TownBuild.SKYLINE, "open": true})
-	t.solid_round(at, 2.9, 3.0)
+	t.solid_round(at, 2.8, 3.0)
+	# Lanterns under its branches, round it in the rainbow's order.
+	for i in 16:
+		var a := TAU * i / 16.0 + PI
+		var r := 4.4 if i % 2 else 2.9
+		papers.append([at + Vector3(cos(a) * r, 6.4 - 0.45 * absf(sin(i * 1.7)), sin(a) * r), 0.95 if i % 2 else 0.75, M.rainbow(1.0 - absf(i - 8.0) / 8.0).lightened(0.25), i % 3])
+	# Strands of small lanterns over the basin, where nobody walks.
+	for i in 7:
+		var a := TAU * i / 7.0 + 0.45
+		for j in 3:
+			var r := 1.9 + 0.35 * (i % 2)
+			papers.append([at + Vector3(cos(a) * r, 5.7 - j * 0.95 - 0.3 * (i % 2), sin(a) * r), 0.55 - j * 0.05, M.RAINBOW[(i + j) % 7].lightened(0.3), [1, 0, 2][j]])
+	var beds: Array[Transform3D] = []
 	for s: float in [-1.0, 1.0]:
-		var bed := Vector3(101.9, 0, s * 13.0)
-		t.piece("FlowerCorner", bed, 0.0, Street.corner, {"view": TownBuild.NEAR})
-		t.solid_round(bed, 2.5, 1.0)
+		beds.append(TownBuild.put(101.5, s * 13.8, 0.84, PI if s > 0.0 else 0.0))
+		t.solid_round(beds[-1].origin, 2.1, 1.0)
+	t.scatter("FlowerCorner", Street.corner, beds)
 
 
 ## `draw` as it is on the sunny side; on the shady one its paint is lifted.
