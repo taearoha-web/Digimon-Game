@@ -318,10 +318,10 @@ func _damage() -> void:
 	for n in 10:
 		var before := f.hp
 		hero._deal(f, 1.0, Color.WHITE, &"", false)
-		taken.append(before - f.hp)
 		if f.is_dead():
-			break
-	ok = true
+			break  # (The felling blow takes only the life that was left.)
+		taken.append(before - f.hp)
+	ok = not taken.is_empty()
 	for h in taken:
 		if h <= 1 or float(h) < raw_in * 0.85 * 0.5:
 			ok = false
