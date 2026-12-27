@@ -8,7 +8,6 @@ const C := preload("res://characters/regalia/court_kit.gd")
 const R := preload("res://characters/regalia/robe_kit.gd")
 const K := preload("res://characters/regalia/regal_kit.gd")
 const G := preload("res://characters/regalia/gear_finish.gd")
-const Weaver := preload("res://characters/regalia/weaver.gd")
 const I := Basis.IDENTITY
 
 const LOOK := {"gender": 0, "body": 3, "npc_paint": {"skin_tone": 0, "hair_tint": 0, "eye_tint": 0, "acc": 0}}

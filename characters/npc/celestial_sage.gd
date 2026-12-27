@@ -58,7 +58,7 @@ static func _robe(b: Dictionary, p: Dictionary) -> void:
 		var rx := lerpf(0.176, 0.212, lift) + 0.014
 		var rz := lerpf(0.162, 0.2, lift) + 0.014
 		var out := Vector3(sin(deg_to_rad(a)) * rx, y, cos(deg_to_rad(a)) * rz)
-		Swift.cloud(b, out, Basis(Vector3.UP, deg_to_rad(a)) * Basis(Vector3.RIGHT, -0.22), q[2], [G.satin(p.sky), p.cloth], p.metal, q[3], 0.0, 6)
+		Swift.cloud(b, out, Basis(Vector3.UP, deg_to_rad(a)) * Basis(Vector3.RIGHT, -0.22), q[2], [G.satin(p.sky), p.cloth], p.metal, q[3], 0.0, 9)
 	# The girdle and its long front panel.
 	P.robe(b, Vector3.ZERO, I, [Vector4(0.134, 0.13, 0.115, -0.01), Vector4(0.1, 0.136, 0.121, -0.009), Vector4(0.066, 0.138, 0.125, -0.008)], [gold, gold], {"n": 24, "steps": 2, "trim": p.edge, "band": 0.007})
 	C.strip(b, C.lay(rows, 0.0, 0.08, 0.32, 0.014, 5), Vector3(0, 0.2, 1), func(u: float) -> float: return lerpf(0.07, 0.092, u), [gold, G.satin(p.sky)], {"trim": p.metal, "edge": 0.006, "end": "point", "tip": 0.028, "cols": 4, "bulge": 0.06})
@@ -92,25 +92,25 @@ static func _head(b: Dictionary, p: Dictionary) -> void:
 	R.weave(b, pts, cols, Vector3(0, 0.2, -1))
 	# A topknot in a small gold crown, a pin through it.
 	var top := Vector3(-0.006, 0.33, -0.03)
-	R.ball(b, top + Vector3(0, 0.068, 0), 0.056, [hair, hair, shade], 8, 5, I, 1.15)
+	R.ball(b, top + Vector3(0, 0.06, 0), 0.05, [hair, shade, shade], 8, 5, I, 1.1)
 	C.turn(b, top, I, [Vector2(0.078, -0.03), Vector2(0.066, 0.0), Vector2(0.046, 0.022), Vector2(0.03, 0.026)], [shade, hair, hair, hair], 12)
 	C.circlet(b, top + Vector3(0, 0.022, 0), I, Vector2(0.05, 0.05), 0.012, p.metal, null, 12)
-	C.ring(b, top + Vector3(0, 0.03, 0), I, 0.0, Vector2(0.05, 0.05), 6, 0.058, 0.042, "leaf", [p.metal, p.edge], null, -14.0, -180.0, 180.0, {"rows": 3, "bulge": 0.2, "both": true, "back": p.metal})
+	C.ring(b, top + Vector3(0, 0.03, 0), I, 0.0, Vector2(0.05, 0.05), 6, 0.05, 0.042, "leaf", [p.metal, p.metal], null, -14.0, -180.0, 180.0, {"rows": 3, "bulge": 0.2, "both": true, "back": p.metal})
 	R.lathe(b, top + Vector3(0, 0.066, 0), Basis(Vector3.BACK, PI * 0.5 - 0.12), [[0.15, 0.0, p.gem], [0.135, 0.013, p.gem], [0.118, 0.007, p.metal], [-0.12, 0.006, p.metal], [-0.15, 0.0, p.metal]], 6)
 	# The wheel of light: two rings, eight lotus rays, a glow between.
 	var hub := Vector3(-0.004, 0.2, -0.262)
 	var t := Basis(Vector3.RIGHT, -0.06)
 	R.ring(b, hub, t, 0.318, 0.015, 0.009, p.metal, null, true, 28)
-	C.hoop(b, hub, t, 0.232, 0.0075, p.metal, 0.0, 360.0, 22)
+	C.hoop(b, hub, t, 0.234, 0.006, p.gold, 0.0, 360.0, 22, false, 1.0, true)
 	for k in 8:
 		C.petal(b, hub + t * R.spun(45.0 * k) * Vector3(0, 0.234, 0), t * R.spun(45.0 * k), 0.17, 0.07, "leaf", [p.metal, p.edge], null, {"rows": 4, "bulge": 0.2, "both": true, "back": p.metal})
 	C.hoop(b, hub, t, 0.276, 0.0085, p.light, 0.0, 360.0, 22, false, 1.0, true)
 	# Beard, long moustache, long brows, the mark on his brow.
-	P.beard(b, [[0.0, 0.05, 0.088, 0.104, 0.05], [-0.04, 0.04, 0.084, 0.128, 0.05], [-0.12, 0.02, 0.062, 0.146, 0.03], [-0.24, 0.008, 0.05, 0.166, 0.02], [-0.36, 0.0, 0.034, 0.172, 0.01], [-0.47, 0.0, 0.01, 0.166, 0.002]], hair, shade, 4, 0.03, 16, 0.014, 0.03)
+	P.beard(b, [[-0.006, 0.036, 0.08, 0.1, 0.05], [-0.044, 0.032, 0.08, 0.126, 0.05], [-0.12, 0.02, 0.062, 0.146, 0.03], [-0.24, 0.008, 0.05, 0.166, 0.02], [-0.36, 0.0, 0.034, 0.172, 0.01], [-0.47, 0.0, 0.01, 0.166, 0.002]], hair, shade, 4, 0.03, 16, 0.014, 0.03)
 	for s: float in [-1.0, 1.0]:
-		P.tress(b, [Vector3(s * 0.002, 0.03, 0.128), Vector3(s * 0.04, 0.022, 0.136), Vector3(s * 0.082, -0.03, 0.128), Vector3(s * 0.098, -0.12, 0.14), Vector3(s * 0.088, -0.21, 0.158)], [0.007, 0.0135, 0.011, 0.008, 0.001], hair, shade, 2, 5)
-		P.tress(b, [Vector3(s * 0.026, 0.138, 0.14), Vector3(s * 0.066, 0.146, 0.138), Vector3(s * 0.116, 0.11, 0.12), Vector3(s * 0.146, 0.01, 0.104)], [0.005, 0.0115, 0.009, 0.001], hair, shade, 2, 5)
-	C.gem(b, Vector3(-0.003, 0.152, 0.146), Basis(Vector3.RIGHT, -0.2), Vector3(0.02, 0.032, 0.012), p.gem, p.metal, "drop", 6)
+		P.tress(b, [Vector3(s * 0.002, 0.024, 0.128), Vector3(s * 0.036, 0.016, 0.136), Vector3(s * 0.078, -0.036, 0.128), Vector3(s * 0.098, -0.12, 0.14), Vector3(s * 0.088, -0.21, 0.158)], [0.007, 0.0135, 0.011, 0.008, 0.001], hair, shade, 2, 5)
+		P.tress(b, [Vector3(s * 0.03, 0.144, 0.136), Vector3(s * 0.066, 0.156, 0.134), Vector3(s * 0.12, 0.128, 0.116), Vector3(s * 0.15, 0.02, 0.1)], [0.004, 0.0095, 0.008, 0.001], hair, shade, 2, 5)
+	C.gem(b, Vector3(-0.003, 0.168, 0.146), Basis(Vector3.RIGHT, -0.2), Vector3(0.02, 0.032, 0.012), p.gem, p.metal, "drop", 6)
 
 
 ## The scarf of the heavens: over both shoulders, an arch of it standing behind him.

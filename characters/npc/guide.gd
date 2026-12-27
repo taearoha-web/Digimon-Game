@@ -6,7 +6,6 @@ extends RefCounted
 const P := preload("res://characters/npc/kit_plaza.gd")
 const C := preload("res://characters/regalia/court_kit.gd")
 const R := preload("res://characters/regalia/robe_kit.gd")
-const K := preload("res://characters/regalia/regal_kit.gd")
 const G := preload("res://characters/regalia/gear_finish.gd")
 const Weaver := preload("res://characters/regalia/weaver.gd")
 const I := Basis.IDENTITY

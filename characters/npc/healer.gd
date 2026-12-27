@@ -91,9 +91,9 @@ static func _veil(b: Dictionary, p: Dictionary) -> void:
 	var hub := at + t * Vector3(0, 0.1, -0.15)
 	var back := Basis(Vector3.RIGHT, -0.16)
 	R.ring(b, hub, back, 0.212, 0.013, 0.008, p.metal, p.edge, true, 24, -128.0, 128.0)
-	for k in 7:
-		var spot := back * R.spun((k - 3) * 27.0)
-		Weaver.star(b, hub + spot * Vector3(0, 0.226, 0), spot, [0.018, 0.024, 0.024, 0.04, 0.024, 0.024, 0.018][k], 4, p.edge, false, 0.36, 0.3, 1.0, 1.4)
+	Weaver.star(b, hub + back * Vector3(0, 0.234, 0), back, 0.042, 8, p.edge, false, 0.4, 0.3, 1.5)
+	for k in 6:
+		C.ball(b, hub + back * R.spun([-84.0, -56.0, -28.0, 28.0, 56.0, 84.0][k]) * Vector3(0, 0.224, 0), 0.0125, p.light, 5)
 	# Forget-me-nots tucked in the band over her ear.
 	for q in [[52.0, 0.034, 0.034], [64.0, 0.012, 0.028], [41.0, 0.004, 0.024]]:
 		B.blossom(b, at + t * R.turned(q[0]) * Vector3(0, q[1], 0.222), t * R.turned(q[0]), q[2], [p.blush, p.cloth], p.metal, {"small": true})

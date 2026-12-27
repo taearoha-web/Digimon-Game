@@ -11,7 +11,7 @@ const G := preload("res://characters/regalia/gear_finish.gd")
 const Weaver := preload("res://characters/regalia/weaver.gd")
 const I := Basis.IDENTITY
 
-const LOOK := {"gender": 1, "body": 2, "npc_paint": {"skin_tone": 0, "hair_tint": Color("8a78d8"), "eye_tint": 0, "acc": 0}}
+const LOOK := {"gender": 1, "body": 2, "npc_paint": {"skin_tone": 0, "hair_tint": Color("8a4a5c"), "eye_tint": 0, "acc": 0}}
 const CLOTH := {"cloth": Color("4a3f8c"), "sheen": 0.1, "glow": Color.BLACK}
 const SIZE := 0.97
 const IDLE := "Unarmed_Idle"
@@ -52,12 +52,12 @@ static func _robe(b: Dictionary, p: Dictionary) -> void:
 	var violet := G.satin(p.violet)
 	P.robe(b, Vector3.ZERO, I, [Vector4(0.13, 0.12, 0.1, -0.004), Vector4(0.02, 0.142, 0.12, -0.002), Vector4(-0.14, 0.17, 0.148, 0.0), Vector4(-0.29, 0.196, 0.178, 0.0)], [G.satin((p.violet as Color).darkened(0.12)), violet, violet], {"n": 32, "steps": 3, "folds": 9.0, "deep": 0.05, "trim": p.metal, "band": 0.009, "line": [G.satin(p.white), 0.022]})
 	P.robe(b, Vector3.ZERO, I, [Vector4(0.14, 0.128, 0.108, -0.004), Vector4(0.02, 0.154, 0.134, -0.004), Vector4(-0.12, 0.192, 0.174, -0.008), Vector4(-0.24, 0.218, 0.204, -0.012)], [G.brocade(p.dark), night, night], {"from": 25.0, "to": 335.0, "n": 34, "steps": 4, "folds": 8.0, "deep": 0.045, "trim": p.metal, "band": 0.012, "side": 0.012, "lining": G.satin((p.violet as Color).darkened(0.1)), "cut": "back", "drop": 0.03})
-	P.robe(b, Vector3.ZERO, I, [Vector4(0.14, 0.13, 0.108, -0.004), Vector4(0.112, 0.136, 0.115, -0.004), Vector4(0.082, 0.138, 0.118, -0.004)], [violet, violet], {"n": 24, "steps": 2, "trim": p.metal, "band": 0.006})
+	P.robe(b, Vector3.ZERO, I, [Vector4(0.142, 0.138, 0.117, -0.004), Vector4(0.112, 0.148, 0.129, -0.004), Vector4(0.08, 0.152, 0.134, -0.004)], [violet, violet], {"n": 24, "steps": 2, "trim": p.metal, "band": 0.006})
 	# A disc of the moon's phases on the girdle, two ribbons under it.
 	for s: float in [-1.0, 1.0]:
-		C.strip(b, [Vector3(s * 0.014, 0.09, 0.118), Vector3(s * 0.024, 0.01, 0.142), Vector3(s * 0.03, -0.08, 0.166), Vector3(s * 0.036, -0.17, 0.186)], Vector3(s * 0.1, 0.2, 1), func(u: float) -> float: return 0.026 + 0.012 * u, [G.satin(p.cloth), G.satin(p.cloth)], {"trim": p.metal, "edge": 0.004, "end": "point", "tip": 0.02, "bulge": 0.1})
-	C.plaque(b, Vector3(0, 0.112, 0.114), I, C.round_line(0.034, 0.034, 14), p.metal, G.gem(p.ink), 0.009, 0.82)
-	Weaver.moon(b, Vector3(0, 0.112, 0.127), R.spun(60.0), 0.02, 0.36, p.edge)
+		C.strip(b, [Vector3(s * 0.014, 0.09, 0.132), Vector3(s * 0.024, 0.01, 0.146), Vector3(s * 0.03, -0.08, 0.166), Vector3(s * 0.036, -0.17, 0.186)], Vector3(s * 0.1, 0.2, 1), func(u: float) -> float: return 0.026 + 0.012 * u, [G.satin(p.cloth), G.satin(p.cloth)], {"trim": p.metal, "edge": 0.004, "end": "point", "tip": 0.02, "bulge": 0.1})
+	C.plaque(b, Vector3(0, 0.112, 0.126), I, C.round_line(0.034, 0.034, 14), p.metal, G.gem(p.ink), 0.009, 0.82)
+	Weaver.moon(b, Vector3(0, 0.112, 0.139), R.spun(60.0), 0.02, 0.36, p.edge)
 
 
 static func _sleeve(b: Dictionary, p: Dictionary, side: float) -> void:
@@ -70,16 +70,16 @@ static func _head(b: Dictionary, p: Dictionary) -> void:
 	# The half moon standing in her hair, a star in its horns, stars hung from it.
 	var t := Basis(Vector3.BACK, -0.14) * Basis(Vector3.RIGHT, -0.12)
 	var hub := Vector3(0.03, 0.418, -0.05)
-	Weaver.moon(b, hub, t * R.spun(38.0), 0.142, 0.42, p.metal, false, 96.0, 0.12, p.edge, 18)
-	Weaver.star(b, hub + t * Vector3(0.036, 0.05, 0.0), t * R.spun(8.0), 0.05, 8, p.light, true, 0.4, 0.26, 1.5)
-	for q in [[Vector3(-0.03, 0.098, 0.0), 0.016], [Vector3(0.094, 0.062, 0.0), 0.014]]:
-		Weaver.star(b, hub + t * (q[0] as Vector3), t, q[1], 4, p.light, true, 0.34, 0.3, 1.0, 1.3)
+	Weaver.moon(b, hub, t * R.spun(52.0), 0.142, 0.42, p.metal, false, 96.0, 0.12, p.edge, 18)
+	K.piping(b, [hub + t * Vector3(0.008, 0.134, 0), hub + t * Vector3(0.012, 0.06, 0)], 0.0028, p.metal, 4)
+	Weaver.star(b, hub + t * Vector3(0.012, 0.026, 0.0), t, 0.05, 8, p.light, true, 0.4, 0.26, 1.5)
+	Weaver.star(b, hub + t * Vector3(0.01, 0.1, 0.0), t, 0.014, 4, p.light, true, 0.34, 0.3, 1.0, 1.3)
 	# The comb it stands on: a band of violet and gold round her crown.
 	var band := Basis(Vector3.RIGHT, 0.24)
-	C.circlet(b, Vector3(-0.014, 0.262, 0.0), band, Vector2(0.168, 0.186), 0.012, p.metal, G.satin(p.cloth), 24, -100.0, 100.0)
+	C.circlet(b, Vector3(-0.014, 0.262, 0.0), band, Vector2(0.17, 0.195), 0.012, p.metal, G.satin(p.cloth), 22, -84.0, 84.0)
 	for k in 5:
 		var way := band * R.turned((k - 2) * 26.0)
-		Weaver.star(b, Vector3(-0.014, 0.262, 0.0) + band * R.turned((k - 2) * 26.0) * Vector3(0, 0, 0.0) + band * Vector3(sin(deg_to_rad((k - 2) * 26.0)) * 0.173, 0, cos(deg_to_rad((k - 2) * 26.0)) * 0.193), way, 0.026 if k == 2 else 0.018, 4, p.edge, false, 0.36, 0.34, 1.0, 1.25)
+		Weaver.star(b, Vector3(-0.014, 0.262, 0.0) + band * Vector3(sin(deg_to_rad((k - 2) * 26.0)) * 0.175, 0, cos(deg_to_rad((k - 2) * 26.0)) * 0.202), way, 0.026 if k == 2 else 0.018, 4, p.edge, false, 0.36, 0.34, 1.0, 1.25)
 	# Pins with drops of starlight over each ear.
 	for s: float in [-1.0, 1.0]:
 		var at := Vector3(-0.014 + s * 0.186, 0.196, 0.018)

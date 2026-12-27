@@ -9,7 +9,6 @@ extends RefCounted
 const C := preload("res://characters/regalia/court_kit.gd")
 const R := preload("res://characters/regalia/robe_kit.gd")
 const K := preload("res://characters/regalia/regal_kit.gd")
-const I := Basis.IDENTITY
 
 ## Where the world's up and front lie in a hand's frame while a clip plays, by gender:
 ## [right up, right front, left up, left front].
