@@ -395,9 +395,9 @@ static func _clump_mesh() -> ArrayMesh:
 ## A bush: three leafy heads.
 static func _bush_mesh() -> ArrayMesh:
 	var m := TownLeaves.new()
-	m.crown(Vector3(0, 0.46, 0), Vector3(1.32, 1.14, 1.24), 9, 3, 0.0, 10.5, 0.70)
-	m.crown(Vector3(0.60, 0.33, 0.12), Vector3(1.06, 0.88, 1.04), 7, 2, 1.3, 10.5, 0.62)
-	m.crown(Vector3(-0.58, 0.37, -0.06), Vector3(1.10, 0.94, 1.08), 7, 2, 2.6, 10.5, 0.62)
+	m.crown(Vector3(0, 0.46, 0), Vector3(1.32, 1.14, 1.24), 9, 3, 0.0, 10.5, 0.82)
+	m.crown(Vector3(0.60, 0.33, 0.12), Vector3(1.06, 0.88, 1.04), 7, 2, 1.3, 10.5, 0.80)
+	m.crown(Vector3(-0.58, 0.37, -0.06), Vector3(1.10, 0.94, 1.08), 7, 2, 2.6, 10.5, 0.81)
 	return m.mesh()
 
 
