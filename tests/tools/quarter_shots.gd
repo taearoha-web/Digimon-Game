@@ -6,8 +6,7 @@ extends Node3D
 ## looks north, 90 west); "high:x,z,dist,yaw" from above; "at:ex,ey,ez,tx,ty,tz" free. Several
 ## views make a sheet, two a row. HOUR=21 in the environment: that hour's light. TRIS=1
 ## prints each piece's triangles. PLANT=1 the planting, SKY=1 the sky and the grading, NPCS=1
-## the villagers. PLANT=1 plants the meadow (TownGround.plant), SKY=1 adds the
-## sky and the land beyond the town (TownSky).
+## the villagers.
 
 
 func _ready() -> void:
@@ -18,8 +17,7 @@ func _ready() -> void:
 	var size := Vector2i(1280, 720)
 	get_window().size = size
 	get_window().content_scale_size = size
-	var look := {"theme": &"village", "palette": [Color("6fa8dc"), Color("b6d4ea"), Color("f3e9dc")], "sun_size": 1.1, "sun_color": Color("fff0d5")}
-	Scenery.environment(self, Color("a7cddd"), Color("e7e4d7"), Color("c2d2df"), Color("fff0d5"), look)
+	TownSky.air(self)
 	var t := TownBuild.new()
 	t.zone = self
 	t.root = Node3D.new()
@@ -58,7 +56,7 @@ func _ready() -> void:
 		await _plant(t)
 	if OS.has_environment("SKY"):
 		var sky_from := Time.get_ticks_msec()
-		TownSky.build(self, look)
+		TownSky.build(self, TownSky.LOOK)
 		print("SKY %d ms" % (Time.get_ticks_msec() - sky_from))
 		for node in ["SkyDressing/FarLand", "SkyDressing/Veil"]:
 			print("  %s: %d triangles" % [node, _tris((get_node(node) as MeshInstance3D).mesh)])

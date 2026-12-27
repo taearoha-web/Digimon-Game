@@ -162,8 +162,8 @@ def cloud(w, h, seed):
     alpha = np.zeros((H, W))
     rgb = np.zeros((H, W, 3))
     top = np.array([1.0, 0.995, 0.975])
-    mid = np.array([0.90, 0.92, 0.985])
-    low = np.array([0.73, 0.76, 0.93])
+    mid = np.array([0.86, 0.915, 0.995])
+    low = np.array([0.66, 0.735, 0.945])
     balls = []
     n = 26
     for i in range(n):
@@ -185,9 +185,9 @@ def cloud(w, h, seed):
         wavy = foot + H * 0.012 * np.sin(x / W * 31 + seed) + H * 0.008 * np.sin(x / W * 67)
         cover *= np.clip((wavy - y) / (H * 0.03) + 0.5, 0, 1)
         up = np.clip(((cy - y) * 0.86 + (cx - x) * 0.40) / rad * 0.5 + 0.5, 0, 1)
-        up = np.clip(up * 0.86 + 0.16 * np.clip((foot - y) / (H * 0.62), 0, 1), 0, 1)
-        k = np.clip((up - 0.52) / 0.20, 0, 1)[..., None]
-        k2 = np.clip((up - 0.20) / 0.28, 0, 1)[..., None]
+        up = np.clip(up * 0.90 + 0.10 * np.clip((foot - y) / (H * 0.62), 0, 1), 0, 1)
+        k = np.clip((up - 0.60) / 0.26, 0, 1)[..., None]
+        k2 = np.clip((up - 0.26) / 0.36, 0, 1)[..., None]
         col = (low * (1 - k2) + mid * k2) * (1 - k) + top * k
         rgb = rgb * (1 - cover[..., None]) + col * cover[..., None]
         alpha = 1 - (1 - alpha) * (1 - cover)
