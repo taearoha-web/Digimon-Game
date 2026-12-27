@@ -31,7 +31,7 @@ static func draw(b: Dictionary, part: String, p: Dictionary, side: float) -> voi
 		"helm":
 			_band(b, p, red)
 		"shoe":
-			G.shoe(b, side, red, p.metal, {"sole": p.cream})
+			G.shoe(b, side, Color("b3141f"), p.metal, {"sole": p.cream})
 		"held_r":
 			_mallet(b, p, red)
 
