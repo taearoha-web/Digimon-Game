@@ -156,6 +156,8 @@ func set_far(far: bool) -> void:
 		return
 	visible = not far
 	process_mode = Node.PROCESS_MODE_DISABLED if far else Node.PROCESS_MODE_INHERIT
+	if visual != null:
+		visual.rest(far)
 
 
 func _process(_delta: float) -> void:

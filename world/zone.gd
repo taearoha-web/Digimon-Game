@@ -947,6 +947,7 @@ func _build_town() -> void:
 	await _slice()
 	_petals()
 	await town.life()
+	await TownFolk.build(town)
 	await _slice()
 	portals = [{"to": &"meadow", "pos": TownPlan.GATE + Vector3(0, 0, 4), "label": "ทุ่งหญ้ามิสต์วูด", "level": 1}]
 	_make_portal(portals[0])
