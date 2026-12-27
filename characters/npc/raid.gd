@@ -41,7 +41,7 @@ static func draw(b: Dictionary, part: String, p: Dictionary, side: float) -> voi
 				for k in 3:
 					Drake.horn(b, [Vector3(-0.05 - 0.034 * k, 0.1 - 0.028 * k, -0.01), Vector3(-0.075 - 0.04 * k, 0.145 - 0.03 * k, -0.014), Vector3(-0.09 - 0.05 * k, 0.19 - 0.036 * k, -0.03)], 0.018, p.bone, 1, 2, 5)
 		"shoe":
-			G.shoe(b, side, (p.metal as Color).darkened(0.32), p.edge, {"toe": 0.012})
+			G.shoe(b, side, p.cloth, p.edge, {"toe": 0.012})
 		"helm":
 			_helmet(b, p, steel)
 		"back":
