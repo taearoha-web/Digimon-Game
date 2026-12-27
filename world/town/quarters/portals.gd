@@ -23,7 +23,9 @@ static func build(t: TownBuild) -> void:
 		var p: Vector3 = TownPlan.PORTAL_GATES[role]
 		var yaw := Art.face_to(p, TownPlan.PORTALS)
 		t.piece("Gate_" + role, p, yaw, func(k: TownKit) -> void: Gates.draw(k, role), {"view": 150.0})
-		t.solid(p + Vector3(0, 0, -0.6).rotated(Vector3.UP, yaw), Vector3(10.0, 5.0, 3.8), yaw)
+		t.solid(p, Vector3(10.0, 5.0, 5.0), yaw)
+		if role == "maze":
+			t.solid(p + Vector3(0, 0, -5.4).rotated(Vector3.UP, yaw), Vector3(9.8, 1.5, 6.4), yaw)
 		await t.pace()
 	_light(t)
 	_dais(t)
@@ -33,6 +35,7 @@ static func build(t: TownBuild) -> void:
 	_rocks(t)
 	_way_in(t)
 	_growth(t)
+	_trees(t)
 
 
 ## The light in the gates and the lines of power, one mesh with a shader of its own.
@@ -54,7 +57,7 @@ static func _light(t: TownBuild) -> void:
 static func _circle(centre: Vector3, r: float, steps := 48) -> Array[Vector3]:
 	var out: Array[Vector3] = []
 	for i in steps + 1:
-		out.append(centre + Vector3(cos(TAU * i / steps) * r, 0.055, sin(TAU * i / steps) * r))
+		out.append(centre + Vector3(cos(TAU * i / steps) * r, 0.066, sin(TAU * i / steps) * r))
 	return out
 
 
@@ -77,7 +80,7 @@ static func _lines(off: Vector3) -> Array:
 		var round: Array[Vector3] = []
 		for i in 13:
 			var a := PI * i / 12.0
-			round.append(way * (keeper - cos(a) * 1.9) + side * s * sin(a) * 1.9 + up)
+			round.append(way * (keeper - cos(a) * 1.9) + side * s * sin(a) * 1.9 + up * 1.2)
 		out.append([round, 0.5, 0.75, 1.0, 9.0])
 	out.append([[way * (keeper + 1.9) + up, way * (far - 2.2) + up] as Array[Vector3], 0.72, 1.0, 1.0, 15.0])
 	return out
@@ -175,7 +178,7 @@ static func _walls(t: TownBuild) -> void:
 						Art.rune(k, Vector3(0, low * 0.5, 0.33), Basis.IDENTITY, low * 0.5, i, CYAN)))
 				if i % 2 == w % 2:
 					Art.geode(k, Art.compass(deg + 3.6, 19.7 + 0.4 * sin(i * 2.0)), 1.5 + 0.7 * wild, [CYAN, VIOLET, PINK, AZURE] if i % 4 < 2 else [VIOLET, CYAN, AZURE, PINK], 5, i * 1.3)
-					k.light(Art.compass(deg + 3.6, 19.7, 0.8), CYAN if i % 4 < 2 else VIOLET, 1.3))
+					k.light(Art.compass(deg + 3.6, 19.7, 0.8), CYAN if i % 4 < 2 else VIOLET, 1.3), {"open": true})
 		for i in n:
 			var deg := lerpf(a0, a1, (i + 0.5) / n)
 			var p := Art.compass(deg, 21.0)
@@ -281,6 +284,20 @@ static func _growth(t: TownBuild) -> void:
 		k.foliage(Vector3(0, 0.2, 0), Vector3(1.5, 0.6, 1.5), Color("7fd6a8"), Color("3a8f86"), 3.0, 0.0, 8, 4)
 		k.flowers(Vector3(0, 0.2, 0), 0.6, [Color("bfeaff"), Color("e3c8ff"), Color("ffd0f0")], 5, 0.5), tufts)
 	t.scatter("SmallCrystals", func(k: TownKit) -> void: Art.geode(k, Vector3.ZERO, 1.0, [CYAN, VIOLET, PINK], 5), buds)
+
+
+## Trees of the old magic outside the ring wall, their leaves violet and rose.
+static func _trees(t: TownBuild) -> void:
+	var places: Array[Transform3D] = []
+	for p: Array in [[151.0, 27.6, 1.0], [171.0, 28.4, 1.2], [195.0, 27.8, 1.0], [254.0, 27.8, 1.0], [275.0, 28.6, 1.2], [324.0, 28.0, 1.05]]:
+		var at := TownPlan.PORTALS + Art.compass(p[0], p[1])
+		places.append(TownBuild.put(at.x, at.z, p[2], p[0]))
+		t.solid_round(at, 0.6, 4.0)
+	t.scatter("MagicTrees", func(k: TownKit) -> void:
+		k.tree(Vector3.ZERO, 7.6, Color("b89cf4"), Color("ffd2f2"), 0.4, 4, Color("e2d8ee"))
+		k.wisteria(Vector3(-1.9, 4.5, 0.9), Vector3(1.9, 4.6, 0.8), 1.5, Color("ffc4ee"), Color("b89cf4"), 5)
+		k.wisteria(Vector3(1.5, 4.5, -1.0), Vector3(-1.6, 4.4, -0.9), 1.3, Color("ffc4ee"), Color("b89cf4"), 4)
+		Art.geode(k, Vector3(1.0, 0, 0.7), 1.1, [CYAN, VIOLET, PINK], 4, 0.5), places, {"view": 95.0, "shadow": true})
 
 
 ## The crystals turn once in a minute and a half.

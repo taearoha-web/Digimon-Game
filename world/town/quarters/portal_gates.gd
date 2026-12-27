@@ -50,15 +50,15 @@ static func _tower(k: TownKit) -> void:
 	var pale := Color("c3ccf8")
 	var gold := TownKit.TRIM_GOLD
 	var glow: Color = LIGHT["tower"]
-	k.tower(Vector3(0, 0, -2.2), [[5.0, 0.0], [5.0, 0.25]], pale.darkened(0.25), TownKit.STONE, 18)
+	k.tower(Vector3(0, 0, -2.2), [[5.0, 0.0], [5.0, 0.25]], pale.darkened(0.25), TownKit.STONE, 20)
 	k.of(TownKit.PAINT, func() -> void:
-		k.lathe(Vector3(0, 0, -2.2), [[5.05, 0.25], [4.6, 0.27], [4.6, 0.5], [0.0, 0.5]], pale.darkened(0.12), 18, pale, true))
+		k.lathe(Vector3(0, 0, -2.2), [[5.05, 0.25], [4.6, 0.27], [4.6, 0.5], [0.0, 0.5]], pale.darkened(0.12), 20, pale, true))
 	# The shaft, widening to its broken crown.
-	k.tower(Vector3(0, 0, -3.3), [[3.25, 0.4], [2.95, 1.4], [2.75, 4.6], [2.85, 5.7], [3.3, 6.4], [3.35, 6.9]], stone.darkened(0.08), TownKit.STONE, 14)
+	k.tower(Vector3(0, 0, -3.3), [[3.25, 0.4], [2.95, 1.4], [2.75, 4.6], [2.85, 5.7], [3.3, 6.4], [3.35, 6.9]], stone.darkened(0.08), TownKit.STONE, 16)
 	for y in [1.35, 5.75]:
-		k.of(TownKit.GOLD, func() -> void: k.lathe(Vector3(0, y, -3.3), [[2.98, -0.1], [3.08, 0.0], [2.98, 0.1]], gold, 14))
+		k.of(TownKit.GOLD, func() -> void: k.lathe(Vector3(0, y, -3.3), [[2.98, -0.1], [3.08, 0.0], [2.98, 0.1]], gold, 16))
 	k.of(TownKit.PAINT, func() -> void:
-		k.lathe(Vector3(0, 6.9, -3.3), [[3.35, 0.0], [2.6, 0.02], [2.5, -0.5]], pale, 14)
+		k.lathe(Vector3(0, 6.9, -3.3), [[3.35, 0.0], [2.6, 0.02], [2.5, -0.5]], pale, 16)
 		for i in 9:
 			if i == 3 or i == 6:
 				continue
@@ -100,8 +100,8 @@ static func _tower(k: TownKit) -> void:
 	# A slender turret either side.
 	for s: float in [-1.0, 1.0]:
 		var foot := Vector3(s * 3.55, 0, 0.7)
-		k.tower(foot, [[0.95, 0.0], [0.8, 0.7], [0.66, 1.0], [0.62, 4.3], [0.86, 4.8], [0.86, 5.35]], stone.lightened(0.06), TownKit.STONE, 9)
-		k.hat(foot + Vector3(0, 5.35, 0), 1.12, 2.7, [Color("5a5fd8"), Color("b0a8ff")], s * 0.25, 0.0, 10)
+		k.tower(foot, [[0.95, 0.0], [0.8, 0.7], [0.66, 1.0], [0.62, 4.3], [0.86, 4.8], [0.86, 5.35]], stone.lightened(0.06), TownKit.STONE, 12)
+		k.hat(foot + Vector3(0, 5.35, 0), 1.12, 2.7, [Color("5a5fd8"), Color("b0a8ff")], s * 0.25, 0.0, 12)
 		for j in 3:
 			k.of(TownKit.WINDOW, func() -> void: k.panel(foot + Vector3(0, 1.5 + j * 1.05, 0) + Vector3(0, 0, 0.66), Basis.IDENTITY, 0.22, 0.6, Color("dfe0ff"), glow.lightened(0.2)))
 	# The stair in the air.

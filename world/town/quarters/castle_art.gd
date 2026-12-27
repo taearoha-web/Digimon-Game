@@ -5,19 +5,41 @@ extends RefCounted
 
 const Art := preload("res://world/town/quarters/realm_art.gd")
 
-const WALL := Color("fff3e6")
-const WALL_LOW := Color("d9cbe0")
+const WALL := Color("fbf3ea")
+const WALL_LOW := Color("ddd2ec")
 const BLUE := [Color("4a6ee0"), Color("9dbcff")]
 const CRIMSON := [Color("d84660"), Color("ffa0a4")]
 const GOLD := TownKit.TRIM_GOLD
 const RED := Color("e2485a")
 const ROYAL := Color("4c74e6")
-const CREAM := Color("fff0d2")
+const CREAM := Color("fff6e4")
 const IRON := Color("8f86a6")
 const GLOW := Color("ffd98a")
+## White lime wash and marble: the material of polished gold, which keeps some light of its
+## own, so a white wall stays white on its shady side.
+const LIME := TownKit.GOLD
 
 
 # --- Castle -----------------------------------------------------------------------------------
+
+## A white plastered wall like TownKit.block, on a course of stone `foot` high, with a few
+## bare stones showing on its front and back.
+static func plaster(k: TownKit, centre: Vector3, size: Vector3, foot := 1.2, bare := 5) -> void:
+	k.block(centre, size, WALL, LIME, 1.0, 0.10)
+	if foot > 0.0:
+		k.block(Vector3(centre.x, centre.y - size.y * 0.5 + foot * 0.5, centre.z), Vector3(size.x + 0.24, foot, size.z + 0.24), WALL_LOW, TownKit.STONE)
+	k.of(TownKit.PAINT, func() -> void:
+		for i in bare:
+			var at := Vector2(fmod(i * 0.618 + centre.x * 0.13 + 0.21, 1.0) - 0.5, fmod(i * 0.382 + size.x * 0.17 + 0.3, 0.8) - 0.32) * Vector2(size.x - 1.6, size.y)
+			for z: float in [1.0, -1.0]:
+				_stones(k, centre + Vector3(at.x, at.y, z * (size.z * 0.5 + 0.015)), Basis(Vector3.UP, 0.0 if z > 0.0 else PI), i))
+
+
+## Three or four stones where the plaster has come off.
+static func _stones(k: TownKit, centre: Vector3, turn: Basis, which: int) -> void:
+	for q: Array in ([[-0.3, 0.0], [0.34, 0.04], [0.02, 0.34]] if which % 2 else [[0.0, 0.0], [0.6, 0.0], [0.3, -0.34], [-0.28, -0.33]]):
+		var c := WALL_LOW.lightened(0.18 if (which + int(q[0] * 10.0)) % 2 else 0.0)
+		k.quad(centre + turn * Vector3(q[0] - 0.27, q[1] + 0.13, 0), centre + turn * Vector3(q[0] + 0.27, q[1] + 0.13, 0), centre + turn * Vector3(q[0] + 0.27, q[1] - 0.13, 0), centre + turn * Vector3(q[0] - 0.27, q[1] - 0.13, 0), c)
 
 ## A lit slit of a window in a gold frame (two flat panels: there are many).
 static func slit(k: TownKit, centre: Vector3, turn: Basis, w: float, h: float, glass := GLOW) -> void:
@@ -48,7 +70,13 @@ static func pennon(k: TownKit, foot: Vector3, h: float, long: float, col: Color,
 ## A round tower of the castle: its wall `h` high and `r` wide, a gallery of lit windows
 ## under a tall roof with a flag on it.
 static func spire(k: TownKit, foot: Vector3, r: float, h: float, hat: float, roof: Array, sides := 12, slits := 3, front := 0.0, flag := Color(0, 0, 0, 0)) -> void:
-	k.tower(foot, [[r * 1.2, 0.0], [r * 1.03, 1.1], [r, 1.3], [r * 0.95, h - 2.3], [r * 1.18, h - 1.7], [r * 1.2, h]], WALL_LOW, TownKit.STONE, sides, WALL)
+	k.tower(foot, [[r * 1.22, 0.0], [r * 1.1, 1.3], [r * 1.1, 1.9]], WALL_LOW, TownKit.STONE, sides, WALL_LOW.lightened(0.2))
+	k.tower(foot, [[r * 1.1, 1.9], [r, 2.1], [r * 0.95, h - 2.3], [r * 1.18, h - 1.7], [r * 1.2, h]], WALL.darkened(0.02), LIME, sides, WALL)
+	k.of(TownKit.PAINT, func() -> void:
+		for i in 6:
+			var a := front + (i - 2.5) * 0.55
+			var turn := Basis(Vector3.UP, a)
+			_stones(k, foot + Vector3(0, lerpf(2.9, h - 2.9, fmod(i * 0.618 + 0.1, 1.0)), 0) + turn * Vector3(0, 0, r * 1.0), turn, i))
 	k.of(TownKit.GOLD, func() -> void:
 		k.lathe(foot, [[r * 1.17, h - 1.78], [r * 1.25, h - 1.68], [r * 1.18, h - 1.58]], GOLD, sides)
 		if h > 9.0:
@@ -73,7 +101,7 @@ static func spire(k: TownKit, foot: Vector3, r: float, h: float, hat: float, roo
 static func rampart(k: TownKit, a: Vector3, b: Vector3, h: float, thick := 1.4) -> void:
 	var long := a.distance_to(b)
 	k.on((a + b) * 0.5, Art.face_to(a, b) - PI * 0.5, func() -> void:
-		k.block(Vector3(0, h * 0.5, 0), Vector3(long, h, thick), WALL, TownKit.STONE, 1.0, 0.2)
+		plaster(k, Vector3(0, h * 0.5, 0), Vector3(long, h, thick), 1.1, 4)
 		k.of(TownKit.PAINT, func() -> void: k.box(Vector3(0, h + 0.1, 0), Vector3(long, 0.22, thick + 0.5), WALL_LOW.lightened(0.2)))
 		k.of(TownKit.GOLD, func() -> void: k.box(Vector3(0, h - 0.28, 0), Vector3(long, 0.12, thick + 0.16), GOLD))
 		var n := maxi(2, int(round(long / 1.45)))
@@ -126,7 +154,7 @@ static func glass(k: TownKit, foot: Vector3, turn: Basis, w: float, h: float, co
 
 ## A turned shape whose sides alternate between the colours `cols`, each side flat-coloured.
 static func striped(k: TownKit, centre: Vector3, profile: Array, cols: Array, sides := 12) -> void:
-	k.of(TownKit.PAINT, func() -> void:
+	k.of(LIME, func() -> void:
 		for i in sides:
 			var a := TAU * i / sides
 			var b := TAU * (i + 1) / sides
@@ -221,14 +249,14 @@ static func champion(k: TownKit) -> void:
 	var m := Color("f6f0fa")
 	var low := Color("cfc6e2")
 	k.block(Vector3(0, 0.25, 0), Vector3(3.6, 0.5, 3.6), low, TownKit.STONE)
-	k.block(Vector3(0, 0.62, 0), Vector3(2.9, 0.26, 2.9), WALL, TownKit.STONE)
-	k.block(Vector3(0, 1.55, 0), Vector3(2.2, 1.6, 2.2), WALL, TownKit.STONE, 0.92)
+	k.block(Vector3(0, 0.62, 0), Vector3(2.9, 0.26, 2.9), WALL, LIME)
+	k.block(Vector3(0, 1.55, 0), Vector3(2.2, 1.6, 2.2), WALL, LIME, 0.92)
 	k.of(TownKit.GOLD, func() -> void:
 		k.box(Vector3(0, 2.42, 0), Vector3(2.35, 0.16, 2.35), GOLD)
 		k.box(Vector3(0, 0.84, 0), Vector3(2.34, 0.12, 2.34), GOLD))
 	shield(k, Vector3(0, 1.62, 1.12), Basis.IDENTITY, 0.95, 1.1, RED, ROYAL)
 	var y := 2.5
-	k.of(TownKit.PAINT, func() -> void:
+	k.of(LIME, func() -> void:
 		# Legs in boots, a skirted coat, chest, shoulders.
 		for s: float in [-1.0, 1.0]:
 			k.lathe(Vector3(s * 0.38, y, 0.05 + s * 0.12), [[0.34, 0.0], [0.32, 0.22], [0.24, 0.4], [0.27, 1.0]], low, 8, m)
@@ -236,12 +264,13 @@ static func champion(k: TownKit) -> void:
 			k.ball(Vector3(s * 0.78, y + 2.12, 0.0), Vector3(0.78, 0.62, 0.74), m, low, 8, 5)
 		k.lathe(Vector3(0, y + 0.8, 0), [[0.86, 0.0], [0.6, 0.55], [0.56, 0.7], [0.74, 1.2], [0.5, 1.55], [0.2, 1.7]], low, 10, m)
 		# The head: a round helmet, its face open.
-		k.ball(Vector3(0, y + 3.1, 0), Vector3(1.55, 1.5, 1.5), m, low, 11, 8)
+		k.ball(Vector3(0, y + 3.1, 0), Vector3(1.55, 1.5, 1.5), m, low, 12, 8)
 		k.ball(Vector3(0, y + 2.98, 0.34), Vector3(1.12, 0.95, 0.95), Color("e6dcf0"), low, 9, 6)
 		# The arm with the sword up, the other fist on the hip.
 		k.tube([Vector3(0.85, y + 2.15, 0), Vector3(1.28, y + 2.7, 0.05), Vector3(1.3, y + 3.45, 0.1)], [0.27, 0.22, 0.2], m, 7)
 		k.ball(Vector3(1.3, y + 3.6, 0.1), Vector3.ONE * 0.5, m, low, 7, 5)
-		k.tube([Vector3(-0.85, y + 2.1, 0), Vector3(-1.32, y + 1.6, 0.05), Vector3(-0.78, y + 1.3, 0.3)], [0.26, 0.22, 0.2], m, 7)
+		k.tube([Vector3(-0.85, y + 2.1, 0), Vector3(-1.32, y + 1.6, 0.05), Vector3(-0.78, y + 1.3, 0.3)], [0.26, 0.22, 0.2], m, 7))
+	k.of(TownKit.PAINT, func() -> void:
 		# The cape.
 		var base := k.v.size()
 		for j in 5:
