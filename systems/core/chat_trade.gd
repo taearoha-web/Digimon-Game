@@ -463,7 +463,7 @@ static func _unit(item: Dictionary) -> String:
 	return "เม็ด" if String(item.get("id", "")) in ["purple", "pink", "chaos"] else "ชิ้น"
 
 
-## Where stall keeper i sits in the village, in words ("ถนนตลาดฝั่งเหนือ"):
+## Where stall keeper i sits in the village, in words ("ถนนตลาดโคมรุ้งฝั่งเหนือ"):
 ## the stall its body stands at here, otherwise its own favourite stall.
 static func where_text(i: int) -> String:
 	return place_words(stall_spot(i))
@@ -482,27 +482,19 @@ static func stall_spot(i: int) -> Vector3:
 	return TownPlan.STALLS[hash("stall|%s" % WorldPlayers.entry(i).name) % n]
 
 
-## A village spot in words: the market street and its side (where every stall is), the
-## plaza and its side, or the street it is on.
+## A spot of the town in words, by the name its quarter goes by: the market street and its
+## side (where every stall is), the plaza and its side, another quarter's name, or the
+## quarter it is near.
 static func place_words(spot: Vector3) -> String:
-	var flat := Vector2(spot.x, spot.z)
-	if String(TownPlan.district_at(spot).get("id", "")) == "market":
-		return "ถนนตลาดฝั่ง" + ("เหนือ" if spot.z < 0.0 else "ใต้")
-	var side := ""
-	if absf(spot.x) >= absf(spot.z):
-		side = "ตะวันออก" if spot.x > 0.0 else "ตะวันตก"
-	else:
-		side = "ใต้" if spot.z > 0.0 else "เหนือ"
-	if flat.length() < TownPlan.PLAZA_RADIUS + 1.0:
-		return "ลานกลางหมู่บ้านฝั่ง" + side
-	match side:
-		"ตะวันออก":
-			return "ถนนตลาดฝั่งตะวันออก"
-		"ตะวันตก":
-			return "ถนนฝั่งโดโจ"
-		"เหนือ":
-			return "ทางขึ้นศาลเจ้า"
-	return "ทางไปประตูหมู่บ้าน"
+	var here := TownPlan.district_at(spot)
+	if here.is_empty():
+		return "แถว" + String(TownGuide.district_near(spot).name)
+	match String(here.id):
+		"market":
+			return "%sฝั่ง%s" % [here.name, "เหนือ" if spot.z < 0.0 else "ใต้"]
+		"plaza":
+			return "%sฝั่ง%s" % [here.name, TownGuide.compass(spot).trim_prefix("ทิศ")]
+	return String(here.name)
 
 
 # --- Where things come from ---------------------------------------------------------------

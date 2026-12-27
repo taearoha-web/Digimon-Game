@@ -620,15 +620,18 @@ const ERRAND_NPC := {"quest": "elder", "enhance": "forge", "skill": "skill", "gu
 const ERRAND_SEATS := 4
 
 
-## Sends an errand runner to its villager: a spot of its own in front of it (by its name),
-## facing it, and the warp stone to walk back to as the errand ends; false outside the
-## village or without that villager.
-## The war's call (WorldPlayers.war_duty "gather"): each guild's block before the commander.
+## The war's call (WorldPlayers.war_duty "gather"): each guild's line-up in a block of its own
+## before the commander, two blocks side by side and two behind them, on the side away from
+## the door of the guild halls.
 const GATHER_COLS := 7
 const GATHER_ROWS := 5
 const GATHER_BLOCK := 8.5
+const GATHER_DEEP := 7.0
 
 
+## Sends an errand runner to its villager: a spot of its own in front of it (by its name),
+## facing it (a stroller to the sight it came for), and the warp stone to walk back to as the
+## errand ends; false outside the village or without that villager.
 func _give_errand(p: FieldPlayer, s: Dictionary) -> bool:
 	if not zone.is_town:
 		return false
@@ -636,6 +639,14 @@ func _give_errand(p: FieldPlayer, s: Dictionary) -> bool:
 	p.errand_until = float(s.get("errand_until", 0.0))
 	if p._label != null:
 		p._label.text = p._level_text()
+	if p.errand == "stroll" and int(s.get("sight", -1)) >= 0:
+		# Out to look at the town: one of its sights, then back to the warp stone.
+		var k := int(s.sight)
+		p.errand_at = TownPlan.sight_spot(k, hash("sight|%s" % p.member.name))
+		p.errand_face = TownPlan.sight_face(k)
+		p.errand_exit = _by_the_warp(p)
+		p.plan_leave()
+		return true
 	var role := String(ERRAND_NPC.get(p.errand, ""))
 	for v in zone._villagers():
 		if String(v[0]) != role:
@@ -646,22 +657,24 @@ func _give_errand(p: FieldPlayer, s: Dictionary) -> bool:
 		var h := hash("errand_spot|%s" % p.member.name)
 		p.errand_at = pos + front * (2.2 + float(h / 7 % 2) * 1.3) + side * (float(h % 7) - 3.0) * 0.9
 		if p.errand == "guildwar":
-			# The war's call: each guild's line-up stands in a block of its own before the
-			# commander (four blocks side by side), rows of GATHER_COLS.
-			var g := int(s.get("guild", 0))
+			var block := posmod(int(s.get("guild", 1)) - 1, 4)
 			var col := h % GATHER_COLS
 			var row := (h / GATHER_COLS) % GATHER_ROWS
-			p.errand_at = pos + front * (3.0 + float(row) * 1.25) + side * ((float(g) - 2.5) * GATHER_BLOCK + (float(col) - float(GATHER_COLS - 1) * 0.5) * 1.1)
+			p.errand_at = pos + front * (3.0 + float(block / 2) * GATHER_DEEP + float(row) * 1.25) + side * (float(block % 2) * GATHER_BLOCK + (float(col) - float(GATHER_COLS - 1) * 0.5) * 1.1)
+		p.errand_at = TownPlan.free_near(p.errand_at, 0.4)
 		p.errand_face = -front
-		p.errand_exit = zone.entrance()
-		for npc in zone.npcs:
-			if is_instance_valid(npc) and "role" in npc and String(npc.role) == "warp":
-				p.errand_exit = (npc as Node3D).global_position + side * 1.5
+		p.errand_exit = _by_the_warp(p)
 		# A stall keeper's forge trip (WorldGear.forge_window) ends back at its stall.
 		if p.stall_at.is_finite():
 			p.errand_exit = p.stall_at
+		p.plan_leave()
 		return true
 	return false
+
+
+## Beside the warp crystal, on the side of the plaza's middle, a step apart by name.
+func _by_the_warp(p: FieldPlayer) -> Vector3:
+	return TownPlan.WARP + Vector3(2.4, 0, float(hash("warp|%s" % p.member.name) % 5) * 0.9 - 1.8)
 
 
 ## A world player's milestone is a toast at most this often (real seconds), the rest are told

@@ -311,7 +311,7 @@ static func text_of(id: String, facet: String, n: String, h: Dictionary, p: Dict
 		"newyear":
 			if t >= float(Christmas.END):
 				return "ปีใหม่ผ่านไปแล้วนะ ไว้ปีหน้ามานับถอยหลังด้วยกันใหม่"
-			return "นับถอยหลังปีใหม่ที่ลานกลางเมือง %s ถึง %s มีพลุด้วย ช่วงนั้น EXP เพิ่ม %s%%" % [Christmas.date_text(float(Christmas.COUNT_START)), Christmas.date_text(float(Christmas.COUNT_END)), v["%xmexp"]]
+			return "นับถอยหลังปีใหม่ที่ลานพฤกษาแสง %s ถึง %s มีพลุด้วย ช่วงนั้น EXP เพิ่ม %s%%" % [Christmas.date_text(float(Christmas.COUNT_START)), Christmas.date_text(float(Christmas.COUNT_END)), v["%xmexp"]]
 		"snow":
 			if not Christmas.on(t):
 				return "ช่วงนี้ในหมู่บ้านไม่มีหิมะนะ มีหิมะตลอดที่%s" % String(ZoneData.get_zone(&"snow").get("name", ""))

@@ -260,7 +260,7 @@ const QUEST_NAME := "รับสัตว์เลี้ยงคู่ใจ"
 const QUEST_FLAG := "pet_q"
 const QUEST_GOLD := 500
 const QUEST_ITEMS := [["hp_s", 5], ["mp_s", 3]]
-const QUEST_TEXT := "ไปหาผู้ดูแลสัตว์เลี้ยงที่คอกสัตว์เลี้ยง (ย่านฝึกยุทธ์ ฝั่งตะวันตกของหมู่บ้าน) แล้วเลือกสัตว์เลี้ยงคู่ใจ 1 ตัว"
+const QUEST_TEXT := "ไปหาผู้ดูแลสัตว์เลี้ยงที่คอกสัตว์เลี้ยง (ป่าเรืองแสง ทางตะวันตกเฉียงเหนือของหมู่บ้าน) แล้วเลือกสัตว์เลี้ยงคู่ใจ 1 ตัว"
 
 
 ## Whether the starter quest is open for [param profile]: no pet yet and the tutorial

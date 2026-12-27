@@ -79,7 +79,7 @@ func _offer_toast() -> void:
 	if _told.has(who):
 		return
 	_told[who] = true
-	_say("เควสต์เนื้อเรื่องใหม่: %s — %sรอเจ้าอยู่ที่หมู่บ้าน (ข้างเจดีย์)" % [StoryChapter2.TITLE, StoryChapter2.role_name("scholar")])
+	_say("เควสต์เนื้อเรื่องใหม่: %s — %sรอเจ้าอยู่ที่%s ทางเหนือของเมือง" % [StoryChapter2.TITLE, StoryChapter2.role_name("scholar"), TownPlan.district("temple").name])
 
 
 # --- Dialog -----------------------------------------------------------------------------

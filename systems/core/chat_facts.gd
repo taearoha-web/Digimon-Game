@@ -134,7 +134,8 @@ static func boss_loot(id: StringName) -> String:
 static func zone_info(zid: StringName) -> String:
 	ChatLexicon.ensure()
 	if zid == &"town":
-		return "หมู่บ้านมีร้านค้า ช่างตีเหล็ก ปรมาจารย์สกิล นายทะเบียนกิลด์ แล้วก็ร้านของผู้เล่นที่ตั้งขาย"
+		return "ร้านค้ากับช่างตีเหล็กอยู่%s ปรมาจารย์สกิลอยู่%s นายทะเบียนกิลด์อยู่%s แตะแผนที่เล็กในเมืองแล้วกดไปทันทีได้" % [
+			TownPlan.district("market").name, TownPlan.district("academy").name, TownPlan.district("arena").name]
 	var z: Dictionary = ChatLexicon.zones.get(zid, {})
 	if z.is_empty():
 		return ""

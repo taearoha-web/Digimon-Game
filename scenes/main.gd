@@ -9,6 +9,7 @@ var shop: ShopScreen
 var trainer: SkillTrainer
 var storage: StorageScreen
 var warp: WarpScreen
+var town_map: TownMapScreen
 var pvp_screen: PvpScreen
 var guildwar_screen: GuildWarScreen
 var guild_screen: GuildScreen
@@ -113,6 +114,15 @@ func _ready() -> void:
 	warp = WarpScreen.new()
 	add_child(warp)
 	warp.warp_chosen.connect(func(id: StringName): go(id, false, true))
+	town_map = TownMapScreen.new()
+	add_child(town_map)
+	town_map.jump_chosen.connect(_town_jump)
+	town_map.walk_chosen.connect(_town_walk)
+	warp.town_map_requested.connect(func(): town_map.open_map(zone, "warp"))
+	hud.town_map_requested.connect(func():
+		if not _screen_open():
+			player_card.close_card()
+			town_map.open_map(zone))
 	pvp_screen = PvpScreen.new()
 	add_child(pvp_screen)
 	pvp_screen.challenge_requested.connect(func(): go(&"pvp", false, true))
@@ -705,6 +715,8 @@ func _close_screens_on_death() -> void:
 		storage.close_storage()
 	if warp != null and warp.is_open:
 		warp.close_warp()
+	if town_map != null and town_map.is_open:
+		town_map.close_screen()
 	if registry != null and registry.is_open:
 		registry.close_screen()
 	if friends_screen != null and friends_screen.is_open:
@@ -735,6 +747,48 @@ func _unhandled_input(event: InputEvent) -> void:
 		_close_screens_on_death()
 
 
+## The hero may be moved about the town now: it stands in it, on its feet, on no trip.
+func _in_town_free() -> bool:
+	return zone != null and is_instance_valid(zone) and zone.is_built and zone.is_town and not _traveling and is_instance_valid(zone.hero) and not zone.hero.is_dead()
+
+
+## Nearer than this the hero walks there instead of jumping: a jump shorter than
+## RemotePlayer.TELEPORT looks like a slide on the other real players' screens (a longer one
+## is a warp to them), and it is there in three seconds anyway.
+const TOWN_JUMP_FROM := RemotePlayer.TELEPORT + 2.0
+
+
+## "ไปทันที" on the town map: the picture closes and opens on the place, as on any other warp,
+## the hero, its party and the camera there at once. Free, in the town only.
+func _town_jump(place: Dictionary) -> void:
+	if not _in_town_free():
+		return
+	var there: Vector3 = place.stand
+	if there.distance_to(zone.hero.global_position) < TOWN_JUMP_FROM:
+		_town_walk(place)
+		return
+	_traveling = true
+	var from := zone
+	VfxKit.flash(zone, zone.hero.global_position + Vector3(0, 1.0, 0), Color("bfe8ff"), 1.4)
+	AudioManager.play_sfx(&"star_release", -6.0)
+	await _fade_to(1.0, 0.2)
+	if zone == from and is_instance_valid(from) and is_instance_valid(from.hero) and not from.hero.is_dead():
+		from.jump_to(there, place.look)
+		await get_tree().process_frame
+		await get_tree().process_frame
+		if is_instance_valid(from) and is_instance_valid(from.hero):
+			VfxKit.flash(from, from.hero.global_position + Vector3(0, 1.0, 0), Color("bfe8ff"), 1.4)
+			Game.say("ถึง%sแล้ว" % place.title, &"success")
+	await _fade_to(0.0, 0.3)
+	_traveling = false
+
+
+## "เดินไป" on the town map: the hero walks there by itself, the gold arrow before it.
+func _town_walk(place: Dictionary) -> void:
+	if _in_town_free():
+		zone.hero.walk_to(TownPlan.free_near(place.stand), String(place.title), place.look)
+
+
 func use_town_scroll() -> void:
 	if zone and not zone.is_town:
 		Game.say("ใช้ใบวาร์ป — กลับหมู่บ้าน", &"info")
@@ -761,7 +815,7 @@ func _open_menu(tab: StringName) -> void:
 
 ## True while a menu, shop, dialog or other screen is up (or the hero is travelling).
 func _screen_open() -> bool:
-	return menu.is_open or shop.is_open or trainer.is_open or storage.is_open or warp.is_open or pvp_screen.is_open or guildwar_screen.is_open \
+	return menu.is_open or shop.is_open or trainer.is_open or storage.is_open or warp.is_open or town_map.is_open or pvp_screen.is_open or guildwar_screen.is_open \
 		or guild_screen.is_open or registry.is_open or tower_screen.is_open or (raid_screen != null and raid_screen.is_open) or (dungeon_screen != null and dungeon_screen.is_open) or (pet_screen != null and pet_screen.is_open) or dialog.is_open or trade_screen.is_open or _traveling \
 		or (online_screen != null and online_screen.is_open) or (online_stall != null and online_stall.is_open) or (friends_screen != null and friends_screen.is_open)
 
@@ -919,7 +973,7 @@ func _on_npc(role: String) -> void:
 			AudioManager.play_sfx(&"heal")
 			dialog.say("ซิสเตอร์เมตตา", "ขอแสงสว่างคุ้มครองเจ้า... HP และ MP ฟื้นเต็มแล้วจ้ะ ไม่ต้องเสียเงินเลย")
 		"guide":
-			dialog.say("ครูฝึกใจดี", "• แตะปุ่มดาบใหญ่เพื่อล็อกเป้าและโจมตีอัตโนมัติ\n• อาชีพที่เลือกตอนสร้างตัวละครใช้ท่าแรกได้ตั้งแต่เลเวล 1 พอถึงเลเวล %d ไปหาปรมาจารย์ผู้เปลี่ยนชะตาเพื่อเลื่อนขั้นอาชีพ\n• ท่าใหม่เรียนจากตำรา (ปรมาจารย์สกิลขาย หรือมอนสเตอร์ดรอป) เมื่อเลเวลและค่าพลังถึง เลือกใส่ช่องสกิล %d ช่องและช่องบัฟ %d ช่องได้ที่เมนูสกิล ส่วนดาวสกิลขึ้นเองเมื่อใช้ท่านั้นสู้บ่อยๆ\n• เมนูมุมขวาบนใช้อัปแต้มสถานะ จัดแถบสกิล และสวมใส่ไอเทม\n• เสาวาร์ปคริสตัลสีฟ้า (ในเมืองและทุกแมพ) พาไปแมพที่เลเวลถึงหรือกลับเมืองได้ฟรี\n• อยากมีเพื่อนร่วมทาง เดินเข้าไปหาผู้เล่นคนอื่นในแมพแล้วแตะที่ตัวเขาเพื่อชวนเข้าปาร์ตี้ (ปาร์ตี้ละ %d คนรวมคุณ แบ่ง EXP กัน) ส่วนปุ่มออนไลน์มุมขวาบนบอกว่าใครเล่นอยู่ที่แมพไหน\n• เข้าประตูแสงทางเหนือเพื่อไปล่ามอนสเตอร์ในทุ่งหญ้า" % [JobData.TIER_LEVELS[0], ClassData.SLOTS, ClassData.BUFF_SLOTS, Game.PARTY_SIZE])
+			dialog.say("ครูฝึกใจดี", "• แตะปุ่มดาบใหญ่เพื่อล็อกเป้าและโจมตีอัตโนมัติ\n• อาชีพที่เลือกตอนสร้างตัวละครใช้ท่าแรกได้ตั้งแต่เลเวล 1 พอถึงเลเวล %d ไปหาปรมาจารย์ผู้เปลี่ยนชะตาเพื่อเลื่อนขั้นอาชีพ\n• ท่าใหม่เรียนจากตำรา (ปรมาจารย์สกิลขาย หรือมอนสเตอร์ดรอป) เมื่อเลเวลและค่าพลังถึง เลือกใส่ช่องสกิล %d ช่องและช่องบัฟ %d ช่องได้ที่เมนูสกิล ส่วนดาวสกิลขึ้นเองเมื่อใช้ท่านั้นสู้บ่อยๆ\n• เมนูมุมขวาบนใช้อัปแต้มสถานะ จัดแถบสกิล และสวมใส่ไอเทม\n• เสาวาร์ปคริสตัลสีฟ้า (ในเมืองและทุกแมพ) พาไปแมพที่เลเวลถึงหรือกลับเมืองได้ฟรี\n• อยากมีเพื่อนร่วมทาง เดินเข้าไปหาผู้เล่นคนอื่นในแมพแล้วแตะที่ตัวเขาเพื่อชวนเข้าปาร์ตี้ (ปาร์ตี้ละ %d คนรวมคุณ แบ่ง EXP กัน) ส่วนปุ่มออนไลน์มุมขวาบนบอกว่าใครเล่นอยู่ที่แมพไหน\n• เมืองกว้าง แตะแผนที่เล็กมุมขวาบนเพื่อเปิดแผนที่เมือง เลือกคนที่จะไปหาแล้วกด \"ไปทันที\" ได้ฟรี\n• ออกประตูเมืองทางใต้ สุดถนนประตูเมือง เพื่อไปล่ามอนสเตอร์ในทุ่งหญ้า" % [JobData.TIER_LEVELS[0], ClassData.SLOTS, ClassData.BUFF_SLOTS, Game.PARTY_SIZE])
 
 
 ## The keeper of เขาวงกตหนึ่งในใต้หล้า: the rules, this week's board and the way in.

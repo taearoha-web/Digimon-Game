@@ -687,6 +687,7 @@ func request_body(i: int, text: String, channel: String) -> Dictionary:
 			"stars": int(s.get("stars", 0)),
 			"style": String(WorldPlayers.STYLES.get(String(s.get("voice", s.style)), {}).get("label", "")),
 			"doing": doing,
+			"errand": String(s.get("errand", "")),
 			"place": place_name,
 			"guild": WorldPlayers.guild_name(int(s.get("guild", 0))),
 			"gender": int(s.get("gender", 0)),
