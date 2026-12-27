@@ -36,7 +36,7 @@ static func build(t: TownBuild) -> void:
 	for s: float in [-1.0, 1.0]:
 		t.solid_round(Kit.spot(c, yaw, s * 2.6, -0.4), 0.45)
 	t.solid(Kit.spot(c, yaw, 0, -0.7), Vector3(1.8, 1.4, 0.8), yaw)
-	for r in [Vector3(0, -8, 16), Vector3(14, -4, 11), Vector3(-14, -4, 11), Vector3(0, -2, 8)]:
+	for r in [Vector3(0, -9, 14.5), Vector3(14, -5, 11), Vector3(-14, -4, 11), Vector3(0, -2, 8), Vector3(0, -16, 12)]:
 		var p := Kit.spot(c, yaw, r.x, r.y)
 		t.lawn(p.x, p.z, r.z)
 		t.keep(p.x, p.z, r.z + 1.0)
@@ -59,7 +59,7 @@ static func _bands(t: TownBuild, c: Vector3, yaw: float) -> void:
 	for i in RAINBOW.size():
 		var r := FIRST + i * BAND
 		var line := []
-		for p: Vector3 in Kit.arc(HUB.x, HUB.y, r, PI * 0.985, PI * 2.015, 1.42):
+		for p: Vector3 in Kit.arc(HUB.x, HUB.y, r, PI * 0.985, PI * 2.015, 1.46):
 			if not _path(p) and p.z < 4.4 and absf(p.x) < 17.4:
 				line.append(p)
 				continue

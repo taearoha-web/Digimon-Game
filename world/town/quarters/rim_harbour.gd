@@ -43,9 +43,8 @@ static func life(t: TownBuild) -> void:
 	if ship != null:
 		var turn := Kit.inward(TownPlan.HARBOUR) - 0.12
 		var screw := t.piece("Propeller", Vector3(6.75, 1.25, 0).rotated(Vector3.UP, turn), 0.0, _propeller, {"parent": ship, "view": 110.0, "shadow": false})
-		screw.basis = Basis(Vector3.UP, turn)
-		var spin := screw.create_tween().set_loops()
-		spin.tween_method(func(a: float) -> void: screw.basis = Basis(Vector3.UP, turn) * Basis(Vector3.RIGHT, a), 0.0, TAU, 3.2)
+		screw.rotation = Vector3(0, turn, 0)
+		screw.create_tween().set_loops().tween_property(screw, "rotation:x", TAU, 3.2).from(0.0)
 		_bob(ship, 0.45, 4.2)
 	var far := t.root.get_node_or_null("SkyBalloon") as Node3D
 	if far != null:
@@ -351,9 +350,9 @@ static func _clouds(k: TownKit) -> void:
 	var i := 0
 	for p in puffs:
 		var s: float = p[2]
-		k.ball(Vector3(p[0], 0.1 + 0.05 * s, p[1]), Vector3(s, s * 0.42, s * 0.8), Color("ffffff"), Color("c3d3f2"), 9, 5, Basis(Vector3.UP, i), 0.06, i)
+		k.ball(Vector3(p[0], 0.1 + 0.05 * s, p[1]), Vector3(s, s * 0.42, s * 0.8), Color("f4f7ff"), Color("a8bfec"), 9, 5, Basis(Vector3.UP, i), 0.06, i)
 		if i % 2 == 0:
-			k.ball(Vector3(p[0] + s * 0.3, 0.22 * s, p[1] + s * 0.05), Vector3(s, s * 0.7, s * 0.8) * 0.5, Color("ffffff"), Color("d8e2f8"), 7, 5, Basis(Vector3.UP, i), 0.06, i)
+			k.ball(Vector3(p[0] + s * 0.3, 0.22 * s, p[1] + s * 0.05), Vector3(s, s * 0.7, s * 0.8) * 0.5, Color("f8faff"), Color("bccdf2"), 7, 5, Basis(Vector3.UP, i), 0.06, i)
 		i += 1
 
 

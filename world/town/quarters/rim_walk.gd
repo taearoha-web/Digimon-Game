@@ -36,19 +36,17 @@ static func build(t: TownBuild) -> void:
 		for i in 5:
 			var a := PI * (1.1 + 0.2 * i)
 			t.solid(Kit.spot(p, yaw, cos(a) * 3.7, sin(a) * 3.7), Vector3(2.4, 1.1, 0.4), yaw - a - PI * 0.5)
-		t.lawn(p.x, p.z, 5.0)
+		t.lawn(p.x, p.z, 4.3)
 		t.keep(p.x, p.z, 6.0)
 	for p: Vector3 in SHRINES:
 		t.piece("CrystalShrine", p, Kit.inward(p), _shrine, {"view": 80.0})
 		t.solid_round(p, 1.1)
-	var n := 0
 	for a in ARCHES:
 		var along: Vector3 = a[1]
 		var yaw := atan2(along.x, along.z)
 		t.piece("RoseArch", a[0], yaw, _rose_arch, {"view": 95.0, "open": true})
 		for s: float in [-1.0, 1.0]:
 			t.solid_round(Kit.spot(a[0], yaw, s * 4.3, 0), 0.6)
-		n += 1
 	await t.pace()
 	for s in POSTS:
 		var p: Vector3 = s[0]
@@ -82,9 +80,9 @@ static func build(t: TownBuild) -> void:
 	for r: Vector3 in [CHAPEL, WATCH, RUIN, STONES]:
 		t.lawn(r.x, r.z, 8.0)
 		t.keep(r.x, r.z, 8.5)
-	_meadow(t, "MeadowWest", RUIN, 11.0, 19)
-	_meadow(t, "MeadowSouthWest", STONES, 11.5, 19)
-	_meadow(t, "MeadowNorth", CHAPEL, 11.0, 19)
+	_meadow(t, "MeadowWest", RUIN, 11.0, 15)
+	_meadow(t, "MeadowSouthWest", STONES, 11.5, 15)
+	_meadow(t, "MeadowNorth", CHAPEL, 11.0, 15)
 
 
 # --- Along the way ----------------------------------------------------------------------------
@@ -267,7 +265,7 @@ static func _brook(t: TownBuild) -> void:
 		t.solid(Kit.spot(c, yaw, s * 3.75, 0), Vector3(0.5, 1.2, 5.8), yaw)
 	t.solid_round(BROOK[0] + Vector3(0, 0, 1.0), 1.9)
 	t.lawn(BROOK[0].x, BROOK[0].z, 5.0)
-	t.lawn(BROOK[2].x, BROOK[2].z + 1.5, 4.0)
+	t.lawn(BROOK[2].x, BROOK[2].z + 1.5, 3.4)
 	t.lawn(BROOK[5].x, BROOK[5].z, 4.0)
 	for p: Vector3 in BROOK:
 		t.keep(p.x, p.z, 4.0)

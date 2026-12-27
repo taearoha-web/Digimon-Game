@@ -32,7 +32,7 @@ static func build(t: TownBuild) -> void:
 	t.solid_round(Kit.spot(c, yaw, 14.5, -2.0), 0.7)
 	t.solid(Kit.spot(c, yaw, -7.0, 1.4), Vector3(3.2, 1.6, 1.9), yaw + 0.35)
 	t.solid(Kit.spot(c, yaw, -5.6, -3.4), Vector3(2.8, 1.2, 0.8), yaw + 0.3)
-	for r in [Vector3(0, -12, 17), Vector3(12, -6, 12), Vector3(-10, -6, 11)]:
+	for r in [Vector3(0, -12, 17), Vector3(12, -6, 12), Vector3(-10, -6, 10)]:
 		var p := Kit.spot(c, yaw, r.x, r.y)
 		t.lawn(p.x, p.z, r.z)
 		t.keep(p.x, p.z, r.z + 1.0)
@@ -41,10 +41,8 @@ static func build(t: TownBuild) -> void:
 static func life(t: TownBuild) -> void:
 	var yaw := Kit.inward(TownPlan.LAVENDER)
 	var sails := t.piece("WindmillSails", Kit.spot(TownPlan.LAVENDER, yaw, 9.0, -17.5) + Basis(Vector3.UP, yaw) * Vector3(0, 8.7, 3.55), 0.0, _sails, {"view": TownBuild.SKYLINE})
-	var turn := Basis(Vector3.UP, yaw)
-	sails.basis = turn
-	var spin := sails.create_tween().set_loops()
-	spin.tween_method(func(a: float) -> void: sails.basis = turn * Basis(Vector3(0, 0, 1), -a), 0.0, TAU, 22.0)
+	sails.rotation = Vector3(0, yaw, 0)
+	sails.create_tween().set_loops().tween_property(sails, "rotation:z", -TAU, 22.0).from(0.0)
 
 
 # --- The field --------------------------------------------------------------------------------
@@ -57,7 +55,7 @@ static func _field(t: TownBuild, c: Vector3, yaw: float) -> void:
 		if i == 8:
 			continue
 		var line := []
-		for p: Vector3 in Kit.arc(HUB.x, HUB.y, r, 0.36, -0.52, 1.5):
+		for p: Vector3 in Kit.arc(HUB.x, HUB.y, r, 0.36, -0.52, 1.2):
 			# The promenade's edge slants across the front.
 			var edge := 4.3 + 0.17 * p.x
 			var ok := p.z < edge and p.z > -27.0
@@ -74,7 +72,7 @@ static func _field(t: TownBuild, c: Vector3, yaw: float) -> void:
 			rows.append(line)
 	t.piece("LavenderRows", c, yaw, func(k: TownKit) -> void:
 		for line in rows:
-			Kit.row(k, line, 1.6, 0.62, Color("9ccc7c"), LILAC, 3.0), {"view": 125.0, "shadow": false})
+			Kit.row(k, line, 1.6, 0.62, Color("8cc07a"), LILAC, 3.0), {"view": 125.0, "shadow": false})
 	var places: Array[Transform3D] = []
 	var tints: Array[Color] = []
 	for line in rows:
@@ -317,7 +315,7 @@ static func _swing_tree(k: TownKit) -> void:
 	var pink := Color("ffb8e4")
 	var low := Color("c878d8")
 	for p in [[0.3, 7.0, 0.0, 4.4, 3.4], [-1.9, 6.0, 0.7, 3.2, 2.4], [-4.0, 5.3, 0.9, 2.6, 1.9], [2.4, 6.0, -0.5, 3.2, 2.5], [0.4, 5.9, 1.9, 2.9, 2.1], [0.2, 6.0, -2.0, 3.0, 2.2], [-1.0, 8.0, 0.2, 2.6, 1.9]]:
-		k.foliage(Vector3(p[0], p[1], p[2]), Vector3(p[3], p[4], p[3]), pink, low, 2.4, p[0], 10, 6)
+		k.foliage(Vector3(p[0], p[1], p[2]), Vector3(p[3], p[4], p[3]), pink, low, 2.4, p[0], 9, 5)
 	k.wisteria(Vector3(-5.0, 4.8, 1.0), Vector3(-1.6, 4.9, 1.6), 1.5, Color("ffc4ea"), Color("fff0ff"), 6)
 	k.wisteria(Vector3(1.2, 5.2, 1.6), Vector3(3.4, 5.4, 0.4), 1.4, Color("ffc4ea"), Color("fff0ff"), 4)
 	# The swing: ropes wound with blossom, a broad seat with a cushion.

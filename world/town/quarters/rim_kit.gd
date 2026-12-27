@@ -119,7 +119,7 @@ static func row(k: TownKit, line: Array, wide: float, high: float, low: Color, t
 			var s: float = shape[j][0]
 			var y: float = shape[j][1]
 			var normal := (side * s * 1.6 + Vector3(0, 0.25 + y, 0)).normalized()
-			k._p(p + side * s * wide * (0.94 + 0.06 * lump) + Vector3(0, y * high * lump, 0), normal, low.lerp(top, y * y * (0.15 if last else 1.0)), Vector2(run * dense, (j * 0.5) * dense * 0.6), y * 0.8)
+			k._p(p + side * s * wide * (0.94 + 0.06 * lump) + Vector3(0, y * high * lump, 0), normal, low if y == 0.0 or last else top.darkened(0.2 * (1.0 - y)), Vector2(run * dense, (j * 0.5) * dense * 0.6), y * 0.8)
 	for i in n - 1:
 		for j in 4:
 			var q := base + i * 5 + j

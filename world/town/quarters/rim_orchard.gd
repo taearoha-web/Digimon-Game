@@ -30,7 +30,7 @@ static func build(t: TownBuild) -> void:
 	t.solid(Kit.spot(c, yaw, -13.5, -11.0), Vector3(7.0, 5.0, 8.0), yaw + 0.62)
 	t.solid(Kit.spot(c, yaw, -6.2, -3.6), Vector3(2.4, 2.4, 2.0), yaw)
 	t.solid_round(Kit.spot(c, yaw, 10.5, 4.0), 0.4)
-	for r in [Vector3(0, -10, 17), Vector3(14, -4, 11), Vector3(-14, -4, 11), Vector3(0, 0, 6)]:
+	for r in [Vector3(0, -10, 16.5), Vector3(14, -4, 11), Vector3(-14, -4, 11), Vector3(0, 0, 6)]:
 		var p := Kit.spot(c, yaw, r.x, r.y)
 		t.lawn(p.x, p.z, r.z)
 		t.keep(p.x, p.z, r.z + 1.0)
@@ -74,7 +74,7 @@ static func _tree(k: TownKit, fruit: Color, fruit_low: Color, leaf: Color, low: 
 	for p in crowns:
 		k.foliage(Vector3(p[0], p[1], p[2]), Vector3(p[3], p[4], p[3]), leaf, low, 2.4, turn + float(p[0]), 8, 4)
 	k.of(TownKit.PAINT, func() -> void:
-		for i in 11:
+		for i in 9:
 			var p: Array = crowns[i % 4]
 			var a := i * 2.4 + turn
 			var d := Vector3(cos(a), -0.35 + 0.28 * float(i % 4), sin(a)).normalized()
@@ -100,11 +100,11 @@ static func _golden(k: TownKit) -> void:
 		for i in 6:
 			var a := i * 1.047
 			k.tube([Vector3(cos(a) * 0.7, 0.8, sin(a) * 0.7), Vector3(cos(a) * 1.3, 0.25, sin(a) * 1.3), Vector3(cos(a) * 2.2, 0.12, sin(a) * 2.2)], [0.35, 0.22, 0.05], bark, 5))
-	var top := Color("fff4b0")
-	var low := Color("ffc850")
+	var top := Color("fffad0")
+	var low := Color("ffdc70")
 	var crowns := [[0.0, 9.0, 0.0, 6.4, 4.8], [-3.4, 6.7, 1.0, 4.2, 3.2], [3.4, 6.8, 0.8, 4.3, 3.3], [0.8, 6.9, 2.7, 4.0, 3.0], [-0.8, 7.0, -2.9, 4.2, 3.2], [-2.0, 8.6, 1.4, 3.6, 2.9], [2.2, 8.7, 0.4, 3.7, 2.9]]
 	for p in crowns:
-		k.foliage(Vector3(p[0], p[1], p[2]), Vector3(p[3], p[4], p[3]), top, low, 2.0, p[0], 11, 7)
+		k.foliage(Vector3(p[0], p[1], p[2]), Vector3(p[3], p[4], p[3]), top, low, 2.0, p[0], 10, 6)
 	for i in 26:
 		var p: Array = crowns[1 + i % 6]
 		var a := i * 2.4
