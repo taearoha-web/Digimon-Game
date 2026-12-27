@@ -12,6 +12,8 @@ const RAINBOW: Array[Color] = [Color("ff5a6a"), Color("ff9a3c"), Color("ffe04a")
 const HUB := Vector2(0.0, 5.0)
 const FIRST := 9.0
 const BAND := 1.42
+## Each band stands so much higher than the one before it (metres), so all seven show.
+const RISE := 0.10
 const HOUSE := Vector2(-10.5, -17.5)
 const GAZEBO := Vector2(11.5, -15.5)
 
@@ -38,7 +40,6 @@ static func build(t: TownBuild) -> void:
 	t.solid(Kit.spot(c, yaw, 0, -0.7), Vector3(1.8, 1.4, 0.8), yaw)
 	for r in [Vector3(0, -9, 14.5), Vector3(14, -5, 11), Vector3(-14, -4, 11), Vector3(0, -2, 8), Vector3(0, -16, 12)]:
 		var p := Kit.spot(c, yaw, r.x, r.y)
-		t.lawn(p.x, p.z, r.z)
 		t.keep(p.x, p.z, r.z + 1.0)
 
 
@@ -71,7 +72,7 @@ static func _bands(t: TownBuild, c: Vector3, yaw: float) -> void:
 	t.piece("RainbowBeds", c, yaw, func(k: TownKit) -> void:
 		for row in rows:
 			var col := RAINBOW[row[1]]
-			Kit.row(k, row[0], BAND * 0.99, 0.28, Kit.LEAF_LOW.lightened(0.1), Kit.LEAF.lerp(col, 0.62), 3.4), {"view": 130.0, "shadow": false})
+			Kit.row(k, row[0], BAND * 0.99, 0.28 + RISE * row[1], Kit.LEAF_LOW.lightened(0.1), Kit.LEAF.lerp(col, 0.62), 3.4), {"view": 130.0, "shadow": false})
 	var places: Array[Transform3D] = []
 	var tints: Array[Color] = []
 	for row in rows:
@@ -80,7 +81,7 @@ static func _bands(t: TownBuild, c: Vector3, yaw: float) -> void:
 		for i in line.size() - 1:
 			for j in 2:
 				var p: Vector3 = (line[i] as Vector3).lerp(line[i + 1], 0.25 + 0.5 * j)
-				places.append(TownBuild.put(p.x + t.rng.randf_range(-0.36, 0.36), p.z + t.rng.randf_range(-0.36, 0.36), t.rng.randf_range(0.95, 1.25), t.rng.randf() * TAU, 0.06))
+				places.append(TownBuild.put(p.x + t.rng.randf_range(-0.36, 0.36), p.z + t.rng.randf_range(-0.36, 0.36), t.rng.randf_range(0.95, 1.25), t.rng.randf() * TAU, 0.06 + RISE * 0.9 * row[1]))
 				tints.append(col.lightened(t.rng.randf_range(0.0, 0.25)))
 	Kit.grow(t, "Tulips", c, yaw, _tulips, places, {"view": 72.0, "tints": tints})
 

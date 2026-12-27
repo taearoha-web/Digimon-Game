@@ -36,7 +36,6 @@ static func build(t: TownBuild) -> void:
 		for i in 5:
 			var a := PI * (1.1 + 0.2 * i)
 			t.solid(Kit.spot(p, yaw, cos(a) * 3.7, sin(a) * 3.7), Vector3(2.4, 1.1, 0.4), yaw - a - PI * 0.5)
-		t.lawn(p.x, p.z, 4.3)
 		t.keep(p.x, p.z, 6.0)
 	for p: Vector3 in SHRINES:
 		t.piece("CrystalShrine", p, Kit.inward(p), _shrine, {"view": 80.0})
@@ -78,7 +77,6 @@ static func build(t: TownBuild) -> void:
 		t.solid_round(Kit.spot(STONES, turn, sin(a) * 5.6, cos(a) * 5.6), 0.8)
 	t.solid_round(STONES, 1.0)
 	for r: Vector3 in [CHAPEL, WATCH, RUIN, STONES]:
-		t.lawn(r.x, r.z, 8.0)
 		t.keep(r.x, r.z, 8.5)
 	_meadow(t, "MeadowWest", RUIN, 11.0, 15)
 	_meadow(t, "MeadowSouthWest", STONES, 11.5, 15)
@@ -171,8 +169,8 @@ static func _rose_arch(k: TownKit) -> void:
 		var p: Vector3 = bow.call(w)
 		var s := 1.25 + 0.2 * sin(i * 2.3)
 		k.foliage(p, Vector3(s, s * 0.75, s * 0.85), Kit.LEAF, Kit.LEAF_LOW, 3.0, i, 6, 4)
-		for j in 4:
-			var z := -1.0 if j == 3 else 1.0
+		for j in 3:
+			var z := -1.0 if j == 2 else 1.0
 			var a := i * 1.3 + j * 2.1
 			var d := Vector3(cos(a) * 0.6, sin(a) * 0.45, z * 0.8).normalized()
 			Kit.bloom(k, p + d * s * 0.42, 0.25, ROSES[(i + j) % 3], d)
@@ -264,9 +262,6 @@ static func _brook(t: TownBuild) -> void:
 	for s: float in [-1.0, 1.0]:
 		t.solid(Kit.spot(c, yaw, s * 3.75, 0), Vector3(0.5, 1.2, 5.8), yaw)
 	t.solid_round(BROOK[0] + Vector3(0, 0, 1.0), 1.9)
-	t.lawn(BROOK[0].x, BROOK[0].z, 5.0)
-	t.lawn(BROOK[2].x, BROOK[2].z + 1.5, 3.4)
-	t.lawn(BROOK[5].x, BROOK[5].z, 4.0)
 	for p: Vector3 in BROOK:
 		t.keep(p.x, p.z, 4.0)
 

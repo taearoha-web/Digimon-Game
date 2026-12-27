@@ -13,7 +13,7 @@ const APPLE_LOW := Color("c8283a")
 const ORANGE := Color("ffa62e")
 const GOLDEN := Color("ffd84a")
 ## Where no fruit tree grows: [x, z, radius].
-const FREE := [[0.0, -15.5, 6.6], [-13.5, -11.0, 7.2], [0.0, 1.0, 6.2], [0.0, -6.0, 4.6], [5.5, -3.0, 4.2], [-6.2, -3.6, 3.8], [10.5, 4.0, 4.6], [-6.0, 6.4, 3.6], [-9.0, -3.5, 4.2], [7.0, 6.0, 4.0], [-6.5, 0.8, 3.0]]
+const FREE := [[0.0, -15.5, 6.6], [-13.5, -11.0, 7.2], [0.0, 1.0, 6.2], [0.0, -6.0, 4.6], [5.5, -3.0, 4.2], [-6.2, -3.6, 3.8], [10.5, 4.0, 4.6], [-10.4, 7.2, 3.4], [-8.2, 3.2, 3.6], [-4.8, 6.0, 4.2], [-9.0, -3.5, 4.2], [7.0, 6.0, 4.0], [-6.5, 0.8, 3.0]]
 
 
 static func build(t: TownBuild) -> void:
@@ -25,14 +25,13 @@ static func build(t: TownBuild) -> void:
 	t.piece("Barn", Kit.spot(c, yaw, -13.5, -11.0), yaw + 0.62, _barn, {"view": 120.0})
 	await t.pace()
 	t.piece("OrchardThings", c, yaw, _things, {"view": 72.0})
-	t.sign("สวนผลไม้ทองคำ", Kit.spot(c, yaw, -6.0, 6.52, 1.62), yaw, 0.95)
+	t.sign("สวนผลไม้ทองคำ", Kit.spot(c, yaw, -10.4, 7.32, 1.62), yaw, 0.95)
 	t.solid_round(Kit.spot(c, yaw, 0, -15.5), 2.3)
 	t.solid(Kit.spot(c, yaw, -13.5, -11.0), Vector3(7.0, 5.0, 8.0), yaw + 0.62)
 	t.solid(Kit.spot(c, yaw, -6.2, -3.6), Vector3(2.4, 2.4, 2.0), yaw)
 	t.solid_round(Kit.spot(c, yaw, 10.5, 4.0), 0.4)
 	for r in [Vector3(0, -10, 16.5), Vector3(14, -4, 11), Vector3(-14, -4, 11), Vector3(0, 0, 6)]:
 		var p := Kit.spot(c, yaw, r.x, r.y)
-		t.lawn(p.x, p.z, r.z)
 		t.keep(p.x, p.z, r.z + 1.0)
 
 
@@ -100,8 +99,8 @@ static func _golden(k: TownKit) -> void:
 		for i in 6:
 			var a := i * 1.047
 			k.tube([Vector3(cos(a) * 0.7, 0.8, sin(a) * 0.7), Vector3(cos(a) * 1.3, 0.25, sin(a) * 1.3), Vector3(cos(a) * 2.2, 0.12, sin(a) * 2.2)], [0.35, 0.22, 0.05], bark, 5))
-	var top := Color("fffad0")
-	var low := Color("ffdc70")
+	var top := Color("fff3ac")
+	var low := Color("ffd258")
 	var crowns := [[0.0, 9.0, 0.0, 6.4, 4.8], [-3.4, 6.7, 1.0, 4.2, 3.2], [3.4, 6.8, 0.8, 4.3, 3.3], [0.8, 6.9, 2.7, 4.0, 3.0], [-0.8, 7.0, -2.9, 4.2, 3.2], [-2.0, 8.6, 1.4, 3.6, 2.9], [2.2, 8.7, 0.4, 3.7, 2.9]]
 	for p in crowns:
 		k.foliage(Vector3(p[0], p[1], p[2]), Vector3(p[3], p[4], p[3]), top, low, 2.0, p[0], 10, 6)
@@ -217,7 +216,7 @@ static func _things(k: TownKit) -> void:
 	_picnic(k)
 	_scarecrow(k)
 	# A split-rail fence along the front, open in the middle.
-	for f in [[-21.0, 8.4, -9.6, 7.0], [7.4, 7.0, 21.0, 9.0]]:
+	for f in [[-22.0, 9.0, -14.4, 7.8], [7.4, 7.0, 21.0, 9.0]]:
 		_fence(k, Vector3(f[0], 0, f[1]), Vector3(f[2], 0, f[3]))
 	# Ladders in the first rows, baskets at their feet, fruit in the grass.
 	for l in [[9.6, -7.0, -0.7], [-9.3, 0.6, 0.9]]:
@@ -237,7 +236,7 @@ static func _things(k: TownKit) -> void:
 
 
 static func _name_board(k: TownKit) -> void:
-	k.on(Vector3(-6.0, 0, 6.4), 0.0, func() -> void:
+	k.on(Vector3(-10.4, 0, 7.2), 0.0, func() -> void:
 		k.of(TownKit.PAINT, func() -> void:
 			for s: float in [-1.0, 1.0]:
 				k.tube([Vector3(s * 1.85, 0, 0), Vector3(s * 1.95, 1.2, 0), Vector3(s * 1.7, 2.3, 0), Vector3(s * 1.2, 2.75, 0)], [0.18, 0.13, 0.11, 0.05], BARK, 6, BARK.lightened(0.15)))
