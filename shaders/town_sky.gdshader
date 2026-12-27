@@ -1,0 +1,65 @@
+shader_type spatial;
+render_mode diffuse_lambert, specular_disabled, cull_disabled;
+// What stands round and over the town (TownSky): mountains, a castle, trees on the hills,
+// the floating islands, birds; one mesh built with TownKit (UV.x what it is made of, as in
+// town.gdshader). COLOR.a: 1 stands still; below, a floating island, and when it bobs.
+//   UV.x = 10: a bird (VERTEX its shape, UV2.x how far out on the wing, UV2.y its flock)
+#include "res://shaders/town_far.gdshaderinc"
+
+varying vec3 glow;
+varying vec2 grid;
+varying flat int kind;
+
+void vertex() {
+	kind = int(UV.x + 0.5);
+	grid = UV2;
+	if (kind == 10) {
+		// Round the town in long circles, wings beating, gliding now and then.
+		float own = COLOR.a * 40.0;
+		float t = TIME * (0.055 + 0.01 * UV2.y) + UV2.y * 2.1;
+		vec2 out_way = vec2(cos(t), sin(t));
+		vec3 ahead = vec3(-out_way.y, 0.0, out_way.x);
+		vec3 side = vec3(out_way.x, 0.0, out_way.y);
+		float beat = sin(TIME * 7.0 + own) * smoothstep(-0.3, 0.5, sin(TIME * 0.5 + own * 0.3));
+		vec3 body = side * VERTEX.x + ahead * VERTEX.z + vec3(0.0, VERTEX.y + abs(UV2.x) * (0.25 + 0.75 * beat), 0.0);
+		VERTEX = vec3(out_way.x, 0.0, out_way.y) * (70.0 + 22.0 * UV2.y) + vec3(0.0, 30.0 + 7.0 * UV2.y + 2.0 * sin(TIME * 0.23 + UV2.y), 0.0) + body;
+	} else if (COLOR.a < 0.99) {
+		VERTEX.y += sin(TIME * 0.45 + COLOR.a * 40.0) * 0.8;
+	}
+	vec3 eye = normalize(CAMERA_POSITION_WORLD - VERTEX);
+	COLOR.rgb = pow(COLOR.rgb, vec3(2.2));
+	float edge = 1.0 - abs(dot(NORMAL, eye));
+	glow = COLOR.rgb * (0.14 + 0.08 * max(NORMAL.y, 0.0) + 0.12 * edge * edge);
+	if (kind == 4) {
+		glow += COLOR.rgb * (0.12 + 0.16 * edge);
+	} else if (kind == 0) {
+		// The bright haze below lights what looks down (the islands' rock).
+		glow += COLOR.rgb * vec3(0.95, 0.86, 1.05) * 0.34 * max(-NORMAL.y, 0.0);
+	}
+	if (kind == 1) {
+		glow = COLOR.rgb * 0.95;
+		COLOR.rgb *= 0.25;
+	} else if (kind == 2) {
+		glow = COLOR.rgb * 1.1;
+		COLOR.rgb *= 0.2;
+	} else if (kind == 8) {
+		glow = COLOR.rgb * (0.45 + 0.8 * edge * edge);
+	}
+	VERTEX = bring_near(VERTEX, CAMERA_POSITION_WORLD, PROJECTION_MATRIX);
+}
+
+void fragment() {
+	float tone = 1.0;
+	if (kind == 4) {
+		float column = floor(grid.x);
+		float down = grid.y + 1.3 * abs(fract(grid.x) - 0.5) + fract(sin(column * 12.9898) * 437.585);
+		float near = 1.0 - smoothstep(0.35, 0.9, fwidth(grid.y));
+		tone = mix(0.97, 0.80 + 0.32 * fract(down), near);
+	} else if (kind == 5) {
+		float near = 1.0 - smoothstep(0.35, 0.9, fwidth(grid.y));
+		tone = mix(0.95, 0.80 + 0.3 * fract(grid.y), near);
+	}
+	ALBEDO = COLOR.rgb * tone;
+	EMISSION = glow * tone;
+	ROUGHNESS = 1.0;
+}
