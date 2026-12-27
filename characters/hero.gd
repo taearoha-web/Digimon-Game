@@ -509,6 +509,9 @@ func _follow_step(delta: float) -> Vector3:
 	if safe_zone:
 		if to.length() <= FOLLOW_GAP:
 			return Vector3.ZERO
+		if field is Zone and (field as Zone).is_town:
+			# Round the houses, not into them.
+			to = _flat(_town_walk.next(global_position, follow.global_position) - global_position)
 		_face(to, delta, 12.0)
 		return to.normalized() * move_speed()
 	_auto_center = follow.global_position
@@ -521,6 +524,83 @@ func _follow_step(delta: float) -> Vector3:
 		_face(to, delta, 12.0)
 		return to.normalized() * move_speed()
 	return _auto_step(delta)
+
+
+# --- Walking by itself through the town (the town map's "เดินไป") --------------------------
+
+## It got there (true), or was stopped on the way (false).
+signal walk_ended(arrived: bool)
+## No nearer to the goal for this long (seconds): the way is looked up again; twice as long:
+## it gives up.
+const WALK_STUCK := 3.0
+## Where it walks by itself (INF: nowhere), the way it looks once there and the place's name.
+var walking_to := Vector3.INF
+var _walk_look := Vector3.INF
+var _walk_name := ""
+var _walk_best := INF
+var _walk_since := 0.0
+var _town_walk := TownWalk.new()
+
+
+## Walks to `goal` in the town by itself, round the houses, and turns to `look` there. A
+## step by hand, the fall of the hero or `stop_walk` ends it.
+func walk_to(goal: Vector3, place := "", look := Vector3.INF) -> void:
+	Online.stop_follow()
+	walking_to = goal
+	_walk_name = place
+	_walk_look = look
+	_walk_best = INF
+	_walk_since = 0.0
+	_town_walk.clear()
+	if place != "":
+		Game.say("กำลังเดินไป%s (เดินเองเพื่อหยุด)" % place, &"info")
+
+
+func stop_walk(note := "") -> void:
+	if not walking_to.is_finite():
+		return
+	walking_to = Vector3.INF
+	if note != "":
+		Game.say(note, &"info")
+	walk_ended.emit(false)
+
+
+## The next corner on its way (the arrow at its feet points there).
+func walk_point() -> Vector3:
+	return _town_walk.next(global_position, walking_to)
+
+
+## The corners still ahead on that walk, its goal last.
+func way_ahead() -> Array[Vector3]:
+	return _town_walk.points()
+
+
+func _walk_step(delta: float) -> Vector3:
+	var to := _flat(walking_to - global_position)
+	if to.length() < 0.5:
+		walking_to = Vector3.INF
+		if _walk_look.is_finite():
+			var look := _flat(_walk_look - global_position)
+			if look.length() > 0.1:
+				set_facing(atan2(look.x, look.z))
+		if _walk_name != "":
+			Game.say("ถึง%sแล้ว" % _walk_name, &"success")
+		walk_ended.emit(true)
+		return Vector3.ZERO
+	var way := _flat(_town_walk.next(global_position, walking_to) - global_position)
+	var left := _town_walk.left(global_position)
+	_walk_since += delta
+	if left < _walk_best - 0.3:
+		_walk_best = left
+		_walk_since = 0.0
+	elif _walk_since > WALK_STUCK * 2.0:
+		stop_walk("เดินต่อไปไม่ได้ ลองเดินเองหรือเปิดแผนที่เมืองแล้วเลือกไปทันที")
+		return Vector3.ZERO
+	elif _walk_since > WALK_STUCK and _walk_best < INF:
+		_town_walk.clear()
+		_walk_best = INF
+	_face(way, delta, 12.0)
+	return way.normalized() * minf(move_speed(), to.length() * 5.0)
 
 
 ## Auto play drinks an HP potion once HP falls under half.
@@ -876,6 +956,7 @@ func use_potion(kind: String) -> void:
 
 func _physics_process(delta: float) -> void:
 	if _dead:
+		stop_walk()
 		velocity.x = 0.0
 		velocity.z = 0.0
 		velocity.y = -0.5 if is_on_floor() else velocity.y - _gravity * delta
@@ -901,6 +982,7 @@ func _physics_process(delta: float) -> void:
 			set_target(null)
 			_auto_anchor_at(global_position)
 		Online.stop_follow("เดินเองแล้ว — หยุดเดินตาม")
+		stop_walk("เดินเองแล้ว — หยุดพาเดิน")
 	if auto and _flat(global_position - _auto_last_pos).length() > AUTO_JUMP:
 		_auto_anchor_at(global_position)
 	_auto_last_pos = global_position
@@ -911,6 +993,8 @@ func _physics_process(delta: float) -> void:
 		if direction.length() > 0.1:
 			desired = direction * move_speed()
 			_face(direction, delta, 14.0)
+		elif walking_to.is_finite():
+			desired = _walk_step(delta)
 		elif auto:
 			desired = _auto_step(delta)
 		elif follow != null and is_instance_valid(follow):

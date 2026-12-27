@@ -846,6 +846,8 @@ static func doing_text(p: Dictionary, rng: RandomNumberGenerator) -> String:
 		"help":
 			return "พาเพื่อนเก็บดาวอยู่ที่%s" % here if here != "" else "พาเพื่อนเก็บดาวอยู่"
 		"errand":
+			if String(p.get("errand", "")) == "stroll":
+				return "เดินเที่ยวในหมู่บ้านอยู่ เดี๋ยวกลับไปล่าต่อ"
 			return "แวะหมู่บ้านทำธุระแป๊บ เดี๋ยวกลับไปล่าต่อ"
 		"hunt":
 			if here != "":

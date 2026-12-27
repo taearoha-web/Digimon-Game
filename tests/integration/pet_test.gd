@@ -545,12 +545,13 @@ func _village_and_zones() -> void:
 	check(town.pet == null, "no pet before one is chosen")
 	# The starter quest guides the hero to the keeper: the "!" over it and the arrow.
 	Game.profile.flags[Tutorial.FLAG] = Tutorial.DONE
-	town.hero.global_position = JapanVillage.START + Vector3(0, 0.2, 0)
+	town.hero.global_position = TownPlan.START + Vector3(0, 0.2, 0)
 	await wait(1.2)
 	check(keeper != null and keeper.marker.visible, "the pet keeper shows the quest mark")
 	check(is_instance_valid(town.pet_quest_arrow) and town.pet_quest_arrow.visible, "an arrow points the hero to the keeper")
 	if is_instance_valid(town.pet_quest_arrow):
-		var way := (PetPen.KEEPER - town.hero.global_position).normalized()
+		# (To the next corner of the way there, which goes round the houses.)
+		var way := (TownPlan.way(town.hero.global_position, PetPen.KEEPER) - town.hero.global_position).normalized()
 		var arrow_dir := Vector3(sin(town.pet_quest_arrow.rotation.y), 0, cos(town.pet_quest_arrow.rotation.y))
 		check(arrow_dir.dot(Vector3(way.x, 0, way.z).normalized()) > 0.95, "the arrow points at the keeper")
 		# A shaded, outlined cartoon arrow clear over the head gear, not a flat yellow block

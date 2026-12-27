@@ -354,6 +354,8 @@ func set_follow(id: String) -> void:
 	var h := _hero()
 	if h != null and h.auto:
 		h.set_auto(false)
+	if h != null:
+		h.stop_walk()
 	Game.say("กำลังเดินตาม %s (เดินเองเพื่อหยุด)" % display_name(player(id)), &"info")
 	follow_changed.emit()
 

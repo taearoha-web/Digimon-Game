@@ -189,7 +189,19 @@ func _subject_questions(t: float) -> Array:
 	var king := ChatFacts.castle_king(t)
 	var lord := WorldPlayers.guild_name(king) if king > 0 else "ยังไม่มีกิลด์"
 	var wb := "%02d:%02d" % [WorldEvents.BOSS_START / 3600, (WorldEvents.BOSS_START % 3600) / 60]
+	var market := String(TownPlan.district("market").name)
+	var portals := String(TownPlan.district("portals").name)
+	var castle := String(TownPlan.district("arena").name)
+	var school := String(TownPlan.district("academy").name)
 	return [
+		# The town: where everyone is, the way there, the quick way, the pretty places.
+		["ช่างตีเหล็กอยู่ไหน", [market]], ["ร้านขายยาอยู่ตรงไหนของเมือง", [market]], ["ปรมาจารย์สกิลอยู่ไหนอ่ะ", [school]], ["ที่เปลี่ยนอาชีพไปทางไหน", [school]],
+		["คลังเก็บของอยู่ไหน", [String(TownPlan.district("plaza").name)]], ["ผู้ใหญ่บ้านอยู่ตรงไหน", [String(TownPlan.district("plaza").name)]],
+		["ทางเข้าหอคอยอยู่ไหน", [portals]], ["ผู้เฝ้าสุสานมังกรอยู่ไหน", [portals]], ["นายทะเบียนกิลด์อยู่ไหน", [castle]], ["ที่สมัครสงครามกิลด์อยู่ตรงไหน", [castle]],
+		["นักปราชญ์ปิ่นดาราอยู่ไหน", [String(TownPlan.district("temple").name)]], ["คอกสัตว์เลี้ยงอยู่ไหน", [String(TownPlan.district("forest").name)]],
+		["ทุ่งลาเวนเดอร์ไปทางไหน", [String(TownPlan.district("lavender").name), TownGuide.compass(TownPlan.LAVENDER)]], ["ท่าเรือเหาะอยู่ทิศไหน", [TownGuide.compass(TownPlan.HARBOUR)]],
+		["ประตูเมืองอยู่ไหน", [TownGuide.compass(TownPlan.GATE)]], ["เมืองกว้างมาก ไปไวๆ ยังไง", ["ไปทันที", "แผนที่"]], ["หมู่บ้านใหญ่จัง หลงทาง ทำไงดี", ["ไปทันที"]],
+		["ในเมืองถ่ายรูปตรงไหนสวย", ["|".join(TownGuide.PRETTY.map(func(id): return String(TownPlan.district(id).name)))]], ["หมู่บ้านมีที่เที่ยวไหม", ["|".join(TownGuide.PRETTY.map(func(id): return String(TownPlan.district(id).name)))]],
 		# The fox's moves.
 		["หลบกรงเล็บฉีกจันทร์ยังไง", [claw, "ข้าง|หลัง"]], ["ท่ากรงเล็บจิ้งจอกหลบไงอ่ะ", [claw, "ข้าง|หลัง"]],
 		["เก้าหางฟาดหลบยังไง", [tails, "ช่อง"]], ["ท่าหางฟาดของจิ้งจอกแก้ไง", [tails, "ช่อง"]],
@@ -227,7 +239,7 @@ func _subject_questions(t: float) -> Array:
 		# Pets, the box, the season.
 		["สัตว์เลี้ยงมีตัวไหนบ้าง", ["|".join(PetData.PETS.values().map(func(x): return String(x.name)))]], ["สัตว์เลี้ยงตัวไหนฮีลได้", ["ฮีล"]], ["เลือกเพ็ทตัวไหนดี", ["ฮีล"]],
 		["กล่องซานต้าเปิดได้อะไร", ["สุ่ม", "%d ชั่วโมง" % (SantaBox.TIME / 3600)]], ["กล่องซานต้าหาที่ไหน", [WeeklyCollect.NAME, "ไม่จำกัด"]], ["กล่องซานต้าแลกยังไง", [WeeklyCollect.NAME, "ไม่จำกัด"]],
-		["ปีใหม่มีพลุไหม", ["พลุ"]], ["นับถอยหลังปีใหม่กี่โมง", ["ลานกลางเมือง"]], ["เคาท์ดาวน์ที่ไหน", ["ลานกลางเมือง"]],
+		["ปีใหม่มีพลุไหม", ["พลุ"]], ["นับถอยหลังปีใหม่กี่โมง", [String(TownPlan.district("plaza").name)]], ["เคาท์ดาวน์ที่ไหน", [String(TownPlan.district("plaza").name)]],
 		["คริสต์มาสมีอะไรบ้าง", ["คริสต์มาส|ซานต้า|กล่องของขวัญ"]], ["เทศกาลคริสต์มาสถึงวันไหน", ["คริสต์มาส|ถึง"]], ["ทำไมหมู่บ้านมีหิมะ", ["คริสต์มาส"]],
 		# The past festival and its goods: over and not in the game any more, to a buyer too; the
 		# naga there is stays one of the monsters.
@@ -285,7 +297,7 @@ func _subjects() -> void:
 			break
 	var show := OS.get_environment("CHAT_SUBJECTS") != ""
 	var asked := _subject_questions(t)
-	check(asked.size() >= 80, "at least 80 typed questions on today's subjects (%d)" % asked.size())
+	check(asked.size() >= 99, "at least 99 typed questions on today's subjects (%d)" % asked.size())
 	var k := 0
 	for row in asked:
 		# Each question to three people, in the world, whispered and in the guild.

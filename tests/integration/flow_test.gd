@@ -73,7 +73,7 @@ func _run() -> void:
 		await _bag_tools()
 		return
 	if "village" in OS.get_cmdline_user_args():
-		await _japan_village()
+		await _mistwood_town()
 		return
 	if "balance" in OS.get_cmdline_user_args():
 		_balance_rules()
@@ -144,7 +144,7 @@ func _run() -> void:
 	_balance_rules()
 	await _hit_feel()
 	_weapon_models()
-	await _japan_village()
+	await _mistwood_town()
 	await _bag_tools()
 	await _element_fx()
 	await _camera_while_moving()
@@ -2217,26 +2217,35 @@ func _weapon_models() -> void:
 	check(WeaponKit.look_for("sword", 9, 1) == "sword_9" and WeaponKit.look_for("sword", 15, 0) == "sword_9", "star gear above Lv.100 keeps the top model")
 
 
-func _japan_village() -> void:
-	print("== The Japanese village")
+func _mistwood_town() -> void:
+	print("== The town under the Tree of Light")
 	var town := await _start(&"warrior")
-	var village := town.get_node_or_null("Village")
-	check(village != null, "the village is built")
-	for piece in ["Shrine", "Pagoda", "Dojo", "GeneralStore", "Forge", "Storehouse", "Izakaya", "VillageGate", "SparringRing"]:
-		check(village != null and village.get_node_or_null(piece) != null, "the village has its %s" % piece)
+	var built := town.get_node_or_null("Town")
+	check(built != null, "the town is built")
+	# Something solid stands at every landmark of the plan, and none of it on a street's middle.
+	var P := TownPlan
+	for mark in [["the Tree of Light", Vector3.ZERO, 8.0], ["the village head's house", P.ELDER_HOUSE, 8.0], ["the healer's spring", P.HEAL_SPRING, 8.0], ["the vault", P.VAULT, 8.0], ["the reward shop", P.REWARD_HOUSE, 8.0],
+			["the shop", P.SHOP, 8.0], ["the forge", P.FORGE, 8.0], ["the registry", P.REGISTRY, 8.0], ["the inn", P.INN, 8.0], ["the alchemist's", P.ALCHEMY, 8.0], ["the sweet shop", P.SWEETS, 8.0],
+			["the academy", P.ACADEMY, 14.0], ["the star temple", P.TEMPLE, 14.0], ["the guild castle", P.GUILD_HALL, 16.0], ["the great gate", P.GATE, 9.0],
+			["the tower's gate", P.PORTAL_GATES.tower, 7.0], ["the raid's gate", P.PORTAL_GATES.raid, 7.0], ["the tomb's gate", P.PORTAL_GATES.dungeon, 7.0], ["the maze's gate", P.PORTAL_GATES.maze, 7.0]]:
+		var at := Vector2(mark[1].x, mark[1].z)
+		check(P.solids.any(func(solid: Array) -> bool: return (solid[0] as Vector2).distance_to(at) < float(mark[2])), "%s stands where the plan has it" % mark[0])
 	check(town.npcs.size() == 24, "twenty-one villagers (the raid, tomb, pet, reward and maze keepers, the chapter 2 scholar and the ★500 trial's sage too), the guild hall door, the notice board and the warp crystal")
 	var looks := {}
 	for npc in town.npcs:
 		if npc.visual != null:
-			looks[str(Npc.LOOKS.get(npc.role, {}))] = true
+			looks[npc.visual.costume if npc.visual.costume != "" else str(Npc.LOOKS.get(npc.role, {}))] = true
+			check(String(TownPlan.district_at(npc.global_position).get("id", "")) != "", "%s stands in a quarter of the town" % npc.role)
 	check(looks.size() == 21, "every villager looks different (%d looks)" % looks.size())
 	var board: Npc = null
 	for npc in town.npcs:
 		if npc.role == "daily":
 			board = npc
 	check(board is NoticeBoard, "the daily quests hang on a notice board")
-	var hatted: Npc = town.npcs.filter(func(n): return n.role == "storage")[0]
-	check(hatted.visual.find_child("Hat_kasa", true, false) != null, "villagers wear Japanese headwear")
+	# A villager with an outfit of its own (characters/npc) wears it, on a chibi's body.
+	for npc in town.npcs:
+		if npc.visual != null and CostumeOutfit.art(CostumeOutfit.NPC + npc.role) != null:
+			check(npc.visual.costume == CostumeOutfit.NPC + npc.role, "%s wears its own outfit (%s)" % [npc.role, npc.visual.costume])
 	var space := town.get_world_3d().direct_space_state
 	var blocked: Array[String] = []
 	for npc in town.npcs:
@@ -2253,16 +2262,17 @@ func _japan_village() -> void:
 			if not space.intersect_shape(q, 4).is_empty():
 				blocked.append(npc.role)
 	check(blocked.is_empty(), "no villager or the spot in front of them is inside a wall (%s)" % str(blocked))
-	# Every building is a single merged mesh (one draw call each).
-	var shrine := village.get_node("Shrine") as MeshInstance3D
-	check(shrine != null and shrine.mesh.get_surface_count() <= 2, "a building is one merged mesh")
+	# Every building is a single merged mesh of one material (one draw call each).
+	for piece in built.find_children("*", "MeshInstance3D", false, false):
+		var mesh := (piece as MeshInstance3D).mesh
+		check(mesh == null or mesh.get_surface_count() <= 2, "%s is one merged mesh (%d surfaces)" % [piece.name, mesh.get_surface_count() if mesh != null else 0])
 	check(town.portals.size() == 1 and town.portals[0].to == &"meadow", "the village gate leads to the meadow")
 	await main.go(&"meadow", true)
 	await _wait(0.4)
 	await main.go(&"town", true)
 	await _wait(0.4)
 	var back: Vector3 = main.zone.hero.global_position
-	check(back.distance_to(JapanVillage.ARRIVAL) < 1.0, "coming back from the meadow lands inside the village gate, clear of its portal")
+	check(back.distance_to(TownPlan.ARRIVAL) < 1.0, "coming back from the meadow lands inside the village gate, clear of its portal")
 
 
 func _bag_tools() -> void:

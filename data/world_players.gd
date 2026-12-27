@@ -823,12 +823,14 @@ static func town_time(i: int, _s0: float, _s1: float, _t: float) -> bool:
 ## keeper too (it leaves its stall for them). Besides, a scheduled player now and then hands
 ## in a quest at the elder ("quest") or learns skills at the skill master ("skill"; always
 ## when a skill of its class unlocked since the stretch began), at most once in every
-## ERRAND_EVERY real minutes of a session, never over a forge trip.
+## ERRAND_EVERY real minutes of a session, never over a forge trip; or it has a stroll round
+## the town ("stroll") to one of its sights (TownPlan.SIGHTS, "sight" of the errand).
 const ERRAND_EVERY := 70.0
 const ERRAND_CHANCE := 0.35
+const STROLL_CHANCE := 0.4
 const ERRAND_MIN := 2.5
 const ERRAND_MAX := 4.0
-const ERRAND_KINDS: Array[String] = ["quest", "enhance", "skill"]
+const ERRAND_KINDS: Array[String] = ["quest", "enhance", "skill", "stroll"]
 static var _unlock_levels := {}
 
 
@@ -914,6 +916,8 @@ static func _side_errand(i: int, s0: float, s1: float, t: float) -> Dictionary:
 		kind = "skill"
 	elif roll < ERRAND_CHANCE:
 		kind = "quest" if pick < 0.65 else "skill"
+	elif roll < ERRAND_CHANCE + STROLL_CHANCE:
+		kind = "stroll"
 	else:
 		return {}
 	# Never over a forge trip, nor right next to one (its work from 8 minutes before the
@@ -927,7 +931,7 @@ static func _side_errand(i: int, s0: float, s1: float, t: float) -> Dictionary:
 	# One hunting with a party of world players stays with it (no errand meanwhile).
 	if not WorldParties.party_of(i, t).is_empty():
 		return {}
-	return {"kind": kind, "from": from, "until": until}
+	return {"kind": kind, "from": from, "until": until, "sight": rng.randi() % TownPlan.SIGHTS.size() if kind == "stroll" else -1}
 
 
 ## The league's guild wars (GuildLeague): a player in its guild's line-up for a round (the
@@ -1700,7 +1704,8 @@ static func clear_bonus() -> void:
 
 ## Everything about player i at time t: the roster entry plus level, stars, online,
 ## place (the zone id it stands in, "" offline), doing ("hunt", "boss", "help", "stall",
-## or "errand" with the errand's kind in "errand" and its end in "errand_until"), its
+## or "errand" with the errand's kind in "errand", its end in "errand_until" and a stroll's
+## goal in "sight", an index of TownPlan.SIGHTS), its
 ## guild now (0 below Lv.100; the roster's side is in "joins") and the gear grade it wears.
 static func state(i: int, t: float = -1.0) -> Dictionary:
 	if t < 0.0:
@@ -1762,6 +1767,7 @@ static func state(i: int, t: float = -1.0) -> Dictionary:
 	out["doing"] = doing
 	out["errand"] = String(errand.get("kind", ""))
 	out["errand_until"] = float(errand.get("until", 0.0))
+	out["sight"] = int(errand.get("sight", -1))
 	out["grade"] = grade_of(int(p.level), int(p.stars), bool(p.divine))
 	out["last_seen"] = _last_seen(i, t) if s.is_empty() else t
 	out["pumpkin"] = halloween_mult(i, t) > 1
@@ -2778,7 +2784,7 @@ static func full_set_text(s: Dictionary) -> String:
 	return "ชุดเทพครบ" if stars == DivineGearData.STARS else "ชุด★%d ครบ" % stars
 
 
-const ERRAND_TEXT := {"quest": " · ส่งเควสต์", "enhance": " · ตีบวก", "skill": " · เรียนสกิล", "guildwar": " · รวมพลสงครามกิลด์"}
+const ERRAND_TEXT := {"quest": " · ส่งเควสต์", "enhance": " · ตีบวก", "skill": " · เรียนสกิล", "guildwar": " · รวมพลสงครามกิลด์", "stroll": " · เดินเที่ยวเมือง"}
 
 
 ## Where a player is, for the guild roster.

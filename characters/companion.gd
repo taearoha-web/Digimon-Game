@@ -620,9 +620,17 @@ func _follow(delta: float) -> Vector3:
 		return Vector3.ZERO
 	if to.length() < 0.7:
 		return Vector3.ZERO
-	_face(to, delta, 12.0)
+	var way := to
+	# Left behind in the village: round the houses, not into them.
+	if hero.safe_zone and hero.field is Zone and (hero.field as Zone).is_town and to.length() > 6.0:
+		way = _flat(_way_back.next(global_position, spot) - global_position)
+	_face(way, delta, 12.0)
 	var speed := float(stats.speed) * (1.35 if to.length() > 5.0 else 1.0) * (1.0 + _book.total("speed"))
-	return to.normalized() * minf(speed, to.length() * 6.0)
+	return way.normalized() * minf(speed, to.length() * 6.0)
+
+
+## Its way to the hero through the village when it fell behind.
+var _way_back := TownWalk.new()
 
 
 func _fight(delta: float) -> Vector3:

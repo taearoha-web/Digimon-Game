@@ -97,7 +97,7 @@ func _ready() -> void:
 	BossWorld.ai_mode = -1
 	print("chat_truth_test: %d threads, %d lines checked, claims %s" % [threads, lines_checked, stats])
 	check(lines_checked >= 2000, "thousands of lines checked (%d)" % lines_checked)
-	for key in ["Lv", "plus", "drop", "field", "boss"]:
+	for key in ["Lv", "plus", "drop", "field", "boss", "town"]:
 		check(int(stats.get(key, 0)) > 0, "lines with %s claims were checked (%d)" % [key, int(stats.get(key, 0))])
 	print("CHAT TRUTH: %s | %d checks, %d failures" % ["PASS" if failures == 0 else "FAILED", checks, failures])
 	get_tree().quit(1 if failures > 0 else 0)
@@ -173,6 +173,7 @@ func _rules() -> void:
 	check(ChatBrain.help_text("skill").contains("ปรมาจารย์สกิล"), "skills are learned from the skill master")
 	check(ChatTrade.hint({"kind": "equip", "slot": "wings"}).contains("Lv.%d" % ItemData.WING_DROP_LEVEL), "wings drop from the boss at the wing level")
 	_rule_values()
+	_town_values()
 	_no_digits()
 	for text in ChatBrain.HELP_TOPICS.map(func(e): return ChatBrain.help_text(String(e[0]))):
 		check(String(text).length() <= 160, "an explanation fits the bubble (%d: %s)" % [String(text).length(), text])
@@ -226,6 +227,40 @@ func _rule_values() -> void:
 			check(int(fit.get("star", 0)) <= (st if lv >= Game.MAX_LEVEL else 0), "%s lets a Lv.%d ★%d in" % [fit.name, lv, st])
 
 
+## What the lines about the town stand for: every quarter's name and the way to it are the
+## plan's, what they say stands there stands there, and the check of a town line (ChatTruth
+## .town_problems) knows a wrong one.
+func _town_values() -> void:
+	var v := ChatThreads.rule_vars(WorldPresence.clock())
+	var ways := {}
+	for d in TownPlan.DISTRICTS:
+		check(v["%tn" + String(d.id)] == String(d.name), "%s goes by its name" % d.id)
+		# East is +x and north -z, whatever the guide makes of it.
+		var c: Vector2 = d.center
+		if String(d.id) != "plaza":
+			var way := String(v["%tw" + String(d.id)])
+			ways[way] = true
+			check(not way.contains("ตะวันออก") or c.x > 0.0, "%s lies to the %s" % [d.id, way])
+			check(not way.contains("ตะวันตก") or c.x < 0.0, "%s lies to the %s" % [d.id, way])
+			check(not way.contains("เหนือ") or c.y < 0.0, "%s lies to the %s" % [d.id, way])
+			check(not way.contains("ใต้") or c.y > 0.0, "%s lies to the %s" % [d.id, way])
+	check(ways.size() == 8, "the quarters lie all round the tree (%s)" % [ways.keys()])
+	var in_quarter := func(role: String, quarter: String) -> bool:
+		return Zone._villagers().any(func(who: Array) -> bool: return who[0] == role and String(TownPlan.district_at(who[4]).get("id", "")) == quarter)
+	# The talks' plain words about who stands where.
+	for row in [["forge", "market"], ["shop", "market"], ["pet", "forest"], ["tower", "portals"], ["raid", "portals"], ["dungeon", "portals"], ["maze", "portals"], ["elder", "plaza"], ["skill", "academy"], ["job", "academy"], ["scholar", "temple"], ["guild", "arena"], ["guildwar", "arena"]]:
+		check(in_quarter.call(row[0], row[1]), "%s stands in %s, as the lines say" % row)
+	check(TownPlan.STALLS.all(func(at: Vector3) -> bool: return String(TownPlan.district_at(at).get("id", "")) == "market"), "every player's stall is on the market street, as they say")
+	check(String(TownPlan.district_at(TownPlan.WARP).get("id", "")) == "plaza", "the warp crystal stands on the plaza, as they say")
+	for p in TownGuide.places():
+		for said in TownGuide.answers("town:" + String(p.id)):
+			check(ChatTruth.town_problems(String(said)).is_empty(), "%s (%s)" % [said, ChatTruth.town_problems(String(said))])
+	for said in TownGuide.answers("town:fast") + TownGuide.answers("town:photo"):
+		check(String(said).length() <= ChatGuide.MAX and ChatTruth.town_problems(String(said)).is_empty(), "%s (%d)" % [said, String(said).length()])
+	for wrong in ["%sอยู่ทางทิศใต้ของเมือง" % TownPlan.district("temple").name, "ร้านอยู่ถนนตลาดใกล้ลานกลางเมือง", "%s ไปทางทิศตะวันออกเลย" % TownPlan.district("lake").name]:
+		check(not ChatTruth.town_problems(wrong).is_empty(), "a wrong way is caught (%s)" % wrong)
+
+
 ## No template says a number or a name of the data by itself.
 func _no_digits() -> void:
 	var digit := RegEx.create_from_string("[0-9]")
@@ -252,7 +287,7 @@ func _template() -> RegEx:
 
 
 func _single_raws() -> Array:
-	var out: Array = WorldChat.ANY + WorldChat.NEWS + WorldChat.LOW + WorldChat.JOB + WorldChat.MID + WorldChat.HIGH + WorldChat.TOP + WorldChat.ISLE + WorldChat.STALL + WorldChat.STALL_PLAIN + WorldChat.PARTY_IN + WorldChat.PARTY_LEAD + WorldChat.LFG
+	var out: Array = WorldChat.ANY + WorldChat.NEWS + WorldChat.LOW + WorldChat.JOB + WorldChat.MID + WorldChat.HIGH + WorldChat.TOP + WorldChat.ISLE + WorldChat.STALL + WorldChat.STALL_PLAIN + WorldChat.PARTY_IN + WorldChat.PARTY_LEAD + WorldChat.LFG + WorldChat.TOWN
 	for key in WorldChat.ERRAND:
 		out += WorldChat.ERRAND[key]
 	return out
@@ -570,6 +605,10 @@ func _verify(text: String, people: Array, t: float, ctx: Dictionary) -> void:
 	check(not text.contains("%"), "no placeholder left (%s)" % tag)
 	for word in BANNED:
 		check(not text.contains(word), "a made-up phrase is gone (%s)" % tag)
+	var astray := ChatTruth.town_problems(text)
+	check(astray.is_empty(), "what it says of the town is so (%s) %s" % [tag, astray])
+	if text.contains("ของเมือง") or text.contains("ในเมือง"):
+		_count("town")
 	var stall := String(me.doing) == "stall"
 	# The rules this very line states (_rule_of): their numbers and names are the data's.
 	var rule: Dictionary = (ctx.get("rule", {}) as Dictionary).get("nums", {})

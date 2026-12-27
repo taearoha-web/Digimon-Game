@@ -231,12 +231,17 @@ func _sellers() -> void:
 		print("chat_trade_test: %s: %s" % [a.speaker, text])
 		check(int(a.index) == int(o.index) and String(a.speaker) == String(o.name), "the keeper with it answers (%s)" % a.speaker)
 		check(text.contains(String(want.name)) and text.contains(StallStock._thousands(int(o.price))), "it names the lot and its price (%s)" % text)
-		check(text.contains("หมู่บ้าน") or text.contains("ลาน") or text.contains("ถนน") or text.contains("ทาง"), "it says where its stall is (%s)" % text)
+		check(text.contains(ChatTrade.where_text(int(o.index))) and text.contains(String(TownPlan.district("market").name)), "it says where its stall is (%s)" % text)
 		check(float(a.delay) > last and float(a.delay) < 12.0, "a few seconds after the one before (%.1f s)" % float(a.delay))
 		last = float(a.delay)
 	# Where words for every stall spot.
-	for spot in JapanVillage.STALLS:
-		check(ChatTrade.place_words(spot) != "", "a stall at %s has words" % spot)
+	# (Every stall is in the market, on one of its two sides.)
+	var market := String(TownPlan.district("market").name)
+	for spot in TownPlan.STALLS:
+		check(ChatTrade.place_words(spot) == market + ("ฝั่งเหนือ" if spot.z < 0.0 else "ฝั่งใต้"), "a stall at %s has words (%s)" % [spot, ChatTrade.place_words(spot)])
+	# And every other place somebody may stand at goes by its quarter's name.
+	for d in TownPlan.DISTRICTS:
+		check(ChatTrade.place_words(d.spot).contains(String(d.name)), "%s is told by its name (%s)" % [d.id, ChatTrade.place_words(d.spot)])
 
 
 func _nobody() -> void:

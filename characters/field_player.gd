@@ -74,17 +74,21 @@ var doing := ""
 ## Its stall in the village (WorldPresence hands one out) and the way it faces.
 var stall_at := Vector3.INF
 var stall_face := Vector3.FORWARD
-## On an errand in the village ("quest", "enhance", "skill"; WorldPresence sends it): the
-## spot in front of the villager, the way it faces there, the warp stone it walks back to
+## On an errand in the village ("quest", "enhance", "skill", "guildwar", or out for a "stroll";
+## WorldPresence sends it): the spot in front of the villager (or at the sight), the way it faces there, the warp stone it walks back to
 ## and when the errand ends (WorldPresence.clock).
 var errand := ""
 var errand_at := Vector3.INF
 var errand_face := Vector3.FORWARD
 var errand_exit := Vector3.INF
 var errand_until := 0.0
-const ERRAND_TAGS := {"quest": "ส่งเควสต์", "enhance": "ตีบวก", "skill": "เรียนสกิล", "guildwar": "รวมพลสงครามกิลด์"}
-## Seconds before an errand ends that it walks back to the warp stone.
+const ERRAND_TAGS := {"quest": "ส่งเควสต์", "enhance": "ตีบวก", "skill": "เรียนสกิล", "guildwar": "รวมพลสงครามกิลด์", "stroll": "เดินเที่ยวเมือง"}
+## Seconds before an errand ends that it walks back to the warp stone, at least; from far
+## off as long as the walk takes (errand_leave).
 const ERRAND_LEAVE := 20.0
+var errand_leave := ERRAND_LEAVE
+## Its way through the town, round the houses.
+var _town_walk := TownWalk.new()
 var _bubble: Label3D
 var _sits := false
 ## The world boss (WorldEvents): when it may shout again, and where it steps to out of a telegraph.
@@ -327,9 +331,28 @@ func on_errand() -> bool:
 
 ## Where an errand runner heads now: its villager, and the warp stone near the end.
 func errand_goal() -> Vector3:
-	if errand_exit.is_finite() and WorldPresence.clock() > errand_until - ERRAND_LEAVE:
+	if errand_exit.is_finite() and WorldPresence.clock() > errand_until - errand_leave:
 		return errand_exit
 	return errand_at
+
+
+## The errand runner's pace.
+const ERRAND_PACE := 0.8
+
+
+## When it has to set out for the warp stone to be there as its errand ends.
+func plan_leave() -> void:
+	errand_leave = ERRAND_LEAVE
+	if errand_at.is_finite() and errand_exit.is_finite():
+		errand_leave = maxf(ERRAND_LEAVE, TownPlan.walk_length(errand_at, errand_exit) / maxf(1.0, float(stats.speed) * ERRAND_PACE) + 4.0)
+
+
+## The straight way from here to `goal`, flat; in the town to the next corner on the way
+## there (TownPlan.route), so nobody walks into a house.
+func _toward(goal: Vector3) -> Vector3:
+	if zone == null or not zone.is_town:
+		return _flat(goal - global_position)
+	return _flat(_town_walk.next(global_position, goal) - global_position)
 
 
 func _rest_anim() -> String:
@@ -970,8 +993,9 @@ func _follow(delta: float) -> Vector3:
 		# At its stall: walks there, then stands (or sits) facing the street.
 		var to_stall := _flat(stall_at - global_position)
 		if to_stall.length() > 0.6:
-			_face(to_stall, delta, 10.0)
-			return to_stall.normalized() * minf(float(stats.speed) * 0.7, to_stall.length() * 4.0)
+			var way := _toward(stall_at)
+			_face(way, delta, 10.0)
+			return way.normalized() * minf(float(stats.speed) * 0.7, to_stall.length() * 4.0)
 		_face(stall_face, delta, 6.0)
 		return Vector3.ZERO
 	if on_errand():
@@ -979,8 +1003,9 @@ func _follow(delta: float) -> Vector3:
 		var goal := errand_goal()
 		var to_goal := _flat(goal - global_position)
 		if to_goal.length() > 0.6:
-			_face(to_goal, delta, 10.0)
-			return to_goal.normalized() * minf(float(stats.speed) * 0.8, to_goal.length() * 4.0)
+			var way := _toward(goal)
+			_face(way, delta, 10.0)
+			return way.normalized() * minf(float(stats.speed) * ERRAND_PACE, to_goal.length() * 4.0)
 		if goal == errand_at:
 			_face(errand_face, delta, 6.0)
 		return Vector3.ZERO
@@ -994,20 +1019,19 @@ func _follow(delta: float) -> Vector3:
 	if _spot_left <= 0.0:
 		_spot_left = _rng.randf_range(2.0, 5.0)
 		if zone != null and zone.is_town:
-			var spots: Array = zone.npcs
-			if not spots.is_empty():
-				var npc: Node3D = spots[_rng.randi() % spots.size()]
-				_spot = npc.global_position + Vector3(_rng.randf_range(-3.0, 3.0), 0, _rng.randf_range(2.0, 4.0))
-				_spot_left = _rng.randf_range(8.0, 20.0)
+			# From one of the town's sights to the next (TownPlan.SIGHTS), a while at each.
+			_spot = TownPlan.sight_spot(_rng.randi() % TownPlan.SIGHTS.size(), _rng.randi())
+			_spot_left = _rng.randf_range(20.0, 45.0)
 		else:
 			var r := float(_camp.get("radius", 6.0)) * 0.6
 			_spot = _camp_center() + Vector3(_rng.randf_range(-r, r), 0, _rng.randf_range(-r, r))
 	var to := _flat(_spot - global_position)
 	if to.length() < 0.8:
 		return Vector3.ZERO
-	_face(to, delta, 10.0)
+	var way := _toward(_spot)
+	_face(way, delta, 10.0)
 	var speed := float(stats.speed) * (1.0 if to.length() > 4.0 else 0.6)
-	return to.normalized() * minf(speed, to.length() * 4.0)
+	return way.normalized() * minf(speed, to.length() * 4.0)
 
 
 ## Walking with the hero: holds where it was told to wait until the hero gets far or calls
@@ -1048,8 +1072,9 @@ func _walk_to(spot: Vector3, delta: float, rate: float) -> Vector3:
 	var to := _flat(spot - global_position)
 	if to.length() < 0.6:
 		return Vector3.ZERO
-	_face(to, delta, 10.0)
-	return to.normalized() * minf(float(stats.speed) * rate, to.length() * 4.0)
+	var way := _toward(spot)
+	_face(way, delta, 10.0)
+	return way.normalized() * minf(float(stats.speed) * rate, to.length() * 4.0)
 
 
 # --- Party of world players (WorldParties) ----------------------------------------------
