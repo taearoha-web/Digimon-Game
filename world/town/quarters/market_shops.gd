@@ -22,7 +22,6 @@ static func store_body(k: TownKit) -> void:
 		M.pane(k, Vector3(x, 4.35, 4.03), 0.0, 1.0, 1.6)
 	for z: float in [-1.8, 1.6]:
 		M.pane(k, Vector3(4.8, 4.35, z), PI * 0.5, 0.9, 1.5)
-	M.pane(k, Vector3(1.0, 4.3, -3.95), PI, 1.0, 1.6)
 	M.pane(k, Vector3(-1.4, 1.2, -3.95), PI, 1.0, 1.6)
 	k.gable_wall(Vector3(1.0, 6.6, 0), 7.6, 4.6, 4.0, TownKit.CREAM.lightened(0.25))
 	k.gable_wall(Vector3(1.0, 6.6, 0), 7.6, 4.6, -3.9, TownKit.CREAM)
@@ -439,8 +438,8 @@ static func inn_body(k: TownKit) -> void:
 	for x: float in [-3.4, -0.5]:
 		M.pane(k, Vector3(x, 7.05, 4.17), 0.0, 1.0, 1.6)
 	M.pane(k, Vector3(-5.0, 7.05, 1.4), -PI * 0.5, 1.0, 1.6)
-	M.pane(k, Vector3(-1.95, 7.05, -3.95), PI, 1.0, 1.6)
-	M.pane(k, Vector3(2.5, 4.25, -3.9), PI, 1.0, 1.6)
+	M.pane(k, Vector3(2.5, 1.3, -3.9), PI, 1.1, 1.7)
+	M.pane(k, Vector3(-2.4, 1.3, -3.9), PI, 1.1, 1.7)
 	k.gable_wall(Vector3(-1.95, 9.2, 0), 6.1, 4.3, 4.15, wall)
 	k.gable_wall(Vector3(-1.95, 9.2, 0), 6.1, 4.3, -3.95, wall)
 	M.porthole(k, Vector3(-1.95, 10.2, 4.2), 0.0, 0.6, M.WOOD, TownKit.WARM_LIGHT, false)
@@ -478,7 +477,7 @@ static func inn_front(k: TownKit) -> void:
 	for a: float in [-0.95, 0.0, 0.95]:
 		k.on(Vector3(3.05, 4.25, 4.0), a, func() -> void: M.pane(k, Vector3(0, 0, 1.02), 0.0, 0.62, 1.45))
 	k.hat(Vector3(3.05, 6.1, 4.0), 1.4, 1.9, TownKit.ROOFS.amber, 0.0, 0.0, 10)
-	M.board(k, Vector3(-1.95, 6.05, 4.2), 3.6, 0.78, Color("6e3a2a"))
+	M.board(k, Vector3(-1.95, 6.02, 4.86), 3.6, 0.78, Color("6e3a2a"))
 	# A barrel with a mug on it over the street.
 	M.arm(k, Vector3(1.35, 6.0, FRONT + 0.1), 2.1, func() -> void:
 		k.tower(Vector3(0, -2.35, 0), [[0.5, 0.0], [0.62, 0.5], [0.5, 1.0]], Color("b9774a"), TownKit.WOOD, 10)

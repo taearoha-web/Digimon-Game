@@ -574,10 +574,10 @@ static func cat(k: TownKit, foot: Vector3, yaw: float, fur: Color, sitting := tr
 			k.ball(head + Vector3(0, -0.04, 0.13), Vector3(0.1, 0.07, 0.06), belly, belly, 5, 3)))
 
 
-## For a front that lies in shade all day (the street's south side looks north): its paint
-## becomes the shader's kind 4 at the lightest spot of a leaf, a fifth lighter and with a
-## soft light of its own. Flat walls that do see the sun stay as they are.
-static func lift(k: TownKit) -> void:
+## For walls that lie in shade: their paint becomes the shader's kind 4 at the lightest spot
+## of a leaf, a fifth lighter and with a soft light of its own. The south side's fronts look
+## north, so all of it but its sunny backs; of the north side only the `backs`.
+static func lift(k: TownKit, backs := false) -> void:
 	var paint := PackedByteArray()
 	for u in k.uv:
 		paint.append(1 if u.x == TownKit.PAINT else 0)
@@ -585,7 +585,10 @@ static func lift(k: TownKit) -> void:
 		var a := k.ix[t]
 		var b := k.ix[t + 1]
 		var c := k.ix[t + 2]
-		if paint[a] == 0 or (k.n[a].z > 0.35 and k.n[a].is_equal_approx(k.n[b]) and k.n[a].is_equal_approx(k.n[c])):
+		if paint[a] == 0:
+			continue
+		var flat := k.n[a].is_equal_approx(k.n[b]) and k.n[a].is_equal_approx(k.n[c])
+		if (not flat or k.n[a].z > -0.35) if backs else (flat and k.n[a].z > 0.35):
 			continue
 		for i: int in [a, b, c]:
 			k.uv[i].x = TownKit.LEAF

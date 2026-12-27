@@ -8,10 +8,11 @@ const FRONT := 3.8
 
 
 ## One town house, `x` its middle, `w` wide. Options: "z" its front, "floors" (2, 3), "stone"
-## the ground floor's colour ("low": plaster over a stone foot), "wall" the plaster, "wood" the timber (none: smooth plaster),
-## "roof" ("gable" to the street, "eave", "hip", "flat"), "cols" its tiles, "awning" two
-## colours, "door" its x, "shop" a wide window's x, "balcony" the floor it is on, "boxes"
-## flowers under the windows, "glass", "seed".
+## the ground floor's colour ("low": plaster over a stone foot), "wall" the plaster, "wood"
+## the timber (none: smooth plaster), "roof" ("gable" to the street, "eave", "hip", "flat"),
+## "cols" its tiles, "awning" two colours, "door" its x, "shop" a wide window's x, "balcony"
+## the floor it is on, "boxes" flowers under the windows, "side" (-1, 1) a flank the plaza
+## sees, "flank" one half hidden by a shop, "glass", "seed".
 static func house(k: TownKit, x: float, w: float, o: Dictionary) -> void:
 	var front: float = o.get("z", FRONT)
 	var floors: int = o.get("floors", 2)
@@ -59,7 +60,6 @@ static func house(k: TownKit, x: float, w: float, o: Dictionary) -> void:
 				M.shutters(k, Vector3(at, y + 0.72, f), 0.0, 0.85, 1.4, o.shutters)
 		if int(o.get("balcony", -1)) == i + 1:
 			M.balcony(k, Vector3(x, y + 0.2, f), 0.0, w * 0.9, 0.7, frame, o.get("rail", TownKit.IVORY))
-		M.pane(k, Vector3(x, y + 0.7, back), PI, 0.9, 1.4, frame, glass)
 		y += h
 	if o.has("side"):
 		# The end of a row shows its flank: windows, timber, a climbing rose.
@@ -70,10 +70,21 @@ static func house(k: TownKit, x: float, w: float, o: Dictionary) -> void:
 				for i in floors - 1:
 					M.pane(k, Vector3(-s * z, 4.0 + i * 2.7, 0.0), 0.0, 0.95, 1.5, frame, glass, false)
 					M.flower_box(k, Vector3(-s * z, 3.98 + i * 2.7, 0.0), 0.0, 1.25, blooms, frame, z + i)
+			M.awning(k, Vector3(s * 0.85, 3.3, 0.02), 0.0, 3.9, 0.95, 0.5, o.awning[0], o.awning[1], 7)
+			for i in 3:
+				M.bush(k, Vector3(s * (3.2 - i * 1.25), 0.3, 0.35), Vector3(1.25, 0.8 - 0.12 * (i % 2), 0.8), [blooms[i], blooms[(i + 2) % 5]], 5, i * 2.1)
 			for i in floors - 1:
 				if wood.a > 0.0:
 					M.timber(k, Vector3(-s * mid, 3.4 + i * 2.7, 0.0), d, 2.6, 2, wood)
 			M.vine(k, Vector3(s * 3.1, 0.2, 0.0), Vector3(s * 2.7, 4.8 + 2.0 * (floors - 2), 0.0), 0.0, 1.5, [M.PETALS[0], M.PETALS[1]], 56, 1.0))
+	if o.has("flank"):
+		# A flank only seen past the next shop: timber, windows upstairs, some ivy.
+		var s: float = o.flank
+		k.on(Vector3(x + s * w * 0.5, 0, 0), s * PI * 0.5, func() -> void:
+			for i in floors - 1:
+				M.timber(k, Vector3(-s * mid, 3.4 + i * 2.7, 0.0), d, 2.6, 2, wood)
+				M.pane(k, Vector3(-s * 1.9, 4.0 + i * 2.7, 0.0), 0.0, 0.95, 1.5, frame, glass, false)
+			M.vine(k, Vector3(-s * 3.2, 0.2, 0.0), Vector3(-s * 3.0, 5.4, 0.0), 0.0, 1.0, blooms, 26, 1.0))
 	match String(o.get("roof", "gable")):
 		"gable":
 			var h := w * 0.82
@@ -103,7 +114,7 @@ static func house(k: TownKit, x: float, w: float, o: Dictionary) -> void:
 
 
 ## A way in between two houses: an arch, steps up to a lit gate, a room over it.
-static func passage(k: TownKit, x: float, w: float, stone: Color, wall: Color, cols: Array, room := true) -> void:
+static func passage(k: TownKit, x: float, w: float, stone: Color, wall: Color, cols: Array) -> void:
 	var z := FRONT - 0.6
 	k.block(Vector3(x, 1.9, -1.4), Vector3(w + 0.4, 3.8, 1.0), stone.darkened(0.08))
 	k.of(TownKit.PAINT, func() -> void:
@@ -116,9 +127,6 @@ static func passage(k: TownKit, x: float, w: float, stone: Color, wall: Color, c
 	k.arch(Vector3(x, 0, z), Basis.IDENTITY, w, 3.35, 0.42, stone.lightened(0.05), TownKit.PAINT)
 	for s: float in [-1.0, 1.0]:
 		M.vine(k, Vector3(x + s * w * 0.6, 0.3, z + 0.18), Vector3(x + s * w * 0.42, 3.3, z + 0.2), 0.0, 0.6, M.PETALS, 20, s + x)
-	if not room:
-		M.vine(k, Vector3(x - w * 0.6, 3.5, z), Vector3(x + w * 0.6, 3.6, z), 0.0, 1.2, M.PETALS, 30, x)
-		return
 	k.block(Vector3(x, 4.95, z - 1.4), Vector3(w + 0.3, 2.6, 3.2), wall, TownKit.PAINT)
 	k.of(TownKit.PAINT, func() -> void: k.box(Vector3(x, 3.7, z - 1.4), Vector3(w + 0.4, 0.26, 3.5), M.WOOD))
 	M.pane(k, Vector3(x, 4.4, z + 0.2), 0.0, w * 0.52, 1.5)
@@ -138,12 +146,46 @@ static func turret(k: TownKit, c: Vector3, r: float, h: float, wall: Color, cols
 	k.hat(c + Vector3(0, h - 0.05, 0), r * 1.5, r * tip * 1.3, cols, bend, 2.4, 12)
 
 
+# --- The backs, toward the meadow -------------------------------------------------------------
+
+## The upper windows of the backs: [x, y, how far behind the shops' middle line], the north
+## side's, then the south's.
+const BACK_WINDOWS := [
+	[[46.6, 4.0, 3.6], [46.6, 6.7, 3.6], [55.0, 4.3, 3.9], [53.2, 4.3, 3.9], [56.8, 4.3, 3.9], [55.0, 7.3, 3.9], [61.0, 4.0, 3.6], [67.0, 4.0, 3.6], [67.0, 6.7, 3.6], [81.65, 4.0, 3.6], [86.35, 4.0, 3.6], [86.35, 6.7, 3.6]],
+	[[46.7, 4.0, 3.6], [61.0, 4.0, 3.6], [67.0, 4.0, 3.6], [67.0, 6.7, 3.6], [71.5, 4.25, 3.9], [76.45, 4.25, 3.9], [75.95, 7.05, 3.95], [81.65, 4.0, 3.6], [86.4, 4.0, 3.6], [86.4, 6.7, 3.6]],
+]
+## Their half timber: [x, foot, how far behind, width, height].
+const BACK_TIMBER := [
+	[[46.6, 3.4, 3.6, 4.6, 2.6], [46.6, 6.1, 3.6, 4.6, 2.6], [55.0, 3.62, 3.9, 7.6, 2.95], [61.0, 3.4, 3.6, 3.9, 2.6], [86.35, 3.4, 3.6, 4.2, 2.6], [86.35, 6.1, 3.6, 4.2, 2.6]],
+	[[46.7, 3.4, 3.6, 4.6, 2.6], [67.0, 3.4, 3.6, 3.9, 2.6], [67.0, 6.1, 3.6, 3.9, 2.6], [71.55, 3.68, 3.9, 4.9, 2.75], [76.45, 3.68, 3.9, 4.9, 2.75], [75.95, 6.62, 3.95, 6.1, 2.6], [86.4, 3.4, 3.6, 4.4, 2.6], [86.4, 6.1, 3.6, 4.4, 2.6]],
+]
+## Where ivy climbs them, by x.
+const BACK_IVY := [[49.0, 59.1, 64.4, 69.1, 79.0, 88.7], [49.1, 58.9, 64.6, 69.0, 84.2, 88.9]]
+
+
+## A window with a box of flowers.
+static func back_window(k: TownKit) -> void:
+	M.pane(k, Vector3.ZERO, 0.0, 1.0, 1.5, M.WOOD, TownKit.WARM_LIGHT, false)
+	M.flower_box(k, Vector3(0, -0.02, 0), 0.0, 1.3, M.PETALS)
+
+
+## One floor's timber, 4 m wide and 2.6 high: each wall stretches it to its own size.
+static func back_timber(k: TownKit) -> void:
+	M.timber(k, Vector3.ZERO, 4.0, 2.6, 2)
+
+
+## Ivy up a wall out of a bush.
+static func back_ivy(k: TownKit) -> void:
+	M.vine(k, Vector3(0, 0.3, 0), Vector3(0.25, 4.7, 0), 0.0, 1.5, M.PETALS, 38, 2.0)
+	M.bush(k, Vector3(0.1, 0.3, 0.3), Vector3(1.7, 0.9, 0.9), [M.PETALS[0], M.PETALS[2]], 4)
+
+
 # --- The six groups ---------------------------------------------------------------------------
 
 ## The lantern maker's, the market's first house on the north side: racks full of lanterns.
 static func north_west(k: TownKit) -> void:
-	house(k, 1.1, 4.6, {"floors": 3, "wall": Color("fff2da"), "wood": M.WOOD, "cols": TownKit.ROOFS.azure, "awning": [Color("4f9cff"), Color("fff6e6")], "door": -1.2, "shop": 1.0, "leaf": Color("3f78d6"), "boxes": true, "side": -1.0})
-	turret(k, Vector3(-2.3, 0, 2.0), 1.35, 8.6, TownKit.IVORY, TownKit.ROOFS.amber, 0.6, 2.1, [-1.45, -0.5, 0.45])
+	house(k, 1.1, 4.6, {"floors": 3, "stone": Color("ffe8c8"), "wall": Color("fff2da"), "wood": M.WOOD, "cols": TownKit.ROOFS.azure, "awning": [Color("4f9cff"), Color("fff6e6")], "door": -1.2, "shop": 1.0, "leaf": Color("3f78d6"), "boxes": true, "side": -1.0})
+	turret(k, Vector3(-2.3, 0, 2.0), 1.35, 8.6, Color("ffdcae"), TownKit.ROOFS.amber, 0.6, 2.1, [-1.45, -0.5, 0.45])
 	for i in 7:
 		M.paper(k, Vector3(-0.85 + i * 0.66, 2.62, FRONT + 1.12), 0.6, M.RAINBOW[i], i % 3, i % 3 == 1, 0.1, 6)
 	for i in 4:
@@ -165,7 +207,7 @@ static func north_middle(k: TownKit) -> void:
 ## A flower seller's with a garden for a roof, a slim plum tower house.
 static func north_east(k: TownKit) -> void:
 	house(k, -2.35, 5.0, {"floors": 2, "stone": Color("ffe9ef"), "wall": Color("fff4f6"), "roof": "flat", "frame": Color("e2607f"), "rail": Color("ffffff"), "awning": [Color("ff8fb4"), Color("ffffff")], "door": 1.35, "shop": -1.0, "boxes": true})
-	house(k, 2.35, 4.2, {"z": FRONT - 0.3, "floors": 3, "stone": Color("e6dcf6"), "wall": Color("fff2da"), "wood": Color("7a4a8a"), "frame": Color("6d4a9a"), "roof": "hip", "cols": TownKit.ROOFS.plum, "door": -1.0, "shop": 0.9, "balcony": 1})
+	house(k, 2.35, 4.2, {"z": FRONT - 0.3, "floors": 3, "stone": Color("e6dcf6"), "wall": Color("fff2da"), "wood": Color("7a4a8a"), "frame": Color("6d4a9a"), "roof": "hip", "cols": TownKit.ROOFS.plum, "door": -1.0, "shop": 0.9, "balcony": 1, "flank": 1.0})
 	M.flower_cart(k, Vector3(-3.6, 0, FRONT + 1.0), 0.12, Color("8fd6c0"), [M.PETALS[0], M.PETALS[2], M.PETALS[4], M.PETALS[1]])
 	M.pot(k, Vector3(0.35, 0, FRONT + 0.5), 0.42, [M.PETALS[2], M.PETALS[3]])
 	M.pot(k, Vector3(-1.9, 0, FRONT + 0.75), 0.32, [M.PETALS[4], M.PETALS[1]])
@@ -174,7 +216,7 @@ static func north_east(k: TownKit) -> void:
 ## The tea house across from the lantern maker's.
 static func south_west(k: TownKit) -> void:
 	house(k, -1.2, 4.6, {"floors": 2, "stone": Color("ffe8cc"), "low": Color("fff3d6"), "wall": Color("dcf7ee"), "wood": Color("c0704a"), "frame": Color("c0704a"), "roof": "hip", "cols": TownKit.ROOFS.teal, "awning": [Color("38b8ac"), Color("fffbe8")], "door": 1.1, "shop": -0.9, "balcony": 1, "leaf": Color("2f9fa6"), "side": 1.0})
-	turret(k, Vector3(2.35, 0, 1.9), 1.4, 7.4, TownKit.IVORY, TownKit.ROOFS.rose, 0.5, 2.0, [1.45, 0.5, -0.45])
+	turret(k, Vector3(2.35, 0, 1.9), 1.4, 7.4, Color("ffd2cc"), TownKit.ROOFS.rose, 0.5, 2.0, [1.45, 0.5, -0.45])
 	k.bench(Vector3(-2.2, 0, FRONT + 0.75), Basis.IDENTITY, 1.9, Color("c0744a"))
 	M.pot(k, Vector3(-3.35, 0, FRONT + 0.5), 0.38, [M.PETALS[0], M.PETALS[1]])
 	M.paper(k, Vector3(0.75, 3.0, FRONT + 1.05), 0.7, M.RAINBOW[4], 0, true)
@@ -194,7 +236,7 @@ static func south_middle(k: TownKit) -> void:
 
 ## A roof garden over the toy maker's and a tall amber house.
 static func south_east(k: TownKit) -> void:
-	house(k, -2.4, 4.4, {"floors": 3, "stone": Color("ffe8cc"), "low": Color("fff0cc"), "wall": Color("e2f5cc"), "wood": Color("c98a58"), "roof": "gable", "cols": TownKit.ROOFS.moss, "door": -1.05, "shop": 0.8, "balcony": 1, "awning": [Color("ffb03c"), Color("fffbe8")], "leaf": Color("5a9f56")})
+	house(k, -2.4, 4.4, {"floors": 3, "stone": Color("ffe8cc"), "low": Color("fff0cc"), "wall": Color("e2f5cc"), "wood": Color("c98a58"), "roof": "gable", "cols": TownKit.ROOFS.moss, "door": -1.05, "shop": 0.8, "balcony": 1, "flank": -1.0, "awning": [Color("ffb03c"), Color("fffbe8")], "leaf": Color("5a9f56")})
 	house(k, 2.35, 4.9, {"z": FRONT - 0.2, "floors": 2, "stone": Color("ffeedd"), "low": Color("fff4f0"), "wall": Color("ffd3e2"), "roof": "flat", "frame": Color("d07a9e"), "rail": Color("ffffff"), "door": 1.4, "shop": -0.9, "boxes": true})
 	k.barrel(Vector3(0.05, 0, FRONT + 0.5), 0.42, 0.95, M.WOOD)
 	M.cat(k, Vector3(0.05, 0.95, FRONT + 0.5), 0.3, Color("8a86a8"))

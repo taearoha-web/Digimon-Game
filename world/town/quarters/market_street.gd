@@ -239,7 +239,13 @@ static func tree_foot(k: TownKit) -> void:
 		for i in 6:
 			var a := TAU * (i + 0.5) / 6.0
 			var out := Vector3(cos(a), 0, sin(a))
-			k.tube([out * 1.2 + Vector3(0, 0.7, 0), out * 1.45 + Vector3(0, 1.45, 0), out * 1.8 + Vector3(0, 1.5, 0), out * 2.15 + Vector3(0, 0.95, 0), out * 2.3 + Vector3(0, 0.42, 0)], [0.05, 0.06, 0.065, 0.07, 0.09], Color("a8ecff"), 4, Color("eafcff")))
+			var pts := []
+			var rad := []
+			for j in 9:
+				var u := j / 8.0
+				pts.append(out * lerpf(1.15, 2.3, u) + Vector3(0, 0.62 - 0.2 * u + 4.0 * u * (1.0 - u) * 0.95, 0))
+				rad.append(0.035 + 0.035 * u)
+			k.tube(pts, rad, Color("a8ecff"), 3, Color("eafcff")))
 	# Lanterns afloat in the basin.
 	for i in 5:
 		var a := TAU * i / 5.0 + 0.3

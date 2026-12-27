@@ -11,6 +11,7 @@ const Houses := preload("res://world/town/quarters/market_houses.gd")
 static func build(t: TownBuild) -> void:
 	await _shops(t)
 	await _houses(t)
+	_backs(t)
 	var papers := []
 	_entry(t, papers)
 	_stalls(t)
@@ -38,7 +39,7 @@ static func _shops(t: TownBuild) -> void:
 		["Forge", TownPlan.FORGE, 0.0, Shops.forge_body, Shops.forge_front, "โรงตีเหล็ก", Vector3(-0.1, 5.12, 4.7)],
 		["Alchemy", TownPlan.ALCHEMY, 0.0, Shops.alchemy_body, Shops.alchemy_front, "ร้านปรุงยา", Vector3(-0.9, 4.75, 3.96)],
 		["Registry", TownPlan.REGISTRY, PI, Shops.registry_body, Shops.registry_front, "สำนักทะเบียน", Vector3(0, 5.05, 4.86)],
-		["Inn", TownPlan.INN, PI, Shops.inn_body, Shops.inn_front, "โรงเตี๊ยม", Vector3(-1.95, 6.05, 4.32)],
+		["Inn", TownPlan.INN, PI, Shops.inn_body, Shops.inn_front, "โรงเตี๊ยม", Vector3(-1.95, 6.02, 4.98)],
 		["Sweets", TownPlan.SWEETS, PI, Shops.sweets_body, Shops.sweets_front, "ร้านขนมหวาน", Vector3(0, 4.15, 4.9)],
 	]:
 		var at: Vector3 = s[1]
@@ -62,6 +63,25 @@ static func _houses(t: TownBuild) -> void:
 		await t.pace()
 
 
+## The backs of both rows, toward the meadow: timber, windows with flowers, ivy.
+static func _backs(t: TownBuild) -> void:
+	var windows: Array[Transform3D] = []
+	var timber: Array[Transform3D] = []
+	var ivy: Array[Transform3D] = []
+	for i in 2:
+		var s := -1.0 if i == 0 else 1.0
+		var turn := Basis(Vector3.UP, PI if i == 0 else 0.0)
+		for w: Array in Houses.BACK_WINDOWS[i]:
+			windows.append(Transform3D(turn, Vector3(w[0], w[1], s * (15.0 + float(w[2])))))
+		for w: Array in Houses.BACK_TIMBER[i]:
+			timber.append(Transform3D(turn.scaled(Vector3(float(w[3]) / 4.0, float(w[4]) / 2.6, 1.0)), Vector3(w[0], w[1], s * (15.0 + float(w[2])))))
+		for x: float in Houses.BACK_IVY[i]:
+			ivy.append(Transform3D(turn.scaled(Vector3.ONE * (0.92 + 0.16 * absf(sin(x * 3.0)))), Vector3(x, 0, s * 18.65)))
+	_many(t, "BackWindows", Houses.back_window, windows, [], TownBuild.FAR)
+	_many(t, "BackTimber", Houses.back_timber, timber, [], TownBuild.FAR)
+	_many(t, "BackIvy", Houses.back_ivy, ivy, [], TownBuild.FAR)
+
+
 ## The rainbow at the plaza's end with the market's name, read from both sides.
 static func _entry(t: TownBuild, papers: Array) -> void:
 	var at := Vector3(41.2, 0, 0)
@@ -70,6 +90,9 @@ static func _entry(t: TownBuild, papers: Array) -> void:
 		t.sign("ตลาดโคมรุ้ง", at + Vector3(s * (0.1 if s > 0.0 else 0.29), 5.75, 0), s * PI * 0.5, 1.8)
 		t.solid_round(at + Vector3(0, 0, s * 7.1), 1.3)
 		papers.append([at + Vector3(-0.1, 5.2, s * 3.45), 0.85, (M.RAINBOW[0] if s < 0.0 else M.RAINBOW[4]).lightened(0.2), 0])
+		# A row of lanterns along the flank of the first house, for the plaza to see.
+		for i in 6:
+			papers.append([Vector3(43.75, 6.05 - 0.12 * sin(PI * i / 5.0), s * (13.6 + i * 0.95)), 0.62, M.RAINBOW[i if s < 0.0 else 6 - i].lightened(0.25), i % 3])
 
 
 ## A carpet for every stall, red at the plaza to violet at the far end.
@@ -170,7 +193,7 @@ static func _many(t: TownBuild, node_name: String, draw: Callable, places: Array
 ## The round square at the street's end: the lantern tree in its fountain.
 static func _square(t: TownBuild, papers: Array) -> void:
 	var at := Vector3(104.0, 0, 0)
-	t.piece("LanternTree", at, 0.0, Street.tree_foot, {"view": TownBuild.SKYLINE})
+	t.piece("LanternTree", at, 0.0, Street.tree_foot, {"view": TownBuild.SKYLINE, "open": true})
 	t.piece("LanternTreeCrown", at, 0.0, Street.tree_crown, {"view": TownBuild.SKYLINE, "open": true})
 	t.solid_round(at, 2.8, 3.0)
 	# Lanterns under its branches, round it in the rainbow's order.
@@ -191,10 +214,9 @@ static func _square(t: TownBuild, papers: Array) -> void:
 	t.scatter("FlowerCorner", Street.corner, beds)
 
 
-## `draw` as it is on the sunny side; on the shady one its paint is lifted.
+## `draw` with the paint that lies in shade lifted: the south side's fronts, the north side's
+## backs.
 static func _side(draw: Callable, yaw: float) -> Callable:
-	if yaw == 0.0:
-		return draw
 	return func(k: TownKit) -> void:
 		draw.call(k)
-		M.lift(k)
+		M.lift(k, yaw == 0.0)
