@@ -58,13 +58,12 @@ void fragment() {
 			c = sd_apply(c, mix(rock, earth, level), 0.8);
 		}
 	}
-	// Christmas snow on the tops: roofs, walls, lanterns, fences (town_snow), a little
-	// before the ground under them.
+	// Christmas snow on the tops: roofs, walls, lanterns, fences (town_snow).
 	if (snow_line > 0.0) {
 		float up = smoothstep(0.55, 0.85, world_normal.y);
 		if (up > 0.0) {
 			vec2 q = ts_lift(world_pos);
-			float d = snow_line - ts_field(q) + 0.05;
+			float d = snow_line - mix(ts_field(q), ts_value(q * 1.3), 0.5) + 0.02;
 			c = mix(c, ts_color(q, d), up * smoothstep(-0.008, 0.008, d));
 		}
 	}

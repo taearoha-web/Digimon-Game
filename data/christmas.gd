@@ -4,12 +4,14 @@ extends RefCounted
 ## 23:59 Thai time (START .. END, END the first second after), read off the clock
 ## (WorldPresence.clock(), Thai time WorldPlayers.TZ), the same on every device.
 ##
-## - The village is dressed (ChristmasTown, built while decor_on): snow falling, a big
-##   Christmas tree with twinkling lights on the plaza's terrace (in the great sakura's
-##   place), strings of bulbs along the lantern lines, snowmen, and snow lying on the
-##   ground, roofs and trees that grows day by day (snow_cover: 10% on 5 Dec, 40% on 7 Dec,
-##   the whole town from 20 Dec); fireworks over the town in the New Year countdown and a
-##   big burst with "สวัสดีปีใหม่ 2027" at midnight.
+## - The town is dressed (ChristmasTown, built while decor_on): snow falling, the Tree of
+##   Light on ลานพฤกษาแสง as the Christmas tree with twinkling lights, baubles, a golden star
+##   and presents round its foot, Father Christmas in his sleigh flying round it, strings of
+##   bulbs over the plaza and the market, snowmen on the plaza, candy canes and garlands, and
+##   a dusting of snow on roofs, lawns and trees that grows day by day (snow_cover: 10% of it
+##   on 5 Dec, 40% on 7 Dec, all of it from 20 Dec; at its full it leaves two thirds of the
+##   town in its own colours, ChristmasTown.LIES); fireworks over the town in the New Year
+##   countdown and a big burst with "สวัสดีปีใหม่ 2027" at midnight.
 ## - Gift boxes (กล่องของขวัญ, the stackable GIFT) drop from every monster of every hunting
 ##   ground (WeeklyCollect.zone_ok) at GIFT_DROP a kill (like the Halloween potion), a boss
 ##   gives GIFT_BOSS. Opened from the bag (open_gifts, one or "เปิดทั้งหมด" up to
@@ -42,9 +44,9 @@ const BURST_LENGTH := 180.0
 const BONUS_EXP := 0.5
 ## The world hour the town's sky is held at through the highlights (DayNight).
 const NIGHT_HOUR := 22.0
-## Snow lying in the village (snow_cover, ChristmasTown's drifts and caps), growing over the
-## festival: none on 1 Dec, a tenth of the town on 5 Dec, 40% on 7 Dec, the whole town
-## snowed-in from 20 Dec to the end (Thai time). [time, fraction] stamps, linear between.
+## Snow lying in the town (snow_cover, ChristmasTown's drifts and caps), growing over the
+## festival: none on 1 Dec, a tenth of its full cover on 5 Dec, 40% on 7 Dec, all of it from
+## 20 Dec to the end (Thai time). [time, fraction] stamps, linear between.
 const SNOW_5DEC := 1796403600
 const SNOW_7DEC := 1796576400
 const SNOW_FULL := 1797699600
@@ -73,15 +75,17 @@ const GIFT_MP: Array[String] = ["mp_s", "mp_m", "mp_l", "mp_xl", "mp_xxl", "mp_x
 ## above): none says what the speaker got.
 const CHAT := ["เมอร์รี่คริสต์มาสทุกคน!", "หิมะตกในเมืองสวยมากเลย", "ไปถ่ายรูปกับต้นคริสต์มาสที่ลานพฤกษาแสงกัน",
 	"กล่องของขวัญดรอปจากมอนทุกตัวเลย ล่ากันเถอะ", "ชุดซานต้าน่ารักมาก อยากได้จัง", "ตุ๊กตาหิมะที่ลานพฤกษาแสงน่ารักมาก",
-	"ปีใหม่นี้ขอให้ตีบวกติดทุกคน", "ชิ้นส่วนชุดซานต้าจากกล่องของขวัญ เก็บไว้แลกชุดที่ร้านแลกของรางวัลนะ"]
+	"ปีใหม่นี้ขอให้ตีบวกติดทุกคน", "ชิ้นส่วนชุดซานต้าจากกล่องของขวัญ เก็บไว้แลกชุดที่ร้านแลกของรางวัลนะ",
+	"เห็นซานต้าขี่เลื่อนบินรอบต้นคริสต์มาสหรือยัง น่ารักมาก"]
 ## While the New Year festival (EXP x3, drops x3: WorldEvents.FESTIVAL3_*) runs.
 const CHAT_X3 := ["EXP x3 ดรอป x3 อยู่นะ รีบล่ากัน", "ช่วงนี้ EXP x3 เลเวลขึ้นไวมาก", "ดรอป x3 ทุกแมพเลย ลุยยาว ๆ", "EXP x3 กับดรอป x3 มีถึง %x3end เลยนะ"]
 const CHAT_COUNT := ["อีกนิดเดียวจะปีใหม่แล้ว!", "ไปนับถอยหลังที่ลานพฤกษาแสงกัน", "พลุสวยมาก!", "EXP เพิ่ม %exp เปอร์เซ็นต์ ถึง %countend นะ"]
 const CHAT_NEW := ["สวัสดีปีใหม่ %d!" % YEAR, "Happy New Year %d!" % YEAR, "ปีใหม่นี้ขอให้ทุกคนดรอปดี ๆ", "พลุเต็มฟ้าเลย สวัสดีปีใหม่!"]
-## Lines about the snow lying in the town, only once it does (snow_cover): some once a
-## tenth of the town is white, the rest once it is all but snowed-in.
-const CHAT_SNOW := ["หิมะเริ่มกองตามพื้นในเมืองแล้ว", "หลังคาบ้านในเมืองมีหิมะเกาะขาวแล้วนะ"]
-const CHAT_SNOW_FULL := ["หิมะปกคลุมทั้งเมืองเลย ขาวไปหมด", "เมืองขาวโพลนเลย ไปเดินเล่นในหิมะกัน"]
+## Lines about the snow lying in the town, only once it does (snow_cover): some from a tenth
+## of its full cover, the rest once it is all but there. It is a dusting (patches on the
+## lawns, caps on the roofs, the streets clear), and none says more than that.
+const CHAT_SNOW := ["สนามหญ้าในเมืองมีหิมะเกาะเป็นหย่อม ๆ แล้ว", "สันหลังคาบ้านในเมืองมีหิมะเกาะขาวแล้วนะ"]
+const CHAT_SNOW_FULL := ["หิมะโรยบาง ๆ ทั่วเมืองเลย หลังคาสีสวย ๆ มีหิมะเกาะน่ารักมาก", "ไปเดินเล่นในเมืองกัน หิมะเกาะต้นไม้กับหลังคาสวยมาก"]
 const CHAT_SHARE := 0.12
 
 ## false: no festival at all (tests of other events also switch it off with
@@ -140,8 +144,8 @@ static func decor_on(t := -1.0) -> bool:
 	return on(t)
 
 
-## How much of the village lies under snow at t, 0..1 (0 outside the festival, like the
-## rest of the decor): linear between SNOW_STAMPS, 1.0 from SNOW_FULL to END.
+## How far the town's snow has come at t, 0..1 of its full cover (0 outside the festival,
+## like the rest of the decor): linear between SNOW_STAMPS, 1.0 from SNOW_FULL to END.
 static func snow_cover(t := -1.0) -> float:
 	t = _t(t)
 	if not decor_on(t):

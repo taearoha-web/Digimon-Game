@@ -9,11 +9,15 @@ extends Node
 ##   once (owned already it is pieces), the bag-full stop;
 ## - the Santa costume: its pieces, the exchange only in the window, its art and snowflakes;
 ## - the HUD chip, the events list, the chat answers, the world chat lines;
-## - the village dressed only in the window: the tree (the great sakura hidden), lights,
-##   snowmen, snow and fireworks (only in the countdown), cheap in nodes and draws;
-## - the snow lying in the town (snow_cover): 10% on 5 Dec, 40% on 7 Dec, the whole town
-##   from 20 Dec to the end, growing only; the drifts' mesh and its `cover`, the shaders'
-##   snow line, the chat's snow lines only once it is true.
+## - the town dressed only in the window: the Tree of Light as the Christmas tree, lights,
+##   snowmen, the sleighs, snow and fireworks (only in the countdown); within its budgets at
+##   every quality (40 draws, 60 000 triangles, 45 000 vertices, 800 ms), no lights and no
+##   particles; nothing of it stands in a way, before a villager, a stall or a portal, or
+##   hangs low over the heads, and the world players still find their ways round it;
+## - the snow lying in the town (snow_cover): 10% of its cover on 5 Dec, 40% on 7 Dec, all of
+##   it from 20 Dec to the end, growing only; a dusting that leaves the town its colours; the
+##   drifts' mesh and its `cover`, the shaders' snow line, the chat's snow lines only once
+##   they are true, and none that says more than is seen.
 ##   godot --headless --path . res://tests/integration/christmas_test.tscn
 var failures := 0
 var checks := 0
@@ -92,7 +96,7 @@ func _snow_cover() -> void:
 	check(is_equal_approx(Christmas.snow_cover(thai(2026, 12, 7, 0)), 0.4), "40%% on Monday 7 Dec (%.3f)" % Christmas.snow_cover(thai(2026, 12, 7, 0)))
 	check(is_equal_approx(Christmas.snow_cover(thai(2026, 12, 6, 0)), 0.25), "halfway between on 6 Dec")
 	check(Christmas.snow_cover(thai(2026, 12, 13, 12)) > 0.6 and Christmas.snow_cover(thai(2026, 12, 13, 12)) < 0.8, "about 70%% on 13 Dec (%.3f)" % Christmas.snow_cover(thai(2026, 12, 13, 12)))
-	check(Christmas.snow_cover(thai(2026, 12, 20, 0)) == 1.0 and Christmas.snow_cover(thai(2027, 1, 2, 23, 59)) == 1.0, "the whole town snowed-in from 20 Dec to the end")
+	check(Christmas.snow_cover(thai(2026, 12, 20, 0)) == 1.0 and Christmas.snow_cover(thai(2027, 1, 2, 23, 59)) == 1.0, "all the snow there is from 20 Dec to the end")
 	check(Christmas.snow_cover(float(Christmas.END)) == 0.0 and Christmas.snow_cover(thai(2027, 1, 10, 12)) == 0.0, "gone with the rest of the decor after the end")
 	var last := 0.0
 	var grows := true
@@ -122,6 +126,13 @@ func _snow_cover() -> void:
 					below += 1
 	check(absf(float(below) / float(all) - 0.4) < 0.08, "about 40%% of the town under the line at 0.4 (%d / %d)" % [below, all])
 	check(ChristmasTown.snow_line(1.0) > ChristmasTown.snow_field(3.0, 4.0) + 0.05, "everything under it at 1")
+	# A dusting: at full cover a third of the open ground and a bit, the rest in its colours.
+	var white := 0
+	for x in range(-130, 131, 5):
+		for z in range(-130, 131, 5):
+			if ChristmasTown.snow_field(x, z) < ChristmasTown.snow_line(ChristmasTown.LIES):
+				white += 1
+	check(ChristmasTown.LIES >= 0.3 and ChristmasTown.LIES <= 0.4 and absf(float(white) / (53.0 * 53.0) - ChristmasTown.LIES) < 0.05, "full cover whitens %.0f%% of the town" % (float(white) / 28.09))
 	check(is_equal_approx(ChristmasTown.cover_at(ChristmasTown.snow_line(0.4)), 0.4) or absf(ChristmasTown.cover_at(ChristmasTown.snow_line(0.4)) - 0.4) < 0.01, "cover_at undoes snow_line")
 	# Chat about the snow only once it lies.
 	var early := thai(2026, 12, 3, 12)
@@ -138,6 +149,15 @@ func _snow_cover() -> void:
 		full_lines = full_lines or Christmas.CHAT_SNOW_FULL.has(c)
 		if Christmas.CHAT_SNOW_FULL.has(b):
 			snow_early = true
+	# What is said of the snow and the tree is what is seen: patches, never a white town, and
+	# nothing of the old village.
+	var said: Array = Christmas.CHAT + Christmas.CHAT_SNOW + Christmas.CHAT_SNOW_FULL + Christmas.CHAT_COUNT + Christmas.CHAT_NEW
+	for topic in ["xmas", "newyear"]:
+		said.append(String(ChatTalks.RAW[topic]))
+	for word in ["ขาวไปหมด", "ขาวโพลน", "ปกคลุม", "หิมะเต็มเมือง", "ซากุระยักษ์", "เจดีย์", "ศาลเจ้า", "บ่อปลา", "สระน้ำ"]:
+		check(not said.any(func(line: String) -> bool: return line.contains(word)), "no festival line says \"%s\"" % word)
+	var plaza := String(TownPlan.district("plaza").name)
+	check(Christmas.CHAT.any(func(line: String) -> bool: return line.contains("ต้นคริสต์มาส") and line.contains(plaza)) and Christmas.CHAT.any(func(line: String) -> bool: return line.contains("ตุ๊กตาหิมะ") and line.contains(plaza)), "the tree and the snowmen are said to stand on %s" % plaza)
 	check(not snow_early and snow_mid and full_lines, "the chat's snow lines only once true (early %s, 8 Dec %s, snowed-in %s)" % [snow_early, snow_mid, full_lines])
 
 
@@ -375,9 +395,7 @@ func _village() -> void:
 	var town := ChristmasTown.current
 	check(zone.is_built and town != null and town.get_parent() == zone, "the village is dressed in the window")
 	if town != null:
-		var sakura := zone.find_child("GreatSakura", true, false) as Node3D
-		check(sakura != null and not sakura.visible, "the great sakura steps aside for the tree")
-		check(town.find_child("ChristmasDecor", false, false) != null and town.lights != null and town.bulb_count >= 150, "the tree, the strands and the street strings (%d bulbs)" % town.bulb_count)
+		_dressing(zone, town)
 		check(town.snow != null and town.snow.mesh.surface_get_array_len(0) == 4 * ChristmasTown.snow_count(), "snow falls (%d flakes at medium)" % ChristmasTown.snow_count())
 		check(town.fireworks != null and town.fireworks.visible and town.sign_label.visible and town.sign_label.text.contains("2027"), "fireworks and the countdown sign in the countdown")
 		# The snow lying in the town: snowed-in at the countdown, the drifts' cover and the
@@ -386,10 +404,10 @@ func _village() -> void:
 		if town.drifts != null:
 			var dm := town.drifts.material_override as ShaderMaterial
 			check(is_equal_approx(float(dm.get_shader_parameter("cover")), 1.0) and town.drifts.cast_shadow == GeometryInstance3D.SHADOW_CASTING_SETTING_OFF, "the drifts' cover at 1 in the countdown, no shadows")
-			check(is_equal_approx(ChristmasTown.shown_line, ChristmasTown.snow_line(1.0)), "the shaders' snow line over the whole town")
+			check(is_equal_approx(ChristmasTown.shown_line, ChristmasTown.snow_line(ChristmasTown.LIES)), "the shaders' snow line at its full: a dusting")
 			at(thai(2026, 12, 7, 0))
 			town._update(Christmas.now())
-			check(is_equal_approx(float(dm.get_shader_parameter("cover")), 0.4) and is_equal_approx(ChristmasTown.shown_line, ChristmasTown.snow_line(0.4)), "live: 40%% on 7 Dec without a rebuild")
+			check(is_equal_approx(float(dm.get_shader_parameter("cover")), 0.4) and is_equal_approx(ChristmasTown.shown_line, ChristmasTown.snow_line(ChristmasTown.LIES * 0.4)), "live: 40%% on 7 Dec without a rebuild")
 			var verts: int = town.drifts.mesh.surface_get_array_len(0)
 			var tris: int = (town.drifts.mesh.surface_get_arrays(0)[Mesh.ARRAY_INDEX] as PackedInt32Array).size() / 3
 			print("SNOW drifts=%d vertices=%d triangles=%d draws=%d" % [town.drift_count, verts, tris, town.drifts.mesh.get_surface_count()])
@@ -420,13 +438,33 @@ func _village() -> void:
 			check(hits == 0, "no drift under a villager (%d)" % hits)
 			at(thai(2026, 12, 31, 23, 30))
 			town._update(Christmas.now())
-		var nodes := _count(town)
-		check(nodes <= 24, "few nodes (%d)" % nodes)
-		var draws := 0
-		for mi in town.find_children("*", "MeshInstance3D", true, false):
-			draws += (mi as MeshInstance3D).mesh.get_surface_count()
-		# (7: the wires are their own draw, faded out near the camera: ChristmasTown.wire_material)
-		check(draws <= 7, "a handful of draws (%d)" % draws)
+		var shapes := town.find_children("*", "CollisionShape3D", true, false).size()
+		var nodes := _count(town) - shapes
+		check(nodes <= 44 and shapes == town.solids.size(), "few nodes (%d, and %d shapes)" % [nodes, shapes])
+		_costs(town, "medium")
+		# The fireworks: no more sparks than the old village had, and every burst goes up in the
+		# sky the player looks at, over the roofs and inside the game's picture.
+		var quads: int = town.fireworks.mesh.surface_get_array_len(0) / 4
+		check(quads == ChristmasTown.FIREWORKS[1] * ChristmasTown.SPARKS[1] * 2 and quads <= 400 and ChristmasTown.FIREWORKS.max() == 8 and ChristmasTown.SPARKS.max() == 48, "as many sparks as before (%d)" % quads)
+		var cam := get_viewport().get_camera_3d()
+		check(cam != null, "somebody looks")
+		if cam != null:
+			var was := town._skies.duplicate()
+			for i in 60:
+				town._fly(0.1)
+			var out: Array = []
+			var moved := 0
+			for k in ChristmasTown.FIREWORKS[1]:
+				var sky: Vector4 = town._skies[k]
+				var to := Vector3(sky.x, sky.y, sky.z) - cam.global_position
+				var ahead := -cam.global_basis.z
+				var side := absf(wrapf(atan2(to.x, to.z) - atan2(ahead.x, ahead.z), -PI, PI))
+				var up := atan2(to.y, Vector2(to.x, to.z).length())
+				if side > 0.65 or up < 0.1 or up > 0.29:
+					out.append([side, up])
+				if sky != was[k]:
+					moved += 1
+			check(out.is_empty() and moved == ChristmasTown.FIREWORKS[1], "each new burst is seen %s (%d went up anew)" % [str(out), moved])
 		# Midnight: the banner and the big burst.
 		var banners: Array = []
 		zone.banner_requested.connect(func(text: String): banners.append(text))
@@ -453,6 +491,15 @@ func _village() -> void:
 	var few := ChristmasTown.drift_target()
 	GameSettings.quality = 2
 	check(few > 0 and few < ChristmasTown.drift_target(), "the drifts follow the quality (%d / %d)" % [few, ChristmasTown.drift_target()])
+	# The richest dressing keeps to the budgets too.
+	if town != null:
+		zone.remove_child(town)
+		town.free()
+		var from := Time.get_ticks_msec()
+		town = ChristmasTown.build(zone)
+		var took := Time.get_ticks_msec() - from
+		check(took < 800, "built in %d ms" % took)
+		_costs(town, "high")
 	GameSettings.quality = 1
 	zone.queue_free()
 	await get_tree().process_frame
@@ -460,8 +507,8 @@ func _village() -> void:
 	check(ChristmasTown.shown_line == 0.0, "the snow line goes with the village")
 	# Before the window, and with the festival switched off: the village as it was.
 	var plain: Zone = await _town(thai(2026, 11, 28, 12))
-	var sak := plain.find_child("GreatSakura", true, false) as Node3D
-	check(plain.is_built and ChristmasTown.current == null and sak != null and sak.visible, "no dressing before the window")
+	check(plain.is_built and ChristmasTown.current == null and plain.find_child("ChristmasDecor", true, false) == null and plain.find_child("ChristmasCrown", true, false) == null, "no dressing before the window")
+	check(ChristmasTown.shown_line == 0.0, "and no snow lying")
 	plain.queue_free()
 	await get_tree().process_frame
 	await get_tree().process_frame
@@ -472,6 +519,130 @@ func _village() -> void:
 	WorldEvents.festival_enabled = true
 	await get_tree().process_frame
 	await get_tree().process_frame
+
+
+## What stands and hangs: the tree and its star, the snowmen on the plaza, two sleighs, and
+## all of it out of the way.
+func _dressing(zone: Zone, town: ChristmasTown) -> void:
+	var dress := ChristmasTown.Dress
+	check(town.find_child("ChristmasDecor", false, false) == town.decor and town.lights != null and town.bulb_count >= 600, "the tree, the strings and the garlands (%d bulbs)" % town.bulb_count)
+	var crown := town.decor.get_node_or_null("ChristmasCrown") as MeshInstance3D
+	check(crown != null and crown.mesh.get_aabb().end.y > 33.0 and crown.mesh.get_aabb().position.y > 10.0 and crown.visibility_range_end >= TownBuild.SKYLINE * 0.6, "the Tree of Light's crown is hung, its star on top (%s)" % str(crown.mesh.get_aabb() if crown != null else AABB()))
+	for piece in ["ChristmasTrunk", "ChristmasBaubles", "PlazaSnowmen", "Sleigh", "MistletoeArch", "SleighFlight/FlyingSleigh"]:
+		check(town.decor.get_node_or_null(piece) != null, "%s is there" % piece)
+	var men := 0
+	for s in dress.SNOWMEN:
+		if Vector2(s[0], s[1]).length() < TownPlan.PLAZA_RADIUS:
+			men += 1
+	check(men >= 2, "a family of snowmen on the plaza (%d)" % men)
+	check(dress.FIRS.size() >= 12, "a dozen little firs (%d)" % dress.FIRS.size())
+	# Over the heads: nothing that hangs over a way comes lower than 5.5 m.
+	for piece in ["ChristmasBaubles", "PlazaStrings", "MarketStrings"]:
+		var hung := town.decor.get_node_or_null(piece) as MeshInstance3D
+		check(hung != null and hung.position.y + hung.mesh.get_aabb().position.y >= 5.5, "%s hangs high enough (%.2f m)" % [piece, hung.position.y + hung.mesh.get_aabb().position.y if hung != null else 0.0])
+	var flying := town.decor.get_node_or_null("SleighFlight/FlyingSleigh") as MeshInstance3D
+	check(flying != null and flying.position.y > 7.5, "the sleigh flies over the lamps")
+	# On the ground: every solid piece off the ways, and off everyone's front.
+	# (The zone surveys the town once more when all of it stands, by the shapes it finds.)
+	var mine: Array = town.solids
+	var bare: Array = TownPlan.solids.filter(func(s: Array) -> bool: return not mine.any(func(m: Array) -> bool: return m.size() == s.size() and (m[0] as Vector2).distance_to(s[0]) < 0.01 and (m[1] as Vector2).is_equal_approx(s[1]) if m[1] is Vector2 and s[1] is Vector2 else m.size() == s.size() and (m[0] as Vector2).distance_to(s[0]) < 0.01))
+	check(mine.size() >= 40 and TownPlan.solids.size() - bare.size() == mine.size(), "the world players know what stands there (%d pieces, %d known)" % [mine.size(), TownPlan.solids.size() - bare.size()])
+	var whole := TownPlan.solids
+	var free: Array[Vector3] = [Vector3(TownPlan.START.x, TownPlan.START.z, 3.0), Vector3(TownPlan.ARRIVAL.x, TownPlan.ARRIVAL.z, 3.0), Vector3(TownPlan.WARP.x, TownPlan.WARP.z, 2.6),
+		Vector3(TownPlan.NOTICE.x, TownPlan.NOTICE.z, 2.6), Vector3(TownPlan.HALL_DOOR.x, TownPlan.HALL_DOOR.z, 3.0), Vector3(TownPlan.GATE.x, TownPlan.GATE.z + 4.0, 5.0)]
+	for spot in TownPlan.STALLS:
+		free.append(Vector3(spot.x, spot.z, 1.6))
+	for v in zone.call("_villagers"):
+		var toward: Vector3 = (v[6] - v[4]).normalized()
+		for metres: float in [0.0, 1.5, 3.0]:
+			free.append(Vector3(v[4].x + toward.x * metres, v[4].z + toward.z * metres, 1.2))
+	for role in TownPlan.PORTAL_GATES:
+		var gate: Vector3 = TownPlan.PORTAL_GATES[role]
+		free.append(Vector3(gate.x, gate.z, 4.0))
+	var spots := ChristmasTown.clear_spots()
+	var bad: Array = []
+	for s in mine:
+		var c: Vector2 = s[0]
+		var r: float = float(s[1]) if s.size() == 2 else (s[1] as Vector2).x
+		for f in free:
+			if c.distance_to(Vector2(f.x, f.y)) < r + f.z:
+				bad.append("%s in %s" % [c, f])
+		# Off the streets (the plaza is one wide square: there only the ways across count).
+		# The market is paved from house to house: there the walkway and the stalls stay free.
+		if TownPlan.district_at(Vector3(c.x, 0, c.y)).get("id", "") == "market":
+			if absf(c.y) - r < TownPlan.STALL_ROW + 2.0:
+				bad.append("%s in the market's way" % c)
+		elif c.length() > TownPlan.PLAZA_RADIUS and TownPlan.off_street(c) < r - 0.35:
+			bad.append("%s on a street" % c)
+		if c.length() <= TownPlan.PLAZA_RADIUS and minf(absf(c.x), absf(c.y)) < r + 2.4:
+			bad.append("%s in a way over the plaza" % c)
+		if not spots.any(func(k: Vector3) -> bool: return c.distance_to(Vector2(k.x, k.y)) + r <= k.z + 0.7):
+			bad.append("%s not kept clear of trees" % c)
+	check(bad.is_empty(), "nothing in the way: %s" % str(bad.slice(0, 5)))
+	# The ways through the town: every villager is still reached from the start and from the
+	# gate, round what stands there, and hardly any further.
+	var goals: Array[Vector3] = []
+	for v in zone.call("_villagers"):
+		goals.append(v[4] + (v[6] - v[4]).normalized() * 2.0)
+	var plain: Array[float] = []
+	TownPlan.survey(bare)
+	for g in goals:
+		plain.append(_way_length(TownPlan.START, g) + _way_length(TownPlan.ARRIVAL, g))
+	TownPlan.survey(whole)
+	var worst := 0.0
+	var stuck := 0
+	for i in goals.size():
+		worst = maxf(worst, (_way_length(TownPlan.START, goals[i]) + _way_length(TownPlan.ARRIVAL, goals[i])) / plain[i])
+		for from: Vector3 in [TownPlan.START, TownPlan.ARRIVAL]:
+			var here := Vector2(from.x, from.z)
+			for p in TownPlan.route(from, goals[i]):
+				if TownPlan.blocked(here, Vector2(p.x, p.z)):
+					stuck += 1
+				here = Vector2(p.x, p.z)
+	check(stuck == 0 and worst < 1.08, "the ways lead round it (%d legs blocked, %.3f as long)" % [stuck, worst])
+
+
+func _way_length(from: Vector3, to: Vector3) -> float:
+	var length := 0.0
+	var here := from
+	for p in TownPlan.route(from, to):
+		length += here.distance_to(p)
+		here = p
+	return length
+
+
+## The dressing's budgets (draws, triangles drawn, vertices kept), no lights, no particles,
+## and everything small drawn from near only.
+func _costs(town: ChristmasTown, what: String) -> void:
+	var draws := 0
+	var tris := 0
+	var verts := 0
+	var seen := {}
+	var far: Array = []
+	for node in town.find_children("*", "GeometryInstance3D", true, false):
+		var mesh: Mesh = null
+		var times := 1
+		if node is MultiMeshInstance3D:
+			mesh = (node as MultiMeshInstance3D).multimesh.mesh
+			times = (node as MultiMeshInstance3D).multimesh.instance_count
+		elif node is MeshInstance3D:
+			mesh = (node as MeshInstance3D).mesh
+		if mesh == null:
+			continue
+		if not [town.snow, town.drifts, town.fireworks].has(node) and ((node as GeometryInstance3D).visibility_range_end <= 0.0 or ((node as GeometryInstance3D).visibility_range_end > 125.0 * GameSettings.view_scale() and not [&"ChristmasCrown", &"ChristmasLights"].has(node.name))):
+			far.append(node.name)
+		for i in mesh.get_surface_count():
+			draws += 1
+			tris += (mesh as ArrayMesh).surface_get_array_index_len(i) / 3 * times
+			if not seen.has(mesh):
+				verts += (mesh as ArrayMesh).surface_get_array_len(i)
+		seen[mesh] = true
+	print("DRESSING %s: %d draws, %d triangles, %d vertices" % [what, draws, tris, verts])
+	check(draws <= 40, "%s: draws (%d of 40)" % [what, draws])
+	check(tris <= 60000, "%s: triangles (%d of 60 000)" % [what, tris])
+	check(verts <= 45000, "%s: vertices (%d of 45 000)" % [what, verts])
+	check(far.is_empty(), "%s: small things are drawn from near only %s" % [what, str(far)])
+	check(town.find_children("*", "Light3D", true, false).is_empty() and town.find_children("*", "GPUParticles3D", true, false).is_empty() and town.find_children("*", "CPUParticles3D", true, false).is_empty(), "%s: no lights, no particles" % what)
 
 
 func _costume_art() -> void:

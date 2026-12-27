@@ -7,7 +7,8 @@ extends Node3D
 ## views make a sheet, two a row. HOUR=21 in the environment: that hour's light. TRIS=1
 ## prints each piece's triangles, MEM=1 the graphics memory each step takes. PLANT=1 the
 ## planting, SKY=1 the sky and the grading, NPCS=1 the villagers, SNOW=0.6 the festival's
-## snow line.
+## snow line. XMAS=1 the Christmas dressing and its snow, on the first day of the new town
+## (27 December, full cover), and what it costs; XMAS=ny the last seconds of the year.
 
 
 var _held := Vector2.ZERO
@@ -74,6 +75,14 @@ func _ready() -> void:
 		_mem("plant")
 	if OS.has_environment("HOUR"):
 		DayNight.fixed_hour = float(OS.get_environment("HOUR"))
+	if OS.has_environment("XMAS"):
+		var now := float(Christmas.NEW_YEAR) - (30.0 if OS.get_environment("XMAS") == "ny" else 5.0 * 86400.0 - 36000.0)
+		Christmas.test_time = now
+		var from := Time.get_ticks_msec()
+		var town := ChristmasTown.build(self)
+		print("XMAS %d ms, %d bulbs, %d drifts" % [Time.get_ticks_msec() - from, town.bulb_count, town.drift_count])
+		_cost(town)
+		_mem("xmas")
 	if OS.has_environment("SKY"):
 		var sky_from := Time.get_ticks_msec()
 		TownSky.build(self, TownSky.LOOK)
@@ -138,6 +147,8 @@ func _plant(t: TownBuild) -> void:
 		clear.append(Vector3(stall.x, stall.z, 1.6))
 	clear.append(Vector3(TownPlan.PET_PEN.x, TownPlan.PET_PEN.z, 9.5))
 	clear.append(Vector3(TownPlan.HALL_DOOR.x, TownPlan.HALL_DOOR.z, 3.0))
+	if OS.has_environment("XMAS"):
+		clear.append_array(ChristmasTown.clear_spots())
 	var from := Time.get_ticks_msec()
 	await TownGround.plant(self, t.rng, clear)
 	print("PLANT %d ms" % (Time.get_ticks_msec() - from))
@@ -167,6 +178,30 @@ func _people() -> void:
 	add_child(stone)
 	stone.setup("warp", "เสาวาร์ป", &"mage", "จุดวาร์ปข้ามแมพ / กลับเมือง")
 	door.setup("hall_door", "ประตูโถงกิลด์", &"warrior", "เฉพาะสมาชิกกิลด์")
+
+
+## What `node` costs: draws, triangles drawn, vertices kept.
+func _cost(node: Node) -> void:
+	var sum := [0, 0, 0]
+	var seen := {}
+	for n in node.find_children("*", "GeometryInstance3D", true, false):
+		var mesh: Mesh = null
+		var times := 1
+		if n is MultiMeshInstance3D:
+			mesh = (n as MultiMeshInstance3D).multimesh.mesh
+			times = (n as MultiMeshInstance3D).multimesh.instance_count
+		elif n is MeshInstance3D:
+			mesh = (n as MeshInstance3D).mesh
+		if mesh == null:
+			continue
+		sum[0] += mesh.get_surface_count()
+		sum[1] += _tris(mesh) * times
+		if not seen.has(mesh):
+			sum[2] += _verts(mesh)
+		seen[mesh] = true
+		if OS.has_environment("TRIS"):
+			print("  %-20s %7d tris x%d %7d verts" % [n.name, _tris(mesh) * times, times, _verts(mesh)])
+	print("XMAS COST %d draws, %d triangles, %d vertices" % sum)
 
 
 func _tris(mesh: Mesh) -> int:

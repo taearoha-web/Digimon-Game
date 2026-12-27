@@ -100,14 +100,25 @@ void fragment() {
 	}
 	vec3 c = COLOR.rgb * tone;
 	vec3 light = glow * tone;
-	if (snow_line > 0.0 && kind != 1 && kind != 2 && kind != 8) {
-		float up = smoothstep(0.55, 0.85, wnormal.y);
+	// Christmas snow (town_snow), a dusting: never on lights, crystal and gold.
+	if (snow_line > 0.0 && kind != 1 && kind != 2 && kind != 3 && kind != 8) {
+		vec2 q = ts_lift(wpos);
+		float up = kind == 5 ? smoothstep(0.08, 0.25, wnormal.y) : smoothstep(0.55, 0.85, wnormal.y) * smoothstep(0.12, 0.3, wpos.y);
 		if (up > 0.0) {
-			vec2 q = ts_lift(wpos);
-			float d = snow_line - ts_field(q) + 0.05;
-			float lies = up * smoothstep(-0.008, 0.008, d);
-			c = mix(c, ts_color(q, d), lies);
-			light *= 1.0 - lies;
+			float d;
+			if (kind == 5) {
+				// Roofs: a cap along the ridge, its rim ragged, running down here and there; and
+				// thin patches further down, so the jewel colours are what is seen.
+				float rag = ts_value(q * 0.9 + vec2(5.0, 2.0)) * 0.6 + ts_value(q * 2.9) * 0.4;
+				float cap = grid.y >= 0.0 ? ts_full() * (0.5 + 4.2 * rag * rag) - grid.y : (wnormal.y - 0.93 + 0.08 * rag) * 12.0 * ts_full();
+				d = max(cap * 0.05, snow_line - 0.10 - ts_field(q) + (rag - 0.5) * 0.10);
+			} else {
+				d = snow_line - mix(ts_field(q), ts_value(q * 1.3), 0.5) + 0.02;
+			}
+			float lies = up * smoothstep(-0.012, 0.012, d) * (kind == 4 ? 0.8 : 1.0);
+			vec3 snow = ts_color(q, d);
+			c = mix(c, snow, lies);
+			light = mix(light, snow * (0.10 + 1.6 * ts_glint(q, fwidth(q.x) + fwidth(q.y))), lies);
 		}
 	}
 	ALBEDO = c;
