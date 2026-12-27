@@ -626,6 +626,45 @@ func _saddle(hero: Hero) -> void:
 	var spine := skeleton.find_bone("Spine" if visual.chibi else "spine")
 	check(legs >= 0 and legs in saddle.bones, "the legs are held seated")
 	check(arm >= 0 and not (arm in saddle.bones) and spine >= 0 and not (spine in saddle.bones), "the spine and arms stay free")
+	# Astride: a leg down either flank, the knees bent, the hips upright.
+	if visual.chibi:
+		var left := saddle.seated_pose(skeleton, skeleton.find_bone("LeftFoot")).origin
+		var right := saddle.seated_pose(skeleton, skeleton.find_bone("RightFoot")).origin
+		var hips := saddle.seated_pose(skeleton, skeleton.find_bone("Hips"))
+		var knee := saddle.seated_pose(skeleton, skeleton.find_bone("LeftLowerLeg")).origin
+		check(left.x > 0.18 and right.x < -0.18 and left.y < hips.origin.y - 0.08 and right.y < hips.origin.y - 0.08, "the rider sits astride, a foot down either flank (%s, %s)" % [left, right])
+		check(knee.y > left.y + 0.07 and knee.y < hips.origin.y, "its knees are bent")
+		check(hips.basis.get_rotation_quaternion().angle_to(skeleton.get_bone_global_rest(skeleton.find_bone("Hips")).basis.get_rotation_quaternion()) < 0.15, "its hips are upright")
+	# Flying wings only stand open in the saddle; they fly again on foot.
+	var wore: Dictionary = visual.equip
+	var worn := {}
+	for slot in ChaturGear.SLOTS:
+		worn[slot] = ChaturGear.item(String(visual.class_id), slot)
+		if slot in ["weapon", "armor", "helm", "boots"]:
+			worn[slot]["plus"] = 15
+	var quality := GameSettings.quality
+	GameSettings.quality = 2
+	visual.set_equipment(worn)
+	visual.set_wing_mode(HeroVisual.WING_FLY, true)
+	hero._ride_step(0.0)
+	await get_tree().process_frame
+	hero._ride_step(0.0)
+	check(not visual.flying() and visual.current == Hero.RIDE_UPPER and visual._wing_player().current_animation == "Idle", "no flying in the saddle: the ready stance, the wings open (%s, %s)" % [visual.current, visual._wing_player().current_animation])
+	# The god aura's circle lies on the ground, not at the rider's feet.
+	var circle := visual.find_child("Circle", true, false) as Node3D
+	check(circle != null and absf(circle.global_position.y - hero.global_position.y) < 0.08, "the aura's circle lies on the ground under the mount")
+	var flat := Vector2(circle.global_position.x - hero.global_position.x, circle.global_position.z - hero.global_position.z) if circle != null else Vector2.INF
+	check(flat.length() < 0.1, "round the mount's middle (%s)" % flat)
+	var god := visual.find_child("GodAura", true, false) as MeshInstance3D
+	check(god != null and float((god.material_override as ShaderMaterial).get_shader_parameter("ground")) < -0.5, "and so does the +15 light's pool")
+	visual.set_seated(false)
+	check(circle != null and is_equal_approx(circle.position.y, 0.035) and circle.scale.is_equal_approx(Vector3.ONE) and visual.flying(), "on foot again the circle is at the feet and the wings fly")
+	check(god != null and is_zero_approx(float((god.material_override as ShaderMaterial).get_shader_parameter("ground") if (god.material_override as ShaderMaterial).get_shader_parameter("ground") != null else 0.0)), "the light's pool too")
+	visual.set_seated(true)
+	visual.set_wing_mode(HeroVisual.WING_STAND, true)
+	visual.set_equipment(wore)
+	GameSettings.quality = quality
+	hero._ride_step(0.0)
 	# Let the seated clip blend in. Godot 4.3 puts the animated pose back after
 	# drawing: read the drawn pose in skeleton_updated.
 	await get_tree().create_timer(0.5).timeout

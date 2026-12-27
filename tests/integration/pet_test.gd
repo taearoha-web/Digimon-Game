@@ -576,6 +576,16 @@ func _village_and_zones() -> void:
 		var crowned := town.hero.visual.head_top()
 		over = town.pet_quest_arrow.global_position.y - town.hero.global_position.y - crowned
 		check(crowned > bare_top + 0.2 and over > Zone.ARROW_CLEAR - 0.15, "the arrow rises over a tall ★500 helm (head %.2f -> %.2f m, %.2f m over it)" % [bare_top, crowned, over])
+		# In the saddle it rises with the rider, instead of standing in the crown.
+		Game.profile["mounts"] = {"griffin": 1}
+		Game.profile["mount"] = "griffin"
+		town.hero.ride(true)
+		await wait(0.7)
+		over = town.pet_quest_arrow.global_position.y - town.hero.visual.global_position.y - town.hero.visual.head_top()
+		check(town.hero.is_riding() and over > Zone.ARROW_CLEAR - 0.15, "the arrow floats clear over a rider's head too (%.2f m)" % over)
+		town.hero.dismount()
+		Game.profile["mounts"] = {}
+		Game.profile["mount"] = ""
 		town.hero.visual.set_equipment(Game.profile.equip)
 	# Talk to the keeper: the dialog, then the screen; choose the fire pet.
 	main._on_npc("pet")

@@ -17,6 +17,8 @@ uniform vec4 color : source_color = vec4(1.0, 0.8, 0.3, 1.0);
 uniform float energy = 1.0;
 // 0: the crowd's cheap dress (no front tongues, a third of the sparks).
 uniform float rich = 1.0;
+// How high the part on the ground lies: below the feet for a rider (EnhanceFx.ground_at).
+uniform float ground = 0.0;
 
 varying float v_kind;
 varying vec2 v_p;
@@ -48,7 +50,7 @@ void vertex() {
 		POSITION = PROJECTION_MATRIX * vec4(g_card(MODEL_MATRIX, VIEW_MATRIX, INV_VIEW_MATRIX, at, off, 0.0, true), 1.0);
 	} else {
 		v_p = (UV - 0.5) * UV2;
-		POSITION = PROJECTION_MATRIX * MODELVIEW_MATRIX * vec4(VERTEX, 1.0);
+		POSITION = PROJECTION_MATRIX * MODELVIEW_MATRIX * vec4(VERTEX + vec3(0.0, ground, 0.0), 1.0);
 	}
 }
 

@@ -668,6 +668,27 @@ static func _body_bolts(root: Node3D, color: Color, plus: int, head: float, rich
 	return mi
 
 
+## The +15 light's part on the ground, [param y] over the feet of the set's effects
+## ([param root], on_body): 0 on foot, far below them in the saddle (HeroVisual.settle_aura).
+static func ground_at(root: Node3D, y: float) -> void:
+	var god := root.get_node_or_null("GodAura") as MeshInstance3D
+	if god == null:
+		return
+	y = snappedf(y, 0.05)
+	var worn := god.material_override as ShaderMaterial
+	var now: Variant = worn.get_shader_parameter("ground")
+	if is_equal_approx(float(now) if now != null else 0.0, y):
+		return
+	var params := {}
+	for key in ["color", "rich", "energy"]:
+		var value: Variant = worn.get_shader_parameter(key)
+		if value != null:
+			params[key] = value
+	if y != 0.0:
+		params["ground"] = y
+	god.material_override = _shared(worn.shader, params)
+
+
 static func _god(root: Node3D, color: Color, head: float, rich: bool, calm := false) -> MeshInstance3D:
 	var style := clampi(GOD_STYLE, 0, GOD_SHADERS.size() - 1)
 	var params := {"color": _quant(color), "rich": 1.0 if rich else 0.0}

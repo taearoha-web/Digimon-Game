@@ -18,6 +18,8 @@ uniform float energy = 1.0;
 uniform float height = 6.5;
 // 0: the crowd's cheap dress (no petals, half the motes).
 uniform float rich = 1.0;
+// How high the part on the ground lies: below the feet for a rider (EnhanceFx.ground_at).
+uniform float ground = 0.0;
 
 varying float v_kind;
 varying vec2 v_p;
@@ -30,7 +32,7 @@ void vertex() {
 	v_turn = 0.0;
 	if (v_kind < 1.5) {
 		v_p = v_kind < 0.5 ? UV : (UV - 0.5) * UV2;
-		POSITION = PROJECTION_MATRIX * MODELVIEW_MATRIX * vec4(VERTEX, 1.0);
+		POSITION = PROJECTION_MATRIX * MODELVIEW_MATRIX * vec4(VERTEX + vec3(0.0, (v_kind > 0.5 ? ground : 0.0), 0.0), 1.0);
 	} else {
 		float s = COLOR.g;
 		float sp = 0.13 + 0.1 * g_hash(vec2(s, 1.7));

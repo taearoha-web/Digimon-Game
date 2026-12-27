@@ -430,8 +430,9 @@ func head_top() -> float:
 const FLY_CLIPS := {"Idle": "Fly_Hover", "Running_A": "Fly_Forward"}
 
 
+## Never in the saddle: there the mount carries the hero, whose wings stand open.
 func flying() -> bool:
-	return wing_mode == WING_FLY and has_wings()
+	return wing_mode == WING_FLY and has_wings() and not seated
 
 
 ## Where the Dark Lord's raven grips: on top of the raised left forearm, a little above
@@ -493,7 +494,7 @@ func _pose_wings(was: int, instant: bool) -> void:
 			if instant:
 				player.seek(player.get_animation("Fold").length, true)
 		return
-	var clip := "Idle" if wing_mode == WING_STAND else ("Glide" if _wing_moving else "Flap")
+	var clip := "Idle" if wing_mode == WING_STAND or seated else ("Glide" if _wing_moving else "Flap")
 	if not player.has_animation(clip):
 		return
 	if was == WING_FOLD and not instant and player.has_animation("Unfold"):
@@ -1458,8 +1459,57 @@ func _hold_gear() -> void:
 ## and hits move the spine, arms, head and weapon; the hips and legs keep the seated
 ## clip's pose (SaddlePose). Safe to call every frame: a rebuilt model gets a new one.
 func set_seated(on: bool) -> void:
-	seated = on
+	if on != seated:
+		seated = on
+		if wing_mode == WING_FLY:
+			_pose_wings(WING_FLY, false)
+		if not on:
+			settle_aura(0.0, 0.0)
 	_lay_lap()
+
+
+## How much lower than on foot the body sits in the saddle: its glow sits down with it.
+const SEAT_DROP := 0.5
+## The circles on the ground are this much wider round a mount.
+const MOUNT_CIRCLE := 1.4
+var _circles: Array[Node3D] = []
+var _circle_heights: Array[float] = []
+var _set_aura: Node3D
+var _aura_of := -1
+
+
+## In the saddle [param lift] over the ground ([param rest] with the mount standing still)
+## and [param back] behind the mount's middle: the circles of the set and god auras and the
+## +15 light's pool stay on the ground, round the mount's feet, instead of cutting through
+## it at the rider's. All 0: back on foot.
+func settle_aura(lift: float, rest: float, back := 0.0) -> void:
+	if _aura_of != dressed:
+		_aura_of = dressed
+		_circles.clear()
+		_circle_heights.clear()
+		_set_aura = null
+		for node in _body_nodes:
+			if not is_instance_valid(node) or node.is_queued_for_deletion() or node.get_parent() != self:
+				continue
+			var circle := node.get_node_or_null("Circle") as Node3D
+			if circle != null:
+				_circles.append(circle)
+				_circle_heights.append(circle.position.y)
+			elif node.get_node_or_null("Orbs") != null:
+				_set_aura = node as Node3D
+	for i in _circles.size():
+		if is_instance_valid(_circles[i]):
+			_circles[i].position = Vector3(0, _circle_heights[i] - lift, back)
+			_circles[i].scale = Vector3.ONE * (MOUNT_CIRCLE if seated else 1.0)
+	var drop := SEAT_DROP if seated else 0.0
+	# What floats over the head sits down with it (the mantra rings see to themselves).
+	if is_instance_valid(rune_pips):
+		rune_pips.position.y = -drop
+	if is_instance_valid(moon_sigil):
+		moon_sigil.position.y = LunarMoonSigil.AT.y - drop
+	if is_instance_valid(_set_aura):
+		_set_aura.position.y = -drop
+		EnhanceFx.ground_at(_set_aura, drop - rest if seated else 0.0)
 
 
 ## Long skirts lie over the lap in the saddle, and on the floor too (a stall keeper sits in
@@ -1471,8 +1521,12 @@ func _lay_lap() -> void:
 		_saddle.name = "SaddlePose"
 		_skeleton.add_child(_saddle)
 		_saddle.setup(self, _skeleton, anim)
-	if _lap != (dressed if on else 0):
-		_lap = dressed if on else 0
+	# (Astride and on the floor it lies differently: the sign tells them apart.)
+	var lap := (dressed if seated else -dressed) if on else 0
+	if _lap != lap:
+		if on and _lap != 0:
+			SeatedSkirt.wear(self, false)
+		_lap = lap
 		SeatedSkirt.wear(self, on)
 
 

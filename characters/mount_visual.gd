@@ -55,8 +55,9 @@ var _lod_frame := 0
 var _lod_time := 0.0
 ## Rider hip lowered below the saddle point (the seated clip's hips sit this high).
 const RIDE_HIP := 0.13
-## Rider set back by this: the seated clip's hips sit that far in front of its feet's root.
-const RIDE_BACK := 0.24
+## Rider set back by this: the held hips (SaddlePose) sit 0.31 in front of the rider's root,
+## and so 0.06 behind the saddle point, in the middle of the saddle.
+const RIDE_BACK := 0.37
 ## A part this small (largest scale axis) is a detail the far LOD hides.
 const DETAIL_SIZE := 0.14
 
@@ -363,7 +364,7 @@ static func _show_shadow(owner: Node3D, on: bool) -> void:
 
 
 ## One riding frame for a rider on `mount` (Hero._ride_step, Companion): the mount turns
-## with the rider and gallops with its speed, the rider sits (HeroVisual.set_seated,
+## with the rider and gallops with its speed, the rider sits astride (HeroVisual.set_seated,
 ## SaddlePose) on the bobbing saddle in `upper` (its ready stance; attacks and skills
 ## play over it on the upper body), wings never beating. Returns the rider's lift.
 static func carry(mount: MountVisual, visual: HeroVisual, facing: float, speed: float, top_speed: float, upper: String) -> float:
@@ -373,6 +374,7 @@ static func carry(mount: MountVisual, visual: HeroVisual, facing: float, speed: 
 	visual.set_wing_moving(false)
 	visual.play(upper, 0.2)
 	visual.position = Vector3(0, mount.seat_height() - RIDE_HIP, 0) + Basis(Vector3.UP, facing) * Vector3(0, 0, mount.seat.position.z - RIDE_BACK)
+	visual.settle_aura(visual.position.y, mount.seat.position.y - RIDE_HIP, RIDE_BACK - mount.seat.position.z if mount.id != "sky_dragon" else 0.0)
 	if visual.model != null:
 		visual.model.rotation.x = 0.0
 	return visual.position.y

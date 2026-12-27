@@ -91,7 +91,7 @@ func _process(delta: float) -> void:
 		return
 	_time += delta
 	_frame += 1
-	var sits := is_instance_valid(_visual) and String(_visual.get("current")) == "Sit_Floor_Idle"
+	var sits := is_instance_valid(_visual) and (String(_visual.get("current")) == "Sit_Floor_Idle" or bool(_visual.get("seated")))
 	_drop = move_toward(_drop, SIT_DROP if sits else 0.0, delta * 1.6)
 	if _cheap and _frame % 2 == 1:
 		return

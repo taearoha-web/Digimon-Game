@@ -1433,7 +1433,9 @@ func _tick_pet_quest() -> void:
 		if _arrow_lift_timer <= 0.0:
 			_arrow_lift_timer = 0.5
 			_arrow_lift = ARROW_Y if hero.visual == null else maxf(ARROW_Y, hero.visual.head_top() + ARROW_CLEAR)
-		pet_quest_arrow.global_position = hero.global_position + dir * 0.3 + Vector3(0, _arrow_lift + sin(Time.get_ticks_msec() * 0.004) * 0.1, 0)
+		# In the saddle (or on flying wings) the head is that much higher.
+		var up := hero.visual.position.y if hero.visual != null else 0.0
+		pet_quest_arrow.global_position = hero.global_position + dir * 0.3 + Vector3(0, _arrow_lift + up + sin(Time.get_ticks_msec() * 0.004) * 0.1, 0)
 		pet_quest_arrow.rotation.y = atan2(dir.x, dir.z)
 
 

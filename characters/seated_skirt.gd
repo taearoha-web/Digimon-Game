@@ -59,7 +59,7 @@ static func wear(visual: HeroVisual, on: bool) -> void:
 
 
 static func _bent(mesh: Mesh, mi: MeshInstance3D, attach: Node3D, visual: HeroVisual) -> Mesh:
-	var key := [mesh, "%d:%d" % [int(visual.look.get("gender", 0)), ChibiBodies.index(visual.look)]]
+	var key := [mesh, "%d:%d:%d" % [int(visual.look.get("gender", 0)), ChibiBodies.index(visual.look), int(visual.seated)]]
 	if _cache.has(key):
 		return _cache[key]
 	# The hip joint, the knees and the toes where this mesh was drawn.
