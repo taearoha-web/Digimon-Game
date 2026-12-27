@@ -256,16 +256,32 @@ func _landmarks() -> void:
 	for p in spots:
 		tree(p, rng.randf_range(3.2, 4.4))
 	_rim(rng)
-	# N: the star temple under its waterfall.
+	# N: the star temple: a starry dome under its golden ring, the stair of crystal rising
+	# from beside it, the star pools along the way.
 	var t := _flat(P.TEMPLE)
-	fill(PackedVector2Array([t + Vector2(-17, 6), t + Vector2(-13, -20), t + Vector2(0, -26), t + Vector2(13, -20), t + Vector2(17, 6)]), Color("9aa7b8"))
+	for x: float in [-6.9, 6.9]:
+		plate(Rect2(x - 2.6, -69.0, 5.2, 20.0), 1.0, WALL)
+		plate(Rect2(x - 1.9, -68.3, 3.8, 18.6), 0.7, Color("3550c8"))
+		for k in 4:
+			star(Vector2(x + (0.7 if k % 2 else -0.6), -65.5 + k * 4.4), 0.9, Color("fff3a8"))
+	for k in 8:
+		box(t + Vector2(17.5 - k * 1.7, 1.0 - k * 2.3), Vector2(4.6, 1.5), Color("a8ecff").lerp(Color("e2c8ff"), k / 7.0))
+	box(t + Vector2(0, 5), Vector2(30, 7), WALL.darkened(0.05))
+	box(t + Vector2(0, 0.8), Vector2(31, 3), Color("4a5fd8"))
 	for x: float in [-9.0, 9.0]:
-		box(t + Vector2(x, -7), Vector2(4.2, 26), WATER)
-		box(t + Vector2(x, -7), Vector2(1.4, 26), WATER_LIGHT)
-	for x: float in [-6.5, 6.5]:
-		tower(t + Vector2(x, 7), 4.0, 13.0, Color("8f6fe0"))
-	tower(t + Vector2(0, 9), 7.0, 14.0, Color("7a5bd6"))
-	star(t + Vector2(0, -17), 4.0, GOLD)
+		tower(t + Vector2(x, 8), 3.4, 13.0, Color("3a48c0"))
+	box(t + Vector2(0, 2.5), Vector2(14, 12), WALL)
+	for x: float in [-5.0, -1.8, 1.8, 5.0]:
+		box(t + Vector2(x, 4.5), Vector2(1.1, 8), WALL.darkened(0.1))
+	var dome := PackedVector2Array()
+	for k in 15:
+		dome.append(t + Vector2(0, -3.0) + Vector2.from_angle(PI + PI * k / 14.0) * Vector2(7.2, 8.0))
+	fill(dome, Color("3a48c0"))
+	for spot: Vector2 in [Vector2(-3.6, -5.2), Vector2(0.2, -7.6), Vector2(3.4, -5.0)]:
+		star(t + spot, 1.3, GOLD)
+	for ring_part: Array in [[4.6, GOLD], [3.5, Color("4b7f63")]]:
+		disc(t + Vector2(0, -15.6), ring_part[0], ring_part[1])
+	star(t + Vector2(0, -15.6), 3.0, Color("fff3a8"), 8)
 	# W: the academy.
 	var a := _flat(P.ACADEMY)
 	for x: float in [-8.0, 8.0]:
@@ -292,10 +308,10 @@ func _landmarks() -> void:
 	for x: float in [-10.0, 10.0]:
 		tower(g + Vector2(x, 3), 5.4, 15.0, Color("d8404e"), WALL.darkened(0.03))
 	tower(g + Vector2(0, 1), 8.0, 19.0, Color("c0303f"))
-	var k := 0
+	var flown := 0
 	for guild in WorldPlayers.GUILDS:
-		flag(g + Vector2(-7.5 + k * 5.0, -8.5), 7.0, WorldPlayers.GUILD_COLORS[guild])
-		k += 1
+		flag(g + Vector2(-7.5 + flown * 5.0, -8.5), 7.0, WorldPlayers.GUILD_COLORS[guild])
+		flown += 1
 	# SW: the lake and its mushroom houses.
 	var lake := _flat(P.LAKE)
 	disc(lake, P.LAKE_R + 1.4, Color("f3e2b0"))
@@ -307,30 +323,38 @@ func _landmarks() -> void:
 	for n in 6:
 		var at := lake + Vector2.from_angle(TAU * (n + 0.75) / 6.0) * Vector2(20.5, 19.0)
 		mushroom(at + Vector2(0, 3), 5.6, caps[n])
+	mushroom(lake + Vector2(-9.5, 5.0), 8.5, Color("e8423c"))
 	# NW: the glowing wood, its spring, the pet pen.
 	var wood := Vector2(-64, -58)
 	for p: Vector2 in [Vector2(-18, -14), Vector2(-8, -21), Vector2(8, -19), Vector2(17, -11), Vector2(-22, -2), Vector2(-13, 2), Vector2(14, 3)]:
 		tree(wood + p, 5.4, Color("2f9d84"), Color("8ff0c0"))
+	# (The moon stands in the spring's water.)
 	var spring := _flat(P.SPRING)
-	disc(spring, 6.0, WATER, 0.8)
-	disc(spring, 3.6, WATER_LIGHT, 0.8)
-	for x: float in [-4.0, 0.0, 4.0]:
-		crystal(spring + Vector2(x, 1.0 - absf(x) * 0.3), 6.5 - absf(x) * 0.5, Color("6ee7ff"))
+	disc(spring, 6.0, Color("d9d0ee"), 0.8)
+	disc(spring, 4.9, Color("6c9cfa"), 0.8)
+	disc(spring + Vector2(0, -3.4), 4.3, Color("fff8d8"))
+	disc(spring + Vector2(1.6, -4.3), 3.3, Color("4f9d8a"))
 	var pen := _flat(P.PET_PEN)
 	plate(Rect2(pen - PetPen.HALF, PetPen.HALF * 2.0), 1.5, Color("8a6a40"))
 	plate(Rect2(pen - PetPen.HALF, PetPen.HALF * 2.0).grow(-1.0), 1.0, Color("b5e08a"))
 	# The plaza: the four pavilions and the Tree of Light over its stream.
-	for h in [[P.ELDER_HOUSE, Color("e0a83c")], [P.HEAL_SPRING, Color("6ec6ff")], [P.VAULT, Color("b98a5a")], [P.REWARD_HOUSE, Color("ff9a5c")]]:
+	for h in [[P.ELDER_HOUSE, Color("e8763c")], [P.HEAL_SPRING, Color("7fd8f0")], [P.VAULT, Color("5a48c0")], [P.REWARD_HOUSE, Color("e8405c")]]:
 		house(_flat(h[0]) + Vector2(0, 3), 9.0, h[1])
-	disc(Vector2.ZERO, 11.0, WATER)
-	disc(Vector2.ZERO, 8.4, Color("8fce7c"))
-	fill(PackedVector2Array([Vector2(-4.2, 5.5), Vector2(-1.9, -4), Vector2(1.9, -4), Vector2(4.2, 5.5), Vector2(0, 3.6)]), Color("9a6b42"))
-	for leaf in [[Vector2(-8, -9), 7.0], [Vector2(8, -9), 7.0], [Vector2(0, -7), 7.5], [Vector2(-5, -16), 7.0], [Vector2(5, -16), 7.0], [Vector2(0, -20), 6.0]]:
+	disc(Vector2.ZERO, 11.0, WALL)
+	disc(Vector2.ZERO, 10.0, Color("8fce7c"))
+	disc(Vector2(0, 1.5), 7.6, WATER)
+	fill(PackedVector2Array([Vector2(-4.6, 5.5), Vector2(-1.9, -4), Vector2(1.9, -4), Vector2(4.6, 5.5), Vector2(0, 3.6)]), Color("9a6b42"))
+	disc(Vector2(0, -0.4), 1.2, Color("ff9ad0"))
+	# Its crown: jade below, gold over it, blossom at the top, and wisteria hanging from it.
+	for k in 11:
+		var x := -11.0 + k * 2.2
+		line(PackedVector2Array([Vector2(x, -7.0), Vector2(x, -1.2 - 2.4 * absf(sin(k * 1.7)))]), 1.3, Color("b06ae8") if k % 2 else Color("ff9ad8"))
+	for leaf in [[Vector2(-8, -9), 6.6], [Vector2(8, -9), 6.6], [Vector2(0, -8), 7.2], [Vector2(-5, -15), 6.8], [Vector2(5, -15), 6.8], [Vector2(0, -20), 6.0]]:
 		disc(leaf[0], leaf[1], Color("4fae5e"))
-	for leaf in [[Vector2(-8, -11), 5.2], [Vector2(8, -11), 5.2], [Vector2(-1, -9), 5.6], [Vector2(-5, -18), 5.2], [Vector2(4, -18), 5.2]]:
-		disc(leaf[0], leaf[1], Color("8bdc74"))
-	for spark: Vector2 in [Vector2(-10, -8), Vector2(-4, -13), Vector2(3, -8), Vector2(9, -13), Vector2(0, -21), Vector2(6, -19), Vector2(-7, -19)]:
-		disc(spark, 1.5, Color("fff3a8"))
+	for leaf in [[Vector2(-8, -11), 5.0, Color("8bdc74")], [Vector2(8, -11), 5.0, Color("8bdc74")], [Vector2(-1, -10), 5.4, Color("8bdc74")], [Vector2(-5, -17), 5.0, Color("d8e060")], [Vector2(4, -17), 5.0, Color("d8e060")], [Vector2(0, -22), 4.6, Color("ffb09a")]]:
+		disc(leaf[0], leaf[1], leaf[2])
+	for spark: Vector2 in [Vector2(-10, -9), Vector2(-4, -13), Vector2(3, -9), Vector2(9, -13), Vector2(6, -18), Vector2(-7, -18)]:
+		disc(spark, 1.3, Color("fff3a8"))
 	# S: the great gate.
 	var gate_at := _flat(P.GATE)
 	for x: float in [-6.5, 6.5]:

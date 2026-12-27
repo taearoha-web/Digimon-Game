@@ -40,6 +40,9 @@ func _ready() -> void:
 	for node in players:
 		var p := node as FieldPlayer
 		var s := WorldPlayers.state(p.world_index, WorldPresence.clock())
+		if String(s.doing) != p.doing:
+			# Its errand or session ended since the village last looked who is there.
+			s = WorldPlayers.state(p.world_index, WorldPresence.clock() - WorldPresence.CHECK - 1.0)
 		check(p.doing in ["stall", "errand"] and String(s.doing) == p.doing and String(s.place) == "town", "%s in the village keeps a stall or runs an errand (%s, %s)" % [p.member.name, p.doing, s.doing])
 		if p.doing == "errand":
 			check(p.on_errand() and p.errand == String(s.errand), "%s is on its %s errand" % [p.member.name, s.errand])
