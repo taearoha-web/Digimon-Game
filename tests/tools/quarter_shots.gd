@@ -157,6 +157,15 @@ func _people() -> void:
 	door.position = TownPlan.HALL_DOOR
 	door.rotation.y = -PI * 0.75
 	add_child(door)
+	var board := NoticeBoard.new()
+	board.position = TownPlan.NOTICE
+	board.rotation.y = atan2(TownPlan.START.x - TownPlan.NOTICE.x, TownPlan.START.z - TownPlan.NOTICE.z)
+	add_child(board)
+	board.setup("daily", "กระดานเควสต์รายวัน", &"mage", "งานประจำวัน")
+	var stone := WarpStone.new()
+	stone.position = TownPlan.WARP
+	add_child(stone)
+	stone.setup("warp", "เสาวาร์ป", &"mage", "จุดวาร์ปข้ามแมพ / กลับเมือง")
 	door.setup("hall_door", "ประตูโถงกิลด์", &"warrior", "เฉพาะสมาชิกกิลด์")
 
 
