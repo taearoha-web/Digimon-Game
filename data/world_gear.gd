@@ -1036,6 +1036,9 @@ const FOX_SLOT := 6
 
 
 static func _edge(c: int) -> float:
+	if _edges.is_empty():
+		# (Asked before this script's own statics were set: without a start the loop never ends.)
+		_edges.append(0.0)
 	while _edges.size() <= c + 1:
 		var w := _edges[_edges.size() - 1]
 		_edges.append(w + clampf(w * CHUNK_GROWTH, CHUNK_MIN, CHUNK_MAX))
