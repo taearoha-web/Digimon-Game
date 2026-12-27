@@ -19,6 +19,8 @@ signal chat_requested()
 ## A tap on the 3D world that did not turn the camera (Zone.player_at picks who is there).
 signal world_tapped(position: Vector2)
 signal interact_pressed()
+## The minimap tapped in the town: the town map (TownMapScreen).
+signal town_map_requested()
 ## A real party member's card was tapped (Online): their id.
 signal online_member_tapped(id: String)
 ## The maze's live board was tapped: the full board (the game menu's MazeBoardView tab).
@@ -193,6 +195,8 @@ var _mount_row: HBoxContainer
 var _mount_chip: PanelContainer
 var _mount_shown := -1
 var minimap: Minimap
+## Over the minimap in the town only (elsewhere a finger there turns the camera).
+var _map_button: Button
 ## The chat / online / gold / menu row at the top right.
 var _top_row: HBoxContainer
 ## The left column under the hero panel: buffs, party cards, wing chips.
@@ -280,6 +284,7 @@ func bind(p_zone: Zone) -> void:
 	_timer_elapsed = 0.0
 	minimap.zone = zone
 	minimap.visible = true
+	_map_button.visible = zone.is_town
 	# One link to the current hero (bind runs for every zone), and a thumb that is
 	# still on the stick keeps steering the new hero straight away.
 	if _stick_link.is_valid() and joystick.input_changed.is_connected(_stick_link):
@@ -955,6 +960,18 @@ func _build_status(frame: Control) -> void:
 	minimap.offset_top = 102
 	minimap.offset_bottom = 242
 	frame.add_child(minimap)
+	_map_button = Button.new()
+	_map_button.name = "TownMapButton"
+	_map_button.focus_mode = Control.FOCUS_NONE
+	for state in ["normal", "hover", "pressed", "disabled", "focus"]:
+		_map_button.add_theme_stylebox_override(state, StyleBoxEmpty.new())
+	_map_button.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	UIUtil.any_finger(_map_button)
+	_map_button.pressed.connect(func() -> void:
+		AudioManager.play_ui(&"ui_click")
+		town_map_requested.emit())
+	_map_button.visible = false
+	minimap.add_child(_map_button)
 
 ## The world chat (WorldChat): along the bottom edge just right of the joystick's resting
 ## place, clear of the skill row; it never takes a tap.

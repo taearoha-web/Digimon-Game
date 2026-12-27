@@ -66,11 +66,11 @@ func _ready() -> void:
 	# "market" as the seventh argument: the follow camera walking the market street east
 	# and back west, and turned sideways at both stall rows (the booths in its way fade).
 	if args.size() > 6 and args[6] == "market":
-		var walk := [[Vector3(22, 0.2, 0), -PI * 0.5, "east_entry"], [Vector3(34, 0.2, 2.0), -PI * 0.5, "east_mid"],
-			[Vector3(56, 0.2, -2.0), -PI * 0.5, "east_far"], [Vector3(62, 0.2, 0), PI * 0.5, "west_far"],
-			[Vector3(47, 0.2, 2.5), PI * 0.5, "west_mid"], [Vector3(46, 0.2, 2.0), 0.0, "side_north"],
-			[Vector3(50, 0.2, -2.0), PI, "side_south"], [Vector3(31, 0.2, -3.5), 0.0, "side_north_row"],
-			[Vector3(53, 0.2, 3.5), PI, "side_south_row"]]
+		var walk := [[Vector3(42, 0.2, 0), -PI * 0.5, "east_entry"], [Vector3(62, 0.2, 2.0), -PI * 0.5, "east_mid"],
+			[Vector3(92, 0.2, -2.0), -PI * 0.5, "east_far"], [Vector3(104, 0.2, 0), PI * 0.5, "west_far"],
+			[Vector3(76, 0.2, 2.5), PI * 0.5, "west_mid"], [Vector3(74, 0.2, 2.0), 0.0, "side_north"],
+			[Vector3(80, 0.2, -2.0), PI, "side_south"], [Vector3(56, 0.2, -3.5), 0.0, "side_north_row"],
+			[Vector3(86, 0.2, 3.5), PI, "side_south_row"]]
 		for w in walk:
 			zone.hero.global_position = w[0]
 			zone.camera_rig.set_yaw_behind(w[1])
@@ -94,7 +94,7 @@ func _ready() -> void:
 	_talk_near(zone, 3)
 	await _wait(0.6)
 	await _shot("plaza")
-	zone.hero.global_position = Vector3(22, 0.2, 1.0)
+	zone.hero.global_position = Vector3(40, 0.2, 1.0)
 	zone.camera_rig.snap_to_target()
 	for k in 3:
 		zone.presence.chat_once()
@@ -103,7 +103,7 @@ func _ready() -> void:
 	_talk_near(zone, 2)
 	await _wait(0.6)
 	await _shot("street")
-	zone.hero.global_position = Vector3(46, 0.2, 1.0)
+	zone.hero.global_position = Vector3(74, 0.2, 1.0)
 	zone.camera_rig.snap_to_target()
 	await _wait(3.0)
 	await _shot("stalls")

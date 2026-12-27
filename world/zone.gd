@@ -405,10 +405,30 @@ const AWAKE_RADIUS := [36.0, 44.0, 72.0]
 var _lod_timer := 0.0
 
 
+## A villager farther than this from the camera is not drawn (each is a dressed body of some
+## 16 000 triangles, and the town has more than twenty); it comes back NPC_BACK metres nearer.
+const NPC_VIEW := 55.0
+const NPC_BACK := 3.0
+
+
+## Hides the town's villagers far from the camera (never one the hero stands with), a few
+## times a second and after a jump. The board, the warp crystal and the hall's door stay: they
+## are small, and solid.
+func _hide_far_villagers(from: Vector3) -> void:
+	for npc in npcs:
+		if npc.visual == null:
+			continue
+		var limit := NPC_VIEW if npc.visible else NPC_VIEW - NPC_BACK
+		var near: bool = is_instance_valid(hero) and npc.global_position.distance_to(hero.global_position) < Npc.RADIUS * 3.0
+		npc.set_far(not near and npc.global_position.distance_to(from) > limit)
+
+
 func _update_anim_lod() -> void:
 	var camera := get_viewport().get_camera_3d()
 	if camera == null:
 		return
+	if is_town:
+		_hide_far_villagers(camera.global_position)
 	var limit: float = ANIM_RADIUS[clampi(GameSettings.quality, 0, 2)]
 	var from := camera.global_position
 	for node in get_tree().get_nodes_in_group("anim_lod"):
@@ -470,6 +490,7 @@ func _process(delta: float) -> void:
 		_weather.global_position = Vector3(hero.global_position.x, _weather.position.y, hero.global_position.z)
 	if is_town:
 		_tick_pet_quest()
+		_tick_walk(delta)
 		return
 	if is_hall:
 		return
@@ -944,10 +965,15 @@ func _build_town() -> void:
 	# The door to the guild halls at the foot of the keep's steps (members only).
 	var door := HallDoor.new()
 	door.position = TownPlan.HALL_DOOR
-	door.rotation.y = -PI * 0.75
+	door.rotation.y = TownPlan.HALL_DOOR_YAW
 	add_child(door)
 	door.setup("hall_door", "ประตูโถงกิลด์", &"warrior", "เฉพาะสมาชิกกิลด์")
 	npcs.append(door)
+	# Everyone who walks the town goes round all that is solid in it (TownPlan.route).
+	TownPlan.survey(town.solids + TownPlan.standing(self, town._body))
+	await _slice()
+	TownPlan.learn_ways()
+	await TownFolk.build(town)
 
 
 ## The guild hall (GuildHall): the room in the guild's colours, the steward, the notice
@@ -1019,7 +1045,7 @@ func hall_mates() -> Array[HallMate]:
 ## The villagers: role, name, class, title, where they stand, "" (their looks are the
 ## role's, Npc), the point they face. The services of every day stand round the plaza, the
 ## others before their own buildings in their quarters (TownPlan).
-func _villagers() -> Array:
+static func _villagers() -> Array:
 	var P := TownPlan
 	var tree := Vector3.ZERO
 	var square := P.PORTALS
@@ -1290,6 +1316,63 @@ var _arrow_lift := ARROW_Y
 var _arrow_lift_timer := 0.0
 
 
+## The way to the pet keeper the arrow over the hero's head shows.
+var _quest_walk := TownWalk.new()
+const GuideArrow := preload("res://world/guide_arrow.gd")
+## The gold arrow at the feet of a hero walking by itself (Hero.walk_to).
+var walk_arrow: GuideArrow
+
+
+## Seconds the camera stays as the player turned it during such a walk.
+const WALK_CAMERA_REST := 3.0
+var _walk_yaw := NAN
+var _walk_hands_off := 0.0
+
+
+func _tick_walk(delta: float) -> void:
+	if not hero.walking_to.is_finite():
+		_walk_yaw = NAN
+		_walk_hands_off = 0.0
+		if walk_arrow != null:
+			walk_arrow.visible = false
+		return
+	if walk_arrow == null:
+		walk_arrow = GuideArrow.new()
+		add_child(walk_arrow)
+	var next := hero.walk_point()
+	walk_arrow.point(hero.global_position, next, next != hero.walking_to)
+	# The camera comes round behind the hero, unless the player turned it a moment ago.
+	if is_finite(_walk_yaw) and absf(angle_difference(camera_rig.yaw, _walk_yaw)) > 0.002:
+		_walk_hands_off = WALK_CAMERA_REST
+	_walk_hands_off -= delta
+	if _walk_hands_off <= 0.0:
+		camera_rig.set_yaw_behind(lerp_angle(camera_rig.yaw, hero.facing() + PI, 1.0 - exp(-1.4 * delta)))
+	_walk_yaw = camera_rig.yaw
+
+
+## Moves the hero at once to `spot` in the town (the town map's "ไปทันที"), looking at `look`:
+## free ground beside it, the party and the camera along.
+func jump_to(spot: Vector3, look := Vector3.INF) -> void:
+	hero.stop_walk()
+	Online.stop_follow()
+	hero.set_target(null)
+	var at := TownPlan.free_near(Vector3(spot.x, 0.0, spot.z))
+	hero.global_position = at + Vector3(0, 0.1, 0)
+	hero.velocity = Vector3.ZERO
+	var ahead := (look - at) if look.is_finite() else -at
+	if Vector2(ahead.x, ahead.z).length() > 0.1:
+		hero.set_facing(atan2(ahead.x, ahead.z))
+		camera_rig.set_yaw_behind(atan2(ahead.x, ahead.z) + PI)
+	camera_rig.snap_to_target()
+	for k in companions.size():
+		if is_instance_valid(companions[k]):
+			var beside := Vector3.BACK.rotated(Vector3.UP, hero.facing() + PI + (float(k) - float(companions.size() - 1) * 0.5) * 0.7) * 2.6
+			companions[k].global_position = TownPlan.free_near(at + beside, 0.4) + Vector3(0, 0.1, 0)
+			companions[k].velocity = Vector3.ZERO
+	_hide_far_villagers(at)
+	_update_interact()
+
+
 func _tick_pet_quest() -> void:
 	_pet_quest_timer -= get_process_delta_time()
 	if _pet_quest_timer > 0.0 and (pet_quest_arrow == null or not pet_quest_arrow.visible):
@@ -1302,14 +1385,18 @@ func _tick_pet_quest() -> void:
 		Game.say("เควสต์ใหม่: %s — %s" % [PetData.QUEST_NAME, PetData.QUEST_TEXT], &"quest")
 	var to := PetPen.KEEPER - hero.global_position
 	to.y = 0.0
-	var show := open and to.length() > ARROW_NEAR
+	# (Not over the arrow of a walk the hero is on: _tick_walk.)
+	var show := open and to.length() > ARROW_NEAR and not hero.walking_to.is_finite()
 	if show and pet_quest_arrow == null:
 		pet_quest_arrow = _make_quest_arrow()
 	if pet_quest_arrow == null:
 		return
 	pet_quest_arrow.visible = show
 	if show:
-		var dir := to.normalized()
+		# To the next corner on the way there, round the houses.
+		var dir := _quest_walk.next(hero.global_position, PetPen.KEEPER) - hero.global_position
+		dir.y = 0.0
+		dir = dir.normalized() if dir.length() > 0.1 else to.normalized()
 		# Over the hero's head (the hero's body would hide it on the ground ahead), clear of
 		# whatever it wears there (a tall helm or hat: HeroVisual.head_top) and centred over
 		# it, so big wings (★500: up to the sides of the head) don't swallow it.

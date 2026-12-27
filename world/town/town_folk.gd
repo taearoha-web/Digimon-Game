@@ -109,3 +109,5 @@ func _look(one: Node3D) -> void:
 	if one.visible == far:
 		one.visible = not far
 		one.process_mode = Node.PROCESS_MODE_DISABLED if far else Node.PROCESS_MODE_INHERIT
+		if one is Villager and (one as Villager).visual is HeroVisual:
+			((one as Villager).visual as HeroVisual).rest(far)

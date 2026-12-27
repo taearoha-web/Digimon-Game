@@ -267,12 +267,10 @@ static func _blossom_tree(k: TownKit, tones: Array, seed_value: int) -> void:
 		Kit.strand(k, Vector3(p[0], p[1], p[2]), p[3], (tones[0] as Color).darkened(0.06), tones[2], 0.34)
 
 
-## Threads of flowers and little lights over the walk, high enough to walk and look under.
+## Threads of little lights over the walk, high enough to walk and look under.
 static func _garlands(k: TownKit) -> void:
-	for z: float in [54.6, 78.2]:
-		Kit.garland(k, Vector3(-5.6, 7.0, z), Vector3(5.6, 7.0, z), 0.5, [Color("ff8fb8"), Color("fff2f6"), Color("ffd35c"), Color("fff2f6")], 0.11, 30)
-	for z: float in [48.7, 60.5, 72.3, 84.1, 95.4]:
-		Kit.bulbs(k, Vector3(-6.0, 6.4, z), Vector3(6.0, 6.4, z), [Color("ffd98a"), Color("fff0c0"), Color("ffc8ec")], 0.35, 0.22)
+	for z: float in [48.7, 72.3, 95.4]:
+		Kit.bulbs(k, Vector3(-6.0, 6.9, z), Vector3(6.0, 6.9, z), [Color("ffd98a"), Color("fff0c0"), Color("ffc8ec")], 0.35, 0.22)
 
 
 ## Where the channels begin and end: round marble basins, water welling up in them.

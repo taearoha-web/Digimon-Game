@@ -84,8 +84,10 @@ const PORTAL_GATES := {
 const RING := Vector3(56, 0, 56)
 const RING_R := 9.0
 const GUILD_HALL := Vector3(90, 0, 90)
-## The door to the guild halls (HallDoor) at the castle's foot, between the registrars.
+## The door to the guild halls (HallDoor) at the castle's foot, between the registrars; it
+## looks at the plaza.
 const HALL_DOOR := Vector3(80, 0, 80)
+const HALL_DOOR_YAW := -PI * 0.75
 
 # --- The lake village (SW) ------------------------------------------------------------------
 const LAKE := Vector3(-66, 0, 66)
@@ -135,6 +137,43 @@ const PROMENADE: Array[Vector2] = [
 	Vector2(-18, 100), Vector2(-38, 96), Vector2(-52, 90), Vector2(-68, 86), Vector2(-86, 68), Vector2(-88, 46), Vector2(-82, 22), Vector2(-78, 0),
 	Vector2(-82, -22), Vector2(-90, -40), Vector2(-86, -62), Vector2(-70, -80), Vector2(-52, -82), Vector2(-34, -92), Vector2(0, -84),
 ]
+
+## Where someone out for a stroll stops to look (WorldPresence's strolling players, the chat's
+## "which place is pretty"): the spot and what it looks at. The plaza and the market come more
+## than once, so more people stand there.
+const SIGHTS := [
+	{"id": "plaza", "at": Vector3(14, 0, 4), "face": Vector3(0, 0, 0)},
+	{"id": "plaza", "at": Vector3(-14, 0, 4), "face": Vector3(0, 0, 0)},
+	{"id": "plaza", "at": Vector3(4, 0, -16), "face": Vector3(0, 0, 0)},
+	{"id": "market", "at": Vector3(43, 0, -1.5), "face": Vector3(76, 0, 0)},
+	{"id": "market", "at": Vector3(98, 0, 1.5), "face": Vector3(76, 0, 0)},
+	{"id": "academy", "at": Vector3(-69, 0, 3), "face": ACADEMY},
+	{"id": "temple", "at": Vector3(4, 0, -77), "face": TEMPLE},
+	{"id": "portals", "at": Vector3(57, 0, -60), "face": Vector3(74.0, 0, -83.2)},
+	{"id": "arena", "at": Vector3(68, 0, 61), "face": RING},
+	{"id": "lake", "at": Vector3(-48, 0, 48), "face": LAKE},
+	{"id": "forest", "at": Vector3(-52, 0, -52), "face": SPRING},
+	{"id": "avenue", "at": Vector3(1.5, 0, 98), "face": Vector3(0, 0, 0)},
+	{"id": "harbour", "at": Vector3(98, 0, -40), "face": HARBOUR},
+	{"id": "lavender", "at": Vector3(96, 0, 40), "face": LAVENDER},
+	{"id": "orchard", "at": Vector3(38, 0, 96), "face": ORCHARD},
+	{"id": "flowers", "at": Vector3(-38, 0, 96), "face": FLOWERS},
+]
+
+
+## Where somebody stands at sight `k` of SIGHTS (`salt`: whoever it is, so two never share one
+## spot), and the way they look.
+static func sight_spot(k: int, salt := 0) -> Vector3:
+	var s: Dictionary = SIGHTS[posmod(k, SIGHTS.size())]
+	var at: Vector3 = s.at
+	var ahead := (s.face as Vector3 - at).normalized()
+	var side := Vector3(ahead.z, 0, -ahead.x)
+	return free_near(at + side * (float(posmod(salt, 5)) - 2.0) * 0.8 - ahead * float(posmod(salt / 5, 2)) * 1.2, 0.5)
+
+
+static func sight_face(k: int) -> Vector3:
+	var s: Dictionary = SIGHTS[posmod(k, SIGHTS.size())]
+	return (s.face as Vector3 - s.at as Vector3).normalized()
 
 
 ## The way a stall at `spot` faces: across the market street, onto the walkway.
@@ -226,25 +265,68 @@ static var _nodes: Array[Vector2] = []
 static var _links: Array = []
 
 
-## Something solid stands on the straight line from a to b (one that holds an end of the
-## line, or stands closer to it than CLEAR, is not in the way there).
+## What else is solid under `root`, in the form of `solids`: every shape a walker bumps into
+## that TownBuild did not put there itself (`but`, its own body): the board, the warp crystal,
+## the pet pen's fence, the festival's snowmen, a planted tree. A thing overhead and the floor
+## are none.
+static func standing(root: Node, but: Node = null) -> Array:
+	var out: Array = []
+	for node in root.find_children("*", "CollisionShape3D", true, false):
+		var at := node as CollisionShape3D
+		var body := at.get_parent() as StaticBody3D
+		if body == null or body == but or body.collision_layer & 1 == 0 or at.disabled:
+			continue
+		var where := at.global_transform
+		var c := Vector2(where.origin.x, where.origin.z)
+		var size := where.basis.get_scale()
+		var tall := 0.0
+		var found: Array = []
+		if at.shape is BoxShape3D:
+			var whole := (at.shape as BoxShape3D).size * size
+			tall = whole.y
+			found = [c, Vector2(whole.x, whole.z) * 0.5, where.basis.get_euler().y]
+		elif at.shape is CylinderShape3D:
+			tall = (at.shape as CylinderShape3D).height * size.y
+			found = [c, (at.shape as CylinderShape3D).radius * size.x]
+		elif at.shape is CapsuleShape3D:
+			tall = (at.shape as CapsuleShape3D).height * size.y
+			found = [c, (at.shape as CapsuleShape3D).radius * size.x]
+		elif at.shape is SphereShape3D:
+			tall = (at.shape as SphereShape3D).radius * 2.0 * size.y
+			found = [c, (at.shape as SphereShape3D).radius * size.x]
+		if not found.is_empty() and where.origin.y - tall * 0.5 < 1.6:
+			out.append(found)
+	return out
+
+
+## Something solid stands on the straight line from a to b, or closer to it than CLEAR. An
+## end of the line may stand closer than that (somebody leaning on a wall): then only the
+## solid itself is in the way; one that holds an end of the line never is.
 static func blocked(a: Vector2, b: Vector2) -> bool:
 	for s in solids:
 		var c: Vector2 = s[0]
+		var near := Geometry2D.get_closest_point_to_segment(c, a, b).distance_to(c)
 		if s.size() == 2:
-			var r: float = float(s[1]) + CLEAR
-			if a.distance_to(c) > r and b.distance_to(c) > r and Geometry2D.get_closest_point_to_segment(c, a, b).distance_to(c) < r:
+			var r: float = s[1]
+			if near >= r + CLEAR:
+				continue
+			var end := minf(a.distance_to(c), b.distance_to(c))
+			if end > r + CLEAR or (end > r and near < r):
 				return true
 			continue
-		var half: Vector2 = s[1] + Vector2(CLEAR, CLEAR)
-		if Geometry2D.get_closest_point_to_segment(c, a, b).distance_to(c) > half.length():
+		var solid: Vector2 = s[1]
+		if near > solid.length() + CLEAR * 1.5:
 			continue
 		var turn: float = s[2]
 		var p := (a - c).rotated(turn)
 		var q := (b - c).rotated(turn)
+		var half := solid + Vector2(CLEAR, CLEAR)
 		var box := Rect2(-half, half * 2.0)
 		if box.has_point(p) or box.has_point(q):
-			continue
+			half = solid
+			box = Rect2(-half, half * 2.0)
+			if box.has_point(p) or box.has_point(q):
+				continue
 		for e in [[Vector2(-1, -1), Vector2(1, -1)], [Vector2(1, -1), Vector2(1, 1)], [Vector2(1, 1), Vector2(-1, 1)], [Vector2(-1, 1), Vector2(-1, -1)]]:
 			if Geometry2D.segment_intersects_segment(p, q, e[0] * half, e[1] * half) != null:
 				return true
@@ -274,7 +356,7 @@ static func _survey() -> void:
 			if q.distance_to(p) < 3.0:
 				ok = false
 				break
-		if ok and not _inside(p):
+		if ok and not _inside(p, CLEAR):
 			_nodes.append(p)
 	_links = []
 	for i in _nodes.size():
@@ -287,12 +369,12 @@ static func _survey() -> void:
 				_links[j].append([i, d])
 
 
-static func _inside(p: Vector2) -> bool:
+static func _inside(p: Vector2, room := 0.4) -> bool:
 	for s in solids:
 		if s.size() == 2:
-			if p.distance_to(s[0]) < float(s[1]) + 0.4:
+			if p.distance_to(s[0]) < float(s[1]) + room:
 				return true
-		elif Rect2(-(s[1] as Vector2) - Vector2(0.4, 0.4), (s[1] as Vector2) * 2.0 + Vector2(0.8, 0.8)).has_point((p - (s[0] as Vector2)).rotated(s[2])):
+		elif Rect2(-(s[1] as Vector2) - Vector2(room, room), (s[1] as Vector2) * 2.0 + Vector2(room, room) * 2.0).has_point((p - (s[0] as Vector2)).rotated(s[2])):
 			return true
 	return false
 
@@ -367,6 +449,41 @@ static func route(from: Vector3, to: Vector3) -> Array[Vector3]:
 	return out
 
 
-## The next point to walk straight to on the way from `from` to `to`.
+## The next point to walk straight to on the way from `from` to `to` (someone who walks it
+## keeps a TownWalk instead: that looks the way up now and then, not at every step).
 static func way(from: Vector3, to: Vector3) -> Vector3:
 	return route(from, to)[0]
+
+
+## Works out the streets' corners now (Zone, once everything stands) rather than at the
+## first way asked for in play.
+static func learn_ways() -> void:
+	if _nodes.is_empty():
+		_survey()
+
+
+## Metres to walk from `from` to `to`.
+static func walk_length(from: Vector3, to: Vector3) -> float:
+	var total := 0.0
+	var here := Vector2(from.x, from.z)
+	for p in route(from, to):
+		total += here.distance_to(Vector2(p.x, p.z))
+		here = Vector2(p.x, p.z)
+	return total
+
+
+## Free ground at `spot` or the nearest to it: nothing solid within `room` metres.
+static func free_near(spot: Vector3, room := 0.8) -> Vector3:
+	var at := Vector2(spot.x, spot.z)
+	for ring in 10:
+		for k in (1 if ring == 0 else 12):
+			var p := at + Vector2.from_angle(TAU * k / 12.0) * float(ring)
+			if p.length() < RADIUS - 4.0 and not _inside(p, room):
+				return Vector3(p.x, spot.y, p.y)
+	return START
+
+
+## The spot before villager `npc` where one stands to talk to it, looking back at it. `face`:
+## the way it looks (radians).
+static func talk_spot(npc: Vector3, face: float, metres := 2.2) -> Vector3:
+	return free_near(npc + Vector3(sin(face), 0, cos(face)) * metres)

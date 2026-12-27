@@ -2322,7 +2322,7 @@ func _build_quests() -> void:
 			col.add_child(UIUtil.label("ความคืบหน้า: %d / %d  (%s)" % [int(Game.quest_state(id).get("progress", 0)), int(quest.count), MonsterData.get_monster(StringName(quest.target)).name], &"DimLabel"))
 		col.add_child(UIUtil.label("รางวัล: EXP %s • เหรียญ %s" % [PlayerStall.thousands(int(quest.exp)), PlayerStall.thousands(int(quest.gold))], &"DimLabel"))
 	# บทที่ 2 (StoryChapter2): the endgame chain from the scholar, ★200 to ★300.
-	box.add_child(UIUtil.label("%s (รับจาก%s ข้างเจดีย์ในหมู่บ้าน · ดาว 200-300)" % [StoryChapter2.TITLE, StoryChapter2.role_name("scholar")], &"SubHeaderLabel"))
+	box.add_child(UIUtil.label("%s (รับจาก%s ที่%s · ดาว 200-300)" % [StoryChapter2.TITLE, StoryChapter2.role_name("scholar"), TownPlan.district("temple").name], &"SubHeaderLabel"))
 	for id in StoryChapter2.ORDER:
 		var quest := StoryChapter2.get_quest(id)
 		var status := StoryChapter2.status(id)

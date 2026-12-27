@@ -17,7 +17,7 @@ func _on_star(level: int) -> void:
 	if level >= JobData.ASCEND_STARS and Game.adv() == JobData.GOD_ADV and AscensionData.step() == 0 and main != null:
 		if main.get("hud") != null:
 			main.hud.show_banner("ถึงดาว %d! %s เปิดแล้ว" % [JobData.ASCEND_STARS, AscensionData.TITLE])
-		Game.say("ไปหา%s ข้างปรมาจารย์ผู้เปลี่ยนชะตา เพื่อรับ%s (เปลี่ยนอาชีพขั้นที่ 6)" % [AscensionData.SAGE, AscensionData.TITLE], &"quest")
+		Game.say("ไปหา%s ที่%s ใกล้ปรมาจารย์ผู้เปลี่ยนชะตา เพื่อรับ%s (เปลี่ยนอาชีพขั้นที่ 6)" % [AscensionData.SAGE, TownPlan.district("academy").name, AscensionData.TITLE], &"quest")
 
 
 func _say(text: String, choices: Array = []) -> void:

@@ -149,6 +149,17 @@ static func _local_to(node: Node3D, root: Node3D) -> Transform3D:
 	return xf
 
 
+## Too far from the camera to be worth drawing (Zone._hide_far_villagers): the villager, its
+## name and its clip rest, all of them, until somebody comes near again.
+func set_far(far: bool) -> void:
+	if visible == not far:
+		return
+	visible = not far
+	process_mode = Node.PROCESS_MODE_DISABLED if far else Node.PROCESS_MODE_INHERIT
+	if visual != null:
+		visual.rest(far)
+
+
 func _process(_delta: float) -> void:
 	if marker and marker.visible:
 		marker.position.y = 4.0 + sin(Time.get_ticks_msec() * 0.005) * 0.15

@@ -4,6 +4,8 @@ extends CanvasLayer
 ## requirement the hero meets. Picking one travels there.
 
 signal warp_chosen(zone_id: StringName)
+## The town map asked for (its row is there in the town only).
+signal town_map_requested()
 
 var is_open := false
 var _root: Control
@@ -92,6 +94,8 @@ func _rebuild() -> void:
 	var here := ZoneData.get_zone(Game.current_zone)
 	_here.text = "ตอนนี้อยู่ที่ %s · เลเวลของเจ้า Lv.%d — ฟรีไม่เสียเหรียญ" % [here.name, level]
 	UIUtil.clear(_list)
+	if Game.current_zone == &"town":
+		_list.add_child(_map_row())
 	for id in destinations():
 		_list.add_child(_row(id, level))
 	# ดินแดนเทวาลัย: beyond the ★300 isle, outside the travel chain (HeavenRealmData).
@@ -100,6 +104,28 @@ func _rebuild() -> void:
 	_list.add_child(_row(FoxShrineData.ID, level))
 	# เขาวงกตหนึ่งในใต้หล้า: no field of the chain, open from Lv.100 at any hour.
 	_list.add_child(_row(MazeWar.ID, level))
+
+
+## The way to the town map: every service and quarter of the town, one tap away.
+func _map_row() -> Control:
+	var panel := UIUtil.panel(&"CardPanel")
+	var line := UIUtil.hbox(12)
+	panel.add_child(line)
+	line.add_child(UIUtil.label("เมือง", &"SmallLabel"))
+	var info := UIUtil.vbox(1)
+	info.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	line.add_child(info)
+	info.add_child(UIUtil.label("แผนที่เมือง", &"BoldLabel"))
+	var detail := UIUtil.label("ไปหา NPC และทุกย่านในเมืองได้ทันที ฟรี", &"SmallLabel")
+	detail.clip_text = true
+	detail.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+	info.add_child(detail)
+	var open := UIUtil.button("เปิดแผนที่", &"PrimaryButton", Vector2(130, 52))
+	open.pressed.connect(func() -> void:
+		close_warp()
+		town_map_requested.emit())
+	line.add_child(open)
+	return panel
 
 
 func _row(id: StringName, level: int) -> Control:

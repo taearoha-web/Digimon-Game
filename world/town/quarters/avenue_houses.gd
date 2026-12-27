@@ -76,11 +76,16 @@ static func _house(k: TownKit, s: Dictionary) -> void:
 		k.gable_wall(Vector3(0, top, 0), wide, rise, deep * 0.5, wall)
 		k.gable_wall(Vector3(0, top, 0), wide, rise, -deep * 0.5, wall)
 		k.gable(Vector3(0, top, 0), wide, deep, rise, cols, TownKit.TRIM_GOLD, 0.34, 0.5)
+		k.of(TownKit.PAINT, func() -> void:
+			Kit.eaves(k, Vector3(0, top, 0), wide, deep, rise, wall)
+			k.box(Vector3(0, top, -deep * 0.5), Vector3(wide, 0.16, 0.16), DARK))
+		Kit.pane(k, Vector3(0, top + 0.5, -deep * 0.5), Basis(Vector3.UP, PI), 1.0, 1.4, DARK)
 	else:
 		k.on(Vector3(0, top, 0), PI * 0.5, func() -> void:
 			k.gable_wall(Vector3.ZERO, deep, rise, wide * 0.5, wall)
 			k.gable_wall(Vector3.ZERO, deep, rise, -wide * 0.5, wall)
-			k.gable(Vector3.ZERO, deep, wide, rise, cols, TownKit.TRIM_GOLD, 0.34, 0.55))
+			k.gable(Vector3.ZERO, deep, wide, rise, cols, TownKit.TRIM_GOLD, 0.34, 0.55)
+			k.of(TownKit.PAINT, func() -> void: Kit.eaves(k, Vector3.ZERO, deep, wide, rise, wall, 0.34, 0.55)))
 	# Windows in the walls to both sides, and high in the gable of a long house.
 	for side: float in [-1.0, 1.0]:
 		var turn := Basis(Vector3.UP, side * PI * 0.5)
@@ -91,6 +96,8 @@ static func _house(k: TownKit, s: Dictionary) -> void:
 			Kit.pane(k, Vector3(side * wide * 0.5, low + 0.8, 0), turn, 0.9, 1.2, DARK)
 		if s.roof[2] == "side":
 			Kit.pane(k, Vector3(side * wide * 0.5, top + rise * 0.18, 0), turn, 0.95, 1.2, DARK)
+	for x: float in [-0.27, 0.27]:
+		Kit.pane(k, Vector3(x * w, 1.3, -front), Basis(Vector3.UP, PI), 0.95, 1.35, DARK)
 	# The door, its step and two pots.
 	var dx: float = s.door[0]
 	k.door(Vector3(dx, 0.3, front), UP, 1.25, 2.2, s.door[1], TownKit.TRIM_GOLD, DARK)
@@ -257,7 +264,7 @@ static func _round_house(k: TownKit, s: Dictionary) -> void:
 	k.of(TownKit.PAINT, func() -> void: k.box(Vector3(0, 0.14, r + 0.6), Vector3(2.3, 0.28, 1.0), TownKit.MARBLE.darkened(0.05)))
 	for side: float in [-1.0, 1.0]:
 		var a := side * 0.8
-		k.window(Vector3(sin(a) * r, 1.2, cos(a) * r) * Vector3(1.01, 1, 1.01), Basis(Vector3.UP, a), 1.0, 1.35, DARK)
+		k.window(Vector3(sin(a) * r, 1.2, cos(a) * r) * Vector3(1.035, 1, 1.035), Basis(Vector3.UP, a), 1.0, 1.35, DARK)
 		Kit.window_box(k, Vector3(sin(a) * r, 1.08, cos(a) * r) * Vector3(1.01, 1, 1.01), Basis(Vector3.UP, a), 1.5, blooms, int(side) + 3)
 		Kit.pot(k, Vector3(side * 1.4, 0, r + 0.85), 0.3, blooms, int(side) + 7)
 		k.lantern(Vector3(side * 1.05, 2.75, r + 0.35), TownKit.WARM_LIGHT, 0.85)
@@ -266,6 +273,8 @@ static func _round_house(k: TownKit, s: Dictionary) -> void:
 			Kit.pane(k, Vector3(sin(b) * r * 1.12, 3.6, cos(b) * r * 1.12), Basis(Vector3.UP, b), 0.95, 1.3, DARK)
 			Kit.window_box(k, Vector3(sin(b) * r * 1.12, 3.48, cos(b) * r * 1.12), Basis(Vector3.UP, b), 1.4, blooms, int(side) + 11)
 	Kit.climber(k, [Vector3(-1.4, 0.1, r * 0.98), Vector3(-1.35, 1.6, r * 0.98), Vector3(-0.8, 2.85, r * 1.1), Vector3(0.3, 3.05, r * 1.16), Vector3(1.2, 2.7, r * 1.02)], Vector3(0, 0, 1), blooms, 0.42, 3)
+	for a: float in [2.4, 3.9]:
+		Kit.pane(k, Vector3(sin(a) * r, 1.4, cos(a) * r) * Vector3(1.035, 1, 1.035), Basis(Vector3.UP, a), 1.0, 1.35, DARK)
 	# A dormer looking out of the hat, and a crooked chimney.
 	k.on(Vector3(0, h + 0.55, r * 0.72), 0.0, func() -> void:
 		k.block(Vector3(0, 0.55, -0.2), Vector3(1.5, 1.2, 1.6), wall, TownKit.PAINT)

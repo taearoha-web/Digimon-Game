@@ -250,6 +250,8 @@ func _steps() -> Array:
 		Game.deposit_gold(250000000)
 		main.storage._move_gold(true)]]])
 	out.append(["warp", func(): main.warp.open_warp(), func(): main.warp.close_warp()])
+	out.append(["town_map", func(): main.town_map.open_map(main.zone), func(): main.town_map.close_screen()])
+	out.append(["town_map_view", func(): main.town_map.open_map(main.zone, "at_lake"), func(): main.town_map.close_screen()])
 	out.append(["registry", func(): main.registry.open_screen(), func(): main.registry.close_screen()])
 	out.append(["pvp", func(): main.pvp_screen.open_lobby(), func(): main.pvp_screen.close_screen(), [["result", func(): main.pvp_screen.show_result(
 		{"won": true, "timeout": false, "opponent": "MoonlightWarrior", "opponent_level": 100, "rp_before": 980, "rp_after": 1012, "delta": 32, "gold": 125000, "exp": 98000, "streak": 12, "promoted": true, "item": "มังกรฟ้าคมดาบแห่งรัตติกาล +7"})]]])
@@ -391,7 +393,7 @@ func _news() -> void:
 func _close_all() -> void:
 	main.dialog.close()
 	main.menu.close_menu()
-	for screen in [main.warp, main.tower_screen, main.raid_screen, main.dungeon_screen, main.pvp_screen, main.pet_screen, main.shop, main.storage, main.trainer, main.registry, main.guild_screen, main.guildwar_screen]:
+	for screen in [main.warp, main.town_map, main.tower_screen, main.raid_screen, main.dungeon_screen, main.pvp_screen, main.pet_screen, main.shop, main.storage, main.trainer, main.registry, main.guild_screen, main.guildwar_screen]:
 		for how in ["close_screen", "close_warp", "close_shop", "close_storage", "close_trainer"]:
 			if screen != null and screen.has_method(how):
 				screen.call(how)

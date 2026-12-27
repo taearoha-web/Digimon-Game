@@ -14,6 +14,7 @@ extends RefCounted
 
 ## Effect shaders drawn on plain meshes.
 const MESH_SHADERS: Array[String] = [
+	"res://shaders/town_portal.gdshader",
 	"res://shaders/parasol_beam.gdshader",
 	# The class skills' painted toon shapes (combat/skill_art/_paint.gd).
 	"res://shaders/skill_paint.gdshader",
