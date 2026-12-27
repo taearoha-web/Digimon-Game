@@ -230,6 +230,7 @@ static func verify(text: String, ctx: Dictionary) -> Array[String]:
 			var ok := BossWorld.zones().any(func(z): return String(BossWorld.state(z, t).name) == bname and not bool(BossWorld.state(z, t).alive) and absf(float(BossWorld.state(z, t).respawn_at) - t - float(left)) <= 1.5)
 			if not ok:
 				bad.append("%s is not back in %s" % [bname, m.get_string(0)])
+	bad.append_array(town_problems(text))
 	if me.is_empty():
 		return bad
 	# Its own things.
@@ -278,6 +279,37 @@ static func verify(text: String, ctx: Dictionary) -> Array[String]:
 		var named := ChatLexicon.zones.keys().map(func(z): return String(ChatLexicon.zones[z].name)).filter(func(zn): return text.contains(zn))
 		if not named.is_empty() and not named.any(func(zn): return homes.has(zn)):
 			bad.append("%s does not live in %s" % [mname, named])
+	return bad
+
+
+## What `text` says of the town and is not so: a place told to lie where it does not
+## (TownGuide.where_text, compass), and the names of the old village's streets and yards.
+const OLD_TOWN := ["ลานซากุระ", "ต้นซากุระ", "ลานกลางเมือง", "ลานกลางหมู่บ้าน", "ย่านศาลเจ้า", "ย่านฝึกยุทธ์", "โดโจ", "ทางขึ้นศาลเจ้า", "ข้างเจดีย์", "สวนไผ่", "ทุ่งนา", "บ่อปลา", "หอกิลด์"]
+
+
+static func town_problems(text: String) -> Array[String]:
+	var bad: Array[String] = []
+	for word: String in OLD_TOWN:
+		if text.contains(word):
+			bad.append("%s is of the old village" % word)
+	# "<place>อยู่...ทิศ<way>" / "ไปทาง<way>": the way from the Tree of Light to it. The longest
+	# name first; a clause tells of the first place it names.
+	for clause in _re("clause", "[^|!?]+").search_all(text):
+		var line := clause.get_string(0)
+		var way := _re("compass", "ทิศ(ตะวันออกเฉียงเหนือ|ตะวันออกเฉียงใต้|ตะวันตกเฉียงเหนือ|ตะวันตกเฉียงใต้|ตะวันออก|ตะวันตก|เหนือ|ใต้)").search_all(line)
+		if way.is_empty():
+			continue
+		var said := {}
+		for m in way:
+			said[m.get_string(0)] = true
+		var told := {}
+		for p in TownGuide.places():
+			if line.contains(String(p.title)) or (p.kind == "view" and line.contains(String(p.name))):
+				told[TownGuide.compass(p.at)] = true
+				told[TownGuide.compass(Vector3(TownPlan.district(String(p.district)).center.x, 0, TownPlan.district(String(p.district)).center.y))] = true
+		for w: String in said:
+			if not told.is_empty() and not told.has(w):
+				bad.append("nothing it names lies to the %s" % w)
 	return bad
 
 

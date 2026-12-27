@@ -151,7 +151,9 @@ func _ready() -> void:
 	PropDressing.lotus(lotus)
 	var petals: int = lotus.batches.get("divine_petal:solid", {"transforms": []}).transforms.size()
 	check(petals > 40 and lotus.colliders.is_empty(), "lotus: fallen petals (%d), no colliders" % petals)
-	# The village at the phone default: street props off the villagers, stalls and walls.
+	# The town at the phone default: its quarters dress themselves (TownBuild), so none of
+	# these props are strewn there, and what stands in it keeps off the villagers, the stalls,
+	# the walkways and the gate.
 	GameSettings.quality = 1
 	Game.current_zone = &"town"
 	var zone := Zone.new()
@@ -160,30 +162,24 @@ func _ready() -> void:
 	add_child(zone)
 	await get_tree().physics_frame
 	await get_tree().physics_frame
-	var holder := zone.get_node("PropDressing")
-	var street := _origins(holder)
-	check(street.size() >= 15, "village: street props are placed (%d)" % street.size())
+	check(zone.get_node_or_null("PropDressing") == null, "the town: no strewn props")
+	check(TownPlan.solids.size() >= 15, "the town: what is solid in it is known (%d)" % TownPlan.solids.size())
 	var keep_off: Array = []
 	for npc in zone.npcs:
 		if npc is NoticeBoard or npc.role == "warp" or npc.visual == null:
 			continue
 		var front := Vector3(sin(npc.visual.rotation.y), 0, cos(npc.visual.rotation.y))
 		for spot in [npc.global_position, npc.global_position + front * 2.0]:
-			keep_off.append(Vector3(spot.x, spot.z, 2.0))
-	for stall in JapanVillage.STALLS:
-		keep_off.append(Vector3(stall.x, stall.z, 2.0))
-	keep_off.append(Vector3(0, 0, JapanVillage.PLAZA_RADIUS))
-	keep_off.append(Vector3(JapanVillage.GATE.x, JapanVillage.GATE.z, 6.0))
-	check(_inside(street, keep_off) == 0, "village: no prop on a villager, the spot in front of them, a stall, the plaza or the gate (%d)" % _inside(street, keep_off))
-	var boxes := PropDressing._collider_boxes(zone.get_node("Village"))
-	var in_wall := 0
-	for p in street:
-		if p.distance_to(Vector2(JapanVillage.POND.x, JapanVillage.POND.z)) < 8.0:
-			continue
-		if not PropDressing.clear_of_boxes(p, 0.3, boxes):
-			in_wall += 1
-	check(in_wall == 0, "village: no street prop inside a wall, building or booth (%d)" % in_wall)
-	_no_colliders(holder, "village")
+			keep_off.append(["%s %s" % [npc.role, spot], Vector2(spot.x, spot.z), 0.8])
+	for stall in TownPlan.STALLS:
+		var face := TownPlan.stall_face(stall)
+		keep_off.append(["the stall at %s" % stall, Vector2(stall.x, stall.z), 0.5])
+		keep_off.append(["the walkway before the stall at %s" % stall, Vector2(stall.x + face.x * 2.0, stall.z + face.z * 2.0), 1.0])
+	keep_off.append(["the gate", Vector2(TownPlan.GATE.x, TownPlan.GATE.z), 3.0])
+	keep_off.append(["the arrival", Vector2(TownPlan.ARRIVAL.x, TownPlan.ARRIVAL.z), 3.0])
+	keep_off.append(["the start", Vector2(TownPlan.START.x, TownPlan.START.z), 2.0])
+	for k in keep_off:
+		check(not TownPlan._inside(k[1], k[2]), "the town: nothing solid within %.1f m of %s" % [k[2], k[0]])
 	print("prop_dressing_test: %d checks, %d failures" % [checks, failures])
 	if failures == 0:
 		print("PASS")

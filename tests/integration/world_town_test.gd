@@ -8,7 +8,7 @@ extends Node
 ## faster than real time; everyone starts at Lv.1 at the opening, newcomers
 ## arrive on their day; the guild war fields each guild's strongest GUILD_SIDE at Lv.100.
 ##   godot --headless --path . res://tests/integration/world_town_test.tscn
-## Stall keepers in the village at every moment (the village has JapanVillage.STALLS stalls).
+## Stall keepers in the village at every moment (the village has TownPlan.STALLS stalls).
 const MIN_TOWN := 8
 const MIN_ONLINE := 11
 
@@ -115,10 +115,10 @@ func _busy(from_day: float, days: float) -> void:
 			if WorldPlayers.in_town_style(i) and String(s.doing) != "stall" and not on_duty and not (String(s.doing) == "errand" and String(s.errand) == "enhance"):
 				wrong.append("%s (stall keeper) away from its stall" % s.name)
 			keepers += 1 if String(s.doing) == "stall" else 0
-		stalls_full += 1 if keepers >= JapanVillage.STALLS.size() else 0
+		stalls_full += 1 if keepers >= TownPlan.STALLS.size() else 0
 		t += 7200.0
 	check(wrong.is_empty(), "day %d+: only stall keepers and errand runners are in the village, scheduled players level (%s)" % [int(from_day), wrong.slice(0, 6)])
-	print("day %d+: the village's %d stalls full at %d of %d checks" % [int(from_day), JapanVillage.STALLS.size(), stalls_full, int(days * 12.0)])
+	print("day %d+: the village's %d stalls full at %d of %d checks" % [int(from_day), TownPlan.STALLS.size(), stalls_full, int(days * 12.0)])
 
 
 func _veterans() -> void:

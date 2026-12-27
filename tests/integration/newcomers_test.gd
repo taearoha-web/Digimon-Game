@@ -250,7 +250,7 @@ func _hardcore() -> void:
 			all_hard = false
 			printerr("not hardcore: %s" % WorldPlayers.entry(i).name)
 	check(all_hard, "every scheduled player is hardcore")
-	check(keepers >= JapanVillage.STALLS.size() / 2 and keepers <= 16, "a small set of stall keepers keeps the village market (%d)" % keepers)
+	check(keepers >= TownPlan.STALLS.size() / 2 and keepers <= 16, "a small set of stall keepers keeps the village market (%d)" % keepers)
 
 
 ## They take turns resting: at every sampled hour between about 40% and 85% of the hunters
