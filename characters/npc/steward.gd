@@ -100,7 +100,7 @@ static func _head(b: Dictionary, p: Dictionary) -> void:
 		R.tube(b, Tailor.curve([Vector3(s * 0.002, 0.03, 0.128), Vector3(s * 0.03, 0.024, 0.127), Vector3(s * 0.06, 0.018, 0.115), Vector3(s * 0.08, 0.034, 0.106)], 2), [0.007, 0.0105, 0.011, 0.0095, 0.007, 0.004, 0.001], [hair, hair.lightened(0.1)], 5)
 	P.tress(b, Vector3(0, -0.006, 0.116), Vector3(0, -1, 0.12), Vector3(0, 0.1, 1), 0.056, 0.036, hair, hair.lightened(0.1), 0.0, 0.05, {"rows": 3})
 	# The ribbon at his nape.
-	B.bow(b, Vector3(0, 0.07, -0.212), Basis(Vector3.UP, PI), 0.075, [F.satin(p.wine), F.satin(p.wine)], F.satin((p.wine as Color).darkened(0.3)), p.metal)
+	B.bow(b, Vector3(0, 0.07, -0.176), Basis(Vector3.UP, PI), 0.075, [F.satin(p.wine), F.satin(p.wine)], F.satin((p.wine as Color).darkened(0.3)), p.metal)
 
 
 static func _candles(b: Dictionary, p: Dictionary) -> void:
