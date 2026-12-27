@@ -1,7 +1,8 @@
 # Paints the sheet of grasses and wild flowers the town's meadows are planted with
 # (world/town/town_garden.gd, shaders/town_meadow.gdshader). Own work, no photos.
 #   python3 -I tools/make_town_plants.py assets/textures/town
-# plants.png, 512 x 512: eight pictures of 256 x 128, two a row, each standing on its lower edge:
+# plants.png, 512 x 512: eight plants, two pictures of 128 x 128 each, standing on their lower
+# edge, two plants a row:
 #   short grass | tall grass with seeds / daisies | tulips / spikes | ferns / bells | a carpet
 #   R  light: dark at the foot, bright at the tips    G  petals (take the drift's colour)
 #   B  the flowers' golden hearts                     A  the outline
@@ -10,7 +11,7 @@ import sys
 import numpy as np
 from PIL import Image, ImageDraw, ImageFilter
 
-W, H, UP = 256, 128, 5
+W, H, UP = 128, 128, 5
 rng = np.random.default_rng(90210)
 
 
@@ -41,14 +42,14 @@ class Card:
                 self.poly([(cx[i], cy[i]), (cx[i] + s * w[i], cy[i]), (cx[i + 1] + s * w[i + 1], cy[i + 1] + 0.3), (cx[i + 1], cy[i + 1] + 0.3)], light * k)
         return cx[-1], cy[-1]
 
-    def grass(self, count, low, high, wide=6.5, edge=14, tone=1.0):
-        xs = np.linspace(edge, W - edge, count) + rng.uniform(-6, 6, count)
+    def grass(self, count, low, high, wide=6.5, edge=12, tone=1.0):
+        xs = np.linspace(edge, W - edge, count) + rng.uniform(-5, 5, count)
         for i in rng.permutation(count):
             x = xs[i]
             # Lower toward the card's ends, so clumps are round.
             dome = 1 - 0.45 * abs(x / W * 2 - 1) ** 2.2
             h = rng.uniform(low, high) * dome
-            lean = np.clip(rng.normal(0, 13) + (x / W - 0.5) * 22, -x + 5, W - x - 5)
+            lean = np.clip(rng.normal(0, 10) + (x / W - 0.5) * 20, -x + 5, W - x - 5)
             self.blade(x, lean, h, wide * rng.uniform(0.8, 1.25), tone * rng.uniform(0.86, 1.12))
 
     def daisy(self, x, y, r, tilt=0.62):
@@ -115,94 +116,95 @@ class Card:
         return np.concatenate([np.where(solid, rgb, out[..., :3]), alpha], -1)
 
 
-def heads(count, low, high, edge=26):
-    xs = np.linspace(edge, W - edge, count) + rng.uniform(-7, 7, count)
+def heads(count, low, high, edge=20):
+    xs = np.linspace(edge, W - edge, count) + rng.uniform(-6, 6, count)
     ys = np.array([rng.uniform(low, high) * (1 - 0.35 * abs(x / W * 2 - 1) ** 2) for x in xs])
     return [(xs[i], ys[i]) for i in np.argsort(-ys)]
 
 
 def short():
     c = Card()
-    c.grass(30, 34, 62, tone=0.86)
-    c.grass(26, 22, 50)
+    c.grass(14, 34, 64, tone=0.86)
+    c.grass(12, 22, 50)
     return c
 
 
 def tall():
     c = Card()
-    c.grass(22, 50, 88, 6.0, tone=0.82)
-    for x, y in heads(9, 84, 116):
+    c.grass(11, 50, 88, 6.0, tone=0.82)
+    for x, y in heads(4, 84, 116):
         ex, ey = c.blade(x, rng.uniform(-14, 14), y, 2.6, 1.0, 0.0, 0.5)
         for i in range(6):
             c.oval(ex + (-1) ** i * 2.4, ey - i * 3.6 + 4, 2.3, 3.8, 0.96 - 0.03 * i, 0.0, 0.14, (-1) ** i * -0.5)
-    c.grass(24, 28, 60)
+    c.grass(12, 28, 60)
     return c
 
 
 def daisies():
     c = Card()
-    c.grass(24, 34, 58, tone=0.84)
-    for x, y in heads(10, 54, 104):
+    c.grass(12, 34, 58, tone=0.84)
+    for x, y in heads(5, 50, 108):
         ex, ey = c.blade(x, rng.uniform(-9, 9), y, 2.8, 0.9, 0.0, 0.6)
         c.daisy(ex, ey, rng.uniform(11.5, 15.5))
-    c.grass(20, 18, 40)
+    c.grass(10, 18, 40)
     return c
 
 
 def tulips():
     c = Card()
-    c.grass(18, 34, 60, 8.5, tone=0.80)
-    for x, y in heads(9, 60, 104):
+    c.grass(9, 34, 60, 8.5, tone=0.80)
+    for x, y in heads(4, 58, 104):
         ex, ey = c.blade(x, rng.uniform(-7, 7), y, 3.4, 0.9, 0.0, 0.7)
         c.tulip(ex, ey + 4, rng.uniform(11.0, 14.0))
-    c.grass(18, 20, 44, 8.5)
+    c.grass(9, 20, 44, 8.5)
     return c
 
 
 def spikes():
     c = Card()
-    c.grass(22, 28, 50, tone=0.82)
-    for x, y in heads(11, 78, 121, 22):
+    c.grass(11, 28, 50, tone=0.82)
+    for x, y in heads(5, 70, 121, 18):
         c.blade(x, 0, y - 6, 3.0, 0.85, 0.0, 0.7)
         c.spike(x, y * 0.40, y, rng.uniform(8.0, 10.0))
-    c.grass(22, 16, 38)
+    c.grass(11, 16, 38)
     return c
 
 
 def ferns():
     c = Card()
-    for i in rng.permutation(9):
-        s = i / 8 * 2 - 1
-        c.fern(W / 2 + s * 34, s * 74 + rng.uniform(-10, 10), (92 - 40 * abs(s)) * rng.uniform(0.9, 1.1), rng.uniform(0.84, 1.1))
-    c.grass(12, 14, 30, 6, 60)
+    for i in rng.permutation(6):
+        s = i / 5 * 2 - 1
+        c.fern(W / 2 + s * 12, s * 44 + rng.uniform(-6, 6), (98 - 44 * abs(s)) * rng.uniform(0.9, 1.1), rng.uniform(0.84, 1.1))
+    c.grass(5, 14, 30, 6, 40)
     return c
 
 
 def bells():
     c = Card()
-    c.grass(22, 30, 60, 7.0, tone=0.80)
-    for x, y in heads(8, 66, 106, 34):
+    c.grass(11, 30, 60, 7.0, tone=0.80)
+    for x, y in heads(4, 62, 108, 28):
         s = 1 if rng.random() < 0.5 else -1
         ex, ey = c.blade(x, s * 13, y, 2.8, 0.9, 0.0, 0.6)
         for i in range(4):
             c.bell(ex - s * (i * 4.2 - 3), ey - 6 - i * 12 + (i % 2) * 3, 7.6 - i * 0.5, s)
-    c.grass(20, 18, 42)
+    c.grass(10, 18, 42)
     return c
 
 
 def carpet():
     c = Card()
-    c.grass(30, 20, 40, 7.0, tone=0.84)
-    for x, y in heads(34, 14, 52, 14):
+    c.grass(15, 20, 40, 7.0, tone=0.84)
+    for x, y in heads(16, 14, 56, 12):
         c.daisy(x, y, rng.uniform(6.0, 9.0), 0.8)
-    c.grass(16, 10, 24, 7.0)
+    c.grass(8, 10, 24, 7.0)
     return c
 
 
-cards = [f().done() for f in (short, tall, daisies, tulips, spikes, ferns, bells, carpet)]
-sheet = np.concatenate([np.concatenate(cards[i:i + 2], 1) for i in range(0, 8, 2)], 0)
-# Nothing touches a picture's edges: neighbours must not show there.
-for i in range(4):
-    sheet[i * H:i * H + 2, :, 3] = 0
-sheet[:, [0, 1, W - 2, W - 1, W, W + 1, 2 * W - 2, 2 * W - 1], 3] = 0
+cards = [f().done() for f in (short, tall, daisies, tulips, spikes, ferns, bells, carpet) for _ in range(2)]
+# Nothing touches a picture's sides or its top: neighbours must not show there.
+for c in cards:
+    c[:2, :, 3] = 0
+    c[:, :2, 3] = 0
+    c[:, -2:, 3] = 0
+sheet = np.concatenate([np.concatenate(cards[i:i + 4], 1) for i in range(0, 16, 4)], 0)
 Image.fromarray((np.clip(sheet, 0, 1) * 255 + 0.5).astype(np.uint8), "RGBA").save(sys.argv[1] + "/plants.png")

@@ -1,7 +1,7 @@
 extends Node3D
 ## What the town's ground, planting and sky cost (TownGround, TownGarden, TownSky) on their own,
 ## with nothing built: build times, nodes, and the draws and triangles in view of the game's
-## camera from many places, at each quality.
+## camera from many places, at each quality (SHADOWS=1: with the passes the sun's shadow takes).
 ##   xvfb-run -a -s "-screen 0 1600x1000x24" godot --rendering-driver opengl3 --audio-driver Dummy \
 ##     --path . res://tests/tools/town_garden_probe.tscn
 
@@ -48,13 +48,14 @@ func _ready() -> void:
 				kinds[kind] = [had[0] + 1, had[1] + mm.instance_count, had[2] + mm.instance_count * tris]
 		print("QUALITY %d: ground %d ms, planting %d ms, sky %d ms" % [quality, (t1 - t0) / 1000, (t3 - t2) / 1000, (t5 - t4) / 1000])
 		print("  cells, plants, triangles: ", kinds)
+		print("  planting's triangles by spot: ", range(SPOTS.size()).map(func(i: int) -> int: return grown[i][1] - bare[i][1]))
 		var worst := [0, 0, 0, 0]
 		for i in SPOTS.size():
 			worst[0] = maxi(worst[0], grown[i][0] - bare[i][0])
 			worst[1] = maxi(worst[1], grown[i][1] - bare[i][1])
 			worst[2] = maxi(worst[2], all[i][0] - grown[i][0])
 			worst[3] = maxi(worst[3], all[i][1] - grown[i][1])
-		print("  most in view: planting %d draws %d triangles, sky %d draws %d triangles (with shadows where they fall)" % worst)
+		print("  most in view: planting %d draws %d triangles, sky %d draws %d triangles" % worst)
 		place.queue_free()
 		await get_tree().process_frame
 	get_tree().quit()
@@ -63,6 +64,8 @@ func _ready() -> void:
 ## [draws, triangles] in view from every spot.
 func _measure(cam: Camera3D) -> Array:
 	var out := []
+	for light in get_tree().get_nodes_in_group("sun"):
+		(light as DirectionalLight3D).shadow_enabled = OS.has_environment("SHADOWS") and GameSettings.shadow_distance() > 0.0
 	for s: Vector3 in SPOTS:
 		var back := Vector3(0, 0, 1).rotated(Vector3.UP, deg_to_rad(s.z))
 		var at := Vector3(s.x, 0, s.y)

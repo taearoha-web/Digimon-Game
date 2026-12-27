@@ -1,5 +1,5 @@
 shader_type spatial;
-render_mode diffuse_lambert, specular_disabled, cull_disabled;
+render_mode diffuse_lambert, specular_disabled, cull_disabled, fog_disabled;
 // What stands round and over the town (TownSky): mountains, a castle, trees on the hills,
 // the floating islands, birds; one mesh built with TownKit (UV.x what it is made of, as in
 // town.gdshader). COLOR.a: 1 stands still; below, a floating island, and when it bobs.
@@ -28,13 +28,15 @@ void vertex() {
 	}
 	vec3 eye = normalize(CAMERA_POSITION_WORLD - VERTEX);
 	COLOR.rgb = pow(COLOR.rgb, vec3(2.2));
+	// The blue air between here and there (the fog would wash the peaks into the sky).
+	COLOR.rgb = mix(COLOR.rgb, vec3(0.50, 0.76, 0.98), 0.70 * smoothstep(110.0, 470.0, distance(CAMERA_POSITION_WORLD, VERTEX)));
 	float edge = 1.0 - abs(dot(NORMAL, eye));
 	glow = COLOR.rgb * (0.14 + 0.08 * max(NORMAL.y, 0.0) + 0.12 * edge * edge);
 	if (kind == 4) {
 		glow += COLOR.rgb * (0.12 + 0.16 * edge);
 	} else if (kind == 0) {
 		// The bright haze below lights what looks down (the islands' rock).
-		glow += COLOR.rgb * vec3(0.95, 0.86, 1.05) * 0.34 * max(-NORMAL.y, 0.0);
+		glow += COLOR.rgb * vec3(1.0, 0.86, 1.0) * 0.62 * max(-NORMAL.y, 0.0);
 	}
 	if (kind == 1) {
 		glow = COLOR.rgb * 0.95;

@@ -2,8 +2,8 @@ class_name TownSky
 extends RefCounted
 ## What the town floats in: trees on the hills beyond its edge, two ranges of soft blue
 ## mountains with a white castle on each side, seven floating islands, painted clouds, a
-## rainbow, a few birds. Two meshes (what is solid, what is seen through) and the sun: nothing
-## here needs a script, the shaders move it (town_sky, town_veil).
+## rainbow, a few birds. Two meshes (what is solid, what is seen through) and the sun; the
+## shaders move it all (town_sky, town_veil), a timer tells them when it is night.
 
 ## The floating islands: [angle in degrees (0 east, 90 south), distance, height of its grass,
 ## radius, depth of its rock, what stands on it, length of its waterfall].
@@ -20,8 +20,8 @@ const ISLANDS := [
 ## down; the cream at the horizon is painted before it (the veil's haze).
 const LOOK := {"theme": &"village", "palette": [Color("1f7ff0"), Color("8fdcf5"), Color("b8f1f3")], "sun_size": 1.1, "sun_color": Color("fff0d5"),
 	"cloud_range": Vector2(100.0, 150.0), "cloud_height": Vector2(12.0, 24.0)}
-const ROCK := Color("d9b8a6")
-const ROCK_DEEP := Color("7a62ac")
+const ROCK := Color("ecbb9c")
+const ROCK_DEEP := Color("8a62c8")
 
 
 ## The town's WorldEnvironment and sun.
@@ -57,8 +57,18 @@ static func build(parent: Node3D, look: Dictionary) -> void:
 	solid.material_override = mat
 	_far(solid)
 	holder.add_child(solid)
-	holder.add_child(_veil(rng))
+	var veil := _veil(rng)
+	holder.add_child(veil)
 	_sun(holder, look)
+	# The only thing here that has to be told the hour, now and then.
+	var clock := Timer.new()
+	clock.name = "Clock"
+	clock.wait_time = 3.0
+	clock.autostart = true
+	var tell := func() -> void: (veil.material_override as ShaderMaterial).set_shader_parameter("night", DayNight.night_light(DayNight.hour()))
+	clock.timeout.connect(tell)
+	tell.call()
+	holder.add_child(clock)
 
 
 ## Drawn from everywhere, casting nothing.
@@ -89,7 +99,7 @@ static func _mountains(k: TownKit) -> void:
 	var ranges := [
 		# [inner radius, how deep, foot, peaks, points round, rows, colours from the foot up]
 		[310.0, 70.0, 10.0, 26.0, 76, 3, [Color("8cc79c"), Color("6fae9c"), Color("5f9fae")]],
-		[384.0, 110.0, 26.0, 104.0, 128, 5, [Color("7fb0cc"), Color("5f86d2"), Color("6a78da"), Color("8b8ee6")]],
+		[384.0, 110.0, 26.0, 104.0, 128, 5, [Color("68a6c8"), Color("4c7ed0"), Color("5a6cd6"), Color("7c80e4")]],
 	]
 	for l in ranges.size():
 		var spec: Array = ranges[l]
