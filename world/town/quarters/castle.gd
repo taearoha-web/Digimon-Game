@@ -84,7 +84,7 @@ static func _keep(t: TownBuild) -> void:
 		Castle.spire(k, Vector3(13.4, 0, -4.2), 2.3, 18.2, 8.2, Castle.CRIMSON, 12, 3, -0.35, _guild_color(3))
 		k.arch(Vector3(11.6, 7.2, -2.4), Basis.IDENTITY, 2.2, 2.4, 0.8, Castle.WALL_LOW)
 		k.block(Vector3(11.4, 10.4, -2.4), Vector3(3.6, 1.1, 1.4), Castle.WALL, TownKit.STONE)
-		k.light(Vector3(0, 13.4, 4.0), Color("ffc0d0"), 4.0), {"view": TownBuild.SKYLINE})
+		k.light(Vector3(0, 13.2, 4.9), Color("ffc0d0"), 2.4), {"view": TownBuild.SKYLINE})
 	t.solid(TownPlan.GUILD_HALL + Vector3(0, 0, -0.2).rotated(Vector3.UP, FACING), Vector3(38.0, 9.0, 17.6), FACING)
 
 
@@ -142,7 +142,7 @@ static func _front(t: TownBuild) -> void:
 			for s: float in [-1.0, 1.0]:
 				k.post(Vector3(s * 2.3, 0.9, 7.1), Vector3(s * 2.3, 4.6, 7.1), 0.22, 0.2, Castle.WALL, 8)
 				k.tube([Vector3(s * 3.05, 5.0, 10.2), Vector3(s * 3.1, 2.6, 11.0), Vector3(s * 3.1, 0.2, 12.2)], [0.07, 0.07, 0.07], Castle.IRON, 5))
-		k.light(Vector3(0, 3.4, 8.4), Castle.GLOW, 4.0)
+		k.light(Vector3(0, 3.6, 9.3), Castle.GLOW, 2.4)
 		# The gate's own two towers.
 		for s: float in [-1.0, 1.0]:
 			var foot := Vector3(s * 5.9, 0, 8.8)

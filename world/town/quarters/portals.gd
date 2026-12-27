@@ -99,7 +99,7 @@ static func _dais(t: TownBuild) -> void:
 		for i in 12:
 			var a := TAU * i / 12.0
 			Art.rune(k, Vector3(cos(a), 0, sin(a)) * 2.70 + Vector3(0, 0.64, 0), Basis(Vector3.UP, PI * 0.5 - a), 0.36, i, CYAN)
-		k.light(Vector3(0, 1.5, 0), CYAN, 3.2), {"view": 150.0})
+		k.light(Vector3(0, 2.35, 0), CYAN, 1.5), {"view": 150.0})
 	t.solid_round(TownPlan.PORTALS, DAIS, 1.2)
 	var rings := t.piece("Rings", TownPlan.PORTALS, 0.0, func(k: TownKit) -> void:
 		# The claws.
@@ -178,7 +178,7 @@ static func _walls(t: TownBuild) -> void:
 						Art.rune(k, Vector3(0, low * 0.5, 0.33), Basis.IDENTITY, low * 0.5, i, CYAN)))
 				if i % 2 == w % 2:
 					Art.geode(k, Art.compass(deg + 3.6, 19.7 + 0.4 * sin(i * 2.0)), 1.5 + 0.7 * wild, [CYAN, VIOLET, PINK, AZURE] if i % 4 < 2 else [VIOLET, CYAN, AZURE, PINK], 5, i * 1.3)
-					k.light(Art.compass(deg + 3.6, 19.7, 0.8), CYAN if i % 4 < 2 else VIOLET, 1.3), {"open": true})
+					k.light(Art.compass(deg + 3.6, 19.7, 1.1), CYAN if i % 4 < 2 else VIOLET, 0.85), {"open": true})
 		for i in n:
 			var deg := lerpf(a0, a1, (i + 0.5) / n)
 			var p := Art.compass(deg, 21.0)

@@ -38,7 +38,8 @@ static func draw(k: TownKit, role: String) -> void:
 			_dungeon(k)
 		"maze":
 			_maze(k)
-	k.light(HEART[role] + Vector3(0, 0, 0.5), LIGHT[role], 4.2)
+	# Small and well before the light: a wide glow would cut into it seen from the side.
+	k.light(HEART[role] + Vector3(0, 0, 1.4), LIGHT[role], 2.1)
 
 
 # --- หอคอยห้วงวิบัติ ----------------------------------------------------------------------------
