@@ -59,6 +59,13 @@ func _ready() -> void:
 		var sky_from := Time.get_ticks_msec()
 		TownSky.build(self, look)
 		print("SKY %d ms" % (Time.get_ticks_msec() - sky_from))
+		for node in ["SkyDressing/FarLand", "SkyDressing/Veil"]:
+			print("  %s: %d triangles" % [node, _tris((get_node(node) as MeshInstance3D).mesh)])
+		# Graded as the zone is, so HOUR shows too.
+		SkyArt.dress(self, &"town", &"village", TownPlan.RADIUS)
+		if OS.has_environment("HOUR"):
+			DayNight.fixed_hour = float(OS.get_environment("HOUR"))
+		DayNight.attach(self, get_children().filter(func(n: Node) -> bool: return n is WorldEnvironment)[0], TownPlan.RADIUS, 1.0)
 	if OS.has_environment("HOUR"):
 		DayNight.fixed_hour = float(OS.get_environment("HOUR"))
 	var hero := HeroVisual.new()

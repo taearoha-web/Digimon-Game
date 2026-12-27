@@ -10,6 +10,7 @@ render_mode diffuse_lambert, specular_disabled;
 //   UV2.x 0 the land · 1 a kerb stone (UV.x counts them, UV.y across) · 2 a medallion (UV
 //         from its middle, 1 its rim); UV2.y a number of its own
 #include "res://shaders/town_snow.gdshaderinc"
+#include "res://shaders/town_far.gdshaderinc"
 
 uniform sampler2D mask : filter_linear_mipmap, repeat_enable, hint_default_black;
 uniform sampler2D tile : filter_linear_mipmap_anisotropic, repeat_enable, hint_default_white;
@@ -50,18 +51,7 @@ void vertex() {
 	kind = int(UV2.x + 0.5);
 	own = UV2.y;
 	beyond = step(143.0, max(abs(at.x), abs(at.y)));
-	// The hills reach past the camera's far plane: what is farther than most of it is drawn
-	// on the same line of sight, but nearer.
-	if (PROJECTION_MATRIX[3][3] < 0.5) {
-		// (either way round the depth runs)
-		float far = abs(PROJECTION_MATRIX[3][2]) / max(abs(abs(PROJECTION_MATRIX[2][2]) - 1.0), 0.00001);
-		vec3 off = VERTEX - CAMERA_POSITION_WORLD;
-		float d = length(off);
-		float reach = far * 0.86;
-		if (d > reach) {
-			VERTEX = CAMERA_POSITION_WORLD + off * (reach + far * 0.12 * (1.0 - exp((reach - d) / (far * 0.6)))) / d;
-		}
-	}
+	VERTEX = bring_near(VERTEX, CAMERA_POSITION_WORLD, PROJECTION_MATRIX);
 }
 
 float hash(vec2 p) {
@@ -263,8 +253,8 @@ void fragment() {
 		vec3 grass = vec3(0.0);
 		if (paved < 1.0) {
 			// Two greens over one another in broad strokes, blades in the light.
-			vec3 deep = grass_tint * vec3(0.70, 0.86, 0.80);
-			vec3 sunny = grass_tint * vec3(1.16, 1.08, 0.86);
+			vec3 deep = grass_tint * vec3(0.78, 0.86, 0.84);
+			vec3 sunny = grass_tint * vec3(1.14, 1.06, 0.88);
 			grass = mix(deep, sunny, smoothstep(0.10, 0.92, patch + (t.b - 0.5) * 0.9));
 			grass *= 0.62 + 0.76 * t.b;
 			float bare = smoothstep(0.35, 0.65, m.g + (t.b - 0.5) * 0.9) * (1.0 - beyond);
