@@ -211,10 +211,11 @@ static func spark(b: Dictionary, at: Vector3, face: Basis, r: float, color: Colo
 static func daisy(b: Dictionary, at: Vector3, face: Basis, r: float, petal: Color, heart: Color, n := 5) -> void:
 	var pts := [PackedVector3Array(), PackedVector3Array(), PackedVector3Array()]
 	var cols := [PackedColorArray(), PackedColorArray(), PackedColorArray()]
-	for k in n * 2 + 1:
-		var a := TAU * k / (n * 2.0)
+	for k in n * 3 + 1:
+		# Every third point is the notch between two petals.
+		var full := k % 3 != 0
+		var a := TAU * (k + (0.0 if not full else (-0.18 if k % 3 == 1 else 0.18))) / (n * 3.0)
 		var d := Vector3(sin(a), cos(a), 0)
-		var full := k % 2 == 0
 		pts[0].append(at + face * (d * r * 0.2 + Vector3(0, 0, r * 0.04)))
 		pts[1].append(at + face * (d * r * (0.78 if full else 0.6) + Vector3(0, 0, r * 0.2)))
 		pts[2].append(at + face * (d * r * (1.0 if full else 0.56) + Vector3(0, 0, r * (0.16 if full else 0.2))))
