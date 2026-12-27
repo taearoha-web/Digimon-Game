@@ -14,15 +14,14 @@ func _ready() -> void:
 	GameSettings.load_settings()
 	get_window().size = Vector2i(1280, 720)
 	var cam := Camera3D.new()
-	cam.fov = 60
+	cam.fov = 58
 	cam.far = 260
 	add_child(cam)
 	for quality in 3:
 		GameSettings.quality = quality
 		var place := Node3D.new()
 		add_child(place)
-		var look := {"sun_size": 1.1, "sun_color": Color("fff0d5")}
-		Scenery.environment(place, Color("a7cddd"), Color("e7e4d7"), Color("c2d2df"), Color("fff0d5"), look)
+		TownSky.air(place)
 		var rng := RandomNumberGenerator.new()
 		rng.seed = 5
 		var t0 := Time.get_ticks_usec()
@@ -36,7 +35,7 @@ func _ready() -> void:
 		var t3 := Time.get_ticks_usec()
 		var grown: Array = await _measure(cam)
 		var t4 := Time.get_ticks_usec()
-		TownSky.build(place, look)
+		TownSky.build(place, TownSky.LOOK)
 		var t5 := Time.get_ticks_usec()
 		var all: Array = await _measure(cam)
 		var kinds := {}
@@ -67,7 +66,7 @@ func _measure(cam: Camera3D) -> Array:
 	for s: Vector3 in SPOTS:
 		var back := Vector3(0, 0, 1).rotated(Vector3.UP, deg_to_rad(s.z))
 		var at := Vector3(s.x, 0, s.y)
-		cam.look_at_from_position(at + back * 7.4 + Vector3(0, 5.2, 0), at + Vector3(0, 1.3, 0))
+		cam.look_at_from_position(at + back * 8.41 + Vector3(0, 3.29, 0), at + Vector3(0, 1.5, 0))
 		for i in 2:
 			await get_tree().process_frame
 		await RenderingServer.frame_post_draw

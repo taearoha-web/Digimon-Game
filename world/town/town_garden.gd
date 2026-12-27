@@ -20,10 +20,11 @@ const WILD: Array[Color] = [Color("ffffff"), Color("ffe27a"), Color("ff9ac2"), C
 ## How far away the grass and the bushes have shrunk into the ground (metres, times
 ## GameSettings.view_scale).
 const GRASS_REACH := 46.0
-const BUSH_REACH := 82.0
+const BUSH_REACH := 78.0
 ## The squares one MultiMesh covers: small for what is drawn only from near.
-const GRASS_CELL := 48.0
-const TREE_CELL := 72.0
+const GRASS_CELL := 57.6
+const BUSH_CELL := 72.0
+const TREE_CELL := 96.0
 const SIDE := 288
 
 var root: Node3D
@@ -32,9 +33,10 @@ var rng := RandomNumberGenerator.new()
 var taken := PackedByteArray()
 var drift := FastNoiseLite.new()
 var hue := FastNoiseLite.new()
-## Where trees stand (x, z), and the hedges' bushes.
+## Where trees stand (x, z), and the bushes laid out so far.
 var trunks: Array[Vector2] = []
-var _hedge: Array = []
+var _bushes: Array = []
+var _body: StaticBody3D
 
 
 func _init() -> void:
@@ -55,6 +57,7 @@ func lay(parent: Node3D, p_rng: RandomNumberGenerator, clear: Array[Vector3], tr
 	mark(clear)
 	await FrameSlicer.pace(tree)
 	trees()
+	belt()
 	await FrameSlicer.pace(tree)
 	hedges()
 	bushes()
@@ -109,63 +112,87 @@ static func district(p: Vector2) -> String:
 	return id
 
 
-## Storybook trees: loose groups between the quarters and a belt round the edge of the
-## walkable ground with gaps to see the hills through. None within 6 m of a street.
+## A wood: storybook trees in loose groups in the meadows between the quarters, none within
+## 6 m of a street, so the ways stay open to the landmarks.
 func trees() -> void:
 	var places: Array = []
-	var body := StaticBody3D.new()
-	body.name = "Trunks"
-	body.collision_layer = 1
-	var many := int(230 * (0.55 + 0.45 * GameSettings.density_scale()))
-	for i in many:
-		var belt := i % 5 < 2
-		var a := rng.randf() * TAU
-		var r := rng.randf_range(125.0, 143.0) if belt else sqrt(rng.randf()) * 126.0
-		var p := Vector2(cos(a), sin(a)) * r
-		if TownGround.off(p) < 6.0 or not open_at(p, 1.6):
-			continue
-		# Groups: thick where the drift is high, none where it is low.
-		if drift.get_noise_2dv(p * 0.8) < (-0.12 if belt else -0.02):
+	_body = StaticBody3D.new()
+	_body.name = "Trunks"
+	_body.collision_layer = 1
+	root.add_child(_body)
+	var most := int(128 * (0.5 + 0.5 * GameSettings.density_scale()))
+	for i in 1500:
+		if places.size() >= most:
+			break
+		var p := Vector2.from_angle(rng.randf() * TAU) * sqrt(rng.randf()) * 127.0
+		var off := TownGround.off(p)
+		if off < 6.0 or drift.get_noise_2dv(p * 0.8) < -0.10 or not open_at(p, 2.0) or _wet(p) or _crowded(p, 4.6):
 			continue
 		var id := district(p)
-		# The quarters lay out their own ground: only a guest or two.
-		if id != "" and not belt and rng.randf() < 0.55:
+		# The quarters lay out their own ground: a guest here and there.
+		if id != "" and rng.randf() < 0.45:
 			continue
-		var crowded := false
-		for q in trunks:
-			if q.distance_squared_to(p) < (20.0 if belt else 30.0):
-				crowded = true
-				break
-		if crowded:
-			continue
-		trunks.append(p)
-		var own: Array = CROWNS.get(id, GREENS)
-		var tint: Color = own[rng.randi() % own.size()] if rng.randf() < 0.75 else GREENS[rng.randi() % 4]
-		if id == "" and rng.randf() < 0.2:
-			tint = [Color("ffb3cf"), Color("f6d277"), Color("8fd0d0")][rng.randi() % 3]
-		tint = tint.lightened(rng.randf() * 0.10).darkened(rng.randf() * 0.06)
-		var h := rng.randf_range(6.2, 9.4) * (1.12 if belt else 1.0)
-		var wide := h * rng.randf_range(0.88, 1.12)
-		places.append([p, rng.randf() * TAU, Vector3(wide, h, wide), tint, Color(1, 1, 1, 0)])
-		if TownGround.off(p) < 11.0:
-			var shape := CollisionShape3D.new()
-			var pillar := CylinderShape3D.new()
-			pillar.radius = 0.06 * wide
-			pillar.height = 4.0
-			shape.shape = pillar
-			shape.position = Vector3(p.x, 2.0, p.y)
-			body.add_child(shape)
-			TownPlan.solids.append([p, pillar.radius])
-		_stamp(p, 1.0)
-	root.add_child(body)
+		var h := rng.randf_range(5.6, 8.6)
+		var wide := h * rng.randf_range(0.92, 1.18)
+		_tree(places, p, id, h, wide, off)
 	_lay("Trees", _tree_mesh(), places, TREE_CELL, TownBuild.FAR, _material(true, 0.0), GameSettings.world_shadows())
 
 
-## Low flowering hedges along the streets, in runs with gaps between them.
+## The belt: round trees in two rows about the walkable ground, with gaps to see the hills
+## and the castles through.
+func belt() -> void:
+	var places: Array = []
+	var many := int(312 * (0.6 + 0.4 * GameSettings.density_scale()))
+	for i in many:
+		var a := TAU * (i + rng.randf_range(-0.3, 0.3)) / many
+		var p := Vector2.from_angle(a) * (rng.randf_range(129.0, 135.0) if i % 2 else rng.randf_range(138.0, 145.0))
+		if TownGround.off(p) < 6.5 or drift.get_noise_2dv(p * 0.55 + Vector2(0, 90)) < -0.13 or not open_at(p, 1.6) or _crowded(p, 3.6):
+			continue
+		var h := rng.randf_range(5.4, 8.8) * (1.0 if i % 2 else 1.15)
+		_tree(places, p, district(p), h, h * rng.randf_range(0.80, 1.02), TownGround.off(p))
+	_lay("Belt", _round_tree_mesh(), places, TREE_CELL, TownBuild.FAR * 1.5, _material(true, 0.0), false)
+
+
+func _tree(places: Array, p: Vector2, id: String, h: float, wide: float, off: float) -> void:
+	trunks.append(p)
+	var own: Array = CROWNS.get(id, GREENS)
+	var tint: Color = own[rng.randi() % own.size()] if rng.randf() < 0.75 else GREENS[rng.randi() % 4]
+	if id == "" and rng.randf() < 0.24:
+		tint = [Color("ffb3cf"), Color("f6d277"), Color("8fd0d0")][rng.randi() % 3]
+	tint = tint.lightened(rng.randf() * 0.10).darkened(rng.randf() * 0.06)
+	var bloom := _bloom(p, 0.0)
+	# One green tree in five is in flower.
+	if tint.g > tint.r and rng.randf() < 0.2:
+		bloom = Color(Color("ffd3e4") if rng.randf() < 0.6 else Color("fff3c4"), 0.42)
+	places.append([p, rng.randf() * TAU, Vector3(wide, h, wide), tint, bloom])
+	if off < 11.0:
+		var shape := CollisionShape3D.new()
+		var pillar := CylinderShape3D.new()
+		pillar.radius = 0.06 * wide
+		pillar.height = 4.0
+		shape.shape = pillar
+		shape.position = Vector3(p.x, 2.0, p.y)
+		_body.add_child(shape)
+		TownPlan.solids.append([p, pillar.radius])
+	_stamp(p, 1.0)
+
+
+func _crowded(p: Vector2, room: float) -> bool:
+	for q in trunks:
+		if q.distance_squared_to(p) < room * room:
+			return true
+	return false
+
+
+## Whether `p` is in the lake or on its beach.
+static func _wet(p: Vector2) -> bool:
+	return p.distance_to(Vector2(TownPlan.LAKE.x, TownPlan.LAKE.z)) < TownPlan.LAKE_R + 2.5
+
+
+## Low flowering hedges along the streets, in long runs with gaps between them.
 func hedges() -> void:
-	var paths := TownPlan.paths()
-	for n in paths.size():
-		var path := paths[n]
+	var rows: Array[Vector2] = []
+	for path in TownPlan.paths():
 		var run := 0.0
 		for i in path.size() - 1:
 			var a := path[i]
@@ -173,65 +200,92 @@ func hedges() -> void:
 			var way := (path[i + 1] - a) / long
 			while run < long:
 				var on := a + way * run
-				run += 1.75
+				run += 1.7
 				for s: float in [-1.0, 1.0]:
-					var p := on + way.orthogonal() * s * (TownPlan.STREET_HALF + 1.15)
-					# 18 m of hedge, then a gap, the two sides out of step.
-					if drift.get_noise_2d(on.x * 0.9 + s * 37.0 + n * 11.0, on.y * 0.9) < 0.10 or TownGround.off(p) < 0.85 or TownGround.off(p) > 2.2 or not open_at(p, 0.9):
+					var out := way.orthogonal() * s
+					var p := on + out * (TownPlan.STREET_HALF + 1.2)
+					var off := TownGround.off(p)
+					# Not before a house: its door and its garden are its own.
+					if off < 0.8 or off > 2.3 or not open_at(p, 0.9) or not open_at(p + out * 3.0, 1.0) or _wet(p) or hue.get_noise_2d(on.x * 2.6 + s * 40.0, on.y * 2.6) < -0.06:
 						continue
-					_hedge.append([p, -way.angle() + (PI if rng.randf() < 0.5 else 0.0) + rng.randf_range(-0.12, 0.12), Vector3(1.12, 0.74, 0.86) * rng.randf_range(0.94, 1.08), _green(p), _bloom(p, 1.0)])
-					_stamp(p, 0.9)
+					var bloom := _bloom(p, 0.55)
+					_bushes.append([p, -way.angle() + (PI if rng.randf() < 0.5 else 0.0), Vector3(1.16, 0.80, 0.84) * rng.randf_range(0.95, 1.06), Color(_green(p), 0.0), bloom])
+					rows.append(p)
 			run -= long
+	for p in rows:
+		_stamp(p, 0.8)
 
 
-## Round bushes in blossom: at the trees' feet and in clusters along the streets.
+## Bushes in blossom: at the trees' feet, in clusters along the streets and out in the
+## meadow, some as tall as a man.
 func bushes() -> void:
-	var places := _hedge
 	var share := GameSettings.density_scale()
 	for p in trunks:
 		for i in 2:
-			var q := p + Vector2.from_angle(rng.randf() * TAU) * rng.randf_range(1.3, 2.6)
-			if rng.randf() < 0.55 * share and open_at(q, 0.5) and TownGround.off(q) > 1.4:
-				places.append([q, rng.randf() * TAU, Vector3.ONE * rng.randf_range(0.7, 1.15), _green(q), _bloom(q, 1.0)])
-				_stamp(q, 0.8)
-	for i in int(420 * share):
+			var q := p + Vector2.from_angle(rng.randf() * TAU) * rng.randf_range(1.6, 3.2)
+			if rng.randf() < 0.6 * share and q.length() < 143.0:
+				_bush(q, rng.randf_range(0.8, 1.5))
+	for i in int(2600 * share):
 		var p := Vector2(rng.randf_range(-138.0, 138.0), rng.randf_range(-138.0, 138.0))
 		var off := TownGround.off(p)
-		if off < 1.5 or p.length() > 141.0 or not open_at(p, 0.9) or drift.get_noise_2dv(p * 1.4 + Vector2(60, 0)) < (0.05 if off < 6.0 else 0.18):
-			continue
-		var size := rng.randf_range(0.75, 1.3) * (0.85 if off < 3.0 else 1.0)
-		places.append([p, rng.randf() * TAU, Vector3(size * rng.randf_range(0.9, 1.2), size, size), _green(p), _bloom(p, 1.0 if rng.randf() < 0.75 else 0.0)])
-		_stamp(p, 0.9)
-	var reach := BUSH_REACH * GameSettings.view_scale()
-	_lay("Bushes", _bush_mesh(), places, TREE_CELL, BUSH_REACH, _material(false, reach), false)
+		if drift.get_noise_2dv(p * 1.4 + Vector2(60, 0)) > (0.10 if off < 6.0 else 0.17) and p.length() < 141.0:
+			_bush(p, rng.randf_range(0.7, 1.05) if off < 4.0 else rng.randf_range(0.8, 1.7))
+	_lay("Bushes", _bush_mesh(), _bushes, BUSH_CELL, BUSH_REACH, _material(true, BUSH_REACH * GameSettings.view_scale()), false)
 
 
-## Grass in tufts everywhere, thick here and thin there; flowers through it in drifts, one
-## colour each.
+func _bush(p: Vector2, size: float) -> void:
+	if TownGround.off(p) < 1.0 + size * 0.7 or _wet(p) or not open_at(p, size * 0.8):
+		return
+	var flowers := rng.randf()
+	_bushes.append([p, rng.randf() * TAU, Vector3(size * rng.randf_range(0.95, 1.25), size * rng.randf_range(0.85, 1.05), size * rng.randf_range(0.95, 1.2)),
+		Color(_green(p), 1.0 if flowers < 0.4 else 0.0), _bloom(p, 0.0 if flowers < 0.22 else rng.randf_range(0.35, 0.8))])
+	_stamp(p, size * 0.8)
+
+
+## Grass in clumps everywhere, thick here and thin there; ferns and wild flowers through it in
+## drifts, one kind and one colour each.
 func meadow(tree: SceneTree) -> void:
 	var places: Array = []
 	var share := GameSettings.density_scale()
-	var step := 2.7
+	var step := 2.15
 	var n := int(284.0 / step)
 	for j in n:
 		for i in n:
 			var p := Vector2(i + rng.randf(), j + rng.randf()) * step - Vector2(142.0, 142.0)
 			var off := TownGround.off(p)
-			if off < 1.0 or p.length_squared() > 143.0 * 143.0 or not open_at(p):
+			if off < 0.9 or p.length_squared() > 143.0 * 143.0 or not open_at(p):
 				continue
 			var thick := drift.get_noise_2dv(p)
-			# More beside the ways, where it is seen from near.
-			if rng.randf() > (0.72 + thick * 1.2 + (0.25 if off < 5.0 else 0.0)) * share:
+			var many := smoothstep(-0.02, 0.16, drift.get_noise_2d(p.x * 1.1 + 200.0, p.y * 1.1))
+			# More beside the ways, where it is seen from near, and in the drifts.
+			if rng.randf() > (0.58 + thick * 0.9 + many * 0.25 + (0.25 if off < 5.0 else 0.0)) * share:
 				continue
-			var tints := TownGround.tints(p)
-			var many := smoothstep(0.02, 0.22, drift.get_noise_2d(p.x * 1.1 + 200.0, p.y * 1.1)) * tints[1].a
-			var bloom := _bloom(p, clampf(many * 1.25, 0.0, 1.0))
-			var size := rng.randf_range(0.85, 1.25)
-			places.append([p, rng.randf() * TAU, Vector3(size, size * rng.randf_range(0.8, 1.25), size), tints[0], bloom])
+			var kind := 1 if rng.randf() < (0.5 if thick > 0.10 else 0.12) else 0
+			if rng.randf() < many * 0.72:
+				kind = _flowers(p)
+			elif thick < -0.12 and rng.randf() < 0.5:
+				kind = 5
+			var bloom := _bloom(p, kind / 8.0)
+			var size := rng.randf_range(0.85, 1.25) * (0.8 if off < 1.6 else 1.0)
+			places.append([p, rng.randf() * TAU, Vector3(size, size * rng.randf_range(0.85, 1.2), size), TownGround.tints(p)[0], bloom])
 		if j % 24 == 23:
 			await FrameSlicer.pace(tree)
-	var reach := GRASS_REACH * GameSettings.view_scale()
-	_lay("Meadow", _tuft_mesh(), places, GRASS_CELL, GRASS_REACH, _material(false, reach), false)
+	var mat := ShaderMaterial.new()
+	mat.shader = load("res://shaders/town_meadow.gdshader")
+	mat.set_shader_parameter("plants", load("res://assets/textures/town/plants.png"))
+	mat.set_shader_parameter("fade_at", GRASS_REACH * GameSettings.view_scale())
+	_lay("Meadow", _clump_mesh(), places, GRASS_CELL, GRASS_REACH, mat, false)
+
+
+## Which flowers grow at `p` (a picture in plants.png): the district's, or one kind to a drift.
+func _flowers(p: Vector2) -> int:
+	match district(p):
+		"lavender": return 4
+		"forest": return 6 if hue.get_noise_2dv(p * 3.0) > -0.1 else 5
+		"temple": return 6 if hue.get_noise_2dv(p * 3.0) > 0.0 else 2
+		"avenue": return 3 if hue.get_noise_2dv(p * 3.0) > 0.0 else 7
+		"orchard": return 7 if hue.get_noise_2dv(p * 3.0) > 0.0 else 2
+	return [2, 3, 4, 7, 2, 6][int(fposmod(hue.get_noise_2d(p.x * 1.7 + 70.0, p.y * 1.7) * 9.0, 1.0) * 5.99)]
 
 
 ## A bush's green: the meadow's, a shade deeper.
@@ -239,11 +293,12 @@ func _green(p: Vector2) -> Color:
 	return TownGround.tints(p)[0].darkened(0.06 + rng.randf() * 0.12)
 
 
-## The colour of the flowers at `p`: one over a whole drift, the district's own or a wild one.
-func _bloom(p: Vector2, size: float) -> Color:
+## The colour of the flowers at `p`: one over a whole drift, the district's own or a wild one
+## (`a` goes along: what it says is up to the shader).
+func _bloom(p: Vector2, a: float) -> Color:
 	var h := hue.get_noise_2dv(p) + 0.5
 	var c: Color = TownGround.tints(p)[1] if fposmod(h * 7.0, 1.0) < 0.5 else WILD[int(fposmod(h * 11.0, 1.0) * 4.99)]
-	return Color(c.r, c.g, c.b, size)
+	return Color(c.r, c.g, c.b, a)
 
 
 ## Lays `places` ([place, turn, size, colour, flowers]) out as one MultiMesh a square of
@@ -267,7 +322,7 @@ func _lay(node_name: String, mesh: ArrayMesh, places: Array, cell: float, view: 
 			var s := sin(float(p[1]))
 			var tint: Color = p[3]
 			var bloom: Color = p[4]
-			var row := [c * size.x, 0.0, s * size.z, p[0].x - middle.x, 0.0, size.y, 0.0, 0.0, -s * size.x, 0.0, c * size.z, p[0].y - middle.y, tint.r, tint.g, tint.b, 1.0, bloom.r, bloom.g, bloom.b, bloom.a]
+			var row := [c * size.x, 0.0, s * size.z, p[0].x - middle.x, 0.0, size.y, 0.0, 0.0, -s * size.x, 0.0, c * size.z, p[0].y - middle.y, tint.r, tint.g, tint.b, tint.a, bloom.r, bloom.g, bloom.b, bloom.a]
 			for v: float in row:
 				data[w] = v
 				w += 1
@@ -288,68 +343,55 @@ func _lay(node_name: String, mesh: ArrayMesh, places: Array, cell: float, view: 
 		root.add_child(mmi)
 
 
-static func _material(open: bool, reach: float) -> ShaderMaterial:
+static func _material(open: bool, fade: float) -> ShaderMaterial:
 	var mat := ShaderMaterial.new()
-	mat.shader = load("res://shaders/town_meadow.gdshader")
+	mat.shader = load("res://shaders/town_leaves.gdshader")
 	if open:
 		var shader := Shader.new()
 		shader.code = "#define SEE_HERO\n" + mat.shader.code
 		mat.shader = shader
-	mat.set_shader_parameter("fade_at", reach)
+	mat.set_shader_parameter("fade_at", fade)
 	return mat
 
 
-## Two and a half metres of meadow: blades in tufts, a few broad leaves, flowers on stems.
-static func _tuft_mesh() -> ArrayMesh:
+## Two metres of meadow: five cards standing across each other.
+static func _clump_mesh() -> ArrayMesh:
 	var m := TownLeaves.new()
-	var r := RandomNumberGenerator.new()
-	r.seed = 9
-	for tuft in 6:
-		var a := tuft * 2.4 + 0.4
-		var foot := Vector3(cos(a), 0, sin(a)) * 1.15 * sqrt((tuft + 0.4) / 6.0)
-		var tall := r.randf_range(0.30, 0.52)
-		for b in 4:
-			var lean := a * 1.7 + TAU * (b + r.randf() * 0.5) / 4.0
-			m.blade(foot + Vector3(cos(lean), 0, sin(lean)) * 0.05, lean, tall * r.randf_range(0.75, 1.15), 0.105, 0.14 + r.randf() * 0.12, r.randf_range(0.92, 1.08))
-		if tuft % 2 == 0:
-			m.blade(foot, a, 0.22, 0.20, 0.30, 0.90)
-	for f in 8:
-		var a := f * 2.4
-		var foot := Vector3(cos(a), 0, sin(a)) * 1.2 * sqrt((f + 0.5) / 8.0)
-		m.bloom(foot, r.randf_range(0.26, 0.48), r.randf_range(0.115, 0.165), a * 1.9, r.randf_range(0.95, 1.12), f / 8.0)
+	for i in 5:
+		var a := i * 1.257 + 0.3
+		var out := Vector2.from_angle(i * 2.4) * (0.55 if i > 0 else 0.0)
+		m.card(Vector3(out.x, -0.03, out.y), a, 1.62 - 0.08 * i, 0.81 - 0.05 * i, i % 2 == 1)
 	return m.mesh()
 
 
-## A bush: three leafy heads with blossom on them, a mossy stone and two ferns at its foot.
+## A bush: three leafy heads and a mossy stone at its foot.
 static func _bush_mesh() -> ArrayMesh:
 	var m := TownLeaves.new()
-	m.crown(Vector3(0, 0.50, 0), Vector3(1.30, 1.18, 1.22), 9, 6, 0.0, 9.0)
-	m.crown(Vector3(0.60, 0.34, 0.12), Vector3(1.02, 0.86, 1.0), 8, 5, 1.3, 9.0)
-	m.crown(Vector3(-0.58, 0.38, -0.06), Vector3(1.06, 0.92, 1.04), 8, 5, 2.6, 9.0)
-	for i in 13:
-		var a := i * 2.4
-		var b := 0.30 + 0.95 * float(i) / 13.0
-		var way := Vector3(cos(a) * sin(b), cos(b), sin(a) * sin(b))
-		var at := Vector3(way.x * 1.10, 0.46 + way.y * 0.64, way.z * 0.66)
-		if absf(at.x) > 0.45:
-			at.y -= 0.12
-		m.blossom(at, way, 0.125 + 0.03 * sin(i * 1.7), i / 13.0)
-	m.stone(Vector3(0.72, 0.09, 0.62), Vector3(0.52, 0.36, 0.42), 0.6)
-	for i in 6:
-		m.blade(Vector3(-0.55, 0, 0.55), 0.6 + i * 0.75, 0.30, 0.15, 0.30, 0.86)
+	m.crown(Vector3(0, 0.46, 0), Vector3(1.30, 1.14, 1.22), 9, 4, 0.0, 8.0, 0.72)
+	m.crown(Vector3(0.60, 0.33, 0.12), Vector3(1.02, 0.86, 1.0), 7, 3, 1.3, 8.0, 0.70)
+	m.crown(Vector3(-0.58, 0.37, -0.06), Vector3(1.06, 0.92, 1.04), 7, 3, 2.6, 8.0, 0.70)
+	m.stone(Vector3(0.62, 0.10, 0.62), Vector3(0.56, 0.44, 0.46), 0.6)
 	return m.mesh()
 
 
-## A storybook tree one metre tall (its places give its size): a bent trunk with roots, six
-## clouds of leaves.
+## A storybook tree one metre tall (its places give its size): a bent trunk, one great cloud
+## of leaves over four.
 static func _tree_mesh() -> ArrayMesh:
 	var m := TownLeaves.new()
-	m.trunk([Vector3(0, -0.01, 0), Vector3(0.035, 0.12, 0.01), Vector3(0.01, 0.30, -0.015), Vector3(-0.02, 0.50, 0.0), Vector3(0.0, 0.68, 0)], [0.085, 0.050, 0.042, 0.034, 0.012])
-	m.trunk([Vector3(0.0, 0.34, 0.0), Vector3(0.10, 0.46, 0.05), Vector3(0.17, 0.56, 0.08)], [0.026, 0.020, 0.010])
-	m.trunk([Vector3(0.0, 0.38, 0.0), Vector3(-0.09, 0.50, -0.05), Vector3(-0.15, 0.57, -0.08)], [0.024, 0.018, 0.010])
-	m.crown(Vector3(0.01, 0.80, 0.0), Vector3(0.46, 0.40, 0.46), 9, 6, 0.0, 13.0)
-	for i in 5:
-		var a := 0.5 + TAU * i / 5.0
-		var out := 0.205 + 0.03 * sin(i * 2.3)
-		m.crown(Vector3(cos(a) * out, 0.605 + 0.05 * sin(i * 2.9), sin(a) * out), Vector3.ONE * (0.335 + 0.045 * cos(i * 1.7)), 8, 5, a, 10.0)
+	m.trunk([Vector3(0, -0.01, 0), Vector3(0.03, 0.12, 0.01), Vector3(0.0, 0.34, -0.015), Vector3(0.0, 0.62, 0)], [0.080, 0.046, 0.038, 0.020], 6)
+	m.trunk([Vector3(0.0, 0.32, 0.0), Vector3(0.17, 0.54, 0.08)], [0.024, 0.012], 4)
+	m.crown(Vector3(0.01, 0.78, 0.0), Vector3(0.50, 0.44, 0.50), 9, 5, 0.0, 26.0, 0.86)
+	for i in 4:
+		var a := 0.5 + TAU * i / 4.0
+		var out := 0.215 + 0.03 * sin(i * 2.3)
+		m.crown(Vector3(cos(a) * out, 0.60 + 0.045 * sin(i * 2.9), sin(a) * out), Vector3(0.40, 0.35, 0.40) * (1.0 + 0.11 * cos(i * 1.7)), 7, 4, a, 25.0, 0.92)
+	return m.mesh()
+
+
+## A plainer, rounder one for the belt.
+static func _round_tree_mesh() -> ArrayMesh:
+	var m := TownLeaves.new()
+	m.trunk([Vector3(0, -0.01, 0), Vector3(0.01, 0.40, 0)], [0.070, 0.038], 5)
+	m.crown(Vector3(0, 0.63, 0), Vector3(0.70, 0.76, 0.70), 8, 5, 0.0, 19.0, 0.90)
+	m.crown(Vector3(0.25, 0.42, 0.10), Vector3(0.46, 0.40, 0.44), 6, 3, 1.0, 19.0, 0.88)
 	return m.mesh()
