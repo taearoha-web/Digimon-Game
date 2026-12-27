@@ -11,12 +11,12 @@ const F := preload("res://characters/regalia/gear_finish.gd")
 const I := Basis.IDENTITY
 
 const LOOK := {"gender": 0, "body": 2, "npc_paint": {"skin_tone": 0, "hair_tint": Color("d4d9e6"), "eye_tint": 0, "acc": 0}}
-const CLOTH := {"cloth": Color("4a4656"), "sheen": 0.05, "glow": Color.BLACK}
+const CLOTH := {"cloth": Color("37333f"), "sheen": 0.05, "glow": Color.BLACK}
 const SIZE := 1.05
 const IDLE := "2H_Melee_Idle"
 const PALETTE := {"metal": Color("cfd8e6"), "edge": Color("f4f8ff"), "cloth": Color("23202e"), "gem": Color("b8325a"), "dark": Color("15131c"), "light": Color("ffd98a"),
 	"white": Color("fbfaff"), "vest": Color("8f98ae"), "wine": Color("8e1f45"), "hair": Color("dfe3ee"), "wax": Color("fff4dc")}
-const PARTS := ["chest", "belt", "pauldron", "helm", "held_r", "held_l"]
+const PARTS := ["chest", "belt", "pauldron", "helm", "back", "held_r", "held_l"]
 const MOTIF := ""
 
 
@@ -27,6 +27,7 @@ static func draw(b: Dictionary, part: String, p: Dictionary, side: float) -> voi
 		"belt": _tails(b, p)
 		"pauldron": _sleeve(b, p, side)
 		"helm": _head(b, p)
+		"back": _cape(b, p)
 		"held_r": _candles(b, p)
 		"held_l": _tray(b, p)
 
@@ -38,7 +39,7 @@ static func _coat(b: Dictionary, p: Dictionary) -> void:
 	# The waistcoat with its silver chain of buttons.
 	C.robe(b, Vector3.ZERO, I, [Vector4(-0.012, 0.114, 0.095, -0.008), Vector4(-0.14, 0.115, 0.095, -0.008)], [F.satin(p.vest), F.satin(p.vest)], {"from": -50.0, "to": 50.0, "n": 8, "steps": 2, "cut": func(_f: float, a: float) -> float: return -0.4 * absf(sin(a)), "drop": 0.0})
 	G.buttons(b, [Vector3(0, -0.044, 0.09), Vector3(0, -0.08, 0.091), Vector3(0, -0.116, 0.091)], 0.009, p.edge, 6)
-	C.robe(b, Vector3.ZERO, I, [Vector4(0.13, 0.076, 0.076, -0.014), Vector4(0.1, 0.11, 0.094, -0.01), Vector4(0.02, 0.122, 0.102, -0.008), Vector4(-0.14, 0.121, 0.1, -0.01)], [black, black], {"from": 30.0, "to": 330.0, "n": 22, "steps": 4, "trim": p.metal, "band": 0.004, "side": 0.007})
+	C.robe(b, Vector3.ZERO, I, [Vector4(0.13, 0.076, 0.078, -0.016), Vector4(0.1, 0.114, 0.104, -0.018), Vector4(0.02, 0.123, 0.11, -0.016), Vector4(-0.14, 0.121, 0.1, -0.01)], [black, black], {"from": 30.0, "to": 330.0, "n": 22, "steps": 4, "trim": p.metal, "band": 0.004, "side": 0.007})
 	for s: float in [-1.0, 1.0]:
 		C.strip(b, [Vector3(s * 0.066, 0.13, 0.04), Vector3(s * 0.074, 0.08, 0.078), Vector3(s * 0.066, 0.01, 0.094), Vector3(s * 0.054, -0.07, 0.096)], [Vector3(s * 0.5, 0.4, 1), Vector3(s * 0.35, 0, 1)], func(u: float) -> float: return lerpf(0.05, 0.016, u), [F.satin(p.wine), F.satin(p.wine)], {"trim": p.metal, "edge": 0.0055, "bulge": 0.2, "cols": 2})
 		# Knots of silver lace, as on an old uniform.
@@ -49,8 +50,6 @@ static func _coat(b: Dictionary, p: Dictionary) -> void:
 	for s: float in [-1.0, 1.0]:
 		C.petal(b, Vector3(s * 0.034, 0.112, 0.066), Basis(Vector3.UP, s * 0.5) * Basis(Vector3.RIGHT, -0.1) * Basis(Vector3.BACK, s * 0.25), 0.048, 0.05, "spear", [white, white], null, {"rows": 3, "bulge": 0.1})
 	B.bow(b, Vector3(0, 0.1, 0.082), Basis(Vector3.RIGHT, -0.1), 0.036, [F.satin(p.wine), F.satin(p.wine)], F.satin((p.wine as Color).darkened(0.3)), p.metal)
-	# A folded kerchief over his heart.
-	C.petal(b, Vector3(0.092, -0.012, 0.074), Basis(Vector3.UP, 0.8) * Basis(Vector3.BACK, -0.15), 0.044, 0.04, "spear", [white, white], null, {"rows": 2, "bulge": 0.15})
 
 
 static func _tails(b: Dictionary, p: Dictionary) -> void:
@@ -60,7 +59,7 @@ static func _tails(b: Dictionary, p: Dictionary) -> void:
 		var from := 56.0 if s > 0.0 else 183.0
 		C.robe(b, Vector3.ZERO, I, [Vector4(0.14, 0.124, 0.1, -0.012), Vector4(0.08, 0.136, 0.118, -0.014), Vector4(-0.04, 0.152, 0.146, -0.02)], [black, black, black], {"from": from, "to": from + 121.0, "n": 12, "steps": 6, "folds": 2.0, "deep": 0.04, "trim": p.metal, "band": 0.009, "lining": F.satin(p.wine), "inset": 0.01, "cut": func(_f: float, a: float) -> float: return pow(0.5 - 0.5 * cos(a), 2.0), "drop": 0.23, "bite": 1.4})
 		C.gem(b, Vector3(s * 0.034, 0.108, -0.134), Basis(Vector3.UP, PI), Vector3(0.022, 0.022, 0.012), p.metal, null, "oval", 7)
-	C.robe(b, Vector3.ZERO, I, [Vector4(0.148, 0.124, 0.101, -0.012), Vector4(0.118, 0.129, 0.107, -0.012)], [F.satin(p.wine), F.satin(p.wine)], {"n": 20, "steps": 1, "trim": p.metal, "band": 0.006})
+	C.robe(b, Vector3.ZERO, I, [Vector4(0.148, 0.128, 0.106, -0.013), Vector4(0.118, 0.137, 0.116, -0.013)], [F.satin(p.wine), F.satin(p.wine)], {"n": 20, "steps": 1, "trim": p.metal, "band": 0.006})
 	# The keys of the hall on their ring.
 	var ring := Vector3(-0.106, 0.088, 0.088)
 	var out := Basis(Vector3.UP, -0.75)
@@ -74,18 +73,20 @@ static func _tails(b: Dictionary, p: Dictionary) -> void:
 
 static func _sleeve(b: Dictionary, p: Dictionary, side: float) -> void:
 	var black := F.satin(p.cloth)
-	G.sleeve(b, side, [Vector4(0.05, 0.02, 0.024, 0), Vector4(0.028, 0.058, 0.062, 0), Vector4(-0.05, 0.073, 0.077, 0), Vector4(-0.165, 0.064, 0.068, 0)], [black, black], {"steps": 4})
+	G.sleeve(b, side, [Vector4(0.054, 0.02, 0.026, -0.004), Vector4(0.03, 0.062, 0.074, -0.008), Vector4(-0.05, 0.076, 0.086, -0.005), Vector4(-0.165, 0.064, 0.068, 0)], [black, black], {"steps": 4})
 	G.sleeve(b, side, [Vector4(-0.146, 0.069, 0.072, 0), Vector4(-0.196, 0.076, 0.079, 0)], [F.satin(p.wine), F.satin(p.wine)], {"steps": 1, "trim": p.metal, "band": 0.01, "lining": p.dark})
-	if side > 0.0:
-		# What is left of the armour: a silver shoulder in three lames.
-		var steel: Color = p.metal
-		for k in 2:
-			G.sleeve(b, side, [Vector4(-0.028 - 0.034 * k, 0.078 - 0.002 * k, 0.084 - 0.003 * k, 0), Vector4(-0.066 - 0.034 * k, 0.088 - 0.003 * k, 0.094 - 0.004 * k, 0)], [steel.lightened(0.05), steel.darkened(0.1)], {"steps": 1, "trim": p.edge, "band": 0.005, "lining": p.dark})
-		var tilt := Basis(Vector3.BACK, 0.34)
-		C.turn(b, Vector3(0.004, -0.008, 0), tilt, [Vector2(0.0, 0.088), Vector2(0.044, 0.08), Vector2(0.078, 0.05), Vector2(0.092, 0.008), Vector2(0.095, -0.016)], [steel.lightened(0.2), steel.lightened(0.12), steel, steel.darkened(0.08), steel.darkened(0.12)], 14)
-		C.circlet(b, Vector3(0.004, -0.008, 0) + tilt * Vector3(0, -0.016, 0), tilt, Vector2(0.096, 0.096), 0.007, p.edge, null, 14)
-	else:
-		C.turn(b, Vector3(-0.02, 0.056, 0), Basis(Vector3.BACK, 0.45), [Vector2(0.0, 0.014), Vector2(0.044, 0.009), Vector2(0.06, 0.0), Vector2(0.056, -0.008)], [p.edge, p.metal, p.edge, p.metal], 10)
+	# The silver shoulder knots of an old uniform, fringed.
+	C.turn(b, Vector3(side * 0.02, 0.056, 0), Basis(Vector3.BACK, -side * 0.42), [Vector2(0.0, 0.014), Vector2(0.044, 0.009), Vector2(0.062, 0.0), Vector2(0.06, -0.008)], [p.edge, p.metal, p.edge, p.metal], 10)
+	C.robe(b, Vector3(side * 0.02, 0.054, 0), Basis(Vector3.BACK, -side * 0.42), [Vector4(0.0, 0.058, 0.058, 0), Vector4(-0.034, 0.066, 0.066, 0)], [p.metal, (p.metal as Color).darkened(0.12)], {"from": side * 90.0 - 104.0, "to": side * 90.0 + 104.0, "n": 14, "steps": 1, "folds": 7.0, "deep": 0.12, "lining": p.dark})
+
+
+## The half cape of a knight, over the left shoulder only.
+static func _cape(b: Dictionary, p: Dictionary) -> void:
+	var black := F.satin(p.cloth)
+	C.robe(b, Vector3.ZERO, I, [Vector4(0.126, 0.092, 0.09, -0.014), Vector4(0.09, 0.148, 0.118, -0.016), Vector4(-0.02, 0.222, 0.158, -0.022), Vector4(-0.2, 0.254, 0.186, -0.03)], [black, black], {"from": 62.0, "to": 196.0, "n": 18, "steps": 5, "folds": 4.0, "deep": 0.06, "trim": p.metal, "band": 0.011, "side": 0.011, "line": [F.satin(p.wine), 0.026], "lining": F.satin(p.wine), "inset": 0.008, "cut": "back", "drop": 0.05})
+	# Its cord across the breast, and the hall's badge that pins it.
+	C.strip(b, [Vector3(0.094, 0.112, 0.056), Vector3(0.02, 0.04, 0.108), Vector3(-0.07, -0.02, 0.098), Vector3(-0.13, -0.05, 0.0), Vector3(-0.08, -0.02, -0.112)], [Vector3(0.4, 0.4, 1), Vector3(0, 0, 1), Vector3(-0.4, 0, 1), Vector3(-1, 0, 0), Vector3(-0.3, 0, -1)], 0.014, [p.metal, p.metal], {"bulge": 0.5})
+	C.plaque(b, Vector3(0.098, 0.1, 0.082), Basis(Vector3.UP, 0.62) * Basis(Vector3.RIGHT, -0.3), C.star_line(0.036, 8, 0.72), p.edge, p.wine, 0.009, 0.72)
 
 
 static func _head(b: Dictionary, p: Dictionary) -> void:
@@ -98,15 +99,12 @@ static func _head(b: Dictionary, p: Dictionary) -> void:
 	for s: float in [-1.0, 1.0]:
 		R.tube(b, Tailor.curve([Vector3(s * 0.002, 0.03, 0.128), Vector3(s * 0.03, 0.024, 0.127), Vector3(s * 0.06, 0.018, 0.115), Vector3(s * 0.08, 0.034, 0.106)], 2), [0.007, 0.0105, 0.011, 0.0095, 0.007, 0.004, 0.001], [hair, hair.lightened(0.1)], 5)
 	P.tress(b, Vector3(0, -0.006, 0.116), Vector3(0, -1, 0.12), Vector3(0, 0.1, 1), 0.056, 0.036, hair, hair.lightened(0.1), 0.0, 0.05, {"rows": 3})
-	# Hair combed back from the brow, tied at the nape.
-	for k in 5:
-		var x := (k - 2.0) * 0.056
-		P.lock(b, Tailor.curve([Vector3(x * 0.8, 0.215, 0.134 - absf(x) * 0.2), Vector3(x * 1.15, 0.31, 0.09 - absf(x) * 0.2), Vector3(x * 1.2, 0.352 - absf(x) * 0.35, -0.03), Vector3(x * 0.9, 0.28 - absf(x) * 0.2, -0.17)], 2), 0.082, Vector3(x * 2.0, 1, 0.3), hair.darkened(0.06 if k % 2 == 0 else 0.0), hair, {"start": 0.5, "belly": 0.4, "crease": 0.2})
-	B.bow(b, Vector3(0, 0.07, -0.205), Basis(Vector3.UP, PI), 0.05, [F.satin(p.wine), F.satin(p.wine)], F.satin((p.wine as Color).darkened(0.3)), p.metal)
+	# The ribbon at his nape.
+	B.bow(b, Vector3(0, 0.07, -0.212), Basis(Vector3.UP, PI), 0.075, [F.satin(p.wine), F.satin(p.wine)], F.satin((p.wine as Color).darkened(0.3)), p.metal)
 
 
 static func _candles(b: Dictionary, p: Dictionary) -> void:
-	G.glove(b, IDLE, -1.0, F.satin(p.white), F.satin(p.white), p.metal, 0.05, 0.044)
+	G.glove(b, IDLE, -1.0, F.satin(p.white), F.satin(p.white), p.metal, 0.05, 0.05, 1.22)
 	var w := G.hand(IDLE, -1.0)
 	var at := G.grip(-1.0)
 	var silver: Color = p.metal
@@ -122,11 +120,11 @@ static func _candles(b: Dictionary, p: Dictionary) -> void:
 		C.turn(b, foot, w, [Vector2(0.018, 0.02), Vector2(0.036, 0.014), Vector2(0.034, 0.006), Vector2(0.01, -0.004)], [silver.lightened(0.2), silver.lightened(0.1), silver, silver.darkened(0.1)], 8)
 		var tall := 0.08 + 0.02 * (1.0 - absf(k)) + 0.012 * k
 		C.turn(b, foot, w, [Vector2(0.0, 0.016 + tall), Vector2(0.015, 0.018 + tall), Vector2(0.0155, 0.012)], [p.light, p.wax, (p.wax as Color).darkened(0.08)], 7)
-		G.flame(b, foot + up * (0.018 + tall), 0.056)
+		G.flame(b, foot + up * (0.018 + tall), 0.06, w)
 
 
 static func _tray(b: Dictionary, p: Dictionary) -> void:
-	G.glove(b, IDLE, 1.0, F.satin(p.white), F.satin(p.white), p.metal, 0.05, 0.044)
+	G.glove(b, IDLE, 1.0, F.satin(p.white), F.satin(p.white), p.metal, 0.05, 0.05, 1.22)
 	var w := G.hand(IDLE, 1.0)
 	var at := G.grip(1.0) + w * Vector3(0.036, 0.05, 0.05)
 	var silver: Color = p.metal

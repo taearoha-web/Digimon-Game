@@ -10,8 +10,8 @@ const S := preload("res://characters/regalia/swift_kit.gd")
 const F := preload("res://characters/regalia/gear_finish.gd")
 const I := Basis.IDENTITY
 
-const LOOK := {"gender": 1, "body": 1, "npc_paint": {"skin_tone": 0, "hair_tint": Color("8a4a34"), "eye_tint": 0, "acc": 0}}
-const CLOTH := {"cloth": Color("fff0dc"), "sheen": 0.05, "glow": Color.BLACK}
+const LOOK := {"gender": 1, "body": 1, "npc_paint": {"skin_tone": 0, "hair_tint": Color("d99a86"), "eye_tint": 0, "acc": 0}}
+const CLOTH := {"cloth": Color("a8203a"), "sheen": 0.1, "glow": Color.BLACK}
 const SIZE := 0.97
 const IDLE := "2H_Melee_Idle"
 const PALETTE := {"metal": Color("f3bd48"), "edge": Color("ffe6a2"), "cloth": Color("c02440"), "gem": Color("ff4a5e"), "dark": Color("7c1230"), "light": Color("ffd9c8"),
@@ -68,11 +68,11 @@ static func _skirt(b: Dictionary, p: Dictionary) -> void:
 	var cream := F.satin(p.cream)
 	# The pleats, a cream border and gold; jacket tails over them.
 	C.robe(b, Vector3.ZERO, I, [Vector4(0.138, 0.114, 0.094, -0.014), Vector4(0.06, 0.146, 0.13, -0.014), Vector4(-0.06, 0.184, 0.172, -0.012), Vector4(-0.17, 0.214, 0.206, -0.01)], [ruby.lightened(0.04), ruby, ruby.darkened(0.06)], {"n": 40, "steps": 4, "folds": 10.0, "deep": 0.07, "trim": p.metal, "band": 0.01, "line": [cream, 0.022], "inset": 0.012, "lining": F.satin(p.dark)})
-	C.robe(b, Vector3.ZERO, I, [Vector4(0.142, 0.119, 0.1, -0.014), Vector4(0.09, 0.14, 0.124, -0.014), Vector4(0.03, 0.166, 0.152, -0.014)], [cream, cream], {"from": 26.0, "to": 334.0, "n": 24, "steps": 3, "trim": p.metal, "band": 0.008, "lining": F.satin(p.rose), "cut": "tails", "drop": 0.09})
-	C.robe(b, Vector3.ZERO, I, [Vector4(0.15, 0.119, 0.1, -0.014), Vector4(0.12, 0.126, 0.108, -0.014)], [F.satin(p.dark), F.satin(p.dark)], {"n": 20, "steps": 1, "trim": p.metal, "band": 0.006})
-	C.circlet(b, Vector3(0, 0.15, -0.014), I, Vector2(0.12, 0.101), 0.006, p.metal, null, 20)
-	C.plaque(b, Vector3(0, 0.135, 0.092), I, C.shield_line(0.056, 0.062), p.metal, p.cloth, 0.009, 0.74)
-	C.plaque(b, Vector3(0, 0.137, 0.102), I, C.star_line(0.014, 5, 0.48), p.edge, null, 0.004)
+	C.robe(b, Vector3.ZERO, I, [Vector4(0.142, 0.122, 0.103, -0.014), Vector4(0.09, 0.152, 0.137, -0.014), Vector4(0.03, 0.18, 0.168, -0.014)], [cream, cream], {"from": 26.0, "to": 334.0, "n": 24, "steps": 3, "trim": p.metal, "band": 0.008, "lining": F.satin(p.rose), "cut": "back", "drop": 0.05})
+	C.robe(b, Vector3.ZERO, I, [Vector4(0.15, 0.124, 0.106, -0.014), Vector4(0.12, 0.137, 0.121, -0.014)], [F.satin(p.dark), F.satin(p.dark)], {"n": 20, "steps": 1, "trim": p.metal, "band": 0.006})
+	C.circlet(b, Vector3(0, 0.15, -0.014), I, Vector2(0.125, 0.107), 0.006, p.metal, null, 20)
+	C.plaque(b, Vector3(0, 0.135, 0.1), I, C.shield_line(0.056, 0.062), p.metal, p.cloth, 0.009, 0.74)
+	C.plaque(b, Vector3(0, 0.137, 0.11), I, C.star_line(0.014, 5, 0.48), p.edge, null, 0.004)
 	# The sash's knot on her left hip and its two ends.
 	var sash := F.satin(p.sash)
 	var hip := Vector3(0.12, 0.12, 0.052)
@@ -108,16 +108,16 @@ static func _tricorne(b: Dictionary, p: Dictionary) -> void:
 ## The great stamp of the guild hall: a turned handle, a golden die.
 static func _stamp(b: Dictionary, p: Dictionary) -> void:
 	var w := G.hand(IDLE, -1.0)
-	G.glove(b, IDLE, -1.0, F.satin(p.cream), F.satin(p.cream), p.metal, 0.045, 0.042)
+	G.glove(b, IDLE, -1.0, F.satin(p.cream), F.satin(p.cream), p.metal, 0.034, 0.045, 1.14)
 	var at := G.grip(-1.0)
 	var turn := w * Basis(Vector3.RIGHT, 0.2) * Basis(Vector3.BACK, -0.12)
-	C.turn(b, at, turn, [Vector2(0.0, 0.094), Vector2(0.022, 0.088), Vector2(0.03, 0.068), Vector2(0.018, 0.044), Vector2(0.015, -0.03), Vector2(0.024, -0.05), Vector2(0.02, -0.058)], [F.satin(p.rose), F.satin(p.cloth), F.satin(p.cloth), F.satin(p.cloth), F.satin(p.dark), p.metal, p.metal], 9)
-	C.turn(b, at, turn, [Vector2(0.02, -0.056), Vector2(0.05, -0.07), Vector2(0.054, -0.08), Vector2(0.054, -0.1), Vector2(0.046, -0.108), Vector2(0.0, -0.108)], [p.edge, p.edge, p.metal, p.metal, p.wax, p.wax], 12)
+	C.turn(b, at, turn, [Vector2(0.0, 0.156), Vector2(0.024, 0.148), Vector2(0.033, 0.124), Vector2(0.018, 0.1), Vector2(0.026, 0.09), Vector2(0.015, 0.078), Vector2(0.015, -0.056), Vector2(0.026, -0.064), Vector2(0.018, -0.074)], [F.satin(p.rose), F.satin(p.cloth), F.satin(p.cloth), p.metal, p.edge, F.satin(p.dark), F.satin(p.dark), p.edge, p.metal], 9)
+	C.turn(b, at, turn, [Vector2(0.018, -0.07), Vector2(0.03, -0.084), Vector2(0.06, -0.09), Vector2(0.062, -0.106), Vector2(0.056, -0.107), Vector2(0.054, -0.12), Vector2(0.0, -0.12)], [p.metal, p.edge, p.edge, p.metal, p.wax, p.wax, p.wax], 12)
 
 
 ## The guild book held against her, its crest to the world, its seal on a ribbon.
 static func _book(b: Dictionary, p: Dictionary) -> void:
-	G.glove(b, IDLE, 1.0, F.satin(p.cream), F.satin(p.cream), p.metal, 0.045, 0.042)
+	G.glove(b, IDLE, 1.0, F.satin(p.cream), F.satin(p.cream), p.metal, 0.034, 0.045, 1.14)
 	var w := G.hand(IDLE, 1.0)
 	var turn := w * Basis(Vector3.UP, 0.3) * Basis(Vector3.RIGHT, -0.14) * Basis(Vector3.BACK, -0.1)
 	var at := G.grip(1.0) + turn * Vector3(0.012, 0.055, 0.058)

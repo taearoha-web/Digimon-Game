@@ -63,10 +63,10 @@ static func _belt(b: Dictionary, p: Dictionary) -> void:
 ## A bare arm that has swung a hammer for thirty years, the sleeve torn off above it.
 static func _arm(b: Dictionary, p: Dictionary, side: float) -> void:
 	var skin: Color = p.skin
-	G.sleeve(b, side, [Vector4(0.056, 0.02, 0.024, 0), Vector4(0.03, 0.062, 0.066, 0), Vector4(-0.02, 0.078, 0.08, 0), Vector4(-0.07, 0.076, 0.079, 0.002), Vector4(-0.11, 0.06, 0.063, 0.002), Vector4(-0.15, 0.056, 0.058, 0)], [skin.lightened(0.05), skin.lightened(0.05), skin, skin.darkened(0.05)], {"n": 12, "steps": 6})
-	G.sleeve(b, side, [Vector4(0.062, 0.02, 0.024, 0), Vector4(0.036, 0.066, 0.07, 0), Vector4(-0.008, 0.088, 0.09, 0)], [p.cloth, (p.cloth as Color).darkened(0.05)], {"n": 12, "steps": 2, "cut": "points", "teeth": 5.0, "drop": 0.02, "lining": (p.cloth as Color).darkened(0.35)})
+	G.sleeve(b, side, [Vector4(0.056, 0.02, 0.024, 0), Vector4(0.03, 0.064, 0.07, 0), Vector4(-0.02, 0.083, 0.087, 0), Vector4(-0.07, 0.082, 0.086, 0.001), Vector4(-0.11, 0.068, 0.072, 0.001), Vector4(-0.15, 0.064, 0.066, 0)], [skin.lightened(0.05), skin.lightened(0.05), skin, skin.darkened(0.05)], {"n": 12, "steps": 6})
+	G.sleeve(b, side, [Vector4(0.062, 0.02, 0.024, 0), Vector4(0.036, 0.069, 0.075, 0), Vector4(-0.008, 0.093, 0.098, 0)], [p.cloth, (p.cloth as Color).darkened(0.05)], {"n": 12, "steps": 2, "cut": "points", "teeth": 5.0, "drop": 0.02, "lining": (p.cloth as Color).darkened(0.35)})
 	# A band of brass round the muscle.
-	C.circlet(b, Basis(Vector3.BACK, side * G.ARM) * Vector3(0, -0.092, 0.002), Basis(Vector3.BACK, side * G.ARM), Vector2(0.069, 0.072), 0.009, p.metal, null, 12)
+	C.circlet(b, Basis(Vector3.BACK, side * G.ARM) * Vector3(0, -0.092, 0.002), Basis(Vector3.BACK, side * G.ARM), Vector2(0.077, 0.081), 0.009, p.metal, null, 12)
 
 
 static func _head(b: Dictionary, p: Dictionary) -> void:
@@ -76,7 +76,7 @@ static func _head(b: Dictionary, p: Dictionary) -> void:
 	var spot := func(deg: float, u: float, lift: float) -> Vector3:
 		var a := deg_to_rad(deg)
 		var x := absf(deg) / 84.0
-		var top := lerpf(-0.006, 0.075, pow(x, 3.0))
+		var top := lerpf(0.014, 0.08, pow(x, 3.0))
 		var low := lerpf(-0.25, -0.02, pow(x, 1.5))
 		var bulge := sin(PI * minf(u * 0.9 + 0.08, 1.0))
 		var rx := lerpf(0.132, 0.05, u) + 0.05 * bulge

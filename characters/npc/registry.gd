@@ -10,7 +10,7 @@ const F := preload("res://characters/regalia/gear_finish.gd")
 const I := Basis.IDENTITY
 
 const LOOK := {"gender": 0, "body": 3, "npc_paint": {"skin_tone": 0, "hair_tint": 0, "eye_tint": 0, "acc": 0}}
-const CLOTH := {"cloth": Color("3a5088"), "sheen": 0.05, "glow": Color.BLACK}
+const CLOTH := {"cloth": Color("2c3e72"), "sheen": 0.05, "glow": Color.BLACK}
 const SIZE := 0.98
 const IDLE := "2H_Melee_Idle"
 const PALETTE := {"metal": Color("f4c04a"), "edge": Color("ffe7a6"), "cloth": Color("24386e"), "gem": Color("e2324a"), "dark": Color("162349"), "light": Color("9fc4ff"),
@@ -34,7 +34,7 @@ static func draw(b: Dictionary, part: String, p: Dictionary, side: float) -> voi
 static func _chest(b: Dictionary, p: Dictionary) -> void:
 	var navy := F.satin(p.cloth)
 	C.robe(b, Vector3.ZERO, I, [Vector4(0.1, 0.066, 0.06, CZ), Vector4(0.03, 0.102, 0.088, CZ), Vector4(-0.13, 0.108, 0.092, CZ)], [p.cream, p.cream], {"from": -56.0, "to": 56.0, "n": 6, "steps": 3})
-	C.robe(b, Vector3.ZERO, I, [Vector4(0.13, 0.07, 0.07, -0.004), Vector4(0.1, 0.106, 0.095, -0.004), Vector4(0.02, 0.117, 0.104, -0.001), Vector4(-0.135, 0.118, 0.101, 0.004)], [navy, navy], {"from": 22.0, "to": 338.0, "n": 22, "steps": 4, "trim": p.metal, "band": 0.004, "side": 0.007})
+	C.robe(b, Vector3.ZERO, I, [Vector4(0.13, 0.07, 0.072, -0.006), Vector4(0.1, 0.112, 0.104, -0.01), Vector4(0.02, 0.117, 0.104, -0.001), Vector4(-0.135, 0.118, 0.101, 0.004)], [navy, navy], {"from": 22.0, "to": 338.0, "n": 22, "steps": 4, "trim": p.metal, "band": 0.004, "side": 0.007})
 	# Lapels faced with the sky's blue, two rows of buttons.
 	for s: float in [-1.0, 1.0]:
 		C.strip(b, [Vector3(s * 0.064, 0.108, 0.058), Vector3(s * 0.066, 0.062, 0.088), Vector3(s * 0.054, 0.0, 0.103), Vector3(s * 0.045, -0.05, 0.107)], [Vector3(s * 0.5, 0.3, 1), Vector3(s * 0.3, 0, 1)], func(u: float) -> float: return lerpf(0.05, 0.018, u), [F.satin(p.sky), F.satin(p.sky)], {"trim": p.metal, "edge": 0.005, "bulge": 0.2, "cols": 2})
@@ -58,14 +58,14 @@ static func _tails(b: Dictionary, p: Dictionary) -> void:
 		C.petal(b, Vector3(s * 0.12, 0.075, 0.066), C.down(Basis(Vector3.UP, s * 1.05) * Basis(Vector3.RIGHT, -0.2)), 0.036, 0.074, "shield", [navy.lightened(0.05), navy], p.metal, {"rows": 3, "edge": 0.006, "bulge": 0.1})
 	for deg: float in [-1.0, 1.0]:
 		C.gem(b, Vector3(deg * 0.034, 0.1, -0.128), Basis(Vector3.UP, PI), Vector3(0.022, 0.022, 0.012), p.metal, null, "oval", 7)
-	C.robe(b, Vector3.ZERO, I, [Vector4(0.142, 0.119, 0.101, 0.004), Vector4(0.112, 0.124, 0.107, 0.004)], [F.satin(p.gem), F.satin(p.gem)], {"n": 20, "steps": 1, "trim": p.metal, "band": 0.006})
+	C.robe(b, Vector3.ZERO, I, [Vector4(0.142, 0.124, 0.106, 0.003), Vector4(0.112, 0.133, 0.117, 0.002)], [F.satin(p.gem), F.satin(p.gem)], {"n": 20, "steps": 1, "trim": p.metal, "band": 0.006})
 	# A watch chain from pocket to button, its fob a seal.
 	C.scroll(b, Vector3(0, 0, 0), I, [Vector3(0.012, 0.128, 0.118), Vector3(0.04, 0.09, 0.122), Vector3(0.082, 0.112, 0.1)], 0.005, p.metal, false, 3, 4)
 
 
 static func _sleeve(b: Dictionary, p: Dictionary, side: float) -> void:
 	var navy := F.satin(p.cloth)
-	G.sleeve(b, side, [Vector4(0.054, 0.018, 0.022, 0), Vector4(0.03, 0.054, 0.058, 0), Vector4(-0.05, 0.072, 0.074, 0), Vector4(-0.16, 0.063, 0.066, 0)], [navy, navy], {"steps": 4})
+	G.sleeve(b, side, [Vector4(0.058, 0.018, 0.022, -0.004), Vector4(0.032, 0.058, 0.068, -0.006), Vector4(-0.05, 0.075, 0.082, -0.004), Vector4(-0.16, 0.063, 0.066, 0)], [navy, navy], {"steps": 4})
 	G.sleeve(b, side, [Vector4(-0.14, 0.067, 0.07, 0), Vector4(-0.195, 0.074, 0.076, 0)], [F.satin(p.sky), F.satin(p.sky)], {"steps": 1, "trim": p.metal, "band": 0.01, "lining": p.dark})
 	var way := Basis(Vector3.BACK, side * G.ARM)
 	C.turn(b, Vector3(side * 0.022, 0.058, 0), Basis(Vector3.BACK, -side * 0.45), [Vector2(0.0, 0.012), Vector2(0.04, 0.008), Vector2(0.056, 0.0), Vector2(0.054, -0.008)], [p.edge, p.metal, p.edge, p.metal], 10)
@@ -77,7 +77,7 @@ static func _sleeve(b: Dictionary, p: Dictionary, side: float) -> void:
 static func _cap(b: Dictionary, p: Dictionary) -> void:
 	var navy := F.satin(p.cloth)
 	var lean := Basis(Vector3.BACK, -0.1) * Basis(Vector3.RIGHT, -0.16)
-	var at := Vector3(-0.004, 0.268, -0.016)
+	var at := Vector3(-0.004, 0.254, -0.016)
 	R.band(b, at, lean, Vector2(0.152, 0.152), [[0.032, 0.006], [0.0, 0.014], [-0.03, 0.01]], [F.satin(p.sky), F.satin(p.sky), F.satin((p.sky as Color).darkened(0.12))], 18)
 	for y: float in [0.03, -0.03]:
 		C.circlet(b, at + lean.y * y, lean, Vector2(0.162, 0.162), 0.0065, p.metal, null, 18)

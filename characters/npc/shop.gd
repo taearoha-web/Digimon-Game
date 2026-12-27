@@ -7,16 +7,17 @@ extends RefCounted
 const G := preload("res://characters/npc/kit_guildfolk.gd")
 const C := preload("res://characters/regalia/court_kit.gd")
 const R := preload("res://characters/regalia/robe_kit.gd")
+const P := preload("res://characters/regalia/plate_kit.gd")
 const S := preload("res://characters/regalia/swift_kit.gd")
 const F := preload("res://characters/regalia/gear_finish.gd")
 const I := Basis.IDENTITY
 
 const LOOK := {"gender": 0, "body": 1, "npc_paint": {"skin_tone": 0, "hair_tint": Color("d9a95c"), "eye_tint": 0, "acc": 0}}
-const CLOTH := {"cloth": Color("f0dcb4"), "sheen": 0.05, "glow": Color.BLACK}
+const CLOTH := {"cloth": Color("e6bd84"), "sheen": 0.05, "glow": Color.BLACK}
 const SIZE := 1.0
 const IDLE := "2H_Melee_Idle"
 const PALETTE := {"metal": Color("f6bf45"), "edge": Color("ffe6a0"), "cloth": Color("f0832a"), "teal": Color("148a94"), "gem": Color("ff3f5a"), "cream": Color("fff0d0"),
-	"dark": Color("0c5560"), "leather": Color("9a5a2c"), "strap": Color("5f3218"), "canvas": Color("d8a765"), "copper": Color("e07b46"), "purse": Color("a8283c"), "paper": Color("fff3d6"), "light": Color("ffc23d")}
+	"dark": Color("0c5560"), "leather": Color("9a5a2c"), "strap": Color("5f3218"), "canvas": Color("d8a765"), "copper": Color("e07b46"), "purse": Color("a8283c"), "paper": Color("fff3d6"), "light": Color("ffc23d"), "beard": Color("d8a04e")}
 const PARTS := ["chest", "belt", "pauldron", "helm", "back", "held_r", "held_l"]
 const MOTIF := ""
 
@@ -94,6 +95,10 @@ static func _turban(b: Dictionary, p: Dictionary) -> void:
 	S.plume(b, path, 0.13, [p.cream, p.cream, p.cloth, p.cloth], Vector3.RIGHT, p.metal, 12.0)
 	C.plaque(b, brow - face.z * 0.012, face, C.star_line(0.056, 8, 0.74), p.metal, null, 0.008)
 	C.gem(b, brow + face.z * 0.002, face, Vector3(0.052, 0.064, 0.034), p.gem, p.edge, "oval", 9)
+	# A moustache twirled at both ends, and a beard kept to a point.
+	for s: float in [-1.0, 1.0]:
+		R.tube(b, Tailor.curve([Vector3(s * 0.002, 0.03, 0.123), Vector3(s * 0.03, 0.023, 0.122), Vector3(s * 0.062, 0.02, 0.112), Vector3(s * 0.076, 0.042, 0.108)], 2), [0.005, 0.0085, 0.0095, 0.008, 0.006, 0.004, 0.001], [p.beard, (p.beard as Color).lightened(0.12)], 5)
+	P.tress(b, Vector3(0, 0.0, 0.108), Vector3(0, -1, 0.3).normalized(), Vector3(0, 0.3, 1).normalized(), 0.07, 0.044, p.beard, (p.beard as Color).lightened(0.12), 0.0, 0.05, {"rows": 3})
 
 
 ## Everything he owns, on two straps.
@@ -140,7 +145,7 @@ static func _purse(b: Dictionary, p: Dictionary) -> void:
 
 static func _coin(b: Dictionary, p: Dictionary) -> void:
 	var w := G.hand(IDLE, 1.0)
-	var at := G.grip(1.0) + w * Vector3(0.0, 0.075, 0.024)
+	var at := G.grip(1.0) + w * Vector3(0.0, 0.052, 0.03)
 	var face := w * Basis(Vector3.UP, -0.25)
 	C.plaque(b, at, face, C.round_line(0.05, 0.05, 14), p.metal, p.edge, 0.007, 0.78, true)
 	for f: Basis in [face, face * Basis(Vector3.UP, PI)]:

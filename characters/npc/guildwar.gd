@@ -11,12 +11,12 @@ const F := preload("res://characters/regalia/gear_finish.gd")
 const I := Basis.IDENTITY
 
 const LOOK := {"gender": 0, "body": 1, "npc_paint": {"skin_tone": 0, "hair_tint": Color("5a4038"), "eye_tint": 0, "acc": 0}}
-const CLOTH := {"cloth": Color("4a5878"), "sheen": 0.25, "glow": Color.BLACK}
+const CLOTH := {"cloth": Color("8b98b4"), "sheen": 0.45, "glow": Color.BLACK}
 const SIZE := 1.1
 const IDLE := "Chibi_Idle"
 const PALETTE := {"metal": Color("c3cfdf"), "edge": Color("ffd873"), "cloth": Color("1f4fc4"), "gem": Color("58c8ff"), "dark": Color("16296e"), "light": Color("e8f2ff"),
 	"gold": Color("f0b742"), "fur": Color("f6f1e8"), "furlow": Color("c9bba8"), "wood": Color("6e4526"), "scar": Color("c9736a"), "brow": Color("4a332c")}
-const PARTS := ["chest", "belt", "pauldron", "helm", "back", "held_r", "boots"]
+const PARTS := ["chest", "belt", "pauldron", "helm", "back", "held_r", "held_l"]
 const MOTIF := ""
 
 
@@ -29,26 +29,26 @@ static func draw(b: Dictionary, part: String, p: Dictionary, side: float) -> voi
 		"helm": _helm(b, p)
 		"back": _cape(b, p)
 		"held_r": _banner(b, p)
-		"boots": _greave(b, p, side)
+		"held_l": _gauntlet(b, p, 1.0)
 
 
 ## A lion's face of gold, small enough for a breastplate and plain enough for a banner.
 static func _lion(b: Dictionary, p: Dictionary, at: Vector3, turn: Basis, s: float) -> void:
-	C.plaque(b, at, turn, C.star_line(s, 11, 0.74), F.metal(p.gold), null, s * 0.1)
-	C.plaque(b, at + turn * Vector3(0, -0.06 * s, s * 0.16), turn, C.shield_line(s * 1.02, s * 1.16), p.edge, null, s * 0.12)
+	C.plaque(b, at, turn, C.star_line(s, 10, 0.72), F.metal(p.gold), null, s * 0.1)
+	C.plaque(b, at + turn * Vector3(0, -0.06 * s, s * 0.16), turn, [Vector2(-0.3, 0.52) * s, Vector2(0.3, 0.52) * s, Vector2(0.52, 0.2) * s, Vector2(0.3, -0.36) * s, Vector2(0.0, -0.6) * s, Vector2(-0.3, -0.36) * s, Vector2(-0.52, 0.2) * s], p.edge, null, s * 0.12)
 	for k: float in [-1.0, 1.0]:
-		C.plaque(b, at + turn * Vector3(k * 0.2 * s, 0.1 * s, s * 0.36), turn * Basis(Vector3.BACK, k * 0.5), C.round_line(s * 0.14, s * 0.07, 6), p.dark, null, s * 0.02)
-	C.plaque(b, at + turn * Vector3(0, -0.2 * s, s * 0.38), turn * Basis(Vector3.BACK, PI), C.star_line(s * 0.14, 3, 0.6), p.dark, null, s * 0.03)
+		C.plaque(b, at + turn * Vector3(k * 0.22 * s, 0.08 * s, s * 0.35), turn, [Vector2(0.0, 0.09) * s, Vector2(0.09, 0.0) * s, Vector2(0.0, -0.07) * s, Vector2(-0.09, 0.0) * s], p.dark, null, s * 0.02)
+	C.plaque(b, at + turn * Vector3(0, -0.2 * s, s * 0.38), turn, [Vector2(-0.13, 0.07) * s, Vector2(0.13, 0.07) * s, Vector2(0.0, -0.12) * s], p.dark, null, s * 0.03)
 
 
 static func _plate(b: Dictionary, p: Dictionary) -> void:
 	var steel: Color = p.metal
 	var blue := F.satin(p.cloth)
-	C.robe(b, Vector3.ZERO, I, [Vector4(0.112, 0.074, 0.072, -0.004), Vector4(0.08, 0.116, 0.1, -0.002), Vector4(0.01, 0.137, 0.126, 0.002), Vector4(-0.06, 0.13, 0.118, 0.0), Vector4(-0.12, 0.118, 0.1, -0.002)], [steel.lightened(0.14), steel.lightened(0.06), steel, steel.darkened(0.12)], {"n": 22, "steps": 5})
+	C.robe(b, Vector3.ZERO, I, [Vector4(0.112, 0.074, 0.072, -0.004), Vector4(0.08, 0.116, 0.1, -0.002), Vector4(0.01, 0.137, 0.126, 0.002), Vector4(-0.06, 0.13, 0.118, 0.0), Vector4(-0.12, 0.118, 0.1, -0.002)], [steel.lightened(0.14), steel.lightened(0.06), steel, steel.darkened(0.12)], {"n": 18, "steps": 4})
 	# A raised keel, gilt along the neck and the arms' openings.
 	C.robe(b, Vector3(0, 0, -0.002), I, [Vector4(0.11, 0.08, 0.077, 0), Vector4(0.14, 0.088, 0.086, 0), Vector4(0.158, 0.096, 0.096, 0)], [steel, steel.lightened(0.1)], {"n": 18, "steps": 2, "trim": F.metal(p.gold), "band": 0.01, "lining": p.dark})
-	C.petal(b, Vector3(0, -0.132, 0.107), I, 0.21, 0.15, "shield", [blue.darkened(0.08), blue], F.metal(p.gold), {"rows": 5, "edge": 0.009, "bulge": 0.12, "lean": 0.02, "curl": -0.03})
-	_lion(b, p, Vector3(0, -0.018, 0.138), Basis(Vector3.RIGHT, 0.04), 0.05)
+	C.strip(b, [Vector3(0, 0.082, 0.102), Vector3(0, 0.03, 0.126), Vector3(0, -0.04, 0.129), Vector3(0, -0.13, 0.112)], [Vector3(0, 0.5, 1), Vector3(0, 0, 1)], func(u: float) -> float: return lerpf(0.13, 0.1, u), [blue, blue.darkened(0.06)], {"trim": F.metal(p.gold), "edge": 0.009, "bulge": 0.12, "cols": 4})
+	_lion(b, p, Vector3(0, -0.016, 0.14), Basis(Vector3.RIGHT, 0.04), 0.05)
 	for k in 2:
 		C.robe(b, Vector3.ZERO, I, [Vector4(-0.1 - 0.024 * k, 0.127 + 0.005 * k, 0.11 + 0.006 * k, 0), Vector4(-0.132 - 0.024 * k, 0.133 + 0.006 * k, 0.117 + 0.007 * k, 0)], [steel.lightened(0.08), steel.darkened(0.1)], {"n": 20, "steps": 1, "trim": F.metal(p.gold), "band": 0.005})
 
@@ -56,7 +56,7 @@ static func _plate(b: Dictionary, p: Dictionary) -> void:
 static func _tassets(b: Dictionary, p: Dictionary) -> void:
 	var steel: Color = p.metal
 	var blue := F.satin(p.cloth)
-	C.robe(b, Vector3.ZERO, I, [Vector4(0.12, 0.124, 0.104, 0), Vector4(0.02, 0.152, 0.132, 0), Vector4(-0.11, 0.176, 0.164, 0)], [blue, blue, F.satin(p.dark)], {"n": 32, "steps": 3, "folds": 9.0, "deep": 0.06, "trim": F.metal(p.gold), "band": 0.009, "lining": p.dark})
+	C.robe(b, Vector3.ZERO, I, [Vector4(0.12, 0.124, 0.104, 0), Vector4(0.02, 0.152, 0.132, 0), Vector4(-0.145, 0.182, 0.172, 0)], [blue, blue, F.satin(p.dark)], {"n": 27, "steps": 2, "folds": 9.0, "deep": 0.06, "trim": F.metal(p.gold), "band": 0.009, "lining": p.dark})
 	for deg: float in [38.0, 92.0, 146.0, 214.0, 268.0, 322.0]:
 		var a := deg_to_rad(deg)
 		var out := Basis(Vector3.UP, a)
@@ -91,7 +91,7 @@ static func _helm(b: Dictionary, p: Dictionary) -> void:
 	# The skull, a brow band, a neck guard that leaves the face free.
 	C.turn(b, at, lean, [Vector2(0.0, 0.196), Vector2(0.07, 0.184), Vector2(0.14, 0.13), Vector2(0.18, 0.05), Vector2(0.186, -0.012)], [steel.lightened(0.26), steel.lightened(0.18), steel.lightened(0.06), steel, steel.darkened(0.08)], 18)
 	R.band(b, at, lean, Vector2(0.187, 0.187), [[0.03, 0.0], [0.008, 0.009], [-0.016, 0.006]], [gold, (gold as Color).lightened(0.12), gold], 22)
-	C.robe(b, at, lean, [Vector4(-0.01, 0.188, 0.188, 0), Vector4(-0.11, 0.186, 0.186, 0), Vector4(-0.2, 0.182, 0.196, -0.006), Vector4(-0.235, 0.194, 0.216, -0.014)], [steel, steel.darkened(0.06), steel.darkened(0.02), steel.darkened(0.14)], {"from": 84.0, "to": 276.0, "n": 14, "steps": 4, "trim": gold, "band": 0.009, "side": 0.01, "lining": p.dark})
+	C.robe(b, at, lean, [Vector4(-0.01, 0.188, 0.188, 0), Vector4(-0.1, 0.184, 0.186, 0), Vector4(-0.15, 0.192, 0.206, -0.01)], [steel, steel.darkened(0.04), steel.darkened(0.14)], {"from": 84.0, "to": 276.0, "n": 14, "steps": 4, "trim": gold, "band": 0.009, "side": 0.01, "lining": p.dark, "inset": 0.014})
 	for s: float in [-1.0, 1.0]:
 		C.petal(b, at + lean * Vector3(s * 0.184, -0.004, 0.034), C.down(lean * Basis(Vector3.UP, s * 1.12) * Basis(Vector3.RIGHT, 0.1)), 0.2, 0.082, "tongue", [steel.lightened(0.06), steel, steel.darkened(0.08)], gold, {"rows": 5, "edge": 0.008, "bulge": 0.12, "curl": -0.03})
 		C.gem(b, at + lean * Vector3(s * 0.188, 0.012, 0.062), Basis(Vector3.UP, s * 1.2), Vector3(0.036, 0.036, 0.018), p.gem, gold, "oval", 8)
@@ -103,38 +103,55 @@ static func _helm(b: Dictionary, p: Dictionary) -> void:
 		var a := deg_to_rad(lerpf(38.0, -56.0, k / 5.0))
 		comb.append(at + lean * Vector3(0, cos(a) * 0.196, sin(a) * 0.19))
 	R.tube(b, comb, [0.01, 0.018, 0.02, 0.02, 0.018, 0.01], [gold, gold], 5)
-	# The plume itself: a tall crest of blue falling to white at the nape.
+	# The plume: horsehair as blue as his cape, up out of its socket and down to the nape.
 	var blue: Color = p.cloth
-	for k in 11:
-		var u := k / 10.0
-		var a := deg_to_rad(lerpf(34.0, -72.0, u))
-		var root := at + lean * Vector3(0, cos(a) * 0.196, sin(a) * 0.19)
-		var dir := (lean * Vector3(0, cos(a * 0.8), sin(a * 0.8) - 0.22 - 0.5 * u)).normalized()
-		var tone := blue.lightened(0.06 if k % 2 == 0 else 0.16)
-		for s: float in [-1.0, 1.0]:
-			P.tress(b, root + Vector3(s * 0.008, 0, 0), dir, Vector3(s, 0.0, 0.12).normalized(), 0.23 + 0.05 * sin(u * PI) + 0.08 * u, 0.085, tone, tone.lerp(p.light, 0.3), 0.2 * s, 0.05, {"rows": 3, "crease": 0.24})
+	var sock := at + lean * Vector3(0, 0.196, -0.02)
+	C.turn(b, sock, lean, [Vector2(0.018, 0.07), Vector2(0.03, 0.05), Vector2(0.022, 0.03), Vector2(0.034, 0.0)], [p.edge, gold, gold, gold], 8)
+	var fall := [sock + lean * Vector3(0, 0.05, 0), sock + lean * Vector3(0, 0.14, -0.01), sock + lean * Vector3(0, 0.2, -0.07), sock + lean * Vector3(0, 0.18, -0.17), sock + lean * Vector3(0, 0.06, -0.25), sock + lean * Vector3(0, -0.1, -0.27), sock + lean * Vector3(0, -0.24, -0.24)]
+	R.tube(b, fall, [Vector2(0.024, 0.024), Vector2(0.058, 0.05), Vector2(0.078, 0.058), Vector2(0.082, 0.058), Vector2(0.074, 0.052), Vector2(0.056, 0.042), Vector2(0.012, 0.012)], [blue.lightened(0.05), blue.lightened(0.12), blue, blue.darkened(0.1)], 7, false, Vector3.RIGHT)
+	for k in 9:
+		var x := (k % 3 - 1.0)
+		var i := 1 + k / 3 * 1
+		var from: Vector3 = fall[i]
+		var line := [from + Vector3(x * 0.044, 0.03, 0.02)]
+		for j in range(i + 1, mini(i + 4, 7)):
+			var way: Vector3 = ((fall[j] as Vector3) - from).normalized()
+			line.append((fall[j] as Vector3) + Vector3(x * (0.05 + 0.02 * (j - i)), 0, 0) + way.cross(Vector3.RIGHT) * -0.06)
+		var tone := blue.lightened(0.1 + 0.1 * (k % 2))
+		P.lock(b, line, 0.084, Vector3(x * 0.8, 0.8, -0.3), tone, tone.lerp(p.light, 0.35), {"start": 0.4, "belly": 0.5, "crease": 0.24})
 	# Stern brows; the scar.
 	for s: float in [-1.0, 1.0]:
-		P.tress(b, Vector3(s * 0.02, 0.118, 0.132), Vector3(s, 0.34, -0.12).normalized(), Vector3(s * 0.2, 0.05, 1).normalized(), 0.066, 0.02, p.brow, p.brow, -s * 0.12, 0.0, {"rows": 3})
+		P.tress(b, Vector3(s * 0.02, 0.112, 0.133), Vector3(s, 0.26, -0.12).normalized(), Vector3(s * 0.2, 0.05, 1).normalized(), 0.066, 0.02, p.brow, p.brow, -s * 0.12, 0.0, {"rows": 3})
 	C.strip(b, [Vector3(0.05, 0.058, 0.129), Vector3(0.066, 0.036, 0.122), Vector3(0.078, 0.012, 0.11)], Vector3(0.45, 0, 1), 0.007, [p.scar, p.scar], {"bulge": 0.3, "end": "point", "tip": 0.006})
 
 
 ## White fur round the shoulders, and the cape.
 static func _cape(b: Dictionary, p: Dictionary) -> void:
 	var blue := F.satin(p.cloth)
-	C.robe(b, Vector3.ZERO, I, [Vector4(0.12, 0.1, 0.092, -0.012), Vector4(0.02, 0.17, 0.142, -0.02), Vector4(-0.2, 0.236, 0.196, -0.036), Vector4(-0.46, 0.312, 0.262, -0.06)], [blue, blue, F.satin((p.cloth as Color).lerp(p.dark, 0.6))], {"from": 98.0, "to": 262.0, "n": 26, "steps": 6, "folds": 6.0, "deep": 0.07, "trim": F.metal(p.gold), "band": 0.012, "side": 0.012, "line": [p.fur, 0.034], "lining": F.satin(p.dark), "inset": 0.0})
+	C.robe(b, Vector3.ZERO, I, [Vector4(0.12, 0.1, 0.092, -0.012), Vector4(0.02, 0.17, 0.142, -0.02), Vector4(-0.2, 0.236, 0.196, -0.036), Vector4(-0.46, 0.312, 0.262, -0.06)], [blue, blue, F.satin((p.cloth as Color).lerp(p.dark, 0.6))], {"from": 98.0, "to": 262.0, "n": 24, "steps": 4, "folds": 6.0, "deep": 0.07, "trim": F.metal(p.gold), "band": 0.012, "side": 0.012, "line": [p.fur, 0.034], "lining": F.satin(p.dark), "inset": 0.0})
 	_lion(b, p, Vector3(0, -0.14, -0.232), Basis(Vector3.UP, PI) * Basis(Vector3.RIGHT, -0.12), 0.082)
-	# The collar of fur, two rows deep.
-	R.fur(b, Vector3(0, 0.13, -0.006), Vector2(0.088, 0.084), 17, 30.0, 330.0, 62.0, 0.12, 0.066, p.furlow, p.fur)
-	R.fur(b, Vector3(0, 0.146, -0.004), Vector2(0.08, 0.076), 13, 34.0, 326.0, 74.0, 0.088, 0.06, p.furlow, p.fur, 0.0, 2.0)
+	# The collar of fur: a thick roll, its locks lying over the steel.
+	var ring := func(deg: float, r: float, y: float) -> Vector3:
+		var a := deg_to_rad(deg)
+		return Vector3(sin(a) * (0.142 + r), y - 0.03 * maxf(cos(a), 0.0), cos(a) * (0.116 + r) - 0.012)
+	var roll := []
+	for k in 13:
+		roll.append(ring.call(lerpf(28.0, 332.0, k / 12.0), 0.0, 0.142))
+	R.tube(b, roll, [Vector2(0.012, 0.012), Vector2(0.044, 0.034), Vector2(0.052, 0.04), Vector2(0.052, 0.04), Vector2(0.052, 0.04), Vector2(0.052, 0.04), Vector2(0.052, 0.04), Vector2(0.052, 0.04), Vector2(0.052, 0.04), Vector2(0.052, 0.04), Vector2(0.052, 0.04), Vector2(0.044, 0.034), Vector2(0.012, 0.012)], [p.fur, p.fur], 6, false, Vector3.UP)
+	for k in 17:
+		var deg := lerpf(32.0, 328.0, k / 16.0)
+		var a := deg_to_rad(deg)
+		var out := Vector3(sin(a), 0.0, cos(a))
+		P.tress(b, ring.call(deg, 0.018, 0.168), (out * 0.8 + Vector3(0.1 * sin(k * 2.4), -0.75, 0)).normalized(), (out * 0.7 + Vector3.UP * 0.7).normalized(), 0.098 + 0.014 * sin(k * 1.7), 0.074, p.fur, (p.furlow as Color).lerp(p.fur, 0.45), 0.14 * sin(k * 2.1), -0.1, {"rows": 2, "crease": 0.26, "start": 0.8})
 	for s: float in [-1.0, 1.0]:
-		C.brooch(b, Vector3(s * 0.062, 0.108, 0.098), Basis(Vector3.UP, s * 0.45) * Basis(Vector3.RIGHT, -0.25), 0.03, F.metal(p.gold), p.gem, 7)
-	R.tube(b, [Vector3(-0.056, 0.1, 0.1), Vector3(0, 0.076, 0.118), Vector3(0.056, 0.1, 0.1)], [0.006, 0.006, 0.006], [p.edge, p.edge], 5)
+		C.brooch(b, Vector3(s * 0.058, 0.108, 0.108), Basis(Vector3.UP, s * 0.45) * Basis(Vector3.RIGHT, -0.25), 0.03, F.metal(p.gold), p.gem, 7)
+	R.tube(b, [Vector3(-0.054, 0.1, 0.112), Vector3(0, 0.082, 0.122), Vector3(0.054, 0.1, 0.112)], [0.006, 0.006, 0.006], [p.edge, p.edge], 5)
 
 
 ## The war banner, its foot on the ground beside his boot.
 static func _banner(b: Dictionary, p: Dictionary) -> void:
-	var at := G.grip(-1.0) + Vector3(-0.004, 0, 0.0)
+	_gauntlet(b, p, -1.0)
+	var at := G.grip(-1.0) + Vector3(0.0, -0.006, 0.03)
 	var gold := F.metal(p.gold)
 	var blue := F.satin(p.cloth)
 	R.lathe(b, at, I, [[0.83, 0.012, p.wood], [0.08, 0.0145, p.wood], [0.08, 0.018, p.dark], [-0.09, 0.018, p.dark], [-0.09, 0.0145, p.wood], [-0.33, 0.0145, p.wood], [-0.33, 0.02, gold], [-0.365, 0.0, gold]], 7)
@@ -154,8 +171,7 @@ static func _banner(b: Dictionary, p: Dictionary) -> void:
 		R.tassel(b, bar + Vector3(s * 0.186, -0.014, 0), 0.1, p.fur, gold)
 
 
-static func _greave(b: Dictionary, p: Dictionary, side: float) -> void:
+## A steel glove, gilt at its cuff.
+static func _gauntlet(b: Dictionary, p: Dictionary, side: float) -> void:
 	var steel: Color = p.metal
-	var gold := F.metal(p.gold)
-	C.robe(b, Vector3(0, 0, 0.0), I, [Vector4(0.012, 0.062, 0.066, 0.004), Vector4(-0.05, 0.066, 0.07, 0.0), Vector4(-0.106, 0.062, 0.066, -0.002)], [steel.lightened(0.1), steel, steel.darkened(0.12)], {"n": 12, "steps": 2, "trim": gold, "band": 0.007, "lining": p.dark})
-	C.petal(b, Vector3(side * 0.004, -0.036, 0.066), Basis(Vector3.UP, side * 0.12) * Basis(Vector3.RIGHT, 0.06), 0.1, 0.092, "shield", [steel, steel.lightened(0.16)], gold, {"rows": 4, "edge": 0.007, "bulge": 0.28})
+	G.glove(b, IDLE, side, steel.darkened(0.12), steel, F.metal(p.gold), 0.082, 0.056, 1.16)

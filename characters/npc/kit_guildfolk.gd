@@ -5,7 +5,6 @@ extends RefCounted
 ## GearFinish's. Lengths are the bone frames' (1 is the hero's height).
 const C := preload("res://characters/regalia/court_kit.gd")
 const R := preload("res://characters/regalia/robe_kit.gd")
-const K := preload("res://characters/regalia/regal_kit.gd")
 const S := preload("res://characters/regalia/swift_kit.gd")
 const I := Basis.IDENTITY
 ## How far the arms stand off the body, and what turns a frame's -y along the left one.
@@ -140,7 +139,7 @@ static func sleeve(b: Dictionary, side: float, rows: Array, ramp: Array, o := {}
 static func glove(b: Dictionary, clip: String, side: float, cloth: Color, cuff: Color, trim: Variant = null, up := 0.03, wide := 0.044, fat := 1.0) -> void:
 	var way := Basis(Vector3.BACK, side * ARM)
 	hull(b, Vector3.ZERO, way, [Vector4(0.016, 0.02, 0.022, 0), Vector4(-0.012, 0.03 * fat, 0.035 * fat, 0), Vector4(-0.045, 0.033 * fat, 0.041 * fat, 0.002), Vector4(-0.07 * fat, 0.024 * fat, 0.03 * fat, 0.004), Vector4(-0.082 * fat, 0.0, 0.0, 0.004)], [cloth.darkened(0.06), cloth, cloth.lightened(0.05), cloth], 0.85, 9)
-	R.tube(b, [way * Vector3(-side * 0.012, -0.018, 0.026 * fat), way * Vector3(-side * 0.02 * fat, -0.04, 0.047 * fat), way * Vector3(-side * 0.022 * fat, -0.062 * fat, 0.05 * fat)], [0.013 * fat, 0.0145 * fat, 0.006], [cloth, cloth.lightened(0.05)], 5)
+	R.tube(b, [way * Vector3(-side * 0.01, -0.01, 0.022 * fat), way * Vector3(-side * 0.018 * fat, -0.032, 0.038 * fat), way * Vector3(-side * 0.02 * fat, -0.05 * fat, 0.044 * fat), way * Vector3(-side * 0.02 * fat, -0.058 * fat, 0.044 * fat)], [0.013 * fat, 0.0145 * fat, 0.0115 * fat, 0.003], [cloth, cloth.lightened(0.05)], 5)
 	var y := -forearm(clip, side)
 	var x := y.cross(Vector3.BACK).normalized()
 	var o := {"n": 10, "steps": 1, "lining": cuff.darkened(0.3)}
@@ -230,8 +229,8 @@ static func lantern(b: Dictionary, at: Vector3, s: float, metal: Color, light: C
 
 
 ## A candle's flame, [param s] high, standing on [param at].
-static func flame(b: Dictionary, at: Vector3, s: float, core := Color("fff3b0"), rim := Color("ff9a2a")) -> void:
-	Tailor.turn(b, at, I, [Vector2(0.0, s), Vector2(s * 0.13, s * 0.6), Vector2(s * 0.24, s * 0.26), Vector2(s * 0.12, 0.02 * s), Vector2(0.0, 0.0)], [rim, core.lerp(rim, 0.45), core, core.lerp(rim, 0.3), rim], 6, true)
+static func flame(b: Dictionary, at: Vector3, s: float, basis := I, core := Color("fff3b0"), rim := Color("ff9a2a")) -> void:
+	Tailor.turn(b, at, basis, [Vector2(0.0, s), Vector2(s * 0.13, s * 0.6), Vector2(s * 0.24, s * 0.26), Vector2(s * 0.12, 0.02 * s), Vector2(0.0, 0.0)], [rim, core.lerp(rim, 0.45), core, core.lerp(rim, 0.3), rim], 6, true)
 
 
 ## A blob of sealing wax with its stamp, facing +z.

@@ -55,10 +55,10 @@ static func _gown(b: Dictionary, p: Dictionary) -> void:
 	C.robe(b, Vector3.ZERO, I, [Vector4(0.13, 0.122, 0.1, -0.012), Vector4(0.03, 0.15, 0.136, -0.012), Vector4(-0.1, 0.186, 0.18, -0.01), Vector4(-0.262, 0.236, 0.238, 0.0)], [F.satin(p.violet), F.satin(p.dawn), F.satin((p.dawn as Color).lightened(0.35))], {"n": 32, "steps": 4, "folds": 8.0, "deep": 0.05, "trim": p.metal, "band": 0.01, "lining": F.satin(p.violet)})
 	C.robe(b, Vector3.ZERO, I, [Vector4(0.136, 0.126, 0.104, -0.012), Vector4(0.03, 0.156, 0.142, -0.012), Vector4(-0.08, 0.192, 0.184, -0.01), Vector4(-0.176, 0.228, 0.224, -0.006)], [night, F.satin((p.cloth as Color).lerp(p.violet, 0.5)), F.satin(p.violet)], {"from": 26.0, "to": 334.0, "n": 32, "steps": 4, "folds": 7.0, "deep": 0.05, "trim": p.metal, "band": 0.009, "cut": "points", "teeth": 8.0, "drop": 0.036, "lining": F.satin(p.lilac), "inset": 0.008})
 	# A girdle of stars.
-	C.robe(b, Vector3.ZERO, I, [Vector4(0.144, 0.123, 0.103, -0.012), Vector4(0.108, 0.133, 0.112, -0.012)], [F.satin(p.dark), F.satin(p.dark)], {"n": 20, "steps": 1, "trim": p.metal, "band": 0.007})
-	C.circlet(b, Vector3(0, 0.145, -0.012), I, Vector2(0.123, 0.103), 0.006, p.metal, null, 20)
-	C.plaque(b, Vector3(0, 0.12, 0.102), I, C.star_line(0.05, 5, 0.5), p.metal, null, 0.01)
-	C.gem(b, Vector3(0, 0.12, 0.112), I, Vector3(0.026, 0.026, 0.016), p.gem, null, "oval", 7)
+	C.robe(b, Vector3.ZERO, I, [Vector4(0.144, 0.128, 0.107, -0.012), Vector4(0.108, 0.141, 0.122, -0.012)], [F.satin(p.dark), F.satin(p.dark)], {"n": 20, "steps": 1, "trim": p.metal, "band": 0.007})
+	C.circlet(b, Vector3(0, 0.145, -0.012), I, Vector2(0.129, 0.108), 0.006, p.metal, null, 20)
+	C.plaque(b, Vector3(0, 0.12, 0.109), I, C.star_line(0.05, 5, 0.5), p.metal, null, 0.01)
+	C.gem(b, Vector3(0, 0.12, 0.119), I, Vector3(0.026, 0.026, 0.016), p.gem, null, "oval", 7)
 	for s: float in [-1.0, 1.0]:
 		C.plaque(b, Vector3(s * 0.094, 0.064, 0.094), Basis(Vector3.UP, s * 0.7), C.star_line(0.022, 5, 0.46), p.edge, null, 0.006)
 		C.plaque(b, Vector3(s * 0.128, -0.02, 0.12), Basis(Vector3.UP, s * 0.75) * Basis(Vector3.RIGHT, -0.25), C.star_line(0.026, 4, 0.36), p.edge, null, 0.006)
@@ -81,11 +81,11 @@ static func _hat(b: Dictionary, p: Dictionary) -> void:
 	var lift := func(a: float) -> float: return -0.03 + 0.032 * cos(a) + 0.018 * sin(a * 3.0 + 0.6)
 	C.brim(b, at, lean, Vector2(0.184, 0.184), reach, lift, night, F.satin(p.violet), p.metal, 28, 0.013)
 	# The cone, folding over on itself.
-	var spine := [at + lean * Vector3(0, -0.012, 0), at + lean * Vector3(0, 0.07, 0), at + lean * Vector3(0.004, 0.16, -0.02), at + lean * Vector3(0.024, 0.25, -0.05), at + lean * Vector3(0.076, 0.32, -0.09), at + lean * Vector3(0.144, 0.336, -0.12), at + lean * Vector3(0.196, 0.3, -0.13)]
-	R.tube(b, spine, [0.192, 0.178, 0.138, 0.094, 0.058, 0.032, 0.008], [F.satin(p.dark), night, night, F.satin((p.cloth as Color).lerp(p.violet, 0.6)), F.satin(p.violet)], 14)
+	var spine := [at + lean * Vector3(0, 0.004, 0), at + lean * Vector3(0, 0.07, 0), at + lean * Vector3(0.004, 0.16, -0.02), at + lean * Vector3(0.024, 0.25, -0.05), at + lean * Vector3(0.076, 0.32, -0.09), at + lean * Vector3(0.144, 0.336, -0.12), at + lean * Vector3(0.196, 0.3, -0.13)]
+	R.tube(b, spine, [0.187, 0.178, 0.138, 0.094, 0.058, 0.032, 0.008], [F.satin(p.dark), night, night, F.satin((p.cloth as Color).lerp(p.violet, 0.6)), F.satin(p.violet)], 14)
 	R.band(b, at + lean.y * 0.034, lean, Vector2(0.183, 0.183), [[0.03, -0.006], [0.0, 0.008], [-0.03, 0.006]], [F.satin(p.violet), F.satin((p.violet as Color).lightened(0.1)), F.satin(p.violet)], 20)
 	for y: float in [0.064, 0.004]:
-		C.circlet(b, at + lean.y * y, lean, Vector2(0.186 if y < 0.03 else 0.177, 0.186 if y < 0.03 else 0.177), 0.006, p.metal, null, 20)
+		C.circlet(b, at + lean.y * y, lean, Vector2(0.192, 0.192) if y < 0.03 else Vector2(0.183, 0.183), 0.006, p.metal, null, 20)
 	# Crystals grown out of the band over her left brow, a star at their root.
 	var root := at + lean * Vector3(0.118, 0.034, 0.142)
 	var out := lean * Basis(Vector3.UP, 0.7)
