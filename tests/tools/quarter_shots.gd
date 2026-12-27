@@ -5,7 +5,8 @@ extends Node3D
 ## VIEW: "eye:x,z,yaw" the game's own camera behind a hero standing there (yaw in degrees, 0
 ## looks north, 90 west); "high:x,z,dist,yaw" from above; "at:ex,ey,ez,tx,ty,tz" free. Several
 ## views make a sheet, two a row. HOUR=21 in the environment: that hour's light. TRIS=1
-## prints each piece's triangles.
+## prints each piece's triangles. PLANT=1 plants the meadow (TownGround.plant), SKY=1 adds the
+## sky and the land beyond the town (TownSky).
 
 
 func _ready() -> void:
@@ -48,8 +49,16 @@ func _ready() -> void:
 		if (load(TownBuild.PATH % id) as Script).get_script_method_list().any(func(m: Dictionary) -> bool: return m.name == "life"):
 			await (load(TownBuild.PATH % id) as Script).life(t)
 	t._glow()
+	var ground_from := Time.get_ticks_msec()
 	TownGround.build(self, t.green)
+	print("GROUND %d ms" % (Time.get_ticks_msec() - ground_from))
 	TownPlan.survey(t.solids)
+	if OS.has_environment("PLANT"):
+		await _plant(t)
+	if OS.has_environment("SKY"):
+		var sky_from := Time.get_ticks_msec()
+		TownSky.build(self, look)
+		print("SKY %d ms" % (Time.get_ticks_msec() - sky_from))
 	if OS.has_environment("HOUR"):
 		DayNight.fixed_hour = float(OS.get_environment("HOUR"))
 	var hero := HeroVisual.new()
@@ -91,6 +100,19 @@ func _ready() -> void:
 	sheet.save_png(args[0])
 	print("SHEET ", args[0])
 	get_tree().quit()
+
+
+## PLANT=1: what grows between the quarters too, on the places the zone keeps clear
+## (Zone._build_town).
+func _plant(t: TownBuild) -> void:
+	var clear := t.clear.duplicate()
+	for stall in TownPlan.STALLS:
+		clear.append(Vector3(stall.x, stall.z, 1.6))
+	clear.append(Vector3(TownPlan.PET_PEN.x, TownPlan.PET_PEN.z, 9.5))
+	clear.append(Vector3(TownPlan.HALL_DOOR.x, TownPlan.HALL_DOOR.z, 3.0))
+	var from := Time.get_ticks_msec()
+	await TownGround.plant(self, t.rng, clear)
+	print("PLANT %d ms" % (Time.get_ticks_msec() - from))
 
 
 func _tris(mesh: Mesh) -> int:
