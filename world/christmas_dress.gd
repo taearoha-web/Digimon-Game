@@ -24,7 +24,8 @@ const CANE_X := 3.45
 const CANE_ROWS: Array[float] = [48.2, 60.5, 72.3, 84.1, 96.2]
 ## Little firs (x, z, size).
 const FIRS: Array[Vector3] = [
-	Vector3(8.75, 3.6, 0.95), Vector3(8.75, -3.6, 0.95), Vector3(-8.75, 3.6, 0.95), Vector3(-8.75, -3.6, 0.95), Vector3(3.6, -8.75, 0.95), Vector3(-3.6, -8.75, 0.95),
+	Vector3(8.75, 3.6, 0.95), Vector3(8.75, -3.6, 0.95), Vector3(-8.75, 3.6, 0.95), Vector3(-8.75, -3.6, 0.95),
+	Vector3(49.6, 9.8, 1.15), Vector3(49.6, -9.8, 1.15),
 	Vector3(32.8, 5.4, 1.15), Vector3(32.8, -5.4, 1.15), Vector3(-32.8, 5.4, 1.15), Vector3(-32.8, -5.4, 1.15),
 	Vector3(5.2, -32.8, 1.15), Vector3(-5.2, -32.8, 1.15),
 ]
@@ -56,6 +57,17 @@ static func build(t: TownBuild) -> void:
 	_south(t)
 	_streets(t)
 	_many(t)
+
+
+## A solid pillar standing in the body itself: no node of its own (there are fifty).
+static func _pillar(t: TownBuild, pos: Vector3, r: float, h := 4.0) -> void:
+	var shape := CylinderShape3D.new()
+	shape.radius = r
+	shape.height = h
+	var id := t._body.create_shape_owner(t._body)
+	t._body.shape_owner_set_transform(id, Transform3D(Basis.IDENTITY, Vector3(pos.x, pos.y + h * 0.5, pos.z)))
+	t._body.shape_owner_add_shape(id, shape)
+	t.solids.append([Vector2(pos.x, pos.z), r])
 
 
 ## Circles (x, z, radius) that what grows keeps off.
@@ -266,7 +278,7 @@ static func _plaza(t: TownBuild) -> void:
 		for i in 3:
 			_snowman(k, i), {"view": 70.0})
 	for s in SNOWMEN:
-		t.solid_round(Vector3(s[0], 0, s[1]), 0.62 * float(s[3]), 1.8)
+		_pillar(t, Vector3(s[0], 0, s[1]), 0.62 * float(s[3]), 1.8)
 
 
 static func _snowman(k: TownKit, i: int) -> void:
@@ -321,8 +333,8 @@ static func _ring(k: TownKit, r: float, y: float, n: int, bow: float, shift: int
 static func _south(t: TownBuild) -> void:
 	t.piece("MistletoeArch", ARCH, 0.0, func(k: TownKit) -> void: Art.arch(k, ARCH_HALF, ARCH_SPRING), {"open": true, "view": TownBuild.FAR})
 	for s: float in [-1.0, 1.0]:
-		t.solid_round(ARCH + Vector3(s * ARCH_HALF, 0, 0), 0.6)
-		t.solid_round(ARCH + Vector3(s * (ARCH_HALF + 0.92), 0, -0.1), 0.55, 0.8)
+		_pillar(t, ARCH + Vector3(s * ARCH_HALF, 0, 0), 0.6)
+		_pillar(t, ARCH + Vector3(s * (ARCH_HALF + 0.92), 0, -0.1), 0.55, 0.8)
 	t.piece("Sleigh", SLEIGH, SLEIGH_YAW, Art.sleigh, {"view": 80.0})
 	t.solid(SLEIGH, Vector3(2.0, 1.6, 7.8), SLEIGH_YAW)
 	t.piece("LawnSnowmen", Vector3(SNOWMEN[3][0], 0, SNOWMEN[3][1]), 0.0, func(k: TownKit) -> void:
@@ -439,22 +451,22 @@ static func _many(t: TownBuild) -> void:
 	var canes := _canes()
 	_group(t, "CandyCanes", Art.cane, canes, 26.0, 60.0)
 	for c in canes:
-		t.solid_round(c.origin, 0.28, 2.6)
+		_pillar(t, c.origin, 0.28, 2.6)
 	var firs: Array[Transform3D] = []
 	for i in FIRS.size():
 		firs.append(TownBuild.put(FIRS[i].x, FIRS[i].y, FIRS[i].z, i * 1.7))
-		t.solid_round(Vector3(FIRS[i].x, 0, FIRS[i].y), 0.62 * FIRS[i].z, 2.6)
+		_pillar(t, Vector3(FIRS[i].x, 0, FIRS[i].y), 0.62 * FIRS[i].z, 2.6)
 	_group(t, "LittleFirs", Art.fir, firs, 24.0, 62.0)
 	var flakes: Array[Transform3D] = []
 	for z in FLAKE_ROWS:
 		for s: float in [-1.0, 1.0]:
 			flakes.append(TownBuild.put(s * FLAKE_X, z, 0.62, s * -0.35))
-			t.solid_round(Vector3(s * FLAKE_X, 0, z), 0.5, 1.8)
+			_pillar(t, Vector3(s * FLAKE_X, 0, z), 0.5, 1.8)
 	_group(t, "IceFlakes", Art.ice_flake, flakes, 40.0, 60.0)
 	var palaces: Array[Transform3D] = []
 	for p in PALACES:
 		palaces.append(TownBuild.put(p.x, p.z, 1.0, 0.45 * -signf(p.x)))
-		t.solid_round(p, 1.7, 3.0)
+		_pillar(t, p, 1.7, 3.0)
 	_group(t, "IcePalaces", Art.ice_palace, palaces, 40.0, 60.0)
 
 

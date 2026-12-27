@@ -45,7 +45,7 @@ const FIREWORK_RING := Vector2(46.0, 92.0)
 const FIREWORK_HEIGHT := Vector2(18.0, 32.0)
 ## The countdown sign hangs this far from the trunk, this high.
 const SIGN_OUT := 13.6
-const SIGN_UP := 8.0
+const SIGN_UP := 6.0
 
 static var current: ChristmasTown = null
 static var _twinkle_mat: ShaderMaterial
@@ -74,8 +74,8 @@ var _tick := 0.0
 var _night := -1.0
 var _told_new := false
 ## TownPlan.solids without the dressing's, and with them.
-var _bare: Array = []
-var _dressed: Array = []
+var bare: Array = []
+var dressed: Array = []
 
 
 ## Dresses the village zone (only while Christmas.decor_on).
@@ -93,8 +93,8 @@ func _enter_tree() -> void:
 
 
 func _exit_tree() -> void:
-	if is_same(TownPlan.solids, _dressed):
-		TownPlan.survey(_bare)
+	if is_same(TownPlan.solids, dressed):
+		TownPlan.survey(bare)
 	if current == self:
 		current = null
 		# The lying snow belongs to this village only.
@@ -121,9 +121,9 @@ func _build() -> void:
 	Dress.build(t)
 	decor = t.root
 	# The world players walk round what stands here as round the town itself.
-	_bare = TownPlan.solids
-	_dressed = _bare + t.solids
-	TownPlan.survey(_dressed)
+	bare = TownPlan.solids
+	dressed = bare + t.solids
+	TownPlan.survey(dressed)
 	_twinkles(t._halos)
 	_build_flight()
 	_build_snow()
@@ -215,10 +215,10 @@ func _twinkles(bulbs: Array) -> void:
 ## Father Christmas on his way round the Tree of Light, a trail of gold behind him.
 func _build_flight() -> void:
 	var parked := decor.get_node_or_null("Sleigh") as MeshInstance3D
-	if parked == null or lights == null or MemoryGuard.pressure >= 2:
-		return
 	var trail: Array = []
 	var arm := Dress.fly(decor, parked.mesh, trail)
+	if lights == null:
+		return
 	bulb_count += trail.size()
 	var glow := MeshInstance3D.new()
 	glow.name = "FlightGlow"
@@ -745,7 +745,7 @@ func _build_sign() -> void:
 	sign_label.name = "NewYearSign"
 	sign_label.billboard = BaseMaterial3D.BILLBOARD_ENABLED
 	sign_label.font_size = 110
-	sign_label.pixel_size = 0.011
+	sign_label.pixel_size = 0.0092
 	sign_label.outline_size = 24
 	sign_label.modulate = Color("ffe066")
 	sign_label.outline_modulate = Color("7a1020")
