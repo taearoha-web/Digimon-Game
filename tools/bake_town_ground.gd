@@ -10,7 +10,8 @@ extends SceneTree
 ##   ground_land.res   one mesh: the meadow with every district's tint, the hills beyond the
 ##                     walkable ground, the kerb stones along every street, the medallions set
 ##                     into the streets. Its "off" metadata holds the distance to the paving
-##                     every metre (bytes, 0.1 m each), for what is planted (TownGround.off).
+##                     every metre (bytes, 0.1 m each), "tints" the meadow's and the flowers'
+##                     colour every 6 m (7 bytes each), for what is planted (TownGround).
 
 const HALF := 144.0
 const N := 512
@@ -203,6 +204,14 @@ func _land() -> void:
 			var d := _field[mini(int(at.y), N - 1) * N + mini(int(at.x), N - 1)]
 			off[z * side + x] = clampi(int(round(d * 10.0)) + 40, 0, 255)
 	mesh.set_meta("off", off)
+	var tints := PackedByteArray()
+	for z in 49:
+		for x in 49:
+			var look := _look(Vector2(x, z) * 6.0 - Vector2(HALF, HALF))
+			var g: Color = look[0]
+			var b: Color = look[2]
+			tints.append_array(PackedByteArray([g.r8, g.g8, g.b8, b.r8, b.g8, b.b8, b.a8]))
+	mesh.set_meta("tints", tints)
 	mesh.set_meta("half", HALF)
 	ResourceSaver.save(mesh, OUT + "ground_land.res", ResourceSaver.FLAG_COMPRESS)
 
