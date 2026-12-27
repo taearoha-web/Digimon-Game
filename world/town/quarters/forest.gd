@@ -17,6 +17,8 @@ const ROSE_TREE := Vector3(-44.5, 0, -68.0)
 const LILAC_TREE := Vector3(-51.0, 0, -30.0)
 const NORTH_TREE := Vector3(-62.0, 0, -89.5)
 const SILVER := Color("c4e2ff")
+## Rune stones round the spring.
+const STONES := 8
 
 
 static func build(t: TownBuild) -> void:
@@ -159,23 +161,28 @@ static func _spring(t: TownBuild) -> void:
 		k.light(Vector3(0.6, 0.6, 1.6), Color("6fa8ff"), 1.6)
 		for c: Array in [[Vector3(-2.3, 0.1, -2.2), 0.34, 1.9, 0.35, "9fd4ff"], [Vector3(-2.8, 0.1, -1.6), 0.24, 1.2, 0.6, "c4b4ff"], [Vector3(2.4, 0.1, -2.1), 0.34, 2.1, -0.35, "a8c4ff"], [Vector3(2.9, 0.1, -1.4), 0.22, 1.1, -0.6, "8ff0ff"], [Vector3(-1.8, 0.2, -2.8), 0.22, 1.3, 0.15, "9fd4ff"], [Vector3(1.9, 0.2, -2.8), 0.24, 1.5, -0.1, "c4b4ff"]]:
 			k.crystal(c[0], c[1], c[2], Color(c[4] as String), Basis(Vector3.BACK, c[3]))
-		for i in 9:
-			var a := PI * 0.5 - 0.30 + TAU * (i + 0.75) / 9.5
+		for i in STONES:
+			var a := _stone_at(i)
 			var foot := Vector3(cos(a) * 6.5, 0, sin(a) * 6.5)
 			Wood.rune_stone(k, foot, -a + PI * 0.5, 1.7 + 0.7 * Wild.dice(i, 2.0), [Color("8fe4ff"), Color("c4a8ff"), Color("9fffe8")][i % 3], i)
 		for i in 6:
 			var a := i * 2.4
 			var p := Vector3(cos(a), 0, sin(a)) * (5.75 + 0.5 * Wild.dice(i, 1.0))
 			if p.z < 3.5:
-				k.flowers(p, 0.45, [Color("ffffff"), Color("cfe0ff"), Color("e0ccff")], 3, 0.45, i), {"view": TownBuild.SKYLINE})
+				k.flowers(p, 0.45, [Color("ffffff"), Color("cfe0ff"), Color("e0ccff")], 3, 0.45, i))
 	var blooms: Array[Transform3D] = []
 	for p: Vector2 in [Vector2(-2.4, 1.9), Vector2(-1.4, 2.7), Vector2(2.9, 0.7), Vector2(-3.2, 0.2)]:
 		blooms.append(TownBuild.put(S.x + p.x, S.z + p.y, 0.75, p.x, 0.32))
 	t.scatter("SpringLotus", func(k: TownKit) -> void: Wild.lotus(k, Color("cfe0ff"), Color("ffffff")), blooms)
 	t.solid_round(S, 5.0, 1.2)
-	for i in 9:
-		var a := PI * 0.5 - 0.30 + TAU * (i + 0.75) / 9.5
+	for i in STONES:
+		var a := _stone_at(i)
 		t.solid_round(S + Vector3(cos(a) * 6.5, 0, sin(a) * 6.5), 0.5, 2.0)
+
+
+## Where rune stone `i` stands round the pool: a ring open toward the way from the plaza.
+static func _stone_at(i: int) -> float:
+	return 1.326 + lerpf(0.66, TAU - 0.66, float(i) / (STONES - 1))
 
 
 ## The way in: two slender trees grown together over the road, the wood's name hung in them.
@@ -232,8 +239,8 @@ static func _groves(t: TownBuild) -> void:
 		["bell", -41.6, -49.6, 1.0], ["bell", -52.8, -60.6, 0.85], ["bell", -55.2, -72.6, 0.9], ["bell", -47.0, -74.5, 1.1]]
 	var west := [["tree", -88.5, -76.0, 1.1, Wood.AQUA], ["tree", -95.0, -61.0, 1.1, Wood.LILAC], ["tree", -76.0, -89.0, 1.05, Wood.BLUSH],
 		["shroom", -84.0, -46.5, 1.15, pink], ["shroom", -72.5, -57.0, 0.8, blue], ["shroom", -92.5, -68.0, 1.2, mint], ["shroom", -58.5, -50.6, 0.95, pink],
-		["bell", -74.0, -50.6, 1.0], ["bell", -68.4, -74.6, 0.8], ["bell", -83.0, -59.5, 1.0]]
-	var south := [["tree", -76.5, -30.0, 1.05, Wood.AQUA], ["tree", -40.5, -27.5, 1.0, Wood.BLUSH], ["tree", -63.0, -27.0, 0.95, Wood.LILAC],
+		["bell", -74.0, -50.6, 1.0], ["bell", -68.4, -74.6, 0.8], ["bell", -82.0, -59.0, 1.0]]
+	var south := [["tree", -76.5, -30.0, 1.05, Wood.AQUA], ["tree", -40.5, -27.5, 1.0, Wood.BLUSH], ["tree", -57.5, -25.5, 0.95, Wood.LILAC],
 		["shroom", -46.0, -37.0, 0.95, blue], ["shroom", -79.5, -37.0, 1.0, mint], ["bell", -39.0, -33.0, 1.0], ["bell", -78.6, -41.5, 0.9]]
 	for grove: Array in [["GroveEast", east, Vector3(-46, 0, -60)], ["GroveWest", west, Vector3(-80, 0, -60)], ["GroveSouth", south, Vector3(-60, 0, -32)]]:
 		var middle: Vector3 = grove[2]

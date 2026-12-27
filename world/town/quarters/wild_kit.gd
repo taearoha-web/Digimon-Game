@@ -235,7 +235,7 @@ static func duck(k: TownKit, pos: Vector3, yaw: float, size: float, col: Color, 
 	k.on(pos, yaw, func() -> void:
 		k.of(TownKit.PAINT, func() -> void:
 			k.ball(Vector3(0, 0.12, 0), Vector3(0.44, 0.38, 0.72), col, col.darkened(0.12), 8, 5)
-			k.tri(Vector3(-0.12, 0.2, -0.28), Vector3(0, 0.42, -0.52), Vector3(0.12, 0.2, -0.28), col, col.lightened(0.1), col)
+			k.tri(Vector3(-0.12, 0.2, -0.28), Vector3(0, 0.31, -0.47), Vector3(0.12, 0.2, -0.28), col, col.lightened(0.1), col)
 			for s: float in [-1.0, 1.0]:
 				k.ball(Vector3(s * 0.2, 0.17, -0.06), Vector3(0.12, 0.22, 0.46), col.darkened(0.07), col.darkened(0.16), 6, 4)
 				k.ball(Vector3(s * 0.09, 0.56, 0.36), Vector3.ONE * 0.055, Color("2a2036"), Color("2a2036"), 5, 3)

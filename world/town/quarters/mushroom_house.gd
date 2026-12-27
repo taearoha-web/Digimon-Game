@@ -9,7 +9,7 @@ const Wild := preload("res://world/town/quarters/wild_kit.gd")
 ## Caps, dark at the rim and light at the top.
 const RED := [Color("ea4a5c"), Color("ffb59c")]
 const VIOLET := [Color("a47cec"), Color("ead8ff")]
-const TEAL := [Color("46c8c0"), Color("c8fff0")]
+const TEAL := [Color("3fb8a6"), Color("c4f8e2")]
 const HONEY := [Color("fbbc4c"), Color("fff3c4")]
 const ROSE := [Color("f682ab"), Color("ffe0ea")]
 const AZURE := [Color("62a4f2"), Color("cfefff")]
@@ -21,6 +21,11 @@ const PLASTER := Color("fff6e4")
 const FRAME := Color("b57f55")
 const PLANK := Color("c59566")
 const GILLS := Color("ffd9b8")
+
+
+## `c` a shade paler: the town's paint dries darker and stronger than the colour asked for.
+static func pale(c: Color, much := 0.62) -> Color:
+	return Color(pow(c.r, much), pow(c.g, much), pow(c.b, much), c.a)
 
 
 static func turn_to(a: float) -> Basis:
@@ -60,6 +65,8 @@ static func _cap_at(r: float, h: float, o: Dictionary, a: float, t: float) -> Ve
 static func cap(k: TownKit, centre: Vector3, r: float, h: float, cols: Array, options := {}) -> void:
 	var o := {"full": 0.85, "rise": 1.0, "wave": 0.035, "droop": 0.10, "lean": Vector3.ZERO, "neck": r * 0.42, "phase": 0.0, "sides": 22, "rows": 8, "dots": 1.0, "dot": DOTS, "gills": GILLS, "dormers": [], "bands": BANDS}
 	o.merge(options, true)
+	var own := cols
+	cols = [pale(cols[0]), pale(cols[1])]
 	var sides: int = o.sides
 	var rows: int = o.rows
 	var was := k.kind
@@ -115,7 +122,7 @@ static func cap(k: TownKit, centre: Vector3, r: float, h: float, cols: Array, op
 		var spot := centre + _cap_at(r, h, o, d[0], d[1]) + turn * Vector3(0, size * 0.55, size * 0.55)
 		k.of(TownKit.PAINT, func() -> void: k.lathe(spot, [[size * 1.02, -size * 2.4], [size * 1.02, 0.0]], PLASTER, 12, Color(0, 0, 0, 0), false, _out(turn)))
 		window(k, spot, turn, size)
-		k.on(spot + turn * Vector3(0, size * 0.70, -size * 0.35), turn * Basis(Vector3.RIGHT, 0.12), func() -> void: cap(k, Vector3.ZERO, size * 1.75, size * 1.0, cols, {"sides": 12, "rows": 4, "dots": 0.0, "neck": size * 0.6, "wave": 0.0}))
+		k.on(spot + turn * Vector3(0, size * 0.70, -size * 0.35), turn * Basis(Vector3.RIGHT, 0.12), func() -> void: cap(k, Vector3.ZERO, size * 1.75, size * 1.0, own, {"sides": 12, "rows": 4, "dots": 0.0, "neck": size * 0.6, "wave": 0.0}))
 	k.kind = was
 
 
