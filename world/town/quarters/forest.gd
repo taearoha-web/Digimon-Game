@@ -136,10 +136,7 @@ static func _fairy_window(k: TownKit, r: float, roots: int, a: float, y: float, 
 ## The moon spring: the pool, its rim and steps, the stag on his rock, the moon behind him.
 static func _spring(t: TownBuild) -> void:
 	Wild.water(t, "SpringWater", S + Vector3(0, 0.30, 0), func(k: TownKit) -> void:
-		Wild.ring_water(k, Vector3.ZERO, [[0.0, 3.0, Color("4f7ff0")], [1.6, 2.2, Color("6c9cfa")], [3.0, 1.0, Color("86bcfc")], [3.9, 0.1, Color("a8dcff")], [4.25, -0.2, Color("c4ecff")]], 36, 0.10)
-		# A thin stream runs out of the rim toward the way.
-		Wild.fall(k, [Vector3(1.55, 0.16, 4.05), Vector3(1.75, 0.10, 4.55), Vector3(1.84, -0.22, 4.78)], 0.9, Color("a8dcff"), Vector3(0.93, 0, -0.36))
-		Wild.foam(k, Vector3(1.95, -0.25, 5.0), 0.75, 0.8, 10))
+		Wild.ring_water(k, Vector3.ZERO, [[0.0, 3.0, Color("4f7ff0")], [1.6, 2.2, Color("6c9cfa")], [3.0, 1.0, Color("86bcfc")], [3.9, 0.1, Color("a8dcff")], [4.25, -0.2, Color("c4ecff")]], 36, 0.10))
 	t.piece("MoonSpring", S, 0.0, func(k: TownKit) -> void:
 		k.of(TownKit.PAINT, func() -> void:
 			k.lathe(Vector3.ZERO, [[5.5, 0.0], [5.45, 0.10], [4.95, 0.12]], Wild.STONE_LOW, 28, Wild.STONE_COL)
@@ -156,7 +153,7 @@ static func _spring(t: TownBuild) -> void:
 		for r: Array in [[Vector3(0, 0.35, -0.9), Vector3(3.0, 1.5, 2.6), 1.0], [Vector3(-1.4, 0.2, -1.6), Vector3(1.8, 1.1, 1.6), 2.0], [Vector3(1.4, 0.2, -1.5), Vector3(1.7, 1.3, 1.5), 3.0], [Vector3(0.9, 0.15, 0.3), Vector3(1.2, 0.7, 1.0), 4.0]]:
 			Wild.rock(k, r[0], r[1], r[2], 0.45, Color("dcd6ea"), 9, 5)
 		k.on(Vector3(0.0, 0.92, -0.9), 0.95, func() -> void: Wood.stag(k, SILVER), 1.12)
-		Wild.moon(k, Vector3(0.0, 3.55, -2.6), Basis(Vector3.UP, 0.25) * Basis(Vector3.BACK, 0.55), 2.75, 0.44, Color("c6dcff"))
+		Wild.moon(k, Vector3(0.0, 3.55, -2.6), Basis(Vector3.UP, 0.25) * Basis(Vector3.BACK, 0.55), 2.75, 0.44, Color("ecf4ff"))
 		k.light(Vector3(-1.6, 1.5, -2.6), Color("5f8cff"), 1.9)
 		k.light(Vector3(0.6, 0.6, 1.6), Color("6fa8ff"), 1.6)
 		for c: Array in [[Vector3(-2.3, 0.1, -2.2), 0.34, 1.9, 0.35, "9fd4ff"], [Vector3(-2.8, 0.1, -1.6), 0.24, 1.2, 0.6, "c4b4ff"], [Vector3(2.4, 0.1, -2.1), 0.34, 2.1, -0.35, "a8c4ff"], [Vector3(2.9, 0.1, -1.4), 0.22, 1.1, -0.6, "8ff0ff"], [Vector3(-1.8, 0.2, -2.8), 0.22, 1.3, 0.15, "9fd4ff"], [Vector3(1.9, 0.2, -2.8), 0.24, 1.5, -0.1, "c4b4ff"]]:

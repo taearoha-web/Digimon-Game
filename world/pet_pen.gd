@@ -144,8 +144,7 @@ func _rail(k: TownKit, from: Vector3, to: Vector3, side: int) -> void:
 				var p := a.lerp(b, t)
 				var top := 0.92 - 0.72 * t * (1.0 - t)
 				var col: Color = [Color("ffd3e2"), Color("fff6e4"), Color("cdeffa"), Color("fff6e4")][m]
-				k.box(p + Vector3(0, top * 0.5, 0), Vector3(0.17, top, 0.055), col, turn, 0.10)
-				k.lathe(p + Vector3(0, top, 0), [[0.095, 0.0], [0.0, 0.13]], col, 4, Color(0, 0, 0, 0), false, Basis.IDENTITY)
+				_picket(k, p, turn, top, col)
 		for j in n + 1:
 			var p := from + dir * length * float(j) / n
 			k.lathe(p, [[0.15, 0.0], [0.11, 0.16], [0.13, 0.8], [0.15, 1.02], [0.05, 1.08]], Color("c59566"), 7, Color("e0b888")))
@@ -155,10 +154,25 @@ func _rail(k: TownKit, from: Vector3, to: Vector3, side: int) -> void:
 			k.of(TownKit.GOLD, func() -> void: k.ball(p + Vector3(0, 0.10, 0), Vector3.ONE * 0.26, TownKit.TRIM_GOLD, Color(0, 0, 0, 0), 7, 5))
 		else:
 			k.of(TownKit.CRYSTAL, func() -> void: k.lathe(p + Vector3(0, 0.02, 0), [[0.24, 0.0], [0.20, 0.12], [0.0, 0.22]], Color("ff9fd0") if j % 4 == 1 else Color("8fe4f4"), 8, Color("ffe6f4")))
+		# Every other post carries a creeper in flower.
+		if (j + side) % 2:
+			continue
 		k.foliage(p - Vector3(0, 0.35, 0) + dir * 0.2, Vector3(0.62, 0.55, 0.45), Color("9be88a"), Color("4aa870"), 3.0, j, 6, 4)
 		k.of(TownKit.PAINT, func() -> void:
 			for m in 3:
 				k.ball(p + dir * (0.22 * m - 0.02) + Vector3(0, -0.28 + 0.14 * sin(m * 2.0 + j), 0) + turn * Vector3(0, 0, 0.20 if m % 2 else -0.20), Vector3.ONE * 0.16, [Color("ff9fcf"), Color("ffffff"), Color("ffe27a")][(m + j) % 3], Color(0, 0, 0, 0), 5, 3))
+
+
+## One pointed board of the fence, `top` high, its face along `turn`'s x.
+func _picket(k: TownKit, foot: Vector3, turn: Basis, top: float, col: Color) -> void:
+	var low := col.darkened(0.12)
+	for s: float in [1.0, -1.0]:
+		var x := turn.x * 0.09 * s
+		var z := turn.z * 0.03 * s
+		var up := Vector3(0, top, 0)
+		k.quad(foot - x + z, foot + x + z, foot + x + z + up, foot - x + z + up, low, col)
+		k.tri(foot - x + z + up, foot + x + z + up, foot + z + up + Vector3(0, 0.13, 0), col, col, col)
+		k.quad(foot + x + z, foot + x - z, foot + x - z + up, foot + x + z + up, low, col)
 
 
 ## A little house shaped like an animal's head, its door the mouth.

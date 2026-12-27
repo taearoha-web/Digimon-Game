@@ -1,6 +1,6 @@
 extends RefCounted
-## หมู่บ้านเห็ดริมทะเลสาบ: a village of mushroom houses round a shining lake. Over the water, at
-## the end of the way from the plaza, stands the giant red mushroom (three storeys, an outer
+## หมู่บ้านเห็ดริมทะเลสาบ: a village of mushroom houses round a shining lake. Over the water,
+## beside the willow as one comes from the plaza, stands the giant red mushroom (three storeys, an outer
 ## stair); on the north shore the twins with their bridge; an island with a willow and the
 ## moon lantern in the middle, a waterfall in the north-west, jetties, boats and a
 ## fisherman's hut on stilts. The lake is solid; the ring of flagstones round it is walked.
@@ -131,8 +131,9 @@ static func _island(k: TownKit) -> void:
 ## The landmark: a red mushroom of three storeys, 15 m high, with small ones grown on it, a
 ## stair winding round it and balconies under its lanterns.
 static func _giant(t: TownBuild) -> void:
-	var at := L + Vector3(-19.0, 0, 19.0)
-	t.piece("GiantMushroom", at, PI * 0.75, func(k: TownKit) -> void:
+	# Beside the willow as one comes in from the plaza, not behind it.
+	var at := L + Vector3(-26.5, 0, 11.5)
+	t.piece("GiantMushroom", at, PI * 0.63, func(k: TownKit) -> void:
 		var wall := [[3.75, 0.0], [3.35, 0.8], [3.0, 2.2], [2.85, 4.6], [2.65, 6.6], [2.4, 8.4], [2.5, 9.6], [3.1, 10.6]]
 		House.stem(k, wall, House.PLASTER, 20, 0.6)
 		House.cap(k, Vector3(0, 9.5, 0), 7.2, 5.8, House.RED, {"neck": 2.7, "lean": Vector3(0.9, 0.2, -0.4), "sides": 32, "rows": 10, "full": 0.80, "phase": 1.0, "droop": 0.12, "dormers": [[-0.62, 0.22, 0.62], [0.5, 0.30, 0.62], [2.4, 0.3, 0.6]]})
