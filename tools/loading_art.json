@@ -8,9 +8,13 @@
    "yaw": 0,
    "at": [
     0,
-    -13
+    18
    ],
-   "dist": 9,
+   "dist": 13.5,
+   "eye": 2.6,
+   "aim": 3.9,
+   "fov": 54,
+   "hour": 9.5,
    "boss": {
     "id": "none"
    },
@@ -18,9 +22,9 @@
     {
      "cls": "parasol",
      "tier": "star50",
-     "x": -2.35,
-     "turn": 22,
-     "near": 6.2,
+     "x": -2.75,
+     "turn": 24,
+     "near": 7.4,
      "clip": "Idle",
      "sec": 0.4,
      "look": {
@@ -31,9 +35,9 @@
     {
      "cls": "warrior",
      "tier": "star50",
-     "x": 2.35,
-     "turn": -22,
-     "near": 6.2,
+     "x": 2.75,
+     "turn": -24,
+     "near": 7.4,
      "clip": "2H_Melee_Idle",
      "sec": 0.3,
      "look": {

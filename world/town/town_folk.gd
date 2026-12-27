@@ -34,26 +34,48 @@ var _next := 0.0
 
 ## Puts the townsfolk of `t` up, once its quarters stand (await it: one body a frame).
 static func build(t: TownBuild) -> TownFolk:
+	var folk := begin(t)
+	for w: Array in WALKS:
+		folk._stroller(w, t.rng)
+		await t.pace()
+	for s: Array in STANDS:
+		folk._stander(s)
+		await t.pace()
+	return folk
+
+
+## The same while the hero already plays: nobody yet, and in `steps` what is left to do, a
+## frame each (Zone._wardrobe).
+static func begin(t: TownBuild, steps: Array[Callable] = []) -> TownFolk:
 	var folk := TownFolk.new()
 	folk.name = "TownFolk"
 	t.root.add_child(folk)
 	for w: Array in WALKS:
-		var one := Villager.new()
-		one.name = String(w[0]).capitalize().replace(" ", "")
-		folk.add_child(one)
-		one.setup_person(w[0], loop_of(w[2]), w[1], t.rng)
-		folk._look(one)
-		await t.pace()
+		steps.append_array(Npc.steps(w[0], func() -> void: folk._stroller(w, t.rng)))
 	for s: Array in STANDS:
-		var one := Villager.new()
-		one.name = String(s[0]).capitalize().replace(" ", "")
-		folk.add_child(one)
-		var spot := free_spot(s[1])
-		var way: Vector3 = (s[2] as Vector3) - spot
-		one.setup_standing(s[0], spot, atan2(way.x, way.z))
-		folk._look(one)
-		await t.pace()
+		steps.append_array(Npc.steps(s[0], func() -> void: folk._stander(s)))
 	return folk
+
+
+func _stroller(w: Array, rng: RandomNumberGenerator) -> void:
+	var one := _person(w[0])
+	one.setup_person(w[0], loop_of(w[2]), w[1], rng)
+	_look(one)
+
+
+func _stander(s: Array) -> void:
+	var one := _person(s[0])
+	var spot := free_spot(s[1])
+	var way: Vector3 = (s[2] as Vector3) - spot
+	one.setup_standing(s[0], spot, atan2(way.x, way.z))
+	_look(one)
+
+
+func _person(id: String) -> Villager:
+	var one := Villager.new()
+	one.name = id.capitalize().replace(" ", "")
+	add_child(one)
+	return one
 
 
 ## The loop through `points`, led round whatever stands on it.

@@ -423,6 +423,26 @@ func _hide_far_villagers(from: Vector3) -> void:
 		npc.set_far(not near and npc.global_position.distance_to(from) > limit)
 
 
+## What is still to be done for the people of the town far from where the hero came in: their
+## clothes are drawn when they are first worn, some 40 ms a person on a computer and far more
+## on a phone. One small step every few frames (Npc.steps), so nobody waits for it at the
+## loading screen and nobody feels it while walking.
+var _wardrobe: Array[Callable] = []
+var _wardrobe_rest := 0
+
+
+func _dress_next() -> void:
+	_wardrobe_rest -= 1
+	if _wardrobe.is_empty() or _wardrobe_rest > 0:
+		return
+	_wardrobe_rest = 3
+	var from := Time.get_ticks_usec()
+	while not _wardrobe.is_empty() and Time.get_ticks_usec() - from < 1000:
+		var more: Variant = (_wardrobe.pop_front() as Callable).call()
+		if more is Array:
+			_wardrobe = (more as Array[Callable]) + _wardrobe
+
+
 func _update_anim_lod() -> void:
 	var camera := get_viewport().get_camera_3d()
 	if camera == null:
@@ -489,6 +509,7 @@ func _process(delta: float) -> void:
 	if _weather and is_instance_valid(hero):
 		_weather.global_position = Vector3(hero.global_position.x, _weather.position.y, hero.global_position.z)
 	if is_town:
+		_dress_next()
 		_tick_pet_quest()
 		_tick_walk(delta)
 		return
@@ -952,8 +973,12 @@ func _build_town() -> void:
 	_make_portal(portals[0])
 	# Each villager is a dressed character (rig, head, outfit): paced like the rest of the
 	# build, so the village's twelve no longer land in one long frame.
+	# Those far from the gate are dressed once the hero is in (_wardrobe).
 	for v in villagers:
-		_add_npc(v[0], v[1], v[2], v[3], v[4], v[5], v[6])
+		var later: bool = staged and (v[4] as Vector3).distance_to(_start) > NPC_VIEW
+		_add_npc(v[0], v[1], v[2], v[3], v[4], v[5], v[6], later)
+		if later:
+			_wardrobe.append_array(Npc.steps(v[0], npcs[-1].dress_now))
 		await _slice()
 	var board := NoticeBoard.new()
 	board.position = TownPlan.NOTICE
@@ -973,7 +998,10 @@ func _build_town() -> void:
 	TownPlan.survey(town.solids + TownPlan.standing(self, town._body))
 	await _slice()
 	TownPlan.learn_ways()
-	await TownFolk.build(town)
+	if staged:
+		TownFolk.begin(town, _wardrobe)
+	else:
+		await TownFolk.build(town)
 
 
 ## The guild hall (GuildHall): the room in the guild's colours, the steward, the notice
@@ -1583,10 +1611,11 @@ func _add_warp(pos: Vector3, title: String) -> void:
 	npcs.append(stone)
 
 
-func _add_npc(role: String, npc_name: String, class_id: StringName, title: String, pos: Vector3, model := "", facing := Vector3.INF) -> void:
+func _add_npc(role: String, npc_name: String, class_id: StringName, title: String, pos: Vector3, model := "", facing := Vector3.INF, later := false) -> void:
 	var npc := Npc.new()
 	npc.position = pos
 	add_child(npc)
+	npc.later = later
 	npc.setup(role, npc_name, class_id, title, model, Npc.LOOKS.get(role, {}))
 	npc.face(_start if facing == Vector3.INF else facing)
 	npcs.append(npc)
