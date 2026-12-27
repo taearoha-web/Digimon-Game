@@ -1,6 +1,6 @@
 extends Node
 ## Opening and closing a screen must not leave anything behind: every menu tab, the forge,
-## the shop, storage, skill trainer, warp map, the duel / guild-war / tower lobbies and the
+## the shop, storage, skill trainer, warp map, town map, the duel / guild-war / tower lobbies and the
 ## elder's dialogue are opened and closed many times in town, and the town must keep the
 ## same number of nodes and objects as after the first (warm-up) pass.
 ##   godot --headless --path . res://tests/integration/ui_reopen_leak_test.tscn
@@ -110,7 +110,7 @@ func _ready() -> void:
 	# A row that breaks off while it is built is not in the list (and stays behind for good).
 	main.warp.open_warp()
 	var rows: int = main.warp._list.get_children().filter(func(n: Node) -> bool: return not n.is_queued_for_deletion()).size()
-	check(rows == WarpScreen.destinations().size() + 4, "every place of the warp map has its row (%d)" % rows)
+	check(rows == WarpScreen.destinations().size() + 5, "every place of the warp map has its row, the town map too (%d)" % rows)
 	main.warp.close_warp()
 	await _esc_closes()
 	print("UI REOPEN LEAK: %d checks, %d failures" % [checks, failures.size()])
@@ -142,6 +142,10 @@ func _esc_closes() -> void:
 	await _frames(2)
 	await _esc()
 	check(not main._screen_open(), "Esc closes the warp map")
+	main.town_map.open_map(main.zone)
+	await _frames(2)
+	await _esc()
+	check(not main._screen_open(), "Esc closes the town map")
 	await _esc()
 	check(not main._screen_open(), "with nothing open it does nothing")
 
@@ -181,6 +185,13 @@ func _screens() -> Dictionary:
 			await _frames(2)
 			screen.call(close_name)
 			await _frames(2)
+	out["town map"] = func():
+		main.town_map.open_map(main.zone)
+		await _frames(2)
+		main.town_map.choose("at_lake")
+		await _frames(2)
+		main.town_map.close_screen()
+		await _frames(2)
 	for role in ["elder", "job", "party", "daily", "storage", "skill", "arena", "forge", "healer"]:
 		out["npc:%s" % role] = func():
 			main._on_npc(role)

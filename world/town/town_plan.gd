@@ -150,7 +150,7 @@ const SIGHTS := [
 	{"id": "academy", "at": Vector3(-69, 0, 3), "face": ACADEMY},
 	{"id": "temple", "at": Vector3(4, 0, -77), "face": TEMPLE},
 	{"id": "portals", "at": Vector3(57, 0, -60), "face": Vector3(74.0, 0, -83.2)},
-	{"id": "arena", "at": Vector3(68, 0, 61), "face": RING},
+	{"id": "arena", "at": Vector3(68, 0, 66), "face": RING},
 	{"id": "lake", "at": Vector3(-48, 0, 48), "face": LAKE},
 	{"id": "forest", "at": Vector3(-52, 0, -52), "face": SPRING},
 	{"id": "avenue", "at": Vector3(1.5, 0, 98), "face": Vector3(0, 0, 0)},
@@ -367,6 +367,22 @@ static func _survey() -> void:
 			if d < 34.0 and not blocked(_nodes[i], _nodes[j]):
 				_links[i].append([j, d])
 				_links[j].append([i, d])
+	# Corners shut in somewhere, that nobody comes to from the plaza, lead nowhere.
+	var start := Vector2(START.x, START.z)
+	var open: Array[int] = []
+	var seen := {}
+	for i in _nodes.size():
+		if _nodes[i].distance_to(start) < 25.0 and not blocked(start, _nodes[i]):
+			open.append(i)
+			seen[i] = true
+	while not open.is_empty():
+		for link in _links[open.pop_back()]:
+			if not seen.has(link[0]):
+				seen[link[0]] = true
+				open.append(link[0])
+	for i in _nodes.size():
+		if not seen.has(i):
+			_links[i] = []
 
 
 static func _inside(p: Vector2, room := 0.4) -> bool:
@@ -472,15 +488,22 @@ static func walk_length(from: Vector3, to: Vector3) -> float:
 	return total
 
 
-## Free ground at `spot` or the nearest to it: nothing solid within `room` metres.
+## Free ground at `spot` or the nearest to it: nothing solid within `room` metres, and no
+## closed corner (behind a counter, inside a ring of stands): the streets can be walked to
+## from it.
 static func free_near(spot: Vector3, room := 0.8) -> Vector3:
 	var at := Vector2(spot.x, spot.z)
-	for ring in 10:
+	for ring in 12:
 		for k in (1 if ring == 0 else 12):
 			var p := at + Vector2.from_angle(TAU * k / 12.0) * float(ring)
-			if p.length() < RADIUS - 4.0 and not _inside(p, room):
+			if p.length() < RADIUS - 4.0 and not _inside(p, room) and _on_a_way(p):
 				return Vector3(p.x, spot.y, p.y)
 	return START
+
+
+## A corner of the streets (_survey) can be walked straight to from `p`.
+static func _on_a_way(p: Vector2) -> bool:
+	return _nodes.is_empty() or range(_nodes.size()).any(func(i: int) -> bool: return not _links[i].is_empty() and _nodes[i].distance_to(p) < 40.0 and not blocked(p, _nodes[i]))
 
 
 ## The spot before villager `npc` where one stands to talk to it, looking back at it. `face`:

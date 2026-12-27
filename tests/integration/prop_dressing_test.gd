@@ -169,8 +169,9 @@ func _ready() -> void:
 		if npc is NoticeBoard or npc.role == "warp" or npc.visual == null:
 			continue
 		var front := Vector3(sin(npc.visual.rotation.y), 0, cos(npc.visual.rotation.y))
-		for spot in [npc.global_position, npc.global_position + front * 2.0]:
-			keep_off.append(["%s %s" % [npc.role, spot], Vector2(spot.x, spot.z), 0.8])
+		# (Two keepers stand before the feet of the arena's arch, near enough to lean on them.)
+		for spot in [[npc.global_position, 0.6], [npc.global_position + front * 2.0, 0.8]]:
+			keep_off.append(["%s %s" % [npc.role, spot[0]], Vector2(spot[0].x, spot[0].z), spot[1]])
 	for stall in TownPlan.STALLS:
 		var face := TownPlan.stall_face(stall)
 		keep_off.append(["the stall at %s" % stall, Vector2(stall.x, stall.z), 0.5])
