@@ -33,6 +33,9 @@ extends Node
 ## party line to the real party as well as the AI members, and a whisper ("/w name text",
 ## or a tapped name: talk_whisper) only to that real player; its line shows when the
 ## server sends it back (WorldChat.add_real_line).
+##
+## The game owner's code (OwnerCode) typed on any channel is never said to anybody: it goes
+## to the account server alone and the answer is a note only this player sees.
 
 signal replied(index: int, text: String, action: String)
 signal failed(index: int, message: String)
@@ -151,6 +154,11 @@ func submit(text: String, target: Dictionary = {}) -> String:
 	if target.is_empty():
 		target = _composing
 	_composing = {}
+	# Before anything else reads the line: whatever holds the owner's code goes no further.
+	var code := OwnerCode.find(text)
+	if code != "":
+		_claim_game(code, String(target.get("channel", "world")))
+		return ""
 	text = text.strip_edges()
 	var channel := String(target.get("channel", "direct"))
 	# "/w name text" to a real player online is a whisper (otherwise "/w" is the world).
@@ -219,6 +227,16 @@ func submit(text: String, target: Dictionary = {}) -> String:
 	if p != null:
 		p.bubble("…")
 	return ""
+
+
+## The owner's code instead of a line: this account asks to be the game's owner
+## (LeagueRounds.claim); a note on the channel it was typed on tells how it went.
+func _claim_game(code: String, channel: String) -> void:
+	if not channel in ["party", "guild"]:
+		channel = "world"
+	LeagueRounds.claim(code, func(result: Dictionary):
+		if is_instance_valid(self):
+			_note(channel, OwnerCode.answer(result)))
 
 
 ## Who answers a line in the world chat: an online player named in it, otherwise an
