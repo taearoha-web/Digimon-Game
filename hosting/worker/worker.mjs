@@ -2,6 +2,7 @@ import {handleAccountRequest} from '../accounts/server/accounts.js';
 import {serveStatic} from '../accounts/server/static.js';
 import {handleOnlineRequest} from './online/route.mjs';
 import {handleLeagueRequest} from './league.mjs';
+import {handleDeskRequest, DESK_PATHS} from './desk.mjs';
 import {handleDungeonRequest} from './dungeon.mjs';
 import {WorldRoom} from './online/world_room.mjs';
 
@@ -16,6 +17,9 @@ export default {
     }
     if (url.pathname.startsWith('/api/online/')) {
       return handleOnlineRequest(request, env);
+    }
+    if (DESK_PATHS.includes(url.pathname)) {
+      return handleDeskRequest(request, env);
     }
     if (url.pathname.startsWith('/api/league/')) {
       return handleLeagueRequest(request, env);
