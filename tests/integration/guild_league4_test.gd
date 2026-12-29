@@ -136,6 +136,11 @@ func _guilds() -> void:
 	check(GuildWarData.GUILD_SIDE == 30, "thirty a side")
 
 
+## The special rounds (GuildLeague.EXTRA_ROUNDS) of Thai day `d`.
+func _extras_on(d: int) -> Array:
+	return GuildLeague.EXTRA_ROUNDS.filter(func(at): return WorldEvents.day_of(float(at)) == d)
+
+
 func _schedule() -> void:
 	var first := WorldEvents.day_of(float(WorldPlayers.START_UNIX))
 	for d in range(first, maxi(first + 10, GuildLeague.EARLY_FINAL_DAY + 3)):
@@ -144,6 +149,9 @@ func _schedule() -> void:
 		var last := "21:30" if d < GuildLeague.EARLY_FINAL_DAY else "20:30"
 		# The opening day's 12:00 comes before the league does (LEAGUE_START).
 		var plan := ["18:00", last] if d == first else ["12:00", "18:00", last]
+		for extra in _extras_on(d):
+			plan.append(GuildLeague.clock_text(extra))
+		plan.sort()
 		check(times == plan, "rounds at %s Thai on day %d (%s)" % [plan, d, times])
 		for r in rounds:
 			check(WorldEvents.day_of(float(r.at)) == d, "a round is on its own Thai day")
@@ -152,7 +160,11 @@ func _schedule() -> void:
 	check(GuildLeague.live_slot(float(at)) == at and GuildLeague.live_slot(float(at) + GuildWarData.DURATION - 1.0) == at and GuildLeague.live_slot(float(at) + GuildWarData.DURATION) == -1, "a round is on for DURATION")
 	check(GuildLeague.next_slot(float(at) - 1.0) == at and GuildLeague.next_slot(float(at)) == GuildLeague.slot_start(first + 3, 2), "the next round")
 	check(GuildLeague.next_slot(float(GuildLeague.slot_start(first + 3, 2)) + 10.0) == GuildLeague.slot_start(first + 4, 0), "after the last round the next is tomorrow's 12:00")
-	check(GuildLeague.schedule(GuildLeague.week_of(float(at))).size() == 21, "21 rounds a week")
+	var week := GuildLeague.week_of(float(at))
+	var extras := 0
+	for d in 7:
+		extras += _extras_on(WorldEvents.day_of(GuildLeague.week_start(week)) + d).size()
+	check(GuildLeague.schedule(week).size() == 21 + extras, "21 rounds a week and its %d special ones" % extras)
 	# The one-off extra round: Saturday 21 Nov 2026 13:00 Thai, between that day's 12:00 and 18:00.
 	var extra := 1795240800
 	var xday := WorldEvents.day_of(float(extra))
@@ -223,6 +235,7 @@ func _seeded(w: int) -> void:
 	var opening := GuildLeague.week_of(float(WorldPlayers.START_UNIX))
 	var none := GuildLeague.sim_round(GuildLeague.slot_start(WorldEvents.day_of(float(WorldPlayers.START_UNIX)) - 1, 0), 0)
 	check(none.is_empty(), "no members, no war")
+	_test_full_falls()
 	check(GuildLeague.table(opening - 1, []).all(func(r): return int(r.points) == 0), "a week before the opening has no points")
 
 
@@ -484,3 +497,32 @@ func _desk(w: int) -> void:
 	desk.queue_free()
 	get_tree().paused = false
 	await get_tree().process_frame
+
+
+## A round nobody plays is as bloody as a fought one from FULL_FALLS_WEEK on, and the
+## seasons before keep the falls they had (their tables never change).
+func _test_full_falls() -> void:
+	var from := GuildLeague.FULL_FALLS_WEEK
+	check(GuildLeague.week_start(from) == Time.get_unix_time_from_datetime_string("2027-01-03T17:00:00"), "the full falls begin on Monday 4 Jan 2027, Thai time")
+	var low := 1 << 30
+	var high := 0
+	var all := 0
+	var n := 0
+	for week in [from, from + 1, from + 2, from + 3]:
+		for m in GuildLeague.schedule(week):
+			var e := GuildLeague.sim_round(int(m.at), 1)
+			for k in e.k:
+				low = mini(low, int(k))
+				high = maxi(high, int(k))
+				all += int(k)
+				n += 1
+	print("guild_league4_test: seeded falls a guild %d to %d, %d on average (%d rounds' worth)" % [low, high, all / n, n / 4])
+	check(n >= 84 * 4 and low >= 80 and high <= 1400, "a seeded round's falls stay in what a fought round sees")
+	check(all / n >= 350 and all / n <= 600, "and are a fought round's on average")
+	for m in GuildLeague.schedule(from - 1):
+		for k in GuildLeague.sim_round(int(m.at), 1).k:
+			check(int(k) < 90, "the season before keeps its small falls")
+	var at := int(GuildLeague.schedule(from)[0].at)
+	var again := GuildLeague.sim_round(at, 1).duplicate(true)
+	GuildLeague._sim_cache.clear()
+	check(GuildLeague.sim_round(at, 1) == again, "every device works out the same falls")

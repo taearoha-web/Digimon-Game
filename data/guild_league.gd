@@ -91,6 +91,14 @@ const LOSS := 10
 const CAPTURE := 5
 const HOLD := 20
 const KILLS_PER_POINT := 5
+## The falls of a round nobody plays (sim_round). A fought round sees 210 to 680 a guild
+## (the first five of this world: 676, 410, 518, 210, 489), a seeded one saw 20 to 46, so
+## it hardly counted in the table. From season FULL_FALLS_WEEK on (Mon 4 Jan 2027, so no
+## running season changes) a seeded round is as bloody as a fought one: its own pace a
+## guild, more for the stronger ones.
+const FULL_FALLS_WEEK := 2975
+const FALLS_LOW := 230.0
+const FALLS_HIGH := 690.0
 ## A seeded war: the stronger side wins with share pa^K / (pa^K + pb^K) of total power.
 const POWER_EDGE := 3.0
 ## The seeded rounds: the castle's holder defends with its might's weight times this, and a
@@ -465,8 +473,8 @@ static func round_points(kills: int, caps: int) -> int:
 ## of the round and its holder alone, so every device agrees. The holder defends with
 ## DEFEND_EDGE: it keeps the castle with its edged share of all the guilds' might, else a
 ## guild (weighted by might) takes it; with no holder, now and then nobody takes it.
-## {at, g: guilds, k: falls, c: captures, held, own}; {} when fewer than two guilds have
-## anyone at Lv.100.
+## {at, g: guilds, k: falls (_sim_falls from FULL_FALLS_WEEK on), c: captures, held, own};
+## {} when fewer than two guilds have anyone at Lv.100.
 static func sim_round(at: int, own: int) -> Dictionary:
 	if at < LEAGUE_START:
 		return {}
@@ -477,12 +485,14 @@ static func sim_round(at: int, own: int) -> Dictionary:
 		_sim_cache.clear()
 	var gs: Array = []
 	var weight: Array = []
+	var might: Array = []
 	var total := 0.0
 	for g in guilds_at(at):
 		var p := week_power(g, at)
 		if p <= 0.0:
 			continue
 		gs.append(g)
+		might.append(p)
 		var e := pow(p, POWER_EDGE) * (DEFEND_EDGE if g == own else 1.0)
 		weight.append(e)
 		total += e
@@ -521,8 +531,28 @@ static func sim_round(at: int, own: int) -> Dictionary:
 			elif int(gs[i]) != own and rng.randf() < 0.3 * share:
 				caps = 1  # took it once and lost it again
 			c.append(caps)
+		if week_of(float(at)) >= FULL_FALLS_WEEK:
+			k = _sim_falls(at, own, might)
 		out = {"at": at, "g": gs, "k": k, "c": c, "held": held, "own": own}
 	_sim_cache[key] = out
+	return out
+
+
+## The falls each guild deals in a seeded round of a season from FULL_FALLS_WEEK on: the
+## round's pace (FALLS_LOW to FALLS_HIGH a guild) times the guild's might against the
+## round's average (POWER_EDGE, held within half and 1.6) and its luck on the day. A seed of
+## its own, so who takes the castle stays what it was.
+static func _sim_falls(at: int, own: int, might: Array) -> Array:
+	var rng := RandomNumberGenerator.new()
+	rng.seed = hash("guild_league_falls|%d|%d%s" % [at, own, sim_salt])
+	var pace := rng.randf_range(FALLS_LOW, FALLS_HIGH)
+	var mean := 0.0
+	for p in might:
+		mean += float(p) / might.size()
+	var out: Array = []
+	for p in might:
+		var edge := clampf(pow(float(p) / mean, POWER_EDGE), 0.5, 1.6)
+		out.append(int(round(pace * edge * rng.randf_range(0.75, 1.25))))
 	return out
 
 
