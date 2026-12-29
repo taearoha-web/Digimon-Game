@@ -71,8 +71,9 @@ const SLOTS: Array[int] = [12 * 3600, 18 * 3600, 20 * 3600 + 30 * 60]
 const EARLY_FINAL_DAY := 20768
 const OLD_LAST_SLOT := 21 * 3600 + 30 * 60
 ## One-off extra league rounds (unix starts), on top of the day's SLOTS: Saturday 21 Nov
-## 2026 13:00 Thai (asked by the owner). Mirrored in hosting/worker/league.mjs.
-const EXTRA_ROUNDS: Array[int] = [1795240800]
+## 2026 13:00 Thai and Tuesday 29 Dec 2026 21:30 Thai (asked by the owner). Mirrored in
+## hosting/worker/league.mjs.
+const EXTRA_ROUNDS: Array[int] = [1795240800, 1798554600]
 ## Registration for a round closes this many seconds before it starts.
 const REGISTER_CLOSE := 300
 ## The registered line-up may wait in the arena from this long before a round starts

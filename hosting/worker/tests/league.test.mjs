@@ -242,7 +242,7 @@ test('wrangler config sends /api/league/* to the Worker', () => {
 });
 
 test('the one-off extra round (21 Nov 2026 13:00 Thai) was before the reopening: no longer a round; 13:00 on other days is not either', () => {
-  assert.deepEqual(EXTRA_ROUNDS, [1795240800]);
+  assert.deepEqual(EXTRA_ROUNDS, [1795240800, 1798554600]);
   assert.ok(1795240800 < START_UNIX && !isSlot(1795240800));
   assert.ok(!isSlot(1795240800 + DAY) && !isSlot(1795240800 + 2 * DAY));
 });
