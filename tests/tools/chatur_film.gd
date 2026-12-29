@@ -77,7 +77,7 @@ func _ready() -> void:
 	var at := -1
 	var all: Array = Game.class_data().skills
 	for i in all.size():
-		if String(all[i].id) == id:
+		if String(all[i].get("id", "")) == id:
 			at = i
 	hero.set_target(foes[6])
 	var cam := Camera3D.new()
