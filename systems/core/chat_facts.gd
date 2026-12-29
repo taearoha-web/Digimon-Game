@@ -428,10 +428,15 @@ static func festival(t: float) -> String:
 ## The next round (and who guild g meets), this week's leader and the castle holder.
 static func guild_war(t: float, g: int, results := false) -> String:
 	var next := GuildLeague.next_slot(t)
-	var out := "กิลด์วอรอบหน้า %s" % GuildLeague.clock_text(next)
+	var extra := " (รอบพิเศษ)" if GuildLeague.is_special(next) else ""
+	var out := "กิลด์วอรอบหน้า %s%s" % [GuildLeague.clock_text(next), extra]
 	var live := GuildLeague.live_slot(t)
 	if live >= 0:
-		out = "กิลด์วอรอบ %s กำลังรบอยู่ รอบหน้า %s" % [GuildLeague.clock_text(live), GuildLeague.clock_text(next)]
+		out = "กิลด์วอ%s กำลังรบอยู่ รอบหน้า %s%s" % [GuildLeague.round_name(live), GuildLeague.clock_text(next), extra]
+	# A special round later today (after the next one).
+	var later := GuildLeague.specials_on(WorldEvents.day_of(t)).filter(func(at: int): return at > next)
+	if not later.is_empty():
+		out += " วันนี้มีรอบพิเศษ %s ด้วย" % GuildLeague.clock_text(int(later[0]))
 	if g > 0:
 		var rivals := GuildLeague.next_rivals(g, t)
 		if not rivals.is_empty():
@@ -453,11 +458,12 @@ static var _king := {}
 static var _offers := {}
 
 
-## Last season's Castle King (GuildLeague.champion_now), worked out once a week.
+## Last season's Castle King (GuildLeague.champion_now), worked out once a week (and when
+## the league's rounds change: LeagueRounds.revision).
 static func castle_king(t: float) -> int:
 	var w := GuildLeague.week_of(t)
-	if int(_king.get("week", -1)) != w:
-		_king = {"week": w, "g": GuildLeague.champion_now(t)}
+	if int(_king.get("week", -1)) != w or int(_king.get("rev", -1)) != LeagueRounds.revision:
+		_king = {"week": w, "rev": LeagueRounds.revision, "g": GuildLeague.champion_now(t)}
 	return int(_king.g)
 
 
@@ -473,10 +479,11 @@ static func offers(kind: String, id: String, t: float) -> Array:
 
 
 ## This week's league as its screen shows it at t: {leader, points, holder, rounds, table};
-## worked out once a round (the table sums the week's rounds, which takes a while).
+## worked out once a round (the table sums the week's rounds, which takes a while) and when
+## the rounds or their results change (LeagueRounds.revision).
 static func league(t: float) -> Dictionary:
 	var w := GuildLeague.week_of(t)
-	var key := "%d|%d" % [w, GuildLeague.last_ended(t)]
+	var key := "%d|%d|%d" % [w, GuildLeague.last_ended(t), LeagueRounds.revision]
 	if String(_league.get("key", "")) == key:
 		return _league
 	var real := GuildLeague.real_wars(w) if Game.has_profile else []

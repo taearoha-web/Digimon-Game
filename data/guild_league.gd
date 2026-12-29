@@ -72,7 +72,8 @@ const EARLY_FINAL_DAY := 20768
 const OLD_LAST_SLOT := 21 * 3600 + 30 * 60
 ## One-off extra league rounds (unix starts), on top of the day's SLOTS: Saturday 21 Nov
 ## 2026 13:00 Thai and Tuesday 29 Dec 2026 21:30 Thai (asked by the owner). Mirrored in
-## hosting/worker/league.mjs.
+## hosting/worker/league.mjs. (Since then the owner opens them from the guild war desk:
+## LeagueRounds.opened.)
 const EXTRA_ROUNDS: Array[int] = [1795240800, 1798554600]
 ## Registration for a round closes this many seconds before it starts.
 const REGISTER_CLOSE := 300
@@ -190,25 +191,67 @@ static func slot_start(day: int, k: int) -> int:
 	return day_slots(day)[k]
 
 
+## Unix time the day's own round k (SLOTS) of Thai day `day` starts, whatever special rounds
+## the day has (slot_start counts those too).
+static func own_slot(day: int, k: int) -> int:
+	return day * DAY - WorldPlayers.TZ + (OLD_LAST_SLOT if k == SLOTS.size() - 1 and day < EARLY_FINAL_DAY else SLOTS[k])
+
+
 ## The unix starts of every round of Thai day `day` in time order: its SLOTS (the last at
-## OLD_LAST_SLOT before EARLY_FINAL_DAY) and any EXTRA_ROUNDS falling on it; on the day the
-## world opened only those from LEAGUE_START on.
+## OLD_LAST_SLOT before EARLY_FINAL_DAY), any EXTRA_ROUNDS falling on it and the special
+## rounds the owner opened on it (LeagueRounds.opened); on the day the world opened only
+## those from LEAGUE_START on. Kept a day until an opened round comes or goes (read-only).
 static func day_slots(day: int) -> Array[int]:
+	LeagueRounds._ensure()
+	if _days_rev != LeagueRounds.opened_rev or _days.size() > 400:
+		_days_rev = LeagueRounds.opened_rev
+		_days = {}
+	var kept: Variant = _days.get(day)
+	if kept != null:
+		return kept
 	var out: Array[int] = []
 	for k in SLOTS.size():
-		var second := SLOTS[k]
-		if k == SLOTS.size() - 1 and day < EARLY_FINAL_DAY:
-			second = OLD_LAST_SLOT
-		var at := day * DAY - WorldPlayers.TZ + second
+		var at := own_slot(day, k)
 		# Between the world's opening and LEAGUE_START no round is announced, signed up for
 		# or fought: it would count for nothing (is_round).
 		if at < WorldPlayers.START_UNIX or at >= LEAGUE_START:
 			out.append(at)
-	for at in EXTRA_ROUNDS:
+	for at: int in EXTRA_ROUNDS + LeagueRounds.opened.keys():
 		if WorldEvents.day_of(float(at)) == day and not out.has(at):
 			out.append(at)
 	out.sort()
+	out.make_read_only()
+	_days[day] = out
 	return out
+
+
+## Thai day -> its day_slots, at LeagueRounds.opened_rev _days_rev.
+static var _days := {}
+static var _days_rev := -1
+
+
+## The round starting `at` is a special one (รอบพิเศษ): on top of the day's SLOTS, from
+## EXTRA_ROUNDS or opened by the owner.
+static func is_special(at: int) -> bool:
+	return EXTRA_ROUNDS.has(at) or LeagueRounds.is_opened(at)
+
+
+## The special rounds of Thai day `day`, in time order.
+static func specials_on(day: int) -> Array[int]:
+	return day_slots(day).filter(is_special)
+
+
+## "รอบ 18:00", "รอบพิเศษ 21:30".
+static func round_name(at: int) -> String:
+	return "%s %s" % ["รอบพิเศษ" if is_special(at) else "รอบ", clock_text(at)]
+
+
+## When a round is, seen from t: "วันนี้ 21:30", "พรุ่งนี้ 15:00", "3 ม.ค. 15:00".
+static func when_text(at: int, t: float) -> String:
+	match WorldEvents.day_of(float(at)) - WorldEvents.day_of(t):
+		0: return "วันนี้ " + clock_text(at)
+		1: return "พรุ่งนี้ " + clock_text(at)
+	return DragonHunt.date_text(float(at))
 
 
 ## Every league guild, in id order: a round is one castle war of all of them.
@@ -321,9 +364,11 @@ static func last_ended(t: float) -> int:
 	return at
 
 
-## The start of season w's last round (Sunday 20:30 Thai): the deciding round.
+## The start of season w's deciding round: Sunday's own last one (20:30 Thai). A special round
+## the owner opens later that night is a round like any other: what was fought and told as
+## the deciding round stays it.
 static func final_slot(w: int) -> int:
-	return prev_slot(int(week_end(w)))
+	return own_slot(WorldEvents.day_of(week_end(w) - 1.0), SLOTS.size() - 1)
 
 
 ## The round starting `at` is a deciding round (รอบชี้ขาด ×2): its season's last, from
@@ -898,7 +943,7 @@ static func champion_of(w: int, real: Array) -> int:
 		return int(_champ_cache[key])
 	if _champ_cache.size() > 16:
 		_champ_cache.clear()
-	var last := prev_slot(int(week_end(w)))
+	var last := final_slot(w)
 	var champ := holder_after(last, real) if last >= LEAGUE_START else 0
 	_champ_cache[key] = champ
 	return champ
@@ -1340,6 +1385,7 @@ static func tick(t := -1.0) -> bool:
 		t = now()
 	credit_idle_rounds(t)
 	var d := data(t)
+	tell_special(t)
 	tell_round(t)
 	var w := week_of(t)
 	if int(d.get("ann", -1)) == w:
@@ -1382,7 +1428,9 @@ const IDLE_DAYS := 14
 ## result and the guild quest count instead). A character credited for the first time
 ## starts from the first round of the Thai day. Returns the points added.
 static func credit_idle_rounds(t := -1.0) -> int:
-	if not Game.has_profile:
+	# Not before the server has told which special rounds there were meanwhile: they are
+	# credited in time order, and one learned of afterwards would be passed over.
+	if not Game.has_profile or not LeagueRounds.asked():
 		return 0
 	if t < 0.0:
 		t = now()
@@ -1404,7 +1452,7 @@ static func credit_idle_rounds(t := -1.0) -> int:
 	var rounds := 0
 	var at := next_slot(float(since))
 	var guard := 0
-	while at <= last and guard < IDLE_DAYS * (SLOTS.size() + 1) + 3:
+	while at <= last and guard < IDLE_DAYS * (SLOTS.size() + LeagueRounds.MAX_A_DAY + 1) + 3:
 		guard += 1
 		var real := real_wars(week_of(float(at)))
 		if guilds_at(at).has(g) and _real_round(real, at).is_empty():
@@ -1449,10 +1497,38 @@ static func register(t := -1.0) -> String:
 	var problem := register_problem(at, t)
 	if problem != "":
 		return problem
+	_sign(at, t)
+	return "ok"
+
+
+## The profile flag holding a sign-up (unix) for a round after the one in "reg". (No key of
+## the league record: servers and older copies of the game refuse one they do not know.)
+const LATER_FLAG := "gw_reg_later"
+
+
+## Signs the hero up for round `at`. A sign-up for a later round stays with it: a special
+## round the owner opened came in between.
+static func _sign(at: int, t: float) -> void:
 	var d := data(t)
+	if int(d.get("reg", -1)) > at:
+		Game.profile["flags"][LATER_FLAG] = int(d.reg)
 	d["reg"] = at
 	Game.mark_dirty()
-	return "ok"
+
+
+## Takes the sign-up for round `at` off the hero.
+static func _unsign(at: int) -> void:
+	var d: Variant = Game.profile.get(KEY)
+	if d is Dictionary and int(d.get("reg", -1)) == at:
+		d["reg"] = -1
+		Game.mark_dirty()
+	if _signed_later() == at:
+		(Game.profile["flags"] as Dictionary).erase(LATER_FLAG)
+		Game.mark_dirty()
+
+
+static func _signed_later() -> int:
+	return int((Game.profile.get("flags", {}) as Dictionary).get(LATER_FLAG, -1))
 
 
 ## Takes the hero off the next round's list (before registration closes). "ok" or a reason.
@@ -1464,8 +1540,7 @@ static func unregister(t := -1.0) -> String:
 		return "ยังไม่ได้สมัครรอบนี้"
 	if t >= float(at - REGISTER_CLOSE):
 		return "ปิดรับสมัครแล้ว"
-	data(t)["reg"] = -1
-	Game.mark_dirty()
+	_unsign(at)
 	return "ok"
 
 
@@ -1475,13 +1550,13 @@ static func registered(at: int) -> bool:
 	if d.is_empty():
 		return false
 	var reg := int(d.get("reg", -1))
-	if reg == at:
+	if reg == at or _signed_later() == at:
 		return true
 	# Registered before the day's last round moved from 21:30 to 20:30: that sign-up is for
 	# the same round.
 	var day := WorldEvents.day_of(float(at))
-	return day >= EARLY_FINAL_DAY and at == day_slots(day).back() \
-		and reg == day * DAY - WorldPlayers.TZ + OLD_LAST_SLOT
+	var old := day * DAY - WorldPlayers.TZ + OLD_LAST_SLOT
+	return day >= EARLY_FINAL_DAY and at == own_slot(day, SLOTS.size() - 1) and reg == old and not is_round(old)
 
 
 ## The hero's place in its guild for the round starting `at` (1 = strongest, by the same
@@ -1579,7 +1654,7 @@ static func call_slot(t := -1.0) -> int:
 	if live_slot(t) >= 0:
 		return -1
 	var nxt := next_slot(t)
-	return nxt if t >= float(nxt - CALL_AHEAD) and nxt >= LEAGUE_START else -1
+	return nxt if t >= float(nxt - CALL_AHEAD) and nxt >= LEAGUE_START and LeagueRounds.certain(nxt, t) else -1
 
 
 ## Where a called round's people go: the war commander, to get ready for whoever is in a
@@ -1628,8 +1703,7 @@ static func enter_match(t := -1.0) -> Dictionary:
 	var at := entry_slot(t)
 	if not registered(at):
 		# Late: the hero who missed registration goes in now and counts as registered.
-		data(t)["reg"] = at
-		Game.mark_dirty()
+		_sign(at, t)
 	var order: Array = [Game.guild()]
 	order.append_array(rivals_of(Game.guild(), at))
 	return {"guilds": order, "at": at}
@@ -1657,7 +1731,7 @@ static func tell_round(t := -1.0) -> bool:
 		return false
 	d["told"] = at
 	Game.mark_dirty()
-	var line := "สงครามกิลด์รอบ %s เริ่มแล้ว: 4 กิลด์ชิงปราสาท · %s" % [clock_text(at), owner_text(at)]
+	var line := "สงครามกิลด์%s เริ่มแล้ว: 4 กิลด์ชิงปราสาท · %s" % [round_name(at), owner_text(at)]
 	if is_final(at):
 		line += " · %s: ใครครองปราสาทตอนจบเป็น%s" % [FINAL_TAG, CASTLE_TITLE]
 	if GuildWarMatch.in_war() and not GuildWarMatch.current.spectating():
@@ -1668,6 +1742,37 @@ static func tell_round(t := -1.0) -> bool:
 		Game.say(line + " — อันดับในกิลด์ไม่ติด %d อันดับ ไปชมการแข่งขันได้" % GuildWarData.GUILD_SIDE, &"quest")
 	Game.post_chat("guild", "ประกาศสงครามกิลด์", line, CROWN_COLOR)
 	return true
+
+
+## The special rounds to come told in the world chat: at -> true (a session).
+static var _told_special := {}
+
+
+## Tells in the world chat which special rounds the owner opened, each once, and one told
+## that was withdrawn. (A round within CALL_AHEAD is told by the call itself, Hud.)
+static func tell_special(t: float) -> void:
+	var fresh: PackedStringArray = []
+	for at in LeagueRounds.coming(t):
+		if _told_special.has(at):
+			continue
+		_told_special[at] = true
+		if float(at) - t > float(CALL_AHEAD):
+			fresh.append(when_text(at, t))
+	if not fresh.is_empty():
+		Game.post_chat("world", "ประกาศสงครามกิลด์", "เปิดสงครามกิลด์รอบพิเศษ: %s (เวลาไทย) — สมัครได้ที่ผู้บัญชาการสงครามกิลด์" % " · ".join(fresh), CROWN_COLOR)
+	for at: int in _told_special.keys():
+		if float(at) <= t:
+			_told_special.erase(at)
+		elif not LeagueRounds.is_opened(at):
+			_told_special.erase(at)
+			Game.post_chat("world", "ประกาศสงครามกิลด์", "สงครามกิลด์รอบพิเศษ %s ยกเลิกแล้ว" % when_text(at, t), CROWN_COLOR)
+
+
+## The special round `at` was withdrawn (LeagueRounds.set_opened): the hero is not signed up
+## for it any more.
+static func round_withdrawn(at: int) -> void:
+	if Game.has_profile:
+		_unsign(at)
 
 
 ## The state of round `at` at time t: "wait", "live" or "done" (with "war": its result as

@@ -93,7 +93,10 @@ static func times(t: float) -> Dictionary:
 		out["%02d:%02d" % [int(s) / 3600, (int(s) % 3600) / 60]] = true
 	for at in GuildLeague.SLOTS:
 		out["%02d:%02d" % [int(at) / 3600, (int(at) % 3600) / 60]] = true
-	out[GuildLeague.clock_text(GuildLeague.next_slot(t))] = true
+	# Today's special rounds too, the one being fought and the next one.
+	for at in GuildLeague.day_slots(WorldEvents.day_of(t)) + ([GuildLeague.next_slot(t), GuildLeague.live_slot(t)] as Array[int]):
+		if at >= 0:
+			out[GuildLeague.clock_text(at)] = true
 	for k in WorldEvents.DAY / FoxShrineData.PERIOD:
 		var at := WorldEvents.time_of_day(float(FoxShrineData.window_at(t).from) + float(k * FoxShrineData.PERIOD))
 		out["%02d:%02d" % [at / 3600, (at % 3600) / 60]] = true

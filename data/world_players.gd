@@ -951,12 +951,13 @@ static func war_duty(i: int, t: float) -> String:
 
 
 ## [the round's start, "gather" / "war"] at t, [-1, ""] outside both (per minute: the
-## rounds start on the minute).
+## rounds start on the minute; read again when a special round comes or goes).
 static func _duty_round(t: float) -> Array:
 	var minute := int(floor(t / 60.0))
-	if minute == _duty_minute:
+	if minute == _duty_minute and _duty_rev == LeagueRounds.opened_rev:
 		return _duty_cache
 	_duty_minute = minute
+	_duty_rev = LeagueRounds.opened_rev
 	var at := GuildLeague.live_slot(t)
 	if at >= GuildLeague.LEAGUE_START:
 		_duty_cache = [at, "war"]
@@ -967,6 +968,7 @@ static func _duty_round(t: float) -> Array:
 
 
 static var _duty_minute := -1
+static var _duty_rev := -1
 static var _duty_cache: Array = [-1, ""]
 static var _lineups := {}
 

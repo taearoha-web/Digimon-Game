@@ -667,7 +667,15 @@ static func help_text(topic: String) -> String:
 			var times: PackedStringArray = []
 			for at in GuildLeague.SLOTS:
 				times.append("%02d:%02d" % [int(at) / 3600, (int(at) % 3600) / 60])
-			return "สมัครกิลด์ที่นายทะเบียนกิลด์ในหมู่บ้าน ต้อง Lv.%d มี %d กิลด์ %s วอวันละ %d รอบ %s ลงชื่อได้ถึง %d นาทีก่อนเริ่ม" % [Game.GUILD_LEVEL, WorldPlayers.GUILDS.size(), " ".join(WorldPlayers.GUILDS.map(func(g): return WorldPlayers.guild_name(g))), GuildLeague.SLOTS.size(), " ".join(times), GuildLeague.REGISTER_CLOSE / 60]
+			var rounds := "วอวันละ %d รอบ %s" % [GuildLeague.SLOTS.size(), " ".join(times)]
+			# A day with a special round: that day's own rounds (they still fit the line up to six).
+			var today := GuildLeague.day_slots(WorldEvents.day_of(WorldPresence.clock()))
+			var extra := GuildLeague.specials_on(WorldEvents.day_of(WorldPresence.clock())).size()
+			if extra > 0 and today.size() <= 6:
+				rounds = "วอวันนี้ %d รอบ %s" % [today.size(), " ".join(today.map(GuildLeague.clock_text))]
+			elif extra > 0:
+				rounds = "วอวันนี้ %d รอบ %s กับรอบพิเศษ %d รอบ" % [today.size(), " ".join(times), extra]
+			return "สมัครกิลด์ที่นายทะเบียนกิลด์%s ต้อง Lv.%d มี %d กิลด์ %s %s ลงชื่อได้ถึง %d นาทีก่อนเริ่ม" % ["ในหมู่บ้าน" if extra == 0 else "", Game.GUILD_LEVEL, WorldPlayers.GUILDS.size(), " ".join(WorldPlayers.GUILDS.map(func(g): return WorldPlayers.guild_name(g))), rounds, GuildLeague.REGISTER_CLOSE / 60]
 		"stall":
 			return "ร้านในหมู่บ้านเป็นของผู้เล่นที่พัก ของดีกว่าพ่อค้า ต่อราคาได้ลอตละครั้ง ขายให้ร้านได้ราคาดี ฝากขายได้ %s เท่า จ่ายใน %d นาที" % [str(StallStock.CONSIGN_BONUS), StallStock.CONSIGN_MINUTES]
 		"friend":

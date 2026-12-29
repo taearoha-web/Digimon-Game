@@ -756,12 +756,13 @@ static func world_wallet(i: int, t := -1.0) -> Dictionary:
 
 ## League coins one member of guild g earned in season w by t (every round over, by the
 ## guild's result; the season's placement bonus once it closed). Cached per season (the
-## running one per its last finished round).
+## running one per its last finished round) until the league's rounds change
+## (LeagueRounds.revision: a special round learned of late counts in its season).
 static func guild_week_coins(g: int, w: int, t := -1.0) -> int:
 	if t < 0.0:
 		t = now()
 	var last := GuildLeague.last_ended(t)
-	var key := "%d|%d|%d" % [g, w, last if t < GuildLeague.week_end(w) else -1]
+	var key := "%d|%d|%d|%d" % [g, w, last if t < GuildLeague.week_end(w) else -1, LeagueRounds.revision]
 	if _guild_week_cache.has(key):
 		return int(_guild_week_cache[key])
 	if _guild_week_cache.size() > 512:
