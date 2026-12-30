@@ -16,6 +16,7 @@ extends RefCounted
 ##
 ## The same SELL rules sell what is already in the bag on request (bag_sale, sell_bag).
 ## Never sold: a locked or enhanced piece, and anything without a price (a costume).
+## What was sold, either way, can be bought back (Buyback).
 
 const LEAVE := 0
 const KEEP := 1
@@ -203,10 +204,14 @@ static func sell_bag() -> Dictionary:
 	var picked := bag_sale()
 	var inv: Array = Game.profile["inv"]
 	var total := 0
+	var sold: Array = []
 	for k in range(picked.size() - 1, -1, -1):
-		total += ItemData.sell_price(inv[picked[k]])
+		var price := ItemData.sell_price(inv[picked[k]])
+		total += price
+		sold.append([inv[picked[k]], price])
 		inv.remove_at(picked[k])
 	if not picked.is_empty():
+		Buyback.note_all(sold)
 		Game.add_gold(total)
 		Game.inventory_changed.emit()
 		Game.save_soon()

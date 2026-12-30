@@ -72,6 +72,11 @@ gold) is saved with the `storageGold` of the save it replaces. Items or gold nee
 current `storageEpoch` (HTTP 400 `old_world`). `GET save/history` rows carry `storage`
 (slots used, null for none) and `gold`.
 
+A profile may carry `buyback`, what the character sold to the shop and can buy back: a
+list of at most 30 `{item, gold, at}` (an unlocked `equip`, `potion`, `jewel` or `book`
+item, the coins the sale paid, unix seconds). Anything else in it is refused like any
+other malformed field (HTTP 400 `invalid_save`); a profile without it is kept without it.
+
 A new account has revision 0, empty slots, selected slot 1 and null update time.
 Uploads use an atomic SQLite compare-and-swap against `expectedRevision`. Success
 increments the revision. A stale upload returns HTTP 409 `save_conflict` with the

@@ -6,6 +6,8 @@ extends VBoxContainer
 ## selling; and, at the foot, the sale of what the same rules pick in the bag now.
 
 signal closed()
+## "ซื้อคืน": the page of what was sold (BuybackView), these drops among it.
+signal buyback_requested()
 
 const COLORS := {LootRules.KEEP: Color("4fc978"), LootRules.SELL: Color("f0b840"), LootRules.LEAVE: Color("8a93a6")}
 const ORDER: Array[int] = [LootRules.KEEP, LootRules.SELL, LootRules.LEAVE]
@@ -37,6 +39,11 @@ func _ready() -> void:
 		b.add_theme_font_size_override("font_size", 18)
 		b.pressed.connect(spec[2])
 		head.add_child(b)
+	var bought := UIUtil.button("ซื้อคืน", &"", Vector2(120, 54))
+	bought.name = "Buyback"
+	bought.add_theme_font_size_override("font_size", 18)
+	bought.pressed.connect(func(): buyback_requested.emit())
+	head.add_child(bought)
 	var back := UIUtil.button("กลับ", &"PrimaryButton", Vector2(110, 50))
 	back.name = "Back"
 	back.pressed.connect(func(): closed.emit())
@@ -70,6 +77,7 @@ func _ready() -> void:
 	_sell.name = "SellBag"
 	_sell.pressed.connect(_sell_bag)
 	bar.add_child(_sell)
+	Game.inventory_changed.connect(_count_soon)
 	open_tab(tab)
 
 
@@ -268,7 +276,7 @@ func _set_whole(choice: int, other: bool) -> void:
 func _sure(what: String, choice: int) -> bool:
 	var sell := choice == LootRules.SELL
 	var ok: bool = await ModalDialog.confirm(self, "ขายอัตโนมัติ?" if sell else "ไม่เก็บ?",
-			"%s\n%s" % [what, "ของที่ดรอปจะถูกขายทันทีที่เก็บได้ ขายแล้วซื้อคืนไม่ได้" if sell else "ของแบบนี้จะไม่ดรอปให้เก็บจนกว่าจะเปลี่ยนกลับ"],
+			"%s\n%s" % [what, "ของที่ดรอปจะถูกขายทันทีที่เก็บได้\n" + Buyback.promise() if sell else "ของแบบนี้จะไม่ดรอปให้เก็บจนกว่าจะเปลี่ยนกลับ"],
 			"ขายเลย" if sell else "ไม่เก็บ", "ยกเลิก", true)
 	return ok and is_inside_tree()
 
@@ -315,6 +323,20 @@ func _limits() -> Control:
 	return line
 
 
+## Loot comes in while the page is open: the foot counts again, once a frame.
+var _count_queued := false
+
+
+func _count_soon() -> void:
+	if _count_queued:
+		return
+	_count_queued = true
+	(func():
+		_count_queued = false
+		if is_inside_tree():
+			_count()).call_deferred()
+
+
 ## The foot: what the rules would sell in the bag now.
 func _count() -> void:
 	var picked := LootRules.bag_sale()
@@ -323,7 +345,7 @@ func _count() -> void:
 		gold += ItemData.sell_price(Game.profile.inv[i])
 	_sell.text = "ขายของในกระเป๋า %d ชิ้น" % picked.size() if not picked.is_empty() else "ในกระเป๋าไม่มีของที่ตั้งขาย"
 	_sell.disabled = picked.is_empty()
-	_foot.text = "ใช้กับของที่ดรอปทันที · เหรียญเก็บเสมอ · ของที่ล็อก ตีบวก หรือใส่อยู่ไม่ถูกขาย"
+	_foot.text = "ใช้กับของที่ดรอปทันที · เหรียญเก็บเสมอ · ของที่ล็อก ตีบวก หรือใส่อยู่ไม่ถูกขาย · ขายไปแล้วกดซื้อคืนได้"
 	if not picked.is_empty():
 		_foot.text = "ของในกระเป๋าที่ตรงกับกฎ %d ชิ้น ได้ %s เหรียญ · ของที่ล็อก ตีบวก หรือใส่อยู่ไม่ถูกขาย" % [picked.size(), PlayerStall.thousands(gold)]
 
@@ -343,7 +365,7 @@ func _sell_bag() -> void:
 	for item in items.slice(0, 5):
 		names.append(ItemData.name_of(item) + (" ×%d" % int(item.count) if ItemData.is_stackable(item) and int(item.get("count", 1)) > 1 else ""))
 	var more := " และอีก %d ชิ้น" % (items.size() - names.size()) if items.size() > names.size() else ""
-	var ok: bool = await ModalDialog.confirm(self, "ขาย %d ชิ้น?" % picked.size(), "%s%s\nได้ %s เหรียญ · ขายแล้วซื้อคืนไม่ได้" % [", ".join(names), more, PlayerStall.thousands(gold)], "ขายเลย", "ยกเลิก", true)
+	var ok: bool = await ModalDialog.confirm(self, "ขาย %d ชิ้น?" % picked.size(), "%s%s\nได้ %s เหรียญ\n%s" % [", ".join(names), more, PlayerStall.thousands(gold), Buyback.promise()], "ขายเลย", "ยกเลิก", true)
 	if not ok or not is_inside_tree():
 		return
 	var result := LootRules.sell_bag()

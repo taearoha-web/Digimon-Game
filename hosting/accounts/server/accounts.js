@@ -349,6 +349,8 @@ function validateProfile(profile) {
         || lots.some(lot => !dictionary(lot) || !dictionary(lot.item) || costumeItem(lot.item) || !integer(lot.lot, 1) || !integer(lot.price, 1))
         || log.some(entry => !dictionary(entry))) fail(400, 'invalid_save', 'The character stall is invalid.');
   }
+  // What the hero sold to the shop and can buy back (Buyback in the game).
+  if ('buyback' in profile && !validBuyback(profile.buyback)) fail(400, 'invalid_save', 'The list of sold items is invalid.');
   if (ENCODER.encode(JSON.stringify(profile)).byteLength > MAX_PROFILE_BYTES) fail(413, 'save_too_large', 'Each character save must be at most 1 MiB.');
 }
 
@@ -648,6 +650,22 @@ function validLoyKrathong(record) {
   return Object.entries(record).every(([key, value]) => key in LK_RANGES && integer(value, LK_RANGES[key][0], LK_RANGES[key][1]));
 }
 
+// Buyback.valid in the game (keep these equal): at most 30 sales, each {item, gold, at (unix
+// seconds)}: an item a shop takes, whole and by its own set's rules, never a locked one.
+const BUYBACK_MAX = 30;
+const BUYBACK_KINDS = new Set(['equip', 'potion', 'jewel', 'book']);
+function validBuyback(list) {
+  return Array.isArray(list) && list.length <= BUYBACK_MAX && list.every(entry => dictionary(entry)
+    && Object.keys(entry).length === 3 && integer(entry.gold) && integer(entry.at) && soldItem(entry.item));
+}
+function soldItem(item) {
+  return dictionary(item) && BUYBACK_KINDS.has(item.kind) && !('lock' in item) && integer(item.count ?? 1, 1)
+    && !gemItem(item) && !legendWings(item)
+    && (!dragonGear(item) || validDragonGear(item)) && (!star500Gear(item) || validStar500Gear(item))
+    && (!chaturGear(item) || validChaturGear(item)) && (!star350Gear(item) || validStar350Gear(item))
+    && (!weeklyPiece(item) || validWeeklyPiece(item)) && (!loyKrathongItem(item) || validLoyKrathongItem(item));
+}
+
 // Every pair in the bundle (bags, worn gear, old storages, stall lots, the shared storage)
 // is well formed and no two pairs carry one season.
 function validateLegendWings(bundle) {
@@ -848,7 +866,8 @@ function itemKey(item) {
 }
 const itemCount = item => Number.isFinite(Number(item.count ?? 1)) ? Math.max(1, Math.floor(Number(item.count ?? 1))) : 1;
 
-/** How many of each item (itemKey) the bundle holds anywhere: bags, worn, stalls, storage. */
+/** How many of each item (itemKey) the bundle holds anywhere: bags, worn, stalls, storage,
+ * and what was sold and can be bought back. */
 function countItems(bundle) {
   const have = new Map();
   const add = item => {if (dictionary(item)) have.set(itemKey(item), (have.get(itemKey(item)) ?? 0) + itemCount(item));};
@@ -857,6 +876,7 @@ function countItems(bundle) {
     for (const list of [profile.inv, profile.storage]) if (Array.isArray(list)) list.forEach(add);
     if (dictionary(profile.equip)) Object.values(profile.equip).forEach(add);
     if (dictionary(profile.stall) && Array.isArray(profile.stall.lots)) profile.stall.lots.forEach(lot => add(lot?.item));
+    if (Array.isArray(profile.buyback)) profile.buyback.forEach(entry => add(entry?.item));
     if (dictionary(profile.rshop) && typeof profile.rshop.cos === 'string' && profile.rshop.cos !== '') add({kind: 'costume', id: profile.rshop.cos});
   }
   if (Array.isArray(bundle.storage)) bundle.storage.forEach(add);

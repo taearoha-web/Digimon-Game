@@ -2,7 +2,8 @@ class_name ShopScreen
 extends CanvasLayer
 ## The merchant: potions and gear to buy, anything in the bag to sell. The same screen
 ## opens a world player's stall (open_stall): its finds (StallStock) on the buy side at
-## the stall's prices, the bag on the sell side at what the stall pays.
+## the stall's prices, the bag on the sell side at what the stall pays. What was sold to
+## the merchant can be bought back here (BuybackView); what a world player bought is theirs.
 
 signal closed()
 
@@ -22,6 +23,10 @@ var _buy_title: Label
 var _sell_title: Label
 ## The merchant's "ขายอุปกรณ์ ≤ grade" quick buttons over the sell list.
 var _bulk_bar: HBoxContainer
+## The merchant's "ซื้อคืน": its button, and the page that stands in for the two lists.
+var _back_button: Button
+var _lists: HBoxContainer
+var _buyback: BuybackView
 ## The world player whose stall is open (WorldPlayers index), -1 for the merchant.
 var stall := -1
 
@@ -60,12 +65,17 @@ func _ready() -> void:
 	_gold = UIUtil.label("", &"SubHeaderLabel")
 	_gold.add_theme_color_override("font_color", UIPalette.GOLD)
 	head.add_child(_gold)
+	_back_button = UIUtil.button("ซื้อคืน", &"AccentButton", Vector2(180, 60))
+	_back_button.name = "Buyback"
+	_back_button.pressed.connect(open_buyback)
+	head.add_child(_back_button)
 	var close := UIUtil.button("ปิด", &"PrimaryButton", Vector2(140, 60))
 	close.pressed.connect(close_shop)
 	head.add_child(close)
 	var row := UIUtil.hbox(14)
 	row.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	column.add_child(row)
+	_lists = row
 	_buy_box = _make_list(row, "ซื้อ")
 	_sell_box = _make_list(row, "ขาย (กระเป๋าของคุณ)")
 	_buy_title = _buy_box.get_parent().get_parent().get_child(0) as Label
@@ -124,12 +134,13 @@ func open_stall(world_index: int) -> void:
 	# The week's หนึ่งในใต้หล้า (MazeCrown) keeps its crown on its stall's sign too.
 	_title.text = ("ร้านของ %s %s %s" % [MazeCrown.CROWN, MazeCrown.TITLE_NAME, WorldPlayers.entry(world_index).name]) if MazeCrown.ai_holds(world_index) else "ร้านของ %s" % WorldPlayers.entry(world_index).name
 	_buy_title.text = "ของดีที่เก็บมาขาย (%s)" % StallStock.KIND_NAMES[StallStock.specialty(world_index)]
-	_sell_title.text = "ขายให้ร้านนี้ (ให้ราคาดีกว่าพ่อค้า)"
+	_sell_title.text = "ขายให้ร้านนี้ (ราคาดีกว่าพ่อค้า แต่ซื้อคืนไม่ได้)"
 	_open()
 
 
 func _open() -> void:
 	is_open = true
+	_drop_buyback()
 	# The game keeps running under it (auto-hunt goes on; Main._screen_open holds back world taps).
 	_root.visible = true
 	AudioManager.play_ui(&"ui_open")
@@ -140,10 +151,35 @@ func close_shop() -> void:
 	is_open = false
 	stall = -1
 	_root.visible = false
+	_drop_buyback()
 	# A closed screen keeps nothing: its lists are built again when it opens.
 	UIUtil.clear(_buy_box)
 	UIUtil.clear(_sell_box)
 	closed.emit()
+
+
+## The merchant's page of what was sold to it, in place of the two lists until "กลับ".
+func open_buyback() -> void:
+	if not is_open or stall >= 0 or _buyback != null:
+		return
+	_buyback = BuybackView.new(false)
+	_buyback.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	_buyback.closed.connect(func():
+		_drop_buyback()
+		_rebuild())
+	_lists.visible = false
+	_back_button.visible = false
+	_lists.get_parent().add_child(_buyback)
+
+
+func _drop_buyback() -> void:
+	_lists.visible = true
+	_back_button.visible = stall < 0
+	if _buyback != null:
+		var holder := _buyback
+		_buyback = null
+		holder.hide()
+		holder.queue_free()
 
 
 ## Stock for the player's level: the same every visit until the next tier.
@@ -194,6 +230,11 @@ func _rebuild() -> void:
 	var buy_y := buy_scroll.retained_vertical_position()
 	var sell_y := sell_scroll.retained_vertical_position()
 	_gold.text = "เหรียญ: %s" % PlayerStall.thousands(int(Game.profile.gold))
+	# The page of what was sold follows the bag and the coins itself.
+	if _buyback != null:
+		return
+	var sold := Buyback.entries().size()
+	_back_button.text = "ซื้อคืน (%d)" % sold if sold > 0 else "ซื้อคืน"
 	UIUtil.clear(_buy_box)
 	UIUtil.clear(_sell_box)
 	_bulk_bar.visible = stall < 0
@@ -387,7 +428,7 @@ func _bulk_sell(max_rarity: int) -> void:
 	var gold := 0
 	for i in picked:
 		gold += ItemData.sell_price(Game.profile.inv[i])
-	var ok: bool = await ModalDialog.confirm(_root, "ขาย %d ชิ้น?" % picked.size(), "อุปกรณ์เกรด%sลงไปทั้งหมดในกระเป๋า ได้ %s เหรียญ\nไม่ขาย: ของที่สวมอยู่ ตีบวกแล้ว ล็อกไว้ ปีก ชุดเซต/ดาว/เทพ/มังกร" % [ItemData.RARITY_NAMES[max_rarity], PlayerStall.thousands(gold)], "ขายเลย", "ยกเลิก", true)
+	var ok: bool = await ModalDialog.confirm(_root, "ขาย %d ชิ้น?" % picked.size(), "อุปกรณ์เกรด%sลงไปทั้งหมดในกระเป๋า ได้ %s เหรียญ\nไม่ขาย: ของที่สวมอยู่ ตีบวกแล้ว ล็อกไว้ ปีก ชุดเซต/ดาว/เทพ/มังกร\n%s" % [ItemData.RARITY_NAMES[max_rarity], PlayerStall.thousands(gold), Buyback.promise()], "ขายเลย", "ยกเลิก", true)
 	if not ok or not is_open:
 		return
 	var result := Game.sell_many(Game.bulk_sell_pick(max_rarity))

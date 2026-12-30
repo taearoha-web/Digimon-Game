@@ -196,6 +196,16 @@ func _title_screens() -> void:
 		Game.delete_save(i)
 
 
+## Things sold to the shop, long names and big prices among them (BuybackView).
+func _sold() -> void:
+	Game.profile[Buyback.KEY] = []
+	var cls := String(Game.class_id())
+	for item: Dictionary in [ItemData.potion("hp_l", 47), ItemData.generate(92, &"mage", Game.rng, 3, "weapon"), ItemData.jewel("dragon_fragment", 1280), Star500Gear.item(cls, "weapon"), ChaturGear.item(cls, "armor")]:
+		if item.kind == "equip":
+			item["plus"] = 15
+		Buyback.note(item, ItemData.sell_price(item))
+
+
 # --- The screens ------------------------------------------------------------------------
 
 func _steps() -> Array:
@@ -227,6 +237,13 @@ func _steps() -> Array:
 					dialog.queue_free()])
 			for page in ["star", "wings", "potion", "jewel", "more"]:
 				more.append(["loot_rules_" + page, func(): (menu.find_child("LootRulesView", true, false) as LootRulesView).open_tab(page)])
+			more.append(["buyback", func():
+				_sold()
+				menu._open_buyback()
+				(menu.find_child("BuybackView", true, false) as BuybackView)._pick(0)])
+			more.append(["buyback_empty", func():
+				Game.profile[Buyback.KEY] = []
+				(menu.find_child("BuybackView", true, false) as BuybackView).refresh()])
 		if id == &"weekly":
 			more = [["pieces", func():
 				var th := WeeklyCollect.theme_index(WeeklyCollect.week_of(WorldPresence.clock()))
@@ -242,7 +259,10 @@ func _steps() -> Array:
 	out.append(["stall", func():
 		menu.open_menu(&"inventory")
 		menu.open_stall(), shut])
-	out.append(["shop", func(): main.shop.open_shop(), func(): main.shop.close_shop()])
+	out.append(["shop", func(): main.shop.open_shop(), func(): main.shop.close_shop(), [["buyback", func():
+		_sold()
+		main.shop.open_buyback()
+		(main.shop.find_child("BuybackView", true, false) as BuybackView)._pick(2)]]])
 	out.append(["shop_stall", func(): main.shop.open_stall(3), func(): main.shop.close_shop()])
 	out.append(["trainer", func(): main.trainer.open_trainer(), func(): main.trainer.close_trainer()])
 	out.append(["storage", func(): main.storage.open_storage(), func(): main.storage.close_storage(), [["gold", func():

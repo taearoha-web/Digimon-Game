@@ -290,7 +290,8 @@ func _collect() -> void:
 		if fx:
 			AudioManager.play_sfx(&"coin", -4.0)
 	elif price > 0:
-		# The player's rules (LootRules) sell it on the spot.
+		# The player's rules (LootRules) sell it on the spot (Buyback keeps it for a while).
+		Buyback.note(item, price)
 		Game.add_gold(price)
 		if String(item.get("kind", "")) == "jewel" and not WeeklyCollect.is_piece(item):
 			Game.guild_quest_progress("jewels", int(item.get("count", 1)))

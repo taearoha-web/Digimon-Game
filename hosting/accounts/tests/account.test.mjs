@@ -905,7 +905,7 @@ test('every class the game ships (data/class_data.gd) can be saved online', asyn
 
 // Saves written by the game itself (Game.save) for every class at Lv.1, Lv.23
 // after the class change and Lv.100 with stars, companion, gear, wings,
-// dailies, duels, tower and guild war progress. Regenerate after a save format
+// dailies, duels, tower, guild war progress and things sold. Regenerate after a save format
 // change with: XDG_DATA_HOME=$(mktemp -d) godot --headless --path . res://tests/tools/save_fixtures.tscn
 // (TOON_SAVE_FIXTURES points the test at a freshly generated file instead.)
 test('real game-generated saves of every class pass validation and round-trip unchanged', async t => {
@@ -928,6 +928,8 @@ test('real game-generated saves of every class pass validation and round-trip un
     const items = [...(profile.inv ?? []), ...(profile.storage ?? []), ...Object.values(profile.equip ?? {})];
     assert.ok(items.some(item => item.set_gear === cls && item.class === cls && item.level === 350), `${cls}: no 250★ set piece in the fixture`);
     assert.ok(items.some(item => item.kind === 'jewel' && item.id === 'set_core'), `${cls}: no set core in the fixture`);
+    // And what it sold to the shop, one of every kind (Buyback).
+    assert.ok(profile.buyback?.length >= 9, `${cls}: nothing to buy back in the fixture`);
   }
   const {register, call} = harness(t);
   const account = await register();
@@ -980,6 +982,43 @@ test('the field boss record (bossw, BossWorld in the game) is accepted and check
     {['m'.repeat(60)]: {at: 1}}, {meadow: {at: 1, by: 'x'.repeat(65)}}]) {
     assert.throws(() => validateBundle(bundle({...sample(), bossw: bad})), /field boss record/, JSON.stringify(bad));
   }
+});
+
+test('what was sold and can be bought back (buyback, Buyback in the game) is accepted and checked', async t => {
+  const {register, call} = harness(t);
+  const account = await register();
+  const sword = {kind: 'equip', uid: 'bb1', slot: 'weapon', base: 'sword', level: 40, rarity: 3, plus: 7, set: '', name: 'ดาบ', class: 'warrior', stats: {atk: 120}, price: 5000};
+  const sale = (item, gold = 100, at = 1798500000) => ({item, gold, at});
+  const buyback = [sale(sword, 7000), sale({kind: 'jewel', id: 'purple', count: 12}, 1920), sale({kind: 'potion', id: 'hp_s', count: 1}, 10),
+    sale({kind: 'book', id: 'fireball', class: 'mage', count: 2}, 400), sale(dragonWeapon({uid: 'bb2'}), 900000), sale(star350Piece({uid: 'bb3'}), 0),
+    sale({kind: 'jewel', id: 'wk1_2', count: 3}, 69000)];
+  const saved = await call('save', {method: 'POST', cookie: account.cookie, body: {expectedRevision: 0, bundle: bundle({...sample(), buyback})}});
+  assert.equal(saved.status, 200, JSON.stringify(saved.body));
+  const read = await call('save', {cookie: account.cookie});
+  assert.deepEqual(read.body.bundle.slots['1'].buyback, buyback);
+  // A page from before it (no list at all) and an empty list are both fine.
+  assert.doesNotThrow(() => validateBundle(bundle()));
+  assert.doesNotThrow(() => validateBundle(bundle({...sample(), buyback: []})));
+  assert.doesNotThrow(() => validateBundle(bundle({...sample(), buyback: Array.from({length: 30}, () => sale(sword))})));
+  assert.throws(() => validateBundle(bundle({...sample(), buyback: Array.from({length: 31}, () => sale(sword))})), /sold items/, 'too many');
+  for (const bad of [5, 'x', {}, null, [5], [null], [{}], [sword], [{item: sword, gold: 5}], [{...sale(sword), x: 1}], [sale(sword, -1)], [sale(sword, 1.5)], [sale(sword, '5')],
+    [sale(sword, 5, -1)], [sale(sword, 5, 'now')], [sale(null)], [sale({kind: 'costume', id: 'sakura', rarity: 1})], [sale({...sword, lock: true})], [sale({...sword, gems: []})],
+    [sale({kind: 'gem', id: 'ruby'})], [sale(legendPair())], [sale(dragonWeapon({level: 5}))], [sale(star350Piece({rarity: 1}))], [sale({kind: 'jewel', id: 'wk9_9', count: 1})],
+    [sale({kind: 'jewel', id: 'lk_x', count: 1})], [sale({kind: 'jewel', id: 'purple', count: 0})]]) {
+    assert.throws(() => validateBundle(bundle({...sample(), buyback: bad})), /sold items/, JSON.stringify(bad));
+  }
+  // Refused whole, like every malformed field: the save before it stays.
+  const refused = await call('save', {method: 'POST', cookie: account.cookie, body: {expectedRevision: 1, bundle: bundle({...sample(), buyback: [sale(sword, -1)]})}});
+  assert.equal(refused.status, 400);
+  assert.equal(refused.body.error.code, 'invalid_save');
+  assert.deepEqual((await call('save', {cookie: account.cookie})).body.bundle.slots['1'].buyback, buyback);
+  // The two size limits are one.
+  const game = readFileSync(new URL('../../../data/buyback.gd', import.meta.url), 'utf8');
+  const server = readFileSync(new URL('../server/accounts.js', import.meta.url), 'utf8');
+  assert.equal(game.match(/const MAX := (\d+)/)[1], server.match(/const BUYBACK_MAX = (\d+);/)[1], 'the game and the server disagree on the size of the list');
+  // Ten heroes with a full list are far from the limits of a save.
+  const full = Array.from({length: 30}, (_, n) => sale(star350Piece({uid: `bb-full-${n}`}), 900000));
+  assert.ok(JSON.stringify(full).length * 10 < 250_000);
 });
 
 test('the world reopening: characters and storage from before WORLD_EPOCH are refused, and never handed out', async t => {
@@ -1141,6 +1180,7 @@ test('a storage that was used, not wiped, gives nothing back', () => {
   assert.deepEqual(lostStorage(world([gear('a')]), before), [], 'one of its pieces is still stored');
   assert.deepEqual(lostStorage(world([], [gear('a'), gear('b'), gear('c')]), before), [], 'moved to the bags');
   assert.deepEqual(lostStorage(world([], [gear('a')], {equip: {ring: gear('b')}, stall: {lots: [{item: gear('c')}]}}), before), [], 'worn and on the stall');
+  assert.deepEqual(lostStorage(world([], [], {buyback: ['a', 'b', 'c'].map(uid => ({item: gear(uid), gold: 5, at: 1}))}), before), [], 'sold, and still there to buy back');
   assert.deepEqual(lostStorage(world([], [potion(5)]), before).map(item => item.uid ?? item.count), ['a', 'b', 'c', 10], 'wiped');
   assert.deepEqual(lostStorage(world([], [potion(8)]), before).map(item => item.uid ?? item.count), ['a', 'b', 'c', 10], 'wiped, and more potions found since');
   assert.deepEqual(lostStorage(world([]), world([])), []);
