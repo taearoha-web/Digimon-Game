@@ -102,6 +102,13 @@ const MESH_SHADERS: Array[String] = [
 	# The Assassin's พายุกลีบโลหิต (combat/chatur_ult/_blood_petals.gd): silk, the shade.
 	"res://shaders/chatur_petals_silk.gdshader",
 	"res://shaders/chatur_petals_shade.gdshader",
+	# The Moon Goddess's ระบำเสี้ยวจันทร์ (combat/chatur_ult/_crescent_dance.gd).
+	"res://shaders/crescent_blade.gdshader",
+	"res://shaders/crescent_ribbon.gdshader",
+	"res://shaders/crescent_shadow.gdshader",
+	"res://shaders/crescent_moon.gdshader",
+	"res://shaders/crescent_shard.gdshader",
+	"res://shaders/crescent_seal.gdshader",
 ]
 ## Shaders only one zone draws: warmed when that zone loads, not on every zone (each costs
 ## the first load in the village time on a phone: the heaven realm's five added about a
@@ -174,6 +181,7 @@ const INSTANCED_SHADERS: Array[String] = [
 	"res://shaders/chatur_tiger_mark.gdshader",
 	"res://shaders/spirit_bird.gdshader",
 	"res://shaders/spirit_bird_fx.gdshader",
+	"res://shaders/crescent_cut.gdshader",
 ]
 ## Seconds the samples stay drawn.
 const HOLD := 0.4

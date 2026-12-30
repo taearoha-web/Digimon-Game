@@ -636,7 +636,7 @@ func _fight(delta: float) -> Vector3:
 	var attack: Dictionary = data.attack
 	var to := _flat(target.global_position - global_position)
 	var distance := to.length() - target.body_radius()
-	var reach := float(attack.range) * 0.85
+	var reach := ChaturSkillData.closing_in(self, float(attack.range) * 0.85)
 	_face(to, delta, 18.0)
 	# Careful companions back off towards the hero when badly hurt.
 	if String(member.get("trait", "")) == "careful" and float(hp) / float(max_hp) < 0.3 and not hero.is_dead():
@@ -1028,7 +1028,7 @@ func _ascend_score(skill: Dictionary, distance: float) -> float:
 		return 0.0
 	var reach := float(skill.get("radius", 10.0))
 	var burst := String(skill.shape) == "burst"
-	if distance > (reach + target.body_radius() if burst else float(skill.get("range", 13.0))):
+	if distance > (float(skill.get("near", reach)) + target.body_radius() if burst else float(skill.get("range", 13.0))):
 		return 0.0
 	var now := Time.get_ticks_msec()
 	if _ult_wait_since < 0:
