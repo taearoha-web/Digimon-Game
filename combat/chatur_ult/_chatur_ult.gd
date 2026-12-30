@@ -80,7 +80,7 @@ func _begin(who: Node3D, data: Dictionary, aim: Vector3, target: Node3D, hero_si
 	shown = own or (VfxBudget.quality() > 0 and get_tree().get_nodes_in_group(GROUP).size() < MAX_AI_SHOWN)
 	if shown and not own:
 		add_to_group(GROUP)
-	_foes = pick_foes(who, hero_side, target, aim)
+	_foes = pick_foes(who, hero_side, target, aim, ChaturSkillData.max_foes(cls))
 	for foe in _foes:
 		marked.append(foe.get_instance_id())
 	mid = Kit.flat(who.global_position)
@@ -104,7 +104,7 @@ func _palette(id: String) -> void:
 	SHADE = {"c_core": c_main, "c_mid": c_shade.lerp(c_main, 0.3), "c_edge": c_shade}
 
 
-static func pick_foes(who: Node3D, hero_side: bool, target: Node3D, aim: Vector3) -> Array[Node3D]:
+static func pick_foes(who: Node3D, hero_side: bool, target: Node3D, aim: Vector3, most := ChaturSkillData.MAX_FOES) -> Array[Node3D]:
 	var out: Array[Node3D] = []
 	var reach := ChaturSkillData.REACH
 	var from := Kit.flat(who.global_position)
@@ -119,7 +119,7 @@ static func pick_foes(who: Node3D, hero_side: bool, target: Node3D, aim: Vector3
 			rest.append([d + 0.001 * Kit.flat(foe.global_position - aim).length(), foe])
 	rest.sort_custom(func(a, b): return float(a[0]) < float(b[0]))
 	for pair in rest:
-		if out.size() >= ChaturSkillData.MAX_FOES:
+		if out.size() >= most:
 			break
 		out.append(pair[1])
 	return out
