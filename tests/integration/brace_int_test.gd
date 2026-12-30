@@ -28,9 +28,11 @@ func _all_together() -> void:
 		check(BuffBook.own_limit(cls) == mini(slots, ClassData.BUFF_SLOTS) + free, "%s: room for %d buffs in the slots and %d among the attacks" % [cls, slots, free])
 		Game.new_profile(cls, "Buff QA", {"gender": 0})
 		Game.profile.level = 100
+		var field := Node3D.new()
+		add_child(field)
 		var hero := Hero.new()
-		add_child(hero)
-		hero.field = self
+		field.add_child(hero)
+		hero.field = field
 		hero.set_physics_process(false)
 		for order in 2:
 			hero._buffs.clear()
@@ -40,7 +42,7 @@ func _all_together() -> void:
 				check(BuffBook.contains(hero._buffs, String(s.id), false), "%s: %s still runs with all cast" % [cls, s.id])
 			check(BuffBook.group_count(hero._buffs, false) == skills.size(), "%s: %d own buffs together" % [cls, skills.size()])
 			skills.reverse()
-		hero.free()
+		field.free()
 
 
 func _ready() -> void:
