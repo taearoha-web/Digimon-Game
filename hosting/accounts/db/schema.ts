@@ -58,3 +58,12 @@ export const toonDungeonTimes = sqliteTable('toon_dungeon_times', {
   classes: text('classes').notNull(),
   at: integer('at').notNull(),
 }, table => [primaryKey({columns: [table.week, table.leader]}), index('toon_dungeon_times_week_secs').on(table.week, table.secs)]);
+
+// The game owner's desk (hosting/worker/desk.mjs): kind 'owner' at 0, who the owner is;
+// kind 'round' at a unix start, a special guild war round the owner (user_id) opened.
+export const toonOwnerDesk = sqliteTable('toon_owner_desk', {
+  kind: text('kind').notNull(),
+  at: integer('at').notNull(),
+  userId: text('user_id').notNull(),
+  createdAt: integer('created_at').notNull(),
+}, table => [primaryKey({columns: [table.kind, table.at]})]);

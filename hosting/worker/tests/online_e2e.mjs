@@ -146,6 +146,14 @@ try {
   const alice = await register('e2e_alice');
   const bob = await register('e2e_bob');
 
+  // The owner's desk (desk.mjs) on its own D1 table: nobody is the owner, no code of ours fits.
+  const signedOut = await fetch(`${BASE}/api/league/desk`);
+  assert.match(await signedOut.text(), /^\{"owner":false,"rounds":\[\],"now":\d+\}$/);
+  const claimed = await fetch(`${BASE}/api/league/claim`, {method: 'POST', headers: {'content-type': 'application/json', origin: BASE, cookie: alice.cookie}, body: JSON.stringify({code: 'TOON-AAAA-BBBB-CCCC-DDDD'})});
+  assert.equal(claimed.status, 403);
+  assert.equal((await claimed.json()).error.code, 'wrong_code');
+  assert.deepEqual((await (await fetch(`${BASE}/api/league/rounds?from=0&to=1`)).json()).extra, []);
+
   const a = open(alice.cookie);
   await a.opened;
   const welcomeA = await a.next('welcome');

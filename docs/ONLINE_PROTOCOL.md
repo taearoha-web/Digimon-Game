@@ -255,7 +255,7 @@ the same zone share the monsters:
 
 ## Guild league rounds together
 
-The league's castle war (4 guilds, `GuildLeague` rounds at 12:00 / 18:00 / 21:30, the
+The league's castle war (4 guilds, `GuildLeague` rounds at 12:00 / 18:00 / 20:30, the
 waiting room from 5 minutes before) is entered by each player at its own desk
 (`GuildWarScreen.enter_league`: registered, in the guild's top `GUILD_SIDE`). Online, the
 party members of one guild in one round share **one** war:
@@ -540,9 +540,11 @@ at Lv.100) has `g: []`.
 
 ### `GET /api/league/rounds?from=<unix>&to=<unix>`
 
-Returns `200 {"rounds": [{"at", "result"}...], "now": <server unix>}` with every stored
-round whose start is between `from` and `to` (inclusive, in time order, at most 200).
-`to - from` may be at most 21 days. A malformed range is `400 invalid_range`.
+Returns `200 {"rounds": [{"at", "result"}...], "extra": [<at>...], "now": <server unix>}`
+with every stored round whose start is between `from` and `to` (inclusive, in time order, at
+most 200). `to - from` may be at most 21 days. A malformed range is `400 invalid_range`.
+`extra` lists the special rounds the owner opened (below) that start between `from` and
+eight days from now, whatever `to` says. It is `[]` when the table is not there yet.
 
 ### `POST /api/league/round` with `{"w": <WorldPlayers.START_UNIX>, "at": <unix>, "result": {...}}` (content-type application/json)
 
@@ -550,8 +552,9 @@ round whose start is between `from` and `to` (inclusive, in time order, at most 
   reopening knows another world's castle and guilds). Rounds stored before the opening are
   never handed out.
 
-- `at` must be a real round start: 12:00, 18:00 or 21:30 Thai time, from the world's
-  first round on (`WorldPlayers.START_UNIX`). Otherwise `400 invalid_round`.
+- `at` must be a real round start: 12:00, 18:00 or 20:30 Thai time (21:30 before 11 Nov
+  2026), one of `EXTRA_ROUNDS`, or a special round the owner opened, from the world's first
+  round on (`GuildLeague.LEAGUE_START`). Otherwise `400 invalid_round`.
 - The round must be over on the server's clock: `now >= at + 1200 - 60` (a minute of
   slack for device clocks). Otherwise `409 round_not_over`.
 - The result is checked strictly: only the keys above, ints in range, `result.at == at`.
@@ -574,7 +577,7 @@ too_many_requests` with `Retry-After`.
   decided. It begins with the holder after the latest ended round.
 - Web build only (same-origin `fetch` through `JavaScriptBridge`). The device fetches the
   ended rounds of this season and the last on startup, when the league page or the guild
-  war desk opens (at most every 30 s), every 10 minutes, and after each bell.
+  war desk opens (at most every 30 s), every 4 minutes (`FETCH_EVERY`), and after each bell.
 - An ended round in that window that the server does not have is posted with this
   device's result. A round the hero fought or watched goes at once. Any other round waits
   90 s after the bell, so fighters' results come first. The answer is adopted in both
@@ -582,10 +585,48 @@ too_many_requests` with `Retry-After`.
   code then computed them (first writer wins), which froze the history from then on.
 - Native builds and moved world clocks (`TOON_WORLD_DAYS`, tests) never talk to the server.
   With a moved clock nothing is written to the file either.
-- Results are stored raw. The season's last round (Sunday 21:30, รอบชี้ขาด) counts its
+- Results are stored raw. The season's deciding round (Sunday 20:30, รอบชี้ขาด) counts its
   placement and capture points ×2 from season `GuildLeague.FINAL_FROM_WEEK` on. HOLD and
   falls count once. The game applies this when it scores a round (`GuildLeague.side_points`).
   The server stores no multiplier and accepts none.
+
+### Special rounds the owner opens (`hosting/worker/desk.mjs`)
+
+One account is the owner of the game. It opens special rounds (รอบพิเศษ) from the guild war
+desk in the game; until then each one was a code change (`EXTRA_ROUNDS`, which still
+stand). Storage: the D1 table `toon_owner_desk` (`kind`, `at` primary key; `user_id`,
+`created_at`), created by the migration `hosting/accounts/drizzle/0003_owner_desk.sql`: one
+row `owner` (`at` 0) and one row `round` per opened round. Without the table there is no
+owner and no opened round, and every other route works as before.
+
+| route | body | answer |
+|---|---|---|
+| `GET /api/league/desk` | | `200 {owner, rounds, now}`; `owner`: the signed-in account is the owner |
+| `POST /api/league/claim` | `{code}` | `200 {owner: true}`, `401 not_authenticated`, `403 wrong_code`, `409 already_claimed` |
+| `POST /api/league/open` | `{at}` | `201` / `200 {ok, at, rounds, now}`, `400 invalid_at`, `401`, `403 not_owner`, `409 too_soon`, `too_far`, `too_close` (with `other`: the start of the round in the way), `week_end`, `day_full` |
+| `POST /api/league/close` | `{at}` | `200 {ok, closed, at, rounds, now}`, `400`, `401`, `403`, `409 too_late` |
+
+- `rounds` are the opened rounds from 21 days ago on. All four use the account session's
+  cookie, refuse another site's `Origin`, and take at most 2 KB.
+- **Claiming**: the code is `TOON-XXXX-XXXX-XXXX-XXXX` (X: A-Z, 2-9; case and spaces do not
+  matter). The Worker holds its SHA-256 only (`OWNER_CODE_HASH`, all zeros: no code fits).
+  The first account that sends it is the owner for good; the code is dead for everybody else.
+  Ten tries an hour per IP and per account (`429 too_many_requests`).
+- **Opening**: on the whole minute, 10 minutes to 7 days ahead, at least 40 minutes from the
+  start of any other round, at most six a Thai day, on Sunday until 23:30 (the league week
+  and its prizes close at midnight). Opening an open one again is `200`.
+- **Withdrawing**: until 10 minutes before the start.
+- An opened round is a round like any other: `POST /api/league/round` takes its result, it
+  counts in the season's table and passes the castle on. The deciding round stays Sunday's
+  20:30 one.
+
+Client: the code is typed in the chat box. Any line of any channel that holds it
+(`OwnerCode.find`; a mistyped one too) is sent to nobody but `claim`, and the answer is a
+line only this player sees (`AiChat.submit`). `LeagueRounds.opened` keeps the opened rounds
+in `user://toon_tale_league.json` too; each answer replaces those of the window it covers, so
+a withdrawn round is gone from the schedule, the sign-ups and the scores at the next fetch.
+A round is called ten minutes before it starts (`GuildLeague.call_slot`) only after a fetch
+made once it can no longer be withdrawn (`LeagueRounds.certain`).
 
 ## Dragon tomb: weekly clear times (`/api/dungeon/*`, plain HTTPS)
 

@@ -6,14 +6,18 @@
  * rounds) rewrote past rounds. A round's result is now stored once, here, and every device
  * reads it back: the first result posted for an ended round wins and never changes.
  *
- *   GET  /api/league/rounds?from=<unix>&to=<unix>  -> {rounds: [{at, result}], now}
+ *   GET  /api/league/rounds?from=<unix>&to=<unix>  -> {rounds: [{at, result}], extra: [at], now}
  *   POST /api/league/round  {at, result, w}        -> 201 {stored: true,  round}
  *                                                  -> 200 {stored: false, round} (already stored: the stored one)
  *
  * `result` is the shape GuildLeague.sim_round makes: {at, g: guilds, k: falls,
  * c: captures, held: holder at the bell (0 nobody), own: holder when it began}. Kept in
  * the D1 table toon_league_rounds (hosting/accounts/drizzle/0001_league_rounds.sql);
- * per-IP limits use toon_rate_limits like the account API. No account needed. */
+ * per-IP limits use toon_rate_limits like the account API. No account needed.
+ *
+ * `extra` are the special rounds the game's owner opened from inside the game (desk.mjs,
+ * the D1 table toon_owner_desk): rounds like any other, on top of SLOTS and EXTRA_ROUNDS.
+ * Until that table exists there are none. */
 
 // Mirrors of the game's constants (data/guild_league.gd, data/guild_war_data.gd,
 // data/world_players.gd); tests/league.test.mjs reads the .gd files to keep them equal.
@@ -44,7 +48,10 @@ export const MAX_BODY_BYTES = 2048;
  * before it for this long after the bell (overtime, a slow connection). The first fought
  * result then stays for good. */
 export const FOUGHT_GRACE = 1800;
-/** Per IP: [action, at most, window seconds]. */
+/** GET tells the opened rounds up to this long ahead (they open at most 7 days ahead, desk.mjs). */
+export const EXTRA_AHEAD = 8 * 86400;
+/** Per IP: [action, at most, window seconds]. A device reads the rounds every four minutes
+ * (LeagueRounds.FETCH_EVERY) and after each bell: some forty devices may share one IP. */
 export const LIMITS = {
   league_get: [120, 600],
   league_post: [120, 600],
@@ -54,15 +61,15 @@ const DAY = 86400;
 const JSON_HEADERS = {'content-type': 'application/json; charset=utf-8', 'cache-control': 'no-store'};
 const ENCODER = new TextEncoder();
 
-function json(body, status = 200, extra = {}) {
+export function json(body, status = 200, extra = {}) {
   return new Response(JSON.stringify(body), {status, headers: {...JSON_HEADERS, ...extra}});
 }
 
-function failure(status, code, message, extra = {}) {
+export function failure(status, code, message, extra = {}) {
   return json({error: {code, message}}, status, extra);
 }
 
-async function sha256(value) {
+export async function sha256(value) {
   const digest = await crypto.subtle.digest('SHA-256', ENCODER.encode(value));
   return [...new Uint8Array(digest)].map(b => b.toString(16).padStart(2, '0')).join('');
 }
@@ -115,13 +122,13 @@ export function cleanResult(at, result) {
   return out;
 }
 
-/** Counts one call of `action` from the request's IP; a Response (429) when over the limit. */
-async function limited(request, env, action, now) {
-  const [limit, seconds] = LIMITS[action];
+/** Counts one call of `action` from the request's IP (or of `subject`, an account) against
+ * [limit, seconds]; a Response (429) when over the limit. */
+export async function limited(request, env, action, now, [limit, seconds] = LIMITS[action], subject = '') {
   // CF-Connecting-IP is set by Cloudflare; never trust X-Forwarded-For.
   const ip = request.headers.get('cf-connecting-ip') ?? 'unknown-platform-ip';
   const window = Math.floor(now / seconds);
-  const bucket = `${action}:${window}:${await sha256(`ip:${ip}`)}`;
+  const bucket = `${action}:${window}:${await sha256(subject || `ip:${ip}`)}`;
   const result = await env.DB.batch([
     env.DB.prepare(`INSERT INTO toon_rate_limits (bucket, count, expires_at)
       VALUES (?, 1, ?) ON CONFLICT(bucket) DO UPDATE SET count = MIN(count + 1, 1000000)
@@ -133,6 +140,24 @@ async function limited(request, env, action, now) {
     return failure(429, 'too_many_requests', 'Too many requests. Please try again later.', {'retry-after': String(retryAfter)});
   }
   return null;
+}
+
+/** The special rounds the owner opened that start from `from` to `to`, in time order. A
+ * database without the table yet (the migration is a step of its own) has none; any other
+ * error is thrown: answered as "no round", it would withdraw them on every device. */
+export async function openedBetween(env, from, to) {
+  try {
+    const rows = await env.DB.prepare("SELECT at FROM toon_owner_desk WHERE kind = 'round' AND at >= ? AND at <= ? ORDER BY at LIMIT 400").bind(from, to).all();
+    return (rows.results ?? []).map(row => Number(row.at));
+  } catch (error) {
+    if (noDesk(error)) return [];
+    throw error;
+  }
+}
+
+/** True for the database's error when toon_owner_desk does not exist yet. */
+export function noDesk(error) {
+  return /no such table:\s*(?:\w+\.)?toon_owner_desk/i.test(`${error?.message ?? error} ${error?.cause?.message ?? ''}`);
 }
 
 function rowOf(row) {
@@ -156,32 +181,42 @@ async function getRounds(request, env, url, now) {
   // are never handed out again: the castle's chain starts fresh at firstRound().
   const rows = await env.DB.prepare('SELECT at, result FROM toon_league_rounds WHERE at >= ? AND at <= ? ORDER BY at LIMIT 200').bind(Math.max(from, firstRound()), to).all();
   const rounds = (rows.results ?? []).map(rowOf).filter(Boolean);
-  return json({rounds, now});
+  // Whatever `to` is: the rounds still to come are what a device has to learn in time.
+  const extra = await openedBetween(env, Math.max(from, firstRound()), now + EXTRA_AHEAD);
+  return json({rounds, extra, now});
 }
 
-async function postRound(request, env, now) {
+/** The JSON body of a POST after the checks they all get (type, size, the IP's limit of
+ * `action`), or the Response that refuses it. */
+export async function readBody(request, env, action, now, limit = LIMITS[action]) {
   if ((request.headers.get('content-type') ?? '').split(';')[0].trim().toLowerCase() !== 'application/json') {
     return failure(415, 'unsupported_media_type', 'Send JSON.');
   }
   const declared = Number(request.headers.get('content-length') ?? 0);
-  if (declared > MAX_BODY_BYTES) return failure(413, 'too_large', 'The round is too large.');
-  const busy = await limited(request, env, 'league_post', now);
+  if (declared > MAX_BODY_BYTES) return failure(413, 'too_large', 'The body is too large.');
+  const busy = await limited(request, env, action, now, limit);
   if (busy) return busy;
-  let body;
   try {
     const text = await request.text();
-    if (ENCODER.encode(text).byteLength > MAX_BODY_BYTES) return failure(413, 'too_large', 'The round is too large.');
-    body = JSON.parse(text);
+    if (ENCODER.encode(text).byteLength > MAX_BODY_BYTES) return failure(413, 'too_large', 'The body is too large.');
+    return JSON.parse(text);
   } catch {
     return failure(400, 'invalid_json', 'The body is not JSON.');
   }
+}
+
+async function postRound(request, env, now) {
+  const body = await readBody(request, env, 'league_post', now);
+  if (body instanceof Response) return body;
   if (!body || typeof body !== 'object' || Array.isArray(body)) return failure(400, 'invalid_round', 'Send {at, result}.');
   for (const key of Object.keys(body)) if (!['at', 'result', 'w'].includes(key)) return failure(400, 'invalid_round', `Unknown key ${key}.`);
   // `w`: the opening the game knows (WorldPlayers.START_UNIX). A page left open over the
   // reopening works its rounds out with the old world's players: not this world's result.
   if (!(Number(body.w) >= START_UNIX)) return failure(400, 'old_world', 'This game is from before the world reopened. Reload the page.');
   const at = body.at;
-  if (!isSlot(at)) return failure(400, 'invalid_round', 'at must be the start of a league round (12:00, 18:00 or 20:30 Thai).');
+  if (!isSlot(at) && !(Number.isSafeInteger(at) && (await openedBetween(env, at, at)).length)) {
+    return failure(400, 'invalid_round', 'at must be the start of a league round (12:00, 18:00, 20:30 Thai or a special round).');
+  }
   if (now < at + DURATION - END_MARGIN) return failure(409, 'round_not_over', 'The round has not ended yet.');
   const result = cleanResult(at, body.result);
   if (typeof result === 'string') return failure(400, 'invalid_round', result);

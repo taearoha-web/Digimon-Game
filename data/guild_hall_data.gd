@@ -270,8 +270,8 @@ static func war_text(t := -1.0) -> String:
 	var g := Game.guild()
 	var out := ""
 	if live >= 0:
-		out = "สงครามกิลด์รอบ %s กำลังรบอยู่ตอนนี้! " % GuildLeague.clock_text(live)
-	out += "รอบถัดไป %s (อีก %s) — %s" % [GuildLeague.clock_text(next), GuildLeague.until_text(next, t), GuildLeague.owner_text(next)]
+		out = "สงครามกิลด์%s กำลังรบอยู่ตอนนี้! " % GuildLeague.round_name(live)
+	out += "%sถัดไป %s (อีก %s) — %s" % ["รอบพิเศษ" if GuildLeague.is_special(next) else "รอบ", GuildLeague.clock_text(next), GuildLeague.until_text(next, t), GuildLeague.owner_text(next)]
 	if g > 0:
 		var place := GuildLeague.hero_place(next)
 		out += " · อันดับของเจ้าในกิลด์ #%d %s" % [place, "ติดตัวจริง %d คน" % GuildWarData.GUILD_SIDE if place > 0 and place <= GuildWarData.GUILD_SIDE else "(ยังไม่ติดตัวจริง %d คน ชมได้)" % GuildWarData.GUILD_SIDE]

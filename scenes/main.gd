@@ -1007,15 +1007,15 @@ func _talk_steward() -> void:
 	var next := GuildLeague.next_slot(t)
 	var choices: Array = []
 	if GuildLeague.registered(next):
-		choices.append({"label": "ยกเลิกสมัครรอบ %s" % GuildLeague.clock_text(next), "action": func():
+		choices.append({"label": "ยกเลิกสมัคร%s" % GuildLeague.round_name(next), "action": func():
 			var result := GuildLeague.unregister()
-			Game.say("ยกเลิกการสมัครรอบ %s แล้ว" % GuildLeague.clock_text(next) if result == "ok" else result, &"info" if result == "ok" else &"warning")})
+			Game.say("ยกเลิกการสมัคร%s แล้ว" % GuildLeague.round_name(next) if result == "ok" else result, &"info" if result == "ok" else &"warning")})
 	else:
-		choices.append({"label": "สมัครรอบ %s" % GuildLeague.clock_text(next), "action": func():
+		choices.append({"label": "สมัคร%s" % GuildLeague.round_name(next), "action": func():
 			var result := GuildLeague.register()
 			if result == "ok":
 				AudioManager.play_ui(&"ui_open")
-				Game.say("สมัครสงครามกิลด์รอบ %s แล้ว — เริ่มเมื่อไหร่จะแจ้งเตือน" % GuildLeague.clock_text(next), &"success")
+				Game.say("สมัครสงครามกิลด์%s แล้ว — เริ่มเมื่อไหร่จะแจ้งเตือน" % GuildLeague.round_name(next), &"success")
 			else:
 				Game.say(result, &"warning")})
 	choices.append({"label": "ไปสงครามกิลด์", "action": func(): guildwar_screen.open_lobby()})

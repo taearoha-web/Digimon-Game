@@ -6,11 +6,13 @@ extends CanvasLayer
 ## "ชมการแข่งขัน" for every war being fought), practice wars of hired guilds (no league
 ## points), the rules and your record; the party screen before a war (pick up to four of
 ## the line-up into the hero's party of five) and the scoreboard shown when a war ends.
+## The game's owner also opens special rounds here (OwnerRoundsView).
 
 signal enter_requested()
 signal go_home_requested()
 
 const MIN_LEVEL := 100
+const OwnerRoundsView := preload("res://ui/owner_rounds_view.gd")
 
 var is_open := false
 ## True while a result holds the game paused: the run or match behind it is over and
@@ -29,6 +31,11 @@ var _party_count: Label
 var _party_note: Label
 ## The schedule card's countdown, ticking while the desk is open.
 var _countdown: Label
+## The desk's two lists (the schedule's, the guilds'), and what the schedule was built
+## with: a special round that comes or goes meanwhile, or the server's word that this is the
+## owner, builds the desk again where it stands.
+var _lists: Array[TouchScroll] = []
+var _built := []
 
 
 func _ready() -> void:
@@ -85,12 +92,15 @@ func close_screen() -> void:
 	_party_count = null
 	_party_note = null
 	_countdown = null
+	_lists.clear()
 	if holds_pause:
 		holds_pause = false
 		get_tree().paused = false
 
 
 func _clear() -> void:
+	_countdown = null
+	_lists.clear()
 	# UIUtil.clear keeps a tapped button in the tree until it is freed (phone touch release).
 	UIUtil.clear(_body)
 
@@ -108,17 +118,23 @@ func _fill() -> VBoxContainer:
 
 func _build_lobby() -> void:
 	_clear()
-	_countdown = null
 	# Back at the desk: no league war is on its way (enter_league sets one again).
 	Game.guildwar_league = {}
 	# The rounds' official results from the server (GuildLeague / LeagueRounds).
 	LeagueRounds.want_fetch()
+	LeagueRounds.ask_desk()
+	_built = [LeagueRounds.opened_rev, LeagueRounds.owner]
 	var column := _fill()
 	var head := UIUtil.hbox(14)
 	column.add_child(head)
 	var title := UIUtil.label("สงครามกิลด์ — ลีก 4 กิลด์ ชิงปราสาท", &"HeaderLabel")
 	title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	head.add_child(title)
+	if LeagueRounds.owner:
+		var special := UIUtil.button("เปิดรอบพิเศษ", &"AccentButton", Vector2(210, 54))
+		special.name = "OwnerRound"
+		special.pressed.connect(open_owner)
+		head.add_child(special)
 	var close := UIUtil.button("ปิด", &"", Vector2(120, 54))
 	close.pressed.connect(close_screen)
 	head.add_child(close)
@@ -152,12 +168,12 @@ func _build_lobby() -> void:
 	elif GuildLeague.lobby_slot(t) >= 0:
 		# The waiting room (GuildWarMatch.lobby_until): in early, at the camp, until the bell.
 		var at := GuildLeague.lobby_slot(t)
-		go.text = "เข้าสู่สนาม (รอเริ่ม) · รอบ %s เริ่มใน %s" % [GuildLeague.clock_text(at), GuildLeague.until_text(at, t)]
+		go.text = "เข้าสู่สนาม (รอเริ่ม) · %s เริ่มใน %s" % [GuildLeague.round_name(at), GuildLeague.until_text(at, t)]
 		go.add_theme_font_size_override("font_size", 28)
 		_pulse(go)
 	else:
 		var at := GuildLeague.live_slot(t)
-		go.text = "เข้าสู่สงคราม! รอบ %s · %d กิลด์ชิงปราสาท" % [GuildLeague.clock_text(at), GuildLeague.rivals_of(mine, at).size() + 1]
+		go.text = "เข้าสู่สงคราม! %s · %d กิลด์ชิงปราสาท" % [GuildLeague.round_name(at), GuildLeague.rivals_of(mine, at).size() + 1]
 		go.add_theme_font_size_override("font_size", 28)
 		_pulse(go)
 	go.pressed.connect(enter_league)
@@ -174,6 +190,7 @@ func _build_lobby() -> void:
 	left_scroll.custom_minimum_size = Vector2(470, 0)
 	left_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
 	row.add_child(left_scroll)
+	_lists.append(left_scroll)
 	var left := UIUtil.vbox(8)
 	left.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	left_scroll.add_child(left)
@@ -193,6 +210,7 @@ func _build_lobby() -> void:
 	scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
 	right.add_child(scroll)
+	_lists.append(scroll)
 	var list := UIUtil.vbox(4)
 	list.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	scroll.add_child(list)
@@ -226,12 +244,13 @@ func _build_lobby() -> void:
 			list.add_child(row_line)
 
 
-## "12:00 · 18:00 · 20:30".
+## "12:00 · 18:00 · 20:30", and on a day with special rounds "… + รอบพิเศษวันนี้ 21:30".
 static func _slot_list() -> String:
 	var parts: PackedStringArray = []
 	for s in GuildLeague.SLOTS:
 		parts.append("%02d:%02d" % [s / 3600, (s % 3600) / 60])
-	return " · ".join(parts)
+	var extra := GuildLeague.specials_on(WorldEvents.day_of(WorldPresence.clock()))
+	return " · ".join(parts) + (" + รอบพิเศษวันนี้ " + " · ".join(extra.map(GuildLeague.clock_text)) if not extra.is_empty() else "")
 
 
 ## The league's schedule card: the countdown to the next round, registration for it (the
@@ -257,7 +276,7 @@ func _schedule_panel(box: VBoxContainer, t: float) -> void:
 	var reg_text := ""
 	if mine > 0:
 		var place := GuildLeague.hero_place(next)
-		reg_text = "รอบ %s: 4 กิลด์ชิงปราสาท · อันดับในกิลด์ #%d — %s" % [GuildLeague.clock_text(next), place,
+		reg_text = "%s: 4 กิลด์ชิงปราสาท · อันดับในกิลด์ #%d — %s" % [GuildLeague.round_name(next), place,
 			"ติดตัวจริง" if place > 0 and place <= GuildWarData.GUILD_SIDE else "ไม่ติด %d อันดับ (ชมการแข่งขันได้)" % GuildWarData.GUILD_SIDE]
 	else:
 		reg_text = "เข้ากิลด์ก่อน จึงสมัครลงสงครามได้"
@@ -274,16 +293,16 @@ func _schedule_panel(box: VBoxContainer, t: float) -> void:
 		reg.disabled = reg_problem != ""
 		reg.pressed.connect(func():
 			var result := GuildLeague.unregister()
-			Game.say("ยกเลิกการสมัครรอบ %s แล้ว" % GuildLeague.clock_text(next) if result == "ok" else result, &"info" if result == "ok" else &"warning")
+			Game.say("ยกเลิกการสมัคร%s แล้ว" % GuildLeague.round_name(next) if result == "ok" else result, &"info" if result == "ok" else &"warning")
 			_build_lobby())
 	else:
-		reg.text = "สมัครรอบ %s" % GuildLeague.clock_text(next) if reg_problem == "" else reg_problem
+		reg.text = "สมัคร%s" % GuildLeague.round_name(next) if reg_problem == "" else reg_problem
 		reg.disabled = reg_problem != ""
 		reg.pressed.connect(func():
 			var result := GuildLeague.register()
 			if result == "ok":
 				AudioManager.play_ui(&"ui_open")
-				Game.say("สมัครสงครามกิลด์รอบ %s แล้ว — เริ่มเมื่อไหร่จะแจ้งเตือน" % GuildLeague.clock_text(next), &"success")
+				Game.say("สมัครสงครามกิลด์%s แล้ว — เริ่มเมื่อไหร่จะแจ้งเตือน" % GuildLeague.round_name(next), &"success")
 			else:
 				Game.say(result, &"warning")
 			_build_lobby())
@@ -308,6 +327,18 @@ func _schedule_panel(box: VBoxContainer, t: float) -> void:
 	var day := WorldEvents.day_of(t)
 	for r in GuildLeague.rounds_on(day):
 		col.add_child(_round_row(int(r.at), t))
+	# The special rounds the owner opened for the days after.
+	var later := LeagueRounds.coming(t).filter(func(at: int): return WorldEvents.day_of(float(at)) > day)
+	if not later.is_empty():
+		var ahead := UIUtil.label("รอบพิเศษที่จะมาถึง: %s" % " · ".join(later.map(func(at: int): return GuildLeague.when_text(at, t))), &"BoldLabel")
+		ahead.name = "LaterSpecials"
+		ahead.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		ahead.add_theme_color_override("font_color", SPECIAL_COLOR)
+		col.add_child(ahead)
+
+
+## A special round's lines in the schedule.
+const SPECIAL_COLOR := Color("ffb74d")
 
 
 ## One round: the four guilds in one castle war, its state or placement, and
@@ -322,7 +353,7 @@ func _round_row(at: int, t: float) -> Control:
 	var names: PackedStringArray = []
 	for g in GuildLeague.guilds_at(at):
 		names.append(WorldPlayers.guild_name(g))
-	var text := "รอบ %s · %s" % [GuildLeague.clock_text(at), " · ".join(names)]
+	var text := "%s · %s" % [GuildLeague.round_name(at), " · ".join(names)]
 	if GuildLeague.is_final(at):
 		text = "%s · %s" % [GuildLeague.FINAL_TAG, text]
 	var own := int(state.get("owner", 0))
@@ -348,6 +379,8 @@ func _round_row(at: int, t: float) -> Control:
 	var label := UIUtil.label(text, &"BoldLabel" if mine > 0 else &"SmallLabel")
 	label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	if GuildLeague.is_special(at):
+		label.add_theme_color_override("font_color", SPECIAL_COLOR)
 	line.add_child(label)
 	if String(state.state) == "live":
 		var watch_btn := UIUtil.button("ชมการแข่งขัน", &"AccentButton", Vector2(170, 52))
@@ -366,8 +399,8 @@ static func _countdown_text(t: float) -> String:
 	var out := "ตอนนี้ %s · " % now_text
 	if live >= 0:
 		var end_left := int(float(live) + GuildWarData.DURATION - t)
-		out += "รอบ %s กำลังรบ เหลือ %d:%02d · " % [GuildLeague.clock_text(live), end_left / 60, end_left % 60]
-	out += "รอบถัดไป %s เริ่มใน %d ชม. %02d นาที %02d วิ" % [GuildLeague.clock_text(next), left / 3600, (left % 3600) / 60, left % 60]
+		out += "%s กำลังรบ เหลือ %d:%02d · " % [GuildLeague.round_name(live), end_left / 60, end_left % 60]
+	out += "%sถัดไป %s เริ่มใน %d ชม. %02d นาที %02d วิ" % ["รอบพิเศษ" if GuildLeague.is_special(next) else "รอบ", GuildLeague.clock_text(next), left / 3600, (left % 3600) / 60, left % 60]
 	var close_left := left - GuildLeague.REGISTER_CLOSE
 	out += " (ปิดรับสมัครใน %d นาที)" % maxi(1, int(ceil(close_left / 60.0))) if close_left > 0 else " (ปิดรับสมัครแล้ว)"
 	return out
@@ -376,6 +409,24 @@ static func _countdown_text(t: float) -> String:
 func _process(_delta: float) -> void:
 	if _countdown != null and is_instance_valid(_countdown) and _root.visible:
 		_countdown.text = _countdown_text(WorldPresence.clock())
+		if _built != [LeagueRounds.opened_rev, LeagueRounds.owner]:
+			var stood := _lists.map(func(list: TouchScroll): return list.retained_vertical_position())
+			_build_lobby()
+			for i in _lists.size():
+				_lists[i].restore_vertical_position(int(stood[i]))
+
+
+## "เปิดรอบพิเศษ": the owner's page (OwnerRoundsView), "กลับ" goes back to the desk.
+func open_owner() -> void:
+	_clear()
+	var page := OwnerRoundsView.new()
+	page.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	page.offset_left = 18
+	page.offset_right = -18
+	page.offset_top = 12
+	page.offset_bottom = -12
+	page.back_requested.connect(_build_lobby)
+	_body.add_child(page)
 
 
 ## "เข้าสู่สงคราม": the league war on now, through the party screen (its picks come from
