@@ -148,7 +148,7 @@ const GROUPS := {
 	# Its whole show is GunslingerSkillArt's, so "gun" names no SkillTableau signature.
 	"gun/bolt": "rune_shot rune_railshot ricochet_shot ricochet_storm infinite_ricochet time_mark bullet_time_execution",
 	"gun/channel": "astral_railgun triple_glyph six_rune_judgment revolver_apocalypse",
-	"gun/raise": "glyph_rain glyph_downpour",
+	"gun/raise": "glyph_rain glyph_downpour chatur_thunderbolt",
 	"gun/whirl": "twin_spin barrage_waltz",
 	"gun/storm_spin": "cyclone_requiem",
 	"gun/dual_chop": "gun_kata phantom_kata",
