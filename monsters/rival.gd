@@ -27,6 +27,9 @@ var _equip: Dictionary = {}
 var _look: Dictionary = {}
 var _frozen := true
 var _cast_until := 0
+## Until then (GameClock ms) no attack hurts it: it is petals (combat/chatur_ult/
+## chatur_shadow_reaper.gd).
+var untouchable_until := 0
 var _combo := 0
 var _think := 0.2
 var _atk_boost := 1.0
@@ -445,7 +448,7 @@ func _clear_marks() -> void:
 
 ## Higher-ranked fighters dodge some hits; nothing hurts during the countdown.
 func take_hit(amount: int, crit: bool, color := Color.WHITE, attacker: Node = null) -> bool:
-	if _dead or _frozen:
+	if _dead or _frozen or GameClock.msec() < untouchable_until:
 		return false
 	if randf() < dodge_now():
 		BattleVfx.floating_text(get_parent(), top_point(), "หลบ!", Color("9fe8ff"), 0.9)

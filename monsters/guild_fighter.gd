@@ -355,7 +355,7 @@ func _start_guard() -> void:
 
 
 func under_guard() -> bool:
-	return GameClock.msec() < _guard_until
+	return GameClock.msec() < maxi(_guard_until, untouchable_until)
 
 
 ## A fighter fresh from its base (spawn guard) shrugs off marks as it shrugs off hits.
