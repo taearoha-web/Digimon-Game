@@ -30,6 +30,8 @@ varying vec3 v_out;
 varying float v_seed;
 varying float v_delay;
 varying vec3 v_at;
+varying vec3 v_foot;
+varying vec3 v_up;
 
 float hash(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
 float noise(vec2 p) {
@@ -58,7 +60,18 @@ void vertex() {
 		v_delay = INSTANCE_CUSTOM.x;
 	}
 	v_at = vec3(VERTEX.x, VERTEX.y * sky, VERTEX.z);
+	v_foot = MODELVIEW_MATRIX[3].xyz;
+	v_up = normalize((VIEW_MATRIX * vec4(0.0, 1.0, 0.0, 0.0)).xyz);
 	v_out = (MODELVIEW_MATRIX * vec4(normalize(radial + vec3(0.00001, 0.0, 0.0)), 0.0)).xyz;
+}
+
+// How near this line of sight passes to the one who stands in the light (0..1: straight at him).
+float at_him(vec3 dir) {
+	vec3 up = normalize(v_up);
+	float b = dot(dir, up);
+	float s = clamp((b * dot(dir, v_foot) - dot(up, v_foot)) / max(1.0 - b * b, 0.02), 0.15, 1.6);
+	vec3 p = v_foot + up * s;
+	return 1.0 - smoothstep(0.35, 0.95, length(p - dir * dot(p, dir)));
 }
 
 void fragment() {
@@ -163,6 +176,9 @@ void fragment() {
 	}
 	col = mix(col, ivory.rgb, tip);
 	a = max(a, tip * 0.8 * (1.0 - smoothstep(0.9, 1.0, f)));
+	if (v_part < 2.5 && v_near > 0.5) {
+		a *= mix(1.0, 0.22, at_him(normalize(VERTEX)));
+	}
 	a *= shown * fade;
 	if (a < 0.004) {
 		discard;
