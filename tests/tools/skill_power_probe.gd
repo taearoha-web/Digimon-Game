@@ -79,7 +79,7 @@ func _class(cls: StringName, every: bool) -> void:
 	rng.seed = 7
 	for slot in ChaturGear.SLOTS:
 		var piece: Dictionary = ChaturGear.item(String(cls), slot)
-		piece.plus = ItemData.MAX_PLUS
+		piece.plus = ItemData.MAX_PLUS if EnhanceFx.can_enhance(piece) else 0
 		Game.profile.equip[slot] = piece
 	TestHero.ready_skills()
 	await main.go(&"lotus_sanctum", true)
@@ -147,7 +147,8 @@ func _class(cls: StringName, every: bool) -> void:
 		# A full set's skill that keeps its blows for its end (the Defender's guard first).
 		var ends := int((float(skill.hit_delay) + ChaturSkillData.ends_at(cls) + 1.0) * 1000.0) if ChaturSkillData.is_chatur(skill) else 0
 		var struck_in := 0.0
-		while Time.get_ticks_msec() - t < maxi(ends + 2000, 12500 if beam else 15000 if great else 10000):
+		# (The Dark Lord's raven form ends in a blow of the same cast, 20 s after the ride.)
+		while RavenForm.of(hero) != null or Time.get_ticks_msec() - t < maxi(ends + 2000, 12500 if beam else 15000 if great else 10000):
 			await get_tree().process_frame
 			# The coiled dragon bites whoever strikes the hero: here the posts, all the while.
 			struck_in -= get_process_delta_time()
@@ -162,7 +163,7 @@ func _class(cls: StringName, every: bool) -> void:
 			if sum > before:
 				before = sum
 				quiet = Time.get_ticks_msec()
-			if not summon and sum > 0.0 and Time.get_ticks_msec() - t > ends and Time.get_ticks_msec() - quiet > (4200 if great else 1600) and Time.get_ticks_msec() > hero._cast_until and not ParasolBeam.running(hero):
+			if not summon and sum > 0.0 and Time.get_ticks_msec() - t > ends and Time.get_ticks_msec() - quiet > (4200 if great else 1600) and Time.get_ticks_msec() > hero._cast_until and not ParasolBeam.running(hero) and RavenForm.of(hero) == null:
 				break
 		var all := 0.0
 		for v in lost:
