@@ -389,7 +389,8 @@ static func taken(victim: Variant) -> float:
 ## [param amount] of damage after the victim's party guard (never below 1).
 static func guard(victim: Variant, amount: int) -> int:
 	# The Muay Thai fighter's mantra rings (MuayThai.ring_guard) cut with or without a party.
-	var m := taken(victim) * MuayThai.ring_guard(victim)
+	# So does the Mechanic's walking fortress (its commander and his friends beside it).
+	var m := taken(victim) * MuayThai.ring_guard(victim) * WalkingFort.taken(victim)
 	return amount if m >= 1.0 else maxi(1, int(ceil(float(amount) * m)))
 
 

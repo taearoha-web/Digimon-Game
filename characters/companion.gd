@@ -449,6 +449,9 @@ func _physics_process(delta: float) -> void:
 	move_and_slide()
 	hero.keep_inside(self, Hero.EDGE_SLACK)
 	var speed := Vector3(velocity.x, 0, velocity.z).length()
+	# On the top of its walking fortress it stands; the legs walk (WalkingFort).
+	if WalkingFort.carry(self):
+		return
 	if mount != null:
 		var lift := MountVisual.carry(mount, visual, _facing, speed, float(stats.speed) * (1.0 + MountData.speed_bonus(mount.id)), "Idle")
 		_raise_labels(lift)
@@ -472,7 +475,7 @@ func can_ride_here() -> bool:
 
 ## Gets on mount `id` (or swaps the ridden body to it). False when it can't ride now.
 func ride_mount(id: String) -> bool:
-	if _dead or not MountData.exists(id) or not can_ride_here() or not is_instance_valid(visual):
+	if _dead or WalkingFort.of(self) != null or not MountData.exists(id) or not can_ride_here() or not is_instance_valid(visual):
 		return false
 	if mount != null:
 		if mount.id != id:
@@ -636,7 +639,7 @@ func _fight(delta: float) -> Vector3:
 	var attack: Dictionary = data.attack
 	var to := _flat(target.global_position - global_position)
 	var distance := to.length() - target.body_radius()
-	var reach := float(attack.range) * 0.85
+	var reach := WalkingFort.reach(self, float(attack.range)) * 0.85
 	_face(to, delta, 18.0)
 	# Careful companions back off towards the hero when badly hurt.
 	if String(member.get("trait", "")) == "careful" and float(hp) / float(max_hp) < 0.3 and not hero.is_dead():
@@ -659,7 +662,7 @@ func strike_in_place(delta: float) -> Vector3:
 		return Vector3.ZERO
 	var to := _flat(target.global_position - global_position)
 	_face(to, delta, 18.0)
-	if to.length() - target.body_radius() > float((data.attack as Dictionary).range) * 0.85 or Time.get_ticks_msec() < _cast_until:
+	if to.length() - target.body_radius() > WalkingFort.reach(self, float((data.attack as Dictionary).range)) * 0.85 or Time.get_ticks_msec() < _cast_until:
 		return Vector3.ZERO
 	if not _try_skills(to.length() - target.girth_slack()) and _attack_timer <= 0.0:
 		_basic_attack()
@@ -783,7 +786,7 @@ func _basic_attack() -> void:
 	## ★500 buff: aria_of_eternity — attack speed (AscendBuffsB.attack_rate).
 	_attack_timer = float(attack.interval) * 1.05 / AscendBuffsB.attack_rate(_book.buffs)
 	var anims: Array = attack.anims
-	var clip: String = anims[_combo % anims.size()]
+	var clip: String = WalkingFort.gesture(self, anims[_combo % anims.size()])
 	_combo += 1
 	# (Beside its own beam: no swing, no stop, as the hero's.)
 	if not ParasolBeam.running(self):
@@ -791,6 +794,11 @@ func _basic_attack() -> void:
 		_cast_until = Time.get_ticks_msec() + int(float(attack.hit_delay) * 1000.0) + 60
 	var mob_ref: WeakRef = weakref(target)
 	var color: Color = attack.get("color", Color.WHITE)
+	# From the top of its walking fortress the great gun fires the blow.
+	if WalkingFort.great_gun(self, target, float(attack.hit_delay), func(foe: Node3D):
+		if foe is Mob and not (foe as Mob).is_dead():
+			_deal(foe as Mob, float(attack.mult), color, attack.vfx, true, null)):
+		return
 	get_tree().create_timer(float(attack.hit_delay)).timeout.connect(func():
 		var mob: Mob = mob_ref.get_ref() as Mob
 		if mob == null or mob.is_dead() or not is_instance_valid(self):
