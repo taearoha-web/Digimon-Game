@@ -50,6 +50,12 @@ func _ready() -> void:
 	cam.make_current()
 	var dragon: Node3D = Dragon.call_up(self, rich)
 	var path := Path.new()
+	began = Time.get_ticks_usec()
+	for i in 200:
+		path.coil(-2.0, 0.7)
+		path.neck(-2.0, Path.round_at(-1.4, 5.6, 4.3 + 0.001 * i), Vector3(1, 0, 0.2).normalized())
+		dragon.pose(path.spine, path.ups)
+	print("SAY the spine bent and sent in %.2f ms" % ((Time.get_ticks_usec() - began) / 200000.0))
 	for shot in args[1].split("|"):
 		var b := shot.split(";")
 		var clock := float(b[2])
@@ -85,7 +91,6 @@ func _ready() -> void:
 					path.leave(clock)
 				jaw = 0.8
 				gone = clampf((clock - 1.8) / 0.9, 0.0, 1.0)
-		var began_pose := Time.get_ticks_usec()
 		dragon.pose(path.spine, path.ups)
 		dragon.look(slim, 2.0 + clock, jaw, gone, wall, body, near_body)
 		var skull: Vector3 = path.spine[2]

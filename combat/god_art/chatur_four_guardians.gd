@@ -35,9 +35,11 @@ static func telegraph(art: StarSkillArt, caster: Node3D, skill: Dictionary, _poi
 	var cam := g.toward_camera()
 	g.add(Dragon.great_shield(), Dragon.SHIELD, {}, Vector3(0, 4.6, 0), Vector3.ONE * 1.6, Vector3(-0.12, atan2(cam.x, cam.z), 0), lands * 0.35, stands,
 		{"grow": 0.12, "from": 0.6, "travel": Vector3.DOWN * 4.8, "tw": Vector2(0.0, lands * 0.65), "ease": 1, "fin": 0.04, "fout": 0.03, "curves": {"beat": beats, "marks": marks}})
-	g.add(K.mesh("quad"), K.VEIL, jade.merged({"mode": 17, "p1": 4.0, "p2": 3.2, "gain": 1.1}), Vector3.UP * 0.2, Vector3.ONE * 5.0, K.FLAT, lands, time - lands + 0.08,
+	g.add(K.mesh("quad"), K.VEIL, jade.merged({"mode": 17, "p1": 4.0, "p2": 3.2, "gain": 2.4}), Vector3.UP * 0.2, Vector3.ONE * 5.0, K.FLAT, lands, time - lands + 0.08,
 		{"spin": Vector3(0, 0.35, 0), "fin": 0.02, "fout": 0.1})
-	g.add(K.mesh("quad"), K.VEIL, GOLD.merged({"mode": 5, "p1": 24.0, "gain": 0.9}), Vector3.UP * 0.21, Vector3.ONE * 5.6, K.FLAT, lands, time - lands + 0.08,
+	g.add(K.mesh("quad"), K.VEIL, jade.merged({"mode": 0, "p1": 1.1, "gain": 0.55}), Vector3.UP * 0.19, Vector3.ONE * 5.0, K.FLAT, lands, time - lands + 0.08,
+		{"grow": 0.3, "from": 0.2, "fin": 0.08, "fout": 0.1, "priority": -1})
+	g.add(K.mesh("quad"), K.VEIL, GOLD.merged({"mode": 5, "p1": 24.0, "gain": 1.6}), Vector3.UP * 0.21, Vector3.ONE * 5.6, K.FLAT, lands, time - lands + 0.08,
 		{"grow": 0.25, "from": 0.2, "fin": 0.05, "fout": 0.1})
 	g.add(K.mesh("quad"), K.VEIL, GOLD.merged({"mode": 1, "p1": 0.9, "gain": 0.8}), Vector3.UP * 0.22, Vector3.ONE * 5.0, K.FLAT, lands, 0.45, {"fin": 0.01, "fout": 0.2})
 	# The heartbeat runs out over the ground.

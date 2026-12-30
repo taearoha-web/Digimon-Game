@@ -162,6 +162,6 @@ func _physics_process(delta: float) -> void:
 	# After the wall the team walks round a little.
 	if walk and clock > 9.0 and clock < 16.5:
 		var way := Vector3(1, 0, -0.35) if clock < 12.8 else Vector3(-1, 0, 0.35)
-		hero.global_position += way.normalized() * 4.2 * delta
+		hero.global_position += way.normalized() * 2.8 * delta
 		hero._face(way.normalized(), 1.0, 12.0)
 		hero.visual.play("Running_A")

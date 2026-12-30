@@ -17,7 +17,7 @@ const DOME := preload("res://shaders/chatur_coil_dome.gdshader")
 
 ## A bite: its share of the whole, how long between two, and how far from the coil's middle.
 const BITE := 0.012
-const BITE_EVERY := 1.4
+const BITE_EVERY := 1.8
 const BITE_REACH := 11.0
 const BITE_SNAP := 0.34
 const BITE_TIME := 0.68
@@ -245,7 +245,7 @@ func stage_beat(index: int, live: Array[Node3D]) -> void:
 		var d: float = [3.2, 6.2][ring] + 1.4 * K.rand(float(i) + 0.7)
 		var out := Vector3(sin(a), 0, cos(a))
 		var size := 1.6 + 1.0 * K.rand(float(i) + 3.0)
-		var y := (Vector3.UP + out * (0.2 + 0.3 * K.rand(float(i) + 5.0))).normalized()
+		var y := (Vector3.UP - cam_dir * 0.5 + out * (0.15 + 0.3 * K.rand(float(i) + 5.0))).normalized()
 		# (Their faces to the camera, more or less: a back is dark, an edge is nothing.)
 		var x := y.cross(cam_dir + out * 0.45 * (K.rand(float(i) + 6.0) - 0.2)).normalized()
 		xforms.append(Transform3D(Basis(x, y, x.cross(y)).scaled(Vector3.ONE * size), out * d + y * size * 0.32))
