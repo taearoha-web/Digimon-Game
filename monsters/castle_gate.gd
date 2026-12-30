@@ -227,6 +227,10 @@ func apply_stun(_seconds: float) -> void:
 	pass
 
 
+func ice_hold(_seconds: float, _cover := 0.0) -> void:
+	pass
+
+
 func apply_slow(_seconds: float) -> void:
 	pass
 

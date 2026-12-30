@@ -170,6 +170,25 @@ func apply_freeze(seconds: float) -> void:
 	super.apply_freeze(seconds)
 
 
+## The host holds it (EntitySync: "ice"); its block stands here at once.
+func ice_hold(seconds: float, cover := 0.0) -> void:
+	if rooted() or _dead:
+		return
+	_fx("ice", seconds)
+	_ice_block(seconds * ice_share(), cover)
+
+
+## The host says it is held (a party member's cast, or the host's own).
+func mirror_ice(seconds: float) -> void:
+	if not _dead and not iced():
+		_ice_block(seconds)
+
+
+## The block keeps its own time: the host's word counts, not a stun kept here.
+func ice_left() -> float:
+	return INF
+
+
 ## The host's monster burns (its HP comes back with the snapshots); nothing ticks here.
 func apply_burn(dps: float, seconds: float) -> void:
 	_fx("burn", [dps, seconds])

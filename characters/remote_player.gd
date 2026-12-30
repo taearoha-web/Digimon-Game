@@ -288,6 +288,13 @@ func take_damage(raw: float, attacker: Node = null) -> void:
 		monster_hit.emit(raw, attacker)
 
 
+## An AI mage on the host's side closed its ice on this player: its own game holds it
+## (EntitySync.ice_player, Hero.ice_hold), its block stands here.
+func ice_hold(seconds: float, cover := 0.0) -> void:
+	if not is_dead() and EntitySync.ice_player(self, seconds):
+		preload("res://combat/ice_hold.gd").put(self, seconds * 0.4, cover)
+
+
 # --- Every frame -------------------------------------------------------------------------
 
 func _process(delta: float) -> void:

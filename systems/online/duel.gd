@@ -32,6 +32,8 @@ const REVIVE_DELAY := 2.0
 const REVIVE_HP := 0.3
 ## A pvp_hit above this many times the hero's max HP is junk and ignored.
 const MAX_HIT_FACTOR := 5.0
+## Seconds before the opponent's ice may hold the hero again.
+const ICE_GAP := 30.0
 const NO_DUEL_ZONES: Array[StringName] = [&"town", &"pvp", &"guildwar", &"tower"]
 const RING_COLOR := Color("ffcf5a")
 const LOG_COLOR := Color("ffb46a")
@@ -52,6 +54,7 @@ var center := Vector3.ZERO
 var time_left := TIME_LIMIT
 ## Seconds the hero has been outside the ring.
 var out_time := 0.0
+var _ice_next := 0
 ## Tests: id -> Node3D instead of Online.remote_node, and the hero to use.
 var remote_lookup := Callable()
 var hero_lookup := Callable()
@@ -151,6 +154,8 @@ func _on_message(type: String, data: Dictionary) -> void:
 		"pvp_hit":
 			if state == "fight" and from == opponent and String(data.get("to", Online.my_id())) in [Online.my_id(), ""]:
 				take_pvp_hit(data.get("dmg", 0), bool(data.get("crit", false)))
+				if data.get("fx") is Dictionary:
+					take_ice((data.fx as Dictionary).get("ice"))
 		"duel_over":
 			# The server names the sender as the loser; when a duelist drops, the other gets
 			# a duel_over naming the dropped player.
@@ -215,6 +220,7 @@ func _start(id: String) -> void:
 	_zone = Game.current_zone
 	time_left = TIME_LIMIT
 	out_time = 0.0
+	_ice_next = 0
 	_warned = -1
 	_holding = true
 	BurstGuard.forget(hero.get_instance_id())
@@ -327,6 +333,26 @@ func send_hit(amount: int, crit: bool, reflected := false) -> int:
 	var scaled := int(ceil(float(amount) * GuildWarData.damage_scale * (0.5 if reflected else 1.0)))
 	Online.send("pvp_hit", {"to": opponent, "dmg": scaled, "crit": crit})
 	return scaled
+
+
+## The hero's ice closing on the opponent (Mob.ice_hold): the `fx` a pvp_hit may carry.
+func send_ice(seconds: float) -> bool:
+	if state != "fight":
+		return false
+	Online.send("pvp_hit", {"to": opponent, "dmg": 0, "crit": false, "fx": {"ice": seconds}})
+	return true
+
+
+## The opponent's ice closing on the hero: never longer than the skill's own time, and not
+## again before ICE_GAP (the skill's cooldown is far longer).
+func take_ice(seconds: Variant) -> void:
+	if not (seconds is int or seconds is float) or hero == null or not is_instance_valid(hero) or hero.is_dead():
+		return
+	var now := Time.get_ticks_msec()
+	if now < _ice_next:
+		return
+	_ice_next = now + int(ICE_GAP * 1000.0)
+	hero.ice_hold(clampf(float(seconds), 0.0, ChaturSkillData.ICE))
 
 
 ## The opponent's hit landing on the hero: its defence and dodge (Hero.take_damage), real

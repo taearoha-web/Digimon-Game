@@ -1,8 +1,8 @@
 extends RefCounted
 
-const W := preload("res://combat/chatur_ult/_chatur_windup.gd")
+const Hands := preload("res://combat/chatur_ult/_ice_fire_hands.gd")
 
 
-static func telegraph(art: StarSkillArt, caster: Node3D, skill: Dictionary, point: Vector3, time: float) -> bool:
-	W.open(art, caster, skill, point, time)
+static func telegraph(art: StarSkillArt, caster: Node3D, skill: Dictionary, _point: Vector3, time: float) -> bool:
+	Hands.open(art, caster, skill, time)
 	return true

@@ -117,6 +117,14 @@ const MESH_SHADERS: Array[String] = [
 	"res://shaders/crescent_moon.gdshader",
 	"res://shaders/crescent_shard.gdshader",
 	"res://shaders/crescent_seal.gdshader",
+	# เหมันต์ปะทะอัคคี (combat/chatur_ult/_ice_fire.gd) and the block a body is held in
+	# (combat/ice_hold.gd).
+	"res://shaders/icefire_star.gdshader",
+	"res://shaders/icefire_flame.gdshader",
+	"res://shaders/icefire_floor.gdshader",
+	"res://shaders/icefire_fern.gdshader",
+	"res://shaders/icefire_pillar.gdshader",
+	"res://shaders/ice_hold.gdshader",
 ]
 ## Shaders only one zone draws: warmed when that zone loads, not on every zone (each costs
 ## the first load in the village time on a phone: the heaven realm's five added about a
@@ -194,6 +202,9 @@ const INSTANCED_SHADERS: Array[String] = [
 	"res://shaders/crescent_cut.gdshader",
 	"res://shaders/sanctum_light.gdshader",
 	"res://shaders/sanctum_feather.gdshader",
+	"res://shaders/icefire_ice.gdshader",
+	"res://shaders/icefire_shard.gdshader",
+	"res://shaders/icefire_drift.gdshader",
 ]
 ## Seconds the samples stay drawn.
 const HOLD := 0.4

@@ -163,6 +163,23 @@ func apply_freeze(seconds: float) -> void:
 	_fx("freeze", seconds)
 
 
+## As MirrorMob: the leader's game holds it, its block stands here at once.
+func ice_hold(seconds: float, cover := 0.0) -> void:
+	if _dead:
+		return
+	_fx("ice", seconds)
+	_ice_block(seconds * ice_share(), cover)
+
+
+func mirror_ice(seconds: float) -> void:
+	if not _dead and not iced():
+		_ice_block(seconds)
+
+
+func ice_left() -> float:
+	return INF
+
+
 func apply_burn(dps: float, seconds: float) -> void:
 	_fx("burn", [dps, seconds])
 

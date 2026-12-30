@@ -133,6 +133,12 @@ func apply_freeze(_seconds: float) -> void:
 	pass
 
 
+## A real opponent is held by its own game (OnlineDuel.send_ice); its block stands here.
+func ice_hold(seconds: float, cover := 0.0) -> void:
+	if live and duel != null and duel.send_ice(seconds) and is_instance_valid(remote):
+		IceHold.put(remote, seconds * ice_share(), cover)
+
+
 func apply_burn(_dps: float, _seconds: float) -> void:
 	pass
 

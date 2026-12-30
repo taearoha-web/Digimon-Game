@@ -211,6 +211,22 @@ static func cast(mob: Node, circles: Array, clip := "attack", title := "", cast_
 	current._send_cast(mob as Mob, circles, clip, title, cast_key, windup)
 
 
+## A monster or fighter hosted here is held in ice (Mob.ice_hold): the others see its block.
+static func iced(mob: Mob, seconds: float) -> void:
+	if not hosting() or not mob.has_meta("eid"):
+		return
+	current._event(int(mob.get_meta("eid")), "ice", {"s": _q(seconds, 0.05)})
+
+
+## A real player beside us is caught in an AI mage's ice: told to that player's own game.
+static func ice_player(victim: Node, seconds: float) -> bool:
+	var id := current.id_of(victim) if hosting() else ""
+	if id == "":
+		return false
+	current._event(0, "ice_you", {"to": id, "s": _q(seconds, 0.05)})
+	return true
+
+
 ## The name of whoever [param node] is, for the war feed ("" when not a real player).
 static func name_of(node: Variant) -> String:
 	if current == null or not is_instance_valid(current) or node == null or not is_instance_valid(node):
@@ -706,6 +722,8 @@ func _apply_fx(m: Mob, fx: Dictionary, who: Node3D) -> void:
 		m.apply_stun(clampf(float(fx.stun), 0.0, 6.0))
 	if fx.has("freeze"):
 		m.apply_freeze(clampf(float(fx.freeze), 0.0, 6.0))
+	if fx.has("ice"):
+		m.ice_hold(clampf(float(fx.ice), 0.0, ChaturSkillData.ICE))
 	if fx.has("slow"):
 		m.apply_slow(clampf(float(fx.slow), 0.0, 8.0))
 	if fx.get("burn") is Array and (fx.burn as Array).size() >= 2:
@@ -1034,6 +1052,14 @@ func _on_event(data: Dictionary) -> void:
 			var m: Variant = mirrors.get(eid)
 			if m != null and is_instance_valid(m) and m.has_method("mirror_phase"):
 				m.mirror_phase(int(d.get("p", 0)))
+		"ice":
+			var m: Variant = mirrors.get(eid)
+			if m != null and is_instance_valid(m) and m.has_method("mirror_ice"):
+				m.mirror_ice(clampf(float(d.get("s", 0.0)), 0.0, ChaturSkillData.ICE))
+		"ice_you":
+			var hero: Variant = zone.get("hero")
+			if String(d.get("to", "")) == Online.my_id() and hero is Hero and is_instance_valid(hero):
+				(hero as Hero).ice_hold(clampf(float(d.get("s", 0.0)), 0.0, ChaturSkillData.ICE))
 		"fox":
 			# The nine-tailed fox's move, its board, or its fall (FoxRaid).
 			var raid := FoxRaid.of(zone)

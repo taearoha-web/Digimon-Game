@@ -9,6 +9,7 @@ signal died(mob: Mob)
 ## A boss crossed a health threshold: phase 1 (70%) and 2 (40%, enraged).
 signal phase_changed(mob: Mob, phase: int)
 
+const IceHold := preload("res://combat/ice_hold.gd")
 const NOTICE_RADIUS := 9.0
 const LEASH := 34.0
 const WINDUP := 0.5
@@ -78,6 +79,8 @@ var _stun := 0.0
 var _slow := 0.0
 
 var _root_until := 0
+## The gather-and-spring of a plain swing (_begin_attack).
+var _squash: Tween
 var _shred_time := 0.0
 var _unshredded_def := 0.0
 var _shred := 0.0
@@ -407,6 +410,42 @@ func apply_freeze(seconds: float) -> void:
 	BattleVfx.floating_text(get_parent(), top_point() + Vector3(0, 0.4, 0), "แข็ง!", Color("bff4ff"), 0.85)
 
 
+## Stopped dead inside a block of its own (เหมันต์ปะทะอัคคี, combat/ice_hold.gd): a freeze
+## whose times are the skill's: a boss or a player keeps the 40 % of a stun. [param cover]:
+## seconds until its block shows.
+func ice_hold(seconds: float, cover := 0.0) -> void:
+	if rooted() or _dead:
+		return
+	seconds *= ice_share()
+	_stun = maxf(_stun, seconds)
+	_winding = false
+	EntitySync.iced(self, seconds)
+	_ice_block(seconds, cover)
+
+
+## The share of a stun that holds it (apply_stun).
+func ice_share() -> float:
+	return 0.4 if is_boss else 1.0
+
+
+func _ice_block(seconds: float, cover := 0.0) -> void:
+	if _squash and _squash.is_valid():
+		_squash.kill()
+		visual.scale = Vector3.ONE
+	if IceHold.on(self) == null:
+		BattleVfx.floating_text(get_parent(), top_point() + Vector3(0, 0.4, 0), "แข็ง!", Color("bff4ff"), 0.85)
+	IceHold.put(self, seconds, cover)
+
+
+## Seconds a block of ice may still hold it: a cleansed stun lets it out (IceHold).
+func ice_left() -> float:
+	return _stun
+
+
+func iced() -> bool:
+	return IceHold.on(self) != null
+
+
 func apply_burn(dps: float, seconds: float) -> void:
 	# The stronger of two burns while one is alight; one gone out has no say in the next.
 	_burn_dps = maxf(_burn_dps if _burn_time > 0.0 else 0.0, dps)
@@ -678,9 +717,9 @@ func _begin_attack(in_reach := true) -> void:
 	visual.flash(Color(1.0, 0.25, 0.2), WINDUP)
 	# A boss draws back its own way (BossActs); the others gather and spring.
 	if not (visual is ToonMonsterVisual and (visual as ToonMonsterVisual).swing_windup(WINDUP)):
-		var squash := create_tween()
-		squash.tween_property(visual, "scale", Vector3(1.12, 0.88, 1.12), WINDUP * 0.8)
-		squash.tween_property(visual, "scale", Vector3.ONE, 0.12)
+		_squash = create_tween()
+		_squash.tween_property(visual, "scale", Vector3(1.12, 0.88, 1.12), WINDUP * 0.8)
+		_squash.tween_property(visual, "scale", Vector3.ONE, 0.12)
 	get_tree().create_timer(WINDUP).timeout.connect(_strike, CONNECT_ONE_SHOT)
 
 
@@ -858,7 +897,7 @@ func _begin_slam() -> void:
 	get_tree().create_timer(1.2).timeout.connect(func():
 		_winding = false
 		BossCast.release_on(self)
-		if _dead:
+		if _dead or iced():
 			return
 		VfxKit.shockwave(get_parent(), center + Vector3(0, 0.1, 0), color, radius)
 		BattleVfx.burst(get_parent(), center + Vector3(0, 0.4, 0), color, 36, 1.4)
