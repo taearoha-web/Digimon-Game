@@ -445,7 +445,7 @@ func _clear_marks() -> void:
 
 ## Higher-ranked fighters dodge some hits; nothing hurts during the countdown.
 func take_hit(amount: int, crit: bool, color := Color.WHITE, attacker: Node = null) -> bool:
-	if _dead or _frozen:
+	if _dead or _frozen or CoilWard.blocks(self, attacker):
 		return false
 	if randf() < dodge_now():
 		BattleVfx.floating_text(get_parent(), top_point(), "หลบ!", Color("9fe8ff"), 0.9)
@@ -456,6 +456,7 @@ func take_hit(amount: int, crit: bool, color := Color.WHITE, attacker: Node = nu
 	# shield and guard buffs too, as the hero's (Hero.take_damage: BuffBook.absorb of its
 	# buffs), and the Warrior's full star set's tenth off.
 	var own_guard := float(rstats.get("guard", 0.0))
+	amount_in = CoilWard.soften(self, amount_in, attacker, _buff_art.buffs if faithful else [], own_guard, 0.9 if faithful and _full_set("warrior") else 1.0)
 	if faithful:
 		amount_in = maxi(1, BuffBook.absorb(_buff_art.buffs, amount_in, own_guard))
 		if _full_set("warrior"):

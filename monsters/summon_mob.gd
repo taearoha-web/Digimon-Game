@@ -276,9 +276,9 @@ func _tick_fairy(delta: float) -> void:
 ## War-scaled like its summoner's own body, and in a war or duel one hit and one pile-on
 ## are capped like every fighter's: a swarm still wins, but not in one beat.
 func take_hit(amount: int, crit: bool, color := Color.WHITE, attacker: Node = null) -> bool:
-	if _dead or _expired:
+	if _dead or _expired or CoilWard.blocks(self, attacker):
 		return false
-	amount = int(ceil(float(amount) * war_scale))
+	amount = CoilWard.soften(self, int(ceil(float(amount) * war_scale)), attacker)
 	if war_scale > 1.0:
 		amount = BurstGuard.take(get_instance_id(), amount, max_hp)
 	return super.take_hit(amount, crit, color, attacker)

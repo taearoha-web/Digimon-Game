@@ -755,6 +755,8 @@ func take_hit(amount: int, crit: bool, _color := Color.WHITE, attacker: Node = n
 	if _dead or _frozen or under_guard():
 		dbg.guard += 1
 		return false
+	if CoilWard.blocks(self, attacker):
+		return false
 	if randf() < dodge_now():
 		dbg.dodged += 1
 		BattleVfx.floating_text(get_parent(), top_point(), "หลบ!", Color("9fe8ff"), 0.9)
@@ -765,7 +767,7 @@ func take_hit(amount: int, crit: bool, _color := Color.WHITE, attacker: Node = n
 
 ## Raw damage from another fighter or a monster's strike (defence still to apply).
 func take_damage(raw: float, attacker: Node = null) -> void:
-	if _dead or _frozen or under_guard():
+	if _dead or _frozen or under_guard() or CoilWard.blocks(self, attacker):
 		return
 	if randf() < dodge_now():
 		dbg.dodged += 1
@@ -787,6 +789,7 @@ func _receive(amount: int, crit: bool, attacker: Node) -> bool:
 	# The player's own character: its guard and shield buffs work as the hero's do. Every
 	# fighter's own ★301+ guard (rstats "guard") cuts with them, under the same cap.
 	var own_guard := float(rstats.get("guard", 0.0))
+	amount = CoilWard.soften(self, amount, attacker, _buff_art.buffs if faithful else [], own_guard)
 	if faithful:
 		amount = maxi(1, BuffBook.absorb(_buff_art.buffs, amount, own_guard))
 	elif own_guard > 0.0:
@@ -1226,6 +1229,9 @@ func _score(skill: Dictionary, shape: String, distance: float, own_ratio: float)
 	if fx.has("recall"):
 		return 9.5 if rally_needed() else 0.0
 	var is_buff := shape == "self" and fx.get("buff") is Dictionary
+	if CoilWard.is_skill(skill):
+		# The coiled dragon goes up as the push meets (over every attack), never for one foe.
+		return UPKEEP_SCORE + 4.0 if CoilWard.worth(self, _foes_around(global_position, CoilWard.REACH), false, _lowest_near(own_ratio)) else 0.0
 	if SacredSanctuary.is_skill(skill):
 		return 10.0 if SacredSanctuary.worth_casting(self, skill) else 0.0
 	if LunarPhase.is_flip(skill):

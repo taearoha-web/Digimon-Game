@@ -272,7 +272,8 @@ static func reflect(entries: Array, now := -1) -> float:
 const GUARD_CAP := 0.45
 
 
-static func absorb(entries: Array, incoming: int, extra := 0.0) -> int:
+## The share of a blow the guard buffs in [param entries] and [param extra] take off (0..GUARD_CAP).
+static func guard_cut(entries: Array, extra := 0.0) -> float:
 	var now := Time.get_ticks_msec()
 	var guards: Array=[]
 	for entry in entries:
@@ -280,7 +281,12 @@ static func absorb(entries: Array, incoming: int, extra := 0.0) -> int:
 	var cut := clampf(stack(guards),0.0,GUARD_CAP)
 	if extra > 0.0:
 		cut = minf(1.0 - (1.0 - cut) * (1.0 - clampf(extra, 0.0, 1.0)), GUARD_CAP)
-	var amount := int(ceil(incoming*(1.0-cut)))
+	return cut
+
+
+static func absorb(entries: Array, incoming: int, extra := 0.0) -> int:
+	var now := Time.get_ticks_msec()
+	var amount := int(ceil(incoming*(1.0-guard_cut(entries, extra))))
 	for entry in entries:
 		if int(entry.until)<=now or not entry.has("shield_left"): continue
 		var absorbed := mini(amount,int(entry.shield_left))

@@ -1,199 +1,566 @@
 extends "res://combat/chatur_ult/_chatur_ult.gd"
+## มังกรขดพิทักษ์ (the Defender's Chatur skill): a jade and gold dragon breaks out of the
+## planted shield and lies in two coils round the team (CoilWard has the protection's rules).
+##
+##   0 .. WALL       the wall: scales up, a dome of jade plates; blows spark off it
+##   .. SECS         the guard: it goes with the caster, slim, low and half seen through; a
+##                   small shield circles everyone it guards; it bites whoever strikes them
+##   then            it rears, uncoils in one sweep round the field (blow 0), climbs and comes
+##                   down on its forehead where most foes stand (blow 1), and turns to light
+##
+## The spine is bent here every frame (_coil_path.gd), the dragon drawn by _coil_dragon.gd.
+## Beyond MAX_AI_SHOWN AI casts at once only the small shields are drawn; the rules hold.
 
-const K2 := preload("res://combat/god_art/_kit_ranged.gd")
-const SILVER := Color("eef3fb")
-const STEEL := Color("8fa4c8")
-const NAVY := Color("26345e")
-const TRIM := Color("ffd45a")
-const ICE_C := Color("9fd0ff")
-const ICE := {"c_core": Color("ffffff"), "c_mid": Color("9fd0ff"), "c_edge": Color("2a5aa8")}
-const BODY := {"tint": Color.WHITE, "ember": Color.WHITE, "glow": Color("bfe2ff"), "shadow": Color("2a3660"), "rim": 0.75}
+const Dragon := preload("res://combat/chatur_ult/_coil_dragon.gd")
+const Path := preload("res://combat/chatur_ult/_coil_path.gd")
+const DOME := preload("res://shaders/chatur_coil_dome.gdshader")
 
-const KING_TALL := 4.7
+## A bite: its share of the whole, how long between two, and how far from the coil's middle.
+const BITE := 0.012
+const BITE_EVERY := 1.4
+const BITE_REACH := 11.0
+const BITE_SNAP := 0.34
+const BITE_TIME := 0.68
+const BITES_FROM := 2.0
+## The body in the guard: how thick, how solid, and how solid towards the camera.
+const SLIM := 0.6
+const SOLID := 0.66
+const SOLID_NEAR := 0.34
+const DOME_R := 7.6
+const DOME_H := 6.0
+const FADE := 0.6
+const MAX_ORBIT := 24
 
-static var _king_mesh: Mesh
-static var _shield_mesh: Mesh
+var ward: CoilWard
+var bites := 0
+## Instance id -> the share its bites took (the end's blows are in `dealt`).
+var bitten := {}
+var center := Vector3.ZERO
+
+var _dragon: Node3D
+var _dome: MeshInstance3D
+var _dome_mat: ShaderMaterial
+var _orbit: MultiMeshInstance3D
+var _path := Path.new()
+var _slow_center := Vector3.ZERO
+var _head := 0.0
+var _home := 0.0
+var _look := 0.0
+var _jaw := 0.0
+var _lift := 0.0
+var _wave_from := 0.0
+var _hits: Array[Vector4] = []
+var _hit_next := 0
+var _attackers := {}
+var _bite := {}
+var _bite_at := BITES_FROM
+var _released := false
+var _reared := false
+var _left := false
+var _dying := -1.0
+var _goal := Vector3.ZERO
+var _rear_from := Vector3.ZERO
+var _guarded: Array[Node3D] = []
+var _count_in := 0.0
 
 
 static func warm() -> void:
-	king_mesh()
-	shield_mesh()
+	Dragon.warm()
 
 
-func god_art(g: GodRangedKit, life: float) -> void:
-	var fit := god_fit(11.0)
-	if g:
-		g.add(shield_mesh(), K2.SOLID, BODY, Vector3(0, 6.0 * fit, -0.6), Vector3.ONE * 2.3 * fit, Vector3.ZERO, 0.2, life - 0.2,
-			{"grow": 0.4, "from": 0.2, "bob": 0.15, "fin": 0.15, "fout": 0.5})
-		g.add(K2.mesh("quad"), K2.GLOW, ICE.merged({"mode": 2, "p1": 10.0, "p2": 0.35, "gain": 0.7}), Vector3(0, 6.0 * fit, -0.9), Vector3.ONE * 5.0 * fit, Vector3.ZERO, 0.25, life - 0.3,
-			{"grow": 0.4, "from": 0.3, "fin": 0.15, "fout": 0.5, "priority": -1})
-	var q := quarters()
-	for k in q.size():
-		var near := k >= 2
-		var at := mid + (q[k] - mid) * 0.86
-		var s := (0.62 if near else 1.15) * GodSkillArt.fit(_field, at, KING_TALL * 1.15, 0.6)
-		var r := facing_root(at, life + 0.2, "King%d" % k)
-		if not r:
-			continue
-		var start := 0.1 + 0.08 * float(k)
-		var rise := {"grow": 0.32, "from": 0.35, "travel": Vector3.UP * 1.2 * s, "tw": Vector2(0.0, 0.35), "ease": 2, "fin": 0.08, "fout": 0.5}
-		r.add(king_mesh(), K2.SOLID, BODY, Vector3.DOWN * 1.2 * s, Vector3.ONE * s, Vector3.ZERO, start, life - start, rise)
-		r.add(shield_mesh(), K2.SOLID, BODY, Vector3(-0.95, 1.95, 0.75) * s + Vector3.DOWN * 1.2 * s, Vector3.ONE * 0.95 * s, Vector3(0, 0.25, 0.05), start, life - start, rise)
-		r.add(K2.mesh("quad"), K2.GLOW, ICE.merged({"mode": 1, "p1": 0.8, "gain": 1.0}), Vector3.UP * 0.1, Vector3.ONE * 2.6 * s, K2.FLAT, start, 0.6, {"fin": 0.01, "fout": 0.25})
-		r.add(K2.mesh("quad"), K2.GLOW, ICE.merged({"mode": 0, "p1": 1.5, "gain": 0.45}), Vector3(0, 2.4 * s, -0.3), Vector3.ONE * 2.6 * s, Vector3.ZERO, start + 0.2, life - start - 0.3,
-			{"fin": 0.2, "fout": 0.5, "priority": -1})
+func _begin(who: Node3D, data: Dictionary, aim: Vector3, target: Node3D, hero_side: bool, mult: float) -> void:
+	ward = CoilWard.raise(self, who, hero_side, String(data.get("name", "")))
+	ward.on_blow = _on_blow
+	center = Kit.flat(who.global_position)
+	_slow_center = center
+	super(who, data, aim, target, hero_side, mult)
+	_guarded = ward.guarded()
+	if own or VfxBudget.quality() > 0:
+		Kit.with_room(own, _open_orbit)
 
 
-func wave_art(index: int, live: Array[Node3D]) -> void:
-	var lean := K2.lean()
-	for i in live.size():
-		if lean and i >= 6:
-			break
-		var foe := live[i]
-		var f := facing_root(foot(foe), 1.1, "Shield%d" % index)
-		if not f:
-			continue
-		var s := 0.9 + 0.35 * Kit.body(foe)
-		var tilt := 0.0 if index != 1 else (0.22 if i % 2 == 0 else -0.22)
-		var drop := 0.05 * float(i % 3)
-		f.add(shield_mesh(), K2.SOLID, BODY, Vector3(0, 1.0 * s + 9.0, -0.6), Vector3.ONE * s, Vector3(0, 0, tilt), drop, 0.55,
-			{"travel": Vector3.DOWN * 9.0, "tw": Vector2(0.0, 0.15), "ease": 1, "fin": 0.02, "fout": 0.25})
-		f.add(K2.mesh("quad"), K2.GLOW, ICE.merged({"mode": 1, "p1": 0.9, "gain": 1.1}), Vector3(0, 0.12, -0.3), Vector3.ONE * (2.4 + s), K2.FLAT, drop + 0.15, 0.5, {"fin": 0.01, "fout": 0.2})
-		f.add(K2.mesh("quad"), K2.GLOW, WHITE.merged({"mode": 0, "billboard": true, "p1": 1.3, "gain": 1.0}), Vector3(0, 0.8, -0.3), Vector3.ONE * 2.0, Vector3.ZERO, drop + 0.15, 0.25, {"fin": 0.01, "fout": 0.15})
-		if not lean:
-			f.add(K2.mesh("quad"), K2.VEIL, SHADE.merged({"mode": 7, "gain": 0.7}), Vector3(0, 0.05, -0.4), Vector3.ONE * (1.5 + s * 0.5), K2.FLAT, drop + 0.15, 0.9, {"fin": 0.02, "fout": 0.4})
-		if index == 1:
-			var h := height(foe)
-			f.add(K2.mesh("sphere"), K2.GLOW, ICE.merged({"mode": 15, "p1": 1.6, "gain": 0.9}), Vector3.UP * h * 0.8, Vector3.ONE * (1.2 + Kit.body(foe)), Vector3.ZERO, 0.12, 0.85,
-				{"grow": 0.18, "from": 0.3, "fin": 0.04, "fout": 0.3})
-	if index == 2:
-		var g := root(mid, 1.0, "Bands")
-		if g:
-			for at in quarters():
-				ground_band(g, (at - mid) * 0.86, Vector3.ZERO, 0.8, ICE.merged({"gain": 1.2}), 0.0, 0.8)
-				g.add(K2.mesh("quad"), K2.GLOW, ICE.merged({"mode": 1, "p1": 0.8, "gain": 1.1}), (at - mid) * 0.86 + Vector3.UP * 0.1, Vector3.ONE * 3.0, K2.FLAT, 0.0, 0.5, {"fin": 0.01, "fout": 0.2})
+## Once the last blow has fallen the dragon still turns to light.
+func linger() -> float:
+	return Path.GONE - Path.STRIKE + 0.05
 
 
-func finale_art(_live: Array[Node3D]) -> void:
-	var reach := ChaturSkillData.REACH
-	var g := root(mid, 2.6, "Seal")
-	if not g:
+# ---------------------------------------------------------------------------
+# The clock
+# ---------------------------------------------------------------------------
+
+func _process(delta: float) -> void:
+	if _dying >= 0.0:
+		_die_away(delta)
 		return
-	var fit := GodSkillArt.fit(_field, mid, 12.0, 0.6)
-	for at in quarters():
-		var from := (at - mid) * 0.8
-		var to := from.normalized() * 2.4
-		var dir := -from.normalized()
-		var yaw := atan2(dir.x, dir.z)
-		g.add(shield_mesh(), K2.SOLID, BODY, from + Vector3.UP * 2.6, Vector3.ONE * 2.6, Vector3(0, yaw, 0), 0.0, 1.6,
-			{"travel": to - from, "tw": Vector2(0.0, 0.22), "ease": 1, "fin": 0.04, "fout": 0.45})
-		ground_band(g, from, to, 0.8, ICE.merged({"gain": 0.8}), 0.0, 0.5)
-	g.add(shield_mesh(), K2.SOLID, BODY, Vector3.UP * (13.0 * fit + 0.5), Vector3(4.2, 4.2, 2.0), Vector3(-PI / 2, atan2(cam_dir.x, cam_dir.z), 0), 0.12, 1.9,
-		{"travel": Vector3.DOWN * 13.0 * fit, "tw": Vector2(0.0, 0.24), "ease": 1, "fin": 0.03, "fout": 0.55})
-	g.add(K2.mesh("quad"), K2.GLOW, ICE.merged({"mode": 1, "p1": 1.2, "p2": 0.6, "gain": 0.9}), Vector3.UP * 0.2, Vector3.ONE * reach * 1.15, K2.FLAT, 0.36, 0.9, {"fin": 0.01, "fout": 0.3})
-	g.add(K2.mesh("sphere"), K2.GLOW, ICE.merged({"mode": 15, "p1": 1.8, "gain": 0.6}), Vector3.ZERO, Vector3(reach * 0.62, reach * 0.42, reach * 0.62), Vector3.ZERO, 0.4, 1.4,
-		{"grow": 0.3, "from": 0.4, "fin": 0.05, "fout": 0.5})
-	var n := 6 if K2.lean() else 10
-	for k in n:
-		var a := TAU * float(k) / float(n) + 0.2
-		var r := reach * (0.42 + 0.12 * K2.rand(float(k) + 5.0))
-		g.add(K2.mesh("ice"), K2.SOLID, BODY.merged({"motion": 2, "hold": 1.0}), Vector3(sin(a) * r, 0.0, cos(a) * r), Vector3.ONE * (1.1 + 0.5 * K2.rand(float(k))),
-			Vector3(0, a, 0), 0.38 + 0.02 * float(k), 1.4, {"fin": 0.01, "fout": 0.3})
+	if not gone and not _released and clock + delta >= CoilWard.SECS:
+		_release()
+	super(delta)
+	if gone or not is_inside_tree():
+		return
+	ward.tick(delta)
+	_follow(delta)
+	_think_bite(delta)
+	if is_instance_valid(_dragon):
+		_bend(delta)
+	_draw_dome(delta)
+	_draw_orbit(delta)
 
 
-static func king_mesh() -> Mesh:
-	if _king_mesh:
-		return _king_mesh
-	var b := K2.Build.new()
-	var x := Vector3(1, 0, 0)
-	var z := Vector3(0, 0, 1)
-	b.loft([
-		[Vector3(0, 0.25, -0.35), x * 0.95, z * 0.35, NAVY],
-		[Vector3(0, 1.6, -0.3), x * 0.8, z * 0.3, NAVY.lightened(0.1)],
-		[Vector3(0, 2.75, -0.15), x * 0.62, z * 0.22, NAVY.lightened(0.15)]], 10)
-	for side in [-1.0, 1.0]:
-		b.tube([Vector3(0.32 * side, 0.0, 0.05), Vector3(0.3 * side, 0.7, 0.0), Vector3(0.28 * side, 1.35, 0.0)], [0.26, 0.22, 0.24], 8, STEEL, SILVER)
-		b.ball(Vector3(0.32 * side, 0.12, 0.12), Vector3(0.24, 0.16, 0.32), SILVER, STEEL, 8, 4)
-	b.loft([
-		[Vector3(0, 0.95, 0), x * 0.72, z * 0.5, STEEL],
-		[Vector3(0, 1.45, 0), x * 0.6, z * 0.42, SILVER],
-		[Vector3(0, 1.55, 0), x * 0.6, z * 0.43, TRIM]], 10)
-	b.loft([
-		[Vector3(0, 1.5, 0), x * 0.55, z * 0.38, TRIM],
-		[Vector3(0, 1.62, 0), x * 0.56, z * 0.4, SILVER],
-		[Vector3(0, 2.3, 0.02), x * 0.72, z * 0.48, SILVER],
-		[Vector3(0, 2.75, 0), x * 0.58, z * 0.4, STEEL],
-		[Vector3(0, 2.9, 0), x * 0.3, z * 0.25, STEEL]], 10)
-	b.emit = 0.6
-	b.ball(Vector3(0, 2.25, 0.47), Vector3(0.2, 0.2, 0.08), Color("fff2b0"), TRIM, 8, 4)
-	b.emit = 0.0
-	for side in [-1.0, 1.0]:
-		b.ball(Vector3(0.78 * side, 2.68, 0), Vector3(0.46, 0.34, 0.44), SILVER, STEEL, 10, 5)
-		b.ball(Vector3(0.86 * side, 2.52, 0), Vector3(0.44, 0.16, 0.42), TRIM, TRIM.darkened(0.3), 10, 3)
-	b.tube([Vector3(0.82, 2.55, 0), Vector3(1.0, 2.05, 0.15), Vector3(1.02, 1.7, 0.45)], [0.2, 0.18, 0.17], 7, SILVER, STEEL)
-	b.tube([Vector3(-0.82, 2.55, 0), Vector3(-0.95, 2.1, 0.3), Vector3(-0.9, 1.95, 0.62)], [0.2, 0.18, 0.17], 7, SILVER, STEEL)
-	b.ball(Vector3(1.02, 1.68, 0.45), Vector3(0.18, 0.18, 0.18), STEEL, STEEL, 6, 3)
-	b.tube([Vector3(1.02, 0.25, 0.45), Vector3(1.02, 3.9, 0.45)], [0.07, 0.07], 6, TRIM.darkened(0.2), TRIM)
-	b.emit = 0.35
-	b.ball(Vector3(1.02, 4.05, 0.45), Vector3(0.3, 0.36, 0.3), TRIM, Color("fff2b0"), 8, 4)
-	b.cone(Vector3(1.02, 4.3, 0.45), Vector3(1.02, 4.75, 0.45), 0.1, 5, TRIM, Color("fff8d8"))
-	b.emit = 0.0
-	b.ball(Vector3(0, 3.22, 0.02), Vector3(0.38, 0.4, 0.38), Color("6fa0c8"), Color("4f7aa8"), 10, 6)
-	b.ball(Vector3(0, 3.32, -0.02), Vector3(0.42, 0.34, 0.42), SILVER, STEEL, 10, 5)
-	b.emit = 1.0
-	for side in [-1.0, 1.0]:
-		b.ball(Vector3(0.14 * side, 3.22, 0.36), Vector3(0.07, 0.04, 0.03), Color.WHITE, ICE_C, 6, 3)
-	b.emit = 0.25
-	b.loft([
-		[Vector3(0, 3.5, 0), x * 0.42, z * 0.42, TRIM],
-		[Vector3(0, 3.62, 0), x * 0.44, z * 0.44, TRIM.darkened(0.15)],
-		[Vector3(0, 3.82, 0), x * 0.3, z * 0.3, TRIM],
-		[Vector3(0, 4.0, 0), x * 0.24, z * 0.24, TRIM.darkened(0.15)],
-		[Vector3(0, 4.25, 0), x * 0.15, z * 0.15, TRIM],
-		[Vector3(0, 4.7, 0), x * 0.01, z * 0.01, Color("fff8d8")]], 8)
-	for side in [-1.0, 1.0]:
-		b.cone(Vector3(0.4 * side, 3.6, 0), Vector3(0.78 * side, 3.95, -0.05), 0.08, 4, TRIM, Color("fff2b0"))
-	b.emit = 0.0
-	_king_mesh = b.commit()
-	return _king_mesh
+## The guard is over: whom the end strikes is settled now, round where the caster stands.
+func _release() -> void:
+	_released = true
+	_bite = {}
+	mid = Kit.flat(caster.global_position) if is_instance_valid(caster) else center
+	_foes.clear()
+	if is_instance_valid(caster) and caster.is_inside_tree():
+		_foes = pick_foes(caster, by_hero, null, mid)
+	_goal = _thickest()
+	if shown:
+		_voice(&"cry_roar", -3.0, 0.72)
 
 
-static func shield_mesh() -> Mesh:
-	if _shield_mesh:
-		return _shield_mesh
-	var b := K2.Build.new()
-	var outline: Array[Vector2] = []
-	var n := 24
+## Where most of the foes stand (a boss counts for more), in the world.
+func _thickest() -> Vector3:
+	var best := mid - cam_dir * 3.0
+	var most := 0.0
+	for foe in _foes:
+		var here := foot(foe)
+		var n := 0.0
+		for other in _foes:
+			if foot(other).distance_to(here) < 3.5:
+				n += 3.0 if other is Mob and (other as Mob).is_boss else 1.0
+		if n > most:
+			most = n
+			best = here
+	return best
+
+
+func _end() -> void:
+	if ward:
+		ward.end()
+	# Cut short (its caster fell): it lets go and turns to light, unless the field is gone too.
+	if not gone and _dying < 0.0 and is_inside_tree() and is_instance_valid(_dragon) and Game.current_zone == _zone and clock < ChaturSkillData.ends_at(cls) + linger() - 0.1:
+		_dying = 0.0
+		finished = true
+		remove_from_group(GROUP)
+		return
+	super()
+
+
+func _exit_tree() -> void:
+	if ward:
+		ward.end()
+	super()
+
+
+func _die_away(delta: float) -> void:
+	_dying += delta
+	var k := _dying / FADE
+	if k >= 1.0 or not is_instance_valid(_dragon):
+		gone = true
+		queue_free()
+		return
+	if is_instance_valid(_orbit):
+		_orbit.visible = false
+	_draw_dome(delta)
+	if is_instance_valid(_dome_mat):
+		_dome_mat.set_shader_parameter("gone", maxf(k, _dome_gone()))
+	clock += delta
+	_paint(_thick(), k)
+
+
+# ---------------------------------------------------------------------------
+# Drawn
+# ---------------------------------------------------------------------------
+
+func stage_open() -> void:
+	var angle := atan2(cam_dir.x, cam_dir.z)
+	_home = angle - 2.0
+	_head = _home
+	_dragon = Dragon.call_up(self, own and not K.lean())
+	_dragon.global_position = center
+	var from := Kit.facing(caster) * 1.1 + Vector3.UP * 1.2
+	_path.plan_arrival(from, _head)
+	_dome = MeshInstance3D.new()
+	_dome.name = "CoilDome"
+	_dome.mesh = Dragon.dome_mesh()
+	_dome_mat = ShaderMaterial.new()
+	_dome_mat.shader = DOME
+	_dome_mat.set_shader_parameter("rise", 0.0)
+	_dome.material_override = _dome_mat
+	_dome.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	_dome.scale = Vector3(DOME_R, DOME_H, DOME_R)
+	_dome.visible = false
+	add_child(_dome)
+	VfxBudget.track_decoration(_dome)
+	for i in 6:
+		_hits.append(Vector4(0, 1, 0, 9.0))
+	# The shield breaks: scales fly, two rings run out.
+	var g := root(center, 1.3, "Break")
+	if g:
+		var xforms := []
+		var customs := []
+		var n := 10 if K.lean() else 20
+		for i in n:
+			var out := Vector3(cos(TAU * i / n), 0.35 + 0.9 * K.rand(float(i)), sin(TAU * i / n)).normalized()
+			xforms.append(K.falling(from + out * 0.4, out, 0.42 + 0.3 * K.rand(float(i) + 0.4)))
+			customs.append(Color(0.0, K.rand(float(i) + 2.0), 0.0))
+		g.swarm(Dragon.shield_mesh(), Dragon.SHIELD, {"burst": 13.0, "gravity": 7.0, "life": 1.1}, xforms, customs, 0.0, 1.1, {"fin": 0.01, "fout": 0.1})
+		g.add(K.mesh("quad"), K.VEIL, MAIN.merged({"mode": 1, "p1": 1.0, "gain": 0.8}), Vector3.UP * 0.2, Vector3.ONE * 9.0, K.FLAT, 0.0, 0.8, {"fin": 0.01, "fout": 0.3})
+		g.add(K.mesh("quad"), K.GLOW, GOLD.merged({"mode": 0, "billboard": true, "p1": 1.6, "gain": 0.7}), from, Vector3.ONE * 2.6, Vector3.ZERO, 0.0, 0.35, {"fin": 0.01, "fout": 0.3})
+	_voice(&"cry_roar", -4.0, 0.8)
+	_voice(&"shield_holy", -5.0, 0.9)
+	_shake(0.09, 0.4)
+
+
+## The end's two blows.
+func stage_beat(index: int, live: Array[Node3D]) -> void:
+	if index == 0:
+		_voice(&"blade_throw", -5.0, 0.7)
+		var most := 6 if K.lean() else 12
+		for foe in live.slice(0, most):
+			var g := root(foot(foe), 0.6, "Grind")
+			if g:
+				g.add(K.mesh("quad"), K.GLOW, GOLD.merged({"mode": 10, "billboard": true, "gain": 1.1}), Vector3.UP * height(foe), Vector3.ONE * (1.6 + Kit.body(foe)), Vector3.ZERO, 0.0, 0.4, {"fin": 0.01, "fout": 0.25})
+		return
+	_voice(&"shield_quake", -1.0, 0.85)
+	_voice(&"thunder", -9.0, 0.8)
+	_shake(0.13, 0.6)
+	var at := _goal
+	var lean := K.lean()
+	var g := root(at, 2.6, "Forehead")
+	if g == null:
+		return
+	g.add(K.mesh("quad"), K.VEIL, MAIN.merged({"mode": 7, "gain": 0.9}), Vector3.UP * 0.16, Vector3.ONE * 6.5, K.FLAT, 0.0, 2.4, {"fin": 0.02, "fout": 0.8, "priority": -1})
+	g.add(K.mesh("quad"), K.VEIL, GOLD.merged({"mode": 1, "p1": 1.3, "p2": 0.5, "gain": 0.75}), Vector3.UP * 0.2, Vector3.ONE * 10.5, K.FLAT, 0.0, 0.95, {"fin": 0.01, "fout": 0.3})
+	g.add(K.mesh("quad"), K.VEIL, MAIN.merged({"mode": 1, "p1": 1.6, "gain": 0.75}), Vector3.UP * 0.22, Vector3.ONE * 13.0, K.FLAT, 0.08, 1.05, {"fin": 0.01, "fout": 0.3})
+	g.add(K.mesh("quad"), K.GLOW, GOLD.merged({"mode": 0, "billboard": true, "p1": 1.5, "gain": 0.55}), Vector3.UP * 1.0, Vector3.ONE * 4.5, Vector3.ZERO, 0.0, 0.3, {"fin": 0.01, "fout": 0.26})
+	# Its scales stick in the ground like shields, leaning away from the blow.
+	var xforms := []
+	var customs := []
+	var n := 9 if lean else 22
 	for i in n:
-		var t := float(i) / float(n)
-		var a := TAU * t
-		var px := sin(a)
-		var py := cos(a)
-		var w := 0.72 if py > 0.0 else 0.72 * (0.25 + 0.75 * pow(py + 1.0, 0.8))
-		var y := py * (0.75 if py > 0.0 else 1.0) + 0.05
-		outline.append(Vector2(px * w, y))
-	var front := 0.09
-	var back := -0.07
-	var centre := Vector3(0, 0.05, front + 0.02)
-	for i in n:
-		var p0 := outline[i]
-		var p1 := outline[(i + 1) % n]
-		var in0 := Vector3(p0.x * 0.8, 0.05 + (p0.y - 0.05) * 0.8, front + 0.015)
-		var in1 := Vector3(p1.x * 0.8, 0.05 + (p1.y - 0.05) * 0.8, front + 0.015)
-		b.tri(centre, in1, in0, SILVER, SILVER, SILVER)
-		b.quad(in0, in1, Vector3(p1.x, p1.y, front), Vector3(p0.x, p0.y, front), STEEL, STEEL)
-		b.tri(Vector3(0, 0.05, back), Vector3(p0.x, p0.y, back), Vector3(p1.x, p1.y, back), NAVY, NAVY, NAVY)
-		b.quad(Vector3(p0.x, p0.y, front), Vector3(p1.x, p1.y, front), Vector3(p1.x * 1.04, p1.y * 1.03, back), Vector3(p0.x * 1.04, p0.y * 1.03, back), TRIM, TRIM.darkened(0.3))
-	b.emit = 0.55
-	var c := Vector3(0, 0.12, front + 0.05)
-	var arms := [Vector3(0, 0.62, 0), Vector3(0.46, 0, 0), Vector3(0, -0.72, 0), Vector3(-0.46, 0, 0)]
-	for k in 4:
-		var tip: Vector3 = c + arms[k]
-		var l: Vector3 = c + (arms[(k + 3) % 4] as Vector3).normalized() * 0.13
-		var r: Vector3 = c + (arms[(k + 1) % 4] as Vector3).normalized() * 0.13
-		b.tri(c + Vector3(0, 0, 0.04), l, tip, Color("fff2b0"), TRIM, TRIM)
-		b.tri(c + Vector3(0, 0, 0.04), tip, r, Color("fff2b0"), TRIM, TRIM)
-	b.ball(c + Vector3(0, 0, 0.04), Vector3(0.16, 0.16, 0.1), Color("fffbe6"), TRIM, 8, 4)
-	b.emit = 0.0
-	_shield_mesh = b.commit()
-	return _shield_mesh
+		var ring := 0 if i % 5 < 2 else 1
+		var a := TAU * (float(i) + 0.4 * K.rand(float(i))) / float(n)
+		var d: float = [3.2, 6.2][ring] + 1.4 * K.rand(float(i) + 0.7)
+		var out := Vector3(sin(a), 0, cos(a))
+		var size := 1.6 + 1.0 * K.rand(float(i) + 3.0)
+		var y := (Vector3.UP + out * (0.2 + 0.3 * K.rand(float(i) + 5.0))).normalized()
+		# (Their faces to the camera, more or less: a back is dark, an edge is nothing.)
+		var x := y.cross(cam_dir + out * 0.45 * (K.rand(float(i) + 6.0) - 0.2)).normalized()
+		xforms.append(Transform3D(Basis(x, y, x.cross(y)).scaled(Vector3.ONE * size), out * d + y * size * 0.32))
+		customs.append(Color(0.02 * d, K.rand(float(i) + 9.0), 0.0))
+	g.swarm(Dragon.shield_mesh(), Dragon.SHIELD, {"springs": 1.0, "life": 2.0, "beat": 0.35}, xforms, customs, 0.0, 2.2, {"fin": 0.01, "fout": 0.1})
+
+
+func _voice(id: StringName, db: float, pitch: float) -> void:
+	if not AudioManager.has_sound(id):
+		return
+	if own:
+		AudioManager.play_sfx(id, db, 0.04, pitch)
+	else:
+		AudioManager.play_sfx_at(center, id, db - 5.0, pitch)
+
+
+func _shake(amount: float, seconds: float) -> void:
+	var cam := SkillFeel._camera(caster) if own else null
+	if cam:
+		cam.feel_shake(Vector3(0.1, 0, 1), minf(amount, ThirdPersonCamera.FEEL_MAX_OFFSET), seconds, 0.12)
+
+
+# ---------------------------------------------------------------------------
+# The dragon's body
+# ---------------------------------------------------------------------------
+
+## It goes with its caster, and trails a little.
+func _follow(delta: float) -> void:
+	var to := Kit.flat(caster.global_position) if is_instance_valid(caster) else center
+	if clock >= Path.REAR + CoilWard.SECS:
+		return
+	center = center.lerp(to, 1.0 - exp(-7.0 * delta))
+	_slow_center = _slow_center.lerp(to, 1.0 - exp(-3.5 * delta))
+
+
+## How thick: whole while it walls and at the end, slim while it goes along.
+func _thick() -> float:
+	var guard := smoothstep(CoilWard.WALL, CoilWard.WALL + 0.9, clock) * (1.0 - smoothstep(CoilWard.SECS - 0.1, CoilWard.SECS + Path.REAR, clock))
+	return lerpf(1.0, SLIM, guard)
+
+
+func _bend(delta: float) -> void:
+	_dragon.global_position = center
+	var turn := wrapf(_head_goal() - _head, -PI, PI)
+	var swift := 13.0 if not _bite.is_empty() else 2.0
+	_head += clampf(turn * (1.0 - exp(-swift * delta)), -9.0 * delta, 9.0 * delta)
+	var thick := _thick()
+	var after := clock - CoilWard.SECS
+	var rest := _rest(thick)
+	var gaze := _gaze(delta)
+	if after >= Path.REAR:
+		if not _left:
+			_left = true
+			_path.plan_leaving(_head, _goal - center, cam_dir)
+			_voice(&"blade_swish", -3.0, 0.6)
+		_path.leave(after)
+	elif clock < Path.LAID:
+		_path.arrive(clock, _head, rest, gaze)
+	else:
+		var rear := smoothstep(0.0, Path.REAR, after)
+		_path.coil(_head, thick, 1.0 - 0.2 * rear, 0.35 * rear)
+		if rear > 0.0:
+			# It draws itself in and lifts its head high over the team.
+			rest = rest.lerp(Path.round_at(_head + 0.4, 3.6, 8.2), rear)
+		elif not _bite.is_empty():
+			var w := _reach_out()
+			var to := _bite_point(rest)
+			gaze = gaze.slerp((to - rest).normalized(), clampf(w * 1.6 + 0.35, 0.0, 1.0)).normalized()
+			rest = rest.lerp(to - gaze * Path.SKULL * 0.9, w)
+		_path.neck(_head, rest, gaze)
+		if after < 0.0:
+			_trail()
+	_dragon.pose(_path.spine, _path.ups)
+	_paint(thick, smoothstep(Path.STRIKE + 0.12, Path.GONE, after))
+
+
+## The coil lags behind a caster on the move, the tail the most.
+func _trail() -> void:
+	var lag := _slow_center - center
+	if lag.length() < 0.02:
+		return
+	lag = lag.limit_length(3.0)
+	for i in range(3, Path.N):
+		_path.spine[i] += lag * (float(i) / float(Path.N))
+
+
+func _paint(thick: float, gone_by: float) -> void:
+	var after := clock - CoilWard.SECS
+	var guard := (1.0 - thick) / (1.0 - SLIM)
+	# The scales go up in a wave from the head, lie down for the guard, bristle at a bite.
+	var up := 0.55 * smoothstep(1.0, 1.2, clock) * (1.0 - smoothstep(CoilWard.WALL, CoilWard.WALL + 0.8, clock))
+	var reached := (clock - 1.1) * 42.0
+	if clock > CoilWard.WALL + 0.8:
+		up = _lift
+		reached = (clock - _wave_from) * 60.0
+	if after > 0.0:
+		up = 0.5
+		reached = after * 170.0
+	var shine := smoothstep(1.0, 1.8, clock) * (1.0 - smoothstep(CoilWard.WALL - 0.3, CoilWard.WALL + 0.6, clock)) + 0.7 * smoothstep(0.1, 0.5, after)
+	_dragon.look(thick, clock, _jaw, gone_by, Vector4(0.16, reached, up, shine), lerpf(1.0, SOLID, guard), lerpf(0.86, SOLID_NEAR, guard))
+
+
+## Where its head lies when it is at rest: raised over the coil, looking outwards.
+func _rest(thick: float) -> Vector3:
+	var guard := (1.0 - thick) / (1.0 - SLIM)
+	return Path.round_at(_head + 0.62, 5.7, lerpf(4.3, 3.2, guard) + 0.16 * sin(clock * 1.7))
+
+
+func _head_goal() -> float:
+	if not _bite.is_empty():
+		var foe := (_bite.foe as WeakRef).get_ref() as Node3D
+		if is_instance_valid(foe):
+			var to := foe.global_position - center
+			return atan2(to.x, to.z) - 0.7
+	return _home + 0.22 * sin(clock * 0.45)
+
+
+## Its eyes go to the nearest foe within what the neck allows, else they wander.
+func _gaze(delta: float) -> Vector3:
+	var ahead := _head + 1.25
+	var want := 0.3 * sin(clock * 0.7)
+	var near := INF
+	for id in _attackers:
+		var foe := ((_attackers[id] as Array)[0] as WeakRef).get_ref() as Node3D
+		if is_instance_valid(foe):
+			var to := foe.global_position - center - Path.round_at(_head + 0.62, 5.7, 0.0)
+			if to.length() < near:
+				near = to.length()
+				want = clampf(wrapf(atan2(to.x, to.z) - ahead, -PI, PI), -0.8, 0.8)
+	_look = lerpf(_look, want, 1.0 - exp(-4.0 * delta))
+	var jaw := 0.04 + 0.04 * sin(clock * 1.7)
+	var after := clock - CoilWard.SECS
+	if clock < 1.2:
+		jaw = 0.6
+	elif after > 0.0:
+		jaw = 1.0 - smoothstep(Path.REAR, Path.REAR + 0.4, after) * 0.7
+	elif not _bite.is_empty():
+		jaw = 1.0 - smoothstep(BITE_SNAP - 0.05, BITE_SNAP + 0.03, float(_bite.t))
+	_jaw = lerpf(_jaw, jaw, 1.0 - exp(-22.0 * delta))
+	return Path.round_at(ahead + _look, 1.0, -0.12 + 0.05 * sin(clock * 1.1)).normalized()
+
+
+# ---------------------------------------------------------------------------
+# Whoever strikes the guarded
+# ---------------------------------------------------------------------------
+
+func _on_blow(_unit: Node, source: Node, _nothing: bool) -> void:
+	if gone or _released or source == null or not is_instance_valid(source) or not (source is Node3D):
+		return
+	var foe := source as Node3D
+	_attackers[foe.get_instance_id()] = [weakref(foe), clock]
+	if ward.walled() and not _hits.is_empty():
+		var to := foe.global_position + Vector3.UP * 1.2 - center
+		to = Vector3(to.x / DOME_R, maxf(to.y / DOME_H, 0.1), to.z / DOME_R).normalized()
+		# One plate at a time flares: a crowd does not make it a lamp.
+		for hit in _hits:
+			if hit.w < 0.16 and Vector3(hit.x, hit.y, hit.z).dot(to) > 0.9:
+				return
+		_hits[_hit_next] = Vector4(to.x, to.y, to.z, 0.0)
+		_hit_next = (_hit_next + 1) % _hits.size()
+		if own:
+			_voice(&"defend", -13.0, 1.15)
+
+
+func _think_bite(delta: float) -> void:
+	if _released:
+		return
+	if not _bite.is_empty():
+		_bite.t = float(_bite.t) + delta
+		if not bool(_bite.struck) and float(_bite.t) >= BITE_SNAP:
+			_bite.struck = true
+			_snap(_bite.foe as WeakRef)
+		if float(_bite.t) >= BITE_TIME:
+			_bite = {}
+		return
+	_lift = maxf(0.0, _lift - delta * 0.9)
+	if clock < _bite_at or clock > CoilWard.SECS - BITE_TIME - 0.1:
+		return
+	var best: Node3D = null
+	var least := INF
+	for id: int in _attackers.keys():
+		var entry: Array = _attackers[id]
+		var foe := (entry[0] as WeakRef).get_ref() as Node3D
+		if clock - float(entry[1]) > 1.6 or not is_instance_valid(foe):
+			_attackers.erase(id)
+			continue
+		if not Kit.valid(caster, by_hero, foe):
+			continue
+		var to := Kit.flat(foe.global_position) - center
+		if to.length() > BITE_REACH:
+			continue
+		var turn := absf(wrapf(atan2(to.x, to.z) - 0.7 - _head, -PI, PI))
+		if turn < least:
+			least = turn
+			best = foe
+	if best == null:
+		return
+	_bite_at = clock + BITE_EVERY
+	_bite = {"foe": weakref(best), "t": 0.0, "struck": false}
+	_lift = 0.4
+	_wave_from = clock
+
+
+func _snap(ref: WeakRef) -> void:
+	var foe := ref.get_ref() as Node3D
+	if not is_instance_valid(foe) or not Kit.valid(caster, by_hero, foe):
+		return
+	bites += 1
+	var key := foe.get_instance_id()
+	bitten[key] = float(bitten.get(key, 0.0)) + BITE
+	var at := foot(foe)
+	var tall := height(foe)
+	Kit.deal(caster, by_hero, foe, total_mult * BITE, c_main, Kit.strike(skill, {}))
+	if not shown:
+		return
+	_voice(&"shield_bash", -7.0, 0.85)
+	Kit.with_room(own, func():
+		var g := root(at, 0.5, "Bite")
+		if g:
+			g.add(K.mesh("quad"), K.GLOW, GOLD.merged({"mode": 10, "billboard": true, "gain": 1.2}), Vector3.UP * tall, Vector3.ONE * 2.1, Vector3.ZERO, 0.0, 0.35, {"fin": 0.01, "fout": 0.2})
+			g.add(K.mesh("quad"), K.VEIL, MAIN.merged({"mode": 1, "p1": 0.9, "gain": 0.8}), Vector3.UP * 0.2, Vector3.ONE * 2.4, K.FLAT, 0.0, 0.4, {"fin": 0.01, "fout": 0.2}))
+
+
+## 0 at rest .. 1 its teeth in the foe: drawn back a little, out like a spring, and home.
+func _reach_out() -> float:
+	var t := float(_bite.t)
+	if t < BITE_SNAP - 0.14:
+		return -0.12 * sin(t / (BITE_SNAP - 0.14) * PI * 0.5)
+	if t < BITE_SNAP:
+		var k := (t - BITE_SNAP + 0.14) / 0.14
+		return lerpf(-0.12, 1.0, k * k * (3.0 - 2.0 * k))
+	return 1.0 - smoothstep(BITE_SNAP + 0.07, BITE_TIME, t)
+
+
+## Where it bites, from the coil's middle; the last place when the foe is gone.
+func _bite_point(rest: Vector3) -> Vector3:
+	var foe := (_bite.foe as WeakRef).get_ref() as Node3D
+	if is_instance_valid(foe) and foe.is_inside_tree():
+		_bite["at"] = Kit.hit_point(foe) - center
+	var at: Vector3 = _bite.get("at", rest)
+	var reach := at - rest
+	return rest + reach.limit_length(7.5)
+
+
+# ---------------------------------------------------------------------------
+# The dome and the small shields
+# ---------------------------------------------------------------------------
+
+func _dome_gone() -> float:
+	return smoothstep(CoilWard.WALL - 0.15, CoilWard.WALL + 0.5, clock)
+
+
+func _draw_dome(delta: float) -> void:
+	if not is_instance_valid(_dome):
+		return
+	if clock > CoilWard.WALL + 0.55:
+		_dome.queue_free()
+		return
+	_dome.visible = clock > 0.75
+	_dome.global_position = center
+	for i in _hits.size():
+		_hits[i].w += delta
+	_dome_mat.set_shader_parameter("clock", clock)
+	_dome_mat.set_shader_parameter("rise", clampf((clock - 0.8) / 0.7, 0.0, 1.0))
+	_dome_mat.set_shader_parameter("gone", _dome_gone())
+	_dome_mat.set_shader_parameter("hits", _hits)
+
+
+func _open_orbit() -> void:
+	var multi := MultiMesh.new()
+	multi.transform_format = MultiMesh.TRANSFORM_3D
+	multi.use_colors = true
+	multi.use_custom_data = true
+	multi.mesh = Dragon.shield_mesh()
+	multi.instance_count = MAX_ORBIT
+	multi.visible_instance_count = 0
+	for i in MAX_ORBIT:
+		multi.set_instance_color(i, Color.WHITE)
+		multi.set_instance_custom_data(i, Color(0, 0, 0, 0))
+	_orbit = MultiMeshInstance3D.new()
+	_orbit.name = "CoilShields"
+	_orbit.multimesh = multi
+	_orbit.material_override = Dragon.shield_material({"fade": 0.0})
+	_orbit.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	_orbit.custom_aabb = AABB(Vector3(-60, -4, -60), Vector3(120, 20, 120))
+	add_child(_orbit)
+	_orbit.global_transform = Transform3D.IDENTITY
+	VfxBudget.track_decoration(_orbit)
+
+
+## Two small scales circle each guarded friend (one each for a large team).
+func _draw_orbit(delta: float) -> void:
+	if not is_instance_valid(_orbit):
+		return
+	_count_in -= delta
+	if _count_in <= 0.0:
+		_count_in = 0.3
+		_guarded = ward.guarded()
+	var fade := smoothstep(0.5, 1.2, clock) * (1.0 - smoothstep(CoilWard.SECS - 0.4, CoilWard.SECS, clock))
+	_orbit.visible = fade > 0.0
+	if fade <= 0.0:
+		return
+	var multi := _orbit.multimesh
+	var each := 2 if _guarded.size() * 2 <= MAX_ORBIT and not K.lean() else 1
+	var n := 0
+	for unit in _guarded:
+		if n + each > MAX_ORBIT:
+			break
+		if not is_instance_valid(unit) or not unit.is_inside_tree() or not unit.is_visible_in_tree():
+			continue
+		for j in each:
+			var a := clock * 2.4 + float(n) * 1.7 + PI * float(j)
+			var out := Vector3(sin(a), 0, cos(a))
+			var at := unit.global_position + out * 0.95 + Vector3.UP * (1.15 + 0.1 * sin(clock * 3.0 + float(n)))
+			multi.set_instance_transform(n, Transform3D(Basis(Vector3.UP, a).scaled(Vector3.ONE * 0.62), at))
+			n += 1
+	multi.visible_instance_count = n
+	(_orbit.material_override as ShaderMaterial).set_shader_parameter("fade", fade * 0.92)

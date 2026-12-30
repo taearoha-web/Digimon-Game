@@ -684,10 +684,11 @@ func _tick_hots(delta: float) -> void:
 # ---------------------------------------------------------------------------
 
 func take_damage(raw: float, attacker: Node = null) -> void:
-	if _dead or not is_inside_tree():
+	if _dead or not is_inside_tree() or CoilWard.blocks(self, attacker):
 		return
 	_since_hit = 0.0
 	var amount := maxi(1, int(round(HeroStats.mitigate(raw, float(pstats.get("def", 0.0)) * (1.0 + _book.total("def"))) * PetData.TAKEN)))
+	amount = CoilWard.soften(self, amount, attacker, _book.buffs)
 	amount = BuffBook.absorb(_book.buffs, amount)
 	if attacker is Rival and (attacker as Rival).war_scale > 1.0:
 		amount = BurstGuard.take(get_instance_id(), amount, max_hp)
