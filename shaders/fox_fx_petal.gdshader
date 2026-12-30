@@ -8,6 +8,8 @@ uniform float life = 3.6;
 // 0 rising to `goal` in a slow spiral, 1 drawn into `goal`.
 uniform float draw_in = 0.0;
 uniform vec3 goal = vec3(0.0, 60.0, 0.0);
+// The size of the fox against the world boss (its little summoned kin: under 1).
+uniform float unit = 1.0;
 // The middle of the body they leave.
 uniform vec3 heart = vec3(0.0, 6.0, 0.0);
 varying vec2 v_uv;
@@ -24,10 +26,10 @@ void vertex() {
 		float go = k * k * (1.6 - 0.6 * k);
 		at = mix(from, goal, go);
 		float turn = go * 5.0 + seed * FULL;
-		float r = (1.5 + 5.5 * seed) * sin(min(k * 1.25, 1.0) * 3.14159);
+		float r = (1.5 + 5.5 * seed) * unit * sin(min(k * 1.25, 1.0) * 3.14159);
 		at += vec3(cos(turn) * r, 0.0, sin(turn) * r);
-		at.y += sin(k * 9.0 + seed * 20.0) * 0.6;
-		at += normalize(from - heart + vec3(0.001)) * (1.0 - exp(-t * 2.5)) * 2.0 * (1.0 - go);
+		at.y += sin(k * 9.0 + seed * 20.0) * 0.6 * unit;
+		at += normalize(from - heart + vec3(0.001)) * (1.0 - exp(-t * 2.5)) * 2.0 * unit * (1.0 - go);
 	} else {
 		float go = k * k;
 		float turn = go * 4.0;

@@ -7,6 +7,7 @@ const BASE_SHARE := 0.8
 const FEED_SHARE := 0.1
 const MAX_FED := 4
 ## The meta that keeps a summon out of the fusion (the Titan of the ★500 buff).
+## The nine-tailed fox of the Chatur skill is spared as well (FoxSummon.is_fox).
 const KEEP_META := &"ascend_titan"
 const RUSH := 0.7
 const FORM := 0.45
@@ -129,7 +130,7 @@ func _feedable(s: Variant) -> bool:
 	if s == null or not is_instance_valid(s) or (s as Node).is_queued_for_deletion():
 		return false
 	var node := s as Node3D
-	if node == null or node.has_meta(KEEP_META) or node.get("_fading") == true or node.get("_expired") == true:
+	if node == null or node.has_meta(KEEP_META) or FoxSummon.is_fox(node) or node.get("_fading") == true or node.get("_expired") == true:
 		return false
 	return node.has_method("is_dead") and not node.is_dead()
 

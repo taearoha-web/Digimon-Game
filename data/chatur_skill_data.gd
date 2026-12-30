@@ -28,7 +28,7 @@ const IDS := {
 }
 const NAMES := {
 	&"warrior": "ดาบราชันโลกันตร์", &"muaythai": "พยัคฆ์เพลิงล้างกัลป์", &"priest": "พรหมรังสีจตุรพักตร์",
-	&"gunslinger": "อสนีบาตพิฆาตสวรรค์", &"archer": "ครุฑมรกตถล่มฟ้า", &"summoner": "นาคราชเจ็ดเศียร",
+	&"gunslinger": "อสนีบาตพิฆาตสวรรค์", &"archer": "ครุฑมรกตถล่มฟ้า", &"summoner": "อัญเชิญจิ้งจอกเก้าหาง",
 	&"lunar": "จันทรเทวีจุติ", &"lancer": "วชิระอินทราพิโรธ", &"mage": "มหาเวทอนันตจักรวาล",
 	&"assassin": "เคียวมัจจุราชเงา", &"bard": "คีตาคนธรรพ์สวรรค์", &"defender": "จตุโลกบาลผนึกฟ้า",
 	&"darklord": "บัลลังก์พญายมราช", &"mechanic": "จักรวิษณุกรรม", &"parasol": "เมขลาล่อแก้ว",
@@ -40,7 +40,7 @@ const SCENES := {
 	&"priest": "พรหมสี่หน้าปรากฏบนฟ้า รังสีศักดิ์สิทธิ์สาดลง 3 ระลอก แล้วบัวแก้วยักษ์บานระเบิดแสง",
 	&"gunslinger": "เทพอสนีกางวงเวทสายฟ้า อสนีบาตฟาดลง 3 ระลอก แล้วยิงลำแสงสายฟ้ายักษ์ลงกลางผนึก",
 	&"archer": "พญาครุฑมรกตยักษ์กางปีก ขนครุฑศรมรกตโปรยลง 3 ระลอก แล้วครุฑโฉบดิ่งลงกลางผนึก",
-	&"summoner": "นาคราชเจ็ดเศียรผุดจากวังวนสมุทร เศียรนาคฉกลง 3 ระลอก แล้วคลื่นยักษ์ถล่มทั้งผนึก",
+	&"summoner": "โคมไฟจิ้งจอกเก้าดวงเปิดประตูศาลแห่งแสง จิ้งจอกเก้าหางกระโจนลงกลางศัตรู แล้วอยู่สู้เคียงข้าง",
 	&"lunar": "จันทรเทวียักษ์ลอยเหนือสนาม ใบมีดเสี้ยวจันทร์หมุนกวาด 3 ระลอก แล้วจันทร์เพ็ญดวงยักษ์ร่วงลงกลางผนึก",
 	&"lancer": "เทพอินทราชูวชิระเหนือช้างเอราวัณ หอกสายฟ้าพุ่งลง 3 ระลอก แล้ววชิระยักษ์ฟาดลงกลางผนึก",
 	&"mage": "วงเวทอนันต์ซ้อนกันหลายชั้น ลูกเวทธาตุถล่ม 3 ระลอก แล้วดาวเวทยักษ์ระเบิดเป็นซูเปอร์โนวา",
@@ -55,10 +55,14 @@ const SCENES := {
 ## A class whose skill has a shape of its own (ChaturUlt.stage_*: no seal, no four pillars, no
 ## three waves): its blows in order, [seconds after the release, share of the whole
 ## multiplier, which of its two FX it carries (0 or 1)]. The shares add up to 1.
+## (The Summoner's is a creature: its entry is the blow of the fox's landing alone, half of the
+## whole; the rest comes over the minute it fights, FoxSummon.SHARE.)
 const BEATS := {
+	&"summoner": [[0.55, 0.5, 1]],
 }
 ## What such a skill does, in its own words (desc).
 const HOW := {
+	&"summoner": "ไฟจิ้งจอกเก้าดวงเปิดประตูศาลข้างตัว จิ้งจอกเก้าหางตัวเดียวกับบอสโลกแต่ตัวเท่าคนกระโจนลงกลางศัตรู กระแทกศัตรูในรัศมี 8 ม. จากจุดที่ลง (สูงสุด 12 ตัว) ดาเมจ 50% ของพลังสกิล มึน 2 วิ เกราะแตก 25% นาน 8 วิ • แล้วอยู่สู้เคียงข้าง 60 วิ (มีได้ทีละ 1 ตัว) กัดศัตรูและใช้ท่าของบอสโลกสลับกัน 5 ท่า โดนได้ท่าละไม่เกิน 12 ตัว ท่าละ 4-6% ของพลังสกิล: กรงเล็บฉีกจันทร์ ฝนเพลิงจิ้งจอก เก้าหางฟาดพสุธา (ช้าลง 1.5 วิ) ปลุกวิญญาณจิ้งจอก ลำแสงเก้าหางล้างผลาญ • ก่อนจากไปร่ายจันทร์สีเลือดล้างภพใส่ศัตรูรอบตัว 35% ของพลังสกิล • ตัวโตขึ้นตามดาวสกิล สูงสุด 1.5 เท่า สู้กับผู้เล่นอื่นได้ และถูกโจมตีจนล้มก่อนเวลาได้",
 }
 
 const FX := {
@@ -82,7 +86,7 @@ const FX := {
 const COLORS := {
 	"chatur_infernal_sovereign": ["ff2a40", "fff0c8", "3a0610"], "chatur_kalpa_tiger": ["ff8a1a", "fff2c0", "4a1606"],
 	"chatur_brahma_radiance": ["ffd93d", "ffffff", "6a4a10"], "chatur_thunderbolt": ["b0ff2a", "f8ffe0", "1a3a08"],
-	"chatur_emerald_garuda": ["2ad04a", "f0ffe8", "063a14"], "chatur_naga_king": ["1ab8a6", "e8fffb", "04302c"],
+	"chatur_emerald_garuda": ["2ad04a", "f0ffe8", "063a14"], "chatur_naga_king": ["ff6e48", "fff3dc", "4a0e1c"],
 	"chatur_moon_goddess": ["6ad0ff", "f4fbff", "10284a"], "chatur_indra_vajra": ["3a78ff", "f0f6ff", "0a1a5a"],
 	"chatur_infinite_arcana": ["9a48ff", "f6eeff", "1e0a4a"], "chatur_shadow_reaper": ["e02aa0", "ffe6f6", "24041c"],
 	"chatur_gandharva": ["ffa8e0", "fff8fc", "5a1a4a"], "chatur_four_guardians": ["a8d8ff", "ffffff", "1a3060"],

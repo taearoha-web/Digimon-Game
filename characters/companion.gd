@@ -319,7 +319,7 @@ func _summon(skill: Dictionary, mult: float) -> void:
 	var count := int(spec.get("count", 1))
 	var p_rank := maxi(1, int(_party_profile().get("skills", {}).get(ClassData.rank_id(skill), 1)))
 	for i in count:
-		if _summons.size() >= SUMMON_LIMIT:
+		if FoxSummon.others(_summons) >= SUMMON_LIMIT:
 			break
 		var s := Summon.new()
 		s.setup(self, String(skill.id), spec, mult * HeroStats.SKILL_POWER, i, count, p_rank)
@@ -1192,7 +1192,7 @@ func _shape_score(skill: Dictionary, distance: float, hero_hp: float) -> float:
 	match String(skill.shape):
 		"summon":
 			# A summoner companion fights through its creatures: call them as soon as there is a fight.
-			if not _in_combat() or _summons_alive(String(skill.id)) > 0 or _summons.size() >= SUMMON_LIMIT:
+			if not _in_combat() or _summons_alive(String(skill.id)) > 0 or FoxSummon.others(_summons) >= SUMMON_LIMIT:
 				return 0.0
 			return 9.0 + float(skill.get("mult", 1.0)) * 0.2
 		"self":

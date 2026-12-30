@@ -124,7 +124,7 @@ func build(target_height: float) -> void:
 	model = Node3D.new()
 	model.name = "NineTailFox"
 	add_child(model)
-	body_mesh = NineTailFox.body()
+	body_mesh = _body()
 	model.add_child(body_mesh)
 	mat = body_mesh.material_override as ShaderMaterial
 	if GameSettings.world_shadows():
@@ -148,6 +148,11 @@ func build(target_height: float) -> void:
 	current = "idle"
 	_draw(0.0)
 	set_process(true)
+
+
+## The mesh it wears.
+func _body() -> MeshInstance3D:
+	return NineTailFox.body()
 
 
 ## A pose's channels (made once).
@@ -523,7 +528,7 @@ func _draw(delta: float) -> void:
 	_advance(delta)
 	_breeze += delta
 	_liven(delta)
-	var c := _now
+	var c := _carried()
 	var breath := sin(_breeze * 1.7)
 	var calm := 1.0 - c[Ch.LIMP] * 0.7
 	var shake := c[Ch.SHAKE]
@@ -555,7 +560,7 @@ func _draw(delta: float) -> void:
 	for leg: Array in [[NineTailFox.FL, chest, Ch.LX, 0.0], [NineTailFox.FR, chest, Ch.RX, PI], [NineTailFox.HL, root, Ch.HLX, PI], [NineTailFox.HR, root, Ch.HRX, 0.0]]:
 		var bone: int = leg[0]
 		var ch: int = leg[2]
-		var foot := NineTailFox.PIVOT[bone + 2] + Vector3(c[ch], c[ch + 1] + maxf(0.0, sin(_step_phase + float(leg[3]))) * 0.75 * walk, c[ch + 2])
+		var foot := NineTailFox.PIVOT[bone + 2] + Vector3(c[ch], c[ch + 1], c[ch + 2]) + _tread(bone, float(leg[3]), walk)
 		_limb(bone, leg[1], foot, c[ch + 3] if bone < NineTailFox.HL else 0.0)
 	for b in NineTailFox.BONES:
 		var t := _xf[b]
@@ -572,6 +577,16 @@ func _draw(delta: float) -> void:
 	mat.set_shader_parameter("blink", clampf(maxf(_blink, c[Ch.LID]), 0.0, 1.0))
 	mat.set_shader_parameter("blaze", maxf(c[Ch.BLAZE], 0.75 if enraged else 0.0))
 	mat.set_shader_parameter("charge", c[Ch.CHARGE])
+
+
+## The channels as they are drawn now (a body that runs lays its gait over the pose).
+func _carried() -> PackedFloat32Array:
+	return _now
+
+
+## How far a paw is off its place: lifted in turn as it steps round on the spot.
+func _tread(_bone: int, beat: float, walk: float) -> Vector3:
+	return Vector3(0, maxf(0.0, sin(_step_phase + beat)) * 0.75 * walk, 0)
 
 
 ## Blinks, twitching ears, the flinch dying away, the drag of a turn.
@@ -598,7 +613,7 @@ func _liven(delta: float) -> void:
 ## The nine curves: the crown they are carried in, bent toward the beam's ring, a strike or
 ## the ground, with the wave running up each one in its own time.
 func _draw_tails(delta: float, root: Transform3D) -> void:
-	var c := _now
+	var c := _carried()
 	var lean := Basis.IDENTITY.slerp(root.basis.orthonormalized(), 0.35)
 	var from := root * NineTailFox.TAIL_ROOT
 	var wave := c[Ch.WAVE]
