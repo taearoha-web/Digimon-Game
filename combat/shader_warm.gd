@@ -93,6 +93,9 @@ const MESH_SHADERS: Array[String] = [
 	"res://shaders/parasol_paper.gdshader",
 	"res://shaders/parasol_petal.gdshader",
 	"res://shaders/parasol_silk.gdshader",
+	# The Assassin's พายุกลีบโลหิต (combat/chatur_ult/_blood_petals.gd): silk, the shade.
+	"res://shaders/chatur_petals_silk.gdshader",
+	"res://shaders/chatur_petals_shade.gdshader",
 ]
 ## Shaders only one zone draws: warmed when that zone loads, not on every zone (each costs
 ## the first load in the village time on a phone: the heaven realm's five added about a
@@ -156,6 +159,11 @@ const INSTANCED_SHADERS: Array[String] = [
 	"res://shaders/parasol_paper.gdshader",
 	"res://shaders/parasol_petal.gdshader",
 	"res://shaders/parasol_silk.gdshader",
+	# พายุกลีบโลหิต's petals, cuts and lilies.
+	"res://shaders/chatur_petals.gdshader",
+	"res://shaders/chatur_petals_omen.gdshader",
+	"res://shaders/chatur_petals_cut.gdshader",
+	"res://shaders/chatur_petals_lily.gdshader",
 ]
 ## Seconds the samples stay drawn.
 const HOLD := 0.4

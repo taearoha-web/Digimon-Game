@@ -180,6 +180,7 @@ const GROUPS := {
 ## Elite gestures add distinct weight transfer and controlled follow-through.
 ## twist, lift, step, crouch; applied to the visual rig only, never the actor.
 const ELITE_MOTION := {
+	"chatur_shadow_reaper": ["draw_cut", .18, .0, .0, .20],
 	"grand_cross": ["storm_spin", .24, .03, .08, .10],
 	"sword_of_justice": ["cleave", -.24, .04, .24, .10],
 	"godly_shield": ["shield", .08, .02, .08, .07],
@@ -270,6 +271,9 @@ static func cue_for(skill: Dictionary) -> Dictionary:
 		result.elite = true
 		result.twist = 0.18
 		result.crouch = 0.08
+		if id == "chatur_shadow_reaper":
+			# Low over the blade, until the body comes apart into petals.
+			result.crouch = 0.2
 		if id == "celestial_swordfall":
 			result.recovery = 3.4
 			result.sky_sword = true
