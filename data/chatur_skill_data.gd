@@ -31,7 +31,7 @@ const NAMES := {
 	&"gunslinger": "อสนีบาตพิฆาตสวรรค์", &"archer": "ครุฑมรกตถล่มฟ้า", &"summoner": "นาคราชเจ็ดเศียร",
 	&"lunar": "จันทรเทวีจุติ", &"lancer": "วชิระอินทราพิโรธ", &"mage": "มหาเวทอนันตจักรวาล",
 	&"assassin": "เคียวมัจจุราชเงา", &"bard": "คีตาคนธรรพ์สวรรค์", &"defender": "จตุโลกบาลผนึกฟ้า",
-	&"darklord": "บัลลังก์พญายมราช", &"mechanic": "จักรวิษณุกรรม", &"parasol": "เมขลาล่อแก้ว",
+	&"darklord": "บัลลังก์พญายมราช", &"mechanic": "จักรวิษณุกรรม", &"parasol": "ผีเสื้อแก้วพันตัว",
 }
 
 const SCENES := {
@@ -49,16 +49,18 @@ const SCENES := {
 	&"defender": "ท้าวจตุโลกบาลทั้งสี่ยืนเฝ้าสี่ทิศ โล่ยักษ์ทุบลง 3 ระลอก แล้วโล่ทั้งสี่ประกบกดทับกลางผนึก",
 	&"darklord": "พญายมราชผงาดจากประตูนรก โซ่นรกฟาดลง 3 ระลอก แล้วตราพิพากษายมโลกระเบิดทั้งผนึก",
 	&"mechanic": "วิษณุกรรมหมุนจักรเทพยักษ์ เฟืองแสงพุ่งตัด 3 ระลอก แล้วจักรเทพทุบลงกลางผนึก",
-	&"parasol": "นางมณีเมขลายักษ์ลอยเหนือสมุทรเมฆ ชูแก้ววิเศษส่องสายฟ้าสายรุ้งฟาดลง 3 ระลอก แล้วฉัตรแก้วยักษ์ร่วงลงกลางผนึก",
+	&"parasol": "ร่มกางเป็นปีกผีเสื้อแก้วยักษ์ ผีเสื้อแก้วนับพันบินเกาะศัตรูทุกตัว พอหุบร่มก็แตกระเบิดพร้อมกัน",
 }
 
 ## A class whose skill has a shape of its own (ChaturUlt.stage_*: no seal, no four pillars, no
 ## three waves): its blows in order, [seconds after the release, share of the whole
 ## multiplier, which of its two FX it carries (0 or 1)]. The shares add up to 1.
 const BEATS := {
+	&"parasol": [[2.55, 0.08, 0], [2.95, 0.08, 0], [3.35, 0.09, 0], [4.0, 0.55, 1], [4.5, 0.2, 0]],
 }
 ## What such a skill does, in its own words (desc).
 const HOW := {
+	&"parasol": "ร่มกางออกเป็นปีกผีเสื้อแก้วยักษ์ ผีเสื้อแก้วนับพันบินวนเป็นสายแล้วเกาะศัตรูในระยะ 12 เมตรพร้อมกันสูงสุด 12 ตัว · เรืองแสงพร้อมกัน 3 จังหวะ รวม 25% ของพลังสกิล (ช้าลง 1 วิ ทุกจังหวะ) · หุบร่มดังกริ๊ก ผีเสื้อทุกตัวแตกระเบิดพร้อมกัน 55% (มึน 2 วิ เกราะแตก 25% นาน 8 วิ) · เศษแก้วพุ่งรวมเป็นผีเสื้อยักษ์กลางวงแล้วระเบิดซ้ำ 20% (ช้าลง 1 วิ) · ทุกตัวที่โดนรับดาเมจเต็มทุกจังหวะ ไม่หารกัน",
 }
 
 const FX := {
@@ -87,7 +89,7 @@ const COLORS := {
 	"chatur_infinite_arcana": ["9a48ff", "f6eeff", "1e0a4a"], "chatur_shadow_reaper": ["e02aa0", "ffe6f6", "24041c"],
 	"chatur_gandharva": ["ffa8e0", "fff8fc", "5a1a4a"], "chatur_four_guardians": ["a8d8ff", "ffffff", "1a3060"],
 	"chatur_lord_yama": ["d0183a", "ffb8b0", "140208"], "chatur_vishvakarman": ["ffb43c", "fff4d8", "3a2008"],
-	"chatur_mekhala": ["5affc8", "f4fffa", "06363a"],
+	"chatur_mekhala": ["8f6cff", "eef8ff", "141a5c"],
 }
 
 static var _pools := {}

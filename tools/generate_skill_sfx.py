@@ -31,6 +31,10 @@ generate_placeholder_audio.py). Each file is a short 22 kHz mono WAV under 40 KB
   parasol_dance    a little ranat waltz (the dances)
   parasol_beam     a chord of light swelling and holding (the beams)
   parasol_drop     a falling whoosh, a great soft thump and a temple bell (the great umbrellas)
+  Its thousand glass butterflies (combat/chatur_ult/chatur_mekhala.gd):
+  glass_note    a struck wine glass (the three pulses, each a step higher)
+  glass_click   an umbrella snapped shut (the held breath before the end)
+  glass_shatter a pane of glass blown out and its splinters raining down
   The Parasol's held beam (ParasolBeam):
   beam_gather   petals of light drawn in to the umbrella's tip (a rising glass shimmer)
   beam_hold     the beam's note, a seamless loop (LOOPS): a warm glass chord with a bright air
@@ -387,6 +391,37 @@ def parasol_drop(b):
     metal(b, 0.1, note_freq("D5"), 0.2, decay=0.78, partials=((1.0, 1.0), (2.0, 0.55), (2.76, 0.4), (4.1, 0.18)))
     flutter(b, 0.2, 0.5, 0.22, rate=22, lowpass=0.3)
 
+def glass(b, start, freq, vol, decay):
+    """A struck wine glass: a pure note with a high, quick shimmer over it."""
+    for ratio, amp, d in ((1.0, 1.0, 1.0), (2.76, 0.32, 0.55), (5.4, 0.16, 0.3), (1.004, 0.5, 0.9)):
+        tone(b, R, start, decay * d, freq * ratio, "sine", vol * amp, a=0.002, d=decay * d * 0.3, s=0.45, r=decay * d * 0.62)
+
+
+def glass_note(b):
+    glass(b, 0.0, note_freq("A5"), 0.42, 0.8)
+    glass(b, 0.0, note_freq("E6"), 0.16, 0.6)
+    noise_burst(b, R, 0.0, 0.02, 0.2, decay=160, lowpass=0.9)
+
+
+def glass_click(b):
+    noise_burst(b, R, 0.0, 0.05, 0.5, decay=70, lowpass=0.3)
+    noise_burst(b, R, 0.045, 0.02, 1.0, decay=260, lowpass=0.95)
+    tone(b, R, 0.045, 0.07, 1500, "sine", 0.5, 900, a=0.001, d=0.02, s=0.3, r=0.04)
+    tone(b, R, 0.05, 0.12, 190, "sine", 0.6, 100, a=0.001, d=0.04, s=0.3, r=0.07)
+    glass(b, 0.055, note_freq("E7"), 0.1, 0.32)
+
+
+def glass_shatter(b):
+    noise_burst(b, R, 0.0, 0.16, 1.0, decay=24, lowpass=0.95)
+    tone(b, R, 0.0, 0.34, 130, "sine", 0.7, 48, a=0.001, d=0.1, s=0.5, r=0.2)
+    rng = random.Random(31)
+    for k in range(26):
+        at = 0.64 * (k / 26.0) ** 1.7 + rng.uniform(0.0, 0.03)
+        fall = 1.0 - 0.75 * at / 0.7
+        glass(b, at, rng.uniform(1500.0, 5200.0), 0.2 * fall, rng.uniform(0.08, 0.26))
+        noise_burst(b, R, at, 0.02, 0.32 * fall, decay=200, lowpass=0.95)
+
+
 def beam_gather(b):
     for k, n in enumerate(["A4", "C#5", "E5", "A5", "C#6", "E6"]):
         tone(b, R, 0.05 * k, 0.42 - 0.03 * k, note_freq(n), "sine", 0.11, a=0.05, d=0.05, s=0.8, r=0.14)
@@ -436,6 +471,7 @@ SOUNDS = {
     "parasol_petal": parasol_petal, "parasol_rainbow": parasol_rainbow, "parasol_open": parasol_open,
     "parasol_spin": parasol_spin, "parasol_rain": parasol_rain, "parasol_dance": parasol_dance,
     "parasol_beam": parasol_beam, "parasol_drop": parasol_drop,
+    "glass_note": glass_note, "glass_click": glass_click, "glass_shatter": glass_shatter,
     "beam_gather": beam_gather, "beam_hold": beam_hold, "beam_end": beam_end,
 }
 

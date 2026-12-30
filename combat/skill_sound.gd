@@ -53,12 +53,12 @@ const FAMILIES := {
 	# umbrella's thump and bell.
 	&"parasol_petal": ["petal_bolt", "celestial_petal", "thousand_petal_lance"],
 	&"parasol_rainbow": ["rainbow_bolt"],
-	&"parasol_open": ["umbrella_shade", "silken_canopy", "heavenly_canopy", "jade_canopy"],
+	&"parasol_open": ["umbrella_shade", "silken_canopy", "heavenly_canopy", "jade_canopy", "chatur_mekhala"],
 	&"parasol_spin": ["petal_whirl", "blossom_tempest", "hundred_blossom_vortex", "flying_parasol", "twin_parasols", "nine_parasols", "petal_blizzard"],
 	&"parasol_rain": ["petal_rain", "star_petal_rain", "rain_dance"],
 	&"parasol_dance": ["rainbow_waltz", "sky_dancer", "undying_blossom"],
 	&"parasol_beam": ["prism_ray", "aurora_ray"],
-	&"parasol_drop": ["grand_parasol", "blossom_heaven", "sky_of_umbrellas", "rain_goddess_parasol", "myriad_parasol_heaven", "chatur_mekhala"],
+	&"parasol_drop": ["grand_parasol", "blossom_heaven", "sky_of_umbrellas", "rain_goddess_parasol", "myriad_parasol_heaven"],
 }
 ## The gunslinger's basic shot: the right pistol a touch lower than the left (base pitch),
 ## each with the usual random variation, so a stream of shots never sounds machine-made.
