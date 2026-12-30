@@ -349,7 +349,7 @@ func _mark(i: int, aim: Vector3) -> void:
 	var ahead := Vector3(-line.z, 0.0, line.x).normalized()
 	var way := ahead * 8.0
 	if i in LOW:
-		if LOW.find(i) % 2 == 0:
+		if LOW.find(i) % 2 == 1:
 			way = -way
 	else:
 		var gap := aim - from
