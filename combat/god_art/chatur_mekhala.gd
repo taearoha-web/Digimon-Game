@@ -35,5 +35,5 @@ static func telegraph(art: StarSkillArt, caster: Node3D, skill: Dictionary, poin
 	if patch:
 		patch.extra_cull_margin = 30.0
 	if visual:
-		Lone.open(me, visual, time * LANDS, time * (1.0 - LANDS), 0.42)
+		Lone.open(me, visual, time * LANDS, time * (1.0 - LANDS), 0.5)
 	return true

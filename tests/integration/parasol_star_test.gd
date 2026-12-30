@@ -4,7 +4,7 @@ extends Node3D
 ##   หมื่นร่มพิทักษ์สวรรค์ (★500)      every foe within 12 m: stun 2.5 s, armour -25%, weakness 20%,
 ##                            shares that add up to 1; no foe outside; the same for an AI
 ##   บุปผาไม่โรยรา, ฉัตรหยก      every key of the buffs on hero, companion and guild fighter
-##   เมขลาล่อแก้ว (จตุรเทพ)     three waves and the ฉัตร add up to 1
+##   ผีเสื้อแก้วพันตัว (จตุรเทพ)   its five blows add up to 1 (all of it: chatur_butterfly_test)
 ## and every piece of art is gone afterwards.
 ##   godot --headless --path . res://tests/integration/parasol_star_test.tscn
 const STEP := 1.0 / 60.0
@@ -199,12 +199,13 @@ func _chatur() -> void:
 	var node := AscendUlt.hero_cast(hero, skill, mobs[0].global_position, mobs[0])
 	node.set_process(false)
 	var dealt: Dictionary = node.dealt
-	_run(node, 0.75)
-	check(is_equal_approx(float(dealt.get(mobs[0].get_instance_id(), 0.0)), ChaturSkillData.WAVE), "the first lightning at 0.7 s")
-	_run(node, 2.0)
+	var beats: Array = ChaturSkillData.beats(CLS)
+	_run(node, float(beats[0][0]) + 0.05)
+	check(is_equal_approx(float(dealt.get(mobs[0].get_instance_id(), 0.0)), float(beats[0][1])), "the first pulse at %.2f s" % float(beats[0][0]))
+	_run(node, float(beats.back()[0]) + node.linger())
 	for mob: Mob in mobs:
-		check(is_equal_approx(float(dealt.get(mob.get_instance_id(), 0.0)), 1.0), "three waves and the ฉัตร make one whole (%s)" % str(dealt.get(mob.get_instance_id())))
-		check(mob._stun >= 1.9 and mob.debuff_left("shred") > 7.5, "the ฉัตร stuns 2 s and breaks armour 8 s (%.2f)" % mob._stun)
+		check(is_equal_approx(float(dealt.get(mob.get_instance_id(), 0.0)), 1.0), "the pulses and the two bursts make one whole (%s)" % str(dealt.get(mob.get_instance_id())))
+		check(mob._stun >= 1.9 and mob.debuff_left("shred") > 7.5, "the shatter stuns 2 s and breaks armour 8 s (%.2f)" % mob._stun)
 	await _leftovers(field, "จตุรเทพ")
 	field.queue_free()
 	await _frames()

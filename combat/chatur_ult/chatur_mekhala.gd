@@ -121,8 +121,7 @@ func _cue() -> void:
 		3:
 			_sing(&"glass_click", 1.0)
 			_shut()
-			# The light goes out of the day for one breath.
-			_shade_screen()
+			_hush_screen()
 		4:
 			var visual := _visual()
 			if own and not K.lean() and visual:
@@ -134,6 +133,20 @@ func _sing(id: StringName, db: float, pitch := 1.0) -> void:
 		AudioManager.play_sfx(id, db, 0.0, pitch)
 	elif is_instance_valid(caster):
 		AudioManager.play_sfx_at(caster.global_position, id, db - 4.0, pitch)
+
+
+## The light goes out of the day for the one held breath between the click and the shatter.
+func _hush_screen() -> void:
+	_shade_screen()
+	var layer := _tint.get_ref() as CanvasLayer if _tint else null
+	if layer == null:
+		return
+	var tint := layer.get_node("Tint") as ColorRect
+	var back := layer.create_tween()
+	back.tween_interval(Stage.SHATTER - Stage.CLICK)
+	back.tween_callback(layer.hide)
+	back.tween_callback(layer.queue_free)
+	tint.color = Color(0.86, 0.85, 0.93)
 
 
 func _shut() -> void:
@@ -151,8 +164,6 @@ func _shut() -> void:
 
 
 func stage_beat(index: int, _live: Array[Node3D]) -> void:
-	if index == NOTES.size():
-		_lift_screen()
 	if index < NOTES.size():
 		_sing(&"glass_note", -4.0 + 1.5 * index, NOTES[index])
 		return
@@ -187,5 +198,6 @@ func _let_go() -> void:
 		_visual().rotation.y = (caster as Hero)._facing
 	if is_instance_valid(_stage):
 		_stage.leave()
-	if not finished and is_instance_valid(_lone):
+	# The last butterfly outstays the cast, but not a mage who fell or left.
+	if is_instance_valid(_lone) and not Kit.caster_ok(caster, _field, _zone):
 		_lone.queue_free()

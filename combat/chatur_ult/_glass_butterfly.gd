@@ -254,7 +254,7 @@ static func razors() -> ArrayMesh:
 		return _meshes["razors"]
 	var g := Glazier.new()
 	g.dice.seed = 41
-	var hues := [SAPPHIRE, TEAL, VIOLET, ROSE, ICE, VIOLET, SAPPHIRE, PETAL]
+	var hues := [SAPPHIRE.lightened(0.16), TEAL, VIOLET.lightened(0.08), ROSE, ICE, VIOLET.lightened(0.2), SAPPHIRE.lightened(0.3), PETAL]
 	for row: Array in [[9, 0.1, 1.05, 0.105], [8, 0.5, 0.95, 0.12], [5, 1.0, 1.1, 0.1]]:
 		var n := int(row[0])
 		for i in n:

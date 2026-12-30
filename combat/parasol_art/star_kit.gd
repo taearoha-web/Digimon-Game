@@ -1,5 +1,5 @@
 extends RefCounted
-## What the จอมเวทย์ร่ม's star, god, ★500 and จตุรเทพ art have in common, on a GodRangedKit
+## What the จอมเวทย์ร่ม's star, god and ★500 art have in common, on a GodRangedKit
 ## root: umbrellas that open, spin and fold, coloured rays, printed silk on the ground.
 ## Colours are alpha blended (SILK, god_veil), so the rainbow stays a rainbow in daylight.
 const K := preload("res://combat/god_art/_kit_ranged.gd")
@@ -11,7 +11,6 @@ const PINK_SILK := {"prism": 0.0, "c_a": Color("ff6a96"), "c_b": Color("ffb8d0")
 const ROSE_SILK := {"prism": 0.25, "c_a": Color("f0485a"), "c_b": Color("ff9ab8")}
 const JADE_SILK := {"prism": 0.0, "c_a": Color("1fae84"), "c_b": Color("a4f5d4")}
 const RAINBOW_SILK := {"prism": 1.0}
-const AQUA_SILK := {"prism": 0.0, "c_a": Color("17a99a"), "c_b": Color("b4ffe9")}
 const ROSE_LIGHT := {"c_core": Color("fffafc"), "c_mid": Color("ff9ab8"), "c_edge": Color("d83a60")}
 const GOLD_LIGHT := {"c_core": Color("fffbe6"), "c_mid": Color("ffd878"), "c_edge": Color("d8862a")}
 const WHITE_PETALS := {"tint_a": Color("ffffff"), "tint_b": Color("ffd6e4"), "tint_c": Color("ff9ab8"), "deep": Color("ff7aa0")}
@@ -54,34 +53,6 @@ static func rays(g: K, data: Array, start: float, life: float, draw := 0.25, o :
 	if node:
 		for k in data.size():
 			node.multimesh.set_instance_color(k, data[k][3])
-
-
-## Forked lightning in the colours of the bow, four draws at most. [param data]:
-## [from, to, colour, delay, sideways reach (m)].
-static func bolts(g: K, data: Array, start: float, life: float) -> void:
-	for variant in 2:
-		for core in [false, true]:
-			var xforms := []
-			var customs := []
-			var hues := []
-			var last := 0.0
-			for k in data.size():
-				if k % 2 != variant:
-					continue
-				var d: Array = data[k]
-				var way := (d[1] as Vector3) - (d[0] as Vector3)
-				var wide := float(d[4])
-				xforms.append(aim(d[0], way, 1.0).scaled_local(Vector3(wide, way.length(), wide)).rotated_local(Vector3.UP, float(k) * 1.9))
-				customs.append(Color(float(d[3]), K.rand(float(k) * 2.3), 0, 0))
-				hues.append(Color.WHITE if core else d[2])
-				last = maxf(last, float(d[3]))
-			if xforms.is_empty():
-				continue
-			var node := g.swarm(M.get_mesh("fork%d%s" % [variant, "c" if core else ""]), P.SILK, {"mode": 0, "prism": 0.0, "c_a": Color.WHITE, "c_b": Color.WHITE, "p1": 0.14, "gain": 1.3, "life": life}, xforms, customs, start, life + last,
-				{"fin": 0.01, "fout": 0.05, "priority": 7 if core else 6})
-			if node:
-				for i in hues.size():
-					node.multimesh.set_instance_color(i, hues[i])
 
 
 ## A quad (or tube) of SILK: 2 the printed umbrella, 3 the bloom ring, 4 the arch, 5 a pool,
