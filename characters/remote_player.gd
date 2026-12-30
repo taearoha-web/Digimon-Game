@@ -317,6 +317,10 @@ func _process(delta: float) -> void:
 		if _attack_left <= 0.0:
 			_attack_left = _attack_every
 			_attack_once()
+	# On the top of their walking fortress they stand; its legs walk (WalkingFort).
+	if WalkingFort.carry(self):
+		visual.rotation.y = _facing
+		return
 	if mount != null:
 		var lift := MountVisual.carry(mount, visual, _facing, _speed, 6.0, "Idle")
 		_raise(lift)
@@ -377,13 +381,17 @@ func _set_anim(a: String) -> void:
 			# ★300 three_realms_fist: their fighter turns into ทศกัณฐ์ here too (cosmetic).
 			if ThotsakanForm.handles(skill):
 				ThotsakanForm.begin(self, skill, true, clampf(float(skill.get("hit_delay", 0.35)), 0.05, 1.5))
+			# The Mechanic's Chatur skill: their walking fortress is seen here too (cosmetic).
+			if String(skill.id) == WalkingFort.ID:
+				WalkingFort.ghost(self, skill, clampf(float(skill.get("hit_delay", 0.35)), 0.05, 1.5))
 
 
 func _attack_once() -> void:
 	if _attack_anims.is_empty():
 		return
 	ThotsakanForm.swing_on(self)
-	var clip := String(_attack_anims[_combo % _attack_anims.size()])
+	var clip := WalkingFort.gesture(self, String(_attack_anims[_combo % _attack_anims.size()]))
+	WalkingFort.show_gun(self)
 	_combo += 1
 	visual.action(clip, 1.2)
 

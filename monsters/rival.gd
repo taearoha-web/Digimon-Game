@@ -533,6 +533,7 @@ func _chase(target: Node3D, delta: float, _speed_factor: float) -> Vector3:
 		reach = ChaturSkillData.closing_in(self, reach)
 		ranged = false
 	reach = WarGod.reach(self, reach)
+	var reach := WalkingFort.reach(self, float(attack.range)) * 0.85
 	var pace := lerpf(0.85, 1.05, difficulty)
 	var speed := float(rstats.speed) * pace * (0.5 if _slow > 0.0 else 1.0)
 	var dir := to.normalized() if distance > 0.01 else Vector3.ZERO
@@ -1189,7 +1190,7 @@ func _basic_attack(target: Node3D) -> void:
 	_attack_timer = float(attack.interval) * ((1.0 - haste()) if faithful else lerpf(1.6, 1.0, difficulty)) / AscendBuffsB.attack_rate(_buff_art.buffs)
 	_since_hurt = minf(_since_hurt, 1.0)
 	var anims: Array = attack.anims
-	var clip: String = anims[_combo % anims.size()]
+	var clip: String = WalkingFort.gesture(self, anims[_combo % anims.size()])
 	_combo += 1
 	# (Beside its own beam: no swing, no stop, as the hero's.)
 	if not ParasolBeam.running(self):
@@ -1198,6 +1199,11 @@ func _basic_attack(target: Node3D) -> void:
 		_cast_until = GameClock.msec() + int(float(attack.hit_delay) * 1000.0) + 60
 	var color: Color = attack.get("color", Color.WHITE)
 	var mult := float(attack.mult)
+	# From the top of its walking fortress the great gun fires the blow.
+	if WalkingFort.great_gun(self, target, float(attack.hit_delay), func(victim: Node3D):
+		if not duel_over and _alive(victim):
+			_hit(victim, mult, color)):
+		return
 	var target_ref: WeakRef = weakref(target)
 	get_tree().create_timer(float(attack.hit_delay)).timeout.connect(func():
 		var victim: Node3D = target_ref.get_ref() as Node3D

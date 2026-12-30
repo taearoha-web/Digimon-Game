@@ -1022,6 +1022,9 @@ func _physics_process(delta: float) -> void:
 	move_and_slide()
 	_clamp_to_field()
 	var speed := Vector3(velocity.x, 0, velocity.z).length()
+	# On the top of his walking fortress he stands; its legs walk (WalkingFort).
+	if WalkingFort.carry(self):
+		return
 	if mount != null:
 		if not can_ride_here():
 			dismount()
@@ -1083,6 +1086,8 @@ func ride(quiet := false) -> bool:
 	var why := ""
 	if _dead:
 		why = "ขี่สัตว์ไม่ได้ตอนนี้"
+	elif WalkingFort.of(self) != null:
+		why = "อยู่บนป้อมปราการ ขี่สัตว์ไม่ได้ตอนนี้"
 	elif id == "":
 		why = "ยังไม่มีสัตว์ขี่ สร้างได้ที่เมนู > สัตว์ขี่"
 	elif not can_ride_here():
@@ -1282,6 +1287,7 @@ func _combat_step(delta: float) -> Vector3:
 	var to := _flat(target.global_position - global_position)
 	var distance := to.length() - target.body_radius()
 	var want_range := WarGod.reach(self, ChaturSkillData.closing_in(self, float(attack.range)))
+	var want_range := WalkingFort.reach(self, float(attack.range))
 	if not _pending.is_empty():
 		want_range = _skill_range(_pending)
 	if not engaged and _pending.is_empty():
@@ -1326,7 +1332,7 @@ func _basic_attack() -> void:
 	_attack_timer = float(attack.interval) * (1.0 - _haste()) / AscendBuffsB.attack_rate(_buffs)
 	_since_hurt = minf(_since_hurt, 1.0)
 	var anims: Array = attack.anims
-	var clip: String = anims[_combo % anims.size()]
+	var clip: String = WalkingFort.gesture(self, anims[_combo % anims.size()])
 	_combo += 1
 	# (Beside its own beam a petal leaves the held umbrella: no swing, no stop.)
 	if not ParasolBeam.running(self):
@@ -1337,6 +1343,11 @@ func _basic_attack() -> void:
 	var mob_ref: WeakRef = weakref(target)
 	var delay := float(attack.hit_delay)
 	var color: Color = attack.get("color", Color.WHITE)
+	# From the top of the walking fortress the great gun fires the blow.
+	if WalkingFort.great_gun(self, target, delay, func(mob: Node3D):
+		if _valid_target(mob as Mob):
+			_deal(mob as Mob, float(attack.mult), Color.WHITE, attack.vfx, true)):
+		return
 	if Game.class_id() != RuneChamber.CLASS and Game.class_id() != LunarPhase.CLASS and Game.class_id() != &"parasol":
 		AudioManager.play_sfx(&"hit_physical" if not bool(attack.projectile) else &"hit_special", -6.0)
 	if bool(attack.projectile):

@@ -34,7 +34,8 @@ func _clip(key: String) -> String:
 
 
 func play(key: String, speed := 1.0) -> void:
-	if hero_visual:
+	# (The commander of a walking fortress stands on it: WalkingFort.carry.)
+	if hero_visual and not WalkingFort.carry(get_parent()):
 		hero_visual.play(_clip(key), 0.15, speed)
 
 

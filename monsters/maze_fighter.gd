@@ -263,6 +263,7 @@ func _fight(target: Node3D, delta: float, _speed_factor: float) -> Vector3:
 	if has_meta(ChaturSkillData.CLOSE_IN):
 		reach = ChaturSkillData.closing_in(self, reach)
 		ranged = false
+	var reach := WalkingFort.reach(self, float(attack.range)) * 0.85 + (float(target.call("body_radius")) if target.has_method("body_radius") else 0.0)
 	var speed := float(rstats.speed) * lerpf(0.85, 1.05, difficulty) * (0.5 if _slow > 0.0 else 1.0)
 	var dir := to.normalized() if distance > 0.01 else Vector3.ZERO
 	_think -= delta
