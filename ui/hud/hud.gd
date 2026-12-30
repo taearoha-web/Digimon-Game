@@ -533,6 +533,10 @@ func _refresh() -> void:
 
 func _update_skills() -> void:
 	var skills: Array = Game.class_data().skills
+	# Held in ice (Hero.ice_hold): every button is dark and runs down with it.
+	var ice := maxf(hero.ice_left(), 0.0)
+	var ice_ratio := ice / (ChaturSkillData.ICE * 0.4)
+	attack_button.modulate.a = 0.45 if ice > 0.0 else 1.0
 	for i in skill_slots.size():
 		var skill: Dictionary = skills[i]
 		var slot := skill_slots[i]
@@ -542,7 +546,8 @@ func _update_skills() -> void:
 		var cost := hero.mp_cost(skill)
 		var unlocked := Game.skill_unlocked(skill)
 		slot.cost = cost
-		slot.apply(skill, hero.cooldown_ratio(skill), float(hero.cooldowns.get(skill.id, 0.0)), int(Game.profile.mp) >= cost,
+		var wait := float(hero.cooldowns.get(skill.id, 0.0))
+		slot.apply(skill, ice_ratio if ice > wait else hero.cooldown_ratio(skill), maxf(wait, ice), int(Game.profile.mp) >= cost,
 				unlocked, maxi(1, Game.skill_rank(ClassData.rank_id(skill))) if unlocked else 0, false)
 		slot.set_held(ParasolBeam.left(hero, skill), float((skill.get("beam", {}) as Dictionary).get("secs", 10.0)))
 

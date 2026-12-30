@@ -358,6 +358,12 @@ func under_guard() -> bool:
 	return GameClock.msec() < _guard_until
 
 
+## Nothing freezes a fighter fresh from its base.
+func ice_hold(seconds: float, cover := 0.0) -> void:
+	if not under_guard():
+		super.ice_hold(seconds, cover)
+
+
 ## A fighter fresh from its base (spawn guard) shrugs off marks as it shrugs off hits.
 func _markable() -> bool:
 	return super._markable() and not under_guard()

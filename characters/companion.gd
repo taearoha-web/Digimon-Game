@@ -299,6 +299,30 @@ func apply_slow(seconds: float) -> void:
 	_slow_until = maxi(_slow_until, Time.get_ticks_msec() + int(seconds * 1000.0))
 
 
+const IceHold := preload("res://combat/ice_hold.gd")
+var _ice_left := 0.0
+
+
+## Stopped dead inside a block of ice (เหมันต์ปะทะอัคคี, IceHold): a player keeps 40 % of the
+## time (Mob.ice_hold). It neither walks, fights nor drinks until it breaks.
+func ice_hold(seconds: float, cover := 0.0) -> void:
+	if _dead or hero.safe_zone or Time.get_ticks_msec() < _invulnerable_until:
+		return
+	if not iced():
+		BattleVfx.floating_text(field, global_position + Vector3(0, 2.7, 0), "แข็ง!", Color("bff4ff"), 0.9)
+	_ice_left = maxf(_ice_left, seconds * 0.4)
+	ParasolBeam.stop(self)
+	IceHold.put(self, _ice_left, cover)
+
+
+func ice_left() -> float:
+	return _ice_left
+
+
+func iced() -> bool:
+	return _ice_left > 0.0 and not _dead
+
+
 func _summons_alive(skill_id: String) -> int:
 	_summons = _summons.filter(func(s): return is_instance_valid(s) and not s.is_dead())
 	var n := 0
@@ -343,6 +367,7 @@ func _die() -> void:
 		return
 	dismount()
 	_dead = true
+	_ice_left = 0.0
 	target = null
 	_revive_timer = 14.0
 	visual.hold_last_frame("Death_A")
@@ -402,6 +427,11 @@ func _physics_process(delta: float) -> void:
 		# In the dragon tomb the fallen stand again at the boss's phase changes only (DragonRun).
 		if _revive_timer <= 0.0 and not hero.is_dead() and not DragonBoss.holds_fallen():
 			_revive()
+		return
+	if _ice_left > 0.0:
+		_ice_left -= delta
+		velocity = Vector3(0.0, -0.5 if is_on_floor() else velocity.y - _gravity * delta, 0.0)
+		move_and_slide()
 		return
 	_since_hurt += delta
 	_potion_cd = maxf(0.0, _potion_cd - delta)
@@ -793,7 +823,7 @@ func _basic_attack() -> void:
 	var color: Color = attack.get("color", Color.WHITE)
 	get_tree().create_timer(float(attack.hit_delay)).timeout.connect(func():
 		var mob: Mob = mob_ref.get_ref() as Mob
-		if mob == null or mob.is_dead() or not is_instance_valid(self):
+		if mob == null or mob.is_dead() or not is_instance_valid(self) or iced():
 			return
 		if bool(attack.projectile):
 			# The gunslinger loads a rune round with every shot (RuneChamber), the same rule as the hero's.
@@ -1275,7 +1305,7 @@ func _cast(skill: Dictionary) -> void:
 
 func _finish_cast(skill: Dictionary, target_ref: WeakRef, aim: Vector3, field_ref: WeakRef) -> void:
 	var cast_field := field_ref.get_ref() as Node3D
-	if _dead or not is_instance_valid(cast_field) or cast_field != field or cast_field.is_queued_for_deletion():
+	if _dead or iced() or not is_instance_valid(cast_field) or cast_field != field or cast_field.is_queued_for_deletion():
 		return
 	var mob := target_ref.get_ref() as Mob if target_ref != null else null
 	_resolve(skill, mob, aim)

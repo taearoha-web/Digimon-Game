@@ -930,7 +930,7 @@ func war_gate() -> CastleGate:
 
 
 func use_potion(kind: String) -> void:
-	if _dead or potion_cd > 0.0:
+	if _dead or potion_cd > 0.0 or iced():
 		return
 	if Game.in_duel():
 		Game.say("ใช้ยาในสนามจัดอันดับไม่ได้", &"warning")
@@ -964,6 +964,11 @@ func _physics_process(delta: float) -> void:
 		visual.position.y = lerpf(visual.position.y, 0.0, 1.0 - exp(-6.0 * delta))
 		return
 	_tick_timers(delta)
+	if _ice_left > 0.0:
+		_ice_left -= delta
+		velocity = Vector3(0.0, -0.5 if is_on_floor() else velocity.y - _gravity * delta, 0.0)
+		move_and_slide()
+		return
 	_legend_aura_timer -= delta
 	if _legend_aura_timer <= 0.0:
 		_legend_aura_timer = 0.5
@@ -1328,7 +1333,7 @@ func _basic_attack() -> void:
 	if bool(attack.projectile):
 		get_tree().create_timer(delay).timeout.connect(func():
 			var mob: Mob = mob_ref.get_ref() as Mob
-			if not _valid_target(mob) or _dead:
+			if not _valid_target(mob) or _dead or iced():
 				return
 			var from := global_position + Vector3(0, 1.3, 0) + Vector3(sin(_facing), 0, cos(_facing)) * 0.6
 			var to := mob.hit_point()
@@ -1367,7 +1372,7 @@ func _basic_attack() -> void:
 	else:
 		get_tree().create_timer(delay).timeout.connect(func():
 			var mob: Mob = mob_ref.get_ref() as Mob
-			if _dead or not _valid_target(mob):
+			if _dead or iced() or not _valid_target(mob):
 				return
 			if Game.class_id() == &"warrior":
 				preload("res://combat/skill_art/_warrior_kit.gd").basic(field, global_position, _facing, mob.hit_point(), _combo)
@@ -1436,7 +1441,7 @@ func use_skill(index: int) -> String:
 		return "locked"
 	if float(cooldowns.get(skill.id, 0.0)) > 0.0:
 		return "cooldown"
-	if Time.get_ticks_msec() < _cast_until: return "casting"
+	if Time.get_ticks_msec() < _cast_until or iced(): return "casting"
 	if bool(skill.get("requires_wings", false)) and not visual.has_wings():
 		message.emit("ต้องสวม%sก่อนใช้สกิลนี้" % ("ผ้าคลุม" if CapeArt.wears_cape(String(visual.class_id)) else "ปีก"))
 		return "wings"
@@ -1482,7 +1487,7 @@ func _cast(skill: Dictionary) -> void:
 
 
 func _cast_now(skill: Dictionary) -> void:
-	if _dead or Time.get_ticks_msec() < _cast_until: return
+	if _dead or iced() or Time.get_ticks_msec() < _cast_until: return
 	## ★500 buff: arcane_singularity — an echo (AscendBuffs) casts with no checks, MP or cooldown.
 	var echo := AscendBuffs.echoing(self)
 	if not echo:
@@ -1553,7 +1558,7 @@ func _cast_now(skill: Dictionary) -> void:
 
 func _finish_cast(skill: Dictionary, target_ref: WeakRef, aim: Vector3, field_ref: WeakRef) -> void:
 	var cast_field := field_ref.get_ref() as Node3D
-	if _dead or not is_instance_valid(cast_field) or cast_field != field or cast_field.is_queued_for_deletion():
+	if _dead or iced() or not is_instance_valid(cast_field) or cast_field != field or cast_field.is_queued_for_deletion():
 		return
 	var mob := target_ref.get_ref() as Mob if target_ref != null else null
 	_resolve(skill, mob, aim)
@@ -2095,6 +2100,36 @@ func apply_slow(seconds: float) -> void:
 	_slow_until = maxi(_slow_until, Time.get_ticks_msec() + int(seconds * 1000.0))
 
 
+const IceHold := preload("res://combat/ice_hold.gd")
+var _ice_left := 0.0
+
+
+## Stopped dead inside a block of ice (เหมันต์ปะทะอัคคี, IceHold): a player keeps 40 % of the
+## time (Mob.ice_hold). No walking, blow, skill or potion until it breaks; a cast still
+## winding up is lost, one already let go runs on.
+func ice_hold(seconds: float, cover := 0.0) -> void:
+	if _dead or safe_zone or spectating or Time.get_ticks_msec() < _invulnerable_until:
+		return
+	if not iced():
+		BattleVfx.floating_text(field, global_position + Vector3(0, 2.7, 0), "แข็ง!", Color("bff4ff"), 1.0)
+	_ice_left = maxf(_ice_left, seconds * 0.4)
+	_pending = {}
+	ParasolBeam.stop(self)
+	for child in get_children():
+		if child is StarSkillSequence and (child as StarSkillSequence).clock < float((child as StarSkillSequence).skill.hit_delay):
+			child.queue_free()
+	IceHold.put(self, _ice_left, cover)
+
+
+## Seconds left in the ice (IceHold; the HUD's buttons run down with it).
+func ice_left() -> float:
+	return _ice_left
+
+
+func iced() -> bool:
+	return _ice_left > 0.0 and not _dead
+
+
 ## Who struck the hero last (MazeMatch: who took it when it falls).
 var last_hit_by: Node
 
@@ -2253,6 +2288,7 @@ func _die() -> void:
 	if EternalDawnJudgment.spare(self):
 		return
 	_dead = true
+	_ice_left = 0.0
 	dismount()
 	_enemy_shred_until = 0
 	_enemy_weaken_until = 0

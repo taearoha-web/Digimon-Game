@@ -854,14 +854,14 @@ func _cast(skill: Dictionary, target: Node3D) -> void:
 		return
 	if shape == "summon":
 		get_tree().create_timer(minf(delay, 0.6)).timeout.connect(func():
-			if is_instance_valid(self) and not _dead and not duel_over:
+			if is_instance_valid(self) and not _dead and not duel_over and not iced():
 				_summon(skill)
 		, CONNECT_ONE_SHOT)
 		return
 	# The target is held weakly: a summon it points at may be freed before the hit lands.
 	var target_ref: WeakRef = weakref(target)
 	get_tree().create_timer(delay).timeout.connect(func():
-		if is_instance_valid(self) and not _dead and not duel_over:
+		if is_instance_valid(self) and not _dead and not duel_over and not iced():
 			_resolve(skill, target_ref.get_ref() as Node3D, aim)
 	, CONNECT_ONE_SHOT)
 
@@ -1180,7 +1180,7 @@ func _basic_attack(target: Node3D) -> void:
 	var target_ref: WeakRef = weakref(target)
 	get_tree().create_timer(float(attack.hit_delay)).timeout.connect(func():
 		var victim: Node3D = target_ref.get_ref() as Node3D
-		if not is_instance_valid(self) or _dead or duel_over or victim == null:
+		if not is_instance_valid(self) or _dead or duel_over or victim == null or iced():
 			return
 		if bool(attack.projectile):
 			# The gunslinger loads a rune round with every shot (RuneChamber), as the hero does.

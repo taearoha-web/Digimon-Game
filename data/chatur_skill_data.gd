@@ -29,7 +29,7 @@ const IDS := {
 const NAMES := {
 	&"warrior": "ดาบราชันโลกันตร์", &"muaythai": "พยัคฆ์เพลิงล้างกัลป์", &"priest": "พรหมรังสีจตุรพักตร์",
 	&"gunslinger": "อสนีบาตพิฆาตสวรรค์", &"archer": "ครุฑมรกตถล่มฟ้า", &"summoner": "นาคราชเจ็ดเศียร",
-	&"lunar": "จันทรเทวีจุติ", &"lancer": "วชิระอินทราพิโรธ", &"mage": "มหาเวทอนันตจักรวาล",
+	&"lunar": "จันทรเทวีจุติ", &"lancer": "วชิระอินทราพิโรธ", &"mage": "เหมันต์ปะทะอัคคี",
 	&"assassin": "เคียวมัจจุราชเงา", &"bard": "คีตาคนธรรพ์สวรรค์", &"defender": "จตุโลกบาลผนึกฟ้า",
 	&"darklord": "บัลลังก์พญายมราช", &"mechanic": "จักรวิษณุกรรม", &"parasol": "เมขลาล่อแก้ว",
 }
@@ -43,7 +43,7 @@ const SCENES := {
 	&"summoner": "นาคราชเจ็ดเศียรผุดจากวังวนสมุทร เศียรนาคฉกลง 3 ระลอก แล้วคลื่นยักษ์ถล่มทั้งผนึก",
 	&"lunar": "จันทรเทวียักษ์ลอยเหนือสนาม ใบมีดเสี้ยวจันทร์หมุนกวาด 3 ระลอก แล้วจันทร์เพ็ญดวงยักษ์ร่วงลงกลางผนึก",
 	&"lancer": "เทพอินทราชูวชิระเหนือช้างเอราวัณ หอกสายฟ้าพุ่งลง 3 ระลอก แล้ววชิระยักษ์ฟาดลงกลางผนึก",
-	&"mage": "วงเวทอนันต์ซ้อนกันหลายชั้น ลูกเวทธาตุถล่ม 3 ระลอก แล้วดาวเวทยักษ์ระเบิดเป็นซูเปอร์โนวา",
+	&"mage": "ภูเขาน้ำแข็งผุดขึ้นปิดทับศัตรูทั้งกลุ่ม แล้วลูกไฟยักษ์จากฟ้าพุ่งชนจนภูเขาแตกกระจาย",
 	&"assassin": "มัจจุราชเงายักษ์ยกเคียว เงาเคียวตัดผ่าน 3 ระลอก แล้วเคียวยักษ์ตวัดผ่าทั้งผนึก",
 	&"bard": "เหล่าคนธรรพ์บรรเลงบนฟ้า วงคลื่นเสียงตัวโน้ตกระหน่ำ 3 ระลอก แล้วคอร์ดสวรรค์ระเบิดเป็นคลื่นใหญ่",
 	&"defender": "ท้าวจตุโลกบาลทั้งสี่ยืนเฝ้าสี่ทิศ โล่ยักษ์ทุบลง 3 ระลอก แล้วโล่ทั้งสี่ประกบกดทับกลางผนึก",
@@ -54,12 +54,18 @@ const SCENES := {
 
 ## A class whose skill has a shape of its own (ChaturUlt.stage_*: no seal, no four pillars, no
 ## three waves): its blows in order, [seconds after the release, share of the whole
-## multiplier, which of its two FX it carries (0 or 1)]. The shares add up to 1.
+## multiplier, which of its FX it carries (the row in FX)]. The shares add up to 1.
 const BEATS := {
+	# Two flushes of crystals, the mountain closing (it holds them, ICE), the star's blow,
+	# the scalding steam (_ice_fire.gd keeps the same clock).
+	&"mage": [[0.3, 0.08, 0], [0.75, 0.08, 0], [1.25, 0.14, 0], [3.4, 0.58, 1], [4.1, 0.12, 2]],
 }
 ## What such a skill does, in its own words (desc).
 const HOW := {
+	&"mage": "ภูเขาน้ำแข็งปิดทับศัตรูในรัศมี 12 เมตรรอบตัว สูงสุด 12 ตัว แล้วลูกไฟยักษ์พุ่งชนจนภูเขาแตกกระจาย · น้ำแข็งโจมตี 3 ครั้ง 8% 8% และ 14% ของพลังสกิล (ช้าลง 1 วิ) · ครั้งที่ 3 แช่แข็งจนขยับไม่ได้ มอนสเตอร์ 10 วิ ผู้เล่นและบอส 4 วิ (ผู้เล่นจริงในเขาวงกตไม่ถูกแช่แข็ง) · ลูกไฟชน 58% (เกราะแตก 25% นาน 8 วิ ติดไฟ 3 วิ) · ไอร้อนปิดท้าย 12% (ติดไฟ 3 วิ)",
 }
+## Seconds เหมันต์ปะทะอัคคี holds a monster in ice (Mob.ice_hold: a boss or a player 40 % of it).
+const ICE := 10.0
 
 const FX := {
 	&"warrior": [{"burn": [0.3, 4.0]}, {"stun": 2.0, "shred": [0.3, 10.0]}],
@@ -70,7 +76,7 @@ const FX := {
 	&"summoner": [{"slow": 1.5}, {"stun": 2.0, "shred": [0.25, 8.0]}],
 	&"lunar": [{"slow": 1.0}, {"stun": 2.5, "shred": [0.25, 8.0]}],
 	&"lancer": [{"slow": 1.0}, {"stun": 1.5, "shred": [0.3, 10.0]}],
-	&"mage": [{"burn": [0.3, 3.0], "slow": 1.0}, {"stun": 1.5, "shred": [0.25, 8.0]}],
+	&"mage": [{"slow": 1.0}, {"burn": [0.3, 3.0], "shred": [0.25, 8.0]}, {"burn": [0.3, 3.0]}],
 	&"assassin": [{"burn": [0.4, 6.0]}, {"stun": 1.5, "shred": [0.35, 10.0]}],
 	&"bard": [{"slow": 1.5}, {"stun": 2.5, "shred": [0.2, 8.0]}],
 	&"defender": [{"slow": 1.0}, {"stun": 2.5, "taunt": 5.0}],
@@ -84,7 +90,7 @@ const COLORS := {
 	"chatur_brahma_radiance": ["ffd93d", "ffffff", "6a4a10"], "chatur_thunderbolt": ["b0ff2a", "f8ffe0", "1a3a08"],
 	"chatur_emerald_garuda": ["2ad04a", "f0ffe8", "063a14"], "chatur_naga_king": ["1ab8a6", "e8fffb", "04302c"],
 	"chatur_moon_goddess": ["6ad0ff", "f4fbff", "10284a"], "chatur_indra_vajra": ["3a78ff", "f0f6ff", "0a1a5a"],
-	"chatur_infinite_arcana": ["9a48ff", "f6eeff", "1e0a4a"], "chatur_shadow_reaper": ["e02aa0", "ffe6f6", "24041c"],
+	"chatur_infinite_arcana": ["3aa8ff", "ff9a3c", "0a2050"], "chatur_shadow_reaper": ["e02aa0", "ffe6f6", "24041c"],
 	"chatur_gandharva": ["ffa8e0", "fff8fc", "5a1a4a"], "chatur_four_guardians": ["a8d8ff", "ffffff", "1a3060"],
 	"chatur_lord_yama": ["d0183a", "ffb8b0", "140208"], "chatur_vishvakarman": ["ffb43c", "fff4d8", "3a2008"],
 	"chatur_mekhala": ["5affc8", "f4fffa", "06363a"],
