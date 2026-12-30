@@ -24,7 +24,7 @@ static func telegraph(art: StarSkillArt, caster: Node3D, skill: Dictionary, _poi
 	if field == null:
 		return true
 	var own := Kit.own(who)
-	Ult.note(own, who.global_position, 5, 0.0)
+	Ult.note(own, who.global_position, 5, -3.0)
 	if not own and (VfxBudget.quality() <= 0 or who.get_tree().get_nodes_in_group(SkyHarp.GROUP).size() >= MAX_AI):
 		return true
 	Kit.with_room(own, func():

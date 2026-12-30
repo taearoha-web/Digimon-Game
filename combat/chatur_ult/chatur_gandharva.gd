@@ -82,12 +82,12 @@ func _play(from: float, to: float) -> void:
 			var string := int(pluck[0])
 			# An AI's harp is heard with its blows only: fewer voices at once.
 			if own or string in SkyHarp.LOW:
-				note(own, mid, string, 1.0 if string in SkyHarp.LOW else -2.0)
+				note(own, mid, string, -3.0 if string in SkyHarp.LOW else -5.0)
 			if played:
 				harp.draw_to(_hand())
 				harp.strum(string)
 	if SkyHarp.LOOSE_AT > from and SkyHarp.LOOSE_AT <= to:
-		Kit.sound(own, mid, CHORD_SOUND, 3.0)
+		Kit.sound(own, mid, CHORD_SOUND, -1.0)
 		if played:
 			harp.strum(-1)
 
