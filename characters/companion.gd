@@ -1196,6 +1196,9 @@ func _shape_score(skill: Dictionary, distance: float, hero_hp: float) -> float:
 				return 0.0
 			return 9.0 + float(skill.get("mult", 1.0)) * 0.2
 		"self":
+			# The Priest's Prayer heals its caster alone: for its own low HP only.
+			if BuffBook.is_own_heal(skill):
+				return 10.0 if float(hp) / float(max_hp) < 0.55 else 0.0
 			# A stance (self_only) counts as a plain buff even when it also heals: its heal is its own.
 			var stance := fx.get("buff") is Dictionary and BuffBook.is_self_only(fx.buff)
 			if fx.has("heal") and ((hero_hp < 0.55 and not stance) or float(hp) / float(max_hp) < 0.45):
@@ -1226,7 +1229,7 @@ func _cast(skill: Dictionary) -> void:
 	if not AscendBuffs.echoing(self):
 		mp -= float(skill.mp)
 		var cd := float(skill.cd) * 1.15
-		cooldowns[skill.id] = minf(cd, ClassData.SKILL_CD_MAX) if ClassData.cd_capped(skill) else cd
+		cooldowns[skill.id] = minf(cd, ClassData.SKILL_CD_MAX) if ClassData.cd_capped(skill) else (float(skill.cd) if SkillRank.cd_fixed(skill) else cd)
 		ParasolBeam.stop(self)
 		AscendBuffs.roll_echo(self, skill)
 	# The gunslinger's Rune Chamber: a rune skill spends the loaded rounds (RuneChamber).

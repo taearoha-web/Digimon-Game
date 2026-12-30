@@ -86,7 +86,14 @@ static func mp(skill: Dictionary, rank: int) -> int:
 
 
 static func cooldown(skill: Dictionary, rank: int) -> float:
+	if cd_fixed(skill):
+		return float(skill.get("cd", 0.0))
 	return float(skill.get("cd", 0.0)) * cd_scale(rank)
+
+
+## A cooldown nothing shortens: no star, haste, cooldown share or mastery ("cd_fixed").
+static func cd_fixed(skill: Dictionary) -> bool:
+	return bool(skill.get("cd_fixed", false))
 
 
 ## The skill as cast at [param rank]: area, target count, heal, buff and control

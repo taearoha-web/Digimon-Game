@@ -12,16 +12,21 @@ var _synced_alive := false
 var _synced_auras := -1
 
 
-## Own buffs: three slots (a fourth replaces the oldest); the Defender keeps four
-## (own_limit). Buffs from friends have no limit: every friend's buff is kept (each
-## skill once, a recast refreshes it).
+## Own buffs: three slots (one more replaces the oldest), as many as the bar has buff slots;
+## more for the classes in OWN_LIMITS. Buffs from friends have no limit: every friend's
+## buff is kept (each skill once, a recast refreshes it).
 const GROUP_LIMIT := 3
-const DEFENDER_LIMIT := 4
+## The Defender keeps four. The Priest and the Summoner can cast more than the bar's three
+## buff slots hold: their heals that also buff (Prayer, Miracle; Life Bloom) sit among the
+## attacks (ClassData.in_buff_slot), so a heal never pushes out one of the three.
+const OWN_LIMITS := {&"defender": 4, &"priest": 5, &"summoner": 4}
 
 
-## How many of its own buffs a class keeps at once: the Defender four, everyone else three.
+## How many of its own buffs a class keeps at once.
 static func own_limit(cls: Variant) -> int:
-	return DEFENDER_LIMIT if StringName(str(cls)) == &"defender" else GROUP_LIMIT
+	return int(OWN_LIMITS.get(StringName(str(cls)), GROUP_LIMIT))
+
+
 ## Songs (the Bard's, "song" in the buff) keep slots of their own: two per
 ## recipient, whoever sang them, one per family (SONG_FAMILIES): an attack song and a
 ## ward song (defence, guard, shield; the healing songs) play together, two attack songs
@@ -43,6 +48,11 @@ static func is_song(buff: Dictionary) -> bool:
 ## never shared, not even with the caster's own summons; its heal is the caster's too.
 static func is_self_only(buff: Dictionary) -> bool:
 	return bool(buff.get("self_only", false))
+
+## A heal of the caster's own (the Priest's Prayer): kept to its caster like a stance, but a
+## heal first: auto and the AI save it for their own low HP, not to keep its buff up.
+static func is_own_heal(skill: Dictionary) -> bool:
+	return bool(skill.get("own_heal", false))
 
 ## The party-buff rule: a buff reaches the caster's party only when it is the Priest's or
 ## the Bard's (songs too) or the Defender's เบ่งเลือด: ClassData marks those "team"

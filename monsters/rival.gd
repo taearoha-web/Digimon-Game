@@ -279,6 +279,8 @@ func area_wait(skill: Dictionary) -> float:
 
 
 func skill_cd(skill: Dictionary) -> float:
+	if SkillRank.cd_fixed(skill):
+		return float(skill.cd)
 	if faithful:
 		return SkillRank.cooldown(skill, skill_rank(skill)) * (1.0 - haste()) * (1.0 - float(rstats.get("cdr", 0.0))) * SkillPath.cd(_profile, skill)
 	return float(skill.cd) * lerpf(1.7, 1.05, difficulty)
@@ -786,7 +788,7 @@ func _shape_score(skill: Dictionary, shape: String, distance: float, hp_ratio: f
 			if fx.has("heal"):
 				# A faithful fighter heals where the hero's auto does (Hero._auto_cast: under
 				# 55% HP, 75% for a heal that also buffs); an ordinary AI under half.
-				var heal_at := (0.75 if fx.has("buff") else 0.55) if faithful else 0.5
+				var heal_at := (0.75 if fx.has("buff") and not BuffBook.is_own_heal(skill) else 0.55) if faithful else 0.5
 				return 10.0 if hp_ratio < heal_at else 0.0
 			if fx.has("buff"):
 				if _buff_until > 0.0 or distance >= 16.0:
@@ -914,7 +916,11 @@ func _resolve(skill: Dictionary, target: Node3D, aim: Vector3) -> void:
 	match shape:
 		"self":
 			if fx.has("heal"):
-				_heal(float(fx.heal) * _heal_power())
+				# A heal kept to its caster (a stance, the Priest's Prayer) reaches no mate, as the hero's.
+				if fx.get("buff") is Dictionary and BuffBook.is_self_only(fx.buff):
+					heal_self(float(fx.heal) * _heal_power())
+				else:
+					_heal(float(fx.heal) * _heal_power())
 			if fx.has("buff"):
 				var buff: Dictionary = fx.buff
 				if faithful:

@@ -65,10 +65,11 @@ static func skills() -> Array:
 		ClassData._sk(p, "holy_bolt", "Holy Bolt", "ลำแสงศักดิ์สิทธิ์โจมตีศัตรูตัวเดียว", 1, 10, 3.0, "single", 3.2, {"color": Color("fff2a0"), "icon": "light"}),
 		ClassData._sk(p, "judgement_light", "Judgement", "แสงพิพากษาผ่าลงใส่ศัตรูตัวเดียว", 60, 70, 12.0, "single", 10.0, {"projectile": false, "vfx": &"light", "color": Color("fff0a0"), "icon": "nova"}),
 		ClassData._sk(p, "divine_judgment", "Divine Judgment", "คำพิพากษาแห่งสวรรค์ผ่าลงศัตรูตัวเดียว มึนงง 1.5 วินาที", 90, 110, 16.0, "single", 12.5, {"projectile": false, "fx": {"stun": 1.5}, "vfx": &"light", "color": Color("ffe08a"), "icon": "nova"}),
-		# 2 heal: Healing -> Hand of God (60) -> Prayer (90)
+		# 2 heal: Healing -> Hand of God (60) -> Prayer (90). Prayer is the Priest's own: its heal and
+		# its DEF stay on the caster, and no star, haste or mastery shortens its 15 s (the owner's rule).
 		ClassData._sk(p, "healing", "Healing", "ฟื้นฟู HP ของตัวเอง 40%", 5, 14, 9.0, "self", 0.0, {"fx": {"heal": 0.4}, "vfx": &"heal", "anim": "Spellcast_Raise", "color": Color("6dff9a"), "icon": "heal"}),
 		ClassData._sk(p, "hand_of_god", "Hand of God", "มือพระเจ้า ฟื้นฟู HP 90%", 60, 80, 24.0, "self", 0.0, {"fx": {"heal": 0.9}, "vfx": &"heal", "anim": "Spellcast_Raise", "color": Color("d8ffe0"), "icon": "heal"}),
-		ClassData._sk(p, "prayer", "Prayer", "สวดมนต์ ฟื้นฟู HP 100% และ DEF +50% นาน 1 นาที", 90, 120, 50.0, "self", 0.0, {"fx": {"heal": 1.0, "buff": {"def": 0.5, "secs": 60.0}}, "vfx": &"heal", "anim": "Spellcast_Raise", "color": Color("d8ffe0"), "icon": "heal"}),
+		ClassData._sk(p, "prayer", "Prayer", "สวดมนต์ ฟื้นฟู HP 100% และ DEF +50% นาน 1 นาที เฉพาะตัวเอง (คูลดาวน์คงที่ 15 วินาที)", 90, 120, 15.0, "self", 0.0, {"cd_fixed": true, "own_heal": true, "fx": {"heal": 1.0, "buff": {"def": 0.5, "secs": 60.0, "self_only": true}}, "vfx": &"heal", "anim": "Spellcast_Raise", "color": Color("d8ffe0"), "icon": "heal"}),
 		# 3 fan: Multi Spark -> Vigor Ball (40) -> Seraphim Wrath (90)
 		ClassData._sk(p, "multi_spark", "Multi Spark", "ยิงลูกประกายสายฟ้า 4 ลูก", 10, 16, 7.0, "fan", 2.0, {"hits": 4, "vfx": &"thunder", "color": Color("fff06a"), "icon": "triple"}),
 		ClassData._sk(p, "vigor_ball", "Vigor Ball", "ลูกพลังชีวิต 5 ลูกพุ่งใส่ศัตรู", 40, 38, 9.0, "fan", 3.0, {"hits": 5, "color": Color("ffe9a0"), "icon": "triple"}),

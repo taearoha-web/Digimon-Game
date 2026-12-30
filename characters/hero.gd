@@ -805,8 +805,9 @@ func _auto_cast(hp_rate: float) -> void:
 					if not LunarPhase.wants_flip(self, LunarPhase.lowest_hp(self)):
 						continue
 				else:
-					var stance := fx.get("buff") is Dictionary and BuffBook.is_self_only(fx.buff)
-					if fx.has("heal") and not stance and hp_rate > (0.55 if not fx.has("buff") else 0.75):
+					var own_heal := BuffBook.is_own_heal(skill)
+					var stance := not own_heal and fx.get("buff") is Dictionary and BuffBook.is_self_only(fx.buff)
+					if fx.has("heal") and not stance and hp_rate > (0.55 if own_heal or not fx.has("buff") else 0.75):
 						continue
 					if fx.has("buff") and (not fx.has("heal") or stance) and (BuffBook.group_count(_buffs, false) >= BuffBook.own_limit(Game.profile.get("class", "")) or BuffBook.contains(_buffs, String(skill.id), false)):
 						continue
@@ -1403,6 +1404,8 @@ func mp_cost(skill: Dictionary) -> int:
 
 
 func cooldown_of(skill: Dictionary) -> float:
+	if SkillRank.cd_fixed(skill):
+		return float(skill.cd)
 	return SkillRank.cooldown(skill, Game.effective_rank(skill)) * (1.0 - _haste()) * (1.0 - float(stats.get("cdr", 0.0))) * SkillPath.cd(Game.profile, skill)
 
 

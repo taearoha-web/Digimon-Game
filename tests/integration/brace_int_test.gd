@@ -14,6 +14,35 @@ func check(ok: bool, message: String) -> void:
 		printerr("FAIL: ", message)
 
 
+## The Priest and the Summoner cast every own buff they can carry (three buff slots and the
+## heals among the attacks): all run together, in whichever order, and a recast adds none.
+func _all_together() -> void:
+	for cls: StringName in [&"priest", &"summoner"]:
+		var last := {}
+		for s: Dictionary in ClassData.pool(cls):
+			if ClassData.is_buff_skill(s) and String(s.get("shape", "")) != "summon":
+				last[ClassData.rank_id(s)] = s
+		var skills: Array = last.values()
+		var slots := skills.filter(func(s): return ClassData.in_buff_slot(s)).size()
+		var free := skills.size() - slots
+		check(BuffBook.own_limit(cls) == mini(slots, ClassData.BUFF_SLOTS) + free, "%s: room for %d buffs in the slots and %d among the attacks" % [cls, slots, free])
+		Game.new_profile(cls, "Buff QA", {"gender": 0})
+		Game.profile.level = 100
+		var hero := Hero.new()
+		add_child(hero)
+		hero.field = self
+		hero.set_physics_process(false)
+		for order in 2:
+			hero._buffs.clear()
+			for s: Dictionary in skills + [skills[0]]:
+				hero._apply_self_fx(hero._ranked(s))
+			for s: Dictionary in skills:
+				check(BuffBook.contains(hero._buffs, String(s.id), false), "%s: %s still runs with all cast" % [cls, s.id])
+			check(BuffBook.group_count(hero._buffs, false) == skills.size(), "%s: %d own buffs together" % [cls, skills.size()])
+			skills.reverse()
+		hero.free()
+
+
 func _ready() -> void:
 	Game.set_process(false)
 	var skill := ClassData.find_skill(&"defender", "brace")
@@ -29,7 +58,9 @@ func _ready() -> void:
 			check(is_equal_approx(float(buff.guard), 0.1), "guard untouched")
 	# Other skills get nothing.
 	check(SkillRank.int_hp_bonus(ClassData.find_skill(&"defender", "iron_wall"), 300) == 0.0, "iron_wall has no INT bonus")
-	# The Defender keeps four of its own buffs, everyone else three (BuffBook.own_limit).
+	# The Defender keeps four of its own buffs, the Priest five, the Summoner four, everyone
+	# else three (BuffBook.own_limit).
+	_all_together()
 	check(BuffBook.own_limit(&"defender") == 4 and BuffBook.own_limit(&"warrior") == 3 and BuffBook.own_limit("defender") == 4, "own buff slots: Defender 4, others 3")
 	var list: Array[Dictionary] = []
 	for id in ["a", "b", "c", "d", "e"]:

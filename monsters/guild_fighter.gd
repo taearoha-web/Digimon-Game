@@ -1230,6 +1230,9 @@ func _score(skill: Dictionary, shape: String, distance: float, own_ratio: float)
 		return 10.0 if SacredSanctuary.worth_casting(self, skill) else 0.0
 	if LunarPhase.is_flip(skill):
 		return LunarPhase.flip_score(self, _lowest_near(own_ratio))
+	# The Priest's Prayer heals its caster alone: for its own low HP only.
+	if BuffBook.is_own_heal(skill):
+		return 10.0 if own_ratio < 0.55 else 0.0
 	if shape == "self" and fx.has("heal"):
 		var heal := 10.0 if _lowest_near(own_ratio) < 0.55 else 0.0
 		# A heal that also buffs (Miracle, Godly Shield...) is kept up like any buff.
@@ -1308,6 +1311,8 @@ func _support_idle(delta: float) -> bool:
 	for skill in usable():
 		var fx: Dictionary = skill.get("fx", {})
 		if String(skill.shape) != "self" or not fx.has("heal") or fx.has("recall"):
+			continue
+		if BuffBook.is_own_heal(skill) and hp_ratio() >= SUPPORT_HEAL_AT:
 			continue
 		if float(cooldowns.get(skill.id, 0.0)) > 0.0 or mp < skill_mp(skill):
 			continue
@@ -1423,6 +1428,8 @@ func cast_team_buffs() -> int:
 		if String(skill.shape) != "self" or fx.has("recall"):
 			continue
 		if not (fx.get("buff") is Dictionary or (fx.has("heal") and hurt)):
+			continue
+		if BuffBook.is_own_heal(skill) and hp_ratio() >= 0.55:
 			continue
 		if SacredSanctuary.is_skill(skill) and not hurt:
 			continue

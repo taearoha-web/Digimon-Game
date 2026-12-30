@@ -53,6 +53,7 @@ func _ready() -> void:
 	await _hero_casts()
 	await _companion_casts()
 	await _guild_fighter_casts()
+	await _prayer()
 	await _fairy()
 	print("PARTY BUFF RULE: %s | %d checks, %d failures" % ["PASS" if failures == 0 else "FAIL", checks, failures])
 	get_tree().quit(0 if failures == 0 else 1)
@@ -237,6 +238,71 @@ func _guild_fighter_casts() -> void:
 				break
 		caster.queue_free()
 		await get_tree().process_frame
+	mate.queue_free()
+	hero.queue_free()
+	await get_tree().process_frame
+
+
+## The Priest's Prayer (the owner's rule): its heal and its DEF are the caster's alone, for the
+## hero, an AI companion and a guild fighter alike; its 15 s cooldown nothing shortens.
+func _prayer() -> void:
+	_profile(&"priest")
+	var hero := Hero.new()
+	add_child(hero)
+	hero.field = self
+	hero.set_physics_process(false)
+	var mate := Mate.new("companions")
+	add_child(mate)
+	mate.position = Vector3(2, 0, 0)
+	await get_tree().process_frame
+	hero.refresh_stats()
+	var prayer := ClassData.find_skill(&"priest", "prayer")
+	var miracle := ClassData.find_skill(&"priest", "miracle")
+	Game.profile.hp = 1
+	hero._apply_self_fx(prayer)
+	check(int(Game.profile.hp) == int(hero.stats.max_hp) and BuffBook.contains(hero._buffs, "prayer", false), "Prayer heals its Priest in full and guards it")
+	check(mate.healed == 0.0 and mate.got.is_empty(), "Prayer: neither its heal (%.2f) nor its buff %s reaches a mate" % [mate.healed, mate.got])
+	hero._apply_self_fx(miracle)
+	check(mate.healed > 0.0 and mate.got.has("miracle"), "Miracle still heals and buffs the mate")
+	hero.stats["haste"] = 0.4
+	hero.stats["cdr"] = 0.2
+	check(is_equal_approx(hero.cooldown_of(prayer), 15.0), "Prayer: 15 s with every reduction on (%.1f)" % hero.cooldown_of(prayer))
+	check(is_equal_approx(SkillRank.cooldown(prayer, 5), 15.0), "Prayer: 15 s at ★5 too (the skill page's number)")
+	check(hero.cooldown_of(miracle) < 3.0, "Miracle keeps its own rule (%.1f)" % hero.cooldown_of(miracle))
+	# An AI companion: on its own low HP only, the player's does not call it.
+	var ai := Companion.new()
+	ai.hero = hero
+	ai.field = self
+	ai.member = {"class": &"priest", "name": "QA Prayer", "level": 100}
+	ai.stats = {"atk": 100.0}
+	ai.max_hp = 1000
+	add_child(ai)
+	ai.set_physics_process(false)
+	ai.set_process(false)
+	await get_tree().process_frame
+	ai.hp = ai.max_hp
+	check(ai._shape_score(prayer, 1.0, 0.1) == 0.0, "AI Priest: a hurt player does not call Prayer")
+	ai.hp = int(ai.max_hp * 0.3)
+	check(ai._shape_score(prayer, 1.0, 1.0) >= 10.0, "AI Priest: its own low HP does")
+	ai.mp = 9999.0
+	ai._cast(prayer)
+	check(is_equal_approx(float(ai.cooldowns.get("prayer", 0.0)), 15.0), "AI Priest: the same 15 s (%s)" % ai.cooldowns.get("prayer"))
+	ai.queue_free()
+	# Guild fighters.
+	var a := _fighter(&"priest", Vector3(20, 0, 20), hero, 901)
+	var b := _fighter(&"warrior", Vector3(22, 0, 20), hero, 902)
+	await get_tree().process_frame
+	a.party = 0
+	b.party = 0
+	a.hp = a.max_hp / 2
+	b.hp = b.max_hp / 2
+	var before := b.hp
+	a._resolve(prayer, null, Vector3.ZERO)
+	check(a.hp > a.max_hp / 2 and b.hp == before and b._def_boost == 1.0, "guild fighter: Prayer heals and guards only its caster")
+	check(is_equal_approx(a.skill_cd(prayer), 15.0), "guild fighter: the same 15 s")
+	check(a._score(prayer, "self", 5.0, 1.0) == 0.0 and a._score(prayer, "self", 5.0, 0.3) >= 10.0, "guild fighter: for its own low HP only")
+	a.queue_free()
+	b.queue_free()
 	mate.queue_free()
 	hero.queue_free()
 	await get_tree().process_frame

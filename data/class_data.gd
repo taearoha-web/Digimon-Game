@@ -981,6 +981,8 @@ const SKILL_CD_CAP_STAR := 150
 
 
 static func cd_capped(skill: Dictionary) -> bool:
+	if SkillRank.cd_fixed(skill):
+		return false
 	return not skill.has("star") or int(skill.star) <= SKILL_CD_CAP_STAR
 
 
