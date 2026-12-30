@@ -8,7 +8,7 @@ extends RefCounted
 ## Defender, Assassin, Dark Lord, Bard and Muay Thai skill ids by sound family (tools/generate_skill_sfx.py renders the files).
 const FAMILIES := {
 	&"shield_bash": ["shield_bash", "shield_slam", "aegis_strike", "bastion_crush", "bulwark_charge", "shield_wave", "jab_cross", "flame_hook", "sun_fist", "back_elbow", "flying_knee", "thunder_elbow", "push_kick", "solar_knee_barrage"],
-	&"shield_quake": ["ground_quake", "quake_slam", "titan_quake", "shockwave_wall", "meteor_shield", "titan_shieldbreak", "heavens_bulwark", "pantheon_bastion", "earthshake", "earth_dominion", "chaos_inferno", "body_throw", "earth_kick", "muay_king", "heaven_ring_cataclysm", "three_realms_fist"],
+	&"shield_quake": ["ground_quake", "quake_slam", "titan_quake", "shockwave_wall", "meteor_shield", "titan_shieldbreak", "heavens_bulwark", "pantheon_bastion", "earthshake", "earth_dominion", "chaos_inferno", "body_throw", "earth_kick", "muay_king", "heaven_ring_cataclysm", "three_realms_fist", "chatur_kalpa_tiger"],
 	&"shield_taunt": ["provoke", "grand_provoke"],
 	&"shield_throw": ["shield_toss", "rebound_storm", "judgment_rebound"],
 	&"shield_holy": ["holy_rampart", "judgment_shield", "world_bastion", "guardian_oath", "aegis_of_ages", "sanctuary_wall", "eternal_aegis", "critical_damage", "iron_defense", "commanders_aura", "lord_of_command", "emperors_command", "lords_dominion", "imperial_judgment", "wai_khru", "ram_muay", "sacred_mongkhon", "ring_guard", "iron_prajiad", "vow_of_the_ring"],

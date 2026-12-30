@@ -67,6 +67,9 @@ const MESH_SHADERS: Array[String] = [
 	"res://shaders/phoenix_sword.gdshader",
 	"res://shaders/phoenix_fire.gdshader",
 	"res://shaders/phoenix_cut.gdshader",
+	# The Muay Thai fighter's Chatur skill (combat/chatur_ult/_tiger_kit.gd).
+	"res://shaders/chatur_tiger.gdshader",
+	"res://shaders/chatur_tiger_mark.gdshader",
 	# The Summoner's, the Assassin's and the Dark Lord's regular skills (combat/skill_art/_arcana.gd).
 	"res://shaders/arcana_toon.gdshader",
 	"res://shaders/arcana_ink.gdshader",
@@ -164,6 +167,8 @@ const INSTANCED_SHADERS: Array[String] = [
 	"res://shaders/chatur_petals_omen.gdshader",
 	"res://shaders/chatur_petals_cut.gdshader",
 	"res://shaders/chatur_petals_lily.gdshader",
+	"res://shaders/chatur_tiger.gdshader",
+	"res://shaders/chatur_tiger_mark.gdshader",
 ]
 ## Seconds the samples stay drawn.
 const HOLD := 0.4

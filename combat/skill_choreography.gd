@@ -137,7 +137,7 @@ const GROUPS := {
 	"roar/ground_slam": "thunder_crescendo",
 	"cathedral/crescendo": "grand_finale",
 	# The Muay Thai fighter: punches, elbows and knees, the rings thrown, the throw.
-	"fire/jab": "jab_cross flame_hook sun_fist thousand_ring_fist",
+	"fire/jab": "jab_cross flame_hook sun_fist thousand_ring_fist chatur_kalpa_tiger",
 	"fault/dual_chop": "back_elbow body_throw",
 	"lightning/dual_chop": "thunder_elbow",
 	"fault/knee": "flying_knee",
