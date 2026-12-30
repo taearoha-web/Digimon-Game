@@ -126,6 +126,11 @@ func _draw_glyph(c: Vector2, r: float, color: Color) -> void:
 			draw_circle(head, r * 0.4, color)
 			draw_line(head + Vector2(r * 0.36, 0), top, color, 3.0, true)
 			draw_polyline(PackedVector2Array([top, top + Vector2(r * 0.6, r * 0.4), top + Vector2(r * 0.45, r * 0.85)]), color, 3.0, true)
+		"raven":
+			# The merged form: a bird, wings raised.
+			for side in [-1.0, 1.0]:
+				draw_colored_polygon(PackedVector2Array([c + Vector2(0, r * 0.1), c + Vector2(side * r * 0.45, -r * 0.45), c + Vector2(side * r * 1.15, -r * 0.8), c + Vector2(side * r * 1.0, -r * 0.1), c + Vector2(side * r * 0.62, r * 0.2), c + Vector2(side * r * 0.3, r * 0.5)]), color)
+			draw_colored_polygon(PackedVector2Array([c + Vector2(0, -r * 0.55), c + Vector2(r * 0.22, r * 0.1), c + Vector2(r * 0.3, r * 0.95), c + Vector2(-r * 0.3, r * 0.95), c + Vector2(-r * 0.22, r * 0.1)]), color)
 		"summon":
 			draw_circle(c + Vector2(0, r * 0.35), r * 0.55, color)
 			for p in [Vector2(-0.75, -0.2), Vector2(-0.25, -0.75), Vector2(0.25, -0.75), Vector2(0.75, -0.2)]:

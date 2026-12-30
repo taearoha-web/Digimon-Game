@@ -867,8 +867,9 @@ func _deal(mob: Mob, mult: float, color: Color, _vfx: StringName, melee: bool, s
 	var killed := mob.take_hit(amount, crit, color, self)
 	BattleVfx.dealing_other = false
 	ClassRoles.after_hit(self, mob, amount)
+	RavenForm.struck(self)
 	## ★500 buff: crown_of_dual_realms — the hit sets dark fire (AscendBuffsB).
-	AscendBuffsB.after_hit(self, _book.buffs, mob, _buffed_atk())
+	AscendBuffsB.after_hit(self, _book.buffs, mob, _buffed_atk() * RavenForm.dealt(self))
 	if skill is Dictionary and not skill.is_empty():
 		MuayThai.skill_fx(self, mob, skill.get("fx", {}))
 	if killed:
@@ -896,7 +897,7 @@ func _deal(mob: Mob, mult: float, color: Color, _vfx: StringName, melee: bool, s
 		if fx.has("slow"):
 			mob.apply_slow(float(fx.slow))
 		if fx.has("burn"):
-			mob.apply_burn(HeroStats.burn_dps(_buffed_atk(), float(fx.burn[0]), float(mob.stats.def)), float(fx.burn[1]))
+			mob.apply_burn(HeroStats.burn_dps(_buffed_atk() * RavenForm.dealt(self), float(fx.burn[0]), float(mob.stats.def)), float(fx.burn[1]))
 			mob.burn_source = self
 
 

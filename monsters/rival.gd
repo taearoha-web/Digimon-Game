@@ -460,8 +460,8 @@ func take_hit(amount: int, crit: bool, color := Color.WHITE, attacker: Node = nu
 		amount_in = maxi(1, BuffBook.absorb(_buff_art.buffs, amount_in, own_guard))
 		if _full_set("warrior"):
 			amount_in = int(ceil(float(amount_in) * 0.9))
-	elif own_guard > 0.0:
-		amount_in = maxi(1, BuffBook.absorb([], amount_in, own_guard))
+	elif own_guard > 0.0 or RavenForm.of(self) != null:
+		amount_in = maxi(1, BuffBook.absorb(RavenForm.entries(self), amount_in, own_guard))
 	return super.take_hit(amount_in, crit, color, attacker)
 
 
@@ -1091,8 +1091,9 @@ func _hit(victim: Node3D, mult: float, color: Color, fx := {}) -> void:
 	if faithful:
 		_leech(hp_before - _hp_of(victim))
 	ClassRoles.after_hit(self, victim, hp_before - _hp_of(victim))
+	RavenForm.struck(self)
 	## ★500 buff: crown_of_dual_realms — the hit sets dark fire (AscendBuffsB).
-	AscendBuffsB.after_hit(self, _buff_art.buffs, victim, float(rstats.atk) * _atk_boost)
+	AscendBuffsB.after_hit(self, _buff_art.buffs, victim, float(rstats.atk) * _atk_boost * RavenForm.dealt(self))
 	if not _alive(victim):
 		AscendBuffs.on_kill(self, victim) ## ★500 buff: veil_of_eternity
 	# The Muay Thai fighter: extra combo, and its kick throws a fighter (or the hero leading

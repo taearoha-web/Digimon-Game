@@ -2067,7 +2067,7 @@ class TapChip extends PanelContainer:
 ## the song, summons) side by side and wrapping, each a short two-line label ("ใช้เอง /
 ## 1/2") and a row of round icons with the seconds left on each icon (no buff names).
 class CompactTimers extends TimerBars:
-	const LABELS := {"self": "ใช้เอง", "ally": "เพื่อน", "song": "เพลง", "summon": "อัญเชิญ"}
+	const LABELS := {"self": "ใช้เอง", "form": "ร่าง", "ally": "เพื่อน", "song": "เพลง", "summon": "อัญเชิญ"}
 	var _flow: HFlowContainer
 
 	func _ready() -> void:
@@ -2098,7 +2098,7 @@ class CompactTimers extends TimerBars:
 		var groups := {}
 		for entry in entries:
 			var id := String(entry.id)
-			var group := "summon" if String(entry.kind) == "summon" else ("song" if bool(entry.get("song", false)) else ("ally" if bool(entry.ally) else "self"))
+			var group := lane(entry)
 			seen[id] = true
 			groups[group] = int(groups.get(group, 0)) + 1
 			if not _chips.has(id):
@@ -2122,7 +2122,7 @@ class CompactTimers extends TimerBars:
 			_rows[group].visible = groups.has(group)
 			var limit := BuffBook.SONG_LIMIT if group == "song" else BuffBook.own_limit(Game.profile.get("class", "") if Game.has_profile else "")
 			var n := int(groups.get(group, 0))
-			if group == "summon":
+			if group in ["summon", "form"]:
 				_rows[group].get_child(0).text = LABELS[group]
 			elif group == "ally":
 				_rows[group].get_child(0).text = "%s\n%d" % [LABELS[group], n]

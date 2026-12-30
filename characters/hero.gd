@@ -375,6 +375,8 @@ func timer_status() -> Array:
 		var glyph := "power"
 		if BuffBook.is_song(buff):
 			glyph = "note"
+		elif BuffBook.is_form(buff):
+			glyph = "raven"
 		elif float(buff.get("def", 0.0)) > 0.0:
 			glyph = "shield"
 		elif float(buff.get("atk", 0.0)) > 0.0:
@@ -383,8 +385,8 @@ func timer_status() -> Array:
 			glyph = "wind"
 		elif float(buff.get("crit", 0.0)) > 0.0:
 			glyph = "spark"
-		out.append({"id": key, "glyph": glyph, "name": String(buff.get("name", "บัฟ")), "color": BuffArt.profile(buff).primary, "left": left,
-				"total": float(buff.get("total", left)), "kind": "buff", "ally": bool(buff.get("ally", false)), "song": BuffBook.is_song(buff), "count": 1, "hp": 1.0})
+		out.append({"id": key, "glyph": glyph, "name": String(buff.get("name", "บัฟ")), "color": BuffArt.profile(buff).primary if not BuffBook.is_form(buff) else RavenForm.COLOR, "left": left,
+				"total": float(buff.get("total", left)), "kind": "buff", "ally": bool(buff.get("ally", false)), "song": BuffBook.is_song(buff), "form": BuffBook.is_form(buff), "count": 1, "hp": 1.0})
 	for summon in _summons:
 		if not is_instance_valid(summon) or summon.is_dead():
 			continue
@@ -1041,6 +1043,7 @@ func _hover(delta: float, moving: bool) -> void:
 	var lift := 0.0
 	if flying:
 		lift = FLY_HEIGHT + sin(Time.get_ticks_msec() * 0.0025) * 0.1
+	lift = maxf(lift, RavenForm.hover(self))
 	visual.position.y = lerpf(visual.position.y, lift, 1.0 - exp(-4.0 * delta))
 	# Flying forward leans the whole body into the flight.
 	if visual.model != null:
@@ -2036,8 +2039,9 @@ func _deal_now(mob: Mob, mult: float, color: Color, vfx: StringName, melee: bool
 	BattleVfx.number_tint = Color(0, 0, 0, 0)
 	_leech(amount)
 	ClassRoles.after_hit(self, mob, amount)
+	RavenForm.struck(self)
 	## ★500 buff: crown_of_dual_realms — the hit sets dark fire (AscendBuffsB).
-	AscendBuffsB.after_hit(self, _buffs, mob, float(stats.atk))
+	AscendBuffsB.after_hit(self, _buffs, mob, float(stats.atk) * RavenForm.dealt(self))
 	# The Muay Thai fighter: a skill's extra combo and its kick (MuayThai).
 	if not skill.is_empty():
 		MuayThai.skill_fx(self, mob, skill.get("fx", {}))
@@ -2071,7 +2075,7 @@ func _deal_now(mob: Mob, mult: float, color: Color, vfx: StringName, melee: bool
 	if fx.has("slow"):
 		mob.apply_slow(float(fx.slow))
 	if fx.has("burn"):
-		mob.apply_burn(HeroStats.burn_dps(float(stats.atk) * rank_mult(skill), float(fx.burn[0]), float(mob.stats.def)), float(fx.burn[1]))
+		mob.apply_burn(HeroStats.burn_dps(float(stats.atk) * rank_mult(skill) * RavenForm.dealt(self), float(fx.burn[0]), float(mob.stats.def)), float(fx.burn[1]))
 		mob.burn_source = self
 	if fx.has("taunt") and mob.has_method("taunt"):
 		mob.taunt(self, float(fx.taunt))
