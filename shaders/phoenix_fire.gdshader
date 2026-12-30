@@ -142,8 +142,8 @@ void fragment() {
 		float r = length(k);
 		float t = clock * 2.6 + own.z * 17.0;
 		float tongues = grain(vec2(turn * 3.4 + own.z * 31.0, r * 3.0 - t)) * 0.65 + grain(vec2(turn * 7.0 - own.z * 13.0, r * 6.0 - t * 1.7)) * 0.35;
-		float body = mix(0.52 - abs(k.x) * 1.9 - k.y * 0.42, 0.66 - r * 0.72 - smoothstep(0.7, 1.6, abs(turn)) * 0.3, splash);
-		float f = body + (tongues - 0.5) * 0.9 - smoothstep(0.8, 0.94, k.y) - smoothstep(0.42, 0.5, abs(k.x));
+		float body = mix(0.52 - abs(k.x) * 1.9 - k.y * 0.42, 0.74 - length(k * vec2(1.75, 1.05)) - smoothstep(1.0, 1.7, abs(turn)) * 0.2, splash);
+		float f = body + (tongues - 0.5) * 0.9 - smoothstep(0.8, 0.94, k.y) - smoothstep(0.4, 0.5, abs(k.x)) - smoothstep(0.0, 0.055, -k.y);
 		float w = fwidth(f);
 		col = mix(crimson.rgb, scarlet.rgb, smoothstep(0.1, 0.1 + w + 0.03, f));
 		col = mix(col, flame.rgb, smoothstep(0.22, 0.22 + w + 0.04, f));
