@@ -127,7 +127,8 @@ func _ready()->void:
 					if skill.has("companion"):check(HanumanAvatar.of(hero)!=null,"the cast calls its companion "+String(skill.id))
 				field.queue_free();await field.tree_exited;await get_tree().process_frame
 				check(VfxBudget.counters()=={"particles":0,"decorations":0,"lights":0},"cast cleanup "+String(skill.id))
-	profile(&"priest")
+	# A class with the usual three places for its own buffs (BuffBook.own_limit; a Priest has five).
+	profile(&"mage")
 	var field:=Node3D.new();add_child(field)
 	var hero:=Hero.new();hero.field=field;field.add_child(hero);hero.set_physics_process(false)
 	for id in ["seraph_aegis","sacred_sanctuary","royal_vanguard","sylph_step"]:
