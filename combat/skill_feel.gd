@@ -210,6 +210,22 @@ static func held_over(p_hero: Node3D) -> void:
 	hub._held_total = 0
 
 
+## The held strikes count into the skill's own total, which its last, full blow closes.
+static func held_into(p_hero: Node3D, id: String) -> void:
+	var hub := of(p_hero)
+	if hub == null or hub._held_hits <= 0:
+		return
+	hub.close_combo()
+	hub._combo_id = id
+	hub._combo_hits = hub._held_hits
+	hub._combo_total = hub._held_total
+	hub._combo_ms = Time.get_ticks_msec()
+	hub._combo_pos = hub._held_pos
+	hub.set_process(true)
+	hub._held_hits = 0
+	hub._held_total = 0
+
+
 # ---------------------------------------------------------------------------
 # Camera and clock
 # ---------------------------------------------------------------------------

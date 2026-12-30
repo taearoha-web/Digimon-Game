@@ -35,6 +35,9 @@ generate_placeholder_audio.py). Each file is a short 22 kHz mono WAV under 40 KB
   beam_gather   petals of light drawn in to the umbrella's tip (a rising glass shimmer)
   beam_hold     the beam's note, a seamless loop (LOOPS): a warm glass chord with a bright air
   beam_end      the chord let go: a falling sigh and a few last chimes
+  The Archer's ฝูงนกล่าเหยื่อ (combat/chatur_ult/chatur_emerald_garuda.gd):
+  hawk_cry      a hawk's long falling scream (the arrow, the great hawk)
+  wing_flock    many wings opening at once (the arrow bursts into its birds)
 
 Usage: python3 tools/generate_skill_sfx.py [name ...]    (writes audio/sfx/<name>.wav; all without names)
 """
@@ -421,6 +424,32 @@ def beam_end(b):
         tone(b, R, 0.07 * k, 0.4, note_freq(n), "sine", 0.12, a=0.004, d=0.06, s=0.5, r=0.28)
 
 
+def hawk_cry(b):
+    """A hawk's scream: up in a breath, then a long fall, rough with its own rattle."""
+    n = int(0.86 * R)
+    b.extend([0.0] * n)
+    rng = random.Random(31)
+    phase, air = 0.0, 0.0
+    for i in range(n):
+        t = i / n
+        freq = 1750 + 1500 * min(t / 0.09, 1.0) - 1050 * max(t - 0.12, 0.0) ** 1.2
+        phase += freq * (1.0 + 0.012 * math.sin(math.tau * 31 * t)) / R
+        air += 0.55 * (rng.uniform(-1, 1) - air)
+        loud = min(t / 0.03, 1.0) * (1.0 - max(t - 0.55, 0.0) / 0.45) ** 1.6
+        rattle = 0.72 + 0.28 * math.sin(math.tau * 74 * t)
+        voice = math.sin(math.tau * phase) + 0.42 * math.sin(math.tau * phase * 2) + 0.2 * math.sin(math.tau * phase * 3)
+        b[i] += loud * rattle * (0.27 * voice + 0.16 * air * math.sin(math.tau * phase))
+
+
+def wing_flock(b):
+    rng = random.Random(40)
+    for k in range(22):                                            # wing beats, thinning out
+        start = 0.62 * (k / 22.0) ** 1.3 + rng.uniform(0.0, 0.02)
+        noise_burst(b, R, start, 0.09, 0.42 * (1.0 - 0.6 * k / 22.0), decay=34, lowpass=rng.uniform(0.12, 0.34))
+    noise_burst(b, R, 0.0, 0.5, 0.3, decay=6, lowpass=0.12)
+    tone(b, R, 0.0, 0.3, 420, "sine", 0.12, 980, a=0.01, d=0.08, s=0.5, r=0.14)
+
+
 # Loops are written without the closing fade the others get.
 LOOPS = ("beam_hold",)
 
@@ -436,6 +465,7 @@ SOUNDS = {
     "parasol_petal": parasol_petal, "parasol_rainbow": parasol_rainbow, "parasol_open": parasol_open,
     "parasol_spin": parasol_spin, "parasol_rain": parasol_rain, "parasol_dance": parasol_dance,
     "parasol_beam": parasol_beam, "parasol_drop": parasol_drop,
+    "hawk_cry": hawk_cry, "wing_flock": wing_flock,
     "beam_gather": beam_gather, "beam_hold": beam_hold, "beam_end": beam_end,
 }
 
