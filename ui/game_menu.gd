@@ -156,6 +156,7 @@ func open_menu(tab: StringName = &"inventory") -> void:
 
 
 func close_menu() -> void:
+	_bag_page = null
 	forge_mode = false
 	multi_sell = false
 	_multi_pick.clear()
@@ -174,6 +175,7 @@ func close_menu() -> void:
 
 func show_tab(tab: StringName) -> void:
 	_page_scroll = null
+	_bag_page = null
 	current_tab = tab
 	stall_open = false
 	multi_sell = false
@@ -194,6 +196,11 @@ var _slice_build := true
 ## the gold, a sale the bag and the gold); rebuild once, at the end of the frame.
 var _rebuild_queued := false
 
+## The page that stands in for the bag until its "กลับ" (LootRulesView, BuybackView). It
+## follows the bag and the coins itself: a rebuild (loot comes in while the menu is open)
+## leaves it alone.
+var _bag_page: Control
+
 
 func _queue_rebuild() -> void:
 	if not is_open or _rebuild_queued:
@@ -210,6 +217,8 @@ func _rebuild() -> void:
 	for key in _tab_buttons:
 		UIUtil.mark_tab(_tab_buttons[key], key == current_tab)
 	_mark_pass_tab()
+	if is_instance_valid(_bag_page) and _bag_page.is_inside_tree() and not _bag_page.is_queued_for_deletion():
+		return
 	UIUtil.clear(_content)
 	_slice_build = keep_y <= 0
 	match current_tab:
@@ -738,6 +747,12 @@ func _build_inventory() -> void:
 	var count_label := UIUtil.label(("%d/%d" if narrow else "กระเป๋า (%d/%d)") % [Game.profile.inv.size(), Game.bag_size()], &"SubHeaderLabel")
 	count_label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	head.add_child(count_label)
+	var bought := UIUtil.button("ซื้อคืน", &"", Vector2(120, 54))
+	bought.name = "Buyback"
+	bought.add_theme_font_size_override("font_size", 18)
+	bought.pressed.connect(_open_buyback)
+	head.add_child(bought)
+	bought.visible = not forge_mode
 	var rules := UIUtil.button("เก็บ/ขายอัตโนมัติ", &"", Vector2(200, 50))
 	rules.name = "LootRules"
 	rules.add_theme_font_size_override("font_size", 18)
@@ -1948,7 +1963,7 @@ func _confirm_multi_sell() -> void:
 	for r in 5:
 		if by_grade[r] > 0:
 			parts.append("%s %d" % [ItemData.RARITY_NAMES[r], by_grade[r]])
-	var ok: bool = await ModalDialog.confirm(self, "ขาย %d ชิ้น?" % picked.size(), "%s\nได้ %s เหรียญ · ขายแล้วซื้อคืนไม่ได้" % [" · ".join(parts), PlayerStall.thousands(gold)], "ขายเลย", "ยกเลิก", true)
+	var ok: bool = await ModalDialog.confirm(self, "ขาย %d ชิ้น?" % picked.size(), "%s\nได้ %s เหรียญ\n%s" % [" · ".join(parts), PlayerStall.thousands(gold), Buyback.promise()], "ขายเลย", "ยกเลิก", true)
 	if not ok or not multi_sell:
 		return
 	var result := Game.sell_many(picked)
@@ -1989,14 +2004,35 @@ func _add_stack_sell(item: Dictionary, target: Control) -> void:
 
 
 ## What the hero does with each kind of drop, and the bag's sale by the same rules.
-func _open_loot_rules() -> void:
-	UIUtil.clear(_content)
+func _open_loot_rules(tab := "gear") -> void:
 	var view := LootRulesView.new()
 	view.name = "LootRulesView"
-	view.closed.connect(func():
-		_selected_index = -1
-		_rebuild())
-	_content.add_child(view)
+	view.tab = tab
+	view.buyback_requested.connect(func(): _open_buyback(view.tab))
+	view.closed.connect(_show_bag)
+	_open_bag_page(view)
+
+
+## What was sold to the shop and can be bought back; from the loot rules ([param rules_tab],
+## their open tab) "กลับ" goes back to them.
+func _open_buyback(rules_tab := "") -> void:
+	var view := BuybackView.new()
+	view.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	view.closed.connect(_show_bag if rules_tab == "" else _open_loot_rules.bind(rules_tab))
+	_open_bag_page(view)
+
+
+func _open_bag_page(page: Control) -> void:
+	_page_scroll = null
+	UIUtil.clear(_content)
+	_bag_page = page
+	_content.add_child(page)
+
+
+func _show_bag() -> void:
+	_bag_page = null
+	_selected_index = -1
+	_rebuild()
 
 
 ## Lv.100 wings + a chaos jewel + a feather: a try at the class's 100★ wings.

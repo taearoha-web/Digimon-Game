@@ -274,6 +274,8 @@ func new_profile(class_id: StringName, hero_name: String, look := {}) -> void:
 		# The pet (PetData), chosen once at the pet keeper: "" until then.
 		"pet": "",
 		"stall": PlayerStall.empty(),
+		# What was sold to the shop and can be bought back (Buyback).
+		"buyback": [],
 	}
 	WorldPlayers.resume_all(WorldPresence.clock())
 	world_party.clear()
@@ -683,6 +685,7 @@ func _decode_import(code: String) -> Dictionary:
 		return {}
 	var parsed: Variant = json.data
 	LoyKrathongSaves.clean_profile(parsed)
+	Buyback.clean(parsed)
 	if not parsed is Dictionary or not _valid_profile(parsed):
 		return {}
 	# A code of a character from before the world reopened: that character is gone.
@@ -924,7 +927,9 @@ func _read_slot_json(for_slot: int) -> Variant:
 	var file := FileAccess.open(save_path(for_slot), FileAccess.READ)
 	if file == null or file.get_length() > MAX_SAVE_BYTES:
 		return null
-	return parse_save_text(file.get_as_text())
+	var parsed: Variant = parse_save_text(file.get_as_text())
+	Buyback.clean(parsed)
+	return parsed
 
 
 ## A save's JSON text parsed. Godot writes a NaN or infinite float as a bare nan / inf,
@@ -1553,6 +1558,9 @@ func _valid_profile(data: Dictionary) -> bool:
 	# The hero's stall (PlayerStall): its lots are items like the bag's.
 	if data.has("stall") and not PlayerStall.valid(data.stall):
 		return false
+	# What the hero sold and can buy back (Buyback): items like the bag's too.
+	if data.has(Buyback.KEY) and not Buyback.valid(data[Buyback.KEY]):
+		return false
 	# Daily / weekly quests and the reward pass (DailyPass).
 	if data.has(DailyPass.KEY) and not DailyPass.valid(data[DailyPass.KEY]):
 		return false
@@ -1972,6 +1980,7 @@ func _repair(data: Dictionary) -> Dictionary:
 	data["pet"] = PetData.chosen(data)
 	# Saves from before the stall get an empty one.
 	PlayerStall.repair(data)
+	Buyback.repair(data)
 	DailyPass.repair(data)
 	DragonHunt.repair(data)
 	Friends.repair(data)
@@ -4160,7 +4169,9 @@ func sell_item(index: int, count := 1) -> void:
 		say(ItemData.LOCK_TEXT, &"warning")
 		return
 	var each := ItemData.unit_sell_price(item)
-	var qty := count if ItemData.is_stackable(item) else 1
+	# Never more than the stack holds: the coins are for what leaves the bag.
+	var qty := clampi(count, 1, maxi(1, int(item.get("count", 1)))) if ItemData.is_stackable(item) else 1
+	Buyback.note(item, each * qty, qty)
 	add_gold(each * qty)
 	remove_item_at(index, qty)
 	daily_progress("trade")
@@ -4235,10 +4246,15 @@ func sell_many(indices: Array) -> Dictionary:
 		picked.append(i)
 	picked.sort()
 	var total := 0
+	var sold: Array = []
 	for k in range(picked.size() - 1, -1, -1):
-		total += ItemData.sell_price(profile["inv"][picked[k]])
+		var item: Dictionary = profile["inv"][picked[k]]
+		var price := ItemData.sell_price(item)
+		total += price
+		sold.append([item, price])
 		profile["inv"].remove_at(picked[k])
 	if not picked.is_empty():
+		Buyback.note_all(sold)
 		add_gold(total)
 		inventory_changed.emit()
 		daily_progress("trade")

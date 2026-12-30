@@ -303,6 +303,7 @@ func _build_line(cls: StringName) -> void:
 		PlayerStall.sell(int(PlayerStall.lots()[2].lot), String(WorldPlayers.entry(WorldPlayers.first_of(other)).name))
 	else:
 		_fail("%s: the stall holds %d lots" % [cls, PlayerStall.lots().size()])
+	_sell_some(cls, rng)
 	Game.current_zone = &"town"
 	_keep("%s_lv100_star" % cls)
 
@@ -320,6 +321,20 @@ func _build_line(cls: StringName) -> void:
 	Game.tree_spend("a3", 40)
 	Game.tree_spend("m1", 40)
 	_keep("%s_god300" % cls)
+
+
+## One of every kind of thing a shop takes, sold to it: what can be bought back (Buyback).
+func _sell_some(cls: StringName, rng: RandomNumberGenerator) -> void:
+	var goods: Array = [ItemData.generate(88, cls, rng, 3, "armor"), ItemData.potion("hp_l", 7), ItemData.jewel("purple", 5),
+		SkillBook.item(String(SkillBook.stages(cls)[0].id)), ItemData.wings(rng, String(cls), 3), DragonGearData.weapon(cls, rng),
+		Star350Gear.item(String(cls), "boots"), Star500Gear.item(String(cls), "weapon"), ChaturGear.item(String(cls), "helm")]
+	var bag: Array = Game.profile.inv
+	Game.profile.inv = goods.duplicate()
+	while not Game.profile.inv.is_empty():
+		Game.sell_item(0, int(Game.profile.inv[0].get("count", 1)))
+	Game.profile.inv = bag
+	if Buyback.entries().size() != goods.size():
+		_fail("%s: %d of %d sales can be bought back" % [cls, Buyback.entries().size(), goods.size()])
 
 
 ## The class picked straight at creation (what tools and tests do).

@@ -246,6 +246,8 @@ func _subject_questions(t: float) -> Array:
 		["ลอยกระทงมีเมื่อไหร่", ["ลอยกระทง", "จบไปแล้ว", "ไม่มี"]], ["ทำกระทงยังไง", ["จบไปแล้ว", "ไม่มี"]], ["นางนพมาศคือใคร", ["จบไปแล้ว", "ไม่มี"]],
 		["เกล็ดพญานาคดรอปที่ไหน", ["จบไปแล้ว", "ไม่มี"]], ["หาซื้อกระทงทองคำ", ["จบไปแล้ว", "ไม่มี"]], ["ชุดลอยกระทงแลกที่ไหน", ["จบไปแล้ว", "ไม่มี"]],
 		["พญานาคอยู่ไหน", [String(MonsterData.get_monster(&"celestial_naga").name), HeavenRealmData.TITLE]],
+		# What was sold by mistake.
+		["เผลอขายดาบไปทำไงดี", ["ซื้อคืน", "กระเป๋า"]], ["ขายของผิดไปแล้ว ซื้อคืนได้ไหม", ["ซื้อคืน", "กระเป๋า"]], ["ปุ่มซื้อคืนอยู่ไหน", ["กระเป๋า"]],
 		# Fields and events.
 		["ยมโลกเข้ายังไง", ["★%d" % UnderworldData.ENTRY_STAR]], ["ยมโลกมีอะไรดี", [core]], ["บอสยมโลกคือใคร", [String(MonsterData.get_monster(UnderworldMonsters.BOSS).name)]],
 		["ดินแดนเทวาลัยเข้าได้กี่ดาว", ["★%d" % HeavenRealmData.ENTRY_STAR]], ["แมพใหม่มีที่ไหนบ้าง", [UnderworldData.TITLE, HeavenRealmData.TITLE]],

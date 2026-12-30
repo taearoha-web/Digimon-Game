@@ -45,6 +45,10 @@ jobs:
         env:
           XDG_DATA_HOME: /tmp/toon-ci-shared-storage
         run: Godot_v4.3-stable_linux.x86_64 --headless --path . res://tests/integration/shared_storage_test.tscn
+      - name: Buy back (every sale to the shop is kept with its exact gold and item, the best stay when the list is full, nothing gained or doubled, full bag, save and server round trip)
+        env:
+          XDG_DATA_HOME: /tmp/toon-ci-buyback
+        run: Godot_v4.3-stable_linux.x86_64 --headless --path . res://tests/integration/buyback_test.tscn
       - name: Audit every skill and graphics quality
         run: Godot_v4.3-stable_linux.x86_64 --headless --path . res://tests/integration/skill_presentation_test.tscn
       - name: Validate Armageddon hits, resource use, pause and scene cleanup
