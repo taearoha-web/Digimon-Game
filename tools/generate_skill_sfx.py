@@ -13,6 +13,9 @@ generate_placeholder_audio.py). Each file is a short 22 kHz mono WAV under 40 KB
   shadow_dark   deep reversed swell + boom (night arts)
   lute_strum    bright A-major lute strum (notes)      song_rise     strum + rising sung pad (songs)
   song_discord  tritone pluck + beating saws (discord) drum_boom     war-drum flam + deep kick (drums)
+  harp_string   one colossal harp string, E5, with an edge of steel (chatur_gandharva: its pitch is
+                shifted for each of its nine strings)
+  harp_chord    all nine strings let go at once: a low A, the chord rolled up, a wall of air
   The gunslinger's rune pistols (SkillSound.gun_shot / FAMILIES):
   gun_shot      a pistol crack, a low thump and a rune ping (basic shots, single shots)
   gun_burst     a rapid burst of six twin-pistol shots (the spin barrage, the gun kata)
@@ -227,6 +230,29 @@ def song_discord(b):
     noise_burst(b, R, 0.0, 0.3, 0.3, decay=9, lowpass=0.35)
 
 
+def harp_string(b):
+    """One string of the colossal harp (E5): a hard clear pluck, its octave below, and the blade
+    of air it sends off, a thin ring of steel."""
+    f = note_freq("E5")
+    noise_burst(b, R, 0.0, 0.010, 0.34, decay=260, lowpass=0.95)
+    pluck(b, 0.0, 0.78, f, 1.0, bright=1.15, damp=0.75)
+    pluck(b, 0.004, 0.70, f * 0.5, 0.48, bright=0.8, damp=0.9)
+    tone(b, R, 0.0, 0.34, f * 5.42, "sine", 0.075, f * 5.30, a=0.002, d=0.08, s=0.35, r=0.2)
+    noise_burst(b, R, 0.012, 0.20, 0.16, decay=17, lowpass=0.55)
+
+
+def harp_chord(b):
+    """All nine let go together: a deep A under it, A major rolled up over three octaves in a
+    twentieth of a second, and the wall of air that leaves them."""
+    noise_burst(b, R, 0.0, 0.05, 0.40, decay=60, lowpass=0.7)
+    tone(b, R, 0.0, 0.55, 110, "sine", 0.50, 55, a=0.001, d=0.14, s=0.55, r=0.3)
+    for i, nm in enumerate(["A2", "E3", "A3", "C#4", "E4", "A4", "C#5", "E5", "A5"]):
+        pluck(b, i * 0.006, 0.86 - i * 0.006, note_freq(nm), 0.24, bright=1.0, damp=0.55)
+    noise_burst(b, R, 0.03, 0.70, 0.34, decay=5.0, lowpass=0.22)
+    for i, nm in enumerate(["E6", "A6", "C#7"]):
+        tone(b, R, 0.05 + i * 0.03, 0.6, note_freq(nm), "sine", 0.045, a=0.01, d=0.15, s=0.4, r=0.35)
+
+
 def drum_boom(b):
     """A war drum: a flam (grace hit then the main hit), a deep pitch-dropping kick, the skin
     slap and a short room rumble."""
@@ -431,6 +457,7 @@ SOUNDS = {
     "blade_swish": blade_swish, "blade_throw": blade_throw, "shadow_vanish": shadow_vanish, "venom_hiss": venom_hiss,
     "shadow_dark": shadow_dark,
     "lute_strum": lute_strum, "song_rise": song_rise, "song_discord": song_discord, "drum_boom": drum_boom,
+    "harp_string": harp_string, "harp_chord": harp_chord,
     "gun_shot": gun_shot, "gun_burst": gun_burst, "gun_ricochet": gun_ricochet, "gun_rail": gun_rail,
     "gun_execute": gun_execute, "gun_rain": gun_rain, "gun_volley": gun_volley, "gun_reload": gun_reload,
     "parasol_petal": parasol_petal, "parasol_rainbow": parasol_rainbow, "parasol_open": parasol_open,
