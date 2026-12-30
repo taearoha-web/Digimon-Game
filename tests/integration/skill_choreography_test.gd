@@ -22,8 +22,11 @@ func _ready() -> void:
 	for family in SkillShow.FAMILY_COLORS:
 		for skill in ClassData.pool(StringName(family)):
 			# The 50 star skills (ten of them 300-star god skills) sit in the pools too; StarSkillSequence choreographs those.
+			# (Two of the full sets' skills take a group's gesture and signature: extra cues, no ordinary skill.)
 			if not skill.has("star"):
 				count += 1
+			elif seen.has(String(skill.id)):
+				seen.erase(String(skill.id))
 	# 303: the 219 of the first eleven classes and 21 (8 skill lines) of each of the four newer
 	# ones: the Gunslinger, the Lunar, the Mechanic and the umbrella mage.
 	check(seen.size() == count and count == 303, "exactly the complete 303-skill catalogue (%d cues, %d skills; a class converted to skill lines drops the skills in no line)" % [seen.size(), count])
