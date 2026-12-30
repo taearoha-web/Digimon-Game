@@ -1536,7 +1536,7 @@ func is_riding() -> bool:
 func ride(_quiet := false) -> bool:
 	if mount != null:
 		return true
-	if ride_id == "" or _dead or _rv == null or not is_instance_valid(_rv.hero_visual):
+	if ride_id == "" or _dead or _rv == null or not is_instance_valid(_rv.hero_visual) or WarGod.active(self):
 		return false
 	# Merged build: a field of riders draws a few dozen meshes each, not eighty.
 	mount = MountVisual.mount_up(self, _rv, _rv.hero_visual, ride_id, 0.0, _spare_mount, true)
