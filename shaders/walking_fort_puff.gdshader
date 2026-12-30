@@ -67,7 +67,7 @@ void fragment() {
 			float out_ = i == 0 ? 0.0 : (0.3 + 0.24 * hash(k + 9.0)) * (0.35 + 0.65 * grow);
 			vec2 c = vec2(cos(w), sin(w) * 0.85) * out_;
 			c.y += v_age * 0.12 * h;
-			float die = i == 0 ? 0.72 : 0.42 + 0.38 * hash(k + 5.0);
+			float die = (i == 0 ? 0.72 : 0.42 + 0.38 * hash(k + 5.0)) - (fire ? 0.16 : 0.0);
 			float size = (i == 0 ? 0.46 : 0.24 + 0.16 * h) * (0.3 + 0.7 * grow) * (1.0 - smoothstep(die, min(die + 0.3, 1.0), v_age));
 			float d = length(p - c);
 			if (d < size) {
@@ -83,8 +83,8 @@ void fragment() {
 		a = best > -1.0 ? 1.0 - smoothstep(0.96, 1.0, rim) * 0.6 : 0.0;
 		float lit = smoothstep(-0.05, 0.05, dot(n, normalize(vec3(-0.45, 0.8, 0.25))));
 		if (fire) {
-			vec3 hot = heat > 0.8 ? vec3(1.0, 0.97, 0.76) : (heat > 0.42 ? vec3(1.0, 0.77, 0.22) : (heat > 0.05 ? vec3(1.0, 0.45, 0.09) : vec3(0.46, 0.35, 0.34)));
-			vec3 low = heat > 0.8 ? vec3(1.0, 0.85, 0.4) : (heat > 0.42 ? vec3(1.0, 0.55, 0.12) : (heat > 0.05 ? vec3(0.82, 0.24, 0.06) : vec3(0.27, 0.2, 0.22)));
+			vec3 hot = heat > 0.8 ? vec3(1.0, 0.97, 0.76) : (heat > 0.42 ? vec3(1.0, 0.77, 0.22) : (heat > 0.05 ? vec3(1.0, 0.45, 0.09) : vec3(0.74, 0.65, 0.6)));
+			vec3 low = heat > 0.8 ? vec3(1.0, 0.85, 0.4) : (heat > 0.42 ? vec3(1.0, 0.55, 0.12) : (heat > 0.05 ? vec3(0.82, 0.24, 0.06) : vec3(0.52, 0.43, 0.42)));
 			col = mix(low, hot, lit);
 			// Streaks shot out by the burst.
 			float s = abs(fract(ang * 9.0 / 6.2832) - 0.5);

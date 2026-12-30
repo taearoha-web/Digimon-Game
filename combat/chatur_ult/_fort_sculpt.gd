@@ -89,10 +89,10 @@ static func crater() -> ArrayMesh:
 		var s := new()
 		for i in 13:
 			var a := TAU * (float(i) + 0.35 * sin(i * 5.1)) / 13.0
-			var r := 3.1 + 0.55 * sin(i * 3.7)
+			var r := 3.5 + 0.6 * sin(i * 3.7)
 			var out := Basis(Vector3.UP, a)
-			s._use(0, STEEL, Transform3D(out * Basis(Vector3.RIGHT, -0.55 - 0.25 * sin(i * 2.3)) * Basis(Vector3.BACK, 0.25 * sin(i * 4.4)), out * Vector3(0, 0.12, r)))
-			s.box(Vector3.ZERO, Vector3(0.52 + 0.2 * sin(i * 1.9), 0.17, 0.42 + 0.14 * sin(i * 2.9)), Color("b59c7c"), 0.07)
+			s._use(0, STEEL, Transform3D(out * Basis(Vector3.RIGHT, -0.75 - 0.25 * sin(i * 2.3)) * Basis(Vector3.BACK, 0.25 * sin(i * 4.4)), out * Vector3(0, 0.2, r)))
+			s.box(Vector3.ZERO, Vector3(0.68 + 0.2 * sin(i * 1.9), 0.2, 0.56 + 0.16 * sin(i * 2.9)), Color("8a6a4e") if i % 3 != 0 else Color("a5835f"), 0.08)
 		for i in 9:
 			var a := TAU * (float(i) + 0.3 * sin(i * 3.3)) / 9.0
 			var path := []
@@ -100,8 +100,8 @@ static func crater() -> ArrayMesh:
 				var t := float(k) / 5.0
 				path.append(s._around(a + 0.12 * sin(k * 2.7 + i * 1.3), lerpf(1.4, 5.4 + 1.1 * sin(i * 2.1), t), 0.0, 1.0))
 			s._use(0, IRON)
-			s._crack(path, 0.24, 0.10, Color("4a3428"))
-			s._crack(path, 0.09, 0.115, Color("ff9a3a"))
+			s._crack(path, 0.36, 0.10, Color("4a2c20"))
+			s._crack(path, 0.13, 0.115, Color("ff8a2a"))
 		_crater = s._commit()
 	return _crater
 
@@ -734,10 +734,14 @@ func lathe(rows: Array, sides: int, col: Color, o := {}) -> void:
 				if r1 > 0.0005:
 					_face3(k + 1, k + 2, k + 3)
 	if ink:
+		# Only the rings that make the shape: a draughtsman leaves out the mouldings.
+		var last := Vector2(-9.0, -9.0)
 		for i in rows.size():
 			var r := float(rows[i][0])
-			if r < 0.08:
+			var here := Vector2(r, float(rows[i][1]))
+			if r < 0.2 or here.distance_to(last) < 0.34:
 				continue
+			last = here
 			var step := maxi(1, sides / 12)
 			for j in range(0, sides, step):
 				lines.append([at * _around(lerpf(a0, a1, float(j) / float(sides)), r, float(rows[i][1]), sz),

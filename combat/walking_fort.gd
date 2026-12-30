@@ -16,6 +16,9 @@ extends Node
 ## buff, so it takes none of the class's own buff slots (BuffBook.own_limit) and cannot be
 ## pushed out of one. Two fortresses do not add up: the stronger guard counts.
 ##
+## Another player's (RemotePlayer, online) is drawn here as well (ghost): their own game deals
+## its damage; the hero beside it in one party is guarded by it here.
+##
 ## A child of its caster: the caster falling, leaving its field or a duel ending ends it at
 ## once and gives everything back. It has no state that is saved.
 
@@ -131,6 +134,8 @@ static func _side_of(who: Variant) -> int:
 		return GuildFighter.TEAM_ALLY if (who as Node).is_in_group("companions") else -1
 	if who is GuildFighter:
 		return (who as GuildFighter).team
+	if who is RemotePlayer:
+		return GuildFighter.TEAM_ALLY if (who as RemotePlayer).in_party else -1
 	return -1
 
 
@@ -154,6 +159,54 @@ static func great_gun(who: Node3D, target: Node3D, delay: float, land: Callable)
 		return false
 	fort._fire_at(target, delay, land)
 	return true
+
+
+## A swing of another player's body seen from here: its great gun fires at the nearest foe.
+static func show_gun(who: Node3D) -> void:
+	var fort := of(who)
+	if fort == null or not fort.firing() or not fort.shown or fort.rig == null:
+		return
+	var near: Node3D = null
+	var best := GUN_RANGE + 1.0
+	for foe in ghost_foes(who):
+		var d := Kit.flat(foe.global_position - who.global_position).length() - Kit.body(foe)
+		if d < best:
+			best = d
+			near = foe
+	if near != null:
+		fort._aim_at = weakref(near)
+		fort._great_shot(near, clampf(best / 28.0, 0.1, 0.35))
+
+
+## Whom another player's guns seem to shoot at here: the monsters, and in a duel or a maze
+## (PvpProxy, MazeProxy: the stand-in at that player's own feet) this game's hero.
+static func ghost_foes(who: Node3D) -> Array[Node3D]:
+	var out: Array[Node3D] = []
+	for foe: Node3D in Kit.foes(who, true):
+		if "remote" in foe:
+			if foe.get("remote") == who and who is RemotePlayer and is_instance_valid((who as RemotePlayer).hero):
+				out.append((who as RemotePlayer).hero)
+			continue
+		out.append(foe)
+	return out
+
+
+## Another player casts it: the wind-up now, the fortress after `delay`.
+static func ghost(body: RemotePlayer, skill: Dictionary, delay: float) -> void:
+	var field := body.get_parent()
+	if field == null or of(body) != null:
+		return
+	StarSkillArt.telegraph(body, skill, body.global_position, delay)
+	var who: WeakRef = weakref(body)
+	body.get_tree().create_timer(delay).timeout.connect(func():
+		var caster := who.get_ref() as RemotePlayer
+		if caster == null or not caster.is_inside_tree() or caster.is_dead() or of(caster) != null:
+			return
+		var ult: Node = (load(ChaturSkillData.script_path(ID)) as GDScript).new()
+		ult.name = "AscendUlt_" + ID
+		caster.get_parent().add_child(ult)
+		ult.call("begin_ghost", caster, skill)
+	, CONNECT_ONE_SHOT)
 
 
 ## A physics frame on the fortress: the body on the ground walked, the commander stands.
@@ -200,17 +253,21 @@ func visual() -> HeroVisual:
 
 
 static func yaw_of(body: Node3D) -> float:
+	if body is RemotePlayer:
+		return (body as RemotePlayer)._facing
 	var f := Kit.facing(body)
 	return atan2(f.x, f.z)
 
 
 func _start(body: Node3D) -> void:
-	var v: Variant = MuayThai.visual_of(body)
+	var v: Variant = (body as RemotePlayer).visual if body is RemotePlayer else MuayThai.visual_of(body)
 	_visual = weakref(v) if v is HeroVisual else null
 	# Nobody rides on top of a fortress: off the mount, and back on it afterwards.
 	if body.has_method("dismount") and body.has_method("is_riding") and bool(body.call("is_riding")):
 		_was_riding = true
 		body.call("dismount")
+	elif body is RemotePlayer:
+		(body as RemotePlayer)._get_off()
 	var plan: Variant = (body.get_meta(PLAN) as WeakRef).get_ref() if body.has_meta(PLAN) else null
 	if body.has_meta(PLAN):
 		body.remove_meta(PLAN)
@@ -310,6 +367,8 @@ func _raise(body: Node3D, lift: float) -> void:
 		if is_instance_valid(hero._name_plate):
 			hero._name_plate.position.y = hero._plate_y() + lift
 		LeaderMark.raise(hero, lift)
+	elif body is RemotePlayer:
+		(body as RemotePlayer)._raise(lift)
 	elif body.has_method("_raise_labels"):
 		body.call("_raise_labels", lift)
 	elif body.has_method("_raise_tags"):
