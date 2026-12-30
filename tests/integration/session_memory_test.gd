@@ -6,8 +6,9 @@ const LONGEST := SacredSanctuary.HOLD + 2.0
 ## Rounds of the whole catalogue compared. One more comes before them: it fills the pools and
 ## the ring of kept materials, which reach their size within two rounds and stay there.
 const CYCLES := 4
-## What those may still take in the second round (45 measured).
-const WARMUP := 64
+## What those may still take in the second round (76 measured since the Chatur skills draw their
+## own wind-ups; then 4497, 4498, 4498, 4498 objects: the rounds after it take nothing).
+const WARMUP := 96
 var failures: Array[String] = []
 var snapshots: Array[Dictionary] = []
 var casts := 0
