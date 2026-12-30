@@ -17,6 +17,8 @@ uniform float nod = 0.0;
 uniform float glass : hint_range(0.0, 1.0) = 0.08;
 // The barbs of the feathers and the scales of the body: only the great hawk is near enough.
 uniform float fine = 0.0;
+// The great hawk comes apart (0 whole .. 1 nothing left): in shreds with a dark edge, no haze.
+uniform float torn = 0.0;
 uniform vec4 deep : source_color = vec4(0.0, 0.16, 0.1, 1.0);
 uniform vec4 leaf : source_color = vec4(0.02, 0.52, 0.27, 1.0);
 uniform vec4 mint : source_color = vec4(0.42, 0.98, 0.62, 1.0);
@@ -26,6 +28,7 @@ uniform vec4 pale : source_color = vec4(1.0, 0.98, 0.8, 1.0);
 varying float v_light;
 varying float v_gone;
 varying flat float part;
+varying vec3 v_rest;
 
 const vec3 SHOULDER = vec3(0.07, 0.055, -0.13);
 const vec3 WRIST = vec3(0.45, 0.075, -0.27);
@@ -50,6 +53,7 @@ void vertex() {
 	v_gone = clamp(p.w - 1.0, 0.0, 1.0);
 	part = floor(COLOR.g * 8.0 + 0.5);
 	vec3 v = VERTEX;
+	v_rest = VERTEX;
 	vec3 n = NORMAL;
 	float bone = CUSTOM0.w;
 	float side = v.x < 0.0 ? -1.0 : 1.0;
@@ -114,6 +118,15 @@ float line(float x, float px) {
 }
 
 void fragment() {
+	float shred = 1.0;
+	if (torn > 0.0) {
+		// From the wing tips in, along the feathers.
+		float weave = 0.5 + 0.25 * sin(v_rest.x * 34.0 + v_rest.z * 9.0) + 0.25 * sin(v_rest.x * 13.0 - v_rest.z * 21.0);
+		shred = weave * 0.55 + 0.45 * (1.0 - clamp(length(v_rest.xz) / 1.3, 0.0, 1.0)) - torn * 1.02;
+		if (shred < 0.0) {
+			discard;
+		}
+	}
 	vec3 n = normalize(FRONT_FACING ? NORMAL : -NORMAL);
 	float facing = clamp(dot(n, normalize(VIEW)), 0.0, 1.0);
 	vec3 sun = normalize((VIEW_MATRIX * vec4(0.25, 0.9, 0.3, 0.0)).xyz);
@@ -183,8 +196,10 @@ void fragment() {
 		rim = 0.0;
 	}
 	col = mix(col, mix(gold.rgb, pale.rgb, 0.7), rim);
-	vec3 shine = mix(mix(mint.rgb, gold.rgb, 0.45), pale.rgb, 0.35 + 0.65 * band);
+	// (Light, but green and gold: it must not whiten the field.)
+	vec3 shine = mix(mix(mint.rgb, gold.rgb, 0.45), pale.rgb, (0.2 + 0.45 * band) * (1.0 - 0.6 * fine));
 	col = mix(col, shine, v_light * 0.85);
+	col = mix(deep.rgb, col, smoothstep(0.03, 0.05, shred));
 	ALBEDO = col;
 	ALPHA = clamp(a, 0.0, 1.0) * (1.0 - v_gone) * fade;
 }

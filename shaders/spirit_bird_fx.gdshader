@@ -64,7 +64,7 @@ void vertex() {
 		vec3 out_dir = MODEL_MATRIX[1].xyz;
 		float size = length(MODEL_MATRIX[0].xyz);
 		vec3 home = MODEL_MATRIX[3].xyz;
-		vec3 v = VERTEX * size;
+		vec3 v = VERTEX * size * (1.0 - smoothstep(0.72, 1.0, k));
 		vec3 axis = normalize(vec3(sin(seed * 31.0), 0.35, cos(seed * 47.0)));
 		if (INSTANCE_CUSTOM.w > 0.5) {
 			// Round and in, quicker as it nears.
@@ -150,7 +150,7 @@ void fragment() {
 		col = mix(leaf.rgb * 1.1, mint.rgb, smoothstep(0.1, 0.7, v_uv.y));
 		col = mix(col, mix(gold.rgb, pale.rgb, smoothstep(0.4, 0.9, v_uv.y)), step(0.55, v_k.y));
 		col = mix(mix(col, pale.rgb, quill * 0.7), deep.rgb * 0.5, edge);
-		a = v_k.z * (1.0 - smoothstep(0.7, 1.0, v_k.x));
+		a = v_k.z;
 	} else if (mode == 5) {
 		// Two rows of feathers laid side by side round the ring, points outward; the row behind
 		// is shorter, darker and shows between the others.
@@ -166,17 +166,17 @@ void fragment() {
 			float x = abs(fract(turn * 22.0 + 0.5 * front + (r - back) * 1.4) - 0.5) * 2.0;
 			// (A pixel, in the feather's own width.)
 			float pw = px * 7.0 / max(r, 0.05);
-			float w = pow(max(sin(3.1416 * pow(u, 0.62)), 0.0), 0.75) * 0.96;
-			float shape = (1.0 - smoothstep(w - pw, w + pw, x)) * step(0.001, u) * step(u, 0.999);
+			// (It leaves by growing thin, never by fading: no haze over the foes.)
+			float w = pow(max(sin(3.1416 * pow(u, 0.62)), 0.0), 0.75) * 0.96 * (1.0 - smoothstep(0.5, 0.96, k));
+			float shape = (1.0 - smoothstep(w - pw, w + pw, x)) * step(0.001, u) * step(u, 0.999) * step(0.012, w);
 			float inner = 1.0 - smoothstep(w - 0.16 - pw * 2.0, w - 0.16 - pw * 0.5, x);
-			vec3 c = mix(mix(leaf.rgb, mint.rgb, smoothstep(0.1, 0.5, u)), mix(gold.rgb, pale.rgb, smoothstep(0.7, 0.95, u)), smoothstep(0.42, 0.66, u));
-			c = mix(c, pale.rgb, (1.0 - smoothstep(0.05, 0.05 + pw * 2.0, x)) * 0.8);
+			vec3 c = mix(mix(mix(deep.rgb, leaf.rgb, smoothstep(0.0, 0.3, u)), mint.rgb, smoothstep(0.25, 0.5, u)), mix(gold.rgb, pale.rgb, smoothstep(0.7, 0.95, u)), smoothstep(0.42, 0.66, u));
+			c = mix(c, pale.rgb, (1.0 - smoothstep(0.05, 0.05 + pw * 2.0, x)) * 0.8 * smoothstep(0.15, 0.4, u));
 			c = mix(leaf.rgb * 0.75, c, 0.35 + 0.65 * front);
 			c = mix(deep.rgb, c, inner);
 			col = mix(col, c, shape);
-			a = max(a, shape * smoothstep(0.0, 0.3, u));
+			a = max(a, shape);
 		}
-		a *= 1.0 - smoothstep(0.5, 1.0, k);
 	} else if (mode == 3) {
 		// A bird as the ground sees it: the body, the wings swept back from it.
 		vec2 p = v_uv;

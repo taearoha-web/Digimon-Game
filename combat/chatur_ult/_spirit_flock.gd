@@ -715,7 +715,8 @@ func _arrow_and_hawk() -> void:
 	_lone.transform = Transform3D(b.scaled(Vector3.ONE * HAWK), place.origin + way * pow(u, 2.1) + Vector3.UP * 0.5 * stand)
 	var shut := smoothstep(0.05, 0.4, u) * (1.0 - smoothstep(0.66, 0.96, u))
 	var gone := smoothstep(STAND * 0.55, STAND + 0.18, clock - _hawk_down)
-	_pose(lerpf(0.95, -0.45, 1.0 - pow(1.0 - stand, 3.0)) * (1.0 - tip), shut * 0.96, 1.0 - tip * 0.8, gone * 2.0, -1.2 * (1.0 - tip))
+	_pose(lerpf(0.95, -0.45, 1.0 - pow(1.0 - stand, 3.0)) * (1.0 - tip), shut * 0.96, 1.0 - tip * 0.8, 0.0, -1.2 * (1.0 - tip))
+	(_lone.material_override as ShaderMaterial).set_shader_parameter("torn", gone)
 	if stand >= 0.6 and not _burst:
 		_burst = true
 		# It comes apart where it stands: a feather from every part of its wings.

@@ -22,6 +22,11 @@ func _ready() -> void:
 	get_window().size = Vector2i(960, 540)
 	GameSettings.load_settings()
 	GameSettings.quality = int(args[4]) if args.size() > 4 else 2
+	if args.size() > 6 and args[6] == "plain":
+		# Without the floating numbers and names, to judge the picture alone.
+		get_tree().node_added.connect(func(n: Node) -> void:
+			if n is Label3D:
+				(n as Label3D).layers = 0)
 	GameSettings.ult_cutin = false
 	DayNight.fixed_hour = 15.0
 	var main: Node = (load("res://scenes/main.tscn") as PackedScene).instantiate()
