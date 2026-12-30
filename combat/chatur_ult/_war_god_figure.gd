@@ -418,7 +418,7 @@ func _solve() -> void:
 		var elbow := _joint(root, wrist, side, Body.UPPER, Body.FORE)
 		var upper := _limb((elbow - root).normalized(), side)
 		var lower := _limb((wrist - elbow).normalized(), side)
-		_bone(b, Transform3D(chest.basis.slerp(upper, 0.34 if i < 2 else 0.26), root), rest)
+		_bone(b, Transform3D(chest.basis.orthonormalized().slerp(upper.orthonormalized(), 0.34 if i < 2 else 0.26), root), rest)
 		_bone(b + 1, Transform3D(upper, root), rest)
 		_bone(b + 2, Transform3D(lower, elbow), rest + Vector3(0, -Body.UPPER, 0))
 		_bone(b + 3, Transform3D(hand, wrist), rest + Vector3(0, -Body.UPPER - Body.FORE, 0))
