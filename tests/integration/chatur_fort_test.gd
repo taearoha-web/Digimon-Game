@@ -158,6 +158,7 @@ func _ready() -> void:
 	await _lone()
 	await _pack()
 	await _fall()
+	await _low_quality()
 	await _map_change()
 	await _ai_side()
 	await _duel()
@@ -199,7 +200,9 @@ func _text() -> void:
 
 
 func _meshes() -> void:
+	var from := Time.get_ticks_usec()
 	var tris := Sculpt.tris()
+	print("  the sculpture and its plan: built in %d ms" % ((Time.get_ticks_usec() - from) / 1000))
 	check(Sculpt.body().get_surface_count() == 1 and tris < 17000, "the whole fortress is one draw (%d triangles)" % tris)
 	check(Sculpt.body() == Sculpt.body() and Sculpt.blueprint() == Sculpt.blueprint(), "built once and shared")
 
@@ -397,6 +400,35 @@ func _fall() -> void:
 	await _wait(0.2)
 	check(WalkingFort.of(hero) == null and hero.visual.position.length() < 0.6, "revived as himself")
 	await _drop(field)
+
+
+## The lowest quality: the fortress stands all the same; a safe zone ends it.
+func _low_quality() -> void:
+	GameSettings.quality = 0
+	profile()
+	var field := _field()
+	var hero := _hero(field)
+	await get_tree().process_frame
+	await get_tree().physics_frame
+	var foe := _foe(field, hero, Vector3(0, 0, 4.0))
+	var ult := await _cast(hero, field, foe)
+	await _until(ult, 3.0)
+	var fort := WalkingFort.of(hero)
+	check(fort != null and fort.guarding() and hero.visual.global_position.y - hero.global_position.y > 4.0, "at the lowest quality too he stands on it")
+	if fort != null and fort.rig != null:
+		var t := Time.get_ticks_usec()
+		for i in 200:
+			fort.rig.step(0.0, hero.global_position, 0.0)
+		print("  posing it: %d us a frame" % ((Time.get_ticks_usec() - t) / 200))
+	hero.safe_zone = true
+	await get_tree().process_frame
+	await get_tree().process_frame
+	check(WalkingFort.of(hero) == null, "a safe zone ends it")
+	await _wait(1.6)
+	check(_left(field).is_empty() and hero.visual.position.length() < 0.6, "and nothing is left %s" % str(_left(field)))
+	hero.safe_zone = false
+	await _drop(field)
+	GameSettings.quality = 2
 
 
 func _map_change() -> void:
