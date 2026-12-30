@@ -29,10 +29,11 @@ static func telegraph(art: StarSkillArt, caster: Node3D, skill: Dictionary, _poi
 	me.add(K.mesh("helix"), K.GLOW, GOLD.merged({"mode": 16, "p1": 1.5, "gain": 1.25}), Vector3.UP * 0.1, Vector3(0.75, 0.95, 0.75), Vector3.ZERO, time * 0.12, time * 0.95,
 		{"spin": Vector3(0, 5.0, 0), "travel": Vector3.UP * 0.9, "tw": Vector2(0.0, time * 0.9), "fin": 0.12, "fout": 0.2})
 	# The hand over the hand.
+	# A constant is read-only: the material gets a copy of its own.
 	var hold: Array = Palm.HOLD.flat
 	var lit := time * 0.55
 	var turn := Vector3(deg_to_rad(28.0), atan2(cam.x, cam.z) + PI, 0.0)
-	me.add(Palm._mesh("hand"), Palm.SKIN, {"ornament": load(Palm.DIR + "ornament.png"), "glass": 0.0, "pose": hold[0], "oppose": hold[1], "cloud": Vector2(0.5, 0.95)},
+	me.add(Palm._mesh("hand"), Palm.SKIN, {"ornament": load(Palm.DIR + "ornament.png"), "glass": 0.0, "pose": (hold[0] as Array).duplicate(), "oppose": hold[1], "cloud": Vector2(0.5, 0.95)},
 		Vector3.UP * 2.75, Vector3.ONE * 0.82, turn, time * 0.18, time * 0.82 + 0.34,
 		{"grow": time * 0.5, "from": 0.05, "travel": Vector3.UP * 15.0, "tw": Vector2(time * 0.78, time * 0.82 + 0.34), "ease": 1, "fin": 0.12, "fout": 0.08, "priority": 1})
 	if not lean:
