@@ -268,7 +268,11 @@ func _prayer() -> void:
 	hero.stats["cdr"] = 0.2
 	check(is_equal_approx(hero.cooldown_of(prayer), 15.0), "Prayer: 15 s with every reduction on (%.1f)" % hero.cooldown_of(prayer))
 	check(is_equal_approx(SkillRank.cooldown(prayer, 5), 15.0), "Prayer: 15 s at ★5 too (the skill page's number)")
-	check(hero.cooldown_of(miracle) < 3.0, "Miracle keeps its own rule (%.1f)" % hero.cooldown_of(miracle))
+	check(is_equal_approx(hero.cooldown_of(miracle), 15.0), "Miracle: 15 s too (%.1f)" % hero.cooldown_of(miracle))
+	var bond := ClassData.find_skill(&"priest", "halo_of_eternity")
+	check(is_equal_approx(hero.cooldown_of(bond), 120.0) and hero.cooldown_of(bond) > float(bond.fx.buff.secs) + 40.0, "the Angel's Bond: 120 s, never without a gap (%.1f)" % hero.cooldown_of(bond))
+	var light := ClassData.find_skill(&"priest", "seraph_aegis")
+	check(hero.cooldown_of(light) < 3.0, "another buff still takes the reductions (%.1f)" % hero.cooldown_of(light))
 	# An AI companion: on its own low HP only, the player's does not call it.
 	var ai := Companion.new()
 	ai.hero = hero
