@@ -245,7 +245,9 @@ func _draw() -> void:
 		mat.set_shader_parameter("age",age)
 
 static func telegraph(caster: Node3D, skill: Dictionary, point: Vector3, duration: float) -> StarSkillArt:
-	if not handles(skill) or not is_instance_valid(caster) or not VfxBudget.can_decorate(): return null
+	# A Chatur skill with a shape of its own (ChaturSkillData.BEATS) winds up by its own art.
+	var shaped := ChaturSkillData.BEATS.has(ChaturSkillData.class_of(String(skill.get("id", ""))))
+	if not (handles(skill) or shaped) or not is_instance_valid(caster) or not VfxBudget.can_decorate(): return null
 	var id := String(skill.id)
 	var colors := look(skill)
 	var time := maxf(0.12,duration)
@@ -258,6 +260,10 @@ static func telegraph(caster: Node3D, skill: Dictionary, point: Vector3, duratio
 		art.generation_ref=weakref(visual)
 		art.generation=visual.skill_generation
 	_face(art,origin,point)
+	if shaped:
+		GodSkillArt.telegraph(art,caster,skill,point,time)
+		art._draw()
+		return art
 	# A star skill with its own signature art (combat/star_art) draws the whole wind-up.
 	if StarSignature.owns(skill) and StarSignature.telegraph(art,caster,skill,point,time):
 		art._draw()

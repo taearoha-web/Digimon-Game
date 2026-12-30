@@ -203,6 +203,7 @@ const ELITE_MOTION := {
 	"seraphim_wrath": ["raise", .12, .13, .05, .05],
 	"holy_rain_big": ["raise", -.08, .12, .00, .04],
 	"miracle": ["prayer", .10, .15, .00, .03],
+	"chatur_brahma_radiance": ["raise", .10, .16, .04, .10],
 	"last_judgement": ["channel", -.12, .19, .05, .06],
 	"world_tree": ["invoke", -.12, .10, .00, .05],
 	"fairy_spirit": ["prayer", -.05, .08, .00, .04],

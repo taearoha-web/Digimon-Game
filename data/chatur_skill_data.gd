@@ -16,6 +16,10 @@ const FINALE_AT := 2.2
 const WAVE := 0.12
 const FINALE := 0.64
 const MAX_FOES := 12
+## Classes whose skill strikes another number of foes than MAX_FOES (0: all within its reach).
+const MAX_FOES_OF := {
+	&"priest": 0,
+}
 
 const LEAD := 1.0
 
@@ -27,7 +31,7 @@ const IDS := {
 	&"darklord": "chatur_lord_yama", &"mechanic": "chatur_vishvakarman", &"parasol": "chatur_mekhala",
 }
 const NAMES := {
-	&"warrior": "ดาบราชันโลกันตร์", &"muaythai": "พยัคฆ์เพลิงล้างกัลป์", &"priest": "พรหมรังสีจตุรพักตร์",
+	&"warrior": "ดาบราชันโลกันตร์", &"muaythai": "พยัคฆ์เพลิงล้างกัลป์", &"priest": "ฝ่ามือสวรรค์",
 	&"gunslinger": "อสนีบาตพิฆาตสวรรค์", &"archer": "ครุฑมรกตถล่มฟ้า", &"summoner": "นาคราชเจ็ดเศียร",
 	&"lunar": "จันทรเทวีจุติ", &"lancer": "วชิระอินทราพิโรธ", &"mage": "มหาเวทอนันตจักรวาล",
 	&"assassin": "เคียวมัจจุราชเงา", &"bard": "คีตาคนธรรพ์สวรรค์", &"defender": "จตุโลกบาลผนึกฟ้า",
@@ -37,7 +41,7 @@ const NAMES := {
 const SCENES := {
 	&"warrior": "ราชันเพลิงยักษ์ผงาดขึ้นหลังผู้ร่าย ดาบเพลิงโลกันตร์ร่วงจากฟ้า 3 ระลอก แล้วราชันปักดาบยักษ์ลงกลางผนึก",
 	&"muaythai": "พยัคฆ์เพลิงยักษ์คำรามลงมา ตะปบเล็บเพลิง 3 ระลอก แล้วกระโจนทะยานกระแทกกลางผนึก",
-	&"priest": "พรหมสี่หน้าปรากฏบนฟ้า รังสีศักดิ์สิทธิ์สาดลง 3 ระลอก แล้วบัวแก้วยักษ์บานระเบิดแสง",
+	&"priest": "ฝ่ามือทองยักษ์ยื่นลงมาจากกลีบเมฆ กดทั้งวงสองครั้ง แล้วกำหมัดบีบจนแสงระเบิด",
 	&"gunslinger": "เทพอสนีกางวงเวทสายฟ้า อสนีบาตฟาดลง 3 ระลอก แล้วยิงลำแสงสายฟ้ายักษ์ลงกลางผนึก",
 	&"archer": "พญาครุฑมรกตยักษ์กางปีก ขนครุฑศรมรกตโปรยลง 3 ระลอก แล้วครุฑโฉบดิ่งลงกลางผนึก",
 	&"summoner": "นาคราชเจ็ดเศียรผุดจากวังวนสมุทร เศียรนาคฉกลง 3 ระลอก แล้วคลื่นยักษ์ถล่มทั้งผนึก",
@@ -56,15 +60,17 @@ const SCENES := {
 ## three waves): its blows in order, [seconds after the release, share of the whole
 ## multiplier, which of its two FX it carries (0 or 1)]. The shares add up to 1.
 const BEATS := {
+	&"priest": [[1.40, 0.18, 0], [2.05, 0.22, 0], [2.90, 0.10, 0], [3.40, 0.50, 1]],
 }
 ## What such a skill does, in its own words (desc).
 const HOW := {
+	&"priest": "ฟ้าแยก ฝ่ามือทองยักษ์กดลงมาทั้งวงรัศมี 12 เมตรรอบตัว 18% ของพลังสกิล กดซ้ำจนแผ่นดินแตก 22% กำหมัดบีบแสง 10% (ทุกครั้งตรึงศัตรูให้มึน 1 วิ) แล้วหมัดระเบิด 50% (มึน 1.5 วิ เกราะแตก 20% นาน 8 วิ) · โดนศัตรูทุกตัวในวง ไม่จำกัดจำนวน",
 }
 
 const FX := {
 	&"warrior": [{"burn": [0.3, 4.0]}, {"stun": 2.0, "shred": [0.3, 10.0]}],
 	&"muaythai": [{"burn": [0.4, 4.0]}, {"stun": 2.0, "shred": [0.25, 8.0]}],
-	&"priest": [{"slow": 1.0}, {"stun": 1.5, "shred": [0.2, 8.0]}],
+	&"priest": [{"stun": 1.0}, {"stun": 1.5, "shred": [0.2, 8.0]}],
 	&"gunslinger": [{"slow": 1.0}, {"stun": 2.0, "shred": [0.25, 8.0]}],
 	&"archer": [{"slow": 1.0}, {"stun": 1.5, "shred": [0.3, 10.0]}],
 	&"summoner": [{"slow": 1.5}, {"stun": 2.0, "shred": [0.25, 8.0]}],
@@ -125,6 +131,12 @@ static func beats(cls: StringName) -> Array:
 ## Seconds from the release to the last blow.
 static func ends_at(cls: StringName) -> float:
 	return float(beats(cls).back()[0])
+
+
+## How many foes a class's skill may strike at most.
+static func max_foes(cls: StringName) -> int:
+	var cap := int(MAX_FOES_OF.get(cls, MAX_FOES))
+	return cap if cap > 0 else 1 << 30
 
 
 static func desc(cls: StringName) -> String:
