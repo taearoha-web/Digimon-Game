@@ -1,23 +1,29 @@
 shader_type spatial;
-// The full moon of ระบำเสี้ยวจันทร์ (combat/chatur_ult/_crescent_dance.gd): behind the caster's
-// back it waxes from new to full and parts along eight curved seams, a piece gone with every
-// blade that leaves; at the end the blades lock into it over the head and it bursts softly.
-// One card facing the camera, UV 0..1, the disc's edge at 0.6 of it.
+// The two moons of ระบำเสี้ยวจันทร์ (combat/chatur_ult/_crescent_dance.gd), deep night with seas of
+// silver and a rim of gold. The first waxes behind the caster's back and parts along eight
+// curved seams, a piece gone with every blade that leaves; the last fills in from its rim as
+// the blades click home round it, hangs over her head and drops flat. (From there on it lies
+// on the ground: crescent_seal.gdshader.) One card, UV 0..1, the disc's edge at 0.6 of it.
 render_mode unshaded, cull_disabled, depth_draw_never, blend_premul_alpha, shadows_disabled, fog_disabled;
 #include "crescent_dance.gdshaderinc"
-uniform float burst = 8.35;
-uniform vec4 night : source_color = vec4(0.07, 0.11, 0.32, 1.0);
-uniform vec4 silver : source_color = vec4(0.9, 0.95, 1.0, 1.0);
-uniform vec4 moonlight : source_color = vec4(0.5, 0.83, 1.0, 1.0);
+#include "crescent_face.gdshaderinc"
 const float EDGE_AT = 0.6;
+varying float height;	// over the ground
 
 void vertex() {
-	vec3 e1 = normalize(cross(vec3(0.0, 1.0, 0.0), eye));
-	vec3 e2 = cross(eye, e1);
-	float size = clock > beat.z ? mix(0.8, 1.0, smoothstep(beat.w - 0.1, beat.w + 0.12, clock)) * (1.0 + 0.35 * smoothstep(burst, burst + 0.35, clock))
-			: smoothstep(-lead, -lead * 0.72, clock) * 0.3 + 0.7;
-	size *= DISC / EDGE_AT;
-	VERTEX = moon_at(clock) - eye * 0.12 + (e1 * VERTEX.x + e2 * VERTEX.y) * size;
+	if (clock > beat.z) {
+		vec3 c;
+		vec3 e1;
+		vec3 down;
+		wheel(clock, c, e1, down);
+		VERTEX = c - cross(down, e1) * 0.06 + (e1 * VERTEX.x - down * VERTEX.y) * great / EDGE_AT;
+	} else {
+		vec3 e1 = normalize(cross(vec3(0.0, 1.0, 0.0), eye));
+		vec3 e2 = cross(eye, e1);
+		float size = (smoothstep(-lead, -lead * 0.72, clock) * 0.3 + 0.7) * DISC / EDGE_AT;
+		VERTEX = moon_at(clock) - eye * 0.12 + (e1 * VERTEX.x + e2 * VERTEX.y) * size;
+	}
+	height = VERTEX.y;
 }
 
 void fragment() {
@@ -27,57 +33,54 @@ void fragment() {
 	float px = max(fwidth(r), 0.002);
 	float disc = 1.0 - smoothstep(1.0 - px, 1.0 + px, r);
 	bool last = clock > beat.z;
+	vec3 col = moon_face(p, px);
+	float body;
+	float glow;	// how much of its aura is up
 	float on;
-	float whole;	// this piece of the disc is still (or already) in its place
-	// Eight curved pieces: a wheel of crescents.
-	float wheel = (atan(p.y, p.x) + r * 1.1 + clock * 0.5) / FULL * 8.0;
-	float piece = floor(mod(wheel, 8.0));
-	float seam = abs(fract(wheel) - 0.5) * 2.0;
-	float line_ = smoothstep(1.0 - 10.0 * px, 1.0, seam) * step(0.12, r);
-	float lit = 1.0;
-	float cracked;
+	float flash = 0.0;
 	if (last) {
-		float dock = beat.w - 0.14 + 0.025 * piece;
-		whole = smoothstep(dock, dock + 0.1, clock);
-		cracked = 1.0 - smoothstep(beat.w, beat.w + 0.3, clock);
-		on = 1.0 - smoothstep(burst, burst + 0.35, clock);
+		// The night pours in from the rim, a thread of gold before it.
+		float in_ = 1.02 * (1.0 - smoothstep(home_at(0.0), beat.w + 0.06, clock));
+		body = smoothstep(in_ - px, in_ + px, r);
+		col = mix(col, MOON_GOLD * 1.2, (1.0 - smoothstep(0.0, 0.05 + px, r - in_)) * step(0.01, in_));
+		on = 1.0;
+		glow = smoothstep(home_at(0.0), beat.w, clock);
+		// The last blade home: one ring of gold runs round it.
+		float since = clock - beat.w;
+		flash = step(0.0, since) * exp(-since * 5.0) * (1.0 - smoothstep(0.0, 0.05 + px, abs(r - 1.03 - 1.1 * since)));
 	} else {
 		float wax = smoothstep(-lead, -lead * 0.56, clock);
 		// The terminator: from the thin first crescent to the full disc.
 		float edge = sqrt(max(1.0 - p.y * p.y, 0.0)) * cos(wax * 3.1416);
-		lit = smoothstep(edge - 0.03, edge + 0.03, p.x);
+		float lit = smoothstep(edge - 0.03, edge + 0.03, p.x);
+		// Eight curved pieces: a wheel of crescents.
+		float ring = (atan(p.y, p.x) + r * 1.1 + clock * 0.5) / FULL * 8.0;
+		float piece = floor(mod(ring, 8.0));
+		float seam = abs(fract(ring) - 0.5) * 2.0;
 		float go = leaves(piece);
-		whole = 1.0 - smoothstep(go - 0.02, go + 0.16, clock);
-		cracked = smoothstep(-lead * 0.62, -lead * 0.5, clock);
+		float cracked = smoothstep(-lead * 0.62, -lead * 0.5, clock);
+		body = (1.0 - smoothstep(go - 0.02, go + 0.16, clock)) * mix(0.55, 1.0, lit);
+		col = mix(NIGHT_DEEP, col, lit);
+		col = mix(col, MOON_GOLD, smoothstep(1.0 - 10.0 * px, 1.0, seam) * step(0.12, r) * cracked);
 		on = smoothstep(-lead, -lead * 0.9, clock);
+		glow = cracked * (1.0 - smoothstep(leaves(3.0), leaves(7.0), clock));
 	}
-	// Seas of dust to one side, a few bright craters, a clear limb.
-	vec2 q = p + 0.05 * vec2(sin(p.y * 9.0 + 1.0), sin(p.x * 8.0));
-	float sea = 1.0 - smoothstep(0.86, 1.02, length((q - vec2(-0.36, 0.3)) * vec2(2.6, 3.0)));
-	sea = max(sea, 1.0 - smoothstep(0.84, 1.02, length((q - vec2(-0.5, -0.14)) * vec2(3.4, 2.5))));
-	sea = max(sea, 1.0 - smoothstep(0.82, 1.02, length((q - vec2(0.06, 0.52)) * vec2(3.6, 5.0))));
-	sea = max(sea, (1.0 - smoothstep(0.82, 1.02, length((q - vec2(-0.12, -0.52)) * vec2(3.6, 5.6)))) * 0.8);
-	float pit = 1.0 - smoothstep(0.02, 0.05, abs(length(p - vec2(0.38, -0.5)) - 0.11));
-	pit = max(pit, 1.0 - smoothstep(0.015, 0.045, abs(length(p - vec2(0.5, 0.18)) - 0.075)));
-	pit = max(pit, 1.0 - smoothstep(0.015, 0.045, abs(length(p - vec2(0.22, -0.08)) - 0.05)));
-	vec3 col = mix(silver.rgb, vec3(0.62, 0.77, 1.0), sea * 0.75);
-	col = mix(col, vec3(0.72, 0.83, 1.0), pit * 0.55);
-	col = mix(col, vec3(0.7, 0.84, 1.0), smoothstep(0.55, 1.0, r) * 0.35);
-	col = mix(col, vec3(1.0), smoothstep(0.9, 0.94, r)) * 1.3;
-	col = mix(night.rgb, col, lit);
-	col = mix(col, mix(night.rgb * 1.4, vec3(1.0), last ? 0.8 : 0.0), line_ * cracked);
-	float body = disc * whole * mix(0.5, 1.0, lit) * on;
-	// The halo: a soft breath and one thin ring.
-	float full_ = last ? smoothstep(beat.w - 0.1, beat.w + 0.15, clock) : smoothstep(-lead * 0.62, -lead * 0.5, clock) * (1.0 - smoothstep(leaves(3.0), leaves(7.0), clock));
-	float glow = pow(max(1.0 - (r - 1.0) / (1.0 / EDGE_AT - 1.0), 0.0), 2.2) * step(1.0 - px, r) * 0.8;
-	glow += (1.0 - smoothstep(0.0, 0.02 + px, abs(r - 1.22))) * 0.35;
-	glow *= full_ * on;
-	// A hem of night holds the disc against a bright field.
-	float hem = (1.0 - smoothstep(0.0, 0.03 + px, abs(r - 1.02))) * on * (last ? smoothstep(beat.w, beat.w + 0.15, clock) : cracked * (1.0 - smoothstep(leaves(0.0), leaves(2.0), clock)));
-	col = mix(col, night.rgb * 1.6, hem);
-	body = max(body, hem * 0.8);
-	ALBEDO = col * body + moonlight.rgb * glow * (1.0 - disc);
-	ALPHA = clamp(body + glow * 0.25 * (1.0 - disc), 0.0, 1.0);
-	ALBEDO *= fade;
-	ALPHA *= fade;
+	// The rim: a hoop of gold between two threads of night, a gleam running round it.
+	float hoop = smoothstep(0.945 - px, 0.945 + px, r);
+	float gleam = pow(0.5 + 0.5 * cos(atan(p.y, p.x) * 2.0 - clock * 5.0), 6.0);
+	vec3 gold = mix(MOON_GOLD * vec3(0.72, 0.6, 0.5), MOON_GOLD, smoothstep(0.0, 0.03, r - 0.955)) + vec3(0.6, 0.5, 0.35) * gleam;
+	col = mix(col, NIGHT_DEEP, 1.0 - smoothstep(0.0, 0.012 + px, abs(r - 0.94)));
+	col = mix(col, gold, hoop);
+	body *= disc * on;
+	// The aura: night round it, to hold it against a bright field, then two hairs of gold.
+	float out_ = clamp((r - 1.0) / (1.0 / EDGE_AT - 1.0), 0.0, 1.0);
+	// (It dies away above the ground, which would cut it off in a line.)
+	glow *= max(smoothstep(0.0, 0.9, height), last ? smoothstep(fall.x, fall.y, clock) : 0.0);
+	float dusk = pow(1.0 - out_, 1.7) * 0.72 * (1.0 - disc) * glow * on;
+	float hair = max(1.0 - smoothstep(0.004, 0.012 + px, abs(r - 1.1)), (1.0 - smoothstep(0.002, 0.008 + px, abs(r - 1.2))) * 0.6) * glow * on;
+	vec3 round_ = mix(vec3(0.03, 0.07, 0.36), vec3(0.12, 0.28, 0.9), out_);
+	vec3 light = MOON_GOLD * max(hair * 0.9, flash);
+	float a = max(body, dusk);
+	ALBEDO = (col * body + round_ * dusk * (1.0 - body) + light * (1.0 - body)) * fade;
+	ALPHA = clamp(max(a, max(hair, flash) * 0.8), 0.0, 1.0) * fade;
 }

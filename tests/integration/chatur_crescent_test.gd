@@ -177,7 +177,7 @@ func _data() -> void:
 	check(float(shares.back()) == float(shares.max()) and shares.slice(0, 5).all(func(s): return float(s) < float(shares.back())), "the last cut is the greatest")
 	for i in range(1, beats.size()):
 		check(float(beats[i][0]) > float(beats[i - 1][0]), "blow %d comes after the one before it" % i)
-	check(float(beats[4][0]) < Dance.CLOSE and float(beats[5][0]) > Dance.FLY and float(beats[5][0]) < Dance.HOME, "the pulses fall in the dance, the last cut as the blades fly")
+	check(float(beats[4][0]) < Dance.CLOSE and is_equal_approx(float(beats[5][0]), Dance.HIT), "the pulses fall in the dance, the last cut as the great moon strikes the ground")
 	var skill := _skill()
 	check(String(skill.name) == "ระบำเสี้ยวจันทร์" and ChaturSkillData.NAMES[CLS] == skill.name, "its name (%s)" % skill.name)
 	check(is_equal_approx(float(skill.mult), SkillLadder.great(CLS, SkillLadder.CHATUR)), "the multiplier of the ladder (x%.0f)" % float(skill.mult))
@@ -242,6 +242,17 @@ func _walked_up_to() -> void:
 	hero.global_position = Vector3(14.0, 0, 0)
 	_run(ult, float(beats[4][0]) + 0.05)
 	check(_shares(hero.log, near, ult.total_mult).size() == 3, "left behind, it is cut no more")
+	# The great moon falls where she stands; the struck ground does not walk off with her.
+	_run(ult, Dance.HIT - 0.05)
+	check(_shares(hero.log, far, ult.total_mult).size() == 3, "the great moon hangs: nothing is struck yet")
+	_run(ult, Dance.HIT + 0.05)
+	await get_tree().process_frame
+	var dance: Node3D = ult.dance
+	check(is_instance_valid(dance) and dance.get_node_or_null("Seal") != null and dance.get_node_or_null("Shards") != null and not (dance.get_node("Moon") as Node3D).visible, "it lies broken on the ground")
+	hero.global_position = Vector3(17.0, 0, 0)
+	await get_tree().process_frame
+	check(is_instance_valid(dance) and absf(dance.global_position.x - 14.0) < 0.01, "the struck ground stays where it is")
+	hero.global_position = Vector3(14.0, 0, 0)
 	_run(ult, 99.0)
 	var total := ult.total_mult
 	check(_near(_sum(_shares(hero.log, far, total)), 0.1 * 3 + 0.5), "it took what it was near for (%s)" % str(_shares(hero.log, far, total)))
@@ -458,7 +469,7 @@ func _lean() -> void:
 	var lean: Mesh = Dance.mesh("blades_lean")
 	check(lean.surface_get_array_len(0) < rich.surface_get_array_len(0) * 0.7, "a lighter mesh (%d of %d vertices)" % [lean.surface_get_array_len(0), rich.surface_get_array_len(0)])
 	check(Dance.mesh("blades") == rich, "built once and kept")
-	for path in ["blade", "ribbon", "shadow", "moon", "petal"]:
+	for path in ["blade", "ribbon", "shadow", "moon", "seal", "shard"]:
 		check(ShaderWarm.MESH_SHADERS.has("res://shaders/crescent_%s.gdshader" % path), "the %s shader is warmed" % path)
 	check(ShaderWarm.INSTANCED_SHADERS.has("res://shaders/crescent_cut.gdshader"), "and the cuts'")
 	await _clear(field)

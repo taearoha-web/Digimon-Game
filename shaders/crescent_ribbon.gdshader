@@ -39,7 +39,8 @@ void vertex() {
 	p += wide * silk * sin(back * 9.0 - clock * 11.0 + UV2.x * 2.0) * 0.16 * back;
 	VERTEX = p + wide * side * w;
 	v_at = vec3(back, side, t * 3.0 + UV2.x);
-	on = there(clock) * fade * smoothstep(1.0, 4.0, speed) * smoothstep(leaves(UV2.x) - 0.05, leaves(UV2.x) + 0.15, clock);
+	// (They thin out as the great moon stands, and come again as it breaks.)
+	on = there(clock) * fade * (1.0 - 0.7 * smoothstep(beat.z, beat.z + 0.35, clock)) * smoothstep(1.0, 4.0, speed) * smoothstep(leaves(UV2.x) - 0.05, leaves(UV2.x) + 0.15, clock);
 }
 
 void fragment() {

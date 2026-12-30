@@ -90,7 +90,8 @@ const MESH_SHADERS: Array[String] = [
 	"res://shaders/crescent_ribbon.gdshader",
 	"res://shaders/crescent_shadow.gdshader",
 	"res://shaders/crescent_moon.gdshader",
-	"res://shaders/crescent_petal.gdshader",
+	"res://shaders/crescent_shard.gdshader",
+	"res://shaders/crescent_seal.gdshader",
 ]
 ## Shaders only one zone draws: warmed when that zone loads, not on every zone (each costs
 ## the first load in the village time on a phone: the heaven realm's five added about a

@@ -63,6 +63,8 @@ void fragment() {
 	float blue = max(one.y, star);
 	float a = clamp(max(white, blue * 0.8), 0.0, 1.0) * fade;
 	if (a < 0.004) discard;
-	ALBEDO = mix(mix(deep.rgb, moonlight.rgb, blue), vec3(1.0), white) * a;
+	// The last cut is the great moon's: night blue with a gold heart.
+	vec3 heart = mix(vec3(1.0), vec3(1.0, 0.72, 0.28), v_c.w);
+	ALBEDO = mix(mix(deep.rgb, moonlight.rgb, blue * (1.0 - 0.75 * v_c.w)), heart, white) * a;
 	ALPHA = a * 0.9;
 }

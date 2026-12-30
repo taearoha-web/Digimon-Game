@@ -3,8 +3,9 @@ extends "res://combat/chatur_ult/_chatur_ult.gd"
 ## parts into eight great crescent blades (_crescent_dance.gd) that dance round her for six
 ## seconds while she walks, attacks and casts as she likes. Every cut of the dance strikes all
 ## the foes within BLADES metres of her there and then, so whoever stands outside is missed until
-## she walks up; the last sends the blades out eight ways through everyone within REACH. At most
-## MAX_FOES foes a cast, the nearest first. The blows and their shares: ChaturSkillData.BEATS.
+## she walks up; at the last the blades close to one great moon over her head that falls and
+## breaks on the ground, on everyone within REACH. At most MAX_FOES foes a cast, the nearest
+## first. The blows and their shares: ChaturSkillData.BEATS.
 
 const Dance := preload("res://combat/chatur_ult/_crescent_dance.gd")
 
@@ -77,7 +78,7 @@ func stage_beat(index: int, live: Array[Node3D]) -> void:
 	if last and own:
 		var cam := SkillFeel._camera(caster)
 		if cam:
-			cam.feel_shake(Vector3(0.4, 0, 1), ThirdPersonCamera.FEEL_MAX_OFFSET * 0.7, 0.35, 0.05)
+			cam.feel_shake(Vector3(0.4, 0, 1), ThirdPersonCamera.FEEL_MAX_OFFSET, 0.45, 0.05)
 
 
 ## A blink of hit-stop on the foe alone: a monster freezes as the blade goes through it.
@@ -119,7 +120,7 @@ func _turn() -> void:
 		return
 	var from := visual.rotation.y
 	var tw := visual.create_tween()
-	tw.tween_property(visual, "rotation:y", from + TAU, Dance.FLY - Dance.CLOSE).set_trans(Tween.TRANS_SINE)
+	tw.tween_property(visual, "rotation:y", from + TAU, 0.78).set_trans(Tween.TRANS_SINE)
 	tw.tween_callback(func(): visual.rotation.y = from)
 
 

@@ -3,11 +3,13 @@ extends Node3D
 ## own script (its name starts with "_"). Cosmetic only.
 ##
 ## A full moon behind the caster's back parts into eight blades as tall as she is; they turn
-## round her in two leaning rings, close to one circle, fly out eight ways and lock into a full
-## moon over her head that bursts into petals. Where a blade is at a moment is written once, in
-## shaders/crescent_dance.gdshaderinc: the meshes are built once and kept, and a whole dance costs
-## one uniform or two a frame. Draws: the steel, the ribbons of light, the shadows on the
-## ground, the cuts on the foes; at both ends the moon, at the last the petals.
+## round her in two leaning rings and close to one circle; the circle rises over her head and
+## clicks shut as the rim of a great moon of night and silver, the ground darkens, and the moon
+## drops flat on it, cracks in eight and sends the blades out eight ways. Where a blade is at a
+## moment is written once, in shaders/crescent_dance.gdshaderinc: the meshes are built once and
+## kept, and a whole dance costs a few uniforms a frame. Draws: the steel, the ribbons of light,
+## the shadows on the ground, the cuts on the foes; at both ends the moon, at the last the
+## struck ground and the splinters.
 ##
 ##   var dance := Dance.call_up(field, caster, 1.5, true)   # the wind-up, 1.5 s before the release
 ##   Dance.of(caster)                                       # the one she has called up, or null
@@ -19,34 +21,42 @@ const BLADE := preload("res://shaders/crescent_blade.gdshader")
 const RIBBON := preload("res://shaders/crescent_ribbon.gdshader")
 const SHADOW := preload("res://shaders/crescent_shadow.gdshader")
 const MOON := preload("res://shaders/crescent_moon.gdshader")
-const PETAL := preload("res://shaders/crescent_petal.gdshader")
+const SEAL := preload("res://shaders/crescent_seal.gdshader")
+const SHARD := preload("res://shaders/crescent_shard.gdshader")
 const CUT := preload("res://shaders/crescent_cut.gdshader")
 const K := preload("res://combat/god_art/_kit_ranged.gd")
 const Kit := preload("res://combat/ascend_ult/_ult_kit.gd")
 
 const BLADES := 8
-## The acts, in seconds after the release: the rings close to one circle, it stands whole, the
-## blades fly out, they are home over her head, the moon bursts, the last petal is gone.
+## The acts, in seconds after the release: the rings close to one circle, it stands whole, it
+## rises, the last blade clicks home as the great moon's rim, the moon falls, it strikes the
+## ground (with the last blow: ChaturSkillData.BEATS), the last splinter is gone.
 const CLOSE := 5.72
 const CIRCLE := 6.14
-const FLY := 6.5
-const HOME := 7.6
-const BURST := 8.35
-const GONE := 10.0
-## The last moon's height over her feet, at most and at least, and its radius.
+const RISE := 6.3
+const LOCK := 7.0
+const FALL := 7.34
+const HIT := 7.6
+const GONE := 9.2
+## The great moon's radius, at most and at least (GREAT_OF of the height the picture has over
+## her), and how high it may hang.
+const GREAT := 4.2
+const GREAT_LOW := 2.6
+const GREAT_OF := 0.52
 const HEAD_UP := 5.6
-const HEAD_LOW := 3.8
-const DISC := 1.75
 const META := &"crescent_dance"
 ## Cut marks alive at once (one MultiMesh).
 const MARKS := 24
 const MARK_LIFE := 0.55
 ## The caster's own sounds: each blade's ring of steel as it leaves the moon (higher and higher),
-## the circle, the flight out, the lock, the burst. [clock, id, dB, pitch]
+## the circle, its rise, the blades clicking home, the great moon, its fall, the blow.
+## [clock, id, dB, pitch]
 const SOUNDS := [
 	[-0.36, &"blade_swish", -11.0, 0.9], [-0.285, &"blade_swish", -11.0, 0.97], [-0.21, &"blade_swish", -11.0, 1.04], [-0.135, &"blade_swish", -11.0, 1.12],
 	[-0.06, &"blade_swish", -11.0, 1.2], [0.015, &"blade_swish", -11.0, 1.28], [0.09, &"blade_swish", -11.0, 1.36], [0.165, &"blade_swish", -10.0, 1.46],
-	[0.3, &"moon_orbit", -8.0, 1.0], [5.72, &"moon_chime", -8.0, 0.85], [6.5, &"moon_throw", -5.0, 0.9], [7.55, &"moon_chime", -4.0, 1.0], [8.35, &"moon_chime", -9.0, 1.5],
+	[0.3, &"moon_orbit", -8.0, 1.0], [5.72, &"moon_chime", -8.0, 0.85], [6.3, &"moon_flip", -7.0, 0.8],
+	[6.77, &"blade_swish", -11.0, 1.1], [6.85, &"blade_swish", -10.0, 1.25], [6.92, &"blade_swish", -9.0, 1.4], [7.0, &"moon_chime", -3.0, 0.7],
+	[7.34, &"moon_throw", -4.0, 0.75], [7.6, &"shield_quake", -2.0, 0.8], [7.62, &"drum_boom", -4.0, 0.7],
 ]
 
 static var _meshes := {}
@@ -64,21 +74,24 @@ var _generation := -1
 var _visual: WeakRef
 var _mats: Array[ShaderMaterial] = []
 var _moon: MeshInstance3D
-var _petals: MeshInstance3D
+var _seal: MeshInstance3D
+var _shards: MeshInstance3D
 var _marks: MultiMeshInstance3D
 var _next_mark := 0
 var _marked_at := -9.0
 var _sounded := 0
 var _head_up := HEAD_UP
+var _great := GREAT
+var _landed := false
 
 
 static func warm() -> void:
-	for kind in ["blades", "ribbons", "shadows", "petals", "card"]:
+	for kind in ["blades", "ribbons", "shadows", "shards", "card"]:
 		mesh(kind)
 
 
 ## The dance of [param caster], from its wind-up of [param lead] seconds on. [param rich]: with
-## every ribbon, its shadows and all its petals.
+## every ribbon, its shadows and all its splinters.
 static func call_up(parent: Node3D, caster: Node3D, lead: float, rich_ := true) -> Node3D:
 	if not is_instance_valid(parent) or not parent.is_inside_tree() or not is_instance_valid(caster) or not VfxBudget.can_decorate(3):
 		return null
@@ -115,12 +128,6 @@ func _build(caster: Node3D, lead: float, rich_: bool) -> void:
 	_moon = _put(mesh("card"), MOON, -1, "Moon")
 	_put(mesh("ribbons" if rich else "ribbons_lean"), RIBBON, 0, "Ribbons")
 	_put(mesh("blades" if rich else "blades_lean"), BLADE, 1, "Blades")
-	for mat in _mats:
-		mat.set_shader_parameter("lead", _lead)
-		mat.set_shader_parameter("beat", Vector4(CLOSE, CIRCLE, FLY, HOME))
-		mat.set_shader_parameter("cuts", PackedFloat32Array(ChaturSkillData.beats(&"lunar").slice(0, 5).map(func(b): return float(b[0]))))
-		mat.set_shader_parameter("reach", ChaturSkillData.REACH)
-	(_moon.material_override as ShaderMaterial).set_shader_parameter("burst", BURST)
 	process_priority = 10
 	_follow()
 	_paint()
@@ -130,13 +137,18 @@ func _put(shape: Mesh, shader: Shader, order: int, label: String) -> MeshInstanc
 	var mat := ShaderMaterial.new()
 	mat.shader = shader
 	mat.render_priority = order
+	mat.set_shader_parameter("lead", _lead)
+	mat.set_shader_parameter("beat", Vector4(CLOSE, CIRCLE, RISE, LOCK))
+	mat.set_shader_parameter("fall", Vector2(FALL, HIT))
+	mat.set_shader_parameter("cuts", PackedFloat32Array(ChaturSkillData.beats(&"lunar").slice(0, 5).map(func(b): return float(b[0]))))
+	mat.set_shader_parameter("reach", ChaturSkillData.REACH)
 	var node := MeshInstance3D.new()
 	node.name = label
 	node.mesh = shape
 	node.material_override = mat
 	node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	# Its shape is only known to the shader: a box round the whole dance.
-	node.custom_aabb = AABB(Vector3(-14, -1, -14), Vector3(28, 10, 28))
+	node.custom_aabb = AABB(Vector3(-14, -1, -14), Vector3(28, 12, 28))
 	add_child(node)
 	VfxBudget.track_decoration(node)
 	_mats.append(mat)
@@ -177,7 +189,7 @@ func cut(foes: Array[Node3D], last := false) -> void:
 		# A wave runs through the pack: at the last cut as the blades reach them.
 		var wait := clampf(Vector2(off.x, off.z).length() / 60.0, 0.0, 0.2) if last else 0.018 * float(i)
 		_marks.multimesh.set_instance_transform(_next_mark, Transform3D(Basis.IDENTITY, at))
-		_marks.multimesh.set_instance_custom_data(_next_mark, Color(clock + wait, slant, (1.2 if not last else 1.45) + minf(body, 3.0) * 0.7, 1.0 if last else 0.0))
+		_marks.multimesh.set_instance_custom_data(_next_mark, Color(clock + wait, slant, 1.2 + minf(body, 3.0) * 0.7, 1.0 if last else 0.0))
 		_next_mark = (_next_mark + 1) % MARKS
 	_marks.custom_aabb = AABB(global_position - Vector3(16, 2, 16), Vector3(32, 14, 32))
 	_marked_at = clock
@@ -230,7 +242,7 @@ func _process(delta: float) -> void:
 		queue_free()
 		return
 	_sound()
-	heat = move_toward(heat, _heat_to if clock < BURST else 0.0, delta * 1.6)
+	heat = move_toward(heat, _heat_to if clock < HIT + 0.3 else 0.0, delta * 1.6)
 	_follow()
 	_paint()
 
@@ -252,7 +264,11 @@ func _cancelled() -> bool:
 	return not is_instance_valid(visual) or visual.skill_generation != _generation
 
 
+## Round her wherever she goes, till the moon has struck: that ground stays where it is.
 func _follow() -> void:
+	if _landed:
+		return
+	_landed = clock >= HIT
 	if is_instance_valid(who) and who.is_inside_tree():
 		global_transform = Transform3D(Basis.IDENTITY, who.global_position)
 
@@ -267,17 +283,23 @@ func _paint() -> void:
 			var up := clampf(atan2(to.y, ground.length()), 0.35, 1.0)
 			ground = ground.normalized() * cos(up)
 			eye = Vector3(ground.x, sin(up), ground.y)
-	if clock < FLY:
-		_head_up = clampf(GodSkillArt.headroom(self, global_position) - DISC, HEAD_LOW, HEAD_UP)
+	if clock < RISE:
+		# As great as the picture has room for, whole in it, its lower edge clear of her head.
+		var room := GodSkillArt.headroom(self, global_position)
+		var lie := maxf(Vector2(eye.x, eye.z).length(), 0.3)
+		_great = clampf(room * GREAT_OF, GREAT_LOW, GREAT)
+		_head_up = clampf(room - _great * 1.05 / lie, _great * lie + 0.5, HEAD_UP)
 	var fade := 1.0 if _leaving < 0.0 else clampf(1.0 - _leaving / 0.3, 0.0, 1.0)
-	_moon.visible = clock < 0.6 or clock > HOME - 0.3 and clock < BURST + 0.4
-	if clock > BURST - 0.2 and _petals == null and VfxBudget.can_decorate():
-		_petals = _put(mesh("petals" if rich else "petals_lean"), PETAL, 2, "Petals")
-		(_petals.material_override as ShaderMaterial).set_shader_parameter("burst", BURST)
+	_moon.visible = clock < 0.6 or clock > LOCK - 0.3 and clock < HIT
+	if clock > RISE and _seal == null and VfxBudget.can_decorate():
+		_seal = _put(mesh("card"), SEAL, -3, "Seal")
+	if clock > HIT - 0.1 and _shards == null and VfxBudget.can_decorate():
+		_shards = _put(mesh("shards" if rich else "shards_lean"), SHARD, 2, "Shards")
 	for mat in _mats:
 		mat.set_shader_parameter("clock", clock)
 		mat.set_shader_parameter("eye", eye)
 		mat.set_shader_parameter("head_up", _head_up)
+		mat.set_shader_parameter("great", _great)
 		mat.set_shader_parameter("heat", heat)
 		if fade < 1.0:
 			mat.set_shader_parameter("fade", fade)
@@ -298,8 +320,8 @@ static func mesh(kind: String) -> Mesh:
 			"ribbons": _meshes[kind] = _ribbons(18, 3)
 			"ribbons_lean": _meshes[kind] = _ribbons(16, 2)
 			"shadows": _meshes[kind] = _shadows()
-			"petals": _meshes[kind] = _petal_cards(64)
-			"petals_lean": _meshes[kind] = _petal_cards(28)
+			"shards": _meshes[kind] = _shard_cards(72)
+			"shards_lean": _meshes[kind] = _shard_cards(30)
 			"card": _meshes[kind] = _card()
 	return _meshes[kind]
 
@@ -404,7 +426,7 @@ static func _shadows() -> ArrayMesh:
 	return st.commit()
 
 
-static func _petal_cards(count: int) -> ArrayMesh:
+static func _shard_cards(count: int) -> ArrayMesh:
 	var st := SurfaceTool.new()
 	st.begin(Mesh.PRIMITIVE_TRIANGLES)
 	for i in count:

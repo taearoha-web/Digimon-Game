@@ -11,7 +11,10 @@ uniform vec4 steel : source_color = vec4(0.27, 0.47, 0.94, 1.0);
 uniform vec4 silver : source_color = vec4(0.86, 0.93, 1.0, 1.0);
 uniform vec4 moonlight : source_color = vec4(0.5, 0.83, 1.0, 1.0);
 varying flat vec2 part;
+uniform vec4 gold : source_color = vec4(1.0, 0.74, 0.3, 1.0);
 varying flat float on;
+varying flat float home;	// 0..1: it is the last moon's rim
+varying flat float click;	// the moment it got there
 varying vec3 wn;
 
 void vertex() {
@@ -22,6 +25,9 @@ void vertex() {
 	vec3 y = cross(z, x);
 	part = UV2;
 	on = there(clock) * fade;
+	float since = clock - home_at(UV2.x);
+	home = smoothstep(0.03, 0.12, since);
+	click = step(0.05, since) * exp(-max(since - 0.05, 0.0) * 9.0);
 	wn = x * NORMAL.x + y * NORMAL.y + z * NORMAL.z;
 	vec3 v = VERTEX;
 	VERTEX = c + (x * v.x + y * v.y + z * v.z) * grown(UV2.x, clock);
@@ -41,7 +47,7 @@ void fragment() {
 		// Moonlight past the edges: it pours from the inner one.
 		float inner = step(2.5, part.y);
 		float g = pow(across, mix(2.0, 1.6, inner)) * sin(along * 3.1416);
-		vec3 light = mix(moonlight.rgb, vec3(1.0), 0.45 * g * inner);
+		vec3 light = mix(mix(moonlight.rgb, vec3(1.0), 0.45 * g * inner), gold.rgb, home);
 		ALBEDO = light * g * mix(0.45, 0.8, inner) * (0.8 + 0.6 * heat) * on;
 		ALPHA = g * mix(0.3, 0.42, inner) * on;
 	} else if (part.y > 0.5) {
@@ -55,10 +61,11 @@ void fragment() {
 		// that burns.
 		float w = max(fwidth(across), 0.001);
 		float flat_ = smoothstep(0.24, 0.24 + w, across) * (1.0 - smoothstep(0.76, 0.76 + w, across));
-		vec3 enamel = mix(steel.rgb * 0.62, mix(steel.rgb, silver.rgb, 0.5), smoothstep(0.2, 0.85, across)) * (0.82 + 0.26 * band);
+		vec3 enamel = mix(steel.rgb * 0.62, mix(steel.rgb, silver.rgb, 0.5), smoothstep(0.2, 0.85, across) * (1.0 - 0.7 * home)) * (0.82 + 0.26 * band);
 		// Brushed steel: fine arcs of light that travel as the blade turns.
 		enamel += 0.07 * sin(across * 46.0 + along * 5.0) * (1.0 - smoothstep(0.02, 0.06, w));
-		vec3 col = mix(mix(silver.rgb * vec3(0.66, 0.77, 0.96), silver.rgb, band), enamel, flat_);
+		vec3 col = mix(mix(silver.rgb * vec3(0.66, 0.77, 0.96), silver.rgb, band), enamel * mix(vec3(1.0), vec3(0.34, 0.42, 0.7), home), flat_);
+		col = mix(col, gold.rgb * mix(vec3(0.72, 0.55, 0.4), vec3(1.0), band), home * (1.0 - flat_));
 		// The engraving, in metres: a full moon in the middle, its phases to both horns.
 		float wide = 0.62 * pow(max(sin(along * 3.1416), 0.0), 0.95);
 		vec2 m = vec2((along - 0.5) * 4.1, (across - 0.5) * wide);
@@ -81,14 +88,16 @@ void fragment() {
 		col = mix(col, night.rgb, seam * 0.45);
 		// A gleam runs from horn to horn.
 		float run = abs(fract(along * 0.5 - clock * 0.75 + part.x * 0.37) - 0.5);
-		col = mix(col, vec3(1.0), (1.0 - smoothstep(0.03, 0.09, run)) * 0.8);
+		col = mix(col, vec3(1.0), (1.0 - smoothstep(0.03, 0.09, run)) * mix(0.8, 0.45, home));
 		// The inner edge burns.
-		float burn = smoothstep(0.7 - 0.3 * heat, 1.0, across);
-		col = mix(col, mix(moonlight.rgb, vec3(1.0), 0.35), burn * 0.85);
-		col = mix(col, vec3(1.0), smoothstep(0.9 - w, 0.9, across));
-		col = mix(col, vec3(1.0), 1.0 - smoothstep(0.05, 0.05 + w, across));
-		col += moonlight.rgb * heat * 0.22 * flat_;
-		ALBEDO = min(col, vec3(1.0)) * mix(1.0, 1.28, smoothstep(0.72, 0.95, across)) * on;
+		float burn = smoothstep(0.7 - 0.3 * heat * (1.0 - home), 1.0, across);
+		col = mix(col, mix(mix(moonlight.rgb, vec3(1.0), 0.35), gold.rgb, home), burn * 0.85);
+		vec3 lip = mix(vec3(1.0), gold.rgb, home);
+		col = mix(col, lip, smoothstep(0.9 - w, 0.9, across));
+		col = mix(col, lip, 1.0 - smoothstep(0.05, 0.05 + w, across));
+		col += moonlight.rgb * heat * 0.22 * flat_ * (1.0 - home);
+		col = mix(col, gold.rgb * 1.1, click * 0.8);
+		ALBEDO = min(col, vec3(1.0)) * mix(1.0, 1.28, smoothstep(0.72, 0.95, across) * (1.0 - home)) * on;
 		ALPHA = on;
 	}
 }
