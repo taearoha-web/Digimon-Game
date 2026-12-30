@@ -30,7 +30,7 @@ const SHARE := {"claw": 0.038, "rain": 0.036, "tails": 0.044, "spirits": 0.040, 
 ## The monster it has its eyes on takes its bites and moves this many times over, never another
 ## player: over its stay the full set's beast then beats every other beast of its class on one
 ## foe too (on a pack it does without).
-const FOCUS := 2.0
+const FOCUS := 4.0
 ## Seconds from the first sign of a move to its blow.
 const LEAD := {"claw": 0.55, "rain": 0.75, "tails": 0.80, "spirits": 0.55, "beam": 1.0, "moon": 1.6}
 ## Its moves in turn, and the rest between two (it bites meanwhile).

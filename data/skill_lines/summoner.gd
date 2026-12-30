@@ -90,5 +90,5 @@ static func skills() -> Array:
 		_sm("wolf_pack", "Wolf Pack", "เรียกหมาป่าแห่งป่า 2 ตัว", 50, 50, 30.0, 2.8, "wolf", 2, 0.9, Color("bfe0ff")),
 		_sm("alpha_wolves", "Alpha Wolves", "เรียกหมาป่าจ่าฝูง 3 ตัว", 70, 74, 36.0, 5.0, "wolf", 3, 0.8, Color("9ad0ff")),
 		_sm("primal_legion", "Primal Legion", "เรียกอสูรป่าดึกดำบรรพ์ 3 ตัว", 90, 110, 45.0, 10.0, "beast", 3, 1.0, Color("7aff8a")),
-		_sm("elder_dragon", "Elder Dragon", "เรียกมังกรโบราณผู้เป็นตำนาน", 100, 150, 50.0, 28.0, "elder_dragon", 1, 1.2, Color("ffd84a")),
+		_sm("elder_dragon", "Elder Dragon", "เรียกมังกรโบราณผู้เป็นตำนาน", 100, 150, 50.0, 56.0, "elder_dragon", 1, 1.2, Color("ffd84a")),
 	]
