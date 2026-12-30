@@ -507,8 +507,7 @@ func can_ride_here() -> bool:
 
 ## Gets on mount `id` (or swaps the ridden body to it). False when it can't ride now.
 func ride_mount(id: String) -> bool:
-	if _dead or not MountData.exists(id) or not can_ride_here() or not is_instance_valid(visual) or WarGod.active(self):
-	if _dead or WalkingFort.of(self) != null or not MountData.exists(id) or not can_ride_here() or not is_instance_valid(visual):
+	if _dead or WalkingFort.of(self) != null or WarGod.active(self) or not MountData.exists(id) or not can_ride_here() or not is_instance_valid(visual):
 		return false
 	if mount != null:
 		if mount.id != id:
@@ -672,8 +671,7 @@ func _fight(delta: float) -> Vector3:
 	var attack: Dictionary = data.attack
 	var to := _flat(target.global_position - global_position)
 	var distance := to.length() - target.body_radius()
-	var reach := WarGod.reach(self, ChaturSkillData.closing_in(self, float(attack.range) * 0.85))
-	var reach := WalkingFort.reach(self, float(attack.range)) * 0.85
+	var reach := WarGod.reach(self, ChaturSkillData.closing_in(self, WalkingFort.reach(self, float(attack.range)) * 0.85))
 	_face(to, delta, 18.0)
 	# Careful companions back off towards the hero when badly hurt.
 	if String(member.get("trait", "")) == "careful" and float(hp) / float(max_hp) < 0.3 and not hero.is_dead():
@@ -696,8 +694,7 @@ func strike_in_place(delta: float) -> Vector3:
 		return Vector3.ZERO
 	var to := _flat(target.global_position - global_position)
 	_face(to, delta, 18.0)
-	if to.length() - target.body_radius() > WarGod.reach(self, float((data.attack as Dictionary).range) * 0.85) or Time.get_ticks_msec() < _cast_until:
-	if to.length() - target.body_radius() > WalkingFort.reach(self, float((data.attack as Dictionary).range)) * 0.85 or Time.get_ticks_msec() < _cast_until:
+	if to.length() - target.body_radius() > WarGod.reach(self, WalkingFort.reach(self, float((data.attack as Dictionary).range)) * 0.85) or Time.get_ticks_msec() < _cast_until:
 		return Vector3.ZERO
 	if not _try_skills(to.length() - target.girth_slack()) and _attack_timer <= 0.0:
 		_basic_attack()

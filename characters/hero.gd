@@ -1286,8 +1286,7 @@ func _combat_step(delta: float) -> Vector3:
 	var attack: Dictionary = Game.class_attack()
 	var to := _flat(target.global_position - global_position)
 	var distance := to.length() - target.body_radius()
-	var want_range := WarGod.reach(self, ChaturSkillData.closing_in(self, float(attack.range)))
-	var want_range := WalkingFort.reach(self, float(attack.range))
+	var want_range := WarGod.reach(self, ChaturSkillData.closing_in(self, WalkingFort.reach(self, float(attack.range))))
 	if not _pending.is_empty():
 		want_range = _skill_range(_pending)
 	if not engaged and _pending.is_empty():

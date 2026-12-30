@@ -527,13 +527,12 @@ func _chase(target: Node3D, delta: float, _speed_factor: float) -> Vector3:
 		return Vector3.ZERO
 	var attack: Dictionary = class_data.attack
 	var ranged := float(attack.range) > 5.0
-	var reach := float(attack.range) * 0.85
+	var reach := WalkingFort.reach(self, float(attack.range)) * 0.85
 	if has_meta(ChaturSkillData.CLOSE_IN):
 		# Its blades turn round it: it goes up to its foe instead of keeping away.
 		reach = ChaturSkillData.closing_in(self, reach)
 		ranged = false
 	reach = WarGod.reach(self, reach)
-	var reach := WalkingFort.reach(self, float(attack.range)) * 0.85
 	var pace := lerpf(0.85, 1.05, difficulty)
 	var speed := float(rstats.speed) * pace * (0.5 if _slow > 0.0 else 1.0)
 	var dir := to.normalized() if distance > 0.01 else Vector3.ZERO
