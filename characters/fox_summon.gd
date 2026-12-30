@@ -27,6 +27,10 @@ const MAX_FOES := 12
 ## takes about 1.6 of the whole with the class's star set (x1.15 on every summon) and its
 ## landing: a creature's strength, spread over its stay (tests/tools/skill_power_probe, "stay").
 const SHARE := {"claw": 0.038, "rain": 0.036, "tails": 0.044, "spirits": 0.040, "beam": 0.062, "moon": 0.35}
+## The monster it has its eyes on takes its bites and moves this many times over, never another
+## player: over its stay the full set's beast then beats every other beast of its class on one
+## foe too (on a pack it does without).
+const FOCUS := 2.0
 ## Seconds from the first sign of a move to its blow.
 const LEAD := {"claw": 0.55, "rain": 0.75, "tails": 0.80, "spirits": 0.55, "beam": 1.0, "moon": 1.6}
 ## Its moves in turn, and the rest between two (it bites meanwhile).
@@ -69,6 +73,7 @@ var own := false
 var done := {}
 var dealt := {}
 
+var _prey: Node3D
 var _leap := {}
 var _move := {}
 var _snap := {}
@@ -269,6 +274,7 @@ func _near(kind: String) -> float:
 
 
 func _begin(kind: String, target: Node3D) -> void:
+	_prey = target
 	var dir := _flat(target.global_position - body.global_position)
 	dir = dir.normalized() if dir.length() > 0.05 else visual.global_basis.z.normalized()
 	if kind == "moon" and own:
@@ -447,6 +453,7 @@ func _close_jaws(delta: float) -> void:
 	var foe: Variant = _snap.foe
 	_snap = {}
 	if _may_fight() and _valid(foe) and _flat((foe as Node3D).global_position - body.global_position).length() <= 4.2 * size() + _girth(foe):
+		_prey = foe
 		hurt(foe, float(Summon.KINDS[KIND].hit_share), "bite")
 
 
@@ -467,7 +474,14 @@ func hurt(foe: Node3D, share: float, kind: String) -> void:
 		m._deliver(foe, float(m.stats.atk) * m._atk_scale * of_bite * _rng.randf_range(0.92, 1.08))
 	else:
 		var s := body as Summon
-		s._hit(foe as Mob, s._basic_raw() * of_bite)
+		s._hit(foe as Mob, s._basic_raw() * of_bite * focus_on(foe))
+
+
+## FOCUS for the monster it has its eyes on, 1 for the rest and for every player's body.
+func focus_on(foe: Node) -> float:
+	if not is_instance_valid(_prey) or foe != _prey or foe is Rival or foe is PvpProxy or foe is SummonMob:
+		return 1.0
+	return FOCUS
 
 
 ## What of its blows lands on [param foe]: another player takes the skill's PvP share (an AI

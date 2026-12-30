@@ -152,10 +152,9 @@ func _class(cls: StringName, every: bool) -> void:
 		var ends := int((float(skill.hit_delay) + ChaturSkillData.ends_at(cls) + 1.0) * 1000.0) if ChaturSkillData.is_chatur(skill) else 0
 		var struck_in := 0.0
 		# (The Dark Lord's raven form ends in a blow of the same cast, 20 s after the ride.)
-		while RavenForm.of(hero) != null or Time.get_ticks_msec() - t < maxi(ends + 2000, 12500 if beam else 15000 if great else 10000):
 		var stay := modes.has("stay")
 		var early := []
-		while Time.get_ticks_msec() - t < (int(STAY * 1000.0) if stay else 12500 if beam else 15000 if great else 10000):
+		while RavenForm.of(hero) != null or Time.get_ticks_msec() - t < maxi(ends + 2000, int(STAY * 1000.0) if stay else 12500 if beam else 15000 if great else 10000):
 			await get_tree().process_frame
 			# The coiled dragon bites whoever strikes the hero: here the posts, all the while.
 			struck_in -= get_process_delta_time()
@@ -170,10 +169,9 @@ func _class(cls: StringName, every: bool) -> void:
 			if sum > before:
 				before = sum
 				quiet = Time.get_ticks_msec()
-			if not summon and sum > 0.0 and Time.get_ticks_msec() - t > ends and Time.get_ticks_msec() - quiet > (4200 if great else 1600) and Time.get_ticks_msec() > hero._cast_until and not ParasolBeam.running(hero) and RavenForm.of(hero) == null:
 			if stay and early.is_empty() and Time.get_ticks_msec() - t >= 10000:
 				early = [float(lost[0]) / blow, sum / blow]
-			if not stay and not summon and sum > 0.0 and Time.get_ticks_msec() - quiet > (4200 if great else 1600) and Time.get_ticks_msec() > hero._cast_until and not ParasolBeam.running(hero):
+			if not stay and not summon and sum > 0.0 and Time.get_ticks_msec() - t > ends and Time.get_ticks_msec() - quiet > (4200 if great else 1600) and Time.get_ticks_msec() > hero._cast_until and not ParasolBeam.running(hero) and RavenForm.of(hero) == null:
 				break
 		var all := 0.0
 		for v in lost:

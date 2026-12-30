@@ -554,7 +554,7 @@ func _duel() -> void:
 	var pair := _cast(hero, rival.global_position, rival)
 	var fox: Summon = pair[1]
 	var mind := _mind(fox)
-	check(is_equal_approx(mind.share_on(rival), SkillLadder.pvp(CLS, SkillLadder.CHATUR)) and is_equal_approx(mind.share_on(_mob(field, hero, Vector3(60, 0, 60))), 1.0), "another player takes the skill's PvP share, a monster the whole")
+	check(is_equal_approx(mind.share_on(rival), SkillLadder.pvp(CLS, SkillLadder.CHATUR)) and is_equal_approx(mind.share_on(_mob(field, hero, Vector3(60, 0, 60))), 1.0) and is_equal_approx(mind.focus_on(rival), 1.0), "another player takes the skill's PvP share, a monster the whole")
 	var kinds := {}
 	mind.struck.connect(func(kind: String, foe: Node3D, _share: float):
 		if foe == rival:
