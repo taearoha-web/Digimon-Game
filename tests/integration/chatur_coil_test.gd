@@ -485,12 +485,15 @@ func _others_cast() -> void:
 	BurstGuard.forget(mate.get_instance_id())
 	_near(_loses(mate, 1200.0, other), plain * 0.5, "in the guard half of it")
 	# The end strikes the other side, the hero too.
+	other.hp = other.max_hp
 	cast.set_process(true)
 	Engine.time_scale = 6.0
 	while is_instance_valid(cast) and not cast.finished:
 		Game.profile.hp = int(hero.stats.max_hp)
 		await get_tree().process_frame
 	check(cast.dealt.has(hero.get_instance_id()) and is_equal_approx(float(cast.dealt[hero.get_instance_id()]), 1.0), "its end strikes the hero with the whole of it")
+	check(cast.dealt.has(other.get_instance_id()) and other.hp > 0 and not other.is_dead(), "and does not fell a fighter of equal gear from full HP (%d of %d left)" % [other.hp, other.max_hp])
+	print("  SAY a fighter of equal gear keeps %.0f %% after the whole end" % (100.0 * other.hp / other.max_hp))
 	Engine.time_scale = 1.0
 	while is_instance_valid(cast) and cast.is_inside_tree() and not cast.is_queued_for_deletion():
 		await get_tree().process_frame
