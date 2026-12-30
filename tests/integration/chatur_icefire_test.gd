@@ -30,6 +30,15 @@ class RecHero:
 		super._deal(mob, mult, color, vfx, melee, skill)
 
 
+class Wire:
+	extends RefCounted
+	var sent: Array = []
+	func send_text(text: String) -> void:
+		sent.append(JSON.parse_string(text))
+	func poll() -> Array:
+		return []
+
+
 func check(ok: bool, note: String) -> void:
 	checks += 1
 	if not ok:
@@ -406,6 +415,15 @@ func _online() -> void:
 	hero._ice_left = 0.0
 	duel.take_ice(10.0)
 	check(not hero.iced(), "and not twice in a row")
+	var line := Wire.new()
+	Online.use_transport(line)
+	duel.state = "count"
+	check(not duel.send_ice(10.0) and not line.sent.any(func(f): return String(f.get("t", "")) == "pvp_hit"), "no ice before the fight")
+	duel.state = "fight"
+	duel.opponent = "p2"
+	duel.send_ice(10.0)
+	var frame: Dictionary = line.sent.back() if not line.sent.is_empty() else {}
+	check(String(frame.get("t", "")) == "pvp_hit" and frame.get("fx", {}).get("ice", 0.0) == 10.0 and int(frame.get("dmg", -1)) == 0, "the hero's ice goes to the opponent's game")
 	duel.free()
 	parts[0].queue_free()
 	await parts[0].tree_exited

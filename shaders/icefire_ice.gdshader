@@ -92,8 +92,8 @@ void fragment() {
 	to /= max(d, 0.01);
 	float near = fire.w * 60.0 / (60.0 + d * d);
 	float face = max(dot(wn, to), 0.0);
-	float warm = near * (smoothstep(0.0, 0.7, face) * 1.05 + 0.04 + 0.3 * (line + crack) * step(0.02, near));
-	warm += near * pow(max(dot(-wv, to), 0.0), 2.0) * 0.5;
+	float warm = near * (smoothstep(0.16, 0.72, face) * 1.05 + 0.01 + 0.3 * (line + crack) * step(0.02, near));
+	warm += near * pow(max(dot(-wv, to), 0.0), 5.0) * 0.5;
 	col = mix(col, hot.rgb * (0.8 + 0.5 * face), clamp(warm, 0.0, 0.92));
 	col += core.rgb * near * pow(max(dot(mirror, to), 0.0), 14.0) * 1.1;
 	// The break: fire runs in the cracks.

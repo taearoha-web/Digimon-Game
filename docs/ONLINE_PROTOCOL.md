@@ -48,7 +48,7 @@ backed, WebSocket Hibernation API), next to the existing D1 account database.
 | `ent_snap` | `zone, ents:[[eid, x, z, yaw, hp, max_hp, flags]]` | zone host only, 4 per second: the shared monsters / fighters (see Shared combat) |
 | `ent_hit` | `zone, eid, dmg, crit, skill?` | a party member hit a shared entity; relayed to the host |
 | `pet_act` | `zone, k, e, p:[x,z]` | my own pet attacked (`k` "a") or cast skill `k` at shared entity `e` (0 none), hit point `p`; a picture for the others, never damage (see Pets) |
-| `ent_event` | `zone, eid, ev, data` | host only: "spawn", "dead", "cast", "phase", "aggro" ... relayed to the players the host serves in that zone |
+| `ent_event` | `zone, eid, ev, data` | host only: "spawn", "dead", "cast", "phase", "aggro", "ice" (`{s}`: held in ice that long), "ice_you" (`{to, s}`: an AI mage's ice closed on that player; 40 % of it, at most 4 s) ... relayed to the players the host serves in that zone |
 | `wp_snap` | `zone, ps:[[index, x, z, yaw, anim, flags]]` | zone host only, 4 per second: the AI world players (see Shared world) |
 | `wp_event` | `zone, index, ev, data` | zone host only: "skill", "bubble", "leave" (see Shared world) |
 | `ai_chat` | `lines:[{ch:"world", speaker, text, color?, index?}]` | world host only: the AI world-channel chat (see Shared world) |
@@ -66,7 +66,7 @@ backed, WebSocket Hibernation API), next to the existing D1 account database.
 | `trade_ack` | `id, ok, undo?` | finished trade `id` is in my save (`ok` false: I no longer had what I gave, nothing changed here); `undo` true answers `trade_undo` (see Trade) |
 | `duel_req` | `to` | |
 | `duel_answer` | `from, ok` | |
-| `pvp_hit` | `to, dmg, crit, skill?, fx?` | attacker-computed raw damage; the victim applies its own defence |
+| `pvp_hit` | `to, dmg, crit, skill?, fx?` | attacker-computed raw damage; the victim applies its own defence. `fx {ice: seconds}` (with `dmg` 0): the Mage's Chatur ice closed on it; its own game holds its hero 40 % of that, at most 4 s, not again within 30 s |
 | `duel_over` | `loser` | sent by the side that fell |
 | `gw_invite` | `room?` | party leader asks the party into the guild war (same match); `room`: a league round's room (below) |
 | `gw_answer` | `ok` | |
