@@ -144,8 +144,17 @@ func _class(cls: StringName, every: bool) -> void:
 		var summon := String(skill.shape) == "summon"
 		# (An ultimate's finale may come seconds after its opening blow.)
 		var great := int(skill.get("star", 0)) >= 200
-		while Time.get_ticks_msec() - t < (12500 if beam else 15000 if great else 10000):
+		# A full set's skill that keeps its blows for its end (the Defender's guard first).
+		var ends := int((float(skill.hit_delay) + ChaturSkillData.ends_at(cls) + 1.0) * 1000.0) if ChaturSkillData.is_chatur(skill) else 0
+		var struck_in := 0.0
+		while Time.get_ticks_msec() - t < maxi(ends + 2000, 12500 if beam else 15000 if great else 10000):
 			await get_tree().process_frame
+			# The coiled dragon bites whoever strikes the hero: here the posts, all the while.
+			struck_in -= get_process_delta_time()
+			if struck_in <= 0.0 and CoilWard.over(hero) != null:
+				struck_in = 0.3
+				for post in posts:
+					CoilWard.blocks(hero, post)
 			hero.stats["crit"] = 0.0 # (A buff of the skill's own builds the sheet anew.)
 			var sum := 0.0
 			for v in lost:
@@ -153,7 +162,7 @@ func _class(cls: StringName, every: bool) -> void:
 			if sum > before:
 				before = sum
 				quiet = Time.get_ticks_msec()
-			if not summon and sum > 0.0 and Time.get_ticks_msec() - quiet > (4200 if great else 1600) and Time.get_ticks_msec() > hero._cast_until and not ParasolBeam.running(hero):
+			if not summon and sum > 0.0 and Time.get_ticks_msec() - t > ends and Time.get_ticks_msec() - quiet > (4200 if great else 1600) and Time.get_ticks_msec() > hero._cast_until and not ParasolBeam.running(hero):
 				break
 		var all := 0.0
 		for v in lost:

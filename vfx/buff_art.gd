@@ -3,6 +3,7 @@ extends RefCounted
 ## Authored lasting silhouettes: shape, palette, count, orbit and height.
 ## One cached mesh / one draw per skill; no full-screen sphere, lights or particles.
 const RECIPES := {
+	"chatur_four_guardians": ["rune","4fe0a0","fff0b0",3,1.0,1.0,0.0],
 	"royal_vanguard": ["banners","ffd477","fff5cf",4,1.1,1.4,0.0],
 	"sylph_step": ["sylph","81efca","e9ffff",3,1.1,0.5,0.2],
 	"aegis_formation": ["phalanx","9acfff","eef6ff",4,1.1,1.1,0.0],

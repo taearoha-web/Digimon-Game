@@ -1023,7 +1023,7 @@ func _tick_status(delta: float) -> void:
 		if _burn_tick >= 0.5:
 			_burn_tick -= 0.5
 			# Every source lands harder on a vulnerable body (taken_mult), a burn too.
-			var amount := maxi(1, int(_burn_dps * 0.5 * taken_mult()))
+			var amount := CoilWard.burn(self, maxi(1, int(_burn_dps * 0.5 * taken_mult())))
 			# The one who lit it may have left the zone since (a world player logging off):
 			# then the burn counts for nobody.
 			if is_instance_valid(burn_source):
@@ -1295,7 +1295,7 @@ func _tick_dark_fire(delta: float) -> void:
 	_dark_fire_tick += delta
 	if _dark_fire_tick >= 0.5:
 		_dark_fire_tick -= 0.5
-		var amount := maxi(1, int(_dark_fire_dps * 0.5 * taken_mult()))
+		var amount := CoilWard.burn(self, maxi(1, int(_dark_fire_dps * 0.5 * taken_mult())))
 		if is_instance_valid(dark_fire_source):
 			_credit(dark_fire_source, mini(amount, hp))
 		hp = maxi(0, hp - amount)

@@ -233,6 +233,9 @@ func role_restore(kind: String, amount: int) -> void:
 func take_damage(raw: float, _attacker: Node = null) -> void:
 	if _dead or Time.get_ticks_msec() < _invulnerable_until or hero.safe_zone:
 		return
+	# มังกรขดพิทักษ์: behind the coiled dragon's wall a monster's blow does nothing (CoilWard).
+	if CoilWard.blocks(self, _attacker):
+		return
 	if randf() < minf(float(stats.dodge) + _book.total("dodge") + ClassRoles.dodge_bonus(self), HeroStats.MAX_DODGE):
 		BattleVfx.floating_text(field, global_position + Vector3(0, 2.4, 0), "หลบ!", Color("9fe8ff"), 0.8)
 		return
@@ -240,6 +243,7 @@ func take_damage(raw: float, _attacker: Node = null) -> void:
 	raw = AscendBuffsB.intercept(self, _book.buffs, raw * AscendBuffsB.taken_mult(self), _attacker)
 	var amount := maxi(1, int(round(HeroStats.mitigate(raw, ClassRoles.pierced(_attacker, float(stats.def) * (1.0 + _book.total("def") + legend_aura()))))))
 	amount = ClassRoles.guard(self, amount)
+	amount = CoilWard.soften(self, amount, _attacker, _book.buffs, float(stats.get("guard", 0.0)))
 	amount = BuffBook.absorb(_book.buffs,amount, float(stats.get("guard", 0.0)))
 	hp = maxi(0, hp - amount)
 	_since_hurt = 0.0
@@ -1079,6 +1083,9 @@ func _ascend_score(skill: Dictionary, distance: float) -> float:
 	if _ult_wait_since < 0:
 		_ult_wait_since = now
 	var near := _mobs_near(global_position if burst else target.global_position, reach)
+	if CoilWard.is_skill(skill):
+		var hostile := near.filter(func(m): return m.hostile or m == target)
+		return 9.5 if CoilWard.worth(self, hostile.size(), hostile.any(func(m): return m.is_boss or bool(m.template.get("elite", false))), minf(_ally_hp_ratio(), float(hp) / float(maxi(1, max_hp)))) else 0.0
 	var worthy := target.is_boss or bool(target.template.get("elite", false)) or near.size() >= ULT_PACK
 	for mob in near:
 		worthy = worthy or mob.is_boss

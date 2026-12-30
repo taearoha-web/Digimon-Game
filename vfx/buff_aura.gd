@@ -75,6 +75,8 @@ static func sync(host: Node3D, auras: Dictionary, buffs: Array, now: int, alive:
 			var buff: Dictionary = buffs[i]
 			# (The merged form wears its own wings: RavenForm.)
 			if int(buff.until) <= now or BuffBook.is_form(buff):
+			# (The coiled dragon is drawn by its own skill.)
+			if int(buff.until) <= now or buff.has("coil"):
 				continue
 			if bool(buff.get("ally", false)) and not BuffBook.is_song(buff):
 				if ally_left <= 0:

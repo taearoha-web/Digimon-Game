@@ -538,10 +538,11 @@ func receive_party_buff(buff: Dictionary, color: Color, label := "", p_skill_id 
 ## hero: the summon stands a while under fire and still falls to a swarm. Monsters in
 ## the field hit it in full, as they always did.
 func take_damage(raw: float, attacker: Node = null) -> void:
-	if _dead or _fading or not _summoner_alive():
+	if _dead or _fading or not _summoner_alive() or CoilWard.blocks(self, attacker):
 		return
 	var def_share := 0.8 if bool(_kind.get("legend", false)) else 0.6
 	var amount := maxi(1, int(round(HeroStats.mitigate(raw, float(_summoner_stats().def) * def_share * (1.0 + _book.total("def")) * (1.0 + ascend_boost))))) ## ★500 buff: covenant_of_beasts
+	amount = CoilWard.soften(self, amount, attacker, _book.buffs)
 	amount = BuffBook.absorb(_book.buffs, amount)
 	if attacker is Rival and (attacker as Rival).war_scale > 1.0:
 		amount = BurstGuard.take(get_instance_id(), amount, max_hp)

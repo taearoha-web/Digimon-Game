@@ -379,6 +379,7 @@ func timer_status() -> Array:
 		elif BuffBook.is_form(buff):
 			glyph = "raven"
 		elif float(buff.get("def", 0.0)) > 0.0:
+		elif float(buff.get("def", 0.0)) > 0.0 or buff.has("coil"):
 			glyph = "shield"
 		elif float(buff.get("atk", 0.0)) > 0.0:
 			glyph = "power"
@@ -818,6 +819,9 @@ func _auto_cast(hp_rate: float) -> void:
 				if _summons_alive(skill.id) > 0:
 					continue
 			"burst":
+				# The coiled dragon guards the team: kept for a fight that needs it.
+				if CoilWard.is_skill(skill) and not CoilWard.worth(self, mobs_in_range(CoilWard.REACH).filter(func(m): return m.hostile).size(), mobs_in_range(CoilWard.REACH).any(func(m): return m.is_boss), hp_rate):
+					continue
 				# An area round the hero goes out once a foe stands inside it (the ring it
 				# strikes, _resolve_now: radius + 0.6), a lone boss or duel rival too, and
 				# never on empty air; the AI fighters keep the same rule (Rival._shape_score).
@@ -2171,6 +2175,9 @@ func take_damage(raw: float, _attacker: Node = null) -> void:
 		return
 	if _attacker != null:
 		last_hit_by = _attacker
+	# มังกรขดพิทักษ์: behind the coiled dragon's wall a monster's blow does nothing (CoilWard).
+	if CoilWard.blocks(self, _attacker):
+		return
 	if randf() < minf(float(stats.dodge) + ClassRoles.dodge_bonus(self), HeroStats.MAX_DODGE):
 		BattleVfx.floating_text(field, global_position + Vector3(0, 2.4, 0), "หลบ!", Color("9fe8ff"), 0.9)
 		return
@@ -2183,9 +2190,11 @@ func take_damage(raw: float, _attacker: Node = null) -> void:
 		var scale := minf(raw / base, AscensionData.FLOOR_MAX_SCALE)
 		amount = maxi(amount, int(round(scale * AscensionData.FLOOR_SHARE * float(stats.max_hp))))
 	amount = ClassRoles.guard(self, amount)
+	var full_warrior := StarProgression.has_full_set(Game.profile,"warrior")
+	amount = CoilWard.soften(self, amount, _attacker, _buffs, float(stats.get("guard", 0.0)), 0.9 if full_warrior else 1.0)
 	amount = BuffBook.absorb(_buffs, amount, float(stats.get("guard", 0.0)))
 	_reflect(amount, _attacker)
-	if StarProgression.has_full_set(Game.profile,"warrior"):
+	if full_warrior:
 		amount=int(ceil(amount*0.9))
 		_star_retaliation=true
 	Game.profile.hp = maxi(0, Game.profile.hp - amount)

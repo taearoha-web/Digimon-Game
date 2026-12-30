@@ -448,7 +448,7 @@ static func _tick_player_fire(unit: Node3D, st: Dictionary, delta: float) -> voi
 	st.fire_tick = float(st.fire_tick) + delta
 	if float(st.fire_tick) >= 0.5:
 		st.fire_tick = float(st.fire_tick) - 0.5
-		var amount := maxi(1, int(float(st.fire_dps) * 0.5 * taken_mult(unit)))
+		var amount := CoilWard.burn(unit, maxi(1, int(float(st.fire_dps) * 0.5 * taken_mult(unit))))
 		_burn_player(unit, amount)
 	if float(st.fire_left) <= 0.0:
 		_fire_out(unit, st)
