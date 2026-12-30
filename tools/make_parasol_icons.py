@@ -34,7 +34,7 @@ m.PALETTES.update({
     "par_teal": ("0a2a44", "1c7c8c", "6af0d8", "f0fff8"),
     "par_jade": ("06302c", "177a5c", "5ae8a8", "f0fff8"),
     "par_dawn": ("3a1050", "b0407c", "ffb07a", "fff6e0"),
-    "par_mekhala": ("04243c", "1470a0", "5affc8", "f4fffa"),
+    "par_glass": ("0c1440", "2c3ca0", "8ad8ff", "f4fbff"),
 })
 
 
@@ -134,14 +134,6 @@ def chatr(x=0, y=0, s=1.0, tiers=9, tones=("#ff9ec2", "#8cd0ff"), gold="#ffd25a"
     return group(body, x, y, s)
 
 
-def bolt_ray(a, r0, r1, tone, w=6):
-    """A thin jagged lightning ray at angle [a] degrees."""
-    n = 5
-    pts = [(9 * (1 if i % 2 else -1) * (0 < i < n), -(r0 + (r1 - r0) * i / n)) for i in range(n + 1)]
-    d = "M" + " L".join(f"{x:.1f} {y:.1f}" for x, y in pts)
-    return group(path(d, "none", INK, w + 5) + path(d, "none", tone, w) + path(d, "none", "#ffffff", w * .35), rotate=a)
-
-
 def rainbow(r=70, w=7, x=0, y=0, a=0, s=1, sweep=180, opacity=1, colors=None):
     colors = colors or RAINBOW
     out = ""
@@ -230,7 +222,47 @@ RECIPES = {
     "sky_of_umbrellas": ("par_violet", umbrella(-48, -46, .5, -10, RED) + umbrella(48, -50, .5, 10, GOLD, "#ffffff") + umbrella(-64, 26, .42, -8, SKY) + umbrella(64, 24, .42, 8, JADE, "#ffffff") + umbrella(0, 14, .84, 0, VIOLET, "#fff0b0") + star(0, -72, 14)),
 }
 
-MEKHALA_GEM = ellipse(0, 0, 34, fill="#d8fff4", width=4) + path("M-34 0 A34 34 0 0 0 34 0 Q0 18 -34 0Z", "#5affc8", "none", 0) + path("M-20 -14 Q-10 -26 6 -24", "none", "#ffffff", 6)
+
+def glass_wing(side):
+    """Half a butterfly of leaded glass (y down): the fore wing's fan of panes and the hind
+    wing with its tail, dark gold between them, a light in every scallop of the margin."""
+    lead = "#5a3410"
+    out = ""
+
+    def fan(root, inner, outer, cells, tones, rim, lights):
+        nonlocal out
+        n = len(tones)
+
+        def at(row, f):
+            f *= len(row) - 1
+            i = min(int(f), len(row) - 2)
+            t = f - i
+            return (row[i][0] + (row[i + 1][0] - row[i][0]) * t, row[i][1] + (row[i + 1][1] - row[i][1]) * t)
+
+        def p(q):
+            return f"{side * q[0]:.1f} {q[1]:.1f}"
+        for k in range(n):
+            a0, a1, am = k / n, (k + 1) / n, (k + .5) / n
+            i0, i1 = at(inner, a0), at(inner, a1)
+            o0, o1, om = at(outer, a0), at(outer, a1), at(outer, am)
+            m0 = tuple(i0[j] + (o0[j] - i0[j]) * .72 for j in (0, 1))
+            m1 = tuple(i1[j] + (o1[j] - i1[j]) * .72 for j in (0, 1))
+            out += flat(f"M{p(root)} L{p(i0)} L{p(i1)}Z", cells[k % len(cells)], 2.6, lead)
+            out += flat(f"M{p(i0)} L{p(m0)} L{p(m1)} L{p(i1)}Z", tones[k], 2.6, lead)
+            dip = tuple(root[j] + (om[j] - root[j]) * .95 for j in (0, 1))
+            out += flat(f"M{p(m0)} L{p(o0)} Q{p(dip)} {p(o1)} L{p(m1)}Z", rim if k % 2 == 0 else lights[k // 2 % len(lights)], 2.6, lead)
+    fan((5, 2), [(8, 14), (30, 18), (37, 34), (26, 44), (9, 40)], [(52, 6), (78, 22), (70, 52), (50, 62), (46, 94), (34, 62), (12, 56)],
+        ["#19c8b4", "#2a8ee8"], ["#2a68f0", "#5a52f0", "#8a34ee", "#b83ad8", "#f03a8c"], "#2430a4", ["#ff9ac8", "#a6f4ff"])
+    fan((5, -4), [(20, -44), (40, -46), (50, -26), (42, -8), (30, 0)], [(94, -86), (96, -60), (84, -36), (74, -12), (62, 2)],
+        ["#5af0dc", "#19c8b4", "#2a8ee8"], ["#f03a8c", "#d83ab4", "#8a34ee", "#5a52f0", "#2a68f0"], "#2430a4", ["#a6f4ff", "#ff9ac8"])
+    out += path(f"M{side * 24} -36 L{side * 70} -66 M{side * 20} -18 L{side * 62} -38", "none", "#ffffff", 4, 'opacity=".5"')
+    return out
+
+
+GLASS_BUTTERFLY = (glass_wing(-1) + glass_wing(1)
+                   + path("M-3 -34 C-6 -54 -16 -66 -26 -70 M3 -34 C6 -54 16 -66 26 -70", "none", INK, 5) + path("M-3 -34 C-6 -54 -16 -66 -26 -70 M3 -34 C6 -54 16 -66 26 -70", "none", "#ffd878", 2)
+                   + ellipse(0, -30, 7, 8, "#ffd878", INK, 2.5) + ellipse(0, -10, 8, 16, "#4c3ab0", INK, 2.5) + flat("M-7 4 Q0 0 7 4 C7 30 3 50 0 56 C-3 50 -7 30 -7 4Z", "#ffd878", 2.5)
+                   + path("M-6 16 L6 16 M-5 28 L5 28 M-4 39 L4 39", "none", "#4c3ab0", 3))
 GODDESS = (flat("M0 -30 C-34 -22 -40 20 -54 88 L54 88 C40 20 34 -22 0 -30Z", "#ffe6f0", 3.5) + path("M0 -20 C-10 10 -16 50 -18 86 L18 86 C16 50 10 10 0 -20Z", "#ff9ab8", "none", 0)
            + path("M-22 0 Q0 14 22 0", "none", "#ffd25a", 6) + ellipse(0, -44, 17, 19, "#ffe0cc", width=3) + flat("M-19 -48 C-24 -78 24 -78 19 -48 C10 -60 -10 -60 -19 -48Z", "#5a2440", 3)
            + flat("M-15 -66 L-8 -78 L0 -98 L8 -78 L15 -66Z", "#ffd25a", 2.6))
@@ -242,7 +274,7 @@ ASCEND = {
     "undying_blossom": ("par_pink", path("M0 40 C-40 0 -94 10 -90 44 C-86 76 -40 76 0 40 C40 4 86 6 90 40 C94 74 40 78 0 40Z", "none", INK, 14) + path("M0 40 C-40 0 -94 10 -90 44 C-86 76 -40 76 0 40 C40 4 86 6 90 40 C94 74 40 78 0 40Z", "none", "#ffd25a", 8) + group(peony(62, ("#ec5c8a", "#ff86ac", "#ffb4cc", "#ffe6ee")), 0, -10)),
 }
 CHATUR = {
-    "chatur_mekhala": ("par_mekhala", "".join(bolt_ray(45 * k + 22.5, 44, 96, NINE[(k * 9) // 8]) for k in range(8)) + group(orbit(8, 45, lambda k, x, y, a: petal(x, y, .62, a, "#ffd25a", "#fff6d0")) + MEKHALA_GEM, 0, 0, 1.12) + cloud(-46, 74, .58, "#e6f4ff") + cloud(46, 76, .6, "#e6f4ff")),
+    "chatur_mekhala": ("par_glass", "".join(group(flat("M0 -112 L7 -86 L0 -70 L-7 -86Z", ("#a6f4ff", "#ff9ac8", "#5af0dc", "#b48aff")[k % 4], 2), rotate=30 * k + 15) for k in range(12)) + group(GLASS_BUTTERFLY, 0, 2, .94)),
 }
 
 

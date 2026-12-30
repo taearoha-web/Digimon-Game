@@ -1,7 +1,6 @@
 extends RefCounted
-## The two great ladies of the จอมเวทย์ร่ม, sculpted in the game's toon style: เทพีแห่งสายฝน
-## (rain_goddess_parasol) in vermilion and petal pink, and นางมณีเมขลา (chatur_mekhala) in
-## sea-green and pearl. A ชฎา with its ear pieces and flowers, a สไบ over one shoulder, gold
+## The great lady of the จอมเวทย์ร่ม, sculpted in the game's toon style: เทพีแห่งสายฝน
+## (rain_goddess_parasol) in vermilion and petal pink. A ชฎา with its ear pieces and flowers, a สไบ over one shoulder, gold
 ## at the neck, arms and waist, a pleated ผ้านุ่ง, long hair and a heavenly scarf.
 ## About 4.5 m tall, facing +Z; the soles near the origin.
 const K := preload("res://combat/god_art/_kit_ranged.gd")
@@ -14,14 +13,6 @@ const RAIN := {
 	"right": [Vector3(0.62, 2.12, 0.18), Vector3(0.62, 2.62, 0.48)],
 	"left": [Vector3(-0.74, 2.02, 0.16), Vector3(-1.12, 2.3, 0.52)],
 }
-const MEKHALA := {
-	"cloth": Color("34cfae"), "pale": Color("a8f5e0"), "deep": Color("0f7f86"), "sabai": Color("f2fffb"), "sabai_end": Color("8af0d8"),
-	"hair": Color("12303c"), "hair_end": Color("2f9aa0"), "iris": Color("149a96"), "gem": Color("5affc8"), "scarf": Color("c8fff0"), "scarf_end": Color("f8fffd"),
-	"flower": Color("ffd9e8"), "float": true, "sway": 0.1,
-	# The right hand raises the jewel, the left curls at the hip as in the dance.
-	"right": [Vector3(0.72, 2.6, 0.1), Vector3(0.86, 3.34, 0.24)],
-	"left": [Vector3(-0.78, 1.98, 0.02), Vector3(-0.98, 2.34, 0.5)],
-}
 const GOLD := Color("ffc545")
 const PALE := Color("fff0b0")
 const BRONZE := Color("d8902a")
@@ -33,8 +24,7 @@ const HEAD := Vector3(0, 3.02, 0.03)
 const SKULL := Vector3(0.37, 0.4, 0.36)
 const NECK := Vector3(0, 2.62, 0)
 const HEAD_SCALE := 1.2
-## Where the raised right hand of MEKHALA holds her jewel; the pole in RAIN's right hand.
-const JEWEL := Vector3(0.88, 3.62, 0.28)
+## The pole in her right hand.
 const POLE := Vector3(0.64, 2.66, 0.56)
 
 
