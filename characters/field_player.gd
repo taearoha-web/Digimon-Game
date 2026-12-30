@@ -1209,7 +1209,7 @@ func _straggling_mate() -> FieldPlayer:
 func gather_mates() -> int:
 	var movers: Array[FieldPlayer] = []
 	for mate in mates():
-		if is_instance_valid(mate) and mate.visible and not mate._dead and not mate._away:
+		if is_instance_valid(mate) and mate.visible and not mate._dead and not mate._away and not SacredSanctuary.holds(mate):
 			movers.append(mate)
 	if movers.is_empty() or not is_instance_valid(field):
 		return 0

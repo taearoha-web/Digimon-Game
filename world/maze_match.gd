@@ -399,6 +399,7 @@ func _respawn_hero() -> void:
 	Game.profile.hp = stats.max_hp
 	Game.profile.mp = stats.max_mp
 	hero.revive()
+	SacredSanctuary.release(hero)
 	hero.global_position = spawn_point() + Vector3(0, 0.3, 0)
 	_guard_until = Time.get_ticks_msec() + int(MazeWar.SPAWN_GUARD * 1000.0)
 	hero._invulnerable_until = _guard_until

@@ -1713,6 +1713,7 @@ func _respawn_hero() -> void:
 	Game.profile.hp = stats.max_hp
 	Game.profile.mp = stats.max_mp
 	hero.revive()
+	SacredSanctuary.release(hero)
 	# Back in the keep while our guild holds the castle and the throne room's gate stands,
 	# else at our camp outside the castle.
 	hero.global_position = hero_camp_now()
@@ -2410,6 +2411,7 @@ func _send_home(team: int, in_castle := false) -> void:
 	if team == GuildFighter.TEAM_ALLY and is_instance_valid(hero) and not hero.is_dead() and not spectating() \
 			and not (in_castle and SiegeArena.section(hero.global_position) < 4):
 		sent += 1
+		SacredSanctuary.release(hero)
 		hero.velocity = Vector3.ZERO
 		hero.global_position = hero_camp_now()
 		BurstGuard.forget(hero.get_instance_id())
@@ -2750,6 +2752,7 @@ func mirror_sync(ev: String, d: Dictionary) -> void:
 		# Back in the war the hero dropped out of: to where it stood, unless the castle has
 		# changed hands since (then from its camp like everyone sent home).
 		if int(_back_to.owner) == castle_owner and is_instance_valid(hero) and not hero.is_dead():
+			SacredSanctuary.release(hero)
 			hero.velocity = Vector3.ZERO
 			hero.global_position = _back_to.at
 			hero.grace(GuildFighter.SPAWN_GUARD)
@@ -2879,6 +2882,7 @@ func _build_league_mirror(info: Dictionary) -> void:
 	else:
 		time_left = clampf(GuildWarData.DURATION - (WorldPresence.clock() - float(started_at)), 1.0, GuildWarData.DURATION)
 	if is_instance_valid(hero):
+		SacredSanctuary.release(hero)
 		hero.global_position = hero_camp_now()
 	var host := OnlineGuildWar.room_host(league_room)
 	var who := Online.display_name(Online.player(host)) if host != "" else "เพื่อนร่วมปาร์ตี้"

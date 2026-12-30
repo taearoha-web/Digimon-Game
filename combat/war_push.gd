@@ -17,6 +17,7 @@ extends RefCounted
 ## The limits:
 ##   - allies are never moved by their own side (team_of), nor one under its spawn guard or
 ##     in a maze shrine's shelter;
+##   - nor is a Priest in its Sacred Sanctuary (SacredSanctuary.holds): no slide, no stagger;
 ##   - diminishing returns: a player moved is not moved again for IMMUNE_MS (no chain-push);
 ##   - the slide is cut short where it would leave the field (its round edge), go into the
 ##     moat, through a castle wall or a gate still standing (SiegeArena's sections: a join is
@@ -125,10 +126,12 @@ static func push(attacker: Variant, victim: Node3D, dir: Vector3, metres: float)
 	var ctx := context(attacker, victim)
 	if ctx == NONE or not movable(victim) or metres <= 0.0 or _held(attacker, victim):
 		return 0.0
+	dir.y = 0.0
+	if SacredSanctuary.holds(victim, victim.global_position - dir):
+		return 0.0
 	if immune(victim):
 		refused += 1
 		return 0.0
-	dir.y = 0.0
 	if dir.length_squared() < 0.0001:
 		dir = Vector3(0, 0, 1)
 	dir = dir.normalized()
@@ -282,7 +285,7 @@ class Slide:
 	var siege := false
 
 	func _physics_process(delta: float) -> void:
-		if not is_instance_valid(body) or left <= 0.0 or (body is Hero and (body as Hero).is_dead()):
+		if not is_instance_valid(body) or left <= 0.0 or (body is Hero and (body as Hero).is_dead()) or SacredSanctuary.pinned(body):
 			queue_free()
 			return
 		var step := minf(maxf(speed, 1.0) * delta, left)

@@ -314,7 +314,7 @@ func _carry() -> void:
 			continue
 		var p := _local(foe)
 		var want := front + _body(foe) + 0.12
-		if p.x >= want:
+		if p.x >= want or SacredSanctuary.holds(foe, foe.global_position - forward):
 			continue
 		var step := forward * (want - p.x)
 		var body := foe as CharacterBody3D

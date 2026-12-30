@@ -858,6 +858,7 @@ func _die() -> void:
 func send_home() -> void:
 	if _dead:
 		return
+	SacredSanctuary.release(self)
 	_retreating = false
 	capturing = false
 	_victim = null
@@ -1172,7 +1173,7 @@ func rally_needed() -> bool:
 func _recall_party() -> void:
 	var k := 0
 	for ally in _recall_targets():
-		if ally.capturing or not rally_moves(ally.global_position):
+		if ally.capturing or not rally_moves(ally.global_position) or SacredSanctuary.holds(ally):
 			continue
 		var angle := _yaw + PI + (float(k) - 1.5) * 0.7
 		var spot := global_position + Vector3(sin(angle), 0, cos(angle)) * 2.2
@@ -1182,7 +1183,7 @@ func _recall_party() -> void:
 		VfxKit.flash(get_parent(), spot + Vector3(0, 1.0, 0), Color("ffd36b"), 1.8)
 		k += 1
 	# Its party in the war is the hero's: the hero comes too (MU style).
-	if _rally_hero():
+	if _rally_hero() and not SacredSanctuary.holds(hero):
 		var angle := _yaw + PI + (float(k) - 1.5) * 0.7
 		var spot := global_position + Vector3(sin(angle), 0, cos(angle)) * 2.2
 		VfxKit.flash(get_parent(), hero.global_position + Vector3(0, 1.0, 0), Color("b06bff"), 1.6)

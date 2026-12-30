@@ -16,7 +16,7 @@ const COLORS := {
 	"arcane_prism":["c04dff","fbeaff","3a0f6a"], "crystal_prison":["2fb8ff","eaffff","10307a"],
 	"astral_convergence":["6f5bff","ffe08a","22145e"], "genesis_nova":["ff4fb0","fff0d0","4a1060"],
 	"sanctified_chain":["ffc23a","fffbe0","8a5a20"], "seraph_aegis":["ff8ad0","fff4fb","6a3a8a"],
-	"sacred_sanctuary":["2fe0a0","f2fff6","1f6a6a"], "dawn_salvation":["ff7a4a","fff0c0","a03060"],
+	"sacred_sanctuary":["ffc64a","fff4d2","a8621a"], "dawn_salvation":["ff7a4a","fff0c0","a03060"],
 	"moonwolf_pact":["5fe0a0","f4ffe6","1d5a3e"], "leviathan_surge":["10c8d8","dafffa","0a4a7a"],
 	"spirit_court":["9be03a","fff6b0","2f6a3a"], "eclipse_sovereign":["2fa8ff","e8fcff","0b2a6e"],
 	"titan_shieldbreak":["ffa64a","fff2c8","6a3412"], "judgment_rebound":["ffe15a","fffbe0","5a4a10"],

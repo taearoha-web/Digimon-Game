@@ -1385,6 +1385,7 @@ func jump_to(spot: Vector3, look := Vector3.INF) -> void:
 	hero.stop_walk()
 	Online.stop_follow()
 	hero.set_target(null)
+	SacredSanctuary.release(hero)
 	var at := TownPlan.free_near(Vector3(spot.x, 0.0, spot.z))
 	hero.global_position = at + Vector3(0, 0.1, 0)
 	hero.velocity = Vector3.ZERO
