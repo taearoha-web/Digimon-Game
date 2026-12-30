@@ -91,7 +91,8 @@ static func _spiral() -> Mesh:
 		for i in n + 1:
 			var t := float(i) / n
 			var a := a0 + t * t * 13.0
-			var r := lerpf(0.95, 0.3, smoothstep(0.0, 0.42, t)) * (1.0 - 0.8 * smoothstep(0.88, 1.0, t))
+			# Wide of the giant's shoulders first, so that they show from behind it too.
+			var r := (0.95 + 0.5 * smoothstep(0.0, 0.2, t) - 1.13 * smoothstep(0.2, 0.62, t)) * (1.0 - 0.8 * smoothstep(0.88, 1.0, t))
 			way.append(Vector3(cos(a) * r, sin(a) * r, t))
 		# Two crossed strips each: a body from every side.
 		for turn in 2:
@@ -99,7 +100,7 @@ static func _spiral() -> Mesh:
 			for i in n + 1:
 				var t := float(i) / n
 				var a := a0 + t * t * 13.0 + (0.0 if turn == 0 else PI * 0.5)
-				var w := lerpf(0.16, 0.42, smoothstep(0.0, 0.4, t)) * (1.0 - 0.6 * smoothstep(0.88, 1.0, t))
+				var w := lerpf(0.2, 0.44, smoothstep(0.0, 0.3, t)) * (1.0 - 0.6 * smoothstep(0.88, 1.0, t))
 				sides.append(Vector3(cos(a) * w, sin(a) * w, 0))
 			_strip(st, way, sides, e, float(e) + turn * 0.5)
 	return st.commit()
@@ -399,7 +400,7 @@ static func burst(field: Node3D, at: Vector3, yaw: float, heart: Vector3, reach:
 	var hub := Transform3D(Basis(Vector3.UP, yaw), at).affine_inverse() * heart
 	hub.y = 0.0
 	g.add(mesh("disc"), WAVE, {"kind": 5, "arc": 3.2, "span": reach, "seed": 5.0}, hub * 0.4 + Vector3.UP * 0.08, Vector3.ONE * reach, Vector3.ZERO, 0.0, 1.15, {"fin": 0.01, "fout": 0.2})
-	g.add(mesh("whirl"), STREAK, {"mode": 2}, hub + Vector3.UP * 0.1, Vector3(6.4, 6.6, 6.4), Vector3.ZERO, 0.0, 0.95, {"grow": 0.22, "from": 0.2, "spin": Vector3(0, -2.6, 0), "to": Vector3(1.2, 1.1, 1.2), "fin": 0.01, "fout": 0.15, "priority": 1})
+	g.add(mesh("whirl"), STREAK, {"mode": 2}, hub + Vector3.UP * 0.1, Vector3(7.2, 9.0, 7.2), Vector3.ZERO, 0.0, 0.95, {"grow": 0.22, "from": 0.2, "spin": Vector3(0, -2.6, 0), "to": Vector3(1.2, 1.1, 1.2), "fin": 0.01, "fout": 0.15, "priority": 1})
 	g.add(K.mesh("quad"), K.VEIL, {"mode": 0, "billboard": true, "p1": 1.3, "gain": 0.85, "c_core": Color("ffffff"), "c_mid": Color("fff0b8"), "c_edge": Color("ffc23c")}, hub + Vector3.UP * 2.4, Vector3.ONE * 3.6, Vector3.ZERO, 0.0, 0.26, {"fin": 0.005, "fout": 0.2, "to": Vector3.ONE * 1.4, "priority": 2})
 	if not lean:
 		var xf := []

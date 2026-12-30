@@ -258,7 +258,7 @@ func _loose() -> void:
 	_burst_at = _was + front * 9.5
 	if is_instance_valid(figure):
 		figure.release()
-		Fx.beams(_field as Node3D, _was + front * 2.6 + Vector3.UP * 3.7, _burst_at + front * 1.2 + Vector3.UP * 0.8, 0.1, 1.25)
+		Fx.beams(_field as Node3D, _was + front * 1.4 + Vector3.UP * 3.7, _burst_at + front * 1.2 + Vector3.UP * 0.8, 0.1, 1.25)
 	else:
 		_poke()
 	Kit.sound(own, _was, SkillSound.star_beat(0), -2.0)
