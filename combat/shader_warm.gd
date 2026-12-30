@@ -59,6 +59,14 @@ const MESH_SHADERS: Array[String] = [
 	"res://shaders/ascend_sky_dragon.gdshader",
 	"res://shaders/ascend_sky_dragon_aura.gdshader",
 	"res://shaders/ascend_sky_dragon_shadow.gdshader",
+	# The fire phoenix of หงส์เพลิงหมื่นดาบ (combat/chatur_ult/_fire_phoenix.gd): the same three.
+	"res://shaders/fire_phoenix.gdshader",
+	"res://shaders/fire_phoenix_flames.gdshader",
+	"res://shaders/fire_phoenix_shadow.gdshader",
+	# Its swords, its fire on the field and the cut (combat/chatur_ult/_phoenix_stage.gd).
+	"res://shaders/phoenix_sword.gdshader",
+	"res://shaders/phoenix_fire.gdshader",
+	"res://shaders/phoenix_cut.gdshader",
 	# The Summoner's, the Assassin's and the Dark Lord's regular skills (combat/skill_art/_arcana.gd).
 	"res://shaders/arcana_toon.gdshader",
 	"res://shaders/arcana_ink.gdshader",
