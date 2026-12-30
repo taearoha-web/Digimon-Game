@@ -452,8 +452,7 @@ func _clear_marks() -> void:
 
 ## Higher-ranked fighters dodge some hits; nothing hurts during the countdown.
 func take_hit(amount: int, crit: bool, color := Color.WHITE, attacker: Node = null) -> bool:
-	if _dead or _frozen or GameClock.msec() < untouchable_until:
-	if _dead or _frozen or CoilWard.blocks(self, attacker):
+	if _dead or _frozen or GameClock.msec() < untouchable_until or CoilWard.blocks(self, attacker):
 		return false
 	if randf() < dodge_now():
 		BattleVfx.floating_text(get_parent(), top_point(), "หลบ!", Color("9fe8ff"), 0.9)

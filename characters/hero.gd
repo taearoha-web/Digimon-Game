@@ -378,7 +378,6 @@ func timer_status() -> Array:
 			glyph = "note"
 		elif BuffBook.is_form(buff):
 			glyph = "raven"
-		elif float(buff.get("def", 0.0)) > 0.0:
 		elif float(buff.get("def", 0.0)) > 0.0 or buff.has("coil"):
 			glyph = "shield"
 		elif float(buff.get("atk", 0.0)) > 0.0:

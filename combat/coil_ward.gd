@@ -36,6 +36,9 @@ const HURT := 0.5
 const WORD := "ป้องกัน"
 const JADE := Color("7dffc4")
 
+## Up while a real player's blow from the network is dealt, whoever stands for them here (the
+## maze may know no body for them): it is a player's, not the world's.
+static var real_hit := false
 static var _live: Array[CoilWard] = []
 static var _next := 1
 
@@ -188,6 +191,8 @@ static func burn(unit: Node, amount: int) -> int:
 ## Whether a player is behind the blow. An AI player struck by nobody known was struck by a
 ## player (nothing else reaches it); a member of the hero's team by the world.
 static func from_player(unit: Variant, source: Variant) -> bool:
+	if real_hit:
+		return true
 	if source == null or not is_instance_valid(source):
 		return unit is Rival or unit is SummonMob
 	if source is Mob:

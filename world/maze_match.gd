@@ -488,4 +488,6 @@ func _take_real_hit(from: String, dmg: Variant) -> void:
 	_real_hitter = from
 	_real_hit_at = Time.get_ticks_msec()
 	var proxy: Variant = proxies.get(from)
+	CoilWard.real_hit = true
 	hero.take_damage(raw, proxy if proxy != null and is_instance_valid(proxy) else null)
+	CoilWard.real_hit = false
