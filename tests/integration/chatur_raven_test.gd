@@ -189,16 +189,24 @@ func _back(hero: Hero, what: String) -> void:
 		check((node as Node3D).visible, "%s: his own wings are back" % what)
 
 
+## The decorations still taken, but the raven's own stardust (it comes with its plumage
+## whenever there is room, and is not the skill's).
+func _left() -> int:
+	return VfxBudget.counters().decorations - VfxBudget._held.values().filter(func(h: Array) -> bool:
+		var node := instance_from_id(int(h[0])) as Node
+		return node != null and node.get_parent() is DarkRaven).size()
+
+
 func _free_field(field: Node, what := "") -> void:
 	# What the art left burns out by itself.
 	Engine.time_scale = 10.0
 	for i in 600:
-		if VfxBudget.counters().decorations == 0:
+		if _left() == 0:
 			break
 		await get_tree().process_frame
 	Engine.time_scale = 1.0
 	if what != "":
-		check(VfxBudget.counters() == {"particles": 0, "decorations": 0, "lights": 0}, "%s leaves nothing on the field (%s)" % [what, VfxBudget.counters()])
+		check(_left() == 0 and VfxBudget.counters().particles == 0 and VfxBudget.counters().lights == 0, "%s leaves nothing on the field (%s)" % [what, VfxBudget.counters()])
 	field.queue_free()
 	await field.tree_exited
 	await _frames(3)
