@@ -638,8 +638,7 @@ func _fight(delta: float) -> Vector3:
 	var attack: Dictionary = data.attack
 	var to := _flat(target.global_position - global_position)
 	var distance := to.length() - target.body_radius()
-	var reach := ChaturSkillData.closing_in(self, float(attack.range) * 0.85)
-	var reach := WarGod.reach(self, float(attack.range) * 0.85)
+	var reach := WarGod.reach(self, ChaturSkillData.closing_in(self, float(attack.range) * 0.85))
 	_face(to, delta, 18.0)
 	# Careful companions back off towards the hero when badly hurt.
 	if String(member.get("trait", "")) == "careful" and float(hp) / float(max_hp) < 0.3 and not hero.is_dead():

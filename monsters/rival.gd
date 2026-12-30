@@ -532,7 +532,7 @@ func _chase(target: Node3D, delta: float, _speed_factor: float) -> Vector3:
 		# Its blades turn round it: it goes up to its foe instead of keeping away.
 		reach = ChaturSkillData.closing_in(self, reach)
 		ranged = false
-	var reach := WarGod.reach(self, float(attack.range) * 0.85)
+	reach = WarGod.reach(self, reach)
 	var pace := lerpf(0.85, 1.05, difficulty)
 	var speed := float(rstats.speed) * pace * (0.5 if _slow > 0.0 else 1.0)
 	var dir := to.normalized() if distance > 0.01 else Vector3.ZERO
