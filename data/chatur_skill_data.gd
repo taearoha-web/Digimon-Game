@@ -29,7 +29,7 @@ const IDS := {
 const NAMES := {
 	&"warrior": "ดาบราชันโลกันตร์", &"muaythai": "พยัคฆ์เพลิงล้างกัลป์", &"priest": "พรหมรังสีจตุรพักตร์",
 	&"gunslinger": "อสนีบาตพิฆาตสวรรค์", &"archer": "ครุฑมรกตถล่มฟ้า", &"summoner": "นาคราชเจ็ดเศียร",
-	&"lunar": "จันทรเทวีจุติ", &"lancer": "วชิระอินทราพิโรธ", &"mage": "มหาเวทอนันตจักรวาล",
+	&"lunar": "ระบำเสี้ยวจันทร์", &"lancer": "วชิระอินทราพิโรธ", &"mage": "มหาเวทอนันตจักรวาล",
 	&"assassin": "เคียวมัจจุราชเงา", &"bard": "คีตาคนธรรพ์สวรรค์", &"defender": "จตุโลกบาลผนึกฟ้า",
 	&"darklord": "บัลลังก์พญายมราช", &"mechanic": "จักรวิษณุกรรม", &"parasol": "เมขลาล่อแก้ว",
 }
@@ -41,7 +41,7 @@ const SCENES := {
 	&"gunslinger": "เทพอสนีกางวงเวทสายฟ้า อสนีบาตฟาดลง 3 ระลอก แล้วยิงลำแสงสายฟ้ายักษ์ลงกลางผนึก",
 	&"archer": "พญาครุฑมรกตยักษ์กางปีก ขนครุฑศรมรกตโปรยลง 3 ระลอก แล้วครุฑโฉบดิ่งลงกลางผนึก",
 	&"summoner": "นาคราชเจ็ดเศียรผุดจากวังวนสมุทร เศียรนาคฉกลง 3 ระลอก แล้วคลื่นยักษ์ถล่มทั้งผนึก",
-	&"lunar": "จันทรเทวียักษ์ลอยเหนือสนาม ใบมีดเสี้ยวจันทร์หมุนกวาด 3 ระลอก แล้วจันทร์เพ็ญดวงยักษ์ร่วงลงกลางผนึก",
+	&"lunar": "จันทร์เพ็ญแตกเป็นใบมีดจันทร์เสี้ยวแปดใบโคจรรอบตัว แล้วพุ่งออกแปดทิศก่อนหุบกลับเป็นจันทร์เพ็ญเหนือศีรษะ",
 	&"lancer": "เทพอินทราชูวชิระเหนือช้างเอราวัณ หอกสายฟ้าพุ่งลง 3 ระลอก แล้ววชิระยักษ์ฟาดลงกลางผนึก",
 	&"mage": "วงเวทอนันต์ซ้อนกันหลายชั้น ลูกเวทธาตุถล่ม 3 ระลอก แล้วดาวเวทยักษ์ระเบิดเป็นซูเปอร์โนวา",
 	&"assassin": "มัจจุราชเงายักษ์ยกเคียว เงาเคียวตัดผ่าน 3 ระลอก แล้วเคียวยักษ์ตวัดผ่าทั้งผนึก",
@@ -56,10 +56,20 @@ const SCENES := {
 ## three waves): its blows in order, [seconds after the release, share of the whole
 ## multiplier, which of its two FX it carries (0 or 1)]. The shares add up to 1.
 const BEATS := {
+	&"lunar": [[0.95, 0.1, 0], [2.2, 0.1, 0], [3.4, 0.1, 0], [4.5, 0.1, 0], [5.5, 0.1, 0], [6.62, 0.5, 1]],
 }
 ## What such a skill does, in its own words (desc).
 const HOW := {
+	&"lunar": "จันทร์เพ็ญหลังเธอแตกเป็นใบมีดจันทร์เสี้ยว 8 ใบ โคจรรอบตัวราว 6 วินาที ระหว่างนั้นเดิน โจมตี และใช้สกิลอื่นได้ตามปกติ · ใบมีดเฉือนศัตรูทุกตัวในระยะ 5.5 เมตรพร้อมกัน 5 ครั้ง ครั้งละ 10% ของพลังสกิล (ช้าลง 1 วิ) · ปิดท้ายใบมีดพุ่งออก 8 ทิศ ผ่าทุกตัวในระยะ 12 เมตร 50% (มึน 2.5 วิ เกราะแตก 25% นาน 8 วิ) · ศัตรูที่อยู่นอกระยะใบมีดจะไม่โดนครั้งนั้น ต้องเดินเข้าไปหาถึงจะโดน (อยู่ในระยะตลอดโดนครบ 100%) · สูงสุด 12 ตัวต่อการร่าย ใกล้ก่อน",
 }
+## A skill that has to be cast close up, unlike its REACH: whoever casts it by itself (the
+## hero's approach, an AI) goes by this radius (the skill's "near").
+const NEAR := {
+	&"lunar": 8.0,
+}
+## On a caster, metres: it fights from this near while its skill lasts (the crescent blades
+## turning round a ranged Moon Goddess). See closing_in.
+const CLOSE_IN := &"chatur_close_in"
 
 const FX := {
 	&"warrior": [{"burn": [0.3, 4.0]}, {"stun": 2.0, "shred": [0.3, 10.0]}],
@@ -108,9 +118,17 @@ static func pool(cls: StringName) -> Array:
 		"mp": MP, "cd": CD, "mult": SkillLadder.great(cls, SkillLadder.CHATUR), SkillLadder.PVP_KEY: SkillLadder.pvp(cls, SkillLadder.CHATUR), "shape": "burst", "radius": REACH, "range": REACH,
 		"art": String(AscendSkillData.GOD_OF.get(cls, god.get("id", ""))), "icon": "star", "color": Color(COLORS[id][0]),
 		"fx": (FX[cls][1] as Dictionary).duplicate(true)}, true)
+	if NEAR.has(cls):
+		skill["near"] = NEAR[cls]
 	out.append(skill)
 	_pools[cls] = out
 	return out
+
+
+## How near [param caster] now fights at most: [param usual], or less while its own skill wants
+## its foe within reach (CLOSE_IN).
+static func closing_in(caster: Node, usual: float) -> float:
+	return minf(usual, float(caster.get_meta(CLOSE_IN))) if caster.has_meta(CLOSE_IN) else usual
 
 
 ## The blows of a class's skill (BEATS; without an entry the seal's three waves and finale).

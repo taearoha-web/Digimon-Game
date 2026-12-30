@@ -817,7 +817,7 @@ func _auto_cast(hp_rate: float) -> void:
 				# An area round the hero goes out once a foe stands inside it (the ring it
 				# strikes, _resolve_now: radius + 0.6), a lone boss or duel rival too, and
 				# never on empty air; the AI fighters keep the same rule (Rival._shape_score).
-				if mobs_in_range(float(_ranked(skill).radius) + 0.6).is_empty():
+				if mobs_in_range(float(skill.get("near", _ranked(skill).radius)) + 0.6).is_empty():
 					continue
 			"beam":
 				if not ParasolBeam.worth_casting(self, skill, target):
@@ -1272,7 +1272,7 @@ func _combat_step(delta: float) -> Vector3:
 	var attack: Dictionary = Game.class_attack()
 	var to := _flat(target.global_position - global_position)
 	var distance := to.length() - target.body_radius()
-	var want_range := float(attack.range)
+	var want_range := ChaturSkillData.closing_in(self, float(attack.range))
 	if not _pending.is_empty():
 		want_range = _skill_range(_pending)
 	if not engaged and _pending.is_empty():
@@ -1297,7 +1297,7 @@ func _combat_step(delta: float) -> Vector3:
 
 func _skill_range(skill: Dictionary) -> float:
 	if skill.shape == "burst":
-		return float(_ranked(skill).radius) * 0.7
+		return float(skill.get("near", _ranked(skill).radius)) * 0.7
 	return float(skill.get("range", 3.0))
 
 

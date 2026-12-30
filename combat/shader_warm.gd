@@ -85,6 +85,12 @@ const MESH_SHADERS: Array[String] = [
 	"res://shaders/parasol_paper.gdshader",
 	"res://shaders/parasol_petal.gdshader",
 	"res://shaders/parasol_silk.gdshader",
+	# The Moon Goddess's ระบำเสี้ยวจันทร์ (combat/chatur_ult/_crescent_dance.gd).
+	"res://shaders/crescent_blade.gdshader",
+	"res://shaders/crescent_ribbon.gdshader",
+	"res://shaders/crescent_shadow.gdshader",
+	"res://shaders/crescent_moon.gdshader",
+	"res://shaders/crescent_petal.gdshader",
 ]
 ## Shaders only one zone draws: warmed when that zone loads, not on every zone (each costs
 ## the first load in the village time on a phone: the heaven realm's five added about a
@@ -148,6 +154,7 @@ const INSTANCED_SHADERS: Array[String] = [
 	"res://shaders/parasol_paper.gdshader",
 	"res://shaders/parasol_petal.gdshader",
 	"res://shaders/parasol_silk.gdshader",
+	"res://shaders/crescent_cut.gdshader",
 ]
 ## Seconds the samples stay drawn.
 const HOLD := 0.4
