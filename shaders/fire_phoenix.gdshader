@@ -5,12 +5,6 @@ shader_type spatial;
 // itself; what burns away goes from the edges of a noise that glows.
 render_mode unshaded, cull_back, depth_draw_always, blend_mix, shadows_disabled, fog_disabled;
 #include "fire_phoenix.gdshaderinc"
-uniform vec4 night : source_color = vec4(0.2, 0.012, 0.04, 1.0);
-uniform vec4 crimson : source_color = vec4(0.58, 0.02, 0.07, 1.0);
-uniform vec4 scarlet : source_color = vec4(0.9, 0.13, 0.06, 1.0);
-uniform vec4 flame : source_color = vec4(1.0, 0.5, 0.08, 1.0);
-uniform vec4 gold : source_color = vec4(1.0, 0.8, 0.3, 1.0);
-uniform vec4 pale : source_color = vec4(1.0, 0.96, 0.76, 1.0);
 // How much one sees through the feathers.
 uniform float glass : hint_range(0.0, 1.0) = 0.12;
 varying flat float part;
@@ -30,14 +24,6 @@ void vertex() {
 // it one pixel is) it pales, or far away the bird would be all lines.
 float far_off(float w) {
 	return clamp(0.17 / w, 0.0, 1.0);
-}
-
-// Deep crimson at 0, through scarlet and flame, gold at 1.
-vec3 heat(float t) {
-	vec3 c = mix(night.rgb, crimson.rgb, smoothstep(0.0, 0.3, t));
-	c = mix(c, scarlet.rgb, smoothstep(0.32, 0.6, t));
-	c = mix(c, flame.rgb, smoothstep(0.58, 0.82, t));
-	return mix(c, gold.rgb, smoothstep(0.8, 1.0, t));
 }
 
 // Half the width of a plume's flame eye, t (0..1) of the way through it.

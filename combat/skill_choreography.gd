@@ -214,6 +214,7 @@ const ELITE_MOTION := {
 	"gale_cyclone": ["storm_spin", .32, .02, .03, .08],
 	"valkyrie_blessing": ["ward", -.08, .06, .00, .05],
 	"gungnir": ["spear_throw", -.30, .02, .30, .10],
+	"chatur_infernal_sovereign": ["ground_slam", .06, .04, .06, .16],
 	"heaven_rend": ["ground_slam", .22, .03, .25, .14],
 	"ragnarok_lance": ["sky_spear", -.34, .02, .40, .17],
 	"holy_rampart": ["storm_spin", .26, .03, .00, .10],

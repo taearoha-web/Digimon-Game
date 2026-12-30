@@ -125,7 +125,8 @@ var cast_until := 0.0
 var _closing := -1.0
 
 static func handles(skill: Dictionary) -> bool:
-	return COLORS.has(String(skill.get("id", ""))) or AscendSkillData.COLORS.has(String(skill.get("id", "")))
+	var id := String(skill.get("id", ""))
+	return COLORS.has(id) or AscendSkillData.COLORS.has(id) or ChaturSkillData.COLORS.has(id)
 
 static func look(skill: Dictionary) -> Dictionary:
 	var colors: Array = COLORS.get(String(skill.get("id", "")), AscendSkillData.COLORS.get(String(skill.get("id", "")), ChaturSkillData.COLORS.get(String(skill.get("id", "")), ["eaca80", "fffbe9", "565274"])))

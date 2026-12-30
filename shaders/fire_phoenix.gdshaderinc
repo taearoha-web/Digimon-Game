@@ -2,6 +2,7 @@
 // bird, its flames and embers, its shadow). The bird is sculpted in its own metres, looking
 // along -Z: the trunk rides one matrix, each wing three bones (the left one mirrored), and the
 // tail's plumes lie on the flight's path behind the rump, so they pass where the bird passed.
+#include "phoenix_heat.gdshaderinc"
 uniform vec3 pts[64];
 uniform vec3 ups[64];
 uniform int count = 2;
@@ -19,6 +20,9 @@ uniform mat4 hand;
 uniform vec4 pose = vec4(1.0, 0.0, 0.0, 0.0);
 // x and y: the head's own turn and lift on the neck.
 uniform vec4 nod = vec4(0.0, 0.0, 0.0, 0.0);
+// xyz: across the tail as a whole, w: how far the plumes keep to that in a bend. Fanned out by
+// the bend's own turning, their ends would fold over each other on its inner side.
+uniform vec4 fan = vec4(1.0, 0.0, 0.0, 0.0);
 const vec3 NAPE = vec3(0.0, 0.12, -0.98);
 const vec3 SKULL = vec3(0.0, 1.78, -1.5);
 const vec3 RUMP = vec3(0.0, 0.1, 1.15);
@@ -83,12 +87,15 @@ vec3 plume_at(float s, vec4 a, float size) {
 	c = mix(c, (body * vec4(RUMP, 1.0)).xyz + normalize(body[2].xyz) * s * size, near);
 	side = mix(side, normalize(body[0].xyz), near);
 	up = mix(up, normalize(body[1].xyz), near);
+	side = normalize(mix(side, fan.xyz, fan.w * smoothstep(0.5, 4.0, s)));
 	float f = s / 7.0;
 	float ph = s * 0.92 - now.y * 3.6 + a.z;
 	// Its end curls outwards, like a lyre's arm.
 	float tip = smoothstep(a.w - 2.8, a.w, s);
-	float wide = a.x * (0.03 + now.z * 2.7 * pow(f, 1.2)) + sin(ph) * 0.55 * f + a.x * tip * tip * (0.35 + 0.5 * now.z);
-	float high = a.y * (0.05 + now.z * 1.5 * f) + cos(ph * 0.86 + a.z) * 0.46 * f;
+	// The wider it is held the calmer the plumes sway, so that no two lie on each other.
+	float calm = 1.0 - 0.45 * smoothstep(0.6, 1.4, now.z);
+	float wide = a.x * (0.03 + now.z * 3.6 * f) + sin(ph) * 0.55 * calm * f + a.x * tip * tip * (0.35 + 0.6 * now.z);
+	float high = a.y * (0.05 + now.z * 1.5 * f) + cos(ph * 0.86 + a.z) * 0.46 * calm * f;
 	return c + (side * wide + up * high) * size;
 }
 
@@ -107,7 +114,7 @@ vec3 lay(vec3 v, inout vec3 n, vec4 a, vec4 b, float kind, vec3 eye) {
 		// b: its root, and how far it folds back round it.
 		v.x *= a.w;
 		n.x *= a.w;
-		float g = b.w * (1.0 - pose.x) * (pose.x > 1.0 ? step(1.5, a.x) : 1.0);
+		float g = pose.x > 1.0 ? (b.w + 0.3) * (1.0 - pose.x) * step(1.5, a.x) : b.w * (1.0 - pose.x);
 		float c = cos(g);
 		float s = sin(g);
 		vec3 r = v - b.xyz;
@@ -144,18 +151,4 @@ vec3 lay(vec3 v, inout vec3 n, vec4 a, vec4 b, float kind, vec3 eye) {
 	}
 	n = normalize(basis * n);
 	return (body * vec4(v, 1.0)).xyz;
-}
-
-// Smooth noise, 0..1.
-float dust(vec2 p) {
-	p = fract(p * vec2(0.1031, 0.1137));
-	p += dot(p, p.yx + 33.33);
-	return fract((p.x + p.y) * p.y);
-}
-
-float grain(vec2 p) {
-	vec2 i = floor(p);
-	vec2 f = fract(p);
-	f = f * f * (3.0 - 2.0 * f);
-	return mix(mix(dust(i), dust(i + vec2(1.0, 0.0)), f.x), mix(dust(i + vec2(0.0, 1.0)), dust(i + vec2(1.0, 1.0)), f.x), f.y);
 }

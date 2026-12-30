@@ -52,9 +52,12 @@ enum {ON_TRUNK, ON_WING, ON_PLUME, ON_CREST}
 
 static var _meshes := {}
 
-## The trunk's place on the field now, and the metres of the way it has flown.
+## The trunk's place on the field now, the metres of the way it has flown, and the right wing's
+## bones (wing()); how much of it has burnt away beside what its flight says (a cast cut short).
 var trunk := Transform3D.IDENTITY
 var flown := 0.0
+var bones: Array[Transform3D] = []
+var burnt := 0.0
 var _size := 1.0
 var _mats: Array[ShaderMaterial] = []
 var _pts := PackedVector3Array()
@@ -120,10 +123,11 @@ func _build(flight: Dictionary, yaw: float, size: float, rich: bool) -> void:
 		var b: float = (_metres[i + 1] - _metres[i]) / (_keys[i + 1][0] - _keys[i][0]) if i < last else 0.0
 		_slope.append(b if i == 0 else a if i == last else 2.0 * a * b / (a + b) if a * b > 0.0 else 0.0)
 	var path := {"pts": _pts, "ups": _ups, "count": MAX_PTS, "spacing": _step}
-	_put(shadow_mesh(), SHADOW, path, -2, "FirePhoenixShadow")
+	# All of it under the damage numbers (their priority is 1 and up).
+	_put(shadow_mesh(), SHADOW, path, -6, "FirePhoenixShadow")
 	if rich:
-		_put(flames_mesh(), FLAMES, path, 1, "FirePhoenixFlames")
-	_put(bird_mesh(rich), SPIRIT, path, 2, "FirePhoenixBody")
+		_put(flames_mesh(), FLAMES, path, -3, "FirePhoenixFlames")
+	_put(bird_mesh(rich), SPIRIT, path, -2, "FirePhoenixBody")
 
 
 func _put(mesh: Mesh, shader: Shader, path: Dictionary, order: int, label: String) -> MeshInstance3D:
@@ -152,6 +156,7 @@ func _put(mesh: Mesh, shader: Shader, path: Dictionary, order: int, label: Strin
 ## flight's keys say.
 func fly(clock: float) -> void:
 	var now := _key(clock)
+	now[KEY.BURNT] = maxf(now[KEY.BURNT], burnt)
 	visible = float(now[KEY.BURNT]) < 1.0 and clock <= float(_keys.back()[0]) + 0.001
 	if not visible:
 		return
@@ -163,16 +168,28 @@ func fly(clock: float) -> void:
 	frame = frame * Basis(Vector3.RIGHT, float(now[KEY.REAR]))
 	var spot := _way(flown) + frame.y * sin(phase - 1.9) * beat * 0.16 * _size
 	trunk = Transform3D(frame.scaled(Vector3.ONE * _size), spot)
-	var bones := wing(spread, beat, phase)
+	bones = wing(spread, beat, phase)
+	# In a hard turn the tail closes, straight behind the bird it opens.
+	var across := _across_tail()
+	var fan: float = now[KEY.FAN] * lerpf(0.4, 1.0, smoothstep(0.45, 0.85, across.w))
 	var values := {
-		"now": Vector4(flown - RUMP.z * _size, clock, now[KEY.FAN], now[KEY.BURNT]), "body": trunk,
+		"now": Vector4(flown - RUMP.z * _size, clock, fan, now[KEY.BURNT]), "body": trunk,
 		"arm": bones[0], "fore": bones[1], "hand": bones[2],
 		"pose": Vector4(spread, -cos(phase - 1.5) * beat * 0.55 - 0.1, now[KEY.NECK_TURN], now[KEY.NECK_LIFT] + sin(phase - 0.6) * beat * 0.08),
+		"fan": Vector4(across.x, across.y, across.z, 0.85 * smoothstep(0.1, 0.4, across.w)),
 		"nod": Vector4(now[KEY.HEAD_TURN], float(now[KEY.HEAD_LIFT]) - sin(phase - 0.6) * beat * 0.1, 0.0, 0.0),
 	}
 	for mat in _mats:
 		for key in values:
 			mat.set_shader_parameter(key, values[key])
+
+
+## Across the tail as a whole (xyz), and how straight the tail lies (w, 0..1).
+func _across_tail() -> Vector4:
+	var from := _way(flown - 1.5 * _size)
+	var to := _way(flown - 8.0 * _size)
+	var side := (from - to).cross(_frame(flown - 4.5 * _size).y).normalized()
+	return Vector4(side.x, side.y, side.z, from.distance_to(to) / (6.5 * _size))
 
 
 ## The right wing's bones (arm, forearm, hand) in the trunk's metres, [param spread] open (KEY), at
@@ -183,9 +200,9 @@ static func wing(spread: float, beat: float, phase: float) -> Array[Transform3D]
 	var draw := maxf(cos(phase - 0.5), 0.0) * minf(beat, 1.0)
 	var fold := maxf(1.0 - spread, 0.0)
 	var wide := maxf(spread - 1.0, 0.0)
-	var arm := _joint(SHOULDER, 0.3 + sin(phase) * beat * 0.62 - fold * 0.1, -0.16 + fold * 0.95 + draw * 0.12 - wide * 1.25, sin(phase + 1.2) * beat * 0.22)
-	var fore := arm * _joint(ELBOW, -0.06 + sin(phase - 0.7) * beat * 0.4, -fold * 0.85 - draw * 0.16 + wide * 1.0, sin(phase + 0.6) * beat * 0.12)
-	var hand := fore * _joint(WRIST, -0.2 + sin(phase - 1.35) * beat * 0.5, fold * 1.05 + draw * 0.26 - wide * 0.35, 0.0)
+	var arm := _joint(SHOULDER, 0.3 + sin(phase) * beat * 0.62 - fold * 0.1, -0.16 + fold * 1.34 + draw * 0.12 - wide * 1.25, sin(phase + 1.2) * beat * 0.22)
+	var fore := arm * _joint(ELBOW, -0.06 + sin(phase - 0.7) * beat * 0.4, -fold * 0.24 - draw * 0.16 + wide * 1.0, sin(phase + 0.6) * beat * 0.12)
+	var hand := fore * _joint(WRIST, -0.2 + sin(phase - 1.35) * beat * 0.5, fold * 0.4 + draw * 0.26 - wide * 0.35, 0.0)
 	return [arm, fore, hand]
 
 
@@ -278,9 +295,9 @@ static func _trunk(k: Smith, fine: bool) -> void:
 	k.kind = ON_TRUNK
 	var sides := 14 if fine else 10
 	# [y, z, half width, half height]
-	var line := [[1.79, -1.40, 0.10, 0.10], [1.66, -1.24, 0.088, 0.094], [1.46, -1.08, 0.088, 0.094], [1.2, -0.99, 0.098, 0.106], [0.92, -1.0, 0.13, 0.14],
-			[0.64, -1.07, 0.18, 0.2], [0.38, -1.08, 0.25, 0.27], [0.15, -0.96, 0.31, 0.34], [0.03, -0.7, 0.35, 0.4], [0.0, -0.32, 0.33, 0.375], [0.0, 0.1, 0.265, 0.29],
-			[0.02, 0.52, 0.195, 0.205], [0.06, 0.9, 0.14, 0.145], [0.1, 1.2, 0.07, 0.07]]
+	var line := [[1.79, -1.40, 0.108, 0.108], [1.66, -1.24, 0.106, 0.112], [1.46, -1.08, 0.112, 0.12], [1.2, -0.99, 0.136, 0.146], [0.92, -1.0, 0.185, 0.198],
+			[0.64, -1.07, 0.25, 0.272], [0.38, -1.09, 0.325, 0.35], [0.15, -0.98, 0.385, 0.425], [0.02, -0.7, 0.415, 0.47], [0.0, -0.32, 0.375, 0.43], [0.0, 0.1, 0.29, 0.32],
+			[0.02, 0.52, 0.205, 0.215], [0.06, 0.9, 0.14, 0.145], [0.1, 1.2, 0.07, 0.07]]
 	var way := []
 	for p: Array in line:
 		way.append(Vector3(0, p[0], p[1]))
@@ -318,10 +335,10 @@ static func _trunk(k: Smith, fine: bool) -> void:
 		for i in count:
 			var a := TAU * (float(i) + 0.5 * (row % 2)) / count
 			var out := Vector3(cos(a), 0.0, sin(a))
-			var root: Vector3 = [Vector3(0, 0.44, -1.06), Vector3(0, 0.62, -1.06), Vector3(0, 0.8, -1.02), Vector3(0, 0.98, -0.99)][row] + Vector3(out.x, 0.0, out.z * 1.08) * [0.22, 0.17, 0.135, 0.11][row]
+			var root: Vector3 = [Vector3(0, 0.44, -1.06), Vector3(0, 0.62, -1.06), Vector3(0, 0.8, -1.02), Vector3(0, 0.98, -0.99)][row] + Vector3(out.x, 0.0, out.z * 1.08) * [0.295, 0.235, 0.182, 0.142][row]
 			var down := (Vector3(out.x * 0.36, -1.0, out.z * 0.36 + 0.12)).normalized()
 			k.neck = _up_neck(root)
-			k.leaf(root, down, (out + Vector3.UP * 0.3).normalized(), [0.95, 0.76, 0.58, 0.42][row] * k.dice.randf_range(0.9, 1.12), [0.13, 0.115, 0.095, 0.07][row], out * -0.18, [0.4, 0.52, 0.68, 0.86][row], 3)
+			k.leaf(root, down, (out + Vector3.UP * 0.3).normalized(), [0.95, 0.76, 0.58, 0.42][row] * k.dice.randf_range(0.9, 1.12), [0.15, 0.13, 0.105, 0.078][row], out * -0.18, [0.4, 0.52, 0.68, 0.86][row], 3)
 	k.neck = 0.0
 	for side: float in [-1.0, 1.0]:
 		# Scapulars: over the wing's root, back along the trunk.
@@ -332,7 +349,7 @@ static func _trunk(k: Smith, fine: bool) -> void:
 		# Flank feathers, over the thigh.
 		for i in 4:
 			var u := float(i) / 3.0
-			k.leaf(Vector3(side * 0.27, lerpf(0.02, -0.2, u), lerpf(-0.1, 0.2, u)), Vector3(side * 0.12, -0.16, 1.0).normalized(), Vector3(side, -0.2, 0.0).normalized(), 0.6, 0.11, Vector3(-side * 0.1, 0.05, 0), 0.4 + 0.08 * i, 3)
+			k.leaf(Vector3(side * 0.31, lerpf(0.02, -0.2, u), lerpf(-0.1, 0.2, u)), Vector3(side * 0.12, -0.16, 1.0).normalized(), Vector3(side, -0.2, 0.0).normalized(), 0.6, 0.11, Vector3(-side * 0.1, 0.05, 0), 0.4 + 0.08 * i, 3)
 	# Tail coverts: a spray of flame feathers from which the plumes run out.
 	var sprays := 14 if fine else 9
 	for i in sprays:
@@ -450,7 +467,7 @@ static func _wing(k: Smith, side: float, fine: bool) -> void:
 			var a := lerpf(row[4], row[5], u)
 			k.bone = float(row[1])
 			k.pivot = root
-			k.fold = lerpf(0.75, 0.6, u) if k.bone > 0.5 else -0.2
+			k.fold = lerpf(-0.75, -0.85, u) if k.bone > 0.5 else -0.95
 			k.phase = 5.0 + float(i) * 0.5
 			k.leaf(root, _fan(a), Vector3.UP, lerpf(row[6], row[7], u) * (1.0 - 0.07 * (i % 2)), 0.17 if fine else 0.21, _fan(a + PI * 0.5) * 0.12, 0.44 + 0.06 * (i % 2), 5 if fine else 3, true)
 	# Coverts, a row over another, above and below: [count, length, width, tone, lift, behind the arm, from, to]
@@ -463,7 +480,7 @@ static func _wing(k: Smith, side: float, fine: bool) -> void:
 				var a := lerpf(1.9, 1.42, smoothstep(0.0, 0.7, u)) if u < 0.7 else lerpf(1.42, 0.0, (u - 0.7) / 0.3)
 				k.bone = _bone(u)
 				k.pivot = root
-				k.fold = lerpf(0.6, -0.4, smoothstep(0.62, 0.72, u)) + 0.7 * smoothstep(0.72, 1.0, u) if u > 0.33 else 0.2
+				k.fold = lerpf(-0.7, -1.05, smoothstep(0.62, 0.72, u)) + 0.9 * smoothstep(0.72, 1.0, u) if u > 0.33 else -0.75
 				k.phase = 2.0 + u * 4.0
 				k.leaf(root, _fan(a) + Vector3(0, face * 0.03, 0), Vector3.UP * face, float(row[1]) * (1.0 + 0.05 * (i % 2)), float(row[2]) * (1.0 if fine else 1.55), Vector3(0, face * -0.06, 0), float(row[3]) + 0.12 * u, 3 if fine else 2)
 	# The arm's front edge, scaled, from the trunk to the knuckle.
@@ -492,7 +509,7 @@ static func _wing(k: Smith, side: float, fine: bool) -> void:
 	for i in 3:
 		var root := WRIST + Vector3(-0.05 + 0.14 * i, 0.03, -0.06)
 		k.pivot = root
-		k.fold = -0.3
+		k.fold = -0.5
 		k.leaf(root, _fan(-0.5 + 0.16 * i), Vector3.UP, 0.66 - 0.1 * i, 0.07, Vector3(0.0, 0.0, 0.1), 0.85, 3, true)
 	k.side = 1.0
 	k.kind = ON_TRUNK
@@ -504,7 +521,7 @@ static func sword(i: int) -> Dictionary:
 	var u := float(i) / float(SWORDS - 1)
 	var a := lerpf(-0.1, 1.42, pow(u, 0.88))
 	return {"root": KNUCKLE.lerp(WRIST, pow(u, 1.1)) + Vector3(0, -0.012 * (i % 2), 0.0), "dir": _fan(a), "long": [3.5, 3.85, 3.92, 3.84, 3.66, 3.44, 3.2, 2.98, 2.78, 2.6][i],
-			"bow": _fan(a + PI * 0.5) * lerpf(0.4, 0.12, u) + Vector3(0, lerpf(0.3, 0.05, u), 0), "fold": lerpf(0.35, -0.62, u)}
+			"bow": _fan(a + PI * 0.5) * lerpf(0.4, 0.12, u) + Vector3(0, lerpf(0.3, 0.05, u), 0), "fold": lerpf(0.12, -1.12, u)}
 
 
 ## A direction in the spread wing: 0 straight out, a quarter turn straight back.
@@ -598,7 +615,7 @@ static func flames_mesh() -> ArrayMesh:
 			var u := (float(i) + 0.4) / 4.0
 			var root := WRIST.lerp(ELBOW, u) + Vector3(0, 0, 0.05)
 			k.pivot = root
-			k.fold = 0.68
+			k.fold = -0.8
 			k.phase = 5.0 + float(i)
 			k.tongue(root, _fan(lerpf(1.5, 1.72, u)), 2.1, Vector3.ZERO, 0.7, 1.2, 0.24)
 	k.side = 1.0
