@@ -207,7 +207,7 @@ static func run_mult(unit: Variant) -> float:
 	if not (unit is Rival or unit is Companion):
 		return 1.0
 	var buff := _running(unit, "still_shot")
-	return 1.0 + float(buff.get("speed", 0.0)) if not buff.is_empty() else 1.0
+	return (1.0 + float(buff.get("speed", 0.0)) if not buff.is_empty() else 1.0) * RavenForm.pace(unit)
 
 
 # --- hits ------------------------------------------------------------------------

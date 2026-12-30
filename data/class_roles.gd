@@ -297,8 +297,12 @@ static func hp_ratio(unit: Variant) -> float:
 
 ## Damage multiplier of a hit by [param attacker] on [param target]: แนวหน้า (Warrior),
 ## ตราเวท (a Mage of the party marked the target), จุดตาย (target under 35% HP), นัดเปิดฉาก
-## (the Gunslinger's: target above 80% HP).
+## (the Gunslinger's: target above 80% HP); all of it times the Dark Lord's merged form.
 static func outgoing(attacker: Variant, target: Variant) -> float:
+	return _outgoing(attacker, target) * RavenForm.dealt(attacker)
+
+
+static func _outgoing(attacker: Variant, target: Variant) -> float:
 	# The Muay Thai fighter's own combo (MuayThai) counts with or without a party.
 	var combo := MuayThai.damage_mult(attacker)
 	var classes := party_classes(attacker)

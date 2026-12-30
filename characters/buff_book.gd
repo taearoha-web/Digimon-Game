@@ -64,6 +64,12 @@ static func reaches_party(buff: Dictionary) -> bool:
 	return not is_self_only(buff) and (bool(buff.get("team", false)) or is_song(buff))
 
 
+## The Dark Lord's merged form (RavenForm, "form" in the buff): a state its caster is in, with
+## a place of its own. Like a song it never takes, evicts or loses one of the own slots.
+static func is_form(buff: Dictionary) -> bool:
+	return bool(buff.get("form", false))
+
+
 static func is_ascend(buff: Dictionary) -> bool:
 	return bool(buff.get("ascend", false))
 
@@ -156,7 +162,7 @@ static func group_count(entries: Array, ally: bool, now := -1) -> int:
 		now = Time.get_ticks_msec()
 	var count := 0
 	for buff in entries:
-		if int(buff.until) > now and bool(buff.get("ally", false)) == ally and not bool(buff.get("overheal", false)) and not is_song(buff):
+		if int(buff.until) > now and bool(buff.get("ally", false)) == ally and not bool(buff.get("overheal", false)) and not is_song(buff) and not is_form(buff):
 			count += 1
 	return count
 
@@ -189,10 +195,10 @@ static func insert(entries: Array, data: Dictionary, color: Color, label: String
 					break
 			songs -= 1
 	else:
-		while not ally and group_count(next, ally, now) >= limit and not bool(data.get("overheal", false)):
+		while not ally and group_count(next, ally, now) >= limit and not bool(data.get("overheal", false)) and not is_form(data):
 			var gave_way := false
 			for i in next.size():
-				if bool(next[i].get("ally", false)) == ally and not bool(next[i].get("overheal", false)) and not is_song(next[i]) and not is_ascend(next[i]):
+				if bool(next[i].get("ally", false)) == ally and not bool(next[i].get("overheal", false)) and not is_song(next[i]) and not is_form(next[i]) and not is_ascend(next[i]):
 					next.remove_at(i)
 					gave_way = true
 					break

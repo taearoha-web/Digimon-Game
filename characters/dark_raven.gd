@@ -103,6 +103,13 @@ var attack := false
 var mode := Mode.AUTO
 var state := State.PERCH
 var _target_ref: WeakRef
+## Taken by the full Chatur set's skill (chatur_lord_yama, RavenForm): FLOWN, off with its lord
+## and out of every fight; MERGED, inside its lord: out of sight, its own strikes still fall.
+enum Away { HERE, FLOWN, MERGED }
+var away := Away.HERE
+var _rouse_until := 0.0
+## How far it has swollen on the arm (rouse): 1 its own size.
+var _swell := 1.0
 var _strike_timer := 0.0
 var _retarget := 0.0
 var _dive := 0.0
@@ -387,6 +394,44 @@ func _perch(lord: Node3D) -> Vector3:
 	return lord.global_position + Vector3(-0.35, 1.2, 0.25)
 
 
+## Spreads its wings on the arm for [param seconds] (called home first) and swells there.
+func rouse(seconds: float) -> void:
+	_rouse_until = _clock + seconds
+	if state != State.PERCH:
+		state = State.RETURN
+
+
+func _grow(to: float, delta: float) -> void:
+	if is_equal_approx(_swell, to) and is_equal_approx(to, 1.0):
+		return
+	_swell = move_toward(_swell, to, delta * 2.4)
+	_root.scale = Vector3.ONE * SIZE * _scale * _swell
+	global_position.y += 0.34 * _scale * (_swell - 1.0)
+
+
+## Taken away ([enum Away]) or given back to the arm: its orders and its mode stay as they were.
+func take(how: Away) -> void:
+	away = how
+	_rouse_until = 0.0
+	_swell = 1.0
+	if is_instance_valid(_root):
+		_root.scale = Vector3.ONE * SIZE * _scale
+	state = State.PERCH
+	_target_ref = null
+	_dive = 0.0
+	var lord := _lord()
+	if lord != null and is_inside_tree():
+		global_position = _perch(lord)
+	visible = how == Away.HERE
+
+
+## The raven of [param unit], or null (another class, a freed unit).
+static func of(unit: Variant) -> DarkRaven:
+	if unit == null or not is_instance_valid(unit) or not (unit is Node):
+		return null
+	return (unit as Node).get_node_or_null(^"DarkRaven") as DarkRaven
+
+
 ## How much further than the divine raven this bird circles and reaches (1 up to
 ## the divine look, SET_SIZE for the set and dragon ravens).
 func reach() -> float:
@@ -419,8 +464,10 @@ func _process(delta: float) -> void:
 		state = State.PERCH
 		global_position = _perch(lord) if _perch(lord).is_finite() else Vector3.ZERO
 	var dead: bool = lord.call("is_dead") if lord.has_method("is_dead") else false
-	visible = not dead
+	visible = not dead and away == Away.HERE
 	_sync_look(lord)
+	if away == Away.FLOWN:
+		return
 	var target := _target_ref.get_ref() as Mob if _target_ref != null else null
 	if target != null and (not is_instance_valid(target) or target.is_dead()):
 		target = null
@@ -430,8 +477,9 @@ func _process(delta: float) -> void:
 			var body := _visual(lord)
 			var facing: Vector3 = body.global_basis.z if body != null else lord.global_basis.z
 			look_at(global_position + Vector3(facing.x, 0, facing.z), Vector3.UP, true)
-			_animate(delta, "perch")
-			if attack and not dead:
+			_animate(delta, "perch" if _clock > _rouse_until else "land")
+			_grow(1.0 if _clock > _rouse_until else 2.1, delta)
+			if attack and not dead and _clock > _rouse_until:
 				var next := lord.call("raven_target") as Mob
 				if next != null:
 					_target_ref = weakref(next)
@@ -481,7 +529,10 @@ func _fight(lord: Node3D, target: Mob, delta: float) -> void:
 		if global_position.distance_to(goal) < 0.45 * k or _dive > 1.0:
 			var group := strikes_pack(target)
 			var from := strike_point()
+			# (Its own strikes are no strikes of its lord's: RavenForm answers only those.)
+			RavenForm.quiet = true
 			lord.call("raven_strike", target, group)
+			RavenForm.quiet = false
 			_strike_timer = STRIKE_EVERY
 			_dive = 0.0
 			_retarget = 0.0

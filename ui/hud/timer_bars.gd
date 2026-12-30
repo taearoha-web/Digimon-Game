@@ -1,7 +1,8 @@
 class_name TimerBars
 extends VBoxContainer
 ## Compact status lanes below the hero: self / friends / the song / summons. The
-## song (a Bard's) has a lane of its own, as it has its own slot (BuffBook.SONG_LIMIT).
+## song (a Bard's) has a lane of its own, as it has its own slot (BuffBook.SONG_LIMIT), and
+## so has the Dark Lord's merged form (BuffBook.is_form).
 var _chips: Dictionary = {}
 var _rows: Dictionary = {}
 var _summon_flow: HFlowContainer
@@ -9,13 +10,13 @@ var _summon_flow: HFlowContainer
 func _ready() -> void:
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_theme_constant_override("separation", 2)
-	for group in ["self", "ally", "song", "summon"]:
+	for group in ["self", "form", "ally", "song", "summon"]:
 		var row := HBoxContainer.new()
 		row.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		row.add_theme_constant_override("separation", 5)
 		add_child(row)
 		var label := Label.new()
-		label.text = {"self": "ใช้เอง", "ally": "จากเพื่อน", "song": "เพลง", "summon": "อัญเชิญ"}[group]
+		label.text = {"self": "ใช้เอง", "form": "ร่าง", "ally": "จากเพื่อน", "song": "เพลง", "summon": "อัญเชิญ"}[group]
 		label.custom_minimum_size.x = 62
 		label.add_theme_font_size_override("font_size", 13)
 		label.add_theme_color_override("font_color", Color("bcd3e9"))
@@ -48,12 +49,23 @@ static func stack_gap(count: int, width: float, base: int) -> int:
 	return int(round(step - width))
 
 
+## The lane an entry belongs to.
+static func lane(entry: Dictionary) -> String:
+	if String(entry.kind) == "summon":
+		return "summon"
+	if bool(entry.get("song", false)):
+		return "song"
+	if bool(entry.get("form", false)):
+		return "form"
+	return "ally" if bool(entry.ally) else "self"
+
+
 func update_entries(entries: Array, delta: float) -> void:
 	var seen := {}
 	var groups := {}
 	for entry in entries:
 		var id := String(entry.id)
-		var group := "summon" if String(entry.kind) == "summon" else ("song" if bool(entry.get("song", false)) else ("ally" if bool(entry.ally) else "self"))
+		var group := lane(entry)
 		seen[id] = true
 		groups[group] = int(groups.get(group, 0)) + 1
 		if not _chips.has(id):
@@ -79,7 +91,7 @@ func update_entries(entries: Array, delta: float) -> void:
 			_rows[group].get_child(0).text = "เพลง\n%d/%d" % [int(groups.get(group, 0)), BuffBook.SONG_LIMIT]
 		elif group == "ally":
 			_rows[group].get_child(0).text = "จากเพื่อน\n%d" % int(groups.get(group, 0))
-		elif group != "summon":
+		elif group == "self":
 			_rows[group].get_child(0).text = "%s\n%d/%d" % ["ใช้เอง", int(groups.get(group, 0)), BuffBook.own_limit(Game.profile.get("class", "") if Game.has_profile else "")]
 
 	visible = not _chips.is_empty()

@@ -432,7 +432,18 @@ const FLY_CLIPS := {"Idle": "Fly_Hover", "Running_A": "Fly_Forward"}
 
 ## Never in the saddle: there the mount carries the hero, whose wings stand open.
 func flying() -> bool:
-	return wing_mode == WING_FLY and has_wings() and not seated
+	return (aloft or wing_mode == WING_FLY and has_wings()) and not seated
+
+
+## Hovers on wings that are no gear of its own (RavenForm): the flying clips play.
+var aloft := false:
+	set(on):
+		if aloft == on:
+			return
+		aloft = on
+		# (Off the running clip of the other kind at once.)
+		if FLY_CLIPS.has(current) or current in FLY_CLIPS.values():
+			current = ""
 
 
 ## Where the Dark Lord's raven grips: on top of the raised left forearm, a little above
