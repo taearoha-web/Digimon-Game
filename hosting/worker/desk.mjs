@@ -21,8 +21,8 @@ import {currentSession} from '../accounts/server/accounts.js';
 import {TZ, SLOTS, slotSecond, EXTRA_ROUNDS, LEAGUE_START, firstRound, openedBetween, noDesk, json, failure, limited, readBody, sha256} from './league.mjs';
 
 export const DESK_PATHS = ['/api/league/desk', '/api/league/claim', '/api/league/open', '/api/league/close'];
-/** sha256 (hex) of the owner's code, normalised (cleanCode). All zeros: no code fits. */
-export const OWNER_CODE_HASH = '0000000000000000000000000000000000000000000000000000000000000000';
+/** sha256 (hex) of the owner's code, normalised (cleanCode). All zeros would fit no code. */
+export const OWNER_CODE_HASH = '6b4a5b40e4e5584f307e44b13b1f4ea4680d75bb8264afa21f1e886b2da77c5b';
 export const OWNER_CODE = /^TOON(?:-[A-Z2-9]{4}){4}$/;
 /** A round is opened, or withdrawn, at the latest this long before its start: every device
  * asks for the rounds each LeagueRounds.FETCH_EVERY (four minutes) and registration closes

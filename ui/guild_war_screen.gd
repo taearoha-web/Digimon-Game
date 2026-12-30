@@ -316,7 +316,7 @@ func _schedule_panel(box: VBoxContainer, t: float) -> void:
 	col.add_child(owner)
 	# The deciding round: Sunday 20:30 counts double and crowns the Castle King.
 	var final_at := GuildLeague.final_slot(GuildLeague.week_of(t))
-	var final_rule := UIUtil.label("%s · รอบอาทิตย์ %s: แต้มอันดับและแต้มยึดปราสาท ×%d%s · ผู้ครองปราสาทหลังรอบนี้เป็น%s · แต้มรวมอันดับ 1 ของสัปดาห์เป็น%s" % [
+	var final_rule := UIUtil.label("%s · รอบอาทิตย์ %s: แต้มอันดับและแต้มยึดปราสาท ×%d%s\nผู้ครองปราสาทหลังรอบนี้เป็น%s\nแต้มรวมอันดับ 1 ของสัปดาห์เป็น%s" % [
 		GuildLeague.FINAL_TAG, GuildLeague.clock_text(final_at), GuildLeague.FINAL_MULT,
 		"" if GuildLeague.is_final(final_at) else " (เริ่มฤดูกาลหน้า)", GuildLeague.CASTLE_TITLE, GuildLeague.LEAGUE_TITLE], &"SmallLabel")
 	final_rule.name = "LeagueFinalRule"
