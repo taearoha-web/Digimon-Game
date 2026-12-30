@@ -33,6 +33,10 @@ const FLY := 6.5
 const HOME := 7.6
 const BURST := 8.35
 const GONE := 10.0
+## The last moon's height over her feet, at most and at least, and its radius.
+const HEAD_UP := 5.6
+const HEAD_LOW := 3.8
+const DISC := 1.75
 const META := &"crescent_dance"
 ## Cut marks alive at once (one MultiMesh).
 const MARKS := 24
@@ -65,6 +69,7 @@ var _marks: MultiMeshInstance3D
 var _next_mark := 0
 var _marked_at := -9.0
 var _sounded := 0
+var _head_up := HEAD_UP
 
 
 static func warm() -> void:
@@ -262,6 +267,8 @@ func _paint() -> void:
 			var up := clampf(atan2(to.y, ground.length()), 0.35, 1.0)
 			ground = ground.normalized() * cos(up)
 			eye = Vector3(ground.x, sin(up), ground.y)
+	if clock < FLY:
+		_head_up = clampf(GodSkillArt.headroom(self, global_position) - DISC, HEAD_LOW, HEAD_UP)
 	var fade := 1.0 if _leaving < 0.0 else clampf(1.0 - _leaving / 0.3, 0.0, 1.0)
 	_moon.visible = clock < 0.6 or clock > HOME - 0.3 and clock < BURST + 0.4
 	if clock > BURST - 0.2 and _petals == null and VfxBudget.can_decorate():
@@ -270,6 +277,7 @@ func _paint() -> void:
 	for mat in _mats:
 		mat.set_shader_parameter("clock", clock)
 		mat.set_shader_parameter("eye", eye)
+		mat.set_shader_parameter("head_up", _head_up)
 		mat.set_shader_parameter("heat", heat)
 		if fade < 1.0:
 			mat.set_shader_parameter("fade", fade)

@@ -16,6 +16,8 @@ uniform vec4 beat = vec4(5.72, 6.14, 6.5, 7.6);
 uniform float cuts[5];
 // How far the last cut flies.
 uniform float reach = 12.0;
+// How high the last moon stands (as high as the picture has room for).
+uniform float head_up = 5.6;
 // The unit direction from the caster to the camera.
 uniform vec3 eye = vec3(0.0, 0.73, 0.68);
 // 0..1, grows with every cut that lands.
@@ -26,9 +28,8 @@ const float FULL = 6.28318531;
 const float OUT_FOR = 0.38;
 const float CIRCLE = 2.7;
 const float LEVEL = 1.2;
-// The moons: behind the back, over the head; the discs' radius.
+// The moon behind the back; the discs' radius.
 const float BACK_UP = 2.5;
-const float HEAD_UP = 5.6;
 const float DISC = 1.75;
 
 float turned_to(float t) {
@@ -49,7 +50,7 @@ float leaves(float b) {
 }
 
 vec3 moon_at(float t) {
-	if (t > beat.z) return vec3(0.0, HEAD_UP, 0.0);
+	if (t > beat.z) return vec3(0.0, head_up, 0.0);
 	vec2 back = -normalize(eye.xz + vec2(0.0001));
 	return vec3(back.x * 0.8, BACK_UP, back.y * 0.8);
 }
@@ -107,7 +108,7 @@ void pose(float b, float t, out vec3 c, out vec3 x, out vec3 z) {
 	a += 0.3 * u * u + 1.35 * ease;
 	float r = mix(CIRCLE, reach, 1.0 - (1.0 - u) * (1.0 - u)) * (1.0 - ease);
 	vec2 out_ = vec2(cos(a), sin(a));
-	c = vec3(out_.x * r, LEVEL + (HEAD_UP - LEVEL) * v * v + 0.8 * sin(v * 3.1416), out_.y * r);
+	c = vec3(out_.x * r, LEVEL + (head_up - LEVEL) * v * v + 0.8 * sin(v * 3.1416), out_.y * r);
 	// The round edge leads: outwards, then home.
 	float back_ = smoothstep(-0.12, 0.3, t - beat.z - OUT_FOR) * 2.7;
 	vec2 way = out_ * cos(back_) + vec2(-out_.y, out_.x) * sin(back_);

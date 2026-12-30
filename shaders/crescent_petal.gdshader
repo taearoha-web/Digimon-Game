@@ -22,7 +22,7 @@ void vertex() {
 	vec3 d = e1 * cos(a) + e2 * sin(a);
 	// Loosed outwards, then down, turning about the head like a slow skirt.
 	float far = 1.0 - exp(-t * 3.2);
-	vec3 p = vec3(0.0, HEAD_UP, 0.0) + d * (r * (0.6 + 0.4 * far) + far * (0.9 + 1.5 * fract(seed * 3.1)));
+	vec3 p = vec3(0.0, head_up, 0.0) + d * (r * (0.6 + 0.4 * far) + far * (0.9 + 1.5 * fract(seed * 3.1)));
 	p.y -= 1.25 * t * t * (0.55 + 0.45 * fract(seed * 5.9));
 	float turn = 0.9 * k * (0.6 + fract(seed * 11.3));
 	p.xz = mat2(vec2(cos(turn), sin(turn)), vec2(-sin(turn), cos(turn))) * p.xz;
