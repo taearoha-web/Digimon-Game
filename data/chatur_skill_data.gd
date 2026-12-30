@@ -52,6 +52,15 @@ const SCENES := {
 	&"parasol": "นางมณีเมขลายักษ์ลอยเหนือสมุทรเมฆ ชูแก้ววิเศษส่องสายฟ้าสายรุ้งฟาดลง 3 ระลอก แล้วฉัตรแก้วยักษ์ร่วงลงกลางผนึก",
 }
 
+## A class whose skill has a shape of its own (ChaturUlt.stage_*: no seal, no four pillars, no
+## three waves): its blows in order, [seconds after the release, share of the whole
+## multiplier, which of its two FX it carries (0 or 1)]. The shares add up to 1.
+const BEATS := {
+}
+## What such a skill does, in its own words (desc).
+const HOW := {
+}
+
 const FX := {
 	&"warrior": [{"burn": [0.3, 4.0]}, {"stun": 2.0, "shred": [0.3, 10.0]}],
 	&"muaythai": [{"burn": [0.4, 4.0]}, {"stun": 2.0, "shred": [0.25, 8.0]}],
@@ -104,7 +113,23 @@ static func pool(cls: StringName) -> Array:
 	return out
 
 
+## The blows of a class's skill (BEATS; without an entry the seal's three waves and finale).
+static func beats(cls: StringName) -> Array:
+	if BEATS.has(cls):
+		return BEATS[cls]
+	var out := WAVES.map(func(at): return [at, WAVE, 0])
+	out.append([FINALE_AT, FINALE, 1])
+	return out
+
+
+## Seconds from the release to the last blow.
+static func ends_at(cls: StringName) -> float:
+	return float(beats(cls).back()[0])
+
+
 static func desc(cls: StringName) -> String:
+	if HOW.has(cls):
+		return "สกิลจตุรเทพ (ใช้ได้เมื่อสวมชุดจตุรเทพของอาชีพตัวเองครบ %d ชิ้น) • %s" % [FULL, HOW[cls]]
 	var fx: Array = FX[cls]
 	return "สกิลจตุรเทพ (ใช้ได้เมื่อสวมชุดจตุรเทพของอาชีพตัวเองครบ %d ชิ้น) • ผนึกมณฑลจตุรเทพกางรัศมี %d เมตรรอบตัว เสาเทพทั้งสี่ทิศปักลง %s · ศัตรูในผนึกโดน 3 ระลอก ระลอกละ %d%% (%s) ระลอกสุดท้าย %d%% ของพลังสกิล (%s) ศัตรูสูงสุด %d ตัว" % [
 		FULL, int(REACH), SCENES[cls], int(round(WAVE * 100.0)), fx_text(fx[0]), int(round(FINALE * 100.0)), fx_text(fx[1]), MAX_FOES]

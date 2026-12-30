@@ -1,4 +1,7 @@
 extends Node3D
+## The skill of the full Chatur set. A class with an entry in ChaturSkillData.BEATS has a
+## shape of its own: it draws everything itself in stage_open / stage_beat and may choose whom
+## each blow strikes (struck); the others share the seal, its four pillars and three waves.
 
 const Kit := preload("res://combat/ascend_ult/_ult_kit.gd")
 const K := preload("res://combat/god_art/_kit_ranged.gd")
@@ -40,6 +43,7 @@ var _field: Node
 var _zone: StringName
 var _foes: Array[Node3D] = []
 var _tint: WeakRef
+var _beats: Array = []
 
 
 static func lead(_skill: Dictionary) -> float:
@@ -66,6 +70,7 @@ func _begin(who: Node3D, data: Dictionary, aim: Vector3, target: Node3D, hero_si
 	caster = who
 	skill = data
 	cls = ChaturSkillData.class_of(String(data.get("id", "")))
+	_beats = ChaturSkillData.beats(cls)
 	by_hero = hero_side
 	own = Kit.own(who)
 	total_mult = mult
@@ -83,7 +88,7 @@ func _begin(who: Node3D, data: Dictionary, aim: Vector3, target: Node3D, hero_si
 	if by_hero and not _foes.is_empty():
 		Kit.face(who, Kit.flat(_foes[0].global_position - who.global_position))
 	if shown:
-		Kit.with_room(own, _draw_open)
+		Kit.with_room(own, stage_open if shaped() else _draw_open)
 	Kit.sound(own, who.global_position, SkillSound.star_beat(0), -3.0)
 	if own:
 		BattleVfx.floating_text(_field, who.global_position + Vector3.UP * 3.4, String(data.get("name", "")), c_main.lightened(0.25), 1.1)
@@ -133,12 +138,13 @@ func _process(delta: float) -> void:
 	if not Kit.caster_ok(caster, _field, _zone):
 		_end()
 		return
-	while waves_done < ChaturSkillData.WAVES.size() and clock >= float(ChaturSkillData.WAVES[waves_done]):
+	while waves_done < _beats.size() - 1 and clock >= float(_beats[waves_done][0]):
 		_wave(waves_done)
 		waves_done += 1
-	if not finished and clock >= ChaturSkillData.FINALE_AT:
+	if not finished and clock >= float(_beats.back()[0]):
 		finished = true
 		_finale()
+	if finished and clock >= float(_beats.back()[0]) + linger():
 		_end()
 
 
@@ -169,11 +175,14 @@ func _wave(index: int) -> void:
 	var live := live_foes()
 	if shown:
 		Kit.with_room(own, func():
-			_draw_wave(index, live)
-			wave_art(index, live))
-	for foe in live:
+			if shaped():
+				stage_beat(index, live)
+			else:
+				_draw_wave(index, live)
+				wave_art(index, live))
+	for foe in struck(index, live):
 		if Kit.valid(caster, by_hero, foe):
-			_blow(foe, ChaturSkillData.WAVE, _fx(0))
+			_blow(foe, float(_beats[index][1]), _fx(int(_beats[index][2])))
 	Kit.sound(own, mid, SkillSound.star_beat(1), -5.0)
 
 
@@ -181,11 +190,15 @@ func _finale() -> void:
 	var live := live_foes()
 	if shown:
 		Kit.with_room(own, func():
-			_draw_finale(live)
-			finale_art(live))
-	for foe in live:
+			if shaped():
+				stage_beat(_beats.size() - 1, live)
+			else:
+				_draw_finale(live)
+				finale_art(live))
+	var last: Array = _beats.back()
+	for foe in struck(_beats.size() - 1, live):
 		if Kit.valid(caster, by_hero, foe):
-			_blow(foe, ChaturSkillData.FINALE, _fx(1))
+			_blow(foe, float(last[1]), _fx(int(last[2])))
 	Kit.sound(own, mid, SkillSound.star_beat(0), -1.0)
 	Kit.sound(own, mid, SkillSound.star_beat(1), -3.0)
 
@@ -196,6 +209,31 @@ func _end() -> void:
 	remove_from_group(GROUP)
 	gone = true
 	queue_free()
+
+
+## Has this class a shape of its own (ChaturSkillData.BEATS)?
+func shaped() -> bool:
+	return ChaturSkillData.BEATS.has(cls)
+
+
+## A shape of its own, drawn: at the release, and at each blow (index into its BEATS, the
+## last one included). What they add lives on the field (root), not under this node.
+func stage_open() -> void:
+	pass
+
+
+func stage_beat(_index: int, _live: Array[Node3D]) -> void:
+	pass
+
+
+## Whom blow [param _index] strikes, out of the foes still standing.
+func struck(_index: int, live: Array[Node3D]) -> Array[Node3D]:
+	return live
+
+
+## Seconds this node stays after the last blow (a scene that moves by its _process).
+func linger() -> float:
+	return 0.0
 
 
 func god_art(_g: GodRangedKit, _life: float) -> void:
@@ -391,7 +429,7 @@ func _shade_screen() -> void:
 	shade.a = 1.0
 	var tw := layer.create_tween()
 	tw.tween_property(tint, "color", shade, 0.45).set_trans(Tween.TRANS_QUAD)
-	tw.tween_interval(ChaturSkillData.FINALE_AT + 1.0)
+	tw.tween_interval(ChaturSkillData.ends_at(cls) + 1.0)
 	tw.tween_callback(layer.queue_free)
 
 
