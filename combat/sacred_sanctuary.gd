@@ -12,7 +12,7 @@ const HEAL := 0.06
 
 const SET_BONUS := 1.2
 
-const FINALE_LEAD := 0.6
+const FINALE_LEAD := 1.1
 const FINALE := 5
 
 const POSE := "Spellcasting"
@@ -21,6 +21,13 @@ const POSE_AT := 0.45
 const CAST_NAME := "StarCast_" + ID
 
 const WORTH_AT := 0.55
+
+## The mark of a caster held to its spot (Pin): who asks reads pinned() or holds().
+const PIN := &"sanctum_pin"
+## A jump this long in one step is a rule's (a camp, a warp), never a blow's: it lets go.
+const LEAP := 30.0
+## The clasps answer a push at most this often (s).
+const FLASH_GAP := 0.45
 
 var caster_ref: WeakRef
 var skill: Dictionary = {}
@@ -54,6 +61,50 @@ static func _alive(node: Variant) -> bool:
 	if not is_instance_valid(node) or not (node is Node3D) or not (node as Node).is_inside_tree():
 		return false
 	return not (node.has_method("is_dead") and bool(node.call("is_dead")))
+
+
+# ---------------------------------------------------------------------------
+# The pin: while the channel runs nothing of a fight moves its caster. Every way in
+# which a unit is moved by another (a knock-back, a throw, a pull, a recall) asks holds()
+# first; what does not ask is undone by the Pin the same step. A rule that moves people
+# (sent home, back at a camp) calls release().
+# ---------------------------------------------------------------------------
+
+## Whether [param unit] stands pinned in its own sanctuary.
+static func pinned(unit: Variant) -> bool:
+	return is_instance_valid(unit) and unit is Node and (unit as Node).has_meta(PIN)
+
+
+## Asked by whatever is about to move [param unit]: true when it must leave it where it
+## stands. The clasps flash on the side the push comes from ([param from], when known).
+static func holds(unit: Variant, from := Vector3.INF) -> bool:
+	if not pinned(unit):
+		return false
+	var pin: Variant = (unit as Node).get_meta(PIN)
+	if is_instance_valid(pin):
+		(pin as Pin).tested(from)
+	return true
+
+
+## A rule of the game moves [param unit] away: its sanctuary closes and lets it go.
+static func release(unit: Variant) -> void:
+	if not pinned(unit):
+		return
+	var node := unit as Node
+	node.remove_meta(PIN)
+	var cast := node.get_node_or_null(CAST_NAME)
+	if cast != null:
+		cast.queue_free()
+
+
+## Pins [param unit] for as long as [param cast] (its channel) lives.
+static func pin(unit: Node3D, cast: Node) -> void:
+	var held := Pin.new()
+	held.name = "Pin"
+	held.body = unit
+	held.at = unit.global_position
+	cast.add_child(held)
+	unit.set_meta(PIN, held)
 
 
 static func visual_of(caster: Node) -> HeroVisual:
@@ -162,6 +213,18 @@ static func show(field: Node3D, cast: Node, skill: Dictionary, at: Vector3, inde
 	StarSkillArt.strike(field, skill, at, index, source)
 
 
+## The clasps round the caster take a push along [param push] (flat; ZERO: from nowhere).
+static func show_held(cast: Node, at: Vector3, push: Vector3) -> void:
+	if not is_instance_valid(cast) or not cast.is_inside_tree():
+		return
+	var root := cast.get_parent().get_parent() as Node3D
+	if root == null:
+		return
+	var art := StarSignature.script_for(ID)
+	if art != null and art.held(root, cast, Vector3(at.x, 0.0, at.z), push):
+		AudioManager.play_sfx_at(at, &"shield_bash", -14.0)
+
+
 static func open(caster: Node3D, skill: Dictionary, heals := true, wait := 0.0) -> SacredSanctuary:
 	if not is_instance_valid(caster) or not caster.is_inside_tree():
 		return null
@@ -183,6 +246,11 @@ static func open(caster: Node3D, skill: Dictionary, heals := true, wait := 0.0) 
 	caster.add_child(cast)
 	if caster is Rival:
 		(caster as Rival).hold_channel(HOLD - cast.clock)
+	elif caster is Companion and heals:
+		(caster as Companion)._cast_until = Time.get_ticks_msec() + int((HOLD - cast.clock) * 1000.0)
+	# (A picture of another game's caster stands where that game says.)
+	if heals:
+		pin(caster, cast)
 	return cast
 
 
@@ -241,3 +309,62 @@ func _exit_tree() -> void:
 		drop_pose(visual_of(caster))
 	if caster is Rival:
 		(caster as Rival).end_channel()
+
+
+## Holds the caster to its spot: last in every step, after all that may have moved it.
+class Pin:
+	extends Node
+	## Off the spot by more than this in one step: something pushed without asking.
+	const SLIP := 0.12
+	## Lifted by more than this with no floor under it: thrown up.
+	const LIFT := 0.5
+	var body: Node3D
+	var at := Vector3.ZERO
+	## Pushes it has withstood (tests), and the clock its clasps answered the last one.
+	var withstood := 0
+	var _clock := 0.0
+	var _flashed := -1.0
+
+	func _ready() -> void:
+		process_physics_priority = 1000
+		process_priority = 1000
+
+	func _physics_process(delta: float) -> void:
+		_clock += delta
+		_hold()
+
+	func _process(_delta: float) -> void:
+		_hold()
+
+	func _exit_tree() -> void:
+		if is_instance_valid(body) and body.has_meta(PIN) and body.get_meta(PIN) == self:
+			body.remove_meta(PIN)
+
+	func _hold() -> void:
+		if not SacredSanctuary.pinned(body) or not body.is_inside_tree():
+			return
+		var p := body.global_position
+		var slip := Vector2(p.x - at.x, p.z - at.z)
+		if not p.is_finite() or slip.length() > LEAP:
+			SacredSanctuary.release(body)
+			return
+		var walker := body as CharacterBody3D
+		if walker != null:
+			walker.velocity = Vector3(0.0, minf(walker.velocity.y, 0.0), 0.0)
+			if walker.is_on_floor():
+				at.y = p.y
+		var y := at.y if p.y > at.y + LIFT else p.y
+		if slip != Vector2.ZERO or y != p.y:
+			body.global_position = Vector3(at.x, y, at.z)
+			if slip.length() > SLIP or y != p.y:
+				tested(Vector3(at.x - slip.x, 0.0, at.z - slip.y))
+
+	## Something tried to move the caster, from [param from] (INF: nobody knows where).
+	func tested(from: Vector3) -> void:
+		withstood += 1
+		if _flashed >= 0.0 and _clock - _flashed < FLASH_GAP:
+			return
+		_flashed = _clock
+		var cast := get_parent()
+		var push := (at - from) * Vector3(1, 0, 1) if from.is_finite() else Vector3.ZERO
+		SacredSanctuary.show_held(cast, at, push.normalized())

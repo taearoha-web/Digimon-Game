@@ -420,7 +420,7 @@ const REPEL_DISTANCE := 3.0
 ## Throws the monster clear of a burst: it slides (walls still stop it) until its
 ## edge stands `radius` from `center`. Bosses hold their ground, as with knock_back.
 func shove_out(center: Vector3, radius: float) -> void:
-	if is_boss:
+	if SacredSanctuary.holds(self, center) or is_boss:
 		return
 	var dir := global_position - center
 	dir.y = 0.0
@@ -440,7 +440,7 @@ const PULL_DISTANCE := 1.5
 ## still stop it) until its edge stands `radius` from `center`. Replaces the monster's
 ## sideways speed (a knock-back of the same hit included). Bosses hold their ground.
 func pull_in(center: Vector3, radius: float) -> void:
-	if is_boss:
+	if SacredSanctuary.holds(self, global_position * 2.0 - center) or is_boss:
 		return
 	var dir := center - global_position
 	dir.y = 0.0
@@ -453,7 +453,7 @@ func pull_in(center: Vector3, radius: float) -> void:
 
 
 func knock_back(from: Vector3, strength := 2.5) -> void:
-	if is_boss:
+	if SacredSanctuary.holds(self, from) or is_boss:
 		return
 	var dir := global_position - from
 	dir.y = 0.0

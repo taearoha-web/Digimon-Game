@@ -1,157 +1,279 @@
 extends RefCounted
 ## Priest 150-star "Sacred Sanctuary" (วิหารศักดิ์สิทธิ์). Cosmetic only.
-## A holy sigil writes itself round the priest while slender pillars of light rise on its
-## rim. The consecration: a dome of mint glass rises over the circle and melts away, a
-## column of light stands at its heart and a ring of light rolls to the rim. For the ten
-## seconds the sanctuary stands, its sigil glows and turns on the ground between its
-## pillars, and every two seconds (each healing contact) it breathes: a soft ring runs
-## out to the rim, the pillars flare and healing motes rise all over it. On the last
-## breath the pillars climb into the sky and the sigil fades.
+## The angel's pillar. While he prays the sky opens over him, a wreath of small clouds round
+## a halo, and the light of a rose window writes itself on the grass. At the release a tall
+## pillar of light drops through the halo and lands on him; four gilded wing clasps close
+## round his feet and hold him there. For the ten seconds the pillar stands, holy script winds
+## down it and white feathers ride round the ring; every two seconds (each healing contact) a
+## breath of light runs down it and out to the rim, the feathers lift, and light rises on
+## everyone it healed. A push on him only makes the clasps flash (held()). On the last breath
+## they open, the pillar is drawn up into the sky, the feathers burst outward and fall: all
+## of it is over when the channel is.
 const K := preload("res://combat/god_art/_kit_ranged.gd")
 const S := preload("res://combat/star_art/_kit_star.gd")
+const Kit := preload("res://combat/star_art/_sanctum_kit.gd")
 const ID := "sacred_sanctuary"
 
 const HOLD := SacredSanctuary.HOLD
 const PULSE := SacredSanctuary.PULSE
 const LAST := SacredSanctuary.FINALE
 const LEAD := SacredSanctuary.FINALE_LEAD
+## The pillar's fall, and the moment it is drawn up again.
+const LAND := 0.16
+const LEAVE := HOLD - LEAD
 
-const JADE_INK := {"c_core": Color("5cf0bc"), "c_mid": Color("14b584"), "c_edge": Color("0a6654")}
-const GOLD_INK := {"c_core": Color("ffe9a0"), "c_mid": Color("f0aa2c"), "c_edge": Color("a05e10")}
-const JADE := {"c_core": Color("7ff0c4"), "c_mid": Color("2fe0a0"), "c_edge": Color("1a8a7a")}
-const MINT := {"c_core": Color("dcffe8"), "c_mid": Color("7ff0bf"), "c_edge": Color("2fb08a")}
-const GOLD := {"c_core": Color("fff2c0"), "c_mid": Color("ffc85a"), "c_edge": Color("c8781e")}
-const HEAL := {"c_core": Color("e6ffd0"), "c_mid": Color("6fe890"), "c_edge": Color("c8d860")}
+const WINDUP := "StarWindup_Sigil_" + ID
+const DUST := {"c_core": Color("f6deb0"), "c_mid": Color("d9b57c"), "c_edge": Color("9a7040")}
+const HEAL := {"c_core": Color("fffbe0"), "c_mid": Color("b8f0b4"), "c_edge": Color("e8b84a")}
+const SPARK := {"c_core": Color("fff4cc"), "c_mid": Color("ffc24a"), "c_edge": Color("b8640e")}
 
-const POINTS := 8.0
-const TURN := 0.1
-
-const SPIRE := 4.6
-const SPIRE_FINALE := 11.0
+## The sanctuaries standing now: past the first, another caster's is drawn lean.
+static var _standing: Array[WeakRef] = []
 
 
 static func _radius(skill: Dictionary) -> float:
 	return clampf(float(skill.get("radius", 8.0)), 3.0, 11.0)
 
 
-static func _spire_count() -> int:
-	return [4, 6, 8][S.q()]
+## How high the sky opens: the halo stays in the picture whatever the camera's tilt.
+static func _sky(root: K) -> float:
+	return clampf(GodSkillArt.headroom(root, root.global_position, 0.04) - 1.0, 4.6, 7.0)
 
 
-static func _swell(base: float, peak: float, finale: float) -> Array:
-	var out := [0.0, peak, 0.7, base]
-	var beat := PULSE
-	while beat < HOLD - PULSE * 0.5:
-		out.append_array([beat - 0.12, base, beat + 0.08, peak, beat + 0.8, base])
-		beat += PULSE
-	out.append_array([HOLD - LEAD, base, HOLD, finale])
-	return out
+static func _rich() -> bool:
+	if S.lean():
+		return false
+	_standing = _standing.filter(func(ref: WeakRef) -> bool: return is_instance_valid(ref.get_ref()))
+	return VfxBudget.for_hero() or _standing.is_empty()
 
 
-static func _spires(r: K, radius: float, start: float, seconds: float, height: float, colours: Dictionary, shader: Shader, gain: float, life: float, salt: float, o := {}) -> void:
-	var count := _spire_count()
-	var cols := []
-	var data := []
-	for k in count:
-		var a := TAU * (float(k) + 0.5) / float(count)
-		cols.append(K.standing(Vector3(sin(a), 0, cos(a)) * radius * 0.94, Vector3(0.34, height, 0.34), a))
-		data.append(Color(0.03 * float(k), K.rand(float(k) + salt), 0, 0))
-	r.swarm(K.mesh("shaft"), shader, colours.merged({"mode": 3, "p1": 2.4, "p2": 0.45, "gain": gain, "life": life}), cols, data, start, seconds, {"fin": 0.2, "fout": 0.45}.merged(o, true))
-
-
-static func _ring(r: K, shader: Shader, size: float, colours: Dictionary, start: float, seconds: float, gain: float, priority := 0) -> void:
-	r.add(K.mesh("quad"), shader, colours.merged({"mode": 1, "p1": 0.9, "p2": 1.0, "gain": gain}), Vector3.UP * (0.09 + 0.01 * float(priority)), Vector3.ONE * size, K.FLAT, start, seconds, {"fin": 0.01, "priority": priority})
-
-
+# ---------------------------------------------------------------------------
+# The wind-up: the sky opens, the window is written, the clasps come out of the ground
+# ---------------------------------------------------------------------------
 static func telegraph(art: StarSkillArt, caster: Node3D, skill: Dictionary, point: Vector3, time: float) -> bool:
 	var parent := art.get_parent() as Node3D
-	var r := _radius(skill)
 	var feet := caster.global_position * Vector3(1, 0, 1)
-	var w := S.root(parent, feet, time + 0.25, "StarWindup_Sigil_" + ID, feet + Vector3.BACK, caster, time)
+	# (A little longer than the wind-up: the release takes it away as it takes over.)
+	var span := time + 0.3
+	var w := S.root(parent, feet, span, WINDUP, feet + Vector3.BACK, caster, time)
 	if not w:
 		return true
-	var span := time + 0.25
-	var write := 1.0 / maxf(time * 0.9 / span, 0.05)
-	w.add(K.mesh("quad"), K.VEIL, JADE_INK.merged({"mode": 17, "p1": POINTS, "p2": write, "gain": 0.8, "life": span}), Vector3.UP * 0.05, Vector3.ONE * r, K.FLAT, 0.0, span, {"grow": time * 0.5, "from": 0.5, "spin": Vector3(0, 0, TURN), "fin": 0.05, "fout": 0.15})
-	w.add(K.mesh("quad"), K.VEIL, GOLD_INK.merged({"mode": 5, "p1": 48.0, "gain": 0.85}), Vector3.UP * 0.06, Vector3.ONE * r, K.FLAT, time * 0.25, span - time * 0.25, {"grow": time * 0.6, "from": 0.4, "fout": 0.15})
-	if not S.lean():
-		w.add(K.mesh("quad"), K.GLOW, JADE.merged({"mode": 17, "p1": POINTS, "p2": write, "gain": 0.45, "life": span}), Vector3.UP * 0.07, Vector3.ONE * r, K.FLAT, 0.0, span, {"grow": time * 0.5, "from": 0.5, "spin": Vector3(0, 0, TURN), "fin": 0.05, "fout": 0.15, "priority": 1})
-	S.flash(w, w.to_local(S.hand(caster)), 1.2, GOLD, 0.0, time + 0.1, 0.5, {"grow": time, "from": 0.2})
+	w.rotation.y += S.face_camera(w)
+	var rich := _rich()
+	var sky := _sky(w)
+	w.set_meta(&"sky", sky)
+	w.set_meta(&"rich", rich)
+	_floor(w, _radius(skill), span, {"beats": 0.0}, {"curves": {"drawn": [0.0, 0.0, time * 0.85, 1.02], "core": [0.0, 0.0, time * 0.4, 1.0]}, "fin": 0.01, "fout": 0.02})
+	_gilded(w, rich, sky, span, {"shut": 0.0}, {"curves": {"open": [time * 0.1, 0.0, time * 0.8, 1.0], "risen": [time * 0.35, 0.0, time * 0.9, 1.0]}, "fin": 0.01, "fout": 0.02})
 	return true
 
 
-static func _stand(parent: Node3D, centre: Vector3, r: float) -> void:
-	var span := HOLD + 0.3
-	var z := K.open(parent, centre, span, "StarContact_Sanctum_" + ID, centre + Vector3.BACK)
+static func _floor(r: K, radius: float, seconds: float, params: Dictionary, o: Dictionary) -> MeshInstance3D:
+	return r.add(K.mesh("quad"), Kit.SEAL, params.merged({"metres": radius}), Vector3.UP * 0.05, Vector3.ONE * radius * 1.12, K.FLAT, 0.0, seconds, o.merged({"priority": -1}))
+
+
+static func _gilded(r: K, rich: bool, sky: float, seconds: float, params: Dictionary, o: Dictionary) -> MeshInstance3D:
+	return r.add(Kit.mesh("gild" if rich else "clasps"), Kit.GILD, params.merged({"sky": sky}), Vector3.ZERO, Vector3.ONE, Vector3.ZERO, 0.0, seconds, o)
+
+
+# ---------------------------------------------------------------------------
+# The pillar stands: one root for the whole channel
+# ---------------------------------------------------------------------------
+static func _stand(parent: Node3D, centre: Vector3, radius: float) -> void:
+	var z := K.open(parent, centre, HOLD, "StarContact_Sanctum_" + ID, centre + Vector3.BACK)
 	if not z:
 		return
-	var q := S.q()
-	var floor_o := {"spin": Vector3(0, 0, TURN), "fin": 0.15, "fout": 0.5}
-	z.add(K.mesh("quad"), K.VEIL, JADE_INK.merged({"mode": 17, "p1": POINTS, "p2": 0.0, "gain": 0.8, "life": span + 4.0}), Vector3.UP * 0.05, Vector3.ONE * r, K.FLAT, 0.0, span,
-		floor_o.merged({"curves": {"gain": _swell(0.62, 0.95, 1.0)}}))
-	z.add(K.mesh("quad"), K.VEIL, GOLD_INK.merged({"mode": 5, "p1": 48.0, "gain": 0.9}), Vector3.UP * 0.06, Vector3.ONE * r, K.FLAT, 0.0, span, {"fin": 0.15, "fout": 0.5})
-	_spires(z, r, 0.0, span, SPIRE, JADE_INK.merged({"c_core": Color("c8ffe6")}), K.VEIL, 0.5, span * 1.38, 3.0, {"curves": {"gain": _swell(0.42, 0.8, 0.9)}})
-	z.add(K.mesh("shaft"), K.GLOW, GOLD.merged({"mode": 3, "p1": 3.2, "p2": 0.5, "gain": 0.6, "life": span * 1.38}), Vector3.UP * 2.4, Vector3(0.4, 4.4, 0.4), Vector3.ZERO, 0.25, span - 0.25,
-		{"fin": 0.4, "fout": 0.5, "curves": {"gain": _swell(0.45, 0.95, 1.0)}, "priority": 1})
-	if q >= 1:
-		z.add(K.mesh("quad"), K.GLOW, JADE.merged({"mode": 17, "p1": POINTS, "p2": 0.0, "gain": 0.3, "life": span + 4.0}), Vector3.UP * 0.07, Vector3.ONE * r, K.FLAT, 0.0, span,
-			floor_o.merged({"curves": {"gain": _swell(0.2, 0.55, 0.7)}, "priority": 1}))
-		z.add(K.mesh("quad"), K.VEIL, GOLD_INK.merged({"mode": 5, "p1": 24.0, "gain": 0.8}), Vector3.UP * (SPIRE * 0.86), Vector3.ONE * r * 0.955, K.FLAT, 0.35, span - 0.35,
-			{"grow": 0.6, "from": 0.8, "spin": Vector3(0, 0, -TURN), "fin": 0.4, "fout": 0.5})
-		z.add(K.mesh("quad"), K.GLOW, GOLD.merged({"mode": 10, "billboard": true, "gain": 0.9, "life": span * 1.6}), Vector3.UP * 7.0, Vector3.ONE * 1.4, Vector3.ZERO, 0.5, span - 0.5,
-			{"fin": 0.4, "fout": 0.5, "bob": 0.12, "curves": {"gain": _swell(0.6, 1.0, 1.0)}, "priority": 1})
-	if q >= 2:
-		z.add(K.mesh("quad"), K.VEIL, GOLD_INK.merged({"mode": 5, "p1": 12.0, "gain": 0.85}), Vector3.UP * 0.08, Vector3.ONE * 1.5, K.FLAT, 0.2, span - 0.2, {"grow": 0.4, "from": 0.3, "spin": Vector3(0, 0, -0.5), "fin": 0.2, "fout": 0.5})
-		_spires(z, r, 0.0, span, SPIRE, MINT, K.GLOW, 0.3, span * 1.38, 7.0, {"curves": {"gain": _swell(0.22, 0.6, 0.8)}, "priority": 1})
+	# Out of its own wind-up (a cast seen from another game has none: it opens as it falls).
+	var before: K = null
+	for node in parent.get_children():
+		if node is K and String(node.name).begins_with(WINDUP) and not node.is_queued_for_deletion() and (node as K).global_position.distance_to(centre) < 0.6:
+			before = node
+	var rich := _rich()
+	if before:
+		z.rotation.y = before.rotation.y
+		rich = bool(before.get_meta(&"rich", rich))
+		before.visible = false
+		before.queue_free()
+	else:
+		z.rotation.y += S.face_camera(z)
+	var sky := float(before.get_meta(&"sky")) if before else _sky(z)
+	_standing.append(weakref(z))
+	var floor_ := _floor(z, radius, HOLD, {"beats": PULSE, "land": LAND, "last": LEAVE}, {"fin": 0.01 if before else 0.2, "fout": 0.45})
+	var light := z.add(Kit.mesh("pillar" if rich else "pillar_lean"), Kit.LIGHT, {"sky": sky}, Vector3.UP * 0.02, Vector3(1, sky, 1), Vector3.ZERO, 0.0, HOLD - 0.2, {"fin": 0.01, "fout": 0.12, "priority": 1,
+		"curves": {"foot": [0.0, 1.05, LAND, 0.0, LEAVE + 0.22, 0.0, HOLD - 0.24, 1.45], "pulse": _breaths(0.0, 1.0, -0.55, 0.0, 0.7)}})
+	var gilded := _gilded(z, rich, sky, HOLD, {}, {"fin": 0.01, "fout": 0.06, "curves": {
+		"shut": [LAND * 0.5, 0.0, LAND + 0.08, 1.12, LAND + 0.16, 0.95, LAND + 0.24, 1.0, LEAVE, 1.0, LEAVE + 0.28, 0.0],
+		"risen": [0.0, 1.0 if before else 0.0, LAND * 0.6, 1.0, HOLD - 0.45, 1.0, HOLD - 0.1, 0.0],
+		"open": [0.0, 1.0 if before else 0.0, LAND, 1.0, HOLD - 0.55, 1.0, HOLD - 0.05, 0.0],
+		"glow": [LAND * 0.5, 0.0, LAND, 0.9, LAND + 0.5, 0.0]}})
+	z.set_meta(&"answers", [floor_, light, gilded].filter(func(n: Variant) -> bool: return n != null))
+	var count := S.n(32, 12) if rich else 12
+	var places := []
+	for k in count:
+		places.append(Transform3D.IDENTITY)
+	z.swarm(K.mesh("quad"), Kit.FEATHER, {"free_at": LEAVE + 0.12}, places, Kit.feather_places(count), 0.0, HOLD, {"fin": 0.2, "fout": 0.3, "priority": 2,
+		"curves": {"lift": _breaths(0.0, 1.0, -0.1, 0.35, 1.5), "turned": _turns()}})
+	_thud(z, rich)
+	# The wind-up is gone with this frame: its place is taken at once.
+	z.age = 0.02
+	z._draw()
+	var fall := z.create_tween()
+	fall.tween_interval(LAND)
+	fall.tween_callback(_land.bind(z, _own()))
 
 
-static func _consecrate(parent: Node3D, centre: Vector3, r: float) -> void:
-	var c := K.open(parent, centre, 1.3, "StarContact_Consecrate_" + ID, centre + Vector3.BACK)
-	if not c:
+## Whether the cast on show is the player's own.
+static func _own() -> bool:
+	var ref: WeakRef = GodSkillArt._casts.get(ID)
+	var cast: Node = ref.get_ref() if ref else null
+	return is_instance_valid(cast) and cast.get_parent() is Hero
+
+
+## The weight of it: a low drum, and a short dip of the player's own view.
+static func _land(z: K, own: bool) -> void:
+	if not is_instance_valid(z) or not z.is_inside_tree():
 		return
-	_ring(c, K.VEIL, r * 1.04, JADE_INK, 0.0, 0.8, 0.9)
-	c.add(K.mesh("column"), K.GLOW, GOLD.merged({"mode": 3, "p1": -5.0, "p2": 0.35, "gain": 0.8}), Vector3.ZERO, Vector3(0.8, 10.0, 0.8), Vector3.ZERO, 0.0, 0.9, {"to": Vector3(0.3, 1.0, 0.3), "fin": 0.01, "fout": 0.45, "priority": 1})
-	if not S.lean():
-		c.add(K.mesh("sphere"), K.GLOW, MINT.merged({"mode": 15, "p1": 2.6, "gain": 0.4}), Vector3.ZERO, Vector3(r * 0.95, r * 0.5, r * 0.95), Vector3.ZERO, 0.0, 1.1,
-			{"grow": 0.4, "from": 0.3, "spin": Vector3(0, 0.5, 0), "fin": 0.02, "fout": 0.7, "priority": 1})
-		_ring(c, K.GLOW, r * 1.04, GOLD, 0.05, 0.8, 0.55, 1)
-	S.motes(c, Vector3.ZERO, r * 0.85, S.n(16, 6), HEAL, 0.34, 0.0, 0.5, 1.0, 1.5, 12, 0.0)
+	AudioManager.play_sfx_at(z.global_position, &"drum_boom", -7.0 if own else -13.0)
+	var rig: Variant = z.get_parent().get("camera_rig")
+	if own and rig is ThirdPersonCamera:
+		(rig as ThirdPersonCamera).feel_shake(Vector3(0.1, 0, 1), 0.07, 0.3, 0.09)
 
 
-static func _breath(parent: Node3D, centre: Vector3, r: float, index: int) -> void:
-	var b := K.open(parent, centre, 1.3, "StarContact_Breath_%s_%d" % [ID, index], centre + Vector3.BACK)
-	if not b:
+## A curve that swells at each breath: from [param low] to [param high], starting
+## [param from], at its height [param top] and gone [param off] seconds after the contact.
+static func _breaths(low: float, high: float, from: float, top: float, off: float) -> Array:
+	var out := []
+	for k in SacredSanctuary.BEATS.size():
+		var at := float(SacredSanctuary.BEATS[k])
+		if at + from > 0.0:
+			out.append_array([at + from, low])
+		out.append_array([at + top, high, minf(at + off, at + PULSE + minf(from, 0.0) - 0.01), low])
+	return out
+
+
+## The turns the breaths have given the feathers.
+static func _turns() -> Array:
+	var out := [0.0, 0.0]
+	for k in SacredSanctuary.BEATS.size():
+		var at := float(SacredSanctuary.BEATS[k])
+		out.append_array([at + 0.02, 0.05 * float(k), at + 1.3, 0.05 * float(k + 1)])
+	out.append_array([LEAVE, 0.25, HOLD, 0.36])
+	return out
+
+
+## The landing: dust thrown out round his feet.
+static func _thud(z: K, rich: bool) -> void:
+	var n := S.n(16, 7) if rich else 7
+	var cards := []
+	var data := []
+	for k in n:
+		var a := TAU * (float(k) + 0.4 * K.rand(float(k) + 3.0)) / float(n)
+		var out := Vector3(sin(a), 0.10, cos(a)).normalized()
+		cards.append(K.card(out * 1.3 + Vector3.UP * 0.25, 0.50 + 0.30 * K.rand(float(k) * 2.0), out))
+		data.append(Color(0.02 * K.rand(float(k) * 5.0), K.rand(float(k) * 1.7), 0, 0))
+	z.swarm(K.mesh("quad"), K.VEIL, DUST.merged({"mode": 8, "billboard": true, "life": 0.75, "burst": 9.0, "gravity": -0.5, "grow": Vector2(0.6, 1.5), "gain": 0.75}), cards, data, LAND, 0.8, {"fin": 0.01, "fout": 0.3})
+
+
+# ---------------------------------------------------------------------------
+# A breath: light on everyone healed
+# ---------------------------------------------------------------------------
+static func _healed(parent: Node3D, centre: Vector3, radius: float, index: int) -> void:
+	var ref: WeakRef = GodSkillArt._casts.get(ID)
+	var cast: Node = ref.get_ref() if ref else null
+	var caster := cast.get_parent() as Node3D if is_instance_valid(cast) else null
+	if caster == null:
 		return
-	_ring(b, K.VEIL, r * 1.03, JADE_INK, 0.0, 1.0, 0.85)
-	if not S.lean():
-		_ring(b, K.GLOW, r * 1.03, GOLD, 0.06, 1.0, 0.45, 1)
-		S.flash(b, Vector3.UP * 1.3, 2.6, GOLD, 0.0, 0.5, 0.3, {"priority": 1})
-	S.motes(b, Vector3.ZERO, r * 0.85, S.n(12, 4), HEAL, 0.32, 0.05, 0.5, 1.0, 1.5, 12, float(index))
-
-
-static func _finale(parent: Node3D, centre: Vector3, r: float) -> void:
-	var f := K.open(parent, centre, LEAD + 1.4, "StarContact_Finale_" + ID, centre + Vector3.BACK)
-	if not f:
+	var people: Array = [caster]
+	for mate in SacredSanctuary.mates(caster):
+		if SacredSanctuary._alive(mate) and SacredSanctuary._flat((mate as Node3D).global_position, centre) <= radius:
+			people.append(mate)
+	people = people.slice(0, 6 if S.lean() else 14)
+	var h := K.open(parent, centre, 1.15, "StarContact_Breath_%s_%d" % [ID, index], centre + Vector3.BACK)
+	if not h:
 		return
-	S.flash(f, Vector3.UP * 2.2, 4.2, GOLD, 0.0, LEAD + 0.5, 0.5, {"grow": LEAD, "from": 0.25, "fout": 0.5, "priority": 1})
-	_spires(f, r, LEAD - 0.1, 1.3, SPIRE_FINALE, GOLD, K.GLOW, 0.75, 1.3, 11.0, {"fin": 0.08, "fout": 0.7, "priority": 1})
-	_ring(f, K.VEIL, r * 1.4, GOLD_INK, LEAD, 0.95, 0.9)
-	if not S.lean():
-		_spires(f, r, LEAD - 0.1, 1.2, SPIRE_FINALE, GOLD_INK.merged({"c_core": Color("fff6d2")}), K.VEIL, 0.55, 1.2, 12.0, {"fin": 0.08, "fout": 0.7})
-		f.add(K.mesh("quad"), K.VEIL, GOLD_INK.merged({"mode": 5, "p1": 24.0, "gain": 0.9}), Vector3.UP * (SPIRE * 0.86), Vector3.ONE * r * 0.955, K.FLAT, LEAD - 0.3, 1.5,
-			{"travel": Vector3.UP * 6.0, "tw": Vector2(0.3, 1.5), "ease": 1, "to": Vector3.ONE * 1.25, "spin": Vector3(0, 0, -0.4), "fin": 0.3, "fout": 0.9})
-		_ring(f, K.GLOW, r * 1.4, MINT, LEAD + 0.05, 0.95, 0.55, 1)
-	S.motes(f, Vector3.ZERO, r * 0.9, S.n(22, 8), GOLD, 0.36, LEAD, 0.35, 1.0, 3.2, 10, 5.0)
+	h.rotation.y = 0.0
+	var spots := []
+	var data := []
+	for k in people.size():
+		spots.append(Transform3D(Basis.IDENTITY, h.to_local((people[k] as Node3D).global_position)))
+		data.append(Color(0.05 * float(k % 4), K.rand(float(k) * 3.3), 0, 0))
+	var rays := h.swarm(Kit.mesh("ray"), Kit.LIGHT, {"life": 1.0, "sky": 2.5}, spots, data, 0.0, 1.15, {"fin": 0.02, "fout": 0.25, "priority": 1})
+	var marks: MultiMeshInstance3D = null
+	var each := 1 if S.lean() else 3
+	var cards := []
+	var seeds := []
+	for k in people.size() * each:
+		var s := K.rand(float(k) * 5.3 + float(index))
+		var a := float(k) * K.GOLDEN + float(index)
+		var spot: Vector3 = (spots[k / each] as Transform3D).origin + Vector3(sin(a) * 0.8, 0.9 + 0.7 * s, cos(a) * 0.8)
+		cards.append(K.card(spot, 0.26 + 0.12 * s))
+		seeds.append(Color(0.05 + 0.25 * s, s, 0, 0))
+	marks = h.swarm(K.mesh("quad"), K.GLOW, HEAL.merged({"mode": 12, "billboard": true, "life": 0.8, "drift": Vector3(0, 1.7, 0), "sway": 0.12}), cards, seeds, 0.0, 1.12, {"fin": 0.01, "priority": 2})
+	var follow := Follow.new()
+	follow.people = people.map(func(n: Node3D) -> WeakRef: return weakref(n))
+	follow.swarms = [rays, marks]
+	h.add_child(follow)
+
+
+## Keeps the light on the people it rises from while they walk.
+class Follow:
+	extends Node
+	var people := []
+	var swarms := []
+	var _was := []
+
+	func _process(_delta: float) -> void:
+		var here := []
+		for ref: WeakRef in people:
+			var who := ref.get_ref() as Node3D
+			here.append(who.global_position if is_instance_valid(who) and who.is_inside_tree() else Vector3.INF)
+		if _was.is_empty():
+			_was = here
+			return
+		for swarm: MultiMeshInstance3D in swarms:
+			if swarm == null:
+				continue
+			var multi := swarm.multimesh
+			var each := multi.instance_count / maxi(people.size(), 1)
+			for k in multi.instance_count:
+				var i := k / maxi(each, 1)
+				if (here[i] as Vector3).is_finite() and (_was[i] as Vector3).is_finite() and here[i] != _was[i]:
+					multi.set_instance_transform(k, multi.get_instance_transform(k).translated(here[i] - _was[i]))
+		_was = here
+
+
+# ---------------------------------------------------------------------------
+# A push that fails: the clasps flash and give a hair's breadth, sparks fly off them
+# ---------------------------------------------------------------------------
+static func held(parent: Node3D, cast: Node, centre: Vector3, push: Vector3) -> bool:
+	var z: K = null
+	for ref in _standing:
+		var root: Variant = ref.get_ref()
+		if is_instance_valid(root) and (root as K).get_parent() == parent and (root as K).global_position.distance_to(centre) < 0.6:
+			z = root
+	if z == null or z.age < LAND or z.age > LEAVE:
+		return false
+	var way := z.global_basis.inverse() * push
+	for node: MeshInstance3D in z.get_meta(&"answers", []):
+		var mat := node.material_override as ShaderMaterial
+		mat.set_shader_parameter("jolt_at", z.age)
+		mat.set_shader_parameter("jolt", Vector2(way.x, way.z))
+	if S.lean():
+		return true
+	var f := K.open(parent, centre, 0.6, "StarContact_Held_" + ID, centre + Vector3.BACK)
+	if f:
+		f.rotation = Vector3.ZERO
+		S.sparks(f, Vector3.UP * 0.55 - push * 1.05, S.n(10, 4), SPARK, 0.28, 0.0, 0.45, 6.5, 9.0, 10, 1.0, z.age)
+		GodSkillArt._casts[ID] = weakref(cast)
+		StarSignature._bind(parent, ID)
+	return true
 
 
 static func strike(art: StarSkillArt, parent: Node3D, skill: Dictionary, point: Vector3, index: int, source: Vector3) -> bool:
-	var r := _radius(skill)
+	var radius := _radius(skill)
 	var centre := Vector3(point.x, 0, point.z)
 	if index <= 0:
-		_stand(parent, centre, r)
-		_consecrate(parent, centre, r)
-	elif index >= LAST:
-		_finale(parent, centre, r)
-	else:
-		_breath(parent, centre, r, index)
+		_stand(parent, centre, radius)
+	if index < LAST:
+		_healed(parent, centre, radius, index)
 	return true

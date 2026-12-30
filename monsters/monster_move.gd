@@ -236,6 +236,8 @@ func _damage(actor: Node3D, mult: float) -> void:
 func _knock(actor: Node3D, part: Dictionary) -> void:
 	if actor.is_in_group("remote_players") or not (actor is CharacterBody3D):
 		return
+	if SacredSanctuary.holds(actor, mob.global_position):
+		return
 	if actor is Mob and (actor as Mob).is_boss:
 		return
 	var away := (actor.global_position - (part.pos as Vector3)) * Vector3(1, 0, 1)
@@ -260,7 +262,7 @@ class Shove:
 	var left := TIME
 
 	func _physics_process(delta: float) -> void:
-		if not is_instance_valid(body) or left <= 0.0:
+		if not is_instance_valid(body) or left <= 0.0 or SacredSanctuary.pinned(body):
 			queue_free()
 			return
 		body.move_and_collide(velocity * minf(delta, left))

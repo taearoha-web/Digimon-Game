@@ -132,6 +132,7 @@ func _ready() -> void:
 	var h := owner_ref.get_ref() as Hero
 	if not is_instance_valid(h): queue_free(); return
 	name="StarCast_"+String(skill.id)
+	if channel: SacredSanctuary.pin(h,self)
 	if String(skill.shape) in ["burst","self","summon"]: center=origin
 	if float(skill.get("dash",0.0))>0.0 and not h.is_riding(): dash_to=_dash_goal(h)
 	# From the saddle the rider stays seated on the mount: no rise into the sky.

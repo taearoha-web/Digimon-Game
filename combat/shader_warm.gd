@@ -55,6 +55,10 @@ const MESH_SHADERS: Array[String] = [
 	"res://shaders/quake_rock.gdshader",
 	"res://shaders/quake_cloud.gdshader",
 	"res://shaders/quake_light.gdshader",
+	# วิหารศักดิ์สิทธิ์ (combat/star_art/_sanctum_kit.gd): the pillar, the floor, the gilded pieces.
+	"res://shaders/sanctum_light.gdshader",
+	"res://shaders/sanctum_seal.gdshader",
+	"res://shaders/sanctum_gild.gdshader",
 	# Its golden dragon (combat/ascend_ult/_sky_dragon.gd): body, halo and sparks, shadow.
 	"res://shaders/ascend_sky_dragon.gdshader",
 	"res://shaders/ascend_sky_dragon_aura.gdshader",
@@ -148,6 +152,8 @@ const INSTANCED_SHADERS: Array[String] = [
 	"res://shaders/parasol_paper.gdshader",
 	"res://shaders/parasol_petal.gdshader",
 	"res://shaders/parasol_silk.gdshader",
+	"res://shaders/sanctum_light.gdshader",
+	"res://shaders/sanctum_feather.gdshader",
 ]
 ## Seconds the samples stay drawn.
 const HOLD := 0.4

@@ -236,6 +236,8 @@ static func kick(victim: Variant, from: Vector3, metres: float, by: Variant = nu
 	var body := victim as Node3D
 	if body is Mob and (body as Mob).is_dead():
 		return
+	if SacredSanctuary.holds(body, from):
+		return
 	var dir := body.global_position - from
 	dir.y = 0.0
 	if dir.length_squared() < 0.0001:

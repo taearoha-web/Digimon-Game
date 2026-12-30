@@ -1886,7 +1886,7 @@ func recall_party() -> void:
 		if not is_instance_valid(ally) or ally.is_queued_for_deletion():
 			continue
 		# In a guild war the player's Summon gathers its own party, not the whole guild.
-		if not GuildWarMatch.buff_reaches(self, ally):
+		if not GuildWarMatch.buff_reaches(self, ally) or SacredSanctuary.holds(ally):
 			continue
 		var angle := _facing + PI + (float(k) - 1.5) * 0.7
 		var spot := global_position + Vector3(sin(angle), 0, cos(angle)) * 2.2
@@ -1904,12 +1904,15 @@ func recall_party() -> void:
 func gather_to(caster: Node3D) -> int:
 	if is_dead() or caster == null or not is_instance_valid(caster):
 		return 0
-	var movers: Array[Node3D] = [self]
+	# (A Priest in its sanctuary stays where it stands: SacredSanctuary.holds.)
+	var movers: Array[Node3D] = []
+	if not SacredSanctuary.holds(self):
+		movers.append(self)
 	for node in get_tree().get_nodes_in_group("companions"):
 		var ally := node as Node3D
 		if ally == caster or not is_instance_valid(ally) or ally.is_queued_for_deletion():
 			continue
-		if not GuildWarMatch.buff_reaches(self, ally) or (ally.has_method("is_dead") and ally.is_dead()):
+		if not GuildWarMatch.buff_reaches(self, ally) or (ally.has_method("is_dead") and ally.is_dead()) or SacredSanctuary.holds(ally):
 			continue
 		movers.append(ally)
 	var center := caster.global_position
