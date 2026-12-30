@@ -115,9 +115,13 @@ const MARKS := 420
 static var _base: ShaderMaterial
 
 
+## Whether the lighter mesh is the one to draw (quality 0).
+static func light() -> bool:
+	return VfxBudget.quality() == 0
+
+
 ## The shared mesh (a lighter one at quality 0).
-static func mesh() -> ArrayMesh:
-	var lite := VfxBudget.quality() == 0
+static func mesh(lite := light()) -> ArrayMesh:
 	if not _meshes.has(lite):
 		_meshes[lite] = _build(lite)
 	return _meshes[lite]
@@ -132,15 +136,15 @@ static func material() -> ShaderMaterial:
 
 
 ## Vertices scattered over the whole skin: [places at rest, CUSTOM0 of each].
-static func marks() -> Array:
-	mesh()
-	return _marks[VfxBudget.quality() == 0]
+static func marks(lite := light()) -> Array:
+	mesh(lite)
+	return _marks[lite]
 
 
-static func body() -> MeshInstance3D:
+static func body(lite := light()) -> MeshInstance3D:
 	var mi := MeshInstance3D.new()
 	mi.name = "FoxBody"
-	mi.mesh = mesh()
+	mi.mesh = mesh(lite)
 	mi.material_override = material()
 	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	return mi

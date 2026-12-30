@@ -1783,10 +1783,14 @@ func _summon(skill: Dictionary, mult: float) -> void:
 		s.setup(self, String(skill.id), spec, mult * HeroStats.SKILL_POWER, i, count, maxi(1, Game.effective_rank(skill)))
 		field.add_child(s)
 		_summons.append(s)
-	while _summons.size() > 5:
-		var oldest: Summon = _summons.pop_front()
-		if is_instance_valid(oldest):
-			oldest.queue_free()
+	while FoxSummon.others(_summons) > 5:
+		# (The nine-tailed fox comes on top of the others and is never pushed out.)
+		for oldest in _summons.duplicate():
+			if not FoxSummon.is_fox(oldest):
+				_summons.erase(oldest)
+				if is_instance_valid(oldest):
+					oldest.queue_free()
+				break
 	BattleVfx.floating_text(field, global_position + Vector3(0, 2.7, 0), String(skill.name), skill.color, 0.6)
 
 

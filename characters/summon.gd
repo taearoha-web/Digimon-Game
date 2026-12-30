@@ -44,6 +44,10 @@ const KINDS := {
 	## ★500 buff: covenant_of_beasts — the Titan (AscendBuffsB.call_titan): a giant sculpted in code
 	## (TitanVisual), the summoner's for the buff's minute; it slams an area (AscendBuffsB.titan_slam).
 	"titan": {"legend": true, "titan": true, "model": "", "height": 6.4, "hover": 0.0, "tint": Color.WHITE, "ranged": false, "speed": 5.8, "range": 3.6, "color": Color("8af05a"), "name": "ไททันพันธสัญญา", "hp_share": 2.5},
+	## The Summoner's skill of the full Chatur set: the world boss's own nine-tailed fox at the size
+	## of a person (FoxSummonVisual), with its six moves (FoxSummon: every blow is a share of the
+	## skill's whole multiplier, "hit_share" its bite's).
+	"nine_tail": {"legend": true, "fox": true, "model": "", "height": 3.1, "hover": 0.0, "tint": Color.WHITE, "ranged": false, "speed": 6.6, "range": 2.7, "color": Color("ff7a3c"), "name": "จิ้งจอกเก้าหาง", "hp_share": 1.6, "hit_share": 0.0035},
 	"sword": {"proc": true, "real_sword": true, "hover": 1.7, "ranged": false, "speed": 9.0, "range": 1.6, "color": Color("e6f4ff")},
 }
 ## Health as a share of the summoner's: legends stand longer, but no summon outlasts a swarm.
@@ -96,6 +100,8 @@ var _heal_timer := 3.0
 ## (AscendBuffsB.sync_summon keeps it and the max HP in step).
 var ascend_boost := 0.0
 var _ascend_wait := 0.0
+## The nine-tailed fox's mind (kind "nine_tail"), null for every other creature.
+var fox: FoxSummon
 
 const SPIRIT_SHADER := preload("res://shaders/vfx_spirit.gdshader")
 ## The three sword models a Dancing Sword cycles through, and how long they stand on screen.
@@ -150,6 +156,9 @@ func _ready() -> void:
 		add_child(titan)
 		titan.build(float(_kind.height), _kind.color)
 		_visual = titan
+	elif bool(_kind.get("fox", false)):
+		_visual = FoxSummonVisual.make_summon(self, float(_kind.height))
+		fox = FoxSummon.new(self, _visual as FoxSummonVisual)
 	elif bool(_kind.get("mech", false)):
 		var golem := MechGolemVisual.new()
 		add_child(golem)
@@ -159,6 +168,11 @@ func _ready() -> void:
 		_visual = MonsterVisual.new()
 		add_child(_visual)
 		_visual.setup(String(_kind.model), float(_kind.height), float(_kind.hover), _kind.tint)
+	if fox != null:
+		# It comes out of its own gate (FoxSummon.arrive), whole, and wears no spirit's glow.
+		scale = Vector3.ONE * size_mult
+		_add_bar()
+		return
 	_spiritify()
 	if _kind.has("eye_fire"):
 		_add_eye_fire()
@@ -190,7 +204,11 @@ func _ready() -> void:
 			# The caster lines' own arrival (flower portal, a legend's vortex): visuals only.
 			CasterArt.summon_arrival(get_parent(), entry, global_position, size_mult)
 			break
-	# Health bar above the head (the node is scaled, so the bar is placed in local units).
+	_add_bar()
+
+
+## Health bar above the head (the node is scaled, so the bar is placed in local units).
+func _add_bar() -> void:
 	var top: float = (float(_kind.height) if _kind.has("height") else 1.8) + float(_kind.hover) + 0.5
 	_bar = FieldHpBar.new()
 	_bar.position = Vector3(0, top, 0)
@@ -375,7 +393,7 @@ func _summoner_heal(fraction: float) -> void:
 ## and the hero's summoner star set.
 func _basic_raw() -> float:
 	## ★500 buff: covenant_of_beasts — its ATK share (ascend_boost).
-	var raw := float(_summoner_stats().atk) * damage_mult * HIT_SHARE * (1.0 + ascend_boost)
+	var raw := float(_summoner_stats().atk) * damage_mult * float(_kind.get("hit_share", HIT_SHARE)) * (1.0 + ascend_boost)
 	if hero and StarProgression.has_full_set(Game.profile, "summoner"):
 		raw *= 1.15
 	return raw
@@ -383,7 +401,10 @@ func _basic_raw() -> float:
 
 func _process(delta: float) -> void:
 	if not _summoner_alive():
-		queue_free()
+		if fox == null or not is_instance_valid(summoner):
+			queue_free()
+		else:
+			_vanish()
 		return
 	_age += delta
 	life -= delta
@@ -407,6 +428,9 @@ func _process(delta: float) -> void:
 		_tick_fairy(delta)
 		return
 	_attack_timer -= delta
+	if fox != null and (fox.tick(delta) or fox.try_farewell()):
+		global_position.y = _level_y()
+		return
 	if not _valid(_target):
 		_target = _pick_target()
 	var goal := summoner.global_position + _formation()
@@ -560,12 +584,28 @@ func take_damage(raw: float, attacker: Node = null) -> void:
 		_vanish()
 
 
+## Called off (its summoner calls another): it goes at once, the way it goes when its time ends.
+func dismiss() -> void:
+	_vanish()
+
+
+func _exit_tree() -> void:
+	if fox != null:
+		fox.stop()
+
+
 func _vanish() -> void:
 	if _fading:
 		return
 	_fading = true
 	remove_from_group("summons")
 	BurstGuard.forget(get_instance_id())
+	if fox != null:
+		# It bows (or falls) and burns away into foxfire.
+		var going := create_tween()
+		going.tween_interval(fox.leave(_dead) + 0.05)
+		going.tween_callback(queue_free)
+		return
 	VfxArt.motes(get_parent(), global_position + Vector3(0, 0.8, 0), _kind.color.lightened(0.3), "star", 10, 0.8, 1.6, 0.9)
 	var tween := create_tween()
 	## ★500 buff: covenant_of_beasts — the Titan crumbles into the ground instead of shrinking.
@@ -615,6 +655,8 @@ func _pick_target() -> Mob:
 	for node in get_tree().get_nodes_in_group("mobs"):
 		var mob := node as Mob
 		if mob and not mob.is_dead():
+			if fox != null and mob is CastleGate and not (mob as CastleGate).open_to(summoner):
+				continue
 			var d := Vector2(mob.global_position.x - summoner.global_position.x, mob.global_position.z - summoner.global_position.z).length()
 			if d < best_d:
 				best_d = d
@@ -627,6 +669,8 @@ func _hit(mob: Mob, raw: float) -> void:
 	if not _valid(mob) or not _summoner_alive():
 		return
 	raw *= randf_range(0.92, 1.08)
+	if fox != null:
+		raw *= fox.share_on(mob)
 	var crit := randf() < float(_summoner_stats().get("crit", 0.0))
 	if crit:
 		raw *= HeroStats.CRIT_DAMAGE
@@ -641,6 +685,9 @@ func _attack() -> void:
 	var mob := _target
 	var mob_ref: WeakRef = weakref(mob)
 	var color: Color = _kind.color
+	if fox != null:
+		fox.bite(mob)
+		return
 	if _visual:
 		_visual.action("attack", 380 if not bool(_kind.get("legend", false)) else 700)
 	var strike := func():
@@ -672,6 +719,8 @@ func _attack() -> void:
 func _try_move(dist: float) -> bool:
 	if _dead or _fading:
 		return false
+	if fox != null:
+		return fox.try_move(_target, dist)
 	for move in LegendMoves.moves(_kind_id):
 		if float(_move_cds.get(move.id, 0.0)) > 0.0:
 			continue

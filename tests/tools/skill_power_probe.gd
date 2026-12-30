@@ -6,9 +6,11 @@ extends Node
 ##   godot --headless --path . res://tests/tools/skill_power_probe.tscn -- [class,class...] [all+lone+great+kit]
 ## "all" measures every stage of every line, not only the last; "lone" leaves the post by
 ## itself (some ultimates share their blows out over a pack); "great" is ★200 and up only, "kit" the lines without the star skills.
+## "stay" measures what leaves a creature on the field over a whole minute (STAY), its first ten seconds apart.
 const Probe := preload("res://tests/tools/class_dps_probe.gd")
 const TestHero := preload("res://tests/integration/test_hero.gd")
 const POOL := 1000000000000000
+const STAY := 62.0
 
 var main: Node
 var hero: Hero
@@ -112,6 +114,8 @@ func _class(cls: StringName, every: bool) -> void:
 		kit = kit.filter(func(s): return not s.has("skill_line") or String(last[s.skill_line].id) == String(s.id))
 	if modes.has("great"):
 		kit = kit.filter(func(s): return int(s.get("star", 0)) >= 200)
+	if modes.has("stay"):
+		kit = ClassData.pool(cls).filter(func(s): return String(s.shape) == "summon" and float(s.get("mult", 0.0)) > 0.0 or String(s.id) in ["covenant_of_beasts", String(ChaturSkillData.IDS[&"summoner"])])
 	if modes.has("kit"):
 		kit = kit.filter(func(s): return not s.has("star"))
 	kit.sort_custom(func(a, b): return int(a.level) + int(a.get("star", 0)) < int(b.level) + int(b.get("star", 0)))
@@ -149,6 +153,9 @@ func _class(cls: StringName, every: bool) -> void:
 		var struck_in := 0.0
 		# (The Dark Lord's raven form ends in a blow of the same cast, 20 s after the ride.)
 		while RavenForm.of(hero) != null or Time.get_ticks_msec() - t < maxi(ends + 2000, 12500 if beam else 15000 if great else 10000):
+		var stay := modes.has("stay")
+		var early := []
+		while Time.get_ticks_msec() - t < (int(STAY * 1000.0) if stay else 12500 if beam else 15000 if great else 10000):
 			await get_tree().process_frame
 			# The coiled dragon bites whoever strikes the hero: here the posts, all the while.
 			struck_in -= get_process_delta_time()
@@ -164,14 +171,20 @@ func _class(cls: StringName, every: bool) -> void:
 				before = sum
 				quiet = Time.get_ticks_msec()
 			if not summon and sum > 0.0 and Time.get_ticks_msec() - t > ends and Time.get_ticks_msec() - quiet > (4200 if great else 1600) and Time.get_ticks_msec() > hero._cast_until and not ParasolBeam.running(hero) and RavenForm.of(hero) == null:
+			if stay and early.is_empty() and Time.get_ticks_msec() - t >= 10000:
+				early = [float(lost[0]) / blow, sum / blow]
+			if not stay and not summon and sum > 0.0 and Time.get_ticks_msec() - quiet > (4200 if great else 1600) and Time.get_ticks_msec() > hero._cast_until and not ParasolBeam.running(hero):
 				break
 		var all := 0.0
 		for v in lost:
 			all += v
 		print("  %s %s %s Lv.%d ★%d%s cd%.0f mult %.1f | post %.1f six %.1f | %d" % [cls, skill.id, skill.shape, skill.level, int(skill.get("star", 0)),
-			"C" if ChaturSkillData.is_chatur(skill) else "", skill.cd, skill.mult, float(lost[0]) / blow, all / blow, lost[0]])
+			"C" if ChaturSkillData.is_chatur(skill) else "", skill.cd, skill.get("mult", 0.0), float(lost[0]) / blow, all / blow, lost[0]])
+		if stay:
+			print("    its first ten seconds: post %.1f six %.1f" % early)
 		got.append([skill, float(lost[0]) / blow, all / blow])
-		if summon:
+		if summon or stay:
+			hero._summons.clear()
 			for node in get_tree().get_nodes_in_group("summons"):
 				node.queue_free()
 	_order(cls, got)

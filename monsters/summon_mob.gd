@@ -28,6 +28,8 @@ var _age := 0.0
 var _twirl: Tween
 var _ascend_wait := 0.0
 var _splashing := false
+## The nine-tailed fox's mind (Summon.KINDS "nine_tail"), null for every other creature.
+var fox: FoxSummon
 
 
 func setup_summon(p_caster: Rival, p_skill_id: String, p_spec: Dictionary, p_damage_mult: float, slot: int, slots: int, p_rank := 1) -> void:
@@ -62,7 +64,7 @@ func setup_summon(p_caster: Rival, p_skill_id: String, p_spec: Dictionary, p_dam
 		"speed": float(_kind.speed) * 0.55, "aggro": true, "attack": "ranged" if bool(_kind.get("ranged", false)) else "melee",
 		"boss": false, "color": _kind.color,
 	}
-	stats = {"hp": hp, "atk": float(rs.atk) * damage_mult * Summon.HIT_SHARE, "def": float(rs.def) * (0.8 if legend else 0.6), "exp": 0, "gold": 0}
+	stats = {"hp": hp, "atk": float(rs.atk) * damage_mult * float(_kind.get("hit_share", Summon.HIT_SHARE)), "def": float(rs.def) * (0.8 if legend else 0.6), "exp": 0, "gold": 0}
 	_speed = float(template.speed)
 	_base_speed = _speed
 	hostile = true
@@ -87,6 +89,10 @@ func _make_visual() -> MonsterVisual:
 		add_child(titan)
 		titan.build(float(_kind.height), _kind.color)
 		return titan
+	if bool(_kind.get("fox", false)):
+		var nine := FoxSummonVisual.make_summon(self, float(_kind.height))
+		fox = FoxSummon.new(self, nine)
+		return nine
 	if bool(_kind.get("mech", false)):
 		var golem := MechGolemVisual.new()
 		add_child(golem)
@@ -106,6 +112,13 @@ func _ready() -> void:
 		_team_group = "gw_team%d" % (caster as GuildFighter).team
 		add_to_group(_team_group)
 	_label.modulate = _kind.color
+	if fox != null:
+		# Whole from the start (it leaps out of its gate), at its rank's size, with no spirit's glow.
+		_pop.kill()
+		visual.scale = Vector3.ONE * size_mult
+		_label.position.y = visual.height * size_mult + 0.55
+		_bar.position.y = visual.height * size_mult + 0.28
+		return
 	var glow := ShaderMaterial.new()
 	glow.shader = Summon.SPIRIT_SHADER
 	glow.set_shader_parameter("color", (_kind.color as Color).lightened(0.15))
@@ -156,6 +169,12 @@ func _physics_process(delta: float) -> void:
 	if is_fairy():
 		_tick_fairy(delta)
 		return
+	if fox != null:
+		var leaping := fox.arriving()
+		_winding = fox.tick(delta) or (_stun <= 0.0 and fox.try_farewell())
+		face_dir = face_dir if _winding else Vector3.INF
+		if leaping:
+			return
 	super._physics_process(delta)
 
 
@@ -163,6 +182,45 @@ func _physics_process(delta: float) -> void:
 func _strike() -> void:
 	super._strike()
 	_attack_timer /= 1.0 + float(get_meta(&"ascend_boost", 0.0))
+
+
+## The fox goes for whoever its summoner may strike (in a guild war every other guild's fighters
+## and the gate before them); every other creature for the hero's side alone, as ever.
+func _targets() -> Array[Node3D]:
+	return caster._targets() if fox != null and _caster_alive() else super._targets()
+
+
+## The fox bites: it has no wind-up of a wild monster's.
+func _begin_attack(in_reach := true) -> void:
+	if fox == null:
+		super._begin_attack(in_reach)
+		return
+	_attack_timer = 0.3
+	if in_reach and is_instance_valid(_victim):
+		_attack_timer = float(spec.get("interval", 1.3)) / (1.0 + float(get_meta(&"ascend_boost", 0.0)))
+		fox.bite(_victim)
+
+
+func apply_stun(seconds: float) -> void:
+	super.apply_stun(seconds)
+	if fox != null:
+		fox.interrupt()
+
+
+func apply_freeze(seconds: float) -> void:
+	super.apply_freeze(seconds)
+	if fox != null:
+		fox.interrupt()
+
+
+## Called off (its summoner calls another).
+func dismiss() -> void:
+	_expire()
+
+
+func _exit_tree() -> void:
+	if fox != null:
+		fox.stop()
 
 
 ## No wandering: a summon without a victim walks back beside its summoner.
@@ -178,6 +236,11 @@ func _chase(target: Node3D, delta: float, speed_factor: float) -> Vector3:
 	var out := super._chase(target, delta, speed_factor)
 	if not _winding and _stun <= 0.0:
 		var distance := _flat_distance(target.global_position)
+		if fox != null:
+			if fox.try_move(target, distance - (target as Mob).body_radius() if target is Mob else distance):
+				_winding = true
+				return Vector3.ZERO
+			return out
 		for move in LegendMoves.moves(_kind_id):
 			if float(_move_cds.get(move.id, 0.0)) > 0.0:
 				continue
@@ -227,7 +290,8 @@ func _deliver(victim: Node3D, raw: float, max_distance := 99.0) -> void:
 		var allowed := BurstGuard.take(hero.get_instance_id(), amount, int(hero.stats.max_hp))
 		if allowed < amount:
 			raw *= float(allowed) / float(amount)
-	Mob.strike(victim, raw, self)
+	# (The fox strikes the war's other fighters too: its summoner answers for that, as for its own blows.)
+	Mob.strike(victim, raw, caster if fox != null and victim is GuildFighter else self)
 	## ★500 buff: covenant_of_beasts — the Titan's slam strikes all round its victim.
 	if bool(_kind.get("titan", false)) and not _splashing:
 		_splashing = true
@@ -331,6 +395,11 @@ func _expire() -> void:
 
 func _vanish() -> void:
 	var tween := create_tween()
+	if fox != null:
+		# It bows (or falls) and burns away into foxfire.
+		tween.tween_interval(fox.leave(not _expired) + 0.05)
+		tween.tween_callback(queue_free)
+		return
 	## ★500 buff: covenant_of_beasts — the Titan crumbles into the ground instead of shrinking.
 	if visual is TitanVisual:
 		tween.tween_interval((visual as TitanVisual).crumble())

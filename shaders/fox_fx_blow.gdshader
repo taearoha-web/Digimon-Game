@@ -104,7 +104,7 @@ void vertex() {
 		vec3 eye = CAMERA_POSITION_WORLD - w;
 		vec3 side = normalize(vec3(eye.z, 0.0, -eye.x) + vec3(0.0001, 0.0, 0.0));
 		near = smoothstep(2.0, 9.0, length(eye.xz));
-		w += side * UV.x * CUSTOM1.x * (1.0 - 0.5 * smoothstep(0.3, 1.0, p)) * live + vec3(0.0, UV.y * CUSTOM1.y * live, 0.0);
+		w += (side * UV.x * CUSTOM1.x * (1.0 - 0.5 * smoothstep(0.3, 1.0, p)) + vec3(0.0, UV.y * CUSTOM1.y, 0.0)) * live * unit;
 	} else {
 		w = (MODEL_MATRIX * vec4(at, 1.0)).xyz;
 		vec3 eye = CAMERA_POSITION_WORLD - w;

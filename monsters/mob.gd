@@ -73,6 +73,8 @@ var _pause := 0.0
 var _speed := 2.0
 var _dead := false
 var _winding := false
+## The first moments of a monster: it grows out of nothing.
+var _pop: Tween
 var _attack_timer := 1.0
 var _slam_timer := SLAM_INTERVAL * 0.6
 var _stun := 0.0
@@ -184,7 +186,8 @@ func _ready() -> void:
 		_bar.scale = Vector3.ONE * 0.001
 		return
 	visual.scale = Vector3.ONE * 0.01
-	create_tween().tween_property(visual, "scale", Vector3.ONE, 0.4).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+	_pop = create_tween()
+	_pop.tween_property(visual, "scale", Vector3.ONE, 0.4).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
 
 
 ## The model of this monster (ranked-duel rivals override it with a hero model).

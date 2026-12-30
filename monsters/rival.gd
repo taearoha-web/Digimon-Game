@@ -338,7 +338,7 @@ func _summon(skill: Dictionary) -> void:
 	var p_rank := maxi(1, int(_profile.get("skills", {}).get(ClassData.rank_id(skill), 1)))
 	var mult := float(skill.get("mult", 1.0)) * HeroStats.SKILL_POWER * MechanicSet.golem_mult(self, skill)
 	for i in count:
-		if _summons.size() >= SUMMON_LIMIT:
+		if FoxSummon.others(_summons) >= SUMMON_LIMIT:
 			break
 		var node: Node3D
 		if _summons_are_enemies():
@@ -788,7 +788,7 @@ func _shape_score(skill: Dictionary, shape: String, distance: float, hp_ratio: f
 	match shape:
 		"summon":
 			# A summoner's strength: call its creatures early, the strongest first.
-			if distance > 18.0 or _summons_alive(String(skill.id)) > 0 or _summons.size() >= SUMMON_LIMIT:
+			if distance > 18.0 or _summons_alive(String(skill.id)) > 0 or FoxSummon.others(_summons) >= SUMMON_LIMIT:
 				return 0.0
 			return 9.0 + float(skill.get("mult", 1.0)) * 0.2
 		"self":
