@@ -6,6 +6,8 @@ extends Mob
 ## rank: higher ranks react quicker, cast more, telegraph less, kite, drink
 ## potions and dodge.
 
+const WarGod := preload("res://combat/chatur_ult/_war_god.gd")
+
 var member: Dictionary = {}
 
 
@@ -520,7 +522,7 @@ func _chase(target: Node3D, delta: float, _speed_factor: float) -> Vector3:
 		return Vector3.ZERO
 	var attack: Dictionary = class_data.attack
 	var ranged := float(attack.range) > 5.0
-	var reach := float(attack.range) * 0.85
+	var reach := WarGod.reach(self, float(attack.range) * 0.85)
 	var pace := lerpf(0.85, 1.05, difficulty)
 	var speed := float(rstats.speed) * pace * (0.5 if _slow > 0.0 else 1.0)
 	var dir := to.normalized() if distance > 0.01 else Vector3.ZERO
@@ -1163,6 +1165,11 @@ func _shoot_at(victim: Node3D, mult: float, color: Color, vfx: StringName, fx :=
 
 
 func _basic_attack(target: Node3D) -> void:
+	# As the four-armed war god (the Lancer's Chatur skill) its spears strike by themselves.
+	if WarGod.active(self):
+		_attack_timer = 0.2
+		_since_hurt = minf(_since_hurt, 1.0)
+		return
 	var attack: Dictionary = class_data.attack
 	## ★500 buff: aria_of_eternity — attack speed (AscendBuffsB.attack_rate).
 	_attack_timer = float(attack.interval) * ((1.0 - haste()) if faithful else lerpf(1.6, 1.0, difficulty)) / AscendBuffsB.attack_rate(_buff_art.buffs)

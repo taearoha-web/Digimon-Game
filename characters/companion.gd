@@ -5,6 +5,8 @@ extends CharacterBody3D
 ## shares EXP. Monsters attack it like the hero; when it falls it gets back up
 ## after a while.
 
+const WarGod := preload("res://combat/chatur_ult/_war_god.gd")
+
 var member: Dictionary = {}
 var _kit: Array = []
 var _kit_level := -1
@@ -472,7 +474,7 @@ func can_ride_here() -> bool:
 
 ## Gets on mount `id` (or swaps the ridden body to it). False when it can't ride now.
 func ride_mount(id: String) -> bool:
-	if _dead or not MountData.exists(id) or not can_ride_here() or not is_instance_valid(visual):
+	if _dead or not MountData.exists(id) or not can_ride_here() or not is_instance_valid(visual) or WarGod.active(self):
 		return false
 	if mount != null:
 		if mount.id != id:
@@ -636,7 +638,7 @@ func _fight(delta: float) -> Vector3:
 	var attack: Dictionary = data.attack
 	var to := _flat(target.global_position - global_position)
 	var distance := to.length() - target.body_radius()
-	var reach := float(attack.range) * 0.85
+	var reach := WarGod.reach(self, float(attack.range) * 0.85)
 	_face(to, delta, 18.0)
 	# Careful companions back off towards the hero when badly hurt.
 	if String(member.get("trait", "")) == "careful" and float(hp) / float(max_hp) < 0.3 and not hero.is_dead():
@@ -659,7 +661,7 @@ func strike_in_place(delta: float) -> Vector3:
 		return Vector3.ZERO
 	var to := _flat(target.global_position - global_position)
 	_face(to, delta, 18.0)
-	if to.length() - target.body_radius() > float((data.attack as Dictionary).range) * 0.85 or Time.get_ticks_msec() < _cast_until:
+	if to.length() - target.body_radius() > WarGod.reach(self, float((data.attack as Dictionary).range) * 0.85) or Time.get_ticks_msec() < _cast_until:
 		return Vector3.ZERO
 	if not _try_skills(to.length() - target.girth_slack()) and _attack_timer <= 0.0:
 		_basic_attack()
@@ -779,6 +781,10 @@ func legend_aura() -> float:
 
 
 func _basic_attack() -> void:
+	# As the four-armed war god (the Lancer's Chatur skill) its spears strike by themselves.
+	if WarGod.active(self):
+		_attack_timer = 0.2
+		return
 	var attack: Dictionary = data.attack
 	## ★500 buff: aria_of_eternity — attack speed (AscendBuffsB.attack_rate).
 	_attack_timer = float(attack.interval) * 1.05 / AscendBuffsB.attack_rate(_book.buffs)

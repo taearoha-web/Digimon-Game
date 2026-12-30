@@ -10,6 +10,7 @@ signal skill_fired(index: int)
 signal message(text: String)
 signal auto_changed(on: bool)
 
+const WarGod := preload("res://combat/chatur_ult/_war_god.gd")
 const TARGET_RANGE := 16.0
 const POTION_COOLDOWN := 1.2
 const SLOW_FACTOR := 0.6
@@ -1080,6 +1081,8 @@ func ride(quiet := false) -> bool:
 		why = "ยังไม่มีสัตว์ขี่ สร้างได้ที่เมนู > สัตว์ขี่"
 	elif not can_ride_here():
 		why = "พื้นที่นี้ขี่สัตว์ไม่ได้"
+	elif WarGod.active(self):
+		why = "อยู่ในร่างเทพสงคราม ขี่สัตว์ไม่ได้"
 	if why != "":
 		if not quiet:
 			message.emit(why)
@@ -1272,7 +1275,7 @@ func _combat_step(delta: float) -> Vector3:
 	var attack: Dictionary = Game.class_attack()
 	var to := _flat(target.global_position - global_position)
 	var distance := to.length() - target.body_radius()
-	var want_range := float(attack.range)
+	var want_range := WarGod.reach(self, float(attack.range))
 	if not _pending.is_empty():
 		want_range = _skill_range(_pending)
 	if not engaged and _pending.is_empty():
@@ -1307,6 +1310,11 @@ func casting_skill() -> bool:
 
 
 func _basic_attack() -> void:
+	# As the four-armed war god (the Lancer's Chatur skill) its spears strike by themselves.
+	if WarGod.active(self):
+		_attack_timer = 0.2
+		_since_hurt = minf(_since_hurt, 1.0)
+		return
 	var attack: Dictionary = Game.class_attack()
 	## ★500 buff: aria_of_eternity — attack speed (AscendBuffsB.attack_rate).
 	_attack_timer = float(attack.interval) * (1.0 - _haste()) / AscendBuffsB.attack_rate(_buffs)

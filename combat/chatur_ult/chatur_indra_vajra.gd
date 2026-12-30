@@ -1,293 +1,589 @@
 extends "res://combat/chatur_ult/_chatur_ult.gd"
+## ร่างเทพสงครามสี่กร: the Lancer TURNS INTO a four-armed war god three times its height
+## (_war_god_figure.gd) and fights in that body for FORM seconds.
+##
+## Release: golden plates whirl in and close round a growing body (STAMP s), a stamp shakes
+## the ground. Then the giant walks where its caster walks and thrusts by itself, a spear a
+## thrust in turn: fire (burns), ice (slows), lightning (jumps on to foes beside the fan),
+## light (breaks armour). Each strikes everyone in a wide fan before it; one waits while
+## nobody is in reach, and thrusts that found no time are lost. At the end all four spears
+## are drawn back and go forward together (LAST), and the armour breaks up into gold.
+##
+## Damage: ChaturSkillData.BEATS holds the shares (they add up to 1 for a foe that stays in
+## front): stamp, thrusts, last. While it stands its caster throws no normal attacks
+## (WarGod.active in Hero / Companion / Rival _basic_attack), so each thrust also carries
+## the normal attacks of its time, on its main target alone (plain_mult).
+##
+## The caster keeps everything else: it walks, picks targets, uses skills and potions. It
+## gets off its mount and back on at the end. Its own body is only hidden, so nothing of
+## this is ever saved: whatever ends the cast (its death, the safe zone, another map, a
+## duel's end) gives the body, the camera and the name plate back (_give_back).
+const WarGod := preload("res://combat/chatur_ult/_war_god.gd")
+const Figure := preload("res://combat/chatur_ult/_war_god_figure.gd")
+const Fx := preload("res://combat/chatur_ult/_war_god_fx.gd")
 
-const K2 := preload("res://combat/god_art/_kit_ranged.gd")
-const IVORY := Color("f6f3ec")
-const IVORY_SHADE := Color("cfc8bc")
-const GOLDC := Color("ffcc3a")
-const GOLD_DEEP := Color("c98a1a")
-const CLOTH := Color("c8203a")
-const SKIN := Color("3fae6e")
-const SKIN_DEEP := Color("1f7a4a")
-const SAPPHIRE := Color("4a8cff")
-const LOOK := {"tint": Color.WHITE, "ember": Color(1.0, 1.0, 1.0), "glow": Color("9cc4ff"), "shadow": Color("3a3f6a"), "rim": 0.65}
+## Seconds after the release.
+const STAMP := 0.8
+const FIRST := 1.1
+const EVERY := 0.66
+const THRUSTS := 12
+const GATHER := 9.1
+const LAST := 10.3
+## The spears go forward this long before the burst: the beams need their way.
+const LOOSE := 0.62
+const BREAK := 10.8
+const GONE := 11.7
+## How long the giant stands: from the stamp until its armour breaks.
+const FORM := BREAK - STAMP
+## Reach (m) from the giant's middle to a foe's edge; the fan's half angle; who stands
+## closer than CLOSE is struck wherever it stands.
+const STAMP_REACH := 6.0
+const REACH := 8.5
+const CLOSE := 2.4
+const JUMP := 4.5
+## The camera steps back and up for the hero's own giant (m), further for the last thrust.
+const CAMERA_BACK := 2.6
+const CAMERA_LAST := 5.5
+const CAMERA_LIFT := 1.7
+const PLATE_LIFT := 5.6
+## FX (ChaturSkillData.FX): the stamp's, the last thrust's, then fire, ice, lightning, light.
+const FX_SPEAR := 2
 
-const LEAN := 0.42
-const HAND := Vector3(1.62, 8.75, -0.35)
-const BOLT := {"c_core": Color("ffffff"), "c_mid": Color("8cc0ff"), "c_edge": Color("2a52d8")}
+var figure: Node3D
+## Thrusts thrown so far; which blow of BEATS comes next.
+var thrown := 0
+var stamped := false
+## Whom the last blow struck (tests).
+var last_struck: Array[Node3D] = []
 
-static var _meshes := {}
+var _yaw := 0.0
+var _next := FIRST
+var _hit_at := -1.0
+var _aim: WeakRef
+var _was := Vector3.ZERO
+var _pace := 0.0
+var _phase := 0
+var _hidden: WeakRef
+var _cam: WeakRef
+var _cam_back := 0.0
+var _cam_lift := 0.0
+var _plate: WeakRef
+var _plate_lift := 0.0
+var _riding := false
+var _given := false
+var _look := 0.0
+## Foes the giant covers (id -> the node), and how open each one's window is.
+var _covered := {}
+var _windows := {}
+var _burst_at := Vector3.ZERO
+var _lean := false
 
 
 static func warm() -> void:
-	for kind in ["erawan", "indra", "vajra", "spear"]:
-		mesh_of(kind)
+	Figure.warm()
+	Fx.warm()
 
 
-static func mesh_of(kind: String) -> Mesh:
-	if not _meshes.has(kind):
-		match kind:
-			"erawan": _meshes[kind] = _erawan()
-			"indra": _meshes[kind] = _indra()
-			"vajra": _meshes[kind] = _vajra()
-			"spear": _meshes[kind] = _spear()
-	return _meshes.get(kind)
+func _begin(who: Node3D, data: Dictionary, aim: Vector3, target: Node3D, hero_side: bool, mult: float) -> void:
+	var before := WarGod.of(who)
+	if before != null and before != self:
+		before.call("_end")
+	super(who, data, aim, target, hero_side, mult)
+	WarGod.enter(who, self)
+	_lean = K.lean() or not own
+	if not shown and get_tree().get_nodes_in_group(GROUP).is_empty():
+		# One giant beside the hero's own always shows, however poor the picture.
+		shown = true
+		add_to_group(GROUP)
+	_was = who.global_position
+	var way := Kit.facing(who)
+	_yaw = atan2(way.x, way.z)
+	if shown and figure == null:
+		Kit.with_room(own, _stand)
+	if own:
+		var hero := who as Hero
+		if hero._valid_target(hero.target):
+			hero.engaged = true
+	_step_down()
 
 
-func god_art(g: GodRangedKit, life: float) -> void:
-	var s := maxf(god_fit(9.5) * 1.05, 0.72)
-	var lean := Basis(Vector3.RIGHT, LEAN)
-	var tilt := Vector3(LEAN, 0, 0)
-	var rise := {"grow": 0.45, "from": 0.55, "travel": lean * Vector3.UP * 1.8 * s, "tw": Vector2(0.0, 0.5), "ease": 2, "fin": 0.12, "fout": 0.55}
-	var base := lean * Vector3(0, -1.8 * s, 0)
-	var up := base + lean * Vector3.UP * 1.8 * s
-	g.add(K2.mesh("quad"), K2.GLOW, MAIN.merged({"mode": 1, "p1": 0.7, "gain": 0.9}), Vector3.UP * 0.1, Vector3.ONE * 5.0 * s, K2.FLAT, 0.05, 0.8,
-		{"fin": 0.01, "fout": 0.3})
-	g.add(K2.mesh("quad"), K2.GLOW, GOLD.merged({"mode": 17, "p1": 12.0, "p2": 0.3, "gain": 1.0}), Vector3.UP * 0.12, Vector3.ONE * 4.2 * s, K2.FLAT, 0.05, life - 0.1,
-		{"spin": Vector3(0, 0.5, 0), "fin": 0.1, "fout": 0.5})
-	g.add(K2.mesh("column"), K2.GLOW, MAIN.merged({"mode": 3, "p1": 2.0, "p2": 0.5, "gain": 0.4}), lean * Vector3(0, 0, -1.6 * s), Vector3(2.8 * s, 12.0 * s, 2.8 * s), tilt, 0.1, life - 0.2,
-		{"fin": 0.05, "fout": 0.5, "priority": -1})
-	g.add(mesh_of("erawan"), K2.SOLID, LOOK, base, Vector3.ONE * s, tilt, 0.08, life - 0.08, rise.merged({"bob": 0.06}))
-	g.add(mesh_of("indra"), K2.SOLID, LOOK.merged({"glow": Color("ffe9a0")}), base, Vector3.ONE * s, tilt, 0.14, life - 0.14, rise.merged({"bob": 0.06}))
-	var hand := up + lean * (HAND * s)
-	var throw_at := ChaturSkillData.FINALE_AT - 0.45
-	g.add(mesh_of("vajra"), K2.SOLID, LOOK.merged({"glow": Color("bfe0ff"), "rim": 0.9}), hand, Vector3.ONE * 1.4 * s, tilt + Vector3(0, 0, 0.2), 0.3, throw_at + 0.3,
-		{"grow": 0.25, "from": 0.2, "spin": Vector3(0, 1.4, 0), "travel": Vector3.UP * 9.0 * s, "tw": Vector2(throw_at - 0.3, throw_at), "ease": 1, "fin": 0.05, "fout": 0.1})
-	g.add(K2.mesh("quad"), K2.GLOW, MAIN.merged({"mode": 2, "p1": 12.0, "p2": 0.3, "billboard": true, "gain": 0.7}), hand, Vector3.ONE * 2.6 * s, Vector3.ZERO, 0.3, throw_at - 0.3,
-		{"grow": 0.3, "from": 0.2, "fin": 0.05, "fout": 0.15})
-	g.add(K2.mesh("quad"), K2.GLOW, CORE.merged({"mode": 10, "billboard": true, "gain": 1.0}), hand, Vector3.ONE * 2.2 * s, Vector3.ZERO, 0.35, throw_at - 0.35,
-		{"fin": 0.05, "fout": 0.15})
-	var n := 3 if K2.lean() else 7
-	for k in n:
-		var a := TAU * float(k) / float(n) + 0.7
-		var at := hand + Vector3(cos(a) * 0.5, -0.3, sin(a) * 0.5) * s
-		g.add(K2.mesh("bolt"), K2.GLOW, BOLT.merged({"mode": 13, "gain": 1.3}), at, Vector3(0.7, 0.24, 0.7) * s, Vector3(0, a, PI * 0.5 + 0.5 * sin(a)), 0.35 + 0.24 * float(k), 0.24,
-			{"fin": 0.01, "fout": 0.08})
-	g.add(K2.mesh("quad"), K2.GLOW, GOLD.merged({"mode": 2, "p1": 18.0, "p2": 0.5, "gain": 0.9}), up + lean * (Vector3(0, 7.55, -1.5) * s), Vector3.ONE * 2.2 * s, tilt, 0.3, life - 0.4,
-		{"grow": 0.3, "from": 0.2, "fin": 0.1, "fout": 0.5, "spin": Vector3(0, 0, 0.4)})
+## The figure, still in pieces.
+func _stand() -> void:
+	figure = Figure.new()
+	figure.name = "WarGodFigure"
+	add_child(figure)
+	figure.setup(not _lean or (own and VfxBudget.quality() > 0), VfxBudget.quality() > 0)
+	figure.build = 0.0
+	figure.kindle = [0.0, 0.0, 0.0, 0.0]
+	figure.glow = 0.7
+	figure.stamp(STAMP)
+	_place(0.0)
+	Fx.change(_field as Node3D, _was, _yaw, STAMP, _lean)
 
 
-func wave_art(index: int, live: Array[Node3D]) -> void:
-	var cap := 6 if K2.lean() else 12
-	var from_god := (god_spot() - mid).normalized()
-	for i in mini(live.size(), cap):
-		var foe := live[i]
-		var spot := foot(foe)
-		var g := root(spot, 1.3, "Spear%d" % index)
-		if not g:
-			continue
-		var tilt := Vector3.ZERO
-		var lean := Vector3.ZERO
-		if index == 1:
-			lean = from_god * 3.5
-			tilt = Vector3(0, atan2(from_god.x, from_god.z), 0)
-		_dive(g, lean, index, 0.0, i)
-		if index == 2:
-			var side := Vector3.UP.cross(cam_dir).normalized() * (0.9 + Kit.body(foe))
-			_dive(g, side * 0.6 + Vector3.UP * 0.0, index, 0.06, i)
-			g.add(K2.mesh("quad"), K2.VEIL, SHADE.merged({"mode": 7, "gain": 0.9}), Vector3.UP * 0.05, Vector3.ONE * (2.4 + Kit.body(foe)), K2.FLAT, 0.16, 1.1,
-				{"fin": 0.02, "fout": 0.5})
-		g.add(K2.mesh("bolt"), K2.GLOW, BOLT.merged({"mode": 13, "gain": 0.85}), Vector3.UP * 0.2, Vector3(1.0, 1.0, 1.0), tilt + Vector3(0.38 if index == 1 else 0.0, 0, 0), 0.0, 0.38,
-			{"fin": 0.01, "fout": 0.12})
-		g.add(K2.mesh("quad"), K2.GLOW, MAIN.merged({"mode": 1, "p1": 1.0, "gain": 0.8}), Vector3.UP * 0.12, Vector3.ONE * (2.4 + Kit.body(foe)), K2.FLAT, 0.08, 0.55,
-			{"fin": 0.01, "fout": 0.2})
-		g.add(K2.mesh("quad"), K2.GLOW, BOLT.merged({"mode": 0, "billboard": true, "p1": 1.6, "gain": 0.7}), Vector3.UP * height(foe), Vector3.ONE * minf(height(foe) * 0.9, 1.0 + 0.4 * Kit.body(foe)), Vector3.ZERO, 0.08, 0.35,
-			{"fin": 0.01, "fout": 0.2})
-
-
-func _dive(g: GodRangedKit, off: Vector3, index: int, delay: float, k: int) -> void:
-	var drop := 8.0
-	var start := Vector3.UP * drop + off
-	var fall := 0.09
-	var yaw := 0.4 * float(k)
-	var pitch := 0.0
-	if off.length() > 0.1:
-		var dir := (-start).normalized()
-		var ax := Vector3.DOWN.cross(dir)
-		pitch = asin(clampf(ax.length(), 0.0, 1.0))
-		yaw = atan2(off.x, off.z) + PI * 0.5
-	g.add(mesh_of("spear"), K2.SOLID, LOOK.merged({"glow": Color("bfe0ff"), "rim": 0.8}), start, Vector3.ONE * (2.0 if index == 2 else 1.8), Vector3(0, yaw, pitch), delay, 0.85,
-		{"travel": -start + Vector3.DOWN * 0.5, "tw": Vector2(0.0, fall), "ease": 1, "fin": 0.01, "fout": 0.3})
-	g.add(K2.mesh("shaft"), K2.GLOW, MAIN.merged({"mode": 3, "p1": 4.0, "p2": 1.0, "gain": 0.8}), start, Vector3(0.4, 5.0, 0.4), Vector3(0, yaw, pitch), delay, fall + 0.06,
-		{"travel": -start, "tw": Vector2(0.0, fall), "ease": 1, "fin": 0.01, "fout": 0.04})
-
-
-func finale_art(live: Array[Node3D]) -> void:
-	var g := root(mid, 2.4, "Vajra")
-	if not g:
+func _process(delta: float) -> void:
+	if gone:
 		return
-	var fit := GodSkillArt.fit(_field, mid, 9.0, 0.6)
-	var drop := 10.0
-	var fall := 0.12
-	g.add(mesh_of("vajra"), K2.SOLID, LOOK.merged({"glow": Color("cfe6ff"), "rim": 1.0}), Vector3.UP * (drop + 3.4 * fit), Vector3.ONE * 6.5 * fit, Vector3(0, 0.3, 0), 0.0, 1.7,
-		{"travel": Vector3.DOWN * drop, "tw": Vector2(0.0, fall), "ease": 1, "fin": 0.01, "fout": 0.6})
-	g.add(K2.mesh("column"), K2.GLOW, BOLT.merged({"mode": 3, "p1": 5.0, "p2": 1.0, "gain": 0.6}), Vector3.ZERO, Vector3(1.6, 16.0 * fit, 1.6), Vector3.ZERO, 0.0, 0.45,
-		{"fin": 0.01, "fout": 0.3})
-	g.add(K2.mesh("sphere"), K2.GLOW, MAIN.merged({"mode": 15, "gain": 0.4}), Vector3.ZERO, Vector3(5.0, 3.2, 5.0), Vector3.ZERO, fall, 0.7,
-		{"grow": 0.25, "from": 0.2, "fin": 0.01, "fout": 0.4})
-	g.add(K2.mesh("quad"), K2.GLOW, MAIN.merged({"mode": 1, "p1": 1.0, "p2": 0.6, "gain": 0.7}), Vector3.UP * 0.2, Vector3.ONE * ChaturSkillData.REACH * 0.8, K2.FLAT, fall, 0.8,
-		{"fin": 0.01, "fout": 0.3})
-	g.add(K2.mesh("quad"), K2.VEIL, SHADE.merged({"mode": 7, "gain": 1.0}), Vector3.UP * 0.06, Vector3.ONE * 5.5, K2.FLAT, fall, 2.1,
-		{"fin": 0.02, "fout": 0.8})
-	var targets: Array[Vector3] = []
-	for foe in live:
-		targets.append(foot(foe) - mid)
-	var spokes := 4 if K2.lean() else 6
-	for k in spokes:
-		var a := TAU * float(k) / float(spokes) + 0.2
-		targets.append(Vector3(sin(a), 0, cos(a)) * ChaturSkillData.REACH * 0.95)
-	for k in mini(targets.size(), 8 if K2.lean() else 16):
-		var d: Vector3 = targets[k]
-		var length := d.length()
-		if length < 0.6:
+	clock += delta
+	if not Kit.caster_ok(caster, _field, _zone):
+		if shown and is_instance_valid(_field) and (_field as Node).is_inside_tree() and is_instance_valid(figure) and Game.current_zone == _zone:
+			Fx.shed(_field as Node3D, figure.position, _yaw, true)
+		_end()
+		return
+	_move(delta)
+	Kit.with_room(own, _play)
+	if gone:
+		return
+	_place(delta)
+	if own:
+		_view(delta)
+	if clock >= GONE:
+		_end()
+
+
+# ---------------------------------------------------------------------------
+# Its rounds
+# ---------------------------------------------------------------------------
+func _play() -> void:
+	if _phase == 0 and clock >= 0.28:
+		_phase = 1
+		_hide_caster(true)
+	if not stamped and clock >= STAMP:
+		stamped = true
+		_stamp()
+	if _hit_at >= 0.0 and clock >= _hit_at:
+		_hit_at = -1.0
+		_strike(thrown - 1)
+	if stamped and thrown < THRUSTS and clock >= _next and clock <= GATHER - Figure.HIT - 0.1 and _hit_at < 0.0:
+		_thrust()
+	if _phase == 1 and clock >= GATHER:
+		_phase = 2
+		if is_instance_valid(figure):
+			figure.gather(0.55)
+			Fx.breath(_field as Node3D, _was, _yaw, LAST - GATHER - 0.2)
+		_dusk()
+		Kit.sound(own, _was, &"star_charge", -5.0)
+	if _phase == 2 and clock >= LAST - LOOSE:
+		_phase = 3
+		_aim = _choose(ChaturSkillData.REACH)
+		_turn(1.0, 60.0)
+		_loose()
+	if not finished and clock >= LAST:
+		finished = true
+		_last()
+	if _phase == 3 and clock >= BREAK:
+		_phase = 4
+		_hide_caster(false)
+		WarGod.leave(caster, self)
+		if is_instance_valid(figure):
+			Fx.shed(_field as Node3D, figure.position, _yaw, _lean)
+		Kit.sound(own, _was, &"star_beat", -8.0)
+
+
+func _stamp() -> void:
+	var near := _nearest(live_foes_near(STAMP_REACH))
+	last_struck = near
+	if shown:
+		Fx.stamp(_field as Node3D, _was, _yaw, near, _lean)
+	_shake(Vector3(0.1, 0, 1), 0.16, 0.35, 0.1)
+	_blows(0, near, c_main, null)
+	Kit.sound(own, _was, &"shield_quake", -3.0)
+
+
+## The next spear is drawn back, if anyone is there to take it.
+func _thrust() -> void:
+	if _held():
+		return
+	_aim = _choose(REACH)
+	if _aim == null:
+		return
+	if is_instance_valid(figure):
+		figure.thrust(thrown % 4)
+	else:
+		_poke()
+	thrown += 1
+	_hit_at = clock + Figure.HIT
+	_next = clock + EVERY
+	Kit.sound(own, _was, [&"fire", &"mech_steam", &"mech_zap", &"star_beat"][(thrown - 1) % 4], -9.0)
+
+
+func _strike(index: int) -> void:
+	var el := index % 4
+	var target := _aim.get_ref() as Node3D if _aim != null else null
+	if not Kit.valid(caster, by_hero, target):
+		_aim = _choose(REACH)
+		target = _aim.get_ref() as Node3D if _aim != null else null
+	if target != null:
+		_turn(1.0, 60.0)
+	var front := Vector3(sin(_yaw), 0, cos(_yaw))
+	var in_fan: Array[Node3D] = []
+	var beside: Array[Node3D] = []
+	for foe: Node3D in Kit.foes(caster, by_hero):
+		var gap := _gap(foe)
+		if gap > REACH:
 			continue
-		var yaw := atan2(-d.x, -d.z)
-		g.add(K2.mesh("bolt"), K2.GLOW, BOLT.merged({"mode": 13, "gain": 0.85}), Vector3.UP * 0.25, Vector3(0.7, length / 9.0, 0.7), Vector3(-PI / 2, yaw, 0), fall + 0.02 * float(k % 5), 0.32,
-			{"fin": 0.01, "fout": 0.12})
-	for foe in live:
-		var f := root(foot(foe), 1.0, "VajraHit")
-		if f:
-			f.add(K2.mesh("bolt"), K2.GLOW, BOLT.merged({"mode": 13, "gain": 0.8}), Vector3.UP * 0.1, Vector3(0.6, 0.45, 0.6), Vector3(0, 0.6, 0), fall + 0.05, 0.25,
-				{"fin": 0.01, "fout": 0.1})
+		var way := Kit.flat(foe.global_position - caster.global_position)
+		if gap <= CLOSE or way.length() < 0.1 or front.angle_to(way.normalized()) <= Fx.ARC:
+			in_fan.append(foe)
+		elif el == 2:
+			beside.append(foe)
+	var hit := _nearest(in_fan, target)
+	if el == 2:
+		# Lightning jumps from whom it struck to who stands near them.
+		for foe in _nearest(beside):
+			if hit.size() >= ChaturSkillData.MAX_FOES:
+				break
+			for from in hit:
+				if Kit.flat(foe.global_position - from.global_position).length() <= JUMP + Kit.body(foe):
+					hit.append(foe)
+					break
+	last_struck = hit
+	if shown:
+		var neck := _was + front * 2.0 + Vector3.UP * 3.6
+		var tip := _was + front * 6.0 + Vector3.UP * 2.6
+		if is_instance_valid(figure):
+			neck = figure.to_global(figure.necks[el])
+			tip = figure.to_global(figure.points[el])
+		Fx.thrust(_field as Node3D, el, _was, _yaw, neck, tip, REACH, hit, _lean)
+	elif VfxBudget.can_decorate() and own:
+		Fx.hits(_field as Node3D, hit, el, 0.0, true)
+	_shake(front, 0.05, 0.16, 0.0)
+	_blows(index + 1, hit, Fx.HUES[el], hit[0] if not hit.is_empty() else null)
+	Kit.sound(own, _was, [&"fire", &"moon_chime", &"thunder", &"star_beat"][el], -7.0)
 
 
-static func _erawan() -> Mesh:
-	var b := K2.Build.new()
-	b.ball(Vector3(0, 3.1, -0.8), Vector3(2.3, 1.85, 2.7), IVORY, IVORY_SHADE, 16, 9)
-	for leg in [Vector3(-1.35, 0, 0.75), Vector3(1.35, 0, 0.75), Vector3(-1.3, 0, -2.2), Vector3(1.3, 0, -2.2)]:
-		b.tube([leg + Vector3.UP * 2.6, leg + Vector3.UP * 1.2, leg + Vector3.UP * 0.05], [0.72, 0.66, 0.7], 10, IVORY, IVORY_SHADE)
-		b.emit = 0.35
-		b.ball(leg + Vector3.UP * 0.55, Vector3(0.78, 0.16, 0.78), GOLDC, GOLD_DEEP, 10, 3)
-		b.emit = 0.0
-	b.tube([Vector3(0, 3.3, -3.3), Vector3(0, 2.4, -3.75), Vector3(0, 1.4, -3.7)], [0.16, 0.1, 0.05], 5, IVORY, IVORY_SHADE)
-	b.ball(Vector3(0, 4.35, -0.9), Vector3(2.0, 0.42, 1.95), CLOTH, CLOTH.darkened(0.35), 14, 4)
-	b.emit = 0.4
-	b.tube(_ring(Vector3(0, 4.05, -0.9), 2.08, 1.98, 18), [0.11], 5, GOLDC, GOLDC)
-	b.ball(Vector3(0, 4.75, -0.9), Vector3(1.25, 0.32, 1.15), GOLDC, GOLD_DEEP, 12, 4)
-	for k in 6:
-		var a := TAU * float(k) / 6.0
-		b.ball(Vector3(sin(a) * 1.95, 3.85, -0.9 + cos(a) * 1.85), Vector3(0.16, 0.22, 0.16), Color("ff4a5a"), GOLDC, 6, 3)
-	b.emit = 0.0
-	for h in [[Vector3(0, 4.05, 1.75), 1.12, 0.0], [Vector3(-1.75, 3.6, 1.25), 0.98, -1.0], [Vector3(1.75, 3.6, 1.25), 0.98, 1.0]]:
-		_head(b, h[0], h[1], h[2])
-	return b.commit()
+## The four spears go forward; what flies off them meets [member _burst_at].
+func _loose() -> void:
+	var front := Vector3(sin(_yaw), 0, cos(_yaw))
+	_burst_at = _was + front * 9.5
+	if is_instance_valid(figure):
+		figure.release()
+		Fx.beams(_field as Node3D, _was + front * 2.6 + Vector3.UP * 3.7, _burst_at + front * 1.2 + Vector3.UP * 0.8, 0.1, 1.25)
+	else:
+		_poke()
+	Kit.sound(own, _was, SkillSound.star_beat(0), -2.0)
 
 
-static func _ring(c: Vector3, rx: float, rz: float, n: int) -> Array:
-	var out := []
-	for k in n + 1:
-		var a := TAU * float(k) / float(n)
-		out.append(c + Vector3(sin(a) * rx, 0, cos(a) * rz))
+func _last() -> void:
+	var target := _aim.get_ref() as Node3D if _aim != null else null
+	var near := _nearest(live_foes_near(ChaturSkillData.REACH), target if Kit.valid(caster, by_hero, target) else null)
+	last_struck = near
+	if shown:
+		Fx.burst(_field as Node3D, _was, _yaw, _burst_at, ChaturSkillData.REACH, near, _lean)
+	if own:
+		var cam := SkillFeel._camera(caster)
+		if cam:
+			cam.feel_shake(Vector3(sin(_yaw), 0, cos(_yaw)), ThirdPersonCamera.FEEL_MAX_OFFSET, 0.6, 0.12)
+			cam.feel_punch(3.0)
+	_blows(_beats.size() - 1, near, Fx.HUES[3], null)
+	Kit.sound(own, _was, &"thunder", -3.0)
+	Kit.sound(own, _was, &"shield_quake", -2.0)
+
+
+# ---------------------------------------------------------------------------
+# Blows
+# ---------------------------------------------------------------------------
+## Blow [param index] of BEATS on each of [param foes]; [param main] also takes the normal
+## attacks a thrust stands for.
+func _blows(index: int, foes: Array[Node3D], color: Color, main: Node3D) -> void:
+	var beat: Array = _beats[index]
+	var share := float(beat[1])
+	var fx := _fx(int(beat[2]))
+	for foe in foes:
+		if not Kit.valid(caster, by_hero, foe):
+			continue
+		var key := foe.get_instance_id()
+		dealt[key] = float(dealt.get(key, 0.0)) + share
+		if not key in marked:
+			marked.append(key)
+		Kit.deal(caster, by_hero, foe, total_mult * share + (plain_mult() if foe == main else 0.0), color, Kit.strike(skill, fx))
+
+
+## The normal attacks one thrust stands for: those the caster would have thrown in the FORM
+## at its speed now, shared by the THRUSTS, in the skill's own terms (Hero._deal and
+## Companion._deal bring a skill down by SKILL_POWER, a Rival's blow is taken as it is).
+func plain_mult() -> float:
+	var attack: Dictionary
+	var pause := 0.7
+	var haste := 1.0
+	if caster is Hero:
+		attack = Game.class_attack()
+		pause = float(attack.interval) * (1.0 - (caster as Hero)._haste())
+		haste = AscendBuffsB.attack_rate((caster as Hero)._buffs)
+	elif caster is Companion:
+		attack = (caster as Companion).data.attack
+		pause = float(attack.interval) * 1.05
+		haste = AscendBuffsB.attack_rate((caster as Companion)._book.buffs)
+	elif caster is Rival:
+		var rival := caster as Rival
+		attack = rival.class_data.attack
+		pause = float(attack.interval) * ((1.0 - rival.haste()) if rival.faithful else lerpf(1.6, 1.0, rival.difficulty))
+		haste = AscendBuffsB.attack_rate(rival._buff_art.buffs)
+	var mult := float(attack.get("mult", 0.0)) * FORM * haste / maxf(pause, 0.2) / THRUSTS
+	return mult if caster is Rival else mult / HeroStats.SKILL_POWER
+
+
+# ---------------------------------------------------------------------------
+# Whom, and which way
+# ---------------------------------------------------------------------------
+## Metres from the giant's middle to the foe's edge.
+func _gap(foe: Node3D) -> float:
+	return Kit.flat(foe.global_position - caster.global_position).length() - Kit.body(foe)
+
+
+## [param first] and the nearest of the rest, as many as one blow may strike.
+func _nearest(foes: Array[Node3D], first: Node3D = null) -> Array[Node3D]:
+	var out := foes.duplicate()
+	out.sort_custom(func(a: Node3D, b: Node3D) -> bool:
+		if a == first or b == first:
+			return a == first and b != first
+		return _gap(a) < _gap(b))
+	if out.size() > ChaturSkillData.MAX_FOES:
+		out.resize(ChaturSkillData.MAX_FOES)
 	return out
 
 
-static func _head(b: GodRangedKit.Build, c: Vector3, r: float, side: float) -> void:
-	b.ball(c, Vector3(r * 0.95, r, r * 0.92), IVORY, IVORY_SHADE, 12, 7)
-	for e: float in [-1.0, 1.0]:
-		var ear := c + Vector3(e * r * 0.95, 0.05, -r * 0.35)
-		b.ball(ear, Vector3(r * 0.62, r * 0.82, r * 0.14), IVORY.darkened(0.04), Color("f2c4c0"), 10, 5)
-	var curl := side if side != 0.0 else 0.0
-	var root_p := c + Vector3(0, -r * 0.35, r * 0.75)
-	var path := [root_p, root_p + Vector3(curl * 0.1, -r * 1.0, r * 0.35), root_p + Vector3(curl * 0.25, -r * 2.0, r * 0.45), root_p + Vector3(curl * 0.6, -r * 2.55, r * 0.95), root_p + Vector3(curl * 0.8, -r * 2.35, r * 1.35)]
-	b.tube(path, [r * 0.42, r * 0.34, r * 0.25, r * 0.18, r * 0.13], 9, IVORY, IVORY_SHADE)
-	for e: float in [-1.0, 1.0]:
-		var t0 := c + Vector3(e * r * 0.38, -r * 0.55, r * 0.7)
-		b.emit = 0.2
-		b.cone(t0, t0 + Vector3(e * r * 0.3, -r * 0.35, r * 1.05), r * 0.13, 6, Color("fffaf0"), Color("fff6d8"))
-		b.emit = 0.0
-	for e: float in [-1.0, 1.0]:
-		b.ball(c + Vector3(e * r * 0.42, r * 0.12, r * 0.8), Vector3.ONE * r * 0.1, Color("1a1a2a"), Color("1a1a2a"), 6, 3)
-	b.emit = 0.45
-	b.ball(c + Vector3(0, r * 0.35, r * 0.78), Vector3(r * 0.5, r * 0.4, r * 0.14), GOLDC, GOLD_DEEP, 10, 4)
-	b.ball(c + Vector3(0, r * 0.38, r * 0.9), Vector3.ONE * r * 0.12, Color("ff3a4a"), Color("ff3a4a"), 6, 3)
-	var top := c + Vector3(0, r * 0.82, -r * 0.05)
-	b.ball(top, Vector3(r * 0.52, r * 0.22, r * 0.52), GOLDC, GOLD_DEEP, 10, 4)
-	b.tube([top, top + Vector3.UP * r * 0.55, top + Vector3.UP * r * 1.05, top + Vector3.UP * r * 1.5], [r * 0.4, r * 0.28, r * 0.17, 0.02], 8, GOLDC, Color("fff0a6"))
-	for k in 3:
-		b.ball(top + Vector3.UP * r * (0.3 + 0.38 * float(k)), Vector3(r * (0.42 - 0.1 * float(k)), r * 0.07, r * (0.42 - 0.1 * float(k))), Color("fff0a6"), GOLD_DEEP, 8, 2)
-	b.emit = 0.0
+## Its caster's own target when that is in reach, else the nearest foe there.
+func _choose(reach: float) -> WeakRef:
+	var target: Variant = caster.get("_victim" if caster is Rival else "target")
+	if caster is Rival and not is_instance_valid(target):
+		target = (caster as Rival).hero
+	if is_instance_valid(target) and Kit.valid(caster, by_hero, target) and _gap(target) <= reach and target in Kit.foes(caster, by_hero):
+		return weakref(target)
+	var best: Node3D = null
+	for foe: Node3D in Kit.foes(caster, by_hero):
+		if _gap(foe) <= reach and (best == null or _gap(foe) < _gap(best)):
+			best = foe
+	return weakref(best) if best != null else null
 
 
-static func _indra() -> Mesh:
-	var b := K2.Build.new()
-	var x := Vector3(1, 0, 0)
-	var z := Vector3(0, 0, 1)
-	var seat := Vector3(0, 5.0, -0.85)
-	b.tube([seat + Vector3(-0.85, 0.15, 0.45), seat + Vector3(0, 0.12, 0.65), seat + Vector3(0.85, 0.15, 0.45)], [0.32, 0.36, 0.32], 8, GOLDC, GOLD_DEEP)
-	b.ball(seat + Vector3(0, 0.25, 0.05), Vector3(0.85, 0.35, 0.65), Color("e6b23a"), GOLD_DEEP, 10, 4)
-	b.emit = 0.15
-	b.loft([
-		[seat + Vector3(0, 0.35, 0), x * 0.62, z * 0.42, GOLD_DEEP],
-		[seat + Vector3(0, 1.0, 0), x * 0.56, z * 0.4, GOLDC],
-		[seat + Vector3(0, 1.6, 0), x * 0.72, z * 0.46, GOLDC],
-		[seat + Vector3(0, 1.95, 0), x * 0.6, z * 0.4, Color("fff0a6")],
-		[seat + Vector3(0, 2.1, 0), x * 0.2, z * 0.2, SKIN]], 12)
-	b.emit = 0.3
-	b.tube([seat + Vector3(-0.6, 1.55, 0.35), seat + Vector3(0, 1.05, 0.48), seat + Vector3(0.6, 0.65, 0.3)], [0.1], 6, SAPPHIRE, SAPPHIRE)
-	b.emit = 0.0
-	var head := seat + Vector3(0, 2.5, 0.02)
-	b.tube([seat + Vector3(0, 1.95, 0), head], [0.17, 0.17], 8, SKIN, SKIN)
-	b.ball(head, Vector3(0.42, 0.47, 0.42), SKIN, SKIN_DEEP, 12, 7)
-	for e: float in [-1.0, 1.0]:
-		b.ball(head + Vector3(e * 0.15, 0.05, 0.37), Vector3(0.07, 0.05, 0.03), Color("1a1a2a"), Color("1a1a2a"), 6, 3)
-	b.emit = 0.45
-	b.ball(head + Vector3(0, 0.12, 0.4), Vector3(0.05, 0.06, 0.03), Color("ffe080"), Color("ffe080"), 5, 3)
-	b.tube(_ring(head + Vector3(0, 0.3, 0), 0.44, 0.44, 14), [0.07], 5, GOLDC, GOLDC)
-	var crown := head + Vector3(0, 0.38, -0.02)
-	b.tube([crown, crown + Vector3.UP * 0.4, crown + Vector3.UP * 0.85, crown + Vector3.UP * 1.35, crown + Vector3.UP * 1.95], [0.4, 0.3, 0.2, 0.11, 0.015], 10, GOLDC, Color("fff4c0"))
-	for k in 4:
-		var y := 0.2 + 0.38 * float(k)
-		b.ball(crown + Vector3.UP * y, Vector3(0.38 - 0.08 * float(k), 0.06, 0.38 - 0.08 * float(k)), Color("fff4c0"), GOLD_DEEP, 8, 2)
-	for e: float in [-1.0, 1.0]:
-		b.cone(head + Vector3(e * 0.42, 0.05, -0.05), head + Vector3(e * 0.72, 0.55, -0.12), 0.1, 4, GOLDC, Color("fff4c0"))
-	for e: float in [-1.0, 1.0]:
-		var sh := seat + Vector3(e * 0.78, 1.82, 0)
-		b.ball(sh, Vector3(0.36, 0.24, 0.32), GOLDC, GOLD_DEEP, 8, 4)
-		b.cone(sh + Vector3(e * 0.2, 0.05, 0), sh + Vector3(e * 0.65, 0.4, 0), 0.14, 4, GOLDC, Color("fff4c0"))
-	b.emit = 0.0
-	var ls := seat + Vector3(-0.82, 1.7, 0)
-	b.tube([ls, ls + Vector3(-0.35, -0.7, 0.2), ls + Vector3(-0.15, -1.25, 0.55)], [0.18, 0.16, 0.14], 8, SKIN, SKIN_DEEP)
-	b.ball(ls + Vector3(-0.15, -1.3, 0.6), Vector3.ONE * 0.18, SKIN, SKIN_DEEP, 8, 4)
-	var rs := seat + Vector3(0.82, 1.7, 0)
-	var elbow := rs + Vector3(0.6, 0.85, 0.15)
-	var hand := Vector3(1.62, 8.75, -0.35) + Vector3.DOWN * 0.35
-	b.tube([rs, elbow, hand], [0.19, 0.16, 0.14], 8, SKIN, SKIN_DEEP)
-	b.emit = 0.4
-	for p in [elbow + Vector3.DOWN * 0.05, hand + Vector3.DOWN * 0.25]:
-		b.ball(p, Vector3(0.2, 0.1, 0.2), GOLDC, GOLD_DEEP, 8, 3)
-	b.emit = 0.0
-	b.ball(hand, Vector3.ONE * 0.2, SKIN, SKIN_DEEP, 8, 4)
-	return b.commit()
+## Stunned: it does not strike.
+func _held() -> bool:
+	return caster is Rival and float((caster as Rival)._stun) > 0.0
 
 
-static func _vajra() -> Mesh:
-	var b := K2.Build.new()
-	b.emit = 0.55
-	b.ball(Vector3.ZERO, Vector3(0.2, 0.26, 0.2), Color("9cc8ff"), SAPPHIRE, 10, 5)
-	for e: float in [-1.0, 1.0]:
-		var up := Vector3.UP * e
-		b.ball(up * 0.3, Vector3(0.26, 0.09, 0.26), GOLDC, GOLD_DEEP, 10, 3)
-		b.tube([up * 0.3, up * 0.48], [0.13, 0.22], 8, GOLDC, GOLDC)
-		var tip := up * 1.12
-		b.cone(up * 0.45, tip, 0.11, 6, GOLDC, Color("fff6d0"))
-		for k in 4:
-			var a := TAU * float(k) / 4.0 + PI * 0.25
-			var out := Vector3(cos(a), 0, sin(a))
-			var path := GodRangedKit.Build.bezier(up * 0.48 + out * 0.18, up * 0.78 + out * 0.48, tip * 0.96, 6)
-			b.tube(path, [0.06, 0.055, 0.045, 0.035, 0.025, 0.018, 0.01], 5, GOLDC, Color("fff6d0"))
-	b.emit = 0.0
-	return b.commit()
+func _turn(delta: float, rate: float) -> void:
+	var way := Kit.facing(caster)
+	var target := _aim.get_ref() as Node3D if _aim != null else null
+	if target != null and Kit.valid(caster, by_hero, target) and (_hit_at >= 0.0 or _phase >= 2 or _pace < 0.5 or clock < _next):
+		var to := Kit.flat(target.global_position - caster.global_position)
+		if to.length() > 0.2:
+			way = to.normalized()
+	_yaw = lerp_angle(_yaw, atan2(way.x, way.z), 1.0 - exp(-rate * delta))
 
 
-static func _spear() -> Mesh:
-	var b := K2.Build.new()
-	b.emit = 0.75
-	b.cone(Vector3(0, 0.75, 0), Vector3.ZERO, 0.16, 6, Color("8cc0ff"), Color("ffffff"))
-	for e: float in [-1.0, 1.0]:
-		b.tube(GodRangedKit.Build.bezier(Vector3(e * 0.08, 0.8, 0), Vector3(e * 0.36, 0.6, 0), Vector3(e * 0.24, 0.12, 0), 5), [0.06, 0.05, 0.04, 0.03, 0.02, 0.01], 5, Color("8cc0ff"), Color("eaf4ff"))
-	b.emit = 0.4
-	b.ball(Vector3(0, 0.85, 0), Vector3(0.2, 0.1, 0.2), GOLDC, GOLD_DEEP, 8, 3)
-	b.emit = 0.1
-	b.tube([Vector3(0, 0.9, 0), Vector3(0, 3.4, 0)], [0.055, 0.05], 6, GOLDC, GOLD_DEEP)
-	b.emit = 0.4
-	b.ball(Vector3(0, 3.42, 0), Vector3.ONE * 0.09, GOLDC, GOLD_DEEP, 6, 3)
-	return b.commit()
+func _move(delta: float) -> void:
+	var now := Kit.flat(caster.global_position) + Vector3.UP * caster.global_position.y
+	if delta > 0.0:
+		_pace = lerpf(_pace, minf(Kit.flat(now - _was).length() / delta, 12.0), 1.0 - exp(-10.0 * delta))
+	_was = now
+	mid = Kit.flat(now)
+	if _phase < 3:
+		_turn(delta, 14.0 if _hit_at >= 0.0 else 9.0)
+
+
+func _place(delta: float) -> void:
+	if not is_instance_valid(figure):
+		return
+	figure.position = _was if _phase < 4 else figure.position
+	figure.rotation.y = _yaw
+	figure.speed = _pace if _pace > 0.6 and _phase < 2 else 0.0
+	var back := clampf(_pace * 0.09, 0.0, 0.8)
+	figure.wind = Vector3(0, 0.15 * back, -0.25 - back)
+	if clock < STAMP + 0.1:
+		figure.build = clampf(clock / (STAMP - 0.06), 0.0, 1.0)
+	elif clock >= BREAK:
+		figure.build = 1.0 + clampf((clock - BREAK) / (GONE - BREAK), 0.0, 1.0)
+	# Each spear lights as its hand closes on it; all blaze while they are drawn back.
+	var blaze := smoothstep(GATHER, LAST - 0.3, clock) * (1.0 - smoothstep(LAST, BREAK, clock)) * 0.8
+	for i in 4:
+		var on := smoothstep(0.34 + 0.09 * i, 0.46 + 0.09 * i, clock)
+		var struck_now := 0.0
+		if thrown > 0 and (thrown - 1) % 4 == i:
+			struck_now = 0.7 * (1.0 - smoothstep(0.0, 0.45, clock - (_next - EVERY + Figure.DRAW))) * smoothstep(0.0, Figure.DRAW, clock - (_next - EVERY))
+		figure.kindle[i] = on + maxf(struck_now, blaze) + 0.9 * exp(-pow((clock - 0.5 - 0.09 * i) / 0.1, 2.0))
+	figure.glow = maxf(0.75 * (1.0 - smoothstep(0.45, STAMP + 0.35, clock)), maxf(blaze * 0.32, smoothstep(BREAK - 0.25, BREAK + 0.1, clock)))
+	figure.tick(delta)
+
+
+# ---------------------------------------------------------------------------
+# The caster's body, its mount, the camera
+# ---------------------------------------------------------------------------
+func _hide_caster(on: bool) -> void:
+	if on:
+		if not is_instance_valid(figure) or not is_instance_valid(caster):
+			return
+		var visual := MuayThai.visual_of(caster)
+		if visual != null and is_instance_valid(visual) and visual.visible:
+			visual.visible = false
+			_hidden = weakref(visual)
+		return
+	var body := _hidden.get_ref() as Node3D if _hidden != null else null
+	_hidden = null
+	if body != null and is_instance_valid(body):
+		body.visible = true
+
+
+## A giant does not ride (Hero / Companion / GuildFighter refuse to mount in the form): off
+## its mount now, back on at the end.
+func _step_down() -> void:
+	if caster.has_method("is_riding") and caster.has_method("dismount") and bool(caster.call("is_riding")):
+		_riding = true
+		caster.call("dismount")
+
+
+## An AI whose giant is not drawn stabs with its own spear.
+func _poke() -> void:
+	var visual := MuayThai.visual_of(caster)
+	if visual == null or not is_instance_valid(visual) or not visual.is_inside_tree():
+		return
+	var attack: Dictionary = ClassData.get_class_data(&"lancer").get("attack", {})
+	var clips: Array = attack.get("anims", [])
+	if not clips.is_empty():
+		visual.action(String(clips[thrown % clips.size()]), 1.2)
+
+
+## The camera eases back and up while the giant stands; the name plate clears its crest;
+## windows open in the giant over the foes it covers.
+func _view(delta: float) -> void:
+	var hero := caster as Hero
+	var k := smoothstep(0.0, STAMP, clock) * (1.0 - smoothstep(BREAK, BREAK + 0.7, clock))
+	if _cam == null and is_instance_valid(hero.camera_rig):
+		_cam = weakref(hero.camera_rig)
+	if _plate == null and is_instance_valid(hero._name_plate):
+		_plate = weakref(hero._name_plate)
+	_frame(k, lerpf(CAMERA_BACK, CAMERA_LAST, smoothstep(GATHER, GATHER + 0.8, clock)))
+	if not is_instance_valid(figure):
+		return
+	_look -= delta
+	if _look <= 0.0:
+		_look = 0.15
+		_covered = _covers() if stamped and _phase in [1, 2] else {}
+	_open_windows(delta)
+
+
+func _frame(k: float, far := CAMERA_BACK) -> void:
+	var cam := _cam.get_ref() as ThirdPersonCamera if _cam != null else null
+	if cam != null and is_instance_valid(cam):
+		cam.height_offset += CAMERA_LIFT * k - _cam_lift
+		_cam_lift = CAMERA_LIFT * k
+		# The zoom has its limits: only what it really moved is given back.
+		var before := float(cam._target_distance)
+		cam.zoom(-(far * k - _cam_back))
+		_cam_back += float(cam._target_distance) - before
+	var plate := _plate.get_ref() as Label3D if _plate != null else null
+	if plate != null and is_instance_valid(plate):
+		plate.position.y += PLATE_LIFT * k - _plate_lift
+		_plate_lift = PLATE_LIFT * k
+
+
+## The foes the giant hides from the player's camera, near enough to matter.
+func _covers() -> Dictionary:
+	var out := {}
+	var camera := get_viewport().get_camera_3d()
+	if camera == null:
+		return out
+	var eye := camera.global_position
+	for foe in _nearest(live_foes_near(ChaturSkillData.REACH), _aim.get_ref() as Node3D if _aim != null else null):
+		var to := Kit.hit_point(foe)
+		var run := Kit.flat(to - eye)
+		var t := Kit.flat(_was - eye).dot(run) / maxf(run.length_squared(), 0.01)
+		if t <= 0.0 or t >= 0.99:
+			continue
+		var at := eye.lerp(to, t)
+		if Kit.flat(at - _was).length() < 1.7 + Kit.body(foe) and at.y - _was.y < 7.0:
+			out[foe.get_instance_id()] = foe
+			if out.size() >= 3:
+				break
+	return out
+
+
+func live_foes_near(reach: float) -> Array[Node3D]:
+	var out: Array[Node3D] = []
+	for foe: Node3D in Kit.foes(caster, by_hero):
+		if _gap(foe) <= reach:
+			out.append(foe)
+	return out
+
+
+## A window eases open over each covered foe and shut again behind it.
+func _open_windows(delta: float) -> void:
+	var camera := get_viewport().get_camera_3d()
+	for id: int in _covered:
+		if not _windows.has(id) and _windows.size() < 4:
+			_windows[id] = 0.0
+	figure.windows.clear()
+	for id: int in _windows.keys():
+		var foe := instance_from_id(id) as Node3D
+		var open := move_toward(float(_windows[id]), 1.0 if _covered.has(id) and is_instance_valid(foe) else 0.0, delta * 3.5)
+		if open <= 0.0 or camera == null or not is_instance_valid(foe) or not foe.is_inside_tree():
+			_windows.erase(id)
+			continue
+		_windows[id] = open
+		var at := Kit.hit_point(foe)
+		if camera.is_position_behind(at):
+			continue
+		var view := camera.get_viewport().get_visible_rect().size
+		var spot := camera.unproject_position(at) / view
+		var wide := (0.85 + Kit.body(foe)) / (2.0 * tan(deg_to_rad(camera.fov) * 0.5) * maxf(-(camera.global_transform.affine_inverse() * at).z, 1.0))
+		figure.windows.append(Vector4(spot.x, spot.y, wide, open))
+
+
+func _shake(way: Vector3, much: float, seconds: float, down: float) -> void:
+	if own:
+		var cam := SkillFeel._camera(caster)
+		if cam:
+			cam.feel_shake(way, much, seconds, down)
+
+
+## The held breath: the field dims a little until the spears go.
+func _dusk() -> void:
+	if not own or not is_instance_valid(_field):
+		return
+	var layer := CanvasLayer.new()
+	layer.name = "ChaturTint"
+	layer.layer = 5
+	var tint := ColorRect.new()
+	tint.name = "Tint"
+	tint.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	tint.set_anchors_preset(Control.PRESET_FULL_RECT)
+	var mul := CanvasItemMaterial.new()
+	mul.blend_mode = CanvasItemMaterial.BLEND_MODE_MUL
+	tint.material = mul
+	tint.color = Color.WHITE
+	layer.add_child(tint)
+	_field.add_child(layer)
+	_tint = weakref(layer)
+	var tw := layer.create_tween()
+	tw.tween_property(tint, "color", Color(0.66, 0.66, 0.84), 0.5).set_trans(Tween.TRANS_QUAD)
+	tw.tween_interval(maxf(LAST - GATHER - 0.7, 0.05))
+	tw.tween_property(tint, "color", Color.WHITE, 0.4)
+	tw.tween_callback(layer.queue_free)
+
+
+## Everything borrowed goes back, once.
+func _give_back() -> void:
+	if _given:
+		return
+	_given = true
+	WarGod.leave(caster, self)
+	_hide_caster(false)
+	_frame(0.0)
+	var layer := _tint.get_ref() as Node if _tint != null else null
+	if is_instance_valid(layer):
+		layer.queue_free()
+	if _riding and is_instance_valid(caster) and caster.is_inside_tree() and not caster.is_queued_for_deletion():
+		if caster is Hero:
+			(caster as Hero).ride(true)
+		elif caster.has_method("ride") and not (caster.has_method("is_dead") and caster.call("is_dead")):
+			caster.call("ride", true)
+
+
+func _end() -> void:
+	_give_back()
+	super()
+
+
+func _exit_tree() -> void:
+	_give_back()
+	super()

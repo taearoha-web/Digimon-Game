@@ -29,7 +29,7 @@ const IDS := {
 const NAMES := {
 	&"warrior": "ดาบราชันโลกันตร์", &"muaythai": "พยัคฆ์เพลิงล้างกัลป์", &"priest": "พรหมรังสีจตุรพักตร์",
 	&"gunslinger": "อสนีบาตพิฆาตสวรรค์", &"archer": "ครุฑมรกตถล่มฟ้า", &"summoner": "นาคราชเจ็ดเศียร",
-	&"lunar": "จันทรเทวีจุติ", &"lancer": "วชิระอินทราพิโรธ", &"mage": "มหาเวทอนันตจักรวาล",
+	&"lunar": "จันทรเทวีจุติ", &"lancer": "ร่างเทพสงครามสี่กร", &"mage": "มหาเวทอนันตจักรวาล",
 	&"assassin": "เคียวมัจจุราชเงา", &"bard": "คีตาคนธรรพ์สวรรค์", &"defender": "จตุโลกบาลผนึกฟ้า",
 	&"darklord": "บัลลังก์พญายมราช", &"mechanic": "จักรวิษณุกรรม", &"parasol": "เมขลาล่อแก้ว",
 }
@@ -42,7 +42,7 @@ const SCENES := {
 	&"archer": "พญาครุฑมรกตยักษ์กางปีก ขนครุฑศรมรกตโปรยลง 3 ระลอก แล้วครุฑโฉบดิ่งลงกลางผนึก",
 	&"summoner": "นาคราชเจ็ดเศียรผุดจากวังวนสมุทร เศียรนาคฉกลง 3 ระลอก แล้วคลื่นยักษ์ถล่มทั้งผนึก",
 	&"lunar": "จันทรเทวียักษ์ลอยเหนือสนาม ใบมีดเสี้ยวจันทร์หมุนกวาด 3 ระลอก แล้วจันทร์เพ็ญดวงยักษ์ร่วงลงกลางผนึก",
-	&"lancer": "เทพอินทราชูวชิระเหนือช้างเอราวัณ หอกสายฟ้าพุ่งลง 3 ระลอก แล้ววชิระยักษ์ฟาดลงกลางผนึก",
+	&"lancer": "แปลงร่างเป็นเทพสงครามเกราะทองสี่กร แทงหอกไฟ น้ำแข็ง สายฟ้า และแสงสลับกัน แล้วแทงหอกทั้งสี่พร้อมกันส่งท้าย",
 	&"mage": "วงเวทอนันต์ซ้อนกันหลายชั้น ลูกเวทธาตุถล่ม 3 ระลอก แล้วดาวเวทยักษ์ระเบิดเป็นซูเปอร์โนวา",
 	&"assassin": "มัจจุราชเงายักษ์ยกเคียว เงาเคียวตัดผ่าน 3 ระลอก แล้วเคียวยักษ์ตวัดผ่าทั้งผนึก",
 	&"bard": "เหล่าคนธรรพ์บรรเลงบนฟ้า วงคลื่นเสียงตัวโน้ตกระหน่ำ 3 ระลอก แล้วคอร์ดสวรรค์ระเบิดเป็นคลื่นใหญ่",
@@ -54,11 +54,16 @@ const SCENES := {
 
 ## A class whose skill has a shape of its own (ChaturUlt.stage_*: no seal, no four pillars, no
 ## three waves): its blows in order, [seconds after the release, share of the whole
-## multiplier, which of its two FX it carries (0 or 1)]. The shares add up to 1.
+## multiplier, which of its FX it carries (its place in FX)]. The shares add up to 1.
 const BEATS := {
+	# The stamp, twelve thrusts (fire, ice, lightning, light in turn), the last fourfold one
+	# (chatur_indra_vajra.gd runs them by its own clock: a thrust waits for a foe in reach).
+	&"lancer": [[0.8, 0.12, 0], [1.37, 0.04, 2], [2.03, 0.04, 3], [2.69, 0.04, 4], [3.35, 0.04, 5], [4.01, 0.04, 2], [4.67, 0.04, 3], [5.33, 0.04, 4],
+		[5.99, 0.04, 5], [6.65, 0.04, 2], [7.31, 0.04, 3], [7.97, 0.04, 4], [8.63, 0.04, 5], [10.3, 0.4, 1]],
 }
 ## What such a skill does, in its own words (desc).
 const HOW := {
+	&"lancer": "แปลงร่างเป็นเทพสงครามเกราะทองสี่กร ร่างสูงสามเท่าตัว ถือหอกสี่ธาตุ นาน 10 วิ • ลงสนามกระทืบพื้น ศัตรูในระยะ 6 เมตรโดน 12% ของพลังสกิล (มึน 0.8 วิ) • แทงหอกเองแทนการโจมตีปกติ ทุก 0.66 วิ เมื่อมีศัตรูในระยะ 8.5 เมตร สูงสุด 12 ครั้ง ครั้งละ 4% โดนทุกตัวตรงหน้า วนหอกไฟ (ติดไฟ 3 วิ) น้ำแข็ง (ช้าลง 1.5 วิ) สายฟ้า (กระโดดต่อไปหาตัวข้างเคียง) และแสง (เกราะแตก 20% นาน 6 วิ) เป้าหมายหลักโดนแรงตีปกติของช่วงนั้นรวมไปด้วย • ก่อนหมดเวลาแทงหอกทั้งสี่พร้อมกัน ศัตรูรอบตัว 12 เมตรโดน 40% (มึน 1.5 วิ เกราะแตก 30% นาน 10 วิ) • แต่ละครั้งโดนศัตรูสูงสุด 12 ตัว ระหว่างแปลงร่างใช้สกิลอื่นและยาได้ แต่ขี่สัตว์ไม่ได้",
 }
 
 const FX := {
@@ -69,7 +74,8 @@ const FX := {
 	&"archer": [{"slow": 1.0}, {"stun": 1.5, "shred": [0.3, 10.0]}],
 	&"summoner": [{"slow": 1.5}, {"stun": 2.0, "shred": [0.25, 8.0]}],
 	&"lunar": [{"slow": 1.0}, {"stun": 2.5, "shred": [0.25, 8.0]}],
-	&"lancer": [{"slow": 1.0}, {"stun": 1.5, "shred": [0.3, 10.0]}],
+	# The lancer: the stamp, the last thrust, then the four spears.
+	&"lancer": [{"stun": 0.8}, {"stun": 1.5, "shred": [0.3, 10.0]}, {"burn": [0.3, 3.0]}, {"slow": 1.5}, {}, {"shred": [0.2, 6.0]}],
 	&"mage": [{"burn": [0.3, 3.0], "slow": 1.0}, {"stun": 1.5, "shred": [0.25, 8.0]}],
 	&"assassin": [{"burn": [0.4, 6.0]}, {"stun": 1.5, "shred": [0.35, 10.0]}],
 	&"bard": [{"slow": 1.5}, {"stun": 2.5, "shred": [0.2, 8.0]}],
@@ -83,7 +89,7 @@ const COLORS := {
 	"chatur_infernal_sovereign": ["ff2a40", "fff0c8", "3a0610"], "chatur_kalpa_tiger": ["ff8a1a", "fff2c0", "4a1606"],
 	"chatur_brahma_radiance": ["ffd93d", "ffffff", "6a4a10"], "chatur_thunderbolt": ["b0ff2a", "f8ffe0", "1a3a08"],
 	"chatur_emerald_garuda": ["2ad04a", "f0ffe8", "063a14"], "chatur_naga_king": ["1ab8a6", "e8fffb", "04302c"],
-	"chatur_moon_goddess": ["6ad0ff", "f4fbff", "10284a"], "chatur_indra_vajra": ["3a78ff", "f0f6ff", "0a1a5a"],
+	"chatur_moon_goddess": ["6ad0ff", "f4fbff", "10284a"], "chatur_indra_vajra": ["ffc02e", "fff8dc", "14246e"],
 	"chatur_infinite_arcana": ["9a48ff", "f6eeff", "1e0a4a"], "chatur_shadow_reaper": ["e02aa0", "ffe6f6", "24041c"],
 	"chatur_gandharva": ["ffa8e0", "fff8fc", "5a1a4a"], "chatur_four_guardians": ["a8d8ff", "ffffff", "1a3060"],
 	"chatur_lord_yama": ["d0183a", "ffb8b0", "140208"], "chatur_vishvakarman": ["ffb43c", "fff4d8", "3a2008"],
