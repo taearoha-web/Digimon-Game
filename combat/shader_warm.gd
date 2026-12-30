@@ -55,6 +55,10 @@ const MESH_SHADERS: Array[String] = [
 	"res://shaders/quake_rock.gdshader",
 	"res://shaders/quake_cloud.gdshader",
 	"res://shaders/quake_light.gdshader",
+	# The Bard's สายพิณตัดฟ้า (combat/chatur_ult/_sky_harp.gd): frames, strings, crescents.
+	"res://shaders/chatur_harp_frame.gdshader",
+	"res://shaders/chatur_harp_strings.gdshader",
+	"res://shaders/chatur_harp_blades.gdshader",
 	# Its golden dragon (combat/ascend_ult/_sky_dragon.gd): body, halo and sparks, shadow.
 	"res://shaders/ascend_sky_dragon.gdshader",
 	"res://shaders/ascend_sky_dragon_aura.gdshader",
@@ -168,6 +172,8 @@ const INSTANCED_SHADERS: Array[String] = [
 	"res://shaders/god_solid.gdshader",
 	"res://shaders/god_glow.gdshader",
 	"res://shaders/god_veil.gdshader",
+	# สายพิณตัดฟ้า's cuts, notes, petals and knots.
+	"res://shaders/chatur_harp_bits.gdshader",
 	"res://shaders/skill_toon.gdshader",
 	"res://shaders/parasol_paper.gdshader",
 	"res://shaders/parasol_petal.gdshader",
