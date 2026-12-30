@@ -897,7 +897,7 @@ func _begin_slam() -> void:
 	get_tree().create_timer(1.2).timeout.connect(func():
 		_winding = false
 		BossCast.release_on(self)
-		if _dead:
+		if _dead or iced():
 			return
 		VfxKit.shockwave(get_parent(), center + Vector3(0, 0.1, 0), color, radius)
 		BattleVfx.burst(get_parent(), center + Vector3(0, 0.4, 0), color, 36, 1.4)

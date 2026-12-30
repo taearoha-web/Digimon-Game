@@ -227,6 +227,12 @@ func _host() -> void:
 	check(not status.is_empty() and (status[-1].data.sa as Array).size() == 4 and int(status[-1].data.sa[0]) == war.score[0], "host: the status carries all four guilds' falls")
 	if not status.is_empty():
 		host_status = status[-1].data
+	# An AI mage's ice (chatur_infinite_arcana) closes on the partner: told to its own game.
+	var partner := Online.remote_node("p2") as RemotePlayer
+	partner.ice_hold(ChaturSkillData.ICE)
+	await seconds(0.3)
+	var ices := link.events("ice_you")
+	check(ices.size() == 1 and String(ices[0].data.to) == "p2" and is_equal_approx(float(ices[0].data.s), ChaturSkillData.ICE), "host: the ice on the partner goes to its own game (%s)" % str(ices))
 	war.score[1] = 7
 	war.captures[2] = 1
 	war.castle_owner = 2
@@ -297,6 +303,11 @@ func _member() -> void:
 	foe.take_hit(120, false, Color.WHITE, zone.hero)
 	await seconds(0.3)
 	check(link.frames("ent_hit").any(func(f): return int(f.eid) == eid and String(f.zone) == String(room)), "member: a hit on the foe goes to the host")
+	zone.hero._invulnerable_until = 0
+	Online._dispatch({"t": "ent_event", "zone": String(room), "eid": 0, "ev": "ice_you", "from": "p1", "data": {"to": "p3", "s": 10.0}})
+	check(not zone.hero.iced(), "member: ice meant for another player leaves this hero alone")
+	Online._dispatch({"t": "ent_event", "zone": String(room), "eid": 0, "ev": "ice_you", "from": "p1", "data": {"to": "me", "s": 500.0}})
+	check(is_equal_approx(zone.hero.ice_left(), ChaturSkillData.ICE * 0.4), "member: an AI mage's ice holds this hero 4 s, never more (%.1f)" % zone.hero.ice_left())
 	Online._dispatch({"t": "ent_event", "zone": String(room), "eid": eid, "ev": "dead", "from": "p1", "data": {"killer": "me", "share": {}}})
 	check(foe.is_dead() and war.hero_kills == 1, "member: its kill counts for it")
 	var results: Array = []
