@@ -204,6 +204,9 @@ static var dealing_other := false
 ## numbers lean to that colour (fire orange, ice blue, holy gold, dark violet...);
 ## alpha 0 leaves the usual colours.
 static var number_tint := Color(0, 0, 0, 0)
+## Set round one light hit of a skill that lands many ("number_size" in the skill, Hero._deal):
+## its number is drawn this much smaller and does not bounce.
+static var number_scale := 1.0
 ## Share of the element colour in a tinted number (the black edge keeps it readable).
 const TINT_SHARE := 0.55
 static var _bounce_next := false
@@ -248,7 +251,7 @@ static func damage_number(parent: Node3D, pos: Vector3, text: String, taken: boo
 	if not other and size < 0.75 and _floating_active > 26:
 		return null
 	var color := DAMAGE_TAKEN if taken else DAMAGE_DEALT
-	size *= NUMBER_SIZE
+	size *= NUMBER_SIZE * (1.0 if text.ends_with("!") else number_scale)
 	if other:
 		size *= OTHERS_SIZE
 		color = color.lerp(Color(0.75, 0.72, 0.68), 0.25)
@@ -261,6 +264,9 @@ static func damage_number(parent: Node3D, pos: Vector3, text: String, taken: boo
 		if number_tint.a > 0.0:
 			color = CRIT_COLOR.lerp(number_tint, 0.3)
 			size *= 1.12
+		if number_scale < 1.0:
+			size *= number_scale
+			_bounce_next = false
 	elif not taken and number_tint.a > 0.0:
 		color = DAMAGE_DEALT.lerp(number_tint, TINT_SHARE)
 	return _spawn_text(parent, pos, text, color, size, DAMAGE_OUTLINE, DAMAGE_OUTLINE_WIDTH, damage_font(), 2 if other else 1)

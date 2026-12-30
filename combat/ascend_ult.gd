@@ -80,9 +80,9 @@ static func handles(skill: Dictionary) -> bool:
 
 
 static func lead(skill: Dictionary) -> float:
-	if ChaturSkillData.is_chatur(skill):
-		return ChaturSkillData.LEAD
 	var script := script_for(skill)
+	if ChaturSkillData.is_chatur(skill):
+		return float(script.call("lead", skill)) if script != null else ChaturSkillData.LEAD
 	if script != null:
 		for m in script.get_script_method_list():
 			if String(m.name) == "lead":

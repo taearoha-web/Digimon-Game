@@ -2032,8 +2032,10 @@ func _deal_now(mob: Mob, mult: float, color: Color, vfx: StringName, melee: bool
 	# The hero's skill numbers lean to the skill's element (SkillFeel / BattleVfx).
 	if not skill.is_empty():
 		BattleVfx.number_tint = SkillWeight.FLASH.get(SkillWeight.element(skill), Color(0, 0, 0, 0))
+	BattleVfx.number_scale = float(skill.get("number_size", 1.0))
 	var killed := mob.take_hit(amount, crit, color, self)
 	BattleVfx.number_tint = Color(0, 0, 0, 0)
+	BattleVfx.number_scale = 1.0
 	_leech(amount)
 	ClassRoles.after_hit(self, mob, amount)
 	## ★500 buff: crown_of_dual_realms — the hit sets dark fire (AscendBuffsB).
