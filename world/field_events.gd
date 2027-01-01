@@ -41,6 +41,9 @@ const FEATURE_TIMES := 10.0
 const FEATURE_CAP := 0.5
 const CAPPED: Array[StringName] = [&"sky_dragon_isle", &"heaven_realm", &"underworld"]
 
+## Where the decoration of the levelling maps stands over the main way (x).
+const ARCHES: Array[float] = [-54.0, -47.0, -8.0, 14.0, 46.0, 53.0]
+
 static var _spots := {}
 static var _rates := {}
 
@@ -196,6 +199,13 @@ static func _ground(zone: StringName) -> Dictionary:
 		var r := Zone.HUNT_RADIUS
 		paths = [PackedVector2Array([Vector2(-r, 0), Vector2(-20, 4), Vector2(0, -2), Vector2(26, 6), Vector2(r, 0)])]
 		keep = [Vector3(-r + 8.0, 0, 16.0), Vector3(r - 8.0, 0, 14.0), Vector3(30, 26, 14.0)]
+		# The arches and gates over the way (world/decor): a chest under one would be hidden.
+		for x: float in ARCHES:
+			for i in paths[0].size() - 1:
+				var a: Vector2 = paths[0][i]
+				var b: Vector2 = paths[0][i + 1]
+				if x >= a.x and x < b.x:
+					keep.append(Vector3(x, lerpf(a.y, b.y, (x - a.x) / (b.x - a.x)), 6.0))
 	else:
 		paths = layout.paths
 		keep = [Vector3(layout.spawn.x, layout.spawn.z, 14.0), Vector3(layout.exit.x, layout.exit.z, 10.0), Vector3(layout.boss_pos.x, layout.boss_pos.z, 15.0)]
@@ -828,11 +838,11 @@ func _tell(t: float) -> void:
 	var place := String(zone._camps[int(current.camp) % zone._camps.size()].get("name", ""))
 	var text := ""
 	match String(current.kind):
-		"chest": text = "หีบสมบัติโผล่ใกล้%s ล้มผู้เฝ้าแล้วเดินเข้าไปเปิดได้เลย เหลือเวลา %s" % [place, time]
-		"horde": text = "ฝูงบุก! มอนสเตอร์มารวมฝูงที่%s ปราบให้หมดใน %s" % [place, time]
+		"chest": text = "หีบสมบัติโผล่ใกล้%s ล้มผู้เฝ้าแล้วเปิดได้เลย เหลือ %s" % [place, time]
+		"horde": text = "ฝูงบุกที่%s ปราบให้หมดใน %s" % [place, time]
 		"leader":
 			var who := _all(LEADER)
-			text = "%s ปรากฏตัวที่%s เหลือเวลา %s" % [String(who[0].template.name) if not who.is_empty() else String(NAMES.leader), place, time]
+			text = "%s โผล่ที่%s เหลือ %s" % [String(who[0].template.name) if not who.is_empty() else String(NAMES.leader), place, time]
 	Game.world_chat.emit("เหตุการณ์", text, COLORS[String(current.kind)])
 
 
@@ -859,8 +869,16 @@ func _place_chest() -> void:
 	chest.rotation.y = snappedf(atan2(-current.spot.x, -current.spot.y), PI * 0.25)
 	zone.add_child(chest)
 	_lid = chest_art(chest)
-	VfxKit.loot_beam(chest, COLORS.chest, 7.0)
-	_sign = _make_sign(chest, 2.0, COLORS.chest)
+	# A soft shaft of gold light over it, seen from across the field (one draw).
+	var beam := MeshInstance3D.new()
+	beam.name = "Beam"
+	beam.mesh = VfxKit._column_mesh()
+	beam.material_override = VfxKit.column_material(COLORS.chest, Color("fff0b8"), 0.7)
+	beam.scale = Vector3(0.55, 6.5, 0.55)
+	beam.position.y = 0.9
+	beam.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	chest.add_child(beam)
+	_sign = _make_sign(chest, 2.15, COLORS.chest)
 	_set_sign(NAMES.chest)
 
 
@@ -879,6 +897,7 @@ func _tick_chest() -> void:
 func _open_chest() -> void:
 	var at := chest.global_position
 	_sign.visible = false
+	(chest.get_node("Beam") as Node3D).visible = false
 	var tween := _lid.create_tween()
 	tween.tween_property(_lid, "rotation:x", deg_to_rad(-108.0), 0.55).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
 	VfxKit.pillar(zone, at + Vector3(0, 0.5, 0), COLORS.chest, 4.5, 0.8, 0.9, Color("fff0b8"))
@@ -953,8 +972,14 @@ static func leader_hp(id: StringName) -> float:
 	return float(LEADER_HP.get(id, 12.0))
 
 
-const SOFT := {}
-const LEADER_HP := {}
+## By tests/tools/class_dps_probe (the three hitting classes in the map's gear, one foe).
+const LEADER_HP := {
+	&"meadow": 22.0, &"dark_forest": 30.0, &"desert": 38.0, &"snow": 38.0, &"volcano": 36.0, &"graveyard": 32.0,
+	&"swamp": 28.0, &"storm": 31.0, &"sky": 38.0, &"abyss": 50.0, &"void": 62.0,
+	&"dawn_forest": 27.0, &"crystal_valley": 24.0, &"sky_citadel": 24.0, &"eclipse_realm": 28.0,
+	&"lotus_sanctum": 27.0, &"drowned_abyss": 37.0, &"sky_dragon_isle": 18.0, &"heaven_realm": 17.0, &"underworld": 1.0,
+}
+const SOFT := {&"underworld": 0.25}
 
 
 ## Makes `m` (set up, not in the tree yet; META and ROLE set) what it is in the event. A
@@ -1141,8 +1166,8 @@ func help_for(player: FieldPlayer) -> Mob:
 
 ## --- Art (own-made, one mesh each, built once) ---------------------------------------------------
 
-const WOOD := Color("8a4a2c")
-const WOOD_LOW := Color("5c2e20")
+const WOOD := Color("c06a3c")
+const WOOD_LOW := Color("8a4a2e")
 const TRIM := Color("ffc94a")
 
 

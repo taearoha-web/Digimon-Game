@@ -40,7 +40,7 @@ func _ready() -> void:
 		if String(e.kind) == kind:
 			break
 		t = float(e.start)
-	WorldPresence.clock_offset = float(e.start) + 20.0 - WorldPlayers.now()
+	WorldPresence.clock_offset = float(e.start) - 600.0 - WorldPlayers.now()
 	main = (load("res://scenes/main.tscn") as PackedScene).instantiate()
 	add_child(main)
 	await _wait(0.5)
@@ -65,6 +65,9 @@ func _ready() -> void:
 	var zone: Zone = main.zone
 	var hero: Hero = zone.hero
 	hero._invulnerable_until = Time.get_ticks_msec() + 3600000
+	# (The event begins once the map stands: building it takes minutes on a slow machine.)
+	WorldPresence.clock_offset = float(e.start) + 2.0 - WorldPlayers.now()
+	await _wait(2.5)
 	var node := FieldEvents.of(zone)
 	await _shot("%s_%s_far" % [id, kind])
 	await _wait(3.0)
@@ -79,7 +82,7 @@ func _ready() -> void:
 		node.mobs[0].provoke(false)
 		await _wait(1.3)
 	await _shot("%s_%s" % [id, kind])
-	var mini := main.hud.find_children("*", "Minimap", true, false)
+	var mini: Array = main.hud.find_children("*", "Minimap", true, false)
 	if not mini.is_empty():
 		var r: Rect2 = (mini[0] as Control).get_global_rect()
 		var k := float(get_viewport().get_texture().get_width()) / get_viewport().get_visible_rect().size.x

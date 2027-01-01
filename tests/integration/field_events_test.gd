@@ -443,7 +443,7 @@ func _leader() -> void:
 		var plain := MonsterData.get_monster(m.monster_id)
 		check(String(m.template.name) == "จ่าฝูง" + String(plain.name) and float(m.template.height) > float(plain.height) * 1.25, "%s: %s, bigger" % [id, String(m.template.name)])
 		check(m.get_node_or_null("LeaderCrown") != null and m.get_node_or_null("LeaderRing") != null and not m.is_boss, "%s: crowned" % id)
-		check(m.max_hp > int(MonsterData.stats_for(m.monster_id, m.level).hp) * 2, "%s: %d HP" % [id, m.max_hp])
+		check(m.max_hp >= int(float(MonsterData.stats_for(m.monster_id, m.level).hp) * (1.0 if id == &"underworld" else 10.0)), "%s: %d HP" % [id, m.max_hp])
 		var moves: Array = m.get_meta("fevent_moves")
 		check(moves.size() == 2 and moves.all(func(k: String) -> bool: return MobAttack.MOB_MOVES.has(k) or StarMoves.knows({"behavior": k, "elite": false})), "%s: two telegraphed moves %s" % [id, str(moves)])
 		check(said.size() == 1 and String(said[0]).contains("จ่าฝูง") and String(node.mark().kind) == "leader", "%s: told and marked" % id)
