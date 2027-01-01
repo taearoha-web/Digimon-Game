@@ -10,6 +10,7 @@ var trainer: SkillTrainer
 var storage: StorageScreen
 var warp: WarpScreen
 var town_map: TownMapScreen
+var _hunt_shop: Node
 var pvp_screen: PvpScreen
 var guildwar_screen: GuildWarScreen
 var guild_screen: GuildScreen
@@ -120,6 +121,8 @@ func _ready() -> void:
 	town_map.jump_chosen.connect(_town_jump)
 	town_map.walk_chosen.connect(_town_walk)
 	warp.town_map_requested.connect(func(): town_map.open_map(zone, "warp"))
+	warp.keeper_requested.connect(_go_to_keeper)
+	warp.hunt_shop_requested.connect(_open_hunt_shop)
 	hud.town_map_requested.connect(func():
 		if not _screen_open():
 			player_card.close_card()
@@ -689,6 +692,8 @@ func _close_screens_on_death() -> void:
 		trainer.close_trainer()
 	if storage != null and storage.is_open:
 		storage.close_storage()
+	if _hunt_shop != null and bool(_hunt_shop.get("is_open")):
+		_hunt_shop.call("close_screen")
 	if warp != null and warp.is_open:
 		warp.close_warp()
 	if town_map != null and town_map.is_open:
@@ -759,6 +764,27 @@ func _town_jump(place: Dictionary) -> void:
 	_traveling = false
 
 
+## "ไปหาผู้เฝ้า…" on the world map: to the keeper of `place` (TownGuide), home first when the
+## hero is out on another map.
+func _go_to_keeper(place: String) -> void:
+	if zone == null or not zone.is_town:
+		await go(&"town", false, true)
+	var there := TownGuide.place(place)
+	if not there.is_empty():
+		_town_jump(there)
+
+
+## The hunt points' exchange of map `id` (HuntPointsView), over the world map.
+func _open_hunt_shop(id: StringName) -> void:
+	const VIEW := "res://ui/hunt_points_view.gd"
+	if not ResourceLoader.exists(VIEW):
+		return
+	if _hunt_shop == null:
+		_hunt_shop = (load(VIEW) as Script).new()
+		add_child(_hunt_shop)
+	_hunt_shop.call("open", id)
+
+
 ## "เดินไป" on the town map: the hero walks there by itself, the gold arrow before it.
 func _town_walk(place: Dictionary) -> void:
 	if _in_town_free():
@@ -793,7 +819,7 @@ func _open_menu(tab: StringName) -> void:
 func _screen_open() -> bool:
 	return menu.is_open or shop.is_open or trainer.is_open or storage.is_open or warp.is_open or town_map.is_open or pvp_screen.is_open or guildwar_screen.is_open \
 		or guild_screen.is_open or registry.is_open or tower_screen.is_open or (raid_screen != null and raid_screen.is_open) or (dungeon_screen != null and dungeon_screen.is_open) or (pet_screen != null and pet_screen.is_open) or dialog.is_open or trade_screen.is_open or _traveling \
-		or (online_screen != null and online_screen.is_open) or (online_stall != null and online_stall.is_open) or (friends_screen != null and friends_screen.is_open)
+		or (_hunt_shop != null and bool(_hunt_shop.get("is_open"))) or (online_screen != null and online_screen.is_open) or (online_stall != null and online_stall.is_open) or (friends_screen != null and friends_screen.is_open)
 
 
 ## A screen the player presses things in is up: their answers show there (ToastLayer).

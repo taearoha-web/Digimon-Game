@@ -45,8 +45,8 @@ func _gate_and_travel() -> void:
 		check(ZoneData.access_reason(ID, 100, stars) == "", "%d stars enter" % stars)
 	check(ZoneData.access_reason(ID, 100, 250).contains("300"), "the lock names the 300 stars it needs (%s)" % ZoneData.access_reason(ID, 100, 250))
 	var route := WarpScreen.destinations()
-	check(route[-1] == ID and route[-2] == DrownedAbyssData.ID, "the warp list ends with the abyss then the isle")
-	check(StringName(ZoneData.get_zone(DrownedAbyssData.ID).next) == ID and StringName(z.prev) == DrownedAbyssData.ID and String(z.next) == "", "travel chain: abyss <-> isle, and the chain ends here")
+	check(route.find(ID) == route.find(DrownedAbyssData.ID) + 1 and route.find(HeavenRealmData.ID) == route.find(ID) + 1, "on the warp map: the abyss, the isle, then the heaven realm")
+	check(StringName(ZoneData.get_zone(DrownedAbyssData.ID).next) == ID and StringName(z.prev) == DrownedAbyssData.ID and StringName(z.next) == HeavenRealmData.ID, "travel chain: abyss <-> isle -> heaven realm")
 	Game.new_profile(&"darklord", "Isle QA")
 	Game.profile.level = 100
 	Game.paragon()["level"] = 299
@@ -460,7 +460,7 @@ func _in_game() -> void:
 	check(zone.hero != null and zone.get_node_or_null("SkyIsleArt") != null, "the zone builds the isle")
 	var spawn: Vector3 = SkyIsleArt.layout().spawn
 	check(zone.hero.global_position.distance_to(spawn) < 6.0, "the hero arrives on the terrace")
-	check(zone.portals.size() == 1 and StringName(zone.portals[0].to) == DrownedAbyssData.ID, "one portal, back to the abyss")
+	check(zone.portals.size() == 2 and StringName(zone.portals[0].to) == DrownedAbyssData.ID and StringName(zone.portals[1].to) == HeavenRealmData.ID, "two portals: back to the abyss, on to the heaven realm")
 	check(zone.npcs.any(func(n): return n.role == "warp"), "a warp crystal at the entrance")
 	var mobs := get_tree().get_nodes_in_group("mobs")
 	check(mobs.size() >= 40, "the camps are populated (%d)" % mobs.size())

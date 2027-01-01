@@ -114,10 +114,11 @@ func _ready() -> void:
 		check(after.y - before.y <= OBJECT_TOLERANCE, "%s: %d objects left behind after %d open/close passes" % [name, after.y - before.y, PASSES])
 		stray = int(Performance.get_monitor(Performance.OBJECT_ORPHAN_NODE_COUNT)) - stray
 		check(stray <= 0, "%s: %d nodes outside the tree after %d passes" % [name, stray, PASSES])
-	# A row that breaks off while it is built is not in the list (and stays behind for good).
+	# Every map has its mark on the picture, and every challenge its tile.
 	main.warp.open_warp()
-	var rows: int = main.warp._list.get_children().filter(func(n: Node) -> bool: return not n.is_queued_for_deletion()).size()
-	check(rows == WarpScreen.destinations().size() + 5, "every place of the warp map has its row, the town map too (%d)" % rows)
+	check(main.warp.map.boxes.size() == WarpScreen.destinations().size(), "every place of the warp map has its mark (%d)" % main.warp.map.boxes.size())
+	main.warp.show_view("trial")
+	check(main.warp._tile_of.size() == WarpChallenges.ORDER.size(), "every challenge has its tile (%d)" % main.warp._tile_of.size())
 	main.warp.close_warp()
 	await _esc_closes()
 	print("UI REOPEN LEAK: %d checks, %d failures" % [checks, failures.size()])

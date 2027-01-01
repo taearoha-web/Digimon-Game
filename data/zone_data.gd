@@ -243,9 +243,11 @@ static func ensure() -> void:
 	# The ★300 field lies beyond the abyss.
 	ZONES[DrownedAbyssData.ID]["next"] = SkyIsleData.ID
 	ZONES[SkyIsleData.ID] = SkyIsleData.zone()
-	# ดินแดนเทวาลัย (★300 toward ★500): entered from the abyss's side portal or the warp
-	# crystal, outside the travel chain (HeavenRealmData).
+	# Then ดินแดนเทวาลัย (★300 toward ★500; the abyss's side portal leads there too) and ยมโลก,
+	# so that the chain is the travel order of the plan (MapPlan.order).
+	ZONES[SkyIsleData.ID]["next"] = HeavenRealmData.ID
 	ZONES[HeavenRealmData.ID] = HeavenRealmData.zone()
+	ZONES[HeavenRealmData.ID]["next"] = UnderworldData.ID
 	ZONES[UnderworldData.ID] = UnderworldData.zone()
 	# The world boss's map, open at the fox's hours (FoxShrineData).
 	ZONES[FoxShrineData.ID] = FoxShrineData.zone()

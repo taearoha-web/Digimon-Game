@@ -46,9 +46,9 @@ func _gate_and_travel() -> void:
 	check(ZoneData.access_reason(ID, 99, 300) != "", "below Lv.100 cannot enter")
 	for stars in [300, 400, 500]:
 		check(ZoneData.access_reason(ID, 100, stars) == "", "%d stars enter" % stars)
-	check(StringName(z.prev) == DrownedAbyssData.ID and String(z.next) == "", "its way back leads to the abyss")
+	check(StringName(z.prev) == SkyIsleData.ID and StringName(z.next) == UnderworldData.ID, "between the isle and the underworld")
 	var route := WarpScreen.destinations()
-	check(not route.has(ID) and route[-1] == SkyIsleData.ID, "the travel chain is unchanged (the realm is a side destination)")
+	check(route.slice(-3) == [SkyIsleData.ID, ID, UnderworldData.ID], "the travel chain: the isle, the realm, the underworld")
 	check(HeavenRealmData.sign_text() == "ดินแดนเทวาลัย • ดาว 300 ขึ้นไป", "the sign reads ดินแดนเทวาลัย • ดาว 300 ขึ้นไป")
 	check(bool(z.divine_region) and bool(z.heaven_loot) and not bool(z.get("endgame_loot", false)) and not bool(z.get("sky_isle_loot", false)), "its own loot table, ★-field rules")
 	check(z.camps.size() >= 6 and z.camps.size() <= 7, "six or seven camps (%d)" % z.camps.size())
@@ -324,7 +324,7 @@ func _in_game() -> void:
 	await get_tree().physics_frame
 	check(zone.hero != null and zone.get_node_or_null("HeavenRealmArt") != null, "the zone builds the realm")
 	check(zone.hero.global_position.distance_to(HeavenRealmArt.layout().spawn) < 6.0, "the hero arrives at the gate")
-	check(zone.portals.size() == 1 and StringName(zone.portals[0].to) == DrownedAbyssData.ID, "one portal, back to the abyss")
+	check(zone.portals.size() == 2 and StringName(zone.portals[0].to) == SkyIsleData.ID and StringName(zone.portals[1].to) == UnderworldData.ID, "two portals: back to the isle, on to the underworld")
 	check(zone.npcs.any(func(n): return n.role == "warp"), "a warp crystal at the entrance")
 	var mobs := get_tree().get_nodes_in_group("mobs")
 	check(mobs.size() >= 50, "the camps are populated (%d)" % mobs.size())

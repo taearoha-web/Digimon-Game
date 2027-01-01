@@ -3,7 +3,7 @@ extends Node
 ## and quarter has its pin or its place on the picture, no pin covers another or leaves the
 ## picture on any screen, a finger on a pin takes that place and one on a quarter that quarter,
 ## "ไปทันที" sets the hero down beside it as a warp does (the others see one, not a slide) and
-## "เดินไป" walks it there; the warp crystal's list leads to it; nothing of it is left open or
+## "เดินไป" walks it there; the warp crystal's page leads to it; nothing of it is left open or
 ## in memory once closed, and the hero's fall closes it.
 ## godot --headless --path . res://tests/integration/town_map_test.tscn
 const SCREENS := [Vector2i(1334, 750), Vector2i(1558, 720), Vector2i(1280, 720), Vector2i(1280, 960)]
@@ -66,9 +66,9 @@ func _opens() -> void:
 	main.warp.open_warp()
 	var row: Button = null
 	for b in main.warp.find_children("*", "Button", true, false):
-		if (b as Button).text == "เปิดแผนที่":
+		if (b as Button).text == "แผนที่เมือง":
 			row = b
-	check(row != null, "the warp crystal's list has the town map")
+	check(row != null, "the warp crystal's page has the town map")
 	if row != null:
 		row.pressed.emit()
 		check(main.town_map.is_open and not main.warp.is_open, "which opens in its place")
