@@ -2160,6 +2160,9 @@ func _repair_item(item: Dictionary) -> void:
 	if Star350Gear.is_item(item):
 		level_cap = maxi(level_cap, Star350Gear.LEVEL)
 		item[Star350Gear.KEY] = 1
+	# The dragon tomb's later rings and amulets are up to ★400 (DungeonData.TIERS).
+	if DungeonData.is_gear(item):
+		level_cap = maxi(level_cap, DungeonData.top_gear_level())
 	if item.has("level") and int(item.level) > level_cap:
 		item["level"] = level_cap
 	for key in ["count", "rarity", "level", "price", "plus"]:
@@ -2762,10 +2765,10 @@ func tower_reroll_wings(item: Dictionary) -> String:
 	return "ok"
 
 
-## "gear": a Lv.100 piece of legendary-or-better gear (the shard shop's only buy).
+## "gear": a Lv.100 piece of legendary-or-better gear; else one of TowerData.OFFERS.
 func tower_buy(kind: String) -> String:
 	if kind != "gear":
-		return "ไม่มีสินค้านี้"
+		return TowerData.exchange(kind, rng)
 	var cost := TowerData.COST_GEAR
 	if int(tower().shards) < cost:
 		return "ผลึกไม่พอ (ต้องใช้ %d)" % cost

@@ -20,7 +20,8 @@ extends RefCounted
 ## Rewards: gold, EXP, forge jewels and the dungeon-only material เกล็ดมังกรโบราณ
 ## (SCALE: 1-3 a clear, FIRST_WEEK_SCALES for the week's first clear), exchanged at the
 ## keeper for dungeon-only gear anyone can wear (SHOP: the amulet เครื่องรางมังกร and the
-## ring แหวนเขี้ยวมังกร, Lv.120 mythic, better than field drops of their level). A clear
+## ring แหวนเขี้ยวมังกร, Lv.120 mythic, better than field drops of their level; from
+## MapPlan.OPEN_UNIX also SHOP_LATER's for ★120, ★250 and ★400 and the later sets' cores). A clear
 ## under FAST_SECONDS earns the title ผู้พิชิตสุสานมังกร (Achievements). The best clear
 ## time a week is ranked (DungeonRanking). Not in ZoneData.ZONES: entered from the keeper.
 
@@ -75,6 +76,30 @@ const SHOP := [
 	{"id": "feather", "name": "ขนนก x2", "cost": 3, "kind": "jewel", "jewel": "feather", "count": 2, "desc": "ขนนกสำหรับตีปีก 100 ดาว"},
 	{"id": "chaos", "name": "เพชรชาออส x3", "cost": 2, "kind": "jewel", "jewel": "chaos", "count": 3, "desc": "เพชรชาออสสำหรับตีบวก +10 ขึ้นไป"},
 ]
+## The later stages' goods, on the shelf from MapPlan.OPEN_UNIX (shop): `stars` is what the
+## hero must have to buy it. The rings and amulets of TIERS cost by their tier; the forge's
+## materials let the scales keep their use at every stage (no one sells for more than the
+## scales would).
+const SHOP_LATER := [
+	{"id": "charm_120", "name": "เครื่องรางมังกรเงิน", "cost": 16, "kind": "gear", "slot": "amulet", "stars": 120, "desc": "ดีกว่าสร้อยดาว 100 ทั่วไป ใส่ได้ทุกอาชีพ (ไม่นับเซต)"},
+	{"id": "fang_120", "name": "แหวนเขี้ยวมังกรเงิน", "cost": 14, "kind": "gear", "slot": "ring", "stars": 120, "desc": "ดีกว่าแหวนดาว 100 ทั่วไป ใส่ได้ทุกอาชีพ (ไม่นับเซต)"},
+	{"id": "charm_250", "name": "เครื่องรางมังกรทอง", "cost": 30, "kind": "gear", "slot": "amulet", "stars": 250, "desc": "รองจากสร้อยชุดเซต 250 ดาว ใส่ได้ทุกอาชีพ (ไม่นับเซต)"},
+	{"id": "fang_250", "name": "แหวนเขี้ยวมังกรทอง", "cost": 26, "kind": "gear", "slot": "ring", "stars": 250, "desc": "รองจากแหวนชุดเซต 250 ดาว ใส่ได้ทุกอาชีพ (ไม่นับเซต)"},
+	{"id": "charm_400", "name": "เครื่องรางมังกรสวรรค์", "cost": 45, "kind": "gear", "slot": "amulet", "stars": 400, "desc": "รองจากสร้อยชุดมังกรฟ้า 350 ดาว ใส่ได้ทุกอาชีพ (ไม่นับเซต)"},
+	{"id": "fang_400", "name": "แหวนเขี้ยวมังกรสวรรค์", "cost": 40, "kind": "gear", "slot": "ring", "stars": 400, "desc": "รองจากแหวนชุดมังกรฟ้า 350 ดาว ใส่ได้ทุกอาชีพ (ไม่นับเซต)"},
+	{"id": "lotus", "name": "เกล็ดบัวดารา", "cost": 2, "kind": "jewel", "jewel": "lotus_scale", "count": 1, "stars": 200, "desc": "สำหรับแหวนและสร้อยชุดเซต 250 ดาว"},
+	{"id": "core", "name": "แก่นเทพหลอมเซต", "cost": 4, "kind": "jewel", "jewel": "set_core", "count": 1, "stars": 200, "desc": "สำหรับหลอมชุดเซต 250 ดาว"},
+	{"id": "heaven", "name": "แก่นเทวาลัย", "cost": 5, "kind": "jewel", "jewel": "heaven_core", "count": 1, "stars": 300, "desc": "สำหรับอัปเกรดเป็นชุดเทวาลัย 500 ดาว"},
+	{"id": "chatur", "name": "แก่นอาชีพจตุรเทพ", "cost": 8, "kind": "jewel", "jewel": "chatur_core", "count": 1, "stars": 500, "desc": "สำหรับหลอมชุดจตุรเทพ"},
+]
+## The later rings' and amulets' stats, by their stars: the piece they stand just under and
+## the share of its stats they roll. ★120: the ordinary ★100 star piece (its rare mythic one,
+## StarProgression.MYTHIC_ROLL_MIN up, is better); ★250: the 250★ set's; ★400: the ★350 set's.
+const TIERS := {
+	120: {"under": "star", "roll": [1.005, 1.03], "price": 90000},
+	250: {"under": "set", "roll": [0.86, 0.90], "price": 180000},
+	400: {"under": "sky", "roll": [0.92, 0.95], "price": 300000},
+}
 ## The dungeon gear is this much better than a mythic field drop of its level.
 const GEAR_EDGE := 1.35
 const TRASH_POOL: Array[StringName] = [&"void_golem", &"rift_stalker", &"tentacle_horror", &"nova_drake"]
@@ -265,15 +290,42 @@ static func pack_plan(pack_no: int, rng: RandomNumberGenerator) -> Array[StringN
 
 # --- Rewards ------------------------------------------------------------------------
 
-## The clear's rewards: {gold, exp, items: [item], first_week: bool, scales: int}.
-static func rewards(level: int, stars: int, first_week: bool, rng: RandomNumberGenerator) -> Dictionary:
+## The jewels a clear pays at each DungeonPay stage from MapPlan.OPEN_UNIX (a goods table,
+## DungeonPay; the scales come on top). Its Lv.30-99 row is never used (★20 to go in).
+const PAY := [
+	{},
+	{"purple": 6, "pink": 4, "chaos": 6},
+	{"purple": 8, "pink": 6, "chaos": 8},
+	{"purple": 10, "pink": 8, "chaos": 10},
+	{"purple": 24, "pink": 13, "chaos": 24},
+]
+const OLD_GOODS := {"purple": 4, "pink": 3, "chaos": 3}
+## Minutes a run takes, and the coins and EXP of a clear as so many times what hunting brings
+## in those minutes (DungeonPay.hunt; the coins by DungeonPay stage, as RaidData.HUNT_GOLD).
+const RUN_MINUTES := 6.0
+const HUNT_GOLD := [0.0, 1.6, 1.5, 1.5, 2.3]
+const HUNT_EXP := 1.75
+
+
+## A clear's jewels for a hero of `level` and `stars` at `t` (now), as a goods table.
+static func goods_for(level: int, stars: int, t := -1.0) -> Dictionary:
+	if not DungeonPay.open(t):
+		return OLD_GOODS
+	return DungeonPay.merged(PAY[DungeonPay.stage_of(level, stars)], OLD_GOODS)
+
+
+## The clear's rewards at `t` (now): {gold, exp, items: [item], first_week: bool, scales: int}.
+static func rewards(level: int, stars: int, first_week: bool, rng: RandomNumberGenerator, t := -1.0) -> Dictionary:
 	var eff := float(level) + float(stars) * 0.45
 	var gold := int(round((9000.0 + eff * eff * 6.0)))
 	var exp_amount := int(round(float(HeroStats.star_need(clampi(stars, 0, Game.PARAGON_MAX - 1))) * 0.3))
+	if DungeonPay.open(t):
+		var hunted := DungeonPay.hunt(level, stars, RUN_MINUTES)
+		gold = maxi(gold, int(round(float(hunted.gold) * float(HUNT_GOLD[DungeonPay.stage_of(level, stars)]))))
+		exp_amount = maxi(exp_amount, int(round(float(hunted.exp) * HUNT_EXP)))
 	var scales := FIRST_WEEK_SCALES if first_week else rng.randi_range(SCALE_MIN, SCALE_MAX)
 	var items: Array = [ItemData.jewel(SCALE, scales)]
-	for id in {"purple": 4, "pink": 3, "chaos": 3}:
-		items.append(ItemData.jewel(id, int({"purple": 4, "pink": 3, "chaos": 3}[id])))
+	items.append_array(DungeonPay.roll(goods_for(level, stars, t), level, stars, &"warrior", rng))
 	if first_week:
 		items.append(ItemData.jewel("feather", 1))
 	return {"gold": gold, "exp": maxi(1, exp_amount), "items": items, "first_week": first_week, "scales": scales}
@@ -290,7 +342,7 @@ static func claim(rng: RandomNumberGenerator, seconds: int, t := -1.0) -> Dictio
 	var first_week := int(flags.get(F_WEEK, -1)) != week
 	flags[F_OPEN] = ""
 	flags[F_WEEK] = week
-	var paid := rewards(int(Game.profile.level), int(Game.paragon().level), first_week, rng)
+	var paid := rewards(int(Game.profile.level), int(Game.paragon().level), first_week, rng, t)
 	Game.add_gold(int(paid.gold))
 	Game.add_exp(int(paid.exp))
 	for item in paid.items:
@@ -331,8 +383,46 @@ static func scales() -> int:
 	return Game.jewel_count(SCALE) if Game.has_profile else 0
 
 
+## What the keeper has on the shelf at `t` (now): SHOP, and from MapPlan.OPEN_UNIX SHOP_LATER.
+static func shop(t := -1.0) -> Array:
+	return SHOP + SHOP_LATER if DungeonPay.open(t) else SHOP
+
+
+## The shelf as the keeper shows it to a hero of `stars`: what it can use best first (the
+## rings and amulets of its stars, then the materials), what it has outgrown after them, what
+## it cannot buy yet last.
+static func shop_for(stars: int, t := -1.0) -> Array:
+	var now: Array = []
+	var past: Array = []
+	var later: Array = []
+	var best := gear_stars_for(stars, t)
+	for e in shop(t):
+		if stars < need_stars(e):
+			later.append(e)
+		elif String(e.kind) == "gear" and need_stars(e) < best:
+			past.append(e)
+		else:
+			now.append(e)
+	now.sort_custom(func(a, b): return need_stars(a) > need_stars(b) if need_stars(a) != need_stars(b) else int(a.cost) > int(b.cost))
+	return now + past + later
+
+
+## The stars of the best ring and amulet on the shelf a hero of `stars` can buy.
+static func gear_stars_for(stars: int, t := -1.0) -> int:
+	var out := MIN_STARS
+	for e in shop(t):
+		if String(e.kind) == "gear" and stars >= need_stars(e):
+			out = maxi(out, need_stars(e))
+	return out
+
+
+## The stars a hero must have to buy a shop entry (the old ones: who may go in may buy).
+static func need_stars(e: Dictionary) -> int:
+	return int(e.get("stars", MIN_STARS))
+
+
 static func shop_entry(id: String) -> Dictionary:
-	for e in SHOP:
+	for e in SHOP + SHOP_LATER:
 		if String(e.id) == id:
 			return e
 	return {}
@@ -357,6 +447,8 @@ static func gear(id: String, rng: RandomNumberGenerator) -> Dictionary:
 	if e.is_empty() or String(e.kind) != "gear":
 		return {}
 	var slot := String(e.slot)
+	if e.has("stars"):
+		return _later_gear(e, rng)
 	var roll := 0.97 + rng.randf() * 0.06
 	var stats := ItemData.tiered_stats(slot, GEAR_LEVEL, 4, 5.0, roll * GEAR_EDGE)
 	if slot == "amulet":
@@ -370,15 +462,48 @@ static func gear(id: String, rng: RandomNumberGenerator) -> Dictionary:
 		GEAR_KEY: String(ID)}
 
 
+## A ring or amulet of TIERS: its stars' level, one roll on every stat of the piece it
+## stands under, for any class and outside every set.
+static func _later_gear(e: Dictionary, rng: RandomNumberGenerator) -> Dictionary:
+	var stars := int(e.stars)
+	var slot := String(e.slot)
+	var tier: Dictionary = TIERS[stars]
+	var stats := under_stats(stars, slot)
+	var roll := rng.randf_range(float(tier.roll[0]), float(tier.roll[1]))
+	for key in stats:
+		stats[key] = snappedf(float(stats[key]) * roll, 0.001) if key == "crit" else int(float(stats[key]) * roll)
+	return {"kind": "equip", "uid": ItemData.make_uid(), "slot": slot, "base": slot, "name": String(e.name), "rarity": 4,
+		"level": MIN_LEVEL + stars, "class": "", "stats": stats, "price": int(tier.price), "plus": 0, GEAR_KEY: String(ID)}
+
+
+## The stats (attack as ATK, which every class fights with) of the piece a TIERS ring or
+## amulet of `stars` stands under.
+static func under_stats(stars: int, slot: String) -> Dictionary:
+	match String(TIERS[stars].under):
+		"star":
+			return StarProgression.tier_stats(slot, 100, StarProgression.ROLL_MAX)
+		"set":
+			return SetGearData.stats_for("warrior", slot)
+		_:
+			return Star350Gear.stats_for("warrior", slot)
+
+
+## The highest Lv. the dungeon's gear has (Game._repair_item keeps a saved one's).
+static func top_gear_level() -> int:
+	return MIN_LEVEL + int(TIERS.keys().max())
+
+
 static func is_gear(item: Dictionary) -> bool:
 	return item.get("kind", "") == "equip" and String(item.get(GEAR_KEY, "")) == String(ID)
 
 
 ## "" when the hero may buy SHOP entry `id` now, else why not.
-static func buy_block(id: String) -> String:
+static func buy_block(id: String, t := -1.0) -> String:
 	var e := shop_entry(id)
-	if e.is_empty():
+	if e.is_empty() or not e in shop(t):
 		return "ไม่มีของชิ้นนี้"
+	if int(Game.paragon().level) < need_stars(e) and e.has("stars"):
+		return "ต้องมีดาว %d ขึ้นไป" % need_stars(e)
 	if scales() < int(e.cost):
 		return "เกล็ดมังกรโบราณไม่พอ (มี %d ต้องใช้ %d)" % [scales(), int(e.cost)]
 	return ""
@@ -386,8 +511,8 @@ static func buy_block(id: String) -> String:
 
 ## Exchanges scales for SHOP entry `id` into the bag (or storage). Returns the item, or
 ## {} when it could not (buy_block).
-static func buy(id: String, rng: RandomNumberGenerator) -> Dictionary:
-	if buy_block(id) != "":
+static func buy(id: String, rng: RandomNumberGenerator, t := -1.0) -> Dictionary:
+	if buy_block(id, t) != "":
 		return {}
 	var e := shop_entry(id)
 	var item := shop_item(id, rng)
