@@ -22,7 +22,8 @@ const EVENTS := "res://world/field_events.gd"
 ## The card's column beside the map (canvas px).
 const SIDE := 424.0
 const PICTURE := 158.0
-const TILE_W := 250.0
+## The challenges stand in rows of this many.
+const TILES := 3
 
 var is_open := false
 var map: WorldMapView
@@ -37,6 +38,7 @@ var _here: Label
 var _tabs := {}
 var _town: Button
 var _chapters: HBoxContainer
+var _foot: Control
 var _trials: TouchScroll
 var _tiles: GridContainer
 var _tile_of := {}
@@ -82,27 +84,27 @@ func _ready() -> void:
 	row.add_child(over)
 	var head := UIUtil.hbox(8)
 	head.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	over.add_child(head)
+	var bar := _plate(head, 14.0)
+	bar.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
+	over.add_child(bar)
 	for tab in [["world", "แผนที่โลก"], ["trial", "ท้าทายพิเศษ"]]:
 		var b := UIUtil.button(tab[1], &"TabButton", Vector2(150, 52))
 		b.pressed.connect(show_view.bind(tab[0]))
 		head.add_child(b)
 		_tabs[tab[0]] = b
-	var plate := UIUtil.panel(&"ChipPanel")
-	plate.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	plate.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	head.add_child(plate)
 	_here = UIUtil.label("", &"SmallLabel")
-	plate.add_child(_here)
+	head.add_child(_here)
 	var gap := UIUtil.spacer(false)
 	gap.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	gap.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	over.add_child(gap)
 	_chapters = UIUtil.hbox(6)
 	_chapters.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	over.add_child(_chapters)
+	_foot = _plate(_chapters)
+	over.add_child(_foot)
 	for ch: Dictionary in MapPlan.CHAPTERS:
 		var b := UIUtil.button(ch.name, &"TabButton", Vector2(0, 46))
+		b.name = String(ch.id)
 		b.add_theme_font_size_override("font_size", 16)
 		b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		b.clip_text = true
@@ -132,6 +134,20 @@ func _ready() -> void:
 	set_process(false)
 
 
+## A dark plate under buttons that lie on the picture: no name of the map shows through them.
+static func _plate(content: Control, right := 5.0) -> PanelContainer:
+	var plate := PanelContainer.new()
+	plate.mouse_filter = Control.MOUSE_FILTER_STOP
+	var dark := StyleBoxFlat.new()
+	dark.bg_color = Color("10192b", 0.9)
+	dark.set_corner_radius_all(18)
+	dark.set_content_margin_all(5)
+	dark.content_margin_right = right
+	plate.add_theme_stylebox_override("panel", dark)
+	plate.add_child(content)
+	return plate
+
+
 ## The map fills what the card leaves, to the edges of the screen.
 func _fit() -> void:
 	if not is_open:
@@ -140,13 +156,17 @@ func _fit() -> void:
 	map.offset_right = right - _root.size.x
 	_trials.offset_right = right - _root.size.x
 	_trials.offset_left = _side.get_parent_control().global_position.x
-	_trials.offset_top = 74.0
+	_trials.offset_top = 82.0
 	_trials.offset_bottom = -8.0
 	var room := right - _trials.offset_left
-	_tiles.columns = maxi(1, int((room + 12.0) / (TILE_W + 12.0)))
-	var wide := floorf((room - 12.0 * _tiles.columns) / _tiles.columns)
+	# (A square screen has the height for larger ones, two in a row.)
+	var across := 2 if _root.size.y >= 900.0 else TILES
+	_tiles.columns = across
+	var wide := floorf((room - 12.0 * across) / across)
+	var rows := ceili(float(WarpChallenges.ORDER.size()) / across)
+	var high := clampf((_root.size.y - 90.0) / rows - 12.0, 130.0, maxf(130.0, wide * 0.6))
 	for id in _tile_of:
-		(_tile_of[id] as Control).custom_minimum_size = Vector2(wide, roundf(wide * 0.6))
+		(_tile_of[id] as Control).custom_minimum_size = Vector2(wide, floorf(high))
 
 
 ## Every place the crystal can send the hero, in travel order.
@@ -205,7 +225,7 @@ func show_view(which: String) -> void:
 	for id in _tabs:
 		UIUtil.mark_tab(_tabs[id], id == which, &"TabButton")
 	map.visible = which == "world"
-	_chapters.visible = which == "world"
+	_foot.visible = which == "world"
 	_trials.visible = which == "trial"
 	if which == "trial":
 		_fill_tiles()
@@ -220,6 +240,10 @@ func show_view(which: String) -> void:
 func choose(id: StringName) -> void:
 	chosen = id
 	map.choose(id)
+	# The chapter the map belongs to is lit at the foot of the picture.
+	var at := MapPlan.chapter_of(id)
+	for i in _chapters.get_child_count():
+		(_chapters.get_child(i) as Button).theme_type_variation = &"ChosenTab" if i == at else &"TabButton"
 	_build_card()
 
 
@@ -407,7 +431,10 @@ func _map_lines(id: StringName) -> void:
 	if ResourceLoader.exists(POINTS):
 		var line := UIUtil.hbox(8)
 		_card.add_child(line)
-		var mine := _live_line(&"SmallLabel", Color("ffe9a8"), func() -> String: return String(_ask(POINTS, &"line", [id])))
+		var mine := _live_line(&"SmallLabel", Color("ffe9a8"), func() -> String:
+			var text := String(_ask(POINTS, &"line", [id]))
+			line.visible = text != ""
+			return text)
 		mine.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		mine.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 		line.add_child(mine)
@@ -468,7 +495,7 @@ func _fill_tiles() -> void:
 	_tile_of.clear()
 	var sheet := _sheet()
 	for c in WarpChallenges.all(WorldPresence.clock()):
-		var tile := UIUtil.button("", &"", Vector2(TILE_W, 150))
+		var tile := UIUtil.button("", &"", Vector2(200, 130))
 		tile.pressed.connect(_choose_challenge.bind(StringName(c.id)))
 		_tiles.add_child(tile)
 		_tile_of[c.id] = tile

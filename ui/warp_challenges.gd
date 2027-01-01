@@ -26,7 +26,7 @@ static func one(id: StringName, t: float) -> Dictionary:
 	var stars := int(Game.paragon().level)
 	match id:
 		&"fox_shrine":
-			return {"id": id, "name": FoxShrineData.TITLE, "place": "", "need": "ต้อง ★%d" % FoxShrineData.ENTRY_STAR, "problem": ZoneData.access_reason(id, level, stars),
+			return {"id": id, "name": FoxShrineData.TITLE, "place": "", "need": "ต้อง Lv.100 ★%d" % FoxShrineData.ENTRY_STAR, "problem": ZoneData.access_reason(id, level, stars),
 				"runs": "ตื่นทุก %d ชั่วโมง ครั้งละ %d นาที" % [FoxShrineData.PERIOD / 3600, FoxShrineData.LENGTH / 60], "state": FoxShrineData.state_text(t),
 				"gives": ["บอสโลกที่ทุกคนรุมปราบด้วยกัน", FoxLoot.drop_text()]}
 		&"maze_war":

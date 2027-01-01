@@ -692,6 +692,8 @@ func _close_screens_on_death() -> void:
 		trainer.close_trainer()
 	if storage != null and storage.is_open:
 		storage.close_storage()
+	if _hunt_shop != null and bool(_hunt_shop.get("is_open")):
+		_hunt_shop.call("close_screen")
 	if warp != null and warp.is_open:
 		warp.close_warp()
 	if town_map != null and town_map.is_open:
@@ -817,7 +819,7 @@ func _open_menu(tab: StringName) -> void:
 func _screen_open() -> bool:
 	return menu.is_open or shop.is_open or trainer.is_open or storage.is_open or warp.is_open or town_map.is_open or pvp_screen.is_open or guildwar_screen.is_open \
 		or guild_screen.is_open or registry.is_open or tower_screen.is_open or (raid_screen != null and raid_screen.is_open) or (dungeon_screen != null and dungeon_screen.is_open) or (pet_screen != null and pet_screen.is_open) or dialog.is_open or trade_screen.is_open or _traveling \
-		or (online_screen != null and online_screen.is_open) or (online_stall != null and online_stall.is_open) or (friends_screen != null and friends_screen.is_open)
+		or (_hunt_shop != null and bool(_hunt_shop.get("is_open"))) or (online_screen != null and online_screen.is_open) or (online_stall != null and online_stall.is_open) or (friends_screen != null and friends_screen.is_open)
 
 
 ## A screen the player presses things in is up: their answers show there (ToastLayer).

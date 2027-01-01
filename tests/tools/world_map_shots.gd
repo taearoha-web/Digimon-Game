@@ -2,7 +2,7 @@ extends Node
 ## Pictures of the warp crystal's world map for a Lv.20 hero and a ★260 one, at the phone's
 ## canvas and at 1280x720: the page as it opens, other ends of the map, the town's card and
 ## "ท้าทายพิเศษ".
-##   xvfb-run -s "-screen 0 1600x1000x24" godot --rendering-driver opengl3 --path . res://tests/tools/world_map_shots.tscn -- <out_dir>
+##   xvfb-run -s "-screen 0 1600x1000x24" godot --rendering-driver opengl3 --path . res://tests/tools/world_map_shots.tscn -- <out_dir> [star]
 var out_dir := "user://shots"
 var main: Node
 
@@ -35,6 +35,10 @@ func _ready() -> void:
 	Game.profile.hp = Game.stats_now().max_hp
 	await main.go(&"town", true)
 	await get_tree().create_timer(1.0).timeout
+	if args.size() > 1 and args[1] == "star":
+		await _star()
+		get_tree().quit()
+		return
 	main.warp.open_warp()
 	await _shot("lv20_open")
 	main.warp.choose(&"volcano")
@@ -46,6 +50,11 @@ func _ready() -> void:
 	main.warp.show_view("trial")
 	await _shot("lv20_trial")
 	main.warp.close_warp()
+	await _star()
+	get_tree().quit()
+
+
+func _star() -> void:
 	Game.profile.level = 100
 	Game.paragon()["level"] = 260
 	Game.profile.hp = Game.stats_now().max_hp
@@ -70,4 +79,3 @@ func _ready() -> void:
 	main.warp.choose(&"storm")
 	main.warp.map.look_at_map(&"storm")
 	await _shot("star260_storm")
-	get_tree().quit()
