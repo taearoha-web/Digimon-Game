@@ -213,8 +213,7 @@ func _fill_wings() -> void:
 	UIUtil.clear(_wing_box)
 	var wings := _wings()
 	if wings.is_empty():
-		_wing_box.add_child(UIUtil.label("ยังไม่มีปีก — ปีกดรอปที่ขุมนรก ห้วงจักรวาลวิบัติ และจักรพรรดิในหอคอย", &"DimLabel"))
-		var none := UIUtil.label("ยังไม่มีปีก — ปีกดรอปจากบอสขุมนรก/ห้วงจักรวาลวิบัติ/จักรพรรดิในหอคอย", &"DimLabel")
+		var none := UIUtil.label("ยังไม่มีปีก — ปีกดรอปที่ขุมนรก ห้วงจักรวาลวิบัติ และจักรพรรดิในหอคอย", &"DimLabel")
 		none.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		_wing_box.add_child(none)
 		return
