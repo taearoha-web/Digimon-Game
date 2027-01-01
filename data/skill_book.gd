@@ -250,14 +250,20 @@ static func needs_for(cls: Variant, adv: int, level: int) -> Dictionary:
 static func drop_for(level: int, boss: bool, rng: RandomNumberGenerator, luck := 1.0) -> Dictionary:
 	if rng.randf() >= (BOSS_DROP if boss else DROP_CHANCE) * luck:
 		return {}
+	var pool := drop_pool(level)
+	if pool.is_empty():
+		return {}
+	return item(String(pool[rng.randi() % pool.size()]))
+
+
+## The books a level-`level` monster can drop ([]: none so high, as in the last ★ fields).
+static func drop_pool(level: int) -> Array:
 	var pool: Array = []
 	for cls in ClassData.IDS:
 		for s in stages(cls):
 			if int(s.level) <= level + DROP_ABOVE and int(s.level) >= level - DROP_BELOW:
 				pool.append(String(s.id))
-	if pool.is_empty():
-		return {}
-	return item(String(pool[rng.randi() % pool.size()]))
+	return pool
 
 
 # --- Use ranks -----------------------------------------------------------------------

@@ -80,6 +80,8 @@ var _weekly_rng := RandomNumberGenerator.new()
 var _festival_rng := RandomNumberGenerator.new()
 ## The skill books' rolls (SkillBook.drop_for), apart from the zone's other dice.
 var _book_rng := RandomNumberGenerator.new()
+## The rolls of the map's own feature (MapLoot.extra), apart from the zone's other dice.
+var _feature_rng := RandomNumberGenerator.new()
 var portals: Array[Dictionary] = []
 var npcs: Array[Npc] = []
 var companions: Array[Companion] = []
@@ -242,6 +244,7 @@ func _ready() -> void:
 	_weekly_rng.randomize()
 	_festival_rng.randomize()
 	_book_rng.randomize()
+	_feature_rng.randomize()
 	# Every monster that enters the zone (spawned or scripted) pays out when it dies.
 	child_entered_tree.connect(func(node: Node):
 		var mob := node as Mob
@@ -785,7 +788,7 @@ func _build_star_field() -> void:
 		return
 	if int(data.boss.get("star",0)) == 200 or zone_id == &"eclipse_realm":
 		var label := Label3D.new()
-		label.text = ("ลานบัลลังก์ราชันสมุทร • ดาว 200-300 • ดรอปชุดประจำอาชีพ แก่นเทพ เกล็ดบัว" if deep else "วิหารบัวดารา • ดาว 200-300 • ดรอปชุดประจำอาชีพ แก่นเทพ เกล็ดบัว") if deep or divine else "บัลลังก์สุริยคราส • ดาว %d" % int(data.boss.get("star", 0))
+		label.text = "%s • ดาว 200-300\n%s" % ["ลานบัลลังก์ราชันสมุทร" if deep else "วิหารบัวดารา", EndgameFields.sign_text(zone_id)] if deep or divine else "บัลลังก์สุริยคราส • ดาว %d" % int(data.boss.get("star", 0))
 		label.position = _boss_spot + Vector3(0,4,0)
 		label.billboard = BaseMaterial3D.BILLBOARD_ENABLED
 		label.font_size = 48
@@ -2325,6 +2328,7 @@ func _drop_loot(mob: Mob) -> void:
 	# Weekend gold bonus (WorldEvents) on every kill's drop.
 	var gold: int = int(mob.stats.gold * rng.randf_range(0.7, 1.4) * WorldEvents.gold_multiplier(WorldPresence.clock()))
 	_spawn_loot({}, gold, from)
+	_feature_drop(mob, from)
 	if bool(data.get("underworld_loot", false)):
 		_underworld_loot(mob, from)
 		return
@@ -2396,6 +2400,19 @@ func _drop_loot(mob: Mob) -> void:
 		var pair := ItemData.wings(rng, String(ItemData.drop_class(class_id, rng)))
 		_spawn_loot(pair, 0, from)
 		_tell_drop(pair, "ปีกเทพตกจากมอนสเตอร์!")
+
+
+## What the map is hunted for (MapPlan.feature), on top of its old table: MapLoot.extra, on
+## _feature_rng so the zone's seeded rolls stay put. A visiting boss (the world boss) has its
+## own prizes and none of these.
+func _feature_drop(mob: Mob, from: Vector3) -> void:
+	if is_town or is_pvp or is_tower or (mob.is_boss and not _is_field_boss(mob)):
+		return
+	for item in MapLoot.extra(zone_id, int(mob.level), Game.class_id(), mob.is_boss, bool(mob.template.get("elite", false)), _drop_fortune(), _feature_rng, WorldPresence.clock()):
+		_spawn_loot(item, 0, from)
+		var line := MapLoot.line(item, mob.is_boss)
+		if line != "":
+			_tell_drop(item, line)
 
 
 ## Skill books (SkillBook.drop_for): any field's monster may drop a book of any class
@@ -2625,6 +2642,9 @@ static func underworld_event_drops(t: float, roll: RandomNumberGenerator) -> Arr
 ## Chance that a ★ region kill drops a piece of that region's ★ gear.
 const STAR_GEAR_NORMAL := 0.10
 const STAR_GEAR_ELITE := 0.40
+## The sure pieces of a ★ region's boss, and the potion chance of its monsters.
+const STAR_BOSS_PIECES := 3
+const STAR_POTION := 0.35
 
 
 func _star_loot(mob: Mob, from: Vector3) -> void:
@@ -2634,7 +2654,7 @@ func _star_loot(mob: Mob, from: Vector3) -> void:
 	var elite := bool(mob.template.get("elite",false))
 	var pieces := 0
 	if mob.is_boss:
-		pieces = 3
+		pieces = STAR_BOSS_PIECES
 	elif rng.randf() < SantaBox.gear((STAR_GEAR_ELITE if elite else STAR_GEAR_NORMAL) * (1.0 + _drop_fortune())):
 		pieces = 1
 	# A boss's three are sure pieces: a Santa item boost may add copies of each (SantaBox.copies).
@@ -2646,7 +2666,7 @@ func _star_loot(mob: Mob, from: Vector3) -> void:
 			fallen += 1 if LootRules.takes(piece) else 0
 	if fallen > 0 and mob.is_boss:
 		Game.say("บอสมอบอุปกรณ์ดาว %d %d ชิ้น!" % [stars, fallen],&"quest")
-	if rng.randf() < SantaBox.gear(0.35) or mob.is_boss:
+	if rng.randf() < SantaBox.gear(STAR_POTION) or mob.is_boss:
 		_spawn_loot(ItemData.potion("hp_xl" if rng.randf()<0.55 else "mp_xl",SantaBox.gear_n(3) if mob.is_boss else 1),0,from)
 	_star_wing_drop(mob, from)
 
