@@ -379,6 +379,7 @@ func _ready() -> void:
 		pet_crowd.setup(self)
 		add_child(pet_crowd)
 	RareDragon.attach(self)
+	FieldEvents.attach(self)
 	OnlineGuildWar.ensure(get_tree())
 	if EntitySync.supports(self) and not watching():
 		sync = EntitySync.new()
@@ -2240,6 +2241,9 @@ func adopt_shared(mob: Mob, kind: String) -> void:
 		"fox":
 			if FoxRaid.of(self) != null:
 				FoxRaid.of(self).adopt(mob)
+		"fevent":
+			if FieldEvents.of(self) != null:
+				FieldEvents.of(self).adopt(mob)
 		_:
 			for camp in _camps:
 				if Vector2(mob.home.x - float(camp.pos.x), mob.home.z - float(camp.pos.y)).length() <= float(camp.radius) + 1.0:
@@ -2300,6 +2304,8 @@ func _on_mob_died(mob: Mob) -> void:
 		_on_golden_died(mob)
 	if mob.has_meta(RareDragon.META) and RareDragon.of(self) != null:
 		RareDragon.of(self).died(mob)
+	if mob.has_meta(FieldEvents.META) and FieldEvents.of(self) != null:
+		FieldEvents.of(self).died(mob)
 	if mob.has_meta(FoxShrineData.META) and FoxRaid.of(self) != null:
 		# Its prizes are FoxRaid's alone: no field loot.
 		FoxRaid.of(self).died(mob)
@@ -2322,6 +2328,8 @@ func _on_mob_died(mob: Mob) -> void:
 	Game.report_kill(mob.monster_id, mob.is_boss, mob.level)
 	if not (is_town or is_pvp or is_tower):
 		HuntPoints.on_kill(zone_id, mob, _is_field_boss(mob))
+	if mob.has_meta(FieldEvents.META) and FieldEvents.of(self) != null and FieldEvents.of(self).poor(mob):
+		return
 	_drop_loot(mob)
 
 

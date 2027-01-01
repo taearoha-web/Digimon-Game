@@ -1,7 +1,7 @@
 class_name Minimap
 extends Control
 ## Round radar in the corner: the hero in the middle, monsters (red), the boss
-## (big gold), the golden monster (gold), the rare dragon (a jade diamond, on the rim when far), your companion (cyan), portals (blue) and villagers (yellow);
+## (big gold), the golden monster (gold), the rare dragon (a jade diamond, on the rim when far), the map's event (its own badge), your companion (cyan), portals (blue) and villagers (yellow);
 ## in the village each district's outline in its own colour, and a tap on it opens the town
 ## map (HUD.town_map_requested).
 ## The map turns with the camera so "up" is where you are looking.
@@ -93,6 +93,10 @@ func _draw() -> void:
 			_dot(c, _to_map(mob.global_position, origin, yaw), mark[0], mark[1])
 	if FoxRaid.of(zone) != null:
 		_fox(c, _to_map(FoxShrineArt.BOSS_POS, origin, yaw), FoxRaid.of(zone))
+	var events := FieldEvents.of(zone)
+	var event := events.mark() if events != null else {}
+	if not event.is_empty():
+		_event(c, _to_map(event.pos, origin, yaw), String(event.kind))
 	for buddy in zone.companions:
 		if is_instance_valid(buddy):
 			_dot(c, _to_map(buddy.global_position, origin, yaw), Color("5af0ff") if not buddy.is_dead() else Color("667788"), 4.0)
@@ -158,6 +162,28 @@ func _fox(c: Vector2, p: Vector2, raid: FoxRaid) -> void:
 	_dot(c, p, FoxShrineData.COLOR, 7.5, true)
 	for s in raid.living_spirits():
 		_dot(c, _to_map(s.global_position, zone.hero.global_position, zone.camera_rig.yaw if zone.camera_rig else 0.0), FoxShrineData.FIRE, 3.5)
+
+
+## The map's event (FieldEvents) on a dark round badge rimmed in its colour: a chest, two
+## crossed swords (the horde) or a crown (the leader); on the rim when far.
+func _event(c: Vector2, p: Vector2, kind: String) -> void:
+	var at := c + p.limit_length(RADIUS - 12.0)
+	var color: Color = FieldEvents.COLORS[kind]
+	drawn.append([at, 11.0])
+	draw_circle(at, 11.0, Color(0.05, 0.06, 0.16, 0.95))
+	draw_arc(at, 10.0, 0, TAU, 24, color, 2.0, true)
+	match kind:
+		"chest":
+			draw_rect(Rect2(at.x - 6.0, at.y - 0.5, 12.0, 5.5), color)
+			draw_colored_polygon(PackedVector2Array([at + Vector2(-6.0, -1.8), at + Vector2(-5.0, -4.8), at + Vector2(-2.5, -6.0), at + Vector2(2.5, -6.0), at + Vector2(5.0, -4.8), at + Vector2(6.0, -1.8)]), color)
+			draw_rect(Rect2(at.x - 1.5, at.y - 2.6, 3.0, 4.6), Color.WHITE)
+		"horde":
+			for s: float in [-1.0, 1.0]:
+				draw_line(at + Vector2(-5.5 * s, 5.5), at + Vector2(5.5 * s, -5.5), Color.WHITE, 2.4, true)
+				draw_line(at + Vector2(-5.2 * s, 1.0), at + Vector2(-1.0 * s, 5.2), color, 2.2, true)
+		_:
+			draw_colored_polygon(PackedVector2Array([at + Vector2(-5.5, 4.5), at + Vector2(-6.5, -3.5), at + Vector2(-3.0, 0.0), at + Vector2(0.0, -6.0), at + Vector2(3.0, 0.0), at + Vector2(6.5, -3.5), at + Vector2(5.5, 4.5)]), Color("ffd84a"))
+			draw_line(at + Vector2(-5.5, 5.4), at + Vector2(5.5, 5.4), color, 2.0, true)
 
 
 ## The maze round the hero: its walls (MazeLayout.segments near enough to show) and the

@@ -869,6 +869,10 @@ func _pick_target() -> Mob:
 	var rare := _join_rare()
 	if rare != null:
 		return rare
+	var events := FieldEvents.of(zone)
+	var help := events.help_for(self) if events != null else null
+	if help != null:
+		return help
 	# In a party: what the leader fights (unless the hero's side has it).
 	var lead := party_leader()
 	if lead != null and lead.target != null and is_instance_valid(lead.target) and not lead.target.is_dead() \
@@ -888,6 +892,8 @@ func _pick_target() -> Mob:
 		var victim: Variant = mob._victim
 		var on_me: bool = victim == self or (not team.is_empty() and is_instance_valid(victim) and victim is FieldPlayer and team.has(victim))
 		if not on_me and (mob.is_boss or mob.party_damage > 0 or (hero.target == mob)):
+			continue
+		if not on_me and mob.has_meta(FieldEvents.META) and not FieldEvents.open_to_all(mob, zone):
 			continue
 		if not on_me and _flat(mob.global_position - center).length() > reach:
 			continue
