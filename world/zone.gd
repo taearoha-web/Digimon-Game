@@ -812,7 +812,7 @@ func add_story_portal() -> void:
 const HEAVEN_PORTAL_SPOT := Vector3(-47.0, 0, 12.0)
 
 
-## The abyss's side portal to ดินแดนเทวาลัย (HeavenRealmData, outside the travel chain),
+## The abyss's side portal to ดินแดนเทวาลัย (HeavenRealmData, two maps on in the travel chain),
 ## gated at its ★ like every star field, with a plaque over it.
 func _add_heaven_portal() -> void:
 	if zone_id != DrownedAbyssData.ID or portals.any(func(p): return StringName(p.to) == HeavenRealmData.ID):

@@ -182,7 +182,18 @@ static func headline(zone_id: StringName) -> String:
 		parts.append("บอสโลก %s" % String(FoxShrineData.monster(FoxShrineData.BOSS).name))
 	elif boss != "":
 		parts.append("บอส %s" % String(MonsterData.get_monster(StringName(boss)).name))
+	var hunted := hunted_for(zone_id, WorldPresence.clock())
+	if hunted != "":
+		parts.append("ล่า%s" % hunted)
 	return "  ·  ".join(parts)
+
+
+## What the map is hunted for (MapPlan.say), "" while that is not true yet: a find that the
+## plan brings starts with it, one that the map always had is told at once.
+static func hunted_for(zone_id: StringName, t: float) -> String:
+	if not MapPlan.has(zone_id) or not (MapPlan.open(t) or String(MapPlan.MAPS[zone_id].feature.kind) == "own"):
+		return ""
+	return MapPlan.say(zone_id).replace(" · ", " และ")
 
 
 ## The advice for a trip: what this map alone gives first, then the rest.

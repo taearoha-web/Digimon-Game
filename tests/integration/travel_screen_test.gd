@@ -32,6 +32,14 @@ func _ready() -> void:
 	check(screen.visible and screen._name.text == String(ZoneData.get_zone(&"meadow").name), "it names the map")
 	check("เลเวล 1-6" in screen._over.text and String(MonsterData.get_monster(&"mush_king").name) in screen._over.text, "its level and its boss: " + screen._over.text)
 	check("★300" in TravelScreen.headline(&"heaven_realm"), "a star map its stars")
+	check("หมวก" in TravelScreen.headline(&"desert") or not MapPlan.open(WorldPresence.clock()), "what it is hunted for: " + TravelScreen.headline(&"desert"))
+	check(TravelScreen.hunted_for(&"desert", MapPlan.OPEN_UNIX - 1.0) == "" and TravelScreen.hunted_for(&"desert", MapPlan.OPEN_UNIX) == "หมวก", "told from the day it is true")
+	# A line wider than the poster would run off it (the phone's canvas and the square one).
+	var wide := ""
+	for id: StringName in maps:
+		if screen._over.get_theme_font("font").get_string_size(TravelScreen.headline(id), HORIZONTAL_ALIGNMENT_LEFT, -1, 27).x > 1192.0:
+			wide += " " + String(id)
+	check(wide == "", "every headline fits on a 1280 screen:" + wide)
 	# A browser lends no font: a letter the poster's own do not have is an empty box there.
 	var font := screen._over.get_theme_font("font")
 	for id: StringName in maps:

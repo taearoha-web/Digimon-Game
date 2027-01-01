@@ -5,8 +5,8 @@ extends RefCounted
 ## of the gods beyond the boss court, floating islets and a sea of cloud below
 ## (HeavenRealmArt). Its bestiary is HeavenMonsters.
 ##
-## Entered through a portal in ห้วงสมุทรอสูร (Zone._build_star_field) or the warp
-## crystal (WarpScreen lists it after the ★300 isle), gated by ENTRY_STAR the way every
+## Entered from the ★300 isle before it in the travel chain, through a side portal in
+## ห้วงสมุทรอสูร (Zone._build_star_field) or the warp crystal, gated by ENTRY_STAR the way every
 ## star field is (ZoneData.access_reason with Game.paragon().level).
 ##
 ## Band (above เกาะลอยฟ้าเทพมังกร, SkyIsleData): camps Lv.CAMP_MIN-CAMP_MAX, the boss at
@@ -99,7 +99,7 @@ static func zone() -> Dictionary:
 		"star": ENTRY_STAR, "gear_star": GEAR_STAR, "divine_region": true,
 		"endgame_loot": false, "heaven_loot": true,
 		"jewel_drop": JEWEL_DROP.duplicate(), "set_core_drop": SET_CORE_DROP,
-		"prev": DrownedAbyssData.ID, "next": &""}
+		"prev": SkyIsleData.ID, "next": &""}
 
 
 ## The entrance and portal sign line.

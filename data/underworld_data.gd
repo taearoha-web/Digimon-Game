@@ -68,7 +68,7 @@ static func zone() -> Dictionary:
 		"star": ENTRY_STAR, "gear_star": GEAR_STAR, "divine_region": true, "world_boss": false,
 		"endgame_loot": false, "underworld_loot": true,
 		"jewel_drop": DIAMOND_DROP.duplicate(),
-		"prev": &"town", "next": &""}
+		"prev": HeavenRealmData.ID, "next": &""}
 
 
 static func sign_text() -> String:

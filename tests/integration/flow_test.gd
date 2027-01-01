@@ -785,7 +785,7 @@ func _warp_points() -> void:
 	var town: Zone = main.zone
 	check(town.npcs.any(func(n): return n.role == "warp"), "the village has a warp crystal")
 	var places := WarpScreen.destinations()
-	check(places.size() == 19 and places[18] == SkyIsleData.ID and places[17] == DrownedAbyssData.ID and places[16] == DivineRegionData.ID and places[15] == &"eclipse_realm" and places[0] == &"town" and places[10] == &"abyss" and places[11] == &"void", "the warp list includes legacy fields, four star regions, the 200-star sanctuary, the 200-300 star field and the ★300 isle")
+	check(places.size() == 21 and places[20] == UnderworldData.ID and places[19] == HeavenRealmData.ID and places[18] == SkyIsleData.ID and places[17] == DrownedAbyssData.ID and places[16] == DivineRegionData.ID and places[15] == &"eclipse_realm" and places[0] == &"town" and places[10] == &"abyss" and places[11] == &"void", "the warp list includes legacy fields, four star regions, the 200-star sanctuary, the 200-300 star field, the ★300 isle, the heaven realm and the underworld")
 	check(WarpScreen.unlocked(&"meadow", 1) and not WarpScreen.unlocked(&"dark_forest", 6) and WarpScreen.unlocked(&"dark_forest", 7), "fields unlock by level")
 	Game.profile["level"] = 30
 	var open := places.filter(func(p): return WarpScreen.unlocked(p, 30))
