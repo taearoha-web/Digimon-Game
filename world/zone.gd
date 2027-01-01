@@ -2317,6 +2317,8 @@ func _on_mob_died(mob: Mob) -> void:
 	if share < 0.5:
 		return
 	Game.report_kill(mob.monster_id, mob.is_boss, mob.level)
+	if not (is_town or is_pvp or is_tower):
+		HuntPoints.on_kill(zone_id, mob, _is_field_boss(mob))
 	_drop_loot(mob)
 
 
