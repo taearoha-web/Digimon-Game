@@ -11,7 +11,7 @@ const FILES := {
 	&"dawn_forest": "star_fields", &"crystal_valley": "star_fields", &"sky_citadel": "star_fields", &"eclipse_realm": "star_fields",
 	&"lotus_sanctum": "realms", &"drowned_abyss": "realms", &"sky_dragon_isle": "realms", &"heaven_realm": "realms", &"underworld": "realms",
 	&"guildwar": "town", &"hall": "town",
-	&"arena": "stages", &"tower": "stages", &"pvp": "stages", &"maze": "stages", &"raid": "stages", &"dungeon": "stages", &"story": "stages",
+	&"tower": "stages", &"pvp": "stages", &"maze": "stages", &"raid": "stages", &"dungeon": "stages", &"story": "stages",
 }
 
 

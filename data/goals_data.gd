@@ -96,7 +96,8 @@ const ACHIEVEMENTS := [
 	{"id": "tower10", "name": "นักปีนหอคอย", "desc": "ปีนหอคอยห้วงวิบัติถึงชั้น 10", "check": "tower_best", "goal": 10, "reward": {"gold": 100000}},
 	{"id": "tower30", "name": "ผู้พิชิตห้วงวิบัติ", "desc": "ปีนหอคอยถึงชั้น 30", "check": "tower_best", "goal": 30, "reward": {"gold": 500000}},
 	{"id": "tower60", "name": "เหนือเมฆาแห่งความว่างเปล่า", "desc": "ปีนหอคอยถึงชั้น 60", "check": "tower_best", "goal": 60, "reward": {"gold": 2050000}},
-	{"id": "arena1", "name": "ผู้กล้าสนามประลอง", "desc": "ชนะสนามประลอง 1 ครั้ง", "check": "arena_clears", "goal": 1, "reward": {"gold": 1500}},
-	{"id": "arena10", "name": "แชมป์สนามประลอง", "desc": "ชนะสนามประลอง 10 ครั้ง", "check": "arena_clears", "goal": 10, "reward": {"gold": 30000}},
+	# (The wave arena these two were for is gone: its wins, flags "arena_clears", still count.)
+	{"id": "arena1", "name": "ผู้กล้าวิหารโลหิต", "desc": "พิชิตดันเจี้ยนปาร์ตี้ 1 ครั้ง", "check": "party_clears", "goal": 1, "reward": {"gold": 1500}},
+	{"id": "arena10", "name": "ผู้พิชิตวิหารโลหิต", "desc": "พิชิตดันเจี้ยนปาร์ตี้ 10 ครั้ง", "check": "party_clears", "goal": 10, "reward": {"gold": 30000}},
 	{"id": "daily7", "name": "ขยันทุกวัน", "desc": "ทำเควสต์รายวันสำเร็จ 7 ครั้ง", "check": "dailies", "goal": 7, "reward": {"gold": 2000}},
 ]

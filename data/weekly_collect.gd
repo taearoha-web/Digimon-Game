@@ -10,7 +10,7 @@ extends RefCounted
 ## ItemData.JEWELS holds the names, colours and prices; their icons are
 ## assets/icons/ui/jewel_wk<theme>_<k>.svg): they stack, sell, trade, go on a stall and
 ## into the storage like any jewel. They drop from every monster of every hunting ground
-## (zone_ok: not the village, the duels, the guild war, the arena or the tower), at most
+## (zone_ok: not the village, the duels, the guild war or the tower), at most
 ## one roll a piece a kill (kill_drops). A piece's chance is its RATE (kills a piece at
 ## REF_PACE kills a minute) moved by the field's own kill pace (WorldGear.KILLS_*, the
 ## pace a player really hunts there: pace_of), so an hour of steady hunting finds about
@@ -240,11 +240,11 @@ static func event(t: float) -> Dictionary:
 # --- Drops -------------------------------------------------------------------------------
 
 ## Where pieces drop: every hunting ground with monsters, not the village, the duels,
-## the guild war, the arena or the tower.
+## the guild war or the tower.
 static func zone_ok(zone: Dictionary) -> bool:
 	if zone.is_empty() or bool(zone.get("safe", false)):
 		return false
-	for key in ["pvp", "guildwar", "arena", "tower"]:
+	for key in ["pvp", "guildwar", "tower"]:
 		if bool(zone.get(key, false)):
 			return false
 	return String(zone.get("scene", "field")) != "town"

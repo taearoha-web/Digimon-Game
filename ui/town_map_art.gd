@@ -479,11 +479,6 @@ func emblem(c: Vector2, s: float, id: String, ink := Color("ffffff")) -> void:
 				fill(PackedVector2Array([c + Vector2(x + 0.32, -1.0) * s, c + Vector2(x + 0.12, 0.2) * s, c + Vector2(x - 0.4, 1.0) * s, c + Vector2(x - 0.12, -0.1) * s]), ink)
 		"maze":
 			line(PackedVector2Array([c + Vector2(-0.9, 0.9) * s, c + Vector2(-0.9, -0.9) * s, c + Vector2(0.9, -0.9) * s, c + Vector2(0.9, 0.9) * s, c + Vector2(-0.3, 0.9) * s, c + Vector2(-0.3, -0.3) * s, c + Vector2(0.3, -0.3) * s, c + Vector2(0.3, 0.3) * s]), s * 0.24, ink)
-		"arena":
-			for x: float in [-1.0, 1.0]:
-				line(PackedVector2Array([c + Vector2(-0.85 * x, -0.9) * s, c + Vector2(0.55 * x, 0.5) * s]), s * 0.26, ink)
-				line(PackedVector2Array([c + Vector2(0.15 * x, 0.75) * s, c + Vector2(0.8 * x, 0.1) * s]), s * 0.2, ink)
-				line(PackedVector2Array([c + Vector2(0.55 * x, 0.5) * s, c + Vector2(0.9 * x, 0.85) * s]), s * 0.26, ink)
 		"pvp":
 			for bar in [[-0.68, 0.7], [0.0, 1.7], [0.68, 1.15]]:
 				box(c + Vector2(bar[0], 0.9 - bar[1] * 0.5) * s, Vector2(0.56, bar[1]) * s, ink)

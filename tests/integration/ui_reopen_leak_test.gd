@@ -199,7 +199,7 @@ func _screens() -> Dictionary:
 		await _frames(2)
 		main.town_map.close_screen()
 		await _frames(2)
-	for role in ["elder", "job", "party", "daily", "storage", "skill", "arena", "forge", "healer"]:
+	for role in ["elder", "job", "party", "daily", "storage", "skill", "forge", "healer"]:
 		out["npc:%s" % role] = func():
 			main._on_npc(role)
 			await _frames(2)

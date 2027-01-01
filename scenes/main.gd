@@ -98,12 +98,12 @@ func _ready() -> void:
 	Game.reward_shop_requested.connect(_open_reward_shop)
 	menu.raid_requested.connect(func():
 		if zone != null and (zone.is_pvp or zone.is_tower):
-			Game.say("เปิดดันเจี้ยนปาร์ตี้ได้นอกสนามประลอง หอคอย และดันเจี้ยน", &"warning")
+			Game.say("เปิดดันเจี้ยนปาร์ตี้ได้นอกโคลีเซียม หอคอย และดันเจี้ยน", &"warning")
 		elif not _screen_open():
 			raid_screen.open_lobby())
 	menu.dungeon_requested.connect(func():
 		if zone != null and (zone.is_pvp or zone.is_tower):
-			Game.say("เปิดสุสานมังกรโบราณได้นอกสนามประลอง หอคอย และดันเจี้ยน", &"warning")
+			Game.say("เปิดสุสานมังกรโบราณได้นอกโคลีเซียม หอคอย และดันเจี้ยน", &"warning")
 		elif not _screen_open():
 			dungeon_screen.open_lobby())
 	shop = ShopScreen.new()
@@ -810,7 +810,7 @@ func _fight_word(text: String) -> bool:
 	var data: Dictionary = zone.data if zone != null else {}
 	if data.get("guildwar", false) or data.get("maze", false):
 		return false
-	return ["arena", "pvp", "tower", "ascend_trial", "story_stage"].any(func(key): return bool(data.get(key, false)))
+	return ["pvp", "tower", "ascend_trial", "story_stage"].any(func(key): return bool(data.get(key, false)))
 
 
 ## Walk up to a world player and tap them: their card, to ask them into the party.
@@ -947,9 +947,6 @@ func _on_npc(role: String) -> void:
 				RewardShop.COIN_NAME, RewardShop.POINT_NAME, RewardShop.COIN_NAME, "/".join(RewardShop.PLACE_COINS.map(func(v): return str(v))), RewardShop.CAPTURE_COINS, RewardShop.HOLD_COINS,
 				RewardShop.POINT_NAME, RewardShop.BOSS_EP, RewardShop.KILL_CAP, RewardShop.COIN_NAME, RewardShop.coins(), RewardShop.POINT_NAME, RewardShop.points()], [
 				{"label": "เปิดร้านแลกของรางวัล", "action": func(): _open_menu(&"reward")}, {"label": "ไว้ก่อน"}])
-		"arena":
-			dialog.say("ผู้ดูแลสนามประลอง", "ท้าทายสนามประลอง! สู้ 3 รอบ ปราบฝูงมอนสเตอร์แล้วจบด้วยบอส ชนะแล้วได้รางวัลก้อนโต (ชนะครั้งแรกของวันได้เต็ม) พร้อมไหม?", [
-				{"label": "เข้าสนาม", "action": func(): go(&"arena")}, {"label": "ไว้ก่อน"}])
 		"forge":
 			dialog.say("ช่างตีเหล็กหนวดแดง", "ฮ่าๆ มีของดีมาให้ตีไหม? เอาเพชรมาด้วยนะ: เพชรม่วงตี +1 ถึง +6 ติดทุกครั้ง, เพชรชมพูตี +7 ถึง +9 ลุ้นครึ่งต่อครึ่ง, +10 ใช้เพชรม่วง ชมพู ชาออส อย่างละเม็ด ลุ้นครึ่งต่อครึ่ง แล้วขั้นต่อไปเพิ่มอย่างละเม็ดจนถึง +15 (45%% 40%% 35%% 30%% 25%%) พลาดก็เสียแค่เพชร ของไม่พัง! เพชรหาได้จากมอนสเตอร์ทุกด่านเก็บเลเวล ส่วนปีกเลเวล 100 เอามาตีเป็นปีก 100 ดาวได้ ใช้เพชรชาออส 1 เม็ดกับขนนก 1 ขน ลุ้น 30%% (ขนนกหาได้ในด่าน 50 ดาวขึ้นไป ด่านยิ่งลึกยิ่งดรอปง่าย 0.1%%, 0.2%%, 0.3%%, 0.4%%) ส่วนใครไปถึง 250 ดาว เอาแก่นเทพหลอมเซต 1 ชิ้นกับเพชรม่วง ชมพู ชาออส อย่างละ 20 เม็ดมา ข้าผสมชุดเซตประจำอาชีพให้ได้ทุกชิ้น อาวุธ เกราะ หมวก รองเท้า แหวน สร้อย ลุ้นครึ่งต่อครึ่ง (กดปุ่ม ผสมชุดเซต ในเตาตี) (แหวน/สร้อยใช้เกล็ดบัวดารา 5 หรือแหวน/สร้อยชุดประจำอาชีพแทนก็ได้) แล้วชุดดาวของอาชีพเจ้า ข้าก็อัปเกรดขึ้นขั้นถัดไปให้ได้ทุกชิ้น อาวุธ เกราะ หมวก รองเท้า แหวน สร้อย: 50 ดาวเป็น 100 ดาว เป็น 150 ดาว เป็น 200 ดาว แล้วชุดสุริยคราส 200 ดาวเป็นชุดประจำอาชีพ ใช้เพชรม่วง ชมพู ชาออส ครั้งละอย่างละ %s ตามขั้น ลุ้น %d%% ที่ +0 ยิ่งตีบวกไว้สูงยิ่งง่าย +%d ขึ้นไปติดแน่นอน พลาดก็เสียแค่เพชร ของไม่หาย สำเร็จแล้วชิ้นใหม่เริ่ม +0 ต้องตีบวกใหม่ ชิ้นแดงก็ยังแดง (เลือกชิ้นในเตาตี หรือดูในหน้า ผสมชุดเซต)" % ["/".join(GearUpgrade.STEPS.map(func(s): return str(int(s[2].purple)))), int(round(GearUpgrade.BASE * 100.0)), GearUpgrade.SURE_PLUS], [
 				{"label": "เปิดเตาตี", "action": func():

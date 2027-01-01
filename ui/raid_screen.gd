@@ -101,10 +101,14 @@ func _build_lobby(note := "") -> void:
 	list.add_child(info)
 	list.add_child(_card("กลไกบอส — ต้องแบ่งหน้าที่", "• ทุบทำลาย: วงแดงตามตัวคนที่บอสเล็ง แรงมาก ให้ผู้พิทักษ์ยั่วยุดึงบอสแล้วเปิดเบ่งเลือดรับแทน\n• ฝนโลหิต / ระเบิดโลหิต: วงแดงบนพื้น เดินออกก่อนวงเต็ม\n• เรียกสมุน: ตอนเลือด 75%% และช่วงที่ 2 บอสมีโล่จนกว่าสมุนจะตายหมด ฆ่าสมุนก่อน!\n• เลือด 50%%: ช่วงที่ 2 บอสแรงขึ้นและเร็วขึ้น\n• คลั่งเมื่อครบ %d:%02d นาที: แรง x%d ต้องปราบให้ทัน" % [int(RaidBoss.ENRAGE_TIME) / 60, int(RaidBoss.ENRAGE_TIME) % 60, int(RaidBoss.ENRAGE_ATK)]))
 	var stars := int(Game.paragon().level)
-	var preview := RaidData.rewards(int(Game.profile.level), stars, true, RandomNumberGenerator.new())
-	var chest := "หีบเคลียร์แรกของวัน (%s): " % ("ยังไม่ได้รับ" if RaidData.first_chest_ready() else "รับแล้ววันนี้")
-	var reward_text := chest + "เหรียญ %s · EXP %s · เพชรม่วง/ชมพู/ชาออส · ขนนก (50 ดาว+) · แก่นเทพหลอมเซต (250 ดาว การันตีหีบแรก, รอบสองลุ้น 25%%; 200 ดาวลุ้น)\nรอบที่สองของวัน: ครึ่งหนึ่งของหีบแรก" % [PlayerStall.thousands(int(preview.gold)), PlayerStall.thousands(int(preview.exp))]
-	list.add_child(_card("รางวัล", reward_text))
+	var level := int(Game.profile.level)
+	var lines: PackedStringArray = [
+		"หีบเคลียร์แรกของวัน (%s): %s · ยา x5" % ["ยังไม่ได้รับ" if RaidData.first_chest_ready() else "รับแล้ววันนี้", RaidData.reward_text(level, stars, true)],
+		"รอบที่สองของวัน: %s" % RaidData.reward_text(level, stars, false)]
+	var next := DungeonPay.next_stage(level, stars)
+	if DungeonPay.open() and not next.is_empty():
+		lines.append("ขั้นถัดไป %s หีบแรก: %s" % [DungeonPay.stage_name(DungeonPay.stage_of(next[0], next[1])), DungeonPay.goods_text(RaidData.goods_for(next[0], next[1], true), next[0], next[1])])
+	list.add_child(_card("รางวัลของคุณ · %s" % DungeonPay.stage_name(DungeonPay.stage_of(level, stars)), "\n".join(lines)))
 	# The party.
 	var names: PackedStringArray = ["คุณ (Lv.%d%s)" % [int(Game.profile.level), (" ★%d" % stars) if stars > 0 else ""]]
 	for m in Game.party_here_members():

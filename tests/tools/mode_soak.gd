@@ -2,7 +2,7 @@ extends Node
 ## Stability soak through every play mode, in the real game scenes (Main):
 ##   town (every menu, shop, storage, trainer, warp and lobby opened and closed),
 ##   hunting fields, a boss field, a star region, the divine region, the tower,
-##   a ranked duel, the guild war and the arena, then back to town after each one.
+##   a ranked duel, the guild war, then back to town after each one.
 ## Each round prints what is still alive in town after every mode (nodes, objects,
 ## resources, orphans, tweens, static memory, video memory), so anything a mode leaves
 ## behind shows as growth from one round to the next. PHASE lines mark where engine
@@ -16,7 +16,7 @@ const NODE_TOLERANCE := 60
 const OBJECT_TOLERANCE := 400
 const RESOURCE_TOLERANCE := 40
 const TWEEN_TOLERANCE := 8
-const ALL_MODES := ["town_ui", "meadow", "abyss", "dawn_forest", "lotus_sanctum", "drowned_abyss", "sky_dragon_isle", "tower", "pvp", "guildwar", "arena"]
+const ALL_MODES := ["town_ui", "meadow", "abyss", "dawn_forest", "lotus_sanctum", "drowned_abyss", "sky_dragon_isle", "tower", "pvp", "guildwar"]
 
 var main: Node
 var family := &"warrior"
@@ -240,9 +240,6 @@ func _play(mode: String, round_no: int) -> void:
 		"pvp", "guildwar":
 			await _enter(StringName(mode))
 			await _fight(mode, false)
-		"arena":
-			await _enter(&"arena")
-			await _fight(mode, true)
 		_:
 			await _enter(StringName(mode))
 			await _fight(mode, true)
@@ -257,8 +254,8 @@ func _enter(zone_id: StringName) -> void:
 		failures.append("could not enter %s (now in %s)" % [zone_id, main.zone.zone_id if main.zone else &"-"])
 
 
-## Plays the mode on auto for `seconds`. `keep_alive` refills the hero (fields, tower,
-## arena); duels and the guild war let the hero fall and come back as the rules say.
+## Plays the mode on auto for `seconds`. `keep_alive` refills the hero (fields,
+## tower); duels and the guild war let the hero fall and come back as the rules say.
 func _fight(label: String, keep_alive: bool) -> void:
 	var zone: Zone = main.zone
 	if zone == null:

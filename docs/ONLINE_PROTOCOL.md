@@ -145,7 +145,7 @@ clients may ignore.
   `party_leave`, a kick or the grace running out remove a member. The parties are also
   kept in the Durable Object's storage, so they survive a deploy. A second socket of the
   same account (`kicked` on the old one) keeps the party and the player's place.
-- **Zone host.** Open zones (every zone except `tower`, `pvp`, `guildwar`, `arena`, `raid`, the
+- **Zone host.** Open zones (every zone except `tower`, `pvp`, `guildwar`, `raid`, the
   instanced ones; `INSTANCED_ZONES` in room.mjs) have one host for every connected player
   in that zone (with a hello), party or not: the one that arrived in the zone first
   (re-elected when it changes zone, drops or goes away; a party or its leader arriving
@@ -311,7 +311,7 @@ func is_zone_host(zone: StringName) -> bool
 func is_mirror_zone(zone: StringName) -> bool      # someone else hosts (party or not): do not spawn monsters
 func zone_members(zone: StringName) -> Array       # ids of the other real players in that zone, party or not
 func serves(zone: StringName) -> Array             # whom that zone's host serves: zone_members (open) or party_members_in_zone (instanced)
-static func is_instanced(zone: StringName) -> bool # tower, pvp, guildwar, arena, raid (INSTANCED_ZONES), league rooms guildwar_<at>_<guild>
+static func is_instanced(zone: StringName) -> bool # tower, pvp, guildwar, raid (INSTANCED_ZONES), league rooms guildwar_<at>_<guild>
 func world_host() -> String                        # `whost` id ("" unknown / offline)
 func is_world_host() -> bool                       # this game makes the AI world chat
 func remote_node(id: String) -> Node3D             # the RemotePlayer in the current zone, or null

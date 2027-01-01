@@ -115,7 +115,7 @@ func _find_moment() -> void:
 				continue
 			var z := StringName(s.place)
 			var d := ZoneData.get_zone(z)
-			if d.is_empty() or bool(d.get("safe", false)) or bool(d.get("pvp", false)) or bool(d.get("tower", false)) or bool(d.get("arena", false)) or bool(d.get("raid", false)):
+			if d.is_empty() or bool(d.get("safe", false)) or bool(d.get("pvp", false)) or bool(d.get("tower", false)) or bool(d.get("raid", false)):
 				continue
 			count[z] = int(count.get(z, 0)) + 1
 		for z in count:

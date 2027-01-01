@@ -224,7 +224,7 @@ func _zone_coverage() -> void:
 		check(meshes > 0, "stage builds visible geometry: " + String(id))
 		# The guild war's castle siege (SiegeArena) marks the zone with its banner material.
 		has_region_art = has_region_art or zone.has_meta(SiegeArena.BANNER_META)
-		if id in [&"tower", &"arena", &"pvp"]:
+		if id in [&"tower", &"pvp"]:
 			check(has_stage_art, "special combat stage receives authored art: " + String(id))
 		else:
 			check(has_region_art, "region receives authored landscape art: " + String(id))

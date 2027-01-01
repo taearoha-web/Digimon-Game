@@ -4,7 +4,7 @@ render_mode diffuse_burley, specular_disabled, cull_disabled;
 // drawn from the world position (no texture, nothing repeats at the seams): courses of
 // worn paving, then the stage's own inlay, kept soft so monsters and the bosses' red
 // warning circles stay the strongest thing on the floor.
-uniform int surface_kind = 0; // 0 star summit, 1 garden coliseum, 2 ranked coliseum, 3 blood temple, 4 dragon tomb, 5 eclipse court, 6 celestial court
+uniform int surface_kind = 0; // 0 star summit, 2 ranked coliseum, 3 blood temple, 4 dragon tomb, 5 eclipse court, 6 celestial court
 uniform vec4 base_color : source_color = vec4(0.36, 0.34, 0.44, 1.0);
 uniform vec4 accent_color : source_color = vec4(0.64, 0.58, 0.71, 1.0);
 // The metal of the inlay, and the dark stone behind it.
@@ -52,13 +52,6 @@ float ray(vec2 q, float r0, float r1, float w) {
 	// A long facet: widest at r0, a point at r1.
 	return max(q.y - w * (r1 - q.x) / (r1 - r0), r0 - q.x);
 }
-// Leaves in pairs along a circle of radius `at`.
-float laurel(float ang, float r, float at, float n, float h) {
-	float v = abs(r - at) / h;
-	float u = fract(ang / TURN * n - v * 0.45) - 0.5;
-	float cell = TURN * at / n;
-	return abs(u) * cell - cell * 0.30 * (1.0 - v * v) * step(0.10, v) + max(v - 1.0, 0.0) * h;
-}
 // A ring of cut signs (no letters: strokes from a hash) h tall.
 float signs(float ang, float r, float at, float n, float h, float aa) {
 	float v = (r - at) / h + 0.5;
@@ -101,7 +94,7 @@ void fragment() {
 
 	// Courses of nearly square stones round the middle, each its own tone, with a dark
 	// joint, a lit edge towards the light and corners rubbed by feet.
-	float wide = surface_kind == 4 ? 4.2 : (surface_kind == 1 ? 2.7 : 3.2);
+	float wide = surface_kind == 4 ? 4.2 : 3.2;
 	float course = floor(r / wide);
 	float stones = max(floor(4.6 * (course + 0.5)), 3.0);
 	float turn = ang / TURN * stones + stones + hash21(vec2(course, 7.0));
@@ -164,40 +157,6 @@ void fragment() {
 		float bright = hash21(cell + 41.0);
 		glint = bright > 0.45 ? fill(length(dot_at) - 0.03 - bright * 0.045, aa) * near_detail * bright : 0.0;
 		glint *= 0.55 + 0.45 * sin(TIME * (0.6 + bright) + bright * 40.0);
-	} else if (surface_kind == 1) {
-		// The garden coliseum: a sunflower rosette, rings of laurel, sunbeams of slate, and
-		// lawn coming in between the last flagstones.
-		vec2 qa = fold(ang, r, 16.0);
-		vec2 qb = fold(ang + TURN / 32.0, r, 16.0);
-		float back = petal(qb, 2.6, 10.0, 1.35);
-		float front = petal(qa, 2.2, 8.6, 1.05);
-		clean = fill(r - 10.6, aa) * 0.8;
-		color = mix(color, base_color.rgb * 1.10, fill(r - 10.6, aa) * 0.7);
-		float f = fill(front, aa);
-		tint = fill(back, aa) * (1.0 - f) * 0.62;
-		metal = f * (0.32 + 0.22 * smoothstep(8.6, 2.0, r)) + line(front, 0.045, aa) * 0.7 + line(back, 0.04, aa) * (1.0 - f) * 0.6;
-		metal = mix(metal, 0.75 * (0.8 + 0.2 * sin(r * 9.0)), fill(r - 2.3, aa));
-		deep = line(r - 2.4, 0.09, aa);
-		metal = max(metal, max(line(r - 10.6, 0.08, aa), line(r - 13.2, 0.08, aa)));
-		tint = max(tint, fill(laurel(ang, r, 11.9, 44.0, 0.95), aa) * 0.85);
-		// Sunbeams out to the great ring, in pairs.
-		vec2 qc = fold(ang, r, 12.0);
-		float beam = max(line(qc.y - 1.25, 0.06, aa), fill(abs(qc.y - 0.85) - 0.11, aa) * 0.8);
-		float between = step(13.2, r) * step(r, 25.0) + step(28.6, r) * step(r, 40.6);
-		deep = max(deep, beam * between * 0.55);
-		tint = max(tint, fill(lozenge(qc, 19.2, 2.2, 0.62), aa) * 0.7);
-		metal = max(metal, line(lozenge(qc, 19.2, 2.9, 0.95), 0.045, aa) * 0.8);
-		tint = max(tint, fill(lozenge(qc, 34.6, 2.6, 0.62), aa) * 0.7);
-		// The great ring: a chain of lozenges and discs on slate.
-		float ring = fill(abs(r - 26.8) - 1.8, aa);
-		clean = max(clean, ring);
-		deep = max(deep, ring * 0.42);
-		vec2 qd = fold(ang, r, 42.0);
-		vec2 qe = fold(ang + TURN / 84.0, r, 42.0);
-		metal = max(metal, max(line(lozenge(qd, 26.8, 1.25, 1.5), 0.07, aa), fill(length(qe - vec2(26.8, 0.0)) - 0.32, aa)) * 0.8);
-		metal = max(metal, max(line(r - 25.0, 0.10, aa), line(r - 28.6, 0.10, aa)));
-		metal = max(metal, max(line(r - 40.6, 0.08, aa), line(r - 43.8, 0.08, aa)));
-		tint = max(tint, fill(laurel(ang, r, 42.2, 116.0, 1.2), aa) * 0.8);
 	} else if (surface_kind == 2) {
 		// The ranked coliseum: swept golden sand-stone, a blue ring of waves and the sun.
 		vec2 qa = fold(ang, r, 8.0);
@@ -358,12 +317,6 @@ void fragment() {
 	color = mix(color, inlay_color.rgb * (0.78 + wear * 0.35), clamp(metal, 0.0, 1.0) * kept * 0.72);
 	color *= 1.0 - joint * 0.34;
 	color *= 1.0 + lip * 0.07;
-	if (surface_kind == 1) {
-		// Grass between the last flagstones, then lawn.
-		float lawn = smoothstep(44.0, 53.0, r + (broad - 0.5) * 9.0);
-		float tuft = smoothstep(0.55, 0.30, edge * 0.55 + wear * 0.35 - lawn * 0.75);
-		color = mix(color, accent_color.rgb * (0.62 + wear * 0.35 + grain * 0.16), clamp(tuft * lawn * 1.4, 0.0, 0.95));
-	}
 	color *= 1.0 + (grain - 0.5) * 0.09 * near_detail;
 	ALBEDO = clamp(color, vec3(0.0), vec3(0.90));
 	EMISSION = inlay_color.rgb * glint * 0.7;

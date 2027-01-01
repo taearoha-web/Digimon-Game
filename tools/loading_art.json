@@ -511,41 +511,6 @@
     }
    ]
   },
-  "arena": {
-   "yaw": 270,
-   "dist": 11,
-   "boss": {
-    "id": "none"
-   },
-   "heroes": [
-    {
-     "cls": "warrior",
-     "tier": "lv50",
-     "x": -2.2,
-     "turn": 62,
-     "near": 6.2,
-     "clip": "2H_Melee_Idle",
-     "sec": 0.3,
-     "look": {
-      "gender": 1,
-      "body": 1
-     }
-    },
-    {
-     "cls": "gunslinger",
-     "tier": "lv50",
-     "x": 2.2,
-     "turn": -62,
-     "near": 6.2,
-     "clip": "Idle",
-     "sec": 0.4,
-     "look": {
-      "gender": 0,
-      "body": 2
-     }
-    }
-   ]
-  },
   "dawn_forest": {
    "yaw": 0,
    "side": -1.2,

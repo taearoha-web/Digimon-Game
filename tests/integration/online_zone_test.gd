@@ -139,7 +139,7 @@ func _api() -> void:
 	connect_as([player("p2", "meadow"), player("p3", "meadow"), player("p4", "guildwar"), player("p5", "guildwar"), player("p6", "town")],
 		{"id": "pt", "leader": "me", "members": ["me", "p3", "p4"]})
 	check(Online.zone_members(&"meadow").size() == 2 and Online.zone_members(&"meadow").has("p2") and Online.zone_members(&"meadow").has("p3"), "zone_members: everyone in the zone, party or not")
-	check(Online.is_instanced(&"guildwar") and Online.is_instanced(&"tower") and Online.is_instanced(&"pvp") and Online.is_instanced(&"arena") and not Online.is_instanced(&"meadow"), "is_instanced: tower, pvp, guildwar, arena")
+	check(Online.is_instanced(&"guildwar") and Online.is_instanced(&"tower") and Online.is_instanced(&"pvp") and not Online.is_instanced(&"meadow"), "is_instanced: tower, pvp, guildwar")
 	var open: Array = Online.serves(&"meadow")
 	check(open.size() == 2 and open.has("p2"), "serves: an open zone serves everyone there")
 	check(Online.serves(&"guildwar") == ["p4"], "serves: an instanced zone serves only the party (%s)" % [Online.serves(&"guildwar")])

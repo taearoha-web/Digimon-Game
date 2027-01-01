@@ -104,7 +104,7 @@ func _zones() -> void:
 		elif id == &"pvp":
 			focus = Vector3(0, 1, -2)
 			offset = Vector3(30, 25, 38)
-		elif id in [&"tower", &"arena"]:
+		elif id in [&"tower"]:
 			focus = Vector3(0, 2, -5)
 			offset = Vector3(27, 20, 33)
 		zone.hero.global_position = Vector3(focus.x - 3, 0.2, focus.z + 4)

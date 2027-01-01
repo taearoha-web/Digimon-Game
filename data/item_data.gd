@@ -53,7 +53,7 @@ const RENAMED_WINGS := {"ปีกเพลิงประเจียด": "ผ
 ## dropped before keep their stored name, shown under the new one (name_of). The tier
 ## names map one to one; star, set, divine and dragon names only change the word.
 const RENAMED_WRAPS := {"นวมผ้าดิบ": "สนับมือเหล็กดิบ", "นวมผ้าแดง": "สนับมือเหล็กกล้า", "นวมผ้าคราม": "สนับมือเหล็กคราม", "นวมประเจียดเพลิง": "สนับมือหมุดเพลิง", "นวมหนังควายดำ": "สนับมือหมุดนิล", "นวมน้ำแข็ง": "สนับมือหมุดน้ำแข็ง", "นวมเงามืด": "สนับมือทองเงามืด", "นวมศักดิ์สิทธิ์": "สนับมือทองศักดิ์สิทธิ์", "นวมสายฟ้า": "สนับมือทองสายฟ้า", "นวมเทพมวย": "สนับมือทองเทพมวย"}
-## Gear drops (monsters, bosses, the world boss, the arena prize, the star and divine
+## Gear drops (monsters, bosses, the world boss, the star and divine
 ## regions, wings) come for every class, so pieces of other classes can be sold or set
 ## out on the hero's stall (PlayerStall): a piece is rolled for the hero's own class
 ## OWN_CLASS_DROP of the time, otherwise for one of the other classes, evenly

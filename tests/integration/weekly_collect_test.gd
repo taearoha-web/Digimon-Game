@@ -5,7 +5,7 @@ extends Node
 ##   WorldEvents.current, switched off with WorldEvents.festival_enabled;
 ## - the pieces: stackable jewels with names, prices and an icon each (all different),
 ##   valid in a save, refused with an unknown id;
-## - drops: every hunting ground (not the village, duels, guild war, arena, tower), the
+## - drops: every hunting ground (not the village, duels, guild war, tower), the
 ##   per-kill chance moved by the field's kill pace so an hour finds about the same from
 ##   the meadow to the ★300 isle (rolled kill by kill at each field's real pace), a set in
 ##   a few hours, the legendary piece a real hunt; elites, bosses, the golden monster and
@@ -132,7 +132,7 @@ func _drops() -> void:
 	var fields := 0
 	for id in ZoneData.ZONES:
 		var z: Dictionary = ZoneData.ZONES[id]
-		var bad := bool(z.get("safe", false)) or bool(z.get("pvp", false)) or bool(z.get("guildwar", false)) or bool(z.get("arena", false)) or bool(z.get("tower", false))
+		var bad := bool(z.get("safe", false)) or bool(z.get("pvp", false)) or bool(z.get("guildwar", false)) or bool(z.get("tower", false))
 		check(WeeklyCollect.zone_ok(z) != bad, "%s: pieces drop %s" % [id, "nowhere" if bad else "here"])
 		if bad or (z.get("camps", []) as Array).is_empty():
 			continue
@@ -194,9 +194,9 @@ func _drops() -> void:
 	var none := 0
 	for n in 3000:
 		none += WeeklyCollect.kill_drops(swamp, "boss", 0.0, thai(2026, 11, 19, 10), rng).size()
-		none += WeeklyCollect.kill_drops(ZoneData.get_zone(&"arena"), "boss", 0.0, t, rng).size()
+		none += WeeklyCollect.kill_drops(ZoneData.get_zone(&"pvp"), "boss", 0.0, t, rng).size()
 		none += WeeklyCollect.kill_drops({}, "boss", 0.0, t, rng).size()
-	check(none == 0, "nothing before the start, in the arena or in the village (%d)" % none)
+	check(none == 0, "nothing before the start, in the coliseum or in the village (%d)" % none)
 	var theme := WeeklyCollect.theme_index(WeeklyCollect.week_of(t))
 	var drop: Array = WeeklyCollect.kill_drops(swamp, "world_boss", 0.0, t, rng)
 	check(drop.all(func(item): return WeeklyCollect.parse(String(item.id)).x == theme), "the week's own theme drops")

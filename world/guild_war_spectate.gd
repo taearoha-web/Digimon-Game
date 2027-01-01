@@ -46,7 +46,7 @@ const MANUAL_HOLD := 6.0
 const ALLY_FALLBACK := Color("4a8cff")
 const ENEMY_FALLBACK := Color("ff5a4a")
 ## Zones the hero is never sent back to (an instance that ended when it left).
-const NO_RETURN: Array[StringName] = [&"guildwar", &"pvp", &"tower", &"raid", &"arena"]
+const NO_RETURN: Array[StringName] = [&"guildwar", &"pvp", &"tower", &"raid"]
 const FEED_LINES := 4
 
 ## The war to open next (spectate -> Zone -> GuildWarMatch takes it once).

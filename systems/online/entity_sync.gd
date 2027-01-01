@@ -102,12 +102,12 @@ var _member_pos: PackedVector3Array = PackedVector3Array()
 
 
 ## Whether [param p_zone] takes part in shared combat: hunting fields and the guild war,
-## not the village, the tower, the arena or a ranked duel.
+## not the village, the tower or a ranked duel.
 static func supports(p_zone: Node) -> bool:
 	if p_zone == null or not ("data" in p_zone):
 		return false
 	var d: Dictionary = p_zone.data
-	if bool(d.get("safe", false)) or bool(d.get("tower", false)) or bool(d.get("arena", false)):
+	if bool(d.get("safe", false)) or bool(d.get("tower", false)):
 		return false
 	return not bool(d.get("pvp", false)) or bool(d.get("guildwar", false)) or bool(d.get("maze", false))
 

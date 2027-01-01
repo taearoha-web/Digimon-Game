@@ -143,7 +143,7 @@ func _ready() -> void:
 			info["slot_start"] = 1700000000
 			GuildWarSpectate._pending = info
 			await main.go(&"guildwar", false, true)
-		"pvp", "tower", "arena":
+		"pvp", "tower":
 			if what == "tower":
 				main._tower_floor = 30
 			await main.go(StringName(what), false, true)

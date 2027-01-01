@@ -150,7 +150,7 @@ func _schedule() -> void:
 	# Its ground: every levelling field, nothing else.
 	for id in ZoneData.ZONES:
 		var z: Dictionary = ZoneData.ZONES[id]
-		var levelling: bool = String(z.get("scene", "")) == "field" and not z.get("camps", []).is_empty() and not bool(z.get("pvp", false)) and not bool(z.get("arena", false)) and not bool(z.get("tower", false)) and not bool(z.get("safe", false))
+		var levelling: bool = String(z.get("scene", "")) == "field" and not z.get("camps", []).is_empty() and not bool(z.get("pvp", false)) and not bool(z.get("tower", false)) and not bool(z.get("safe", false))
 		check(WorldEvents.golden_field(z) == levelling, "golden field %s: %s" % [id, levelling])
 	check(WorldEvents.golden_field(ZoneData.get_zone(&"meadow")) and not WorldEvents.golden_field(ZoneData.get_zone(&"town")), "the meadow yes, the town no")
 	for id in ZoneData.ZONES:

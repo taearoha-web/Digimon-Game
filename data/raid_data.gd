@@ -14,7 +14,7 @@ extends RefCounted
 ## (how long a party of that power needs, BOSS_TTK / MID_TTK / TRASH_TTK) and their hits
 ## from the party's HP and defence, so a fresh Lv.40 party and a 250★ party both get a
 ## fight of the same length; the level shown and the rewards follow the party's level and
-## stars. Not in ZoneData.ZONES (it is entered from the raid keeper, not walked to):
+## stars (PAY, by DungeonPay's stages). Not in ZoneData.ZONES (it is entered from the raid keeper, not walked to):
 ## ZoneData.get_zone answers for it.
 
 const ID: StringName = &"raid"
@@ -259,9 +259,52 @@ static func field_for(level: int) -> Dictionary:
 
 # --- Rewards ------------------------------------------------------------------------
 
-## The clear's rewards: {gold, exp, items: [item], first: bool}. The first clear of the
-## day adds the chest: more jewels and, for 250★ parties, a sure set core (SetGearData).
-static func rewards(level: int, stars: int, first: bool, rng: RandomNumberGenerator) -> Dictionary:
+## What a clear pays besides coins and EXP at each DungeonPay stage, the day's first clear and
+## the second one (goods tables, DungeonPay): jewels for the forge, and the stage's own needs:
+## gear and a skill book while levelling, star gear of the tier, the 250★ set's core and lotus
+## scales, แก่นเทวาลัย for the ★500 set, แก่นอาชีพจตุรเทพ at the top. Never below OLD's.
+const PAY := [
+	{"first": {"purple": 6, "pink": 4, "chaos": 6, "gear": 1, "book": 1}, "second": {"purple": 4, "pink": 3, "chaos": 4, "gear": 1}},
+	{"first": {"purple": 8, "pink": 5, "chaos": 8, "gear": 2}, "second": {"purple": 5, "pink": 3, "chaos": 5, "gear": 1}},
+	{"first": {"purple": 10, "pink": 8, "chaos": 10, "lotus_scale": 2, "set_core": 0.5}, "second": {"purple": 5, "pink": 4, "chaos": 5, "lotus_scale": 1, "set_core": 0.2}},
+	{"first": {"purple": 12, "pink": 10, "chaos": 12, "heaven_core": 2, "lotus_scale": 1}, "second": {"purple": 6, "pink": 5, "chaos": 6, "heaven_core": 1}},
+	{"first": {"purple": 30, "pink": 16, "chaos": 30, "chatur_core": 1, "heaven_core": 4}, "second": {"purple": 20, "pink": 10, "chaos": 20, "chatur_core": 0.5, "heaven_core": 2}},
+]
+## Minutes a run takes, and the coins and EXP it pays as so many times what hunting brings in
+## those minutes (DungeonPay.hunt), the first clear of the day and the second. The coins are
+## more where a hunt's worth is mostly in its many drops (HUNT_GOLD by DungeonPay stage), so
+## that a day's two clears come to 1.5-2 times the same minutes of hunting, all sold, or the
+## old pay where that was more (tests/tools/dungeon_worth).
+const RUN_MINUTES := 6.0
+const HUNT_GOLD := [[4.5, 3.4], [2.6, 2.2], [1.6, 1.3], [1.6, 1.3], [2.1, 1.6]]
+const HUNT_EXP := [2.0, 1.5]
+## The youngest heroes' coins are lifted by this much at Lv.30 (none from Lv.60): their potions
+## and low gear are a bigger part of a hunt.
+const YOUNG_LIFT := 0.45
+
+
+## The jewels of a clear before MapPlan.OPEN_UNIX, as a goods table: still the least it pays.
+static func old_goods(stars: int, first: bool) -> Dictionary:
+	var goods := {"purple": 6, "pink": 4, "chaos": 4} if first else {"purple": 3, "pink": 2, "chaos": 2}
+	if stars >= 50:
+		goods["feather"] = 2 if first else 1
+	if stars >= SetGearData.STARS:
+		goods[SetGearData.CORE] = 1.0 if first else 0.25
+	elif stars >= 200:
+		goods[SetGearData.CORE] = 0.3 if first else 0.08
+	return goods
+
+
+## What a clear gives a hero of `level` and `stars` at `t` (now), as a goods table.
+static func goods_for(level: int, stars: int, first: bool, t := -1.0) -> Dictionary:
+	var old := old_goods(stars, first)
+	if not DungeonPay.open(t):
+		return old
+	return DungeonPay.merged(PAY[DungeonPay.stage_of(level, stars)]["first" if first else "second"], old)
+
+
+## The coins and EXP of a clear at `t` (now): {gold, exp}.
+static func amounts(level: int, stars: int, first: bool, t := -1.0) -> Dictionary:
 	var eff := float(level) + float(stars) * 0.45
 	var gold := int(round((6000.0 + eff * eff * 5.0) * (1.0 if first else 0.5)))
 	var exp_amount := 0
@@ -269,22 +312,27 @@ static func rewards(level: int, stars: int, first: bool, rng: RandomNumberGenera
 		exp_amount = int(round(float(HeroStats.exp_to_next(level)) * (0.3 if first else 0.15)))
 	else:
 		exp_amount = int(round(float(HeroStats.star_need(clampi(stars, 0, Game.PARAGON_MAX - 1))) * (0.35 if first else 0.18)))
-	var items: Array = []
-	var jewels := {"purple": 6, "pink": 4, "chaos": 4} if first else {"purple": 3, "pink": 2, "chaos": 2}
-	if stars >= 50:
-		jewels["feather"] = 2 if first else 1
-	for id in jewels:
-		items.append(ItemData.jewel(id, int(jewels[id])))
-	var core_chance := 0.0
-	if stars >= SetGearData.STARS:
-		core_chance = 1.0 if first else 0.25
-	elif stars >= 200:
-		core_chance = 0.3 if first else 0.08
-	if core_chance > 0.0 and rng.randf() < core_chance:
-		items.append(ItemData.jewel(SetGearData.CORE, 1))
+	if DungeonPay.open(t):
+		var hunted := DungeonPay.hunt(level, stars, RUN_MINUTES)
+		gold = maxi(gold, int(round(float(hunted.gold) * float(HUNT_GOLD[DungeonPay.stage_of(level, stars)][0 if first else 1]) * (1.0 + YOUNG_LIFT * clampf((60.0 - level) / 30.0, 0.0, 1.0)))))
+		exp_amount = maxi(exp_amount, int(round(float(hunted.exp) * float(HUNT_EXP[0 if first else 1]))))
+	return {"gold": gold, "exp": maxi(1, exp_amount)}
+
+
+## The clear's rewards at `t` (now): {gold, exp, items: [item], first: bool}. The first clear
+## of the day adds the chest: more of everything and potions. Gear and books are `cls`'s.
+static func rewards(level: int, stars: int, first: bool, rng: RandomNumberGenerator, t := -1.0, cls: StringName = &"") -> Dictionary:
+	var pay := amounts(level, stars, first, t)
+	var who := cls if cls != &"" else (Game.class_id() if Game.has_profile else &"warrior")
+	var items := DungeonPay.roll(goods_for(level, stars, first, t), level, stars, who, rng)
 	if first:
 		items.append(ItemData.potion("hp_xl" if level >= 60 else "hp_l", 5))
-	return {"gold": gold, "exp": maxi(1, exp_amount), "items": items, "first": first}
+	return {"gold": pay.gold, "exp": pay.exp, "items": items, "first": first}
+
+
+## What a clear gives in words (the keeper's screen).
+static func reward_text(level: int, stars: int, first: bool, t := -1.0) -> String:
+	return DungeonPay.pay_text(amounts(level, stars, first, t), goods_for(level, stars, first, t), level, stars)
 
 
 ## Pays the open run's clear once (Game: gold, EXP, items into the bag or storage) and
@@ -306,6 +354,7 @@ static func claim(rng: RandomNumberGenerator, today := "") -> Dictionary:
 	Game.flag_add(F_CLEARS)
 	if Game.has_method("daily_progress"):
 		Game.daily_progress("raid", 1)
+	Game.check_achievements()
 	Game.mark_dirty()
 	Game.save()
 	return paid

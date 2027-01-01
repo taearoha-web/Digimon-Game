@@ -289,7 +289,7 @@ func _hunting_field(id: StringName) -> bool:
 		return false
 	var z: Dictionary = ZoneData.ZONES[id]
 	return String(z.scene) == "field" and z.has("boss") and not z.get("camps", []).is_empty() \
-		and not bool(z.get("pvp", false)) and not bool(z.get("arena", false)) and not bool(z.get("tower", false))
+		and not bool(z.get("pvp", false)) and not bool(z.get("tower", false))
 
 
 func _exp() -> void:

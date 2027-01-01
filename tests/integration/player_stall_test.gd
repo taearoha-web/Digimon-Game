@@ -85,7 +85,7 @@ func _listing() -> void:
 	check(not PlayerStall.unlist(9999), "an unknown lot cannot be taken back")
 	var next_id := PlayerStall.list_item(Game.profile.inv.size() - 1, PlayerStall.fair_price(Game.profile.inv[-1]), 0, t0)
 	check(next_id > ids.max(), "ids are never reused")
-	check(PlayerStall.blocked_reason(&"guildwar") != "" and PlayerStall.blocked_reason(&"tower") != "" and PlayerStall.blocked_reason(&"arena") != "" and PlayerStall.blocked_reason(&"pvp") != "", "no stall in the guild war, tower, arena or a duel")
+	check(PlayerStall.blocked_reason(&"guildwar") != "" and PlayerStall.blocked_reason(&"tower") != "" and PlayerStall.blocked_reason(&"pvp") != "", "no stall in the guild war, tower or a duel")
 	check(PlayerStall.blocked_reason(&"meadow") == "" and PlayerStall.blocked_reason(&"town") == "", "fields and the town are fine")
 
 

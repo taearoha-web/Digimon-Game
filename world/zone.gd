@@ -27,7 +27,7 @@ signal dungeon_finished(result: Dictionary)
 
 const FIELD_RADIUS := 52.0
 ## The hunting fields (Lv.1 meadow to the Lv.100 void) are wider, with their outer camps
-## (ZoneData.OUTER_CAMPS); the tower and the arena keep FIELD_RADIUS.
+## (ZoneData.OUTER_CAMPS); the tower keeps FIELD_RADIUS.
 const HUNT_RADIUS := 74.0
 const TOWN_RADIUS := TownPlan.RADIUS
 const SAFE_START_RADIUS := 14.0
@@ -87,7 +87,7 @@ var npcs: Array[Npc] = []
 var companions: Array[Companion] = []
 ## Playable radius of this field (see HUNT_RADIUS).
 var field_radius := FIELD_RADIUS
-## The world players online here (see WorldPresence); none in duels, the tower or the arena.
+## The world players online here (see WorldPresence); none in duels or the tower.
 var presence: WorldPresence
 var current_interact: Dictionary = {}
 
@@ -145,10 +145,6 @@ var _ambient_base := 0.33
 var day_night: DayNight
 ## Until when (engine msec) a storm flash owns the ambient light and fog (DayNight waits).
 var _flash_until := 0
-var _arena_wave := 0
-var _arena_state := "wait"
-var _arena_timer := 4.0
-var _arena_mobs: Array[Mob] = []
 var _camps: Array[Dictionary] = []
 var _boss: Mob
 ## Seconds to the next look at the field boss's world state (BossWorld); 0 looks now.
@@ -365,7 +361,7 @@ func _ready() -> void:
 	_phase("spawn_mobs")
 	# Before the world players: the fox's crowd takes its places round the stone from it.
 	FoxRaid.attach(self)
-	if WorldPresence.enabled and not is_pvp and not is_tower and not is_hall and not bool(data.get("arena", false)):
+	if WorldPresence.enabled and not is_pvp and not is_tower and not is_hall:
 		presence = WorldPresence.new()
 		presence.setup(self)
 		add_child(presence)
@@ -531,8 +527,6 @@ func _process(delta: float) -> void:
 		_tick_world_boss()
 		_tick_golden()
 	_tick_boss(delta)
-	if bool(data.get("arena", false)):
-		_arena_tick(delta)
 
 
 # ---------------------------------------------------------------------------
@@ -588,7 +582,7 @@ func _build_field() -> void:
 		await _build_star_field()
 		return
 	var story := bool(data.get("story_stage", false)) or bool(data.get("ascend_trial", false))
-	if not is_tower and not bool(data.get("arena", false)) and not story:
+	if not is_tower and not story:
 		field_radius = HUNT_RADIUS
 	_start = Vector3(-field_radius + 8.0, 0, 0)
 	var ground_color: Color = data.ground
@@ -625,7 +619,7 @@ func _build_field() -> void:
 		_camps.append(camp)
 		clear.append(Vector3(c.pos.x, c.pos.y, float(c.radius) + 2.0))
 	# Keep the paved/sand encounter courts open; foliage belongs at their edges.
-	if is_tower or bool(data.get("arena", false)) or story:
+	if is_tower or story:
 		clear.append(Vector3(0, 0, 42.0))
 	_phase("ground")
 	await _slice()
@@ -636,7 +630,7 @@ func _build_field() -> void:
 	_phase("populate")
 	await _slice()
 	WorldArt.landscape(self, theme, field_radius, int(data.get("seed", 5)))
-	var special := is_tower or bool(data.get("arena", false)) or story
+	var special := is_tower or story
 	if not special:
 		WorldArt.silhouettes(self, theme, field_radius, int(data.get("seed", 5)))
 	Scenery.sky_dressing(self, theme, _sky_look(), field_radius, int(data.get("seed", 5)))
@@ -665,7 +659,7 @@ func _build_field() -> void:
 		_make_portal(portal)
 	if is_tower:
 		_start = Vector3(0, 0, 0)
-	if not bool(data.get("arena", false)) and not is_tower and not story:
+	if not is_tower and not story:
 		_add_warp(_start + Vector3(3.5, 0, -5.0), "วาร์ปกลับเมือง / ข้ามแมพ")
 		_add_warp(Vector3(field_radius - 10.0, 0, -6.0), "วาร์ปกลับเมือง / ข้ามแมพ")
 	_make_weather(StringName(data.get("weather", &"")))
@@ -1103,7 +1097,6 @@ static func _villagers() -> Array:
 		["dungeon", DungeonData.KEEPER, &"mage", "%s · ปาร์ตี้ %d คน Lv.%d" % [DungeonData.SHORT, DungeonData.PARTY_SIZE, DungeonData.SHOWN_MIN_LEVEL], P.gate_keeper("dungeon"), "", square],
 		# เขาวงกตหนึ่งในใต้หล้า (MazeWar)
 		["maze", "ผู้เฝ้าเขาวงกต", &"warrior", "%s · ฆ่าแข่งรายสัปดาห์" % MazeWar.TITLE, P.gate_keeper("maze"), "", square],
-		["arena", "ผู้ดูแลสนามประลอง", &"warrior", "สนามประลอง 3 รอบ", P.RING + Vector3(-8.5, 0, -8.5) + across * 5.0, "", tree],
 		["pvp", "ผู้จัดการลีกจัดอันดับ", &"warrior", "ดวลผู้เล่น AI · ไต่แรงก์", P.RING + Vector3(-8.5, 0, -8.5) - across * 5.0, "", tree],
 		["guild", "นายทะเบียนกิลด์", &"warrior", "ดูรายชื่อ · สมัคร · ย้ายกิลด์", P.HALL_DOOR + across * 5.0, "", tree],
 		["guildwar", "ผู้บัญชาการสงครามกิลด์", &"warrior", "ชิงปราสาท ทุกคนในกิลด์ · %d นาที" % int(GuildWarData.DURATION / 60.0), P.HALL_DOOR - across * 5.0, "", tree],
@@ -2018,7 +2011,7 @@ func _field_boss_killer(mob: Mob) -> Dictionary:
 ## field's own boss once more at BOSS_HP_SCALE HP beside the boss spot, named บอสโลก.
 ## Spawned once a window: defeated, the day's flag (WorldEvents.flag_key) keeps it down.
 func _tick_world_boss() -> void:
-	if not data.has("boss") or bool(data.get("arena", false)) or not Game.has_profile:
+	if not data.has("boss") or not Game.has_profile:
 		return
 	if _wboss != null and is_instance_valid(_wboss) and not _wboss.is_dead():
 		return
@@ -2371,7 +2364,7 @@ func _drop_loot(mob: Mob) -> void:
 	var luck := 1.0 + _drop_fortune()
 	if boss:
 		# The field's own boss follows its drop table: its own slots and chase
-		# pieces with a pity counter. Tower / arena bosses do not.
+		# pieces with a pity counter. Tower bosses do not.
 		var table := _is_field_boss(mob) and BossLootData.has(mob.monster_id)
 		var best := maxi(1, int(loot.get("boss_min_rarity", 3 if loot.has("boss_items") else 1)))
 		for i in int(loot.get("boss_items", 3)):
@@ -2746,81 +2739,3 @@ func _spawn_loot(item: Dictionary, gold: int, from: Vector3) -> void:
 	var drop := LootDrop.new()
 	drop.setup(item, gold, hero, from)
 	add_child(drop)
-
-
-# ---------------------------------------------------------------------------
-# Arena: three waves, the last one with a boss, then a reward chest
-# ---------------------------------------------------------------------------
-
-func _arena_tick(delta: float) -> void:
-	match _arena_state:
-		"wait", "rest":
-			_arena_timer -= delta
-			if _arena_timer <= 0.0:
-				_arena_next_wave()
-		"fight":
-			_arena_mobs = _arena_mobs.filter(func(m): return is_instance_valid(m) and not m.is_dead())
-			if _arena_mobs.is_empty():
-				if _arena_wave >= 3:
-					_arena_win()
-				else:
-					_arena_state = "rest"
-					_arena_timer = 4.0
-					banner_requested.emit("รอบที่ %d สำเร็จ!" % _arena_wave)
-
-
-## The hunting field whose level range fits the hero (the last one for very high levels).
-func _arena_source() -> Dictionary:
-	var level: int = Game.profile.level
-	var best := ZoneData.get_zone(&"meadow")
-	for id in [&"meadow", &"dark_forest", &"desert", &"snow", &"volcano", &"graveyard", &"swamp", &"storm", &"sky", &"abyss"]:
-		var info := ZoneData.get_zone(id)
-		if level >= int(info.level[0]):
-			best = info
-	return best
-
-
-func _arena_next_wave() -> void:
-	_arena_wave += 1
-	_arena_state = "fight"
-	banner_requested.emit("รอบที่ %d / 3" % _arena_wave)
-	var source := _arena_source()
-	var ids: Array = []
-	for camp in source.camps:
-		ids.append_array(camp.monsters)
-	var level: int = Game.profile.level
-	var count: int = [4, 6, 2][_arena_wave - 1]
-	for i in count:
-		var angle := rng.randf() * TAU
-		var spot := Vector3(cos(angle), 0, sin(angle)) * rng.randf_range(8.0, 14.0)
-		_arena_spawn(ids[rng.randi() % ids.size()], level + _arena_wave - 1, spot)
-	if _arena_wave == 3:
-		_arena_spawn(source.boss.monster, level + 2, Vector3(0, 0, -10))
-		Game.say("บอสปรากฏตัวแล้ว!", &"warning")
-
-
-func _arena_spawn(id: StringName, level: int, spot: Vector3) -> void:
-	var mob := Mob.new()
-	mob.setup(id, level, spot, hero)
-	mob.position = spot + Vector3(0, 0.3, 0)
-	add_child(mob)
-	mob.hostile = true
-	_arena_mobs.append(mob)
-
-
-func _arena_win() -> void:
-	_arena_state = "done"
-	banner_requested.emit("ชนะสนามประลอง!")
-	AudioManager.play_sfx(&"quest_complete")
-	var today := GoalsData.today()
-	var full: bool = Game.profile.flags.get("arena_day", "") != today
-	Game.profile.flags["arena_day"] = today
-	var level: int = Game.profile.level
-	var scale := 1.0 if full else 0.35
-	_spawn_loot({}, int(level * 150 * scale), hero.global_position + Vector3(0, 0, 1.5))
-	_spawn_loot(ItemData.jewel("purple", 2 if full else 1), 0, hero.global_position + Vector3(1.5, 0, 0))
-	if full:
-		_spawn_loot(ItemData.generate(level + 1, ItemData.drop_class(Game.class_id(), rng), rng, maxi(2, ItemData.roll_rarity(rng, 0.4))), 0, hero.global_position + Vector3(-1.5, 0, 0))
-	Game.flag_add("arena_clears")
-	Game.check_achievements()
-	Game.say("ชนะแล้ว! รับรางวัลจากพื้น แล้วเดินกลับประตูเพื่อออกจากสนาม%s" % ("" if full else " (รางวัลลดลงเพราะชนะครั้งที่สองของวัน)"), &"success")

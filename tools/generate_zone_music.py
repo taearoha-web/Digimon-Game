@@ -2,8 +2,8 @@
 """One ORIGINAL music track per place, synthesised from simple waveforms (no
 samples, no copyrighted material) and encoded to Ogg Vorbis for the web build.
 
-Every zone, the town, the title screen, the tower, the ranked coliseum, the
-guild war and the training arena get their own key / tempo / meter /
+Every zone, the town, the title screen, the tower, the ranked coliseum and the
+guild war get their own key / tempo / meter /
 instrumentation, plus the victory and defeat jingles.  Loops are rendered in
 whole bars and every note tail wraps around to the start of the buffer, so
 the loop point is seamless (nothing fades).  All randomness is seeded per track.
@@ -1655,28 +1655,6 @@ def guildwar():
     melody(tr, brass, mel_b, 28, 0.38, octave=0, unison=[(brass, 1, 0.3), (low_brass, -1, 0.5)])
     melody(tr, brass, fifths(mel_b), 28, 0.24)
     return master(tr, 0.2, drive=1.4)
-
-
-@track("arena", "light and playful: marimba staccato, bouncy bass, claps and woodblock, whistle", "C major", "4/4 124 swing")
-def arena():
-    tr = Track("arena", 124, 36, swing=0.4, seed=32)
-    A = prog("C F G C Am F G C")
-    B = prog("F G Em Am F G C G")
-    mel_a = bars("C5:.5 E5:.5 G5:1 E5:.5 C5:.5 -:1 | F5:.5 A5:.5 C6:1 A5:1 -:1 | D5:.5 F5:.5 B5:1 G5:1 -:1 | C6:1 G5:.5 E5:.5 C5:2 | A4:.5 C5:.5 E5:1 C5:.5 A4:.5 -:1 | F5:.5 A5:.5 C6:1 F5:1 -:1 | G5:.5 B5:.5 D6:1 F6:1 D6:1 | E6:1 C6:1 -:2")
-    mel_b = bars("A5:.5 C6:.5 F6:1 C6:1 -:1 | G5:.5 B5:.5 D6:1 B5:1 -:1 | E5:.5 G5:.5 B5:1 G5:1 -:1 | A5:.5 C6:.5 E6:1 C6:1 -:1 | F6:1 C6:.5 A5:.5 F5:1 -:1 | G6:1 D6:.5 B5:.5 G5:1 -:1 | E6:.5 G6:.5 C7:1 G6:1 E6:1 | D6:1 B5:1 G5:2")
-    intro = prog("C C G C")
-    bass(tr, pizz, intro, 0, 0.5, "bounce", octave=2)
-    drums(tr, 0, 4, "playful", 0.8, crash_every=0)
-    for s, names in enumerate([A, B, A, B]):
-        sb = 4 + s * 8
-        bass(tr, pizz, names, sb, 0.5, "bounce", octave=2)
-        chord_stabs(tr, marimba, names, sb, 0.12, (0.5, 1.5, 2.5, 3.5), octave=4, dur=0.2)
-        drums(tr, sb, 8, "playful", 0.85, crash_every=0)
-    melody(tr, marimba, mel_a, 4, 0.34)
-    melody(tr, marimba, mel_b, 12, 0.34, unison=[(whistle, 0, 0.3)])
-    melody(tr, marimba, mel_a, 20, 0.34, unison=[(whistle, 1, 0.25)])
-    melody(tr, whistle, mel_b, 28, 0.3, unison=[(marimba, 0, 0.45)])
-    return master(tr, 0.2, tone=5000)
 
 
 @track("victory", "fanfare jingle (not looped): brass, timpani, cymbal", "Bb major", "4/4 128")

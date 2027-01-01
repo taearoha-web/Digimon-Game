@@ -134,13 +134,13 @@ func _when() -> void:
 
 func _where() -> void:
 	ZoneData.ensure()
-	for id in [&"guildwar", &"pvp", &"arena", &"tower", RaidData.ID, DungeonData.ID, MazeWar.ID, AscensionData.STAGE_ID, StoryChapter2.STAGE_ID, StringName(GuildLeague.ROOM_PREFIX + "1")]:
+	for id in [&"guildwar", &"pvp", &"tower", RaidData.ID, DungeonData.ID, MazeWar.ID, AscensionData.STAGE_ID, StoryChapter2.STAGE_ID, StringName(GuildLeague.ROOM_PREFIX + "1")]:
 		check(not SelfRefresh.map_ok(id), "never in or into %s" % id)
 	var fields := 0
 	for id in ZoneData.ZONES:
 		if SelfRefresh.map_ok(id):
 			fields += 1
-	check(SelfRefresh.map_ok(&"town") and SelfRefresh.map_ok(&"meadow") and fields == ZoneData.ZONES.size() - 4, "the village and every field are fine (%d of %d)" % [fields, ZoneData.ZONES.size()])
+	check(SelfRefresh.map_ok(&"town") and SelfRefresh.map_ok(&"meadow") and fields == ZoneData.ZONES.size() - 3, "the village and every field are fine (%d of %d)" % [fields, ZoneData.ZONES.size()])
 
 
 # --- The game around it ------------------------------------------------------------------

@@ -7,7 +7,7 @@ extends RefCounted
 ## Zone._villagers, so a word here can't be about a place that is not there.
 
 const TREE := "ต้นไม้แห่งแสง"
-## Before a quarter's id among the places ("at_lake"): the arena is a service and a quarter.
+## Before a quarter's id among the places ("at_lake"), so no service is taken for a quarter.
 const VIEW := "at_"
 
 ## What stands in the town to be used, by role: "name" (short, on the map), "for" (what one
@@ -31,7 +31,6 @@ const SERVICES := {
 	"raid": {"name": "วิหารอสูร", "for": "ดันเจี้ยนปาร์ตี้วิหารอสูรโลหิต", "words": ["ผู้เฝ้าวิหารโลหิต", "ทางเข้าวิหารอสูร", "ประตูวิหารอสูร", "ทางเข้าดันเจี้ยน", "ทางเข้าดัน", "npcดัน", "npc ดัน"]},
 	"dungeon": {"name": "สุสานมังกร", "for": "ดันเจี้ยนสุสานมังกรโบราณ", "words": ["ผู้เฝ้าสุสานมังกร", "ทางเข้าสุสานมังกร", "ประตูสุสานมังกร", "ทางเข้าสุสาน"]},
 	"maze": {"name": "เขาวงกต", "for": "สงครามเขาวงกต", "words": ["ผู้เฝ้าเขาวงกต", "ทางเข้าเขาวงกต", "ประตูเขาวงกต"]},
-	"arena": {"name": "สนามประลอง", "for": "สู้มอนสเตอร์ 3 รอบ", "words": ["ผู้ดูแลสนามประลอง", "สนามประลอง"]},
 	"pvp": {"name": "จัดอันดับ", "for": "ดวลไต่แรงก์", "words": ["ผู้จัดการลีก", "ที่ดวลจัดอันดับ", "npcจัดอันดับ", "npc จัดอันดับ"]},
 	"guild": {"name": "กิลด์", "for": "ดูและสมัครกิลด์ ร้านแต้มกิลด์", "words": ["นายทะเบียนกิลด์", "ที่สมัครกิลด์", "ที่เข้ากิลด์", "npcกิลด์", "npc กิลด์"]},
 	"guildwar": {"name": "สงครามกิลด์", "for": "สมัครชิงปราสาท", "words": ["ผู้บัญชาการสงคราม", "ผู้บัญชาการ", "ที่สมัครวอ", "ที่สมัครสงครามกิลด์", "ที่ลงวอ"]},
