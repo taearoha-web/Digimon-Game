@@ -1186,3 +1186,10 @@ test('a storage that was used, not wiped, gives nothing back', () => {
   assert.deepEqual(lostStorage(world([]), world([])), []);
   assert.deepEqual(lostStorage(world([], [], {rshop: {cos: 'sakura'}}), world([{kind: 'costume', id: 'sakura', rarity: 1}])), [], 'worn');
 });
+
+test('the maps\' hunt points pass the live server as they are (an unknown record is kept)', () => {
+  // HuntPoints in the game: profile.hunt {map id: points}. The game cleans them itself
+  // (HuntPoints.repair), so the server needs no rule of its own: nothing to deploy first.
+  const hunt = {meadow: 12, underworld: 9999999};
+  assert.deepEqual(JSON.parse(validateBundle(bundle({...sample(), hunt}))).slots['1'].hunt, hunt);
+});
