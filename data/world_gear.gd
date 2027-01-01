@@ -76,6 +76,10 @@ extends RefCounted
 ##   drop N times the divine pieces, Lv.100 wings and Dragon God gear; a jewel boost's N
 ##   times the forge jewels, set cores, Lotus Scales, feathers and mount materials.
 ##
+## * The map plan (MapPlan, from OPEN_UNIX): its sessions by the plan's bands, what each map
+##   is hunted for (_plan_gains, _plan_finds), its part of the field events, and its hunt
+##   points and their exchanges (_swap), at a person's own odds and prices.
+##
 ## Every step is an event ({at, kind, slot, from, to, item}) the chats can quote; gear(i, t)
 ## is the state after the events up to t. A player's simulation is kept and only ever
 ## extended (snapshots every SNAP events make a read at any t a short replay), and the
@@ -158,7 +162,7 @@ const SET_DIVINE_PLUS := SetGearData.DIVINE_PLUS
 const SNAP := 48
 const ENHANCE_SLOTS: Array[String] = ["weapon", "armor", "helm", "boots", "wings"]
 
-const KINDS: Array[String] = ["enhance_ok", "enhance_fail", "set_piece", "set_fail", "divine_piece", "divine_fail", "tier_up", "tier_fail", "wings_up", "wings_fail", "mount_up", "mount_fail", "drop", "spare", "chatur_up", "chatur_fail"]
+const KINDS: Array[String] = ["enhance_ok", "enhance_fail", "set_piece", "set_fail", "divine_piece", "divine_fail", "tier_up", "tier_fail", "wings_up", "wings_fail", "mount_up", "mount_fail", "drop", "spare", "chatur_up", "chatur_fail", "swap"]
 static var _sims := {}
 ## What the players' events say, each different one once: {kind, slot, from, to, item and the
 ## extras of _emit}, and its number by its keys and values. A simulation keeps the numbers
@@ -788,6 +792,10 @@ static func _public(i: int, ev: Dictionary) -> Dictionary:
 		out["up"] = true
 	if ev.has("key"):
 		out["key"] = ev.key
+	# An exchange of hunt points: whose points, and how many of it.
+	if ev.has("zone"):
+		out["zone"] = ev.zone
+		out["n"] = ev.n
 	return out
 
 
@@ -813,7 +821,7 @@ static func _kind_of(key: String) -> String:
 
 ## The item behind a find key of player i's slot (made once, kept): "b<band>" a level
 ## band's find, "s<tier>" a star tier's, "divine", "set", "w<n>" its n-th Lv.100 wings,
-## "sw" the 100★ wings, DRAGON the Dragon God weapon / wings (DragonGearData).
+## "sw" the 100★ wings, "f<level>r<rarity>" a piece a map is hunted for (_plan_finds), DRAGON the Dragon God weapon / wings (DragonGearData).
 static func _item(i: int, slot: String, key: String) -> Dictionary:
 	# Kept on the player's simulation too (the forge reads them every stretch).
 	var own: Sim = _sims.get(i)
@@ -874,6 +882,8 @@ static func _make_item(i: int, slot: String, key: String) -> Dictionary:
 		item = ItemData.wings(rng, String(job), rarity)
 	elif key.begins_with("s"):
 		item = StarProgression.item(job, int(key.substr(1)), slot, rng)
+	elif key.begins_with("f"):
+		item = ItemData.generate(int(key.substr(1).get_slice("r", 0)), job, rng, int(key.get_slice("r", 1)), slot)
 	else:
 		var find := _band(_sim(i, 0.0), slot, key)
 		item = ItemData.generate(find[0], job, rng, find[1], slot)
@@ -990,6 +1000,13 @@ class Sim:
 	var csale := 0
 	var csale_w := PackedFloat64Array()
 	var csale_n := PackedInt32Array()
+	## The map plan (MapPlan): the work at OPEN_UNIX (_plan_work; -1: not read), the rolls of what
+	## came with it, and the best pair of Lv.100 wings found before it may wear them (-1: none).
+	var plan_work := -1.0
+	var prng := RandomNumberGenerator.new()
+	var wing_spare := -1
+	## Its hunt points, a purse a map.
+	var purse := {}
 	## The forge trips (forge_window): the stretches' worth of forge tries not used yet, and
 	## the work of the latest event (the next one never comes before it).
 	var credit := 0.0
@@ -1077,6 +1094,7 @@ static func _extend(i: int, sim: Sim) -> void:
 		sim.ch_work = -1.0
 		sim.even_work = -1.0
 		sim.rank_work = -1.0
+		sim.plan_work = -1.0
 		sim.fox_open = -1.0
 		sim.fox_due = -1.0
 		sim.away_to = -1.0
@@ -1094,6 +1112,7 @@ static func _new_sim(i: int) -> Sim:
 	sim.crng.seed = hash("wgear_chatur|%s" % name)
 	sim.steed_rng.seed = hash("wgear_steed|%s" % name)
 	sim.fox_rng.seed = hash("wgear_fox|%s" % name)
+	sim.prng.seed = hash("wgear_plan|%s" % name)
 	sim.eff = WorldPlayers.efficiency(i)
 	sim.job = String(e["class"])
 	sim.live = {"worn": {}, "dv": {}, "wtier": 0, "set": 0, "divine": 0, "mounts": {}, "mount": "", "liking": hash("wgear_mount|%s" % name)}
@@ -1176,6 +1195,8 @@ static func _band(sim: Sim, slot: String, key: String) -> Array:
 
 ## What a find of a level band or star tier is worth at +0.
 static func _find_worth(sim: Sim, slot: String, key: String) -> float:
+	if key.begins_with("f"):
+		return ItemData.gear_power(int(key.substr(1).get_slice("r", 0))) * ItemData.rarity_mult(int(key.get_slice("r", 1)), 0.2)
 	if key.begins_with("s"):
 		return ItemData.gear_power(Game.MAX_LEVEL + int(key.substr(1))) * ItemData.rarity_mult(3, 0.2)
 	var f := _band(sim, slot, key)
@@ -1344,6 +1365,14 @@ static func _apply(st: Dictionary, ev: Dictionary) -> void:
 			# it wears comes with the event.
 			if ev.has("set"):
 				st.set = int(ev.set)
+		"swap":
+			# An exchange of hunt points: a piece that goes on has its key.
+			if ev.has("key"):
+				worn[slot] = [String(ev.key), 0]
+				if slot == "wings":
+					st.wtier = int(ev.get("wtier", 1))
+				if ev.has("set"):
+					st.set = int(ev.set)
 		"enhance_ok":
 			(worn[slot] as Array)[1] = int(ev.to)
 		"tier_up":
@@ -1446,6 +1475,14 @@ static func _rank_work(i: int, sim: Sim) -> float:
 	return sim.rank_work
 
 
+## Player i's work when the map plan starts (MapPlan.OPEN_UNIX): a stretch that begins at it or
+## later goes by the plan, one that began before stays all of it as it was.
+static func _plan_work(i: int, sim: Sim) -> float:
+	if sim.plan_work < 0.0:
+		sim.plan_work = WorldPlayers.work_at(i, float(MapPlan.OPEN_UNIX))
+	return sim.plan_work
+
+
 ## The drop chance of the material of MountData.ALL[k] over the work w0-w1: before the
 ## mounts became equal its own, after it the shared one, a stretch across both by its shares.
 static func _mount_drop(i: int, sim: Sim, k: int, w0: float, w1: float) -> float:
@@ -1536,10 +1573,17 @@ static func _run_chunk(i: int, sim: Sim, c: int) -> void:
 		sim.feather += _count(rng, kills * jm * ItemData.feather_chance(field_star) * diligence)
 	for k in MountData.ORDER.size():
 		sim.mats[k] += _count(rng, kills * jm * _mount_drop(i, sim, k, w0, w1))
+	# From the map plan's opening on its sessions go by the plan's bands (★500: as ever), and its
+	# maps give what each is hunted for.
+	var planned := w0 >= _plan_work(i, sim)
+	var banded := planned and top and stars >= ENDGAME_STARS and stars < UnderworldData.ENTRY_STAR
 	if top and stars >= HeavenRealmData.ENTRY_STAR:
-		_heaven_drops(sim, (w1 - w0) * heaven_share() * (1.0 - under) * KILLS_ENDGAME * float(share[0]) * hunts, gm, jm)
+		var heaven := WorldPlayers.zone_share(level, stars, HeavenRealmData.ID) if banded else heaven_share()
+		_heaven_drops(sim, (w1 - w0) * heaven * (1.0 - under) * KILLS_ENDGAME * float(share[0]) * hunts, gm, jm)
 	if under > 0.0:
 		_underworld_drops(i, sim, (w1 - w0) * under * KILLS_UNDERWORLD * float(share[1]) * hunts, w1)
+	if planned:
+		_plan_gains(sim, level, stars, kills, (w1 - w0) * float(share[0]) * hunts, jm)
 	sim.fresh = true
 	# The stretch in the order of its work. A stretch without a trip saves its tries for
 	# the next one (credit), so the forge's pace stays as it was.
@@ -1574,7 +1618,10 @@ static func _run_chunk(i: int, sim: Sim, c: int) -> void:
 			dropped = true
 			at = maxf(at, drop_at)
 			var d0 := sim.told.size()
-			_drops(i, sim, at, w0, w1, kills * (1.0 - under), float(share[0]) * hunts * (1.0 - under), top, endgame, stars, gm)
+			_drops(i, sim, at, w0, w1, kills * (1.0 - under), float(share[0]) * hunts * (1.0 - under), top, endgame, stars, gm,
+				WorldPlayers.zone_share(level, stars, SkyIsleData.ID) if banded else isle_share())
+			if planned:
+				_plan_finds(sim, at, level, stars, kills, (w1 - w0) * float(share[0]) * hunts, gm)
 			if sim.told.size() > d0:
 				sim.fresh = true
 			# Spread up to whatever comes next in the stretch.
@@ -1588,6 +1635,8 @@ static func _run_chunk(i: int, sim: Sim, c: int) -> void:
 			var f0 := sim.told.size()
 			if stars >= FoxShrineData.ENTRY_STAR:
 				_fox_prizes(i, sim, at)
+			if planned:
+				_swap(i, sim, at)
 			if sim.fresh:
 				# Left with tries undone (and so with nothing it can pay for), it only forges
 				# again once something new comes in.
@@ -1641,7 +1690,7 @@ static func _stamp_part(sim: Sim, e0: int, e1: int, a: float, b: float, margin: 
 
 ## The drops of a stretch's kills: more divine pieces of its own class once the set's
 ## hours are done, Lv.100 wings in the star fields, the Dragon God's on the isle.
-static func _drops(i: int, sim: Sim, at: float, w0: float, w1: float, kills: float, kill_share: float, top: bool, endgame: bool, stars: int, gm := 1.0) -> void:
+static func _drops(i: int, sim: Sim, at: float, w0: float, w1: float, kills: float, kill_share: float, top: bool, endgame: bool, stars: int, gm := 1.0, isle := isle_share()) -> void:
 	var rng := sim.rng
 	var live: Dictionary = sim.live
 	var worn: Dictionary = live.worn
@@ -1658,14 +1707,14 @@ static func _drops(i: int, sim: Sim, at: float, w0: float, w1: float, kills: flo
 	# The isle drops none (its kills are left out). Its kills are the stretch's work from
 	# ★300 on; those of the stretch it reaches ★300 in are rolled with the next one, so
 	# every Dragon God piece falls at ★300 or later.
-	var isle_kills := maxf(0.0, w1 - maxf(w0, isle_work())) * KILLS_ISLE * isle_share() * kill_share
+	var isle_kills := maxf(0.0, w1 - maxf(w0, isle_work())) * KILLS_ISLE * isle * kill_share
 	if w0 < isle_work():
 		sim.isle_carry += isle_kills
 	else:
 		isle_kills += sim.isle_carry
 		sim.isle_carry = 0.0
 	if top and stars >= 1 and int(live.wtier) < 2:
-		var field_kills := kills - maxf(0.0, w1 - maxf(w0, isle_work())) * KILLS_ISLE * isle_share() * kill_share
+		var field_kills := kills - maxf(0.0, w1 - maxf(w0, isle_work())) * KILLS_ISLE * isle * kill_share
 		# The stretch it reaches ★1 in: only its kills from there on, rolled with the next one,
 		# so nobody has Lv.100 wings at Lv.99.
 		var from := star_work()
@@ -1690,6 +1739,310 @@ static func _drops(i: int, sim: Sim, at: float, w0: float, w1: float, kills: flo
 					_emit(sim, at, "wings_up", "wings", 0, 1, "", {"key": key})
 	if isle_kills > 0.0 and w0 >= isle_work():
 		_isle_drops(sim, at, isle_kills, gm, _mount_drop(i, sim, EGG_SLOT, w0, w1))
+
+
+# --- The map plan ---------------------------------------------------------------------
+
+## What each map is hunted for from MapPlan.OPEN_UNIX on (MapPlan.feature, its hunt points,
+## its field events), for the world players by a person's own odds: the plain chances, a kill
+## a try, its own class's pieces at OWN_CLASS_DROP, no JEWEL_DILIGENCE and no ZEAL, no points
+## for a boss (they hunt the camps) and EVENT_PART of the events alone. So a probe hour of
+## theirs never brings more of it than a person's at the same place. All on rolls of its own
+## (Sim.prng), from the first stretch that begins after the opening: nothing before it moves.
+const EVENT_PART := 1.0 / float(MapLife.EVENT_ONE_IN)
+## Hunt points an ordinary kill of a camp comes to (one in ten an elite: ELITE_SHARE).
+const KILL_POINTS := float(MapPlan.POINTS.normal) * (1.0 - ELITE_SHARE) + float(MapPlan.POINTS.elite) * ELITE_SHARE
+
+
+## The maps a player of `level` and `stars` hunts in and the part of its play in each.
+static func plan_shares(level: int, stars: int) -> Dictionary:
+	var key := level * 1000 + (stars if level >= Game.MAX_LEVEL else 0)
+	if _plan_shares.has(key):
+		return _plan_shares[key]
+	var out := {}
+	for zone in MapPlan.order():
+		var part := WorldPlayers.zone_share(level, stars, zone)
+		if part > 0.0:
+			out[zone] = part
+	_plan_shares[key] = out
+	return out
+
+
+static var _plan_shares := {}
+
+
+## What a stretch of `kills` kills in `minutes` probe minutes brings that is no piece of gear:
+## the doubled jewels, set cores and Lotus Scales, hunt points, and its part of the events.
+static func _plan_gains(sim: Sim, level: int, stars: int, kills: float, minutes: float, jm: float) -> void:
+	var rng := sim.prng
+	var parts := plan_shares(level, stars)
+	for zone: StringName in parts:
+		var done := events_done(minutes * float(parts[zone]))
+		var here := kills * float(parts[zone])
+		sim.purse[zone] = float(sim.purse.get(zone, 0.0)) + here * KILL_POINTS + done * EVENT_POINTS
+		var pay := MapLife.event_worth(zone)
+		sim.purple += _count(rng, done * jm * float(pay.purple))
+		sim.pink += _count(rng, done * jm * float(pay.pink))
+		sim.chaos += _count(rng, done * jm * float(pay.chaos))
+		var feature := MapPlan.feature(zone)
+		if String(feature.kind) != "double":
+			continue
+		here = (here + done * float(pay.feature)) * jm
+		for what: String in feature.what:
+			match what:
+				"jewel":
+					sim.purple += _count(rng, here * float(EndgameFields.JEWEL_DROP.purple))
+					sim.pink += _count(rng, here * float(EndgameFields.JEWEL_DROP.pink))
+					sim.chaos += _count(rng, here * float(EndgameFields.JEWEL_DROP.chaos))
+				"core":
+					sim.core += _count(rng, here * EndgameFields.SET_CORE_DROP)
+				"scale":
+					sim.scales += _count(rng, here * SCALE_DROP)
+
+
+## The field events a player takes part in over `minutes` probe minutes in one map.
+static func events_done(minutes: float) -> float:
+	return minutes * 60.0 / float(MapPlan.EVENT_PERIOD) * EVENT_PART
+
+
+## The hunt points a field event pays on average.
+const EVENT_POINTS := float(MapPlan.POINTS.chest + MapPlan.POINTS.horde + MapPlan.POINTS.leader) / 3.0
+
+
+## The pieces of gear a stretch's kills (`minutes` probe minutes of them) bring of it, emitted
+## from `at` on as _drops' are: one more piece of the level field's own slot, put on when it is
+## better; Lv.100 wings of ประตูนรก, kept until it may wear them; one more roll for a divine
+## piece in the lotus sanctum. (The leaders' own rolls in the maps whose table is their feature
+## are left out: a world player gets less there than a person, never more.)
+static func _plan_finds(sim: Sim, at: float, level: int, stars: int, kills: float, minutes: float, gm: float) -> void:
+	var rng := sim.prng
+	var worn: Dictionary = sim.live.worn
+	var now := _step_of(at)
+	var parts := plan_shares(level, stars)
+	for zone: StringName in parts:
+		var feature := MapPlan.feature(zone)
+		if String(feature.kind) == "own":
+			continue
+		var led := events_done(minutes * float(parts[zone])) * float(MapLife.event_worth(zone).feature)
+		var here := (kills * float(parts[zone]) + led) * gm * ItemData.OWN_CLASS_DROP
+		match String(feature.kind):
+			"slot":
+				var slot := String(feature.slot)
+				var best := -1
+				for n in _count(rng, here * float(feature.chance)):
+					best = maxi(best, maxi(int(feature.rarity), ItemData.roll_rarity(rng)))
+				if best >= 0:
+					# (As high as what it fights there, never above its own level.)
+					var key := _plan_key(zone, now.x, best)
+					if _find_worth(sim, slot, key) > _worn_worth(sim, slot):
+						at += 0.0001
+						_emit(sim, at, "drop", slot, int(worn[slot][1]) if worn.has(slot) else 0, 0, "", {"key": key})
+			"wing":
+				for n in _count(rng, here * float(feature.chance)):
+					sim.wing_spare = maxi(sim.wing_spare, _wing_grade(rng))
+			"double":
+				if (feature.what as Array).has("divine"):
+					for n in _count(rng, here * DIVINE_DROP):
+						var slot: String = DivineGearData.SLOTS[rng.randi() % DivineGearData.SLOTS.size()]
+						var wear := not worn.has(slot) or String(worn[slot][0]) not in ["set", "divine", DRAGON, HEAVEN, SKY, CHATUR]
+						at += 0.0001
+						_emit(sim, at, "divine_piece", slot, int(sim.live.divine), 0, "", {"wear": wear, "key": "divine"})
+						sim.set_to(int(sim.live.divine))
+	if sim.wing_spare >= 0 and now.x >= Game.MAX_LEVEL:
+		at += 0.0001
+		_spare_wings(sim, at, "drop", {})
+
+
+## The find key of a piece of `zone`'s own slot at a player's `level`, of grade `rarity`.
+static func _plan_key(zone: StringName, level: int, rarity: int) -> String:
+	return "f%dr%d" % [clampi(level, 1, int(MapPlan.MAPS[zone].to)), rarity]
+
+
+## The grade of a pair of Lv.100 wings (as ItemData.wings rolls it).
+static func _wing_grade(rng: RandomNumberGenerator) -> int:
+	var r := rng.randf()
+	return 4 if r < 0.03 else (3 if r < 0.12 else (2 if r < 0.30 else (1 if r < 0.60 else 0)))
+
+
+## Puts on the pair of Lv.100 wings it has kept, when it beats the one it wears: an event of
+## `kind` with the `extra` ("drop", or its first pair's "wings_up"; "swap").
+static func _spare_wings(sim: Sim, at: float, kind: String, extra: Dictionary) -> void:
+	var worn: Dictionary = sim.live.worn
+	var grade := sim.wing_spare
+	sim.wing_spare = -1
+	var have := int(sim.wing_rarity.get(String(worn.wings[0]), -1)) if worn.has("wings") else -1
+	if int(sim.live.wtier) >= 2 or grade <= have:
+		return
+	sim.wing_drops += 1
+	var key := "w%d" % sim.wing_drops
+	sim.wing_rarity[key] = grade
+	if kind == "drop" and not worn.has("wings"):
+		_emit(sim, at, "wings_up", "wings", 0, 1, "", {"key": key})
+	else:
+		_emit(sim, at, kind, "wings", 0, 0, "", {"key": key}.merged(extra))
+
+
+# --- Its exchanges of hunt points ---------------------------------------------------------
+
+## On a forge trip it spends each map's hunt points on what it can use (HuntPoints.OFFERS, a
+## person's prices): a better piece of the map's slot, wings when it has none, a ★ piece it may
+## wear, the 250★ set's scales, divine pieces and cores, forge jewels, the Dragon God's weapon
+## and the isle's eggs, ชุดเทวาลัย pieces, จตุรเทพ cores and jewellery and the steed's horns.
+## What it can not use stays in the purse. Each is one "swap" event ({zone, n: how many}) the
+## chat can tell of; a piece that goes on carries its key.
+static func _swap(i: int, sim: Sim, at: float) -> void:
+	var now := _step_of(at)
+	var stars := now.y if now.x >= Game.MAX_LEVEL else 0
+	for zone: StringName in sim.purse:
+		if float(sim.purse[zone]) < 1.0:
+			continue
+		for guard in SWAPS_MAX:
+			var pick := _swap_pick(i, sim, zone, now.x, stars)
+			if pick.is_empty():
+				break
+			var price := MapLife.cost(zone, String(pick.id), String(pick.get("choice", "")))
+			var n := mini(int(pick.get("n", 1)), int(float(sim.purse[zone]) / price))
+			if n <= 0:
+				break
+			sim.purse[zone] = float(sim.purse[zone]) - price * float(n)
+			at += 0.0001
+			_swap_take(sim, at, zone, pick, n)
+
+
+## Exchanges of one map on one trip at most.
+const SWAPS_MAX := 6
+
+
+## What it wants of `zone`'s offers now: {id, choice, n (as many as that), key (it goes on)}, {} for nothing.
+static func _swap_pick(i: int, sim: Sim, zone: StringName, level: int, stars: int) -> Dictionary:
+	var worn: Dictionary = sim.live.worn
+	var wears := func(slot: String) -> String: return String((worn.get(slot, [""]) as Array)[0])
+	match zone:
+		&"dawn_forest", &"crystal_valley", &"sky_citadel", &"eclipse_realm":
+			var tier := int(StarProgression.TIERS[StarProgression.REGIONS.find(zone)])
+			if stars >= tier:
+				for slot in ItemData.SLOTS:
+					if _find_worth(sim, slot, "s%d" % tier) > _worn_worth(sim, slot):
+						return {"id": "star", "choice": slot, "key": "s%d" % tier}
+		&"abyss", &"void":
+			if level >= Game.MAX_LEVEL and not worn.has("wings") and sim.wing_spare < 0:
+				return {"id": "wing"}
+		&"lotus_sanctum", &"heaven_realm":
+			if _set_slot(sim, level, stars) != "":
+				var short := SetGearData.SCALES * 2 - sim.scales
+				if short > 0:
+					return {"id": "scale", "n": short}
+				if zone == HeavenRealmData.ID and sim.core < SetGearData.SLOTS.size():
+					return {"id": "core", "n": SetGearData.SLOTS.size() - sim.core}
+			if zone == HeavenRealmData.ID:
+				if Star500Gear.THEMES.has(sim.job):
+					for slot in HEAVEN_ORDER:
+						if not wears.call(slot) in [HEAVEN, CHATUR] and int(sim.heaven_spare.get(slot, 0)) <= 0:
+							return {"id": "star500", "choice": slot}
+			elif DivineGearData.THEMES.has(sim.job):
+				for slot in DivineGearData.SLOTS:
+					if not wears.call(slot) in ["set", "divine", DRAGON, HEAVEN, SKY, CHATUR]:
+						return {"id": "divine", "choice": slot, "key": "divine"}
+		&"drowned_abyss":
+			return {"id": "chaos" if sim.chaos <= sim.purple else "purple", "n": 5}
+		&"sky_dragon_isle":
+			if not wears.call("weapon") in [DRAGON, HEAVEN, SKY, CHATUR]:
+				return {"id": "weapon", "key": DRAGON}
+			# The eggs take its ★250 set up to ★350; then the pieces themselves, then the wings.
+			if ItemData.SLOTS.any(func(slot): return wears.call(slot) == "set"):
+				return {"id": "egg", "n": 5}
+			if stars >= Star350Gear.STARS and Star350Gear.THEMES.has(sim.job):
+				for slot in Star350Gear.SLOTS:
+					if not wears.call(slot) in [SKY, HEAVEN, CHATUR] and int(sim.sky_spare.get(slot, 0)) <= 0:
+						return {"id": "star350", "choice": slot}
+			if int(sim.live.wtier) < WTIER_DRAGON:
+				return {"id": "wings", "key": DRAGON}
+		&"underworld":
+			if not ChaturGear.THEMES.has(sim.job):
+				return {"id": "small", "n": 20}
+			# Some save up for the jewellery first, the others put cores first.
+			var ring := ""
+			for slot in ChaturGear.DROP_SLOTS:
+				if ring == "" and wears.call(slot) != CHATUR and int(sim.chatur_spare.get(slot, 0)) <= 0:
+					ring = slot
+			var cores := CHATUR_ORDER.any(func(slot): return wears.call(slot) != CHATUR)
+			if ring != "" and (not cores or hash("swap|%s" % WorldPlayers.entry(i).name) % 2 == 0):
+				return {"id": "jewelry", "choice": ring}
+			if cores:
+				return {"id": "core", "n": 5}
+			if sim.rides and int((sim.live.mounts as Dictionary).get("dark_steed", 0)) < MountData.MAX_LEVEL:
+				return {"id": "horn"}
+			return {"id": "small", "n": 20}
+		_:
+			var feature := MapPlan.feature(zone)
+			if String(feature.kind) == "slot":
+				var key := _plan_key(zone, maxi(level, int(MapPlan.MAPS[zone].from)), SWAP_RARITY)
+				if level >= int(MapPlan.MAPS[zone].from) and _find_worth(sim, String(feature.slot), key) > _worn_worth(sim, String(feature.slot)):
+					return {"id": "gear", "choice": String(feature.slot), "key": key}
+	return {}
+
+
+## The grade of the gear the level maps' points buy (HuntPoints.GEAR_RARITY).
+const SWAP_RARITY := 3
+
+
+static func _swap_take(sim: Sim, at: float, zone: StringName, pick: Dictionary, n: int) -> void:
+	var worn: Dictionary = sim.live.worn
+	var id := String(pick.id)
+	var extra := {"zone": zone, "n": n}
+	match "%s|%s" % [zone, id] if id in ["core", "small"] else id:
+		"scale":
+			sim.scales += n
+		"heaven_realm|core":
+			sim.core += n
+		"underworld|core":
+			sim.chatur_core += n
+		"underworld|small":
+			sim.purple += 10 * n
+		"chaos":
+			sim.chaos += n
+		"purple":
+			sim.purple += n
+		"egg":
+			sim.mats[EGG_SLOT] += n
+		"horn":
+			sim.mats[STEED_SLOT] += n
+		"star350":
+			sim.sky_spare[pick.choice] = int(sim.sky_spare.get(pick.choice, 0)) + n
+		"star500":
+			sim.heaven_spare[pick.choice] = int(sim.heaven_spare.get(pick.choice, 0)) + n
+		"jewelry":
+			sim.chatur_spare[pick.choice] = int(sim.chatur_spare.get(pick.choice, 0)) + n
+		"wing":
+			sim.wing_spare = _wing_grade(sim.prng)
+			_spare_wings(sim, at, "swap", extra)
+			sim.fresh = true
+			return
+		"wings":
+			extra["key"] = DRAGON
+			extra["wtier"] = WTIER_DRAGON
+			_emit(sim, at, "swap", "wings", 0, 0, "", extra)
+			return
+		"weapon":
+			extra["key"] = DRAGON
+			var had := String((worn.get("weapon", [""]) as Array)[0])
+			extra["set"] = mini(int(sim.live.set) + (1 if had != "set" and SetGearData.THEMES.has(sim.job) else 0), SetGearData.SLOTS.size())
+			_emit(sim, at, "swap", "weapon", 0, 0, "", extra)
+			sim.fresh = true
+			return
+		"divine":
+			# A piece of its own like one found there: it counts among the divine ones.
+			_emit(sim, at, "swap", "", 0, 0, MapLife.offer_name(zone, id), extra)
+			_emit(sim, at + 0.0001, "divine_piece", String(pick.choice), int(sim.live.divine), 0, "", {"wear": true, "key": "divine"})
+			sim.set_to(int(sim.live.divine))
+			sim.fresh = true
+			return
+	if pick.has("key"):
+		extra["key"] = pick.key
+		_emit(sim, at, "swap", String(pick.choice), 0, 0, "", extra)
+	else:
+		_emit(sim, at, "swap", "", 0, 0, MapLife.offer_name(zone, id, String(pick.get("choice", ""))), extra)
+	sim.fresh = true
 
 
 ## The third festival (WorldEvents.FESTIVAL3_*) in the stretch of work w0..w1 of player

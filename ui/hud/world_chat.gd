@@ -430,6 +430,11 @@ const ISLE := ["{inisle}ฟาร์ม%isle อยู่ ลุ้น%isleweapo
 	"{inisle}ใครเห็นลำแสงสีรุ้งบอกด้วย จะไปตี%rare", "{inisle}%rare มาวันละ %raretimes รอบ รอบละ %raremin นาที ต้องเฝ้าเอา",
 	"{inisle}เก็บชิ้นส่วนคอสตูมอยู่ ต้องครบ %fragneed ถึงแลกชุดได้", "{inisle}ถึง ★%islestar แล้วมา%isle กันได้นะ", "{inisle}ลุ้นไข่สัตว์ขี่ที่%isle โอกาส %degg เปอร์เซ็นต์ต่อตัว"]
 const ISLE_SHARE := 0.35
+## The map plan (MapPlan, from its opening on): what the map it is in is hunted for, hunt
+## points, an exchange it really made and the field event it is at (ChatMaps.vars).
+const MAPS := ["%evname มาแล้วที่%zone เหลืออีก %evleft นาที", "{evhere}เจอ%evnameใน%zone กำลังรีบไป ใครอยู่แถวนี้มาด้วยกัน", "%zone เด่นเรื่อง%mapsay ฟาร์มอยู่พอดี",
+	"{field}เก็บแต้มล่า%zone อยู่ ครบ %mapcost เมื่อไหร่แลก%mapoffer เลย", "แลก%myswap ด้วยแต้มล่าของ%swapzone มาแล้ว คุ้มดี", "แต้มล่า%zone เอาไปแลก%mapoffer ได้นะ %mapcost แต้ม"]
+const MAPS_SHARE := 0.12
 ## Lines about the weekly rare collection (WeeklyCollect.chat_line) while it runs.
 const WEEKLY_SHARE := 0.1
 ## Lines about a player's own running Santa box (SantaBox.chat_line).
@@ -505,6 +510,13 @@ static func line_for(s: Dictionary, seed_value: int, t := -1.0) -> String:
 		var of_town := _lines_that_hold(TOWN, s, {}, ChatThreads.rule_vars(t), [])
 		if not of_town.is_empty():
 			return String(of_town[absi(hash(seed_value * 37 + 11)) % of_town.size()])
+	# From the map plan's opening on, somebody tells of the map it hunts in, its hunt points
+	# and the field event it is at (ChatMaps.vars: only what is so now). Its own roll, too.
+	if MapPlan.open(t) and doing in ["hunt", "boss"] and float(hash(seed_value * 3461 + 43) % 1000) < MAPS_SHARE * 1000.0:
+		var mine := ChatThreads.news(int(s.get("index", -1)), t)
+		var of_maps := _lines_that_hold(MAPS, s, mine, ChatThreads.person_vars(s, mine), [])
+		if not of_maps.is_empty():
+			return String(of_maps[absi(hash(seed_value * 41 + 19)) % of_maps.size()])
 	var pool: Array = []
 	var errand := String(s.get("errand", ""))
 	if doing == "errand" and ERRAND.has(errand):
@@ -554,7 +566,7 @@ static func line_for(s: Dictionary, seed_value: int, t := -1.0) -> String:
 	rep["%guildlv"] = str(Game.GUILD_LEVEL)
 	rep["%maxlv"] = str(Game.MAX_LEVEL)
 	rep["%restock"] = str(int(StallStock.RESTOCK / 3600.0))
-	var field_id := place if place != &"" and place != &"town" else WorldPlayers.hunting_zone(level, stars)
+	var field_id := place if place != &"" and place != &"town" else WorldPlayers.home_field(level, stars, t)
 	rep["%field"] = String(ZoneData.get_zone(field_id).get("name", "สนาม"))
 	for tier in [50, 100, 150, 200, SetGearData.STARS, Star350Gear.STARS, Star500Gear.STARS]:
 		if stars < tier:

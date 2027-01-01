@@ -761,7 +761,7 @@ static func _say(pool: Array, rng: RandomNumberGenerator, action := "none") -> D
 
 ## Where to hunt: the field that fits the hero's level, and where the player is.
 static func _where(p: Dictionary, h: Dictionary, rng: RandomNumberGenerator) -> String:
-	var zone := WorldPlayers.hunting_zone(int(h.get("level", 1)), int(h.get("stars", 0)))
+	var zone := WorldPlayers.home_field(int(h.get("level", 1)), int(h.get("stars", 0)), WorldPresence.clock())
 	var fit := String(ZoneData.get_zone(zone).get("name", "สนามถัดไป"))
 	var here := String(p.get("place", ""))
 	if here != "" and rng.randf() < 0.5:

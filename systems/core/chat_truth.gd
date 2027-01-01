@@ -69,6 +69,18 @@ static func rules() -> Dictionary:
 	for p in ItemData.MAX_PLUS + 1:
 		rates.append(ItemData.enhance_chance(p))
 		rates.append(minf(WorldEvents.FORGE_CAP, ItemData.enhance_chance(p) + WorldEvents.FORGE_BONUS))
+	# The map plan: whom each map suits, what it is hunted for.
+	for zid in MapPlan.order():
+		var m: Dictionary = MapPlan.MAPS[zid]
+		if MapPlan.by_stars(zid):
+			stars[int(m.from)] = true
+			stars[int(m.to)] = true
+		else:
+			levels[int(m.from)] = true
+			levels[int(m.to)] = true
+			bands["%d-%d" % [int(m.from), int(m.to)]] = true
+		rates.append(float((m.feature as Dictionary).get("chance", 0.0)))
+	rates.append(EndgameFields.JEWELRY_NORMAL * 0.5)
 	for bid in BossLootData.TABLES:
 		for c in BossLootData.TABLES[bid].chase:
 			rates.append(float(c.base))
@@ -89,6 +101,9 @@ static func rules() -> Dictionary:
 ## rare dragon's windows and the dates the event screens show.
 static func times(t: float) -> Dictionary:
 	var out := {}
+	# The hour the map plan opens, until it has.
+	if not MapPlan.open(t):
+		out[ChatMaps.start_text().right(5)] = true
 	for s in [WorldEvents.EXP_START, WorldEvents.EXP_END, WorldEvents.BOSS_START, WorldEvents.BOSS_START + WorldEvents.BOSS_LENGTH]:
 		out["%02d:%02d" % [int(s) / 3600, (int(s) % 3600) / 60]] = true
 	for at in GuildLeague.SLOTS:
@@ -150,7 +165,7 @@ static func speaker(i: int, t: float) -> Dictionary:
 			prices[int(e.price)] = true
 			lot_plus[int(e.item.get("plus", 0))] = true
 	var place := StringName(s.place)
-	var fields := {WorldPlayers.hunting_zone(level, stars): true}
+	var fields := {WorldPlayers.hunting_zone(level, stars): true, WorldPlayers.home_field(level, stars, t): true}
 	if place != &"" and place != &"town":
 		fields[place] = true
 	return {"level": level, "stars": stars, "pluses": pluses, "owned": owned, "pieces": pieces, "prices": prices, "lot_plus": lot_plus,
@@ -203,7 +218,7 @@ static func verify(text: String, ctx: Dictionary) -> Array[String]:
 			bad.append("+%d is not its gear's" % v)
 	# Percentages and prices.
 	for m in _re("pct", "([\\d.]+) ?(%|เปอร์เซ็นต์)").search_all(text):
-		if not (R.pcts as Dictionary).has(m.get_string(1)):
+		if not (R.pcts as Dictionary).has(m.get_string(1)) and not _map_rate(text, m.get_string(1), t):
 			bad.append("%s%% is no rate of the game" % m.get_string(1))
 	for m in _re("gold", "([\\d,]+) ทอง").search_all(text):
 		var v := int(m.get_string(1).replace(",", ""))
@@ -234,6 +249,7 @@ static func verify(text: String, ctx: Dictionary) -> Array[String]:
 			if not ok:
 				bad.append("%s is not back in %s" % [bname, m.get_string(0)])
 	bad.append_array(town_problems(text))
+	bad.append_array(map_problems(text, t))
 	if me.is_empty():
 		return bad
 	# Its own things.
@@ -314,6 +330,57 @@ static func town_problems(text: String) -> Array[String]:
 			if not told.is_empty() and not told.has(w):
 				bad.append("nothing it names lies to the %s" % w)
 	return bad
+
+
+## What `text` says of the map plan and is not so at t: a field event told to run in a map
+## where it does not, or to last longer than it does; points that are no kill's, event's or
+## exchange's; a map told to be hunted for another's feature; any of it before it opens.
+static func map_problems(text: String, t: float) -> Array[String]:
+	var bad: Array[String] = []
+	for zone in MapPlan.order():
+		var title := ChatMaps.title(zone)
+		if text.contains(title + "เด่นเรื่อง") or text.contains(title + " เด่นเรื่อง"):
+			if not text.contains(MapPlan.say(zone)) or not MapPlan.open(t):
+				bad.append("%s is not hunted for that" % title)
+		for kind: String in MapPlan.EVENT_KINDS:
+			var name := MapLife.event_name(kind)
+			if name == "" or not text.contains("%sมี%s" % [title, name]):
+				continue
+			var now := MapLife.event_now(zone, t)
+			if now.is_empty() or String(now.kind) != kind:
+				bad.append("no %s in %s now" % [name, title])
+				continue
+			for m in _re("evleft", "เหลือ(?:อีกราว)? (\\d+) นาที").search_all(text.substr(text.find(title)).get_slice(" · ", 0)):
+				if absi(int(m.get_string(1)) - int((float(now.until) - t) / 60.0)) > 1:
+					bad.append("the %s in %s does not last %s minutes more" % [name, title, m.get_string(1)])
+				break
+	for m in _re("points", "([\\d,]+) แต้ม(?!กิลด์|สกิล|สเตตัส|ลีก)").search_all(text):
+		if text.contains("แต้มล่า") and not point_numbers().has(int(m.get_string(1).replace(",", ""))):
+			bad.append("%s แต้ม is no kill's nor exchange's" % m.get_string(1))
+	return bad
+
+
+static var _points := {}
+
+
+## Every number of hunt points there is: of a kill, an event, an exchange.
+static func point_numbers() -> Dictionary:
+	if _points.is_empty():
+		for k in MapPlan.POINTS:
+			_points[int(MapPlan.POINTS[k])] = true
+		for zone in MapPlan.order():
+			for e: Dictionary in MapLife.offers(zone):
+				_points[int(MapLife.cost(zone, String(e.id)))] = true
+				_points[int(MapLife.cost(zone, String(e.id), "wings"))] = true
+	return _points
+
+
+## Whether `pct` is a chance of now in a map `text` names (MapLoot.rows).
+static func _map_rate(text: String, pct: String, t: float) -> bool:
+	for zone in MapPlan.order():
+		if text.contains(ChatMaps.title(zone)) and MapLife.rows(zone, t).any(func(r): return ChatFacts.pct(float(r.chance)) == pct):
+			return true
+	return false
 
 
 static func _any_stall_price(v: int, t: float) -> bool:

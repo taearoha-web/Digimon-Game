@@ -1867,7 +1867,8 @@ static func endgame_plan(i: int, s0: float, level: int, stars: int, divine: bool
 ## The field player i hunts in during the session that started at real time s0: the
 ## field that fits it (hunting_zone); from ★200 the drowned abyss or the lotus sanctum,
 ## the two endgame maps with the same drops and monster band, a session each by turns of
-## its own (WorldGear's drops are the same in either).
+## its own. From MapPlan.OPEN_UNIX by the map plan (BAND_SHARES), each of the two with its
+## own doubled finds.
 const ISLE_SHARE := 60
 ## Of the ★300+ sessions not on the isle, the share that hunts in ดินแดนเทวาลัย.
 const HEAVEN_SHARE := 70
@@ -1875,8 +1876,74 @@ const HEAVEN_SHARE := 70
 const UNDERWORLD_SHARE := 50
 
 
+## From MapPlan.OPEN_UNIX: where the sessions of a ★200-499 player go, in parts of a hundred:
+## most of them to the map its stars suit (MapPlan.best_for), a few elsewhere among those it
+## may enter. [stars from, [[map, its part], ...]].
+const BAND_SHARES := [
+	[200, [[&"lotus_sanctum", 75], [&"drowned_abyss", 25]]],
+	[250, [[&"drowned_abyss", 75], [&"lotus_sanctum", 25]]],
+	[300, [[&"sky_dragon_isle", 75], [&"heaven_realm", 10], [&"drowned_abyss", 10], [&"lotus_sanctum", 5]]],
+	[400, [[&"heaven_realm", 75], [&"sky_dragon_isle", 15], [&"drowned_abyss", 5], [&"lotus_sanctum", 5]]],
+]
+
+
+## The map a session of a ★`stars` player (200-499) goes to, `roll` 0-99 (BAND_SHARES).
+static func band_zone(stars: int, roll: int) -> StringName:
+	var parts := _band_of(stars)
+	for part: Array in parts:
+		if roll < int(part[1]):
+			return part[0]
+		roll -= int(part[1])
+	return parts[0][0]
+
+
+static func _band_of(stars: int) -> Array:
+	var out: Array = BAND_SHARES[0][1]
+	for row: Array in BAND_SHARES:
+		if stars >= int(row[0]):
+			out = row[1]
+	return out
+
+
+## The part (0-1) of a ★`stars` player's hunting sessions in `zone` from MapPlan.OPEN_UNIX on:
+## what session_zone's rolls come to (WorldGear counts its finds by it). Below ★200 all of it
+## is its one field's.
+static func zone_share(level: int, stars: int, zone: StringName) -> float:
+	var home := hunting_zone(level, stars)
+	if home != DrownedAbyssData.ID:
+		return 1.0 if zone == home else 0.0
+	if stars < UnderworldData.ENTRY_STAR:
+		for part: Array in _band_of(stars):
+			if part[0] == zone:
+				return float(part[1]) / 100.0
+		return 0.0
+	var isle := float(ISLE_SHARE) / 100.0
+	var heaven := (1.0 - isle) * float(HEAVEN_SHARE) / 100.0
+	var under := float(UNDERWORLD_SHARE) / 100.0
+	match zone:
+		SkyIsleData.ID:
+			return isle * (1.0 - under)
+		HeavenRealmData.ID:
+			return heaven * (1.0 - under)
+		UnderworldData.ID:
+			return (isle + heaven) * under
+		DrownedAbyssData.ID, DivineRegionData.ID:
+			return (1.0 - isle - heaven) * 0.5
+	return 0.0
+
+
+## The field people of `level` and `stars` call their own at time t: hunting_zone's, and from
+## MapPlan.OPEN_UNIX the map plan's (MapPlan.best_for).
+static func home_field(level: int, stars: int, t: float) -> StringName:
+	return MapPlan.best_for(level, stars if level >= Game.MAX_LEVEL else 0) if MapPlan.open(t) else hunting_zone(level, stars)
+
+
 static func session_zone(i: int, s0: float, level: int, stars: int) -> StringName:
 	var home := hunting_zone(level, stars)
+	# From MapPlan.OPEN_UNIX on by the map plan's bands (band_zone); a session begun before it
+	# stays where it was. At ★500 as ever, with the underworld's share.
+	if home == DrownedAbyssData.ID and stars < UnderworldData.ENTRY_STAR and MapPlan.open(s0):
+		return band_zone(stars, WorldEvents.roll("band|%s|%d" % [entry(i).name, int(s0 / 60.0)]) % 100)
 	var to := home
 	# At ★300 most sessions go to เกาะลอยฟ้าเทพมังกร (ISLE_SHARE of them, a roll of its own
 	# so the turns between the two older maps stay as they were).
