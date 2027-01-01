@@ -199,10 +199,10 @@ static func hunted_for(zone_id: StringName, t: float) -> String:
 ## The advice for a trip: what this map alone gives first, then the rest.
 static func tips_for(zone_id: StringName) -> Array[String]:
 	var out: Array[String] = []
-	out.append_array(plan_tips(zone_id, WorldPresence.clock()))
 	for id in MountData.ALL:
 		if MountData.drop_place(id) == String(ZoneData.get_zone(zone_id).get("name", "")):
 			out.append("%s %s" % [String(MountData.info(id).name), MountData.drop_text(id)])
+	out.append_array(plan_tips(zone_id, WorldPresence.clock()))
 	if zone_id != FoxShrineData.ID:
 		out.append("%sเปิดทุก %d ชั่วโมง ครั้งละ %d นาที ชวนกันไปรุมบอสโลก" % [FoxShrineData.TITLE, FoxShrineData.PERIOD / 3600, FoxShrineData.LENGTH / 60])
 	out.append_array(TIPS)
