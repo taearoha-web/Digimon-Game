@@ -22,6 +22,7 @@ func _ready() -> void:
 	_levelling_prices()
 	_chatur_hours()
 	await _kills()
+	await _view()
 	print("hunt_points_test: %d checks, %d failures" % [checks, failures])
 	print("PASS" if failures == 0 else "FAIL")
 	get_tree().quit(0 if failures == 0 else 1)
@@ -51,26 +52,25 @@ func _earning() -> void:
 
 ## Real monsters in a real field: the points come with the loot, by what fell.
 func _kills() -> void:
-	if not MapPlan.open(WorldPresence.clock()):
-		print("(clock before the opening: the field's kills are checked with +2d)")
 	var want_open := MapPlan.open(WorldPresence.clock())
 	_hero()
-	var zone: Zone = load("res://world/zone.tscn").instantiate() if ResourceLoader.exists("res://world/zone.tscn") else Zone.new()
+	var zone := Zone.new()
 	zone.zone_id = &"dawn_forest"
 	add_child(zone)
-	for i in 4:
-		await get_tree().process_frame
+	zone.process_mode = Node.PROCESS_MODE_DISABLED
+	await get_tree().process_frame
 	var spot := zone.hero.global_position if is_instance_valid(zone.hero) else Vector3.ZERO
 	var ids := StarMonsters.ids_for(&"dawn_forest")
-	var rows := [[ids[0], false, 1.0, "normal"], [ids[4], false, 1.0, "elite"], [ids[6], true, 1.0, "boss"], [ids[0], false, 0.0, ""]]
+	var rows := [[ids[0], false, 1.0, "normal"], [ids[4], false, 1.0, "elite"], [ids[6], true, 1.0, "boss"], [ids[0], false, 0.3, ""]]
 	for r in rows:
 		var mob := Mob.new()
 		mob.setup(r[0], 105, spot, zone.hero)
 		zone.add_child(mob)
 		if bool(r[1]):
 			zone._boss = mob
-		mob.damage_taken = 0 if false else mob.get("damage_taken") if mob.get("damage_taken") != null else 0
-		_share(mob, float(r[2]))
+		# (Another fighter dealt the rest.)
+		mob.party_damage = int(100.0 * float(r[2]))
+		mob.others_damage = 100 - mob.party_damage
 		var before := HuntPoints.points(&"dawn_forest")
 		zone._on_mob_died(mob)
 		var got := HuntPoints.points(&"dawn_forest") - before
@@ -81,8 +81,44 @@ func _kills() -> void:
 	await get_tree().process_frame
 
 
-func _share(_mob: Mob, _share_of: float) -> void:
-	pass
+# --- The page -------------------------------------------------------------------------
+
+func _view() -> void:
+	_hero()
+	Game.profile.hunt = {"sky_citadel": 1000, "heaven_realm": 9000}
+	var view := HuntPointsView.new()
+	add_child(view)
+	check(not view.is_open and not view._root.visible, "it never opens by itself")
+	view.open(&"sky_citadel")
+	await get_tree().process_frame
+	check(view.is_open and (view.find_child("HuntPurse", true, false).get_child(0) as Label).text == "1,000 แต้ม", "opened on the map asked for, with its purse")
+	(view.find_child("HuntChoice_helm", true, false) as Button).pressed.emit()
+	await get_tree().process_frame
+	await get_tree().process_frame
+	check((view.find_child("HuntChoice_helm", true, false) as Button).disabled, "the slot picked is marked")
+	var n: int = Game.profile.inv.size()
+	(view.find_child("HuntBuy_star", true, false) as Button).pressed.emit()
+	await get_tree().process_frame
+	await get_tree().process_frame
+	check(Game.profile.inv.size() == n + 1 and String(Game.profile.inv[-1].slot) == "helm" and HuntPoints.points(&"sky_citadel") == 630, "แลก gives the picked slot")
+	check((view.find_child("HuntPurse", true, false).get_child(0) as Label).text == "630 แต้ม", "and the page shows what is left")
+	# A dear one is asked about first.
+	view.open(&"heaven_realm")
+	await get_tree().process_frame
+	(view.find_child("HuntBuy_star500", true, false) as Button).pressed.emit()
+	await get_tree().process_frame
+	check(HuntPoints.points(&"heaven_realm") == 9000 and not view.find_children("*", "ModalDialog", true, false).is_empty(), "a dear exchange asks before it takes")
+	view.close_screen()
+	check(not view.is_open and view.find_child("HuntOffer_star500", true, false) == null, "closed, it keeps nothing")
+	view.queue_free()
+	var menu := GameMenu.new()
+	add_child(menu)
+	menu.open_menu(HuntPointsView.TAB_ID)
+	await get_tree().process_frame
+	check(GameMenu.TABS.any(func(tab): return tab[0] == "points") and menu.find_child("HuntPointsPage", true, false) != null, "the game menu has the page")
+	menu.close_menu()
+	menu.queue_free()
+	await get_tree().process_frame
 
 
 # --- The offers -----------------------------------------------------------------------
@@ -240,7 +276,8 @@ func _luck(zone: StringName, e: Dictionary, choice: String) -> Array:
 	var out := [0.0, 0.0, 0.0]
 	match String(e.what):
 		"wing":
-			out = [float(loot.wing) + float(feature.chance), float(loot.wing) + float(feature.chance), float(loot.boss_wing) + float(feature.chance)].map(func(c): return c * own)
+			var wing := float(loot.get("wing", 0.0)) + float(feature.chance)
+			out = [wing * own, wing * own, (float(loot.get("boss_wing", Zone.WING_DROP_RATE)) + float(feature.chance)) * own]
 		"star":
 			out = [Zone.STAR_GEAR_NORMAL, Zone.STAR_GEAR_ELITE, 3.0].map(func(c): return c * own / float(ItemData.SLOTS.size()))
 		"divine":
