@@ -235,11 +235,21 @@ static func _item_source(key: String, t: float) -> String:
 ## A forge jewel, a mount material, a set material, the isle's goods, a weekly
 ## piece or a festival's goods: where it drops and how often.
 static func jewel_source(id: String, t: float) -> String:
-	var out := _jewel_source(id, t)
+	var out := _jewel_source(id, t) + _doubled_at(id, t)
 	# The forge jewels say their own multiplier; the events' goods answer with the chance as it is.
 	if ItemData.JEWEL_DROP.has(id) or id.begins_with("wk") or Christmas.is_own_id(id):
 		return out
 	return drop_now(out, t)
+
+
+## " แต่ที่วิหารบัวดาราดรอป x2": the ★200-300 map the plan rolls jewel `id`
+## twice in at time t (MapLoot.doubled), "" when none does.
+static func _doubled_at(id: String, t: float) -> String:
+	var what := String({"set_core": "core", "lotus_scale": "scale"}.get(id, "jewel" if EndgameFields.JEWEL_DROP.has(id) else ""))
+	for zone in EndgameFields.ZONES:
+		if MapLoot.doubled(zone, what, t):
+			return " แต่ที่%sดรอป x2" % String(ZoneData.get_zone(zone).name)
+	return ""
 
 
 static func _jewel_source(id: String, t: float) -> String:

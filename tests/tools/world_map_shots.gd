@@ -79,3 +79,18 @@ func _star() -> void:
 	main.warp.choose(&"storm")
 	main.warp.map.look_at_map(&"storm")
 	await _shot("star260_storm")
+	for id: StringName in [&"lotus_sanctum", &"drowned_abyss", &"heaven_realm"]:
+		main.warp.choose(id)
+		main.warp.map.look_at_map(id)
+		await _shot("star260_card_%s" % id)
+	main.warp.hunt_shop_requested.emit(&"drowned_abyss")
+	await _shot("star260_hunt")
+	get_viewport().push_input(_cancel())
+	await _shot("star260_hunt_closed")
+
+
+func _cancel() -> InputEventAction:
+	var e := InputEventAction.new()
+	e.action = &"ui_cancel"
+	e.pressed = true
+	return e
