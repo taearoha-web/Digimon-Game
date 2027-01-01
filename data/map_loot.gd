@@ -11,6 +11,8 @@ extends RefCounted
 const BOOK := "book"
 const GEAR := "gear"
 const WING := "wing100"
+## The rows told last: what every map has plenty of.
+const POTIONS := ["potion", "hp_god", "mp_xxl", "candy", "halloween"]
 
 
 # --- The extra finds of a kill ---------------------------------------------------------
@@ -81,7 +83,7 @@ static func line(item: Dictionary, is_boss: bool) -> String:
 
 # --- What drops here -------------------------------------------------------------------
 
-## Everything map [param zone] drops at [param t], the finds it is hunted for first:
+## Everything map [param zone] drops at [param t], the finds it is hunted for first, potions last:
 ## [{"name", "chance", "boss", "featured", "id"}].
 ## "chance": how many an ordinary monster drops a kill, all its rolls together (0.06 = 6%),
 ## with the world's events of that moment (the weekend jewels, a festival) and without the
@@ -111,7 +113,8 @@ static func rows(zone: StringName, t: float) -> Array:
 		_common(out, zone, data, f, t)
 	_events(out, data, t)
 	var first := out.filter(func(r): return r.featured)
-	first.append_array(out.filter(func(r): return not r.featured))
+	first.append_array(out.filter(func(r): return not r.featured and not POTIONS.has(r.id)))
+	first.append_array(out.filter(func(r): return not r.featured and POTIONS.has(r.id)))
 	return first
 
 
