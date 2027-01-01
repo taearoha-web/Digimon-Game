@@ -211,7 +211,7 @@ static func plan_tips(zone_id: StringName, t: float) -> Array[String]:
 			out.append("ล่าในแมพนี้ได้แต้มล่า ครบ %s แต้มแลก%sได้" % [ChatFacts.thousands(int(offer.cost)), offer.name])
 	if MapLife.has_events(t):
 		out.append("ทุก %d นาทีมีหีบสมบัติ ฝูงบุก หรือจ่าฝูงในแมพ ดูจุดบนแผนที่เล็ก" % (MapPlan.EVENT_PERIOD / 60))
-	return out
+	return Array(out.map(ChatMaps.spaced), TYPE_STRING, &"", null)
 
 
 func _process(delta: float) -> void:

@@ -533,6 +533,7 @@ func _facts(s: Dictionary, t: float) -> Dictionary:
 		pieces[int(g.get(worn, 0))] = true
 	var mount_lv := {}
 	var named := {}
+	var swapped := {}
 	var mount: Dictionary = g.get("mount", {})
 	if not mount.is_empty():
 		mount_lv[int(mount.level)] = true
@@ -560,10 +561,15 @@ func _facts(s: Dictionary, t: float) -> Dictionary:
 				named[String(e.item)] = true
 			"wings_up", "drop", "spare":
 				named[String(e.item)] = true
+			"swap":
+				# (An exchange of hunt points tells of the map whose points they were.)
+				swapped[StringName(e.zone)] = true
 	for n in named.keys():
 		if String(n) != "":
 			_names[String(n)] = true
-	var fields := {WorldPlayers.hunting_zone(level, stars): true}
+	# (From the map plan's opening on, the field its level and stars call home is the plan's.)
+	var fields := {WorldPlayers.home_field(level, stars, WorldPresence.clock()): true}
+	fields.merge(swapped)
 	var place := StringName(s.get("place", ""))
 	if place != &"" and place != &"town":
 		fields[place] = true
@@ -671,7 +677,7 @@ func _verify(text: String, people: Array, t: float, ctx: Dictionary) -> void:
 		for m in (_rx.respawn as RegEx).search_all(text):
 			var o: Dictionary = ctx.opener
 			var here := StringName(o.get("place", ""))
-			var z: Dictionary = ZoneData.get_zone(here if here != &"" and here != &"town" else WorldPlayers.hunting_zone(int(o.level), int(o.stars) if int(o.level) >= Game.MAX_LEVEL else 0))
+			var z: Dictionary = ZoneData.get_zone(here if here != &"" and here != &"town" else WorldPlayers.home_field(int(o.level), int(o.stars), t))
 			check(int(m.get_string(1)) == maxi(1, int(round(float(z.boss.get("respawn", 0.0)) / 60.0))), "the boss respawn is the field's (%s)" % tag)
 	# Names: fields and bosses (its own), finds / mounts / wings after a claim verb.
 	var rest := text

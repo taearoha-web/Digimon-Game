@@ -99,7 +99,18 @@ static func answers(id: String, n: String, h: Dictionary, p: Dictionary, t: floa
 				level = mini(asked, Game.MAX_LEVEL)
 				stars = stars if level == int(h.get("level", 1)) else 0
 			out = _best(level, stars, t)
-	return out.filter(func(x): return String(x) != "" and String(x).length() <= MAX)
+	return out.map(func(x): return spaced(String(x))).filter(func(x): return x != "" and x.length() <= MAX)
+
+
+## `text` with the gap Thai leaves between a number and the word after it ("ปีก Lv.100 ไปล่า").
+static func spaced(text: String) -> String:
+	var out := ""
+	for k in text.length():
+		var c := text.unicode_at(k)
+		if k > 0 and c >= 0x0E01 and c <= 0x0E4E and text.unicode_at(k - 1) >= 48 and text.unicode_at(k - 1) <= 57:
+			out += " "
+		out += text[k]
+	return out
 
 
 ## When the plan opens, in words ("2 ม.ค. 06:00").
@@ -215,7 +226,7 @@ static func _events(n: String, level: int, stars: int, p: Dictionary, t: float) 
 		return [said + " ดูจุดบนแผนที่เล็กในแมพได้เลย", said + (" เดินไปเปิดได้เลย" if kind == "chest" else " รีบไปนะ")]
 	var what := MapLife.event_name(kind) if kind != "" else "เหตุการณ์"
 	var next := MapLife.event_next(zones[0], t)
-	var out := ["ตอนนี้ยังไม่มี%sเลย %s เดี๋ยวก็มา" % [what, every]]
+	var out := ["ตอนนี้แมพที่คุณไปได้ยังไม่มี%sเลย %s" % [what, every]]
 	if not next.is_empty():
 		out.append("ตอนนี้%sยังไม่มี%s รอบต่อไปเป็น%s อีก%s" % [title(zones[0]), what, next.name, minutes(float(next.start) - t)])
 	return out
@@ -242,7 +253,7 @@ static func loot_text(zone: StringName, t: float) -> String:
 			break
 		said += bit
 		k += 1
-	return said + (" ต่อตัว" if k > 0 else "")
+	return spaced(said + (" ต่อตัว" if k > 0 else ""))
 
 
 ## Where the plain `thing` is hunted, by who asks: the map whose feature it is, and for a
@@ -260,6 +271,9 @@ static func _find(thing: String, level: int, stars: int, t: float) -> Array:
 		out.append_array(_find_starred(thing, word, own, stars))
 	if thing == "book":
 		out.append("หนังสือสกิลไปหาที่%s ดรอปบ่อยกว่าแมพอื่น x%d เลย" % [places, int(MapPlan.feature(maps[0]).times)])
+	elif out.is_empty() and ItemData.SLOTS.has(thing) and thing != "wings" and not maps.is_empty() and not maps.has(own):
+		# Gear of its own level falls in its own map; the map hunted for it is another's.
+		out.append("%sเลเวลคุณหาที่%s ได้เลย มอนดรอปทุกช่อง ส่วนที่ดรอป%sเพิ่ม %s%% คือ%s" % [word, title(own), word, ChatFacts.pct(float(MapPlan.feature(maps[0]).chance)), places])
 	elif not maps.is_empty() and (out.is_empty() or thing == "wing"):
 		out.append("%sไปล่าที่%s เลย แมพนั้นดรอป%sเพิ่มอีก %s%% ต่อตัว" % [word, places, word, ChatFacts.pct(float(MapPlan.feature(maps[0]).chance))])
 	return out

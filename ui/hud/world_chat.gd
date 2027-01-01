@@ -432,7 +432,7 @@ const ISLE := ["{inisle}ฟาร์ม%isle อยู่ ลุ้น%isleweapo
 const ISLE_SHARE := 0.35
 ## The map plan (MapPlan, from its opening on): what the map it is in is hunted for, hunt
 ## points, an exchange it really made and the field event it is at (ChatMaps.vars).
-const MAPS := ["%evname มาแล้วที่%zone เหลืออีก %evleft นาที", "{evhere}เจอ%evnameใน%zone กำลังรีบไป ใครอยู่แถวนี้มาด้วยกัน", "%zone เด่นเรื่อง%mapsay ฟาร์มอยู่พอดี",
+const MAPS := ["%evnameมาแล้วที่%zone เหลืออีก %evleft นาที", "{evhere}เจอ%evnameใน%zone กำลังรีบไป ใครอยู่แถวนี้มาด้วยกัน", "%zone เด่นเรื่อง%mapsay ฟาร์มอยู่พอดี",
 	"{field}เก็บแต้มล่า%zone อยู่ ครบ %mapcost เมื่อไหร่แลก%mapoffer เลย", "แลก%myswap ด้วยแต้มล่าของ%swapzone มาแล้ว คุ้มดี", "แต้มล่า%zone เอาไปแลก%mapoffer ได้นะ %mapcost แต้ม"]
 const MAPS_SHARE := 0.12
 ## Lines about the weekly rare collection (WeeklyCollect.chat_line) while it runs.
