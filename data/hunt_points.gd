@@ -100,7 +100,7 @@ static func line(zone: StringName) -> String:
 	if not OFFERS.has(zone):
 		return ""
 	if not MapPlan.open(WorldPresence.clock()):
-		return "%sเริ่ม 2 ม.ค. 06:00 น." % NAME
+		return "%sเริ่ม %s" % [NAME, WeeklyCollect.date_text(float(MapPlan.OPEN_UNIX))]
 	var have := points(zone)
 	var e: Dictionary = OFFERS[zone][0]
 	var cost := int(e.cost)

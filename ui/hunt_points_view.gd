@@ -251,7 +251,7 @@ static func _rules() -> Control:
 	var p := MapPlan.POINTS
 	var text := "ล่าในแมพไหนได้แต้มของแมพนั้น: มอนสเตอร์ +%d · อีลีท +%d · บอสประจำแมพ +%d · อีเวนต์ในแมพ +%d ถึง +%d — แต้มไม่หมดอายุ แลกได้ไม่จำกัดครั้ง" % [p.normal, p.elite, p.boss, p.chest, p.leader]
 	if not MapPlan.open(WorldPresence.clock()):
-		text = "เริ่มนับแต้ม 2 ม.ค. 06:00 น. (เวลาไทย) · " + text
+		text = "เริ่มนับแต้ม %s (เวลาไทย) · %s" % [WeeklyCollect.date_text(float(MapPlan.OPEN_UNIX)), text]
 	var l := UIUtil.label(text, &"SmallLabel")
 	l.name = "HuntRules"
 	l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
