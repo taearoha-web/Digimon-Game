@@ -186,6 +186,7 @@ func _tower() -> void:
 	check(int(back.tower.wk_core) == 3 and int(back.tower.shards) == 410 and int(back.tower.best) == 62, "the week's counters are saved")
 	Game.tower()["wk_core"] = -5
 	check(TowerData.taken("core") == 0, "a broken counter gives no extra")
+	Game.tower()["wk_core"] = 3
 	Game.tower()["shards"] = 10
 	check(Game.tower_buy("jewels").contains("ไม่พอ") and int(Game.tower().shards) == 10, "too few shards buy nothing")
 	# A full bag: nothing is spent.
