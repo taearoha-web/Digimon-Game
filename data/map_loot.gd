@@ -130,8 +130,8 @@ static func text(zone: StringName) -> String:
 static func fields_text(what: String) -> String:
 	var parts: PackedStringArray = []
 	for id in EndgameFields.ZONES:
-		parts.append(String(ZoneData.get_zone(id).name) + (" (โอกาส x2)" if doubled(id, what, WorldPresence.clock()) else ""))
-	return "และ".join(parts)
+		parts.append(String(ZoneData.get_zone(id).name) + (" (โอกาส x2) " if doubled(id, what, WorldPresence.clock()) else ""))
+	return "และ".join(parts).strip_edges()
 
 
 ## Whether map [param zone] rolls the named find [param what] twice at [param t].
@@ -156,7 +156,8 @@ static func boss_scales_text() -> String:
 
 static func _add(out: Array, id: String, name: String, chance: float, boss := "", featured := false) -> void:
 	if chance > 0.0 or boss != "":
-		out.append({"name": name, "chance": chance, "boss": boss, "featured": featured, "id": id})
+		# (ยมโลก's diamonds reach past a sure drop on a jewel weekend.)
+		out.append({"name": name, "chance": minf(chance, 1.0), "boss": boss, "featured": featured, "id": id})
 
 
 static func _sure(n: int) -> String:
@@ -287,7 +288,7 @@ static func _common(out: Array, zone: StringName, data: Dictionary, f: Dictionar
 static var _shares := {}
 
 ## The share of a field's monsters that have a book to drop: none is written for the levels of
-## the last ★ fields (SkillBook.drop_pool).
+## the last ★ fields (SkillBook.drops_at).
 static func _book_share(zone: StringName, data: Dictionary) -> float:
 	if not _shares.has(zone):
 		var has := {}
@@ -298,7 +299,7 @@ static func _book_share(zone: StringName, data: Dictionary) -> float:
 			var high := int(camp.levels[1])
 			for level in range(low, high + 1):
 				if not has.has(level):
-					has[level] = not SkillBook.drop_pool(level).is_empty()
+					has[level] = SkillBook.drops_at(level)
 				var w := float(camp.count) / float(high - low + 1)
 				all += w
 				some += w if has[level] else 0.0
