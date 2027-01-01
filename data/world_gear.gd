@@ -1475,11 +1475,15 @@ static func _rank_work(i: int, sim: Sim) -> float:
 	return sim.rank_work
 
 
+## Off in the tests that hold the world players to the pace from before the map plan.
+static var plan_on := true
+
+
 ## Player i's work when the map plan starts (MapPlan.OPEN_UNIX): a stretch that begins at it or
 ## later goes by the plan, one that began before stays all of it as it was.
 static func _plan_work(i: int, sim: Sim) -> float:
 	if sim.plan_work < 0.0:
-		sim.plan_work = WorldPlayers.work_at(i, float(MapPlan.OPEN_UNIX))
+		sim.plan_work = WorldPlayers.work_at(i, float(MapPlan.OPEN_UNIX)) if plan_on else INF
 	return sim.plan_work
 
 

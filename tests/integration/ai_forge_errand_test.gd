@@ -258,8 +258,10 @@ func _pace() -> void:
 	WorldEvents.festival_enabled = true
 	SantaBox.ai_on = false
 	SantaBox.ai_reset()
-	# (Nor the candies, which came after the reference too: Candy.ai_on.)
+	# (Nor the candies and the map plan's finds, which came after the reference too: Candy.ai_on,
+	# WorldGear.plan_on; map_ai_test holds those to a person's.)
 	Candy.ai_on = false
+	WorldGear.plan_on = false
 	WorldGear.clear()
 	WorldPlayers.ensure_until(_t(20.0))
 	var ps: Array[int] = []
@@ -299,6 +301,7 @@ func _pace() -> void:
 	SantaBox.ai_on = true
 	SantaBox.ai_reset()
 	Candy.ai_on = true
+	WorldGear.plan_on = true
 	WorldEvents.festival_enabled = false
 	WorldGear.clear()
 

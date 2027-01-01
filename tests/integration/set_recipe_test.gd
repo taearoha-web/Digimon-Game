@@ -22,6 +22,10 @@ class RecordingZone:
 		if not item.is_empty():
 			items.append(item)
 
+	## The map's own feature (MapLoot.extra) is left out: what the two fields share is their table.
+	func _feature_drop(_mob: Mob, _from: Vector3) -> void:
+		pass
+
 
 class QuietMob:
 	extends Mob
@@ -319,7 +323,7 @@ func _drops() -> void:
 		check(scales.size() > 300, "%s drops Lotus Scales (%d stacks)" % [zone_id, scales.size()])
 		check(keys.any(func(k): return String(k).contains(DivineGearData.COLLECTION)), "%s drops divine pieces" % zone_id)
 		check(keys.any(func(k): return String(k).begins_with("jewel|set_core|")), "%s drops set cores" % zone_id)
-	check(seen[DivineRegionData.ID] == seen[DrownedAbyssData.ID], "the sanctuary and the abyss drop exactly the same table (%d / %d drops)" % [seen[DivineRegionData.ID].size(), seen[DrownedAbyssData.ID].size()])
+	check(seen[DivineRegionData.ID] == seen[DrownedAbyssData.ID], "the sanctuary and the abyss drop exactly the same table, each map's feature aside (%d / %d drops)" % [seen[DivineRegionData.ID].size(), seen[DrownedAbyssData.ID].size()])
 	# Nowhere else.
 	for zone_id in [&"meadow", &"void", &"eclipse_realm"]:
 		var zone := RecordingZone.new()
