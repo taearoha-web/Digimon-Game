@@ -45,7 +45,6 @@ const MOODS := {
 	# and the green fields: bright cumulus, golden key, drifting shade.
 	&"town": {"clouds": Color(1.0, 0.98, 0.95, 0.22), "warm": 0.5, "shadows": 0.16, "grade": Vector3(1.0, 1.08, 1.16)},
 	&"meadow": {"clouds": Color(1.0, 1.0, 1.0, 0.9), "warm": 0.45, "shadows": 0.18, "grade": Vector3(1.0, 1.12, 1.25)},
-	&"arena": {"clouds": Color(1.0, 0.98, 0.94, 0.85), "warm": 0.45, "shadows": 0.14},
 	&"guildwar": {"clouds": Color(1.0, 1.0, 1.0, 0.9), "warm": 0.45, "shadows": 0.16, "grade": Vector3(1.0, 1.1, 1.2)},
 	&"pvp": {"clouds": Color(1.0, 0.86, 0.8, 0.7), "warm": 0.5, "grade": Vector3(1.0, 1.06, 1.1)},
 	# เขาวงกตหนึ่งในใต้หล้า (MazeArena): a golden afternoon over the isle, gold-edged clouds,

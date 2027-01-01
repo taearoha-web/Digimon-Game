@@ -210,7 +210,7 @@ func _sec_npcs() -> void:
 		main._on_npc(role)
 		await wait(0.7)
 		await shot("npc_%s" % role)
-		if main.dialog.is_open and main.dialog._buttons.get_child_count() > 1 and role not in ["arena", "maze", "elder"]:
+		if main.dialog.is_open and main.dialog._buttons.get_child_count() > 1 and role not in ["maze", "elder"]:
 			(main.dialog._buttons.get_child(0) as Button).pressed.emit()
 			await wait(0.9)
 			await shot("npc_%s_open" % role)

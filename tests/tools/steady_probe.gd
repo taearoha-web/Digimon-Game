@@ -7,7 +7,7 @@ extends "res://tests/tools/mode_soak.gd"
 ## counted round is listed, node kinds and signal connections with it.
 ##   godot --headless --path . res://tests/tools/steady_probe.tscn -- [class] [seconds per mode] [rounds] [time scale] [modes,comma,list] [deaths 0/1]
 ## TOON_WORLD_PLAYERS=1 for the crowds.
-const EVERYTHING := ["town_ui", "chat", "skills", "party", "meadow", "maps", "fox", "fox_leave", "maze_war", "hall", "raid", "tomb", "tower", "pvp", "guildwar", "arena"]
+const EVERYTHING := ["town_ui", "chat", "skills", "party", "meadow", "maps", "fox", "fox_leave", "maze_war", "hall", "raid", "tomb", "tower", "pvp", "guildwar"]
 
 const Census := preload("res://tests/tools/growth_census.gd")
 
@@ -120,7 +120,7 @@ func _maps() -> void:
 	ZoneData.ensure()
 	for id in ZoneData.ZONES:
 		var z := StringName(id)
-		if String(z) in ["town", "tower", "pvp", "guildwar", "arena"] or Online.is_instanced(z) or String(z).begins_with("guild_hall"):
+		if String(z) in ["town", "tower", "pvp", "guildwar"] or Online.is_instanced(z) or String(z).begins_with("guild_hall"):
 			continue
 		if ZoneData.access_reason(z, 100, SkyIsleData.ENTRY_STAR) != "":
 			continue

@@ -1,6 +1,6 @@
 extends Node
 ## Every place has its own music: each zone (the star regions, the divine region,
-## the tower, the ranked coliseum, the guild war and the training arena included),
+## the tower, the ranked coliseum and the guild war included),
 ## the town, the title screen and the victory / defeat jingles each resolve to a
 ## distinct Ogg Vorbis file, no id is shared by two places, loops are flagged and
 ## 60-100 s long, no WAV music is left and the whole set fits the download budget.
@@ -14,7 +14,7 @@ const SIZE_BUDGET_BYTES := 14 * 1024 * 1024
 ## The places that must each have a track (ids as data/zone_data.gd names them).
 const PLACES: Array[StringName] = [&"town", &"meadow", &"dark_forest", &"desert", &"snow", &"volcano", &"graveyard", &"swamp",
 	&"storm", &"sky", &"abyss", &"void", &"tower", &"dawn_forest", &"crystal_valley", &"sky_citadel", &"eclipse_realm",
-	&"lotus_sanctum", &"drowned_abyss", &"sky_dragon_isle", &"pvp", &"guildwar", &"arena", &"fox_shrine"]
+	&"lotus_sanctum", &"drowned_abyss", &"sky_dragon_isle", &"pvp", &"guildwar", &"fox_shrine"]
 
 
 func check(ok: bool, message: String) -> void:

@@ -12,7 +12,7 @@ signal walk_chosen(place: Dictionary)
 ## The list under the chosen place: heading, the kind of place, the services in it.
 const GROUPS := [
 	["บริการในเมือง", ["elder", "daily", "healer", "storage", "shop", "forge", "job", "skill", "pet", "reward", "registry", "guide", "warp"]],
-	["ผจญภัยและกิลด์", ["tower", "raid", "dungeon", "maze", "arena", "pvp", "guild", "guildwar", "hall_door", "sage", "scholar", "gate"]],
+	["ผจญภัยและกิลด์", ["tower", "raid", "dungeon", "maze", "pvp", "guild", "guildwar", "hall_door", "sage", "scholar", "gate"]],
 	["ย่านและที่เที่ยว", []],
 ]
 ## The words' column beside the map (canvas px).

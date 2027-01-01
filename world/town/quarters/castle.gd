@@ -1,6 +1,6 @@
 extends RefCounted
-## ลานประลองและปราสาทกิลด์: from the plaza a trophy arch between the arena's two keepers, the
-## open ring with its stands, then the way past the champion and the guilds' tents to the
+## ลานประลองและปราสาทกิลด์: from the plaza a trophy arch between the league's keeper and the
+## winners' podium, the open ring with its stands, then the way past the champion and the guilds' tents to the
 ## moat and the guild castle, its gate behind the door to the guild halls.
 ##
 ## Places are given along the way (`u`, metres from the town's middle to the south-east) and
@@ -18,6 +18,8 @@ const FACING := -PI * 0.75
 ## Along the way: the ring's middle, the champion, the castle's middle.
 const RING_U := 79.2
 const HALL_U := 127.28
+## The winners' podium (u, v), across the arch from the league's keeper (Zone._villagers).
+const PODIUM := Vector2(66.2, 6.6)
 
 
 static func spot(u: float, v: float) -> Vector3:
@@ -31,6 +33,7 @@ static func build(t: TownBuild) -> void:
 	await t.pace()
 	_ring(t)
 	await t.pace()
+	_podium(t)
 	_way(t)
 	await t.pace()
 	_camp(t)
@@ -330,7 +333,7 @@ static func _tall_banner(k: TownKit, foot: Vector3, yaw: float, col: Color, h :=
 		k.of(TownKit.GOLD, func() -> void: k.ball(Vector3(0, h - 1.9, 0.24), Vector3(0.7, 0.7, 0.1), GOLD, Color(0, 0, 0, 0), 8, 4)))
 
 
-## The arch of trophies between the arena's keepers.
+## The arch of trophies between the league's keeper and the winners' podium.
 static func _arch(t: TownBuild) -> void:
 	var at := spot(RING_U - 10.4, 0.0)
 	t.piece("TrophyArch", at, FACING, func(k: TownKit) -> void:
@@ -368,10 +371,33 @@ static func _arch(t: TownBuild) -> void:
 					var b := (j + 1) / 6.0 * 2.0 - 1.0
 					k.quad(Vector3(x + a * 0.8, 4.42, 0.3), Vector3(x + b * 0.8, 4.42, 0.3), Vector3(x + b * 0.8, 4.36 - 0.5 * (1.0 - b * b), 0.34), Vector3(x + a * 0.8, 4.36 - 0.5 * (1.0 - a * a), 0.34), col.lightened(0.1), col.lightened(0.25))), {"view": 120.0, "open": true})
 	beam.visibility_range_begin = 7.0
-	var label := t.sign("สนามประลอง", at + Vector3(0, 5.03, 0.34).rotated(Vector3.UP, FACING), FACING, 1.9, Color("fff2c4"))
+	var label := t.sign("โคลีเซียม", at + Vector3(0, 5.03, 0.34).rotated(Vector3.UP, FACING), FACING, 1.9, Color("fff2c4"))
 	label.visibility_range_begin = 7.0
 	for s: float in [-1.0, 1.0]:
 		t.solid(at + Vector3(s * 4.0, 0, 0).rotated(Vector3.UP, FACING), Vector3(1.7, 4.0, 1.7), FACING)
+
+
+## The winners' podium across the arch from the ranked league's keeper: three steps of the
+## castle's stone for the first, the second and the third, a cup on the highest.
+static func _podium(t: TownBuild) -> void:
+	var at := spot(PODIUM.x, PODIUM.y)
+	t.piece("WinnersPodium", at, FACING, func(k: TownKit) -> void:
+		k.block(Vector3(0, 0.1, 0.15), Vector3(5.2, 0.2, 2.5), Castle.WALL_LOW, TownKit.STONE)
+		# x, height, cloth: the second's step, the first's, the third's.
+		for step: Array in [[-1.55, 0.95, ROYAL], [0.0, 1.45, RED], [1.55, 0.7, Color("f0a040")]]:
+			var x: float = step[0]
+			var h: float = step[1]
+			k.block(Vector3(x, 0.2 + h * 0.5, 0), Vector3(1.5, h, 1.6), Castle.WALL, Castle.LIME, 0.96)
+			k.of(TownKit.GOLD, func() -> void: k.box(Vector3(x, 0.2 + h, 0), Vector3(1.6, 0.12, 1.7), GOLD))
+			# A runner of the step's colour over its top and down its front.
+			k.of(TownKit.PAINT, func() -> void:
+				k.box(Vector3(x, 0.28 + h, 0), Vector3(0.9, 0.05, 1.66), step[2])
+				k.box(Vector3(x, 0.24 + h * 0.56, 0.84), Vector3(0.9, h * 0.84, 0.05), step[2]))
+			k.of(TownKit.GOLD, func() -> void: k.ball(Vector3(x, 0.2 + h * 0.6, 0.88), Vector3(0.36, 0.36, 0.08), GOLD, Color(0, 0, 0, 0), 8, 4))
+		Castle.cup(k, Vector3(0, 1.77, 0), 1.5, ROYAL)
+		for s: float in [-1.0, 1.0]:
+			Castle.pennon(k, Vector3(s * 2.45, 0.2, -0.75), 3.3, 1.3, _guild_color(0 if s < 0.0 else 2), 0.3), {"view": 90.0})
+	t.solid(at, Vector3(5.0, 1.6, 2.2), FACING)
 
 
 # --- The way and the camp ---------------------------------------------------------------------

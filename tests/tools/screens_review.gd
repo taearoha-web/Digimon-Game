@@ -429,7 +429,7 @@ func _roles() -> PackedStringArray:
 	for npc in get_tree().get_nodes_in_group("npcs"):
 		if "role" in npc and not out.has(String(npc.role)):
 			out.append(String(npc.role))
-	for role in ["elder", "shop", "job", "storage", "skill", "registry", "arena", "guild", "guildwar", "tower", "raid", "dungeon", "pet", "daily", "warp", "forge", "sage", "maze", "reward"]:
+	for role in ["elder", "shop", "job", "storage", "skill", "registry", "pvp", "guild", "guildwar", "tower", "raid", "dungeon", "pet", "daily", "warp", "forge", "sage", "maze", "reward"]:
 		if not out.has(role):
 			out.append(role)
 	return out

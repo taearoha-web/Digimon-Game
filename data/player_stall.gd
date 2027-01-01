@@ -1,7 +1,7 @@
 class_name PlayerStall
 extends RefCounted
 ## แผงของฉัน: the hero's own stall, set out from the bag in any zone (fields included;
-## not in the guild war, the arena, the tower or a duel: blocked_reason). The hero keeps
+## not in the guild war, the tower or a duel: blocked_reason). The hero keeps
 ## levelling while the AI world players (WorldPlayers) who want a lot come and buy it.
 ##
 ## Static and signal-free: everything works on Game.profile["stall"]
@@ -127,8 +127,6 @@ static func blocked_reason(zone_id: StringName = &"") -> String:
 		return "เปิดแผงไม่ได้ระหว่างสงครามกิลด์"
 	if bool(info.get("tower", false)):
 		return "เปิดแผงไม่ได้ในหอคอย"
-	if bool(info.get("arena", false)):
-		return "เปิดแผงไม่ได้ในสนามประลอง"
 	if bool(info.get("pvp", false)):
 		return "เปิดแผงไม่ได้ระหว่างดวล"
 	return ""

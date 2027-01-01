@@ -5,7 +5,7 @@ extends Node3D
 ## profile. The active mount's HP / ATK / DEF / crit count in the hero's stats ridden or
 ## not. Riding adds the mount's speed; the hero fights from the saddle (attacks, skills,
 ## auto hunting and hits keep it riding, weapon in hand, legs held seated by SaddlePose).
-## Death or a no-riding zone (guild war, ranked pvp, tower, arena) puts it back on foot.
+## Death or a no-riding zone (ranked pvp, tower) puts it back on foot.
 ## The HUD's "ขี่" button only shows while a mount is owned.
 ## godot --headless --path . res://tests/integration/mount_test.tscn
 var checks := 0
@@ -221,7 +221,7 @@ func _data() -> void:
 	for id in MountData.ORDER:
 		check(MountData.mat_of(id) == MATS[id] and MountData.mount_of_mat(MATS[id]) == id, "%s's material is %s" % [id, MATS[id]])
 	check(is_equal_approx(SkyIsleLoot.EGG_DROP, DROP) and is_equal_approx(float(UnderworldData.table().steed_horn), DROP), "the egg and the horn drop as often in their own places")
-	for zone_id in [&"pvp", &"tower", &"arena"]:
+	for zone_id in [&"pvp", &"tower"]:
 		check(not MountData.zone_allows(ZoneData.get_zone(zone_id)), "no riding in %s" % zone_id)
 	for zone_id in [&"town", &"meadow", &"guildwar"]:
 		var zone := ZoneData.get_zone(zone_id)
@@ -550,7 +550,7 @@ func _riding() -> void:
 	Game.profile.hp = 99999
 	hero.visual.release()
 	# No-riding zones: can't get on, and riding into one puts the hero down.
-	for zone_id in [&"pvp", &"tower", &"arena"]:
+	for zone_id in [&"pvp", &"tower"]:
 		hero.field = field
 		hero.ride()
 		check(hero.is_riding(), "riding before %s" % zone_id)

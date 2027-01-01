@@ -1906,7 +1906,7 @@ static func hunting_zone(level: int, stars: int, _divine := false) -> StringName
 	ZoneData.ensure()
 	for id in ZoneData.ZONES:
 		var z: Dictionary = ZoneData.ZONES[id]
-		if String(z.get("scene", "")) != "field" or z.get("pvp", false) or z.get("arena", false) or z.get("tower", false) or z.has("star"):
+		if String(z.get("scene", "")) != "field" or z.get("pvp", false) or z.get("tower", false) or z.has("star"):
 			continue
 		var band: Array = z.get("level", [0, 0])
 		if level >= int(band[0]) and level <= int(band[1]) and id != &"void":

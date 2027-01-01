@@ -136,7 +136,7 @@ static var _star_fields: Array[StringName] = []
 
 
 ## Hunting fields the boss rotates through: ZoneData fields with monsters and a boss
-## (no pvp, arena, tower or guild war); the ★ regions (and the divine one) separately.
+## (no pvp, tower or guild war); the ★ regions (and the divine one) separately.
 static func _ensure() -> void:
 	if not _fields.is_empty():
 		return
@@ -145,7 +145,7 @@ static func _ensure() -> void:
 		var z: Dictionary = ZoneData.ZONES[id]
 		if String(z.get("scene", "")) != "field" or not z.has("boss") or z.get("camps", []).is_empty():
 			continue
-		if bool(z.get("pvp", false)) or bool(z.get("arena", false)) or bool(z.get("tower", false)):
+		if bool(z.get("pvp", false)) or bool(z.get("tower", false)):
 			continue
 		if not bool(z.get("world_boss", true)):
 			continue
@@ -320,11 +320,11 @@ static func chip_lines(t: float) -> Array:
 
 
 ## A levelling field (the golden monster's ground): a field with monster camps, not the
-## town, pvp, the guild war, the arena or the tower.
+## town, pvp, the guild war or the tower.
 static func golden_field(zone: Dictionary) -> bool:
 	if String(zone.get("scene", "")) != "field" or zone.get("camps", []).is_empty():
 		return false
-	for key in ["safe", "pvp", "guildwar", "arena", "tower"]:
+	for key in ["safe", "pvp", "guildwar", "tower"]:
 		if bool(zone.get(key, false)):
 			return false
 	return true

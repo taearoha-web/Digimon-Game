@@ -20,7 +20,7 @@ extends Node
 ## the server's frames, then emits `message(type, data)` for every frame (after its own
 ## handling) so the other systems can react. Players in the hero's zone are RemotePlayers
 ## (characters/remote_player.gd) in that zone; in an instanced zone (the tower, a ranked
-## duel's arena, the guild war, the arena) only the party's. Every frame from the network
+## duel's arena, the guild war) only the party's. Every frame from the network
 ## is checked: a malformed one changes nothing.
 
 signal connected
@@ -55,7 +55,7 @@ const PARTY_TINT := Color("7dff8a")
 ## No position in any zone is farther from its centre than this (metres).
 const WORLD_LIMIT := 5000.0
 ## Zones whose monsters only the party shares (as the server's INSTANCED_ZONES).
-const INSTANCED_ZONES: Array[StringName] = [&"tower", &"pvp", &"guildwar", &"arena", &"raid"]
+const INSTANCED_ZONES: Array[StringName] = [&"tower", &"pvp", &"guildwar", &"raid"]
 
 var _transport: Object
 var _open := false
@@ -1182,13 +1182,13 @@ func _is_member(id: String) -> bool:
 # --- RemotePlayers ---------------------------------------------------------------------
 
 ## Whether player p shows in the hero's zone: the same zone, and in an instanced one
-## (tower, duel arena, guild war, arena) only a party member.
+## (tower, duel arena, guild war) only a party member.
 func _shows_here(p: Dictionary) -> bool:
 	if _zone == null or not is_instance_valid(_zone) or not _zone.is_built or _zone.is_queued_for_deletion():
 		return false
 	if String(p.zone) != String(_zone.net_id()) or String(p.id) == my_id():
 		return false
-	var instanced := _zone.is_pvp or _zone.is_tower or bool(_zone.data.get("arena", false))
+	var instanced := _zone.is_pvp or _zone.is_tower
 	return not instanced or _is_member(String(p.id))
 
 

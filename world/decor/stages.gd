@@ -1,5 +1,5 @@
 extends RefCounted
-## The special stages' decorations (MapDecor): the garden coliseum (arena), the star summit
+## The special stages' decorations (MapDecor): the star summit
 ## (tower), the ranked coliseum (pvp), the blood temple (raid), the dragon's tomb (dungeon),
 ## the eclipse court and the celestial court (story) and the maze's temple gardens. Their
 ## inlaid floors are SpecialStageArt.floor_disc. The fighting floor stays open: everything
@@ -12,7 +12,6 @@ const PLAIN := SurfaceKit.KIND_NONE
 
 static func build(k: DecorKit) -> void:
 	match k.zone_id:
-		&"arena": await _arena(k)
 		&"tower": await _tower(k)
 		&"pvp": await _pvp(k)
 		&"raid": await _raid(k)
@@ -187,19 +186,6 @@ static func _sword(b: DecorKit.Brush, hand: Vector3, long: float, metal: Color, 
 	b.shape("crystal", hand + Vector3(0, up * (0.7 + long * 0.5), 0), Vector3(1.0, long, 0.34), blade, Vector3(0, 0, 0.0 if up > 0.0 else 180.0))
 
 
-## A round fountain, `s` metres to its rim: basin, stem and bowls, falling water.
-static func _fountain(b: DecorKit.Brush, s: float, stone: Color, metal: Color, water: Color) -> void:
-	_lathe(b, Vector3.ZERO, [Vector2(0.84 * s, 0.35), Vector2(0.86 * s, 0.95), Vector2(1.0 * s, 0.95), Vector2(1.03 * s, 0.75), Vector2(0.95 * s, 0.2), Vector2(1.08 * s, 0.0)], stone, 14)
-	_sweep(b, [Vector2(0.01, 0.62), Vector2(0.86 * s, 0.62)], 0.0, TAU, 14, water, PLAIN)
-	_lathe(b, Vector3.ZERO, [Vector2(0.02, 2.5), Vector2(0.44 * s, 2.7), Vector2(0.48 * s, 2.55), Vector2(0.16 * s, 1.9), Vector2(0.11 * s, 1.2), Vector2(0.2 * s, 0.5)], stone.lightened(0.05), 10)
-	_lathe(b, Vector3(0, 2.4, 0), [Vector2(0.02, 1.7), Vector2(0.24 * s, 1.85), Vector2(0.26 * s, 1.72), Vector2(0.09 * s, 1.2), Vector2(0.07 * s, 0.0)], metal, 8, PLAIN)
-	b.crystal(Vector3(0, 4.2, 0), 0.10 * s, 0.4 * s, metal)
-	for i in 6:
-		var a := TAU * i / 6.0
-		var o := Vector3(cos(a), 0, sin(a))
-		b.flow([o * 0.46 * s + Vector3(0, 2.66, 0), o * 0.58 * s + Vector3(0, 2.3, 0), o * 0.66 * s + Vector3(0, 0.65, 0)], 0.20 * s, water.lightened(0.25), 0.5, Vector3(-o.z, 0, o.x))
-
-
 ## A triumphal gate looking along +z: two towers, an arch, a golden lattice and a crown.
 static func _great_gate(b: DecorKit.Brush, stone: Color, trim: Color, metal: Color, cloth: Color, lit: Color) -> void:
 	for s in [-1.0, 1.0]:
@@ -301,163 +287,6 @@ static func _flower_clump(b: DecorKit.Brush, green: Color) -> void:
 		var at := Vector3(cos(a) * 0.28, 0.42 + 0.12 * (i % 3), sin(a) * 0.28)
 		for j in 5:
 			b.leaf(at, 0.17, 0.24, Color.WHITE, Vector3(-22, j * 72.0 + i * 20.0, 0))
-
-
-# --- Arena: the garden coliseum -------------------------------------------------------
-
-static func _arena(k: DecorKit) -> void:
-	var stone := Color("d0b98f")
-	var dark := Color("9c8769")
-	var gold := Color("d9a637")
-	var green := Color("5d8a45")
-	var blue := Color("3f6fae")
-	_claim_rim(k)
-	# Four wings of stands: a parapet, five seats, clipped hedges, a wall of pilasters.
-	for q in 4:
-		var mid := PI * 0.25 + PI * 0.5 * q
-		var a0 := mid - 0.44
-		var a1 := mid + 0.44
-		k.site("GardenStands%d" % q, Vector3.ZERO, 0.0, func(b: DecorKit.Brush) -> void:
-			_sweep(b, [Vector2(57.0, 0), Vector2(57.0, 1.9), Vector2(56.7, 1.9), Vector2(56.7, 2.35), Vector2(58.0, 2.35), Vector2(58.0, 1.9)], a0, a1, 10, stone)
-			for i in 5:
-				var r := 58.0 + 2.6 * i
-				var y := 1.9 + 1.55 * i
-				_sweep(b, [Vector2(r, y - 1.55), Vector2(r, y), Vector2(r + 2.6, y)], a0, a1, 10, stone.darkened(0.05) if i % 2 == 0 else dark.lightened(0.18))
-				if i in [1, 3]:
-					_sweep(b, [Vector2(r + 1.5, y), Vector2(r + 1.4, y + 0.95), Vector2(r + 2.3, y + 1.05), Vector2(r + 2.4, y)], a0 + 0.02, a1 - 0.02, 14, green.darkened(0.06 * (i % 2)), PLAIN)
-			_sweep(b, [Vector2(71.0, 8.0), Vector2(71.0, 13.2), Vector2(70.5, 13.2), Vector2(70.5, 14.0), Vector2(72.6, 14.0), Vector2(72.6, 0)], a0, a1, 10, stone)
-			_sweep(b, [Vector2(70.42, 13.25), Vector2(70.42, 13.6), Vector2(70.6, 13.6)], a0, a1, 10, gold, PLAIN)
-			# Stairs between the seats, pilasters and banners on the wall.
-			for i in 3:
-				var a := lerpf(a0, a1, (i + 0.5) / 3.0)
-				_sub(b, _spot(a, 64.0), _inward(a), 1.0, func() -> void:
-					for s in 9:
-						_bx(b, Vector3(0, 0.55 + 0.80 * s, 5.4 - 1.42 * s), Vector3(1.9, 1.5, 1.46), stone.lightened(0.08))
-					_banner(b, Vector3(0, 12.8, -6.6), 2.6, 3.6, blue if (i + q) % 2 else Color("b8503e"), gold))
-			for i in 7:
-				var a := lerpf(a0, a1, (i + 0.5) / 7.0)
-				_sub(b, _spot(a, 70.8), _inward(a), 1.0, func() -> void:
-					_bx(b, Vector3(0, 10.6, 0), Vector3(1.0, 5.2, 0.7), stone.lightened(0.06))
-					for n in [-1.9, 1.9]:
-						_bx(b, Vector3(n, 9.7, 0.02), Vector3(1.5, 3.0, 0.3), Color("6e7f8c"), Vector3.ZERO, PLAIN)
-						_cy(b, Vector3(n, 11.2, 0.02), 0.75, 0.3, Color("6e7f8c"), 8, Vector3(90, 0, 0), PLAIN)
-					_lathe(b, Vector3(0, 14.0, -0.9), [Vector2(0.02, 1.7), Vector2(0.55, 1.35), Vector2(0.75, 0.8), Vector2(0.3, 0.25), Vector2(0.5, 0.0)], gold, 6, PLAIN))
-			# The ends: stepped piers with flower urns.
-			for e in [a0 - 0.028, a1 + 0.028]:
-				_sub(b, _spot(e, 64.6), _inward(e), 1.0, func() -> void:
-					_bx(b, Vector3(0, 1.7, 5.6), Vector3(3.4, 3.4, 5.2), stone)
-					_bx(b, Vector3(0, 3.6, 5.6), Vector3(3.9, 0.5, 5.7), dark.lightened(0.1))
-					_bx(b, Vector3(0, 3.6, 0.6), Vector3(3.4, 7.2, 5.0), stone)
-					_bx(b, Vector3(0, 7.4, 0.6), Vector3(3.9, 0.5, 5.4), dark.lightened(0.1))
-					_bx(b, Vector3(0, 7.0, -4.8), Vector3(3.6, 14.0, 6.0), stone.darkened(0.03))
-					_bx(b, Vector3(0, 14.3, -4.8), Vector3(4.4, 0.7, 6.8), gold, Vector3.ZERO, PLAIN)
-					_lathe(b, Vector3(0, 3.85, 6.2), [Vector2(0.02, 1.3), Vector2(1.1, 1.5), Vector2(1.2, 1.35), Vector2(0.45, 0.4), Vector2(0.7, 0.0)], stone.lightened(0.1), 8)
-					b.ball(Vector3(0, 5.6, 6.2), Vector3(2.4, 1.6, 2.4), green)
-					b.shape("dome", Vector3(0, 14.6, -4.8), Vector3(3.0, 2.4, 3.0), gold)),
-			0.0)
-		await k.pace()
-	# The champion of the garden, over a cascade.
-	k.site("ChampionStatue", Vector3(0, 0, -72.0), 0.0, func(b: DecorKit.Brush) -> void:
-		for i in 3:
-			_lathe(b, Vector3.ZERO, [Vector2(0.02, 1.4 + 1.8 * i), Vector2(9.4 - 2.0 * i, 1.4 + 1.8 * i), Vector2(9.4 - 2.0 * i, 1.0 + 1.8 * i), Vector2(9.0 - 2.0 * i, 0.9 + 1.8 * i), Vector2(9.0 - 2.0 * i, 0.0)], stone if i % 2 == 0 else dark.lightened(0.12), 12)
-		_bx(b, Vector3(0, 6.6, 0), Vector3(7.4, 3.6, 6.4), stone)
-		_bx(b, Vector3(0, 8.5, 0), Vector3(8.2, 0.6, 7.2), gold, Vector3.ZERO, PLAIN)
-		_sub(b, Vector3(0, 8.8, 0), 0.0, 1.9, func() -> void: _warrior(b, Color("e6dfd0"), Color("b0a48e"), gold, 1))
-		# The cascade down the steps into a pool.
-		b.flow([Vector3(0, 5.2, 5.0), Vector3(0, 5.0, 5.6), Vector3(0, 3.3, 5.8), Vector3(0, 3.2, 7.3), Vector3(0, 1.5, 7.6), Vector3(0, 1.4, 9.2), Vector3(0, 0.3, 9.8)], 3.4, Color("8fd0e6"), 0.45)
-		_sub(b, Vector3(0, 0, 11.5), 0.0, 1.0, func() -> void:
-			_sweep(b, [Vector2(4.9, 0.3), Vector2(5.0, 0.9), Vector2(5.8, 0.9), Vector2(6.0, 0.0)], -0.35, PI + 0.35, 12, stone.lightened(0.06))
-			_sweep(b, [Vector2(0.02, 0.5), Vector2(5.0, 0.5)], 0.0, TAU, 14, Color("6fbcd8"), PLAIN)
-			for i in 5:
-				b.ball(Vector3(-3.0 + 1.5 * i, 0.55, 1.4 + (i % 2) * 1.4), Vector3(1.0, 0.12, 1.0), green)
-				b.crystal(Vector3(-3.0 + 1.5 * i, 0.55, 1.4 + (i % 2) * 1.4), 0.24, 0.6, Color("f0b8cc")))
-		for s in [-1.0, 1.0]:
-			_brazier(b, Vector3(8.0 * s, 1.4, 5.0), 1.6, stone, gold, Color("ffb050"), Color("fff0b0")),
-		0.0)
-	await k.pace()
-	# The golden gates east and west, and a fountain garden in the south.
-	for s in [0.0, PI]:
-		_fades(k.site("GoldenGate%d" % int(s), _spot(s, 64.0), _inward(s), func(b: DecorKit.Brush) -> void:
-			_great_gate(b, stone, dark.lightened(0.25), gold, blue, Color("ffd980"))
-			for x in [-1.0, 1.0]:
-				_sub(b, Vector3(13.0 * x, 0, 4.6), 0.0, 1.0, func() -> void:
-					_bx(b, Vector3(0, 0.9, 0), Vector3(3.4, 1.8, 3.4), stone)
-					_bx(b, Vector3(0, 1.9, 0), Vector3(3.8, 0.3, 3.8), gold, Vector3.ZERO, PLAIN)
-					_sub(b, Vector3(0, 2.0, 0), 0.0, 0.52, func() -> void: _warrior(b, Color("e6dfd0"), Color("b0a48e"), gold, 0))),
-			0.0))
-	_fades(k.site("FountainGarden", Vector3(0, 0, 64.0), PI, func(b: DecorKit.Brush) -> void:
-		_fountain(b, 5.6, stone, gold, Color("6fbcd8"))
-		for s in [-1.0, 1.0]:
-			_sub(b, Vector3(13.0 * s, 0, 1.0), 0.0, 1.0, func() -> void: _fountain(b, 3.4, stone, gold, Color("6fbcd8")))
-			for i in 5:
-				_column(b, Vector3((3.0 + 4.0 * i) * s, 0, -7.5), 0.55, 6.4, stone, gold)
-		_bx(b, Vector3(0, 6.7, -7.5), Vector3(40.0, 0.6, 1.6), stone.lightened(0.05))
-		_bx(b, Vector3(0, 7.1, -7.5), Vector3(41.0, 0.24, 2.0), gold, Vector3.ZERO, PLAIN)
-		for i in 9:
-			b.ball(Vector3(-18.0 + 4.5 * i, 7.3, -7.5), Vector3(4.2, 1.5, 2.6), green.darkened(0.08 * (i % 2)))
-			b.limb([Vector3(-18.0 + 4.5 * i, 7.0, -6.6), Vector3(-17.7 + 4.5 * i, 5.6, -6.4), Vector3(-18.1 + 4.5 * i, 4.0 + (i % 3) * 0.6, -6.5)], 0.34, 0.06, Color("e2a4bc") if i % 2 else Color("e9c9d6"), false, 5),
-		0.0))
-	await k.pace()
-	# The kerb of the floor: a clipped hedge and stone urns, flowers all along it.
-	var gaps := [[0.0, 0.10], [PI, 0.13]]
-	k.site("ArenaKerb", Vector3.ZERO, 0.0, func(b: DecorKit.Brush) -> void:
-		for h in 2:
-			var a0 := 0.10 + PI * h
-			var a1 := PI - 0.13 + PI * h
-			_sweep(b, [Vector2(53.7, 0), Vector2(53.7, 0.42), Vector2(54.3, 0.42), Vector2(54.3, 0.3)], a0, a1, 44, stone)
-			_sweep(b, [Vector2(54.5, 0.2), Vector2(54.4, 1.0), Vector2(54.7, 1.15), Vector2(55.4, 1.15), Vector2(55.6, 0)], a0 + 0.02, a1 - 0.02, 44, green, PLAIN)
-			for i in 9:
-				var a := lerpf(a0, a1, float(i) / 8.0)
-				_sub(b, _spot(a, 54.6), _inward(a), 1.0, func() -> void:
-					_bx(b, Vector3(0, 0.6, 0), Vector3(1.5, 1.2, 1.5), stone)
-					_bx(b, Vector3(0, 1.26, 0), Vector3(1.75, 0.18, 1.75), gold, Vector3.ZERO, PLAIN)
-					_lathe(b, Vector3(0, 1.3, 0), [Vector2(0.02, 0.8), Vector2(0.62, 0.9), Vector2(0.68, 0.8), Vector2(0.26, 0.25), Vector2(0.4, 0.0)], stone.lightened(0.1), 7)
-					b.ball(Vector3(0, 2.35, 0), Vector3(1.25, 0.9, 1.25), Color("e8b9c8") if i % 2 else Color("f0d58c"))),
-		0.0)
-	var petals: Array[Color] = [Color("f2c1d0"), Color("fff2c8"), Color("e9a3a0"), Color("cfd8ff")]
-	var beds: Array[Transform3D] = _ring(k, k.n(120), 53.2, 0.35, 0.8, 1.3, gaps)
-	# Drifts of flowers on the lawn, thick in places, bare between.
-	for i in k.n(22):
-		var a := k.rng.randf() * TAU
-		if absf(angle_difference(a, 0.0)) < 0.2 or absf(angle_difference(a, PI)) < 0.28:
-			continue
-		var mid := _spot(a, k.rng.randf_range(49.0, 51.5))
-		for j in 8:
-			var off := Vector3(k.rng.randfn(0.0, 1.3), 0, k.rng.randfn(0.0, 1.3))
-			if (mid + off).length() < 53.2:
-				beds.append(k.put(mid + off, k.rng.randf_range(0.7, 1.15)))
-	k.scatter("GardenFlowers", _flower_clump.bind(Color("6f9a4a")), beds, petals, 60.0, 60.0)
-	# The people of the garden on the bare seats.
-	var folk: Array[Transform3D] = []
-	for i in k.n(170, 50):
-		var a := PI * 0.25 + PI * 0.5 * (i % 4) + k.rng.randf_range(-0.40, 0.40)
-		if absf(fposmod((a - PI * 0.25) + 0.44, PI * 0.5) - 0.44) < 0.40:
-			var seat: int = [0, 2, 2, 4][k.rng.randi() % 4]
-			folk.append(Transform3D(Basis(Vector3.UP, _inward(a)).scaled(Vector3.ONE * k.rng.randf_range(1.0, 1.25)), _spot(a, 58.9 + 2.6 * seat, 1.9 + 1.55 * seat)))
-	k.scatter("GardenFolk", func(b: DecorKit.Brush) -> void:
-		_sweep(b, [Vector2(0.10, 1.15), Vector2(0.34, 0.95), Vector2(0.48, 0.0)], 0.0, TAU, 6, Color.WHITE, PLAIN)
-		_sweep(b, [Vector2(0.02, 1.75), Vector2(0.24, 1.62), Vector2(0.27, 1.38), Vector2(0.12, 1.12)], 0.0, TAU, 6, Color("ffdcbc"), PLAIN),
-		folk, [Color("e88a78"), Color("7ea6e0"), Color("f2cf72"), Color("9cc890"), Color("e8e2d8"), Color("c69adc")], 0.0, 200.0)
-	# Cypresses and round trees behind the stands, topiary by the gates.
-	k.scatter("Cypress", func(b: DecorKit.Brush) -> void:
-		_cy(b, Vector3(0, 0.8, 0), 0.28, 1.6, Color("7a5a40"), 5)
-		b.shape("crystal", Vector3(0, 6.6, 0), Vector3(3.0, 11.0, 3.0), Color("41693c"))
-		b.shape("crystal", Vector3(0.1, 5.4, 0.1), Vector3(3.5, 7.4, 3.4), Color("50793f"), Vector3(0, 30, 0)),
-		_ring(k, k.n(44, 14), 76.0, 1.6, 1.1, 1.9), [], 0.0, 200.0)
-	k.scatter("Topiary", func(b: DecorKit.Brush) -> void:
-		_bx(b, Vector3(0, 0.45, 0), Vector3(1.5, 0.9, 1.5), stone)
-		_cy(b, Vector3(0, 1.4, 0), 0.12, 1.2, Color("7a5a40"), 5)
-		b.ball(Vector3(0, 2.4, 0), Vector3(1.9, 1.8, 1.9), Color("5d8a45"))
-		b.ball(Vector3(0, 3.7, 0), Vector3(1.2, 1.1, 1.2), Color("6b9a4e")),
-		_topiary_spots(), [], 0.0, 200.0)
-
-
-static func _topiary_spots() -> Array[Transform3D]:
-	var out: Array[Transform3D] = []
-	for c in [0.0, PI * 0.5, PI, PI * 1.5]:
-		for o in [-0.30, -0.22, 0.22, 0.30]:
-			out.append(Transform3D(Basis(), _spot(c + o, 57.6)))
-	return out
 
 
 # --- Tower: the star summit -----------------------------------------------------------

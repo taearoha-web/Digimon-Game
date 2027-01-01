@@ -96,7 +96,7 @@ const SHOP_LATER := [
 ## the share of its stats they roll. ★120: the ordinary ★100 star piece (its rare mythic one,
 ## StarProgression.MYTHIC_ROLL_MIN up, is better); ★250: the 250★ set's; ★400: the ★350 set's.
 const TIERS := {
-	120: {"under": "star", "roll": [1.005, 1.03], "price": 90000},
+	120: {"under": "star", "roll": [1.005, 1.02], "price": 90000},
 	250: {"under": "set", "roll": [0.86, 0.90], "price": 180000},
 	400: {"under": "sky", "roll": [0.92, 0.95], "price": 300000},
 }
@@ -314,8 +314,8 @@ static func goods_for(level: int, stars: int, t := -1.0) -> Dictionary:
 	return DungeonPay.merged(PAY[DungeonPay.stage_of(level, stars)], OLD_GOODS)
 
 
-## The clear's rewards at `t` (now): {gold, exp, items: [item], first_week: bool, scales: int}.
-static func rewards(level: int, stars: int, first_week: bool, rng: RandomNumberGenerator, t := -1.0) -> Dictionary:
+## The coins and EXP of a clear at `t` (now): {gold, exp}.
+static func amounts(level: int, stars: int, t := -1.0) -> Dictionary:
 	var eff := float(level) + float(stars) * 0.45
 	var gold := int(round((9000.0 + eff * eff * 6.0)))
 	var exp_amount := int(round(float(HeroStats.star_need(clampi(stars, 0, Game.PARAGON_MAX - 1))) * 0.3))
@@ -323,12 +323,18 @@ static func rewards(level: int, stars: int, first_week: bool, rng: RandomNumberG
 		var hunted := DungeonPay.hunt(level, stars, RUN_MINUTES)
 		gold = maxi(gold, int(round(float(hunted.gold) * float(HUNT_GOLD[DungeonPay.stage_of(level, stars)]))))
 		exp_amount = maxi(exp_amount, int(round(float(hunted.exp) * HUNT_EXP)))
+	return {"gold": gold, "exp": maxi(1, exp_amount)}
+
+
+## The clear's rewards at `t` (now): {gold, exp, items: [item], first_week: bool, scales: int}.
+static func rewards(level: int, stars: int, first_week: bool, rng: RandomNumberGenerator, t := -1.0) -> Dictionary:
+	var pay := amounts(level, stars, t)
 	var scales := FIRST_WEEK_SCALES if first_week else rng.randi_range(SCALE_MIN, SCALE_MAX)
 	var items: Array = [ItemData.jewel(SCALE, scales)]
 	items.append_array(DungeonPay.roll(goods_for(level, stars, t), level, stars, &"warrior", rng))
 	if first_week:
 		items.append(ItemData.jewel("feather", 1))
-	return {"gold": gold, "exp": maxi(1, exp_amount), "items": items, "first_week": first_week, "scales": scales}
+	return {"gold": pay.gold, "exp": pay.exp, "items": items, "first_week": first_week, "scales": scales}
 
 
 ## Pays the open run's clear once (gold, EXP, items into the bag or storage), records the
@@ -518,8 +524,10 @@ static func buy(id: String, rng: RandomNumberGenerator, t := -1.0) -> Dictionary
 	var item := shop_item(id, rng)
 	if item.is_empty():
 		return {}
+	# (Nothing is spent when neither the bag nor the storage has room.)
+	if not Game.give_or_store(item):
+		return {}
 	Game._spend_jewels(SCALE, int(e.cost))
-	Game.give_or_store(item)
 	Game.flag_add(F_SHOP)
 	Game.mark_dirty()
 	Game.save()

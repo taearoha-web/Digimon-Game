@@ -70,7 +70,7 @@ func _data() -> void:
 	var zones := BossWorld.zones()
 	for id in [&"meadow", &"dark_forest", &"abyss", &"void", &"dawn_forest", &"eclipse_realm", DivineRegionData.ID, DrownedAbyssData.ID, SkyIsleData.ID]:
 		check(zones.has(id), "%s has a world boss" % id)
-	for id in [&"town", &"tower", &"arena", &"pvp", &"guildwar", RaidData.ID, DungeonData.ID]:
+	for id in [&"town", &"tower", &"pvp", &"guildwar", RaidData.ID, DungeonData.ID]:
 		check(not BossWorld.has_boss(id), "%s keeps its own rules" % id)
 	check(BossWorld.respawn(&"abyss") == 60.0 and BossWorld.respawn(&"meadow") == 120.0 and BossWorld.respawn(SkyIsleData.ID) == SkyIsleData.BOSS_RESPAWN, "the respawn times are the zone data's (the Lv.100 boss's one minute)")
 	check(BossWorld.state(&"meadow").alive and BossWorld.chip_text(&"meadow") == "", "never killed: up, no HUD line")

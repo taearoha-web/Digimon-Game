@@ -71,7 +71,7 @@ static func has_boss(zone_id: StringName) -> bool:
 	var z: Variant = ZoneData.ZONES.get(zone_id)
 	if not z is Dictionary or not (z as Dictionary).has("boss"):
 		return false
-	return String(z.get("scene", "")) == "field" and not z.get("arena", false) and not z.get("tower", false) and not z.get("pvp", false)
+	return String(z.get("scene", "")) == "field" and not z.get("tower", false) and not z.get("pvp", false)
 
 
 static func boss(zone_id: StringName) -> Dictionary:

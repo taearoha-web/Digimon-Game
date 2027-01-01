@@ -10,7 +10,7 @@ const FLOOR_RADIUS := 54.5
 
 static func build(parent: Node3D, stage: StringName) -> void:
 	var trial := stage == AscensionData.STAGE_ID
-	if stage not in [&"tower", &"arena", StoryChapter2.STAGE_ID] and not trial:
+	if stage not in [&"tower", StoryChapter2.STAGE_ID] and not trial:
 		return
 	if parent.has_node("SpecialStageArt"):
 		return
@@ -26,10 +26,8 @@ static func build(parent: Node3D, stage: StringName) -> void:
 		# The chapter 2 throne court: a dark floor with the eclipse before the throne.
 		floor_disc(root, &"throne", "WornInlaidFloor", FLOOR_RADIUS, Vector2(StoryStage.THRONE.x, StoryStage.THRONE.z))
 		StoryChapter2Art.throne_court(root)
-	elif stage == &"tower":
-		floor_disc(root, &"tower", "WornInlaidFloor")
 	else:
-		floor_disc(root, &"arena", "WeatheredGardenSand")
+		floor_disc(root, &"tower", "WornInlaidFloor")
 
 
 ## The looks of [method floor_disc]: [surface_kind of the shader, stone, accent, inlay metal,
@@ -37,7 +35,6 @@ static func build(parent: Node3D, stage: StringName) -> void:
 ## the red temple's, warm under the green tomb's) and still reads as stone.
 const FLOORS := {
 	&"tower": [0, Color("667280"), Color("6f8fd0"), Color("eef08c"), Color("262c50")],
-	&"arena": [1, Color("bfa273"), Color("6f8c48"), Color("b57a24"), Color("66747a")],
 	&"pvp": [2, Color("c9a565"), Color("4d61a8"), Color("dba83a"), Color("8a6c40")],
 	&"raid": [3, Color("4c5a5c"), Color("5a4a4c"), Color("b8a468"), Color("22282a")],
 	&"dungeon": [4, Color("84686a"), Color("666a3c"), Color("ffb884"), Color("3a2e30")],

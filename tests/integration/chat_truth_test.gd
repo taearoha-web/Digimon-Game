@@ -169,7 +169,7 @@ func _rules() -> void:
 	var help := ChatBrain.help_text("guild")
 	for at in GuildLeague.SLOTS:
 		check(help.contains("%02d:%02d" % [int(at) / 3600, (int(at) % 3600) / 60]), "the guild help names the war round at %d" % at)
-	check(not help.contains("ข้างสนามประลอง"), "the guild registrar is not said to stand by the arena")
+	check(not help.contains("สนามประลอง"), "the help does not speak of the wave arena that is gone")
 	check(ChatBrain.help_text("skill").contains("ปรมาจารย์สกิล"), "skills are learned from the skill master")
 	check(ChatTrade.hint({"kind": "equip", "slot": "wings"}).contains("Lv.%d" % ItemData.WING_DROP_LEVEL), "wings drop from the boss at the wing level")
 	_rule_values()

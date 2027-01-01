@@ -133,13 +133,17 @@ static func offer_block(id: String, t := -1.0) -> String:
 	return ""
 
 
-## Exchanges shards for offer `id`: "ok:<what came>", or why not. The goods go to the bag,
-## or to the storage when it is full.
+## Exchanges shards for offer `id`: "ok:<what came>", or why not (nothing is spent then).
 static func exchange(id: String, rng: RandomNumberGenerator, t := -1.0) -> String:
 	var why := offer_block(id, t)
 	if why != "":
 		return why
 	var e := offer(id)
+	var level := int(Game.profile.level)
+	var stars := int(Game.paragon().level)
+	var items := DungeonPay.roll(offer_goods(e, level, stars), level, stars, Game.class_id(), rng)
+	if Game.inventory_free() < items.size():
+		return "กระเป๋าต้องว่าง %d ช่อง" % items.size()
 	var tower := Game.tower()
 	var week := DungeonData.week_of(t)
 	if int(tower.get(WEEK_KEY, -1)) != week:
@@ -148,11 +152,9 @@ static func exchange(id: String, rng: RandomNumberGenerator, t := -1.0) -> Strin
 		tower[WEEK_KEY] = week
 	tower[COUNT_KEY + id] = int(tower.get(COUNT_KEY + id, 0)) + 1
 	Game.tower_spend(int(e.cost))
-	var level := int(Game.profile.level)
-	var stars := int(Game.paragon().level)
 	var names: PackedStringArray = []
-	for item in DungeonPay.roll(offer_goods(e, level, stars), level, stars, Game.class_id(), rng):
-		Game.give_or_store(item)
+	for item in items:
+		Game.add_item(item)
 		names.append(ItemData.name_of(item) + (" x%d" % int(item.count) if int(item.get("count", 1)) > 1 else ""))
 	Game.mark_dirty()
 	return "ok:" + " · ".join(names)

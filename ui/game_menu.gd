@@ -1821,7 +1821,7 @@ func _open_gifts(count: int) -> void:
 
 
 ## Opens แผงของฉัน in the bag tab, with bag slot [param pick] picked to price (-1: none).
-## Not in the guild war, the arena, the tower or a duel (PlayerStall.blocked_reason).
+## Not in the guild war, the tower or a duel (PlayerStall.blocked_reason).
 func open_stall(pick := -1) -> void:
 	var blocked := PlayerStall.blocked_reason()
 	if blocked != "":

@@ -154,3 +154,19 @@ static func goods_text(goods: Dictionary, level: int, stars: int) -> String:
 		elif chance > 0:
 			out.append("%s (ลุ้น %d%%)" % [name, chance])
 	return " · ".join(out)
+
+
+## "เหรียญ 120,000 · EXP 300,000 · เพชรม่วง x6 · ...": coins, EXP (none at ★500, the top) and
+## a goods table in words.
+static func pay_text(amounts: Dictionary, goods: Dictionary, level: int, stars: int) -> String:
+	var out: PackedStringArray = ["เหรียญ %s" % PlayerStall.thousands(int(amounts.gold))]
+	if stars < Game.PARAGON_MAX:
+		out.append("EXP %s" % PlayerStall.thousands(int(amounts.exp)))
+	out.append(goods_text(goods, level, stars))
+	return " · ".join(out)
+
+
+## The stage after the hero's ([level, stars] where it starts), or [] at the top.
+static func next_stage(level: int, stars: int) -> Array:
+	var at := stage_of(level, stars) + 1
+	return [int(STAGES[at][1]), int(STAGES[at][2])] if at < STAGES.size() else []

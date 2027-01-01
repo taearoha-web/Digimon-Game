@@ -1,7 +1,7 @@
 class_name TowerScreen
 extends CanvasLayer
 ## The Void Tower keeper: pick a floor to start from, climb, and spend Void
-## Shards (re-roll wings, buy legendary gear). Also shows the
+## Shards (the goods of the hero's stage, TowerData.OFFERS; legendary gear; re-roll wings). Also shows the
 ## result after a climb.
 
 signal climb_requested(start_floor: int)
@@ -150,8 +150,13 @@ func _build_lobby() -> void:
 	var list := UIUtil.vbox(8)
 	list.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	scroll.add_child(list)
+	var stars := int(Game.paragon().level)
+	for e in TowerData.offers_for(stars):
+		list.add_child(_offer_row(e, stars))
 	list.add_child(_shop_row("หีบอุปกรณ์ตำนาน", "อุปกรณ์เลเวล 100 หรือมีดาว (สูงสุด 20 ดาว) ระดับตำนานขึ้นไป (ลุ้นเทพนิยาย) ของสายอาชีพคุณ", TowerData.COST_GEAR, func(): _buy("gear")))
-	list.add_child(UIUtil.label("สุ่มค่าปีกใหม่ (ชนิดเดิม ค่าสุ่มใหม่ — ผลอาจแย่ลงได้) ราคา %d ผลึก/ครั้ง" % TowerData.COST_REROLL, &"BoldLabel"))
+	var reroll := UIUtil.label("สุ่มค่าปีกใหม่ (ชนิดเดิม ค่าสุ่มใหม่ — ผลอาจแย่ลงได้) ราคา %d ผลึก/ครั้ง" % TowerData.COST_REROLL, &"BoldLabel")
+	reroll.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	list.add_child(reroll)
 	_wing_box = UIUtil.vbox(6)
 	list.add_child(_wing_box)
 	_fill_wings()
@@ -175,6 +180,25 @@ func _shop_row(title: String, desc: String, cost: int, action: Callable) -> Cont
 	return panel
 
 
+## One of TowerData.OFFERS: what it gives this hero, how many are left this week, and the
+## price, or what it still asks for.
+func _offer_row(e: Dictionary, stars: int) -> Control:
+	var id := String(e.id)
+	var goods := TowerData.offer_goods(e, int(Game.profile.level), stars)
+	var desc := "%s · สัปดาห์นี้เหลือ %d/%d" % [DungeonPay.goods_text(goods, int(Game.profile.level), stars), int(e.week) - TowerData.taken(id), int(e.week)]
+	var row := _shop_row(String(e.name), desc, int(e.cost), func(): _buy(id))
+	var buy := row.find_children("*", "Button", true, false)[0] as Button
+	var short_of := int(Game.tower().shards) < int(e.cost)
+	buy.disabled = TowerData.offer_block(id) != ""
+	if stars < int(e.stars):
+		buy.text = "ต้อง ★%d" % int(e.stars)
+	elif int(Game.tower().best) < int(e.floor):
+		buy.text = "ต้องผ่านชั้น %d" % int(e.floor)
+	elif buy.disabled and not short_of:
+		buy.text = "แลกครบแล้ว"
+	return row
+
+
 func _wings() -> Array:
 	var out: Array = []
 	if Game.profile.equip.get("wings") is Dictionary:
@@ -189,7 +213,9 @@ func _fill_wings() -> void:
 	UIUtil.clear(_wing_box)
 	var wings := _wings()
 	if wings.is_empty():
-		_wing_box.add_child(UIUtil.label("ยังไม่มีปีก — ปีกดรอปจากบอสขุมนรก/ห้วงจักรวาลวิบัติ/จักรพรรดิในหอคอย", &"DimLabel"))
+		var none := UIUtil.label("ยังไม่มีปีก — ปีกดรอปจากบอสขุมนรก/ห้วงจักรวาลวิบัติ/จักรพรรดิในหอคอย", &"DimLabel")
+		none.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		_wing_box.add_child(none)
 		return
 	for item in wings:
 		var panel := UIUtil.panel(&"CardPanel")

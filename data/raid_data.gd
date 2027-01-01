@@ -278,6 +278,9 @@ const PAY := [
 const RUN_MINUTES := 6.0
 const HUNT_GOLD := [[4.5, 3.4], [2.6, 2.2], [1.6, 1.3], [1.6, 1.3], [2.1, 1.6]]
 const HUNT_EXP := [2.0, 1.5]
+## The youngest heroes' coins are lifted by this much at Lv.30 (none from Lv.60): their potions
+## and low gear are a bigger part of a hunt.
+const YOUNG_LIFT := 0.45
 
 
 ## The jewels of a clear before MapPlan.OPEN_UNIX, as a goods table: still the least it pays.
@@ -300,9 +303,8 @@ static func goods_for(level: int, stars: int, first: bool, t := -1.0) -> Diction
 	return DungeonPay.merged(PAY[DungeonPay.stage_of(level, stars)]["first" if first else "second"], old)
 
 
-## The clear's rewards at `t` (now): {gold, exp, items: [item], first: bool}. The first clear
-## of the day adds the chest: more of everything and potions. Gear and books are `cls`'s.
-static func rewards(level: int, stars: int, first: bool, rng: RandomNumberGenerator, t := -1.0, cls: StringName = &"") -> Dictionary:
+## The coins and EXP of a clear at `t` (now): {gold, exp}.
+static func amounts(level: int, stars: int, first: bool, t := -1.0) -> Dictionary:
 	var eff := float(level) + float(stars) * 0.45
 	var gold := int(round((6000.0 + eff * eff * 5.0) * (1.0 if first else 0.5)))
 	var exp_amount := 0
@@ -312,13 +314,25 @@ static func rewards(level: int, stars: int, first: bool, rng: RandomNumberGenera
 		exp_amount = int(round(float(HeroStats.star_need(clampi(stars, 0, Game.PARAGON_MAX - 1))) * (0.35 if first else 0.18)))
 	if DungeonPay.open(t):
 		var hunted := DungeonPay.hunt(level, stars, RUN_MINUTES)
-		gold = maxi(gold, int(round(float(hunted.gold) * float(HUNT_GOLD[DungeonPay.stage_of(level, stars)][0 if first else 1]))))
+		gold = maxi(gold, int(round(float(hunted.gold) * float(HUNT_GOLD[DungeonPay.stage_of(level, stars)][0 if first else 1]) * (1.0 + YOUNG_LIFT * clampf((60.0 - level) / 30.0, 0.0, 1.0)))))
 		exp_amount = maxi(exp_amount, int(round(float(hunted.exp) * float(HUNT_EXP[0 if first else 1]))))
+	return {"gold": gold, "exp": maxi(1, exp_amount)}
+
+
+## The clear's rewards at `t` (now): {gold, exp, items: [item], first: bool}. The first clear
+## of the day adds the chest: more of everything and potions. Gear and books are `cls`'s.
+static func rewards(level: int, stars: int, first: bool, rng: RandomNumberGenerator, t := -1.0, cls: StringName = &"") -> Dictionary:
+	var pay := amounts(level, stars, first, t)
 	var who := cls if cls != &"" else (Game.class_id() if Game.has_profile else &"warrior")
 	var items := DungeonPay.roll(goods_for(level, stars, first, t), level, stars, who, rng)
 	if first:
 		items.append(ItemData.potion("hp_xl" if level >= 60 else "hp_l", 5))
-	return {"gold": gold, "exp": maxi(1, exp_amount), "items": items, "first": first}
+	return {"gold": pay.gold, "exp": pay.exp, "items": items, "first": first}
+
+
+## What a clear gives in words (the keeper's screen).
+static func reward_text(level: int, stars: int, first: bool, t := -1.0) -> String:
+	return DungeonPay.pay_text(amounts(level, stars, first, t), goods_for(level, stars, first, t), level, stars)
 
 
 ## Pays the open run's clear once (Game: gold, EXP, items into the bag or storage) and
@@ -340,6 +354,7 @@ static func claim(rng: RandomNumberGenerator, today := "") -> Dictionary:
 	Game.flag_add(F_CLEARS)
 	if Game.has_method("daily_progress"):
 		Game.daily_progress("raid", 1)
+	Game.check_achievements()
 	Game.mark_dirty()
 	Game.save()
 	return paid

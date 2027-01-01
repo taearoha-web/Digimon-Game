@@ -224,7 +224,7 @@ func _town() -> void:
 
 func _fixed() -> void:
 	DayNight.fixed_hour = 22.0
-	for zone_id in [&"graveyard", &"dark_forest", &"storm", &"tower", &"arena"]:
+	for zone_id in [&"graveyard", &"dark_forest", &"storm", &"tower"]:
 		check(not DayNight.follows(zone_id), "%s keeps its own mood" % zone_id)
 	for zone_id in [&"graveyard", &"dark_forest"]:
 		var zone := _build(zone_id)

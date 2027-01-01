@@ -4073,7 +4073,7 @@ func equip_problem(item: Dictionary) -> String:
 		return "" if RewardShop.COSTUMES.has(String(item.get("id", ""))) else "ใส่ไม่ได้"
 	if item.get("kind", "") != "equip":
 		return "ใส่ไม่ได้"
-	# Gear above Lv.100 (dropped in the arena and the tower) needs paragon levels:
+	# Gear above Lv.100 (dropped in the tower) needs paragon levels:
 	# Lv.101 needs ★1, Lv.102 needs ★2 and so on.
 	if int(item.level) > int(profile["level"]):
 		if int(item.level) <= MAX_LEVEL:
@@ -4461,7 +4461,7 @@ func daily_progress(kind: String, amount := 1) -> void:
 	if not has_profile:
 		return
 	DailyPass.progress(kind, amount)
-	if kind == "zone_kills" and (current_zone == &"town" or current_zone == &"arena"):
+	if kind == "zone_kills" and current_zone == &"town":
 		return
 	for entry in daily().quests:
 		var template := daily_template(entry.id)
@@ -4544,6 +4544,8 @@ func achievement_value(key: String) -> int:
 			return n
 		"boss_types": return (profile["boss_kills"] as Dictionary).size()
 		"gold": return int(profile["gold"])
+		# Party raids won, and the wins in the wave arena that is no longer there.
+		"party_clears": return int(profile["flags"].get(RaidData.F_CLEARS, 0)) + int(profile["flags"].get("arena_clears", 0))
 		_: return int(profile["flags"].get(key, 0))
 
 

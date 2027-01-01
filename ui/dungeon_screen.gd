@@ -136,9 +136,16 @@ func _lobby(list: VBoxContainer, column: VBoxContainer, note: String) -> void:
 		"• สลับเป้า (ศิลามังกร): เลือด 70%% และ 35%% บอสไร้เทียมทานและเรียกศิลา 2 ก้อน ทำลายทั้งคู่ภายใน %d วินาที ไม่ทันบอสฟื้น %d%% แล้วเรียกใหม่\n" +
 		"• คลั่งเมื่อครบ %d:%02d นาที: แรง x%d ต้องปราบให้ทัน · เคลียร์ใน %s ได้ตำแหน่ง \"ผู้พิชิตสุสานมังกร\"") % [int(DragonBoss.MARK_TIME), int(DragonBoss.SPREAD_RADIUS), int(DragonBoss.CRYSTAL_TIME), int(DragonBoss.CRYSTAL_HEAL * 100.0), int(DragonBoss.ENRAGE_TIME) / 60, int(DragonBoss.ENRAGE_TIME) % 60, int(DragonBoss.ENRAGE_ATK), DungeonData.time_text(DungeonData.FAST_SECONDS)]))
 	var stars := int(Game.paragon().level)
-	var preview := DungeonData.rewards(int(Game.profile.level), stars, true, RandomNumberGenerator.new())
-	var first := "เคลียร์แรกของสัปดาห์ (%s): เกล็ดมังกรโบราณ x%d + ขนนก" % ["ยังไม่ได้รับ" if DungeonData.first_of_week_ready() else "รับแล้วสัปดาห์นี้", DungeonData.FIRST_WEEK_SCALES]
-	list.add_child(_card("รางวัล", "%s\nทุกรอบ: เหรียญ %s · EXP %s · เกล็ดมังกรโบราณ x%d-%d (บอสดรอปเสมอ) · เพชรม่วง/ชมพู/ชาออส\nเกล็ดมังกรแลกของเฉพาะดันเจี้ยนได้ที่แท็บ \"แลกเกล็ดมังกร\" · เวลาที่ดีที่สุดของสัปดาห์ติดอันดับ" % [first, PlayerStall.thousands(int(preview.gold)), PlayerStall.thousands(int(preview.exp)), DungeonData.SCALE_MIN, DungeonData.SCALE_MAX]))
+	var level := int(Game.profile.level)
+	var lines: PackedStringArray = [
+		"ทุกรอบ: %s · เกล็ดมังกรโบราณ x%d-%d" % [DungeonPay.pay_text(DungeonData.amounts(level, stars), DungeonData.goods_for(level, stars), level, stars), DungeonData.SCALE_MIN, DungeonData.SCALE_MAX],
+		"เคลียร์แรกของสัปดาห์ (%s): เกล็ดมังกรโบราณ x%d + ขนนก" % ["ยังไม่ได้รับ" if DungeonData.first_of_week_ready() else "รับแล้วสัปดาห์นี้", DungeonData.FIRST_WEEK_SCALES]]
+	var wares: PackedStringArray = []
+	for e in DungeonData.shop_for(stars):
+		if stars >= DungeonData.need_stars(e) and wares.size() < 4:
+			wares.append("%s (%d)" % [String(e.name), int(e.cost)])
+	lines.append("เกล็ดของคุณแลกได้ที่แท็บ \"แลกเกล็ดมังกร\": %s · เวลาที่ดีที่สุดของสัปดาห์ติดอันดับ" % " · ".join(wares))
+	list.add_child(_card("รางวัลของคุณ · %s" % DungeonPay.stage_name(DungeonPay.stage_of(level, stars)), "\n".join(lines)))
 	var names: PackedStringArray = ["คุณ · %s Lv.%d%s" % [String(ClassData.get_class_data(Game.class_id()).get("name", "")), int(Game.profile.level), (" ★%d" % stars) if stars > 0 else ""]]
 	for m in Game.party_here_members():
 		var ms := Game.party_stars(m)
@@ -237,29 +244,33 @@ func _shop(list: VBoxContainer, note: String) -> void:
 		var n := UIUtil.label(note, &"BoldLabel")
 		n.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		list.add_child(n)
-	for e in DungeonData.SHOP:
+	var stars := int(Game.paragon().level)
+	for e in DungeonData.shop_for(stars):
 		var panel := UIUtil.panel(&"CardPanel")
 		var row := UIUtil.hbox(12)
 		panel.add_child(row)
 		var box := UIUtil.vbox(2)
 		box.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		row.add_child(box)
-		box.add_child(UIUtil.label("%s · เกล็ด x%d" % [String(e.name), int(e.cost)], &"BoldLabel"))
+		var need := DungeonData.need_stars(e)
+		var locked: bool = stars < need and e.has("stars")
+		box.add_child(UIUtil.label("%s%s · เกล็ด x%d" % [String(e.name), (" ★%d" % need) if String(e.kind) == "gear" else "", int(e.cost)], &"BoldLabel"))
 		var desc := UIUtil.label(String(e.desc), &"SmallLabel")
 		desc.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		box.add_child(desc)
 		if String(e.kind) == "gear":
 			var sample := DungeonData.gear(String(e.id), RandomNumberGenerator.new())
-			var lines := UIUtil.label(" · ".join(ItemData.stat_lines(sample)) + " · ใส่ได้ทุกอาชีพ", &"SmallLabel")
+			var lines := UIUtil.label(" · ".join(ItemData.stat_lines(sample)), &"SmallLabel")
 			lines.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 			box.add_child(lines)
-		var buy := UIUtil.button("แลก", &"PrimaryButton", Vector2(140, 60))
+		var buy := UIUtil.button("ต้อง ★%d" % need if locked else "แลก", &"" if locked else &"PrimaryButton", Vector2(140, 60))
 		buy.disabled = DungeonData.buy_block(String(e.id)) != ""
 		var id := String(e.id)
 		buy.pressed.connect(func():
 			var item := DungeonData.buy(id, _rng)
 			if item.is_empty():
-				_build(DungeonData.buy_block(id))
+				var why := DungeonData.buy_block(id)
+				_build(why if why != "" else "กระเป๋าและคลังเต็ม แลกไม่ได้ตอนนี้")
 			else:
 				AudioManager.play_ui(&"ui_open")
 				_build("แลก %s แล้ว! อยู่ในกระเป๋า (หรือคลังเมื่อกระเป๋าเต็ม)" % ItemData.name_of(item)))

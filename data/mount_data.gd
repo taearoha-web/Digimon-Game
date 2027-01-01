@@ -18,7 +18,7 @@ extends RefCounted
 ## hunting and hits keep it riding, weapon in hand; SaddlePose keeps the legs seated
 ## while the upper body swings). Death puts it back on foot. The town, the hunting
 ## fields and the guild war (where the AI fighters ride too, GuildFighter) allow riding;
-## the arena, ranked duels and the tower do not.
+## ranked duels and the tower do not.
 ## Saved as profile["mounts"] ({id: level 1-MAX_LEVEL}; old saves kept a list of owned
 ## ids, which Game._repair turns into level 1) and profile["mount"] (active id, "" = none).
 
@@ -212,12 +212,12 @@ static func bonus_text(id: String, level: int, with_speed := true) -> String:
 
 
 ## True where heroes may ride: the town, the hunting fields and the guild war (not
-## the arena, ranked duels or the tower).
+## ranked duels or the tower).
 static func zone_allows(zone_data: Dictionary) -> bool:
 	# The guild war is flagged pvp too, but riding is allowed there.
 	if bool(zone_data.get("guildwar", false)) or bool(zone_data.get("maze", false)):
 		return true
-	for key in ["pvp", "tower", "arena"]:
+	for key in ["pvp", "tower"]:
 		if bool(zone_data.get(key, false)):
 			return false
 	return true

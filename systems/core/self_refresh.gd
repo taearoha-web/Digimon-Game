@@ -57,7 +57,7 @@ const ANSWER_SECONDS := 25.0
 
 ## Maps a refresh would cost something in, whether the hero comes from or goes to them: the
 ## run, the match or the war would be lost (zone data keys).
-const RUN_KEYS: Array[String] = ["guildwar", "pvp", "arena", "tower", "raid", "dungeon", "maze", "ascend_trial", "story_stage"]
+const RUN_KEYS: Array[String] = ["guildwar", "pvp", "tower", "raid", "dungeon", "maze", "ascend_trial", "story_stage"]
 ## A member's guild gathers for its league round this long before it starts and goes in
 ## during the first minute (seconds): not then. Whoever fights is in the war's own map.
 const LEAGUE_NEAR := GuildLeague.LOBBY_OPEN

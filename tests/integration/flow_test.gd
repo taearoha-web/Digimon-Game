@@ -152,7 +152,6 @@ func _run() -> void:
 	await _jobs()
 	await _items()
 	await _goals()
-	await _arena()
 	await _ending()
 	await _party()
 	await _zones()
@@ -1575,7 +1574,7 @@ func _zones() -> void:
 	Game.profile.level=100
 	Game.paragon().level = UnderworldData.ENTRY_STAR  # the highest a map asks for
 	for id in ZoneData.ZONES:
-		if id == &"town" or id == &"arena" or id == &"pvp" or id == &"guildwar" or id == &"tower":
+		if id == &"town" or id == &"pvp" or id == &"guildwar" or id == &"tower":
 			continue
 		await main.go(id, true)
 		await _wait(0.5)
@@ -1691,35 +1690,6 @@ func _goals() -> void:
 	Game.profile["kills"] = 99
 	Game.report_kill(&"pink_slime", false)
 	check(Game.profile.ach.has("hunter100") and Game.profile.gold >= gold_after + 500, "100 kills unlock an achievement with a gold reward")
-
-
-func _arena() -> void:
-	print("== Arena")
-	await _start(&"warrior")
-	Game.add_exp(500000)
-	await main.go(&"arena", true)
-	await _wait(0.5)
-	var z: Zone = main.zone
-	check(z != null and z.zone_id == &"arena", "arena loads")
-	z._arena_timer = 0.1
-	await _wait(0.5)
-	check(z._arena_wave == 1 and z._arena_mobs.size() == 4, "wave 1 spawns four monsters")
-	for m in z._arena_mobs:
-		m.take_hit(9999999, false)
-	await _wait(0.5)
-	check(z._arena_state == "rest", "clearing a wave starts the break")
-	z._arena_timer = 0.1
-	await _wait(0.4)
-	for m in z._arena_mobs:
-		m.take_hit(9999999, false)
-	await _wait(0.4)
-	z._arena_timer = 0.1
-	await _wait(0.4)
-	check(z._arena_wave == 3 and z._arena_mobs.size() == 3, "wave 3 has a boss and two escorts")
-	for m in z._arena_mobs:
-		m.take_hit(99999999, false)
-	await _wait(0.5)
-	check(z._arena_state == "done" and int(Game.profile.flags.get("arena_clears", 0)) == 1, "winning the arena is counted")
 
 
 func _ending() -> void:

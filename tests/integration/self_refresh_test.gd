@@ -134,7 +134,7 @@ func _when() -> void:
 
 func _where() -> void:
 	ZoneData.ensure()
-	for id in [&"guildwar", &"pvp", &"arena", &"tower", RaidData.ID, DungeonData.ID, MazeWar.ID, AscensionData.STAGE_ID, StoryChapter2.STAGE_ID, StringName(GuildLeague.ROOM_PREFIX + "1")]:
+	for id in [&"guildwar", &"pvp", &"tower", RaidData.ID, DungeonData.ID, MazeWar.ID, AscensionData.STAGE_ID, StoryChapter2.STAGE_ID, StringName(GuildLeague.ROOM_PREFIX + "1")]:
 		check(not SelfRefresh.map_ok(id), "never in or into %s" % id)
 	var fields := 0
 	for id in ZoneData.ZONES:
