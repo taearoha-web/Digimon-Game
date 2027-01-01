@@ -18,7 +18,7 @@ signal friends_requested()
 ## from their lines in the HUD's event box under the minimap while the event runs.
 const EVENT_PAGES := [["hunt", DragonHuntView.TAB_NAME], ["weekly", WeeklyCollect.NAME]]
 const TABS := [
-	["character", "ตัวละคร"], ["inventory", "กระเป๋า"], ["skills", "สกิล"], ["quests", "เควสต์"], ["pass", "ภารกิจ & บัตร"], ["achievements", "ความสำเร็จ"], ["titles", "ตำแหน่ง"], ["mounts", "สัตว์ขี่"], ["league", "ลีกกิลด์"], ["reward", RewardShop.SHOP_NAME], ["maze", MazeBoardView.TAB_NAME], ["settings", "ตั้งค่า"],
+	["character", "ตัวละคร"], ["inventory", "กระเป๋า"], ["skills", "สกิล"], ["quests", "เควสต์"], ["pass", "ภารกิจ & บัตร"], ["achievements", "ความสำเร็จ"], ["titles", "ตำแหน่ง"], ["mounts", "สัตว์ขี่"], ["league", "ลีกกิลด์"], ["reward", RewardShop.SHOP_NAME], ["points", HuntPointsView.TAB_NAME], ["maze", MazeBoardView.TAB_NAME], ["settings", "ตั้งค่า"],
 ]
 
 var is_open := false
@@ -244,6 +244,11 @@ func _rebuild() -> void:
 			page.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 			_content.add_child(page)
 			_page_scroll = RewardShopView.build(page, _queue_rebuild) as TouchScroll
+		&"points":
+			var page := UIUtil.vbox(8)
+			page.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+			_content.add_child(page)
+			_page_scroll = HuntPointsView.build(page, _queue_rebuild) as TouchScroll
 		&"hunt": _page_scroll = DragonHuntView.build(_content, _queue_rebuild)
 		&"weekly":
 			var page := UIUtil.vbox(8)

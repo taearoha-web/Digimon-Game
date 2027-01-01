@@ -2002,6 +2002,8 @@ func _repair(data: Dictionary) -> Dictionary:
 	RewardShop.repair(data)
 	MazeCrown.repair(data)
 	WeeklyCollect.repair(data)
+	# The maps' hunt points (HuntPoints): bad purses are cleaned, a save is never refused for them.
+	HuntPoints.repair(data)
 	# Recover overflow stranded by saves from before the Lv.100 handoff fix.
 	if int(data.level) == MAX_LEVEL and int(data.exp) > 0:
 		var para: Dictionary = data.paragon
