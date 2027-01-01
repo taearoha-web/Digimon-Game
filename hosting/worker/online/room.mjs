@@ -32,6 +32,7 @@ const MAX_GOLD = 1_000_000_000_000;
 const TICK_EVERY_MS = 5_000;
 // Zones played per party (Shared combat); every other zone is open: one host serves
 // everyone in it (Shared world).
+// ('arena': the wave arena the game no longer has; clients from before still ask for it.)
 export const INSTANCED_ZONES = new Set(['tower', 'pvp', 'guildwar', 'arena', 'raid']);
 // A guild league round's room: "guildwar_<round start unix>_<guild id>" (GuildLeague.war_room).
 // Played per party like "guildwar", but its host is the member who came in first: the one
