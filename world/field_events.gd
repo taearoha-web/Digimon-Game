@@ -378,8 +378,10 @@ const LEADER := "leader"
 const GUARD := "guard"
 ## Seconds left below which an event does not begin any more for a hero who comes late.
 const LATE := 45.0
-## The pack (never more than half of what the map holds), the chest's watch.
+## The pack (at most HORDE_PART of what the map holds: 12 in the star regions), the
+## chest's watch.
 const HORDE_SIZE := 14
+const HORDE_PART := 0.6
 const GUARDS := 3
 ## The kills of a horde the hero's side needs for the pay, and the share of one that counts.
 const HORDE_KILLS := 3
@@ -419,7 +421,9 @@ var current := {}
 var over := false
 ## The event's monsters this game runs.
 var mobs: Array[Mob] = []
+## The horde's monsters this game's hero (and party) brought down, and other real players.
 var kills := 0
+var theirs := 0
 var chest: Node3D
 ## What was paid here, oldest first: {n, kind, gold, items} (tests).
 var paid: Array = []
@@ -511,6 +515,7 @@ func tick(passed := 1.0) -> void:
 func _begin(t: float, mirror: bool) -> void:
 	over = false
 	kills = 0
+	theirs = 0
 	_since = 0.0
 	_tell_in = 0.0
 	if done(zone.zone_id, int(current.n)) or float(current.until) - t < LATE or int(Game.paragon().level) < int(zone.data.get("star", 0)):
@@ -532,7 +537,7 @@ func _call_monsters(t: float) -> void:
 		total += int(camp.count)
 	match String(current.kind):
 		"chest": _size = GUARDS
-		"horde": _size = mini(HORDE_SIZE, total / 2)
+		"horde": _size = mini(HORDE_SIZE, int(float(total) * HORDE_PART))
 		"leader": _size = 1
 	_pending = _size
 	_pending_for = 0.0
@@ -666,8 +671,9 @@ func _look_after(t: float, passed: float) -> void:
 			_pending = 0
 	match String(current.kind):
 		"horde":
-			# The world players took them first: more come until the hero's side can have its part.
-			var short := HORDE_KILLS - kills - mobs.size() - _pending
+			# What world players took counts for nobody: the pack stays whole until the hero's side
+			# begins on it, and never falls short of the kills it needs.
+			var short := (_size if kills + theirs == 0 else HORDE_KILLS - kills - theirs) - mobs.size() - _pending
 			if short > 0 and float(current.until) - t > 25.0:
 				_pending += short
 				_pending_for = 0.0
@@ -727,7 +733,9 @@ func died(m: Mob) -> void:
 			if share >= KILL_SHARE:
 				kills += 1
 				set_meta("last", m.global_position)
-			if not is_mirror() and mobs.is_empty() and _pending == 0 and kills >= HORDE_KILLS:
+			elif EntitySync.dealt_by_others(m):
+				theirs += 1
+			if not is_mirror() and mobs.is_empty() and _pending == 0 and kills + theirs >= HORDE_KILLS:
 				_clear()
 
 
@@ -878,7 +886,9 @@ func _place_chest() -> void:
 	var beam := MeshInstance3D.new()
 	beam.name = "Beam"
 	beam.mesh = VfxKit._column_mesh()
-	beam.material_override = VfxKit.column_material(COLORS.chest, Color("fff0b8"), 0.7)
+	var glow := VfxKit.column_material(COLORS.chest, Color("fff0b8"), 0.8)
+	glow.set_shader_parameter("falloff", 1.5)
+	beam.material_override = glow
 	beam.scale = Vector3(0.55, 6.5, 0.55)
 	beam.position.y = 0.9
 	beam.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF

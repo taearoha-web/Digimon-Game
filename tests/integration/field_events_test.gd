@@ -376,7 +376,7 @@ func _horde() -> void:
 	check(node.kills == 0 and node.paid.is_empty(), "kills of world players are theirs")
 	node.tick()
 	await _gathered(node)
-	check(not node.over and node.mobs.size() >= FieldEvents.HORDE_KILLS, "more of them come for the hero (%d)" % node.mobs.size())
+	check(not node.over and node.mobs.size() == FieldEvents.HORDE_SIZE and alive(zone) <= full, "the pack is whole again for the hero (%d)" % node.mobs.size())
 	var first_one := node.mobs[0]
 	first_one.take_hit(first_one.hp + 1, false, Color.WHITE, zone.hero)
 	check(node.kills == 1 and node.help_for(helpers[0]) != null, "then the world players help")
@@ -557,6 +557,28 @@ func _online() -> void:
 	node.from_host({"n": int(h.n), "done": 1})
 	node.from_host({"n": int(h.n), "done": 1})
 	check(node.paid.size() == 2 and String(node.paid[1].kind) == "horde", "paid once when the host says it is down")
+	# The host's own pack, brought down by another real player: over for everyone, not paid here.
+	var g := first(&"volcano", "horde", float(h.until))
+	at(float(g.start) + 5.0)
+	link.mode = EntitySync.HOST
+	var was_current := EntitySync.current
+	EntitySync.current = link
+	node.tick()
+	await _gathered(node)
+	link.told.clear()
+	link._hitting = "p2"
+	var fell := 0
+	for k in 5:
+		for one in node.mobs.duplicate():
+			fell += 1
+			(one as Mob).set_meta("eid", 500 + fell)
+			link._share[500 + fell] = {"p2": 100}
+			(one as Mob).take_hit((one as Mob).hp + 1, false, Color.WHITE, null)
+		node.tick(0.2)
+	link._hitting = ""
+	EntitySync.current = was_current
+	check(node.over and node.theirs == fell and node.kills == 0 and fell >= FieldEvents.HORDE_SIZE and fell < FieldEvents.HORDE_SIZE * 2, "another player's pack ends, and comes no more (%d fell)" % fell)
+	check(node.paid.size() == 2 and not FieldEvents.done(&"volcano", int(g.n)) and link.told.any(func(x: Array) -> bool: return String(x[0]) == "fev"), "paid to who fought it, told to all")
 	zone.sync = null
 	link.free()
 	zone.queue_free()

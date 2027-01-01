@@ -2,7 +2,7 @@ extends Node
 ## The field events (FieldEvents) in the real game: Main, the HUD and its minimap, the zone.
 ##   xvfb-run -a -s "-screen 0 1280x720x24" godot --rendering-driver opengl3 --audio-driver Dummy --path . \
 ##     res://tests/tools/field_event_shots.tscn -- OUT_DIR ZONE KIND [HOUR]
-## KIND: chest, horde, leader. HOUR: the time of day (12 by default). Writes
+## (Headless it only measures the frames.) KIND: chest, horde, leader. HOUR: the time of day (12 by default). Writes
 ## ZONE_KIND.jpg (the game's camera), _near.jpg (close, no HUD), _map.jpg (the minimap twice
 ## as large), prints what a frame costs at the place before and with the event, and, for a chest, _open1.jpg and _open2.jpg as it opens; prints the draw calls.
 var main: Node
@@ -13,18 +13,23 @@ func _wait(sec: float) -> void:
 	await get_tree().create_timer(sec).timeout
 
 
-## The CPU time, draw calls and nodes of a frame here, the middle of 150 of them.
+## The time, draw calls and nodes of a frame here, the middle of 300 of them (headless the
+## time is the CPU's work alone).
 func _cost(label: String) -> void:
 	var cpu: Array[float] = []
 	var draws: Array[float] = []
-	for i in 150:
+	OS.low_processor_usage_mode_sleep_usec = 0
+	var last := Time.get_ticks_usec()
+	for i in 300 if DisplayServer.get_name() == "headless" else 40:
 		await get_tree().process_frame
-		cpu.append((Performance.get_monitor(Performance.TIME_PROCESS) + Performance.get_monitor(Performance.TIME_PHYSICS_PROCESS)) * 1000.0)
+		var at := Time.get_ticks_usec()
+		cpu.append(float(at - last) / 1000.0)
+		last = at
 		draws.append(float(RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_DRAW_CALLS_IN_FRAME)))
 	cpu.sort()
 	draws.sort()
 	var alive := get_tree().get_nodes_in_group("mobs").size()
-	print("SHOT cost %s: %.1f ms, %d draws, %d nodes, %d monsters" % [label, cpu[75], int(draws[75]), int(Performance.get_monitor(Performance.OBJECT_NODE_COUNT)), alive])
+	print("SHOT cost %s: %.1f ms (a slow one %.1f), %d draws, %d nodes, %d monsters" % [label, cpu[cpu.size() / 2], cpu[cpu.size() * 9 / 10], int(draws[draws.size() / 2]), int(Performance.get_monitor(Performance.OBJECT_NODE_COUNT)), alive])
 
 
 func _shot(file: String, view := Rect2i()) -> void:
@@ -89,9 +94,13 @@ func _ready() -> void:
 	WorldPresence.clock_offset = float(e.start) + 2.0 - WorldPlayers.now()
 	await _wait(2.5)
 	var node := FieldEvents.of(zone)
-	await _shot("%s_%s_far" % [id, kind])
+	if DisplayServer.get_name() != "headless":
+		await _shot("%s_%s_far" % [id, kind])
 	await _wait(3.0)
 	await _cost("with %s" % kind)
+	if DisplayServer.get_name() == "headless":
+		get_tree().quit()
+		return
 	if kind == "leader" and not node.mobs.is_empty():
 		target = node.mobs[0].global_position
 	hero.global_position = target + Vector3(0, 0.3, 9.0 if kind != "chest" else 7.0)
