@@ -185,7 +185,7 @@ func _play_class(class_id: StringName) -> void:
 	print("== %s" % ClassData.get_class_data(class_id).name)
 	var town := await _start(class_id)
 	check(town != null and town.is_town and town.hero != null, "village loaded with a hero")
-	check(town.npcs.size() == 24, "twenty-one villagers (the raid, tomb, pet, reward and maze keepers, the chapter 2 scholar and the ★500 trial's sage too), the guild hall door, the daily notice board and the warp crystal")
+	check(town.npcs.size() == 23, "twenty villagers (the raid, tomb, pet, reward and maze keepers, the chapter 2 scholar and the ★500 trial's sage too), the guild hall door, the daily notice board and the warp crystal")
 	check(main.hud.skill_slots.size() == 11 and ClassData.SLOTS == 8 and ClassData.BUFF_SLOTS == 3, "HUD has eight skill slots and three buff slots")
 	var bar := Game.loadout_skills()
 	check(bar.size() == 11 and not bar[0].is_empty() and bar.filter(func(s): return not (s as Dictionary).is_empty()).size() >= 2, "%s has skills on the bar at Lv.10" % class_id)
@@ -2204,7 +2204,7 @@ func _mistwood_town() -> void:
 			["the tower's gate", P.PORTAL_GATES.tower, 7.0], ["the raid's gate", P.PORTAL_GATES.raid, 7.0], ["the tomb's gate", P.PORTAL_GATES.dungeon, 7.0], ["the maze's gate", P.PORTAL_GATES.maze, 7.0]]:
 		var at := Vector2(mark[1].x, mark[1].z)
 		check(P.solids.any(func(solid: Array) -> bool: return (solid[0] as Vector2).distance_to(at) < float(mark[2])), "%s stands where the plan has it" % mark[0])
-	check(town.npcs.size() == 24, "twenty-one villagers (the raid, tomb, pet, reward and maze keepers, the chapter 2 scholar and the ★500 trial's sage too), the guild hall door, the notice board and the warp crystal")
+	check(town.npcs.size() == 23, "twenty villagers (the raid, tomb, pet, reward and maze keepers, the chapter 2 scholar and the ★500 trial's sage too), the guild hall door, the notice board and the warp crystal")
 	var looks := {}
 	for npc in town.npcs:
 		# (Those far from the start are dressed a step at a time once the hero is in.)
@@ -2214,7 +2214,7 @@ func _mistwood_town() -> void:
 			var quarter := TownGuide.district_near(npc.global_position)
 			var off: float = Vector2(npc.global_position.x, npc.global_position.z).distance_to(quarter.center) - float(quarter.get("radius", INF))
 			check(off < 4.0, "%s stands in a quarter of the town, or at its entrance (%s, %.1f m off)" % [npc.role, quarter.id, off])
-	check(looks.size() == 21, "every villager looks different (%d looks)" % looks.size())
+	check(looks.size() == 20, "every villager looks different (%d looks)" % looks.size())
 	var board: Npc = null
 	for npc in town.npcs:
 		if npc.role == "daily":

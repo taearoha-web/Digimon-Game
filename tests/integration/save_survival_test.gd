@@ -218,7 +218,7 @@ func _survives(s: int, made: Dictionary) -> void:
 	check(parsed is Dictionary and Game._valid_profile(parsed), "%s's slot file is a valid profile (%s)" % [hero_name, _why(parsed) if parsed is Dictionary else "not JSON"])
 	check(not Game.slot_info(s).is_empty() and String(Game.slot_info(s).name) == hero_name, "%s is on the character select (slot_info)" % hero_name)
 	check(not Game.slot_overview(s).is_empty() and not bool(Game.slot_overview(s).get("damaged", false)), "%s has its slot overview" % hero_name)
-	check(Game.load_game(s) and String(Game.profile.name) == hero_name and int(Game.paragon().level) == 300 and int(Game.profile.adv) == JobData.GOD_ADV, "%s loads as the ★300 God step" % hero_name)
+	check(Game.load_game(s) and String(Game.profile.name) == hero_name and int(made.paragon.level) >= 300 and int(Game.paragon().level) == int(made.paragon.level) and int(Game.profile.adv) == JobData.GOD_ADV, "%s loads with its stars, at the God step" % hero_name)
 	check(LegendWings.worn(Game.profile) and Game.profile.equip.has("amulet") and DungeonData.is_gear(Game.profile.equip.amulet), "%s keeps the wings and the tomb charm" % hero_name)
 	check(RewardShop.active("costume") == "celestial" and RewardShop.active("ncol") == "aurora", "%s still wears the shop's cosmetics" % hero_name)
 	# Saved again after the load (a repaired profile), then JSON twice over.
@@ -313,7 +313,7 @@ func _salvage() -> void:
 	check(not info.is_empty() and String(info.name) == String(good.name) and not bool(info.get("damaged", false)), "the broken hero is still on the character select")
 	check(Game.load_game(5), "the broken hero loads")
 	check(not Game.profile.flags.has("bad") and not Game.profile.get("look", {}).has("weird"), "only the broken flag and look field went")
-	check(int(Game.paragon().level) == 300 and int(Game.profile.adv) == JobData.GOD_ADV and Game.profile.equip.has("wings") and not Game.profile.equip.has("helm"), "the hero, its stars and its other gear stay")
+	check(int(Game.paragon().level) == int(good.paragon.level) and int(Game.profile.adv) == JobData.GOD_ADV and Game.profile.equip.has("wings") and not Game.profile.equip.has("helm"), "the hero, its stars and its other gear stay")
 	check(Game.profile.inv.size() == (good.inv as Array).size(), "only the broken item went from the bag")
 	check(FileAccess.file_exists(Game.save_path(5) + ".damaged.json"), "the original file is kept aside")
 	check(Game.save() and Game._valid_profile(JSON.parse_string(FileAccess.get_file_as_string(Game.save_path(5)))), "the salvaged hero saves clean")
@@ -362,7 +362,7 @@ func _non_finite() -> void:
 	_write_raw(9, text)
 	var info := Game.slot_info(9)
 	check(not info.is_empty() and not bool(info.get("damaged", false)) and String(info.name) == String(good.name), "a save with nan / inf is still on the character select")
-	check(Game.load_game(9) and int(Game.paragon().level) == 300, "and loads")
+	check(Game.load_game(9) and int(Game.paragon().level) == int(good.paragon.level), "and loads")
 	Game.profile["play_time"] = NAN
 	Game.profile.flags["boom"] = INF
 	check(Game.save(), "a NaN in the profile still saves")
