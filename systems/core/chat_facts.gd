@@ -161,7 +161,7 @@ static func zone_info(zid: StringName) -> String:
 
 ## The field for a level and stars (the one the world players hunt in).
 static func field_for(level: int, stars: int) -> String:
-	var zid := WorldPlayers.hunting_zone(level, stars if level >= Game.MAX_LEVEL else 0)
+	var zid := WorldPlayers.home_field(level, stars, WorldPresence.clock())
 	return String(ZoneData.get_zone(zid).get("name", ""))
 
 

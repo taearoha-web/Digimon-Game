@@ -1,0 +1,1026 @@
+{
+	"0": {
+		"events": 1828,
+		"gear": [
+			"fcadc682859761e3",
+			"fcadc682859761e3",
+			"f73eb94ab148c516",
+			"159c32bee49a084b",
+			"b842e271d9c20840",
+			"8ffd33fc51ebb808",
+			"8ffd33fc51ebb808"
+		],
+		"mount": "{ \"id\": \"nine_tail_fox\", \"level\": 1 }",
+		"name": "เวทมนตร์คนจน",
+		"places": "218ccc6c47114def07443e3d",
+		"told": "613649c6b2ea846f57e206c4"
+	},
+	"1": {
+		"events": 1849,
+		"gear": [
+			"fcadc682859761e3",
+			"fcadc682859761e3",
+			"4ceac864f98725b4",
+			"97e3009a364b6330",
+			"b842e271d9c20840",
+			"8ffd33fc51ebb808",
+			"8ffd33fc51ebb808"
+		],
+		"mount": "{ \"id\": \"fire_drake\", \"level\": 5 }",
+		"name": "Tor_Warrior",
+		"places": "c9186433dc271e330978ed33",
+		"told": "289bcb6d077769780132891b"
+	},
+	"10": {
+		"events": 1927,
+		"gear": [
+			"fcadc682859761e3",
+			"fcadc682859761e3",
+			"a0757b79fabc9a22",
+			"159c32bee49a084b",
+			"b842e271d9c20840",
+			"b842e271d9c20840",
+			"b842e271d9c20840"
+		],
+		"mount": "{ \"id\": \"dark_steed\", \"level\": 2 }",
+		"name": "ต้นข้าวสายฟัน",
+		"places": "f99fb0a03032f47da8c83873",
+		"told": "505e3605e8eb803be654cf66"
+	},
+	"12": {
+		"events": 1584,
+		"gear": [
+			"fcadc682859761e3",
+			"fcadc682859761e3",
+			"0f1f07bc1018e565",
+			"97e3009a364b6330",
+			"159c32bee49a084b",
+			"b842e271d9c20840",
+			"b842e271d9c20840"
+		],
+		"mount": "{  }",
+		"name": "แม่ไม้มวยไทย",
+		"places": "222857b453888a4ef1f628a6",
+		"told": "1a2fd63376df8b984bc66f4f"
+	},
+	"14": {
+		"events": 1426,
+		"gear": [
+			"fcadc682859761e3",
+			"fcadc682859761e3",
+			"0f1f07bc1018e565",
+			"159c32bee49a084b",
+			"b842e271d9c20840",
+			"b842e271d9c20840",
+			"b842e271d9c20840"
+		],
+		"mount": "{  }",
+		"name": "มีดสั้นใจเศร้า",
+		"places": "7f66ff9de7a1d26a63636df2",
+		"told": "f413cac5d33fa16702fd84f2"
+	},
+	"15": {
+		"events": 1730,
+		"gear": [
+			"fcadc682859761e3",
+			"fcadc682859761e3",
+			"a0757b79fabc9a22",
+			"2eea0c4aeccd2ea9",
+			"97e3009a364b6330",
+			"97e3009a364b6330",
+			"97e3009a364b6330"
+		],
+		"mount": "{ \"id\": \"dark_steed\", \"level\": 1 }",
+		"name": "Holy_Nam",
+		"places": "7b87c0818f7a587a27fcfda8",
+		"told": "ae88465822ad684760dcc3a7"
+	},
+	"17": {
+		"events": 1874,
+		"gear": [
+			"fcadc682859761e3",
+			"fcadc682859761e3",
+			"0f1f07bc1018e565",
+			"2eea0c4aeccd2ea9",
+			"97e3009a364b6330",
+			"97e3009a364b6330",
+			"97e3009a364b6330"
+		],
+		"mount": "{ \"id\": \"dark_steed\", \"level\": 1 }",
+		"name": "Mewnich",
+		"places": "8032e70a7957bd4b899c317a",
+		"told": "b3db440e03f6acf0280feea4"
+	},
+	"18": {
+		"events": 1819,
+		"gear": [
+			"fcadc682859761e3",
+			"fcadc682859761e3",
+			"dab1de62ed29797d",
+			"2eea0c4aeccd2ea9",
+			"97e3009a364b6330",
+			"159c32bee49a084b",
+			"159c32bee49a084b"
+		],
+		"mount": "{ \"id\": \"dark_steed\", \"level\": 1 }",
+		"name": "Abyss_Ton",
+		"places": "21ddd5d4e759eb928a3892c7",
+		"told": "f533096621dadc9bdaeb0ddb"
+	},
+	"20": {
+		"events": 1533,
+		"gear": [
+			"fcadc682859761e3",
+			"fcadc682859761e3",
+			"6aceb37979d30a51",
+			"159c32bee49a084b",
+			"159c32bee49a084b",
+			"159c32bee49a084b",
+			"b842e271d9c20840"
+		],
+		"mount": "{  }",
+		"name": "เงาไร้นาม",
+		"places": "16f8f2523b2a2750313ebc90",
+		"told": "edcb04b7d7e2e2d32e00563c"
+	},
+	"21": {
+		"events": 1244,
+		"gear": [
+			"fcadc682859761e3",
+			"fcadc682859761e3",
+			"26bb7d1d25bd9c78",
+			"2eea0c4aeccd2ea9",
+			"2eea0c4aeccd2ea9",
+			"97e3009a364b6330",
+			"97e3009a364b6330"
+		],
+		"mount": "{  }",
+		"name": "เพื่อนผีน้อย",
+		"places": "861f31168e66ccbe0fabe0bf",
+		"told": "3abba6c74674bba81b86edc9"
+	},
+	"23": {
+		"events": 1840,
+		"gear": [
+			"fcadc682859761e3",
+			"fcadc682859761e3",
+			"b6e1adad00b096f1",
+			"159c32bee49a084b",
+			"159c32bee49a084b",
+			"159c32bee49a084b",
+			"b842e271d9c20840"
+		],
+		"mount": "{ \"id\": \"thunder_wolf\", \"level\": 5 }",
+		"name": "แทงค์หมีขาว",
+		"places": "0ec4a638e34b1f0faac488d6",
+		"told": "edd2b95840969b9e73fd5c1f"
+	},
+	"25": {
+		"events": 1582,
+		"gear": [
+			"fcadc682859761e3",
+			"fcadc682859761e3",
+			"fae4dfc5cf11adc6",
+			"97e3009a364b6330",
+			"97e3009a364b6330",
+			"97e3009a364b6330",
+			"97e3009a364b6330"
+		],
+		"mount": "{  }",
+		"name": "Thanwa",
+		"places": "644cd460c7fa7057a9cc4462",
+		"told": "6041095d75166a8f9747436a"
+	},
+	"26": {
+		"events": 1773,
+		"gear": [
+			"fcadc682859761e3",
+			"fcadc682859761e3",
+			"a0757b79fabc9a22",
+			"97e3009a364b6330",
+			"159c32bee49a084b",
+			"159c32bee49a084b",
+			"159c32bee49a084b"
+		],
+		"mount": "{ \"id\": \"dark_steed\", \"level\": 1 }",
+		"name": "หมอลำซิ่ง",
+		"places": "2617469c80911af930b7ec81",
+		"told": "1eb5cc78c3614ad87b5bf83b"
+	},
+	"28": {
+		"events": 1574,
+		"gear": [
+			"fcadc682859761e3",
+			"fcadc682859761e3",
+			"f73eb94ab148c516",
+			"97e3009a364b6330",
+			"97e3009a364b6330",
+			"159c32bee49a084b",
+			"159c32bee49a084b"
+		],
+		"mount": "{ \"id\": \"fire_drake\", \"level\": 5 }",
+		"name": "Silent_Pond",
+		"places": "3414a0543314a95f3b5a0d48",
+		"told": "7ecef6f9d3230443843996a9"
+	},
+	"29": {
+		"events": 1406,
+		"gear": [
+			"fcadc682859761e3",
+			"fcadc682859761e3",
+			"7bbdd4df91a46140",
+			"159c32bee49a084b",
+			"b842e271d9c20840",
+			"b842e271d9c20840",
+			"b842e271d9c20840"
+		],
+		"mount": "{  }",
+		"name": "HawkeyeTH",
+		"places": "19c887379fdf1094082d17bb",
+		"told": "2310d16361231fc9f59d9334"
+	},
+	"3": {
+		"events": 1755,
+		"gear": [
+			"fcadc682859761e3",
+			"fcadc682859761e3",
+			"f73eb94ab148c516",
+			"2eea0c4aeccd2ea9",
+			"2eea0c4aeccd2ea9",
+			"2eea0c4aeccd2ea9",
+			"2eea0c4aeccd2ea9"
+		],
+		"mount": "{ \"id\": \"griffin\", \"level\": 4 }",
+		"name": "มวยวัดสายดุ",
+		"places": "958ff08cc656a0304a67aaae",
+		"told": "6a9244d70cc0ffd1433168a5"
+	},
+	"31": {
+		"events": 1645,
+		"gear": [
+			"fcadc682859761e3",
+			"fcadc682859761e3",
+			"f73eb94ab148c516",
+			"97e3009a364b6330",
+			"159c32bee49a084b",
+			"b842e271d9c20840",
+			"b842e271d9c20840"
+		],
+		"mount": "{  }",
+		"name": "Lyra_Kim",
+		"places": "a48da8d0b4b7a36c68432804",
+		"told": "774e693d81a4c4f6ba85f4c2"
+	},
+	"32": {
+		"events": 1222,
+		"gear": [
+			"fcadc682859761e3",
+			"fcadc682859761e3",
+			"0f1f07bc1018e565",
+			"2eea0c4aeccd2ea9",
+			"97e3009a364b6330",
+			"159c32bee49a084b",
+			"159c32bee49a084b"
+		],
+		"mount": "{  }",
+		"name": "ฟ้าประทาน",
+		"places": "0df5ac6bef392e2eb1a19549",
+		"told": "7e18f6d3ab3b19fa799c57e8"
+	},
+	"34": {
+		"events": 1479,
+		"gear": [
+			"fcadc682859761e3",
+			"fcadc682859761e3",
+			"0f1f07bc1018e565",
+			"97e3009a364b6330",
+			"159c32bee49a084b",
+			"b842e271d9c20840",
+			"b842e271d9c20840"
+		],
+		"mount": "{  }",
+		"name": "SlyFox_TH",
+		"places": "3b253b0a3641fe40ec5078cc",
+		"told": "ea7698f5f583de3dc5957855"
+	},
+	"35": {
+		"events": 1727,
+		"gear": [
+			"fcadc682859761e3",
+			"fcadc682859761e3",
+			"635d1623ac097aee",
+			"159c32bee49a084b",
+			"b842e271d9c20840",
+			"b842e271d9c20840",
+			"b842e271d9c20840"
+		],
+		"mount": "{ \"id\": \"nine_tail_fox\", \"level\": 1 }",
+		"name": "ดีดพิณไม่พัก",
+		"places": "ebfcd29f2eb19e9f32bbe890",
+		"told": "b91f031bf22980c799b382c4"
+	},
+	"37": {
+		"events": 1949,
+		"gear": [
+			"fcadc682859761e3",
+			"fcadc682859761e3",
+			"635d1623ac097aee",
+			"2eea0c4aeccd2ea9",
+			"97e3009a364b6330",
+			"97e3009a364b6330",
+			"97e3009a364b6330"
+		],
+		"mount": "{ \"id\": \"glow_stag\", \"level\": 5 }",
+		"name": "SisterJune",
+		"places": "4566016f8d84851bf18b285b",
+		"told": "ea006d9075eab166e8b5ee43"
+	},
+	"39": {
+		"events": 1470,
+		"gear": [
+			"fcadc682859761e3",
+			"fcadc682859761e3",
+			"7bbdd4df91a46140",
+			"2eea0c4aeccd2ea9",
+			"2eea0c4aeccd2ea9",
+			"97e3009a364b6330",
+			"97e3009a364b6330"
+		],
+		"mount": "{  }",
+		"name": "ทวนเหล็กกล้า",
+		"places": "bfc102be20fcb68a3f79e331",
+		"told": "49c06b1953d0191d8c3ff10e"
+	},
+	"4": {
+		"events": 1464,
+		"gear": [
+			"fcadc682859761e3",
+			"fcadc682859761e3",
+			"ed5264b8ebae8f72",
+			"97e3009a364b6330",
+			"159c32bee49a084b",
+			"b842e271d9c20840",
+			"b842e271d9c20840"
+		],
+		"mount": "{  }",
+		"name": "คุณหนูปีศาจ",
+		"places": "53f8c5867740ce33b2cc05b8",
+		"told": "c2166fe6bd44876ff0370439"
+	},
+	"40": {
+		"events": 1653,
+		"gear": [
+			"fcadc682859761e3",
+			"fcadc682859761e3",
+			"ed5264b8ebae8f72",
+			"97e3009a364b6330",
+			"b842e271d9c20840",
+			"b842e271d9c20840",
+			"8ffd33fc51ebb808"
+		],
+		"mount": "{ \"id\": \"griffin\", \"level\": 5 }",
+		"name": "Fai_Dragoon",
+		"places": "f024b46050d9e92fa7887e65",
+		"told": "196191194e684a0224047d9b"
+	},
+	"42": {
+		"events": 1425,
+		"gear": [
+			"fcadc682859761e3",
+			"fcadc682859761e3",
+			"b6e1adad00b096f1",
+			"97e3009a364b6330",
+			"159c32bee49a084b",
+			"159c32bee49a084b",
+			"159c32bee49a084b"
+		],
+		"mount": "{  }",
+		"name": "หมัดหนักโคราช",
+		"places": "d0b92c7832c8224e1a4e1732",
+		"told": "19b453fdb3b23cd06a7e6473"
+	},
+	"43": {
+		"events": 1475,
+		"gear": [
+			"fcadc682859761e3",
+			"fcadc682859761e3",
+			"635d1623ac097aee",
+			"97e3009a364b6330",
+			"159c32bee49a084b",
+			"159c32bee49a084b",
+			"159c32bee49a084b"
+		],
+		"mount": "{  }",
+		"name": "หอกเดียวดาย",
+		"places": "a800037fb9d4483136327660",
+		"told": "00be76c4201f02052020edfb"
+	},
+	"45": {
+		"events": 1553,
+		"gear": [
+			"fcadc682859761e3",
+			"fcadc682859761e3",
+			"0f1f07bc1018e565",
+			"159c32bee49a084b",
+			"159c32bee49a084b",
+			"159c32bee49a084b",
+			"159c32bee49a084b"
+		],
+		"mount": "{  }",
+		"name": "Tum_Fighter",
+		"places": "771e2f3b55abbbf437620c86",
+		"told": "5bd0119026864a0c416a9771"
+	},
+	"46": {
+		"events": 1331,
+		"gear": [
+			"fcadc682859761e3",
+			"fcadc682859761e3",
+			"f73eb94ab148c516",
+			"97e3009a364b6330",
+			"159c32bee49a084b",
+			"159c32bee49a084b",
+			"159c32bee49a084b"
+		],
+		"mount": "{  }",
+		"name": "แมวดำยามดึก",
+		"places": "63b5b36e186b3f759c1610c9",
+		"told": "70b6fca0f740aa90fac4423b"
+	},
+	"48": {
+		"events": 1756,
+		"gear": [
+			"fcadc682859761e3",
+			"fcadc682859761e3",
+			"59ad3bb41af986a9",
+			"97e3009a364b6330",
+			"97e3009a364b6330",
+			"97e3009a364b6330",
+			"97e3009a364b6330"
+		],
+		"mount": "{ \"id\": \"griffin\", \"level\": 2 }",
+		"name": "Kickboxer_Jo",
+		"places": "93239313e630645282690670",
+		"told": "4dd8d4145a9db1eefbd431af"
+	},
+	"50": {
+		"events": 1779,
+		"gear": [
+			"fcadc682859761e3",
+			"fcadc682859761e3",
+			"0f1f07bc1018e565",
+			"97e3009a364b6330",
+			"97e3009a364b6330",
+			"159c32bee49a084b",
+			"159c32bee49a084b"
+		],
+		"mount": "{ \"id\": \"fire_drake\", \"level\": 4 }",
+		"name": "FrostByte_7",
+		"places": "243df8607eae5b8e0f0c1988",
+		"told": "ee3afb301b903827a1aee4d2"
+	},
+	"51": {
+		"events": 1834,
+		"gear": [
+			"fcadc682859761e3",
+			"fcadc682859761e3",
+			"26bb7d1d25bd9c78",
+			"159c32bee49a084b",
+			"b842e271d9c20840",
+			"b842e271d9c20840",
+			"b842e271d9c20840"
+		],
+		"mount": "{ \"id\": \"glow_stag\", \"level\": 2 }",
+		"name": "DarkPao",
+		"places": "bd9dee6478472e1137d978ec",
+		"told": "608771941f74769c6be014e7"
+	},
+	"53": {
+		"events": 1764,
+		"gear": [
+			"fcadc682859761e3",
+			"fcadc682859761e3",
+			"ed5264b8ebae8f72",
+			"97e3009a364b6330",
+			"159c32bee49a084b",
+			"b842e271d9c20840",
+			"b842e271d9c20840"
+		],
+		"mount": "{ \"id\": \"fire_drake\", \"level\": 4 }",
+		"name": "ภูตเงาจันทร์",
+		"places": "77ebf15cf3af254fb81896c5",
+		"told": "b7fe0963ae4f2ad3e8d3686c"
+	},
+	"54": {
+		"events": 1847,
+		"gear": [
+			"fcadc682859761e3",
+			"fcadc682859761e3",
+			"26bb7d1d25bd9c78",
+			"2eea0c4aeccd2ea9",
+			"2eea0c4aeccd2ea9",
+			"2eea0c4aeccd2ea9",
+			"2eea0c4aeccd2ea9"
+		],
+		"mount": "{ \"id\": \"dark_steed\", \"level\": 1 }",
+		"name": "NongBank99",
+		"places": "bc581df777a5474084b9e789",
+		"told": "768e1b108d189f921540bf97"
+	},
+	"56": {
+		"events": 1376,
+		"gear": [
+			"fcadc682859761e3",
+			"fcadc682859761e3",
+			"86c809499cf74ffc",
+			"2eea0c4aeccd2ea9",
+			"2eea0c4aeccd2ea9",
+			"2eea0c4aeccd2ea9",
+			"2eea0c4aeccd2ea9"
+		],
+		"mount": "{  }",
+		"name": "Kraisorn",
+		"places": "ece145555dd0905b4c2d68a3",
+		"told": "5a4bb2a83655da92a7e4ab29"
+	},
+	"57": {
+		"events": 1606,
+		"gear": [
+			"fcadc682859761e3",
+			"fcadc682859761e3",
+			"59ad3bb41af986a9",
+			"97e3009a364b6330",
+			"b842e271d9c20840",
+			"b842e271d9c20840",
+			"b842e271d9c20840"
+		],
+		"mount": "{ \"id\": \"fire_drake\", \"level\": 5 }",
+		"name": "Hugsy_Bear",
+		"places": "4ebf582aad7b0f21d9a30e2e",
+		"told": "1e0f23b57112dd5ce7f73e7b"
+	},
+	"59": {
+		"events": 1409,
+		"gear": [
+			"fcadc682859761e3",
+			"fcadc682859761e3",
+			"6aceb37979d30a51",
+			"97e3009a364b6330",
+			"97e3009a364b6330",
+			"97e3009a364b6330",
+			"97e3009a364b6330"
+		],
+		"mount": "{  }",
+		"name": "Nuna_Mon",
+		"places": "caccee980435c49d40f08ce9",
+		"told": "4c390cc1ab54efbe6ee1410e"
+	},
+	"6": {
+		"events": 1401,
+		"gear": [
+			"fcadc682859761e3",
+			"fcadc682859761e3",
+			"dab1de62ed29797d",
+			"2eea0c4aeccd2ea9",
+			"2eea0c4aeccd2ea9",
+			"2eea0c4aeccd2ea9",
+			"2eea0c4aeccd2ea9"
+		],
+		"mount": "{  }",
+		"name": "ผู้กองเหล็ก",
+		"places": "cc49073d87c27948e3f4e658",
+		"told": "21d41b08330ec607244f7f50"
+	},
+	"60": {
+		"events": 1735,
+		"gear": [
+			"fcadc682859761e3",
+			"fcadc682859761e3",
+			"59ad3bb41af986a9",
+			"2eea0c4aeccd2ea9",
+			"97e3009a364b6330",
+			"97e3009a364b6330",
+			"97e3009a364b6330"
+		],
+		"mount": "{ \"id\": \"fire_drake\", \"level\": 5 }",
+		"name": "OmenKing",
+		"places": "bd61cee3237e3947713dc812",
+		"told": "a8d888ad72bedca2b29916ed"
+	},
+	"62": {
+		"events": 1503,
+		"gear": [
+			"fcadc682859761e3",
+			"fcadc682859761e3",
+			"0f1f07bc1018e565",
+			"97e3009a364b6330",
+			"159c32bee49a084b",
+			"b842e271d9c20840",
+			"b842e271d9c20840"
+		],
+		"mount": "{  }",
+		"name": "แบมแบม",
+		"places": "27d15e6a5ba5e28f539a22fa",
+		"told": "8f2d1f528ff2e26232058b30"
+	},
+	"64": {
+		"events": 1460,
+		"gear": [
+			"fcadc682859761e3",
+			"fcadc682859761e3",
+			"0f1f07bc1018e565",
+			"2eea0c4aeccd2ea9",
+			"97e3009a364b6330",
+			"159c32bee49a084b",
+			"159c32bee49a084b"
+		],
+		"mount": "{  }",
+		"name": "Tank_Kla",
+		"places": "7d0a5b03dd7275b131982096",
+		"told": "3145387773639eba655be9ab"
+	},
+	"65": {
+		"events": 1906,
+		"gear": [
+			"fcadc682859761e3",
+			"fcadc682859761e3",
+			"b6e1adad00b096f1",
+			"97e3009a364b6330",
+			"b842e271d9c20840",
+			"8ffd33fc51ebb808",
+			"8ffd33fc51ebb808"
+		],
+		"mount": "{ \"id\": \"fire_drake\", \"level\": 2 }",
+		"name": "นักร้องเสียงทอง",
+		"places": "7b62844792cf3b5672c8cd6c",
+		"told": "474cdee1f243d13e948ec0e2"
+	},
+	"67": {
+		"events": 1427,
+		"gear": [
+			"fcadc682859761e3",
+			"fcadc682859761e3",
+			"ed5264b8ebae8f72",
+			"2eea0c4aeccd2ea9",
+			"b842e271d9c20840",
+			"b842e271d9c20840",
+			"b842e271d9c20840"
+		],
+		"mount": "{  }",
+		"name": "Pim_Shoot",
+		"places": "ba088140dfe455b532a52340",
+		"told": "483c04e36556a12ad038925f"
+	},
+	"68": {
+		"events": 1384,
+		"gear": [
+			"fcadc682859761e3",
+			"fcadc682859761e3",
+			"fae4dfc5cf11adc6",
+			"2eea0c4aeccd2ea9",
+			"2eea0c4aeccd2ea9",
+			"2eea0c4aeccd2ea9",
+			"2eea0c4aeccd2ea9"
+		],
+		"mount": "{  }",
+		"name": "StoneHeart",
+		"places": "d83f911ce330ea7756e031fd",
+		"told": "8ea5992e67303546b4fc7eee"
+	},
+	"7": {
+		"events": 1347,
+		"gear": [
+			"fcadc682859761e3",
+			"fcadc682859761e3",
+			"0d814634d7b1a098",
+			"97e3009a364b6330",
+			"97e3009a364b6330",
+			"97e3009a364b6330",
+			"159c32bee49a084b"
+		],
+		"mount": "{  }",
+		"name": "Jaa_Lance",
+		"places": "309d4f3d86f8bdaf417d9baa",
+		"told": "6d1b559755c44d354429111e"
+	},
+	"70": {
+		"events": 1738,
+		"gear": [
+			"fcadc682859761e3",
+			"fcadc682859761e3",
+			"a0757b79fabc9a22",
+			"159c32bee49a084b",
+			"159c32bee49a084b",
+			"b842e271d9c20840",
+			"b842e271d9c20840"
+		],
+		"mount": "{ \"id\": \"dark_steed\", \"level\": 1 }",
+		"name": "Fahsai_TH",
+		"places": "bd5f8678d4c1d7c74cd7aaf4",
+		"told": "51b34ea7d72629519f688715"
+	},
+	"71": {
+		"events": 1479,
+		"gear": [
+			"fcadc682859761e3",
+			"fcadc682859761e3",
+			"6aceb37979d30a51",
+			"159c32bee49a084b",
+			"b842e271d9c20840",
+			"b842e271d9c20840",
+			"b842e271d9c20840"
+		],
+		"mount": "{  }",
+		"name": "อาร์ตจัง",
+		"places": "053235da2f55a63b3cf73143",
+		"told": "781b568b5494c4ca66e873d6"
+	},
+	"73": {
+		"events": 1668,
+		"gear": [
+			"fcadc682859761e3",
+			"fcadc682859761e3",
+			"2eea0c4aeccd2ea9",
+			"97e3009a364b6330",
+			"97e3009a364b6330",
+			"97e3009a364b6330",
+			"97e3009a364b6330"
+		],
+		"mount": "{ \"id\": \"griffin\", \"level\": 5 }",
+		"name": "Nueng_Ghost",
+		"places": "254ae9873f5a2351185df0d3",
+		"told": "25911456b366a58ee1b29af9"
+	},
+	"75": {
+		"events": 1851,
+		"gear": [
+			"fcadc682859761e3",
+			"fcadc682859761e3",
+			"a0757b79fabc9a22",
+			"97e3009a364b6330",
+			"159c32bee49a084b",
+			"159c32bee49a084b",
+			"159c32bee49a084b"
+		],
+		"mount": "{ \"id\": \"dark_steed\", \"level\": 2 }",
+		"name": "เจ้าหอกม่วง",
+		"places": "01e8af86611903521213caf9",
+		"told": "4156cd3301dbcf01c10b5e01"
+	},
+	"76": {
+		"events": 1442,
+		"gear": [
+			"fcadc682859761e3",
+			"fcadc682859761e3",
+			"0f1f07bc1018e565",
+			"97e3009a364b6330",
+			"97e3009a364b6330",
+			"97e3009a364b6330",
+			"97e3009a364b6330"
+		],
+		"mount": "{  }",
+		"name": "ธนูใจร้าย",
+		"places": "8b10da65c09bfffd59fe7d68",
+		"told": "68e9933becd8801d7503c4a7"
+	},
+	"78": {
+		"events": 1899,
+		"gear": [
+			"fcadc682859761e3",
+			"fcadc682859761e3",
+			"26bb7d1d25bd9c78",
+			"97e3009a364b6330",
+			"159c32bee49a084b",
+			"159c32bee49a084b",
+			"159c32bee49a084b"
+		],
+		"mount": "{ \"id\": \"griffin\", \"level\": 4 }",
+		"name": "น้องเกดยิงไว",
+		"places": "4a622e9465f195bb3b2a91d3",
+		"told": "a8208d8df6b07d92a6d07aae"
+	},
+	"79": {
+		"events": 1409,
+		"gear": [
+			"fcadc682859761e3",
+			"fcadc682859761e3",
+			"7bbdd4df91a46140",
+			"2eea0c4aeccd2ea9",
+			"2eea0c4aeccd2ea9",
+			"2eea0c4aeccd2ea9",
+			"2eea0c4aeccd2ea9"
+		],
+		"mount": "{  }",
+		"name": "เจ้าพ่อดาบไม้",
+		"places": "8f0898a190faea7f6f1ef89a",
+		"told": "2a32a4bffe87f2b64f9785ee"
+	},
+	"81": {
+		"events": 1444,
+		"gear": [
+			"fcadc682859761e3",
+			"fcadc682859761e3",
+			"ed5264b8ebae8f72",
+			"2eea0c4aeccd2ea9",
+			"2eea0c4aeccd2ea9",
+			"2eea0c4aeccd2ea9",
+			"2eea0c4aeccd2ea9"
+		],
+		"mount": "{  }",
+		"name": "WallE_Nut",
+		"places": "44f234f5e029256f6134a7d3",
+		"told": "495f1826a54b04bce6837aed"
+	},
+	"82": {
+		"events": 1888,
+		"gear": [
+			"fcadc682859761e3",
+			"fcadc682859761e3",
+			"6aceb37979d30a51",
+			"a59d672c47581262",
+			"97e3009a364b6330",
+			"97e3009a364b6330",
+			"97e3009a364b6330"
+		],
+		"mount": "{ \"id\": \"glow_stag\", \"level\": 4 }",
+		"name": "น้ำแข็งใส",
+		"places": "f7cd6769f37ed10d05dde8a6",
+		"told": "742af80ff2d5ff8e730c9218"
+	},
+	"84": {
+		"events": 841,
+		"gear": [
+			"fcadc682859761e3",
+			"fcadc682859761e3",
+			"6fe05f5e16f6c45b",
+			"cfef72ee4c66cb40",
+			"668a2df2dfda9f2c",
+			"c769055b4660d1bb",
+			"c769055b4660d1bb"
+		],
+		"mount": "{ \"id\": \"fire_drake\", \"level\": 5 }",
+		"name": "ร้านยาเจ๊ดา",
+		"places": "5aa51f95f5ee23a96bf37d8a",
+		"told": "b9027bc2bde5d0da710e801f"
+	},
+	"85": {
+		"events": 718,
+		"gear": [
+			"fcadc682859761e3",
+			"fcadc682859761e3",
+			"b0cc5c859f4520b6",
+			"24a7b5ff4bc9371f",
+			"b6e2c800c990fdac",
+			"ed7c45dfc1b59aef",
+			"ed7c45dfc1b59aef"
+		],
+		"mount": "{  }",
+		"name": "PotionPim",
+		"places": "7206d9082fca6d89d56be58c",
+		"told": "92ff1f4085158087ce8db10f"
+	},
+	"87": {
+		"events": 1013,
+		"gear": [
+			"fcadc682859761e3",
+			"fcadc682859761e3",
+			"1d15b822cebe90dd",
+			"05c0eaf55b968761",
+			"3ac3237cfb84edfd",
+			"3ac3237cfb84edfd",
+			"3ac3237cfb84edfd"
+		],
+		"mount": "{ \"id\": \"thunder_wolf\", \"level\": 2 }",
+		"name": "CrystalNook",
+		"places": "cd04af0c345e2dd47673780e",
+		"told": "c90decc00bebb597c34f28f7"
+	},
+	"89": {
+		"events": 785,
+		"gear": [
+			"fcadc682859761e3",
+			"fcadc682859761e3",
+			"a07abce8b20ab562",
+			"2f02fe71ff153c70",
+			"99687c4d8b4de7d1",
+			"99687c4d8b4de7d1",
+			"589f483d126442e2"
+		],
+		"mount": "{ \"id\": \"griffin\", \"level\": 1 }",
+		"name": "IronShop_Toy",
+		"places": "ecd21139bf7ae79266b51e37",
+		"told": "91bacf4f34c3a1e4d272dd4d"
+	},
+	"9": {
+		"events": 2192,
+		"gear": [
+			"fcadc682859761e3",
+			"fcadc682859761e3",
+			"b6e1adad00b096f1",
+			"2eea0c4aeccd2ea9",
+			"97e3009a364b6330",
+			"97e3009a364b6330",
+			"97e3009a364b6330"
+		],
+		"mount": "{ \"id\": \"fire_drake\", \"level\": 5 }",
+		"name": "พ่อมดตาโต",
+		"places": "a654eadf75e7619bda246361",
+		"told": "9e4f3eb91e6a77fedf2128e1"
+	},
+	"90": {
+		"events": 660,
+		"gear": [
+			"fcadc682859761e3",
+			"fcadc682859761e3",
+			"4fefedb7209cd4a7",
+			"047987d79df7376e",
+			"2d257c28c69ad9be",
+			"9cac5d10780a8011",
+			"9cac5d10780a8011"
+		],
+		"mount": "{  }",
+		"name": "ร้านพิณลุงเปี๊ยก",
+		"places": "e9873a99dfd5ffcc39e20889",
+		"told": "f144fc83073cfe5571400906"
+	},
+	"92": {
+		"events": 854,
+		"gear": [
+			"fcadc682859761e3",
+			"fcadc682859761e3",
+			"1dadf8c4549c0d0a",
+			"24a7b5ff4bc9371f",
+			"3ac3237cfb84edfd",
+			"ffdb713f0b5e8343",
+			"ffdb713f0b5e8343"
+		],
+		"mount": "{ \"id\": \"fire_drake\", \"level\": 3 }",
+		"name": "MagicCorner",
+		"places": "284c8a7bcd60c80321fa7e03",
+		"told": "95d21197bb2596b9b53f1dd9"
+	},
+	"93": {
+		"events": 1016,
+		"gear": [
+			"fcadc682859761e3",
+			"fcadc682859761e3",
+			"1aa0dd82f7fd97e1",
+			"05c0eaf55b968761",
+			"7a776bd3d360d205",
+			"5c321b84ddd85d1a",
+			"08809301904025e7"
+		],
+		"mount": "{ \"id\": \"glow_stag\", \"level\": 3 }",
+		"name": "แผงลูกธนูพี่ต่าย",
+		"places": "b32d3330a5f0b94a7edcff96",
+		"told": "0147b0c8861d204fc97050bd"
+	},
+	"95": {
+		"events": 942,
+		"gear": [
+			"fcadc682859761e3",
+			"fcadc682859761e3",
+			"c0e9764f05f04b70",
+			"181aa8ad5f1af83d",
+			"ed7c45dfc1b59aef",
+			"24fa5b3f25f79a91",
+			"24fa5b3f25f79a91"
+		],
+		"mount": "{ \"id\": \"fire_drake\", \"level\": 3 }",
+		"name": "ร้านสนับมือมือสอง",
+		"places": "b9274db6302e08c9414c8e8f",
+		"told": "66590ec59764f4f0a3a39f71"
+	},
+	"96": {
+		"events": 1391,
+		"gear": [
+			"fcadc682859761e3",
+			"fcadc682859761e3",
+			"fcadc682859761e3",
+			"fcadc682859761e3",
+			"bc5812983b33b255",
+			"2eea0c4aeccd2ea9",
+			"2eea0c4aeccd2ea9"
+		],
+		"mount": "{ \"id\": \"fire_drake\", \"level\": 1 }",
+		"name": "Ukulele_Ice",
+		"places": "c90a5430e85a5c0aac546b48",
+		"told": "d396e8f04b469092097ad837"
+	},
+	"98": {
+		"events": 1,
+		"gear": [
+			"fcadc682859761e3",
+			"fcadc682859761e3",
+			"fcadc682859761e3",
+			"fcadc682859761e3",
+			"fcadc682859761e3",
+			"fcadc682859761e3",
+			"fcadc682859761e3"
+		],
+		"mount": "{  }",
+		"name": "Jett_Dagger",
+		"places": "da93f6a477e5907d997db90d",
+		"told": "d3b2ee85997c66438ed2c31c"
+	}
+}

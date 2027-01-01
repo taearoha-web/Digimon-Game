@@ -188,6 +188,7 @@ static func headline(zone_id: StringName) -> String:
 ## The advice for a trip: what this map alone gives first, then the rest.
 static func tips_for(zone_id: StringName) -> Array[String]:
 	var out: Array[String] = []
+	out.append_array(plan_tips(zone_id, WorldPresence.clock()))
 	for id in MountData.ALL:
 		if MountData.drop_place(id) == String(ZoneData.get_zone(zone_id).get("name", "")):
 			out.append("%s %s" % [String(MountData.info(id).name), MountData.drop_text(id)])
@@ -195,6 +196,22 @@ static func tips_for(zone_id: StringName) -> Array[String]:
 		out.append("%sเปิดทุก %d ชั่วโมง ครั้งละ %d นาที ชวนกันไปรุมบอสโลก" % [FoxShrineData.TITLE, FoxShrineData.PERIOD / 3600, FoxShrineData.LENGTH / 60])
 	out.append_array(TIPS)
 	return out
+
+
+## What is new with the map plan, from its opening on (MapPlan, HuntPoints, FieldEvents): what
+## the map ahead is hunted for, its points and what they buy, the events in it.
+static func plan_tips(zone_id: StringName, t: float) -> Array[String]:
+	var out: Array[String] = []
+	if not MapPlan.open(t) or not MapPlan.has(zone_id):
+		return out
+	out.append("แมพนี้เหมาะกับ %s เด่นเรื่อง%s" % [MapPlan.band(zone_id), MapPlan.say(zone_id)])
+	if MapLife.has_points(t):
+		var offer := ChatMaps.first_offer(zone_id)
+		if not offer.is_empty():
+			out.append("ล่าในแมพนี้ได้แต้มล่า ครบ %s แต้มแลก%sได้" % [ChatFacts.thousands(int(offer.cost)), offer.name])
+	if MapLife.has_events(t):
+		out.append("ทุก %d นาทีมีหีบสมบัติ ฝูงบุก หรือจ่าฝูงในแมพ ดูจุดบนแผนที่เล็ก" % (MapPlan.EVENT_PERIOD / 60))
+	return Array(out.map(ChatMaps.spaced), TYPE_STRING, &"", null)
 
 
 func _process(delta: float) -> void:

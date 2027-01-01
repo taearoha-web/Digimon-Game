@@ -7,7 +7,7 @@ extends RefCounted
 ## the skill slots, the seven mounts, coming back to a guild war, the castle, the guild
 ## hall's blessing, the maze war, pets, the Santa box, Christmas and the New Year, ยมโลก,
 ## the world boss, the golden monster, what to raise and where to go for the hero's own
-## class, level and stars. Every number, name and hour is read off the game's data when it
+## class, level and stars, the map plan's maps, points and events (ChatMaps). Every number, name and hour is read off the game's data when it
 ## is said (ChatTruth checks them).
 ##
 ## ChatMind asks here first (answer). A subject has a plain name (TOPICS: "name"), so a
@@ -69,11 +69,16 @@ const FACETS := [
 
 
 ## The subject and facet of normalized line `n` ({id, facet}), {} for none.
-static func read(n: String) -> Dictionary:
+## `t`: the moment it is asked (now when left out): the map plan's subjects begin with it.
+static func read(n: String, t := -1.0) -> Dictionary:
 	# Where something is in the town, how to get about it, its pretty places.
 	var place := TownGuide.read(n)
 	if not place.is_empty():
 		return place
+	# Which map, what it gives, hunt points, the events in the maps.
+	var maps := ChatMaps.read(n, t if t >= 0.0 else WorldPresence.clock())
+	if not maps.is_empty():
+		return maps
 	for id: String in TOPICS:
 		var topic: Dictionary = TOPICS[id]
 		if not _has(n, topic.words):
@@ -107,6 +112,8 @@ static func facet_word(n: String) -> String:
 static func name_of(id: String) -> String:
 	if id.begins_with("town:"):
 		return TownGuide.name_of(id)
+	if id.begins_with("map:"):
+		return ChatMaps.name_of(id)
 	match id:
 		"fox_claw", "fox_tails", "fox_rain", "fox_beam", "fox_spirits", "fox_moon":
 			return FoxMoves.title(id.trim_prefix("fox_"))
@@ -162,12 +169,14 @@ static func zone_of(id: String) -> StringName:
 ## none. `h`: the hero's public sheet, `p`: who answers.
 ## The same thing is said in one of several ways, one not in `heard` (the last lines) first.
 static func answer(n: String, h: Dictionary, p: Dictionary, t: float, rng: RandomNumberGenerator, heard: Array = []) -> Dictionary:
-	var got := read(n)
+	var got := read(n, t)
 	if got.is_empty():
 		return {}
 	var id := String(got.id)
 	if id.begins_with("town:"):
 		return _way_of_saying(TownGuide.answers(id), id, rng, heard)
+	if id.begins_with("map:"):
+		return _way_of_saying(ChatMaps.answers(id, n, h, p, t), id, rng, heard)
 	var said := text_of(id, String(got.facet), n, h, p, t)
 	if said == "":
 		return {}

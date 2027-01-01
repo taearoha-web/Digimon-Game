@@ -33,8 +33,8 @@ const NEWS_WORLD_HOURS := 2.0
 ## Topics a guild or party chat may open (the world chat may open any).
 const CHANNEL_TOPICS := {
 	"guild": ["help", "war", "warback", "castle", "boss", "worldboss", "event", "god_done", "god_soon", "star", "abyss", "isle", "fox", "set", "chatur", "build", "aura",
-		"enhance_ok", "enhance_fail", "greet", "drop", "mount", "wings", "maze", "xmas", "newyear", "chill", "travel", "town"],
-	"party": ["next", "drop", "joke", "chill", "boss", "worldboss", "event", "mount", "build", "pet", "skill", "enhance_ok", "enhance_fail", "wings", "xmas", "newyear", "town"],
+		"enhance_ok", "enhance_fail", "greet", "drop", "mount", "wings", "maze", "xmas", "newyear", "chill", "travel", "town", "map"],
+	"party": ["next", "drop", "joke", "chill", "boss", "worldboss", "event", "mount", "build", "pet", "skill", "enhance_ok", "enhance_fail", "wings", "xmas", "newyear", "town", "map"],
 }
 ## The ways to talk (persona): each player has one, by its name, for good. A shop keeper's
 ## and a newcomer's words are their own (voice).
@@ -77,7 +77,7 @@ static func news(i: int, t: float) -> Dictionary:
 		return {}
 	var w := window()
 	var out := {"gear": WorldGear.gear(i, t), "fails": 0}
-	for kind in ["enhance_ok", "enhance_fail", "set_piece", "divine_piece", "wings_up", "mount_up", "drop"]:
+	for kind in ["enhance_ok", "enhance_fail", "set_piece", "divine_piece", "wings_up", "mount_up", "drop", "swap"]:
 		out[kind] = {}
 	for e in WorldGear.events(i, t - w, t, false):
 		var kind := String(e.get("kind", ""))
@@ -446,6 +446,9 @@ static func topic_for(channel: String, s: Dictionary, rng: RandomNumberGenerator
 		weights["warback"] = 0.2
 	if not (n.get("maze", {}) as Dictionary).is_empty():
 		weights["maze"] = 1.0 + (0.6 if String(s.get("place", "")) == String(MazeWar.ID) else 0.0)
+	# The map plan's maps, points and events; more while it is at an event.
+	if cond_ok("mapopen", s, n) and String(s.get("doing", "")) in ["hunt", "boss"]:
+		weights["map"] = 1.8 if cond_ok("evhere", s, n) or not (n.get("swap", {}) as Dictionary).is_empty() else 0.8
 	if channel == "guild":
 		weights["help"] = 1.0
 		weights["castle"] = 0.9
@@ -723,7 +726,7 @@ static func fit_zone(level: int, stars: int) -> StringName:
 			return UnderworldData.ID
 		if stars >= HeavenRealmData.ENTRY_STAR:
 			return HeavenRealmData.ID
-	return WorldPlayers.hunting_zone(level, stars)
+	return WorldPlayers.home_field(level, stars, WorldPresence.clock())
 
 
 ## What a thread keeps the same from line to line: the opener's field and its boss, its
@@ -737,7 +740,7 @@ static func thread_vars(s: Dictionary, rng: RandomNumberGenerator, ctx := {}, n 
 	# The field it is in (from ★200 the abyss or the sanctum, a session each), else the
 	# one that fits it.
 	var here := StringName(s.get("place", ""))
-	var field_id := here if here != &"" and here != &"town" else WorldPlayers.hunting_zone(level, stars)
+	var field_id := here if here != &"" and here != &"town" else WorldPlayers.home_field(level, stars, t)
 	var field: Dictionary = ZoneData.get_zone(field_id)
 	var boss := ""
 	var respawn := 0.0
@@ -821,6 +824,8 @@ static func person_vars(me: Dictionary, mine := {}) -> Dictionary:
 		rep["%nextlv"] = str(int(next.level))
 		rep["%nextin"] = str(int(next.level) - level)
 	rep.merge(my_vars(mine), true)
+	# The map it is in, its points and events, from the map plan's opening on.
+	rep.merge(ChatMaps.vars(me, mine, WorldPresence.clock()), true)
 	return rep
 
 
@@ -984,6 +989,7 @@ static func _holds(cond: String, me: Dictionary, mine: Dictionary, opener: Dicti
 ## gains EXP) / newgod (just a God) / notisle / foxskip (does not go to the
 ## fox's window) / glow, noglow, weapglow (a piece, none, its weapon glows) / weekday / beam (a parasol that has its
 ## beam) / fullbar (more strikes than slots) / hasbuff / nodrop / failed (a + failed lately) /
+## mapopen (the map plan runs, with its points and events) / evhere (it is at a field event) /
 ## petwater (its pet is that one) / night. With a number: lvmin:N, starmin:N, played:N (it
 ## has played N minutes since it came). What a line claims its speaker has or did needs its
 ## condition: in a world minutes old nobody has a glowing set, a yesterday or old friends.
@@ -1065,7 +1071,11 @@ static func cond_ok(cond: String, me: Dictionary, mine: Dictionary) -> bool:
 			var i := index_of_state(me)
 			return i >= 0 and stars >= FoxShrineData.ENTRY_STAR and FoxLoot.attends(i, int(FoxShrineData.window_at(WorldPresence.clock()).window))
 		"field":
-			return place != "" and place != "town" and place == String(WorldPlayers.hunting_zone(level, stars))
+			return place != "" and place != "town" and (place == String(WorldPlayers.hunting_zone(level, stars)) or place == String(WorldPlayers.home_field(level, stars, WorldPresence.clock())))
+		"mapopen":
+			return MapLife.has_points(WorldPresence.clock()) and MapLife.has_events(WorldPresence.clock())
+		"evhere":
+			return not ChatMaps.event_of(me, WorldPresence.clock()).is_empty()
 		"town":
 			return place == "town"
 		"newbie":
