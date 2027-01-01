@@ -535,6 +535,10 @@ func describe(mob: Mob) -> Dictionary:
 	elif mob.has_meta(FoxShrineData.META):
 		d["k"] = "fox"
 		d["win"] = int(mob.get_meta(FoxShrineData.META, -1))
+	elif mob.has_meta(FieldEvents.META):
+		d["k"] = "fevent"
+		d["win"] = int(mob.get_meta(FieldEvents.META, -1))
+		d["r"] = String(mob.get_meta(FieldEvents.ROLE, ""))
 	elif mob is RaidBoss:
 		d["k"] = "raid_boss"
 	elif mob is DragonBoss:
@@ -861,9 +865,9 @@ func _take_over() -> void:
 func _real_mob(m: MirrorMob, hero: Node3D) -> Mob:
 	var mob := Mob.new()
 	mob.setup(m.monster_id, m.level, m.home, hero)
-	if m.kind in ["world_boss", "golden", "raid_boss", "tomb_boss"]:
+	if m.kind in ["world_boss", "golden", "raid_boss", "tomb_boss", "fevent"]:
 		mob.template = m.template.duplicate()
-	for meta in ["world_boss", "golden", "field_boss", RareDragon.META, FoxShrineData.META]:
+	for meta in ["world_boss", "golden", "field_boss", RareDragon.META, FoxShrineData.META, FieldEvents.META, FieldEvents.ROLE]:
 		if m.has_meta(meta):
 			mob.set_meta(meta, m.get_meta(meta))
 	mob.max_hp = maxi(1, m.max_hp)
@@ -1065,6 +1069,10 @@ func _on_event(data: Dictionary) -> void:
 			var raid := FoxRaid.of(zone)
 			if raid != null:
 				raid.from_host(d)
+		"fev":
+			# The map's event (FieldEvents) is over for everyone here.
+			if FieldEvents.of(zone) != null:
+				FieldEvents.of(zone).from_host(d)
 		"hit":
 			if String(d.get("to", "")) == Online.my_id():
 				_hurt_hero(eid, float(d.get("dmg", 0)))

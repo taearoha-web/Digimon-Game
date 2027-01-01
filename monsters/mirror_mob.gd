@@ -48,6 +48,10 @@ func setup_mirror(p_sync: EntitySync, p_eid: int, d: Dictionary, p_hero: Node3D)
 			set_meta(RareDragon.META, int(d.get("win", -1)))
 		"fox":
 			set_meta(FoxShrineData.META, int(d.get("win", -1)))
+		"fevent":
+			set_meta(FieldEvents.META, int(d.get("win", -1)))
+			set_meta(FieldEvents.ROLE, String(d.get("r", "")))
+			FieldEvents.shape(self, sync.key if is_instance_valid(sync) else &"", false)
 		# The party raid's and the dragon tomb's bosses wear their own models.
 		"raid_boss":
 			template = RaidData.boss_template(template)
@@ -79,6 +83,8 @@ func _ready() -> void:
 		sparkle.emitting = true
 	elif kind == "rare":
 		RareDragon.dress(self)
+	elif kind == "fevent":
+		FieldEvents.dress(self)
 
 
 func _physics_process(delta: float) -> void:
