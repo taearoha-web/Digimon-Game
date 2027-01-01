@@ -515,7 +515,7 @@ static func source(req: Dictionary) -> String:
 				return _jewel_source(String(ids[0]))
 			if ids.size() > 1 and not ids.any(func(id): return ItemData.JEWEL_DROP.has(id)):
 				return "ดรอปจากมอนตอนล่า บอกชื่อมาอันเดียวจะบอกที่ให้"
-			return "เพชรดรอปจากมอนทุกสนาม ที่%s กับ%s ดรอปเยอะกว่าสนามทั่วไป" % [DrownedAbyssData.TITLE, DivineRegionData.TITLE]
+			return _jewels_source()
 		"equip":
 			return _gear_source(req)
 	return ""
@@ -563,12 +563,17 @@ static func _jewel_source(id: String) -> String:
 		"wolf_fang", "stag_antler", "griffin_plume", "drake_scale":
 			return "%sดรอปจากมอนตอนล่า โอกาสน้อยหน่อย" % String(ItemData.JEWELS[id].name)
 	if ItemData.JEWEL_DROP.has(id):
-		return "เพชรดรอปจากมอนทุกสนาม ที่%s กับ%s ดรอปเยอะกว่าสนามทั่วไป" % [DrownedAbyssData.TITLE, DivineRegionData.TITLE]
+		return _jewels_source()
 	if id.begins_with("wk"):
 		return "เป็นของสะสมประจำสัปดาห์ ดรอปจากมอนทุกสนามเฉพาะสัปดาห์ที่เป็นธีมของมัน"
 	if Christmas.is_own_id(id):
 		return "ได้ในช่วง%sเท่านั้น" % Christmas.TITLE
 	return ""
+
+
+static func _jewels_source() -> String:
+	var twice := ChatMaps.places("jewel", WorldPresence.clock())
+	return "เพชรดรอปจากมอนทุกสนาม ที่%s กับ%s ดรอปเยอะกว่าสนามทั่วไป" % [DrownedAbyssData.TITLE, DivineRegionData.TITLE] + (" โดยเฉพาะ%s x2" % twice if twice != "" else "")
 
 
 ## Where a piece of gear comes from, by its set.
@@ -606,10 +611,12 @@ static func _gear_source(req: Dictionary) -> String:
 		"starwing":
 			return "หลอมจากปีก Lv.%d ที่ช่างตีเหล็ก ใช้เพชรชาออส 1 กับขนนก 1" % ItemData.WING_DROP_LEVEL
 	if slot == "wings":
-		return "ปีกดรอปจากบอส Lv.%d นะ" % ItemData.WING_DROP_LEVEL
+		var fields := ChatMaps.places("wing", WorldPresence.clock())
+		return "ปีกดรอปจากบอส Lv.%d นะ" % ItemData.WING_DROP_LEVEL + (" หรือลุ้นจากมอนที่%s ก็ได้" % fields if fields != "" else "")
 	if int(req.get("stars", 0)) > 0:
 		return ""
-	return "อุปกรณ์ดรอปจากมอนกับบอสในสนาม ลองล่าดูนะ"
+	var best := ChatMaps.places(slot, WorldPresence.clock()) if slot != "" else ""
+	return "%sดรอปจากมอนทุกสนาม ที่%s ดรอปเยอะกว่าที่อื่น" % [String(ItemData.SLOT_NAMES[slot]), best] if best != "" else "อุปกรณ์ดรอปจากมอนกับบอสในสนาม ลองล่าดูนะ"
 
 
 # --- The talk after an answer ------------------------------------------------------------

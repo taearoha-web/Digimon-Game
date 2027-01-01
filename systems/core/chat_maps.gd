@@ -248,11 +248,7 @@ static func loot_text(zone: StringName, t: float) -> String:
 ## Where the plain `thing` is hunted, by who asks: the map whose feature it is, and for a
 ## starred hero the map of its own stars.
 static func _find(thing: String, level: int, stars: int, t: float) -> Array:
-	var maps: Array[StringName] = []
-	for zone in MapPlan.order():
-		var f := MapPlan.feature(zone)
-		if String(f.get("slot", "")) == thing or String(f.kind) == thing:
-			maps.append(zone)
+	var maps := maps_for(thing)
 	var parts: PackedStringArray = []
 	for zone in maps:
 		parts.append("%s (%s)" % [title(zone), MapPlan.band(zone).replace("–", "-")])
@@ -267,6 +263,22 @@ static func _find(thing: String, level: int, stars: int, t: float) -> Array:
 	elif not maps.is_empty() and (out.is_empty() or thing == "wing"):
 		out.append("%sไปล่าที่%s เลย แมพนั้นดรอป%sเพิ่มอีก %s%% ต่อตัว" % [word, places, word, ChatFacts.pct(float(MapPlan.feature(maps[0]).chance))])
 	return out
+
+
+## The maps hunted for `thing`: a slot, "wing", "book", or a find that rolls twice there
+## ("jewel", "core", "scale", "divine").
+static func maps_for(thing: String) -> Array[StringName]:
+	var out: Array[StringName] = []
+	for zone in MapPlan.order():
+		var f := MapPlan.feature(zone)
+		if String(f.get("slot", "")) == thing or String(f.kind) == thing or (f.get("what", []) as Array).has(thing):
+			out.append(zone)
+	return out
+
+
+## The names of maps_for(`thing`) from the plan's opening on ("A กับ B"), "" before it.
+static func places(thing: String, t: float) -> String:
+	return " กับ".join(PackedStringArray(maps_for(thing).map(func(z): return title(z)))) if MapPlan.open(t) else ""
 
 
 static func _find_starred(thing: String, word: String, own: StringName, stars: int) -> Array:

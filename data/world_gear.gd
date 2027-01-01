@@ -1754,55 +1754,62 @@ const EVENT_PART := 1.0 / float(MapLife.EVENT_ONE_IN)
 const KILL_POINTS := float(MapPlan.POINTS.normal) * (1.0 - ELITE_SHARE) + float(MapPlan.POINTS.elite) * ELITE_SHARE
 
 
-## The maps a player of `level` and `stars` hunts in and the part of its play in each.
-static func plan_shares(level: int, stars: int) -> Dictionary:
-	var key := level * 1000 + (stars if level >= Game.MAX_LEVEL else 0)
-	if _plan_shares.has(key):
-		return _plan_shares[key]
-	var out := {}
+## The maps a player of `level` and `stars` hunts in (WorldPlayers.zone_share), worked out once
+## a band: [[map, its part of the play, its feature, the jewels and points of a probe minute
+## there from the events [purple, pink, chaos, points], the event leaders' kills' worth of the
+## feature a probe minute, the doubled finds a kill [purple, pink, chaos, core, scale]], ...].
+static func plan_parts(level: int, stars: int) -> Array:
+	var key := WorldPlayers.hunting_zone(level, stars)
+	var band := String(key) if stars < ENDGAME_STARS else "%d" % (mini(stars, Game.PARAGON_MAX) / 50)
+	if _plan_parts.has(band):
+		return _plan_parts[band]
+	var out: Array = []
 	for zone in MapPlan.order():
 		var part := WorldPlayers.zone_share(level, stars, zone)
-		if part > 0.0:
-			out[zone] = part
-	_plan_shares[key] = out
+		if part <= 0.0:
+			continue
+		var feature := MapPlan.feature(zone)
+		var pay := MapLife.event_worth(zone)
+		var often := 60.0 / float(MapPlan.EVENT_PERIOD) * EVENT_PART
+		var events := [often * float(pay.purple), often * float(pay.pink), often * float(pay.chaos), often * EVENT_POINTS]
+		var twice := [0.0, 0.0, 0.0, 0.0, 0.0]
+		if String(feature.kind) == "double":
+			if (feature.what as Array).has("jewel"):
+				twice = [float(EndgameFields.JEWEL_DROP.purple), float(EndgameFields.JEWEL_DROP.pink), float(EndgameFields.JEWEL_DROP.chaos), 0.0, 0.0]
+			if (feature.what as Array).has("core"):
+				twice[3] = EndgameFields.SET_CORE_DROP
+			if (feature.what as Array).has("scale"):
+				twice[4] = SCALE_DROP
+		out.append([zone, part, feature, events, often * float(pay.feature), twice])
+	_plan_parts[band] = out
 	return out
 
 
-static var _plan_shares := {}
+static var _plan_parts := {}
 
 
 ## What a stretch of `kills` kills in `minutes` probe minutes brings that is no piece of gear:
 ## the doubled jewels, set cores and Lotus Scales, hunt points, and its part of the events.
 static func _plan_gains(sim: Sim, level: int, stars: int, kills: float, minutes: float, jm: float) -> void:
 	var rng := sim.prng
-	var parts := plan_shares(level, stars)
-	for zone: StringName in parts:
-		var done := events_done(minutes * float(parts[zone]))
-		var here := kills * float(parts[zone])
-		sim.purse[zone] = float(sim.purse.get(zone, 0.0)) + here * KILL_POINTS + done * EVENT_POINTS
-		var pay := MapLife.event_worth(zone)
-		sim.purple += _count(rng, done * jm * float(pay.purple))
-		sim.pink += _count(rng, done * jm * float(pay.pink))
-		sim.chaos += _count(rng, done * jm * float(pay.chaos))
-		var feature := MapPlan.feature(zone)
-		if String(feature.kind) != "double":
-			continue
-		here = (here + done * float(pay.feature)) * jm
-		for what: String in feature.what:
-			match what:
-				"jewel":
-					sim.purple += _count(rng, here * float(EndgameFields.JEWEL_DROP.purple))
-					sim.pink += _count(rng, here * float(EndgameFields.JEWEL_DROP.pink))
-					sim.chaos += _count(rng, here * float(EndgameFields.JEWEL_DROP.chaos))
-				"core":
-					sim.core += _count(rng, here * EndgameFields.SET_CORE_DROP)
-				"scale":
-					sim.scales += _count(rng, here * SCALE_DROP)
-
-
-## The field events a player takes part in over `minutes` probe minutes in one map.
-static func events_done(minutes: float) -> float:
-	return minutes * 60.0 / float(MapPlan.EVENT_PERIOD) * EVENT_PART
+	var got := [0.0, 0.0, 0.0, 0.0, 0.0]
+	for row: Array in plan_parts(level, stars):
+		var part: float = row[1]
+		var events: Array = row[3]
+		var twice: Array = row[5]
+		sim.purse[row[0]] = float(sim.purse.get(row[0], 0.0)) + part * (kills * KILL_POINTS + minutes * float(events[3]))
+		var tries := part * (kills + minutes * float(row[4]))
+		for k in 3:
+			got[k] += part * minutes * float(events[k]) + tries * float(twice[k])
+		got[3] += tries * float(twice[3])
+		got[4] += tries * float(twice[4])
+	sim.purple += _count(rng, float(got[0]) * jm)
+	sim.pink += _count(rng, float(got[1]) * jm)
+	sim.chaos += _count(rng, float(got[2]) * jm)
+	if float(got[3]) > 0.0:
+		sim.core += _count(rng, float(got[3]) * jm)
+	if float(got[4]) > 0.0:
+		sim.scales += _count(rng, float(got[4]) * jm)
 
 
 ## The hunt points a field event pays on average.
@@ -1817,14 +1824,12 @@ const EVENT_POINTS := float(MapPlan.POINTS.chest + MapPlan.POINTS.horde + MapPla
 static func _plan_finds(sim: Sim, at: float, level: int, stars: int, kills: float, minutes: float, gm: float) -> void:
 	var rng := sim.prng
 	var worn: Dictionary = sim.live.worn
-	var now := _step_of(at)
-	var parts := plan_shares(level, stars)
-	for zone: StringName in parts:
-		var feature := MapPlan.feature(zone)
+	for row: Array in plan_parts(level, stars):
+		var feature: Dictionary = row[2]
 		if String(feature.kind) == "own":
 			continue
-		var led := events_done(minutes * float(parts[zone])) * float(MapLife.event_worth(zone).feature)
-		var here := (kills * float(parts[zone]) + led) * gm * ItemData.OWN_CLASS_DROP
+		var zone: StringName = row[0]
+		var here := float(row[1]) * (kills + minutes * float(row[4])) * gm * ItemData.OWN_CLASS_DROP
 		match String(feature.kind):
 			"slot":
 				var slot := String(feature.slot)
@@ -1833,7 +1838,7 @@ static func _plan_finds(sim: Sim, at: float, level: int, stars: int, kills: floa
 					best = maxi(best, maxi(int(feature.rarity), ItemData.roll_rarity(rng)))
 				if best >= 0:
 					# (As high as what it fights there, never above its own level.)
-					var key := _plan_key(zone, now.x, best)
+					var key := _plan_key(zone, _step_of(at).x, best)
 					if _find_worth(sim, slot, key) > _worn_worth(sim, slot):
 						at += 0.0001
 						_emit(sim, at, "drop", slot, int(worn[slot][1]) if worn.has(slot) else 0, 0, "", {"key": key})
@@ -1848,7 +1853,7 @@ static func _plan_finds(sim: Sim, at: float, level: int, stars: int, kills: floa
 						at += 0.0001
 						_emit(sim, at, "divine_piece", slot, int(sim.live.divine), 0, "", {"wear": wear, "key": "divine"})
 						sim.set_to(int(sim.live.divine))
-	if sim.wing_spare >= 0 and now.x >= Game.MAX_LEVEL:
+	if sim.wing_spare >= 0 and _step_of(at).x >= Game.MAX_LEVEL:
 		at += 0.0001
 		_spare_wings(sim, at, "drop", {})
 
@@ -1894,7 +1899,7 @@ static func _swap(i: int, sim: Sim, at: float) -> void:
 	var now := _step_of(at)
 	var stars := now.y if now.x >= Game.MAX_LEVEL else 0
 	for zone: StringName in sim.purse:
-		if float(sim.purse[zone]) < 1.0:
+		if float(sim.purse[zone]) < MapLife.cheapest(zone):
 			continue
 		for guard in SWAPS_MAX:
 			var pick := _swap_pick(i, sim, zone, now.x, stars)

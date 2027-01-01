@@ -14,6 +14,8 @@ const EVENT_COMING := 45.0
 
 static var _parts := {}
 static var _worth := {}
+static var _costs := {}
+static var _cheapest := {}
 
 
 ## The script of a part, null when the game has none.
@@ -35,10 +37,23 @@ static func offers(zone: StringName) -> Array:
 
 ## The price of offer `id` of `zone` (of its slot `choice`), INF when there is no such offer.
 static func cost(zone: StringName, id: String, choice := "") -> float:
-	for e: Dictionary in offers(zone):
-		if String(e.id) == id:
-			return float(part("points").cost_of(zone, id, choice))
-	return INF
+	var key := [zone, id, choice]
+	if not _costs.has(key):
+		_costs[key] = INF
+		for e: Dictionary in offers(zone):
+			if String(e.id) == id:
+				_costs[key] = float(part("points").cost_of(zone, id, choice))
+	return _costs[key]
+
+
+## The price of the cheapest offer of `zone`, INF for none.
+static func cheapest(zone: StringName) -> float:
+	if not _cheapest.has(zone):
+		var least := INF
+		for e: Dictionary in offers(zone):
+			least = minf(least, cost(zone, String(e.id)))
+		_cheapest[zone] = least
+	return _cheapest[zone]
 
 
 ## The short name of offer `id` ("อุปกรณ์ดาว 150"; the จตุรเทพ jewellery by its slot `choice`),
