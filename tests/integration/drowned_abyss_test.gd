@@ -265,7 +265,8 @@ func _field_drops() -> void:
 			if it.get("kind", "") == kind and String(it.get("id", "")).begins_with(id):
 				total += int(it.get("count", 1))
 		return total
-	var rush := WorldEvents.jewel_multiplier(WorldPresence.clock())
+	# The deep is the map for jewels: from the map plan's opening they roll twice here (MapLoot).
+	var rush := WorldEvents.jewel_multiplier(WorldPresence.clock()) * (2.0 if MapLoot.doubled(ID, "jewel", WorldPresence.clock()) else 1.0)
 	check(zone.kills_with_gold == kills and zone.gold > kills * 1000, "every kill drops gold (%d)" % zone.gold)
 	check(near(count.call("jewel", "purple") / float(kills), 0.03 * rush, 0.006 * rush), "field purple ~3%% (%d)" % count.call("jewel", "purple"))
 	check(near(count.call("jewel", "pink") / float(kills), 0.01 * rush, 0.003 * rush), "field pink ~1%% (%d)" % count.call("jewel", "pink"))

@@ -2,7 +2,7 @@ extends Node
 ## The dungeons fitted to the hero's stage (DungeonPay, RaidData, DungeonData, TowerData) and
 ## the wave arena taken away: what each stage gets and never less than before, worth the time
 ## against hunting (HuntWorth); the tomb's and the tower's exchanges (prices, gates, the
-## week's limit, nothing spent on a refusal, no piece as good as its stage's best); a save
+## week's plain price and the dearer ones after it, nothing spent on a refusal, no piece as good as its stage's best); a save
 ## from the arena's days; nothing in the game that speaks of the arena or leads there.
 ##   godot --headless --path . res://tests/integration/dungeon_fit_test.tscn
 
@@ -179,11 +179,12 @@ func _tower() -> void:
 	check(Game.tower_buy("star_gear") == "ไม่มีสินค้านี้", "star gear is not sold to a hero past ★250")
 	for k in 3:
 		check(Game.tower_buy("core").begins_with("ok:"), "set core %d of the week" % (k + 1))
-	check(Game.tower_buy("core").contains("ครบ") and Game.jewel_count("set_core") == 3 and int(Game.tower().shards) == 410, "no fourth this week")
-	check(TowerData.offer_block("core", WorldPresence.clock() + 7.0 * 86400.0) == "", "next week there are more")
+	check(TowerData.price("core") == 300 and Game.tower_buy("core").begins_with("ok:") and Game.jewel_count("set_core") == 4 and int(Game.tower().shards) == 110, "the fourth of the week costs twice: no limit to the exchange")
+	check(TowerData.price("core") == 450 and Game.tower_buy("core").contains("450") and Game.jewel_count("set_core") == 4 and int(Game.tower().shards) == 110, "the fifth three times, and nothing is spent on a refusal")
+	check(TowerData.price("core", WorldPresence.clock() + 7.0 * 86400.0) == 150, "next week it is at its plain price again")
 	# The counters live through a save and broken ones are put right.
 	var back := Game._repair(JSON.parse_string(JSON.stringify(Game.profile)))
-	check(int(back.tower.wk_core) == 3 and int(back.tower.shards) == 410 and int(back.tower.best) == 62, "the week's counters are saved")
+	check(int(back.tower.wk_core) == 4 and int(back.tower.shards) == 110 and int(back.tower.best) == 62, "the week's counters are saved")
 	Game.tower()["wk_core"] = -5
 	check(TowerData.taken("core") == 0, "a broken counter gives no extra")
 	Game.tower()["wk_core"] = 3

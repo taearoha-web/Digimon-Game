@@ -15,8 +15,9 @@ const COST_GEAR := 60
 
 ## What else the shards buy from MapPlan.OPEN_UNIX on: each opens at `stars` stars and once
 ## the hero has cleared floor `floor` (a climb of that floor shows it can earn them: some 250
-## shards from floor 1 to 60), at most `week` times a week (Monday 00:00 Thai, GuildLeague.
-## week_of: the tower itself has no daily limit). `goods` is a DungeonPay goods table, or one
+## shards from floor 1 to 60), as often as the hero likes: the first `week` of a week (Monday
+## 00:00 Thai, GuildLeague.week_of) at `cost`, each one after that a `cost` dearer than the
+## last (price: the tower itself has no daily limit). `goods` is a DungeonPay goods table, or one
 ## a DungeonPay stage ("by_stage"); `until` the stars it is no more use from.
 const OFFERS := [
 	{"id": "jewels", "name": "เพชรตีบวกชุดใหญ่", "cost": 30, "stars": 0, "floor": 1, "week": 10, "by_stage": [
@@ -116,6 +117,13 @@ static func taken(id: String, t := -1.0) -> int:
 	return maxi(0, int(tower.get(COUNT_KEY + id, 0)))
 
 
+## What offer `id` costs the hero now: `cost` for the first `week` of a week, then twice,
+## three times, ... as much.
+static func price(id: String, t := -1.0) -> int:
+	var e := offer(id)
+	return int(e.cost) * (1 + maxi(0, taken(id, t) + 1 - int(e.week)))
+
+
 ## "" when the hero may take offer `id` now, else why not (Thai).
 static func offer_block(id: String, t := -1.0) -> String:
 	var e := offer(id)
@@ -126,10 +134,8 @@ static func offer_block(id: String, t := -1.0) -> String:
 		return "ต้องมีดาว %d ขึ้นไป" % int(e.stars)
 	if int(Game.tower().best) < int(e.floor):
 		return "ต้องผ่านชั้น %d ก่อน" % int(e.floor)
-	if taken(id, t) >= int(e.week):
-		return "สัปดาห์นี้แลกครบแล้ว"
-	if int(Game.tower().shards) < int(e.cost):
-		return "ผลึกไม่พอ (ต้องใช้ %d)" % int(e.cost)
+	if int(Game.tower().shards) < price(id, t):
+		return "ผลึกไม่พอ (ต้องใช้ %d)" % price(id, t)
 	return ""
 
 
@@ -144,6 +150,7 @@ static func exchange(id: String, rng: RandomNumberGenerator, t := -1.0) -> Strin
 	var items := DungeonPay.roll(offer_goods(e, level, stars), level, stars, Game.class_id(), rng)
 	if Game.inventory_free() < items.size():
 		return "กระเป๋าต้องว่าง %d ช่อง" % items.size()
+	var cost := price(id, t)
 	var tower := Game.tower()
 	var week := DungeonData.week_of(t)
 	if int(tower.get(WEEK_KEY, -1)) != week:
@@ -151,7 +158,7 @@ static func exchange(id: String, rng: RandomNumberGenerator, t := -1.0) -> Strin
 			tower.erase(COUNT_KEY + String(o.id))
 		tower[WEEK_KEY] = week
 	tower[COUNT_KEY + id] = int(tower.get(COUNT_KEY + id, 0)) + 1
-	Game.tower_spend(int(e.cost))
+	Game.tower_spend(cost)
 	var names: PackedStringArray = []
 	for item in items:
 		Game.add_item(item)

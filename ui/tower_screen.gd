@@ -180,22 +180,20 @@ func _shop_row(title: String, desc: String, cost: int, action: Callable) -> Cont
 	return panel
 
 
-## One of TowerData.OFFERS: what it gives this hero, how many are left this week, and the
-## price, or what it still asks for.
+## One of TowerData.OFFERS: what it gives this hero, how many are left at the plain price this
+## week, and the price of the next one, or what it still asks for.
 func _offer_row(e: Dictionary, stars: int) -> Control:
 	var id := String(e.id)
 	var goods := TowerData.offer_goods(e, int(Game.profile.level), stars)
-	var desc := "%s · สัปดาห์นี้เหลือ %d/%d" % [DungeonPay.goods_text(goods, int(Game.profile.level), stars), int(e.week) - TowerData.taken(id), int(e.week)]
-	var row := _shop_row(String(e.name), desc, int(e.cost), func(): _buy(id))
+	var plain := int(e.week) - TowerData.taken(id)
+	var desc := "%s · %s" % [DungeonPay.goods_text(goods, int(Game.profile.level), stars), ("ราคาปกติเหลือ %d/%d" % [plain, int(e.week)]) if plain > 0 else "แลกต่อได้ไม่จำกัด ราคาขึ้นทีละ %d รีเซ็ตวันจันทร์" % int(e.cost)]
+	var row := _shop_row(String(e.name), desc, TowerData.price(id), func(): _buy(id))
 	var buy := row.find_children("*", "Button", true, false)[0] as Button
-	var short_of := int(Game.tower().shards) < int(e.cost)
 	buy.disabled = TowerData.offer_block(id) != ""
 	if stars < int(e.stars):
 		buy.text = "ต้อง ★%d" % int(e.stars)
 	elif int(Game.tower().best) < int(e.floor):
 		buy.text = "ต้องผ่านชั้น %d" % int(e.floor)
-	elif buy.disabled and not short_of:
-		buy.text = "แลกครบแล้ว"
 	return row
 
 

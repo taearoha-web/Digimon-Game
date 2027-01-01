@@ -142,16 +142,18 @@ func _ready() -> void:
 				own_divine += 1
 		check(own_divine > 0 and own_divine < boss_divine, "divine pieces of the hero's and other classes (%d/%d own)" % [own_divine, boss_divine])
 		mob.is_boss = false
+		# The sanctuary is the map for divine pieces: they roll twice from the map plan's opening (MapLoot).
+		var twice := 2 if MapLoot.doubled(DivineRegionData.ID, "divine", WorldPresence.clock()) else 1
 		zone.items.clear()
 		for i in 4000: zone._drop_loot(mob)
 		var normal_divine: int = divine.call().size()
-		check(normal_divine >= 5 and normal_divine < 45, "ordinary divine drops are rare (%d/4000)" % normal_divine)
+		check(normal_divine >= 5 * twice and normal_divine < 45 * twice, "ordinary divine drops are rare (%d/4000)" % normal_divine)
 		check(jewels.call().size() > 300 and jewels.call().size() < 520, "ordinary jewellery ~10%% (%d/4000)" % jewels.call().size())
 		mob.template.elite = true
 		zone.items.clear()
 		for i in 2000: zone._drop_loot(mob)
 		var elite_divine: int = divine.call().size()
-		check(elite_divine > 50 and elite_divine < 115, "elite divine drops ~4%% (%d/2000)" % elite_divine)
+		check(elite_divine > 50 * twice and elite_divine < 115 * twice, "elite divine drops ~%d%%%% (%d/2000)" % [4 * twice, elite_divine])
 		zone.free()
 	check(looks.size() == DivineGearData.SLOTS.size() * ClassData.IDS.size(), "six unique equipment looks per class")
 	# The divine set is the strongest gear: its lowest roll beats the best roll
