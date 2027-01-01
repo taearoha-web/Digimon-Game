@@ -398,6 +398,8 @@ const IN_SIGHT := 24.0
 ## The hero is this far from what fell: the pay drops beside him instead.
 const NEAR := 25.0
 const LEADER_ATK := 1.25
+## Its body, a shade darker and toward violet.
+const LEADER_TINT := Color(0.84, 0.66, 1.0)
 ## The leader's HP in HP of its own kind, and the HP of a horde's monsters and the chest's
 ## watch, by the map's place (see leader_hp, soft).
 const LEADER_SECONDS := 50.0
@@ -710,6 +712,9 @@ func _all(role: String) -> Array[Mob]:
 ## One of them fell (Zone._on_mob_died, a real one or a mirror).
 func died(m: Mob) -> void:
 	mobs.erase(m)
+	for part in ["LeaderCrown", "LeaderRing", "LeaderAura"]:
+		if m.has_node(part):
+			(m.get_node(part) as Node3D).visible = false
 	if current.is_empty() or over or int(m.get_meta(META, -1)) != int(current.n):
 		return
 	var share := m.party_share()
@@ -843,7 +848,7 @@ func _tell(t: float) -> void:
 		"leader":
 			var who := _all(LEADER)
 			text = "%s โผล่ที่%s เหลือ %s" % [String(who[0].template.name) if not who.is_empty() else String(NAMES.leader), place, time]
-	Game.world_chat.emit("เหตุการณ์", text, COLORS[String(current.kind)])
+	Game.world_chat.emit(Announcer.SPEAKER, text, COLORS[String(current.kind)])
 
 
 ## The minimap's mark: {"kind", "pos"}, {} when there is none.
@@ -990,6 +995,8 @@ static func shape(m: Mob, id: StringName, fresh: bool) -> void:
 		m.template["name"] = String(NAMES.leader) + String(m.template.name)
 		m.template["height"] = float(m.template.height) * lerpf(1.7, 1.3, clampf((float(m.template.height) - 1.2) / 3.0, 0.0, 1.0))
 		m.template["aggro"] = false
+		m.template["toon_tint"] = (m.template.get("toon_tint", Color.WHITE) as Color) * LEADER_TINT
+		m.template["tint"] = (m.template.get("tint", Color.WHITE) as Color) * LEADER_TINT
 	_strengthen(m, id)
 	if fresh:
 		m.max_hp = maxi(1, int(float(m.max_hp) * _scale_of(m, id)))
@@ -1043,12 +1050,14 @@ static func dress(m: Mob) -> void:
 	if role != LEADER:
 		return
 	m._bar.scale = Vector3.ONE * 1.5
-	m._label.position.y += 0.75
 	var crown := MeshInstance3D.new()
 	crown.name = "LeaderCrown"
 	crown.mesh = crown_mesh()
 	crown.scale = Vector3.ONE * clampf(m.visual.height * 0.28, 0.5, 1.3)
-	crown.position.y = m.visual.height + 0.5
+	crown.position.y = m.visual.height + 0.15
+	# The name and the health bar over the crown.
+	m._bar.position.y += crown.scale.y * 0.6
+	m._label.position.y += crown.scale.y * 0.6 + 0.1
 	crown.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	m.add_child(crown)
 	var ring := MeshInstance3D.new()
@@ -1060,6 +1069,10 @@ static func dress(m: Mob) -> void:
 	ring.position.y = 0.08
 	ring.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	m.add_child(ring)
+	var aura := VfxKit.buff_emitter(m, COLORS.leader)
+	aura.name = "LeaderAura"
+	aura.emission_sphere_radius = r
+	aura.emitting = true
 
 
 ## Whether the loot of this kill is left out: a softened monster (soft) drops as often as its
@@ -1263,24 +1276,25 @@ static func _lid_mesh() -> ArrayMesh:
 	return k.mesh()
 
 
-## The leader's crown: a gold band, five points with a pearl each, a violet stone in front.
+## The leader's crown: a gold band, eight points with a pearl each, stones round it.
 static func crown_mesh() -> ArrayMesh:
 	if _crown != null:
 		return _crown
 	var k := TownKit.new()
 	k.of(TownKit.GOLD, func() -> void:
 		k.lathe(Vector3.ZERO, [[0.44, 0.0], [0.47, 0.03], [0.44, 0.07], [0.45, 0.2], [0.41, 0.2], [0.4, 0.0], [0.44, 0.0]], TRIM, 20)
-		for i in 5:
-			var a := TAU * float(i) / 5.0 + PI * 0.5
+		for i in 8:
+			var a := TAU * float(i) / 8.0 + PI * 0.5
 			var out := Vector3(cos(a), 0, sin(a))
 			var side := Vector3(-out.z, 0, out.x)
-			var tip := out * 0.5 + Vector3(0, 0.52, 0)
-			for s: float in [0.43, 0.39]:
-				k.tri(out * s + side * 0.2 + Vector3(0, 0.18, 0), tip, out * s - side * 0.2 + Vector3(0, 0.18, 0), TRIM, TRIM.lightened(0.3), TRIM)
+			var high := 0.56 if i % 2 == 0 else 0.4
+			var tip := out * 0.5 + Vector3(0, high, 0)
+			for s: float in [0.44, 0.39]:
+				k.tri(out * s + side * 0.175 + Vector3(0, 0.18, 0), tip, out * s - side * 0.175 + Vector3(0, 0.18, 0), TRIM, TRIM.lightened(0.3), TRIM)
 			k.ball(tip, Vector3.ONE * 0.065, Color("fff3c8"), Color(0, 0, 0, 0), 8, 5))
 	k.of(TownKit.CRYSTAL, func() -> void:
-		for i in 5:
-			var a := TAU * float(i) / 5.0 + PI * 0.5
+		for i in 8:
+			var a := TAU * float(i) / 8.0 + PI * 0.5
 			k.lathe(Vector3(cos(a), 0, sin(a)) * 0.46 + Vector3(0, 0.12, 0), [[0.0, -0.08], [0.065, 0.0], [0.0, 0.08]], Color("b46bff") if i % 2 == 0 else Color("ff5d8f"), 6, Color(0, 0, 0, 0), true))
 	_crown = k.mesh()
 	return _crown

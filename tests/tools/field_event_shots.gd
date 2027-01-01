@@ -4,13 +4,27 @@ extends Node
 ##     res://tests/tools/field_event_shots.tscn -- OUT_DIR ZONE KIND [HOUR]
 ## KIND: chest, horde, leader. HOUR: the time of day (12 by default). Writes
 ## ZONE_KIND.jpg (the game's camera), _near.jpg (close, no HUD), _map.jpg (the minimap twice
-## as large) and, for a chest, _open1.jpg and _open2.jpg as it opens; prints the draw calls.
+## as large), prints what a frame costs at the place before and with the event, and, for a chest, _open1.jpg and _open2.jpg as it opens; prints the draw calls.
 var main: Node
 var out := ""
 
 
 func _wait(sec: float) -> void:
 	await get_tree().create_timer(sec).timeout
+
+
+## The CPU time, draw calls and nodes of a frame here, the middle of 150 of them.
+func _cost(label: String) -> void:
+	var cpu: Array[float] = []
+	var draws: Array[float] = []
+	for i in 150:
+		await get_tree().process_frame
+		cpu.append((Performance.get_monitor(Performance.TIME_PROCESS) + Performance.get_monitor(Performance.TIME_PHYSICS_PROCESS)) * 1000.0)
+		draws.append(float(RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_DRAW_CALLS_IN_FRAME)))
+	cpu.sort()
+	draws.sort()
+	var alive := get_tree().get_nodes_in_group("mobs").size()
+	print("SHOT cost %s: %.1f ms, %d draws, %d nodes, %d monsters" % [label, cpu[75], int(draws[75]), int(Performance.get_monitor(Performance.OBJECT_NODE_COUNT)), alive])
 
 
 func _shot(file: String, view := Rect2i()) -> void:
@@ -65,13 +79,19 @@ func _ready() -> void:
 	var zone: Zone = main.zone
 	var hero: Hero = zone.hero
 	hero._invulnerable_until = Time.get_ticks_msec() + 3600000
+	var target := Vector3(e.spot.x, 0, e.spot.y)
+	hero.global_position = target + Vector3(0, 0.3, 9.0 if kind != "chest" else 7.0)
+	zone.camera_rig.yaw = 0.0
+	zone.camera_rig.snap_to_target()
+	await _wait(3.0)
+	await _cost("before")
 	# (The event begins once the map stands: building it takes minutes on a slow machine.)
 	WorldPresence.clock_offset = float(e.start) + 2.0 - WorldPlayers.now()
 	await _wait(2.5)
 	var node := FieldEvents.of(zone)
 	await _shot("%s_%s_far" % [id, kind])
 	await _wait(3.0)
-	var target := Vector3(e.spot.x, 0, e.spot.y)
+	await _cost("with %s" % kind)
 	if kind == "leader" and not node.mobs.is_empty():
 		target = node.mobs[0].global_position
 	hero.global_position = target + Vector3(0, 0.3, 9.0 if kind != "chest" else 7.0)
