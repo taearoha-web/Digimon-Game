@@ -3842,7 +3842,7 @@ func set_piece_problem(slot: String, pick: Dictionary = {}, allow_worn := false)
 		var scales := "%s %d (ตอนนี้ %d)" % [ItemData.JEWELS[String(need.scale_id)].name, int(need.scales), jewel_count(String(need.scale_id))]
 		if _set_pick_scales(pick):
 			return "ต้องมี " + scales
-		var where := "ชุดประจำอาชีพ ดรอปที่%sและ%s หรืออัปเกรดจากชุดสุริยคราส 200 ดาวที่ช่างตีเหล็ก" % [DivineRegionData.TITLE, DrownedAbyssData.TITLE]
+		var where := "ชุดประจำอาชีพ ดรอปที่%s หรืออัปเกรดจากชุดสุริยคราส 200 ดาวที่ช่างตีเหล็ก" % MapLoot.fields_text("divine")
 		if bool(need.either):
 			return "ต้องมี %s หรือ %s (%s)" % [scales, SetGearData.divine_need_text(cls, slot), where]
 		return "ต้องมี %s (%s)" % [SetGearData.divine_need_text(cls, slot), where]

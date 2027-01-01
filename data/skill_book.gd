@@ -260,6 +260,18 @@ static func drop_for(level: int, boss: bool, rng: RandomNumberGenerator, luck :=
 	return item(String(pool[rng.randi() % pool.size()]))
 
 
+static var _levels := {}
+
+## Whether a level-`level` monster has a book to drop (drop_for's pool): none is written
+## for the levels of the last ★ fields.
+static func drops_at(level: int) -> bool:
+	if _levels.is_empty():
+		for cls in ClassData.IDS:
+			for s in stages(cls):
+				_levels[int(s.level)] = true
+	return _levels.keys().any(func(l): return l <= level + DROP_ABOVE and l >= level - DROP_BELOW)
+
+
 # --- Use ranks -----------------------------------------------------------------------
 
 ## Uses one cast of `skill` adds: one per USE_CD_UNIT seconds of its cooldown.

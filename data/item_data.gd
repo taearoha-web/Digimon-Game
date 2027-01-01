@@ -16,6 +16,10 @@ extends RefCounted
 ##            by a hero of its class to learn that stage; stacks, sells, trades and stalls like a jewel
 
 const SLOTS: Array[String] = ["weapon", "armor", "helm", "boots", "ring", "amulet"]
+## How often a random piece (generate) is of each of SLOTS, out of 100.
+const SLOT_WEIGHTS: Array[float] = [28.0, 26.0, 14.0, 14.0, 9.0, 9.0]
+## roll_rarity's odds of at least each rarity (RARITY_NAMES), unboosted.
+const RARITY_ODDS: Array[float] = [1.0, 0.30, 0.07, 0.012, 0.0008]
 const SLOT_NAMES := {"weapon": "อาวุธ", "armor": "เกราะ", "helm": "หมวก", "boots": "รองเท้า", "ring": "แหวน", "amulet": "สร้อย", "wings": "ปีก", "costume": "คอสตูม"}
 ## Every equipment slot on the paper doll (wings only drop from the Lv.100 boss).
 const EQUIP_SLOTS: Array[String] = ["weapon", "armor", "helm", "boots", "ring", "amulet", "wings"]
@@ -419,13 +423,13 @@ static func rarity_mult(rarity: int, per: float) -> float:
 ## Rolls rarity. [param boost] shifts odds towards better items (bosses).
 static func roll_rarity(rng: RandomNumberGenerator, boost := 0.0) -> int:
 	var r := rng.randf() - boost
-	if r < 0.0008 - boost * 0.8:
+	if r < RARITY_ODDS[4] - boost * 0.8:
 		return 4
-	if r < 0.012:
+	if r < RARITY_ODDS[3]:
 		return 3
-	if r < 0.07:
+	if r < RARITY_ODDS[2]:
 		return 2
-	if r < 0.30:
+	if r < RARITY_ODDS[1]:
 		return 1
 	return 0
 
@@ -494,10 +498,9 @@ static func tiered_stats(slot: String, level: int, rarity: int, lines: float, ro
 static func generate(level: int, class_id: StringName, rng: RandomNumberGenerator, rarity := -1, slot := "") -> Dictionary:
 	level = clampi(level, 1, MAX_GEAR_LEVEL)
 	if slot == "":
-		var weights := [28.0, 26.0, 14.0, 14.0, 9.0, 9.0]
 		var roll := rng.randf() * 100.0
 		for i in SLOTS.size():
-			roll -= weights[i]
+			roll -= SLOT_WEIGHTS[i]
 			if roll <= 0.0:
 				slot = SLOTS[i]
 				break
@@ -712,7 +715,7 @@ static func detail_lines(item: Dictionary) -> Array[String]:
 	if StarGearData.is_star(item):
 		lines.append("อุปกรณ์แห่งดวงดาว %d" % int(item.star_tier))
 		if DivineGearData.is_item(item):
-			lines.append("ดรอปที่วิหารบัวดาราและห้วงสมุทรอสูร หรืออัปเกรดจากชุดดาวสุริยคราส 200 ดาวที่ช่างตีเหล็ก • เลเวล 100 และ 200 ดาว")
+			lines.append("ดรอปที่%s หรืออัปเกรดจากชุดดาวสุริยคราส 200 ดาวที่ช่างตีเหล็ก • เลเวล 100 และ 200 ดาว" % MapLoot.fields_text("divine"))
 			if SetGearData.divine_plus_for(String(item.slot)) > 0:
 				lines.append("ตีถึง +%d แล้วใช้ผสม%sชุดเซต 250 ดาวที่ช่างตีเหล็ก" % [SetGearData.DIVINE_PLUS, String(SLOT_NAMES.get(String(item.slot), ""))])
 			else:

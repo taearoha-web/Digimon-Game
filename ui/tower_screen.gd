@@ -189,7 +189,7 @@ func _fill_wings() -> void:
 	UIUtil.clear(_wing_box)
 	var wings := _wings()
 	if wings.is_empty():
-		_wing_box.add_child(UIUtil.label("ยังไม่มีปีก — ปีกดรอปจากบอสขุมนรก/ห้วงจักรวาลวิบัติ/จักรพรรดิในหอคอย", &"DimLabel"))
+		_wing_box.add_child(UIUtil.label("ยังไม่มีปีก — ปีกดรอปที่ขุมนรก ห้วงจักรวาลวิบัติ และจักรพรรดิในหอคอย", &"DimLabel"))
 		return
 	for item in wings:
 		var panel := UIUtil.panel(&"CardPanel")

@@ -51,6 +51,9 @@ const SCALE_BOSS := 3
 const POTION_NORMAL := 0.10
 const POTION_ELITE := 0.25
 const POTION_BOSS := 6
+## The mana potion: rolled when the HP one fails, and the boss's count.
+const MANA_NORMAL := 0.06
+const MANA_BOSS := 4
 ## Lv.100 wings.
 const WING_NORMAL := 0.008
 const WING_BOSS := 0.7
@@ -184,11 +187,11 @@ static func kill_drops(cls: StringName, boss: bool, elite: bool, fortune: float,
 		out.append(ItemData.jewel(EndgameFields.SCALE, scales))
 	if boss:
 		out.append(ItemData.potion("hp_god", SantaBox.gear_n(POTION_BOSS)))
-		out.append(ItemData.potion("mp_xxl", SantaBox.gear_n(4)))
+		out.append(ItemData.potion("mp_xxl", SantaBox.gear_n(MANA_BOSS)))
 	else:
 		if roll.randf() < SantaBox.gear((POTION_ELITE if elite else POTION_NORMAL) * luck):
 			out.append(ItemData.potion("hp_god", 1))
-		elif roll.randf() < SantaBox.gear(0.06 * luck):
+		elif roll.randf() < SantaBox.gear(MANA_NORMAL * luck):
 			out.append(ItemData.potion("mp_xxl", 1))
 	if roll.randf() < SantaBox.gear((WING_BOSS if boss else WING_NORMAL) * luck):
 		out.append(ItemData.wings(roll, String(ItemData.drop_class(cls, roll))))

@@ -2,7 +2,7 @@ class_name EndgameFields
 extends RefCounted
 ## The two ★200-300 fields, วิหารบัวดารา (DivineRegionData) and ห้วงสมุทรอสูร
 ## (DrownedAbyssData), share one difficulty band and one drop table, so players
-## are happy to farm either. Each keeps its own look, bestiary and boss moves;
+## are happy to farm either (MapPlan.feature doubles other finds in each: MapLoot.extra). Each keeps its own look, bestiary and boss moves;
 ## the numbers live here.
 ##
 ## Band: entry at ENTRY_STAR, camps Lv.CAMP_MIN-CAMP_MAX, the boss at BOSS_LEVEL,
@@ -53,6 +53,9 @@ const JEWELRY_ELITE := 0.40
 const POTION_NORMAL := 0.08
 const POTION_ELITE := 0.20
 const POTION_BOSS := 5
+## The mana potion: rolled when the HP one fails, and the boss's count.
+const MANA_NORMAL := 0.05
+const MANA_BOSS := 3
 ## Lv.100 wings (as in the ★ regions).
 const WING_NORMAL := 0.006
 const WING_BOSS := 0.6
@@ -88,11 +91,11 @@ static func supply_drops(boss: bool, elite: bool, fortune: float, roll: RandomNu
 	var luck := 1.0 + maxf(fortune, 0.0)
 	if boss:
 		out.append(ItemData.potion("hp_god", SantaBox.gear_n(POTION_BOSS)))
-		out.append(ItemData.potion("mp_xxl", SantaBox.gear_n(3)))
+		out.append(ItemData.potion("mp_xxl", SantaBox.gear_n(MANA_BOSS)))
 		return out
 	if roll.randf() < SantaBox.gear((POTION_ELITE if elite else POTION_NORMAL) * luck):
 		out.append(ItemData.potion("hp_god", 1))
-	elif roll.randf() < SantaBox.gear(0.05 * luck):
+	elif roll.randf() < SantaBox.gear(MANA_NORMAL * luck):
 		out.append(ItemData.potion("mp_xxl", 1))
 	return out
 
@@ -133,7 +136,19 @@ static func table() -> Dictionary:
 		"potion": [POTION_NORMAL, POTION_ELITE, POTION_BOSS], "wing": [WING_NORMAL, WING_NORMAL, WING_BOSS]}
 
 
-## One Thai line for signs and help: what both fields drop (the divine pieces also come
-## from the blacksmith's upgrade of the Eclipse set: GearUpgrade).
-static func drop_text() -> String:
-	return "ดรอปชุดประจำอาชีพ (หรืออัปเกรดจากชุดสุริยคราส 200 ดาวที่ช่างตีเหล็ก) · แก่นเทพหลอมเซต · เกล็ดบัวดารา · เพชรดรอปเยอะ"
+## One Thai line for signs and help: what field [param zone_id] drops, its doubled finds
+## marked (MapPlan.feature; both fields drop all of it). The divine pieces also come from the
+## blacksmith's upgrade of the Eclipse set (GearUpgrade).
+static func drop_text(zone_id: StringName = &"lotus_sanctum") -> String:
+	return "ดรอปชุดประจำอาชีพ%s (หรืออัปเกรดจากชุดสุริยคราส 200 ดาวที่ช่างตีเหล็ก) · แก่นเทพหลอมเซต%s · เกล็ดบัวดารา%s · เพชรดรอปเยอะ%s" % [
+		_twice(zone_id, "divine"), _twice(zone_id, "core"), _twice(zone_id, "scale"), _twice(zone_id, "jewel")]
+
+
+## The same for the sign over the boss's court, in a few words.
+static func sign_text(zone_id: StringName) -> String:
+	return "ดรอปชุดประจำอาชีพ%s · แก่นเทพ%s · เกล็ดบัว%s · เพชร%s" % [
+		_twice(zone_id, "divine"), _twice(zone_id, "core"), _twice(zone_id, "scale"), _twice(zone_id, "jewel")]
+
+
+static func _twice(zone_id: StringName, what: String) -> String:
+	return " x2" if MapLoot.doubled(zone_id, what, WorldPresence.clock()) else ""
