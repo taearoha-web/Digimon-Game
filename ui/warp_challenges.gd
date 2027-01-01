@@ -37,13 +37,13 @@ static func one(id: StringName, t: float) -> Dictionary:
 			var goods := _goods("res://data/raid_data.gd", [level, stars, RaidData.first_chest_ready()], level, stars)
 			return {"id": id, "name": RaidData.TITLE.get_slice(" · ", 1), "place": "raid", "need": "ต้อง Lv.%d · ปาร์ตี้ %d คนขึ้นไป" % [RaidData.MIN_LEVEL, RaidData.MIN_PARTY],
 				"problem": "" if level >= RaidData.MIN_LEVEL else "ต้องเลเวล %d" % RaidData.MIN_LEVEL, "runs": RaidData.runs_text(), "state": "รอบแรกของวันได้มากที่สุด" if RaidData.first_chest_ready() else "",
-				"gives": ["ดันเจี้ยนปาร์ตี้ %d ชั้น บอส%s" % [RaidData.FLOORS, RaidData.BOSS_NAME], "เหรียญ EXP และ " + (goods if goods != "" else "เพชรสำหรับตีบวก")]}
+				"gives": ["ดันเจี้ยนปาร์ตี้ %d ชั้น บอส%s" % [RaidData.FLOORS, RaidData.BOSS_NAME], "เหรียญ EXP และ" + (goods if goods != "" else "เพชรสำหรับตีบวก")]}
 		&"dragon_tomb":
 			var goods := _goods("res://data/dungeon_data.gd", [level, stars], level, stars)
 			return {"id": id, "name": DungeonData.SHORT, "place": "dungeon", "need": "ต้อง Lv.%d ★%d · ปาร์ตี้ %d คนพอดี" % [DungeonData.MIN_LEVEL, DungeonData.MIN_STARS, DungeonData.PARTY_SIZE],
 				"problem": "" if level >= DungeonData.MIN_LEVEL and stars >= DungeonData.MIN_STARS else "ต้อง Lv.%d ★%d" % [DungeonData.MIN_LEVEL, DungeonData.MIN_STARS], "runs": DungeonData.runs_text(),
 				"state": "ครั้งแรกของสัปดาห์ได้เกล็ด %d ชิ้น" % DungeonData.FIRST_WEEK_SCALES if DungeonData.first_of_week_ready() else "",
-				"gives": ["%s %d-%d ชิ้น แลกแหวนและสร้อยมังกรกับผู้เฝ้า" % [ItemData.JEWELS[DungeonData.SCALE].name, DungeonData.SCALE_MIN, DungeonData.SCALE_MAX], "เหรียญ EXP และ " + (goods if goods != "" else "เพชรสำหรับตีบวก")]}
+				"gives": ["%s %d-%d ชิ้น แลกแหวนและสร้อยมังกรกับผู้เฝ้า" % [ItemData.JEWELS[DungeonData.SCALE].name, DungeonData.SCALE_MIN, DungeonData.SCALE_MAX], "เหรียญ EXP และ" + (goods if goods != "" else "เพชรสำหรับตีบวก")]}
 		&"tower":
 			var best := int(Game.tower().best)
 			return {"id": id, "name": "หอคอยห้วงวิบัติ", "place": "tower", "need": "ต้อง Lv.%d" % TowerData.MIN_LEVEL, "problem": "" if level >= TowerData.MIN_LEVEL else "ต้องเลเวล %d" % TowerData.MIN_LEVEL,
