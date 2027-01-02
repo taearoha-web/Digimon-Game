@@ -77,6 +77,9 @@ func _ready() -> void:
 					hero._set_aura.visible = false
 				for c in hero._circles:
 					c.visible = false
+				for c in ["ChaturAura", "RuneChamberPips"]:
+					if hero.has_node(c):
+						(hero.get_node(c) as Node3D).visible = false
 			for view in views:
 				var clip := view.get_slice("@", 1) if view.contains("@") else "Idle:0.3"
 				var v: Array = VIEWS[view.get_slice("@", 0)]
