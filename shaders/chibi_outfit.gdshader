@@ -38,6 +38,17 @@ uniform float eye_amount : hint_range(0.0, 1.0) = 0.0;
 // The texture's own skin, which a chosen tone replaces by ratio (keeps shading).
 const vec3 SKIN_REF = vec3(0.96, 0.76, 0.64);
 
+// A suit painted for the body (ClassSuit, tools/suits): laid on by the body's pattern (UV2,
+// tools/suit_uv.py) in place of the dye. Its alpha says what the paint is: 0 the hero's own
+// skin, 0.4 cloth, 0.7 metal, 1 light.
+uniform bool suit_on = false;
+uniform vec2 suit_worn = vec2(1.0);  // the suit's coat and trousers, and its boots (each with its own piece)
+uniform sampler2D suit_tex : source_color, filter_linear_mipmap;
+uniform vec4 suit_skin : source_color = vec4(0.96, 0.76, 0.64, 1.0);
+uniform vec4 suit_glow : source_color = vec4(0.0, 0.0, 0.0, 1.0);
+uniform float suit_edge : hint_range(0.0, 0.8) = 0.42;
+uniform bool suit_hair = false;  // (look_mask's B tells this body's hair)
+
 varying float outfit_area;
 varying vec3 part_areas;
 
@@ -144,12 +155,35 @@ void fragment() {
 		ALBEDO = mix(ALBEDO, boots_color.rgb * (0.35 + lum * 1.45), boots);
 		mask = max(mask, max(glove, max(pants, boots)));
 	}
-	ROUGHNESS = mix(0.8, 0.35, sheen * mask);
+	float shine = sheen * mask;
+	vec3 lit = glow_color.rgb * mask * lum;
+	if (suit_on) {
+		vec4 paint = texture(suit_tex, UV2);
+		float bare = 1.0 - smoothstep(0.08, 0.28, paint.a);
+		float metal = smoothstep(0.48, 0.6, paint.a) * (1.0 - smoothstep(0.78, 0.9, paint.a));
+		float light = smoothstep(0.84, 0.96, paint.a);
+		// The sculpt's own folds and seams, without what its old cloth was coloured.
+		float fold = lum - dot(textureLod(albedo_tex, UV, 4.5).rgb, vec3(0.299, 0.587, 0.114));
+		vec3 worn = mix(paint.rgb, suit_skin.rgb, bare) * clamp(1.0 + fold * mix(1.5, 0.7, bare), 0.62, 1.3);
+		// (From the chin up the area only fades out, and a braid may lie on the coat.)
+		mask = smoothstep(suit_edge, suit_edge + 0.2, outfit_area);
+		float boot = step(0.3745, UV2.x) * step(0.766, UV2.y);
+		mask *= mix(suit_worn.x, suit_worn.y, boot);
+		if (suit_hair) {
+			mask *= 1.0 - smoothstep(0.04, 0.10, texture(look_mask, UV).b);
+		}
+		ALBEDO = mix(base, worn, mask);
+		shine = mix(shine, metal + 0.25 * (1.0 - bare), mask);
+		lit = mix(lit, paint.rgb * light * 0.85 + suit_glow.rgb * (1.0 - bare) * 0.1, mask);
+		// (The armour's glow keeps off bare skin.)
+		mask *= 1.0 - bare;
+	}
+	ROUGHNESS = mix(0.8, 0.35, shine);
 	METALLIC = 0.0;
-	SPECULAR = mix(0.16, 0.55, sheen * mask);
+	SPECULAR = mix(0.16, 0.55, shine);
 	RIM = 0.18;
 	RIM_TINT = 0.75;
-	EMISSION = glow_color.rgb * mask * lum;
+	EMISSION = lit;
 	if (enhance_glow > 0.0) {
 		float facing = clamp(dot(normalize(NORMAL), normalize(VIEW)), 0.0, 1.0);
 		float rim = pow(1.0 - facing, 2.0);
