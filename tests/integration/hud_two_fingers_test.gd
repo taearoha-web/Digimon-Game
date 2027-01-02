@@ -121,6 +121,15 @@ func _ready() -> void:
 	Game.toast.emit("เหรียญไม่พอ", &"warning")
 	Game.toast.emit("กระเป๋าเต็ม! ขายหรือฝากของก่อนนะ", &"warning")
 	check(toasts._stack.get_child_count() == 1, "what was pressed in a screen is answered there, one line")
+	# The server's news just after a press is no answer to it.
+	toasts._clear()
+	Game.toast.emit("ปีกตำนานฤดูกาลที่ 1: กิลด์ A", &"quest")
+	check(toasts._stack.get_child_count() == 0, "news never shows, even right after a press")
+	toasts._pressed_at = ToastLayer._now() - 1.5
+	Game.say("เพื่อนเข้าเกมแล้ว", &"info")
+	check(toasts._stack.get_child_count() == 0, "nor what comes by itself a moment later")
+	Game.answer("ซื้อแล้ว", &"success")
+	check(toasts._stack.get_child_count() == 1 and not Game.answering, "the server's answer to the press does")
 	hud.show_banner("เลเวลอัป! Lv.%d" % 12)
 	for i in 3:
 		await get_tree().process_frame
