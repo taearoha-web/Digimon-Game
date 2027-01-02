@@ -28,10 +28,14 @@ extends Node
 ## and the Dragon God weapon and wings; ★500 is the Ascension (adv 6): the ★500 set
 ## (Star500Gear, all seven pieces), the ★301+ special pool at 40 a stat, and a bar with
 ## every star skill plus the Ascension ultimate and buff (the last slot: best_bar's pick).
+## DPS_PACK=8 in the environment makes the pack a camp of that many foes in the camp's own
+## spacing (default: six in a ring), DPS_CHATUR=1 puts
+## the whole Chatur set on a ★500 hero (its skill goes on the bar with the other star skills).
 ## All gear is at +15 (boost's MAX_PLUS). Global randf() and Game.rng are
 ## seeded per class (crits, rolls); cast locks still run on the wall clock, so a run
 ## is close to, not bit-for-bit, repeatable.
 const Boost := preload("res://tools/boost_character.gd")
+const TestHero := preload("res://tests/integration/test_hero.gd")
 ## The dummies' HP pool: deep enough that no single blow (or frame of blows) can reach it.
 const POOL := 1000000000000000
 
@@ -42,6 +46,7 @@ var _dummies: Array[Mob] = []
 var _level := 100
 var _pet := ""
 var _stars := 200
+var _pack := maxi(int(OS.get_environment("DPS_PACK")), 0)
 
 
 func _ready() -> void:
@@ -52,6 +57,8 @@ func _ready() -> void:
 	_level = int(args[3]) if args.size() > 3 else 100
 	_pet = String(args[4]) if args.size() > 4 and PetData.exists(String(args[4])) else ""
 	_stars = clampi(int(args[5]), 0, Game.PARAGON_MAX) if args.size() > 5 and String(args[5]).is_valid_int() else 200
+	if _pack <= 0:
+		_pack = 6
 	InputSetup.ensure_defaults()
 	GameSettings.load_settings()
 	main = (load("res://scenes/main.tscn") as PackedScene).instantiate()
@@ -78,8 +85,8 @@ func _ready() -> void:
 		medians[key] = float(values[half]) if values.size() % 2 == 1 else (float(values[half - 1]) + float(values[half])) * 0.5
 	print("PROBE Lv.%d%s seconds %.0f zone %s pool %s" % [_level, " ★%d" % _stars if _level >= 100 else "", seconds, zone_id, "own HP (capped)" if OS.get_environment("DPS_OWN_HP") != "" else str(POOL)])
 	for r in rows:
-		print("DPS %-9s single %7.0f /s x%.2f | pack of 6 %7.0f /s x%.2f | atk %d crit %.0f%% haste %.0f%% dodge %.0f%% hp %d def %d" % [r.cls,
-			r.single, float(r.single) / maxf(medians.single, 1.0), r.pack, float(r.pack) / maxf(medians.pack, 1.0),
+		print("DPS %-9s single %7.0f /s x%.2f | pack of %d %7.0f /s x%.2f | atk %d crit %.0f%% haste %.0f%% dodge %.0f%% hp %d def %d" % [r.cls,
+			r.single, float(r.single) / maxf(medians.single, 1.0), _pack, r.pack, float(r.pack) / maxf(medians.pack, 1.0),
 			r.atk, r.crit * 100.0, r.haste * 100.0, r.dodge * 100.0, r.hp, r.def])
 		print("BAR %-9s %s" % [r.cls, r.bar])
 	get_tree().quit()
@@ -120,7 +127,11 @@ func _fill(zone: Node, hero: Hero, camp: Dictionary, count: int) -> void:
 	var level := int((int(camp.levels[0]) + int(camp.levels[1])) / 2)
 	while _dummies.size() < count:
 		var angle := TAU * _dummies.size() / float(count)
-		var spot := center + (Vector3.ZERO if count == 1 else Vector3(cos(angle), 0, sin(angle)) * 2.2)
+		var out := 2.2
+		if OS.get_environment("DPS_PACK") != "":
+			angle = _dummies.size() * 2.4
+			out = sqrt((_dummies.size() + 0.5) / float(count)) * (float(camp.radius) - 1.5)
+		var spot := center + (Vector3.ZERO if count == 1 else Vector3(cos(angle), 0, sin(angle)) * out)
 		var mob := Mob.new()
 		mob.setup(StringName(camp.monsters[0]), level, spot, hero)
 		mob.position = spot + Vector3(0, 0.3, 0)
@@ -137,6 +148,9 @@ func _fill(zone: Node, hero: Hero, camp: Dictionary, count: int) -> void:
 func _run(zone: Node, hero: Hero, camp: Dictionary, count: int, seconds: float) -> float:
 	_fill(zone, hero, camp, count)
 	await get_tree().create_timer(2.5).timeout
+	# Each fight starts with every skill ready: a long one (90-120 s) spent in the first
+	# would be missing from the second.
+	hero.cooldowns.clear()
 	_last_hp.clear()
 	_dealt = 0.0
 	var t := 0.0
@@ -193,6 +207,9 @@ static func ascended_bar(cls: StringName, mode := "pack") -> Array:
 	var stars := int(Game.paragon().level)
 	var bar := []
 	for skill in ClassData.kit(cls, int(Game.profile.level), tier):
+		# (The Chatur skill only with the whole set on: it cannot be cast without.)
+		if ChaturSkillData.is_chatur(skill) and not ChaturSkillData.wears_full(Game.profile):
+			continue
 		if skill.has("star") and int(skill.star) <= stars and ClassData.skill_tier(skill) <= tier:
 			bar.append(ClassData.rank_id(skill))
 	for id in best_bar(cls, mode):
@@ -217,6 +234,11 @@ static func _star_build(cls: StringName, stars: int) -> void:
 			var piece := Star500Gear.item(String(cls), slot)
 			piece.plus = ItemData.MAX_PLUS
 			p.equip[slot] = piece
+		if OS.get_environment("DPS_CHATUR") != "":
+			for slot in ChaturGear.SLOTS:
+				var part: Dictionary = ChaturGear.item(String(cls), slot)
+				part.plus = ItemData.MAX_PLUS if EnhanceFx.can_enhance(part) else 0
+				p.equip[slot] = part
 	elif stars >= JobData.GOD_STARS:
 		var weapon := DragonGearData.weapon(cls, rng)
 		weapon.plus = ItemData.MAX_PLUS
@@ -252,6 +274,8 @@ static func build(cls: StringName, level := 100, stars := 200, pet := "") -> Dic
 	# Every stat point of its level spent like an attacking player's (StatBuild.ai_attrs
 	# "บุก"): the worn gear's needs first, then mostly the main stat.
 	p.attrs = StatBuild.ai_attrs(Game.STAT_POINTS_PER_LEVEL * (int(p.level) - 1), cls, int(p.adv), p.equip, "บุก")
+	# The skill books read (SkillBook), or every line would fight with its first stage.
+	TestHero.ready_skills(p)
 	p.points = 0
 	# Every star point down the attacking style's tree (StarTree.auto "บุก").
 	var para := Game.paragon()
@@ -294,6 +318,6 @@ func _measure(cls: StringName, zone_id: StringName, seconds: float, only: Varian
 	var single: float = await _run(zone, hero, ground, 1, seconds)
 	var single_bar := ",".join(Game.profile.loadout)
 	Game.profile.loadout = fixed if only is Array else _bar_for(cls, "pack")
-	var pack: float = await _run(zone, hero, ground, 6, seconds)
+	var pack: float = await _run(zone, hero, ground, _pack, seconds)
 	return {"cls": String(cls), "bar": single_bar + " / " + ",".join(Game.profile.loadout), "single": single, "pack": pack, "atk": int(stats.atk), "crit": float(stats.crit), "haste": float(stats.haste),
 		"dodge": float(stats.dodge), "hp": int(stats.max_hp), "def": int(stats.def)}

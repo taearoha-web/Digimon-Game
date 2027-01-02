@@ -119,6 +119,9 @@ static func strike(art: StarSkillArt, parent: Node3D, skill: Dictionary, point: 
 	var end := Vector3(0, 1.4, length)
 	s.add(K.mesh("crescent"), K.SOLID, MOON, end, Vector3.ONE * 1.3, Vector3(0, 0, -0.45), 0.0, 0.8, {"grow": 0.12, "from": 0.3, "travel": Vector3.UP * 0.6, "yaw_cam": true, "fin": 0.01, "fout": 0.45, "priority": 1})
 	S.flash(s, end, 3.4, SILVER, 0.0, 0.45, 0.4)
+	# Its light breaks round the mark as far as it strikes (the skill's "splash").
+	if skill.has("mark_at"):
+		S.ring(s, s.to_local((skill.mark_at as Vector3) * Vector3(1, 0, 1)) * Vector3(1, 0, 1) + Vector3(0, 0.08, 0), float(skill.radius), SILVER, 0.0, 0.5, 0.35, K.FLAT, {"grow": 0.3, "from": 0.2, "fout": 0.25})
 	if S.lean():
 		return true
 	# Silver motes drift up off the line.

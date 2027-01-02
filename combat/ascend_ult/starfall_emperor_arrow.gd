@@ -4,6 +4,7 @@ extends Node3D
 ## golden lens before it and fires it as one beam for DURATION seconds. The beam follows its
 ## mark (it swings round after a moving target; when the target falls it swings on to the
 ## enemy nearest its end) and burns everything along its line, from the archer to its end,
+## and everything within the skill's radius of its mark, where the lens scatters the light,
 ## once every TICK seconds: TICKS burns of 1/TICKS of the whole multiplier each, so a foe
 ## held in the beam the whole time takes exactly the skill's multiplier (x its rank's
 ## power). Each burn slows (SLOW s, so a foe in the beam stays slowed); the last one cracks
@@ -222,6 +223,11 @@ func on_line(foe: Node3D) -> bool:
 	return along >= -r and along <= _length + r and (off - dir * along).length() <= WIDTH + r
 
 
+## In the scattered light: within the skill's radius of the mark.
+func in_glare(foe: Node3D) -> bool:
+	return _target != null and is_instance_valid(_target) and Kit.flat(foe.global_position - _target.global_position).length() <= float(skill.get("radius", 0.0)) + Kit.body(foe)
+
+
 func _burn(index: int) -> void:
 	var share := 1.0 / float(TICKS)
 	var fx := {"slow": SLOW}
@@ -230,7 +236,7 @@ func _burn(index: int) -> void:
 	var blow := Kit.strike(skill, fx)
 	var shown_hits := 0
 	for foe: Node3D in Kit.foes(caster, by_hero):
-		if not on_line(foe):
+		if not on_line(foe) and not in_glare(foe):
 			continue
 		var key := foe.get_instance_id()
 		dealt[key] = float(dealt.get(key, 0.0)) + share

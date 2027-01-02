@@ -336,6 +336,7 @@ func _hit(h: Hero, index: int, count: int) -> void:
 		StarSkillArt.strike(h.field,skill,center,index,origin)
 		return
 	var victims:Array[Mob]=[]
+	var splashed:Array[Mob]=[]
 	var point:=center
 	var share:=1.0/float(count)
 	if id=="celestial_swordfall":
@@ -347,6 +348,10 @@ func _hit(h: Hero, index: int, count: int) -> void:
 			var along:=offset.dot(forward)
 			if along>=-m.body_radius() and along<=float(skill.length) and (offset-forward*along).length()<=float(skill.width)+m.body_radius(): victims.append(m)
 		point=origin+forward*float(skill.length)*0.55
+		# The moon arrow's light breaks round its mark: those off the line take a share ("splash").
+		if skill.has("splash") and h._valid_target(target) and victims.has(target):
+			for m in _area(h,target.global_position,float(skill.radius)):
+				if not victims.has(m): victims.append(m);splashed.append(m)
 	elif String(skill.shape)=="single":
 		if h._valid_target(target) and h._flat(target.global_position-h.global_position).length()<=float(skill.range)+3.0:
 			victims.append(target);point=target.global_position
@@ -364,7 +369,7 @@ func _hit(h: Hero, index: int, count: int) -> void:
 			if h._valid_target(target): victims.append(target);point=target.global_position
 	# God-tier: 13% per wave, the finale carries the rest (48%).
 	if god: share=GOD_WAVE_SHARE if not finale else 1.0-GOD_WAVE_SHARE*float(count-1)
-	StarSkillArt.strike(h.field,skill,point,index,origin)
+	StarSkillArt.strike(h.field,skill if splashed.is_empty() else skill.merged({"mark_at":target.global_position}),point,index,origin)
 	# Presentation only (SkillFeel): the beat's punch, shake, hit-stop and ground mark;
 	# area hits are thrown away from the beat's centre.
 	SkillFeel.impact(h,skill,point,float(skill.get("radius",3.0)) if id!="celestial_swordfall" else 2.0,index,count)
@@ -375,6 +380,7 @@ func _hit(h: Hero, index: int, count: int) -> void:
 			mob.global_position=mob.global_position.move_toward(Vector3(center.x,mob.global_position.y,center.z),1.3)
 		var damage:=float(skill.mult)*share*h.rank_mult(skill)
 		if id in ["heartseeker","spiral_impaler"] and index>=2 and StarProgression.has_full_set(Game.profile,"lancer"): damage*=1.15
+		if splashed.has(mob): damage*=float(skill.splash)
 		if id=="sanctified_chain": StarSkillArt.strike(h.field,skill,mob.global_position,0,origin)
 		h._deal(mob,damage,skill.color,skill.vfx,false,skill)
 	if area_hit: SkillFeel.area_done()

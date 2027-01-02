@@ -998,6 +998,11 @@ func _resolve(skill: Dictionary, target: Node3D, aim: Vector3) -> void:
 						var spec: Dictionary = skill.pierce
 						for extra in Pierce.line_victims(_victims(), global_position, target.global_position, spec, target):
 							_hit(extra, mult * float(spec.get("k", 0.7)), color, fx)
+					elif skill.has("splash"):
+						for other in _victims():
+							var share := 0.0 if other == target or not _alive(other) else Pierce.splash_share(skill, global_position, target.global_position, other)
+							if share > 0.0:
+								_hit(other, mult * share, color, fx)
 
 
 ## A fan as the hero's (Hero._resolve_now "fan"): one shot at each foe within the skill's
