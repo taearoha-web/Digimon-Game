@@ -57,6 +57,18 @@ func _ready() -> void:
 	await _shoot("buyback_empty")
 	menu._open_loot_rules()
 	await _shoot("buyback_rules")
+	var rules := menu.find_child("LootRulesView", true, false) as LootRulesView
+	rules.open_tab("star")
+	await _shoot("rules_star")
+	(rules.find_child("OnlyRed", true, false) as Button).pressed.emit()
+	await _shoot("rules_red_ask")
+	for dialog in menu.find_children("*", "ModalDialog", true, false):
+		dialog.queue_free()
+	LootRules.only_red()
+	rules.open_tab("star")
+	await _shoot("rules_star_red")
+	rules.open_tab("wings")
+	await _shoot("rules_wings_red")
 	LootRules.set_spares_better(false)
 	LootRules.set_value("g0", LootRules.SELL)
 	(menu.find_child("LootRulesView", true, false) as LootRulesView)._sell_bag()

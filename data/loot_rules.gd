@@ -4,13 +4,13 @@ extends RefCounted
 ## (LootRulesView, the bag's "เก็บ/ขายอัตโนมัติ"): KEEP it, SELL it the moment it is picked
 ## up, or LEAVE it (it does not drop for the hero at all: Zone._spawn_loot).
 ##
-## Every item falls under one key (key_of): gear by grade (Lv.1-100) or by its stars, wings
-## by their tier, the class sets, every potion, every jewel and material, books, costumes.
+## Every item falls under one key (key_of): gear by grade (Lv.1-100) or by its stars and its
+## colour (purple, and RED for the red ones), wings by their tier and colour, the class sets, every potion, every jewel and material, books, costumes.
 ## Gear and books have two keys, the hero's own class and another's (key + OTHER). Coins are
 ## always taken; a seasonal pair of guild wings (LegendWings) has no key: always kept.
 ##
-## A choice is one integer flag of the hero ("lr_<key>"); without one the key follows what
-## the old filter said (its "loot_mask" and "autosell_other" flags), else KEEP. For gear a
+## A choice is one integer flag of the hero ("lr_<key>"); without one a colour's key follows
+## its plain one (BASES: the choice from before the colours), and that what the old filter said (its "loot_mask" and "autosell_other" flags), else KEEP. For gear a
 ## slot rule (SLOT_KEYS) may overrule the grade, a SELL has a level limit (LEVEL_FLAG) and
 ## spares a piece better than the worn one (BETTER_FLAG, on by default).
 ##
@@ -24,6 +24,14 @@ const SELL := 2
 const NAMES := {LEAVE: "ไม่เก็บ", KEEP: "เก็บ", SELL: "ขาย"}
 const FLAG := "lr_"
 const OTHER := "_x"
+## Key endings of a colour: red (เทพนิยาย), and purple (ในตำนาน) where the plain key is for
+## the colours below it.
+const RED := "r"
+const PURPLE := "p"
+## The kinds that fall in more than one colour -> the key endings besides the plain key's.
+const BASES := {"st50": [RED], "st100": [RED], "st150": [RED], "st200": [RED], "w_star": [RED], "w100": [PURPLE, RED]}
+## The colours with a row of their own over a tab (rarity -> name).
+const COLOR_ROWS := {3: "สีม่วง", 4: "สีแดง"}
 const LEVEL_FLAG := "lr_level"
 const BETTER_FLAG := "lr_better"
 ## The level limits offered for selling Lv.1-100 gear (0 = every level).
@@ -66,7 +74,7 @@ static func _gear_key(item: Dictionary) -> String:
 	if DragonGearData.is_item(item):
 		return "w_dragon" if wings else "dragon"
 	if wings:
-		return "w_star" if StarWingData.is_wing(item) else "w100"
+		return _coloured("w_star" if StarWingData.is_wing(item) else "w100", item)
 	if Star350Gear.is_item(item):
 		return "s350"
 	if SetGearData.is_item(item):
@@ -74,8 +82,28 @@ static func _gear_key(item: Dictionary) -> String:
 	if DivineGearData.is_item(item):
 		return "div"
 	if StarGearData.is_star(item):
-		return "st%d" % StarGearData.item_tier(item)
+		return _coloured("st%d" % StarGearData.item_tier(item), item)
 	return "g%d" % clampi(int(item.get("rarity", 0)), 0, 4)
+
+
+## [param base]'s key for the item's colour (BASES).
+static func _coloured(base: String, item: Dictionary) -> String:
+	var ends: Array = BASES.get(base, [])
+	var rarity := int(item.get("rarity", 0))
+	if rarity >= 4 and ends.has(RED):
+		return base + RED
+	return base + PURPLE if rarity == 3 and ends.has(PURPLE) else base
+
+
+## The plain key of a colour's key, own or other class ("st50r_x" -> "st50_x"), "" for any other.
+static func plain_of(key: String) -> String:
+	var tail := OTHER if key.ends_with(OTHER) else ""
+	var body := key.trim_suffix(OTHER)
+	for base: String in BASES:
+		for end: String in BASES[base]:
+			if body == base + end:
+				return base + tail
+	return ""
 
 
 ## What the player chose for [param key] (KEEP / SELL / LEAVE).
@@ -85,7 +113,8 @@ static func value(key: String) -> int:
 	var flags: Dictionary = Game.profile.get("flags", {})
 	if flags.has(FLAG + key):
 		return clampi(int(flags[FLAG + key]), LEAVE, SELL)
-	return default_of(key)
+	var plain := plain_of(key)
+	return value(plain) if plain != "" else default_of(key)
 
 
 ## Without a choice: the old pickup filter's grades and its "sell the other classes' gear".
@@ -105,6 +134,12 @@ static func default_of(key: String) -> int:
 
 
 static func set_value(key: String, choice: int) -> void:
+	# The colours that only followed this key stay as they were.
+	var tail := OTHER if key.ends_with(OTHER) else ""
+	for end: String in BASES.get(key.trim_suffix(OTHER), []):
+		var colour := key.trim_suffix(OTHER) + end + tail
+		if not Game.profile.flags.has(FLAG + colour):
+			Game.profile.flags[FLAG + colour] = value(colour)
 	Game.profile.flags[FLAG + key] = clampi(choice, LEAVE, SELL)
 	Game.mark_dirty()
 
@@ -240,8 +275,9 @@ static func rows(tab: String) -> Array[Dictionary]:
 		"star":
 			out.append({"head": "อุปกรณ์ดาว"})
 			for tier in STAR_TIERS:
-				out.append(_row("st%d" % tier, "อุปกรณ์ %d ดาว" % tier, StarProgression.item(StringName(cls), tier, "weapon", roll, 3), true))
-			out.append({"head": "ชุดหายาก"})
+				out.append(_row("st%d" % tier, "อุปกรณ์ %d ดาว สีม่วง" % tier, StarProgression.item(StringName(cls), tier, "weapon", roll, 3), true))
+				out.append(_row("st%d%s" % [tier, RED], "อุปกรณ์ %d ดาว สีแดง" % tier, StarProgression.item(StringName(cls), tier, "weapon", roll, 4), true))
+			out.append({"head": "ชุดหายาก (สีแดงทุกชิ้น)"})
 			out.append(_row("div", "ชุดประจำอาชีพ 200 ดาว", DivineGearData.item(StringName(cls), "weapon", roll), true))
 			out.append(_row("set", "ชุดเซต 250 ดาว", SetGearData.item(cls, "weapon"), true))
 			out.append(_row("dragon", "อาวุธเทพมังกร 300 ดาว", DragonGearData.weapon(StringName(cls), roll), true))
@@ -249,8 +285,11 @@ static func rows(tab: String) -> Array[Dictionary]:
 			out.append(_row("s500", "ชุด%s 500 ดาว" % Star500Gear.TAG, Star500Gear.item(cls, "weapon"), true))
 			out.append(_row("chatur", "ชุด%s" % ChaturGear.TAG, ChaturGear.item(cls, "weapon"), true))
 		"wings":
-			out.append(_row("w100", "ปีก Lv.100", ItemData.wings(roll, cls, 3), true))
-			out.append(_row("w_star", "ปีก 100 ดาว", StarWingData.item(cls, roll, 3), true))
+			out.append(_row("w100", "ปีก Lv.100 ต่ำกว่าสีม่วง", ItemData.wings(roll, cls, 2), true))
+			out.append(_row("w100" + PURPLE, "ปีก Lv.100 สีม่วง", ItemData.wings(roll, cls, 3), true))
+			out.append(_row("w100" + RED, "ปีก Lv.100 สีแดง", ItemData.wings(roll, cls, 4), true))
+			out.append(_row("w_star", "ปีก 100 ดาว สีม่วง", StarWingData.item(cls, roll, 3), true))
+			out.append(_row("w_star" + RED, "ปีก 100 ดาว สีแดง", StarWingData.item(cls, roll, 4), true))
 			out.append(_row("w_dragon", "ปีกเทพมังกร 300 ดาว", DragonGearData.wings(StringName(cls), roll), true))
 			out.append(_row("w500", "ปีก 500 ดาว", Star500Gear.item(cls, "wings"), true))
 			out.append(_row("w_chatur", "ปีก%s" % ChaturGear.TAG, ChaturGear.item(cls, "wings"), true))
@@ -312,6 +351,20 @@ static func recommend() -> void:
 		set_value("g%d%s" % [r, OTHER], SELL)
 	for id in ["hp_s", "mp_s"]:
 		set_value("p_" + id, SELL)
+
+
+## "เก็บแต่สีแดง": gear and wings of every lower colour are sold, of both classes, at every
+## level; red ones and the rare sets are kept. Potions, jewels and the rest stay as chosen.
+static func only_red() -> void:
+	for tab in ["gear", "star", "wings"]:
+		for row in rows(tab):
+			if not row.has("key"):
+				continue
+			var keep := bool(row.get("slot", false)) or int((row.item as Dictionary).get("rarity", 0)) >= 4
+			set_value(String(row.key), KEEP if keep else SELL)
+			if bool(row.pair):
+				set_value(String(row.key) + OTHER, KEEP if keep else SELL)
+	set_level_limit(0)
 
 
 ## Everything is kept again.
