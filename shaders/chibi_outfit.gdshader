@@ -47,6 +47,7 @@ uniform sampler2D suit_tex : source_color, filter_linear_mipmap;
 uniform vec4 suit_skin : source_color = vec4(0.96, 0.76, 0.64, 1.0);
 uniform vec4 suit_glow : source_color = vec4(0.0, 0.0, 0.0, 1.0);
 uniform float suit_edge : hint_range(0.0, 0.8) = 0.42;
+uniform float suit_top = 0.0;  // (rows of the pattern over the collar that are this body's hair)
 uniform bool suit_hair = false;  // (look_mask's B tells this body's hair)
 
 varying float outfit_area;
@@ -169,6 +170,9 @@ void fragment() {
 		mask = smoothstep(suit_edge, suit_edge + 0.2, outfit_area);
 		float boot = step(0.3745, UV2.x) * step(0.766, UV2.y);
 		mask *= mix(suit_worn.x, suit_worn.y, boot);
+		if (suit_top > 0.0) {
+			mask *= smoothstep(suit_top * 0.3, suit_top, UV2.y * 512.0);
+		}
 		if (suit_hair) {
 			mask *= 1.0 - smoothstep(0.04, 0.10, texture(look_mask, UV).b);
 		}

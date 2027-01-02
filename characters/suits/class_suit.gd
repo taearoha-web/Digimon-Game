@@ -27,11 +27,14 @@ const SKINS := [[Color("e9bba4"), Color("dcc0b0"), Color("d6c2ba"), Color("ab603
 
 ## Where a suit ends at the neck of each body, in its outfit area (the vertex colour's red).
 const EDGES := [[0.42, 0.08, 0.42, 0.42], [0.42, 0.42, 0.42, 0.42]]
+## The bodies whose hair hangs down to the collar: nothing over it is cloth (the girls' bob and braid).
+const TOPS := [[0.0, 0.0, 0.0, 0.0], [0.0, 9.0, 9.0, 0.0]]
+
 ## Headgear is cut for one head (see skull) and worn on each body's own, hair and all:
 ## [gender][body] = [the head's middle from its bone, how wide it is, how tall], of that one.
 const HEADS := [
-	[[Vector3(-0.010, 0, -0.004), 1.10, 1.0], [Vector3(-0.007, 0, -0.012), 0.92, 0.97], [Vector3(-0.003, 0, -0.034), 0.91, 0.94], [Vector3(-0.008, 0, -0.010), 1.03, 0.94]],
-	[[Vector3(-0.014, 0, -0.012), 1.05, 1.0], [Vector3(-0.002, 0, 0.057), 0.96, 0.94], [Vector3(-0.010, 0, -0.014), 0.97, 0.84], [Vector3(0.010, 0, -0.026), 1.02, 0.91]],
+	[[Vector3(-0.010, 0, -0.004), 1.10, 1.0], [Vector3(-0.007, 0, -0.006), 0.88, 0.97], [Vector3(-0.003, 0, -0.034), 0.91, 0.94], [Vector3(-0.008, 0, -0.010), 1.03, 0.94]],
+	[[Vector3(-0.014, 0, -0.012), 1.05, 1.0], [Vector3(-0.002, 0, 0.034), 0.96, 0.94], [Vector3(-0.010, 0, -0.002), 1.0, 0.89], [Vector3(0.010, 0, -0.026), 1.02, 0.91]],
 ]
 ## That head, from the bone up: [height, how far its hair stands out].
 const SKULL := [[0.0, 0.118], [0.06, 0.138], [0.12, 0.147], [0.16, 0.150], [0.20, 0.150], [0.24, 0.142], [0.27, 0.126], [0.30, 0.094], [0.32, 0.062], [0.335, 0.0]]
@@ -87,6 +90,7 @@ static func dress(mat: ShaderMaterial, cls: String, look: Dictionary, coat := tr
 	var tone: Variant = ChibiLook.tint("skin_tone", ChibiLook.paint(look).get("skin_tone", 0))
 	mat.set_shader_parameter("suit_skin", tone if tone is Color else SKINS[g][body])
 	mat.set_shader_parameter("suit_edge", EDGES[g][body])
+	mat.set_shader_parameter("suit_top", TOPS[g][body])
 	if body > 0:
 		mat.set_shader_parameter("look_mask", load(ChibiLook.mask_path(look, g)))
 		# (The silver one's mask takes the nape of his old scarf for hair; his own is cropped.)
