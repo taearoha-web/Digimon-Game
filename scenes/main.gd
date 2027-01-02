@@ -536,6 +536,17 @@ func go(zone_id: StringName, instant := false, warping := false) -> void:
 		_fade.modulate.a = 1.0  # shut while the zone builds, then it fades in like any other trip
 	else:
 		await _fade_to(1.0, 0.35)
+	# (A page about to reopen itself waits there, on its way in.)
+	if refresh == "":
+		var reached := await _fetch_map(zone_id)
+		if reached == &"":
+			await _fade_to(0.0, 0.45)
+			_loading.clear()
+			_traveling = false
+			return
+		if reached != zone_id:
+			zone_id = reached
+			_loading.open(zone_id, _loading_note)
 	if dialog.is_open:
 		dialog.close()
 	LootDrop.take_all(get_tree())
@@ -595,6 +606,53 @@ func go(zone_id: StringName, instant := false, warping := false) -> void:
 	await _fade_to(0.0, 0.45)
 	_loading.clear()
 	_traveling = false
+
+
+## Behind the shut curtain: waits until the files that only this map needs are on the device
+## (MapFiles, PackWait; there at once everywhere but in a web page's first minutes). Returns the
+## map to build: this one, or, when the network is gone and the player gives up on it, the
+## village (on the way into the game) or &"" to stay where the hero is.
+func _fetch_map(zone_id: StringName) -> StringName:
+	var files := MapFiles.of(zone_id)
+	var state := PackWait.want(files)
+	if state.done:
+		return zone_id
+	# The map left behind stands still meanwhile, and the hero in it is safe.
+	var here := zone if is_instance_valid(zone) else null
+	if here != null:
+		here.process_mode = Node.PROCESS_MODE_DISABLED
+	var choice: Array[StringName] = []
+	var choose := func(what: StringName) -> void: choice.append(what)
+	_loading.chosen.connect(choose)
+	BootTrace.mark("fetch_map_start")
+	while not state.done and choice.is_empty():
+		var size := "%.1f / %.1f MB" % [state.have / 1048576.0, state.total / 1048576.0]
+		var stay := ["leave", "อยู่แมพเดิมก่อน" if here != null else "ไปหมู่บ้านก่อน"]
+		if state.gone:
+			_loading.fetching(state.have / state.total, "เกมมีเวอร์ชันใหม่ ต้องเปิดเกมใหม่ก่อนไปแมพนี้")
+			_loading.offer([["renew", "เปิดเกมใหม่"], stay])
+		else:
+			_loading.fetching(state.have / state.total, ("อินเทอร์เน็ตหลุด กำลังลองใหม่… %s" if state.trouble else "กำลังดาวน์โหลดแมพนี้ (ครั้งแรกครั้งเดียว) %s") % size)
+			_loading.offer([stay] if state.trouble else [])
+		await get_tree().create_timer(0.25).timeout
+		state = PackWait.want(files)
+	_loading.chosen.disconnect(choose)
+	_loading.offer([])
+	BootTrace.mark("fetch_map_done")
+	if here != null and is_instance_valid(here):
+		here.process_mode = Node.PROCESS_MODE_INHERIT
+		if is_instance_valid(here.hero):
+			here.hero.grace(SelfRefresh.ARRIVE_GRACE)
+	if not choice.is_empty():
+		if choice[0] == &"renew":
+			if here != null:
+				Game.save()
+			PackWait.renew()
+		return &"" if here != null else &"town"
+	# The picture came with them; the bar starts again for the building of the map.
+	_loading.show_picture(zone_id)
+	_loading.fetching(0.0, _loading_note)
+	return zone_id
 
 
 func _fade_to(alpha: float, duration: float) -> void:

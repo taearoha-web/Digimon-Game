@@ -22,6 +22,8 @@ const BLOOD := Color("ff3b1f")
 const ZOOM := 0.07
 const EMBERS := 16
 const TIP_SECONDS := 7.0
+## What the player chose while the files of the map ahead do not come (fetching).
+signal chosen(what: StringName)
 const TIPS: Array[String] = [
 	"แตะปุ่มดาบใหญ่มุมขวาล่าง ฮีโร่จะล็อกเป้าแล้วตีให้เอง",
 	"ลากนิ้วบนจอครึ่งขวาเพื่อหมุนกล้อง ถ่างสองนิ้วเพื่อซูม",
@@ -44,6 +46,7 @@ var _name: Label
 var _stage: Label
 var _percent: Label
 var _advice: Label
+var _ways: HBoxContainer
 var _bar: Control
 var _safe: SafeAreaContainer
 var _seeds: Array[Vector4] = []
@@ -113,6 +116,10 @@ func _init() -> void:
 	_advice = _line(&"BoldLabel", 25, Color(CREAM, 0.88))
 	_advice.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	box.add_child(_advice)
+	_ways = UIUtil.hbox(16)
+	_ways.alignment = BoxContainer.ALIGNMENT_END
+	_ways.visible = false
+	box.add_child(_ways)
 	for node in find_children("*", "Control", true, false):
 		(node as Control).mouse_filter = Control.MOUSE_FILTER_IGNORE
 
@@ -128,10 +135,8 @@ func open(zone_id: StringName, note := "") -> void:
 	_name.text = String(zone.get("name", ""))
 	_over.text = headline(zone_id)
 	_over.visible = _over.text != ""
-	_art.texture = null
-	var path := picture_of(zone_id)
-	if path != "":
-		_art.texture = ResourceLoader.load(path, "Texture2D", ResourceLoader.CACHE_MODE_IGNORE)
+	show_picture(zone_id)
+	offer([])
 	share = 0.0
 	_shown = 0.0
 	_clock = 0.0
@@ -144,6 +149,32 @@ func open(zone_id: StringName, note := "") -> void:
 	_safe.process_mode = Node.PROCESS_MODE_INHERIT
 	_safe._update_margins()
 	_refresh()
+
+
+func show_picture(zone_id: StringName) -> void:
+	var path := picture_of(zone_id)
+	_art.texture = ResourceLoader.load(path, "Texture2D", ResourceLoader.CACHE_MODE_IGNORE) if path != "" else null
+
+
+## The files of the map are still on their way (Main._fetch_map): `p_share` of them are here.
+func fetching(p_share: float, what: String) -> void:
+	share = p_share
+	_shown = minf(_shown, share)
+	_stage.text = what
+
+
+## Buttons under the bar: [[id, text], ...], none for an empty list. A tap emits `chosen`.
+func offer(ways: Array) -> void:
+	var ids := ways.map(func(way: Array) -> String: return String(way[0]))
+	if _ways.get_meta(&"ids", []) == ids:
+		return
+	_ways.set_meta(&"ids", ids)
+	UIUtil.clear(_ways)
+	_ways.visible = not ways.is_empty()
+	for way: Array in ways:
+		var b := UIUtil.button(String(way[1]), &"PrimaryButton" if way == ways[0] else &"", Vector2(210, 60))
+		b.pressed.connect(func() -> void: chosen.emit(StringName(way[0])))
+		_ways.add_child(b)
 
 
 ## The map is `p_share` built (0 to 1); `what` is what is being done now.
@@ -159,8 +190,14 @@ func clear() -> void:
 	_art.texture = null
 
 
-## The picture of a map: its own, one for every guild's hall, "" when there is none.
+## The picture of a map: its own, one for every guild's hall, "" when there is none or it is
+## still on its way to this device (PackWait).
 static func picture_of(zone_id: StringName) -> String:
+	var path := picture_path(zone_id)
+	return path if path != "" and PackWait.here([path]) else ""
+
+
+static func picture_path(zone_id: StringName) -> String:
 	var path := ART % ("guild_hall" if GuildHallData.is_hall(zone_id) else String(zone_id))
 	return path if ResourceLoader.exists(path) else ""
 
