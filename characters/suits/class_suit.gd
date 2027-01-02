@@ -26,7 +26,7 @@ const BONES := {
 const SKINS := [[Color("e9bba4"), Color("dcc0b0"), Color("d6c2ba"), Color("ab6038")], [Color("efbfa8"), Color("dcc2ba"), Color("cd7c50"), Color("c6855f")]]
 
 ## Where a suit ends at the neck of each body, in its outfit area (the vertex colour's red).
-const EDGES := [[0.42, 0.2, 0.42, 0.42], [0.42, 0.42, 0.42, 0.42]]
+const EDGES := [[0.42, 0.08, 0.42, 0.42], [0.42, 0.42, 0.42, 0.42]]
 ## Headgear is cut for one head (see skull) and worn on each body's own, hair and all:
 ## [gender][body] = [the head's middle from its bone, how wide it is, how tall], of that one.
 const HEADS := [
@@ -89,7 +89,8 @@ static func dress(mat: ShaderMaterial, cls: String, look: Dictionary, coat := tr
 	mat.set_shader_parameter("suit_edge", EDGES[g][body])
 	if body > 0:
 		mat.set_shader_parameter("look_mask", load(ChibiLook.mask_path(look, g)))
-		mat.set_shader_parameter("suit_hair", true)
+		# (The silver one's mask takes the nape of his old scarf for hair; his own is cropped.)
+		mat.set_shader_parameter("suit_hair", not (g == 0 and body == 1))
 
 
 ## A place on the head headgear is cut for: [param deg] round it (0 the brow, 90 the hero's
