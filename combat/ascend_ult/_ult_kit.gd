@@ -48,6 +48,9 @@ static func facing(caster: Node3D) -> Vector3:
 	if caster is Rival:
 		var yaw := float((caster as Rival)._yaw)
 		return Vector3(sin(yaw), 0.0, cos(yaw))
+	if caster is RemotePlayer:
+		var yaw := float((caster as RemotePlayer)._facing)
+		return Vector3(sin(yaw), 0.0, cos(yaw))
 	var f := flat(-caster.global_basis.z)
 	return f.normalized() if f.length() > 0.001 else Vector3.FORWARD
 
@@ -80,6 +83,8 @@ static func caster_ok(who: Variant, field: Variant, zone: StringName) -> bool:
 		return not (caster as Rival).duel_over and caster.get_parent() == field
 	if caster is Companion:
 		return (caster as Companion).ult_ok(field as Node)
+	if caster is RemotePlayer:
+		return caster.get_parent() == field
 	return true
 
 
@@ -94,10 +99,14 @@ static func valid(caster: Node3D, by_hero: bool, node: Variant) -> bool:
 
 
 ## Everyone the caster may strike: the hero's live mobs (an unopened castle gate never), an
-## AI's own targets (Rival._targets: the hero, its summons, the other side's fighters).
+## AI's own targets (Rival._targets: the hero, its summons, the other side's fighters), and
+## whom another real player's blows seem to meet (ChaturGhost.foes).
 static func foes(caster: Node3D, by_hero: bool) -> Array:
 	var out: Array = []
 	if not is_instance_valid(caster) or not caster.is_inside_tree():
+		return out
+	if caster is RemotePlayer:
+		out.assign(ChaturGhost.foes(caster as RemotePlayer))
 		return out
 	if by_hero:
 		for node in caster.get_tree().get_nodes_in_group("mobs"):
@@ -139,8 +148,11 @@ static func strike(skill: Dictionary, fx: Dictionary) -> Dictionary:
 ## One blow of [param mult] (a share of the whole) on [param foe]. The hero's goes through
 ## Hero._deal (kill credit, drops, the coliseum's and online duels' PvpProxy, burn / slow /
 ## stun / marks); an AI's through Rival._hit (war scale, BurstGuard, marks), the slow and
-## the stun on what can take them.
+## the stun on what can take them. Another real player's is only seen here: their own game
+## deals it.
 static func deal(caster: Node3D, by_hero: bool, foe: Node3D, mult: float, color: Color, blow: Dictionary) -> void:
+	if caster is RemotePlayer:
+		return
 	var fx: Dictionary = blow.get("fx", {})
 	if by_hero:
 		if caster is Hero:

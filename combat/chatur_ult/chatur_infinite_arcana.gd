@@ -70,16 +70,28 @@ func _process(delta: float) -> void:
 		_closed = true
 		if is_instance_valid(scene):
 			scene.call("close_over", _spots())
+	if cosmetic and is_instance_valid(scene) and clock >= IceFire.SHUT and clock < IceFire.HIT:
+		_hide_blocks()
 	if shown and not _roared and clock >= IceFire.FALL:
 		_roared = true
 		Kit.sound(own, mid, &"fire", -5.0)
 		Kit.sound(own, mid, &"wind", -4.0)
 
 
+## Another player's: the ice that holds a shared monster here comes from the map's host; its
+## block waits under the mountain as it does for the mage.
+func _hide_blocks() -> void:
+	for foe in live_foes():
+		var hold := IceHold.on(foe) if foe is Mob else null
+		if hold and not _held.any(func(r: WeakRef) -> bool: return r.get_ref() == foe) and bool(scene.call("holds", foe.global_position)):
+			hold.call("cover", IceFire.HIT - clock)
+			_held.append(weakref(foe))
+
+
 ## The closing ice holds whom it strikes; the later blows never renew it.
 func _blow(foe: Node3D, share: float, fx: Dictionary) -> void:
 	super._blow(foe, share, fx)
-	if waves_done != SHUTS or finished or not Kit.valid(caster, by_hero, foe) or not foe.has_method("ice_hold"):
+	if cosmetic or waves_done != SHUTS or finished or not Kit.valid(caster, by_hero, foe) or not foe.has_method("ice_hold"):
 		return
 	# Its own block shows when the mountain round it is gone; the hero always sees its own.
 	var under := is_instance_valid(scene) and not (foe is Hero) and bool(scene.call("holds", foe.global_position))

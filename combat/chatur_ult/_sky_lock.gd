@@ -184,7 +184,7 @@ func _follow() -> void:
 		var foe: Variant = _foes[i]
 		if _feet[i].w < clock:
 			continue
-		if not is_instance_valid(foe) or not bool(_alive.call(foe)):
+		if not is_instance_valid(foe) or (_alive.is_valid() and not bool(_alive.call(foe))):
 			_feet[i].w = clock
 			continue
 		var at := Kit.hit_point(foe)

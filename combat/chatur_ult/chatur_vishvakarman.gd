@@ -22,8 +22,6 @@ const DROP := 0.14
 ## It falls apart so long after the salvo.
 const APART := 0.45
 
-## Another player's, seen here only: it strikes nobody (their own game does).
-var cosmetic := false
 var form: WalkingFort
 var _laid := 0
 var _marks: Array[Node3D] = [null, null, null, null]
@@ -44,16 +42,6 @@ func _begin(who: Node3D, data: Dictionary, aim: Vector3, target: Node3D, hero_si
 		_drums(-0.4)
 
 
-func begin_ghost(body: RemotePlayer, data: Dictionary) -> void:
-	cosmetic = true
-	_begin(body, data, body.global_position, null, true, 0.0)
-
-
-func _blow(foe: Node3D, share: float, fx: Dictionary) -> void:
-	if not cosmetic:
-		super._blow(foe, share, fx)
-
-
 ## Whoever is in reach now: the ones it has struck before first, then the nearest.
 func live_foes() -> Array[Node3D]:
 	var out: Array[Node3D] = []
@@ -61,7 +49,7 @@ func live_foes() -> Array[Node3D]:
 		return out
 	var from := Kit.flat(caster.global_position)
 	var near: Array = []
-	for foe: Node3D in (WalkingFort.ghost_foes(caster) if cosmetic else Kit.foes(caster, by_hero)):
+	for foe: Node3D in Kit.foes(caster, by_hero):
 		var d := Kit.flat(foe.global_position - from).length()
 		if d <= ChaturSkillData.REACH + Kit.body(foe):
 			near.append([d - (100.0 if dealt.has(foe.get_instance_id()) else 0.0), foe])
@@ -245,7 +233,7 @@ func _draw_stamp(live: Array[Node3D]) -> void:
 	for foe in live:
 		fx.puff(Fx.DUST, foe.global_position + Vector3.UP * 0.2, 0.8, 0.5, 0.05)
 		# Common monsters are thrown up; what holds its ground (SkillFeel.resists) does.
-		if by_hero and not cosmetic and foe is Mob and not SkillFeel.resists(foe as Mob):
+		if by_hero and foe is Mob and not SkillFeel.resists(foe as Mob):
 			SkillFeel.launch(caster, foe as Mob, Kit.flat(foe.global_position - at).normalized(), 0.85, false)
 	Kit.sound(own, at, SkillSound._or(&"mech_bomb", &"hit_physical"), -1.0)
 	_shake(0.7, 0.35)

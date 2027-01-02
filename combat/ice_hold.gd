@@ -185,6 +185,11 @@ func _chill(delta: float) -> void:
 		now.custom_step(delta)
 
 
+## Something stands over its block for [param seconds] yet: the block shows after them.
+func cover(seconds: float) -> void:
+	_cover = maxf(_cover, _age + seconds)
+
+
 ## What stood over its block is gone before its time: the block shows.
 func uncover() -> void:
 	_cover = minf(_cover, _age)

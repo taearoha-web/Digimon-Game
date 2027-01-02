@@ -183,8 +183,10 @@ static func ring_guard(victim: Variant) -> float:
 	return 1.0 - float(RING_GUARD.get(ring_count(level_of(victim)), 0.0))
 
 
-## The body's HeroVisual (hero, companion, rival), or null.
+## The body's HeroVisual (hero, companion, rival, another real player), or null.
 static func visual_of(unit: Variant) -> HeroVisual:
+	if unit is RemotePlayer:
+		return (unit as RemotePlayer).visual
 	if unit is Hero or unit is Companion:
 		return unit.visual as HeroVisual
 	if unit is Rival and (unit as Rival)._rv:

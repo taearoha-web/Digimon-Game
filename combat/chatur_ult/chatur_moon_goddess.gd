@@ -34,7 +34,8 @@ func _begin(who: Node3D, data: Dictionary, aim: Vector3, target: Node3D, hero_si
 	# Whom it strikes is settled at each cut (live_foes), not at the release.
 	_foes.clear()
 	marked.clear()
-	who.set_meta(ChaturSkillData.CLOSE_IN, CLOSE_IN)
+	if not cosmetic:
+		who.set_meta(ChaturSkillData.CLOSE_IN, CLOSE_IN)
 	if not shown and Dance.of(who) != null:
 		Dance.of(who).leave()
 

@@ -45,6 +45,8 @@ static func size_of(who: Node3D, data: Dictionary) -> float:
 	var rank := 1
 	if who is Hero:
 		rank = maxi(1, Game.effective_rank(data))
+	elif who is RemotePlayer:
+		rank = 3
 	elif who.has_method("skill_rank"):
 		rank = int(who.call("skill_rank", data))
 	return Summon.size_for_rank(rank)

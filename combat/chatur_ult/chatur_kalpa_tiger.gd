@@ -293,7 +293,7 @@ func _finale() -> void:
 	super()
 	Kit.sound(own, at, &"shield_quake", -2.0)
 	# Thrown by the game's own rules: bosses and gates stand, a war's limits hold.
-	if star != null and Kit.valid(caster, by_hero, star):
+	if star != null and not cosmetic and Kit.valid(caster, by_hero, star):
 		var dir := Kit.flat(star.global_position - caster.global_position)
 		if star is Mob and not SkillFeel.resists(star as Mob) and dir.length() > 0.05:
 			SkillFeel.launch(caster, star as Mob, dir.normalized(), 1.0, false)

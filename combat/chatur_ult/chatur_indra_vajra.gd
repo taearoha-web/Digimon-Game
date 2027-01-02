@@ -345,7 +345,7 @@ func _nearest(foes: Array[Node3D], first: Node3D = null) -> Array[Node3D]:
 
 ## Its caster's own target when that is in reach, else the nearest foe there.
 func _choose(reach: float) -> WeakRef:
-	var target: Variant = caster.get("_victim" if caster is Rival else "target")
+	var target: Variant = ChaturGhost.target(caster as RemotePlayer, reach) if cosmetic else caster.get("_victim" if caster is Rival else "target")
 	if caster is Rival and not is_instance_valid(target):
 		target = (caster as Rival).hero
 	if is_instance_valid(target) and Kit.valid(caster, by_hero, target) and _gap(target) <= reach and target in Kit.foes(caster, by_hero):
@@ -475,6 +475,11 @@ func _frame(k: float, far := CAMERA_BACK) -> void:
 	if plate != null and is_instance_valid(plate):
 		plate.position.y += PLATE_LIFT * k - _plate_lift
 		_plate_lift = PLATE_LIFT * k
+
+
+## How high the name of another real player stands over their giant now (RemotePlayer).
+func plate_lift() -> float:
+	return PLATE_LIFT if shown and clock > 0.2 and clock < BREAK else 0.0
 
 
 ## The foes the giant hides from the player's camera, near enough to matter.

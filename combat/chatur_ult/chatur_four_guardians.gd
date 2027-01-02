@@ -62,6 +62,7 @@ var _goal := Vector3.ZERO
 var _rear_from := Vector3.ZERO
 var _guarded: Array[Node3D] = []
 var _count_in := 0.0
+var _blow_in := 0.0
 
 
 static func warm() -> void:
@@ -69,13 +70,13 @@ static func warm() -> void:
 
 
 func _begin(who: Node3D, data: Dictionary, aim: Vector3, target: Node3D, hero_side: bool, mult: float) -> void:
-	ward = CoilWard.raise(self, who, hero_side, String(data.get("name", "")))
+	ward = CoilWard.picture(self, who) if cosmetic else CoilWard.raise(self, who, hero_side, String(data.get("name", "")))
 	ward.on_blow = _on_blow
 	center = Kit.flat(who.global_position)
 	_slow_center = center
 	super(who, data, aim, target, hero_side, mult)
 	_guarded = ward.guarded()
-	if own or VfxBudget.quality() > 0:
+	if own or cosmetic or VfxBudget.quality() > 0:
 		Kit.with_room(own, _open_orbit)
 
 
@@ -99,6 +100,8 @@ func _process(delta: float) -> void:
 		return
 	ward.tick(delta)
 	_follow(delta)
+	if cosmetic:
+		_guess_blows(delta)
 	_think_bite(delta)
 	if is_instance_valid(_dragon):
 		_bend(delta)
@@ -408,6 +411,18 @@ func _on_blow(_unit: Node, source: Node, _nothing: bool) -> void:
 		_hit_next = (_hit_next + 1) % _hits.size()
 		if own:
 			_voice(&"defend", -13.0, 1.15)
+
+
+## Another real player's: who strikes them is known to their game alone. Whoever is in a fight
+## close to them seems to (this hero too, when it is their opponent).
+func _guess_blows(delta: float) -> void:
+	_blow_in -= delta
+	if _blow_in > 0.0 or not is_instance_valid(caster):
+		return
+	_blow_in = 0.7
+	for foe: Node3D in Kit.foes(caster, by_hero):
+		if Kit.flat(foe.global_position - caster.global_position).length() <= 4.5 + Kit.body(foe) and ChaturGhost.in_fight(foe):
+			_on_blow(caster, foe, false)
 
 
 func _think_bite(delta: float) -> void:

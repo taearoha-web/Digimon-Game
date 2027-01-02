@@ -42,6 +42,7 @@ const LOD_NEAR := 18.0
 const LOD_FAR := 34.0
 ## Running above this ground speed (m/s).
 const RUN_SPEED := 0.6
+const WarGod := preload("res://combat/chatur_ult/_war_god.gd")
 
 var id := ""
 ## The player's latest dictionary (Online.players()).
@@ -184,7 +185,7 @@ func apply_state(p: Dictionary) -> void:
 		max_hp = maxi(1, Online.num(p.get("max_hp", max_hp), max_hp))
 		hp = clampi(Online.num(p.get("hp", hp), hp), 0, max_hp)
 		_bar.set_ratio(float(hp) / float(max_hp))
-		_bar.visible = hp < max_hp or in_party
+		_bar.visible = (hp < max_hp or in_party) and not has_meta("star_airborne")
 	if p.has("anim"):
 		_set_anim(str(p.anim))
 	if p.has("mount"):
@@ -331,6 +332,11 @@ func _process(delta: float) -> void:
 	else:
 		visual.play("Idle")
 	_hover(delta)
+	# The name keeps clear of what they have become (a hovering lord, the four-armed giant).
+	var giant := WarGod.of(self)
+	var high := maxf(RavenForm.hover(self), float(giant.call("plate_lift")) if giant != null else 0.0)
+	if absf(_lift - high) > 0.005:
+		_raise(lerpf(_lift, high, 1.0 - exp(-8.0 * delta)))
 
 
 ## Flying wings lift it a little with a gentle bob, like the hero.
@@ -364,6 +370,8 @@ func _set_anim(a: String) -> void:
 		visual.play("Idle")
 	if a == "dead":
 		_get_off()
+		_raise(0.0)
+		visual.position.y = 0.0
 		visual.hold_last_frame("Death_A")
 	elif a == "attack":
 		_attack_left = _attack_every
@@ -373,7 +381,13 @@ func _set_anim(a: String) -> void:
 		if skill.is_empty():
 			visual.action("Spellcast_Shoot")
 		else:
-			visual.skill_action(skill, clampf(float(skill.get("hit_delay", 0.35)), 0.05, 1.5))
+			var chatur := ChaturSkillData.is_chatur(skill)
+			visual.skill_action(skill, float(skill.hit_delay) + INTERP_DELAY if chatur else clampf(float(skill.get("hit_delay", 0.35)), 0.05, 1.5))
+			# A จตุรเทพ skill: its whole scene is seen here too (cosmetic).
+			if chatur:
+				ChaturGhost.cast(self, skill)
+			else:
+				RavenForm.struck(self)
 			if SacredSanctuary.is_skill(skill):
 				SacredSanctuary.open(self, skill, false, float(skill.get("hit_delay", 0.8)))
 			if ParasolBeam.is_beam(skill):
@@ -381,9 +395,6 @@ func _set_anim(a: String) -> void:
 			# ★300 three_realms_fist: their fighter turns into ทศกัณฐ์ here too (cosmetic).
 			if ThotsakanForm.handles(skill):
 				ThotsakanForm.begin(self, skill, true, clampf(float(skill.get("hit_delay", 0.35)), 0.05, 1.5))
-			# The Mechanic's Chatur skill: their walking fortress is seen here too (cosmetic).
-			if String(skill.id) == WalkingFort.ID:
-				WalkingFort.ghost(self, skill, clampf(float(skill.get("hit_delay", 0.35)), 0.05, 1.5))
 
 
 func _attack_once() -> void:
@@ -392,6 +403,7 @@ func _attack_once() -> void:
 	ThotsakanForm.swing_on(self)
 	var clip := WalkingFort.gesture(self, String(_attack_anims[_combo % _attack_anims.size()]))
 	WalkingFort.show_gun(self)
+	RavenForm.struck(self)
 	_combo += 1
 	visual.action(clip, 1.2)
 
@@ -418,6 +430,12 @@ func _get_off() -> void:
 
 func is_riding() -> bool:
 	return mount != null
+
+
+## Off for a skill's scene (the war god, the raven's ride); their own game's next word on the
+## mount puts them back on it.
+func dismount() -> void:
+	_get_off()
 
 
 func _raise(lift: float) -> void:

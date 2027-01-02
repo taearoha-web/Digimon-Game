@@ -441,7 +441,7 @@ static func visual_of(caster: Node3D) -> HeroVisual:
 		return (caster as Companion).visual
 	if caster is Rival and is_instance_valid((caster as Rival)._rv):
 		return (caster as Rival)._rv.hero_visual
-	return null
+	return (caster as RemotePlayer).visual if caster is RemotePlayer else null
 
 
 ## Copies of the figure's solid meshes (posed by its own skeleton) in the shade's black.

@@ -96,6 +96,9 @@ static func others(list: Array) -> int:
 ## Calls the fox of [param caster] out of its gate at [param from]; it lands at [param to]. An
 ## earlier one leaves. [param whole]: the skill's whole multiplier on one foe, all told.
 static func call_fox(caster: Node3D, field: Node, skill: Dictionary, whole: float, from: Vector3, to: Vector3) -> Node3D:
+	if caster is RemotePlayer:
+		# Another real player's: seen here only. (The state frames carry no rank: a middling size.)
+		return GhostFox.call_fox(caster as RemotePlayer, field, Summon.size_for_rank(3), from, to)
 	var id := String(skill.get("id", ""))
 	var list: Array = caster.get("_summons")
 	for old in list.duplicate():
@@ -375,7 +378,7 @@ func _strike(kind: String, foe: Node3D) -> void:
 		return
 	hit[id] = true
 	hurt(foe, float(SHARE[kind]), kind)
-	if kind == "tails" and _valid(foe) and foe.has_method("apply_slow"):
+	if kind == "tails" and not body is GhostFox and _valid(foe) and foe.has_method("apply_slow"):
 		foe.call("apply_slow", float(ChaturSkillData.FX[&"summoner"][0].slow))
 
 
@@ -468,6 +471,8 @@ func hurt(foe: Node3D, share: float, kind: String) -> void:
 	var id := foe.get_instance_id()
 	dealt[id] = float(dealt.get(id, 0.0)) + share
 	struck.emit(kind, foe, share)
+	if body is GhostFox:
+		return
 	var of_bite := share / float(Summon.KINDS[KIND].hit_share)
 	if hostile:
 		var m := body as SummonMob
@@ -572,7 +577,7 @@ func _face_now(dir: Vector3) -> void:
 
 
 func _bar(on: bool) -> void:
-	if not hostile:
+	if body is Summon:
 		(body as Summon)._bar.visible = on
 
 
