@@ -113,7 +113,7 @@ static func palette(p_cls: String) -> Dictionary:
 		"defender":
 			p.merge({"deep": Color("6f86ad"), "pale": Color.WHITE, "bone": Color("5a6f96")}, true)
 		"gunslinger":
-			p.merge({"bone": Color("23262e"), "deep": Color("3a4048")}, true)
+			p.merge({"c": Color("fff02a"), "bone": Color("1f2a3f"), "deep": Color("2d3c58"), "leaf": Color("7d95b4")}, true)
 		"mechanic":
 			p.merge({"g": Color("ffb84a"), "rim": Color("ffc978")}, true)
 		"priest":
@@ -443,7 +443,7 @@ static func _seraph(b: Dictionary, p: Dictionary, i: int) -> void:
 			_gold_arm(b, [Vector3.ZERO, Vector3(0.2, 0.36, 0), top], 0.04)
 			for k in 5:
 				var f := k / 4.0
-				_plume(b, p, top.lerp(Vector3(0.05, 0.1, 0), f) + Vector3(0, 0, 0.014 * k), lerpf(-0.12, 0.78, f), lerpf(2.2, 1.35, f) + 0.15 * sin(f * PI), 0.44, 0.06, soft, amber, 7, 0, 0.42, 0.0, Color.WHITE)
+				_plume(b, p, top.lerp(Vector3(0.05, 0.1, 0), f) + Vector3(0, 0, 0.014 * k), lerpf(0.04, 0.84, f), lerpf(2.2, 1.35, f) + 0.15 * sin(f * PI), 0.44, 0.06, soft, amber, 7, 0, 0.42, 0.0, Color.WHITE)
 		2:
 			var low := Vector3(0.5, -0.4, 0.0)
 			_gold_arm(b, [Vector3.ZERO, Vector3(0.28, -0.16, 0), low], 0.04)
@@ -477,11 +477,11 @@ static func _spirit(b: Dictionary, p: Dictionary, i: int) -> void:
 		var tail := _plume(b, p, Vector3(0.4, -0.9, 0.06), 2.6, 2.3, 0.24, -0.3, p.c, TRIM, 10)
 		_oval(b, tail[tail.size() - 1], 0.1, 0.1, p.core, true)
 		return
-	_lobe(b, p, Vector3(0.06, 0.1, 0.0), 0.5, 3.0, 1.0, p.c.lerp(p.deep, 0.2))
-	_lobe(b, p, Vector3(0.08, 0.06, 0.015), 0.98, 3.2, 1.2, p.c)
-	_lobe(b, p, Vector3(0.1, 0.02, 0.03), 1.45, 2.5, 1.05, p.c.lerp(p.g, 0.3))
-	_gold_arm(b, [Vector3.ZERO, Vector3(0.42, 0.42, -0.05)], 0.05)
-	_jewel(b, Vector3(0.42, 0.42, -0.1), 0.19, (p.c as Color).lerp(Color("a8fff2"), 0.6))
+	_lobe(b, p, Vector3(0.5, 0.4, 0.0), 0.58, 2.6, 0.96, p.c.lerp(p.deep, 0.2))
+	_lobe(b, p, Vector3(0.36, 0.26, 0.015), 1.02, 2.9, 1.16, p.c)
+	_lobe(b, p, Vector3(0.18, 0.1, 0.03), 1.48, 2.45, 1.05, p.c.lerp(p.g, 0.3))
+	_gold_arm(b, [Vector3.ZERO, Vector3(0.52, 0.42, -0.05)], 0.05)
+	_jewel(b, Vector3(0.52, 0.42, -0.1), 0.19, (p.c as Color).lerp(Color("a8fff2"), 0.6))
 
 
 static func _lobe(b: Dictionary, p: Dictionary, root: Vector3, a: float, l: float, w: float, color: Color) -> void:
@@ -761,19 +761,22 @@ static func _wb_ring(b: Dictionary, at: Vector3, r: float, w: float, color: Colo
 	_ribbon(b, pts, ws, ws, color, color, true)
 
 
+## The talons stand off a gold arm at each shoulder, clear of the head between them.
 static func _obsidian_crest(b: Dictionary, p: Dictionary) -> void:
+	var hand := Vector3(0.86, 0.34, 0.0)
 	for k in 3:
 		var f := k / 2.0
-		var a := lerpf(0.0, 0.62, f)
-		var l := lerpf(1.95, 1.5, f)
-		var root := Vector3(0.1 + 0.2 * f, 0.1, 0.03 + 0.012 * k)
+		var a := lerpf(0.26, 0.92, f)
+		var l := lerpf(1.95, 1.55, f)
+		var root := hand + Vector3(-0.06 + 0.06 * f, 0.0, 0.03 + 0.012 * k)
 		var d := _dir(a)
 		_lay(b, Star500WingArt._talon_pts(l * 1.05, 0.5), root - d * 0.04, a, 0.002, p.rim, true)
 		_lay(b, Star500WingArt._talon_pts(l, 0.36), root, a, 0.05, p.c if k % 2 == 0 else p.pale)
 		_vein(b, root + d * l * 0.12, root + d * l * 0.78, 0.035, p.rim, 0.06)
-	_wb_plume(b, Vector3(0.3, 0.12, -0.02), 1.12, 2.45, 0.92, -0.42, 1, [WB_GOLD, p.pale, p.c, p.rim, Color("ff7a5c")], 11, 0.26)
+	_wb_plume(b, hand + Vector3(-0.1, -0.06, -0.02), 1.32, 2.2, 0.86, -0.42, 1, [WB_GOLD, p.pale, p.c, p.rim, Color("ff7a5c")], 11, 0.26)
+	_gold_arm(b, [Vector3.ZERO, Vector3(0.44, 0.1, -0.02), hand], 0.055)
 	for z in [-0.1, 0.1]:
-		var at := Vector3(0.42, 0.3, z)
+		var at := hand + Vector3(0.0, 0.06, z)
 		_lay(b, Star500WingArt._diamond_pts(0.62, 0.42), at + Vector3(0, -0.24, 0), 0.0, 0.03, WB_GOLD)
 		_lay(b, Star500WingArt._diamond_pts(0.44, 0.26), at + Vector3(0, -0.16, signf(z) * 0.03), 0.0, 0.03, p.rim, true)
 
@@ -781,7 +784,7 @@ static func _obsidian_crest(b: Dictionary, p: Dictionary) -> void:
 static func _obsidian_mantle(b: Dictionary, p: Dictionary) -> void:
 	for k in 4:
 		var f := k / 3.0
-		var a := lerpf(1.12, 2.05, f)
+		var a := lerpf(1.26, 2.12, f)
 		var l := lerpf(2.85, 1.75, f)
 		var root := Vector3(0.05 + 0.18 * f, 0.0, 0.01 * k)
 		_wb_plume(b, root, a, l, 0.56, 0.1, 1, [p.rim, p.pale, p.c, p.rim, Color("ff7a5c")], 8, 0.22)
@@ -791,22 +794,27 @@ static func _obsidian_mantle(b: Dictionary, p: Dictionary) -> void:
 static func _flame_mantle(b: Dictionary, p: Dictionary) -> void:
 	for k in 5:
 		var f := k / 4.0
-		var a := lerpf(1.0, 2.0, f)
+		var a := lerpf(1.24, 2.15, f)
 		var l := lerpf(2.8, 1.6, f)
 		var root := Vector3(0.05 + 0.18 * f, 0.0, 0.01 * k)
 		_plume(b, p, root, a, l, 0.52, 0.0, EMBER, TIGER_GOLD, 9, 2, 0.3, 0.06 if k % 2 == 0 else -0.06)
 
 
+## The flames stand off a gold arm at each shoulder and lean away: from behind, the head and
+## the tiger over it are in the open between the two fans.
 static func _flame_crest(b: Dictionary, p: Dictionary) -> void:
+	var hand := Vector3(0.92, 0.42, 0.0)
+	var root := func(f: float) -> Vector3: return hand.lerp(Vector3(0.62, 0.2, 0.0), f)
 	for k in 4:
 		var f := (k + 0.5) / 4.0
-		_lay(b, Star500WingArt._leaf_pts(lerpf(1.75, 1.05, f), 0.4), Vector3(0.1 + 0.3 * f, 0.08, 0.03 + 0.012 * k), lerpf(-0.05, 1.4, f), 0.02, EMBER)
+		_lay(b, Star500WingArt._leaf_pts(lerpf(1.75, 1.15, f), 0.4), (root.call(f) as Vector3) + Vector3(0, 0, 0.03 + 0.012 * k), lerpf(0.34, 1.5, f), 0.02, EMBER)
 	for k in 5:
 		var f := k / 4.0
-		_plume(b, p, Vector3(0.1 + 0.3 * f, 0.08, 0.012 * k), lerpf(-0.05, 1.4, f), lerpf(2.2, 1.2, f) + 0.2 * sin(f * PI), 0.54, 0.0, EMBER, TIGER_GOLD, 9, 2, 0.3, 0.06 if k % 2 == 0 else -0.06)
+		_plume(b, p, (root.call(f) as Vector3) + Vector3(0, 0, 0.012 * k), lerpf(0.34, 1.5, f), lerpf(2.2, 1.35, f) + 0.2 * sin(f * PI), 0.54, 0.0, EMBER, TIGER_GOLD, 9, 2, 0.3, 0.06 if k % 2 == 0 else -0.06)
+	_gold_arm(b, [Vector3.ZERO, Vector3(0.46, 0.14, -0.02), hand], 0.06)
 	for s in [0, 1]:
-		_kranok(b, Vector3(0.22 + 0.26 * s, 0.2 + 0.02 * s, -0.05), 0.35 + 0.75 * s, 0.5, 1.0)
-	_jewel(b, Vector3(0.3, 0.22, -0.09), 0.13, EMBER)
+		_kranok(b, hand + Vector3(-0.1 + 0.2 * s, 0.02 - 0.06 * s, -0.05), 0.35 + 0.75 * s, 0.5, 1.0)
+	_jewel(b, hand + Vector3(0.0, -0.02, -0.09), 0.13, EMBER)
 
 const TRIM := Color("ffc93c")
 const FIRE := Color("ff9a3c")
@@ -958,7 +966,7 @@ static func _arm(b: Dictionary, p: Dictionary, elbow: Vector3, wrist: Vector3, t
 		var f := k / 3.0
 		var at := wrist.lerp(elbow, f * 1.6) if f < 0.625 else elbow.lerp(Vector3(0.06, 0.04, 0), (f - 0.625) / 0.375)
 		for z: float in ([-thick - 0.02, thick + 0.02] if lit else [thick + 0.02]):
-			_wb_plume(b, at + Vector3(0, 0.03, z * (1.0 + 0.12 * k)), lerpf(1.75, 2.75, f), lerpf(0.72, 0.5, f), 0.36, 0.0, 0, [TRIM, p.deep, p.c], 5, 0.3, 0.0, 0.025)
+			_wb_plume(b, at + Vector3(0, 0.03, z * (1.0 + 0.12 * k)), lerpf(1.75, 2.75, f), lerpf(0.72, 0.5, f), 0.36, 0.0, 0, [TRIM, p.deep, p.get("leaf", p.c)], 5, 0.3, 0.0, 0.025)
 	if lit:
 		for z in [-thick * 0.8, thick * 0.8]:
 			StarGearArt._line(b, [Vector3(0, 0, z), elbow + Vector3(0, 0, z), wrist + Vector3(0, 0, z)], thick * 0.35, p.rim, true)

@@ -517,8 +517,8 @@ static func _hat_arcana(b: Dictionary, at: Vector3, t: Basis, q: Dictionary) -> 
 	var y := -0.01
 	var r := 0.186
 	for k in 5:
-		var tall := [0.085, 0.062, 0.052, 0.045, 0.04][k] as float
-		var next := r * [0.72, 0.72, 0.7, 0.68, 0.6][k] as float
+		var tall := [0.072, 0.048, 0.038, 0.031, 0.026][k] as float
+		var next := r * [0.74, 0.74, 0.72, 0.7, 0.62][k] as float
 		var c := R.cut(at, [Vector4(y + tall, next, next, 0), Vector4(y + tall * 0.55, lerpf(next, r, 0.7), lerpf(next, r, 0.7), 0), Vector4(y, r, r, 0)], -180.0, 180.0, 0, 0.0, Callable(), t)
 		R.cloth(b, c, [[0.0, q.deep], [1.0, q.main]], 16, 2, null, 0.0)
 		R.band(b, at + t * Vector3(0, y, 0), t, Vector2(r, r), [[0.016, -0.004], [0.002, 0.012], [-0.014, 0.0]], [q.metal, q.metal, q.metal], 18)
@@ -527,11 +527,11 @@ static func _hat_arcana(b: Dictionary, at: Vector3, t: Basis, q: Dictionary) -> 
 			var deg := 360.0 * j / n
 			if k == 0 and j == 0:
 				continue
-			R.leaf(b, at + t * Vector3(sin(deg_to_rad(deg)) * (r + 0.008), y + 0.004, cos(deg_to_rad(deg)) * (r + 0.008)), t * R.turned(deg, -12.0), tall * 0.95, r * 0.42, "flame", q.metal, [q.gem2, q.second] if j % 2 == 0 else [q.metal, q.metal], -0.004, 0.2, 0.0, 0.0, 2, 0.26)
+			R.leaf(b, at + t * Vector3(sin(deg_to_rad(deg)) * (r + 0.008), y + 0.004, cos(deg_to_rad(deg)) * (r + 0.008)), t * R.turned(deg, -12.0), tall * 1.05, r * 0.42, "flame", q.metal, [q.gem2, q.second] if j % 2 == 0 else [q.metal, q.metal], -0.004, 0.2, 0.0, 0.0, 2, 0.26)
 		y += tall
 		r = next
-	R.tube(b, [at + t * Vector3(0, y - 0.005, 0), at + t * Vector3(0, y + 0.03, 0), at + t * Vector3(0, y + 0.12, 0)], [r * 1.25, r * 0.7, 0.003], [q.metal, q.metal], 8)
-	Weaver.star(b, at + t * Vector3(0, y + 0.15, 0), t, 0.05, 8, q.metal, false, 0.34, 0.3, 1.5)
+	R.tube(b, [at + t * Vector3(0, y - 0.005, 0), at + t * Vector3(0, y + 0.022, 0), at + t * Vector3(0, y + 0.075, 0)], [r * 1.25, r * 0.7, 0.003], [q.metal, q.metal], 8)
+	Weaver.star(b, at + t * Vector3(0, y + 0.092, 0), t, 0.046, 8, q.metal, false, 0.34, 0.3, 1.5)
 	# Flames of gold at the temples.
 	for s: float in [-1.0, 1.0]:
 		for k in 3:

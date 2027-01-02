@@ -501,15 +501,15 @@ static func divine_piece(part: String, colors: Dictionary, side := 1.0) -> Node3
 
 # --- The ★ chatur regalia: Manimekhala, goddess of the sea and its rain ----------
 
-const SEA := Color("2fd6a8")
-const ABYSS := Color("0f5a5e")
-const LOTUS := Color("ff8fb4")
+const SEA := Color("ff7a66")
+const ABYSS := Color("1f5a96")
+const LOTUS := Color("2f9fd0")
 
 
-## The regalia's silks: aquamarine and pearl on gold, with the class's pink lotuses.
+## The regalia's silks: coral and pearl on gold, with lotuses the blue of her sea.
 static func chatur_palette() -> Dictionary:
 	return {"metal": ChaturGearArt.GA_GOLD, "edge": ChaturGearArt.GA_PEARL, "cloth": SEA, "gem": Color("7ae8ff"), "dark": ABYSS,
-		"glow": Color("b0ffe8"), "gold": Color("ffe9a8"), "tint": Color("a8ffe4")}
+		"glow": Color("ffd4c0"), "gold": Color("ffe9a8"), "tint": Color("ffc8b4")}
 
 
 ## One regalia piece: the class's own cut, with Thai gold flame-work, pearls and her jewel.

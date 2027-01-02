@@ -694,11 +694,11 @@ static func _mitre(b: Dictionary, q: Dictionary, at: Vector3, tilt: Basis, ring:
 			var out := tilt * Vector3(sin(a), 0, cos(a))
 			P.tress(b, ring.call(deg, 0.006, 0.2), (Vector3.UP - out * 0.14).normalized(), out, [0.17, 0.115, 0.1, 0.08, 0.064][k], [0.074, 0.054, 0.05, 0.044, 0.038][k], q.plate, q.plate, 0.0, 0.0, {"rows": 3, "rim": trim, "edge": 0.24, "crease": 0.2, "taper": 1.0})
 	P.stone(b, P.on(ring.call(0.0, 0.034, 0.21), tilt), Vector2.ZERO, Vector3(0.018, 0.028, 0.022), q.jewel, trim, "drop")
-	Tailor.turn(b, at + Vector3(0, 0.1, -0.02), tilt, [Vector2(0.036, 0.13), Vector2(0.05, 0.122), Vector2(0.044, 0.106), Vector2(0.044, 0.106), Vector2(0.062, 0.074), Vector2(0.076, 0.066), Vector2(0.074, 0.05), Vector2(0.074, 0.05), Vector2(0.104, 0.016), Vector2(0.12, 0.008), Vector2(0.112, -0.006)], [trim, trim.lightened(0.18), trim.darkened(0.12), q.plate, q.plate, trim.lightened(0.18), trim.darkened(0.12), q.low, q.low, trim.lightened(0.18), trim.darkened(0.15)], 12)
-	D.vajra(b, at + Vector3(0, 0.24, -0.032), tilt, 0.19, trim, q.plate, q.gem, 4, 6)
+	Tailor.turn(b, at + Vector3(0, 0.1, -0.02), tilt, [Vector2(0.036, 0.1), Vector2(0.052, 0.094), Vector2(0.046, 0.082), Vector2(0.046, 0.082), Vector2(0.064, 0.058), Vector2(0.079, 0.051), Vector2(0.076, 0.038), Vector2(0.076, 0.038), Vector2(0.106, 0.013), Vector2(0.122, 0.006), Vector2(0.114, -0.006)], [trim, trim.lightened(0.18), trim.darkened(0.12), q.plate, q.plate, trim.lightened(0.18), trim.darkened(0.12), q.low, q.low, trim.lightened(0.18), trim.darkened(0.15)], 12)
+	D.vajra(b, at + Vector3(0, 0.205, -0.03), tilt, 0.15, trim, q.plate, q.gem, 4, 6)
 	# The crossed vajra stands over the crown, not on the back of the hair.
-	_cross(b, q, at + tilt * Vector3(0, 0.25, -0.17), tilt * Basis(Vector3.BACK, PI * 0.25), 0.25)
-	K.arc(b, at + tilt * Vector3(0, 0.25, -0.17), tilt, 0.15, 0.018, 0.01, -180.0, 180.0, trim, 24)
+	_cross(b, q, at + tilt * Vector3(0, 0.165, -0.175), tilt * Basis(Vector3.BACK, PI * 0.25), 0.205)
+	K.arc(b, at + tilt * Vector3(0, 0.165, -0.175), tilt, 0.123, 0.016, 0.01, -180.0, 180.0, trim, 24)
 
 
 # --- The legs --------------------------------------------------------------------

@@ -9,8 +9,8 @@ const B := preload("res://characters/regalia/bloom_kit.gd")
 const F := preload("res://characters/regalia/gear_finish.gd")
 const NAME := "ฉัตรมณีเมขลา"
 
-const SEA := Color("0d5a80")
-const LAGOON := Color("18b4ac")
+const SEA := Color("d8503e")
+const LAGOON := Color("ff8a74")
 
 
 static func build(b: Dictionary, p: Dictionary, kind: String) -> bool:
@@ -19,7 +19,7 @@ static func build(b: Dictionary, p: Dictionary, kind: String) -> bool:
 	b.motif = GearedUmbrella.MOTIF
 	var s := GearedUmbrella.spec("chatur_umbrella_parasol")
 	var q := GearedUmbrella.palette("chatur_umbrella_parasol")
-	q.merge({"foam": F.pearl(Color("f4fffb")), "sea": F.satin(SEA), "lagoon": F.satin(LAGOON), "coral": F.gem(Color("ff7088"))})
+	q.merge({"foam": F.pearl(Color("f4fffb")), "sea": F.satin(SEA), "lagoon": F.satin(LAGOON), "coral": F.gem(Color("4fd8e6"))})
 	UmbrellaFrame.shaft(b, q, float(s.tip) - 0.5)
 	_tail(b, q)
 	_wave(b, q)

@@ -1041,7 +1041,7 @@ static func _heaven_crown(b: Dictionary, q: Dictionary) -> void:
 static func _maker_crown(b: Dictionary, q: Dictionary) -> void:
 	_band(b, q, q.steel)
 	_teeth(b, BROW - DEEP + LEAN * Vector3(0, 0.022, 0), RING, 128, 9, 0.05, 0.115, 0.08, [q.metal, q.metal], q.lining, q.edge)
-	var y := 0.07
+	var y := 0.068
 	for k in 3:
 		# Three cogs lying one on another, enamel between.
 		var r: float = [0.135, 0.1, 0.068][k]
@@ -1050,21 +1050,21 @@ static func _maker_crown(b: Dictionary, q: Dictionary) -> void:
 		for j in 8 - k:
 			var a := TAU * j / (8 - k)
 			K.blade(b, at + LEAN * Vector3(sin(a) * r * 0.94, 0.002, cos(a) * r * 0.94), LEAN * Vector3(sin(a), 0, cos(a)), LEAN * Vector3.UP, 0.03, 0.036, [q.metal, q.edge], null, {"shape": "tongue", "rows": 3, "ridge": 0.3})
-		y += 0.056
+		y += 0.045
 	var top := BROW + LEAN * Vector3(0, y, -0.01)
-	K.lathe(b, top, LEAN, [[0.19, 0.0, q.edge], [0.1, 0.012, q.metal], [0.085, 0.027, q.edge], [0.066, 0.018, q.metal], [0.06, 0.034, q.enamel], [0.0, 0.044, q.metal]], 10)
+	K.lathe(b, top, LEAN, [[0.115, 0.0, q.edge], [0.072, 0.013, q.metal], [0.062, 0.028, q.edge], [0.05, 0.019, q.metal], [0.045, 0.036, q.enamel], [0.0, 0.046, q.metal]], 10)
 	# The third glass, that sees how a thing is made.
 	var c := BROW + LEAN * Vector3(0, 0.105, HEAD.y + 0.012)
 	K.lathe(b, c, face(LEAN), [[0.018, 0.03, q.iron], [0.03, 0.037, q.edge], [0.018, 0.047, q.metal], [-0.02, 0.044, q.steel]], 12)
 	A.ball(b, c + LEAN * Vector3(0, 0, 0.014), LEAN, Vector3(0.032, 0.032, 0.02), [(q.gem as Color).lightened(0.5), q.gem], true, 10, 4)
-	var hub := BROW + LEAN * Vector3(0, 0.17, -0.14)
-	H.arc(b, hub, LEAN, 0.2, 0.034, 0.012, -140, 140, q.metal, 20)
-	H.arc(b, hub, LEAN, 0.172, 0.016, 0.008, -140, 140, q.steel, 18)
+	var hub := BROW + LEAN * Vector3(0, 0.13, -0.15)
+	H.arc(b, hub, LEAN, 0.19, 0.032, 0.012, -140, 140, q.metal, 20)
+	H.arc(b, hub, LEAN, 0.164, 0.016, 0.008, -140, 140, q.steel, 18)
 	for k in 9:
 		var a := deg_to_rad(-124.0 + 31.0 * k)
 		var d := LEAN * Vector3(sin(a), cos(a), 0)
 		var x := LEAN * Vector3(cos(a), -sin(a), 0)
-		K.blade(b, hub + d * 0.212, d, LEAN * Vector3(0, 0, 1), 0.115 if k % 2 == 1 else 0.08, 0.054, [q.metal, q.edge] if k % 2 == 1 else [q.steel, q.steel], null if k % 2 == 1 else q.metal, {"shape": "flame", "rows": 4, "bend": x * 0.24, "ridge": 0.2, "edge": 0.005})
+		K.blade(b, hub + d * 0.201, d, LEAN * Vector3(0, 0, 1), 0.095 if k % 2 == 1 else 0.068, 0.054, [q.metal, q.edge] if k % 2 == 1 else [q.steel, q.steel], null if k % 2 == 1 else q.metal, {"shape": "flame", "rows": 4, "bend": x * 0.24, "ridge": 0.2, "edge": 0.005})
 	_cups(b, q, 0.05, 0, 0.0)
 	_goggles(b, q, 0.042)
 

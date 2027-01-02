@@ -715,13 +715,13 @@ static func _prang(b: Dictionary, q: Dictionary, at: Vector3, tilt: Basis, brow:
 	var y := 0.0
 	for k in 4:
 		var r: float = [0.122, 0.086, 0.057, 0.035][k]
-		var h: float = [0.07, 0.058, 0.05, 0.044][k]
+		var h: float = [0.054, 0.042, 0.035, 0.028][k]
 		var field: Color = q.low if k % 2 == 0 else plate
 		for v in [[1.0, 0.0, trim.darkened(0.2)], [1.1, 0.01, trim.lightened(0.16)], [0.95, 0.018, trim.darkened(0.1)], [0.95, 0.018, field.darkened(0.06)], [0.78, h, field.lightened(0.12)]]:
 			profile.push_front(Vector2(r * float(v[0]), y + float(v[1])))
 			ramp.push_front(v[2])
 		y += h
-	for v in [[0.032, 0.0, trim.darkened(0.1)], [0.036, 0.008, trim.lightened(0.2)], [0.016, 0.018, trim], [0.011, 0.07, trim.lightened(0.15)], [0.02, 0.08, trim.lightened(0.25)], [0.0005, 0.15, trim.lightened(0.35)]]:
+	for v in [[0.032, 0.0, trim.darkened(0.1)], [0.036, 0.008, trim.lightened(0.2)], [0.017, 0.016, trim], [0.013, 0.036, trim.lightened(0.15)], [0.021, 0.045, trim.lightened(0.25)], [0.0005, 0.092, trim.lightened(0.35)]]:
 		profile.push_front(Vector2(v[0], y + float(v[1])))
 		ramp.push_front(v[2])
 	Tailor.turn(b, at + Vector3(0, 0.1, -0.02), tilt, profile, ramp, 12)
@@ -738,9 +738,9 @@ static func _prang(b: Dictionary, q: Dictionary, at: Vector3, tilt: Basis, brow:
 			var out := tilt * Vector3(sin(a), 0, cos(a))
 			P.tress(b, ring.call(deg, 0.012, 0.2), (Vector3.UP - out * 0.12).normalized(), out, [0.14, 0.1, 0.085, 0.07, 0.056][k], [0.066, 0.05, 0.046, 0.042, 0.036][k], q.low, (q.low as Color).lightened(0.15), 0.0, 0.0, {"rim": trim, "edge": 0.26, "rows": 3, "crease": 0.16})
 	star(b, P.on(brow + tilt * Vector3(0, 0.03, 0.022), tilt), Vector2.ZERO, 0.034, 0.0, trim, q.gem)
-	var hub := at + Vector3(0, 0.2, -0.185)
-	K.arc(b, hub, tilt, 0.17, 0.018, 0.01, -124.0, 124.0, trim, 20)
-	K.arc(b, hub, tilt, 0.152, 0.01, 0.006, -124.0, 124.0, q.jewel, 20)
+	var hub := at + Vector3(0, 0.145, -0.185)
+	K.arc(b, hub, tilt, 0.165, 0.018, 0.01, -124.0, 124.0, trim, 20)
+	K.arc(b, hub, tilt, 0.147, 0.01, 0.006, -124.0, 124.0, q.jewel, 20)
 	for k in 8:
 		if k == 4:
 			continue
@@ -748,7 +748,7 @@ static func _prang(b: Dictionary, q: Dictionary, at: Vector3, tilt: Basis, brow:
 		var dir := tilt * Vector3(sin(a), cos(a), 0)
 		var big := k % 2 == 0
 		for face in [1.0, -1.0]:
-			P.tress(b, hub + dir * (0.15 if big else 0.17), dir, tilt * Vector3(0, 0, face), 0.19 if big else 0.085, 0.07 if big else 0.04, q.low if big else trim, q.plate if big else trim.lightened(0.2), 0.0, 0.0, {"rows": 3, "rim": trim if big else null, "edge": 0.22, "taper": 1.0, "belly": 0.25})
+			P.tress(b, hub + dir * (0.145 if big else 0.165), dir, tilt * Vector3(0, 0, face), (0.115 if k == 0 else 0.145) if big else 0.07, 0.07 if big else 0.04, q.low if big else trim, q.plate if big else trim.lightened(0.2), 0.0, 0.0, {"rows": 3, "rim": trim if big else null, "edge": 0.22, "taper": 1.0, "belly": 0.25})
 
 
 # --- The legs --------------------------------------------------------------------

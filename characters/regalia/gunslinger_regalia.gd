@@ -17,6 +17,7 @@ const Drake := preload("res://characters/regalia/drake_kit.gd")
 const F := preload("res://characters/regalia/gear_finish.gd")
 const ID := Basis.IDENTITY
 const HIP := Vector2(0.142, 0.13)
+const LIGHTNING := Color("f2ff38")  ## the Chatur's bolts
 const FLAT := Basis(Vector3(1, 0, 0), Vector3(0, 0, 1), Vector3(0, -1, 0))
 
 
@@ -110,10 +111,11 @@ static func dress(p: Dictionary, rank: int) -> Dictionary:
 				"metal": Color("ecd08a"), "trim": Color("fffae4")}, true)
 			q.gem = Color("3fe0b8")
 		Regalia.CHATUR:  # the god of thunder
-			q.merge({"coat": F.brocade(Color("24391a")), "lining": F.satin(Color("9af01c")), "vest": Color("f4ffd8"), "silk": Color("c8ff5a"), "hide": Color("1c2a16"), "hat": Color("1c2c18"),
-				"band": F.brocade(Color("142410")), "lac": [Color("a4f020"), Color("4c8a14"), Color("1c3810")], "plume": [Color("5cb010"), Color("b8ff3c"), Color("f4ffd0")],
-				"metal": Color("f0ac2c"), "trim": Color("ffe9a0")}, true)
-			q.gem = Color("b4ff30")
+			# (Thunderclouds edged in gold, the lightning alone in colour.)
+			q.merge({"coat": F.brocade(Color("232f45")), "lining": F.satin(Color("f8e61e")), "vest": Color("fbffd8"), "silk": Color("fff25a"), "hide": Color("1a2230"), "hat": Color("1b2537"),
+				"band": F.brocade(Color("131b29")), "lac": [Color("cfdcec"), Color("5f7694"), Color("202c42")], "plume": [Color("5f7694"), Color("fff04a"), Color("ffffe6")],
+				"metal": Color("f0b43c"), "trim": Color("ffecb0")}, true)
+			q.gem = Color("f4ff3c")
 	q.step = {Regalia.STAR: 4, Regalia.STAR + 1: 5, Regalia.STAR + 2: 6, Regalia.STAR + 3: 7, Regalia.DIVINE: 7, Regalia.SET: 8, Regalia.DRAGON: 8, Regalia.SKY: 9, Regalia.HEAVEN: 10, Regalia.CHATUR: 11}[rank]
 	return _finish(q, rank)
 
@@ -422,7 +424,7 @@ static func _thunder_breast(b: Dictionary, q: Dictionary) -> void:
 			S.petal(b, S.round_at(yaw, Vector2(0.112 + 0.006 * row, 0.1 + 0.006 * row), 0.082 + 0.012 * row), S.facing(yaw, 30.0 + 14.0 * row), (0.068 + 0.02 * front) * (1.0 if row == 0 else 0.62), 0.056 if row == 0 else 0.046, [q.lac[2], q.lac[1]] if row == 0 else q.plate, metal if row == 0 else q.trim, {"cut": "ogee", "bend": -0.3, "band": 0.005, "rows": 4})
 	Cuts.band(b, Vector3(0, 0.088, -0.006), ID, Vector2(0.092, 0.08), [Vector2(-0.004, 0.026), Vector2(0.008, 0.016), Vector2(0.018, 0.0), Vector2(0.026, -0.006)], [q.trim, metal, metal, metal.darkened(0.2)], -180, 180, 18)
 	_star(b, S.torso(Vector2(0, -0.02), 0.03), ID, 0.05, 8, q.trim, metal, 0.6)
-	_bolt(b, S.torso(Vector2(0, 0.036), 0.05), Vector3(0, -1, 0), Vector3.BACK, 0.112, metal, Color("d8ff6a"))
+	_bolt(b, S.torso(Vector2(0, 0.036), 0.05), Vector3(0, -1, 0), Vector3.BACK, 0.112, metal, LIGHTNING)
 
 
 # --- Shoulders --------------------------------------------------------------------------
@@ -553,7 +555,7 @@ static func _pauldron(b: Dictionary, q: Dictionary, rank: int, side: float) -> v
 			for k in 3 if grand else 2:
 				# The thunderbolts he throws, standing in a fan.
 				var a := deg_to_rad((20.0 + 34.0 * k) if grand else (30.0 + 38.0 * k))
-				_bolt(b, at + Vector3(side * (0.03 + 0.016 * k), 0.082 - 0.012 * k, -0.02 - 0.012 * k), Vector3(side * sin(a), cos(a), -0.2), Vector3(side * 0.15, 0.2, 1), (0.27 - 0.03 * k) * (1.0 if grand else 0.85), metal, Color("c8ff4a"))
+				_bolt(b, at + Vector3(side * (0.03 + 0.016 * k), 0.082 - 0.012 * k, -0.02 - 0.012 * k), Vector3(side * sin(a), cos(a), -0.2), Vector3(side * 0.15, 0.2, 1), (0.27 - 0.03 * k) * (1.0 if grand else 0.85), metal, LIGHTNING)
 			_boss(b, at, side, q, 1.4, 0.082)
 		_:
 			match step:
@@ -817,7 +819,7 @@ static func _thunder_skirt(b: Dictionary, q: Dictionary) -> void:
 	_hang(b, [162.0, 126.0, 92.0, 60.0], 0.084, 0.21, 0.116, 25.0, [q.lac[2], q.lac[1], q.lac[0]], q.metal, "ogee", 0.008)
 	_hang(b, [144.0, 109.0, 75.0], 0.09, 0.125, 0.09, 33.0, q.plate, q.trim, "ogee", 0.02)
 	S.petal(b, S.round_at(0.0, HIP, 0.078), S.facing(0.0, 8.0), 0.22, 0.09, [q.band], q.metal, {"cut": "tail", "bend": -0.06, "round": 0.1, "band": 0.008})
-	_bolt(b, S.round_at(0.0, HIP + Vector2(0, 0.022), 0.03), Vector3(0, -1, 0.08), Vector3.BACK, 0.13, q.metal, Color("c8ff4a"))
+	_bolt(b, S.round_at(0.0, HIP + Vector2(0, 0.022), 0.03), Vector3(0, -1, 0.08), Vector3.BACK, 0.13, q.metal, LIGHTNING)
 
 
 # --- Hats -------------------------------------------------------------------------------
@@ -1097,9 +1099,9 @@ static func _pearl_hat(b: Dictionary, q: Dictionary) -> void:
 static func _thunder_hat(b: Dictionary, q: Dictionary) -> void:
 	var gold: Color = q.metal
 	var lean := _lean(0.0, 0.1)
-	_hat(b, q, func(a: float) -> Vector2: return Vector2(0.13 + 0.014 * cos(9.0 * a), 0.082 * pow(sin(a), 2.0) + 0.024 * cos(a)), {"tall": 0.0, "lean": lean, "n": 36, "lining": q.lining})
+	_hat(b, q, func(a: float) -> Vector2: return Vector2(0.13 + 0.014 * cos(9.0 * a), 0.082 * pow(sin(a), 2.0) + 0.024 * cos(a)), {"tall": 0.0, "lean": lean, "n": 36, "lining": Color("34486c")})
 	for row in 3:
-		var y := 0.03 + 0.056 * row
+		var y := 0.03 + 0.044 * row
 		var r := BAND * (1.02 - 0.2 * row)
 		Cuts.band(b, HAT + lean * Vector3(0, y, 0), lean, r, [Vector2(-0.03, 0.036), Vector2(-0.002, 0.026), Vector2(0.006, 0.016), Vector2(0.006, -0.012), Vector2(0.0, -0.032)], [q.lac[2], q.trim, gold, q.lac[1], gold.darkened(0.2)], -180, 180, 18)
 		var n := 9 - 2 * row
@@ -1107,12 +1109,12 @@ static func _thunder_hat(b: Dictionary, q: Dictionary) -> void:
 			var yaw := (k - (n - 1) * 0.5) * (270.0 / n)
 			var a := deg_to_rad(yaw)
 			var hot: bool = (k + row) % 2 == 0
-			S.petal(b, HAT + lean * S.round_at(yaw, r + Vector2(0.004, 0.004), y + 0.004), lean * S.aim(Vector3(sin(a) * 0.3, 1.0, cos(a) * 0.3 - 0.06), Vector3(sin(a), 0, cos(a))), 0.1 - 0.014 * row, 0.066 - 0.008 * row, [q.lac[2], q.lac[0]] if hot else q.plate, gold if hot else q.trim, {"cut": "ogee", "rows": 4, "band": 0.005, "round": 0.22})
-	Tailor.turn(b, HAT + lean * Vector3(0, 0.17, 0), lean, [Vector2(0.0, 0.27), Vector2(0.008, 0.19), Vector2(0.026, 0.13), Vector2(0.016, 0.116), Vector2(0.042, 0.066), Vector2(0.03, 0.054), Vector2(0.1, 0.0)], [q.trim, gold, q.lac[0], gold, q.lac[1], gold, gold], 9)
+			S.petal(b, HAT + lean * S.round_at(yaw, r + Vector2(0.004, 0.004), y + 0.004), lean * S.aim(Vector3(sin(a) * 0.3, 1.0, cos(a) * 0.3 - 0.06), Vector3(sin(a), 0, cos(a))), 0.092 - 0.014 * row, 0.066 - 0.008 * row, [q.lac[2], q.lac[0]] if hot else q.plate, gold if hot else q.trim, {"cut": "ogee", "rows": 4, "band": 0.005, "round": 0.22})
+	Tailor.turn(b, HAT + lean * Vector3(0, 0.13, 0), lean, [Vector2(0.0, 0.165), Vector2(0.008, 0.118), Vector2(0.027, 0.08), Vector2(0.018, 0.071), Vector2(0.045, 0.041), Vector2(0.033, 0.033), Vector2(0.1, 0.0)], [q.trim, gold, q.lac[0], gold, q.lac[1], gold, gold], 9)
 	for s: float in [-1.0, 1.0]:
 		var root := HAT + lean * Vector3(s * 0.17, 0.05, 0.04)
-		_bolt(b, root, Vector3(s * 0.8, 1.0, -0.12), Vector3(s * -0.1, 0, 1), 0.34, gold, Color("c8ff4a"))
-		_bolt(b, root + Vector3(s * 0.03, -0.012, -0.03), Vector3(s * 1.0, 0.42, -0.2), Vector3(s * -0.1, 0.2, 1), 0.25, q.trim, Color("9af01c"))
+		_bolt(b, root, Vector3(s * 0.8, 1.0, -0.12), Vector3(s * -0.1, 0, 1), 0.27, gold, LIGHTNING)
+		_bolt(b, root + Vector3(s * 0.03, -0.012, -0.03), Vector3(s * 1.0, 0.42, -0.2), Vector3(s * -0.1, 0.2, 1), 0.22, q.trim, Color("e2ee10"))
 		S.petal(b, root + Vector3(s * -0.004, -0.035, 0.012), S.aim(Vector3(s * 0.5, 1.0, -0.2), Vector3(s * 0.7, 0, 0.8)), 0.13, 0.09, q.plate, q.trim, {"cut": "ogee", "rows": 5, "band": 0.006, "sway": s * 0.03})
 	_star(b, HAT + lean * Vector3(0, 0.05, 0.208), lean, 0.066, 8, q.trim, gold, 0.6)
 	S.stone(b, HAT + lean * Vector3(0, 0.05, 0.222), lean, Vector3(0.044, 0.052, 0.02), q.gem, q.trim, "drop")
@@ -1173,7 +1175,7 @@ static func _boots(b: Dictionary, q: Dictionary, rank: int) -> void:
 			if rank == Regalia.STAR + 3:
 				_star(b, Vector3(s * 0.088, 0.012, 0.0), S.facing(s * 90.0), 0.034, 5, q.trim, metal)
 			else:
-				_bolt(b, Vector3(s * 0.082, 0.0, -0.006), Vector3(s * 0.5, 1.0, -0.5), Vector3(s, 0.1, 0.5), 0.13, metal, Color("6ffaff") if rank != Regalia.CHATUR else Color("c8ff4a"))
+				_bolt(b, Vector3(s * 0.082, 0.0, -0.006), Vector3(s * 0.5, 1.0, -0.5), Vector3(s, 0.1, 0.5), 0.13, metal, Color("6ffaff") if rank != Regalia.CHATUR else LIGHTNING)
 
 
 static func _ring(b: Dictionary, q: Dictionary) -> void:

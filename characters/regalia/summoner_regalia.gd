@@ -498,18 +498,19 @@ static func naga(b: Dictionary, points: Array, look: Vector3, r: float, q: Dicti
 static func _crown_naga(b: Dictionary, q: Dictionary, t: Basis) -> void:
 	_browband(b, q, t, 0.05, q.metal, q.band, 0.14)
 	# The hood behind: one shield of scales edged in gold, the five rising from it.
-	R.leaf(b, HEAD + Vector3(0, -0.05, -0.15), Basis(Vector3.RIGHT, -0.05), 0.45, 0.52, "leaf", q.metal, [q.deep, q.hide, q.hide], 0.03, 0.1, 0.0, 0.0, 6, 0.1, q.deep)
+	R.leaf(b, HEAD + Vector3(0, -0.05, -0.15), Basis(Vector3.RIGHT, -0.05), 0.33, 0.54, "leaf", q.metal, [q.deep, q.hide, q.hide], 0.03, 0.1, 0.0, 0.0, 6, 0.1, q.deep)
 	for k in 5:
 		var u := (k - 2) / 2.0
 		var a := u * 1.12
-		var long := 0.37 - 0.05 * absf(u)
-		var tip := HEAD + Vector3(sin(a) * long, cos(a) * long + 0.02, -0.03)
-		naga(b, [HEAD + Vector3(u * 0.13, 0.02, -0.13), HEAD + Vector3(sin(a) * long * 0.7 + u * 0.04, cos(a) * long * 0.56 + 0.02, -0.14), tip], Vector3(u * 0.55, -0.16, 1.0), 0.046 if k == 2 else 0.036, q, 0.9)
+		var wide := sin(a) * (0.36 - 0.03 * absf(u))
+		var high := cos(a) * 0.215 + 0.04 * absf(u)
+		var tip := HEAD + Vector3(wide, high + 0.02, -0.05 if k != 2 else -0.07)
+		naga(b, [HEAD + Vector3(u * 0.13, 0.02, -0.13), HEAD + Vector3(wide * 0.7 + u * 0.04, high * 0.56 + 0.02, -0.14), tip], Vector3(u * 0.55, -0.16, 1.0), 0.044 if k == 2 else 0.036, q, 0.62)
 	# The crown itself: one ring of gold over the other, closing on a low spire.
 	var low := R.cut(HEAD, [Vector4(0.15, 0.09, 0.09, 0), Vector4(0.125, 0.135, 0.13, 0), Vector4(0.07, 0.18, 0.174, 0), Vector4(0.015, 0.197, 0.191, 0)], -180.0, 180.0, 0, 0.0, Callable(), t)
 	R.cloth(b, low, [[0.0, q.main], [1.0, q.deep]], 18, 3, null, 0.0)
 	R.band(b, HEAD + t * Vector3(0, 0.112, 0), t, Vector2(0.148, 0.143), [[0.012, -0.002], [0.0, 0.011], [-0.012, 0.0]], [q.metal, q.metal, q.metal], 16)
-	R.lathe(b, HEAD + t * Vector3(0, 0.15, 0), t, [[0.12, 0.002, q.metal], [0.06, 0.014, q.metal], [0.045, 0.034, q.metal], [0.03, 0.022, q.metal], [0.012, 0.06, q.metal], [-0.008, 0.094, q.metal]], 9)
+	R.lathe(b, HEAD + t * Vector3(0, 0.15, 0), t, [[0.085, 0.002, q.metal], [0.05, 0.014, q.metal], [0.04, 0.034, q.metal], [0.028, 0.022, q.metal], [0.012, 0.06, q.metal], [-0.008, 0.094, q.metal]], 9)
 	R.stone(b, HEAD + t * Vector3(0, 0.03, BROW.y + 0.026), t, Vector3(0.048, 0.066, 0.028), q.gem, q.metal, "drop", 10)
 	for s: float in [-1.0, 1.0]:
 		for k in 2:

@@ -883,15 +883,15 @@ static func _garuda_crown(b: Dictionary, q: Dictionary) -> void:
 	for row in 3:
 		var n := [13, 9, 7][row] as int
 		var r := [Vector2(0.172, 0.164), Vector2(0.125, 0.12), Vector2(0.082, 0.078)][row] as Vector2
-		var y := [0.262, 0.35, 0.425][row] as float
+		var y := [0.262, 0.322, 0.374][row] as float
 		var z := [-0.012, -0.024, -0.032][row] as float
 		Cuts.band(b, Vector3(0, y, z), ID, r, [Vector2(0.0, 0.016), Vector2(0.009, 0.004), Vector2(0.004, -0.016)], [q.trim, gold, gold.darkened(0.2)], -180, 180, 16)
 		for k in n:
 			var yaw := (k - (n - 1) * 0.5) * 360.0 / n
-			var tall := [0.105, 0.09, 0.08][row] * (0.85 + 0.3 * cos(deg_to_rad(yaw))) as float
+			var tall := [0.1, 0.078, 0.064][row] * (0.85 + 0.3 * cos(deg_to_rad(yaw))) as float
 			S.petal(b, Vector3(0, y, z) + S.round_at(yaw, r + Vector2(0.004, 0.004), 0.004), S.facing(yaw) * S.aim(Vector3(0, 1, 0.22)), tall, tall * 0.62, q.leaf if (k + row) % 2 == 0 else [Color(q.vest), Color(q.vest)], gold, {"cut": "ogee", "band": 0.006, "rows": 4, "bend": -0.35})
-	var spire := [Vector2(0.0, 0.3), Vector2(0.007, 0.24), Vector2(0.016, 0.19), Vector2(0.011, 0.18), Vector2(0.026, 0.135), Vector2(0.019, 0.124), Vector2(0.04, 0.074), Vector2(0.032, 0.062), Vector2(0.062, 0.0)]
-	Tailor.turn(b, Vector3(0, 0.43, -0.034), ID, spire, [q.trim, q.trim, gold, gold, gold, gold, gold, gold.darkened(0.1), gold.darkened(0.15)], 10)
+	var spire := [Vector2(0.0, 0.19), Vector2(0.007, 0.15), Vector2(0.017, 0.118), Vector2(0.012, 0.111), Vector2(0.029, 0.084), Vector2(0.021, 0.077), Vector2(0.045, 0.046), Vector2(0.035, 0.038), Vector2(0.068, 0.0)]
+	Tailor.turn(b, Vector3(0, 0.38, -0.034), ID, spire, [q.trim, q.trim, gold, gold, gold, gold, gold, gold.darkened(0.1), gold.darkened(0.15)], 10)
 	for s: float in [-1.0, 1.0]:
 		for k in 4:
 			var u := k / 3.0

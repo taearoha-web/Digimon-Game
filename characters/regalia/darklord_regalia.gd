@@ -829,14 +829,14 @@ static func _yama_crown(b: Dictionary, q: Dictionary, lean: Basis) -> void:
 		K.blade(b, BROW + lean * Vector3(sin(a) * (HEAD.x + 0.008), 0.018, cos(a) * (HEAD.y + 0.008)), lean * Vector3.UP + out * 0.24, out, 0.135 - 0.024 * absf(x), 0.05, [q.metal, q.edge], null, {"shape": "flame", "rows": 5, "ridge": 0.25})
 	# The spire: tiers of black lacquer ringed in gold, drawn out to a point.
 	var foot := BROW + lean * Vector3(0, 0.026, -0.014)
-	var rows := [[0.42, 0.0, q.edge], [0.3, 0.012, q.metal], [0.235, 0.022, q.metal]]
+	var rows := [[0.28, 0.0, q.edge], [0.205, 0.013, q.metal], [0.165, 0.024, q.metal]]
 	for k in 4:
-		var y := 0.235 - 0.055 * k
-		var r := 0.026 + 0.026 * k
-		rows.append_array([[y, r + 0.012, q.edge], [y - 0.012, r + 0.014, q.metal], [y - 0.012, r + 0.006, q.coat], [y - 0.05, r + 0.022, q.coat2]])
+		var y := 0.165 - 0.037 * k
+		var r := 0.027 + 0.027 * k
+		rows.append_array([[y, r + 0.012, q.edge], [y - 0.01, r + 0.014, q.metal], [y - 0.01, r + 0.006, q.coat], [y - 0.034, r + 0.022, q.coat2]])
 	K.lathe(b, foot, lean, rows, 10)
 	K.stone(b, BROW + lean * Vector3(0, 0.03, HEAD.y + 0.02), lean, Vector3(0.027, 0.034, 0.022), q.gem, q.metal, "drop")
-	_horns(b, q, lean, 0.34, 0.046, [Vector2(0.34, 0.0), Vector2(0.72, 0.24), Vector2(0.72, 0.72), Vector2(0.42, 1.02)], [q.metal, q.steel, q.coat, q.coat, q.metal, q.edge])
+	_horns(b, q, lean, 0.31, 0.046, [Vector2(0.34, 0.0), Vector2(0.74, 0.22), Vector2(0.76, 0.64), Vector2(0.48, 0.94)], [q.metal, q.steel, q.coat, q.coat, q.metal, q.edge])
 
 
 # --- The boots ----------------------------------------------------------------------------

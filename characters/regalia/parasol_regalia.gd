@@ -15,6 +15,9 @@ const F := preload("res://characters/regalia/gear_finish.gd")
 const PEARL := Color("fff6ec")
 const GOLD := Color("eeb03a")
 const I := Basis.IDENTITY
+## Manimekhala's scales, from the edge in.
+const CORAL := Color("ff9a82")
+const CORAL_DEEP := Color("d8503e")
 
 
 ## How far up the ladder: 0-9 plain, 10-13 the stars, 14 divine, 15 set, 16 sky, 17 heaven,
@@ -51,7 +54,7 @@ static func dress(p: Dictionary, rank: int) -> Dictionary:
 			15: ["c42a48", "ff8cae", "ffc4d4", "4a1226", "eebc5c", "7ae0ff", "ff6a98", "fff0f5", "e03a68", "ffb8d0"],
 			16: ["5ab4f4", "b48cf4", "ffc0e4", "3a4a9c", "f0d088", "7af0ff", "ffa0d4", "ffffff", "a88cff", "f0e4ff"],
 			17: ["fff8f2", "2fae88", "ffc4d8", "1c6a54", "ecc470", "3ee0a0", "ff9ec0", "fff8fa", "7ae0bc", "f2fff8"],
-			18: ["14aaa6", "0d5078", "9cffe0", "0a2f50", "f0b83c", "7af4ff", "ff7088", "ffd8d4", "ff8a90", "fff0ea"]}[t]
+			18: ["ff7a68", "1f5a96", "ffd0bc", "16386a", "f0b83c", "5ceaf4", "ff7a68", "ffe2d4", "4fd8e6", "f0fffc"]}[t]
 		q.silk = Color(look[0])
 		q.second = Color(look[1])
 		q.blush = Color(look[2])
@@ -313,15 +316,15 @@ static func _sea(b: Dictionary, q: Dictionary) -> void:
 	var deep: Color = q.second
 	_bodice(b, [q.rich, q.rich, q.silk])
 	for s: float in [1.0, -1.0]:
-		_mantle(b, 70.0 if s > 0.0 else 190.0, 170.0 if s > 0.0 else 290.0, 0.36, 0.27, [deep, q.silk, q.blush], {"trim": q.metal, "band": 0.012, "lining": deep, "inset": 0.022, "folds": 4.0, "deep": 0.08, "cut": "scallop", "teeth": 3.0, "drop": 0.04, "n": 16})
-	C.robe(b, Vector3.ZERO, I, [Vector4(0.112, 0.058, 0.06, CZ), Vector4(0.092, 0.096, 0.09, CZ), Vector4(0.046, 0.142, 0.126, CZ)], [q.metal, F.scale(Color("1cb8b0")), F.scale(Color("0d5a80"))], {"n": 30, "steps": 3, "trim": q.metal, "band": 0.013, "line": [F.pearl(Color("f4fffb")), 0.012], "cut": "scallop", "teeth": 10.0, "drop": 0.018, "bite": 1.2})
+		_mantle(b, 70.0 if s > 0.0 else 190.0, 170.0 if s > 0.0 else 290.0, 0.36, 0.27, [F.satin(CORAL_DEEP), q.silk, q.blush], {"trim": q.metal, "band": 0.012, "lining": deep, "inset": 0.022, "folds": 4.0, "deep": 0.08, "cut": "scallop", "teeth": 3.0, "drop": 0.04, "n": 16})
+	C.robe(b, Vector3.ZERO, I, [Vector4(0.112, 0.058, 0.06, CZ), Vector4(0.092, 0.096, 0.09, CZ), Vector4(0.046, 0.142, 0.126, CZ)], [q.metal, F.scale(CORAL), F.scale(CORAL_DEEP)], {"n": 30, "steps": 3, "trim": q.metal, "band": 0.013, "line": [F.pearl(Color("f4fffb")), 0.012], "cut": "scallop", "teeth": 10.0, "drop": 0.018, "bite": 1.2})
 	for k in 7:
 		var a := deg_to_rad(-66.0 + 22.0 * k)
 		C.gem(b, Vector3(sin(a) * 0.146, 0.012 - 0.012 * cos(a), cos(a) * 0.132 + CZ), Basis(Vector3.UP, a), Vector3(0.02, 0.03 + 0.01 * cos(a), 0.014), q.pearl if k % 2 == 0 else q.gem, q.metal, "drop", 6)
-	C.brooch(b, Vector3(0, 0.05, 0.128), Basis(Vector3.RIGHT, -0.3), 0.036, q.metal, q.gem, 10, F.gem(Color("ff7088")))
+	C.brooch(b, Vector3(0, 0.05, 0.128), Basis(Vector3.RIGHT, -0.3), 0.036, q.metal, q.gem, 10, F.gem(Color("5ceaf4")))
 	for s: float in [-1.0, 1.0]:
 		C.strip(b, Tailor.curve([Vector3(s * 0.112, 0.0, 0.092), Vector3(s * 0.062, -0.046, 0.136), Vector3(0, -0.078, 0.144)], 3), Vector3(s * 0.2, 0, 1), 0.015, [q.metal, q.metal], {"bulge": 0.5})
-	C.gem(b, Vector3(0, -0.08, 0.15), I, Vector3(0.026, 0.034, 0.016), F.gem(Color("ff7088")), q.metal, "drop")
+	C.gem(b, Vector3(0, -0.08, 0.15), I, Vector3(0.026, 0.034, 0.016), F.gem(Color("5ceaf4")), q.metal, "drop")
 
 
 # --- Upper arms: the great sleeves and what blooms on the shoulders ---------------------------
@@ -462,9 +465,9 @@ static func _arm(b: Dictionary, q: Dictionary, side: float) -> void:
 			# A wave breaking off each shoulder, pearls for its foam.
 			_swing(b, side, 0.118, 0.158, 0.13, [q.blush, F.pearl(Color("f0fffa"))], metal, second, {"n": 16, "steps": 3})
 			_swing(b, side, 0.112, 0.128, 0.12, [second, q.silk, q.blush], metal, second, {"cut": "scallop", "teeth": 5.0, "drop": 0.05})
-			_lame(b, side, 0.124, -14.0, [F.scale(Color("0d5a80")), F.scale(Color("1cb8b0"))], metal, 0.0, 0.014, {"dip": 20.0, "rows": 3})
-			B.wave(b, Vector3(side * 0.112, 0.09, -0.004), Basis(Vector3.UP, side * 0.25), 0.16, side, [second, q.silk, F.pearl(Color("eafff8"))], metal, F.pearl(Color("f6fffc")))
-			C.gem(b, Vector3(side * 0.07, 0.05, 0.088), Basis(Vector3.UP, side * 0.5), Vector3(0.034, 0.046, 0.02), F.gem(Color("ff7088")), metal, "drop")
+			_lame(b, side, 0.124, -14.0, [F.scale(CORAL_DEEP), F.scale(CORAL)], metal, 0.0, 0.014, {"dip": 20.0, "rows": 3})
+			B.wave(b, Vector3(side * 0.112, 0.09, -0.004), Basis(Vector3.UP, side * 0.25), 0.16, side, [second, F.satin(Color("2f9fd0")), F.pearl(Color("eafff8"))], metal, F.pearl(Color("f6fffc")))
+			C.gem(b, Vector3(side * 0.07, 0.05, 0.088), Basis(Vector3.UP, side * 0.5), Vector3(0.034, 0.046, 0.02), F.gem(Color("5ceaf4")), metal, "drop")
 
 
 # --- Hips: sash and bow, skirts of petals, trains ---------------------------------------------
@@ -672,18 +675,18 @@ static func _skirts(b: Dictionary, q: Dictionary) -> void:
 		_:
 			# The sea drawn up round her: waves under scales, a fish's tail behind.
 			var foam := F.pearl(Color("f4fffb"))
-			_skirt(b, -0.276, 0.226, [second, silk], 25.0, {"slim": 0.92, "steps": 3, "folds": 7, "deep": 0.015, "trim": metal, "band": 0.011})
+			_skirt(b, -0.276, 0.226, [second, second, second.lightened(0.12)], 25.0, {"slim": 0.92, "steps": 3, "folds": 7, "deep": 0.015, "trim": metal, "band": 0.011})
 			for s: float in [1.0, -1.0]:
-				_skirt(b, -0.24, 0.262, [second, silk, blush, foam], 40.0, {"from": 40.0 if s > 0.0 else 186.0, "to": 174.0 if s > 0.0 else 320.0, "n": 21, "folds": 3.5, "deep": 0.09, "cut": "scallop", "teeth": 3.5, "drop": 0.05, "trim": metal, "band": 0.012, "slim": 1.0, "lining": second, "inset": 0.024})
-			_petals(b, 9, 0.136, 0.076, 0.14, 0.112, "round", [F.scale(Color("0d5a80")), F.scale(Color("1cb8b0"))], metal, 36.0, 40.0, 320.0, {"rows": 4})
+				_skirt(b, -0.24, 0.262, [F.satin(CORAL_DEEP), silk, blush, foam], 40.0, {"from": 40.0 if s > 0.0 else 186.0, "to": 174.0 if s > 0.0 else 320.0, "n": 21, "folds": 3.5, "deep": 0.09, "cut": "scallop", "teeth": 3.5, "drop": 0.05, "trim": metal, "band": 0.012, "slim": 1.0, "lining": second, "inset": 0.024})
+			_petals(b, 9, 0.136, 0.076, 0.14, 0.112, "round", [F.scale(CORAL_DEEP), F.scale(CORAL)], metal, 36.0, 40.0, 320.0, {"rows": 4})
 			for s: float in [-1.0, 1.0]:
 				# The tail's two fins, sweeping out and back.
-				C.petal(b, Vector3(s * 0.05, 0.03, -0.176), C.down(Basis(Vector3.UP, PI - s * 0.34) * Basis(Vector3.RIGHT, -0.62) * Basis(Vector3.BACK, -s * 0.3)), 0.4, 0.15, "leaf", [silk, blush, foam], metal, {"rows": 6, "edge": 0.009, "bulge": 0.16, "sway": -s * 0.08, "both": true, "back": [second, silk]})
+				C.petal(b, Vector3(s * 0.05, 0.03, -0.176), C.down(Basis(Vector3.UP, PI - s * 0.34) * Basis(Vector3.RIGHT, -0.62) * Basis(Vector3.BACK, -s * 0.3)), 0.4, 0.15, "leaf", [silk, blush, foam], metal, {"rows": 6, "edge": 0.009, "bulge": 0.16, "sway": -s * 0.08, "both": true, "back": [second, second]})
 				C.petal(b, Vector3(s * 0.076, 0.075, 0.106), C.down(Basis(Vector3.UP, s * 0.5) * Basis(Vector3.RIGHT, -0.34)), 0.27, 0.11, "leaf", [q.rose, q.rose], metal, {"rows": 5, "edge": 0.009, "sway": -s * 0.03})
 			_front(b, 0.33, func(u: float) -> float: return lerpf(0.075, 0.105, u), [rich, rich], metal, {"end": "point", "tip": 0.04, "edge": 0.01, "gems": [q.gem, metal, Vector3(0.026, 0.034, 0.014), 3]}, 0.122)
-			_obi(b, q, 0.036, [second, F.scale(Color("18a8a4")), second], metal)
+			_obi(b, q, 0.036, [second, F.scale(CORAL), second], metal)
 			C.studs(b, Vector3(0, 0.092, HZ), I, Vector2(0.145, 0.145), [-70.0, -44.0, 44.0, 70.0], Vector3(0.028, 0.028, 0.018), foam, metal)
-			C.brooch(b, Vector3(0, 0.09, 0.145), I, 0.042, metal, F.gem(Color("ff7088")), 10, q.pearl)
+			C.brooch(b, Vector3(0, 0.09, 0.145), I, 0.042, metal, F.gem(Color("5ceaf4")), 10, q.pearl)
 
 
 # --- Head --------------------------------------------------------------------------------
@@ -1037,25 +1040,25 @@ static func _shell(b: Dictionary, q: Dictionary) -> void:
 	var pale: Color = q.pale
 	var deep: Color = q.second
 	var foam := F.pearl(Color("f4fffb"))
-	var coral := F.gem(Color("ff7088"))
+	var coral := F.gem(Color("5ceaf4"))
 	var tilt := _lean()
 	_band(b, q, 0.023, deep, [-72.0, -48.0, 48.0, 72.0])
 	# The shell: broad flutes, gold between them.
-	var c := Vector3(0, 0.23, -0.15)
+	var c := Vector3(0, 0.215, -0.15)
 	for k in 9:
 		var a := deg_to_rad((k - 4) * 21.0)
 		var turn := Basis(Vector3.RIGHT, -0.08) * Basis(Vector3.BACK, -a)
-		var h: float = [0.32, 0.36, 0.4, 0.43, 0.45, 0.43, 0.4, 0.36, 0.32][k]
-		C.petal(b, c + turn * Vector3(0, 0.07, -0.004 * absf(k - 4.0)), turn, h, h * 0.44, "heart", [deep, F.satin(Color("1a90b0")), q.silk, q.blush] if k % 2 == 1 else [q.blush, foam, foam], metal, {"both": true, "back": [deep, q.silk] if k % 2 == 1 else [q.silk, q.blush, foam], "rows": 5, "edge": 0.011, "bulge": 0.22})
+		var h: float = [0.235, 0.255, 0.275, 0.29, 0.295, 0.29, 0.275, 0.255, 0.235][k]
+		C.petal(b, c + turn * Vector3(0, 0.07, -0.004 * absf(k - 4.0)), turn, h, h * 0.5, "heart", [F.satin(CORAL_DEEP), q.silk, q.blush] if k % 2 == 1 else [q.blush, foam, foam], metal, {"both": true, "back": [deep, F.satin(Color("2f9fd0"))] if k % 2 == 1 else [q.silk, q.blush, foam], "rows": 5, "edge": 0.011, "bulge": 0.22})
 		C.ball(b, c + turn * Vector3(0, 0.09 + h, 0.004), 0.021, foam if k % 2 == 0 else coral, 7)
 	# The crown: waves for its leaves, then ring on ring up to the needle.
 	for s: float in [-1.0, 1.0]:
 		for k in 3:
 			var deg := s * (22.0 + 25.0 * k)
 			B.wave(b, _on(deg, 0.05 - 0.008 * k, 0.21), _face(deg), 0.105 - 0.012 * k, s, [q.silk, foam] if k == 0 else [[deep, q.silk][k - 1]], metal)
-	C.turn(b, Vector3(0, 0.29, -0.02), tilt, [Vector2(0.0, 0.42), Vector2(0.007, 0.33), Vector2(0.015, 0.255), Vector2(0.03, 0.222), Vector2(0.018, 0.206), Vector2(0.04, 0.168), Vector2(0.056, 0.146), Vector2(0.038, 0.13), Vector2(0.066, 0.09), Vector2(0.09, 0.062), Vector2(0.07, 0.05), Vector2(0.104, 0.012), Vector2(0.13, -0.02)], [pale, metal, metal, metal, q.silk, metal, metal, deep, metal, metal, q.silk, metal, metal], 14)
-	C.ring(b, Vector3(0, 0.29, -0.02), tilt, 0.054, Vector2(0.088, 0.088), 8, 0.07, 0.07, "round", [q.silk, foam], metal, 14.0, -180.0, 180.0, {"edge": 0.006, "rows": 3, "bulge": 0.2})
-	C.ring(b, Vector3(0, 0.29, -0.02), tilt, 0.138, Vector2(0.054, 0.054), 6, 0.054, 0.058, "round", [deep, q.blush], metal, 14.0, -180.0, 180.0, {"edge": 0.005, "rows": 3, "bulge": 0.2})
+	C.turn(b, Vector3(0, 0.29, -0.02), tilt, [Vector2(0.0, 0.22), Vector2(0.008, 0.175), Vector2(0.016, 0.142), Vector2(0.031, 0.124), Vector2(0.02, 0.115), Vector2(0.042, 0.096), Vector2(0.058, 0.084), Vector2(0.041, 0.075), Vector2(0.069, 0.053), Vector2(0.093, 0.038), Vector2(0.073, 0.031), Vector2(0.107, 0.008), Vector2(0.13, -0.02)], [pale, metal, metal, metal, q.silk, metal, metal, deep, metal, metal, q.silk, metal, metal], 14)
+	C.ring(b, Vector3(0, 0.29, -0.02), tilt, 0.033, Vector2(0.09, 0.09), 8, 0.056, 0.07, "round", [q.silk, foam], metal, 14.0, -180.0, 180.0, {"edge": 0.006, "rows": 3, "bulge": 0.2})
+	C.ring(b, Vector3(0, 0.29, -0.02), tilt, 0.08, Vector2(0.056, 0.056), 6, 0.043, 0.058, "round", [deep, q.blush], metal, 14.0, -180.0, 180.0, {"edge": 0.005, "rows": 3, "bulge": 0.2})
 	# The jewel the thunder never caught.
 	var ball := _on(0, 0.085, 0.226)
 	for s: float in [-1.0, 1.0]:
@@ -1063,8 +1066,8 @@ static func _shell(b: Dictionary, q: Dictionary) -> void:
 	C.ball(b, ball, 0.046, F.gem(Color("8afff0")), 10)
 	C.hoop(b, ball, tilt * Basis(Vector3.RIGHT, 1.1), 0.062, 0.0045, pale, 0.0, 360.0, 14)
 	for s: float in [-1.0, 1.0]:
-		C.petal(b, Vector3(s * 0.205, 0.13, 0.05), Basis(Vector3.UP, s * 0.75) * Basis(Vector3.BACK, -s * 0.35), 0.24, 0.1, "leaf", [deep, q.silk, foam], metal, {"both": true, "back": metal, "rows": 5, "sway": s * 0.05, "edge": 0.009})
-		B.strand(b, Vector3(s * 0.212, 0.14, 0.056), I, 0.13, 2, 0.024, [[coral, F.gem(Color("ffd0d4"))]], metal, q.gem)
+		C.petal(b, Vector3(s * 0.205, 0.13, 0.05), Basis(Vector3.UP, s * 0.75) * Basis(Vector3.BACK, -s * 0.35), 0.24, 0.1, "leaf", [F.satin(CORAL_DEEP), q.silk, foam], metal, {"both": true, "back": metal, "rows": 5, "sway": s * 0.05, "edge": 0.009})
+		B.strand(b, Vector3(s * 0.212, 0.14, 0.056), I, 0.13, 2, 0.024, [[coral, F.gem(Color("e0fdff"))]], metal, q.gem)
 
 
 # --- Boots, ring, amulet ------------------------------------------------------------------
@@ -1096,7 +1099,7 @@ static func _boots(b: Dictionary, q: Dictionary) -> void:
 	if t < 7:
 		B.blossom(b, mid + Vector3(0, -0.012, wide + 0.01), I, 0.03, q.bloom, metal)
 		return
-	var plate: Array = {10: [second, second.lightened(0.15)], 12: [q.silk, q.rich], 13: [silk, q.rich], 14: [metal, metal], 15: [silk, q.rich], 16: [q.gem, F.gem(Color("f0fcff"))], 17: [q.pearl, q.pearl], 18: [F.scale(Color("0d5a80")), F.scale(Color("1cb8b0"))]}.get(t, [second, second])
+	var plate: Array = {10: [second, second.lightened(0.15)], 12: [q.silk, q.rich], 13: [silk, q.rich], 14: [metal, metal], 15: [silk, q.rich], 16: [q.gem, F.gem(Color("f0fcff"))], 17: [q.pearl, q.pearl], 18: [F.scale(CORAL_DEEP), F.scale(CORAL)]}.get(t, [second, second])
 	C.petal(b, mid + Vector3(0, 0.02, wide + 0.006), C.down(Basis(Vector3.RIGHT, 0.06)), 0.084, 0.07, "shield" if t != 10 else "leaf", plate, metal, {"edge": 0.007, "bulge": 0.3})
 	if t in [10, 15]:
 		B.blossom(b, mid + Vector3(0, -0.004, wide + 0.022), I, 0.03, q.bloom, metal, {"trim": metal})

@@ -1076,18 +1076,18 @@ static func _chada(b: Dictionary, q: Dictionary) -> void:
 		_stand(b, deg, h, 0.092, "leaf", [q.coat, F.satin(Color("ffd0ea"))] if k % 2 == 1 else [plum, F.satin(Color("a0206a"))], metal, {"back": metal, "edge": 0.01, "bulge": 0.2})
 	C.gem(b, _on(0, 0.05), _face(0), Vector3(0.036, 0.052, 0.018), q.gem, pale, "drop")
 	# The spire: bell upon bell, ringed with lotus.
-	C.turn(b, Vector3(0, 0.29, -0.02), tilt, [Vector2(0.0, 0.4), Vector2(0.008, 0.31), Vector2(0.016, 0.24), Vector2(0.03, 0.2), Vector2(0.02, 0.188), Vector2(0.042, 0.15), Vector2(0.056, 0.13), Vector2(0.04, 0.118), Vector2(0.068, 0.08), Vector2(0.09, 0.056), Vector2(0.074, 0.046), Vector2(0.104, 0.01), Vector2(0.128, -0.02)], [pale, metal, metal, metal, q.coat, metal, metal, plum, metal, metal, plum, metal, metal], 14)
-	C.ring(b, Vector3(0, 0.29, -0.02), tilt, 0.05, Vector2(0.088, 0.088), 9, 0.066, 0.064, "lotus", [q.coat, F.pearl(Color("fff0f8"))], metal, 12.0, -180.0, 180.0, {"edge": 0.006, "rows": 3, "bulge": 0.2})
-	C.ring(b, Vector3(0, 0.29, -0.02), tilt, 0.122, Vector2(0.054, 0.054), 7, 0.05, 0.052, "lotus", [plum, F.satin(Color("a0206a"))], metal, 12.0, -180.0, 180.0, {"edge": 0.005, "rows": 3, "bulge": 0.2})
-	C.gem(b, Vector3(0, 0.47, 0.004), tilt, Vector3(0.028, 0.036, 0.014), q.gem, pale)
+	C.turn(b, Vector3(0, 0.29, -0.02), tilt, [Vector2(0.0, 0.225), Vector2(0.008, 0.18), Vector2(0.017, 0.146), Vector2(0.031, 0.124), Vector2(0.021, 0.116), Vector2(0.044, 0.095), Vector2(0.058, 0.083), Vector2(0.042, 0.075), Vector2(0.071, 0.052), Vector2(0.093, 0.037), Vector2(0.077, 0.03), Vector2(0.107, 0.006), Vector2(0.13, -0.02)], [pale, metal, metal, metal, q.coat, metal, metal, plum, metal, metal, plum, metal, metal], 14)
+	C.ring(b, Vector3(0, 0.29, -0.02), tilt, 0.032, Vector2(0.09, 0.09), 9, 0.056, 0.066, "lotus", [q.coat, F.pearl(Color("fff0f8"))], metal, 12.0, -180.0, 180.0, {"edge": 0.006, "rows": 3, "bulge": 0.2})
+	C.ring(b, Vector3(0, 0.29, -0.02), tilt, 0.078, Vector2(0.056, 0.056), 7, 0.042, 0.054, "lotus", [plum, F.satin(Color("a0206a"))], metal, 12.0, -180.0, 180.0, {"edge": 0.005, "rows": 3, "bulge": 0.2})
+	C.gem(b, Vector3(0, 0.398, 0.02), tilt, Vector3(0.028, 0.036, 0.014), q.gem, pale)
 	for s: float in [-1.0, 1.0]:
 		_kranok(b, Vector3(s * 0.202, 0.13, 0.05), Basis(Vector3.UP, s * 0.75), 0.25, s * 0.16, metal, s, q.coat)
 		C.petal(b, Vector3(s * 0.208, 0.15, 0.052), C.down(Basis(Vector3.UP, s * 0.75)), 0.09, 0.03, "leaf", [q.gem, F.gem(Color("ffffff"))], metal, {"edge": 0.006, "rows": 4})
 		_plume(b, Vector3(s * 0.17, 0.2, -0.06), Vector3(s, 0, -0.5), 0.3, 0.13, [q.plume[1], q.plume[0]], Vector3(s * 0.3, 0.3, 1.0), metal, 0.7)
 	# The aureole: a pointed arch of gold and rose with flames along it.
-	var c := Vector3(0, 0.3, -0.18)
+	var c := Vector3(0, 0.275, -0.18)
 	var arch := []
-	for q2 in [Vector2(-0.15, -0.16), Vector2(-0.225, -0.075), Vector2(-0.248, 0.06), Vector2(-0.19, 0.2), Vector2(-0.08, 0.3), Vector2(0, 0.4)]:
+	for q2 in [Vector2(-0.15, -0.135), Vector2(-0.225, -0.06), Vector2(-0.245, 0.045), Vector2(-0.19, 0.145), Vector2(-0.085, 0.205), Vector2(0, 0.27)]:
 		arch.append(c + Vector3(q2.x, q2.y, 0))
 	for k in range(arch.size() - 2, -1, -1):
 		arch.append(Vector3(-arch[k].x, arch[k].y, arch[k].z))
@@ -1098,9 +1098,9 @@ static func _chada(b: Dictionary, q: Dictionary) -> void:
 		for k in 5:
 			var p: Vector3 = arch[k]
 			var angle: float = [2.1, 1.65, 1.2, 0.75, 0.4][k]
-			var h: float = [0.1, 0.14, 0.17, 0.17, 0.15][k]
+			var h: float = [0.09, 0.125, 0.145, 0.135, 0.11][k]
 			C.petal(b, Vector3(absf(p.x) * s, p.y, p.z), Basis(Vector3.BACK, -s * angle), h, h * 0.52, "leaf", [q.coat if k % 2 == 1 else plum, F.satin(Color("ffd0ea")) if k % 2 == 1 else F.satin(Color("a0206a"))], metal, {"both": true, "back": metal, "sway": -s * h * 0.34, "edge": 0.009, "rows": 4, "bulge": 0.16})
-	C.beam(b, c + Vector3(0, 0.39, 0), I, 0.0, 0.0, 0.17, 0.07, metal, pale)
+	C.beam(b, c + Vector3(0, 0.26, 0), I, 0.0, 0.0, 0.11, 0.064, metal, pale)
 
 
 # --- Boots, ring, amulet ------------------------------------------------------------------

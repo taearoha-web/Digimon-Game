@@ -42,7 +42,7 @@ const CLASS_COLOR := {
 	"warrior": Color("ff1f3d"),
 	"muaythai": Color("ff8412"),
 	"priest": Color("ffd93d"),
-	"gunslinger": Color("a6ff1f"),
+	"gunslinger": Color("ecff24"),
 	"archer": Color("12ab2a"),
 	"summoner": Color("128f80"),
 	"lunar": Color("55c8ff"),
@@ -53,10 +53,10 @@ const CLASS_COLOR := {
 	"defender": Color("eef3fb"),
 	"darklord": Color("1a1420"),
 	"mechanic": Color("8a5528"),
-	"parasol": Color("5affc8"),
+	"parasol": Color("ff7f6e"),
 }
 
-const CLASS_GLOW := {"darklord": Color("b0122a"), "defender": Color("9fd0ff"), "mechanic": Color("ffb43c"), "parasol": Color("b0ffe8")}
+const CLASS_GLOW := {"darklord": Color("b0122a"), "defender": Color("9fd0ff"), "mechanic": Color("ffb43c"), "gunslinger": Color("f8ffb4"), "parasol": Color("ffd4c0")}
 
 
 static func _class(cls: Variant) -> String:

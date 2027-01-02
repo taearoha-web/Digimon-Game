@@ -107,8 +107,8 @@ static func tones(look: String) -> Dictionary:
 		Regalia.CHATUR:
 			out.body = Color("222a34")
 			out.grip = Color("161b22")
-			out.wing = Color("86d818")
-			out.blade = Color("d8ff9a")
+			out.wing = Color("e6ee1c")
+			out.blade = Color("fbffb4")
 		_:
 			if tier_of(look) in [3, 4, 6, 8, 9]:
 				out.body = accent.lightened(0.05)
