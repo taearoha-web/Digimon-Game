@@ -4,7 +4,7 @@ extends "res://tests/tools/gear_ladder.gd"
 ##   xvfb-run godot --rendering-driver opengl3 --path . res://tests/tools/suit_sheet.tscn -- OUT.png classes [views] [m|f|mf] [px] [opts]
 ## views: front face back side field headside, each "view" or "view@Clip:second" (Running_A:0.2);
 ## opts (joined by +): wings, aura, bare (no weapon), body1..3 (another body), tier=heaven (the ★500 set),
-## no=armor (or boots ...: a slot left empty), costume=ID
+## no=armor (or boots ...: a slot left empty), costume=ID, imported (the paint as the game has it)
 const VIEWS := {"front": [25.0, 7.0, 1.28, 6.2], "straight": [0.0, 4.0, 1.28, 6.2], "face": [20.0, 4.0, 1.85, 3.6], "back": [180.0, 10.0, 1.28, 6.2], "field": [180.0, 47.0, 1.2, 6.9],
 	"side": [90.0, 6.0, 1.28, 6.2], "headside": [90.0, 6.0, 1.9, 3.6], "headback": [180.0, 12.0, 1.9, 3.6], "chest": [15.0, 5.0, 1.15, 3.4], "feet": [30.0, 14.0, 0.45, 3.0], "wide": [20.0, 8.0, 1.5, 9.0], "arm": [-35.0, 6.0, 1.4, 7.5]}
 
@@ -28,7 +28,7 @@ func _ready() -> void:
 	for cls in classes:
 		for g in ["m", "f"]:
 			var path := ProjectSettings.globalize_path(ClassSuit.PAINT % [cls, g])
-			if FileAccess.file_exists(path):
+			if FileAccess.file_exists(path) and not "imported" in opts:
 				var img := Image.load_from_file(path)
 				img.generate_mipmaps()
 				ClassSuit.fitting["%s_%s" % [cls, g]] = ImageTexture.create_from_image(img)
