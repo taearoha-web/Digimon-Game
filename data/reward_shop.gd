@@ -12,7 +12,7 @@ extends RefCounted
 ##   EXP x2 and the festival, WorldEvents), KILL_EP a kill up to KILL_CAP a Thai day.
 ## The shop sells costumes (COSTUMES: a dye and CostumeArt's pieces on the hero, any class),
 ## walk trails (TRAILS, WalkTrail), name-plate colours (NAME_COLORS) and power stones
-## (STONES: forge jewels of ItemData, a weekly limit each). Trails and name
+## (STONES: forge jewels of ItemData, as many as the coins buy). Trails and name
 ## colours are unlocks of the hero (`own`), worn through `trail` / `ncol`; stones go to
 ## the bag. A costume is an ITEM ({kind: "costume", id, rarity}: costume_item) with its
 ## own icon: bought once a hero (`own` remembers the purchase), it goes to the bag and
@@ -93,11 +93,11 @@ const NAME_COLORS := {
 	"royal_gold": {"name": "ทองราชัน", "color": Color("ffe27a"), "edge": Color(0.45, 0.2, 0.0, 0.9), "lc": 400, "ep": 200},
 }
 ## Power stones: a supplement, not a shortcut (forge jewels drop in every field): kind
-## "jewel" (ItemData.jewel), `limit` a week each.
+## "jewel" (ItemData.jewel), exchanged as often as the hero can pay.
 const STONES: Array[Dictionary] = [
-	{"id": "purple5", "kind": "jewel", "item": "purple", "size": 0, "count": 5, "lc": 40, "ep": 0, "limit": 3},
-	{"id": "pink3", "kind": "jewel", "item": "pink", "size": 0, "count": 3, "lc": 60, "ep": 0, "limit": 2},
-	{"id": "chaos2", "kind": "jewel", "item": "chaos", "size": 0, "count": 2, "lc": 90, "ep": 30, "limit": 2},
+	{"id": "purple5", "kind": "jewel", "item": "purple", "size": 0, "count": 5, "lc": 40, "ep": 0},
+	{"id": "pink3", "kind": "jewel", "item": "pink", "size": 0, "count": 3, "lc": 60, "ep": 0},
+	{"id": "chaos2", "kind": "jewel", "item": "chaos", "size": 0, "count": 2, "lc": 90, "ep": 30},
 ]
 
 
@@ -604,8 +604,6 @@ static func problem(tab: String, id: String, t := -1.0) -> String:
 		return "ได้จากการครอง%sเท่านั้น" % MazeCrown.TITLE_NAME
 	if tab != "stone" and owns(id):
 		return "มีแล้ว"
-	if tab == "stone" and bought(id, t) >= int(e.limit):
-		return "แลกครบ %d ครั้งของสัปดาห์นี้แล้ว" % int(e.limit)
 	if tab in ["stone", "costume"] and Game.inventory_free() <= 0 and Game.storage().size() >= Game.STORAGE_SIZE:
 		return "กระเป๋าและคลังเต็ม"
 	if String(e.get("festival", "")) == "xmas" and not Christmas.on():

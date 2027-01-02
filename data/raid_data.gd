@@ -273,11 +273,15 @@ const PAY := [
 ## Minutes a run takes, and the coins and EXP it pays as so many times what hunting brings in
 ## those minutes (DungeonPay.hunt), the first clear of the day and the second. The coins are
 ## more where a hunt's worth is mostly in its many drops (HUNT_GOLD by DungeonPay stage), so
-## that a day's two clears come to 1.5-2 times the same minutes of hunting, all sold, or the
-## old pay where that was more (tests/tools/dungeon_worth).
+## that a day's two clears come to about 1.5-2 times the same minutes of hunting, all sold
+## (tests/tools/dungeon_worth).
 const RUN_MINUTES := 6.0
 const HUNT_GOLD := [[4.5, 3.4], [2.6, 2.2], [1.6, 1.3], [1.6, 1.3], [2.1, 1.6]]
 const HUNT_EXP := [2.0, 1.5]
+## The most coins a clear pays by DungeonPay stage (first, second): the old pay grew with the
+## stars faster than the maps do, to over four hunts' worth at ★499. A stage's clear with its
+## goods is still never worth less than the one before it.
+const COIN_TOP := [[INF, INF], [INF, INF], [190000.0, INF], [200000.0, 190000.0], [INF, INF]]
 ## The youngest heroes' coins are lifted by this much at Lv.30 (none from Lv.60): their potions
 ## and low gear are a bigger part of a hunt.
 const YOUNG_LIFT := 0.45
@@ -315,6 +319,7 @@ static func amounts(level: int, stars: int, first: bool, t := -1.0) -> Dictionar
 	if DungeonPay.open(t):
 		var hunted := DungeonPay.hunt(level, stars, RUN_MINUTES)
 		gold = maxi(gold, int(round(float(hunted.gold) * float(HUNT_GOLD[DungeonPay.stage_of(level, stars)][0 if first else 1]) * (1.0 + YOUNG_LIFT * clampf((60.0 - level) / 30.0, 0.0, 1.0)))))
+		gold = int(minf(gold, COIN_TOP[DungeonPay.stage_of(level, stars)][0 if first else 1]))
 		exp_amount = maxi(exp_amount, int(round(float(hunted.exp) * float(HUNT_EXP[0 if first else 1]))))
 	return {"gold": gold, "exp": maxi(1, exp_amount)}
 

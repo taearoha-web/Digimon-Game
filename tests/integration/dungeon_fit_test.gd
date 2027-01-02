@@ -1,6 +1,6 @@
 extends Node
 ## The dungeons fitted to the hero's stage (DungeonPay, RaidData, DungeonData, TowerData) and
-## the wave arena taken away: what each stage gets and never less than before, worth the time
+## the wave arena taken away: what each stage gets, goods never fewer than before, worth the time
 ## against hunting (HuntWorth); the tomb's and the tower's exchanges (prices, gates, the
 ## week's plain price and the dearer ones after it, nothing spent on a refusal, no piece as good as its stage's best); a save
 ## from the arena's days; nothing in the game that speaks of the arena or leads there.
@@ -63,7 +63,7 @@ func _rewards() -> void:
 			check(RaidData.goods_for(s[0], s[1], first, before) == old, "before the opening the raid pays its old table (★%d)" % s[1])
 			var a := RaidData.amounts(s[0], s[1], first, before)
 			var b := RaidData.amounts(s[0], s[1], first, open_at)
-			if int(b.gold) < int(a.gold) or int(b.exp) < int(a.exp):
+			if int(b.gold) < mini(int(a.gold), int(minf(1e12, RaidData.COIN_TOP[DungeonPay.stage_of(s[0], s[1])][0 if first else 1]))) or int(b.exp) < int(a.exp):
 				poor.append("raid ★%d coins/EXP" % s[1])
 			# Every roll holds at least the sure part of the table.
 			for k in 6:
@@ -82,10 +82,10 @@ func _rewards() -> void:
 					poor.append("tomb ★%d %s" % [s[1], id])
 			var a := DungeonData.amounts(s[0], s[1], before)
 			var b := DungeonData.amounts(s[0], s[1], open_at)
-			if int(b.gold) < int(a.gold) or int(b.exp) < int(a.exp):
+			if int(b.gold) < mini(int(a.gold), int(minf(1e12, DungeonData.COIN_TOP[DungeonPay.stage_of(s[0], s[1])]))) or int(b.exp) < int(a.exp):
 				poor.append("tomb ★%d coins/EXP" % s[1])
 			check(int(DungeonData.rewards(s[0], s[1], true, _rng(1), open_at).scales) == DungeonData.FIRST_WEEK_SCALES, "the week's first clear keeps its scales")
-	check(poor.is_empty(), "nothing is paid less than before (%s)" % ", ".join(poor))
+	check(poor.is_empty(), "nothing but the coins over the top is paid less than before (%s)" % ", ".join(poor))
 	# What the stage is for.
 	var has := func(level: int, stars: int, first: bool, id: String) -> bool: return RaidData.goods_for(level, stars, first, open_at).has(id)
 	check(has.call(40, 0, true, "gear") and has.call(40, 0, true, "book"), "levelling: gear and a skill book")
@@ -96,14 +96,20 @@ func _rewards() -> void:
 	var star := DungeonPay.gear(100, 120, &"warrior", _rng(3))
 	check(int(star.star_tier) == 150, "a ★120 hero's star gear is its map's tier (%s)" % star.get("name", ""))
 	# Worth the time: a day's two raids, and a tomb, against the same minutes of hunting.
-	for s in [[30, 0], [60, 0], [95, 0], [100, 20], [100, 100], [100, 180], [100, 220], [100, 270], [100, 320], [100, 450], [100, 500]]:
+	for s in [[30, 0], [60, 0], [95, 0], [100, 20], [100, 100], [100, 180], [100, 220], [100, 270], [100, 299], [100, 320], [100, 450], [100, 499], [100, 500]]:
 		_hero(s[0], s[1])
 		var hunted := HuntWorth.hunt(s[0], s[1], RaidData.RUN_MINUTES, &"warrior", 1500)
 		var worth := 0.0
 		for k in 40:
 			worth += (HuntWorth.pay(RaidData.rewards(s[0], s[1], true, _rng(k), open_at)) + HuntWorth.pay(RaidData.rewards(s[0], s[1], false, _rng(k + 50), open_at))) / 80.0
 		var ratio := worth / float(hunted.gold)
-		check(ratio >= 1.3 and ratio <= 3.0, "Lv.%d ★%d: a raid is worth x%.2f its minutes of hunting" % [s[0], s[1], ratio])
+		check(ratio >= 1.3 and ratio <= 2.3, "Lv.%d ★%d: a raid is worth x%.2f its minutes of hunting" % [s[0], s[1], ratio])
+		if s[1] >= DungeonData.MIN_STARS:
+			var tomb := 0.0
+			for k in 40:
+				tomb += HuntWorth.pay(DungeonData.rewards(s[0], s[1], false, _rng(k), open_at)) / 40.0
+			tomb /= float(hunted.gold)
+			check(tomb >= 1.3 and tomb <= 2.6, "★%d: a tomb is worth x%.2f its minutes of hunting" % [s[1], tomb])
 		var xp := float(RaidData.amounts(s[0], s[1], true, open_at).exp) / float(hunted.exp)
 		check(xp > 1.5 and xp < 2.5, "Lv.%d ★%d: and x%.2f its EXP" % [s[0], s[1], xp])
 	# A claimed clear pays by the table of the moment it is claimed, once.

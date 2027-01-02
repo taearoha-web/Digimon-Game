@@ -2193,6 +2193,17 @@ func say(text: String, kind: StringName = &"info") -> void:
 	toast.emit(text, kind)
 
 
+## True while a line is the server's answer to a press of a while ago (ToastLayer).
+var answering := false
+
+
+## say(), for an answer that had to wait for the server.
+func answer(text: String, kind: StringName = &"info") -> void:
+	answering = true
+	say(text, kind)
+	answering = false
+
+
 # ---------------------------------------------------------------------------
 # EXP / level
 # ---------------------------------------------------------------------------

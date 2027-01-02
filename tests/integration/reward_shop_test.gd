@@ -3,7 +3,7 @@ extends Node
 ## round the hero fought (never for a round watched or fought again) and once a week's
 ## placement bonus; event points from the world boss once a day and from kills in the
 ## event hours up to the daily cap; the catalogue's prices in both currencies and the
-## weekly stone limits; unlocks and the wardrobe through the save code, the save
+## stones without a limit; unlocks and the wardrobe through the save code, the save
 ## validator and the repair; a costume dyes the hero visual and adds its pieces (CostumeArt;
 ## costume_look_test checks them in depth); the walk trail obeys VfxBudget and the
 ## quality / memory pressure; the name colour on the
@@ -186,7 +186,7 @@ func _catalogue() -> void:
 	for e in RewardShop.STONES:
 		var item := RewardShop.stone_item(e)
 		check(Game._valid_item(item) and ItemData.is_stackable(item), "stone %s is a real stack item" % String(e.id))
-		check(int(e.limit) >= 1 and int(e.limit) <= 3 and int(e.get("lc", 0)) + int(e.get("ep", 0)) >= 40, "stone %s is limited and not cheap" % String(e.id))
+		check(not e.has("limit") and int(e.get("lc", 0)) + int(e.get("ep", 0)) >= 40, "stone %s has no limit and is not cheap" % String(e.id))
 		check(RewardShop.name_of("stone", String(e.id)).contains("×"), "stone name with its count (%s)" % RewardShop.name_of("stone", String(e.id)))
 	check(RewardShop.price_text({"lc": 300, "ep": 60}) == "300 %s + 60 %s" % [RewardShop.COIN_NAME, RewardShop.POINT_NAME], "the price text names both currencies")
 	check(RewardShop.entry("costume", "nope").is_empty() and RewardShop.problem("costume", "nope") != "", "an unknown item cannot be bought")
@@ -225,19 +225,19 @@ func _buying(w: int) -> void:
 	check(RewardShop.buy("trail", "sparkle") == "ok" and RewardShop.active("trail") == "sparkle", "a trail")
 	check(RewardShop.buy("ncol", "sunset") == "ok" and RewardShop.active("ncol") == "sunset", "a name colour")
 	check(RewardShop.wear("trail", "sunset") != "ok", "a colour is not a trail")
-	# Stones: the item lands in the bag, the weekly limit holds, the week resets it.
+	# Stones: the item lands in the bag, as often as the coins last.
 	var coins := RewardShop.coins()
 	var purple := Game.jewel_count("purple")
 	check(RewardShop.buy("stone", "purple5") == "ok" and Game.jewel_count("purple") == purple + 5 and RewardShop.coins() == coins - 40, "five purple jewels for 40 coins")
 	check(RewardShop.bought("purple5") == 1, "counted this week")
-	check(RewardShop.buy("stone", "purple5") == "ok" and RewardShop.buy("stone", "purple5") == "ok", "up to the limit")
-	check(RewardShop.buy("stone", "purple5").begins_with("แลกครบ") and Game.jewel_count("purple") == purple + 15, "the fourth is refused")
+	check(RewardShop.buy("stone", "purple5") == "ok" and RewardShop.buy("stone", "purple5") == "ok", "and again")
+	check(range(7).all(func(_k): return RewardShop.buy("stone", "purple5") == "ok") and Game.jewel_count("purple") == purple + 50 and RewardShop.coins() == coins - 400, "ten times in a week, each at the same price")
 	var chaos := Game.jewel_count("chaos")
 	check(RewardShop.buy("stone", "chaos2") == "ok" and Game.jewel_count("chaos") == chaos + 2, "two chaos jewels")
-	check(RewardShop.buy("stone", "chaos2") == "ok" and RewardShop.buy("stone", "chaos2") != "ok", "two lots of chaos jewels a week")
+	check(range(4).all(func(_k): return RewardShop.buy("stone", "chaos2") == "ok"), "chaos jewels too")
 	check(not RewardShop.STONES.any(func(e): return String(e.kind) != "jewel"), "every stone is a forge jewel (no gems)")
 	pin(GuildLeague.week_start(w + 1) + 3.0 * DAY)
-	check(RewardShop.bought("purple5") == 0 and RewardShop.problem("stone", "purple5") == "", "a new week resets the limits")
+	check(RewardShop.bought("purple5") == 0 and RewardShop.problem("stone", "purple5") == "", "the count starts again with the week")
 	check(RewardShop.buy("stone", "purple5") == "ok" and RewardShop.bought("purple5") == 1 and RewardShop.bought("chaos2") == 0, "the new week's counts start over")
 	# Nothing from the shop can be sold: jewels in the bag are the forge's.
 	check(ItemData.sell_price(ItemData.jewel("chaos", 2)) >= 0 and not RewardShop.COSTUMES.has("sell"), "cosmetics are not items at all")

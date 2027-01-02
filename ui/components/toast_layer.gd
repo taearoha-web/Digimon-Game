@@ -6,8 +6,12 @@ extends CanvasLayer
 ## bag, the menu and the world chat have them).
 
 const LIFETIME := 2.2
-## A line answers a press this recent (seconds); anything later came by itself.
-const ANSWER_FOR := 4.0
+## A line answers a press this recent (seconds); anything later came by itself. An answer the
+## server gives (Game.answer) may take longer.
+const ANSWER_FOR := 0.5
+const SERVER_ANSWER_FOR := 6.0
+## News, wherever the player is: never on the screen (the world chat and the quest log have it).
+const NEWS: Array[StringName] = [&"quest", &"item"]
 ## Where the line starts (logical px from the top).
 const TOP := 10.0
 const WIDTH := 460.0
@@ -55,7 +59,7 @@ static func _now() -> float:
 
 ## The player pressed something in an open screen a moment ago and waits for its answer.
 func answering() -> bool:
-	return _now() - _pressed_at <= ANSWER_FOR and in_screen.is_valid() and bool(in_screen.call())
+	return _now() - _pressed_at <= (SERVER_ANSWER_FOR if Game.answering else ANSWER_FOR) and in_screen.is_valid() and bool(in_screen.call())
 
 
 ## Back in the field: a line still up goes with its screen.
@@ -76,7 +80,7 @@ func stack_rect() -> Rect2:
 
 
 func show_toast(text: String, kind: StringName = &"info") -> void:
-	if text.strip_edges() == "" or not answering():
+	if text.strip_edges() == "" or NEWS.has(kind) or not answering():
 		return
 	_clear()
 	var panel := PanelContainer.new()

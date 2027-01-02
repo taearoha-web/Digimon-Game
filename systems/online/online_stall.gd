@@ -164,7 +164,7 @@ func _bought(data: Dictionary) -> void:
 	var price := maxi(0, int(data.get("price", 0)))
 	# A reward-shop costume never sells on a stall (PlayerStall refuses to list one).
 	if not (item is Dictionary) or not Game._valid_item(item) or ItemData.is_costume(item):
-		Game.say("ข้อมูลไอเทมจากผู้ขายผิดพลาด", &"warning")
+		Game.answer("ข้อมูลไอเทมจากผู้ขายผิดพลาด", &"warning")
 		return
 	var got: Dictionary = (item as Dictionary).duplicate(true)
 	Game._repair_item(got)
@@ -172,7 +172,7 @@ func _bought(data: Dictionary) -> void:
 	Game.give_or_store(got)
 	Game.save_soon()
 	var seller := Online.display_name(Online.player(from))
-	Game.say("ซื้อ %s จาก %s แล้ว (%s เหรียญ)" % [PlayerStall._label(got), seller, PlayerStall.thousands(price)], &"success")
+	Game.answer("ซื้อ %s จาก %s แล้ว (%s เหรียญ)" % [PlayerStall._label(got), seller, PlayerStall.thousands(price)], &"success")
 	if from == seller_id:
 		_lots = _lots.filter(func(e): return int(e.get("lot", -1)) != lot)
 	if is_open:
@@ -192,7 +192,7 @@ func _on_message(type: String, data: Dictionary) -> void:
 			_bought(data)
 		"stall_refuse":
 			_pending.erase(_key(String(data.get("from", "")), int(data.get("lot", -1))))
-			Game.say("ของชิ้นนั้นขายไปแล้ว", &"warning")
+			Game.answer("ของชิ้นนั้นขายไปแล้ว", &"warning")
 			if is_open:
 				Online.send("stall_view", {"seller": seller_id})
 

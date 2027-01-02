@@ -305,6 +305,8 @@ const OLD_GOODS := {"purple": 4, "pink": 3, "chaos": 3}
 const RUN_MINUTES := 6.0
 const HUNT_GOLD := [0.0, 1.6, 1.5, 1.5, 2.3]
 const HUNT_EXP := 1.75
+## The most coins a clear pays by DungeonPay stage (as RaidData.COIN_TOP).
+const COIN_TOP := [INF, 185000.0, 185000.0, 230000.0, INF]
 
 
 ## A clear's jewels for a hero of `level` and `stars` at `t` (now), as a goods table.
@@ -322,6 +324,7 @@ static func amounts(level: int, stars: int, t := -1.0) -> Dictionary:
 	if DungeonPay.open(t):
 		var hunted := DungeonPay.hunt(level, stars, RUN_MINUTES)
 		gold = maxi(gold, int(round(float(hunted.gold) * float(HUNT_GOLD[DungeonPay.stage_of(level, stars)]))))
+		gold = int(minf(gold, COIN_TOP[DungeonPay.stage_of(level, stars)]))
 		exp_amount = maxi(exp_amount, int(round(float(hunted.exp) * HUNT_EXP)))
 	return {"gold": gold, "exp": maxi(1, exp_amount)}
 

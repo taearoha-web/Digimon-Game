@@ -4,8 +4,9 @@ extends RefCounted
 ## MapPlan.OPEN_UNIX on: coins and EXP measured against hunting the map that suits the hero
 ## (MapPlan.best_for, at WorldGear's kills a minute) for the minutes a run takes, and the
 ## goods of the stage: what a hero of these stars forges with. Runs are limited a day, so one
-## pays more than the same minutes of hunting. Nothing is ever paid less than before
-## (RaidData / DungeonData merge these with their old tables, the higher counts).
+## pays more than the same minutes of hunting. The goods are never
+## fewer than before (RaidData / DungeonData merge these with their old tables, the higher
+## counts); the coins stop at COIN_TOP.
 ##
 ## A goods table is {id: amount}: an ItemData.JEWELS id, "gear" (a piece of the stage for the
 ## hero's own class) or "book" (a skill book of its class). An amount's fraction is a chance:

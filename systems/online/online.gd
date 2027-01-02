@@ -313,7 +313,7 @@ func _dispatch(msg: Dictionary) -> void:
 			MazeWar.receive(msg)
 		"error":
 			var text := str(msg.get("text", "")).strip_edges().left(160)
-			Game.say(text if text != "" else "เกิดข้อผิดพลาดในการเล่นออนไลน์", &"warning")
+			Game.answer(text if text != "" else "เกิดข้อผิดพลาดในการเล่นออนไลน์", &"warning")
 		"kicked":
 			_on_kicked(msg)
 	message.emit(t, msg)

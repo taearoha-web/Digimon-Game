@@ -45,7 +45,7 @@ static func build(parent: Control, refresh: Callable) -> Control:
 		tabs.add_child(b)
 	match tab:
 		"stone":
-			box.add_child(_wrapped("หินเสริมพลัง: เพชรตีบวกจากร้าน เป็นของเสริม ไม่ใช่ทางลัด (ของดรอปในสนามเหมือนเดิม) จำกัดจำนวนต่อสัปดาห์ รีเซ็ตวันจันทร์"))
+			box.add_child(_wrapped("หินเสริมพลัง: เพชรตีบวกจากร้าน เป็นของเสริม ไม่ใช่ทางลัด (ของดรอปในสนามเหมือนเดิม) แลกได้ไม่จำกัดจำนวน"))
 			for e in RewardShop.STONES:
 				box.add_child(_stone_card(e, refresh))
 		_:
@@ -167,7 +167,7 @@ static func _stone_card(e: Dictionary, refresh: Callable) -> Control:
 	var line := UIUtil.hbox(10)
 	panel.add_child(line)
 	var item := RewardShop.stone_item(e)
-	var label := UIUtil.label("%s · แลกแล้ว %d/%d สัปดาห์นี้\n%s" % [RewardShop.name_of("stone", id), RewardShop.bought(id), int(e.limit), RewardShop.price_text(e)], &"BoldLabel")
+	var label := UIUtil.label("%s · แลกได้ไม่จำกัด\n%s" % [RewardShop.name_of("stone", id), RewardShop.price_text(e)], &"BoldLabel")
 	label.add_theme_color_override("font_color", ItemData.color_of(item).lerp(Color.WHITE, 0.4))
 	label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
