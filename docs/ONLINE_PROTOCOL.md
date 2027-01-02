@@ -37,7 +37,7 @@ backed, WebSocket Hibernation API), next to the existing D1 account database.
 | t | fields | meaning |
 |---|---|---|
 | `hello` | `w, name, cls, level, stars, look, zone, pos:[x,y,z], yaw, hp, max_hp, mount, acks?` | first frame after open; `acks: true` = this game answers a finished trade with `trade_ack` (see Trade); `w` = the world's opening this game knows (`WorldPlayers.START_UNIX`): missing or older than the server's (a page left open over a reopening) is answered `kicked` `old_world` and closed with 4000; `look` = the character's appearance dict (class, gear ids, colours, wings, plus levels) exactly as the game builds a FieldPlayer look |
-| `state` | `pos, yaw, anim, hp, max_hp, zone, mount` | movement; `anim` is "idle", "run", "attack", "skill:<id>", "dead" |
+| `state` | `pos, yaw, anim, hp, max_hp, zone, mount` | movement; `anim` is "idle", "run", "attack", "skill:<id>", "dead". For a จตุรเทพ skill the id, `pos`, `yaw` and the moment are all the others need to play its whole scene (`ChaturGhost`, a picture only) |
 | `look` | `look, level, stars` | gear / appearance changed |
 | `chat` | `ch:"world"\|"party"\|"whisper", text, to?` | `to` = target id for whisper |
 | `who` | | ask for the full player list |

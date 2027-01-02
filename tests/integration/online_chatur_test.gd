@@ -417,10 +417,16 @@ func _party() -> void:
 	await seconds(2.2)
 	var open := who.filter(func(c: StringName) -> bool: return ult_of(c) != null).size()
 	check(open == ChaturGhost.SHOWN[2], "five at once: %d scenes drawn" % open)
-	await seconds(10.0)
+	_join("q9", &"mechanic", base + Vector3(-7, 0, 0), PI / 2)
+	_cast("q9", &"mechanic", base + Vector3(-7, 0, 0))
+	await seconds(2.0)
+	check(WalkingFort.of(Online.remote_node("q9")) != null, "the fortress, which guards its party, stands all the same")
+	await seconds(8.0)
+	Online._dispatch({"t": "leave", "id": "q9"})
 	for i in who.size():
 		Online._dispatch({"t": "leave", "id": "q%d" % i})
-	await seconds(0.3)
+	# (The fortress comes apart for a breath.)
+	await seconds(2.6)
 	_clean(before, null, "five at once")
 	check(_world() == world, "five at once: nothing here is touched")
 

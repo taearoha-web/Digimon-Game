@@ -13,7 +13,8 @@ extends Node
 ## (Kit.caster_ok).
 const Kit := preload("res://combat/ascend_ult/_ult_kit.gd")
 ## Scenes of real players drawn at once, by quality; one under memory pressure. The others'
-## casts show as the pose alone.
+## casts show as the pose alone; only the Mechanic's fortress always stands, as it guards its
+## party here (WalkingFort).
 const SHOWN := [2, 2, 3]
 const GROUP := "chatur_ghosts"
 
@@ -31,7 +32,7 @@ static func cast(body: RemotePlayer, data: Dictionary) -> ChaturGhost:
 	if not ChaturSkillData.is_chatur(data) or not body.is_inside_tree() or body.is_dead() or of(body) != null:
 		return null
 	var most: int = 1 if MemoryGuard.pressure > 0 else SHOWN[clampi(VfxBudget.quality(), 0, 2)]
-	if body.get_tree().get_nodes_in_group(GROUP).size() >= most:
+	if String(data.id) != WalkingFort.ID and body.get_tree().get_nodes_in_group(GROUP).size() >= most:
 		return null
 	var ghost := ChaturGhost.new()
 	ghost.name = "StarCast_" + String(data.id)
