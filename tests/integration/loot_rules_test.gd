@@ -110,8 +110,8 @@ func _keys(cls: String) -> void:
 	check(ItemLook.icon(ItemData.potion("hp_s", 1)) != null, "icons load")
 
 
-## Star gear and wings have a rule for each colour; a choice from before the colours counts
-## for both; "เก็บแต่สีแดง" leaves only red gear.
+## Star gear and wings have a rule for each grade; a choice from before the grades counts
+## for both; keep_from(4) leaves only เทพนิยาย.
 func _colours() -> void:
 	LootRules.set_spares_better(false)
 	for tier in LootRules.STAR_TIERS:
@@ -127,18 +127,16 @@ func _colours() -> void:
 	# A save from before the colours: its one choice for the tier.
 	Game.profile.flags["lr_st100_x"] = LootRules.SELL
 	Game.profile.flags["lr_w100"] = LootRules.LEAVE
-	check(LootRules.value("st100_x") == LootRules.SELL and LootRules.value("st100r_x") == LootRules.SELL and LootRules.value("st100r") == LootRules.KEEP, "an old choice counts for both colours, in its own column")
-	check(LootRules.value("w100p") == LootRules.LEAVE and LootRules.value("w100r") == LootRules.LEAVE, "for wings too")
+	check(LootRules.value("st100_x") == LootRules.SELL and LootRules.value("st100r_x") == LootRules.SELL and LootRules.value("st100r") == LootRules.KEEP, "an old choice counts for both grades, in its own column")
+	check(["w100b", "w100g", "w100p"].all(func(k): return LootRules.value(k) == LootRules.LEAVE) and LootRules.value("w100r") == LootRules.LEAVE, "for wings too")
 	LootRules.set_value("st100_x", LootRules.KEEP)
-	check(LootRules.value("st100r_x") == LootRules.SELL, "changing one colour leaves the other as it was")
+	check(LootRules.value("st100r_x") == LootRules.SELL, "changing one grade leaves the other as it was")
 	LootRules.reset()
 	LootRules.set_value("p_hp_s", LootRules.SELL)
 	LootRules.set_level_limit(30)
-	LootRules.only_red()
 	LootRules.set_spares_better(false)
-	var wrong: Array[String] = []
+	var pieces: Array[Dictionary] = []
 	for cls in ["warrior", "mage"]:
-		var pieces: Array[Dictionary] = []
 		for slot in ItemData.SLOTS:
 			for grade in 5:
 				pieces.append(ItemData.generate(60, StringName(cls), rng, grade, slot))
@@ -149,10 +147,20 @@ func _colours() -> void:
 		for grade in 5:
 			pieces.append(ItemData.wings(rng, cls, grade))
 		pieces.append_array([StarWingData.item(cls, rng, 3), StarWingData.item(cls, rng, 4), DragonGearData.weapon(StringName(cls), rng), DragonGearData.wings(StringName(cls), rng), Star500Gear.item(cls, "wings"), ChaturGear.item(cls, "wings")])
-		for piece in pieces:
-			if LootRules.rule(piece) != (LootRules.KEEP if int(piece.rarity) >= 4 else LootRules.SELL):
-				wrong.append("%s (%d)" % [ItemData.name_of(piece), int(piece.rarity)])
-	check(wrong.is_empty(), "เก็บแต่สีแดง keeps the red gear and sells the rest (%s)" % [wrong])
+	check(int(LootRules.kept_from().from) == 0, "a new hero keeps from the lowest grade")
+	for below in [LootRules.LEAVE, LootRules.SELL]:
+		for from in 5:
+			LootRules.keep_from(from, below)
+			var wrong: Array[String] = []
+			for piece in pieces:
+				if LootRules.rule(piece) != (LootRules.KEEP if int(piece.rarity) >= from else below):
+					wrong.append("%s (%d)" % [ItemData.name_of(piece), int(piece.rarity)])
+			check(wrong.is_empty(), "เก็บตั้งแต่ระดับ%s: that grade up is kept, the rest not (%s)" % [ItemData.RARITY_NAMES[from], wrong])
+			var now := LootRules.kept_from()
+			check(int(now.from) == from and (from == 0 or int(now.below) == below), "and the bar reads it back (%s)" % now)
+	LootRules.set_value("st100", LootRules.KEEP)
+	check(int(LootRules.kept_from().from) == -1, "a row set by hand: no grade is lit")
+	LootRules.keep_from(4)
 	check(LootRules.value("p_hp_s") == LootRules.SELL and LootRules.value("p_hp_m") == LootRules.KEEP and LootRules.value("j_purple") == LootRules.KEEP, "and leaves potions and jewels as chosen")
 	var purple_locked := StarProgression.item(&"warrior", 150, "ring", rng, 3)
 	ItemData.set_locked(purple_locked, true)
@@ -300,17 +308,24 @@ func _screen() -> void:
 	(view.find_child("WholeOwn", true, false).get_child(0) as Button).pressed.emit()
 	await get_tree().process_frame
 	check(LootRules.keys("wings").all(func(k): return LootRules.value(k) == (LootRules.LEAVE if k == "w100_x" else LootRules.KEEP)), "ทั้งหน้านี้ sets the hero's own column at once")
-	view.open_tab("star")
-	await get_tree().process_frame
-	(view.find_child("Whole3", true, false).find_child("WholeOwn", true, false).get_child(1) as Button).pressed.emit()
-	await _answer(true)
-	check(LootRules.STAR_TIERS.all(func(t): return LootRules.value("st%d" % t) == LootRules.SELL and LootRules.value("st%dr" % t) == LootRules.KEEP and LootRules.value("st%d_x" % t) == LootRules.KEEP) and LootRules.value("chatur") == LootRules.KEEP, "สีม่วงทั้งหน้านี้ sets the purple rows of its column alone")
-	(view.find_child("OnlyRed", true, false) as Button).pressed.emit()
+	var bar := view.find_child("Grades", true, false) as Control
+	check(bar.visible, "the grade bar stands over the wings")
+	(bar.find_child("Grade4", true, false) as Button).pressed.emit()
 	await _answer(false)
-	check(LootRules.value("g3") == LootRules.KEEP, "เก็บแต่สีแดง asks first")
-	(view.find_child("OnlyRed", true, false) as Button).pressed.emit()
+	check(LootRules.value("g3") == LootRules.KEEP, "เทพนิยายเท่านั้น asks first")
+	(bar.find_child("Grade4", true, false) as Button).pressed.emit()
 	await _answer(true)
-	check(LootRules.value("g3") == LootRules.SELL and LootRules.value("g4_x") == LootRules.KEEP and LootRules.value("st200_x") == LootRules.SELL and LootRules.value("s500") == LootRules.KEEP, "and a yes sets every tab of gear")
+	check(LootRules.value("g3") == LootRules.SELL and LootRules.value("g4_x") == LootRules.KEEP and LootRules.value("st200_x") == LootRules.SELL and LootRules.value("st200r") == LootRules.KEEP and LootRules.value("s500") == LootRules.KEEP, "and a yes sets gear, star gear and wings")
+	(bar.find_child("Below%d" % LootRules.LEAVE, true, false) as Button).pressed.emit()
+	await _answer(true)
+	check(LootRules.kept_from() == {"from": 4, "below": LootRules.LEAVE}, "ต่ำกว่านั้น ไม่เก็บ changes what becomes of the rest")
+	(bar.find_child("Grade0", true, false) as Button).pressed.emit()
+	await get_tree().process_frame
+	check(int(LootRules.kept_from().from) == 0, "ธรรมดา keeps every grade")
+	view.open_tab("potion")
+	check(not bar.visible, "no grade bar over potions")
+	view.open_tab("wings")
+	LootRules.set_value("w100_x", LootRules.LEAVE)
 	(view.find_child("KeepAll", true, false) as Button).pressed.emit()
 	await get_tree().process_frame
 	check(LootRules.value("w100_x") == LootRules.KEEP, "เก็บทุกอย่าง puts it all back")

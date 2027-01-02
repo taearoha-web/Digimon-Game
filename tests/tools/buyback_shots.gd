@@ -60,11 +60,11 @@ func _ready() -> void:
 	var rules := menu.find_child("LootRulesView", true, false) as LootRulesView
 	rules.open_tab("star")
 	await _shoot("rules_star")
-	(rules.find_child("OnlyRed", true, false) as Button).pressed.emit()
+	(rules.find_child("Grade4", true, false) as Button).pressed.emit()
 	await _shoot("rules_red_ask")
 	for dialog in menu.find_children("*", "ModalDialog", true, false):
 		dialog.queue_free()
-	LootRules.only_red()
+	LootRules.keep_from(4)
 	rules.open_tab("star")
 	await _shoot("rules_star_red")
 	rules.open_tab("wings")

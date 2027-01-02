@@ -2,8 +2,8 @@ class_name LootRulesView
 extends VBoxContainer
 ## "เก็บ/ขายอัตโนมัติ": what the hero does with each kind of drop (LootRules), on the bag's
 ## page. A tab per family of items; a row per kind with เก็บ / ขาย / ไม่เก็บ, for the hero's
-## own class and for the others side by side; a row that sets the whole tab, and one for each
-## colour of the star gear and wings; "เก็บแต่สีแดง" sets all gear at once; the limits for selling; and, at the foot, the sale of what the same rules pick in the bag now.
+## own class and for the others side by side; a row that sets the whole tab; over the
+## gear, star gear and wings, "เก็บตั้งแต่ระดับ" sets all three by grade; the limits for selling; and, at the foot, the sale of what the same rules pick in the bag now.
 
 signal closed()
 ## "ซื้อคืน": the page of what was sold (BuybackView), these drops among it.
@@ -21,6 +21,8 @@ var _foot: Label
 var _sell: Button
 ## key -> its segment ({choice: Button}).
 var _segments := {}
+## What is done with the grades under the chosen one (SELL / LEAVE).
+var _below := LootRules.SELL
 ## The rows on show.
 var _rows: Array[Dictionary] = []
 
@@ -33,11 +35,9 @@ func _ready() -> void:
 	var title := UIUtil.label("เก็บ/ขายอัตโนมัติ", &"HeaderLabel")
 	title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	head.add_child(title)
-	for spec in [["เก็บแต่สีแดง", &"", _only_red, "OnlyRed"], ["แนะนำ", &"AccentButton", _recommend, "Recommend"], ["เก็บทุกอย่าง", &"", _keep_all, "KeepAll"]]:
+	for spec in [["แนะนำ", &"AccentButton", _recommend, "Recommend"], ["เก็บทุกอย่าง", &"", _keep_all, "KeepAll"]]:
 		var b := UIUtil.button(String(spec[0]), spec[1], Vector2(130, 50))
 		b.name = String(spec[3])
-		if String(spec[3]) == "OnlyRed":
-			b.add_theme_color_override("font_color", _readable(ItemData.RARITY_COLORS[4]))
 		b.add_theme_font_size_override("font_size", 18)
 		b.pressed.connect(spec[2])
 		head.add_child(b)
@@ -60,6 +60,7 @@ func _ready() -> void:
 		b.clip_text = true
 		b.pressed.connect(func(): open_tab(String(t[0])))
 		_tabs.add_child(b)
+	add_child(_grade_bar())
 	_scroll = TouchScroll.new()
 	_scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
@@ -94,12 +95,10 @@ func open_tab(id: String) -> void:
 	if pairs:
 		_list.add_child(_titles())
 	_list.add_child(_whole_row(pairs))
-	if id in ["star", "wings"]:
-		for rarity: int in LootRules.COLOR_ROWS:
-			_list.add_child(_whole_row(pairs, rarity))
 	for row in _rows:
 		_list.add_child(_heading(String(row.head)) if row.has("head") else _line(row))
 	_scroll.scroll_vertical = 0
+	(get_node("Grades") as Control).visible = id in LootRules.GRADED_TABS
 	_show_limits()
 	_count()
 
@@ -120,6 +119,69 @@ func _heading(text: String) -> Control:
 	return l
 
 
+## "เก็บตั้งแต่ระดับ": the lowest grade of gear, star gear and wings that is kept, and what is
+## done with the grades under it (LootRules.keep_from).
+func _grade_bar() -> Control:
+	var panel := _card(Color("182c44"))
+	panel.name = "Grades"
+	var line := UIUtil.hbox(6)
+	panel.add_child(line)
+	var l := UIUtil.label("เก็บตั้งแต่ระดับ", &"BoldLabel")
+	l.add_theme_color_override("font_color", UIPalette.CYAN)
+	line.add_child(_wide(l))
+	for rarity in ItemData.RARITY_NAMES.size():
+		var b := UIUtil.button("เทพนิยายเท่านั้น" if rarity == 4 else String(ItemData.RARITY_NAMES[rarity]), &"", Vector2(158 if rarity == 4 else 104, 46))
+		b.name = "Grade%d" % rarity
+		b.add_theme_font_size_override("font_size", 17)
+		b.pressed.connect(func(): _set_grade(rarity, _below))
+		line.add_child(b)
+	var under := UIUtil.label("  ต่ำกว่านั้น", &"BoldLabel")
+	line.add_child(under)
+	for choice in [LootRules.SELL, LootRules.LEAVE]:
+		var b := UIUtil.button(String(LootRules.NAMES[choice]), &"", SEGMENT)
+		b.name = "Below%d" % choice
+		b.add_theme_font_size_override("font_size", 17)
+		b.pressed.connect(func(): _set_below(choice))
+		line.add_child(b)
+	return panel
+
+
+func _paint_grades() -> void:
+	var now := LootRules.kept_from()
+	if int(now.from) > 0:
+		_below = int(now.below)
+	for rarity in ItemData.RARITY_NAMES.size():
+		_light(find_child("Grade%d" % rarity, true, false) as Button, _readable(ItemData.RARITY_COLORS[rarity]), rarity == int(now.from))
+	for choice in [LootRules.SELL, LootRules.LEAVE]:
+		_light(find_child("Below%d" % choice, true, false) as Button, COLORS[choice], choice == _below)
+
+
+func _set_grade(rarity: int, below: int) -> void:
+	var now := LootRules.kept_from()
+	if int(now.from) == rarity and (rarity == 0 or int(now.below) == below):
+		return
+	if rarity > 0:
+		var sell := below == LootRules.SELL
+		var grade := String(ItemData.RARITY_NAMES[rarity])
+		var spared := "ยกเว้นชิ้นที่ดีกว่าที่ใส่อยู่ (ปิดได้ด้านล่าง)\n" if sell and LootRules.spares_better() else ""
+		var ok: bool = await ModalDialog.confirm(self, "เก็บเฉพาะระดับ%s?" % grade if rarity == 4 else "เก็บตั้งแต่ระดับ%sขึ้นไป?" % grade,
+				"อุปกรณ์ อุปกรณ์ดาว และปีกที่ต่ำกว่านี้\n%s\n%s%s" % ["จะถูกขายทันทีที่เก็บได้ ทุกอาชีพ" if sell else "จะไม่ดรอปให้เก็บ ทุกอาชีพ", spared, Buyback.promise() if sell else "เปลี่ยนกลับได้ทุกเมื่อ"],
+				"ใช้เลย", "ยกเลิก", true)
+		if not ok or not is_inside_tree():
+			return
+	LootRules.keep_from(rarity, below)
+	_again()
+
+
+func _set_below(choice: int) -> void:
+	var now := LootRules.kept_from()
+	if int(now.from) > 0:
+		_set_grade(int(now.from), choice)
+		return
+	_below = choice
+	_paint_grades()
+
+
 ## The names over the two columns.
 func _titles() -> Control:
 	var line := UIUtil.hbox(14)
@@ -132,15 +194,14 @@ func _titles() -> Control:
 	return line
 
 
-## "ทั้งหน้านี้": sets every row of the tab at once, or only those of one colour ([param
-## rarity], LootRules.COLOR_ROWS).
-func _whole_row(pairs: bool, rarity := -1) -> Control:
+## "ทั้งหน้านี้": sets every row of the tab at once.
+func _whole_row(pairs: bool) -> Control:
 	var panel := _card(Color("182c44"))
-	panel.name = "WholeTab" if rarity < 0 else "Whole%d" % rarity
+	panel.name = "WholeTab"
 	var line := UIUtil.hbox(14)
 	panel.add_child(line)
-	var l := UIUtil.label("ตั้งทั้งหน้านี้พร้อมกัน" if rarity < 0 else "%sทั้งหน้านี้" % LootRules.COLOR_ROWS[rarity], &"BoldLabel")
-	l.add_theme_color_override("font_color", UIPalette.CYAN if rarity < 0 else _readable(ItemData.RARITY_COLORS[rarity]))
+	var l := UIUtil.label("ตั้งทั้งหน้านี้พร้อมกัน", &"BoldLabel")
+	l.add_theme_color_override("font_color", UIPalette.CYAN)
 	line.add_child(_wide(l))
 	for other in ([false, true] if pairs else [false]):
 		var seg := UIUtil.hbox(3)
@@ -149,7 +210,7 @@ func _whole_row(pairs: bool, rarity := -1) -> Control:
 			var b := UIUtil.button(String(LootRules.NAMES[choice]), &"GhostButton", SEGMENT)
 			b.add_theme_font_size_override("font_size", 17)
 			b.add_theme_color_override("font_color", COLORS[choice])
-			b.pressed.connect(func(): _set_whole(choice, other, rarity))
+			b.pressed.connect(func(): _set_whole(choice, other))
 			seg.add_child(b)
 		line.add_child(seg)
 	return panel
@@ -229,19 +290,20 @@ func _segment(row: Dictionary, key: String) -> Control:
 func _paint(key: String) -> void:
 	var now := LootRules.value(key)
 	for choice: int in _segments[key]:
-		var b: Button = _segments[key][choice]
-		var lit: bool = choice == now
-		var color: Color = COLORS[choice]
-		var style := StyleBoxFlat.new()
-		style.bg_color = color if lit else Color(0.1, 0.13, 0.2, 0.85)
-		style.set_corner_radius_all(10)
-		style.set_border_width_all(2)
-		style.border_color = color.lightened(0.25) if lit else Color(color, 0.35)
-		for state in ["normal", "hover", "pressed", "focus"]:
-			b.add_theme_stylebox_override(state, style)
-		var ink := Color("16202c") if lit else UIPalette.TEXT_DIM
-		for state in ["font_color", "font_hover_color", "font_pressed_color", "font_focus_color"]:
-			b.add_theme_color_override(state, ink)
+		_light(_segments[key][choice], COLORS[choice], choice == now)
+
+
+func _light(b: Button, color: Color, lit: bool) -> void:
+	var style := StyleBoxFlat.new()
+	style.bg_color = color if lit else Color(0.1, 0.13, 0.2, 0.85)
+	style.set_corner_radius_all(10)
+	style.set_border_width_all(2)
+	style.border_color = color.lightened(0.25) if lit else Color(color, 0.35)
+	for state in ["normal", "hover", "pressed", "focus"]:
+		b.add_theme_stylebox_override(state, style)
+	var ink := Color("16202c") if lit else UIPalette.TEXT_DIM
+	for state in ["font_color", "font_hover_color", "font_pressed_color", "font_focus_color"]:
+		b.add_theme_color_override(state, ink)
 
 
 func _choose(row: Dictionary, key: String, choice: int) -> void:
@@ -256,13 +318,11 @@ func _choose(row: Dictionary, key: String, choice: int) -> void:
 	_count()
 
 
-func _set_whole(choice: int, other: bool, rarity := -1) -> void:
+func _set_whole(choice: int, other: bool) -> void:
 	var targets: Array[String] = []
 	var dear := false
 	for row in _rows:
 		if not row.has("key") or (other and not bool(row.pair)):
-			continue
-		if rarity >= 0 and int((row.item as Dictionary).get("rarity", 0)) != rarity:
 			continue
 		var key := String(row.key) + (LootRules.OTHER if other else "")
 		if LootRules.value(key) == choice:
@@ -342,11 +402,13 @@ func _count_soon() -> void:
 	(func():
 		_count_queued = false
 		if is_inside_tree():
-			_count()).call_deferred()
+			_count(false)).call_deferred()
 
 
 ## The foot: what the rules would sell in the bag now.
-func _count() -> void:
+func _count(rules_changed := true) -> void:
+	if rules_changed:
+		_paint_grades()
 	var picked := LootRules.bag_sale()
 	var gold := 0
 	for i in picked:
@@ -387,13 +449,6 @@ func _recommend() -> void:
 	var ok: bool = await ModalDialog.confirm(self, "ใช้แบบแนะนำ?", "ขายอุปกรณ์เกรดธรรมดาและดี ของอาชีพอื่นถึงเกรดหายาก และยาขวดเล็ก\nที่เหลือเก็บทั้งหมด", "ใช้เลย", "ยกเลิก")
 	if ok and is_inside_tree():
 		LootRules.recommend()
-		_again()
-
-
-func _only_red() -> void:
-	var ok: bool = await ModalDialog.confirm(self, "เก็บแต่สีแดง?", "อุปกรณ์และปีกสีอื่นของทุกอาชีพจะถูกขายทันทีที่เก็บได้\n%sยา เพชร และวัตถุดิบ เป็นไปตามที่ตั้งไว้\n%s" % ["ยกเว้นชิ้นที่ดีกว่าที่ใส่อยู่ (ปิดได้ด้านล่าง)\n" if LootRules.spares_better() else "", Buyback.promise()], "ใช้เลย", "ยกเลิก", true)
-	if ok and is_inside_tree():
-		LootRules.only_red()
 		_again()
 
 
