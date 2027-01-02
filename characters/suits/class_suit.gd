@@ -60,6 +60,11 @@ static func parts(cls: String, slot: String) -> Array:
 	return art(cls).PARTS.get(slot, [])
 
 
+## Whether [param part] is one of this class's own pieces.
+static func wears(cls: String, part: String) -> bool:
+	return has(cls) and art(cls).PARTS.values().any(func(row: Array) -> bool: return part in row)
+
+
 static func paint(cls: String, girl: bool) -> Texture2D:
 	if not fitting.is_empty():
 		return fitting.get("%s_%s" % [cls, "f" if girl else "m"])
@@ -67,13 +72,15 @@ static func paint(cls: String, girl: bool) -> Texture2D:
 	return load(path) as Texture2D if ResourceLoader.exists(path) else null
 
 
-## The body's material wears the suit: [param mat] is chibi_outfit.
-static func dress(mat: ShaderMaterial, cls: String, look: Dictionary) -> void:
+## The body's material wears the suit: [param mat] is chibi_outfit. Its coat and trousers come
+## with the armour, its boots with the boots.
+static func dress(mat: ShaderMaterial, cls: String, look: Dictionary, coat := true, boots := true) -> void:
 	var tex := paint(cls, int(look.get("gender", 0)) == 1)
 	if tex == null:
 		return
 	mat.set_shader_parameter("suit_on", true)
 	mat.set_shader_parameter("suit_tex", tex)
+	mat.set_shader_parameter("suit_worn", Vector2(float(coat), float(boots)))
 	mat.set_shader_parameter("suit_glow", palette(cls).get("glow", Color.BLACK))
 	var g := clampi(int(look.get("gender", 0)), 0, 1)
 	var body := ChibiBodies.index(look)
@@ -147,4 +154,59 @@ static func held(look: String, kind: String, cls: String) -> Node3D:
 	root.set_meta("chatur", true)
 	root.set_meta("weapon_kind", kind)
 	root.set_meta("chatur_style", 0)
+	return root
+
+
+## The suit alone, off its hero, for an icon: the coat with its sleeves ("armor") or one boot
+## ("boots"), cut out of the body it is painted on, and the pieces worn with it.
+static func garment(cls: String, slot: String, girl := false) -> Node3D:
+	var root := Node3D.new()
+	root.name = "Chatur_" + slot
+	var look := {"gender": int(girl), "body": 0}
+	var body := (load(ChibiBodies.path(look)) as PackedScene).instantiate()
+	var skin := body.find_children("*", "MeshInstance3D", true, false)[0] as MeshInstance3D
+	var bones := body.find_children("*", "Skeleton3D", true, false)[0] as Skeleton3D
+	var arrays := skin.mesh.surface_get_arrays(0)
+	var place: PackedVector2Array = arrays[Mesh.ARRAY_TEX_UV2]
+	var area: PackedColorArray = arrays[Mesh.ARRAY_COLOR]
+	var spots: PackedVector3Array = arrays[Mesh.ARRAY_VERTEX]
+	var index: PackedInt32Array = arrays[Mesh.ARRAY_INDEX]
+	var kept := PackedInt32Array()
+	for t in range(0, index.size(), 3):
+		var on := true
+		for k in 3:
+			var v := index[t + k]
+			var q := place[v] * 512.0
+			if slot == "boots":
+				on = on and q.x > 192.0 and q.y > 388.0 and spots[v].x > 0.0
+			else:
+				on = on and area[v].r > 0.45 and (q.y < 287.5 or q.y < (474.0 if q.x < 192.5 else 392.0))
+		if on:
+			kept.append_array([index[t], index[t + 1], index[t + 2]])
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	for v in kept:
+		st.set_normal(arrays[Mesh.ARRAY_NORMAL][v])
+		st.set_color(area[v])
+		st.set_uv(arrays[Mesh.ARRAY_TEX_UV][v])
+		st.set_uv2(place[v])
+		st.add_vertex(spots[v])
+	var cut := st.commit()
+	var mat := ShaderMaterial.new()
+	mat.shader = load("res://shaders/chibi_outfit.gdshader")
+	mat.set_shader_parameter("albedo_tex", (skin.mesh.surface_get_material(0) as BaseMaterial3D).albedo_texture)
+	dress(mat, cls, look)
+	var cloth := MeshInstance3D.new()
+	cloth.name = "Suit"
+	cloth.mesh = cut
+	cloth.material_override = mat
+	root.add_child(cloth)
+	for part: String in parts(cls, slot):
+		for bone: String in BONES[part]:
+			if slot == "boots" and bone.begins_with("Right"):
+				continue
+			var worn := piece(cls, part, -1.0 if bone.begins_with("Right") else 1.0, girl)
+			worn.position = bones.get_bone_global_rest(bones.find_bone(bone)).origin
+			root.add_child(worn)
+	body.free()
 	return root

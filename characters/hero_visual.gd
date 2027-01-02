@@ -816,8 +816,8 @@ func _dress_chibi(armor: Variant) -> void:
 				mat.set_shader_parameter("glow_color", SetGearData.palette(SetGearData.item_class(armor)).glow * 0.3)
 			elif tier >= 7 and not divine_armor:
 				mat.set_shader_parameter("glow_color", ChibiGear.cloth(tier) * 0.35)
-			if _suited(armor):
-				ClassSuit.dress(mat, ChaturGear.item_class(armor), look)
+		if _suited(armor) or _suited(boots):
+			ClassSuit.dress(mat, ChaturGear.item_class(armor if _suited(armor) else boots), look, _suited(armor), _suited(boots))
 		# A reward-shop costume dyes the whole outfit over whatever armour is worn.
 		# So does a villager's outfit.
 		if costume != "" and (RewardShop.COSTUMES.has(costume) or CostumeOutfit.has(costume)):
@@ -826,6 +826,7 @@ func _dress_chibi(armor: Variant) -> void:
 			mat.set_shader_parameter("outfit_amount", 0.92)
 			mat.set_shader_parameter("sheen", float(c.sheen))
 			mat.set_shader_parameter("glow_color", c.glow)
+			mat.set_shader_parameter("suit_on", false)
 		if divine_armor or divine_boots:
 			mat.set_shader_parameter("part_masks_enabled", true)
 		if divine_armor:

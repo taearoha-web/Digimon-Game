@@ -42,6 +42,7 @@ const vec3 SKIN_REF = vec3(0.96, 0.76, 0.64);
 // tools/suit_uv.py) in place of the dye. Its alpha says what the paint is: 0 the hero's own
 // skin, 0.4 cloth, 0.7 metal, 1 light.
 uniform bool suit_on = false;
+uniform vec2 suit_worn = vec2(1.0);  // the suit's coat and trousers, and its boots (each with its own piece)
 uniform sampler2D suit_tex : source_color, filter_linear_mipmap;
 uniform vec4 suit_skin : source_color = vec4(0.96, 0.76, 0.64, 1.0);
 uniform vec4 suit_glow : source_color = vec4(0.0, 0.0, 0.0, 1.0);
@@ -166,12 +167,14 @@ void fragment() {
 		vec3 worn = mix(paint.rgb, suit_skin.rgb, bare) * clamp(1.0 + fold * mix(1.5, 0.7, bare), 0.62, 1.3);
 		// (From the chin up the area only fades out, and a braid may lie on the coat.)
 		mask = smoothstep(suit_edge, suit_edge + 0.2, outfit_area);
+		float boot = step(0.3745, UV2.x) * step(0.766, UV2.y);
+		mask *= mix(suit_worn.x, suit_worn.y, boot);
 		if (suit_hair) {
 			mask *= 1.0 - smoothstep(0.04, 0.10, texture(look_mask, UV).b);
 		}
 		ALBEDO = mix(base, worn, mask);
-		shine = mask * (metal + 0.25 * (1.0 - bare));
-		lit = mask * (paint.rgb * light * 0.85 + suit_glow.rgb * (1.0 - bare) * 0.1);
+		shine = mix(shine, metal + 0.25 * (1.0 - bare), mask);
+		lit = mix(lit, paint.rgb * light * 0.85 + suit_glow.rgb * (1.0 - bare) * 0.1, mask);
 		// (The armour's glow keeps off bare skin.)
 		mask *= 1.0 - bare;
 	}

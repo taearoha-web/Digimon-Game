@@ -151,7 +151,7 @@ static func _build_kind(b: Dictionary, p: Dictionary, kind: String) -> void:
 static func armor_piece(part: String, cls: String, side := 1.0) -> Node3D:
 	if not ChaturGear.CLASS_COLOR.has(cls):
 		cls = "warrior"
-	if ClassSuit.has(cls):
+	if ClassSuit.wears(cls, part):
 		return ClassSuit.piece(cls, part, side)
 	var key := "chaturwear_%s_%s_%d" % [part, cls, int(side)]
 	var root := Node3D.new()
@@ -204,7 +204,10 @@ static func build_icon_node(look: String) -> Node3D:
 		elif kind == GearedHammer.KIND:
 			root.rotation_degrees = GearedHammer.ICON_ROTATION
 		return root
-	if kind == "armor":
+	if kind in ["armor", "boots"] and ClassSuit.has(cls):
+		root.add_child(ClassSuit.garment(cls, kind))
+		root.rotation_degrees = Vector3(0, -14, 0) if kind == "armor" else Vector3(-12, -32, 0)
+	elif kind == "armor":
 		root.add_child(armor_piece("chest", cls))
 		for side in [-1.0, 1.0]:
 			var shoulder := armor_piece("pauldron", cls, side)

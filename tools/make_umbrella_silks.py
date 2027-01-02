@@ -567,39 +567,33 @@ def heaven():
 
 
 def mekhala():
-    s = Silk([(0, "ffffff"), (.2, "d2fff2"), (.45, "6ff5cf"), (.72, "22bfa4"), (1, "0a6f7a")])
-    g, gd = "ffcf4a", "b87a14"
+    # The sea goddess's: coral silk with a hem of turquoise water, foam along it, a shell in every panel.
+    s = Silk([(0, "fff6ec"), (.16, "ffe0cf"), (.36, "ff9a84"), (.62, "ff7a66"), (.8, "ec5f50"), (1, "d9483f")])
+    g, gd = "f0bd5c", "a8742a"
     n = 9
-    # Her sea along the hem: one row of great swells, a line of foam on each.
     for k in range(n * 2):
         a = (k + .5) / (n * 2)
-        for w, cc in ((1, "f2fffb"), (.86, "0a6f7a"), (.5, "7debd0"), (.38, "128f8c")):
-            s.dot(a, .99, .19 * w, cc)
+        for w, cc in ((1.06, "fff3e6"), (.94, "27b5b5"), (.62, "1f97a0"), (.34, "1c7f8c")):
+            s.dot(a, 1.03, .2 * w, cc)
     for k in range(n):
         a = (k + .5) / n
-        # The jewel in every panel, in a golden flame, light breaking from it.
-        s.soft(lambda: s.dot(a, .6, .15, "eafff8"), .04, .9)
-        for q, c in ((.4, gd), (.375, g), (.27, "0f8f86"), (.23, "eafff8")):
-            s.petal(*pt(a, .84 - q), a, q, q * .66, c, tip=.16)
-        cut = [(0, -1), (.62, -.1), (.42, .5), (-.42, .5), (-.62, -.1)]
-        x, y = pt(a, .62)
-        s.shape(x, y, a, .115, cut, "19b89a", line="ffffff", w=.006)
-        s.shape(x, y, a, .115, [(0, -1), (.2, -.1), (0, .5), (-.2, -.1)], "c8fff0")
-        s.shape(x, y, a, .115, [(.2, -.1), (.62, -.1), (.42, .5), (0, .5)], "5affc8")
-        # Golden threads along the ribs, strung with pearls.
+        s.soft(lambda: s.dot(a, .54, .12, "ffe9dc"), .05, .55)
+        x, y = .42, .23
+        for f in (-3, 3, -2, 2, -1, 1, 0):
+            turn = a + f * .035
+            q = y * (1 - .07 * abs(f))
+            s.petal(*pt(a, x), turn, q, .058, g, tip=.05)
+            s.petal(*pt(a, x), turn, q - .012, .042, mix("ffd9c8", "fff6ec", 1 - abs(f) / 3), tip=.05)
+        s.dot(a, x, .036, gd)
+        s.dot(a, x, .028, "27b5b5")
         b = k / n
-        s.curve([pt(b, .2), pt(b, 1.02)], .024, gd)
-        s.curve([pt(b, .2), pt(b, 1.02)], .015, g)
-        for r, q in ((.42, .026), (.6, .034), (.76, .042)):
-            s.dot(b, r, q + .009, gd)
-            s.dot(b, r, q, "fbfffd")
+        s.curve([pt(b, .24), pt(b, 1.02)], .014, g)
     for k in range(n):
-        s.petal(*pt(k / n, .08), k / n, .28, .17, g, tip=.06)
-        s.petal(*pt(k / n, .08), k / n, .24, .13, "f4fffb")
-    s.dot(0, 0, .13, g)
-    s.dot(0, 0, .1, "ffffff")
-    s.ring(1.03, .04, g)
-    s.ring(.99, .008, gd)
+        s.petal(*pt(k / n, .06), k / n, .2, .12, g, tip=.06)
+        s.petal(*pt(k / n, .06), k / n, .17, .09, "fff6ec", tip=.06)
+    s.dot(0, 0, .1, g)
+    s.dot(0, 0, .075, "27b5b5")
+    s.ring(1.03, .035, g)
     return s
 
 
