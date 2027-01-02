@@ -37,10 +37,11 @@ var _landed := false
 var _posed := false
 var _sheathed := false
 var _yaw := 0.0
+var _spot := Vector3.ZERO
 
 
-static func warm() -> void:
-	Petals.warm()
+static func warm(slicer: SceneTree = null) -> void:
+	await Petals.warm(slicer)
 
 
 ## Whether the caster is petals now.
@@ -116,6 +117,8 @@ func _process(delta: float) -> void:
 		_hold()
 	if clock >= LAND and not _landed:
 		_land()
+	elif _landed and _hid and cosmetic:
+		_come_in(delta)
 	if clock >= Petals.WHOLE and _hid:
 		_figure_back()
 	if _posed and not _sheathed:
@@ -202,6 +205,11 @@ func _hold() -> void:
 
 func _land() -> void:
 	_landed = true
+	if cosmetic:
+		_spot = caster.global_position
+		_come_in(1.0)
+		_pose()
+		return
 	var live := live_foes()
 	var from := caster.global_position
 	if not live.is_empty():
@@ -221,6 +229,15 @@ func _land() -> void:
 		_storm.land(caster.global_position, _yaw)
 	_dim()
 	_pose()
+
+
+## Another real player stands where their own game put them: that word comes a little after
+## the moment itself, and the petals go on to it.
+func _come_in(delta: float) -> void:
+	_spot = _spot.lerp(caster.global_position, 1.0 - exp(-20.0 * delta))
+	_yaw = (caster as RemotePlayer)._facing
+	if is_instance_valid(_storm):
+		_storm.land(_spot, _yaw)
 
 
 ## The breath before the cut: the picture darkens a little more, until _lift_screen.

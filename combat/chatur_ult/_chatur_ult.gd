@@ -19,6 +19,8 @@ var cls: StringName = &""
 
 var by_hero := false
 var own := false
+## Another real player's (ChaturGhost): a picture only, their own game deals the blows.
+var cosmetic := false
 var shown := true
 var total_mult := 0.0
 var clock := 0.0
@@ -50,7 +52,7 @@ static func lead(_skill: Dictionary) -> float:
 	return ChaturSkillData.LEAD
 
 
-static func warm() -> void:
+static func warm(_slicer: SceneTree = null) -> void:
 	pass
 
 
@@ -66,6 +68,12 @@ func begin_rival(rival: Rival, data: Dictionary, aim: Vector3, target: Node3D) -
 	_begin(rival, data, aim, target, false, Kit.rival_total(rival, data))
 
 
+## Another real player's, seen here only (ChaturGhost).
+func begin_ghost(body: RemotePlayer, data: Dictionary, aim: Vector3, target: Node3D) -> void:
+	cosmetic = true
+	_begin(body, data, aim, target, false, 0.0)
+
+
 func _begin(who: Node3D, data: Dictionary, aim: Vector3, target: Node3D, hero_side: bool, mult: float) -> void:
 	caster = who
 	skill = data
@@ -77,8 +85,8 @@ func _begin(who: Node3D, data: Dictionary, aim: Vector3, target: Node3D, hero_si
 	_field = get_parent()
 	_zone = Game.current_zone
 	_palette(String(data.get("id", "")))
-	shown = own or (VfxBudget.quality() > 0 and get_tree().get_nodes_in_group(GROUP).size() < MAX_AI_SHOWN)
-	if shown and not own:
+	shown = own or cosmetic or (VfxBudget.quality() > 0 and get_tree().get_nodes_in_group(GROUP).size() < MAX_AI_SHOWN)
+	if shown and not own and not cosmetic:
 		add_to_group(GROUP)
 	_foes = pick_foes(who, hero_side, target, aim, ChaturSkillData.max_foes(cls))
 	for foe in _foes:

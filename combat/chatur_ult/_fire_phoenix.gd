@@ -85,11 +85,14 @@ static func call_up(parent: Node3D, flight: Dictionary, yaw := 0.0, size := 1.0,
 
 
 ## Its meshes, sculpted ahead of the first cast (AscendUlt.warm_class, by the skill's warm()).
-static func warm() -> void:
+static func warm(slicer: SceneTree = null) -> void:
 	bird_mesh(VfxBudget.quality() > 0)
+	await FrameSlicer.pace(slicer)
 	if VfxBudget.quality() > 0:
 		flames_mesh()
+		await FrameSlicer.pace(slicer)
 	shadow_mesh()
+	await FrameSlicer.pace(slicer)
 
 
 func _build(flight: Dictionary, yaw: float, size: float, rich: bool) -> void:

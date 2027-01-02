@@ -73,10 +73,13 @@ static func mesh(fine := true) -> ArrayMesh:
 	return _meshes[key]
 
 
-static func warm() -> void:
+static func warm(slicer: SceneTree = null) -> void:
 	mesh(true)
+	await FrameSlicer.pace(slicer)
 	mesh(false)
+	await FrameSlicer.pace(slicer)
 	flare_mesh()
+	await FrameSlicer.pace(slicer)
 
 
 # ---------------------------------------------------------------------------

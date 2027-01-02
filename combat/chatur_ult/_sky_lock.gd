@@ -184,7 +184,7 @@ func _follow() -> void:
 		var foe: Variant = _foes[i]
 		if _feet[i].w < clock:
 			continue
-		if not is_instance_valid(foe) or not bool(_alive.call(foe)):
+		if not is_instance_valid(foe) or (_alive.is_valid() and not bool(_alive.call(foe))):
 			_feet[i].w = clock
 			continue
 		var at := Kit.hit_point(foe)
@@ -422,10 +422,11 @@ static func mesh(kind: String) -> Mesh:
 
 
 ## All of them ahead of the first cast (AscendUlt.warm_class), and its shaders drawn once.
-static func warm() -> void:
+static func warm(slicer: SceneTree = null) -> void:
 	for kind in ["sight", "rocket", "great_rocket", "hit", "blow", "storm", "gun"]:
 		mesh(kind)
-	warm_shaders()
+		await FrameSlicer.pace(slicer)
+	await warm_shaders(slicer)
 
 
 static var _drawn := false
@@ -434,7 +435,7 @@ static var _drawn := false
 ## A speck of each shader before the camera for a moment, so that the browser compiles them
 ## while nothing happens and not at the first release (ShaderWarm does it for everybody's
 ## effects; these only for who has the skill).
-static func warm_shaders() -> void:
+static func warm_shaders(slicer: SceneTree = null) -> void:
 	var tree := Engine.get_main_loop() as SceneTree
 	var camera := tree.root.get_camera_3d() if tree and tree.root else null
 	if _drawn or camera == null:
@@ -443,6 +444,11 @@ static func warm_shaders() -> void:
 	var speck := QuadMesh.new()
 	speck.size = Vector2.ONE * 0.002
 	for shader: Shader in [SIGHT, ROCKET, BLAST, STORM, DUSK]:
+		# One a frame while somebody plays.
+		if slicer != null:
+			await slicer.process_frame
+			if not is_instance_valid(camera):
+				return
 		var node: GeometryInstance3D
 		if shader == STORM or shader == DUSK:
 			node = MeshInstance3D.new()

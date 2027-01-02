@@ -40,12 +40,17 @@ const HIND_EDGE := [Vector2(0.73, -0.07), Vector2(0.8, -0.24), Vector2(0.71, -0.
 static var _meshes := {}
 
 
-static func warm() -> void:
+static func warm(slicer: SceneTree = null) -> void:
 	wings()
+	await FrameSlicer.pace(slicer)
 	butterfly()
+	await FrameSlicer.pace(slicer)
 	mote()
+	await FrameSlicer.pace(slicer)
 	razors()
+	await FrameSlicer.pace(slicer)
 	band()
+	await FrameSlicer.pace(slicer)
 
 
 static func wings() -> ArrayMesh:

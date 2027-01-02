@@ -7,8 +7,8 @@ const K := preload("res://combat/god_art/_kit_ranged.gd")
 const Fx := preload("res://combat/chatur_ult/_war_god_fx.gd")
 
 
-static func warm() -> void:
-	Fx.warm()
+static func warm(slicer: SceneTree = null) -> void:
+	await Fx.warm(slicer)
 
 
 static func telegraph(art: StarSkillArt, caster: Node3D, skill: Dictionary, point: Vector3, time: float) -> bool:

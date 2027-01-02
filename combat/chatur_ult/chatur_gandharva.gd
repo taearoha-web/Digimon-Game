@@ -22,8 +22,8 @@ var _before := 0.0
 var _laid: Array[Node3D] = []
 
 
-static func warm() -> void:
-	SkyHarp.warm()
+static func warm(slicer: SceneTree = null) -> void:
+	await SkyHarp.warm(slicer)
 
 
 ## One note of the harp: [param string] low (0) to high (8).
@@ -123,7 +123,7 @@ func stage_beat(index: int, live: Array[Node3D]) -> void:
 ## The last chord throws a common monster into the air; what does not budge staggers.
 func _throw(foe: Node3D) -> void:
 	var mob := foe as Mob
-	if mob == null or not is_instance_valid(mob.visual):
+	if mob == null or cosmetic or not is_instance_valid(mob.visual):
 		return
 	if SkillFeel.resists(mob):
 		SkillFeel.stagger(mob, 0.16)

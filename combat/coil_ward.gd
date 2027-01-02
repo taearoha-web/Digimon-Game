@@ -45,6 +45,8 @@ static var _next := 1
 var id := 0
 var clock := 0.0
 var ended := false
+## Another real player's (picture): it guards nobody here.
+var cosmetic := false
 ## Instance id -> WeakRef of each guarded body.
 var members := {}
 ## The skill's node: it dies, the protection dies.
@@ -72,12 +74,24 @@ static func raise(owner: Node, caster: Node3D, by_hero: bool, label: String) -> 
 	return ward
 
 
+## Another real player's (ChaturGhost): the small shields circle [param caster], its own game
+## keeps the rules.
+static func picture(owner: Node, caster: Node3D) -> CoilWard:
+	var ward := CoilWard.new()
+	ward.cosmetic = true
+	ward.owner_ref = weakref(owner)
+	ward.members[caster.get_instance_id()] = weakref(caster)
+	return ward
+
+
 func tick(delta: float) -> void:
 	if ended:
 		return
 	clock += delta
 	if clock >= SECS:
 		end()
+		return
+	if cosmetic:
 		return
 	# The entries count on the wall clock, the dragon on the game's (hit-stop, a slow frame).
 	_sync_in -= delta
@@ -112,7 +126,7 @@ func walled() -> bool:
 func covers(unit: Variant) -> bool:
 	if unit == null or not is_instance_valid(unit) or not members.has((unit as Object).get_instance_id()):
 		return false
-	return unit is SummonMob or not entry_of(unit, id).is_empty()
+	return cosmetic or unit is SummonMob or not entry_of(unit, id).is_empty()
 
 
 ## The guarded still standing.

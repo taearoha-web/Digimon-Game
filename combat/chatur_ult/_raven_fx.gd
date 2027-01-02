@@ -268,5 +268,6 @@ static func hits(parent: Node3D, points: Array, size := 2.0) -> Node3D:
 	return g
 
 
-static func warm() -> void:
+static func warm(slicer: SceneTree = null) -> void:
 	feather_mesh()
+	await FrameSlicer.pace(slicer)

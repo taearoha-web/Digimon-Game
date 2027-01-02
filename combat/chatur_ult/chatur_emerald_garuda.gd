@@ -38,10 +38,11 @@ static func lead(_skill: Dictionary) -> float:
 	return 0.15
 
 
-static func warm() -> void:
-	Flock.warm()
+static func warm(slicer: SceneTree = null) -> void:
+	await Flock.warm(slicer)
 	for side: float in [-1.0, 1.0]:
 		Bird.limb(side)
+		await FrameSlicer.pace(slicer)
 
 
 func _process(delta: float) -> void:

@@ -19,12 +19,16 @@ enum {SLASH, FURROW, CRACK, RING, EMBER, INHALE, HALO}
 static var _meshes := {}
 
 
-static func warm() -> void:
+static func warm(slicer: SceneTree = null) -> void:
 	var fine := VfxBudget.quality() > 0
 	head_mesh(fine)
+	await FrameSlicer.pace(slicer)
 	paw_mesh(fine)
+	await FrameSlicer.pace(slicer)
 	card_mesh()
+	await FrameSlicer.pace(slicer)
 	ember_mesh()
+	await FrameSlicer.pace(slicer)
 
 
 ## A skin over cross-sections along Z, pushed about with soft dabs like clay.

@@ -16,7 +16,7 @@ extends Node
 ## buff, so it takes none of the class's own buff slots (BuffBook.own_limit) and cannot be
 ## pushed out of one. Two fortresses do not add up: the stronger guard counts.
 ##
-## Another player's (RemotePlayer, online) is drawn here as well (ghost): their own game deals
+## Another player's (RemotePlayer, online) is drawn here as well (ChaturGhost): their own game deals
 ## its damage; the hero beside it in one party is guarded by it here.
 ##
 ## A child of its caster: the caster falling, leaving its field or a duel ending ends it at
@@ -168,7 +168,7 @@ static func show_gun(who: Node3D) -> void:
 		return
 	var near: Node3D = null
 	var best := GUN_RANGE + 1.0
-	for foe in ghost_foes(who):
+	for foe: Node3D in Kit.foes(who, true):
 		var d := Kit.flat(foe.global_position - who.global_position).length() - Kit.body(foe)
 		if d < best:
 			best = d
@@ -176,37 +176,6 @@ static func show_gun(who: Node3D) -> void:
 	if near != null:
 		fort._aim_at = weakref(near)
 		fort._great_shot(near, clampf(best / 28.0, 0.1, 0.35))
-
-
-## Whom another player's guns seem to shoot at here: the monsters, and in a duel or a maze
-## (PvpProxy, MazeProxy: the stand-in at that player's own feet) this game's hero.
-static func ghost_foes(who: Node3D) -> Array[Node3D]:
-	var out: Array[Node3D] = []
-	for foe: Node3D in Kit.foes(who, true):
-		if "remote" in foe:
-			if foe.get("remote") == who and who is RemotePlayer and is_instance_valid((who as RemotePlayer).hero):
-				out.append((who as RemotePlayer).hero)
-			continue
-		out.append(foe)
-	return out
-
-
-## Another player casts it: the wind-up now, the fortress after `delay`.
-static func ghost(body: RemotePlayer, skill: Dictionary, delay: float) -> void:
-	var field := body.get_parent()
-	if field == null or of(body) != null:
-		return
-	StarSkillArt.telegraph(body, skill, body.global_position, delay)
-	var who: WeakRef = weakref(body)
-	body.get_tree().create_timer(delay).timeout.connect(func():
-		var caster := who.get_ref() as RemotePlayer
-		if caster == null or not caster.is_inside_tree() or caster.is_dead() or of(caster) != null:
-			return
-		var ult: Node = (load(ChaturSkillData.script_path(ID)) as GDScript).new()
-		ult.name = "AscendUlt_" + ID
-		caster.get_parent().add_child(ult)
-		ult.call("begin_ghost", caster, skill)
-	, CONNECT_ONE_SHOT)
 
 
 ## A physics frame on the fortress: the body on the ground walked, the commander stands.
@@ -266,8 +235,6 @@ func _start(body: Node3D) -> void:
 	if body.has_method("dismount") and body.has_method("is_riding") and bool(body.call("is_riding")):
 		_was_riding = true
 		body.call("dismount")
-	elif body is RemotePlayer:
-		(body as RemotePlayer)._get_off()
 	var plan: Variant = (body.get_meta(PLAN) as WeakRef).get_ref() if body.has_meta(PLAN) else null
 	if body.has_meta(PLAN):
 		body.remove_meta(PLAN)

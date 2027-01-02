@@ -159,8 +159,8 @@ static func begin(who: Node3D, p_skill: Dictionary, total: float, rode := false)
 	return form
 
 
-static func warm() -> void:
-	Wings.warm()
+static func warm(slicer: SceneTree = null) -> void:
+	await Wings.warm(slicer)
 
 
 # ---------------------------------------------------------------------------
@@ -181,7 +181,7 @@ func _ready() -> void:
 	last = {"planned": planned, "strikes": 0, "crossing": 0.0, "ended": "", "struck": 0}
 	_was = caster.global_position
 	_give_buff()
-	_art = is_instance_valid(_lord) and (own or (VfxBudget.quality() > 0 and get_tree().get_nodes_in_group(GROUP).size() < MAX_AI_SHOWN))
+	_art = is_instance_valid(_lord) and (own or ((VfxBudget.quality() > 0 or ChaturGhost.seen(caster)) and get_tree().get_nodes_in_group(GROUP).size() < MAX_AI_SHOWN))
 	var bird := DarkRaven.of(caster)
 	_look = DarkRaven.palette(bird.look if bird != null else DarkRaven.Look.CROWN)
 	if bird != null:
@@ -213,6 +213,9 @@ func _give_buff() -> void:
 
 ## The buff keeps this node's clock (a paused or filmed game too); false once it is gone.
 func _keep_buff() -> bool:
+	if caster is RemotePlayer:
+		# Their own game keeps it; here the form is only seen.
+		return true
 	var now := Time.get_ticks_msec()
 	for entry in AscendBuffs.buffs_of(caster):
 		if BuffBook.is_form(entry):

@@ -20,8 +20,8 @@ var _aimed := 0
 var _swung := false
 
 
-static func warm() -> void:
-	Stage.warm()
+static func warm(slicer: SceneTree = null) -> void:
+	await Stage.warm(slicer)
 
 
 func stage_open() -> void:

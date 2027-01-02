@@ -21,7 +21,7 @@ func take(who: Node3D, visual: HeroVisual) -> void:
 	home = Transform3D(visual.transform.basis, Vector3(visual.position.x, 0.0, visual.position.z))
 	who.set_meta("star_airborne", true)
 	# The plate, the bar and the rings on the ground belong to the spot, not to the sky.
-	for key in ["_label", "_bar", "_name_plate"]:
+	for key in ["_label", "_tag", "_bar", "_name_plate"]:
 		if key in who:
 			_hide(who.get(key) as Node3D)
 	for label in ["Circle", "Orbs"]:

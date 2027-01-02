@@ -85,9 +85,10 @@ var _great := GREAT
 var _landed := false
 
 
-static func warm() -> void:
+static func warm(slicer: SceneTree = null) -> void:
 	for kind in ["blades", "ribbons", "shadows", "shards", "card"]:
 		mesh(kind)
+		await FrameSlicer.pace(slicer)
 
 
 ## The dance of [param caster], from its wind-up of [param lead] seconds on. [param rich]: with

@@ -71,9 +71,11 @@ static func on(body: Node) -> Node3D:
 	return null
 
 
-static func warm() -> void:
+static func warm(slicer: SceneTree = null) -> void:
 	mesh()
+	await FrameSlicer.pace(slicer)
 	IceFire.grain()
+	await FrameSlicer.pace(slicer)
 
 
 func _ready() -> void:
@@ -183,6 +185,11 @@ func _chill(delta: float) -> void:
 	elif now and now.is_valid():
 		# The visual stands still, so its tweens do: the flash is walked on from here.
 		now.custom_step(delta)
+
+
+## Something stands over its block for [param seconds] yet: the block shows after them.
+func cover(seconds: float) -> void:
+	_cover = maxf(_cover, _age + seconds)
 
 
 ## What stood over its block is gone before its time: the block shows.

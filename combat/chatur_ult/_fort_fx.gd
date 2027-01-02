@@ -29,7 +29,7 @@ var _quiet := 0.0
 var _closing := false
 
 
-static func warm() -> void:
+static func warm(slicer: SceneTree = null) -> void:
 	if _quad != null:
 		return
 	_quad = ArrayMesh.new()

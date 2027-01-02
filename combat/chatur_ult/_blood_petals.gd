@@ -118,12 +118,17 @@ static func open(field: Node3D, caster: Node3D, middle: Vector3, reach: float, d
 	return storm
 
 
-static func warm() -> void:
+static func warm(slicer: SceneTree = null) -> void:
 	swarm_of(PETALS_LEAN if MemoryGuard.pressure > 0 or VfxBudget.quality() == 0 else PETALS)
+	await FrameSlicer.pace(slicer)
 	silk_mesh()
+	await FrameSlicer.pace(slicer)
 	lily_mesh()
+	await FrameSlicer.pace(slicer)
 	cut_mesh()
+	await FrameSlicer.pace(slicer)
 	eyes_mesh()
+	await FrameSlicer.pace(slicer)
 
 
 func _build(caster: Node3D) -> void:
@@ -441,7 +446,7 @@ static func visual_of(caster: Node3D) -> HeroVisual:
 		return (caster as Companion).visual
 	if caster is Rival and is_instance_valid((caster as Rival)._rv):
 		return (caster as Rival)._rv.hero_visual
-	return null
+	return (caster as RemotePlayer).visual if caster is RemotePlayer else null
 
 
 ## Copies of the figure's solid meshes (posed by its own skeleton) in the shade's black.

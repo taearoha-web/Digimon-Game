@@ -11,11 +11,11 @@ const Ult := preload("res://combat/chatur_ult/_chatur_ult.gd")
 static func telegraph(_art: StarSkillArt, caster: Node3D, _skill: Dictionary, _point: Vector3, time: float) -> bool:
 	# An AI's cast hands over its visual: the dance goes round the fighter itself.
 	var body: Node = caster
-	while body != null and not (body is CharacterBody3D):
+	while body != null and not (body is CharacterBody3D or body is RemotePlayer):
 		body = body.get_parent()
 	if body == null or not body.is_inside_tree():
 		return true
 	# (As many AI dances at once as the skill itself will show.)
-	if body is Hero or VfxBudget.quality() > 0 and body.get_tree().get_nodes_in_group(Ult.GROUP).size() < Ult.MAX_AI_SHOWN:
+	if ChaturGhost.seen(body) or VfxBudget.quality() > 0 and body.get_tree().get_nodes_in_group(Ult.GROUP).size() < Ult.MAX_AI_SHOWN:
 		Dance.call_up(body.get_parent() as Node3D, body as Node3D, time, body is Hero)
 	return true

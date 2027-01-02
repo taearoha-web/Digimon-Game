@@ -77,10 +77,12 @@ static func open(field: Node3D, p_plan: Dictionary) -> Node3D:
 	return stage
 
 
-static func warm() -> void:
-	Glass.warm()
+static func warm(slicer: SceneTree = null) -> void:
+	await Glass.warm(slicer)
 	_quad()
+	await FrameSlicer.pace(slicer)
 	_sliver()
+	await FrameSlicer.pace(slicer)
 
 
 ## The plan of a cast: [param me] the caster's feet, [param spots] its foes (Vector4: the feet

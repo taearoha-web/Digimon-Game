@@ -48,12 +48,17 @@ static func call_up(parent: Node3D, rich := true) -> Node3D:
 
 
 ## Its meshes, sculpted ahead of the first cast (AscendUlt.warm_class).
-static func warm() -> void:
+static func warm(slicer: SceneTree = null) -> void:
 	dragon_mesh(VfxBudget.quality() > 0)
+	await FrameSlicer.pace(slicer)
 	shadow_mesh()
+	await FrameSlicer.pace(slicer)
 	shield_mesh()
+	await FrameSlicer.pace(slicer)
 	great_shield()
+	await FrameSlicer.pace(slicer)
 	dome_mesh()
+	await FrameSlicer.pace(slicer)
 
 
 func _put(mesh: Mesh, shader: Shader, order: int, label: String) -> ShaderMaterial:
