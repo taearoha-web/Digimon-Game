@@ -11,8 +11,8 @@ const Kit := preload("res://combat/ascend_ult/_ult_kit.gd")
 const MAX_AI := 2
 
 
-static func warm() -> void:
-	SkyHarp.warm()
+static func warm(slicer: SceneTree = null) -> void:
+	await SkyHarp.warm(slicer)
 
 
 static func telegraph(art: StarSkillArt, caster: Node3D, skill: Dictionary, _point: Vector3, time: float) -> bool:

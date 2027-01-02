@@ -16,11 +16,13 @@ const ARC := 1.05
 static var _meshes := {}
 
 
-static func warm() -> void:
+static func warm(slicer: SceneTree = null) -> void:
 	for kind in ["fan", "disc", "pierce", "spiral", "whirl", "arc", "flake", "tongue", "lance"]:
 		mesh(kind)
+		await FrameSlicer.pace(slicer)
 	for kind in ["quad", "ice"]:
 		K.mesh(kind)
+		await FrameSlicer.pace(slicer)
 
 
 static func mesh(kind: String) -> Mesh:

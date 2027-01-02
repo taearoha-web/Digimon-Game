@@ -72,9 +72,10 @@ static func make(palette_of: Dictionary, size := 1.0, shadow := false, wings := 
 	return raven
 
 
-static func warm() -> void:
+static func warm(slicer: SceneTree = null) -> void:
 	for kind in ["bird", "hem", "wings", "wings_hem"]:
 		mesh(kind)
+		await FrameSlicer.pace(slicer)
 
 
 static func triangles(wings := false) -> int:

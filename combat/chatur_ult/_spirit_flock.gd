@@ -104,13 +104,19 @@ var _opened := false
 
 
 ## Its meshes, sculpted ahead of the first cast.
-static func warm() -> void:
+static func warm(slicer: SceneTree = null) -> void:
 	Bird.mesh(false)
+	await FrameSlicer.pace(slicer)
 	Bird.mesh(true)
+	await FrameSlicer.pace(slicer)
 	Bird.arrow()
+	await FrameSlicer.pace(slicer)
 	Bird.feather()
+	await FrameSlicer.pace(slicer)
 	_strip()
+	await FrameSlicer.pace(slicer)
 	_quad()
+	await FrameSlicer.pace(slicer)
 
 
 ## The flock over [param at], seen from [param toward] (flat, unit): the arrow leaves

@@ -10,8 +10,8 @@ const SPARKS := 8
 var _palm: Node3D
 
 
-static func warm() -> void:
-	Palm.warm()
+static func warm(slicer: SceneTree = null) -> void:
+	await Palm.warm(slicer)
 
 
 func stage_open() -> void:

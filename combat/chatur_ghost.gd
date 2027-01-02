@@ -43,6 +43,28 @@ static func cast(body: RemotePlayer, data: Dictionary) -> ChaturGhost:
 	return ghost
 
 
+static var _warmed := {}
+static var _to_warm: Array[StringName] = []
+
+
+## Someone who can cast the skill of [param cls] is near (RemotePlayer.apply_look): its meshes
+## are made now, a few a frame and one class after the other, not in the middle of a first cast.
+static func warm(cls: StringName, tree: SceneTree) -> void:
+	if ChaturSkillData.id_of(cls) == "" or _warmed.has(cls) or MemoryGuard.pressure > 0:
+		return
+	_warmed[cls] = true
+	_to_warm.append(cls)
+	if _to_warm.size() > 1:
+		return
+	while not _to_warm.is_empty():
+		var next := _to_warm[0]
+		for script: Callable in [GodSkillArt.signature.bind(ChaturSkillData.id_of(next)), AscendUlt.script_for.bind(ChaturSkillData.pool(next)[0])]:
+			await tree.process_frame
+			FrameSlicer.begin()
+			await AscendUlt._warm_script(script.call(), tree)
+		_to_warm.pop_front()
+
+
 ## The cast of [param body] that is being shown, or null.
 static func of(body: Node) -> ChaturGhost:
 	for node in body.get_children():

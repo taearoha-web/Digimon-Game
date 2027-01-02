@@ -52,7 +52,7 @@ static func lead(_skill: Dictionary) -> float:
 	return ChaturSkillData.LEAD
 
 
-static func warm() -> void:
+static func warm(_slicer: SceneTree = null) -> void:
 	pass
 
 

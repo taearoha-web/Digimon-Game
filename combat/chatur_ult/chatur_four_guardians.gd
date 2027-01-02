@@ -65,8 +65,8 @@ var _count_in := 0.0
 var _blow_in := 0.0
 
 
-static func warm() -> void:
-	Dragon.warm()
+static func warm(slicer: SceneTree = null) -> void:
+	await Dragon.warm(slicer)
 
 
 func _begin(who: Node3D, data: Dictionary, aim: Vector3, target: Node3D, hero_side: bool, mult: float) -> void:

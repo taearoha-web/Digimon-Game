@@ -27,8 +27,9 @@ static func make(visual: HeroVisual, palette: Dictionary) -> Node3D:
 	return node
 
 
-static func warm() -> void:
+static func warm(slicer: SceneTree = null) -> void:
 	_halo()
+	await FrameSlicer.pace(slicer)
 
 
 func _build(palette: Dictionary) -> void:

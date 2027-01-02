@@ -115,10 +115,12 @@ static func lean() -> bool:
 
 
 ## Made ahead of the first cast (AscendUlt.warm_class).
-static func warm() -> void:
+static func warm(slicer: SceneTree = null) -> void:
 	grain()
+	await FrameSlicer.pace(slicer)
 	for kind in ["spire", "chunk", "star", "flame", "floor", "fern", "card", "pillar"]:
 		mesh(kind)
+		await FrameSlicer.pace(slicer)
 
 
 func _build(spots: Array) -> void:

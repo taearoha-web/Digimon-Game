@@ -22,9 +22,9 @@ var _closed := false
 var _roared := false
 
 
-static func warm() -> void:
-	IceFire.warm()
-	IceHold.warm()
+static func warm(slicer: SceneTree = null) -> void:
+	await IceFire.warm(slicer)
+	await IceHold.warm(slicer)
 
 
 func linger() -> float:

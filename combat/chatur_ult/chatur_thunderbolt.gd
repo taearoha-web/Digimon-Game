@@ -13,8 +13,8 @@ const SkyLock := preload("res://combat/chatur_ult/_sky_lock.gd")
 var _sky: Node3D
 
 
-static func warm() -> void:
-	SkyLock.warm()
+static func warm(slicer: SceneTree = null) -> void:
+	await SkyLock.warm(slicer)
 
 
 func stage_open() -> void:

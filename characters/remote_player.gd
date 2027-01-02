@@ -165,6 +165,8 @@ func apply_look(raw: Variant, level := -1, stars := -1) -> void:
 			visual.set_wing_mode(int(look.wing_mode))
 	# The Muay Thai fighter's mantra rings: 2 / 4 / 6 by its level (MantraRings).
 	visual.set_mantra_level(int(clean.get("level", 1)))
+	if is_inside_tree() and ChaturGear.worn_count(look.equip, String(look["class"])) >= ChaturSkillData.FULL:
+		ChaturGhost.warm(StringName(look["class"]), get_tree())
 	# The reward shop's walk trail it wears (RewardShop), as its look says.
 	if WalkTrail.worn(self) != str(look.get("trail", "")):
 		WalkTrail.attach(self, str(look.get("trail", "")))

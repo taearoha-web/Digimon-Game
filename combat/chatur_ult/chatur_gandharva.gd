@@ -22,8 +22,8 @@ var _before := 0.0
 var _laid: Array[Node3D] = []
 
 
-static func warm() -> void:
-	SkyHarp.warm()
+static func warm(slicer: SceneTree = null) -> void:
+	await SkyHarp.warm(slicer)
 
 
 ## One note of the harp: [param string] low (0) to high (8).

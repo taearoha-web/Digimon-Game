@@ -159,8 +159,8 @@ static func begin(who: Node3D, p_skill: Dictionary, total: float, rode := false)
 	return form
 
 
-static func warm() -> void:
-	Wings.warm()
+static func warm(slicer: SceneTree = null) -> void:
+	await Wings.warm(slicer)
 
 
 # ---------------------------------------------------------------------------

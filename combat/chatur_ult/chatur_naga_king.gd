@@ -20,8 +20,12 @@ var fox: Node3D
 var land_at := Vector3.ZERO
 
 
-static func warm() -> void:
-	Fx.warm(Engine.get_main_loop() as SceneTree)
+static func warm(slicer: SceneTree = null) -> void:
+	# A load without a slicer leaves the fox to the frames after it, as it is the largest.
+	if slicer == null:
+		Fx.warm(Engine.get_main_loop() as SceneTree)
+	else:
+		await Fx.warm(slicer)
 
 
 ## Where the gate stands for [param who] casting at [param aim]: beside it as the camera sees it

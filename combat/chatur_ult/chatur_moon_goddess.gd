@@ -25,8 +25,8 @@ static func lead(_skill: Dictionary) -> float:
 	return FREE_AT
 
 
-static func warm() -> void:
-	Dance.warm()
+static func warm(slicer: SceneTree = null) -> void:
+	await Dance.warm(slicer)
 
 
 func _begin(who: Node3D, data: Dictionary, aim: Vector3, target: Node3D, hero_side: bool, mult: float) -> void:

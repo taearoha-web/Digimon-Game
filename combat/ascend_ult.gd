@@ -60,17 +60,21 @@ static func warm_class(slicer: SceneTree = null) -> void:
 			continue
 		_warmed[id] = true
 		for script: Script in [GodSkillArt.signature(id), StarSignature.script_for(id), script_for(skill)]:
-			_warm_script(script)
+			await _warm_script(script, slicer)
 		await FrameSlicer.pace(slicer)
 
 
-## Calls the script's static warm() (its meshes), when it has one.
-static func _warm_script(script: Script) -> void:
+## Calls the script's static warm() (its meshes), when it has one; one that takes a slicer
+## gives frames back between its meshes.
+static func _warm_script(script: Script, slicer: SceneTree = null) -> void:
 	if script == null:
 		return
 	for m in script.get_script_method_list():
 		if String(m.name) == "warm":
-			script.call("warm")
+			if (m.args as Array).is_empty():
+				script.call("warm")
+			else:
+				await script.call("warm", slicer)
 			return
 
 

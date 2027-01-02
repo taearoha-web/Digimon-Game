@@ -79,10 +79,11 @@ static func open(field: Node3D, at: Vector3, how: Dictionary) -> Node3D:
 
 
 ## Its meshes, sculpted ahead of the first cast (AscendUlt.warm_class, by the skill's warm()).
-static func warm() -> void:
-	FirePhoenix.warm()
+static func warm(slicer: SceneTree = null) -> void:
+	await FirePhoenix.warm(slicer)
 	for kind in ["cracks", "wings", "wall", "sword", "feathers"]:
 		mesh(kind)
+		await FrameSlicer.pace(slicer)
 
 
 func _build(how: Dictionary) -> void:

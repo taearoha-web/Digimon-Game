@@ -94,10 +94,12 @@ static func open(field: Node3D, at: Vector3, to_camera: Vector3) -> Node3D:
 
 
 ## Loads and builds what it needs ahead of the cast.
-static func warm() -> void:
+static func warm(slicer: SceneTree = null) -> void:
 	for kind in ["hand", "flakes", "air", "rock", "light", "card"]:
 		_mesh(kind)
+		await FrameSlicer.pace(slicer)
 	load(DIR + "ornament.png")
+	await FrameSlicer.pace(slicer)
 
 
 # ---------------------------------------------------------------------------

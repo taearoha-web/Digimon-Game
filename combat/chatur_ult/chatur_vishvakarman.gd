@@ -28,10 +28,12 @@ var _marks: Array[Node3D] = [null, null, null, null]
 var _stage := 0
 
 
-static func warm() -> void:
+static func warm(slicer: SceneTree = null) -> void:
 	Sculpt.body()
+	await FrameSlicer.pace(slicer)
 	Sculpt.blueprint()
-	Fx.warm()
+	await FrameSlicer.pace(slicer)
+	await Fx.warm(slicer)
 
 
 func _begin(who: Node3D, data: Dictionary, aim: Vector3, target: Node3D, hero_side: bool, mult: float) -> void:

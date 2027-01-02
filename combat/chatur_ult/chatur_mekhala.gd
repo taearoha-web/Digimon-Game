@@ -24,8 +24,8 @@ var _cues := 0
 var _lone: Node3D
 
 
-static func warm() -> void:
-	Stage.warm()
+static func warm(slicer: SceneTree = null) -> void:
+	await Stage.warm(slicer)
 
 
 func linger() -> float:

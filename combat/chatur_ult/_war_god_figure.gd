@@ -496,7 +496,8 @@ func _look_through(on: bool) -> void:
 		_prime.visible = on
 
 
-static func warm() -> void:
-	Body.warm()
+static func warm(slicer: SceneTree = null) -> void:
+	await Body.warm(slicer)
 	for key in ["guard", "draw0", "hit0", "draw1", "hit1", "draw2", "hit2", "draw3", "hit3", "rise", "unfold", "stamp", "gather", "release"]:
 		pose(key)
+		await FrameSlicer.pace(slicer)

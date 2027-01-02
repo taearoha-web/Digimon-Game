@@ -71,6 +71,7 @@ func _ready() -> void:
 			await _one(cls)
 			await _cut_short(cls)
 	if only.is_empty() or "rest" in only:
+		await _ready_before()
 		await _walks()
 		await _landing()
 		await _dragon_bites()
@@ -475,3 +476,29 @@ func _duel() -> void:
 		await seconds(0.2)
 	for m in foes:
 		m.add_to_group("mobs")
+
+
+## Who can cast the skill (the whole set on) has its meshes made as they come near, one class
+## after the other; who cannot has not.
+func _ready_before() -> void:
+	ChaturGhost._warmed.clear()
+	var at := base + Vector3(-AHEAD, 0, 0)
+	_join("w1", &"warrior", at, PI / 2)
+	_join("w2", &"bard", at + Vector3(0, 0, 2), PI / 2)
+	check(ChaturGhost._warmed.size() == 2 and ChaturGhost._to_warm.size() == 2, "the two who wear the set are got ready")
+	var start := now
+	while not ChaturGhost._to_warm.is_empty() and now < start + 10.0:
+		await get_tree().process_frame
+	check(ChaturGhost._to_warm.is_empty(), "and it ends")
+	var equip := {}
+	for slot in ChaturGear.SLOTS.slice(1):
+		equip[slot] = ChaturGear.item("mage", slot)
+	Online._dispatch({"t": "look", "id": "w2", "look": {"class": "mage", "adv": JobData.ASCEND_ADV, "face": FaceKit.default_look(), "equip": PlayerLook.wire_equip(equip), "wing_mode": 0, "level": 100, "stars": 500}})
+	await get_tree().process_frame
+	check(not ChaturGhost._warmed.has(&"mage"), "one piece short: nothing is made for it")
+	MemoryGuard.pressure = 1
+	_join("w3", &"archer", at, PI / 2)
+	check(not ChaturGhost._warmed.has(&"archer"), "nothing is made ahead when memory is short")
+	MemoryGuard.pressure = 0
+	for id in ["w1", "w2", "w3"]:
+		await _leave(id)

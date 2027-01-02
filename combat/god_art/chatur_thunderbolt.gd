@@ -16,5 +16,5 @@ static func telegraph(art: StarSkillArt, caster: Node3D, _skill: Dictionary, _po
 	return true
 
 
-static func warm() -> void:
-	SkyLock.warm()
+static func warm(slicer: SceneTree = null) -> void:
+	await SkyLock.warm(slicer)

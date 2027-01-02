@@ -71,9 +71,11 @@ static func on(body: Node) -> Node3D:
 	return null
 
 
-static func warm() -> void:
+static func warm(slicer: SceneTree = null) -> void:
 	mesh()
+	await FrameSlicer.pace(slicer)
 	IceFire.grain()
+	await FrameSlicer.pace(slicer)
 
 
 func _ready() -> void:

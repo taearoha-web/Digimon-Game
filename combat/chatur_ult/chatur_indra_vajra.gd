@@ -79,9 +79,9 @@ var _burst_at := Vector3.ZERO
 var _lean := false
 
 
-static func warm() -> void:
-	Figure.warm()
-	Fx.warm()
+static func warm(slicer: SceneTree = null) -> void:
+	await Figure.warm(slicer)
+	await Fx.warm(slicer)
 
 
 func _begin(who: Node3D, data: Dictionary, aim: Vector3, target: Node3D, hero_side: bool, mult: float) -> void:

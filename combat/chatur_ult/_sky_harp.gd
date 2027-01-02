@@ -168,10 +168,13 @@ static func _fit(field: Node3D, at: Vector3) -> float:
 
 
 ## Its meshes, sculpted ahead of the first cast (AscendUlt.warm_class).
-static func warm() -> void:
+static func warm(slicer: SceneTree = null) -> void:
 	frame_mesh()
+	await FrameSlicer.pace(slicer)
 	string_mesh()
+	await FrameSlicer.pace(slicer)
 	blade_mesh()
+	await FrameSlicer.pace(slicer)
 
 
 func _build() -> void:

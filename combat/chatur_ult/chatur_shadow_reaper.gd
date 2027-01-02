@@ -40,8 +40,8 @@ var _yaw := 0.0
 var _spot := Vector3.ZERO
 
 
-static func warm() -> void:
-	Petals.warm()
+static func warm(slicer: SceneTree = null) -> void:
+	await Petals.warm(slicer)
 
 
 ## Whether the caster is petals now.

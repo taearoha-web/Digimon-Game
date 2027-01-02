@@ -46,10 +46,10 @@ var _cam: WeakRef
 var _cam_back := 0.0
 
 
-static func warm() -> void:
-	Giant.warm()
-	Fx.warm()
-	RavenForm.warm()
+static func warm(slicer: SceneTree = null) -> void:
+	await Giant.warm(slicer)
+	await Fx.warm(slicer)
+	await RavenForm.warm(slicer)
 
 
 func linger() -> float:

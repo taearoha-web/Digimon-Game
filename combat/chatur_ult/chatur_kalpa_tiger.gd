@@ -73,8 +73,8 @@ var _sent := 0
 var _roared := false
 
 
-static func warm() -> void:
-	Tiger.warm()
+static func warm(slicer: SceneTree = null) -> void:
+	await Tiger.warm(slicer)
 
 
 ## When each punch of the flurry lands: evenly through its burst, the last on the blow.
