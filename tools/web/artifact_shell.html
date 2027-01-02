@@ -708,7 +708,7 @@
   window.addEventListener('resize', resizeGameCanvas);
   window.addEventListener('pageshow', resizeGameCanvas);
   resizeGameCanvas();
-  // Prewarm: on a returning visit every file of this build is on the device already. Open
+  // Prewarm: on a returning visit every file the start needs is on the device already. Open
   // the game pack's pieces (tools/web/pack_store.js) and compile the engine right away,
   // while the start screen and the account check are up, so the tap on start only has to
   // boot the engine. Never on a first visit (the background download is busy), and the
@@ -756,7 +756,7 @@
     const names = [];
     for (const packed of Object.values(PACKED)) names.push.apply(names, Array.isArray(packed[0]) ? packed[0] : [packed[0]]);
     for (const name of names) { if (!await cache.match(name)) return false; }
-    return window.toonPack.stored();
+    return window.toonPack.startable();
   }
   (async function () {
     try {

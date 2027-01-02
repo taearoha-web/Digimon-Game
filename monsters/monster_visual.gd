@@ -53,6 +53,19 @@ var _soft_body := false
 var _motion_weight := 0.0
 
 
+## The file a model path stands for. (What no monster, summon or pet asks for any more is left
+## out of the web pack: tools/web/pack_skip.txt, kept true by pack_skip_test.)
+static func file_of(model_path: String) -> String:
+	if model_path.begins_with("res://"):
+		return model_path
+	if use_remaster and ResourceLoader.exists(REMASTER_DIR + model_path + ".glb"):
+		return REMASTER_DIR + model_path + ".glb"
+	for ext: String in [".fbx", ".glb"]:
+		if ResourceLoader.exists(DIR + model_path + ext):
+			return DIR + model_path + ext
+	return DIR + model_path + ".gltf"
+
+
 ## [param model_path] is a monster under DIR without extension ("big/Dino"), or a full
 ## "res://" path (the pets, PetData). [param skin] replaces the model's albedo texture
 ## (a repainted palette: the earth pet's stone golem).
@@ -63,15 +76,7 @@ func setup(model_path: String, target_height: float, hover := 0.0, tint := Color
 	current = ""
 	busy_until = 0
 	_motion_weight = 0.0
-	var path := DIR + model_path + ".gltf"
-	if model_path.begins_with("res://"):
-		path = model_path
-	else:
-		for ext in [".glb", ".fbx"]:
-			if ResourceLoader.exists(DIR + model_path + ext):
-				path = DIR + model_path + ext
-		if use_remaster and ResourceLoader.exists(REMASTER_DIR + model_path + ".glb"):
-			path = REMASTER_DIR + model_path + ".glb"
+	var path := file_of(model_path)
 	var packed := load(path) as PackedScene
 	if packed == null:
 		push_error("MonsterVisual: missing %s" % model_path)

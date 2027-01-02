@@ -547,6 +547,8 @@ python3 tools/package_web.py --pages docs/play
 
 `build/web_artifact` is suitable for static hosting. `docs/play` adds the web app manifest and iPhone home-screen metadata. Publishing source changes alone does not rebuild the existing browser bundle; export and package it before publishing a release.
 
+`package_web.py` does not publish Godot's pack as it is (`tools/web_pack.py`; it needs Node 22.15+ and Pillow, and takes about three minutes): monster files nothing loads stay out (`tools/web/pack_skip.txt`), scenes, scripts and icons are packed tighter without changing what the game reads, and the pack is put in stages. A phone downloads the game, the village and the first field with its own kind of textures; what single maps need (`tools/web/pack_later.txt`: monsters' bodies, music, pictures) follows while it runs, and a trip waits for its files behind the loading screen (`MapFiles`, `PackWait`). After a new monster, map or song run `pack_skip_test` and `pack_later_test` with `-- write`. Players who still hold the pieces of the pack as it was before (`tools/web/pack_old.json.gz`) go on using them. `node tools/test_web_pack.mjs` and `node tools/test_web_stages.mjs` check it.
+
 `docs/play` is also a fully offline web app: `sw.js` (from `tools/web/sw.js`, with the build id and file list baked in) caches the whole build per version, `tools/web/offline.js` fills that cache in the background, shows the Thai offline status and offers new builds, and the account gate continues as the last signed-in account when there is no network (saves are queued and uploaded on reconnect). `node tools/test_web_offline.mjs` checks it against the packaged site.
 
 ## Visual review
