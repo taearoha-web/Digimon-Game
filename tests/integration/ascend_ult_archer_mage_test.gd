@@ -1,7 +1,7 @@
 extends Node
 ## The archer's and the mage's ★500 ultimates with mechanics of their own (AscendUlt):
 ##   เลนส์ตะวัน (starfall_emperor_arrow): a 3 s sun beam through a golden lens; it burns
-##     everything on its line in 15 ticks, follows its target, swings on when it falls;
+##     everything on its line and within the skill's radius of its mark in 15 ticks, follows its target, swings on when it falls;
 ##   ประตูมิติร้อยบาน (cosmos_genesis): 6 portals round the area fire 12 volleys of fire,
 ##     ice and lightning bolts at every enemy in it (burn, slow, a stun on the last).
 ## A real hero cast hands over to the script at the release; the expected enemies are struck
@@ -198,7 +198,8 @@ func _archer_cast() -> void:
 		check(absf(float(d.get(mark.get_instance_id(), 0.0)) - 1.0) < 0.0001, "the mark takes the whole multiplier: shares %.4f" % float(d.get(mark.get_instance_id(), 0.0)))
 		check(absf(float(d.get(on_line.get_instance_id(), 0.0)) - 1.0) < 0.0001, "a foe on the line before it burns the whole time too")
 		check(int(node.burns.get(mark.get_instance_id(), 0)) == Lens.TICKS and mark.hits == Lens.TICKS, "the mark is burnt %d times (%d hits)" % [Lens.TICKS, mark.hits])
-	check(aside.taken == 0 and behind.taken == 0 and witness.taken == 0, "off the line, behind the archer and far away: untouched (%d, %d, %d)" % [aside.taken, behind.taken, witness.taken])
+		check(absf(float(d.get(aside.get_instance_id(), 0.0)) - 1.0) < 0.0001, "a foe off the line within %.0f m of the mark burns the whole time too" % float(skill.radius))
+	check(behind.taken == 0 and witness.taken == 0, "behind the archer and far away: untouched (%d, %d)" % [behind.taken, witness.taken])
 	check(mark._slow > 0.0, "the beam slows what it burns")
 	check(mark.debuff_left("shred") > 0.0 if mark.has_method("debuff_left") else true, "the last burn cracks its armour")
 	# The damage is the multiplier's, within rounding: the same 15 burns dealt by hand.

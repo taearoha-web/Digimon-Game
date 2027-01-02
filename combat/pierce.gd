@@ -32,6 +32,20 @@ static func victims(tree: SceneTree, from: Vector3, through: Vector3, spec: Dict
 	return out
 
 
+## A line arrow whose light breaks round its mark ("line" + "splash": the archer's Moonpiercer)
+## as an AI plays it: what [param foe] takes of it beside the mark, the whole on the line, the
+## splash within the radius, 0 out of both (the hero's rule: StarSkillSequence._hit).
+static func splash_share(skill: Dictionary, from: Vector3, mark: Vector3, foe: Node3D) -> float:
+	var body := float(foe.body_radius()) if foe.has_method("body_radius") else 0.5
+	var dir := Vector3(mark.x - from.x, 0.0, mark.z - from.z).normalized()
+	var rel := Vector3(foe.global_position.x - from.x, 0.0, foe.global_position.z - from.z)
+	var along := rel.dot(dir)
+	if along >= -body and along <= float(skill.length) and (rel - dir * along).length() <= float(skill.width) + body:
+		return 1.0
+	var off := Vector3(foe.global_position.x - mark.x, 0.0, foe.global_position.z - mark.z)
+	return float(skill.splash) if off.length() <= float(skill.radius) + body else 0.0
+
+
 ## The same line for an AI fighter's thrust (Rival): the extra foes among [param candidates]
 ## (the hero, fighters, summons) on the line, nearest first, by the same rule as [method victims].
 static func line_victims(candidates: Array, from: Vector3, through: Vector3, spec: Dictionary, exclude: Node) -> Array[Node3D]:

@@ -14,7 +14,7 @@ extends RefCounted
 
 ## ★50 / ★100 / ★150, the ones that strike (0 = a buff there).
 const LOW := {
-	&"warrior": [15.2, 35.7, 0.0], &"archer": [14.5, 32.0, 0.0], &"mage": [34.0, 23.5, 27.0],
+	&"warrior": [15.2, 35.7, 0.0], &"archer": [25.0, 38.0, 0.0], &"mage": [34.0, 23.5, 27.0],
 	&"priest": [48.0, 0.0, 0.0], &"summoner": [15.6, 25.5, 0.0], &"lancer": [20.0, 34.0, 0.0],
 	&"defender": [16.0, 19.0, 0.0], &"assassin": [15.0, 28.0, 0.0], &"darklord": [8.0, 35.7, 0.0],
 	&"bard": [11.0, 27.9, 0.0], &"muaythai": [12.0, 20.2, 0.0], &"gunslinger": [16.0, 26.0, 0.0],
@@ -25,7 +25,7 @@ const LOW := {
 ## normal attacks (ThotsakanForm), which this number leaves out: its ★500 and Chatur steps
 ## are set over the two together.
 const GREAT := {
-	&"warrior": [44.0, 54.0, 80.0, 102.0], &"archer": [40.0, 50.0, 76.0, 98.0], &"mage": [40.0, 52.0, 68.0, 88.0],
+	&"warrior": [44.0, 54.0, 80.0, 102.0], &"archer": [62.0, 79.0, 90.0, 110.0], &"mage": [40.0, 52.0, 68.0, 88.0],
 	&"priest": [56.0, 70.0, 92.0, 118.0], &"summoner": [20.0, 67.0, 104.0, 124.0], &"lancer": [44.0, 56.0, 80.0, 104.0],
 	&"defender": [42.0, 66.0, 76.0, 120.0], &"assassin": [40.0, 48.0, 62.0, 134.0], &"darklord": [44.0, 54.0, 72.0, 94.0],
 	&"bard": [40.0, 50.0, 68.0, 90.0], &"muaythai": [32.0, 38.0, 100.0, 156.0], &"gunslinger": [38.0, 46.0, 104.0, 122.0],

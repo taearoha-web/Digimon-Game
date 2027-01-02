@@ -1381,6 +1381,11 @@ func _resolve(skill: Dictionary, mob: Mob, aim: Vector3) -> void:
 					var spec: Dictionary = skill.pierce
 					for extra in Pierce.victims(get_tree(), global_position, mob.global_position, spec, mob):
 						_deal(extra, mult * float(spec.get("k", 0.7)), color, skill.vfx, true, skill)
+				elif skill.has("splash"):
+					for other in _mobs_near(global_position, float(skill.length) + float(skill.radius)):
+						var share := 0.0 if other == mob else Pierce.splash_share(skill, global_position, mob.global_position, other)
+						if share > 0.0:
+							_deal(other, mult * share, color, skill.vfx, false, skill)
 		"fan":
 			var list := _mobs_near(global_position, float(skill.range))
 			if alive:
