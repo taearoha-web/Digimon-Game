@@ -368,6 +368,7 @@ jobs:
           export CHROMIUM_PATH
           echo "browser: ${CHROMIUM_PATH:-playwright chromium}"
           node tools/test_web_pack.mjs
+          node tools/test_web_stages.mjs
           node tools/test_web_offline.mjs
           node tools/test_accounts_client.mjs
           node hosting/accounts/tests/static.test.mjs
@@ -419,6 +420,12 @@ jobs:
         env:
           XDG_DATA_HOME: /tmp/toon-ci-raven-look
         run: Godot_v4.3-stable_linux.x86_64 --headless --path . res://tests/integration/raven_look_test.tscn
+      - name: Check what the web build leaves out or downloads later (no used file is skipped, every map waits for its files)
+        env:
+          XDG_DATA_HOME: /tmp/toon-ci-pack-files
+        run: |
+          Godot_v4.3-stable_linux.x86_64 --headless --path . res://tests/integration/pack_skip_test.tscn
+          Godot_v4.3-stable_linux.x86_64 --headless --path . res://tests/integration/pack_later_test.tscn
       - name: Check the travel screen (every map's own picture, name, level and boss, one picture held at a time, nothing kept)
         env:
           XDG_DATA_HOME: /tmp/toon-ci-travel-screen

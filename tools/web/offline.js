@@ -16,7 +16,7 @@
   const state = {phase: CONFIG ? 'idle' : 'unsupported', done: 0, total: 0, ready: false, online: navigator.onLine !== false,
     update: false, game: 'menu', paused: false, persisted: null, sync: '', error: '', shown: []};
   let queuedOffline = false;
-  let pill, pillText, updateButton, hideTimer, resumeFill = null, abortFill = null, registration = null;
+  let pill, pillText, updateButton, hideTimer, resumeFill = null, abortFill = null, stopFollowing = null, registration = null;
   let hadController = false, applying = false, interacted = false, wasPending = false, quiet = false;
 
   function safe(fn, fallback) { try { return fn(); } catch (_) { return fallback; } }
@@ -47,7 +47,8 @@
       return 'ออฟไลน์ – เซฟไว้ในเครื่อง จะซิงก์เมื่อออนไลน์';
     }
     if (state.sync) return state.sync;
-    if (state.phase === 'filling' && state.total) {
+    // (Not over the game: what single maps need goes on arriving while the hero plays.)
+    if (state.phase === 'filling' && state.total && state.game !== 'playing') {
       return 'กำลังเตรียมเล่นออฟไลน์ ' + Math.min(99, Math.floor(state.done * 100 / state.total)) + '%';
     }
     if (state.ready) return READY_TEXT;
@@ -140,7 +141,7 @@
     let packed = 0;
     // Where the pack cannot be stored (a private window) the game needs the network.
     const keeps = !pack || await pack.storable();
-    state.total = CONFIG.total + (pack ? pack.size : 0);
+    state.total = CONFIG.total + (pack ? pack.total : 0);
     async function scan() {
       const missing = [];
       let done = 0;
@@ -187,7 +188,10 @@
       const files = state.done - packed;
       try {
         await waitOnline();
-        await pack.ensure(bytes => { packed = bytes; state.done = files + bytes; render(); });
+        const follow = bytes => { packed = bytes; state.done = files + bytes; render(); };
+        await pack.ensure(follow);
+        // Then what the start does not need (pack_store.js tries again by itself).
+        await Promise.race([pack.rest(follow), new Promise(resolve => { stopFollowing = resolve; })]);
       } catch (error) {
         state.error = String(error && error.message || error);
         await sleep(5000);
@@ -227,6 +231,8 @@
     }
     if (quiet) return;
     state.update = true;
+    if (stopFollowing) stopFollowing();
+    if (window.toonPack) window.toonPack.hold();
     pauseFill();
     // Nothing is running yet (the start button was not tapped): take the new
     // build straight away instead of opening an old one.
@@ -370,7 +376,7 @@
   window.toonOffline = {
     status: () => JSON.stringify(Object.assign({}, state, {build: CONFIG ? CONFIG.build : '', text: message()})),
     gameLoading() { state.game = 'loading'; interacted = true; pauseFill(); persist(); render(); },
-    gameStarted() { state.game = 'playing'; lastText = ''; if (!state.update) resume(); render(); },
+    gameStarted() { state.game = 'playing'; lastText = null; if (!state.update) resume(); render(); },
     gameStopped() { state.game = 'menu'; if (!state.update) resume(); render(); },
     checkForUpdate,
     applyUpdate,

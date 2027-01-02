@@ -7,12 +7,13 @@ build/web_artifact/ with:
   loader.<hash>.js, index.audio.worklet.js   Godot's loader (mobile keyboard compatibility)
   engine.*.gz.wasm    gzip copy of index.wasm, inflated in the browser (large
                       streams are split into ordered parts of at most 16 MiB)
-  pack.*.wasm         index.pck in pieces of a few MB, cut between its files and
-                      named after their content: a new build shares the pieces
-                      that did not change. tools/web/pack_store.js keeps them on
-                      disk and hands the engine an index.pck that is read from
-                      there (its resources are compressed already; gzip would
-                      save 4 %).
+  pack.*.wasm         index.pck without what nothing loads and packed tighter
+                      (tools/web_pack.py), in pieces of a few MB, cut between its
+                      files and named after their content: a new build shares the
+                      pieces that did not change. tools/web/pack_store.js keeps
+                      them on disk and hands the engine an index.pck that is read
+                      from there. What only single maps need comes in the last
+                      pieces, downloaded while the game runs.
 (".wasm" only so hosts with a file-type allowlist serve them.)
 
 The shell intercepts Godot's fetch() of index.wasm and serves the inflated data,
@@ -43,6 +44,8 @@ import shutil
 import struct
 import sys
 
+import web_pack
+
 ROOT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..")
 SRC = os.path.join(ROOT, "build", "web")
 OUT = os.path.join(ROOT, "build", "web_artifact")
@@ -61,12 +64,6 @@ PACKED = {  # Godot file -> (published gzip name, MIME of the inflated data)
     "index.wasm": ("engine.gz.wasm", "application/wasm"),
 }
 PACK_FILE = "index.pck"
-## A piece of the pack ends at a file whose path hashes to 0 of PIECE_ODDS once it holds
-## PIECE_MIN bytes, or at PIECE_MAX: the cuts follow the paths, so they stay where they are
-## when a file somewhere else in the pack changes.
-PIECE_MIN = 1536 * 1024
-PIECE_MAX = 8 * 1024 * 1024
-PIECE_ODDS = 48
 MAX_PART_BYTES = 16 * 1024 * 1024
 # The loader's fonts, published with the page so text keeps its look offline.
 # (family, file in assets/fonts, weight range the file covers)
@@ -104,47 +101,17 @@ def write_packed(data: bytes, out_name: str, output_dir: str,
     return names if split else names[0], len(compressed)
 
 
-def pack_cuts(data: bytes) -> list:
-    """Offsets at which index.pck is cut: after its directory, then between its files."""
-    magic, version, _major, _minor, _patch, _flags, base = struct.unpack_from("<4s5IQ", data, 0)
-    if magic != b"GDPC" or version != 2:
-        raise ValueError("Unknown Godot pack format %s %d" % (magic, version))
-    at = 4 + 5 * 4 + 8 + 16 * 4
-    count, = struct.unpack_from("<I", data, at)
-    at += 4
-    files = []
-    for _ in range(count):
-        length, = struct.unpack_from("<I", data, at)
-        path = data[at + 4:at + 4 + length].rstrip(b"\0")
-        at += 4 + length
-        offset, size = struct.unpack_from("<QQ", data, at)
-        at += 16 + 16 + 4  # offset and size, MD5, flags
-        files.append((base + offset, base + offset + size, path))
-    files.sort()
-    cuts = [0]
-    for (start, _end, _path), previous in zip(files, [None] + files[:-1]):
-        held = start - cuts[-1]
-        if previous is None:
-            if start >= at:
-                cuts.append(start)
-        elif held >= PIECE_MIN and (held >= PIECE_MAX or
-                int.from_bytes(hashlib.sha1(previous[2]).digest()[:4], "big") % PIECE_ODDS == 0):
-            cuts.append(start)
-    return cuts + [len(data)]
-
-
-def write_pieces(data: bytes, output_dir: str) -> list:
+def write_pieces(data: bytes, cuts: list, output_dir: str) -> list:
     """[[file, bytes], ...]: the pack in content-named pieces, in order."""
-    cuts = pack_cuts(data)
     pieces = []
-    for start, end in zip(cuts, cuts[1:]):
-        # One piece never outgrows what the hosts accept, whatever the files in it.
-        for at in range(start, end, MAX_PART_BYTES):
-            piece = data[at:min(end, at + MAX_PART_BYTES)]
-            name = "pack.%s.wasm" % hashlib.sha256(piece).hexdigest()[:16]
-            with open(os.path.join(output_dir, name), "wb") as f:
-                f.write(piece)
-            pieces.append([name, len(piece)])
+    for start, end in cuts:
+        if end - start > MAX_PART_BYTES:
+            raise ValueError("A piece of %d bytes is more than the hosts accept" % (end - start))
+        piece = data[start:end]
+        name = "pack.%s.wasm" % hashlib.sha256(piece).hexdigest()[:16]
+        with open(os.path.join(output_dir, name), "wb") as f:
+            f.write(piece)
+        pieces.append([name, len(piece)])
     return pieces
 
 
@@ -180,6 +147,8 @@ def project_version() -> str:
 
 
 def main() -> None:
+    if "--pages" in sys.argv:
+        web_pack.remember_old(os.path.join(ROOT, sys.argv[sys.argv.index("--pages") + 1]))
     with open(os.path.join(SRC, "index.html"), encoding="utf-8") as f:
         exported = f.read()
     config = json.loads(re.search(r"const GODOT_CONFIG = (\{.*?\});", exported).group(1))
@@ -234,11 +203,17 @@ def main() -> None:
         packed[name] = [names, size, mime]
 
     with open(os.path.join(SRC, PACK_FILE), "rb") as f:
-        data = f.read()
+        data, cuts, staging, old = web_pack.build(f.read())
+    if old:
+        staging["old"] = "pack.old-%s.json" % hashlib.sha256(old).hexdigest()[:16]
+        with open(os.path.join(OUT, staging["old"]), "wb") as f:
+            f.write(old)
     build_ids.append(hashlib.sha1(data).hexdigest()[:8])
-    pack = {"id": build_ids[-1], "size": len(data), "pieces": write_pieces(data, OUT)}
+    pack = {"id": build_ids[-1], "size": len(data), "pieces": write_pieces(data, cuts, OUT), **staging}
 
-    total = sum(p[1] for p in packed.values()) + pack["size"]
+    # What a phone downloads before it plays: one of the two texture kinds, no later pieces.
+    skipped = set(staging["chips"]["s3tc"]) | set(range(staging["later"], len(cuts)))
+    total = sum(p[1] for p in packed.values()) + sum(p[1] for i, p in enumerate(pack["pieces"]) if i not in skipped)
     with open(SHELL, encoding="utf-8") as f:
         shell = f.read()
     # Version account UI assets independently of the Godot pack, so fixes also
@@ -281,7 +256,7 @@ def main() -> None:
 
     for name in sorted(os.listdir(OUT)):
         print("%-24s %8.1f KB" % (name, os.path.getsize(os.path.join(OUT, name)) / 1024))
-    print("total download: %.1f MB" % (total / 1048576))
+    print("the pack: %d pieces, %.1f MB; download before the start: %.1f MB" % (len(cuts), pack["size"] / 1048576, total / 1048576))
 
     if "--pages" in sys.argv:
         pages_dir = os.path.join(ROOT, sys.argv[sys.argv.index("--pages") + 1])

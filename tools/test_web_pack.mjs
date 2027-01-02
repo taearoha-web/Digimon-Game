@@ -1,6 +1,7 @@
 /** The game pack's store (tools/web/pack_store.js) on the packaged build (docs/play, or
  * the folder given as the first argument). Without a browser: the published pieces are
  * the whole index.pck, in order. In Chromium, with the first pieces of the pack:
+ * (The stages in which a pack arrives, tools/web_pack.py: tools/test_web_stages.mjs.)
  *  - what the engine reads through mount() is the pack, byte for byte, from disk;
  *  - the blocks held in memory stay under their limit;
  *  - a second visit downloads nothing, a build with one changed piece only that piece,
@@ -46,6 +47,32 @@ ok(fs.readFileSync(path.join(root, pack.pieces[0][0])).subarray(0, 4).toString()
 ok(largest <= 16 * 1048576, 'no piece is larger than 16 MiB');
 const published = fs.readdirSync(root).filter(name => /^pack\..*\.wasm$/.test(name));
 ok(published.length === new Set(pack.pieces.map(piece => piece[0])).size, 'no piece of another build is left in the site');
+if (pack.later !== undefined) {
+  // tools/web_pack.py: the stages.
+  const read = name => fs.readFileSync(new URL(name, import.meta.url), 'utf8').split('\n').filter(line => line && !line.startsWith('#'));
+  const head = fs.readFileSync(path.join(root, pack.pieces[0][0])), base = Number(head.readBigUInt64LE(24)), starts = [], found = new Map(), list = [];
+  pack.pieces.reduce((at, piece) => { starts.push(at); return at + piece[1]; }, 0);
+  for (let at = 100, left = head.readUInt32LE(96); left; left--) {
+    const length = head.readUInt32LE(at), name = head.toString('utf8', at + 4, at + 4 + length).replace(/\0+$/, '').replace('res://', '');
+    at += 4 + length;
+    const from = base + Number(head.readBigUInt64LE(at)), size = Number(head.readBigUInt64LE(at + 8));
+    at += 36;
+    const first = starts.findLastIndex(start => start <= from);
+    found.set(name, {first, whole: from + size <= starts[first] + pack.pieces[first][1]});
+    list.push(name);
+  }
+  ok([...found.values()].every(file => file.whole && file.first > 0), 'the first piece is the directory alone and no file is cut in two');
+  const later = read('./web/pack_later.txt'), skipped = read('./web/pack_skip.txt');
+  ok(later.every(name => pack.files[name] && pack.files[name].length && pack.files[name].every(i => i >= pack.later)), 'every file that single maps need is in the later pieces, and the page knows where');
+  ok(skipped.every(name => !found.has(name) && !found.has(name + '.import')), 'nothing of the skip list is published');
+  const kinds = {s3tc: [], etc2: []};
+  for (const [name, file] of found) { const kind = name.match(/\.(s3tc|etc2)\.ctex/); if (kind) kinds[kind[1]].push(file.first); }
+  ok(['s3tc', 'etc2'].every(kind => kinds[kind].length && kinds[kind].every(i => pack.chips[kind].includes(i) || i >= pack.later)) && !pack.chips.s3tc.some(i => pack.chips.etc2.includes(i)), 'the two kinds of textures lie in pieces of their own');
+  if (pack.old) {
+    const old = JSON.parse(fs.readFileSync(path.join(root, pack.old), 'utf8'));
+    ok(old.files.every(([file, piece, offset, bytes]) => list[file] && offset + bytes <= old.pieces[piece][1]), 'the list of old pieces names files of this pack: ' + old.files.length + ' of ' + list.length);
+  }
+}
 const worker = fs.readFileSync(path.join(root, 'sw.js'), 'utf8');
 ok(!/"pack\.[0-9a-f]+\.wasm"/.test(worker), 'the service worker does not store the pieces a second time');
 
