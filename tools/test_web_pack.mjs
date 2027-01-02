@@ -46,7 +46,9 @@ ok(total === pack.size && sha1.digest('hex').slice(0, 8) === pack.id, 'the piece
 ok(fs.readFileSync(path.join(root, pack.pieces[0][0])).subarray(0, 4).toString() === 'GDPC', 'the pack starts with its directory');
 ok(largest <= 16 * 1048576, 'no piece is larger than 16 MiB');
 const published = fs.readdirSync(root).filter(name => /^pack\..*\.wasm$/.test(name));
-ok(published.length === new Set(pack.pieces.map(piece => piece[0])).size, 'no piece of another build is left in the site');
+const known = new Set(pack.pieces.map(piece => piece[0]));
+try { JSON.parse(fs.readFileSync(path.join(root, 'pack.kept.json'), 'utf8')).forEach(name => known.add(name)); } catch { /* a build from before pieces were kept */ }
+ok(published.every(name => known.has(name)), 'no piece of a build nobody plays is left in the site');
 if (pack.later !== undefined) {
   // tools/web_pack.py: the stages.
   const read = name => fs.readFileSync(new URL(name, import.meta.url), 'utf8').split('\n').filter(line => line && !line.startsWith('#'));

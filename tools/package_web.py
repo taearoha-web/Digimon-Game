@@ -64,6 +64,7 @@ PACKED = {  # Godot file -> (published gzip name, MIME of the inflated data)
     "index.wasm": ("engine.gz.wasm", "application/wasm"),
 }
 PACK_FILE = "index.pck"
+KEPT_FILE = "pack.kept.json"  # the pieces of earlier builds that are still on the site
 MAX_PART_BYTES = 16 * 1024 * 1024
 # The loader's fonts, published with the page so text keeps its look offline.
 # (family, file in assets/fonts, weight range the file covers)
@@ -264,10 +265,39 @@ def main() -> None:
         print("GitHub Pages site written to", os.path.relpath(pages_dir, ROOT))
 
 
+def pieces_in_use(pages_dir: str) -> dict:
+    """{file: bytes} of the pieces players may still be reading when this build replaces the
+    published one: those of the build before it (a game that is open goes on with them, and
+    its later pieces are still to come) and the old pieces a device uses in place of new ones
+    (pack_store.js, lend), should the browser lose its copy."""
+    page = os.path.join(pages_dir, "index.html")
+    names = set(web_pack.old_pieces())
+    if os.path.isfile(page):
+        with open(page, encoding="utf-8") as f:
+            found = re.search(r"window\.TOON_PACK = ", text := f.read())
+        if found:
+            pack = json.JSONDecoder().raw_decode(text[found.end():])[0]
+            names |= {piece[0] for piece in pack["pieces"]} | ({pack["old"]} if pack.get("old") else set())
+    kept = {}
+    for name in names:
+        path = os.path.join(pages_dir, name)
+        if os.path.isfile(path):
+            with open(path, "rb") as f:
+                kept[name] = f.read()
+    return kept
+
+
 def write_pages_site(pages_dir: str, shell: str) -> None:
     """Standalone site: full document + manifest + icons (installable, fullscreen)."""
+    kept = pieces_in_use(pages_dir)
     shutil.rmtree(pages_dir, ignore_errors=True)
     shutil.copytree(OUT, pages_dir)
+    for name, data in kept.items():
+        if not os.path.exists(os.path.join(pages_dir, name)):
+            with open(os.path.join(pages_dir, name), "wb") as f:
+                f.write(data)
+    with open(os.path.join(pages_dir, KEPT_FILE), "w", encoding="utf-8") as f:
+        json.dump(sorted(kept), f)
     # Keep the approved home-screen artwork as the durable source. The older
     # render-based branding tool may regenerate icon_512.png, but must not replace
     # the custom illustration used for iPhone / PWA installs.

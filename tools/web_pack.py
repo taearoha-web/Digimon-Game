@@ -244,6 +244,14 @@ def remember_old(pages_dir: str) -> None:
     print("old pieces of build %s noted: %d files" % (pack["id"], len(files)))
 
 
+def old_pieces() -> list:
+    """The pieces of the pack as it was in Godot's order (remember_old)."""
+    if not os.path.isfile(OLD_LIST):
+        return []
+    with gzip.open(OLD_LIST) as f:
+        return [piece[0] for piece in json.load(f)["pieces"]]
+
+
 def old_files(entries: list) -> bytes:
     """For pack_store.js: the files of this pack that lie unchanged in old pieces."""
     if not os.path.isfile(OLD_LIST):

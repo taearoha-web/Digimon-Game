@@ -410,10 +410,16 @@
   function rescue(index, error) {
     stats.error = String(error && error.message || error);
     reopen();
-    // (An old piece is on no server any more: the page opens again, without them.)
-    if (index >= COUNT) { try { localStorage.setItem(NO_LEND_KEY, PACK.id); } catch (_) {} }
-    const bytes = readSync(pieces[index][0]);
-    if (bytes.length !== pieces[index][1]) throw new Error('piece ' + pieces[index][0] + ' ' + bytes.length + '/' + pieces[index][1]);
+    let bytes;
+    try {
+      bytes = readSync(pieces[index][0]);
+      if (bytes.length !== pieces[index][1]) throw new Error('piece ' + pieces[index][0] + ' ' + bytes.length + '/' + pieces[index][1]);
+    } catch (failed) {
+      // (The site keeps the old pieces for a while, package_web.py. An old piece that is on no
+      // server any more: the page opens again, without them.)
+      if (index >= COUNT) { try { localStorage.setItem(NO_LEND_KEY, PACK.id); } catch (_) {} }
+      throw failed;
+    }
     stats.rescued++;
     return bytes;
   }

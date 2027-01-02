@@ -223,8 +223,16 @@ try {
   net.down = true;
   await start(page);
   ok(await reads(page, 'one.res') === sha(WAS.one[1]) && net.served.length === 0, 'the next visit works without a network');
-  // The browser loses the Blobs: an old piece is on no server.
+  // The browser loses the Blobs. The site still has the old pieces: the game goes on.
   net.down = false;
+  const saved = await page.evaluate(() => {
+    let lost = 0; const make = URL.createObjectURL; window.toonContextLost = () => lost++;
+    URL.createObjectURL = () => 'blob:' + location.origin + '/gone';
+    const data = window.testRead(...window.testFiles['two.res']).slice(); URL.createObjectURL = make;
+    return crypto.subtle.digest('SHA-256', data).then(hash => [lost, Array.from(new Uint8Array(hash), byte => byte.toString(16).padStart(2, '0')).join('')]);
+  });
+  ok(saved[0] === 0 && saved[1] === sha(WAS.two[1]), 'an old piece that is lost is read from the site');
+  // And when it is on no server any more:
   served.delete(was.pieces[2][0]);
   served.delete(was.pieces[1][0]);
   served.delete(was.pieces[3][0]);
