@@ -1071,20 +1071,21 @@ static func _brahma_crown(b: Dictionary, q: Dictionary, halo: Vector3, back: Bas
 		_stand(b, deg, h, 0.098, "lotus", [q.dark, F.satin(Color("c02a50"))], metal, {"back": metal, "edge": 0.01, "bulge": 0.2, "rows": 5})
 		C.gem(b, _on_stand(deg, h * 0.42), _face(deg), Vector3(0.024, 0.034, 0.013), q.gem, metal, "drop", 6)
 	# The storeys, narrowing upward behind them.
-	var y := 0.295
+	var y := 0.285
 	for k in 3:
 		var r := 0.118 - 0.03 * k
 		C.turn(b, Vector3(0, y, -0.02), tilt, [Vector2(r * 0.7, 0.05), Vector2(r * 0.95, 0.026), Vector2(r * 1.08, 0.008), Vector2(r * 1.0, -0.012)], [rich, metal.lightened(0.1), metal, metal.darkened(0.1)], 11)
-		C.ring(b, Vector3(0, y + 0.0, -0.02), tilt, 0.004, Vector2(r * 1.02, r * 1.02), 9 - k, 0.056 - 0.008 * k, 0.07 - 0.008 * k, "lotus", [metal.lightened(0.1), F.pearl(Color("ffffff"))], null, 14.0, -180.0, 180.0, {"edge": 0.005, "rows": 3, "bulge": 0.2})
-		y += 0.052
-	C.turn(b, Vector3(0, y - 0.004, -0.026), tilt, [Vector2(0.0, 0.17), Vector2(0.007, 0.12), Vector2(0.014, 0.07), Vector2(0.011, 0.055), Vector2(0.026, 0.034), Vector2(0.034, 0.012), Vector2(0.026, 0.0)], [pale, metal, metal], 9, 1)
-	C.gem(b, Vector3(0, y + 0.03, 0.006), tilt, Vector3(0.028, 0.034, 0.014), q.gem2, metal)
+		C.ring(b, Vector3(0, y + 0.0, -0.02), tilt, 0.004, Vector2(r * 1.02, r * 1.02), 9 - k, 0.05 - 0.007 * k, 0.07 - 0.008 * k, "lotus", [metal.lightened(0.1), F.pearl(Color("ffffff"))], null, 14.0, -180.0, 180.0, {"edge": 0.005, "rows": 3, "bulge": 0.2})
+		y += 0.04
+	C.turn(b, Vector3(0, y - 0.004, -0.026), tilt, [Vector2(0.0, 0.1), Vector2(0.008, 0.07), Vector2(0.017, 0.044), Vector2(0.013, 0.035), Vector2(0.029, 0.022), Vector2(0.037, 0.008), Vector2(0.028, 0.0)], [pale, metal, metal], 9, 1)
+	C.gem(b, Vector3(0, y + 0.018, 0.01), tilt, Vector3(0.026, 0.03, 0.014), q.gem2, metal)
 	# Golden flames before the ears.
 	for s: float in [-1.0, 1.0]:
 		_kranok(b, Vector3(s * 0.2, 0.15, 0.05), Basis(Vector3.UP, s * 0.75), 0.21, s * 0.22, metal, s, q.dark)
 		C.tassel(b, Vector3(s * 0.202, 0.145, 0.056), I, 0.085, F.satin(Color("fff2d0")), metal)
 	# The wheel: glass, lotus and beams (clear of the wings' upper blades, which cut half of it away).
-	halo += Vector3(0, 0.01, -0.07)
+	halo += Vector3(0, -0.015, -0.07)
+	back = back.scaled(Vector3.ONE * 0.88)
 	_window(b, halo, back, 0.23, 0.29, 6, q, 0.0, true, -HALO_OPEN, HALO_OPEN, 0.008)
 	C.hoop(b, halo, back, 0.227, 0.011, metal, -HALO_OPEN, HALO_OPEN, 24)
 	for k in 16:
@@ -1093,9 +1094,9 @@ static func _brahma_crown(b: Dictionary, q: Dictionary, halo: Vector3, back: Bas
 		var a := TAU * k / 16.0
 		var great := k % 4 == 0
 		if k % 2 == 1:
-			C.petal(b, halo + back * Vector3(sin(a) * 0.292, cos(a) * 0.292, -0.002), back * Basis(Vector3.BACK, -a), 0.11 * _low(a), 0.092, "lotus", [q.dark, F.satin(Color("c02a50"))], metal, {"both": true, "back": metal, "edge": 0.009, "rows": 4})
+			C.petal(b, halo + back * Vector3(sin(a) * 0.292, cos(a) * 0.292, -0.002), back * Basis(Vector3.BACK, -a), 0.1 * _low(a), 0.092, "lotus", [q.dark, F.satin(Color("c02a50"))], metal, {"both": true, "back": metal, "edge": 0.009, "rows": 4})
 		else:
-			C.beam(b, halo, back, a, 0.292, (0.2 if great else 0.15) * _low(a), 0.078 if great else 0.06, metal, pale)
+			C.beam(b, halo, back, a, 0.292, (0.14 if great else 0.12) * _low(a), 0.078 if great else 0.06, metal, pale)
 
 
 # --- Boots, ring, amulet --------------------------------------------------------------------

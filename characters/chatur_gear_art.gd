@@ -6,6 +6,8 @@ const NIGHT := Color("262a40")
 
 const DEFENDER_TRIM := Color("7f93b8")
 const PAGE := Color("fff4dc")
+## The gunslinger's storm cloud, the cloth of his coat.
+const STORM := Color("232f45")
 
 const AURA_PIECES := 4
 
@@ -38,6 +40,9 @@ static func palette(cls: String) -> Dictionary:
 		out.deep = Color("a9b8d2")
 		out.hot = g.darkened(0.1)
 		out.glow = g.lightened(0.3)
+	elif cls == "gunslinger":
+		out.deep = Color("2d3c58")
+		out.dark = Color("131b29")
 	return out
 
 
@@ -47,6 +52,8 @@ static func cloth(cls: String) -> Color:
 		return Color("2c2438")
 	if cls == "defender":
 		return Color("c3cee0")
+	if cls == "gunslinger":
+		return STORM
 	return c.darkened(0.22)
 
 

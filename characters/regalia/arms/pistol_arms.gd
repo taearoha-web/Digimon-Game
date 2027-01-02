@@ -70,7 +70,7 @@ static func _look(tone: Dictionary, rank: int) -> Dictionary:
 		Regalia.DRAGON: [["0f6a54", "1a9a78", "4fd8ac"], ["8a5a14", "e0a83c"], ["1a9a78", "0f6a54", "0a4238"]],
 		Regalia.SKY: [["a8e0f0", "e8fbff", "ffffff"], ["3aa8cc", "8ae8f0"], ["ffffff", "d4f0fa", "8accdf"]],
 		Regalia.HEAVEN: [["f4ecf0", "ffffff", "ffffff"], ["1f8a7a", "3fc8aa"], ["ffffff", "f0eaf0", "c4dcd4"]],
-		Regalia.CHATUR: [["14240e", "2a4818", "3c6a1c"], ["4c8a14", "a4f020"], ["2a4818", "1c3010", "101c0a"]],
+		Regalia.CHATUR: [["1b2537", "2d3c58", "4c6080"], ["5f7694", "fff02c"], ["2d3c58", "202c42", "131b29"]],
 	}[rank]
 	var finish := func(c: String) -> Color:
 		return F.gem(Color(c)) if rank == Regalia.STAR + 1 else (F.pearl(Color(c)) if rank == Regalia.HEAVEN else (F.scale(Color(c)) if rank == Regalia.DRAGON else F.metal(Color(c))))
@@ -323,8 +323,8 @@ static func _lotus(b: Dictionary, q: Dictionary) -> void:
 
 ## The Chatur: the thunder god's axe under the barrel, flames down its back, bolts abreast.
 static func _axe(b: Dictionary, q: Dictionary) -> void:
-	var pale := F.metal(Color("e6f4d0"))
-	var edge := F.metal(Color("fffff0"))
+	var pale := F.metal(Color("e6edf6"))
+	var edge := F.metal(Color("ffffff"))
 	var hub := Vector3(0.38, BARREL - 0.012, 0)
 	var path := []
 	for k in 11:
@@ -336,7 +336,7 @@ static func _axe(b: Dictionary, q: Dictionary) -> void:
 	for k in 4:
 		_leaves(b, Vector2(0.46 - 0.066 * k, BARREL + 0.036), 0.012, Vector2(-0.8, 1.0), 0.08, 0.13 + 0.012 * k, 0.076, [q.panel[0], q.panel[1]] if k % 2 == 0 else [q.metal, q.trim], q.metal if k % 2 == 0 else q.trim, "ogee", {"sway": 0.03})
 	for side: float in [1.0, -1.0]:
-		Drake.bolt(b, Vector3(0.18, BARREL + 0.05, side * 0.07), S.aim(Vector3(-1.0, 0.52, side * 0.3), Vector3(0, 0, side)), 0.27, q.metal, Color("c8ff4a"), 0.05)
+		Drake.bolt(b, Vector3(0.18, BARREL + 0.05, side * 0.07), S.aim(Vector3(-1.0, 0.52, side * 0.3), Vector3(0, 0, side)), 0.27, q.metal, Color("f2ff38"), 0.05)
 	for k in 5:
 		var a := TAU * k / 5.0
 		var d := Vector3(0, cos(a), sin(a))

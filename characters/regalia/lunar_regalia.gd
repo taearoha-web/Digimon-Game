@@ -463,17 +463,17 @@ static func _crown_full(b: Dictionary, q: Dictionary, t: Basis) -> void:
 ## one within the other, edged in golden flame.
 static func _crown_goddess(b: Dictionary, q: Dictionary, t: Basis) -> void:
 	_band(b, q, t, 0.05, q.metal, q.band)
-	var hub := HEAD + Vector3(0, 0.36, -0.165)
+	var hub := HEAD + Vector3(0, 0.2, -0.165)
 	for k in 2:
-		var r := [0.29, 0.178][k] as float
+		var r := [0.22, 0.136][k] as float
 		for face in 2:
-			R.crescent(b, hub + Vector3(0, 0.025 * k, 0.0), R.turned(180.0 * face), r, [0.27, 0.3][k], [96.0, 104.0][k], 0.026, q.metal, [q.main, q.pale][k], false, [22, 14][k])
+			R.crescent(b, hub + Vector3(0, 0.02 * k, 0.0), R.turned(180.0 * face), r, [0.27, 0.3][k], [96.0, 104.0][k], 0.022, q.metal, [q.main, q.pale][k], false, [22, 14][k])
 	for k in 9:
 		var turn := R.spun(180.0 + (k - 4) * 31.0)
-		R.leaf(b, hub + turn * Vector3(0, 0.285, 0), turn, 0.11 if k % 2 == 0 else 0.08, 0.07, "flame", q.metal, [q.second, q.gem] if k % 2 == 0 else [q.metal, q.metal], 0.0, 0.2, 0.024 * signf(k - 4.0), 0.0, 3, 0.22, q.metal)
+		R.leaf(b, hub + turn * Vector3(0, 0.216, 0), turn, 0.095 if k % 2 == 0 else 0.07, 0.058, "flame", q.metal, [q.second, q.gem] if k % 2 == 0 else [q.metal, q.metal], 0.0, 0.2, 0.024 * signf(k - 4.0), 0.0, 3, 0.22, q.metal)
 	for s: float in [-1.0, 1.0]:
-		var tip := hub + R.spun(s * 49.0) * Vector3(0, 0.285, 0)
-		R.leaf(b, tip, R.spun(s * -4.0), 0.15, 0.07, "flame", q.metal, [q.second, q.gem], 0.0, 0.2, s * 0.03, 0.0, 4, 0.22, q.metal)
+		var tip := hub + R.spun(s * 49.0) * Vector3(0, 0.216, 0)
+		R.leaf(b, tip, R.spun(s * 10.0), 0.11, 0.058, "flame", q.metal, [q.second, q.gem], 0.0, 0.2, s * 0.03, 0.0, 4, 0.22, q.metal)
 		R.ball(b, tip, 0.022, [q.moon], 8, 5)
 	# The crown.
 	var cap := R.cut(HEAD, [Vector4(0.17, 0.05, 0.05, 0), Vector4(0.14, 0.105, 0.102, 0), Vector4(0.08, 0.168, 0.162, 0), Vector4(0.015, 0.194, 0.188, 0)], -180.0, 180.0, 0, 0.0, Callable(), t)
@@ -481,7 +481,7 @@ static func _crown_goddess(b: Dictionary, q: Dictionary, t: Basis) -> void:
 	for ring in 2:
 		var r := [0.166, 0.112][ring] as float
 		R.band(b, HEAD + t * Vector3(0, [0.082, 0.137][ring], 0), t, Vector2(r, r * 0.97), [[0.012, -0.002], [0.0, 0.012], [-0.012, 0.0]], [q.metal, q.metal, q.metal], 16)
-	R.lathe(b, HEAD + t * Vector3(0, 0.17, 0), t, [[0.24, 0.002, q.metal], [0.12, 0.014, q.metal], [0.105, 0.028, q.metal], [0.09, 0.018, q.metal], [0.07, 0.03, q.metal], [0.055, 0.045, q.metal], [0.04, 0.03, q.metal], [0.02, 0.05, q.metal], [0.0, 0.066, q.metal]], 9)
+	R.lathe(b, HEAD + t * Vector3(0, 0.17, 0), t, [[0.145, 0.002, q.metal], [0.085, 0.014, q.metal], [0.075, 0.028, q.metal], [0.065, 0.019, q.metal], [0.05, 0.031, q.metal], [0.04, 0.046, q.metal], [0.03, 0.032, q.metal], [0.015, 0.051, q.metal], [0.0, 0.066, q.metal]], 9)
 	for k in 7:
 		var deg := (k - 3) * 24.0
 		R.leaf(b, HEAD + t * R.turned(deg) * Vector3(0, 0.012, 0.196), t * R.turned(deg, -10.0), 0.13 - 0.02 * absf(k - 3.0), 0.07, "flame", q.metal, [q.metal, q.main] if k != 3 else [q.metal, q.metal], 0.0, 0.18, 0.0, 0.0, 3, 0.22, q.metal)

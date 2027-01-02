@@ -571,9 +571,11 @@ static func halo_mesh() -> ArrayMesh:
 
 # --- The chatur pair: Manimekhala's sea-silk parasols (ChaturWingArt's builder) ----
 
-const CHATUR_HUB := Vector3(0.62, 0.5, 0.0)
-const _SEA_SILKS := [Color("22b894"), Color("58f0c4"), Color("c8fff0")]
-const _PEARL_SILKS := [Color("7adfc8"), Color("f4fffa"), Color("fff8f0")]
+const CHATUR_HUB := Vector3(0.76, 0.48, 0.0)
+const _SEA_SILKS := [Color("d8452f"), Color("ff7a66"), Color("ffc4ae")]
+const _PEARL_SILKS := [Color("ffb49c"), Color("fff2ea"), Color("fffaf4")]
+## The lotuses on them, the blue of her sea.
+const _SEA_LOTUS := Color("2f9fd0")
 const _RAINBOW := [Color("ff8ab4"), Color("ffc88a"), Color("fff0a0"), Color("8affc8"), Color("7ad8ff"), Color("b89aff")]
 
 
@@ -582,7 +584,7 @@ static func chatur_cut(b: Dictionary, i: int) -> void:
 	if i == 1:
 		_chatur_fan(b, Vector3(0.42, 0.12, 0.07), 98.0, 176.0, 5, func(s: float) -> float: return 1.72 - 0.62 * s, false)
 		return
-	_chatur_fan(b, CHATUR_HUB, -4.0, 116.0, 8, func(s: float) -> float: return 1.7 + 0.62 * exp(-pow((s - 0.38) / 0.3, 2.0)), true)
+	_chatur_fan(b, CHATUR_HUB, 2.0, 118.0, 8, func(s: float) -> float: return 1.7 + 0.62 * exp(-pow((s - 0.38) / 0.3, 2.0)), true)
 	ChaturWingArt._gold_arm(b, [Vector3.ZERO, Vector3(0.3, 0.32, -0.02), CHATUR_HUB], 0.07)
 	ChaturWingArt._jewel(b, Vector3(0.2, 0.22, -0.03), 0.12, Color("7ae8ff"))
 
@@ -622,7 +624,7 @@ static func _chatur_fan(b: Dictionary, hub: Vector3, from: float, to: float, n: 
 			var bloom: Vector3 = at.call(sm, 0.7, 1.0) + Vector3(0, 0, 0.04 if face > 0.0 else 0.0)
 			var turn := Basis(Vector3.BACK, -deg_to_rad(lerpf(from, to, sm)))
 			var size: float = 0.23 * float(reach.call(sm)) / 2.0
-			ParasolGearArt.blossom(b, bloom + lift * 2.4, turn * (Basis.IDENTITY if face > 0.0 else Basis(Vector3.UP, PI)), size, ParasolGearArt.LOTUS, gold)
+			ParasolGearArt.blossom(b, bloom + lift * 2.4, turn * (Basis.IDENTITY if face > 0.0 else Basis(Vector3.UP, PI)), size, _SEA_LOTUS, gold)
 		# The rainbow line past the hem.
 		for half in 2:
 			var h0 := s0 if half == 0 else sm
@@ -636,11 +638,11 @@ static func _chatur_fan(b: Dictionary, hub: Vector3, from: float, to: float, n: 
 		var a := deg_to_rad(lerpf(from, to, s))
 		var out := Vector3(sin(a), cos(a), 0)
 		if petals:
-			ChaturWingArt._gilt(b, "leaf", tip - out * 0.04, a, 0.34, 0.17, ParasolGearArt.LOTUS if i % 2 == 0 else ParasolGearArt.PEARL)
+			ChaturWingArt._gilt(b, "leaf", tip - out * 0.04, a, 0.34, 0.17, _SEA_LOTUS if i % 2 == 0 else ParasolGearArt.PEARL)
 		else:
 			ParasolGearArt.bead(b, tip, Basis.IDENTITY, 0.05, ParasolGearArt.PEARL)
 			var fall := 0.24 + 0.06 * (i % 2)
-			ParasolGearArt.bead(b, tip - Vector3(0, fall, 0), Basis.IDENTITY, 0.045, Color("9affe4"), true)
+			ParasolGearArt.bead(b, tip - Vector3(0, fall, 0), Basis.IDENTITY, 0.045, Color("ffd4c0"), true)
 			StarGearArt._line(b, [tip, tip - Vector3(0, fall, 0)], 0.008, gold)
 
 
@@ -649,5 +651,5 @@ static func chatur_canopy(b: Dictionary) -> void:
 	var p := ParasolGearArt.chatur_palette()
 	for face: float in [-1.0, 1.0]:
 		var basis := Basis(Vector3.RIGHT, face * PI * 0.5)
-		ParasolGearArt.canopy(b, Vector3(0, 0, face * 0.05), basis, 0.46, 0.16, 8, [ParasolGearArt.LOTUS, ParasolGearArt.PEARL], p.metal, p.metal, 0.0, 360.0, face < 0.0)
+		ParasolGearArt.canopy(b, Vector3(0, 0, face * 0.05), basis, 0.42, 0.16, 8, [_SEA_LOTUS, ParasolGearArt.PEARL], p.metal, p.metal, 0.0, 360.0, face < 0.0)
 		ParasolGearArt.bead(b, Vector3(0, 0, face * 0.22), basis, 0.07, Color("7ae8ff"), true)

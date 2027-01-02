@@ -883,7 +883,7 @@ static func _tiger_crown(b: Dictionary, q: Dictionary) -> void:
 		var a := x * 1.75
 		var out := LEAN * Vector3(sin(a), 0.0, -cos(a))
 		K.blade(b, MON + LEAN * Vector3(sin(a) * 0.1, 0.165, -cos(a) * 0.09), out - Vector3.UP * 0.62, Vector3.UP + out * 0.9, 0.24, 0.125, [fur, fur, q.second], null, {"shape": "flame", "rows": 5, "bend": out * 0.16, "ridge": 0.16})
-	K.tiger(b, MON + LEAN * Vector3(0, 0.14, 0.055), LEAN * Basis(Vector3.RIGHT, 0.1), 0.34, _cat(q), false)
+	K.tiger(b, MON + LEAN * Vector3(0, 0.122, 0.055), LEAN * Basis(Vector3.RIGHT, 0.1), 0.31, _cat(q), false)
 	for x: float in [-1.0, 1.0]:
 		for k in 2:
 			K.flare(b, MON + LEAN * Vector3(x * (HEAD.x + 0.01), 0.004, 0.016 - 0.04 * k), Vector3(x * (0.5 + 0.22 * k), 0.9 - 0.3 * k, -0.35 - 0.2 * k), Vector3(x * 0.7, 0.1, 0.75), 0.26 - 0.05 * k, 0.1, [q.second, q.second] if k == 0 else [q.silk, q.silk], q.metal, q.metal if k == 0 else null, Vector3(-x * 0.12, 0.2, -0.1), x, 2 - k, 0.0065)

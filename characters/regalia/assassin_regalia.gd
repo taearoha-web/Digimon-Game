@@ -953,18 +953,18 @@ static func _reaper_crown(b: Dictionary, q: Dictionary) -> void:
 	var hot: Color = q.lac[0]
 	_guard(b, q, 0.05, 86.0, q.plate)
 	for row in 3:
-		var y := 0.258 + 0.05 * row
+		var y := 0.258 + 0.041 * row
 		var r := Vector2(0.166 - 0.04 * row, 0.158 - 0.038 * row)
 		Cuts.band(b, Vector3(0, y, -0.02), Basis(Vector3.RIGHT, -0.1), r, [Vector2(-0.004, 0.018), Vector2(0.004, 0.012), Vector2(0.004, -0.01), Vector2(-0.004, -0.018)], [q.trim, gold, q.lac[1], gold.darkened(0.2)], -180, 180, 16)
 		var n := 7 - row
 		for k in n:
 			var yaw := (k - (n - 1) * 0.5) * (250.0 / n)
 			var a := deg_to_rad(yaw)
-			S.petal(b, Vector3(0, y + 0.004, -0.02) + S.round_at(yaw, r, 0.0), S.aim(Vector3(sin(a) * 0.28, 1.0, cos(a) * 0.28 - 0.1), Vector3(sin(a), 0, cos(a))), 0.085 - 0.012 * row, 0.058 - 0.006 * row, [q.lac[1], hot] if (k + row) % 2 == 0 else q.plate, gold if (k + row) % 2 == 0 else q.trim, {"cut": "ogee", "rows": 4, "band": 0.005, "round": 0.22})
-	Tailor.turn(b, Vector3(0, 0.385, -0.04), Basis(Vector3.RIGHT, -0.1), [Vector2(0.0, 0.26), Vector2(0.008, 0.18), Vector2(0.024, 0.12), Vector2(0.015, 0.108), Vector2(0.038, 0.062), Vector2(0.027, 0.05), Vector2(0.066, 0.0)], [q.trim, gold, hot, gold, q.lac[1], gold, gold], 9)
+			S.petal(b, Vector3(0, y + 0.004, -0.02) + S.round_at(yaw, r, 0.0), S.aim(Vector3(sin(a) * 0.28, 1.0, cos(a) * 0.28 - 0.1), Vector3(sin(a), 0, cos(a))), 0.08 - 0.013 * row, 0.058 - 0.006 * row, [q.lac[1], hot] if (k + row) % 2 == 0 else q.plate, gold if (k + row) % 2 == 0 else q.trim, {"cut": "ogee", "rows": 4, "band": 0.005, "round": 0.22})
+	Tailor.turn(b, Vector3(0, 0.363, -0.038), Basis(Vector3.RIGHT, -0.1), [Vector2(0.0, 0.15), Vector2(0.008, 0.106), Vector2(0.026, 0.074), Vector2(0.017, 0.066), Vector2(0.041, 0.039), Vector2(0.03, 0.031), Vector2(0.07, 0.0)], [q.trim, gold, hot, gold, q.lac[1], gold, gold], 9)
 	for s: float in [-1.0, 1.0]:
 		var root := Vector3(s * 0.15, 0.262, -0.01)
-		var path := Tailor.curve([root, root + Vector3(s * 0.12, -0.012, 0.0), root + Vector3(s * 0.225, 0.055, -0.01), root + Vector3(s * 0.25, 0.17, -0.02), root + Vector3(s * 0.19, 0.27, -0.03)], 3)
+		var path := Tailor.curve([root, root + Vector3(s * 0.12, -0.012, 0.0), root + Vector3(s * 0.225, 0.055, -0.01), root + Vector3(s * 0.25, 0.15, -0.02), root + Vector3(s * 0.2, 0.23, -0.03)], 3)
 		Tailor.horn(b, path, Cuts.spread([0.046, 0.042, 0.034, 0.022, 0.0], path.size(), 1.0), [q.lac[2], q.lac[2], q.lac[1], q.lac[0], Color("ffc4ea")], false, 8)
 		for k in 2:
 			var i := 3 + 4 * k
