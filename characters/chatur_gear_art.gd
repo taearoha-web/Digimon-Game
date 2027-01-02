@@ -85,6 +85,11 @@ static func weapon_style(cls: String) -> int:
 
 
 static func build(look: String) -> Node3D:
+	var own := _bits(look)
+	var held := ClassSuit.held(look, own[0], own[1]) if preview_style < 0 else null
+	if held != null:
+		if own[0] == GearedUmbrella.KIND: GearedUmbrella.dress(held, look)
+		return held
 	var arms := Arsenal.build(look)
 	if arms != null:
 		return arms
@@ -146,6 +151,8 @@ static func _build_kind(b: Dictionary, p: Dictionary, kind: String) -> void:
 static func armor_piece(part: String, cls: String, side := 1.0) -> Node3D:
 	if not ChaturGear.CLASS_COLOR.has(cls):
 		cls = "warrior"
+	if ClassSuit.has(cls):
+		return ClassSuit.piece(cls, part, side)
 	var key := "chaturwear_%s_%s_%d" % [part, cls, int(side)]
 	var root := Node3D.new()
 	root.name = "Chatur_" + part

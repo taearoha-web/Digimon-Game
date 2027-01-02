@@ -349,6 +349,8 @@ func _refresh_chibi() -> void:
 	elif DivineGearData.is_item(helm):
 		var crown_nodes := _divine_slot(helm)
 		_glow_piece(crown_nodes, int(helm.get("plus", 0)), Vector3(0,2.2,0), 0.25)
+	elif _suited(helm):
+		_glow_piece(_wear_suit(helm, "helm"), int(helm.get("plus", 0)), Vector3(0, 2.2, 0), 0.25)
 	elif helm != null:
 		var crown := _chibi_attach("Head", "ChibiHelm")
 		if _starish(helm): crown.add_child(_crafted_piece("helm", helm))
@@ -365,6 +367,8 @@ func _refresh_chibi() -> void:
 		boot_nodes = _wear_garb(["boots", "shoe"])
 	elif DivineGearData.is_item(boots):
 		boot_nodes = _divine_slot(boots)
+	elif _suited(boots):
+		boot_nodes = _wear_suit(boots, "boots")
 	elif boots != null:
 		for side in ["Left", "Right"]:
 			var cuff := _chibi_attach(side + "LowerLeg", "ChibiBoots")
@@ -372,7 +376,7 @@ func _refresh_chibi() -> void:
 			else: _plain_piece(cuff, "boots", boots)
 			boot_nodes.append(cuff.get_parent())
 	# An outfit with shoes of its own (Regalia's part "shoe") wears them on the feet.
-	if boots != null and not garbed and Regalia.wears(String(class_id)) and Regalia.art(String(class_id)).get_script_constant_map().has("SHOES"):
+	if boots != null and not garbed and not _suited(boots) and Regalia.wears(String(class_id)) and Regalia.art(String(class_id)).get_script_constant_map().has("SHOES"):
 		for side in [1.0, -1.0]:
 			var bone := "LeftFoot" if side > 0.0 else "RightFoot"
 			if DivineGearData.is_item(boots):
@@ -383,9 +387,11 @@ func _refresh_chibi() -> void:
 			else: _plain_piece(shoe, "shoe", boots, side)
 			boot_nodes.append(shoe.get_parent())
 	if equip.get("amulet") != null and not garbed:
-		if _starish(equip.amulet): _star_piece("amulet","Chest",equip.amulet)
+		if _suited(equip.amulet): _wear_suit(equip.amulet, "amulet")
+		elif _starish(equip.amulet): _star_piece("amulet","Chest",equip.amulet)
 		else: _plain_piece(_chibi_attach("Chest", "ChibiAmulet"), "amulet", equip.amulet)
-	if _starish(equip.get("ring")) and not garbed: _star_piece("ring","LeftHand",equip.ring)
+	if _suited(equip.get("ring")) and not garbed: _wear_suit(equip.ring, "ring")
+	elif _starish(equip.get("ring")) and not garbed: _star_piece("ring","LeftHand",equip.ring)
 	_glow_armor(armor_nodes, armor, Vector3(0, 1.1, 0))
 	_glow_piece(boot_nodes, int(equip.get("boots", {}).get("plus", 0)), Vector3(0, 0.3, 0), 0.4)
 	var wings: Variant = equip.get("wings")
@@ -643,6 +649,9 @@ static func dress_ahead(cls: StringName, p_look: Dictionary, p_equip: Dictionary
 		var item: Variant = p_equip.get(slot)
 		if not _starish(item):
 			continue
+		if _suited(item):
+			steps.append_array(ClassSuit.ahead(ChaturGear.item_class(item), slot, int(p_look.get("gender", 0)) == 1))
+			continue
 		for part in worn[slot]:
 			steps.append(func() -> Variant: return _crafted_piece(String(part[0]), item, float(part[1])))
 	var wings: Variant = p_equip.get("wings")
@@ -680,7 +689,28 @@ static func _held_looks(cls: StringName, p_equip: Dictionary) -> Array[String]:
 	return out
 
 
+## A Chatur piece whose class has a suit of its own (ClassSuit).
+static func _suited(item: Variant) -> bool:
+	return ChaturGear.is_item(item) and ClassSuit.has(ChaturGear.item_class(item))
+
+
+## The pieces of a suit that come with [param slot], each on its bone.
+func _wear_suit(item: Dictionary, slot: String) -> Array:
+	var nodes: Array = []
+	var cls := ChaturGear.item_class(item)
+	for part: String in ClassSuit.parts(cls, slot):
+		for bone: String in ClassSuit.BONES[part]:
+			var frame := _chibi_attach(bone, "ChibiSuit_" + part)
+			if bone == "Head":
+				frame.transform = Transform3D(_skeleton.get_bone_global_rest(_skeleton.find_bone(bone)).basis.orthonormalized().inverse()) * ClassSuit.head(look)
+			frame.add_child(ClassSuit.piece(cls, part, -1.0 if bone.begins_with("Right") else 1.0, int(look.get("gender", 0)) == 1))
+			nodes.append(frame.get_parent())
+	return nodes
+
+
 func _star_armor(item: Dictionary) -> Array:
+	if chibi and _suited(item):
+		return _wear_suit(item, "armor")
 	return [_star_piece("chest","Chest",item),_star_piece("belt","Hips",item),
 		_star_piece("pauldron","LeftUpperArm",item,1.0),_star_piece("pauldron","RightUpperArm",item,-1.0)]
 
@@ -786,6 +816,8 @@ func _dress_chibi(armor: Variant) -> void:
 				mat.set_shader_parameter("glow_color", SetGearData.palette(SetGearData.item_class(armor)).glow * 0.3)
 			elif tier >= 7 and not divine_armor:
 				mat.set_shader_parameter("glow_color", ChibiGear.cloth(tier) * 0.35)
+			if _suited(armor):
+				ClassSuit.dress(mat, ChaturGear.item_class(armor), look)
 		# A reward-shop costume dyes the whole outfit over whatever armour is worn.
 		# So does a villager's outfit.
 		if costume != "" and (RewardShop.COSTUMES.has(costume) or CostumeOutfit.has(costume)):
